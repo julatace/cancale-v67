@@ -261,7 +261,9 @@ const saisir = async (pg, sel, v) => { const l = pg.locator(`input${sel}, ${sel}
           // (20 déc., Julien refuse les capsules) un choix CHOISI est une tuile (rayon ≤ 12) jamais blanche pleine ; un choix NON choisi a
           // un filet (il se lit comme un bouton). Le plein « Oui, republier » n'est pas jugé ici (audit-bouton-plein : un rayon pour tous les pleins).
           const forme = await pg.evaluate(() => {
-            const rgb = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return null; const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 }; };
+            const rgb = (c) => { // rgb()/rgba() ET color(srgb …) (ce que rend color-mix), ramené à 0–255
+              const k = /color\(srgb ([^)]+)\)/.exec(c || ''); if (k) { const v = k[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: v[0] * 255, g: v[1] * 255, b: v[2] * 255, a: v.length > 3 ? v[3] : 1 }; }
+              const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return null; const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 }; };
             const blanc = (c) => { const x = rgb(c); return !!x && x.a > 0.5 && x.r >= 235 && x.g >= 235 && x.b >= 235; };
             const rayon = (e) => parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0;
             const ch = [...document.querySelectorAll('[data-rr] [role="radio"]')].filter((x) => x.getBoundingClientRect().height > 0);
