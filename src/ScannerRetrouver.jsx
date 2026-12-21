@@ -475,6 +475,17 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
     const essayer = () => {
       enCours.current = null;
       const S = lireSourcesColis();
+      // (21 déc., scanner-colis) Hors ligne, les écrans ne relisent rien : ce qu'ils ont en mémoire PLUS l'index gardé sur CET
+      // appareil (src/retrouverColis.js `lireIndexScan`, fusionné par sorte + clé, la mémoire gagne : n° EXACT, jamais un code de
+      // retrait) reconnaissent le colis, et le scanner dit de quand datent les données. Rien de gardé ⇒ comme en ligne.
+      if (!arrivee && horsLigneScan()) {
+        const I = lireIndexScan();
+        if (I) {
+          const vus = new Set(S.enregistrements.map((e) => `${e.sorte || ''}:${e.cle}`));
+          const L = S.enregistrements.concat(I.l.filter((e) => !vus.has(`${e.sorte || ''}:${e.cle}`)));
+          setPerime(I.at); finir(false, { pret: true, enregistrements: L, manques: [], chercheurs: [], regles: S.regles || null }); return;
+        }
+      }
       if (S.pret) { finir(false); return; }
       // (20 nov., lot arrivee-scan) L'arrivée ne cherche que des ACHATS : leur liste lue (même en cache, hors ligne) suffit,
       // les ventes et bordereaux pas lus ne peuvent pas porter un achat. Achats pas lus ⇒ on attend, comme avant.
@@ -484,13 +495,6 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
       if (arrivee && typeof indexHorsLigne === 'function' && typeof navigator !== 'undefined' && navigator.onLine === false) {
         const L = indexHorsLigne();
         if (Array.isArray(L) && L.length) { finir(false, { pret: true, enregistrements: L, manques: [] }); return; }
-      }
-      // (21 déc., scanner-colis) Hors ligne, le scanner reconnaît un colis par l'index gardé à la dernière lecture COMPLÈTE
-      // (src/retrouverColis.js `lireIndexScan` : n° EXACT, jamais un code de retrait) et dit de quand il date. Rien de gardé ⇒
-      // l'attente d'avant puis « pas encore lu » (jamais « aucun colis »).
-      if (!arrivee && horsLigneScan()) {
-        const I = lireIndexScan();
-        if (I) { setPerime(I.at); finir(false, { pret: true, enregistrements: I.l, manques: [], chercheurs: [], regles: S.regles || null }); return; }
       }
       // Une source pas lue n'est jamais « rien » (ni « un seul » : l'autre source pourrait porter le même n°) :
       // on attend qu'elles soient lues ; au-delà de 10 s, on dit ce qui manque.
