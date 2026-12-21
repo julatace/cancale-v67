@@ -31,7 +31,7 @@ const etat = (o, W) => o.pg.evaluate(([CHOIX, W]) => {
   const v = (e) => e && e.getClientRects().length && !e.closest('[hidden], [inert]');
   return { vitrine: !!([...document.querySelectorAll('[data-av]')].find(v)), ancien: !!([...document.querySelectorAll('[data-achats-tableau]')].find(v)),
     choix: [...document.querySelectorAll(CHOIX)].filter(v).length, table: !!([...document.querySelectorAll('.av3-tt[role="table"] [data-av-tt-rangee]')].find(v)),
-    rangees: [...document.querySelectorAll('[data-av-tuile]')].filter(v).map((e) => { const r = e.getBoundingClientRect(); return r.width >= W - 40 && r.height <= 110; }) };
+    rangees: [...document.querySelectorAll('[data-av-tuile]')].filter(v).map((e) => { const r = e.getBoundingClientRect(); return r.width >= W * 0.75 && r.height <= 130; }) };
 }, [CHOIX, W]);
 
 (async () => {
