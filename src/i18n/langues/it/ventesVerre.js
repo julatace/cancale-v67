@@ -16,6 +16,7 @@ export default {
   "vv.col.paire": "Articolo",
   "vv.col.limite": "Scadenza",
   "vv.col.ou": "Dove in magazzino",
+  "vv.col.ouCourt": "Magazzino",
   "vv.col.transport": "Trasporto",
   "vv.col.montant": "Importo",
   "va.retour.accepte": "Reso accettato",

@@ -34,8 +34,12 @@ const JOUR = 86400000, MAINTENANT = Date.parse('2026-12-19T12:00:00Z');
     if (MUT && code + codeF === avant) dit(false, 'la mutation « ' + MUT + ' » s’applique');
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'point-verifie-'));
     fs.writeFileSync(path.join(d, 'package.json'), '{"type":"module"}');
-    fs.writeFileSync(path.join(d, 'pointVerifie.js'), code); if (codeF) fs.writeFileSync(path.join(d, 'fraicheurColis.js'), codeF);
-    try { M = await import(pathToFileURL(path.join(d, 'pointVerifie.js')).href); } catch (e) { dit(false, 'P0 le module se charge', e.message); }
+    // (20 déc.) le module lit LA table des transporteurs (`../transporteursVisuels.js`) : la vraie, par un lien (Node suit le lien,
+    // ses propres imports se résolvent depuis le dépôt) ; seuls les deux fichiers jugés sont copiés (mutations).
+    fs.mkdirSync(path.join(d, 'achats'));
+    fs.symlinkSync(path.join(RACINE, 'src/transporteursVisuels.js'), path.join(d, 'transporteursVisuels.js'));
+    fs.writeFileSync(path.join(d, 'achats', 'pointVerifie.js'), code); if (codeF) fs.writeFileSync(path.join(d, 'achats', 'fraicheurColis.js'), codeF);
+    try { M = await import(pathToFileURL(path.join(d, 'achats', 'pointVerifie.js')).href); } catch (e) { dit(false, 'P0 le module se charge', e.message); }
     fs.rmSync(d, { recursive: true, force: true });
   }
   const { estUneRue = () => false, nomDuPoint = () => ({}), confiancePoint = () => ({}), etatColisVerifie = () => ({}), verifierPoint = () => ({}), verifierTitrePoint = null } = M;

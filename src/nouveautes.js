@@ -43,6 +43,12 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 export const NOUVEAUTES = Object.freeze([
   // (20 déc., repub-reconnu-20dec, ext. 5.731 `marquesrelevees`) Julien : « ça n'a pas reconnu l'ancienne annonce … ça m'a pas dit de la supprimer ».
   { id: 'repub-reconnu-seul', date: '2026-12-20', titre: 'Republiée : reconnue sans naviguer', phrase: 'Le filigrane lu, son N° repris, l’ancienne signalée.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (20 déc., remettre-stock-copier) Julien : la place du Stock revient sur « À envoyer », « Copier » au comptoir, et l'aide
+  // « Un ordinateur toujours allumé » (Paramètres → Aide).
+  { id: 'stock-copier-ordi', date: '2026-12-20', titre: 'Où dans le stock, Copier le code', phrase: 'La place sur « À envoyer », Copier au comptoir.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'aide-ordinateur-allume', date: '2026-12-20', titre: 'Aide : un ordinateur toujours allumé', phrase: 'Cinq étapes, puis ton iPhone pilote le reste.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-ordinateur-allume]' },
+  // (20 déc., scanner-filigrane) Julien : « un endroit où on peut scanner une photo et VRM te dit s'il y a un filigrane avec un numéro ».
+  { id: 'scanner-filigrane', date: '2026-12-20', titre: 'Scanner une photo', phrase: 'VRM dit si elle porte ton filigrane, et son N°.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fgs-menu]' },
   // (19 déc., compte-ajoute, ext. 5.724 `compteajoute`) Julien : « une animation dans VRM quand un compte est ajouté ».
   { id: 'compte-ajoute-anim', date: '2026-12-19', titre: 'Un compte ajouté, sa photo en grand', phrase: 'VRM, l’extension, Kops ou V-Tools : une animation l’annonce.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (19 déc., apprentie-publier, ext. 5.722 `gesteappris`) Julien : « que VRM apprenne à publier automatiquement une annonce ».
@@ -412,6 +418,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'republier-brouillon-attente', date: '2026-12-12', titre: 'Republier : l’heure de mise en ligne dite', phrase: 'Brouillon prêt : l’écran reste et dit l’heure.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'favoris-vestiaire-fenetre', date: '2026-12-12', titre: 'J’aime Vestiaire : la fenêtre de Vinted', phrase: 'Chaque message se suit en direct, photo comprise.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   { id: 'dates-versement-en-cours', date: '2026-12-12', titre: 'Ventes à dater : la lecture se voit', phrase: 'Déclarer dit « Lecture en cours » quand l’extension date tes ventes.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-arg-v4-adater-encours]' },
+  // (12 déc., parametres-propres) docs/passation/2026-12-12-parametres-propres.md : un réglage, une place ; l'aide en une entrée.
+  { id: 'parametres-propres', date: '2026-12-12', titre: 'Paramètres : chaque réglage à une place', phrase: 'Un seul format d’impression, un seul « Qui numérote ? », l’aide en une entrée.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., ext. 5.633 `panneausimple`) docs/passation/2026-12-12-panneau-simple.md : 5 onglets, automatisations en 4 groupes, une connexion.
   { id: 'panneau-simple', date: '2026-12-12', titre: 'Extension : un panneau plus simple', phrase: 'Cinq onglets ; les automatisations en quatre groupes dans Paramètres.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (12 déc., republier-clair) docs/passation/2026-12-12-republier-clair.md : le bouton Republier ne reste plus gris, la photo modifiée se voit.

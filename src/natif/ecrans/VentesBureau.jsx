@@ -16,7 +16,7 @@ import { nombreAChercher, allerChercher } from '../../allerChercher.js';
 import { DonneesDu } from '../../DonneesDu.jsx';
 import { NoteAnnuleesParToi } from '../../ventes/AnnulationNotes.jsx';   // (17 déc., lot-annule) « 1 vente annulée par toi »
 import NoteVentesPasRelues from '../../ventes/NoteVentesPasRelues.jsx';   // (11 déc., urgence ventes)
-import { joint, marqueTaille, attenteNum, texteEcheance, logoTr, MOT_STATUT, motStatut, NoteAConfirmer, DetailVente, BoutonImprimerLigne } from './Ventes.jsx';
+import { joint, marqueTaille, attenteNum, texteEcheance, logoTr, MOT_STATUT, motStatut, NoteAConfirmer, DetailVente, BoutonImprimerLigne, textePlace } from './Ventes.jsx';
 
 const STATUTS_ENVOYER = ['pret', 'attente', 'imprime', 'site'];
 const statutEnvoyer = (r) => (r.bordereau === 'pret' || r.bordereau === 'attente' || r.bordereau === 'imprime' ? r.bordereau : 'site');
@@ -108,6 +108,10 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
     // l'atelier sur CETTE vente ; reliée : les maillons en gris et le prix d'achat. Hors Vinted : « — ». Jamais relié tout seul (§5).
     { cle: 'achat', libelle: tr('vt.col.achat'), tri: (l) => (l.r.achat ? (l.r.achat.relie ? 1 : 0) : null), rendu: (l) => celluleAchat(l.r.achat ? { ...l.r.achat, titre: l.r.achat.titre || l.r.titre } : null, Icon) },
     { cle: 'numero', libelle: tr('egalite.col.numero'), tri: (l) => l.num || null, rendu: (l) => (l.num ? <Plaque numero={l.num} doublon={l.r.numDouble}/> : l.r && l.r.numAttendu ? attenteNum(l.r) : null) },   // (2 déc.) sans identité : « Attente Vinted »
+    // (20 déc., Julien : « remets où dans le stock ») « À envoyer » : la colonne « Où dans le stock », lue du Stock par le N° (la MÊME
+    // source que le volet, `textePlace(r.place)`) ; vide sur toutes les lignes montrées ⇒ repliée.
+    ...(surEnvoyer ? [{ cle: 'ou', libelle: tr('vv.col.ou'), titreCourt: tr('vv.col.ouCourt'), replieVide: true, tri: (l) => textePlace(l.r.place) || null,
+      rendu: (l) => (l.r.place ? <span className="n-tt-place" data-vv-col="ou" data-vn-ou={`${l.r.place.nom || ''}|${l.r.place.rangee}|${l.r.place.colonne}`}>{textePlace(l.r.place)}</span> : null) }] : []),
     { cle: 'prix', libelle: tr('egalite.col.prix'), num: true, tri: (l) => { const n = parseFloat(String(l.prix || '').replace(/[^\d,.-]/g, '').replace(',', '.')); return Number.isFinite(n) ? n : null; }, rendu: (l) => l.prix || null },
     // (20 nov.) Tableau étroit (1280 px, Site + Achat en plus) : la date de vente se replie (src/natif/tableau.css, requête de conteneur)
     // pour que le titre garde ≥ 200 px ; la date LIMITE reste.
