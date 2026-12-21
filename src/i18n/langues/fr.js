@@ -102,6 +102,7 @@ import ecran_espaceEbay from './fr/espaceEbay.js';   // (9 déc., lot espace-eba
 import ecran_ebayAccompagnement from './fr/ebayAccompagnement.js';   // (9 déc., lot ebay-accompagnement)
 import ecran_ebayFicheTexte from './fr/ebayFicheTexte.js';   // (9 déc., lot ebay-fiche-texte)
 import ecran_notifSites from './fr/notifSites.js';   // (17 déc.) « Notifications au choix »
+import ecran_notifChoix from './fr/notifChoix.js';   // (20 déc.) « Tes notifications »
 import ecran_atelierVente from './fr/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
 import ecran_photoPreuve from './fr/photoPreuve.js';   // (9 déc., lot photo-preuve)
 import ecran_parcoursAttente from './fr/parcoursAttente.js';   // (3 déc., lot photos-parcours)
@@ -331,6 +332,7 @@ import ecran_fluide from './fr/fluide.js';   // (9 déc.) fluidité : tirer pour
 import ecran_rendus_sites from './fr/rendusSites.js';   // (15 déc.) la marque unique d'un site, ses états, l'aperçu
 import ecran_coherence from './fr/coherence.js';   // (11 déc.) la garde de cohérence des données
 import ecran_recap_pdf_entree from './fr/recapPdfEntree.js';   // (17 déc.) la rangée « Récap comptable » d’Argent
+import ecran_indicateur_extension from './fr/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -2740,6 +2742,7 @@ export default {
   ...ecran_ebayFicheTexte,
   ...ecran_atelierVente,
   ...ecran_notifSites,
+  ...ecran_notifChoix,
   ...ecran_ebayRetourVideo,
   ...ecran_photoPreuve,
   ...ecran_espaceEbay,
@@ -2982,4 +2985,5 @@ export default {
   ...ecran_sans_bordures,
   ...ecran_parametresPropres,
   ...ecran_automatismes_clairs,
+  ...ecran_indicateur_extension,
 };

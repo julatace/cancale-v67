@@ -45,6 +45,8 @@ export const NOUVEAUTES = Object.freeze([
   // (21 déc., arrivées) Julien : « dès qu'on a des nouvelles données qu'on n'avait toujours pas vues, ça doit être en surbrillance ».
   { id: 'nouveau-jusqua-vu', date: '2026-12-21', titre: '« Nouveau » jusqu’à ce que tu l’aies vu', phrase: 'Vu sur un appareil, vu partout.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'arrivees-kops', date: '2026-12-21', titre: 'Ce que Kops a apporté', phrase: 'Nouveaux achats et messages Kops marqués « Nouveau ».', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  // (20 déc., notifications-reglages) Julien : « qu’on voit les messages qu’on va recevoir » — chacune avec son aperçu, son interrupteur.
+  { id: 'notifications-apercu', date: '2026-12-20', titre: 'Tes notifications, chacune avec son aperçu', phrase: 'Vois chaque notification, garde celles que tu veux.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-choix-notifs]' },
   // (20 déc., equipe-bientot) Julien : « mets-le arrive bientôt, on le fera plus tard ». Le mode équipe est mis de côté.
   { id: 'equipe-bientot', date: '2026-12-20', titre: 'Mode équipe : bientôt', phrase: 'Inviter un aide arrive plus tard.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., groupe-unique) Julien : « créer un groupe dans Carte alors qu'on a un onglet Groupe exprès ». Créer et gérer : l'onglet Groupes seul.
@@ -57,6 +59,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'arrivees-extension', date: '2026-12-20', titre: 'Ce que l’extension a rangé, en direct', phrase: 'Les nouveautés volent vers leur onglet, surlignées dedans.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (20 déc., scanner-filigrane) Julien : « un endroit où on peut scanner une photo et VRM te dit s'il y a un filigrane avec un numéro ».
   { id: 'scanner-filigrane', date: '2026-12-20', titre: 'Scanner une photo', phrase: 'VRM dit si elle porte ton filigrane, et son N°.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fgs-menu]' },
+  // (20 déc., logo-extension-sites) Julien, à l'ordinateur : le logo de l'application en tête de la barre, le voyant de l'extension à côté.
+  { id: 'logo-voyant-extension', date: '2026-12-20', titre: 'Le vrai logo, et le voyant de l’extension', phrase: 'À côté du logo : allumée, sur combien de navigateurs.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-ie]' },
   // (19 déc., offres 20/25) Julien : « on peut faire 20, et 25 ». Solo = une plateforme, tous ses comptes ; Pro = toutes.
   { id: 'offres-20-25', date: '2026-12-19', titre: 'Solo 20 €, Pro 25 €', phrase: 'Solo : une plateforme, tous tes comptes.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres]' },
   // (19 déc., reauth-renvoyer) Réglages → Changer mon mot de passe : un nouveau code sur SON toucher, après 60 s.

@@ -27,7 +27,7 @@
 //    V13 · en sombre, aucune grande surface d'ardoise BLEUTÉE (B − R ≥ 6) : chaque surface est sur les gris `--n-v3-*` ;
 //    V1T · (vrai téléphone) une copie d'écran d'une version d'avant rangée, la base en trois vagues : chaque bloc à sa place finale dès sa première image ;
 //    V12 · le thème choisi tient du premier rendu à la fin (la racine ne porte jamais l'autre ; le fond de la page le suit) ;
-//    V7 · la pilule ou le choix ACTIF est plein d'encre (sombre : fond clair, texte foncé ; clair : l'inverse) ;
+//    V7 · la pilule ou le choix ACTIF est une tuile éclaircie + diode (20 déc. ; avant : plein d'encre), texte ≥ 4,5:1 ;
 //    V8 · la géométrie de la v3 : barre (titre 32/700 s’il tient, sinon 26 puis 21, jamais coupé, à 16 px, SUR la ligne des icônes de 36, écart 8, dernière à 16 px du
 //         bord) ; pilules 32 de haut, rondes, 6 px entre deux ; capsule 40 (choix 32) ; héros rayon 20 ; tuiles rayon 18 ;
 //         liste groupée rayon 18 à 16 px des bords ; barre d'onglets 84 (50 + la zone du bas), icône active dans 56 × 34 ;
@@ -196,8 +196,15 @@ function juger({ W, sombre, onglet }) {
     const cs = getComputedStyle(p); const b = rgba(cs.backgroundColor), c = rgba(cs.color);
     const plein = b && b.a > 0.5;
     if (actif && !p.matches('.n-v3-grand')) {
-      const ok = plein && c && (sombre ? lum(b) > 0.75 && lum(c) < 0.1 : lum(b) < 0.05 && lum(c) > 0.75);
-      if (!ok) out.encre.push({ quoi: nom(p), fond: plein ? cs.backgroundColor : 'aucun' });
+      // (20 déc., logo-extension-sites — Julien : plus de capsule pleine) l'actif est UNE TUILE ÉCLAIRCIE d'un cran (l'encre à 8–35 %
+      // sur le fond) portant une DIODE (radial-gradient du fond) ; avant : pleine d'encre. Le texte reste lisible : ≥ 4,5:1 sur la tuile
+      // posée sur le fond de la page.
+      const fp = (() => { for (const x of [main, document.body, document.documentElement]) { const f = x && rgba(getComputedStyle(x).backgroundColor); if (f && f.a > 0.5) return f; } return sombre ? { r: 0, g: 0, b: 0, a: 1 } : { r: 255, g: 255, b: 255, a: 1 }; })();
+      const tuile = b && b.a >= 0.08 && b.a <= 0.35 && /radial-gradient/.test(cs.backgroundImage);
+      const vu = tuile ? { r: b.r * b.a + fp.r * (1 - b.a), g: b.g * b.a + fp.g * (1 - b.a), b: b.b * b.a + fp.b * (1 - b.a), a: 1 } : b;
+      const ratioT = vu && c ? (Math.max(lum(vu), lum(c)) + 0.05) / (Math.min(lum(vu), lum(c)) + 0.05) : 0;
+      const ok = tuile && ratioT >= 4.5;
+      if (!ok) out.encre.push({ quoi: nom(p), fond: tuile ? `tuile, texte ${ratioT.toFixed(2)}:1` : (plein ? 'plein ' + cs.backgroundColor : 'aucun') });
       // (8 déc., revue de Julien) le TEXTE de l'actif, pas seulement le bouton : un libellé qui garde l'encre d'un autre calque
       // (« Toutes » noir sur noir au clair) est illisible. Chaque élément qui porte du texte, contraste ≥ 4,5 sur le plein.
       if (plein) for (const t of [p, ...p.querySelectorAll('*')]) {
@@ -514,7 +521,7 @@ async function allerRetirer(pg) {
           ['V4 gouttière 22 px', r.gouttiere.map((x) => `${x.quoi} ${x.g}/${x.d}`)],
           ['V5 cibles ≥ 44', r.cibles.map((x) => `${x.quoi} ${x.l}×${x.h}`)],
           ['V6 aucune transformation laissée', r.transfo.map((x) => `${x.quoi} ${x.t}`)],
-          ['V7 l’actif plein d’encre', r.encre.map((x) => `${x.quoi} ${x.fond}`)],
+          ['V7 l’actif en tuile + diode', r.encre.map((x) => `${x.quoi} ${x.fond}`)],
           ['V8 géométrie de la v4', r.geo],
           ['V9 une alerte = une ligne, aucun long paragraphe', r.alerte],
           ['V10 rien ne sort de la gouttière de 22', r.bord],

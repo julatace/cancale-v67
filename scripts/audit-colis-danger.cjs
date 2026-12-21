@@ -230,8 +230,10 @@ const VGS = (n) => 'VGS' + String(9000000000000 + n);
     const Ap = await importer('api/_lib/notif-apercus.js');
     const ap = Ap.apercuFamille('colisdanger');
     dit(!!ap && ap.exemples.length >= 1 && /Préviens ton acheteur/.test(ap.exemples[0].body), 'T4 l’aperçu de Paramètres sort de la VRAIE fabrique');
-    const reg = fs.readFileSync(path.join(R, 'src', 'ecrans', 'Reglages.jsx'), 'utf8');
-    dit(/ids: \['poster', 'arrives', 'colisdanger'[,\]]/.test(reg), 'T4 rangée dans le groupe « Colis » de Paramètres → Notifications');
+    // (21 déc.) Les groupes de Paramètres → Notifications vivent dans api/_lib/notif-choix.js (`GROUPES_CHOIX`, l'écran « Tes notifications ») : la règle y est jugée, EXÉCUTÉE.
+    const NC = await importer('api/_lib/notif-choix.js');
+    const gColis = (NC.groupesChoix() || []).find((g) => g.id === 'colis');
+    dit(!!gColis && gColis.familles.map((f) => f.id).slice(0, 3).join(',') === 'poster,arrives,colisdanger', 'T4 rangée dans le groupe « Colis » de Paramètres → Notifications', gColis && gColis.familles.map((f) => f.id));
   });
 
   // ── C. la vraie route ───────────────────────────────────────────────────────
