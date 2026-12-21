@@ -77,3 +77,34 @@ un onglet neuf.
 - Limite : les conversations Kops ne sont lues qu’à l’ouverture de Messages ; une nouvelle conversation
   s’y voit « Nouveau », mais ne vole pas à l’ouverture de VRM (il faudrait une lecture de plus).
 - Banc `scripts/bancs/arrivees-kops.cjs` (390, 1512, mouvement réduit).
+
+## 21 déc. (soir) — « Nouveau » jusqu’à ce qu’il l’ait VU, sur tous ses appareils
+
+Julien : « dès qu’on a des nouvelles données qu’on n’avait toujours pas vues, ça doit être en
+surbrillance. Que ce soit nouveau compte Vinted, nouvel achat, nouvelle vente, nouveau message, etc. »
+
+- **Vu** = la rangée est restée à moitié visible environ 1 s (IntersectionObserver, sous la barre du
+  haut et au-dessus de la barre du bas ; une rangée plus haute que l’écran : la moitié de l’écran), ou
+  il l’a touchée. Alors ELLE SEULE s’efface en fondu (opacité du voile et de l’étiquette, 600 ms ;
+  mouvement réduit : tout de suite) et le nombre de l’onglet descend. Ouvrir VRM ou l’onglet ne vaut
+  jamais « vu » ; plus aucun « l’onglet entier vu après 3 s », plus aucun « rien trouvé en 12 s ».
+- **La mémoire** `vrm_nonvus` est dans `SYNC_KEYS` (la ligne `main`) : `{ n: { clé: nouveauté },
+  v: { rangée: heure du regard } }`. Fusion à trois voies sous-clé par sous-clé (`src/fusionNuage.js`) :
+  deux appareils qui ajoutent ou voient en même temps ne s’écrasent pas. Une RANGÉE vue (`rangeeDe` :
+  un bordereau et sa vente, une offre et sa conversation, le même achat lu par Kops, l’extension ou la
+  liste) ne revient jamais. Bornes : 800 pas vues, 3 000 vues, 14 j / 30 j. Les regards se groupent
+  (1,5 s) : une écriture de `main` pour plusieurs rangées vues (égress, CLAUDE.md §4.4).
+- **Les mémoires « ce qui arrive »** restent sur CET appareil (localStorage) : journal (`vrm_arrivees_vu`),
+  Kops/V-Tools (`vrm_arrivees_kops`), listes d’écran (`vrm_arrivees_listes`). Première lecture d’une
+  source = silence. Une nouveauté déjà VUE sur un autre appareil ne vole pas.
+- **Sources** : journal (Vinted, Leboncoin, Vestiaire : achats, annonces, ventes, bordereaux, messages,
+  offres — conversations par `data-conv` / `data-lbc-conv` / `data-vc-conv`) ; Kops ET V-Tools (`_t2`,
+  `p: 'vtools'`) ; Mes comptes (chaque site, par identifiant, une fois TOUTES les sources lues) ; Ventes
+  (eBay, liste « à envoyer » lue en entier) ; Achats (toutes sources, dont les e-mails, par SA clé, et
+  seulement datés après le premier regard de l’appareil : une source lue plus tard ne fait rien surligner).
+- **Limites dites** : une annonce eBay/Leboncoin/Vestiaire nouvelle n’est « Nouveau » que si le journal
+  de l’extension la dit (pas de liste d’annonces des autres sites branchée) ; un compte sans identifiant
+  (pseudo seul) ne désigne aucune rangée, il ne compte pas ; une vente eBay déjà expédiée avant d’avoir été
+  lue n’est pas vue « à envoyer ».
+- Banc `scripts/bancs/arrivees-nonvus.cjs` : la matrice sorte × source, deux appareils qui partagent la
+  ligne `main` (`routeMain`, PATCH conditionnel sur `rev`).
