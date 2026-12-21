@@ -176,6 +176,13 @@ async function fermer(pg, tel) { await pg.keyboard.press('Escape').catch(() => {
       dit(D && D.blanc.length >= 2 && D.blanc.every((l) => l < 0.5), `D3 le choisi n'est jamais blanc en sombre (luminance ${D && D.blanc.join(', ')})`, D && D.blanc);
       dit(D && D.diodes.length >= 2 && D.diodes.every((d) => d.length === 1 && d[0] === '6x6'), `D4 une diode de 6 px par choix (${D && JSON.stringify(D.diodes)})`, D && D.diodes);
       dit(D && D.maj && D.maj.rayon <= 12 && D.maj.fond[3] === 0 && D.maj.police <= 13 && D.maj.h <= 24, `D5 « Lu sur Kops » : une petite ligne grise (police ${D && D.maj && D.maj.police} px, hauteur ${D && D.maj && D.maj.h}, sans fond)`, D && D.maj);
+      // D8 (téléphone) les vues « Toutes · Offres · Non lues » de Messages : les mêmes tuiles (rayon ≤ 12, la choisie jamais blanche, une diode de 6 px).
+      if (tel) {
+        const V = await m.pg.evaluate(() => { const ch = [...document.querySelectorAll('.vg-ms-vues .n-segmente-choix')].filter((x) => x.getClientRects().length); const on = ch.find((x) => x.getAttribute('aria-checked') === 'true');
+          const av = on ? getComputedStyle(on, '::before') : null;
+          return ch.length ? { rayon: Math.max(...ch.map((x) => window.__kr(x).rayon)), lum: on ? +window.__kr(on).lum.toFixed(2) : null, diode: av && av.content !== 'none' ? av.width + 'x' + av.height : '' } : null; });
+        dit(V && V.rayon <= 12 && V.lum != null && V.lum < 0.5 && V.diode === '6pxx6px', `D8 les vues de Messages : rayon ${V && V.rayon} px, choisie luminance ${V && V.lum}, diode ${V && V.diode}`, V);
+      }
       dit(D && D.tousTexte != null && !/\d/.test(D.tousTexte), `D5 « ${D && D.tousTexte} » ne répète pas le total de l'en-tête`, D && D.tousTexte);
       await m.pg.screenshot({ path: path.join(SHOTS, `messages-kops-${W}.png`) });
       await m.pg.evaluate(() => { const p = document.querySelector('[data-messages-outil="kops"] [data-kops-cat="masquees"]'); if (p) p.click(); });
