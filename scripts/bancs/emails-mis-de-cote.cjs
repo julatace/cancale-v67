@@ -106,7 +106,7 @@ async function ouvrir(nav, { liste, reponse, registre, vues = [], tab = 'setting
     if (/\/api\/email-rattacher/.test(u)) {
       const m = r.request().method();
       let corps = null; try { corps = JSON.parse(r.request().postData() || 'null'); } catch (_) {}
-      appels.push({ m, liste: /mode=liste/.test(u), auth: r.request().headers().authorization || '', corps });
+      appels.push({ m, u: u.replace(/^.*\/api\//, ''), liste: /mode=liste/.test(u), auth: r.request().headers().authorization || '', corps });
       if (m === 'GET') {
         if (reponse) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(reponse(etat)) });
         return liste === 'panne' ? r.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false,"error":"base-injoignable"}' })
@@ -306,14 +306,14 @@ const jobPersonne = (pg) => pg.evaluate(() => [...document.querySelectorAll('[da
       const { ctx, pg, appels, lecturesRls } = await ouvrir(nav, { liste: EMAILS, tab: 'journee' });
       await pg.waitForTimeout(2500);
       const posts = appels.filter((a) => a.m === 'POST');
-      dit(posts.length === 0, 'même une route d’AVANT qui rend deux e-mails : AUCUN n’est rejoué en fond', JSON.stringify(posts.map((a) => a.corps)));
+      dit(posts.length === 0, 'même une route d’AVANT qui rend deux e-mails : AUCUN n’est rejoué en fond', JSON.stringify(posts.map((a) => [a.u, a.corps])));
       dit(lecturesRls.length === 0, 'et pas une lecture de la quarantaine sous RLS', lecturesRls.join(' · '));
       await ctx.close();
     });
     await essaie('rattrapage, route muette', async () => {
       const { ctx, appels } = await ouvrir(nav, { liste: 'panne', tab: 'journee' });
       dit(appels.some((a) => a.liste) && !appels.some((a) => a.m === 'POST'), 'route muette : rien n’est rejoué (rien lu ne vaut pas « tout rattraper »)',
-        JSON.stringify(appels.map((a) => a.m)));
+        JSON.stringify(appels.map((a) => a.m + ' ' + a.u)));
       await ctx.close();
     });
   } catch (e) { dit(false, 'le banc a tourné jusqu’au bout', String(e && e.message).slice(0, 160)); }

@@ -190,7 +190,7 @@ export default {
   "relier.feuille.termine": "Done",
   "relier.feuille.detail": "Your Vinted e-mails arrive by themselves",
   "mail.reglages.titre": "E-mail reception",
-  "mail.reglages.sous": "Overview, log, addresses, to assign",
+  "mail.reglages.sous": "Overview, log, addresses",
   "bm.colis": "Parcel",
   "bm.venduBordereau": "Sold · label",
   "bm.achatRecu": "Purchase · order receipt",

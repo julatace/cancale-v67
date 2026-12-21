@@ -190,7 +190,7 @@ export default {
   "relier.feuille.termine": "Fertig",
   "relier.feuille.detail": "Deine Vinted-E-Mails kommen von selbst",
   "mail.reglages.titre": "E-Mail-Empfang",
-  "mail.reglages.sous": "Übersicht, Protokoll, Adressen, zuzuordnen",
+  "mail.reglages.sous": "Übersicht, Protokoll, Adressen",
   "bm.colis": "Paket",
   "bm.venduBordereau": "Verkauft · Etikett",
   "bm.achatRecu": "Kauf · Bestellbeleg",
