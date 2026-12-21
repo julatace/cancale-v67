@@ -97,7 +97,7 @@ async function bande(pg, nom) {
   fs.mkdirSync(SHOTS, { recursive: true });
   const imgs = [];
   const t0 = Date.now();
-  while (Date.now() - t0 < 2600 && imgs.length < 16) {
+  while (Date.now() - t0 < 2700 && imgs.length < 40) {
     const p = await posRobot(pg);
     const b = await pg.screenshot({ type: 'jpeg', quality: 70 }).catch(() => null);
     if (b) imgs.push({ ms: Date.now() - t0, b64: b.toString('base64'), p });
