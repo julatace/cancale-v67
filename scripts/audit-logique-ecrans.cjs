@@ -143,13 +143,16 @@ const PAGE_TEST = `<!doctype html><meta charset=utf-8><div class="vrm-main">
     // La base : inventée (le dépôt est public), au volume, + un compte de chaque autre site.
     const b = B.baseVolume();
     const h = (x) => new Date(Date.now() - x * 3600000).toISOString();
+    // (20 déc., suite-trains) « De la semaine » : 70 h, sauf si la semaine (lundi 0 h, Paris) a commencé depuis moins longtemps —
+    // le lundi matin la vente tombait la semaine d'AVANT et B5 rougissait selon l'heure du lancement.
+    const dansLaSemaine = (x) => { const p = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Paris' })); const depuis = ((p.getDay() + 6) % 7) * 24 + p.getHours() + p.getMinutes() / 60; return Math.min(x, Math.max(depuis / 2, 0.005)); };
     const LBC = 'lbc-account:91000001';
     b.main[0].data.vrm_plateformes_affichees = { sites: ['vinted', 'leboncoin', 'ebay', 'vestiaire'], at: h(48) };
     b.rows.push(
       { id: 'lbc_accounts', data: { accounts: { [LBC]: { id: LBC, name: 'atelier_lbc_demo', type: 'particulier', seenAt: h(0.2), sessionAt: h(0.2), source: 'session:messagerie' } } } },
-      { id: 'lbc_ventes', data: { ventes: { 'lbc-tx-1': { txId: 'lbc-tx-1', itemId: 900001, isSeller: true, title: 'Nike Air Max 90 blanche taille 42', price: 7000, dateVente: h(30), stepStatus: 'done', at: h(2) } } } },
+      { id: 'lbc_ventes', data: { ventes: { 'lbc-tx-1': { txId: 'lbc-tx-1', itemId: 900001, isSeller: true, title: 'Nike Air Max 90 blanche taille 42', price: 7000, dateVente: h(dansLaSemaine(30)), stepStatus: 'done', at: h(2) } } } },
       { id: 'ebay_comptes', data: { comptes: [{ cle: '', pseudo: 'boutique_ebay_demo', principal: true }] } },
-      { id: 'ebay_orders', data: { capturedAt: h(0.5), orders: [{ orderId: '11-0001', creationDate: h(70), orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'NOT_STARTED', pricingSummary: { total: { value: '80.00', currency: 'EUR' } }, totalMarketplaceFee: { value: '10.40', currency: 'EUR' }, totalDueSeller: { value: '80.00', currency: 'EUR' }, lineItems: [{ title: 'Converse Chuck 70 blanc taille 41', sku: 'VRM-1212', legacyItemId: '1234567', quantity: 1 }] }] } },
+      { id: 'ebay_orders', data: { capturedAt: h(0.5), orders: [{ orderId: '11-0001', creationDate: h(dansLaSemaine(70)), orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'NOT_STARTED', pricingSummary: { total: { value: '80.00', currency: 'EUR' } }, totalMarketplaceFee: { value: '10.40', currency: 'EUR' }, totalDueSeller: { value: '80.00', currency: 'EUR' }, lineItems: [{ title: 'Converse Chuck 70 blanc taille 41', sku: 'VRM-1212', legacyItemId: '1234567', quantity: 1 }] }] } },
       { id: 'vc_session', data: { id: 'compteVc', at: h(0.3), source: 'users/me', comptes: { compteVc: h(0.3) } } },
     );
     const ECRANS = [
@@ -168,9 +171,17 @@ const PAGE_TEST = `<!doctype html><meta charset=utf-8><div class="vrm-main">
         await o.pg.waitForFunction(() => ![...document.querySelectorAll('[class*=squelette],[class*=skeleton],[data-squelette]')].some((e) => e.getClientRects().length), null, { timeout: 20000 }).catch(() => {});
         await o.pg.waitForTimeout(1500);
         if (puce) {
-          const t = await o.pg.waitForSelector(`button[data-fp-site="${puce}"]`, { timeout: 15000 }).catch(() => null);
-          ok(!!t, `${nom} : la puce « ${puce} » du filtre de sites est là`);
+          // (19 déc., onglets-sites §1.6) Au téléphone les puces des sites sont FUSIONNÉES en une puce (« Tous ⌄ ») en tête des
+          // statuts : le site se choisit dans SA feuille (mêmes repères `data-fp-site`), comme LUI le fait ; la feuille refermée.
+          let t = await o.pg.waitForSelector(`button[data-fp-site="${puce}"], [data-fsc-fusion]`, { timeout: 15000 }).catch(() => null);
+          let feuille = false;
+          if (t && await t.evaluate((e) => e.hasAttribute('data-fsc-fusion'))) {
+            await t.click().catch(() => {}); feuille = true;
+            t = await o.pg.waitForSelector(`[data-fsc-feuille="sites"] [data-fp-site="${puce}"]`, { timeout: 8000 }).catch(() => null);
+          }
+          ok(!!t, `${nom} : la puce « ${puce} » du filtre de sites est là${feuille ? ' (feuille de la puce fusionnée)' : ''}`);
           if (t) { await t.click().catch(() => {}); await o.pg.waitForTimeout(1800); }
+          if (feuille) { await o.pg.keyboard.press('Escape').catch(() => {}); await o.pg.waitForFunction(() => !document.querySelector('[data-fsc-feuille="sites"]') || !document.querySelector('[data-fsc-feuille="sites"]').getClientRects().length, null, { timeout: 5000 }).catch(() => {}); await o.pg.waitForTimeout(600); }
         }
         const r = await o.pg.evaluate(regles, { placeholder: PLACEHOLDER_SRC, mutation: MUT, siteVoulu: site });
         ok(!r.B1.length, `B1 ${nom} : aucun bouche-trou visible${r.B1.length ? ' — ' + JSON.stringify(r.B1.slice(0, 5)) : ''}`);

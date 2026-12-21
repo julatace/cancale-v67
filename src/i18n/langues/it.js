@@ -16,6 +16,7 @@ import ecran_retouche_photos from './it/retouchePhotos.js';   // (20 déc.) reto
 import ecran_vitesse_sites from './it/vitesseSites.js';   // (15 déc., lot vitesse-par-site) le délai de vente d’un modèle, site par site
 import ecran_reprise_rechargement from './it/repriseRechargement.js';   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_telephone_ordinateur from './it/telephoneOrdinateur.js';   // (15 déc.) l’aide « Téléphone ou ordinateur ? »
+import ecran_ordinateur_allume from './it/ordinateurAllume.js';   // (20 déc.) l’aiuto «Un computer sempre acceso»
 import ecran_espace_carre from './it/espaceCarre.js';   // (17 déc., onglet-vinted-carre) l'espace d'un site en cases
 import ecran_mes_sites from './it/mesSites.js';   // (17 déc., brancher-sites) « Mes sites »
 import ecran_etat_extension from './it/etatExtension.js';   // (19 déc., extension-etat-visible) le voyant de l'extension
@@ -23,6 +24,7 @@ import ecran_mentor from './it/mentor.js';   // (15 déc.) le conseiller : le ro
 import ecran_pilotage from './it/pilotage.js';   // (18 déc.) « Pilotage » : la mesure d'usage (src/composants/PilotageUsage.jsx)
 import ecran_adminTechnique from './it/adminTechnique.js';   // (19 déc.) « Technique et statistiques » (src/composants/AdminTechnique.jsx)
 import ecran_stock_a_ranger from './it/stockARanger.js';   // (19 déc.) « À ranger » : en ligne, masquées, fiches à poster
+import ecran_scanner_filigrane from './it/scannerFiligrane.js';   // (20 déc.) « Scanner une photo » : le filigrane lu dans le navigateur
 import ecran_ordreSites from './it/ordreSites.js';   // (17 déc.) « Accueil personnalisé »   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_comptes_mails from './it/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
 import ecran_compta_estimation from './it/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
@@ -260,8 +262,9 @@ import ecran_popupsApp from './it/popupsApp.js';   // (7 déc.) lot fix-popups-a
 import ecran_annonceIncident from './it/annonceIncident.js';   // (18 déc., idée 3) bandeau d'incident
 import ecran_relierSimple from './it/relierSimple.js';   // (12 déc.) lot relier-simple
 import ecran_vestiaireAnnonces from './it/vestiaireAnnonces.js';   // (15 déc., annonces-vc-parfait) Annonces Vestiaire, « Mettre en vente »
-import ecran_annulees from './it/annulees.js';
 import ecran_lotAnnule from './it/lotAnnule.js';   // (17 déc., lot-annule)   // (22 nov., annulées + validation Vestiaire)
+import ecran_parametresPropres from './it/parametresPropres.js';   // (12 déc.) lot parametres-propres
+import ecran_annulees from './it/annulees.js';   // (22 nov., annulées + validation Vestiaire)
 import ecran_relancesVentes from './it/relancesVentes.js';   // (21 nov., ext. 5.425, relances)   // (19 nov., lot compte-bloque)
 import ecran_favorisSites from './it/favorisSites.js';   // (15 nov., lot favoris-sites)
 import ecran_vestiaireMessages from './it/vestiaireMessages.js';   // (21 nov., lot vestiaire-messages)
@@ -2965,6 +2968,7 @@ export default {
   ...ecran_bilan_dimanche,
   ...ecran_reprise_rechargement,
   ...ecran_telephone_ordinateur,
+  ...ecran_ordinateur_allume,
   ...ecran_vitesse_sites,
   ...ecran_compte_pro_siret,
   ...ecran_mentor,
@@ -2974,8 +2978,11 @@ export default {
   ...ecran_pilotage,
   ...ecran_adminTechnique,
   ...ecran_stock_a_ranger,
+  ...ecran_scanner_filigrane,
   ...ecran_mes_sites,
   ...ecran_etat_extension,
   ...ecran_kops_messages,
   ...ecran_sans_bordures,
+  ...ecran_parametresPropres,
+  ...ecran_automatismes_clairs,
 };

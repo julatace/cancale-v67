@@ -844,7 +844,10 @@ import { poserPrixMiniLigne, cleMarqueVendeur } from '../App.jsx';
 import { pagesEnPng } from '../App.jsx';   // (9 déc., lot thermique-imprimante) images vers l'app de l'imprimante
 import { lireAchatsImportes, ecrireAchatsImportes } from '../App.jsx';   // (3 déc., lot import-achats-csv)
 import { fusionAchatsImportes, ventilationImport } from '../importAchatsCsv.js';
-import { ImportAchatsCsvFeuille } from '../composants/ImportAchatsCsv.jsx';
+// (20 déc., suite-trains) La feuille « Importer un fichier » ne s'ouvre que sur SON toucher : chargée à la demande (son français part
+// avec elle, hors du démarrage — audit-francais-differe).
+const ImportAchatsCsvParesseuse = lazySur(() => import('../composants/ImportAchatsCsv.jsx'));
+const ImportAchatsCsvFeuille = (props) => <Suspense fallback={null}><ImportAchatsCsvParesseuse {...props}/></Suspense>;
 // (1er déc., republier-main) Republier à la main sans extension : ordre, suppression différée, identité par la marque à clé.
 import { republiables as republiablesRC, reprenableParMarque as reprenableParMarqueRC, refuseePour as refuseePourRC, CLE_REFUS as CLE_REFUS_RC } from '../reconnu/regle.js';   // (14 déc., filigrane-dossiers) la marque suit la paire d'un compte à l'autre
 import { noterDebut as noterDebutRC, noterFin as noterFinRC, tempsDeLaFile as tempsDeLaFileRC, compteurSerie as compteurSerieRC } from '../republierCompteur.js';   // (15 déc., repub-main-photos) le compteur de la série

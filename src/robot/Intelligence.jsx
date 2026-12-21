@@ -28,6 +28,8 @@ import { ileDuMessage } from './ileMessage.js';
 export { texteMessage, ileDuMessage } from './ileMessage.js';
 import { candidats, choisir, repondre, noterVu, noterEcran } from './guide.js';
 import { poserComptesDits } from './dits.js';
+import { lireProfilsComptes } from '../lectureProfils.js';
+import { relireSiVisible } from '../rythmeLectures.js';   // (20 déc.) LA lecture partagée avec le bravo du compte pro
 
 const T0 = Date.now();
 const DEPART_MS = 15000;            // rien dans les 15 premières secondes (les lectures arrivent, le parcours parle)
@@ -35,7 +37,6 @@ const CALME_ILE_MS = 20000;         // 20 s sans aucune autre notification
 const CALME_GESTE_MS = 4000;        // il ne tape, ne fait défiler, ne touche rien depuis 4 s
 const TOUR_MS = 15000;
 const COUVRANT = '[role="dialog"][aria-modal="true"], [data-n-poussee]:not([data-n-volet]), .vrm-fp';
-const SELECT_PROFILS = 'id=like.harvest_*_profile&select=id,uid:data->>uid,login:data->payload->user->>login,business:data->payload->user->business,business_account_id:data->payload->user->business_account_id,business_account:data->payload->user->business_account';
 
 // ── LES FAITS (déjà lus par l'app, relus ici sans rien de lourd : des projections) ──────────────────────────────────
 function useFaits({ comptesVinted, ecarte }) {
@@ -51,11 +52,12 @@ function useFaits({ comptesVinted, ecarte }) {
       lireSuiviTiers().then((s) => { if (vivant) setSuivi(s === undefined ? null : s); }).catch(() => { if (vivant) setSuivi(null); });
     };
     lire();
-    lireTout(SELECT_PROFILS).then((l) => { if (vivant) setProfils(Array.isArray(l) ? l : null); }, () => { if (vivant) setProfils(null); });
-    const t = setInterval(() => { setTick((x) => x + 1); lire(); }, 10 * 60000);
+    lireProfilsComptes(lireTout).then((l) => { if (vivant) setProfils(Array.isArray(l) ? l : null); }, () => { if (vivant) setProfils(null); });
+    // (20 déc., suite-trains) Onglet caché ⇒ rien lu (banc charge-navigateur) : la règle commune des minuteurs (relireSiVisible).
+    const arreter = relireSiVisible(() => { setTick((x) => x + 1); lire(); }, 10 * 60000);
     const f = () => setTick((x) => x + 1);
     window.addEventListener('vrm:colis', f);
-    return () => { vivant = false; clearInterval(t); window.removeEventListener('vrm:colis', f); };
+    return () => { vivant = false; arreter(); window.removeEventListener('vrm:colis', f); };
   }, []);
   const vinted = React.useMemo(() => {
     if (comptesVinted === undefined) return undefined;
@@ -108,8 +110,16 @@ function useRapport(faits) {
   React.useEffect(() => {
     if (!pret || cle === '{}' || !AUTH.user) return undefined;
     // Les lectures arrivent l'une après l'autre : 20 s de calme d'abord (une photo à moitié lue ne part pas).
-    const t = setTimeout(() => { envoyerRapport(jourParis(Date.now()), photoRef.current).catch(() => {}); }, Math.max(20000, DEPART_MS - (Date.now() - T0)));
-    return () => clearTimeout(t);
+    // (20 déc., train 4 — banc charge-navigateur « temps réel coupé ») Le compte rendu ne part JAMAIS en plein repos : après le calme,
+    // au premier geste du vendeur (ou quand il quitte l'onglet) — une lecture et une écriture de moins quand personne n'y touche.
+    let parti = false, arme = false, geste = false;
+    const envoyer = () => { if (parti) return; parti = true; oter(); envoyerRapport(jourParis(Date.now()), photoRef.current).catch(() => {}); };
+    const surGeste = () => { if (arme) envoyer(); else geste = true; };
+    const surCache = () => { if (arme && document.visibilityState === 'hidden') envoyer(); };
+    const oter = () => { window.removeEventListener('pointerdown', surGeste, true); window.removeEventListener('keydown', surGeste, true); document.removeEventListener('visibilitychange', surCache); };
+    window.addEventListener('pointerdown', surGeste, true); window.addEventListener('keydown', surGeste, true); document.addEventListener('visibilitychange', surCache);
+    const t = setTimeout(() => { arme = true; if (geste) envoyer(); }, Math.max(20000, DEPART_MS - (Date.now() - T0)));
+    return () => { clearTimeout(t); oter(); };
   }, [cle, pret]);
 }
 
@@ -130,7 +140,9 @@ function calme(maintenant) {
 
 function useGuide({ ecran, faits }) {
   // Ce qu'il utilise : l'écran ouvert, compté (la mémoire se vide sur la base chaque minute et quand il quitte la page).
-  React.useEffect(() => { if (isCloudReady()) poserMemo(noterEcran(memo(), ecran)); else onCloudReady(() => poserMemo(noterEcran(lireMemoire(), ecran))); }, [ecran]);
+  // (20 déc., train 4 — banc charge-navigateur « temps réel coupé ») L'écran compté part AUSSITÔT avec l'écriture de l'ouverture (`tout`) :
+  // gardé une minute, il réécrivait la ligne `main` (et sa sauvegarde) en plein repos, sans aucun geste.
+  React.useEffect(() => { if (isCloudReady()) poserMemo(noterEcran(memo(), ecran), true); else onCloudReady(() => poserMemo(noterEcran(lireMemoire(), ecran), true)); }, [ecran]);
   React.useEffect(() => {
     const geste = () => { dernierGeste = Date.now(); };
     const off = abonnerIle((f) => { if (f.length) derniereIle = Date.now(); });
@@ -146,6 +158,7 @@ function useGuide({ ecran, faits }) {
     const tour = () => {
       if (!isCloudReady() || !AUTH.user) return;
       if (typeof window !== 'undefined' && window.__vrmBancSansConseils) return;   // les bancs qui ne jugent pas le robot
+      if (typeof document !== 'undefined' && document.hidden) return;   // (20 déc.) onglet caché : personne à guider, rien noté ni écrit
       const { ecran: e, faits: f } = ref.current;
       const maintenant = Date.now();
       const sansSouris = !!f.telephone;

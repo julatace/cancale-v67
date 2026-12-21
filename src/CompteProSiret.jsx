@@ -22,7 +22,7 @@ import { natureEnMots } from './entrepriseRecherche.js';
 import { REGIMES_TVA } from './facturePro/regle.js';
 
 const ID_FICHE = 'vrm_pro_facture';
-const SELECT_PROFILS = 'id=like.harvest_*_profile&select=id,uid:data->>uid,login:data->payload->user->>login,business:data->payload->user->business,business_account_id:data->payload->user->business_account_id,business_account:data->payload->user->business_account';
+import { lireProfilsComptes } from './lectureProfils.js';   // (20 déc.) LA lecture partagée avec le robot
 const groupeSiret = (ch) => String(ch || '').replace(/^(\d{3})(\d{3})(\d{3})(\d{5})$/, '$1 $2 $3 $4');
 const DELAI_LECTURE_MS = 4000;
 
@@ -32,7 +32,7 @@ export default function CompteProSiretHote({ deps, retenu = false }) {
   React.useEffect(() => {
     let mort = false;
     const t = setTimeout(() => {
-      Promise.resolve().then(() => deps.lireTout(SELECT_PROFILS)).then((rows) => {
+      lireProfilsComptes(deps.lireTout).then((rows) => {
         if (mort || !Array.isArray(rows)) return;
         setListe(comptesProAFeliciter(rows, deps.typeCompteVinted, deps.load(CLE_BRAVO_VU, null)));
       }).catch(() => {});
