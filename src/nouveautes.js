@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (21 déc., scanner-colis) Julien : « je vise le code-barres d'un colis, VRM me montre l'article ». Le n° EXACT, même hors ligne.
+  { id: 'scanner-colis', date: '2026-12-21', titre: 'Scanner un colis', phrase: 'Son article, son N° et le geste, même hors ligne.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-scc-menu]' },
   // (21 déc., fete-robot) Julien : « on garde la fête du robot […] tourner en rond autour de l'écran. Et après exploser en confetti. »
   { id: 'fete-robot-ventes', date: '2026-12-21', titre: 'Le robot fête chaque vente', phrase: 'Un tour de l’écran, puis des confettis.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted', 'vestiaire'] },
   // (21 déc., aposter-pas-su) La base refusait les ventes : « 0 à envoyer » s'affichait. Rien lu ⇒ « — » ; un compte pas lu ⇒ « au moins ».

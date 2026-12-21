@@ -25,6 +25,7 @@ import { Plaque } from './Plaque.jsx';
 import './guichet.css';
 import { chargerCssArgentV4 } from './cssArgentV4.js';   // (9 déc., maquette v4 11) le comptoir au téléphone : sa feuille de styles à la demande (budget d'Achats)
 import { IconeV3 } from './v3.jsx';
+import { copierCode } from '../copier.js';
 
 // « 978216 » ⇒ ['978', '216'] (la même découpe que la rangée : src/natif/RetraitsPoints.jsx `grouperCode`).
 function grouper(code) {
@@ -64,17 +65,8 @@ function useEnLigne() {
   return en;
 }
 
-// (20 déc., Julien : « remets Copier ») COPIER LE CODE au comptoir : le presse-papiers du navigateur, sinon (refusé, page pas sûre,
-// vieux Safari) une zone de texte cachée et `execCommand('copy')`. Rend true si l'un des deux a marché ; rien n'est envoyé ailleurs.
-export async function copierCode(texte) {
-  const t = String(texte || '');
-  if (!t) return false;
-  try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(t); return true; } } catch (_) { /* repli ci-dessous */ }
-  try {
-    const z = document.createElement('textarea'); z.value = t; z.setAttribute('readonly', ''); z.style.position = 'fixed'; z.style.opacity = '0'; z.style.top = '0';
-    document.body.appendChild(z); z.select(); const ok = document.execCommand('copy'); z.remove(); return !!ok;
-  } catch (_) { return false; }
-}
+// (20 déc.) COPIER LE CODE au comptoir : src/copier.js (le scanner s'en sert aussi).
+export { copierCode };
 
 function BoutonCopier({ code, Icon }) {
   const [etat, setEtat] = React.useState('');   // '' · 'ok' · 'ko'

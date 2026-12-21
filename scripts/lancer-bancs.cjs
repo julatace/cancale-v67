@@ -122,6 +122,7 @@ const DUREES_CI = {
 // allongeaient leur part. Toujours l'ORDRE de départ seulement. ventes-ligne-propre et ventes-ligne-etat : après ci-sante (36 et 49 s ici).
 Object.assign(DUREES_CI, {
   'scanner-lecture': 200,   // (18 déc., scanner-colis) 6 scènes, caméra simulée
+  'scanner-colis-identite': 260,   // (21 déc., scanner-colis) 5 scènes, caméra simulée, une page rechargée hors ligne
   'annulation-email': 120,   // (13 déc., annulation-email) 390 sombre × 3 variantes
   'vente-mail-annonce-direct': 200,   // (16 déc.) tel + ordi × (photo, sans photo), l'e-mail rangé app ouverte
   'sans-filigrane': 300,   // (13 déc., sans-filigrane) 4 combinaisons × 2 parcours

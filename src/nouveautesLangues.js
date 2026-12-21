@@ -576,6 +576,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Per iniziare: chi numera', 'La scelta torna al passo 4.'],
     de: ['Loslegen: wer nummeriert', 'Die Wahl ist zurück bei Schritt 4.'],
   },
+  'scanner-colis': {
+    en: ['Scan a parcel', 'Its item, its number and the next step, even offline.'],
+    es: ['Escanear un paquete', 'Su artículo, su N.º y el gesto, incluso sin conexión.'],
+    it: ['Scansiona un pacco', 'Il suo articolo, il suo N. e il gesto, anche offline.'],
+    de: ['Paket scannen', 'Sein Artikel, seine Nr. und der nächste Schritt, auch offline.'],
+  },
   'scanner-filigrane': {
     en: ['Scan a photo', 'VRM tells you if it carries your watermark, and its number.'],
     es: ['Escanear una foto', 'VRM te dice si lleva tu marca de agua, y su N.º.'],

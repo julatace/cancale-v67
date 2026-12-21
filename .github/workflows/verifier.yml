@@ -161,6 +161,8 @@ jobs:
           # arrivent (colonne N° réservée ; rouge sur le main d'avant : 9 à 23 px de glissement).
           # (18 déc., scanner-colis) + scanner-lecture (part 1, ~3 min) : le scanner d'Aujourd'hui lit l'étiquette (plusieurs codes, QR en
           # négatif, image noire évitée), ouvre la caméra UNE fois, la rend au résultat, en arrière-plan et à la fermeture (0 piste vivante).
+          # (21 déc., scanner-colis) + scanner-colis-identite (part 1, ~4 min) : le n° EXACT parmi 50 ventes identiques, un chiffre de
+          # différence ⇒ « aucun » + Copier, caméra refusée ⇒ saisie, hors ligne ⇒ l'index daté (390 et 1512 sombre ; rouge sur main).
           # (17 déc., traductions-17dec) + traduction-rendue, une langue par morceau (~7 min chacun) : le texte français compté à l'écran.
           # (19 déc., compte-pro-persiste) + compte-pro-siret@SCENARIOS=recharge,dejaremplie,ratee (part 1, ~4 min ; la part 3 frôlait ses 45 min) : la feuille « Bravo » ne revient plus.
           # (20 déc., entreprise-une-fois) + entreprise-une-fois (~1 min, 390 sombre) : son entreprise demandée UNE fois, jamais redemandée.
@@ -169,7 +171,7 @@ jobs:
           - part: 1
           # (21 déc., bancs-publier) + publier-article (part 1, ~5 min) : publier un article pas encore posté — extension connectée, « pour plus tard »
           # (rien ne part seul, SON « Publier » au robot, jamais deux), refus, annuler ; 390 sombre/clair et 1512, `--prouve` 9/9.
-            lot: etiquetage-sku scanner-lecture annonces-colonnes-fixes journee-indicateurs accessibilite-contrat@BANC_SEUL=J studio-photo cloture-portes facture-numero budget-vitesse@ECRANS=journee,ventes,annonces,achats budget-vitesse@ECRANS=garage,messages,compta,emails accessibilite@BANC_LARGEUR=390 defilement-navigation imprimer-compte-exact annonces-actions barre-achats journee-coherence retraits-suivi ecran-pret-une-fois declare-urssaf dac7-comptes urssaf export-donnees aujourdhui-portes-27nov statut-fiscal vestiaire-messages-comptes pannes-balayage@MODES=p500,p503 lbc-interface traduction-rendue@LANGUES=en traduction-rendue@LANGUES=de coherence-donnees publier-article compte-pro-siret@SCENARIOS=recharge,dejaremplie,ratee entreprise-une-fois vendue-bandeau
+            lot: etiquetage-sku scanner-lecture annonces-colonnes-fixes journee-indicateurs accessibilite-contrat@BANC_SEUL=J studio-photo cloture-portes facture-numero budget-vitesse@ECRANS=journee,ventes,annonces,achats budget-vitesse@ECRANS=garage,messages,compta,emails accessibilite@BANC_LARGEUR=390 defilement-navigation imprimer-compte-exact annonces-actions barre-achats journee-coherence retraits-suivi ecran-pret-une-fois declare-urssaf dac7-comptes urssaf export-donnees aujourdhui-portes-27nov statut-fiscal vestiaire-messages-comptes pannes-balayage@MODES=p500,p503 lbc-interface traduction-rendue@LANGUES=en traduction-rendue@LANGUES=de coherence-donnees publier-article compte-pro-siret@SCENARIOS=recharge,dejaremplie,ratee entreprise-une-fois vendue-bandeau scanner-colis-identite
           - part: 2
           # (21 déc., argent-pas-calcule) + argent-pas-calcule (part 2, ~2 min) : bénéfice pas encore publié et comptes LUS ⇒ « Pas encore
           # calculé » (porte vers Ma journée), jamais « 1 compte pas lu » ; un compte vraiment pas lu ⇒ le message reste (rouge sur main).
