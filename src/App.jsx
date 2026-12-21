@@ -523,6 +523,7 @@ const Communaute = lazySur(() => import("./communaute/Communaute.jsx"));
 // (30 nov., marque-lue) « Préparer mes photos » d'un geste (le « + » de la barre, la barre latérale, le Menu) — chargé au 1er toucher.
 const PreparerPhotos = lazySur(() => import("./enAttente/PreparerPhotos.jsx"));
 import { ouvrirAtelierVente, EVT_ATELIER_VENTE } from "./atelier/ouvrir.js";   // (9 déc., atelier-vente)
+import { ouvrirScannerFiligrane, EVT_SCANNER_FILIGRANE } from "./scanner/ouvrir.js";   // (20 déc., scanner-filigrane)
 import { ouvrirPreparerPhotos, EVT_PREPARER, ouvrirNouveau, EVT_NOUVEAU, ouvrirEnAttente, EVT_EN_ATTENTE, EVT_NOUVEAU_ETAT, EVT_NOUVEAU_FERMER, basculerNouveau, nouveauOuvert } from "./enAttente/preparer.js";
 import { prefixeLike } from './motifLike.js';
 function HotePreparerPhotos() {
@@ -581,6 +582,19 @@ function HoteNouveau() {
 }
 // (1er déc., rafale-plus) « Mes N° en attente » du « + » : la feuille du dossier En attente SEULE, au-dessus de l'écran courant.
 const DossierEnAttenteSeul = lazySur(() => import("./enAttente/EnAttente.jsx"));
+// (20 déc., scanner-filigrane — Julien : « un endroit où on peut scanner une photo et VRM te dit s'il y a un filigrane avec un numéro »)
+// « SCANNER UNE PHOTO » : la feuille (src/scanner/ScannerFiligrane.jsx), montée à la demande sur `vrm:scanner-filigrane` (Menu, colonne).
+// Lecture seule : SA clé (`vrm_cle_marque`, jamais tirée ici) et SES dossiers (`vrm_fiches_neuves`) ; le toucher de l'article ouvre SA fiche.
+const ScannerFiligraneFeuille = lazySur(() => import("./scanner/ScannerFiligrane.jsx"));
+function HoteScannerFiligrane() {
+  const [etat, setEtat] = React.useState({ monte: false, ouverte: false, n: 0 });
+  React.useEffect(() => { const f = () => setEtat((o) => ({ monte: true, ouverte: true, n: o.n + 1 })); window.addEventListener(EVT_SCANNER_FILIGRANE, f); return () => window.removeEventListener(EVT_SCANNER_FILIGRANE, f); }, []);
+  const M = React.useMemo(() => ({ load, cleNum }), []);
+  if (!etat.monte) return null;
+  const fermer = () => setEtat((o) => ({ ...o, ouverte: false }));
+  return <React.Suspense fallback={null}><ScannerFiligraneFeuille key={etat.n} M={M} ouverte={etat.ouverte} onFermer={fermer}
+    ouvrirFiche={(f) => { fermer(); setTimeout(() => ouvrirAtelierVente({ ficheId: String(f.id), vue: 'publier' }), 320); }}/></React.Suspense>;
+}
 function HoteEnAttente() {
   const [etat, setEtat] = React.useState({ monte: false, n: 0 });
   React.useEffect(() => { const f = () => setEtat((o) => ({ monte: true, n: o.n + 1 })); window.addEventListener(EVT_EN_ATTENTE, f); return () => window.removeEventListener(EVT_EN_ATTENTE, f); }, []);
@@ -16790,6 +16804,7 @@ const ICON_PATHS = {
   users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>,
   device: <><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></>,
   telOrdi: <><rect width="10" height="14" x="3" y="8" rx="2"/><path d="M5 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-2.4"/><path d="M8 18h.01"/></>,   // (15 déc.) Aide → « Téléphone ou ordinateur ? »
+  ordiAllume: <><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M12 6.5v3"/><path d="M9.6 8a3 3 0 1 0 4.8 0"/></>,   // (20 déc.) Aide → « Un ordinateur toujours allumé »
   lock: <><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></>,
   texte: <><path d="M21 14h-5"/><path d="M16 16v-3.5a2.5 2.5 0 0 1 5 0V16"/><path d="M4.5 13h6"/><path d="m3 16 4.5-9 4.5 9"/></>,
   archive: <><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></>,
@@ -19287,6 +19302,9 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
     return barre && (barre.plus || horsDefaut.length) ? [{ titre: tr('onglets.plus.groupe'), cle: 'plus', action: 'modifier', tuiles: (barre.plus ? horsBarre(barre.ids) : horsDefaut).map((id) => { const t = tuileOnglet(id); return t && !dejaLa.has(t.cle) ? t : null; }).filter(Boolean) }] : [];
   };
   const ouvrirAutomatismes = () => ouvrirPanneau({ site: 'vinted', page: 'automatisations' });
+  // (20 déc., scanner-filigrane) « Scanner une photo » : le filigrane lu dans le navigateur (src/scanner/), dans « Outils » au téléphone
+  // ET à l'ordinateur — Julien le cherche là où sont les outils photo.
+  const scannerFiligrane = { cle: 'scanner-filigrane', libelle: tr('fgs.menu'), icone: <Icon name="scan" size={taille}/>, onChoisir: ouvrirScannerFiligrane, attrs: { 'data-n-plus-entree': 'scanner-filigrane', 'data-fgs-menu': '' } };
   if (!ordi) {
     const ext = tuile('extension'), dist = tuile('adistance');
     // ⚠️ (12 déc., studio-ouverture) « Photos » du Menu = le geste « Photos » du « + » (maquette 23 : « Photos ici ») : il ouvre LE
@@ -19299,7 +19317,8 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
         { cle: 'automatisations-ext', libelle: tr('v4.menu.automatismes'), icone: <Icon name="eclair" size={taille}/>, onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } },
         ext,   // (12 déc., parametres-propres) UN nom : celui de la colonne (« Brancher VRM »), plus « Extension » ici
         // (17 déc., brancher-sites) « Mes sites » : où relier Leboncoin, Vestiaire, eBay (Julien : « comment vont-ils savoir ? »).
-        { cle: 'messites', libelle: tr('ms.titre'), icone: <Icon name="sites" size={taille}/>, onChoisir: () => { revenirSurOnglet(); setTab('messites'); }, attrs: { 'data-n-plus-entree': 'messites', 'data-ms-menu': '' } }].filter(Boolean) },
+        { cle: 'messites', libelle: tr('ms.titre'), icone: <Icon name="sites" size={taille}/>, onChoisir: () => { revenirSurOnglet(); setTab('messites'); }, attrs: { 'data-n-plus-entree': 'messites', 'data-ms-menu': '' } },
+        scannerFiligrane].filter(Boolean) },
       { titre: tr('menu.groupe.aide'), cle: 'aide', tuiles: [
         { cle: 'question', libelle: tr('question.tuile'), icone: <Icon name="help" size={taille}/>, onChoisir: () => ouvrirQuestion({ ecran: tab }), attrs: { 'data-n-plus-entree': 'question', 'data-question-ouvrir': '' } },   // (15 déc., revue-parfaite-c) un mot : « Une question ? » passait à la ligne dans la tuile à 390
         dist ? { ...dist, libelle: tr('v4.menu.adistance'), icone: <Icon name="ordi" size={taille}/> } : null,
@@ -19319,7 +19338,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
     onChoisir: () => { try { window.dispatchEvent(new Event('vrm:etat-actions-ouvrir')); } catch (_) {} }, attrs: { 'data-n-plus-entree': 'etat-actions', 'data-etat-ton': (ETAT_ACTIONS_VU && ETAT_ACTIONS_VU.ton) || '' } } : null;
   const reste = [
     { titre: tr('menu.groupe.gestion'), cle: 'gestion', tuiles: [vus.has('garage') || tab === 'garage' ? tuile('garage') : null, tuile('messages'), favoris, tuile('emails')].filter(Boolean) },
-    { titre: tr('v4.menu.outils'), cle: 'outils', tuiles: [automatismes, etatActions].filter(Boolean) },
+    { titre: tr('v4.menu.outils'), cle: 'outils', tuiles: [automatismes, etatActions, scannerFiligrane].filter(Boolean) },
   ].map((g) => (sansExtension ? { ...g, tuiles: g.tuiles.filter((t) => t && t.cle !== 'favoris-ext' && t.cle !== 'automatisations-ext') } : g));
   // Rien en double : à l'ordinateur, un écran mis dans la tête de la colonne quitte son groupe.
   const groupes = reste.map((g) => ({ ...g, tuiles: g.tuiles.filter((t) => !(t && tete[0] && tete[0].tuiles.some((x) => x.cle === t.cle))) }));
@@ -37989,6 +38008,7 @@ function AppCoeur() {
       <HoteNouveau/>
       <HoteModifierOnglets/>
       <HoteEnAttente/>
+      <HoteScannerFiligrane/>
       {showBackup&&<GardeEcran nom="sauvegarde" feuille onFermer={()=>setShowBackup(false)}><BackupModal
         catalog={catalog} sales={sales} garageGrid={garageGrid} blockedCells={blockedCells}
         onClose={()=>setShowBackup(false)}
