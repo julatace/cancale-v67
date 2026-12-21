@@ -20241,7 +20241,11 @@ function BaseInjoignable({ avecCopie = false }) {
   //    longue garde SES phrases (le geste du propriétaire, le 9 sept.) — attendre quand il faut agir serait pire.
   // Moins d'une heure : AUCUNE carte — l'écran reste celui de tous les jours, le badge « Hors ligne » de la coque le dit (Julien,
   // 17 déc. : « exactement pareil, simplement marqué hors ligne »). Un repère invisible garde la panne mesurable (bancs).
-  if (!longue) return <span hidden data-base-injoignable="courte" data-avec-copie={avecCopie ? '1' : '0'}/>;
+  // ⚠️ (21 déc., codes-hors-ligne) MAIS les codes de retrait restent : la base qui répond une erreur (522, 503…) n'est pas le mode
+  //    hors ligne de la porte (le serveur de l'app répond) — les écrans n'ont donc PAS leur copie de l'appareil et « À retirer »
+  //    restait vide pendant la première heure, au comptoir. La carte des codes gardés (chiffrés, cet appareil) se montre dès que la
+  //    base ne répond plus ; rien si aucun code n'est gardé (BlocCodesHorsLigne se tait).
+  if (!longue) return <><span hidden data-base-injoignable="courte" data-avec-copie={avecCopie ? '1' : '0'}/><div style={{padding:'0 16px'}} data-codes-panne-courte=""><BlocCodesHorsLigne/></div></>;
   return (
     <div style={{padding:'20px 16px 8px'}} data-base-injoignable={longue ? (proprio ? 'proprio' : 'vendeur') : 'courte'}>
       <div style={{borderRadius:12,border:`1px solid ${C.warn}55`,background:`${C.warn}12`,padding:'20px 18px'}}>
