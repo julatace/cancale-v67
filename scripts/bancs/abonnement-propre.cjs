@@ -253,7 +253,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       const texteLisible = lisibles.join(' | ');
       const chiffres = lisibles.filter((t) => /\d/.test(t));
       const donnees = secrets.filter((x) => texteLisible.includes(x));
-      // Les nombres HORS de l'écran (barres de navigation « Ventes 3 », pastille « 2 » des messages dans l'en-tête) : des
+      // Les nombres seuls de TOUTE la page, hors de l'écran compris (barres de navigation « Ventes 3 », pastille « 2 » des messages dans l'en-tête) : des
       // données, cachés en aperçu. Un nombre seul, visible, hors de la carte.
       const vu = (e) => { if (!e.getClientRects().length) return false; for (let x = e; x && x.nodeType === 1; x = x.parentElement) { const c = getComputedStyle(x); if (c.visibility === 'hidden' || c.display === 'none' || Number(c.opacity) < 0.05) return false; } return true; };
       const pastilles = [...document.body.querySelectorAll('*')]
@@ -294,7 +294,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         // (21 déc., Julien : « tout sera flouté ») : des lignes rangées, et AUCUNE nette (les 3 premières non plus).
         dit(a && a.rangees >= 1 && a.lignesNettes.length === 0, '  AUCUNE ligne nette : chaque ligne de chaque liste floutée, les 3 premières aussi', JSON.stringify(a && { rangees: a.rangees, nettes: a.lignesNettes.slice(0, 4) }));
         dit(a && a.nChiffres === 0, '  aucun chiffre lisible (montant, nombre d’un onglet, code de retrait, date)', JSON.stringify(a && a.chiffres));
-        dit(a && a.pastilles.length === 0, '  aucun nombre lisible hors de l’écran (barres de navigation, pastille de l’en-tête)', JSON.stringify(a && a.pastilles));
+        dit(a && a.pastilles.length === 0, '  aucun nombre seul lisible dans toute la page (barres de navigation, pastille de l’en-tête, écran)', JSON.stringify(a && a.pastilles));
         dit(a && a.donnees.length === 0, '  aucune donnée lisible (titre d’article, pseudo, point relais, code)', JSON.stringify(a && { donnees: a.donnees.slice(0, 6), lisibles: a.lisibles }));
         dit(a && a.floutes > 0 && a.inertes && /blur/.test(a.flou) && a.nPasFlous === 0 && a.selection === 'none', '  le reste flouté fort (chaque partie), `inert` + `aria-hidden`, non sélectionnable', JSON.stringify(a && { n: a.floutes, inertes: a.inertes, flou: a.flou, pasFlous: a.nPasFlous, ex: a.pasFlous, sel: a.selection }));
         const copie = await pg.evaluate((tab) => { const f = document.querySelector('[data-attente-ecran="' + tab + '"] [data-apercu-floute]'); if (!f) return null; const ev = new Event('copy', { bubbles: true, cancelable: true }); f.dispatchEvent(ev); return ev.defaultPrevented; }, tab);
