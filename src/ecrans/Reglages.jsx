@@ -3000,7 +3000,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (8 nov.) Le centre d'aide (vrm.center/aide, public/aide/) : des articles courts, une recherche.
       { id:'telephone-ordinateur', type:'panneau', ic:'telOrdi', lib:tr('reglages.telephone-ordinateur.lib'), desc:tr('reglages.telephone-ordinateur.desc'), data:{ 'data-reglage-telephone-ordinateur':'' }, el:<TelephoneOuOrdinateur/> },
       // (20 déc., premiers-pas-sites) Revoir la bienvenue du robot (les 4 sites) et sa visite des onglets.
-      { id:'premiers-pas-anim', type:'panneau', nu:true, ic:'robot', lib:tr('pps.revoir.lib'), desc:tr('pps.revoir.desc'), data:{ 'data-reglage-premiers-pas-anim':'' },
+      { id:'premiers-pas-anim', type:'panneau', nu:true, ic:'premiersPas', lib:tr('pps.revoir.lib'), desc:tr('pps.revoir.desc'), data:{ 'data-reglage-premiers-pas-anim':'' },
         el:<div style={{display:'flex',flexWrap:'wrap',gap:8,padding:'8px 16px 12px'}}>
           <Bouton variante="secondaire" onClick={()=>{ try { window.dispatchEvent(new CustomEvent('vrm:parcours-nouveau', { detail: 'accueil' })); } catch (_) {} }} data-pps-revoir="accueil">{tr('pps.revoir.accueil')}</Bouton>
           <Bouton variante="secondaire" onClick={()=>{ setTab('journee'); setTimeout(()=>{ try { window.dispatchEvent(new Event('vrm:visite-robot')); } catch (_) {} }, 400); }} data-pps-revoir="visite">{tr('pps.revoir.visite')}</Bouton>
