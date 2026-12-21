@@ -18,7 +18,8 @@ require('./_porte-banc.cjs');
 //    B7 « À retirer » : la case choisie et le geste « Codes » sont des tuiles (jamais une capsule blanche) ;
 //    B8 « En route », « Terminés » : le nombre de l'onglet = la somme des groupes ; aucun groupe ne reprend son nom avec un autre nombre ;
 //    B9 le statut du reçu (« Pas de reçu ») a sa ligne, entier — jamais « Pas … » au bout de la ligne prix · compte.
-//    B10 le bouton « Mode relais » (ordinateur) : la même tuile, rayon ≤ 12, jamais une capsule.
+//    B10 le bouton « Mode relais » (ordinateur) : la même tuile, rayon ≤ 12, jamais une capsule — sous « À retirer » (DOM des bancs)
+//       ET (B10 bis) dans le design actuel, sur la carte des codes gardés quand la base ne répond plus.
 //  `SHOTS=` les captures. `VUES=1512` ou `VUES=390` pour une seule largeur.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -210,6 +211,19 @@ const clair = (c) => { const m = String(c).match(/[\d.]+/g); if (!m) return fals
         await p2.close();
       }
       dit(!erreurs.length, `aucune erreur de page (${erreurs.length})`, erreurs);
+      // B10 bis — le design ACTUEL : la base ne répond plus (522), l'app rouvre sur la carte des codes gardés (BaseInjoignable →
+      // BlocCodesHorsLigne) et son « Mode relais ». Les codes ont été gardés par la visite d'Achats ci-dessus (mêmes stockages).
+      if (!tel) {
+        await pg.route('**/rest/v1/**', (r) => r.fulfill({ status: 522, contentType: 'text/html', headers: { 'access-control-allow-origin': '*' }, body: '<html>error</html>' }));
+        await pg.goto(new URL('/?tab=achats', pg.url()).href, { waitUntil: 'domcontentloaded' });
+        await attendre(pg, () => !!document.querySelector('[data-codes-hors-ligne] .n-bouton[data-relais-ouvrir]'), 45000); await pg.waitForTimeout(800);
+        const g = await dessin(pg, '[data-codes-hors-ligne] .n-bouton[data-relais-ouvrir]');
+        const ou = await pg.evaluate(() => ({ carte: !!document.querySelector('[data-codes-hors-ligne]'), texte: document.body.innerText.replace(/\s+/g, ' ').slice(0, 120) }));
+        dit(g.length === 1 && g[0].rayon >= 8 && g[0].rayon <= 12 && !clair(g[0].fond),
+          `B10 bis « Mode relais » de la carte des codes hors ligne (design actuel) en tuile (${g.map((d) => d.rayon + 'px').join(', ') || 'absent'})`, { g, ou });
+        const el3 = await pg.$('[data-codes-hors-ligne]'); if (el3) { await el3.scrollIntoViewIfNeeded().catch(() => {}); await pg.waitForTimeout(300); }
+        await pg.screenshot({ path: path.join(SHOTS, `mode-relais-hors-ligne-${W}.png`) });
+      }
       await ctx.close();
     }
   } finally { await nav.close(); srv.close(); }
