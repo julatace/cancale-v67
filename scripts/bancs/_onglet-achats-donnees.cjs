@@ -4,7 +4,8 @@
 //  (`harvest_{uid}_orders_purchased` → data.payload.my_orders, prix en objet {amount}, `harvest_{uid}_suivi_{tx}`,
 //  `panel_colis_relais` indexé par n° de transaction, la copie locale Kops `vrmTiersAchats` { owner, t3 }) et rend
 //  la réponse de `carteAchats` — c'est elle que le panneau montre au banc.
-//  opts : { src, plan: 'pro'|'extension'|'gratuit'|'muet', baseKO, iciVieux, permisKops, sansKops }
+//  opts : { src, plan: 'pro'|'extension'|'gratuit'|'muet', baseKO, iciVieux, permisKops, sansKops, liens }
+//  Kops « tx:5009998 » ressemble à UN achat (5001004) ⇒ suggestion ; « tx:5009999 » à DEUX (5001001, 5001003) ⇒ il choisit.
 // ════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path');
@@ -17,7 +18,7 @@ function donnees(T0) {
     // Le compte de l'onglet (111) : lu il y a 10 min. 50 % des titres en double exprès (§5 : le titre ne relie rien).
     harvest_111_orders_purchased: { capturedAt: iso(T0 - 10 * MIN), nItems: 31, payload: { my_orders: [
       cmd(5001001, 'Nike Dunk Low Panda 42', 80, 'Colis disponible au point relais', 2 * H),
-      cmd(5001003, 'Nike Dunk Low Panda 42', 76, "Bordereau d'envoi envoyé au vendeur", 5 * H, { transaction_user_status: 'needs_action' }),
+      cmd(5001003, 'Nike Dunk Low Panda 42', 80, "Bordereau d'envoi envoyé au vendeur", 5 * H, { transaction_user_status: 'needs_action' }),
       cmd(5001002, 'Adidas Samba OG 41', 65, 'Commande finalisée', 3 * J, { transaction_user_status: 'completed' }),
       cmd(5001004, 'New Balance 550 crème 43', 92, 'Zorglub inconnu', 6 * J),
     ] } },
@@ -58,6 +59,7 @@ async function fondAchats(opts = {}) {
   if (opts.iciVieux) lignes.harvest_111_orders_purchased.capturedAt = new Date(T0 - 5 * H).toISOString();
   const store = {};
   if (!opts.sansKops) store.vrmTiersAchats = kops;
+  if (opts.liens) store.vrmAchatsLiens = Object.assign({ owner: 'owner-banc', liens: {}, refus: {} }, opts.liens);
   const plan = opts.plan || 'pro';
   const f = faireFond({ src: opts.src, lignes, store, connecte: '111',
     comptes: [{ vinted_user_id: '111', login: 'shop_sophie' }, { vinted_user_id: '222', login: 'paul_achats' }, { vinted_user_id: '333', login: 'lea_achats' }],
@@ -68,7 +70,8 @@ async function fondAchats(opts = {}) {
   f.ctx.retourSurVinted = async (s) => { relus.push(s && s.tab && s.tab.url); return { ok: true }; };
   f.ctx.loginVu = async () => '';
   if (typeof f.ctx.carteAchats !== 'function') return { rep: null, relus, f, absente: true };
-  const rep = await f.ctx.carteAchats({ from: 'vrm-badge', action: 'carteAchats' }, { tab: { id: 7, url: 'https://www.vinted.fr/catalog' }, frameId: 0 });
-  return { rep: JSON.parse(JSON.stringify(rep)), relus, f };
+  const lire = async () => JSON.parse(JSON.stringify(await f.ctx.carteAchats({ from: 'vrm-badge', action: 'carteAchats' }, { tab: { id: 7, url: 'https://www.vinted.fr/catalog' }, frameId: 0 })));
+  const rep = await lire();
+  return { rep, relus, f, lire };
 }
 module.exports = { fondAchats, donnees };

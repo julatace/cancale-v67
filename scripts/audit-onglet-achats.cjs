@@ -15,6 +15,8 @@
 //      son groupe ; offre Extension ⇒ rien de Kops ; offre pas lue ⇒ « pas-su » ;
 //   E. le panneau : l'onglet Achats existe (ONGLETS5, barre, PAGES6), le bandeau « Autorise VRM à lire tes comptes
 //      d'achat » n'est plus posé sur toutes les pages (il ne vit que sur la ligne Kops de l'onglet Achats) ;
+//   G. « Dans Kops, pas encore relié » : une ressemblance (même compte, mots, prix, date) PROPOSE ; UN achat ⇒ « même achat ? »,
+//      deux ⇒ il choisit ; rien n'est relié avant SON toucher ; « Non » retenu par paire ; liens rangés par compte VRM ;
 //   F. les textes passent par TU (5 langues) ; la capacité `ongletachats` est déclarée (version, App, cohérence).
 //  `--src <background.js>` et `BANC_EXT=<dossier>` jugent une autre copie (preuve sur le code d'AVANT, §6.1).
 // ════════════════════════════════════════════════════════════════════════
@@ -60,6 +62,32 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(seuls444.achats.some((k) => k.cle === 'item:88002' && k.ambigu === true) && !g('111').achats.concat(g('222').achats).some((a) => a.kops && a.kops.cle === 'item:88002'), 'D : un code porté par deux achats ne relie rien (ambigu)', seuls444);
   dit(seuls444.achats.some((k) => k.code === 'K7Q2Z9' && k.point === 'Relais Pickup Gare'), 'D : un compte vu seulement par Kops a son groupe (point et code)', seuls444);
 
+  console.log('— G : « Dans Kops, pas encore relié » — la ressemblance PROPOSE, SON toucher relie (§5)');
+  const s111 = g('111').kopsSeuls || [];
+  const k98 = s111.find((k) => k.cle === 'tx:5009998') || {}, k99 = s111.find((k) => k.cle === 'tx:5009999') || {};
+  dit(k98.suggestion && k98.suggestion.tx === '5001004' && !a4.kops, 'G : ressemble à UN seul achat ⇒ la question « même achat ? » (5001004), et AUCUN lien avant son toucher', { sugg: k98.suggestion, lien: a4.kops });
+  dit(!k99.suggestion && Array.isArray(k99.possibles) && k99.possibles.map((c) => c.tx).sort().join(',') === '5001001,5001003' && !a1.kops && !a3.kops, 'G : ressemble à DEUX achats ⇒ aucune question, « 2 achats possibles », rien de relié', k99);
+  dit(!s111.some((k) => k.suggestion && k.suggestion.tx === '5001002') && !((r && r.kops && r.kops.seuls) || []).some((x) => x.achats.some((k) => k.suggestion || k.possibles)), 'G : jamais une suggestion vers un autre compte ni vers un achat déjà relié', s111);
+  if (pro.f.ctx.achatsLier) {
+    const r1 = await pro.f.ctx.achatsLier({ kops: 'tx:5009998', tx: '5001004', decision: 'relier' });
+    const apres = await pro.lire();
+    const a4b = ((apres.groupes || []).find((x) => x.id === '111') || { achats: [] }).achats.find((a) => a.tx === '5001004') || {};
+    dit(r1 && r1.ok && a4b.kops && a4b.kops.cle === 'tx:5009998' && a4b.kopsPar === 'clic' && !(((apres.groupes || []).find((x) => x.id === '111') || {}).kopsSeuls || []).some((k) => k.cle === 'tx:5009998'), 'G : SON « Relier » ⇒ rangé, la ligne Kops se fond dans l’achat Vinted (« Kops : Payé », relié par toi)', { r1, a4b });
+    const neuf = await fondAchats({ src: SRC, plan: 'pro' });
+    await neuf.f.ctx.achatsLier({ kops: 'tx:5009998', tx: '5001004', decision: 'non' });
+    const apresNon = await neuf.lire();
+    const k98n = (((apresNon.groupes || []).find((x) => x.id === '111') || {}).kopsSeuls || []).find((k) => k.cle === 'tx:5009998') || null;
+    const k98r = (((await neuf.lire()).groupes || []).find((x) => x.id === '111') || {}).kopsSeuls || [];
+    dit(k98n && !k98n.suggestion && !k98n.possibles && !k98r.find((k) => k.cle === 'tx:5009998').suggestion && !((apresNon.groupes || []).find((x) => x.id === '111') || { achats: [] }).achats.some((a) => a.kops && a.kops.cle === 'tx:5009998'), 'G : SON « Non » est retenu : la question ne revient plus pour cette paire, rien de relié', k98n);
+    const bad = await pro.f.ctx.achatsLier({ kops: 'tx:5009998', tx: 'abc', decision: 'relier' });
+    dit(bad && bad.ok === false, 'G : un n° de transaction qui n’en est pas un ne range rien', bad);
+  } else dit(false, 'G : `achatsLier` (SON toucher) existe dans le fond', 'absente');
+  const lienPose = await fondAchats({ src: SRC, plan: 'pro', liens: { liens: { 'tx:5009999': { tx: '5001003', at: 1 } } } });
+  const a3l = ((lienPose.rep.groupes || []).find((x) => x.id === '111') || { achats: [] }).achats.find((a) => a.tx === '5001003') || {};
+  dit(a3l.kops && a3l.kopsPar === 'clic' && !((lienPose.rep.groupes || []).find((x) => x.id === '111').achats.find((a) => a.tx === '5001001') || {}).kops, 'G : un lien rangé (son choix parmi deux) relie CET achat-là, et lui seul', a3l);
+  const autre = await fondAchats({ src: SRC, plan: 'pro', liens: { owner: 'un-autre-compte', liens: { 'tx:5009998': { tx: '5001004', at: 1 } } } });
+  dit(!(((autre.rep.groupes || []).find((x) => x.id === '111') || { achats: [] }).achats.find((a) => a.tx === '5001004') || {}).kops, 'G : les liens d’un autre compte VRM ne s’appliquent pas', null);
+
   console.log('— D : offre Extension, offre muette');
   const ext = await fondAchats({ src: SRC, plan: 'extension' });
   const toutesE = ((ext.rep && ext.rep.groupes) || []).flatMap((x) => x.achats);
@@ -82,6 +110,7 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(/'achats'/.test(onglets), 'E : « achats » est une page du panneau (ONGLETS5)', onglets);
   dit(/achats:\s*'v6_achats'/.test(Bc) && /nav\('achats'/.test(Bc) && /tab\('achats'/.test(Bc), 'E : l’onglet est dans la barre (ordinateur, téléphone, petit panneau)');
   dit(/action: 'carteAchats'/.test(Bc), 'E : le panneau demande `carteAchats` au fond');
+  dit(/action: 'achatsLier'/.test(Bc) && /data-achats-lier="relier"/.test(Bc) && /data-achats-lier="non"/.test(Bc), 'E : la suggestion a « Relier » et « Non », envoyés au fond (`achatsLier`)');
   dit(!/tiersBandeauHtml\(\)\s*,|\$\{tiersBandeauHtml\(\)\}/.test(Bc), 'E : le bandeau « Autorise VRM à lire tes comptes d’achat » n’est plus posé sur chaque page');
   const cles = [...new Set([...Bc.matchAll(/TU\('(ac9_[a-z0-9_]*[a-z0-9])'/g)].map((m) => m[1]))];
   const dyn = ['ac9_s_paye', 'ac9_s_expedie', 'ac9_s_relais', 'ac9_s_recu', 'ac9_s_annule', 'ac9_s_retour', 'ac9_s_litige', 'ac9_r_base', 'ac9_r_inconnue'];

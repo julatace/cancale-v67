@@ -30,16 +30,18 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
 // Le droit Kops manquant, l'outil déjà ouvert : ce qui posait le bandeau sur CHAQUE page avant la 5.744.
 const TIERS = { ok: true, sait: true, permis: false, mode: 'ouverture', vuOutil: true };
 
-async function panneau(nav, { scheme, largeur, hauteur, mobile, rep, nom }) {
+async function panneau(nav, { scheme, largeur, hauteur, mobile, rep, nom, repApres, geste }) {
   const t = await ouvrir(nav, { scheme, largeur, hauteur, mobile, L: LISTES });
-  await t.pg.evaluate(({ rep, tiers }) => {
+  await t.pg.evaluate(({ rep, tiers, repApres }) => {
     const avant = window.chrome.runtime.sendMessage;
+    window.__lier = [];
     window.chrome.runtime.sendMessage = (msg, cb) => {
-      if (msg && msg.action === 'carteAchats') { window.__envoyes.push(JSON.parse(JSON.stringify(msg))); setTimeout(() => cb && cb(JSON.parse(JSON.stringify(rep))), 0); return; }
+      if (msg && msg.action === 'achatsLier') { window.__lier.push(JSON.parse(JSON.stringify(msg))); setTimeout(() => cb && cb({ ok: true }), 0); return; }
+      if (msg && msg.action === 'carteAchats') { window.__envoyes.push(JSON.parse(JSON.stringify(msg))); const v = window.__lier.length && repApres ? repApres : rep; setTimeout(() => cb && cb(JSON.parse(JSON.stringify(v))), 0); return; }
       if (msg && msg.action === 'tiers') { setTimeout(() => cb && cb(JSON.parse(JSON.stringify(tiers))), 0); return; }
       return avant(msg, cb);
     };
-  }, { rep, tiers: TIERS });
+  }, { rep, tiers: TIERS, repApres: repApres || null });
   const R = (fn, arg) => t.pg.evaluate(fn, arg);
   const b = await R(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('.btn').getBoundingClientRect(); return { x: x.left + x.width / 2, y: x.top + x.height / 2 }; });
   await t.pg.mouse.move(5, 5); await t.pg.mouse.move(b.x, b.y); await t.pg.mouse.click(b.x, b.y); await t.pg.waitForTimeout(500);
@@ -52,6 +54,12 @@ async function panneau(nav, { scheme, largeur, hauteur, mobile, rep, nom }) {
   if (mobile) await clic('[data-vx-plus]');
   const tab = await clic('[data-onglet-b="achats"]');
   await t.pg.waitForTimeout(300);
+  // SON toucher (scénario « relier ») : « Relier » sur la suggestion, la réponse d'après est celle du VRAI fond après `achatsLier`.
+  let avantGeste = null;
+  if (geste) {
+    avantGeste = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { relie: !!r.querySelector('[data-achat="5001004"][data-achat-relie="kops"]'), lier: window.__lier.length }; });
+    await clic(geste); await t.pg.waitForTimeout(500);
+  }
   const lu = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot;
     const q = (s) => [...r.querySelectorAll(s)];
     const at = (e, a) => (e ? e.getAttribute(a) : null);
@@ -62,6 +70,9 @@ async function panneau(nav, { scheme, largeur, hauteur, mobile, rep, nom }) {
       code: at(r.querySelector('[data-achat="5001001"] [data-achat-code]'), 'data-achat-code'), etat1: at(r.querySelector('[data-achat="5001001"]'), 'data-achat-etat'),
       relies: q('[data-achat-relie="kops"]').map((e) => at(e, 'data-achat')), kopsBloc: q('[data-kops-bloc]').length, kopsSeuls: q('[data-achats-kops-compte]').map((e) => at(e, 'data-achats-kops-compte')),
       kopsPasSu: q('[data-kops="pas-su"]').length, kopsDroit: q('[data-achats] [data-kops="droit"] [data-tt-autoriser]').length, offre: at(r.querySelector('[data-achats]'), 'data-kops-offre'),
+      sugg: q('[data-achat-suggestion]').map((e) => at(e, 'data-achat-suggestion')), possibles: q('[data-achat-possibles]').map((e) => at(e, 'data-achat-possibles')),
+      boutonsSugg: q('[data-achat-suggestion] [data-achats-lier]').map((e) => at(e, 'data-achats-lier')), parToi: q('[data-achat-kops="clic"]').length, lier: window.__lier,
+      titreSeuls: (r.querySelector('[data-achats-compte="111"] .ac9-st') || { textContent: '' }).textContent.trim(),
       debord: corps ? corps.scrollWidth - corps.clientWidth : null, largeurCorps: cb ? cb.width : null, texte: (r.querySelector('[data-achats]') || { textContent: '' }).textContent };
   });
   await t.pg.screenshot({ path: path.join(SORTIE, `${nom}.png`) });
@@ -69,11 +80,15 @@ async function panneau(nav, { scheme, largeur, hauteur, mobile, rep, nom }) {
   await t.pg.waitForTimeout(200);
   await t.pg.screenshot({ path: path.join(SORTIE, `${nom}-bas.png`) });
   await t.ctx.close();
-  return { bandeau, tab, lu, erreurs: t.erreurs };
+  return { bandeau, tab, lu, erreurs: t.erreurs, avantGeste };
 }
 
 (async () => {
-  const pro = (await fondAchats({ plan: 'pro' })).rep;
+  const fpro = await fondAchats({ plan: 'pro' });
+  const pro = fpro.rep;
+  // Ce que le VRAI fond rend après SON « Relier » (clé Kops tx:5009998 → achat 5001004).
+  await fpro.f.ctx.achatsLier({ kops: 'tx:5009998', tx: '5001004', decision: 'relier' });
+  const proRelie = await fpro.lire();
   const ext = (await fondAchats({ plan: 'extension' })).rep;
   const muet = (await fondAchats({ plan: 'muet' })).rep;
   if (!pro || !pro.ok) { dit(false, 'le fond rend `carteAchats`', pro); process.exit(1); }
@@ -89,6 +104,9 @@ async function panneau(nav, { scheme, largeur, hauteur, mobile, rep, nom }) {
       dit(p.lu.groupes[2] && p.lu.groupes[2][1] === 'jamais' && p.lu.geste === 1 && p.lu.vide333 === 0, `${nom} : « jamais lu » dit le geste, jamais « aucun achat »`, p.lu);
       dit(p.lu.etat1 === 'relais' && p.lu.code === '482913', `${nom} : le point relais montre SON code`, p.lu);
       dit(p.lu.relies.sort().join(',') === '5001002,5002001' && p.lu.kopsBloc === 1 && p.lu.kopsSeuls.includes('id:444'), `${nom} : Kops relié par identité sur 2 rangées, un compte vu seulement par Kops`, p.lu);
+      dit(p.lu.sugg.join(',') === '5001004' && p.lu.boutonsSugg.join(',') === 'relier,non' && !p.lu.relies.includes('5001004'), `${nom} : « Même achat que celui au-dessus ? » (Relier / Non) sur la ligne Kops qui ressemble à UN achat, rien de relié avant son toucher`, p.lu);
+      dit(p.lu.possibles.join(',') === '2' && !p.lu.relies.includes('5001001') && !p.lu.relies.includes('5001003'), `${nom} : ressemble à DEUX achats ⇒ aucune question, « 2 achats possibles »`, p.lu.possibles);
+      dit(p.lu.titreSeuls === 'Dans Kops, pas encore relié', `${nom} : la section s’appelle « Dans Kops, pas encore relié »`, p.lu.titreSeuls);
       dit(!p.bandeau, `${nom} : plus de bandeau « Autorise VRM à lire tes comptes d’achat » sur l’Accueil`);
       dit(p.lu.debord === 0, `${nom} : aucun débord horizontal`, p.lu.debord);
       dit(!p.erreurs.length, `${nom} : aucune erreur de page`, p.erreurs);
@@ -97,6 +115,11 @@ async function panneau(nav, { scheme, largeur, hauteur, mobile, rep, nom }) {
     const droit = JSON.parse(JSON.stringify(pro)); droit.kops.permis = false;
     const d = await panneau(nav, { scheme: 'dark', largeur: 1512, hauteur: 1000, mobile: false, rep: droit, nom: 'kops-droit-dark-1512' });
     dit(d.lu.kopsDroit === 1 && !d.bandeau, 'le droit Kops se demande UNE fois, sur la ligne Kops de l’onglet Achats, jamais en bandeau', d.lu);
+    console.log('— SON toucher « Relier »');
+    const rl = await panneau(nav, { scheme: 'dark', largeur: 1512, hauteur: 1000, mobile: false, rep: pro, repApres: proRelie, nom: 'relier-dark-1512', geste: '[data-achat-suggestion="5001004"] [data-achats-lier="relier"]' });
+    dit(rl.avantGeste && !rl.avantGeste.relie && rl.avantGeste.lier === 0, 'avant le toucher : rien de relié, rien d’envoyé', rl.avantGeste);
+    dit(rl.lu.lier.length === 1 && rl.lu.lier[0].kops === 'tx:5009998' && rl.lu.lier[0].tx === '5001004' && rl.lu.lier[0].decision === 'relier', 'SON toucher envoie « relier » pour CETTE paire (clé Kops → n° de transaction)', rl.lu.lier);
+    dit(rl.lu.relies.includes('5001004') && rl.lu.parToi === 1 && !rl.lu.sugg.length, 'après : la ligne Kops se fond dans l’achat Vinted (« Kops : Payé · relié par toi »), la question est partie', rl.lu);
     console.log('— offre Extension, offre pas lue');
     const e = await panneau(nav, { scheme: 'dark', largeur: 1512, hauteur: 1000, mobile: false, rep: ext, nom: 'extension-dark-1512' });
     dit(e.lu.offre === 'non' && e.lu.kopsBloc === 0 && !e.lu.relies.length, 'offre Extension : aucun bloc Kops, aucune rangée reliée', e.lu);

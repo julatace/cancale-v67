@@ -62,6 +62,26 @@ Et sur les offres : Kops seulement dans l'offre à **20 €** (la « 15 € » q
 - Un enregistrement Kops qui ne se relie à aucun achat apparaît en ligne « Kops » sous le compte s'il appartient à un compte
   connu, sinon dans le bloc Kops. Ces lignes n'ont pas de photo.
 
+### « Dans Kops, pas encore relié » : la ressemblance propose, son toucher relie (§5)
+
+Problème vu sur la capture : une ligne « Seulement dans Kops » ressemblait trait pour trait à l'achat Vinted juste au-dessus, comme
+s'il y avait un doublon. Le titre ne relie toujours rien. La règle (`ressembleAchat`, background.js) :
+
+- **Ce qui « ressemble »** : même compte ; les mots de marque et de modèle du titre le plus court sont tous dans l'autre, avec au
+  moins 2 mots en commun ; les mêmes nombres (taille) ; le même prix au centime ; les dates à 3 jours au plus.
+- **UN seul achat ressemble** ⇒ la ligne demande « Même achat que celui au-dessus ? », rappelle de quel achat il s'agit (titre,
+  prix, date) et propose deux boutons : « Relier » et « Non ».
+- **Deux achats ou plus ressemblent** ⇒ aucune question. La ligne affiche « 2 achats possibles : choisis le bon », et chaque
+  achat possible a son bouton « Relier ».
+- **Son toucher** est envoyé au fond (`achatsLier`) et rangé dans `chrome.storage.local.vrmAchatsLiens`, avec le propriétaire
+  vérifié :
+  - `liens` : clé Kops → n° de transaction Vinted ;
+  - `refus` : la paire « clé Kops | n° de transaction ».
+
+  Une ligne reliée se fond dans l'achat Vinted : « Kops : Payé · relié par toi ». « Non » est retenu, et la question ne revient
+  plus pour cette paire. Les liens d'un autre compte VRM ne s'appliquent pas. Rien n'est envoyé à Vinted ni à la base.
+- **La section** s'appelle maintenant « Dans Kops, pas encore relié ».
+
 ## Les données lues (lecture seule)
 
 Tout passe par **un seul `sbGet`** (`id=in.(…)`) :
@@ -85,6 +105,14 @@ Mutations, **toutes rouges** :
 - `offre` : ouvrir Kops à l'offre Extension ;
 - `jamais` : jamais lu ⇒ « lu » ;
 - `basevide` : base en panne ⇒ « jamais ».
+
+Ajout du 21 déc. (la suggestion), **audit 36/36 vert**, banc **42/42 vert**. Sur le code d'avant la suggestion (`7effda6250`) :
+5 rouges. Mutations, toutes rouges :
+- relier seul sur la ressemblance : 3 rouges ;
+- ignorer le « Non » : 1 rouge ;
+- poser la question quand deux achats ressemblent : 1 rouge.
+
+Nouvelle capture : `relier-dark-1512` (après son toucher : « Kops : Payé · relié par toi »).
 
 Toujours verts : `audit-coherence`, `audit-extension-feuille` (17/0), `audit-lien-panneau`, `audit-couleurs-app` (11/0) et
 `audit-extension-zip` (0 ❌, zips refaits par `node scripts/zip-extension.cjs`).

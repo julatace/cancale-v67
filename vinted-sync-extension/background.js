@@ -6331,6 +6331,11 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       carteAchats(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
     }
+    // 5.744 : SON toucher « Relier » / « Non » sur une suggestion Kops (rangé dans l'extension, rien n'est envoyé à Vinted).
+    if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'achatsLier') {
+      achatsLier(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      return true;
+    }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'carteListes') {
       carteListes(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
@@ -40715,6 +40720,42 @@ function relierKopsAchats(lignes, recs) {
   }
   return seuls;
 }
+// 5.744 (21 déc.) — « Dans Kops, pas encore relié » : une SUGGESTION, jamais un lien (§5 : une proposition peut utiliser la
+//   ressemblance, c'est toujours SON clic qui relie). Ressemble = même compte, mêmes mots de marque/modèle (les mots du plus
+//   court tous dans l'autre, au moins 2 en commun), même taille/nombres, même prix au centime, dates à 3 jours au plus.
+//   UN seul achat ressemblant ⇒ « Même achat que celui au-dessus ? » (Relier / Non) ; deux ou plus ⇒ aucune question, « N achats
+//   possibles », il choisit. SON toucher est rangé dans `vrmAchatsLiens` (clé Kops → n° de transaction Vinted ; « Non » par paire).
+const ACHATS_LIENS = 'vrmAchatsLiens', ACHATS_LIENS_MAX = 500, ACHATS_SUGG_JOURS = 3;
+function motsAchat(t) {
+  const ws = String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  return { a: new Set(ws.filter((w) => /[a-z]/.test(w) && w.length >= 2)), n: new Set(ws.filter((w) => /^\d+$/.test(w))) };
+}
+function ressembleAchat(k, a) {
+  if (!(Number.isFinite(k.prix) && Number.isFinite(a.prix) && Math.round(k.prix * 100) === Math.round(a.prix * 100))) return false;
+  if (!(k.date && a.date && Math.abs(k.date - a.date) <= ACHATS_SUGG_JOURS * 86400000)) return false;
+  const mk = motsAchat(k.titre), ma = motsAchat(a.titre);
+  if (mk.n.size !== ma.n.size || [...mk.n].some((x) => !ma.n.has(x))) return false;
+  const [petit, grand] = mk.a.size <= ma.a.size ? [mk.a, ma.a] : [ma.a, mk.a];
+  return petit.size >= 2 && [...petit].every((w) => grand.has(w));
+}
+async function achatsLiensLire(owner) {
+  try { const v = (await chrome.storage.local.get(ACHATS_LIENS))[ACHATS_LIENS]; if (v && v.owner === owner && v.liens && v.refus) return v; } catch (_) { return null; }
+  return { owner, liens: {}, refus: {} };
+}
+// SON toucher, depuis le panneau : « relier » (clé Kops → n° de transaction) ou « non » (cette paire ne se repropose plus).
+async function achatsLier(msg) {
+  const s = await loadSession().catch(() => null);
+  if (!(s && s.user_id && !s.mort)) return { ok: false, code: 'connexion' };
+  const kops = String((msg && msg.kops) || ''), tx = String((msg && msg.tx) || ''), quoi = msg && msg.decision;
+  if (!/^[\w:.-]{3,120}$/.test(kops) || !/^\d{4,20}$/.test(tx) || !(quoi === 'relier' || quoi === 'non')) return { ok: false, code: 'entree' };
+  const v = await achatsLiensLire(String(s.user_id));
+  if (!v) return { ok: false, code: 'stockage' };
+  if (quoi === 'relier') { v.liens[kops] = { tx, at: Date.now() }; delete v.refus[kops + '|' + tx]; }
+  else v.refus[kops + '|' + tx] = Date.now();
+  for (const k of ['liens', 'refus']) { const e = Object.entries(v[k]); if (e.length > ACHATS_LIENS_MAX) v[k] = Object.fromEntries(e.sort((x, y) => (Number(y[1] && y[1].at || y[1]) || 0) - (Number(x[1] && x[1].at || x[1]) || 0)).slice(0, ACHATS_LIENS_MAX)); }
+  try { await chrome.storage.local.set({ [ACHATS_LIENS]: v }); } catch (_) { return { ok: false, code: 'stockage' }; }
+  return { ok: true };
+}
 // Un achat Kops, pour la carte (rien que des champs revérifiés par `tiersAchatNet`).
 function kopsCarte(r, luRepli = null) {
   const prix = Number.isSafeInteger(r.prixC) && r.prixC > 0 && !r.montantIncertain ? r.prixC / 100 : (Number.isSafeInteger(r.totalC) && r.totalC > 0 && !r.montantIncertain ? r.totalC / 100 : null);
@@ -40802,11 +40843,21 @@ async function carteAchats(msg, sender) {
     kops.at = locaux ? locaux.at : null;
     if (locaux && locaux.achats.length) {
       const toutes = groupes.flatMap((g) => g.achats.map((a) => Object.assign(a, { _g: g.id })));
-      const seuls = relierKopsAchats(toutes, locaux.achats);
+      const seulsId = relierKopsAchats(toutes, locaux.achats);
+      // SES liens posés d'un toucher (jamais une ressemblance seule) : clé Kops → n° de transaction encore lu, ligne sans Kops.
+      const lv = (await achatsLiensLire(owner)) || { liens: {}, refus: {} };
+      const seuls = seulsId.filter((r) => { const l = lv.liens[r.cle]; const a = l && toutes.find((x) => x.tx === String(l.tx)); if (a && !a.kops) { a.kops = r; a.kopsPar = 'clic'; return false; } return true; });
       for (const a of toutes) if (a.kops) a.kops = kopsCarte(a.kops, locaux.at);
       const parCpt = new Map();
       for (const r of seuls) {
         const k = kopsCarte(r, locaux.at);
+        // La suggestion : achats du MÊME compte, pas encore reliés, qui ressemblent, moins les paires qu'il a refusées.
+        if (k.compteId && k.cle) {
+          const cands = toutes.filter((a) => a._g === k.compteId && !a.kops && !lv.refus[k.cle + '|' + a.tx] && ressembleAchat(k, a));
+          const vue = (a) => ({ tx: a.tx, titre: a.titre, prix: a.prix, date: a.date, etat: a.etat });
+          if (cands.length === 1) k.suggestion = vue(cands[0]);
+          else if (cands.length > 1) k.possibles = cands.slice(0, 5).map(vue);
+        }
         const cle = k.compteId && liste.some((c) => c.id === k.compteId) ? 'v:' + k.compteId : k.compteId ? 'id:' + k.compteId : k.compte ? 'p:' + k.compte.toLowerCase() : 'p:';
         if (!parCpt.has(cle)) parCpt.set(cle, { cle, compteId: k.compteId, nom: k.compte || (k.compteId && locaux.comptes['id:' + k.compteId]) || '', achats: [] });
         parCpt.get(cle).achats.push(k);

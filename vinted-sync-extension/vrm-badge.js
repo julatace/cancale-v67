@@ -2459,7 +2459,13 @@ function vrmVerifVisible(sel) {
   .ac9-kops { display: flex; flex-direction: column; gap: 10px; }
   .ac9-h { margin: 8px 0 0; font: 500 12px/16px var(--n-police, system-ui); color: var(--n-encre-2, inherit); }
   .ac9-kn { margin: 0; }
-  @media (max-width: 760px) { .carte[data-grand] .ac9-p { padding: 10px 12px 20px; } .ac9 .ac9-lu, .ac9-v { padding-left: 16px; } }
+  .ac9-q { margin: 0 16px 12px 72px; padding: 10px 12px; border-radius: 10px; background: var(--n-carte, transparent); box-shadow: 0 0 0 1px var(--n-trait, rgb(0 0 0 / .1)); display: flex; flex-direction: column; gap: 6px; font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre, inherit); }
+  .ac9-q small { font: 400 12px/17px var(--n-police, system-ui); color: var(--n-encre-2, inherit); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ac9-q .ac9-qb { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ac9-q .ac9-qc { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .ac9-q .vu-btn { flex: none; min-height: 36px; }
+  .ac9-q summary { cursor: pointer; }
+  @media (max-width: 760px) { .carte[data-grand] .ac9-p { padding: 10px 12px 20px; } .ac9 .ac9-lu, .ac9-v { padding-left: 16px; } .ac9-q { margin-left: 12px; } }
 </style>
 <style>${(U && U.CSS_ILE) || ''}</style>
 <div class="carte" part="carte"><div class="contenu"></div><div class="connexion" hidden></div></div>
@@ -8333,7 +8339,7 @@ function vrmVerifVisible(sel) {
     const code = a.code && (etat === 'relais' || etat === 'expedie' || etat === 'paye') ? ` · ${esc(TU('ac9_code'))} <b class="ac9-code" data-achat-code="${esc(a.code)}">${esc(a.code)}</b>` : '';
     const suivi = a.suivi || a.transporteur ? `${a.transporteur ? esc(a.transporteur) : ''}${a.transporteur && a.suivi ? ' · ' : ''}${a.suivi ? `${esc(TU('ac9_suivi'))} <span data-achat-suivi="${esc(a.suivi)}">${esc(a.suivi)}</span>` : ''}` : `<span data-achat-suivi="">${esc(TU('ac9_sans_suivi'))}</span>`;
     const lu = a.luAt ? `<span data-achat-lu="${Number(a.luAt)}">${esc(TU('ac9_lu', { quand: depuis(a.luAt) || TU('d_instant') }))}</span>` : `<span data-achat-lu="">—</span>`;
-    const k = a.kops && kops ? `<span class="me ac9-k" data-achat-kops="${esc(a.kopsPar || 'id')}">${esc(TU('ac9_kops_dit', { s: a.kops.statut || '—' }))}${a.kops.point ? ' · ' + esc(a.kops.point) : ''}${a.kops.code && a.kops.code !== a.code ? ` · ${esc(TU('ac9_code'))} <b class="ac9-code">${esc(a.kops.code)}</b>` : ''}</span>` : '';
+    const k = a.kops && kops ? `<span class="me ac9-k" data-achat-kops="${esc(a.kopsPar || 'id')}">${esc(TU('ac9_kops_dit', { s: a.kops.statut || '—' }))}${a.kops.point ? ' · ' + esc(a.kops.point) : ''}${a.kops.code && a.kops.code !== a.code ? ` · ${esc(TU('ac9_code'))} <b class="ac9-code">${esc(a.kops.code)}</b>` : ''}${a.kopsPar === 'clic' ? ' · ' + esc(TU('ac9_relie_toi')) : ''}</span>` : '';
     const lien = a.tx ? `https://www.vinted.fr/transactions/${encodeURIComponent(a.tx)}` : '';
     const corps = `${vignette(a.photo)}<span class="mil"><span class="ti">${esc(a.titre || '—')}</span><span class="me ac9-s" data-achat-statut="${etat}">${etat === 'relais' ? `<b>${statut}</b>` : statut}${code}</span>${lieu}<span class="me">${suivi} · ${lu}</span>${k}</span><span class="px">${esc(eurosL(a.prix))}</span>`;
     return `<li data-achat="${esc(a.tx || a.cle || '')}" data-achat-etat="${etat}"${a.kops && kops ? ' data-achat-relie="kops"' : ''}>${lien ? `<a class="rang ac9-r" href="${esc(lien)}" target="_blank" rel="noopener">${corps}</a>` : `<div class="rang ac9-r">${corps}</div>`}</li>`;
@@ -8341,10 +8347,15 @@ function vrmVerifVisible(sel) {
   function ligneKopsAc9(k) {
     const st = k.statut ? esc(k.statut) : '—';
     const lieu = k.point ? `<span class="me" data-achat-point>${esc(k.point)}${k.ville ? ', ' + esc(k.ville) : ''}</span>` : '';
-    const code = k.code ? ` · ${esc(TU('ac9_code'))} <b class="ac9-code" data-achat-code="${esc(k.code)}">${esc(k.code)}</b>` : '';
+    // Le code d'abord (au téléphone, la ligne se coupe à droite : le code ne doit jamais tomber).
+    const code = k.code ? `${esc(TU('ac9_code'))} <b class="ac9-code" data-achat-code="${esc(k.code)}">${esc(k.code)}</b> · ` : '';
     const suivi = k.suivi ? `${k.transporteur ? esc(k.transporteur) + ' · ' : ''}${esc(TU('ac9_suivi'))} ${esc(k.suivi)}` : esc(TU('ac9_sans_suivi'));
     const lu = k.luAt ? esc(TU('ac9_lu', { quand: depuis(k.luAt) || TU('d_instant') })) : '—';
-    return `<li data-achat-kops-seul="${esc(k.cle)}"${k.ambigu ? ' data-ambigu="1"' : ''}><div class="rang ac9-r">${vignette(k.photo)}<span class="mil"><span class="ti">${esc(k.titre || '—')}</span><span class="me ac9-s">${esc(TU('ac9_via_kops'))} · ${st}${code}</span>${lieu}<span class="me">${suivi} · ${lu}${k.ambigu ? ' · ' + esc(TU('ac9_ambigu')) : ''}</span></span><span class="px">${esc(eurosL(k.prix))}</span></div></li>`;
+    // La suggestion (§5 : la ressemblance PROPOSE, SON toucher relie) : un seul achat ⇒ la question, plusieurs ⇒ il choisit.
+    const ref = (c) => `${esc(c.titre || '—')} · ${esc(eurosL(c.prix))}${c.date ? ' · ' + esc(depuis(c.date) || '') : ''}`;
+    const q = k.suggestion ? `<div class="ac9-q" data-achat-suggestion="${esc(k.suggestion.tx)}"><span>${esc(TU('ac9_meme'))}</span><small>${ref(k.suggestion)}</small><span class="ac9-qb"><button type="button" class="vu-btn" data-achats-lier="relier" data-kops="${esc(k.cle)}" data-tx="${esc(k.suggestion.tx)}">${esc(TU('ac9_relier'))}</button><button type="button" class="vu-btn" data-achats-lier="non" data-kops="${esc(k.cle)}" data-tx="${esc(k.suggestion.tx)}">${esc(TU('ac9_non'))}</button></span></div>`
+      : Array.isArray(k.possibles) && k.possibles.length > 1 ? `<details class="ac9-q" data-achat-possibles="${k.possibles.length}"><summary>${esc(TU('ac9_possibles', { n: k.possibles.length }))}</summary>${k.possibles.map((c) => `<span class="ac9-qc"><small>${ref(c)}</small><button type="button" class="vu-btn" data-achats-lier="relier" data-kops="${esc(k.cle)}" data-tx="${esc(c.tx)}">${esc(TU('ac9_relier'))}</button></span>`).join('')}</details>` : '';
+    return `<li data-achat-kops-seul="${esc(k.cle)}"${k.ambigu ? ' data-ambigu="1"' : ''}><div class="rang ac9-r">${vignette(k.photo)}<span class="mil"><span class="ti">${esc(k.titre || '—')}</span><span class="me ac9-s">${code}${esc(TU('ac9_via_kops'))} · ${st}</span>${lieu}<span class="me">${suivi} · ${lu}${k.ambigu ? ' · ' + esc(TU('ac9_ambigu')) : ''}</span></span><span class="px">${esc(eurosL(k.prix))}</span></div>${q}</li>`;
   }
   function groupeAc9(g, kops) {
     const l = lectureAc9(g.lecture);
@@ -8367,6 +8378,17 @@ function vrmVerifVisible(sel) {
       : `<p class="note5 ac9-kn" data-kops="lu">${esc(k.at ? TU('ac9_kops_lu', { quand: depuis(k.at) || TU('d_instant') }) : TU('ac9_kops_lu_sans_heure'))}</p>`;
     const seuls = (k.seuls || []).map((g) => `<section class="ac9" data-achats-kops-compte="${esc(g.cle)}" data-lecture="kops"><header class="ac9-t"><i aria-hidden="true">${esc(((g.nom || '?').charAt(0) || '?').toUpperCase())}</i><span><b>${esc(g.nom || (g.compteId ? '#' + g.compteId : TU('ac9_kops_sans_compte')))}</b><small class="ac9-ici">${esc(TU('ac9_via_kops'))}</small></span><em data-achats-n>${esc(g.total > g.achats.length ? TU('ac9_n_sur', { n: g.achats.length, t: g.total }) : TU(g.achats.length === 1 ? 'ac9_n_1' : 'ac9_n', { n: g.achats.length }))}</em></header><ul class="rangs ac9-l">${g.achats.map(ligneKopsAc9).join('')}</ul></section>`).join('');
     return `<div class="ac9-kops" data-kops-bloc="oui"><h3 class="ac9-h">Kops</h3>${tete}${seuls}</div>`;
+  }
+  // SON toucher « Relier » / « Non » : rangé par le fond (`achatsLier`), puis la liste est relue.
+  function brancherAchatsLier(R) {
+    if (!R) return;
+    R.querySelectorAll('[data-achats-lier]').forEach((b) => b.addEventListener('click', (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      const decision = b.getAttribute('data-achats-lier'), kops = b.getAttribute('data-kops') || '', tx = b.getAttribute('data-tx') || '';
+      if (!(decision === 'relier' || decision === 'non')) return;
+      R.querySelectorAll('[data-achats-lier]').forEach((x) => { if (x.getAttribute('data-kops') === kops) x.disabled = true; });
+      try { chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'achatsLier', kops, tx, decision }, () => { void chrome.runtime.lastError; chargerAchats(true); }); } catch (_) { chargerAchats(true); }
+    }));
   }
   function achatsHtml() {
     if (achatsV === undefined) chargerAchats(false);
@@ -8458,6 +8480,7 @@ function vrmVerifVisible(sel) {
     { const pv = racine.querySelector('[data-vx-plus-voile]'); if (pv) pv.addEventListener('click', () => { vxPlus = false; rendre(); }); }
     const rd = racine.querySelector('[data-vx-reduire]'); if (rd) rd.addEventListener('click', () => { vxReduit = !vxReduit; ranger({ vrmPanneauReduit: vxReduit }); rendre(); });
     const mj = racine.querySelector('[data-vx-maj]'); if (mj) mj.addEventListener('click', () => { chargerListes(true); if (ongletListe === 'achats') chargerAchats(true); });
+    brancherAchatsLier(racine);
     { const cb = racine.querySelector('[data-vx-comptes]'); if (cb) cb.addEventListener('click', () => { comptesOuvert = !comptesOuvert; if (comptesOuvert) comptesV = Array.isArray(comptesV) ? comptesV : undefined; rendre(); }); }
     { const v = racine.querySelector('[data-comptes-voile]'); if (v) v.addEventListener('click', () => { comptesOuvert = false; rendre(); }); }
     racine.querySelectorAll('[data-compte-voir]').forEach((b) => b.addEventListener('click', () => {
