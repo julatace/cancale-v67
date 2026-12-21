@@ -2194,6 +2194,7 @@ import { lireLocal, lireJSON, stockageDispo } from "./stockageSur.js";
 import { versionMemoire, toucherMemoire, suivreStockage, stockageInchange } from "./versionDonnees.js";
 // ⟦→ ecrans/Comptabilite.jsx #118⟧   // (13 nov.) une date de versement connue ne redevient jamais « pas lue »   // (13 nov., source unique) une copie des données lues pour tous les moteurs
 import { trj, useLangue } from './i18n/react.js';
+import { modeEquipeOuvert } from './modeEquipe.js';   // (20 déc.) le mode équipe mis de côté : « Bientôt »
 // ⟦→ ecrans/Comptabilite.jsx #119⟧
 // (15 nov., parcours nouveau) Le parcours d'un nouveau en huit étapes, un écran plein (src/parcoursNouveau/).
 import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE } from "./mesureDemarrage.js";   // (16 nov., satisfaction-clients) les 10 premières minutes, anonymes et coupables
@@ -18878,6 +18879,8 @@ function LigneMenuLat({ icone, libelle, onClick, coche, attrs = null, ferme = tr
 // LE MENU DE LA CARTE DU COMPTE (14 déc., barre-laterale) : un portail (au-dessus de tout, jamais rogné par la colonne), posé
 // au-dessus de la carte (à sa droite quand la colonne est réduite). Échap le ferme et rend le focus à la carte ; un clic dehors
 // ou Tab le ferment ; ↑ ↓ Début Fin passent d'une ligne à l'autre (src/natif/clavierMenus.js).
+// (20 déc., logo-extension-sites) Le voyant de l'extension, à côté du logo (chargé à la demande).
+const IndicateurExtensionDiffere = lazySur(() => import('./extension/IndicateurExtension.jsx'));
 function MenuCompteLateral({ ouvert, ancre, reduite, onFermer, libelle, children }) {
   const ref = React.useRef(null);
   const [pos, setPos] = React.useState(null);
@@ -18961,7 +18964,13 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
         « VRM. » (le symbole de public/vrm-marque.svg, tracé en currentColor : l'encre du thème) : plus l'icône carrée (elle reste l'icône d'application).
         Un <svg><use>, pas une <img> (audit-photos-vinted : toute <img> passe par PhotoVinted ou sa liste fermée).
         Un fichier, pas du JS : le démarrage n'a pas grossi (budget-vitesse). Options montrées : docs/design/avant-apres/coque-marque-options.png. */}
-        <svg className="n-marque-vrm" role="img" aria-label="VRM" width="61" height="24" data-marque-vrm=""><use href="/vrm-marque.svg#v"/></svg>
+        {/* (20 déc., logo-extension-sites — Julien, à l'ordinateur : « c'est quoi ce logo ? Fais le même logo qu'il y a dans l'application »)
+            La marque est le MOT de l'icône de l'application (public/vrm-wordmark-v3.png, celui de scripts/export-icones-v5.py), vectorisé
+            tel quel en public/vrm-marque-icone.svg (scripts/marque-icone-svg.py), tracé en currentColor : net, à l'encre du thème, sans carré.
+            À côté, le voyant de l'extension (src/extension/IndicateurExtension.jsx, chargé à la demande : la règle des connexions reste
+            hors du premier JS) ; sa place est tenue pendant le chargement (rien ne bouge). */}
+        <svg className="n-marque-vrm" role="img" aria-label="VRM" width="73" height="18" viewBox="0 0 407.1 100" data-marque-vrm="" data-marque-vrm-icone="" data-vrm-mot=""><use href="/vrm-marque-icone.svg#vrm"/></svg>
+        <span className="n-ie-place" data-ie-place=""><React.Suspense fallback={<span className="n-ie-attente" aria-hidden="true" style={{ display: 'inline-block', width: 44, height: 28 }}/>}><IndicateurExtensionDiffere/></React.Suspense></span>
         {/* (1er déc., rafale-plus) « Nouveau » : la même feuille d'actions que le « + » du téléphone (Photos, Préparer, Publier, Scanner, Relier).
             (14 déc., barre-laterale) À la forme de la famille des boutons : pilule 44, disque d'encre « + », libellé 15/600 ; réduite, le disque seul. */}
         <button type="button" className="n-laterale-plus" data-nav-plus="" data-nv-ouvrir="" aria-haspopup="dialog" aria-label={tr('nv.nouveau')} data-bulle={tr('nv.nouveau')} onClick={ouvrirNouveau}><span className="n-laterale-plus-disque" aria-hidden="true"><Icon name="plus" size={18}/></span><span className="n-laterale-plus-libelle">{tr('nv.nouveau')}</span></button></div>}
@@ -20233,7 +20242,11 @@ function BaseInjoignable({ avecCopie = false }) {
   //    longue garde SES phrases (le geste du propriétaire, le 9 sept.) — attendre quand il faut agir serait pire.
   // Moins d'une heure : AUCUNE carte — l'écran reste celui de tous les jours, le badge « Hors ligne » de la coque le dit (Julien,
   // 17 déc. : « exactement pareil, simplement marqué hors ligne »). Un repère invisible garde la panne mesurable (bancs).
-  if (!longue) return <span hidden data-base-injoignable="courte" data-avec-copie={avecCopie ? '1' : '0'}/>;
+  // ⚠️ (21 déc., codes-hors-ligne) MAIS les codes de retrait restent : la base qui répond une erreur (522, 503…) n'est pas le mode
+  //    hors ligne de la porte (le serveur de l'app répond) — les écrans n'ont donc PAS leur copie de l'appareil et « À retirer »
+  //    restait vide pendant la première heure, au comptoir. La carte des codes gardés (chiffrés, cet appareil) se montre dès que la
+  //    base ne répond plus ; rien si aucun code n'est gardé (BlocCodesHorsLigne se tait).
+  if (!longue) return <><span hidden data-base-injoignable="courte" data-avec-copie={avecCopie ? '1' : '0'}/><div style={{padding:'0 16px'}} data-codes-panne-courte=""><BlocCodesHorsLigne/></div></>;
   return (
     <div style={{padding:'20px 16px 8px'}} data-base-injoignable={longue ? (proprio ? 'proprio' : 'vendeur') : 'courte'}>
       <div style={{borderRadius:12,border:`1px solid ${C.warn}55`,background:`${C.warn}12`,padding:'20px 18px'}}>
@@ -21190,7 +21203,11 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
             Sans compte Vinted lu : un « V » (Vinted) à la place de l'initiale ; pendant la vérification, l'icône qui tourne. Même information, même menu. */}
         <span aria-hidden="true" className="vrm-etat-avatar" data-etat-avatar={st.niveau === 'ok' && loginVinted ? 'compte' : st.niveau}>
           {st.niveau === 'ok' && loginVinted
-            ? <span className="vrm-etat-initiale vrm-sensible" data-initiale={String(loginVinted).trim().charAt(0).toUpperCase()}/>
+            ? (st.vinted && st.vinted.uid
+              /* (20 déc., Julien : « le logo de mon compte ») la PHOTO du compte Vinted (Natif.AvatarCompte, lecture partagée des
+                 avatars), son initiale si aucune photo n'est lue ou si elle ne charge pas. */
+              ? <span className="vrm-etat-photo" data-etat-photo=""><Natif.AvatarCompte compte={{ uid: String(st.vinted.uid), login: loginVinted, site: 'vinted' }} taille={30} site={false}/></span>
+              : <span className="vrm-etat-initiale vrm-sensible" data-initiale={String(loginVinted).trim().charAt(0).toUpperCase()}/>)
             : st.niveau === 'verif' ? <Icon name="sync" size={13}/> : <span className="vrm-etat-initiale" data-etat-v="" data-initiale="V"/>}
           <span aria-hidden="true" className="vrm-etat-point" style={{ width: 8, height: 8, borderRadius: 6, background: point, flexShrink: 0 }}/>
         </span>
@@ -31758,7 +31775,19 @@ const lireCacheEquipe = (uid) => { try { const j = JSON.parse(localStorage.getIt
 //   · sinon ⇒ sa propre app, exactement comme avant.
 // La dernière liste connue est gardée sur l'appareil pour décider tout de suite
 // (pas d'éclair de sa boutique vide) ; la base tranche dès qu'elle répond.
-function PorteEquipe({ uid, children }) {
+// (20 déc., equipe-bientot — Julien : « mets-le arrive bientôt ») Mode équipe FERMÉ (src/modeEquipe.js) : la porte ne lit
+// plus l'équipe, n'ouvre ni invitations ni colis d'un vendeur — chacun ouvre SA boutique. Le cache de l'appareil dit
+// « sa boutique » (l'ouverture instantanée en a besoin, src/ouvertureInstantanee.js `boutiquePropre`). Le code de la
+// porte ouverte reste entier (`PorteEquipeOuverte`) : rouvrir = MODE_EQUIPE_OUVERT à true.
+function PorteEquipe(props) {
+  return modeEquipeOuvert() ? <PorteEquipeOuverte {...props}/> : <PorteEquipeFermee {...props}/>;
+}
+function PorteEquipeFermee({ uid, children }) {
+  React.useState(() => { try { localStorage.setItem(cleCacheEquipe(uid), JSON.stringify({ membreDe: [], aBoutique: null, ferme: true })); } catch (_) {} return true; });
+  prechargerDemarrage();
+  return children;
+}
+function PorteEquipeOuverte({ uid, children }) {
   const [lu, setLu] = React.useState(undefined);
   const [cache, setCache] = React.useState(() => lireCacheEquipe(uid));
   const [vue, setVue] = React.useState(() => lireVueEquipe(uid));
