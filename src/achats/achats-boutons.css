@@ -134,3 +134,22 @@ html:root:root:root:root:root:root body .av3-outils .av3-tri > select { backgrou
   html:root:root:root:root:root:root body .av3-hors { display: inline-flex; align-items: center; padding: 0 6px; border-radius: 6px;
     background: color-mix(in oklab, var(--n-carte, #17171A), var(--n-encre, #fff) 9%); color: var(--n-encre-2, inherit); font-size: 11px; font-weight: 600; line-height: 18px; }
 }
+
+/* (20 déc., capture « À retirer » : la capsule blanche « Codes ») Le geste du héros « Colis à retirer » reste LE plein de l'écran
+   (§7, un seul), mais dans la famille des touches d'Achats : la tuile un cran plus claire, texte gras à l'encre, rayon de tuile —
+   plus jamais un aplat blanc ni une capsule. 36 à l'ordinateur, 44 au téléphone. */
+@layer vrm-v3 {
+  html:root:root:root:root:root:root body .av3-tete-codes {
+    box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important;
+    height: 44px !important; min-height: 44px !important; padding: 0 16px !important; border: 0 !important;
+    border-radius: var(--av-btn-r) !important; background: var(--av-btn-choisi) !important; background-clip: border-box !important;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--av-btn-filet), var(--n-encre) 22%) !important;
+    color: var(--n-encre) !important; font-family: var(--n-police) !important; font-size: 14px !important; font-weight: 700 !important; line-height: 18px !important;
+  }
+  @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine) {
+    html:root:root:root:root:root:root body .av3-tete-codes { height: var(--av-btn-h) !important; min-height: var(--av-btn-h) !important; padding: 0 14px !important; }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    html:root:root:root:root:root:root body .av3-tete-codes:hover { background: color-mix(in oklab, var(--n-carte), var(--n-encre) 18%) !important; }
+  }
+}

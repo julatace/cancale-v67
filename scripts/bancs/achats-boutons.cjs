@@ -14,7 +14,8 @@ require('./_porte-banc.cjs');
 //       une capsule), même taille et famille de police ; les choisis : même fond (pas blanc), même encre, gras, une diode ;
 //    B5 « Ajouter un achat hors plateforme » visible ; la feuille : la phrase « pourquoi », 6 étapes dans l'ordre
 //       Photo · Ce que c'est · Prix payé · Date · Où · Reçu ; un achat saisi est dans la liste avec la marque « Hors plateforme » ;
-//    B6 les favoris eBay ne sont plus dans Achats.
+//    B6 les favoris eBay ne sont plus dans Achats ;
+//    B7 « À retirer » : la case choisie et le geste « Codes » sont des tuiles (jamais une capsule blanche).
 //  `SHOTS=` les captures. `VUES=1512` ou `VUES=390` pour une seule largeur.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -89,6 +90,13 @@ const clair = (c) => { const m = String(c).match(/[\d.]+/g); if (!m) return fals
       const ouvrirPlus = async () => { await pg.locator(tel ? '[data-n-coque-plus]:visible' : '[data-ach-plus]:visible').first().click(); await attendre(pg, () => !!document.querySelector('[data-ach-plus-feuille]'), 10000); await pg.waitForTimeout(600); };
       const fermer = async () => { for (let i = 0; i < 3; i++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(350); } };
 
+      // B7 « À retirer » : la case choisie et le geste « Codes » sont de la même famille (pas de capsule blanche).
+      await pg.locator('[data-av3-tuile="retirer"]:visible').first().click().catch(() => {}); await pg.waitForTimeout(900);
+      const codes = await dessin(pg, '[data-achats-tete-codes]');
+      const caseR = (await dessin(pg, tel ? '.av3-v4 .stc-b .stc-puce' : '.av3-outils .n-v3-compteur')).find((d) => d.choisi);
+      dit(codes.length === 1 && !clair(codes[0].fond) && codes[0].rayon >= 8 && codes[0].rayon <= 12 && caseR && !clair(caseR.fond) && caseR.diode && caseR.rayon === codes[0].rayon,
+        `B7 « À retirer » : la case choisie et « Codes » en tuile (rayon ${codes[0] && codes[0].rayon}, fond ${codes[0] && codes[0].fond})`, { codes, caseR });
+      await pg.screenshot({ path: path.join(SHOTS, `achats-retirer-${W}.png`) });
       // B1 + B2 (la case « En route » : des achats en liste, quel que soit l'onglet ouvert d'abord)
       await pg.locator('[data-av3-tuile="route"]:visible').first().click().catch(() => {}); await pg.waitForTimeout(900);
       const vue = await pg.evaluate(() => ({ choix: [...document.querySelectorAll('[data-av-vue], [data-av-vue-choix], .av3-vue, .vrm-achats-vue')].filter((e) => e.getClientRects().length).length,
