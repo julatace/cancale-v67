@@ -479,7 +479,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **20 déc. · Offres Gratuit / 10 / 15 / 20 €** (remplace 20/25 du 19 déc.) : règle `api/_lib/plan-regle.js`, permis serveur (ext. 5.734.0), migration 063, CGV 2026-12-20, lancement −10 %, seuil parrainage 50 € (sa décision) · `2026-12-20-offres-10-15-20.md` · geste : 063, 6 prix + 2 coupons Stripe.
+- **20 déc. · Offres Gratuit / 10 / 15 / 20 €** (remplace 20/25 du 19 déc.) : règle `api/_lib/plan-regle.js`, permis serveur (route ; extension : PR #2365, 5.742.0 par l’intendant), migration 063, CGV 2026-12-20, lancement −10 %, seuil parrainage 50 € (sa décision) · `2026-12-20-offres-10-15-20.md` · geste : 063, 6 prix + 2 coupons Stripe.
 - **20 déc. · Mode équipe « Bientôt »** (« on le fera plus tard ») : rangée Équipe + badge, inerte ; porte de l'aide fermée ; code gardé, rouvrir = `MODE_EQUIPE_OUVERT` (`src/modeEquipe.js`) ; 016 retirée des gestes · `audit-equipe-bientot`, banc `equipe-bientot` · geste : aucun.
 - **20 déc. · Communauté : « Créer un groupe » / « Entrer » seulement dans l'onglet Groupes** (la carte garde les puces du groupe affiché + « Gérer mes groupes › » et ses demandes à confirmer) · `src/communaute/Communaute.jsx`, banc `communaute` partie 020 · geste : aucun.
 - **20 déc. · « Où dans le stock » revient sur « À envoyer » (rangée, colonne), « Copier » au comptoir, aide « Un ordinateur toujours allumé »** · `2026-12-20-remettre-stock-copier.md` · geste : aucun.
