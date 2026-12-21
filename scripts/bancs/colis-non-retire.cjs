@@ -73,7 +73,7 @@ function baseNR() {
 
 async function monter(nav, W, th, b) {
   // (14 déc.) Achats s'ouvre en « Photos » (v3) : ce banc juge la vue « Liste », celle des captures de Julien.
-  const o = await ouvrir(nav, { W, sombre: th === 'sombre', b, url: '/?tab=achats', dsf: W < 600 ? 2 : 1, ls: { vrm_achats_vue: 'tableau', vrm_achats_vue_tel: 'tableau', vrm_achats_vue_tel_v3: '1' } });
+  const o = await ouvrir(nav, { W, sombre: th === 'sombre', b, url: '/?tab=achats', dsf: W < 600 ? 2 : 1, ls: { vrm_achats_vue: 'tableau', vrm_achats_vue_tel: 'tableau', vrm_achats_vue_tel_v3: '1', vrm_achats_vue_tel_v4: '1' } });
   await o.pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_tableau_achats'); } catch (_) {} });
   await o.pg.reload({ waitUntil: 'domcontentloaded' });
   await o.pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});

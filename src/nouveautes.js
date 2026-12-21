@@ -49,6 +49,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'aide-ordinateur-allume', date: '2026-12-20', titre: 'Aide : un ordinateur toujours allumé', phrase: 'Cinq étapes, puis ton iPhone pilote le reste.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-ordinateur-allume]' },
   // (20 déc., scanner-filigrane) Julien : « un endroit où on peut scanner une photo et VRM te dit s'il y a un filigrane avec un numéro ».
   { id: 'scanner-filigrane', date: '2026-12-20', titre: 'Scanner une photo', phrase: 'VRM dit si elle porte ton filigrane, et son N°.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fgs-menu]' },
+  // (20 déc., achats-boutons) Julien : « laisse en liste tout le temps », « le logo cops », « les mêmes boutons », « hors plateforme… mieux accompagné ».
+  { id: 'achats-liste-hors', date: '2026-12-20', titre: 'Achats : une liste, un achat hors plateforme guidé', phrase: 'Logo Kops, mêmes boutons, et une feuille en six étapes.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-achat-hors-entree]' },
   // (19 déc., compte-ajoute, ext. 5.724 `compteajoute`) Julien : « une animation dans VRM quand un compte est ajouté ».
   { id: 'compte-ajoute-anim', date: '2026-12-19', titre: 'Un compte ajouté, sa photo en grand', phrase: 'VRM, l’extension, Kops ou V-Tools : une animation l’annonce.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (19 déc., apprentie-publier, ext. 5.722 `gesteappris`) Julien : « que VRM apprenne à publier automatiquement une annonce ».

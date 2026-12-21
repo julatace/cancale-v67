@@ -57,7 +57,8 @@ const LOT = ['nouveau-vendeur', 'navigation-tache', 'ventes-e2', 'colis-retirer-
   'ventes-annulees-filtres',
   'annonces-filtres',   // (5 déc.) Annonces : la rangée Plateformes · Comptes en haut (choix multiples, un seul contrôle des comptes)   // (5 déc.) Ventes : « Annulées », la barre Plateformes · Comptes (choix multiples, garde-fou « N cachés »)
   'achats-filtres',   // (5 déc., A2) Achats : la rangée Plateformes · Comptes en haut (choix multiples ; vitrine, listes et morceaux suivent sites et comptes)
-  'achats-vue',   // (6 déc.) Achats : « Photos · Liste » en haut — on passe d'un affichage à l'autre et on revient, au téléphone comme à l'ordinateur
+  'achats-vue',   // (20 déc., remplace le 6 déc.) Achats : la liste TOUJOURS, aucun choix « Photos · Liste », une vieille préférence ne change rien
+  'achats-boutons',   // (20 déc.) Achats : marque Kops, boutons d'une forme (hauteur, rayon, choisi), achat hors plateforme guidé, favoris eBay hors d'Achats
   'telephone-moins-texte',   // (7 déc.) au téléphone : aucun bloc > 8 mots, aucun libellé sur 3 lignes, aucune phrase d'interface répétée, plafond de mots par écran
   'reglages-13dec',   // (13 déc.) Réglages · extension · comptes · langues : « Qui numérote ? » sans choix, le même nombre de comptes, Kops pas au téléphone, Classement titré, anglais sans français, adresse pas lue, ordinateur allumé → le compte
   'chasse-defauts',   // (18 déc.) chasse aux défauts : favoris pas lus sans « 0 », même mot Aujourd'hui/Ventes, milliers, « ’ », pilule Vinted allumée

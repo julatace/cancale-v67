@@ -58,33 +58,43 @@ const cleVue = () => (auTelephone() ? CLE_VUE_ACHATS_TEL : CLE_VUE_ACHATS);
 // MÊMES cases (En cours, Finalisés, Annulés, Retours) en rangées de tableau, dans l'écran d'Achats (src/natif/ecrans/AchatsV3.jsx,
 // `CLE_RANGEES_ACHATS`). Le choix d'hier (`vrm_achats_vue` = 'tableau', posé par l'ancienne capsule) devient « Liste » UNE fois
 // (`vrm_achats_vue_v2`) ; le tableau d'avant reste joignable (bancs qui jugent ses règles : ils posent les deux clés).
-export const CLE_RANGEES_ACHATS = 'vrm_achats_rangees';
 const MARQUE_V2 = 'vrm_achats_vue_v2';
 function convertirChoixOrdi() {
   try {
     if (auTelephone() || localStorage.getItem(MARQUE_V2)) return;
     localStorage.setItem(MARQUE_V2, '1');
-    if (localStorage.getItem(CLE_VUE_ACHATS) === 'tableau') { localStorage.removeItem(CLE_VUE_ACHATS); localStorage.setItem(CLE_RANGEES_ACHATS, 'liste'); }
+    if (localStorage.getItem(CLE_VUE_ACHATS) === 'tableau') localStorage.removeItem(CLE_VUE_ACHATS);
   } catch (_) { /* rien */ }
 }
-export const rangeesAchats = () => { try { return localStorage.getItem(CLE_RANGEES_ACHATS) === 'liste' ? 'liste' : 'photos'; } catch (_) { return 'photos'; } };
-export function poserRangeesAchats(v) {
-  try { if (v === 'liste') localStorage.setItem(CLE_RANGEES_ACHATS, 'liste'); else localStorage.removeItem(CLE_RANGEES_ACHATS); } catch (_) {}
-  try { window.dispatchEvent(new Event('vrm:achats-rangees')); } catch (_) {}
-}
+// ⚠️⚠️ (20 déc., Julien : « il y a photo et liste, c'est un peu la même chose… laisse en liste tout le temps, mais pas de photo »)
+// PLUS DE « Photos · Liste » : à l'ordinateur, les cases d'Achats sont TOUJOURS en rangées de tableau (Article · Transporteur ·
+// Point relais · Statut · Commandé le), pour chaque site, Kops compris ; au téléphone, toujours les rangées. Le choix gardé
+// (`vrm_achats_rangees`) n'est plus lu ni écrit : il est effacé (`vueAchatsVitrine`), l'écran n'a plus que la liste.
+const CLE_RANGEES_ACHATS = 'vrm_achats_rangees';
+const oublierRangees = () => { try { localStorage.removeItem(CLE_RANGEES_ACHATS); } catch (_) { /* rien */ } };
 // ⚠️ (19 déc., refonte d'Achats — Julien, sur son iPhone : « trop brouillon… catastrophique ») AU TÉLÉPHONE, le choix « tableau »
 // gardé d'avant (rangée de sites, comptes, fraîcheur, recherche, « Choisir une action », Compte, Trier, Filtres, onglets soulignés :
 // sept bandes avant le premier achat) est remis UNE fois à la vitrine (une rangée de statuts, UN bouton « Filtres »). Une
 // préférence d'affichage, aucune donnée ; le tableau reste joignable s'il le choisit de nouveau (« Liste » du ⋯).
 const MARQUE_TEL_V3 = 'vrm_achats_vue_tel_v3';
+// (20 déc., plus de « Photos · Liste ») Le « Liste » du ⋯ (le tableau d'avant) et le segmenté « Photos · Liste » qui en ramenait sont
+// retirés : un choix « tableau » posé au téléphone depuis le 19 déc. est remis UNE fois à la vitrine (sinon plus aucun chemin de
+// retour). Les bancs qui jugent les règles du tableau d'avant posent aussi `vrm_achats_vue_tel_v4`.
+const MARQUE_TEL_V4 = 'vrm_achats_vue_tel_v4';
 function convertirChoixTel() {
   try {
-    if (!auTelephone() || localStorage.getItem(MARQUE_TEL_V3)) return;
-    localStorage.setItem(MARQUE_TEL_V3, '1');
-    if (localStorage.getItem(CLE_VUE_ACHATS_TEL) === 'tableau') localStorage.removeItem(CLE_VUE_ACHATS_TEL);
+    if (!auTelephone()) return;
+    if (!localStorage.getItem(MARQUE_TEL_V3)) {
+      localStorage.setItem(MARQUE_TEL_V3, '1');
+      if (localStorage.getItem(CLE_VUE_ACHATS_TEL) === 'tableau') localStorage.removeItem(CLE_VUE_ACHATS_TEL);
+    }
+    if (!localStorage.getItem(MARQUE_TEL_V4)) {
+      localStorage.setItem(MARQUE_TEL_V4, '1');
+      if (localStorage.getItem(CLE_VUE_ACHATS_TEL) === 'tableau') localStorage.removeItem(CLE_VUE_ACHATS_TEL);
+    }
   } catch (_) { /* rien */ }
 }
-export const vueAchatsVitrine = () => { if (!designV2Actif()) return false; convertirChoixOrdi(); convertirChoixTel(); try { return localStorage.getItem(cleVue()) !== 'tableau'; } catch (_) { return true; } };
+export const vueAchatsVitrine = () => { if (!designV2Actif()) return false; convertirChoixOrdi(); convertirChoixTel(); oublierRangees(); try { return localStorage.getItem(cleVue()) !== 'tableau'; } catch (_) { return true; } };
 export function poserVueAchats(v) {
   try { if (v === 'tableau') localStorage.setItem(cleVue(), 'tableau'); else localStorage.removeItem(cleVue()); } catch (_) {}
   try { window.dispatchEvent(new Event('vrm:achats-vue')); } catch (_) {}
