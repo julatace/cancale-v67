@@ -164,6 +164,15 @@
   html:root:root:root:root:root:root body .n-sa-geste .n-bouton[data-n-variante] { border-radius: 10px !important; }
 }
 
+/* 5d · LES CINQ VUES DE « GAINS » AU TÉLÉPHONE (21 déc.) : depuis que Statistiques s'ouvre sur la page (plus dans une feuille),
+   la capsule v3 (cinq parts ÉGALES, `flex: 1 1 0`) coupait « Compte » à 390. Chaque part prend la largeur de son mot. Banc :
+   vrai-benefice « les cinq vues se lisent en entier ». */
+@layer vrm-v3 {
+@media (max-width: 520px) {
+  html:root:root:root:root:root:root:root:root:root body .n-gr .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix { flex: 1 1 auto !important; min-width: 0 !important; padding: 0 2px !important; }
+}
+}
+
 /* 6 · LE ROND DE TÊTE (chercher, cloche, actualiser) = celui du téléphone (v3.css 414-421 + v4.css 204) : 44 au doigt, 38 peint,
    rayon 999, fond surface, aucun contour. Au téléphone il est peint par ::before (inset 3) ; ici par 3 px transparents. */
 @layer vrm-v3 {
