@@ -15,7 +15,7 @@
 // trouvée » (et sa raison) quand la case est cochée et que la règle ne lit rien — rien d'écrit à sa place.
 // E0 son réglage d'aujourd'hui (rien rangé, ou rangé sans « étiquetage ») écrit EXACTEMENT ce qu'il écrivait : « N° 12 » + le titre.
 // `BANC_MUTATION=nombreLache` (des chiffres pris dans un mot : « AF1 » ⇒ 1, « PM-208 » ⇒ 208) ou `prefixeLache` (un code sans
-// chiffre : « #mode ») ou `skuCommeNum` (la référence écrite à la place du N°) : le banc DOIT rougir (§6.1).
+// chiffre : « #mode ») ou `skuCommeNum` (la référence écrite à la place du N°) ou `grandVide` (case N° éteinte : la référence pas en grand) : le banc DOIT rougir (§6.1).
 // Sur origin/main d'avant ce lot : rouge (la référence n'y est jamais écrite).
 require('./_garde-reseau.cjs');
 require('../_source-app.cjs').brancher();
@@ -44,7 +44,9 @@ let code = [m(/const PAS_L_ETIQUETTE = \/[^\n]*\n/, 'PAS_L_ETIQUETTE'), m(/const
 const muter = (s, a, b, quoi) => { if (!s.includes(a)) { dit(false, `mutation « ${quoi} » applicable`, 'motif absent'); return s; } return s.split(a).join(b); };
 if (MUT === 'nombreLache') code = muter(code, "if (/^\\d+(?:[.,]\\d+)?$/.test(m)) dernier = m;", "{ const q = mot.match(/\\d+/g); if (q) dernier = q[q.length - 1]; }", 'nombreLache');
 if (MUT === 'prefixeLache') code = muter(code, "if (!m || !/\\d/.test(m[1]) || m[1].length > MAX_SKU) continue;", "if (!m || m[1].length > MAX_SKU) continue;", 'prefixeLache');
-if (MUT === 'skuCommeNum') code = muter(code, "const out = { ...r, titre: [lu, r.titre].filter(Boolean).join(' · ') };", "const out = { ...r, numero: lu || r.numero };", 'skuCommeNum');
+if (MUT === 'skuCommeNum') code = muter(code, "const out = enGrand ? { ...r, grand: lu } : { ...r, titre: [lu, r.titre].filter(Boolean).join(' · ') };", "const out = { ...r, numero: lu || r.numero };", 'skuCommeNum');
+// (20 déc.) `grandVide` : la case N° éteinte laisse la référence sur la petite ligne (la grande ligne vide) — le banc DOIT rougir.
+if (MUT === 'grandVide') code = muter(code, "const enGrand = !!lu && !r.numero && !r.sansNum;", "const enGrand = false;", 'grandVide');
 const opt = (re) => { const x = re.exec(APP); return x ? x[0] : ''; };
 const LIBRE = [opt(/const TYPES_BORDEREAU = \[[\s\S]*?\n\];/), /const typeBordereau = /.test(code) ? '' : opt(/const typeBordereau = \([\s\S]*?\n\};/)].join('\n');
 const SCRIPT = `const chargerPdfjs=async()=>window.pdfjsLib;
@@ -65,7 +67,7 @@ const srv = http.createServer((q, r) => {
 const DANS_PAGE = `
 const lignesDe = async (octets) => {
   const d = await pdfjsLib.getDocument({ data: octets.slice(), isEvalSupported: false }).promise;
-  try { const pg = await d.getPage(1); return (await pg.getTextContent()).items.map((it) => String(it.str || '').trim()).filter(Boolean); } finally { await d.destroy(); }
+  try { const pg = await d.getPage(1); return (await pg.getTextContent()).items.map((it) => ({ s: String(it.str || '').trim(), h: Math.round(Math.hypot(it.transform[2], it.transform[3]) * 10) / 10 })).filter((x) => x.s); } finally { await d.destroy(); }
 };
 window.__etiquette = async (b64, numero, titre, description) => {
   const PL = window.PDFLib, octets = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
@@ -74,8 +76,12 @@ window.__etiquette = async (b64, numero, titre, description) => {
   const r0 = await __vrm.poserBordereau(PL, out, src, { numero, title: titre, pos: null, thermique: false, impression });
   const avant = await lignesDe(octets), apres = await lignesDe(await out.save());
   const reste = avant.slice(); const ajoute = [];
-  for (const l of apres) { const i = reste.indexOf(l); if (i >= 0) reste.splice(i, 1); else ajoute.push(l); }
-  return { ajoute: ajoute.filter((l) => !/vrm\\.center|Créé par|Cree par/i.test(l)), mention: ajoute.some((l) => /vrm\\.center/i.test(l)), etiquetage: r0.etiquetage === undefined ? 'absent' : r0.etiquetage, cartouche: r0.cartouche || null };
+  for (const l of apres) { const i = reste.findIndex((x) => x.s === l.s); if (i >= 0) reste.splice(i, 1); else ajoute.push(l); }
+  const propres = ajoute.filter((l) => !/vrm\\.center|Créé par|Cree par/i.test(l.s));
+  // La GRANDE ligne : le texte ajouté au plus grand corps (le N°, ou SA référence quand la case N° est éteinte).
+  const hMax = propres.reduce((m, l) => Math.max(m, l.h), 0), grande = propres.filter((l) => l.h === hMax).map((l) => l.s).join(' ');
+  const petites = propres.filter((l) => l.h < hMax).length;
+  return { ajoute: propres.map((l) => l.s), grande, petites, mention: ajoute.some((l) => /vrm\\.center/i.test(l.s)), etiquetage: r0.etiquetage === undefined ? 'absent' : r0.etiquetage, cartouche: r0.cartouche || null };
 };`;
 
 // ── Les annonces INVENTÉES ───────────────────────────────────────────────────
@@ -88,18 +94,19 @@ const reglage = (cases, etiquetage) => ({ v: 1, a4: { num: false, titre: false, 
 const CAS = [
   { quoi: 'E0 rien de rangé (son réglage d’aujourd’hui)', reg: null, ann: A, t: 'N° 12 Veste en jean bleue 1047', sku: null },
   { quoi: 'E0 rangé avant ce lot, sans « étiquetage » ni « sku »', reg: { v: 1, a4: { num: true, titre: true, taille: false, mention: true }, th: { num: true, titre: false, taille: false, mention: true }, texte: 'M', place: 'auto', types: {}, formes: {} }, ann: A, t: 'N° 12 Veste en jean bleue 1047', sku: null },
-  { quoi: 'E1 N° VRM seul', reg: reglage({ num: true }), ann: A, t: 'N° 12', sku: null },
-  { quoi: 'E2 référence « fin du titre »', reg: reglage({ sku: true }, { regle: 'titre' }), ann: A, t: '1047', sku: 'lu' },
+  { quoi: 'E1 N° VRM seul', reg: reglage({ num: true }), ann: A, t: 'N° 12', grande: 'N° 12', sku: null },
+  { quoi: 'E2 référence « fin du titre »', reg: reglage({ sku: true }, { regle: 'titre' }), ann: A, t: '1047', grande: '1047', sku: 'lu' },
   { quoi: 'E2 référence « fin du titre » — B', reg: reglage({ sku: true }, { regle: 'titre' }), ann: B, t: '', sku: 'rien', raison: 'pasTrouve' },
   { quoi: 'E2 référence « fin du titre » — C (« AF1 » n’est pas un nombre seul)', reg: reglage({ sku: true }, { regle: 'titre' }), ann: Cc, t: '', sku: 'rien', raison: 'pasTrouve' },
-  { quoi: 'E3 référence « après Réf »', reg: reglage({ sku: true }, { regle: 'prefixe', prefixe: 'Réf' }), ann: B, t: 'PM-208', sku: 'lu' },
+  { quoi: 'E3 référence « après Réf »', reg: reglage({ sku: true }, { regle: 'prefixe', prefixe: 'Réf' }), ann: B, t: 'PM-208', grande: 'PM-208', sku: 'lu' },
   { quoi: 'E3 référence « après Réf » — A', reg: reglage({ sku: true }, { regle: 'prefixe', prefixe: 'Réf' }), ann: A, t: '', sku: 'rien', raison: 'pasTrouve' },
   { quoi: 'E3 référence « après Réf » — B, description pas lue', reg: reglage({ sku: true }, { regle: 'prefixe', prefixe: 'Réf' }), ann: { ...B, description: undefined }, t: '', sku: 'rien', raison: 'descriptionPasLue' },
   { quoi: 'E3 référence « après # » — C (« #mode » n’a pas de chiffre)', reg: reglage({ sku: true }, { regle: 'prefixe', prefixe: '#' }), ann: Cc, t: '', sku: 'rien', raison: 'pasTrouve' },
   { quoi: 'E4 référence « fin de la description » — B (« PM-208 » n’est pas un nombre seul)', reg: reglage({ sku: true }, { regle: 'description' }), ann: B, t: '', sku: 'rien', raison: 'pasTrouve' },
   { quoi: 'E4 référence « fin de la description » — description pas lue', reg: reglage({ sku: true }, { regle: 'description' }), ann: { ...A, description: undefined }, t: '', sku: 'rien', raison: 'descriptionPasLue' },
-  { quoi: 'E5 référence + titre', reg: reglage({ sku: true, titre: true }, { regle: 'titre' }), ann: A, t: '1047 · Veste en jean bleue 1047', sku: 'lu' },
-  { quoi: 'E5 N° VRM + référence + titre', reg: reglage({ num: true, sku: true, titre: true }, { regle: 'prefixe', prefixe: 'Réf' }), ann: B, t: 'N° 13 PM-208 · Pull marin rayé', sku: 'lu' },
+  // (20 déc.) Case N° éteinte : SA référence prend la GRANDE ligne (telle quelle, jamais « N° … »), le titre dessous.
+  { quoi: 'E5 référence + titre (N° éteint : la référence en grand)', reg: reglage({ sku: true, titre: true }, { regle: 'titre' }), ann: A, t: '1047 Veste en jean bleue 1047', grande: '1047', sku: 'lu' },
+  { quoi: 'E5 N° VRM + référence + titre', reg: reglage({ num: true, sku: true, titre: true }, { regle: 'prefixe', prefixe: 'Réf' }), ann: B, t: 'N° 13 PM-208 · Pull marin rayé', grande: 'N° 13', sku: 'lu' },
   { quoi: 'E5 N° VRM + référence pas trouvée : le N° seul, rien deviné', reg: reglage({ num: true, sku: true }, { regle: 'titre' }), ann: Cc, t: 'N° 14', sku: 'rien', raison: 'pasTrouve' },
   { quoi: 'E6 titre seul', reg: reglage({ titre: true }), ann: A, t: 'Veste en jean bleue 1047', sku: null },
   { quoi: 'E7 rien (seulement « Créé par vrm.center »)', reg: reglage({}), ann: A, t: '', sku: null },
@@ -135,7 +142,8 @@ const CAS = [
       if (c.sku === null) dit(e === null, `${c.quoi} : aucune lecture de référence (case pas cochée)`, JSON.stringify(e));
       else if (c.sku === 'lu') dit(e && e.sku === 'lu' && c.t.includes(e.texte) && !!e.texte, `${c.quoi} : la référence est LUE (« ${e && e.texte} »)`, JSON.stringify(e));
       else dit(e && e.sku === 'rien' && e.raison === c.raison && !e.texte, `${c.quoi} : « Référence pas trouvée » dite (${c.raison}), rien écrit à sa place`, JSON.stringify(e));
-      const cart = r.cartouche ? [r.cartouche.numero ? 'N° ' + r.cartouche.numero : '', r.cartouche.titre].filter(Boolean).join(' ') : null;
+      if (c.grande !== undefined) dit(r.grande === c.grande && (c.t === c.grande || r.petites > 0), `${c.quoi} : la GRANDE ligne porte « ${c.grande} »`, `grande : « ${r.grande} », ${r.petites} petite(s)`);
+      const cart = r.cartouche ? [r.cartouche.numero ? 'N° ' + r.cartouche.numero : (r.cartouche.grand || ''), r.cartouche.titre].filter(Boolean).join(' ') : null;
       dit(cart === c.t, `${c.quoi} : ce que l’aperçu montre (\`cartouche\`) = ce qui est imprimé`, String(cart));
     }
     dit(errs.length === 0, 'aucune erreur dans la page', errs.join(' | ').slice(0, 200));

@@ -207,7 +207,10 @@ export function texteDuCartouche(c, { numero = '', titre = '', taille = '', sans
   const r = texteDuCartoucheSansSku(c, { numero, titre, taille, sansNum });
   if (!(c && c.sku)) return r;
   const lu = sku && sku.etat === 'lu' && typeof sku.sku === 'string' && sku.sku ? sku.sku : '';
-  const out = { ...r, titre: [lu, r.titre].filter(Boolean).join(' · ') };
+  // (20 déc.) Case N° éteinte et référence lue ⇒ la référence prend la GRANDE ligne (`grand`, écrite telle quelle, jamais « N° … »),
+  // le titre reste dessous ; une grande ligne vide ne s'imprime pas. Avec le N° : la référence en tête de la petite ligne.
+  const enGrand = !!lu && !r.numero && !r.sansNum;
+  const out = enGrand ? { ...r, grand: lu } : { ...r, titre: [lu, r.titre].filter(Boolean).join(' · ') };
   if (lu) out.sku = lu; else out.skuManque = (sku && sku.raison) || 'pasTrouve';
   return out;
 }

@@ -64,7 +64,7 @@ async function imprimerBordereauEquipe(vendeur, row, numero, titre) {
     const pdf = await PL.PDFDocument.load(lu.octets);
     // (16 nov.) Le réglage des tampons (`vrm_tampons`) vaut aussi pour l'aide : contenu, taille, places.
     const tp = tamponPourPage(PL, pdf, {}), ct = texteDuCartouche(tp.contenu, { numero: numero || '', titre: titre || '', sansNum: etiquetteSansNum(titre, { avec: (t) => trEq('tampons.apx.titreNumQ', { titre: t }), seul: trEq('tampons.apx.numQ') }), sku: etiquetageDe({ etiquetage: tp.etiquetage }, tp.contenu, { titre: titre || '' }) });   // (20 déc.) SA référence, du titre seul
-    await tamponnerBordereau(PL, pdf, { numero: ct.numero, titre: ct.titre, choix: tp.choix, tampon: tp.tampon });
+    await tamponnerBordereau(PL, pdf, { numero: ct.numero, titre: ct.titre, grand: ct.grand, choix: tp.choix, tampon: tp.tampon });
     posePrefsImpression(PL, pdf);
     const url = URL.createObjectURL(new Blob([await pdf.save()], { type: 'application/pdf' }));
     return { ok: true, url, ouvert: ouvrirPdfOnglet(url) };
