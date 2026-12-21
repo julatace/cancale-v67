@@ -3,7 +3,7 @@
 // joué en temps réel et filmé par le navigateur.
 // Lancer (après `npm run build`) :
 //   OUT=/un/dossier node scripts/demos-video.cjs            → <id>-clair.webm/.mp4 et <id>-sombre.webm/.mp4
-//   DEMOS=vente,achat   THEMES=sombre   ECHELLE=2 (défaut 2 : 400×640 filmé en 800×1280)
+//   DEMOS=vente,achat   THEMES=sombre   ECHELLE=2 (défaut 2 : le film de 400×640 agrandi deux fois, filmé en 800×1280 — `&echelle=` de DemoVideo)
 // ⚠️ Les vidéos ne montent JAMAIS dans le dépôt (poids) : elles se régénèrent après chaque changement d'une démo.
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -34,12 +34,15 @@ srv.listen(0, '127.0.0.1', async () => {
   const faits = [];
   for (const id of DEMOS) for (const theme of THEMES) {
     const dossier = path.join(OUT, '.brut-' + id + '-' + theme); fs.mkdirSync(dossier, { recursive: true });
-    const ctx = await nav.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: K, colorScheme: theme === 'sombre' ? 'dark' : 'light', locale: 'fr-FR', recordVideo: { dir: dossier, size: { width: W * K, height: H * K } } });
+    const ctx = await nav.newContext({ viewport: { width: W * K, height: H * K }, deviceScaleFactor: 1, colorScheme: theme === 'sombre' ? 'dark' : 'light', locale: 'fr-FR', recordVideo: { dir: dossier, size: { width: W * K, height: H * K } } });
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
     const pg = await ctx.newPage();
-    await pg.goto(`${racine}/?demo-video=${id}${theme === 'sombre' ? '&sombre=1' : ''}`, { waitUntil: 'domcontentloaded' });
-    const ok = await pg.waitForSelector('[data-demo-video][data-demo-fini="1"]', { timeout: 60000 }).then(() => true).catch(() => false);
+    await pg.goto(`${racine}/?demo-video=${id}${theme === 'sombre' ? '&sombre=1' : ''}${K > 1 ? '&echelle=' + K : ''}`, { waitUntil: 'domcontentloaded' });
+    let ok = await pg.waitForSelector('[data-demo-video][data-demo-fini="1"]', { timeout: 60000 }).then(() => true).catch(() => false);
     await pg.waitForTimeout(1200);   // la dernière image tient un instant
+    // Le film REMPLIT l'image filmée (rouge si le film reste petit dans un coin de la vidéo).
+    const couvre = await pg.evaluate(() => { const e = document.querySelector('[data-demo-video] > div'); const b = e && e.getBoundingClientRect(); return b ? b.width / window.innerWidth : 0; });
+    if (couvre < 0.6) ok = false, console.log(`KO  ${id} ${theme} : le film ne couvre que ${Math.round(couvre * 100)} % de la largeur filmée`);
     const v = pg.video(); await ctx.close();
     const brut = await v.path();
     const webm = path.join(OUT, `${id}-${theme}.webm`);
