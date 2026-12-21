@@ -54,6 +54,8 @@ function Bulle({ x, texte, attrs = {} }) {
 // à l'œil) ; `texteBulle(p)` : la phrase complète d'une case ; `enfantCase(p)` : un élément de plus dans la colonne (lecteur d'écran).
 export function Batons({ points, pas = 'mois', max = null, min = null, texteBulle, nomSerie = '', attrs = {}, enfantCase = null }) {
   const [sel, setSel] = React.useState(null);
+  // Au doigt, le toucher FOCALISE (la bulle s'ouvre) puis CLIQUE : sans ce repère, le clic la refermait aussitôt.
+  const ouverteAvant = React.useRef(false);
   const connus = points.filter((p) => p.v != null);
   const hi = max != null ? max : Math.max(0, ...connus.map((p) => p.v));
   const lo = min != null ? min : Math.min(0, ...connus.map((p) => p.v));
@@ -85,7 +87,8 @@ export function Batons({ points, pas = 'mois', max = null, min = null, texteBull
                 <span className="n-bt-val" data-sg-val="" style={{ top: `calc(${neg ? base : top}% - 20px)` }}>{ecrit(i) ? court(p.v) : ''}</span>
                 <button type="button" className="n-bt-cible" aria-label={texteBulle(p)} aria-pressed={sel === i}
                   onPointerEnter={(e) => { if (e.pointerType === 'mouse') setSel(i); }} onFocus={() => setSel(i)} onBlur={() => setSel(null)}
-                  onClick={() => setSel(sel === i ? null : i)}/>
+                  onPointerDown={() => { ouverteAvant.current = sel === i; }}
+                  onClick={() => { setSel(ouverteAvant.current ? null : i); ouverteAvant.current = false; }}/>
                 <span className="n-bt-nom" aria-hidden="true">{nomCase(pas, p.de, N)}</span>
                 {p.courant ? <span className="n-bt-point" data-sg-encours=""><span className="n-bt-sr">{tr('sg.enCours')}</span></span> : null}
                 {enfantCase ? enfantCase(p) : null}

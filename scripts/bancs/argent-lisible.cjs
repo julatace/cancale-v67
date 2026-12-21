@@ -43,7 +43,7 @@ const LIRE_STATS = () => {
     const cs = b ? getComputedStyle(b) : null;
     return { mois: c.getAttribute('data-sg-mois'), vv: c.getAttribute('data-sg-v'), h: r ? r.height : 0, bas: r ? r.bottom : null, haut: r ? r.top : null, t: t ? t.textContent.trim() : '', courant: c.hasAttribute('data-courant'),
       fondCol: transparent(c), plein: cs ? !transparent(b) : null, contour: cs ? cs.boxShadow !== 'none' : null, encours: !!c.querySelector('[data-sg-encours]'),
-      couv: (c.querySelector('[data-sa-benef-couv]') || { getAttribute: () => null }).getAttribute('data-sa-benef-couv'), couvTxt: ((c.querySelector('[data-sa-benef-couv]') || {}).textContent || '').trim(), bulle: ((c.querySelector('[data-sg-bulle]') || {}).textContent || '').trim() }; });
+      couv: (c.querySelector('[data-sa-benef-couv]') || { getAttribute: () => null }).getAttribute('data-sa-benef-couv'), couvTxt: ((c.querySelector('[data-sa-benef-couv]') || {}).textContent || '').trim(), bulle: ((c.querySelector('.n-bt-cible') || { getAttribute: () => '' }).getAttribute('aria-label') || '').trim() }; });
   const ca = colonnes('[data-sa-ca]'), benef = colonnes('[data-sa-benef]');
   const barres = ca.length, m6 = ca;
   const rails = [...document.querySelectorAll('[data-sa-bloc="mois"] *, [data-sa-bloc="benefice"] *')].filter((e) => /piste|rail/.test(String(e.className || ''))).length;

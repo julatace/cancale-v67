@@ -272,7 +272,9 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
               <h4 className="n-st2-sous-titre">{tr('st2.parSite')}</h4>
               {sitesV && sitesV.length ? <div data-sa-bloc={sitesV.length > 1 ? 'sites' : undefined} data-sa-sites={enPourcents(sitesV.map((x) => ({ ...x, v: Number(x.v) }))).map((x) => `${x.cle}:${cents(x.v)}:${x.pct}`).join(',')}>
                 <Parts lignes={sitesV.map((x) => ({ cle: x.cle, nom: x.nom, v: Number(x.v), vp: x.vp, n: x.n, icone: <LogoSite site={x.cle} taille={16}/> }))}
-                  attrItem={(x) => ({ 'data-sa-site': x.cle, 'data-sa-v': cents(x.v), 'data-sa-pct': String(x.pct) })} valeurDe={(x) => auMoins(x.vp, montant(x.v))}/>
+                  attrItem={(x) => ({ 'data-sa-site': x.cle, 'data-sa-v': cents(x.v), 'data-sa-pct': String(x.pct) })}
+                  /* un seul site : son montant = le chiffre du haut, jamais redit ⇒ son nombre de ventes */
+                  valeurDe={(x) => (sitesV.length > 1 || x.n == null ? auMoins(x.vp, montant(x.v)) : tr('sg.ventesN', { n: x.n, v: nombre(x.n) }))}/>
               </div> : <p className="n-st2-note">{M && M.plateformes ? tr('v2.comptes.vide') : '—'}</p>}
               <h4 className="n-st2-sous-titre">{tr('st2.parCompte')}</h4>
               {comptesV && comptesV.length ? <div data-sa-bloc="comptes" data-sa-comptes={comptesV.map((x) => `${x.cle}:${cents(x.v)}`).join(',')}>

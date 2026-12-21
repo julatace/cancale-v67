@@ -205,7 +205,7 @@ const vue=async(pg,cle)=>{
         // couverture sous chaque mois (« 2/4 ») ; le mois sans aucun prix d'achat connu (YM2) : pas de colonne, « — », jamais 0 €.
         { const b=pg.locator('[data-ps-seg-choix="apercu"]').first(); if(await b.count()){ await b.click(); await pg.waitForSelector('[data-sa-benef]',{timeout:15000}).catch(()=>{}); } }
         const G=await pg.evaluate(()=>Object.fromEntries([...document.querySelectorAll('[data-sa-benef] [data-sg-mois]')].map(c=>{ const b=c.querySelector('[data-sg-barre]'); const k=c.querySelector('[data-sa-benef-couv]');
-          return [c.getAttribute('data-sg-mois'),{ v:c.getAttribute('data-sg-v'), barre:!!b&&b.getBoundingClientRect().height>0, t:(c.querySelector('[data-sg-val]')||{}).textContent||'', couv:k?k.getAttribute('data-sa-benef-couv'):null, couvTxt:k?k.textContent.trim():'', bulle:((c.querySelector('[data-sg-bulle]')||{}).textContent||'').trim() }]; })));
+          return [c.getAttribute('data-sg-mois'),{ v:c.getAttribute('data-sg-v'), barre:!!b&&b.getBoundingClientRect().height>0, t:(c.querySelector('[data-sg-val]')||{}).textContent||'', couv:k?k.getAttribute('data-sa-benef-couv'):null, couvTxt:k?k.textContent.trim():'', bulle:((c.querySelector('.n-bt-cible')||{getAttribute:()=>''}).getAttribute('aria-label')||'').trim() }]; })));
         G.__auPlus=await pg.evaluate(()=>{ const e=document.querySelector('[data-sa-benef-auplus]'); return e?e.getAttribute('data-sa-benef-auplus'):null; });
         console.log('   aperçu',JSON.stringify(G));
         const G1=G[YM1], G2=G[YM2];

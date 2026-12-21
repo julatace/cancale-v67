@@ -91,7 +91,10 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
           && bref.panierAchat && bref.panierAchat.v === panierAtt && /au prix connu/.test(bref.panierAchat.t), JSON.stringify(bref));
 
       // S3 — montants
-      const lireG = () => pg.evaluate(() => { const b = document.querySelector('[data-st2-bloc="montants"]'); if (!b) return null;
+      // Au téléphone, un côté à la fois : on lit les ventes, puis les achats (même bloc, même échelle `data-st2-echelle`).
+      const cote = async (c) => { if (tel) { await touche(pg.locator(`[data-st2-choix-cote="${c}"]`).first()); await pg.waitForTimeout(400); } };
+      const lireG = async () => { if (!tel) return lireG1(); await cote('ventes'); const a = await lireG1(); await cote('achats'); const b = await lireG1(); return a && b ? { ...b, V: a.V } : null; };
+      const lireG1 = () => pg.evaluate(() => { const b = document.querySelector('[data-st2-bloc="montants"]'); if (!b) return null;
         const g = (s) => { const e = b.querySelector(`[data-st2-serie="${s}"]`); return e ? [...e.querySelectorAll('[data-sg-mois]')].map((c) => ({ cle: c.getAttribute('data-sg-mois'), v: c.getAttribute('data-sg-v'), barre: !!c.querySelector('[data-sg-barre]'), courant: c.hasAttribute('data-courant') })) : null; };
         return { pas: b.getAttribute('data-st2-pas-choisi'), echelle: b.getAttribute('data-st2-echelle'), V: g('ventes'), A: g('achats') }; });
       let G = await lireG();
@@ -99,8 +102,9 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
       J.dit(vue, 'S3 Mois : ventes et achats ont les mêmes cases (même fenêtre), le mois en cours en dernier', !!G && G.V && G.A && G.V.length > 1 && cles(G.V) === cles(G.A) && G.V[G.V.length - 1].courant, JSON.stringify(G && { v: cles(G.V), a: cles(G.A) }));
       const dernierA = G && G.A ? G.A[G.A.length - 1] : null;
       J.dit(vue, `S3 Mois : la barre achats du mois en cours = ${AM.cent / 100} € (ce calcul)`, !!dernierA && dernierA.v === String(AM.cent), JSON.stringify(dernierA));
-      const hauteurs = await pg.evaluate(() => { const b = document.querySelector('[data-st2-bloc="montants"]'); const h = (s) => [...b.querySelectorAll(`[data-st2-serie="${s}"] [data-sg-mois]`)].map((c) => { const x = c.querySelector('[data-sg-barre]'); return [Number(c.getAttribute('data-sg-v') || 0), x ? x.getBoundingClientRect().height : 0, c.hasAttribute('data-courant')]; });
-        return { V: h('ventes'), A: h('achats'), H: (b.querySelector('.n-bt-trace') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height }; });
+      const lireH = () => pg.evaluate(() => { const b = document.querySelector('[data-st2-bloc="montants"]'); const h = (s) => [...b.querySelectorAll(`[data-st2-serie="${s}"] [data-sg-mois]`)].map((c) => { const x = c.querySelector('[data-sg-barre]'); return [Number(c.getAttribute('data-sg-v') || 0), x ? x.getBoundingClientRect().height : 0, c.hasAttribute('data-courant')]; });
+        return { V: h('ventes'), A: h('achats') }; });
+      let hauteurs; if (tel) { await cote('ventes'); const a = await lireH(); await cote('achats'); const b = await lireH(); hauteurs = { V: a.V, A: b.A }; } else hauteurs = await lireH();
       const ratios = [...hauteurs.V, ...hauteurs.A].filter((x) => x[0] > 0 && x[1] > 0).map((x) => x[1] / x[0]);
       J.dit(vue, 'S3 une seule échelle pour les deux graphes (hauteur ∝ montant, des deux côtés)', ratios.length >= 2 && ratios.every((r) => Math.abs(r - ratios[0]) / ratios[0] < 0.03), JSON.stringify(ratios.map((r) => r.toFixed(5))));
       for (const [p, n] of [['jour', tel ? 7 : 14], ['semaine', tel ? 8 : 12]]) {
@@ -127,7 +131,7 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
         const coupes = noms.filter((x) => x.t && x.r.width > 0 && x.r.width > (cols[0] ? cols[0].getBoundingClientRect().width : 0) + 0.5).length;
         return { nVals: vals.length, vals: vals.map((x) => x.t), centimes: vals.some((x) => /,\d\d\s?€/.test(x.t)), chevVals: chev(vals), chevNoms: chev(noms), coupes, sansBarre, contour, n: cols.length };
       }));
-      J.dit(vue, 'S4 deux montants écrits au plus par graphe, à la forme courte (jamais de centimes)', L4.length >= 2 && L4.every((g) => g.nVals >= 1 && g.nVals <= 2 && !g.centimes), JSON.stringify(L4.map((g) => g.vals)));
+      J.dit(vue, 'S4 deux montants écrits au plus par graphe, à la forme courte (jamais de centimes)', L4.length >= (tel ? 1 : 2) && L4.every((g) => g.nVals >= 1 && g.nVals <= 2 && !g.centimes), JSON.stringify(L4.map((g) => g.vals)));
       J.dit(vue, 'S4 aucun montant ni nom de case ne se chevauche ; un nom tient dans sa colonne', L4.every((g) => !g.chevVals && !g.chevNoms && !g.coupes), JSON.stringify(L4.map((g) => [g.chevVals, g.chevNoms, g.coupes])));
       J.dit(vue, 'S4 une case pas sue n’a pas de barre ; la période en cours en contour', L4.every((g) => g.sansBarre && g.contour), JSON.stringify(L4.map((g) => [g.sansBarre, g.contour])));
       // La bulle : survol / toucher d'une case ⇒ sa phrase complète ; une case pas sue ⇒ « — ».
@@ -165,11 +169,12 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
 
       // S8 — aucun montant redit (En bref + étiquettes des graphes + centres des anneaux), rien ne déborde, aucune erreur
       const S8 = await pg.evaluate(() => { const t = []; const net = (x) => x.replace(/[\u00a0\u202f]/g, ' ').trim();
-        for (const e of document.querySelectorAll('.n-st2-tuile-v, [data-sg-val], .n-donut-centre b, .n-ps-mois-v')) { const r = e.getBoundingClientRect(); if (r.width && net(e.textContent) && /€/.test(e.textContent)) t.push(net(e.textContent)); }
+        for (const e of document.querySelectorAll('.n-st2-tuile-v, [data-sg-val], .n-donut-centre b, .n-ps-mois-v, [data-st2-bloc="provenance"] [data-sa-site] .n-st2-part-d b')) { const r = e.getBoundingClientRect(); if (r.width && net(e.textContent) && /€/.test(e.textContent)) t.push(net(e.textContent)); }
+        { const h = document.querySelector('[data-ps-vendu]'); const v = h && h.getAttribute('data-ps-vendu'); if (v) { const e = [...h.querySelectorAll('*')].reverse().find((x) => !x.children.length && /€/.test(x.textContent) && x.getBoundingClientRect().width); if (e) t.push(net(e.textContent)); else { const m = net(h.textContent).match(/[\d\s]+(,\d+)?\s?€/); if (m) t.push(net(m[0])); } } }
         const vus = {}; t.forEach((x) => { vus[x] = (vus[x] || 0) + 1; });
         return { redits: Object.keys(vus).filter((k) => vus[k] > 1), deborde: document.documentElement.scrollWidth > innerWidth + 1,
           horsCarte: [...document.querySelectorAll('[data-st2-bloc], [data-sa-bloc="bref"], [data-sa-bloc="benefice"]')].flatMap((c) => { const R = c.getBoundingClientRect(); return [...c.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && !e.closest('.n-bt-sr') && (r.right > R.right + 1 || r.left < R.left - 1); }).map((e) => e.className || e.tagName); }).slice(0, 5) }; });
-      J.dit(vue, 'S8 aucun montant écrit deux fois (En bref, graphes, anneaux, chiffre du haut)', !S8.redits.length, JSON.stringify(S8.redits));
+      J.dit(vue, 'S8 aucun montant écrit deux fois (le Vendu du haut, En bref, graphes, anneaux, provenance par site)', !S8.redits.length, JSON.stringify(S8.redits));
       J.dit(vue, 'S8 rien ne déborde de sa carte ni de la page', !S8.deborde && !S8.horsCarte.length, JSON.stringify(S8));
       const errs = JJ.erreurs.filter((e) => /pageerror|unhandledrejection/.test(e));
       J.dit(vue, 'S8 aucune erreur de page', !errs.length, errs.join(' | '));
