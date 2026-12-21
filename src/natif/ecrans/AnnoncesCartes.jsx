@@ -16,9 +16,9 @@ import { cx } from '../outils.js';
 // (20 déc., repub-reconnu-20dec — src/filigraneAttente.js) Ce que la numérotation tient, dit sur la rangée (jamais muette).
 const texteFiligrane = (f) => (!f ? '' : f.etat === 'ancienne' ? tr('egalite.filigraneAncienne', { n: f.numero }) : f.etat === 'reconnu' ? tr('egalite.filigraneReconnu', { n: f.numero }) : tr('egalite.filigranePasLu'));
 const MotFiligrane = ({ f }) => (f ? <span className="n-ar-v4-lieu" data-ar-filigrane={f.etat} data-ar-filigrane-n={f.numero || undefined}>{texteFiligrane(f)}</span> : null);
-// (20 déc.) Le N° pas encore posé (`numPasSu`, 20 s au plus) : SA place seule reste vide (le N° qui arrive ne pousse rien) — le
-// logo du site et l'âge se voient (avant : toute la ligne était cachée, sans rien dire).
-const PlaceNum = () => <span className="n-v3-n n-ar-etiq" data-ar-num-attente="" aria-hidden="true" style={{ visibility: 'hidden' }}>00</span>;
+// (20 déc.) Le N° pas encore posé (`numPasSu`, 20 s au plus) : la ligne d'infos reste invisible en tenant sa place (cases-fixes :
+// une place « 00 » visible à côté du logo poussait le logo et l'âge quand « 127 » arrivait). Une annonce que la numérotation
+// TIENT (filigrane) n'a jamais `numPasSu` : elle dit son état, elle n'est pas muette.
 import { TuilePaire, EtiquetteN } from '../Jeu.jsx';   // (24 nov., lot visuel-annonces) la tuile d'inventaire
 import { AvatarsComptes, PontPhoto, PhotoPont, TaillePhoto } from '../visuel/Inventaire.jsx';
 
@@ -228,8 +228,8 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
               {/* (17 déc., revue des actions groupées) En sélection, le titre prend toute la largeur ; la taille descend en ligne 2, après la plaque
                   (« Adidas Samba blanche ·… » coupait la taille). */}
               <span className="n-ar-titre">{a.titre ? (selection ? a.titre : titreColle(titreTaille(a.titre, a.taille))) : tr('egalite.sansTitre')}</span>
-              <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined}>
-                {a.numero ? (a.doublon || selection ? <Plaque numero={a.numero} doublon={!!a.doublon}/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>) : a.numPasSu ? <PlaceNum/> : null}
+              <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined} style={a.numPasSu ? { visibility: 'hidden' } : undefined}>
+                {a.numero ? (a.doublon || selection ? <Plaque numero={a.numero} doublon={!!a.doublon}/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>) : null}
                 {selection && a.taille ? <span className="n-ar-v4-lieu" data-ar-taille={String(a.taille)}>{tr('listes.phrase.taille', { v: a.taille })}</span> : null}
                 {/* (14 déc., Julien : « laisse bien les logos… ces choses inutiles, tu les enlèves ») Le site est SON logo (le nom au lecteur
                     d'écran), puis l'âge : « 295 [logo] 13 j » — moins de mots, la même information. */}
@@ -247,10 +247,10 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
               <span className="n-ar-droite">{prix}</span>
             </span>
             {/* (8 déc., cases-fixes-2) N° pas encore posé par la numérotation (`numPasSu`) : la ligne d'infos tient sa place, invisible — le N° qui arrive ne pousse rien. */}
-            <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined}>
+            <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined} style={a.numPasSu ? { visibility: 'hidden' } : undefined}>
               {(!groupe || a.sites.length > 1) ? a.sites.map((x) => <LogoSite key={x} site={x} taille={16} nom={nomSite(x)}/>) : null}
               {/* (8 déc., onglets v3) La plaque N° de la v3 (le chiffre seul, sans l'étiquette à encoche — « le crochet bizarre »). */}
-              {a.numero ? (a.doublon || selection ? <Plaque numero={a.numero} doublon={!!a.doublon}/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>) : a.numPasSu ? <PlaceNum/> : null}
+              {a.numero ? (a.doublon || selection ? <Plaque numero={a.numero} doublon={!!a.doublon}/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>) : null}
               <MotFiligrane f={a.filigrane}/>
               {b && b !== 'bloque' ? <span className="n-ad-etiquette" data-ad-bandeau={b}>{tr('tableau.etat.' + b)}</span> : null}
               {grise && selection.raison ? <span className="n-ad-etiquette" data-ad-raison="">{selection.raison}</span> : null}
