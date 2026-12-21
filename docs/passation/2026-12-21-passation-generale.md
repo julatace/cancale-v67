@@ -138,5 +138,12 @@ Détail et pièges : `docs/passation/2026-12-20-suite-trains.md`.
 - **Après la fusion du train 7** : `curl https://vrm.center/api/sante`, `https://vrm.center/extension-version.json` = 5.743.0 ;
   zips de origin/main (`public/VRM-extension.zip` UN dossier, `VRM-extension-webstore.zip` fichiers à la racine,
   `VRM-Orion-dossier.zip`) copiés dans le scratchpad `livraison/5.743.0/` et donnés à Julien avec ce qu'apporte 5.724 → 5.743.
+- **21 déc. soir, confirmé par le coordinateur (décisions de Julien du 20–21 déc.)** : trois bancs réécrits à la règle « un n° de
+  suivi = une carte » (`claude/train7-fix-retraits-21dec` 7b6e7d806b, DANS le train 7) — retrait-contenu-code (un article seulement
+  par un n° de suivi exactement égal), statut-colis C13 (un colis = une carte), navigation-tache K (pas de carte sans n°, code ni QR) ;
+  chacun avec sa mutation. Même chose à faire pour `achats-suivi-complet` C2 (attend encore « Transporteur inconnu », interdit le
+  20 déc.) : demandé à l'agent Kops, branche `claude/achats-suivi-c2-21dec`, train 8. `claude/kops-retours-design-21dec` validé.
+- Hors des lots bloquants, rouges aussi sur la base : puces-egales P1 (puce des sites de Ventes au téléphone, rayon 14 au lieu de 10),
+  achats-retrait-reachemine R7 (« — » d'un prix pas lu manquant sur Terminés, ordi sombre).
 - Instable vu une fois : `audit-moteur-offres-gardes` (1 rouge local, vert à 3 relances).
 - Disque du conteneur à 96–97 % : un build à la fois, jamais en même temps que des bancs (build tué = dist vide = faux rouges).
