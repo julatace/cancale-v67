@@ -41,6 +41,15 @@ l'extension.
 - `scripts/bancs/repub-reconnu-ile.cjs` : 64 verts (390 sombre/clair, 1512) ; les rangées L1 étaient rouges faute des textes
   `egalite`/`visuelAnnonces` dans la page du banc (la rangée montrait les clés) — page du banc corrigée.
 
+## Le N° en attente (20 s) : la ligne reste invisible — à confirmer par Julien
+La 1re session montrait le logo et l'âge pendant l'attente du N° (une place « 00 » à la place du N°). `cases-fixes` l'a vu :
+quand le N° arrive (« 127 »), il est plus large que « 00 » et pousse le logo et l'âge (annonces@390 au premier chargement,
+CLS 0.00003 ; rouge sur cette branche, absent du train 4). Aucune place ne peut deviner la largeur d'un N° (1 à 4 caractères).
+Remis comme le train 4 : la ligne garde SA PLACE, invisible, 20 s au plus. Les annonces que la numérotation TIENT (filigrane pas
+encore lu, ancienne en ligne, reconnu) n'ont jamais cette attente : elles DISENT leur état (rangée jamais muette). Le banc
+`repub-reconnu-ile` L1 (9503) juge désormais « la ligne garde sa place, pas un filigrane en attente ». Si Julien préfère voir le
+logo pendant ces 20 s, il faut réserver une largeur fixe au N° sur toutes les rangées (changement visuel de toute la liste).
+
 ## Ce qui reste
 - `audit-coherence` : 1 rouge hérité du train 4 (`routesadaptatives` 5.718 ≤ 5.720 publiée sans `lireNotion`), pas de ce lot.
 - Le numéro de version au merge : donné par le gardien des trains (après #2318, 5.729).

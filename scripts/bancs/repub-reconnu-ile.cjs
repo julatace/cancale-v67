@@ -145,12 +145,16 @@ async function rangees(nav, theme) {
   await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}&rangees=1`);
   await page.waitForSelector('[data-banc-rangees] [data-banc-rangee]', { timeout: 8000 });
   await page.waitForTimeout(600);
-  const l = await page.evaluate(() => [...document.querySelectorAll('[data-banc-rangee]')].map((r) => { const m = r.querySelector('.n-ar-meta'); return { cle: r.getAttribute('data-banc-rangee'), meta: m ? m.textContent.replace(/\s+/g, ' ').trim() : '', cache: m ? getComputedStyle(m).visibility : '', fil: (r.querySelector('[data-ar-filigrane]') || { getAttribute: () => '' }).getAttribute('data-ar-filigrane'), logo: !!r.querySelector('.n-ar-meta [data-logo-site], .n-ar-meta svg, .n-ar-meta img') }; }));
+  const l = await page.evaluate(() => [...document.querySelectorAll('[data-banc-rangee]')].map((r) => { const m = r.querySelector('.n-ar-meta'); return { cle: r.getAttribute('data-banc-rangee'), meta: m ? m.textContent.replace(/\s+/g, ' ').trim() : '', cache: m ? getComputedStyle(m).visibility : '', haut: m ? Math.round(m.getBoundingClientRect().height) : 0, fil: (r.querySelector('[data-ar-filigrane]') || { getAttribute: () => '' }).getAttribute('data-ar-filigrane'), logo: !!r.querySelector('.n-ar-meta [data-logo-site], .n-ar-meta svg, .n-ar-meta img') }; }));
   await page.screenshot({ path: path.join(SHOTS, `L390-${theme}-rangees.png`) });
   const x = (c) => l.find((y) => y.cle === c) || {};
   dit(x('vinted#9501').fil === 'lecture' && /Filigrane pas encore lu/.test(x('vinted#9501').meta) && x('vinted#9501').cache === 'visible', `L1 390 ${theme} la nouvelle annonce dit « Filigrane pas encore lu » (jamais vide)`, l);
   dit(x('vinted#9502').fil === 'ancienne' && /N° 216 · ancienne en ligne/.test(x('vinted#9502').meta), `L1 390 ${theme} « N° 216 · ancienne en ligne »`, l);
-  dit(x('vinted#9503').cache === 'visible' && x('vinted#9503').logo, `L1 390 ${theme} le N° en attente (20 s) ne cache plus le logo ni la ligne`, l);
+  // (20 déc., fin de la ligne 8) Le N° en attente (`numPasSu`, 20 s, AUCUN filigrane en jeu) : sa ligne garde SA PLACE, invisible —
+  // une place « 00 » visible faisait sauter le logo et l'âge quand « 127 » arrivait (cases-fixes, annonces@390 froid, CLS 0.00003 ;
+  // les N° du banc commencent à 1 : aucune place ne peut deviner la largeur). Une annonce que la numérotation TIENT dit son état
+  // (9501, 9502 ci-dessus) : jamais muette. Décision à confirmer par Julien (passation 2026-12-20-repub-reconnu.md).
+  dit(x('vinted#9503').cache === 'hidden' && x('vinted#9503').haut > 0 && !x('vinted#9503').fil, `L1 390 ${theme} le N° en attente (20 s) : la ligne garde sa place (rien ne saute à l'arrivée du N°), pas un filigrane en attente`, l);
   const d = await page.evaluate(() => document.scrollingElement.scrollWidth - innerWidth); dit(d <= 0, `L1 390 ${theme} aucun débordement`, d);
   dit(!erreurs.length, `L1 390 ${theme} aucune erreur de page`, erreurs);
   await ctx.close();
