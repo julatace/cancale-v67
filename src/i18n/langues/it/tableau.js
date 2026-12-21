@@ -8,6 +8,7 @@ export default {
   "tableau.maj.j": {"one": "Aggiornato {n} giorno fa", "other": "Aggiornato {n} giorni fa"},
   "tableau.tousComptes": "Tutti gli account",
   "tableau.rafraichir": "Rileggi ora",
+  "tableau.aJour": "Aggiornato",
   "tableau.choisirAction": "Scegli un’azione",
   "tableau.choisisAction": "Scegli prima un’azione.",
   "tableau.actionAucune": "Niente qui per questa azione",

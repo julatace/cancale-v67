@@ -165,4 +165,40 @@ html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="ann
   background: color-mix(in srgb, var(--n-v3-encre) 12%, transparent) !important; color: var(--n-v3-encre) !important; font: 600 12px/1 var(--n-police) !important; font-variant-numeric: tabular-nums !important; vertical-align: 1px !important; }
 html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-groupe-carte { border-radius: var(--rv-r-case) !important; background-image: var(--rv-lumiere) !important; box-shadow: var(--rv-relief) !important; }
 
+
+/* ═══ MOMENT « lecture de Vinted » (validé par Julien, 21 déc.) : ligne de progression à tête lumineuse, coche « À jour » ═══
+   Transform seul (aucune mise en page ne bouge : la ligne est en absolu sous la barre) ; l'accent de VRM (l'encre), jamais le
+   dégradé des offres. Mouvement réduit : la ligne reste fixe à demi, la coche apparaît sans tracé. */
+html:root:root:root:root:root:root:root:root:root body .n-tt-outils { position: relative !important; }
+html:root:root:root:root:root:root:root:root:root body .n-tt-outils[data-tt-lecture]::after { content: "" !important; position: absolute !important; left: 0 !important; width: 38% !important; bottom: -6px !important; height: 2px !important; border-radius: 2px !important; pointer-events: none !important;
+  background: linear-gradient(90deg, transparent 0, color-mix(in srgb, var(--n-v3-encre) 55%, transparent) 70%, var(--n-v3-encre) 100%) !important;
+  box-shadow: 4px 0 10px -2px color-mix(in srgb, var(--n-v3-encre) 60%, transparent) !important; animation: rv-lecture 1.15s cubic-bezier(.45,0,.2,1) infinite !important; }
+@keyframes rv-lecture { from { transform: translateX(0); } to { transform: translateX(163%); } }
+html:root:root:root:root:root:root:root:root:root body .n-tt-bouton[data-tt-rafraichir][aria-busy="true"] svg { animation: rv-tourne .9s linear infinite !important; }
+@keyframes rv-tourne { to { transform: rotate(360deg); } }
+html:root:root:root:root:root:root:root:root:root body .n-tt-coche { fill: none !important; stroke: currentColor !important; stroke-width: 2.2 !important; stroke-linecap: round !important; stroke-linejoin: round !important; stroke-dasharray: 22 !important; stroke-dashoffset: 0 !important; animation: rv-coche .32s var(--rv-sortie) both !important; }
+@keyframes rv-coche { from { stroke-dashoffset: 22; } }
+html:root:root:root:root:root:root:root:root:root body .n-tt-ajour { align-self: center !important; color: var(--n-v3-encre) !important; font: 600 13px/18px var(--n-police) !important; animation: rv-ajour .26s var(--rv-sortie) both !important; }
+@keyframes rv-ajour { from { transform: translateX(-4px); } }
+@media (prefers-reduced-motion: reduce) {
+  html:root:root:root:root:root:root:root:root:root body .n-tt-outils[data-tt-lecture]::after { animation: none !important; transform: translateX(80%) !important; }
+  html:root:root:root:root:root:root:root:root:root body .n-tt-bouton[data-tt-rafraichir][aria-busy="true"] svg, html:root:root:root:root:root:root:root:root:root body .n-tt-coche, html:root:root:root:root:root:root:root:root:root body .n-tt-ajour { animation: none !important; }
+}
+
+
+/* ═══ Conseils de design (@matteocourquin, 21 déc. — Julien : « applique tout ») sur Aujourd'hui · Ventes · Annonces ═══
+   Une règle VRM gagne quand elle contredit (texte blanc pur gardé : décision « noir vivant » du 17 déc. ; 15 ms par rang : audit-mouvement).
+   · un menu (popover) part de .95 depuis son déclencheur, ease-out 180 ms ; · appui .97 sur les boutons d'outils ;
+   · titres serrés, plus d'air au-dessus qu'en dessous ; · un titre d'article tient en 2 lignes au plus. */
+@media (prefers-reduced-motion: no-preference) {
+  html:root:root:root:root:root:root:root:root:root body .n-tt-pop { transform-origin: top left !important; animation: rv-pop 180ms cubic-bezier(.23,1,.32,1) both !important; }
+  html:root:root:root:root:root:root:root:root:root body .n-tt-pop[data-tt-droite="1"] { transform-origin: top right !important; }
+  html:root:root:root:root:root:root:root:root:root body .n-tt-pop[data-tt-haut="1"] { transform-origin: bottom left !important; }
+  html:root:root:root:root:root:root:root:root:root body :is(.vrm-main[data-ecran="annonces"], .vrm-main[data-ecran="ventes"]) .n-tt-bouton { transition: transform 120ms cubic-bezier(.23,1,.32,1), background-color 150ms ease-out !important; }
+  html:root:root:root:root:root:root:root:root:root body :is(.vrm-main[data-ecran="annonces"], .vrm-main[data-ecran="ventes"]) .n-tt-bouton:active:not(:disabled) { transform: scale(.97) !important; }
+}
+@keyframes rv-pop { from { transform: scale(.95); } }
+html:root:root:root:root:root:root:root:root:root body :is(.vrm-main[data-ecran="annonces"], .vrm-main[data-ecran="ventes"]) .n-v3-ligne-titre { display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; overflow: hidden !important; white-space: normal !important; }
+html:root:root:root:root:root:root:root:root:root body :is(.vrm-main[data-ecran="annonces"], .vrm-main[data-ecran="ventes"], [data-v4-journee]) :is(.n-v4-lab-section, .n-groupe-titre) { line-height: 1.2 !important; margin-top: 24px !important; margin-bottom: 8px !important; }
+
 }

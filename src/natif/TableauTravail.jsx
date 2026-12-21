@@ -401,13 +401,28 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // (7 déc., tableaux-de-bord) « Mis à jour il y a N min » ⟳ : à l'ordinateur sans pastille de compte (l'écran pose sa barre Plateformes ·
   // Comptes), la fraîcheur vit au bout de la ligne « N articles » — plus de ligne entière pour elle seule (Vintex : titre, outils, nombre).
   const majDansNombre = !!(ordinateur && compte === null);
+  // (21 déc., niveau Revolut — moment « lecture de Vinted », validé par Julien) La relecture se VOIT : pendant, une ligne de
+  // progression à tête lumineuse sous la barre ; à la fin, le ⟳ devient une coche et « À jour » le dit 1,6 s. Rien d'inventé :
+  // la coche ne vient QUE d'une lecture qui finit (rafraichit vrai → faux) ET qui a rendu une date (`majLe` lue).
+  const [aJour, setAJour] = React.useState(false);
+  const etaitEnLecture = React.useRef(false);
+  React.useEffect(() => {
+    if (rafraichit) { etaitEnLecture.current = true; setAJour(false); return undefined; }
+    if (!etaitEnLecture.current) return undefined;
+    etaitEnLecture.current = false;
+    if (typeof majLe !== 'number') return undefined;
+    setAJour(true);
+    const t = setTimeout(() => setAJour(false), 1600);
+    return () => clearTimeout(t);
+  }, [rafraichit, majLe]);
   const majBloc = (
     <>
       {/* (14 déc., simplifier 2) Rien lu (`lignes === null`) : l'état vide le DIT déjà (« Favoris pas lus. ») — la fraîcheur se tait, une
           seule phrase ; « Colonnes » se tait aussi (aucun tableau à régler). Le ⟳ reste. */}
       {lignes === null ? null : <span className="n-tt-maj" data-copie-vide="" data-tt-maj={majLe === undefined ? 'lecture' : majLe == null ? 'passu' : 'lu'}>{depuisMaj(majLe, maintenant)}</span>}
       {onRafraichir ? <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" data-tt-rafraichir="" aria-label={tr('tableau.rafraichir')} title={tr('tableau.rafraichir')}
-        disabled={rafraichit} aria-busy={rafraichit ? 'true' : undefined} onClick={() => onRafraichir()}>{ic('sync', 18)}</button> : null}
+        disabled={rafraichit} aria-busy={rafraichit ? 'true' : undefined} data-tt-ajour={aJour ? '' : undefined} onClick={() => onRafraichir()}>{aJour ? <svg className="n-tt-coche" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M5 12.5l4.2 4.2L19 7"/></svg> : ic('sync', 18)}</button> : null}
+      {aJour ? <span className="n-tt-ajour" role="status">{tr('tableau.aJour')}</span> : null}
     </>
   );
   const tete = majDansNombre ? null : (
@@ -495,7 +510,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
 
   const recherche = <ChampRecherche valeur={q} onChange={setQ} placeholder={placeholder || tr('tableau.chercher')} libelle={placeholder || tr('tableau.chercher')} attrs={{ 'data-tt-champ': '' }}/>;
   const outils = (
-    <div className="n-tt-outils" data-tt-outils="">
+    <div className="n-tt-outils" data-tt-outils="" data-tt-lecture={rafraichit ? '' : undefined}>
       {/* (7 déc., tableaux-de-bord) « Choisir une action ▾ » en tête de la barre d'outils, à l'ordinateur aussi (comme Vintex) : la barre de
           sélection garde ses boutons directs. */}
       {actions.length ? outil('action', A && !surCoches ? A.libelle : tr('tableau.choisirAction'), corpsActions, { actif: !!A && !surCoches, attrs: { 'data-tt-action-choisie': A && !surCoches ? A.cle : '' } }) : null}
