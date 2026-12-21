@@ -480,6 +480,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
   },
+  'parcours-qui-numerote': {
+    en: ['Get started: who numbers', 'The choice is back at step 4.'],
+    es: ['Empezar: quién numera', 'La elección vuelve en el paso 4.'],
+    it: ['Per iniziare: chi numera', 'La scelta torna al passo 4.'],
+    de: ['Loslegen: wer nummeriert', 'Die Wahl ist zurück bei Schritt 4.'],
+  },
   'scanner-filigrane': {
     en: ['Scan a photo', 'VRM tells you if it carries your watermark, and its number.'],
     es: ['Escanear una foto', 'VRM te dice si lleva tu marca de agua, y su N.º.'],
