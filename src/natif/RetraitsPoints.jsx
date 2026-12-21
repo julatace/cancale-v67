@@ -274,7 +274,7 @@ function LigneLongue({ x, p, aides, Photo, Icon, Logo = null, nouveaux, guichet 
         {mention ? <span className="n-rp-etiquette n-rp-longue-mention" data-n-ton="ambre" data-rp-verif-mention={mention}>{tr(MENTION[mention] || MENTION.autre)}</span> : null}
         <BoutonRelier x={x} Icon={Icon} nom={titre}/>
       </span>
-      <span className="n-rp-longue-anneau"><AnneauRetrait limite={rg.limite && rg.limite.source !== 'inconnue' ? rg.limite : (x.limite || null)} arriveeMs={x.arriveeMs} taille={36}/></span>
+      <span className="n-rp-longue-anneau"><AnneauRetrait limite={rg.limite && rg.limite.source !== 'inconnue' ? rg.limite : (x.limite || null)} arriveeMs={x.arriveeMs}/></span>
       {code ? <button type="button" className="n-rp-longue-code" data-rp-longue-code="" onClick={voir || undefined} aria-label={tr('retraits.g.montrer1') + ' · ' + code}>{grouperCode(code).map((m, i) => <code key={i + ':' + m}>{m}</code>)}</button>
         : numeroSous ? <span className="n-rp-longue-sans-code" aria-hidden="true" data-rp-sans-code-place=""/>
         : <span className="n-rp-longue-sans-code" data-rp-sans-code={conflit ? 'conflit' : x.numeroRetrait ? 'numero' : 'pas-lu'}>{conflit ? tr('v2.passe.codesEnConflit') : sansCodeTexte(x)}</span>}
@@ -778,7 +778,7 @@ export function RetraitsPoints({ points = [], aides, Photo, Icon, Logo, enRouteS
       <div className={'n-rp-resume' + (titre ? ' avec-titre' : '')} data-rp-resume="" aria-label={tr('retraits.v.resumeAria')}>
         {titre ? <h2 className="n-rp-titre" data-rp-titre-liste="">{titre}</h2> : null}
         <p className="n-rp-resume-ligne">
-          {avec.length ? <><b data-rp-resume-colis={r.colis}>{tr('retraits.v.nColis', { n: r.colis })}</b><span aria-hidden="true"> · </span><span data-rp-resume-points={r.points}>{tr('retraits.v.nPoints', { n: r.points })}</span></> : null}
+          {avec.length ? <><b key={'n' + r.colis} className="n-chiffre-bouge" data-rp-resume-colis={r.colis}>{tr('retraits.v.nColis', { n: r.colis })}</b><span aria-hidden="true"> · </span><span data-rp-resume-points={r.points}>{tr('retraits.v.nPoints', { n: r.points })}</span></> : null}
           {r.urgents ? <><span aria-hidden="true"> · </span><span className="n-rp-urgent" data-rp-resume-urgents={r.urgents}>{tr('retraits.v.nUrgents', { n: r.urgents })}</span></> : null}
           {nRoute ? <>{avec.length ? <span aria-hidden="true"> · </span> : null}<span data-rp-resume-route={nRoute}>{tr('retraits.p.nEnRoute', { n: nRoute })}</span></> : null}
         </p>

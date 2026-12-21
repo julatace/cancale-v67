@@ -1,9 +1,0 @@
-/* L'anneau de retrait (21 déc.) : l'accent, jamais orange ; le dernier jour = la graisse. */
-.n-anneau { position: relative; display: inline-grid; place-items: center; flex: 0 0 auto; color: var(--n-texte, currentColor); }
-.n-anneau svg { position: absolute; inset: 0; }
-.n-anneau-fond { stroke: var(--n-trait, rgba(127,127,127,.25)); }
-.n-anneau-reste { stroke: var(--n-accent, currentColor); transition: stroke-dasharray .32s ease-out; }
-.n-anneau.is-estime .n-anneau-reste { opacity: .55; }
-.n-anneau-n { position: relative; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1; }
-.n-anneau.is-dernier .n-anneau-n { font-weight: 800; font-size: 14px; }
-@media (prefers-reduced-motion: reduce) { .n-anneau-reste { transition: none; } }

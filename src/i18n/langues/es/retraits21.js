@@ -1,9 +1,5 @@
 // es · Colis à retirer par leurs numéros, anneau, nouveautés (21 déc.) — docs/passation/2026-12-21-retraits.md
 export default {
-  "anneau.jours": "{n} d",
-  "anneau.joursAria": "{n} días para recogerlo",
-  "anneau.dernierJour": "Último día",
-  "anneau.estime": "Fecha estimada",
   "r21.nonRelie": "Artículo sin vincular",
   "r21.numero": "N.º {n}",
   "r21.relier": "Vincular el artículo",
