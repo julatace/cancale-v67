@@ -5,7 +5,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_SOLO_CENTIMES, PRIX_PRO_CENTIMES, MOIS_PAYES_ANNUEL } from '../../api/_lib/plan-regle.js';
-import { Pastilles, plateformeChoisie, dateLongue, montant, montantCourt } from './PlansSoloPro.jsx';
+import { Pastilles, plateformeChoisie, dateLongue, montant, montantCourt, annuelDe } from './PlansSoloPro.jsx';
 import './plans.css';
 import { tr } from '../i18n/index.js';
 import { BoutonBase } from '../composants/Bouton.jsx';

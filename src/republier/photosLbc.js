@@ -36,11 +36,13 @@ export async function lirePhotosArticleLbc(a, { url, entetes, vinted = null, fet
   const id = String((a && a.id) || '');
   if (!/^\d{6,12}$/.test(id) || !url || typeof fetchFn !== 'function') return null;
   try {
-    const r = await fetchFn(`${url}/rest/v1/app_data?id=eq.lbc_listings&select=ph:data->items->${encodeURIComponent('"' + id + '"')}->images`, { headers: entetes(), cache: 'no-store' });
+    const r = await fetchFn(`${url}/rest/v1/app_data?id=eq.lbc_listings&select=items:data->items`, { headers: entetes(), cache: 'no-store' });
     if (!r || !r.ok) return null;
     const j = await r.json();
     if (!Array.isArray(j)) return null;
-    return listePhotosLbc(j[0] && Array.isArray(j[0].ph) ? j[0].ph : []);
+    const items = j[0] && j[0].items && typeof j[0].items === 'object' ? j[0].items : null;
+    const it = items ? items[id] : null;
+    return listePhotosLbc(it && Array.isArray(it.images) ? it.images : []);
   } catch (_) { return null; }
 }
 
