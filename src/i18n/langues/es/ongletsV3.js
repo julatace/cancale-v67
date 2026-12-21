@@ -24,6 +24,8 @@ export default {
   "av3.toutVaBien": "Abrir «¿Todo bien?»",
   "av3.chercher": "Compra, N.º, código",
   "av3.jusquau": "Hasta el {date}",
+  "av3.dispoJusquau": "Disponible hasta el {date}",   // (20 déc. soir) un colis à retirer : SA date limite LUE (e-mail / transporteur), jamais estimée
+  "av3.limitePasSue": "Fecha límite desconocida",   // aucune date limite lue : ni anneau ni date inventée
   "av3.vueListe": "Ver en lista",
   "av3.etapes": "Compras por etapa",
   "av3.rienRetirer": "Nada que recoger.",
@@ -40,6 +42,7 @@ export default {
   "av3.ar.aRevenir": "{m} por recuperar",
   "av3.ar.annule": "Anulado",
   "av3.ar.reparti": "Devuelto",
+  "av3.ar.repartiLe": "Devuelto el {date}",   // (20 déc. soir) retourné à l'expéditeur, la date DITE par le transporteur
   "av3.ar.enCours": "Reembolso en curso",
   "av3.ar.partiel": "Reembolsado en parte",
   "av3.ar.rembourse": "Reembolsado",
@@ -196,4 +199,18 @@ export default {
   "av3.tete.jours": "en {n} d",
   "a3.enChemin": "En camino · {n}",
   "a3.trouves": "{n} de {t} · búsqueda",
+  "av3.reach": "Redirigido · estaba en {de}",
+  "av3.codeAncien": "Código del nuevo punto no recibido",
+  "retraits.g.geste.consigne": "Teclea el código en la pantalla de la taquilla",
+  "retraits.g.geste.consigneQr": "Escanea este QR en la pantalla de la taquilla",
+  "retraits.g.geste.consigneSans": "Código de la taquilla no recibido: abre el correo del transportista o la app de Vinted",
+  "retraits.g.geste.agence": "En la recepción de la agencia, con tu documento de identidad",
+  "retraits.g.geste.neutre": "Muestra este código",
+  "retraits.g.geste.ancien": "Código del nuevo punto no recibido: abre el correo del transportista",
+  "qrv.consigneQr": "Escanea este QR en la pantalla de la taquilla.",
+  "qrv.consigneSans": "Código de la taquilla no recibido: abre el correo del transportista o la app de Vinted.",
+  "qrv.agenceQr": "Muestra este QR en la recepción de la agencia.",
+  "qrv.agenceCode": "Da este código en la recepción de la agencia, con tu documento de identidad.",
+  "qrv.qr": "Muestra este QR: basta con escanearlo.",
+  "qrv.code": "Muestra este código con tu documento de identidad."
 };

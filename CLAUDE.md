@@ -482,6 +482,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **20 déc. · Achats : la liste toujours (plus de « Photos · Liste »), logo Kops, boutons d'une forme (rayon de carte, choisi = surface + diode), achat hors plateforme guidé (feuille en 6 étapes, marque dans la liste), favoris eBay dans « Recherches et alertes eBay »** · banc `achats-boutons` · aucun geste.
+- **20 déc. · Achats : réacheminé dit, consigne/agence, lots** · `2026-12-20-achats-retrait-reachemine.md` · geste : aucun.
 - **20 déc. · Mode équipe « Bientôt »** (« on le fera plus tard ») : rangée Équipe + badge, inerte ; porte de l'aide fermée ; code gardé, rouvrir = `MODE_EQUIPE_OUVERT` (`src/modeEquipe.js`) ; 016 retirée des gestes · `audit-equipe-bientot`, banc `equipe-bientot` · geste : aucun.
 - **20 déc. · Communauté : groupes à UN endroit, « Mes groupes »** (#2326 remplacé par communaute-separee) · geste : aucun.
 - **20 déc. · « Où dans le stock » revient sur « À envoyer » (rangée, colonne), « Copier » au comptoir, aide « Un ordinateur toujours allumé »** · `2026-12-20-remettre-stock-copier.md` · geste : aucun.

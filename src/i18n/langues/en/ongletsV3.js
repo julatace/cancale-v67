@@ -24,6 +24,8 @@ export default {
   "av3.toutVaBien": "Open “All good?”",
   "av3.chercher": "Purchase, No., code",
   "av3.jusquau": "Until {date}",
+  "av3.dispoJusquau": "Available until {date}",   // (20 déc. soir) un colis à retirer : SA date limite LUE (e-mail / transporteur), jamais estimée
+  "av3.limitePasSue": "Deadline not known",   // aucune date limite lue : ni anneau ni date inventée
   "av3.vueListe": "Show as a list",
   "av3.etapes": "Purchases by stage",
   "av3.rienRetirer": "Nothing to pick up.",
@@ -40,6 +42,7 @@ export default {
   "av3.ar.aRevenir": "{m} to come back",
   "av3.ar.annule": "Cancelled",
   "av3.ar.reparti": "Sent back",
+  "av3.ar.repartiLe": "Returned on {date}",   // (20 déc. soir) retourné à l'expéditeur, la date DITE par le transporteur
   "av3.ar.enCours": "Refund in progress",
   "av3.ar.partiel": "Partly refunded",
   "av3.ar.rembourse": "Refunded",
@@ -196,4 +199,18 @@ export default {
   "av3.tete.jours": "in {n} d",
   "a3.enChemin": "On the way · {n}",
   "a3.trouves": "{n} of {t} · search",
+  "av3.reach": "Rerouted · was at {de}",
+  "av3.codeAncien": "Code for the new point not received",
+  "retraits.g.geste.consigne": "Type the code on the locker screen",
+  "retraits.g.geste.consigneQr": "Scan this QR at the locker screen",
+  "retraits.g.geste.consigneSans": "Locker code not received: open the carrier’s email or the Vinted app",
+  "retraits.g.geste.agence": "At the depot front desk, with your ID",
+  "retraits.g.geste.neutre": "Show this code",
+  "retraits.g.geste.ancien": "Code for the new point not received: open the carrier’s email",
+  "qrv.consigneQr": "Scan this QR at the locker screen.",
+  "qrv.consigneSans": "Locker code not received: open the carrier’s email or the Vinted app.",
+  "qrv.agenceQr": "Show this QR at the depot front desk.",
+  "qrv.agenceCode": "Give this code at the depot front desk, with your ID.",
+  "qrv.qr": "Show this QR: scanning is enough.",
+  "qrv.code": "Show this code with your ID."
 };

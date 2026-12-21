@@ -37,6 +37,7 @@ export default {
   "ac.deuxAdresses": "Dos direcciones leídas: revisa el correo",
   "ac.section.renvoyer": "Por devolver",
   "ac.section.retourne": "Devuelto al remitente",
+  "av.etat.retourneLe": "Devuelto al remitente · {date}",   // (20 déc. soir) le transporteur dit « retourné à l'expéditeur », avec SA date
   "ac.section.route": "En camino",
   "ac.section.histo": "Historial",
   "ac.pointInconnu": "Punto aún sin leer",
