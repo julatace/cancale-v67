@@ -230,4 +230,11 @@ export default {
   "ebe.pasrelie.echanges": "Offerte e messaggi in un posto",
   "ebe.pasrelie.chiffres": "Soldi ricevuti, commissioni dedotte",
   "ebe.pasrelie.pourquoi": "Accedi sul sito di eBay: VRM non vede mai la tua password. eBay fornisce l'etichetta prepagata, pagata dall'acquirente. Puoi scollegare il tuo account in qualsiasi momento in Impostazioni → Piattaforme → Account eBay.",
+  "ebx.supprimee": "rimosso da eBay",
+  "ebx.enligne": "online",
+  "ebx.photos": {"one": "{n} foto", "other": "{n} foto"},
+  "ebx.aucunBrouillon": "Nessuna bozza eBay",
+  "ebx.pasLue": {"one": "{n} non ancora letta", "other": "{n} non ancora lette"},
+  "ebx.ouvrirVinted": "Apri su Vinted",
+  "ebx.fraisPromo": "Una commissione addebitata da eBay SOLO se l’articolo si vende tramite la promozione: questa percentuale del prezzo di vendita, oltre alle commissioni abituali.",
 };

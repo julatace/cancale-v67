@@ -120,10 +120,16 @@ export function texteComptesARelire(liste) {
 
 // Une notification par jour au plus : `memo` lu en trois états (`undefined` =
 // pas su ⇒ rien), le jour de Paris `jour` ('AAAA-MM-JJ').
+// L'empreinte de la liste (uids triés) rangée dans le mémo.
+export const cleComptesRelecture = (liste) => (Array.isArray(liste) ? liste.map((c) => String((c && c.uid) || '')).filter(Boolean).sort().join(',') : '');
 export function decisionRelecture({ liste, memo, jour }) {
   if (liste === null || liste === undefined) return { envoyer: false, raison: 'lecture ratée — rien envoyé' };
   if (!liste.length) return { envoyer: false, raison: 'tous les comptes sont relus' };
   if (memo === undefined) return { envoyer: false, raison: 'mémo illisible — rien envoyé' };
   if (memo && memo.jour === jour) return { envoyer: false, raison: 'déjà envoyé aujourd’hui' };
+  // (19 déc., Julien : « pas exceptionnel » — règle 10, jamais un reproche récurrent) LES MÊMES comptes qu'au dernier
+  // rappel ⇒ rien : l'état n'a pas changé, le voyant de l'extension dans l'app le montre. Un compte de plus ⇒ dit.
+  const uids = cleComptesRelecture(liste);
+  if (memo && typeof memo.uids === 'string' && memo.uids === uids) return { envoyer: false, raison: 'mêmes comptes que la dernière fois' };
   return { envoyer: true, raison: 'à relire' };
 }

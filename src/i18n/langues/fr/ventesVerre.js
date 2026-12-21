@@ -16,6 +16,7 @@ export default {
   "vv.col.paire": "Article",
   "vv.col.limite": "Date limite",
   "vv.col.ou": "Où dans le stock",
+  "vv.col.ouCourt": "Stock",
   "vv.col.transport": "Transport",
   "vv.col.montant": "Montant",
   "va.retour.accepte": "Retour accepté",
@@ -169,4 +170,9 @@ export default {
   "bc.imprime": "imprimé",
   "bc.sans.attente": "En attente",
   "bc.sans.ebay": "Sur eBay",
+  "vn.il.imprimer": "Imprimer",
+  "vn.il.imprime": "Imprimé",
+  "vn.il.aria": "Imprimer le bordereau de {titre}",
+  "vn.il.ariaImprime": "Imprimé — réimprimer le bordereau de {titre}",
+  "vn.il.col": "Bordereau",
 };

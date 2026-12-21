@@ -68,6 +68,8 @@ export default {
   "rgm.prep.reessayer": "Riprova",
   "rgm.prep.e.galerie": "Nella tua galleria",
   "rgm.prep.e.retiree": "Non salvata",
+  "rgm.prep.e.double": "Doppione",
+  "rgm.bouton.encoreArme": "Di nuovo? Tocca ancora",
   "rgm.suivi.aria": "Avanzamento della pubblicazione",
   "rgm.suivi.photos": "Foto",
   "rgm.suivi.photos.fait": "{n} nella tua galleria",

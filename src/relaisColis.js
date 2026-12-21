@@ -194,6 +194,10 @@ export function regrouperRelais({ arrives = [], attendus = [] } = {}) {
         : rueOk && RUE.test(rueOk) && villeLue ? 'adr:' + sorteCle + normNomRelais(rueOk) + '|~' + normNomRelais(villeLue) : CLE_INCONNU);
     const inconnu = cle === CLE_INCONNU;
     const p = points.get(cle) || { cle, nom: inconnu ? '' : nom, nomConnu: !!nom, inconnu, adressePasLue: nomSeul, rue: '', cp, ville: '', transporteurs: [], arrives: [], attendus: [] };
+    // (19 déc.) Le même nom écrit par deux sources (« MARCHE » chez le transporteur, « Marché » dans l'e-mail) : l'écriture la
+    // plus complète (accents, minuscules) est montrée. Le même point (même clé) : rien d'autre ne change.
+    { const ecr = (t) => { const x = String(t || ''); return (/[À-ÿ]/.test(x) ? 2 : 0) + (x !== x.toUpperCase() ? 1 : 0); };
+      if (!inconnu && nom && p.nom && p.nom !== nom && ecr(nom) > ecr(p.nom)) p.nom = nom; }
     if (!inconnu) {
       p.rue = p.rue || rueEcrite || '';
       p.ville = p.ville || morceaux.ville || '';
@@ -201,6 +205,7 @@ export function regrouperRelais({ arrives = [], attendus = [] } = {}) {
       (p.ecrituresRue = p.ecrituresRue || []).push(rueEcrite); (p.ecrituresVille = p.ecrituresVille || []).push(morceaux.ville || '');
     }
     if (x.transporteur && !p.transporteurs.includes(x.transporteur)) p.transporteurs.push(x.transporteur);
+    (p.lieuxLus = p.lieuxLus || []).push(String(x.adresse || ''));
     const reste = { ...x };
     for (const k of ['nom', 'adresse', 'rue', 'cp', 'ville']) delete reste[k];
     const colis = { ...reste, id: idc, titre: x.titre || '', aCode: x.aCode === true };
@@ -287,13 +292,51 @@ export function regrouperRelais({ arrives = [], attendus = [] } = {}) {
     if (p.ville) p.ville = parVille.get(p.cp + '|' + normRue(p.ville)) || p.ville;
     delete p.ecrituresRue; delete p.ecrituresVille;
   }
+  // (19 déc.) LE MÊME IDENTIFIANT DE POINT CHEZ LE MÊME TRANSPORTEUR = LE MÊME POINT. Deux colis dont le suivi de LEUR n° donne
+  // le même identifiant (`pointId`, posé par l'écran : Vinted Go le donne) sont au même endroit, même quand leurs e-mails
+  // l'écrivent autrement (« <Enseigne>, <lieu-dit> » et « <lieu-dit>, <Ville>, <CP> ») : une carte. Pour tous les vendeurs,
+  // aucun nom ni transporteur écrit ici. Un point qui porte DEUX identifiants du même transporteur ne se réunit à rien (on ne
+  // choisit pas) ; une consigne et un comptoir (sorte) ne se réunissent jamais. La carte qui reste : celle qui a un vrai nom
+  // (pas sa rue), puis l'adresse la plus complète ; l'autre la complète (rue, code postal, ville).
+  {
+    const consigneDe = (p) => /(^|:)consigne~/.test(p.cle);
+    const idsDe = (p) => { const m = new Map(); for (const c of [...p.arrives, ...p.attendus]) { const t = String(c.transporteur || '').trim(), i = String(c.pointId || '').trim(); if (!t || !i || t === 'autre') continue; if (!m.has(t)) m.set(t, new Set()); m.get(t).add(i); } return m; };
+    const ambigu = (m) => [...m.values()].some((s) => s.size > 1);
+    const nomRue = (p) => !p.nom || RUE.test(String(p.nom).trim()) || VOIE_SANS_NUMERO.test(String(p.nom).trim());
+    const poids = (p) => (nomRue(p) ? 0 : 8) + (p.cp ? 4 : 0) + (p.rue ? 2 : 0) + (p.ville ? 1 : 0);
+    let change = true;
+    while (change) {
+      change = false;
+      const L = [...points.values()].filter((p) => !p.inconnu);
+      for (let i = 0; i < L.length && !change; i++) for (let j = i + 1; j < L.length && !change; j++) {
+        const a = L[i], b = L[j];
+        if (consigneDe(a) !== consigneDe(b)) continue;
+        const ia = idsDe(a), ib = idsDe(b);
+        if (!ia.size || !ib.size || ambigu(ia) || ambigu(ib)) continue;
+        let commun = false, contraire = false;
+        for (const [t, s] of ia) if (ib.has(t)) { const x = [...s][0], y = [...ib.get(t)][0]; if (x === y) commun = true; else contraire = true; }
+        if (!commun || contraire) continue;
+        // Le nom d'un point qui n'est que le lieu (rue, ville, lieu-dit) de l'AUTRE n'est pas une enseigne : l'autre garde son nom.
+        const lieuDeLAutre = (x, y) => { const n = normRue(x.nom || ''); if (!n) return false; return [y.rue, y.ville, ...(y.lieuxLus || []).flatMap((v) => v.split(','))].some((v) => v && normRue(String(v).replace(/\b\d{5}\b/g, '')) === n); };
+        const pa = poids(a) - (lieuDeLAutre(a, b) ? 8 : 0), pb = poids(b) - (lieuDeLAutre(b, a) ? 8 : 0);
+        const [q, p] = pb > pa ? [b, a] : [a, b];
+        q.arrives.push(...p.arrives); q.attendus.push(...p.attendus);
+        for (const t of p.transporteurs) if (!q.transporteurs.includes(t)) q.transporteurs.push(t);
+        q.rue = q.rue || p.rue; q.cp = q.cp || p.cp; q.ville = q.ville || p.ville;
+        if ((nomRue(q) || lieuDeLAutre(q, p)) && !nomRue(p) && !lieuDeLAutre(p, q)) { q.nom = p.nom; q.nomConnu = true; }
+        q.adressePasLue = q.adressePasLue && p.adressePasLue; (q.lieuxLus = q.lieuxLus || []).push(...(p.lieuxLus || []));
+        (q.ecrituresRue = q.ecrituresRue || []).push(...(p.ecrituresRue || [])); (q.ecrituresVille = q.ecrituresVille || []).push(...(p.ecrituresVille || []));
+        points.delete(p.cle); change = true;
+      }
+    }
+  }
   // La clé rendue garde la forme d'avant (« nom|code postal ») quand UN seul point porte ce nom à ce code
   // postal ; deux points du même nom au même code postal (deux rues) gardent leur rue dans la clé.
   { const parBase = new Map();
     for (const p of points.values()) { if (p.inconnu || p.adressePasLue || p.cle.startsWith('adr:')) continue; const b = p.cle.split('|').slice(0, 2).join('|'); parBase.set(b, (parBase.get(b) || 0) + 1); }
     for (const p of points.values()) { if (p.inconnu || p.adressePasLue || p.cle.startsWith('adr:')) continue; const b = p.cle.split('|').slice(0, 2).join('|'); if (parBase.get(b) === 1) p.cle = b; } }
   const liste = [...points.values()].map((p) => {
-    delete p.ecrituresRue; delete p.ecrituresVille;
+    delete p.ecrituresRue; delete p.ecrituresVille; delete p.lieuxLus;
     const est = p.attendus.map((c) => c.estimee).filter(Boolean).sort();
     p.attendus.sort((a, b) => (a.estimee ? 0 : 1) - (b.estimee ? 0 : 1) || String(a.estimee || '').localeCompare(String(b.estimee || '')));
     // La date limite la plus proche, parmi les colis COMPTÉS (un « à vérifier »
@@ -362,6 +405,33 @@ export function lieuTransporteurRepare(tr) {
 // colis DISPONIBLE à une AUTRE adresse, par un événement daté APRÈS cet e-mail, le plus récent PROUVÉ gagne :
 // son adresse, et `lieuDeplace` ({ carrier, at }) pour que l'écran le dise (« déplacé · selon … à 14:05 »).
 // Sans date des deux côtés : le conflit est dit, rien n'est choisi (comme avant).
+// (19 déc., Julien : deux colis du même casier, un pull et un colis, en deux cartes : « c'était censé être au même
+// endroit ») UN E-MAIL QUI NE NOMME LE POINT QUE PAR SA RUE, NOMMÉ PAR LE TRANSPORTEUR DE CE N°. Mesuré (lecture
+// seule) : l'e-mail Vinted « … a été livré » écrit « RUE DE …, <VILLE>, <CP> » (la rue sans numéro, aucun nom) ; le suivi
+// Chronopost du MÊME n° dit « CONSIGNE PICKUP <ENSEIGNE> », même code postal, même ville. Le point de ce colis se nommait de
+// sa rue (une carte) et l'autre colis du même casier de son enseigne (une 2e carte). Le nom vient du transporteur de CE n°
+// (une source du MÊME colis, règle du 11 nov.), seulement quand : l'e-mail n'a pour nom que sa rue, les deux disent le MÊME
+// code postal, la ville ne se contredit pas, et le transporteur ne donne pas une autre rue. Jamais le nom d'un autre colis.
+// Rend le lieu nommé, ou null (rien ne change).
+const villeDeAdresse = (s) => String(s || '').replace(/\b\d{5}\b/g, ' ').replace(/[,;]+/g, ' ').replace(/\s+/g, ' ').trim();
+export function nommeParLeTransporteur(base, tr) {
+  if (!base || !tr || typeof tr !== 'object') return null;
+  const nom = String(base.lieuNom || '').trim();
+  if (!nom || !(VOIE_SANS_NUMERO.test(nom) || RUE.test(nom))) return null;              // l'e-mail a un vrai nom : rien
+  const trNom = String(tr.lieuNom || '').trim();
+  if (!trNom || !nomRelaisPropre(trNom) || VOIE_SANS_NUMERO.test(nomRelaisPropre(trNom)) || RUE.test(trNom)) return null;
+  const adr = String(base.lieuAdresse || '');
+  const cps = [...new Set(adr.match(/\b\d{5}\b/g) || [])];
+  const trCp = /^\d{5}$/.test(String(tr.lieuCp || '')) ? String(tr.lieuCp) : '';
+  if (cps.length !== 1 || !trCp || cps[0] !== trCp) return null;                          // le même code postal, lu des deux côtés
+  const ville = villeDeAdresse(adr), trVille = String(tr.lieuVille || '').trim();
+  if (/\d/.test(ville)) return null;
+  if (ville && trVille && normNomRelais(ville) !== normNomRelais(trVille)) return null;
+  const trRue = String(tr.lieuRue || '').trim();
+  if (trRue && normRue(trRue) !== normRue(nom)) return null;                               // une autre rue : on ne choisit pas
+  const v = ville || trVille;
+  return { lieuNom: lisible(trNom), lieuAdresse: `${lisible(nom)}, ${[trCp, lisible(v)].filter(Boolean).join(' ')}`, lieuComplete: 'transporteur', lieuNommePar: String(tr.carrier || '') };
+}
 export function lieuCompleteParTransporteur(lu, tr, emailMs = null) {
   const base = { lieuNom: String((lu && lu.lieuNom) || ''), lieuAdresse: String((lu && lu.lieuAdresse) || '') };
   if (!tr || typeof tr !== 'object' || !['disponible', 'retire'].includes(tr.etat)) return base;
@@ -369,6 +439,7 @@ export function lieuCompleteParTransporteur(lu, tr, emailMs = null) {
   const trRue = String(tr.lieuRue || '').trim();
   const trCp = /^\d{5}$/.test(String(tr.lieuCp || '')) ? String(tr.lieuCp) : '';
   const trVille = String(tr.lieuVille || '').trim();
+  { const n = nommeParLeTransporteur(base, tr); if (n) return n; }
   if (!RUE.test(trRue) || (!trCp && trVille.length < 2)) return base;
   const e = decouperAdresse(base.lieuAdresse);
   const eRue = RUE.test(String(e.rue || '').trim()) ? String(e.rue).trim() : '';
@@ -466,13 +537,15 @@ export const surLaCarte = (p) => !!p && !p.inconnu && Number(p.nComptes) > 0;
 // jamais écarté. Les points reçoivent un rang (`numero`, l'ordre de la liste),
 // le nombre de leur épingle (`nombreEpingle`) et, s'ils ne peuvent pas être sur
 // la carte, la raison en clair.
-export function pointsARetirer({ colis = [], attendus = [], pointsVinted = [], ordonner = null } = {}) {
+// (19 déc.) `verifierTitre` (facultatif) : la vérification du titre d'un point (src/achats/pointVerifie.js `verifierTitrePoint`,
+// passée par l'écran) — ce module reste sans import.
+export function pointsARetirer({ colis = [], attendus = [], pointsVinted = [], ordonner = null, verifierTitre = null } = {}) {
   const groupes0 = regrouperRelais({ arrives: colis, attendus });
   const groupes = typeof ordonner === 'function' ? ordonner(groupes0) : groupes0;
   let numero = 0;
   const points = groupes.map((g) => {
     if (g.inconnu) return { ...g, numero: null, repere: null, sansCarte: null, epingle: nombreEpingle(g) };
-    let x = { ...g };
+    let x = typeof verifierTitre === 'function' ? (verifierTitre({ ...g }) || { ...g }) : { ...g };
     // (1er nov.) Deux adresses pour un colis de ce point (l'e-mail et le suivi du
     // transporteur, même n°) : AUCUNE n'est mise sur la carte, et c'est dit.
     const conflit = (g.arrives || []).map((c) => c.lieuConflit).find(Boolean) || null;

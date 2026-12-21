@@ -101,7 +101,7 @@
       favEnAttente.set(jeton, (r) => { clearTimeout(t); sendResponse(r); });
       const o = msg.offre && typeof msg.offre === 'object' ? { prixCents: Number(msg.offre.prixCents), voulueCents: Number(msg.offre.voulueCents), plancherCents: msg.offre.plancherCents == null ? null : Number(msg.offre.plancherCents), avant: msg.offre.avant === true } : null;
       window.postMessage(msg.quoi === 'lire'
-        ? { __tag: 'CANCALE_VC_ORDRE', kind: 'vcfav', quoi: 'lire', jeton, compte: String(msg.compte), pages: Number(msg.pages) || 5 }
+        ? { __tag: 'CANCALE_VC_ORDRE', kind: 'vcfav', quoi: 'lire', jeton, compte: String(msg.compte), pages: Number(msg.pages) || 5, adresse: typeof msg.adresse === 'string' ? msg.adresse.slice(0, 400) : '' }
         : { __tag: 'CANCALE_VC_ORDRE', kind: 'vcfav', quoi: 'envoi', jeton, compte: String(msg.compte), produit: String(msg.produit || ''), acheteur: String(msg.acheteur || ''), texte: String(msg.texte || '').slice(0, 2000), offre: o, delaiMessageMs: Number(msg.delaiMessageMs) || 0, delaiOffreMs: Number(msg.delaiOffreMs) || 0 }, location.origin);
       return true;
     });
@@ -119,7 +119,7 @@
         const nb = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
         const s = d.sante && typeof d.sante === 'object' ? d.sante : null;
         const o = s && s.objectifs && typeof s.objectifs === 'object' ? s.objectifs : {};
-        f({ ok: true, statut: Number(d.statut) || 0, erreur: /^[a-z-]{1,30}$/.test(String(d.erreur || '')) ? String(d.erreur) : '', defi: d.defi === true, quoi: d.quoi === 'moi' || d.quoi === 'messages' ? d.quoi : '',
+        f({ ok: true, statut: Number(d.statut) || 0, erreur: /^[a-z-]{1,30}$/.test(String(d.erreur || '')) ? String(d.erreur) : '', defi: d.defi === true, quoi: d.quoi === 'moi' || d.quoi === 'messages' || d.quoi === 'annonces' ? d.quoi : '', lus: nb(d.lus), total: nb(d.total), limite: nb(d.limite),
           moi: /^\d{1,15}$/.test(String(d.moi || '')) ? String(d.moi) : '',
           sante: s ? { badge: /^[\w -]{1,40}$/.test(String(s.badge || '')) ? String(s.badge) : '', objectifs: { conformite: nb(o.conformite), cx: nb(o.cx), expedition: nb(o.expedition), volume: nb(o.volume) }, passRate: nb(s.passRate), vendus: nb(s.vendus), vacances: typeof s.vacances === 'boolean' ? s.vacances : null, vacancesPrevues: typeof s.vacancesPrevues === 'boolean' ? s.vacancesPrevues : null } : null,
           convs: Array.isArray(d.convs) ? d.convs.slice(0, 120).map((c) => ({ conv: /^[\w-]{3,40}$/.test(String((c && c.conv) || '')) ? String(c.conv) : '', at: nb(c && c.at) || 0, deMoi: c && typeof c.deMoi === 'boolean' ? c.deMoi : null, apercu: String((c && c.apercu) || '').slice(0, 600), titre: String((c && c.titre) || '').slice(0, 90), lu: !!(c && c.lu) })).filter((c) => c.conv) : undefined });
@@ -128,11 +128,11 @@
     chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       if (!msg || msg.from !== 'vrm-fond' || msg.action !== 'vcLecture') return;
       if (!sender || sender.id !== chrome.runtime.id || window.top !== window) return;
-      if (!(msg.quoi === 'messages' || msg.quoi === 'moi') || !/^\d{3,15}$/.test(String(msg.compte || ''))) { sendResponse({ ok: false, code: 'invalide' }); return; }
+      if (!(msg.quoi === 'messages' || msg.quoi === 'moi' || msg.quoi === 'annonces') || !/^\d{3,15}$/.test(String(msg.compte || ''))) { sendResponse({ ok: false, code: 'invalide' }); return; }
       const jeton = (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
       const t = setTimeout(() => { if (lectEnAttente.delete(jeton)) sendResponse({ ok: false, code: 'muet' }); }, 30000);
       lectEnAttente.set(jeton, (r) => { clearTimeout(t); sendResponse(r); });
-      window.postMessage({ __tag: 'CANCALE_VC_ORDRE', kind: 'vclecture', quoi: msg.quoi, jeton, compte: String(msg.compte) }, location.origin);
+      window.postMessage({ __tag: 'CANCALE_VC_ORDRE', kind: 'vclecture', quoi: msg.quoi, jeton, compte: String(msg.compte), offset: Math.max(0, Math.floor(Number(msg.offset) || 0)) }, location.origin);
       return true;
     });
   } catch (_) {}
@@ -287,7 +287,10 @@
         const aimes = (Array.isArray(d.aimes) ? d.aimes : []).slice(0, 200).map((x) => (x && /^\d{3,15}$/.test(String(x.produit || '')) && /^\d{3,15}$/.test(String(x.acheteur || ''))
           ? { produit: String(x.produit), acheteur: String(x.acheteur), at: /^\d{4}-\d{2}-\d{2}T[\w:.+-]{0,24}$/.test(String(x.at || '')) ? String(x.at) : '',
             pseudo: /^[\p{L}\p{N}][\p{L}\p{N}._' -]{0,39}$/u.test(String(x.pseudo || '')) ? String(x.pseudo) : '' } : null)).filter(Boolean);   // 5.621 : le pseudo (libellé, gardé dans CE navigateur)
-        if (aimes.length) chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcAimes', aimes, moi: moiDe(d) }, () => { void chrome.runtime.lastError; });
+        // 20 déc. : une adresse de cloche que VRM ne connaît pas encore (Vestiaire l'a changée) part avec son MODÈLE (hôte Vestiaire,
+        //   `{offset}` seul variable) ; le fond ne l'apprend que si une carte porte sur un article de CE compte.
+        const adresse = d.connue === false && typeof d.adresse === 'string' && d.adresse.length <= 400 && /^https:\/\/([a-z0-9-]+\.)*vestiairecollective\.com\/[\w/.-]{0,160}(\?[^\s{}<>"']*(\{offset\}[^\s{}<>"']*)?)?$/i.test(d.adresse) ? d.adresse : '';
+        if (aimes.length) chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcAimes', aimes, moi: moiDe(d), connue: d.connue !== false, adresse }, () => { void chrome.runtime.lastError; });
         return;
       }
       if (d.kind === 'vcoffreappris') {

@@ -23,7 +23,7 @@ import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { C, Bouton, Segmente, FermeAuRetour, poserBordereau, dessinerPdf, reglageTamponsChoisi, ecrireReglageTampons, imprimanteChoisie, load, onCloudReady, Z_CONFIRMATION, lireTout, lirePdfLigne, typeBordereau } from '../App.jsx';
 import { FAMILLES, PLACES_N, TAILLES_TAMPON, resoudreTampon, avecChoix, sansException, avecPlace, reglageOrigine, estOrigine, placesDeForme, familleDe } from '../impression/tampons.js';
-import { CLE_IMPRESSION, reglageImpression, FORMATS_THERMIQUES } from '../impression/thermique.js';
+import { CLE_IMPRESSION, reglageImpression } from '../impression/thermique.js';
 import { fabriquerBordereau } from '../impression/bordereauExemple.js';
 import { cleTransporteur } from '../transporteursVisuels.js';
 import { LogoTransporteur, LogoInconnu } from '../PastilleTransporteur.jsx';
@@ -33,7 +33,6 @@ import '../styles-tampons.css';
 
 const TITRE_EXEMPLE = 'Veste en jean bleue';
 const NUM_EXEMPLE = '124';
-const PAPIERS = FORMATS_THERMIQUES.filter((f) => f.id !== 'autre');
 const supportThermique = (s) => s !== 'a4';
 
 // ── SES VRAIS BORDEREAUX : le plus récent de chaque transporteur ──────────────
@@ -266,7 +265,9 @@ function Editeur({ fam, support, tampons, ecrire, annuler, peutAnnuler, fermer, 
 }
 
 // ── LA SECTION de Paramètres → Imprimante et bordereaux ──────────────────────
-export default function TamponsBordereaux() {
+// (12 déc., lot parametres-propres) UN seul choix de format : celui d'« Imprimante et bordereaux » (`vrm_imprimante`
+// + le papier de `vrm_impression`), passé par Réglages. Les aperçus suivent ce choix ; plus de second sélecteur ici.
+export default function TamponsBordereaux({ mode: modeImpose = null, papier: papierImpose = null } = {}) {
   useLangue();
   const [tampons, setTampons] = React.useState(() => reglageTamponsChoisi());
   const touche = React.useRef(false);
@@ -275,11 +276,10 @@ export default function TamponsBordereaux() {
   const [historique, setHistorique] = React.useState([]);
   const ecrire = (n) => { touche.current = true; setHistorique((h) => [...h.slice(-30), tampons]); ecrireReglageTampons(n); setTampons(reglageTamponsChoisi()); };
   const annuler = () => { setHistorique((h) => { if (!h.length) return h; const prec = h[h.length - 1]; ecrireReglageTampons(prec); setTampons(reglageTamponsChoisi()); return h.slice(0, -1); }); };
-  const mode = imprimanteChoisie();
-  const papierDuReglage = (() => { try { return reglageImpression(load(CLE_IMPRESSION, null)).format; } catch (_) { return '10x15'; } })();
-  const [support, setSupport] = React.useState(() => (mode === 'thermique' ? (papierDuReglage === 'autre' ? '10x15' : papierDuReglage) : mode === 'planche4' ? 'planche4' : 'a4'));
+  const mode = modeImpose || imprimanteChoisie();
+  const papierDuReglage = papierImpose || (() => { try { return reglageImpression(load(CLE_IMPRESSION, null)).format; } catch (_) { return '10x15'; } })();
+  const support = mode === 'thermique' ? (papierDuReglage === 'autre' ? '10x15' : papierDuReglage) : mode === 'planche4' ? 'planche4' : 'a4';
   const [ouvert, setOuvert] = React.useState(null);
-  const famille = supportThermique(support) && support !== 'planche4' ? 'th' : support;
   const nomSupport = support === 'a4' ? tr('tampons.support.a4') : support === 'planche4' ? tr('tampons.support.planche4') : tr('tampons.support.th', { papier: tr(`impression.format.${support}`) });
   const imprimables = FAMILLES.filter((f) => f.imprime !== false);
   const origineTout = () => { if (typeof window !== 'undefined' && window.confirm && !window.confirm(tr('tampons.origineTout.confirme'))) return; ecrire(reglageOrigine()); };
@@ -288,17 +288,6 @@ export default function TamponsBordereaux() {
       <div style={{ fontSize: 17, fontWeight: 600, color: C.text }}>{tr('tampons.titre')}</div>
       <div style={{ fontSize: 14, color: C.muted, marginTop: 4, lineHeight: 1.5 }}>{tr('tampons.phrase2')}</div>
       <div data-tampons-mention-toujours="" style={{ fontSize: 14, color: C.text, marginTop: 6, lineHeight: 1.5 }}>{tr('tampons.mention.toujours')}</div>
-      <div className="vrm-tampons-formats">
-        <Segmente forme="pilules" label={tr('tampons.support')} plein value={famille} onChange={(v) => setSupport(v === 'th' ? (papierDuReglage === 'autre' ? '10x15' : papierDuReglage) : v)}
-          options={[{ v: 'a4', l: tr('tampons.support.a4'), data: { 'data-tampons-support-choix': 'a4' } }, { v: 'planche4', l: tr('tampons.support.planche4'), data: { 'data-tampons-support-choix': 'planche4' } }, { v: 'th', l: tr('tampons.support.thermique'), data: { 'data-tampons-support-choix': 'th' } }]}/>
-      </div>
-      {famille === 'th' && <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 10 }}>
-        <label htmlFor="vrm-tampons-papier" style={{ fontSize: 13, fontWeight: 600, color: C.text, minWidth: 92 }}>{tr('impression.papier')}</label>
-        <select id="vrm-tampons-papier" data-tampons-papier={support} value={support} onChange={(e) => setSupport(e.target.value)}
-          style={{ minHeight: 44, flex: '1 1 180px', maxWidth: 320, border: `1px solid ${C.border}`, borderRadius: 12, padding: '0 10px', fontSize: 15, background: C.bg, color: C.text, fontFamily: 'inherit' }}>
-          {PAPIERS.map((f) => <option key={f.id} value={f.id}>{tr(`impression.format.${f.id}`)}</option>)}
-        </select>
-      </div>}
       {support === 'planche4' && <div style={{ fontSize: 12, color: C.muted, marginTop: 6, lineHeight: 1.45 }}>{tr('tampons.planche4.phrase')}</div>}
       <div className="vrm-tampons-galerie" data-tampons-galerie="">
         {imprimables.map((f) => <Vignette key={f.id} fam={f} support={support} tampons={tampons} ouvrir={setOuvert} nomSupport={nomSupport}/>)}

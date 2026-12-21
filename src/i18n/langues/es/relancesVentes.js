@@ -13,4 +13,8 @@ export default {
   "rlv.rang2": "2.º recordatorio",
   "rlv.lu": "leído hace {n} h",
   "rlv.note": "El mensaje se envía desde el panel de la extensión en vinted.fr, cuando tocas: un recordatorio por pedido, nunca en caso de disputa.",
+  "rlv.offre": "Oferta sin compra · recordatorio listo",
+  "rlv.merci": "Finalizado · gracias por enviar",
+  "rlv.avis": "Finalizado · valoración por dejar",
+  "rlv.dispo": "«¿Sigue disponible?» · respuesta lista",
 };

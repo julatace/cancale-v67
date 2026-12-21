@@ -29,6 +29,7 @@ import { ecouterSauvegarde } from '../ecouteCles.js';
 import { lectureSeuleActive } from '../abonnement/etatAbonnement.js';
 import './conseils.css';
 import { pasReluesPublies } from '../ventes/ventesPasRelues.js';   // (11 déc.) une seule voix sur la fraîcheur d'un compte
+import { comptesDitsParGuide } from '../robot/dits.js';   // (19 déc., app-intelligente) la coupure déjà dite par le robot qui guide
 
 // Les règles d'un site écrites ailleurs (eBay : src/ebay/conseils.js, `REGLES_EBAY` et, si besoin, `donneesEbay(ing, maintenant)`).
 // `import.meta.glob` : présent ⇒ chargé avec la ligne ; absent ⇒ rien (aucune erreur).
@@ -191,6 +192,8 @@ export default function LigneConseil({ ecran = 'journee', notifs, comptes, aller
   // (11 déc.) Les comptes que la note « Ventes de X lues le … » nomme déjà (publiés par l'écran Ventes) : le robot ne les redit pas.
   const [pasRelues, setPasRelues] = React.useState(pasReluesPublies);
   React.useEffect(() => { const f = () => setPasRelues(pasReluesPublies()); f(); window.addEventListener('vrm:ventes-pas-relues', f); return () => window.removeEventListener('vrm:ventes-pas-relues', f); }, []);
+  const [guideComptes, setGuideComptes] = React.useState(comptesDitsParGuide);
+  React.useEffect(() => { const f = () => setGuideComptes(comptesDitsParGuide()); f(); window.addEventListener('vrm:guide-comptes', f); return () => window.removeEventListener('vrm:guide-comptes', f); }, []);
   const maintenant = Date.now();
   const calc = React.useMemo(() => {
     let donnees = donneesRobot(ing, maintenant);
@@ -199,11 +202,11 @@ export default function LigneConseil({ ecran = 'journee', notifs, comptes, aller
       if (m && typeof m.donneesEbay === 'function') { try { donnees = { ...donnees, ...m.donneesEbay(ing, maintenant) }; } catch (_) {} }
       if (m && Array.isArray(m.REGLES_EBAY)) regles = regles.concat(m.REGLES_EBAY.map((r) => ({ site: 'ebay', ...r })));
     }
-    const contexte = { appareil: estOrdinateur() ? 'ordinateur' : 'telephone', pasRelues };
+    const contexte = { appareil: estOrdinateur() ? 'ordinateur' : 'telephone', pasRelues, guideComptes };
     // `tout` : sans la mémoire (ce qui est vrai ici) — la bulle d'accompagnement s'en tait ; `res` : ce qui n'a pas encore été dit.
     return { res: conseiller({ donnees, regles, ecran, memoire: memoire === undefined ? null : memoire, maintenant, contexte }), tout: conseiller({ donnees, regles, ecran, memoire: null, maintenant, contexte }) };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ing, memoire, sites, ecran, pasRelues]);
+  }, [ing, memoire, sites, ecran, pasRelues, guideComptes]);
   const { res, tout } = calc;
   // Prêt à parler : abonné, règles des sites et mémoire lues (un conseil déjà dit ne doit pas repartir).
   const pret = !lectureSeuleActive() && sites !== undefined && memoire !== undefined;

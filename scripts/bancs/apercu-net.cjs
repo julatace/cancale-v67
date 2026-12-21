@@ -256,8 +256,11 @@ async function scenarioN(b, vue, theme) {
       try {
         await attendre(o.pg, () => !!document.querySelector('[data-n-menu-reglages]'), null, 60000);
         await o.pg.waitForTimeout(300);
-        const r = await o.pg.evaluate(() => ({ stream: !!document.querySelector('[data-n-plus-entree="stream"]'), montants: !!document.querySelector('[data-n-plus-entree="montants"]') }));
-        if (!stream) dit(r.montants && !r.stream, `${nom} : N4 Menu, stream pas choisi ⇒ aucun interrupteur Stream (6 nov.)`, JSON.stringify(r));
+        const r = await o.pg.evaluate(() => ({ stream: !!document.querySelector('[data-n-plus-entree="stream"]'), montants: !!document.querySelector('[data-n-plus-entree="montants"]'), onglets: !!document.querySelector('[data-n-menu-reglages] [data-n-plus-entree="onglets"]') }));
+        // (17 déc., parametres-propres) « Cacher les montants » n'est plus au Menu qu'ALLUMÉ (doublon de Paramètres → Apparence) : le groupe
+        // des réglages se reconnaît à « Onglets du bas », toujours là ; montants pas cachés ⇒ pas d'interrupteur montants non plus.
+        if (!stream) { dit(r.onglets && !r.stream, `${nom} : N4 Menu, stream pas choisi ⇒ aucun interrupteur Stream (6 nov.)`, JSON.stringify(r));
+          dit(r.onglets && !r.montants, `${nom} : N4 Menu, montants pas cachés ⇒ aucun interrupteur « Cacher les montants » (12 déc.)`, JSON.stringify(r)); }
         else dit(r.stream, `${nom} : N4 Menu, stream allumé ⇒ son interrupteur est là pour l'éteindre`, JSON.stringify(r));
         if (!stream) await shot(o.pg, `${vue}-${theme}-5-menu`);
       } catch (e) { dit(false, `${nom} : N4 s'exécute`, String(e.message).slice(0, 300)); }

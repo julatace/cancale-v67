@@ -357,7 +357,7 @@ async function l2l3() {
   dit(fin && fin.fin === 'fini' && fin.faites === 2 && S.envois.map((e) => e.conv).join() === [C1, C2].join() && S.envois.every((e) => e.compte === MOI_LBC && e.url === LBC + '/messages/id/' + e.conv), 'L3 · une à la fois, chacune dans SA conversation (l’onglet de travail ouvert sur elle, par l’interface), au nom du compte de l’onglet', { fin, envois: S.envois });
   dit(S.envois.length === 2 && S.envois[0].texte !== S.envois[1].texte, 'L3 · jamais deux fois de suite le même texte', S.envois.map((e) => e.texte));
   const ec = S.ecarts;
-  dit(ec.length === 2 && ec.every((ms) => ms >= 40000 && ms <= 90000 && ms % 1000 === 0) && ec[0] !== ec[1], 'L3 · 40 à 90 s tirées au hasard entre deux, jamais deux fois de suite la même valeur', ec);
+  dit(ec.length === 2 && ec.every((ms) => ms >= 20000 && ms <= 60000 && ms % 1000 === 0) && ec[0] !== ec[1], 'L3 · 20 à 60 s (le rythme des favoris Vinted) tirées au hasard entre deux, jamais deux fois de suite la même valeur', ec);
   dit(S.envois.length === 2 && S.envois[1].at - S.envois[0].at >= ec[0] - 500, 'L3 · le 2e message part APRÈS l’écart tiré (attente tenue ; l’écart part de la mise en file, juste avant le 1er envoi)', { d: S.envois[1] && S.envois[1].at - S.envois[0].at, ec });
   dit(((S.f.store.vrmActions || {})['lbc:' + MOI_LBC] || []).length === 2, 'L3 · deux actions comptées sous le compte Leboncoin', S.f.store.vrmActions);
   r = await S.panneau({ action: 'ecrireInteressesLbc', annonce: AD, convs: [C1, C2], textes: t, confirme: true });

@@ -22,6 +22,18 @@ require('./_porte-banc.cjs');
 //  `SHOTS=dossier` : une capture par étape (à REGARDER). `PARTIES=A,B,…`.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+// « Comptes » de Ventes : la rangée de la barre (ordinateur) ou, au téléphone, la puce fusionnée puis « Comptes » de sa feuille.
+async function ouvrirComptesSur(p) {
+  const fusion = p.locator('[data-fsc="ventes"][data-fsc-fusion]').filter({ visible: true }).first();
+  if (await fusion.count()) {
+    await require('./_ile-ecarter.cjs').ecarterIlesSur(p, '[data-fsc="ventes"][data-fsc-fusion]');
+    await fusion.click({ timeout: 8000 });
+    await p.locator('[data-fsc-feuille="sites"] [data-fsc-ouvrir="comptes"]').filter({ visible: true }).first().click({ timeout: 8000 });
+    return;
+  }
+  await require('./_ile-ecarter.cjs').ecarterIlesSur(p, '[data-fsc="ventes"] [data-fsc-ouvrir="comptes"]');
+  await p.locator('[data-fsc="ventes"] [data-fsc-ouvrir="comptes"]').filter({ visible: true }).first().click({ timeout: 8000 });
+}
 // (26 nov., bancs natifs) L'app RÉELLE (« VRM natif », 19 nov.) : jamais le DOM d'avant le 17 nov. (échafaudage
 // `vrm_banc_dom_ancien`, _garde-reseau.cjs, src/designV2/reglage.js).
 process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
@@ -83,8 +95,11 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
         // « Comptes » de la rangée Plateformes · Comptes du haut (src/natif/FiltrePlateformes.jsx), le MÊME au téléphone et à
         // l'ordinateur : une feuille à cases, « Tous les comptes » puis chaque compte par IDENTITÉ (`vinted:{uid}`), jugé par
         // n° de transaction, jamais par le titre. Retenu PAR VENDEUR sur l'appareil (`comptes:ventes`).
-        const filtreC = () => pg.evaluate(() => { const r = [...document.querySelectorAll('[data-fsc="ventes"]')].find((x) => x.getClientRects().length); const b = r && r.querySelector('[data-fsc-ouvrir="comptes"]'); if (!b) return null; const q = b.getBoundingClientRect(); return { v: r.getAttribute('data-fsc-comptes') || 'tous', h: Math.round(q.height), w: Math.round(q.width) }; });
-        const ouvrirC = async (p = pg) => { await require('./_ile-ecarter.cjs').ecarterIlesSur(p, '[data-fsc="ventes"] [data-fsc-ouvrir="comptes"]'); await p.locator('[data-fsc="ventes"] [data-fsc-ouvrir="comptes"]').filter({ visible: true }).first().click({ timeout: 8000 }); await p.waitForSelector('[data-fsc-feuille="comptes"] [data-fsc-choix="tous"]', { timeout: 8000 }).catch(() => {}); };
+        // (19 déc., onglets-sites §1.6) AU TÉLÉPHONE les puces des sites sont FUSIONNÉES en une puce (« Tous ⌄ », `data-fsc-fusion`)
+        // en tête des statuts : « Comptes › » est une rangée de SA feuille. Le filtre jugé est cette puce (son choix
+        // `data-fsc-comptes`, sa taille au doigt) ; on ouvre « Comptes » comme LUI : la puce, puis « Comptes ». Le reste ne change pas.
+        const filtreC = () => pg.evaluate(() => { const r = [...document.querySelectorAll('[data-fsc="ventes"]')].find((x) => x.getClientRects().length); const b = r && (r.hasAttribute('data-fsc-fusion') ? r : r.querySelector('[data-fsc-ouvrir="comptes"]')); if (!b) return null; const q = b.getBoundingClientRect(); return { v: r.getAttribute('data-fsc-comptes') || 'tous', h: Math.round(q.height), w: Math.round(q.width), fusion: r.hasAttribute('data-fsc-fusion') }; });
+        const ouvrirC = async (p = pg) => { await ouvrirComptesSur(p); await p.waitForSelector('[data-fsc-feuille="comptes"] [data-fsc-choix="tous"]', { timeout: 8000 }).catch(() => {}); };
         const fermerC = async (p = pg) => { await p.keyboard.press('Escape').catch(() => {}); await attendre(500); };
         const choisirC = async (cle) => {
           await ouvrirC();
@@ -140,7 +155,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
           const o2 = await NV.ouvrir(nav, { W, sombre, base: b2, tab: 'ventes' });
           await o2.pg.locator('[data-colis-onglet-choix="toutes"]').first().click({ timeout: 15000 });
           await o2.pg.waitForSelector('[data-toutes-vente]', { timeout: 15000 }).catch(() => {}); await attendre(900);
-          await o2.pg.locator('[data-fsc="ventes"] [data-fsc-ouvrir="comptes"]').filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {});
+          await ouvrirComptesSur(o2.pg).catch(() => {});
           await o2.pg.waitForSelector('[data-fsc-feuille="comptes"] [data-fsc-compte="vinted:222"]', { timeout: 8000 }).catch(() => {});
           const opts = await o2.pg.evaluate(() => [...document.querySelectorAll('[data-fsc-feuille="comptes"] [data-fsc-choix="tous"], [data-fsc-feuille="comptes"] [data-fsc-compte]')].filter((x) => x.getClientRects().length).map((x) => ({ c: x.getAttribute('data-fsc-compte') || 'tous', t: (x.innerText || '').split('\n')[0].trim() })));
           const libs = opts.filter((o) => o.c !== 'tous').map((o) => o.t);
@@ -253,7 +268,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
             dit(clic.length === 1 && JSON.parse(clic[0] || '{}').session === 'b2c3d4e5-0000-4000-8000-000000000002' && Object.keys(JSON.parse(clic[0] || '{}')).length === 1, `C ${tag} : « Déconnecter » n'envoie QUE l'identifiant de cet appareil`, JSON.stringify(clic));
           }
           if (PARTIES.includes('D')) {
-            await pg.click('[data-deconnexion-partout]', { timeout: 8000 }).catch((e) => dit(false, `D ${tag} : « Se déconnecter partout » se touche`, String(e.message).split('\n')[0]));
+            await pg.click('[data-deconnexion-partout]', { timeout: 20000 }).catch((e) => dit(false, `D ${tag} : « Se déconnecter partout » se touche`, String(e.message).split('\n')[0]));
             // (26 nov.) Sous charge (CI : trois bancs à la fois), la feuille de confirmation met plus de 5 s à venir : on attend
             // le FAIT (la feuille, puis l'appel), 20 s au plus — jamais un délai qui décide du résultat.
             await FEUILLE(pg).getByRole('button', { name: 'Se déconnecter partout' }).waitFor({ timeout: 20000 }).catch(() => {});

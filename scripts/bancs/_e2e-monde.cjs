@@ -43,12 +43,13 @@ const jetonVinted = (uid) => jwt({ account_id: Number(uid), sub: String(uid), ex
 
 // ── Les données Vinted inventées, À LA FORME RÉELLE ─────────────────────────
 // (formes reprises de audit-baisse-prix, audit-moisson-dressing, audit-forme-capture)
-function annonceVinted(id, { titre, prix, uid, login, cree }) {
+function annonceVinted(id, { titre, prix, uid, login, cree, photos }) {
   return {
     id: Number(id), title: titre, price: { amount: String(prix.toFixed ? prix.toFixed(1) : prix), currency_code: 'EUR' },
     brand_title: 'Nike', size_title: '42', status: 'Très bon état', is_closed: false, is_hidden: false, is_draft: false, is_reserved: false,
     url: `https://www.vinted.fr/items/${id}-annonce`, favourite_count: 3, view_count: 40,
-    photos: [{ id: Number(id) * 10, url: `https://images1.vinted.net/t/${id}/f800/photo.jpeg`, full_size_url: `https://images1.vinted.net/t/${id}/f800/photo.jpeg`, is_main: true }],
+    // (19 déc.) `photos` : les adresses de SES photos (le banc des gestes : la même annonce partout), sinon une seule.
+    photos: Array.isArray(photos) && photos.length ? photos.map((u, k) => ({ id: Number(id) * 10 + k, url: u, full_size_url: u, is_main: k === 0 })) : [{ id: Number(id) * 10, url: `https://images1.vinted.net/t/${id}/f800/photo.jpeg`, full_size_url: `https://images1.vinted.net/t/${id}/f800/photo.jpeg`, is_main: true }],
     user: { id: Number(uid), login }, created_at_ts: cree != null ? cree : Math.floor(Date.now() / 1000) - 86400,
   };
 }
@@ -60,7 +61,7 @@ function venteVinted(tx, { titre, prix, itemId, statut = 'Commande payée', stat
   };
 }
 
-function monde({ tls, port, dist, comptes, journal }) {
+function monde({ tls, port, dist, comptes, journal, vintedPlus, pagePlus, bearer }) {
   // comptes : { [uid]: { login, annonces:[{id,titre,prix}], ventes:[{tx,titre,prix,itemId}] } }
   const st = {
     tables: { app_data: [], vinted_accounts: [] }, n: 0,
@@ -194,9 +195,15 @@ function monde({ tls, port, dist, comptes, journal }) {
     const c = String(req.headers.cookie || '');
     const m = /(?:^|;\s*)access_token_web=([^;]+)/.exec(c);
     const pl = m && lireJwt(m[1]);
-    return pl && pl.account_id ? String(pl.account_id) : null;
+    if (pl && pl.account_id) return String(pl.account_id);
+    // (19 déc., `bearer`) comme vinted.fr : le jeton du cookie envoyé en `Authorization: Bearer` (la lecture du fond, sans cookie)
+    //   identifie aussi le compte. Sur demande du banc seulement (les autres bancs jugent qu'il ne sert à rien).
+    const b = bearer && /^Bearer\s+(\S+)$/i.exec(String(req.headers.authorization || ''));
+    const pb = b && lireJwt(b[1]);
+    return pb && pb.account_id ? String(pb.account_id) : null;
   };
-  const PAGE = (titre) => `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${titre} | Vinted</title></head><body><main id="app"><h1>${titre}</h1><p>Faux vinted.fr du banc (aucune donnée réelle).</p></main></body></html>`;
+  // (19 déc.) le jeton CSRF de la page, comme vinted.fr le tient (meta) — les écritures « par les requêtes de la page » le lisent.
+  const PAGE = (titre) => `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="csrf-token" content="jeton-page-banc-0123456789"><title>${titre} | Vinted</title></head><body><main id="app"><h1>${titre}</h1><p>Faux vinted.fr du banc (aucune donnée réelle).</p></main></body></html>`;
   const vinted = async (req, res, url, corps) => {
     const p = url.pathname, m = req.method;
     // Se connecter sur vinted.fr : le SITE pose le cookie de session (hôte seul,
@@ -227,6 +234,8 @@ document.querySelector('[data-testid=upload-form-save-button]').addEventListener
 });
 </script>`));
     }
+    // (19 déc.) `pagePlus(p, req, url)` : une page HTML propre au banc (conversation, annonce…) ; null ⇒ la page générique.
+    if (!p.startsWith('/api/') && pagePlus) { const h = pagePlus(p, req, url, cookieUid(req)); if (h != null) return rep(res, 200, PAGE(h.titre || 'Vinted').replace('</main>', (h.corps || '') + '</main>')); }
     if (!p.startsWith('/api/')) return rep(res, 200, PAGE(p === '/' ? 'Accueil' : p.split('/')[1] || 'Vinted'));
     const uidCookie = cookieUid(req);
     const e = { m, p, q: url.search, uid: uidCookie, auth: !!req.headers.authorization, origine: String(req.headers.origin || req.headers.referer || ''), mode: String(req.headers['sec-fetch-mode'] || '') + '/' + String(req.headers['sec-fetch-site'] || ''), corps: corps || '', t: Date.now() };
@@ -237,28 +246,39 @@ document.querySelector('[data-testid=upload-form-save-button]').addEventListener
     if (!e.site) { st.enVol++; if (st.enVol > st.maxEnVol) { st.maxEnVol = st.enVol; st.chevauchement = st.vinted.filter((x) => !x.site && x.status == null).map((x) => `${x.m} ${x.p}${x.q} [${x.origine || 'sans origine'} · ${x.mode}]`); } }
     const fin = (code, corpsR) => { if (!e.site) st.enVol--; e.status = code; rep(res, code, corpsR); };
     await new Promise((r) => setTimeout(r, 40));     // une requête prend un peu de temps : le « en vol » se mesure
-    const f = st.forcer.find((x) => x.m === m && x.re.test(p) && x.fois > 0);
-    if (f) { f.fois--; return fin(f.status, { message: 'Too Many Requests', code: f.status }); }
+    // (19 déc., extension-simulee) `apres` : la règle ne mord qu'après N requêtes qui lui correspondent (la page 4 d'un
+    // dressing) ; `html` : un corps de page (le défi DataDome, la forme d'un captcha), sinon le JSON d'avant.
+    const f = st.forcer.find((x) => x.m === m && x.re.test(p + (url.search || '')) && x.fois > 0 && (!(x.apres > 0) || (x.apres--, false)));
+    if (f) { f.fois--; if (!e.site) st.enVol--; e.status = f.status; return rep(res, f.status, f.html || f.json || { message: 'Too Many Requests', code: f.status }, Object.assign(f.html ? { 'content-type': 'text/html', 'x-datadome': '1' } : {}, f.entetes || {})); }
     const c = uidCookie && comptes[uidCookie];
     if (!c) return fin(401, { code: 100, message: 'Token is invalid' });
+    // (19 déc.) `vintedPlus` : les routes d'ÉCRITURE à la forme réelle (republication, offres, masquer…) servies par le banc.
+    if (vintedPlus) { const r = await vintedPlus({ m, p, q: url.search, url, corps, uid: uidCookie, c, e, req }); if (r) return fin(r.status, r.body); }
     if (p === '/api/v2/users/current') return fin(200, { user: { id: Number(uidCookie), login: c.login, business: false, item_count: (c.annonces || []).length } });
     let mm = /^\/api\/v2\/wardrobe\/(\d+)\/items$/.exec(p);
     if (mm) {
       const cible = comptes[mm[1]];
-      const items = cible ? cible.annonces.map((a) => annonceVinted(a.id, { titre: a.titre, prix: st.prix[a.id], uid: mm[1], login: cible.login, cree: a.cree })) : [];
-      return fin(200, { items, pagination: { current_page: 1, total_pages: 1, total_entries: items.length, per_page: 200 } });
+      // (19 déc.) PAGINÉ comme Vinted : `per_page` plafonné à 96 (mesuré), `page` à partir de 1, total annoncé.
+      const tous = cible ? cible.annonces : [];
+      const per = Math.max(1, Math.min(96, Number(url.searchParams.get('per_page')) || 20));
+      const pg = Math.max(1, Number(url.searchParams.get('page')) || 1);
+      const items = tous.slice((pg - 1) * per, pg * per).map((a) => annonceVinted(a.id, { titre: a.titre, prix: st.prix[a.id], uid: mm[1], login: cible.login, cree: a.cree, photos: a.photos }));
+      return fin(200, { items, pagination: { current_page: pg, total_pages: Math.max(1, Math.ceil(tous.length / per)), total_entries: tous.length, per_page: per } });
     }
     if (p === '/api/v2/my_orders') {
       const type = url.searchParams.get('type');
-      const l = type === 'sold' ? (c.ventes || []).map((v) => venteVinted(v.tx, v)) : [];
-      return fin(200, { my_orders: l, pagination: { current_page: 1, total_pages: 1, total_entries: l.length, per_page: 100 } });
+      const tous = type === 'sold' ? (c.ventes || []).map((v) => venteVinted(v.tx, v)) : type === 'purchased' ? (c.achats || []).map((v) => venteVinted(v.tx, v)) : [];
+      const per = Math.max(1, Math.min(100, Number(url.searchParams.get('per_page')) || 100));
+      const pg = Math.max(1, Number(url.searchParams.get('page')) || 1);
+      const l = tous.slice((pg - 1) * per, pg * per);
+      return fin(200, { my_orders: l, pagination: { current_page: pg, total_pages: Math.max(1, Math.ceil(tous.length / per)), total_entries: tous.length, per_page: per } });
     }
-    if (p === '/api/v2/inbox') return fin(200, { conversations: [], pagination: { current_page: 1, total_pages: 1, total_entries: 0 } });
+    if (p === '/api/v2/inbox') { const cv = c.conversations || []; return fin(200, { conversations: cv, pagination: { current_page: 1, total_pages: 1, total_entries: cv.length } }); }
     mm = /^\/api\/v2\/item_upload\/items\/(\d+)$/.exec(p);
     if (mm) {
       const a = (c.annonces || []).find((x) => String(x.id) === mm[1]);
       if (!a) return fin(404, { code: 404, message: 'not found' });
-      if (m === 'PUT') { try { const b = JSON.parse(corps); st.prix[a.id] = Number(b.item.price.amount); } catch (_) {} return fin(200, { item: { id: a.id } }); }
+      if (m === 'PUT') { try { const b = JSON.parse(corps); const px = b.item.price; st.prix[a.id] = Number(px && typeof px === 'object' ? px.amount : px); } catch (_) {} return fin(200, { item: { id: a.id } }); }   // (19 déc.) le prix part en texte (« 55 », mesuré chez Vintex) ou en objet
       return fin(200, { item: { id: a.id, title: a.titre, description: 'Très bon état', price: { amount: String(st.prix[a.id]), currency_code: 'EUR' }, photos: [{ id: a.id * 10 }], catalog_id: 1234, user_id: Number(uidCookie) } });
     }
     return fin(200, {});
@@ -273,6 +293,8 @@ document.querySelector('[data-testid=upload-form-save-button]').addEventListener
         if (host === SUPA) return supabase(req, res, url, corps);
         if (host === 'vrm.center') return vrm(req, res, url, corps);
         if (host === 'www.vinted.fr') return vinted(req, res, url, corps);
+        if (host === 'images1.vinted.net' && st.fichiers && st.fichiers[url.pathname]) { const f = st.fichiers[url.pathname]; res.writeHead(200, { 'content-type': f.type, 'access-control-allow-origin': '*' }); return res.end(f.corps); }   // (19 déc.) un fichier posé par le banc (le PDF d'un bordereau)
+        if (host === 'images1.vinted.net' && st.photo) { res.writeHead(200, { 'content-type': 'image/jpeg', 'access-control-allow-origin': '*' }); return res.end(st.photo); }   // (19 déc.) une vraie photo (JPEG) quand le banc en pose une
         if (host === 'images1.vinted.net') { res.writeHead(200, { 'content-type': 'image/svg+xml', 'access-control-allow-origin': '*' }); return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#ccc"/></svg>'); }
         return rep(res, 404, '');
       } catch (e2) { noter({ k: 'rest', src: quiParle(req), m: req.method, t: 'ERREUR ' + String(e2 && e2.message).slice(0, 120), q: url.search.slice(0, 200), n: 500 }); try { rep(res, 500, { e: String(e2) }); } catch (_) {} }

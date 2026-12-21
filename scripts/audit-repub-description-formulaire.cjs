@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  LA DESCRIPTION RELUE DANS LE BROUILLON DU FORMULAIRE (20 déc. 2026, ext. 5.729, repub-description)
+//  LA DESCRIPTION RELUE DANS LE BROUILLON DU FORMULAIRE (20 déc. 2026, ext. 5.733, repub-description)
 //  Julien : « la description, VRM ne me l'a pas donnée ». Par le formulaire de Vinted (chemin en réserve, `vrmRepubChemin`
 //  = 'formulaire', ou `methode: 'formulaire'`), le brouillon que la page envoie est RELU champ par champ
 //  (`ecartsBrouillonFormulaire`) avant la suppression de l'ancienne : catégorie, taille, état, colis, couleur, marque, prix,

@@ -13,4 +13,8 @@ export default {
   "rlv.rang2": "2. Erinnerung",
   "rlv.lu": "vor {n} Std. gelesen",
   "rlv.note": "Die Nachricht geht aus dem Erweiterungs-Panel auf vinted.fr raus, auf deinen Tipp: eine Erinnerung pro Bestellung, nie bei einem Streitfall.",
+  "rlv.offre": "Angebot ohne Kauf · Erinnerung bereit",
+  "rlv.merci": "Abgeschlossen · Danke zu senden",
+  "rlv.avis": "Abgeschlossen · Bewertung offen",
+  "rlv.dispo": "„Noch verfügbar?“ · Antwort bereit",
 };

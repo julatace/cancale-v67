@@ -582,11 +582,18 @@ export function compteLbcOuvertAgir(faits) {
 // (1er déc., agir-connecte-partout) Le bouton « Publier sur Leboncoin » : allumé si un compte Leboncoin passe la porte (la file)
 // ou si l'extension de CE navigateur a Leboncoin ouvert (le panneau) — sinon éteint d'avance, la ligne courte à côté.
 // `onClick` : le geste de l'écran (publierLbcDepuisVrm sur CETTE fiche) — appelé seulement quand la porte dit oui.
-export function BoutonPublierLbc({ className = '', onClick, attrs = null, children }) {
+// (19 déc., sans-doublons) `sansRaison` : dans la grille « à publier », la ligne courte est dite UNE fois en tête
+// (`RaisonPublierLbc`, la même porte) — §7, la même phrase sur chaque carte est UNE phrase ; l'infobulle reste sur chaque bouton.
+const porteLbcPublier = (f) => (compteLbcOuvertAgir(f) ? { ok: true } : agirMaintenantA('leboncoin', '*', 'publier', 'panneau'));
+export function BoutonPublierLbc({ className = '', onClick, attrs = null, children, sansRaison = false }) {
   const f = useFaitsAgirA();
-  const v = compteLbcOuvertAgir(f) ? { ok: true } : agirMaintenantA('leboncoin', '*', 'publier', 'panneau');
+  const v = porteLbcPublier(f);
   return <><button type="button" className={className} {...attrsPorte(v, 'leboncoin', 'publier')} {...(attrs || {})}
-    onClick={v.ok ? onClick : undefined}>{children}</button>{v.ok ? null : <PasConnectee verdict={v}/>}</>;
+    onClick={v.ok ? onClick : undefined}>{children}</button>{v.ok || sansRaison ? null : <PasConnectee verdict={v}/>}</>;
+}
+export function RaisonPublierLbc({ attrs = null }) {
+  const v = porteLbcPublier(useFaitsAgirA());
+  return v.ok ? null : <PasConnectee verdict={v} attrs={attrs}/>;
 }
 export function publierLbcDepuisVrm(id, { panneau, numero = '' } = {}) {
   const compte = compteLbcOuvertAgir(faitsAgirA());

@@ -8,4 +8,5 @@ export default {
   "tableau.achat.retourne": "Retourné",
   "colisnr.puce.retourne": "Remboursement en attente",
   "retours.finis": { "one": "{n} remboursé ou plus ancien", "other": "{n} remboursés ou plus anciens" },
+  "achats.etape.aVerifier": "À vérifier",
 };

@@ -138,6 +138,7 @@ export default {
   "rt.cap.vcrepondre": "répondre sur Vestiaire depuis VRM",
   "rt.cap.relaisdest": "relever le point relais où arrivent tes achats (quand Vinted le donne)",
   "rt.cap.relaisprevu": "savoir à quel point relais arrivent tes achats en route",
+  "rt.cap.achatsdest": "lire le point d'arrivée avec le n° de suivi",
   "rt.cap.commandesnouvelle": "relire tes ventes et tes achats par la nouvelle liste de Vinted",
   "rt.cap.commandesboite": "relire tes ventes et tes achats par ta boîte Vinted",
   "rt.sync.nom": "Synchronisation",

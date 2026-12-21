@@ -112,7 +112,7 @@ function baseRB() {
 }
 
 async function monter(nav, W, th, b, vue) {
-  const ls = vue === 'liste' ? { vrm_achats_vue: 'tableau', vrm_achats_vue_tel: 'tableau' } : null;
+  const ls = vue === 'liste' ? { vrm_achats_vue: 'tableau', vrm_achats_vue_tel: 'tableau', vrm_achats_vue_tel_v3: '1' } : null;
   const o = await ouvrir(nav, { W, sombre: th === 'sombre', b, url: '/?tab=achats', dsf: 1, ls });
   await o.pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); } catch (_) {} });
   await o.pg.reload({ waitUntil: 'domcontentloaded' });

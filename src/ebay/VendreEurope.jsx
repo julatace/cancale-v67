@@ -129,7 +129,7 @@ export default function VendreEurope({ annonces, appel, corpsCompte = () => ({})
             : candidates === null ? <Rangee titre={tr('ebayEurope.passu')} attrs={{ 'data-europe-liste': 'passu' }}/>
               : !candidates.length ? <Rangee titre={tr('ebayEurope.aucune')} attrs={{ 'data-europe-liste': '0' }}/>
                 : candidates.map((a) => (
-                  <Rangee key={a.itemId} titre={a.title || a.itemId} plaque={<Plaque numero={numDeSku(a.sku)}/>} valeur={eur(prixC(a.price))}
+                  <Rangee key={a.itemId} titre={a.title || a.itemId} lignes={2} plaque={<Plaque numero={numDeSku(a.sku)}/>} valeur={eur(prixC(a.price))}
                     vignette={a.photo ? <Vignette src={a.photo} taille={44}/> : null} onClick={() => setChoisie(a.itemId)} attrs={{ 'data-europe-annonce': a.itemId }}/>
                 ))
         ) : prep === undefined ? <Rangee titre={tr('ebayEurope.lecture')}/>
