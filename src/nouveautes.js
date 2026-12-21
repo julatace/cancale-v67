@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (20 déc., visite-extension) La fenêtre de l'extension : le robot montre en 5 pas ce qu'elle fait (vrm-visite.js).
+  { id: 'visite-extension-robot', date: '2026-12-20', titre: 'Le robot te présente l’extension', phrase: 'Cinq pas : ce qu’elle lit, ses limites, le captcha.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (19 déc., offres 20/25) Julien : « on peut faire 20, et 25 ». Solo = une plateforme, tous ses comptes ; Pro = toutes.
   { id: 'offres-20-25', date: '2026-12-19', titre: 'Solo 20 €, Pro 25 €', phrase: 'Solo : une plateforme, tous tes comptes.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres]' },
   // (19 déc., reauth-renvoyer) Réglages → Changer mon mot de passe : un nouveau code sur SON toucher, après 60 s.

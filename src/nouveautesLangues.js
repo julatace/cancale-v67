@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'visite-extension-robot': {
+    en: ['The robot shows you the extension', 'Five steps: what it reads, its limits, the captcha.'],
+    es: ['El robot te presenta la extensión', 'Cinco pasos: qué lee, sus límites, el captcha.'],
+    it: ['Il robot ti presenta l’estensione', 'Cinque passi: cosa legge, i limiti, il captcha.'],
+    de: ['Der Roboter zeigt dir die Erweiterung', 'Fünf Schritte: was sie liest, ihre Grenzen, das Captcha.'],
+  },
   'histoire-sans-identifiants': {
     en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
     es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],
