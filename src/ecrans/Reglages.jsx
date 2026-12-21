@@ -262,6 +262,7 @@ import { STYLES as STYLES_CHOIX, styleLu, choisirStyle } from '../natif/styleCho
 import { prefixeLike } from '../motifLike.js';
 import CoherencePanneau from '../coherence/CoherencePanneau.jsx';   // (11 déc., lot coherence-donnees) la liste des invariants
 import { useFeuilleEtat } from '../reprise/useReprise.js';   // (15 déc., reprise-partout)
+import { IDS_DEMOS as IDS_DEMOS_R } from '../demos/regle.js';   // (20 déc., demos-anim) Réglages → Aide : les démos
 // (21 nov., ux-reglages) « Comme l'iPhone » sur un iPhone, « Comme l'appareil » ailleurs (le même mode `auto`).
 const surIphone = () => { try { return /iP(hone|od)/.test(navigator.userAgent); } catch (_) { return false; } };
 const libelleApparence = (m) => (m === 'auto' ? tr(surIphone() ? 'uxr.apparence.autoIphone' : 'uxr.apparence.auto') : tr('uxr.apparence.' + m));
@@ -3009,6 +3010,11 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         el:<div style={{display:'flex',flexWrap:'wrap',gap:8,padding:'8px 16px 12px'}}>
           <Bouton variante="secondaire" onClick={()=>{ try { window.dispatchEvent(new CustomEvent('vrm:parcours-nouveau', { detail: 'accueil' })); } catch (_) {} }} data-pps-revoir="accueil">{tr('pps.revoir.accueil')}</Bouton>
           <Bouton variante="secondaire" onClick={()=>{ setTab('journee'); setTimeout(()=>{ try { window.dispatchEvent(new Event('vrm:visite-robot')); } catch (_) {} }, 400); }} data-pps-revoir="visite">{tr('pps.revoir.visite')}</Bouton>
+        </div> },
+      // (20 déc., demos-anim) Les démos « Voir comment ça marche » : chacune rejouable ici (src/demos/), sur SON toucher.
+      { id:'demos', type:'panneau', nu:true, ic:'play', lib:tr('demo.reglages.lib'), desc:tr('demo.reglages.desc'), data:{ 'data-reglage-demos':'' },
+        el:<div style={{display:'flex',flexWrap:'wrap',gap:8,padding:'8px 16px 12px'}}>
+          {IDS_DEMOS_R.map((id)=><Bouton key={id} variante="secondaire" onClick={()=>{ try { window.dispatchEvent(new CustomEvent('vrm:demo', { detail: id })); } catch (_) {} }} data-demo-revoir={id}>{tr('demo.titre.'+id)}</Bouton>)}
         </div> },
       { id:'centre-aide', type:'action', ic:'search', lib:tr('reglages.centre-aide.lib'), desc:tr('reglages.centre-aide.desc'), onClick:()=>{ try { window.open('/aide', '_blank', 'noopener'); } catch (_) {} }, data:{ 'data-reglage-centre-aide':'' } },
       // (8 nov., confiance) La page publique de l'état de VRM (vrm.center/statut), dans un nouvel onglet.

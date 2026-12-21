@@ -17,6 +17,9 @@ import { phraseVendeur } from '../profilVendeur.js';
 import { AideAnimation } from './AideAnimation.jsx';
 import { AideVideo } from './AideVideo.jsx';
 import { NOMS_ECRANS_AIDE } from './AideEcran.jsx';
+// (20 déc., demos-anim) « Voir comment ça marche · 20 s » : la démo animée de cet écran (src/demos/), sur SON toucher.
+import { demosDeAide } from '../demos/regle.js';
+import { DEMOS } from '../demos/scenarios.js';
 // (14 nov., idées 136 et 139) « Revoir la visite de cet écran » et « Les mots de VRM ».
 import { lazySur } from '../chargementSur.js';
 // (24 nov., francais-demarrage) « Revoir la visite » et le glossaire viennent de src/accueilReste/ À LA DEMANDE : ce
@@ -67,6 +70,15 @@ export function AideEcranFeuille({ cle, onClose, onSignaler, Feuille = SheetShel
       <AideVideo cle={cle}/>
       {/* (11 nov.) L'animation de l'écran : une scène par geste, le geste en cours s'allume dessous. */}
       <AideAnimation cle={cle} onEtape={setEtape}/>
+      {demosDeAide(cle).length ? (
+        <div className="vrm-aide-demos" data-aide-demos="">
+          {demosDeAide(cle).map((id) => (
+            <Bouton key={id} variante="secondaire" data-aide-demo={id} onClick={() => { onClose && onClose(); try { window.dispatchEvent(new CustomEvent('vrm:demo', { detail: id })); } catch (_) {} }}>
+              {tr('demo.voirQuoi', { quoi: tr('demo.titre.' + id), n: Math.round(DEMOS[id].duree / 1000) })}
+            </Bouton>
+          ))}
+        </div>
+      ) : null}
       {/* (10 nov., lot J) EN TÊTE : les 3 à 5 gestes de cet écran (sans vidéo), texte de scripts/aide-contenu.cjs. */}
       {etapes.length ? (
         <ol className="vrm-aide-etapes" data-aide-etapes={etapes.length}>

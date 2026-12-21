@@ -1181,6 +1181,10 @@ const VisiteBulles = aLaDemandeFeuille(() => import("./VisiteBulles.jsx"));
 // (20 déc., premiers-pas-sites) La visite des onglets par le robot (src/premiersPas/VisiteRobot.jsx), à la demande.
 const VisiteRobot = aLaDemandeFeuille(() => import("./premiersPas/VisiteRobot.jsx"));
 const CLE_PPS_ANIM = 'vrm_premiers_pas_anim';   // src/premiersPas/accueilSites.js (CLE_PREMIERS_PAS_ANIM) — la règle reste à la demande
+// (20 déc., demos-anim) « Voir comment ça marche » : la feuille d'une démo (src/demos/), à la demande.
+const DemoFeuille = aLaDemandeFeuille(() => import("./demos/DemoFeuille.jsx"));
+// Les écrans dont la PREMIÈRE ouverture propose sa démo (la table : src/demos/regle.js `DEMO_DE` ; audit-demos les compare).
+const ECRANS_DEMO = new Set(["vintedaccounts","paires","annonces","listings","ventes","sales","achats","purchases","compta","argent"]);
 // (14 nov., accueil des nouveaux, le reste : idées 133 134 136 139 140 145 147) — src/accueilReste/.
 import { poserOutilsAccueil } from "./accueilReste/deps.js";
 // (24 nov., francais-demarrage) La visite des écrans (bulles, 2,2 s après l'arrivée sur un écran) : à la demande, hors
@@ -4754,6 +4758,7 @@ const SYNC_KEYS = [
   'vrm_visite_vue',
   // (20 déc., premiers-pas-sites) La bienvenue du robot et sa visite des onglets, vues (src/premiersPas/accueilSites.js).
   'vrm_premiers_pas_anim',
+  'vrm_demos_vues',   // (20 déc., demos-anim) les démos proposées / vues (src/demos/regle.js)
   // (14 nov., accueil, le reste) Les aides des premiers jours, PAR COMPTE (src/accueilReste/aides.js) :
   // visite des écrans vue, mots expliqués, conseil du jour — coupées ou non, sur tous ses appareils.
   // Et le lien de l'appel de bienvenue que Julien range (src/accueilReste/appelBienvenue.js) : le serveur
@@ -33954,6 +33959,11 @@ function AppCoeur() {
     return ()=>{ vivant=false; if(typeof stop==='function') stop(); };
   },[accountsLoaded,baseKO]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{ const o=(e)=>{ setPnEtape(e && typeof e.detail === 'string' ? e.detail : null); setPnOuvert(true); }; window.addEventListener('vrm:parcours-nouveau',o); return ()=>window.removeEventListener('vrm:parcours-nouveau',o); },[]);
+  // (20 déc., demos-anim) Une démo s'ouvre par `vrm:demo` (l'île de la première fois, le « ? », Réglages → Aide, la galerie).
+  const [demoOuverte,setDemoOuverte]=useState(null);
+  useEffect(()=>{ const o=(e)=>{ const d=e && e.detail; const id=typeof d === 'string' ? d : (d && d.id); if(id) setDemoOuverte({ id, sansNoter: !!(d && d.sansNoter) }); }; window.addEventListener('vrm:demo',o); return ()=>window.removeEventListener('vrm:demo',o); },[]);
+  // La première ouverture d'un écran propose SA démo une fois (src/demos/offrir.js, chargé à la demande ; l'île attend les feuilles).
+  useEffect(()=>{ if(!ECRANS_DEMO.has(tab) || pnOuvert) return undefined; const t=setTimeout(()=>{ import('./demos/offrir.js').then((m)=>m.offrirPourEcran(tab)).catch(()=>{}); },1500); return ()=>clearTimeout(t); },[tab,pnOuvert]); // eslint-disable-line react-hooks/exhaustive-deps
   const fermerParcoursNouveau=(comment)=>{ setPnOuvert(false); setPnEtape(null);
     // Le parcours REMPLACE Bienvenue et la visite en bulles : ils ne s'empilent plus derrière.
     if(!load('vrm_bienvenue_vue',null)) save('vrm_bienvenue_vue',{at:new Date().toISOString(),par:'parcours-nouveau'});
@@ -37959,6 +37969,7 @@ function AppCoeur() {
         onTerminer={(raison)=>{ setVisite(false); if(raison!=='rien') save(CLE_VISITE,{at:new Date().toISOString(),fin:raison}); }}/></GardeEcran>}
       {visiteRobot && !pnOuvert && <GardeEcran nom="visite-robot" feuille onFermer={()=>setVisiteRobot(false)}><VisiteRobot z={Z_CONFIRMATION}
         onFin={(raison)=>{ setVisiteRobot(false); if(raison!=='rien') import('./premiersPas/accueilSites.js').then((m)=>save(CLE_PPS_ANIM,m.marquerVu(load(CLE_PPS_ANIM,null),'visite'))).catch(()=>{}); }}/></GardeEcran>}
+      {demoOuverte && <GardeEcran nom="demo" feuille onFermer={()=>setDemoOuverte(null)}><DemoFeuille id={demoOuverte.id} z={Z_CONFIRMATION} sansNoter={demoOuverte.sansNoter} onFermer={()=>setDemoOuverte(null)}/></GardeEcran>}
       {/* (6 nov.) L'ACCOMPAGNEMENT (src/Conseils.jsx) : une bulle au plus, jamais pendant
           Bienvenue ni la visite (ni pour une personne neuve qui ne l'a pas encore vue). */}
       <GardeEcran nom="conseils"><Conseils ecran={tab} lire={lireLigneAccompagnement} ecrire={ecrireLigneAccompagnement} z={8500}

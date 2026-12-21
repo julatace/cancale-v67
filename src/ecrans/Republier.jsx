@@ -2621,6 +2621,8 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
   const [, setTic] = useState(0);
   const minutesOk = (v) => { const n = Number(String(v).replace(',', '.')); return isFinite(n) && n > 0 ? Math.min(60, Math.round(n * 10) / 10) : 1; };
   const bornesAlea = () => { const a = fileClamp(minutesOk(espMin) * 60), b = fileClamp(minutesOk(espMax) * 60); return [Math.min(a, b), Math.max(a, b)]; };
+  // (20 déc., demos-anim) la première ouverture de Republier propose sa démo une fois (src/demos/offrir.js, à la demande).
+  React.useEffect(() => { const t = setTimeout(() => { import('../demos/offrir.js').then((m) => m.offrirDemo('republier')).catch(() => {}); }, 1200); return () => clearTimeout(t); }, []);
   React.useEffect(() => { if (!PR) save('vrm_republier_esp', { mode: espMode, min: espMin, max: espMax, groupes }); }, [espMode, espMin, espMax, groupes]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { if (!prochaine) return undefined; const t = setInterval(() => setTic((n) => n + 1), 1000); return () => clearInterval(t); }, [prochaine]);
   const [ok, setOk] = useState(() => !!(programme && programmeMode === 'depart'));

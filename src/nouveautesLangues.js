@@ -1458,6 +1458,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il robot presenta i tuoi 4 siti', 'E «Aggiungi Leboncoin» in I miei account, con un tocco.'],
     de: ['Der Roboter zeigt deine 4 Seiten', 'Und „Leboncoin hinzufügen“ in Meine Konten, mit einem Tipp.'],
   },
+  'demos-animees': {
+    en: ['See how it works, in 20 s', 'An animated demo for each action, with samples.'],
+    es: ['Mira cómo funciona, en 20 s', 'Una demo animada para cada gesto, con ejemplos.'],
+    it: ['Guarda come funziona, in 20 s', 'Una demo animata per ogni gesto, con esempi.'],
+    de: ['So funktioniert’s, in 20 s', 'Eine animierte Demo für jeden Schritt, mit Beispielen.'],
+  },
   'offres-20-25': {
     en: ['Solo €20, Pro €25', 'Solo: one platform, all your accounts.'],
     es: ['Solo 20 €, Pro 25 €', 'Solo: una plataforma, todas tus cuentas.'],
