@@ -1416,10 +1416,78 @@ function vrmVerifVisible(sel) {
   .of6-fin .of6-b { flex: 0 0 auto; min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 10px; text-decoration: none; white-space: nowrap; }
   .of6-i { flex: 0 0 auto; color: var(--n-encre-2); }
   .of6-v .of6-l { text-decoration: none !important; flex: 0 0 auto; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: 20px; color: var(--n-encre-2); }
-  .of6 .of6-v { margin-top: 10px; }
-  .of6 .of6-t .vu-lien { min-height: 44px; display: inline-flex; align-items: center; }
-  .of6-pied { padding: 10px 0 2px; }
-  .of6-pied .of6-b { min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 10px; text-decoration: none; }
+  /* 21 déc. : la contre-offre se lit comme UN champ et SON geste — « Ton prix  € » dans un vrai champ (le fond de la page, un
+     filet), collé à « Contre-offre » ; jamais un texte gris qui ressemble à un bouton éteint. */
+  .contre6 { display: inline-flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: 0; }
+  .contre6-c { position: relative; display: inline-flex; align-items: center; }
+  .carte[data-grand] .vx6 .geste6 .contre6 .prix6 { width: 144px; padding-left: 12px !important; padding-right: 26px !important; background-color: var(--n-fond) !important; box-shadow: inset 0 0 0 1px var(--n-trait) !important; border-radius: 12px !important; color: var(--n-encre) !important; }
+  .carte[data-grand] .vx6 .geste6 .contre6 .prix6::placeholder { color: var(--n-encre-2); opacity: 1; }
+  .carte[data-grand] .vx6 .geste6 .contre6 .prix6:focus { box-shadow: inset 0 0 0 1.5px var(--n-encre) !important; }
+  .contre6-e { position: absolute; right: 10px; pointer-events: none; color: var(--n-encre-2); font: 500 15px/20px -apple-system, Inter, system-ui, sans-serif; }
+  /* ══ 21 déc. soir — L'OFFRE AU-DESSUS À LA VTOOLS (l'écran des offres de l'app, src/abonnement/choixForfait.css) : TOUTE règle
+     qui porte le dégradé cyan→vert ou le liseré vert d'eau est sous [data-offres-vtools] (audit-ext-offres-vtools). La zone est
+     toujours sombre, en clair aussi (un panneau sombre posé sur la page), comme dans l'app. */
+  [data-offres-vtools] { --vf-fond: #0B0D10; --vf-carte: #14171C; --vf-filet: rgba(255,255,255,.08); --vf-encre: #F4F5F7; --vf-gris: #A3A9B3;
+    --vf-vert: #2DD4BF; --vf-vert-doux: rgba(45,212,191,.14); --vf-degrade: linear-gradient(90deg, #22D3EE 0%, #34D399 100%); color-scheme: dark; }
+  .carte [data-offres-vtools].vt6 { position: relative; display: block; margin: 0 16px 16px; padding: 16px; border-radius: 16px; background: var(--vf-carte);
+    color: var(--vf-encre); box-shadow: inset 0 0 0 1px rgba(45,212,191,.55), 0 0 0 1px rgba(45,212,191,.10), 0 10px 32px rgba(45,212,191,.10); font: 15px/1.4 -apple-system, Inter, system-ui, sans-serif; }
+  [data-offres-vtools] .vt6-h { display: flex; align-items: center; gap: 12px; }
+  [data-offres-vtools] .vt6-ic { flex: 0 0 auto; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: #5EEAD4;
+    background: linear-gradient(140deg, rgba(34,211,238,.18), rgba(52,211,153,.18)); box-shadow: inset 0 0 0 1px rgba(45,212,191,.28); }
+  [data-offres-vtools] .vt6-t { flex: 1 1 auto; min-width: 0; }
+  [data-offres-vtools] .vt6-r { margin: 0 0 2px; font-size: 13px; line-height: 18px; color: var(--vf-gris); }
+  [data-offres-vtools] .vt6-n { margin: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  [data-offres-vtools] .vt6-n b { font-size: 17px; line-height: 22px; font-weight: 700; letter-spacing: -.01em; color: var(--vf-encre); }
+  [data-offres-vtools] .vt6-n span { font-size: 14px; color: var(--vf-gris); font-variant-numeric: tabular-nums; }
+  [data-offres-vtools] .vt6-x { all: unset; cursor: pointer; flex: 0 0 auto; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -8px -8px 0; border-radius: 12px; color: var(--vf-gris); font-size: 22px; }
+  [data-offres-vtools] .vt6-b { list-style: none; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--vf-filet); display: grid; gap: 8px; }
+  [data-offres-vtools] .vt6-b li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 19px; color: var(--vf-encre); }
+  [data-offres-vtools] .vt6-coche { flex: 0 0 auto; margin-top: 1px; color: var(--vf-vert); }
+  [data-offres-vtools] .vt6-cta { display: flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 14px; padding: 0 16px; border-radius: 12px;
+    background: var(--vf-degrade); color: #04231C; font-size: 15px; font-weight: 650; text-decoration: none; box-shadow: 0 6px 22px rgba(45,212,191,.26); transition: transform 90ms ease-out, filter 120ms ease-out; }
+  [data-offres-vtools] .vt6-cta:hover { filter: brightness(1.05); }
+  [data-offres-vtools] .vt6-cta:active { transform: scale(.98); }
+  [data-offres-vtools] .vt6-cta:focus-visible, [data-offres-vtools] .vt6-p a:focus-visible, [data-offres-vtools].vt6-l:focus-visible, [data-offres-vtools] .vt6-x:focus-visible { outline: 2px solid var(--vf-vert); outline-offset: 2px; }
+  [data-offres-vtools] .vt6-p { margin: 10px 0 0; text-align: center; font-size: 12.5px; line-height: 18px; color: var(--vf-gris); }
+  [data-offres-vtools] .vt6-p a { display: inline-flex; align-items: center; min-height: 32px; color: var(--vf-encre); text-decoration: none; font-weight: 600; }
+  .carte button[data-offres-vtools].vt6-l { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); min-height: 60px; margin: 0 16px 16px; padding: 10px 12px;
+    border-radius: 14px; background: var(--vf-carte); color: var(--vf-encre); box-shadow: inset 0 0 0 1px rgba(45,212,191,.32); font: 15px/1.35 -apple-system, Inter, system-ui, sans-serif; transition: box-shadow 160ms ease-out, transform 90ms ease-out; }
+  .carte button[data-offres-vtools].vt6-l:hover { box-shadow: inset 0 0 0 1px rgba(45,212,191,.6), 0 0 18px rgba(45,212,191,.12); }
+  .carte button[data-offres-vtools].vt6-l:active { transform: scale(.99); }
+  [data-offres-vtools] .vt6-l .vt6-ic, [data-offres-vtools].vt6-l .vt6-ic { width: 36px; height: 36px; border-radius: 10px; }
+  [data-offres-vtools].vt6-l .vt6-lt { flex: 1 1 auto; min-width: 0; }
+  [data-offres-vtools].vt6-l .vt6-lt b { display: block; font-size: 14px; line-height: 19px; font-weight: 650; color: var(--vf-encre); }
+  [data-offres-vtools].vt6-l .vt6-lt small { display: block; font-size: 12.5px; line-height: 17px; color: var(--vf-gris); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  [data-offres-vtools].vt6-l .vt6-chev { flex: 0 0 auto; color: var(--vf-gris); font-size: 22px; line-height: 1; padding: 0 4px; }
+  .of6-tete .vt6, .of6-tete .vt6-l { margin-left: 0 !important; margin-right: 0 !important; }
+  .of6-tete button.vt6-l { width: 100% !important; }
+  .of6-site-vt { padding: 16px 0 0; }
+  .vt6-voile { position: absolute; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; padding: 16px; background: rgb(0 0 0 / .45); animation: vt6-voile 200ms ease-out; }
+  .vt6-voile .vt6-f { width: min(420px, 100%); animation: vt6-monte 280ms cubic-bezier(.2,.8,.2,1); }
+  .vt6-voile .vt6 { margin: 0 !important; }
+  @media (min-width: 761px) { .vt6-voile { align-items: center; } }
+  @keyframes vt6-voile { from { opacity: 0; } }
+  @keyframes vt6-monte { from { opacity: 0; transform: translateY(16px) scale(.98); } }
+  @media (prefers-reduced-motion: reduce) { .vt6-voile, .vt6-voile .vt6-f { animation: none; } [data-offres-vtools] * { transition: none !important; } }
+  .of6 .of6-v { margin: 10px 0 0; background: transparent; box-shadow: inset 0 0 0 1px var(--n-trait); }
+  /* « Ton offre » (21 déc.) : UNE carte compacte — le nom + un petit badge, une jauge par quota (« 3 sur 5 », barre fine ardoise
+     de ce qui reste ; vide à zéro, le jour où ça repart dessous), UN bouton pour passer à l'offre au-dessus. */
+  .of6-carte { margin: 12px 16px 16px; padding: 14px 16px 16px; border-radius: 12px; background: var(--n-carte); }
+  .of6-carte .of6-h { display: flex; align-items: center; gap: 8px; min-height: 24px; }
+  .of6-carte .of6-h b { font: 650 17px/22px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); letter-spacing: -.2px; }
+  .of6-badge { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; background: var(--n-carte-2); color: var(--n-encre-2); font: 500 11.5px/20px -apple-system, Inter, system-ui, sans-serif; }
+  .of6-dit { margin: 6px 0 0; font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
+  .of6-ms { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px 20px; margin-top: 12px; }
+  .of6-m { min-width: 0; }
+  .of6-ml { display: flex; flex-direction: column; gap: 2px; }
+  .of6-ml span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 12.5px/17px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
+  .of6-ml b { font: 600 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); font-variant-numeric: tabular-nums; }
+  .of6-bar { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--n-carte-2); overflow: hidden; }
+  .of6-bar > i { display: block; height: 100%; border-radius: 2px; background: var(--n-encre-2); transition: width 240ms ease-out; }
+  .of6-m small { display: block; margin-top: 4px; font: 400 12px/16px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-3, var(--n-encre-2)); }
+  .of6-pied { padding: 14px 0 0; }
+  .of6-pied .of6-b { min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 0 16px; border-radius: 12px; text-decoration: none; }
+  @media (prefers-reduced-motion: reduce) { .of6-bar > i { transition: none; } }
   .of6-site { flex-wrap: wrap; margin: 16px; padding: 16px; }
   .of6-site p { flex: 1 1 200px; }
   .of6-site .of6-b { flex: 0 0 auto; min-height: 44px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 10px; text-decoration: none; }
@@ -5422,7 +5490,7 @@ function vrmVerifVisible(sel) {
       const avisGardeTxt = garde && c.quoi === 'contre' ? gardeOffre6(garde) : garde ? (garde.plancherC && garde.prixC < garde.plancherC ? TU('g6_garde_q', { pl: euroTxt(garde.plancherC / 100), p: euroTxt(garde.prixC / 100) }) : TU('g6_garde_chute', { p: euroTxt(garde.prixC / 100), n: garde.chutePct != null ? garde.chutePct : '?' })) : '';
       return `<div class="rg6 offre6" data-offre="${esc(k)}"${o.incertaine ? ' data-offre-incertaine' : ''}><span><b>${esc(euroTxt(o.prix))} · ${esc(o.pseudo || '')}</b>${U.noteAcheteur && o.note ? U.noteAcheteur(o.note) : ''}<small>${esc(o.titre || '')}</small>${chiffres ? `<small data-offre-chiffres${pct != null ? ` data-offre-pct="${pct}"` : ''}${Number(o.mini) > 0 ? ` data-offre-mini="${esc(String(o.mini))}"` : ''}>${esc(chiffres)}</small>` : ''}</span><span class="outils">`
         + (c ? `<span class="conf5" role="alertdialog" data-offre-confirme="${esc(c.quoi)}"${garde ? ` data-offre-garde="${esc(String(garde.prixC))}"` : ''}><span>${esc(avisGardeTxt || c.avis || (c.quoi === 'accept' ? TU('g6_accepter_vend', { p: euroTxt(o.prix) }) : TU('g6_refuser_q', { p: euroTxt(o.prix) })))}</span>${c.bloque ? '' : `<button type="button" class="vu-btn vu-plein" data-offre-oui${c.noteAvis ? ' data-offre-note-avis' : ''}${geste6EnVol || c.enVol ? ' disabled' : ''}>${esc(garde ? TU(c.quoi === 'contre' ? 'op_garde_oui' : 'g6_garde_oui', { p: euroTxt(garde.prixC / 100) }) : TU(c.noteAvis ? 'na_accepter_quand_meme' : c.avis ? 'g6_verifie_accepter' : c.quoi === 'accept' ? 'g6_accepter' : 'g6_refuser'))}</button>`}<button type="button" class="vu-btn" data-offre-non>${esc(TU('ra_annuler'))}</button>${c.enVol && c.quoi === 'accept' ? `<small role="status" data-offre-en-cours>${esc(TU('g6_en_cours'))}</small>` : ''}</span>`
-          : `<button type="button" class="vu-btn" data-offre-quoi="accept">${esc(TU('g6_accepter'))}</button><input type="text" inputmode="decimal" class="prix6" data-offre-contre-prix="${esc(k)}" value="${esc(offreContre[k] || '')}" placeholder="${esc(TU('g6_contre_prix'))}" aria-label="${esc(TU('g6_contre_prix'))}"><button type="button" class="vu-btn" data-offre-quoi="contre">${esc(TU('g6_contre'))}</button><button type="button" class="vu-btn" data-offre-quoi="reject">${esc(TU('g6_refuser'))}</button>`)
+          : `<button type="button" class="vu-btn" data-offre-quoi="accept">${esc(TU('g6_accepter'))}</button><span class="contre6"><span class="contre6-c"><input type="text" inputmode="decimal" class="prix6" data-offre-contre-prix="${esc(k)}" value="${esc(offreContre[k] || '')}" placeholder="${esc(TU('g6_contre_prix'))}" aria-label="${esc(TU('g6_contre_prix'))}"><span class="contre6-e" aria-hidden="true">€</span></span><button type="button" class="vu-btn" data-offre-quoi="contre">${esc(TU('g6_contre'))}</button></span><button type="button" class="vu-btn" data-offre-quoi="reject">${esc(TU('g6_refuser'))}</button>`)
         + `</span></div>`; }).join('')}</section>`;
   }
   // ══ 5.621 (`repubclair`, Julien, 12 déc. : « je veux republier un article le bouton marche pas … on ne comprend rien … on
@@ -6332,15 +6400,20 @@ function vrmVerifVisible(sel) {
   //    tri (règle du fond, inchangée) ; tri pas lu ⇒ les non lus (dit par le même mot, jamais deviné). « Offres » = le groupe
   //    « offre en attente » du tri (Vinted ; tri pas lu ⇒ « — »). Le filtre « Non lus » à part est retiré (il doublait).
   const MSG_FILTRES6 = { repondre: ['repondre', 'litige'], offre: ['offre'] };
+  // 21 déc. : « Offres » a UNE source — les offres en attente LUES (`listes.offres`, celles qu'on peut accepter) : le nombre du
+  //    filtre et les conversations qu'il montre en viennent ; la carte d'une offre vit dans SA conversation (plus en tête de
+  //    Messages, où elle redisait la même chose avec un autre nombre). Pas lues ⇒ le groupe du tri, comme avant.
+  function offresConvs6() { return listes && Array.isArray(listes.offres) ? new Set(listes.offres.map((o) => String(o.conv))) : null; }
   function triHtml(triOn, m) {
     if (!['repondre', 'offre', 'tout'].includes(tcGroupe)) tcGroupe = 'tout';
     if (!triOn && tcGroupe === 'offre') tcGroupe = 'tout';
     const lu = !!(triOn && tcEtat && tcEtat.par), n = lu ? tcEtat.compte || {} : {};
-    const nb = { repondre: lu ? MSG_FILTRES6.repondre.reduce((t, g) => t + (Number(n[g]) || 0), 0) : m.liste.filter((x) => x.nonlu).length, offre: lu ? Number(n.offre) || 0 : null, tout: m.liste.length };
+    const nb = { repondre: lu ? MSG_FILTRES6.repondre.reduce((t, g) => t + (Number(n[g]) || 0), 0) : m.liste.filter((x) => x.nonlu).length, offre: offresConvs6() ? offresConvs6().size : lu ? Number(n.offre) || 0 : null, tout: m.liste.length };
     const b = (k, lib) => `<button type="button" data-tc-g="${k}" data-msg-f="${k}" aria-pressed="${tcGroupe === k}"><span>${esc(lib)}</span> <b data-n="${nb[k] == null ? '' : nb[k]}">${nb[k] == null ? '—' : nb[k]}</b></button>`;
     return `<div class="vu-seg seg6 tc6-seg" role="group" aria-label="${esc(TU('tc_groupes'))}" data-tri-conv>${b('repondre', TU('tc_g_repondre'))}${triOn ? b('offre', TU('msg6_offres')) : ''}${b('tout', TU('tc_tout'))}</div>`;
   }
   function triFiltrer(vus) {
+    if (tcGroupe === 'offre') { const oc = offresConvs6(); if (oc) return vus.filter((x) => oc.has(String(x.conv))); }
     if (!tcEtat || !tcEtat.par) return tcGroupe === 'repondre' ? vus.filter((x) => x.nonlu) : tcGroupe === 'offre' ? [] : vus;
     const l = tcGroupe === 'tout' ? vus.slice() : vus.filter((x) => { const c = tcEtat.par.get(String(x.conv)); return c && (MSG_FILTRES6[tcGroupe] || [tcGroupe]).includes(c.groupe); });
     return l.sort((a, b) => { const ca = tcEtat.par.get(String(a.conv)), cb = tcEtat.par.get(String(b.conv)); return (ca ? ca.rangTri : 1e9) - (cb ? cb.rangTri : 1e9); });
@@ -6698,7 +6771,7 @@ function vrmVerifVisible(sel) {
       + (triOn && tcEtat && tcEtat.par && vus.some((x) => { const c = tcEtat.par.get(String(x.conv)); return c && c.raison === 'pas-lu'; }) ? `<p class="note5 tc6-note" data-tc-pas-lu-note>${esc(TU('tc_pas_lu_note'))}</p>` : '');   // 5.574 : « lu il y a … » se tait au téléphone (« Mis à jour … » le dit sous le titre)
     if (LISTES) return tete + liste;
     const droite = `<div class="volet5" data-volet-conv="${choisie ? esc(choisie.conv) : ''}">${choisie ? offresHtml(choisie.conv) + convHtml(choisie, ici) : `<div class="vide5"><b>${esc(TU('m_choisir'))}</b><span>${esc(TU('m_choisir_note'))}</span></div>`}</div>`;
-    return `${carte.hasAttribute('data-grand') && !LISTES ? offresHtml() + offresLbcHtml() + offresVcHtml() : ''}${convOuverteHtml()}<div class="deux5"><div class="gauche5">${outils}${tete}${vus.length ? liste : `<div class="val gris" data-messages-filtre="0">${esc(TU('m_aucun_filtre'))}</div>`}</div>${droite}</div>`;
+    return `${carte.hasAttribute('data-grand') && !LISTES ? offresLbcHtml() + offresVcHtml() : ''}${convOuverteHtml()}<div class="deux5"><div class="gauche5">${outils}${tete}${vus.length ? liste : `<div class="val gris" data-messages-filtre="0">${esc(TU('m_aucun_filtre'))}</div>`}</div>${droite}</div>`;
   }
   // ══ 5.409 — AUTOMATISATIONS (capture « Automatisations » de Vintex) : l'état LU de ses vrais réglages — messages
   //    aux favoris (versions tirées au hasard, rythme, mode automatique et ses délais), offres auto (prix mini posés),
@@ -8428,6 +8501,68 @@ function vrmVerifVisible(sel) {
     if (!Number.isFinite(d.getTime())) return '';
     try { return d.toLocaleDateString(U.langue ? U.langue() : 'fr', { day: 'numeric', month: 'short', timeZone: 'UTC' }); } catch (_) { return iso; }
   }
+  // ══ 21 déc. soir (Julien : « les propositions pour passer à l'offre au-dessus, c'est moche ») — L'OFFRE AU-DESSUS, À LA
+  //    VTOOLS de l'écran des offres de l'app (portée `[data-offres-vtools]`, la seule où le dégradé cyan→vert vit ; audit
+  //    `audit-ext-offres-vtools`). UNE par écran (`upsell6Vu`), jamais deux : la carte (quota épuisé, site hors offre) ou la
+  //    rangée verrouillée (Kops, N°, l'offre au-dessus) dont le chevron ouvre la même carte dans une feuille.
+  //    Les prix : COPIE de api/_lib/plan-offres.js (PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES), vérifiée par le banc.
+  const PRIX_OFFRES6 = { extension: 10, pro: 20 };
+  const UPSELL6 = {
+    republication: { cible: 'extension', ic: 'repub', b: ['up_b_repub', 'up_b_fav', 'up_b_comptes5'] },
+    favori: { cible: 'extension', ic: 'coeur', b: ['up_b_fav', 'up_b_repub', 'up_b_comptes5'] },
+    offre: { cible: 'extension', ic: 'offre', b: ['up_b_offres', 'up_b_repub', 'up_b_comptes5'] },
+    extension: { cible: 'extension', ic: 'etoile', b: ['up_b_repub', 'up_b_fav', 'up_b_comptes5'] },
+    kops: { cible: 'pro', ic: 'kops', b: ['up_b_kops', 'up_b_num', 'up_b_compta'], sous: 'up_b_kops' },
+    filigrane: { cible: 'pro', ic: 'num', b: ['up_b_num', 'up_b_kops', 'up_b_compta'], sous: 'up_b_num' },
+    tout: { cible: 'pro', ic: 'etoile', b: ['up_b_sites', 'up_b_kops', 'up_b_illimite'] },
+    site: { cible: 'pro', ic: 'sites', b: ['up_b_sites', 'up_b_kops', 'up_b_illimite'] },
+  };
+  const ICO_UP6 = {
+    repub: '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7"/>',
+    coeur: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+    offre: '<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.2 6.2a1.4 1.4 0 0 1-2 0z"/><circle cx="8" cy="8" r="1.4"/>',
+    etoile: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+    kops: '<path d="M5 8h14l-1.2 11a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3zM9 8V6.5a3 3 0 0 1 6 0V8"/>',
+    num: '<rect x="3.5" y="6" width="17" height="12" rx="3"/><path d="M8 15V9l4 6V9M15.5 11.5h2"/>',
+    sites: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5S9.6 5.9 12 3.5z"/>',
+    verrou: '<rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+  };
+  const icoUp6 = (k) => `<span class="vt6-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICO_UP6[k] || ICO_UP6.etoile}</svg></span>`;
+  const COCHE6 = '<svg class="vt6-coche" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+  let upsell6Vu = false, upsellOuvert6 = null;
+  // LA CARTE : l'icône teintée, l'offre et son prix, la raison (ce qu'il vient de toucher), 2–3 bienfaits de CE cas, LE bouton
+  // en dégradé, « Voir les offres » discret, le petit texte (le jour où ça repart). `feuille` : dans la feuille (sans compter).
+  function upsellCarteHtml(raison, opts = {}) {
+    const u = UPSELL6[raison]; if (!u) return '';
+    if (!opts.feuille) { if (upsell6Vu) return ''; upsell6Vu = true; }
+    const nom = TU(NOM_OFFRE[u.cible]);
+    return `<section class="vt6" data-offres-vtools data-upsell="${raison}" data-upsell-cible="${u.cible}"${opts.attrs || ''}>
+      <div class="vt6-h">${icoUp6(u.ic)}<div class="vt6-t">${opts.titre ? `<p class="vt6-r">${esc(opts.titre)}</p>` : ''}<p class="vt6-n"><b>${esc(nom)}</b><span>${esc(TU('up_mois', { p: PRIX_OFFRES6[u.cible] }))}</span></p></div>${opts.fermer ? `<button type="button" class="vt6-x" data-upsell-fermer aria-label="${esc(TU('up_fermer'))}">×</button>` : ''}</div>
+      <ul class="vt6-b">${u.b.map((k) => `<li>${COCHE6}<span>${esc(TU(k))}</span></li>`).join('')}</ul>
+      <a class="vt6-cta" data-vf-plein href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-offre-passer="${u.cible}">${esc(TU(u.cible === 'pro' ? 'of_passer_pro' : 'of_passer_ext'))}</a>
+      <p class="vt6-p">${opts.petit ? `<span data-upsell-petit>${esc(opts.petit)}</span><span aria-hidden="true"> · </span>` : ''}<a href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-upsell-voir>${esc(TU('up_voir'))}</a></p></section>`;
+  }
+  // LA RANGÉE : un cadenas dans un carré teinté, « Avec Tout VRM », ce qu'elle donne, un chevron qui ouvre la carte.
+  function upsellRangeeHtml(raison, verrou) {
+    const u = UPSELL6[raison]; if (!u || upsell6Vu) return ''; upsell6Vu = true;
+    return `<button type="button" class="vt6-l" data-offres-vtools data-upsell="${raison}" data-upsell-rangee data-verrou="${verrou}" data-upsell-ouvrir="${raison}" aria-haspopup="dialog">${icoUp6('verrou')}<span class="vt6-lt"><b>${esc(TU('up_avec', { nom: TU(NOM_OFFRE[u.cible]) }))}</b><small>${esc(u.sous ? TU(u.sous) : u.b.slice(0, 2).map((k) => TU(k)).join(' · '))}</small></span><span class="vt6-chev" aria-hidden="true">›</span></button>`;
+  }
+  // LA FEUILLE : posée sur la carte du panneau (au-dessus de tout), fermée au toucher du voile, de × ou d'Échap.
+  function poserFeuilleUpsell6() {
+    try {
+      carte.querySelectorAll('[data-upsell-ouvrir]:not([data-lie6])').forEach((b) => { b.setAttribute('data-lie6', ''); b.addEventListener('click', () => { upsellOuvert6 = b.getAttribute('data-upsell-ouvrir'); poserFeuilleUpsell6(); }); });
+      carte.querySelectorAll(':scope > .vt6-voile').forEach((x) => x.remove());
+      if (!upsellOuvert6 || !UPSELL6[upsellOuvert6]) return;
+      const v = document.createElement('div');
+      v.className = 'vt6-voile'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('data-upsell-feuille', upsellOuvert6);
+      v.innerHTML = `<div class="vt6-f">${upsellCarteHtml(upsellOuvert6, { feuille: true, fermer: true })}</div>`;
+      const fermer = () => { upsellOuvert6 = null; v.remove(); };
+      v.addEventListener('click', (ev) => { if (ev.target === v || (ev.target.closest && ev.target.closest('[data-upsell-fermer]'))) fermer(); });
+      v.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') fermer(); });
+      carte.appendChild(v);
+      const cta = v.querySelector('[data-vf-plein]'); if (cta) cta.focus({ preventScroll: true });
+    } catch (_) {}
+  }
   const passerOffre = (cible, plein) => `<a class="vu-btn${plein ? ' vu-plein' : ''} of6-b" href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-offre-passer="${cible}">${esc(TU(cible === 'pro' ? 'of_passer_pro' : 'of_passer_ext'))}</a>`;
   // Ce qui reste d'un quota du Gratuit : une ligne ; à zéro, la ligne, le jour où ça repart et le bouton. Hors Gratuit : rien.
   function quotaOffreHtml(action) {
@@ -8437,31 +8572,42 @@ function vrmVerifVisible(sel) {
     if (q.reste === null || q.reste === undefined) return `<p class="note5 of6-q" data-offre-quota="${action}" data-reste="pas-su">${esc(TU('of_l_' + action))}</p>`;
     const quand = q.repart ? TU('of_repart', { d: dateRepart(q.repart) }) : '';
     if (q.reste > 0) return `<p class="note5 of6-q" data-offre-quota="${action}" data-reste="${Number(q.reste)}">${esc(TU(q.reste === 1 ? 'of_r_' + action + '_1' : 'of_r_' + action, { n: q.reste }))}</p>`;
-    return `<div class="of6-fin" data-offre-quota="${action}" data-reste="0" role="status"><p><b>${esc(TU('of_0_' + action))}</b>${quand ? `<small>${esc(quand)}</small>` : ''}</p>${passerOffre('extension')}</div>`;
+    return upsellCarteHtml(action, { titre: TU('of_0_' + action), petit: quand, attrs: ` data-offre-quota="${action}" data-reste="0" role="status"` }) || `<p class="note5 of6-q" data-offre-quota="${action}" data-reste="0">${esc(TU('of_0_' + action))}${quand ? ' · ' + esc(quand) : ''}</p>`;
   }
   // Une fonction de Tout VRM : UNE rangée, ce qu'elle donne, un lien. Seulement si l'offre est LUE et ne l'a pas.
   function verrouOffreHtml(quoi) {
     const o = offreLue();
     if (!o || o.plan === 'pro' || !o.droits || o.droits[quoi] === true) return '';
-    return `<div class="of6-v" data-verrou="${quoi}">${ICO_VERROU}<p><b>${esc(TU('of_v_' + quoi))}</b><small>${esc(TU('of_v_' + quoi + '_quoi'))}</small></p><a class="vu-lien of6-l" href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-offre-passer="pro" aria-label="${esc(TU('of_passer_pro'))}">›</a></div>`;
+    return upsellRangeeHtml(quoi, quoi);
   }
   // L'Accueil : SON offre, ce qui reste (Gratuit), les comptes (Gratuit, Extension), ce que Tout VRM ajoute. `libre` : rien.
   function offreAccueilHtml() {
     const o = offreE();
     if (!o || o.etat === 'libre') return '';
-    if (o.etat !== 'lu' || !NOM_OFFRE[o.plan]) return `<section class="sec6 of6" data-offre="pas-su"><h3>${esc(TU('of_titre'))}</h3><div class="rg6"><span><b>—</b><small>${esc(TU('of_pas_su'))}</small></span></div></section>`;
-    const quota = (a) => { const q = o.quotas && o.quotas[a]; if (!q) return ''; const quand = q.repart ? TU('of_repart', { d: dateRepart(q.repart) }) : '';
-      return `<div class="rg6" data-offre-quota="${a}" data-reste="${q.reste == null ? 'pas-su' : Number(q.reste)}"><span><b>${esc(q.reste == null ? TU('of_l_' + a) : q.reste === 0 ? TU('of_0_' + a) : TU(q.reste === 1 ? 'of_r_' + a + '_1' : 'of_r_' + a, { n: q.reste }))}</b>${q.reste === 0 && quand ? `<small>${esc(quand)}</small>` : ''}</span></div>`; };
+    if (o.etat !== 'lu' || !NOM_OFFRE[o.plan]) return `<section class="sec6 of6 of6-carte" data-offre="pas-su"><div class="of6-h"><b>—</b><span class="of6-badge">${esc(TU('of_titre'))}</span></div><p class="of6-dit">${esc(TU('of_pas_su'))}</p></section>`;
+    // Une jauge : l'étiquette, « 3 sur 5 », une barre fine (ce qui RESTE, ardoise) ; à zéro la barre est vide et le jour où ça
+    // repart est dit ; pas lu ⇒ « — », aucune barre (jamais le plafond à la place du compteur).
+    const jauge = (k, attrs, n, max, sous) => {
+      const lu = Number.isInteger(n) && Number.isInteger(max) && max > 0;
+      const pct = lu ? Math.max(0, Math.min(100, Math.round(n / max * 100))) : 0;
+      return `<div class="of6-m" ${attrs}><div class="of6-ml"><span>${esc(TU('of_m_' + k))}</span><b>${lu ? esc(TU(n === 1 ? 'of_q_' + k + '_1' : 'of_q_' + k, { n, max })) : '—'}</b></div>${lu ? `<i class="of6-bar" aria-hidden="true"><i data-offre-barre="${pct}" style="width:${pct}%"></i></i>` : ''}${sous ? `<small>${esc(sous)}</small>` : ''}</div>`;
+    };
+    const quota = (a) => { const q = o.quotas && o.quotas[a]; if (!q) return '';
+      const quand = q.reste === 0 && q.repart ? TU('of_repart', { d: dateRepart(q.repart) }) : '';
+      return jauge(a, `data-offre-quota="${a}" data-reste="${q.reste == null ? 'pas-su' : Number(q.reste)}"`, q.reste == null ? null : Number(q.reste), Number(q.plafond), quand); };
     const c = o.comptes;
-    const comptes = c ? `<div class="rg6" data-offre-comptes="${c.utilises == null ? 'pas-su' : Number(c.utilises)}" data-offre-comptes-max="${Number(c.plafond)}"><span><b>${esc(c.utilises == null ? TU('of_comptes_l', { max: c.plafond }) : TU(c.utilises === 1 ? 'of_comptes_1' : 'of_comptes', { n: c.utilises, max: c.plafond }))}</b></span></div>` : '';
-    const zero = o.quotas && OFFRE_ACTIONS6.some((a) => o.quotas[a] && o.quotas[a].reste === 0);
-    const plein = c && c.utilises != null && c.utilises >= c.plafond;
+    const comptes = c && Number.isInteger(c.plafond) ? jauge('comptes', `data-offre-comptes="${c.utilises == null ? 'pas-su' : Number(c.utilises)}" data-offre-comptes-max="${Number(c.plafond)}"`, c.utilises == null ? null : Number(c.utilises), Number(c.plafond), '') : '';
     const cible = o.plan === 'gratuit' ? 'extension' : 'pro';
-    return `<section class="sec6 of6" data-offre="${esc(o.plan)}"><h3>${esc(TU('of_titre'))}</h3>
-      <div class="rg6 of6-t"><span><b data-offre-nom>${esc(TU(NOM_OFFRE[o.plan]))}</b>${o.ancien ? `<small>${esc(TU('of_pas_relu'))}</small>` : ''}</span>${o.plan === 'pro' || zero || plein ? '' : `<a class="vu-lien" href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-offre-changer>${esc(TU('of_changer'))}</a>`}</div>
-      ${o.quotas ? OFFRE_ACTIONS6.map(quota).join('') : ''}${comptes}
-      ${zero || plein ? `<div class="of6-pied">${passerOffre(cible)}</div>` : ''}
-      ${o.plan !== 'pro' ? `<div class="of6-v" data-verrou="tout">${ICO_VERROU}<p><b>${esc(TU('of_v_tout'))}</b><small>${esc(TU('of_v_tout_quoi'))}</small></p></div>` : ''}</section>`;
+    return `<section class="sec6 of6 of6-carte" data-offre="${esc(o.plan)}">
+      <div class="of6-h"><b data-offre-nom>${esc(TU(NOM_OFFRE[o.plan]))}</b><span class="of6-badge">${esc(TU('of_titre'))}</span></div>
+      ${o.ancien ? `<p class="of6-dit">${esc(TU('of_pas_relu'))}</p>` : ''}
+      ${o.quotas || comptes ? `<div class="of6-ms">${o.quotas ? OFFRE_ACTIONS6.map(quota).join('') : ''}${comptes}</div>` : ''}
+      </section>${o.plan === 'pro' ? '' : (() => {
+        // UNE proposition : un quota épuisé ⇒ SA carte (le jour où ça repart) ; sinon la rangée vers l'offre au-dessus.
+        const z = o.quotas ? OFFRE_ACTIONS6.find((a) => o.quotas[a] && o.quotas[a].reste === 0) : null;
+        if (z) return upsellCarteHtml(z, { titre: TU('of_0_' + z) });   // le jour où ça repart est déjà sous SA jauge
+        return upsellRangeeHtml(cible === 'extension' ? 'extension' : 'tout', 'tout');
+      })()}`;
   }
   const OFFRE_ACTIONS6 = ['republication', 'favori', 'offre'];
   // Leboncoin, Vestiaire, eBay : dans SON offre ? `libre` oui ; `pas-su` (ou rien reçu) NON ; `lu` selon ses plateformes.
@@ -8476,7 +8622,8 @@ function vrmVerifVisible(sel) {
   function siteHorsOffreHtml(e, raison) {
     // UNE ligne calme : le panneau ouvert la dit, la petite ligne de la page (vrm-offre-site.js) se retire et ne revient pas.
     try { document.documentElement.setAttribute('data-vrm-offre-panneau', '1'); const n = document.getElementById('vrm-offre-site'); if (n) n.remove(); } catch (_) {}
-    return `<section class="sec6 of6-site" data-offre-site="${esc(e.plateforme)}" data-offre-raison="${raison}" role="status">${ICO_VERROU}<p><b>${esc(TU(e.plateforme === 'ebay' ? 'of_site_ebay' : 'of_site'))}</b><small>${esc(TU(raison === 'pas-su' ? 'of_site_pas_su' : 'of_site_quoi'))}</small></p>${passerOffre('pro', true)}</section>`;
+    if (raison === 'pas-su') return `<section class="sec6 of6-site" data-offre-site="${esc(e.plateforme)}" data-offre-raison="pas-su" role="status">${ICO_VERROU}<p><b>${esc(TU(e.plateforme === 'ebay' ? 'of_site_ebay' : 'of_site'))}</b><small>${esc(TU('of_site_pas_su'))}</small></p></section>`;
+    return `<div class="of6-site-vt" data-offre-site="${esc(e.plateforme)}" data-offre-raison="plan">${upsellCarteHtml('site', { titre: TU(e.plateforme === 'ebay' ? 'of_site_ebay' : 'of_site'), petit: TU('of_site_quoi'), attrs: ' role="status"' })}</div>`;
   }
   function achatsHtml() {
     if (achatsV === undefined) chargerAchats(false);
@@ -8890,6 +9037,7 @@ function vrmVerifVisible(sel) {
     if (LISTES) { rendreListesSeules(); try { if (majVu8()) rendreListesSeules(); decorer8(); } catch (_) {} return; }
     rendreCarte();
     try { if (majVu8()) rendreCarte(); decorer8(); } catch (_) {}
+    poserFeuilleUpsell6();
     try { if (globalThis.VRM_ACCUEIL && ongletListe === 'accueil') globalThis.VRM_ACCUEIL.apres(contenu); } catch (_) {}
     if (CADRE) { if (!cadreDitPrete) { cadreDitPrete = true; direAuSite({ __vrmCarte: 'hauteur', h: Math.ceil(hote.getBoundingClientRect().height) + 6 }); direAuSite({ __vrmCarte: 'prete' }); } return; }
     rendreQuestion();
@@ -9012,6 +9160,7 @@ function vrmVerifVisible(sel) {
   }
   try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmDerniersLus && hote.hasAttribute('data-mini10')) lireMini10(true); }); } catch (_) {}
   function rendreCarte() {
+    upsell6Vu = false;
     const e = etat;
     pt.classList.toggle('on', aFaire(e) || perime);
     if (horsLigneVoulu(e)) { rendreHorsLigne(e); return; }

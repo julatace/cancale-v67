@@ -2408,7 +2408,7 @@
     f6_r_vrm_attend: { fr: 'VRM attend ta page vinted.fr', en: 'VRM waits for your vinted.fr page', es: 'VRM espera tu página vinted.fr', it: 'VRM attende la pagina vinted.fr', de: 'VRM wartet auf vinted.fr' },
     fa_r_vrm_attend: { fr: 'VRM attend · recharge ta page vinted.fr', en: 'VRM waits · reload your vinted.fr page', es: 'VRM espera · recarga tu página vinted.fr', it: 'VRM attende · ricarica la pagina vinted.fr', de: 'VRM wartet · lade vinted.fr neu' },
     f6_r_autre: { fr: 'refusé', en: 'refused', es: 'rechazado', it: 'rifiutato', de: 'abgelehnt' },
-    f6_chercher: { fr: 'Chercher un article ou un acheteur', en: 'Search an item or a buyer', es: 'Buscar un artículo o un comprador', it: 'Cerca un articolo o un acquirente', de: 'Artikel oder Käufer suchen' },
+    f6_chercher: { fr: 'Article ou acheteur', en: 'Item or buyer', es: 'Artículo o comprador', it: 'Articolo o acquirente', de: 'Artikel oder Käufer' },
     f6_reglages: { fr: 'Réglages', en: 'Settings', es: 'Ajustes', it: 'Impostazioni', de: 'Einstellungen' },
     f6_n: { fr: '{n} favoris', en: '{n} favourites', es: '{n} favoritos', it: '{n} preferiti', de: '{n} Favoriten' },
     f6_n1: { fr: '1 favori', en: '1 favourite', es: '1 favorito', it: '1 preferito', de: '1 Favorit' },
@@ -3055,6 +3055,31 @@
     rt_robot: { fr: "Le robot VRM", en: "The VRM robot", es: "El robot de VRM", it: "Il robot VRM", de: "Der VRM-Roboter" },
     // 5.746 (21 déc., `offresplan`) : SON offre et ce qui lui reste, dans le panneau.
     of_titre: { fr: "Ton offre", en: "Your plan", es: "Tu plan", it: "Il tuo piano", de: "Dein Tarif" },
+    up_b_repub: { fr: "Republications sans limite", en: "Unlimited relists", es: "Republicaciones sin límite", it: "Ripubblicazioni illimitate", de: "Unbegrenzt neu einstellen" },
+    up_b_fav: { fr: "Messages aux favoris sans limite", en: "Unlimited messages to favourites", es: "Mensajes a favoritos sin límite", it: "Messaggi ai preferiti illimitati", de: "Unbegrenzt Nachrichten an Favoriten" },
+    up_b_offres: { fr: "Offres acceptées sans limite", en: "Unlimited accepted offers", es: "Ofertas aceptadas sin límite", it: "Offerte accettate illimitate", de: "Unbegrenzt angenommene Angebote" },
+    up_b_comptes5: { fr: "5 comptes Vinted", en: "5 Vinted accounts", es: "5 cuentas de Vinted", it: "5 account Vinted", de: "5 Vinted-Konten" },
+    up_b_kops: { fr: "Kops : tes achats reliés", en: "Kops: your purchases linked", es: "Kops: tus compras vinculadas", it: "Kops: i tuoi acquisti collegati", de: "Kops: deine Käufe verknüpft" },
+    up_b_num: { fr: "N° VRM sur tes annonces", en: "VRM numbers on your listings", es: "N.º VRM en tus anuncios", it: "N° VRM sui tuoi annunci", de: "VRM-Nr. auf deinen Anzeigen" },
+    up_b_compta: { fr: "Compta et CA à déclarer", en: "Accounts and turnover to declare", es: "Contabilidad e ingresos a declarar", it: "Contabilità e fatturato da dichiarare", de: "Buchhaltung und zu meldender Umsatz" },
+    up_b_sites: { fr: "Leboncoin, Vestiaire et eBay", en: "Leboncoin, Vestiaire and eBay", es: "Leboncoin, Vestiaire y eBay", it: "Leboncoin, Vestiaire ed eBay", de: "Leboncoin, Vestiaire und eBay" },
+    up_b_illimite: { fr: "Comptes illimités", en: "Unlimited accounts", es: "Cuentas ilimitadas", it: "Account illimitati", de: "Unbegrenzte Konten" },
+    up_mois: { fr: "{p} €/mois", en: "€{p}/month", es: "{p} €/mes", it: "{p} €/mese", de: "{p} €/Monat" },
+    up_voir: { fr: "Voir les offres", en: "See plans", es: "Ver planes", it: "Vedi i piani", de: "Tarife ansehen" },
+    up_avec: { fr: "Avec {nom}", en: "With {nom}", es: "Con {nom}", it: "Con {nom}", de: "Mit {nom}" },
+    up_fermer: { fr: "Fermer", en: "Close", es: "Cerrar", it: "Chiudi", de: "Schließen" },
+    of_m_republication: { fr: "Republications ce mois", en: "Relists this month", es: "Republicaciones este mes", it: "Ripubblicazioni questo mese", de: "Neu einstellen diesen Monat" },
+    of_m_favori: { fr: "Messages aux favoris ce mois", en: "Messages to favourites this month", es: "Mensajes a favoritos este mes", it: "Messaggi ai preferiti questo mese", de: "Nachrichten an Favoriten diesen Monat" },
+    of_m_offre: { fr: "Offres auto aujourd’hui", en: "Auto offers today", es: "Ofertas auto hoy", it: "Offerte auto oggi", de: "Auto-Angebote heute" },
+    of_m_comptes: { fr: "Comptes Vinted", en: "Vinted accounts", es: "Cuentas de Vinted", it: "Account Vinted", de: "Vinted-Konten" },
+    of_q_republication: { fr: "{n} restantes sur {max}", en: "{n} of {max} left", es: "{n} de {max} restantes", it: "{n} su {max} rimaste", de: "{n} von {max} übrig" },
+    of_q_republication_1: { fr: "1 restante sur {max}", en: "1 of {max} left", es: "1 de {max} restante", it: "1 su {max} rimasta", de: "1 von {max} übrig" },
+    of_q_favori: { fr: "{n} restants sur {max}", en: "{n} of {max} left", es: "{n} de {max} restantes", it: "{n} su {max} rimasti", de: "{n} von {max} übrig" },
+    of_q_favori_1: { fr: "1 restant sur {max}", en: "1 of {max} left", es: "1 de {max} restante", it: "1 su {max} rimasto", de: "1 von {max} übrig" },
+    of_q_offre: { fr: "{n} restantes sur {max}", en: "{n} of {max} left", es: "{n} de {max} restantes", it: "{n} su {max} rimaste", de: "{n} von {max} übrig" },
+    of_q_offre_1: { fr: "1 restante sur {max}", en: "1 of {max} left", es: "1 de {max} restante", it: "1 su {max} rimasta", de: "1 von {max} übrig" },
+    of_q_comptes: { fr: "{n} utilisés sur {max}", en: "{n} of {max} in use", es: "{n} de {max} en uso", it: "{n} su {max} in uso", de: "{n} von {max} genutzt" },
+    of_q_comptes_1: { fr: "1 utilisé sur {max}", en: "1 of {max} in use", es: "1 de {max} en uso", it: "1 su {max} in uso", de: "1 von {max} genutzt" },
     of_gratuit: { fr: "Gratuit", en: "Free", es: "Gratis", it: "Gratis", de: "Kostenlos" },
     of_extension: { fr: "Extension", en: "Extension", es: "Extensión", it: "Estensione", de: "Erweiterung" },
     of_pro: { fr: "Tout VRM", en: "All of VRM", es: "Todo VRM", it: "Tutto VRM", de: "VRM komplett" },
@@ -3367,26 +3392,28 @@
   .vu-plaque { border-radius: 22px !important; box-shadow: none !important; background: var(--n-carte) !important; }
   .vu-btn.vu-plein, .vu-plein, .carte[data-grand].carte .vx6 .vu-btn.vu-plein, .carte[data-grand].carte .vx6 .vu-plein, .carte[data-grand].carte .vx6 .vu-plein:hover:not(:disabled) {
     background: var(--n-plein) !important; background-image: none !important; color: var(--n-sur-plein) !important; box-shadow: none !important;
-    border-radius: 999px !important; font-weight: 600 !important; filter: none !important; text-shadow: none !important; }
+    border-radius: 12px !important; font-weight: 600 !important; filter: none !important; text-shadow: none !important; }
   .vu-plein { min-height: 54px; font-size: 16px; }
   .vu-plein:active:not(:disabled) { opacity: .85; }
   .vu-sec, .vu-btn.vu-arret, .carte[data-grand].carte .vx6 .corps6 .vu-btn:not(.vu-plein):not(.vu-lien), .carte[data-grand].carte .vx6 .imp6,
   .carte[data-grand].carte .vx6 .filtre5, .carte[data-grand].carte .vx6 details.cols5 > summary, .carte[data-grand].carte .vx6 .pu6, .carte[data-grand].carte .vx6 .fl-puce,
   .carte[data-grand].carte .principal[data-fav="encours"] [data-fav-arreter].vu-arret {
-    background-color: var(--n-carte-2) !important; color: var(--n-encre) !important; box-shadow: none !important; border-color: transparent !important; border-radius: 999px !important; }
+    background-color: var(--n-carte-2) !important; color: var(--n-encre) !important; box-shadow: none !important; border-color: transparent !important; border-radius: 12px !important; }
   .carte[data-grand].carte .vx6 .vu-btn.vu-lien, .carte[data-grand].carte .vx6 .vu-lien { background-color: transparent !important; }
-  .carte[data-grand].carte .tete6 .vu-btn:not(.vu-plein), .carte[data-grand].carte .ext6 .vu-btn:not(.vu-plein) { box-shadow: none !important; border-radius: 999px !important; }
+  .carte[data-grand].carte .tete6 .vu-btn:not(.vu-plein), .carte[data-grand].carte .ext6 .vu-btn:not(.vu-plein) { box-shadow: none !important; border-radius: 12px !important; }
   .carte[data-grand].carte .vx6 .ext6 .vu-btn:not(.vu-plein):not(.vu-lien), .carte[data-grand].carte .vx6 .corps6 .ext6 .vu-btn:not(.vu-plein):not(.vu-lien) { background-color: transparent !important; }
   /* Les pilules et segments : 36 dessinés (44 touchés), la choisie BLANCHE, texte noir ; les autres sans contour. */
-  .vu-seg { background: var(--n-carte) !important; border-radius: 999px !important; }
-  .vu-seg button { border-radius: 999px !important; }
+  .vu-seg { background: var(--n-carte) !important; border-radius: 12px !important; }
+  .vu-seg button { border-radius: 10px !important; }
   .vu-seg button[aria-selected="true"], .vu-seg button[aria-pressed="true"],
   .carte[data-grand].carte .vx6 .vu-seg button[aria-selected="true"], .carte[data-grand].carte .vx6 .vu-seg button[aria-pressed="true"], .carte[data-grand].carte .vx6 .seg6 button[aria-selected="true"], .carte[data-grand].carte .vx6 .seg6 button[aria-pressed="true"],
   .carte[data-grand].carte .vx6 .pu6[aria-pressed="true"], .carte[data-grand].carte .vx6 .fl-puce[aria-pressed="true"], .carte[data-grand].carte .vx6 .filtre5[aria-pressed="true"] {
-    background-color: var(--n-plein) !important; color: var(--n-sur-plein) !important; box-shadow: none !important; }
+    background-color: color-mix(in srgb, var(--n-encre) 12%, transparent) !important; color: var(--n-encre) !important;
+    background-image: radial-gradient(circle at 11px 50%, var(--n-encre) 0 3px, transparent 3.6px) !important; background-repeat: no-repeat !important;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-encre) 18%, transparent) !important; padding-inline-start: 22px !important; }
   .carte[data-grand].carte .vx6 .vu-seg button[aria-selected="true"] b, .carte[data-grand].carte .vx6 .seg6 button[aria-pressed="true"] b, .carte[data-grand].carte .vx6 .seg6 button[aria-selected="true"] b { color: inherit !important; opacity: .6; }
   .carte[data-grand].carte .vx6 .vu-seg, .carte[data-grand].carte .vx6 .seg6 { background: transparent !important; }
-  .carte[data-grand].carte .vx6 .vu-seg button:not([aria-selected="true"]):not([aria-pressed="true"]), .carte[data-grand].carte .vx6 .seg6 button:not([aria-selected="true"]):not([aria-pressed="true"]) { background-color: var(--n-carte) !important; box-shadow: none !important; color: var(--n-encre-2) !important; border-radius: 999px !important; }
+  .carte[data-grand].carte .vx6 .vu-seg button:not([aria-selected="true"]):not([aria-pressed="true"]), .carte[data-grand].carte .vx6 .seg6 button:not([aria-selected="true"]):not([aria-pressed="true"]) { background-color: var(--n-carte) !important; box-shadow: none !important; color: var(--n-encre-2) !important; border-radius: 10px !important; }
   /* Les champs : la surface, sans contour (le focus dessine l'encre). */
   .carte[data-grand].carte .vx6 .cherche5, .carte[data-grand].carte .vx6 .act5, .carte[data-grand].carte .vx6 .prix6, .carte[data-grand].carte .vx6 select,
   .carte[data-grand].carte .vx6 .champ6 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), .carte[data-grand].carte .vx6 .env6-libre input, .carte[data-grand].carte .vx6 textarea {
@@ -3422,6 +3449,15 @@
   .carte[data-grand].carte .et6, .carte[data-grand].carte .et5, .carte[data-grand].carte .st5 { background: var(--n-carte-2) !important; color: var(--n-encre-2) !important; box-shadow: none !important; }
   .carte[data-grand].carte .et6[data-statut="nouveau"], .carte[data-grand].carte .et6[data-statut="a_expedier"], .carte[data-grand].carte .st5[data-statut="nouveau"], .carte[data-grand].carte .et6[data-ton="ambre"] { color: var(--n-encre) !important; }
   .carte[data-grand].carte .vx6 input[type=checkbox]:not(.sw7), .vu-racine input[type=checkbox] { accent-color: var(--n-encre); }
+  /* ══ 21 déc. (Julien, l'app d'abord — B21/B22 de src/natif/boutons-parfaits.css) PLUS DE CAPSULE dans le panneau : le plein et
+     les touches en rayon 12, les filtres et segments en rayon 10 ; au repos un filtre est une tuile CALME (filet de l'encre à
+     12 %) ; choisi = la tuile éclaircie (l'encre à 12 %) + une DIODE d'encre de 6 px à gauche, jamais un aplat blanc. Le compte
+     choisi en tête et « Mis à jour » : rayon 12. Banc : scripts/bancs/ext-offres-panneau.cjs (aucune capsule, choisi = diode). */
+  .carte[data-grand].carte .vx6 .filtre5, .carte[data-grand].carte .vx6 .pu6, .carte[data-grand].carte .vx6 .fl-puce { border-radius: 10px !important; }
+  .carte[data-grand].carte .vx6 :is(.filtre5, .pu6, .fl-puce):not([aria-pressed="true"]), .carte[data-grand].carte .vx6 .seg6 button:not([aria-selected="true"]):not([aria-pressed="true"]) {
+    background-color: transparent !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-encre) 12%, transparent) !important; }
+  .carte[data-grand].carte .vx6 .seg6 button[aria-pressed="true"] b, .carte[data-grand].carte .vx6 .seg6 button[aria-selected="true"] b, .carte[data-grand].carte .vx6 .vu-seg button[aria-selected="true"] b { opacity: .85; }
+  .carte[data-grand].carte .compte6, .carte[data-grand].carte .tete6 .maj6, .carte[data-grand].carte .tete6 button:not(.fermer):not([aria-label]) { border-radius: 12px !important; }
   /* ══ fin v4 ══ */
   `;
   function couleursApp(racine) {
