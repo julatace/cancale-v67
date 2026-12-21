@@ -162,7 +162,9 @@ const MESURE = (pg) => pg.evaluate(() => {
   if (!R) return null;
   const vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && r.bottom > 0 && r.top < innerHeight; };
   const pleins = [...R.querySelectorAll('[data-n-variante="plein"]')].filter(vis).length;
-  const deborde = document.documentElement.scrollWidth > innerWidth + 1 || [...R.querySelectorAll('button, a, h1, p, li, span')].filter(vis).some((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1; });
+  const deborde = document.documentElement.scrollWidth > innerWidth + 1 || [...R.querySelectorAll('button, a, h1, p, li, span')].filter(vis).filter((e) => !e.closest('[data-forfait-piste]')).some((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1; })
+    // La piste des offres défile de côté (une carte à la fois au téléphone) : ses cartes se coupent DANS elle ; elle, jamais hors de l'écran.
+    || [...R.querySelectorAll('[data-forfait-piste]')].some((p) => { const r = p.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1; });
   const petits = [...R.querySelectorAll('button, a[href], [role="switch"]')].filter(vis).map((e) => { const r = e.getBoundingClientRect(); return [e.textContent.trim().slice(0, 24) || e.getAttribute('aria-label') || '?', Math.round(r.width), Math.round(r.height)]; }).filter(([, w, h]) => Math.min(w, h) < 43.5);
   const txt = R.innerText;
   return { pleins, deborde, petits, cles: /\b(dm|pn|tvb|ext|etq)\.[a-z][a-zA-Z.]+/.test(txt) || /undefined|NaN|\[object/.test(txt), texte: txt.slice(0, 200) };
@@ -195,13 +197,20 @@ async function partieOffre(nav, W, sombre) {
   // Le serveur devient muet pendant qu'il regarde : « Pas pu vérifier », jamais « fait ».
   base.abo = { status: 503, corps: { erreur: 'base-injoignable' } };
   dit(await attendre(pg, async () => (await pg.getAttribute('[data-pl-offre-etat]', 'data-pl-offre-etat')) === 'passu', 15000), `${etq} le serveur muet ⇒ « Pas pu vérifier » (jamais « fait »)`, await pg.getAttribute('[data-pl-offre-etat]', 'data-pl-offre-etat'));
+  dit(await pg.locator('[data-pl-offre-note="passu"]').isVisible().catch(() => false) && (await pg.locator('[data-offre-actuelle]').count()) === 0, `${etq} « pas su » : la ligne le dit, aucune offre marquée actuelle`);
   await shot(pg, `o-${W}${sombre ? '-sombre' : ''}-0-passu`);
   base.abo = { status: 200, corps: { ok: true, proprietaire: false, plan: 'gratuit', actif: false } };
   dit(await attendre(pg, async () => (await pg.getAttribute('[data-pl-offre-etat]', 'data-pl-offre-etat')) === 'afaire', 15000), `${etq} lu Gratuit, rien choisi ⇒ « À faire », l'offre d'aujourd'hui dite`, await pg.getAttribute('[data-pl-offre-etat]', 'data-pl-offre-etat'));
-  dit((await pg.getAttribute('[data-pl-offre="gratuit"]', 'data-pl-choisie')) === '1' && (await pg.locator('[data-pl-offre="gratuit"] [aria-pressed="true"]').count()) === 1, `${etq} Gratuit coché par défaut (sans carte)`);
+  // (21 déc., décision de Julien) UN dessin : l'étape rend le composant des offres de l'Abonnement (tuiles, une carte par offre).
+  dit((await pg.locator('[data-pn-etape="offre"] [data-offres-vtools]').count()) === 1 && (await pg.locator('[data-pn-etape="offre"] [data-tuile]').count()) === 3
+    && (await pg.locator('[data-pn-etape="offre"] [data-offre="pro"][data-recommandee]').count()) === 1, `${etq} le composant des offres de l'Abonnement, « Recommandé » sur Tout VRM`);
+  dit((await pg.locator('[data-pn-etape="offre"] .dm-corps [data-n-famille="rangee"], [data-pn-etape="offre"] .dm-corps .n-groupe').count()) === 0, `${etq} aucune liste ni capsule à elle (« Ce que VRM voit » replié dans le composant)`);
+  dit(await attendre(pg, async () => (await pg.locator('[data-offre-actuelle]').count()) === 1 && (await pg.locator('[data-offre="gratuit"] [data-offre-actuelle]').count()) === 1, 8000), `${etq} « Ton offre actuelle » marquée UNE fois, sur Gratuit`);
+  dit((await pg.getAttribute('[data-tuile="gratuit"]', 'aria-checked')) === 'true' && (await pg.locator('[data-offre="gratuit"][data-offre-choisie]').count()) === 1, `${etq} Gratuit coché par défaut (sans carte)`);
+  dit((await pg.locator('[data-pn-etape="offre"] [data-vf-plein]').count()) === 0, `${etq} le composant ne pose aucun plein : le seul est « Continuer en Gratuit »`);
   dit(/Gratuit/.test(await pg.locator('[data-pn-plein]').innerText()), `${etq} le plein : « Continuer en Gratuit »`);
   await juger(pg, etq, 'offre', tel); await shot(pg, `o-${W}${sombre ? '-sombre' : ''}-1-offre`);
-  await pg.click('[data-pl-offre="extension"]');
+  await pg.click('[data-tuile="extension"]');
   const lib = await pg.locator('[data-pn-plein]').innerText();
   dit(/Extension/.test(lib), `${etq} Extension cochée ⇒ « Choisir Extension »`, lib);
   await pg.click('[data-pn-plein]');
@@ -215,7 +224,8 @@ async function partieOffre(nav, W, sombre) {
   base.abo = { status: 200, corps: { ok: true, proprietaire: false, plan: 'extension', actif: true } };
   await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:parcours-nouveau', { detail: 'offre' })));
   dit(await attendre(pg, async () => (await pg.getAttribute('[data-pl-offre-etat]', 'data-pl-offre-etat')) === 'fait', 20000), `${etq} l'abonnement vu par le serveur ⇒ l'étape est faite`, await pg.getAttribute('[data-pl-offre-etat]', 'data-pl-offre-etat').catch(() => null));
-  dit(await pg.getAttribute('[data-pl-offre-etat]', 'data-pl-offre-actuelle').catch(() => null) === 'extension', `${etq} « Ton offre aujourd'hui : Extension »`);
+  dit(await pg.getAttribute('[data-pl-offre-etat]', 'data-pl-offre-actuelle').catch(() => null) === 'extension'
+    && (await pg.locator('[data-offre="extension"] [data-offre-actuelle]').count()) === 1 && (await pg.locator('[data-offre-actuelle]').count()) === 1, `${etq} « Ton offre actuelle » passe sur Extension`);
   await shot(pg, `o-${W}${sombre ? '-sombre' : ''}-3-offre-faite`);
   await pg.click('[data-pn-plein]');
   dit(await attendre(pg, async () => (await etape(pg)) === 'extension', 6000), `${etq} « Continuer » pousse l'extension (3 sur 4)`);

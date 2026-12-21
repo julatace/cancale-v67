@@ -42,6 +42,7 @@ const MUTATIONS = [
   ['route au nom du corps', 'api/compte.js', "const r = reponseLiberation(await libererPlace(u.id, compte));", "const r = reponseLiberation(await libererPlace(corps.owner || u.id, compte));"],
   ['l’étape offre redessine sa propre liste', 'src/parcoursNouveau/Demarrage.jsx', "      <ChoixForfait x={abo && typeof abo === 'object' ? abo : null} choix={choix} onChoix={setChoix} actuelle={actuelle} geste={geste}", "      <Groupe>{['gratuit', 'extension', 'pro'].map((o) => <Rangee key={o} titre={o} onClick={() => setChoix(o)}/>)}</Groupe><ChoixForfait x={null} choix={choix} onChoix={setChoix} actuelle={actuelle} geste={geste}"],
   ['« pas su » marqué comme offre actuelle', 'src/parcoursNouveau/Demarrage.jsx', "const actuelle = offre.etat === 'fait' || offre.etat === 'afaire' || offre.etat === 'attente' ? (offre.actuelle || null) : null;", "const actuelle = offre.actuelle || 'gratuit';"],
+  ['étiquetage du parcours : « qui » sans geste', 'src/etiquetage/EtiquetageReglage.jsx', "onClick={() => appliquer({ qui: 'vrm' })}", "onClick={onNumeros}"],
   ['libérer sans confirmation', 'src/abonnement/PlacesComptes.jsx', "    if (!ok) return;\n    setOccupe(p.compte);", "    setOccupe(p.compte);"],
 ];
 if (process.argv.includes('--prouve')) {
@@ -154,6 +155,9 @@ const charger = async (f) => { try { return await import(pathToFileURL(path.join
   dit(/^import \{ ChoixForfait \} from '\.\.\/abonnement\/ChoixForfait\.jsx'/m.test(lire('src/parcoursNouveau/Demarrage.jsx')) && /<ChoixForfait /.test(pageOffre), 'l’étape offre REND le composant des offres (ChoixForfait), le même que l’Abonnement');
   dit(!/OFFRES_PARCOURS\.map|OFFRES_VENDUES\.map|<Rangee|<Groupe|PRIX_OFFRES_CENTIMES/.test(pageOffre), 'aucune liste d’offres à elle (ni rangées, ni prix recopiés)');
   dit(/actuelle=\{actuelle\}/.test(pageOffre) && /offre\.etat === 'fait' \|\| offre\.etat === 'afaire' \|\| offre\.etat === 'attente' \? \(offre\.actuelle/.test(pageOffre), 'l’offre lue par le serveur est une MARQUE sur sa carte, jamais sur « pas su »');
+  // L'étiquetage du parcours : « Qui numérote ? » se CHOISIT ici (sans lien vers Numéros, la rangée ne menait nulle part).
+  const etqR = lire('src/etiquetage/EtiquetageReglage.jsx');
+  dit(/\{onNumeros \? \(/.test(etqR) && /'data-etiquetage-choix': 'qui:vrm'/.test(etqR) && /'data-etiquetage-choix': 'qui:moi'/.test(etqR) && /onClick=\{\(\) => appliquer\(\{ qui: 'vrm' \}\)\}/.test(etqR), 'étiquetage sans lien vers Numéros : les deux choix « qui » sont posés sur place');
   const cf = sansCommentaires(lire('src/abonnement/ChoixForfait.jsx'));
   dit(/\{actuelle === cle \? <p className="vf-actuelle" data-offre-actuelle="">\{tr\('forfait\.actuelle'\)\}<\/p> : null\}/.test(cf), '« Ton offre actuelle » est rendue par le composant');
   dit(/data-pl-donnees/.test(dem) && /DonneesEnDirect d=\{donnees\}/.test(dem), 'les données qui arrivent sont montrées sur l’étape Vinted');

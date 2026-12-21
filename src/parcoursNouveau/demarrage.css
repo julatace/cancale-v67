@@ -103,3 +103,7 @@
   .pl-pouls.is-actif { background: var(--n-encre-2); animation: pl-respire 1.4s ease-in-out infinite; }
   @keyframes pl-respire { 0%, 100% { opacity: .35; transform: scale(.8); } 50% { opacity: 1; transform: scale(1); } }
   @media (prefers-reduced-motion: reduce) { .pl-pouls.is-actif { animation: none; opacity: .7; } }
+  /* (21 déc., premier lancement) L'étape offre rend le composant des offres de l'Abonnement (ChoixForfait) : dans la marge de
+     16 px au téléphone ; à l'ordinateur la colonne s'élargit pour ses trois cartes côte à côte (le plein du bas garde la sienne). */
+  .dm-corps .pl-offre { padding-inline: 16px; box-sizing: border-box; }
+  @media (min-width: 1024px) { .dm[data-pn-etape="offre"] .dm-corps .dm-colonne { max-width: 1120px; } }
