@@ -47,6 +47,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'achats-ou-va', date: '2026-12-20', titre: 'Où arrive chaque achat en route', phrase: 'Transporteur, point et son type ; la date limite en couleur.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., achats-retrait) Julien : « ça ne met pas le bon endroit ni le bon code de retrait » (colis réacheminé consigne → agence).
   { id: 'retrait-reachemine', date: '2026-12-20', titre: 'Colis réacheminé : le bon point', phrase: 'La carte dit l’ancien point et le bon geste.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (20 déc., repub-reconnu-20dec, ext. 5.735 `marquesrelevees`) Julien : « ça n'a pas reconnu l'ancienne annonce … ça m'a pas dit de la supprimer ».
+  { id: 'repub-reconnu-seul', date: '2026-12-20', titre: 'Republiée : reconnue sans naviguer', phrase: 'Le filigrane lu, son N° repris, l’ancienne signalée.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (20 déc., repub-description) Julien : « la description, VRM ne me l'a pas donnée » — fiche de sa page, puis coffre ; absente ⇒ dit.
   { id: 'repub-description', date: '2026-12-20', titre: 'Republier à la main : ta description', phrase: 'Un bouton la copie ; inconnue, VRM le dit.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (20 déc., catalogue-vinted) docs/passation/2026-12-20-catalogue-vinted.md : marques, champs de chaque catégorie, ids pour publier seul.

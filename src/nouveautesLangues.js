@@ -96,6 +96,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti: una lista, un acquisto fuori piattaforma guidato', 'Logo Kops, gli stessi pulsanti e un foglio in sei passi.'],
     de: ['Einkäufe: eine Liste, ein geführter Einkauf außerhalb', 'Kops-Logo, gleiche Tasten und ein Blatt in sechs Schritten.'],
   },
+  'repub-reconnu-seul': {
+    en: ['Republished: recognised without browsing', 'Watermark read, its number kept, the old one flagged.'],
+    es: ['Republicado: reconocido sin navegar', 'Marca leída, su número recuperado, el antiguo señalado.'],
+    it: ['Ripubblicato: riconosciuto senza navigare', 'Filigrana letta, il suo numero ripreso, il vecchio segnalato.'],
+    de: ['Neu eingestellt: erkannt ohne Surfen', 'Wasserzeichen gelesen, Nummer übernommen, alte gemeldet.'],
+  },
   'orion-code-mail': {
     en: ['iPhone: the extension signs in by code', 'Your e-mail, the code you get: no other tab.'],
     es: ['iPhone: la extensión se conecta con código', 'Tu correo, el código recibido: ninguna otra pestaña.'],
