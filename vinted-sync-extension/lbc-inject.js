@@ -1525,6 +1525,9 @@
     let adresse = '';
     if (d.quoi === 'profil' && RE_UUID_LBC.test(String(d.uuid || ''))) adresse = `https://api.leboncoin.fr/api/user-card/v2/${String(d.uuid).toLowerCase()}/infos`;
     else if (d.quoi === 'conversations') adresse = 'https://api.leboncoin.fr/api/messaging-items-api/v3/conversations';
+    // (21 déc., <lbc-tx-fond-regle> du fond) SON portefeuille, à l'adresse que SA page « Mon portefeuille » a demandée (forme
+    // relevée le 23 nov. : { available, incoming }, deux nombres) — au nom du compte de CE document seulement.
+    else if (d.quoi === 'portefeuille') adresse = 'https://api.leboncoin.fr/api/ewallet-account-public-api/v1/ewallet';
     // 5.640 (`lbcrepubseul`) : la PAGE d'UNE de ses annonces (son identifiant seul), pour en prendre la copie avant de la republier.
     else if (d.quoi === 'annonce' && /^\d{6,12}$/.test(String(d.uuid || ''))) adresse = 'https://www.leboncoin.fr/ad/x/' + String(d.uuid);
     // 5.662 (`lbcgrille`) : la GRILLE du dépôt que Leboncoin sert pour UNE catégorie (son identifiant en chiffres), à l'adresse
@@ -1542,6 +1545,7 @@
       if (d.quoi === 'grille') return texte.length <= 600000 ? fin({ statut, quoi: 'grille', grille: texte, moi }) : fin({ statut, erreur: 'trop-long' });
       let o = null; try { o = JSON.parse(texte); } catch (_) { return fin({ statut, erreur: 'format' }); }
       if (d.quoi === 'profil') { const c = carteProfilLbc(o); posterAvatarLbc(String(d.uuid), o && o.profile_picture, moi); return fin({ statut, quoi: 'profil', uuid: String(d.uuid).toLowerCase(), overall: c.overall, n: c.n, forme: c.forme, moi }); }
+      if (d.quoi === 'portefeuille') { const ok = o && typeof o === 'object' && !Array.isArray(o) && typeof o.available === 'number' && isFinite(o.available) && typeof o.incoming === 'number' && isFinite(o.incoming); return fin(ok ? { statut, quoi: 'portefeuille', available: o.available, incoming: o.incoming, moi } : { statut, quoi: 'portefeuille', erreur: 'forme', forme: formeLbc(o), moi }); }
       const convs = convsLbc(o);
       return fin(convs ? { statut, quoi: 'conversations', convs, moi } : { statut, quoi: 'conversations', erreur: 'forme', forme: formeLbc(o), moi });
     } finally { lectureLbcEnCours = false; }

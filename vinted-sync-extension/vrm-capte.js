@@ -58,6 +58,11 @@
     rel_pasRelie: { fr: "N° pas encore relié", en: "No. not linked yet", es: "N.º aún no vinculado", it: "N. non ancora collegato", de: "Nr. noch nicht verknüpft" },
     rel_recharger: { fr: "Recharge la page pour confirmer", en: "Reload the page to confirm", es: "Recarga la página para confirmar", it: "Ricarica la pagina per confermare", de: "Lade die Seite neu, um zu bestätigen" },
     rel_maj: { fr: "Mets l'extension à jour", en: "Update the extension", es: "Actualiza la extensión", it: "Aggiorna l'estensione", de: "Aktualisiere die Erweiterung" },
+    // 21 déc. (<lbc-tx-fond-regle> du fond) : une transaction Leboncoin relue seule, nommée (le titre reste dans ce navigateur).
+    txlbc_vente: { fr: '1 nouvelle vente Leboncoin : {titre}, {e} €', en: '1 new Leboncoin sale: {titre}, €{e}', es: '1 venta nueva en Leboncoin: {titre}, {e} €', it: '1 nuova vendita Leboncoin: {titre}, {e} €', de: '1 neuer Leboncoin-Verkauf: {titre}, {e} €' },
+    txlbc_vente_0: { fr: '1 nouvelle vente Leboncoin : {titre}', en: '1 new Leboncoin sale: {titre}', es: '1 venta nueva en Leboncoin: {titre}', it: '1 nuova vendita Leboncoin: {titre}', de: '1 neuer Leboncoin-Verkauf: {titre}' },
+    txlbc_bordereau: { fr: 'Bordereau prêt : {titre}', en: 'Label ready: {titre}', es: 'Etiqueta lista: {titre}', it: 'Etichetta pronta: {titre}', de: 'Etikett bereit: {titre}' },
+    txlbc_achat: { fr: 'Nouvel achat Leboncoin : {titre}', en: 'New Leboncoin purchase: {titre}', es: 'Compra nueva en Leboncoin: {titre}', it: 'Nuovo acquisto Leboncoin: {titre}', de: 'Neuer Leboncoin-Kauf: {titre}' },
     recharger_b: { fr: 'Recharger', en: 'Reload', es: 'Recargar', it: 'Ricarica', de: 'Neu laden' },
     ancienne_b: { fr: 'Voir l’ancienne', en: 'See the old one', es: 'Ver el antiguo', it: 'Vedi il vecchio', de: 'Alte ansehen' },
     bord_garde: { fr: 'Bordereau pas encore envoyé · je réessaie seul', en: 'Label not sent yet · retrying on my own', es: 'Etiqueta aún no enviada · reintento solo', it: 'Etichetta non ancora inviata · riprovo da solo', de: 'Etikett noch nicht gesendet · ich versuche es selbst' },
@@ -585,12 +590,24 @@
   function lireDits(liste) {
     const faire = (l) => {
       if (document.visibilityState !== 'visible' || !Array.isArray(l) || !ici || !ici.site || reglage === 'non') return;
-      for (const d of [...l.filter((x) => x && x.quoi !== 'reconnu').slice(-3), ...l.filter((x) => x && x.quoi === 'reconnu' && x.issue === 'ancienne').slice(-5), ...l.filter((x) => x && x.quoi === 'reconnu' && x.issue !== 'ancienne').slice(-3)]) {
+      for (const d of [...l.filter((x) => x && x.quoi !== 'reconnu' && x.quoi !== 'txlbc').slice(-3), ...l.filter((x) => x && x.quoi === 'txlbc').slice(-3), ...l.filter((x) => x && x.quoi === 'reconnu' && x.issue === 'ancienne').slice(-5), ...l.filter((x) => x && x.quoi === 'reconnu' && x.issue !== 'ancienne').slice(-3)]) {
         // 5.667 (`reconnurepub`) : « N° 12 reconnu » et « l'ancienne est encore en ligne » vivent 30 min (le fond les borne aussi).
         const reconnu = !!(d && d.quoi === 'reconnu' && d.p === 'vinted');
-        if (!d || !d.id || DITS_VUS.has(d.id) || !(d.quoi === 'bordereau' || reconnu) || d.p !== ici.site || !(Date.now() - Number(d.at || 0) < (reconnu ? 30 * 60000 : 120000))) continue;
-        if (d.p !== 'ebay' && String(d.compte || '') !== String(ici.compte || '')) continue;
+        const txlbc = !!(d && d.quoi === 'txlbc' && d.p === 'leboncoin');
+        if (!d || !d.id || DITS_VUS.has(d.id) || !(d.quoi === 'bordereau' || reconnu || txlbc) || d.p !== ici.site || !(Date.now() - Number(d.at || 0) < (reconnu || txlbc ? 30 * 60000 : 120000))) continue;
+        if (d.p !== 'ebay' && (txlbc ? cleCompteLu(d.compte) !== cleCompteLu(ici.compte) : String(d.compte || '') !== String(ici.compte || ''))) continue;
         DITS_VUS.add(d.id);
+        if (txlbc) {
+          // Dite ici : retirée de la file (aucun autre onglet ne la redit). « Seulement les ventes » ⇒ ventes et bordereaux.
+          if (reglage === 'ventes' && d.issue === 'achat') continue;
+          try { chrome.storage.local.get('vrmRobotDits', (g) => { void chrome.runtime.lastError; const x = g && Array.isArray(g.vrmRobotDits) ? g.vrmRobotDits : []; chrome.storage.local.set({ vrmRobotDits: x.filter((y) => !(y && y.id === d.id)) }, () => { void chrome.runtime.lastError; }); }); } catch (_) {}
+          const titre = String(d.titre || '').slice(0, 60) || '—';
+          const ct = Number(d.ct), e = Number.isSafeInteger(ct) && ct > 0 ? (ct % 100 ? (ct / 100).toFixed(2) : String(ct / 100)) : '';
+          const cle = d.issue === 'vente' ? (e ? 'txlbc_vente' : 'txlbc_vente_0') : d.issue === 'bordereau' ? 'txlbc_bordereau' : 'txlbc_achat';
+          coin.setAttribute('data-txlbc', d.issue + ':' + String(d.tx || ''));
+          dire([{ texte: T(cle, { titre, e: langue() === 'en' ? e : e.replace('.', ',') }), coche: d.issue !== 'achat', humeur: 'content', ms: 4200 }]);
+          continue;
+        }
         const num = /^[A-Za-z]{0,3}\d{1,7}$/.test(String(d.num || '')) ? String(d.num) : '';
         if (reconnu) {
           if (!num) continue;
