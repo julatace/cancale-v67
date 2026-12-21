@@ -11,6 +11,7 @@ import frATV from '../../src/i18n/langues/fr/atelierVente.js';
 import frAP from '../../src/i18n/langues/fr/avantPublier.js';
 import frEgalite from '../../src/i18n/langues/fr/egalite.js';   // (20 déc.) les mots des rangées (?rangees=1)
 import frVisuel from '../../src/i18n/langues/fr/visuelAnnonces.js';
+import frEbayParite from '../../src/i18n/langues/fr/ebayParite.js';   // (21 déc.) eBay « Supprimer » : la confirmation de terminerSurEbay
 import { poserIcone } from '../../src/natif/index.js';
 import { Ile } from '../../src/natif/Ile.jsx';
 import { annoncerReconnus } from '../../src/reconnu/annoncer.js';
@@ -19,7 +20,7 @@ import '../../src/natif/jetons.css';
 import '../../src/natif/ecrans/annonces.css';
 import '../../src/natif/v4-annonces.css';   // (20 déc.) les rangées de ?rangees=1
 
-ajouterSourceApp(frNatif); ajouterSourceApp(frATV); ajouterSourceApp(frAP); ajouterSourceApp(frEgalite); ajouterSourceApp(frVisuel);
+ajouterSourceApp(frNatif); ajouterSourceApp(frATV); ajouterSourceApp(frAP); ajouterSourceApp(frEgalite); ajouterSourceApp(frVisuel); ajouterSourceApp(frEbayParite);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
 poserIcone(Icon);
@@ -37,6 +38,9 @@ const M = {
   // (20 déc.) « Supprimer » l'ancienne : SA confirmation (le banc dit oui et la note), le toast noté.
   askConfirm: async (o) => { (window.__confirmations = window.__confirmations || []).push(o); return window.__confirmeNon ? false : true; },
   toast: (t) => { (window.__toasts = window.__toasts || []).push(String(t)); },
+  // (21 déc.) eBay « Supprimer » : la route serveur de l'app (`appelEbay`), INVENTÉE ici — chaque appel noté, rien ne part.
+  appelEbay: async (c) => { (window.__appelsEbay = window.__appelsEbay || []).push(c); return { code: 200, j: { ok: true } }; },
+  corpsCompteEbay: (ref) => (ref && ref !== 'principal' ? { compte: String(ref) } : {}),
 };
 window.__ouvertures = [];
 window.addEventListener(EVT_ATELIER_VENTE, (e) => window.__ouvertures.push(e.detail));
