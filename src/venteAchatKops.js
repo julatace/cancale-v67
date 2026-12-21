@@ -5,7 +5,7 @@
 // Un achat lu sur Kops (ligne `harvest_{compte VRM}_achats_tiers_t3`, src/kopsCapte.js) est un achat à part entière dans
 // « Relier un achat » (src/relier/FeuilleRelier.jsx), à côté des achats Vinted, marqué « Kops ». Ce module dit :
 //   · `liensKopsDeLignes` — les liens « cet achat Kops = cet achat Vinted » posés par SON toucher dans l'onglet Achats de
-//     l'extension (5.745.0, `vrmAchatsLiens`, recopiés dans `harvest_{compte VRM}_achats_liens`) : { clé Kops → n° de
+//     l'extension (5.747.0, `vrmAchatsLiens`, recopiés dans `harvest_{compte VRM}_achats_liens`) : { clé Kops → n° de
 //     transaction }. Lecture ratée ⇒ `null` (pas su : rien n'est fusionné de plus, rien n'est inventé) ;
 //   · `estKops` / `kopsSeul` — l'achat porte Kops (fusionné à un achat Vinted, ou seulement dans Kops) ;
 //   · `montantKops` — le montant PAYÉ lu dans Kops pour CET achat (la règle du reçu importé, `ventilationImport`) ; un montant
