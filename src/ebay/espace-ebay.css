@@ -657,3 +657,5 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
 /* (20 déc., coordinateur) Dans les cases eBay, l'unité et la ligne d'info vont à la ligne au lieu d'être coupées en « … »
    (« Au moins · 2 annonces sur 3 lues », « à venir, gardé par eBay ») : un chiffre partiel DIT sa couverture en entier. */
 @layer vrm-v3 { html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case .vrm-esc-unite, html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case .vrm-esc-info { white-space: normal !important; height: auto !important; min-height: 17px !important; text-overflow: clip !important; overflow: visible !important; overflow-wrap: anywhere !important; } }
+/* (20 déc.) …et la case grandit avec son texte au lieu de le rogner (le carré reste le minimum : `aspect-ratio` + `min-height: fit-content`). */
+@media (max-width: 699px) { @layer vrm-v3 { html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case { min-height: fit-content !important; } } }
