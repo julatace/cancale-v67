@@ -2485,6 +2485,33 @@ function vrmVerifVisible(sel) {
   .carte .rs8-g { display: flex; gap: 8px; }
   .carte .rs8-g .vu-btn { width: auto; flex: none; min-height: 44px; padding: 0 16px; border-radius: 12px !important; }
   @media (max-width: 560px) { .carte .rs8-a { grid-template-columns: 48px minmax(0, 1fr); } .carte .rs8-g { grid-column: 1 / -1; } .carte .rs8-g .vu-btn { flex: 1 1 0; } }
+  /* 21 déc. — conseils de design (relevé @matteocourquin, docs/passation/2026-12-21-ext-offres.md) ; les règles de VRM gagnent.
+     Mouvement : entrée en ease-out (jamais linéaire), 150–250 ms, sortie plus courte ; un bouton s'enfonce (scale .97) à
+     l'appui ; les rangées d'une liste entrent décalées de 30 ms à la PREMIÈRE ouverture seulement (geste fréquent = sans
+     animation) ; un fil ouvert entre depuis le bas (8 px) ; mouvement réduit ⇒ rien ne bouge.
+     Vitesse perçue : rien sous 300 ms, puis un squelette À LA FORME du fil (jamais un tourniquet seul).
+     Typographie : titres d'article sur 2 lignes au plus, texte courant équilibré, chiffres en tabular-nums seulement. */
+  .carte .vu-btn, .carte .rs8-g .vu-btn, .carte .msg8 .rang.msg8-r { transition: transform 160ms cubic-bezier(.23, 1, .32, 1), background-color 160ms ease-out, opacity 160ms ease-out, color 160ms ease-out; }
+  .carte .vu-btn:active:not(:disabled), .carte .msg8 .rang.msg8-r:active { transform: scale(.97); }
+  .carte .msg8[data-msg8-entree] .gauche5 .rangs > li { animation: msg8-entre 220ms cubic-bezier(.23, 1, .32, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+  .carte .msg8 .msg8-f[data-msg8-ouvre] { animation: msg8-fil 220ms cubic-bezier(.23, 1, .32, 1) both; }
+  .carte .rs8[data-rs8-sort] { animation: rs8-sort 160ms ease-in both; }
+  @keyframes msg8-entre { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes msg8-fil { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes rs8-sort { to { opacity: 0; transform: scale(.98); } }
+  .carte .msg8 .msg8-sq { display: flex; flex-direction: column; gap: 6px; }
+  .carte .msg8 .msg8-sq i { display: block; height: 38px; border-radius: 18px 18px 18px 6px; background: var(--n-carte-2); animation: msg8-sq 1.2s ease-in-out infinite; }
+  .carte .msg8 .msg8-sq i:nth-child(1) { width: 58%; }
+  .carte .msg8 .msg8-sq i:nth-child(2) { width: 42%; align-self: flex-end; border-radius: 18px 18px 6px 18px; animation-delay: .15s; }
+  .carte .msg8 .msg8-sq i:nth-child(3) { width: 66%; animation-delay: .3s; }
+  @keyframes msg8-sq { 50% { opacity: .55; } }
+  .carte .msg8 .msg8-art b, .carte .rs8-t b { white-space: normal !important; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+  .carte .msg8 .msg8-f .bulle, .carte .rs8-h small { text-wrap: pretty; }
+  .carte .rs8-h b, .carte .msg8 .msg8-tq b { text-wrap: balance; letter-spacing: -.01em; }
+  @media (prefers-reduced-motion: reduce) {
+    .carte .vu-btn:active:not(:disabled), .carte .msg8 .rang.msg8-r:active { transform: none; }
+    .carte .msg8[data-msg8-entree] .gauche5 .rangs > li, .carte .msg8 .msg8-f[data-msg8-ouvre], .carte .rs8[data-rs8-sort], .carte .msg8 .msg8-sq i { animation: none; }
+  }
   .carte[data-grand] .afin7 { padding: 6px 12px !important; }
   .carte[data-grand] .afin7-l { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
   .carte[data-grand] .afin7-t { min-width: 0; font: 600 14px/20px var(--n-police); color: var(--n-encre); }
@@ -5822,7 +5849,7 @@ function vrmVerifVisible(sel) {
       suite(0);
     }); }
     // 21 déc. : « Non, laisser » — cet article ne revient plus (gardé par le fond, par annonce), sans confirmation.
-    R.querySelectorAll('[data-repub-laisser]').forEach((b) => b.addEventListener('click', () => { const id = String(b.getAttribute('data-repub-laisser') || ''); if (!id) return; repubLaisses6.add(id); repubAFinirEtat = null; rendre(); envoyer6({ action: 'repubLaisser', id }, () => chargerListes(true)); }));
+    R.querySelectorAll('[data-repub-laisser]').forEach((b) => b.addEventListener('click', () => { const id = String(b.getAttribute('data-repub-laisser') || ''); if (!id) return; const a8 = b.closest('.rs8-a'), seule = a8 && a8.parentElement && a8.parentElement.querySelectorAll('.rs8-a').length === 1; const el8 = seule ? b.closest('.rs8') : a8; if (el8) el8.setAttribute('data-rs8-sort', ''); repubLaisses6.add(id); repubAFinirEtat = null; setTimeout(rendre, el8 ? 160 : 0); envoyer6({ action: 'repubLaisser', id }, () => chargerListes(true)); }));
     R.querySelectorAll('[data-repub-reprendre]').forEach((b) => b.addEventListener('click', () => { if (geste6EnVol) return; envoyer6({ action: 'repubReprendre', id: b.getAttribute('data-repub-reprendre'), confirme: true }, (r) => { repubAFinirEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('rs_repris') : String((r && r.raison) || TU('ra_ko')) }; chargerListes(true); }); }));
     { const vr = R.querySelector('[data-atelier-verif-reprendre]'); if (vr) vr.addEventListener('click', () => envoyer6({ action: 'atelierVerifReprendre', confirme: true }, () => chargerListes(true))); }   // 5.437
     const aa = R.querySelector('[data-atelier-arreter]'); if (aa) aa.addEventListener('click', () => envoyer6({ action: 'atelierArreter' }, () => chargerListes(true)));
@@ -6768,6 +6795,8 @@ function vrmVerifVisible(sel) {
       + (f.data.ouverte ? '' : `<p class="note5" data-vc-pas-ouverte>${esc(TU('vc_pas_ouverte'))}</p>${ouvrir}`);
   }
   const filsV = {};
+  // 21 déc. (conseils de mouvement) : la liste entre décalée à la PREMIÈRE ouverture seulement ; un fil entre quand il CHANGE.
+  let msg8Entree = true, msg8DernConv = null, msg8Ouvre = false;
   // 21 déc. : la carte de l'article en tête du fil (« comme sur Vinted ») — photo, titre et prix lus (l'annonce par SON
   //    identifiant, jamais par le titre) ; rien de su ⇒ la seule vignette.
   function articleFil6(x) {
@@ -6784,7 +6813,12 @@ function vrmVerifVisible(sel) {
     const vide = { avant: '', apres: '', derniereMoi: false };
     if (!x || !/^[1-9]\d{0,19}$/.test(String(x.conv || ''))) return vide;
     const f = filsV[x.conv];
-    if (!f) { filsV[x.conv] = { charge: true }; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'filVintedCarte', conv: x.conv }, (r) => { void chrome.runtime.lastError; filsV[x.conv] = { ms: r && r.ok && Array.isArray(r.messages) ? r.messages : null, article: r && r.ok && r.article && /^\d{1,20}$/.test(String(r.article.id || '')) ? r.article : null }; rendre(); }); } catch (_) {} return vide; }
+    if (f && f.charge) {
+      // Vitesse perçue : rien sous 300 ms, puis un squelette à la forme du fil.
+      if (Date.now() - f.t0 < 300) { if (!f.relance) { f.relance = true; setTimeout(() => { if (filsV[x.conv] && filsV[x.conv].charge) rendre(); }, 320); } return vide; }
+      return { avant: '<div class="msg8-sq" data-fil-squelette aria-hidden="true"><i></i><i></i><i></i></div>', apres: '', derniereMoi: false };
+    }
+    if (!f) { filsV[x.conv] = { charge: true, t0: Date.now() }; setTimeout(() => { if (filsV[x.conv] && filsV[x.conv].charge) rendre(); }, 320); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'filVintedCarte', conv: x.conv }, (r) => { void chrome.runtime.lastError; filsV[x.conv] = { ms: r && r.ok && Array.isArray(r.messages) ? r.messages : null, article: r && r.ok && r.article && /^\d{1,20}$/.test(String(r.article.id || '')) ? r.article : null }; rendre(); }); } catch (_) {} return vide; }
     if (!Array.isArray(f.ms) || !f.ms.length) return vide;
     const ms = f.ms.slice(); const der = ms[ms.length - 1];
     const memeFin = der && String(der.texte || '').trim() === String(x.texte || '').trim();
@@ -6797,7 +6831,7 @@ function vrmVerifVisible(sel) {
   function convHtml(x, ici) {
     const vc = listes && listes.plateforme === 'vestiaire';
     // 21 déc. : l'en-tête d'un fil — avatar, pseudo, heure, la vignette de l'article ; le fil en bulles dessous.
-    return `<div class="conv5 msg8-f" data-conv-ouverte="${esc(x.conv)}"><div class="conv5-t msg8-t">${avatar6(x)}<span class="msg8-tq"><b>${esc(x.qui || '—')}</b><span>${esc(x.at ? depuis(x.at) : '')}</span></span></div>${articleFil6(x)}` + noteConvHtml(x)
+    return `<div class="conv5 msg8-f" data-conv-ouverte="${esc(x.conv)}"${msg8Ouvre ? ' data-msg8-ouvre' : ''}><div class="conv5-t msg8-t">${avatar6(x)}<span class="msg8-tq"><b>${esc(x.qui || '—')}</b><span>${esc(x.at ? depuis(x.at) : '')}</span></span></div>${articleFil6(x)}` + noteConvHtml(x)
       + (vc ? filVcHtml(x) : (() => {
         // 5.430 : la question de l'acheteur repérée par la règle des réponses rapides (sinon le dernier message), sa langue.
         const rr = rrParConv[x.conv] && rrParConv[x.conv].data, q = rr && rr.question ? String(rr.question) : '';
@@ -6869,18 +6903,20 @@ function vrmVerifVisible(sel) {
     // 5.412 : sur Vestiaire, la conversation que la PAGE montre (`/chat?id=…`) est choisie d'office — c'est d'elle que part l'envoi.
     if (!convChoisie && !LISTES && listes.plateforme === 'vestiaire') { try { const q = new URLSearchParams(location.search).get('id') || ''; if (q && m.liste.some((x) => x.conv === q)) convChoisie = q; } catch (_) {} }
     const choisie = vus.find((x) => x.conv === convChoisie) || null;
+    msg8Ouvre = !!choisie && choisie.conv !== msg8DernConv; msg8DernConv = choisie ? choisie.conv : null;
+    const entree8 = msg8Entree && !LISTES && vus.length > 0; if (entree8) msg8Entree = false;
     const outils = LISTES ? '' : triHtml(triOn, m) + `<div class="outils5"><input type="search" class="cherche5" data-msg-cherche placeholder="${esc(TU('m_chercher'))}" aria-label="${esc(TU('m_chercher'))}" value="${esc(msgCherche)}"></div>`;
-    const liste = `<ul class="rangs" data-messages="${vus.length}" data-defil="messages">${vus.map((x) => LISTES
+    const liste = `<ul class="rangs" data-messages="${vus.length}" data-defil="messages">${vus.map((x, i8) => LISTES
       ? `<li><a class="rang${x.nonlu ? ' nonlu' : ''}" data-conv="${esc(x.conv)}" href="${esc(ici + '/inbox/' + x.conv)}" target="_blank" rel="noopener">${vignette(x.photo)}<span class="mil"><span class="ti">${esc(x.qui || '—')}</span><span class="me">${esc(x.texte || '')}</span></span></a></li>`
       // 21 déc. (Julien : « les messages dans l'extension… c'est horrible ») : une rangée de messagerie — avatar, pseudo et
       //    heure sur une ligne, la dernière phrase dessous, la diode des non lus, la vignette de l'article à droite.
-      : `<li${x.conv === convChoisie ? ' data-ouverte' : ''}><button type="button" class="rang msg8-r${x.nonlu ? ' nonlu' : ''}" data-conv="${esc(x.conv)}" data-conv-b="${esc(x.conv)}" aria-pressed="${x.conv === convChoisie ? 'true' : 'false'}">${avatar6(x)}<span class="mil"><span class="msg8-l1"><span class="ti">${esc(x.qui || '—')}</span><time class="msg8-h">${esc(x.at ? depuis(x.at) : '')}</time></span><span class="msg8-l2"><span class="me">${esc(x.texte || '')}</span>${x.nonlu ? `<i class="pt5" aria-label="${esc(TU('m_non_lu'))}"></i>` : ''}</span>${triOn ? tcRaison(x.conv) : ''}</span>${x.photo ? `<img class="vig6" src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</button>${x.conv === convChoisie ? `<div class="conv5-sous">${convHtml(x, ici)}</div>` : ''}</li>`).join('')}</ul>`;
+      : `<li${x.conv === convChoisie ? ' data-ouverte' : ''}${entree8 && i8 < 12 ? ` style="--i:${i8}"` : ''}><button type="button" class="rang msg8-r${x.nonlu ? ' nonlu' : ''}" data-conv="${esc(x.conv)}" data-conv-b="${esc(x.conv)}" aria-pressed="${x.conv === convChoisie ? 'true' : 'false'}">${avatar6(x)}<span class="mil"><span class="msg8-l1"><span class="ti">${esc(x.qui || '—')}</span><time class="msg8-h">${esc(x.at ? depuis(x.at) : '')}</time></span><span class="msg8-l2"><span class="me">${esc(x.texte || '')}</span>${x.nonlu ? `<i class="pt5" aria-label="${esc(TU('m_non_lu'))}"></i>` : ''}</span>${triOn ? tcRaison(x.conv) : ''}</span>${x.photo ? `<img class="vig6" src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</button>${x.conv === convChoisie ? `<div class="conv5-sous">${convHtml(x, ici)}</div>` : ''}</li>`).join('')}</ul>`;
     const tete = `<div class="lu" data-messages-nonlus="${nl}">${esc(nl ? TU('m_nonlus', { n: nl }) : TU('m_tous_lus'))}${lu ? `<span class="lu-q"> · ${esc(TU('c_lu', { quand: lu }))}</span>` : ''}</div>`
       // 14 déc. (extension sobre) : le geste des fils pas lus, UNE fois (il était répété sur chaque rangée).
       + (triOn && tcEtat && tcEtat.par && vus.some((x) => { const c = tcEtat.par.get(String(x.conv)); return c && c.raison === 'pas-lu'; }) ? `<p class="note5 tc6-note" data-tc-pas-lu-note>${esc(TU('tc_pas_lu_note'))}</p>` : '');   // 5.574 : « lu il y a … » se tait au téléphone (« Mis à jour … » le dit sous le titre)
     if (LISTES) return tete + liste;
     const droite = `<div class="volet5" data-volet-conv="${choisie ? esc(choisie.conv) : ''}">${choisie ? convHtml(choisie, ici) : `<div class="vide5"><b>${esc(TU('m_choisir'))}</b><span>${esc(TU('m_choisir_note'))}</span></div>`}</div>`;
-    return `${carte.hasAttribute('data-grand') && !LISTES ? offresLbcHtml() + offresVcHtml() : ''}${convOuverteHtml()}<div class="deux5 msg8" data-msg8><div class="gauche5">${outils}${tete}${vus.length ? liste : `<div class="val gris" data-messages-filtre="0">${esc(TU('m_aucun_filtre'))}</div>`}</div>${droite}</div>`;
+    return `${carte.hasAttribute('data-grand') && !LISTES ? offresLbcHtml() + offresVcHtml() : ''}${convOuverteHtml()}<div class="deux5 msg8" data-msg8${entree8 ? ' data-msg8-entree' : ''}><div class="gauche5">${outils}${tete}${vus.length ? liste : `<div class="val gris" data-messages-filtre="0">${esc(TU('m_aucun_filtre'))}</div>`}</div>${droite}</div>`;
   }
   // ══ 5.409 — AUTOMATISATIONS (capture « Automatisations » de Vintex) : l'état LU de ses vrais réglages — messages
   //    aux favoris (versions tirées au hasard, rythme, mode automatique et ses délais), offres auto (prix mini posés),
