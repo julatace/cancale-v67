@@ -204,6 +204,8 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       await essaie(`offres ${etat} ${largeur}${sombre ? ' sombre' : ''}`, async () => {
         const { ctx, pg, erreurs } = await ouvrir(nav, { abo: ETATS[etat], tab: 'settings', largeur, sombre });
         await pg.waitForSelector('[data-offres]', { timeout: 12000 }).catch(() => {});
+        // (20 déc., vitrine) Les quotas du Gratuit sont sous « Pourquoi ? » de la rangée Gratuit : on l'ouvre pour les lire.
+        if (etat === 'gratuit') { await pg.locator('[data-gratuit-pourquoi]').first().click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(300); }
         const o = await pg.evaluate(() => {
           const g = document.querySelector('[data-offres]'); if (!g) return null;
           const c = (k) => g.querySelector(`[data-offre="${k}"]`);
@@ -217,24 +219,42 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
             range: rs.every(Boolean) && rs.every((r) => r.width >= 200 && r.right <= g.getBoundingClientRect().right + 1) && rs.every((r, i) => rs.every((q, k) => k === i || r.bottom <= q.top + 1 || q.bottom <= r.top + 1 || r.right <= q.left + 1 || q.right <= r.left + 1)),
             deborde: document.documentElement.scrollWidth - window.innerWidth, achats: !!g.querySelector('[data-achats-illimites]'),
             gratuite: !!document.querySelector('[data-offre-gratuite]'), essai: !!document.querySelector('[data-essai-sans-carte]'), essaiPhrase: (document.querySelector('[data-essai-phrase]') || {}).innerText || '',
-            places: (document.querySelector('[data-places-lancement]') || { getAttribute: () => null }).getAttribute('data-places-lancement'), q };
+            places: (document.querySelector('[data-places-lancement]') || { getAttribute: () => null }).getAttribute('data-places-lancement'), q,
+            // (20 déc., vitrine — « c'est immense ») La densité : chaque rangée d'offre ≤ 84 px (sans son corps), le prix ≤ 22 px,
+            // la liste des quatre offres tient sur un écran de téléphone ; la valeur d'abord ; UN seul bouton plein.
+            hRangees: [...g.querySelectorAll('[data-offre], [data-offre-gratuite]')].map((e) => { const corps = e.querySelector('.vrm-plan-offre-corps'); return Math.round(e.getBoundingClientRect().height - (corps ? corps.getBoundingClientRect().height + 10 : 0)); }),
+            taillePrix: Math.max(...[...g.querySelectorAll('.vrm-plan-montant')].map((e) => parseFloat(getComputedStyle(e).fontSize) || 99)),
+            hListe: Math.round(g.getBoundingClientRect().height), largeurListe: Math.round(g.getBoundingClientRect().width),
+            heros: !!document.querySelector('[data-vitrine-heros]'), atouts: document.querySelectorAll('[data-vitrine-heros] [data-atout]').length,
+            pleins: [...document.querySelectorAll('[data-abonnement] [data-vrm-variante="primaire"]')].filter((b) => b.getClientRects().length).length,
+            reco: (g.querySelector('[data-plus-choisi]') || { closest: () => null }).closest('[data-offre]')?.getAttribute('data-offre') || null,
+            libre: (document.querySelector('[data-essai-phrase="libre"]') || {}).innerText || '',
+            boutonEssai: (document.querySelector('[data-essai-sans-carte]') || {}).innerText || '' };
         });
         const nom = `${etat} ${largeur}${sombre ? ' sombre' : ''}`;
-        dit(o && o.ext === '1000' && o.solo === '1500' && o.pro === '2000' && /10,00\s€/.test(o.textes) && /15,00\s€/.test(o.textes) && /20,00\s€/.test(o.textes) && erreurs.length === 0,
-          `${nom} : Extension 10,00 € · Une plateforme 15,00 € · Toutes 20,00 €`, JSON.stringify(o && { e: o.ext, s: o.solo, p: o.pro, err: erreurs.join('|') }));
+        dit(o && o.ext === '1000' && o.solo === '1500' && o.pro === '2000' && /10(,00)?\s€/.test(o.textes) && /15(,00)?\s€/.test(o.textes) && /20(,00)?\s€/.test(o.textes) && erreurs.length === 0,
+          `${nom} : Extension 10 € · Une plateforme 15 € · Toutes 20 €`, JSON.stringify(o && { e: o.ext, s: o.solo, p: o.pro, err: erreurs.join('|') }));
         if (etat === 'soloVinted') dit(o && o.ton && o.ton.offre === 'solo' && o.coche && o.coche.plateforme === 'vinted', '  « ton offre » sur Une plateforme, Vinted coché', JSON.stringify(o && { ton: o.ton, coche: o.coche }));
         else if (etat === 'extension') dit(o && o.ton && o.ton.offre === 'extension' && !o.gratuite && !o.essai, '  « ton offre » sur Extension ; ni ligne du Gratuit ni essai', JSON.stringify(o && { ton: o.ton, g: o.gratuite, e: o.essai }));
         else {
           dit(o && o.pfs === 4 && !o.coche && o.gratuite, '  sans abonnement : la ligne du Gratuit ; Une plateforme propose les quatre plateformes, rien coché', JSON.stringify(o && { pfs: o.pfs, coche: o.coche, g: o.gratuite }));
-          dit(o && o.essai && /sans carte/i.test(o.essaiPhrase) && o.places === '37', '  l’essai de 3 jours sans carte, et « Plus que 37 places »', JSON.stringify(o && { e: o.essai, ph: o.essaiPhrase.slice(0, 120), places: o.places }));
+          // Abonnement pas encore exigé (« sans ») : « VRM est gratuit pour l'instant », aucun mot ni bouton d'essai ; exigé
+          // (Gratuit) : l'essai, sa durée du SERVEUR sur le bouton, « sans carte ».
+          if (etat === 'sans') dit(o && !o.essai && /gratuit pour l’instant/i.test(o.libre) && !/essai|jours gratuits/i.test(o.libre) && o.places === '37', '  pas encore exigé : « VRM est gratuit pour l’instant », aucun essai proposé ; « plus que 37 places »', JSON.stringify(o && { e: o.essai, libre: o.libre, places: o.places }));
+          else dit(o && o.essai && /sans carte/i.test(o.essaiPhrase) && /3 jours/.test(o.boutonEssai) && !o.libre && o.places === '37', '  l’essai de 3 jours sans carte (la durée du serveur sur le bouton), et « plus que 37 places »', JSON.stringify(o && { e: o.essai, b: o.boutonEssai, ph: o.essaiPhrase.slice(0, 120), places: o.places }));
+          dit(o && o.heros && o.atouts === 3 && o.reco === 'solo', '  la valeur d’abord (une phrase, trois atouts) ; « Le plus choisi » sur Une plateforme', JSON.stringify(o && { h: o.heros, a: o.atouts, r: o.reco }));
         }
         if (etat === 'gratuit') {
           const q = Object.fromEntries((o ? o.q : []).map((l) => [l.a, l]));
           dit(q.republication && q.republication.u === '3' && /3\s*\/\s*5/.test(q.republication.t) && !q.republication.plein && q.achat && q.achat.plein && q.favori && q.favori.u === 'pas-su' && /—/.test(q.favori.t),
             '  quotas du Gratuit : « 3/5 ce mois-ci », plein marqué, « — » quand le serveur n’a pas compté', JSON.stringify(o && o.q));
         } else dit(o && o.q.length === 0, '  aucune ligne de quota hors Gratuit', JSON.stringify(o && o.q));
-        dit(o && o.range && o.deborde <= 0, `  ${largeur} : les trois cartes entières, sans chevauchement, rien ne déborde`, String(o && o.deborde));
-        await pg.locator('[data-offres]').scrollIntoViewIfNeeded().catch(() => {});
+        dit(o && o.range && o.deborde <= 0, `  ${largeur} : les offres entières, sans chevauchement, rien ne déborde`, String(o && o.deborde));
+        dit(o && o.hRangees.length >= 3 && o.hRangees.every((h) => h >= 56 && h <= 84) && o.taillePrix <= 22 && o.largeurListe <= 562 && (largeur > 600 || o.hListe <= (etat === 'gratuit' ? 520 : 420)),
+          `  ${largeur} : liste compacte (rangées 56–84 px, prix ≤ 22 px, ≤ 560 px de large, les offres tiennent sur un écran)`, JSON.stringify(o && { h: o.hRangees, p: o.taillePrix, l: o.largeurListe, hl: o.hListe }));
+        if (etat === 'sans' || etat === 'gratuit') dit(o && o.pleins === 1, '  un seul bouton plein', String(o && o.pleins));
+        // La vitrine depuis son haut (la phrase et les atouts), sinon la liste.
+        await pg.evaluate(() => { const h = document.querySelector('[data-vitrine-heros]') || document.querySelector('[data-offres]'); if (h) h.scrollIntoView({ block: 'start' }); });
         await pg.waitForTimeout(300);
         await capture(pg, `offres-${etat}-${largeur}${sombre ? '-sombre' : '-clair'}`);
         if (etat === 'gratuit') { await pg.locator('[data-quotas-gratuit]').scrollIntoViewIfNeeded().catch(() => {}); await pg.waitForTimeout(300); await capture(pg, `quotas-gratuit-${largeur}${sombre ? '-sombre' : '-clair'}`); }
