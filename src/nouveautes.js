@@ -53,6 +53,8 @@ export const NOUVEAUTES = Object.freeze([
   // (20 déc., offres 10/15/20 — remplace « Solo 20 €, Pro 25 € » du 19 déc.) Julien : « le gratuit c'est bien ; 15 € une
   // plateforme au choix ; 20 € toutes les plateformes » ; l'Extension 10 € sur Vinted ; 3 jours gratuits sans carte.
   { id: 'offres-10-15-20', date: '2026-12-20', titre: 'Gratuit, puis 10, 15 ou 20 €', phrase: 'Essai de 3 jours, sans carte bancaire.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres]' },
+  // (20 déc., notifications-reglages) Julien : « qu’on voit les messages qu’on va recevoir » — chacune avec son aperçu, son interrupteur.
+  { id: 'notifications-apercu', date: '2026-12-20', titre: 'Tes notifications, chacune avec son aperçu', phrase: 'Vois chaque notification, garde celles que tu veux.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-choix-notifs]' },
   // (20 déc., equipe-bientot) Julien : « mets-le arrive bientôt, on le fera plus tard ». Le mode équipe est mis de côté.
   { id: 'equipe-bientot', date: '2026-12-20', titre: 'Mode équipe : bientôt', phrase: 'Inviter un aide arrive plus tard.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc. soir, achats-retrait) Julien : « en route, il y a pas le transporteur ni l'endroit », « la vraie date limite … de vert à rouge ».
@@ -94,6 +96,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'orion-code-mail', date: '2026-12-20', titre: 'iPhone : l’extension se connecte par code', phrase: 'Ton e-mail, le code reçu : aucun autre onglet.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (20 déc., relecture-fond, ext. 5.728 `relecturefond`) Julien : « il faut que je navigue sur Vinted pour que ça lise ».
   { id: 'relu-sans-naviguer', date: '2026-12-20', titre: 'Tes annonces relues sans naviguer', phrase: 'Un onglet ouvert suffit : Vinted, Vestiaire, Leboncoin.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (20 déc., logo-extension-sites) Julien, à l'ordinateur : le logo de l'application en tête de la barre, le voyant de l'extension à côté.
+  { id: 'logo-voyant-extension', date: '2026-12-20', titre: 'Le vrai logo, et le voyant de l’extension', phrase: 'À côté du logo : allumée, sur combien de navigateurs.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-ie]' },
   { id: 'compte-ajoute-anim', date: '2026-12-19', titre: 'Un compte ajouté, sa photo en grand', phrase: 'VRM, l’extension, Kops ou V-Tools : une animation l’annonce.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (19 déc., apprentie-publier, ext. 5.722 `gesteappris`) Julien : « que VRM apprenne à publier automatiquement une annonce ».
   { id: 'publier-lbc-appris', date: '2026-12-19', titre: 'Publier sur Leboncoin, appris de ta main', phrase: 'Un toucher, puis chaque étape cochée jusqu’à l’annonce vue.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['leboncoin'], cible: '[data-ea-publier-lbc]' },

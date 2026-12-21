@@ -9,13 +9,14 @@
 // Photos pas lues ⇒ c'est dit (« Photos pas lues : elles partiront telles quelles »), jamais une bande vide qui ferait croire
 // qu'il n'y en a pas. Extension trop ancienne ⇒ la bande se voit, la retouche est éteinte avec SON geste (la mettre à jour).
 import React from 'react';
+import { lazySur } from '../chargementSur.js';
 import { tr } from '../i18n/index.js';
 import { Plaque } from '../natif/index.js';
 import { VignetteRetouche } from './EditeurRetouche.jsx';
 import { reconcilier, resumeEtat, cleArticle } from './photosRepub.js';
 import './retouche.css';
 
-const EditeurParesseux = React.lazy(() => import('./EditeurRetouche.jsx'));
+const EditeurParesseux = lazySur(() => import('./EditeurRetouche.jsx'));   // (21 déc.) lazySur, jamais React.lazy nu (audit-ouverture)
 
 // `articles` : [{ compte, id, titre, numero }] · `listes` : { cle: [{k,u}] | null (pas lues) | undefined (en cours) } ·
 // `etats` : { cle: etat } · `onEtat(cle, etat|null)` · `lirePixels(u)` · `retoucheOk` : l'extension sait l'envoyer (5.740).

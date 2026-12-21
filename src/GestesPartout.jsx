@@ -16,6 +16,7 @@
 // jetons `--n-*` seulement, aucune animation).
 import { LIEN_RELIER_EBAY } from './liensEcrans.js';   // (13 déc.) « Relier eBay » : un seul endroit
 import React from 'react';
+import { lazySur } from './chargementSur.js';
 import { tr } from './i18n/index.js';
 import { Groupe, Rangee, Glyphe, Feuille, Pourquoi, LogoSite } from './natif/index.js';
 import { useFaitsAgir, agirMaintenant, envoyerSerie, republierDansApp } from './agir/porte.js';
@@ -27,7 +28,7 @@ import { lirePhotosArticleLbc, garderPlanLbc } from './republier/photosLbc.js'; 
 import { cleArticle } from './republier/photosRepub.js';
 // (21 déc., repub-lbc-photos, ext. `repubretoucheslbc`) « Republier » d'une annonce Leboncoin : la feuille « Republier » de l'app (SES
 // photos, retouchables), puis le panneau de l'extension où C'EST LUI qui confirme. Chargée à la demande.
-const ChoixRepublierLazy = React.lazy(() => import('./agir/ChoixRepublier.jsx'));
+const ChoixRepublierLazy = lazySur(() => import('./agir/ChoixRepublier.jsx'));   // (21 déc.) lazySur, jamais React.lazy nu (audit-ouverture)
 import './natif/fiche.css';
 import './natif/ile.css';   // la feuille d'un geste est une île noire (style de l'île dynamique)   // la grille « Partout » vit avec les autres sections de la fiche
 

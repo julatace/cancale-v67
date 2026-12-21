@@ -24,7 +24,7 @@
 
   const MOTS = {
     t1: { fr: 'Bonjour, je suis le robot de VRM', en: 'Hi, I’m the VRM robot', es: 'Hola, soy el robot de VRM', it: 'Ciao, sono il robot di VRM', de: 'Hallo, ich bin der VRM-Roboter' },
-    p1: { fr: 'Je lis Vinted, Leboncoin et Vestiaire dans ce navigateur, et je range tout dans VRM.', en: 'I read Vinted, Leboncoin and Vestiaire in this browser and file everything in VRM.', es: 'Leo Vinted, Leboncoin y Vestiaire en este navegador y lo guardo todo en VRM.', it: 'Leggo Vinted, Leboncoin e Vestiaire in questo browser e metto tutto in VRM.', de: 'Ich lese Vinted, Leboncoin und Vestiaire in diesem Browser und lege alles in VRM ab.' },
+    p1: { fr: 'Je lis Vinted, Leboncoin et Vestiaire pour VRM.', en: 'I read Vinted, Leboncoin and Vestiaire for VRM.', es: 'Leo Vinted, Leboncoin y Vestiaire para VRM.', it: 'Leggo Vinted, Leboncoin e Vestiaire per VRM.', de: 'Ich lese Vinted, Leboncoin und Vestiaire für VRM.' },   // (21 déc.) ≤ 8 mots (banc extension-sobre S4)
     t2: { fr: 'Seulement pour le compte ouvert', en: 'Only for the open account', es: 'Solo para la cuenta abierta', it: 'Solo per l’account aperto', de: 'Nur für das offene Konto' },
     p2: { fr: 'J’agis au nom du compte connecté dans l’onglet. Un compte à la fois.', en: 'I act for the account signed in on the tab. One account at a time.', es: 'Actúo en nombre de la cuenta conectada en la pestaña. Una cuenta a la vez.', it: 'Agisco per l’account connesso nella scheda. Un account alla volta.', de: 'Ich handle für das im Tab angemeldete Konto. Ein Konto nach dem anderen.' },
     t3: { fr: 'Je vais doucement', en: 'I go gently', es: 'Voy con calma', it: 'Vado piano', de: 'Ich mache langsam' },

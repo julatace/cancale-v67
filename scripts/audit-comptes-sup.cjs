@@ -118,7 +118,7 @@ if (ARG) {
   });
 
   console.log('── 3. L’écran, l’accueil, l’aide, les CGV');
-  const ecran = ['src/abonnement/PlansSoloPro.jsx', 'src/ecrans/Reglages.jsx', 'src/accueil-reglages.js', 'src/i18n/langues/fr/offres2025.js', 'src/i18n/langues/fr/tarifs.js']
+  const ecran = ['src/abonnement/PlansSoloPro.jsx', 'src/abonnement/OffresVitrine.jsx', 'src/ecrans/Reglages.jsx', 'src/accueil-reglages.js', 'src/i18n/langues/fr/offres2025.js', 'src/i18n/langues/fr/tarifs.js']
     .map((f) => [f, sansCommentaires(lire(f))]);
   const fautifs = ecran.filter(([, t]) => /compte(s)? (Vinted )?de plus|ajouter-sup|retirer-sup|COMPTE_SUP|\bcomptesSup\b|prixCompteSup/.test(t)).map(([f]) => f);
   dit(fautifs.length === 0, 'l’écran d’abonnement, l’accueil et les tarifs ne vendent plus de compte de plus', fautifs.join(', '));

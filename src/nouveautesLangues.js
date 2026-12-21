@@ -108,6 +108,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Aiuto: un computer sempre acceso', 'Cinque passi, poi il tuo iPhone gestisce il resto.'],
     de: ['Hilfe: ein Computer, der immer läuft', 'Fünf Schritte, dann steuert dein iPhone den Rest.'],
   },
+  'logo-voyant-extension': {
+    en: ['The real logo, and the extension light', 'Next to the logo: on, and in how many browsers.'],
+    es: ['El logo de verdad y el piloto de la extensión', 'Junto al logo: activa, en cuántos navegadores.'],
+    it: ['Il vero logo e la spia dell’estensione', 'Accanto al logo: attiva, su quanti browser.'],
+    de: ['Das echte Logo und das Licht der Erweiterung', 'Neben dem Logo: aktiv, in wie vielen Browsern.'],
+  },
   'histoire-sans-identifiants': {
     en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
     es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],
@@ -1703,6 +1709,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Gratis, luego 10, 15 o 20 €', 'Prueba de 3 días, sin tarjeta.'],
     it: ['Gratis, poi 10, 15 o 20 €', 'Prova di 3 giorni, senza carta.'],
     de: ['Kostenlos, dann 10, 15 oder 20 €', '3 Tage testen, ohne Karte.'],
+  },
+  'notifications-apercu': {
+    en: ['Your notifications, each with its preview', 'See every notification, keep the ones you want.'],
+    es: ['Tus notificaciones, cada una con su vista previa', 'Mira cada notificación, quédate con las que quieras.'],
+    it: ['Le tue notifiche, ognuna con anteprima', 'Vedi ogni notifica, tieni quelle che vuoi.'],
+    de: ['Deine Mitteilungen, jede mit Vorschau', 'Sieh jede Mitteilung, behalte die gewünschten.'],
+  },
+  'offres-20-25': {
+    en: ['Solo €20, Pro €25', 'Solo: one platform, all your accounts.'],
+    es: ['Solo 20 €, Pro 25 €', 'Solo: una plataforma, todas tus cuentas.'],
+    it: ['Solo 20 €, Pro 25 €', 'Solo: una piattaforma, tutti i tuoi account.'],
+    de: ['Solo 20 €, Pro 25 €', 'Solo: eine Plattform, alle deine Konten.'],
   },
   'stock-a-ranger': {
     en: ['To put away: online and drafts to post', 'All four sites, with their logo, nothing guessed.'],

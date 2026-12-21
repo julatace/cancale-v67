@@ -661,7 +661,8 @@ import { ligneVente, ligneAchat, lieuDeEmail, JOURS_PUB_TRANSP, clePubTransp, li
 import ArgentARevenir from '../natif/ecrans/ArgentARevenir.jsx';
 import AnnulesRetours from '../natif/ecrans/AnnulesRetours.jsx';   // (8 déc., Achats v3)
 import { annulesEtRetours } from '../annulesRetours.js';
-import PointsRelais, { usePubAchats } from '../natif/ecrans/PointsRelais.jsx';
+import { usePubAchats } from '../natif/ecrans/pubAchats.js';
+const PointsRelais = lazySur(() => import('../natif/ecrans/PointsRelais.jsx'));   // (21 déc.) à la demande : l'écran et son français hors du démarrage
 import { transporteurAchat } from '../transporteurAchat.js';   // (1er déc., achats-suivi-complet) le transporteur de CHAQUE achat
 import { suiviRetourAchat, achatRembourse, argentARevenir, CLE_PUB_A_REVENIR, EVT_A_REVENIR } from '../argentARevenir.js';
 import { colisDuPoint } from "../retraitsVue.js";   // (20 nov.) rétention : comptés + « à vérifier » qui ont encore un code ou un QR
@@ -7004,7 +7005,7 @@ function PointsRelaisAchats({ v3 = false } = {}) {
       <button type="button" className="vrm-achats-pr-bouton" aria-expanded={ouvert} onClick={basculer} data-achats-pr-bouton="">
         <Icon name="pin" size={18}/><span>{tr('pr.titre')}</span><Icon name="chevron" size={16} style={{ transform: ouvert ? 'rotate(90deg)' : 'none' }}/>
       </button>
-      {ouvert ? <PointsRelais lignes={L} enTete={false}/> : null}
+      {ouvert ? <React.Suspense fallback={null}><PointsRelais lignes={L} enTete={false}/></React.Suspense> : null}
     </div>
   );
 }
