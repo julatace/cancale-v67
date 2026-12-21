@@ -262,6 +262,10 @@ const tape = async (pg, n) => { await pg.fill('[data-scan-r-saisie]', n); await 
     // A — Ventes → « Scanner » de « À envoyer » ⇒ LA vente 23 parmi 50 identiques ; la fiche reste.
     await scene(b, 'A', '390-sombre', TEL, true, await images(ETIQUETTES.mondialrelay(MR(K))), 'ventes', async ({ pg }, shot) => {
       await pg.waitForSelector('[data-scc-groupe="envoyer"]', { timeout: 30000 }).catch(() => {}); await shot(pg, '0-entree');
+      // « Scanner » sur la ligne du titre « À envoyer », à droite (pas une ligne de plus).
+      const ligne = await pg.evaluate(() => { const b = document.querySelector('[data-scc-groupe="envoyer"]'), l = b && b.parentElement && b.parentElement.querySelector('.n-v4-lab');
+        if (!b || !l) return null; const rb = b.getBoundingClientRect(), rl = l.getBoundingClientRect(); return { meme: rb.top < rl.bottom && rb.bottom > rl.top, adroite: rb.left >= rl.right - 1 }; });
+      dit(ligne && ligne.meme && ligne.adroite, 'A : « Scanner » est sur la ligne de « À envoyer », à droite', JSON.stringify(ligne));
       await toucherEntree(pg, '[data-scc-groupe="envoyer"]', 'A');
       await attendreImage(pg); await montrerCode(pg);
       dit(await attendreResultat(pg), 'A : un résultat');
