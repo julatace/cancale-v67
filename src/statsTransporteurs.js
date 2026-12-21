@@ -21,6 +21,7 @@ import { cleStatTransporteur, nomDuTransporteur, transporteurDuColis } from './t
 import { normaliserSuivi } from '../api/_lib/etat-colis-email.js';
 import { etatCommandeEbay } from '../api/_lib/ebay-etat-commande.js';
 import { identitePoint } from './statsPointsRelais.js';
+import { colisLbcVendeur } from '../api/_lib/colis-sites.js';
 
 const JOUR = 86400000;
 export const MIN_COLIS = 3;
@@ -88,6 +89,26 @@ function pointDeLigne(l, lieu, tr) {
   return { pid, padr, pn: t(P.nom, 60), pa: t(P.rue, 80), pc: /^\d{5}$/.test(String(P.cp || '')) ? String(P.cp) : '', pv: t(P.ville, 60) };
 }
 
+// (19 déc., refonte d'Achats — Points relais disait « 0 point » : les lignes Chronopost ne portent qu'un nom, celles de Mondial
+// Relay rien) LE POINT ÉCRIT DANS L'E-MAIL DE CE COLIS (la ligne `email_track_*` de SON n° de suivi : une identité, jamais un
+// rapprochement) : « Nom, 12 rue X, 35000 Ville ». Rend { nom, rue, cp, ville } ou null ; une rue sans numéro reste vide
+// (`identitePoint` ne fabrique alors aucune identité : mieux vaut un blanc qu'un faux).
+export function lieuDeEmail(texte) {
+  const s = String(texte == null ? '' : texte).replace(/\s+/g, ' ').trim();
+  if (!s || s.length > 240) return null;
+  const parts = s.split(',').map((x) => x.trim()).filter(Boolean);
+  if (parts.length < 2) return null;
+  const iCp = parts.findIndex((x) => /(^|\s)\d{5}(\s|$)/.test(x));
+  if (iCp < 1) return null;
+  const mCp = /(?:^|\s)(\d{5})(?:\s+(.+))?$/.exec(parts[iCp]);
+  const cp = mCp ? mCp[1] : '';
+  const ville = mCp && mCp[2] ? mCp[2].trim() : (parts[iCp + 1] || '').trim();
+  const avantCp = parts[iCp].replace(/\s*\d{5}.*$/, '').trim();
+  const rues = parts.slice(1, iCp).concat(avantCp ? [avantCp] : []);
+  const rue = rues.find((x) => /^\d+\s*(bis|ter)?\b/i.test(x)) || '';
+  return { nom: parts[0].slice(0, 60), rue: rue.slice(0, 80), cp, ville: ville.slice(0, 60) };
+}
+
 export const SITES = ['vinted', 'leboncoin', 'ebay', 'vestiaire'];
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
 const txt = (v) => (v == null ? '' : String(v));
@@ -114,8 +135,8 @@ export function departDuSuivi(departs, suivi, partages = null) {
 // null pour ce qui n'est pas une vente à colis (achat, côté inconnu sans bordereau, annulée sans retour ni litige).
 export function ligneVenteLbc(o, { departs = null, partages = null, annulee = null } = {}) {
   if (!objet(o) || !o.txId) return null;
-  const aLabel = !!(o.label && (o.label.voucherUrl || o.label.qrUrl || o.label.reference));
-  if (!(o.isSeller === true || (o.isSeller !== false && aLabel))) return null;
+  // (20 déc.) LA règle du vendeur : un n° de suivi seul n'est pas une preuve (ses achats Leboncoin en portent un).
+  if (!colisLbcVendeur(o)) return null;
   const mots = [o.stepStatus, o.stepLabel, o.parcelStatus].map(txt).join(' ');
   const retour = /retour|return|rembours|refund/i.test(mots), litige = /litige|dispute|r[ée]clamation|claim/i.test(mots);
   if (typeof annulee === 'function' && annulee(o) && !retour && !litige) return null;

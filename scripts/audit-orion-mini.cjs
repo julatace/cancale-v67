@@ -150,6 +150,14 @@ const coffre = (f) => Object.keys(f.lignes).filter((k) => COFFRE.test(k)).sort()
 // Orion, les deux écritures indépendantes courbes_annonces → actions_compte échangées (et seulement si elles se suivent).
 function ordreAttendu(f, avantSrc, orion) {
   const l = JSON.parse(ecritures(f));
+  // 19 déc. (5.710, Julien : « je veux juste que l'extension capte tout ») : la relecture du dressing au retour
+  //   sur Vinted ne prend plus le budget de lecture (`gardeRelectureDressing`) ⇒ la ligne `actions_compte_`
+  //   que le décompte de CETTE lecture écrivait n'est plus écrite (la jauge reste publiée à la visite,
+  //   `publierJaugeVisite`). Tout le reste doit rester identique.
+  if (orion && !/\bgardeRelectureDressing\b/.test(avantSrc) && /\bgardeRelectureDressing\b/.test(fs.readFileSync(SRC, 'utf8'))) {
+    const k = l.findIndex((x) => x.length === 1 && /^actions_compte_/.test(x[0]));
+    if (k >= 0) l.splice(k, 1);
+  }
   if (!orion || /\bALERTE_MODERATION\b/.test(avantSrc)) return JSON.stringify(l);
   const i = l.findIndex((x) => x.length === 1 && /^courbes_annonces_/.test(x[0]));
   if (i >= 0 && l[i + 1] && l[i + 1].length === 1 && /^actions_compte_/.test(l[i + 1][0])) [l[i], l[i + 1]] = [l[i + 1], l[i]];
@@ -247,7 +255,8 @@ function fondAvant() {
       const attendu = ordreAttendu(a, fs.readFileSync(AVANT, 'utf8'), orion);
       dit(a.j.posts.length > 0 && attendu === ecritures(b), `T5 ${nom} : hors coffre, les mêmes écritures envoyées à la base (${b.j.posts.length}), même ordre`, `${attendu} ≠ ${ecritures(b)}`);
       if (process.env.MINI_DEBUG) { const A = JSON.parse(lignesBase(a)), B = JSON.parse(lignesBase(b)); for (let i = 0; i < Math.max(A.length, B.length); i++) if (JSON.stringify(A[i]) !== JSON.stringify(B[i])) console.log('   diff', (A[i] || [])[0], (B[i] || [])[0], JSON.stringify(A[i]).slice(0, 300), '\n   ', JSON.stringify(B[i]).slice(0, 300)); }
-      dit(lignesBase(a) === lignesBase(b), `T5 ${nom} : hors coffre, la base finale est la même (annonces, ventes, bordereau, journal…)`);
+      const sansJaugeLecture = (x) => (orion && !/\bgardeRelectureDressing\b/.test(fs.readFileSync(AVANT, 'utf8')) && /\bgardeRelectureDressing\b/.test(fs.readFileSync(SRC, 'utf8')) && !Object.keys(b.lignes).some((k) => /^actions_compte_/.test(k)) ? JSON.stringify(JSON.parse(x).filter((r) => !/^actions_compte_/.test(r[0]))) : x);
+      dit(sansJaugeLecture(lignesBase(a)) === lignesBase(b), `T5 ${nom} : hors coffre, la base finale est la même (annonces, ventes, bordereau, journal…)`);
       const ca = coffre(a), cb = coffre(b);
       dit(ca.every((k) => cb.includes(k)), `T5 ${nom} : le coffre d’après garde tout ce que celui d’avant avait (${ca.length} ⊂ ${cb.length})`);
       dit(JSON.stringify(a.j.vinted.map((x) => [x.methode, x.chemin])) === JSON.stringify(b.j.vinted.map((x) => [x.methode, x.chemin])), `T5 ${nom} : les mêmes requêtes à Vinted (${b.j.vinted.length})`);

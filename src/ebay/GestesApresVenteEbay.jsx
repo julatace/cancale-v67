@@ -41,7 +41,7 @@ function useGeste(compte, headers, confirm) {
 const texteIssue = (x, fait) => (!x ? '' : x.etat === 'fait' ? fait : x.etat === 'envoye' ? tr('etv.envoye') : x.texte || tr('etv.r.pas-su'));
 
 // ── « Objet non reçu » ─────────────────────────────────────────────────────────────────────
-export function ReclamationsEbay({ compte = 'principal', headers, confirm }) {
+export function ReclamationsEbay({ compte = 'principal', headers, confirm, relire = 0, actualiserIci = true }) {
   const [l, setL] = useState(undefined), [raison, setRaison] = useState('');
   const { etats, occupe, agir } = useGeste(compte, headers, confirm);
   const charger = async () => {
@@ -49,10 +49,10 @@ export function ReclamationsEbay({ compte = 'principal', headers, confirm }) {
     try { const j = await appelerEbay('reclamations', corpsCompte(compte), headers); setL(Array.isArray(j.reclamations) ? j.reclamations : null); setRaison(''); }
     catch (e) { setL(null); setRaison(issueDe(e)); }
   };
-  useEffect(() => { charger(); }, [compte]);
+  useEffect(() => { charger(); }, [compte, relire]);
   if (Array.isArray(l) && !l.length) return null;
   return (
-    <Groupe titre={tr('etv.rec.titre')} action={<Bouton variante="texte" onClick={charger} chargement={l === undefined}>{tr('etv.actualiser')}</Bouton>}
+    <Groupe titre={tr('etv.rec.titre')} action={actualiserIci ? <Bouton variante="texte" onClick={charger} chargement={l === undefined}>{tr('etv.actualiser')}</Bouton> : null}
       attrs={{ 'data-etv-reclamations': l === undefined ? 'en-cours' : l === null ? 'pas-su' : String(l.length) }}>
       {l === undefined && <Rangee titre={tr('etv.lecture')}/>}
       {l === null && <Rangee titre={tr('etv.rec.passu')} sousTitre={raison} sousLignes={2} attrs={{ 'data-pas-su': 'reclamations' }}/>}

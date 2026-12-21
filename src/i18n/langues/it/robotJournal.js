@@ -162,6 +162,7 @@ export default {
   "rj.e_saute_prudence": "Lettura saltata · {l} · prudenza 24 h · riprende da sola",
   "rj.e_saute_stockage": "Lettura saltata · {l} · archivio illeggibile · riavvia il browser",
   "rj.e_rien": "Letto · {l} · niente di nuovo",
+  "rj.e_forme": "Non letto · {l} · il sito è cambiato · niente scritto",
   "rj.e_cmd_apprise": "Ordini: indirizzo appreso",
   "rj.e_cmd_manque": "Ordini: apri I miei ordini una volta",
   "rj.d_envoi_ko_reseau": "Invio a VRM non riuscito alle {h} · rete assente · riprova da solo",

@@ -56,7 +56,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { normaliserSuivi } from './etat-colis-email.js';
 import { carrierLisible, nomTransporteur, RECUL_MS, INTROUVABLE_MS, INTROUVABLE_MAX, RESULTATS, ETATS, CP_SIEGE_MR, classeMr } from './transporteurs.js';
-import { etapeMotVc } from './vestiaire-regle.js';
+import { etapeMotVc, aExpedierVc, expeditionVc } from './vestiaire-regle.js';
 
 // (16 nov.) + Mondial Relay (code postal lu sur l'étiquette, prouvé par l'écho).
 export const DEPART_CARRIERS = ['chronopost', 'vinted', 'mondialrelay'];
@@ -454,7 +454,14 @@ export function sortantsDuVendeur({ vcVentes = null, bords = [], retours = [], e
     // (11 nov.) + une vente ENVOYÉE (le mot de Vestiaire : envoyée, en contrôle)
     // pas encore livrée : son suivi se lit jusqu'à la fin.
     if (!v || typeof v !== 'object' || !v.suivi) continue;
-    if (v.aExpedier !== true && !['en-route', 'controle'].includes(etapeMotVc(v))) continue;
+    // (16 déc., vestiaire-suivi) « à expédier » se lit par LA règle (`aExpedierVc`), plus par le seul drapeau de la liste
+    // « articles à expédier » : la page ne la demande plus depuis le 28 nov. (une vente à envoyer arrive `ACTION_NEEDED`,
+    // `aExpedier: false`) — son n° n'était JAMAIS lu chez le transporteur, le colis parti restait « à envoyer ». Et une
+    // vente dont l'envoi est PROUVÉ (frise, e-mail) se suit jusqu'à la livraison, comme « envoyée / en contrôle ».
+    const mot = etapeMotVc(v);
+    const suivre = v.aExpedier === true || aExpedierVc(v) || ['en-route', 'controle'].includes(mot)
+      || (expeditionVc(v).prouvee && !['livree', 'terminee', 'versee', 'annulee'].includes(mot));
+    if (!suivre) continue;
     out.push({ cle: 'vc:' + id, suivi: v.suivi, transporteur: v.transporteur || '', venteMs: msDe(v.date) });
   }
   const txAvecEmail = new Set();

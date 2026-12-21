@@ -46,7 +46,8 @@ const F = {
 if (process.argv.includes('--prouve')) {
   const MUT = [
     ['pseudoSort', 'inject', "        aimes.push({ produit: m[2], acheteur: m[1], at: dateMsg({ date: e.date }) || '' });", "        aimes.push({ produit: m[2], acheteur: m[1], at: dateMsg({ date: e.date }) || '', texte: String(e.textBody || '') });"],
-    ['touteCarte', 'inject', "        if (!CARTE_AIME.test(dl) && !TEXTE_AIME.test(String(e.textBody || ''))) continue;   // une autre carte « communauté » : rien\n", ''],
+    // 20 déc. : la règle vit dans `estCarteInteret` (cartes reconnues par leur forme) — même mutation : plus de signal d'intérêt exigé.
+    ['touteCarte', 'inject', "    return CARTE_AIME.test(dl) || TEXTE_AIME.test(texte) || TEXTE_INTERET.test(texte);   // une autre carte « communauté » : rien", '    return true;'],
     ['favoriSurReponse', 'inject', "      : (f.dernier.action === 'offer' && !avantAcheteur && f.evenements.every((e) => e.par === 'vendeur')) ? 'favori' : '';", "      : (f.dernier.action === 'offer') ? 'favori' : '';"],
     ['favoriSansPersonne', 'inject', "      if (!f._acheteur || (!modele.includes('{acheteur}') && !fixes.some((x) => x[1] === '{acheteur}'))) return non('personne-introuvable');\n", ''],
     ['pageConfirmeTout', 'inject', "          confirme = !!(f && f.produit === produit && f._acheteur === acheteur && f.dernier && f.dernier.par === 'vendeur' && f.dernier.action === 'offer' && f.dernier.cents === prix);", '          confirme = true;'],
@@ -292,7 +293,7 @@ async function a2a6() {
   dit(!!e5 && e5.fin === 'fini' && e5.faites === 3 && e5.incertaines === 0, 'A5 · « 3 sur 3 » seulement parce que Vestiaire a renvoyé chaque offre', JSON.stringify(e5));
   // Les écarts tirés au hasard (jamais ronds, à la différence des délais fixes de l'extension : 8 000, 12 000…).
   const ecarts = S.delais.vus;
-  dit(ecarts.length === 3 && ecarts.every((ms) => ms >= 40000 && ms <= 90000 && ms % 1000 === 0) && ecarts.every((ms, i) => i === 0 || ms !== ecarts[i - 1]), 'A5 · après chaque offre, 40 à 90 s tirées au hasard (le rythme des favoris), jamais deux fois de suite la même valeur (le tirage des favoris Vinted)', JSON.stringify(ecarts));
+  dit(ecarts.length === 3 && ecarts.every((ms) => ms >= 20000 && ms <= 60000 && ms % 1000 === 0) && ecarts.every((ms, i) => i === 0 || ms !== ecarts[i - 1]), 'A5 · après chaque offre, 20 à 60 s tirées au hasard (le rythme des favoris), jamais deux fois de suite la même valeur (le tirage des favoris Vinted)', JSON.stringify(ecarts));
   dit(S.fond.store.vrmVcAimesEcartDernier && ecarts[ecarts.length - 1] === S.fond.store.vrmVcAimesEcartDernier.s * 1000, 'A5 · la dernière valeur est gardée dans le stockage de l’extension (un worker neuf ne la répète pas)', JSON.stringify(S.fond.store.vrmVcAimesEcartDernier));
   const serieV = [];
   for (let i = 0; i < 300; i++) serieV.push(await S.fond.ctx.tirerSansRepeter('banc', 8, 20));

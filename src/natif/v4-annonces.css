@@ -39,7 +39,7 @@
 :root:root body .n-v4a-pilule.on { background: var(--n-v3-actif) !important; background-clip: padding-box !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
 :root:root body .n-v4a-pilule:disabled { opacity: .45 !important; cursor: default !important; }
 :root:root body .n-v4a-pilule:focus-visible, :root:root body .n-v4a-lien:focus-visible, :root:root body .n-v4a-plein:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
-:root:root body .n-v4a-lien { appearance: none !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; color: var(--n-v3-gris) !important; font: 500 16px/20px var(--n-police) !important; cursor: pointer !important; }
+:root:root body .n-v4a-lien { appearance: none !important; min-height: 44px !important; min-width: 44px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; color: var(--n-v3-gris) !important; font: 500 16px/20px var(--n-police) !important; cursor: pointer !important; }
 :root:root body .n-v4a-plein { appearance: none !important; box-sizing: border-box !important; position: relative !important; display: block !important; width: 100% !important; height: 54px !important; margin: 0 !important; padding: 0 20px !important;
   border: 0 !important; border-radius: 27px !important; background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font: 600 16px/20px var(--n-police) !important; box-shadow: none !important; cursor: pointer !important; }
 :root:root body .n-v4a-plein:disabled, :root:root body .n-v4a-plein.is-eteint { opacity: .35 !important; cursor: default !important; }

@@ -33,7 +33,8 @@ import { proprietaireInstallation } from './_lib/signalement.js';
 import { texteArrivee, lieuCourtNotif, codeAffichable } from './_lib/notif-textes.js';
 import { colisPerdu, normaliserSuivi, sujetHorsColis } from './_lib/etat-colis-email.js';
 import { DESTINATIONS, conversationDeLEmail } from './_lib/lien-notif.js';
-import { serveurDejaSonne } from './_lib/push-serveur.js';   // (28 nov., ext. 5.469) l'ordinateur allumé a déjà sonné CETTE conversation
+import { serveurDejaSonne } from './_lib/push-serveur.js';
+import { pushEmailDecide } from './_lib/extension-allumee.js';   // (19 déc.) l'extension allumée sur ce compte sonne déjà : l'e-mail se tait (rangé quand même)   // (28 nov., ext. 5.469) l'ordinateur allumé a déjà sonné CETTE conversation
 import { estSuppressionLbc, lireSuppressionLbc, texteSuppressionLbc, jourParis, CAT_LBC_SUPPRESSION, FAMILLE_LBC_SUPPRESSION } from './_lib/lbc-suppression.js';
 // (5 nov.) Les textes des notifications : fabriqués là où l'aperçu de Paramètres → Notifications les lit.
 import { texteVendu, texteArgentRecu, texteVenduVestiaire, texteBordereau, texteOffre, texteMessage, texteAnnulation, texteLitige, texteRetourAchat, texteRetourDepose, texteRetourLivre, texteRembourse, texteVenduSite } from './_lib/notif-apercus.js';
@@ -81,6 +82,8 @@ import { modifierCas } from './_lib/suivi-vinted.js';
 import { estEmailVestiaire, lireEmailVenteVc, fusionnerVenteEmailVc } from './_lib/vestiaire-email.js';
 // (9 nov.) Les autres e-mails Vestiaire (rappel d'envoi, annonce en attente / en ligne, offres, marketing).
 import { lireEmailVcAutre, fusionAnnonceVc, fusionOffreVc } from './_lib/vestiaire-email-autres.js';
+// (16 déc., vestiaire-suivi) L'e-mail « article expédié » de Vestiaire, relié à SA vente par identité.
+import { lireEmailExpeditionVc, rangerExpeditionVc } from './_lib/vestiaire-expedition.js';
 import { lireArriveeAchat, cleArrivee, ligneArrivee, conversationVinted } from './_lib/achat-arrive-relais.js';
 import { lireLivreAuPoint, suiviDesLiens, codeApresUtilise, lieuAdresseSuivante } from './_lib/livre-au-point.js';   // (14 déc.) « <titre> a été livré » + « Ou utilise ce code : »
 import { lireCommandeRecue, cleRecue, ligneRecue } from './_lib/commande-recue.js';
@@ -2278,8 +2281,10 @@ export function detecterTransporteur(mail) {
     : /inpost/.test(carrierSrc) ? 'mondialrelay'
     : /\bups\b/.test(carrierSrc) ? 'ups'
     : /\bdpd\b/.test(carrierSrc) ? 'dpd'
-    : /\bgls\b/.test(carrierSrc) ? 'gls'
-    : /\bdhl\b/.test(carrierSrc) ? 'dhl'
+    // (19 déc., transporteur-juste) DHL AVANT GLS, et « MyDHL » / « DHLExpress » compris : un e-mail ou un texte DHL peut
+    // écrire « GLS certified label » (le gabarit d'étiquette de DHL), qui ne nomme pas GLS.
+    : /(?:\b|my)dhl/.test(carrierSrc) ? 'dhl'
+    : /\bgls\b/.test(carrierSrc.replace(/\*?\s*gls\s+certified\s+label\s*\*?/g, ' ')) ? 'gls'
     : /\bfedex\b/.test(carrierSrc) ? 'fedex'
     : null;
   if (!carrier && isVintedShipping) carrier = 'vinted'; // suivi Vinted (Vinted Go...)
@@ -3237,6 +3242,29 @@ export async function traiterEmail(req, res) {
         await repondre(res, 200, { ok: true, type: 'offre-vestiaire', offre: au.type, montant: au.montant, echeance: au.echeance });
         return;
       }
+      // (16 déc., vestiaire-suivi) L'E-MAIL D'EXPÉDITION : relié à SA vente par identité (réf, ou n° de suivi exact rangé
+      // sur elle) ⇒ `expedieEmail` sur cette vente (la règle `expeditionVc` la dit envoyée). Aucune vente sûre ⇒ un achat
+      // Vestiaire peut-être (son chemin), sinon gardé ENTIER « à vérifier » avec la raison. Lecture ou écriture ratée ⇒ 503.
+      const ex = lireEmailExpeditionVc(mail, corpsTexte);
+      if (ex) {
+        let rg = null;
+        if (ex.ok) {
+          const r = await modifierCas('vc_ventes', (cur) => { rg = rangerExpeditionVc(cur, ex, emailAt, now); return rg.change ? rg.data : undefined; });
+          if (r === null) { marquerEcritureRatee(); await repondre(res, 503, { ok: false, erreur: 'base-injoignable', message: "Je n'ai pas pu ranger cet e-mail Vestiaire : renvoie-le." }); return; }
+          if (rg && rg.statut === 'rangee') {
+            await logEmail({ type: 'expedition-vestiaire', subject, from: mail.from, productId: rg.id });
+            await repondre(res, 200, { ok: true, type: 'expedition-vestiaire', productId: rg.id, change: !!rg.change });
+            return;
+          }
+          // Aucune de SES ventes : « votre commande / order » peut être un de SES achats (son chemin) ; « votre article » reste ici.
+          if (rg && rg.statut === 'aucune' && /\b(?:commande|order|achat|purchase)\b/i.test(String(subject || '')) && await traiterAchatEmail(res, corpsBrut, mail, corpsTexte, now)) return;
+        }
+        const raison = ex.ok ? ((rg && rg.raison) || 'expédition : aucune vente reconnue') : ex.raison;
+        await garderInconnu(corpsBrut, mail, 'Vestiaire : ' + raison, '', true);
+        await logEmail({ type: 'ignoré', subject, from: mail.from, famille: '' });
+        await repondre(res, 200, { ok: false, type: 'expedition-vestiaire', garde: true, raison });
+        return;
+      }
       // Un AUTRE email de Vestiaire (expédition, paiement, annulation…) : sa
       // forme n'est pas encore apprise. Gardé ENTIER (jamais jeté, jamais
       // tronqué) pour l'apprendre — sauf un email de transporteur, qui suit
@@ -3960,7 +3988,9 @@ export async function traiterEmail(req, res) {
       // (28 nov., ext. 5.469, « Mode ordinateur allumé ») l'ordinateur allumé a déjà sonné CETTE conversation (son lien
       //    /inbox/{id}) dans les 45 min : l'e-mail ne sonne pas une seconde fois (rangé quand même, plus bas).
       const dejaServeurOffre = await serveurDejaSonne(conversationDeLEmail(mail), Date.now()).catch(() => false);
-      if (!dejaServeurOffre) try { await pushOnce({
+      // (19 déc.) l'extension allumée sur CE compte (ou qui a déjà sonné CETTE conversation) : l'e-mail ne sonne pas en double.
+      const decisionOffre = dejaServeurOffre ? null : await pushEmailDecide({ sorte: 'offre', uid: acc.uid, conv: conversationDeLEmail(mail) });
+      if (!dejaServeurOffre && (!decisionOffre || decisionOffre.sonner)) try { await pushOnce({
         // (15 nov.) Sans le pseudo de l'acheteur ; le conseil du copilote, court (« à vérifier »).
         ...texteOffre({ montant, article, juge }),
         tag: `offer-${key}`, url: DESTINATIONS.offre({ conv: conversationDeLEmail(mail), compte: acc.uid }), evt: 'offre', site: 'vinted',
@@ -4019,7 +4049,8 @@ export async function traiterEmail(req, res) {
       const aliasAncien = corpsTexte.length <= 200 ? [`msg-${shortHash(subject + corpsTexte.slice(0, 200))}`] : [];
       // (28 nov., ext. 5.469) déjà sonné par l'ordinateur allumé (même conversation, 45 min) ⇒ l'e-mail se tait.
       const dejaServeur = await serveurDejaSonne(conversationDeLEmail(mail), Date.now()).catch(() => false);
-      if (!dejaServeur) try { await pushOnce({
+      const decisionMsg = dejaServeur ? null : await pushEmailDecide({ sorte: 'message', uid: acc.uid, conv: conversationDeLEmail(mail) });
+      if (!dejaServeur && (!decisionMsg || decisionMsg.sonner)) try { await pushOnce({
         ...texteMessage({ paire, qui, compte: acc.login, extrait }),
         tag: cleEmail || `msg-${cleEntiere}`, url: DESTINATIONS.message({ conv: conversationDeLEmail(mail), compte: acc.uid }),
         _cat: 'message',

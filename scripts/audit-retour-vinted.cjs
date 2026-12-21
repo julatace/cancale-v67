@@ -10,7 +10,9 @@
 //   · retour après 5 min (dernière lecture complète vieille de 5 min) ⇒ UNE relecture ;
 //   · retour 30 s après une relecture ⇒ rien (jamais une rafale) ;
 //   · dernière lecture complète il y a 1 min ⇒ rien ;
-//   · budget de lecture épuisé (20/h) ⇒ rien, et c'est noté ;
+//   · budget de lecture épuisé (20/h) ⇒ la relecture part QUAND MÊME (19 déc., 5.710, Julien : « je veux juste que
+//     l'extension capte tout ») : son dressing ne prend plus le budget, bornée par les 3 min et les gardes ;
+//   · compte en prudence ⇒ rien, et c'est noté ;
 //   · pause demandée par Vinted ⇒ rien ;
 //   · message venu d'un onglet qui n'est pas vinted.* ⇒ rien ;
 //   · une lecture COMPLÈTE rangée date le compte ; une partielle, non ;
@@ -30,9 +32,10 @@ if (process.argv.includes('--prouve')) {
   const MUT = [
     ['sansDateRetour', 'src', "if (maintenant - der < RETOUR_VINTED_MS) { noterDiag('retour_vinted_trop_tot'); return { ok: true, fait: false, code: 'trop-tot' }; }", ''],
     ['sansFraicheur', 'src', "if (maintenant - cap < RETOUR_VINTED_MS) { noterDiag('retour_vinted_frais'); return { ok: true, fait: false, code: 'frais' }; }", ''],
-    ['sansBudget', 'src', "const g = await gardeLecture(uid, { domain }, 'enligne');", 'const g = null;'],
+    ['budgetRemis', 'src', "const g = await gardeRelectureDressing(uid, domain);", "const g = await gardeLecture(uid, { domain }, 'enligne');"],
+    ['sansGarde', 'src', "const g = await gardeRelectureDressing(uid, domain);", 'const g = null;'],
     ['sansOngletVinted', 'src', "if (!RE_ONGLET_VINTED.test(url) || (sender && sender.frameId > 0)) return { ok: false, code: 'pas-vinted' };", ''],
-    ['sansMarqueComplete', 'src', "if (capturePrevue && ecritRow !== false) await noterCaptureComplete(uid);", ''],
+    ['sansMarqueComplete', 'src', "if (capturePrevue && ecritRow !== false) { await noterCaptureComplete(uid);", "if (capturePrevue && ecritRow !== false) {"],
     ['contentMuet', 'content', "chrome.runtime.sendMessage({ from: 'vrm-retour', action: 'vintedVisible' }", "void ({ from: 'vrm-retour', action: 'vintedVisible' }"],
   ];
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'retour-vinted-'));
@@ -98,14 +101,23 @@ const il = (ms) => Date.now() - ms;
     await envoyerRetour(f);
     dit(appels.active === 0 && f.j.diags.includes('retour_vinted_frais'), '3 · lecture complète il y a 1 min ⇒ rien ne part', JSON.stringify(appels));
   }
-  // 4. Budget de lecture épuisé : rien, noté.
+  // 4. Budget de lecture épuisé : la relecture de SON dressing part quand même (19 déc., 5.710, sa décision) — une seule.
   {
     const pleines = Array.from({ length: 20 }, (_, i) => il(60000 + i * 1000));
     const { f, appels } = fondRetour({ vrmCaptureComplete: { [UID]: il(30 * 60000) }, vrmLectures: { [UID]: pleines } });
     await envoyerRetour(f);
-    dit(appels.active === 0 && appels.capture === 0, '4 · budget de lecture épuisé (20/h) ⇒ rien ne part', JSON.stringify(appels));
-    dit(f.j.diags.some((d) => /^retour_vinted_(lectures|trop-de)/.test(d)), '4 · et c’est noté', f.j.diags.filter((d) => /retour/.test(d)).join(','));
-    dit(!f.store.vrmRetourVinted, '4 · un refus ne consomme pas la place des 3 min');
+    dit(appels.active === 1 && appels.capture === 1, '4 · budget de lecture épuisé (20/h) ⇒ la relecture part quand même (une)', JSON.stringify(appels));
+    dit(f.j.diags.includes('retour_vinted_relu'), '4 · et c’est noté', f.j.diags.filter((d) => /retour/.test(d)).join(','));
+    dit(!!f.store.vrmRetourVinted, '4 · elle prend la place des 3 min (pas de rafale)');
+  }
+  // 4b. Compte en prudence (Vinted a freiné ce compte) : rien, noté, la place des 3 min n'est pas prise.
+  {
+    const { f, appels } = fondRetour({ vrmCaptureComplete: { [UID]: il(30 * 60000) } });
+    f.ctx.prudenceDe = async () => ({ jusqua: Date.now() + 3600e3 });
+    await envoyerRetour(f);
+    dit(appels.active === 0 && appels.capture === 0, '4b · compte en prudence ⇒ rien ne part', JSON.stringify(appels));
+    dit(f.j.diags.includes('retour_vinted_prudence'), '4b · et c’est noté', f.j.diags.filter((d) => /retour/.test(d)).join(','));
+    dit(!f.store.vrmRetourVinted, '4b · un refus ne consomme pas la place des 3 min');
   }
   // 5. Pause demandée par Vinted : rien.
   {

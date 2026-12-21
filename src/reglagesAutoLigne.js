@@ -233,11 +233,26 @@ function bleamSection(nom, v) {
   // AUTOMATIQUE (éteint par défaut ; allumer = SA confirmation) ; les seuils, la 2ᵉ relance et SES modèles par motif et
   // par langue servent aussi à l'envoi sur son toucher. Règle de l'envoi : <relances-regle> (src/relancesAcheteurs.js).
   if (nom === 'relances') {
+    // (19 déc.) + les règles « offre sans achat », « merci après l'argent reçu », « évaluation », « toujours disponible ? » :
+    // une case par règle (`regles`), un automatique par règle (`auto`, éteint par défaut ; l'ancien `actif` vaut pour
+    // « livrée » et « au point relais »), le délai des règles uniques (`delais`) et l'heure d'allumage de chaque automatique
+    // (`allumeLe`, posée ICI à SA confirmation : l'automatique n'écrit jamais pour ce qui est arrivé avant).
+    const MOTIFS = ['livre', 'relais', 'offre', 'merci', 'avis', 'dispo'];
+    const DEF = { livre: true, relais: true, offre: true, merci: false, avis: false, dispo: false };
+    const DEL = { offre: [1, 168, 24], merci: [0, 72, 1], avis: [0, 72, 2], dispo: [1, 240, 10] };
     const modeles = {}; const m0 = o.modeles && typeof o.modeles === 'object' ? o.modeles : {};
-    for (const motif of ['livre', 'relais']) { const mm = m0[motif] && typeof m0[motif] === 'object' ? m0[motif] : {}; const out = {};
+    for (const motif of MOTIFS) { const mm = m0[motif] && typeof m0[motif] === 'object' ? m0[motif] : {}; const out = {};
       for (const lg of ['fr', 'en', 'es', 'it', 'de']) { const l = (Array.isArray(mm[lg]) ? mm[lg] : []).map((t) => (typeof t === 'string' && t.trim() && t.trim().length <= FP_TEXTE_MAX ? t.trim() : null)).filter(Boolean).slice(0, 5); if (l.length) out[lg] = l; }
       if (Object.keys(out).length) modeles[motif] = out; }
-    return { actif, livreJours: bleamEnt(o.livreJours, 1, 14, 2), relaisJours: bleamEnt(o.relaisJours, 1, 14, 3), deuxieme: o.deuxieme === true, modeles };
+    const r0 = o.regles && typeof o.regles === 'object' ? o.regles : {}, a0 = o.auto && typeof o.auto === 'object' ? o.auto : {}, d0 = o.delais && typeof o.delais === 'object' ? o.delais : {}, al0 = o.allumeLe && typeof o.allumeLe === 'object' ? o.allumeLe : {};
+    const regles = {}, auto = {}, delais = {}, allumeLe = {};
+    for (const m of MOTIFS) {
+      regles[m] = typeof r0[m] === 'boolean' ? r0[m] : DEF[m];
+      auto[m] = typeof a0[m] === 'boolean' ? a0[m] : (m === 'livre' || m === 'relais') ? actif : false;
+      const n = Number(al0[m]); if (Number.isFinite(n) && n > 0) allumeLe[m] = n;
+    }
+    for (const m of Object.keys(DEL)) delais[m] = bleamEnt(d0[m], DEL[m][0], DEL[m][1], DEL[m][2]);
+    return { actif: MOTIFS.some((m) => regles[m] && auto[m]), livreJours: bleamEnt(o.livreJours, 1, 14, 2), relaisJours: bleamEnt(o.relaisJours, 1, 14, 3), deuxieme: o.deuxieme === true, regles, auto, delais, allumeLe, modeles };
   }
   if (nom === 'dressing') return { actif, tri: BLEAM_TRIS.includes(o.tri) ? o.tri : 'recentes', filtre: ['toutes', 'sauvegardees', 'non'].includes(o.filtre) ? o.filtre : 'toutes' };
   return { actif };   // sauvegarde
@@ -325,6 +340,12 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     if (!BLEAM_SECTIONS.includes(d.section)) return { ok: false, code: 'forme', raison: 'Réglage inconnu.' };
     const v = bleamSection(d.section, d.valeur);
     const avant = bleamDe(actuelle, uid)[d.section];
+    if (d.section === 'relances') {
+      // (19 déc.) chaque automatique qui s'ALLUME exige SA confirmation et reçoit son heure d'allumage (jamais le passé).
+      const neufs = Object.keys(v.auto).filter((m) => v.auto[m] === true && v.regles[m] === true && !(avant.auto[m] === true && avant.regles[m] === true));
+      if (neufs.length && confirme !== true) return refus;
+      for (const m of Object.keys(v.auto)) { if (neufs.includes(m)) v.allumeLe[m] = Number(maintenant) || Date.now(); else if (avant.allumeLe && avant.allumeLe[m]) v.allumeLe[m] = avant.allumeLe[m]; else delete v.allumeLe[m]; if (!v.auto[m]) delete v.allumeLe[m]; }
+    }
     if (d.section === 'precieux' ? (avant.actif === true && v.actif !== true && confirme !== true) : (allume(avant.actif, v.actif) && confirme !== true)) return d.section === 'precieux' ? { ok: false, code: 'confirmation', raison: 'Rien n’a changé : confirme « Ce compte n’est plus précieux ».' } : refus;
     const comptes = actuelle && typeof actuelle === 'object' && actuelle.comptes && typeof actuelle.comptes === 'object' ? Object.assign({}, actuelle.comptes) : {};
     comptes[uid] = Object.assign({}, comptes[uid] && typeof comptes[uid] === 'object' ? comptes[uid] : {}, { [d.section]: v, at: Number(maintenant) || 0 });

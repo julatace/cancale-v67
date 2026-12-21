@@ -43,7 +43,6 @@ export function CodeComptoir({ code, lieu = '', adresse = '', plan = null, trans
         {onRetire ? <button type="button" className="sb-btn-plein vv-plein va-fc-plein" data-colis-retire="" data-va-retire="" onClick={() => { onRetire(); onFermer && onFermer(); }}>
           <IconeV nom="check" taille={20} trait={2.2}/><span className="sb-btn-plein-mot">{tr('va.comptoir.retire')}</span></button> : null}
         <div className="va-fc-duo">
-          {plan ? <a className="sb-touche vv-touche" href={plan} target="_blank" rel="noreferrer" data-va-itineraire=""><IconeV nom="route" taille={18} trait={1.9}/>{tr('va.comptoir.itineraire')}</a> : null}
           <button type="button" className="sb-touche vv-touche" data-va-copier="" onClick={copier}><IconeV nom="copy" taille={18} trait={1.9}/>{copie ? tr('va.comptoir.copie') : tr('va.comptoir.copier')}</button>
         </div>
       </div>

@@ -32,6 +32,8 @@ export default {
   "v2.pt.passu.achats": "apri Acquisti su questo dispositivo per contarli",
   "v2.pt.total": "su {n} pacchi del periodo",
   "v2.pt.inconnu": "Corriere sconosciuto",
+  "v2.pt.sansBordereau": "Etichetta non ancora generata",
+  "v2.pt.aIdentifier": "Corriere da identificare",
   "v2.pt.autre": "Altro corriere",
   "v2.pt.aucun": "Nessun pacco nel periodo",
   "v2.pt.transporteur": "Corriere",

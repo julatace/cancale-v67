@@ -162,6 +162,7 @@ export default {
   "rj.e_saute_prudence": "Lesen übersprungen · {l} · 24 h Vorsicht · geht von selbst weiter",
   "rj.e_saute_stockage": "Lesen übersprungen · {l} · Speicher unlesbar · Browser neu starten",
   "rj.e_rien": "Gelesen · {l} · nichts Neues",
+  "rj.e_forme": "Nicht gelesen · {l} · Seite geändert · nichts geschrieben",
   "rj.e_cmd_apprise": "Bestellungen: Adresse gelernt",
   "rj.e_cmd_manque": "Bestellungen: einmal „Meine Bestellungen“ öffnen",
   "rj.d_envoi_ko_reseau": "Senden an VRM um {h} fehlgeschlagen · offline · neuer Versuch von selbst",

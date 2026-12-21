@@ -87,7 +87,9 @@ export function BarreLaterale({ tete = null, groupes = [], actif = '', onChoisir
         {groupes.map((g, i) => (
           // (28 nov., boutons-donnees — audit a11y P8) Le nom d'un groupe de la barre n'est PAS un titre de la page (il passait
           // avant le h1 de l'écran) : un libellé qui nomme son groupe (role=group + aria-labelledby).
-          <div className="n-laterale-groupe" key={g.titre || i} role={g.titre ? 'group' : undefined} aria-labelledby={g.titre ? `n-lat-g-${i}` : undefined}>
+          // (20 déc., train 4 — navigation-tache J « à 900 px, toute la colonne sans défiler ») Le groupe « Sites » (onglets-sites) est
+          // UNE rangée de logos (44 px, le nom dans `aria-label` et la bulle) : quatre sites n'ajoutent qu'une ligne à la colonne.
+          <div className="n-laterale-groupe" key={g.titre || i} role={g.titre ? 'group' : undefined} aria-labelledby={g.titre ? `n-lat-g-${i}` : undefined} data-n-rangee={g.rangee ? '' : undefined}>
             {g.titre ? <p className="n-laterale-titre" id={`n-lat-g-${i}`}>{g.titre}</p> : null}
             {g.entrees.map((o) => (
               <button
@@ -97,6 +99,7 @@ export function BarreLaterale({ tete = null, groupes = [], actif = '', onChoisir
                 data-n-entree={o.cle}
                 aria-current={o.cle === actif ? 'page' : undefined}
                 onClick={() => { if (o.onChoisir) o.onChoisir(o.cle); else if (onChoisir) onChoisir(o.cle); }}
+                {...(g.rangee ? { 'aria-label': o.libelle, 'data-bulle': o.libelle } : {})}
                 {...(o.attrs || {})}
               >
                 {o.icone ? <span className="n-laterale-icone" aria-hidden="true">{o.icone}</span> : null}

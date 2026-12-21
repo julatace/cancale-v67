@@ -20,8 +20,9 @@
 //   D. jamais deux fois la même page : le service worker meurt au milieu d'un
 //      passage ⇒ la reprise part de la page SUIVANTE de la dernière rangée ;
 //   E. annonces : dressing déjà rangé en entier ⇒ aucune lecture ; absent ⇒ UNE
-//      lecture d'un trait, rangée `complet` ; trop gros pour l'heure ⇒ `partiel`,
-//      aucune lecture ; budget de l'heure trop court ⇒ pause, rien de lu ;
+//      lecture d'un trait, rangée `complet` ; 1 500 annonces (15 pages) ⇒ lues
+//      jusqu'au bout, UNE place (19 déc., 5.710, Julien : « je veux juste que
+//      l'extension capte tout ») ; plus aucune place dans l'heure ⇒ pause, rien de lu ;
 //   F. compte déconnecté / Vinted qui répond mal ⇒ `souci` publié, et ça reprend
 //      seul au passage suivant (souci effacé) ;
 //   G. un état d'AVANT (5.344, fini, sans annonces) ⇒ complété en scalaires,
@@ -178,13 +179,15 @@ async function controles(SRC, dit) {
     dit(ligne(g) && ligne(g).etat === 'fini' && ligne(g).annonces.lus === 230, 'E. la ligne dit « 230 annonces ✓ » et fini', JSON.stringify(ligne(g) && ligne(g).annonces));
     const h = fond({ v: { dressing: annonces(1500) }, lignes: { [`harvest_${UID}_orders_purchased`]: ACHATS_COMPLET, [`harvest_${UID}_listings`]: { nItems: 1000, payload: { pagination: { total_entries: 1500 }, items: annonces(1000) } } } });
     await jusquAuBout(h);
-    dit(!lues(h.j).some((x) => /^annonces:/.test(x)) && ligne(h) && ligne(h).annonces && ligne(h).annonces.partiel === true, 'E. 1 500 annonces (plus d’une heure) : partiel, dit, aucune lecture', JSON.stringify(ligne(h) && ligne(h).annonces));
-    // Budget de l'heure trop court : 3 pages d'import déjà lues, 11 annonces-pages ⇒ pause, rien.
+    // 19 déc. (5.710, <dressing-jusqu-au-bout>) : plus de dressing « trop gros pour l'heure » laissé partiel — lu jusqu'au bout.
+    const ph = lues(h.j).filter((x) => /^annonces:/.test(x));
+    dit(ph.length === 15 && ligne(h) && ligne(h).annonces && ligne(h).annonces.fini && !ligne(h).annonces.partiel && h.lignes[`harvest_${UID}_listings`].nItems === 1500, 'E. 1 500 annonces : les 15 pages lues jusqu’au bout, fini, jamais « partiel »', JSON.stringify({ p: ph.length, an: ligne(h) && ligne(h).annonces }));
+    // Plus aucune place d'import dans l'heure (12 déjà lues) ⇒ pause, rien d'entamé.
     const q = fond({ v: { dressing: annonces(1050) }, lignes: { [`harvest_${UID}_orders_sold`]: { nItems: 50, payload: { pagination: { total_entries: 50 }, my_orders: VENTES.slice(0, 50) } }, [`harvest_${UID}_orders_purchased`]: ACHATS_COMPLET, [`harvest_${UID}_listings`]: { nItems: 1000, payload: { pagination: { total_entries: 1050 }, items: annonces(1000) } } } });
     const t = Date.now();
-    q.store.vrmImportLus = { [UID]: [t - 1000, t - 2000, t - 3000] };
+    q.store.vrmImportLus = { [UID]: Array.from({ length: 12 }, (_, i) => t - 1000 * (i + 1)) };
     await q.ctx.tickImport();
-    dit(!lues(q.j).length && etat(q) && etat(q).pause && etat(q).pause.cause === 'rythme', 'E. 11 pages d’annonces, 3 déjà lues dans l’heure : pause, aucune page entamée', JSON.stringify({ p: lues(q.j), pause: etat(q) && etat(q).pause }));
+    dit(!lues(q.j).length && etat(q) && etat(q).pause && etat(q).pause.cause === 'rythme', 'E. 11 pages d’annonces, 12 places déjà prises dans l’heure : pause, aucune page entamée', JSON.stringify({ p: lues(q.j), pause: etat(q) && etat(q).pause }));
     uneHeurePlusTard(q); await q.ctx.tickImport();
     dit(lues(q.j).filter((x) => /^annonces:/.test(x)).length === 11 && ligne(q) && ligne(q).etat === 'fini', 'E. l’heure d’après : 11 pages d’un trait, fini', lues(q.j).join(' '));
   });
@@ -238,7 +241,7 @@ const MUTATIONS = [
   ['estimation sans borne basse', 'return Math.max(e, lus);', 'return e;'],
   ['état noté seulement en fin de passage', 'if (!(await poserImportSiMeme(uid, st))) { relance = true; break; }', ''],
   ['annonces lues en morceaux (sans attendre la place)', 'if (lus.length + besoin > IMPORT_MAX_HEURE) {', 'if (false) {'],
-  ['annonces trop grosses lues quand même', "if (besoin > IMPORT_MAX_HEURE) { an.fini = true; an.partiel = true; noterDiag('import_annonces_trop'); return 0; }", ''],
+  ['annonces plafonnées à 12 pages (comme avant le 19 déc.)', '  for (let p = 1; p <= DRESSING_PAGES_GARDE_FOU; p++) {', '  for (let p = 1; p <= 12; p++) {'],
   ['annonces rangées sans « complet »', "await storeHarvestRow(uid, 'listings', out, domain, { complet: true });", "await storeHarvestRow(uid, 'listings', out, domain);"],
   ['annonces : dressing rangé ignoré', 'if (Number.isFinite(nb) && Number.isFinite(tot) && tot >= 0 && nb >= tot) return { lus: tot, total: tot, fini: true, deja: true };', ''],
   ['souci jamais effacé', 'delete st.souci;\n    const tot = Number(pg.total_entries)', 'const tot = Number(pg.total_entries)'],

@@ -9,6 +9,7 @@ const CLES_VERIF_NEUVES = ['numeroLu', 'numeroEcrit', 'ou', 'dejaEnLigne', 'deja
 const pickVerif = (v) => { const o = {}; if (v && typeof v === 'object') for (const k of CLES_VERIF_NEUVES) if (v[k] !== undefined) o[k] = v[k]; return o; };
 import { centimes } from '../beneficePaire.js';
 import React, { useState, useEffect, useRef } from 'react';
+import { demanderTravail, enParallele, reserverPixels, taillePool } from '../travailPool.js';   // (16 déc.) les Workers en parallèle
 import { useEtapeReprise } from '../reprise/useReprise.js';   // (14 déc., reprise-apres-rechargement)
 import { ProgrammerRepub, noterPasPartie, ctxLigne } from '../RepubProgramme.jsx';
 import { LigneHistoriqueRepub } from '../HistoriqueRepub.jsx';
@@ -23,7 +24,8 @@ import { EncartPhotosAutresComptes } from '../PhotosEntreComptes.jsx';   // (11 
 import { Numero } from '../composants/Numero.jsx';
 import { CLE_REGLAGE_ETIQUETTE, PLACES as PLACES_ETIQUETTE, lireReglageEtiquette } from '../etiquetteNumero.js';
 // (15 nov.) Le parcours guidé « à la main » (republier, remettre en vente, publier) : sa règle.
-import { etapesGuide, etatsEtapes, nFaites, champsAnnonce, couvertureCopie, resultatFin, travailFait, photosDeLAnnonce, photosChoisies, photosRangees, deplacerPhoto, issuePartage, lotApresRefus, suiviPublication } from '../republierGuide.js';
+import { clePhoto as fichierDePhoto } from '../visionneuse.js';
+import { etapesGuide, etatsEtapes, nFaites, champsAnnonce, couvertureCopie, resultatFin, travailFait, photosDeLAnnonce, photosChoisies, photosRangees, deplacerPhoto, issuePartage, empreinteDonnee, lireGalerieDe, garderGalerieDans, dejaEnvoyees, lotApresRefus, suiviPublication } from '../republierGuide.js';
 import { CLE_NUMERO_ECRIT } from '../numeroEcrit.js';
 // (17 nov., extension 5.408) Republier étape par étape : la chaîne de chaque paire, le plan, le bilan.
 import { chaineRepub, planRepub, resumeRepub, dureeCourte, gesteProbleme } from '../repubEtapes.js';
@@ -1323,6 +1325,8 @@ function garderChoixPhotos(cle, o, x) {
     localStorage.setItem(CLE_CHOIX_PHOTOS, JSON.stringify(v));
   } catch (_) {}
 }
+const lireGalerie = (cle) => lireGalerieDe(globalThis.localStorage, cle);
+const garderGalerie = (cle, r, k, voie) => garderGalerieDans(globalThis.localStorage, cle, r, k, voie);
 function PrepFond({ paire, reglage, marque }) {
   const [fiche, setFiche] = useState(undefined);
   const [detail, setDetail] = useState(undefined);
@@ -1924,7 +1928,7 @@ export function animPose(n) {
   const k = Math.max(1, Number(n) || 1); const pas = Math.round(Math.min(140, 700 / k));
   return { pas, total: pas * (k - 1) + POSE_MS };
 }
-const ETAPE_PREP_ICONE = { attente: '', reglage: 'image', filigrane: 'lock', verification: 'search', verifie: 'check', pret: 'check', echec: 'alert', rate: 'alert', retiree: 'alert', galerie: 'check' };
+const ETAPE_PREP_ICONE = { attente: '', reglage: 'image', filigrane: 'lock', verification: 'search', verifie: 'check', pret: 'check', echec: 'alert', rate: 'alert', retiree: 'alert', galerie: 'check', double: 'image' };
 // (16 déc., republier-galerie — Julien : « l'animation, le suivi de la publication n'est pas top ») LA TÊTE DU BLOC dit OÙ en
 // sont ses photos, en une ligne, et LE geste qui reste : en préparation (3/6) · prêtes (« touche Enregistrer dans Photos ») ·
 // feuille de partage ouverte (« choisis Enregistrer N images ») · par lots (4/6 dans ta galerie, « touche encore ») · toutes
@@ -1950,7 +1954,8 @@ function PreparationPhotos({ ph, photos, numero, onAnnuler, onRefaire, onRetirer
     <div className="rgm-prep" data-rgm-prep="annulee"><p className="rg2-ligne">{tr('rgm.prep.annulee')}</p>
       <div className="rg2-rangee"><Bouton variante="secondaire" icone="sync" data-rgm-prep-relancer="" onClick={onRelancer}>{tr('rgm.prep.relancer')}</Bouton></div></div>);
   if (!ph || !Array.isArray(ph.etapes)) return null;
-  const n = ph.total || 0, finies = ph.etapes.filter((e) => e === 'verifie' || e === 'pret' || e === 'echec' || e === 'rate' || e === 'retiree').length;
+  // (19 déc.) Une photo « en double » (mêmes octets qu'une autre de l'article) n'est ni comptée ni enregistrée : elle est dite.
+  const n = Math.max(0, (ph.total || 0) - (ph.doubles || 0)), finies = ph.etapes.filter((e) => e === 'verifie' || e === 'pret' || e === 'echec' || e === 'rate' || e === 'retiree').length;
   const verif = ph.verifiees || 0, echecs = ph.echecs || 0;
   const duree = Math.max(0, Math.round(((ph.tFin || maintenant) - (ph.t0 || maintenant)) / 1000));
   const nF = ph.fichiers ? ph.fichiers.length : 0, env = Math.min(nF, ph.envoyees || 0);
@@ -2018,7 +2023,7 @@ function PreparationPhotos({ ph, photos, numero, onAnnuler, onRefaire, onRetirer
               {/* (16 déc., revue : « Filigrane » + « Vérifiée » sous chaque photo = 12 étiquettes pour 6 photos) L'état d'une
                   photo s'écrit PENDANT la préparation, puis seulement sur une photo qui a raté ; « Filigrane vérifié » est dit
                   UNE fois sous la grille, le sceau de la pose s'efface. */}
-              {encours || e0 === 'echec' || e0 === 'rate' || e0 === 'retiree' ? <span className="rgm-tuile-etat">{ETAPE_PREP_ICONE[e] ? <Icon name={ETAPE_PREP_ICONE[e]} size={12}/> : null}{tr(`rgm.prep.e.${e}`)}</span> : null}
+              {encours || e0 === 'echec' || e0 === 'rate' || e0 === 'retiree' || e0 === 'double' ? <span className="rgm-tuile-etat" data-rgm-double={e0 === 'double' ? i + 1 : undefined}>{ETAPE_PREP_ICONE[e] ? <Icon name={ETAPE_PREP_ICONE[e]} size={12}/> : null}{tr(`rgm.prep.e.${e}`)}</span> : null}
               {e0 === 'echec' && onRetirer ? <Bouton variante="discret" taille="petit" data-rgm-retirer={i} onClick={() => onRetirer(u)}>{tr('rgm.prep.retirer')}</Bouton> : null}
             </li>); })}
       </ol>
@@ -2036,21 +2041,8 @@ function PreparationPhotos({ ph, photos, numero, onAnnuler, onRefaire, onRetirer
 // (1er déc., republier-main — Julien : « belle et pratique ») LE TRAVAIL LOURD HORS DE L'INTERFACE : un Web Worker (module,
 // src/republierMainTravail.js) pose la marque et la RELIT sur le JPEG produit ; sans Worker, la même règle ici, entre deux
 // images (l'écran respire). Une réponse par message, rien de gardé.
-let _travail = null; let _travailN = 0; const _travailAttentes = new Map();
-function travailRepub() {
-  if (_travail !== null) return _travail;
-  try {
-    if (typeof Worker !== 'function' || typeof OffscreenCanvas === 'undefined') { _travail = false; return _travail; }
-    _travail = new Worker(new URL('../republierMainTravail.js', import.meta.url), { type: 'module' });
-    _travail.onmessage = (e) => { const r = e.data || {}; const f = _travailAttentes.get(r.n); if (f) { _travailAttentes.delete(r.n); f(r); } };
-    _travail.onerror = () => { for (const f of _travailAttentes.values()) f({ ok: false, erreur: 'worker' }); _travailAttentes.clear(); _travail = false; };
-  } catch (_) { _travail = false; }
-  return _travail;
-}
-const demanderTravail = (msg, transfert = []) => {
-  const w = travailRepub(); if (!w) return Promise.resolve(null);
-  return new Promise((ok) => { const n = ++_travailN; _travailAttentes.set(n, ok); try { w.postMessage({ ...msg, n }, transfert); } catch (_) { _travailAttentes.delete(n); ok(null); } });
-};
+// (16 déc., filigrane-irregulier) PLUSIEURS Workers (src/travailPool.js : cœurs − 1, 4 au plus, 2 sur iPhone), et les photos
+// préparées EN MÊME TEMPS (autant que de Workers, dans le budget de pixels du téléphone), rangées dans LEUR ordre.
 const souffle = () => new Promise((r) => setTimeout(r, 0));
 // (1er déc.) Jusqu'aux 20 photos de Vinted : des partages de 10 au plus (iOS), un zip au-delà de 4 à l'ordinateur.
 const LOT_PARTAGE = 10;
@@ -2117,6 +2109,21 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
   const annuler = () => { arret.current = true; enCours.current = null; setAnnulee(true); setPh(null); };
   const relancer = () => { arret.current = false; setAnnulee(false); };
   useEffect(() => { setPh((p) => (p && p.pour !== clePhoto ? null : p)); }, [clePhoto]);
+  // (19 déc.) Déjà dans sa galerie (une ouverture précédente de CET article, même préparation) : la feuille reprend là, jamais
+  // depuis la photo 1 ; et chaque envoi réussi est retenu (lot par lot).
+  const cleArt = source && source.uid != null && source.id != null && String(source.id) ? `${String(source.uid)}:${String(source.id)}` : '';
+  const rPrep = JSON.stringify(reglage || PHOTO_NEUTRE) + '|' + (marqueOk ? 'k' + marque.id : '');
+  const repris = React.useRef('');
+  useEffect(() => {
+    if (fond || !cleArt || !ph || ph.encours || ph.pour !== clePhoto || ph.envoyees || repris.current === clePhoto || !Array.isArray(ph.cles)) return;
+    repris.current = clePhoto;
+    const memo = lireGalerie(cleArt), d = dejaEnvoyees(memo, rPrep, ph.cles);
+    if (d > 0) setPh((p) => (p && p.pour === clePhoto ? { ...p, envoyees: d, envoi: memo.v, enregistre: d >= p.fichiers.length ? memo.v : null, reprise: d } : p));
+  }, [ph && ph.encours, ph && ph.pour, clePhoto]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (fond || !cleArt || !ph || ph.encours || ph.pour !== clePhoto || !(ph.envoyees > 0) || !Array.isArray(ph.cles)) return;
+    garderGalerie(cleArt, rPrep, ph.cles.slice(0, ph.envoyees), ph.envoi);
+  }, [ph && ph.envoyees, ph && ph.envoi]);   // eslint-disable-line react-hooks/exhaustive-deps
   const preparer = async () => {
     if (enCours.current && enCours.current.pour === clePhoto) return enCours.current.tache;
     if (marque === 'manque') { setPh({ fichiers: [], parIndice: [], unes: new Set(), fait: 0, rate: photos.length, total: photos.length, encours: false, pour: clePhoto, envoyees: 0, sansMarque: true }); return []; }
@@ -2125,24 +2132,37 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
     if (deja) { if (deja.registre && deja.registre.length) { try { const r = ajouterAuRegistre(load(CLE_PHOTOS_VRM, {}), deja.registre); if (r) save(CLE_PHOTOS_VRM, r); } catch (_) {} }
       setPh({ ...deja, registre: undefined, unes: new Set(), envoyees: 0, pour: clePhoto, fond: true, marquees: !!marqueOk }); return deja.fichiers; }
     setAnnulee(false); arret.current = false;
-    const total = photos.length, pour = clePhoto, r = reglage || PHOTO_NEUTRE; const fichiers = []; const parIndice = []; let rate = 0;
+    const total = photos.length, pour = clePhoto, r = reglage || PHOTO_NEUTRE; const fichiers = []; const clesF = []; const parIndice = []; let rate = 0;
     // (1er déc.) L'avancée, photo par photo : 'attente' · 'reglage' · 'filigrane' · 'verification' · 'verifie' · 'echec' · 'rate'.
-    const etapes = photos.map(() => 'attente'); const apercus = photos.map(() => ''); let echecs = 0; const t0 = Date.now();
-    const vue = (encours) => ({ fichiers: fichiers.slice(), parIndice: parIndice.slice(), unes: new Set(), fait: fichiers.length, rate, total, encours, pour, envoyees: 0,
-      etapes: etapes.slice(), apercus: apercus.slice(), echecs, verifiees: etapes.filter((e) => e === 'verifie').length, t0, tFin: encours ? 0 : Date.now(), marque: marqueOk ? Number(marque.id) : null });
+    const etapes = photos.map(() => 'attente'); const apercus = photos.map(() => ''); let echecs = 0; let doubles = 0; const vusOctets = new Set(); const t0 = Date.now();
+    const vue = (encours) => ({ fichiers: fichiers.slice(), cles: clesF.slice(), parIndice: parIndice.slice(), unes: new Set(), fait: fichiers.length, rate, total, encours, pour, envoyees: 0,
+      etapes: etapes.slice(), apercus: apercus.slice(), echecs, doubles, verifiees: etapes.filter((e) => e === 'verifie').length, t0, tFin: encours ? 0 : Date.now(), marque: marqueOk ? Number(marque.id) : null });
     const etape = (k, e) => { etapes[k] = e; if (cleCourante.current === pour && !arret.current) setPh((p) => (p && p.pour !== pour ? p : vue(true))); };
     setPh(vue(true));
     const tache = (async () => {
-      const registre = [];
-      for (let i = 0; i < total; i++) {
-        if (arret.current) return [];
+      const registre = []; let abandon = false;
+      // (16 déc.) Plusieurs photos ensemble (une par Worker) ; `fichiers` reste dans l'ORDRE des photos (rebâti de `parIndice`).
+      // (20 déc., train 4) `clesF` suit `fichiers` (la clé du FICHIER de chaque photo enregistrée, photos-nettes) : rebâtis ensemble.
+      const clesParIndice = [];
+      const ranger = () => { fichiers.length = 0; clesF.length = 0; parIndice.forEach((fi, k) => { if (fi) { fichiers.push(fi); clesF.push(clesParIndice[k]); } }); };
+      const unePhoto = async (i) => {
+        if (arret.current || abandon) return;
+        let libere = null, cvLibre = null;
         try {
           etape(i, 'reglage');
           const data = await lirePhotoGuide(photos[i]);
           if (!data) throw new Error('pas lue');
+          // (19 déc., « ça enregistre plusieurs fois les photos ») Les MÊMES OCTETS qu'une photo déjà vue de cet article (une
+          // annonce publiée avec la même photo deux fois : deux fichiers Vinted, un contenu) ⇒ « en double », jamais enregistrée
+          // deux fois. Identité exacte (empreinte des octets), jamais une ressemblance.
+          const emp = empreinteDonnee(data);
+          if (vusOctets.has(emp)) { doubles++; parIndice[i] = null; etapes[i] = 'double'; if (cleCourante.current === pour && !arret.current) setPh((p) => (p && p.pour !== pour ? p : vue(true))); return; }
+          vusOctets.add(emp);
           const img = new Image(); img.src = data; await img.decode();
           const w = img.naturalWidth, h = img.naturalHeight;
-          const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+          libere = await reserverPixels(w * h);   // la mémoire du téléphone : une grande photo à la fois si besoin
+          if (arret.current || abandon) return;
+          const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cvLibre = cv;
           const ctx = cv.getContext('2d');
           // (14 déc., « le filigrane baisse la qualité ») Pleine résolution d'origine (jamais la taille d'affichage), lissage
           // haute qualité pour la rotation et le zoom, JPEG 0,95 (une seule compression, depuis l'original).
@@ -2156,7 +2176,11 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
           if (parPixels || geo) { ctx.setTransform(1, 0, 0, 1, 0, 0); const id = ctx.getImageData(0, 0, w, h); if (parPixels) appliquerCouleursPixels(id.data, r); if (geo) await geometrieNette(id, w, h, r); ctx.putImageData(id, 0, 0); }
           // La marque à clé, posée APRÈS le réglage (elle n'est donc jamais tournée ni recadrée par lui) ; pas posée ⇒ photo refusée.
           if (marqueOk) { etape(i, 'filigrane'); ctx.setTransform(1, 0, 0, 1, 0, 0); const dm = ctx.getImageData(0, 0, w, h); if (!(await marquerOctets(dm, w, h, marque))) throw new Error('marque'); ctx.putImageData(dm, 0, 0); }
-          let blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', QUALITE_JPEG));
+          // (19 déc., « quand je télécharge depuis VRM, c'est une qualité de merde ») Rien à changer (aucun réglage, aucune marque) :
+          // les OCTETS de Vinted tels quels — aucune recompression, la photo est celle qu'il a publiée, à l'octet près.
+          let blob = null;
+          if (!marqueOk && photoNeutre(r)) { try { const o = await (await fetch(data)).blob(); if (o && o.size && o.type === 'image/jpeg') blob = o; } catch (_) { blob = null; } }
+          if (!blob) blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', QUALITE_JPEG));
           if (!blob) throw new Error('toile');
           // VÉRIFIÉE : la marque est RELUE sur le JPEG produit (ce que le téléphone enregistrera). Ratée ⇒ refaite une fois
           // (qualité 0,98) ; ratée encore ⇒ la photo est SIGNALÉE et l'enregistrement reste bloqué (jamais une photo sans marque).
@@ -2164,17 +2188,24 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
             etape(i, 'verification');
             let lu = await relireMarque(blob, marque.cle);
             if (lu !== Number(marque.id)) { const b2 = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.98)); if (b2) { blob = b2; lu = await relireMarque(blob, marque.cle); } }
-            if (lu !== Number(marque.id)) { echecs++; parIndice[i] = null; try { apercus[i] = URL.createObjectURL(blob); } catch (_) {} etape(i, 'echec'); continue; }
+            if (lu !== Number(marque.id)) { echecs++; parIndice[i] = null; try { apercus[i] = URL.createObjectURL(blob); } catch (_) {} etape(i, 'echec'); return; }
           }
           if (numero) { const h = empreinteToile(cv); if (h) registre.push({ h, n: String(numero), src: source && source.id ? String(source.id) : '', uid: source && source.uid ? String(source.uid) : '' }); }
           const fi = new File([blob], nomPhotoReglee(numero, i), { type: 'image/jpeg' });
-          fichiers.push(fi); parIndice[i] = fi;
+          parIndice[i] = fi; clesParIndice[i] = fichierDePhoto(photos[i]) || String(photos[i]); ranger();
           try { apercus[i] = URL.createObjectURL(blob); } catch (_) {}
           etapes[i] = marqueOk ? 'verifie' : 'pret';
-        } catch (_) { rate++; parIndice[i] = null; etapes[i] = 'rate'; }
-        if (cleCourante.current !== pour || arret.current) return [];   // réglage ou choix changé, ou annulée : celle-ci est jetée
-        setPh((p) => (p && p.pour !== pour ? p : vue(i < total - 1)));
-      }
+        } catch (_) { rate++; parIndice[i] = null; etapes[i] = 'rate'; } finally {
+          // la toile rendue tout de suite (iPhone : la mémoire des toiles est comptée jusqu'à leur ramassage)
+          if (cvLibre) { try { cvLibre.width = 0; cvLibre.height = 0; } catch (_) {} }
+          if (libere) libere();
+        }
+        if (cleCourante.current !== pour || arret.current) { abandon = true; return; }   // réglage ou choix changé, ou annulée : jetée
+        setPh((p) => (p && p.pour !== pour ? p : vue(true)));
+      };
+      await enParallele(total, unePhoto, taillePool());
+      if (abandon || arret.current || cleCourante.current !== pour) return [];
+      setPh((p) => (p && p.pour !== pour ? p : vue(false)));
       // Retour haptique court au succès (Android ; l'iPhone l'ignore) — seulement si tout est vérifié.
       if (marqueOk && !echecs && !rate && fichiers.length && !fond) { try { if (navigator.vibrate) navigator.vibrate(18); } catch (_) {} }
       if (marqueOk && !echecs && !rate) garderPrepFond(pour, { ...vue(false), registre });
@@ -2221,6 +2252,10 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
   // quand TOUTES sont passées (c'est ce qui ouvre l'étape « Supprimer »). Rien n'est perdu : le compte reprend où il s'est arrêté.
   const enregistrer = async () => {
     autoFait.current = true;
+    // (19 déc.) Toutes déjà dans sa galerie : un 1er toucher ARME (« Encore une fois ? »), le 2e enregistre — jamais un doublon
+    // d'un seul toucher distrait. (Pas de fenêtre de confirmation : le partage d'iOS exige d'être DANS le toucher.)
+    if (pretes && ph.fichiers.length && (ph.envoyees || 0) >= ph.fichiers.length && ph.encore !== 'arme') { setPh((p) => (p ? { ...p, encore: 'arme' } : p)); return; }
+    if (ph && ph.encore === 'arme') setPh((p) => (p ? { ...p, encore: null } : p));
     if (pretes || pretesSans) {
       // Sans les photos ratées : SON accord (ce toucher) ; les retirées sont notées, rien d'autre ne change.
       if (pretesSans) setPh((p) => (p ? { ...p, echecs: 0, retirees: echecsNums, marquees: true, etapes: p.etapes.map((e) => (e === 'echec' ? 'retiree' : e)) } : p));
@@ -2311,6 +2346,7 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
   const bouton = ph && ph.encours ? tr('rg3.prep.bouton')   // (15 déc., revue) l'avancement est dit UNE fois, dans le bloc
     : envoiOuvert ? tr('rgm.bouton.ouvert')
     : pretesSans || parLots && (ph.envoyees || 0) < nPretes ? libelle
+    : pretes && ph.envoyees >= nPretes && ph.encore === 'arme' ? tr('rgm.bouton.encoreArme')
     : pretes && ph.envoyees >= nPretes ? tr('rg.photos.encore.un')
     : pretes && peutPartagerFichiers(ph.fichiers.slice(0, 1)) ? tr('rgm.bouton.photos')
     : pretes ? tr('rg3.photos.telecharger')

@@ -97,7 +97,7 @@ app.joursAvantLimiteFr = app.joursAvantLimiteFr || ((s) => { const l = lim.lireD
 // Les étiquettes vivent dans un composant : on les charge avec leurs voisins.
 // Depuis le 16 octobre la règle des étiquettes vit au niveau module
 // (`etapeVente`, `etapeAchat`, `phaseAchat`) : on la charge avant ses enveloppes.
-const appComp = charge('src/App.jsx', ['etapeVente', 'phaseAchat', 'etapeAchat', 'venteStage', 'achatStage', 'purchasePhase', 'bordShipped'], Object.assign({}, app, {
+const appComp = charge('src/App.jsx', ['etapeVente', 'phaseAchat', 'etapeAchat', 'venteStage', 'luAuPointDe', 'achatStage', 'purchasePhase', 'bordShipped'], Object.assign({}, app, {
   C, INV_STATUS: { online: { color: '#f' } },
   venteExpediee: () => false,
   // `venteStage` lit aussi « coché posté à la main » (une vente cochée porte
@@ -112,6 +112,8 @@ const appComp = charge('src/App.jsx', ['etapeVente', 'phaseAchat', 'etapeAchat',
   douteEnvoiPublie: () => null,
   // (5 nov.) `achatStage` lit les fins prouvées par `pickupUnion` (aucune ici).
   pickupUnion: { txFinis: new Set() },
+  // (19 déc.) … et la fraîcheur d'un « au point » (`luAuPointDe`, chargée telle quelle) : aucun suivi du transporteur ici.
+  transpMap: null,
   // (15 nov.) … et les achats EN RETOUR (bordereau de retour reçu, api/_lib/suivi-colis.js) : aucun ici.
   achatEnRetour: () => false, txRetourAchat: new Set(),
   // (30 nov., lot colis-non-retire) LA règle des colis pas retirés, chargée de son fichier.

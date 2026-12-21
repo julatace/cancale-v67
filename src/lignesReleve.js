@@ -25,8 +25,13 @@ export function lignesDuReleve(releve, extras, autres, { clesVenteStats, dateMis
       const src = plateforme === 'Leboncoin' ? da.lbc : da.vc;
       const k = String(id || '');
       const t2 = titre || (src && src.titres[k]) || '';
-      return { plateforme, compte, id, ts, eur, achat, frais, titre: t2, ...clesVenteStats(t2, null), marqueLue: '', modeleSur: modeleSur('', t2), enLigne: src && Number.isFinite(src.dates[k]) ? src.dates[k] : null };
+      return { plateforme, compte, id, ts, eur, achat, frais, titre: t2, ...clesVenteStats(t2, null), marqueLue: '', modeleSur: modeleSur('', t2), enLigne: src && Number.isFinite(src.dates[k]) ? src.dates[k] : null, numero: String(r[8] || '') };
     }
-    return { plateforme, compte, id, ts, eur, achat, frais, titre, ...clesVenteStats(titre, it), marqueLue: String((it && it.brand) || '').trim(), modeleSur: modeleSur((it && it.brand) || '', titre), enLigne: it ? dateMiseEnLigneMs(it, x.dates || null) : null };
+    // (19 déc., lot stats-vendeur) + ce que la ligne PORTE par identité, pour « Mes chiffres » (src/statsVendeur.js) : l'annonce
+    // (`item`, par SA transaction), le pays et l'identifiant de l'acheteur LUS sur la transaction, les favoris LUS sur l'annonce,
+    // le N° de la fiche. Rien n'est deviné : absent ⇒ '' / null.
+    return { plateforme, compte, id, ts, eur, achat, frais, titre, ...clesVenteStats(titre, it), marqueLue: String((it && it.brand) || '').trim(), modeleSur: modeleSur((it && it.brand) || '', titre), enLigne: it ? dateMiseEnLigneMs(it, x.dates || null) : null,
+      numero: String(r[8] || ''), item: itemLot || (t && t.item ? String(t.item) : ''), pays: t && t.cc ? String(t.cc) : '', acheteur: t && t.acheteur ? String(t.acheteur) : '',
+      favoris: it && it.favourites != null && Number.isFinite(Number(it.favourites)) ? Number(it.favourites) : null };
   });
 }

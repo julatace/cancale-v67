@@ -16,6 +16,8 @@ import { Pastille } from '../Pastille.jsx';
 const jours = (t, now) => (Number.isFinite(Number(t)) && Number(t) > 0 ? Math.max(0, Math.floor((now - Number(t)) / 864e5)) : null);
 export function phraseRelance(l, now = Date.now()) {
   const j = jours(l.depuis, now);
+  // (19 déc.) les règles uniques : offre sans achat, merci, évaluation, « toujours disponible ? ».
+  if (l.motif === 'offre' || l.motif === 'merci' || l.motif === 'avis' || l.motif === 'dispo') return tr({ offre: 'rlv.offre', merci: 'rlv.merci', avis: 'rlv.avis', dispo: 'rlv.dispo' }[l.motif]);
   if (l.motif === 'livre') return j == null ? tr('rlv.livre') : tr('rlv.livreDepuis', { n: j });
   const a = j == null ? tr('rlv.relais') : tr('rlv.relaisDepuis', { n: j });
   if (!Number.isFinite(Number(l.reste))) return a + ' · ' + tr('rlv.limitePasSue');

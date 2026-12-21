@@ -769,7 +769,8 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
         <Groupe>
           {lusSus && nNonLus > 0 ? <Rangee titre={filtreActif ? tr('emails.marquerCeuxCi') : tr('emails.toutMarquerLu')} attrs={{ 'data-boite-tout-lu': '' }} onClick={() => { toutMarquerLu(); setFeuille(false); }}/> : null}
           {!serie.actif && serie.total && ordreSerie.length > 1 ? <Rangee titre={tr('v2.mail.selectionner')} attrs={{ 'data-v2-mail-choix': 'selectionner' }} onClick={() => { setFeuille(false); serie.ouvrir(); }}/> : null}
-          <Rangee titre={tr('v2.mail.relier')} fin="chevron" attrs={{ 'data-v2-mail-choix': 'relier' }} onClick={() => { setFeuille(false); onRelier && onRelier(); }}/>
+          {/* (19 déc., sans-doublons) À l'ordinateur, « Relier ma boîte » est déjà sur la rangée des outils : pas deux fois. */}
+          {large ? null : <Rangee titre={tr('v2.mail.relier')} fin="chevron" attrs={{ 'data-v2-mail-choix': 'relier' }} onClick={() => { setFeuille(false); onRelier && onRelier(); }}/>}
         </Groupe>
       </Feuille>
       <BarreSerie serie={serie} actions={actionsSerie} unite={{ un: 'e-mail sélectionné', plusieurs: 'e-mails sélectionnés' }}/>

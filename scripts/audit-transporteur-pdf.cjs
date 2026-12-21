@@ -210,9 +210,11 @@ const LIGNE_J = { owner: J, data: { adresses: { 'recu@vrm.center': { owner: J } 
     const d4 = await TP.transporteurDuPdf(await pdfLignes(['Chronopost', 'Mondial Relay']));
     dit(d4.etat === 'plusieurs', 'M4 deux réseaux différents ⇒ toujours rien', JSON.stringify(d4));
     dit(TB.transporteurDeTexteBordereau('Ton colis InPost / Mondial Relay') === 'mondialrelay' && TB.transporteurDeTexteBordereau('Colis InPost') === 'mondialrelay', 'M5 l’e-mail aussi : InPost = Mondial Relay');
-    const c = A.candidatsPdf([{ id: 'email_bord_45000000001', tx: '45000000001', pdfLu: 'aucun' }, { id: 'email_bord_45000000002', tx: '45000000002', pdfLu: 'plusieurs' }], [], { pdfVus: {} });
+    // (19 déc., transporteur-juste) « plusieurs » décidé à la réception sous une règle plus ancienne (Chrono Relais + DPD) est
+    // relu UNE fois lui aussi ; décidé sous la règle courante (`pr` = REGLE_PDF), jamais.
+    const c = A.candidatsPdf([{ id: 'email_bord_45000000001', tx: '45000000001', pdfLu: 'aucun' }, { id: 'email_bord_45000000002', tx: '45000000002', pdfLu: 'plusieurs' }, { id: 'email_bord_45000000003', tx: '45000000003', pdfLu: 'plusieurs', pr: String(TP.REGLE_PDF) }], [], { pdfVus: {} });
     const c2 = A.candidatsPdf([{ id: 'email_bord_45000000001', tx: '45000000001', pdfLu: 'aucun' }], [], { pdfVus: { 45000000001: { r: 'aucun', v: TP.REGLE_PDF } } });
-    dit(c.map((x) => x.tx).join() === '45000000001' && c2.length === 0, 'M6 un ancien « aucun » est relu UNE fois avec la nouvelle règle (« plusieurs » ne l’est pas)', JSON.stringify({ c, c2 }));
+    dit(c.map((x) => x.tx).sort().join() === '45000000001,45000000002' && c2.length === 0, 'M6 un ancien « aucun » / « plusieurs » est relu UNE fois avec la nouvelle règle (jamais sous la règle courante)', JSON.stringify({ c, c2 }));
   });
 
   console.log(ko ? `\n❌ audit-transporteur-pdf : ${ko} rouge(s) sur ${ok + ko}` : `\n✅ audit-transporteur-pdf : ${ok} verts`);

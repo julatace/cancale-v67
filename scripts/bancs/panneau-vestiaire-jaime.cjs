@@ -11,6 +11,8 @@
 //       avant (aucun `vcFavEnvoyer`), puis `vcFavEnvoyer` avec ces personnes et `confirme: true` ;
 //   J5. pendant l'envoi : « Envoi en cours : 1 envoyés… », « Tout arrêter », la rangée en cours ; « Tout arrêter » ⇒ `vcFavArreter` ;
 //   J6. « Réglages » : versions, offre en %, rythme ; « Enregistrer » ⇒ `vcFavReglages` ;
+//   J7. (5.711) le message proposé à l'écran + aperçu rempli ; « J'aime sans article » + « Relire mes articles » ;
+//       message modifié ⇒ aperçu, confirmation et `vcFavReglages` AVANT `vcFavEnvoyer` ;
 //   G.  cibles ≥ 44 px, rien ne déborde, aucune erreur de page — 1512 et 390 (doigt), clair et sombre ; captures.
 //  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` : rouge attendu (pas de tableau J'aime). Tout est inventé.
 // ════════════════════════════════════════════════════════════════════════
@@ -67,6 +69,7 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
           else if (msg.action === 'carteListes') rep = copie(L);
           else if (msg.action === 'capteLot') rep = { ok: true, lot: null };
           else if (msg.action === 'vcFavListe') rep = copie(window.__liste);
+          else if (msg.action === 'vcFavAnnonces') rep = { ok: true, lus: 12, total: 12 };
           else if (msg.action === 'vcFavLire') rep = { ok: true, lus: 8, cartes: 60, complet: true };
           else if (msg.action === 'vcFavReglages') { window.__liste.reglages = copie(msg.reglages); rep = { ok: true, reglages: copie(msg.reglages) }; }
           else if (msg.action === 'vcFavEnvoyer') { rep = msg.confirme === true ? { ok: true, n: msg.cles.length } : { ok: false }; if (rep.ok) window.__liste.envoi = { n: msg.cles.length, faits: 1, sautes: 0, fin: '', raison: '', prochain: Date.now() + 52000, reste: msg.cles.length - 1, enCours: '', lignes: { [msg.cles[0]]: { etat: 'envoye', raison: 'Message envoyé.' } } }; }
@@ -108,6 +111,11 @@ const lireJ = (pg) => pg.evaluate(() => {
     reglages: q('[data-vf-reglages]') ? { versions: r.querySelectorAll('[data-vf-texte]').length, pct: (q('[data-vf-pct]') || {}).value } : null,
     petits: ctl.filter((b) => b.getBoundingClientRect().height < 43.5).map((b) => (b.className || b.tagName) + ':' + Math.round(b.getBoundingClientRect().height) + ':' + (b.innerText || b.getAttribute('aria-label') || '').slice(0, 24)),
     debord: document.documentElement.scrollWidth > window.innerWidth || (carte && carte.scrollWidth > carte.clientWidth + 1) || !!(zone && zone.scrollWidth > zone.clientWidth + 1),
+    msg: q('textarea[data-vf-msg]') && vis(q('textarea[data-vf-msg]')) ? q('textarea[data-vf-msg]').value : null,
+    apercu: q('[data-vf-apercu]') ? q('[data-vf-apercu]').innerText : '',
+    sansArt: q('[data-vf-sans-article]') ? { n: q('[data-vf-sans-article]').getAttribute('data-vf-sans-article'), bouton: !!q('[data-vf-sans-article] [data-vf-annonces]') } : null,
+    confMsg: q('[data-vf-conf-message]') ? q('[data-vf-conf-message]').innerText : '',
+    regEnvoyes: window.__envoyes.filter((m) => m.action === 'vcFavReglages').map((m) => m.reglages && m.reglages.versions && m.reglages.versions[0]),
     envoyes: window.__envoyes.filter((m) => /^vcFav/.test(m.action)).map((m) => m.action + (m.confirme ? ':confirme' : '') + (m.cles ? ':' + m.cles.length : '')),
   };
 });
@@ -133,6 +141,17 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       dit(a.segs.join(' ') === `tous:${RANGEES.length} nouveaux:${NOUVEAUX.length} envoyes:1 ignores:3`, `${T} : J3 · segments avec leurs nombres`, a.segs.join(' '));
       dit(!a.debord && !a.petits.length && !t.erreurs.length, `${T} : G · rien ne déborde, cibles ≥ 44 px, aucune erreur de page`, JSON.stringify({ d: a.debord, p: a.petits.slice(0, 6), e: t.erreurs }));
       await cap(t.pg, N('1-liste'));
+      // J7 (5.711) — le message proposé est À L'ÉCRAN sans ouvrir « Réglages », avec l'aperçu exact ; les J'aime sans article
+      //    disent leur nombre et « Relire mes articles » ; un message modifié part tel quel (enregistré AVANT l'envoi).
+      dit(a.msg === REGLAGES.versions[0] && /amateur_0/.test(a.apercu) && a.apercu.includes(MODELES[0]) && !/\{/.test(a.apercu), `${T} : J7 · le message proposé est visible (texte éditable) avec l’aperçu rempli pour la première personne`, JSON.stringify({ m: a.msg, ap: a.apercu }));
+      dit(a.sansArt && a.sansArt.n === '2' && a.sansArt.bouton, `${T} : J7 · « 2 J’aime sans article » + « Relire mes articles »`, JSON.stringify(a.sansArt));
+      await clic(t.pg, '[data-vf-annonces]'); await t.pg.waitForTimeout(400); a = await lireJ(t.pg);
+      dit(a.envoyes.includes('vcFavAnnonces') && !a.envoyes.some((x) => /^vcFavEnvoyer/.test(x)), `${T} : J7 · « Relire mes articles » ⇒ \`vcFavAnnonces\`, rien d’envoyé`, JSON.stringify(a.envoyes));
+      const NEUF = 'Coucou {pseudo}, {article} est encore là si tu veux.';
+      await t.pg.evaluate((v) => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('textarea[data-vf-msg]'); x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); }, NEUF);
+      await t.pg.waitForTimeout(250); a = await lireJ(t.pg);
+      dit(/^Coucou/.test(a.apercu.replace(/^[^:]*:\s*/, '')) && a.apercu.includes(MODELES[0]), `${T} : J7 · modifier le message met l’aperçu à jour`, a.apercu);
+      await cap(t.pg, N('1b-message'));
       // J4 — tout cocher, barre, récapitulatif, rien avant « Confirmer ».
       await cocher(t.pg, 'input[data-vf-tout="tous"]'); a = await lireJ(t.pg);
       dit(a.coches.length === NOUVEAUX.length && a.coches.every((c) => NOUVEAUX.includes(c)) && a.bas && a.bas.bouton === `Envoyer à ${NOUVEAUX.length} personnes`, `${T} : J4 · « tout cocher » coche les ${NOUVEAUX.length} à contacter ⇒ « Envoyer à ${NOUVEAUX.length} personnes »`, JSON.stringify({ c: a.coches, b: a.bas }));
@@ -140,9 +159,12 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       await clic(t.pg, '[data-vf-envoyer]'); a = await lireJ(t.pg);
       dit(/Écrire à 4 personnes/.test(a.conf) && /2 versions/.test(a.conf) && /−10 %/.test(a.conf) && !a.envoyes.some((x) => /^vcFavEnvoyer/.test(x)), `${T} : J4 · récapitulatif (versions, offre, rythme) ; rien n’est parti avant « Confirmer l’envoi »`, JSON.stringify({ conf: a.conf, e: a.envoyes }));
       dit(!a.petits.length, `${T} : G · récapitulatif : cibles ≥ 44 px`, JSON.stringify(a.petits));
+      dit(/Coucou/.test(a.confMsg) && /amateur_/.test(a.confMsg) && !/\{/.test(a.confMsg), `${T} : J7 · la confirmation montre le message exact qui partira`, a.confMsg);
       await cap(t.pg, N('3-confirmer'));
       await clic(t.pg, '[data-vf-confirmer-oui]'); await t.pg.waitForTimeout(400); a = await lireJ(t.pg);
       dit(a.envoyes.includes(`vcFavEnvoyer:confirme:${NOUVEAUX.length}`), `${T} : J4 · « Confirmer l’envoi » ⇒ \`vcFavEnvoyer\` avec ces ${NOUVEAUX.length} personnes, confirme`, JSON.stringify(a.envoyes));
+      { const iR = a.envoyes.indexOf('vcFavReglages'), iE = a.envoyes.findIndex((x) => /^vcFavEnvoyer/.test(x));
+        dit(iR >= 0 && iR < iE && a.regEnvoyes[0] === NEUF, `${T} : J7 · le message modifié est enregistré (\`vcFavReglages\`) AVANT \`vcFavEnvoyer\``, JSON.stringify({ e: a.envoyes, r: a.regEnvoyes })); }
       // J5 — pendant l'envoi.
       dit(a.envoi && a.envoi.k === 'actif' && /Envoi en cours : 1 envoyés/.test(a.envoi.texte) && a.envoi.arreter && !a.cases.some(Boolean) && /Message envoyé/.test(a.etats[0]), `${T} : J5 · « Envoi en cours », « Tout arrêter », la rangée envoyée le dit, aucune case pendant l’envoi`, JSON.stringify({ e: a.envoi, et: a.etats[0], c: a.cases }));
       await cap(t.pg, N('4-envoi'));

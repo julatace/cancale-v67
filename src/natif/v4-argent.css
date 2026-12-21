@@ -632,3 +632,189 @@
   /* la ligne du héros garde sa hauteur (rien ne bouge) : les noms ouverts flottent dans une bulle, au-dessus de la carte du dessous */
   :root:root body .n-v4a-raison > .n-pourquoi[open] > .n-pourquoi-texte { position: absolute !important; left: 0 !important; top: 100% !important; z-index: 5 !important; margin-top: 4px !important; padding: 8px 12px !important; max-width: min(320px, 80vw) !important; border-radius: 12px !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; white-space: normal !important; font: 400 14px/19px var(--n-police) !important; box-shadow: 0 6px 18px rgba(0,0,0,.28) !important; }
 }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   MES CHIFFRES (19 déc., lot stats-vendeur) — src/natif/ecrans/StatsVendeur.jsx. Une page plein écran (portail) : barre du haut,
+   période + puces de filtres COLLÉES, le grand chiffre et ses 12 mois, des cases qui se touchent, puis les blocs (deux colonnes à
+   l'ordinateur). UNE teinte : l'encre (le choisi, le premier rang) et l'encre à 24 % (le reste) ; vert = un écart positif seul.
+   Toutes les hauteurs des valeurs sont FIXES (la lecture garde la place : aucun saut). */
+:root:root body .svd { --svd-gris: color-mix(in srgb, var(--n-v3-encre) 24%, transparent); --svd-pad: 16px;
+  position: fixed !important; inset: 0 !important; box-sizing: border-box !important; display: flex !important; flex-direction: column !important;
+  overflow-y: auto !important; overflow-x: hidden !important; overscroll-behavior: contain !important; background: var(--n-v3-fond) !important; color: var(--n-v3-encre) !important;
+  font-family: var(--n-police) !important; outline: none !important; padding-bottom: env(safe-area-inset-bottom) !important; }
+:root:root body .svd:focus-visible { outline: none !important; }
+:root:root body .svd-barre { position: sticky !important; top: 0 !important; z-index: 3 !important; display: flex !important; align-items: center !important; gap: 6px !important;
+  box-sizing: border-box !important; min-height: 56px !important; padding: calc(env(safe-area-inset-top) + 6px) var(--svd-pad) 4px 6px !important; background: var(--n-v3-fond) !important; }
+:root:root body .svd-retour { appearance: none !important; flex: none !important; display: grid !important; place-items: center !important; width: 44px !important; height: 44px !important;
+  min-height: 44px !important; padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 22px !important; background: transparent !important; color: var(--n-v3-encre) !important; cursor: pointer !important; }
+:root:root body .svd-retour:active { background: color-mix(in srgb, var(--n-v3-encre) 8%, transparent) !important; }
+:root:root body .svd-retour:focus-visible, :root:root body .svd-case:focus-visible, :root:root body .svd-rang:focus-visible, :root:root body .svd-baton:focus-visible,
+:root:root body .svd-lien:focus-visible, :root:root body .svd-relier:focus-visible, :root:root body .svd-effacer:focus-visible, :root:root body .svd-objectif:focus-visible,
+:root:root body .svd-touche:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+:root:root body .svd-titres { min-width: 0 !important; }
+:root:root body .svd-titre { margin: 0 !important; font: 700 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; color: var(--n-v3-encre) !important; }
+:root:root body .svd-sous-titre { margin: 0 !important; height: 18px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .svd-sous-titre::first-letter { text-transform: none !important; }
+:root:root body .svd-filtres { position: sticky !important; top: calc(env(safe-area-inset-top) + 56px) !important; z-index: 2 !important; box-sizing: border-box !important;
+  padding: 4px var(--svd-pad) 8px !important; background: var(--n-v3-fond) !important; box-shadow: 0 1px 0 var(--n-v3-trait) !important; }
+:root:root body .svd-filtres .n-v4-ind-seg.svd-seg { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; margin: 0 0 6px !important; }
+:root:root body .svd-filtres .svd-puces { margin-bottom: 0 !important; }
+:root:root body .svd-puce .stc-puce-lib { max-width: 150px !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .svd-puce-chevron { flex: none !important; opacity: .7 !important; }
+:root:root body .svd-effacer { appearance: none !important; flex: none !important; height: 44px !important; min-height: 44px !important; padding: 0 10px !important; margin: 0 !important; border: 0 !important;
+  background: transparent !important; color: var(--n-v3-encre) !important; font: 600 14px/44px var(--n-police) !important; text-decoration: underline !important; text-underline-offset: 3px !important; cursor: pointer !important; }
+:root:root body .svd-corps { box-sizing: border-box !important; width: 100% !important; max-width: 1180px !important; margin: 0 auto !important; padding: 18px var(--svd-pad) 40px !important; }
+:root:root body .svd-heros { margin: 0 0 18px !important; }
+:root:root body .svd-heros .n-v4-heros { margin: 0 0 10px !important; }
+:root:root body .svd-note { margin: 8px 2px 0 !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+
+/* Les cases : 2 colonnes au téléphone, autant que la place en offre à l'ordinateur ; la case ENTIÈRE se touche. */
+:root:root body .svd-cases { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; margin: 0 0 8px !important; }
+:root:root body .svd-cases.svd-cases-2 { margin: 0 !important; }
+:root:root body .svd-case { appearance: none !important; -webkit-appearance: none !important; box-sizing: border-box !important; display: flex !important; flex-direction: column !important; align-items: stretch !important;
+  min-width: 0 !important; min-height: 96px !important; height: auto !important; margin: 0 !important; padding: 13px 14px 12px !important; border: 0 !important; border-radius: 18px !important;
+  background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; text-align: start !important; font: inherit !important; box-shadow: none !important; -webkit-tap-highlight-color: transparent !important; }
+:root:root body .svd-carte .svd-case { background: color-mix(in srgb, var(--n-v3-encre) 4%, var(--n-v3-surface)) !important; }
+:root:root body button.svd-case { cursor: pointer !important; transition: transform 100ms ease-out, background-color 100ms ease-out !important; touch-action: manipulation !important; }
+:root:root body button.svd-case:active { transform: scale(.98) !important; background: color-mix(in srgb, var(--n-v3-encre) 8%, var(--n-v3-surface)) !important; }
+:root:root body .svd-case-lib { display: block !important; height: 18px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .svd-case-val { display: block !important; height: 34px !important; margin-top: 4px !important; font: 700 24px/34px var(--n-police) !important; letter-spacing: -.02em !important;
+  font-variant-numeric: tabular-nums !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .svd-case-val small { margin-left: 2px !important; font: 600 16px/1 var(--n-police) !important; letter-spacing: 0 !important; color: var(--n-v3-gris) !important; }
+:root:root body .svd-case-val.is-inconnu { font-weight: 400 !important; color: var(--n-v3-gris) !important; }
+:root:root body .svd-case-val.is-bon { color: var(--n-v3-vert, var(--n-v3-encre)) !important; }
+:root:root body .svd-case-sous { min-height: 18px !important; margin-top: 2px !important; font: 400 12px/18px var(--n-police) !important; color: var(--n-v3-gris) !important;
+  font-variant-numeric: tabular-nums !important; overflow: hidden !important; display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important; }
+:root:root body .svd-os { display: inline-block !important; width: 70% !important; height: 20px !important; margin: 7px 0 !important; border-radius: 6px !important; background: var(--svd-gris) !important; opacity: .5 !important; }
+:root:root body .svd-os-bloc { height: 120px !important; border-radius: 12px !important; background: var(--svd-gris) !important; opacity: .25 !important; }
+
+/* Les blocs : titre hors de la carte, une phrase, le contenu, « Pourquoi ? ». */
+:root:root body .svd-grille { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 0 18px !important; }
+:root:root body .svd-bloc { min-width: 0 !important; margin: 0 !important; }
+:root:root body .svd-bloc .n-v4-lab-section { margin: 26px 2px 8px !important; }
+:root:root body .svd-ancre { min-width: 0 !important; }
+:root:root body .svd-carte { box-sizing: border-box !important; padding: 16px !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; overflow: hidden !important; }
+:root:root body .svd-carte-liste { padding: 4px 16px 10px !important; }
+:root:root body .svd-phrase { margin: 0 0 12px !important; font: 600 16px/22px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+:root:root body .svd-vide { margin: 4px 0 !important; font: 400 14px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .svd-pq { margin: 12px 0 0 !important; }
+:root:root body .svd-pq-fin { margin: 24px 2px 0 !important; }
+:root:root body .stc-b.svd-axes { display: flex !important; flex-wrap: wrap !important; gap: 6px !important; margin: 0 0 12px !important; }
+
+/* Les rangs : nom · valeur, une piste fine dessous ; le premier à l'encre. */
+:root:root body .svd-rangs { display: flex !important; flex-direction: column !important; gap: 2px !important; }
+:root:root body .svd-rang { appearance: none !important; display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; column-gap: 12px !important; row-gap: 3px !important; align-items: baseline !important;
+  box-sizing: border-box !important; width: 100% !important; min-height: 52px !important; margin: 0 !important; padding: 7px 0 !important; border: 0 !important; background: transparent !important;
+  color: var(--n-v3-encre) !important; text-align: start !important; font: inherit !important; border-radius: 10px !important; }
+:root:root body button.svd-rang { cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; }
+:root:root body button.svd-rang:active { background: color-mix(in srgb, var(--n-v3-encre) 5%, transparent) !important; }
+:root:root body .svd-rang-nom { display: flex !important; align-items: center !important; gap: 7px !important; min-width: 0 !important; font: 500 15px/20px var(--n-police) !important; }
+:root:root body .svd-rang-nom > span { min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .svd-rang-val { font: 400 14px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+:root:root body .svd-rang-sous { grid-column: 1 / -1 !important; font: 400 12px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; font-variant-numeric: tabular-nums !important; }
+:root:root body .svd-rang-piste { grid-column: 1 / -1 !important; display: block !important; height: 6px !important; }
+:root:root body .svd-rang-piste > i { display: block !important; height: 100% !important; border-radius: 3px !important; background: var(--svd-gris) !important; }
+:root:root body .svd-rang.is-on .svd-rang-piste > i { background: var(--n-v3-encre) !important; }
+:root:root body .svd-rang.is-on .svd-rang-val { color: var(--n-v3-encre) !important; font-weight: 600 !important; }
+
+/* Les bâtons : la valeur touchée dans un emplacement fixe au-dessus, une cible pleine hauteur par bâton. */
+:root:root body .svd-batons { margin: 0 0 6px !important; }
+:root:root body .svd-batons + .svd-batons { margin-top: 14px !important; }
+:root:root body .svd-batons-ligne { height: 18px !important; margin: 0 0 4px !important; font: 500 13px/18px var(--n-police) !important; color: var(--n-v3-encre) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; font-variant-numeric: tabular-nums !important; }
+:root:root body .svd-batons-zone { display: flex !important; align-items: stretch !important; gap: 2px !important; border-bottom: 1px solid var(--n-v3-trait) !important; }
+:root:root body .svd-baton { appearance: none !important; flex: 1 1 0 !important; min-width: 0 !important; height: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 1px !important; border: 0 !important;
+  background: transparent !important; display: flex !important; align-items: flex-end !important; justify-content: center !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; border-radius: 0 !important; box-shadow: none !important; }
+:root:root body .svd-baton > i { display: block !important; width: 100% !important; max-width: 28px !important; border-radius: 4px 4px 0 0 !important; background: var(--svd-gris) !important; }
+:root:root body .svd-baton.on > i { background: var(--n-v3-encre) !important; }
+:root:root body .svd-baton > i.is-partiel { background: repeating-linear-gradient(135deg, var(--n-v3-encre) 0 3px, color-mix(in srgb, var(--n-v3-encre) 30%, transparent) 3px 6px) !important; }
+:root:root body .svd-baton:not(.on) > i.is-partiel { background: repeating-linear-gradient(135deg, var(--svd-gris) 0 3px, transparent 3px 6px) !important; }
+:root:root body .svd-baton.is-touche > i { box-shadow: 0 0 0 2px var(--n-v3-surface), 0 0 0 3px var(--n-v3-encre) !important; }
+:root:root body .svd-batons-axe { display: flex !important; gap: 2px !important; height: 16px !important; margin-top: 4px !important; }
+:root:root body .svd-batons-axe > span { flex: 1 1 0 !important; min-width: 0 !important; text-align: center !important; font: 400 11px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: visible !important; }
+
+/* Où je vends : marque → pays. */
+:root:root body .svd-croise { margin-top: 14px !important; padding-top: 12px !important; border-top: 1px solid var(--n-v3-trait) !important; }
+:root:root body .svd-croise-tete { margin: 0 0 6px !important; font: 600 14px/20px var(--n-police) !important; }
+:root:root body .svd-croise-l { display: flex !important; gap: 10px !important; margin: 0 !important; padding: 5px 0 !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .svd-croise-l > b { flex: none !important; min-width: 84px !important; color: var(--n-v3-encre) !important; font-weight: 500 !important; }
+:root:root body .svd-croise-l > span { min-width: 0 !important; font-variant-numeric: tabular-nums !important; }
+
+/* Après un geste : trois fenêtres 7 / 14 / 30 j. */
+:root:root body .svd-geste + .svd-geste { margin-top: 16px !important; padding-top: 14px !important; border-top: 1px solid var(--n-v3-trait) !important; }
+:root:root body .svd-geste-tete { display: flex !important; justify-content: space-between !important; gap: 10px !important; margin: 0 0 10px !important; font: 400 13px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .svd-geste-tete > b { font: 600 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+:root:root body .svd-fenetres { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+:root:root body .svd-fenetre { box-sizing: border-box !important; padding: 10px 12px !important; border-radius: 14px !important; background: color-mix(in srgb, var(--n-v3-encre) 4%, var(--n-v3-surface)) !important; }
+:root:root body .svd-fenetre-v { display: block !important; height: 28px !important; font: 700 20px/28px var(--n-police) !important; font-variant-numeric: tabular-nums !important; }
+:root:root body .svd-fenetre-l { display: block !important; font: 400 12px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .svd-lien { appearance: none !important; display: flex !important; width: fit-content !important; align-items: center !important; min-height: 44px !important; height: 44px !important; margin: 4px 0 0 !important; padding: 0 !important; border: 0 !important;
+  background: transparent !important; color: var(--n-v3-encre) !important; font: 600 14px/44px var(--n-police) !important; text-decoration: underline !important; text-underline-offset: 3px !important; cursor: pointer !important; }
+:root:root body .svd-touche { gap: 8px !important; margin: 0 !important; }
+
+/* L'objectif du mois : la barre entière se touche (modifier). */
+:root:root body .svd-objectif { appearance: none !important; display: flex !important; flex-direction: column !important; gap: 8px !important; box-sizing: border-box !important; width: 100% !important; min-height: 88px !important;
+  margin: 0 !important; padding: 2px 0 !important; border: 0 !important; background: transparent !important; color: var(--n-v3-encre) !important; text-align: start !important; font: inherit !important; cursor: pointer !important; }
+:root:root body .svd-objectif-l { display: flex !important; align-items: baseline !important; gap: 8px !important; }
+:root:root body .svd-objectif-l > b { font: 700 24px/32px var(--n-police) !important; letter-spacing: -.02em !important; font-variant-numeric: tabular-nums !important; }
+:root:root body .svd-objectif-l > span { font: 400 14px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .svd-objectif-piste { display: block !important; height: 10px !important; border-radius: 5px !important; background: var(--svd-gris) !important; overflow: hidden !important; }
+:root:root body .svd-objectif-piste > i { display: block !important; height: 100% !important; border-radius: 5px !important; background: var(--n-v3-encre) !important; transition: width 240ms ease-out !important; }
+:root:root body .svd-objectif-piste > i.is-partiel { background: repeating-linear-gradient(135deg, var(--n-v3-encre) 0 3px, color-mix(in srgb, var(--n-v3-encre) 45%, transparent) 3px 6px) !important; }
+:root:root body .svd-objectif-sous { font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; }
+
+/* Les articles : logo · titre (N°, date, marque) · achat → vente, bénéfice ou « Relier ». */
+:root:root body .svd-articles { list-style: none !important; margin: 0 !important; padding: 0 !important; }
+:root:root body .svd-article { display: grid !important; grid-template-columns: 24px minmax(0, 1fr) auto !important; align-items: center !important; column-gap: 10px !important;
+  min-height: 60px !important; padding: 8px 0 !important; border-bottom: 1px solid var(--n-v3-trait) !important; content-visibility: auto !important; contain-intrinsic-size: auto 60px !important; }
+:root:root body .svd-article:last-child { border-bottom: 0 !important; }
+:root:root body .svd-article-logo { display: grid !important; place-items: center !important; }
+:root:root body .svd-article-txt { min-width: 0 !important; display: flex !important; flex-direction: column !important; }
+:root:root body .svd-article-titre { font: 500 14px/20px var(--n-police) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .svd-article-num { margin-right: 6px !important; font-weight: 600 !important; font-variant-numeric: tabular-nums !important; }
+:root:root body .svd-article-sous { font: 400 12px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .svd-article-chiffres { display: flex !important; flex-direction: column !important; align-items: flex-end !important; gap: 1px !important; }
+:root:root body .svd-article-flux { font: 400 12px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; font-variant-numeric: tabular-nums !important; }
+:root:root body .svd-article-brut { font: 600 15px/20px var(--n-police) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+:root:root body .svd-article-brut.is-bon { color: var(--n-v3-vert, var(--n-v3-encre)) !important; }
+:root:root body .svd-relier { appearance: none !important; height: 44px !important; min-height: 44px !important; margin: -8px -6px -10px 0 !important; padding: 0 6px !important; border: 0 !important; background: transparent !important;
+  color: var(--n-v3-encre) !important; font: 600 14px/44px var(--n-police) !important; text-decoration: underline !important; text-underline-offset: 3px !important; cursor: pointer !important; }
+:root:root body .svd-plus { display: flex !important; margin: 6px auto 0 !important; }
+:root:root body .svd-liste-n { margin: 0 0 4px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+
+/* Les feuilles « Dates » et « Objectif ». */
+:root:root body .svd-form { display: flex !important; flex-direction: column !important; gap: 14px !important; padding: 4px 0 8px !important; }
+:root:root body .svd-champ { display: flex !important; flex-direction: column !important; gap: 6px !important; font: 500 14px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .svd-champ input { box-sizing: border-box !important; height: 48px !important; padding: 0 14px !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 12px !important;
+  background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; font: 500 17px/48px var(--n-police) !important; font-variant-numeric: tabular-nums !important; }
+:root:root body .svd-champ input:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 1px !important; }
+:root:root body .svd-form-gestes { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; }
+:root:root body .svd-plein { min-width: 150px !important; }
+
+/* L'ordinateur : deux colonnes de blocs, cinq cases par rangée. */
+@media (min-width: 1024px) {
+  :root:root body .svd { --svd-pad: 32px; }
+  :root:root body .svd-barre, :root:root body .svd-filtres { padding-left: max(var(--svd-pad), calc((100vw - 1180px) / 2 + 16px)) !important; padding-right: max(var(--svd-pad), calc((100vw - 1180px) / 2 + 16px)) !important; }
+  :root:root body .svd-barre { padding-left: max(18px, calc((100vw - 1180px) / 2)) !important; }
+  :root:root body .svd-filtres { display: flex !important; align-items: center !important; gap: 14px !important; }
+  :root:root body .svd-filtres .n-v4-ind-seg.svd-seg { flex: none !important; width: 440px !important; margin: 0 !important; }
+  :root:root body .svd-filtres .svd-puces { flex: 1 1 auto !important; min-width: 0 !important; margin: 0 !important; }
+  :root:root body .svd-cases:not(.svd-cases-2) { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+  :root:root body .svd-grille { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  :root:root body .svd-bloc.is-large { grid-column: 1 / -1 !important; }
+  :root:root body .svd-heros { display: grid !important; grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr) !important; column-gap: 32px !important; align-items: end !important; }
+  :root:root body .svd-heros .svd-note { grid-column: 1 / -1 !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:root body button.svd-case, :root:root body .svd-objectif-piste > i { transition: none !important; }
+  :root:root body button.svd-case:active { transform: none !important; }
+}
+/* L'entrée de « Mes chiffres » en tête de Statistiques à l'ordinateur : UNE rangée qui se touche entière (titre, une ligne, chevron). */
+:root:root body .svd-entree { appearance: none !important; -webkit-appearance: none !important; box-sizing: border-box !important; display: flex !important; align-items: center !important; gap: 12px !important;
+  width: 100% !important; min-height: 64px !important; margin: 0 0 16px !important; padding: 12px 16px !important; border: 0 !important; border-radius: 18px !important;
+  background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; text-align: start !important; font: inherit !important; cursor: pointer !important; box-shadow: none !important; }
+:root:root body .svd-entree:active { background: color-mix(in srgb, var(--n-v3-encre) 6%, var(--n-v3-surface)) !important; }
+:root:root body .svd-entree:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+:root:root body .svd-entree-txt { flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; }
+:root:root body .svd-entree-txt > b { font: 600 16px/22px var(--n-police) !important; }
+:root:root body .svd-entree-txt > span { font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .svd-entree > svg { flex: none !important; color: var(--n-v3-gris) !important; }

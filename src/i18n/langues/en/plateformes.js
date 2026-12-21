@@ -36,6 +36,7 @@ export default {
   "fp.toutes": "All",
   "fp.seulement": "{site} only",
   "msgf.ebayPrincipal": "Main account",
+  "msgf.compteVestiaire": "Vestiaire account",
   "msgf.vcOnglet": "Account in the tab",
   "msgf.autreCompte": "Other account"
 };
