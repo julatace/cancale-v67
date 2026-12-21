@@ -175,7 +175,9 @@ const MESURE = (pg) => pg.evaluate(() => {
   if (!R) return null;
   const vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && r.bottom > 0 && r.top < innerHeight; };
   const pleins = [...R.querySelectorAll('[data-n-variante="plein"]')].filter(vis).length;
-  const deborde = document.documentElement.scrollWidth > innerWidth + 1 || [...R.querySelectorAll('button, a, h1, p, li, span')].filter(vis).some((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1; });
+  const deborde = document.documentElement.scrollWidth > innerWidth + 1 || [...R.querySelectorAll('button, a, h1, p, li, span')].filter(vis).filter((e) => !e.closest('[data-forfait-piste]')).some((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1; })
+    // (21 déc.) La piste des offres (ChoixForfait) défile de côté : ses cartes se coupent DANS elle ; elle, jamais hors de l'écran.
+    || [...R.querySelectorAll('[data-forfait-piste]')].some((p) => { const r = p.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1; });
   const petits = [...R.querySelectorAll('button, a[href], [role="switch"]')].filter(vis).map((e) => { const r = e.getBoundingClientRect(); return [e.textContent.trim().slice(0, 24) || e.getAttribute('aria-label') || '?', Math.round(r.width), Math.round(r.height)]; }).filter(([, w, h]) => Math.min(w, h) < 43.5);
   const txt = R.innerText;
   return { pleins, deborde, petits, cles: /\b(dm|pn|tvb|ext|etq)\.[a-z][a-zA-Z.]+/.test(txt) || /undefined|NaN|\[object/.test(txt), texte: txt.slice(0, 200) };
