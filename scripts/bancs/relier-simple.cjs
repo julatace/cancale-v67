@@ -134,8 +134,14 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
   await new Promise((r) => srv.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] }).catch(() => chromium.launch({ args: ['--no-sandbox'] }));
   const { b, attendu } = baseRelier();
+  // (20 déc.) La ligne `main` GARDE ce que l'app écrit, comme la vraie base (design-passe `garderEcritures`) : sans lui, une relecture
+  // du nuage effaçait un lien enregistré au milieu du parcours (mesuré : « Ce n'est pas ça » semblait délier le lien d'avant). Chaque
+  // passage repart de la base d'origine.
+  b.garderEcritures = true;
+  const mainOrigine = b.main[0] ? JSON.stringify(b.main[0].data) : null;
   try {
     for (const W of LARG) for (const th of THEMES) {
+      if (mainOrigine) b.main[0].data = JSON.parse(mainOrigine);
       const tel = W < 600;
       console.log(`\n── Relier (feuille unique) · ${W} · ${th}`);
       const { ctx, pg, erreurs } = await ouvrir(nav, { W: tel ? 390 : 1512, sombre: th === 'sombre', b, url: '/?tab=ventes', dsf: DSF });
@@ -267,7 +273,7 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
           // Au téléphone (côte à côte), le choix de chaque colonne est une pastille qui ouvre les filtres : on juge sa forme dessinée.
           const h = await A.pg.evaluate(() => { const x = [...document.querySelectorAll('.vrm-rg [data-glisser-filtre][aria-pressed="true"]')].find((y) => y.getClientRects().length)
               || [...document.querySelectorAll('.vrm-rg [data-rg-pilule] .vrm-rg-pilule-in')].find((y) => y.getClientRects().length); if (!x) return null;
-            const rgb = (c) => (String(c).match(/[\d.]+/g) || []).map(Number), lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+            const rgb = (c) => { const v = (String(c).match(/[\d.]+/g) || []).map(Number); return /^color\(/.test(String(c)) ? v.map((x, i) => (i < 3 ? x * 255 : x)) : v; }, lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
             const cs = getComputedStyle(x), f = rgb(cs.backgroundColor), p = rgb(getComputedStyle(document.querySelector('.vrm-rg')).backgroundColor);
             // « plein » : un fond opaque très loin de celui de la feuille (la capsule blanche en sombre, noire en clair).
             return { rayon: parseFloat(cs.borderTopLeftRadius), fond: cs.backgroundColor, feuille: getComputedStyle(document.querySelector('.vrm-rg')).backgroundColor, plein: (f.length > 3 ? f[3] : 1) > 0.5 && Math.abs(lum(f) - lum(p)) > 110 }; });
