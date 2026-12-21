@@ -18,7 +18,7 @@ aucune étape d'offre, l'étiquetage comptait comme une étape.
 | étape | page | ce que VRM voit (jamais un faux succès) |
 |---|---|---|
 | 1 · Ton compte | « Tu vends où ? » + « Ton compte VRM : e-mail · Créé » | la session (l'e-mail de SA session) ; les sites rangés (`vrm_plateformes_affichees`) |
-| 2 · Ton offre | les trois offres (Gratuit coché, sans carte) | `/api/compte?mode=abonnement` (`etatOffre`, `src/parcoursNouveau/regle.js`) |
+| 2 · Ton offre | LE composant des offres de l'Abonnement (`ChoixForfait`), Gratuit coché, sans carte | `/api/compte?mode=abonnement` (`etatOffre`, `src/parcoursNouveau/regle.js`) |
 | 3 · L'extension | inchangée (navigateur reconnu, « Ajouter l'extension », brancher) | le pont, la page Extension (`etatExtensionDirect`) |
 | 4 · Tes comptes | ouvrir vinted.fr ; « Ce qui arrive dans VRM » | la première lecture : annonces / ventes / achats LUS (`donneesArrivees`) |
 
@@ -39,6 +39,21 @@ aucune étape d'offre, l'étiquetage comptait comme une étape.
 
 Référence de forme (Linear, Revolut, Notion) : une question par page, la progression visible, le choix par défaut
 déjà posé (Gratuit), et l'état réel affiché en tête de page plutôt qu'une coche décorative.
+
+**Reprise du 21 déc. soir (revue du coordinateur, décision de Julien : l'écran des offres « à la VTools »)** :
+- l'étape 2 ne dessine plus sa propre liste ni la capsule « Ce que VRM voit » : elle REND `ChoixForfait`
+  (`src/abonnement/ChoixForfait.jsx`, la même source `offresInclus.js`) — un dessin, une source. Ce que le serveur montre
+  devient une marque « Ton offre actuelle » sur SA carte (nouvelle prop `actuelle`, jamais posée sur « pas su ») ;
+  « pas su » = une ligne dans le composant. Les gestes du composant sont des contours (« Choisir … ») : le seul plein reste
+  celui du bas (« Continuer en Gratuit » / « Choisir Extension »). À l'ordinateur la colonne de l'étape s'élargit (1120 px)
+  pour les trois cartes côte à côte ; au téléphone la piste glisse, dans la marge de 16 px.
+- l'offre demandée passe par `poserOffreDemandee` (`ouvrirOffres.js`, le geste de `ProposerOffre`) : `offreVoulue.js`
+  (le doublon de ce parcours) est retiré.
+- **Défaut trouvé en passant** (depuis le 12 déc., 49769ee178) : dans le parcours, « Qui numérote ? » était une rangée-lien
+  vers Paramètres → Numéros SANS lien (le parcours n'en passe pas) : rien ne se touchait, l'étape étiquetage ne pouvait
+  jamais se faire. `EtiquetageReglage` pose les deux choix sur place quand il n'a pas `onNumeros` (même écriture,
+  `ecrituresMethode`) ; Paramètres garde UN seul « Qui numérote ? » (le lien). Le banc `demarrage-parcours` refait sa
+  section étiquetage sur ce chemin (et juge le plein de l'extension sur la règle — le lien du paquet — plus sur le mot).
 
 ## 2. Libérer la place d'un compte Vinted
 
@@ -61,8 +76,9 @@ déjà posé (Gratuit), et l'état réel affiché en tête de page plutôt qu'un
 
 ## Preuves
 
-- `node scripts/audit-premier-lancement.cjs` : 67 verts ; **61 rouges sur l'arbre d'avant** (`--arbre=`, `git archive
-  origin/claude/offres-finales-21dec`) ; `--prouve` : 12/12 mutations rougissent.
+- `node scripts/audit-premier-lancement.cjs` : 71 verts ; **61 rouges sur l'arbre d'avant** (`--arbre=`, `git archive
+  origin/claude/offres-finales-21dec`) ; `--prouve` : 15/15 mutations rougissent (dont « l'étape redessine sa liste »,
+  « pas su marqué actuelle », « qui numérote sans geste »).
 - Banc `scripts/bancs/premier-lancement.cjs` (390 tactile et 1512, clair et sombre) : parties O (offre, données en
   direct) et L (places). `demarrage-parcours.cjs` et `audit-parcours-nouveau.cjs` suivent les 4 étapes.
 - Audits relancés verts : parcours-nouveau, offres-finales, traduction, fonctions-api, plans-solo-pro, premiers-pas,

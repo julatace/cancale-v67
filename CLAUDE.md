@@ -469,7 +469,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **21 déc. · Premier lancement : « Bien démarrer » en 4 étapes (compte · offre, Gratuit sans carte, jugée sur le serveur · extension · Vinted et ses données en direct) ; « Libérer cette place » d'un compte Vinted (Paramètres → Abonnement), place gelée 7 jours pour un autre compte** · `2026-12-21-premier-lancement.md`, `audit-premier-lancement` · geste : migration 065 après la 064.
+- **21 déc. · Premier lancement : « Bien démarrer » en 4 étapes (compte · offre par ChoixForfait, Gratuit sans carte, lue sur le serveur · extension · Vinted en direct) ; « Libérer » la place d'un compte Vinted, gelée 7 j** · `2026-12-21-premier-lancement.md` · geste : 065 après la 064.
 - **21 déc. soir · Offres : Leboncoin/Vestiaire/eBay et filigrane = Tout VRM seul, tampon à son N° ou au titre à 10 €, « Choisis ton offre » à la VTools** · `2026-12-21-offres-finales.md` · geste : décider 063/064 (rien d'appliqué).
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
