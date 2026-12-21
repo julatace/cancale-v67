@@ -1,0 +1,42 @@
+# 20 déc. 2026 — Ce que l’extension a rangé : le vol, les nombres, « Nouveau »
+
+Julien : « je veux une animation… des achats, des annonces, des bordereaux, qui sont envoyés dans
+l’application. Avec le petit commentaire du robot… on voit tout ça se répartir dans les différents
+onglets… en surbrillance… pour faire une distinction entre ce qui a été ajouté et ce qui était déjà là ».
+
+## Ce qui est livré
+- **À la réouverture** : si le journal de l’extension (`capte_journal_{navigateur}`, déjà lu par
+  `src/capteNotif/FeuilleArrivee.jsx`) porte des entrées plus récentes que la mémoire « vu » de
+  l’appareil, une couche non modale (`role="status"`, `pointer-events:none`, jamais une feuille ni un
+  dialogue — Julien a refusé les feuilles qui s’ouvrent seules les 4 et 8 déc.) montre la phrase du
+  robot et jusqu’à 6 cartes (photo, nature, titre), qui volent ensuite vers l’icône de LEUR onglet
+  (`lienDe` de `capteNotif/arrivee.js`), où un petit nombre se pose.
+- **En direct** : la même chose quand `verifierDirect` lit de nouvelles entrées ; regroupé, une
+  animation au plus toutes les 4 s ; jamais pendant une saisie, un onglet caché ou une feuille ouverte.
+- **Dans l’écran** : les éléments arrivés depuis la dernière visite de CET onglet portent un contour
+  à l’accent et l’étiquette « Nouveau » ; Achats les met en tête. Vus quand une rangée « Nouveau » est
+  restée 3 s À L’ÉCRAN (ou toutes défilées au-dessus) : le surlignage s’efface, le nombre de l’onglet part.
+  Une rangée jamais montrée (plus bas) garde son « Nouveau » ; aucune rangée trouvée en 12 s ⇒ l’onglet
+  ouvert vaut vu.
+- **Mouvement réduit** : aucun vol ; les nombres et le surlignage restent.
+
+## Les règles tenues
+- « Nouveau » se PROUVE : une entrée du journal (identité `p`, `c`, `s`, `id`) plus récente (`t`) que
+  la mémoire « vu ». Jamais par ressemblance. Mémoire absente ⇒ posée en silence, rien surligné.
+- Mémoire sur l’appareil seul (`vrm_arrivees_vu`, `vrm_arrivees_onglets`, try/catch partout) ; rien
+  n’est écrit en base ; aucune lecture Supabase en plus (les détails des cartes ne viennent que des
+  lignes déjà en mémoire, `lireCopieSansLecture`).
+- Code : `src/arrivees/arrivees.js` (règles pures + mémoire), `src/arrivees/Arrivees.jsx` (couche,
+  nombres, surlignage), `src/arrivees/arrivees.css`.
+
+## Preuve
+Banc `scripts/bancs/arrivees-extension.cjs` (390 sombre tactile et 1512 sombre, puis mouvement réduit) :
+avant/après sur une base inventée (2 achats, 3 annonces, 1 bordereau). Le rechargement du banc est une
+vraie réouverture : le cache de session de 3 min des listes (`vrm_acct_cache`) est vidé, comme dans
+un onglet neuf.
+
+## Limites connues
+- Annonces et Ventes sont surlignées là où leurs rangées portent l’identité (`data-eg-article`,
+  `data-vn-rang`) ; seul Achats réordonne (en tête).
+- Une réouverture dans les 3 min sert les listes du cache de session : les nouveautés y sont
+  annoncées, et surlignées dès que la liste relue les montre.

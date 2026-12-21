@@ -7,7 +7,7 @@
 //      Ce n'est ni une feuille ni un dialogue : une couche `role="status"` qui s'efface seule (banc sans-feuille-seule).
 //   2. EN DIRECT (VRM ouvert pendant que l'extension capte) : le même vol, plus court, par lots — un au plus toutes les 4 s.
 //   3. DANS L'ONGLET : ses nouveautés (pas encore vues dans CET onglet) sont surlignées (anneau à l'accent, « Nouveau ») ; vues
-//      après 6 s sur l'onglet, ou quand on les a défilées : le surlignage s'efface, le nombre de l'onglet aussi.
+//      restées 3 s à l'écran, ou défilées au-dessus : le surlignage s'efface, le nombre de l'onglet aussi.
 // Mouvement réduit (`prefers-reduced-motion`) ⇒ aucun vol : les nombres et le surlignage seuls. Réglage « Dire ce que l'extension
 // capte » coupé, saisie en cours, feuille ouverte, VRM caché ⇒ pas de vol (les nombres et le surlignage restent).
 // Photos et titres : ce que les écrans ont DÉJÀ lu (`lireCopie`, sans aucune lecture de plus), par identité (./details.js) ;
@@ -25,7 +25,7 @@ import './arrivees.css';
 export const CARTES_MAX = 6;
 const ECART_DIRECT_MS = 4000;    // en direct : un vol au plus toutes les 4 s
 const DETAILS_MAX_MS = 1500;     // ce qui n'est pas su à temps garde son icône
-const VU_MS = 6000;              // l'onglet ouvert 6 s : ses nouveautés sont vues
+const VU_MS = 3000;              // une rangée « Nouveau » À L'ÉCRAN 3 s (cumulées) : vue — pas l'onglet seulement ouvert
 const CHERCHE_MS = 12000;        // les écrans arrivent à la demande : on cherche leurs rangées 12 s
 const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
 const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)';
@@ -115,25 +115,42 @@ function useSurlignage(tab) {
     const lib = tr('arr.nouveau');
     let mort = false, fini = false;
     const debut = Date.now();
+    let aLEcran = 0, avant = Date.now(), marque = false;
+    // À l'écran : sous la barre du haut, au-dessus de la barre d'onglets du bas (≈ 90 px).
+    const visible = (e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.bottom > 60 && r.top < (window.innerHeight || 0) - 90; };
     const passe = () => {
       if (mort || fini || !sel) return;
-      try { for (const el of document.querySelectorAll(sel)) if (!el.closest('[inert],[hidden]')) marquer(el, lib); } catch (_) { /* rien */ }
+      try { for (const el of document.querySelectorAll(sel)) if (!el.closest('[inert],[hidden]')) { marquer(el, lib); marque = true; } } catch (_) { /* rien */ }
     };
     const vu = () => {
       if (fini) return; fini = true;
-      clearInterval(t);
+      clearTimeout(t);
       marquerOngletVu(tab);
       const els = [...document.querySelectorAll(`[${ATTR}]`)];
       for (const el of els) el.setAttribute('data-vrm-nouveau-fin', '');
       setTimeout(() => { for (const el of els) demarquer(el); }, reduit() ? 0 : 700);
     };
+    // Vu = une rangée « Nouveau » est restée à l'écran 3 s (cumulées), ou toutes ont défilé au-dessus. Une rangée jamais
+    // montrée (plus bas dans la liste) garde son « Nouveau » et le nombre de l'onglet. Aucune rangée trouvée en 12 s
+    // (filtre, autre case) : l'onglet ouvert vaut vu — rien à montrer ne doit rester compté.
+    let t = 0;
+    const tic = () => {
+      if (mort || fini) return;
+      const now = Date.now(), dt = now - avant; avant = now;
+      if (document.visibilityState !== 'hidden') {
+        passe();
+        const els = [...document.querySelectorAll(`[${ATTR}]`)];
+        if (els.some(visible)) aLEcran += dt;
+        if (aLEcran >= VU_MS) { vu(); return; }
+        if (!marque && now - debut > CHERCHE_MS) { vu(); return; }
+      }
+      t = setTimeout(tic, now - debut > CHERCHE_MS ? 1000 : 500);
+    };
     passe();
-    const t = setInterval(() => { passe(); if (Date.now() - debut > CHERCHE_MS) clearInterval(t); }, 500);
-    const tVu = setTimeout(vu, VU_MS);
-    // Défilées : toutes ses rangées surlignées sont passées au-dessus de l'écran.
+    t = setTimeout(tic, 500);
     const surDefile = () => { const els = [...document.querySelectorAll(`[${ATTR}]`)]; if (els.length && els.every((e) => e.getBoundingClientRect().bottom < 60)) vu(); };
     document.addEventListener('scroll', surDefile, { capture: true, passive: true });
-    return () => { mort = true; clearInterval(t); clearTimeout(tVu); document.removeEventListener('scroll', surDefile, { capture: true }); if (!fini) toutDemarquer(); };
+    return () => { mort = true; clearTimeout(t); document.removeEventListener('scroll', surDefile, { capture: true }); if (!fini) toutDemarquer(); };
   }, [tab, rev]);
 }
 

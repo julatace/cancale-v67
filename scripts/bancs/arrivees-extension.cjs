@@ -138,11 +138,20 @@ async function parcours(nav, vue, ICI, { reduit = false } = {}) {
     dit(nomV, 'S : les 2 nouveaux sont en tête de leur liste', nA.every((x) => tete.includes(x)), JSON.stringify(tete));
     const tag = await pg.evaluate(() => [...document.querySelectorAll('[data-vrm-nouveau-tag]')].map((e) => e.textContent)).catch(() => []);
     dit(nomV, 'S : chacun porte « Nouveau »', tag.length === 2 && tag.every((t) => t === 'Nouveau'), JSON.stringify(tag));
+    // Vu = À L'ÉCRAN 3 s, pas l'onglet seulement ouvert : plus bas dans la liste, « Nouveau » reste.
+    const aLEcran = () => pg.evaluate(() => [...document.querySelectorAll('[data-vrm-nouveau]')].some((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.bottom > 60 && r.top < innerHeight - 90; })).catch(() => null);
+    if (await aLEcran() === false) {
+      await pg.waitForTimeout(4500);
+      const s1 = await surlignes(pg);
+      dit(nomV, 'S : plus bas, jamais montrés — toujours « Nouveau » après 4,5 s', s1.length === 2, JSON.stringify(s1));
+    } else dit(nomV, 'S : (les nouveaux sont à l’écran dès l’ouverture — la garde « plus bas » ne se joue pas ici)', true);
+    await pg.evaluate(() => { const e = document.querySelector('[data-vrm-nouveau]'); if (e) e.scrollIntoView({ block: 'center' }); });
+    await pg.waitForTimeout(400);
     await pg.screenshot({ path: path.join(SORTIE, `${nomV}-3-achats-nouveau.png`) }).catch(() => {});
-    await pg.waitForTimeout(7200);
+    await pg.waitForTimeout(3800);
     const s2 = await pg.evaluate(() => document.querySelectorAll('[data-vrm-nouveau]').length).catch(() => -1);
     const n2 = await nombres(pg);
-    dit(nomV, 'S : vus — plus rien de surligné après 6 s', s2 === 0, s2);
+    dit(nomV, 'S : vus — montrés 3 s, plus rien de surligné', s2 === 0, s2);
     dit(nomV, 'S : le nombre d’Achats est parti, Annonces et Ventes gardent le leur', !n2.achats && n2.annonces === 3 && n2.ventes === 1, JSON.stringify(n2));
     const reste = await pg.evaluate(() => { try { return Object.keys(JSON.parse(localStorage.getItem('vrm_arrivees_onglets') || '{}')).sort().join(','); } catch (_) { return '?'; } });
     dit(nomV, 'S : la mémoire de l’appareil garde Annonces et Ventes, plus Achats', reste === 'annonces,ventes', reste);
