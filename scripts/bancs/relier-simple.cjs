@@ -260,6 +260,13 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
           await A.pg.waitForTimeout(600);
           await A.pg.screenshot({ path: path.join(SHOTS, `glisser-${W}-${th}.png`) });
           const g = await fondDe(A.pg, '.vrm-rg');
+          // H — (20 déc.) le filtre choisi (« Libres ») n'est pas une capsule blanche : rayon ≤ 12, fond à moins de 30 % de l'encre.
+          const h = await A.pg.evaluate(() => { const x = [...document.querySelectorAll('.vrm-rg [data-glisser-filtre][aria-pressed="true"]')].find((y) => y.getClientRects().length); if (!x) return null;
+            const rgb = (c) => (String(c).match(/[\d.]+/g) || []).map(Number), lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+            const cs = getComputedStyle(x), f = rgb(cs.backgroundColor), p = rgb(getComputedStyle(document.querySelector('.vrm-rg')).backgroundColor);
+            // « plein » : un fond opaque très loin de celui de la feuille (la capsule blanche en sombre, noire en clair).
+            return { rayon: parseFloat(cs.borderTopLeftRadius), fond: cs.backgroundColor, feuille: getComputedStyle(document.querySelector('.vrm-rg')).backgroundColor, plein: (f.length > 3 ? f[3] : 1) > 0.5 && Math.abs(lum(f) - lum(p)) > 110 }; });
+          dit(!!h && h.rayon <= 12 && !h.plein, `H le filtre choisi : une tuile (rayon ${h && h.rayon} px), pas une capsule pleine à l'encre`, h);
           dit(!!g && g.fond === g.attendu, `G « Relier » d’Achats a le fond de la page v4 (${g && g.fond} = ${g && g.attendu})`, g);
           await A.pg.locator('.vrm-rg-fermer').first().click({ timeout: 3000 }).catch(() => {});
           await attendre(A.pg, () => !document.querySelector('.vrm-rg'), 5000);

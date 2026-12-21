@@ -259,3 +259,15 @@ body[data-vrm-d35] .vrm-pil-zone { top: auto !important; bottom: calc(12px + env
   .vrm-rg[data-glisser-cote] .vrm-rg-achat[aria-pressed="true"], .vrm-rg[data-glisser-cote] .vrm-rg-cible[aria-pressed="true"] { outline: 2px solid var(--rg-v-encre); outline-offset: -2px; }
   .vrm-rg[data-glisser-cote] .vrm-rg-plus { color: var(--rg-v-encre); font-size: 13px; }
 }
+
+/* (20 déc., Julien : « les boutons arrondis comme ça, j'aime pas trop ») Les filtres et facettes de « Relier » : plus de capsule
+   blanche pleine pour le choix actif. Rayon 10 ; choisi = une tuile un peu plus claire que la carte, à l'encre, et une diode
+   (point de 6 px) devant le libellé. Le seul plein de l'écran reste « Relier ». */
+.vrm-rg .vrm-rg-filtre, .vrm-rg .vrm-rg-facette { border-radius: 10px; }
+.vrm-rg .vrm-rg-filtre[aria-pressed="true"], .vrm-rg .vrm-rg-facette[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--rg-encre, #1d1d1f) 11%, var(--rg-carte, transparent));
+  color: var(--rg-encre, #1d1d1f); border-color: color-mix(in srgb, var(--rg-encre, #1d1d1f) 16%, transparent);
+}
+.vrm-rg .vrm-rg-filtre[aria-pressed="true"]::before {
+  content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+}
