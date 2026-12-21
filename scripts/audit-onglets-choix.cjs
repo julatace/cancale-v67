@@ -87,8 +87,16 @@ const sans = (t) => String(t || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\
       if (!ok) { pire = { l, b }; break; }
     }
     dit(!pire, 'B2 400 choix inventés : 5 places au plus, « Plus » quand il faut, aucun doublon ni inconnu', pire);
-    dit(['garage', 'messages', 'emails', 'ebay', 'leboncoin', 'vestiaire', 'vinted'].every((x) => CAT.includes(x)) && (barreApp || []).every((x) => CAT.includes(x)),
-      'B3 le catalogue porte les cinq d\'aujourd\'hui, Stock, Messages, E-mails et les espaces eBay, Leboncoin, Vestiaire, Vinted', CAT);
+    dit(['garage', 'messages', 'emails', 'ebay'].every((x) => CAT.includes(x)) && ['vinted', 'leboncoin', 'vestiaire'].every((x) => !CAT.includes(x) && M.cibleOnglet(x) === 'espace_' + x) && (barreApp || []).every((x) => CAT.includes(x)),
+      'B3 le catalogue porte les cinq d\'aujourd\'hui, Stock, Messages, E-mails et eBay seul parmi les sites, anciennes routes conservées', CAT);
+    const ancien = { barre: ['journee', 'paires', 'ventes', 'vinted'] };
+    dit(eq(M.barreDe(ancien).ids, ['journee', 'paires', 'ventes', 'achats']) && ancien.barre[3] === 'vinted', 'B4 migration locale sans écriture');
+    dit(eq(M.barreDe({ barre: ['achats', 'vinted', 'ebay', 'messages'] }).ids, ['achats', 'ebay', 'messages']), 'B5 conserver les autres choix sans doubler Achats');
+    for (let i = 0; i < 4; i++) {
+      const ids = ['paires', 'ventes', 'achats'];
+      ids.splice(i, 0, 'ebay');
+      dit(eq(M.barreDe({ barre: ids }).ids, ids), 'B6 eBay à la place choisie ' + i);
+    }
 
     // ── C. retiré ⇒ joignable par « Plus » ─────────────────────────────────────
     let perdu = null;

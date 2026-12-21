@@ -291,6 +291,12 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .ac-note{margin:0;padding:14px 16px;border-radius:22px;background:var(--n-carte,#17171A);font-size:14px;line-height:1.45;color:var(--n-encre-2,#8E8E95)}
 .ac-ok{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--n-plein,#F5F5F7);color:var(--n-sur-plein,#000)}
 .ac-touche{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--n-carte-2,#202024);color:var(--n-encre,#F5F5F7);font:inherit;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer;align-self:flex-start;margin:8px 0 0 18px;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+@media screen and (forced-colors:none){
+  .ac .ac-touche:not(:disabled){background:linear-gradient(#29292e,#1b1b1e);color:#fafafa;border-radius:15px;box-shadow:inset 0 1px #ffffff24,inset 0 0 0 1px #ffffff08}
+  .ac button.ac-touche[data-ac-connecter]{align-self:stretch;margin-inline:0;color:#101013;background:linear-gradient(#fff,#e1e1e5);min-height:48px}
+  .ac .ac-tu{background-image:linear-gradient(#ffffff09,transparent);box-shadow:inset 0 1px #ffffff1f}
+}
+.ac :is(.ac-touche,.ac-tu,.ac-rg):focus-visible{outline:2px solid currentColor;outline-offset:-4px}
 .ac-touche:active{transform:scale(.97)}
 .ac-touche.ac-petit{margin:0;flex:none;min-width:76px}
 .ac-peux{list-style:none;margin:0;padding:4px 0;background:var(--n-carte,#17171A);border-radius:22px}
@@ -301,7 +307,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .ac-v{display:grid;place-items:center;flex:none;width:22px;height:22px;color:var(--n-encre,#F5F5F7)}
 @media (min-width: 761px){.ac-peux{display:flex;flex-wrap:wrap;gap:0 4px;padding:6px 8px}.ac-peux li{min-height:40px;padding:0 10px;gap:6px;justify-content:flex-start}.ac-peux li+li{border-top:0}}
 .ac a:focus-visible,.ac button:focus-visible{outline:2px solid var(--n-encre,#F5F5F7);outline-offset:2px}
-@media (prefers-reduced-motion: reduce){.ac-tu,.ac-touche{transition:none}}
+@media (prefers-reduced-motion: reduce){.ac-tu,.ac-touche{transition:none}.ac-tu:active,.ac-touche:active{transform:none}}
 `;
   // `lien` seul : la fenêtre le pose AVANT la réponse du fond (l'état de connexion est déjà connu ; le reste se charge).
   const lien = (e) => `<div class="ac" data-ac-accueil data-ac-charge aria-busy="true">${lienHtml(e)}<div style="min-height:300px"></div></div>`;

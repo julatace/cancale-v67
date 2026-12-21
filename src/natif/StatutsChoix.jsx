@@ -22,9 +22,8 @@ import { Segmente } from './Segmente.jsx';
 import { Feuille } from './Feuille.jsx';
 import { Pilule, IconeV3 } from './v3.jsx';
 
-// (18 déc., « lance tout ») B par défaut : une ligne, tous les statuts visibles avec leur nombre (sa demande du 13 déc. :
-// « sur une seule ligne », comme Kops) ; A et C restent essayables (`vrm_statuts_forme`), 'aucune' = l'ancien dessin.
-export const FORME_DEFAUT = 'b';
+// Trois choix directs, le reste dans la feuille. Respecter les préférences déjà enregistrées.
+export const FORME_DEFAUT = 'a';
 export function formeStatuts() {
   try { const v = localStorage.getItem('vrm_statuts_forme'); if (v === 'a' || v === 'b' || v === 'c' || v === 'aucune') return v === 'aucune' ? '' : v; } catch (_) {}
   return FORME_DEFAUT;

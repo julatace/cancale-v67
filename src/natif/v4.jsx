@@ -21,6 +21,7 @@ import { cx } from './outils.js';
 import { vendReel } from '../profilVendeur.js';   // (12 déc., lot stock) la silhouette d'un article sans photo : selon ce qu'il vend
 import { LogoSite } from './LogoSite.jsx';
 import './v4.css';
+import './satin.css';
 
 // LE GRAND CHIFFRE. `valeur` undefined = en lecture (squelette), null = pas su (« — »), sinon le texte du montant (sans l'unité).
 // (17 déc.) `coin` : un élément posé à DROITE de la rangée du chiffre, en position absolue (la pastille « Montants cachés ») — rien ne bouge.
@@ -133,9 +134,12 @@ export function titreTaille(titre, taille) {
     const val = m ? m[3].replace(/\s+/g, ' ') : '';
     return majuscule(m && m[1].trim() ? m[1].trim() + ' · ' + (/^t\.?$/i.test(m[2]) ? 'T' + val : val) : ti);
   }
-  const e = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const base = ti.replace(new RegExp('\\s*[-,·]?\\s*' + TAILLE_ECRITE + '\\s*:?\\s*' + e + '(?![0-9a-z])', 'ig'), '').trim();
-  return majuscule(base ? base + ' · ' + t : (ti ? ti + ' · ' + t : t));
+  // Un même nombre peut venir du titre français et du champ décimal de la plateforme.
+  const decimal = /^(\d{1,3})[.,](\d{1,2})$/.exec(t);
+  const e = decimal ? decimal[1] + '[.,]' + decimal[2] : t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const base = ti.replace(new RegExp('\\s*[-,·]?\\s*' + TAILLE_ECRITE + '\\s*:?\\s*' + e + '(?![0-9a-z]|[.,][0-9])', 'ig'), '').trim();
+  const modele = base.replace(new RegExp('\\s+·\\s*' + e + '$', 'i'), '').trim();
+  return majuscule(modele ? modele + ' · ' + t : (ti || t));
 }
 // (14 déc., finition Ventes) Le titre AFFICHÉ sur deux lignes : le dernier mot du modèle et la taille forment UN bloc insécable
 // (« xt-6 · 40 ») — jamais une ligne qui commence par « · » (banc nouveau-vendeur), ni « xt- » / « 6 · 40 » coupé au trait d'union.

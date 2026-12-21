@@ -24,12 +24,12 @@ export const ONGLETS_DEFAUT = Object.freeze(['journee', 'paires', 'ventes', 'ach
 export const PLACES_BARRE = 5;
 export const ID_PLUS = '__plus';
 // Les écrans qu'on peut mettre dans la barre — ceux qu'on ouvre souvent, déjà joignables aujourd'hui (Menu, colonne),
-// et les espaces de site (SITES_ONGLETS : le logo du site sert d'icône). `cibleOnglet` : ce que `setTab` reçoit (un espace
+// et eBay. SITES_ONGLETS reste le registre des routes pour les liens existants. `cibleOnglet` : ce que `setTab` reçoit (un espace
 // de site passe par l'ancien chemin `plat_<site>`, la tâche filtrée sur le site, src/navigationTache.js ; l'espace eBay a son
 // écran, `espace_ebay`, qui retombe sur Ventes · eBay tant que l'écran n'existe pas). Au démarrage : des identifiants seuls
 // (budget de vitesse) ; ajouter, retirer : src/onglets/edition.js, avec la feuille « Modifier ».
 export const SITES_ONGLETS = Object.freeze(['ebay', 'leboncoin', 'vestiaire', 'vinted']);
-export const IDS_ONGLETS = Object.freeze(['journee', 'paires', 'ventes', 'achats', 'compta', 'garage', 'messages', 'emails', ...SITES_ONGLETS, 'communaute', 'extension', 'adistance']);
+export const IDS_ONGLETS = Object.freeze(['journee', 'paires', 'ventes', 'achats', 'compta', 'garage', 'messages', 'emails', 'ebay', 'communaute', 'extension', 'adistance']);
 export const ongletConnu = (id) => IDS_ONGLETS.includes(id);
 // (13 déc., Julien : « on peut mettre Vinted dans l'onglet et il y a que les ventes ») un site ⇒ SON espace (src/ecrans/EspaceSite.jsx).
 export const cibleOnglet = (id) => (id === 'ebay' ? 'espace_ebay' : SITES_ONGLETS.includes(id) ? 'espace_' + id : id);
@@ -46,7 +46,14 @@ export function listeChoisie(brut, ctx = contexte) {
   const l = brut && typeof brut === 'object' && Array.isArray(brut.barre) ? brut.barre : null;
   if (!l) return null;
   const vus = [];
-  for (const x of l) { const id = String(x || ''); if (ongletConnu(id) && !vus.includes(id)) vus.push(id); }
+  // Une ancienne place de plateforme peut accueillir Achats sans déplacer eBay.
+  // Lecture seule : ne pas réécrire les préférences des autres appareils.
+  const manqueAchats = !l.includes('achats');
+  for (const x of l) {
+    const ancienSite = x !== 'ebay' && SITES_ONGLETS.includes(x);
+    const id = ancienSite && manqueAchats ? 'achats' : x;
+    if (ongletConnu(id) && !vus.includes(id)) vus.push(id);
+  }
   if (!vus.length) return null;
   // 5 places : avec « Plus », 4 écrans ; sans (les cinq d'aujourd'hui réordonnés), 5.
   return vus.slice(0, plusNecessaire(vus.slice(0, PLACES_BARRE), ctx) ? PLACES_BARRE - 1 : PLACES_BARRE);
