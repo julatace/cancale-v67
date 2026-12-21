@@ -9,7 +9,7 @@ require('./_porte-banc.cjs');
 //    Q1 l'achat à retirer : « Arrive à » connu, source outil, sorte consigne, SON point (nom, code postal) ;
 //    Q2 l'achat payé sans n° : « Arrive à » connu dès la commande, source outil, sorte relais, SON point ;
 //    Q3 « Détails » : lu dans Kops, le vendeur, tout ce que Kops montre (ses autres champs) ;
-//    Q4 l'onglet « À retirer » montre l'achat à retirer, pas l'autre ;
+//    Q4 l'achat Kops « prêt à retirer » (sans e-mail du transporteur) est sous « À retirer », jamais « À vérifier » (21 déc.) ;
 //    Q5 aucune erreur de page, aucun défilement horizontal.
 //  `BANC_DIST=<dist d'avant>` le juge sur l'ancien build (il DOIT rougir) ; `SHOTS=` les captures.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -54,7 +54,7 @@ async function monter(nav, W, b) {
 }
 const releve = () => {
   const vis = (e) => !!e && e.getClientRects().length > 0;
-  const c = [...document.querySelectorAll('[data-ak-suivi] [data-arrive-a]')].filter(vis).pop(); if (!c) return null;
+  const c = [...document.querySelectorAll('[data-ak-suivi] [data-arrive-a], [data-fd-arrive-a][data-arrive-a], [data-fd-arrive-a] [data-arrive-a]')].filter(vis).pop(); if (!c) return null;
   const t = (s) => ((c.querySelector(s) || {}).textContent || '').trim();
   return { etat: c.getAttribute('data-arrive-a'), sorte: c.getAttribute('data-aa-sorte') || '', source: c.getAttribute('data-aa-source') || '', nom: t('[data-aa-nom]'), adresse: t('[data-aa-adresse]') };
 };
@@ -64,6 +64,19 @@ async function ouvrirSuivi(pg, tx) {
   const vu = await attendre(pg, (t) => { const e = document.querySelector(`[data-achat-tx="${t}"] [data-ak-geste="suivi"]`); if (!e) { document.querySelectorAll('[data-tt-voir-plus]').forEach((b) => b.click()); return false; } e.scrollIntoView({ block: 'center' }); e.click(); return true; }, 15000, String(tx));
   if (!vu) return false;
   return attendre(pg, () => !!document.querySelector('[data-ak-suivi] [data-arrive-a]'), 10000);
+}
+// Téléphone : la vitrine (rangées par paquets, « Voir plus » ; chaque segment du haut essayé) puis la fiche de l'achat.
+async function ouvrirFiche(pg, tx) {
+  const segs = await pg.evaluate(() => [...document.querySelectorAll('[role="tab"], [data-av-segment], [data-ak-onglet]')].filter((e) => e.getClientRects().length).length);
+  for (let i = -1; i < segs; i++) {
+    if (i >= 0) { await pg.evaluate((k) => { const l = [...document.querySelectorAll('[role="tab"], [data-av-segment], [data-ak-onglet]')].filter((e) => e.getClientRects().length); if (l[k]) l[k].click(); }, i); await pg.waitForTimeout(700); }
+    const vu = await attendre(pg, (t) => {
+      const e = document.querySelector(`[data-av-rangee-tx="${t}"], .ak-carte-tel[data-achat-tx="${t}"] .n-ct-ouvrir, [data-av-tuile="${t}"] .n-v3-ligne-corps, [data-achat-tx="${t}"]`);
+      if (!e) { document.querySelectorAll('[data-av-plus]').forEach((b) => b.click()); return false; }
+      e.scrollIntoView({ block: 'center' }); e.click(); return true; }, 5000, String(tx));
+    if (vu && await attendre(pg, () => !!document.querySelector('[data-fd-arrive-a] [data-arrive-a], [data-fd-arrive-a][data-arrive-a], [data-ak-suivi] [data-arrive-a]'), 8000)) return true;
+  }
+  return false;
 }
 async function fermer(pg) { await pg.keyboard.press('Escape').catch(() => {}); await attendre(pg, () => !document.querySelector('[data-ak-suivi]'), 5000); }
 
@@ -78,31 +91,36 @@ async function fermer(pg) { await pg.keyboard.press('Escape').catch(() => {}); a
       await pg.waitForTimeout(1500);
       await pg.screenshot({ path: path.join(SHOTS, `achats-${W}.png`) });
       // Q1
-      let vu = await ouvrirSuivi(pg, K1.tx); await pg.waitForTimeout(500);
+      const tel = W < 600;
+      let vu = tel ? await ouvrirFiche(pg, K1.tx) : await ouvrirSuivi(pg, K1.tx); await pg.waitForTimeout(500);
       const c1 = vu ? await pg.evaluate(releve) : null;
       dit(c1 && c1.etat === 'connu' && c1.source === 'outil' && c1.sorte === 'consigne' && /Locker Banc Gare/i.test(c1.nom) && /75010/.test(c1.adresse), `Q1 à retirer : SON point de Kops (« ${c1 && c1.nom} · ${c1 && c1.adresse} », ${c1 && c1.source}, ${c1 && c1.sorte})`, c1);
       if (vu) {
-        await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-ak-suivi] [data-arrive-a]')].pop(); if (e) e.scrollIntoView({ block: 'center' }); });
+        await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-ak-suivi] [data-arrive-a], [data-fd-arrive-a]')].pop(); if (e) e.scrollIntoView({ block: 'center' }); });
         await pg.screenshot({ path: path.join(SHOTS, `suivi-k1-${W}.png`) });
-        await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-ak-suivi] [data-arrive-a]')].pop(); const b = e && e.querySelector('[data-aa-action="details"]'); if (b) b.click(); });
+        await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-ak-suivi] [data-arrive-a], [data-fd-arrive-a]')].pop(); const b = e && e.querySelector('[data-aa-action="details"]'); if (b) b.click(); });
         await pg.waitForTimeout(400);
-        const det = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-ak-suivi] [data-arrive-a]')].pop(); return e ? { d: [...e.querySelectorAll('[data-aa-d]')].map((x) => x.getAttribute('data-aa-d')), autres: [...e.querySelectorAll('[data-aa-autre]')].map((x) => x.getAttribute('data-aa-autre')), source: ((e.querySelector('[data-aa-d="source"] dd') || {}).textContent || '') } : null; });
+        const det = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-ak-suivi] [data-arrive-a], [data-fd-arrive-a]')].pop(); return e ? { d: [...e.querySelectorAll('[data-aa-d]')].map((x) => x.getAttribute('data-aa-d')), autres: [...e.querySelectorAll('[data-aa-autre]')].map((x) => x.getAttribute('data-aa-autre')), source: ((e.querySelector('[data-aa-d="source"] dd') || {}).textContent || '') } : null; });
         dit(det && det.source === 'Kops' && det.d.includes('vendeur') && det.d.includes('id') && det.d.includes('horaires') && det.autres.includes('autocoprule'), `Q3 « Détails » : lu dans ${det && det.source}, vendeur, n° et horaires du point, ${det && det.autres.length} autre(s) champ(s) de Kops`, det);
-        await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-ak-suivi] [data-aa-details]')].pop(); if (e) e.scrollIntoView({ block: 'center' }); });
+        await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-aa-details]')].pop(); if (e) e.scrollIntoView({ block: 'center' }); });
         await pg.screenshot({ path: path.join(SHOTS, `suivi-k1-details-${W}.png`) });
-        await fermer(pg);
+        if (tel) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600); } else await fermer(pg);
       }
       // Q2
-      vu = await ouvrirSuivi(pg, K2.tx); await pg.waitForTimeout(500);
+      if (tel) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600); }
+      vu = tel ? await ouvrirFiche(pg, K2.tx) : await ouvrirSuivi(pg, K2.tx); await pg.waitForTimeout(500);
       const c2 = vu ? await pg.evaluate(releve) : null;
       dit(c2 && c2.etat === 'connu' && c2.source === 'outil' && c2.sorte === 'relais' && /Tabac Banc/i.test(c2.nom) && /69002/.test(c2.adresse), `Q2 payé, sans n° de suivi : SON point dès la commande (« ${c2 && c2.nom} · ${c2 && c2.adresse} »)`, c2);
-      if (vu) { await pg.screenshot({ path: path.join(SHOTS, `suivi-k2-${W}.png`) }); await fermer(pg); }
-      // Q4 — l'onglet « À retirer »
-      await pg.evaluate(() => { const b = document.querySelector('[data-ak-onglet="retirer"]'); if (b) b.click(); });
-      await pg.waitForTimeout(900);
-      const ret = await pg.evaluate((t) => ({ sel: (document.querySelector('[data-ak-onglet="retirer"]') || { getAttribute: () => '' }).getAttribute('aria-selected'),
-        k1: [...document.querySelectorAll(`[data-achat-tx="${t[0]}"]`)].some((e) => e.getClientRects().length), k2: [...document.querySelectorAll(`[data-achat-tx="${t[1]}"]`)].some((e) => e.getClientRects().length) }), [K1.tx, K2.tx]);
-      dit(ret.sel === 'true' && ret.k1 && !ret.k2, `Q4 « À retirer » : l'achat à retirer, pas l'autre`, ret);
+      if (vu) { await pg.screenshot({ path: path.join(SHOTS, `suivi-k2-${W}.png`) }); if (tel) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600); } else await fermer(pg); }
+      // Q4 — (21 déc., décision de Julien) un achat que Kops dit « prêt à retirer » (ready_for_pickup), sans e-mail ni ligne du
+      // transporteur, est « À retirer » — pas « À vérifier » : l'état « au point » lu par l'outil sur CET achat (son n° de
+      // transaction) est la preuve d'arrivée (§5). Jugé sur l'onglet où tombe la ligne de l'achat (data-*), jamais un libellé.
+      // (un onglet absent — « À vérifier » vide n'est pas montré — ne contient pas la ligne : rien n'est cliqué, réponse « non »)
+      const ongletDe = async (o) => { const la = await pg.evaluate((x) => { const b = document.querySelector(`[data-ak-onglet="${x}"]`); if (b) b.click(); return !!b; }, o); if (!la) return false; await pg.waitForTimeout(900);
+        return pg.evaluate((t) => [...document.querySelectorAll(`[data-achat-tx="${t}"]`)].some((e) => e.getClientRects().length), K1.tx); };
+      const enVerif = await ongletDe('averifier');
+      const enRetirer = await ongletDe('retirer');
+      dit(enRetirer && !enVerif, `Q4 l'achat Kops « prêt à retirer » est sous « À retirer » (${enRetirer ? 'oui' : 'non'}), pas sous « À vérifier » (${enVerif ? 'oui' : 'non'})`, { enRetirer, enVerif });
       await pg.screenshot({ path: path.join(SHOTS, `a-retirer-${W}.png`) });
       const deb = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       dit(deb <= 0, `Q5 aucun défilement horizontal (${deb})`);

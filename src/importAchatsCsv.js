@@ -436,6 +436,32 @@ export function suiviDeRec(rec) {
   };
   return t.suivi || t.carrier || t.lieu || t.status ? t : null;
 }
+// ⚠️ (21 déc., Julien : un achat que Kops dit « prêt à retirer », sans e-mail du transporteur ⇒ « À retirer », pas « À vérifier »)
+// L'état « au point » LU par l'outil sur CET achat (son `_suiviImporte`, relié par SON n° de transaction) est une preuve
+// d'arrivée (§5). Rend le retrait dans la forme de `panel_colis_relais` ({ code, lieu, qr, transporteur, arriveLe }) + la
+// date limite LUE par l'outil (`limiteOutil`, jamais estimée), ou null (pas « au point » chez l'outil).
+export function relaisOutilDeAchat(o) {
+  const t = o && o._suiviImporte;
+  if (!t || !t.importe || t.status !== 'available') return null;
+  const r = { source: 'outil' };
+  if (t.code) r.code = String(t.code);
+  if (t.lieu) r.lieu = String(t.lieu);
+  if (t.qrUrl && /^https:\/\//i.test(String(t.qrUrl))) r.qr = String(t.qrUrl);
+  if (t.carrier) r.transporteur = String(t.carrier);
+  if (t.consigne) r.consigne = true;
+  if (t.emailAt && !Number.isNaN(Date.parse(t.emailAt))) r.arriveLe = String(t.emailAt);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(t.limite || ''))) r.limiteOutil = String(t.limite);
+  return r;
+}
+// Le retrait lu dans la conversation Vinted (par SON n° de transaction) GAGNE champ par champ ; l'outil ne comble que le vide.
+export function relaisAvecOutil(conv, outil) {
+  if (!outil) return conv || null;
+  if (!conv) return outil;
+  const out = { ...outil };
+  for (const [k, v] of Object.entries(conv)) if (v != null && v !== '') out[k] = v;
+  if (conv.code) delete out.source;
+  return out;
+}
 // (21 déc.) Le point d'UN enregistrement, dans la forme que `destinationAchat` lit (`outil`) ; rien sans nom ni adresse.
 export function pointOutilDeRec(rec) {
   if (!rec || !(rec.point || rec.adressePoint || rec.ruePoint)) return null;

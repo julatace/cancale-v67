@@ -455,7 +455,9 @@
   }
   // L'id d'article de la commande : `item_id` sous items[] / products[] / product, ou un lien vinted.xx/items/{id}.
   const RE_LIEN_ARTICLE = /^https:\/\/(?:www\.)?vinted\.[a-z.]{2,6}\/items\/(\d{4,20})(?:[-/?#]|$)/i;
-  function articlesDe(o) {
+  // ⚠️ La liste `items[]` ne vaut les articles d'UN achat que si l'objet porte SON n° de transaction : sans lui, c'est
+  // l'enveloppe d'une page (`{ items: [commandes…], has_more }`) — un achat n'est jamais fait de la liste des commandes.
+  function articlesDe(o, avecTx) {
     const out = [];
     const poser = (v) => { const i = chiffres(v, 4, 20); if (i && !out.includes(i)) out.push(i); };
     const lien = (v) => { const m = typeof v === 'string' ? RE_LIEN_ARTICLE.exec(v.trim()) : null; if (m) poser(m[1]); };
@@ -463,7 +465,7 @@
     for (const k of Object.keys(o)) {
       const nk = NK(k), v = o[k];
       if (/^(?:itemurl|vinteditemurl|itemlink|vintedurl)$/.test(nk)) lien(v);
-      if (/^(?:items|products|articles|itemlist|orderitems)$/.test(nk) && Array.isArray(v)) for (const x of v.slice(0, 20)) dans(x);
+      if (avecTx && /^(?:items|products|articles|itemlist|orderitems)$/.test(nk) && Array.isArray(v)) for (const x of v.slice(0, 20)) dans(x);
       if (/^(?:product|article)$/.test(nk)) dans(v);
     }
     return out;
@@ -548,7 +550,7 @@
     const items = [];
     for (const k of Object.keys(o)) if (K_ITEM.has(NK(k))) { const i = chiffres(o[k], 4, 20); if (i && !items.includes(i)) items.push(i); }
     if (objet(o.item)) { const i = chiffres(o.item.id, 4, 20); if (i && !items.includes(i)) items.push(i); }
-    for (const i of articlesDe(o)) if (!items.includes(i)) items.push(i);   // 21 déc. (`kopstout`)
+    for (const i of articlesDe(o, !!tx)) if (!items.includes(i)) items.push(i);   // 21 déc. (`kopstout`)
     for (const k of Object.keys(o)) if (K_ITEMS.has(NK(k)) && Array.isArray(o[k])) for (const x of o[k].slice(0, 20)) { const i = chiffres(x, 4, 20); if (i && !items.includes(i)) items.push(i); }
     if (!tx && !items.length) return null;
     let role = '';
