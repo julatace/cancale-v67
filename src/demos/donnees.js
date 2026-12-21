@@ -3,6 +3,9 @@
 // Aucun nom d'acheteur, aucun n° de suivi, aucun code de retrait réel (le dépôt est public, CLAUDE.md §2.3) :
 // les pseudos finissent par « _demo », le code est « DEMO 42 », les N° commencent par « D ». Rien n'est écrit nulle part.
 // ═══════════════════════════════════════════════════════════════════════════
+import { localeCourante } from '../i18n/index.js';
+// L'argent des démos : en euros, écrit dans la langue choisie (jamais figé en français).
+const montantEntier = (n) => { try { return new Intl.NumberFormat(localeCourante(), { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Math.round(n)); } catch (_) { return Math.round(n) + ' €'; } };
 
 // Un dessin de chaussure (aucune photo réelle), teinté par article.
 export const dessin = (fond, trait) => 'data:image/svg+xml;utf8,' + encodeURIComponent(
@@ -24,4 +27,4 @@ export const NOMS = Object.freeze({ vinted: 'Vinted', leboncoin: 'Leboncoin', ve
 export const DOMAINES = Object.freeze({ vinted: 'vinted.fr', leboncoin: 'leboncoin.fr', vestiaire: 'vestiairecollective.com', ebay: 'ebay.fr' });
 // Les chiffres d'Argent (inventés) et leur courbe.
 export const ARGENT = Object.freeze({ vendu: 1240, benefice: 512, urssaf: 154, courbe: [320, 410, 380, 560, 610, 720, 690, 880, 940, 1040, 1120, 1240] });
-export const eur = (n) => `${Math.round(n).toLocaleString('fr-FR')} €`;
+export const eur = (n) => montantEntier(n);
