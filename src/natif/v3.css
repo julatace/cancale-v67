@@ -806,6 +806,8 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
     min-height: 44px !important; border: 0 !important; border-radius: 999px !important; background-clip: border-box !important;
     gap: 8px !important; letter-spacing: -.1px !important; line-height: 20px !important; font-weight: 600 !important;
     transition: background-color 120ms ease-out, opacity 120ms ease-out, color 120ms ease-out, transform 90ms ease-out !important; }
+  /* (21 déc.) Le bouton PLEIN : le rayon unique 12 px (audit-bouton-plein), pas la capsule des autres variantes. */
+  :root:root body .n-bouton[data-n-variante="plein"]:not(.n-contour):not(.n-action) { border-radius: 12px !important; }
   :root:root body .n-bouton[data-n-variante]:not(.n-contour):not(.n-action):not([data-n-taille="compact"]) { font-size: 15px !important; }
   :root:root body .n-bouton[data-n-variante="teinte"]:not(.n-contour):not(.n-action) {
     padding: 0 18px !important; background-color: var(--n-v3-surface-2) !important; box-shadow: none !important; color: var(--n-v3-encre) !important; }
