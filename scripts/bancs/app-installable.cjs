@@ -278,11 +278,12 @@ async function partieA(b) {
           dit(croise === false, `A7 (${nom}) « Mettre à jour » ne couvre pas la carte`, String(croise));
           await capture(pg, `push-installee-${nom}`);
           await pg.click('[data-inst-geste="activer-push"]');
-          for (let i = 0; i < 20 && !(await pg.$('[data-push-resultat]')); i++) await pg.clock.runFor(200);
-          const r = await pg.evaluate(() => ({ demandes: window.__demandes, abonnements: window.__abonnements, res: (document.querySelector('[data-push-resultat]') || {}).getAttribute?.('data-push-resultat') || null }));
+          // 20 déc. : la permission accordée mène tout droit à « Tes notifications » (accueil), la carte se retire.
+          for (let i = 0; i < 40 && !(await pg.$('[data-nc-feuille="accueil"]')); i++) await pg.clock.runFor(200);
+          const r = await pg.evaluate(() => ({ demandes: window.__demandes, abonnements: window.__abonnements, choix: !!document.querySelector('[data-nc-feuille="accueil"]'), carte: !!document.querySelector('[data-push-installee]') }));
           const envoi = (ctx.__push || []).find((x) => /"action":"subscribe"/.test(x.corps));
           const jeton = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_session') || 'null').access_token || ''; } catch (_) { return ''; } });
-          dit(r.demandes === 1 && r.abonnements >= 1 && r.res === 'ok', `A7 (${nom}) UN toucher : permission demandée, appareil abonné, « C'est activé »`, JSON.stringify(r));
+          dit(r.demandes === 1 && r.abonnements >= 1 && r.choix && !r.carte, `A7 (${nom}) UN toucher : permission demandée, appareil abonné, « Tes notifications » ouvert`, JSON.stringify(r));
           dit(!!envoi && !!jeton && envoi.auth === 'Bearer ' + jeton, `A7 (${nom}) l'abonnement part au nom de la SESSION`, JSON.stringify({ envoi: envoi && envoi.auth.slice(0, 20), jeton: !!jeton }));
           await capture(pg, `push-installee-ok-${nom}`);
         }

@@ -45,6 +45,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'stats-choix-calmes', date: '2026-12-21', titre: 'Statistiques : des choix plus calmes', phrase: 'La période rejoint Ventes et Achats.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-st2-ligne-cote]' },
   // (20 déc., argent-stats) Julien : « une partie à gauche sur la vente, une partie à droite sur l'achat », « des graphiques en bâton, mais beaux ».
   { id: 'stats-ventes-achats', date: '2026-12-20', titre: 'Statistiques : ventes et achats côte à côte', phrase: 'Montants, prix moyen, marques, provenance.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-st2-bloc="montants"]' },
+  // (20 déc., notifications-reglages) Julien : « qu’on voit les messages qu’on va recevoir » — chacune avec son aperçu, son interrupteur.
+  { id: 'notifications-apercu', date: '2026-12-20', titre: 'Tes notifications, chacune avec son aperçu', phrase: 'Vois chaque notification, garde celles que tu veux.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-choix-notifs]' },
   // (20 déc., equipe-bientot) Julien : « mets-le arrive bientôt, on le fera plus tard ». Le mode équipe est mis de côté.
   { id: 'equipe-bientot', date: '2026-12-20', titre: 'Mode équipe : bientôt', phrase: 'Inviter un aide arrive plus tard.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., groupe-unique) Julien : « créer un groupe dans Carte alors qu'on a un onglet Groupe exprès ». Créer et gérer : l'onglet Groupes seul.
