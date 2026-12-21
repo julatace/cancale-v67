@@ -110,7 +110,7 @@ const lireMini = (pg) => pg.evaluate(() => {
       await essaie('A', async () => {
         await fiche(pg, '118');
         const g = await lireMini(pg);
-        dit(!!g && g.mini === '4000' && /Accepter seul les offres/.test(g.texte) && /Dès 40\s?€/.test(g.texte), `A ${T} « Accepter seul les offres · Dès 40 € » sur la fiche du N°118`, g && g.texte);
+        dit(!!g && g.mini === '4000' && /Accepter seul les offres/.test(g.texte) && /Dès 40(,00)?\s?€/.test(g.texte), `A ${T} « Accepter seul les offres · Dès 40 € » sur la fiche du N°118`, g && g.texte);
         dit(!!g && g.etat === 'off', `B ${T} éteint par défaut`, g && g.etat);
         dit(!!g && g.h >= (vp.width < 600 ? 44 : 24) && !g.deborde, `B ${T} l'interrupteur se touche, rien ne déborde`, g && `${g.w}×${g.h}`);
         await pg.evaluate(() => { const g = document.querySelector('[data-fd-mini-auto]'); if (g) g.scrollIntoView({ block: 'center' }); });

@@ -234,7 +234,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
               </div>
             </div> : null}
             {/* (20 déc.) « Accepter seul les offres » : l'interrupteur et ce qu'il fait pour CE prix mini (rangé par FichePaire.jsx). */}
-            {blocs.miniAuto && edition !== 'mini' ? blocs.miniAuto : null}
+            {blocs.miniAuto && edition !== 'mini' && (ordi || !blocs.miniAutoV4) ? blocs.miniAuto : null}
           </section> : null}
   </>;
   // (10 déc.) Le détail d'une LIGNE (la place « contexte » et ses gestes, src/DansFiche.jsx) : à l'écran de la fiche v4
@@ -414,6 +414,11 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
                 onClick={publier ? () => publierSur(s.site) : s.lien ? () => { try { window.open(s.lien, '_blank', 'noopener'); } catch (_) { /* rien */ } } : null}
                 attrs={{ 'data-fiche-site': s.site, 'data-fiche-site-etat': s.etat, ...(publier ? { 'data-fiche-publier-sur': s.site } : {}), ...(s.lien ? { 'data-fiche-site-lien': '' } : {}) }}/>;
             })}
+          </GroupeV4> : null}
+          {/* (20 déc.) « Accepter seul les offres » sur la page même de la fiche (pas derrière « ⋯ ») : SON prix mini, l'interrupteur. */}
+          {blocs.miniAutoV4 ? <GroupeV4 attrs={{ 'data-fd-mini-auto': blocs.miniAutoV4.actif ? 'on' : 'off', 'data-fd-mini-auto-mini': blocs.miniAutoV4.mini }}>
+            <RangV4 t={<span className="n-v4f-site-t"><span>{blocs.miniAutoV4.titre}</span><small>{blocs.miniAutoV4.sous}</small></span>} sw={blocs.miniAutoV4.actif}
+              onClick={() => blocs.miniAutoV4.onChange(!blocs.miniAutoV4.actif)} attrs={{ 'data-fd-mini-auto-interrupteur': '', 'aria-label': blocs.miniAutoV4.aria }}/>
           </GroupeV4> : null}
           {blocLigne}
         </div>

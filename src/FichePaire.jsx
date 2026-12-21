@@ -255,9 +255,11 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
     const fm = faits.find((f) => f.cle === 'mini');
     if (!offresAuto || !fm || !portes.mini || typeof offresAuto.actif !== 'boolean') return null;
     const sous = fm.cents != null ? tr('oaf.sous', { prix: eur(fm.cents) }) : tr('oaf.sousSansMini');
-    return <Groupe attrs={{ 'data-fd-mini-auto': offresAuto.actif ? 'on' : 'off', 'data-fd-mini-auto-mini': fm.cents == null ? '' : String(fm.cents) }}>
+    const groupe = <Groupe attrs={{ 'data-fd-mini-auto': offresAuto.actif ? 'on' : 'off', 'data-fd-mini-auto-mini': fm.cents == null ? '' : String(fm.cents) }}>
       <Rangee titre={tr('oaf.titre')} sousTitre={sous} interrupteur={{ actif: offresAuto.actif, onChange: (v) => offresAuto.onChange(v), attrs: { 'data-fd-mini-auto-interrupteur': '', 'aria-label': tr('oaf.interrupteur') } }}/>
     </Groupe>;
+    // Au téléphone, la fiche v4 le montre sur sa page même (sous les sites), pas derrière « ⋯ » : les mêmes faits, sa rangée v4.
+    return { groupe, v4: { titre: tr('oaf.titre'), sous, actif: offresAuto.actif, onChange: (v) => offresAuto.onChange(v), aria: tr('oaf.interrupteur'), mini: fm.cents == null ? '' : String(fm.cents) } };
   })();
   // (15 nov., rouges-connus) La paire lue sans titre prend celui de la LIGNE touchée (la même annonce, par identité).
   const titre = A ? (A.titre || (A.p.etat === 'rien' ? 'N° jamais servi' : (depuis && depuis.titre) || 'Sans titre')) : ((depuis && depuis.titre) || tr('fiche.sansTitre'));
@@ -427,7 +429,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
         courbeAutre: (() => { const l = lignesSites.filter((x) => x && (x.site === 'leboncoin' || x.site === 'vestiaire') && x.etat === 'en-ligne' && x.id != null && String(x.id).trim() !== '').slice(0, 2);
           return l.length ? <>{l.map((x) => <CourbeAutreSite key={x.site + ':' + x.id} site={x.site} id={String(x.id)} lire={lireAutreAnnonce}/>)}</> : null; })(),
         lecture: p && lecture ? <Herite nu attrs={{ 'data-fiche-lecture': '' }}>{tr('fpx.lectureEnCours')}</Herite> : null,
-        miniAuto,
+        miniAuto: miniAuto ? miniAuto.groupe : null, miniAutoV4: miniAuto ? miniAuto.v4 : null,
       }}/>
   );
 }
