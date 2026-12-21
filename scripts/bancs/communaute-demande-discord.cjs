@@ -539,6 +539,9 @@ const ouvrirPersonnes = async (pg) => {
     B.m20.push({ groupe: '55555555-eeee-4eee-8eee-555555555555', pid: B.profils[A].pid });
     await essaie('groupe confirme', async () => {
       const { ctx, pg, erreurs } = await ouvrir(nav, { qui: Bu, largeur: 390, sombre: true });
+      // (20 déc.) Entrer et créer vivent dans l'onglet Groupes seul (plus sur la carte).
+      await pg.waitForSelector('[data-cm-vue="groupes"]', { timeout: 10000 });
+      await pg.click('[data-cm-vue="groupes"]');
       await pg.waitForSelector('[data-cm-groupe-entrer]', { timeout: 10000 });
       await pg.click('[data-cm-groupe-entrer]');
       await pg.fill('[data-cm-groupe-champ]', 'ABCD-EFGH');
@@ -552,6 +555,10 @@ const ouvrirPersonnes = async (pg) => {
     });
     await essaie('groupe accepte', async () => {
       const { ctx, pg, erreurs } = await ouvrir(nav, { qui: A, largeur: 390, sombre: true });
+      // (20 déc.) La carte dit la demande dans son lien « Gérer mes groupes › » ; on la tranche dans l'onglet Groupes.
+      await pg.waitForSelector('[data-cm-groupes-a-confirmer="1"]', { timeout: 10000 }).catch(() => {});
+      dit(!!(await pg.$('[data-cm-groupes-a-confirmer="1"]')), 'la carte compte la demande à confirmer dans « Gérer mes groupes › »');
+      await pg.click('[data-cm-groupes-gerer]');
       await pg.waitForSelector('[data-gc-demande]', { timeout: 10000 });
       dit(/bruno_carte veut entrer dans « Cancale vend »/.test(await texte(pg)), 'Alice (créatrice) : « bruno_carte veut entrer dans « Cancale vend » »');
       await capture(pg, 'g2-a-confirmer-390-sombre');
@@ -632,6 +639,8 @@ const ouvrirPersonnes = async (pg) => {
       await essaie('groupe cree ' + (reduit ? 'mouvement réduit' : 'animé'), async () => {
         const { ctx, pg, erreurs } = await ouvrir(nav, { qui: A, largeur: 390, sombre: true });
         if (reduit) await pg.emulateMedia({ reducedMotion: 'reduce' });
+        await pg.waitForSelector('[data-cm-vue="groupes"]', { timeout: 10000 });
+        await pg.click('[data-cm-vue="groupes"]');
         await pg.waitForSelector('[data-cm-groupe-creer]', { timeout: 10000 });
         await pg.click('[data-cm-groupe-creer]');
         await pg.fill('[data-cm-groupe-champ]', 'Les voisins');
