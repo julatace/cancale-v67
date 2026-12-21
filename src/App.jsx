@@ -3,6 +3,7 @@
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
 import { lireValeur } from './memoireLocale.js';
 import { ecouterSauvegarde } from './ecouteCles.js';
+import { casesAPublier, CLES_CASES, DUREE_MAX_MS } from './publierCases.js';
 import './stylesApp.js';
 import { FileReseauExt } from './RapportExtension.jsx';   // (12 nov., ext. 5.371)
 import { signalDelai } from './compatSafari.js';
@@ -32535,6 +32536,23 @@ EtatActions = memoCoque(EtatActions, 'EtatActions');
 
 AppCoeur.displayName = 'AppCoeur';
 // ⟦→ ecrans/PanneauRecherche.jsx #9⟧
+// (21 déc., lot publier-cases) Les nombres des cases de l'onglet Vinted sans ouvrir Colis ni Ma journée : leur propriétaire,
+// monté CACHÉ (`publierSeul`) une fois par visite, seulement quand une des quatre publications manque ou a plus de 12 h,
+// démonté dès qu'elles sont fraîches ou après DUREE_MAX_MS (src/publierCases.js). Aucune règle ne change de propriétaire.
+function PublieurCases({ actif, children }) {
+  const [monte, setMonte] = React.useState(false);
+  const fait = React.useRef(false);
+  React.useEffect(() => {
+    if (!actif) { fait.current = false; setMonte(false); return undefined; }
+    if (fait.current || !casesAPublier(load).length) return undefined;
+    fait.current = true; setMonte(true);
+    const relire = (e) => { if (e && e.type === 'vrm:save' && !(e.detail && CLES_CASES.includes(e.detail.k))) return; if (!casesAPublier(load).length) setMonte(false); };
+    window.addEventListener('vrm:save', relire); window.addEventListener('vrm:colis', relire);
+    const t = setTimeout(() => setMonte(false), DUREE_MAX_MS);
+    return () => { window.removeEventListener('vrm:save', relire); window.removeEventListener('vrm:colis', relire); clearTimeout(t); };
+  }, [actif]);
+  return monte ? <div hidden data-publier-cases="">{children}</div> : null;
+}
 function AppCoeur() {
   const useState = useStateEgal;
   const profilNavigation = useProfilVendeur();
@@ -37882,6 +37900,8 @@ function AppCoeur() {
         {/* (9 déc., onglets-au-choix) L'onglet « eBay » de la barre au choix : l'espace eBay s'il existe (branche claude/espace-ebay),
             sinon il retombe sur Ventes · eBay (l'ancien chemin plat_ebay) — jamais un écran blanc (src/onglets/EspaceEbayChoix.jsx). */}
         {/^espace_(vinted|leboncoin|vestiaire)$/.test(tab)&&<GardeEcran nom={tab}><Suspense fallback={<Squelette ecran="ventes"/>}><SiteARelier site={tab.slice(7)} comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts}><EspaceSite site={tab.slice(7)} vivants={vivantsEspace(liveStats, msgNonLus, accountsLoaded && (baseKO || (Array.isArray(vintedAccounts) && !vintedAccounts.length)), accountsLoaded && !baseKO && Array.isArray(vintedAccounts) ? vintedAccounts.filter((a) => a && a.vinted_user_id != null && !compteEcarte(a.vinted_user_id, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})) : undefined)} onAller={(ou)=>{ annoncerSiteEnCours(tab.slice(7)); if(ou.vue) setTab(ou.vue); else allerSection('plat_'+tab.slice(7), ou.section); }}/></SiteARelier></Suspense></GardeEcran>}
+        {/* (21 déc., lot publier-cases) le propriétaire des nombres des cases, caché, le temps de les publier (src/publierCases.js) */}
+        <PublieurCases actif={tab==='espace_vinted'&&accountsLoaded&&!baseKO&&Array.isArray(vintedAccounts)&&vintedAccounts.length>0}><Suspense fallback={null}><Comptabilite key="publier_cases" publierSeul only="journee" accounts={vintedAccounts} liveStats={liveStatsVus} accountsReady={accountsLoaded} baseKO={baseKO} onNav={setTab} garageGrid={garageGrid}/></Suspense></PublieurCases>
         {tab==='espace_ebay'&&<GardeEcran nom="espace_ebay"><Suspense fallback={<Squelette ecran="ventes"/>}><SiteARelier site="ebay" comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts}><EspaceEbayChoix repli={repliEspaceEbay} attente={<Squelette ecran="ventes"/>} setTab={setTab} onNav={setTab} headers={enTeteSession} ordi={ordi}/></SiteARelier></Suspense></GardeEcran>}
         {tab==='communaute'&&<div data-espace="autres" style={{display:'contents'}}><GardeEcran nom="communaute"><Suspense fallback={<Squelette ecran="communaute"/>}><Communaute sombre={C===THEMES.dark} headers={enTeteSession} prenom={String(load('vrm_prenom','')||'').trim()} FermeAuRetour={FermeAuRetour} aide={ordi?null:<PhraseEcran cle="communaute"/>}/></Suspense></GardeEcran></div>}
         {/* (5 nov.) E-mails : les liens « Voir dans VRM » passent par `vrm:aller` (un chemin `?tab=…&cible=…`, src/cibleNotif.js). */}
