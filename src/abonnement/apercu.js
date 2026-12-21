@@ -2,8 +2,14 @@
 // L'APERÇU SANS ABONNEMENT (8 nov.) — Julien : « on lui montre un extrait de
 // ses données, le reste sera flouté tant qu'il ne paie pas ».
 // ═══════════════════════════════════════════════════════════════════════════
+// ⚠️ 21 déc. (Julien, Gratuit et Extension : « tu peux aller sur VRM, mais en gros, tout sera flouté, quoi. Ça montrera
+// pas les vraies informations ») : AUCUNE donnée réelle lisible — ni ligne (les 3 premières non plus), ni montant, ni
+// chiffre, ni code de retrait, ni titre d'article, ni nombre dans un onglet. Restent nets : les titres d'écran et de
+// section (balise de titre, sans chiffre), la carte et ce qui est gardé (`data-apercu-garde`). Remplace l'extrait du
+// 8 nov. ci-dessous. Seule exception gardée : un ANCIEN abonné relit ses lignes d'avant la fin de sa période payée
+// (`netLigne`, décision du 20 déc., CGV).
 // Sur un écran (sauf Paramètres, où il se réabonne) :
-//   · NET : les titres, et les 3 PREMIÈRES lignes de chaque liste ;
+//   · (8 nov., remplacé le 21 déc.) NET : les titres, et les 3 PREMIÈRES lignes de chaque liste ;
 //   · FLOUTÉ (flou fort + voile) : les lignes suivantes, et hors des lignes
 //     nettes tout texte qui n'est pas un titre (chiffres et montants des
 //     cartes compris), les graphiques et les images ;
@@ -19,7 +25,12 @@
 // couvert sans y penser. Elle se rejoue quand l'écran change (MutationObserver).
 // ═══════════════════════════════════════════════════════════════════════════
 
+// Les lignes de la liste des OFFRES (src/abonnement/PlansSoloPro.jsx : ce que contient une offre, aucune donnée).
 export const APERCU_LIGNES = 3;
+// (21 déc.) Les lignes nettes d'une liste de DONNÉES en aperçu : aucune.
+export const LIGNES_NETTES_APERCU = 0;
+// Un titre de structure : une balise de titre, ou un en-tête de section natif.
+const TITRE_STRUCTURE = 'h1, h2, h3, h4, h5, h6, [role="heading"], .n-groupe-titre, .n-groupe-titre-texte, .n-v3-entete-titre, .n-v4-lab-section, [data-apercu-titre]';
 const TITRES = /^(H1|H2|H3|H4|H5|H6)$/;
 const EN_LIGNE = new Set(['SPAN', 'B', 'STRONG', 'I', 'EM', 'SMALL', 'SUP', 'SUB', 'BR', 'CODE', 'ABBR', 'TIME', 'MARK', 'U', 'S', 'WBR']);
 const MEDIAS = new Set(['CANVAS', 'IMG', 'PICTURE', 'VIDEO', 'svg', 'SVG']);
@@ -55,13 +66,13 @@ export function lignesDeListe(el) {
 }
 
 const estFeuilleTexte = (el) => Array.from(el.children).every((c) => EN_LIGNE.has(c.tagName)) && /\S/.test(el.textContent || '');
-// Un titre de carte : une balise de titre, ou un court texte en gras sans chiffre.
-function estTitre(el, style) {
-  if (TITRES.test(el.tagName) || el.getAttribute('role') === 'heading') return true;
+// Un titre : (21 déc.) une balise de titre ou un en-tête de section, court et SANS chiffre (un nombre est une donnée :
+// « À envoyer · 3 » est flouté). Plus de « court texte en gras » : un nom d'article ou de point relais en gras passait.
+// `style` reste dans la signature (appelants, bancs) mais ne décide plus rien.
+function estTitre(el, style) { // eslint-disable-line no-unused-vars
   const t = (el.textContent || '').trim();
   if (!t || t.length > 60 || /\d/.test(t)) return false;
-  const poids = Number((style ? style(el) : null) || 400);
-  return poids >= 600;
+  return TITRES.test(el.tagName) || el.getAttribute('role') === 'heading' || !!(el.matches && el.matches(TITRE_STRUCTURE));
 }
 
 function flouter(el) {
@@ -108,7 +119,7 @@ export function marquerApercu(racine, style = (el) => { try { return getComputed
   }
   const ligne = (r, i, id) => {
     r.setAttribute('data-apercu-liste', id); r.setAttribute('data-apercu-rang', String(i));
-    if (i < APERCU_LIGNES || (netLigne && netLigne(r) === true)) { bilan.nettes++; visiter(r, true, true); } else { bilan.floutees++; flouter(r); }
+    if (i < LIGNES_NETTES_APERCU || (netLigne && netLigne(r) === true)) { bilan.nettes++; visiter(r, true, true); } else { bilan.floutees++; flouter(r); }
   };
   let nAuto = 0;
   const visiter = (el, net, dejaRangee = false) => {
