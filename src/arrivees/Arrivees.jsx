@@ -48,7 +48,7 @@ const cibleOnglet = (tab) => entreesDe(tab).find(visible) || null;
 // Photo, titre, prix de chaque nouveauté, par identité, dans ce que l'app a DÉJÀ lu (commandes, boîtes, dressings).
 export async function detailsCartes(entrees, lireCopie) {
   if (typeof lireCopie !== 'function') return {};
-  const out = await detailsDepuis(entrees.filter((e) => e.s !== 'annonces'), lireCopie).catch(() => ({}));
+  const out = await detailsDepuis(entrees.filter((e) => e.s !== 'annonces' && e.p !== 'kops'), lireCopie).catch(() => ({}));
   const lus = new Map();
   await Promise.all(entrees.filter((e) => e.s === 'annonces' && e.p === 'vinted' && /^\d{1,20}$/.test(String(e.c)) && /^\d{1,20}$/.test(String(e.id))).map(async (e) => {
     if (!lus.has(e.c)) lus.set(e.c, Promise.resolve().then(() => lireCopie(e.c, 'listings')).catch(() => null));
@@ -184,10 +184,10 @@ function CarteVol({ c, Icon }) {
   return (
     <div className="vrm-arr-carte" data-arr-carte={c.s} data-arr-onglet={c.tab || ''} data-arr-photo={d.photo && !ko ? '1' : '0'}>
       <span className="vrm-arr-vignette">
-        {Icon ? <Icon name={ICONE_SORTE[c.s] || 'bell2'} size={22}/> : null}
+        {Icon ? <Icon name={c.s === 'comptes' ? 'compte' : ICONE_SORTE[c.s] || 'bell2'} size={22}/> : null}
         {d.photo && !ko ? <img src={d.photo} alt="" decoding="async" onError={() => setKo(true)}/> : null}
       </span>
-      <span className="vrm-arr-nature">{tr(`capte.arrivee.un.${c.s}`)}</span>
+      <span className="vrm-arr-nature">{tr(c.s === 'comptes' ? 'arr.un.comptes' : `capte.arrivee.un.${c.s}`)}</span>
       {d.titre || d.nom ? <span className="vrm-arr-titre">{d.titre || d.nom}</span> : null}
     </div>
   );
@@ -195,8 +195,8 @@ function CarteVol({ c, Icon }) {
 
 export default function Arrivees({ tab = '', lireCopie = null, Icon = null, feuilleOuverte = () => false }) {
   useSurlignage(tab);
-  const [vol, setVol] = React.useState(null);   // { id, direct, n, cartes: [{ k, s, tab, d }] }
-  const file = React.useRef({ neuves: [], direct: true, t: 0 });
+  const [vol, setVol] = React.useState(null);   // { id, direct, kops, n, cartes: [{ k, s, tab, d }] }
+  const file = React.useRef({ neuves: [], direct: true, kops: false, t: 0 });
   const enCours = React.useRef(false);
   const finPrec = React.useRef(0);
   const attente = React.useRef(new Set());
@@ -216,7 +216,7 @@ export default function Arrivees({ tab = '', lireCopie = null, Icon = null, feui
   const jouer = React.useCallback(async () => {
     if (enCours.current) return;
     const lot = file.current; if (!lot.neuves.length) return;
-    file.current = { neuves: [], direct: true, t: 0 };
+    file.current = { neuves: [], direct: true, kops: false, t: 0 };
     const sansVol = reduit() || capteCoupe() || document.visibilityState === 'hidden' || saisieActive();
     if (sansVol) return;                                    // les nombres et le surlignage disent tout
     // EN DIRECT, l'île de CapteNotif annonce déjà chaque capture (une île par lot, `capte:` + clé) : pas de seconde
@@ -232,10 +232,11 @@ export default function Arrivees({ tab = '', lireCopie = null, Icon = null, feui
       const entrees = lot.neuves.slice().sort((a, b) => b.t - a.t);
       const montrees = entrees.slice(0, CARTES_MAX);
       const det = await Promise.race([detailsCartes(montrees, ref.current.lireCopie), attendre(DETAILS_MAX_MS).then(() => ({}))]).catch(() => ({}));
-      const cartes = montrees.map((e) => ({ k: cleEntree(e), s: e.s, tab: ongletDe(e), d: det[cleEntree(e)] || null }));
+      // Kops : la photo et le titre viennent de la ligne lue elle-même (`e.d`), jamais devinés.
+      const cartes = montrees.map((e) => ({ k: cleEntree(e), s: e.s, tab: ongletDe(e), d: det[cleEntree(e)] || (e.d && (e.d.photo || e.d.titre || e.d.nom) ? e.d : null) }));
       attente.current = new Set(cartes.map((c) => c.tab).filter(Boolean));
       poserComptes(comptesOnglets(), attente.current);
-      setVol({ id: Date.now(), direct: lot.direct, n: entrees.length, cartes });
+      setVol({ id: Date.now(), direct: lot.direct, kops: !!lot.kops, n: entrees.length, cartes });
       monte = true;
     } catch (_) { /* rien : les nombres et le surlignage restent */ } finally { if (!monte) enCours.current = false; }
   }, []);
@@ -303,7 +304,8 @@ export default function Arrivees({ tab = '', lireCopie = null, Icon = null, feui
       const d = ev && ev.detail; if (!d || !Array.isArray(d.neuves) || !d.neuves.length) return;
       if (ev.type) prendreDernierLot();   // reçu en direct : il ne sera pas rejoué
       const vus = new Set(file.current.neuves.map(cleEntree));
-      file.current = { neuves: [...file.current.neuves, ...d.neuves.filter((e) => !vus.has(cleEntree(e)))], direct: file.current.neuves.length ? file.current.direct && !!d.direct : !!d.direct, t: Date.now() };
+      const deja = file.current.neuves.length;
+      file.current = { neuves: [...file.current.neuves, ...d.neuves.filter((e) => !vus.has(cleEntree(e)))], direct: deja ? file.current.direct && !!d.direct : !!d.direct, kops: (deja && file.current.kops) || !!d.kops, t: Date.now() };
       if (enCours.current) return;
       clearTimeout(t);
       const attente0 = d.direct ? Math.max(600, finPrec.current + ECART_DIRECT_MS - Date.now()) : 400;
@@ -317,13 +319,20 @@ export default function Arrivees({ tab = '', lireCopie = null, Icon = null, feui
   if (!vol) return null;
   const reste = vol.n - vol.cartes.length;
   return (
-    <div ref={couche} className="vrm-arr-couche" role="status" aria-live="polite" data-arrivees={vol.direct ? 'direct' : 'retour'} data-arrivees-n={String(vol.n)}>
+    <div ref={couche} className="vrm-arr-couche" role="status" aria-live="polite" data-arrivees={vol.direct ? 'direct' : 'retour'} data-arrivees-n={String(vol.n)} data-arrivees-kops={vol.kops ? '1' : undefined}>
       <div className="vrm-arr-panneau">
         <span className="vrm-arr-fond" aria-hidden="true"/>
-        <div className="vrm-arr-bulle" data-arr-robot="">
-          <Robot attitude="bien" taille={30}/>
-          <span className="vrm-arr-mot">{tr(vol.direct ? 'arr.robot.direct' : 'arr.robot.retour', { n: vol.n })}</span>
-        </div>
+        {/* Kops, c'est de la captation : ni robot ni fête — une ligne sobre (sa demande, 21 déc.). */}
+        {vol.kops ? (
+          <div className="vrm-arr-bulle" data-arr-kops="">
+            <span className="vrm-arr-mot">{tr('arr.kops', { n: vol.n })}</span>
+          </div>
+        ) : (
+          <div className="vrm-arr-bulle" data-arr-robot="">
+            <Robot attitude="bien" taille={30}/>
+            <span className="vrm-arr-mot">{tr(vol.direct ? 'arr.robot.direct' : 'arr.robot.retour', { n: vol.n })}</span>
+          </div>
+        )}
         <div className="vrm-arr-cartes" data-arr-cartes={String(vol.cartes.length)}>
           {vol.cartes.map((c) => <CarteVol key={c.k} c={c} Icon={Icon}/>)}
         </div>

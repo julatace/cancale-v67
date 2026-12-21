@@ -5,4 +5,6 @@ export default {
   "arr.plus": "+{n}",
   "arr.nouveau": "Neu",
   "arr.onglet": { one: "{n} Neuheit", other: "{n} Neuheiten" },
+  "arr.kops": { one: "Kops: {n} Neuheit abgelegt.", other: "Kops: {n} Neuheiten abgelegt." },
+  "arr.un.comptes": "Einkaufskonto",
 };

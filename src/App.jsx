@@ -4330,6 +4330,9 @@ function lireLignesTiers({ frais = false } = {}) {
     .then((l) => (Array.isArray(l) ? l : null), () => null);
   const e = { t: Date.now(), p }; _lignesTiers = e;
   p.then((v) => { if (v === null && _lignesTiers === e) _lignesTiers = null; });
+  // (21 déc., arrivées) Ce que Kops vient d'apporter : les identités de CETTE lecture comparées à celles déjà vues ici
+  // (src/arrivees/arrivees.js `noterKops` ; aucune lecture de plus, rien écrit en base).
+  p.then((v) => { if (Array.isArray(v)) import('./arrivees/arrivees.js').then((m) => m.noterKops({ achats: v })).catch(() => {}); });
   return p;
 }
 // (7 déc., « fait une intermediaire ») QUI LIT L'OUTIL : la grande (l'extension VRM) ou la petite (« VRM Kops »), et si le
