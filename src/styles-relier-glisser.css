@@ -281,3 +281,22 @@ body[data-vrm-d35] .vrm-pil-zone { top: auto !important; bottom: calc(12px + env
   background: color-mix(in srgb, var(--rg-encre, #1d1d1f) 11%, var(--rg-carte, transparent)); color: var(--rg-encre, #1d1d1f);
   border-color: color-mix(in srgb, var(--rg-encre, #1d1d1f) 16%, transparent); }
 .vrm-rg .vrm-rg-pilule.is-on .vrm-rg-pilule-in::before { content: ""; flex: none; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: currentColor; }
+/* (21 déc.) La liste des achats EN LECTURE : quatre rangées fantômes (la place réservée, rien ne saute à l'arrivée), jamais « … ». */
+.vrm-rg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.vrm-rg-attente { list-style: none; display: flex; flex-direction: column; gap: 1px; border-radius: 12px; overflow: hidden; }
+.vrm-rg-attente-rangee { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 8px 10px; background: var(--rg-carte, transparent); }
+.vrm-rg-attente-photo { flex: none; width: 28px; height: 28px; border-radius: 8px; background: color-mix(in srgb, var(--rg-encre, #1d1d1f) 10%, transparent); }
+.vrm-rg-attente-traits { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.vrm-rg-attente-traits > span { height: 9px; border-radius: 5px; background: color-mix(in srgb, var(--rg-encre, #1d1d1f) 10%, transparent); }
+.vrm-rg-attente-traits > span + span { width: 60%; }
+@media (prefers-reduced-motion: no-preference) { .vrm-rg-attente-rangee { animation: vrm-rg-pouls 1.2s ease-in-out infinite alternate; } }
+@keyframes vrm-rg-pouls { from { opacity: 1; } to { opacity: .55; } }
+.vrm-rg-vide-sortie { display: inline-flex; align-items: center; min-height: 44px; margin-left: 8px; padding: 0 4px; border: 0; background: none; color: var(--rg-encre, #1d1d1f); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* (21 déc., revue : « les titres coupés à 390 ») au téléphone, deux colonnes gardées (le glisser d'une colonne à l'autre) ; vignette 28,
+   le titre sur TROIS lignes au plus, sans coupure au milieu d'un mot. */
+@media (max-width: 899px) {
+  .vrm-rg[data-glisser-cote] .vrm-rg-carte { grid-template-columns: 28px minmax(0, 1fr); column-gap: 7px; padding: 8px 8px; }
+  .vrm-rg[data-glisser-cote] .vrm-rg-carte > .vrm-rg-photo { width: 28px; height: 28px; }
+  .vrm-rg[data-glisser-cote] .vrm-rg-liste > li + li > .vrm-rg-carte::before { left: 43px; }
+  .vrm-rg[data-glisser-cote] .vrm-rg-titre { -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: break-word; hyphens: auto; }
+}

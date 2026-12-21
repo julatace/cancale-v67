@@ -18544,6 +18544,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fillBuyAchats.items, accounts]);
   useEffect(() => { if (fillBuyOpen) chargerAchats(); }, [fillBuyOpen, chargerAchats]);
+  // (21 déc., revue de Relier au téléphone : la colonne des achats restait « … ») La feuille « Relier » ouverte charge SES achats dès
+  // que les comptes sont là — l'ouverture par l'événement `vrm:relier-ouvrir` pouvait partir avant eux (comptes vides ⇒ rien chargé).
+  useEffect(() => { if (glisserOuvert && accounts.length && !fillBuyAchats.items && !fillBuyAchats.loading) chargerAchats(); /* eslint-disable-next-line */ }, [!!glisserOuvert, accounts.length]);
   // (17 nov., lot relier-tout-achat) La feuille « Relier un achat » ouverte : la page derrière ne défile plus (le doigt qui
   // arrive au bout de la liste ne fait plus glisser l'écran du dessous).
   const pickerOuvert = !!pickerFor;

@@ -267,6 +267,11 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
         if (okg) {
           await attendre(A.pg, () => !!document.querySelector('.vrm-rg'), 10000);
           await A.pg.waitForTimeout(600);
+          // G2 (21 déc.) la colonne des achats MONTRE les achats libres de la base (aucun « … » sans fin, jamais vide quand il y en a).
+          await attendre(A.pg, () => !!document.querySelector('.vrm-rg [data-glisser-achats] .vrm-rg-achat'), 12000);
+          const g2 = await A.pg.evaluate(() => ({ n: [...document.querySelectorAll('.vrm-rg [data-glisser-achats] .vrm-rg-achat')].filter((x) => x.getClientRects().length).length,
+            attente: !!document.querySelector('[data-glisser-attente]'), vide: !!document.querySelector('[data-glisser-vide="achats"]'), total: (document.querySelector('[data-glisser-achats]') || { getAttribute: () => '' }).getAttribute('data-glisser-achats') }));
+          dit(g2.n >= 1 && !g2.attente && !g2.vide, `G2 « Relier » d’Achats : la colonne des achats montre ses achats libres (${g2.n} vus sur ${g2.total})`, g2);
           await A.pg.screenshot({ path: path.join(SHOTS, `glisser-${W}-${th}.png`) });
           const g = await fondDe(A.pg, '.vrm-rg');
           // H — (20 déc.) le filtre choisi (« Libres ») n'est pas une capsule blanche : rayon ≤ 12, fond à moins de 30 % de l'encre.
