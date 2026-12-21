@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Modalità squadra: presto', 'Invitare un aiutante arriverà più tardi.'],
     de: ['Team-Modus: bald', 'Einen Helfer einladen kommt später.'],
   },
+  'visite-extension-robot': {
+    en: ['The robot shows you the extension', 'Five steps: what it reads, its limits, the captcha.'],
+    es: ['El robot te presenta la extensión', 'Cinco pasos: qué lee, sus límites, el captcha.'],
+    it: ['Il robot ti presenta l’estensione', 'Cinque passi: cosa legge, i limiti, il captcha.'],
+    de: ['Der Roboter zeigt dir die Erweiterung', 'Fünf Schritte: was sie liest, ihre Grenzen, das Captcha.'],
+  },
   'points-relais-stats': {
     en: ['Your pickup points as a pie chart', 'Parcels per point, trend, returns, last parcel.'],
     es: ['Tus puntos de recogida en un gráfico circular', 'Paquetes por punto, tendencia, devoluciones, último paquete.'],
