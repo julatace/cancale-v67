@@ -15,7 +15,7 @@
 //     (description lue par identité) ; « Après un préfixe » + « Réf » ⇒ la référence de la description lue.
 //  G5 case N° éteinte : SA référence sur la GRANDE ligne de l'aperçu (jamais « N° … ») ; pas trouvée ⇒ rien en grand ;
 //  G2/G4 : chaque règle de la référence ENTIÈRE dans la feuille / la section (aucune coupée ni défilement de côté).
-// SHOTS=dossier : captures. SCENARIOS=G1,G4 : un morceau. AB_VUES=390,1512 (390 = iPhone tactile sombre « comme Julien », 1512 = souris clair).
+// SHOTS=dossier : captures. SCENARIOS=G1,G4 : un morceau. AB_VUES=390,1512,390c,1512s (390 = iPhone tactile sombre « comme Julien », 1512 = souris clair ; 390c / 1512s = l'autre apparence, G2 et G4 seulement : les tuiles).
 'use strict';
 const path = require('path'), fs = require('fs'), http = require('http');
 const { lancer } = require('./_navigateur.cjs');
@@ -27,7 +27,7 @@ const PDFJS = path.join(NM, 'pdfjs-dist');
 const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || (20000 + Math.floor(Math.random() * 20000)));
 const SHOTS = process.env.SHOTS || '';
-const VUES = process.env.AB_VUES ? process.env.AB_VUES.split(',') : ['390', '1512'];
+const VUES = process.env.AB_VUES ? process.env.AB_VUES.split(',') : ['390', '1512', '390c', '1512s'];
 const SCEN = process.env.SCENARIOS ? process.env.SCENARIOS.split(',') : ['G1', 'G2', 'G3', 'G5', 'G4'];   // un morceau : SCENARIOS=G4
 const MAINTENANT = Date.now(), H = 3600000;
 const ilYaH = (h) => new Date(MAINTENANT - h * H).toISOString();
@@ -74,7 +74,7 @@ async function donnees() {
 }
 let srvPret;
 // `tampons` : le réglage posé (null = aucun, comme Julien) ; `imprimes` : bordereaux déjà imprimés (0 = vendeur neuf).
-async function ouvrir(b, { tactile, LIGNES, tampons = null, imprimes = 3, papier = 'normale', url = '/?tab=cat_bord' }) {
+async function ouvrir(b, { tactile, sombre = tactile, LIGNES, tampons = null, imprimes = 3, papier = 'normale', url = '/?tab=cat_bord' }) {
   const vue = tactile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3, userAgent: IPHONE } : { viewport: { width: 1512, height: 950 } };
   const ctx = await b.newContext({ ...vue, locale: 'fr-FR' });
   const pg = await ctx.newPage();
@@ -98,7 +98,7 @@ async function ouvrir(b, { tactile, LIGNES, tampons = null, imprimes = 3, papier
     window.__ouvertures = [];
     window.open = (u) => { window.__ouvertures.push({ voie: 'onglet', url: String(u) }); return null; };
     window.print = () => {};
-  }, { m: mainData, sombre: tactile, tampons, imprimes, papier });
+  }, { m: mainData, sombre, tampons, imprimes, papier });
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue()));
   await pg.route('**://cdn.jsdelivr.net/npm/pdfjs-dist@*/**', (r) => {
     const n = path.basename(new URL(r.request().url()).pathname);
@@ -155,16 +155,39 @@ const reglesDedans = (pg, conteneur) => pg.evaluate((sel) => {
   const defile = []; for (let e = ch[0] && ch[0].parentElement; e && e !== box.parentElement; e = e.parentElement) if (e.scrollWidth > e.clientWidth + 1) defile.push((e.className || e.tagName).toString().slice(0, 40) + ' ' + e.scrollWidth + '>' + e.clientWidth);
   return { ok: ch.length === 3 && !hors.length && !defile.length, n: ch.length, hors, defile };
 }, conteneur);
+// (21 déc., coordinateur) Les choix de l'étiquetage sont des TUILES : rayon 10 à 12 (jamais une capsule), UNE diode quand le
+// choix est posé et AUCUN point sinon (jamais deux), et posé ne prend jamais le plein d'un bouton : même encre que le non posé,
+// une tuile un peu PLUS CLAIRE que la simple. Jugé sur les styles calculés (pseudo-éléments compris), jamais sur un libellé.
+const tuilesPropres = (pg, conteneur) => pg.evaluate((sel) => {
+  const box = document.querySelector(sel); if (!box) return { ok: false, pourquoi: 'conteneur absent ' + sel };
+  const rgba = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return [0, 0, 0, 0]; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; };
+  const fondSous = (e) => { for (let x = e.parentElement; x; x = x.parentElement) { const c = rgba(getComputedStyle(x).backgroundColor); if (c[3] > 0.95) return c; } return [255, 255, 255, 1]; };
+  const sur = (c, f) => [0, 1, 2].map((i) => c[i] * c[3] + f[i] * (1 - c[3]));
+  const lum = (c) => { const v = c.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  const point = (cs) => { if (!cs || cs.display === 'none' || cs.visibility === 'hidden') return false; const w = parseFloat(cs.width), h = parseFloat(cs.height);
+    if (!(w > 0 && h > 0 && w <= 12 && h <= 12)) return false; const vu = rgba(cs.backgroundColor)[3] > 0.05 || (parseFloat(cs.borderTopWidth) > 0 && rgba(cs.borderTopColor)[3] > 0.05); return vu; };
+  const points = (e) => { let n = 0; for (const x of [e, ...e.querySelectorAll('*')]) { if (x !== e && point(getComputedStyle(x))) n++; for (const ps of ['::before', '::after']) { const cs = getComputedStyle(x, ps); if (cs.content && cs.content !== 'none' && cs.content !== 'normal' && point(cs)) n++; } } return n; };
+  const T = [...box.querySelectorAll('[data-etiq-case], [data-etiq-regle-choix]')].map((e) => { const cs = getComputedStyle(e), f = fondSous(e);
+    const on = e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-checked') === 'true';
+    return { k: e.getAttribute('data-etiq-case') || e.getAttribute('data-etiq-regle-choix'), g: e.hasAttribute('data-etiq-case') ? 'case' : 'regle', on, r: parseFloat(cs.borderTopLeftRadius), pts: points(e), encre: cs.color, l: +lum(sur(rgba(cs.backgroundColor), f)).toFixed(4) }; });
+  const mal = [];
+  for (const t of T) { if (!(t.r >= 10 && t.r <= 12)) mal.push(t.k + ' rayon ' + t.r); if (t.pts !== (t.on ? 1 : 0)) mal.push(t.k + (t.on ? ' posé' : ' pas posé') + ' : ' + t.pts + ' point(s)'); }
+  for (const g of ['case', 'regle']) { const on = T.filter((t) => t.g === g && t.on), off = T.filter((t) => t.g === g && !t.on);
+    for (const a of on) for (const z of off) { if (a.encre !== z.encre) mal.push(a.k + ' posé change d\'encre (plein) ' + a.encre + ' ≠ ' + z.encre); if (!(a.l > z.l)) mal.push(a.k + ' posé pas plus clair que ' + z.k + ' ' + a.l + ' ≤ ' + z.l); } }
+  const nOn = T.filter((t) => t.on).length, nOff = T.length - nOn;
+  return { ok: T.length >= 6 && nOn > 0 && nOff > 0 && !mal.length, n: T.length, nOn, nOff, mal: mal.slice(0, 8) };
+}, conteneur);
 const etiqLu = (pg) => pg.evaluate(() => { try { const t = JSON.parse(localStorage.getItem('vrm_tampons') || 'null'); return t && t.etiquetage ? t.etiquetage : null; } catch (_) { return 'illisible'; } });
 
 async function scenario(b, vue) {
-  const tactile = vue === '390', nom = tactile ? '390 sombre' : '1512 clair';
+  const tactile = vue.startsWith('390'), autre = /[cs]$/.test(vue), sombre = autre ? vue.endsWith('s') : tactile, nom = (tactile ? '390' : '1512') + (sombre ? ' sombre' : ' clair');
+  const SC = autre ? SCEN.filter((x) => x === 'G2' || x === 'G4') : SCEN;   // l'autre apparence : les tuiles seulement
   const LIGNES = await donnees();
   let o;
   const T3 = { v: 1, a4: { num: true, sku: true, titre: true, taille: false, mention: true }, th: { num: true, sku: true, titre: false, taille: false, mention: true }, etiquetage: { regle: 'titre', prefixe: '', vu: true } };
-  if (SCEN.includes('G1')) {
+  if (SC.includes('G1')) {
   // G1 — Julien : son papier est choisi depuis longtemps, aucun réglage d'étiquetage.
-  o = await ouvrir(b, { tactile, LIGNES, tampons: null, imprimes: 3 });
+  o = await ouvrir(b, { tactile, sombre, LIGNES, tampons: null, imprimes: 3 });
   try {
     await lancerLot(o);
     const vu = await attendre(o.pg, toutPret, null, 60000);
@@ -178,9 +201,9 @@ async function scenario(b, vue) {
   } catch (e) { dit(false, `${nom} : G1 s'exécute`, String(e.message).slice(0, 300)); await shot(o.pg, `${vue}-g1-erreur`); }
   await o.ctx.close();
   }
-  if (SCEN.includes('G2')) {
+  if (SC.includes('G2')) {
   // G2 — vendeur neuf : jamais imprimé (aucun papier choisi), aucun réglage.
-  o = await ouvrir(b, { tactile, LIGNES, tampons: null, imprimes: 0, papier: null });
+  o = await ouvrir(b, { tactile, sombre, LIGNES, tampons: null, imprimes: 0, papier: null });
   try {
     await lancerLot(o);
     const q = await attendre(o.pg, () => !!document.querySelector('[data-impr-papier-feuille="premiere"] [data-etiq-premiere]'), null, 30000);
@@ -194,6 +217,8 @@ async function scenario(b, vue) {
     await shot(o.pg, `${vue}-g2-premiere-question`);
     const d2 = await reglesDedans(o.pg, '[data-impr-papier-feuille]');
     dit(d2.ok, `${nom} : G2 les 3 règles de la référence ENTIÈRES dans la feuille du papier (aucune coupée, aucun défilement de côté)`, JSON.stringify(d2));
+    const p2 = await tuilesPropres(o.pg, '[data-impr-papier-feuille]');
+    dit(p2.ok, `${nom} : G2 des tuiles (rayon 10–12), UNE diode si posé, aucun point sinon, jamais le plein d'un bouton`, JSON.stringify(p2));
     await toucher(o, '[data-impr-papier-choix="normale"]');
     const vu = await attendre(o.pg, toutPret, null, 60000);
     await attendre(o.pg, () => { try { const t = JSON.parse(localStorage.getItem('vrm_tampons') || 'null'); return !!(t && t.etiquetage && t.etiquetage.vu); } catch (_) { return false; } }, null, 8000);
@@ -205,9 +230,9 @@ async function scenario(b, vue) {
   } catch (e) { dit(false, `${nom} : G2 s'exécute`, String(e.message).slice(0, 300)); await shot(o.pg, `${vue}-g2-erreur`); }
   await o.ctx.close();
   }
-  if (SCEN.includes('G3')) {
+  if (SC.includes('G3')) {
   // G3 — réglage N° + référence (dernier nombre du titre) + titre.
-  o = await ouvrir(b, { tactile, LIGNES, tampons: T3, imprimes: 3 });
+  o = await ouvrir(b, { tactile, sombre, LIGNES, tampons: T3, imprimes: 3 });
   try {
     await lancerLot(o);
     const vu = await attendre(o.pg, toutPret, null, 60000);
@@ -232,10 +257,10 @@ async function scenario(b, vue) {
   } catch (e) { dit(false, `${nom} : G3 s'exécute`, String(e.message).slice(0, 300)); await shot(o.pg, `${vue}-g3-erreur`); }
   await o.ctx.close();
   }
-  if (SCEN.includes('G5')) {
+  if (SC.includes('G5')) {
   // G5 — case N° éteinte (référence + titre) : SA référence prend la GRANDE ligne de l'aperçu, jamais « N° … », le titre dessous.
   const T5 = { ...T3, a4: { ...T3.a4, num: false }, th: { ...T3.th, num: false } };
-  o = await ouvrir(b, { tactile, LIGNES, tampons: T5, imprimes: 3 });
+  o = await ouvrir(b, { tactile, sombre, LIGNES, tampons: T5, imprimes: 3 });
   try {
     await lancerLot(o);
     const vu = await attendre(o.pg, toutPret, null, 60000);
@@ -248,9 +273,9 @@ async function scenario(b, vue) {
   } catch (e) { dit(false, `${nom} : G5 s'exécute`, String(e.message).slice(0, 300)); await shot(o.pg, `${vue}-g5-erreur`); }
   await o.ctx.close();
   }
-  if (SCEN.includes('G4')) {
+  if (SC.includes('G4')) {
   // G4 — Réglages → Imprimante : la section, l'aperçu en direct sur SES 3 annonces.
-  o = await ouvrir(b, { tactile, LIGNES, tampons: T3, imprimes: 3, url: '/?tab=settings&reglage=imprimante' });
+  o = await ouvrir(b, { tactile, sombre, LIGNES, tampons: T3, imprimes: 3, url: '/?tab=settings&reglage=imprimante' });
   try {
     const la = await attendre(o.pg, () => !!document.querySelector('[data-etiq-section]'), null, 60000);
     await o.pg.evaluate(() => document.querySelector('[data-etiq-section]').scrollIntoView({ block: 'start' }));
@@ -263,6 +288,8 @@ async function scenario(b, vue) {
     await shot(o.pg, `${vue}-g4-reglages-titre`, '[data-etiq-section]');
     const d4 = await reglesDedans(o.pg, '[data-etiq-section]');
     dit(d4.ok, `${nom} : G4 les 3 règles ENTIÈRES dans Réglages (aucune coupée, aucun défilement de côté)`, JSON.stringify(d4));
+    const p4 = await tuilesPropres(o.pg, '[data-etiq-section]');
+    dit(p4.ok, `${nom} : G4 des tuiles (rayon 10–12), UNE diode si posé, aucun point sinon, jamais le plein d'un bouton`, JSON.stringify(p4));
     // Règle « après un préfixe » + « Réf » ⇒ la description de l'annonce 7002 donne PM-208.
     await toucher(o, '[data-etiq-regle-choix="prefixe"]');
     await o.pg.locator('[data-etiq-prefixe]').first().fill('Réf');
