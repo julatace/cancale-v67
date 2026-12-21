@@ -98,7 +98,7 @@ async function rouvrir(pg, ICI, tab) {
   await pg.waitForSelector('.vrm-main, main', { timeout: 60000 }).catch(() => {});
 }
 const aller = async (pg, tab, ms = 2500) => { await pg.evaluate((t) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=' + t })); } catch (_) {} }, tab); await pg.waitForTimeout(ms); };
-async function attendreSurlignes(pg, voulu, ms = 9000) { const t0 = Date.now(); let s = []; while (Date.now() - t0 < ms) { s = await surlignes(pg); if (voulu.every((x) => s.includes(x))) return s; await pg.waitForTimeout(250); } return s; }
+async function attendreSurlignes(pg, voulu, ms = 9000) { const t0 = Date.now(); let s = []; while (Date.now() - t0 < ms) { s = await surlignes(pg); if (voulu.every((x) => s.some((y) => String(y) === x || String(y).endsWith(':' + x)))) return s; await pg.waitForTimeout(250); } return s; }
 // Amène la rangée au milieu de l'écran et la laisse 1,8 s (la règle : moitié visible ~1 s).
 async function regarder(pg, sel) {
   const ok = await pg.evaluate((s) => { const e = document.querySelector(s); if (!e) return false; e.scrollIntoView({ block: 'center' }); return true; }, sel).catch(() => false);
