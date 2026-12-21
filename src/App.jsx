@@ -590,7 +590,14 @@ const ScannerFiligraneFeuille = lazySur(() => import("./scanner/ScannerFiligrane
 function HoteScannerFiligrane() {
   const [etat, setEtat] = React.useState({ monte: false, ouverte: false, n: 0 });
   React.useEffect(() => { const f = () => setEtat((o) => ({ monte: true, ouverte: true, n: o.n + 1 })); window.addEventListener(EVT_SCANNER_FILIGRANE, f); return () => window.removeEventListener(EVT_SCANNER_FILIGRANE, f); }, []);
-  const M = React.useMemo(() => ({ load, cleNum }), []);
+  // (21 déc., scanner-introuvable) Avant le verdict, la feuille RELIT le nuage (ses dossiers et ses republications à la main faits sur
+  // un autre appareil), dit l'heure de la dernière lecture réussie, et lit les marques vues par l'extension sur ses annonces.
+  const M = React.useMemo(() => ({ load, cleNum, modifierArticleEnAttente,
+    relire: () => relireNuage({ force: true }), vuAt: nuageVuAt,
+    marquesAnnonces: () => import('./enAttente/marquesLues.js').then((m) => m.lireMarquesLues(), () => null),
+    // Le NOM d'un compte Vinted (son étiquette, sinon son identifiant de connexion) ; '' inconnu — jamais deviné.
+    nomCompte: (uid) => { const u = String(uid || ''); const lab = load('vinted_account_labels', {}) || {}; if (lab[u]) return String(lab[u]);
+      const a = (Array.isArray(load('vinted_accounts', [])) ? load('vinted_accounts', []) : []).find((x) => x && String(x.vinted_user_id || '') === u); return a && a.login ? String(a.login) : ''; } }), []);
   if (!etat.monte) return null;
   const fermer = () => setEtat((o) => ({ ...o, ouverte: false }));
   return <React.Suspense fallback={null}><ScannerFiligraneFeuille key={etat.n} M={M} ouverte={etat.ouverte} onFermer={fermer}
@@ -6002,7 +6009,12 @@ const noterBaseNuage = (cloud, existe, maj = null) => {
   const d = _cloneJson(cloud && typeof cloud === 'object' ? cloud : {});
   _baseNuage = {}; for (const k of SYNC_KEYS) if (d[k] !== undefined) _baseNuage[k] = d[k];
   _snapNuage = { data: d, rev: revDe(d), existe: !!existe, maj };
+  _nuageVuAt = Date.now();
 };
+// (21 déc., scanner-introuvable) L'heure de la dernière lecture RÉUSSIE de la ligne `main` (chargement, envoi accepté, relecture —
+// même « rien de neuf ») : « Scanner une photo » dit « Lu il y a … » quand aucun article ne porte le filigrane. 0 = jamais lue.
+let _nuageVuAt = 0;
+const nuageVuAt = () => _nuageVuAt;
 // Les clés synchronisées telles que CET appareil les porte (copie allégée pour
 // `vinted_accounts`, comme avant) + leur texte brut (pour voir un changement fait
 // PENDANT un aller-retour).
@@ -6539,7 +6551,7 @@ const relireNuage = (opts = {}) => {
       if (!rows[0] && _snapNuage.existe) return false;   // ligne connue relue absente : pas su
       const revLue = rows[0] && rows[0].rev != null && rows[0].rev !== '' ? Number(rows[0].rev) : null;
       const majLue = rows[0] ? (rows[0].maj || null) : null;
-      if (!!rows[0] === _snapNuage.existe && revLue === _snapNuage.rev && (majLue == null || _snapNuage.maj == null || Date.parse(majLue) === Date.parse(_snapNuage.maj))) return false;
+      if (!!rows[0] === _snapNuage.existe && revLue === _snapNuage.rev && (majLue == null || _snapNuage.maj == null || Date.parse(majLue) === Date.parse(_snapNuage.maj))) { _nuageVuAt = Date.now(); return false; }
       const c = await lireNuageComplet(owner);
       if (c === undefined || ligneDisparue(c) || AUTH.user?.id !== owner || _pushEnVol || _cloudTimer || _pushBloque) return false;
       const instFile = instantane(localStorage, owner);
@@ -6548,7 +6560,7 @@ const relireNuage = (opts = {}) => {
       if (f.conflit) { conflitNumerosNuage(f.conflit); return false; }
       const { changees, gardees } = poserFusionLocale(f.data, brut, L);
       const base = {}; for (const k of SYNC_KEYS) { const v = (k === 'vinted_accounts' || gardees.has(k)) ? _baseNuage[k] : c.data[k]; if (v !== undefined) base[k] = v; }
-      _baseNuage = base; _snapNuage = { data: c.data, rev: c.rev, existe: c.existe, maj: c.maj };
+      _baseNuage = base; _snapNuage = { data: c.data, rev: c.rev, existe: c.existe, maj: c.maj }; _nuageVuAt = Date.now();
       if (changees.length) emettreClesRelues(changees);
       // L'appareil avait du neuf que le nuage n'a pas : il part. Sinon le nuage
       // porte DÉJÀ tout ce que la file attendait (envoyé sans réponse) : elle se vide.
