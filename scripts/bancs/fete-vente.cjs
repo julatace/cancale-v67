@@ -188,11 +188,11 @@ async function cas1(NV, nav, W, cas) {
 }
 
 (async () => {
-  const SRC = fs.readFileSync(path.join(R, 'src', 'feteVente.js'), 'utf8');
-  const base = await regles(SRC);
-  for (const [bon, quoi] of base) dit(bon, 'règles · ' + quoi);
+  let SRC = null; try { SRC = fs.readFileSync(path.join(R, 'src', 'feteVente.js'), 'utf8'); } catch (_) { SRC = null; }
+  if (SRC === null) dit(false, 'règles · src/feteVente.js est absent (le code d’avant la fête)');
+  else for (const [bon, quoi] of await regles(SRC)) dit(bon, 'règles · ' + quoi);
   // Les mutations des règles tournent à CHAQUE passage (≈ 1 s) ; `--prouve` s'arrête après elles (sans navigateur).
-  {
+  if (SRC !== null) {
     let tenues = 0;
     for (const [nom, avant, apres] of MUTATIONS) {
       if (!SRC.includes(avant)) { dit(false, `mutation « ${nom} » : texte introuvable`); continue; }
