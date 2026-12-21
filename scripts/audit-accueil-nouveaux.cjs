@@ -53,7 +53,7 @@ if (process.argv.includes('--prouve')) {
     ['eBay demande l’extension', 'src/parcoursArrivee.js', "if (r.cle === 'ebay') return [compte, {", "if (r.cle === 'ebay') return [compte, ETAPES_PARCOURS[1], {"],
     ['Leboncoin coché sur le compte vu seulement', 'src/parcoursArrivee.js', "leboncoin: ['lbc_listings', 'lbc_ventes'], vestiaire", "leboncoin: ['lbc_listings', 'lbc_ventes', 'lbc_accounts'], vestiaire"],
     ['un prix Pro écrit en dur sur /tarifs', 'src/tarifs/Tarifs.jsx', "{offre('pro', PRIX_PRO_MOIS)}", "{offre('pro', '18,99')}"],
-    ['/tarifs ne dit plus l’essai et le prix', 'src/tarifs/Tarifs.jsx', "<p className=\"vt-etat\" data-offre-essai=\"\">{phraseEssaiPrix(tr, prix)}</p>", ''],
+    ['/tarifs ne dit plus l’essai et le prix', 'src/tarifs/Tarifs.jsx', "<p className=\"vt-ligne-etat\" data-offre-essai=\"\">{phraseEssaiPrix(tr, prix)}</p>", ''],
     ['/tarifs redit « Bientôt » sur Pro', 'src/tarifs/Tarifs.jsx', "        <h2>{OFFRES[cle].nom}</h2>\n", "        <h2>{OFFRES[cle].nom}</h2>\n        <span data-offre-bientot=\"\">{tr('tarifs.cmp.oui')}</span>\n"],
     ['/tarifs sans le lien des CGV', 'src/tarifs/Tarifs.jsx', "['legal.cgv', '/legal/cgv.html'], ", ''],
   ];

@@ -103,8 +103,8 @@ export default function Tarifs() {
           <p className="vt-surtitre">{tr('tarifs.surtitre')}</p>
           <h1 className="vt-h1">{tr('tarifs.titre')}</h1>
           <p className="vt-chapo">{tr('tarifs.chapo')}</p>
-          <p className="vt-etat" data-offre-essai="">{phraseEssaiPrix(tr, prix)}</p>
-          {editeur === false ? <div className="vt-etat" role="note" data-etat-paiement="ferme"><span data-paiement-ferme="">{tr('tarifs.etat.ferme')}</span></div> : null}
+          <p className="vt-ligne-etat" data-offre-essai="">{phraseEssaiPrix(tr, prix)}</p>
+          {editeur === false ? <div className="vt-ligne-etat" role="note" data-etat-paiement="ferme"><span data-paiement-ferme="">{tr('tarifs.etat.ferme')}</span></div> : null}
         </section>
 
         <section className="vt-offres" aria-label={tr('tarifs.offres.titre')}>

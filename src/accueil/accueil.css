@@ -176,7 +176,7 @@
 .av-avis-carte figcaption{margin-top:14px;font-size:14px;color:var(--gris)}
 
 /* Les offres. */
-.av-offres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:48px;max-width:1080px}
+.av-offres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:48px;max-width:none}
 .av-offre{border-radius:12px;background:var(--carte);padding:28px;border:1px solid transparent;transition:transform 240ms var(--courbe),box-shadow 240ms ease}
 @media (hover:hover) and (pointer:fine){.av-offre:hover{transform:translateY(-2px);box-shadow:var(--ombre-douce)}}
 .av-offre-pro{background:var(--fond);border-color:var(--bord)}
