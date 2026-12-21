@@ -11,7 +11,7 @@
 //   U  une vente récente NON prouvée (conversation : état vide ; vente sans transaction) ⇒ aucune fête ;
 //   M  mouvement réduit ⇒ ni tour ni confettis (pas de canvas), le robot « bien » immobile + l'étiquette, parti avant 3 s ;
 //   F  premier lancement (aucun mémo) ⇒ aucune fête, le mémo naît (`depart`).
-//  `--prouve` : les règles PURES sous mutation (chaque mutation doit rendre la suite rouge). `SHOTS=dossier` : une bande
+//  Les règles PURES sont rejouées sous mutation à chaque passage (chaque mutation doit rendre la suite rouge) ; `--prouve` : elles seules. `SHOTS=dossier` : une bande
 //  d'images de la fête (390 et 1512) à REGARDER (§6.2). Réglages : `LARGEURS`, `CAS`, `BANC_DIST`.
 //  Un banc ne meurt pas : il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
@@ -189,15 +189,16 @@ async function cas1(NV, nav, W, cas) {
   const SRC = fs.readFileSync(path.join(R, 'src', 'feteVente.js'), 'utf8');
   const base = await regles(SRC);
   for (const [bon, quoi] of base) dit(bon, 'règles · ' + quoi);
-  if (process.argv.includes('--prouve')) {
+  // Les mutations des règles tournent à CHAQUE passage (≈ 1 s) ; `--prouve` s'arrête après elles (sans navigateur).
+  {
     let tenues = 0;
     for (const [nom, avant, apres] of MUTATIONS) {
       if (!SRC.includes(avant)) { dit(false, `mutation « ${nom} » : texte introuvable`); continue; }
       let rouge = false; try { rouge = (await regles(SRC.replace(avant, apres))).some(([b]) => !b); } catch (_) { rouge = true; }
       dit(rouge, `mutation « ${nom} » ⇒ la suite rougit`); if (rouge) tenues++;
     }
-    console.log(`fete-vente --prouve : ${tenues}/${MUTATIONS.length} mutations prises, ${ko} rouge(s)`);
-    process.exit(ko ? 1 : 0);
+    console.log(`fete-vente : ${tenues}/${MUTATIONS.length} mutations des règles prises`);
+    if (process.argv.includes('--prouve')) process.exit(ko ? 1 : 0);
   }
   const NV = require('./nouveau-vendeur.cjs');
   const { chromium } = require(path.join(R, 'node_modules', 'playwright'));
