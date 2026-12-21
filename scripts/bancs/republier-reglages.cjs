@@ -12,7 +12,8 @@ const { decouvrirGestes } = require('./_gestes-rangee.cjs');
 //    G4 « tout de suite » : pas de délai (la voie a le sien) ; + 5 % ⇒ UNE commande mode « vite », options = le prix seul ;
 //    G5 rien touché ⇒ la commande ne porte ni photos ni options ;
 //    G6 ordinateur en 5.705 : photos et réglages éteints AVEC le geste (mettre à jour), la commande part sans eux ;
-//    G7 rien ne déborde, cibles 44 px, un plein au plus, aucune erreur de page.
+//    G7 rien ne déborde, cibles 44 px, un plein au plus, aucune erreur de page ;
+//    G8 aucune capsule : choisi = tuile (rayon ≤ 12) jamais blanche, non choisi = tuile à filet.
 //  Captures (SHOTS) : republier-reglages-{390|1512}-{clair|sombre}-{1-confirmer,2-retirer,3-reglages,4-vite,5-ancienne}.png.
 //  §6.1 : vu rouge pendant sa mise au point (20 déc.) — le titre « Comme neuvesNike » (G2), « + 5 % »/« + 10 % » hors de l'écran
 //  et les libellés rognés (G7) ; sur 21b35d2fc1 aucun `data-rr` n'existe (G1). La porte jugée par `extSait` (code de 8f9c9da244)
@@ -257,6 +258,19 @@ const saisir = async (pg, sel, v) => { const l = pg.locator(`input${sel}, ${sel}
           const rognes = await pg.evaluate(() => [...document.querySelectorAll('[data-rr] .vrm-rr-libelle')].map((l) => { const r = l.getBoundingClientRect(); const s = l.nextElementSibling; const q = s ? s.getBoundingClientRect() : null;
             return { t: l.textContent.trim(), bas: Math.round(r.bottom), haut: q ? Math.round(q.top) : null }; }).filter((o) => o.haut != null && o.bas > o.haut + 0.5));
           dit(!rognes.length, `G7 ${T} réglages : chaque libellé au-dessus de sa rangée, jamais rogné`, rognes);
+          // (20 déc., Julien refuse les capsules) un choix CHOISI est une tuile (rayon ≤ 12) jamais blanche pleine ; un choix NON choisi a
+          // un filet (il se lit comme un bouton). Le plein « Oui, republier » n'est pas jugé ici (audit-bouton-plein : un rayon pour tous les pleins).
+          const forme = await pg.evaluate(() => {
+            const rgb = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return null; const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 }; };
+            const blanc = (c) => { const x = rgb(c); return !!x && x.a > 0.5 && x.r >= 235 && x.g >= 235 && x.b >= 235; };
+            const rayon = (e) => parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0;
+            const ch = [...document.querySelectorAll('[data-rr] [role="radio"]')].filter((x) => x.getBoundingClientRect().height > 0);
+            const choisis = ch.filter((x) => x.getAttribute('aria-checked') === 'true').map((x) => ({ t: x.textContent.trim(), r: rayon(x), fond: getComputedStyle(x).backgroundColor, blanc: blanc(getComputedStyle(x).backgroundColor) }));
+            const nus = ch.filter((x) => x.getAttribute('aria-checked') !== 'true').filter((x) => { const st = getComputedStyle(x); const c = rgb(st.borderTopColor); return !(parseFloat(st.borderTopWidth) >= 1 && c && c.a > 0.05); }).map((x) => x.textContent.trim());
+            return { choisis, nus };
+          });
+          dit(forme.choisis.length >= 3 && forme.choisis.every((c) => c.r <= 12 && !c.blanc) && !forme.nus.length,
+            `G8 ${T} réglages : le choisi est une tuile (rayon ≤ 12, jamais blanc plein), le non-choisi a son filet`, forme);
           const petits = await cibles44(pg, '[data-rr]');
           dit(!petits.length, `G7 ${T} cibles ≥ 44 px (réglages)`, petits);
           const pleins = await pleinsVus(pg, R);

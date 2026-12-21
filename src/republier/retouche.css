@@ -115,3 +115,19 @@
 .vrm-rr-bloc > .vrm-rr-libelle { float: left; width: 100%; margin: 0 0 2px; }
 .vrm-rr-bloc > .vrm-rr-libelle + * { clear: both; }
 .vrm-rr-apercu { margin: 0; font-size: 13px; line-height: 18px; color: var(--n-encre-2, #6e6e76); overflow-wrap: anywhere; }
+/* (20 déc., coordinateur — Julien refuse les capsules) LES CHOIX DES RÉGLAGES SONT DES TUILES : non choisi = tuile au filet fin
+   (elle se lit comme un bouton, jamais un texte posé) ; choisi = tuile à peine relevée + diode de 6 px, rayon 10 — jamais une
+   capsule blanche (le seul plein de la feuille reste « Oui, republier », réglé par audit-bouton-plein). Le curseur glissant du segmenté n'a plus lieu d'être ici. */
+html:root:root:root:root:root body .vrm-rr .n-segmente { display: flex !important; flex-wrap: wrap !important; gap: 6px !important; padding: 0 !important; margin: 0 !important;
+  background: transparent !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; max-width: 100% !important; }
+html:root:root:root:root:root body .vrm-rr .n-segmente-curseur { display: none !important; }
+html:root:root:root:root:root body .vrm-rr .n-segmente > .n-segmente-choix { position: relative !important; flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; min-height: 44px !important;
+  margin: 0 !important; padding: 0 12px 0 24px !important; box-sizing: border-box !important; border-radius: 10px !important;
+  border: 1px solid color-mix(in srgb, var(--n-v3-encre, #16181d) 16%, transparent) !important; background: transparent !important; box-shadow: none !important;
+  color: var(--n-v3-encre, #16181d) !important; font-weight: 500 !important; display: inline-flex !important; align-items: center !important; }
+html:root:root:root:root:root body .vrm-rr .n-segmente > .n-segmente-choix::before { content: '' !important; position: absolute !important; left: 10px !important; top: 50% !important; width: 6px !important; height: 6px !important;
+  margin-top: -3px !important; border-radius: 50% !important; background: transparent !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-v3-encre, #16181d) 28%, transparent) !important; }
+html:root:root:root:root:root body .vrm-rr .n-segmente > .n-segmente-choix[aria-checked="true"] { background: color-mix(in srgb, var(--n-v3-encre, #16181d) 10%, transparent) !important;
+  border-color: color-mix(in srgb, var(--n-v3-encre, #16181d) 30%, transparent) !important; color: var(--n-v3-encre, #16181d) !important; font-weight: 600 !important; }
+html:root:root:root:root:root body .vrm-rr .n-segmente > .n-segmente-choix[aria-checked="true"]::before { background: var(--n-v3-encre, #16181d) !important; box-shadow: none !important; }
+html:root:root:root:root:root body .vrm-rr .n-segmente > .n-segmente-choix .n-segmente-libelle { color: inherit !important; overflow: visible !important; text-overflow: clip !important; }
