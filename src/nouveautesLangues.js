@@ -66,6 +66,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Un annuncio già online, tutti i siti', 'Cercalo per titolo, marca o n°, la scheda segue.'],
     de: ['Eine Anzeige schon online, alle Seiten', 'Suche sie nach Titel, Marke oder Nr., das Formular folgt.'],
   },
+  'pilotage-ensemble-galerie': {
+    en: ['Dashboard: overview and gallery', 'Users, usage, revenue; every animation replayable.'],
+    es: ['Pilotaje: resumen y galería', 'Usuarios, uso, ingresos; cada animación repetible.'],
+    it: ['Pilotaggio: panoramica e galleria', 'Utenti, uso, ricavi; ogni animazione ripetibile.'],
+    de: ['Steuerung: Überblick und Galerie', 'Nutzer, Nutzung, Umsatz; jede Animation erneut abspielbar.'],
+  },
   'equipe-bientot': {
     en: ['Team mode: coming soon', 'Inviting a helper comes later.'],
     es: ['Modo equipo: pronto', 'Invitar a un ayudante llegará más tarde.'],
@@ -1547,6 +1553,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Etiquetado: tu referencia en la etiqueta', 'N.º VRM, tu referencia, el título: tú eliges.'],
     it: ['Etichettatura: il tuo riferimento in etichetta', 'N° VRM, il tuo riferimento, il titolo: scegli tu.'],
     de: ['Etikettierung: deine Referenz auf dem Etikett', 'VRM-Nr., deine Referenz, der Titel: du entscheidest.'],
+  },
+  'robot-quatre-sites': {
+    en: ['The robot shows your 4 sites', 'And “Add Leboncoin” in My accounts, in one tap.'],
+    es: ['El robot presenta tus 4 sitios', 'Y «Añadir Leboncoin» en Mis cuentas, con un toque.'],
+    it: ['Il robot presenta i tuoi 4 siti', 'E «Aggiungi Leboncoin» in I miei account, con un tocco.'],
+    de: ['Der Roboter zeigt deine 4 Seiten', 'Und „Leboncoin hinzufügen“ in Meine Konten, mit einem Tipp.'],
+  },
+  'demos-animees': {
+    en: ['See how it works, in 20 s', 'An animated demo for each action, with samples.'],
+    es: ['Mira cómo funciona, en 20 s', 'Una demo animada para cada gesto, con ejemplos.'],
+    it: ['Guarda come funziona, in 20 s', 'Una demo animata per ogni gesto, con esempi.'],
+    de: ['So funktioniert’s, in 20 s', 'Eine animierte Demo für jeden Schritt, mit Beispielen.'],
   },
   'offres-20-25': {
     en: ['Solo €20, Pro €25', 'Solo: one platform, all your accounts.'],

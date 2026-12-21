@@ -10,6 +10,12 @@
 //     feuille « Quoi de neuf » est rejouée ici, pas la vraie, qui range ce qu'elle a montré) ;
 //   · jamais deux pop-ups à la fois (règle de Julien) : chaque « Rejouer » ferme d'abord ce qui est ouvert (l'île et sa
 //     file, les cartes d'événement, la feuille de démo) et annule les suites encore prévues de la démo d'avant.
+// (20 déc., admin-animations) LA GALERIE, sous les pop-ups : tout ce qui accompagne un nouveau, rejoué tel quel —
+//   · « Accompagner un nouveau » : la bienvenue du robot (les 4 sites), la visite des onglets, la feuille « Ajouter Leboncoin »
+//     (les VRAIS composants de src/premiersPas/, leurs gestes ne font que fermer : rien n'est rangé) ;
+//   · « Les films » : les 8 démos de src/demos/, ouvertes par l'app avec `sansNoter` (jamais notées vues) ;
+//   · « Les arrivées » : une île par sorte (src/natif/ileArrivees.js), une à la fois.
+//   Banc : scripts/bancs/admin-animations.cjs (`data-galerie-rejouer`, `data-galerie-joue`).
 // Ce que le banc juge (scripts/bancs/espace-demo.cjs) : `data-demo-rejouer` (la ligne), `data-demo-joue` posé sur la page
 // (le dernier rejoué), `data-demo` sur l'île.
 import React from 'react';
@@ -23,6 +29,10 @@ import { Groupe } from './Groupe.jsx';
 import { Rangee } from './Rangee.jsx';
 import { Feuille } from './Feuille.jsx';
 import { Bouton } from './Bouton.jsx';
+import { annoncerArrivee, SORTES_ARRIVEE } from './ileArrivees.js';
+import { IDS_DEMOS } from '../demos/regle.js';
+import { AccueilSites, FeuilleBrancherSite } from '../premiersPas/AccueilSites.jsx';
+import VisiteRobot from '../premiersPas/VisiteRobot.jsx';
 
 // Deux « photos » inventées (un dessin, aucune photo réelle) : la paire de démo et sa jumelle.
 const dessin = (fond, trait) => 'data:image/svg+xml;utf8,' + encodeURIComponent(
@@ -49,17 +59,30 @@ export const DEMOS = [
   { id: 'confirmation', ic: 'check' },
 ];
 
+// La galerie : id, groupe. L'ordre est celui de la page. Les films suivent IDS_DEMOS (src/demos/regle.js), jamais recopiés.
+export const GALERIE = [
+  { id: 'pps-accueil', groupe: 'nouveau', ic: 'spark' },
+  { id: 'pps-visite', groupe: 'nouveau', ic: 'help' },
+  { id: 'pps-brancher', groupe: 'nouveau', ic: 'link' },
+  ...IDS_DEMOS.map((d) => ({ id: 'film-' + d, film: d, groupe: 'films', ic: 'play' })),
+  ...Object.keys(SORTES_ARRIVEE).map((a) => ({ id: 'arrivee-' + a, arrivee: a, groupe: 'arrivees', ic: SORTES_ARRIVEE[a].icone })),
+];
+const GROUPES_GALERIE = ['nouveau', 'films', 'arrivees'];
+
 export function EspaceDemo({ autorise = false, confirmer = null }) {
   useLangue();
   const minuteries = React.useRef([]);
   const [joue, setJoue] = React.useState('');
   const [nouveau, setNouveau] = React.useState(false);
+  const [galerie, setGalerie] = React.useState('');   // la galerie : ce qui est ouvert ici (bienvenue, visite, feuille)
+  const [galerieJoue, setGalerieJoue] = React.useState('');
   const plus = (f, ms) => { const t = setTimeout(f, ms); minuteries.current.push(t); return t; };
   // Tout ce qui est ouvert se ferme, tout ce qui était prévu s'annule : une seule démo à la fois.
   const toutFermer = React.useCallback(() => {
     for (const t of minuteries.current) clearTimeout(t);
     minuteries.current = [];
     setNouveau(false);
+    setGalerie('');
     try { viderIle(); } catch (_) {}
     try { window.dispatchEvent(new Event('vrm:evenements-vider')); } catch (_) {}
   }, []);
@@ -117,6 +140,14 @@ export function EspaceDemo({ autorise = false, confirmer = null }) {
     },
   };
   const rejouer = (id) => { toutFermer(); setJoue(id); try { jouer[id](); } catch (_) {} };
+  const rejouerGalerie = (g) => {
+    toutFermer(); setJoue(''); setGalerieJoue(g.id);
+    if (g.film) { try { window.dispatchEvent(new CustomEvent('vrm:demo', { detail: { id: g.film, sansNoter: true } })); } catch (_) {} return; }
+    if (g.arrivee) { try { annoncerArrivee({ sorte: g.arrivee, id: 'demo', n: 3, droite: g.arrivee === 'vente' ? '42 €' : '', attrs: attrsDemo(g.id) }); } catch (_) {} return; }
+    setGalerie(g.id);
+  };
+  const titreGalerie = (g) => (g.film ? tr('demo.titre.' + g.film) : tr(`demo.galerie.${g.arrivee ? 'arrivee.' + g.arrivee : g.id}.lib`));
+  const sousGalerie = (g) => (g.film ? tr('demo.galerie.film.desc') : g.arrivee ? tr('demo.galerie.arrivee.desc') : tr(`demo.galerie.${g.id}.desc`));
   const nouveautes = [1, 2, 3].map((k) => ({ id: 'demo-' + k, titre: tr(`demo.nouveau.${k}.titre`), phrase: tr(`demo.nouveau.${k}.phrase`) }));
 
   return (
@@ -129,6 +160,20 @@ export function EspaceDemo({ autorise = false, confirmer = null }) {
             onClick={() => rejouer(d.id)} attrs={{ 'data-demo-rejouer': d.id, 'aria-label': tr('demo.rejouerQuoi', { quoi: tr(`demo.${d.id}.lib`) }) }}/>
         ))}
       </Groupe>
+      <div data-galerie={GALERIE.length} data-galerie-joue={galerieJoue}>
+        {GROUPES_GALERIE.map((gr) => (
+          <Groupe key={gr} titre={tr('demo.galerie.groupe.' + gr)}>
+            {GALERIE.filter((g) => g.groupe === gr).map((g) => (
+              <Rangee key={g.id} titre={titreGalerie(g)} lignes={2} sousTitre={sousGalerie(g)} sousLignes={2}
+                fin={<span className="vrm-espace-demo-rejouer" aria-hidden="true" style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{tr(g.film ? 'demo.galerie.voir' : 'demo.rejouer')}</span>}
+                onClick={() => rejouerGalerie(g)} attrs={{ 'data-galerie-rejouer': g.id, 'aria-label': tr('demo.rejouerQuoi', { quoi: titreGalerie(g) }) }}/>
+            ))}
+          </Groupe>
+        ))}
+      </div>
+      {galerie === 'pps-accueil' ? <div data-demo="pps-accueil"><AccueilSites prenom={tr('demo.galerie.prenom')} onChoisir={() => setGalerie('')} onPasser={() => setGalerie('')}/></div> : null}
+      {galerie === 'pps-visite' ? <div data-demo="pps-visite"><VisiteRobot z={20000} onFin={() => setGalerie('')}/></div> : null}
+      {galerie === 'pps-brancher' ? <FeuilleBrancherSite site="leboncoin" ouverte onFermer={() => setGalerie('')} onExtension={() => setGalerie('')} onEbay={() => setGalerie('')}/> : null}
       <Feuille ouverte={nouveau} onFermer={() => setNouveau(false)} titre={tr('uxr.nouveau.titre')} attrs={{ 'data-ux-nouveau': '3', 'data-demo': 'quoi-de-neuf' }}
         pied={<Bouton variante="teinte" onClick={() => setNouveau(false)} attrs={{ 'data-demo-fermer': '' }}>{tr('uxr.nouveau.plusTard')}</Bouton>}>
         <Groupe>

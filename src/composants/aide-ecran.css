@@ -159,3 +159,6 @@
 /* Le champ de « Une question ? » : l'anneau est celui du cadre (:focus-within ci-dessus), pas un second sur le champ. */
 .vrm-question-cherche input:focus-visible { outline: none; box-shadow: none; }
 .vrm-question-cherche:focus-within { box-shadow: 0 0 0 2px var(--n-accent, var(--vrm-accent, #16181D)); }
+/* (20 déc., demos-anim) « Voir comment ça marche · 20 s » : une rangée de boutons, juste sous l'animation de l'écran. */
+.vrm-aide-demos { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 14px; }
+.vrm-aide-demos > * { width: 100%; justify-content: flex-start; }

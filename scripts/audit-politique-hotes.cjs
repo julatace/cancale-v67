@@ -92,6 +92,9 @@ const COUPLES = {
   'src/parrainage/EcranParrainage.jsx|wa.me': ['lien', LIEN + ' — « WhatsApp » du parrainage : le lien de partage (25 nov.)'],
   // (14 déc., publier-article) « Voir » : l'annonce EN LIGNE (vue par identité), bâtie de SON identifiant (`lienAnnonce`), ouverte sur SON toucher.
   'src/atelier/publier.js|www.ebay.fr': ['lien', LIEN + ' — « Voir » l’annonce eBay publiée (14 déc., publier-article)'],
+  'src/premiersPas/accueilSites.js|www.vinted.fr': ['lien', LIEN + ' — premiers pas : « Ouvrir » le site choisi pour que l’extension voie le compte, sur SON toucher (20 déc., premiers-pas-sites)'],
+  'src/premiersPas/accueilSites.js|www.leboncoin.fr': ['lien', LIEN + ' — premiers pas : « Ouvrir » le site choisi pour que l’extension voie le compte, sur SON toucher (20 déc., premiers-pas-sites)'],
+  'src/premiersPas/accueilSites.js|www.vestiairecollective.com': ['lien', LIEN + ' — premiers pas : « Ouvrir » le site choisi pour que l’extension voie le compte, sur SON toucher (20 déc., premiers-pas-sites)'],
   'src/atelier/publier.js|www.vinted.fr': ['lien', LIEN + ' — « Voir » l’annonce Vinted publiée (14 déc., publier-article)'],
   'src/atelier/publier.js|www.leboncoin.fr': ['lien', LIEN + ' — « Voir » l’annonce Leboncoin publiée (14 déc., publier-article)'],
   'src/enAttente/PublierAussi.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Ouvrir Leboncoin » : la tâche en file part quand le site est ouvert (28 nov. ; 30 nov., 5.469.0)'],

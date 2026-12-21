@@ -197,6 +197,9 @@ const App = lazySur(() => Promise.all([import('./App.jsx'), completerLangueCoura
 // Le film de la page d'accueil (`?film`, export MP4) est un morceau à part : un
 // visiteur de la page ne le télécharge jamais, et `?film` ne charge pas l'app.
 const Film = lazySur(() => import('./AccueilFilm.jsx'));
+// (20 déc., demos-anim) `?demo-video=<id>` : le film d'une démo seul (src/demos/DemoVideo.jsx), ce que scripts/demos-video.cjs
+// enregistre — un morceau à part, sans l'app ni session, comme `?film`.
+const DemoVideo = lazySur(() => import('./demos/DemoVideo.jsx'));
 // (14 nov., n° 144) vrm.center/tarifs : la page publique des tarifs, un morceau à part
 // (ni l'app ni l'accueil ne le téléchargent), ses textes avec lui (src/tarifs/Tarifs.jsx).
 const Tarifs = lazySur(() => import('./tarifs/Tarifs.jsx'));
@@ -288,6 +291,7 @@ try { garderCodePartenaire(localStorage, window.location.search, window.location
 try { envoyerClicPartenaire(localStorage, window.location.search, window.location.pathname); } catch (_) {}
 const versApp = () => aUneSession() || veutLApp();
 const filmDemande = /[?&]film(=|&|$)/.test(window.location.search || '');
+const demoVideoDemandee = /[?&]demo-video=/.test(window.location.search || '');
 // (14 nov., lot argent-prix — 115) Le lien de son COMPTABLE (`/c/<jeton>` → `?comptable=`) : une page en lecture
 // seule, SANS l'app ni session (src/VueComptable.jsx) — même quand une session existe sur ce navigateur.
 const comptableDemande = /[?&]comptable=/.test(window.location.search || '');
@@ -307,7 +311,7 @@ const VuePartenaire = lazySur(() => import('./VuePartenaire.jsx'));
 // ses règles vivent dans le morceau à part (rien de plus à télécharger pour la page d'accueil).
 const apercuPossible = (() => {
   try {
-    if (filmDemande || comptableDemande || partenaireDemande || aidantDemande || pageTarifs() || pageDeclare() || exempleActif()) return false;
+    if (filmDemande || demoVideoDemandee || comptableDemande || partenaireDemande || aidantDemande || pageTarifs() || pageDeclare() || exempleActif()) return false;
     const s = JSON.parse(window.localStorage.getItem('vrm_session') || 'null');
     const uid = s && s.user && typeof s.user.id === 'string' ? s.user.id : '';
     // Les traces que la décision exigera (src/ouvertureInstantanee.js) : sans l'une d'elles, aucun morceau
@@ -331,7 +335,7 @@ const apercuPeint = apercuPossible
 // public/demarrage-app.js, seule son exécution attend la peinture).
 // (15 nov.) Le morceau arrivé est un JALON de la progression de l'écran de démarrage (src/demarrage.js).
 const telechargerApp = () => { try { import('./App.jsx').then(() => etapeDemarrage('telechargee'), () => {}); } catch (_) {} };
-if (!filmDemande && !comptableDemande && !partenaireDemande && !aidantDemande && versApp()) { if (apercuPossible) apercuPeint.then(telechargerApp); else telechargerApp(); }
+if (!filmDemande && !demoVideoDemandee && !comptableDemande && !partenaireDemande && !aidantDemande && versApp()) { if (apercuPossible) apercuPeint.then(telechargerApp); else telechargerApp(); }
 
 const FondApp = DemarrageVRM;
 function Racine() {
@@ -346,6 +350,7 @@ function Racine() {
   if (partenaireDemande) return <React.Suspense fallback={null}><VuePartenaire /></React.Suspense>;
   if (aidantDemande) return <React.Suspense fallback={null}><VueAidant /></React.Suspense>;
   if (filmDemande) return <React.Suspense fallback={<FondApp />}><Film /></React.Suspense>;
+  if (demoVideoDemandee) return <React.Suspense fallback={null}><DemoVideo /></React.Suspense>;
   if (pageTarifs()) return <React.Suspense fallback={<FondApp />}><Tarifs /></React.Suspense>;
   if (pageDeclare()) return <React.Suspense fallback={<FondApp />}><CombienDeclare /></React.Suspense>;
   if (vue === 'accueil') {
