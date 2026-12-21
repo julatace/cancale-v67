@@ -156,6 +156,8 @@ import { planDeLAbonnement, prochainChangement, PLAN_PRO, PLAN_SOLO, PLAN_EXTENS
 // (20 déc., offres 10/15/20) Le plan effectif, les quotas du Gratuit, l'essai sans carte, l'offre de lancement : api/_lib/offres-serveur.js.
 import { routeAutomatismes } from './_lib/automatismes.js';   // (21 déc.) Gratuit et Extension : les réglages des automatismes, par le serveur
 import { routeLignesGeste } from './_lib/lignes-geste.js';   // (21 déc.) Gratuit et Extension : les lignes d'un geste, par le serveur
+import { placesOffreDe, libererPlace } from './_lib/offres-serveur.js';   // (21 déc., premier lancement) libérer la place d'un compte Vinted
+import { reponseLiberation } from './_lib/places-offre.js';
 import { planServeur, routePermis, routeEssaiSansCarte, quotasDe, comptesOffreDe, remiseLancement, placesLancement, couponBienvenue, PLACES_LANCEMENT, REMISE_LANCEMENT_POURCENT } from './_lib/offres-serveur.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 import { lienAppelPour } from './_lib/appel-bienvenue.js';   // (14 nov., idée 147) le lien de l'appel de bienvenue, aux comptes Pro
@@ -849,6 +851,18 @@ function annuelApp(o, mensuelOuvert, proprietaire) {
     raison: proprietaire ? (o && !o.ouvert ? o.raison : (!mensuelOuvert ? 'mensuel-ferme' : null)) : undefined,
     texteStripe: proprietaire ? ((o && o.texteStripe) || null) : undefined };
 }
+// (21 déc., premier lancement) POST /api/compte?mode=liberer-place { compte } — libère la place d'UN compte Vinted de
+// l'offre, au nom du compte VRM de la SESSION (jamais d'un identifiant envoyé par le navigateur). La base (065) gèle la
+// place 7 jours pour tout autre compte. Pas su ⇒ 503 et rien n'a changé ; ce compte sans place ⇒ 404.
+async function routeLibererPlace(req, res) {
+  const u = await utilisateurDe(req);
+  if (!u) return repondre(res, 401, { erreur: 'session' });
+  const corps = await lireCorpsJson(req);
+  const compte = String((corps && corps.compte) || '');
+  if (!/^[1-9][0-9]{0,19}$/.test(compte)) return repondre(res, 400, { erreur: 'compte' });
+  const r = reponseLiberation(await libererPlace(u.id, compte));
+  return repondre(res, r.status, r.corps);
+}
 async function abonnement(req, res) {
   const u = await utilisateurDe(req);
   if (!u) return repondre(res, 401, { erreur: 'session' });
@@ -870,7 +884,10 @@ async function abonnement(req, res) {
   // `utilises: null` = pas su (« — »). Sans limite (Tout VRM, pas su, paiements pas ouverts) ⇒ `null`.
   const maxComptes = plan ? droitsDuPlan(plan).comptesVinted : null;
   const comptesPris = maxComptes != null ? await comptesOffreDe(u.id) : null;
-  const comptesVinted = maxComptes != null ? { plafond: maxComptes, utilises: Array.isArray(comptesPris) ? Math.min(comptesPris.length, maxComptes) : null } : null;
+  // (21 déc., premier lancement) Les places, une par une (tenues, gelées après une libération) ; `places: null` = pas su.
+  const places = maxComptes != null && !acc.proprietaire ? await placesOffreDe(u.id, maxComptes) : null;
+  const comptesVinted = maxComptes != null ? { plafond: maxComptes, utilises: places ? places.utilises : (Array.isArray(comptesPris) ? Math.min(comptesPris.length, maxComptes) : null),
+    places: places ? places.places : null, gelees: places ? places.gelees : null } : null;
   const lancement = stripePret() ? await placesLancement(stripeApi) : null;
   // Trois états : `true` le prix de Stripe est celui des CGV · `false` il en
   // diffère (le paiement est fermé) · `null` pas su (Stripe muet ou pas branché).
@@ -2672,6 +2689,7 @@ export default async function handler(req, res) {
   if (mode === 'automatismes') return m === 'POST' ? routeAutomatismes(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire }) }) : repondre(res, 405, { erreur: 'POST seulement' });   // (21 déc.) les réglages des automatismes, Gratuit et Extension
   if (mode === 'lignes-geste') return m === 'POST' ? routeLignesGeste(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire }) }) : repondre(res, 405, { erreur: 'POST seulement' });   // (21 déc.) les lignes de travail d'un geste, Gratuit et Extension
   if (mode === 'essai-sans-carte') return m === 'POST' ? routeEssaiSansCarte(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, ligneDe, lireVintedIds, essaiDejaUtilise, enregistrerEssai }) : repondre(res, 405, { erreur: 'POST seulement' });
+  if (mode === 'liberer-place') return m === 'POST' ? routeLibererPlace(req, res) : repondre(res, 405, { erreur: 'POST seulement' });   // (21 déc.) migration 065
   if (mode === 'changer-plan') return m === 'POST' ? changerPlan(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'parrainage') return (m === 'GET' || m === 'POST') ? parrainage(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'partenaire') return (m === 'GET' || m === 'POST') ? partenaire(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });   // (15 nov.) programme partenaire

@@ -97,3 +97,9 @@
 /* (10 déc., revue du coordinateur) Les rangées de sites : 56 px, rond de coche 28 px (la rangée entière est la cible, ≥ 44 px). */
 :root:root body .dm [data-pn-site] { min-height: 56px !important; }
 :root:root body .dm .dm-coche { width: 28px; height: 28px; border-radius: 14px; }
+  /* (21 déc., premier lancement) Le point qui respire pendant que les données de Vinted arrivent ; plein (vert) une fois reçues.
+     Aucun mouvement sous prefers-reduced-motion. */
+  .pl-pouls { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 7px; background: var(--n-vert, #0F6B4C); }
+  .pl-pouls.is-actif { background: var(--n-encre-2); animation: pl-respire 1.4s ease-in-out infinite; }
+  @keyframes pl-respire { 0%, 100% { opacity: .35; transform: scale(.8); } 50% { opacity: 1; transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .pl-pouls.is-actif { animation: none; opacity: .7; } }

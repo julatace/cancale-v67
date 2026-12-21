@@ -107,7 +107,9 @@ import { installerExtensionIci, boutiqueOrion } from '../navigateurExtension.js'
 // (19 déc., offres 20/25) Solo et Pro : deux cartes ; Solo = une plateforme, choisie en un toucher.
 import { ChoixFormule, annuelDe, choisirPlateforme, plateformeChoisie } from '../abonnement/PlansSoloPro.jsx';
 import { OffresSoloPro, HerosOffres, phraseEssai } from '../abonnement/OffresVitrine.jsx';   // (21 déc.) les offres à l'écran, hors du démarrage
-import { lignesQuotas, ligneComptes, offreSuivante } from '../abonnement/offresApp.js';   // (20 déc.) « 3/5 ce mois-ci » du Gratuit ; (21 déc.) comptes Vinted, offre suivante
+import { lignesQuotas, ligneComptes, offreSuivante } from '../abonnement/offresApp.js';
+import { prendreOffreVoulue } from '../abonnement/offreVoulue.js';   // (21 déc., premier lancement)
+// (20 déc.) « 3/5 ce mois-ci » du Gratuit ; (21 déc.) comptes Vinted, offre suivante
 import { BoutonBase } from '../composants/Bouton.jsx';
 import { NOMS_PLATEFORMES_SOLO } from '../../api/_lib/plan-regle.js';
 import { PRIX_PRO_MOIS, ESSAI_JOURS } from '../accueil-reglages.js';
@@ -4419,7 +4421,20 @@ const offreDe = (e, choix) => (choix === 'extension' && e && e.offres && e.offre
 // Les quotas du Gratuit (« 3/5 ce mois-ci »), tels que le serveur les a comptés ; « — » s'il n'a pas pu.
 // (21 déc., décision finale) Et les comptes Vinted de l'offre (« 1/1 »). Une limite ATTEINTE : une ligne courte et le
 // bouton (secondaire : le plein de l'écran reste le paiement) vers l'offre qui la lève (`onPasser(plan)`).
-function QuotasGratuit({ x, onPasser }) {
+// (21 déc., premier lancement) Les comptes qui tiennent une place, et « Libérer cette place » (src/abonnement/PlacesComptes.jsx).
+const PlacesComptes = aLaDemande(() => import('../abonnement/PlacesComptes.jsx'));
+async function envoyerLiberation(compte) {
+  const r = await fetch('/api/compte?mode=liberer-place', { method: 'POST', headers: { ...enTeteSession(), 'Content-Type': 'application/json' }, body: JSON.stringify({ compte }) });
+  let corps = null; try { corps = await r.json(); } catch (_) {}
+  return { status: r.status, corps };
+}
+function PlacesIci({ x, onRelire }) {
+  const [comptes, setComptes] = React.useState(undefined);
+  React.useEffect(() => { let m = false; fetchVintedAccounts().then((l) => { if (!m) setComptes(Array.isArray(l) ? l : null); }).catch(() => { if (!m) setComptes(null); }); return () => { m = true; }; }, []);
+  return <React.Suspense fallback={null}><PlacesComptes x={x} comptes={comptes} Groupe={GroupeIos} Rangee={RangeeIos} Bouton={BoutonBase}
+    confirmer={askConfirm} envoyer={envoyerLiberation} dire={toast} onRelire={onRelire}/></React.Suspense>;
+}
+function QuotasGratuit({ x, onPasser, onRelire = null }) {
   const l = lignesQuotas(x);
   const c = ligneComptes(x);
   if (!l.length && !c) return null;
@@ -4432,6 +4447,7 @@ function QuotasGratuit({ x, onPasser }) {
       {l.map((q) => <RangeeIos key={q.action} titre={tr('offres20.quota.' + q.action)} data-quota={q.action} data-quota-utilise={q.utilise == null ? 'pas-su' : q.utilise} data-quota-plein={q.plein ? '' : undefined}
         valeur={q.utilise == null ? '—' : tr(q.periode === 'semaine' ? 'offres20.quota.semaine' : q.periode === 'jour' ? 'offres20.quota.jour' : 'offres20.quota.mois', { n: q.utilise, max: q.plafond })}/>)}
     </GroupeIos>
+    {c ? <PlacesIci x={x} onRelire={onRelire}/> : null}
     {plein && suivante ? (
       <div className="vrm-plan-limite" data-limite-atteinte={plein}>
         <span>{tr(plein === 'quota' ? 'offres.limite.quota' : 'offres.limite.comptes')}</span>
@@ -4445,13 +4461,16 @@ function MonAbonnement() {
   // (1er déc., lot formule-annuelle) Mensuel / Annuel avant de payer (l'annuel n'existe que si le serveur l'a ouvert).
   const [formule, setFormule] = React.useState('mensuel');
   // (19 déc., offres 20/25) Avant de payer : l'offre (Solo / Pro) et la plateforme de Solo, choisies par LUI (jamais devinées).
-  const [offreChoisie, setOffreChoisie] = React.useState('pro');
+  // (21 déc., premier lancement) L'offre choisie dans « Bien démarrer » arrive ici présélectionnée (une fois).
+  const [offreChoisie, setOffreChoisie] = React.useState(() => prendreOffreVoulue() || 'pro');
   const [plateforme, setPlateforme] = React.useState('');
   const cgv = casesCgvCochees(cases);
   const [e, setE] = React.useState(undefined);
   const [fx, setFx] = React.useState(undefined);
   const [occupe, setOccupe] = React.useState('');
   const [msg, setMsg] = React.useState('');
+  // (21 déc., premier lancement) Après « Libérer cette place » : relire ce que le serveur dit (jamais supposer).
+  const relireAbo = () => { lireAbonnement({ frais: true }).then((x) => { if (x) setE(x); }).catch(() => {}); };
   React.useEffect(() => {
     let mort = false;
     (async () => {
@@ -4558,7 +4577,7 @@ function MonAbonnement() {
       {/* (21 déc., décision finale) Un abonné voit les deux offres payantes : la sienne (« Ton offre ») et l'autre (« Passer à … »). */}
       {e && (e.plan === 'pro' || e.plan === 'extension') && <OffresSoloPro x={e} occupe={occupe} onChanger={e.proprietaire ? null : changerOffre}/>}
       {e && !e.proprietaire && (e.plan === 'pro' || e.plan === 'extension') && e.offres && e.offres[e.plan === 'pro' ? 'extension' : 'pro'] && e.offres[e.plan === 'pro' ? 'extension' : 'pro'].ouvert && <CaseCgv cases={cases} onChange={setCases}/>}
-      {e && e.plan === 'extension' ? <QuotasGratuit x={e} onPasser={changerOffre}/> : null}
+      {e && e.plan === 'extension' ? <QuotasGratuit x={e} onPasser={changerOffre} onRelire={relireAbo}/> : null}
       {e && e.plan == null && e.planRaison === 'cgv-anterieures' && <div className="vrm-ios-groupe-pied" data-plan-raison="cgv-anterieures" style={{ margin: '8px 16px 0' }}>{tr('plans20.ancienne')}</div>}
     </div>
   );
@@ -4769,7 +4788,7 @@ function MonAbonnement() {
         {/* (25 nov.) Le filleul voit SA remise avant de payer (−10 % sur le 1er mois, posée par le serveur au paiement).
             (1er déc.) Mensuel / Annuel : la remise ne vaut que pour le mensuel (dit sous « Annuel »). */}
         <FormuleEtRemise x={e} plan={offreVue} valeur={formule} onChange={setFormule} compact/>
-        <OffresSoloPro x={e} choix={offreVue} onChoix={setOffreChoisie} formule={formule} quotas={<QuotasGratuit x={e} onPasser={(p) => setOffreChoisie(p)}/>}/>
+        <OffresSoloPro x={e} choix={offreVue} onChoix={setOffreChoisie} formule={formule} quotas={<QuotasGratuit x={e} onPasser={(p) => setOffreChoisie(p)} onRelire={relireAbo}/>}/>
         <div className="vrm-vitrine-geste">
           {e.lancement && Number.isInteger(e.lancement.restantes) && e.lancement.restantes > 0 && <div className="vrm-vitrine-lancement" data-places-lancement={e.lancement.restantes}>{tr('vitrine.lancement', { n: e.lancement.restantes })}</div>}
           <CaseCgv cases={cases} onChange={setCases}/>

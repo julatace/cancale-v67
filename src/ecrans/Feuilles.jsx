@@ -21,9 +21,10 @@ import { enLigneSur } from '../publierAilleurs.js';
 import { CLE_PRIX_PARTOUT, reglagePrix, CLE_PARAMS_PARTOUT, reglageParams, lignePartout, planPartout, executerPartout } from '../publierPartout.js';
 import { trancher as trancherRegistre } from '../gestesHorsLigne.js';
 import { tr } from '../i18n/index.js';
-import { CLE_PARCOURS_NOUVEAU, lireParcoursNouveau, positionApres as positionParcoursNouveau, etatsEtapes as etatsParcoursNouveau, reglagePlateformes, ETAPES_NOUVEAU, installationIci, etatExtensionDirect, comptesCaptes } from '../parcoursNouveau/regle.js';
+import { CLE_PARCOURS_NOUVEAU, lireParcoursNouveau, positionApres as positionParcoursNouveau, etatsEtapes as etatsParcoursNouveau, donneesArrivees, reglagePlateformes, ETAPES_NOUVEAU, installationIci, etatExtensionDirect, comptesCaptes } from '../parcoursNouveau/regle.js';
 import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE, noterEtape as noterEtapeDemarrage, tempsDejaPasse as tempsDejaPasseDemarrage, mesureCoupee as mesureDemarrageCoupee } from "../mesureDemarrage.js";   // (16 nov., satisfaction-clients) les 10 premières minutes, anonymes et coupables
 import { bacASableEtape } from '../modeExemple.js';
+import { lireAbonnement, voirAbonnement } from '../App.jsx';   // (21 déc., premier lancement) l'étape « offre »
 import { AUTH, Bouton, C, CARTOUCHES, EXT_CAPACITES, FURN_TYPES, FermeAuRetour, Icon, LBC_ETATS, NAV, PhotoVc, PhotoVinted, SUPABASE_URL, SheetShell, Z_CONFIRMATION, __prixSuivis, __relais, __vmrJobs, _gestesHL, aLaDemande, aLaDemandeFeuille, appelEbay, archiveNumeros, askConfirm, brancherExtensionApp, cartoucheLibre, categorieLbcDe, chercherPlaceTampon, choixTamponValide, cleNum, cmpVersion, corpsCompteEbay, depPrixAttente, descriptionDeFaits, descriptionLbcDe, dessinerPdf, ebayTitre, echelleMiniTampon, ecrireCartouche, ecrireCopieLocale, extSait, extractBrand, extractColors, extractModel, faitsExtensionApp, familleArticle, fetchVintedAccounts, fmt, groupesGestesHL, isCloudReady, lbcListingsSession, lbcTitre, lireBaseRelue, lireRelais, lireTout, load, mpChoisi, numsCase, onCloudReady, oublierLbcSession, ouvrirPageExtension, placeLibreTampon, poserLocalHL, prixAchatDe, rafraichirGestesHL, raisonExtGlobale, rechercheParNumero, rejouerGestesBientot, relaisVivant, rendrePremierePage, resultatReviseEbay, save, sbAuth, sitesPrixDe, stockGestes, tailleAffichee, toast, useComptesAutresSites, useEbayPaires, useExtVivante, useParcoursArrivee, useSansSouris, useVcLocal, vcCarte, vcPoser, vendActuel, vmrCmd, vmrExtPresent, zonesCodesTampon } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
@@ -37,6 +38,7 @@ import { CLE_DEFAUTS_EBAY as CLE_DEFAUTS_EBAY_PP, defautsDepuis as defautsEbayDe
 import { chargerSuivi } from "../suiviBranchement.js";
 // ⟦← App.jsx #6⟧
 import { etatNavigateur as etatNavigateurPN } from "../extension/peutFaire.js";
+import { poserOffreVoulue } from "../abonnement/offreVoulue.js";   // (21 déc., premier lancement)
 
 // ⟦← App.jsx #2⟧
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : FeuilleLienVc (était importé en statique)
@@ -379,7 +381,7 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
   React.useEffect(() => { if (etapeForcee) setIci(forcee); }, [etapeForcee]); // eslint-disable-line react-hooks/exhaustive-deps
   // Relire pendant qu'une page attend une preuve (extension, comptes, import) : toutes les 5 s, page visible.
   const [tour, setTour] = React.useState(0);
-  const attend = ici === 'extension' || ici === 'comptes' || ici === 'historique' || ici === null || ici === 'pret';
+  const attend = ici === 'extension' || ici === 'comptes' || ici === 'historique' || ici === null || ici === 'pret' || ici === 'offre';
   React.useEffect(() => {
     if (!attend) return undefined;
     const pousse = () => { if (document.visibilityState === 'visible') setTour((t) => t + 1); };
@@ -405,9 +407,18 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
     lireImportDepart(uids ? uids.split(',') : [], (q) => lireTout(q)).then((r) => { if (!mort) setImports(r); }).catch(() => { if (!mort) setImports(null); });
     return () => { mort = true; };
   }, [uids, ici, tour]);
+  // (21 déc., premier lancement) L'OFFRE : ce que le serveur voit (`undefined` en cours · `null` pas su · la réponse), relu
+  // quand il revient sur l'onglet (retour de Stripe) et toutes les 5 s sur la page « offre ». Jamais devinée ici.
+  const [offreServeur, setOffreServeur] = React.useState(undefined);
+  React.useEffect(() => {
+    let mort = false;
+    lireAbonnement({ frais: tour > 0 && ici === 'offre' }).then((r) => { if (!mort) setOffreServeur(r && typeof r === 'object' ? r : null); }).catch(() => { if (!mort) setOffreServeur(null); });
+    return () => { mort = true; };
+  }, [ici === 'offre' ? tour : 0]); // eslint-disable-line react-hooks/exhaustive-deps
   const plateformes = pret ? lirePlateformes(load(CLE_PLATEFORMES, null)) : undefined;
   const numerotation = pret ? load(CLE_NUMERO_ECRIT, null) : undefined;
-  const etats = etatsParcoursNouveau({ session: !!(AUTH.user && AUTH.user.id), plateformes, arrivee, numerotation, imports, etiquetage: pret ? lireEtiquetagePN() : undefined });
+  const etats = etatsParcoursNouveau({ session: !!(AUTH.user && AUTH.user.id), plateformes, arrivee, numerotation, imports, etiquetage: pret ? lireEtiquetagePN() : undefined,
+    offreServeur, offre: pos ? pos.offre : null });
   const navExt = (() => { try { return etatNavigateurPN(faitsExtensionApp(sansSouris)); } catch (_) { return null; } })();
   const ext = etatExtensionDirect(navExt, etats.extension);
   const sites = plateformes && plateformes.sites && plateformes.sites.length ? plateformes.sites : ['vinted'];
@@ -442,6 +453,14 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
   return <><FermeAuRetour fermer={() => { if (ici) setIci(null); else fermerPlusTard(); }}/>
     <Suspense fallback={null}><Demarrage etape={ici} etats={etatsVus} ext={ext} navExt={navExt} inst={installationIci({ liens: LIENS_BOUTIQUES })} pageExt={NAV.pageExt || ''}
       captes={captes} sites={sites} telephone={!!sansSouris} prenom={prenom}
+      email={String((AUTH.user && AUTH.user.email) || '')} donnees={donneesArrivees(arrivee)}
+      onChoisirOffre={(o) => ecrire(CLE_PARCOURS_NOUVEAU, positionParcoursNouveau(load(CLE_PARCOURS_NOUVEAU, null), 'offre', { offre: o }))}
+      onPayer={(o) => {
+        // Le paiement (CGV, rétractation) se fait sur l'écran Abonnement, l'offre présélectionnée ; le parcours se ferme SANS être
+        // écarté (« Reprendre » sur Aujourd'hui, et il se rouvre à cette étape au prochain lancement).
+        poserOffreVoulue(o); ranger('aller', 'offre'); if (onFermer) onFermer('pause');
+        voirAbonnement(null); try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=settings' })); } catch (_) {}
+      }}
       plateformesDepart={plateformes && plateformes.sites ? plateformes.sites : []}
       etiquetage={ici === 'etiquetage' ? <Suspense fallback={null}><EtiquetageReglageParcours lire={lireEtiquetagePN} archive={archiveNumeros()} ecrire={ecrireEtiquetagePN}/></Suspense> : null}
       onAller={aller}

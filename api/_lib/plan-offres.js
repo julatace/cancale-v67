@@ -18,6 +18,10 @@
 export const PRIX_EXTENSION_CENTIMES = 1000;
 export const PRIX_PRO_CENTIMES = 2000;
 
+// (21 déc., premier lancement) Une place de compte Vinted LIBÉRÉE (Paramètres → Abonnement, migration 065) reste gelée ce
+// nombre de jours pour tout AUTRE compte : une place sert au plus un nouveau compte par 7 jours (pas de rotation).
+export const GEL_PLACE_JOURS = 7;
+
 // LES OFFRES VENDUES, dans l'ordre de l'écran. Il n'y en a pas d'autre.
 export const OFFRES_VENDUES = Object.freeze(['gratuit', 'extension', 'pro']);
 
