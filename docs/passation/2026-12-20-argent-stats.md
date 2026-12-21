@@ -63,8 +63,17 @@ Choix (rubriques Aperçu · Pilotage · …, pas, mesure, côté) :
   - `argent-lisible` G « un montant au-dessus de chaque colonne ».
   - `vrai-benefice` V7 « 2/4 sous le mois » et « — » écrit à 0.
 
-## Laissé tel quel (à décider par Julien)
+## 21 déc. : la revue du coordinateur (PR #2348)
 
-- Sous l'Aperçu, `Dashboard` pose toujours son mur de cartes d'avant : Mes chiffres, Plus de chiffres, Tes comptes Vinted, Ce qui rapporte le plus, Vitesse d'envoi, Santé des comptes, etc. « Ce qui n'est pas sur sa liste reste où il vit déjà. »
-- La barre Mois · Année · Statistiques · Déclarer · Factures (`ArgentNav`) garde sa pilule blanche, ailleurs que dans Statistiques.
-- Le téléphone s'ouvre toujours sur les « questions » du 18 déc. (`StatsQuestions`). Ventes | Achats est derrière « Toutes les statistiques ».
+1. **Une période, un compte.** Le haut disait 133 ventes, l'anneau des marques 84, le Bénéfice « 0 des 210 ».
+   - L'anneau des marques vendues part maintenant des MÊMES ventes que la tuile (`ventesFaites().lignes`, la fenêtre de l'Aperçu) : `marquesVendues` (`src/statsComparees.js`). Une vente a sa marque seulement si c'est une vente Vinted dont le relevé (même n° de transaction) porte UNE seule marque et aucun article inconnu ; sinon elle est comptée dans « autre ». Jamais devinée.
+   - Chaque bloc dit sa période dans son en-tête : En bref, Par marque, Provenance = « 30 derniers jours » ; Montants = « 12 dernières semaines » (selon le pas) ; Bénéfice = « N derniers mois » (N = ses colonnes).
+   - Banc S10 : tuile « ventes » = centre de l'anneau = somme des sites ; pareil côté achats (= ce calcul) ; le Bénéfice nomme ses N mois.
+2. **La barre d'Argent** (Mois · Année · Statistiques · Déclarer · Factures, et Mois · Année · Déclarer au téléphone) : tuiles rayon 10 sans contour, la page prise teintée et marquée d'une diode, aux deux largeurs (`src/natif/ordi-sobre.css` 5b). `onglets-v3` V7 « plein d'encre » est retiré pour cette barre seule, remplacé par : tuile ≤ 12, ni aplat blanc ni aplat d'encre, diode visible, graisse ≥ 600, texte ≥ 4,5:1 ; au repos ni diode ni aplat.
+3. **Le téléphone s'ouvre directement sur Ventes | Achats** : `Dashboard` rend la page entière (Aperçu puis le reste), plus de page de questions (`StatsQuestions`) ni de feuille « Toutes les statistiques ». Mes chiffres, Ma semaine, Boost, Par compte, ce qui part vite restent dans la page. Banc S0.
+4. **Au téléphone en clair**, la tuile prise n'est plus une plaque blanche (`--n-st2-tuile-on` teinté, sans ombre) ; banc S9b.
+5. **« Quel compte vend le mieux »** (le doublon) reste dans #2348 : onze bancs le lisent. Il part avec le repli du mur dans la PR suivante (aide partagée qui ouvre le groupe ; seule l'ouverture des bancs change).
+
+## Laissé tel quel (PR suivante)
+
+- Le mur de cartes d'avant sous l'Aperçu, à replier en un groupe fermé « Plus » ; « Quel compte vend le mieux » y est retiré.
