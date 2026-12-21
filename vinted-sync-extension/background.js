@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.727.0';
+const CODE_VERSION = '5.728.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -17147,15 +17147,20 @@ const CMD_CONNUS_MAX = 3000;   // 5.719 : 1 500 < 2 083 achats mesurés sur son 
 function etatCommande(o) { return String((o && o.transaction_user_status) || '') + '|' + String((o && o.status) || ''); }
 function commandeFinie(etat) { return /^(completed|failed)\|/.test(String(etat || '')); }
 // Assez lu ? `inc` = { complet, etats } · `vus` : les n° déjà lus dans CETTE lecture.
+// 5.728 (20 déc., Julien : « les ventes finalisées, si, ça doit être relu, mais simplement les dernières ») : on ne s'arrête
+//  plus à la PREMIÈRE transaction connue, mais après une SUITE de `CMD_RECOUVREMENT` transactions connues dans le même état,
+//  d'affilée dans l'ordre de la liste (pages enchaînées : `vus.suite`). Une vente nouvelle ou changée remet la suite à 0 —
+//  une vente arrivée plus bas que la 1re page mais au-dessus de la marge est donc lue. Aucune date plancher.
+const CMD_RECOUVREMENT = 20;
 function assezLuCommandes(lot, inc, vus) {
   if (!inc || inc.complet !== true || !inc.etats || typeof inc.etats !== 'object') return false;
-  let connuMeme = false;
+  if (!Number.isInteger(vus.suite)) vus.suite = 0;
   for (const o of Array.isArray(lot) ? lot : []) {
     const k = cleTxCommande(o); if (!k) continue;
     vus.add(k);
-    if (inc.etats[k] === etatCommande(o)) connuMeme = true;
+    vus.suite = inc.etats[k] === etatCommande(o) ? vus.suite + 1 : 0;
   }
-  if (!connuMeme) return false;
+  if (vus.suite < CMD_RECOUVREMENT) return false;
   for (const k of Object.keys(inc.etats)) if (!commandeFinie(inc.etats[k]) && !vus.has(k)) return false;
   return true;
 }
@@ -17226,7 +17231,7 @@ async function noterCommandesConnues(uid, type, lot, finNaturelle, opts) {
 // `vrmLectureCommandes` dit, par compte et par type, si la DERNIÈRE lecture était un rattrapage (1re lecture, ou pages
 // anciennes relues) ou seulement le nouveau — pour les autres lecteurs (le robot, les notifications), aucune requête.
 // </lecture-nouveau-regle>
-const CMD_TOUR_MS = 30 * 864e5;
+const CMD_TOUR_MS = 7 * 864e5;   // 5.728 (20 déc.) : une relecture complète par semaine (30 j avant), dans le budget, 10 pages par visite
 const LECTURE_CMD = 'vrmLectureCommandes';
 // Pour la page (`nouvelleListe`) : { etats, complet, nBase, reprise, tourDu }, ou `null` (rien de connu : lecture d'avant).
 async function incCommandesNouvelle(uid, type) {
@@ -17737,11 +17742,11 @@ async function pageActiveFetch() {
           if (incArg && incArg.saute && incArg.saute[type]) { fin[type] = 'saute'; return null; }   // 5.485
           const vus = new Set();
           const etat = (o) => String((o && o.transaction_user_status) || '') + '|' + String((o && o.status) || '');
+          let suite = 0;   // 5.728 : la marge de recouvrement (règle recopiée de `assezLuCommandes`, CMD_RECOUVREMENT = 20)
           const assez = (lot) => {
             if (!inc || inc.complet !== true || !inc.etats) return false;
-            let connu = false;
-            for (const o of lot) { const t = o && o.transaction_id; if (t == null || String(t).trim() === '') continue; const k = String(t); vus.add(k); if (inc.etats[k] === etat(o)) connu = true; }
-            if (!connu) return false;
+            for (const o of lot) { const t = o && o.transaction_id; if (t == null || String(t).trim() === '') continue; const k = String(t); vus.add(k); suite = inc.etats[k] === etat(o) ? suite + 1 : 0; }
+            if (suite < 20) return false;
             for (const k of Object.keys(inc.etats)) if (!/^(completed|failed)\|/.test(String(inc.etats[k] || '')) && !vus.has(k)) return false;
             return true;
           };
@@ -17830,7 +17835,7 @@ async function pageActiveFetch() {
             //   Le rattrapage et la fin ne valent que pour une adresse SANS filtre de statut (toutes les commandes).
             const etatsC = ni && ni.etats && typeof ni.etats === 'object' ? ni.etats : (inc && inc.complet === true && inc.etats ? inc.etats : null);
             const toutes = A.toutes === true;
-            let pg = 1, lues = 0, phase = 1, rattr = 0;
+            let pg = 1, lues = 0, phase = 1, rattr = 0, suite = 0;   // 5.728 : `suite` = la marge de recouvrement (20 connues d'affilée)
             while (lues < NOUV_MAX_PAGES && pg <= 1000) {
               if (frein || nouvReq >= NOUV_MAX_REQ) { if (toutes && out) e.reprise = pg; break; }
               nouvReq++; lues++;
@@ -17859,11 +17864,10 @@ async function pageActiveFetch() {
                 break;
               }
               if (phase === 2 && rattr >= NOUV_RATTRAPAGE) { e.reprise = pg + 1; break; }
-              // même règle que `assez` (une transaction connue dans le même état, et chaque vente en cours connue revue)
+              // même règle que `assez` (20 transactions connues dans le même état d'affilée, et chaque vente en cours connue revue)
               if (phase === 1 && etatsC) {
-                let connu = false;
-                for (const o of lot) { const t = o && o.transaction_id; if (t == null || String(t).trim() === '') continue; const k = String(t); vus.add(k); if (etatsC[k] === etatN(o)) connu = true; }
-                if (connu && !Object.keys(etatsC).some((k) => !/^(completed|failed)\|/.test(String(etatsC[k] || '')) && !vus.has(k))) {
+                for (const o of lot) { const t = o && o.transaction_id; if (t == null || String(t).trim() === '') continue; const k = String(t); vus.add(k); suite = etatsC[k] === etatN(o) ? suite + 1 : 0; }
+                if (suite >= 20 && !Object.keys(etatsC).some((k) => !/^(completed|failed)\|/.test(String(etatsC[k] || '')) && !vus.has(k))) {
                   e.connu = pg;
                   const completBase = !!(ni && Number.isFinite(ni.nBase) && Number.isFinite(e.total) && e.total > 0 && ni.nBase >= e.total);
                   if (completBase) e.completBase = true;
@@ -18414,7 +18418,7 @@ function surAlarme(a) {
   else if (a.name === TIERS_ALARME_VT) lance('tiersrelecturevt', () => tiersRelectureVtTick());   // 7 déc. : le tour entre la grande et la petite   // 5.577 : la relecture de fond de l'outil de ses comptes d'achat
   else if (a.name === OBS_ALARME) lance('observation', () => arreterObservation('delai'));   // 5.440.3 : « Observer Vinted », 10 min passées
   else if (String(a.name || '').startsWith(ATELIER_PROG_ALARME)) lance('atelierprog', () => atelierProgDepart(String(a.name).slice(ATELIER_PROG_ALARME.length)));   // 5.422 : la republication qu'IL a programmée
-  else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('commandesboite', () => commandesBoiteTick('alarme')); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('offresautosites', () => offresAutoSitesTick('alarme')); lance('veillesites', () => veilleSitesTick('alarme')); lance('notelbc', () => noteLbcTick()); lance('santesites', () => santeSitesTick()); lance('vacanceslbc', () => vacancesLbcTick()); lance('apresventelbc', () => apresVenteLbcTick()); lance('boitelbc', () => boiteLbcTick('alarme')); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
+  else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('commandesboite', () => commandesBoiteTick('alarme')); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('offresautosites', () => offresAutoSitesTick('alarme')); lance('veillesites', () => veilleSitesTick('alarme')); lance('notelbc', () => noteLbcTick()); lance('santesites', () => santeSitesTick()); lance('vacanceslbc', () => vacancesLbcTick()); lance('apresventelbc', () => apresVenteLbcTick()); lance('boitelbc', () => boiteLbcTick('alarme')); lance('relecturefond', () => relectureFondTick('alarme')); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
   else if (a.name === 'vrm-lbc') lance('lbc', () => relireLbcEnFond());
   else if (a.name === 'vrm-offres') { lance('battement', () => noterBattement()); lance('offres', () => offresTick()); lance('baisses', () => baissesTick()); lance('favoriattente', () => reprendreMessagesFavoris()); lance('vcaimes', () => reprendreOffresAimesVc()); lance('lbcinteresses', () => reprendreInteressesLbc()); lance('photosvrm', () => rangerPhotosVrm()); }   // 5.372 : un message au favori qui attendait après l'offre   // 5.370 : les baisses programmées
   // 5.290 : le statut des colis chez le transporteur (voir `transpTick`).
@@ -18522,6 +18526,249 @@ async function retourSurVinted(sender) {
     const r = await runActive();
     return { ok: true, fait: true, range: r === true };
   } finally { _retourVintedEnCours = false; }
+}
+// ══ 5.728 (20 déc., `relecturefond`) — RELU SANS NAVIGUER, SUR TOUS LES SITES <relecture-fond> ═════════════════════════════
+// Julien (20 déc.) : « il faut que je navigue sur Vinted pour que ça lise, alors que ce n'est pas normal » ; puis « ça doit
+// marcher sur TOUS les sites ». MESURÉ dans le code (5.706 et 5.724) : la seule relecture de FOND de son dressing Vinted était
+// la moisson COMPLÈTE de l'alarme `cancale-active` (20 min) — profil, dressing, ventes, achats (jusqu'à 50 requêtes de la
+// nouvelle liste), boîte, porte-monnaie : UNE injection dans la page, coupée à 4 min (`maxMoissonMs`), et le dressing rangé
+// seulement à la FIN (sauf le relais d'Orion, 5.710). Tout ce qui l'arrêtait en route jetait AUSSI le dressing, sans un mot :
+// la série plus longue que 4 min, le sas des favoris (une série en cours ⇒ « pas maintenant »), un 403 sur une liste de
+// commandes, le plafond de 4 moissons/h déjà mangé par les visites, le PREMIER onglet de vinted.fr/.com seulement (un onglet
+// endormi par Chrome : rien). En naviguant, c'est la capture PASSIVE (inject.js) qui range ce que la page charge — d'où
+// « il faut que je navigue ». Et rien ne disait à l'app quand la dernière relecture avait eu lieu ni pourquoi elle n'avait pas lieu.
+// ⇒ Une RELECTURE DES ANNONCES à part, légère, sur chaque site, réveillée par `vrm-relais` (30 s ; sans `alarms` : la minuterie) :
+//   · VINTED : CHAQUE domaine ouvert dans un onglet pas endormi (un compte par cookie : vinted.fr, vinted.it…), un à la fois ;
+//     le dressing SEUL (profil + toutes les pages, `dressingParLaPage` : les requêtes de SA page comme Vintex, une place de la
+//     file Vinted, une requête à la fois, 403/429 ⇒ frein + pause), rangé aussitôt ; tous les 10 à 15 min au hasard ;
+//   · VESTIAIRE : « Mes articles » du compte de l'onglet relu par SA page (`lireAnnoncesVcFav`, l'adresse qu'elle a demandée,
+//     chaque page sur le budget du compte), tous les 20 à 30 min au hasard ;
+//   · LEBONCOIN : « Mes annonces » relue en arrière-plan (`relireLbcEnFond`, la page fait ses propres lectures) au plus une
+//     fois par heure TANT QU'un onglet leboncoin.fr de ce compte est ouvert (sinon les 6 h d'avant), une lecture du budget.
+//   Gardes, jamais retirées : session VRM, vérification anti-robot (arrêt), pause du site (403/429), compte de L'ONGLET,
+//   prudence, recul de la base, « Tout arrêter », le BUDGET DE LECTURE du compte (classe `enligne` : sous la réserve de
+//   l'argent et des colis ; aucun nouveau plafond, aucun défaut changé), un site à la fois, une relecture à la fois.
+//   L'heure suivante est tirée et RANGÉE dans `chrome.storage.local` AVANT de lire (§4.9 : un fond tué ne relit pas en rafale ;
+//   un fond redémarré reprend à l'heure rangée). Un refus sans lecture (pas d'onglet, pause, budget) ne consomme rien et se
+//   réessaie au réveil suivant (gardé 2 min, `RELECTURE_REESSAI_MS`).
+//   L'ÉTAT (`vrmRelectureFond`) : par compte { lu (dernière relecture complète rangée), prochain, code (pourquoi pas), jusqua,
+//   n } et par site le code général (pas d'onglet, endormi, pas connecté) ⇒ la présence (`relecture`) ⇒ l'app : « Relu il y a
+//   3 min » ou « Pas relu : pause de Vinted jusqu'à 14:32 ».
+//   LES NOUVELLES ANNONCES : les identifiants jamais vus par CE navigateur pour ce compte (la 1re relecture est le point de
+//   départ, en silence) sont rangés dans `vrmAnnoncesNouvelles` (24 h, 30 lots) et donnés aux écouteurs
+//   (`ecouterAnnoncesNouvelles(fn)` : fn({ p, c, ids, domaine, tabId, at })) — la lecture du filigrane s'y branche.
+// </relecture-fond>
+const RELECTURE_FOND = 'vrmRelectureFond';                 // { v:1, s: { 'site:compte': {…} }, g: { site: { code, at } } }
+const RELECTURE_IDS = 'vrmRelectureIds';                   // { 'site:compte': [ids] } — ce que CE navigateur a déjà vu
+const ANNONCES_NOUVELLES = 'vrmAnnoncesNouvelles';         // { v:1, l: [{ p, c, ids, at }] }
+const RELECTURE_VINTED_MS = [10 * 60000, 15 * 60000];
+const RELECTURE_VC_MS = [20 * 60000, 30 * 60000];
+const RELECTURE_LBC_ONGLET_MS = 60 * 60000;
+const RELECTURE_REESSAI_MS = 2 * 60000;
+const RELECTURE_IDS_MAX = 5000;
+const RELECTURE_CODES = ['', 'onglet', 'endormi', 'deconnecte', 'session', 'pause', 'robot', 'prudence', 'autre-compte', 'budget', 'base', 'favoris', 'arret', 'liste-pas-vue', 'muet', 'partiel', 'stockage'];
+const _ecouteursAnnoncesNouvelles = [];
+function ecouterAnnoncesNouvelles(fn) { if (typeof fn === 'function' && !_ecouteursAnnoncesNouvelles.includes(fn)) _ecouteursAnnoncesNouvelles.push(fn); }
+let _relectureFondChaine = Promise.resolve();
+// Lire-modifier-écrire l'état, un à la fois. Illisible ⇒ rien (rend null).
+function majRelectureFond(fn) {
+  const run = _relectureFondChaine.then(async () => {
+    let e; try { e = (await chrome.storage.local.get(RELECTURE_FOND))[RELECTURE_FOND]; } catch (_) { return null; }
+    const st = e && e.v === 1 && e.s && typeof e.s === 'object' ? e : { v: 1, s: {}, g: {} };
+    if (!st.g || typeof st.g !== 'object') st.g = {};
+    fn(st);
+    const cles = Object.keys(st.s);
+    if (cles.length > 24) for (const k of cles.sort((a, b) => Number((st.s[a] || {}).essai || 0) - Number((st.s[b] || {}).essai || 0)).slice(0, cles.length - 24)) delete st.s[k];
+    try { await chrome.storage.local.set({ [RELECTURE_FOND]: st }); } catch (_) { return null; }
+    return st;
+  });
+  _relectureFondChaine = run.then(() => {}, () => {});
+  return run;
+}
+async function lireRelectureFond() { try { const e = (await chrome.storage.local.get(RELECTURE_FOND))[RELECTURE_FOND]; return e && e.v === 1 && e.s ? e : { v: 1, s: {}, g: {} }; } catch (_) { return null; } }
+const tirerRelecture = (b) => b[0] + Math.floor(Math.random() * (b[1] - b[0]));
+// Un refus SANS lecture : le code dit, l'heure suivante au plus tard dans 2 min (rien n'a été consommé).
+function noterRelectureRefus(cle, code, jusqua) {
+  const t = Date.now();
+  return majRelectureFond((st) => { const e = Object.assign({}, st.s[cle] || {}); e.code = code; e.codeAt = t; e.jusqua = Number(jusqua) > t ? Number(jusqua) : 0; e.prochain = Math.max(t + RELECTURE_REESSAI_MS, e.jusqua || 0); st.s[cle] = e; });
+}
+function noterRelectureSite(site, code) {
+  return majRelectureFond((st) => { const g = st.g[site]; if (!g || g.code !== code) st.g[site] = { code, at: Date.now() }; });
+}
+// Les identifiants JAMAIS vus pour ce compte (1re fois : rien, c'est le point de départ). Rend [] / null (stockage).
+async function annoncesJamaisVues(cle, ids) {
+  let m; try { m = (await chrome.storage.local.get(RELECTURE_IDS))[RELECTURE_IDS] || {}; } catch (_) { return null; }
+  const avant = Array.isArray(m[cle]) ? m[cle] : null;
+  const vus = new Set(avant || []);
+  const neufs = avant ? ids.filter((x) => !vus.has(x)) : [];
+  m[cle] = [...new Set([...(avant || []), ...ids])].slice(-RELECTURE_IDS_MAX);
+  try { await chrome.storage.local.set({ [RELECTURE_IDS]: m }); } catch (_) { return null; }
+  return neufs;
+}
+async function annoncerNouvelles(site, compte, ids, domaine, tabId) {
+  if (!ids.length) return;
+  const evt = { p: site, c: String(compte), ids: ids.slice(0, 200), at: Date.now() };
+  try {
+    const g = (await chrome.storage.local.get(ANNONCES_NOUVELLES))[ANNONCES_NOUVELLES];
+    const l = (g && Array.isArray(g.l) ? g.l : []).filter((x) => x && Date.now() - Number(x.at || 0) < 864e5).slice(-29);
+    l.push(evt);
+    await chrome.storage.local.set({ [ANNONCES_NOUVELLES]: { v: 1, l } });
+  } catch (_) {}
+  for (const fn of _ecouteursAnnoncesNouvelles.slice()) { try { sansRejet(fn(Object.assign({ domaine: domaine || '', tabId: tabId == null ? null : tabId }, evt)), 'annonces_nouvelles'); } catch (_) {} }
+  try { notifierApp({ type: 'maj', quoi: 'annonces-nouvelles', site, uid: String(compte), n: ids.length }); } catch (_) {}
+  logActivity(`🆕 ${ids.length} nouvelle${ids.length > 1 ? 's' : ''} annonce${ids.length > 1 ? 's' : ''} lue${ids.length > 1 ? 's' : ''} (${site})`);
+}
+let _relectureFondEnVol = null;
+function relectureFondTick(source) {
+  if (_relectureFondEnVol) return _relectureFondEnVol;
+  _relectureFondEnVol = (async () => {
+    const out = {};
+    try { if ((await toutArreteDepuis(null)) > 0) return { saute: 'arret' }; } catch (_) { return { saute: 'stockage' }; }
+    if (await sansSessionPourEcrire()) { for (const s of ['vinted', 'vestiaire', 'leboncoin']) await noterRelectureSite(s, 'session'); return { saute: 'session' }; }
+    out.vinted = await relectureVintedTick(source).catch(() => ({ erreur: true }));
+    out.vestiaire = await relectureVcTick(source).catch(() => ({ erreur: true }));
+    out.leboncoin = await relectureLbcTick(source).catch(() => ({ erreur: true }));
+    try { signalerPresenceFavoris(); } catch (_) {}
+    return out;
+  })().finally(() => { _relectureFondEnVol = null; });
+  return _relectureFondEnVol;
+}
+// ── VINTED : chaque domaine ouvert (un compte par cookie), un à la fois ──
+async function relectureVintedTick(source) {
+  let tabs = [];
+  try { tabs = await chrome.tabs.query({ url: VINTED_DOMAINS.map((d) => `https://${d}/*`) }); } catch (_) { return { saute: 'onglets' }; }
+  tabs = (tabs || []).filter((t) => t && t.id != null && RE_ONGLET_VINTED.test(String(t.url || '')));
+  if (!tabs.length) { await noterRelectureSite('vinted', 'onglet'); return { saute: 'onglet' }; }
+  const parHote = new Map();
+  for (const t of tabs) { let h = ''; try { h = new URL(t.url).host; } catch (_) {} if (!VINTED_DOMAINS.includes(h)) continue; const l = parHote.get(h) || []; l.push(t); parHote.set(h, l); }
+  const vivants = [...parHote.entries()].map(([h, l]) => [h, l.find((t) => !t.discarded && t.status === 'complete') || l.find((t) => !t.discarded)]).filter((x) => x[1]);
+  if (!vivants.length) { await noterRelectureSite('vinted', 'endormi'); return { saute: 'endormi' }; }
+  await noterRelectureSite('vinted', '');
+  const faits = [];
+  for (const [domaine, tab] of vivants) {
+    const r = await relectureVintedUn(domaine, tab, source).catch(() => ({ erreur: true }));
+    faits.push(Object.assign({ domaine }, r));
+    if (r && r.lu) break;   // une relecture par réveil : jamais deux comptes à la suite
+  }
+  return { faits };
+}
+async function relectureVintedUn(domaine, tab, source) {
+  const uid = await activeUidForDomain(domaine);
+  if (!uid) { await noterRelectureSite('vinted', 'deconnecte'); return { saute: 'deconnecte' }; }
+  if (await compteNonCapte(uid)) return { saute: 'retire' };
+  const cle = 'vinted:' + uid;
+  const etat = await lireRelectureFond(); if (!etat) return { saute: 'stockage' };
+  const e0 = etat.s[cle] || {};
+  const t = Date.now();
+  if (Number(e0.prochain) > t && source !== 'forcer') return { saute: 'pas-encore' };
+  if (_moissonEnCours) return { saute: 'moisson' };                 // la moisson complète lit déjà ce dressing
+  const g = await gardeRelectureDressing(uid, domaine);
+  if (g) {
+    const p = g.code === 'vinted-pause' ? await pauseVinted() : null;
+    const pr = g.code === 'prudence' ? await prudenceDe(uid) : null;
+    const code = g.code === 'vinted-pause' ? 'pause' : g.code === 'prudence' ? 'prudence' : g.code === 'autre-compte' ? 'autre-compte' : g.code === 'vinted-absent' ? 'deconnecte' : 'robot';
+    await noterRelectureRefus(cle, code, p ? p.jusqua : pr ? pr.jusqua : 0);
+    return { saute: code };
+  }
+  { const rb = await reculBase(); if (rb) { await noterRelectureRefus(cle, 'base', rb.jusqua); return { saute: 'base' }; } }
+  if (await sasFavorisActif()) { await noterRelectureRefus(cle, 'favoris', 0); return { saute: 'favoris' }; }
+  if (relaisDeLaPage()) { const pret = await relaisPret(tab.id); if (pret === false) { await noterRelectureRefus(cle, 'muet', 0); return { saute: 'muet' }; } }
+  // L'heure suivante, RANGÉE avant de lire (un fond tué ne relit pas en rafale).
+  const prochain = t + tirerRelecture(RELECTURE_VINTED_MS);
+  const ok = await majRelectureFond((st) => { st.s[cle] = Object.assign({}, st.s[cle] || {}, { essai: t, prochain }); });
+  if (!ok) return { saute: 'stockage' };
+  const L = await gardeLecture(uid, { domain: domaine }, 'enligne');
+  if (L) { await noterRelectureRefus(cle, L.code === 'stockage' ? 'stockage' : L.code === 'vinted-pause' ? 'pause' : 'budget', 0); return { saute: 'budget' }; }
+  noterDiag('relecture_fond_vinted');
+  let knownPid = null; try { knownPid = await lastProfileId(uid); } catch (_) {}
+  const r = await dressingParLaPage(tab.id, domaine, lastCsrfByDomain[domaine] || '', knownPid, uid);
+  const p = await pauseVinted();
+  if (r === 'abandon') { await noterRelectureRefus(cle, 'autre-compte', 0); return { lu: false, code: 'autre-compte' }; }
+  if (!r || !r.complet || !r.stored) {
+    const code = p ? 'pause' : !r ? 'muet' : !r.complet ? 'partiel' : 'base';
+    await majRelectureFond((st) => { const e = Object.assign({}, st.s[cle] || {}); e.code = code; e.codeAt = Date.now(); e.jusqua = p ? Number(p.jusqua) || 0 : 0; if (p) e.prochain = Math.max(Number(e.prochain) || 0, Number(p.jusqua) || 0); st.s[cle] = e; });
+    noterDiag('relecture_fond_vinted_' + code);
+    return { lu: false, code };
+  }
+  const ids = ((r.listings && Array.isArray(r.listings.items)) ? r.listings.items : []).map((x) => String(x && x.id)).filter((x) => /^\d{4,20}$/.test(x));
+  const fin = Date.now();
+  await majRelectureFond((st) => { st.s[cle] = Object.assign({}, st.s[cle] || {}, { lu: fin, code: '', codeAt: 0, jusqua: 0, n: ids.length, p: 'vinted', c: String(uid) }); });
+  const neufs = await annoncesJamaisVues(cle, ids);
+  if (neufs && neufs.length) await annoncerNouvelles('vinted', uid, neufs, domaine, tab.id);
+  noterDiag('relecture_fond_vinted_lu');
+  return { lu: true, n: ids.length, nouvelles: neufs ? neufs.length : null };
+}
+// ── VESTIAIRE : « Mes articles » du compte de l'onglet, par SA page ──
+async function relectureVcTick(source) {
+  const compte = await compteVcOuvert();
+  if (!compte) { await noterRelectureSite('vestiaire', 'onglet'); return { saute: 'onglet' }; }
+  await noterRelectureSite('vestiaire', '');
+  const cle = 'vestiaire:' + compte;
+  const etat = await lireRelectureFond(); if (!etat) return { saute: 'stockage' };
+  const t = Date.now();
+  if (Number((etat.s[cle] || {}).prochain) > t && source !== 'forcer') return { saute: 'pas-encore' };
+  { const rb = await secuRobotDit('vestiaire', compte); if (rb) { await noterRelectureRefus(cle, 'robot', 0); return { saute: 'robot' }; } }
+  { const pz = await pauseVc(); if (pz) { await noterRelectureRefus(cle, 'pause', pz.jusqua); return { saute: 'pause' }; } }
+  if (_vcFavIci || _vcAimesIci || VC_REPONSE_EN_VOL) return { saute: 'occupe' };
+  const ok = await majRelectureFond((st) => { st.s[cle] = Object.assign({}, st.s[cle] || {}, { essai: t, prochain: t + tirerRelecture(RELECTURE_VC_MS) }); });
+  if (!ok) return { saute: 'stockage' };
+  noterDiag('relecture_fond_vc');
+  const r = await lireAnnoncesVcFav(compte);
+  if (!r || !r.ok) {
+    const c = String((r && r.code) || 'muet');
+    const code = c === 'budget' ? 'budget' : c === 'vc-pause' ? 'pause' : c === 'liste-pas-vue' ? 'liste-pas-vue' : c === 'autre-compte' || c === 'compte-pas-su' ? 'autre-compte' : c === 'tout-arrete' ? 'arret' : c === 'secu' ? 'robot' : 'muet';
+    const pz = code === 'pause' ? await pauseVc() : null;
+    await majRelectureFond((st) => { const e = Object.assign({}, st.s[cle] || {}); e.code = code; e.codeAt = Date.now(); e.jusqua = pz ? Number(pz.jusqua) || 0 : 0; if (code === 'budget' || code === 'muet') e.prochain = Date.now() + RELECTURE_REESSAI_MS * 5; st.s[cle] = e; });
+    return { lu: false, code };
+  }
+  const fin = Date.now();
+  await majRelectureFond((st) => { st.s[cle] = Object.assign({}, st.s[cle] || {}, r.complet ? { lu: fin, code: '', codeAt: 0, jusqua: 0, n: Number(r.lus) || 0, p: 'vestiaire', c: String(compte) } : { code: 'partiel', codeAt: fin, p: 'vestiaire', c: String(compte) }); });
+  return { lu: !!r.complet, n: Number(r.lus) || 0 };
+}
+// ── LEBONCOIN : « Mes annonces » relue en arrière-plan, au plus une fois par heure tant que son onglet est ouvert ──
+async function relectureLbcTick(source) {
+  const compte = await compteLbcOuvert();
+  if (!compte) { await noterRelectureSite('leboncoin', 'onglet'); return { saute: 'onglet' }; }
+  await noterRelectureSite('leboncoin', '');
+  const cle = 'leboncoin:' + compte;
+  const t = Date.now();
+  let local; try { local = await chrome.storage.local.get(['vrmLbcRelecture', 'vrmLbcTransport']); } catch (_) { return { saute: 'stockage' }; }
+  // Déjà lue (par sa page, ou par la relecture) depuis moins d'une heure : rien à refaire — et c'est sa dernière lecture.
+  let derniere = 0;
+  for (const c of Object.values(local.vrmLbcTransport || {})) { const r = c && c.receptions && c.receptions.annonces; if (r && Number(r.at) > 0 && c.compte && idCompteLbc(c.compte) === compte) derniere = Math.max(derniere, Number(r.at) || 0); }
+  const etat = await lireRelectureFond(); if (!etat) return { saute: 'stockage' };
+  const e0 = etat.s[cle] || {};
+  if (derniere && derniere > Number(e0.lu || 0)) await majRelectureFond((st) => { st.s[cle] = Object.assign({}, st.s[cle] || {}, { lu: derniere, p: 'leboncoin', c: String(compte) }); });
+  const rel = local.vrmLbcRelecture || {};
+  const depuis = Math.max(derniere, Number(rel.at) || 0, Number(e0.essai) || 0);
+  if (source !== 'forcer' && t - depuis < RELECTURE_LBC_ONGLET_MS) return { saute: 'pas-encore' };
+  if (Number(e0.prochain) > t && source !== 'forcer') return { saute: 'pas-encore' };
+  { const rb = await secuRobotDit('leboncoin', compte); if (rb) { await noterRelectureRefus(cle, 'robot', 0); return { saute: 'robot' }; } }
+  { const pz = await pauseLbcMsg(); if (pz) { await noterRelectureRefus(cle, 'pause', pz.jusqua); return { saute: 'pause' }; } }
+  const ok = await majRelectureFond((st) => { st.s[cle] = Object.assign({}, st.s[cle] || {}, { essai: t, prochain: t + RELECTURE_LBC_ONGLET_MS }); });
+  if (!ok) return { saute: 'stockage' };
+  const L = await compterLecture('lbc:' + compte, LECTURES_MAX_HEURE);
+  if (!L || !L.ok) { await noterRelectureRefus(cle, L && L.code === 'stockage' ? 'stockage' : 'budget', 0); return { saute: 'budget' }; }
+  noterDiag('relecture_fond_lbc');
+  const r = await relireLbcEnFond(t, true);
+  const fin = Date.now();
+  if (r && r.fait) await majRelectureFond((st) => { st.s[cle] = Object.assign({}, st.s[cle] || {}, { lu: fin, code: '', codeAt: 0, jusqua: 0, n: Number(r.nombre) || 0, p: 'leboncoin', c: String(compte) }); });
+  else await majRelectureFond((st) => { st.s[cle] = Object.assign({}, st.s[cle] || {}, { code: r && r.raison === 'session' ? 'deconnecte' : 'muet', codeAt: fin, p: 'leboncoin', c: String(compte) }); });
+  return { lu: !!(r && r.fait), raison: r && r.raison };
+}
+// Pour la présence (l'app) : des heures et des codes, jamais un titre.
+async function relecturePourPresence() {
+  const e = await lireRelectureFond();
+  if (!e) return null;
+  const s = {};
+  for (const [k, v] of Object.entries(e.s || {})) {
+    if (!v || typeof v !== 'object') continue;
+    const code = RELECTURE_CODES.includes(String(v.code || '')) ? String(v.code || '') : 'muet';
+    s[k] = { lu: Number(v.lu) || 0, prochain: Number(v.prochain) || 0, code, jusqua: Number(v.jusqua) || 0, ...(Number.isInteger(v.n) ? { n: v.n } : {}) };
+  }
+  const g = {};
+  for (const [site, v] of Object.entries(e.g || {})) if (v && RELECTURE_CODES.includes(String(v.code || ''))) g[site] = { code: String(v.code || ''), at: Number(v.at) || 0 };
+  return { v: 1, s, g };
 }
 // ── SANS `chrome.alarms` (Orion iPhone, 20 octobre) ─────────────────────────
 // Des minuteries tant que le fond est éveillé, ET la date du dernier passage de
@@ -40694,6 +40941,8 @@ async function robotPourPresence(comptes) {
 // </robot-lu-regle>
 const ROBOT_LUS = 'vrmRobotLus';
 const ROBOT_LUS_MS = 2 * 60000;
+const ROBOT_LUS_DITS = 'vrmRobotLusDits';      // 5.728 : la dernière lecture DITE par site|compte|sorte ({lus, at: dite, vu: lue})
+const ROBOT_LUS_VISITE_MS = 30 * 60000;       // 30 min sans lecture de cette sorte ⇒ nouvelle visite (redite une fois)
 const ROBOT_LUS_SORTES = ['ventes', 'achats', 'bordereaux', 'codes', 'versements', 'messages', 'offres', 'annonces', 'numerotes', 'aimes'];
 let _robotLuFil = Promise.resolve();
 function robotLu(plateforme, compte, sorte, lus, nv) {
@@ -40704,6 +40953,22 @@ function robotLu(plateforme, compte, sorte, lus, nv) {
       if (!/^[\w:.-]{1,80}$/.test(c) || !(Number.isSafeInteger(lus) && lus > 0)) return false;
       if (await capteCoupe()) return false;
       const t = Date.now();
+      // 5.728 (20 déc., Julien sur vinted.fr : « 49 annonces lues » redit toutes les quelques secondes) : la même lecture
+      //  (même site, compte, sorte, même nombre, rien de nouveau) n'est plus redite — mémoire dans chrome.storage.local
+      //  (§4.9 : elle survit au fond tué, vaut pour TOUS les onglets et chaque nouvelle page). Dite une fois par VISITE (une
+      //  visite = des lectures sans trou de 30 min : `vu` avance à chaque lecture, même tue), puis seulement quand quelque
+      //  chose change : un nombre qui bouge (+N, −N) ou des nouveaux (nv > 0). Mémoire illisible ⇒ on parle (jamais muet sur « pas su »).
+      const nvOk = Number.isSafeInteger(nv) && nv >= 0 ? nv : null;
+      const kd = plateforme + '|' + c + '|' + sorte;
+      let dits = null;
+      try { dits = (await chrome.storage.local.get(ROBOT_LUS_DITS))[ROBOT_LUS_DITS]; } catch (_) { dits = null; }
+      if (!dits || typeof dits !== 'object' || Array.isArray(dits)) dits = {};
+      const avant = dits[kd];
+      const taire = !(nvOk > 0) && avant && Number(avant.lus) === lus && t - Number(avant.vu || avant.at || 0) >= 0 && t - Number(avant.vu || avant.at || 0) < ROBOT_LUS_VISITE_MS;
+      dits[kd] = taire ? { lus, at: Number(avant.at || 0), vu: t } : { lus, at: t, vu: t };
+      const kds = Object.keys(dits); if (kds.length > 80) for (const k of kds.sort((x, y) => Number(dits[x].at || 0) - Number(dits[y].at || 0)).slice(0, kds.length - 80)) delete dits[k];
+      try { await chrome.storage.local.set({ [ROBOT_LUS_DITS]: dits }); } catch (_) {}
+      if (taire) return false;
       const l = (await chrome.storage.local.get(ROBOT_LUS))[ROBOT_LUS];
       const liste = (Array.isArray(l) ? l : []).filter((x) => x && t - Number(x.at || 0) < ROBOT_LUS_MS).slice(-19);
       liste.push({ id: 'l' + t.toString(36) + Math.random().toString(36).slice(2, 6), at: t, p: plateforme, c, s: sorte, lus: Math.min(lus, 99999), nv: Number.isSafeInteger(nv) && nv >= 0 ? Math.min(nv, 99999) : null });
@@ -42962,7 +43227,25 @@ function adistPresence(row, maintenant) {
     favoris: adistFavorisLu(row.favoris),
     // 15 déc. (`robotfavoris`) : la série de l'agent des favoris par compte, telle que l'extension l'a posée (l'app la relit par
     //   la règle src/robotFavoris.js — `rfLue` — avant de la dire ; une forme inconnue n'est jamais dite).
-    agentFavoris: adistAgentLu(row.agentFavoris) };
+    agentFavoris: adistAgentLu(row.agentFavoris),
+    // (20 déc., ext. 5.728 `relecturefond`) la relecture sans naviguer de chaque compte : des heures et des codes (la règle
+    //   src/etatExtension/relecture.js les dit) ; absente ou de forme inconnue ⇒ null (rien n'est dit, jamais une raison inventée).
+    relecture: adistRelectureLue(row.relecture) };
+}
+const ADIST_RE_CLE_RELECTURE = /^(vinted|vestiaire|leboncoin):[A-Za-z0-9_-]{1,64}$/;
+const ADIST_CODE_RELECTURE = /^[a-z-]{0,20}$/;
+function adistRelectureLue(r) {
+  if (!r || typeof r !== 'object' || r.v !== 1 || !r.s || typeof r.s !== 'object' || Array.isArray(r.s)) return null;
+  const num = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0);
+  const s = {}, g = {};
+  for (const [k, v] of Object.entries(r.s).slice(0, 24)) {
+    if (!ADIST_RE_CLE_RELECTURE.test(k) || !v || typeof v !== 'object') continue;
+    s[k] = { lu: num(v.lu), prochain: num(v.prochain), code: ADIST_CODE_RELECTURE.test(String(v.code || '')) ? String(v.code || '') : 'muet', jusqua: num(v.jusqua), ...(Number.isInteger(v.n) && v.n >= 0 ? { n: v.n } : {}) };
+  }
+  for (const [site, v] of Object.entries(r.g && typeof r.g === 'object' ? r.g : {}).slice(0, 3)) {
+    if (['vinted', 'vestiaire', 'leboncoin'].includes(site) && v && ADIST_CODE_RELECTURE.test(String(v.code || ''))) g[site] = { code: String(v.code || ''), at: num(v.at) };
+  }
+  return { v: 1, s, g };
 }
 function adistAgentLu(l) {
   if (!Array.isArray(l)) return [];
@@ -43510,12 +43793,14 @@ async function publierPresence(moi, force, ouvertsDeja) {
   //    se lit (les phrases et les identités des faits) : un fait qui revient (×2) ne réécrit pas la ligne.
   const robot = await robotPourPresence(comptes).catch(() => null);
   const sigRobot = robot ? [robot.g, robot.comptes.map((c) => [c.p, c.c, c.m, c.d]), robot.j.map((e) => e.id)] : null;
-  const sig = JSON.stringify([comptes, retenues, _distEnCours, _distCanal.etat, serveur, favoris, agentFavoris, sigRobot]);
+  // 5.728 (`relecturefond`) : la dernière relecture de chaque compte et pourquoi elle n'a pas lieu (l'app : « Relu il y a 3 min »).
+  const relecture = await relecturePourPresence().catch(() => null);
+  const sig = JSON.stringify([comptes, retenues, _distEnCours, _distCanal.etat, serveur, favoris, agentFavoris, sigRobot, relecture]);
   const age = t - Number(pres.at || 0);
   if (pres.owner === moi && age < DIST_PRES_MS && (sig === pres.sig || age < (force === 'net' ? 0 : force ? 1500 : DIST_PRES_MIN_MS))) return false;   // 5.560 : 'net' — l'envoi aux favoris a changé, écrit sans attendre (déjà regroupé à 2 s)
   let ver = ''; try { ver = String(chrome.runtime.getManifest().version || ''); } catch (_) {}
   const data = { v: 1, at: new Date(t).toISOString(), atMs: t, ver, code: CODE_VERSION, appareil: decrireAppareil(), comptes, retenues, enCours: _distEnCours, rt: _distCanal.etat, lus: local[COMPTES_VUS_STORE] || {}, serveur,
-    ...(favoris ? { favoris: Object.assign({}, favoris, { maj: t }) } : {}), ...(agentFavoris.length ? { agentFavoris } : {}), ...(robot ? { robot } : {}) };
+    ...(favoris ? { favoris: Object.assign({}, favoris, { maj: t }) } : {}), ...(agentFavoris.length ? { agentFavoris } : {}), ...(robot ? { robot } : {}), ...(relecture ? { relecture } : {}) };
   const ok = await supabaseUpsert('app_data', [{ id: `presence_${id}`, data }], 'id');
   if (ok) { try { await chrome.storage.local.set({ [DIST_PRES]: { at: t, sig, owner: moi } }); } catch (_) {} }
   return ok;
