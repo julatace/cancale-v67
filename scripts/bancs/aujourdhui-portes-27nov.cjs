@@ -80,7 +80,11 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
     for (const W of [390, 1512]) for (const th of ['clair', 'sombre']) {
       const nom = `${W}-${th}`;
       console.log(`\n▶ ${nom}`);
-      const b = baseCapture(); vieillir(b, T5);
+      // (21 déc., CI) La base GARDE ce que l'app écrit dans `main` (`garderEcritures`, design-passe.cjs), comme la vraie base. Sans
+      // lui, la relecture du nuage (fusion à trois voies) voyait `vrm_benefice_jours` « retiré ailleurs » et l'EFFAÇAIT (mesuré :
+      // removeItem par la fusion vers 12 s, republiée ~1 s plus tard par Ma journée) ; quand le banc quittait Ma journée dans ce
+      // trou, Argent restait sans bénéfice (« porte absente », 1512 sombre en CI). Une base qui oublie était la fiction.
+      const b = baseCapture(); b.garderEcritures = true; vieillir(b, T5);
       const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: th === 'sombre', style: '', b });
       await pg.waitForFunction(() => !!document.querySelector('[data-lecture-ancienne]'), null, { timeout: 30000 }).catch(() => {});
       // (19 déc., train) 30 s, comme la lecture ancienne juste au-dessus : sous une CI chargée l'état « éteint » arrivait après 15 s.
