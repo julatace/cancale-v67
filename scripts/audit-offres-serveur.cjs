@@ -55,9 +55,9 @@ const MUTATIONS = [
   ['abonnement fini gardé', 'api/_lib/plan-regle.js', "  if (STATUTS_VIVANTS.includes(String(statut || ''))) return", "  if (statut) return"],
   ['offresAutoVinted ouvert au Gratuit', 'api/_lib/plan-regle.js', "automatismes: false, offresAutoVinted: false,", "automatismes: false, offresAutoVinted: true,"],
   ['offresAutoVinted fermé à l’Extension', 'api/_lib/plan-regle.js', "automatismes: true, offresAutoVinted: true, quotas: null, plateformes: PLATEFORMES_EXTENSION", "automatismes: true, offresAutoVinted: false, quotas: null, plateformes: PLATEFORMES_EXTENSION"],
-  ['app : Extension voit tout', 'src/abonnement/offresApp.js', "x.plan === 'extension' && !ECRANS_PILOTAGE.includes(String(tab || ''))", 'false'],
-  ['app : Gratuit sans Aujourd’hui', 'src/abonnement/offresApp.js', "&& tab === ECRAN_GRATUIT) return", "&& false) return"],
-  ['app : Gratuit voit tout', 'src/abonnement/offresApp.js', "  if (e.lectureSeule && x && x.plan === 'gratuit' && tab === ECRAN_GRATUIT)", "  if (e.lectureSeule && x && x.plan === 'gratuit')"],
+  ['app : Extension voit tout', 'src/abonnement/offresApp.js', "  if (plan === 'extension') return { actif: true, raison: 'extension' };", "  if (plan === 'extension') return { actif: false, raison: null };"],
+  ['app : Gratuit voit tout', 'src/abonnement/offresApp.js', "  if (e.lectureSeule || plan === 'gratuit') return", "  if (e.lectureSeule && plan !== 'gratuit') return"],
+  ['app : un écran de données sans aperçu', 'src/abonnement/offresApp.js', "export const ECRANS_SANS_DONNEES = Object.freeze(['settings',", "export const ECRANS_SANS_DONNEES = Object.freeze(['journee', 'annonces', 'settings',"],
   ['ligne sans date nette (règle de la coupure)', 'api/_lib/plan-regle.js', '  if (!Number.isFinite(t) || t <= 0) return true;', '  if (!Number.isFinite(t) || t <= 0) return false;'],
   ['app : quota pas su = 0', 'src/abonnement/offresApp.js', '    const utilise = Number.isInteger(l.utilise) ? Math.min(l.utilise, plafond) : null;', '    const utilise = Number.isInteger(l.utilise) ? Math.min(l.utilise, plafond) : 0;'],
 ];
@@ -371,10 +371,14 @@ const req = ({ mode, jwt, corps }) => {
     const toutes = { ok: true, obligatoire: true, proprietaire: false, acces: true, lecture: true, plan: 'pro', statut: 'active' };
     const proprio = { ...gratuit, proprietaire: true };
     const ap = (x, t) => A.apercuDeLEcran(x, t);
-    dit(!ap(gratuit, 'journee').actif && ap(gratuit, 'ventes').actif && ap(gratuit, 'compta').actif && ap(gratuit, 'annonces').actif && !ap(gratuit, 'settings').actif,
-      'Gratuit : Aujourd’hui en entier, le reste en aperçu (Ventes, Compta, Annonces), Paramètres ouvert');
-    dit(ap(ext, 'compta').raison === 'extension' && ap(ext, 'ventes').actif && ap(ext, 'stats').actif && !ap(ext, 'annonces').actif && !ap(ext, 'messages').actif && !ap(ext, 'automatisations').actif,
-      'Extension : Compta, Ventes, Statistiques en aperçu ; Annonces, Messages, Automatismes (le pilotage) ouverts');
+    // (21 déc., Julien) Gratuit ET Extension : VRM en aperçu, Aujourd'hui compris ; seuls les écrans sans donnée restent nets.
+    const DONNEES = ['journee', 'ventes', 'achats', 'compta', 'stats', 'annonces', 'messages', 'automatisations', 'stock', 'colis'];
+    const SANS = ['settings', 'menu', 'premierspas', 'parrainage', 'extension', 'connexions', 'adistance'];
+    dit(DONNEES.every((t) => ap(gratuit, t).actif) && SANS.every((t) => !ap(gratuit, t).actif),
+      'Gratuit : tout VRM en aperçu (Aujourd’hui, Ventes, Achats, Compta, Annonces…), écrans sans donnée ouverts');
+    dit(DONNEES.every((t) => ap(ext, t).actif && ap(ext, t).raison === 'extension') && SANS.every((t) => !ap(ext, t).actif),
+      'Extension : tout VRM en aperçu avec SA carte (pas « abonnement fini »), écrans sans donnée ouverts');
+    dit(DONNEES.every((t) => ap({ ...ext, acces: false }, t).raison === 'extension'), 'Extension, la base dit « pas d’accès VRM » : toujours SA carte');
     dit(['journee', 'ventes', 'compta', 'stats', 'annonces'].every((t) => !ap(toutes, t).actif && !ap(proprio, t).actif), 'Toutes les plateformes et le propriétaire : aucun aperçu');
     dit(!ap(null, 'compta').actif && !ap(undefined, 'compta').actif && !ap({ autre: 1 }, 'compta').actif, '« pas su » (réponse absente ou illisible) : aucun aperçu de plus');
     dit(ap({ ...gratuit, finAncien: '2026-12-01T00:00:00.000Z' }, 'ventes').raison === 'ancien', 'ancien abonné : raison « ancien » (le « Pourquoi ? » s’affiche)');

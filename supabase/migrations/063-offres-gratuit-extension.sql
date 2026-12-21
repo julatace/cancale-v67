@@ -16,10 +16,12 @@
 -- 5. L'ACCÈS, UNE règle serveur (`vrm_regle_acces`, 006) lue par la base (RLS), l'app (`vrm_acces`) et le serveur
 --    (`vrm_acces_pour`) : réglage `abonnement_obligatoire` à '0' ⇒ tout le monde ; sinon le propriétaire de
 --    l'installation, un abonnement vivant rangé par le webhook Stripe (actif, essai Stripe, impayé depuis moins de
---    14 jours — un abonnement d'avant les CGV du 19 déc. compris), ou un essai sans carte EN COURS, borné à 3 jours
+--    14 jours — un abonnement d'avant les CGV du 19 déc. compris) HORS offre Extension (10 € : l'extension seule, VRM
+--    en aperçu, comme le Gratuit — ses gestes passent par le serveur), ou un essai sans carte EN COURS, borné à 3 jours
 --    par la base elle-même (daté par le serveur, un par compte). `vrm_acces_ok()` (RLS des écritures) reste
 --    `vrm_acces_pour(auth.uid())` : sans accès, la lecture de SES lignes reste permise (aperçu, 027), aucune écriture.
---    Les gestes du Gratuit (quotas) passent par le serveur (route `permis`, clé de service), pas par ses lignes.
+--    Les gestes du Gratuit et de l'Extension passent par le serveur (route `permis`, quotas ; route `lignes-geste` pour
+--    les seules lignes de travail d'un geste : coffre de la republication, ce que relit la file des favoris).
 --
 -- Sans elle : l'abonnement Extension s'écrit avec `plan` vide (« pas su » ⇒ rien n'est bridé, il a payé) ;
 -- le Gratuit ne peut rien décompter ⇒ les gestes sous quota sont refusés « compteur indisponible » (comme
@@ -135,11 +137,16 @@ grant execute on function public.vrm_lancement_place(uuid, int) to service_role;
 -- `least(e.fin, e.debut + 3 jours)` : la base borne l'essai elle-même, quelle que soit la `fin` rangée.
 create or replace function public.vrm_acces_pour(u uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select public.vrm_regle_acces(
-    coalesce((select r.valeur from public.vrm_reglages r where r.cle = 'abonnement_obligatoire'), '0') = '1',
-    u is not null and u::text = coalesce((select r.valeur from public.vrm_reglages r where r.cle = 'proprietaire'), ''),
-    (select a.statut from public.abonnements a where a.owner = u),
-    (select a.impaye_depuis from public.abonnements a where a.owner = u))
+  select (public.vrm_regle_acces(
+      coalesce((select r.valeur from public.vrm_reglages r where r.cle = 'abonnement_obligatoire'), '0') = '1',
+      u is not null and u::text = coalesce((select r.valeur from public.vrm_reglages r where r.cle = 'proprietaire'), ''),
+      (select a.statut from public.abonnements a where a.owner = u),
+      (select a.impaye_depuis from public.abonnements a where a.owner = u))
+    -- L'offre Extension (10 €) : l'extension seule, VRM en aperçu (Julien, 21 déc.) — comme le Gratuit, une fois
+    -- l'abonnement obligatoire ; le propriétaire garde tout.
+    and not (coalesce((select r.valeur from public.vrm_reglages r where r.cle = 'abonnement_obligatoire'), '0') = '1'
+             and coalesce((select a.plan from public.abonnements a where a.owner = u), '') = 'extension'
+             and not (u is not null and u::text = coalesce((select r.valeur from public.vrm_reglages r where r.cle = 'proprietaire'), ''))))
   or (u is not null and exists (select 1 from public.essais_sans_carte e
         where e.owner = u and e.debut <= now() and now() < least(e.fin, e.debut + interval '3 days')))
 $$;

@@ -6,15 +6,15 @@
 //  gardée), puis la 063 telle qu'elle est dans le dépôt, et on juge AU NOM d'un vendeur connecté :
 //   · réglage `abonnement_obligatoire` à '0' ⇒ tout le monde écrit (comme aujourd'hui) ;
 //   · réglage à '1' ⇒ écrit (INSERT, UPDATE, DELETE) seulement : le propriétaire de l'installation, un abonnement
-//     actif / en essai Stripe / impayé depuis moins de 14 jours, un essai sans carte en cours (borné à 3 jours par
+//     actif / en essai Stripe / impayé depuis moins de 14 jours HORS offre Extension, un essai sans carte en cours (borné à 3 jours par
 //     la base, même si la `fin` rangée est plus loin) ;
 //   · un compte connecté SANS rien de tout ça : lit SES lignes (aperçu, 027), n'écrit rien, n'efface rien ;
 //     résilié, impayé depuis 20 jours, essai fini, essai pas commencé : pareil ;
 //   · `vrm_acces()` (ce que l'app lit) dit la même chose que la RLS ;
 //   · le navigateur ne lit ni n'écrit `essais_sans_carte`, ni les quotas ; anon n'exécute pas `vrm_acces_ok`.
 //
-//  Preuve : MIGRATION=<fichier> remplace la 063 ; `--prouve` rejoue trois mutations (l'accès « connecté »,
-//  l'essai non borné, l'essai sans début) qui doivent toutes rendre ROUGE.
+//  Preuve : MIGRATION=<fichier> remplace la 063 ; `--prouve` rejoue quatre mutations (l'accès « connecté »,
+//  l'essai non borné, l'essai sans début, l'offre Extension qui écrit) qui doivent toutes rendre ROUGE.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const fs = require('fs');
@@ -31,6 +31,7 @@ if (process.argv.includes('--prouve')) {
     'acces-connecte': base + `\ncreate or replace function public.vrm_acces_ok() returns boolean language sql stable security definer set search_path = '' as $$ select auth.uid() is not null $$;\n`,
     'essai-non-borne': base.replace("least(e.fin, e.debut + interval '3 days')", 'e.fin'),
     'essai-sans-debut': base.replace('e.debut <= now() and now() <', 'now() <'),
+    'extension-ecrit': base.replace("and coalesce((select a.plan from public.abonnements a where a.owner = u), '') = 'extension'", "and false"),
   };
   let tous = true;
   for (const [nom, sql] of Object.entries(mutations)) {
@@ -65,10 +66,14 @@ const U = {
   essaiFini:   '10000000-0000-4000-8000-000000000008',
   essaiLong:   '10000000-0000-4000-8000-000000000009',   // fin rangée à +30 j, commencé il y a 4 j
   essaiFutur:  '10000000-0000-4000-8000-00000000000a',
+  extActif:    '10000000-0000-4000-8000-00000000000b',   // offre Extension (10 €) : l'extension seule, VRM en aperçu
+  extImpaye:   '10000000-0000-4000-8000-00000000000c',
+  soloActif:   '10000000-0000-4000-8000-00000000000d',
+  proActif:    '10000000-0000-4000-8000-00000000000e',
   proprio:     PROPRIO,
 };
 const ATTENDU_OUVERT = { rien: false, actif: true, essaiStripe: true, impayeFrais: true, impayeVieux: false, resilie: false,
-  essaiEnCours: true, essaiFini: false, essaiLong: false, essaiFutur: false, proprio: true };
+  essaiEnCours: true, essaiFini: false, essaiLong: false, essaiFutur: false, extActif: false, extImpaye: false, soloActif: true, proActif: true, proprio: true };
 
 const comme = (u) => `set role authenticated; set "request.jwt.claim.sub" = '${u}';`;
 const essaie = (u, sql) => run(comme(u) + sql);
@@ -94,6 +99,10 @@ try {
        ('${U.actif}', 'active', null), ('${U.essaiStripe}', 'trialing', null),
        ('${U.impayeFrais}', 'past_due', now() - interval '2 days'), ('${U.impayeVieux}', 'past_due', now() - interval '20 days'),
        ('${U.resilie}', 'canceled', null);
+     insert into public.abonnements (owner, statut, impaye_depuis, plan) values
+       ('${U.extActif}', 'active', null, 'extension'), ('${U.extImpaye}', 'past_due', now() - interval '2 days', 'extension'),
+       ('${U.soloActif}', 'active', null, 'solo'), ('${U.proActif}', 'active', null, 'pro'),
+       ('${PROPRIO}', 'active', null, 'extension');
      insert into public.essais_sans_carte (owner, plan, debut, fin) values
        ('${U.essaiEnCours}', 'pro', now() - interval '1 day', now() + interval '2 days'),
        ('${U.essaiFini}', 'solo', now() - interval '5 days', now() - interval '2 days'),
@@ -104,7 +113,7 @@ try {
 
   // ── Réglage à '0' (aujourd'hui) : tout le monde écrit.
   Q(`update public.vrm_reglages set valeur = '0' where cle = 'abonnement_obligatoire'`);
-  for (const nom of ['rien', 'resilie', 'essaiFini']) {
+  for (const nom of ['rien', 'resilie', 'essaiFini', 'extActif']) {
     dit(essaie(U[nom], `insert into public.app_data (owner, id, data) values ('${U[nom]}', 'avant_ouverture', '{}');`).ok,
       `réglage à 0 : « ${nom} » écrit (personne n'est bridé avant l'ouverture)`);
   }

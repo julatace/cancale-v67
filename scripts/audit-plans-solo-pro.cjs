@@ -121,8 +121,8 @@ async function controlesRegle(R, dire) {
   dire(R.periodeQuota('favori', t) === 'S2026-12-21' && R.periodeQuota('republication', Date.parse('2026-12-31T23:30:00Z')) === 'M2027-01',
     'période en heure de Paris : la semaine part du lundi, le mois du 1er à minuit', `${R.periodeQuota('favori', t)} · ${R.periodeQuota('republication', Date.parse('2026-12-31T23:30:00Z'))}`);
   const dr = (p) => R.droitsDuPlan(p);
-  dire(dr('gratuit').app === 'apercu' && dr('gratuit').compta === false && dr('gratuit').export === false && dr('extension').app === 'pilotage' && dr('extension').compta === false && dr('extension').automatismes === true && dr('solo').compta === true && dr('pro').app === 'complete' && dr(null).app === 'complete',
-    'droits : Gratuit aperçu sans compta ni export ; Extension pilotage sans compta ; 15 € et 20 € tout ; pas su ⇒ tout');
+  dire(dr('gratuit').app === 'apercu' && dr('gratuit').compta === false && dr('gratuit').export === false && dr('extension').app === 'apercu' && dr('extension').compta === false && dr('extension').automatismes === true && dr('solo').compta === true && dr('pro').app === 'complete' && dr(null).app === 'complete',
+    'droits : Gratuit aperçu sans compta ni export ; Extension aperçu sans compta (21 déc.) ; 15 € et 20 € tout ; pas su ⇒ tout');
   const N0 = Date.parse('2026-12-20T12:00:00Z');
   const es = { plan: 'solo', plateforme: 'leboncoin', debut: '2026-12-19T12:00:00Z', fin: '2026-12-22T12:00:00Z' };
   const pe = (x) => R.planEffectif({ maintenant: N0, ...x });

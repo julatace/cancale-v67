@@ -229,6 +229,8 @@ export const QUOTAS_GRATUIT = Object.freeze({
 });
 export const ACTIONS_QUOTA = Object.freeze(Object.keys(QUOTAS_GRATUIT));
 
+// (21 déc., Julien : « même 10 euros, il n'y a pas les ventes, il n'y a pas les achats ») Extension comme Gratuit côté
+// VRM : `app: 'apercu'` (tout flouté, Aujourd'hui compris) ; ses gestes de l'extension restent, sans quota.
 // Ce que l'offre ouvre. `app` : 'complete' (tout VRM) · 'pilotage' (aperçu + écrans qui pilotent les gestes de
 // l'extension) · 'apercu' (Aujourd'hui, ventes du mois, le reste en extrait flouté). `plateformes` : `null` = toutes.
 // Plan `null` (pas su, abonnement d'avant) ⇒ tout : « pas su » ne bride jamais un abonné.
@@ -238,7 +240,7 @@ export const ACTIONS_QUOTA = Object.freeze(Object.keys(QUOTAS_GRATUIT));
 // Côté geste, c'est la sorte `offre` de `decisionGeste` (une offre acceptée par le moteur) qui la porte.
 export function droitsDuPlan(plan) {
   if (plan === PLAN_GRATUIT) return Object.freeze({ app: 'apercu', compta: false, export: false, statistiques: false, automatismes: false, offresAutoVinted: false, quotas: QUOTAS_GRATUIT, plateformes: PLATEFORMES_GRATUIT });
-  if (plan === PLAN_EXTENSION) return Object.freeze({ app: 'pilotage', compta: false, export: false, statistiques: false, automatismes: true, offresAutoVinted: true, quotas: null, plateformes: PLATEFORMES_EXTENSION });
+  if (plan === PLAN_EXTENSION) return Object.freeze({ app: 'apercu', compta: false, export: false, statistiques: false, automatismes: true, offresAutoVinted: true, quotas: null, plateformes: PLATEFORMES_EXTENSION });
   return Object.freeze({ app: 'complete', compta: true, export: true, statistiques: true, automatismes: true, offresAutoVinted: true, quotas: null, plateformes: null });
 }
 
