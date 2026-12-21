@@ -21,7 +21,7 @@ const path = require('path'), fs = require('fs'), os = require('os');
 const R = path.join(__dirname, '..', '..');
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
-const CAS = liste('CAS', 'N,R,U,M,F');
+const CAS = liste('CAS', 'N,U,M,F');   // R se joue DANS N (rechargement, puis autre appareil)
 const SHOTS = process.env.SHOTS || '';
 
 let ko = 0, ok = 0;
@@ -122,6 +122,8 @@ async function cas1(NV, nav, W, cas) {
   const o = await NV.ouvrir(nav, { W, sombre: true, base, tab: 'journee' });
   const pg = o.pg;
   if (cas === 'M') await pg.emulateMedia({ reducedMotion: 'reduce' });
+  // Le relevé du tour, DANS la page, à chaque image (indépendant de la lenteur des captures).
+  await pg.evaluate(() => { window.__fetePos = []; const f = () => { const r = document.querySelector('.vrm-fete__robot'); if (r && getComputedStyle(r).opacity > 0.5) { const b = r.getBoundingClientRect(); window.__fetePos.push({ x: b.x + b.width / 2, y: b.y + b.height / 2, w: innerWidth, h: innerHeight }); } requestAnimationFrame(f); }; requestAnimationFrame(f); }).catch(() => {});
   if (cas === 'N' || cas === 'M') {
     const vu = await pg.waitForFunction(() => Number(window.__vrmFetes) >= 1, null, { timeout: 30000 }).then(() => true).catch(() => false);
     dit(vu, `${T} · la fête part sur des ventes PROUVÉES neuves`, await pg.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 160)));
@@ -136,10 +138,10 @@ async function cas1(NV, nav, W, cas) {
         dit(d && d.mode === 'joue' && d.toile, `${T} · animée (tour + confettis sur canvas)`, JSON.stringify(d));
         // Le robot fait le tour : sa position relevée pendant ~1,3 s touche les quatre bords.
         const pos = []; const t0 = Date.now(); const imgs = SHOTS ? await bande(pg, `fete-${W}-sombre`) : null;
-        if (imgs) imgs.forEach((i) => i.p && pos.push(i.p));
-        else while (Date.now() - t0 < 1400) { const p = await posRobot(pg); if (p) pos.push(p); await pg.waitForTimeout(40); }
-        { const w = pos[0] ? pos[0].w : W, h = pos[0] ? pos[0].h : 844, b = { droite: pos.some((p) => p.x > w * 0.85), bas: pos.some((p) => p.y > h * 0.85), gauche: pos.some((p) => p.x < w * 0.15) };
-          dit(b.droite && b.bas && b.gauche, `${T} · le robot fait le tour de l’écran (droite, bas, gauche)`, JSON.stringify({ b, n: pos.length })); }
+        if (!imgs) await pg.waitForTimeout(2200);
+        pos.push(...(await pg.evaluate(() => window.__fetePos || []).catch(() => [])));
+        { const w = pos[0] ? pos[0].w : W, h = pos[0] ? pos[0].h : 844, b = { haut: pos.some((p) => p.y < h * 0.15), droite: pos.some((p) => p.x > w * 0.85), bas: pos.some((p) => p.y > h * 0.85), gauche: pos.some((p) => p.x < w * 0.15) };
+          dit(b.haut && b.droite && b.bas && b.gauche, `${T} · le robot fait le tour de l’écran (les quatre bords)`, JSON.stringify({ b, n: pos.length })); }
         await planche(nav, imgs, `fete-${W}-sombre`, W);
       } else {
         dit(d && d.mode === 'reduit' && !d.toile && d.attitude === 'bien' && !d.anims.length, `${T} · mouvement réduit : ni tour ni confettis, le robot « bien »`, JSON.stringify(d));
