@@ -39,7 +39,7 @@ const MUTATIONS = {
   'mouvement-force': ['src/composants/AideAnimation.jsx', "window.matchMedia('(prefers-reduced-motion: reduce)').matches", 'false'],
   'feuille-pas-montee': ['src/aideFiches.js', "aller: { lien: '?tab=settings', feuille: 'vrm:visite' }", "aller: { lien: '?tab=settings', feuille: 'vrm:tout-imprimer' }"],
 };
-const FICHIERS = ['src/aideFiches.js', 'src/i18n/langues/fr/textesEnDur.js', 'src/aideAnimations.js', 'src/aideEtapes.js', 'src/aideEcrans.js', 'src/profilVendeur.js', 'src/navigationTache.js', 'src/argent.js', 'src/App.jsx', 'src/ecrans/Reglages.jsx', 'src/parametres/categories.js', 'src/composants/AideEcran.jsx', 'src/composants/AideEcranFeuille.jsx', 'src/composants/AideAnimation.jsx', 'src/composants/aide-ecran.css'];
+const FICHIERS = ['src/aideFiches.js', 'src/modeEquipe.js', 'src/i18n/langues/fr/textesEnDur.js', 'src/aideAnimations.js', 'src/aideEtapes.js', 'src/aideEcrans.js', 'src/profilVendeur.js', 'src/navigationTache.js', 'src/argent.js', 'src/App.jsx', 'src/ecrans/Reglages.jsx', 'src/parametres/categories.js', 'src/composants/AideEcran.jsx', 'src/composants/AideEcranFeuille.jsx', 'src/composants/AideAnimation.jsx', 'src/composants/aide-ecran.css'];
 
 const arg = process.argv.slice(2);
 const mut = (arg.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
