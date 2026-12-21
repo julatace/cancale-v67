@@ -11,7 +11,7 @@
 //  Ici : le découpage, le regroupement par site ou par compte d'achats DÉJÀ comptés, et l'écriture courte d'un montant.
 //  Exécuté par scripts/bancs/argent-stats-comparees.cjs (et son audit de module).
 // ════════════════════════════════════════════════════════════════════════════
-import { achatsFenetre, achatsComptes } from './achats/statsAchats.js';
+import { achatsFenetre, achatsComptes, repartirMarques } from './achats/statsAchats.js';
 
 export const PAS_COMPARES = Object.freeze(['jour', 'semaine', 'mois']);
 // Combien de cases : à l'ordinateur (large) et au téléphone.
@@ -71,4 +71,28 @@ export function resumeAchats(pub, de, a) {
 export function enPourcents(parts) {
   const t = parts.reduce((s, p) => s + p.v, 0); let c = 0;
   return parts.map((p, k) => { const x = t > 0 ? (k === parts.length - 1 ? Math.max(0, 100 - c) : Math.round((p.v / t) * 100)) : 0; c += x; return { ...p, pct: x }; });
+}
+
+// LES MARQUES VENDUES, sur LES MÊMES ventes que « Ventes » (21 déc., la revue : « 133 ventes » en haut, « 84 » dans l'anneau).
+// La population = les lignes VENDU (`ventesFaites().lignes`, le propriétaire, toutes plateformes) dans la fenêtre ; la marque
+// vient du relevé (`lignesReleve`, `marqueLue`) par l'IDENTITÉ de la vente (plateforme Vinted + n° de transaction), jamais par
+// ressemblance. Une vente sans relevé, ou un lot à plusieurs marques ⇒ « marque non renseignée » (comptée, jamais devinée).
+// Montant : celui de la ligne vendu (la même somme que « Montants »). Rend `repartirMarques` (src/achats/statsAchats.js).
+export function marquesVendues(vendu, releve, de, a, mesure = 'n', max = 5) {
+  if (!Array.isArray(vendu)) return vendu === undefined ? undefined : null;
+  const parTx = new Map();
+  for (const r of Array.isArray(releve) ? releve : []) {
+    if (!r || r.plateforme !== 'Vinted' || r.id == null) continue;
+    const k = String(r.id); const m = String(r.marqueLue || '').trim();
+    const g = parTx.get(k) || { marques: new Set(), inconnue: false };
+    if (m) g.marques.add(m.replace(/\s+/g, '').toLocaleLowerCase('fr') + '\u0000' + m); else g.inconnue = true;
+    parTx.set(k, g);
+  }
+  const rows = vendu.filter((l) => l && Number.isFinite(l.ts) && l.ts >= de && l.ts < a).map((l) => {
+    const g = l.plateforme === 'Vinted' && l.tx ? parTx.get(String(l.tx)) : null;
+    const cles = g ? [...new Set([...g.marques].map((x) => x.split('\u0000')[0]))] : [];
+    const marque = g && !g.inconnue && cles.length === 1 ? [...g.marques][0].split('\u0000')[1] : '';
+    return { marque, cent: l.eur != null && Number.isFinite(Number(l.eur)) ? Math.round(Number(l.eur) * 100) : null };
+  });
+  return repartirMarques(rows, mesure, max);
 }

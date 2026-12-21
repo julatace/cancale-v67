@@ -1230,15 +1230,12 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
 
     </div>
   );
-  if (!telSt) return pageAvant;
-  return (
-    <div className="vrm-finance-page n-arg-v4page" data-espace="argent" data-stats-v4="">
-      <StatsVitrine liveStats={liveStats} panelOff={panelOff} periode={fenV4} onGo={onGo}
-        v4={{ periode: fenV4, setPeriode: setFenV4, tout: () => setDetailSt('comptes'), boost: () => setDetailSt('boost'), prix: versPrix, semaine: onGo ? () => onGo('semaine') : null,
-          onBenefice: onGo ? () => onGo(fenV4 === 'semaine' ? 'semaine' : 'compta') : null }}/>
-      <NFeuilleSt ouverte={!!detailSt} onFermer={() => setDetailSt('')} titre={tr('v4.ar.stats')} detente="pleine" attrs={{ 'data-stats-v4-detail': detailSt }}>{pageAvant}</NFeuilleSt>
-    </div>
-  );
+  // ⚠️ (21 déc., décision de Julien relayée : « Statistiques s'ouvre directement sur Ventes | Achats ») Au téléphone aussi, la page
+  // s'ouvre sur l'Aperçu (Ventes à gauche, Achats à droite — en deux onglets au téléphone, src/natif/ecrans/StatsApercu.jsx) puis le
+  // reste de la page : plus d'étape « Toutes les statistiques » ni de page de questions (StatsQuestions, 18 déc.) devant. Rien n'est
+  // perdu : Mes chiffres, Ma semaine, Boost, Par compte, ce qui part vite sont dans la page. Banc : argent-stats-comparees (390).
+  void telSt; void detailSt; void setDetailSt; void fenV4; void setFenV4;
+  return pageAvant;
 }
 // ⟦← App.jsx #14⟧
 // ── LES OFFRES, POUR STATISTIQUES (4 nov., src/statsOffres.js) ─────────────

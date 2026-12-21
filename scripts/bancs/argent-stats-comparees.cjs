@@ -2,9 +2,9 @@
 //  BANC « ARGENT · STATISTIQUES : VENTES | ACHATS » (20 déc. 2026, lot argent-stats). Julien : « une partie à gauche sur la vente,
 //  une partie à droite sur l'achat », « des graphiques en bâton, mais beaux, bien lisibles, bien séparés, très clairs, très précis ».
 //  Vrai `dist/`, vendeur INVENTÉ (`_base-volume`), publication d'achats INVENTÉE (la forme de src/achats/statsAchatsLigne.js),
-//  1512 sombre (comme Julien), 1512 clair, 390 tactile :
-//    S1 deux côtés : à l'ordinateur Ventes à gauche, Achats à droite, dans chaque bloc ; au téléphone (Statistiques → « Toutes les
-//       statistiques ») un choix Ventes · Achats ;
+//  1512 sombre (comme Julien), 1512 clair, 390 tactile clair et sombre :
+//    S0 (21 déc.) au téléphone, Statistiques s'ouvre DIRECTEMENT sur Ventes | Achats (dans la page, au premier écran) ;
+//    S1 deux côtés : à l'ordinateur Ventes à gauche, Achats à droite, dans chaque bloc ; au téléphone un choix Ventes · Achats ;
 //    S2 « En bref » achats (30 j) = un calcul FAIT ICI : annulé et dollars écartés, un achat sans prix compté sans montant et NOMMÉ ;
 //    S3 les montants : les deux graphes ont les MÊMES cases et la MÊME échelle ; Jour · Semaine · Mois ; le mois en cours = ce calcul ;
 //    S4 des bâtons lisibles : deux montants écrits au plus par graphe, sans centimes, qui ne se chevauchent pas ; noms de cases
@@ -13,14 +13,17 @@
 //    S6 par marque : deux anneaux ; côté achats = la marque du CHAMP seulement (ce calcul) ;
 //    S7 provenance : achats par site (ce calcul), la ville du vendeur « — » et sa raison ;
 //    S8 aucun montant redit dans « En bref » + les graphes ; rien ne déborde ; aucune erreur de page ;
-//    S9 les rubriques (Aperçu, Pilotage…) : tuile à diode, rayon ≤ 12, jamais une pilule pleine.
+//    S9 les rubriques (Aperçu, Pilotage…) : tuile à diode, rayon ≤ 12, jamais une pilule pleine ; S9b (21 déc.) chaque choix pris
+//       (rubriques, Jour · Semaine · Mois, la barre Mois · Année · Statistiques · Déclarer · Factures) : rayon ≤ 12, jamais un aplat blanc ;
+//    S10 (21 déc.) une période, un compte : la tuile « ventes » = le centre de l'anneau = la somme des sites ; pareil côté achats ;
+//       un bloc sur une autre période la NOMME dans son en-tête (le Bénéfice : « N derniers mois », N = ses colonnes).
 //  SHOTS=<dossier> : les captures. BANC_DIST=<dist d'avant> : doit être ROUGE.
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
 const fs = require('fs'), path = require('path');
 const B = require('./_bt-commun.cjs');
 const SHOTS = process.env.SHOTS || '';
-const VUES = String(process.env.VUES || 'ordi-sombre,ordi,tel').split(',').filter(Boolean);
+const VUES = String(process.env.VUES || 'ordi-sombre,ordi,tel,tel-sombre').split(',').filter(Boolean);
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
 // [t, site, compte, centimes | null, devise, marque, annulé, marque lue]
@@ -66,10 +69,15 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
       await B.aller(pg, 'dashboard', 3000);
       const P = inventee(owner);
       await pg.evaluate((p) => { localStorage.setItem('vrm_achats_stats', JSON.stringify(p)); window.dispatchEvent(new Event('vrm:stats-achats')); }, P);
-      // Au téléphone, Statistiques s'ouvre sur les QUESTIONS (18 déc., StatsQuestions) ; « Toutes les statistiques » ouvre l'Aperçu.
-      if (tel) { const t = pg.locator('[data-sv-v4-page="comptes"]').first(); if (await t.count()) { await touche(t); await pg.waitForTimeout(1500); } }
+      // (21 déc., décision 3) Au téléphone aussi, Statistiques s'ouvre DIRECTEMENT sur Ventes | Achats : aucun toucher ici (plus de
+      // page de questions ni de feuille « Toutes les statistiques » devant). S0 le juge : le choix est dans la PAGE, au premier écran.
       await pg.waitForSelector('[data-st2-bref="achats"][data-st2-pub="lue"]', { timeout: 20000, state: 'attached' }).catch(() => {});
       await pg.waitForTimeout(1500);
+      const S0 = await pg.evaluate(() => { const d = document.querySelector('[data-st2-duo]'); const c = document.querySelector('[data-st2-choix-cote], [data-st2-cote]');
+        const r = c && c.getBoundingClientRect();
+        return { duo: !!d, feuille: !!(d && d.closest('[data-stats-v4-detail], .n-feuille, [data-n-feuille], [role="dialog"]')), questions: !!document.querySelector('[data-arg-v4-stats]'),
+          haut: r ? Math.round(r.top) : null, H: innerHeight }; });
+      J.dit(vue, 'S0 Statistiques s\'ouvre sur Ventes | Achats : dans la page, au premier écran, sans page de questions devant', S0.duo && !S0.feuille && !S0.questions && S0.haut != null && S0.haut >= 0 && S0.haut < S0.H, JSON.stringify(S0));
       const A30 = compte(P, debut30()), AM = compte(P, debutMois());
 
       // S1 — deux côtés
@@ -168,6 +176,24 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
       J.dit(vue, 'S7 achats par site = ce calcul ; la ville du vendeur « — » et sa raison, jamais devinée', !!luS && JSON.stringify(Object.keys(attS).sort().map((k) => [k, attS[k]])) === JSON.stringify(Object.keys(luS).sort().map((k) => [k, luS[k]])) && /^—/.test(S7.ville || ''), JSON.stringify({ S7, attS }));
       if (tel) { await touche(pg.locator('[data-st2-choix-cote="ventes"]').first()); await pg.waitForTimeout(300); }
 
+      // S10 — LA MÊME PÉRIODE, LES MÊMES VENTES (21 déc., la revue : « 133 ventes » en haut, « 84 » dans l'anneau, « 210 » au
+      // bénéfice). Sur la fenêtre choisie : le nombre d'« En bref » = le centre de l'anneau (au nombre) = la somme des sites ; pour
+      // les ventes ET pour les achats. Un bloc sur une AUTRE période la nomme dans son en-tête (bénéfice : « 3 derniers mois »).
+      if (tel) { await touche(pg.locator('[data-st2-choix-cote="ventes"]').first()); await pg.waitForTimeout(300); }
+      const lireS10 = () => pg.evaluate(() => { const at = (q, a) => { const e = document.querySelector(q); return e ? e.getAttribute(a) : null; };
+        const somme = (q, a) => { const L = [...document.querySelectorAll(q)]; return L.length ? L.reduce((t, e) => t + Number(e.getAttribute(a) || 'NaN'), 0) : null; };
+        const ach = at('[data-st2-sites-achats]', 'data-st2-sites-achats');
+        const B = document.querySelector('[data-sa-bloc="benefice"]');
+        return { vTuile: at('[data-st2-bref="ventes"] [data-sa-tuile="ventes"]', 'data-sa-tuile-v'), vAnneau: at('[data-st2-marques="ventes"]', 'data-st2-marques-total'), vSites: somme('[data-st2-bloc="provenance"] [data-sa-site]', 'data-sa-n'),
+          aTuile: at('[data-st2-bref="achats"] [data-sa-tuile="achats"]', 'data-sa-tuile-v'), aAnneau: at('[data-st2-marques="achats"]', 'data-st2-marques-total'), aSites: ach ? ach.split(',').reduce((t, x) => t + Number(x.split(':')[1]), 0) : null,
+          bPeriode: B ? B.getAttribute('data-st2-periode') : null, bSous: B ? (B.querySelector('.n-carte-sous') || { textContent: '' }).textContent : null,
+          bMois: B && document.querySelector('[data-st2-serie="ventes"]') ? document.querySelectorAll('[data-st2-serie="ventes"] [data-sg-mois]').length : null }; });
+      let S10 = await lireS10();
+      if (tel) { await touche(pg.locator('[data-st2-choix-cote="achats"]').first()); await pg.waitForTimeout(300); const b = await lireS10(); S10 = { ...S10, aTuile: b.aTuile, aAnneau: b.aAnneau, aSites: b.aSites }; await touche(pg.locator('[data-st2-choix-cote="ventes"]').first()); await pg.waitForTimeout(300); }
+      J.dit(vue, 'S10 ventes : « En bref » = centre de l’anneau des marques = somme des sites, sur la même fenêtre', !!S10.vTuile && S10.vTuile === S10.vAnneau && Number(S10.vTuile) === S10.vSites, JSON.stringify(S10));
+      J.dit(vue, `S10 achats : « En bref » = centre de l’anneau = somme des sites (${A30.n})`, S10.aTuile === String(A30.n) && S10.aAnneau === String(A30.n) && S10.aSites === A30.n, JSON.stringify(S10));
+      J.dit(vue, 'S10 le bénéfice, sur une autre période, la nomme dans son en-tête (ses mois = ceux du graphe des montants)', !!S10.bPeriode && /^mois:\d+$/.test(S10.bPeriode) && (S10.bMois == null || S10.bPeriode === 'mois:' + S10.bMois) && /\d/.test(S10.bSous || ''), JSON.stringify(S10));
+
       // S8 — aucun montant redit (En bref + étiquettes des graphes + centres des anneaux), rien ne déborde, aucune erreur
       const S8 = await pg.evaluate(() => { const t = []; const net = (x) => x.replace(/[\u00a0\u202f]/g, ' ').trim();
         for (const e of document.querySelectorAll('.n-st2-tuile-v, [data-sg-val], .n-donut-centre b, .n-ps-mois-v, [data-st2-bloc="provenance"] [data-sa-site] .n-st2-part-d b')) { const r = e.getBoundingClientRect(); if (r.width && net(e.textContent) && /€/.test(e.textContent)) t.push(net(e.textContent)); }
@@ -184,6 +210,8 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
       const S9 = await pg.evaluate(() => { const ch = document.querySelector('.n-ps-barre [data-ps-seg-choix][aria-checked="true"]');
         if (!ch) return null; const cs = getComputedStyle(ch); const r = ch.getBoundingClientRect(); const d = ch.querySelector('.n-st2-diode');
         return { rayon: parseFloat(cs.borderTopLeftRadius), rayonV: parseFloat(String(cs.borderTopLeftRadius).split(' ').pop()), h: r.height, diode: !!d && getComputedStyle(d).opacity === '1' && d.getBoundingClientRect().width > 0, fond: cs.backgroundColor }; });
+      const S9b = await pg.evaluate(() => [...document.querySelectorAll('.n-st2-choix-c[aria-checked="true"], :is([data-arg-nav-large], [data-arg-pilules]) :is(.n-v3-pilule, .n-contour, .n-segmente-choix):is(.is-actif, [aria-pressed="true"], [aria-checked="true"])')].filter((e) => e.getBoundingClientRect().width).map((e) => { const c = getComputedStyle(e); return { t: e.textContent.trim().slice(0, 14), r: parseFloat(c.borderTopLeftRadius), fond: c.backgroundColor, h: e.getBoundingClientRect().height }; }));
+      J.dit(vue, 'S9 chaque choix pris (côté, pas, mesure, barre d’Argent) : tuile rayon ≤ 12, jamais une plaque blanche', S9b.length >= 3 && S9b.every((x) => x.r <= 12 && !/^rgba?\(255, 255, 255(, 1)?\)$/.test(x.fond)), JSON.stringify(S9b));
       J.dit(vue, 'S9 Aperçu · Pilotage · … : la rubrique choisie est une tuile (rayon ≤ 12) marquée d’une diode, pas une pilule', !!S9 && S9.rayon <= 12 && S9.rayonV <= 12 && S9.rayon < S9.h / 2 - 2 && S9.diode, JSON.stringify(S9));
     } catch (e) { J.dit(vue, 'le banc a tourné jusqu’au bout', false, e.message); }
     await ctx.close();
@@ -193,8 +221,8 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
 })();
 
 async function capture(pg, vue, fichier) {
-  if (vue.startsWith('tel')) {   // au téléphone, l'Aperçu est dans une feuille qui défile : deux écrans, à partir du choix Ventes · Achats
-    const shots = [['[data-st2-choix-cote]', ''], ['[data-st2-bloc="marques"]', '-2']];
+  if (vue.startsWith('tel')) {   // au téléphone : deux écrans, à partir du haut de la page puis des marques
+    const shots = [['.vrm-main', ''], ['[data-st2-bloc="marques"]', '-2']];
     for (const [sel, suf] of shots) { await pg.evaluate((q) => { const e = document.querySelector(q); if (e) e.scrollIntoView({ block: 'start' }); }, sel); await pg.waitForTimeout(500); await pg.screenshot({ path: fichier.replace(/\.png$/, suf + '.png') }).catch(() => {}); }
     return;
   }

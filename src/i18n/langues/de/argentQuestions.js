@@ -97,5 +97,9 @@ export default {
   "st2.paysPasLu": "Verkaufsdetails noch nicht gelesen",
   "st2.sansPays": {"one": "{v} Verkauf ohne gelesenes Land.", "other": "{v} Verkäufe ohne gelesenes Land."},
   "st2.villeVendeur": "Stadt des Verkäufers",
-  "st2.villePasLue": "von VRM nicht gelesen, nie geraten"
+  "st2.villePasLue": "von VRM nicht gelesen, nie geraten",
+  "st2.bref": "Auf einen Blick",
+  "st2.periode.mois": {"one": "{v} Monat", "other": "letzte {v} Monate"},
+  "st2.periode.semaine": {"one": "{v} Woche", "other": "letzte {v} Wochen"},
+  "st2.periode.jour": {"one": "{v} Tag", "other": "letzte {v} Tage"}
 };

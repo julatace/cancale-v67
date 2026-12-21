@@ -13,7 +13,7 @@
 //      jamais lue ⇒ « — » et la raison, jamais devinée.
 //  AUCUNE règle ici (§5 « une seule règle par notion ») : les ventes de `valeurSel` (src/aujourdhui/StatsBranche.jsx) et du modèle
 //  `statsFenetre` ; les achats de LA publication `vrm_achats_stats` par les règles de src/achats/statsAchats.js (comptes
-//  sélectionnés, annulés écartés, un lot compté une fois) ; les marques de `partsMarquesReleve` / `partsMarques` ; les pays de
+//  sélectionnés, annulés écartés, un lot compté une fois) ; les marques de `marquesVendues` (les mêmes ventes que « Ventes ») / `partsMarques` ; les pays de
 //  `lieuxVentes`. Pas su ⇒ « — » et sa raison ; un total partiel dit sa couverture ; un même nombre n'est écrit qu'une fois.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
@@ -22,8 +22,8 @@ import { detailMarge } from './margeCouverture.js';
 import { Colonne, Carte, Vide, Bouton } from '../index.js';
 import { CourbeRythme, useLarge } from './StatsGraphes.jsx';
 import { Batons, Choix, nomLong, maxDe, court, cents } from './StatsBatons.jsx';
-import { fenetresComparees, serieAchats, achatsGroupes, resumeAchats, enPourcents, NB_CASES, PAS_COMPARES } from '../../statsComparees.js';
-import { partsMarques, partsMarquesReleve, MARQUE_INCONNUE, MARQUE_AUTRES } from '../../achats/statsAchats.js';
+import { fenetresComparees, serieAchats, achatsGroupes, resumeAchats, enPourcents, marquesVendues, NB_CASES, PAS_COMPARES } from '../../statsComparees.js';
+import { partsMarques, MARQUE_INCONNUE, MARQUE_AUTRES } from '../../achats/statsAchats.js';
 import { lieuxVentes } from '../../lieuxVentes.js';
 import { fenetre } from '../../aujourdhui/pilotage.js';
 import { ownerAchats, outilsAchats } from '../../achats/outilsJournee.js';
@@ -118,7 +118,8 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
   const A = React.useMemo(() => resumeAchats(pub, F.de, F.a), [pub, F]);
   const sitesA = React.useMemo(() => achatsGroupes(pub, F.de, F.a, 'site'), [pub, F]);
   const comptesA = React.useMemo(() => achatsGroupes(pub, F.de, F.a, 'compte'), [pub, F]);
-  const marquesV = React.useMemo(() => (lignesV ? partsMarquesReleve(lignesV, F.de, F.a, mesure) : lignesV), [lignesV, F, mesure]);
+  // Les MÊMES ventes que « Ventes » (les lignes vendu du propriétaire), la marque par l'identité de la vente dans le relevé.
+  const marquesV = React.useMemo(() => (venduLignes === undefined || lignesV === undefined ? undefined : marquesVendues(venduLignes, lignesV || [], F.de, F.a, mesure)), [venduLignes, lignesV, F, mesure]);
   const marquesA = React.useMemo(() => (pub ? partsMarques(pub, F.de, F.a, mesure) : null), [pub, F, mesure]);
   const lieux = React.useMemo(() => lieuxVentes({ lignes: venduLignes, paysVinted: txnPays, ebay: null, de: F.de, a: F.a }), [venduLignes, txnPays, F]);
   if (!lecture && (etats.ventes === 'passu' || apercu === null)) {
@@ -187,7 +188,7 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
     const nomDe = (g) => (g.k === MARQUE_INCONNUE ? tr('aj.m.inconnue') : g.k === MARQUE_AUTRES ? tr('aj.m.autres', { n: g.nMarques || 0 }) : g.nom);
     const parts = R ? R.parts.map((g) => ({ ...g, nom: nomDe(g), neutre: g.k === MARQUE_INCONNUE || g.k === MARQUE_AUTRES })) : [];
     return (
-      <div className="n-st2-marques" data-st2-marques={qui} data-st2-marques-parts={R ? JSON.stringify(R.parts.map((g) => [g.k, g.v, g.pct])) : ''}>
+      <div className="n-st2-marques" data-st2-marques={qui} data-st2-marques-parts={R ? JSON.stringify(R.parts.map((g) => [g.k, g.v, g.pct])) : ''} data-st2-marques-total={R ? String(R.total) : ''}>
         <EnTeteCote qui={qui}/>
         {R === undefined ? <p className="n-st2-note">{tr('v2.jour.lecture')}</p>
           : R == null ? <p className="n-st2-note" data-st2-raison="marques">— · {tr(qui === 'ventes' ? 'aj.d.passu' : 'st2.passuAchats')}</p>
@@ -207,14 +208,14 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
 
       {/* 1. EN BREF */}
       <Colonne pleine>
-        <Carte attrs={{ 'data-sa-bloc': 'bref', 'aria-busy': lecture ? 'true' : undefined }} className="n-st2-carte">
+        <Carte titre={tr('st2.bref')} sousTitre={sur} attrs={{ 'data-sa-bloc': 'bref', 'data-st2-periode': 'fenetre', 'aria-busy': lecture ? 'true' : undefined }} className="n-st2-carte">
           <Duo cote={cote} large={large} ventes={<><EnTeteCote qui="ventes"/>{brefV}</>} achats={<><EnTeteCote qui="achats"/>{brefA}</>}/>
         </Carte>
       </Colonne>
 
       {/* 2. LES MONTANTS dans le temps */}
       <Colonne pleine>
-        <Carte titre={tr('st2.montants')} className="n-st2-carte" action={<Choix valeurs={PAS_COMPARES.map((p) => [p, tr('st2.pas.' + p)])} valeur={pas} onChoix={choisirPas} libelle={tr('st2.montants')} attr="data-st2-pas"/>}
+        <Carte titre={tr('st2.montants')} sousTitre={fenetreVue.V.length ? tr('st2.periode.' + pas, { n: fenetreVue.V.length, v: nombre(fenetreVue.V.length) }) : ''} className="n-st2-carte" action={<Choix valeurs={PAS_COMPARES.map((p) => [p, tr('st2.pas.' + p)])} valeur={pas} onChoix={choisirPas} libelle={tr('st2.montants')} attr="data-st2-pas"/>}
           attrs={{ 'data-st2-bloc': 'montants', 'data-st2-pas-choisi': pas, 'data-st2-echelle': cents(echelle) }}>
           <Duo cote={cote} large={large}
             ventes={<div {...(pas === 'mois' ? { 'data-sa-bloc': 'mois', 'data-sa-mois6': (apercu && apercu.mois6 ? apercu.mois6 : []).map((x) => cents(x.v)).join(','), 'data-sa-mois-vus': fenetreVue.V.map((x) => x.cle).join(','), 'data-sa-n-sites': sitesV ? String(sitesV.length) : '' } : {})}
@@ -237,7 +238,7 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
       {/* 3. BÉNÉFICE et RYTHME */}
       {ptsB ? (
         <Colonne pleine={!large}>
-          <Carte titre={tr('sg.benef.titre')} className="n-st2-carte" attrs={{ 'data-sa-bloc': 'benefice' }}>
+          <Carte titre={tr('sg.benef.titre')} sousTitre={tr('st2.periode.mois', { n: ptsB.length, v: nombre(ptsB.length) })} className="n-st2-carte" attrs={{ 'data-sa-bloc': 'benefice', 'data-st2-periode': 'mois:' + ptsB.length }}>
             {ptsB.some((x) => x.v != null) ? <Batons points={ptsB} pas="mois" texteBulle={bulleB} nomSerie={tr('sg.benef.titre')} attrs={{ 'data-sa-benef': '' }}
               enfantCase={(p) => <span className="n-bt-sr" data-sa-benef-couv={p.n > 0 ? `${p.nNet}/${p.n}` : ''}>{p.n > 0 ? tr('st2.benefCouv', { k: nombre(p.nNet), n: nombre(p.n) }) : '—'}</span>}/>
               : <p className="n-st2-note" data-sa-raison="benefice">{tr('sg.benef.aucun')}</p>}
@@ -257,7 +258,7 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
 
       {/* 4. PAR MARQUE */}
       <Colonne pleine>
-        <Carte titre={tr('aj.m.titre')} sousTitre={sur} className="n-st2-carte" attrs={{ 'data-st2-bloc': 'marques', 'data-st2-mesure': mesure }}
+        <Carte titre={tr('aj.m.titre')} sousTitre={sur} className="n-st2-carte" attrs={{ 'data-st2-bloc': 'marques', 'data-st2-mesure': mesure, 'data-st2-periode': 'fenetre' }}
           action={<Choix valeurs={[['n', tr('aj.m.nombre')], ['eur', tr('aj.m.montant')]]} valeur={mesure} onChoix={choisirMesure} libelle={tr('aj.m.titre')} attr="data-st2-mesure-choix"/>}>
           <Duo cote={cote} large={large} ventes={blocMarques('ventes', marquesV)} achats={blocMarques('achats', marquesA)}/>
         </Carte>
@@ -265,14 +266,14 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
 
       {/* 5. D'OÙ ÇA VIENT : sites, comptes, lieux */}
       <Colonne pleine>
-        <Carte titre={tr('st2.provenance')} sousTitre={sur} className="n-st2-carte" attrs={{ 'data-st2-bloc': 'provenance' }}>
+        <Carte titre={tr('st2.provenance')} sousTitre={sur} className="n-st2-carte" attrs={{ 'data-st2-bloc': 'provenance', 'data-st2-periode': 'fenetre' }}>
           <Duo cote={cote} large={large}
             ventes={<>
               <EnTeteCote qui="ventes"/>
               <h4 className="n-st2-sous-titre">{tr('st2.parSite')}</h4>
               {sitesV && sitesV.length ? <div data-sa-bloc={sitesV.length > 1 ? 'sites' : undefined} data-sa-sites={enPourcents(sitesV.map((x) => ({ ...x, v: Number(x.v) }))).map((x) => `${x.cle}:${cents(x.v)}:${x.pct}`).join(',')}>
                 <Parts lignes={sitesV.map((x) => ({ cle: x.cle, nom: x.nom, v: Number(x.v), vp: x.vp, n: x.n, icone: <LogoSite site={x.cle} taille={16}/> }))}
-                  attrItem={(x) => ({ 'data-sa-site': x.cle, 'data-sa-v': cents(x.v), 'data-sa-pct': String(x.pct) })}
+                  attrItem={(x) => ({ 'data-sa-site': x.cle, 'data-sa-v': cents(x.v), 'data-sa-pct': String(x.pct), 'data-sa-n': x.n != null ? String(x.n) : '' })}
                   /* un seul site : son montant = le chiffre du haut, jamais redit ⇒ son nombre de ventes */
                   valeurDe={(x) => (sitesV.length > 1 || x.n == null ? auMoins(x.vp, montant(x.v)) : tr('sg.ventesN', { n: x.n, v: nombre(x.n) }))}/>
               </div> : <p className="n-st2-note">{M && M.plateformes ? tr('v2.comptes.vide') : '—'}</p>}
