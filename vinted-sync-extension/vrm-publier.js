@@ -88,6 +88,15 @@
     ko: { fr: 'Pas parti : VRM n’a pas répondu. Réessaie.', en: 'Not sent: VRM didn’t answer. Try again.', es: 'No enviado: VRM no respondió.', it: 'Non partito: VRM non ha risposto.', de: 'Nicht gesendet: VRM hat nicht geantwortet.' },
     photo1: { fr: '1 photo', en: '1 photo', es: '1 foto', it: '1 foto', de: '1 Foto' }, photoN: { fr: '{n} photos', en: '{n} photos', es: '{n} fotos', it: '{n} foto', de: '{n} Fotos' },
     colis_petit: { fr: 'Petit', en: 'Small', es: 'Pequeño', it: 'Piccolo', de: 'Klein' }, colis_moyen: { fr: 'Moyen', en: 'Medium', es: 'Mediano', it: 'Medio', de: 'Mittel' }, colis_grand: { fr: 'Grand', en: 'Large', es: 'Grande', it: 'Grande', de: 'Groß' },
+    // 5.750 (`publierfrise`) : ce que VRM a rempli, marqué ; la frise d'une publication en cours (les preuves du fond).
+    m_vrm: { fr: 'Rempli par VRM', en: 'Filled by VRM', es: 'Rellenado por VRM', it: 'Compilato da VRM', de: 'Von VRM ausgefüllt' },
+    m_verifier: { fr: 'À vérifier', en: 'To check', es: 'Por revisar', it: 'Da verificare', de: 'Zu prüfen' },
+    bilan: { fr: '{n} champs remplis par VRM · {v} à vérifier', en: '{n} fields filled by VRM · {v} to check', es: '{n} campos rellenados por VRM · {v} por revisar', it: '{n} campi compilati da VRM · {v} da verificare', de: '{n} Felder von VRM ausgefüllt · {v} zu prüfen' },
+    p_envoi: { fr: 'Envoi', en: 'Sending', es: 'Envío', it: 'Invio', de: 'Senden' },
+    p_photos: { fr: 'Photos', en: 'Photos', es: 'Fotos', it: 'Foto', de: 'Fotos' },
+    p_brouillon: { fr: 'Brouillon', en: 'Draft', es: 'Borrador', it: 'Bozza', de: 'Entwurf' },
+    p_enligne: { fr: 'En ligne', en: 'Live', es: 'En línea', it: 'Online', de: 'Online' },
+    p_titre: { fr: 'Avancement', en: 'Progress', es: 'Progreso', it: 'Avanzamento', de: 'Fortschritt' },
     ouvrir: { fr: 'Préparer N° {n}', en: 'Prepare No. {n}', es: 'Preparar N.º {n}', it: 'Prepara N. {n}', de: 'Nr. {n} vorbereiten' },
   };
   // Les valeurs que le dépôt de Vinted reconnaît au libellé exact (src/depot/regles.js : ETATS_DEPOT, COLIS_DEPOT).
@@ -118,7 +127,7 @@
   .pb-haut { display: flex; align-items: center; gap: 10px; padding: 6px 10px 10px; }
   .pb-haut .pb-ph { width: 56px; height: 56px; border-radius: 12px; }
   i.pb-ph { background: var(--vu-plaque-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 16c2-.3 4-1.6 5.3-3.6.6-1 1.9-1.3 2.9-.7l1.5 1c1.3.8 3 1.3 5 1.3 1 0 1.8.7 1.8 1.6V17H3z'/%3E%3Cpath d='M3 17v1.5h18V17'/%3E%3C/svg%3E") center / 55% no-repeat; }
-  .pb-retour { min-width: 44px; min-height: 44px; border: 0; border-radius: 22px; background: var(--vu-teinte); color: var(--vu-encre); font: inherit; font-weight: 600; padding: 0 14px; cursor: pointer; }
+  .pb-retour { min-width: 44px; min-height: 44px; border: 0; border-radius: 12px; background: var(--vu-teinte); color: var(--vu-encre); font: inherit; font-weight: 600; padding: 0 14px; cursor: pointer; }
   .pb-champ { display: grid; grid-template-columns: 104px 1fr; align-items: center; gap: 10px; min-height: 52px; padding: 6px 14px; border-top: .5px solid var(--vu-filet); }
   .pb-champ > span { color: var(--vu-muet); font-size: 13px; }
   .pb-champ[data-manque] > span { color: var(--vu-encre); font-weight: 650; }
@@ -128,8 +137,9 @@
   .pb-cat { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .pb-cat output { flex: 1; min-width: 0; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
   .pb-seg { display: flex; gap: 6px; flex-wrap: wrap; }
-  .pb-seg button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 20px; background: var(--vu-teinte); color: var(--vu-encre); font: inherit; font-size: 14px; cursor: pointer; }
-  .pb-seg button[aria-pressed="true"] { background: var(--vu-plein); color: var(--vu-plein-encre); font-weight: 600; }
+  .pb-seg button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--vu-teinte); color: var(--vu-encre); font: inherit; font-size: 14px; cursor: pointer; }
+  .pb-seg button[aria-pressed="true"] { background: var(--vu-teinte); box-shadow: inset 0 0 0 1.5px var(--vu-encre); color: var(--vu-encre); font-weight: 650; }
+  .pb-seg button:focus-visible, .pb-retour:focus-visible { outline: none; box-shadow: var(--vu-anneau); }
   .pb-arbre { padding: 6px 14px 10px; border-top: .5px solid var(--vu-filet); display: grid; gap: 8px; }
   .pb-arbre input[type=search] { width: 100%; min-height: 44px; box-sizing: border-box; border: 0; border-radius: 10px; background: var(--vu-teinte); color: var(--vu-encre); font: inherit; font-size: 14px; padding: 8px 10px; }
   .pb-arbre input[type=search]:focus-visible { outline: none; box-shadow: var(--vu-anneau); }
@@ -148,7 +158,26 @@
   .pb-etat { margin: 0; font-size: 13px; color: var(--vu-muet); min-height: 18px; }
   .pb-etat[data-ton="fort"] { color: var(--vu-encre); font-weight: 600; }
   .pb-pq summary { min-height: 32px; display: inline-flex; align-items: center; color: var(--vu-muet); font-size: 13px; cursor: pointer; }
-  .pb-pq p { margin: 4px 0 0; color: var(--vu-muet); font-size: 13px; line-height: 1.45; }`;
+  .pb-pq p { margin: 4px 0 0; color: var(--vu-muet); font-size: 13px; line-height: 1.45; }
+  /* 5.750 (publierfrise) : les marques (« Rempli par VRM », « À vérifier » : une barre à gauche, jamais une pilule) et la frise. */
+  .pb-champ { position: relative; }
+  .pb-champ[data-pret-marque="verifier"]::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 2px 2px 0; background: var(--vu-encre); }
+  .pb-champ > span:first-child { display: grid; gap: 3px; }
+  .pb-marque { display: block; font-size: 11px; font-weight: 600; color: var(--vu-muet); }
+  .pb-champ[data-pret-marque="verifier"] .pb-marque { color: var(--vu-encre); }
+  .pb-bilan { margin: 0; padding: 0 14px 10px; font-size: 13px; color: var(--vu-encre); font-weight: 600; font-variant-numeric: tabular-nums; animation: pb-entre 220ms cubic-bezier(.23, 1, .32, 1) both; }
+  .pb-frise { list-style: none; margin: 0; padding: 4px 14px 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .pb-frise li { display: grid; gap: 5px; font-size: 12px; color: var(--vu-muet); min-width: 0; }
+  .pb-frise li i { height: 4px; border-radius: 2px; background: var(--vu-filet); display: block; }
+  .pb-frise li[data-pas-etat="fait"] { color: var(--vu-encre); }
+  .pb-frise li[data-pas-etat="fait"] i { background: var(--vu-encre); }
+  .pb-frise li[data-pas-etat="cours"] { color: var(--vu-encre); font-weight: 600; }
+  .pb-frise li[data-pas-etat="cours"] i { background: linear-gradient(90deg, var(--vu-encre) 0 40%, var(--vu-filet) 40% 100%); background-size: 250% 100%; animation: pb-avance 1400ms cubic-bezier(.65, 0, .35, 1) infinite alternate; }
+  .pb-frise li[data-pas-etat="erreur"] { color: var(--vu-encre); font-weight: 650; }
+  .pb-frise li[data-pas-etat="erreur"] i { background: repeating-linear-gradient(90deg, var(--vu-encre) 0 4px, transparent 4px 7px); }
+  @keyframes pb-entre { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @keyframes pb-avance { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  @media (prefers-reduced-motion: reduce) { .pb-bilan, .pb-frise li i { animation: none !important; } }`;
 
   function creer({ demander, rendre }) {
     let reps = {};
@@ -188,9 +217,29 @@
         + '<span class="pb-chev" aria-hidden="true">›</span></button></li>';
     }
     const champTexte = (k, v, attrs = '') => `<input type="text" data-pret-champ="${k}" value="${esc(v)}" aria-label="${esc(T('c_' + k))}"${attrs}>`;
+    // La frise d'une publication (la même règle que l'app, src/atelier/publier.js `friseSite`) : « En ligne » n'est JAMAIS
+    //   posé ici — seulement « publiée » ⇒ en cours ; la page relit le dressing (la tâche disparaît de cette liste une fois faite).
+    function friseHtml(t) {
+      if (!t || !['attente', 'en-cours', 'brouillon', 'arrete', 'pas-su', 'a-choisir'].includes(t.etat)) return '';
+      const et = t.etapes || {};
+      const o = { envoi: 'attente', photos: 'attente', brouillon: 'attente', enligne: 'attente' };
+      const P = ['envoi', 'photos', 'brouillon', 'enligne'];
+      const jusqua = (k, v) => { for (const p of P) { if (p === k) { o[p] = v; break; } o[p] = 'fait'; } };
+      if (t.etat === 'attente') o.envoi = 'cours';
+      else if (t.etat === 'en-cours') jusqua(et.brouillon ? 'enligne' : et.photos ? 'brouillon' : 'photos', 'cours');
+      else if (t.etat === 'brouillon') jusqua('enligne', 'attente');
+      else if (t.etat === 'a-choisir') jusqua('envoi', 'erreur');
+      else jusqua(et.brouillon ? 'enligne' : et.photos ? 'brouillon' : 'photos', 'erreur');
+      return `<ol class="pb-frise" aria-label="${esc(T('p_titre'))}" data-pret-frise="${P.map((p) => o[p]).join(',')}">${P.map((p) => `<li data-pas="${p}" data-pas-etat="${o[p]}"><i aria-hidden="true"></i><span>${esc(T('p_' + p))}</span></li>`).join('')}</ol>`;
+    }
     function ficheHtml(a) {
       const c = a.champs, mq = new Set(a.manque);
-      const row = (k, lib, inner, manqueK) => `<label class="pb-champ" data-pret-ligne="${k}"${mq.has(manqueK || k) ? ' data-manque' : ''}><span>${esc(lib)}</span>${inner}</label>`;
+      const rp = a.remplis && typeof a.remplis === 'object' ? a.remplis : {};
+      const cleRp = { couleur: 'couleur', couleur2: 'couleur2', matiere: 'matiere' };
+      const marque = (k) => { const v = rp[cleRp[k] || k]; return v === 'sur' ? 'vrm' : v === 'verifier' ? 'verifier' : ''; };
+      const marqueHtml = (k) => { const m = marque(k); return m ? `<small class="pb-marque" data-pret-marque-txt="${m}">${esc(T(m === 'vrm' ? 'm_vrm' : 'm_verifier'))}</small>` : ''; };
+      const row = (k, lib, inner, manqueK) => `<label class="pb-champ" data-pret-ligne="${k}"${mq.has(manqueK || k) ? ' data-manque' : ''}${marque(k) ? ` data-pret-marque="${marque(k)}"` : ''}><span>${esc(lib)}${marqueHtml(k)}</span>${inner}</label>`;
+      const nRp = Object.keys(rp).length, vRp = Object.values(rp).filter((x) => x === 'verifier').length;
       const opt = (l, v, vide) => `${vide ? `<option value="">${esc(T('choisir'))}</option>` : ''}${l.map((x) => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('')}${v && !l.includes(v) ? `<option selected>${esc(v)}</option>` : ''}`;
       const col = Array.isArray(c.couleurs) ? c.couleurs : [];
       const arbreH = arbre ? arbreHtml() : '';
@@ -200,8 +249,10 @@
       const enRoute = t && ['attente', 'en-cours'].includes(t.etat) && !(t.attendre && !t.confirme);
       return `<div class="pb-fiche" data-pret-fiche="${esc(a.id)}" data-pret-manque="${esc(a.manque.join(' '))}">`
         + `<div class="pb-haut"><button type="button" class="pb-retour" data-pret-retour aria-label="${esc(T('retour'))}">‹</button>${a.photo ? `<img class="pb-ph" src="${esc(a.photo)}" alt="">` : '<i class="pb-ph" aria-hidden="true"></i>'}${etiquette(a.numero)}<span class="pb-txt"><b>${esc(c.titre || '—')}</b><small data-pret-etat${etatLigne(a).fort ? ' data-fort' : ''}>${esc(etatLigne(a).t)}</small></span></div>`
+        + (nRp ? `<p class="pb-bilan" role="status" data-pret-bilan="${nRp}/${vRp}">${esc(T('bilan', { n: nRp, v: vRp }))}</p>` : '')
+        + friseHtml(t)
         + row('titre', T('c_titre'), champTexte('titre', c.titre, ' maxlength="200"'))
-        + `<div class="pb-champ" data-pret-ligne="categorie"${mq.has('categorie') ? ' data-manque' : ''}><span>${esc(T('c_categorie'))}</span><span class="pb-cat"><output data-pret-cat>${esc(c.categorie || '—')}</output><button type="button" class="vu-btn vu-sec" data-pret-cat-choisir aria-expanded="${arbre ? 'true' : 'false'}">${esc(T('choisir'))}</button></span></div>`
+        + `<div class="pb-champ" data-pret-ligne="categorie"${mq.has('categorie') ? ' data-manque' : ''}${marque('categorie') ? ` data-pret-marque="${marque('categorie')}"` : ''}><span>${esc(T('c_categorie'))}${marqueHtml('categorie')}</span><span class="pb-cat"><output data-pret-cat>${esc(c.categorie || '—')}</output><button type="button" class="vu-btn vu-sec" data-pret-cat-choisir aria-expanded="${arbre ? 'true' : 'false'}">${esc(T('choisir'))}</button></span></div>`
         + arbreH
         + row('prix', T('c_prix'), `<input type="text" inputmode="decimal" data-pret-champ="prix" value="${esc(c.prix != null ? String(c.prix).replace('.', ',') : '')}" placeholder="0,00 €" aria-label="${esc(T('c_prix'))}">`)
         + row('min', T('c_min'), `<input type="text" inputmode="decimal" data-pret-champ="min" value="${esc(c.min ? String(c.min).replace('.', ',') : '')}" placeholder="—" aria-label="${esc(T('c_min'))}">`)
