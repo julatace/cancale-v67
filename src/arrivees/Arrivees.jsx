@@ -251,7 +251,8 @@ export default function Arrivees({ tab = '', lireCopie = null, Icon = null, feui
       });
       if (plus) anim(plus, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: EASE_OUT });
       if (fond) anim(fond, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 320, easing: EASE_OUT });
-      if (bulle) anim(bulle, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, delay: 200 + cartes.length * 70, easing: EASE_OUT });
+      // La phrase part AVEC son fond : sans lui, elle flotterait sur l'écran d'en dessous (vu au film du banc).
+      if (bulle) anim(bulle, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-6px)' }], { duration: 220, easing: EASE_OUT });
       minuteries.push(setTimeout(() => { if (mort) return; attente.current.clear(); poserComptes(comptesOnglets(), attente.current); setVol(null); }, 560 + cartes.length * 70 + 320));
     }, departVol));
     return () => { mort = true; for (const t of minuteries) clearTimeout(t); for (const a of anims) { try { a.cancel(); } catch (_) { /* rien */ } } };
