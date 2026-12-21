@@ -16,7 +16,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
-import { C, Segmente, load, lireFichesPage, reglageTamponsChoisi, ecrireReglageTampons } from '../App.jsx';
+import { C, load, lireFichesPage, reglageTamponsChoisi, ecrireReglageTampons } from '../App.jsx';
 import { REGLES_SKU, MAX_PREFIXE_SKU, lireSku, avecEtiquetage, avecCasesEtiquetage } from '../impression/tampons.js';
 
 const raisonSku = (r) => (r === 'ambigu' ? tr('etiq.raison.ambigu') : r === 'descriptionPasLue' ? tr('etiq.raison.descriptionPasLue') : r === 'prefixeVide' ? tr('etiq.raison.prefixeVide') : tr('etiq.raison.pasTrouve'));
@@ -77,8 +77,19 @@ export function ChoixEtiquetage({ tampons, support = 'a4', ecrire }) {
       {c.sku ? (
         <div style={{ marginTop: 14 }} data-etiq-regles="">
           <div style={{ ...lib, marginBottom: 6 }}>{tr('etiq.regle')}</div>
-          <Segmente forme="pilules" label={tr('etiq.regle')} value={e.regle} onChange={(v) => ecrire(avecEtiquetage(tampons, { regle: v }))}
-            options={REGLES_SKU.map((v) => ({ v, l: libRegle(v), data: { 'data-etiq-regle-choix': v } }))}/>
+          {/* (20 déc.) Une GRILLE, pas une rangée qui défile : les trois règles se voient toutes, à 390 comme dans la feuille de 1512. */}
+          <div role="radiogroup" aria-label={tr('etiq.regle')} className="vrm-etiq-regles" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(128px, 1fr))', gap: 8 }}>
+            {REGLES_SKU.map((v) => {
+              const on = e.regle === v;
+              return (
+                <button key={v} type="button" role="radio" aria-checked={on ? 'true' : 'false'} className="sb-touche" data-etiq-regle-choix={v} data-actif={on ? '1' : undefined}
+                  onClick={() => { if (!on) ecrire(avecEtiquetage(tampons, { regle: v })); }}
+                  style={{ minHeight: 44, minWidth: 0, padding: '8px 12px', borderRadius: 12, border: `1px solid ${on ? C.text : C.border}`, background: on ? C.text : 'transparent', color: on ? C.bg : C.text, fontWeight: on ? 700 : 500, fontSize: 14, lineHeight: 1.25, fontFamily: 'inherit', textAlign: 'center', whiteSpace: 'normal', cursor: 'pointer' }}>
+                  {libRegle(v)}
+                </button>
+              );
+            })}
+          </div>
           <div style={aide}>{ditRegle(e.regle)}</div>
           {e.regle === 'prefixe' ? (
             <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10, flexWrap: 'wrap' }}>

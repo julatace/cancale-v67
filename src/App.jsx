@@ -14707,8 +14707,15 @@ const lignesTitreCartouche = (font, taille, t, l) => {
   }
   return { lignes: couperLignes(font, taille * TITRE_MIN_K, t, l, 2), taille: taille * TITRE_MIN_K, coupe: true };
 };
+// (20 déc., lot etiquetage) `ligneGrande` : ce que porte la GRANDE ligne du cartouche. Un N° de VRM ⇒ « N° 12 » ; SA référence
+// quand la case N° est éteinte (`{ grand: 'PM-208' }`, posé par tamponnerBordereau) ⇒ « PM-208 » TEL QUEL, jamais précédé de « N° »
+// (sa référence n'est pas un N° de rangement). Rend { n, grand } : `n` le N° écrivable, `grand` le texte de la ligne.
+const ligneGrande = (bold, numero) => {
+  if (numero && typeof numero === 'object') { const g = texteEcrivable(bold, numero.grand); return { n: '', grand: g }; }
+  const n = texteEcrivable(bold, numero); return { n, grand: n ? `N° ${n}` : '' };
+};
 const cartoucheTampon = (bold, reg, numero, titre, v, retour = false) => {
-  const pad = 3, n = texteEcrivable(bold, numero), t = texteEcrivable(reg, titre);
+  const pad = 3, lg = ligneGrande(bold, retour && numero && typeof numero === 'object' ? '' : numero), n = lg.n, t = texteEcrivable(reg, titre);
   const lignes = []; let h = pad, w = 0;
   if (retour) {
     const m = motsTamponRetour({ num: n }, tr), tr0 = texteEcrivable(bold, m.haut) || 'RETOUR', P = 5;
@@ -14721,8 +14728,8 @@ const cartoucheTampon = (bold, reg, numero, titre, v, retour = false) => {
     if (bas) for (const l of couperLignes(bold, v.tt, bas, v.l - 2 * P, 1)) { h += v.tt * 1.15; lignes.push({ texte: l, font: bold, taille: v.tt, y: h }); w = Math.max(w, bold.widthOfTextAtSize(l, v.tt)); }
     return { w: Math.ceil(w + 2 * P), h: Math.ceil(h + P + 1), pad: P, lignes, cadre: true, retour: true };
   }
-  if (n) {
-    const txt = `N° ${n}`, lw = bold.widthOfTextAtSize(txt, v.tn);
+  if (lg.grand) {
+    const txt = lg.grand, lw = bold.widthOfTextAtSize(txt, v.tn);
     if (lw > v.l - 2 * pad) return null;
     h += v.tn * 0.78; lignes.push({ texte: txt, font: bold, taille: v.tn, y: h }); h += v.tn * 0.3; w = Math.max(w, lw);
   }
@@ -38067,4 +38074,4 @@ export { CLE_FORFAIT_EMBALLAGE };   // (22 nov., intégration finale) lu par ecr
 export { prendreVue };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx et ecrans/AnnoncesEgalite.jsx
 export { ventesCoqueLues, ventesEmailCoqueLues, ventesConnuesCoque, lireFamilleCopiee, VERSION_META };   // (22 nov.) Annonces · « Vendue » : toutes les ventes Vinted PROUVÉES
 // ⟦démarrage léger⟧ emprunts des écrans à la demande
-export { CARTOUCHES_LISIBLES, MENTION, TAMPON, TAMPON_ANNULE, TAMPON_STRICT, __retraitEbayAutoTentes, _apercuUn, avecSens, cartoucheTampon, champsADupliquer, chargerPdfjs, clotJournalRA, confirmerRA, couperLignes, elargir, finJournalRA, geoPageA4, journalRA, listeRA, relireApresRA, rotationPage, sansNumTampon, tamponDePage, texteEcrivable, textesDePage, trouverZoneBlanche, versPdfAffiche, vmrPhoto };
+export { ligneGrande, CARTOUCHES_LISIBLES, MENTION, TAMPON, TAMPON_ANNULE, TAMPON_STRICT, __retraitEbayAutoTentes, _apercuUn, avecSens, cartoucheTampon, champsADupliquer, chargerPdfjs, clotJournalRA, confirmerRA, couperLignes, elargir, finJournalRA, geoPageA4, journalRA, listeRA, relireApresRA, rotationPage, sansNumTampon, tamponDePage, texteEcrivable, textesDePage, trouverZoneBlanche, versPdfAffiche, vmrPhoto };
