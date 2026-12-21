@@ -57,8 +57,6 @@ import { chargerCssArgentV4 } from '../cssArgentV4.js';   // (9 déc.) la feuill
 import RembAchat from '../RembAchat.jsx';   // (16 déc., lot litiges-cout) « 20 € − 5 € remboursés = 15 € »
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo   // (9 déc., v4 07/08) la fiche d'une vente et la feuille « ⋯ » au téléphone
 import { IconeCompte } from '../RangeeArticle.jsx';   // (18 déc., rangees-articles) la silhouette du compte, comme Kops
-import { nouveaux as nouveautesVu, noterVus, stockAppareil, annoncerArrivees } from '../../vu/nouveaute.js';   // (21 déc.) un bordereau nouveau, en surbrillance jusqu'à vu
-import '../../vu/nouveaute.css';
 
 // (17 déc., capte-tout) La note de l'acheteur d'une vente Vinted, vue quand il a ouvert SA page sur vinted.fr : trouvée par la
 // conversation de la vente (son compte + son n°) ⇒ l'identifiant du membre ⇒ `harvest_{uid}_membres.notes`. Jamais par le pseudo ;
@@ -299,12 +297,7 @@ export function BoutonImprimerLigne({ r }) {
     attrs={{ 'data-imprime': '1', 'data-vn-imprimer-ligne': r.cle, 'data-vn-imprime-ligne': fait ? '1' : '0', 'data-impr-pret': r.gestes.imprimerPret ? '1' : '0',
       'aria-label': tr(fait ? 'vn.il.ariaImprime' : 'vn.il.aria', { titre }) }}>{tr(fait ? 'vn.il.imprime' : 'vn.il.imprimer')}</Bouton></span>;
 }
-// (21 déc., Julien : « chaque nouvelle chose captée par l'extension, les mails … en surbrillance, tant qu'on voit pas ») « Nouveau » :
-// UNE diode de 6 px et le mot (l'accent, ni orange ni pastille) devant le titre d'une vente dont le bordereau vient d'arriver.
-export const MarqueNouveau = () => <span className="vrm-nouveau" data-vn-nouveau-marque="" title={tr('nv.nouveauBord')}><span className="vrm-nouveau-diode" aria-hidden="true"/>{tr('nv.nouveau')}</span>;
-// L'identité d'un BORDEREAU d'« À envoyer » : la rangée (sa vente, par identité) quand un bordereau existe — jamais un titre (§5).
-export const idBordereau = (r) => (r && r.cle && r.bordereau === 'pret' ? String(r.cle) : '');   // imprimé = déjà vu
-function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierEnTete = false, plusieursComptes = false, neuf = false }) {
+function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierEnTete = false, plusieursComptes = false }) {
   // (10 déc., bugs iPhone) Sous l'en-tête « En route · N », le « En route · » répété sur CHAQUE rangée coupait la date
   // (« En route · vendue il y a … ») : la même phrase sur chaque ligne est UNE phrase, dans l'en-tête (CLAUDE.md §7).
   // Un autre état (Livré, Terminée, un retour) garde son mot.
@@ -352,7 +345,7 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
   // (12 déc., revue des captures) La limite passe AVANT la raison et ne se coupe jamais ; la raison suit, en un mot court (« En attente »).
   const etatChoix = cleMot && !sel.rond ? <span className="n-v4-choix-mot" data-vn-choix-mot={sel.raison}>{(ech || r.parEmail || (r.delai && r.delai.lu) ? ' · ' : '') + tr(cleMot)}</span> : null;
   return (
-    <LigneListe image={vignette(r, Photo, 50)} titre={neuf ? <><MarqueNouveau/>{titreV4(r)}</> : titreV4(r)} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
+    <LigneListe image={vignette(r, Photo, 50)} titre={titreV4(r)} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
       debut={!route && g ? <RondChoix r={r} g={g}/> : null}
       fin={toucheImpr ? <BoutonImprimerLigne r={r}/> : null}
       // (8 déc., cases-fixes-2 repris pour la v3) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, invisible, à sa
@@ -366,7 +359,7 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
       className={toucheImpr ? 'n-vt-rang n-vt-rang-il' : 'n-vt-rang'}
       attrs={route ? { 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vt-statut': statutRangee(r) }
         : { 'data-vn-rang': r.cle, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '',
-          'data-vn-num': r.num, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-colis-nouveau': neuf ? '1' : undefined, 'data-arrivee-id': neuf ? idBordereau(r) : undefined, 'data-vn-coche-on': r.coche && r.coche.on ? '1' : '0', 'data-vn-prix': r.prix, ...G.attrs }}>{G.panneau}</LigneListe>
+          'data-vn-num': r.num, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-coche-on': r.coche && r.coche.on ? '1' : '0', 'data-vn-prix': r.prix, ...G.attrs }}>{G.panneau}</LigneListe>
   );
 }
 
@@ -1026,12 +1019,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
     const nAVerifierTel = liste.filter(estAVerifier).length;
     const aVerifierEnTete = nAVerifierTel >= 2;
     const plusieursComptes = new Set([...liste, ...((m.envoyer && m.envoyer.rangs) || []), ...((m.route && m.route.rangs) || [])].map((r) => r && r.compte).filter(Boolean)).size > 1;   // (18 déc.) le compte sur la rangée : plusieurs comptes seulement
-    // (21 déc.) LES BORDEREAUX NOUVEAUX (src/vu/nouveaute.js, espace « bordereaux ») : la liste ne compte comme complète que ventes ET
-    // bordereaux lus (sinon rien n'est posé) ; les rangées montrées sont notées « vues » et s'éteignent à l'ouverture suivante ;
-    // l'arrivée (« moment 8 ») est annoncée par `vrm:arrivee`.
-    const bordsNeufs = nouveautesVu(stockAppareil(), 'bordereaux', g && g.vuProprio, liste.map((r) => ({ id: idBordereau(r), t: 0 })).filter((x) => x.id), { complet: !!E.lu && E.bordsLus === true });
-    if (bordsNeufs.size) { const ids = [...bordsNeufs]; setTimeout(() => { annoncerArrivees('bordereaux', ids); noterVus(stockAppareil(), 'bordereaux', g && g.vuProprio, ids); }, 0); }
-    const rendreV = (r) => <RangeeV3Vente key={r.cle} r={r} g={g} Photo={Photo} onOuvrir={setChoisie} aVerifierEnTete={aVerifierEnTete} plusieursComptes={plusieursComptes} neuf={bordsNeufs.has(idBordereau(r))}/>;
+    const rendreV = (r) => <RangeeV3Vente key={r.cle} r={r} g={g} Photo={Photo} onOuvrir={setChoisie} aVerifierEnTete={aVerifierEnTete} plusieursComptes={plusieursComptes}/>;
     return (
       <>
         <Page titre={tr('vn.titre')} attrs={{ 'data-vn': 'ventes', 'data-vn-onglet': m.onglet, 'data-vn-v3': '', 'data-vn-v4': '' }}

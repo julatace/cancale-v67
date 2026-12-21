@@ -16,8 +16,7 @@ import { nombreAChercher, allerChercher } from '../../allerChercher.js';
 import { DonneesDu } from '../../DonneesDu.jsx';
 import { NoteAnnuleesParToi } from '../../ventes/AnnulationNotes.jsx';   // (17 déc., lot-annule) « 1 vente annulée par toi »
 import NoteVentesPasRelues from '../../ventes/NoteVentesPasRelues.jsx';   // (11 déc., urgence ventes)
-import { joint, marqueTaille, attenteNum, texteEcheance, logoTr, MOT_STATUT, motStatut, NoteAConfirmer, DetailVente, BoutonImprimerLigne, textePlace, MarqueNouveau, idBordereau } from './Ventes.jsx';
-import { nouveaux as nouveautesVu, noterVus, stockAppareil, annoncerArrivees } from '../../vu/nouveaute.js';   // (21 déc.) bordereau nouveau
+import { joint, marqueTaille, attenteNum, texteEcheance, logoTr, MOT_STATUT, motStatut, NoteAConfirmer, DetailVente, BoutonImprimerLigne, textePlace } from './Ventes.jsx';
 
 const STATUTS_ENVOYER = ['pret', 'attente', 'imprime', 'site'];
 const statutEnvoyer = (r) => (r.bordereau === 'pret' || r.bordereau === 'attente' || r.bordereau === 'imprime' ? r.bordereau : 'site');
@@ -84,9 +83,6 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
   // que s'il vaut pour TOUTES les rangées montrées (§7 : une même phrase sur chaque ligne est UNE phrase) ; sinon chaque rangée
   // garde le sien (rien de perdu). Banc : scripts/bancs/style-pistes.cjs P8.
   const factorise = sousCommun && nCommun >= 2 && nCommun === rangsVus.length;
-  // (21 déc.) Les bordereaux NOUVEAUX d'« À envoyer » (src/vu/nouveaute.js) : la même règle que la rangée du téléphone.
-  const bordsNeufs = surEnvoyer && lu && !erreur ? nouveautesVu(stockAppareil(), 'bordereaux', g && g.vuProprio, rangsVus.map((r) => ({ id: idBordereau(r), t: 0 })).filter((x) => x.id), { complet: !!E.lu && E.bordsLus === true }) : new Set();
-  if (bordsNeufs.size) { const ids = [...bordsNeufs]; setTimeout(() => { annoncerArrivees('bordereaux', ids); noterVus(stockAppareil(), 'bordereaux', g && g.vuProprio, ids); }, 0); }
   const lignes = erreur ? null : !lu ? undefined : rangsVus.map((r) => {
     const st = surEnvoyer ? statutEnvoyer(r) : statutRangee(r);
     const sousR = sousDe(r);
@@ -97,9 +93,8 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
       // (18 déc., rangees-articles) `compteArticle` : le compte sous le titre, comme Kops (plusieurs comptes seulement).
       sous: joint(marqueTaille(r), sous, surEnvoyer && r.annulEmail ? tr('lan.indice') : ''), compteArticle: r.compte || '', statut: st, statutLibelle: r.parEmail && surEnvoyer ? tr('vem.recue') : motStatut(r), nonCochable: !(r.coche && r.coche.possible), num: r.num, prix: r.prix, t: r.t, prixGrille: r.prix,
       texte: [r.titre, r.num ? 'n' + r.num + ' n°' + r.num + ' ' + r.num : '', r.taille, r.acheteur, r.compte, r.transporteur, r.suivi, sousR].filter(Boolean).join(' '),
-      avantTitre: bordsNeufs.has(idBordereau(r)) ? <MarqueNouveau/> : null,
       attrs: surEnvoyer
-        ? { 'data-vn-rang': r.cle, 'data-colis-nouveau': bordsNeufs.has(idBordereau(r)) ? '1' : undefined, 'data-arrivee-id': bordsNeufs.has(idBordereau(r)) ? idBordereau(r) : undefined, 'data-lan-indice': r.annulEmail ? r.cle : undefined, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '', 'data-vn-num': r.num, 'data-vn-prix': r.prix, 'data-vt-site': r.site, 'data-vt-statut': 'envoyer', 'data-vt-transporteur': r.transporteurCle || '' }
+        ? { 'data-vn-rang': r.cle, 'data-lan-indice': r.annulEmail ? r.cle : undefined, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '', 'data-vn-num': r.num, 'data-vn-prix': r.prix, 'data-vt-site': r.site, 'data-vt-statut': 'envoyer', 'data-vt-transporteur': r.transporteurCle || '' }
         : { 'data-vt-site': r.site, 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vn-etape': String((r.etapes || []).filter((e) => e.fait).length), 'data-vt-statut': st, 'data-vt-transporteur': r.transporteurCle || '' } };
   });
   const statutUniforme = surEnvoyer && Array.isArray(lignes) && lignes.length > 0 && lignes.every((l) => l.statutLibelle === lignes[0].statutLibelle);
