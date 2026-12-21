@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (21 déc., parametres-clairs) Julien : « dans les paramètres c'est assez brouillon, on comprend pas trop ». Dix groupes nommés
+  // simplement, chacun avec sa ligne ; une phrase courte sous chaque réglage ; l'écran des automatismes en tête d'« Automatismes ».
+  { id: 'parametres-clairs', date: '2026-12-21', titre: 'Paramètres : dix groupes, plus clairs', phrase: 'Chaque groupe et chaque réglage disent ce qu’ils font.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (21 déc., kops-tout) Julien : « on capte également les points relais, enfin, on capte absolument tout de Kops ».
   { id: 'kops-points-relais', date: '2026-12-21', titre: 'Kops : le point relais de chaque achat', phrase: 'Arrive à montre le point, le code et tout Kops.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-aa-source="outil"]' },
   // (21 déc., lbc-transactions-fond) Julien : « tout doit être capté, sans avoir à naviguer » — ventes, achats et bordereaux

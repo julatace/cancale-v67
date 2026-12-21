@@ -70,7 +70,19 @@
 :root:root body .vrm-set :is(.vrm-set-lib, .v2-pm-lib) { flex: 1 1 auto !important; min-width: 0 !important; display: block !important; margin: 0 !important; padding: 0 !important; }
 :root:root body .vrm-set :is(.vrm-set-lib > b, .v2-pm-lib) { display: block !important; font: 400 16px/21px var(--n-police) !important; letter-spacing: 0 !important; color: var(--n-v3-encre) !important;
   white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-:root:root body .vrm-set .vrm-set-lib > small.vrm-set-desc[data-reglage-phrase]:not([data-reglage-phrase="alerte"]) { display: none !important; }
+/* (21 déc., parametres-clairs — Julien : « on comprend pas trop ») La phrase courte revient sous chaque nom : UNE ligne grise 13, coupée
+   proprement si elle déborde (jamais deux lignes). Le nom reste 16 à l'encre ; la valeur et l'interrupteur à droite. */
+:root:root body .vrm-set .vrm-set-lib > small.vrm-set-desc[data-reglage-phrase]:not([data-reglage-phrase="alerte"]) { display: block !important; margin-top: 2px !important; font: 400 13px/17px var(--n-police) !important;
+  color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+/* Le premier écran : chaque groupe dit ce qu'on y trouve (nom 16 + une ligne 13 grise), pastille d'icône 34 (rayon 10), rangée 62. */
+:root:root body .vrm-set :is(.v2-pm-lib, .vrm-set-lib).pmc-lib { display: flex !important; flex-direction: column !important; gap: 2px !important; white-space: normal !important; overflow: hidden !important; }
+:root:root body .vrm-set .v2-pm-lib.pmc-lib > .pmc-nom { display: block !important; font: 500 16px/21px var(--n-police) !important; color: var(--n-v3-encre) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .vrm-set .vrm-set-lib.pmc-lib > b { font-weight: 500 !important; }
+:root:root body .vrm-set .pmc-lib > .pmc-sous { display: block !important; position: static !important; width: auto !important; height: auto !important; clip: auto !important; margin: 0 !important;
+  font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .vrm-set .v2-pm-liste[data-pm-liste="v4"] > .v2-rangee, :root:root body .vrm-set .vrm-set-liste[data-pm-liste="v4"] > .vrm-set-ligne { min-height: 62px !important; padding: 10px 0 !important; }
+:root:root body .vrm-set [data-pm-liste="v4"] :is(.v2-pm-ic, .vrm-pm-cat-ic) { flex-basis: 34px !important; width: 34px !important; height: 34px !important; border-radius: 10px !important; }
+:root:root body .vrm-set [data-pm-liste="v4"] :is(.v2-pm-ic, .vrm-pm-cat-ic) svg { width: 18px !important; height: 18px !important; }
 :root:root body .vrm-set .vrm-set-lib > small.vrm-set-desc[data-reglage-phrase="alerte"] { display: block !important; margin-top: 2px !important; font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; }
 :root:root body .vrm-set :is(.vrm-set-val, .v2-pm-val) { flex: 0 0 auto !important; max-width: 46% !important; margin: 0 !important; font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-gris) !important;
   white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; font-variant-numeric: tabular-nums !important; }
