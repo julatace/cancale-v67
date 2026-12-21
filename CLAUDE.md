@@ -325,23 +325,11 @@ VRM n'achète **jamais** une étiquette, ne pose **jamais** « livraison gratuit
   colis douteux va dans « à vérifier », visible avec son code, jamais « perdu ».
 
 ### Colis et retraits (le résumé — tout le reste : historique colis)
-- « Prêt à imprimer » est porté par la ligne (`pret`) ; Colis se range sur ce qu'il
-  PEUT faire (prêts · en attente · partis).
-- « À expédier » : une règle (`aExpedier`, la même dans l'app, l'extension et
-  `api/widget.js`) sur le champ machine `transaction_user_status`. ⚠️ Sur un ACHAT,
-  `needs_action` veut dire « une action », PAS « à retirer » (« Commande livrée ! » et « non
-  réclamée » le portent) : seul le statut « au point relais » (`isAtRelayStatus`) compte.
-- **À retirer** = preuve d'arrivée ET aucune fin prouvée par AUCUNE identité du colis (son n°,
-  le n° de SA commande, son code de retrait) ; une moitié Vinted sans identité au point d'un
-  colis du transporteur est « peut-être en double », jamais comptée (`src/retraitPreuves.js`,
-  `regrouperArrivees`). Un point = une carte.
-- Date limite : celle de l'email du bordereau (heure de Paris) ; vente + 7 j n'est
-  qu'une **estimation** (un plancher), jamais « en retard ». Règle :
-  `api/_lib/limite-envoi.js`.
-- Retrait : date limite et lieu LUS dans l'email (`api/_lib/retrait-colis.js`), sinon
-  la garde du transporteur ; au-delà ⇒ « à vérifier ». Un retiré reste retiré
-  (`api/_lib/suivi-colis.js`, par n° de suivi). La photo du code à côté d'un colis :
-  mesurée impossible (aucune identité commune) — ne pas réessayer sans identité neuve.
+- « Prêt à imprimer » est porté par la ligne (`pret`) ; Colis se range sur ce qu'il PEUT faire (prêts · en attente · partis).
+- « À expédier » : une règle (`aExpedier`, la même dans l'app, l'extension et `api/widget.js`) sur le champ machine `transaction_user_status`. ⚠️ Sur un ACHAT, `needs_action` veut dire « une action », PAS « à retirer » (« Commande livrée ! » et « non réclamée » le portent) : seul le statut « au point relais » (`isAtRelayStatus`) compte.
+- **À retirer** = preuve d'arrivée ET aucune fin prouvée par AUCUNE identité du colis (son n°, le n° de SA commande, son code de retrait) ; une moitié Vinted sans identité au point d'un colis du transporteur est « peut-être en double », jamais comptée (`src/retraitPreuves.js`, `regrouperArrivees`). Un point = une carte. Kops « au point » = arrivée (Julien, 21 déc.).
+- Date limite : celle de l'email du bordereau (heure de Paris) ; vente + 7 j n'est qu'une **estimation** (un plancher), jamais « en retard ». Règle : `api/_lib/limite-envoi.js`.
+- Retrait : date limite et lieu LUS dans l'email (`api/_lib/retrait-colis.js`), sinon la garde du transporteur ; au-delà ⇒ « à vérifier ». Un retiré reste retiré (`api/_lib/suivi-colis.js`, par n° de suivi). La photo du code à côté d'un colis : mesurée impossible (aucune identité commune) — ne pas réessayer sans identité neuve.
 - Le reçu d'achat dit qui achète et qu'il n'est pas la facture de Vinted ; un achat se
   relie à son reçu par SON n° de transaction seulement.
 

@@ -9,7 +9,7 @@ require('./_porte-banc.cjs');
 //    Q1 l'achat à retirer : « Arrive à » connu, source outil, sorte consigne, SON point (nom, code postal) ;
 //    Q2 l'achat payé sans n° : « Arrive à » connu dès la commande, source outil, sorte relais, SON point ;
 //    Q3 « Détails » : lu dans Kops, le vendeur, tout ce que Kops montre (ses autres champs) ;
-//    Q4 (relevé) l'onglet où tombe l'achat Kops « prêt à retirer » ;
+//    Q4 l'achat Kops « prêt à retirer » (sans e-mail du transporteur) est sous « À retirer », jamais « À vérifier » (21 déc.) ;
 //    Q5 aucune erreur de page, aucun défilement horizontal.
 //  `BANC_DIST=<dist d'avant>` le juge sur l'ancien build (il DOIT rougir) ; `SHOTS=` les captures.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -112,12 +112,15 @@ async function fermer(pg) { await pg.keyboard.press('Escape').catch(() => {}); a
       const c2 = vu ? await pg.evaluate(releve) : null;
       dit(c2 && c2.etat === 'connu' && c2.source === 'outil' && c2.sorte === 'relais' && /Tabac Banc/i.test(c2.nom) && /69002/.test(c2.adresse), `Q2 payé, sans n° de suivi : SON point dès la commande (« ${c2 && c2.nom} · ${c2 && c2.adresse} »)`, c2);
       if (vu) { await pg.screenshot({ path: path.join(SHOTS, `suivi-k2-${W}.png`) }); if (tel) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600); } else await fermer(pg); }
-      // Q4 — l'onglet « À retirer » : RELEVÉ, pas jugé ici (la règle « à retirer » appartient à src/retraitPreuves.js / #2333 :
-      // un état « prêt à retirer » lu sur Kops seul, sans preuve d'arrivée du transporteur, peut rester « à vérifier »).
-      await pg.evaluate(() => { const b = document.querySelector('[data-ak-onglet="retirer"]'); if (b) b.click(); });
-      await pg.waitForTimeout(900);
-      const ret = await pg.evaluate((t) => ({ k1: [...document.querySelectorAll(`[data-achat-tx="${t}"]`)].some((e) => e.getClientRects().length) }), K1.tx);
-      console.log(`  ℹ️  Q4 « À retirer » montre l'achat Kops prêt à retirer : ${ret.k1 ? 'oui' : 'non (onglet « À vérifier »)'}`);
+      // Q4 — (21 déc., décision de Julien) un achat que Kops dit « prêt à retirer » (ready_for_pickup), sans e-mail ni ligne du
+      // transporteur, est « À retirer » — pas « À vérifier » : l'état « au point » lu par l'outil sur CET achat (son n° de
+      // transaction) est la preuve d'arrivée (§5). Jugé sur l'onglet où tombe la ligne de l'achat (data-*), jamais un libellé.
+      // (un onglet absent — « À vérifier » vide n'est pas montré — ne contient pas la ligne : rien n'est cliqué, réponse « non »)
+      const ongletDe = async (o) => { const la = await pg.evaluate((x) => { const b = document.querySelector(`[data-ak-onglet="${x}"]`); if (b) b.click(); return !!b; }, o); if (!la) return false; await pg.waitForTimeout(900);
+        return pg.evaluate((t) => [...document.querySelectorAll(`[data-achat-tx="${t}"]`)].some((e) => e.getClientRects().length), K1.tx); };
+      const enVerif = await ongletDe('averifier');
+      const enRetirer = await ongletDe('retirer');
+      dit(enRetirer && !enVerif, `Q4 l'achat Kops « prêt à retirer » est sous « À retirer » (${enRetirer ? 'oui' : 'non'}), pas sous « À vérifier » (${enVerif ? 'oui' : 'non'})`, { enRetirer, enVerif });
       await pg.screenshot({ path: path.join(SHOTS, `a-retirer-${W}.png`) });
       const deb = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       dit(deb <= 0, `Q5 aucun défilement horizontal (${deb})`);

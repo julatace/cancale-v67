@@ -167,6 +167,15 @@ async function juger(ext, src) {
   await P2.win.fetch(URL_ORDRES); await attendre(40);
   await transmettre(F2, P2);
   ok(!F2.lignes[LIGNE], 'F · lecture de la ligne ratée et pourtant écrite');
+  // E — l'ENVELOPPE d'une page (`{ items: [commandes à item_id à plat], has_more }`) n'est jamais un achat : chaque commande
+  // est rangée sous SON n° de transaction, aucune clé « item: » faite de la liste des commandes.
+  REPONSE = { items: [1, 2, 3].map((i) => ({ transaction_id: 9300000000 + i, item_id: 8300000000 + i, title: 'Enveloppe banc ' + i })), has_more: false };
+  const F3 = await fondAllume(ext);
+  const P3 = pageOutil(ext);
+  await P3.win.fetch(URL_ORDRES); await attendre(40);
+  await transmettre(F3, P3);
+  const A3 = Object.keys(((F3.lignes[LIGNE] || {}).achats) || {});
+  ok(A3.length === 3 && A3.every((k) => /^tx:93000000\d\d$/.test(k)), 'E · l’enveloppe de la page prise pour un achat (items[] de commandes) : ' + JSON.stringify(A3));
 
   // D — l'app : recCapte → commandeDeRec → destinationAchat
   const imp = (f) => import(pathToFileURL(path.join(src, f)).href + '?' + Date.now() + Math.random());
@@ -190,12 +199,22 @@ async function juger(ext, src) {
   // L'écran : le lieu venu de l'outil est dit « outil », jamais « e-mail », et son point est la destination.
   const compta = fs.readFileSync(path.join(src, 'ecrans', 'Comptabilite.jsx'), 'utf8').replace(/\/\/[^\n]*/g, '');
   ok(/source: tkOutil \? 'outil'/.test(compta) && /const ou = po \?/.test(compta), 'D · Achats : le lieu de Kops est encore dit « e-mail », ou son point n’est pas la destination');
+  // (21 déc., décision de Julien) Kops « prêt à retirer » = preuve d'arrivée : le retrait de CET achat (par SON n° de
+  // transaction) porte son code et son QR, la conversation Vinted gagne champ par champ ; un achat pas « au point » n'en a pas.
+  const R1 = typeof I.relaisOutilDeAchat === 'function' ? I.relaisOutilDeAchat(o1) : null;
+  ok(R1 && R1.code === 'AB1CD1' && R1.qr === 'https://qr.banc.invalid/MR00001.png', 'D · l’état « au point » de Kops n’est pas une preuve d’arrivée (aucun retrait pour l’achat) : ' + JSON.stringify(R1));
+  ok(typeof I.relaisOutilDeAchat === 'function' && !I.relaisOutilDeAchat(o2) && !I.relaisOutilDeAchat({ transaction_id: '1' }), 'D · un retrait inventé pour un achat que Kops ne dit pas au point');
+  const RA = typeof I.relaisAvecOutil === 'function' ? I.relaisAvecOutil({ code: 'CONV01', lieu: '' }, R1) : null;
+  const RB = typeof I.relaisAvecOutil === 'function' ? I.relaisAvecOutil({ lieu: 'Point de la conversation' }, R1) : null;
+  ok(RA && RA.code === 'CONV01' && RB && RB.code === 'AB1CD1' && RB.lieu === 'Point de la conversation', 'D · la conversation Vinted ne gagne pas, ou l’outil ne comble pas le vide : ' + JSON.stringify([RA, RB]));
+  ok(/const relaisDe = [^\n]*relaisAvecOutil\(colisRelais\[k\] \|\| null, relaisOutilDeAchat\(o\)\)/.test(compta) && /const relO = relaisDe\(o\); const limO = \(relO && relO\.limiteOutil\)/.test(compta), 'D · Colis → À retirer : l’état « au point » de Kops (et sa date limite lue) n’entre pas dans le retrait de l’achat');
   return ko;
 }
 
 const MUTATIONS = [
   ['forme : point à plat et en branche oubliés', 'ext', 'tiers-forme.js', "return p.nom || p.rue || p.id ? p : null;", 'return null;'],
-  ['forme : id d’article (items[]) oublié', 'ext', 'tiers-forme.js', "for (const i of articlesDe(o)) if (!items.includes(i)) items.push(i);", ''],
+  ['forme : id d’article (items[]) oublié', 'ext', 'tiers-forme.js', "for (const i of articlesDe(o, !!tx)) if (!items.includes(i)) items.push(i);", ''],
+  ['forme : l’enveloppe items[] prise pour un achat', 'ext', 'tiers-forme.js', "if (avecTx && /^(?:items|products", "if (/^(?:items|products"],
   ['forme : montants par motif oubliés', 'ext', 'tiers-forme.js', "|| montantMotif(o, RE_PRIX_M, RE_PRIX_MC)", ''],
   ['forme : `autres` sans filtre personnel', 'ext', 'tiers-forme.js', "|| RE_PERSO.test(chemin)) continue;", ') continue;'],
   ['forme : vendeur oublié', 'ext', 'tiers-forme.js', "vendeur: vd.login, vendeurId: vd.id,", ''],
@@ -208,6 +227,9 @@ const MUTATIONS = [
   ['app : QR pas dans le suivi importé', 'src', 'importAchatsCsv.js', "...(aRetirer && rec.qrRetrait ? { qrUrl: rec.qrRetrait } : {}),", ''],
   ['forme : « buying » ne dit plus l’achat', 'ext', 'tiers-forme.js', "/purchas|achat|bought|buying|commande/i", "/purchas|achat|bought|commande/i"],
   ['app : fusion remplace le point', 'src', 'importAchatsCsv.js', "if (pt && !out[i]._pointOutil) out[i]", "if (pt) out[i]"],
+  ['app : Kops au point n’est plus une preuve (retrait)', 'src', 'importAchatsCsv.js', "if (!t || !t.importe || t.status !== 'available') return null;", "return null;"],
+  ['écran : relaisDe sans l’outil', 'src', 'ecrans/Comptabilite.jsx', "relaisAvecOutil(colisRelais[k] || null, relaisOutilDeAchat(o))", "(colisRelais[k] || null)"],
+  ['app : l’outil écrase la conversation', 'src', 'importAchatsCsv.js', "for (const [k, v] of Object.entries(conv)) if (v != null && v !== '') out[k] = v;", ""],
 ];
 
 async function principal() {

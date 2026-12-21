@@ -846,7 +846,7 @@ import { statutAchatRelier, statutVenteRelier, statutAnnonceVinted, statutArticl
 import { poserPrixMiniLigne, cleMarqueVendeur } from '../App.jsx';
 import { pagesEnPng } from '../App.jsx';   // (9 déc., lot thermique-imprimante) images vers l'app de l'imprimante
 import { lireAchatsImportes, ecrireAchatsImportes } from '../App.jsx';   // (3 déc., lot import-achats-csv)
-import { fusionAchatsImportes, ventilationImport } from '../importAchatsCsv.js';
+import { fusionAchatsImportes, ventilationImport, relaisOutilDeAchat, relaisAvecOutil } from '../importAchatsCsv.js';
 // (20 déc., suite-trains) La feuille « Importer un fichier » ne s'ouvre que sur SON toucher : chargée à la demande (son français part
 // avec elle, hors du démarrage — audit-francais-differe).
 const ImportAchatsCsvParesseuse = lazySur(() => import('../composants/ImportAchatsCsv.jsx'));
@@ -9198,7 +9198,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // de tes données — seulement LU et sur des comptes lus (sinon rien : « pas su » ≠ 0).
   useEffect(() => { if (accountsReady && aConfirmer.etat === 'lu') publierSanteApp('colis-a-confirmer', aConfirmer.liste.length); }, [aConfirmer, accountsReady]);
   // Le retrait connu pour CETTE commande — par transaction uniquement.
-  const relaisDe = (o) => { const k = String((o && o.transaction_id) || ''); return (k && colisRelais[k]) || null; };
+  // ⚠️ (21 déc., Julien) + l'état « au point » LU par l'outil (Kops, V-Tools) sur CET achat : preuve d'arrivée, son code, son
+  // point, son QR ; la conversation Vinted gagne champ par champ (src/importAchatsCsv.js `relaisOutilDeAchat`).
+  const relaisDe = (o) => { const k = String((o && o.transaction_id) || ''); return k ? relaisAvecOutil(colisRelais[k] || null, relaisOutilDeAchat(o)) : null; };
   // (23 oct.) Le COMPTE d'un colis d'e-mail : celui que la route a reconnu
   // (`account`), sinon celui dont l'e-mail déclaré est l'ADRESSE DE RÉCEPTION
   // gardée sur la ligne (`recuSur`, une identité — l'adresse déclarée après
@@ -9576,7 +9578,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const tr = tpm ? suivisAchat(o, indexSuivisAchats).map(normaliserSuivi).map(k => tpm.get(k)).find(x => x && x.etat === 'disponible') || null : null;
     const atT = tr ? Date.parse(tr.etatAt || '') : NaN;
     const arriveeSure = arr && arr.sur === 'oui' ? arr.ms : (Number.isFinite(atT) ? atT : null);
-    const limite = (tr && tr.limiteSure && tr.limite) || null;
+    // (21 déc.) la date limite LUE par l'outil sur CET achat (`limiteOutil`), quand le transporteur n'en dit pas de sûre.
+    const relO = relaisDe(o); const limO = (relO && relO.limiteOutil) || null;
+    const limite = (tr && tr.limiteSure && tr.limite) || limO;
     const limiteAt = (tr && tr.limiteSure && tr.limite && tr.limiteAt) || null;
     const limiteVers = (tr && !tr.limiteSure && tr.limite) || null;
     const arriveeMs = arriveeSure != null ? arriveeSure : borneMs;
@@ -10002,7 +10006,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         if (so) continue; }
       if (txLiesEmail.has(String(o.transaction_id))) continue;     // le même colis, déjà montré par son e-mail
       if (txCoches.has(String(o.transaction_id))) continue;        // (27 nov.) son colis est coché « Retiré » (une de ses lignes, par identité)
-      const r = colisRelais[String((o && o.transaction_id) || '')]; const c = r ? normCode(r.code) : '';
+      const r = relaisDe(o); const c = r ? normCode(r.code) : '';   // (21 déc.) + le code lu par l'outil : le même code ⇒ le même colis
       if (c && codesEmail.has(c)) continue;
       if (!c && ks.some(k => nEmailConnus.has(k))) continue;       // (29 oct.) le même n° : déjà montré par son e-mail
       const fin = finCommandeAchat(o);
@@ -10077,7 +10081,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // d'`extra`) ET que sa conversation nomme le point (`relaisDe`, par SON n° de transaction), il reste « à retirer » comme
     // les autres, son n° à la place du code. Sans lieu lu ou sans n° S10 étranger : la règle du 14 nov. (« à vérifier »).
     const sansCodeIntl = (o) => { const r = relaisDe(o); if (!(r && cleanLieu(r.lieu).nom)) return false; return suivisAchat(o, indexSuivisAchats).some((su) => !!colisInternational(su)); };
-    const sansCodeList = extra.filter(o => { const r = relaisDe(o); return !(r && codeRetrait(r.code)) && !sansCodeIntl(o); });
+    // (21 déc.) un achat « au point » chez l'outil avec SON QR (sans code écrit) se montre aussi : le QR est ce qu'on scanne.
+    const sansCodeList = extra.filter(o => { const r = relaisDe(o); return !(r && (codeRetrait(r.code) || (r.source === 'outil' && r.qr && qrImage({ qrUrl: r.qr })))) && !sansCodeIntl(o); });
     // (14 nov., Julien : « je ne veux pas que tu affiches des colis sans code, surtout quand c'est des erreurs »)
     // AUCUN COLIS SANS CODE DANS « À RETIRER ». Un achat Vinted sans code lu dans sa conversation, un e-mail sans
     // code ni QR : ni comptés (Ma journée, widget, cloche), ni présentés « à retirer » — ils passent dans « À
