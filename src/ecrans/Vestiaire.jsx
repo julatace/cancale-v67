@@ -32,7 +32,7 @@ import { EtatSite } from '../sites/SiteSoigne.jsx';   // (28 nov.) les pages des
 import { trierRecents } from '../ordreConversations.js';
 import { etatEnvoiExtension, dejaDansFil, filPasLu } from '../envoiFil.js';   // (12 nov.) l'envoi vu dans le fil
 import { EnvoiDansFil, FilPasLu, FilIllisible } from '../composants/EnvoiDansFil.jsx';
-import { VC_MODERATION, vcModerationGeste, compteursVc, VC_VENTE_ETAPES, VC_ANNONCE_ETATS, etapeMotVc, vcVenteAnnulee, numVcVente, numVcAnnonce, montantRecuVc, departsVc, etatAnnonceVcBrut, fraisVc, venteVcFraiche } from '../../api/_lib/vestiaire-regle.js';
+import { VC_MODERATION, vcModerationGeste, compteursVc, VC_VENTE_ETAPES, VC_ANNONCE_ETATS, etapeMotVc, vcArgentVerse, vcVenteAnnulee, numVcVente, numVcAnnonce, montantRecuVc, departsVc, etatAnnonceVcBrut, fraisVc, venteVcFraiche } from '../../api/_lib/vestiaire-regle.js';
 import { etatVenteVc, RANG_ETAT_VC } from '../etatVenteVc.js';   // (15 nov.) l'état d'une vente Vestiaire PAR SES ÉTAPES (jamais le code machine)
 import { texteEtatVc } from '../etatVenteVcTexte.js';
 import { resumeVentesVc } from '../resumeVentesVc.js';   // (1er déc.) annulées · en cours · finalisées, vendu, bénéfice, à venir
@@ -721,7 +721,7 @@ function LigneVenteVc({ v, fait, enV, flou, i = 0 }) {
   );
 }
 // ⟦← App.jsx #13⟧
-function VentesVestiaire({ comptes }) {
+function VentesVestiaire({ comptes, onglet = "toutes" }) {
   const { paires, enLigne } = useEbayPaires(comptes);
   const [d, setD] = React.useState(undefined);   // undefined en cours · null pas su · objet
   const vcOuvert = useCompteVcOuvert();
@@ -773,6 +773,12 @@ function VentesVestiaire({ comptes }) {
     // expédier d'abord, la limite la plus proche en tête — l'étape et la limite restent écrites sur chaque ligne.
     }), quandVestiaire);
     // (15 nov.) UNE règle pour la tête et la ligne (§11) : la tête compte les lignes qui DISENT « À expédier ».
+    const visibles = liste.filter(v => {
+      if (onglet === 'terminees') return vcArgentVerse(v);
+      if (onglet === 'annulees') return vcVenteAnnulee(v);
+      if (onglet === 'retours') return vcVenteAnnulee(v) && /return|retour|litige|dispute/i.test(v.etat);
+      return true;
+    });
     const aExp = liste.filter((v) => CLES_A_EXPEDIER_VC.has(v.etape));
     const lue = d.lectures && d.lectures['a-expedier'];
     // (5.374) une lecture PARTIELLE plus fraîche que la lecture entière gardée est datée à côté (`partielleAt`).
@@ -780,29 +786,34 @@ function VentesVestiaire({ comptes }) {
     if (!liste.length) corps = <div data-vc-ventes="vide" style={style}>Aucune vente Vestiaire à la dernière lecture{derniere ? ` (${ageCourtVc(derniere)})` : ''}. Après une vente, {geste} : elle apparaît ici.</div>;
     else corps = (
       <div data-vc-ventes="lu">
-        <div data-vc-ventes-resume="" style={{ ...style, marginBottom: 8 }}>
-          {liste.length} vente{liste.length > 1 ? 's' : ''} vue{liste.length > 1 ? 's' : ''} · <b data-vc-a-expedier={aExp.length} style={{ color: C.text }}>{tr('vcventes.aExpedierTete', { n: aExp.length })}</b>{lue && !lue.complet ? ' ' + tr('vcventes.auMoins') : ''}{derniere ? `, lues ${ageCourtVc(derniere)}` : ''}.
-          {!lue ? <> La liste « Articles à expédier » n'a pas encore été lue : {geste}.</> : null}
-        </div>
-        <ResumeVentesVc liste={liste}/>
+        {!visibles.length ? <p role="status" style={style}>Aucune vente trouvée avec ce filtre dans les données lues.</p> : <>
         {/* La liste groupée de Vinted (`vrm-ventes-liste`) : une ligne par vente, filet fin. */}
         <div className="vrm-ventes-liste" data-vc-ventes-liste="" style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,overflow:'hidden',boxShadow:C.shadow||'none'}}>
           <div className="vrm-ledger-heading" aria-hidden="true"><span>Article</span><span className="vrm-ledger-state-heading">État</span><span>Montant</span></div>
           <div className="vrm-ventes-entete" aria-hidden="true" data-ventes-entete-cols=""><span/><span>Article</span><span>État</span><span className="is-droite">{tr('vcventes.colPrix')}</span><span className="is-droite">Achat</span><span className="is-droite">Bénéfice</span><span/></div>
           {/* (11 nov.) Regroupées par compte quand un compte Vestiaire est ouvert (src/regroupeComptes.js, suit le flou). */}
-          <ListeParCompte lignes={liste.slice(0, 30)} ouvert={vcOuvert} floute={(v) => vcFloute(vcOuvert, v.compte)} compteDe={(v) => String(v.compte == null ? '' : v.compte).trim()} unite="vente" libelle={tr('ta17.d.vcCompteOuvert')} nomDe={(id) => nomCompteVente('vestiaire', { compte: id }, {})}
+          <ListeParCompte lignes={visibles.slice(0, 30)} ouvert={vcOuvert} floute={(v) => vcFloute(vcOuvert, v.compte)} compteDe={(v) => String(v.compte == null ? '' : v.compte).trim()} unite="vente" libelle={tr('ta17.d.vcCompteOuvert')} nomDe={(id) => nomCompteVente('vestiaire', { compte: id }, {})}
             rendre={(v, i) => <LigneVenteVc key={v.id} i={i} v={v} fait={vcLoc.fait[v.id] || null} enV={v.num && enLigne ? enLigneParNum.get(v.num) : null} flou={vcFloute(vcOuvert, v.compte)}/>}/>
         </div>
-        {liste.length > 30 ? <div style={style}>Les 30 plus récentes sont montrées (sur {liste.length}).</div> : null}
+        {visibles.length > 30 ? <div style={style}>Les 30 plus récentes sont montrées (sur {visibles.length}).</div> : null}
+        </>}
+        <details className="vrm-vc-detail">
+          <summary>Bilan Vestiaire · tous les statuts ({liste.length})</summary>
+        <div data-vc-ventes-resume="" style={{ ...style, marginBottom: 8 }}>
+          {liste.length} vente{liste.length > 1 ? 's' : ''} vue{liste.length > 1 ? 's' : ''} · <b data-vc-a-expedier={aExp.length} style={{ color: C.text }}>{tr('vcventes.aExpedierTete', { n: aExp.length })}</b>{lue && !lue.complet ? ' ' + tr('vcventes.auMoins') : ''}{derniere ? `, lues ${ageCourtVc(derniere)}` : ''}.
+          {!lue ? <> La liste « Articles à expédier » n'a pas encore été lue : {geste}.</> : null}
+        </div>
+        <ResumeVentesVc liste={liste}/>
+        </details>
       </div>
     );
   }
   return (
     <Card style={{ padding: 16 }}>
       <div style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 6 }}>Tes ventes Vestiaire</div>
+      {corps}
       {/* (10 déc.) Aucun e-mail Vestiaire jamais reçu : le guide pour les faire suivre, proposé une fois. */}
       <React.Suspense fallback={null}><ProposerGuideVentesEmail site="vestiaire"/></React.Suspense>
-      {corps}
       {d && d.ventes && Object.keys(d.ventes).length ? phraseMontant : null}
       {d && d.ventes && Object.keys(d.ventes).length ? <FactureVcTete deps={DEPS_FACTURE} ventes={Object.entries(d.ventes).filter(([, v]) => v && typeof v === 'object' && !vcVenteAnnulee(v)).map(([id, v]) => ({ id, ...v }))}/> : null}
     </Card>

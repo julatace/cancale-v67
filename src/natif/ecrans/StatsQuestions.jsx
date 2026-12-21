@@ -86,7 +86,7 @@ function Rang({ k, nom, valeur, part, on = false, logo = null, attrs = null }) {
     <span className={'n-stq-rang' + (on ? ' is-on' : '')} data-stq-rang={k} {...(on ? { 'data-stq-rang-on': '' } : {})} {...(attrs || {})}>
       <span className="n-stq-rang-nom">{logo ? <LogoSite site={logo} taille={14}/> : null}<span>{nom}</span></span>
       <span className="n-stq-rang-val">{valeur}</span>
-      <span className="n-stq-rang-piste" aria-hidden="true"><i style={{ width: Math.max(2, Math.min(100, part)) + '%' }}/></span>
+      <span className="n-stq-rang-piste" aria-hidden="true"><i style={{ width: (Number.isFinite(part) ? Math.max(0, Math.min(100, part)) : 0) + '%' }}/></span>
     </span>
   );
 }
@@ -153,22 +153,25 @@ export function StatsQuestions({ S }) {
   // 5. OÙ JE VENDS ?
   const Si = s.sites;
   const siListe = Si && Array.isArray(Si.sites) ? Si.sites.slice().sort((a, b) => (b.eur == null ? -1 : 0) - (a.eur == null ? -1 : 0) || (b.eur || 0) - (a.eur || 0)) : [];
-  const siMax = Math.max(1, ...siListe.map((x) => x.eur || 0));
+  const siPartiel = !!(Si && (Si.partiel || V?.partiel || siListe.some(x => !Number.isFinite(x.eur))));
+  const siMax = Math.max(0.01, ...siListe.map(x => Number.isFinite(x.eur) ? x.eur : 0));
+  const exAequo = siListe.length > 1 && Math.round(siListe[0].eur * 100) === Math.round(siListe[1].eur * 100);
+  const premierSite = !siPartiel && !exAequo && siListe.length > 0;
   const montrerSites = Si === undefined || siListe.length >= 2;
 
   // 6. QUEL COMPTE VEND LE MIEUX ?
   const Co = s.comptes;
   const coListe = Co && Array.isArray(Co.liste) ? Co.liste.slice().sort((a, b) => b.n - a.n || b.eur - a.eur || (a.k < b.k ? -1 : 1)) : [];
   const coMax = Math.max(1, ...coListe.map((x) => x.n));
-  const coEtat = Co === undefined ? 'lecture' : Co === null ? 'passu' : !coListe.length ? 'vide' : 'lu';
-  const meilleur = Co && Co.meilleur ? coListe.find((x) => x.k === Co.meilleur) : null;
-  const coRep = coEtat !== 'lu' ? null : meilleur ? meilleur.nom : coListe.length === 1 ? coListe[0].nom : tr('stq.egalite');
-  const coSous = Co === null ? tr('stq.pasLu') : coEtat === 'vide' ? tr('stq.aucune') : meilleur ? tr('stq.ventes', { n: meilleur.n }) : coListe.length > 1 ? tr('stq.egaliteDit') : '';
+  const coEtat = Co === undefined ? 'lecture' : Co === null ? 'passu' : Co.partiel || V?.partiel ? 'partiel' : !coListe.length ? 'vide' : 'lu';
+  const meilleur = coEtat === "lu" && Co && Co.meilleur ? coListe.find((x) => x.k === Co.meilleur) : null;
+  const coRep = coEtat === 'partiel' ? tr('v4ns.partielCourt') : coEtat !== 'lu' ? null : meilleur ? meilleur.nom : coListe.length === 1 ? coListe[0].nom : tr('stq.egalite');
+  const coSous = coEtat === 'partiel' ? '' : Co === null ? tr('stq.pasLu') : coEtat === 'vide' ? tr('stq.aucune') : meilleur ? tr('stq.ventes', { n: meilleur.n }) : coListe.length > 1 ? tr('stq.egaliteDit') : '';
   const coCinq = cinqEtAutres(coListe, true);
 
   const lignesFeuille = feuille === 'comptes' ? coListe.map((c) => ({ cle: c.k, titre: c.nom, sous: [c.site, eur(c.eur)].filter(Boolean).join(' · '), valeur: tr('stq.ventes', { n: c.n }), n: c.n }))
     : feuille === 'rapides' ? (s.rapidesTout || rListe).map((g) => ({ cle: g.k, titre: majuscules(g.titre || g.k), sous: tr('stq.datees', { k: g.nDelai, n: g.nDelai }), valeur: joursTxt(g.mediane), n: g.nDelai }))
-      : feuille === 'sites' ? siListe.map((x) => ({ cle: x.k, titre: x.k, sous: x.part != null ? nombre(x.part, { maximumFractionDigits: 1 }) + ' %' : '', valeur: x.eur == null ? '—' : eur(x.eur), n: x.n || 0 }))
+      : feuille === 'sites' ? siListe.map((x) => ({ cle: x.k, titre: x.k, sous: !siPartiel && x.part != null ? nombre(x.part, { maximumFractionDigits: 1 }) + ' %' : '', valeur: !Number.isFinite(x.eur) ? '—' : eur(x.eur), n: x.n || 0 }))
         : [];
 
   return (
@@ -203,16 +206,16 @@ export function StatsQuestions({ S }) {
       </Question>
 
       {montrerSites ? (
-        <Question k="sites" question={tr('stq.q.sites')} reponse={siListe.length ? siListe[0].k : null}
-          sous={siListe.length && siListe[0].part != null ? tr('stq.part', { p: nombre(siListe[0].part, { maximumFractionDigits: 0 }) }) : ''}
-          etat={Si === undefined ? 'lecture' : Si === null ? 'passu' : Si.partiel ? 'partiel' : 'lu'} onClick={siListe.length ? () => setFeuille('sites') : null}>
-          {siListe.slice(0, 5).map((x, i) => <Rang key={x.k} k={x.k} nom={x.k} logo={LOGO[x.k] || null} valeur={x.eur == null ? '—' : eur(x.eur)} part={((x.eur || 0) / siMax) * 100} on={i === 0}
+        <Question k="sites" question={tr('stq.q.sites')} reponse={siPartiel ? tr('v4ns.partielCourt') : exAequo ? tr('stq.egalite') : premierSite ? siListe[0].k : null}
+          sous={premierSite && siListe[0].part != null ? tr('stq.part', { p: nombre(siListe[0].part, { maximumFractionDigits: 0 }) }) : ''}
+          etat={Si === undefined ? 'lecture' : Si === null ? 'passu' : siPartiel ? 'partiel' : 'lu'} onClick={siListe.length ? () => setFeuille('sites') : null}>
+          {siListe.slice(0, 5).map((x, i) => <Rang key={x.k} k={x.k} nom={x.k} logo={LOGO[x.k] || null} valeur={!Number.isFinite(x.eur) ? '—' : eur(x.eur)} part={((x.eur || 0) / siMax) * 100} on={premierSite && i === 0}
             attrs={{ 'data-stq-rang-v': x.eur == null ? '' : cents(x.eur), 'data-stq-rang-n': x.n == null ? '' : String(x.n) }}/>)}
         </Question>
       ) : null}
 
       <Question k="comptes" question={tr('stq.q.comptes')} reponse={coRep} sous={coSous} etat={coEtat} onClick={coListe.length ? () => setFeuille('comptes') : null}>
-        {coEtat === 'lu' ? <>
+        {coListe.length > 0 ? <>
           {coCinq.tete.map((c) => <Rang key={c.k} k={c.k} nom={c.nom} valeur={tr('stq.ventes', { n: c.n })} part={(c.n / coMax) * 100} on={!!meilleur && c.k === meilleur.k}
             attrs={{ 'data-stq-rang-v': cents(c.eur), 'data-stq-rang-n': String(c.n) }}/>)}
           {coCinq.autres ? <Rang k="autres" nom={tr('stq.autres', { n: coCinq.autres.nb })} valeur={tr('stq.ventes', { n: coCinq.autres.n })} part={(coCinq.autres.n / coMax) * 100}

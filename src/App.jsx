@@ -36336,11 +36336,17 @@ function AppCoeur() {
   const rendreVestiaire=(t)=>(t==='achats' && !baseKO ? <AchatsVestiaire/> :
     <section className="vrm-market-space" aria-label="Vestiaire" data-tache-vestiaire={t} style={{padding:'12px 16px 16px',display:'flex',flexDirection:'column',alignItems:'stretch',gap:t==='annonces'?12:18}}>
       {t==='messages' && <TeteSite site="vestiaire" section="messages"/>}
-      {/* (11 déc., vestiaire-tout) Le compte Vestiaire en entier, en tête de l'écran Vestiaire (Ventes et Messages). */}
-      {!baseKO && (t==='ventes'||t==='messages') ? <Suspense fallback={null}><CompteVestiaireLazy onNav={(x,quoi)=>{ setTab(x); if(x==='ventes'&&quoi) choisirOngletColis(quoi); }}/></Suspense> : null}
+      {!baseKO && t==='ventes' && <>
+        <VentesVestiaire comptes={vintedAccounts} onglet={ongletColis}/>
+        <details className="vrm-vc-detail">
+          <summary>Compte et réglages Vestiaire</summary>
+          <Suspense fallback={null}><CompteVestiaireLazy onNav={(x,quoi)=>{ setTab(x); if(x==='ventes'&&quoi) choisirOngletColis(quoi); }}/></Suspense>
+        </details>
+      </>}
+      {!baseKO && t==='messages' && <Suspense fallback={null}><CompteVestiaireLazy onNav={(x,quoi)=>{ setTab(x); if(x==='ventes'&&quoi) choisirOngletColis(quoi); }}/></Suspense>}
       <ExtVestiaireCompte/>
       {baseKO ? <LignePanne>Je n'ai pas pu lire tes données — rien n'est perdu, c'est la lecture qui a échoué.</LignePanne>
-        : t==='ventes' ? <><CarteStatsApp page="vestiaire" aide className="vrm-fu-ecran" ici="cat_ventes" onNav={setTab} sel={{ site: 'vestiaire', compte: null, periode: null }}/><VentesVestiaire comptes={vintedAccounts}/></>
+        : t==='ventes' ? null
         : t==='annonces' ? <>
             {/* (14 nov.) « Publier sur Vestiaire » : le « + » de la barre de la liste (Vestiaire.jsx). */}
             <LigneLiaison site="Vestiaire"/>

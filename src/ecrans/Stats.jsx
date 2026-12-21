@@ -1995,6 +1995,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   // « Vendu » est un minimum et le dit — comme Ma journée (§5).
   const ncPeriode = nonCompteesDe(liveStats && liveStats.venduNonComptees, b.de, b.a);
   const partielVendu = manque.length > 0 || ncPeriode.length > 0;
+  const comparaisonIncomplete = partielVendu || nonCompteesDe(liveStats && liveStats.venduNonComptees, b.prevDe, b.prevCoupe).length > 0;
   const V = React.useMemo(() => venduPeriode(vendu, b), [vendu, b]);
   // Bénéfice : les jours publiés compris dans la période (jusqu'à demain minuit).
   const B = React.useMemo(() => benef ? beneficeDesJours(benef.jours, new Date(b.de), new Date(b.a)) : null, [benef, b]);
@@ -2182,8 +2183,8 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   const tVendu = V == null
     ? tuile('vendu', 'Vendu', '—', vendu === null ? 'ventes pas pu être lues' : 'je lis tes ventes…', { 'data-sv-etat': vendu === null ? 'passu' : 'encours' })
     : tuile('vendu', 'Vendu', `${partielVendu ? 'au moins ' : ''}${fmt(V.eur)}`,
-      <>{V.ecart != null && !partielVendu ? <EcartPuce ecart={ecartSur(V.eur, V.prec.eur)} versQui={nomPrec} attrs={{ title: `Comparé à ${nomPrec}${auMemePoint ? ', au même jour' : ''} : ${fmt(V.prec.eur)}`, 'data-pano-ecart-de': 'vendu' }}/> : null}{pl(V.n, 'vente')}{manque.length ? tr('stats.sans', { x: String(manque.join(', ')) }) : ''}{ncPeriode.length ? tr('stats.nonComptees', { n: String(ncPeriode.length) }) : ''}</>,
-      { 'data-sv-etat': 'lu', 'data-sv-n': V.n, 'data-sv-eur': cents(V.eur), 'data-sv-prec': cents(V.prec.eur), 'data-sv-ecart': V.ecart == null ? '' : V.ecart, 'data-sv-partiel': partielVendu ? '1' : '0', 'data-sv-non-comptees': ncPeriode.length || undefined }, ncPeriode.length ? `Pas dans ce montant : ${phraseNonComptees(ncPeriode)}` : undefined);
+      <>{V.ecart != null && !comparaisonIncomplete ? <EcartPuce ecart={ecartSur(V.eur, V.prec.eur)} versQui={nomPrec} attrs={{ title: `Comparé à ${nomPrec}${auMemePoint ? ', au même jour' : ''} : ${fmt(V.prec.eur)}`, 'data-pano-ecart-de': 'vendu' }}/> : null}{pl(V.n, 'vente')}{manque.length ? tr('stats.sans', { x: String(manque.join(', ')) }) : ''}{ncPeriode.length ? tr('stats.nonComptees', { n: String(ncPeriode.length) }) : ''}</>,
+      { 'data-sv-etat': 'lu', 'data-sv-n': V.n, 'data-sv-eur': cents(V.eur), 'data-sv-prec': cents(V.prec.eur), 'data-sv-ecart': comparaisonIncomplete || V.ecart == null ? '' : V.ecart, 'data-sv-partiel': partielVendu ? '1' : '0', 'data-sv-non-comptees': ncPeriode.length || undefined }, ncPeriode.length ? `Pas dans ce montant : ${phraseNonComptees(ncPeriode)}` : undefined);
   // (7 nov., demande de Julien) LE CA DEPUIS LE DÉBUT : la MÊME source que « Vendu »
   // (`ventesFaites`, date de vente, toutes plateformes, comptes sélectionnés), sans borne
   // de date. Un site pas lu ou une vente dont l'argent ne se lit pas ⇒ « au moins » (§5) ;
@@ -2282,7 +2283,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
     //   mois et année : `chiffreBenefice(BP)`) ; Marge = `margeConnue` ; Délai = `Dl` ; ce qui part vite = `classerSansConclureTropVite`
     //   par modèle ; Où = `repartition` ; Par compte = `comptes` et `compteQuiVendLeMieux` (au nombre de ventes, la règle du 9 nov.).
     const vendu4 = vendu === undefined ? undefined : V == null ? null
-      : { eur: V.eur, n: V.n, ecart: V.ecart == null ? null : ecartSur(V.eur, V.prec.eur), partiel: partielVendu, nomPrec };
+      : { eur: V.eur, n: V.n, ecart: comparaisonIncomplete || V.ecart == null ? null : ecartSur(V.eur, V.prec.eur), partiel: partielVendu, nomPrec };
     const batons4 = (() => {
       if (vendu === undefined) return undefined;
       const grain = b.type === 'semaine' ? 'semaine' : 'mois';
@@ -2308,7 +2309,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
     const rapides4 = C4 ? (C4.classes || []).map(versRapide) : !lignes ? (releve ? undefined : null) : extras === undefined ? undefined : null;
     const comptes4 = vendu === undefined ? undefined : !Array.isArray(comptes) ? null
       : { liste: comptes.map((c) => ({ k: c.k, nom: c.nom, site: c.site || '', n: c.n, eur: c.eur })), meilleur: meilleurCompte };
-    return <>{porteMesChiffres}<StatsQuestions S={{ ...v4, mesChiffres: () => setMesChiffres(true), periode: b.type, eur: (x) => (Math.abs(x) >= 100 ? fmt(Math.round(x)).replace(/[,.]00(?=\D*$)/, '') : fmt(x)),
+    return <>{porteMesChiffres}<StatsQuestions S={{ ...v4, mesChiffres: () => setMesChiffres(true), periode: b.type, eur: (x) => fmt(x),
       vendu: vendu4, batons: batons4, benefice: benef4, marge: marge4, delai: delai4, rapides: rapides4, rapidesTout: C4tout ? (C4tout.classes || []).map(versRapide) : null,
       sites: repartition, comptes: comptes4 }}/></>;
   }
