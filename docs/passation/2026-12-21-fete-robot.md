@@ -12,10 +12,12 @@ autour de l'écran. Et après exploser tu vois en confetti. » C'est son « oui 
   maintenant) et rien d'ancien n'est fêté ; une vente fêtée est rangée dès le départ de la fête (ni rechargement ni autre
   appareil ne la rejoue). Réglage `vrm_fete_ventes` (`{ actif }`, synchronisé, allumé par défaut) : Paramètres → Apparence →
   « Fête du robot » ; éteint, les ventes sont rangées sans fête.
-- `src/ecrans/FeteVente.jsx` + `src/robot/fete.css` : le robot (dessin de l'extension, `Robot`, jamais redessiné) fait un tour le
-  long du bord (ressort critique ω = 5, 1,4 s, penché dans les virages), puis éclate en confettis sur un canvas (neutres,
-  ardoise, un peu de sapin) avec « +N ventes » ; ≈ 2,2 s sortie comprise. `pointer-events: none` ; toucher, molette, touche,
-  navigation ⇒ fondu immédiat (140 ms). Mouvement réduit : le robot « bien » immobile + l'étiquette, 1,5 s.
+- `src/ecrans/FeteVente.jsx` + `src/robot/fete.css` : le robot (dessin de l'extension, `Robot`, jamais redessiné) sur un disque de
+  porcelaine de 64 px (80 à l'ordinateur) fait un tour le long du bord (ressort critique ω = 3,2, 1,25 s, penché et un peu
+  écrasé-étiré dans les virages, sous l'encoche), un petit saut (0,24 s), puis éclate en 130 à 160 confettis sur un canvas
+  (carrés, bandes, points ; encre, ardoise, gris — AUCUN vert, réservé à une hausse ; gravité, air, rotation et bascule) qui
+  couvrent la moitié haute, avec la tuile « +N ventes » sous le point d'éclat ; fini vers 2,2 s. `pointer-events: none` ; toucher,
+  molette, touche, navigation ⇒ fondu immédiat (140 ms). Mouvement réduit : le robot « bien » immobile + la tuile, 1,5 s.
 - La feuille « Nouvelle vente » (Vestiaire) attend que la fête ait décidé (`__vrmFeteDecidee`, ~10 s au plus) et qu'elle soit
   finie (`[data-fete-vente]`) : la fête, puis la feuille ; une vente déjà montrée par la feuille n'est pas fêtée.
 - `scripts/audit-robot-conseiller.cjs` permet `src/ecrans/FeteVente.jsx` (ce fichier seul).
@@ -23,4 +25,5 @@ autour de l'écran. Et après exploser tu vois en confetti. » C'est son « oui 
 ## Preuve
 `scripts/bancs/fete-vente.cjs` (CI, part 3) : N une fête pour deux ventes prouvées, jouée une fois, mémo écrit ; R rechargement
 puis autre appareil ⇒ rien ; U conversation / vente sans transaction ⇒ rien ; M mouvement réduit ; F premier lancement ⇒ rien,
-mémo né. Règles sous 7 mutations à chaque passage. `SHOTS=dossier` rend une planche d'images de la fête.
+mémo né ; l'éclat lu sur le canvas (pièces peintes, aucun pixel vert, étendue). Règles sous 7 mutations à chaque passage.
+`VIDEO=dossier CAS=V` filme la fête (recordVideo, recadrée, .webm et .mp4). `SHOTS=dossier` rend une planche d'images de la fête.
