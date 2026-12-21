@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'a-envoyer-pas-su': {
+    en: ['To send: never 0 without reading', 'An unread account: “at least”, named.'],
+    es: ['Por enviar: nunca 0 sin leer', 'Una cuenta sin leer: «al menos», nombrada.'],
+    it: ['Da spedire: mai 0 senza lettura', 'Un account non letto: «almeno», nominato.'],
+    de: ['Zu versenden: nie 0 ohne Lesen', 'Ein ungelesenes Konto: „mindestens“, benannt.'],
+  },
   'groupes-un-seul-endroit': {
     en: ['Groups: all in the Groups tab', 'The map keeps the choice of group shown.'],
     es: ['Grupos: todo en la pestaña Grupos', 'El mapa conserva la elección del grupo mostrado.'],

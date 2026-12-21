@@ -25,6 +25,7 @@
 // `hors` = le chiffre n'a pas de sens pour cette sélection (« — », et la
 // feuille ne le propose pas). Exécuté par scripts/audit-carte-chiffres.cjs.
 
+import { aposterPartiel, nomsManqueVinted } from '../colisCouverture.js';
 import { aVenirPour } from '../argentAVenir.js';
 import { dateLocale } from '../formatsDate.js';   // (9 nov., vitesse) un format créé une fois
 
@@ -449,9 +450,12 @@ export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date
     // ou Ventes · Vinted (`vrm_colis_aposter`). Mesuré : l'app rouverte sur Ventes · Tous disait
     // « À envoyer — pas lu » au-dessus de 11 ventes « À envoyer ». Absente, ou de plus de 12 h (la
     // règle du badge de Colis : le même nombre ou rien), la case dit le geste (« ouvre Colis »).
+    // (21 déc., aposter-pas-su) Aucune vente Vinted lue (`vinted: null`, `total: null`) : « — », la raison dite — jamais 0.
+    if (pub && pub.vinted === null && publicationColisFraiche(pub, maintenant) && (site === 'toutes' || site === 'vinted')) return vide('ventesPasLues', { manque: nomsManqueVinted(pub).length ? nomsManqueVinted(pub) : [NOM_SITE.vinted] });
     if (!pub || !Number.isFinite(pub.total) || !publicationColisFraiche(pub, maintenant)) return vide('colis');
+    if (site === 'vinted' && Number.isFinite(pub.vinted) && aposterPartiel(pub, 'vinted')) return { valeur: pub.vinted, partiel: true, manque: nomsManqueVinted(pub), hors: '', p: null, raison: '' };
     if (site === 'toutes') {
-      const manque = ['ebay', 'leboncoin', 'vestiaire'].filter((k) => pub[k] === null).map((k) => NOM_SITE[k]);
+      const manque = [...['ebay', 'leboncoin', 'vestiaire'].filter((k) => pub[k] === null).map((k) => NOM_SITE[k]), ...nomsManqueVinted(pub)];
       if (manque.length && !(pub.total > 0)) return vide('partiel', { manque });
       return { valeur: pub.total, partiel: manque.length > 0, manque, hors: '', p: null, raison: '' };
     }

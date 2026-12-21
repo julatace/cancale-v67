@@ -10,6 +10,7 @@
 //   favoris   Vinted : `vrm_favoris_nouveaux.n` (Ma journée, `useNouveauxFavoris` : annonces aimées depuis hier), < 12 h.
 //   republier Vinted : `vrm_republier_proposees.n` (Ma journée, LA règle `quoiRepublier`), < 12 h.
 import { publicationColisFraiche } from '../design/carteChiffres.js';
+import { manqueVinted } from '../colisCouverture.js';
 
 const RETIRER_MAX_MS = 12 * 3600000;
 const nb = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : v === undefined ? undefined : null);
@@ -60,10 +61,14 @@ export const clesPasSu = (cles, n) => cles.filter((cle) => chiffreCase(cle, n[cl
 //   annonces  `liveStats.annAConfirmer.length` (les annonces dont la lecture du dressing a plus de 24 h, <enligne-regle>) ⇒ « 2 à confirmer ».
 // Rien quand on ne sait pas, rien quand c'est 0 (une ligne vide ne dit rien) ; jamais recalculée ici. Vinted seul (ces deux valeurs
 // sont celles des comptes Vinted).
-export function infosEspace(site, { ventesJour, aConfirmer } = {}) {
+// (21 déc., aposter-pas-su) `aposter` : la publication de Colis — un compte Vinted dont les ventes n'ont pas été lues ⇒ la case
+// Ventes dit « Au moins · <compte> pas lu » (`auMoins`), avant toute autre ligne : un total partiel ne se présente pas complet (§5).
+export function infosEspace(site, { ventesJour, aConfirmer, aposter } = {}) {
   const out = {};
   if (site !== 'vinted') return out;
-  if (Number.isFinite(ventesJour) && ventesJour > 0) out.ventes = { cle: 'esc.i.aujourdhui', n: Math.floor(ventesJour) };
+  const manque = manqueVinted(aposter);
+  if (manque.length && aposter && Number.isFinite(aposter.vinted) && publicationColisFraiche(aposter)) out.ventes = manque.length === 1 && manque[0].nom ? { cle: 'esc.i.auMoinsUn', n: 1, vars: { nom: manque[0].nom }, auMoins: true } : { cle: 'esc.i.auMoinsN', n: manque.length, auMoins: true };
+  else if (Number.isFinite(ventesJour) && ventesJour > 0) out.ventes = { cle: 'esc.i.aujourdhui', n: Math.floor(ventesJour) };
   if (Number.isFinite(aConfirmer) && aConfirmer > 0) out.annonces = { cle: 'esc.i.aConfirmer', n: Math.floor(aConfirmer) };
   return out;
 }
