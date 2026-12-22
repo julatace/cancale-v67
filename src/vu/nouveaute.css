@@ -19,6 +19,12 @@ html body [data-vrm-nouveau="fort"] { background-color: var(--vrm-nouveau-teinte
 .vrm-nouveau-diode { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--n-accent, #3D4B5B); flex: none; }
 .vrm-nouveau.is-fort .vrm-nouveau-diode { animation: vrm-nouveau-diode 1.1s ease-in-out 2; }
 
+/* Une rangée de conversation est serrée (pseudo, compte, heure sur UNE ligne) : la diode seule, le mot reste dit au lecteur d'écran
+   (la teinte de la rangée dit déjà « nouveau ») — jamais un pseudo coupé en « achete… » à cause du mot. */
+.vrm-kr-1 .vrm-nouveau:not(.is-fort), .v2m-l1 .vrm-nouveau:not(.is-fort) { gap: 0; margin-right: 7px; }
+.vrm-kr-1 .vrm-nouveau:not(.is-fort) .vrm-nouveau-mot, .v2m-l1 .vrm-nouveau:not(.is-fort) .vrm-nouveau-mot {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+
 /* Le menu et la barre : le nombre de nouveautés, discret (diode + chiffre à l'accent, sans fond). */
 .vrm-nav-nouveaux { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; font-size: 11px; font-weight: 650;
   font-variant-numeric: tabular-nums; color: var(--n-accent, #3D4B5B); vertical-align: 1px; }

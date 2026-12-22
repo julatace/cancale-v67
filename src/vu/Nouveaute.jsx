@@ -125,7 +125,7 @@ export function MarqueNouveau({ genre, id, t, forte, hote, className = '' }) {
     h.setAttribute('data-vrm-nouveau', phase === 'vu' ? 'vu' : (fort ? 'fort' : '1'));
     const toucher = () => marquerOuvert(genre, sid, tm);
     h.addEventListener('click', toucher);
-    return () => { h.removeEventListener('click', toucher); if (phase === 'vu') h.removeAttribute('data-vrm-nouveau'); };
+    return () => { h.removeEventListener('click', toucher); h.removeAttribute('data-vrm-nouveau'); };   // remis aussitôt par l'effet suivant (même image)
   }, [phase, fort, hote, genre, sid, tm]);
   // Vue ≥ 1 s à l'écran (page visible) ⇒ notée ; puis le fondu. (21 déc.) Pas pendant l'arrivée d'un bordereau (« moment 8 »,
   // src/colis/ArriveeBordereau.jsx, `retenirVu`) : c'est la scène qui la note vue après sa pose.
@@ -153,7 +153,7 @@ export function MarqueNouveau({ genre, id, t, forte, hote, className = '' }) {
   return (
     <span ref={ref} className={'vrm-nouveau' + (fort ? ' is-fort' : '') + (phase === 'vu' ? ' is-vu' : '') + (className ? ' ' + className : '')}
       data-nouveau={genre} data-nouveau-id={sid} data-nouveau-phase={phase}>
-      <span className="vrm-nouveau-diode" aria-hidden="true"/>{tr('vu.nouveau')}
+      <span className="vrm-nouveau-diode" aria-hidden="true"/><span className="vrm-nouveau-mot">{tr('vu.nouveau')}</span>
     </span>
   );
 }

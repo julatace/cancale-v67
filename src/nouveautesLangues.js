@@ -108,6 +108,24 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Etichetta acquisita: arriva sotto i tuoi occhi', 'Dall’e-mail a «Da spedire», evidenziata.'],
     de: ['Etikett erfasst: es landet vor deinen Augen', 'Von der E-Mail zu „Zu versenden“, hervorgehoben.'],
   },
+  'achats-sans-confirmer-vieux': {
+    en: ['Purchases: no more old “to confirm”', 'Received long ago: probably completed.'],
+    es: ['Compras: no más «por confirmar» antiguos', 'Recibidas hace tiempo: probablemente finalizadas.'],
+    it: ['Acquisti: niente più vecchi «da confermare»', 'Ricevuti da tempo: probabilmente completati.'],
+    de: ['Käufe: keine alten „zu bestätigen“ mehr', 'Längst erhalten: wahrscheinlich abgeschlossen.'],
+  },
+  'achats-kops-une-liste': {
+    en: ['Purchases: Kops in the Vinted list', 'Marked “via Kops”, with a filter for them alone.'],
+    es: ['Compras: Kops en la lista de Vinted', 'Marcadas «vía Kops», con un filtro solo para ellas.'],
+    it: ['Acquisti: Kops nella lista Vinted', 'Segnati «via Kops», con un filtro solo per loro.'],
+    de: ['Käufe: Kops in der Vinted-Liste', 'Mit „über Kops“ markiert, eigener Filter dafür.'],
+  },
+  'achats-nouveaux-surbrillance': {
+    en: ['Purchases: new ones highlighted', 'Marked “New” until you have seen them.'],
+    es: ['Compras: las nuevas resaltadas', 'Marcadas «Nuevo» hasta que las veas.'],
+    it: ['Acquisti: i nuovi in evidenza', 'Segnati «Nuovo» finché non li hai visti.'],
+    de: ['Käufe: neue hervorgehoben', 'Als „Neu“ markiert, bis du sie gesehen hast.'],
+  },
   'captes-en-surbrillance': {
     en: ['New items highlighted', 'What arrives stays highlighted until you see it.'],
     es: ['Lo nuevo resaltado', 'Lo que llega queda resaltado hasta que lo veas.'],

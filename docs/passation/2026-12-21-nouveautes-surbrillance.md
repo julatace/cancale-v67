@@ -36,12 +36,14 @@ dans la barre du bas seulement quand aucun autre badge n'y est).
 
 ## Écrans branchés
 Ventes (à envoyer, en route ; nombre au menu) · Annonces (rangées et cartes ; nombre) · E-mails (forte ; nombre, première
-page) · Messages Vinted (deux rangées), Leboncoin, Vestiaire, eBay (questions, messages) · Favoris (personnes) · Colis à
-retirer (forte, cartes et rangées longues ; nombre sur Achats ; remplace le point local `n-rp-point-neuf`, lu par le lecteur
-d'écran) · Leboncoin (ventes) · Vestiaire (annonces) · eBay (ventes).
+page) · Messages : la liste des fils de toutes les plateformes (`src/ecrans/FilsTous.jsx`, identité `vinted:{compte}:{conv}`, temps
+= dernier message du fil ; nombre) et les rangées Vinted de Comptabilite (même identité), Leboncoin, Vestiaire, eBay (questions,
+messages) · Favoris (personnes) · Colis à retirer (forte) : les rangées « À retirer » d'Achats (`src/natif/ecrans/AchatsV3.jsx`
+`RangeeCode`) et la liste des points (`src/natif/RetraitsPoints.jsx`, remplace le point local `n-rp-point-neuf`) — même identité
+(le colis), nombre sur Achats · Leboncoin (ventes) · Vestiaire (annonces) · eBay (ventes).
 
 ## Pas branché, et pourquoi
-- **Achats** : la branche `claude/numeros-achats-21dec` a son propre registre (`src/achats/achatsNouveaux.js`, local à
+- **Achats (les achats eux-mêmes)** : la branche `claude/numeros-achats-21dec` a son propre registre (`src/achats/achatsNouveaux.js`, local à
   l'appareil, un achat SANS date s'allume). À la fusion : remplacer par `useNouveautes('achats', …)` + `<MarqueNouveau genre="achats">`
   (garder `data-av-nouveau`) ; noter qu'ici « sans date ⇒ pas su ⇒ rien ».
 - **Retours et litiges** : le modèle (`src/retoursLitigesCas.js`) ne porte aucun temps de capture ⇒ « pas su » ⇒ rien. Il faut
