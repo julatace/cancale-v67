@@ -31,6 +31,7 @@ export default {
   "outil.err.lecture": "VRM injoignable : réessai seul.",
   "outil.err.onglet": "Onglet refusé : relance « Tout lire ».",
   "outil.err.chemins": "Menu pas trouvé : ouvre ses Achats sur {o}.",
+  "outil.err.forme": "Pages de {o} pas reconnues : rien n’est rangé, VRM s’adaptera.",
   "outil.err.refuse": "Autorise {o} : panneau VRM → Paramètres.",
   "outil.aVerifier": { one: "{n} e-mail à vérifier, rien relié", other: "{n} e-mails à vérifier, rien relié" },
   "outil.ouvrir": "Ouvrir {o}",

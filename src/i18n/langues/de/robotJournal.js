@@ -241,6 +241,7 @@ export default {
   "rj.w.ebay": "eBay",
   "rj.w.kops": "Kops",
   "rj.w.vtools": "V-Tools",
+  "rj.w.souk": "Souk",
   "rj.mg.envoye": "Nachricht gesendet: Das Gespräch hatte noch nicht begonnen.",
   "rj.mg.engagee": "Nachricht nicht gesendet: Ihr hattet schon geschrieben.",
   "rj.mg.passu": "Nachricht nicht gesendet: Ich weiß nicht, ob ihr schon geschrieben hattet.",

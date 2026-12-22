@@ -269,11 +269,11 @@ async function jugerNavigateur(ext) {
 }
 
 const MUTATIONS = [
-  ['page : « commandes » pas un achat', 'ext', 'tiers-forme.js', 'const RE_CTX_ACHAT = /purchas|achat|bought|commande/i;', 'const RE_CTX_ACHAT = /purchas|achat|bought/i;', false],
+  ['page : « commandes » pas un achat', 'ext', 'tiers-forme.js', 'const RE_CTX_ACHAT = /purchas|achat|bought|buying|commande/i;', 'const RE_CTX_ACHAT = /purchas|achat|bought|buying/i;', false],
   ['fond : ligne de suivi commune à tous les appareils', 'ext', 'background.js', "id: `harvest_${owner}_tiers_suivi_${dev}`", "id: `harvest_${owner}_tiers_suivi`", false],
-  ['fond : UN tour partagé par les deux outils', 'ext', 'background.js', "const tiersTourDe = (code) => TIERS_TOURS[code === 't2' ? 't2' : 't3'];", 'const tiersTourDe = (code) => TIERS_TOURS.t3;', false],
+  ['fond : UN tour partagé par les deux outils', 'ext', 'background.js', "const tiersTourDe = (code) => TIERS_TOURS[tiersCodeTour(code)];", 'const tiersTourDe = (code) => TIERS_TOURS.t3;', false],
   ['requêtes : « Tout lire » VTools ouvre un onglet', 'ext', 'background.js', "  void o; await tiersPilotageArreter(); noterDiag('tiers_pilotage_refuse');\n  return { ok: false, code: 'requetes' };", '  return tiersLancerAvant(o);', false],
-  ['requêtes : pas de carte V-Tools sur l’icône', 'ext', 'background.js', "popup: manque ? 'tiers.html?outil=' + (outil === 'vtools' ? 'vtools' : 'kops') : ''", "popup: manque ? 'tiers.html?outil=kops' : ''", true],
+  ['requêtes : pas de carte V-Tools sur l’icône', 'ext', 'background.js', "popup: manque ? 'tiers.html?outil=' + o + (offre ? '&offre=non' : '') : ''", "popup: manque ? 'tiers.html?outil=kops' : ''", true],
   ['requêtes : totaux pas dits sur la page', 'ext', 'background.js', "  try { chrome.tabs.sendMessage(tabId, { from: 'vrm-bilan-fond', action: 'totaux', source: code, totaux }", "  try { void 0; ({ from: 'vrm-bilan-fond', action: 'totaux', source: code, totaux }", true],
   ['app : e-mail relié malgré deux achats', 'src', 'achatsTiersEmails.js', "  const un = (m, v) => { const s = v ? m.get(v) : null; return !s ? '' : s.size === 1 ? [...s][0] : null; };", "  const un = (m, v) => { const s = v ? m.get(v) : null; return !s ? '' : [...s][0]; };", false],
   ['app : e-mail de vente relié', 'src', 'achatsTiersEmails.js', "    if (e.sortant) { ambigus.push({ id: e.id, raison: 'vente' }); continue; }", '', false],

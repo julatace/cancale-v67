@@ -229,14 +229,18 @@ export function passagesEtDeparts(subs, { exclusClients = new Set(), maintenant 
 // « au moins » (§5 : un total partiel ne se présente jamais comme complet). Les comptes vendeurs
 // de plus (Solo) ne sont pas dans la base de façon sûre : hors du total, et dit.
 export function revenusDeLaBase(aboVendeurs, prix) {
-  if (!Array.isArray(aboVendeurs) || !prix || !Number.isFinite(Number(prix.solo)) || !Number.isFinite(Number(prix.pro))) return null;
+  // (22 déc.) Les offres vendues : Extension (10 €) et Tout VRM (20 €) — `prix` : { extension, pro } en centimes. Un ancien
+  // abonnement `solo` (l'offre à 15 €, plus vendue) n'a plus de prix dans le code : compté seulement si l'appelant le donne,
+  // sinon « plan pas su » (le total se dit « au moins », jamais deviné).
+  const PLANS = ['extension', 'pro', 'solo'].filter((k) => prix && prix[k] != null && Number.isFinite(Number(prix[k])));
+  if (!Array.isArray(aboVendeurs) || !PLANS.includes('pro')) return null;
   let mensuel = 0, abonnements = 0, sansPlan = 0, modeTest = 0;
-  const parPlan = { solo: 0, pro: 0 };
+  const parPlan = { extension: 0, solo: 0, pro: 0 };
   for (const a of aboVendeurs) {
     if (!STATUTS_PAYES.has(String(a.statut))) continue;
     if (a.mode_test === true) { modeTest += 1; continue; }   // un abonnement de test n'est pas de l'argent
     const plan = String(a.plan || '');
-    if (plan === 'solo' || plan === 'pro') { mensuel += Number(prix[plan]); abonnements += 1; parPlan[plan] += 1; } else sansPlan += 1;
+    if (PLANS.includes(plan)) { mensuel += Number(prix[plan]); abonnements += 1; parPlan[plan] += 1; } else sansPlan += 1;
   }
   return { etat: 'base', mensuelCentimes: Math.round(mensuel), devise: 'eur', abonnements, sansPlan, modeTest, parPlan, auMoins: true };
 }

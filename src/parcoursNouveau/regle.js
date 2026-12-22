@@ -32,7 +32,9 @@ import { mobileIci, estOrionIci, navigateurIci, installerExtensionIci } from '..
 import { methodeDe } from '../etiquetage/methode.js';
 
 export const CLE_PARCOURS_NOUVEAU = 'vrm_parcours_nouveau';
-export const ETAPES_NOUVEAU = Object.freeze(['plateformes', 'extension', 'comptes', 'etiquetage', 'historique', 'pret']);
+export const ETAPES_NOUVEAU = Object.freeze(['plateformes', 'offre', 'extension', 'comptes', 'etiquetage', 'historique', 'pret']);
+// (21 déc., premier lancement) Les offres qu'il peut choisir à l'étape « offre » (api/_lib/plan-offres.js `OFFRES_VENDUES`).
+export const OFFRES_PARCOURS = Object.freeze(['gratuit', 'extension', 'pro']);
 // Les étapes du parcours du 15 nov. (huit) : une position rangée avant le 20 nov. reprend à la page qui la remplace.
 export const ANCIENNES_ETAPES = Object.freeze({ bienvenue: 'plateformes', numeros: 'etiquetage', journee: 'pret', abonnement: 'pret' });
 const etapeLue = (e) => (ETAPES_NOUVEAU.includes(e) ? e : (ANCIENNES_ETAPES[e] || null));
@@ -46,17 +48,20 @@ export function lireParcoursNouveau(v) {
   const etape = etapeLue(v.etape) || 'plateformes';
   const vues = Array.isArray(v.vues) ? ETAPES_NOUVEAU.filter((e) => v.vues.some((x) => etapeLue(x) === e)) : [];
   const date = (x) => (typeof x === 'string' && Number.isFinite(Date.parse(x)) ? x : null);
-  return { etape, vues, fini: v.fini === true, finiLe: date(v.finiLe), plusTard: date(v.plusTard), at: date(v.at) };
+  return { etape, vues, fini: v.fini === true, finiLe: date(v.finiLe), plusTard: date(v.plusTard), at: date(v.at), offre: OFFRES_PARCOURS.includes(v.offre) ? v.offre : null };
 }
 
 // Ce qu'on range quand il avance, recule, met de côté ou finit. Rien d'autre n'est écrit.
-export function positionApres(avant, geste, { etape = null, maintenant = Date.now() } = {}) {
-  const p = lireParcoursNouveau(avant) || { etape: 'plateformes', vues: [], fini: false, finiLe: null, plusTard: null, at: null };
+export function positionApres(avant, geste, { etape = null, offre = null, maintenant = Date.now() } = {}) {
+  const p = lireParcoursNouveau(avant) || { etape: 'plateformes', vues: [], fini: false, finiLe: null, plusTard: null, at: null, offre: null };
   const at = new Date(maintenant).toISOString();
   const cible = ETAPES_NOUVEAU.includes(etape) ? etape : p.etape;
   const vues = [...new Set([...p.vues, p.etape])].filter((e) => ETAPES_NOUVEAU.includes(e));
   if (geste === 'fin') return { etape: 'pret', vues: ETAPES_NOUVEAU.slice(), fini: true, finiLe: at, plusTard: null, at };
   if (geste === 'plusTard') return { ...p, vues, plusTard: at, at };
+  // (21 déc., premier lancement) SON choix d'offre : seulement une offre vendue ; il ne coche rien (l'étape se juge sur le
+  // serveur, `etatOffre`). Une offre inconnue n'écrit rien de neuf.
+  if (geste === 'offre') return { ...p, vues, offre: OFFRES_PARCOURS.includes(offre) ? offre : p.offre, plusTard: null, at };
   return { ...p, etape: cible, vues, plusTard: null, at };
 }
 
@@ -114,7 +119,8 @@ const etatSur = (x) => (x && ETATS_ETAPE.includes(x.etat) ? x.etat : 'passu');
 //   session (bool) · plateformes (lu : objet ou null ; `undefined` = pas encore lu) ·
 //   arrivee (etatParcours, ou undefined) · numerotation (réglage brut ; `undefined` = pas lu) ·
 //   imports ({ uid: état|null } de lireImportDepart ; `null` pas su ; `undefined` en cours) ·
-//   abonnement (etatAbonnement(…) ; `{etat:'chargement'}` en cours) · route ({cle}).
+//   abonnement (etatAbonnement(…) ; `{etat:'chargement'}` en cours) · route ({cle}) ·
+//   (21 déc.) offreServeur (la réponse de `/api/compte?mode=abonnement` : undefined · null · objet) · offre (SON choix rangé).
 export function etatsEtapes(p = {}) {
   const route = (p.route && p.route.cle) || (p.arrivee && p.arrivee.route) || 'vinted';
   const out = {};
@@ -128,6 +134,7 @@ export function etatsEtapes(p = {}) {
   else { const e = etapeArrivee(p.arrivee, ['vinted', 'leboncoin', 'vestiaire', 'ebay']); out.comptes = { etat: e ? etatSur(e) : 'passu', site: e ? e.cle : route, detail: e && e.detail ? e.detail : null }; }
   if (p.numerotation === undefined) out.numeros = { etat: 'encours' };
   else { const o = p.numerotation && typeof p.numerotation === 'object' ? p.numerotation : null; const choisi = !!(o && (typeof o.depuis === 'string' || typeof o.choisi === 'string')); out.numeros = { etat: choisi ? 'fait' : 'afaire', choix: choisi ? (o.par === 'cartons' ? 'cartons' : o.actif === true ? 'moi' : 'vrm') : null }; }
+  out.offre = etatOffre(p.offreServeur, p.offre === undefined ? null : p.offre);
   out.etiquetage = etatEtiquetage(p.etiquetage);
   out.historique = etatHistorique(p.imports, route);
   out.journee = { etat: 'info' };
@@ -135,6 +142,26 @@ export function etatsEtapes(p = {}) {
   const a = p.abonnement && typeof p.abonnement === 'object' ? p.abonnement : null;
   out.abonnement = { etat: !a || a.etat === 'chargement' ? 'encours' : a.etat === 'pas-su' ? 'passu' : 'info', abo: a ? a.etat : null, jours: a && Number.isInteger(a.jours) ? a.jours : null };
   return out;
+}
+
+// ── (21 déc., premier lancement) L'OFFRE (étape 2) ─────────────────────────────────────────────────────────────
+// Jugée sur ce que le SERVEUR dit (`/api/compte?mode=abonnement`, `lireAbonnement`), jamais sur un clic seul :
+//   `abo` : `undefined` en cours · `null` pas su · la réponse lue ; `choix` : SON choix rangé (`offre` de la position).
+//   · une offre payante vivante (abonnement actif ou essai en cours, plan lu `extension`/`pro`) ⇒ fait, cette offre ;
+//   · le Gratuit choisi par LUI (rien à payer, aucune carte) et le serveur lu ⇒ fait, Gratuit ;
+//   · une offre payante choisie que le serveur ne montre pas encore ⇒ `attente` (le paiement n'est pas vu) ;
+//   · sinon ⇒ à faire. « Pas su » n'est jamais « fait » (même avec un choix rangé).
+// `actuelle` : l'offre que le serveur dit aujourd'hui (`gratuit` · `extension` · `pro` · `null` = aucune / pas ouvertes).
+export function etatOffre(abo, choix = null) {
+  if (abo === undefined) return { etat: 'encours', actuelle: null, voulue: choix || null };
+  if (!abo || typeof abo !== 'object') return { etat: 'passu', actuelle: null, voulue: choix || null };
+  const plan = OFFRES_PARCOURS.includes(abo.plan) ? abo.plan : null;
+  const vivant = abo.actif === true || !!(abo.essaiServeur && abo.essaiServeur.plan);
+  if ((plan === 'extension' || plan === 'pro') && vivant && !abo.proprietaire) return { etat: 'fait', actuelle: plan, voulue: choix || plan };
+  const actuelle = plan === 'gratuit' || !plan ? 'gratuit' : plan;
+  if (choix === 'gratuit') return { etat: 'fait', actuelle, voulue: 'gratuit' };
+  if (choix === 'extension' || choix === 'pro') return { etat: 'attente', actuelle, voulue: choix };
+  return { etat: 'afaire', actuelle, voulue: null };
 }
 
 // La méthode d'étiquetage (étape 4) : `brut` = { numeroEcrit, prefixe, etiquetage } tels qu'ENREGISTRÉS ;
@@ -178,8 +205,11 @@ export function progression(etape, etats) {
 //  · on ne MONTRE et ne COMPTE que les étapes à faire pour CE vendeur (une étape `inutile` disparaît) ;
 //  · le premier import n'est plus une étape : il se fait seul (l'extension le lit) et son avancement est dit
 //    sur « Tout est prêt » (une rangée, jamais comptée). Une position rangée sur « historique » reste lisible.
-// eBay seul ⇒ 3 étapes (sites · relier eBay · étiquetage) ; un site de l'extension ⇒ 4.
-export const ETAPES_A_FAIRE = Object.freeze(['plateformes', 'extension', 'comptes', 'etiquetage']);
+// eBay seul ⇒ 3 étapes (compte · offre · relier eBay) ; un site de l'extension ⇒ 4.
+// (21 déc., premier lancement — « Étape N sur 4 ») : compte (créé, et où il vend) · offre · extension · comptes (Vinted
+// relié, ses données qui arrivent). L'étiquetage n'est plus compté : il se choisit sur « Tout est prêt » (une rangée,
+// jamais bloquante), comme le premier import.
+export const ETAPES_A_FAIRE = Object.freeze(['plateformes', 'offre', 'extension', 'comptes']);
 export function etapesMontrees(etats) {
   return ETAPES_A_FAIRE.filter((e) => !(etats && etats[e] && etats[e].etat === 'inutile'));
 }
@@ -282,3 +312,15 @@ export const captureDe = (cle, sombre = false) => (CAPTURES[cle] ? `/accueil/${C
 
 // Les liens de l'étape 3 (jamais devinés : ceux que le centre d'aide et l'app servent déjà).
 export const LIENS_EXTENSION = Object.freeze({ zip: '/VRM-extension.zip', orion: 'https://apps.apple.com/app/id1484498200', orionFichier: '/VRM-Orion.xpi', aide: '/aide/extension', aideOrion: '/aide/extension#orion', aideRaccourci: '/aide/extension#raccourci', vinted: 'https://www.vinted.fr' });
+
+// ── (21 déc., premier lancement) SES DONNÉES QUI ARRIVENT, EN DIRECT (étape 4) ─────────────────────────────────
+// Les compteurs de la première lecture de Vinted (src/parcoursArrivee.js `preuveVinted` : `n` annonces, `ventes`,
+// `achats`, lus en scalaires sur SES lignes), relus toutes les 5 s pendant que la page attend. Un compteur pas lu
+// reste `null` (« — »), jamais 0. `null` en entier : l'arrivée pas lue.
+const nombreOuNul = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
+export function donneesArrivees(arrivee) {
+  const e = etapeArrivee(arrivee, ['vinted']);
+  if (!e) return null;
+  const etat = ['fait', 'afaire', 'attente', 'encours'].includes(e.etat) ? e.etat : 'passu';
+  return { etat, annonces: nombreOuNul(e.n), ventes: nombreOuNul(e.ventes), achats: nombreOuNul(e.achats) };
+}
