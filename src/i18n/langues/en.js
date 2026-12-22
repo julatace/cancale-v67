@@ -74,6 +74,7 @@ import ecran_admin_tout from './en/adminTout.js';   // (7 déc.) Administration 
 import ecran_import_autre_outil from './en/importAutreOutil.js';   // (1er déc.) importer ses annonces d'un autre outil
 import ecran_notif_familles from './en/notifFamilles.js';   // (7 déc.) Paramètres → Notifications, les familles
 import ecran_installer from './en/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
+import ecran_accueil_film from './en/accueilFilm.js';   // (22 déc.) le film de 30 s de l’accueil
 import ecran_textes_restes from './en/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
 import ecran_rangement from './en/rangement.js';
 import ecran_factures_acheteur from './en/facturesAcheteur.js';   // (29 nov.) « Envoyer la facture à l'acheteur »
@@ -2930,6 +2931,7 @@ export default {
   ...ecran_admin_tout,
   ...ecran_import_autre_outil,
   ...ecran_installer,
+  ...ecran_accueil_film,
   ...ecran_notif_familles,
   ...ecran_gestes_partout,
   ...ecran_repub_lbc_suppr_vc,

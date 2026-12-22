@@ -2,7 +2,10 @@
 // L'AIDE « INSTALLER VRM » — LA RÈGLE (11 nov., lot app-installable)
 // ══════════════════════════════════════════════════════════════════════════════
 // Proposée UNE fois, jamais imposée, absente si VRM est déjà installée.
-//   · iPhone dans Safari : deux gestes (Partager → « Sur l'écran d'accueil ») ;
+//   · iPhone dans Safari : TROIS étapes (22 déc., lot accueil-iphone) — Safari (fait : on y est) → Partager →
+//     « Sur l'écran d'accueil » ;
+//   · iPhone dans un AUTRE navigateur (Chrome, Firefox, Edge, Orion) : les mêmes trois étapes, la 1re à faire
+//     (« Ouvre VRM dans Safari », avec « Copier le lien ») — avant le 22 déc., rien ne s'affichait ;
 //   · Android (Chrome, Edge, Samsung) : le bouton « Installer » du navigateur
 //     (`beforeinstallprompt`), seulement s'il l'a offert ;
 //   · ailleurs (ordinateur, iPad, Chrome sur iPhone) : rien.
@@ -16,10 +19,16 @@ export const CLE_AIDE_INSTALLATION = 'vrm_aide_installation';
 export const VISITES_AVANT_AIDE = 2;
 export const DELAI_AIDE_MS = 20 * 1000;
 
-// 'iphone' · 'android' · null
+// 'iphone' · 'iphone-autre' · 'android' · null
+// (22 déc.) 'iphone-autre' : un iPhone, hors de Safari (l'étape 1 est à faire).
+export function estIphone(ua) {
+  const u = String(ua != null ? ua : (typeof navigator !== 'undefined' ? navigator.userAgent : '') || '');
+  return /\b(?:iPhone|iPod)\b/.test(u);
+}
 export function plateformeInstallation({ ua, installee = false, invitePrete = false, tactile = false } = {}) {
   if (installee) return null;
   if (estIphoneSafari(ua)) return 'iphone';
+  if (estIphone(ua)) return 'iphone-autre';
   if (invitePrete && tactile) return 'android';
   return null;
 }
@@ -56,6 +65,16 @@ export function plateformeIci(invitePrete) {
   return plateformeInstallation({ installee: estInstallee(), invitePrete: !!invitePrete, tactile });
 }
 export const guideDejaFerme = () => lireFerme();
+
+// (22 déc.) Les trois étapes, une source (l'aide et ses bancs) : [{ n, cle, fait }]. Dans Safari, la 1re est déjà faite.
+export function etapesInstallation(plateforme) {
+  if (plateforme !== 'iphone' && plateforme !== 'iphone-autre') return [];
+  return [
+    { n: 1, cle: 'safari', fait: plateforme === 'iphone' },
+    { n: 2, cle: 'partager', fait: false },
+    { n: 3, cle: 'ecranAccueil', fait: false },
+  ];
+}
 
 // ══════════════════════════════════════════════════════════════════════════════
 // (1er déc., lot installer-iphone) PUIS LES NOTIFICATIONS, EN UN TOUCHER

@@ -33,7 +33,7 @@ import { tr, listeDansLaLangue, monnaie } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import ChoixLangue from './i18n/ChoixLangue.jsx';
 import { contactEmail, CONTACT_A_VENIR } from './contact.js';
-import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_MOIS, PRIX_PRO_AN, PRIX_EXTENSION_AN, PRIX_PRO_JOUR, MOIS_OFFERTS_AN, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL, ACCUEIL_MIS_A_JOUR } from './accueil-reglages.js';
+import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_MOIS, PRIX_PRO_AN, PRIX_EXTENSION_AN, PRIX_PRO_JOUR, MOIS_OFFERTS_AN, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL, FILM_ACCUEIL, ACCUEIL_MIS_A_JOUR } from './accueil-reglages.js';
 // (21 déc., landing-seo) Les questions : une liste, la même que les données structurées du build (src/seo/pagesPubliques.js).
 import { FAQ_IDS, reponsesFaq } from './accueil/faq.js';
 // (21 déc., landing-seo) La mesure des parcours (Clarity / PostHog) : préparée, ÉTEINTE, jamais sans consentement.
@@ -57,6 +57,8 @@ const AccueilVideo = lazySur(() => import('./accueil/AccueilVideo.jsx'));
 // (21 déc., landing-seo) Le bandeau de consentement : un morceau à part, demandé SEULEMENT si une mesure est configurée.
 const ConsentementMesure = lazySur(() => import('./accueil/ConsentementMesure.jsx'));
 const Simulations = lazySur(() => import('./accueil/Simulations.jsx'));
+// (22 déc., lot accueil-iphone) Le film de 30 s : un morceau à part, demandé à l'approche de sa section (rien avant de défiler).
+const AccueilFilm = lazySur(() => import('./accueil/AccueilFilm.jsx'));
 // (3 déc.) Pas d'Inter sur la page publique : la police du système (src/accueil/accueil.css, `--police`).
 import './accueil/accueil.css';               // le style de la page (1er déc. : l'identité en service)
 import './abonnement/choixForfait.css';   // (21 déc. soir) les cartes d'offres à la VTools, portée `data-offres-vtools`
@@ -198,6 +200,18 @@ export default function Accueil({ onEntrer }) {
   // (1er déc.) Les simulations : un morceau à part, demandé quand leur zone approche.
   const zoneSimulations = React.useRef(null);
   const [simulationsPretes, setSimulationsPretes] = React.useState(false);
+  // (22 déc.) Le film : demandé quand sa zone approche (même règle que les simulations).
+  const zoneFilm = React.useRef(null);
+  const [filmPret, setFilmPret] = React.useState(false);
+  React.useEffect(() => {
+    if (!FILM_ACCUEIL) return undefined;
+    let io = null;
+    try {
+      io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setFilmPret(true); io.disconnect(); } }, { rootMargin: '0px 0px 40% 0px' });
+      if (zoneFilm.current) io.observe(zoneFilm.current);
+    } catch (_) { setFilmPret(true); }
+    return () => { try { io && io.disconnect(); } catch (_) {} };
+  }, []);
   React.useEffect(() => {
     const obs = [];
     try {
@@ -350,6 +364,8 @@ export default function Accueil({ onEntrer }) {
 
         {/* 2 · LA VIDÉO (éteinte : VIDEO_ACCUEIL) — ni la section ni son morceau ne sont demandés. */}
         {VIDEO_ACCUEIL && <React.Suspense fallback={<section className="av-video av-video-attente" data-section="video" />}><AccueilVideo /></React.Suspense>}
+        {/* 2 bis · LE FILM DE 30 S (22 déc.) : une vente, le bordereau, le robot qui fête — fausses données, sur SON toucher. */}
+        {FILM_ACCUEIL && <div className="av-film-zone" ref={zoneFilm} data-film-zone="">{filmPret ? <React.Suspense fallback={<div className="av-film-attente" />}><AccueilFilm /></React.Suspense> : <div className="av-film-attente" />}</div>}
 
         {/* 3 · TROIS BÉNÉFICES (10 déc., revue du coordinateur — Julien : « trop d'écriture ») : une icône, un titre, UNE ligne
             grise de 8 mots au plus. Aucun paragraphe, aucune capture d'avant. Simulations rallumées ⇒ elles à la place. */}
