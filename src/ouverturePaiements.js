@@ -14,8 +14,8 @@
 import { PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, PRIX_ILLIMITE_MOIS } from './accueil-reglages.js';
 import { trOu } from './i18n/index.js';
 
-// Les CGV relues : les trois prix et les articles que les offres exigent. (20 déc., offres 10/15/20 : les montants
-// viennent de src/accueil-reglages.js, la même valeur que le serveur.)
+// Les CGV relues : les deux prix et les articles que les offres exigent. (21 déc., décision finale : Extension 10 € et
+// Tout VRM 20 € ; plus d'offre à 15 €. Les montants viennent d'api/_lib/plan-offres.js par src/accueil-reglages.js.)
 const motifPrix = (p) => new RegExp(p + '\\s*€');
 export const CGV_ATTENDU = [
   // (22 déc., grille 10 / 20 / 25 €)

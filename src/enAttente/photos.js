@@ -13,6 +13,7 @@
 import { empreinteDepuisPixels, COTE_EMPREINTE } from '../photoEmpreinte.js';
 import { poserFiligrane, lireFiligrane, grisNorme, numeroPortable } from './filigrane.js';
 import { poserMarqueCle, lireMarqueCle, cleValide, idValide } from './filigraneCle.js';
+import { filigranePermis } from '../abonnement/filigraneOffre.js';
 import { demanderTravail, enParallele, reserverPixels, taillePool } from '../travailPool.js';   // (16 déc.) les Workers en parallèle
 import { preparerAuto } from './autoPhoto.js';   // (2 déc., attente-photos) la préparation automatique prudente   // (1er déc.) la marque À CLÉ du vendeur
 
@@ -39,6 +40,7 @@ export function empreinteCanvas(cv) {
 
 // La marque : le filigrane INVISIBLE de src/enAttente/filigrane.js (le N° + sa somme de contrôle), posé sur les pixels.
 export function poserMarque(cv, numero) {
+  if (!filigranePermis()) return false;   // (21 déc.) le filigrane de VRM : Tout VRM seul
   try {
     const g = cv.getContext('2d', { willReadFrequently: true });
     const d = g.getImageData(0, 0, cv.width, cv.height);
@@ -105,6 +107,7 @@ async function poserCleHorsEcran(data, w, h, cle, id) {
   return poserMarqueCle(data, w, h, { cle, id });
 }
 export async function marquerPhotosCle(imgs, { cle, id, surUne = null }) {
+  if (!filigranePermis()) return null;   // (21 déc.) le filigrane de VRM : Tout VRM seul (src/abonnement/filigraneOffre.js)
   if (!cleValide(cle) || !idValide(Number(id))) return null;
   let rate = false, fait = 0;
   const out = await enParallele(imgs.length, async (i) => {

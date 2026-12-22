@@ -27,13 +27,13 @@ const JOUR_MS = 86400000;
 // ── 1. CE QUE CHAQUE PLAN RANGE PAR LE SERVEUR (familles de api/_lib/lignes-geste.js `FAMILLES_GESTE`) ──────────────
 // Gratuit : le TRAVAIL de ses gestes sous quota (coffre et brouillon d'une republication, ce que relit la file des
 // messages aux favoris pour ne jamais écrire deux fois à la même personne), ses annonces ACTUELLES (`listings`, dans la
-// famille « favoris »), sa présence. JAMAIS : la liste des ventes, le détail d'une transaction, les achats, un bordereau.
+// famille « favoris »), sa présence, le bordereau d'une vente à envoyer (obligation d'envoi). JAMAIS : la liste des ventes, les achats.
 // Extension : la même chose + ce que ses écrans montrent : ventes (liste et détail vendeur), bordereaux, colis achetés
 // (codes de retrait). Jamais Leboncoin, Vestiaire, eBay, `main`, la compta, la fiche acheteurs (aucune famille ne les porte).
 // ⚠️ (passation du 22 déc. matin : « Gratuit… ventes gardées » ; Julien le soir : « aucun historique, ni ventes passées »)
 // Les deux tiennent ainsi : un Gratuit garde ses NOUVELLES ventes — le détail d'une vente (`vente`, Vinted dit qu'il est
 // le VENDEUR) dont la date (paiement ou dernier état) a moins de `JOURS_VENTE_RECENTE` jours — mais jamais la LISTE de ses
-// ventes (`ventes`, tout son historique), ni un achat, ni un bordereau. Date absente ⇒ refusée (pas su ⇒ pas d'historique).
+// ventes (`ventes`, tout son historique), ni un achat. Date absente ⇒ refusée (pas su ⇒ pas d'historique).
 export const JOURS_VENTE_RECENTE = 30;
 export function venteRecente(data, maintenant = Date.now()) {
   const t = data && data.payload && typeof data.payload === 'object' ? data.payload.transaction : null;
@@ -42,11 +42,12 @@ export function venteRecente(data, maintenant = Date.now()) {
   return Number.isFinite(d) && maintenant - d <= JOURS_VENTE_RECENTE * JOUR_MS && d <= maintenant + JOUR_MS;
 }
 export const FAMILLES_PLAN = Object.freeze({
-  [PLAN_GRATUIT]: Object.freeze(['coffre', 'brouillon', 'repub-trace', 'categorie', 'favoris', 'conversation', 'favoris-reglages', 'presence', 'vente']),
-  [PLAN_EXTENSION]: Object.freeze(['coffre', 'brouillon', 'repub-trace', 'categorie', 'favoris', 'conversation', 'favoris-reglages', 'presence', 'ventes', 'vente', 'bordereau', 'achats-colis']),
+  // (22 déc., QA D2/D4 de main) Le BORDEREAU est une obligation d'envoi : rangé pour toutes les offres, Gratuit compris.
+  [PLAN_GRATUIT]: Object.freeze(['coffre', 'brouillon', 'repub-trace', 'categorie', 'favoris', 'conversation', 'favoris-reglages', 'presence', 'vente', 'bordereau']),
+  [PLAN_EXTENSION]: Object.freeze(['coffre', 'brouillon', 'repub-trace', 'categorie', 'favoris', 'conversation', 'favoris-reglages', 'presence', 'ventes', 'vente', 'bordereau', 'achats', 'achat']),
 });
 // Les familles d'HISTORIQUE (jamais pour un Gratuit) : `audit-gratuits-legers` vérifie qu'aucune n'est dans sa liste.
-export const FAMILLES_HISTORIQUE = Object.freeze(['ventes', 'bordereau', 'achats-colis']);
+export const FAMILLES_HISTORIQUE = Object.freeze(['ventes', 'achats', 'achat']);
 // `data`, `maintenant` : pour la vente du Gratuit (récente seulement).
 export function famillePermise(plan, famille, data, maintenant = Date.now()) {
   if (!(FAMILLES_PLAN[plan] && FAMILLES_PLAN[plan].includes(famille))) return false;

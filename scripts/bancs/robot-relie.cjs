@@ -8,11 +8,11 @@
 //   K2  jeton à renouveler, serveur d'authentification qui ne répond pas : JAMAIS « Pas relié » ; son toucher ⇒ « Je vérifie
 //       le lien avec VRM… » ;
 //   K3  le serveur REFUSE la session : « Pas relié à VRM. » + « Me connecter » ;
-//   K4  le fond RANGE le bordereau de la vente (storeLabel, base OK) ⇒ « Bordereau envoyé à VRM · N° 234 », puis « C'est dans
+//   K4  le fond RANGE le bordereau de la vente (storeLabel, base OK) ⇒ « Bordereau capté · N° 234 · shop_sophie » (une fois : recapté ⇒ rien), puis « C'est dans
 //       VRM. » ; une vente NOUVELLE rangée ⇒ « Vente lue · N° 234 » ;
 //   K5  la base ne prend pas le bordereau : gardé dans la file ⇒ « Bordereau pas encore envoyé · N° 234 · je réessaie seul » ;
 //       refusé (pas gardé) ⇒ « Bordereau pas envoyé · N° 234 · réessaie » ; jamais « C'est dans VRM » ;
-//   K6  eBay : l'étiquette rangée ⇒ « Bordereau envoyé à VRM » sur la page eBay ; Vestiaire : bordereau rangé ⇒ dit ;
+//   K6  eBay : l'étiquette rangée ⇒ « Bordereau capté » sur la page eBay ; Vestiaire : bordereau rangé ⇒ dit ;
 //       Leboncoin : une vente rangée ⇒ « Vente lue ».
 //  Images : --sortie=<dossier> (défaut scripts/bancs/captures/robot-relie), 1512 clair (et 390 pour K4).
 //  `BANC_EXT=<arbre>/vinted-sync-extension` : le code d'avant (rouge).
@@ -110,7 +110,7 @@ const CFG = { largeur: 1512, hauteur: 900, robot: true, corps: INBOX };
     // ── K3 refus du serveur
     { const m = await monde({ session: SESSION_PERIMEE(), auth: 'refus' }); const t = await P.ouvrir(nav, m, Object.assign({ url: 'https://www.vinted.fr/inbox/5011100001' }, CFG));
       try { const e = await attendre(t.pg, (x) => x.dit === 'Pas relié à VRM.');
-        dit(!!e && e.dit === 'Pas relié à VRM.' && e.actes.includes('Me connecter'), 'K3 le serveur refuse : « Pas relié à VRM. » + « Me connecter »', e && JSON.stringify(e));
+        dit(!!e && e.dit === 'Pas relié à VRM.' && e.actes.some((a) => a === 'Me connecter' || a === 'Se connecter avec VRM'), 'K3 le serveur refuse : « Pas relié à VRM. » + « Me connecter »', e && JSON.stringify(e));
         await t.pg.waitForTimeout(250); await photo(t.pg, 'k3-pas-relie-prouve'); } finally { await t.fermer(); } }
     // ── K4 bordereau envoyé, vente lue (390 et 1512)
     for (const c of [{ largeur: 1512, hauteur: 900 }, { largeur: 390, hauteur: 844, mobile: true }]) {
@@ -119,19 +119,25 @@ const CFG = { largeur: 1512, hauteur: 900, robot: true, corps: INBOX };
       try {
         await t.pg.waitForTimeout(1200);
         const rr = await m.f.ctx.storeLabel('www.vinted.fr', 'https://s3.banc/label.pdf', PDF);
-        const e = await attendre(t.pg, (x) => x.dit === 'Bordereau envoyé à VRM · N° 234');
-        dit(rr === true && !!e && e.dit === 'Bordereau envoyé à VRM · N° 234', `K4 ${c.largeur} : bordereau rangé ⇒ « Bordereau envoyé à VRM · N° 234 »`, e && e.dit);
+        // 21 déc. (robotBordereauCapte) : « Bordereau capté · N° 234 · compte », dit UNE fois.
+        const e = await attendre(t.pg, (x) => /^Bordereau capté · N° 234 · .{3,60} · shop_sophie$/.test(x.dit));   // la phrase ENTIÈRE (le robot l'écrit lettre à lettre)
+        dit(rr === true && !!e && /^Bordereau capté · N° 234 · .{3,60} · shop_sophie$/.test(e.dit), `K4 ${c.largeur} : bordereau rangé ⇒ « Bordereau capté · N° 234 · <titre de SA vente> · shop_sophie » (${e && e.dit})`, e && e.dit);
         await t.pg.waitForTimeout(200); await photo(t.pg, `k4-${c.largeur}-bordereau-envoye`);
         const e2 = await attendre(t.pg, (x) => /C’est dans VRM/.test(x.dit) && x.coche, 6000);
         dit(!!e2, `K4 ${c.largeur} : puis « C'est dans VRM. » (coche)`);
         await t.pg.waitForTimeout(150); await photo(t.pg, `k4-${c.largeur}-dans-vrm`);
         await attendre(t.pg, (x) => !x.parle, 9000);
+        // La même étiquette recaptée : jamais redite.
+        await m.f.ctx.storeLabel('www.vinted.fr', 'https://s3.banc/label.pdf', PDF);
+        const re = await ecouter(t.pg, 4000);
+        dit(!re.some((x) => /Bordereau capté/.test(x)), `K4 ${c.largeur} : la même étiquette recaptée ⇒ rien de redit (dit : ${JSON.stringify(re)})`);
         // Une vente NOUVELLE rangée : un point de départ, puis la vente née après lui.
         await m.f.ctx.annoncerCapte('vinted', P.UID, 'ventes', [{ id: '1', t: Date.now() - 864e5 }]);
         await m.f.ctx.chrome.storage.local.set({ vrmCapteLots: {} });
         await m.f.ctx.capteVinted(P.UID, 'orders_sold', { my_orders: [{ transaction_id: Number(TX), date: new Date().toISOString() }] });
-        const e3 = await attendre(t.pg, (x) => x.dit === 'Vente lue · N° 234');
-        dit(!!e3 && e3.dit === 'Vente lue · N° 234', `K4 ${c.largeur} : une vente nouvelle rangée ⇒ « Vente lue · N° 234 »`, e3 && e3.dit);
+        // (main, 5.738 robotdiff) le robot peut nommer la vente (« 1 nouvelle vente : titre ») au lieu de « Vente lue · N° ».
+        const e3 = await attendre(t.pg, (x) => x.dit === 'Vente lue · N° 234' || /^1 nouvelle vente/.test(x.dit));
+        dit(!!e3 && (e3.dit === 'Vente lue · N° 234' || /^1 nouvelle vente/.test(e3.dit)), `K4 ${c.largeur} : une vente nouvelle rangée ⇒ « Vente lue · N° 234 »`, e3 && e3.dit);
         await t.pg.waitForTimeout(200); await photo(t.pg, `k4-${c.largeur}-vente-lue`);
         dit(t.erreurs.length === 0, `K4 ${c.largeur} : aucune erreur de page`, t.erreurs.join(' | '));
       } finally { await t.fermer(); }
@@ -159,13 +165,13 @@ const CFG = { largeur: 1512, hauteur: 900, robot: true, corps: INBOX };
       try { const e = await attendre(t.pg, (x) => x.dit === 'Allumé sur eBay · sophie_ebay'); dit(!!e && e.dit === 'Allumé sur eBay · sophie_ebay', 'K6 eBay : « Allumé sur eBay · sophie_ebay » (son seul compte eBay relié dans VRM)', e && e.dit);
         await photo(t.pg, 'k6-ebay-allume'); } finally { await t.fermer(); } }
     { const m = await monde({ session: SESSION_OK(), allume: true, url: 'https://www.ebay.fr/sh/ord' }); const t = await P.ouvrir(nav, m, Object.assign({}, CFG, { corps: '<h1>Commandes eBay</h1>', url: 'https://www.ebay.fr/sh/ord' }));
-      try { await t.pg.waitForTimeout(1200); await m.f.ctx.robotDit({ p: 'ebay', quoi: 'bordereau', issue: 'ok' });
-        const e = await attendre(t.pg, (x) => x.dit === 'Bordereau envoyé à VRM'); dit(!!e && e.dit === 'Bordereau envoyé à VRM', 'K6 eBay : étiquette rangée ⇒ « Bordereau envoyé à VRM »', e && e.dit);
+      try { await t.pg.waitForTimeout(1200); await m.f.ctx.robotBordereauCapte('ebay', '', [{ id: '11-22-33' }]);
+        const e = await attendre(t.pg, (x) => /^Bordereau capté/.test(x.dit)); dit(!!e && /^Bordereau capté/.test(e.dit), 'K6 eBay : étiquette rangée ⇒ « Bordereau capté »', e && e.dit);
         await t.pg.waitForTimeout(150); await photo(t.pg, 'k6-ebay-bordereau'); } finally { await t.fermer(); } }
     { const m = await monde({ session: SESSION_OK(), allume: true, url: 'https://fr.vestiairecollective.com/account/sales/', store: { vrmVcOnglets: { 7: { compte: 'vc77', at: Date.now() } } } });
       const t = await P.ouvrir(nav, m, Object.assign({}, CFG, { corps: '<h1>Mes ventes</h1>', url: 'https://fr.vestiairecollective.com/account/sales/' }));
       try { await t.pg.waitForTimeout(1200); await m.f.ctx.rangerVcTimeline({ productId: '12345678', bordereau: 'https://stockage.banc/b.pdf', suivi: 'X1', transporteur: 'Banc' }, 'vc77');
-        const e = await attendre(t.pg, (x) => x.dit === 'Bordereau envoyé à VRM'); dit(!!e && e.dit === 'Bordereau envoyé à VRM', 'K6 Vestiaire : bordereau rangé ⇒ « Bordereau envoyé à VRM »', e && e.dit);
+        const e = await attendre(t.pg, (x) => /^Bordereau capté/.test(x.dit)); dit(!!e && /^Bordereau capté/.test(e.dit), 'K6 Vestiaire : bordereau rangé ⇒ « Bordereau capté »', e && e.dit);
         await t.pg.waitForTimeout(150); await photo(t.pg, 'k6-vestiaire-bordereau'); } finally { await t.fermer(); } }
     { const m = await monde({ session: SESSION_OK(), allume: true, url: 'https://www.leboncoin.fr/compte/part/mes-annonces', store: { vrmLbcCompte: { v: 2, id: 'lbc-account:77', name: 'banc_lbc' } } });
       const t = await P.ouvrir(nav, m, Object.assign({}, CFG, { corps: '<h1>Mes transactions</h1>', url: 'https://www.leboncoin.fr/compte/part/mes-annonces' }));

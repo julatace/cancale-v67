@@ -240,6 +240,18 @@
   const RE_CTX_CMD = /order|purchas|achat|commande/i;
   const RE_CTX_COMPTES = /accounts|comptes|vinted_?accounts|(?:^|\/)account\/list/i;
   const RE_CTX_CONV = /conversation|inbox|message|thread|chat/i;
+  // 5.753 (21 déc., `vtoolssouk`) : Souk (souk.to) range à côté de ses commandes ses TENTATIVES d'achat (« Attempts » :
+  // Autobuy / Autocop échoués, annulés, en attente de la banque, sans résultat), son FLUX d'annonces à acheter, ses alertes.
+  // Rien de tout cela n'est un achat — même avec un n° de transaction (Vinted en ouvre un dès le paiement commencé). Le
+  // contexte (chemin de l'API + noms des branches) ou un champ propre à une tentative ⇒ écarté « pas un achat ».
+  // 5.753 (`vtoolssouk`) : Souk n'est QU'UN outil d'achat (Autobuy / Autocop ; aucune vente) et appelle ses achats « Orders »
+  // sous « Transactions ». Sur souk.to seulement, une commande qui porte un n° de transaction Vinted est un achat ; ses
+  // tentatives restent écartées (ci-dessous, avant), un rôle vendeur aussi.
+  const SOUK = DOMAINE === 'souk.to';
+  const RE_CTX_ACHAT_SOUK = /(?:^|[^a-z])(?:orders?|transactions?)(?:[^a-z]|$)/i;
+  const RE_CTX_PAS_ACHAT = /attempt|tentative|checkout|auto_?buy|auto_?cop|feed|alert|catalog|wishlist|favou?rite/i;
+  const K_TENTATIVE = /^(?:attemptid|attemptstatus|attemptstate|attemptresult|attemptoutcome|attemptnumber|attemptedat)$/;
+  const estTentative = (o) => Object.keys(o).some((k) => K_TENTATIVE.test(NK(k))) || ['type', 'kind', 'recordtype', 'entrytype'].some((n) => { const k = Object.keys(o).find((y) => NK(y) === n); return k && typeof o[k] === 'string' && /^(?:attempt|purchase_?attempt|checkout_?attempt|tentative)$/i.test(o[k].trim()); });
   const RE_INDICE = /transaction|tracking|purchase|achat|commande|order|parcel|shipment|colis|suivi/i;
   const RE_PSEUDO = /^[\p{L}\p{N}._-]{2,40}$/u;
   const txt = (v, max) => (typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v)) ? String(v).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -523,6 +535,8 @@
       else if (nk === 'countrycode' && typeof v[k] === 'string' && /^[A-Za-z]{2}$/.test(v[k].trim())) x.pays = v[k].trim().toUpperCase();
       else if ((nk === 'isactive' || nk === 'active') && typeof v[k] === 'boolean') x.actif = v[k];
       else if ((nk === 'ordercount' || nk === 'orderscount' || nk === 'purchasecount') && Number.isSafeInteger(v[k]) && v[k] >= 0 && v[k] < 1e6) x.nbCommandes = v[k];
+      // 5.753 (`vtoolssouk`) : la PHOTO de profil du compte (adresse https seule), sous un nom de photo explicite.
+      else if (!x.photo && /^(?:photo|photourl|avatar|avatarurl|profilephoto|profilephotourl|profilepicture|picture|image|imageurl|vintedphoto|vintedavatar)$/.test(nk)) { const u = urlPhoto(v[k]); if (u) x.photo = u; }
     }
     return pseudo || id ? { pseudo, id, etat, email, ...x } : null;
   }
@@ -553,13 +567,14 @@
     for (const i of articlesDe(o, !!tx)) if (!items.includes(i)) items.push(i);   // 21 déc. (`kopstout`)
     for (const k of Object.keys(o)) if (K_ITEMS.has(NK(k)) && Array.isArray(o[k])) for (const x of o[k].slice(0, 20)) { const i = chiffres(x, 4, 20); if (i && !items.includes(i)) items.push(i); }
     if (!tx && !items.length) return null;
+    if (RE_CTX_PAS_ACHAT.test(ctxApi) || estTentative(o)) return { ecarte: 'pas-un-achat', tx, items };   // 5.753 (`vtoolssouk`)
     let role = '';
     for (const k of Object.keys(o)) if (K_ROLE.has(NK(k)) && typeof o[k] === 'string') { role = o[k].trim(); break; }
     // 5.584 (`bilanlecture`) : l'écarté garde SES identités (chiffres seuls), pour que la page le marque « écarté » — jamais rangé.
     if (RE_VEND.test(role)) return { ecarte: 'vente', tx, items };
     // Un article SEUL (sans n° de transaction) n'est un achat que si l'API ou les clés le disent (jamais la page seule :
     // une page « Achats » charge aussi des listes d'articles à vendre).
-    const achatDit = RE_ACH.test(role) || RE_CTX_ACHAT.test(ctxApi) || (tx && RE_CTX_ACHAT.test(ctxPage));
+    const achatDit = RE_ACH.test(role) || RE_CTX_ACHAT.test(ctxApi) || (tx && RE_CTX_ACHAT.test(ctxPage)) || (SOUK && !!tx && RE_CTX_ACHAT_SOUK.test(ctxApi + ' ' + ctxPage));
     if (!achatDit) return { ecarte: 'pas-un-achat', tx, items };
     const prix = montant(o, K_PRIX, K_PRIX_C) || montantMotif(o, RE_PRIX_M, RE_PRIX_MC), total = montant(o, K_TOTAL, K_TOTAL_C) || montantMotif(o, RE_TOTAL_M, RE_TOTAL_MC);
     const dv = prendre(o, K_DEVISE, 0);
@@ -671,8 +686,112 @@
       };
       try { walkD(d, 0); } catch (_) {}
     }
-    return { recs, comptes, convs, ecartes, ecartesIds, discussions };
+    // 21 déc. (`kopsretours`) LE DÉTAIL d'une conversation (un objet qui porte SON n° ET sa liste `messages`) : l'état de la
+    // transaction, les événements datés, le nombre de messages, et le RETOUR à faire (date limite LUE, transporteur, point, bordereau).
+    const details = [];
+    if (RE_CTX_CONV.test(cheminApi) || RE_CTX_CONV.test(page)) {
+      let n4 = 0;
+      const walkT = (x, prof) => {
+        if (n4++ > 5000 || prof > 4 || details.length >= 20) return;
+        if (Array.isArray(x)) { for (const e of x.slice(0, 50)) walkT(e, prof + 1); return; }
+        if (!objet(x)) return;
+        const dt = detailDe(x);
+        if (dt) { details.push(dt); return; }
+        for (const k of Object.keys(x)) { const nk = NK(k); if (INTERDIT.test(nk) && !/^(?:conversations?|chats?)$/.test(nk)) continue; const v = x[k]; if (v && typeof v === 'object') walkT(v, prof + 1); }
+      };
+      try { walkT(d, 0); } catch (_) {}
+    }
+    return { recs, comptes, convs, ecartes, ecartesIds, discussions, details };
   }
+  // ── 21 déc. (`kopsretours`, Julien : captures de la messagerie de Kops) LE DÉTAIL D'UNE CONVERSATION ──────────────────────
+  // Identité : le n° de la conversation (chiffres) et, s'il est dit, le n° de transaction — jamais un titre. Les événements
+  // (messages de statut / d'action de Vinted que l'outil relaie) : titre et sous-titre courts, datés. Les messages d'une
+  // personne : JAMAIS leur texte (seulement leur nombre ; l'aperçu de la liste reste la seule phrase sortie). Le retour : la date limite d'un nom
+  // qui la dit (`return_deadline`…), sinon la phrase « Retourne la commande avant le 28 déc. » d'un événement daté (l'année de
+  // l'événement, jamais devinée autrement) ; le bordereau : un lien https sous un nom de bordereau de retour, ou l'action
+  // « télécharger » d'un événement de retour. Rien n'est envoyé à Kops ni à Vinted.
+  const MOIS_FR = { janv: 0, jan: 0, fevr: 1, fev: 1, feb: 1, mars: 2, mar: 2, avr: 3, apr: 3, mai: 4, may: 4, juin: 5, jun: 5, juil: 6, jul: 6, aout: 7, aug: 7, sept: 8, sep: 8, oct: 9, nov: 10, dec: 11 };
+  const sansAccent = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const RE_RETOUR_TXT = /(?:retourn\w*|renvo\w*|return)\b[^.]{0,60}?\b(?:avant|d'ici|au plus tard|before|by)\s+(?:le\s+)?(\d{1,2})(?:er)?\s+([a-z]{3,9})\.?(?:\s+(\d{4}))?/;
+  function limiteDeTexte(t, atIso) {
+    const m = RE_RETOUR_TXT.exec(sansAccent(t)); if (!m) return '';
+    const j = Number(m[1]); const mo = MOIS_FR[m[2]] != null ? MOIS_FR[m[2]] : MOIS_FR[m[2].slice(0, 4)] != null ? MOIS_FR[m[2].slice(0, 4)] : MOIS_FR[m[2].slice(0, 3)];
+    if (!(j >= 1 && j <= 31) || mo == null) return '';
+    let an = m[3] ? Number(m[3]) : NaN;
+    const at = Date.parse(atIso || '');
+    if (!Number.isFinite(an)) { if (!Number.isFinite(at)) return ''; const ref = new Date(at); an = ref.getUTCFullYear(); if (Date.UTC(an, mo, j, 23, 59) < at - 86400000) an += 1; }
+    const ms = Date.UTC(an, mo, j, 22, 59);   // la fin du jour à Paris (heure d'hiver), jamais une heure inventée plus tôt
+    if (Number.isFinite(at) && (ms < at - 86400000 || ms > at + 90 * 86400000)) return '';
+    return `${an}-${String(mo + 1).padStart(2, '0')}-${String(j).padStart(2, '0')}`;
+  }
+  const RE_NOM_TRANSP = /mondial\s*relay|chronopost|relais\s*colis|vinted\s*go|colissimo|la\s*poste|\bdpd\b|inpost|\bups\b|\bgls\b|shop2shop/i;
+  const RE_LITIGE = /litige|probl[eè]me apr[eè]s|probleme apres|dispute|reclamation|réclamation|claim|issue after/i;
+  const lienHttps = (v) => { const t = txt(v, 600); return /^https:\/\/[^\s"'<>]{4,600}$/i.test(t) ? t : ''; };
+  function detailDe(x) {
+    const km = Object.keys(x).find((y) => /^(?:messages|conversationmessages|thread)$/.test(NK(y)) && Array.isArray(x[y]));
+    if (!km) return null;
+    const conv = chiffres(x.id, 5, 20) || (() => { const k = Object.keys(x).find((y) => K_CONV.has(NK(y))); return k ? chiffres(x[k], 5, 20) : ''; })();
+    if (!conv) return null;
+    const r = { conv };
+    const tro = objet(x.transaction) ? x.transaction : null;
+    { const ktx = Object.keys(x).find((y) => K_TX.has(NK(y))); const t = ktx ? chiffres(x[ktx]) : tro ? chiffres(tro.id) : ''; if (t && t !== conv) r.tx = t; }
+    { const src = tro || x; const k = Object.keys(src).find((y) => /^(?:statustitle|statustext|statuslabel|transactionstatustitle|status)$/.test(NK(y)) && typeof src[y] === 'string'); if (k) { const t = txt(src[k], 80); if (t && !/@/.test(t)) r.statut = t; } }
+    { const kc = Object.keys(x).find((y) => /^(?:accountusername|accountlogin|accountpseudo|accountname)$/.test(NK(y))); if (kc) { const c = pseudoDe(x[kc]); if (c) r.compte = c; } }
+    const evenements = [];
+    let nbMsg = 0;
+    let lien = '', transporteur = '', point = '', limite = '';
+    const lirePrim = (o, prof) => {   // les noms du RETOUR (à plat ou dans une branche « return… »), hors messages
+      if (!objet(o) || prof > 3) return;
+      for (const k of Object.keys(o)) {
+        const nk = NK(k), v = o[k];
+        if (/^(?:messages|conversationmessages|thread)$/.test(nk) || INTERDIT.test(nk)) continue;
+        const ret = /return|retour/.test(nk);
+        if (ret && !limite && /deadline|due|until|before|limit|expires?|avant/.test(nk)) limite = (dateDe(v) || '').slice(0, 10);
+        if (ret && !lien && /label|bordereau|etiquette|pdf|url|link/.test(nk)) lien = lienHttps(v);
+        if (ret && !transporteur && /carrier|transporteur|shipping|provider/.test(nk) && typeof v === 'string') { const t = txt(v, 40); if (RE_NOM_TRANSP.test(t)) transporteur = t; }
+        if (ret && !point && /point|pickup|dropoff|relay|relais/.test(nk) && typeof v === 'string') { const t = txt(v, 80); if (t && !/@/.test(t)) point = t; }
+        if (objet(v) && prof < 3) lirePrim(v, prof + 1);
+      }
+    };
+    lirePrim(x, 0);
+    for (const m of x[km].slice(-80)) {
+      if (!objet(m)) continue;
+      const e = objet(m.entity) ? m.entity : m;
+      const type = sansAccent(txt(m.entity_type || m.entityType || m.type || e.type || '', 30));
+      const atv = m.created_at_ts != null ? m.created_at_ts : m.created_at != null ? m.created_at : m.createdAt != null ? m.createdAt : e.created_at;
+      const at = typeof atv === 'number' ? dateDe(atv) : dateDe(atv);
+      const systeme = /status|action|system|event|info/.test(type) || (!!(e.title || e.subtitle) && !e.body);
+      if (systeme) {
+        const titre = txt(e.title || e.body || '', 160), sous = txt(e.subtitle || e.description || '', 160);
+        if (!titre && !sous) continue;
+        const ev = {}; if (at) ev.at = at; if (titre && !/@/.test(titre)) ev.titre = titre; if (sous && !/@/.test(sous)) ev.sous = sous;
+        if (!ev.titre && !ev.sous) continue;
+        evenements.push(ev);
+        const phrase = `${titre} ${sous}`;
+        if (/retourn|renvo|return/i.test(sansAccent(phrase))) {
+          if (!limite) limite = limiteDeTexte(phrase, at);
+          if (!transporteur) { const mt = RE_NOM_TRANSP.exec(phrase); if (mt) transporteur = mt[0]; }
+          const acts = Array.isArray(e.actions) ? e.actions : Array.isArray(m.actions) ? m.actions : [];
+          for (const a of acts.slice(0, 6)) if (objet(a) && !lien) { const u = lienHttps(a.url || a.link || a.href || ''); if (u && /label|bordereau|download|telecharg|pdf/i.test(sansAccent(`${a.action || ''} ${a.title || ''} ${u}`))) lien = u; }
+        }
+        if (RE_LITIGE.test(phrase)) r.litige = true;
+        continue;
+      }
+      // Un message d'une personne : JAMAIS sorti de la page (règle des messages de l'outil, audit-kops-capte « un secret
+      // posté par la page ») — seul l'aperçu de la LISTE (`texte`, 300 caractères) l'est déjà. Compté, rien d'autre.
+      nbMsg++;
+    }
+    if (r.statut && RE_LITIGE.test(r.statut)) r.litige = true;
+    if (evenements.length) r.evenements = evenements.slice(-30);
+    if (nbMsg) r.nbMessages = Math.min(nbMsg, 999);
+    if (limite || lien) {
+      r.retour = {}; if (limite) r.retour.limite = limite; if (lien) r.retour.lien = lien; if (transporteur) r.retour.transporteur = transporteur; if (point) r.retour.point = point;
+      if (lien) liensRetour.set(lien, { tx: r.tx || '', conv });
+    }
+    try { const u = new URL(location.href); if (memeOutil(u.hostname)) r.page = u.origin + u.pathname; } catch (_) {}
+    return r.evenements || r.statut || r.retour ? r : null;
+  }
+  const liensRetour = new Map();   // lien du bordereau de retour LU ⇒ { tx, conv } (identité pour son PDF, si la PAGE le télécharge)
   const K_APERCU = N(['description', 'lastmessage', 'lastmessagebody', 'lastmessagetext', 'preview', 'snippet', 'excerpt']);
   const K_NONLU = N(['unread', 'isunread', 'hasunread']);
   const K_MAJ = N(['updatedat', 'lastmessageat', 'lastmessagedate', 'lastactivityat']);
@@ -696,6 +815,8 @@
     const ke = Object.keys(x).find((y) => K_ETAPE.has(NK(y))); if (ke && typeof x[ke] === 'string' && /^[a-z][a-z_]{1,29}$/.test(x[ke])) r.etape = x[ke];
     const kp = Object.keys(x).find((y) => /^(?:itemphotos|photos|itemphoto|photo)$/.test(NK(y))); if (kp) { const u = urlPhoto(x[kp]); if (u) r.photo = u; }
     const kf = Object.keys(x).find((y) => NK(y) === 'isphantom'); if (kf && x[kf] === true) r.fantome = true;
+    // 21 déc. (`kopsretours`) : la conversation MASQUÉE dans l'outil (« Masquées ») — un booléen dit, jamais déduit.
+    const km = Object.keys(x).find((y) => /^(?:hidden|ishidden|archived|isarchived|masquee|muted)$/.test(NK(y))); if (km && typeof x[km] === 'boolean') r.masquee = x[km];
     const ktx = Object.keys(x).find((y) => K_TX.has(NK(y))); if (ktx) { const t = chiffres(x[ktx]); if (t) r.tx = t; }
     for (const k of Object.keys(r)) if (r[k] === '' || r[k] == null) delete r[k];
     return r;
@@ -704,7 +825,7 @@
   let achatsApi = 0;          // 5.700 : achats tirés des RÉPONSES sur cette page (l'écran n'est alors qu'un complément)
   const inconnuesVues = new Set();
   function capter(d, cheminApi) {
-    const { recs, comptes, convs, ecartes, ecartesIds, discussions } = capterDe(d, cheminApi);
+    const { recs, comptes, convs, ecartes, ecartesIds, discussions, details } = capterDe(d, cheminApi);
     if (recs.length) achatsApi += recs.length;
     let inconnue = '';
     if (!recs.length && !comptes.length && !convs.length && (RE_INDICE.test(cheminApi) || RE_CTX_COMPTES.test(cheminApi))) {
@@ -712,6 +833,7 @@
       if (!inconnuesVues.has(cheminApi) && inconnuesVues.size < 20) { inconnuesVues.add(cheminApi); inconnue = cheminApi; }
     }
     if (discussions.length) for (let i = 0; i < discussions.length; i += 100) window.postMessage({ [ETIQ_A]: 1, discussions: discussions.slice(i, i + 100) }, location.origin);
+    if (details.length) window.postMessage({ [ETIQ_A]: 1, details: details.slice(0, 20) }, location.origin);
     if (!recs.length && !comptes.length && !convs.length && !Object.keys(ecartes).length && !inconnue) return;
     for (const r of recs) { if (r.tx) connus.set(r.tx, r.cle); if (r.suivi) connus.set(r.suivi, r.cle); }
     for (const c of comptes) if (c.pseudo && comptesConnus.size < 500) comptesConnus.add(c.pseudo);
@@ -967,8 +1089,9 @@
   //     une à la fois, 1,5 à 4 s au hasard entre deux ; budget 60 par page chargée (+20 à chaque rafraîchissement, 60 au plus) ;
   //     une réponse refusée (401, 403, 429, 5xx) ARRÊTE tout sur cette page — aucun renouvellement de session de notre part.
   //   · aucun clic, aucune navigation, aucun onglet, aucun voile : la page de l'outil ne bouge pas.
-  const LECTURE_OK = /(?:^|\/)(?:scroll|list|inbox|orders?|purchases?|accounts?|stats|commandes?|achats?|conversations?|messages?|comptes?|transactions?)(?:\/|$)/i;
-  const LECTURE_NON = /(?:^|\/)(?:auth|login|logout|refresh|token|tokens|telemetry|challenge|health|ws|socket|subscription|checkout|pay|payment|buy|send|accept|decline|delete|remove|update|create|settings|feed|capabilities)(?:\/|$)/i;
+  // 5.753 (`vtoolssouk`) : + `messaging` (Souk) ; jamais ses tentatives, Autobuy / Autocop ni ses alertes.
+  const LECTURE_OK = /(?:^|\/)(?:scroll|list|inbox|orders?|purchases?|accounts?|stats|commandes?|achats?|conversations?|messages?|messaging|comptes?|transactions?)(?:\/|$)/i;
+  const LECTURE_NON = /(?:^|\/)(?:auth|login|logout|refresh|token|tokens|telemetry|challenge|health|ws|socket|subscription|checkout|pay|payment|buy|send|accept|decline|delete|remove|update|create|settings|feed|capabilities|attempts?|autobuy|autocop|alerts?)(?:\/|$)/i;
   const CURSEUR_MESURE = { 'kops.gg': 'cursor' };
   const BUDGET_PAGE = 60;
   const lecture = { budget: BUDGET_PAGE, arret: '', rejouees: 0, file: [], enCours: false, enFile: new Set() };
@@ -1061,6 +1184,9 @@
             try {
               if (!r || !r.ok) return;
               const ct = String((r.headers && r.headers.get && r.headers.get('content-type')) || '');
+              // 21 déc. (`kopsretours`) : le PDF d'un bordereau de retour que la PAGE télécharge elle-même, à l'adresse EXACTE
+              // lue dans SA conversation (identité) — jamais une requête de plus.
+              if (/application\/pdf/i.test(ct)) { pdfRetour(String(url || ''), r); return; }
               if (ct && !/json/i.test(ct)) return;
               r.clone().text().then((t) => relever(url, methode, r.status, t, op), () => {});
             } catch (_) {}
@@ -1070,6 +1196,21 @@
       };
     }
   } catch (_) {}
+  function pdfRetour(url, r) {
+    try {
+      let cle = null; try { cle = liensRetour.get(new URL(url, location.href).href) || liensRetour.get(url) || (r.url ? liensRetour.get(r.url) : null); } catch (_) { cle = null; }
+      if (!cle || !cle.tx) return;
+      r.clone().arrayBuffer().then((buf) => {
+        try {
+          if (!buf || buf.byteLength < 100 || buf.byteLength > 3 * 1024 * 1024) return;
+          const u8 = new Uint8Array(buf);
+          if (!(u8[0] === 0x25 && u8[1] === 0x50 && u8[2] === 0x44 && u8[3] === 0x46)) return;   // « %PDF »
+          let bin = ''; for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+          window.postMessage({ [ETIQ_A]: 1, retourPdf: { tx: cle.tx, conv: cle.conv, b64: btoa(bin) } }, location.origin);
+        } catch (_) {}
+      }, () => {});
+    } catch (_) {}
+  }
   // XMLHttpRequest : un écouteur « load » en plus, rien d'autre.
   try {
     const X = window.XMLHttpRequest && window.XMLHttpRequest.prototype;
@@ -1085,6 +1226,10 @@
               try {
                 if (this.status < 200 || this.status >= 300) return;
                 const rt = this.responseType;
+                if ((rt === 'blob' || rt === 'arraybuffer') && /application\/pdf/i.test(String(this.getResponseHeader('content-type') || ''))) {
+                  const rep = this.response; const ab = rt === 'blob' ? () => rep.arrayBuffer() : () => Promise.resolve(rep);
+                  pdfRetour(String(i.url || ''), { url: this.responseURL || '', clone: () => ({ arrayBuffer: ab }) }); return;
+                }
                 if (rt === 'json') relever(i.url, i.methode, this.status, this.response, op);
                 else if (rt === '' || rt === 'text') relever(i.url, i.methode, this.status, this.responseText, op);
               } catch (_) {}

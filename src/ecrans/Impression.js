@@ -8,6 +8,9 @@ import { motsTamponRetour } from '../impression/retoursLot.js';
 import { libererBoutonsImprime } from '../impression/occuper.js';
 import { papierThermique, placementEtiquette, carteEncre, boiteEncre, decouperFeuille, fusionnerProches, moduleDuCode, moduleImprimeMm, codeAssezGros, dpiRendu, seuillerNoir, zonesAdresse, CONTRASTES, BANDE_CONTINU_MM } from '../impression/thermique.js';
 import { tr } from '../i18n/index.js';
+import { numeroDuTampon } from '../abonnement/numerosOffre.js';
+import { reglePlanCourante } from '../abonnement/planVentes.js';
+import { lireNumeroEcrit, lireReglageNumeroEcrit, CLE_NUMERO_ECRIT } from '../numeroEcrit.js';
 import { ligneGrande, CARTOUCHES, MENTION, MM_PT, NOM_RECU_ACHAT, NUMEROS_PERIMES_IMPRESSION, NUM_A_VERIFIER_ANNULE, TAMPON, TAMPON_ANNULE, TAMPON_STRICT, _apercuUn, _poserVisionneuse, askConfirm, assurerVersionNumerotation, confirmerNumerosAVerifier, avecSens, bilanThermique, cartoucheTampon, chargerPdfjs, chercherPlaceTampon, choisirTampon, choixTamponValide, cleNum, couperLignes, dateFr, ecrireCartouche, elargir, estTamponAnnule, extractBrand, extractSize, extrasImpression, ficheAVerifier, geoPageA4, imprMode, imprimanteChoisie, isCloudReady, libererOngletPdf, load, ouvrirPdfOnglet, placeLibreTampon, posePrefsImpression, reattribueAEcrire, reglageImpressionChoisi, reglageTamponsChoisi, rotationPage, sansNumTampon, signalerBordereauImprime, tailleAffichee, tamponDePage, texteEcrivable, textesDePage, trouverZoneBlanche, typeBordereau, vendActuel, versPdfAffiche, vmrPhoto, zoneEtiquette, zonesCodesTampon } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
@@ -720,8 +723,15 @@ const poserEtiquetteSurA4 = async (PL, dest, page) => {
   return { x: A4_POSE.mx, y: A4_POSE.my, w, h };
 };
 // ⟦← App.jsx #11⟧
-const poserBordereau = async (PL, out, src, { numero, title, pos, thermique, choisir = null, impression = null }) => {
+// « Je numérote moi-même » (Paramètres → Numéros) : le N° de l'article est celui qu'il a écrit.
+const numeroEcritMoi = () => { try { return lireReglageNumeroEcrit(load(CLE_NUMERO_ECRIT, null)).actif === true; } catch (_) { return false; } };
+const poserBordereau = async (PL, out, src, { numero: numeroVrm, title, pos, thermique, choisir = null, impression = null }) => {
   const { StandardFonts } = PL;
+  // (21 déc. soir, offres finales) Le N° de VRM ne se tamponne qu'avec Tout VRM (20 €). Sinon : SON numéro (« je numérote
+  // moi-même », ou le N° qu'il a écrit dans le titre), sinon le TITRE seul (src/abonnement/numerosOffre.js).
+  const nt = numeroDuTampon({ plan: (reglePlanCourante() || {}).plan, numero: numeroVrm, moi: numeroEcritMoi(),
+    numeroEcrit: (() => { try { const l = lireNumeroEcrit({ titre: title || '' }); return l.etat === 'lu' ? l.cle : ''; } catch (_) { return ''; } })() });
+  const numero = nt.numero;
   const reg = (impression && impression.reg) || reglageImpressionChoisi(), imp = { ...(impression || {}), reg };
   const first = src.getPages()[0];
   // (16 nov., lot tampons-parametres) LE réglage des tampons, pour CE bordereau : son type (retour · Leboncoin ·
@@ -732,6 +742,8 @@ const poserBordereau = async (PL, out, src, { numero, title, pos, thermique, cho
   { const c = imp.tampon ? contenuDuMode(imp.tampon) : null; if (c) imp.ts = { ...imp.ts, contenu: c }; }
   // Un RETOUR : le cartouche RETOUR (lot impression-retours), son N° et son titre écrits, quel que soit le réglage des ventes.
   if (imp.retour) imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, num: true, titre: true } };
+  // Sans N° de VRM et sans numéro à lui : le titre de l'annonce, jamais « N° ? » (le « ? » dit un N° de VRM qui manque).
+  if (nt.sansNumVrm && !numero && !imp.retour) imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, num: false, titre: true } };
   // (20 déc., lot etiquetage) SA référence, lue par SA règle sur le titre et la description de CETTE annonce (`imp.description` :
   // undefined = pas lue) — jamais un N° de rangement (src/impression/tampons.js `lireSku`). `etiquetage` est rendu : l'aperçu
   // dit « Référence pas trouvée » quand la case est cochée et que rien n'a été lu.
@@ -1013,7 +1025,7 @@ const generateAchatJustificatif = async (o, opts = {}) => {
   // (7 déc., ext. 5.578) UN ACHAT LU SUR KOPS / VTOOLS (`o._via`) : le même reçu, établi d'après SES données captées et
   // prouvées — un champ pas lu reste « — » (jamais deviné : un n° « item-… » n'est pas un n° de transaction, un montant
   // incertain n'est pas un montant payé), et le pied dit d'où il vient et qu'il n'est PAS la facture de Vinted.
-  const viaNom = !(o && o._via) ? '' : o._via === 'vtools' ? 'VTools' : 'Kops';   // t1 (getkops.com) est Kops aussi
+  const viaNom = !(o && o._via) ? '' : o._via === 'vtools' ? 'VTools' : o._via === 'souk' ? 'Souk' : 'Kops';   // t1 (getkops.com) est Kops aussi ; (5.753) + Souk
   const eur = (c) => (Number.isSafeInteger(c) ? `${(c / 100).toFixed(2).replace('.', ',')} €` : '—');
   line('Date d\'achat', o.date ? dateFr(o.date) : '—');
   line('N° de transaction Vinted', /^\d{5,20}$/.test(String(o.transaction_id || '')) ? o.transaction_id : (viaNom ? '—' : (o.transaction_id || '—')));

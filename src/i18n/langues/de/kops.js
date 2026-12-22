@@ -22,6 +22,7 @@ export default {
   "kops.petite.pourquoi": "Sie kopiert alles, was Kops zeigt, zum Senden",
   "kseul.etiq": "Kops · Käufe",
   "kseul.etiqVtools": "VTools · Käufe",
+  "kseul.etiqSouk": "Souk · Käufe",
   "kseul.groupe": "Nur über {outil} gesehen",
   "kseul.achats": {"one": "{n} Kauf", "other": "{n} Käufe"},
   "kseul.pourquoi": "Nur über {outil} gesehen, ohne direkte Verbindung. VRM liest dort seine Käufe, kann darauf aber nichts tun.",

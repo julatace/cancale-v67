@@ -7,7 +7,7 @@
 //    O1 src/offrePublique.js lit ses valeurs dans src/accueil-reglages.js (aucun montant, aucune durée en dur) ;
 //    O2 l'accueil, /tarifs et /declarer disent l'essai et le prix par `phraseEssaiPrix` (la même phrase) ;
 //    O3 aucune de ces pages ne dit « Gratuit pour l'instant », « bientôt » ni le supplément par compte ;
-//    O4 la phrase française rendue : « 3 jours gratuits, sans carte, puis 20,00 €/mois (22 déc. : une plateforme, tout VRM) » (sans carte ⇔ SANS_CARTE_BANCAIRE) ;
+//    O4 la phrase française rendue : « 3 jours gratuits sur Tout VRM, sans carte, puis 20,00 €/mois (21 déc. : Tout VRM) » (sans carte ⇔ SANS_CARTE_BANCAIRE) ;
 //    O5 chaque langue a les deux phrases, avec {n} et {prix}.
 //  `--prouve` : chaque mutation (l'ancien code) DOIT rendre l'audit rouge.
 // ════════════════════════════════════════════════════════════════════════════
@@ -56,18 +56,21 @@ dit(/from '\.\/accueil-reglages\.js'/.test(op) && /prixTexte\(PRIX_MOIS\)/.test(
 const PAGES = { accueil: 'src/Accueil.jsx', tarifs: 'src/tarifs/Tarifs.jsx', declarer: 'src/declare/CombienDeclare.jsx' };
 for (const [nom, f] of Object.entries(PAGES)) {
   const s = sansCommentaires(lire(f));
-  dit(/import \{ phraseEssaiPrix(?:, OFFRES_PUBLIQUES)? \} from '\.\.?\/(?:\.\.\/)?offrePublique\.js(?:\?copie-page)?'/.test(s) && /data-offre-essai=[^>]*>\{phraseEssaiPrix\(tr, /.test(s), `O2 ${nom} : l’essai et le prix par phraseEssaiPrix`);
+  dit(/import \{ phraseEssaiPrix \} from '\.\.?\/(?:\.\.\/)?offrePublique\.js(?:\?copie-page)?'/.test(s) && /data-offre-essai=[^>]*>\{phraseEssaiPrix\(tr, /.test(s), `O2 ${nom} : l’essai et le prix par phraseEssaiPrix`);
   const interdit = s.match(/accueil\.gratuit|offres\.bientot|tarifs\.bientot|essaiEnsuite|sousOffert|PRO_OUVERT|COMPTE_SUP_OUVERT|prixCompteSupTexte|solo\.supplement|data-offre-bientot|data-acces-offert/g);
   dit(!interdit, `O3 ${nom} : ni « Gratuit pour l’instant », ni « bientôt », ni supplément par compte`, interdit && interdit.join(', '));
 }
 
 const fr = lire('src/i18n/langues/fr-accueil.js');
 const cle = (src, k) => { const m = new RegExp(`"${k.replace(/\./g, '\\.')}": \\{ one: "([^"]*)", other: "([^"]*)" \\}`).exec(src); return m ? { one: m[1], other: m[2] } : null; };
-const essai = Number(constante(reg, 'ESSAI_JOURS')), prix = constante(reg, 'PRIX_MOIS');
+// (21 déc.) PRIX_MOIS = PRIX_PRO_MOIS, DÉRIVÉ de la source (api/_lib/plan-offres.js `PRIX_PRO_CENTIMES`) : on suit le fil, jamais deviné.
+const PX = require('./bancs/_prix-offres.cjs');
+const resoudre = (v) => (v === 'PRIX_PRO_MOIS' ? (constante(reg, 'PRIX_PRO_MOIS') === 'enVirgule(PRIX_PRO_CENTIMES)' ? PX.PRO.virgule : null) : v);
+const essai = Number(constante(reg, 'ESSAI_JOURS')), prix = resoudre(constante(reg, 'PRIX_MOIS'));
 const sansCarte = constante(reg, 'SANS_CARTE_BANCAIRE') === 'ACCES_OFFERT' ? constante(reg, 'ACCES_OFFERT') === 'true' : constante(reg, 'SANS_CARTE_BANCAIRE') === 'true';
 const k = cle(fr, sansCarte ? 'accueil.offre.essaiPrixSansCarte' : 'accueil.offre.essaiPrix');
 const rendu = k ? (essai > 1 ? k.other : k.one).replace('{n}', essai).replace('{prix}', `${prix} €`) : '';
-dit(rendu === `${essai} jours gratuits, ${sansCarte ? 'sans carte, ' : ''}puis ${prix} €/mois` && essai === 3 && prix === '20,00', `O4 la phrase française : « ${rendu} »`, rendu);
+dit(rendu === `${essai} jours gratuits sur Tout VRM, ${sansCarte ? 'sans carte, ' : ''}puis ${prix} €/mois` && essai === 3 && prix === PX.PRO.virgule && prix === '20,00', `O4 la phrase française : « ${rendu} »`, rendu);
 
 for (const l of ['fr', 'en', 'es', 'it', 'de']) {
   const s = lire(`src/i18n/langues/${l}-accueil.js`);

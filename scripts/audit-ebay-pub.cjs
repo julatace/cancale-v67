@@ -99,6 +99,8 @@ global.fetch = async (url, o = {}) => {
     return rep({ errors: [{ message: 'non servi ' + u.pathname }] }, 500);
   }
   if (u.pathname === '/auth/v1/user') return rep({ id: V1, email: 'v@exemple.test' });
+  // (22 déc., train ext 11) `vrm_acces` rend sa VRAIE forme (migration 027) : la porte de l'offre (ext-offres) lit `acces` booléen.
+  if (u.pathname === '/rest/v1/rpc/vrm_acces') return rep({ obligatoire: false, proprietaire: false, acces: true, lecture: true });
   if (u.pathname.startsWith('/rest/v1/rpc/')) return rep(true);
   if (u.pathname !== '/rest/v1/app_data') return rep([], 200);
   const sp = u.searchParams;

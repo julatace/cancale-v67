@@ -4,9 +4,9 @@
 // La page d'accueil se contredisait : « 3 jours gratuits » dans le héros, « Gratuit pour
 // l'instant · Ensuite, 3 jours d'essai » plus bas, Solo « +3 €/compte · bientôt » alors que
 // Solo = un compte vendeur par plateforme, Pro « bientôt ». Les offres sont fixées par Julien
-// (CLAUDE.md §3 « Offres », 20 déc.) : Gratuit ; Extension 10,00 € ; une plateforme 15,00 € (tous ses
-// comptes) ; toutes les plateformes 20,00 €. Les pages publiques (accueil, /tarifs,
-// /declarer) disent donc UNE chose : « 3 jours gratuits, sans carte, puis 15,00 €/mois » — ni
+// (CLAUDE.md §3 « Offres », décision finale du 21 déc.) : Gratuit ; Extension 10,00 € ; Tout VRM 20,00 €
+// (il n'y a PAS d'offre à 15 €). Les pages publiques (accueil, /tarifs,
+// /declarer) disent donc UNE chose : « 3 jours gratuits sur Tout VRM, sans carte, puis 20,00 €/mois » — ni
 // « Gratuit pour l'instant », ni « bientôt », ni supplément par compte.
 // Les valeurs : src/accueil-reglages.js (ESSAI_JOURS = le serveur et les CGV, PRIX_MOIS = les CGV,
 // SANS_CARTE_BANCAIRE dérivée d'ACCES_OFFERT : « sans carte » disparaît le jour où l'essai passe
@@ -19,7 +19,7 @@ export const OFFRES_PUBLIQUES = Object.freeze([['extension', PRIX_EXTENSION_MOIS
 export const CLE_PHRASE_ESSAI = SANS_CARTE_BANCAIRE ? 'accueil.offre.essaiPrixSansCarte' : 'accueil.offre.essaiPrix';
 
 // `tr` : celui de la page (src/i18n) ; `prixTexte` : le montant dans le format de la langue
-// (« 15,00 € » en français, « €15.00 » ailleurs) — jamais une autre valeur que PRIX_MOIS.
+// (« 20,00 € » en français, « €20.00 » ailleurs) — jamais une autre valeur que PRIX_MOIS.
 export function phraseEssaiPrix(tr, prixTexte) {
   return tr(CLE_PHRASE_ESSAI, { n: Number(ESSAI_JOURS), prix: prixTexte(PRIX_MOIS) });
 }

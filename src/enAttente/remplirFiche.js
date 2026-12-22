@@ -12,6 +12,7 @@
 //  Rien n'est écrit ici : l'écran (src/enAttente/EnAttente.jsx `Creer`) montre, il enregistre à SON toucher.
 // ══════════════════════════════════════════════════════════════════════════════
 import { tr } from '../i18n/index.js';
+import { categorieVersArbre, idDansArbre, feuillesDe } from '../publier/categorieIA.js';
 
 export const COULEURS_FICHE = Object.freeze(['Blanc', 'Noir', 'Gris', 'Beige', 'Bleu', 'Rouge', 'Vert', 'Rose', 'Marron', 'Multicolore']);
 export const MATIERES_FICHE = Object.freeze(['Cuir', 'Daim', 'Toile', 'Synthétique', 'Mesh', 'Nubuck', 'Caoutchouc', 'Coton', 'Laine', 'Polyester']);
@@ -77,12 +78,26 @@ export function habitudes(fiches) {
 // ── LA FUSION : ce que VRM propose, champ par champ { valeur, sur, par } ─────────────────────────────────────────────
 // `ia` : la sortie VALIDÉE de `remplirFiche` ({ champ: { valeur, sur } }) ou null ; `couleur` : la couleur lue sur la photo ;
 // `hab` : `habitudes(...)`. Une valeur vide n'est jamais proposée.
-export function propositions({ ia = null, couleur = null, hab = null } = {}) {
+// (21 déc., publier-refonte) `feuilles` : l'arbre de Vinted LU ([{ id, chemin }] ou { racines }). La catégorie proposée (l'IA, puis
+// SES habitudes) n'est posée que rapportée à un VRAI nœud (src/publier/categorieIA.js) : exacte ⇒ son identifiant ; proche ⇒
+// « à vérifier » ; sinon REJETÉE. Arbre pas lu ⇒ seule SA catégorie habituelle avec SON identifiant (déjà vu chez Vinted).
+export function propositions({ ia = null, couleur = null, hab = null, feuilles = null } = {}) {
   const out = {};
   const poser = (k, valeur, sur, par) => { const v = s(valeur); if (v && !out[k]) out[k] = { valeur: v, sur: !!sur, par }; };
-  if (ia && typeof ia === 'object') for (const k of ['marque', 'modele', 'taille', 'etat', 'couleur', 'description']) { const x = ia[k]; if (x && s(x.valeur)) poser(k, x.valeur, x.sur === true, 'ia'); }
+  if (ia && typeof ia === 'object') for (const k of ['marque', 'modele', 'taille', 'etat', 'couleur', 'matiere', 'description']) { const x = ia[k]; if (x && s(x.valeur)) poser(k, x.valeur, x.sur === true, 'ia'); }
   if (couleur && COULEURS_FICHE.includes(couleur)) poser('couleur', couleur, false, 'regles');
-  if (hab && hab.categorie) out.categorie = { valeur: hab.categorie, sur: false, par: 'regles', catalogId: s(hab.catalogId) };
+  const arbre = feuilles && (Array.isArray(feuilles) ? feuilles.length : feuilles.racines) ? feuilles : null;
+  const versNoeud = (valeur, par, surSiExact) => {
+    const n = categorieVersArbre(arbre, valeur);
+    if (n && !out.categorie) out.categorie = { valeur: n.chemin, sur: !!(n.exact && surSiExact), par, catalogId: n.id };
+    return !!n;
+  };
+  if (arbre && ia && ia.categorie && s(ia.categorie.valeur)) versNoeud(ia.categorie.valeur, 'ia', true);
+  if (hab && hab.categorie && !out.categorie) {
+    if (arbre) { const id = s(hab.catalogId); const f = id && idDansArbre(arbre, id) ? feuillesDe(arbre).find((x) => x.id === id) : null;
+      if (f) out.categorie = { valeur: f.noms.join(' > '), sur: false, par: 'regles', catalogId: id }; else versNoeud(hab.categorie, 'regles', false); }
+    else out.categorie = { valeur: hab.categorie, sur: false, par: 'regles', catalogId: s(hab.catalogId) };
+  }
   if (hab && hab.colis) poser('colis', hab.colis, false, 'regles');
   // Le titre : bâti par règle sur la marque et le modèle proposés ; sûr seulement si les deux le sont.
   const t = titreRegle({ marque: out.marque ? out.marque.valeur : '', modele: out.modele ? out.modele.valeur : '' });

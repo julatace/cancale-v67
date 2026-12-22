@@ -33,8 +33,8 @@ import {creerGestionEbay,lireXmlEbay} from './_lib/ebay-gestion.js';
 import {creerApresVenteEbay,annulerCommandeRangee} from './_lib/ebay-apres-vente.js';
 import { vendeurExige, baseCloisonnee } from './_lib/session.js';
 import { accesVendeur } from './_lib/abonnement.js';
-import { planServeur } from './_lib/offres-serveur.js';   // (22 déc.) l'offre à 10 € sur eBay
-import { PLAN_GRATUIT, decisionEbayPlan } from './_lib/plan-regle.js';
+import { accesDeRequete, planServeur } from './_lib/offres-serveur.js';   // (21 déc., offres finales) le CRM ; (22 déc.) l'offre à 10 € sur eBay
+import { droitsDuPlan, plateformeDansOffre, PLAN_GRATUIT, decisionEbayPlan } from './_lib/plan-regle.js';
 import { MAIN_MOTS, poserMotsRequete, motsCourants as MV } from './_lib/mots-vendeur.js';
 import { creerRechercheEbay } from './_lib/ebay-recherche.js';
 import { creerRouteAlertes, lectureProjetee } from './_lib/ebay-alertes.js';
@@ -2575,6 +2575,8 @@ async function handleParametres(b, ctx) {
   return { status: 200, body: { ok: true, arbre: treeId || null, categories, categoryId: categoryId || null, aspects, conditions, compte, devise: marcheCourant().devise } };
 }
 
+// (21 déc. soir) Ce qu'eBay garde HORS offre : l'état, ses ventes déjà faites et leur envoi, son argent, retirer une annonce.
+const EBAY_HORS_OFFRE = new Set(['status', 'deconnecter', 'vendudirect', 'commande', 'commandessuite', 'sync', 'relire', 'historique', 'transporteurs', 'expedier', 'expeditionlire', 'finances', 'argent', 'paiements', 'retirer', 'rupture']);
 async function handleApp(req, res) {
   if (req.method === 'GET') {
     res.status(200).json({ ok: true, ready: keysReady(), canConsent: canConsent(), env: 'production' });
@@ -2609,7 +2611,9 @@ async function handleApp(req, res) {
     const acces = await accesVendeur(owner);
     let pe = null; try { pe = await planServeur(owner, {}); } catch (_) { pe = null; }
     const plan = pe && pe.plan;
-    const de = plan && plan !== PLAN_GRATUIT ? decisionEbayPlan(pe.regle, String((req.body && req.body.action) || '')) : null;
+    // Ce qui protège ses VENTES déjà faites (`EBAY_HORS_OFFRE` : état, commandes, envoi, argent, retirer) reste ouvert.
+    const actionPe = String((req.body && req.body.action) || '');
+    const de = plan && plan !== PLAN_GRATUIT && !EBAY_HORS_OFFRE.has(actionPe) ? decisionEbayPlan(pe.regle, actionPe) : null;
     const refus = de ? !de.ok : acces === false;
     if (refus) {
       const msg = de && de.raison === 'plateforme' ? "Ton offre couvre une autre plateforme : pour eBay, choisis eBay comme plateforme, ou passe à l'offre Vinted et eBay (25 €)."
@@ -2623,6 +2627,26 @@ async function handleApp(req, res) {
   poserMotsRequete(await lireReglageVendeur(MAIN_MOTS, owner), owner);
   const b = req.body || {};
   const action = String(b.action || '');
+  // (21 déc., offres finales) LE CRM eBay (fiches acheteurs, historique d'un acheteur, exclusions, messages, avis, litiges) :
+  // ni le Gratuit ni l'Extension (10 €) — Tout VRM (20 €), un abonnement d'avant, ou tant que les paiements ne sont pas
+  // ouverts (plan `null`). Le plan est lu ICI (jamais du navigateur) ; accès ou abonnement pas lus ⇒ 503, jamais ouvert.
+  if (/^crm/.test(action)) {
+    const accCrm = await accesDeRequete(req);
+    const pCrm = accCrm ? await planServeur(owner, { proprietaire: accCrm.proprietaire, obligatoire: accCrm.obligatoire }) : null;
+    if (!pCrm || pCrm.pasSu) { res.status(503).json({ ok: false, reason: 'pas-su', error: "Je n'ai pas pu lire ton offre : rien n'a changé. Réessaie dans un instant." }); return; }
+    if (pCrm.plan && droitsDuPlan(pCrm.plan).crm !== true) { res.status(403).json({ ok: false, reason: 'offre-crm', error: 'Le CRM est dans l’offre Tout VRM (20 €). Change d’offre dans Paramètres → Abonnement.' }); return; }
+  }
+  // (21 déc. soir, Julien : « oui eBay aussi à 20 € ») eBAY DANS L'OFFRE : Tout VRM seul (`plateformeDansOffre`, la même règle
+  // que l'extension et l'écran). Hors offre, rien de neuf ne part (connexion, publication, prix, promotions, messages…) ;
+  // ce qui protège ses VENTES déjà faites reste ouvert (l'état, ses commandes et leur envoi, son argent, retirer une annonce
+  // vendue ailleurs) : un colis caché est un colis perdu. Offre pas lue ⇒ 503, jamais ouvert.
+  if (!EBAY_HORS_OFFRE.has(action)) {
+    const accPf = await accesDeRequete(req);
+    const pPf = accPf ? await planServeur(owner, { proprietaire: accPf.proprietaire, obligatoire: accPf.obligatoire }) : null;
+    if (!pPf || pPf.pasSu) { res.status(503).json({ ok: false, reason: 'pas-su', error: "Je n'ai pas pu lire ton offre : rien n'est parti. Réessaie dans un instant." }); return; }
+    // (22 déc., grille) La RÈGLE (plan + SA plateforme choisie) : 10 € et 20 € eBay, ou 25 €.
+    if (!plateformeDansOffre(pPf.plan == null ? null : pPf.regle, 'ebay')) { res.status(403).json({ ok: false, reason: 'offre-plateforme', error: 'eBay n’est pas dans ton offre : choisis eBay comme plateforme, ou passe à Vinted et eBay (25 €). Rien n’est parti.' }); return; }
+  }
   // (18 déc., ebay-vendu-direct) LA VENTE eBAY VUE EN DIRECT, SERVIE À L'APP. Depuis la migration 058, la RLS cache au
   // navigateur toute ligne `ebay_tokens*` (jetons eBay) : l'app ne pouvait plus lire `ebay_tokens_vendu_direct` et recevait
   // `[]` sans erreur ⇒ une vente faite sur eBay n'arrivait jamais dans « vendue ailleurs ». Le serveur la lit avec la clé de

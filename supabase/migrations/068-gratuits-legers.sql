@@ -202,6 +202,28 @@ alter table public.abonnements add constraint abonnements_plan_valide check (pla
 do $$ begin
   if to_regclass('public.essais_sans_carte') is not null then
     alter table public.essais_sans_carte drop constraint if exists essais_sans_carte_plan_check;
-    alter table public.essais_sans_carte add constraint essais_sans_carte_plan_check check (plan in ('solo', 'pro', 'illimite'));
+    alter table public.essais_sans_carte add constraint essais_sans_carte_plan_check check (plan in ('extension', 'solo', 'pro', 'illimite'));
   end if;
 end $$;
+
+-- ── 6. (22 déc., 17 h 53, décision de Julien) L'essai de 3 jours sans carte couvre TOUTES les offres payantes ──
+-- 10, 20 et 25 € ; UN essai par compte, toutes offres confondues (clé primaire `owner`, e-mail et comptes Vinted
+-- dans `essais_gratuits`). Un essai à 10 € n'ouvre PAS la base en RLS (comme l'offre Extension payée : ses écritures
+-- passent par la route serveur `lignes-geste`) ; un essai à 20 / 25 € l'ouvre comme avant (063).
+create or replace function public.vrm_acces_pour(u uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select (public.vrm_regle_acces(
+      coalesce((select r.valeur from public.vrm_reglages r where r.cle = 'abonnement_obligatoire'), '0') = '1',
+      u is not null and u::text = coalesce((select r.valeur from public.vrm_reglages r where r.cle = 'proprietaire'), ''),
+      (select a.statut from public.abonnements a where a.owner = u),
+      (select a.impaye_depuis from public.abonnements a where a.owner = u))
+    -- L'offre Extension (10 €) : l'extension seule, VRM en aperçu (Julien, 21 déc.) — comme le Gratuit, une fois
+    -- l'abonnement obligatoire ; le propriétaire garde tout.
+    and not (coalesce((select r.valeur from public.vrm_reglages r where r.cle = 'abonnement_obligatoire'), '0') = '1'
+             and coalesce((select a.plan from public.abonnements a where a.owner = u), '') = 'extension'
+             and not (u is not null and u::text = coalesce((select r.valeur from public.vrm_reglages r where r.cle = 'proprietaire'), ''))))
+  or (u is not null and exists (select 1 from public.essais_sans_carte e
+        where e.owner = u and e.plan <> 'extension' and e.debut <= now() and now() < least(e.fin, e.debut + interval '3 days')))
+$$;
+revoke all on function public.vrm_acces_pour(uuid) from public, anon, authenticated;
+grant execute on function public.vrm_acces_pour(uuid) to service_role;

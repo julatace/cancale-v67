@@ -90,8 +90,20 @@ async function fermer(pg) { await pg.keyboard.press('Escape').catch(() => {}); a
       await attendre(pg, () => !!document.querySelector('[data-achats-tableau], [data-achat-tx]'), 45000);
       await pg.waitForTimeout(1500);
       await pg.screenshot({ path: path.join(SHOTS, `achats-${W}.png`) });
-      // Q1
       const tel = W < 600;
+      // Q4 (téléphone, l'écran qu'il voit : la vitrine d'Achats) — l'achat Kops « prêt à retirer » est une rangée COMPTÉE de la
+      // section « À retirer » (data-av-compte="1"), avec SON code, pas une rangée « à vérifier ». Puis le tableau (Q1-Q4 ci-dessous).
+      if (tel) {
+        await pg.evaluate(() => { const b = document.querySelector('[data-av3-tuile="retirer"]'); if (b) b.click(); });
+        await pg.waitForTimeout(900);
+        const rv = await pg.evaluate((t) => { const e = [...document.querySelectorAll(`[data-av-rangee-tx="${t}"]`)].find((x) => x.getClientRects().length); return e ? { compte: e.getAttribute('data-av-compte'), code: (e.getAttribute('data-av-rangee-code') || '').replace(/\s/g, ''), verif: e.getAttribute('data-av-verif-raison') || '', date: e.getAttribute('data-av-date') || '', lue: !!e.querySelector('[data-av-limite-texte="lue"]') } : null; }, K1.tx);
+        dit(rv && rv.compte === '1' && rv.code === K1.codeRetrait && !rv.verif && /^\d{4}-\d{2}-\d{2}/.test(rv.date) && rv.lue, `Q4 (vitrine) l'achat Kops « prêt à retirer » compté sous « À retirer », SON code (${rv && rv.code}), SA date limite lue (${rv && rv.date}), jamais « à vérifier » (${rv && rv.verif})`, rv);
+        await pg.screenshot({ path: path.join(SHOTS, `vitrine-retirer-${W}.png`) });
+        await pg.evaluate(() => { try { localStorage.setItem('vrm_achats_vue_tel_v3', '1'); localStorage.setItem('vrm_achats_vue_tel_v4', '1'); localStorage.setItem('vrm_achats_vue_tel', 'tableau'); window.dispatchEvent(new Event('vrm:achats-vue')); } catch (_) {} });
+        await attendre(pg, () => !!document.querySelector('[data-achats-tableau], [data-ak-onglet]'), 15000);
+        await pg.waitForTimeout(900);
+      }
+      // Q1
       let vu = tel ? await ouvrirFiche(pg, K1.tx) : await ouvrirSuivi(pg, K1.tx); await pg.waitForTimeout(500);
       const c1 = vu ? await pg.evaluate(releve) : null;
       dit(c1 && c1.etat === 'connu' && c1.source === 'outil' && c1.sorte === 'consigne' && /Locker Banc Gare/i.test(c1.nom) && /75010/.test(c1.adresse), `Q1 à retirer : SON point de Kops (« ${c1 && c1.nom} · ${c1 && c1.adresse} », ${c1 && c1.source}, ${c1 && c1.sorte})`, c1);

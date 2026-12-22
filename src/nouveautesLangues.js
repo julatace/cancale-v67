@@ -6,11 +6,77 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'vinted-a-change': {
+    en: ['Admin: has Vinted changed?', 'A Vinted change, seen here only.'],
+    es: ['Administración: ¿ha cambiado Vinted?', 'Un cambio de Vinted, visto solo aquí.'],
+    it: ['Amministrazione: Vinted è cambiato?', 'Una modifica di Vinted, vista solo qui.'],
+    de: ['Verwaltung: Hat sich Vinted geändert?', 'Eine Vinted-Änderung, nur hier zu sehen.'],
+  },
+  'ia-chrome-remplit': {
+    en: ['Chrome’s AI fills everything in', 'Category, brand, size: picked from Vinted’s lists.'],
+    es: ['La IA de Chrome lo rellena todo', 'Categoría, marca, talla: elegidas en las listas de Vinted.'],
+    it: ['L’IA di Chrome compila tutto', 'Categoria, marca, taglia: scelte negli elenchi di Vinted.'],
+    de: ['Chromes KI füllt alles aus', 'Kategorie, Marke, Größe: aus den Vinted-Listen gewählt.'],
+  },
+  'publication-programmee': {
+    en: ['Bulk listing at your chosen time', 'A day, a window, a spacing: the extension posts.'],
+    es: ['Publicar en serie a tu hora', 'Un día, una franja, un intervalo: la extensión publica.'],
+    it: ['Pubblica in serie all’ora scelta', 'Un giorno, una fascia, un intervallo: l’estensione pubblica.'],
+    de: ['Serien-Upload zur gewählten Zeit', 'Ein Tag, ein Fenster, ein Abstand: die Erweiterung veröffentlicht.'],
+  },
+  'places-liberer': {
+    en: ['Free a Vinted account’s place', 'Switch accounts: the place serves again 7 days later.'],
+    es: ['Libera la plaza de una cuenta de Vinted', 'Cambia de cuenta: la plaza vuelve a servir 7 días después.'],
+    it: ['Libera il posto di un account Vinted', 'Cambia account: il posto torna utile 7 giorni dopo.'],
+    de: ['Gib den Platz eines Vinted-Kontos frei', 'Konto wechseln: der Platz dient 7 Tage später wieder.'],
+  },
+  'offre-acceptee-relance': {
+    en: ['Accepted offer not paid: a reminder', 'Delay, messages and conditions, set here.'],
+    es: ['Oferta aceptada sin pagar: un recordatorio', 'Plazo, mensajes y condiciones, aquí.'],
+    it: ['Offerta accettata non pagata: un promemoria', 'Termine, messaggi e condizioni, qui.'],
+    de: ['Angebot angenommen, nicht bezahlt: Erinnerung', 'Frist, Nachrichten und Bedingungen, hier.'],
+  },
+  'vtools-souk': {
+    en: ['Souk and V-Tools read like Kops', 'Accounts, purchases and messages, with the €20 plan.'],
+    es: ['Souk y V-Tools leídos como Kops', 'Cuentas, compras y mensajes, con la oferta de 20 €.'],
+    it: ['Souk e V-Tools letti come Kops', 'Account, acquisti e messaggi, con l’offerta da 20 €.'],
+    de: ['Souk und V-Tools wie Kops gelesen', 'Konten, Käufe und Nachrichten, mit dem 20-€-Angebot.'],
+  },
+  'publier-en-serie': {
+    en: ['Bulk listing, clean background', 'Your photos become ready items, for free.'],
+    es: ['Publicar en serie, fondo limpio', 'Tus fotos se vuelven artículos listos, gratis.'],
+    it: ['Pubblica in serie, sfondo pulito', 'Le tue foto diventano articoli pronti, gratis.'],
+    de: ['Serien-Upload, sauberer Hintergrund', 'Deine Fotos werden fertige Artikel, kostenlos.'],
+  },
+  'publier-guide-direct': {
+    en: ['Publish: guided, followed live', 'Real Vinted categories, every step shown, live once read back.'],
+    es: ['Publicar: guiado y en directo', 'Categorías reales de Vinted, cada paso visible, en línea comprobado.'],
+    it: ['Pubblica: guidato, seguito dal vivo', 'Vere categorie Vinted, ogni passo visibile, online verificato.'],
+    de: ['Veröffentlichen: geführt, live verfolgt', 'Echte Vinted-Kategorien, jeder Schritt sichtbar, online geprüft.'],
+  },
   'nouvel-article-pas-a-pas': {
     en: ['New item: guided step by step', 'Your photos fill in the listing, you check, you publish.'],
     es: ['Nuevo artículo: guiado paso a paso', 'Tus fotos rellenan la ficha, revisas y publicas.'],
     it: ['Nuovo articolo: guidato passo passo', 'Le tue foto compilano la scheda, controlli e pubblichi.'],
     de: ['Neuer Artikel: Schritt für Schritt', 'Deine Fotos füllen das Inserat, du prüfst, du veröffentlichst.'],
+  },
+  'offres-mieux': {
+    en: ['Plans, clearer and livelier', 'Compare, questions, and one offer per screen.'],
+    es: ['Los planes, más claros y vivos', 'Comparar, preguntas y una sola oferta por pantalla.'],
+    it: ['Le offerte, più chiare e vive', 'Confronta, domande e una sola proposta per schermata.'],
+    de: ['Die Tarife, klarer und lebendiger', 'Vergleichen, Fragen und ein Angebot pro Bildschirm.'],
+  },
+  'achats-cartes-retrait': {
+    en: ['Pickups: big photo, code, ring', 'Time left inside the ring, next to the code.'],
+    es: ['Recogidas: foto grande, código, anillo', 'El tiempo restante en el anillo, junto al código.'],
+    it: ['Ritiri: foto grande, codice, anello', 'Il tempo rimasto nell’anello, accanto al codice.'],
+    de: ['Abholung: großes Foto, Code, Ring', 'Die Restzeit im Ring, neben dem Code.'],
+  },
+  'kops-retour-a-faire': {
+    en: ['Kops: return to make, on the purchase', 'Deadline read, ring and return label.'],
+    es: ['Kops: devolución pendiente, en la compra', 'Fecha límite leída, anillo y etiqueta de devolución.'],
+    it: ['Kops: reso da fare, sull’acquisto', 'Scadenza letta, anello ed etichetta di reso.'],
+    de: ['Kops: Rücksendung fällig, beim Kauf', 'Frist gelesen, Ring und Rücksendeetikett.'],
   },
   'messages-favoris': {
     en: ['Favourites in Messages, to tick', 'Send or schedule, unless they write first.'],
@@ -150,6 +216,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Collega una vendita a un acquisto Kops', 'I tuoi acquisti Kops in «Collega un acquisto», segnati Kops.'],
     de: ['Verkauf mit Kops-Kauf verknüpfen', 'Deine Kops-Käufe in „Kauf verknüpfen“, als Kops markiert.'],
   },
+  'offres-finales': {
+    en: ['Three plans: Free, Extension, All of VRM', 'Free, €10 the extension, €20 all of VRM with Kops.'],
+    es: ['Tres planes: Gratis, Extensión, Todo VRM', 'Gratis, 10 € la extensión, 20 € todo VRM con Kops.'],
+    it: ['Tre piani: Gratis, Estensione, Tutto VRM', 'Gratis, 10 € l’estensione, 20 € tutto VRM con Kops.'],
+    de: ['Drei Tarife: Kostenlos, Erweiterung, VRM komplett', 'Kostenlos, 10 € die Erweiterung, 20 € VRM komplett mit Kops.'],
+  },
   'captes-en-surbrillance': {
     en: ['New items highlighted', 'What arrives stays highlighted until you see it.'],
     es: ['Lo nuevo resaltado', 'Lo que llega queda resaltado hasta que lo veas.'],
@@ -191,6 +263,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Retoca cada foto antes de republicar', 'Girar, recortar, ampliar, reordenar: nada cambia sin ti.'],
     it: ['Ritocca ogni foto prima di ripubblicare', 'Ruotare, ritagliare, zoomare, riordinare: nulla cambia senza di te.'],
     de: ['Jedes Foto vor dem Neueinstellen bearbeiten', 'Drehen, zuschneiden, zoomen, ordnen: nichts ändert sich ohne dich.'],
+  },
+  'ext-messages-robot': {
+    en: ['Extension: messages in bubbles, labels announced', 'The thread like on Vinted; each captured label said once.'],
+    es: ['Extensión: mensajes en burbujas, etiquetas anunciadas', 'El hilo como en Vinted; cada etiqueta captada, dicha una vez.'],
+    it: ['Estensione: messaggi a fumetti, etichette annunciate', 'Il filo come su Vinted; ogni etichetta catturata detta una volta.'],
+    de: ['Erweiterung: Nachrichten in Blasen, Etiketten gemeldet', 'Der Verlauf wie auf Vinted; jedes erfasste Etikett einmal gesagt.'],
   },
   'orion-connecte': {
     en: ['iPhone: “Connected to VRM ✓”', 'Said once, with your e-mail address.'],

@@ -28,22 +28,20 @@ export const DETOURAGE_POUR_TOUS = false;
 // En cours » de la FAQ était devenue fausse : `true`.
 export const VESTIAIRE_BRANCHE = true;
 
-// ⚠️⚠️ 20 déc. 2026 (Julien : « 10 € juste l'extension ; 15 € une plateforme au choix, tout, illimité, compta comprise ;
-// 20 € toutes les plateformes ») LES TROIS OFFRES : Extension 10,00 € / mois ; Une plateforme (`solo`) 15,00 € / mois ;
-// Toutes les plateformes (`pro`) 20,00 € / mois. Les mêmes montants que les CGV (public/legal/cgv.html) et que le serveur
-// (api/_lib/plan-offres.js `PRIX_*_CENTIMES`, api/compte.js `PRIX_CGV`/`PRIX_PRO_CGV`/`PRIX_EXTENSION_CGV`) —
-// scripts/audit-plans-solo-pro.cjs les compare. (Avant : 20 € / 25 € le 19 déc., 16,99 € / 19,99 € le 10 nov.)
-// ⚠️⚠️ 22 déc. 2026 (Julien, NOUVELLE GRILLE : « 20 € pour une seule plateforme, 25 € pour les deux ») : 10 € une plateforme
-// sans IA (`extension`) ; 20 € une plateforme, tout VRM (`pro`, `PRIX_PRO_MOIS`) ; 25 € Vinted et eBay (`illimite`).
-// `PRIX_MOIS` = le prix après l'essai dans la phrase publique (« 3 jours gratuits, puis 20,00 €/mois ») : l'offre à 20 €,
-// la moins chère qui a un essai. Mêmes montants que les CGV et le serveur (api/_lib/plan-offres.js).
-export const PRIX_EXTENSION_MOIS = '10,00';
-export const PRIX_MOIS = '20,00';
-export const PRIX_PRO_MOIS = '20,00';
-export const PRIX_ILLIMITE_MOIS = '25,00';
-// `true` : Pro se paie comme Solo — son prix se cherche par la clé `vrm_toutes_mensuel` (STRIPE_PRIX_PRO facultatif) ;
-// tant que Stripe ne dit pas 20,00 € par mois, le paiement reste fermé pour LES DEUX de la même façon
-// (aucune offre n'est « bientôt » sur la page).
+// ⚠️⚠️⚠️ 21 déc. 2026, DÉCISION FINALE de Julien : TROIS offres — Gratuit, Extension 10,00 € / mois, Tout VRM (`pro`)
+// 20,00 € / mois. Plus d'offre à 15 €. Les montants ne s'écrivent plus ici : ils VIENNENT de la source unique
+// (api/_lib/plan-offres.js `PRIX_*_CENTIMES`), mis en forme « 10,00 » (CGV, serveur, page d'accueil — audit-offres-finales).
+// `PRIX_MOIS` = le prix de RÉFÉRENCE (celui que suit l'essai de 3 jours) = Tout VRM. (Avant : 10/15/20 le 20 déc., 20 € /
+// 25 € le 19 déc., 16,99 € / 19,99 € le 10 nov.)
+import { PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES } from '../api/_lib/plan-offres.js';
+const enVirgule = (c) => `${Math.floor(c / 100)},${String(c % 100).padStart(2, '0')}`;
+export const PRIX_EXTENSION_MOIS = enVirgule(PRIX_EXTENSION_CENTIMES);
+export const PRIX_PRO_MOIS = enVirgule(PRIX_PRO_CENTIMES);
+export const PRIX_MOIS = PRIX_PRO_MOIS;
+// (22 déc., grille 10 / 20 / 25 €) 20 € = une plateforme, tout VRM (`pro`) ; 25 € = Vinted et eBay (`illimite`).
+export const PRIX_ILLIMITE_MOIS = enVirgule(PRIX_ILLIMITE_CENTIMES);
+// `true` : Tout VRM se paie — son prix se cherche par la clé `vrm_toutes_mensuel` (STRIPE_PRIX_PRO facultatif) ;
+// tant que Stripe ne dit pas 20,00 € par mois, le paiement reste fermé (aucune offre n'est « bientôt » sur la page).
 export const PRO_OUVERT = true;
 
 // (8 nov.) La durée de l'essai gratuit : celle que donne le serveur
