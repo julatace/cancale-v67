@@ -1027,6 +1027,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
     // dit qu'un état. Rien à imprimer, SU (ventes ET bordereaux lus) ⇒ pas de bouton. Tant que ce n'est pas su, il garde sa place (rien
     // ne saute à l'arrivée des bordereaux) ; « Bordereaux » reste dans « ⋯ ».
     const boutonImprimerVu = P.n > 0 || P.occupe || !E.lu || E.bordsLus === false;
+    const ebaySansEtiquette = liste.filter((r) => r && !r.bordExiste && r.gestes && r.gestes.lien && r.gestes.lien.sorte === 'etiquette-ebay' && r.gestes.lien.url);
+    const lienEbaySansEtiquette = ebaySansEtiquette.length === 1 ? ebaySansEtiquette[0].gestes.lien.url : ebaySansEtiquette.length
+      ? (() => { let h = 'www.ebay.fr'; try { h = new URL(ebaySansEtiquette[0].gestes.lien.url).host || h; } catch (_) { /* défaut */ } return `https://${h}/sh/ord/?filter=status:AWAITING_SHIPMENT`; })() : '';
     const libImprimer = !E.lu || E.bordsLus === false ? tr('v4.imprimer') : P.n > 0 ? (filtreP ? tr('fsc.imprimer', { texte: tr('vt.imprimerN', { n: P.n }), filtre: texteP }) : tr('vt.imprimerN', { n: P.n })) : P.occupe ? tr('v2v.imprimer') : tr('v4.rienImprimer');
     // (12 déc., revue des captures) Une limite LUE et passée n'est pas « avant demain » : elle a son groupe « En retard ». Seule une
     // limite lue fait un retard (`echeanceRangee` : une estimée dépassée devient 'estimee-depassee', jamais 'retard', §5).
@@ -1056,6 +1059,13 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
             <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={peutImprimer ? (fp.imprimer || g.imprimer) : null}
               attrs={{ 'data-vn-plein': E.lu ? String(P.n || 0) : undefined, 'data-colis-barre-btn': 'imprimer', 'data-imprimer-prets': E.lu ? P.nVentes : undefined, 'data-impr-lot': P.nVentes, 'data-impr-pret': P.pret ? '1' : '0', 'data-impr-retours-coches': P.nRetours,
                 'aria-busy': P.occupe ? 'true' : undefined, title: P.raison ? tr('vn.plein.' + P.raison) : undefined }}>{libImprimer}</BoutonBlanc>
+          </div> : null}
+          {/* (22 déc. soir, regard revendeur — friction 3) Une vendeuse eBay seule : « À envoyer · 2 » et aucun bouton. Une étiquette gérée
+              par eBay se prend chez eBay (aucune route ne rend son PDF, §2.8) : rien à imprimer ici ⇒ le bouton qui y MÈNE, avec le nombre
+              de ventes eBay sans étiquette rangée (une seule : SA page d'expédition ; plusieurs : « à expédier » chez eBay). */}
+          {surEnvoyer && E.lu && !boutonImprimerVu && ebaySansEtiquette.length ? <div className="n-v4-col">
+            <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={() => { try { window.open(lienEbaySansEtiquette, '_blank', 'noopener'); } catch (_) {} }}
+              attrs={{ 'data-vn-ebay-etiquettes': String(ebaySansEtiquette.length), 'data-href': lienEbaySansEtiquette }}>{tr('vn.ebayEtiquettesN', { n: ebaySansEtiquette.length })}</BoutonBlanc>
           </div> : null}
           {surEnvoyer || surRoute ? <LigneEtatVentes rangs={surEnvoyer && E.rangs.length ? rangs : null}/> : null}
           {surEnvoyer && nEmailSites ? emailSites.noeud : null}

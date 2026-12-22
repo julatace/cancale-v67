@@ -897,6 +897,8 @@ import { etatRecuAchat } from '../mentor/regle.js';
 import { useAnnulationsPub, annulerVente } from '../ventes/annulationsPub.js';   // (17 déc., lot-annule) « Vente annulée sur Vinted ? »
 import { couvertureVentesVinted, avecCouverture, aposterPartiel, nomsManqueVinted } from '../colisCouverture.js';
 import { argentVenteEbayLigne } from '../ebayPariteVentes.js';   // (22 déc., ebay-niveau) le montant d'une vente eBay à envoyer / en route = celui de « Toutes »   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
+import { attributionPermise } from '../abonnement/numerosOffre.js';
+import { reglePlanCourante } from '../abonnement/planVentes.js';   // (22 déc. soir, regard revendeur) N° attendu seulement si VRM en donne
 // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement. (16 déc.) Chargé à la demande : les
 // phrases du conseiller (« Pourquoi ? » des reçus) quittent la part du démarrage (audit-francais-differe, 86 Ko).
 const MentorRecuFicheParesseux = lazySur(() => import('../mentor/RecuAchat.jsx').then((m) => ({ default: m.MentorRecuFiche })));
@@ -5387,6 +5389,9 @@ function LigneDestinationEbay({ d }) {
 // ⟦← App.jsx #222⟧
 const lienCommandeEbay = (orderId, ref) => lienCommandeMarche(marcheEbayDeRef(ref), orderId);
 // (28 nov., ebay-livraison) La page « expédier » de CETTE commande chez eBay (l'étiquette prépayée par l'acheteur s'y imprime).
+// (22 déc. soir, regard revendeur) Une vente Leboncoin, Vestiaire ou eBay sans N° ne dit « N° à poser » que si VRM donne des N° à ce
+// vendeur (offre avec les numéros de VRM, ou « je numérote moi-même ») — src/abonnement/numerosOffre.js. Sinon : rien (décision du 11 déc.).
+const numeroAttenduAutreSite = () => { try { return attributionPermise((reglePlanCourante() || {}).plan, { moi: numeroEcritActif() }); } catch (_) { return true; } };
 const lienEtiquetteEbay = (orderId, ref) => lienEtiquetteMarche(marcheEbayDeRef(ref), orderId);
 // ⟦← App.jsx #223⟧
 // (9 nov., retraits frais) La dernière lecture RÉUSSIE chez un transporteur (ms) parmi les lignes `transp_`
@@ -23948,7 +23953,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // (11 déc., revue de la fiche) le n° de suivi lu sur SA vente (frise), et son lien chez le transporteur.
             ...(v.suivi ? { suivi: String(v.suivi), lienSuivi: trackUrl((e.tr && e.tr.cle) || '', String(v.suivi)) || '' } : {}),
           } : {}),
-          aVerifier: e.__autre === 'vc' && limiteDepasseeSc(v.limite, Date.now()), num, titre, photo, parEmail: parEmailA, notes: [...(parEmailA ? [{ cle: 'par-email', texte: tr('vem.geste', { sites: 'Vestiaire' }) }] : []), ...(e.__autre === 'vc' && v.geste === 'confirmer' ? [{ cle: 'vc-confirmer', texte: tr('vcventes.geste.confirmer') }] : [])], transporteur: e.tr && e.tr.nom, transporteurCle: e.tr && e.tr.cle,
+          aVerifier: e.__autre === 'vc' && limiteDepasseeSc(v.limite, Date.now()), num, numAttendu: numeroAttenduAutreSite(), titre, photo, parEmail: parEmailA, notes: [...(parEmailA ? [{ cle: 'par-email', texte: tr('vem.geste', { sites: 'Vestiaire' }) }] : []), ...(e.__autre === 'vc' && v.geste === 'confirmer' ? [{ cle: 'vc-confirmer', texte: tr('vcventes.geste.confirmer') }] : [])], transporteur: e.tr && e.tr.nom, transporteurCle: e.tr && e.tr.cle,
           marque: extractBrand(String(titre || '')) || '', achat: achatAutreSiteDe({ site, ordre: e.__autre === 'eb' ? (x.ordre || null) : null, num, annonce: annonceA, titre }),
           t: [v.date, v.soldAt, v.dateVente, x.date, x.creationDate, x.ordre && x.ordre.creationDate, o.date, o.createdAt, ...(e.__autre === 'lbc' ? [o.dateVente, x.txId != null && datesLbc ? datesLbc[String(x.txId)] : null] : [])], compte: e.__autre === 'eb' ? (x.pseudo || x.compte || '') : '',
           // (5 déc.) l'identité du compte (filtre Comptes) : celle de SA lecture, la même que la liste « Toutes » (`identiteCompteVente`).

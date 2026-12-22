@@ -12,7 +12,7 @@ const path = require('path'), fs = require('fs'), os = require('os');
 const { execFileSync } = require('child_process');
 let RACINE = path.join(__dirname, '..');
 const MUT = (process.argv.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
-const MUTATIONS = ['reglage', 'confirme', 'double', 'permis', 'prix'];
+const MUTATIONS = ['reglage', 'confirme', 'double', 'permis', 'prix', 'num-reclame', 'sans-bouton-ebay'];
 if (process.argv.includes('--prouve')) {
   let r = 0;
   for (const m of MUTATIONS) { let c = 0; try { execFileSync(process.execPath, [__filename, '--mutation=' + m], { stdio: 'ignore' }); } catch (e) { c = e.status || 1; } console.log((c === 1 ? '✅ rouge : ' : '❌ reste vert : ') + m); if (c === 1) r++; }
@@ -30,6 +30,8 @@ if (MUT) {
   if (MUT === 'double') remplace(M, "if (e.etat === 'achete') return { ok: false, raison: 'deja-achete' };", "");
   if (MUT === 'permis') remplace('api/_lib/fetch-delai.js', "if (estAchatEtiquette(url) && !(", "if (false && estAchatEtiquette(url) && !(");
   if (MUT === 'prix') remplace(M, "if (t.prixC !== x.prixVuC) return", "if (false) return");
+  if (MUT === 'num-reclame') remplace('src/ventes/modeleVentes.js', "numAttendu: !str(f.num) && f.numAttendu !== false,", "numAttendu: !str(f.num),");
+  if (MUT === 'sans-bouton-ebay') remplace('src/natif/ecrans/Ventes.jsx', "{surEnvoyer && E.lu && !boutonImprimerVu && ebaySansEtiquette.length ?", "{false ?");
   RACINE = tmp;
   process.on('exit', () => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) {} });
 }
@@ -160,6 +162,20 @@ const PDF = Buffer.from('%PDF-1.4\n% faux\n%%EOF');
   const ET = await import(path.join(RACINE, 'src', 'etiquetteEbay.js'));
   const lu = ET.etiquettesEbayDesLignes([{ id: 'ebay_achat_label_' + O1, pdf: true }, { id: 'email_bordebay_' + O2, pdf: true }, { id: 'ebay_achat_label_' + O2, pdf: true }]);
   dit(lu && lu[O1] && lu[O1].source === 'achat' && lu[O2].source === 'email' && /ebay_achat_label_/.test(ET.REQUETE_ETIQUETTES_EBAY), 'E17 Colis lit l’étiquette achetée (l’e-mail gagne s’il existe)', JSON.stringify(lu));
+
+  // E18-E19 (22 déc. soir, regard revendeur — friction 3 : une vendeuse eBay seule, « À envoyer · 2 », aucun bouton, « N° à poser »)
+  const MV = await import(path.join(RACINE, 'src', 'ventes', 'modeleVentes.js'));
+  const sansNum = MV.rangeeEnvoyer({ cle: 'e1', site: 'ebay', num: '', numAttendu: false });
+  const avecOffre = MV.rangeeEnvoyer({ cle: 'e2', site: 'ebay', num: '' });
+  const NO = await import(path.join(RACINE, 'src', 'abonnement', 'numerosOffre.js'));
+  dit(sansNum.numAttendu === false && avecOffre.numAttendu === true && NO.attributionPermise('extension') === false && NO.attributionPermise('extension', { moi: true }) === true,
+    'E18 sans N° de VRM (offre sans numéros, il ne numérote pas) : aucune vente ne réclame « N° à poser » ; sinon comme avant', JSON.stringify([sansNum.numAttendu, avecOffre.numAttendu]));
+  const comp = fs.readFileSync(path.join(RACINE, 'src', 'ecrans', 'Comptabilite.jsx'), 'utf8');
+  const vtx = fs.readFileSync(path.join(RACINE, 'src', 'natif', 'ecrans', 'Ventes.jsx'), 'utf8');
+  dit(/numAttendu: numeroAttenduAutreSite\(\)/.test(comp) && /const numeroAttenduAutreSite = \(\) => \{ try \{ return attributionPermise\(/.test(comp),
+    'E18 l’écran passe la règle des numéros aux ventes Leboncoin, Vestiaire, eBay', '');
+  dit(/\{surEnvoyer && E\.lu && !boutonImprimerVu && ebaySansEtiquette\.length \?/.test(vtx) && /sorte === 'etiquette-ebay'/.test(vtx) && /\/sh\/ord\/\?filter=status:AWAITING_SHIPMENT/.test(vtx),
+    'E19 À envoyer sans PDF à imprimer, des ventes eBay sans étiquette : « Étiquettes sur eBay · N » mène chez eBay (une : SA page, plusieurs : à expédier)', '');
 
   console.log(`\n${ok} ✅ · ${ko} ❌${MUT ? ' (mutation ' + MUT + ')' : ''}`);
   process.exit(ko ? 1 : 0);
