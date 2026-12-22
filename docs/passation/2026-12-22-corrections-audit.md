@@ -44,7 +44,13 @@ moments.
   va bien » / la page /etat (`etat`) ne peuvent plus se contredire.
 - `scripts/audit-emails-regle-unique.cjs` (U1-U7) : vert ici, **6 rouges sur `origin/main`**, 5/5 mutations.
   `audit-sondes-relance` : sa fausse base servie à la vraie forme (clé de réception posée, e-mails « reçu récemment »).
-- La cause des échecs du collecteur n'est pas dans le code de cette branche : voir le rapport de la session.
+- La cause des échecs du collecteur : un e-mail sans signature Gmail rejoué chaque minute, réparée par la PR #2399
+  (`claude/collecteur-erreur-22dec`, ouverte). **Cette branche a fusionné #2399** (reprise du 22 déc. soir) : les deux
+  touchaient `etat-public.js` et `statut-sondes.js`. Résolution : `reessai` (un message rejoué, les autres rangés) entre
+  dans LA règle — `regleEmails` le traite comme un collecteur qui passe (le silence juge) et le porte (`reessai: true`),
+  la sonde (`sonder`, avec `dernierRange`) et la route (`sonderEtat`, une requête de plus seulement si « panne ») le
+  calculent pareil ; `jamais-vu` gardé comme raison de silence. U8 + mutation « reessai vaut panne » dans
+  `audit-emails-regle-unique` (9/9, 6/6 mutations). Fusionner #2399 avant ou après cette branche ne change rien.
 
 ## 5. Ce qui reste (voir le rapport de la session)
 

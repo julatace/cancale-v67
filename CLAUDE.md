@@ -470,8 +470,8 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **22 déc. · Corrections de l'audit** : limites serveur (ligne `app_data` ≤ 20 Mo au seul `fetch` du serveur, débit par vendeur sur la photo), `/api/sante` : une seule règle des e-mails (`regleEmails`), brouillon anti-abus renuméroté **071**, racine propre · `docs/passation/2026-12-22-corrections-audit.md` · geste : aucun (071 quand il veut).
+- **22 déc. · « Panne sur la réception » de 16 h 09 = UN e-mail sans signature Gmail rejoué chaque minute (503 « ancien script » à tort)** : quarantaine neutre « non authentifié » ; /statut dit « un e-mail à réessayer » au lieu de « panne » si d'autres sont rangés · `2026-12-22-collecteur-un-message.md` · geste : aucun.
 - **22 déc. · Sécurité, les 3 failles des SaaS faits par IA** : base fermée (80 tables RLS, migrations rejouées), routes fermées (1 128 appels), « Signaler » 10/jour · `2026-12-22-securite-rls.md` · geste : appliquer la 066 (`066-droits-restants.sql`), Security Advisor.
-- **21 déc. · « Nouvel article » en 5 étapes : analyse des photos annoncée puis animée (IA de Chrome à l'ordinateur, règles sans le mot IA sur iPhone), « Rempli par VRM » / « À vérifier », tous les champs, sans prix d'achat (l'achat relié)** · `2026-12-21-nouvel-article.md` · banc `nouvel-article` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

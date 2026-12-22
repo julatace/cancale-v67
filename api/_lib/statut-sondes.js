@@ -164,7 +164,10 @@ export async function sonder({ env = process.env, fetcher = fetchAvecDelai, push
     dernierEmail = e.reponse && e.ok && Array.isArray(e.json) ? (e.json[0] ? ms(e.json[0].at) : null) : undefined;
   }
   const silenceEmails = jugerSilence({ dernier: dernierEmail, hist: act.emails, maintenant });
-  const collecteur = baseLignes ? etatEmails({ secret: !!env.EMAIL_INBOUND_SECRET, lignes: baseLignes, maintenant }) : 'inconnu';
+  // (22 déc.) Le dernier e-mail RANGÉ départage « un message refusé à chaque passage » (`reessai` : le
+  // collecteur passe, la réception range, ce message reste dans Gmail et sera rejoué — dit à côté, jamais un
+  // incident) de « le collecteur est arrêté » (aucun e-mail rangé depuis le dernier succès ⇒ incident).
+  const collecteur = baseLignes ? etatEmails({ secret: !!env.EMAIL_INBOUND_SECRET, lignes: baseLignes, maintenant, dernierRange: typeof dernierEmail === 'number' ? dernierEmail : undefined }) : 'inconnu';
   // (22 déc.) LA règle des e-mails, la même que `/api/sante` (api/_lib/etat-public.js `regleEmails`).
   out.emails = regleEmails({ secret: !!env.EMAIL_INBOUND_SECRET, collecteur, silence: silenceEmails.verdict });
   out.emails.hist = silenceEmails.hist;
@@ -248,6 +251,7 @@ export function etatApres(precedent, resultats, maintenant = Date.now()) {
     if (muetteDite) x.muetteDite = true;
     if (r.sondeA || avant.sondeA) x.sondeA = r.sondeA || avant.sondeA;
     for (const k of ['http', 'silenceH', 'seuilH']) if (Number.isFinite(r[k])) x[k] = r[k];
+    if (r.reessai === true) x.reessai = true;
     composants[c] = x;
     if (r.hist) activite[c] = r.hist;
     // Le jour : [ok, dégradé, pas su, incident].
@@ -290,6 +294,7 @@ export function statutPublic(data, maintenant = Date.now()) {
     const raison = perime ? 'sondes-arretees' : (RAISONS[x.raison] ? x.raison : 'pas-sonde');
     const y = { etat, raison };
     if (!perime) for (const k of ['silenceH', 'seuilH']) if (Number.isFinite(x[k])) y[k] = x[k];
+    if (!perime && x.reessai === true) y.reessai = true;
     if (!perime && ms(x.at)) y.at = new Date(ms(x.at)).toISOString();
     composants[c] = y;
   }

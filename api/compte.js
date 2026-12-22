@@ -2604,7 +2604,7 @@ async function sante(req, res) {
   }
   const etat = etatSonde ? { ...etatSonde, emails: emails.public } : etatSonde;
   if (statut && !statut.perime && statut.composants && emails.diverge) {
-    statut = { ...statut, composants: { ...statut.composants, emails: { etat: emails.verdict.etat, raison: emails.verdict.raison, at: (etat && etat.verifieA) || new Date().toISOString() } } };
+    statut = { ...statut, composants: { ...statut.composants, emails: { etat: emails.verdict.etat, raison: emails.verdict.raison, ...(emails.verdict.reessai === true ? { reessai: true } : {}), at: (etat && etat.verifieA) || new Date().toISOString() } } };
   }
   // (1er déc.) `captures` : les lectures de Vinted en panne pour TOUS (sonde des captures) — des types et des dates,
   // `null` = pas su (jamais un feu vert) ; jugé par scripts/audit-sonde-captures.cjs (S11). Écrit en abrégé comme `statut`

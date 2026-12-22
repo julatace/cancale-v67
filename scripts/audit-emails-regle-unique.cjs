@@ -14,7 +14,9 @@
 //   U5  silence anormal rangé par la sonde (collecteur qui passe, mais plus aucun e-mail rangé) : « panne » des deux côtés
 //       — la panne vraie n'est pas cachée par le collecteur ;
 //   U6  sans clé de réception : « panne » des deux côtés ;
-//   U7  la sonde (statut-sondes `sonder`) et la route appliquent LA MÊME fonction (`regleEmails` importée, aucune copie).
+//   U7  la sonde (statut-sondes `sonder`) et la route appliquent LA MÊME fonction (`regleEmails` importée, aucune copie) ;
+//   U8  (PR #2399) passages en échec MAIS un e-mail rangé après le dernier succès (`reessai`, un message rejoué) : « ok »
+//       des deux côtés, jamais « panne » d'un côté seulement ; la règle porte `reessai` (sonde et route).
 //  `--prouve` : chaque mutation rougit. Lancer : node scripts/audit-emails-regle-unique.cjs [--prouve]
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -31,6 +33,7 @@ if (process.argv.includes('--prouve')) {
     ['pas de relance sur divergence', COMPTE, '    const r2 = await relancerSondesSiVieilles({ statut, divergence: true }).catch(() => null);', '    const r2 = null;'],
     ['etat sans la règle (collecteur seul)', COMPTE, '  const etat = etatSonde ? { ...etatSonde, emails: emails.public } : etatSonde;', "  const etat = etatSonde ? { ...etatSonde, emails: collecteur === 'panne' ? 'panne' : 'ok' } : etatSonde;"],
     ['le collecteur ne compte plus', EP, "  if (collecteur === 'panne') return { etat: 'degrade', raison: 'collecteur-arrete' };", ''],
+    ['reessai vaut panne', EP, "  const plus = collecteur === 'reessai' ? { reessai: true } : {};", "  if (collecteur === 'reessai') return { etat: 'degrade', raison: 'collecteur-arrete' };\n  const plus = {};"],
     ['la sonde a sa propre règle', LIB, '  out.emails = regleEmails({ secret: !!env.EMAIL_INBOUND_SECRET, collecteur, silence: silenceEmails.verdict });', '  out.emails = silenceEmails.verdict;'],
   ];
   let rouges = 0;
@@ -70,6 +73,7 @@ const publicDe = (v) => (v && v.etat === 'ok' ? 'ok' : v && v.etat === 'degrade'
     if (/\/api\/ship-reminders\?moment=sondes$/.test(u)) { monde.relances.push(u); return J(monde.cronRepond, { ok: false }); }
     if (new RegExp(`owner=eq\\.${NEUTRE}&id=eq\\.statut_sondes&select=data&limit=1$`).test(u)) return J(200, monde.etat ? [{ data: JSON.parse(JSON.stringify(monde.etat)) }] : []);
     if (/vrm_email_collecteur_passage/.test(u)) return J(200, monde.collecteur);
+    if (/id=like\.email_reception_\*&meta->>etat=in\.\(integre,a-verifier\)/.test(u)) return J(200, monde.dernierRange ? [{ at: monde.dernierRange }] : []);
     if (/\/auth\/v1\/settings$/.test(u)) return J(200, { external: { email: true } });
     return J(200, []);
   };
@@ -121,6 +125,16 @@ const publicDe = (v) => (v && v.etat === 'ok' ? 'ok' : v && v.etat === 'degrade'
   const lib = fs.readFileSync(LIB, 'utf8');
   const sansCom = (t) => t.replace(/\/\/.*$/gm, '');
   dit(/import\s*\{[^}]*\bregleEmails\b[^}]*\}\s*from '\.\/etat-public\.js'/.test(lib) && /out\.emails\s*=\s*regleEmails\(/.test(sansCom(lib)) && !/collecteur-arrete/.test(sansCom(lib).replace(/RAISONS[^;]*;/s, '')), 'U7 la sonde applique `regleEmails` d’etat-public.js, sans règle à elle', null);
+
+  // U8 : un message rejoué à chaque passage, les autres rangés (`reessai`, PR #2399).
+  monde.etat = sondeRangee(10 * 60e3, RECENT);
+  monde.collecteur = [{ id: 'vrm_email_collecteur_passage', at: ilYa(30e3), etat: 'erreur' }, { id: 'vrm_email_collecteur_succes', at: ilYa(25 * 60e3), etat: 'succes' }];
+  monde.dernierRange = ilYa(2 * 60e3);
+  const u8 = await sante();
+  monde.dernierRange = null;
+  const r8 = E.regleEmails({ secret: true, collecteur: 'reessai', silence: RECENT });
+  dit(u8.accord && u8.etat === 'ok' && r8.etat === 'ok' && r8.reessai === true && E.regleEmails({ secret: true, collecteur: 'reessai' }).reessai === true,
+    'U8 un e-mail rangé depuis le dernier succès (`reessai`) : « ok » des deux côtés, `reessai` porté par la règle', { u8, r8 });
 
   console.log(`\n${ko ? '❌' : '✅'} ${ok}/${ok + ko} contrôles`);
   process.exit(ko ? 1 : 0);
