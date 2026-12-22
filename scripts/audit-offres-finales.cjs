@@ -70,7 +70,7 @@ const MUTATIONS = [
   ['offre pas lue = Leboncoin permis', 'api/_lib/plan-regle.js', '  if (plan === undefined) return false;', '  if (plan === undefined) return true;'],
   ['eBay ouvert à l’Extension', 'api/ebay.js', "    if (!plateformeDansOffre(pPf.plan, 'ebay')) {", '    if (false) {'],
   ['eBay : publier hors offre', 'api/ebay.js', "const EBAY_HORS_OFFRE = new Set(['status',", "const EBAY_HORS_OFFRE = new Set(['publish', 'status',"],
-  ['extension : page Leboncoin captée hors offre', 'vinted-sync-extension/background.js', '    if (!site) return brut(msg, sender, sendResponse);\n    plateformeDansOffre(site)', '    return brut(msg, sender, sendResponse);\n    plateformeDansOffre(site)'],
+  ['extension : page Leboncoin captée hors offre', 'vinted-sync-extension/background.js', '    if (!site) return brut(msg, sender, sendResponse);\n', '    return brut(msg, sender, sendResponse);\n'],
   ['extension : plus de ligne calme sur Vestiaire', 'vinted-sync-extension/manifest.json', '"vc-infos.js",\n        "vrm-offre-site.js"', '"vc-infos.js"'],
   ['filigrane pour toutes les offres', 'src/abonnement/filigraneOffre.js', 'droitsDuPlan(plan).filigrane === true ?', 'true ?'],
   ['essai : 7 jours en dur', 'src/abonnement/OffresVitrine.jsx', ': Number(ESSAI_JOURS_PUBLIC); };', ': 7; };'],
@@ -341,7 +341,9 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     'PF3 api/ebay.js : hors Tout VRM rien de neuf ne part (connexion, publication, prix) ; ses ventes déjà faites et leur envoi restent ; offre pas lue ⇒ 503', hors);
   const bg2 = sansCommentaires(lire('vinted-sync-extension/background.js'));
   const iAR = bg2.indexOf('function avecRetours(ecouteur) {');
-  dit(/async function plateformeDansOffre\(site\) \{[\s\S]{0,400}permisGeste\('plateforme', s, \{ verifier: true \}\)/.test(bg2) && iAR > 0 && /if \(!site\) return brut\(msg, sender, sendResponse\);\s*plateformeDansOffre\(site\)\.then\(\(d\) => \{\s*if \(d && d\.ok\)/.test(bg2.slice(iAR, iAR + 1400)) && /code: 'offre-plateforme'/.test(bg2.slice(iAR, iAR + 1400)),
+  // (22 déc., train ext 11) Seule exception admise entre les deux : l'état du PANNEAU (`vrm-badge` / `etat`, lecture de
+  // l'extension, rien de la page — 5.746 `offresplan`), que le train ext 9 a posée avant ce contrôle.
+  dit(/async function plateformeDansOffre\(site\) \{[\s\S]{0,400}permisGeste\('plateforme', s, \{ verifier: true \}\)/.test(bg2) && iAR > 0 && /if \(!site\) return brut\(msg, sender, sendResponse\);\s*(?:if \(msg && msg\.from === 'vrm-badge' && msg\.action === 'etat'\) return brut\(msg, sender, sendResponse\);\s*)?plateformeDansOffre\(site\)\.then\(\(d\) => \{\s*if \(d && d\.ok\)/.test(bg2.slice(iAR, iAR + 1400)) && /code: 'offre-plateforme'/.test(bg2.slice(iAR, iAR + 1400)),
     'PF4 extension : tout message d’un onglet Leboncoin, Vestiaire ou eBay passe par plateformeDansOffre (hors offre ou pas lue ⇒ réponse calme, rien capté ni fait)');
   let man = {}; try { man = JSON.parse(lire('vinted-sync-extension/manifest.json')); } catch (_) {}
   const avecLigne = (motif, script) => (man.content_scripts || []).some((c) => (c.matches || []).some((m) => m.includes(motif)) && (c.js || []).includes(script) && (c.js || []).includes('vrm-offre-site.js'));

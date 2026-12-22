@@ -1424,7 +1424,7 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .vx6 .geste6 .contre6 .prix6::placeholder { color: var(--n-encre-2); opacity: 1; }
   .carte[data-grand] .vx6 .geste6 .contre6 .prix6:focus { box-shadow: inset 0 0 0 1.5px var(--n-encre) !important; }
   .contre6-e { position: absolute; right: 10px; pointer-events: none; color: var(--n-encre-2); font: 500 15px/20px -apple-system, Inter, system-ui, sans-serif; }
-  /* ══ 21 déc. soir — L'OFFRE AU-DESSUS À LA VTOOLS (l'écran des offres de l'app, src/abonnement/choixForfait.css) : TOUTE règle
+  /* ══ 21 déc. soir — L'OFFRE AU-DESSUS (carte des offres) (l'écran des offres de l'app, src/abonnement/choixForfait.css) : TOUTE règle
      qui porte le dégradé cyan→vert ou le liseré vert d'eau est sous [data-offres-vtools] (audit-ext-offres-vtools). La zone est
      toujours sombre, en clair aussi (un panneau sombre posé sur la page), comme dans l'app. */
   [data-offres-vtools] { --vf-fond: #0B0D10; --vf-carte: #14171C; --vf-filet: rgba(255,255,255,.08); --vf-encre: #F4F5F7; --vf-gris: #A3A9B3;
