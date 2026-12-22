@@ -297,6 +297,8 @@ async function apresCompte(pg, etq, base, journal, tel) {
   dit(!(await pg.locator('[data-configuration]').count()), `${etq} 5 [D5] aucun questionnaire de 7 questions (Ma configuration) pour un compte neuf`);
   if (!bienvenue) {
     await pg.screenshot({ path: path.join(SHOTS, `${etq.replace(/\W+/g, '')}-05-RATE.png`) }).catch(() => {});
+    console.log('   · 05 base : ' + JSON.stringify({ ecritures: [...new Set(base.ecritures)], main: Object.keys(main(base)), pn: main(base).vrm_parcours_nouveau || null, bv: main(base).vrm_bienvenue_vue || null, cf: main(base).vrm_configuration || null, pl: main(base).vrm_plateformes || null }).slice(0, 1500));
+    console.log('   · 05 local : ' + JSON.stringify(await pg.evaluate(() => Object.keys(localStorage).filter((k) => /parcours|bienvenue|config|plateforme|premier|proprio|pps|demarr/i.test(k)).map((k) => k + '=' + String(localStorage.getItem(k)).slice(0, 80)))).slice(0, 1500));
     console.log('   · 05 vu : ' + JSON.stringify(await pg.evaluate(() => ({ url: location.href, session: !!localStorage.getItem('vrm_session'), texte: document.body.innerText.slice(0, 300), attrs: [...document.querySelectorAll('[data-parcours-nouveau],[data-pps-accueil],[data-bienvenue],[data-connexion],[data-code-email]')].map((e) => e.outerHTML.slice(0, 80)) }))).slice(0, 900));
   }
   if (await pg.locator('[data-pps-accueil]').count()) {
