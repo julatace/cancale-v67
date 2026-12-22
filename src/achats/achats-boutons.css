@@ -197,6 +197,9 @@ html:root:root:root:root:root:root body .av3-outils .av3-tri > select { backgrou
   .av3-afa-panneau .afa-tuiles { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
   /* La feuille du « ⋯ » au téléphone : le même panneau, dans la marge de la feuille. */
   [data-av4-filtres-tuiles] { padding: 4px 16px 8px; }
+  /* (22 déc.) Les sources en tête des filtres, dans la feuille : ni collées ni rognées, un espace avant « Période ». */
+  [data-av4-filtres-tuiles] > .n-fsc-colle { position: static; background: none; padding: 6px 0 12px; overflow: visible; }
+  [data-av4-filtres-tuiles] > .n-fsc-colle .n-ad-puces { padding: 4px 0; margin: 0; flex-wrap: wrap; overflow: visible; row-gap: 8px; }
   /* Le logo du site sur chaque rangée (plusieurs sites seulement : sinon la même marque sur chaque ligne, §7). */
   .av3-site-logo { display: inline-flex; align-items: center; flex: none; color: var(--n-encre-2); }
 }
