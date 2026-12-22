@@ -41,6 +41,16 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., concurrents-vinted) Julien : « regarde ce que les concurrents proposent de plus que nous » — ce qui manquait.
+  { id: 'comparer-periode', date: '2026-12-22', titre: 'Comparé à la période d’avant', phrase: 'Vendu et bénéfice : l’écart avec le mois ou l’année précédente.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted','leboncoin','ebay','vestiaire'], cible: '[data-arg-vendu-vs]' },
+  { id: 'vues-favoris-vente', date: '2026-12-22', titre: 'Des vues à la vente, par modèle', phrase: 'Ce qui attire sans vendre, et le geste à faire.', tab: 'stats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-conv]' },
+  { id: 'note-annonce', date: '2026-12-22', titre: 'Une note pour chaque annonce', phrase: 'Photos, titre, description : ce qui manque, en une phrase.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-ac-note-moyenne]' },
+  { id: 'google-sheets', date: '2026-12-22', titre: 'Ouvrir tes données dans Google Sheets', phrase: 'Un fichier par feuille, prêt à importer.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-sheets]' },
+  { id: 'retour-remis-en-vente', date: '2026-12-22', titre: 'Un retour remis en vente, un toucher', phrase: 'L’extension republie l’annonce enregistrée, l’ancienne reste intacte.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'supprimer-plusieurs', date: '2026-12-22', titre: 'Supprimer plusieurs annonces Vinted', phrase: 'Tu choisis, tu confirmes : une à une, arrêt au moindre signal.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'vinted-pays-euro', date: '2026-12-22', titre: 'Les autres pays Vinted en euros', phrase: 'Belgique, Espagne, Pays-Bas… lus comme vinted.fr.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'import-catalogue', date: '2026-12-22', titre: 'Importer le catalogue d’un autre outil', phrase: 'Titre, description, prix de vente, photos : en brouillon.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-imps]' },
+  { id: 'titre-reecrit', date: '2026-12-22', titre: 'Réécrire le titre en republiant', phrase: 'Une proposition à vérifier, gardée seulement si tu veux.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-rr-ia]' },
   // (21 déc., publier-refonte) Julien : « créer une publication c'est de la merde », « pas guidé », « pas les catégories comme sur
   // Vinted », « pas fait par l'IA ». Publier en 4 étapes, la vraie catégorie Vinted, chaque site suivi en direct jusqu'à « en ligne » relue.
   // (21 déc., publier-serie) Julien, après la vidéo d'Optisell : « je vais pouvoir faire ça sur VRM ». Beaucoup de photos, un article
