@@ -15,10 +15,20 @@
 //  Sans modèle : chaque fonction a son moteur par règles (assistant guidé), et l'écran le dit.
 // ════════════════════════════════════════════════════════════════════════════
 
+// (22 déc. 2026, Julien : « simulation 10 balles, il y a pas d'IA ») L'OFFRE EXTENSION (10 €) ET LE GRATUIT N'ONT AUCUNE IA,
+// pas même celle de Chrome : le plan publié par le serveur (`publierAbonnement`, src/abonnement/etatAbonnement.js) est posé
+// ici, et `apiModele` rend null pour ces plans — TOUTE fonction d'IA passe par lui (audit-ia-offre-extension). « Pas su »
+// (plan absent, propriétaire de l'installation, Solo, Pro) ne bride jamais : la règle d'abonnement de plan-regle.js.
+export const PLANS_SANS_IA = Object.freeze(['gratuit', 'extension']);
+let _planIA = null;
+export function poserPlanIA(plan) { _planIA = typeof plan === 'string' && plan ? plan : null; }
+export const iaPermiseParOffre = (plan = _planIA) => !PLANS_SANS_IA.includes(plan);
+
 // L'API du modèle, ou null. `w` remplaçable (audits, bancs).
 export function apiModele(w = (typeof window !== 'undefined' ? window : null)) {
   try {
     if (!w) return null;
+    if (!iaPermiseParOffre()) return null;
     if (w.LanguageModel && typeof w.LanguageModel.create === 'function') return w.LanguageModel;
     const anc = w.ai && w.ai.languageModel;
     if (anc && typeof anc.create === 'function') return anc;

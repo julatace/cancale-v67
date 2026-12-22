@@ -21,6 +21,8 @@
 // Module PUR (les lectures de photos et l'IA sont INJECTÉES) : exécuté par scripts/audit-relier-ia.cjs (avec mutations) et
 // mesuré par scripts/mesure-relier-ia.cjs.
 
+import { apiModele } from '../iaNavigateur.js';
+
 export const ETAPES = Object.freeze(['regles', 'image', 'iaChrome']);
 export const IA_EN_LIGNE = false;          // §2.9 et décision du 22 déc. : jamais d'IA en ligne pour relier
 export const MAX_CANDIDATS_IMAGE = 5;      // les photos lues : la cible + 5 suggestions au plus
@@ -50,7 +52,7 @@ export function surOrdinateur(w = (typeof window !== 'undefined' ? window : null
 export async function iaChromePrete({ w = (typeof window !== 'undefined' ? window : null) } = {}) {
   if (!surOrdinateur(w)) return false;
   try {
-    const api = w && (w.LanguageModel || (w.ai && w.ai.languageModel)) || null;
+    const api = apiModele(w);   // (22 déc.) par la porte commune : l'offre Extension (10 €) et le Gratuit n'ont aucune IA
     if (!api || typeof api.availability !== 'function') return false;
     const a = await api.availability({ expectedInputs: [{ type: 'text' }, { type: 'image' }] });
     return a === 'available';
