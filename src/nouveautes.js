@@ -45,6 +45,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'recherche-reglages', date: '2026-12-22', titre: 'La recherche ouvre aussi les réglages', phrase: 'Tape « imprimante » ou « notifications » : ouvert.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'admin-statistiques', date: '2026-12-22', titre: 'Statistiques : dix onglets, coûts et simulateur', phrase: 'Utilisateurs, ventes, entonnoir, place, retours.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
   { id: 'question-semaine', date: '2026-12-22', titre: 'Une question après ta première semaine', phrase: 'Ce qui t’aide, ce qui te gêne ; une fois.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (22 déc., admin-visible) Julien : « plutôt dans les 3 petits points pour moi » — l'Administration en tête des Outils du Menu.
+  { id: 'administration-menu', date: '2026-12-22', titre: 'Administration dans le menu ⋯', phrase: 'Pilotage, usage, technique et paiements, en onglets.', tab: 'menu', pour: 'proprietaire', mode: 'tous', sites: ['tous'], cible: '[data-admin-menu]' },
   // (21 déc., scanner-introuvable) Julien (iPhone) : « Filigrane lu, article introuvable · Code k604622 » — l'article republié à la
   // main, sans N° ou retiré est trouvé ; la lecture se voit (photo balayée, « Photo 2 sur 3 »).
   { id: 'scanner-trouve-tout', date: '2026-12-21', titre: 'Scanner : chaque article filigrané retrouvé', phrase: 'Même republié à la main, sans N° ou retiré.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fgs-menu]' },
