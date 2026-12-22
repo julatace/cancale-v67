@@ -53350,7 +53350,7 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     }
     if (d.section === 'repondreAcheteurs') {
       // (22 déc.) passer de l'ESSAI au RÉEL (les messages partent) exige SA confirmation ; l'heure de SON allumage est posée ICI.
-      if (avant.essai !== false && v.essai === false && confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’a changé : confirme « Passer en réel ».' };
+      if (avant.essai !== false && v.essai === false && confirme !== true) return { ok: false, code: 'confirmation', raison: 'Confirmation exigée : « Passer en réel ».' }   // (train ext 12) l’écran dit `ac.refus.confirmation` (tr), jamais cette raison;
       v.allumeAt = allume(avant.actif, v.actif) ? (Number(maintenant) || Date.now()) : (avant.allumeAt || null);
     }
     if (d.section === 'precieux' ? (avant.actif === true && v.actif !== true && confirme !== true) : (allume(avant.actif, v.actif) && confirme !== true)) return d.section === 'precieux' ? { ok: false, code: 'confirmation', raison: 'Rien n’a changé : confirme « Ce compte n’est plus précieux ».' } : refus;
