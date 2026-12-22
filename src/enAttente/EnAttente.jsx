@@ -35,12 +35,15 @@ import { relierDeux } from '../natif/relier-anim.js';   // (3 déc., animations-
 import './en-attente.css';
 // (21 déc., nouvel-article) le parcours guidé de « Nouvel article » : étapes, analyse animée, tous les champs.
 import { Etapes, Analyse, ChampsDetails, ChampsPrix, Proposition } from './FicheGuidee.jsx';
-import { prixPropose } from './prixPropose.js';
+import { fourchetteVue } from '../publier/annonceVinted.js';
+import { numerosVendus } from '../publier/annonceLecture.js';
+import SuggestionChrome from '../publier/SuggestionChrome.jsx';   // (22 déc.) « Tu publies beaucoup : passe sur Chrome », une fois
+import { CLE_SUGGESTION_CHROME, noterIA } from '../publier/suggestionChrome.js';
 import { FondPropre, lireReglageSerie } from '../serie/FondPropre.jsx';   // (21 déc., publier-serie) « Fond propre » pour un article   // (21 déc., publier-refonte) le prix proposé : SES articles du même modèle
 import LigneFiligraneOffre from '../abonnement/LigneFiligraneOffre.jsx';
 import { SectionSites } from '../publier/FicheSites.jsx';
 import { manquesDepot } from '../depot/regles.js';
-import { titreRegle, descriptionRegle } from './remplirFiche.js';
+import { titreVinted as titreRegle, descriptionVinted as descriptionRegle } from '../publier/annonceVinted.js';   // (22 déc., annonce-complete) le titre au format Vinted, la description fidèle
 // (3 déc., lot photos-parcours) Le parcours Photos → N° → Infos → Achat → Publier (règle pure) ; la frise, les pastilles, l'aperçu.
 import { parcoursArticle } from './parcours.js';
 import { Frise, Pastilles, Apercu } from './Parcours.jsx';
@@ -525,7 +528,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     try { const m = await import('../atelier/iaFiche.js'); mobile = m.appareilMobile(); if (!mobile && (await m.etatIA()) !== 'absente') mode = 'ia'; } catch (_) { mobile = true; }
     if (id !== refAn.current) return;
     // « L'IA de Chrome n'est pas là » se sait AVANT l'analyse : dit dès le départ, la carte ne grandit pas à la fin.
-    setAn({ ...AN0, etat: 'encours', mode, dit: !mobile && mode !== 'ia' ? tr('na.ia.absente') : '' });
+    setAn({ ...AN0, etat: 'encours', mode, dit: '' });
     const t0 = Date.now();
     try { await traiter(); } catch (_) {}
     const couv = refPhotos.current.find((p) => p.img);
@@ -544,12 +547,20 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
           tout = await L.iaToutRemplirIci({ images: [blob], image: true, fiche: ia, saisi: { ...refV.current }, delaiMs: 45000,
             surEtape: (k, x) => { if (id === refAn.current) setAn((o) => ({ ...o, progres: k === 'cran' ? { k: 'categorie', c: x.join(' › ') } : k === 'categorie' ? { k: 'categorie', c: '…' } : k === 'marque' ? { k: 'marque' } : k === 'attributs' || k === 'attribut' ? { k: 'attributs' } : o.progres })); } }); } catch (_) { tout = null; } }
       } catch (_) { dit = tr('na.ia.pasLu'); }
-    } else if (!mobile) dit = tr('na.ia.absente');   // déjà affichée depuis le départ (même texte)
+    }   // (22 déc.) sans IA : « L’IA marche sur Chrome pour ordinateur » est sous « Pourquoi ? » (src/enAttente/FicheGuidee.jsx Analyse)
     const { propositions, habitudes, ORDRE_ANALYSE, couleurDominante } = await import('./remplirFiche.js');
     const couleur = couv ? await lireCouleurPhoto(couv.img, couleurDominante) : null;
+    // (22 déc.) L'IA a servi ICI : la suggestion « passe sur Chrome » ne sera jamais montrée sur ses autres appareils.
+    if (ia) { try { M.save(CLE_SUGGESTION_CHROME, noterIA(M.load(CLE_SUGGESTION_CHROME, null))); } catch (_) {} }
     let props = propositions({ ia, couleur, hab: habitudes(fiches), feuilles });
     let choixVinted = null;
     if (tout) { const { fusionnerIA } = await import('../publier/iaPublier.js'); const f = fusionnerIA(props, tout, refV.current, titreRegle); props = f.props; choixVinted = Object.keys(f.choixVinted).length ? f.choixVinted : null; }
+    // (22 déc., annonce-complete) L'ANNONCE COMPLÈTE : chaque valeur DANS le catalogue de Vinted (sinon retirée), le titre au format
+    // Vinted, la description courte et fidèle (l'IA du navigateur la réécrit, gardée seulement si rien n'y est inventé) ; SA saisie d'abord.
+    try { const L = await import('../publier/annonceLecture.js'); const ann = await L.annonceComplete({ M, props, saisi: { ...refV.current }, feuilles, ia: !!ia });
+      const garde = {}; for (const k of Object.keys(props)) if (!['marque', 'etat', 'couleur', 'couleur2', 'matiere', 'categorie', 'taille', 'titre', 'description', 'defauts'].includes(k)) garde[k] = props[k];
+      props = { ...garde, ...ann }; } catch (_) {}
+    if (id !== refAn.current) return;
     if (choixVinted && id === refAn.current) setV((o) => ({ ...o, choixVinted: { ...(o.choixVinted || {}), ...choixVinted } }));
     const trouves = ORDRE_ANALYSE.filter((k) => props[k] && !String(refV.current[k] || '').trim()).map((k) => ({ cle: k, valeur: props[k].valeur, sur: props[k].sur }));
     const calme = mouvementReduit();
@@ -594,6 +605,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     const couleurs = [v.couleur, v.couleur2].map(t).filter((c, i, l) => c && l.indexOf(c) === i).slice(0, 2);
     return { modele: t(v.modele), marque: t(v.marque), taille: t(v.taille), etat: t(v.etat), couleurs, matieres: t(v.matiere) ? [t(v.matiere)] : [], categorie: t(v.categorie),
       catalogId: t(v.catalogId), ...(['petit', 'moyen', 'grand'].includes(v.colis) ? { colis: v.colis } : {}),
+      ...(t(v.defauts) ? { defauts: t(v.defauts) } : {}), ...(t(v.mesures) ? { mesures: t(v.mesures) } : {}),   // (22 déc.) ce que dit la description
       ...(v.choixVinted && typeof v.choixVinted === 'object' ? { choixVinted: v.choixVinted } : {}), sites: v.sites && typeof v.sites === 'object' ? v.sites : {},
       // (21 déc., publier-refonte) Ce que VRM a rempli (et qu'il n'a pas réécrit) : « Publier » le marque encore, champ par champ.
       remplisVRM: Object.fromEntries(Object.entries(marques).filter(([, m]) => m === 'sur' || m === 'verifier')), parIA: an.mode === 'ia' };
@@ -788,7 +800,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         : etape === 'details' ? (an.bilan && an.bilan.verifier ? tr('na.phrase.detailsVerifier') : tr('na.phrase.details'))
           : etape === 'prix' ? tr('na.phrase.prix') : tr('na.phrase.ou');
   const prop = (etape === 'description' || etape === 'titre') && proposeDe(etape) && !edite[etape];
-  const prixProp = etape === 'prix' ? prixPropose(M.load(CLE_FICHES, {}), { marque: v.marque, modele: v.modele }) : null;
+  const cleN = M.cleNum || ((x) => String(x == null ? '' : x).trim().toUpperCase());
+  const prixProp = etape === 'prix' ? fourchetteVue(M.load(CLE_FICHES, {}), { marque: v.marque, modele: v.modele }, numerosVendus(M.load, cleN), cleN) : null;   // (22 déc.) au plus une fourchette, jamais posée
   const boutonSuite = etape === 'ou'
     ? <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={reserver} attrs={{ 'data-ea-reserver': '', 'data-na-continuer': 'reserver' }}>{tr('na.creer')}</Bouton>
     : prop ? <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={continuer} attrs={{ 'data-na-continuer': etape, 'data-na-accepter': etape }}>{tr('na.prop.accepter')}</Bouton>
@@ -833,6 +846,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
           <SectionSites M={M} sites={v.sites} onSites={(site, part) => setV((o) => ({ ...o, sites: { ...(o.sites || {}), [site]: part } }))}
             vinted={{ pret: !manqueOu.length, manque: manqueOu, nom: manqueOu.length ? tr('atvp.champ.' + manqueOu[0]) : '' }} onVinted={() => { if (manqueOu.length) allerA(etapeDe(manqueOu[0])); }}/>
         </div>
+        <SuggestionChrome M={M}/>
       </>) : null}
       {raison ? <p className="ea-raison" role="status" data-ton="ambre">{raison}</p> : null}
       </div>

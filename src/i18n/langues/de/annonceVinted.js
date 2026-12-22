@@ -29,4 +29,9 @@ export default {
   "se.couvertureAct": "Titelbild",
   "se.accepterDesc": "Beschreibung übernehmen",
   "se.descAcceptee": "Beschreibung übernommen",
+  "sc.texte": "Du stellst viel ein: am Computer, mit Chrome, schreibt die KI von VRM deine Anzeigen für dich.",
+  "sc.copier": "Link für den Computer kopieren",
+  "sc.copie": "Link kopiert",
+  "sc.plusTard": "Später",
+  "sc.fermer": "Nicht mehr vorschlagen",
 };

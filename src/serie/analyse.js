@@ -47,5 +47,5 @@ export async function analyserArticle({ couverture, mode, fiches = [], feuilles 
   // (22 déc., annonce-complete) Le PRIX reste le sien : jamais posé ici (au plus la fourchette « vu sur VRM » à l'écran du prix).
   if (props.defauts && !champs.defauts) { champs.defauts = props.defauts.valeur; marques.defauts = 'verifier'; }
   if (choixVinted) champs.choixVinted = choixVinted;
-  return { mode: ia ? 'ia' : 'regles', champs, marques, dit };
+  return { mode: ia ? 'ia' : 'regles', champs, marques, dit, descPar: props.description ? props.description.par : '' };
 }

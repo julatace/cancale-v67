@@ -90,6 +90,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pulsanti pieni: angoli netti, ovunque', 'Un solo raggio, niente più capsula arrotondata.'],
     de: ['Volle Knöpfe: klare Ecken, überall', 'Ein Radius, keine runde Kapsel mehr.'],
   },
+  'annonce-complete': {
+    en: ['Your photos become a complete listing', 'Title, description, straightened photos: you approve.'],
+    es: ['Tus fotos se vuelven un anuncio completo', 'Título, descripción, fotos enderezadas: tú validas.'],
+    it: ['Le tue foto diventano un annuncio completo', 'Titolo, descrizione, foto raddrizzate: tu convalidi.'],
+    de: ['Deine Fotos werden zur fertigen Anzeige', 'Titel, Beschreibung, gerade Fotos: du bestätigst.'],
+  },
   'ia-chrome-remplit': {
     en: ['Chrome’s AI fills everything in', 'Category, brand, size: picked from Vinted’s lists.'],
     es: ['La IA de Chrome lo rellena todo', 'Categoría, marca, talla: elegidas en las listas de Vinted.'],

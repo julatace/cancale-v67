@@ -29,4 +29,9 @@ export default {
   "se.couvertureAct": "Cover",
   "se.accepterDesc": "Accept the description",
   "se.descAcceptee": "Description accepted",
+  "sc.texte": "You list a lot: on a computer, in Chrome, VRM’s AI writes your listings for you.",
+  "sc.copier": "Copy the link for your computer",
+  "sc.copie": "Link copied",
+  "sc.plusTard": "Later",
+  "sc.fermer": "Don’t suggest again",
 };

@@ -29,4 +29,9 @@ export default {
   "se.couvertureAct": "Copertina",
   "se.accepterDesc": "Accetta la descrizione",
   "se.descAcceptee": "Descrizione accettata",
+  "sc.texte": "Pubblichi molto: sul computer, con Chrome, l’IA di VRM scrive i tuoi annunci per te.",
+  "sc.copier": "Copia il link per il computer",
+  "sc.copie": "Link copiato",
+  "sc.plusTard": "Più tardi",
+  "sc.fermer": "Non proporre più",
 };

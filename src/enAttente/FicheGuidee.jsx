@@ -15,10 +15,12 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Glyphe } from '../natif/icones.jsx';
+import { Pourquoi } from '../natif/Actions.jsx';
 import { mouvementReduit } from '../natif/outils.js';
 import Robot from '../robot/Robot.jsx';
 import { ETATS_DEPOT, COLIS_DEPOT } from '../depot/regles.js';
-import { COULEURS_FICHE, MATIERES_FICHE, titreRegle, descriptionRegle } from './remplirFiche.js';
+import { COULEURS_FICHE, MATIERES_FICHE } from './remplirFiche.js';
+import { titreVinted as titreRegle, descriptionVinted as descriptionRegle } from '../publier/annonceVinted.js';   // (22 déc., annonce-complete)
 import { FeuilleArbre } from '../publier/ChoixArbre.jsx';
 import { useArbreSite } from '../publier/FicheSites.jsx';
 import { choixFeuille, vintedDepuisChoix } from '../publier/arbres.js';
@@ -106,6 +108,8 @@ export function Analyse({ photo, etat, mode, trouves = [], montres = 0, bilan = 
           : bilan && bilan.verifier ? <p className="na-analyse-sous">{tr('na.an.toucher')}</p> : null}
         {enCours && progres && progres.k ? <p className="na-analyse-dit" role="status" data-na-ia-prog={progres.k}>{tr('na.ia.prog.' + progres.k, { c: progres.c || '…' })}</p> : null}
         {dit ? <p className="na-analyse-dit" data-na-sans-ia="">{dit}</p> : null}
+        {/* (22 déc., annonce-complete) « IA de Chrome » n'apparaît que sous « Pourquoi ? » ; sans IA, la phrase de Julien. */}
+        {!enCours ? <Pourquoi attrs={{ 'data-na-pourquoi-ia': mode === 'ia' ? 'ia' : 'regles' }}>{tr(mode === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi> : null}
       </div>
     </section>
   );
@@ -203,6 +207,13 @@ export function ChampsDetails({ M, v, poser, poserPlusieurs, marques, vu, actif 
         <Ligne cle="matiere" libelle={tr('na.champ.matiere')} marque={m('matiere')} onVu={() => vu('matiere')} facultatif>
           <Choix cle="matiere" valeur={v.matiere} options={MATIERES_FICHE.slice()} onChange={(x) => poser('matiere', x)} facultatif/></Ligne>
       </div>
+      <div className="na-carte" data-na-groupe="defauts">
+        {/* (22 déc., annonce-complete) Ce que la description dit des défauts et des mesures vient d'ICI, jamais d'ailleurs. */}
+        <Ligne cle="defauts" libelle={tr('na.champ.defauts')} marque={m('defauts')} onVu={() => vu('defauts')} facultatif>
+          <Saisie cle="defauts" valeur={v.defauts || ''} onChange={(x) => poser('defauts', x)} placeholder={tr('na.ph.defauts')}/></Ligne>
+        <Ligne cle="mesures" libelle={tr('na.champ.mesures')} marque={m('mesures')} onVu={() => vu('mesures')} facultatif>
+          <Saisie cle="mesures" valeur={v.mesures || ''} onChange={(x) => poser('mesures', x)} placeholder={tr('na.ph.mesures')}/></Ligne>
+      </div>
       <div className="na-carte" data-na-groupe="description">
         <Ligne cle="description" libelle={tr('na.champ.description')} marque={m('description')} onVu={() => vu('description')}>
           <Saisie cle="description" long valeur={v.description} onChange={(x) => poser('description', x)} placeholder={descriptionRegle(v) || tr('na.ph.description')}/></Ligne>
@@ -237,15 +248,14 @@ export function Proposition({ cle, propose, par, valeur, edite, onEditer, onChan
 // ── ÉTAPE 3 : LE PRIX ET L'ENVOI ─────────────────────────────────────────────────────────────────────────────────────
 export function ChampsPrix({ v, poser, marques, vu, propose = null }) {
   const m = (k) => marques[k] || null;
-  const pris = propose && Number(String(v.prix || '').replace(',', '.')) === propose.prix;
   return (
     <>
+      {/* (22 déc., annonce-complete) Le PRIX reste le sien : au plus une fourchette « vu sur VRM » (SES articles vendus du même
+          modèle, au moins deux), jamais posée, aucun bouton qui la pose. */}
       {propose ? (
-        <div className="na-carte na-prop" data-na-prix-propose={String(propose.prix)} data-na-prix-n={String(propose.n)} data-na-prix-pris={pris ? '1' : '0'}>
-          <p className="na-prop-tete"><Glyphe nom="spark" taille={14}/><span>{tr('na.prix.propose', { n: propose.n })}</span></p>
-          <p className="na-prop-prix"><b>{propose.prix} €</b><small>{tr('na.prix.fourchette', { min: propose.min, max: propose.max })}</small></p>
-          {pris ? <p className="na-prop-pris" role="status"><Glyphe nom="check" taille={14}/><span>{tr('na.prix.pris')}</span></p>
-            : <button type="button" className="na-prop-modifier" onClick={() => poser('prix', String(propose.prix))} data-na-prix-prendre=""><Glyphe nom="check" taille={16}/><span>{tr('na.prix.prendre')}</span></button>}
+        <div className="na-carte na-prop" data-na-prix-vu={propose.min + '-' + propose.max} data-na-prix-n={String(propose.n)}>
+          <p className="na-prop-tete"><Glyphe nom="spark" taille={14}/><span>{tr('av.prix.vu', { min: propose.min, max: propose.max })}</span></p>
+          <p className="na-note">{tr('av.prix.vuSous', { n: propose.n })}</p>
         </div>) : null}
       <div className="na-carte" data-na-groupe="prix">
         <Ligne cle="prix" libelle={tr('na.champ.prix')} marque={null}>
