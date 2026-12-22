@@ -33481,7 +33481,7 @@ function AppCoeur() {
       { const rg=p.get('reglage'); if(t==='settings'&&rg&&(REGLAGES_AIDE.includes(rg)||LIENS_REGLAGES.includes(rg))){ DEMANDE_REGLAGE_SOUS.id=rg; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} } }
       // (11 nov., lot suppression-oauth) Retour de « Me reconnecter avec … » : Supprimer mon compte.
       // (8 nov.) « Gérer mes e-mails » au pied des e-mails de VRM (api/_lib/mail-gabarit.js) : Paramètres → Notifications.
-      if(vue==='achats'){ demanderVue('achats'); } else if(vue==='retraits'){ demanderVue('retraits'); } else if(vue==='favoris') demanderVue('favoris'); else if(vue==='republier') demanderVue('republier'); else if(vue==='arepublier') demanderVue('arepublier');   /* (28 nov.) la notification « s'essoufflent » */
+      if(vue==='achats'){ demanderVue('achats'); } else if(vue==='retraits'){ demanderVue('retraits'); } else if(vue==='favoris') demanderVue('favoris'); else if(vue==='republier') demanderVue('republier'); else if(vue==='arepublier') demanderVue('arepublier'); else if(vue==='dorment') demanderVue('dorment'); else if(vue==='ebaydormantes') setTimeout(()=>{ try{ window.dispatchEvent(new CustomEvent('vrm:ebay-dormantes',{detail:{vue:'dormantes'}})); }catch(_){} },400);   /* (22 déc.) la notification « Un article dort » (src/articleDort.js `vueDort`) */   /* (28 nov.) la notification « s'essoufflent » */
       // (9 nov., lot AL) Favoris & offres et Republier sont des vues de Vinted : sans `site`, le filtre retenu (Leboncoin…) ne les cache pas.
       if(!site&&((vue==='favoris'&&t==='messages')||(vue==='republier'&&t==='annonces'))) subVoulue.current='vinted';
       // (1er nov.) `cat_achats` mène aux colis à retirer (dans Colis) ; avec `vue=achats`, c'est l'écran Achats.

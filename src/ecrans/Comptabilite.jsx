@@ -548,6 +548,7 @@ import { lignesArgentDort, publierArgentDort } from "../argentDort.js";   // (16
 import { conseilBaisse, derniereBaisseLue, baisseProportion, noterConseils, fusionConseils, CLE_CONSEIL_PRIX } from "../conseilPrix.js";
 // (15 nov., vendre plus) La baisse intelligente (règle pure), sa feuille, la relance des favoris au bon moment.
 import { baisseConseillee, indexComparables, comparablesDe, ventesComparablesDuReleve, commeConseil, classerConseils } from "../baisseConseillee.js";
+import { entreeVinted, jourParis as jourParisDort, MAX_ENTREES as MAX_ENTREES_DORT } from "../articleDort.js";   // (22 déc.) « Un article dort »
 import { AnnoncesCacheesCtx } from '../annoncesCachees.js';
 import { cartesRelance, datesFavorisParAnnonce } from "../relanceFavoris.js";
 import RelanceFavorisCarte from "../RelanceFavorisCarte.jsx";
@@ -14771,6 +14772,20 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       return { cle: uid + ':' + String(it.id), id: String(it.id), uid, it, numero: e.numero ? String(e.numero) : '', titre: it.title || '', photo: photoArticle(it) || '', age: listedAgeDays(it), d: decisionsBaisse.get(String(it.id)) }; }));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bcOuvert, decisionsBaisse, annBase, listings.items, numeros]);
+  // (22 déc., finitions-22dec — Julien : « alerte sur les articles qui stagnent ») « UN ARTICLE DORT » : les verdicts DÉJÀ rendus
+  // par `baisseConseillee` (baisser, offre aux favoris, republier — src/articleDort.js `entreeVinted`, rien recalculé), sur Annonces
+  // une fois les ventes comparables lues (sinon le verdict serait autre que celui de l'écran), au plus un appel par jour et par
+  // appareil. Identité + prix lu + N°, jamais un titre ; le serveur décide (éteinte par défaut, une par article, une par jour).
+  useEffect(() => {
+    if (only !== 'annonces' || extrasBc === undefined || !decisionsBaisse.size || !AUTH.user?.id || !(AUTH.session && AUTH.session.access_token)) return;
+    const entrees = [];
+    for (const it of annBase) { const d = decisionsBaisse.get(String(it.id)); if (!d) continue; const e = entreeVinted({ compte: it._acc && it._acc.vinted_user_id, id: it.id, prix: it.price && typeof it.price === 'object' ? it.price.amount : it.price, d, num: (numeros[it.id] || {}).numero || '' }); if (e) entrees.push(e); }
+    if (!entrees.length) return;
+    const jour = jourParisDort(), cleJ = 'vrm_dort_appel';
+    try { if (localStorage.getItem(cleJ) === jour) return; localStorage.setItem(cleJ, jour); } catch (_) { return; }
+    try { fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${AUTH.session.access_token}` }, body: JSON.stringify({ action: 'dort', entrees: entrees.slice(0, MAX_ENTREES_DORT) }) }).catch(() => {}); } catch (_) {}
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [only, extrasBc, decisionsBaisse]);
   // Une proposition NOUVELLE est notée (sa date ouvre les 14 jours) ; rien d'autre n'est écrit.
   useEffect(() => {
     if (![...conseilsPrix.values()].some((c) => c.nouveau)) return;

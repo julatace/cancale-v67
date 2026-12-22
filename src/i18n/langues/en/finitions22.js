@@ -26,4 +26,7 @@ export default {
   "qs.proprio.aideCourt": "Helps:",
   "qs.proprio.geneCourt": "Bothers:",
   "bal.surSite": "On {site}",
+  "dort.notif.titre": "An item is stuck",
+  "dort.notif.court": "Once per item, off by default.",
+  "dort.notif.desc": "Listed for 30 days or more without a sale: VRM tells you the move it already suggests (lower to X €, never below your floor; an offer to likers; relist). Only once per item, unless it is still stuck after a price drop. At most one notification a day, grouped. Vinted and eBay.",
 };

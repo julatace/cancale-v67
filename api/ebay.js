@@ -56,7 +56,8 @@ import { creerAuthenticiteEbay } from './_lib/ebay-authenticite.js';
 import { creerTableauEbay } from './_lib/ebay-tableau.js';
 import { creerImpayesFraisEbay } from './_lib/ebay-impayes-frais.js';   // (9 déc., ebay-impayes-frais) l'acheteur qui ne paie pas · les frais par vente
 import { creerPubEbay } from './_lib/ebay-pub.js';   // (9 déc., lot ebay-instantane) la pub eBay rapporte-t-elle ?
-import { creerDormantesEbay } from './_lib/ebay-dormantes.js';   // (9 déc., lot ebay-dormantes-groupe)
+import { creerDormantesEbay } from './_lib/ebay-dormantes.js';
+import { notifierDortDuVendeur } from './_lib/dort-notif.js';   // (22 déc., finitions-22dec) « Un article dort »   // (9 déc., lot ebay-dormantes-groupe)
 import { creerMarketingEbay } from './_lib/ebay-marketing.js';   // (9 déc., lot ebay-marketing) promotion gardée (éteinte, plafond), « rentable ? »
 import { planchersDit, plancherEbay, majorationDe } from '../src/ebay/automatismes.js';
 import { centimes as centimesEbay } from './_lib/ebay-relance.js';
@@ -2406,7 +2407,7 @@ const vacancesEbay=creerVacancesEbay({lireDonnee,modifierDonnee,
 // (9 déc., lot ebay-dormantes-groupe) Recréer les annonces qui dorment, modifier plusieurs annonces : le prix passe par
 // `handleRevise` (le chemin de son clic), comme la modification en masse.
 const dormantesEbay=creerDormantesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,fetcher:fetchEbay,marche:()=>marcheCourant(),
-  reviser:(b,ctx)=>handleRevise(b,ctx)});
+  reviser:(b,ctx)=>handleRevise(b,ctx),notifierDort:(entrees)=>notifierDortDuVendeur({entrees})});   // (22 déc.) « Un article dort » (api/_lib/dort-notif.js)
 // (9 déc., lot ebay-plus) api/_lib/ebay-plus.js. Le code promo relit SES annonces en ligne chez eBay avec leur
 // plancher (la lecture des automatismes : prix vu, prix mini sinon achat + 10 %, majoration) — jamais sous le plancher.
 const ebayPlus=creerEbayPlus({accessToken:jetonDe,jetonApplicationScope,tradingCall,apiOrigin:EBAY_API,marche:()=>marcheCourant(),

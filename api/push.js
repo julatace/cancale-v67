@@ -60,7 +60,8 @@ import { notifierAvisBas } from './_lib/avis-negatif.js';
 import { notifierVerificationVinted } from './_lib/verification-vinted.js';
 import { notifierAlertesDuVendeur } from './_lib/veille-chiffres.js';
 import { notifierEssouffleesDuVendeur } from './_lib/essoufflement-notif.js';   // (28 nov.) « N annonces s'essoufflent »
-import { notifierBaissesDuVendeur } from './_lib/baisse-notif.js';   // (1er déc.) « Personne n'a vu cette annonce depuis N jours → baisser à X € ? »
+import { notifierBaissesDuVendeur } from './_lib/baisse-notif.js';
+import { notifierDortDuVendeur } from './_lib/dort-notif.js';   // (22 déc.) « Un article dort »   // (1er déc.) « Personne n'a vu cette annonce depuis N jours → baisser à X € ? »
 import { notifierPrixAchat } from './_lib/prix-achat-demande.js';
 import { notifierCapte } from './_lib/push-capte.js';
 import { notifierRetraitsEnRetard, notifierRetraitsBilan } from './_lib/retraits-retard-notif.js';
@@ -209,6 +210,13 @@ async function traiter(req, res) {
     // par période, une notification par jour au plus — décidé ici (api/_lib/baisse-notif.js). Rien n'est baissé ici.
     if (body.action === 'baisse') {
       const r = await notifierBaissesDuVendeur(body);
+      res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, ...(r.n ? { n: r.n } : {}), ...(r.raison ? { raison: r.raison } : {}) } : { erreur: r.raison });
+      return;
+    }
+    // (22 déc., finitions-22dec) « UN ARTICLE DORT » : l'app donne les verdicts de `baisseConseillee` (identité, prix lu, verdict,
+    // N° — jamais un titre) ; éteinte par défaut (`push_prefs.dort`), une par article, une par jour (api/_lib/dort-notif.js).
+    if (body.action === 'dort') {
+      const r = await notifierDortDuVendeur(body);
       res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, ...(r.n ? { n: r.n } : {}), ...(r.raison ? { raison: r.raison } : {}) } : { erreur: r.raison });
       return;
     }

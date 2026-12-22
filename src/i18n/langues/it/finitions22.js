@@ -26,4 +26,7 @@ export default {
   "qs.proprio.aideCourt": "Aiuta:",
   "qs.proprio.geneCourt": "Dà fastidio:",
   "bal.surSite": "Su {site}",
+  "dort.notif.titre": "Un articolo è fermo",
+  "dort.notif.court": "Una volta per articolo, spenta di default.",
+  "dort.notif.desc": "Online da 30 giorni o più senza vendita: VRM ti dice il gesto già consigliato (abbassare a X €, mai sotto il tuo minimo; un’offerta ai preferiti; ripubblicare). Una sola volta per articolo, salvo se resta fermo dopo un ribasso. Al massimo una notifica al giorno, raggruppata. Vinted ed eBay.",
 };

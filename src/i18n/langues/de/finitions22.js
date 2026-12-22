@@ -26,4 +26,7 @@ export default {
   "qs.proprio.aideCourt": "Hilft:",
   "qs.proprio.geneCourt": "Stört:",
   "bal.surSite": "Auf {site}",
+  "dort.notif.titre": "Ein Artikel liegt still",
+  "dort.notif.court": "Einmal pro Artikel, standardmäßig aus.",
+  "dort.notif.desc": "Seit 30 Tagen oder länger online ohne Verkauf: VRM nennt dir den schon empfohlenen Schritt (auf X € senken, nie unter deine Untergrenze; ein Angebot an die Favoriten; neu einstellen). Nur einmal pro Artikel, außer er liegt nach einer Senkung weiter still. Höchstens eine Benachrichtigung pro Tag, gebündelt. Vinted und eBay.",
 };

@@ -26,4 +26,7 @@ export default {
   "qs.proprio.aideCourt": "Ayuda:",
   "qs.proprio.geneCourt": "Molesta:",
   "bal.surSite": "En {site}",
+  "dort.notif.titre": "Un artículo no se mueve",
+  "dort.notif.court": "Una vez por artículo, desactivada por defecto.",
+  "dort.notif.desc": "Publicado 30 días o más sin venta: VRM te dice el gesto ya aconsejado (bajar a X €, nunca por debajo de tu mínimo; una oferta a los favoritos; volver a publicar). Una sola vez por artículo, salvo si sigue parado tras una bajada. Como mucho una notificación al día, agrupada. Vinted y eBay.",
 };

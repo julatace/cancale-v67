@@ -26,4 +26,7 @@ export default {
   "qs.proprio.aideCourt": "Aide :",
   "qs.proprio.geneCourt": "Gêne :",
   "bal.surSite": "Sur {site}",
+  "dort.notif.titre": "Un article dort",
+  "dort.notif.court": "Une fois par article, éteinte par défaut.",
+  "dort.notif.desc": "En ligne depuis 30 jours ou plus sans vente : VRM te dit le geste déjà conseillé (baisser à X €, jamais sous ton plancher ; une offre aux favoris ; republier). Une seule fois par article, sauf s’il dort encore après une baisse. Au plus une notification par jour, qui regroupe. Vinted et eBay.",
 };
