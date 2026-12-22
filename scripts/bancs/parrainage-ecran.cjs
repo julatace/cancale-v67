@@ -5,13 +5,15 @@ require('./_porte-banc.cjs');
 //    E1 parrain, mode crédit : le héros (gagné au total, ce mois, 12 barres), le lien,
 //       Partager (partage natif, ou copie), Copier (presse-papiers = LE lien), le QR
 //       (dessiné ici), les 3 étapes, 4 tuiles, l'historique par mois SANS identité ;
-//    E2 le choix : « Virement » ⇒ POST { action:'choix', mode:'virement' } ; l'IBAN
-//       saisi dans une feuille, refus DIT, puis rendu MASQUÉ ; jamais en clair ;
+//    E2 le choix : « Virement » ⇒ POST { action:'choix', mode:'virement' } ; (22 déc.) plus d'IBAN :
+//       aucune rangée ni feuille ; dès 50 €, « Retirer mes gains » ⇒ « Demande envoyée. Julien te contacte… » ;
 //    E3 aucun filleul : l'état vide et le bouton Partager ;
 //    E4 programme fermé : « Bientôt disponible » ; E5 lecture : squelette ; E6 panne : « — » + raison ;
 //    E7 filleul : « Offert par Marc : −10 % … » sur l'écran, et la remise AVANT de payer ;
-//    E8 Julien : « Parrains à verser » (total, IBAN, « Versé » confirmé ⇒ POST verse-parrain) ;
+//    E8 Julien : « Parrains à verser » (total, référence du virement, « Payé » confirmé ⇒ POST verse-parrain,
+//       puis grisé ; même montant < 30 j ⇒ demande ; 409 ⇒ dit) ;
 //    E9 le lien ouvert sans session : « Offert par Julie », « −10 % … 1 semaine offerte ».
+//    E11 (22 déc.) le code TAPÉ à l'inscription : prérempli par le lien, inconnu ⇒ dit et rien gardé, valide ⇒ gardé.
 //  390 px tactile (clair ET sombre) et 1512 px ; rien ne déborde ; aucune erreur de page.
 //  Captures : $BANC_CAPTURES (défaut : un dossier temporaire), chemins écrits à la fin.
 // ════════════════════════════════════════════════════════════════════════════
@@ -57,12 +59,12 @@ const PARRAIN = {
 };
 const VIDE = { ...PARRAIN, nom: null, suivi: { inscrits: 0, payes: 0, moisOfferts: 0, enAttente: 0 }, filleuls: [], gains: { installe: true, mode: 'credit', iban: null, filleuls: [], potentiel: { estimation: true, moisCentimes: 0, siTousCentimes: 0, nPayants: 0, nPossibles: 0 }, chiffres: { ...CHIFFRES, filleulsPayants: 0, filleulsAyantPaye: 0, moisCentimes: 0, totalCentimes: 0, attenteCentimes: 0, crediteCentimes: 0, parMois: PAR_MOIS.map((x) => ({ ...x, centimes: 0, n: 0 })), historique: [] } } };
 const FILLEUL = { ...VIDE, filleul: { parraine: true, moisOffert: false, paye: false, offertPar: 'Marc', attendVinted: false }, montrer: { montrer: false, nom: null } };
-const ADMIN = { ok: true, installe: true, totalCentimes: 4268, seuilCentimes: 5000,
+const ADMIN = { ok: true, installe: true, totalCentimes: 4268, duCentimes: 4946, nPrets: 2, seuilCentimes: 5000,
   tous: [{ parrain: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'camille@exemple.test', nom: 'Camille', filleuls: 6, payants: 2, gagneCentimes: 2154 }, { parrain: 'aaaaaaaa-0000-4000-8000-000000000003', email: 'sam@exemple.test', nom: 'Sam', filleuls: 2, payants: 1, gagneCentimes: 678 }],
   parrains: [
-  { parrain: 'aaaaaaaa-0000-4000-8000-000000000001', centimes: 2034, pret: true, depuis: '2026-10-31', gains: 6, email: 'camille@exemple.test', nom: 'Camille', iban: 'FR7630006000011234567890189', titulaire: 'Camille Martin' },
-  { parrain: 'aaaaaaaa-0000-4000-8000-000000000002', centimes: 2234, pret: true, depuis: '2026-11-04', gains: 7, email: 'leo@exemple.test', nom: null, iban: null, titulaire: null },
-  { parrain: 'aaaaaaaa-0000-4000-8000-000000000003', centimes: 678, pret: false, depuis: '2026-11-12', gains: 2, email: 'sam@exemple.test', nom: 'Sam', iban: null, titulaire: null },
+  { parrain: 'aaaaaaaa-0000-4000-8000-000000000001', centimes: 2034, pret: true, depuis: '2026-10-31', gains: 6, email: 'camille@exemple.test', nom: 'Camille', versements: 0, reference: 'VRM P-K7MQ4R-1', recentMemeMontant: null },
+  { parrain: 'aaaaaaaa-0000-4000-8000-000000000002', centimes: 2234, pret: true, depuis: '2026-11-04', gains: 7, email: 'leo@exemple.test', nom: null, versements: 1, reference: 'VRM P-W3XN8T-2', recentMemeMontant: new Date(Date.now() - 12 * 864e5).toISOString() },
+  { parrain: 'aaaaaaaa-0000-4000-8000-000000000003', centimes: 678, pret: false, depuis: '2026-11-12', gains: 2, email: 'sam@exemple.test', nom: 'Sam', versements: 0, reference: 'VRM P-Q9RT2M-1', recentMemeMontant: null },
 ] };
 
 let ko = 0, ok = 0;
@@ -132,19 +134,16 @@ async function ouvrir(nav, { chemin = '/?tab=parrainage', largeur = 390, sombre 
       appels.push({ m, u, corps });
       if (/vue=parrains/.test(u)) return json(admin);
       if (/vue=parrain&/.test(u)) return json({ ok: true, parrain: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'camille@exemple.test', nom: 'Camille', vue: { ...PARRAIN.gains, filleuls: FILLEULS.map((f, i) => ({ ...f, nom: `filleul${i + 1}@exemple.test` })) } });
-      if (m === 'POST') return json({ ok: true });
+      if (m === 'POST') { const deja = appels.filter((a) => a.m === 'POST' && /verse-parrain/.test(a.corps)).length > 1; return deja ? json({ ok: false, raison: 'deja-verse' }, 409) : json({ ok: true }); }
       return json({ ok: true, installe: true, partenaires: [], commissionCentimes: 300, delaiJours: 14, stripe: true, au: new Date().toISOString() });
     }
     if (/mode=parrainage/.test(u)) {
       appels.push({ m, u, corps });
-      if (m === 'GET' && /[?&]code=/.test(u)) return json(apercu);
+      if (m === 'GET' && /[?&]code=/.test(u)) return json(typeof apercu === 'function' ? apercu(decodeURIComponent((/[?&]code=([^&]*)/.exec(u) || [])[1] || '')) : apercu);
       if (m === 'POST') {
         let b = {}; try { b = JSON.parse(corps); } catch (_) {}
         if (b.action === 'choix') { etat.gains.mode = b.mode; return json({ ok: true, mode: b.mode }); }
-        if (b.action === 'iban') {
-          if (!/^FR76\s?3000/.test(b.iban || '') || /188$/.test(String(b.iban).replace(/\s/g, ''))) return json({ ok: false, raison: 'iban', message: 'IBAN incomplet ou faux.' }, 400);
-          etat.gains.iban = 'FR76 •••• 0189'; return json({ ok: true, iban: 'FR76 •••• 0189' });
-        }
+        if (b.action === 'iban') return json({ ok: false, raison: 'retire' }, 410);
         if (b.action === 'nom') { etat.nom = b.nom || null; return json({ ok: true, nom: etat.nom }); }
         if (b.action === 'montrer') { etat.montrer = { montrer: b.montrer === true, nom: b.montrer ? b.nom : null }; return json({ ok: true, montrer: b.montrer === true, nom: etat.montrer.nom }); }
         return json({ ok: false }, 400);
@@ -276,34 +275,37 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
       await ctx.close();
     });
 
-    console.log('\n── E2 le choix : virement, IBAN masqué');
+    console.log('\n── E2 le choix : virement, plus d’IBAN, « Retirer mes gains »');
+    const PRET = JSON.parse(JSON.stringify(PARRAIN));
+    Object.assign(PRET.gains.chiffres, { aVerserCentimes: 5085, virementPret: true });
     for (const sombre of [false, true]) {
       await essaie('virement ' + (sombre ? 'sombre' : 'clair'), async () => {
-        const { ctx, pg, appels, erreurs } = await ouvrir(nav, { sombre });
+        const { ctx, pg, appels, erreurs } = await ouvrir(nav, { sombre, parrain: PRET });
         await attendre(pg, '[data-choix="virement"]');
         await pg.click('[data-choix="virement"]'); await pg.waitForTimeout(500);
         const post = appels.filter((a) => a.m === 'POST').map((a) => JSON.parse(a.corps));
         dit(post.length === 1 && post[0].action === 'choix' && post[0].mode === 'virement' && !('owner' in post[0]), 'un toucher « Virement » ⇒ POST { action:choix, mode:virement }', JSON.stringify(post));
-        const v = await pg.evaluate(() => ({ mode: document.querySelector('[data-parrainage-choix]') && document.querySelector('[data-parrainage-choix]').getAttribute('data-parrainage-choix'), tuile: !!document.querySelector('[data-tuile="verse"]'), iban: !!document.querySelector('[data-parrainage-iban]') }));
-        dit(v.mode === 'virement' && v.tuile && v.iban, '  la carte passe en virement : seuil, prêt, IBAN ; la tuile « Versé »', JSON.stringify(v));
-        await pg.click('[data-parrainage-iban]');
-        await attendre(pg, '[data-parrainage-iban-form] input', 4000);
-        const champs = await pg.$$('[data-parrainage-iban-form] input');
-        await champs[0].fill('FR76 3000 6000 0112 3456 7890 188'); await champs[1].fill('Julie Martin');
-        await pg.click('[data-parrainage-iban-enregistrer]');
-        const refus = await attendre(pg, '[data-parrainage-iban-refus]', 4000);
-        dit(refus && /IBAN/.test(await pg.innerText('[data-parrainage-iban-refus]')), '  un IBAN faux : refusé, la raison DITE');
-        if (!sombre) await capture(pg, 'parrain-iban-refus-390-clair', false);
-        await champs[0].fill('FR76 3000 6000 0112 3456 7890 189');
-        await pg.click('[data-parrainage-iban-enregistrer]'); await pg.waitForTimeout(700);
-        const ib = await pg.evaluate(() => { const e = document.querySelector('[data-parrainage-iban]'); return e && e.getAttribute('data-parrainage-iban'); });
-        const txt = await pg.evaluate(() => document.body.innerText);
-        dit(ib === 'FR76 •••• 0189' && !/30006000011234567890/.test(txt), '  enregistré : affiché « FR76 •••• 0189 », jamais en clair', ib);
+        const v = await pg.evaluate(() => ({ mode: document.querySelector('[data-parrainage-choix]') && document.querySelector('[data-parrainage-choix]').getAttribute('data-parrainage-choix'), tuile: !!document.querySelector('[data-tuile="verse"]'), iban: !!document.querySelector('[data-parrainage-iban]'), texte: document.body.innerText }));
+        dit(v.mode === 'virement' && v.tuile && !v.iban && !/IBAN/.test(v.texte), '  la carte passe en virement : seuil, prêt, la tuile « Versé » ; AUCUN IBAN demandé', JSON.stringify({ m: v.mode, t: v.tuile, i: v.iban }));
+        await pg.locator('[data-parrainage-retirer]').scrollIntoViewIfNeeded().catch(() => {});
+        const bouton = await attendre(pg, '[data-parrainage-retirer]', 4000);
+        dit(bouton, '  dès 50 € : « Retirer mes gains »');
+        if (bouton) await pg.click('[data-parrainage-retirer]');
+        const phrase = await attendre(pg, '[data-parrainage-retrait="demande"]', 3000);
+        const t = phrase ? await pg.innerText('[data-parrainage-retrait="demande"]') : '';
+        dit(t === 'Demande envoyée. Julien te contacte pour le virement.' && appels.filter((a) => a.m === 'POST').length === 1, '  toucher ⇒ « Demande envoyée. Julien te contacte pour le virement. » (rien d’autre n’est envoyé)', t);
         dit((await deborde(pg)) <= 0 && !erreurs.length, '  rien ne déborde, aucune erreur', erreurs.join('|'));
         await capture(pg, `parrain-virement-390-${sombre ? 'sombre' : 'clair'}`);
         await ctx.close();
       });
     }
+    await essaie('virement sous le seuil', async () => {
+      const { ctx, pg } = await ouvrir(nav, {});
+      await attendre(pg, '[data-choix="virement"]');
+      await pg.click('[data-choix="virement"]'); await pg.waitForTimeout(500);
+      dit(!(await pg.$('[data-parrainage-retirer]')), '  sous 50 € : pas de « Retirer mes gains »');
+      await ctx.close();
+    });
 
     console.log('\n── E3 à E6 : vide, fermé, lecture, panne');
     for (const sombre of [false, true]) {
@@ -395,9 +397,10 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         const { ctx, pg, appels, erreurs } = await ouvrir(nav, { largeur, sombre, abo: { ...ABO, proprietaire: true } });
         const vu = await attendre(pg, '[data-parrains-verser]');
         await pg.locator('[data-parrains-verser]').scrollIntoViewIfNeeded().catch(() => {});
-        const r = await pg.evaluate(() => { const g = document.querySelector('[data-parrains-verser]'); return g && { total: g.getAttribute('data-total-centimes'), pret: g.querySelectorAll('[data-parrain-verser="pret"]').length, sous: g.querySelectorAll('[data-parrain-verser="sous-seuil"]').length, iban: (g.querySelector('[data-parrain-iban]') || { getAttribute: () => null }).getAttribute('data-parrain-iban'), boutons: g.querySelectorAll('[data-parrain-verse]').length, texte: g.innerText }; });
+        const r = await pg.evaluate(() => { const g = document.querySelector('[data-parrains-verser]'); return g && { total: g.getAttribute('data-total-centimes'), pret: g.querySelectorAll('[data-parrain-verser="pret"]').length, sous: g.querySelectorAll('[data-parrain-verser="sous-seuil"]').length, iban: !!g.querySelector('[data-parrain-iban]'), refs: [...g.querySelectorAll('[data-parrain-reference]')].map((e) => e.getAttribute('data-parrain-reference')), recents: g.querySelectorAll('[data-parrain-recent]').length, boutons: g.querySelectorAll('[data-parrain-verse]').length, texte: g.innerText }; });
         dit(vu && r && r.total === '4268' && /42,68/.test(r.texte) && r.pret === 2 && r.sous === 1, `${largeur} px : total « 42,68 € à verser », 2 prêts, 1 sous le seuil`, JSON.stringify(r && { t: r.total, p: r.pret, s: r.sous }));
-        dit(r && r.iban === 'FR7630006000011234567890189' && r.boutons === 2, '  Julien lit l’IBAN en clair (pour verser) ; « Versé » sur les seuls prêts');
+        dit(r && !r.iban && !/IBAN/.test(r.texte) && r.boutons === 2, '  plus d’IBAN ; « Payé » sur les seuls prêts', JSON.stringify(r && { i: r.iban, b: r.boutons }));
+        dit(r && r.refs.join('|') === 'VRM P-K7MQ4R-1|VRM P-W3XN8T-2' && r.recents === 1, '  la référence du virement sur chaque prêt ; « même montant déjà payé » dit une fois', JSON.stringify(r && [r.refs, r.recents]));
         await capture(pg, `admin-${largeur}-${sombre ? 'sombre' : 'clair'}`);
         if (largeur === 390 && !sombre) {
           await pg.click('[data-parrain-verse]'); await pg.waitForTimeout(200);
@@ -406,6 +409,17 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
           await pg.click('[data-parrain-verse-confirmer]'); await pg.waitForTimeout(500);
           const post = appels.filter((a) => a.m === 'POST' && /partenaires/.test(a.u)).map((a) => JSON.parse(a.corps));
           dit(post.length === 1 && post[0].action === 'verse-parrain' && post[0].centimes === 2034 && /^\d{4}-\d{2}-\d{2}$/.test(post[0].le), '  confirmé ⇒ POST verse-parrain (20,34 €, daté du jour)', JSON.stringify(post));
+          const grise = await pg.evaluate(() => { const b = document.querySelector('[data-parrain-verser="pret"] [data-parrain-verse="fait"]'); return b ? b.getAttribute('aria-disabled') || (b.disabled ? 'true' : '') : null; });
+          dit(grise === 'true', '  après succès : « Payé » grisé (un 2e toucher ne part pas)', String(grise));
+          await pg.click('[data-parrain-verse="fait"]', { force: true }).catch(() => {}); await pg.waitForTimeout(300);
+          dit(appels.filter((a) => a.m === 'POST' && /verse-parrain/.test(a.corps)).length === 1, '  un 2e toucher sur le grisé : aucun envoi');
+          // Le 2e parrain : un versement du MÊME montant il y a 12 jours ⇒ la question avant d'envoyer.
+          let question = '';
+          pg.once('dialog', (d) => { question = d.message(); d.dismiss(); });
+          const deux = pg.locator('[data-parrain-verser="pret"]').nth(1);
+          await deux.locator('[data-parrain-verse]').click(); await pg.waitForTimeout(200);
+          await deux.locator('[data-parrain-verse-confirmer]').click(); await pg.waitForTimeout(400);
+          dit(/déjà noté 22,34/.test(question.replace(/\u202f|\u00a0/g, ' ')) && appels.filter((a) => a.m === 'POST' && /verse-parrain/.test(a.corps)).length === 1, '  même montant < 30 j : la question d’abord ; « Annuler » ⇒ rien n’est envoyé', question);
         }
         dit(!erreurs.length && (await deborde(pg)) <= 0, '  aucune erreur, rien ne déborde', erreurs.join('|'));
         await ctx.close();
@@ -421,6 +435,32 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
       await capture(pg, 'filleul-lien-390-sombre', false);
       await ctx.close();
     });
+    // (22 déc., Julien : « à la création du compte, il faut mettre un code de parrainage »)
+    console.log('\n── E11 le code tapé à l’inscription');
+    for (const sombre of [false, true]) {
+      await essaie('code inscription ' + (sombre ? 'sombre' : 'clair'), async () => {
+        const apercu = (c) => (c === CODE ? { ok: true, ouvert: true, connu: true, nom: 'Julie' } : { ok: true, ouvert: true, connu: false, nom: null });
+        const { ctx, pg, erreurs } = await ouvrir(nav, { session: false, chemin: `/r/${CODE}`, sombre, apercu });
+        const champ = '[data-cx-code-parrain] input';
+        const vu = await attendre(pg, champ, 15000);
+        const pre = vu ? await pg.inputValue(champ) : '';
+        dit(vu && pre === CODE, 'inscription : le champ « Code de parrainage » prérempli par le lien', pre);
+        await pg.locator(champ).scrollIntoViewIfNeeded().catch(() => {});
+        await pg.waitForSelector('[data-cx-code-parrain-phrase="ok"]', { timeout: 4000 }).catch(() => {});
+        dit(await pg.$('[data-cx-code-parrain-phrase="ok"]'), '  le code du lien : « Code valide »');
+        await pg.fill(champ, 'zz99-zz99');
+        await pg.waitForSelector('[data-cx-code-parrain-phrase="inconnu"]', { timeout: 4000 }).catch(() => {});
+        const r = await pg.evaluate(() => ({ v: document.querySelector('[data-cx-code-parrain] input').value, p: (document.querySelector('[data-cx-code-parrain-phrase]') || {}).innerText || '', garde: localStorage.getItem('vrm_parrain_code'), offert: !!document.querySelector('[data-parrain-offert]'), bouton: !!document.querySelector('[data-auth-valider]') }));
+        dit(r.v === 'ZZ99ZZ99' && /Code inconnu/.test(r.p) && r.garde === null && !r.offert && r.bouton, '  un code inconnu tapé : dit, rien gardé, plus d’« Offert par », l’inscription reste possible', JSON.stringify(r));
+        await pg.fill(champ, CODE.toLowerCase());
+        await pg.waitForSelector('[data-cx-code-parrain-phrase="ok"]', { timeout: 4000 }).catch(() => {});
+        const g = await pg.evaluate(() => localStorage.getItem('vrm_parrain_code'));
+        dit(g === CODE && !!(await pg.$('[data-parrain-offert]')), '  un code valide tapé (minuscules) : rangé comme le lien, « Offert par Julie »', g);
+        dit((await deborde(pg)) <= 0 && !erreurs.length, '  rien ne déborde, aucune erreur', erreurs.join('|'));
+        await capture(pg, `inscription-code-390-${sombre ? 'sombre' : 'clair'}`);
+        await ctx.close();
+      });
+    }
   } catch (e) { dit(false, 'le banc s’exécute', String(e && e.message || e).slice(0, 160)); }
   finally {
     await nav.close(); srv.close();
