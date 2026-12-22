@@ -50,9 +50,9 @@ export default function EcranAdministration() {
       {proprio === true ? (<>
         <Segmente libelle={tr('adm.onglets')} valeur={onglet} onChange={choisir}
           options={ONGLETS_ADMIN.map((k) => ({ cle: k, libelle: tr('adm.o.' + k), attrs: { 'data-admin-onglet': k } }))}/>
-        <div className="vrm-admin-panneau" data-admin-panneau={onglet} style={{ marginTop: 12 }}>
+        <div className="vrm-admin-panneau" data-admin-panneau={onglet} style={{ margin: '12px 16px 0' }}>
           <React.Suspense fallback={<Vide phrase={tr('adm.verif')}/>}>
-            {onglet === 'pilotage' ? <TableauProprietaire entetes={enTeteSession} PanneEl={EtatPanne}/> : null}
+            {onglet === 'pilotage' ? <TableauProprietaire entetes={enTeteSession} PanneEl={EtatPanne} sansTete/> : null}
             {onglet === 'usage' ? <><VueEnsemble entetes={enTeteSession}/><PilotageUsage entetes={enTeteSession}/></> : null}
             {onglet === 'technique' ? <AdminTechnique entetes={enTeteSession} proprio/> : null}
             {onglet === 'paiements' ? <OuvrirPaiements entetes={enTeteSession}/> : null}

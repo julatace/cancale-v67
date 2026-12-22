@@ -65,7 +65,9 @@ async function scenario(nav, W, sc) {
     dit(vu, `${nom} : l'entrée « Administration » est visible${sc === 'C' ? ' après le réessai (sans rouvrir l\'écran)' : ''}`);
     if (vu && sc === 'A') {
       const lib = await pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getBoundingClientRect().width > 0); return e ? e.textContent.trim() : ''; }, SEL_ENTREE);
-      dit(/Administration/.test(lib), `${nom} : elle se nomme « Administration »`, lib);
+      dit(W < 600 ? /^Admin$/.test(lib) : /^Administration$/.test(lib), `${nom} : elle se nomme « ${W < 600 ? 'Admin' : 'Administration'} » (un mot entier dans la tuile)`, lib);
+      const coupe = await pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getBoundingClientRect().width > 0); if (!e) return true; const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { if (!/Admin/.test(n.textContent)) continue; const r = document.createRange(); r.selectNodeContents(n); const lignes = new Set([...r.getClientRects()].map((x) => Math.round(x.top))); if (lignes.size > 1) return true; } return false; }, SEL_ENTREE);
+      dit(!coupe, `${nom} : le nom tient sur une ligne`);
       const h = await pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getBoundingClientRect().width > 0); return e ? e.getBoundingClientRect().height : 0; }, SEL_ENTREE);
       dit(h >= (W < 600 ? 44 : 32), `${nom} : cible ≥ ${W < 600 ? 44 : 32} px`, h);
       await pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getBoundingClientRect().width > 0); e.click(); }, SEL_ENTREE);

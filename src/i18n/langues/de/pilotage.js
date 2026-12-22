@@ -110,6 +110,7 @@ export default {
   "reglages.pilotageUsage.lib": "Nutzungsübersicht",
   "reglages.pilotageUsage.desc": "Wie VRM genutzt wird",
   // (22 déc., admin-visible) l’écran « Administration » (src/admin/EcranAdministration.jsx), menu « ⋯ » du propriétaire
+  "adm.menu": "Admin",
   "adm.titre": "Verwaltung",
   "adm.onglets": "Bereiche der Verwaltung",
   "adm.o.pilotage": "Übersicht",

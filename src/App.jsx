@@ -19470,7 +19470,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
   // ⚠️ (22 déc., admin-visible — Julien : « plutôt dans les 3 petits points pour moi ») « Administration » : au PROPRIÉTAIRE de
   // l'installation seul (`proprio` = une réponse LUE de la base, `useEstProprietaire`), en TÊTE des Outils du Menu « ⋯ » au
   // téléphone et des Outils de la colonne à l'ordinateur. Ouvre `?tab=administration` (src/admin/EcranAdministration.jsx).
-  const administration = proprio === true ? { cle: 'administration', libelle: tr('adm.titre'), icone: <Icon name="key" size={taille}/>, actif: tab === 'administration',
+  const administration = proprio === true ? { cle: 'administration', libelle: tr(ordi ? 'adm.titre' : 'adm.menu'),   /* une tuile du téléphone : un mot court, sans coupure */ icone: <Icon name="key" size={taille}/>, actif: tab === 'administration',
     onChoisir: () => { revenirSurOnglet(); if (setTab) setTab('administration'); }, attrs: { 'data-n-plus-entree': 'administration', 'data-nav-entree': 'administration', 'data-admin-menu': '' } } : null;
   if (!ordi) {
     const ext = tuile('extension'), dist = tuile('adistance');
