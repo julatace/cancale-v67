@@ -47,6 +47,8 @@ const TRACES = {
   coche: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   alerte: '<path d="M12 8v5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/>',
   fermer: '<path d="M6 6l12 12M18 6L6 18"/>',
+  cadenas: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  annonces: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/>',
 };
 function Ic({ nom, taille = 20 }) {
   const t = TRACES[nom]; if (!t) return null;
@@ -64,6 +66,8 @@ function RangeePromesse({ icone, texte, barre = false, i = 0, attrs = null }) {
   );
 }
 
+// (22 déc. soir, lot ebay-fini) Les trois bénéfices montrés sur l'accueil (publier depuis Vinted, ventes et étiquettes, compta).
+const BENEFICES = [['publier', 'efi.cx.b.publier'], ['etiquette', 'efi.cx.b.ventes'], ['euro', 'efi.cx.b.compta']];
 // ═══ PAS RELIÉ : l'accueil ══════════════════════════════════════════════════
 export function AccueilEbay({ busy = false, onConnecter, passu = false }) {
   const pourra = [['liste', 'ecx.pourra.lire'], ['publier', 'ecx.pourra.publier'], ['message', 'ecx.pourra.offres'], ['euro', 'ecx.pourra.argent']];
@@ -76,10 +80,16 @@ export function AccueilEbay({ busy = false, onConnecter, passu = false }) {
         <p className="ecx-phrase">{tr('ecx.phrase')}</p>
       </div>
       {passu ? <p className="ecx-note" role="status" data-ebay-cx-passu="">{tr('ecx.passu')}</p> : null}
+      {/* (22 déc. soir, lot ebay-fini — Julien : « l'onglet pour se connecter était vraiment pas beau ») Trois bénéfices
+          visibles, chacun une icône et quatre à six mots ; le détail reste derrière « Pourquoi ? ». */}
+      <ul className="ecx-liste ecx-benefices" data-ecx-benefices={BENEFICES.length}>
+        {BENEFICES.map(([ic, cle], i) => <RangeePromesse key={cle} icone={ic} texte={tr(cle)} i={i} attrs={{ 'data-ecx-benefice': cle.split('.').pop() }}/>)}
+      </ul>
       <div className="ecx-geste">
         <BoutonBlanc icone={busy ? <span className="ecx-roue" aria-hidden="true"/> : <Ic nom="lien" taille={19}/>} onClick={busy ? null : () => onConnecter(false)}
           attrs={{ 'data-ebay-connecter': '', 'aria-busy': busy ? 'true' : undefined }}>{tr(busy ? 'ecx.ouverture' : 'ecx.connecter')}</BoutonBlanc>
       </div>
+      <p className="ecx-confiance" data-ecx-confiance=""><Ic nom="cadenas" taille={15}/><span>{tr('efi.cx.confiance')}</span></p>
       {/* (10 déc. soir, Julien : « une connexion absolument parfaite […] minimaliste ») L'écran : le logo, un titre, UNE ligne,
           UN bouton. Ce que VRM pourra et ce qu'il ne fera jamais vivent derrière « ? » (jamais un paragraphe à l'écran). */}
       <Pourquoi attrs={{ 'data-ecx-pourquoi': 'accueil' }}>
@@ -109,11 +119,12 @@ const depuisLe = (c) => { const t = Number((c && c.jeton && c.jeton.enregistreLe
 
 // ═══ AU RETOUR D'eBAY : la feuille ══════════════════════════════════════════
 // `retour` : { statut, raison, compte, nouveau } lu dans l'adresse ; `comptes` : la route `status` (undefined en lecture).
-export function RetourEbay({ retour, comptes, onReessayer, onFermer, onCommencer, guideAOuvrir = false }) {
+export function RetourEbay({ retour, comptes, onReessayer, onFermer, onCommencer, guideAOuvrir = false, listings = null }) {
   const code = raisonConnexion(retour && retour.statut, retour && retour.raison);
   const ok = code === 'connecte';
   const pseudo = (retour && retour.compte) || '';
   const lu = Array.isArray(comptes) ? compteDuRetour(comptes, pseudo) : undefined;
+  const nbRetour = ((n) => (n > 0 ? n : null))(ok && lu ? nbAnnonces(Array.isArray(listings) ? listings.filter((x) => (x && (x._compte || 'principal')) === refCompte(lu)) : null) : null);   // 0 lu juste après la connexion = pas encore relu ⇒ « — »
   const titre = ok ? tr(retour.nouveau && pseudo ? 'ebay.cx.retour.ajoute' : pseudo ? 'ebay.cx.retour.relie' : 'ebay.cx.retour.relieSansNom', { compte: pseudo }) : tr('ebay.cx.err.' + code);
   const ligne = (cle, libelle, valeur) => (
     <div className="ecx-r" key={cle} data-ecx-retour-lu={cle}>
@@ -136,6 +147,14 @@ export function RetourEbay({ retour, comptes, onReessayer, onFermer, onCommencer
           <div className="ecx-rep" data-ecx-retour-compte={pseudo}>
             {lu === undefined || marcheLu(lu) ? ligne('site', tr('ecx.site'), marcheLu(lu)) : null}
             {lu === undefined || cleType(lu) ? ligne('type', tr('ecx.statut'), cleType(lu) ? tr(cleType(lu)) : '') : null}
+          </div>
+        ) : null}
+        {/* (22 déc. soir, lot ebay-fini) Le pseudo LU et le nombre d'annonces trouvées pour CE compte (« — » tant qu'eBay
+            n'a pas été relu : jamais 0 inventé). */}
+        {ok && lu ? (
+          <div className="ecx-rep ecx-trouve" data-ecx-retour-trouve={nbRetour == null ? '' : String(nbRetour)}>
+            <div className="ecx-r"><span>{tr('efi.cx.pseudo')}</span><b className="vrm-sensible">{nomDe(lu)}</b></div>
+            <div className="ecx-r"><span>{tr('efi.cx.annonces')}</span><b>{nbRetour == null ? '—' : nombre(nbRetour)}</b></div>
           </div>
         ) : null}
         {!ok && code === 'autre' && retour && retour.raison ? <Pourquoi><p>{tr('ebay.cx.err.detail', { detail: String(retour.raison).slice(0, 120) })}</p></Pourquoi> : null}

@@ -78,4 +78,10 @@ export default {
   "efi.etq.achat.surEbay": "Buy on eBay",
   "efi.cpt.lib": "Account settings",
   "efi.cpt.sous": "Identity, payments, password: on eBay",
+  "efi.cx.b.publier": "Post your Vinted items on eBay",
+  "efi.cx.b.ventes": "Sales and labels in one place",
+  "efi.cx.b.compta": "Accurate accounts, fees included",
+  "efi.cx.confiance": "You authorise VRM on eBay. You can remove access at any time.",
+  "efi.cx.pseudo": "eBay account",
+  "efi.cx.annonces": "Listings found",
 };
