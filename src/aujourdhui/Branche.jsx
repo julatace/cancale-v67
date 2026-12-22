@@ -28,6 +28,11 @@ import { lireVuesFavoris, EVT_VUES_FAVORIS } from '../vuesFavoris.js';
 import { lirePriorite, rangeeAujourdhui, EVT_REPUB_PRIORITE } from '../republierPriorite.js';   // (21 nov., prio-recherche)
 // (9 déc., lot mode-vacances) le jour du retour : « Je suis rentré » — chargé seulement pendant un séjour parti.
 import RappelSiParti from '../vacances/RappelSiParti.jsx';
+import { lazySur } from '../chargementSur.js';
+// (22 déc., bilan-vacances) « Ton mois de {mois} avec VRM », une fois par mois : chargé SEULEMENT du 1er au 10 (budget de vitesse) ;
+// la règle (src/bilanMoisPartage.js `bilanAProposer`) décide ensuite.
+const RappelBilanMois = lazySur(() => import('../natif/RappelBilanMois.jsx'));
+const jourRappelBilan = () => new Date().getDate() <= 10;
 import CalendrierSemaine from '../calendrierSemaine/CalendrierSemaine.jsx';   // (23 nov., lot calendrier-semaine) les 7 prochains jours des colis
 
 const SEL_TOUT = { site: 'toutes', compte: null, periode: null };
@@ -184,7 +189,7 @@ export default function AujourdhuiBranche({ calculer = null, alerte = null, vent
     {/* (11 déc., lot coherence-donnees) Des données qui se contredisent : UNE ligne « N données à vérifier » dans la même feuille. */}
     <AlerteGroupee cle="coherence"><LigneAVerifier famille={FAMILLES_COHERENCE} Icon={reste.Icon}/></AlerteGroupee>
     <RappelSiParti load={outils && outils.load} onOuvrir={reste.onReglage || null} Icon={reste.Icon}/>
-    <Aujourdhui {...reste} {...plus} semaine={outils && typeof outils.load === 'function' ? { ouvrir: () => setSemaine(true) } : null} teteDroite={reste.Icon ? <TeteDroite Icon={reste.Icon}/> : null} enDirect={<EnDirect lieu="journee"/>} ligneOrdi={null} ligneLecture={null} alerte={a} ventes={v} capte={capte} vrm={vrm} cartes={cartes}
+    <Aujourdhui {...reste} {...plus} suggestion={jourRappelBilan() && reste.onNav ? <>{reste.suggestion || null}<React.Suspense fallback={null}><RappelBilanMois onNav={reste.onNav} Icon={reste.Icon}/></React.Suspense></> : (reste.suggestion || null)} semaine={outils && typeof outils.load === 'function' ? { ouvrir: () => setSemaine(true) } : null} teteDroite={reste.Icon ? <TeteDroite Icon={reste.Icon}/> : null} enDirect={<EnDirect lieu="journee"/>} ligneOrdi={null} ligneLecture={null} alerte={a} ventes={v} capte={capte} vrm={vrm} cartes={cartes}
     onDorment={outils && outils.vue ? () => { outils.vue('dorment'); if (reste.onNav) reste.onNav('cat_annonces'); } : null}
     aRepublier={(() => { const r = outils && outils.uid ? rangeeAujourdhui(lirePriorite(outils.uid())) : null;
       return r && outils.vue ? { ...r, ouvrir: () => { outils.vue('arepublier'); try { window.dispatchEvent(new CustomEvent('vrm:vue', { detail: 'arepublier' })); } catch (_) {} if (reste.onNav) reste.onNav('cat_annonces'); } } : null; })()}

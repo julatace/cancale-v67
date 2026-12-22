@@ -36,4 +36,6 @@ export default {
   "bilanPartage.m.favoris": "favoritos",
   "bilanPartage.m.republications": "republicaciones",
   "bilanPartage.m.baisses": "bajadas de precio",
+  "bilanPartage.rappel.titre": "Tu mes de {mois} con VRM",
+  "bilanPartage.rappel.sous": "Tiempo ahorrado, ventas, favoritos",
 };
