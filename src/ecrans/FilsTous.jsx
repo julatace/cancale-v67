@@ -413,7 +413,10 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   })();
   const comptesF = choixComptes.filter((k) => comptesFils.some((x) => x.cle === k));
   const filsCompte = comptesF.length ? filsSite.filter((f) => comptesF.includes(cleCompteFil(f))) : filsSite;
-  const filsMontres = vue === 'offres' ? filsCompte.filter((f) => offreDe(f)) : vue === 'nonlues' ? filsCompte.filter((f) => f.nonLu === true) : filsCompte;
+  // (22 déc., ia-reponses-22dec) « À répondre » : le dernier message est de l'acheteur (lu, jamais deviné), ou une question eBay sans réponse.
+  const aRepondreFil = (f) => { const d = f.dernier || f.convs[f.convs.length - 1] || {}; return d.deMoi === false || attenteARepondre(f) != null; };
+  const nARepondreDe = (l) => l.filter(aRepondreFil).length;
+  const filsMontres = vue === 'offres' ? filsCompte.filter((f) => offreDe(f)) : vue === 'nonlues' ? filsCompte.filter((f) => f.nonLu === true) : vue === 'arepondre' ? filsCompte.filter(aRepondreFil) : filsCompte;
   useNouveautes('messages', filsCompte.map((f) => ({ id: f.cle, t: f.at })));   // (21 déc.) le nombre au menu
   // Le prix mini d'un fil : celui posé à côté de SON N° (la fiche de ce N°, une seule — sinon rien), jamais deviné.
   const miniDuNum = (num) => { if (!num) return null; try { const F = load('vinted_annonce_numeros', {}) || {}; const k = cleNum(num);
@@ -668,9 +671,9 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                   aria-pressed reste posé à côté d'aria-checked (les bancs d'hier désignent la vue choisie par lui). */}
               <div key="vues" className="vg-ms-vues" data-msg-vues={vue}>
                 <Segmente forme="pilules" libelle={tr('verre2.msg.filtre')} valeur={vue} onChange={setVue}
-                  options={[['toutes', tr('verre2.msg.toutes'), null], ['offres', tr('verre2.msg.offres'), nOffresDe(filsCompte)], ['nonlues', tr('verre2.msg.nonLues'), nNonLuesDe(filsCompte)]].map(([k, l, n]) => ({ cle: k, libelle: l, n: n || null, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }))}/>
+                  options={[['toutes', tr('verre2.msg.toutes'), null], ['arepondre', tr('verre2.msg.aRepondre'), nARepondreDe(filsCompte)], ['offres', tr('verre2.msg.offres'), nOffresDe(filsCompte)], ['nonlues', tr('verre2.msg.nonLues'), nNonLuesDe(filsCompte)]].map(([k, l, n]) => ({ cle: k, libelle: l, n: n || null, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }))}/>
               </div>
-              {!filsMontres.length ? <div data-fils-filtre-vide={vue} className="vrm-ms-rien">{tr(vue === 'offres' ? 'verre2.msg.aucuneOffre' : vue === 'nonlues' ? 'verre2.msg.aucuneNonLue' : 'msg.aucuneIci')}</div> : null}
+              {!filsMontres.length ? <div data-fils-filtre-vide={vue} className="vrm-ms-rien">{tr(vue === 'offres' ? 'verre2.msg.aucuneOffre' : vue === 'nonlues' ? 'verre2.msg.aucuneNonLue' : vue === 'arepondre' ? 'rac.prop.aucune' : 'msg.aucuneIci')}</div> : null}
               {(() => { let reste = 80; return groupesFils.map((g) => {
                 if (reste <= 0) return null;
                 const vus = g.fils.slice(0, reste); reste -= vus.length;

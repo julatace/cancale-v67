@@ -87,4 +87,11 @@ export default {
   "rac.mem.autres": "+ {n} ejemplos más",
   "rac.mem.effacer": "Borrar la memoria de la IA",
   "rac.mem.effacerOui": "Borrar todo definitivamente",
+  "rac.prop.titre": "Respuesta propuesta",
+  "rac.prop.lecture": "Preparo una respuesta…",
+  "rac.prop.manque": "no está en el anuncio: {s}",
+  "rac.prop.utiliser": "Usar",
+  "rac.prop.rien": "Ninguna respuesta segura: te toca.",
+  "rac.prop.pq": "La modificas antes de enviar; lo que envías enseña a la IA. Un precio pasa por una oferta, nunca bajo tu mínimo.",
+  "rac.prop.aucune": "Ningún mensaje esperando respuesta.",
 };

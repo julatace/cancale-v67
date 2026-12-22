@@ -87,4 +87,11 @@ export default {
   "rac.mem.autres": "+ {n} weitere Beispiele",
   "rac.mem.effacer": "KI-Gedächtnis löschen",
   "rac.mem.effacerOui": "Alles endgültig löschen",
+  "rac.prop.titre": "Vorgeschlagene Antwort",
+  "rac.prop.lecture": "Ich bereite eine Antwort vor…",
+  "rac.prop.manque": "nicht in der Anzeige: {s}",
+  "rac.prop.utiliser": "Verwenden",
+  "rac.prop.rien": "Keine sichere Antwort: du bist dran.",
+  "rac.prop.pq": "Du bearbeitest sie vor dem Senden; was du sendest, lehrt die KI. Ein Preis läuft über ein Angebot, nie unter deiner Untergrenze.",
+  "rac.prop.aucune": "Keine Nachricht wartet auf Antwort.",
 };

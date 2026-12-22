@@ -87,4 +87,11 @@ export default {
   "rac.mem.autres": "+ {n} more examples",
   "rac.mem.effacer": "Erase the AI’s memory",
   "rac.mem.effacerOui": "Erase everything for good",
+  "rac.prop.titre": "Suggested reply",
+  "rac.prop.lecture": "Preparing a reply…",
+  "rac.prop.manque": "not in the listing: {s}",
+  "rac.prop.utiliser": "Use",
+  "rac.prop.rien": "No safe reply: your turn.",
+  "rac.prop.pq": "You edit it before sending; what you send teaches the AI. A price goes through an offer, never below your floor.",
+  "rac.prop.aucune": "No message waiting for a reply.",
 };

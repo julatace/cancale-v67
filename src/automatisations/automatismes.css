@@ -27,3 +27,16 @@
 .n-acr-apercu { margin: 8px var(--n-marge, 16px) 4px; padding: 10px 12px; border-radius: 8px; background: var(--n-carte-2, var(--n-fond)); }
 .n-acr-apercu-titre { display: block; margin-bottom: 4px; font-size: 12px; color: var(--n-encre-2); }
 .n-acr-apercu p { margin: 0; font-size: 15px; line-height: 1.4; color: var(--n-encre); overflow-wrap: anywhere; }
+/* (22 déc., ia-reponses-22dec) Répondre aux acheteurs : le choix d'un article et du prix dans l'essai (contour fin, rayon 8, 44 px),
+   l'état de l'IA de Chrome sous « Pourquoi ? », et « Réponse proposée » au-dessus du champ d'une conversation (un encadré calme). */
+.n-rac-choix { box-sizing: border-box; flex: 1 1 160px; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--n-bord-controle, var(--n-bord)); border-radius: 8px;
+  background: var(--n-carte); color: var(--n-encre); font: inherit; font-size: 15px; }
+.n-rac-choix:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 1px; }
+.n-rac-ia { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.n-rac-ia p { margin: 0; }
+.n-rac-prop { display: flex; flex-direction: column; gap: 4px; margin: 8px 12px; padding: 10px 12px; border: 1px solid var(--n-bord); border-radius: 10px; background: var(--n-carte); color: var(--n-encre); }
+.n-rac-prop-titre { font-size: 12px; font-weight: 600; color: var(--n-encre-2); }
+.n-rac-prop-texte { font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.n-rac-prop-sous { font-size: 13px; color: var(--n-encre-2); }
+.n-rac-prop-gestes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.n-rac-prop .n-pourquoi { margin-top: 2px; }
