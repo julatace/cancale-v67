@@ -108,6 +108,8 @@ const MODES = {
   // (21 déc., premier lancement, train ext 11) libérer la place d'UN de SES comptes Vinted : le propriétaire est celui de la session,
   // aucune donnée rendue (le rang libéré), migration 065 absente ⇒ 503 « pas su », rien changé.
   'liberer-place': ['libre', null, 'libérer la place d’un de ses comptes Vinted (sa session, aucune donnée rendue)'],
+  // (22 déc., finitions) la question à une semaine : SES deux réponses facultatives (sa session, withOwner), la liste au propriétaire seul.
+  question: ['libre', null, 'question à une semaine : ses réponses (sa session) ; la liste, propriétaire seulement'],
   mesures: ['libre', null, 'mesures anonymes'], usage: ['libre', null, 'mesures'], visite: ['libre', null, 'mesures'], alertes: ['libre', null, 'propriétaire seulement'],
 };
 
