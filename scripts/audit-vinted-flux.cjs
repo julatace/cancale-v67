@@ -15,7 +15,7 @@
 //   F6 l'e-mail est le SECOURS : extension allumée + e-mail ⇒ 0 de l'e-mail ; éteinte ⇒ 1 ; pas su ⇒ 1 ;
 //      sans transaction : seulement si l'extension est prouvée éteinte ; les deux sources ⇒ jamais 2 (la même clé) ;
 //   F7 le serveur : réservé AVANT l'envoi, mémo pas écrit ⇒ rien ; rien lu si rien d'allumé ; relancé ⇒ 0 ;
-//   F8 le branchement : le cron horaire, la famille, l'interrupteur par type, l'e-mail de vente.
+//   F8 le branchement : le passage de 15 min (filtré par la base), la famille, l'interrupteur par type, l'e-mail de vente.
 // `--prouve` : chaque mutation (appliquée au fichier, puis remise) doit rendre l'audit ROUGE.
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -163,7 +163,7 @@ async function serveur() {
 
 function branchement() {
   const sr = sansCommentaires(lire('api/ship-reminders.js'));
-  dit(/async function traiterVendeurSoirHeure\(\) \{[\s\S]{0,400}notifierFluxVinted\(/.test(sr), 'F8a le passage horaire du cron lit le flux');
+  dit(/data->vintedFlux=not\.is\.null/.test(sr) && /async function passageFluxVinted[\s\S]{0,1200}notifierFluxVinted\(/.test(sr) && /fluxVinted = await passageFluxVinted\(/.test(sr), 'F8a le passage de 15 min lit le flux, seulement chez qui a allumé un type');
   dit(/vintedflux: 'messages'/.test(lire('api/_lib/notif-textes.js')), 'F8b la famille « Messages » porte le flux (son interrupteur de famille)');
   const rg = sansCommentaires(lire('src/ecrans/Reglages.jsx'));
   dit(/TYPES_FLUX_VRM\.map\(t => \{ const on = typeFluxAllume\(prefs, t\)/.test(rg) && /data-np-flux=\{t\}/.test(rg), 'F8c un interrupteur par type dans Notifications');

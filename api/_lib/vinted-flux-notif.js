@@ -7,7 +7,8 @@
 //     en même temps n'envoient jamais deux fois la même notification ; une écriture ratée ⇒ rien n'est envoyé ;
 //   · une lecture ratée (`null`) ⇒ rien (« pas su » ne vaut pas « rien de neuf ») ;
 //   · le N° : seulement celui de SON article (favori reçu), par l'identifiant d'annonce, jamais par le titre (§5).
-// Appelé au passage horaire du cron (api/ship-reminders.js), vendeur par vendeur.
+// Appelé au passage de 15 min du cron (`moment=groupe`, api/ship-reminders.js `passageFluxVinted`), vendeur par vendeur,
+// seulement chez qui a allumé un type.
 // Les dépendances sont passées (`deps`) : le banc et l'audit servent les vraies formes.
 // ═══════════════════════════════════════════════════════════════════════════
 import { trierFlux, typeAllume, TYPES_VRM, CAT_FLUX, MEMO_FLUX, idArticle } from './vinted-flux.js';

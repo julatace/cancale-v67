@@ -115,8 +115,8 @@ apparaît pas deux fois (vérifié dans le code, inchangé).
 **Le flux de notifications de Vinted** (`harvest_{uid}_notifications`, déjà capté par l'extension, aucune version
 d'extension à monter) : mesuré sur la vraie base (lecture seule, formes et comptes seulement) — `entry_type` 20, 30, 40, 50,
 200, 290, 295, 300. Ventes, offres, messages, colis et argent ne passent PAS par ce flux : ils ont leurs voies (table).
-`api/_lib/vinted-flux.js` (règle pure) + `api/_lib/vinted-flux-notif.js` (lecture, réservation, envoi) au passage horaire
-du cron (`traiterVendeurSoirHeure`). Un interrupteur par type (Réglages → Notifications, « Les notifications de Vinted »),
+`api/_lib/vinted-flux.js` (règle pure) + `api/_lib/vinted-flux-notif.js` (lecture, réservation, envoi) au passage de 15 min
+du cron (`moment=groupe`, `passageFluxVinted` : seuls les vendeurs qui ont allumé un type, filtrés par la base). Un interrupteur par type (Réglages → Notifications, « Les notifications de Vinted »),
 **tous éteints par défaut**. Une notification par identité (son `id` ; un favori : article + membre) ; la 1re lecture d'un
 compte ne sonne jamais ; favoris : un résumé par heure au plus ; « laisser une évaluation » (290/295) **jamais** (refusé le
 11 oct.).

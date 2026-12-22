@@ -1944,6 +1944,21 @@ async function passageVeilleEbay({ rapide = false } = {}) {
   }
   return { fait: true, vendeurs: owners.length, comptes, lus, aReconnecter, poussees, echecs, budgetAtteint, ...(rapide ? { rapide: true, enDirect, enAttente } : { direct }) };
 }
+// (22 déc., finitions-22dec) « LES MÊMES NOTIFS QUE VINTED » : le flux de notifications capté par l'extension, type par type
+// (api/_lib/vinted-flux.js), au passage de 15 min. Seuls les vendeurs qui ont ALLUMÉ un type sont visités (le filtre est fait
+// par la base sur `push_prefs.vintedFlux`, §4.4) ; le reste ne coûte rien. Réservé avant l'envoi (api/_lib/vinted-flux-notif.js).
+async function passageFluxVinted(maintenant = Date.now(), { jusqua = Infinity } = {}) {
+  const debut = Date.now();
+  const lignes = await fetchPaginated('app_data?id=eq.push_prefs&data->vintedFlux=not.is.null&select=owner');
+  if (!lignes) return { fait: false, raison: 'pas su' };
+  const owners = [...new Set(lignes.map((x) => x && x.owner && String(x.owner)).filter((o) => o && o !== PROPRIETAIRE_NEUTRE))];
+  let envoyees = 0, echecs = 0;
+  const tour = await passerTour({ owners, cle: 'flux-vinted|' + creneauPassage(maintenant), budgetMs: Math.min(60000, jusqua - debut), parallele: VENDEURS_EN_PARALLELE, debut,
+    traiter: (o) => contexteVendeur.run({ owner: o }, async () => notifierFluxVinted({ prefs: await prefsDuVendeur().catch(() => null), lire: (chemin) => fetchPaginated(scoped(chemin)),
+      cas: (id, modif) => modifierCas(id, modif), pousser: (n) => sendPushToAll(n), maintenant })) });
+  tour.resultats.forEach((r) => { if (r && r.envoyees) envoyees += r.envoyees; if (r && r.etat === 'echec') echecs += 1; });
+  return { fait: true, vendeurs: owners.length, envoyees, echecs, budgetAtteint: tour.budgetAtteint };
+}
 async function passageVentesSites(maintenant = Date.now(), { jusqua = Infinity } = {}) {
   const debut = Date.now();
   const lignes = await fetchPaginated('app_data?or=(id.eq.lbc_ventes,id.eq.vc_ventes,id.like.ebay_orders*)&select=owner');
@@ -2037,13 +2052,7 @@ async function passageRepubProgramme(maintenant = instantNotif(), { jusqua = Inf
 // (11 nov., décision C8) Le passage horaire : le résumé seul (ni eBay relu, ni bilan de la semaine).
 async function traiterVendeurSoirHeure() {
   const out = await rappelDuSoir(Date.now(), { horaire: true });
-  // (22 déc., finitions-22dec) « Les mêmes notifs que Vinted » : le flux capté par l'extension, type par type (éteint par défaut).
-  let fluxVinted = null;
-  try {
-    fluxVinted = await notifierFluxVinted({ prefs: await prefsDuVendeur().catch(() => null), lire: (chemin) => fetchPaginated(scoped(chemin)),
-      cas: (id, modif) => modifierCas(id, modif), pousser: (n) => sendPushToAll(n) });
-  } catch (e) { fluxVinted = { fait: false, raison: 'échec : ' + String((e && e.message) || e).slice(0, 120) }; }
-  return { ...out, rappels: await rappelsPersoSur(), fluxVinted };
+  return { ...out, rappels: await rappelsPersoSur() };
 }
 async function traiterVendeurSoir() {
   // Le soir : lire et notifier les changements, puis le rappel du soir.
@@ -2398,7 +2407,10 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // (16 nov., lot plateformes-restes) « Vendu ! » Leboncoin, eBay, Vestiaire : le même passage de 15 min.
     let ventesSites = null;
     try { ventesSites = await passageVentesSites(Date.now(), { jusqua: finGroupe }); } catch (e) { ventesSites = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
-    res.status(r && r.fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!(r && r.fait) && !r.echecs, moment: 'groupe', ...r, remises, repubProg, ventesSites });
+    // (22 déc., finitions-22dec) Le flux de notifications de Vinted (éteint par défaut) : le même passage de 15 min.
+    let fluxVinted = null;
+    try { fluxVinted = await passageFluxVinted(Date.now(), { jusqua: finGroupe }); } catch (e) { fluxVinted = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
+    res.status(r && r.fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!(r && r.fait) && !r.echecs, moment: 'groupe', ...r, remises, repubProg, ventesSites, fluxVinted });
     return;
   }
   // (11 nov., lot alertes-ebay) `?moment=alertes` : les ALERTES D'ACHAT eBAY, et RIEN d'autre —
