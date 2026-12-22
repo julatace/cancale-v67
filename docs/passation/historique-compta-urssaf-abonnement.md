@@ -2505,6 +2505,7 @@ Le banc `emails-envoyes` rend des cartes vides dans ce conteneur (`carte -1` pou
 
 ## Déplacé de CLAUDE.md §9 le 22 déc. 2026 (tel quel)
 
+- **21 déc. · Relier une vente à un achat Kops (ext. 5.747.0, `achatsliens`, train 8)** : achats Kops dans « Relier » (offre à 20 €, sinon cachés et dit), une rangée si reliés dans l'onglet Achats, prix = montant LU, saisie gardée, « Acheté via Kops » · `2026-12-21-vente-achat-kops.md` · geste : installer 5.745.
 - **21 déc. · « 1 oui » : un compte Gratuit (et Extension) GARDE l'enregistrement de ses nouvelles ventes Vinted** — refusées par la base (abonnement exigé), la liste des ventes et le détail VENDEUR passent par la route `lignes-geste` ; achats, `main` toujours refusés · `api/_lib/lignes-geste.js`, `audit-lignes-geste` G6/G7 · geste : aucun.
 
 ## 22 déc. 2026 — Parrainage : code à l'inscription, plus d'IBAN, jamais deux fois le même virement
@@ -2547,3 +2548,58 @@ Preuves : `scripts/audit-parrainage-22dec.cjs` (26 verts ; sur `origin/main` : 1
 appel : 200, 200, 3 lignes ») ; `scripts/bancs/parrainage-20-serveur.cjs` (101 verts, `--prouve` 38/38
 mutations dont `gains:id-aleatoire`, `gains:verse-sans-controle`, `regle:depasse-ignore`, `compte:iban-encore-pose`) ;
 `scripts/bancs/parrainage-ecran.cjs` (E2 « Retirer mes gains », E8 référence / grisé / question).
+
+## 22 déc. 2026 (suite) — Parrainage : « c'est juste les 20 % », −10 % sur le 1er mois payé, les statistiques du parrain
+
+Décisions de Julien (22 déc.), mot pour mot : « Non, bah non, fais pas ça, non, c'est juste les 20 %, c'est déjà
+énorme » ; « Ouais, que le premier mois » ; « Bah, il y a quand même 3 jours d'essai gratuit » ; « le parrain doit
+aussi avoir des statistiques… des prochains paiements qu'il aura si les personnes payent, une notification quand
+son filleul paye… une note qui grossit » ; « il touche 2 € par client… il doit aussi suivre l'évolution, si les
+personnes prennent un abonnement au-dessus ou pas ».
+
+1. **Plus de semaine offerte**, ni au parrain ni au filleul : `creditSemaine`, `JOURS_OFFERTS`, `PARRAIN_MAX_AN`,
+   `crediterParrain` retirés. `factureFilleulPayee(owner, client, facture)` ne fait plus que la VÉRIFICATION
+   « pas soi-même » (Vinted jamais vu, carte différente) et pose `credit_filleul_le` (sens nouveau : « vérifié
+   le », il ouvre les gains) ; `credit_parrain_le` = « cartes comparées le » (si le parrain n'a pas encore de
+   client Stripe, la comparaison se fait quand il en a un ; même carte ⇒ refus `meme-carte`). Les semaines déjà
+   créditées restent acquises (CGV du 22 déc., `CGV_VERSION = '2026-12-22'`).
+2. **Le filleul** : 3 jours d'essai comme tout le monde (`ESSAI_JOURS = 3`), puis −10 % sur son PREMIER MOIS
+   PAYÉ (coupon `VRM_PARRAINAGE_10`, `repeating` 1 mois, appliqué à la 1re facture payante, jamais à la facture
+   à 0 € de l'essai ni à la suivante ; l'annuel n'a pas de coupon). Textes : « 3 jours offerts, puis −10 % sur ton
+   premier mois » (5 langues, CGV, accueil, inscription).
+3. **Le parrain : 20 % de ce que le filleul paie VRAIMENT** (`gainDeFacture(amount_paid)`, net des
+   remboursements au prorata) : 2 € / Extension 10 €, 4 € / 20 €, 1,80 € le 1er mois remisé, 20 € et 40 € pour
+   les annuels 100 € et 200 €.
+4. **Les statistiques** (règle pure `api/_lib/parrainage-stats.js`, rendue par `vueGains`) : l'offre de chaque
+   filleul (`offreDuFilleul` : abonnement lu, dernière offre notée par le webhook, sinon ses paiements —
+   ≥ 5 × le mois ⇒ annuel) ; le prochain gain (`prochainGain` : date = `fin_periode`, prix de l'offre ou le montant
+   payé deux fois de suite, essai ⇒ −10 %, résilié/arrêté/refusé ⇒ rien, date inconnue ⇒ « — ») ; total « au
+   moins » (`prochainsGains`, une ESTIMATION, jamais ajoutée au gagné) ; la courbe cumulée par mois sans trou
+   (`courbeCagnotte`) ; la cagnotte (`cagnotte` : disponible = à créditer + à verser, la même règle que la liste
+   « à verser » de Julien ; en attente ; déduit = crédité ; versé) ; les virements avec leur référence.
+5. **Le journal du parrain** : une ligne `app_data` À LUI (`vrm_parrainage_journal`, aucune migration), écrite
+   par le serveur seul en comparer-et-échanger sur `data->>rev` (`api/_lib/parrainage-suivi.js`). Il garde la
+   dernière offre de chaque filleul sous une EMPREINTE (`sha256('vrm-filleul:'+uuid)`, jamais l'identifiant), les
+   changements datés (`noterOffre`, dédoublonnés par l'id de l'événement Stripe), les factures déjà annoncées.
+6. **Les notifications** (famille « Parrainage » de Paramètres → Notifications, allumée par défaut, refusable ;
+   par `sendPushToAll` au nom du parrain, AUCUN e-mail) : « Ton filleul a payé · +4,00 € dans ta cagnotte
+   (disponible le 5 janv.) » quand le webhook `invoice.paid` CRÉE le gain (`annoncerGain`, une fois par facture,
+   rejeu et appels simultanés compris) ; « Gain disponible » au passage du matin (`passageDisponibles` dans
+   `api/ship-reminders.js`, gains devenus dus depuis moins de 3 jours, une fois par facture) ; « Filleul 2 :
+   Toutes les plateformes · Passé à l'offre au-dessus : +2,00 € par mois pour toi » sur
+   `customer.subscription.*` d'un filleul (`suivreOffreDuFilleul`), seulement pour une HAUSSE d'offre. Une
+   baisse, une résiliation, un retour au gratuit, le passage au mois ⇄ à l'année : une ligne d'historique, aucune
+   notification. Rien ne change la réponse à Stripe (`mailCycleBorne`).
+7. **L'écran** (`src/parrainage/StatsParrain.jsx`) : le code lisible et « Copier » sous le lien ; « Tes
+   filleuls » inscrits / en essai / abonnés / partis ; « Ta cagnotte » en 4 tuiles (le total reste dans le
+   héros) ; « Ta cagnotte grossit », une courbe SVG d'une série (ligne 2 px à l'encre, toucher ou ← → pour lire un
+   mois, tableau caché pour le lecteur d'écran) ; « Prochains gains » (« au moins », estimés, « — » dit) ;
+   « Leurs offres » ; « Virements reçus » ; chaque filleul porte son offre (« Extension · au mois »).
+8. **Julien (Administration)** : le classement des parrains (`listeAVerser().tous` : payants actifs, gains
+   générés, dû, répartition des filleuls par offre `parOffre` ; abonnements illisibles ⇒ « — »).
+
+Preuves : `scripts/audit-parrainage-20-seulement.cjs` (22 verts ; 9 rouges sur le code d'avant) ;
+`scripts/audit-parrainage-stats.cjs` (28 verts ; sur le code d'avant : modules absents, rouge ; 8 mutations
+attrapées : hausse seule, une notification par facture, cumul, disponible, gain sur le payé, comparer-et-échanger,
+fenêtre de 3 jours, résilié) ; `scripts/bancs/parrainage-20-serveur.cjs` (102 verts) ;
+`scripts/bancs/parrainage-ecran.cjs` E12 (390 et 1512 px, clair et sombre) et le classement (E8).
