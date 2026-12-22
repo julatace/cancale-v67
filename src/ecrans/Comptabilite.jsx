@@ -27,6 +27,8 @@ import { SegmentMessages } from '../messages/SegmentMessages.jsx';   // (21 déc
 const ChoixRepublierParesseux = lazySur(() => import('../agir/ChoixRepublier.jsx'));
 const FeuilleCloudParesseuse = lazySur(() => import('../cloud/FeuilleCloud.jsx'));   // (22 déc., cloud-annonces) « Cloud » : les annonces gardées, « Remettre en vente »
 const ChoixRepublier = (props) => <Suspense fallback={null}><ChoixRepublierParesseux {...props}/></Suspense>;
+const ReponseProposeeParesseuse = lazySur(() => import('../messages/ReponseProposee.jsx'));
+const ReponseProposee = (props) => <Suspense fallback={null}><ReponseProposeeParesseuse {...props}/></Suspense>;
 import { republierDansApp, envoyerSerie, SuitPorte as SuitPorteC, jugerCibles as jugerCiblesC, usePeutAgir as usePeutAgirC, agirOuPanneau as agirOuPanneauC, agirMaintenant as agirMaintenantC, envoyerGeste as envoyerGesteC } from '../agir/porte.js';
 // (24 nov., lot agir-tout) — (29 nov., aujourdhui-leger) la feuille de baisse en série se charge quand elle s'ouvre.
 const BaisseSerieParesseuse = lazySur(() => import('../agir/BaisseSerie.jsx'));
@@ -893,7 +895,8 @@ import { useBoiteRecus } from '../mentor/useBoite.js';   // (15 déc., mentor) l
 import { etatRecuAchat } from '../mentor/regle.js';
 import { useAnnulationsPub, annulerVente } from '../ventes/annulationsPub.js';   // (17 déc., lot-annule) « Vente annulée sur Vinted ? »
 import { couvertureVentesVinted, avecCouverture, aposterPartiel, nomsManqueVinted } from '../colisCouverture.js';
-import ReponseProposee from '../messages/ReponseProposee.jsx';   // (22 déc., ia-reponses-22dec) « Réponse proposée » au-dessus du champ   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
+// (22 déc., train ext 12 — budget de vitesse) « Réponse proposée » chargée quand une conversation s'ouvre (pas au démarrage d'Annonces).
+//   // (22 déc., ia-reponses-22dec) « Réponse proposée » au-dessus du champ   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
 // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement. (16 déc.) Chargé à la demande : les
 // phrases du conseiller (« Pourquoi ? » des reçus) quittent la part du démarrage (audit-francais-differe, 86 Ko).
 const MentorRecuFicheParesseux = lazySur(() => import('../mentor/RecuAchat.jsx').then((m) => ({ default: m.MentorRecuFiche })));
