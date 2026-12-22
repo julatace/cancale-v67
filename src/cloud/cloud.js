@@ -59,7 +59,7 @@ export function ligneCloud(r) {
     cle: m[0], compte: m[1], id: m[2],
     titre: String(r.t || '').replace(/\s+/g, ' ').trim().slice(0, 140),
     prix: Number.isFinite(prix) && prix > 0 ? Math.round(prix * 100) / 100 : null,
-    marque: String(r.b || '').trim().slice(0, 60), taille: String(r.s || '').trim().slice(0, 40), etat: String(r.e || '').trim().slice(0, 60),
+    marque: String(r.b || '').trim().slice(0, 60), taille: String(r.s || '').trim().slice(0, 40), etatArticle: String(r.e || '').trim().slice(0, 60),
     nPhotos: Number.isFinite(n) && n > 0 ? Math.round(n) : (photo ? 1 : 0), photo,
     gardeeLe: Date.parse(r.fs || r.sv || '') || 0, majLe: Date.parse(r.sv || '') || 0,
     recreeDe: ID.test(String(r.r || '')) ? String(r.r) : '',

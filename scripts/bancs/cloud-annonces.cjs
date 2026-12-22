@@ -137,13 +137,13 @@ const lire = (pg) => pg.evaluate(() => {
           const { ctx, pg, errs, posts, lectures } = await page(b, T, { sombre });
           await pg.goto(`http://localhost:${PORT}/?tab=cloud`, { waitUntil: 'domcontentloaded' });
           await pg.waitForSelector('[data-cloud-ligne]', { timeout: 30000 }).catch(() => {});
-          await pg.waitForFunction(() => { const f = document.querySelector('[data-cloud]'); return f && f.getAttribute('data-cloud-presentes') === '1' && document.querySelector('[data-cloud-ligne="coffre_111_9002"][data-cloud-etat="revenue"]'); }, null, { timeout: 30000 }).catch(() => {});
+          await pg.waitForFunction(() => { const f = document.querySelector('[data-cloud]'); return f && f.getAttribute('data-cloud-presentes') === 'lu' && document.querySelector('[data-cloud-ligne="coffre_111_9002"][data-cloud-etat="revenue"]'); }, null, { timeout: 30000 }).catch(() => {});
           await pg.waitForTimeout(800);
           let r = await lire(pg);
           dit(r && r.n === '54', '?tab=cloud ouvre la feuille : 54 annonces gardées lues (projetées)', r && r.n);
           dit(lectures.length > 0 && lectures.every((u) => !/select=data(&|$)/.test(u)), 'la lecture du coffre est PROJETÉE (jamais select=data)', lectures[0] && lectures[0].slice(0, 160));
           const L = (c) => r && r.lignes.find((x) => x.cle === c);
-          dit(r && r.presentes === '1' && L('coffre_111_9002') && L('coffre_111_9002').etat === 'revenue' && L('coffre_111_9003') && L('coffre_111_9003').etat === 'vendue' && L('coffre_111_9004') && L('coffre_111_9004').etat === 'absente' && !L('coffre_111_9001'),
+          dit(r && r.presentes === 'lu' && L('coffre_111_9002') && L('coffre_111_9002').etat === 'revenue' && L('coffre_111_9003') && L('coffre_111_9003').etat === 'vendue' && L('coffre_111_9004') && L('coffre_111_9004').etat === 'absente' && !L('coffre_111_9001'),
             '« À remettre » : 9002 revenue (transaction annulée avant l’envoi), 9003 vendue, 9004 plus en ligne ; 9001 (en ligne) n’y est pas', r && JSON.stringify(r.lignes.slice(0, 4)));
           dit(r && r.lignes[0] && r.lignes[0].cle === 'coffre_111_9002', 'la revenue d’abord', r && r.lignes[0] && r.lignes[0].cle);
           const memes = r ? r.lignes.filter((x) => /^coffre_111_91\d\d$/.test(x.cle)) : [];

@@ -95,14 +95,16 @@ function FicheCloud({ l, lireTout, euros, onFermer, onRemettre, onMain, envoi })
     return () => { vivant = false; };
   }, [l, lireTout]);
   if (!l) return null;
-  const attributs = [l.marque, l.taille, l.etat].filter(Boolean).join(' · ');
+  const attributs = [l.marque, l.taille, l.etatArticle].filter(Boolean).join(' · ');
   return (
     <Feuille ouverte onFermer={onFermer} titre={l.titre || tr('cloud.sansTitre')} detente="grande" z={Z_CLOUD + 10} attrs={{ 'data-cloud-fiche': l.cle }}>
-      <Groupe titre={tr('cloud.fiche.photos', { n: l.nPhotos || (plus && plus.photos ? plus.photos.length : 0) })}>
-        <div className="vrm-cloud-photos" data-cloud-photos={plus && plus.photos ? String(plus.photos.length) : ''}>
-          {(plus && plus.photos && plus.photos.length ? plus.photos : (l.photo ? [l.photo] : [])).map((u, i) => <Vignette key={u + i} src={u} alt="" taille={64}/>)}
-        </div>
-      </Groupe>
+      {/* Les photos gardées (lues pour CETTE annonce) ; aucune adresse lue ⇒ pas de bandeau vide. */}
+      {(() => { const ph = plus && plus.photos && plus.photos.length ? plus.photos : (l.photo ? [l.photo] : []); return ph.length ? (
+        <Groupe titre={tr('cloud.fiche.photos', { n: Math.max(l.nPhotos || 0, ph.length) })}>
+          <div className="vrm-cloud-photos" data-cloud-photos={String(ph.length)}>
+            {ph.map((u, i) => <Vignette key={u + i} src={u} alt="" taille={64}/>)}
+          </div>
+        </Groupe>) : null; })()}
       <Groupe titre={tr('cloud.fiche.annonce')}>
         <Rangee titre={tr('cloud.fiche.prix')} valeur={l.prix != null && euros ? euros(l.prix) : TIRET}/>
         <Rangee titre={tr('cloud.fiche.attributs')} valeur={attributs || TIRET}/>
