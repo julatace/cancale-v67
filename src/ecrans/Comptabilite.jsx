@@ -886,7 +886,8 @@ import { fileDepuisIdentites } from '../reprise/feuilles.js';   // (15 déc., re
 import { useBoiteRecus } from '../mentor/useBoite.js';   // (15 déc., mentor) la boîte e-mail est-elle reliée ? (le reçu d'un achat)
 import { etatRecuAchat } from '../mentor/regle.js';
 import { useAnnulationsPub, annulerVente } from '../ventes/annulationsPub.js';   // (17 déc., lot-annule) « Vente annulée sur Vinted ? »
-import { couvertureVentesVinted, avecCouverture, aposterPartiel, nomsManqueVinted } from '../colisCouverture.js';   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
+import { couvertureVentesVinted, avecCouverture, aposterPartiel, nomsManqueVinted } from '../colisCouverture.js';
+import { argentVenteEbayLigne } from '../ebayPariteVentes.js';   // (22 déc., ebay-niveau) le montant d'une vente eBay à envoyer / en route = celui de « Toutes »   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
 // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement. (16 déc.) Chargé à la demande : les
 // phrases du conseiller (« Pourquoi ? » des reçus) quittent la part du démarrage (audit-francais-differe, 86 Ko).
 const MentorRecuFicheParesseux = lazySur(() => import('../mentor/RecuAchat.jsx').then((m) => ({ default: m.MentorRecuFiche })));
@@ -23775,10 +23776,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (28 nov., ebay-livraison) Le détail d'une commande eBay : le port PAYÉ PAR L'ACHETEUR, POUR INFO (§2.8 : ni recette ni
   // charge — `montantRecuEbay` ne le lit pas, la compta non plus) et l'argent que tu reçois (la règle de la compta).
   // Le prix de vente d'une commande eBay (les articles, `pricingSummary.priceSubtotal`, sans le port) — en euros seulement.
-  const prixVenteEbay = (o) => { const v = o && o.pricingSummary && o.pricingSummary.priceSubtotal; const n = v && v.currency === 'EUR' ? Number(v.value) : NaN; return Number.isFinite(n) ? montant(n) : ''; };
-  const detailEbayNatif = (o) => { if (!o) return null; let port = null, recu = null; try { port = portAcheteurEbay(o); } catch (_) { port = null; } try { recu = montantRecuEbay(o); } catch (_) { recu = null; }
-    const pv = port && port.devise === 'EUR' ? montant(port.montant) : ''; const rv = recu && Number.isFinite(recu.eur) ? montant(recu.eur) : '';
-    return { vendu: rv, pourToi: rv, portAcheteur: pv, etapes: null }; };
+  // (22 déc., ebay-niveau) LA RANGÉE dit ce que la vente RAPPORTE (`montantRecuEbay`, la règle de « Toutes », de la compta et
+  // du bénéfice) — avant, « À envoyer » et « En route » disaient le prix BRUT des articles (150 €) quand « Toutes » disait
+  // 130,50 € pour la MÊME vente. Frais pas lus / autre devise ⇒ '' (« — » / « Montant pas encore lu »), jamais le brut.
+  // La fiche : « Vendu » = le prix des articles (en euros seulement), « Pour toi » = le reçu (avant : le reçu deux fois).
+  const argentEbayColis = (o) => { const a = o ? argentVenteEbayLigne(o, { recu: montantRecuEbay }) : null;
+    return { recu: a && a.prix != null ? montant(a.prix) : '', vendu: a && a.vendu != null && String(a.deviseVendu || 'EUR').toUpperCase() === 'EUR' ? montant(a.vendu) : '' }; };
+  const prixVenteEbay = (o) => argentEbayColis(o).recu;
+  const detailEbayNatif = (o) => { if (!o) return null; let port = null; try { port = portAcheteurEbay(o); } catch (_) { port = null; }
+    const pv = port && port.devise === 'EUR' ? montant(port.montant) : ''; const m = argentEbayColis(o);
+    return { vendu: m.vendu, pourToi: m.recu, portAcheteur: pv, etapes: null }; };
   // (28 nov., ebay-livraison) Imprimer L'ÉTIQUETTE eBAY reçue par e-mail (`email_bordebay_{n° de commande}`), tamponnée de SON N° —
   // la voie des bordereaux Vinted (`processBordereau`). Le PDF est lu au toucher seulement (§4.4).
   const imprimerEtiquetteEbay = async (orderId, num, titre, idLigne) => {
@@ -24075,7 +24082,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       annonce: x.site === 'vinted' ? (o ? annonceVenteDe(o) : (x.num ? 'reliee' : 'attente')) : '',   // (2 déc.) l'annonce reliée seule, ou en attente
       marque: (o && (o.brand_title || o.brand)) || extractBrand(String(x.titre || '')) || '', acheteur: pseudoAcheteur(o), conv: x.site === 'vinted' && o && o.conversation_id != null ? String(o.conversation_id) : '', num: x.num || '', titre: x.titre || '',
       taille: o && typeof o.size_title === 'string' ? o.size_title : '', photo: (() => { const ph = x.photo || (x.site === 'vinted' && o ? photoVenteNatif(o) : null); return ph && !imgMortes.has(ph) ? ph : null; })(),
-      prix, pourToi: x.site === 'vinted', lues: x.lues || {}, etat: so.t, etatAmbre: so.ambre, transporteur: x.tr && x.tr.nom, transporteurCle: x.tr && x.tr.cle,
+      prix, pourToi: x.site === 'vinted' || (x.site === 'ebay' && !!prix), lues: x.lues || {}, etat: so.t, etatAmbre: so.ambre, transporteur: x.tr && x.tr.nom, transporteurCle: x.tr && x.tr.cle,
       vendueLe: o && o.date, t: [o && o.date, x.v && x.v.date, x.lo && x.lo.date, x.t], suivi: su,
       lienSuivi: su ? trackUrl((x.tr && x.tr.cle) || '', su) : '',
       fiche: attrsFicheLigne({ contexte: 'colis', site: x.site, cle: 'c' + (tx || cle), nums: x.num ? [x.num] : [], tx, photo: typeof x.photo === 'string' ? x.photo : '', titre: x.titre || '' }),

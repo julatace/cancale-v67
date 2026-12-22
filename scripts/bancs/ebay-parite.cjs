@@ -12,6 +12,9 @@
 //   V1. Ventes : la commande à poster dit « À envoyer » (le mot de Vinted), l'autre « Expédiée » ;
 //   V2. Ventes : le montant d'une vente eBay = ce qu'elle rapporte (159 − 9 port − 19,50 frais = 130,50 €), jamais le
 //       prix brut ; frais pas lus ⇒ « — » et la raison ;
+//   V3. (22 déc., ebay-niveau) « À envoyer » et « En route » disent le MÊME montant que « Toutes » (130,50 €, jamais
+//       150 € brut) ; la vente ouverte (1512) : « Vendu » 150,00 € (les articles), « Pour toi » 130,50 € ; frais pas lus
+//       ⇒ jamais 150 sur « En route ». Rouge sur le code d'avant le 22 déc.
 //   Z. aucune erreur d'app, aucun débordement.
 //  SHOTS : le dossier des captures (défaut : os.tmpdir()/banc-ebay-parite).
 // ═══════════════════════════════════════════════════════════════════════════
@@ -230,6 +233,29 @@ const lirePage = (pg) => pg.evaluate(() => ({
         dit(/130,50/.test(v.vendue) && !/150[,.]00?\s?€|150 €/.test(v.vendue), `V2 ${t} : la vente eBay vaut ce qu'elle rapporte (130,50 €), jamais le prix brut`, v.vendue);
         dit(/À envoyer|À expédier/.test(v.vendue), `V1 ${t} : la commande à poster dit « À envoyer »`, v.vendue);
         dit(/Expédiée/.test(v.sans) && !/150/.test(v.sans), `V1/V2 ${t} : l'autre « Expédiée », montant « — » (frais pas lus), jamais 150`, v.sans);
+        // V3 — « À envoyer » puis « En route » : le montant de « Toutes », jamais le prix brut.
+        const rangee = (re) => r.pg.evaluate((src) => { const re2 = new RegExp(src); const l = [...document.querySelectorAll('[data-vn-rang]')].filter((e) => e.getBoundingClientRect().width > 0 && re2.test(e.innerText)); return l.length ? l[0].innerText.replace(/\s+/g, ' ') : ''; }, re.source);
+        await r.pg.click('[data-colis-onglet-choix="envoyer"]').catch(() => {});
+        await r.pg.waitForFunction(() => [...document.querySelectorAll('[data-vn-rang]')].some((e) => /Zeta Ebay Vendue/.test(e.innerText)), null, { timeout: 20000 }).catch(() => {});
+        await r.pg.waitForTimeout(800);
+        const aenv = await rangee(/Zeta Ebay Vendue/);
+        await r.pg.screenshot({ path: path.join(SHOTS, `ventes-aenvoyer-${suf}.png`) });
+        dit(/130,50/.test(aenv) && !/150[,.]00/.test(aenv), `V3 ${t} : « À envoyer » dit 130,50 € (comme « Toutes »), jamais 150 € brut`, aenv);
+        if (!tel && aenv) {
+          await r.pg.locator('[data-vn-rang]').filter({ hasText: 'Zeta Ebay Vendue' }).filter({ visible: true }).first().click().catch(() => {});
+          await r.pg.waitForSelector('[data-vn-detail-tete]', { timeout: 10000 }).catch(() => {});
+          await r.pg.waitForTimeout(600);
+          const fiche = await r.pg.evaluate(() => { const t = document.querySelector('[data-vn-detail-tete]'); let e = t; for (let i = 0; e && i < 6; i++) e = e.parentElement; return e ? e.innerText.replace(/\s+/g, ' ') : ''; });
+          await r.pg.screenshot({ path: path.join(SHOTS, `ventes-aenvoyer-fiche-${suf}.png`) });
+          dit(/Vendu\s*150,00/.test(fiche) && /Pour toi\s*130,50/.test(fiche), `V3 ${t} : la vente ouverte : « Vendu » 150,00 € (les articles), « Pour toi » 130,50 €`, fiche.slice(0, 300));
+          await r.pg.keyboard.press('Escape').catch(() => {}); await r.pg.waitForTimeout(400);
+        }
+        await r.pg.click('[data-colis-onglet-choix="envoyes"]').catch(() => {});
+        await r.pg.waitForFunction(() => [...document.querySelectorAll('[data-vn-rang]')].some((e) => /Zeta Ebay Sansfrais/.test(e.innerText)), null, { timeout: 20000 }).catch(() => {});
+        await r.pg.waitForTimeout(800);
+        const route = await rangee(/Zeta Ebay Sansfrais/);
+        await r.pg.screenshot({ path: path.join(SHOTS, `ventes-enroute-${suf}.png`) });
+        dit(!!route && !/150[,.]00/.test(route), `V3 ${t} : « En route », frais pas lus ⇒ jamais 150 € brut`, route || '(rangée absente)');
         dit(v.sw <= v.cw + 1, `Z ${t} : Ventes sans débordement`, `${v.sw} > ${v.cw}`);
         dit(r.errs.length === 0, `Z ${t} : Ventes sans erreur d'app`, r.errs.join(' | ').slice(0, 200));
         await r.ctx.close();

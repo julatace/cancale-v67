@@ -409,9 +409,11 @@ export function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
           {/* (11 déc., revue de la fiche Vestiaire) Le prix de la RANGÉE quand le détail ne le porte pas (Vestiaire : `sellerPrice` lu) ;
               ni vendu ni « pour toi » sus ⇒ UNE case « Montant pas encore lu », jamais deux « — ». Une date limite, une place,
               un acheteur pas sus ⇒ pas de case (aucun « — » seul). */}
-          {(route ? r.prix : (d.vendu || r.prix)) || (route ? (r.pourToi ? r.prix : '') : d.pourToi) ? <>
-            <Fait libelle={tr('vv.fiche.vendu')} valeur={(route ? r.prix : (d.vendu || r.prix)) || null}/>
-            <Fait libelle={tr('vv.fiche.pourToi')} valeur={(route ? (r.pourToi ? r.prix : '') : d.pourToi) || null} detail={!route && d.sansFrais ? tr('vv.fiche.sansFrais') : ''}/>
+          {/* (22 déc., ebay-niveau) « En route » : le détail du site d'abord quand il en porte un (eBay : « Vendu » = prix des articles,
+              « Pour toi » = le reçu) — avant, « Vendu » y disait le reçu et « Pour toi » « — ». Sans détail (Vinted) : rien ne change. */}
+          {(d.vendu || r.prix) || (d.pourToi || (route && r.pourToi ? r.prix : '')) ? <>
+            <Fait libelle={tr('vv.fiche.vendu')} valeur={(d.vendu || r.prix) || null}/>
+            <Fait libelle={tr('vv.fiche.pourToi')} valeur={(d.pourToi || (route && r.pourToi ? r.prix : '')) || null} detail={!route && d.sansFrais ? tr('vv.fiche.sansFrais') : ''}/>
           </> : <Fait libelle={tr('vv.fiche.vendu')} valeur={tr('v4v.montantPasLu')} attrs={{ 'data-vn-montant': 'pas-lu' }}/>}
           {!route && r.echeance ? <Fait libelle={tr('vv.col.limite')} valeur={texteEcheance(r.echeance) || null} ton={r.echeance && r.echeance.ambre ? 'ambre' : 'neutre'} detail={r.echeance && r.echeance.sorte === 'estimee' ? tr('vv.ech.estimee') : ''}/> : null}
           {/* (9 déc., lot ebay-heure-delai) eBay : le compte à rebours jusqu'à SA date limite lue ; pas lue ⇒ « — ». */}
@@ -499,7 +501,7 @@ function DetailVentePlusV4({ r, g, Icon, Generer }) {
   const etapes = route ? r.etapes.map((e) => ({ cle: e.cle, fait: e.fait, libelle: tr('vv.route.' + e.cle), valeur: '' }))
     : (d.etapes || []).map((e) => ({ cle: e.cle, fait: e.fait, libelle: tr(e.cle === 'adeposer' ? 'vv.route.depose' : 'vv.fiche.' + e.cle),
       valeur: e.cle === 'vendue' ? d.quand : e.cle === 'bordereau' ? d.bordereau : e.cle === 'adeposer' ? texteEcheance(r.echeance) : e.cle === 'versement' && d.versement === 'vinted' ? tr('vv.fiche.versementVinted') : '' }));
-  const pourToi = (route ? (r.pourToi ? r.prix : '') : d.pourToi) || '';
+  const pourToi = (d.pourToi || (route && r.pourToi ? r.prix : '')) || '';
   const place = !route ? textePlace(r.place) : '';
   const an = r.annonce || '', a = r.achat || null;
   const achatL = !a ? null : a.relie === true
