@@ -127,7 +127,7 @@ export default {
   "accueil.cta.essayer": "Try it free",
   "accueil.cta.exemple": "Explore with sample data",
   "accueil.hero.pour": "For resellers: any item, one account or several.",
-  "accueil.offres.chapo": "Free, Extension €10, one platform €15, all €20.",
+  "accueil.offres.chapo": "Free; €10 one platform; €20 one platform, all of VRM; €25 Vinted and eBay.",
   "accueil.offres.gratuitLong": "Free for now: as long as the subscription isn’t required, VRM costs nothing.",
   // ── accueil · le temps que VRM te fait gagner (lot temps-gagne)
   "accueil.temps.titre": "The time VRM saves you",

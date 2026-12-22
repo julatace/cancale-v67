@@ -918,7 +918,7 @@ async function abonnement(req, res) {
       cle: stripePret(), modeTest: stripePret() ? stripeModeTest() : null,
       secret: /^whsec_/.test(String(process.env.STRIPE_WEBHOOK_SECRET || '').trim()),
       webhook: webhookLu, soloConforme: conforme, soloTexte: prix && conforme === false ? prixTexte(prix) : null,
-      pro, extension: ext, manque, contact: contactEmail(),
+      pro, extension: ext, illimite: ill, manque, contact: contactEmail(),
       editeurEmail: lues && lues.editeur ? (typeof lues.editeur.email === 'string' ? lues.editeur.email : '') : null,
       cleSolo: PRIX_CLE,
     });

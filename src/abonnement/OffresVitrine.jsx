@@ -5,7 +5,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { LigneQuotas } from './LigneQuotas.jsx';
-import { OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_SOLO_CENTIMES, PRIX_PRO_CENTIMES, MOIS_PAYES_ANNUEL } from '../../api/_lib/plan-regle.js';
+import { OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_SOLO_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES, MOIS_PAYES_ANNUEL, PLANS_UNE_PLATEFORME } from '../../api/_lib/plan-regle.js';
 import { Pastilles, plateformeChoisie, dateLongue, montant, montantCourt, annuelDe } from './PlansSoloPro.jsx';
 import './plans.css';
 import { tr } from '../i18n/index.js';
@@ -21,12 +21,16 @@ export function OffresSoloPro({ x, choix, onChoix, plateforme, onPlateforme, pri
   // (20 déc., vitrine — Julien : « c'est immense », « ça ne donne pas envie ») UNE LISTE COMPACTE : une rangée par offre
   // (le nom et une ligne à gauche, le prix calme à droite), le Gratuit en tête, la diode sur l'offre choisie ; les quatre
   // plateformes (logos) n'apparaissent que sous « Une plateforme » choisie.
-  const plan = x && (x.plan === 'solo' || x.plan === 'pro' || x.plan === 'extension') ? x.plan : null;
+  // (22 déc., grille 10 / 20 / 25 €) 10 € (`extension`) et 20 € (`pro`) : UNE plateforme choisie parmi celles ouvertes
+  // (`plateformesExtension` du serveur) ; 25 € (`illimite`) : Vinted et eBay. L'ancien 15 € (`solo`) ne se montre qu'à ses abonnés.
+  const plan = x && ['solo', 'pro', 'extension', 'illimite'].includes(x.plan) ? x.plan : null;
   const pro = (x && x.offres && x.offres.pro) || { ouvert: false };
   const ext = (x && x.offres && x.offres.extension) || { ouvert: false };
+  const ill = (x && x.offres && x.offres.illimite) || { ouvert: false };
+  const ouvertes = x && Array.isArray(x.plateformesExtension) && x.plateformesExtension.length ? x.plateformesExtension : ['vinted'];
   const ch = plateformeChoisie(x);
   const choisir = !plan && typeof onChoix === 'function';
-  const pfSolo = plan === 'solo' ? (ch ? ch.id : '') : (plateforme || '');
+  const pfSolo = plan === 'solo' || PLANS_UNE_PLATEFORME.includes(plan) ? (ch ? ch.id : (plan === 'solo' ? '' : ouvertes[0])) : (plateforme || ouvertes[0]);
   const [pourquoiGratuit, setPourquoiGratuit] = React.useState(false);
   const prixRangee = (cle, centimes) => {
     const an = formule === 'annuel' && annuelDe(x, cle);
@@ -59,26 +63,24 @@ export function OffresSoloPro({ x, choix, onChoix, plateforme, onPlateforme, pri
       </div>
     );
   };
-  const attendre = plan === 'solo' && ch && ch.prochainChangement ? ch.prochainChangement : null;
-  // Les plateformes : en Solo, changer de plateforme ; avant de payer (Une plateforme choisie) ou en Pro (pour « Passer à
-  // une plateforme »), la choisir. Des tuiles à logo, rien d'autre.
-  const montrerPf = plan === 'solo' || (choisir && choix === 'solo') || (plan === 'pro' && onChoisirSolo);
-  const pastilles = montrerPf ? (
-    <Pastilles logos valeur={pfSolo} attendre={attendre} desactive={!!occupe}
-      onChange={(p) => { if (plan === 'solo') { if (onChangerPlateforme) onChangerPlateforme(p); } else { if (onPlateforme) onPlateforme(p); if (choisir) onChoix('solo'); } }}/>
-  ) : null;
-  const corpsSolo = (pastilles || (plan === 'solo' && !ch) || attendre || (plan === 'pro' && onChoisirSolo)) ? (<>
-    {pastilles}
-    {plan === 'solo' && !ch ? <div className="vrm-plan-phrase vrm-plan-geste" data-solo-a-choisir="">{tr('plans20.choisis')}</div> : null}
-    {attendre ? <div className="vrm-plan-phrase" data-prochain-changement="">{tr('plans20.prochain', { date: dateLongue(attendre) })}</div> : null}
-    {plan === 'pro' && onChoisirSolo ? <BoutonBase variante="secondaire" disabled={!!occupe || !plateforme} onClick={() => onChoisirSolo(plateforme)} data-passer-solo="">{occupe === 'solo' ? tr('plans20.unInstant') : tr('plans20.passerSolo')}</BoutonBase> : null}
-  </>) : null;
-  const corpsPro = pro.ouvert && plan === 'solo' && onChoisirPro
-    ? <BoutonBase variante="secondaire" disabled={!!occupe} onClick={onChoisirPro} data-passer-pro="">{occupe === 'pro' ? tr('plans20.unInstant') : tr('plans20.passerPro')}</BoutonBase> : null;
+  const attendre = (plan === 'solo' || PLANS_UNE_PLATEFORME.includes(plan)) && ch && ch.prochainChangement ? ch.prochainChangement : null;
+  // Les plateformes, sous l'offre choisie (avant de payer) ou sous SON offre (changer, avec confirmation) : des tuiles à logo.
+  // Une seule plateforme proposée (Vinted tant qu'eBay est fermé) : aucune tuile, rien à choisir.
+  const corpsPf = (cle) => {
+    const liste = cle === 'solo' ? undefined : ouvertes;
+    const montrer = (plan === cle || (choisir && choix === cle)) && (cle === 'solo' || ouvertes.length > 1);
+    if (!montrer) return null;
+    return (<>
+      <Pastilles logos liste={liste} valeur={pfSolo} attendre={attendre} desactive={!!occupe}
+        onChange={(p) => { if (plan === cle) { if (onChangerPlateforme) onChangerPlateforme(p); } else { if (onPlateforme) onPlateforme(p); if (choisir) onChoix(cle); } }}/>
+      {plan === 'solo' && !ch ? <div className="vrm-plan-phrase vrm-plan-geste" data-solo-a-choisir="">{tr('plans20.choisis')}</div> : null}
+      {attendre && plan === cle ? <div className="vrm-plan-phrase" data-prochain-changement="">{tr('plans20.prochain', { date: dateLongue(attendre) })}</div> : null}
+    </>);
+  };
   const gratuitActuel = x && x.plan === 'gratuit';
   return (
     <div className="vrm-plan-zone">
-      <div className="vrm-plan-offres" data-offres="" data-plan={plan || 'pas-su'} data-pro-ouvert={pro.ouvert ? '' : undefined} data-extension-ouverte={ext.ouvert ? '' : undefined} role={choisir ? 'radiogroup' : undefined}>
+      <div className="vrm-plan-offres" data-offres="" data-plan={plan || 'pas-su'} data-pro-ouvert={pro.ouvert ? '' : undefined} data-extension-ouverte={ext.ouvert ? '' : undefined} data-illimite-ouvert={ill.ouvert ? '' : undefined} role={choisir ? 'radiogroup' : undefined}>
         {!plan ? (
           <div className="vrm-plan-offre vrm-plan-gratuit" data-offre-gratuite="" data-offre-actuelle-gratuit={gratuitActuel ? '' : undefined}>
             {/* Le Gratuit ne se choisit pas (on y est sans rien payer) : sa diode reste vide, « Ton offre » dit où on en est ;
@@ -100,9 +102,10 @@ export function OffresSoloPro({ x, choix, onChoix, plateforme, onPlateforme, pri
             </div> : null}
           </div>
         ) : null}
-        {rangee('extension', PRIX_EXTENSION_CENTIMES, tr('vitrine.extension.ligne'), !!ext.ouvert, null)}
-        {rangee('solo', PRIX_SOLO_CENTIMES, tr('vitrine.solo.ligne'), true, corpsSolo, !plan)}
-        {rangee('pro', PRIX_PRO_CENTIMES, tr('vitrine.pro.ligne'), !!pro.ouvert, corpsPro)}
+        {rangee('extension', PRIX_EXTENSION_CENTIMES, tr('vitrine.extension.ligne'), !!ext.ouvert, corpsPf('extension'))}
+        {plan === 'solo' ? rangee('solo', PRIX_SOLO_CENTIMES, tr('vitrine.solo.ligne'), true, corpsPf('solo')) : null}
+        {rangee('pro', PRIX_PRO_CENTIMES, tr('vitrine.pro.ligne'), !!pro.ouvert, corpsPf('pro'), !plan)}
+        {rangee('illimite', PRIX_ILLIMITE_CENTIMES, tr('vitrine.illimite.ligne'), !!ill.ouvert, null)}
       </div>
       <div className="vrm-plan-phrase vrm-plan-achats" data-achats-illimites="">{tr('plans20.achats')}</div>
     </div>

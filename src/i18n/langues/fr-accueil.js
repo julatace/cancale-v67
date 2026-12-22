@@ -96,7 +96,7 @@ export default {
   "accueil.note.ordinateur": "Ton ordinateur reste nécessaire : c’est lui qui lit Vinted. ",
   "accueil.note.telephone": "Le téléphone consulte ; les actions passent par l’ordinateur allumé, navigateur ouvert.",
   "accueil.offre.pro.phrase": "Une plateforme au choix (Vinted ou eBay) : tout VRM, IA, stock, compta, acheteurs, sans limite.",
-  "accueil.offre.solo.phrase": "Une plateforme au choix (Vinted, Leboncoin, eBay ou Vestiaire Collective), tous tes comptes : tout VRM, sans limite, compta comprise.",
+  "accueil.offre.solo.phrase": "Une plateforme au choix, tous tes comptes : tout VRM, sans limite, compta comprise.",
   // (12 déc., premier-contact) Gratuit pour l’instant ET un essai : l’essai vient ENSUITE (jamais deux promesses côte à côte).
   "accueil.offres.cgv": "conditions générales de vente",
   "accueil.offres.tarifs": "Tout le détail des tarifs ›",
@@ -127,7 +127,7 @@ export default {
   "accueil.cta.essayer": "Essayer gratuitement",
   "accueil.cta.exemple": "Découvrir avec des exemples",
   "accueil.hero.pour": "Pour les revendeurs : tous articles, un ou plusieurs comptes.",
-  "accueil.offres.chapo": "Gratuit, Extension 10 €, une plateforme 15 €, toutes 20 €.",
+  "accueil.offres.chapo": "Gratuit ; 10 € une plateforme ; 20 € une plateforme, tout VRM ; 25 € Vinted et eBay.",
   "accueil.offres.gratuitLong": "Gratuit pour l’instant : tant que l’abonnement n’est pas exigé, VRM ne coûte rien.",
   // ── accueil · le temps que VRM te fait gagner (lot temps-gagne)
   "accueil.temps.titre": "Le temps que VRM te fait gagner",

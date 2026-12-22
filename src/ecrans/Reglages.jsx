@@ -4454,8 +4454,12 @@ function Tete({ etat, titre, phrase, children, jauge, sur }) {
   );
 }
 // (20 déc., offres 10/15/20) L'offre choisie avant de payer, seulement si le serveur l'a OUVERTE (sinon Une plateforme).
-const offreDe = (e, choix) => (choix === 'pro' && e && e.offres && e.offres.pro && e.offres.pro.ouvert) ? 'pro'
-  : (choix === 'extension' && e && e.offres && e.offres.extension && e.offres.extension.ouvert) ? 'extension' : 'solo';
+// (22 déc., grille 10 / 20 / 25 €) L'offre choisie à l'écran : 10 € (`extension`), 20 € (`pro`, par défaut) ou 25 €
+// (`illimite`), chacune seulement si le serveur la dit ouverte ; 10 € et 20 € portent SA plateforme (`plateformeUne`).
+const offreDe = (e, choix) => (choix === 'illimite' && e && e.offres && e.offres.illimite && e.offres.illimite.ouvert) ? 'illimite'
+  : (choix === 'extension' && e && e.offres && e.offres.extension && e.offres.extension.ouvert) ? 'extension' : 'pro';
+const OFFRES_UNE_PF = ['extension', 'pro'];
+const plateformeUne = (pf, e) => { const ouvertes = (e && Array.isArray(e.plateformesExtension) && e.plateformesExtension.length) ? e.plateformesExtension : ['vinted']; return ouvertes.includes(pf) ? pf : ouvertes[0]; };
 // Les quotas du Gratuit (« 3/5 ce mois-ci »), tels que le serveur les a comptés ; « — » s'il n'a pas pu.
 function QuotasGratuit({ x }) {
   const l = lignesQuotas(x);
@@ -4498,12 +4502,11 @@ function MonAbonnement() {
   const agir = async (mode) => {
     if (mode === 'checkout' && !cgv) { setMsg("Coche les deux cases (conditions de vente et accès immédiat) avant de payer."); return; }
     const offre = offreDe(e, offreChoisie);
-    if (mode === 'checkout' && offre === 'solo' && !plateforme) { setMsg(tr('plans20.avantPayer')); return; }
     setOccupe(mode); setMsg('');
     // (1er déc.) « formule » : la page de gestion de Stripe ouverte sur le changement d'offre (Mensuel ⇄ Annuel).
     const annuel = mode === 'checkout' && formule === 'annuel' && !!annuelDe(e, offre);
     const m = mode === 'formule' ? await ouvrirStripe('portail', { flux: 'formule' })
-      : await ouvrirStripe(mode, mode === 'checkout' ? { cgv: true, accesImmediat: true, plan: offre, ...(offre === 'solo' ? { plateforme } : {}), ...(annuel ? { intervalle: 'annuel' } : {}) } : null);
+      : await ouvrirStripe(mode, mode === 'checkout' ? { cgv: true, accesImmediat: true, plan: offre, ...(OFFRES_UNE_PF.includes(offre) ? { plateforme: plateformeUne(plateforme, e) } : {}), ...(annuel ? { intervalle: 'annuel' } : {}) } : null);
     if (m) { setMsg(m); setOccupe(''); }
   };
   // (20 déc., Julien : « 3 jours gratuits pour les 15 et 20 euros, sans engagement et sans carte bancaire ») L'essai SANS
@@ -4511,10 +4514,9 @@ function MonAbonnement() {
   const essayer = async () => {
     const offre = offreDe(e, offreChoisie);
     if (offre === 'extension') return;
-    if (offre === 'solo' && !plateforme) { setMsg(tr('plans20.avantPayer')); return; }
     setOccupe('essai'); setMsg('');
     try {
-      const r = await fetch('/api/compte?mode=essai-sans-carte', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ plan: offre, ...(offre === 'solo' ? { plateforme } : {}) }) });
+      const r = await fetch('/api/compte?mode=essai-sans-carte', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ plan: offre, ...(offre === 'pro' ? { plateforme: plateformeUne(plateforme, e) } : {}) }) });
       const j = await r.json().catch(() => ({}));
       if (r.ok && j && j.ok) { const x = await lireAbonnement({ frais: true }); if (x) { setE(x); publierAbonnement(x); } }
       else setMsg((j && j.message) || tr('offres20.essai.erreur'));
@@ -4574,20 +4576,21 @@ function MonAbonnement() {
   const changerPlateforme = async (pf) => {
     const nom = NOMS_PLATEFORMES_SOLO[pf] || pf;
     const ch = plateformeChoisie(e);
-    if (ch) { const oui = await askConfirm({ title: tr('plans20.conf.titre', { nom }), desc: tr('plans20.conf.desc', { nom }), ok: tr('plans20.conf.ok', { nom }), cancel: tr('plans20.annuler') }); if (!oui) return; }
+    // (22 déc., grille) 10 € et 20 € : TOUJOURS une confirmation (le serveur l'exige) ; l'ancien Solo : au changement.
+    const unePf = e && OFFRES_UNE_PF.includes(e.plan);
+    if (ch || unePf) { const oui = await askConfirm({ title: tr('plans20.conf.titre', { nom }), desc: tr('plans20.conf.desc', { nom }), ok: tr('plans20.conf.ok', { nom }), cancel: tr('plans20.annuler') }); if (!oui) return; }
     setOccupe('plateforme'); setMsg('');
-    const r = await choisirPlateforme(pf, enTeteSession);
+    const r = await choisirPlateforme(pf, enTeteSession, { confirme: unePf });
     setOccupe('');
     if (!r.ok) setMsg(r.message);
   };
   const groupeOffres = (
     <div data-groupe-offres="">
       {/* Les offres ne se montrent qu'à un plan SÛR : un ancien prix (9,99 €…) ou un prix pas lu n'affiche jamais le prix du moment à côté du sien. */}
-      {e && (e.plan === 'solo' || e.plan === 'pro' || e.plan === 'extension') && <OffresSoloPro x={e} prixActuel={et.prixAbonnement} occupe={occupe}
+      {e && (e.plan === 'solo' || e.plan === 'pro' || e.plan === 'extension' || e.plan === 'illimite') && <OffresSoloPro x={e} prixActuel={et.prixAbonnement} occupe={occupe}
         plateforme={plateforme} onPlateforme={setPlateforme} onChangerPlateforme={changerPlateforme}
-        onChoisirPro={e && e.plan === 'solo' ? () => changerOffre('pro') : null}
-        onChoisirSolo={e && e.plan === 'pro' && !e.proprietaire ? (pf) => changerOffre('solo', pf) : null}/>}
-      {e && (e.plan === 'solo' || (e.plan === 'pro' && !e.proprietaire)) && e.offres && e.offres.pro && e.offres.pro.ouvert && <CaseCgv cases={cases} onChange={setCases}/>}
+        onChoisirPro={null} onChoisirSolo={null}/>}
+      {/* (22 déc., grille) Changer d'offre (10 / 20 / 25 €) passe par la page de gestion de Stripe, au prorata. */}
       {e && e.plan == null && e.planRaison === 'cgv-anterieures' && <div className="vrm-ios-groupe-pied" data-plan-raison="cgv-anterieures" style={{ margin: '8px 16px 0' }}>{tr('plans20.ancienne')}</div>}
     </div>
   );
@@ -4787,7 +4790,7 @@ function MonAbonnement() {
   const offreVue = offreDe(e, offreChoisie);
   const phrase = phraseEssai(e, ESSAI_JOURS);
   const essaiIci = !!e.obligatoire && !!e.essaiDispo && offreVue !== 'extension';
-  const sansPf = offreVue === 'solo' && !plateforme;
+  const sansPf = false;   // (22 déc.) 10 € et 20 € : SA plateforme, Vinted tant qu'aucune autre n'est proposée
   const boutonPayer = <Bouton variante={essaiIci ? 'secondaire' : 'primaire'} plein={!essaiIci} disabled={!!occupe || !cgv || sansPf} data-sabonner="" onClick={() => agir('checkout')}  title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe === 'checkout' ? 'Ouverture…' : tr('offres20.sabonner')}</Bouton>;
   return (<>
     <div data-abonnement="sans" data-abonnement-etat="sans" className="vrm-vitrine">
