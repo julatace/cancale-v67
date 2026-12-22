@@ -18,8 +18,6 @@
 //
 //   F1  (22 déc.) la photo d'une annonce relue pour la page (`mode=photo`) : 120 par minute par vendeur, puis 429 —
 //       et le 121e appel ne sort PAS vers le CDN ;   F2 un autre vendeur est servi ;
-//   E1  (22 déc.) la route eBay de l'app : 120 actions par minute par vendeur, puis 429 (le quota d'eBay est celui de VRM,
-//       partagé par tous) ;   E2 un autre vendeur est servi ;
 //   T1  (22 déc.) une écriture du serveur dans `app_data` dont une LIGNE dépasse 20 Mo n'est pas envoyée : 413, code
 //       PT413, une phrase en français ; la base n'a rien reçu ;   T2 la même en PATCH ;
 //   T3  une écriture ordinaire (1 Mo) passe, et une écriture de plusieurs lignes moyennes dont le TOTAL dépasse 20 Mo
@@ -43,7 +41,6 @@ const MUTATIONS = {
   'débit des routes à session retiré': [['api/_lib/debit-vendeur.js', "  relais: { parMinute: 10, parHeure: 60 },", '']],
   'photo sans débit': [['api/compte.js', "{ const d = prendreDebit('photo', vendeur.id); if (!d.ok) return refuserTropVite(res, d); }", '']],
   'photo au débit large (1000/min)': [['api/_lib/debit-vendeur.js', "photo: { parMinute: 120, parHeure: 1500 },", "photo: { parMinute: 1000, parHeure: 15000 },"]],
-  'ebay sans débit': [['api/ebay.js', "{ const d = prendreDebit('ebay', owner);", "{ const d = { ok: true };"]],
   'ligne app_data sans plafond': [['api/_lib/fetch-delai.js', "{ const trop = ligneAppDataTropGrosse(url, options); if (trop) return refusLigneTropGrosse(trop); }", '']],
   'plafond jugé sur le corps entier': [['api/_lib/fetch-delai.js', "  for (const l of lignes) {\n    if (!l || typeof l !== 'object') continue;", "  return { id: null, octets: total };\n  for (const l of lignes) {\n    if (!l || typeof l !== 'object') continue;"]],
   'plafond relevé à 200 Mo': [['api/_lib/fetch-delai.js', "export const LIGNE_APP_DATA_OCTETS_MAX = 20 * 1024 * 1024;", "export const LIGNE_APP_DATA_OCTETS_MAX = 200 * 1024 * 1024;"]],
@@ -131,17 +128,6 @@ else {
     vrai(cf.every((c) => c !== 429 && c !== 401) && propre429(fr) && branche.sorties.length === sortiesAvant, 'F1 un vendeur qui demande des photos en boucle : 120 par minute, puis un 429 propre, et rien ne sort vers le CDN', `${resume(cf)} puis ${fr.code} ; sorties après le refus : ${branche.sorties.length - sortiesAvant}`);
     const f2 = await photo(2);
     vrai(f2.code !== 429 && f2.code !== 401, 'F2 … un autre vendeur est servi', String(f2.code));
-
-    // ── E1-E2 : la route eBay de l'app ─────────────────────────────────────
-    vider();
-    const ebay = (i) => appeler(B, 'ebay', { method: 'POST', query: {}, headers: { ...session(i), 'content-type': 'application/json' }, body: { action: 'limites' } }, 'ebay');
-    const ce = [];
-    for (let i = 0; i < 120; i++) ce.push((await ebay(1)).code);
-    const er = await ebay(1);
-    const c = er.corps || {};
-    vrai(ce.every((x) => x !== 429 && x !== 401) && er.code === 429 && c.reason === 'trop-vite' && Number(c.reessayerDans) > 0 && /Réessaie dans/.test(String(c.error || '')), 'E1 un vendeur qui appelle eBay en boucle : 120 par minute, puis un 429 propre (phrase dans error)', `${resume(ce)} puis ${er.code} ${JSON.stringify(c).slice(0, 120)}`);
-    const e2 = await ebay(2);
-    vrai(e2.code !== 429 && e2.code !== 401, 'E2 … un autre vendeur est servi', String(e2.code));
 
     // ── T1-T5 : une ligne `app_data` a une taille maximale (le seul `fetch` du serveur) ──
     const FD = await import(path.join(R, 'api', '_lib', 'fetch-delai.js'));

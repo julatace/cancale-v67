@@ -11,9 +11,8 @@ inconnu ont leur branche). Rien n'a été écrit dans la base de production ; au
 |---|---|---|
 | Taille d'une ligne `app_data` écrite par le serveur | `api/_lib/fetch-delai.js` (`ligneAppDataTropGrosse`, au seul `fetch` du serveur) | 20 Mo de `data` par ligne (la plus grosse mesurée le 18 déc. : 3,47 Mo). Au-delà : rien n'est envoyé, réponse 413 `PT413` + une phrase en français (la même que celle du brouillon de la base). Un corps sous le plafond n'est jamais relu. |
 | Photo d'une annonce relue pour la page (`mode=photo`) | `api/compte.js`, `api/_lib/debit-vendeur.js` (`photo`) | 120 par minute, 1 500 par heure, par vendeur. Une photo refusée est comptée « pas lue » par la recherche par photo. |
-| Route eBay de l'app (`/api/ebay`) | `api/ebay.js`, `debit-vendeur.js` (`ebay`) | 120 actions par minute, 2 400 par heure, par vendeur (le quota d'appels d'eBay est celui de VRM, partagé). 429 + `Retry-After` + la phrase dans `error`. |
 
-Contrôle : `scripts/audit-anti-abus.cjs` (F1-F2, E1-E2, T1-T5) — vert ici, **5 rouges sur `origin/main`**,
+Contrôle : `scripts/audit-anti-abus.cjs` (F1-F2, T1-T5) — vert ici, **4 rouges sur `origin/main`**,
 `--prouve` : toutes les mutations rouges (débit retiré, débit élargi, plafond retiré, plafond jugé sur le corps entier,
 plafond relevé).
 

@@ -1,5 +1,4 @@
 import './_lib/sans-bruit.js';
-import { prendreDebit } from './_lib/debit-vendeur.js';   // (22 déc.) débit par vendeur
 import {creerLectureCommandesEbay} from './_lib/ebay-commandes-pages.js';
 import {creerHistoriqueEbay} from './_lib/ebay-historique.js';
 import {preparerAgentEbay,executerAvecJournal} from './_lib/ebay-agent.js';
@@ -2600,12 +2599,6 @@ async function handleApp(req, res) {
   // MÊME règle que la base (`vrm_acces_pour`) et que les autres routes. « Pas
   // su » ne coupe pas (couper un vendeur qui paie sur un hoquet lui ferait
   // rater une vente) ; ses DONNÉES, elles, sont tenues par la base.
-  // (22 déc., corrections de l'audit) UN DÉBIT PAR VENDEUR : le quota d'appels d'eBay est celui de l'APPLICATION VRM, partagé
-  // par tous les vendeurs. Une boucle d'un seul (onglet emballé, script) ne le vide pas pour les autres. Bien au-dessus d'un
-  // usage réel (« Modifier plusieurs » passe une annonce à la fois). Refus : 429, `Retry-After`, la phrase dans `error`.
-  { const d = prendreDebit('ebay', owner);
-    if (!d.ok) { const s = d.reessayerS; try { res.setHeader('Retry-After', String(s)); } catch (_) {}
-      res.status(429).json({ ok: false, reason: 'trop-vite', erreur: 'trop-vite', reessayerDans: s, error: `Trop de demandes à eBay d'un coup. Réessaie dans ${s < 90 ? s + ' s' : Math.ceil(s / 60) + ' min'} ; rien n'a été envoyé.` }); return; } }
   if ((await accesVendeur(owner)) === false) { res.status(402).json({ ok: false, reason: 'abonnement', error: "Ton abonnement VRM n'est plus actif." }); return; }
   // (11 nov., lot vocabulaire-article) « paire » / « article » dans les erreurs rendues à l'app.
   poserMotsRequete(await lireReglageVendeur(MAIN_MOTS, owner), owner);
