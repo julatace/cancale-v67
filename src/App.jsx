@@ -20154,7 +20154,10 @@ function ApercuSansAbonnement({ tab, setTab }) {
       obs.observe(r, { childList: true, subtree: true, characterData: true });
     };
     brancher();
-    return () => { mort = true; if (obs) obs.disconnect(); if (rendu) cancelAnimationFrame(rendu); if (defaire) defaire(); if (racine) { racine.querySelectorAll('[data-apercu-garde="nav"]').forEach((b) => b.removeAttribute('data-apercu-garde')); effacerApercu(racine); } };
+    // (21 déc., « tout sera flouté ») Les nombres de la barre latérale et de la barre du bas (« Ventes 3 », « Messages 2 »)
+    // sont des données : cachés tant que l'aperçu est posé (styles-design-2026.css, `body[data-vrm-apercu]`).
+    try { document.body.setAttribute('data-vrm-apercu', ''); } catch (_) {}
+    return () => { try { document.body.removeAttribute('data-vrm-apercu'); } catch (_) {} mort = true; if (obs) obs.disconnect(); if (rendu) cancelAnimationFrame(rendu); if (defaire) defaire(); if (racine) { racine.querySelectorAll('[data-apercu-garde="nav"]').forEach((b) => b.removeAttribute('data-apercu-garde')); effacerApercu(racine); } };
   }, [actif, tab, finAncien]);
   if (!actif) return null;
   if (ap.raison === 'extension') return createPortal(
