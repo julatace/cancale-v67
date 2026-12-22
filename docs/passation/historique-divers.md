@@ -4244,3 +4244,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Extension servie — 5.743 (déplacé tel quel de CLAUDE.md le 21 déc. 2026, train ext 8)
 **Extension servie : 5.743.0** (21 déc., train 7 : 5.743 = 5.742 + Kops capté en entier : point relais, code, QR, suivi, montants, articles, vendeur (`kopstout`) ; 5.742 et avant : `historique-divers.md`, « Extension servie — 5.742 »).
+
+### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 22 déc. 2026, securite-rls-22dec)
+- **21 déc. · « 1 oui » : un compte Gratuit (et Extension) GARDE l'enregistrement de ses nouvelles ventes Vinted** — refusées par la base (abonnement exigé), la liste des ventes et le détail VENDEUR passent par la route `lignes-geste` ; achats, `main` toujours refusés · `api/_lib/lignes-geste.js`, `audit-lignes-geste` G6/G7 · geste : aucun.
