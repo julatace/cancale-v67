@@ -50,6 +50,7 @@ import ecran_fete_vente from './fr/feteVente.js';   // (21 déc., fête du robot
 import ecran_sans_bordures from './fr/sansBordures.js';   // (17 déc., sans-bordures-feuilles) le bloc des numéros périmés
 import ecran_une_verite from './fr/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_lots_achetes from './fr/lotsAchetes.js';   // (17 déc., lots-achetes) le suivi des lots achetés
+import ecran_concurrents from './fr/concurrents.js';   // (22 déc., concurrents-vinted)
 import ecran_stats_achats from './fr/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_decisions from './fr/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_supprimer_compte from './fr/supprimerCompte.js';   // (15 déc., revue-parfaite-c) « Supprimer mon compte »
@@ -3033,4 +3034,5 @@ export default {
   ...ecran_demos,
   ...ecran_fete_vente,
   ...ecran_indicateur_extension,
+  ...ecran_concurrents,
 };

@@ -153,11 +153,12 @@ export function VueArgentV4({ V, montant, avant = null }) {
   if (VD) {
     const c = VD.couverture || '';
     recuLigne.unshift({ cle: 'vendu', libelle: VD.libelle,
+      // (22 déc., concurrents-vinted) « +12 % vs nov. au 22 » sous le vendu, comme sous le reçu (`VD.vs`, src/comparaisonVendu.js).
       valeur: VD.valeur === undefined ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : VD.valeur == null ? null
-        : c ? <span className="n-v4a-benef">{montant(VD.valeur)}<small data-arg-couverture={c}>{c}</small></span> : montant(VD.valeur),
+        : c || (VD.vs && VD.vs.texte) ? <span className="n-v4a-benef">{montant(VD.valeur)}{VD.vs && VD.vs.texte ? <span className={cx('n-v4a-vs', VD.vs.bon && 'n-v4-bon')} data-signe={VD.vs.bon ? '+' : undefined} data-arg-vendu-vs={String(VD.vs.pct)}>{VD.vs.texte}{VD.vs.suite ? ' ' + VD.vs.suite : ''}</span> : null}{c ? <small data-arg-couverture={c}>{c}</small> : null}</span> : montant(VD.valeur),
       attrs: { 'data-arg-panneau': 'vendu', 'data-arg-vendu': VD.valeur == null ? '' : String(Math.round(VD.valeur * 100)), 'data-arg-partiel': VD.partiel ? '1' : undefined,
-        'data-arg-ventes': VD.n == null ? '' : String(VD.n), 'data-arg-en-cours': String(VD.enCours || 0), ...(c ? lignesBenefice(false, true) : {}),
-        ...(VD.valeur != null ? { 'aria-label': [VD.libelle, montant(VD.valeur), c].filter(Boolean).join(' · ') } : {}) } });
+        'data-arg-ventes': VD.n == null ? '' : String(VD.n), 'data-arg-en-cours': String(VD.enCours || 0), 'data-arg-vendu-vs-raison': VD.vs ? VD.vs.raison || '' : 'absent', ...(c || (VD.vs && VD.vs.texte) ? lignesBenefice(!!(VD.vs && VD.vs.texte), !!c) : {}),
+        ...(VD.valeur != null ? { 'aria-label': [VD.libelle, montant(VD.valeur), VD.vs && VD.vs.texte ? VD.vs.texte + ' ' + (VD.vs.suite || '') : '', c].filter(Boolean).join(' · ') } : {}) } });
   }
   // (14 déc., chiffres-coherents — revue du coordinateur) Reçu = vendu : UN nombre écrit, pas deux. La rangée « Reçu » s'efface ;
   // le grand total du graphique est LE chiffre, la comparaison au mois d'avant (celle du reçu) passe sur sa ligne, et le panneau
@@ -205,7 +206,7 @@ export function VueArgentV4({ V, montant, avant = null }) {
             {...(venduFondu && recuLigneV ? { ...recuLigneV.attrs, 'aria-label': undefined, 'data-arg-panneau': undefined, 'data-arg-vendu-fondu': '' } : {})}>
             {recuFondu && recuLigneR ? <span hidden {...recuLigneR.attrs} aria-label={undefined} data-arg-recu-fondu=""/> : null}
             <GrapheLazy mode={V ? V.mode : 'mois'} titre={V ? tr('v4g.venduEn', { p: V.periode }) : ''} points={G ? G.points : null} courbe={G ? G.courbe : null}
-              suite={vsFondu} redit={!!(VD && VD.valeur != null && !VD.couverture && G && G.total != null && Math.round(VD.valeur * 100) === Math.round(G.total * 100))} total={G ? G.total : null} n={G ? G.n : null} montant={montant} vide={G && G.pasPublie ? (G.pasLus > 0 ? (pasLusH && raison ? tr('v4g.pasCalcule') : tr('v4g.pasPublieComptes', { n: G.pasLus })) : tr('v4g.pasPublie')) : G && G.passu ? tr('v4g.passu') : G && G.n === 0 ? tr('v4g.vide', { p: V.periode }) : ''}/>
+              suite={vsFondu || (venduFondu && VD.vs && VD.vs.texte ? <span className={cx('n-v4a-vs', 'n-v4a-gr-vs', VD.vs.bon && 'n-v4-bon')} data-signe={VD.vs.bon ? '+' : undefined} data-arg-vendu-vs-fondu={String(VD.vs.pct)}>{VD.vs.texte}{VD.vs.suite ? ' ' + VD.vs.suite : ''}</span> : null)} redit={!!(VD && VD.valeur != null && !VD.couverture && G && G.total != null && Math.round(VD.valeur * 100) === Math.round(G.total * 100))} total={G ? G.total : null} n={G ? G.n : null} montant={montant} vide={G && G.pasPublie ? (G.pasLus > 0 ? (pasLusH && raison ? tr('v4g.pasCalcule') : tr('v4g.pasPublieComptes', { n: G.pasLus })) : tr('v4g.pasPublie')) : G && G.passu ? tr('v4g.passu') : G && G.n === 0 ? tr('v4g.vide', { p: V.periode }) : ''}/>
           </div>
           {plusieursSites ? blocsBas : null}
         </div>

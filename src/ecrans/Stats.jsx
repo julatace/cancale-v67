@@ -2183,7 +2183,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   const tVendu = V == null
     ? tuile('vendu', 'Vendu', '—', vendu === null ? 'ventes pas pu être lues' : 'je lis tes ventes…', { 'data-sv-etat': vendu === null ? 'passu' : 'encours' })
     : tuile('vendu', 'Vendu', `${partielVendu ? 'au moins ' : ''}${fmt(V.eur)}`,
-      <>{V.ecart != null && !partielVendu ? <EcartPuce ecart={ecartSur(V.eur, V.prec.eur)} versQui={nomPrec} attrs={{ title: `Comparé à ${nomPrec}${auMemePoint ? ', au même jour' : ''} : ${fmt(V.prec.eur)}`, 'data-pano-ecart-de': 'vendu' }}/> : null}{pl(V.n, 'vente')}{manque.length ? tr('stats.sans', { x: String(manque.join(', ')) }) : ''}{ncPeriode.length ? tr('stats.nonComptees', { n: String(ncPeriode.length) }) : ''}</>,
+      <>{V.ecart != null && !partielVendu ? <EcartPuce ecart={ecartSur(V.eur, V.prec.eur)} versQui={nomPrec} attrs={{ title: `Comparé à ${nomPrec}${auMemePoint ? ', au même jour' : ''} : ${fmt(V.prec.eur)}`, 'data-pano-ecart-de': 'vendu' }}/> : null}{pl(V.n, 'vente')}{V.ecart != null && !partielVendu && V.prec ? (() => { const eN = ecartSur(V.n, V.prec.n); return eN ? <span className="svd-ecart-n" data-pano-ecart-de="ventes" data-sv-ecart-n={String(eN.pct)}>{' ' + tr('cmp.ventesVs', { pct: (eN.pct > 0 ? '+' : '') + eN.pct, quoi: nomPrec })}</span> : null; })() : null}{manque.length ? tr('stats.sans', { x: String(manque.join(', ')) }) : ''}{ncPeriode.length ? tr('stats.nonComptees', { n: String(ncPeriode.length) }) : ''}</>,
       { 'data-sv-etat': 'lu', 'data-sv-n': V.n, 'data-sv-eur': cents(V.eur), 'data-sv-prec': cents(V.prec.eur), 'data-sv-ecart': V.ecart == null ? '' : V.ecart, 'data-sv-partiel': partielVendu ? '1' : '0', 'data-sv-non-comptees': ncPeriode.length || undefined }, ncPeriode.length ? `Pas dans ce montant : ${phraseNonComptees(ncPeriode)}` : undefined);
   // (7 nov., demande de Julien) LE CA DEPUIS LE DÉBUT : la MÊME source que « Vendu »
   // (`ventesFaites`, date de vente, toutes plateformes, comptes sélectionnés), sans borne
@@ -2283,7 +2283,10 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
     //   mois et année : `chiffreBenefice(BP)`) ; Marge = `margeConnue` ; Délai = `Dl` ; ce qui part vite = `classerSansConclureTropVite`
     //   par modèle ; Où = `repartition` ; Par compte = `comptes` et `compteQuiVendLeMieux` (au nombre de ventes, la règle du 9 nov.).
     const vendu4 = vendu === undefined ? undefined : V == null ? null
-      : { eur: V.eur, n: V.n, ecart: V.ecart == null ? null : ecartSur(V.eur, V.prec.eur), partiel: partielVendu, nomPrec };
+      : { eur: V.eur, n: V.n, ecart: V.ecart == null ? null : ecartSur(V.eur, V.prec.eur), partiel: partielVendu, nomPrec,
+        // (22 déc., concurrents-vinted) Le NOMBRE de ventes comparé à la période d'avant : la MÊME comparabilité que le montant
+        // (`V.ecart` posé ⇔ la période d'avant est lue au même point) ; partiel ⇒ rien (§5 : un écart sur un total partiel ment).
+        ecartN: V.ecart == null || partielVendu || !V.prec ? null : ecartSur(V.n, V.prec.n) };
     const batons4 = (() => {
       if (vendu === undefined) return undefined;
       const grain = b.type === 'semaine' ? 'semaine' : 'mois';
@@ -2295,10 +2298,10 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       return garde.map((x) => ({ de: x.debut, v: x.eur, courant: !!x.enCours, partiel: manque.length > 0 || (!!x.enCours && ncPeriode.length > 0) }));
     })();
     const benef4 = (() => {
-      if (b.type === 'semaine') { if (!benef) return null; const R = chiffreBrut(B); return B ? { valeur: R.valeur, k: B.nCout, n: B.n, brut: true, raison: R.valeur == null ? (B.n === 0 ? 'rien' : 'achats') : '' } : null; }
+      if (b.type === 'semaine') { if (!benef) return null; const R = chiffreBrut(B); return B ? { valeur: R.valeur, k: B.nCout, n: B.n, brut: true, ecart: R.valeur != null ? ecartBenef : null, raison: R.valeur == null ? (B.n === 0 ? 'rien' : 'achats') : '' } : null; }
       if (!BP) return etatBP === 'encours' ? undefined : null;
       const CB = chiffreBenefice(BP, etatBP);
-      return { valeur: CB.valeur, k: BP.nCout, n: BP.n, brut: false, raison: CB.valeur == null ? (['achats', 'frais', 'cotisations', 'rien'].includes(CB.raison) ? CB.raison : 'pasSu') : '' };
+      return { valeur: CB.valeur, k: BP.nCout, n: BP.n, brut: false, ecart: CB.valeur != null ? ecartBenef : null, raison: CB.valeur == null ? (['achats', 'frais', 'cotisations', 'rien'].includes(CB.raison) ? CB.raison : 'pasSu') : '' };
     })();
     const M4 = lp === undefined ? undefined : margeConnue(lp === null ? null : lp);
     const marge4 = M4 === undefined ? undefined : !M4 || M4.marge == null ? null : { marge: M4.marge, k: M4.nCout, n: M4.n };
