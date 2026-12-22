@@ -52,8 +52,15 @@ const MUTATIONS = [
   ['essai sans e-mail vérifié', 'api/_lib/offres-serveur.js', "  if (!u.emailConfirme) return repondre(res, 403,", '  if (false) return repondre(res, 403,'],
   ['essai malgré un e-mail déjà utilisé', 'api/_lib/offres-serveur.js', "  if (utilise === true) return repondre(res, 409,", '  if (false) return repondre(res, 409,'],
   ['lancement sans limite', 'api/_lib/offres-serveur.js', '      body: JSON.stringify({ p_owner: owner, p_places: PLACES_LANCEMENT }),', '      body: JSON.stringify({ p_owner: owner, p_places: 100000 }),'],
-  ['lancement sur une facture à 0 €', 'api/_lib/offres-serveur.js', "!(montant > 0) || !subId) return { ok: true, rang: null };", "!subId) return { ok: true, rang: null };"],
-  ['coupon jamais vérifié', 'api/_lib/offres-serveur.js', '    return !!(c && c.id === id && c.valid !== false && Number(c.percent_off) === REMISE_LANCEMENT_POURCENT && c.duration === duree);', '    return true;'],
+  ['coupon jamais vérifié', 'api/_lib/offres-serveur.js', '    return !!(c && c.id === id && c.valid !== false && Number(c.percent_off) === pourcent && c.duration === duree);', '    return true;'],
+  // (22 déc., 17 h 55) −30 % aux 20 premiers, −10 % du 21e au 100e, jamais additionnés, jamais avant un paiement réussi.
+  ['−30 % donné au 21e', 'api/_lib/offres-serveur.js', '  if (rang <= PLACES_PREMIERS) return', '  if (rang <= PLACES_PREMIERS + 1) return'],
+  ['deux remises additionnées', 'api/_lib/offres-serveur.js', '{ discounts: [{ coupon: coupon.id }],', "{ discounts: [{ coupon: coupon.id }, ...(coupon.id === COUPON_PREMIERS_VIE ? [{ coupon: COUPON_LANCEMENT_VIE }] : [])],"],
+  ['remise avant un paiement réussi', 'api/_lib/offres-serveur.js', "!(montant > 0) || !subId) return { ok: true, rang: null };", "!subId) return { ok: true, rang: null };"],
+  ['facture lue à l’ancienne seulement', 'api/_lib/offres-serveur.js', '  const brutSub = (facture && facture.parent && facture.parent.subscription_details && facture.parent.subscription_details.subscription) || (facture && facture.subscription);', '  const brutSub = facture && facture.subscription;'],
+  // (22 déc., 17 h 53) L'essai sur TOUTES les offres payantes, UN par compte.
+  ['10 € sans essai', 'api/_lib/plan-regle.js', 'export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_PRO, PLAN_ILLIMITE]);'],
+  ['second essai possible (autre offre, même compte)', 'api/_lib/offres-serveur.js', "  if (deja) return repondre(res, 409, { ok: false, raison: 'essai-utilise', message: 'Tu as déjà eu ton essai gratuit.' });", "  if (deja && deja.plan === plan) return repondre(res, 409, { ok: false, raison: 'essai-utilise', message: 'Tu as déjà eu ton essai gratuit.' });"],
   ['abonnement fini gardé', 'api/_lib/plan-regle.js', "  if (STATUTS_VIVANTS.includes(String(statut || ''))) return", "  if (statut) return"],
   ['offresAutoVinted fermé à l’Extension', 'api/_lib/plan-regle.js', "automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null, plateformes: PLATEFORMES_EXTENSION", "automatismes: true, offresAutoVinted: false, reglagesAutomatismes: true, quotas: null, plateformes: PLATEFORMES_EXTENSION"],
   ['Gratuit : 3 offres acceptées par jour', 'api/_lib/plan-offres.js', "republications: 5, favoris: 10, offresJour: 2,", "republications: 5, favoris: 10, offresJour: 3,"],
@@ -281,10 +288,11 @@ const req = ({ mode, jwt, corps }) => {
   console.log('── P3 · l’abonnement expire pendant la session');
   await essaie('P3', async () => {
     remise();
-    base.abonnements[H] = { statut: 'active', fin_periode: '2027-01-20T00:00:00Z', plan: 'pro', comptes_vendeurs: null };
+    // (22 déc., grille) 25 € (`illimite`) : Vinted ET eBay ; 20 € (`pro`) : SA plateforme seule.
+    base.abonnements[H] = { statut: 'active', fin_periode: '2027-01-20T00:00:00Z', plan: 'illimite', comptes_vendeurs: null };
     const a1 = await permis('aa.bb.H', 'auto', 'ebay');
     const a2 = await permis('aa.bb.H', 'republier', 'vinted', { cle: 'repub:1' });
-    dit(a1.code === 200 && a2.code === 200 && a2.corps.quota === null, 'abonné 20 € : automatisme eBay et republication sans quota', JSON.stringify([a1.corps, a2.corps]));
+    dit(a1.code === 200 && a2.code === 200 && a2.corps.quota === null, 'abonné 25 € : automatisme eBay et republication sans quota', JSON.stringify([a1.corps, a2.corps]));
     base.abonnements[H] = { ...base.abonnements[H], statut: 'canceled', fin_periode: '2026-12-19T00:00:00Z' };
     const b1 = await permis('aa.bb.H', 'auto', 'vinted');
     const b2 = await permis('aa.bb.H', 'republier', 'vinted', { cle: 'repub:2' });
@@ -293,7 +301,7 @@ const req = ({ mode, jwt, corps }) => {
     dit(b2.code === 200 && b2.corps.quota && b2.corps.quota.utilise === 1 && b3.code === 403, '… la republication retombe sous le quota du Gratuit (1/5), eBay n’est plus dans l’offre', JSON.stringify([b2.corps, b3.code]));
     base.abonnements[H] = { ...base.abonnements[H], statut: 'active', fin_periode: '2027-02-20T00:00:00Z' };
     const c1 = await permis('aa.bb.H', 'auto', 'ebay');
-    dit(c1.code === 200 && c1.corps.plan === 'pro', 'renouvelé : tout revient à l’instant');
+    dit(c1.code === 200 && c1.corps.plan === 'illimite', 'renouvelé : tout revient à l’instant', JSON.stringify(c1.corps));
     base.abonnements[H] = { ...base.abonnements[H], statut: 'past_due' };
     dit((await permis('aa.bb.H', 'auto', 'ebay')).code === 200, 'paiement en retard (Stripe réessaie) : rien n’est coupé avant la fin');
   });
@@ -309,7 +317,7 @@ const req = ({ mode, jwt, corps }) => {
     const so = await Promise.all([permis('aa.bb.S', 'auto', 'leboncoin'), permis('aa.bb.S', 'republier', 'vinted', { cle: 'r' }), permis('aa.bb.S', 'bordereau', 'vinted')]);
     dit(so[0].code === 200 && so[1].code === 403 && so[1].corps.raison === 'plateforme' && so[2].code === 200, '15 € Leboncoin : Leboncoin oui ; Vinted refusé (sauf un bordereau)', so.map((r) => r.code).join(','));
     const pr = await Promise.all([permis('aa.bb.P', 'auto', 'ebay'), permis('aa.bb.P', 'republier', 'vinted', { cle: 'r' })]);
-    dit(pr.every((r) => r.code === 200 && r.corps.plan === 'pro' && !r.corps.quota), 'le propriétaire de l’installation : tout, toujours, sans abonnement', JSON.stringify(pr.map((r) => r.corps)));
+    dit(pr.every((r) => r.code === 200 && r.corps.plan === 'illimite' && !r.corps.quota), 'le propriétaire de l’installation : tout, toujours, sans abonnement', JSON.stringify(pr.map((r) => r.corps)));
     base.abonnements[O] = { statut: 'active', fin_periode: null, plan: null, comptes_vendeurs: null };
     const vi = await Promise.all([permis('aa.bb.O', 'auto', 'ebay'), permis('aa.bb.O', 'republier', 'leboncoin', { cle: 'r' })]);
     dit(vi.every((r) => r.code === 200 && r.corps.plan === null), 'abonné d’avant les CGV du 19 déc. (plan illisible) : jamais bridé', JSON.stringify(vi.map((r) => r.corps)));
@@ -350,7 +358,7 @@ const req = ({ mode, jwt, corps }) => {
     dit(libre.code === 200 && libre.corps.plan === null, 'paiements pas encore exigés : aucun plafond de comptes', JSON.stringify(libre.corps));
   });
 
-  console.log('── E1 · l’essai sans carte (Tout VRM), une fois');
+  console.log('── E1 · l’essai sans carte (10, 20 ou 25 €), une fois par compte');
   await essaie('E1', async () => {
     remise();
     const t0 = Date.now();
@@ -360,12 +368,12 @@ const req = ({ mode, jwt, corps }) => {
     dit(r.code === 200 && r.corps.ok && e && e.plan === 'pro' && Math.abs(duree - 3 * 86400000) < 5000 && Date.parse(e.debut) >= t0 - 5000,
       'essai Tout VRM (21 déc. : le seul essai) : commence, 3 jours, début et fin rangés par le serveur', JSON.stringify([r.code, r.corps, e]));
     dit(base.marques.includes('email:e@exemple.test') && base.marques.includes('vinted:7001'), '… son e-mail vérifié et son compte Vinted sont marqués « essai utilisé »', base.marques.join(','));
-    const p1 = await permis('aa.bb.E', 'auto', 'leboncoin'), p2 = await permis('aa.bb.E', 'kops', 'vinted', { verifier: true });
-    dit(p1.code === 200 && p1.corps.plan === 'pro' && p2.code === 200, 'pendant l’essai : tout, Kops compris', JSON.stringify([p1.corps, p2.corps]));
+    const p1 = await permis('aa.bb.E', 'auto', 'vinted'), p2 = await permis('aa.bb.E', 'kops', 'vinted', { verifier: true }), p1b = await permis('aa.bb.E', 'auto', 'ebay');
+    dit(p1.code === 200 && p1.corps.plan === 'pro' && p2.code === 200 && p1b.code === 403, 'pendant l’essai à 20 € : tout VRM sur SA plateforme (Vinted), Kops compris ; eBay non', JSON.stringify([p1.corps, p2.corps, p1b.code]));
     const r2 = await appel('essai-sans-carte', 'aa.bb.E', { plan: 'pro' });
     dit(r2.code === 409 && r2.corps.raison === 'essai-utilise', 'un 2e essai sur le même compte : refusé', JSON.stringify([r2.code, r2.corps]));
     base.essais[E] = { ...base.essais[E], debut: '2026-12-01T00:00:00Z', fin: '2026-12-04T00:00:00Z' };
-    const p3 = await permis('aa.bb.E', 'auto', 'leboncoin'), p4 = await permis('aa.bb.E', 'republier', 'vinted', { cle: 'r' });
+    const p3 = await permis('aa.bb.E', 'auto', 'vinted'), p4 = await permis('aa.bb.E', 'republier', 'vinted', { cle: 'r' });
     dit(p3.code === 403 && p4.code === 200 && p4.corps.plan === 'gratuit', 'essai fini : retour seul au Gratuit, rien prélevé (aucun appel à Stripe)', JSON.stringify([p3.corps, p4.corps]));
     const r3 = await appel('essai-sans-carte', 'aa.bb.E2', { plan: 'pro' });
     dit(r3.code === 403 && r3.corps.raison === 'email' && !base.essais[E2], 'e-mail pas confirmé : refusé', JSON.stringify([r3.code, r3.corps]));
@@ -379,9 +387,22 @@ const req = ({ mode, jwt, corps }) => {
     const r6 = await appel('essai-sans-carte', 'aa.bb.E4', { plan: 'pro' });
     dit(r6.code === 503 && !base.essais[E4], 'registre muet : pas d’essai (jamais un faux cadeau)', JSON.stringify([r6.code, r6.corps]));
     base.pannes.registre = false;
-    const r7 = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'extension' });
+    // (22 déc., 17 h 53, décision de Julien) L'essai couvre TOUTES les offres payantes : l'offre à 10 € a SON essai.
     const r8 = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'solo', plateforme: 'leboncoin' });
-    dit(r7.code === 400 && r8.code === 400 && !base.essais[T], 'pas d’essai sur l’Extension ni sur l’ancienne offre « Une plateforme » (plus vendue)', `${r7.code} · ${r8.code}`);
+    const r8b = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'gratuit' });
+    dit(r8.code === 400 && r8b.code === 400 && !base.essais[T], 'pas d’essai sur l’ancienne offre « Une plateforme » (plus vendue) ni sur le Gratuit', `${r8.code} · ${r8b.code}`);
+    const r7e = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'extension', plateforme: 'ebay' });   // eBay pas encore ouvert aux clients
+    const r7 = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'extension', plateforme: 'vinted' });
+    const pT = await permis('aa.bb.T', 'auto', 'vinted'), pTe = await permis('aa.bb.T', 'auto', 'ebay'), pTia = await permis('aa.bb.T', 'ia', 'vinted');
+    dit(r7e.code === 400 && r7.code === 200 && base.essais[T] && base.essais[T].plan === 'extension' && base.essais[T].plateforme === 'vinted' && pT.code === 200 && pT.corps.plan === 'extension' && pTe.code === 403,
+      '(17 h 53) l’offre à 10 € A son essai de 3 jours sans carte, sur SA plateforme (Vinted ; eBay refusé, pas ouvert)', JSON.stringify([r7e.code, r7.code, base.essais[T], pT.code, pTe.code, pTia.code]));
+    // UN essai par compte, TOUTES offres confondues : après 10 €, ni 20 € ni 25 € ; e-mail ou compte Vinted déjà marqués : refusé.
+    const r7b = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'pro' }), r7c = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'illimite' });
+    dit(r7b.code === 409 && r7c.code === 409 && r7b.corps.raison === 'essai-utilise' && base.essais[T].plan === 'extension', 'un second essai (autre offre, même compte) : refusé, le premier reste', `${r7b.code} · ${r7c.code}`);
+    base.consommes.add('email:deja@exemple.test');
+    const r7d = await appel('essai-sans-carte', 'aa.bb.E3', { plan: 'illimite' });
+    dit(r7d.code === 409 && !base.essais[E3], 'un second essai à 25 € par un autre compte VRM au même e-mail : refusé', `${r7d.code}`);
+    delete base.essais[T];
     base.abonnements[T] = { statut: 'active', fin_periode: null, plan: 'pro' };
     const r9 = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'pro' });
     dit(r9.code === 409 && !base.essais[T], 'déjà abonné : pas d’essai', `${r9.code}`);
@@ -389,38 +410,64 @@ const req = ({ mode, jwt, corps }) => {
     dit(r10.code === 409 && !base.essais[PROP], 'le propriétaire : rien à essayer', `${r10.code}`);
   });
 
-  console.log('── L1 · l’offre de lancement : 100 places à −10 % à vie');
+  console.log('── L1 · l’offre de lancement : −30 % à vie aux 20 premiers, −10 % à vie du 21e au 100e');
   await essaie('L1', async () => {
     remise();
-    const coupons = { vrm_lancement_vie: { id: 'vrm_lancement_vie', valid: true, percent_off: 10, duration: 'forever' } };
+    const C30 = { id: 'vrm_premiers_vie', valid: true, percent_off: 30, duration: 'forever' };
+    const C10 = { id: 'vrm_lancement_vie', valid: true, percent_off: 10, duration: 'forever' };
+    const coupons = { vrm_premiers_vie: { ...C30 }, vrm_lancement_vie: { ...C10 } };
     const poses = [];
     const stripeApi = async (m, chemin, corps) => {
       if (m === 'GET' && chemin.startsWith('coupons/')) { const c = coupons[decodeURIComponent(chemin.split('/')[1])]; return c ? { ok: true, data: c } : { ok: false, status: 404 }; }
       if (m === 'POST' && chemin.startsWith('subscriptions/')) { poses.push({ sub: chemin.split('/')[1], corps }); return { ok: true, data: {} }; }
       return { ok: false, status: 404 };
     };
-    const facture = (i, montant = 1350) => ({ amount_paid: montant, subscription: 'sub_' + i });
+    // La VRAIE forme de Stripe (API 2025+) : l'abonnement d'une facture est sous `parent.subscription_details.subscription`,
+    // `facture.subscription` n'existe plus. (Les anciennes versions : `subscription` à la racine, lu aussi.)
+    const facture = (i, montant = 1400) => ({ object: 'invoice', amount_paid: montant, status: 'paid', billing_reason: 'subscription_create',
+      parent: { type: 'subscription_details', subscription_details: { subscription: 'sub_' + i, metadata: {} } } });
+    const coupon = (p) => p && p.corps && Array.isArray(p.corps.discounts) ? p.corps.discounts.map((d) => d.coupon) : [];
     const rangs = [];
     for (let i = 1; i <= 100; i++) rangs.push((await OS.remiseLancement(uid(1000 + i), facture(i), stripeApi)).rang);
-    dit(rangs.every((r, i) => r === i + 1) && poses.length === 100 && poses.every((p) => p.corps && p.corps.discounts && p.corps.discounts[0].coupon === 'vrm_lancement_vie'),
-      'les 100 premiers payants : une place chacun, coupon « à vie » posé sur leur abonnement', `${rangs.slice(0, 3)}… ${poses.length} posés`);
+    const vingt = poses.slice(0, 20), suivants = poses.slice(20);
+    dit(rangs.every((r, i) => r === i + 1) && poses.length === 100 && poses.every((p, i) => p.sub === 'sub_' + (i + 1)),
+      'facture à la forme récente (`parent.subscription_details.subscription`) : les 100 premiers ont chacun une place, posée sur LEUR abonnement', `${rangs.slice(0, 3)}… ${poses.length} posés · ${poses[0] && poses[0].sub}`);
+    dit(vingt.every((p) => coupon(p).join() === 'vrm_premiers_vie') && suivants.every((p) => coupon(p).join() === 'vrm_lancement_vie'),
+      '(17 h 55) rangs 1 à 20 : −30 % à vie ; rangs 21 à 100 : −10 % à vie — un 21e ne reçoit JAMAIS −30 %', `${coupon(poses[19])} · ${coupon(poses[20])}`);
+    dit(poses.every((p) => coupon(p).length === 1),
+      'jamais deux remises additionnées : UN seul coupon par abonnement (il remplace le premier mois, le filleul, le partenaire)', JSON.stringify(poses.filter((p) => coupon(p).length !== 1).slice(0, 2)));
+    dit(OS.couponDuRang && OS.couponDuRang(20).id === 'vrm_premiers_vie' && OS.couponDuRang(21).id === 'vrm_lancement_vie' && OS.couponDuRang(100).id === 'vrm_lancement_vie' && OS.couponDuRang(101) === null && OS.couponDuRang(0) === null && OS.couponDuRang(null) === null,
+      'la règle du rang : 20 ⇒ −30 %, 21 ⇒ −10 %, 100 ⇒ −10 %, 101 ou illisible ⇒ rien');
     const p101 = await OS.remiseLancement(uid(1101), facture(101), stripeApi);
     dit(p101.ok === true && p101.rang === null && poses.length === 100, 'le 101e : aucune place, aucun coupon à vie (il garde le −10 % du premier mois de la page de paiement)', JSON.stringify(p101));
-    const rejoue = await OS.remiseLancement(uid(1042), facture(42), stripeApi);
-    dit(rejoue.rang === 42 && base.lancement.length === 100, 'webhook rejoué : la même place (42), aucune place de plus', JSON.stringify(rejoue));
+    const rejoue = await OS.remiseLancement(uid(1007), facture(7), stripeApi);
+    dit(rejoue.rang === 7 && base.lancement.length === 100 && coupon(poses[poses.length - 1]).join() === 'vrm_premiers_vie', 'webhook rejoué, ou ABONNÉ QUI REVIENT après une résiliation : le même rang (7), toujours −30 %, aucune place de plus', JSON.stringify(rejoue));
     const places = await OS.placesLancement(stripeApi);
-    dit(places === 0, '« Plus que N places » lu de la base : 0', String(places));
+    dit(places && places.restantes === 0 && places.restantesPremiers === 0, '« il en reste N » lu de la base : 0 et 0', JSON.stringify(places));
     remise(); poses.length = 0;
-    dit((await OS.placesLancement(stripeApi)) === 100, '… et 100 quand personne n’a encore payé');
+    const pl0 = await OS.placesLancement(stripeApi);
+    dit(pl0 && pl0.restantes === 100 && pl0.restantesPremiers === 20, '… 100 et 20 quand personne n’a encore payé', JSON.stringify(pl0));
+    for (let i = 1; i <= 5; i++) await OS.remiseLancement(uid(3000 + i), facture(i), stripeApi);
+    const pl5 = await OS.placesLancement(stripeApi);
+    dit(pl5 && pl5.restantesPremiers === 15 && pl5.restantes === 95, '5 payants : « il en reste 15 » (sur 20), 95 (sur 100)', JSON.stringify(pl5));
+    remise(); poses.length = 0;
+    // Jamais avant un paiement RÉUSSI : facture à 0 € (essai Stripe, coupon à 100 %), facture sans abonnement.
     const zero = await OS.remiseLancement(uid(2001), facture(1, 0), stripeApi);
-    dit(zero.rang === null && base.lancement.length === 0 && poses.length === 0, 'une facture à 0 € ne prend pas de place');
-    coupons.vrm_lancement_vie = { id: 'vrm_lancement_vie', valid: true, percent_off: 15, duration: 'forever' };
+    const sansSub = await OS.remiseLancement(uid(2004), { amount_paid: 1400 }, stripeApi);
+    dit(zero.rang === null && sansSub.rang === null && base.lancement.length === 0 && poses.length === 0, 'aucune remise ni place avant un paiement réussi (facture à 0 €, facture sans abonnement)', JSON.stringify([zero, sansSub]));
+    const ancienne = await OS.remiseLancement(uid(2005), { amount_paid: 1400, subscription: 'sub_ancienne' }, stripeApi);
+    dit(ancienne.rang === 1 && poses.length === 1 && poses[0].sub === 'sub_ancienne', 'l’ancienne forme (`subscription` à la racine) est lue aussi', JSON.stringify(ancienne));
+    remise(); poses.length = 0;
+    coupons.vrm_premiers_vie = { ...C30, percent_off: 25 };
     const faux = await OS.remiseLancement(uid(2002), facture(2), stripeApi);
     const plFaux = await OS.placesLancement(stripeApi);
-    dit(faux.rang === null && base.lancement.length === 0 && poses.length === 0 && plFaux === null, 'coupon différent chez Stripe (15 %) : rien n’est posé ni promis (places « pas su »)', JSON.stringify([faux, plFaux]));
-    delete coupons.vrm_lancement_vie;
+    dit(faux.rang === null && base.lancement.length === 0 && poses.length === 0 && plFaux === null, 'coupon des 20 premiers différent chez Stripe (25 %) : rien n’est posé ni promis (places « pas su »)', JSON.stringify([faux, plFaux]));
+    coupons.vrm_premiers_vie = { ...C30 }; coupons.vrm_lancement_vie = { ...C10, duration: 'once' };
+    const faux2 = await OS.remiseLancement(uid(2006), facture(6), stripeApi);
+    dit(faux2.rang === null && poses.length === 0, 'coupon −10 % « une fois » au lieu de « pour toujours » : rien', JSON.stringify(faux2));
+    delete coupons.vrm_lancement_vie; delete coupons.vrm_premiers_vie;
     const absent = await OS.remiseLancement(uid(2003), facture(3), stripeApi);
-    dit(absent.rang === null && poses.length === 0, 'coupon absent : rien');
+    dit(absent.rang === null && poses.length === 0 && (await OS.placesLancement(stripeApi)) === null, 'coupons absents : rien, et la page ne dit rien');
   });
 
   console.log('\n── `offresAutoVinted` : l’acceptation automatique au-dessus du prix mini (offre à 10 €)');
@@ -455,11 +502,13 @@ const req = ({ mode, jwt, corps }) => {
     //    retraits) ; ventes, achats, annonces, Aujourd'hui, compta, stats, messages, stock en aperçu avec SA carte.
     // (22 déc., QA D1) Ces colis vivent dans Ventes (« À envoyer ») et Achats (« À retirer ») : deux écrans RÉELS en aperçu avec
     //    une ZONE nette (`zoneNette`), jamais un onglet déplacé (colis, cat_bord, retraits ne sont jamais montés).
-    const ZONES = ['ventes', 'achats'], FLOUS_EXT = DONNEES.filter((t) => !ZONES.includes(t) && t !== 'colis');
-    dit(FLOUS_EXT.every((t) => ap(ext, t).actif && ap(ext, t).raison === 'extension' && !ap(ext, t).zoneNette) && ZONES.every((t) => ap(ext, t).actif && ap(ext, t).raison === 'extension' && typeof ap(ext, t).zoneNette === 'string' && ap(ext, t).zoneNette.length > 0) && SANS.every((t) => !ap(ext, t).actif),
-      'Extension : Ventes et Achats en aperçu avec leur zone colis NETTE ; annonces, compta et le reste en aperçu avec SA carte', JSON.stringify(DONNEES.map((t) => [t, ap(ext, t).actif, !!ap(ext, t).zoneNette])));
+    // (22 déc., Julien : « à 10 € tu vois tes ventes mais t'as pas la somme, tu vois tes annonces ») Ventes et Annonces NETTES ;
+    //    Achats en aperçu avec sa zone « À retirer » nette ; Aujourd'hui, compta, stats, messages, stock floutés.
+    const NETS_10 = ['ventes', 'annonces'], ZONES = ['achats'], FLOUS_EXT = DONNEES.filter((t) => !ZONES.includes(t) && !NETS_10.includes(t) && t !== 'colis');
+    dit(FLOUS_EXT.every((t) => ap(ext, t).actif && ap(ext, t).raison === 'extension' && !ap(ext, t).zoneNette) && ZONES.every((t) => ap(ext, t).actif && ap(ext, t).raison === 'extension' && typeof ap(ext, t).zoneNette === 'string' && ap(ext, t).zoneNette.length > 0) && NETS_10.every((t) => !ap(ext, t).actif) && NETS_10.every((t) => ap(gratuit, t).actif) && SANS.every((t) => !ap(ext, t).actif),
+      '10 € : Ventes et Annonces nettes (floutées au Gratuit), Achats avec sa zone colis nette ; compta et le reste en aperçu avec SA carte', JSON.stringify(DONNEES.map((t) => [t, ap(ext, t).actif, !!ap(ext, t).zoneNette])));
     dit(ZONES.every((t) => !ap(gratuit, t).zoneNette && !ap({ ...ext, plan: 'gratuit' }, t).zoneNette), 'Gratuit : aucune zone nette (les colis sont de l’Extension)');
-    dit(FLOUS_EXT.every((t) => ap({ ...ext, acces: false }, t).raison === 'extension') && !!ap({ ...ext, acces: false }, 'ventes').zoneNette, 'Extension, la base dit « pas d’accès VRM » : toujours SA carte, ses colis nets');
+    dit(FLOUS_EXT.every((t) => ap({ ...ext, acces: false }, t).raison === 'extension') && !!ap({ ...ext, acces: false }, 'achats').zoneNette, 'Extension, la base dit « pas d’accès VRM » : toujours SA carte, ses colis nets');
     dit(!ap(gratuit, 'automatisations').actif && !ap(ext, 'automatisations').actif && !ap({ ...ext, acces: false }, 'automatisations').actif,
       '(21 déc.) l’écran Automatismes reste NET au Gratuit et à l’Extension (modifiable, réglages par le serveur)');
     dit(['journee', 'ventes', 'compta', 'stats', 'annonces'].every((t) => !ap(toutes, t).actif && !ap(proprio, t).actif), 'Toutes les plateformes et le propriétaire : aucun aperçu');

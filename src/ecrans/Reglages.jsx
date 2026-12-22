@@ -4857,7 +4857,9 @@ function MonAbonnement() {
           {phrase && phrase.cle === 'libre' ? <p className="vf-note" data-essai-phrase="libre">{phrase.texte}</p> : null}
           {RETOUR_ABONNEMENT === 'merci' ? <p className="vf-note">Paiement reçu : ton abonnement arrive ici dans quelques secondes.</p> : null}
           {e.essaiServeur && Date.parse(e.essaiServeur.fin) > Date.now() ? <p className="vf-note" data-essai-en-cours={e.essaiServeur.plan}>{tr('offres20.essai.enCours', { date: dateLisible(e.essaiServeur.fin) })} · {tr('offres20.essai.fin')}</p> : null}
-          {e.lancement && Number.isInteger(e.lancement.restantes) && e.lancement.restantes > 0 ? <p className="vf-note" data-places-lancement={e.lancement.restantes}>{tr('vitrine.lancement', { n: e.lancement.restantes })}</p> : null}
+          {/* (22 déc., 17 h 55) Les 20 premiers d'abord (−30 % à vie), puis les places à −10 % ; nombres lus par le serveur, pas su ⇒ rien. */}
+          {e.lancement && e.lancement.premiers && Number.isInteger(e.lancement.premiers.restantes) && e.lancement.premiers.restantes > 0 ? <p className="vf-note" data-places-premiers={e.lancement.premiers.restantes}>{tr('vitrine.lancementPremiers', { n: e.lancement.premiers.restantes })}</p>
+            : e.lancement && Number.isInteger(e.lancement.restantes) && e.lancement.restantes > 0 ? <p className="vf-note" data-places-lancement={e.lancement.restantes}>{tr('vitrine.lancement', { n: e.lancement.restantes })}</p> : null}
         </>}
         geste={geste}
         apres={<div className="vf-apres"><QuotasGratuit x={e} contour onPasser={(p) => setOffreChoisie(p)} onRelire={relireAbo}/>{erreur}{test}{pied}</div>}/>

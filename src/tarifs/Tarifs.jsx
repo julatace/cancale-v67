@@ -57,9 +57,26 @@ function useEditeur() {
   return v;
 }
 
+// (22 déc., 17 h 55, décision de Julien) « −30 % à vie pour les 20 premiers, il en reste N » : N lu par le SERVEUR
+// (`/api/compte?mode=places-lancement`, la base et les coupons Stripe). Trois états : `undefined` en cours, `null` pas su
+// (rien ne s'affiche), un entier lu. Zéro place ⇒ rien non plus.
+function usePlacesPremiers() {
+  const [n, setN] = React.useState(undefined);
+  React.useEffect(() => {
+    let vivant = true;
+    fetch('/api/compte?mode=places-lancement', { headers: { Accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { const v = j && j.lancement && j.lancement.premiers ? j.lancement.premiers.restantes : null; if (vivant) setN(Number.isInteger(v) && v >= 0 ? v : null); })
+      .catch(() => { if (vivant) setN(null); });
+    return () => { vivant = false; };
+  }, []);
+  return n;
+}
+
 export default function Tarifs() {
   const langue = useLangue();
   const editeur = useEditeur();
+  const premiers = usePlacesPremiers();
   React.useEffect(() => { try { document.title = tr('tarifs.titrePage'); } catch (_) {} }, [langue]);
   React.useEffect(() => suivreVisites('tarifs'), []);
   // Le montant : la valeur des CGV telle quelle en français, au format de la langue ailleurs.
@@ -115,6 +132,7 @@ export default function Tarifs() {
           <h1 className="vt-h1">{tr('tarifs.titre')}</h1>
           <p className="vt-chapo">{tr('tarifs.chapo')}</p>
           {editeur === false ? <div className="vt-ligne-etat" role="note" data-etat-paiement="ferme"><span data-paiement-ferme="">{tr('tarifs.etat.ferme')}</span></div> : null}
+          {Number.isInteger(premiers) && premiers > 0 ? <p className="vt-ligne-etat" data-places-premiers={premiers}>{tr('vitrine.lancementPremiers', { n: premiers })}</p> : null}
         </section>
 
         {/* (21 déc. soir, Julien) Les cartes d’offres à la VTools : zone sombre, Tout VRM liseré et recommandé (src/abonnement/choixForfait.css, portée `data-offres-vtools`). */}

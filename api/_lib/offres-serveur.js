@@ -349,7 +349,7 @@ export async function routeEssaiSansCarte(req, res, corps, deps) {
   return repondre(res, 200, { ok: true, essaiServeur: { plan, plateforme: plateforme || null, debut: debut.toISOString(), fin: fin.toISOString() } });
 }
 
-// ── L'OFFRE DE LANCEMENT (Julien, 20 déc.) : les 100 PREMIERS payants ont −10 % à vie ; les suivants −10 % sur le
+// ── L'OFFRE DE LANCEMENT (Julien, 20 déc. ; 22 déc. : −30 % aux 20 premiers) : les 100 PREMIERS payants ont −10 % à vie ; les suivants −10 % sur le
 //    premier mois. Deux coupons chez Stripe (geste de Julien, ids fixes) : `vrm_lancement_vie` (10 %, « forever ») et
 //    `vrm_bienvenue_mois` (10 %, « once »). Un coupon absent ou différent (autre pourcentage, autre durée) ⇒ rien n'est
 //    posé et l'offre n'est pas affichée : jamais une remise promise que Stripe n'appliquerait pas.
@@ -359,27 +359,49 @@ export const PLACES_LANCEMENT = 100;
 export const REMISE_LANCEMENT_POURCENT = 10;
 export const COUPON_LANCEMENT_VIE = 'vrm_lancement_vie';
 export const COUPON_BIENVENUE_MOIS = 'vrm_bienvenue_mois';
-async function couponConforme(stripeApi, id, duree) {
+// (22 déc., 17 h 55, décision de Julien) Les 20 PREMIERS payants : −30 % À VIE sur l'offre choisie (10 € → 7 €, 20 € → 14 €,
+// 25 € → 17,50 €) ; du 21e au 100e : −10 % à vie (ci-dessus). Les deux ne s'additionnent JAMAIS : un abonnement porte UN
+// coupon (`discounts: [un seul]`, qui remplace tout coupon posé avant — bienvenue, filleul, partenaire). Le rang reste celui
+// de la base (`offre_lancement`, 063, compteur sous verrou : jamais deux rangs 20) ; une personne qui résilie et revient
+// garde sa ligne, donc son rang et sa remise.
+export const PLACES_PREMIERS = 20;
+export const REMISE_PREMIERS_POURCENT = 30;
+export const COUPON_PREMIERS_VIE = 'vrm_premiers_vie';
+// Le coupon d'un rang (un seul, jamais deux) : 1 à 20 ⇒ −30 % ; 21 à 100 ⇒ −10 % ; au-delà ou illisible ⇒ aucun.
+export function couponDuRang(rang) {
+  if (!Number.isInteger(rang) || rang < 1) return null;
+  if (rang <= PLACES_PREMIERS) return Object.freeze({ id: COUPON_PREMIERS_VIE, pourcent: REMISE_PREMIERS_POURCENT });
+  if (rang <= PLACES_LANCEMENT) return Object.freeze({ id: COUPON_LANCEMENT_VIE, pourcent: REMISE_LANCEMENT_POURCENT });
+  return null;
+}
+async function couponConforme(stripeApi, id, duree, pourcent = REMISE_LANCEMENT_POURCENT) {
   try {
     const r = await stripeApi('GET', `coupons/${encodeURIComponent(id)}`);
     const c = r && r.ok ? r.data : null;
-    return !!(c && c.id === id && c.valid !== false && Number(c.percent_off) === REMISE_LANCEMENT_POURCENT && c.duration === duree);
+    return !!(c && c.id === id && c.valid !== false && Number(c.percent_off) === pourcent && c.duration === duree);
   } catch (_) { return false; }
+}
+// Les DEUX coupons « à vie » conformes, ou l'offre de lancement reste fermée (jamais une place prise sans SA remise).
+async function couponsLancementPrets(stripeApi) {
+  const [a, b] = await Promise.all([couponConforme(stripeApi, COUPON_PREMIERS_VIE, 'forever', REMISE_PREMIERS_POURCENT), couponConforme(stripeApi, COUPON_LANCEMENT_VIE, 'forever', REMISE_LANCEMENT_POURCENT)]);
+  return a && b;
 }
 // Le coupon « premier mois » à poser au paiement (tout nouvel abonné mensuel), ou `null`.
 export async function couponBienvenue(stripeApi) {
   return (await couponConforme(stripeApi, COUPON_BIENVENUE_MOIS, 'once')) ? COUPON_BIENVENUE_MOIS : null;
 }
-// Les places restantes (affichées « Plus que N places à −10 % à vie »), ou `null` (pas su / coupon absent).
+// Les places restantes, ou `null` (pas su / coupons absents) : `{ restantes, restantesPremiers }` — la première sur 100
+// (−10 %), la seconde sur 20 (−30 %), lues du même compte de la base.
 export async function placesLancement(stripeApi) {
   const S = service();
   if (!S) return null;
-  if (!(await couponConforme(stripeApi, COUPON_LANCEMENT_VIE, 'forever'))) return null;
+  if (!(await couponsLancementPrets(stripeApi))) return null;
   try {
     const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/offre_lancement?select=rang`, { headers: { ...sbCle(S), Prefer: 'count=exact', Range: '0-0' } });
     if (!r.ok) return null;
     const total = Number(String(r.headers.get('content-range') || '').split('/')[1]);
-    return Number.isFinite(total) ? Math.max(0, PLACES_LANCEMENT - total) : null;
+    if (!Number.isInteger(total) || total < 0) return null;
+    return { restantes: Math.max(0, PLACES_LANCEMENT - total), restantesPremiers: Math.max(0, PLACES_PREMIERS - total) };
   } catch (_) { return null; }
 }
 // Au premier paiement réussi : prend une place (une fois par compte) et pose le coupon « à vie » sur SON abonnement.
@@ -392,7 +414,7 @@ export async function remiseLancement(owner, facture, stripeApi) {
   const brutSub = (facture && facture.parent && facture.parent.subscription_details && facture.parent.subscription_details.subscription) || (facture && facture.subscription);
   const subId = typeof brutSub === 'string' ? brutSub : (brutSub && brutSub.id);
   if (!S || !UUID.test(String(owner || '')) || !(montant > 0) || !subId) return { ok: true, rang: null };
-  if (!(await couponConforme(stripeApi, COUPON_LANCEMENT_VIE, 'forever'))) return { ok: true, rang: null };
+  if (!(await couponsLancementPrets(stripeApi))) return { ok: true, rang: null };
   let rang;
   try {
     const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/rpc/vrm_lancement_place`, {
@@ -403,7 +425,9 @@ export async function remiseLancement(owner, facture, stripeApi) {
     if (!r.ok) return { ok: false };
     rang = await r.json();
   } catch (_) { return { ok: false }; }
-  if (!Number.isInteger(rang)) return { ok: true, rang: null };
-  const p = await stripeApi('POST', `subscriptions/${encodeURIComponent(subId)}`, { discounts: [{ coupon: COUPON_LANCEMENT_VIE }], metadata: { vrm_lancement_rang: String(rang) } }, `vrm-lanc-${owner}-${subId}`);
-  return p && p.ok ? { ok: true, rang } : { ok: false };
+  const coupon = couponDuRang(rang);
+  if (!coupon) return { ok: true, rang: null };
+  // UN seul coupon (il remplace tout autre) : jamais −30 % + −10 %, ni avec le premier mois, le filleul ou un code partenaire.
+  const p = await stripeApi('POST', `subscriptions/${encodeURIComponent(subId)}`, { discounts: [{ coupon: coupon.id }], metadata: { vrm_lancement_rang: String(rang), vrm_lancement_remise: String(coupon.pourcent) } }, `vrm-lanc-${owner}-${subId}-${coupon.id}`);
+  return p && p.ok ? { ok: true, rang, coupon: coupon.id } : { ok: false };
 }

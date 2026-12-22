@@ -41,11 +41,12 @@ async function audit() {
   // G1
   const famG = (G.FAMILLES_PLAN && G.FAMILLES_PLAN.gratuit) || [];
   dit(Array.isArray(G.FAMILLES_HISTORIQUE) && G.FAMILLES_HISTORIQUE.length >= 3 && famG.length > 0 && !famG.some((f) => G.FAMILLES_HISTORIQUE.includes(f)),
-    'G1 un Gratuit n’écrit aucune famille d’historique (liste des ventes, bordereaux, achats)', famG);
+    'G1 un Gratuit n’écrit aucune famille d’historique (liste des ventes, achats)', famG);
   dit(G.famillePermise('gratuit', 'vente', vente(3), now) === true && G.famillePermise('gratuit', 'vente', vente(45), now) === false && G.famillePermise('gratuit', 'vente', { payload: { transaction: {} } }, now) === false,
     'G1 au Gratuit, le détail d’une vente seulement si elle a moins de 30 jours (date absente ⇒ refusée)');
-  dit(G.famillePermise('gratuit', 'ventes', {}, now) === false && G.famillePermise('gratuit', 'bordereau', {}, now) === false && G.famillePermise('extension', 'bordereau', {}, now) === true,
-    'G1 bordereaux et liste des ventes : refusés au Gratuit, permis à 10 €');
+  // (22 déc., QA D2/D4 de main) Le BORDEREAU est une obligation d'envoi : permis à toutes les offres, Gratuit compris.
+  dit(G.famillePermise('gratuit', 'ventes', {}, now) === false && G.famillePermise('gratuit', 'achats', {}, now) === false && G.famillePermise('gratuit', 'bordereau', {}, now) === true && G.famillePermise('extension', 'bordereau', {}, now) === true && G.famillePermise('extension', 'ventes', {}, now) === true,
+    'G1 liste des ventes et achats : refusés au Gratuit, permis à 10 € ; le bordereau (obligation d’envoi) permis partout');
 
   // G2
   const f = (o) => G.decisionFenetre({ maintenant: now, ...o });
@@ -120,7 +121,7 @@ const MUTATIONS = [
   ['un payant effacé', 'api/_lib/gratuits-legers.js', 'if (jp !== true || !Number.isFinite(derniere)) return null;', 'if (!Number.isFinite(derniere)) return null;'],
   ['IA à 10 €', 'api/_lib/plan-regle.js', '  ia: PLAN_PRO, ', '  ia: PLAN_EXTENSION, '],
   ['porte IA de Chrome ignorée', 'src/iaNavigateur.js', '    if (!porte()) return null;\n', ''],
-  ['10 € : Argent net', 'src/abonnement/offresApp.js', "export const ECRANS_EXTENSION = Object.freeze(['ventes', 'annonces', 'ebay']);", "export const ECRANS_EXTENSION = Object.freeze(['ventes', 'annonces', 'ebay', 'compta', 'journee']);"],
+  ['10 € : Argent net', 'src/abonnement/offresApp.js', "export const ECRANS_EXTENSION = Object.freeze(['vintedaccounts', 'ventes', 'annonces', 'ebay']);", "export const ECRANS_EXTENSION = Object.freeze(['vintedaccounts', 'ventes', 'annonces', 'ebay', 'compta', 'journee']);"],
   ['plafond d’écritures ignoré', 'api/_lib/gratuits-legers.js', "return Number(n) < 0 ? { ok: false, raison: 'plafond-heure' } : { ok: true, raison: null };", "return { ok: true, raison: null };"],
   ['20 € : toutes les plateformes', 'api/_lib/plan-regle.js', "plusieursPlateformes: PLAN_ILLIMITE", "plusieursPlateformes: PLAN_PRO"],
 ];

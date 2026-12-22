@@ -120,9 +120,9 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   try { O = await imp('api/_lib/plan-offres.js'); } catch (e) { dit(false, 'S0 api/_lib/plan-offres.js se charge', e.message); }
   try { R = await imp('api/_lib/plan-regle.js'); } catch (e) { dit(false, 'S0 api/_lib/plan-regle.js se charge', e.message); }
   const L0 = O.LIMITES_OFFRES || {};
-  const L = { gratuit: L0.gratuit || {}, extension: L0.extension || {}, pro: L0.pro || {} };
-  dit(JSON.stringify(O.OFFRES_VENDUES) === JSON.stringify(['gratuit', 'extension', 'pro']), 'S1 trois offres vendues, dans l’ordre : Gratuit, Extension, Tout VRM (plus d’offre à 15 €)', JSON.stringify(O.OFFRES_VENDUES));
-  dit(O.PRIX_EXTENSION_CENTIMES === 1000 && O.PRIX_PRO_CENTIMES === 2000, 'S2 prix : Extension 10,00 €, Tout VRM 20,00 €', `${O.PRIX_EXTENSION_CENTIMES} · ${O.PRIX_PRO_CENTIMES}`);
+  const L = { gratuit: L0.gratuit || {}, extension: L0.extension || {}, pro: L0.pro || {}, illimite: L0.illimite || {} };
+  dit(JSON.stringify(O.OFFRES_VENDUES) === JSON.stringify(['gratuit', 'extension', 'pro', 'illimite']), 'S1 (22 déc.) quatre offres vendues, dans l’ordre : Gratuit, 10 €, 20 €, 25 € (plus d’offre à 15 €)', JSON.stringify(O.OFFRES_VENDUES));
+  dit(O.PRIX_EXTENSION_CENTIMES === 1000 && O.PRIX_PRO_CENTIMES === 2000 && O.PRIX_ILLIMITE_CENTIMES === 2500, 'S2 prix : 10,00 €, 20,00 €, 25,00 €', `${O.PRIX_EXTENSION_CENTIMES} · ${O.PRIX_PRO_CENTIMES} · ${O.PRIX_ILLIMITE_CENTIMES}`);
   dit(L.gratuit && L.gratuit.comptesVinted === 1 && L.extension && L.extension.comptesVinted === 5 && L.pro && L.pro.comptesVinted === null,
     'S3 comptes Vinted : Gratuit 1, Extension 5, Tout VRM sans limite', JSON.stringify([L.gratuit, L.extension, L.pro].map((x) => x && x.comptesVinted)));
   dit(L.gratuit && L.gratuit.republications === 5 && L.gratuit.favoris === 10 && L.extension.republications === null && L.extension.favoris === null,
@@ -135,8 +135,8 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   const dr = (p) => (R.droitsDuPlan ? R.droitsDuPlan(p) : {});
   dit(dr('gratuit').app === 'apercu' && dr('extension').app === 'essentiel' && dr('extension').compta === false && dr('extension').crm === false && dr('extension').kops === false && dr('pro').app === 'complete' && dr('pro').kops === true,
     'S7 droits : Gratuit aperçu ; Extension une petite partie de VRM, sans compta, CRM ni Kops ; Tout VRM tout');
-  dit(JSON.stringify(R.PLANS_PAYANTS) === JSON.stringify(['extension', 'pro']) && JSON.stringify(R.PLANS_ESSAI) === JSON.stringify(['pro']),
-    'S8 deux offres se paient (Extension, Tout VRM) ; l’essai de 3 jours : Tout VRM seul', `${JSON.stringify(R.PLANS_PAYANTS)} · ${JSON.stringify(R.PLANS_ESSAI)}`);
+  dit(JSON.stringify(R.PLANS_PAYANTS) === JSON.stringify(['extension', 'pro', 'illimite']) && JSON.stringify(R.PLANS_ESSAI) === JSON.stringify(['extension', 'pro', 'illimite']),
+    'S8 (22 déc., 17 h 53) trois offres se paient (10, 20, 25 €) ; l’essai de 3 jours sur chacune', `${JSON.stringify(R.PLANS_PAYANTS)} · ${JSON.stringify(R.PLANS_ESSAI)}`);
   const g = (p, s) => (R.decisionGeste ? R.decisionGeste(R.regleVentes({ plan: p }), 'vinted', s, { verifier: true }) : {});
   dit(g('pro', 'kops').ok === true && g('extension', 'kops').ok === false && g('gratuit', 'kops').ok === false && g('extension', 'kops').raison === 'kops',
     'S9 la porte « kops » : ouverte au seul Tout VRM');
@@ -278,8 +278,8 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     dit(manque.length === 0, `E3 ${l} : les textes des trois offres sont traduits`, manque.join(', '));
   }
   const cgv = lire('public/legal/cgv.html');
-  dit(cgv.includes('10,00 €') && cgv.includes('20,00 €') && cgv.includes('Tout VRM') && !/15,00\s*€/.test(cgv) && /21 décembre 2026/.test(cgv),
-    'E4 CGV du 21 décembre 2026 : Extension 10,00 €, Tout VRM 20,00 €, plus de 15,00 €');
+  dit(cgv.includes('10,00 €') && cgv.includes('20,00 €') && cgv.includes('25,00 €') && !/15,00\s*€ par mois/.test(cgv.replace(/Un abonnement « Une plateforme » à 15,00 €/g, '')) && /22 décembre 2026/.test(cgv),
+    'E4 CGV du 22 décembre 2026 : 10,00 €, 20,00 €, 25,00 € ; 15,00 € seulement pour les abonnés d’avant');
   const nv = lire('src/nouveautes.js');
   dit(/id:\s*'offres-finales'/.test(nv), 'E5 « Quoi de neuf » dit les trois offres');
 
@@ -311,10 +311,13 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   const ZE = OA.ZONES_EXTENSION || {};
   // (22 déc., QA D1) colis / cat_bord / retraits ne sont jamais montés (ONGLETS_DEPLACES) : les colis sont des ZONES de Ventes et Achats.
   const zv = typeof OA.apercuDeLEcran === 'function' ? OA.apercuDeLEcran({ ok: true, obligatoire: true, plan: 'extension', statut: 'active', acces: false, lecture: true, lectureSeule: true }, 'ventes') : {};
-  dit(!['colis', 'cat_bord', 'cat_expedition', 'retraits', 'ventes', 'sales', 'achats', 'annonces', 'compta', 'dashboard', 'journee'].some((t) => EE.includes(t))
-    && /data-colis-hote="ventes"/.test(ZE.ventes || '') && /:not\(\[data-vv-toutes\]\)/.test(ZE.ventes || '') && /data-av3-liste="retirer"/.test(ZE.achats || '') && /data-achats-section-retirer/.test(ZE.achats || '')
-    && zv.actif === true && zv.zoneNette === ZE.ventes,
-    'N5 Extension : colis à envoyer (bordereaux) et à retirer (codes) NETS dans Ventes et Achats, le reste flouté', JSON.stringify({ EE, ZE, zv }));
+  // (22 déc., Julien : « à 10 € tu vois tes ventes mais t'as pas la somme, tu vois tes annonces ») Ventes et Annonces NETTES ;
+  //    Achats garde sa zone « À retirer » nette ; Argent, Aujourd'hui, Stock floutés.
+  const za = typeof OA.apercuDeLEcran === 'function' ? OA.apercuDeLEcran({ ok: true, obligatoire: true, plan: 'extension', statut: 'active', acces: false, lecture: true, lectureSeule: true }, 'achats') : {};
+  dit(!['colis', 'cat_bord', 'cat_expedition', 'retraits', 'achats', 'compta', 'dashboard', 'journee', 'stock'].some((t) => EE.includes(t)) && ['ventes', 'annonces'].every((t) => EE.includes(t))
+    && /data-av3-liste="retirer"/.test(ZE.achats || '') && /data-achats-section-retirer/.test(ZE.achats || '')
+    && zv.actif === false && za.actif === true && za.zoneNette === ZE.achats,
+    'N5 10 € : Ventes et Annonces nettes ; colis à retirer (codes) nets dans Achats ; Argent, Aujourd’hui, Stock floutés', JSON.stringify({ EE, ZE, zv }));
   const appZ = lire('src/App.jsx');
   dit(/if \(zoneNette\) racine\.querySelectorAll\(zoneNette\)\.forEach\(\(z\) => \{ if \(!z\.hasAttribute\('data-apercu-garde'\)\) z\.setAttribute\('data-apercu-garde', 'zone'\)/.test(appZ), 'N5b l’aperçu garde la zone colis de l’Extension (nette et touchable)');
   const tf = sansCommentaires(lire('src/tarifs/Tarifs.jsx'));
@@ -329,17 +332,17 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   if (typeof pdo !== 'function') dit(false, 'PF1 plateformeDansOffre existe (api/_lib/plan-regle.js)');
   else {
     const t = (pl) => ['vinted', 'leboncoin', 'vestiaire', 'ebay'].map((s) => (pdo(pl, s) ? 1 : 0)).join('');
-    dit(t('gratuit') === '1000' && t('extension') === '1000' && t('pro') === '1111' && t(undefined) === '1000' && t(null) === '1111' && pdo({ plan: 'extension', plateforme: 'vinted', bride: true }, 'vestiaire') === false,
-      'PF1 plateformeDansOffre : Vinted partout ; Leboncoin, Vestiaire, eBay : Tout VRM seul ; offre pas lue ⇒ Vinted seul ; pas encore exigée ⇒ tout', JSON.stringify(['gratuit', 'extension', 'pro', undefined, null].map(t)));
+    dit(t('gratuit') === '1000' && t('extension') === '1000' && t('pro') === '1000' && t('illimite') === '1111' && t(undefined) === '1000' && t(null) === '1111' && pdo({ plan: 'extension', plateforme: 'vinted', bride: true }, 'vestiaire') === false && pdo({ plan: 'pro', plateforme: 'vinted', bride: true }, 'ebay') === false,
+      'PF1 (22 déc.) plateformeDansOffre : 10 € et 20 € SA plateforme (Vinted sans choix) ; 25 € toutes ; offre pas lue ⇒ Vinted seul ; pas encore exigée ⇒ tout', JSON.stringify(['gratuit', 'extension', 'pro', 'illimite', undefined, null].map(t)));
     const dg = R.decisionGeste;
-    const g = (plan, site, sorte) => (dg ? dg({ plan, plateforme: plan === 'pro' ? null : 'vinted', bride: plan !== 'pro' }, site, sorte, { verifier: true }) : {}).ok;
-    dit(R.SORTES_GESTE && R.SORTES_GESTE.includes('plateforme') && g('extension', 'leboncoin', 'plateforme') === false && g('extension', 'vinted', 'plateforme') === true && g('pro', 'vestiaire', 'plateforme') === true && g('gratuit', 'ebay', 'republier') === false,
-      'PF2 la route permis tranche « plateforme » (sans quota) et refuse tout geste Leboncoin/Vestiaire/eBay hors Tout VRM');
+    const g = (plan, site, sorte) => (dg ? dg({ plan, plateforme: plan === 'illimite' ? null : 'vinted', bride: plan !== 'illimite' }, site, sorte, { verifier: true }) : {}).ok;
+    dit(R.SORTES_GESTE && R.SORTES_GESTE.includes('plateforme') && g('extension', 'leboncoin', 'plateforme') === false && g('extension', 'vinted', 'plateforme') === true && g('pro', 'ebay', 'plateforme') === false && g('illimite', 'vestiaire', 'plateforme') === true && g('gratuit', 'ebay', 'republier') === false,
+      'PF2 la route permis tranche « plateforme » (sans quota) et refuse tout geste hors de SA plateforme (10 €, 20 €) ; 25 € toutes');
   }
   const eb2 = sansCommentaires(lire('api/ebay.js'));
   const hors = (/const EBAY_HORS_OFFRE = new Set\(\[([^\]]*)\]\)/.exec(eb2) || [])[1] || '';
-  dit(/if \(!EBAY_HORS_OFFRE\.has\(action\)\)/.test(eb2) && /if \(!plateformeDansOffre\(pPf\.plan, 'ebay'\)\)/.test(eb2) && /pPf\.pasSu\) \{ res\.status\(503\)/.test(eb2) && hors && !/'(publish|authurl|revise|programmer|apptoken|pubverify)'/.test(hors) && /'expedier'/.test(hors),
-    'PF3 api/ebay.js : hors Tout VRM rien de neuf ne part (connexion, publication, prix) ; ses ventes déjà faites et leur envoi restent ; offre pas lue ⇒ 503', hors);
+  dit(/if \(!EBAY_HORS_OFFRE\.has\(action\)\)/.test(eb2) && /if \(!plateformeDansOffre\(pPf\.plan == null \? null : pPf\.regle, 'ebay'\)\)/.test(eb2) && /pPf\.pasSu\) \{ res\.status\(503\)/.test(eb2) && hors && !/'(publish|authurl|revise|programmer|apptoken|pubverify)'/.test(hors) && /'expedier'/.test(hors),
+    'PF3 api/ebay.js : hors de SON offre rien de neuf ne part (connexion, publication, prix) ; ses ventes déjà faites et leur envoi restent ; offre pas lue ⇒ 503', hors);
   const bg2 = sansCommentaires(lire('vinted-sync-extension/background.js'));
   const iAR = bg2.indexOf('function avecRetours(ecouteur) {');
   // (22 déc., train ext 11) Seule exception admise entre les deux : l'état du PANNEAU (`vrm-badge` / `etat`, lecture de
@@ -353,9 +356,9 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     'PF5 extension : sur Leboncoin, Vestiaire, eBay hors offre, UNE ligne calme et le bouton vers les offres ; « pas su » dit une fois');
   const tf2 = sansCommentaires(lire('src/tarifs/Tarifs.jsx'));
   const inc3 = sansCommentaires(lire('src/abonnement/offresInclus.js'));
-  dit(/\['plateformes', \.\.\.OFFRES_VENDUES\.map\(\(c\) => \(L\[c\]\.plateformes === 'toutes' \? oui : non\)\)\]/.test(tf2) && /\['filigrane', \.\.\.OFFRES_VENDUES/.test(tf2) && /offres\.inclus\.vintedSeul/.test(inc3) && /offres\.inclus\.toutesPlateformes/.test(inc3) && /offres\.inclus\.filigrane/.test(inc3)
-    && L.gratuit.plateformes === 'vinted' && L.extension.plateformes === 'vinted' && L.pro.plateformes === 'toutes',
-    'PF6 /tarifs et les cartes : « Leboncoin, Vestiaire, eBay » Non/Non/Oui, « Vinted seulement » à 10 €, filigrane à 20 €');
+  dit(/\['plateformes', \.\.\.OFFRES_VENDUES\.map\(\(c\) => tr\(L\[c\]\.plateformes === 'toutes' \? 'offres\.cmp\.toutes' : L\[c\]\.plateformes === 'une' \? 'offres\.cmp\.unePlateforme' : 'offres\.cmp\.vinted'\)\)\]/.test(tf2) && /\['ia', \.\.\.OFFRES_VENDUES/.test(tf2) && /\['filigrane', \.\.\.OFFRES_VENDUES/.test(tf2) && /offres\.inclus\.unePlateforme/.test(inc3) && /offres\.inclus\.deuxPlateformes/.test(inc3) && /offres\.inclus\.sansIa/.test(inc3)
+    && L.gratuit.plateformes === 'vinted' && L.extension.plateformes === 'une' && L.pro.plateformes === 'une' && L.illimite.plateformes === 'toutes' && L.extension.ia === false && L.pro.ia === true,
+    'PF6 (22 déc.) /tarifs et les cartes : plateformes Vinted / une au choix / une au choix / Vinted et eBay ; IA dès 20 € ; « sans IA » à 10 €');
 
   // ── F : le filigrane de VRM, Tout VRM seul (Republier à la main reste partout) ─────────────────────────────────
   let FO = {};
@@ -403,7 +406,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     'P3 chaque proposition passe par ProposerOffre : filigrane, limites, numéros, aperçu flouté, sites fermés à la publication, Kops');
   let PO = {};
   try { PO = await imp('src/abonnement/plateformeOffre.js'); } catch (e) { dit(false, 'P4 plateformeOffre se charge', e.message); }
-  if (PO.siteFermeIci) dit(PO.siteFermeIci('leboncoin', { ok: true, plan: 'extension' }) === true && PO.siteFermeIci('vinted', { ok: true, plan: 'gratuit' }) === false && PO.siteFermeIci('ebay', { ok: true, plan: 'pro' }) === false
+  if (PO.siteFermeIci) dit(PO.siteFermeIci('leboncoin', { ok: true, plan: 'extension' }) === true && PO.siteFermeIci('vinted', { ok: true, plan: 'gratuit' }) === false && PO.siteFermeIci('ebay', { ok: true, plan: 'illimite' }) === false && PO.siteFermeIci('ebay', { ok: true, plan: 'pro' }) === true && PO.siteFermeIci('ebay', { ok: true, plan: 'pro', plateformeSolo: { id: 'ebay' } }) === false
     && PO.siteFermeIci('vestiaire', null) === false && PO.siteFermeIci('vestiaire', { ok: true, plan: null, obligatoire: true }) === false && PO.siteFermeIci('vestiaire', { ok: true, plan: 'gratuit', proprietaire: true }) === false && PO.fonctionFermeeIci('kops', { ok: true, plan: 'extension' }) === true && PO.fonctionFermeeIci('kops', { ok: true, plan: 'pro' }) === false,
     'P4 à l’écran : un site ou Kops fermé seulement quand l’offre LUE l’exclut (« pas su » ne ferme rien, le propriétaire jamais)');
   // ── M : l'écran des offres « encore mieux » (21 déc. nuit) ──────────────────────────────────────────────────────────

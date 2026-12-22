@@ -76,9 +76,7 @@ export default {
   "vitrine.pro.ligne": "Una piattaforma, tutto VRM · IA inclusa",
   "vitrine.lancement": "−10% a vita · restano {n} posti",
   "vitrine.formule": "Pagamento",
-  "op.cgv.extension": "il prezzo Estensione ({p} €)",
   "op.cgv.solo": "il prezzo Una piattaforma ({p} €)",
-  "op.cgv.pro": "il prezzo Tutto VRM ({p} €)",
   "op.cgv.gratuit": "il piano Gratuito e le sue quote",
   "op.prix.extension": "Prezzo Estensione {p} € / mese",
   "forfait.titre": "Scegli il tuo {mot}",
@@ -138,4 +136,8 @@ export default {
   "forfait.faq.q3": "L’estensione funziona su Leboncoin e Vestiaire?",
   "forfait.faq.r3": "Sì, con Tutto VRM: Leboncoin, Vestiaire ed eBay oltre a Vinted.",
   "vitrine.illimite.ligne": "Vinted ed eBay, tutto VRM",
+  "vitrine.lancementPremiers": "−30% a vita per i primi 20, ne restano {n}",
+  "op.cgv.extension": "il prezzo da 10 € ({p} €)",
+  "op.cgv.pro": "il prezzo Tutto VRM, una piattaforma ({p} €)",
+  "op.cgv.illimite": "il prezzo Vinted ed eBay ({p} €)",
 };

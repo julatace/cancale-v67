@@ -169,54 +169,35 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
     // (9 nov.) DEUX offres : Solo (le prix `PRIX_CGV`) et Pro (`PRIX_PRO_CGV`).
     //    Chacune a UN prix, écrit pareil partout ; aucun troisième prix mensuel.
     const prixCgv = [...cgv.matchAll(/(\d+,\d{2}) € par mois/g)].map((m) => m[1]);
-    // (21 déc., décision finale) DEUX offres payantes : Extension et Tout VRM (= `pro`, `PRIX_PRO_CGV` = `PRIX_CGV`, la référence)
-    //    — chacune UN prix, écrit pareil dans l'encadré et dans l'article « Offres et prix » ; plus aucune offre à 15 €.
-    const proCgv = [...cgv.matchAll(/[Oo]ffre Tout VRM\s*(?::|à)\s*(\d+,\d{2}) € par mois/g)].map((m) => m[1]);
-    const soloCgv = proCgv;   // le prix de référence (`PRIX_CGV`) est celui de Tout VRM
-    const ancienne = /[Oo]ffre (Une plateforme|Toutes les plateformes)\s*(?::|à)\s*\d/.test(cgv);
-    const extCgv = [...cgv.matchAll(/[Oo]ffre Extension\s*(?::|à)\s*(\d+,\d{2}) € par mois/g)].map((m) => m[1]);
-    const uniques = [...new Set(soloCgv)], uniquesPro = [...new Set(proCgv)], uniquesExt = [...new Set(extCgv)];
-    dit(!ancienne && proCgv.length >= 2 && uniquesPro.length === 1 && extCgv.length >= 2 && uniquesExt.length === 1 && new Set([uniquesPro[0], uniquesExt[0]]).size === 2
-      && prixCgv.every((x) => x === uniques[0] || x === uniquesPro[0] || x === uniquesExt[0]),
-      'les CGV annoncent UN prix par offre (Extension, Tout VRM — encadré et article « Offres et prix »), aucun autre, plus d’offre « Une plateforme »', `Ext ${extCgv.join(' · ') || 'aucun'} · Tout VRM ${proCgv.join(' · ') || 'aucun'} · ancienne ${ancienne} · tous ${prixCgv.join(' · ')}`);
-    {
-      const modE = await import('file://' + path.join(R, 'api', 'compte.js')).catch(() => ({}));
-      const vE = modE.PRIX_EXTENSION_CGV;
-      const extC = uniquesExt.length === 1 ? Math.round(Number(uniquesExt[0].replace(',', '.')) * 100) : NaN;
-      dit(!!vE && vE.centimes === extC && vE.devise === 'eur' && vE.intervalle === 'month', 'le serveur compare Stripe au prix Extension des CGV (PRIX_EXTENSION_CGV)', vE ? `serveur ${vE.centimes} c · CGV ${extC} c` : 'PRIX_EXTENSION_CGV introuvable');
-      // (21 déc.) les prix de l'accueil sont DÉRIVÉS de la source (api/_lib/plan-offres.js) : on lit la valeur EXÉCUTÉE.
-      const regMod = await import('file://' + path.join(R, 'src', 'accueil-reglages.js')).catch(() => ({}));
-      const em = regMod.PRIX_EXTENSION_MOIS;
-      dit(em && em === uniquesExt[0], 'l’app et la page d’accueil disent le prix Extension des CGV (PRIX_EXTENSION_MOIS)', `PRIX_EXTENSION_MOIS ${em || '?'} · CGV ${uniquesExt.join('/')}`);
+    // (22 déc., grille 10 / 20 / 25 €) TROIS offres payantes, chacune UN prix, écrit dans l'encadré ET dans son article :
+    //    10 € (`extension`, PRIX_EXTENSION_CGV) · 20 € (`pro`, PRIX_PRO_CGV = PRIX_CGV, la référence) · 25 € (`illimite`, PRIX_ILLIMITE_CGV).
+    const enEuros = (c) => (c / 100).toFixed(2).replace('.', ',');
+    const art = (motif) => [...cgv.matchAll(new RegExp('Offre à (\\d+,\\d{2}) € par mois : ' + motif, 'g'))].map((m) => m[1]);
+    const extCgv = art('une plateforme, l’essentiel'), proCgv = art('une plateforme, tout VRM'), illCgv = art('toutes les plateformes, tout VRM');
+    const tousOffre = [...cgv.matchAll(/offre à (\d+,\d{2}) € par mois/gi)].map((m) => m[1]);
+    const compte = (x) => tousOffre.filter((y) => y === x).length;
+    const ancienne = /[Oo]ffre (Une plateforme|Toutes les plateformes|Extension|Tout VRM)\s*(?::|à)\s*\d/.test(cgv);
+    const [uE, uP, uI] = [extCgv[0], proCgv[0], illCgv[0]];
+    const uniques = uP ? [uP] : [], uniquesPro = uniques, uniquesExt = uE ? [uE] : [];
+    dit(!ancienne && extCgv.length === 1 && proCgv.length === 1 && illCgv.length === 1 && new Set([uE, uP, uI]).size === 3 && [uE, uP, uI].every((x) => compte(x) >= 2)
+      && prixCgv.every((x) => x === uE || x === uP || x === uI),
+      'les CGV annoncent UN prix par offre (10 €, 20 €, 25 € — encadré et article), aucun autre, plus d’offre « Extension » ni « Tout VRM »', `10 € ${extCgv.join('/') || 'aucun'} · 20 € ${proCgv.join('/') || 'aucun'} · 25 € ${illCgv.join('/') || 'aucun'} · ancienne ${ancienne} · tous ${prixCgv.join(' · ')}`);
+    const modC = await import('file://' + path.join(R, 'api', 'compte.js')).catch(() => ({}));
+    const regMod = await import('file://' + path.join(R, 'src', 'accueil-reglages.js')).catch(() => ({}));
+    for (const [nomS, nomA, cgvP] of [['PRIX_EXTENSION_CGV', 'PRIX_EXTENSION_MOIS', uE], ['PRIX_PRO_CGV', 'PRIX_PRO_MOIS', uP], ['PRIX_ILLIMITE_CGV', 'PRIX_ILLIMITE_MOIS', uI], ['PRIX_CGV', 'PRIX_MOIS', uP]]) {
+      const v = modC[nomS];
+      dit(!!v && !!cgvP && enEuros(v.centimes) === cgvP && v.devise === 'eur' && v.intervalle === 'month', `le serveur compare Stripe au prix des CGV (${nomS})`, v ? `serveur ${v.centimes} c · CGV ${cgvP}` : `${nomS} introuvable`);
+      const a = regMod[nomA];
+      dit(!!a && a === cgvP, `l’app et la page d’accueil disent le prix des CGV (${nomA}, valeur exécutée)`, `${nomA} ${a || '?'} · CGV ${cgvP}`);
     }
-    {
-      // 19 déc. : les centimes viennent d'api/_lib/plan-offres.js ⇒ on lit la valeur EXÉCUTÉE.
-      const modC = await import('file://' + path.join(R, 'api', 'compte.js')).catch(() => ({}));
-      const vP = modC.PRIX_PRO_CGV;
-      const pro = vP ? [null, String(vP.centimes), vP.devise, vP.intervalle] : null;
-      const proC = uniquesPro.length === 1 ? Math.round(Number(uniquesPro[0].replace(',', '.')) * 100) : NaN;
-      dit(!!pro && Number(pro[1]) === proC && pro[2] === 'eur' && pro[3] === 'month', 'le serveur compare Stripe au prix Pro des CGV (PRIX_PRO_CGV)', pro ? `serveur ${pro[1]} c · CGV ${proC} c` : 'PRIX_PRO_CGV introuvable');
-      const pm = (await import('file://' + path.join(R, 'src', 'accueil-reglages.js')).catch(() => ({}))).PRIX_PRO_MOIS;
-      dit(pm && pm === uniquesPro[0], 'l’app et la page d’accueil disent le prix Pro des CGV (PRIX_PRO_MOIS)', `PRIX_PRO_MOIS ${pm || '?'} · CGV ${uniquesPro.join('/')}`);
-    }
-    const cgvCentimes = uniques.length === 1 ? Math.round(Number(uniques[0].replace(',', '.')) * 100) : NaN;
-    const vS = (await import('file://' + path.join(R, 'api', 'compte.js')).catch(() => ({}))).PRIX_CGV;
-    const serveur = vS ? [null, String(vS.centimes), vS.devise, vS.intervalle] : null;
-    dit(!!serveur && Number(serveur[1]) === cgvCentimes && serveur[2] === 'eur' && serveur[3] === 'month',
-      'le serveur compare Stripe au prix des CGV (PRIX_CGV : mêmes centimes, en euros, par mois)', serveur ? `serveur ${serveur[1]} c · CGV ${cgvCentimes} c` : 'PRIX_CGV introuvable');
     const appPrix = (/const PRIX_CGV_LISIBLE\s*=\s*'(\d+,\d{2}) € \/ mois'/.exec(app) || [])[1];
-    dit(appPrix && uniques.length === 1 && appPrix === uniques[0], 'l’app dit le prix des CGV quand Stripe n’en donne pas (PRIX_CGV_LISIBLE)', `app ${appPrix || '?'} · CGV ${uniques.join('/')}`);
-    // La page d'accueil (réécrite le 12 octobre) rend le prix via la constante
-    // PRIX_MOIS (src/accueil-reglages.js), UNE seule source — plus de littéral
-    // répété. On suit la RÈGLE, pas l'orthographe : (a) PRIX_MOIS vaut le prix
-    // des CGV, (b) aucun prix MENSUEL écrit en clair dans Accueil.jsx ne le
-    // contredit (les montants de la démo, « 52,00 € », ne sont pas mensuels).
-    const prixMois = (await import('file://' + path.join(R, 'src', 'accueil-reglages.js')).catch(() => ({}))).PRIX_MOIS;
+    dit(appPrix && appPrix === uP, 'l’app dit le prix de référence des CGV quand Stripe n’en donne pas (PRIX_CGV_LISIBLE = 20 €)', `app ${appPrix || '?'} · CGV ${uP}`);
+    const prixMois = regMod.PRIX_MOIS;
     const acc = (lire('src/Accueil.jsx') || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
     const litterauxAcc = [...acc.matchAll(/(\d+,\d{2}) €(?=\s*(?:par mois|\/\s*mois))|className="gros[^"]*">(\d+,\d{2}) €/g)].map((m) => m[1] || m[2]);
-    dit(prixMois && uniques.length === 1 && prixMois === uniques[0] && litterauxAcc.every((m) => m === uniques[0] || m === uniquesPro[0] || m === uniquesExt[0]),
+    dit(prixMois && prixMois === uP && litterauxAcc.every((m) => m === uE || m === uP || m === uI),
       'la page d’accueil dit le prix des CGV et aucun autre (PRIX_MOIS, aucun prix mensuel en clair qui le contredise)',
-      `PRIX_MOIS ${prixMois || '?'} · CGV ${uniques.join('/')}${litterauxAcc.length ? ' · en clair ' + litterauxAcc.join(', ') : ''}`);
+      `PRIX_MOIS ${prixMois || '?'} · CGV ${uP}${litterauxAcc.length ? ' · en clair ' + litterauxAcc.join(', ') : ''}`);
     const fb = /const prixLisible = \(p\) => [^\n]*: (PRIX_CGV_LISIBLE|'[^']*');/.exec(app);
     dit(fb && fb[1] === 'PRIX_CGV_LISIBLE', '… et `prixLisible` retombe sur cette constante, jamais une seconde valeur écrite à côté', fb ? fb[1] : 'prixLisible introuvable');
   });

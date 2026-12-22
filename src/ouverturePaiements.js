@@ -19,9 +19,9 @@ import { trOu } from './i18n/index.js';
 const motifPrix = (p) => new RegExp(p + '\\s*€');
 export const CGV_ATTENDU = [
   // (22 déc., grille 10 / 20 / 25 €)
-  { cle: 'extension', motif: motifPrix(PRIX_EXTENSION_MOIS), get dit() { return trOu('op.cgv.extension', 'le prix Extension ({p} €)', { p: PRIX_EXTENSION_MOIS }); } },
-  { cle: 'pro', motif: motifPrix(PRIX_PRO_MOIS), get dit() { return trOu('op.cgv.solo', 'le prix Une plateforme ({p} €)', { p: PRIX_PRO_MOIS }); } },
-  { cle: 'illimite', motif: motifPrix(PRIX_ILLIMITE_MOIS), get dit() { return trOu('op.cgv.pro', 'le prix Toutes les plateformes ({p} €)', { p: PRIX_ILLIMITE_MOIS }); } },
+  { cle: 'extension', motif: motifPrix(PRIX_EXTENSION_MOIS), get dit() { return trOu('op.cgv.extension', 'le prix à 10 € ({p} €)', { p: PRIX_EXTENSION_MOIS }); } },
+  { cle: 'pro', motif: motifPrix(PRIX_PRO_MOIS), get dit() { return trOu('op.cgv.pro', 'le prix Tout VRM, une plateforme ({p} €)', { p: PRIX_PRO_MOIS }); } },
+  { cle: 'illimite', motif: motifPrix(PRIX_ILLIMITE_MOIS), get dit() { return trOu('op.cgv.illimite', 'le prix Vinted et eBay ({p} €)', { p: PRIX_ILLIMITE_MOIS }); } },
   { cle: 'gratuit', motif: /offre Gratuit/, get dit() { return trOu('op.cgv.gratuit', 'l’offre Gratuit et ses quotas'); } },
   { cle: 'parrainage', motif: /parrain/i, dit: 'le parrainage' },
   { cle: 'retractation', motif: /r[ée]tractation/i, dit: 'la rétractation' },

@@ -58,7 +58,7 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
   console.log('── O1 · tout posé, mode test');
   await essaie('O1', async () => {
     const r = await lire(); const e = etapes(r);
-    const serveur = ['mentions', 'contact', 'cle', 'prixPro', 'prixExtension', 'secret', 'webhook'];   // (21 déc.) plus de prix Solo
+    const serveur = ['mentions', 'contact', 'cle', 'prixPro', 'prixExtension', 'prixIllimite', 'secret', 'webhook'];   // (22 déc.) 10, 20 et 25 €
     dit(r.code === 200 && e && serveur.every((k) => e[k].etat === 'ok'), 'chaque prérequis serveur est ✓ quand tout est posé', e ? serveur.map((k) => `${k}:${e[k].etat}`).join(' ') : `HTTP ${r.code}`);
     dit(e && e.modeReel.etat === 'manque' && e.cle.mode === 'test', '  clé de test ⇒ « mode réel » reste à faire', e && `${e.modeReel.etat} · ${e.cle.mode}`);
     dit(r.corps.ouverture.ouvertTest === true && r.corps.ouverture.ouvertClients === false, '  « prêt en mode test », pas « ouvert aux clients »', JSON.stringify({ t: r.corps.ouverture.ouvertTest, c: r.corps.ouverture.ouvertClients }));
@@ -164,11 +164,13 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
     const serveur = (await lire()).corps.ouverture;
     const cgv = fs.readFileSync(path.join(R, 'public', 'legal', 'cgv.html'), 'utf8');
     const a = regle.etapesPaiement({ serveur, cgv, proAccueil: false });
-    dit(a.liste.find((x) => x.cle === 'cgv').etat === 'ok' && a.ouvertTest === true, 'CGV du dépôt relues : Extension, Tout VRM, parrainage, rétractation, essai — ✓', a.liste.find((x) => x.cle === 'cgv').geste);
+    dit(a.liste.find((x) => x.cle === 'cgv').etat === 'ok' && a.ouvertTest === true, 'CGV du dépôt relues : 10 €, 20 €, 25 €, parrainage, rétractation, essai — ✓', a.liste.find((x) => x.cle === 'cgv').geste);
     const b = regle.etapesPaiement({ serveur, cgv: cgv.replace(/20,00/g, '17,99'), proAccueil: false });
-    dit(b.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /Tout VRM/.test(b.liste.find((x) => x.cle === 'cgv').geste) && b.ouvertTest === false, '  CGV sans le prix Tout VRM : « à faire » et pas « prêt »', b.liste.find((x) => x.cle === 'cgv').geste);
+    dit(b.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /Tout VRM, une plateforme/.test(b.liste.find((x) => x.cle === 'cgv').geste) && b.ouvertTest === false, '  CGV sans le prix à 20 € : « à faire » et pas « prêt »', b.liste.find((x) => x.cle === 'cgv').geste);
     const bE = regle.etapesPaiement({ serveur, cgv: cgv.replace(/10,00/g, '11,99'), proAccueil: false });
-    dit(bE.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /Extension/.test(bE.liste.find((x) => x.cle === 'cgv').geste) && bE.ouvertTest === false, '  CGV sans le prix Extension : « à faire » et pas « prêt »', bE.liste.find((x) => x.cle === 'cgv').geste);
+    dit(bE.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /10 €/.test(bE.liste.find((x) => x.cle === 'cgv').geste) && bE.ouvertTest === false, '  CGV sans le prix à 10 € : « à faire » et pas « prêt »', bE.liste.find((x) => x.cle === 'cgv').geste);
+    const bI = regle.etapesPaiement({ serveur, cgv: cgv.replace(/25,00/g, '27,99'), proAccueil: false });
+    dit(bI.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /Vinted et eBay/.test(bI.liste.find((x) => x.cle === 'cgv').geste) && bI.ouvertTest === false, '  (22 déc.) CGV sans le prix à 25 € : « à faire » et pas « prêt »', bI.liste.find((x) => x.cle === 'cgv').geste);
     const bG = regle.etapesPaiement({ serveur, cgv: cgv.replace(/offre Gratuit/g, 'offre libre'), proAccueil: false });
     dit(bG.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /Gratuit/.test(bG.liste.find((x) => x.cle === 'cgv').geste), '  CGV sans l’offre Gratuit : « à faire »', bG.liste.find((x) => x.cle === 'cgv').geste);
     const c = regle.etapesPaiement({ serveur: null, cgv: null });

@@ -64,6 +64,8 @@ async function serveur() {
       if (chemin === 'prices/price_pro') return rep(prixS('price_pro', null, mensuelCent, 'month'));
       if (chemin === 'subscriptions/sub_A') {
         if (m === 'POST') { const p = corps.get('items[0][price]'); const an = Object.values(annuels).find((x) => x && x.id === p); if (an) sub.items.data[0].price = an; }
+        // Comme Stripe : les métadonnées envoyées se FUSIONNENT dans celles de l'abonnement (la version des CGV acceptées comprise).
+        if (m === 'POST') { sub.metadata = { ...(sub.metadata || {}) }; for (const [k, v] of corps.entries()) { const mm = /^metadata\[(.+)\]$/.exec(k); if (mm) sub.metadata[mm[1]] = v; } }
         return rep(sub);
       }
       // (6 déc., #1189 H19) Stripe est RELU avant d'ouvrir une session : ni abonnement ni session récente chez ce client.
@@ -201,7 +203,7 @@ async function regleEtApp() {
     dit(!manque.length && /ecran_formule_annuelle/.test(lire(`src/i18n/langues/${l}.js`)), `A9d textes ${l}`, manque.join(', '));
   }
   const cgv = lire('public/legal/cgv.html');
-  dit(/Extension 100,00 € par an, Tout VRM 200,00 € par an/.test(cgv) && /au prix de 10 mois/.test(cgv) && !/150,00 €/.test(cgv), 'A9e CGV (21 déc.) : Extension 100,00 € et Tout VRM 200,00 € par an, « au prix de 10 mois », plus de 150,00 €');
+  dit(/100,00 € par an pour l’offre à 10,00 €, 200,00 € par an pour l’offre à 20,00 €, 250,00 € par an pour l’offre à 25,00 €/.test(cgv) && /au prix de 10 mois/.test(cgv) && !/150,00 €/.test(cgv), 'A9e CGV (22 déc.) : 100,00 €, 200,00 € et 250,00 € par an, « au prix de 10 mois », plus de 150,00 €');
   const cpt = lire('api/compte.js');
   dit(/PRIX_PRO_ANNUEL_CGV = \{ centimes: PRIX_PRO_CGV\.centimes \* MOIS_PAYES_ANNUEL/.test(cpt) && /PRIX_EXTENSION_ANNUEL_CGV = \{ centimes: PRIX_EXTENSION_CGV\.centimes \* MOIS_PAYES_ANNUEL/.test(cpt) && /centimes: PRIX_PRO_CENTIMES,/.test(cpt) && /centimes: PRIX_EXTENSION_CENTIMES,/.test(cpt) && /PRIX_PRO_CENTIMES = 2000;/.test(lire('api/_lib/plan-offres.js')) && /PRIX_EXTENSION_CENTIMES = 1000;/.test(lire('api/_lib/plan-offres.js')) && !/PRIX_SOLO_CENTIMES|PRIX_SOLO_ANNUEL_CGV/.test(cpt),
     'A9f une seule valeur : l’année = le prix du mois × 10 (10,00 € ⇒ 100,00 € ; 20,00 € ⇒ 200,00 €), comme dans les CGV');
