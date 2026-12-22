@@ -685,12 +685,51 @@ function Meubles({ s, zoom, setZoom, vise, ouvrirAssistant, ouvrirInstallation =
 // publiée) en pointillé avec son mot, « À expédier » (vendue, encore là) avec le sien ; une place libre reste discrète. Le filtre
 // de statut ESTOMPE ce qui n'en est pas (la place ne bouge pas : on garde le plan sous les yeux). Une VUE : le toucher d'une
 // place est celui du meuble (`s.toucherCase` : fiche, sortie d'une vendue, poser) — aucune donnée écrite ici.
+// (22 déc., stock-rapide — Julien : « rapide même avec 1000 articles ») L'ÉTAGÈRE NE DESSINE EN ENTIER QUE LES MEUBLES PROCHES
+// DE L'ÉCRAN. Mesuré (banc stock-volume, 3 000 articles, 1512) : 18 556 nœuds, 2 505 images dans la page et 23 s avant le premier
+// rendu — chaque place de chaque meuble était dessinée d'emblée. Ici : les `ETAGERE_TOUT_DE_SUITE` premiers meubles d'emblée (rien
+// n'apparaît après coup en haut), les autres à leur hauteur prévue (titre + planches vides, `data-et-loin`), puis en entier quand
+// ils arrivent à moins de 600 px (observateur) — et le restent : aucun article ne disparaît en remontant. Une case visée (« Voir sur
+// le plan », recherche) ou un filtre de statut : tout est dessiné (la case doit exister pour défiler jusqu'à elle).
+const ETAGERE_TOUT_DE_SUITE = 2;
+function useProche(tot) {
+  const [vu, setVu] = React.useState(() => tot || typeof IntersectionObserver === 'undefined');
+  const ref = React.useRef(null);
+  React.useEffect(() => { if (tot && !vu) setVu(true); }, [tot, vu]);
+  React.useEffect(() => {
+    if (vu) return undefined; const el = ref.current; if (!el) return undefined;
+    let io = null;
+    try {
+      io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setVu(true); io.disconnect(); } }, { root: el.closest('.vrm-main') || null, rootMargin: '600px 0px' });
+      io.observe(el);
+    } catch (_) { setVu(true); }
+    return () => { if (io) io.disconnect(); };
+  }, [vu]);
+  return [vu, ref];
+}
 function Etagere({ s, statut }) {
-  const { Icon } = s;
   if (!s.meubles.length) return null;
+  const toutVoir = !!(s.cibles && s.cibles.length);
   return (
     <section className="et-etagere" data-et-etagere={s.meubles.length}>
-      {s.meubles.map((m) => {
+      {s.meubles.map((m, k) => <EtagereMeuble key={m.id} s={s} m={m} statut={statut} tot={toutVoir || k < ETAGERE_TOUT_DE_SUITE}/>)}
+    </section>
+  );
+}
+const EtagereMeuble = React.memo(function EtagereMeuble({ s, m, statut, tot }) {
+  const { Icon } = s;
+  const [vu, ref] = useProche(tot);
+  if (!vu) {
+    // La place qu'il prendra (les mêmes planches, vides) : la page ne saute pas quand il se dessine.
+    const cols = Math.max(1, Number(m.cols) || 1), rows = Math.max(1, Number(m.rows) || 1);
+    return (
+      <article ref={ref} className="et-meuble" data-et-meuble={m.id} data-et-loin="" data-et-large={cols > 6 ? '' : undefined}>
+        <header className="et-tete"><h2 className="et-nom">{m.name}</h2></header>
+        <div className="et-defile" data-et-large={cols > 6 ? '' : undefined}><div className="et-planches">
+          {Array.from({ length: rows }, (_, r) => <div key={r} className="et-etage et-etage-loin" style={{ '--et-cols': cols }} aria-hidden="true"/>)}
+        </div></div>
+      </article>);
+  }
         const cols = Math.max(1, Number(m.cols) || 1), rows = Math.max(1, Number(m.rows) || 1);
         const c = s.compteMeuble(m);
         const etages = [];
@@ -766,10 +805,7 @@ function Etagere({ s, statut }) {
               {portant ? <span className="et-socle" data-et-socle="" aria-hidden="true"/> : null}
             </div></div>
           </article>);
-      })}
-    </section>
-  );
-}
+});
 
 // La rangée de statuts : un nombre par statut (les mêmes lignes que la liste), un toucher filtre l'étagère et la liste.
 // (14 déc., simplifier — Julien : « vraiment tout le nécessaire ») Un filtre à 0 n'est pas posé (sauf celui qu'il a choisi) ; quand
@@ -980,7 +1016,7 @@ export default function StockV2({ s }) {
       </div>
 
       {!chercheVide ? (
-        <div className="sm-bloc" data-stock-resultats={s.resultats.length}>
+        <div className="sm-bloc" data-stock-resultats={s.resultats.length} data-stock-q={s.qRendu == null ? undefined : s.qRendu}>
           {un ? <Groupe><div className="sm-carte-pad"><Reponse s={s} f={un} onVoir={() => voir(un)} onDeplacer={() => lancer([s.cleDe(un)], true)} onRanger={() => rangerA(s.cleDe(un))}/></div></Groupe> : null}
           {!un && s.resultats.length === 0 ? <p className="sm-sans" data-stock-rien="">{s.qEstNum ? tr('sr.cherche.rienNum', { num: s.q.trim() }) : tr('sr.cherche.rien', { q: s.q.trim() })}</p> : null}
           {!un && s.resultats.length === 0 && voisinV2 ? <p className="sm-sans" data-stock-voisin={voisinV2}>{tr('v4st.voisin.ligne', { a: s.q.trim().toUpperCase(), b: voisinV2 })} <Bouton variante="texte" attrs={{ 'data-stock-voisin-voir': voisinV2 }} onClick={() => s.setQ(voisinV2)}>{tr('v4st.voisin.voir', { n: voisinV2 })}</Bouton></p> : null}

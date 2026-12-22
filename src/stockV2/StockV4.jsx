@@ -367,7 +367,7 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
     const voisin = s.q.trim() && !s.resultats.length ? numeroVoisin(s.q, (k) => !!s.ficheDe(k)) : null;
     const reste = s.resultats.length - L.length;
     return (
-      <section className="v4st" data-v4st-vue="chercher" data-v4st-resultats={String(s.resultats.length)}>
+      <section className="v4st" data-v4st-vue="chercher" data-v4st-resultats={String(s.resultats.length)} data-v4st-q={s.qRendu == null ? undefined : s.qRendu}>
         <form className="v4st-champ" role="search" onSubmit={(e) => { e.preventDefault(); const un = exact.length === 1 ? exact[0] : (s.resultats.length === 1 ? s.resultats[0] : null); if (un) montrerPaire(un); }}>
           <IconeV3 nom="loupe" taille={17}/>
           <input autoFocus type="search" enterKeyHint="search" autoComplete="off" value={s.q} onChange={(e) => s.setQ(e.target.value)} placeholder={tr('v4st.chercher')} aria-label={tr('v4st.chercher')} data-v4st-cherche=""/>
