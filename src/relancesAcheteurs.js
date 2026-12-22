@@ -48,7 +48,9 @@ const RL_MOTIFS = ['livre', 'relais', 'offre', 'merci', 'avis', 'dispo'];
 const RL_UNIQUES = ['offre', 'merci', 'avis', 'dispo'];
 const RL_REGLES_DEFAUT = { livre: true, relais: true, offre: true, merci: false, avis: false, dispo: false };
 // Le délai de chaque règle unique : unité, bornes, défaut (l'offre : 24 h après l'offre ou son acceptation).
-const RL_DELAIS = { offre: { u: 'h', min: 1, max: 168, d: 24 }, merci: { u: 'h', min: 0, max: 72, d: 1 }, avis: { u: 'h', min: 0, max: 72, d: 2 }, dispo: { u: 'min', min: 1, max: 240, d: 10 } };
+// (21 déc., Julien : « une vente où on a accepté l'offre… quelques heures, au moins 12 heures ») : l'offre acceptée pas payée
+// part au plus tôt 12 h après l'acceptation (12 h par défaut, 7 jours au plus) ; un ancien réglage sous 12 h revient au défaut.
+const RL_DELAIS = { offre: { u: 'h', min: 12, max: 168, d: 12 }, merci: { u: 'h', min: 0, max: 72, d: 1 }, avis: { u: 'h', min: 0, max: 72, d: 2 }, dispo: { u: 'min', min: 1, max: 240, d: 10 } };
 const RL_UNITE_MS = { h: 3600000, min: 60000 };
 const RL_RECENT_MS = 30 * 864e5;    // une règle unique ne regarde jamais plus loin que 30 jours
 const RL_LANGUES = ['fr', 'en', 'es', 'it', 'de'];
@@ -213,7 +215,10 @@ function rlReglage(r) {
   }
   for (const m of RL_UNIQUES) delais[m] = ent(d0[m], RL_DELAIS[m].min, RL_DELAIS[m].max, RL_DELAIS[m].d);
   const actif = RL_MOTIFS.some((m) => regles[m] && auto[m]);
-  return { actif, livreJours: ent(o.livreJours, 1, 14, 2), relaisJours: ent(o.relaisJours, 1, 14, 3), deuxieme: o.deuxieme === true, regles, auto, delais, allumeLe, modeles: o.modeles && typeof o.modeles === 'object' ? o.modeles : {} };
+  // (21 déc.) les CONDITIONS de l'offre acceptée pas payée : la note minimale de l'acheteur (en dixièmes d'étoile, 0 = aucune ;
+  // une note pas lue avec une condition posée ⇒ jamais) et « pas sur un compte précieux » (oui par défaut).
+  return { actif, livreJours: ent(o.livreJours, 1, 14, 2), relaisJours: ent(o.relaisJours, 1, 14, 3), deuxieme: o.deuxieme === true, regles, auto, delais, allumeLe, modeles: o.modeles && typeof o.modeles === 'object' ? o.modeles : {},
+    offreNoteMin: ent(o.offreNoteMin, 0, 50, 0), offrePrecieux: o.offrePrecieux !== false };
 }
 // Le délai d'une règle, en millisecondes.
 function rlDelaiMs(R, motif) {
@@ -249,6 +254,8 @@ function rlEligible({ etat, reglage, envois, maintenant } = {}) {
     if (t - e.depuis < sMs) return res(false, 'trop-tot', { quand: e.depuis + sMs });
     // « Pas acheté », « toujours en ligne » : PROUVÉ par une lecture faite APRÈS le délai (jamais devinée).
     if (e.motif === 'offre' && !(Number(e.relu) >= e.depuis + sMs)) return res(false, 'relire');
+    // (21 déc.) SA note minimale : la note LUE de l'acheteur (0 à 5) ; pas lue ⇒ jamais (« pas su » ne vaut pas « oui »).
+    if (e.motif === 'offre' && R.offreNoteMin > 0) { const n = Number(e.note); if (e.note == null || e.note === '' || !Number.isFinite(n)) return res(false, 'note-pas-su'); if (n * 10 < R.offreNoteMin) return res(false, 'note-basse'); }
     if (e.motif === 'merci' && e.facture !== false) return res(false, e.facture === true ? 'facture' : 'facture-pas-su');
     return res(true, '', { rang: 1 });
   }
@@ -272,7 +279,8 @@ function rlEligible({ etat, reglage, envois, maintenant } = {}) {
 // (status 10 en attente · 20 acceptée · 30 refusée · 40 annulée, `current`) ; la transaction de la conversation est à 1
 // tant que rien n'est acheté (230 = payée, 500 = close).
 // `c` = { msgs, opp, moi, txStatus, cap (heure de la lecture du fil, ms), vendue (true | false | null), article
-// ('en_vente' | 'vendue' | 'reservee' | … | 'pas_su'), statut } → { motif: 'offre' | null, depuis, relu, cle, prix, sorte, raison }.
+// ('en_vente' | 'vendue' | 'reservee' | … | 'pas_su'), statut, vuAcc (21 déc. : 1re lecture du fil montrant l'offre acceptée, ms) }
+// → { motif: 'offre' | null, depuis, relu, cle, prix, sorte, raison }.
 function rlEtatOffre(c) {
   const x = c && typeof c === 'object' ? c : {};
   const out = { motif: null, depuis: null, relu: null, cle: '', prix: null, sorte: '', raison: '' };
@@ -293,7 +301,11 @@ function rlEtatOffre(c) {
     out.sorte = 'vendeur';
   } else return fin('pas-su');
   const tAcc = out.sorte === 'acceptee' ? rlTs(e.status_updated_at_ts != null ? e.status_updated_at_ts : e.accepted_at_ts) : null;
-  out.depuis = tAcc != null ? tAcc : rlQuand(m);
+  // (21 déc.) L'OFFRE ACCEPTÉE se compte depuis l'ACCEPTATION, jamais depuis l'offre (plus ancienne : la relance partirait trop
+  // tôt). L'heure lue de l'acceptation, sinon la PREMIÈRE lecture du fil qui la montre acceptée (`vuAcc` : l'acceptation est
+  // forcément d'avant, le délai compté de là n'est jamais trop court) ; ni l'une ni l'autre ⇒ on attend, rien ne part.
+  if (out.sorte === 'acceptee') { const va = rlTs(x.vuAcc); out.depuis = tAcc != null ? tAcc : va; out.preuveAcc = tAcc != null ? 'lue' : va != null ? 'vue' : ''; if (out.depuis == null) return fin('acceptation-pas-sure'); }
+  else out.depuis = rlQuand(m);
   if (out.depuis == null) return fin('depuis-pas-su');
   out.cle = /^[1-9]\d{0,19}$/.test(String(m.id == null ? '' : m.id)) ? 'm' + m.id : '';
   if (!out.cle) return fin('pas-su');
@@ -400,14 +412,14 @@ function rlTexte({ modeles, motif, langue, vars, derniere, hasard } = {}) {
   const { versions } = rlVersions(modeles, motif, L);
   const V = vars && typeof vars === 'object' ? vars : {};
   const su = (k) => typeof V[k] === 'string' && V[k].trim() !== '';
-  const possibles = versions.map((x, i) => ({ x, n: i + 1 })).filter(({ x }) => !/\{date_limite\}/.test(x) || su('date_limite')).filter(({ x }) => !/\{article\}/.test(x) || su('article'));
+  const possibles = versions.map((x, i) => ({ x, n: i + 1 })).filter(({ x }) => !/\{date_limite\}/.test(x) || su('date_limite')).filter(({ x }) => !/\{article\}/.test(x) || su('article')).filter(({ x }) => !/\{prix\}/.test(x) || su('prix'));
   if (!possibles.length) return { texte: null, raison: 'variable-pas-sue' };
   const h = typeof hasard === 'function' ? hasard : Math.random;
   const autres = possibles.length > 1 ? possibles.filter((p) => p.n !== Number(derniere)) : possibles;
   const p = autres[Math.min(autres.length - 1, Math.floor(h() * autres.length))];
   let s = p.x;
   s = s.replace(/\{pseudo\}/g, su('pseudo') ? V.pseudo.trim() : '').replace(/\{article\}/g, su('article') ? V.article.trim() : '')
-    .replace(/\{point\}/g, su('point') ? ' ' + V.point.trim() : '').replace(/\{date_limite\}/g, su('date_limite') ? V.date_limite.trim() : '');
+    .replace(/\{prix\}/g, su('prix') ? V.prix.trim() : '').replace(/\{point\}/g, su('point') ? ' ' + V.point.trim() : '').replace(/\{date_limite\}/g, su('date_limite') ? V.date_limite.trim() : '');
   s = s.replace(/\s+([,.])/g, '$1').replace(/^(Bonjour|Coucou|Hi|Hello|Hola|Ciao|Hallo)\s*,/i, '$1,').replace(/\s{2,}/g, ' ').trim().slice(0, RL_TEXTE_MAX);
   return s ? { texte: s, n: p.n, langue: L } : { texte: null, raison: 'vide' };
 }

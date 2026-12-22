@@ -23,6 +23,12 @@ export default {
   "av3.donneesDu.pourquoi": "Pourquoi « données du {date} » ?",
   "av3.toutVaBien": "Ouvrir « Tout va bien ? »",
   "av3.chercher": "Achat, N°, code",
+  "av3.origineKops": "Seulement Kops",
+  "av3.viaVtools": "via V-Tools",
+  "av3.nouveau": "Nouveau",
+  "av3.nouveauxN": {"one": "{n} nouvel achat", "other": "{n} nouveaux achats"},
+  "av3.lecture.enCours": "Chargement en cours · {n} achats lus pour l’instant",
+  "av3.lecture.partielle": {"one": "Liste incomplète · {lus} achats lus, {n} compte pas encore lu", "other": "Liste incomplète · {lus} achats lus, {n} comptes pas encore lus"},
   "av3.jusquau": "Jusqu’au {date}",
   "av3.dispoJusquau": "Disponible jusqu’au {date}",   // (20 déc. soir) un colis à retirer : SA date limite LUE (e-mail / transporteur), jamais estimée
   "av3.limitePasSue": "Date limite pas sue",   // aucune date limite lue : ni anneau ni date inventée
@@ -144,6 +150,9 @@ export default {
   "a3.o.termines": "Terminés",
   "a3.o.auPoint": "Au point d’après Vinted · {n}",
   "a3.o.confirmerN": "Reçus, pas encore validés · {n}",
+  "a3.o.probablesN": {"one": "Sûrement finalisé par Vinted · {n}", "other": "Sûrement finalisés par Vinted · {n}"},
+  "a3.o.probablesLu": "Liste lue le {date} · ouvre tes achats sur Vinted pour relire",
+  "a3.o.probablesPasLu": "Liste pas encore relue · ouvre tes achats sur Vinted",
   "a3.o.aVerifierN": "À vérifier · {n}",
   "a3.o.rienRetirer": "Rien à retirer.",
   "a3.o.rienRoute": "Aucun colis en route.",
@@ -194,6 +203,7 @@ export default {
   "av3.tete.titre": {"one": "{n} colis à retirer", "other": "{n} colis à retirer"},
   "av3.tete.points": {"one": "{n} point", "other": "{n} points"},
   "av3.tete.presse": "Le plus pressé : {point}",
+  "av3.tete.presseLib": "Le plus pressé",   // (21 déc., achats-design) la tête d’Achats en une rangée : le libellé, puis le point
   "av3.tete.codes": "Codes",
   "av3.tete.agence": "Gardé en agence Chronopost, pas à ton point relais",
   "av3.tete.jours": "dans {n} j",

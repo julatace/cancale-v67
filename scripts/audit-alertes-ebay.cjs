@@ -106,6 +106,8 @@ global.fetch = async (u0, o = {}) => {
     }
     return rep(200, {});
   }
+  // (22 déc., train ext 11) `vrm_acces` rend sa VRAIE forme (migration 027) : la porte de l'offre (ext-offres) lit `acces` booléen.
+  if (u.includes('/rest/v1/rpc/vrm_acces') && !u.includes('/rest/v1/rpc/vrm_acces_')) return rep(200, { obligatoire: false, proprietaire: false, acces: true, lecture: true });
   if (u.includes('/rest/v1/rpc/')) return rep(200, u.includes('vrm_acces') ? true : []);
   if (!u.includes('/rest/v1/app_data')) return rep(404, {});
   const url = new URL(u), q = url.searchParams;

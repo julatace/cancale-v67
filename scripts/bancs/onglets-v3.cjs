@@ -291,10 +291,16 @@ function juger({ W, sombre, onglet }) {
     if (cap) { ecart('capsule : haut', cap.getBoundingClientRect().height, 40, 0.6); const c = cap.querySelector('[aria-checked="true"]'); if (c) ecart('capsule : choix', c.getBoundingClientRect().height, 32, 0.6); }
     for (const [sel, ray, quoi] of [['.n-v3-heros', 22, 'héros'], ['.n-v3-tuiles:not(.av3-tuiles):not(.n-cases4) .n-v3-tuile', 22, 'tuile'], ['.av3-tuiles:not(.vq-une-ligne) .n-v3-tuile, .n-cases4:not(.vq-une-ligne) .n-v3-tuile', 20, 'case d’Achats ou de Ventes'], ['.n-cases4.vq-une-ligne:not(.av3-tuiles) .n-v3-tuile', 22, 'pilule de statut (13 déc., une ligne)'], ['.av3-tel .av3-tuiles.vq-une-ligne .n-v3-tuile', 24, 'case d’Achats au téléphone (13 déc., Julien : « des boutons plus petits pour que tout rentre » ; 17 déc. : ronde comme les pilules de Ventes)'], ['.n-v3-liste', 22, 'liste groupée'], ['.n-v3-alerte', 22, 'alerte']   /* (18 déc., train #2226, approuvé par le coordinateur) la v4 de src/natif/v4.css : « une rangée carte (rayon 22), sans contour » ; 14 était la v3 */]) {
       const e = [...main.querySelectorAll(sel)].find(vis); if (!e) continue;
-      ecart(quoi + ' : rayon', parseFloat(getComputedStyle(e).borderTopLeftRadius), ray, 0.1);
+      // (21 déc., niveau Revolut — Julien : « c'est ça exactement… c'est carré ») Ventes : les groupes de rangées au rayon 12
+      // (src/natif/revolut.css, --rv-r-case) ; ailleurs la v4 (22).
+      const rayon = quoi === 'liste groupée' && main.matches('[data-ecran="ventes"]') ? 12 : ray;
+      ecart(quoi + ' : rayon', parseFloat(getComputedStyle(e).borderTopLeftRadius), rayon, 0.1);
       const cse = getComputedStyle(e); if (parseFloat(cse.borderTopWidth) > 0 && !/^rgba\(0, 0, 0, 0\)$|transparent/.test(cse.borderTopColor)) out.geo.push(quoi + ' : bordure ' + cse.borderTopColor + ' (la v4 n’en a aucune)');
     }
-    const ligne = [...main.querySelectorAll('.n-v3-liste .n-v3-vignette')].find(vis);
+    // (22 déc., train ext 11 — achats-design) LA CARTE DE RETRAIT d'Achats (`.av3-carte-retrait` : photo 72, talon, anneau « comme
+    // Kops », décision de Julien du 21 déc.) n'est plus une rangée de liste : sa géométrie est jugée par le banc achats-design (P4…).
+    // Les rangées de liste ordinaires restent jugées ici, à la v4.
+    const ligne = [...main.querySelectorAll('.n-v3-liste .n-v3-ligne:not(.av3-carte-retrait) .n-v3-vignette')].find(vis);
     if (ligne) { const r = ligne.getBoundingClientRect(); ecart('vignette : côté', r.width, 56, 0.6);   // (18 déc., train #2226) #2216 plus-vivant : photos des listes 56 (`--n-v3-photo-liste`), la rangée suit (+6) // (13 déc., Julien, capture de Kops) une vente porte sa LIGNE DU TRANSPORT (logo + transporteur · point relais) : 76 + 32.
       const lg = ligne.closest('.n-v3-ligne');
       // (20 déc., train 4) Un titre sur DEUX lignes (« Veste en jean / brut » à côté du code de retrait, jamais coupé en « … ») : la

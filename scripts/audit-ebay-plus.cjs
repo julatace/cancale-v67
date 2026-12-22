@@ -154,6 +154,9 @@ global.fetch = async (url, opts = {}) => {
     }
     return rep({}, 404);
   }
+  // (22 déc., train ext 11) `vrm_acces` rend sa VRAIE forme (migration 027 : un objet { obligatoire, proprietaire, acces, lecture }), pas `true` :
+  // depuis les offres finales, un accès qui n'a pas cette forme vaut « pas su » (503) — la production rend l'objet.
+  if (u.includes('/rest/v1/rpc/vrm_acces') && !u.includes('/rest/v1/rpc/vrm_acces_')) return new Response(JSON.stringify({ obligatoire: false, proprietaire: false, acces: true, lecture: true }), { status: 200 });
   if (u.includes('/rest/v1/rpc/')) return rep(true);
   if (u.includes('/rest/v1/app_data')) {
     const q = decodeURIComponent(u);

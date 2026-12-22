@@ -41,6 +41,10 @@ import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel s
 // La route passe `pousser(notif, proprio)`, qui ouvre le contexte du vendeur.
 
 export const SIGNALEMENTS_PAR_HEURE = 5;
+// (22 déc., securite-rls-22dec) ET 10 par jour au plus (UTC) : 5 par heure laissait 120 signalements par jour à un seul
+// compte (une ligne rangée et une notification sur le téléphone du propriétaire à chacun). Compté en base, par les ids
+// du jour de CE vendeur (`signalement_AAAAMMJJHH_<uid>_k`) ; pas su compter ⇒ rien n'est rangé (503), jamais « permis ».
+export const SIGNALEMENTS_PAR_JOUR = 10;
 export const REGROUPER_AU_DELA = 3;
 // (8 nov., « Signaler un problème » enrichi) les 50 dernières erreurs de CET
 // appareil (src/plantages.js, `erreursRecentes`), pas seulement 5 plantages.
@@ -305,6 +309,13 @@ export async function envoyerSignalement({ utilisateur, corps, env = process.env
   const data = { ...s, de: String(utilisateur.id), at, traite: false, resume: resumeDe(s) };
   const reponse = adresseReponse(corps, utilisateur);
   if (reponse) data.repondre = reponse;
+  const jour = new Date(maintenant).toISOString().slice(0, 10).replace(/-/g, '');
+  const duJour = await lire(env, fetcher, `app_data?owner=eq.${proprio}&id=like.${PREFIXE}${jour}*_${String(utilisateur.id).replace(/-/g, '').slice(0, 12)}_*&select=id&limit=${SIGNALEMENTS_PAR_JOUR + 1}`);
+  if (duJour === null) return { code: 503, corps: { ok: false, raison: 'base' } };
+  if (duJour.length >= SIGNALEMENTS_PAR_JOUR) {
+    const demain = new Date(maintenant); demain.setUTCHours(24, 0, 0, 0);
+    return { code: 429, corps: { ok: false, raison: 'jour', max: SIGNALEMENTS_PAR_JOUR, reessayerDans: Math.ceil((demain.getTime() - maintenant) / 60000) } };
+  }
   const id = await reserver({ env, fetcher, proprio, uid: utilisateur.id, t: maintenant, data });
   if (id === null) return { code: 503, corps: { ok: false, raison: 'base' } };
   if (id === 'plein') return { code: 429, corps: { ok: false, raison: 'trop', max: SIGNALEMENTS_PAR_HEURE, reessayerDans: 60 - new Date(maintenant).getUTCMinutes() } };
@@ -519,6 +530,7 @@ export async function posterSignalement(signalement, { entetes = {}, fetcher = (
 }
 export const PHRASES_REFUS = {
   trop: (m) => `Pas envoyé : 5 signalements par heure au plus.${m ? ` Réessaie dans ${m} min.` : ''}`,
+  jour: (m) => `Pas envoyé : 10 signalements par jour au plus.${m ? ` Réessaie dans ${m >= 90 ? Math.round(m / 60) + ' h' : m + ' min'}.` : ''}`,
   session: () => 'Pas envoyé : connecte-toi à VRM, puis réessaie.',
   texte: () => 'Pas envoyé : écris en quelques mots ce qui ne va pas.',
   reseau: () => 'Pas envoyé : pas de connexion. Ton texte est gardé, réessaie.',

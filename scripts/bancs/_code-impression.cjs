@@ -13,7 +13,14 @@ const lireRegle = (f) => { const p = path.join(RACINE, 'src', 'impression', f); 
 // (16 nov., lot tampons-parametres) + src/impression/tampons.js (LE réglage des tampons) et les noms sous lesquels
 // App.jsx l'importe (`CIBLES as CIBLES_TAMPON`).
 // (17 nov.) + src/impression/retoursLot.js : le cartouche RETOUR (lot impression-retours) lit `motsTamponRetour`.
-const regles = () => { const t = lireRegle('tampons.js'); return [lireRegle('thermique.js'), lireRegle('bordereauExemple.js'), lireRegle('retoursLot.js'), 'if (typeof globalThis.tr === "undefined") globalThis.tr = null;   // les mots du RETOUR en français (`motsTamponRetour`, sans `tr`)', t, t ? 'const CIBLES_TAMPON = CIBLES;' : ''].join('\n'); };
+// (22 déc., train ext 11 — offres finales) `poserBordereau` demande à src/abonnement/numerosOffre.js ce que le tampon porte
+// (`numeroDuTampon`, le VRAI module sans son import) ; le plan de la page de banc n'est pas connu (`reglePlanCourante` ⇒ null,
+// la règle dit alors « N° de VRM permis ») et aucun N° n'est écrit dans un titre (`lireNumeroEcrit` ⇒ « absent »).
+const numerosOffre = () => { const p = path.join(RACINE, 'src', 'abonnement', 'numerosOffre.js'); if (!fs.existsSync(p)) return '';
+  return sansExport(fs.readFileSync(p, 'utf8')).replace(/^import [^\n]*\n/gm, '')
+    + '\nif (typeof globalThis.reglePlanCourante === "undefined") globalThis.reglePlanCourante = () => null;'
+    + '\nif (typeof globalThis.lireNumeroEcrit === "undefined") globalThis.lireNumeroEcrit = () => ({ etat: "absent" });\n'; };
+const regles = () => { const t = lireRegle('tampons.js'); return [numerosOffre(), lireRegle('thermique.js'), lireRegle('bordereauExemple.js'), lireRegle('retoursLot.js'), 'if (typeof globalThis.tr === "undefined") globalThis.tr = null;   // les mots du RETOUR en français (`motsTamponRetour`, sans `tr`)', t, t ? 'const CIBLES_TAMPON = CIBLES;' : ''].join('\n'); };
 function impression(APP) {
   // (La fin : le bloc `poserBordereau` entier — le repère `⟦→ ecrans/…⟧` qui le suit est
   // remplacé par l'écran lui-même quand `_source-app.cjs` recolle App.jsx.)
