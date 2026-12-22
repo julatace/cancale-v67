@@ -64,8 +64,13 @@ import { lireVitesse } from '../vitesseEnvoi.js';
 // journal des republications, les départs publiés (`vrm_vitesse_envoi`) et « Relier » (`RELIER_VENTES.de`, la feuille de Ventes).
 const MesChiffresPage = lazySur(() => import('../natif/ecrans/StatsVendeur.jsx'));
 const SITE_RELIER = { Vinted: 'vinted', Leboncoin: 'leboncoin', eBay: 'ebay', Vestiaire: 'vestiaire' };
-function MesChiffresOuvert({ onFermer, R, liveStats, onGo }) {
+function MesChiffresOuvert({ onFermer, R, liveStats, onGo, panelOff = null }) {
   const [obj, poser, brut] = useObjectifMois();
+  // (22 déc., Mes automatismes) Les comptes hors totaux ne comptent pas : LE prédicat des totaux de Statistiques (Vinted) et
+  // celui des comptes exclus des autres sites (`excluAutre`, Vestiaire) — aucun second choix.
+  const ecarteV = useCompteEcarte(panelOff);
+  const excluAutreMc = useExcluAutre();
+  const ecarteAuto = React.useCallback((site, compte) => (site === 'Vinted' ? !!ecarteV(String(compte)) : site === 'Vestiaire' ? !!(excluAutreMc && excluAutreMc('vestiaire', { compte })) : false), [ecarteV, excluAutreMc]);
   const liveCoque = React.useContext(LiveStatsCarte);
   const sources = useSourcesCarte(liveStats || liveCoque);
   const owner = (AUTH.user && AUTH.user.id) || '';
@@ -73,20 +78,20 @@ function MesChiffresOuvert({ onFermer, R, liveStats, onGo }) {
   const vitesse = React.useMemo(() => lireVitesse(owner), [owner]);
   const x = obj ? valeurObjectif(obj, sources, REGLES_CARTE) : null;
   const objectif = React.useMemo(() => ({ obj, poser, brut, x }), [obj, poser, brut, x]);
-  const outils = React.useMemo(() => ({ lireTout, owner, repub,
+  const outils = React.useMemo(() => ({ lireTout, owner, repub, ecarte: ecarteAuto,
     // « Relier » : la feuille de liaison de Ventes sur CETTE vente (par son identité) ; sans elle, la saisie des prix d'achat.
     relier: (a) => {
       let r = null;
       try { r = typeof RELIER_VENTES.de === 'function' ? RELIER_VENTES.de(a.plateforme === 'Vinted' ? a.id : { site: SITE_RELIER[a.plateforme] || '', id: a.id, num: a.numero || '', titre: a.titre || '' }) : null; } catch (_) { r = null; }
       if (r && typeof r.ouvrir === 'function') return r.ouvrir;
       return () => { onFermer(); DEMANDE_SAISIE_PRIX.on = true; if (onGo) onGo('vinted_annonces'); };
-    } }), [owner, repub, onFermer, onGo]);
+    } }), [owner, repub, ecarteAuto, onFermer, onGo]);
   return <MesChiffresPage ouverte onFermer={onFermer} lignes={R.lignes} releve={R.releve} extras={R.extras} stock={R.stock} benef={R.benef}
     objectif={objectif} vitesse={vitesse} outils={outils} onGo={onGo}/>;
 }
-function MesChiffresPorte({ ouvert, onFermer, R, liveStats, onGo }) {
+function MesChiffresPorte({ ouvert, onFermer, R, liveStats, onGo, panelOff = null }) {
   if (!ouvert) return null;
-  return <React.Suspense fallback={null}><MesChiffresOuvert onFermer={onFermer} R={R} liveStats={liveStats} onGo={onGo}/></React.Suspense>;
+  return <React.Suspense fallback={null}><MesChiffresOuvert onFermer={onFermer} R={R} liveStats={liveStats} onGo={onGo} panelOff={panelOff}/></React.Suspense>;
 }
 import MeilleuresSources from "../MeilleuresSources.jsx";
 import MargePlateforme from "../MargePlateforme.jsx";   // (10 nov., lot I) marge par plateforme — un bloc isolé
@@ -1976,7 +1981,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   const [mesChiffres, setMesChiffres] = React.useState(false);
   const fermerMesChiffres = React.useCallback(() => setMesChiffres(false), []);
   const RMC = { releve, stock, benef, extras: extrasLu, lignes };
-  const porteMesChiffres = <MesChiffresPorte ouvert={mesChiffres} onFermer={fermerMesChiffres} R={RMC} liveStats={liveStats} onGo={onGo}/>;
+  const porteMesChiffres = <MesChiffresPorte ouvert={mesChiffres} onFermer={fermerMesChiffres} R={RMC} liveStats={liveStats} onGo={onGo} panelOff={panelOff}/>;
   // (22 nov., chasse P2-5) « Je lis les dates de mise en ligne… » finit : sans réponse après 10 s ⇒ pas su (« n'ont pas pu être lues »).
   const extras = useLectureBornee(extrasLu);
   const { ventes: ventesCoque } = useVentesCoque();
