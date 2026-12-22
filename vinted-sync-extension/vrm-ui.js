@@ -3132,6 +3132,7 @@
     of_gratuit: { fr: "Gratuit", en: "Free", es: "Gratis", it: "Gratis", de: "Kostenlos" },
     of_extension: { fr: "Extension", en: "Extension", es: "Extensión", it: "Estensione", de: "Erweiterung" },
     of_pro: { fr: "Tout VRM", en: "All of VRM", es: "Todo VRM", it: "Tutto VRM", de: "VRM komplett" },
+    of_illimite: { fr: "Illimité", en: "Unlimited", es: "Ilimitado", it: "Illimitato", de: "Unbegrenzt" },
     of_changer: { fr: "Changer", en: "Change", es: "Cambiar", it: "Cambia", de: "Ändern" },
     of_libre: { fr: "Pas de limite pour l’instant", en: "No limit for now", es: "Sin límite por ahora", it: "Nessun limite per ora", de: "Vorerst ohne Limit" },
     of_passer_ext: { fr: "Passer à Extension", en: "Upgrade to Extension", es: "Pasar a Extensión", it: "Passa a Estensione", de: "Zu Erweiterung wechseln" },
