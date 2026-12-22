@@ -1,5 +1,6 @@
 // it · (22 déc. 2026) « Ton premier résultat » de Bien démarrer, avant l'offre — src/parcoursNouveau/Demarrage.jsx, src/premierResultat/regle.js.
 export default {
+  "pn.court.resultat": "Risultato",
   "prr.titre": "Il tuo primo risultato",
   "prr.phrase": "Letto sul tuo Vinted, proprio ora.",
   "prr.attend": "Aspetto la tua prima lettura",
