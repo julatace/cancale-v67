@@ -1257,6 +1257,7 @@ const ParcoursArrivee = aLaDemandeFeuille(() => import('./ParcoursArrivee.jsx').
 const CarteParcours = aLaDemandeDiscret(() => import('./ParcoursArrivee.jsx').then((m) => ({ default: m.CarteParcours })));
 // (14 nov.) L'accueil des nouveaux : bilan, premier colis, « Nouveau », langue, notifications (src/accueilNouveaux/).
 import { CLE_ECRANS_VUS, poserStockageEcransVus, ecranNouveau, badgeAvecNouveau, abonnerEcransVus } from "./ecransVus.js";
+import { CLE_CAPTES_VUS } from "./vu/nouveaute.js"; import { brancherNouveautes, DiodeNouveaux, MarqueNouveau } from "./vu/Nouveaute.jsx";   // (21 déc.) « Nouveau » : tout ce qui est capté, en surbrillance tant qu'il n'est pas vu
 import { CLE_BILAN_MINUTE } from "./clesDemarrage.js";
 import { CLE_PREMIER_COLIS, EVT_BORDEREAU_IMPRIME, bordereauxDejaImprimes } from "./premierColis.js";
 import { CLE_PREMIERE_VENTE_EBAY, premiereVenteEbay, marqueurPremiereVente } from "./ebay/premiereVente.js";   // (9 déc.) la première vente eBay, fêtée UNE fois
@@ -4850,6 +4851,7 @@ const SYNC_KEYS = [
   // le premier colis accompagné vu (src/premierColis.js), la réponse à la question des
   // notifications (src/notifsBonMoment.js).
   CLE_ECRANS_VUS, CLE_BILAN_MINUTE, CLE_PREMIER_COLIS, CLE_NOTIFS_DEMANDE,
+  CLE_CAPTES_VUS,   // (21 déc., src/vu/nouveaute.js) ce qu'il a VU de ce qui est capté : vu sur un appareil, éteint partout
   CLE_PREMIERE_VENTE_EBAY,   // (9 déc.) la première vente eBay déjà fêtée (une fois, tous appareils)
   // (28 oct., 5.252) Les brouillons qu'il a retirés de la liste (« plus sur Vinted »).
   'vrm_brouillons_ecartes',
@@ -6951,7 +6953,8 @@ if (typeof document !== 'undefined') {
 // encore envoyé », gardé sur l'appareil (la file d'envoi le renverra).
 // ⚠️ Jamais pour un geste qui part chez un tiers (Vinted, eBay, Leboncoin,
 // Vestiaire, e-mail, facture) : il garde sa confirmation.
-brancherOutilsAccueil({ load, save });   // (17 déc.) l'ordre des sites choisi à la main est un réglage synchronisé — posé HORS du bloc des sauvegardes différées (`let _saveTimers` → « ANNULER » PARTOUT), que scripts/tests/isolation-comptes.test.mjs exécute tel quel
+brancherOutilsAccueil({ load, save });
+brancherNouveautes({ load, save, onCloudReady });   // (21 déc.) « Nouveau » (src/vu/Nouveaute.jsx), amorcé quand le nuage est lu   // (17 déc.) l'ordre des sites choisi à la main est un réglage synchronisé — posé HORS du bloc des sauvegardes différées (`let _saveTimers` → « ANNULER » PARTOUT), que scripts/tests/isolation-comptes.test.mjs exécute tel quel
 const _gestes = creerGestes();
 const _ecrivainVrm = creerEcrivainLocal({
   // (1er déc., relier-achats-enregistre) Une sauvegarde EN ATTENTE de la clé (500 ms) est la valeur courante : le geste part
@@ -17064,7 +17067,7 @@ function MicDictee({ onText, onDirect, onErreur, titre = 'Dicter', nu = false, c
 // SES gestes (ceux qui existaient), et décide lui-même ce que la fiche dit —
 // toujours par identité (§5), sinon « Pas reliée ». Un site qui ne permet pas
 // de répondre depuis VRM pose `PiedSansEnvoi` : il le dit, il ne fait pas semblant.
-function LigneConv({ actif, onClick, attrs, style, ariaLabel, photo, nom, sensible = false, compte, quand, couleurHeure, titre, num, etat, extrait, couleurExtrait, toi = false, apres = null, point = null, attrsExtrait }) {
+function LigneConv({ actif, onClick, attrs, style, ariaLabel, photo, nom, sensible = false, compte, quand, couleurHeure, titre, num, etat, extrait, couleurExtrait, toi = false, apres = null, point = null, attrsExtrait, nouveau = null }) {   // (21 déc.) `nouveau` : { genre, id, t } ⇒ « Nouveau » (src/vu/Nouveaute.jsx)
   const morceaux = [titre || null, num ? `N°${num}` : null].filter(Boolean);
   return (
     <button className={actif ? 'vrm-inbox-row is-current' : 'vrm-inbox-row'} type="button" {...(attrs || {})} aria-label={ariaLabel} onClick={onClick} style={style}>
@@ -17073,6 +17076,7 @@ function LigneConv({ actif, onClick, attrs, style, ariaLabel, photo, nom, sensib
       </span>
       <span className="vrm-msg-body">
         <span className="vrm-msg-l1">
+          {nouveau ? <MarqueNouveau {...nouveau}/> : null}
           <span className="vrm-msg-name" title={sensible ? undefined : (typeof nom === 'string' ? nom : undefined)}>{sensible ? <span className="vrm-sensible" data-stream-type="acheteur">{nom}</span> : nom}</span>
           <time className="vrm-msg-time" dateTime={quand ? new Date(quand).toISOString() : undefined} title={quand ? new Date(quand).toLocaleString(localeCourante(),{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}) : undefined} style={{color:couleurHeure||C.muted}}>{quand ? heureListe(quand) : ''}</time>
         </span>
@@ -18668,9 +18672,12 @@ function BadgeNav({ t, badges, place }) {
   // (11 nov., lot accessibilité) Le chiffre est DESSINÉ (aria-hidden) et son sens est lu à
   // part (« · 3 à faire ») : un `aria-label` sur un <span> sans rôle n'est pas lu, et le
   // chiffre nu collé au libellé donnait « Annonces3 ».
-  if (typeof v === 'number' && v > 0) return <>{' '}<span className={'vrm-nav-badge vrm-nav-badge-n vrm-nav-badge-' + place} data-badge-nav={k} data-badge-n={String(v)} aria-hidden="true">{v > 99 ? '99+' : v}</span><span className="vrm-sr-seul"> · {v} à faire</span></>;
+  // (21 déc., src/vu/Nouveaute.jsx) les nouveautés captées pas encore vues : une diode et leur nombre ; dans la barre du bas, seulement
+  // quand aucun autre badge n'y est déjà (la place est petite), et jamais le même nombre deux fois.
+  const nv = (place === 'barre' || place === 'tuile') && v ? null : <DiodeNouveaux ecran={t.id} dejaN={typeof v === 'number' ? v : null} place={place}/>;
+  if (typeof v === 'number' && v > 0) return <>{nv}{' '}<span className={'vrm-nav-badge vrm-nav-badge-n vrm-nav-badge-' + place} data-badge-nav={k} data-badge-n={String(v)} aria-hidden="true">{v > 99 ? '99+' : v}</span><span className="vrm-sr-seul"> · {v} à faire</span></>;
   if (v === true) return <><span className={'vrm-nav-badge vrm-nav-badge-point vrm-nav-badge-' + place} data-badge-nav={k} data-badge-n="point" aria-hidden="true"/><span className="vrm-sr-seul"> · nouveau</span></>;
-  return null;
+  return nv;
 }
 
 // LA COLONNE DE L'ORDINATEUR (31 oct., soir — sa maquette, « fais exactement
@@ -19405,7 +19412,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
   const actif = (cle) => cle === tab || (cle === 'compta' && tab === 'dashboard');
   const tuile = (id, extra = {}) => { const t = ENTREE_NAV(id); if (!t) return null; const v = badges ? badges[cleEntree(t)] : undefined;
     return { cle: id, libelle: t.label, icone: <NavigationIcon item={t} size={taille}/>, pastille: typeof v === 'number' && v > 0 ? v : undefined, point: v === true || undefined,
-      libellePastille: typeof v === 'number' && v > 0 ? tr('menu.aFaire', { n: v }) : '', actif: actif(id),
+      libellePastille: typeof v === 'number' && v > 0 ? tr('menu.aFaire', { n: v }) : '', actif: actif(id), nouveaux: <DiodeNouveaux ecran={id} dejaN={typeof v === 'number' ? v : null}/>,   // (21 déc.) les nouveautés captées
       // (9 déc.) À l'ordinateur, l'onglet principal déjà ouvert retouché dans la barre latérale : remonter (même geste que la barre du bas).
       onChoisir: () => { if (ordi && actif(id) && ONGLETS_RETOUCHE.has(id)) { retoucherOnglet(id); return; } revenirSurOnglet(); ouvrirEntree(t, setTab); }, attrs: { 'data-nav-entree': id, 'data-n-plus-entree': id }, ...extra }; };
   const n = automatisationsActives(load);
@@ -19723,7 +19730,7 @@ function BottomBar({tab,setTab,sites,badges}) {
   const ongletsNatifs=ORDRE_NATIF.map(id=>entreeOnglet(id)).filter(Boolean).map(t=>{
     const cle=t.onglet||t.id;
     const n=t.id===ID_PAIRES||t.site?0:nb(t.id);
-    return { cle, libelle:t.court||t.label, icone:<NavigationIcon item={t} size={24}/>, pastille:n||undefined, libellePastille:n?tr('menu.aFaire',{n}):'', attrs:{ 'data-nav-entree':cle, 'data-nav-cible':t.id===ID_PAIRES?'annonces':t.id } }; });
+    return { cle, libelle:t.court||t.label, icone:<NavigationIcon item={t} size={24}/>, pastille:n||undefined, libellePastille:n?tr('menu.aFaire',{n}):'', nouveaux:n?null:<DiodeNouveaux ecran={t.id} place="barre"/>, attrs:{ 'data-nav-entree':cle, 'data-nav-cible':t.id===ID_PAIRES?'annonces':t.id } }; });
   if(barreChoisie.plus) ongletsNatifs.push({ cle:ID_PLUS, libelle:tr('onglets.plus'), icone:<Icon name="more" size={24}/>, attrs:{ 'data-nav-entree':ID_PLUS, 'data-n-onglet-plus-liste':'' } });
   // (4 déc. soir, Julien : « mets le + en haut de la page à côté du Scan ») La barre du bas = 5 onglets égaux, SANS « + » ; le « + »
   // (même geste `basculerNouveau`) est en HAUT, à côté du Scan (BoutonNouveauHaut). `nvOuvert` reste lu pour lui.
