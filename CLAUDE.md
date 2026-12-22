@@ -470,7 +470,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **22 déc. · QA des offres (D1–D4, D7)** : Extension, colis/bordereaux/codes NETS dans Ventes et Achats (le reste flouté) ; bordereau accepté partout, sans place ; une vérification ne prend jamais de place (`placeLue`) ; banc `parcours-offres` en CI · `2026-12-21-offres-finales.md` · geste : extension 5.760.0 ; Q1 posée à Julien.
-- **22 déc. · Accueil : film de 30 s (sur SON toucher, fausses données), /tarifs sans carte dans la carte ni coches vertes, installer sur l'iPhone en 3 étapes (aussi depuis Chrome), fiche au pouce (geste et « ⋯ » en bas)** · `2026-12-22-accueil-iphone.md` · geste : dire s'il veut le glisser ailleurs.
+- **22 déc. · Film d'accueil 30 s (sur SON toucher), /tarifs corrigé, iPhone : installer en 3 étapes, fiche au pouce** · `2026-12-22-accueil-iphone.md` · geste : glisser ailleurs ?
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
