@@ -49,10 +49,18 @@ export default function VenteLue({ rangs }) {
     if (!h || !h.parentElement) return undefined;
     const place = document.createElement('span');
     place.className = 'vrm-vl-place';
-    place.style.left = (h.offsetLeft + h.offsetWidth + 14) + 'px';
-    place.style.top = (h.offsetTop + h.offsetHeight / 2) + 'px';
-    if (getComputedStyle(h.parentElement).position === 'static') h.parentElement.style.position = 'relative';
-    h.parentElement.appendChild(place);
+    const parent = h.parentElement;
+    if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
+    const rp = parent.getBoundingClientRect(), rh = h.getBoundingClientRect();
+    // La place libre entre le titre et les boutons de la barre : assez (≥ 190 px) ⇒ juste après « Ventes » ; sinon (téléphone)
+    // la bulle se cale à DROITE de la ligne du titre, par-dessus ses boutons le temps du moment (un toucher la ferme) —
+    // jamais sur une rangée de la liste.
+    const barre = h.closest('header'); const droite = barre && barre.querySelector('.n-barre-droite');
+    const finLibre = droite && droite.getClientRects().length ? droite.getBoundingClientRect().left : rp.right;
+    place.style.top = (rh.top - rp.top + rh.height / 2) + 'px';
+    if (finLibre - rh.right - 28 >= 190) place.style.left = (rh.right - rp.left + 14) + 'px';
+    else { place.style.right = Math.max(0, rp.right - (droite && droite.getClientRects().length ? droite.getBoundingClientRect().right : rp.right)) + 'px'; place.setAttribute('data-vl-droite', ''); }
+    parent.appendChild(place);
     setHote(place);
     setMoment({ ventes: l, etape: reduit() ? 4 : 0 });
     return undefined;
@@ -91,7 +99,7 @@ export default function VenteLue({ rangs }) {
     : (n > 1 ? tr('vl.lues', { n }) : site ? tr('vl.lue', { site }) : tr('vl.lueSeule'));
   const montant = montantDe(ventes);
   return createPortal(
-    <span className="vrm-vl" data-vl-etape={etape} data-vl-n={n} data-vl-sortie={etape >= 5 ? '' : undefined} role="status">
+    <span className="vrm-vl" onClick={() => setMoment((m) => (m ? { ...m, etape: 5 } : m))} data-vl-etape={etape} data-vl-n={n} data-vl-sortie={etape >= 5 ? '' : undefined} role="status">
       <Robot attitude={etape >= 2 ? 'bien' : 'lit'} taille={28}/>
       <span className="vrm-vl-bulle">
         <span key={etape >= 4 ? 'fin' : 'lu'} className="vrm-vl-t">{texte}</span>
