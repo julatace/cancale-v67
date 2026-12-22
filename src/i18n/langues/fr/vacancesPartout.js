@@ -56,5 +56,22 @@ export default {
   "vacp.nouveau": "Nouveau départ",
   "vacp.pourquoi": "VRM note l’état d’avant de chaque site au départ (lu, jamais deviné) et ne remet que ce qu’il a changé. Vinted passe par l’extension, compte de l’onglet, dans tes plafonds. Leboncoin met chaque annonce en pause une à la fois. eBay allonge le délai d’envoi par son API officielle. Vestiaire n’a pas de geste connu : tu le fais à la main. Ton message n’est envoyé nulle part seul : copie-le là où le site le permet.",
   "vacp.rappel.titre": "Tes vacances se terminent",
-  "vacp.rappel.geste": "Touche « Je suis rentré »"
+  "vacp.rappel.geste": "Touche « Je suis rentré »",
+  "vacp.absence.defaut": "Bonjour, je suis absent jusqu’au {au}. Je te réponds dès mon retour, merci de ta patience !",
+  "vacp.absence.titre": "Pendant l’absence",
+  "vacp.absence.pied": "Leboncoin, eBay, Vestiaire : pas de réponse automatique, ton message est à coller.",
+  "vacp.absence.repondre": "Répondre une fois aux acheteurs",
+  "vacp.absence.repondre.sous": "Vinted : ton message, une fois par conversation",
+  "vacp.absence.seul": "Tout relancer seul au retour",
+  "vacp.absence.seul.sous": "Le {au}, à l’ouverture de VRM",
+  "vacp.conf.pause": "Tout se met en pause : offres, baisses, favoris, publications programmées.",
+  "vacp.conf.absence": "Vinted : un acheteur qui écrit reçoit ton message d’absence, une fois.",
+  "vacp.confr.pause": "Les automatismes reprennent.",
+  "vacp.bilan.titre": "Ton retour",
+  "vacp.bilan.annonces": "Annonces remises en ligne",
+  "vacp.bilan.vinted": "Comptes Vinted rouverts",
+  "vacp.bilan.messages": "Messages en attente",
+  "vacp.bilan.aumoins": "au moins {n}",
+  "vacp.bilan.pourquoi": "Annonces : Leboncoin (celles que VRM avait mises en pause) et eBay (délais remis). Vinted rouvre le compte entier. Messages : conversations non lues arrivées pendant l’absence.",
+  "vacp.bilan.manque": "{n} compte(s) pas encore relu(s) : le total peut monter."
 };

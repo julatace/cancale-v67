@@ -56,5 +56,22 @@ export default {
   "vacp.nouveau": "Nuevo viaje",
   "vacp.pourquoi": "VRM anota el estado anterior de cada sitio al salir (leído, nunca adivinado) y solo restaura lo que cambió. Vinted pasa por la extensión, la cuenta de la pestaña, dentro de tus límites. Leboncoin pausa cada anuncio uno a uno. eBay amplía el plazo de envío con su API oficial. Vestiaire no tiene gesto conocido: hazlo a mano. Tu mensaje no se envía solo: cópialo donde el sitio lo permita.",
   "vacp.rappel.titre": "Tus vacaciones terminan",
-  "vacp.rappel.geste": "Toca «He vuelto»"
+  "vacp.rappel.geste": "Toca «He vuelto»",
+  "vacp.absence.defaut": "Hola, estoy fuera hasta el {au}. Te respondo en cuanto vuelva, ¡gracias por tu paciencia!",
+  "vacp.absence.titre": "Durante la ausencia",
+  "vacp.absence.pied": "Leboncoin, eBay, Vestiaire: sin respuesta automática, pega tu mensaje.",
+  "vacp.absence.repondre": "Responder una vez a los compradores",
+  "vacp.absence.repondre.sous": "Vinted: tu mensaje, una vez por conversación",
+  "vacp.absence.seul": "Reactivar todo solo al volver",
+  "vacp.absence.seul.sous": "El {au}, al abrir VRM",
+  "vacp.conf.pause": "Todo se pausa: ofertas, bajadas, favoritos, publicaciones programadas.",
+  "vacp.conf.absence": "Vinted: un comprador que escribe recibe tu mensaje de ausencia, una vez.",
+  "vacp.confr.pause": "Las automatizaciones se reanudan.",
+  "vacp.bilan.titre": "Tu vuelta",
+  "vacp.bilan.annonces": "Anuncios de nuevo en línea",
+  "vacp.bilan.vinted": "Cuentas de Vinted reabiertas",
+  "vacp.bilan.messages": "Mensajes pendientes",
+  "vacp.bilan.aumoins": "al menos {n}",
+  "vacp.bilan.pourquoi": "Anuncios: Leboncoin (los que VRM pausó) y eBay (plazos restablecidos). Vinted reabre la cuenta entera. Mensajes: conversaciones no leídas llegadas durante la ausencia.",
+  "vacp.bilan.manque": "{n} cuenta(s) aún sin leer: el total puede subir."
 };

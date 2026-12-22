@@ -56,5 +56,22 @@ export default {
   "vacp.nouveau": "New trip",
   "vacp.pourquoi": "VRM notes each site’s earlier state when you leave (read, never guessed) and only restores what it changed. Vinted goes through the extension, the tab’s account, within your limits. Leboncoin pauses each ad one at a time. eBay extends the dispatch time through its official API. Vestiaire has no known action: do it by hand. Your message is never sent on its own: copy it where the site allows.",
   "vacp.rappel.titre": "Your holiday is ending",
-  "vacp.rappel.geste": "Tap “I’m back”"
+  "vacp.rappel.geste": "Tap “I’m back”",
+  "vacp.absence.defaut": "Hi, I’m away until {au}. I’ll reply as soon as I’m back, thanks for your patience!",
+  "vacp.absence.titre": "While you’re away",
+  "vacp.absence.pied": "Leboncoin, eBay, Vestiaire: no automatic reply, paste your message.",
+  "vacp.absence.repondre": "Reply once to buyers",
+  "vacp.absence.repondre.sous": "Vinted: your message, once per conversation",
+  "vacp.absence.seul": "Restart everything on return",
+  "vacp.absence.seul.sous": "On {au}, when VRM opens",
+  "vacp.conf.pause": "Everything pauses: offers, price drops, favourites, scheduled listings.",
+  "vacp.conf.absence": "Vinted: a buyer who writes gets your away message, once.",
+  "vacp.confr.pause": "Automations resume.",
+  "vacp.bilan.titre": "Your return",
+  "vacp.bilan.annonces": "Listings back online",
+  "vacp.bilan.vinted": "Vinted accounts reopened",
+  "vacp.bilan.messages": "Messages waiting",
+  "vacp.bilan.aumoins": "at least {n}",
+  "vacp.bilan.pourquoi": "Listings: Leboncoin (the ones VRM paused) and eBay (handling times restored). Vinted reopens the whole account. Messages: unread conversations that arrived while you were away.",
+  "vacp.bilan.manque": "{n} account(s) not read yet: the total may go up."
 };
