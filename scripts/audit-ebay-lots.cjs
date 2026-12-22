@@ -280,6 +280,7 @@ const imp = (p) => import(pathToFileURL(p).href);
   const usine = { nom: 'U', fabricant: { societe: 'Acme', rue1: '1 Main St', ville: 'Austin', cp: '73301', pays: 'US', email: 'a@acme.com' }, aucunAvertissement: true };
   ok(O.manqueGpsr(usine).includes('responsable') && O.xmlRegulatory(usine) === '', 'O1 · GPSR : fabricant hors UE ⇒ personne responsable exigée ; fiche incomplète jamais envoyée');
   ok(O.manqueGpsr({ ...usine, fabricant: { ...usine.fabricant, pays: 'DE' } }).length === 0, 'O2 · fabricant dans l\'UE ⇒ complète sans personne responsable');
+  ok(O.ficheGpsr({ fabricant: { societe: 'Acme' } }).nom === 'Acme' && O.ficheGpsr({ fabricant: {} }) === null, 'O2b · sans nom de fiche, le nom du fabricant en tient lieu ; ni l\'un ni l\'autre ⇒ pas de fiche');
   ok(O.alerteGpsr(undefined, '').etat === 'pas-su' && O.alerteGpsr({ fiches: [] }, 's:A').etat === 'absente', 'O3 · alerte : pas lue ⇒ « pas su », aucune fiche ⇒ « absente »');
   const T0 = Date.parse('2026-12-20T12:00:00Z');
   const cmdS = [

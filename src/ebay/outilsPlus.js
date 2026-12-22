@@ -50,7 +50,8 @@ export function adresseGpsr(x) {
 // Une fiche GPSR propre, ou null (sans nom). `aucunAvertissement` : SON choix explicite « ce produit n'a pas d'avertissement ».
 export function ficheGpsr(x) {
   if (!x || typeof x !== 'object') return null;
-  const nom = texte(x.nom, 80);
+  // Sans nom de fiche, le nom du fabricant en tient lieu (la fiche reste désignée par SON id, jamais par ce nom).
+  const nom = texte(x.nom, 80) || texte(x.fabricant && x.fabricant.societe, 80);
   if (!nom) return null;
   return {
     id: ID_GPSR.test(String(x.id || '')) ? String(x.id) : null, nom,
