@@ -65,6 +65,7 @@ const MUTATIONS = [
   ['app : Automatismes flouté', 'src/abonnement/offresApp.js', "export const ECRANS_AUTOMATISMES = Object.freeze(['automatisations']);", "export const ECRANS_AUTOMATISMES = Object.freeze([]);"],
   ['app : Extension voit tout', 'src/abonnement/offresApp.js', "  if (plan === 'extension') return { actif: true, raison: 'extension' };", "  if (plan === 'extension') return { actif: false, raison: null };"],
   ['app : Gratuit voit tout', 'src/abonnement/offresApp.js', "  if (e.lectureSeule || plan === 'gratuit') return", "  if (e.lectureSeule && plan !== 'gratuit') return"],
+  ['10 € : Compta nette', 'src/abonnement/offresApp.js', "export const ECRANS_EXTENSION = Object.freeze(['ventes', 'annonces', 'ebay']);", "export const ECRANS_EXTENSION = Object.freeze(['ventes', 'annonces', 'ebay', 'compta']);"],
   ['app : un écran de données sans aperçu', 'src/abonnement/offresApp.js', "export const ECRANS_SANS_DONNEES = Object.freeze(['settings',", "export const ECRANS_SANS_DONNEES = Object.freeze(['journee', 'annonces', 'settings',"],
   ['ligne sans date nette (règle de la coupure)', 'api/_lib/plan-regle.js', '  if (!Number.isFinite(t) || t <= 0) return true;', '  if (!Number.isFinite(t) || t <= 0) return false;'],
   ['app : quota pas su = 0', 'src/abonnement/offresApp.js', '    const utilise = Number.isInteger(l.utilise) ? Math.min(l.utilise, plafond) : null;', '    const utilise = Number.isInteger(l.utilise) ? Math.min(l.utilise, plafond) : 0;'],
@@ -415,9 +416,14 @@ const req = ({ mode, jwt, corps }) => {
     const SANS = ['settings', 'menu', 'premierspas', 'parrainage', 'extension', 'connexions', 'adistance'];
     dit(DONNEES.every((t) => ap(gratuit, t).actif) && SANS.every((t) => !ap(gratuit, t).actif),
       'Gratuit : tout VRM en aperçu (Aujourd’hui, Ventes, Achats, Compta, Annonces…), écrans sans donnée ouverts');
-    dit(DONNEES.every((t) => ap(ext, t).actif && ap(ext, t).raison === 'extension') && SANS.every((t) => !ap(ext, t).actif),
-      'Extension : tout VRM en aperçu avec SA carte (pas « abonnement fini »), écrans sans donnée ouverts');
-    dit(DONNEES.every((t) => ap({ ...ext, acces: false }, t).raison === 'extension'), 'Extension, la base dit « pas d’accès VRM » : toujours SA carte');
+    // (22 déc., Julien : « 10 € : l'impression des bordereaux, tu vois tes ventes mais pas la somme, tu vois tes annonces ») Ventes,
+    // Annonces et eBay NETS à 10 € ; le reste (Aujourd'hui, Achats, Argent, Stock…) en aperçu avec SA carte.
+    const NETS_10 = ['ventes', 'annonces', 'ebay'];
+    const FLOUS_10 = DONNEES.filter((t) => !NETS_10.includes(t));
+    dit(FLOUS_10.every((t) => ap(ext, t).actif && ap(ext, t).raison === 'extension') && SANS.every((t) => !ap(ext, t).actif) && NETS_10.every((t) => !ap(ext, t).actif),
+      '10 € : Ventes, Annonces et eBay nets ; Aujourd’hui, Achats, Argent… en aperçu avec SA carte ; écrans sans donnée ouverts');
+    dit(FLOUS_10.every((t) => ap({ ...ext, acces: false }, t).raison === 'extension'), 'Extension, la base dit « pas d’accès VRM » : toujours SA carte');
+    dit(NETS_10.every((t) => ap(gratuit, t).actif), 'Gratuit : Ventes, Annonces et eBay restent en aperçu (seul le 10 € les ouvre)');
     dit(!ap(gratuit, 'automatisations').actif && !ap(ext, 'automatisations').actif && !ap({ ...ext, acces: false }, 'automatisations').actif,
       '(21 déc.) l’écran Automatismes reste NET au Gratuit et à l’Extension (modifiable, réglages par le serveur)');
     dit(['journee', 'ventes', 'compta', 'stats', 'annonces'].every((t) => !ap(toutes, t).actif && !ap(proprio, t).actif), 'Toutes les plateformes et le propriétaire : aucun aperçu');

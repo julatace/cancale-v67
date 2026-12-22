@@ -374,7 +374,8 @@ async function offrePro() {
   // avec : l'identifiant posé est introuvable ou archivé ⇒ « prix-illisible ».
   if (!p) return { ouvert: false, raison: String(process.env.STRIPE_PRIX_PRO || '').trim() ? 'prix-illisible' : 'sans-prix-stripe', texte: null };
   if (!prixProConforme(p)) return { ouvert: false, raison: 'prix-different', texte: null, texteStripe: prixTexte(p) };
-  return { ouvert: true, raison: null, texte: prixTexte(p), id: p.id };
+  // (22 déc., grille) le montant aussi : 20 € est l'offre centrale, celle que l'écran dit quand il ne connaît pas SON prix.
+  return { ouvert: true, raison: null, texte: prixTexte(p), id: p.id, montant: p.montant, devise: p.devise, intervalle: p.intervalle };
 }
 // ── (1er déc., lot formule-annuelle) LES FORMULES ANNUELLES : « 2 MOIS OFFERTS » ────────────────────────────
 // Julien (validé le 1er déc.) : Solo et Pro annuels = 10 × le mensuel. La SEULE valeur est celle du mois (PRIX_CGV,
@@ -941,7 +942,8 @@ async function abonnement(req, res) {
     // ⚠️ Un prix qui n'est pas celui des CGV n'est JAMAIS relayé comme « le
     //    prix » : l'app dirait 9,99 € à côté de CGV à 12,99 €. Elle dit alors
     //    le prix des CGV et ne propose pas de payer (`prixConforme: false`).
-    prix: prix && conforme ? { montant: prix.montant, devise: prix.devise, intervalle: prix.intervalle } : null,
+    // (22 déc., grille 10 / 20 / 25 €) Le prix dit sans offre choisie : celui à 20 € (l'offre centrale) ; l'ancien 15 € n'est plus vendu.
+    prix: pro && pro.ouvert && pro.montant != null ? { montant: pro.montant, devise: pro.devise, intervalle: pro.intervalle } : null,
     prixConforme: conforme,
     // Le prix réglé chez Stripe, au SEUL propriétaire, quand il diffère :
     // c'est lui qui le corrige dans son tableau de bord. `texte` est écrit ICI

@@ -164,7 +164,7 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
     const cgv = fs.readFileSync(path.join(R, 'public', 'legal', 'cgv.html'), 'utf8');
     const a = regle.etapesPaiement({ serveur, cgv, proAccueil: false });
     dit(a.liste.find((x) => x.cle === 'cgv').etat === 'ok' && a.ouvertTest === true, 'CGV du dépôt relues : Solo, Pro, parrainage, rétractation, essai — ✓', a.liste.find((x) => x.cle === 'cgv').geste);
-    const b = regle.etapesPaiement({ serveur, cgv: cgv.replace(/20,00/g, '17,99'), proAccueil: false });
+    const b = regle.etapesPaiement({ serveur, cgv: cgv.replace(/25,00/g, '27,99'), proAccueil: false });   // (22 déc., grille) 25 € = toutes les plateformes
     dit(b.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /Toutes les plateformes/.test(b.liste.find((x) => x.cle === 'cgv').geste) && b.ouvertTest === false, '  CGV sans le prix Toutes les plateformes : « à faire » et pas « prêt »', b.liste.find((x) => x.cle === 'cgv').geste);
     const bE = regle.etapesPaiement({ serveur, cgv: cgv.replace(/10,00/g, '11,99'), proAccueil: false });
     dit(bE.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /Extension/.test(bE.liste.find((x) => x.cle === 'cgv').geste) && bE.ouvertTest === false, '  CGV sans le prix Extension : « à faire » et pas « prêt »', bE.liste.find((x) => x.cle === 'cgv').geste);
@@ -173,9 +173,9 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
     const c = regle.etapesPaiement({ serveur: null, cgv: null });
     dit(c.pasSu && c.liste.filter((x) => x.cle !== 'proAccueil').every((x) => x.etat === 'pas-su') && c.ok === 0, '  le serveur n’a pas répondu : « — » partout, aucun ✓', c.liste.map((x) => x.etat).join(','));
     dit(regle.etapesPaiement({ serveur: undefined }) === undefined, '  en cours : rien d’affiché comme su');
-    const sMuet = { ...serveur, ouvertTest: false, etapes: { ...serveur.etapes, webhook: { ...serveur.etapes.webhook, etat: 'pas-su' }, prixSolo: { ...serveur.etapes.prixSolo, etat: 'inconnu' } } };
+    const sMuet = { ...serveur, ouvertTest: false, etapes: { ...serveur.etapes, webhook: { ...serveur.etapes.webhook, etat: 'pas-su' }, prixPro: { ...serveur.etapes.prixPro, etat: 'inconnu' } } };   // (22 déc.) la ligne 20 € (l'ancien Solo n'est plus listé)
     const m = regle.etapesPaiement({ serveur: sMuet, cgv, proAccueil: false });
-    dit(m.liste.find((x) => x.cle === 'webhook').etat === 'pas-su' && m.liste.find((x) => x.cle === 'prixSolo').etat === 'pas-su' && !m.ouvertTest, '  une ligne « pas su » (ou un état inconnu) du serveur reste « — », jamais ✓', m.liste.map((x) => x.cle + ':' + x.etat).join(' '));
+    dit(m.liste.find((x) => x.cle === 'webhook').etat === 'pas-su' && m.liste.find((x) => x.cle === 'prixPro').etat === 'pas-su' && !m.ouvertTest, '  une ligne « pas su » (ou un état inconnu) du serveur reste « — », jamais ✓', m.liste.map((x) => x.cle + ':' + x.etat).join(' '));
     const d = regle.etapesPaiement({ serveur, cgv, proAccueil: true });
     dit(d.liste.find((x) => x.cle === 'proAccueil').etat === 'ok', '  l’accueil dit Pro ouvert : ✓');
     const mots = a.liste.map((x) => x.geste.split(/\s+/).length);

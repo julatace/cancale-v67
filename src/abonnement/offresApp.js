@@ -28,6 +28,11 @@ export const PLANS_APERCU = Object.freeze(['gratuit', 'extension']);
 // (21 déc., Julien) L'écran Automatismes reste NET et MODIFIABLE au Gratuit et à l'Extension : ses réglages partent par le
 // serveur (route `automatismes`, src/abonnement/automatismesServeur.js).
 export const ECRANS_AUTOMATISMES = Object.freeze(['automatisations']);
+// (22 déc., Julien : « l'offre à 10 € c'est vraiment que l'extension, et une toute petite partie de l'application : l'impression
+// des bordereaux, tu vois tes ventes mais t'as pas la somme, tu vois tes annonces ») L'offre à 10 € garde NETS : Ventes (la liste,
+// « À expédier » et ses bordereaux — aucune somme en euros n'y est écrite), Annonces, et l'écran eBay (sa plateforme si c'est
+// eBay). Tout le reste (Aujourd'hui et son bénéfice, Argent, Stock, Achats, CRM…) reste en aperçu flouté. Le SERVEUR décide des gestes.
+export const ECRANS_EXTENSION = Object.freeze(['ventes', 'annonces', 'ebay']);
 
 export function apercuDeLEcran(x, tab) {
   if (tab === 'settings') return { actif: false, raison: null };
@@ -35,6 +40,7 @@ export function apercuDeLEcran(x, tab) {
   if (e.etat === 'proprietaire') return { actif: false, raison: null };
   const plan = x && typeof x === 'object' ? x.plan : null;
   if (PLANS_APERCU.includes(plan) && (ECRANS_SANS_DONNEES.includes(String(tab || '')) || ECRANS_AUTOMATISMES.includes(String(tab || '')))) return { actif: false, raison: null };
+  if (plan === 'extension' && ECRANS_EXTENSION.includes(String(tab || ''))) return { actif: false, raison: null };
   // L'offre Extension (abonnement vivant) : sa carte à elle, jamais « ton abonnement a pris fin ».
   if (plan === 'extension') return { actif: true, raison: 'extension' };
   if (e.lectureSeule || plan === 'gratuit') return { actif: true, raison: x && x.finAncien ? 'ancien' : 'fin' };
