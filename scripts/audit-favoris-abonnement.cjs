@@ -58,6 +58,10 @@ globalThis.fetch = async (url, o = {}) => {
   if (u.includes('/rest/v1/abonnements')) { const ow = proprio(u); return rep(ow === V.abonne ? [{ statut: 'active', fin_periode: '2027-01-20T00:00:00Z', plan: 'extension', comptes_vendeurs: null }] : ow === V.pasSu ? [] : [{ statut: 'canceled', fin_periode: '2026-12-01T00:00:00Z', plan: 'pro', comptes_vendeurs: null }]); }
   if (u.includes('/rest/v1/essais_sans_carte')) return rep([]);
   if (u.includes('/rest/v1/quotas_gratuits')) { const ow = proprio(u); if (ow === V.muet) return rep('', 500); const per = (/periode=in\.\(([^)]*)\)/.exec(u) || [])[1] || ''; return rep(per.split(',').filter(Boolean).map((p) => ({ action: 'favori', periode: p, n: UTILISE[ow] || 0 }))); }
+  // (22 déc., train ext 11 — offres finales) abonnement OBLIGATOIRE ⇒ le compte Vinted du geste prend SA place (064,
+  // `vrm_compte_offre_prendre`) : ce vendeur n'a qu'un compte, il a la place 1 (la vraie règle des places : audit-offres-finales).
+  if (u.includes('/rest/v1/rpc/vrm_compte_offre_prendre')) return rep(1);
+  if (u.includes('/rest/v1/comptes_offre')) return rep([{ compte: '123', rang: 1 }]);
   if (u.includes('/rest/v1/rpc/vrm_quota_prendre')) { const b = JSON.parse(o.body || '{}'); prises.push(b); if (b.p_owner === V.muet) return rep('', 500); const n = UTILISE[b.p_owner] || 0; return rep(n >= b.p_plafond ? -1 : n + 1); }
   if (u.includes('/rest/v1/vinted_accounts')) { const ow = proprio(u); return rep([{ owner: ow, vinted_user_id: '123' }]); }
   if (u.includes('/rest/v1/app_data')) {

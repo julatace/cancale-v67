@@ -65,16 +65,30 @@ const Coche = () => <svg className="po-coche" width="16" height="16" viewBox="0 
 const montees = [];
 const ecouteurs = new Set();
 const prevenir = () => ecouteurs.forEach((f) => { try { f(); } catch (_) {} });
-export function useCartePrincipale(inscrite = true, devant = false) {
+// (22 déc.) Une carte montée mais CACHÉE (un écran gardé monté sous un autre, `hidden`, une section repliée) ne compte pas : sinon
+// elle volait la place, et la seule carte VISIBLE devenait une rangée au cadenas (vu au scanner et sous « limite atteinte »).
+// `el` : l'élément rendu (carte ou rangée) ; mesuré à chaque changement de taille (`display: none` ⇒ 0 boîte ⇒ hors registre).
+export function useCartePrincipale(inscrite = true, devant = false, el = null) {
   const id = React.useRef(null);
   if (id.current == null) id.current = Symbol('po');
   const [, rendre] = React.useReducer((n) => n + 1, 0);
+  const [visible, setVisible] = React.useState(true);
   React.useLayoutEffect(() => {
-    if (!inscrite) return undefined;
+    if (!el || typeof el.getClientRects !== 'function') return undefined;
+    const mesurer = () => setVisible(el.getClientRects().length > 0);
+    mesurer();
+    let ro = null;
+    try { ro = new ResizeObserver(mesurer); ro.observe(el); } catch (_) { ro = null; }
+    return () => { if (ro) ro.disconnect(); };
+  }, [el]);
+  const compte = inscrite && visible;
+  React.useLayoutEffect(() => {
+    if (!compte) return undefined;
     const moi = id.current;
     if (devant) montees.unshift(moi); else montees.push(moi); ecouteurs.add(rendre); prevenir();
     return () => { const i = montees.indexOf(moi); if (i >= 0) montees.splice(i, 1); ecouteurs.delete(rendre); prevenir(); };
-  }, [inscrite, devant]);
+  }, [compte, devant]);
+  React.useLayoutEffect(() => { if (compte) return undefined; ecouteurs.add(rendre); return () => { ecouteurs.delete(rendre); }; }, [compte]);
   return !inscrite || montees.length === 0 || montees[0] === id.current;
 }
 export const cartesMontees = () => montees.length;
@@ -83,16 +97,17 @@ export const cartesMontees = () => montees.length;
 // `titre` / `phrase` : remplacer les mots de la raison (l'aperçu « Ton abonnement a pris fin ») ; `action` : remplacer le geste
 // ({ libelle, onClick, disabled, attrs }) ; `contour` : le bouton en contour (sur l'écran des offres, où le plein est ailleurs) ;
 // `seule` : ne pas passer par le registre (la feuille d'une rangée au cadenas) ; `pied` : une ligne de l'appelant sous le bouton.
-export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForcee = null, titre = '', phrase = '', action = null, contour = false, seule = false, pied = null, attrs = null, titreAttrs = null, className = '', devant = false }) {
+export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForcee = null, titre = '', phrase = '', action = null, contour = false, seule = false, pied = null, attrs = null, titreAttrs = null, className = '', devant = false, compact = false }) {
   // `devant` : la carte de l'aperçu flouté passe avant toute autre (une proposition dans l'écran devient alors une rangée).
-  const principale = useCartePrincipale(!seule, devant);
+  const [el, setEl] = React.useState(null);
+  const principale = useCartePrincipale(!seule, devant, el);
   const [feuille, setFeuille] = React.useState(false);
   const cible = cibleForcee || cibleDe(raison, plan);
   const nomOffre = tr(cleNomOffre(cible));
   const titreDit = titre || tr('po.titre.' + (RAISONS_OFFRE[raison] ? raison : 'apercu'), { nom: nomOffre });
   if (!seule && !principale) {
     return (<>
-      <RangeeVerrou raison={raison} plan={plan} cible={cible} titre={titreDit} onOuvrir={() => setFeuille(true)}/>
+      <RangeeVerrou raison={raison} plan={plan} cible={cible} titre={titreDit} onOuvrir={() => setFeuille(true)} attrs={{ ref: setEl }}/>
       {feuille ? <FeuilleOffre raison={raison} plan={plan} cible={cible} onFermer={() => setFeuille(false)}/> : null}
     </>);
   }
@@ -100,7 +115,7 @@ export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForc
   const icone = (RAISONS_OFFRE[raison] || RAISONS_OFFRE.apercu).icone;
   const geste = action || { libelle: tr('offres.passer', { nom: nomOffre }), onClick: () => ouvrirOffres(cible) };
   return (
-    <section className={'po-carte' + (className ? ' ' + className : '')} data-offres-vtools="" data-proposer-offre={raison} data-proposer-cible={cible} aria-label={titreDit} {...(attrs || {})}>
+    <section ref={seule ? undefined : setEl} className={'po-carte' + (className ? ' ' + className : '')} data-offres-vtools="" data-proposer-offre={raison} data-proposer-cible={cible} data-proposer-compact={compact ? '' : undefined} aria-label={titreDit} {...(attrs || {})}>
       <div className="po-tete">
         <span className={'po-ic po-ic-' + cible} aria-hidden="true"><IconeOffre nom={icone}/></span>
         <div className="po-tete-texte">
@@ -108,10 +123,12 @@ export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForc
           <div className="po-offre" data-proposer-prix={PRIX_OFFRES_CENTIMES[cible]}><span className="po-offre-nom">{nomOffre}</span><span className="po-point" aria-hidden="true">·</span><b>{prix}</b><span className="po-par">{tr('vitrine.parMois')}</span></div>
         </div>
       </div>
-      {phrase ? <p className="po-phrase">{phrase}</p> : null}
-      <ul className="po-liste" data-proposer-avantages="">
+      {/* (22 déc.) `compact` : le titre et le bouton seuls — la carte flottante d'un écran dont une ZONE reste nette (les colis de
+          l'Extension dans Ventes et Achats) ne la recouvre pas. */}
+      {phrase && !compact ? <p className="po-phrase">{phrase}</p> : null}
+      {compact ? null : <ul className="po-liste" data-proposer-avantages="">
         {avantagesDe(raison, cible).map((k) => <li key={k}><Coche/><span>{tr(k)}</span></li>)}
-      </ul>
+      </ul>}
       <button type="button" className="po-btn" data-po-plein={contour ? undefined : ''} data-proposer-ouvrir={cible} disabled={!!geste.disabled}
         onClick={geste.onClick} {...(geste.attrs || {})}>
         <span className="po-btn-texte">{geste.libelle}</span>

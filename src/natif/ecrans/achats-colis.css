@@ -137,6 +137,10 @@
   .ak-suivi-tete-texte { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
   .ak-suivi-titre { font: var(--n-t-corps-fort); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ak-suivi-sous { font: var(--n-t-legende); color: var(--n-encre-2); }
+  /* (21 déc., kops-retours-design) L'étape de l'achat dans la tête de la feuille : du texte sur une tuile de rayon 10, sans anneau
+     ni capsule (la même étiquette garde son dessin dans la liste). */
+  .ak-suivi-tete .n-tt-etiquette[data-ak-suivi-statut] { height: auto; min-height: 28px; padding: 4px 10px; border: 0; border-radius: 10px; box-shadow: none; outline: 0;
+    background: color-mix(in srgb, var(--n-encre) 7%, transparent); color: var(--n-encre-2); font-weight: 600; }
   .ak-carte { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--n-bord); border-radius: var(--n-r-carte); background: var(--n-carte-2); min-width: 0; }
   .ak-carte-logo { flex: none; display: inline-flex; width: 36px; height: 36px; align-items: center; justify-content: center; }
   .ak-carte-texte { flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; min-width: 0; }

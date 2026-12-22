@@ -15,7 +15,7 @@
 // 10 balles où ça fait juste l'extension ») — remplace le 19 déc. (Solo 20 € / Pro 25 €) :
 //
 //   · GRATUIT (`gratuit`, aucun abonnement vivant) : Vinted seul ; l'extension sous QUOTAS (`QUOTAS_GRATUIT` :
-//     5 republications et 5 achats reliés par mois, 10 messages aux favoris par semaine, comptés par le SERVEUR) ;
+//     5 republications et 10 messages aux favoris par mois, 2 offres acceptées par jour, comptés par le SERVEUR) ;
 //     dans l'app un aperçu (Aujourd'hui et les ventes du mois, le reste en extrait flouté — CLAUDE.md §3).
 //   · EXTENSION (`extension`, 10,00 € / mois `vrm_extension_mensuel` ; 100,00 € / an `vrm_extension_annuel`) :
 //     une plateforme parmi `PLATEFORMES_EXTENSION` (Vinted aujourd'hui ; Vestiaire s'y ajoutera en UNE ligne quand

@@ -203,6 +203,7 @@ export default {
   "av3.tete.titre": {"one": "{n} paquete por recoger", "other": "{n} paquetes por recoger"},
   "av3.tete.points": {"one": "{n} punto", "other": "{n} puntos"},
   "av3.tete.presse": "Lo más urgente: {point}",
+  "av3.tete.presseLib": "Lo más urgente",   // (21 déc., achats-design) la tête d’Achats en une rangée : le libellé, puis le point
   "av3.tete.codes": "Códigos",
   "av3.tete.agence": "Retenido en una agencia Chronopost, no en tu punto de recogida",
   "av3.tete.jours": "en {n} d",

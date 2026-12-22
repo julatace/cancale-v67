@@ -1,0 +1,182 @@
+// ═══════════════════════════════════════════════════════════════════════════
+//  LE PRIX eBAY QUI LAISSE LE MÊME NET QUE VINTED (22 déc. 2026, lot ebay-plus-22dec)
+// ═══════════════════════════════════════════════════════════════════════════
+// Julien : « à la publication sur eBay, propose le prix qui laisse au vendeur le MÊME net que son prix Vinted ».
+// Ce n'est PAS un prix conseillé (refusé le 11 oct., §3) : la base est SON prix Vinted, VRM n'applique que l'INVERSE
+// de la règle de frais existante (src/prixVoulu.js `tauxDesSites` → `prixPourNet`, une seule règle, §5).
+//
+//  · NET VINTED = son prix Vinted : Vinted ne prend aucune commission au vendeur (l'acheteur paie la protection ;
+//    règle de src/fraisPlateformes.js). Les boosts ne sont pas des frais de vente : non comptés (dit).
+//  · FRAIS eBAY, dans cet ordre :
+//      1. LUS — l'API officielle : les frais que eBay a réellement pris sur SES commandes (`totalMarketplaceFee`,
+//         API Fulfillment, frais de vente finale + frais fixe par commande compris), rapportés au dû au vendeur,
+//         sur les commandes de CE compte eBay (donc de SON marché : EBAY_FR, EBAY_DE…) — la règle de
+//         « Le prix qu'il veut toucher » (`tauxDesSites`). « environ, d'après tes N ventes ».
+//      2. ESTIMÉS — une table DATÉE, avec sa SOURCE officielle (`TABLE_FRAIS_EBAY`). ⚠️ VIDE AUJOURD'HUI : les pages
+//         officielles d'eBay (ebay.fr « Frais pour les vendeurs professionnels », developer.ebay.com) ne sont pas
+//         joignables depuis la session qui a écrit ce module ; les chiffres trouvés ailleurs (sites tiers) se
+//         contredisent. Aucun chiffre n'est inventé : une session qui PEUT lire la page officielle ajoute une ligne
+//         { marketplace, depuis, source, taux, fixeC, categorie } et elle sera marquée « estimé ».
+//      3. Sinon « — » : aucun prix proposé, la raison dite. JAMAIS 0 (zéro frais n'est pas « pas su »).
+//    Pas d'API d'eBay qui dise À L'AVANCE les frais de vente finale d'une annonce : `getListingFees` (Inventory) et
+//    `VerifyAddFixedPriceItem` (Trading) ne rendent que les frais de MISE EN LIGNE (le frais final se calcule à la
+//    vente). C'est pourquoi la source 1 lit les frais RÉELLEMENT pris sur ses ventes passées.
+//  · Le prix proposé = le plus petit prix qui laisse ≥ net Vinted, arrondi à l'euro AU-DESSUS, et JAMAIS sous son
+//    plancher (prix mini, sinon achat + 10 %, `gardePlancher` de src/gardePrix.js) : sous le plancher ⇒ le plancher.
+//  · Le port est payé par l'ACHETEUR (§2.8) : jamais compté, jamais « livraison gratuite ».
+//  · C'est une PROPOSITION : rien n'est écrit dans le champ sans SON toucher « Utiliser ».
+// Module PUR. Exécuté par scripts/audit-ebay-prix-meme-net.cjs (mutations comprises).
+// ═══════════════════════════════════════════════════════════════════════════
+import { tauxDesSites, prixPourNet, netDe } from '../prixVoulu.js';
+import { gardePlancher } from '../gardePrix.js';
+
+// La table des frais ESTIMÉS (source 2). Chaque ligne : { marketplace: 'EBAY_FR', depuis: 'AAAA-MM-JJ', source: 'https://…'
+// (page OFFICIELLE d'eBay), taux: pour-dix-mille (900 = 9 %), fixeC: centimes par commande, categorie: '' (toutes) }.
+// VIDE : rien n'a pu être vérifié à la source (voir l'en-tête). Une ligne sans source officielle est ignorée.
+export const TABLE_FRAIS_EBAY = Object.freeze([]);
+const SOURCE_OFFICIELLE = /^https:\/\/(www\.)?ebay\.(fr|de|it|es|co\.uk|com)\//;
+
+// Des euros (nombre, « 45,50 », { amount }) en centimes, sinon null.
+export function centimesDe(v) {
+  if (v == null || v === '' || typeof v === 'boolean') return null;
+  const brut = typeof v === 'object' ? v.amount : v;
+  const s = String(brut == null ? '' : brut).trim().replace(/\s|\u00a0/g, '').replace(/€$/, '').replace(',', '.');
+  if (!/^\d{1,6}(\.\d{1,2})?$/.test(s)) return null;
+  const c = Math.round(Number(s) * 100);
+  return c > 0 ? c : null;
+}
+
+// Le modèle de frais d'un compte eBay. `commandes` : les commandes rangées de CE compte (ou null = pas lues) ;
+// `R.commandeEbayEngagee` : la règle de Ventes ; `table` : la table estimée (défaut : la constante).
+// Rend { etat: 'lu', taux, n, source: 'lu' } · { etat: 'estime', taux, fixeC, depuis, source } · { etat: 'pasLu', raison }.
+export function modeleFraisEbay({ commandes = null, marketplace = 'EBAY_FR', R = null, table = TABLE_FRAIS_EBAY } = {}) {
+  if (Array.isArray(commandes) && commandes.length) {
+    const t = tauxDesSites({ ebay: commandes, R: R || undefined }).eBay;
+    if (t && t.etat === 'taux' && Number.isInteger(t.taux) && t.taux >= 0 && t.taux < 10000 && t.n > 0) return { etat: 'lu', taux: t.taux, n: t.n, source: 'lu', marketplace };
+  }
+  const ligne = (Array.isArray(table) ? table : []).filter((x) => x && x.marketplace === marketplace && SOURCE_OFFICIELLE.test(String(x.source || ''))
+    && /^\d{4}-\d{2}-\d{2}$/.test(String(x.depuis || '')) && Number.isInteger(x.taux) && x.taux >= 0 && x.taux < 10000 && Number.isInteger(x.fixeC) && x.fixeC >= 0)
+    .sort((a, b) => String(b.depuis).localeCompare(String(a.depuis)))[0];
+  if (ligne) return { etat: 'estime', taux: ligne.taux, fixeC: ligne.fixeC, depuis: ligne.depuis, source: ligne.source, marketplace };
+  return { etat: 'pasLu', raison: !Array.isArray(commandes) ? 'commandesPasLues' : 'aucuneVenteLue', marketplace };
+}
+
+// Le plus petit prix P (centimes) tel que P − arrondi(P × taux) − fixe ≥ net.
+export function prixPourNetFixe(net, taux, fixeC = 0) {
+  if (!Number.isInteger(fixeC) || fixeC < 0) return null;
+  return prixPourNet(net + fixeC, taux);
+}
+export const netAvecFixe = (P, taux, fixeC = 0) => netDe(P, taux) - (Number.isInteger(fixeC) ? fixeC : 0);
+
+// LA PROPOSITION. prixVinted : son prix Vinted (nombre, texte, { amount }) ; modele : `modeleFraisEbay` ;
+// plancher : { mini, achat } (euros ou centimes déjà calculés via `plancherC`).
+// Rend { etat: 'sansPrix' } · { etat: 'pasLu', raison } · { etat: 'ok', … chaque terme du calcul pour « Pourquoi ? » }.
+export function prixMemeNet({ prixVinted, modele, mini = null, achat = null, plancher = undefined } = {}) {
+  const netC = centimesDe(prixVinted);
+  if (netC == null) return { etat: 'sansPrix' };
+  if (!modele || (modele.etat !== 'lu' && modele.etat !== 'estime')) return { etat: 'pasLu', raison: (modele && modele.raison) || 'pasLu', netC };
+  const fixeC = modele.etat === 'estime' ? modele.fixeC : 0;   // « lu » : le fixe est déjà dans la part lue
+  const exactC = prixPourNetFixe(netC, modele.taux, fixeC);
+  if (exactC == null) return { etat: 'pasLu', raison: 'calcul', netC };
+  const arrondiC = Math.ceil(exactC / 100) * 100;
+  const pl = plancherDe({ plancher, mini, achat });
+  const sousPlancher = !!(pl && arrondiC < pl.c);
+  const proposeC = sousPlancher ? pl.c : arrondiC;
+  return {
+    etat: 'ok', source: modele.etat, netC, taux: modele.taux, fixeC, n: modele.n || 0, depuis: modele.depuis || null, lien: modele.etat === 'estime' ? modele.source : null,
+    exactC, arrondiC, proposeC, netProposeC: netAvecFixe(proposeC, modele.taux, fixeC), fraisC: proposeC - netAvecFixe(proposeC, modele.taux, fixeC),
+    plancherC: pl ? pl.c : null, plancherDe: pl ? pl.de : null, sousPlancher, marketplace: modele.marketplace || 'EBAY_FR',
+  };
+}
+
+// Le plancher : `{ c, de }` déjà calculé (planchers publiés), sinon prix mini / achat + 10 % (`gardePlancher`), sinon null.
+export function plancherDe({ plancher = undefined, mini = null, achat = null } = {}) {
+  if (plancher && Number.isInteger(plancher.c) && plancher.c > 0) return { c: plancher.c, de: plancher.de || 'mini' };
+  return gardePlancher(centimesDe(mini), centimesDe(achat));
+}
+
+// ═══ LE CHOIX DU VENDEUR (22 déc., précision de Julien : « c'est UN CHOIX DU VENDEUR ») ═══════════════════════════
+// Demandé UNE fois, à la première publication sur eBay, puis modifiable par compte (eBay › Automatismes, « Prix sur
+// eBay »). UN réglage, rangé DANS la ligne qui portait déjà le « + x % » (`vrm_ebay_majoration`, synchronisée et lue par
+// le serveur) — pas deux réglages :
+//   `{ v: 1, comptes: { [ref]: pct }, modes: { [ref]: 'meme'|'net'|'pct'|'choisir' }, frais: { [ref]: { taux, n, at } } }`
+//   · 'meme'    : même prix que Vinted (le défaut) ;
+//   · 'net'     : même net que Vinted, frais eBay compris (`prixMemeNet`, calcul sous « Pourquoi ? ») ;
+//   · 'pct'     : prix Vinted + X % (`comptes[ref]`, la majoration d'avant, MAJORATION_PCT) ;
+//   · 'choisir' : il tape le prix à chaque fois (rien n'est pré-rempli).
+// Ancienne forme (pas de `modes`) : un + x % posé ⇒ 'pct' (son choix), sinon 'meme' pas encore demandé.
+// `frais[ref]` : la part des frais LUE sur ses commandes de CE compte, PUBLIÉE par l'app pour la publication
+// automatique (le serveur consomme, ne recalcule pas, §5) ; plus vieille que FRAIS_AGE_MAX_MS ⇒ « pas su ».
+// Les quatre choix respectent le plancher (prix mini, sinon achat + 10 %).
+export const CHOIX_PRIX = Object.freeze(['meme', 'net', 'pct', 'choisir']);
+export const CHOIX_PRIX_DEFAUT = 'meme';
+export const PCT_CHOIX = Object.freeze([5, 8, 10, 12, 15]);   // = MAJORATION_PCT sans le 0 (src/ebay/automatismes.js)
+export const FRAIS_AGE_MAX_MS = 7 * 24 * 3600000;
+const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+
+export function choixPrixEbay(v, ref) {
+  const r = String(ref || 'principal');
+  const o = objet(v) || {};
+  const modes = objet(o.modes) || {};
+  const comptes = objet(o.comptes) || {};
+  const pctBrut = Number(comptes[r]);
+  const pct = PCT_CHOIX.includes(pctBrut) ? pctBrut : 0;
+  const fr = objet(objet(o.frais) && o.frais[r]);
+  const frais = fr && Number.isInteger(fr.taux) && fr.taux >= 0 && fr.taux < 10000 && Number.isInteger(fr.n) && fr.n > 0 && Number(fr.at) > 0 ? { taux: fr.taux, n: fr.n, at: Number(fr.at) } : null;
+  if (CHOIX_PRIX.includes(modes[r])) return { mode: modes[r], pct: modes[r] === 'pct' ? (pct || PCT_CHOIX[0]) : pct, pose: true, frais };
+  if (pct) return { mode: 'pct', pct, pose: true, frais };
+  return { mode: CHOIX_PRIX_DEFAUT, pct: 0, pose: false, frais };
+}
+
+export function avecChoixPrix(v, ref, mode, pct = null) {
+  const r = String(ref || 'principal');
+  const o = objet(v) || {};
+  const m = CHOIX_PRIX.includes(mode) ? mode : CHOIX_PRIX_DEFAUT;
+  const comptes = { ...(objet(o.comptes) || {}) };
+  if (m === 'pct') comptes[r] = PCT_CHOIX.includes(Number(pct)) ? Number(pct) : (PCT_CHOIX.includes(Number(comptes[r])) ? Number(comptes[r]) : PCT_CHOIX[0]);
+  return { ...o, v: 1, comptes, modes: { ...(objet(o.modes) || {}), [r]: m } };
+}
+
+// La part des frais lue, publiée pour le serveur. Rien n'est publié si elle n'est pas LUE (une table estimée reste à l'app).
+export function avecFraisPublies(v, ref, modele, maintenant = Date.now()) {
+  const o = objet(v) || {};
+  if (!modele || modele.etat !== 'lu') return o;
+  const r = String(ref || 'principal');
+  const avant = objet(objet(o.frais) && o.frais[r]);
+  if (avant && avant.taux === modele.taux && avant.n === modele.n && maintenant - Number(avant.at) < FRAIS_AGE_MAX_MS / 2) return o;
+  return { ...o, v: 1, frais: { ...(objet(o.frais) || {}), [r]: { taux: modele.taux, n: modele.n, at: maintenant } } };
+}
+
+// La part publiée vue comme un modèle de frais (côté serveur) ; trop vieille ou absente ⇒ « pas su ».
+export function modeleDesFraisPublies(choix, maintenant = Date.now(), marketplace = 'EBAY_FR') {
+  const f = choix && choix.frais;
+  if (!f) return { etat: 'pasLu', raison: 'fraisPasPublies', marketplace };
+  if (maintenant - f.at > FRAIS_AGE_MAX_MS || f.at > maintenant + 120000) return { etat: 'pasLu', raison: 'fraisPerimes', marketplace };
+  return { etat: 'lu', taux: f.taux, n: f.n, source: 'lu', marketplace };
+}
+
+// LE PRIX SELON SON CHOIX. Rend
+//   { etat: 'ok', mode, prixC, vintedC, sousPlancher, plancherC, net? } — `net` : le détail de `prixMemeNet` (mode 'net') ;
+//   { etat: 'choisir', plancherC } · { etat: 'sansPrix' } · { etat: 'pasLu', raison } (mode 'net', frais pas lus).
+// `relever` : true ⇒ un prix sous le plancher est REMONTÉ au plancher (proposition à l'écran, dite) ; false ⇒ il reste tel
+// quel avec `sousPlancher` (la publication automatique le refuse : sa garde juge le prix final).
+export function prixSelonChoix({ choix, prixVinted, modele = null, plancher = undefined, mini = null, achat = null, relever = true } = {}) {
+  const c = choix && CHOIX_PRIX.includes(choix.mode) ? choix : { mode: CHOIX_PRIX_DEFAUT, pct: 0 };
+  const pl = plancherDe({ plancher, mini, achat });
+  if (c.mode === 'choisir') return { etat: 'choisir', mode: 'choisir', plancherC: pl ? pl.c : null };
+  const vintedC = centimesDe(prixVinted);
+  if (vintedC == null) return { etat: 'sansPrix', mode: c.mode, plancherC: pl ? pl.c : null };
+  let brutC, net = null;
+  if (c.mode === 'net') {
+    net = prixMemeNet({ prixVinted, modele, plancher: pl || null });
+    if (net.etat !== 'ok') return { etat: 'pasLu', mode: 'net', raison: net.raison || 'pasLu', vintedC, plancherC: pl ? pl.c : null };
+    brutC = net.arrondiC;
+  } else if (c.mode === 'pct') {
+    const k = PCT_CHOIX.includes(Number(c.pct)) ? Number(c.pct) : 0;
+    brutC = k ? Math.ceil(Math.round(vintedC * (100 + k)) / 10000 - 1e-9) * 100 : vintedC;   // à l'euro supérieur (règle de `prixMajore`)
+    if (brutC < vintedC) brutC = vintedC;
+  } else brutC = vintedC;
+  const sous = !!(pl && brutC < pl.c);
+  const prixC = sous && relever ? pl.c : brutC;
+  return { etat: 'ok', mode: c.mode, pct: c.mode === 'pct' ? Number(c.pct) || 0 : 0, prixC, brutC, vintedC, sousPlancher: sous, releve: sous && relever, plancherC: pl ? pl.c : null, plancherDe: pl ? pl.de : null, net };
+}

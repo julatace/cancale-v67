@@ -60,12 +60,12 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '�
 
 const MOI = '11111111-2222-4333-8444-555555555555';
 const AUTRE = '99999999-2222-4333-8444-555555555555';
-const GESTE = ['coffre_123_456', 'vinted_brouillon_789',   // 789 : le n° d'un BROUILLON, pas un compte Vinted
+const GESTE = ['harvest_123_label_4400001', 'harvest_123_label_latest', 'coffre_123_456', 'vinted_brouillon_789',   // 789 : le n° d'un BROUILLON, pas un compte Vinted
   'repub_trace_123_nav-1', 'vinted_champs_1231', 'vinted_tailles_77',
   'harvest_123_notifications', 'harvest_123_favoris_archive', 'harvest_123_wreq_api_v2_conversations', 'harvest_123_inbox',
   'harvest_123_listings', 'harvest_123_conv_9876', 'vrm_favoris_reglages_123', 'presence_abc-DEF_1'];
 const DONNEES = ['main', 'harvest_123_sales', 'harvest_123_orders', 'harvest_123_purchases', 'harvest_123_txn_55', 'vinted_accounts', 'harvest_123_orders_purchased', 'harvest_123_orders_sold_x',
-  'coffre_123', 'coffre_abc_456', 'harvest_x_listings', 'vrm_urssaf_declare', 'vrm_operations_v1', 'harvest_123_listings_extra', 'presence_', 'import_vinted_123'];
+  'coffre_123', 'coffre_abc_456', 'harvest_x_listings', 'vrm_urssaf_declare', 'vrm_operations_v1', 'harvest_123_listings_extra', 'presence_', 'import_vinted_123', 'harvest_123_label_', 'harvest_123_label_abc'];
 
 (async () => {
   const L = await import('file://' + path.join(RACINE, 'api', '_lib', 'lignes-geste.js'));
@@ -78,7 +78,8 @@ const DONNEES = ['main', 'harvest_123_sales', 'harvest_123_orders', 'harvest_123
     await L.routeLignesGeste({ headers: {} }, res, corps, {
       utilisateurDe: async () => u, accesDe: async () => (acc === 'PAS_SU' ? undefined : acc), planDe: async () => (plan === 'PAS_SU' ? { plan: undefined } : { plan }),
       ecrire: ecrire || (async (l) => { ecrits.push(...l); return true; }),
-      rangCompte: async (o, pf, c, max) => { if (places === 'PAS_SU') return null; const i = places.indexOf(c); if (i >= 0) return i + 1 <= max ? i + 1 : -1; if (places.length >= max) return -1; places.push(c); return places.length; },
+      // (22 déc., QA D3) la route LIT la place (`placeLue`), jamais ne la prend : 0 = une place libre l'attend (rien n'est posé).
+      placeLue: async (o, pf, c, max) => { if (places === 'PAS_SU') return null; const i = places.indexOf(c); if (i >= 0) return i + 1 <= max ? i + 1 : -1; return places.length >= max ? -1 : 0; },
     });
     return { code, rendu, ecrits };
   };
@@ -122,13 +123,26 @@ const DONNEES = ['main', 'harvest_123_sales', 'harvest_123_orders', 'harvest_123
   }
   // G8 (21 déc.) les comptes Vinted de l'offre : Gratuit 1, Extension 5 ; un compte au-delà ⇒ ses lignes refusées ; registre muet ⇒ 503.
   {
-    const places = [];
+    // Le 1er compte a pris SA place par un vrai geste (porte `permis`) : ici, aucune ligne n'en prend.
+    const places = ['111'];
     const r1 = await appel({ plan: 'gratuit', places, corps: { lignes: [{ id: 'coffre_111_1', data: {} }] } });
     const r2 = await appel({ plan: 'gratuit', places, corps: { lignes: [{ id: 'coffre_222_1', data: {} }, { id: 'vinted_champs_9', data: {} }] } });
     const r3 = await appel({ plan: 'gratuit', places, corps: { lignes: [{ id: 'vinted_brouillon_55501', data: {} }, { id: 'vinted_brouillon_55502', data: {} }] } });
     dit(r1.code === 200 && r1.ecrits.length === 1 && r2.code === 200 && r2.ecrits.map((x) => x.id).join() === 'vinted_champs_9' && r2.rendu.refusees.includes('coffre_222_1') && r3.ecrits.length === 2 && places.length === 1,
-      'G8 Gratuit : le 1er compte Vinted range ses lignes ; un 2e compte est refusé ; une ligne d’aucun compte (catégorie, brouillon) passe sans prendre de place', JSON.stringify([r1.ecrits.map((x) => x.id), r2.ecrits.map((x) => x.id), r2.rendu]));
-    const pl = [];
+      'G8 Gratuit : le compte qui a SA place range ses lignes ; un 2e compte est refusé ; une ligne d’aucun compte (catégorie, brouillon) passe', JSON.stringify([r1.ecrits.map((x) => x.id), r2.ecrits.map((x) => x.id), r2.rendu]));
+    // (22 déc., QA D3) Une ligne captée d'un 2e compte, AVANT tout geste : rangée (une place est libre) mais AUCUNE place prise —
+    // le compte principal garde la sienne pour son premier geste.
+    const vides = [];
+    const rv = await appel({ plan: 'gratuit', places: vides, corps: { lignes: [{ id: 'harvest_70009_orders_sold', data: { payload: {} } }] } });
+    dit(rv.code === 200 && rv.ecrits.length === 1 && vides.length === 0, 'G8b une ligne captée ne prend JAMAIS de place (seul un vrai geste en prend une)', JSON.stringify([rv.code, rv.ecrits.length, vides]));
+    // (22 déc., QA D2/D4) Le BORDEREAU capté passe pour toutes les offres, même pour un compte au-delà des places.
+    for (const plan of ['gratuit', 'extension']) {
+      const pb = plan === 'gratuit' ? ['111'] : ['1', '2', '3', '4', '5'];
+      const rb = await appel({ plan, places: pb, corps: { lignes: [{ id: 'harvest_70009_label_4400001', data: { pdfB64: 'JVBERi0=' } }, { id: 'harvest_70009_label_latest', data: { pdfB64: 'JVBERi0=' } }] } });
+      dit(rb.code === 200 && rb.ecrits.map((x) => x.id).sort().join() === 'harvest_70009_label_4400001,harvest_70009_label_latest', `G9 ${plan} : le bordereau d’un compte au-delà des places est rangé (obligation d’envoi)`, JSON.stringify([rb.code, rb.rendu]));
+    }
+    { const rb = await appel({ plan: 'gratuit', places: 'PAS_SU', corps: { lignes: [{ id: 'harvest_70009_label_4400001', data: {} }] } }); dit(rb.code === 200 && rb.ecrits.length === 1, 'G9 registre des places muet : le bordereau passe quand même', JSON.stringify([rb.code, rb.rendu])); }
+    const pl = ['901', '902', '903', '904', '905'];
     const rs = [];
     for (let i = 1; i <= 6; i++) rs.push(await appel({ plan: 'extension', places: pl, corps: { lignes: [{ id: `harvest_${900 + i}_listings`, data: {} }] } }));
     dit(rs.slice(0, 5).every((r) => r.ecrits.length === 1) && rs[5].ecrits.length === 0 && rs[5].rendu.comptes && rs[5].rendu.comptes.plafond === 5, 'G8 Extension : 5 comptes Vinted rangent, le 6e est refusé', JSON.stringify(rs.map((r) => r.ecrits.length)));

@@ -31,6 +31,7 @@ export default {
   "outil.err.lecture": "VRM inaccesible: reintento.",
   "outil.err.onglet": "Pestaña rechazada: vuelve a «Leer todo».",
   "outil.err.chemins": "Menú no encontrado: abre sus compras en {o}.",
+  "outil.err.forme": "Páginas de {o} no reconocidas: no se guarda nada, VRM se adaptará.",
   "outil.err.refuse": "Permite {o}: panel VRM → Ajustes.",
   "outil.aVerifier": { one: "{n} correo por revisar, nada vinculado", other: "{n} correos por revisar, nada vinculado" },
   "outil.ouvrir": "Abrir {o}",

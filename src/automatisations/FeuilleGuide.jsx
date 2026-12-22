@@ -11,11 +11,11 @@ import { Feuille, Groupe, Rangee, Segmente, Bouton, Pourquoi } from '../natif/in
 import { tr, nombre, localeCourante } from '../i18n/index.js';
 import { BoutonExtension } from '../BoutonExtension.jsx';
 import { regleDuCompte, PALIERS_PCT, PALIERS_JOURS, REGLE_CLE } from '../reglesAuto.js';
-import { bleamDe } from '../reglagesAutoLigne.js';
-import { apercuOffres, baissesPrevues, resumeBaisse, effetAutomatisme } from './regle.js';
+import { apercuOffres, baissesPrevues, resumeBaisse, effetAutomatisme, actifDuCompte, EDITION } from './regle.js';
+import ReglagesRegle from './ReglagesRegle.jsx';
 
 const euros = (c) => (Number.isInteger(c) ? `${(c / 100).toLocaleString(localeCourante(), { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })} €` : '—');
-const GARDES = { favorisAuto: 3, offres: 3, refus: 2, paliers: 3, relanceOffres: 2, baisse: 3, masquer: 3, retirerLbc: 3, retirerVc: 2, lotFavoris: 3, bordereau: 2, msgVente: 2, msgEvaluation: 2, eval5: 2 };
+const GARDES = { favorisAuto: 3, offres: 3, refus: 2, paliers: 3, relanceOffres: 2, offreAcceptee: 3, baisse: 3, masquer: 3, retirerLbc: 3, retirerVc: 2, lotFavoris: 3, bordereau: 2, msgVente: 2, msgEvaluation: 2, eval5: 2 };
 
 const effetPhrase = (ef) => { const v = { n: Number(ef.n) || 0, nb: nombre(ef.n) }; if (ef.pasSu) return tr('ac.f.effet.pasSu'); return ef.k === 'mini' ? tr('ac.f.effet.mini', v) : ef.k === 'plancher' ? tr('ac.f.effet.plancher', v) : ef.k === 'refus' ? tr('ac.f.effet.refus', v) : tr('ac.f.effet.liste', v); };
 
@@ -45,8 +45,8 @@ function ApercuBaisse({ uids, regle, load, lireDressing }) {
   );
 }
 
-export default function FeuilleGuide({ a, allumer = false, etat, load, uids = [], nomDe = (u) => u, lireDressing = null, Icon = null, trace = null, onJournal = null, onFermer, onConfirmer, onEteindre }) {
-  const parCompte = a.sorte === 'compte';
+export default function FeuilleGuide({ a, allumer = false, etat, load, save = null, uids = [], nomDe = (u) => u, lireDressing = null, lireOffresAcceptees = null, Icon = null, trace = null, onJournal = null, onFermer, onConfirmer, onEteindre }) {
+  const parCompte = a.sorte === 'compte' || a.sorte === 'motif';
   const [choisis, setChoisis] = React.useState(() => new Set(uids));
   const regle0 = a.reglage === REGLE_CLE ? regleDuCompte(load(REGLE_CLE, null), uids[0] || '') : null;
   const [regle, setRegle] = React.useState(regle0 ? { pct: regle0.pct, jours: regle0.jours } : null);
@@ -73,7 +73,7 @@ export default function FeuilleGuide({ a, allumer = false, etat, load, uids = []
         <Bouton variante="plein" large icone={Icon ? <Icon name="check" size={18}/> : null} indisponible={parCompte && !cibles.length} chargement={envoi === 'envoi'}
           onClick={confirmer} attrs={{ 'data-auto-allumer': a.cle }}>{tr('ac.f.allumer')}</Bouton>) : null}>
       <p className="n-auto-fait" data-auto-fait-texte="">{tr('ac.a.' + a.cle + '.fait')}</p>
-      <Groupe titre={tr('ac.f.maintenantTitre')} attrs={{ 'data-auto-bloc': 'maintenant' }}>
+      {a.cle !== 'offreAcceptee' ? <Groupe titre={tr('ac.f.maintenantTitre')} attrs={{ 'data-auto-bloc': 'maintenant' }}>
         {a.cle === 'offres' && of ? <>
           <Rangee titre={tr('ac.f.offres.acceptent', { n: Number(of.acceptent) || 0, nb: nombre(of.acceptent) })} attrs={{ 'data-auto-apercu': 'ok', 'data-auto-apercu-n': String(of.acceptent) }}/>
           {of.exemple ? <Rangee titre={tr('ac.f.exemple')} sousTitre={tr('ac.f.offres.ex', { num: of.exemple.num || '—', mini: euros(of.exemple.miniC) })} lignes={2} attrs={{ 'data-auto-exemple': '' }}/> : null}
@@ -82,7 +82,7 @@ export default function FeuilleGuide({ a, allumer = false, etat, load, uids = []
         {a.cle === 'refus' && of ? <Rangee titre={tr('ac.f.refus.n', { n: Number(of.refusent) || 0, nb: nombre(of.refusent) })} attrs={{ 'data-auto-apercu': 'ok', 'data-auto-apercu-n': String(of.refusent) }}/> : null}
         {a.cle === 'baisse' && regle ? <ApercuBaisse uids={cibles.length ? cibles : uids} regle={regle} load={load} lireDressing={lireDressing}/> : null}
         {!['offres', 'refus', 'baisse'].includes(a.cle) ? <Rangee titre={ef && ef.n != null ? effetPhrase(ef) : tr('ac.a.' + a.cle + '.court')} attrs={{ 'data-auto-apercu': ef ? 'ok' : 'texte' }}/> : null}
-      </Groupe>
+      </Groupe> : null}
       {nGardes ? (
         <Groupe titre={tr('ac.f.gardes')} attrs={{ 'data-auto-bloc': 'gardes' }}>
           {Array.from({ length: nGardes }, (_, i) => <Rangee key={a.cle + '.g' + (i + 1)} icone={Icon ? <Icon name="shield" size={18}/> : null} titre={tr('ac.a.' + a.cle + '.g' + (i + 1))} lignes={2} attrs={{ 'data-auto-garde': String(i + 1) }}/>)}
@@ -103,13 +103,15 @@ export default function FeuilleGuide({ a, allumer = false, etat, load, uids = []
       {parCompte && uids.length ? (
         <Groupe titre={tr('ac.f.comptes')} attrs={{ 'data-auto-bloc': 'comptes' }}>
           {uids.map((u) => {
-            const actifU = a.reglage === REGLE_CLE ? regleDuCompte(load(REGLE_CLE, null), u).actif === true : bleamDe(load(a.reglage, null), u)[a.section].actif === true;
+            const actifU = actifDuCompte(a, load(a.reglage, null), u);
             return <Rangee key={u} titre={nomDe(u)}
               interrupteur={on ? { actif: actifU, onChange: (v) => (v ? onConfirmer({ uids: [u], regle, rester: true }) : onEteindre({ uids: [u] })), libelle: nomDe(u), attrs: { 'data-auto-compte': u } }
                 : { actif: choisis.has(u), onChange: (v) => setChoisis((s) => { const n = new Set(s); if (v) n.add(u); else n.delete(u); return n; }), libelle: nomDe(u), attrs: { 'data-auto-compte': u } }}/>;
           })}
         </Groupe>
       ) : null}
+      {/* (21 déc.) SES réglages, ici, compte par compte : délai, messages, conditions, « Ce qui partira ». */}
+      {EDITION[a.cle] && uids.length && typeof save === 'function' ? <ReglagesRegle a={a} load={load} save={save} uids={uids} nomDe={nomDe} lireOffresAcceptees={lireOffresAcceptees}/> : null}
       {serveur && !on ? <p className="n-auto-fait" data-auto-serveur-ext="">{tr('ac.f.serveur.allumer')}</p> : null}
       {(reglable || serveur) && on ? (
         <Groupe attrs={{ 'data-auto-bloc': 'etat' }}>
@@ -123,7 +125,7 @@ export default function FeuilleGuide({ a, allumer = false, etat, load, uids = []
             attrs={{ 'data-auto-trace-ligne': trace.cle }}/>
         </Groupe>
       ) : null}
-      <Pourquoi attrs={{ 'data-auto-feuille-pourquoi': '' }}>{serveur && etat && etat.actif === null ? <p data-auto-serveur-passu="">{tr('ac.f.serveur.passu')}</p> : null}<p>{tr('ac.a.' + a.cle + '.pq')}</p></Pourquoi>
+      <Pourquoi attrs={{ 'data-auto-feuille-pourquoi': '' }}>{serveur && etat && etat.actif === null ? <p data-auto-serveur-passu="">{tr('ac.f.serveur.passu')}</p> : null}<p>{tr('ac.a.' + a.cle + '.pq')}</p>{EDITION[a.cle] ? <p>{tr('acr.pq')}</p> : null}{a.cle === 'offreAcceptee' ? <p>{tr('acr.pq.offre')}</p> : null}{a.cle === 'bordereau' ? <p>{tr('acr.pq.bord')}</p> : null}</Pourquoi>
     </Feuille>
   );
 }
