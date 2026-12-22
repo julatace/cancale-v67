@@ -191,7 +191,10 @@ const captureGroupe = async (pg, nom) => {
   const el = pg.locator('[data-sva]').first();
   await el.scrollIntoViewIfNeeded().catch(() => {});
   await pg.waitForTimeout(300);
-  await el.screenshot({ path: path.join(CAPT, nom + '.png') });
+  // (22 déc., reprise) À 1512, la capture d'ÉLÉMENT d'un bloc plus haut que l'écran, dans la colonne qui défile, redimensionne la
+  // page : la capture montrait Statistiques et le toucher suivant n'aboutissait plus. À l'ordinateur : l'écran tel qu'il se voit.
+  if ((pg.viewportSize() || {}).width >= 1024) await pg.screenshot({ path: path.join(CAPT, nom + '.png') });
+  else await el.screenshot({ path: path.join(CAPT, nom + '.png') });
 };
 
 (async () => {
@@ -258,7 +261,12 @@ const captureGroupe = async (pg, nom) => {
         const r = document.querySelector('[data-sva]');
         const deb = [...r.querySelectorAll('.svd-carte, .svd-case')].filter((c) => c.scrollWidth > c.clientWidth + 1).map((c) => c.getAttribute('data-svd-case') || 'carte');
         const petits = [...r.querySelectorAll('*')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && e.getClientRects().length && parseFloat(getComputedStyle(e).fontSize) < 11).map((e) => e.textContent.trim().slice(0, 20));
-        const cibles = [...r.querySelectorAll('button')].filter((e) => e.getClientRects().length).map((e) => ({ h: e.getBoundingClientRect().height, t: (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 18) })).filter((x) => x.h < 44);
+        // La cible au doigt : la boîte, agrandie par son ::after quand il la déborde (pastille du rail 7 · 30 · 90 j : 32 px peints,
+        // 44 px touchés — décision du 14 déc., v4.css `.n-v4-ind-seg-c`). Un ::after absent ou dans la boîte n'ajoute rien.
+        const cible = (e) => { const h = e.getBoundingClientRect().height, a = getComputedStyle(e, '::after');
+          if (!a || a.content === 'none' || a.position !== 'absolute') return h;
+          const t = parseFloat(a.top), bo = parseFloat(a.bottom); return h + Math.max(0, -(isNaN(t) ? 0 : t)) + Math.max(0, -(isNaN(bo) ? 0 : bo)); };
+        const cibles = [...r.querySelectorAll('button')].filter((e) => e.getClientRects().length).map((e) => ({ h: cible(e), t: (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 18) })).filter((x) => x.h < 44);
         const sansNom = [...r.querySelectorAll('button')].filter((e) => !(e.getAttribute('aria-label') || e.textContent || '').trim()).length;
         const page = document.querySelector('[data-svd]'); const deborde = page.scrollWidth - page.clientWidth;
         const zero = [...r.querySelectorAll('[data-svd-case]')].filter((e) => e.getAttribute('data-svd-etat') === 'lu' && e.getAttribute('data-sva-v') === '' && !/—/.test((e.querySelector('.svd-case-val') || {}).textContent || '')).map((e) => e.getAttribute('data-svd-case'));
