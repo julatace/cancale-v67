@@ -323,6 +323,16 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
           const hC = await pg.locator('[data-np-capte] [role="switch"]').evaluateAll((l) => Math.round(Math.min(...l.map((e) => e.getBoundingClientRect().height)))).catch(() => 0);
           if (mobile) dit(hC >= 24, `${T} · P3 les interrupteurs sont rendus`, String(hC));
           if (SHOTS) { await pg.locator('[data-notif-capte]').scrollIntoViewIfNeeded().catch(() => {}); await pg.screenshot({ path: path.join(SHOTS, `centre-${vp.width}-${sombre ? 'sombre' : 'clair'}-capte.png`) }).catch(() => {}); }
+          // (22 déc., finitions) « Les notifications de Vinted » : six interrupteurs, TOUS éteints par défaut ; un toucher pose
+          // `push_prefs.vintedFlux.<type> = true` en gardant le reste de la ligne.
+          const flux = await pg.locator('[data-np-flux]').evaluateAll((l) => l.map((e) => e.getAttribute('data-np-flux') + ':' + e.getAttribute('data-np-flux-etat')));
+          dit(flux.length === 6 && flux.every((x) => /:off$/.test(x)), `${T} · P4 « Les notifications de Vinted » : six types, tous éteints`, flux.join(','));
+          ecrits.length = 0;
+          await pg.evaluate(() => { const d = document.querySelector('[data-notif-flux]'); const det = d && d.closest('details'); if (det) det.open = true; const b = document.querySelector('[data-np-flux="favoriRecu"] [role="switch"]'); if (b) b.click(); });
+          await pg.waitForTimeout(600);
+          const pf = ecrits.find((l) => l.id === 'push_prefs');
+          dit(!!pf && pf.data.vintedFlux && pf.data.vintedFlux.favoriRecu === true && Object.keys(pf.data.vintedFlux).length === 1, `${T} · P5 « Favoris » allumé ⇒ push_prefs.vintedFlux.favoriRecu:true seul`, JSON.stringify(pf && pf.data.vintedFlux));
+          if (SHOTS) { await pg.locator('[data-notif-flux]').scrollIntoViewIfNeeded().catch(() => {}); await pg.screenshot({ path: path.join(SHOTS, `centre-${vp.width}-${sombre ? 'sombre' : 'clair'}-flux.png`) }).catch(() => {}); }
           dit(erreurs.length === 0, `${T} · réglages : aucune erreur d’app`, erreurs.join(' | ').slice(0, 200));
           await ctx.close();
         });
