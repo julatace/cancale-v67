@@ -37,6 +37,8 @@ export const DEBITS = {
   // trafic sortant de Vercel) : l'app en lit 3 à la fois, l'index de la recherche par photo peut en demander des centaines
   // quand l'extension n'est pas là — une photo refusée y est comptée « pas lue », jamais classée.
   photo: { parMinute: 120, parHeure: 1500 },
+  // (22 déc.) la route eBay de l'app (`/api/ebay`, une action par appel) : le quota d'eBay est celui de VRM, partagé.
+  ebay: { parMinute: 120, parHeure: 2400 },
 };
 const MAX_CLES = 5000;   // mémoire bornée : au-delà, les plus anciennes clés partent
 const fenetres = new Map();
