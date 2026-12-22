@@ -182,8 +182,13 @@ const nListe = async (pg, k) => {
   await pg.waitForTimeout(400);
   const n = await pg.evaluate(() => { const e = document.querySelector('[data-sva-liste-n]'); return e ? Number(e.getAttribute('data-sva-liste-n')) : null; });
   const lignes = await pg.evaluate(() => document.querySelectorAll('[data-sva-liste] [data-sva-ligne]').length);
+  // (22 déc., reprise) La liste tient dans la feuille : texte à 8 px au moins des deux bords (la capture montrait « 60 € » coupé
+  // à droite et « 7 gestes » collé à gauche à 390).
+  const bords = await pg.evaluate(() => { const W = document.documentElement.clientWidth; let g = Infinity, d = -Infinity;
+    for (const e of document.querySelectorAll('[data-sva-liste-n], [data-sva-liste] .svd-article-txt, [data-sva-liste] .svd-article-flux, [data-sva-liste] .svd-article-brut')) { if (!e.getClientRects().length) continue; const r = e.getBoundingClientRect(); g = Math.min(g, r.left); d = Math.max(d, r.right); }
+    return { g: Math.round(g), d: Math.round(W - d) }; });
   await pg.keyboard.press('Escape'); await pg.waitForTimeout(450);
-  return { n, lignes };
+  return { n, lignes, bords };
 };
 const captureGroupe = async (pg, nom) => {
   if (!CAPT) return;
@@ -240,6 +245,7 @@ const captureGroupe = async (pg, nom) => {
         if (!c[k] || !c[k].btn) { dit(ATT[k] === 0, `${k} : se touche`, 'pas un bouton'); continue; }
         const r = await nListe(pg, k);
         dit(r.n === ATT[k] && r.lignes === ATT[k], `${k} : la liste ouverte a ${ATT[k]} lignes`, JSON.stringify(r));
+        if (k === 'sva-r-vendues') dit(r.bords && r.bords.g >= 8 && r.bords.d >= 8, 'la liste tient dans la feuille (8 px des deux bords)', JSON.stringify(r.bords));
       }
       // 7 jours : 2 republications.
       await pg.locator('[data-sva-p="7"]').first().click(); await pg.waitForTimeout(700);
