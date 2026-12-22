@@ -79,5 +79,16 @@ export default {
   "sm.enCours": "Löschen gestartet: einzeln ({n}).",
   "sm.avance": "Gelöscht: {i} von {n}.",
   "sm.arret": "Vorsichtshalber gestoppt: {faites} gelöscht, {reste} nicht gesendet.",
-  "sm.fini": "Fertig: {faites} gelöscht, {sautees} übersprungen."
+  "sm.fini": "Fertig: {faites} gelöscht, {sautees} übersprungen.",
+  "imps.champ.vente": "Verkaufspreis",
+  "imps.champ.description": "Lange Beschreibung",
+  "imps.champ.etat": "Zustand",
+  "imps.champ.categorie": "Kategorie",
+  "imps.champ.photos": "Fotos (Links)",
+  "imps.brouillon": "Entwurf",
+  "imps.venteA": "zum Verkauf für {p} €",
+  "imps.nPhotos": {
+    "one": "{n} Foto",
+    "other": "{n} Fotos"
+  }
 };

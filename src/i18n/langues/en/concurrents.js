@@ -79,5 +79,16 @@ export default {
   "sm.enCours": "Deletion started: one by one ({n}).",
   "sm.avance": "Deleted: {i} of {n}.",
   "sm.arret": "Stopped as a precaution: {faites} deleted, {reste} not sent.",
-  "sm.fini": "Done: {faites} deleted, {sautees} skipped."
+  "sm.fini": "Done: {faites} deleted, {sautees} skipped.",
+  "imps.champ.vente": "Selling price",
+  "imps.champ.description": "Long description",
+  "imps.champ.etat": "Condition",
+  "imps.champ.categorie": "Category",
+  "imps.champ.photos": "Photos (links)",
+  "imps.brouillon": "Draft",
+  "imps.venteA": "for sale at €{p}",
+  "imps.nPhotos": {
+    "one": "{n} photo",
+    "other": "{n} photos"
+  }
 };

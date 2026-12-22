@@ -79,5 +79,16 @@ export default {
   "sm.enCours": "Suppression lancée : une à une ({n}).",
   "sm.avance": "Supprimées : {i} sur {n}.",
   "sm.arret": "Arrêté par prudence : {faites} supprimées, {reste} pas envoyées.",
-  "sm.fini": "Terminé : {faites} supprimées, {sautees} sautées."
+  "sm.fini": "Terminé : {faites} supprimées, {sautees} sautées.",
+  "imps.champ.vente": "Prix de vente",
+  "imps.champ.description": "Description longue",
+  "imps.champ.etat": "État",
+  "imps.champ.categorie": "Catégorie",
+  "imps.champ.photos": "Photos (liens)",
+  "imps.brouillon": "Brouillon",
+  "imps.venteA": "en vente à {p} €",
+  "imps.nPhotos": {
+    "one": "{n} photo",
+    "other": "{n} photos"
+  }
 };
