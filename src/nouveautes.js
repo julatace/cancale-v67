@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (21 déc., kops-retours) captures de Kops : « Retourne la commande avant le 28 déc. », Mondial Relay, « Télécharger ».
+  { id: 'kops-retour-a-faire', date: '2026-12-21', titre: 'Kops : retour à faire, sur l’achat', phrase: 'Date limite lue, anneau et bordereau de retour.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-retour-af]' },
   // (21 déc., scanner-introuvable) Julien (iPhone) : « Filigrane lu, article introuvable · Code k604622 » — l'article republié à la
   // main, sans N° ou retiré est trouvé ; la lecture se voit (photo balayée, « Photo 2 sur 3 »).
   { id: 'scanner-trouve-tout', date: '2026-12-21', titre: 'Scanner : chaque article filigrané retrouvé', phrase: 'Même republié à la main, sans N° ou retiré.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fgs-menu]' },
