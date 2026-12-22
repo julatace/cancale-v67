@@ -33,6 +33,8 @@ import {creerGestionEbay,lireXmlEbay} from './_lib/ebay-gestion.js';
 import {creerApresVenteEbay,annulerCommandeRangee} from './_lib/ebay-apres-vente.js';
 import { vendeurExige, baseCloisonnee } from './_lib/session.js';
 import { accesVendeur } from './_lib/abonnement.js';
+import { planServeur } from './_lib/offres-serveur.js';   // (22 déc.) l'offre à 10 € sur eBay
+import { PLAN_EXTENSION, decisionEbayPlan } from './_lib/plan-regle.js';
 import { MAIN_MOTS, poserMotsRequete, motsCourants as MV } from './_lib/mots-vendeur.js';
 import { creerRechercheEbay } from './_lib/ebay-recherche.js';
 import { creerRouteAlertes, lectureProjetee } from './_lib/ebay-alertes.js';
@@ -2599,7 +2601,20 @@ async function handleApp(req, res) {
   // MÊME règle que la base (`vrm_acces_pour`) et que les autres routes. « Pas
   // su » ne coupe pas (couper un vendeur qui paie sur un hoquet lui ferait
   // rater une vente) ; ses DONNÉES, elles, sont tenues par la base.
-  if ((await accesVendeur(owner)) === false) { res.status(402).json({ ok: false, reason: 'abonnement', error: "Ton abonnement VRM n'est plus actif." }); return; }
+  // (22 déc., Julien : « 10 €, une seule plateforme au choix, Vinted ou eBay ») L'offre Extension n'ouvre pas VRM (la base
+  // la tient hors de `vrm_acces_pour`) : sur eBay, seules les actions de `ACTIONS_EBAY_EXTENSION` (capter, remettre en
+  // vente, offre aux personnes qui suivent, leurs automatismes) passent, et seulement si SA plateforme choisie est eBay
+  // (`decisionEbayPlan`, la règle unique, plan-regle.js). Plan pas su ⇒ comme avant (402).
+  if ((await accesVendeur(owner)) === false) {
+    let pe = null; try { pe = await planServeur(owner, {}); } catch (_) { pe = null; }
+    const de = pe && pe.plan === PLAN_EXTENSION ? decisionEbayPlan(pe.regle, String((req.body && req.body.action) || '')) : null;
+    if (!de || !de.ok) {
+      const msg = de && de.raison === 'plateforme' ? "Ton offre à 10 € est sur une autre plateforme : eBay demande « Tout VRM » (ou choisis eBay pour ton offre à 10 €)."
+        : de && de.raison === 'plan' ? "Avec l'offre à 10 € sur eBay : tes annonces, leur remise en vente et les offres aux personnes qui les suivent. Le reste est dans « Tout VRM »."
+          : "Ton abonnement VRM n'est plus actif.";
+      res.status(402).json({ ok: false, reason: de ? (de.raison === 'plateforme' ? 'offre-plateforme' : 'offre') : 'abonnement', error: msg }); return;
+    }
+  }
   // (11 nov., lot vocabulaire-article) « paire » / « article » dans les erreurs rendues à l'app.
   poserMotsRequete(await lireReglageVendeur(MAIN_MOTS, owner), owner);
   const b = req.body || {};

@@ -71,7 +71,8 @@ export async function planServeur(owner, { proprietaire = false, obligatoire = f
   const plan = planEffectif({ proprietaire, obligatoire, statut, planAbonnement, essai: essai || null, maintenant });
   const pfEssai = essai && essaiEnCours(essai, maintenant) && plateformeValide(essai.plateforme) ? essai.plateforme : null;
   const cv = ligne && ligne.comptes_vendeurs && typeof ligne.comptes_vendeurs === 'object' ? ligne.comptes_vendeurs : null;
-  const regle = regleVentes({ plan, plateformeSolo: plan === PLAN_SOLO ? (statut && ['active', 'trialing', 'past_due'].includes(statut) ? (cv && cv.plateforme) : pfEssai) : null });
+  // (22 déc.) L'offre Extension porte aussi SA plateforme choisie (Vinted ou eBay), rangée par le webhook dans la ligne.
+  const regle = regleVentes({ plan, plateformeSolo: plan === PLAN_SOLO ? (statut && ['active', 'trialing', 'past_due'].includes(statut) ? (cv && cv.plateforme) : pfEssai) : plan === PLAN_EXTENSION ? (cv && cv.plateforme) : null });
   return { plan, regle, essai, finAncien: plan === PLAN_GRATUIT ? finAncienDe(ligne, essai, maintenant) : null, ligne };
 }
 

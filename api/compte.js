@@ -156,6 +156,7 @@ import { planDeLAbonnement, prochainChangement, PLAN_PRO, PLAN_SOLO, PLAN_EXTENS
 // (20 déc., offres 10/15/20) Le plan effectif, les quotas du Gratuit, l'essai sans carte, l'offre de lancement : api/_lib/offres-serveur.js.
 import { routeAutomatismes } from './_lib/automatismes.js';   // (21 déc.) Gratuit et Extension : les réglages des automatismes, par le serveur
 import { routeLignesGeste } from './_lib/lignes-geste.js';   // (21 déc.) Gratuit et Extension : les lignes d'un geste, par le serveur
+import { routeLecturePonctuelle } from './_lib/lecture-ponctuelle.js';   // (22 déc.) Gratuit : mis à jour seulement à l'ouverture
 import { planServeur, routePermis, routeEssaiSansCarte, quotasDe, remiseLancement, placesLancement, couponBienvenue, PLACES_LANCEMENT, REMISE_LANCEMENT_POURCENT } from './_lib/offres-serveur.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 import { lienAppelPour } from './_lib/appel-bienvenue.js';   // (14 nov., idée 147) le lien de l'appel de bienvenue, aux comptes Pro
@@ -1221,8 +1222,12 @@ async function compteVendeur(req, res) {
   if (!sub) return repondre(res, 409, { erreur: 'aucun', message: "Je ne trouve pas ton abonnement chez Stripe : rien n'a changé." });
   const lu = planDeLAbonnement(sub, optsPlan());
   if (lu.plan === PLAN_PRO) return repondre(res, 409, { erreur: 'pro', message: 'Tu es en Pro : toutes tes plateformes vendent.' });
-  if (lu.plan === PLAN_EXTENSION) return repondre(res, 409, { erreur: 'extension', message: `L'offre Extension est sur Vinted : ${RIEN_CHANGE}. Pour une autre plateforme : « Une plateforme ».` });
-  if (lu.plan !== PLAN_SOLO) return repondre(res, 409, { erreur: 'plan', message: `Ton abonnement a été souscrit avant cette offre : toutes tes plateformes vendent, ${RIEN_CHANGE}.` });
+  // (22 déc., Julien : « 10 €, une seule plateforme au choix ») L'offre Extension : SA plateforme parmi celles OUVERTES aux
+  // clients (`PLATEFORMES_EXTENSION` : Vinted seul tant qu'eBay est fermé), sur SON toucher CONFIRMÉ (`confirme: true`),
+  // rangée dans la métadonnée de SON abonnement Stripe (jamais par le navigateur), mêmes 30 jours entre deux changements.
+  if (lu.plan === PLAN_EXTENSION && !PLATEFORMES_EXTENSION.includes(plateforme)) return repondre(res, 409, { erreur: 'extension', message: `L'offre Extension couvre une plateforme au choix parmi : ${PLATEFORMES_EXTENSION.map((x) => NOMS_PLATEFORMES_SOLO[x]).join(', ')}. ${RIEN_CHANGE}. Pour plusieurs plateformes : « Tout VRM ».` });
+  if (lu.plan === PLAN_EXTENSION && corps.confirme !== true) return repondre(res, 400, { erreur: 'confirmation', message: `Confirme le passage à ${nomP} : ${RIEN_CHANGE}.` });
+  if (lu.plan !== PLAN_SOLO && lu.plan !== PLAN_EXTENSION) return repondre(res, 409, { erreur: 'plan', message: `Ton abonnement a été souscrit avant cette offre : toutes tes plateformes vendent, ${RIEN_CHANGE}.` });
   if (lu.plateforme === plateforme) return repondre(res, 200, { ok: true, inchange: true, plateformeSolo: plateformeApp(lu) });
   const attendre = lu.plateforme ? prochainChangement(lu.plateformeLe) : null;
   if (attendre) return repondre(res, 429, { erreur: 'trop-tot', prochainChangement: attendre, message: `Tu as changé de plateforme il y a moins de 30 jours : prochain changement possible le ${new Date(attendre).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })}. Pour vendre partout dès maintenant : Pro.` });
@@ -2666,6 +2671,7 @@ export default async function handler(req, res) {
   if (mode === 'permis') return m === 'POST' ? routePermis(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe }) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'automatismes') return m === 'POST' ? routeAutomatismes(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire }) }) : repondre(res, 405, { erreur: 'POST seulement' });   // (21 déc.) les réglages des automatismes, Gratuit et Extension
   if (mode === 'lignes-geste') return m === 'POST' ? routeLignesGeste(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire }) }) : repondre(res, 405, { erreur: 'POST seulement' });   // (21 déc.) les lignes de travail d'un geste, Gratuit et Extension
+  if (mode === 'lecture-ponctuelle') return m === 'POST' ? routeLecturePonctuelle(req, res, { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire }) }) : repondre(res, 405, { erreur: 'POST seulement' });   // (22 déc.) la fenêtre de lecture du Gratuit, sa dernière utilisation
   if (mode === 'essai-sans-carte') return m === 'POST' ? routeEssaiSansCarte(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, ligneDe, lireVintedIds, essaiDejaUtilise, enregistrerEssai }) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'changer-plan') return m === 'POST' ? changerPlan(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'parrainage') return (m === 'GET' || m === 'POST') ? parrainage(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });

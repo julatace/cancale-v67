@@ -2030,15 +2030,23 @@ function noterLignesEcrites(owner, emp) {
 //    passent par le serveur, qui décide seul lesquelles il range (`api/_lib/lignes-geste.js`, `FAMILLES_GESTE`) ; cette
 //    liste-ci n'évite que d'envoyer pour rien ce qu'il refuserait (ventes, achats…). Une réponse « écris toi-même »
 //    (offre complète) se retient 10 min. Rend true seulement si TOUTES les lignes ont été rangées.
-const LIGNES_GESTE_RE = /^(coffre_[1-9]\d{0,19}_[1-9]\d{0,19}|vinted_brouillon_[1-9]\d{0,19}|repub_trace_[1-9]\d{0,19}_[A-Za-z0-9_-]{1,64}|vinted_(tailles|champs)_[1-9]\d{0,9}|harvest_[1-9]\d{0,19}_(notifications|favoris_archive|wreq_api_v2_conversations|inbox|listings|orders_sold)|harvest_[1-9]\d{0,19}_conv_[1-9]\d{0,19}|vrm_favoris_reglages_[1-9]\d{0,19}|presence_[A-Za-z0-9_-]{1,64})$/;
+const LIGNES_GESTE_RE = /^(coffre_[1-9]\d{0,19}_[1-9]\d{0,19}|vinted_brouillon_[1-9]\d{0,19}|repub_trace_[1-9]\d{0,19}_[A-Za-z0-9_-]{1,64}|vinted_(tailles|champs)_[1-9]\d{0,9}|harvest_[1-9]\d{0,19}_(notifications|favoris_archive|wreq_api_v2_conversations|inbox|listings|orders_sold|orders_purchased)|harvest_[1-9]\d{0,19}_(conv|label)_[1-9]\d{0,19}|vrm_favoris_reglages_[1-9]\d{0,19}|presence_[A-Za-z0-9_-]{1,64})$/;
 // (21 déc., décision de Julien, « 1 oui ») Un compte Gratuit GARDE l'enregistrement de ses nouvelles ventes Vinted : la liste
 // des ventes (ci-dessus, `orders_sold`) et le détail d'une transaction dont Vinted dit que le compte est le VENDEUR (même n°) ;
 // le même jugement que le serveur (api/_lib/lignes-geste.js `estDetailVente`). Un achat, un côté absent ⇒ rien.
 const TXN_VENTE_RE = /^harvest_[1-9]\d{0,19}_txn_([1-9]\d{0,19})$/;
 const detailVenteGeste = (r) => { const m = TXN_VENTE_RE.exec(String((r && r.id) || '')); const t = m && r.data && r.data.payload && typeof r.data.payload === 'object' ? r.data.payload.transaction : null; return !!(t && typeof t === 'object' && t.user_side === 'seller' && String(t.id) === m[1]); };
 let _lignesGesteDirecteJusqua = 0;
+// (22 déc., « gratuits légers ») Le Gratuit n'est mis à jour qu'à l'OUVERTURE de l'app ou du panneau : hors de la fenêtre
+// ouverte par le serveur, ses lectures sont refusées (429 `hors-fenetre`) ; et chaque plan a un plafond d'écritures par
+// heure (429 `plafond-heure`). L'extension se TAIT alors jusqu'à l'heure dite (`Retry-After`, 10 min par défaut) au lieu
+// de renvoyer pour rien ; rien n'est perdu (la ligne reste dans sa file, ce que Vinted montre se relit).
+// La liste ci-dessous suit api/_lib/lignes-geste.js `FAMILLES_GESTE` (bordereau et achats ajoutés pour l'offre à 10 €) ;
+// c'est le SERVEUR qui décide par plan (api/_lib/gratuits-legers.js `FAMILLES_PLAN`).
+let _lignesGestePauseJusqua = 0;
 async function lignesGesteParServeur(list) {
   if (Date.now() < _lignesGesteDirecteJusqua) return false;
+  if (Date.now() < _lignesGestePauseJusqua) { noterDiag('lignes_geste_pause'); return false; }
   const lignes = list.filter((r) => r && (LIGNES_GESTE_RE.test(String(r.id || '')) || detailVenteGeste(r))).map((r) => ({ id: String(r.id), data: r.data }));
   if (!lignes.length || lignes.length !== list.length || lignes.length > 40) return false;
   const s = await authToken();
@@ -2048,6 +2056,12 @@ async function lignesGesteParServeur(list) {
       body: JSON.stringify({ lignes }), signal: signalDelai(SB_DELAI_ECRITURE_MS) });
     const j = rep ? await rep.json().catch(() => null) : null;
     if (rep && rep.status === 409) { _lignesGesteDirecteJusqua = Date.now() + 10 * 60000; noterDiag('lignes_geste_directe'); return false; }
+    if (rep && rep.status === 429) {
+      const ra = Number((rep.headers && typeof rep.headers.get === 'function' && rep.headers.get('Retry-After')) || 0);
+      _lignesGestePauseJusqua = Date.now() + (Number.isFinite(ra) && ra > 0 ? Math.min(ra, 3600) : 600) * 1000;
+      noterDiag('lignes_geste_' + (j && j.raison === 'hors-fenetre' ? 'hors_fenetre' : 'plafond'));
+      return false;
+    }
     const ok = !!(rep && rep.ok && j && j.ok === true && Array.isArray(j.acceptees) && j.acceptees.length === lignes.length);
     noterDiag(ok ? 'lignes_geste_rangees' : `lignes_geste_refus_${(rep && rep.status) || 0}`);
     return ok;

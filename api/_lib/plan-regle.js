@@ -86,6 +86,14 @@ export const plateformeValide = (p) => PLATEFORMES.includes(String(p == null ? '
 // (20 déc.) L'offre Extension et le Gratuit : les plateformes PERMISES. Aujourd'hui Vinted seul ; Julien : « Vinted
 // ou Vestiaire Collective, quand les messages aux favoris Vestiaire marcheront » ⇒ ajouter 'vestiaire' ICI, rien d'autre.
 export const PLATEFORMES_EXTENSION = Object.freeze(['vinted']);
+// (22 déc., Julien : « l'abonnement à 10 €, qu'une seule application, au choix : Vinted ou eBay ; deux plateformes, c'est
+// 20 € ») L'offre Extension couvre UNE plateforme CHOISIE par lui, rangée CÔTÉ SERVEUR (métadonnée `META_PLATEFORME` de
+// SON abonnement Stripe, posée par la route `compte-vendeur` sur SON toucher confirmé — jamais par le navigateur), parmi
+// `PLATEFORMES_EXTENSION_CHOIX`. On ne PROPOSE que celles de `PLATEFORMES_EXTENSION` (ouvertes aux clients : Vinted
+// seul tant qu'eBay est fermé) ; aucun choix rangé ⇒ Vinted. Vinted : l'extension ; eBay : tout par le serveur (API eBay,
+// `ACTIONS_EBAY_EXTENSION`). Leboncoin et Vestiaire s'y ajouteront de la même façon. Un seul prix Stripe Extension.
+export const PLATEFORMES_EXTENSION_CHOIX = Object.freeze(['vinted', 'ebay']);
+export const plateformeExtension = (choix) => (PLATEFORMES_EXTENSION_CHOIX.includes(String(choix == null ? '' : choix)) ? String(choix) : PLATEFORMES_EXTENSION[0]);
 export const PLATEFORMES_GRATUIT = Object.freeze(['vinted']);
 // (19 déc., coordinateur) LA PLATEFORME D'UNE SOURCE DE LECTURE. Kops, V-Tools, « l'outil » de ses comptes
 // d'achat ne lisent que des comptes VINTED : ils sont rangés sous Vinted, jamais une plateforme à part (un
@@ -159,11 +167,12 @@ export function regleVentes(x) {
   if (!x || typeof x !== 'object') return LIBRE;
   if (x.proprietaire === true) return Object.freeze({ plan: PLAN_PRO, plateforme: null, bride: false });
   const plan = planValide(x.plan) ? x.plan : null;
-  if (plan === PLAN_EXTENSION) return Object.freeze({ plan, plateforme: PLATEFORMES_EXTENSION[0], bride: true });
   if (plan === PLAN_GRATUIT) return Object.freeze({ plan, plateforme: PLATEFORMES_GRATUIT[0], bride: true });
   const ps = x.plateformeSolo;
   const cvs = x.comptesVendeurs && typeof x.comptesVendeurs === 'object' ? x.comptesVendeurs : null;
   const brut = ps && typeof ps === 'object' ? ps.id : (ps != null ? ps : (cvs ? cvs.plateforme : null));
+  // (22 déc.) Extension : SA plateforme choisie (Vinted ou eBay), Vinted sans choix.
+  if (plan === PLAN_EXTENSION) return Object.freeze({ plan, plateforme: plateformeExtension(brut), bride: true });
   const p = plateformeValide(brut) ? String(brut) : null;
   const bride = plan === PLAN_SOLO && !!p;
   return Object.freeze({ plan, plateforme: bride ? p : null, bride });
@@ -302,8 +311,9 @@ export function decisionGeste(regle, site, sorte, { cle = null, verifier = false
   const r = regle && typeof regle === 'object' ? regle : LIBRE;
   const p = plateformeDe(site);
   if (r.plan === PLAN_GRATUIT || r.plan === PLAN_EXTENSION) {
-    const permises = r.plan === PLAN_GRATUIT ? PLATEFORMES_GRATUIT : PLATEFORMES_EXTENSION;
-    if (!p || !permises.includes(p)) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });
+    // (22 déc.) Extension : la plateforme du geste doit être SA plateforme choisie — la règle `plateformeDansOffre`, réutilisée.
+    const dans = r.plan === PLAN_GRATUIT ? (!!p && PLATEFORMES_GRATUIT.includes(p)) : (!!p && r.bride === true && !!r.plateforme && plateformeDansOffre(r, p));
+    if (!dans) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });
     if (r.plan === PLAN_EXTENSION) return Object.freeze({ ok: true, quota: null, raison: null });
     if (sorte === 'bordereau') return Object.freeze({ ok: true, quota: null, raison: null });
     // Une offre acceptée seule : sous le quota `offre` (2 par jour) ; les autres automatismes (baisse, republication
@@ -357,4 +367,22 @@ export function apresCoupure(dateMs, finIso) {
   const t = Number(dateMs);
   if (!Number.isFinite(t) || t <= 0) return true;
   return t > f;
+}
+
+// (22 déc.) L'OFFRE EXTENSION SUR eBAY : tout par le serveur (API eBay), sans extension, sans IA. Les actions de la route
+// eBay (api/ebay.js) permises à un abonné Extension qui a choisi eBay : se connecter, CAPTER ses annonces, les REMETTRE
+// en vente, faire une OFFRE aux personnes qui suivent l'annonce (le geste officiel d'eBay, `send_offer_to_interested_buyers` ;
+// on n'écrit jamais librement à ceux qui suivent), et leurs automatismes — en illimité. Tout le reste (messagerie, CRM,
+// compta, promotions…) est pour Tout VRM. Liste FERMÉE : une action absente est refusée.
+export const ACTIONS_EBAY_EXTENSION = Object.freeze(['authurl', 'apptoken', 'status', 'deconnecter', 'chercher', 'alertes', 'vendudirect',
+  'sync', 'relire', 'limites', 'parametres', 'categories', 'quantiteslire', 'photosannonce',
+  'relancer', 'relanceverif', 'recreer', 'dormantes', 'rupture', 'retirer', 'remettreretrait',
+  'offreinfo', 'offre', 'autolire', 'autoregler', 'autolancer']);
+// La décision, pure : `regle` = celle du serveur (`regleVentes`), `action` = celle de la route. Rend `{ ok, raison }` :
+// 'plateforme' (son offre à 10 € est sur une autre plateforme) · 'plan' (action réservée à Tout VRM) · null.
+export function decisionEbayPlan(regle, action) {
+  const r = regle && typeof regle === 'object' ? regle : LIBRE;
+  if (r.plan !== PLAN_EXTENSION) return Object.freeze({ ok: r.plan !== PLAN_GRATUIT, raison: r.plan === PLAN_GRATUIT ? 'plateforme' : null });
+  if (!plateformeDansOffre(r, 'ebay') || r.plateforme !== 'ebay') return Object.freeze({ ok: false, raison: 'plateforme' });
+  return ACTIONS_EBAY_EXTENSION.includes(String(action || '')) ? Object.freeze({ ok: true, raison: null }) : Object.freeze({ ok: false, raison: 'plan' });
 }
