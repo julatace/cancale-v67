@@ -3036,7 +3036,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (19 déc.) « Technique et statistiques » : base, services, comptes, produit, limites (src/composants/AdminTechnique.jsx) — la route refuse tout autre compte (403), rien n'est lu.
       proprioInst && { id:'admin-technique', type:'panneau', nu:true, ic:'serveur', lib:tr('reglages.technique.lib'), desc:tr('reglages.technique.desc'), data:{ 'data-reglage-technique':'' }, el:<React.Suspense fallback={null}><AdminTechnique entetes={enTeteSession} proprio={proprioInst}/></React.Suspense> },
       // (22 déc., lot admin-stats) « Statistiques » : dix onglets (src/admin/Statistiques.jsx) — chaque route refuse tout autre compte (403).
-      proprioInst && { id:'admin-stats', type:'panneau', nu:true, ic:'usage', lib:tr('adst.titre'), desc:tr('adst.desc'), data:{ 'data-reglage-admin-stats':'' }, el:<React.Suspense fallback={null}><Statistiques entetes={enTeteSession}/></React.Suspense> },
+      proprioInst && { id:'admin-stats', type:'panneau', nu:true, ic:'chart', lib:tr('adst.titre'), desc:tr('adst.desc'), data:{ 'data-reglage-admin-stats':'' }, el:<React.Suspense fallback={null}><Statistiques entetes={enTeteSession}/></React.Suspense> },
       // (12 nov.) « Ouvrir les paiements » : chaque prérequis LU (src/ouverturePaiements.js), propriétaire seul.
       proprioInst && { id:'paiements', type:'panneau', nu:true, ic:'cart', lib:tr('reglages.paiements.lib'), desc:tr('reglages.paiements.desc'), data:{ 'data-reglage-paiements':'' }, el:<OuvrirPaiements entetes={enTeteSession}/> },
       // (18 déc., idée 3) « Bandeau d'incident » : une phrase vue par TOUS, posée par le propriétaire seul (403 sinon).
