@@ -46,6 +46,14 @@ const UA_CHROME = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/5
 
 let ko = 0, nOk = 0; const defauts = [];
 const dit = (bon, quoi, det) => { if (bon) nOk++; else { ko++; defauts.push(quoi); } console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det !== undefined ? ' — ' + String(det).slice(0, 300) : ''}`); };
+// (20 déc., premiers-pas-sites) Un compte NEUF voit d'abord, une fois, la bienvenue du robot (les 4 sites) : elle DOIT
+// être là, puis « Passer » mène au sommaire de « Bien démarrer » (banc premiers-pas-sites pour la bienvenue elle-même).
+const passerBienvenueRobot = async (pg, dit, etq) => {
+  const vue = await pg.waitForSelector('[data-pps-accueil]', { timeout: 40000 }).then(() => true).catch(() => false);
+  dit(vue, `${etq} un compte neuf : la bienvenue du robot (les 4 sites) s'ouvre d'abord`);
+  if (vue) await pg.click('[data-pps-passer]');
+  return vue;
+};
 
 // ── Le compte inventé ──
 const UID = '0d0d0d0d-4444-4000-8000-00000000dddd';
@@ -199,6 +207,7 @@ async function partieParcours(nav, W) {
   const base = nouvelleBase();
   const { ctx, pg, journal } = await ouvrir(nav, { W, base });
   await pg.goto(ORIGINE + '/?tab=journee', { waitUntil: 'domcontentloaded' });
+  await passerBienvenueRobot(pg, dit, etq);
   const ouvert = await pg.waitForSelector('[data-parcours-nouveau][data-pn-etape="sommaire"]', { timeout: 30000 }).then(() => true).catch(() => false);
   dit(ouvert, `${etq} un compte neuf : « Bien démarrer » s'ouvre seul, sur son sommaire`);
   if (!ouvert) { await shot(pg, `p-${W}-00-RATE`); await ctx.close(); return; }
@@ -224,7 +233,8 @@ async function partieParcours(nav, W) {
   const modeVu = await pg.getAttribute('[data-dm-mode]', 'data-dm-mode');
   dit(modeVu === (tel ? 'orion-app' : 'zip'), `${etq} le navigateur reconnu : ${tel ? 'Safari iPhone ⇒ installer Orion' : 'Chrome ⇒ le zip guidé'} (${modeVu})`);
   const plein = await pg.locator('[data-pn-plein]').innerText();
-  dit(tel ? /Orion/.test(plein) : /Télécharger/.test(plein), `${etq} le plein de l'extension : ${plein}`);
+  // Libellé « Télécharger » devenu « Ajouter l’extension » le 12 déc. (b16f4f963d, un seul bouton) ; le zip servi reste jugé juste dessous.
+  dit(tel ? /Orion/.test(plein) : /Ajouter l.extension/.test(plein), `${etq} le plein de l'extension : ${plein}`);
   if (!tel) dit(await pg.getAttribute('[data-pn-plein]', 'href') === '/VRM-extension.zip', `${etq} le zip servi (aucune boutique devinée)`);
   const absente = await attendre(pg, async () => ['afaire'].includes(await pg.getAttribute('[data-dm-ext-etat]', 'data-dm-ext-etat')), 15000);
   dit(absente, `${etq} extension muette ⇒ « Pas encore là » (jamais « fait » sur un silence)`, await pg.getAttribute('[data-dm-ext-etat]', 'data-dm-ext-etat'));

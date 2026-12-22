@@ -60,7 +60,7 @@ const N = 6;
 const IDS = Array.from({ length: N }, (_, i) => String(7400000001 + i));
 const PHOTO = (id) => `https://images1.vinted.net/t/${id}/f800/garage.jpeg`;
 const TITRES = ['Asics Gel garage 42', 'Nike Air garage 41', 'Adidas Samba garage 43', 'New Balance garage 40', 'Puma garage 44', 'Vans garage 39'];
-const ITEMS = IDS.map((id, i) => ({ id: Number(id), title: TITRES[i], brand_title: TITRES[i].split(' ')[0], size_title: TITRES[i].slice(-2), status: 'Très bon état', price: { amount: String(60 + i) + '.0', currency_code: 'EUR' }, is_closed: false, is_hidden: false, is_draft: false, favourite_count: 0, view_count: 2, created_at_ts: frais((i + 2) * 864e5), photo: { url: PHOTO(id), thumbnails: [{ type: 'thumb310x430', url: PHOTO(id) }] } }));
+const ITEMS = IDS.map((id, i) => ({ id: Number(id), title: TITRES[i], brand_title: require('./_marque-banc.cjs')(TITRES[i]), size_title: TITRES[i].slice(-2), status: 'Très bon état', price: { amount: String(60 + i) + '.0', currency_code: 'EUR' }, is_closed: false, is_hidden: false, is_draft: false, favourite_count: 0, view_count: 2, created_at_ts: frais((i + 2) * 864e5), photo: { url: PHOTO(id), thumbnails: [{ type: 'thumb310x430', url: PHOTO(id) }] } }));
 const FICHES = {}; IDS.forEach((id, i) => { FICHES[id] = { numero: String(i + 1), numberedAt: frais((i + 2) * 864e5), auto: false, manuelAt: frais((i + 2) * 864e5), title: TITRES[i], accountId: VID, photo: PHOTO(id) }; });
 FICHES['7400000007'] = { numero: '7', numberedAt: frais(20 * 864e5), title: 'Reebok vendue garage 42', accountId: VID };
 FICHES['7400000060'] = { numero: '60', numberedAt: frais(30 * 864e5), title: 'Converse plus en ligne 41', accountId: VID };

@@ -31,7 +31,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const J = 86400e3, U = sc.UID[0];
 const MOD = ['adidas handball spezial bleu', 'adidas handball spezial noir', 'New balance 9060 vert et blanc', 'salomon XT-6 blanc', 'Nike Air Force 1 blanche', 'Asics Gel Kayano 14 argent'];
 const NA = 150, NACH = 200;
-const annonces = Array.from({ length: NA }, (_, i) => ({ ...sc.annonce({ id: 'pa' + i, titre: `${MOD[i % MOD.length]} taille ${38 + (i % 6)}`, prix: 50 + (i % 30), taille: 38 + (i % 6), marque: MOD[i % MOD.length].split(' ')[0] }), created_at_ts: Math.floor((sc.NOW - (5 + i) * J) / 1000) }));
+const annonces = Array.from({ length: NA }, (_, i) => ({ ...sc.annonce({ id: 'pa' + i, titre: `${MOD[i % MOD.length]} taille ${38 + (i % 6)}`, prix: 50 + (i % 30), taille: 38 + (i % 6), marque: require('./_marque-banc.cjs')(MOD[i % MOD.length]) }), created_at_ts: Math.floor((sc.NOW - (5 + i) * J) / 1000) }));
 const fiches = Object.fromEntries(annonces.map((a, i) => ['pa' + i, { numero: String(200 + i), title: a.title, price: 50 + (i % 30) }]));
 const ACHATS = Array.from({ length: NACH }, (_, i) => sc.ordre({ tx: String(7500000 + i), conv: 'c' + i, titre: i % 3 ? `Adidas handball special burgundy et gomme taille ${36 + (i % 8)}` : 'Scarpe timberland Donna 37',
   prix: 11 + (i % 40), statut: sc.STATUT_FINAL, dateMs: sc.NOW - (40 + i) * J }));

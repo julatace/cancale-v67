@@ -14,6 +14,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { MarqueSite, nomMarqueSite } from '../plateformes/MarqueSite.jsx';
+import { AvatarCompte } from '../natif/CompteV4.jsx';
 import { texteNombre } from './espaceNombres.js';
 import './espace-site.css';
 
@@ -25,7 +26,9 @@ const nbLu = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Mat
 // A — L'ENSEIGNE
 // Les sites dont l'extension lit les annonces quand il ouvre sa page (eBay se lit par sa route) : la raison du « — » dit ce geste.
 const OUVRIR_POUR_LIRE = new Set(['vinted', 'leboncoin', 'vestiaire']);
-function Enseigne({ site, ligne, enLigne, aConfirmer }) {
+// (20 déc.) Les photos de profil de SES comptes Vinted (3 au plus, superposées) devant la phrase du compte : l'enseigne est la SIENNE.
+const AVATARS_MAX = 3;
+function Enseigne({ site, ligne, enLigne, aConfirmer, comptes }) {
   const n = nbLu(enLigne);
   // (19 déc., « je ne vois que 2 annonces en ligne ») Les articles « à confirmer » (comptes pas relus depuis 24 h) se DISENT sous le
   // grand chiffre : un « 2 » seul faisait croire que le reste avait disparu. Le nombre publié par l'écran Annonces, rien de recompté.
@@ -36,6 +39,9 @@ function Enseigne({ site, ligne, enLigne, aConfirmer }) {
       <span className="vrm-ids-filigrane" aria-hidden="true"><MarqueSite site={site} taille={32} ton="encre"/></span>
       <div className="vrm-ids-tete">
         <MarqueSite site={site} taille={32} forme="tuile" ton="encre" className="vrm-ids-tuile"/>
+        {Array.isArray(comptes) && comptes.length ? <span className="vrm-ids-avatars" data-ids-avatars={String(Math.min(AVATARS_MAX, comptes.length))} aria-hidden="true">
+          {comptes.slice(0, AVATARS_MAX).map((c) => <AvatarCompte key={String(c.vinted_user_id)} compte={{ uid: String(c.vinted_user_id || ''), login: String(c.login || ''), site: 'vinted' }} taille={26} site={false}/>)}
+        </span> : null}
         {ligne ? <span className="vrm-ids-ligne" data-ids-texte="" translate="no">{ligne}</span> : null}
       </div>
       {n != null ? (
@@ -67,8 +73,8 @@ function useFonduTete(actif) {
   }, [actif]);
 }
 
-export default function IdentiteSite({ site, direction, ligne = '', qui = '', enLigne, aConfirmer = null }) {
+export default function IdentiteSite({ site, direction, ligne = '', qui = '', enLigne, aConfirmer = null, comptes = null }) {
   useFonduTete(direction === 'a');
-  if (direction === 'a') return <Enseigne site={site} ligne={ligne || qui} enLigne={enLigne} aConfirmer={aConfirmer}/>;
+  if (direction === 'a') return <Enseigne site={site} ligne={ligne || qui} enLigne={enLigne} aConfirmer={aConfirmer} comptes={comptes}/>;
   return null;
 }

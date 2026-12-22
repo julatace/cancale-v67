@@ -46,7 +46,7 @@ function poser(base) {
   lst.data.capturedAt = new Date(Date.now() - 3 * 3600000).toISOString();
   const fiches = base.main[0].data.vinted_annonce_numeros;
   const annonce = (id, i, titre, taille, num) => {
-    lst.data.payload.items.unshift({ id, title: titre, brand_title: titre.split(' ')[0], size_title: taille, status: 'Très bon état', price: { amount: '84.0', currency_code: 'EUR' },
+    lst.data.payload.items.unshift({ id, title: titre, brand_title: require('./_marque-banc.cjs')(titre), size_title: taille, status: 'Très bon état', price: { amount: '84.0', currency_code: 'EUR' },
       is_closed: false, is_hidden: false, is_draft: false, favourite_count: 4, view_count: 120, created_at_ts: new Date(Date.now() - 86400000).toISOString(),
       photo: { url: photoAnnonce(i), high_resolution: { timestamp: Math.floor((Date.now() - 86400000) / 1000) } } });
     fiches[id] = { num, numero: num, title: titre, photo: photoAnnonce(i), photoK: `${dossier(i)}/${fichier(i)}`.toLowerCase(), size: taille, price: '84.0', accountId: uid, numberedAt: new Date(Date.now() - 20 * 3600000).toISOString() };

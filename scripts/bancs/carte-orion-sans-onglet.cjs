@@ -692,6 +692,9 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
     await fr0.evaluate(() => { location.href = 'https://evil.test/phish'; }).catch(() => {});
     await pg.waitForFunction(() => true, null, { timeout: 100 }).catch(() => {});
     for (let i = 0; i < 40 && !pg.frames().some((x) => /evil\.test/.test(x.url())); i++) await pg.waitForTimeout(50);
+    // (22 déc., train ext 8) On juge APRÈS le chargement de la fausse page (son évènement « load », celui que l'extension écoute),
+    // jamais sur un délai fixe (§6.5) : en CI chargée, 150 ms lisaient encore la vraie carte (« vis:true », vuPendant:false).
+    { const fe = pg.frames().find((x) => /evil\.test/.test(x.url())); if (fe) await fe.waitForLoadState('load', { timeout: 5000 }).catch(() => {}); }
     await pg.waitForTimeout(150);
     let l = await lireCadre(pg);
     const vuPendant = l.iframeVisible && /evil/.test(l.iframeDoc || '');

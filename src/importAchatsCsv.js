@@ -527,7 +527,11 @@ export function commandeDeRec(rec) {
 // (pas su ⇒ captés seuls). exclus : Set de n° de transaction à ne jamais montrer (masqués,
 // transferts entre ses comptes). Un achat déjà capté GARDE tout : il reçoit seulement
 // `_suiviImporte` s'il n'a pas déjà ce que l'import sait (complété, jamais remplacé).
-export function fusionAchatsImportes(captes, importes, { exclus = null } = {}) {
+// (21 déc., lot `vente-achat-kops`) `liensKops` : { clé Kops → n° de transaction } posés par SON toucher dans l'onglet Achats
+// de l'extension (src/venteAchatKops.js `liensKopsDeLignes`). Un achat Kops sans identité commune avec un achat Vinted capté,
+// mais relié par lui à CETTE transaction, est le MÊME achat : il complète l'achat Vinted (jamais ne le remplace) et n'apparaît
+// qu'une fois. Jamais par titre ni ressemblance (§5). Un achat Vinted qui porte Kops est marqué `_kopsCle` / `_kopsPar`.
+export function fusionAchatsImportes(captes, importes, { exclus = null, liensKops = null } = {}) {
   const C = Array.isArray(captes) ? captes : [];
   const recs = importes && typeof importes === 'object' ? Object.values(importes).filter((r) => r && identitesRec(r).length) : [];
   // (6 déc.) TOUJOURS un nouveau tableau : les appelants vident le leur (`out.length = 0`) puis y versent le résultat —
@@ -535,9 +539,13 @@ export function fusionAchatsImportes(captes, importes, { exclus = null } = {}) {
   if (!recs.length) return C.slice();
   const parId = new Map(); C.forEach((o, i) => { for (const k of identitesCommande(o)) if (!parId.has(k)) parId.set(k, i); });
   const out = C.slice(); const ajoutes = [];
+  const parTxLie = new Map(); C.forEach((o, i) => { const t = String(o && o.transaction_id != null ? o.transaction_id : ''); if (/^\d{4,20}$/.test(t) && !parTxLie.has(t)) parTxLie.set(t, i); });
   for (const rec of recs) {
-    const i = identitesRec(rec).map((k) => parId.get(k)).find((x) => x != null);
+    let i = identitesRec(rec).map((k) => parId.get(k)).find((x) => x != null);
+    let par = i != null ? 'identite' : '';
+    if (i == null && liensKops && rec.cle && Object.prototype.hasOwnProperty.call(liensKops, rec.cle)) { const j = parTxLie.get(String(liensKops[rec.cle])); if (j != null) { i = j; par = 'toi'; } }
     if (i != null) {
+      if (rec.via === 'kops' && !out[i]._kopsCle) out[i] = { ...out[i], _kopsCle: String(rec.cle), _kopsPar: par };
       const su = suiviDeRec(rec);
       if (su && !out[i]._suiviImporte) out[i] = { ...out[i], _suiviImporte: su, _completeParImport: true };
       // (21 déc.) Le point de l'outil pour la MÊME transaction complète (jamais ne remplace) la commande captée.

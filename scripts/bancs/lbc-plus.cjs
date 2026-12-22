@@ -20,7 +20,7 @@ const auj = new Date();
 const ilYa = (j) => new Date(Date.now() - j * 864e5).toISOString();
 const MON = '8442aaaa-0000-4000-8000-000000000001';
 const ACCS = [{ id: 1, vinted_user_id: '111', login: 'compte_test', domain: 'www.vinted.fr', updated_at: auj.toISOString() }];
-const annonce = (id, titre, prix) => ({ id, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, brand_title: titre.split(' ')[0], size_title: (/taille (\d+)/.exec(titre) || [])[1] || '', is_closed: false, is_hidden: false, is_draft: false, photo: { url: 'https://img.test/v' + id + '.jpg' }, photos: [{ url: 'https://img.test/v' + id + 'a.jpg' }, { url: 'https://img.test/v' + id + 'b.jpg' }], description: 'Très bon état, portées deux fois. Boîte d’origine.' });
+const annonce = (id, titre, prix) => ({ id, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, brand_title: require('./_marque-banc.cjs')(titre), size_title: (/taille (\d+)/.exec(titre) || [])[1] || '', is_closed: false, is_hidden: false, is_draft: false, photo: { url: 'https://img.test/v' + id + '.jpg' }, photos: [{ url: 'https://img.test/v' + id + 'a.jpg' }, { url: 'https://img.test/v' + id + 'b.jpg' }], description: 'Très bon état, portées deux fois. Boîte d’origine.' });
 const LISTINGS = { capturedAt: auj.toISOString(), payload: { items: [
   annonce(5002, 'Nike air max 1 Treeline taille 42', 100),
   annonce(5004, 'Salomon XT-6 blanc taille 40', 99),

@@ -46,7 +46,7 @@ const PAIRES = [
   [27, 'Vans Old Skool noir taille 42', 50],
 ];
 const idDe = (n) => 7000 + n;
-const LISTINGS = { capturedAt: new Date(MAINTENANT).toISOString(), payload: { items: PAIRES.map(([n, t, p]) => ({ id: idDe(n), title: t, price: { amount: String(p), currency_code: 'EUR' }, brand_title: t.split(' ')[0], is_closed: false, is_hidden: false, is_draft: false, nPhotos: 2, photo: { url: `https://img.test/v${idDe(n)}.jpg` } })) } };
+const LISTINGS = { capturedAt: new Date(MAINTENANT).toISOString(), payload: { items: PAIRES.map(([n, t, p]) => ({ id: idDe(n), title: t, price: { amount: String(p), currency_code: 'EUR' }, brand_title: require('./_marque-banc.cjs')(t), is_closed: false, is_hidden: false, is_draft: false, nPhotos: 2, photo: { url: `https://img.test/v${idDe(n)}.jpg` } })) } };
 const FICHES = Object.fromEntries(PAIRES.map(([n, t]) => [String(idDe(n)), { numero: String(n), title: t, photo: `https://img.test/v${idDe(n)}.jpg` }]));
 const DETAILS = Object.fromEntries(PAIRES.map(([n]) => [String(idDe(n)), { photos: [`https://img.test/v${idDe(n)}.jpg`, `https://img.test/v${idDe(n)}b.jpg`] }]));
 // Six brouillons déjà prêts (N°22 à N°27) ; le N°21 sera ENREGISTRÉ par le banc.
@@ -60,7 +60,7 @@ const PROG_INITIALES = () => [{ itemId: '110000000930', sku: 'VRM-30', title: 'C
 // ══ (6 octobre) LA REVUE CONTRADICTOIRE DU PLANIFICATEUR — scénarios inventés ══
 // Chacun est un défaut CONFIRMÉ en exécutant le code d'avant ; le banc le sert
 // tel quel et juge ce qui PART vers `/api/ebay` et ce qui est ÉCRIT en base.
-const annonceV = (id, t, p, ferme) => ({ id, title: t, price: { amount: String(p), currency_code: 'EUR' }, brand_title: t.split(' ')[0], is_closed: !!ferme, is_hidden: false, is_draft: false, nPhotos: 2, photo: { url: `https://img.test/v${id}.jpg` } });
+const annonceV = (id, t, p, ferme) => ({ id, title: t, price: { amount: String(p), currency_code: 'EUR' }, brand_title: require('./_marque-banc.cjs')(t), is_closed: !!ferme, is_hidden: false, is_draft: false, nPhotos: 2, photo: { url: `https://img.test/v${id}.jpg` } });
 const titreDe = (n) => (PAIRES.find((x) => x[0] === n) || [n, 'Paire ' + n, 50])[1];
 const prixDe = (n) => (PAIRES.find((x) => x[0] === n) || [n, '', 50])[2];
 const txnV = (k, item, titre) => ({ id: `harvest_111_txn_${k}`, data: { payload: { transaction: { id: k, item_id: item, status: titre ? 450 : 1, status_title: titre } } } });

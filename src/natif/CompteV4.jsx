@@ -26,6 +26,14 @@ const prevenir = () => { for (const f of abonnes) { try { f(); } catch (_) {} } 
 
 // L'app pose SA lecture : () => Promise<[{ uid, url }] | null> (`uid` = la clé de `cleAvatar`).
 export function poserLecteurAvatars(fn) { lecteur = typeof fn === 'function' ? fn : null; }
+// (20 déc., Julien : « je n'ai pas ma photo de profil sur mon compte Vinted shop_cancale ») LE RENDU d'une photo Vinted : la
+// photo de SON profil était bien captée (harvest_{uid}_profile, vignettes https), mais partait dans une <img> NUE, avec le
+// référent de vrm.center — le CDN de Vinted la refuse hors de son site (la cause des photos perdues du 11 oct.), l'<img> tombait
+// en erreur et le rond montrait l'initiale. L'app pose ici SA règle (`PhotoVinted` : sans référent, secours de l'extension) ;
+// sans règle posée (banc, écran isolé) : une <img> sans référent, jamais avec.
+let PhotoRendu = null;
+export function poserPhotoAvatars(C) { PhotoRendu = typeof C === 'function' ? C : null; }
+const SITE_PHOTO_VINTED = /^https:\/\/(?:[a-z0-9-]+\.)*vinted\.(?:net|fr|com)\//i;
 // Les lignes `harvest_{uid}_profile` projetées → { uid, url } (la vignette 100, sinon 150, sinon la plus petite au-dessus de 44).
 export function avatarsDepuisProfils(lignes) {
   const out = [];
@@ -107,7 +115,9 @@ export function AvatarCompte({ compte = null, taille = 28, site = true }) {
   const petitSansPhoto = !!marque && taille <= 22 && !(url && !ko);
   return (
     <span className="n-v4-av vrm-sensible" style={{ '--v4-av': taille + 'px' }} data-v4-av={url && !ko ? 'photo' : 'initiale'} aria-hidden="true">
-      {url && !ko ? <img src={url} alt="" loading="lazy" decoding="async" width={taille} height={taille} onError={() => setKo(true)}/> : petitSansPhoto ? <MarqueSite site={marque} taille={12}/> : <b>{initialeDe(c.login)}</b>}
+      {url && !ko ? (PhotoRendu && SITE_PHOTO_VINTED.test(url)
+        ? <PhotoRendu src={url} alt="" loading="lazy" decoding="async" width={taille} height={taille} repli={<b>{initialeDe(c.login)}</b>} onError={() => setKo(true)}/>
+        : <img src={url} alt="" loading="lazy" decoding="async" width={taille} height={taille} referrerPolicy="no-referrer" onError={() => setKo(true)}/>) : petitSansPhoto ? <MarqueSite site={marque} taille={12}/> : <b>{initialeDe(c.login)}</b>}
       {marque && !petitSansPhoto ? <i className="n-v4-av-site" data-v4-av-site={marque}><MarqueSite site={marque} taille={12}/></i> : null}
     </span>
   );

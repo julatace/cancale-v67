@@ -211,15 +211,12 @@ const francaisDiffere = () => {
       const dico = await F.dictionnaire(RACINE);
       // (27 nov., budget-vitesse) Le démarrage se juge sur le Comptabilite LIVRÉ (ses sections découpées,
       // `sectionsDifferees`) : le français que seules les sections lisent part avec elles (`francaisSections`).
-      const COMPTA = resoudreChemin(RACINE, 'src/ecrans/Comptabilite.jsx');
-      const S = process.env.VRM_SANS_SECTIONS === '1' ? null : exiger('./scripts/_sections-differees.cjs');
-      const rs = S ? S.decouperUneFois(RACINE, COMPTA, readFileSync(COMPTA, 'utf8')) : null;
-      // (11 déc., budget-stable) les sections livrées sont aussi des sources d'entrées (ce qu'elles demandent à la demande)
-      const morceauxTextes = {};
-      if (rs && rs.faites.length) for (const [f, c] of Object.entries(rs.morceaux)) morceauxTextes[join(rs.dirMorceau, f)] = c;
-      a = F.analyser(RACINE, dico, rs && rs.faites.length ? { [COMPTA]: rs.code, ...morceauxTextes } : undefined, Object.keys(morceauxTextes));
+      // (21 déc., dico-demarrage) Une seule fonction, `analyserCommeLeBuild`, que l'audit appelle aussi : la part mesurée
+      // par scripts/audit-francais-differe.cjs est celle posée ici dans le morceau App, jamais une autre.
+      const r = F.analyserCommeLeBuild(RACINE, dico, { sansSections: process.env.VRM_SANS_SECTIONS === '1' });
+      a = r.a;
       francaisSections.clear();
-      if (rs && rs.faites.length) for (const [f, d] of Object.entries(S.francaisDesMorceaux(RACINE, rs, dico, a.base, a.demarrage))) francaisSections.set(f, d);
+      for (const [f, d] of r.francaisSections) francaisSections.set(f, d);
     },
     async resolveId(source, importer) {
       if (a && source.startsWith(PART)) return source;

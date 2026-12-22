@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.743.0';
+const CODE_VERSION = '5.747.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -6326,6 +6326,16 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     // 5.478 (Julien, 1er déc. : « montre TOUS mes comptes ») : la liste de SES comptes, tous sites, en LECTURE seule.
     if (msg && msg.from === 'vrm-badge' && msg.action === 'comptesPanneau') {
       comptesPanneau().then(sendResponse, () => sendResponse({ ok: false }));
+      return true;
+    }
+    // 5.744 (`ongletachats`) : l'onglet Achats — les achats de TOUS ses comptes Vinted, lus dans VRM (lecture seule), et Kops à 20 €.
+    if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'carteAchats') {
+      carteAchats(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      return true;
+    }
+    // 5.744 : SON toucher « Relier » / « Non » sur une suggestion Kops (rangé dans l'extension, rien n'est envoyé à Vinted).
+    if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'achatsLier') {
+      achatsLier(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
     }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'carteListes') {
@@ -40642,6 +40652,256 @@ async function comptesPanneau() {
   }
   const vus = new Set();
   return { ok: true, pasSu: !Array.isArray(rows), comptes: out.filter((c) => { const k = c.site + ':' + c.id; if (vus.has(k)) return false; vus.add(k); return true; }).slice(0, 60) };
+}
+// ══ 5.744.0 (`ongletachats`, Julien, 21 déc. : « dans l'extension les favoris, les annonces, les ventes et les achats […] un
+//  onglet achat dédié, avec déjà tous les achats des comptes, comme ça on voit si l'extension capte bien ») — L'ONGLET ACHATS ══
+//  Remplace, dans le panneau, le bandeau « Autorise VRM à lire tes comptes d'achat » (il ne reste que sur la ligne Kops de
+//  cet onglet, et seulement pour l'offre à 20 €). LECTURE SEULE : rien n'est demandé à Vinted ici ; tout vient de ce que
+//  l'extension a DÉJÀ rangé dans VRM (`harvest_{uid}_orders_purchased`, `harvest_{uid}_suivi_{tx}`, `panel_colis_relais`)
+//  et, pour Kops, de la copie locale de la ligne de l'outil (`vrmTiersAchats`, t3 = kops.gg, t1 = getkops.com).
+//   · TOUS ses comptes Vinted reliés (comptes d'achat compris), groupés comme Messages (12 nov.) : le compte de l'onglet
+//     d'abord, puis chaque autre compte ; du plus récent au plus ancien DANS chaque groupe ;
+//   · une lecture honnête par compte (§4.1, §5 « pas su ≠ rien ») : `lu` (avec son heure), `jamais` (aucune ligne : rien
+//     n'est dit « aucun achat »), `pas-su` (la base n'a pas répondu : « — » et la raison), `en-cours` (le compte de l'onglet
+//     est relu dans le budget de LECTURE, `retourSurVinted`, comme Annonces) ; « Aucun achat » seulement sur une lecture LUE ;
+//   · un autre compte se lit quand il est ouvert dans un onglet (le cookie de l'onglet, `garde`) : la ligne le dit, avec le geste ;
+//   · Kops (offre à 20 € seulement, `kopsDansOffre`) : relié à un achat Vinted UNIQUEMENT par identité — n° de transaction,
+//     id d'article, n° de suivi, code de retrait — et seulement si l'identité ne désigne qu'UN achat (§5 : jamais par titre) ;
+//     sinon montré à part, sous son compte. Offre pas lue ⇒ Kops caché, et dit.
+const ACHATS_CARTE_MAX = 25, ACHATS_COMPTES_MAX = 20, ACHATS_KOPS_MAX = 25;
+const ACHATS_OUTILS_KOPS = ['t3', 't1'];   // VIA_OUTIL : t3 kops.gg, t1 getkops.com (t2 = V-Tools, pas Kops)
+// <kops-offre> LA porte unique « Kops est-il dans SON offre ? » (Julien, 21 déc. : « Cops, c'est que dans la version à 20 € »).
+//   Une seule question au serveur (`permisGeste` en VÉRIFICATION : rien n'est décompté) ; seul le plan `pro` (« Toutes les
+//   plateformes », 20 €) ouvre Kops ; un autre plan LU le ferme ; rien de lu ⇒ « pas su » (Kops caché, et dit).
+//   L'agent de l'offre (`claude/offres-finales-21dec`) branche ICI sa règle s'il en change : aucun autre endroit ne décide.
+async function kopsDansOffre() {
+  let pm = null;
+  try { pm = await permisGeste('clic', 'vinted', { verifier: true }); } catch (_) { pm = null; }
+  const plan = pm && typeof pm.plan === 'string' ? pm.plan : null;
+  if (plan === 'pro') return { etat: 'oui', plan };
+  if (plan === 'gratuit' || plan === 'extension' || plan === 'solo') return { etat: 'non', plan };
+  return { etat: 'pas-su', plan: null, raison: (pm && pm.raison) || 'pas-su' };
+}
+// </kops-offre>
+// L'état d'UN achat, sur les champs lus (champ machine d'abord, texte de Vinted ensuite, puis le suivi et le code rangés).
+// ⚠️ Sur un ACHAT, `needs_action` ne veut PAS dire « à expédier » (§5 colis) : il n'est pas lu ici. Rien de reconnu ⇒ 'pas_su'.
+function etatAchatCarte(o, sv, rt) {
+  const s = String((o && o.status) || ''), t = cmdTexte(s), tus = cmdTexte(o && o.transaction_user_status);
+  if (!s && !tus) return 'pas_su';
+  if (tus === 'failed' || /annul|cancel|rembours|paiement a echou|echec du paiement|suspend/.test(t)) return 'annule';
+  if (/\bretour\b|return|non reclam/.test(t)) return 'retour';
+  if (/litige|reclamation|probleme signale|dispute/.test(t)) return 'litige';
+  if (tus === 'completed' || /finalis|commande terminee/.test(t)) return 'recu';
+  if (RE_LIVREE_APP.test(s)) return 'recu';
+  if (AT_RELAY(s) || /disponible|a retirer|arrive au point|attend.{0,20}retrait/.test(t)) return 'relais';
+  if (rt && (rt.arriveLe || rt.code)) return 'relais';   // le message d'arrivée (ou la page du code) de CET achat, par son n°
+  if (/bordereau|en attente d.?exp|prepar/.test(t)) return 'paye';
+  if (/transit|achemin|en route|en cours de livraison|expedi|depose|envoye/.test(t)) return 'expedie';
+  if (sv && (sv.nu || Number(sv.n) > 0)) return 'expedie';
+  if (/paiement|\bpaye|commande (passee|confirmee)/.test(t)) return 'paye';
+  return 'pas_su';
+}
+const ACHAT_CODE_RE = /^[A-Za-z0-9-]{3,24}$/;
+const achatTxt = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+// Kops relié par IDENTITÉ seulement : une identité qui désigne plus d'un achat ne relie rien.
+function relierKopsAchats(lignes, recs) {
+  const idx = new Map();   // identité → Set(index de ligne)
+  const pose = (k, i) => { if (!k) return; if (!idx.has(k)) idx.set(k, new Set()); idx.get(k).add(i); };
+  lignes.forEach((l, i) => {
+    pose('tx:' + l.tx, i);
+    if (l.item) pose('item:' + l.item, i);
+    for (const n of l._suivis || []) pose('suivi:' + n, i);
+    if (l.code) pose('code:' + String(l.code).toUpperCase(), i);
+  });
+  const seuls = [];
+  for (const r of recs) {
+    const cles = [r.tx ? 'tx:' + r.tx : '', ...(r.items || []).map((x) => 'item:' + x), r.suivi ? 'suivi:' + r.suivi : '', r.codeRetrait ? 'code:' + String(r.codeRetrait).toUpperCase() : ''].filter(Boolean);
+    const vises = new Set(); let ambigu = false;
+    for (const k of cles) { const s = idx.get(k); if (!s) continue; if (s.size > 1) { ambigu = true; continue; } for (const i of s) vises.add(i); }
+    if (vises.size === 1 && !ambigu) { const i = [...vises][0]; if (!lignes[i].kops) { lignes[i].kops = r; lignes[i].kopsPar = cles.find((k) => idx.get(k) && idx.get(k).has(i)).split(':')[0]; continue; } }
+    seuls.push(Object.assign({}, r, vises.size > 1 || ambigu ? { ambigu: true } : {}));
+  }
+  return seuls;
+}
+// 5.744 (21 déc.) — « Dans Kops, pas encore relié » : une SUGGESTION, jamais un lien (§5 : une proposition peut utiliser la
+//   ressemblance, c'est toujours SON clic qui relie). Ressemble = même compte, mêmes mots de marque/modèle (les mots du plus
+//   court tous dans l'autre, au moins 2 en commun), même taille/nombres, même prix au centime, dates à 3 jours au plus.
+//   UN seul achat ressemblant ⇒ « Même achat que celui au-dessus ? » (Relier / Non) ; deux ou plus ⇒ aucune question, « N achats
+//   possibles », il choisit. SON toucher est rangé dans `vrmAchatsLiens` (clé Kops → n° de transaction Vinted ; « Non » par paire).
+const ACHATS_LIENS = 'vrmAchatsLiens', ACHATS_LIENS_MAX = 500, ACHATS_SUGG_JOURS = 3;
+function motsAchat(t) {
+  const ws = String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  return { a: new Set(ws.filter((w) => /[a-z]/.test(w) && w.length >= 2)), n: new Set(ws.filter((w) => /^\d+$/.test(w))) };
+}
+function ressembleAchat(k, a) {
+  if (!(Number.isFinite(k.prix) && Number.isFinite(a.prix) && Math.round(k.prix * 100) === Math.round(a.prix * 100))) return false;
+  if (!(k.date && a.date && Math.abs(k.date - a.date) <= ACHATS_SUGG_JOURS * 86400000)) return false;
+  const mk = motsAchat(k.titre), ma = motsAchat(a.titre);
+  if (mk.n.size !== ma.n.size || [...mk.n].some((x) => !ma.n.has(x))) return false;
+  const [petit, grand] = mk.a.size <= ma.a.size ? [mk.a, ma.a] : [ma.a, mk.a];
+  return petit.size >= 2 && [...petit].every((w) => grand.has(w));
+}
+async function achatsLiensLire(owner) {
+  try { const v = (await chrome.storage.local.get(ACHATS_LIENS))[ACHATS_LIENS]; if (v && v.owner === owner && v.liens && v.refus) return v; } catch (_) { return null; }
+  return { owner, liens: {}, refus: {} };
+}
+// SON toucher, depuis le panneau : « relier » (clé Kops → n° de transaction) ou « non » (cette paire ne se repropose plus).
+async function achatsLier(msg) {
+  const s = await loadSession().catch(() => null);
+  if (!(s && s.user_id && !s.mort)) return { ok: false, code: 'connexion' };
+  const kops = String((msg && msg.kops) || ''), tx = String((msg && msg.tx) || ''), quoi = msg && msg.decision;
+  if (!/^[\w:.-]{3,120}$/.test(kops) || !/^\d{4,20}$/.test(tx) || !(quoi === 'relier' || quoi === 'non')) return { ok: false, code: 'entree' };
+  const v = await achatsLiensLire(String(s.user_id));
+  if (!v) return { ok: false, code: 'stockage' };
+  if (quoi === 'relier') { v.liens[kops] = { tx, at: Date.now() }; delete v.refus[kops + '|' + tx]; }
+  else v.refus[kops + '|' + tx] = Date.now();
+  for (const k of ['liens', 'refus']) { const e = Object.entries(v[k]); if (e.length > ACHATS_LIENS_MAX) v[k] = Object.fromEntries(e.sort((x, y) => (Number(y[1] && y[1].at || y[1]) || 0) - (Number(x[1] && x[1].at || x[1]) || 0)).slice(0, ACHATS_LIENS_MAX)); }
+  try { await chrome.storage.local.set({ [ACHATS_LIENS]: v }); } catch (_) { return { ok: false, code: 'stockage' }; }
+  // 5.745 (`achatsliens`) : le lien est recopié pour VRM (« Relier un achat » d'une vente ne montre qu'UNE fois l'achat Kops relié).
+  const miroir = quoi === 'relier' ? await achatsLiensMiroir(String(s.user_id), v).catch(() => false) : null;
+  return { ok: true, ...(miroir === false ? { miroir: false } : {}) };
+}
+// 5.745 (21 déc., lot vente-achat-kops) La ligne dédiée `harvest_{compte VRM}_achats_liens` = { liens: { clé Kops → { tx, at } } }
+//   (les « Non » restent sur cet appareil). RELUE puis fusionnée (un autre appareil a pu en poser) ; lecture ratée ⇒ rien n'est
+//   écrit (§5 : une lecture ratée n'écrit RIEN) ; jamais la ligne `main`. Aucune écriture vers Vinted ni Kops.
+async function achatsLiensMiroir(owner, v) {
+  if (!/^[\w-]{3,60}$/.test(owner) || !v || !v.liens) return false;
+  const id = `harvest_${owner}_achats_liens`;
+  let lu;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${encodeURIComponent(id)}&owner=eq.${encodeURIComponent(owner)}&select=l:data->liens`, { headers: await sbHeaders(), signal: signalDelai(SB_DELAI_LECTURE_MS) });
+    lu = r.ok ? await r.json() : null;
+  } catch (_) { lu = null; }
+  if (!Array.isArray(lu)) { noterDiag('achats_liens_lecture_ratee'); return false; }
+  const base = lu[0] && lu[0].l && typeof lu[0].l === 'object' ? lu[0].l : {};
+  const liens = {};
+  for (const [k, x] of Object.entries(base)) if (/^(?:tx|item):\d{4,20}$/.test(k) && x && /^\d{4,20}$/.test(String(x.tx || ''))) liens[k] = { tx: String(x.tx), at: Number(x.at) || 0 };
+  for (const [k, x] of Object.entries(v.liens)) if (/^(?:tx|item):\d{4,20}$/.test(k) && x && /^\d{4,20}$/.test(String(x.tx || ''))) liens[k] = { tx: String(x.tx), at: Number(x.at) || 0 };
+  const garde = Object.fromEntries(Object.entries(liens).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, ACHATS_LIENS_MAX));
+  const r = await supabaseUpsert('app_data', [{ id, data: { type: 'achats_liens', v: 1, capturedAt: new Date().toISOString(), version: CODE_VERSION, n: Object.keys(garde).length, liens: garde } }], 'id');
+  noterDiag(r === false ? 'achats_liens_rates' : 'achats_liens_ranges');
+  return r !== false;
+}
+// Un achat Kops, pour la carte (rien que des champs revérifiés par `tiersAchatNet`).
+function kopsCarte(r, luRepli = null) {
+  const prix = Number.isSafeInteger(r.prixC) && r.prixC > 0 && !r.montantIncertain ? r.prixC / 100 : (Number.isSafeInteger(r.totalC) && r.totalC > 0 && !r.montantIncertain ? r.totalC / 100 : null);
+  const date = Date.parse(r.commandee || r.majLe || '') || null;
+  return { cle: String(r.cle || ''), tx: r.tx || '', titre: achatTxt(r.titre, 120), prix, date, statut: achatTxt(r.statut, 80), point: achatTxt(r.point, 120), ville: achatTxt(r.villePoint, 60),
+    code: ACHAT_CODE_RE.test(String(r.codeRetrait || '')) ? String(r.codeRetrait) : '', suivi: achatTxt(r.suivi, 40), transporteur: achatTxt(r.transporteur, 60),
+    photo: /^https:\/\/[\w.-]+\//.test(String(r.photo || '')) ? String(r.photo).slice(0, 600) : '', compte: achatTxt(r.compte, 40), compteId: /^\d{1,20}$/.test(String(r.compteId || '')) ? String(r.compteId) : '',
+    luAt: Date.parse(r.etatLuLe || r.vuLe || '') || luRepli || null, ...(r.ambigu ? { ambigu: true } : {}) };
+}
+// La copie locale de la ligne Kops (`vrmTiersAchats`), pour CE compte VRM : { achats, comptes, at } ou null (jamais lue ici).
+async function kopsAchatsLocaux(owner) {
+  let tout = null;
+  try { tout = (await chrome.storage.local.get(TIERS_ACHATS))[TIERS_ACHATS] || null; } catch (_) { return undefined; }
+  if (!tout || tout.owner !== owner) return null;
+  const achats = [], comptes = {}; let at = 0, vu = false;
+  for (const code of ACHATS_OUTILS_KOPS) {
+    const o = tout[code]; if (!o || typeof o !== 'object') continue;
+    vu = true;
+    for (const rec of Object.values(o.achats || {})) { const n = tiersAchatNet(rec); if (!n) continue; if (typeof rec.etatLuLe === 'string') n.etatLuLe = rec.etatLuLe; if (typeof rec.vuLe === 'string') n.vuLe = rec.vuLe; achats.push(n); }
+    for (const c of Object.values(o.comptes || {})) { if (c && /^\d{1,20}$/.test(String(c.id || ''))) comptes['id:' + c.id] = String(c.pseudo || ''); if (c && c.pseudo) comptes['p:' + String(c.pseudo).toLowerCase()] = String(c.pseudo); }
+    at = Math.max(at, Number(o.ecrit) || 0);
+  }
+  return vu ? { achats, comptes, at: at || null } : null;
+}
+async function carteAchats(msg, sender) {
+  const s = await loadSession().catch(() => null);
+  if (!(s && s.user_id && !s.mort)) return { ok: true, connecte: false };
+  const owner = String(s.user_id);
+  const o = ongletCarte(sender);
+  let uidIci = '';
+  if (o && !o.fenetre && plateformeDe(o.url) === 'vinted') { let dom = 'www.vinted.fr'; try { dom = new URL(o.url).hostname || dom; } catch (_) {} uidIci = String((await compteConnecte(dom)) || ''); }
+  // Ses comptes Vinted reliés (comptes d'achat compris) ; le compte de l'onglet en fait toujours partie.
+  const lus = await avecDelai(getStoredAccounts({ ouNull: true }), 8000, null).catch(() => null);
+  const comptes = [];
+  if (Array.isArray(lus)) for (const a of lus) { const id = String((a && a.vinted_user_id) || ''); if (/^\d{1,20}$/.test(id) && !comptes.some((c) => c.id === id)) comptes.push({ id, nom: achatTxt(a.login || '', 60) }); }
+  if (/^\d{1,20}$/.test(uidIci) && !comptes.some((c) => c.id === uidIci)) comptes.unshift({ id: uidIci, nom: '' });
+  const liste = comptes.slice(0, ACHATS_COMPTES_MAX);
+  for (const c of liste) if (!c.nom) c.nom = achatTxt((await loginVu(c.id).catch(() => '')) || '', 60);
+  // UNE lecture pour toutes les listes d'achats (les ACHATS_CARTE_MAX premières lignes de chacune, projetées).
+  const rows = liste.length ? await sbGet(`app_data?id=in.(${liste.map((c) => `harvest_${c.id}_orders_purchased`).join(',')})&select=id,cap:data->>capturedAt,n:data->>nItems,${idxCarte('o', 'data->payload->my_orders', ACHATS_CARTE_MAX)}`) : [];
+  const retraits = await sbGet('app_data?id=eq.panel_colis_relais&select=data');
+  const parRetrait = retraits && retraits[0] && retraits[0].data && typeof retraits[0].data === 'object' ? retraits[0].data : {};
+  const maintenant = Date.now();
+  const groupes = [];
+  for (const c of liste) {
+    const ici = c.id === uidIci;
+    const g = { id: c.id, nom: c.nom || '', ici, lecture: { etat: 'pas-su', raison: 'base' }, total: null, achats: [] };
+    if (rows === null) { groupes.push(g); continue; }
+    const r0 = rows.find((r) => r && r.id === `harvest_${c.id}_orders_purchased`) || null;
+    if (!r0) g.lecture = { etat: 'jamais' };
+    else {
+      const cap = Date.parse(r0.cap || '') || null;
+      g.lecture = { etat: 'lu', at: cap };
+      const os = Array.from({ length: ACHATS_CARTE_MAX }, (_, i) => r0['o' + i]).filter((x) => x && typeof x === 'object' && /^\d{4,20}$/.test(String(x.transaction_id == null ? '' : x.transaction_id)));
+      const vus = new Set();
+      const uniq = os.filter((x) => { const k = String(x.transaction_id); if (vus.has(k)) return false; vus.add(k); return true; });
+      g.total = Number(r0.n) > 0 ? Number(r0.n) : uniq.length;
+      const sv = uniq.length ? await sbGet(`app_data?id=in.(${uniq.map((x) => `harvest_${c.id}_suivi_${x.transaction_id}`).join(',')})&select=id,tr:data->>transporteur,nu:data->>suivi,sv:data->>suivisVinted,rn:data->>relaisNom,rv:data->>relaisVille,lv:data->>livraison,n:data->>n,cap:data->>capturedAt`) : [];
+      const parSv = new Map((Array.isArray(sv) ? sv : []).map((r) => [String(r.id || '').split('_suivi_')[1] || '', r]));
+      g.achats = uniq.map((x) => {
+        const tx = String(x.transaction_id), su = parSv.get(tx) || null, rt = parRetrait[tx] && typeof parRetrait[tx] === 'object' ? parRetrait[tx] : null;
+        const etat = etatAchatCarte(x, su, rt);
+        const suivis = [...new Set([su && su.nu, ...String((su && su.sv) || '').split(',')].map((v) => String(v || '').replace(/\s+/g, '').toUpperCase()).filter((v) => /^[A-Z0-9-]{6,40}$/.test(v)))];
+        const relais = su && su.lv !== 'domicile' && su.rn ? achatTxt(su.rn, 80) + (su.rv ? ', ' + achatTxt(su.rv, 40) : '') : (rt && rt.lieu ? achatTxt(rt.lieu, 120) : '');
+        return { tx, item: x.item_id != null && /^\d{4,20}$/.test(String(x.item_id)) ? String(x.item_id) : '', titre: achatTxt(x.title, 120), prix: prixCarte(x.price), photo: photoCarte(x), date: Date.parse(x.date || '') || null,
+          etat, statutVinted: achatTxt(x.status, 90), transporteur: achatTxt((su && su.tr) || (rt && rt.transporteur) || '', 40), suivi: suivis[0] || '', _suivis: suivis, relais, domicile: !!(su && su.lv === 'domicile'),
+          code: rt && ACHAT_CODE_RE.test(String(rt.code || '')) ? String(rt.code) : '', luAt: Math.max(cap || 0, Date.parse((su && su.cap) || '') || 0, Date.parse((rt && rt.at) || '') || 0) || null };
+      }).sort((a, b) => (Number(b.date) || 0) - (Number(a.date) || 0));
+    }
+    // Le compte de l'onglet, jamais lu ou lu il y a plus d'une heure ⇒ relu dans le budget de LECTURE (comme Annonces).
+    if (ici && sender && sender.tab && (g.lecture.etat === 'jamais' || (g.lecture.etat === 'lu' && !(maintenant - (g.lecture.at || 0) < CARTE_RELIRE_MS)))) {
+      g.lecture = Object.assign({}, g.lecture, { etat: 'en-cours', avant: g.lecture.etat });
+      retourSurVinted(sender).catch(() => {});
+    }
+    groupes.push(g);
+  }
+  // Kops : seulement dans l'offre à 20 €, relié par identité.
+  const offre = await kopsDansOffre();
+  const kops = { etat: offre.etat, plan: offre.plan || null, raison: offre.raison || null, permis: null, lu: null, at: null, seuls: [] };
+  const locaux = await kopsAchatsLocaux(owner);
+  kops.aDesDonnees = !!(locaux && locaux.achats.length);
+  if (offre.etat === 'oui') {
+    kops.permis = tiersSait() ? await tiersPermis() : null;
+    kops.lu = locaux === undefined ? 'pas-su' : locaux ? 'lu' : 'jamais';
+    kops.at = locaux ? locaux.at : null;
+    if (locaux && locaux.achats.length) {
+      const toutes = groupes.flatMap((g) => g.achats.map((a) => Object.assign(a, { _g: g.id })));
+      const seulsId = relierKopsAchats(toutes, locaux.achats);
+      // SES liens posés d'un toucher (jamais une ressemblance seule) : clé Kops → n° de transaction encore lu, ligne sans Kops.
+      const lv = (await achatsLiensLire(owner)) || { liens: {}, refus: {} };
+      const seuls = seulsId.filter((r) => { const l = lv.liens[r.cle]; const a = l && toutes.find((x) => x.tx === String(l.tx)); if (a && !a.kops) { a.kops = r; a.kopsPar = 'clic'; return false; } return true; });
+      for (const a of toutes) if (a.kops) a.kops = kopsCarte(a.kops, locaux.at);
+      const parCpt = new Map();
+      for (const r of seuls) {
+        const k = kopsCarte(r, locaux.at);
+        // La suggestion : achats du MÊME compte, pas encore reliés, qui ressemblent, moins les paires qu'il a refusées.
+        if (k.compteId && k.cle) {
+          const cands = toutes.filter((a) => a._g === k.compteId && !a.kops && !lv.refus[k.cle + '|' + a.tx] && ressembleAchat(k, a));
+          const vue = (a) => ({ tx: a.tx, titre: a.titre, prix: a.prix, date: a.date, etat: a.etat });
+          if (cands.length === 1) k.suggestion = vue(cands[0]);
+          else if (cands.length > 1) k.possibles = cands.slice(0, 5).map(vue);
+        }
+        const cle = k.compteId && liste.some((c) => c.id === k.compteId) ? 'v:' + k.compteId : k.compteId ? 'id:' + k.compteId : k.compte ? 'p:' + k.compte.toLowerCase() : 'p:';
+        if (!parCpt.has(cle)) parCpt.set(cle, { cle, compteId: k.compteId, nom: k.compte || (k.compteId && locaux.comptes['id:' + k.compteId]) || '', achats: [] });
+        parCpt.get(cle).achats.push(k);
+      }
+      for (const g of parCpt.values()) {
+        g.achats.sort((a, b) => (Number(b.date) || 0) - (Number(a.date) || 0));
+        g.total = g.achats.length; g.achats = g.achats.slice(0, ACHATS_KOPS_MAX);
+        if (g.cle.startsWith('v:')) { const gv = groupes.find((x) => x.id === g.compteId); if (gv) { gv.kopsSeuls = g.achats; gv.kopsSeulsTotal = g.total; continue; } }
+        kops.seuls.push(g);
+      }
+      kops.seuls.sort((a, b) => (Number((b.achats[0] || {}).date) || 0) - (Number((a.achats[0] || {}).date) || 0));
+    }
+  }
+  for (const g of groupes) for (const a of g.achats) { delete a._suivis; delete a._g; delete a.item; }
+  // Messages (12 nov.) : le compte de l'onglet d'abord, puis chaque autre compte (le plus récent achat d'abord, puis le nom).
+  const dernier = (g) => Math.max(0, ...g.achats.map((a) => Number(a.date) || 0));
+  groupes.sort((a, b) => (b.ici - a.ici) || (dernier(b) - dernier(a)) || String(a.nom).localeCompare(String(b.nom)));
+  return { ok: true, connecte: true, ici: uidIci || null, comptesPasSu: !Array.isArray(lus), groupes, kops, at: maintenant };
 }
 async function carteListes(msg, sender) {
   const o = ongletCarte(sender);

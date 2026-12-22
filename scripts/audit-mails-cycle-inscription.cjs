@@ -192,7 +192,10 @@ async function controles() {
     const avantVolet = ce.split('<details')[0];
     dit(/<details className="vrm-cx-aide-confirmation" open>/.test(cx) || (/<CodeEmail[\s\S]{0,400}onValider=\{confirmerCode\}/.test(cx) && /data-code-champ/.test(avantVolet)), 'M26 le champ du code est visible sans ouvrir de volet');
     dit(/replace\(\/\\D\/g, ''\)/.test(cx.split('const authConfirmFromLink')[1] || ''), 'M26 « 123 456 » ou « 123-456 » est accepté (chiffres seuls)');
-    dit(/6/.test(fr['auth.lienAide.label'] || '') && /code/i.test(fr['auth.lienAide.placeholder'] || ''), 'M26 le libellé parle du code à 6 chiffres', fr['auth.lienAide.label']);
+    // (20 déc., codes anti-robot) la longueur dite = LONGUEUR_CODE (src/codeEmail/regle.js), jamais un chiffre resté d'avant.
+    const nCode = Number((fs.readFileSync(path.join(RACINE, 'src/codeEmail/regle.js'), 'utf8').match(/export const LONGUEUR_CODE = (\d+)/) || [])[1]);
+    const nLib = Number(((fr['auth.lienAide.label'] || '').match(/(\d+)\s*chiffres/) || [])[1]);
+    dit(nCode >= 6 && nLib === nCode && /code/i.test(fr['auth.lienAide.placeholder'] || ''), `M26 le libellé parle du code à ${nCode} chiffres (LONGUEUR_CODE)`, fr['auth.lienAide.label']);
   });
 
   // ── M28 factures auto, abonnement coupé ──

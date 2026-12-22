@@ -31,7 +31,7 @@ const MODELES = ['Nike Air Max 90 blanches', 'Adidas Samba OG noires', 'New Bala
 function baseInventee(T0 = Date.now()) {
   const items = (uid, n) => Array.from({ length: n }, (_, i) => ({ id: Number(uid) * 1000 + i, title: `${MODELES[i % 6]} ${39 + (i % 6)}`, price: { amount: String(50 + i * 5), currency_code: 'EUR' },
     created_at_ts: Math.floor((T0 - (i + 1) * 3 * J) / 1000), favourite_count: i % 4, view_count: 20 + i * 7, is_closed: false, is_hidden: i === 6, is_draft: i === 7, is_reserved: i === 5,
-    brand_title: MODELES[i % 6].split(' ')[0], size_title: String(39 + (i % 6)), status: 'Très bon état', photo: { url: `https://images1.vinted.net/banc/a${i}.jpg` }, photos: [{ url: `https://images1.vinted.net/banc/a${i}.jpg` }, { url: `https://images1.vinted.net/banc/b${i}.jpg` }] }));
+    brand_title: require('./_marque-banc.cjs')(MODELES[i % 6]), size_title: String(39 + (i % 6)), status: 'Très bon état', photo: { url: `https://images1.vinted.net/banc/a${i}.jpg` }, photos: [{ url: `https://images1.vinted.net/banc/a${i}.jpg` }, { url: `https://images1.vinted.net/banc/b${i}.jpg` }] }));
   const ventes = (uid, etats) => etats.map((e, i) => ({ transaction_id: Number(uid) * 100000 + i, conversation_id: Number(uid) * 100000 + i + 5000000000, title: `${MODELES[i % 6]} 42`, price: { amount: String(60 + i * 10) + '.0', currency_code: 'EUR' }, item_id: Number(uid) * 1000 + 100 + i, date: iso(T0 - (i + 1) * 5 * H),
     photo: { url: `https://images1.vinted.net/banc/v${i}.jpg` },
     status: e === 'a' ? 'Le paiement a été validé. Envoie le colis avant le 28/11/2026' : e === 'f' ? 'La commande est finalisée.' : e === 'x' ? 'Commande annulée' : 'Colis en route',

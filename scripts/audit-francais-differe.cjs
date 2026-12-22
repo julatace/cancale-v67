@@ -15,8 +15,16 @@
 //      main.jsx ouvre avant l'app, reste au démarrage ;
 //   4. une clé lue seulement par un écran à la demande (Stats) part dans le reste, et
 //      cet écran importe le reste ; Stats, Compta, eBay, Réglages et Republier aussi ;
-//   5. le poids : la part du démarrage ≤ 75 Ko compressés (mesuré : 67) et le reste ≥ 60 Ko
+//   5. le poids : la part du démarrage ≤ 86 Ko compressés et le reste ≥ 60 Ko
 //      — un écran entier réimporté en statique dans App la ferait déborder ;
+//      ⚠️ (21 déc., dico-demarrage) LA MESURE EST CELLE DU BUILD. Jusqu'ici l'audit analysait Comptabilite.jsx D'UN SEUL
+//      TENANT (85,9 Ko mesurés sur main a2e08b77eb) alors que, depuis le 27 nov., le build l'analyse LIVRÉ, ses 31 sections
+//      découpées (scripts/_sections-differees.cjs) et leur français parti avec elles : la part réellement posée dans le
+//      morceau App pesait 58,4 Ko. L'audit mesurait une fiction (§6.3 de CLAUDE.md). Il appelle désormais LA fonction du
+//      build (`analyserCommeLeBuild`, la même que vite.config.js `buildStart`) ; la limite ne bouge pas (86 Ko) ;
+//      (7) vite.config.js appelle cette fonction et pose sa `a.base` dans le morceau App (aucune autre analyse possible) ;
+//      les mutations : la découpe des sections retirée, ou un écran réimporté en statique, rougissent le poids.
+//      Récit : docs/passation/2026-12-21-dico-demarrage.md ;
 //   6. le branchement : vite.config.js pose le greffon, App.jsx importe bien
 //      `./i18n/langues/fr.js` (sinon le greffon ne remplacerait rien, en silence),
 //      fr-reste.js est vide dans le dépôt et appelle `ajouterSourceDifferee`.
@@ -56,7 +64,9 @@ async function juger(src, dire, opts = {}) {
   const textes = { ...textesTemoins(), ...(opts.textes || {}) };
   // le témoin « serveur » : une clé qu'un fichier de api/ nomme (fichier en mémoire seulement)
   textes[P('api/_lib/__zz-temoin-audit.js')] = "export const T = 'zzapi.d';\n";
-  const a = F.analyser(R, fr, textes);
+  // (21 déc.) l'analyse DU BUILD (Comptabilite livré, sections découpées) — `opts.sections` : la découpe (mutation : aucune)
+  const { a, rs } = F.analyserCommeLeBuild(R, fr, { textes, sections: opts.sections });
+  if (dire) console.log(`  ·  Comptabilite livré : ${rs ? rs.faites.length + ' sections découpées' : 'AUCUNE section découpée'}`);
   let ko = 0;
   const dit = (c, m, d) => { if (!c) ko++; if (dire) console.log((c ? '  ✅ ' : '  ❌ ') + m + (d ? ' — ' + d : '')); };
   const B = a.base, Re = a.reste;
@@ -88,12 +98,19 @@ async function juger(src, dire, opts = {}) {
   // 84,4 Ko au total) — rien n'est chargé en plus, le texte a changé de fichier.
   // (15 déc., revue-parfaite-c) La limite ne bouge pas : la fraîcheur traduite (`fraiche.*`, +1 Ko mesuré) est compensée en
   // sortant les phrases de la ligne (src/fraicheur.js) du démarrage — la coque ne lit que la publication (src/fraicheurPublie.js).
+  // (21 déc., dico-demarrage) Mesurée sur le Comptabilite LIVRÉ (la part que le build pose dans le morceau App) : 58,4 Ko
+  // sur main a2e08b77eb, contre 85,9 Ko quand l'audit l'analysait d'un seul tenant (une part que le build ne livrait plus).
+  dit(rs && rs.faites.length >= 20, 'la part du démarrage est jugée sur le Comptabilite LIVRÉ, comme au build (sections découpées)', rs ? rs.faites.length + ' sections' : 'aucune');
   dit(gB <= 86 * 1024, `la part du démarrage pèse au plus 86 Ko compressés`, (gB / 1024).toFixed(1) + ' Ko');
   dit(gR >= 60 * 1024, `le reste (chargé avec les écrans) pèse au moins 60 Ko compressés`, Math.round(gR / 1024) + ' Ko');
   const vite = opts.vite != null ? opts.vite : lireR('vite.config.js');
   const app = opts.app != null ? opts.app : lireR('src/App.jsx');
   const reste = opts.reste != null ? opts.reste : lireR('src/i18n/langues/fr-reste.js');
   dit(/plugins:\s*\[\s*francaisDiffere\(\)/.test(vite) && /resolveId[\s\S]*?r\.id === FR \? BASE/.test(vite), 'vite.config.js pose le greffon (en premier) et remplace fr.js importé par App.jsx');
+  // (21 déc., dico-demarrage) la part mesurée ici EST celle du morceau App : le greffon n'a qu'une analyse, celle-ci.
+  const bs = (/async buildStart\(\)\s*\{([\s\S]*?)\n {4}\},/.exec(vite) || [])[1] || '';
+  dit(/\ba = (\w+)\.a;/.test(bs) && /F\.analyserCommeLeBuild\(RACINE, dico,/.test(bs) && !/F\.analyser\(/.test(bs) && /if \(id === BASE\) return 'export default ' \+ JSON\.stringify\(a\.base\)/.test(vite),
+    'vite.config.js (buildStart) appelle analyserCommeLeBuild, la fonction que mesure cet audit, et pose sa a.base dans le morceau App');
   dit(/\nimport\s+\w+\s+from\s+["']\.\/i18n\/langues\/fr\.js["'];\s*\n\s*ajouterSourceApp\(/.test(app), 'App.jsx importe ./i18n/langues/fr.js (la cible du greffon) et le pose');
   dit(/ajouterSourceDifferee\(\{\}\)/.test(reste) && !/["'][A-Za-z0-9_]+\.[A-Za-z0-9_.]+["']\s*:/.test(reste), 'fr-reste.js est vide dans le dépôt et appelle ajouterSourceDifferee');
   return ko;
@@ -107,11 +124,14 @@ async function juger(src, dire, opts = {}) {
       ['les suffixes oubliés', () => remplacer("if (/[._-]$/.test(v)) o.prefixes.add(v); if (/^[._-]/.test(v)) o.suffixes.add(v); return; }", "if (/[._-]$/.test(v)) o.prefixes.add(v); return; }"), {}],
       ['les fichiers de api/ oubliés', () => remplacer("for (const f of ailleurs) {", "for (const f of []) {"), {}],
       ['les modules ouverts par main.jsx oubliés', () => remplacer("if (d !== APP) for (const g of fermer([d])) demarrage.add(g);", ';'), {}],
-      ['aucun écran n’importe le reste', () => remplacer('if (clesReste.some((k) => lue(k, ex, PP, SS, PA))) injecter.add(e);', ''), {}],
+      ['aucun écran n’importe le reste', () => remplacer('    if (!lues.length) continue;\n    injecter.add(e);', '    continue;'), {}],
       ['les paires oubliées', () => remplacer("o.paires.add(v(q0) + '\\u0000' + v(qz));", ';').replace("o.paires.add(a.value + '\\u0000' + z.value);", ';'), {}],
       ['une paire lue comme un suffixe seul', () => remplacer('/[A-Za-z0-9]/.test(a) && /[A-Za-z0-9]/.test(b);', 'false;'), {}],
       ['tout le français au démarrage', () => remplacer("(lue(k, exacts, P, S, D) ? base : reste)[k] = v;", '(k.startsWith("zz") && !lue(k, exacts, P, S, D) ? reste : base)[k] = v;'), {}],
       ['Stats réimporté en statique dans App', () => SRC_ANALYSE, { textes: { [P('src/App.jsx')]: "import './ecrans/Stats.jsx';\nimport './ecrans/Compta.jsx';\nimport './ecrans/Ebay.jsx';\n" + textesTemoins()[P('src/App.jsx')] } }],
+      ['la découpe des sections retirée (Comptabilite d’un seul tenant)', () => SRC_ANALYSE, { sections: { decouperUneFois: () => ({ faites: [], morceaux: {}, code: '' }) } }],
+      ['Republier réimporté en statique dans App', () => SRC_ANALYSE, { textes: { [P('src/App.jsx')]: "import './ecrans/Republier.jsx';\nimport './ecrans/Reglages.jsx';\n" + textesTemoins()[P('src/App.jsx')] } }],
+      ['buildStart refait sa propre analyse', () => SRC_ANALYSE, { vite: lireR('vite.config.js').replace('F.analyserCommeLeBuild(RACINE, dico,', 'F.analyser(RACINE, dico,') }],
       ['App.jsx importe un autre fichier que fr.js', () => SRC_ANALYSE, { app: lireR('src/App.jsx').replace('import frApp from "./i18n/langues/fr.js";', 'import frApp from "./i18n/langues/fr-complet.js";') }],
     ];
     let rouges = 0;

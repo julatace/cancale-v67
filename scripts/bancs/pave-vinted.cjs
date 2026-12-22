@@ -30,7 +30,7 @@ const cap = maintenant.toISOString();
 let nPhoto = 0;
 const iso = (j, h = 12) => ilYaJ(j, h).toISOString();
 const photo = (id) => ({ url: `https://images1.vinted.net/t/b${++nPhoto}/f800/${id}.jpeg?s=x` });
-const ann = (id, titre, prix, o = {}) => Object.assign({ id, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, brand_title: titre.split(' ')[0], size_title: (/taille ([\d,]+)/.exec(titre) || [])[1] || '', status: 'Très bon état', is_closed: false, is_hidden: false, is_draft: false, photo: photo(id), nPhotos: 6, view_count: 40, favourite_count: 3, created_at_ts: ts(6) }, o);
+const ann = (id, titre, prix, o = {}) => Object.assign({ id, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, brand_title: require('./_marque-banc.cjs')(titre), size_title: (/taille ([\d,]+)/.exec(titre) || [])[1] || '', status: 'Très bon état', is_closed: false, is_hidden: false, is_draft: false, photo: photo(id), nPhotos: 6, view_count: 40, favourite_count: 3, created_at_ts: ts(6) }, o);
 
 const vente = (tx, titre, prix, j, statut, tus, o = {}) => Object.assign({ transaction_id: tx, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, status: statut, transaction_user_status: tus, date: iso(j), photo: photo('v' + tx) }, o);
 const VENTES = [
@@ -45,7 +45,7 @@ const MAIN = {
   vinted_sale_overrides: { '501': { numero: '51' }, '502': { numero: '52', buyFromId: '802' }, '503': { numero: '53' }, '504': { numero: '54' } },
   vinted_ship_done: { '504': Date.now() },
 };
-const annonce = (id, titre, prix, j) => ({ id, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, brand_title: titre.split(' ')[0], size_title: '42', status: 'Très bon état', is_closed: false, is_hidden: false, is_draft: false, photo: photo('a' + id), nPhotos: 4, view_count: 30, favourite_count: 2, created_at_ts: Math.floor(ilYaJ(j).getTime() / 1000) });
+const annonce = (id, titre, prix, j) => ({ id, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, brand_title: require('./_marque-banc.cjs')(titre), size_title: '42', status: 'Très bon état', is_closed: false, is_hidden: false, is_draft: false, photo: photo('a' + id), nPhotos: 4, view_count: 30, favourite_count: 2, created_at_ts: Math.floor(ilYaJ(j).getTime() / 1000) });
 const ANNONCES = [annonce(9101, 'Nike Air Max 1 obsidian lilac taille 42', 119, 20), annonce(9102, 'Salomon XT-6 Advanced blanc taille 40', 145, 5), annonce(9103, 'New Balance 550 blanc vert taille 43', 79, 8)];
 const achat = (tx, titre, prix, j, statut) => ({ transaction_id: tx, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, status: statut, transaction_user_status: 'completed', date: iso(j), photo: photo('b' + tx) });
 const ACHATS = [achat(801, 'Nike Air Max 1 lilac taille 42', 45, 25, 'Commande finalisée'), achat(802, 'Adidas Samba noir taille 38,5', 30, 40, 'Commande finalisée')];

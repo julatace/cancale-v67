@@ -208,4 +208,25 @@ function analyser(R, fr, textes, sources) {
   return { base, reste, demarrage, entrees, injecter, parEntree };
 }
 
-module.exports = { analyser, dictionnaire, creer };
+// (21 déc., dico-demarrage) L'ANALYSE DU BUILD, EN UN SEUL ENDROIT. vite.config.js (`francaisDiffere.buildStart`) et
+// scripts/audit-francais-differe.cjs appellent CETTE fonction : la part du démarrage mesurée par l'audit est celle que le
+// build pose dans le morceau App (`BASE`), jamais une autre. Le démarrage se juge sur le Comptabilite LIVRÉ (ses sections
+// découpées par scripts/_sections-differees.cjs, leur français parti avec elles) ; `sansSections` (VRM_SANS_SECTIONS=1)
+// livre Comptabilite d'un seul tenant. `textes` : des fichiers remplacés en mémoire (témoins et mutations de l'audit) ;
+// le texte de Comptabilite qu'on découpe est celui de `textes` s'il y est.
+function analyserCommeLeBuild(R, dico, { textes = {}, sansSections = false, sections = null } = {}) {
+  const COMPTA = path.join(R, 'src', 'ecrans', 'Comptabilite.jsx');
+  const S = sansSections ? null : (sections || require('./_sections-differees.cjs'));
+  const srcCompta = textes[COMPTA] != null ? textes[COMPTA] : fs.readFileSync(COMPTA, 'utf8');
+  const rs = S ? S.decouperUneFois(R, COMPTA, srcCompta) : null;
+  const morceauxTextes = {};
+  if (rs && rs.faites.length) for (const [f, c] of Object.entries(rs.morceaux)) morceauxTextes[path.join(rs.dirMorceau, f)] = c;
+  const decoupe = !!(rs && rs.faites.length);
+  const tx = decoupe ? { ...textes, [COMPTA]: rs.code, ...morceauxTextes } : textes;
+  const a = analyser(R, dico, Object.keys(tx).length ? tx : undefined, decoupe ? Object.keys(morceauxTextes) : undefined);
+  const francaisSections = new Map();
+  if (decoupe) for (const [f, d] of Object.entries(S.francaisDesMorceaux(R, rs, dico, a.base, a.demarrage))) francaisSections.set(f, d);
+  return { a, rs: decoupe ? rs : null, francaisSections, COMPTA };
+}
+
+module.exports = { analyser, analyserCommeLeBuild, dictionnaire, creer };
