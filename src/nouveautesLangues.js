@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'administration-menu': {
+    en: ['Administration in the ⋯ menu', 'Overview, usage, technical and payments, in tabs.'],
+    es: ['Administración en el menú ⋯', 'Resumen, uso, técnico y pagos, en pestañas.'],
+    it: ['Amministrazione nel menu ⋯', 'Panoramica, uso, tecnica e pagamenti, in schede.'],
+    de: ['Verwaltung im Menü ⋯', 'Übersicht, Nutzung, Technik und Zahlungen, in Tabs.'],
+  },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
     es: ['Tu empresa: se pide una sola vez', '«No, gracias» basta; todo sigue en Facturas.'],
