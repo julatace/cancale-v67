@@ -112,7 +112,8 @@ async function contexte(nav, largeur, sombre) {
   const nav = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   try {
     // ── A. la page du partenaire
-    for (const n of [0, 1, 50]) for (const largeur of [390, 1512]) for (const sombre of [false, true]) {
+    const PARTIES = process.env.PARTIES || 'ABC';
+    if (PARTIES.includes('A')) for (const n of [0, 1, 50]) for (const largeur of [390, 1512]) for (const sombre of [false, true]) {
       const nom = `${n}-abonnes-${largeur}-${sombre ? 'sombre' : 'clair'}`;
       console.log(`\n── A. La page du partenaire · ${nom}`);
       await essaie('page ' + nom, async () => {
@@ -187,13 +188,15 @@ async function contexte(nav, largeur, sombre) {
     }
 
     // ── B. l'Administration
-    for (const largeur of [390, 1512]) for (const sombre of [false, true]) {
+    if (PARTIES.includes('B')) for (const largeur of [390, 1512]) for (const sombre of [false, true]) {
       const nom = `${largeur}-${sombre ? 'sombre' : 'clair'}`;
       console.log(`\n── B. Administration · ${nom}`);
       await essaie('admin ' + nom, async () => {
         const ctx = await contexte(nav, largeur, sombre);
         const pg = await ctx.newPage();
         const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
+        if (process.env.BANC_DEBUG) pg.on('console', async (m) => { if (m.type() !== 'error') return; const a = m.args(); let x = ''; try { x = await a[0].evaluate((e) => e && e.stack); x += ' ## ' + await a[3].jsonValue(); } catch (_) {} erreurs.push('console:' + m.text().slice(0, 200) + ' ' + String(x).slice(0, 2500)); });
+        if (process.env.BANC_DEBUG) await pg.addInitScript(() => { window.__errs = []; const o = console.error; console.error = (...a) => { try { window.__errs.push(a.map((x) => ((x && x.stack) || String(x)) + ' ').join(' ## ').slice(0, 6000)); } catch (_) {} return o.apply(console, a); }; });
         await pg.addInitScript(({ s, sombre, vues }) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_mfa_plus_tard_' + s.user.id, String(Date.now())); localStorage.setItem('vrm_reglages_vue', 'abonnement'); localStorage.setItem('vinted_dark', JSON.stringify(sombre)); localStorage.setItem('vrm_apparence', JSON.stringify(sombre ? 'sombre' : 'clair')); localStorage.setItem('vrm_nouveautes_vues', JSON.stringify(vues)); localStorage.setItem('vrm_onboarding_done', '1'); } catch (_) {} }, { s: SESSION, sombre, vues: VUES });
         await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => ['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue());
         await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'jeton-de-banc', refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
@@ -210,12 +213,15 @@ async function contexte(nav, largeur, sombre) {
           if (/mode=factures/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, factures: [], carte: null }) });
           if (/mode=partenaires/.test(u)) {
             if (m === 'GET' && /vue=parrains/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, installe: true, totalCentimes: 0, seuilCentimes: 5000, tous: [], parrains: [] }) });
+            if (m === 'GET' && process.env.BANC_PANNE) return r.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false}' });
             if (m === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(D.liste) });
             let b = {}; try { b = JSON.parse(r.request().postData() || '{}'); } catch (_) {}
             posts.push(b);
             return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b.action === 'pourcentage' ? { ok: true, tauxPourcent: Number(b.pourcentage) } : { ok: true }) });
           }
-          if (/mode=parrainage/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, installe: true, ouvert: false }) });
+          if (/mode=parrainage/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, installe: true, ouvert: true, code: 'K7MQ4RZP', suivi: { inscrits: 0, payes: 0, moisOfferts: 0, enAttente: 0 }, filleuls: [], filleul: null, gains: { installe: true, mode: 'credit', iban: null, filleuls: [], potentiel: { estimation: true, moisCentimes: 0, siTousCentimes: 0, nPayants: 0, nPossibles: 0 }, chiffres: { filleulsPayants: 0, filleulsAyantPaye: 0, moisCentimes: 0, totalCentimes: 0, attenteCentimes: 0, crediteCentimes: 0, parMois: [], historique: [] } } }) });
+          // Le pilotage (Administration technique) : « pas su » (503) — une réponse vide inventée y serait lue de travers.
+          if (/mode=pilotage/.test(u)) return r.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false}' });
           return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
         });
         await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
@@ -223,7 +229,7 @@ async function contexte(nav, largeur, sombre) {
         if (!(await pg.$('[data-abonnement]'))) await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-categorie-contient*=" abonnement "]')].find((x) => x.getBoundingClientRect().height > 0); if (e) e.click(); });
         await pg.waitForTimeout(600);
         if (!(await pg.$('[data-abonnement]'))) await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-reglage-abonnement]')].find((x) => x.getBoundingClientRect().height > 0); if (e) e.click(); });
-        await pg.waitForSelector('[data-partenaires="lu"]', { timeout: 20000 });
+        await pg.waitForSelector('[data-partenaires="lu"]', { timeout: 20000 }).catch(async (e) => { await pg.screenshot({ path: path.join(CAPTURES, `admin-echec-${nom}.png`) }); throw new Error((e.message.split('\n')[0] + ' ' + erreurs.join(' | ') + ' ' + (await pg.evaluate(() => String((window.__errs || []).join(' %% ')).slice(0, 4000)))).replace(/\n/g, ' ¶ ')); });
         const taux = await pg.getAttribute('[data-taux-bloc]', 'data-taux-bloc');
         dit(taux === '20', 'le pourcentage en vigueur : 20 %', taux);
         dit(posts.length === 0, 'ouvrir l’écran n’envoie rien');
@@ -261,7 +267,7 @@ async function contexte(nav, largeur, sombre) {
     }
 
     // ── C. le bandeau du code
-    for (const largeur of [390, 1512]) for (const sombre of [false, true]) {
+    if (PARTIES.includes('C')) for (const largeur of [390, 1512]) for (const sombre of [false, true]) {
       const nom = `${largeur}-${sombre ? 'sombre' : 'clair'}`;
       console.log(`\n── C. Le bandeau du code · ${nom}`);
       await essaie('bandeau ' + nom, async () => {

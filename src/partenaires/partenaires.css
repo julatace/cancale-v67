@@ -132,10 +132,11 @@ html[data-vrm-d24] body::before { content: ""; position: fixed; inset: 0; z-inde
 .vrm-pp-code { margin-top: 10px; }
 .vrm-ps { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .vrm-ps-acces { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--sb-puits); box-shadow: var(--sb-puits-ombre); font: 600 14.5px/1.4 var(--sb-police-texte, inherit); color: var(--sb-encre); }
-.vrm-ps-grille, .vrm-ps-argent { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.vrm-ps-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.vrm-ps-argent { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 @media (min-width: 700px) { .vrm-ps-grille { grid-template-columns: repeat(6, minmax(0, 1fr)); } .vrm-ps-argent { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .vrm-ps-chiffre { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px 12px; border-radius: 14px; background: var(--sb-puits); box-shadow: var(--sb-puits-ombre); }
-.vrm-ps-chiffre b { font: 650 18px/1.15 var(--sb-police-affiche, inherit); font-feature-settings: var(--sb-chiffres); color: var(--sb-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vrm-ps-chiffre b { font: 650 18px/1.15 var(--sb-police-affiche, inherit); font-feature-settings: var(--sb-chiffres); color: var(--sb-encre); overflow-wrap: anywhere; }
 .vrm-ps-chiffre span { font: 500 12px/1.25 var(--sb-police-texte, inherit); color: var(--sb-encre-2); overflow-wrap: anywhere; }
 .vrm-ps-note { margin: 0; font: 500 13.5px/1.4 var(--sb-police-texte, inherit); color: var(--sb-encre-2); }
 .vrm-ps-seuil { display: flex; flex-direction: column; gap: 8px; }
