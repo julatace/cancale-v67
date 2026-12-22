@@ -182,3 +182,21 @@ Vinted Pro existe en Belgique, aux Pays-Bas et au Portugal (vinted.com/pro-guide
 | facture espagnole | avant le 1/7/2027 possible ; après, un logiciel certifié Verifactu (chantier à part) |
 | Royaume-Uni | décider si VRM accepte la livre (aujourd'hui écartée) : sans cela, aucun total |
 | abonnement VRM pour un client étranger | la TVA de VRM lui-même (guichet OSS) et des CGV traduites et relues : **bloquant avant d'encaisser un vendeur étranger** |
+
+## 9. Reprise du 22 déc. (après l'arrêt de l'agent)
+
+- **Les 7 fichiers allemands non commités** de l'agent arrêté sont repris tels quels (« annonce » = *Anzeige*, plus
+  *Angebot* qui veut dire « offre » ; accords refaits : « eine nach der anderen », « die Anzeige… sie »).
+- **Glossaire et audit de qualité** : `scripts/audit-traduction-glossaire.cjs` porte le glossaire (annonce, offre, article,
+  vendu, reçu, bordereau, favori dans les 5 langues) et mesure G1 « annonce » jamais traduite par le mot de l'offre (eBay
+  excepté : *Angebot* est le mot d'eBay.de), G2 l'inverse, G3 aucun équivalent d'« encaissé » (« Reçu » = *recibido*,
+  *ricevuto* ; 19 textes es/it corrigés, « livre des recettes » = *registro delle entrate*), G4 le glossaire complet.
+  Rouge sur `origin/main` (G1 41, G3 19), `--prouve` 6/6.
+- **Une seule fiche entreprise** : la branche `claude/entreprise-une-fois-22dec` est FUSIONNÉE ici (conflit `DEPS_COMPTE_PRO`
+  réglé : `pays` + `isCloudReady`) ; la feuille « compte pro » lit le pays APRÈS le nuage. Les numéros des autres pays
+  (Partita IVA, NIF…) vivent dans la même ligne `vrm_pro_facture` et comptent comme « entreprise renseignée » : jamais
+  redemandée. ⇒ **fusionner `entreprise-une-fois` AVANT celle-ci** (elle la contient déjà).
+- **Langue des e-mails, notifications, factures** : déjà en place avant ce lot (17 nov., 1er déc.) — langue du compte
+  alignée à chaque session sur celle que l'app affiche (le français tant que `CHOIX_LANGUE_OUVERT = false`), facture Pro
+  dans la langue de la destination de l'acheteur. Le pays du vendeur ne choisit jamais la langue. Vérifié par `audit-pays` P7.
+- **Preuves** : `audit-pays` P1–P7 (rouge sur `origin/main`, `--prouve` 7/7) ; banc `pays-inscription` I1–I3 (390, 1512).

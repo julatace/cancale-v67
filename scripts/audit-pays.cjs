@@ -11,7 +11,10 @@
 //       `claude/entreprise-une-fois-22dec`) ;
 //   P5  le pays est SYNCHRONISÉ (ligne `main`), demandé à l'inscription, et la langue reste CACHÉE (`CHOIX_LANGUE_OUVERT`
 //       = false, §3) : le pays ne choisit pas la langue ;
-//   P6  la feuille « compte pro » lit le pays APRÈS le nuage (avant, `vrm_pays` vaudrait la France).
+//   P6  la feuille « compte pro » lit le pays APRÈS le nuage (avant, `vrm_pays` vaudrait la France) ;
+//   P7  e-mails, notifications et facture : la langue du COMPTE = celle que l'app affiche (alignée à chaque session :
+//       le français tant que le choix est caché), la facture Pro dans la langue de la DESTINATION de l'acheteur
+//       (adresse, puis pays Vinted), sinon celle du vendeur ; le pays du vendeur ne la change jamais.
 //  `--prouve` : chaque contrôle est réaffaibli sur une copie de la règle et doit passer au rouge.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -28,6 +31,7 @@ const MUTATIONS = {
   'fiscal-partout': ['api/_lib/rappel-fiscal.js', "if (mainHorsFrance(m)) return", 'if (false) return', 'P2'],
   'siret-italie': ['src/pays.js', "{ k: 'partitaIva', cle: 'pays.champ.partitaIva'", "{ k: 'siret', cle: 'pays.champ.partitaIva'", 'P3'],
   'fiche-oublie': ['src/compteProSiret.js', "'partitaIva', ", '', 'P4'],
+  'facture-vendeur': ['src/facturePro/langues.js', "const a = langueDuPays(pays);", "const a = null;", 'P7'],
   'langue-ouverte': ['src/i18n/index.js', 'export const CHOIX_LANGUE_OUVERT = false;', 'export const CHOIX_LANGUE_OUVERT = true;', 'P5'],
 };
 const mut = (process.argv.find((a) => a.startsWith('--mutation=')) || '').slice(11);
@@ -45,6 +49,7 @@ async function charger(f) {
 const texte = (f) => { const m = MUTATIONS[mut]; const s = lire(f); return m && m[0] === f ? s.replace(m[1], m[2]) : s; };
 
 async function auditer() {
+  const L = await charger('src/facturePro/langues.js');
   const P = await charger('src/pays.js');
   const C = await charger('src/compteProSiret.js');
   const U = await charger('api/_lib/rappel-urssaf.js');
@@ -90,6 +95,12 @@ async function auditer() {
   const cps = texte('src/CompteProSiret.jsx');
   const iNuage = cps.indexOf('deps.isCloudReady()'), iPays = cps.indexOf('horsFrance(');
   dit(iNuage > 0 && iPays > iNuage, 'P6 la feuille « compte pro » lit le pays après le nuage', { iNuage, iPays });
+
+  // P7
+  const fa = [L.langueFacture({ pays: 'IT', paysVinted: 'FR', langueVendeur: 'fr' }).langue, L.langueFacture({ pays: '', paysVinted: 'DE', langueVendeur: 'fr' }).langue, L.langueFacture({ langueVendeur: 'fr' }).langue];
+  const aligne = /alignerLangueCompte\(\{[^}]*langue:\s*langueCourante\(\)/.test(app);
+  const push = /user_metadata\.langue/.test(texte('api/_lib/push.js')), mails = /langueMail/.test(texte('api/_lib/facture-pro.js'));
+  dit(fa.join() === 'it,de,fr' && aligne && push && mails, 'P7 facture Pro dans la langue de l’acheteur (adresse IT ⇒ it, Vinted DE ⇒ de, sinon le vendeur) ; e-mails et notifications dans la langue du compte, alignée sur l’app', { fa, aligne, push, mails });
 }
 
 (async () => {
