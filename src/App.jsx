@@ -1408,10 +1408,13 @@ import { lireApercuParrain, lireParrainageOuvert, parrainageOuvertConnu, suivreP
 import { garderCodePartenaire, codePartenaireGarde } from "./partenaires/lien.js";
 import { presenterCodePartenaire } from "./partenaires/presenter.js";
 import { marquerApercu, effacerApercu, bloquerGestes } from "./abonnement/apercu.js";
-import { apercuDeLEcran, netParDate } from "./abonnement/offresApp.js";   // (20 déc.) offres 10/15/20 : Extension hors pilotage, ancien abonné
+import { apercuDeLEcran, netParDate, NAV_ZONES } from "./abonnement/offresApp.js";   // (20 déc.) offres 10/15/20 : Extension hors pilotage, ancien abonné
 // (9 nov.) Solo / Pro : la règle des ventes par offre (api/_lib/plan-regle.js) et son état (src/abonnement/planVentes.js).
 import { CLE_ROLES_COMPTES, comptesPersonnels, comptesHorsTotaux, comptesHorsTotauxLus, CLES_HORS_TOTAUX } from './rolesComptes.js';   // (20 nov., lot bleam-suite) le rôle des comptes
 import { venteHorsPlanUid, demarrerPlan, signaturePlan, suivrePlan, reglePlanCourante } from "./abonnement/planVentes.js";
+import { attributionPermise } from "./abonnement/numerosOffre.js";   // (21 déc. soir) numéros VRM : Tout VRM seul
+import { ProposerOffre } from "./abonnement/ProposerOffre.jsx";   // (21 déc. nuit) LA proposition d'offre de l'app
+import { poserOffreDemandee } from "./abonnement/ouvrirOffres.js";   // (21 déc. nuit) l'offre demandée
 import { venteHorsPlan, venteAutreHorsPlan } from "../api/_lib/plan-regle.js";
 import { VentesHorsPlan, VentesAutresHorsPlan, BandeauCompteVendeur } from "./abonnement/PlansSoloPro.jsx";
 import { lectureSeuleActive, EXPORT_FERME } from "./abonnement/etatAbonnement.js";
@@ -2301,7 +2304,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.747.0';
+const EXT_ATTENDUE = '5.760.0';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -14221,6 +14224,9 @@ const verifierVersionNumerotation = () => {
 const VERSION_FRAICHE_MS = 3 * 60 * 1000;
 const numerotationPermise = () => {
   if (!isCloudReady()) return false;
+  // (21 déc. soir, offres finales) Les numéros de VRM sont dans Tout VRM (20 €) seul : Gratuit et Extension ne reçoivent
+  // aucun N° de VRM tout seul — sauf « je numérote moi-même » (le N° est celui qu'il a écrit). src/abonnement/numerosOffre.js.
+  if (!attributionPermise((reglePlanCourante() || {}).plan, { moi: numeroEcritActif() })) return false;
   const e = _verNum;
   if (e.etat === 'ok' && Date.now() - e.at < VERSION_FRAICHE_MS) return true;
   // ⚠️ Pas plus d'une relecture toutes les 15 s après un échec : sinon chaque
@@ -18744,7 +18750,7 @@ function MenuProfilCoque({ setTab, entreprise, badges = null, sites = null }) {
   </>;
   const aller = (sous) => { setOuvert(false); if (sous) { DEMANDE_REGLAGE_SOUS.id = sous; try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} } setTab('settings'); };
   return <MenuProfil owner={AUTH.user.id} headers={enTeteSession} email={String(AUTH.user.email || '')} nom={(entreprise && entreprise.nom) || ''}
-    offre={planLu === 'pro' ? 'Pro' : planLu === 'solo' ? 'Solo' : ''} theme={C} Feuille={SheetShell} Icon={Icon}
+    offre={['extension', 'pro'].includes(planLu) ? tr('offres.nom.' + planLu) : ''} theme={C} Feuille={SheetShell} Icon={Icon}
     onFermer={() => setOuvert(false)} onParametres={() => aller('')} onAppareils={() => aller('appareils')}
     onDeconnexion={async () => { setOuvert(false); await seDeconnecter(); }} enPlus={enPlus} ecrans={ecrans}/>;
 }
@@ -19056,7 +19062,7 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   useProfilVendeur(); useEcransVusTick();
   const abo = useAbonnementLu();
   // (22 nov. soir, maquettes de Julien) Sous le nom : « 3 comptes Vinted · Pro » — le nombre LU de comptes Vinted, l'offre lue ; pas su ⇒ « Paramètres ».
-  const sousCompte = [Number.isInteger(nComptes) && nComptes > 0 ? tr('lat.comptes', { n: nComptes }) : '', abo && abo.plan === 'pro' ? 'Pro' : abo && abo.plan === 'solo' ? 'Solo' : ''].filter(Boolean).join(' · ') || tr('menu.parametres');
+  const sousCompte = [Number.isInteger(nComptes) && nComptes > 0 ? tr('lat.comptes', { n: nComptes }) : '', abo && ['extension', 'pro'].includes(abo.plan) ? tr('offres.nom.' + abo.plan) : ''].filter(Boolean).join(' · ') || tr('menu.parametres');
   const uid = (AUTH.user && AUTH.user.id) || '';
   const mail = String((AUTH.user && AUTH.user.email) || '').trim();
   // (13 déc., vidéo de Julien : le Menu disait le nom de la FACTURE — la raison sociale — et Paramètres « Julien ») Un seul nom de
@@ -20129,11 +20135,19 @@ function ApercuSansAbonnement({ tab, setTab }) {
     if (!actif) return undefined;
     let racine = null, obs = null, rendu = 0, defaire = null, mort = false;
     const netLigne = finAncien ? netParDate(finAncien) : null;
+    const zoneNette = ap.zoneNette || '';
     // (20 déc.) Un ANCIEN abonné doit pouvoir RELIRE ses anciennes ventes : les onglets de la liste (« Toutes », « Terminées »…,
     // `data-colis-onglet-choix`, un choix de vue, aucune écriture) restent nets et touchables ; tout autre geste montre la carte.
-    const NAV_ANCIEN = '[data-colis-onglet-choix]';
-    const garderNav = () => { if (netLigne && racine) racine.querySelectorAll(NAV_ANCIEN).forEach((b) => { if (!b.hasAttribute('data-apercu-garde')) b.setAttribute('data-apercu-garde', 'nav'); }); };
-    const marquer = () => { rendu = 0; if (racine && racine.isConnected) { garderNav(); marquerApercu(racine, undefined, netLigne); } };
+    const NAV_ANCIEN = NAV_ZONES;
+    const garderNav = () => { if ((netLigne || zoneNette) && racine) racine.querySelectorAll(NAV_ANCIEN).forEach((b) => { if (!b.hasAttribute('data-apercu-garde')) b.setAttribute('data-apercu-garde', 'nav'); }); };
+    // (22 déc., QA D1) L'Extension : ses colis (Ventes « À envoyer », Achats « À retirer » et leurs codes) restent NETS et
+    // touchables (imprimer, voir un code) ; le reste de l'écran en aperçu. Reposées à chaque rendu (la liste « Toutes » en sort).
+    const garderZones = () => {
+      if (!racine) return;
+      racine.querySelectorAll('[data-apercu-garde="zone"]').forEach((z) => { if (!zoneNette || !z.matches(zoneNette)) z.removeAttribute('data-apercu-garde'); });
+      if (zoneNette) racine.querySelectorAll(zoneNette).forEach((z) => { if (!z.hasAttribute('data-apercu-garde')) z.setAttribute('data-apercu-garde', 'zone'); });
+    };
+    const marquer = () => { rendu = 0; if (racine && racine.isConnected) { garderNav(); garderZones(); marquerApercu(racine, undefined, netLigne); } };
     const prevoir = () => { if (!rendu) rendu = requestAnimationFrame(marquer); };
     const brancher = () => {
       if (mort) return;
@@ -20142,30 +20156,34 @@ function ApercuSansAbonnement({ tab, setTab }) {
       racine = r; marquer();
       defaire = bloquerGestes(r, () => setSigne((n) => n + 1));
       obs = new MutationObserver(prevoir);
-      obs.observe(r, { childList: true, subtree: true, characterData: true });
+      obs.observe(r, { childList: true, subtree: true, characterData: true, attributes: !!ap.zoneNette, attributeFilter: ap.zoneNette ? ['data-vv-toutes'] : undefined });
     };
     brancher();
-    return () => { mort = true; if (obs) obs.disconnect(); if (rendu) cancelAnimationFrame(rendu); if (defaire) defaire(); if (racine) { racine.querySelectorAll('[data-apercu-garde="nav"]').forEach((b) => b.removeAttribute('data-apercu-garde')); effacerApercu(racine); } };
-  }, [actif, tab, finAncien]);
+    return () => { mort = true; if (obs) obs.disconnect(); if (rendu) cancelAnimationFrame(rendu); if (defaire) defaire(); if (racine) { racine.querySelectorAll('[data-apercu-garde="nav"], [data-apercu-garde="zone"]').forEach((b) => b.removeAttribute('data-apercu-garde')); effacerApercu(racine); } };
+  }, [actif, tab, finAncien, ap.zoneNette]);
   if (!actif) return null;
+  // (21 déc. nuit, Julien : « c'est moche ») LA proposition de l'app (`ProposerOffre`), flottante en bas : Tout VRM visé, ses
+  // avantages, un seul bouton. Mêmes mots qu'avant pour une fin d'abonnement, un impayé, une nouvelle cliente.
+  const attrsCarte = { role: 'region', 'data-carte-apercu': '', 'data-signe': signe || undefined };
   if (ap.raison === 'extension') return createPortal(
-    <div className="vrm-apercu-carte" role="region" aria-labelledby="vrm-apercu-titre" data-carte-apercu="" data-apercu-raison="extension" data-signe={signe || undefined} key={signe}>
-      <div className="vrm-apercu-titre" id="vrm-apercu-titre">{tr('offres20.apercu.extension.titre')}</div>
-      <div className="vrm-apercu-phrase">{tr('offres20.apercu.extension.phrase')}</div>
-      <Bouton variante="primaire" plein onClick={() => voirAbonnement(setTab)} data-apercu-reprendre="">{tr('offres20.apercu.voir')}</Bouton>
-    </div>, document.body);
+    <ProposerOffre key={signe} raison="apercu" cible="pro" className="po-flottante" devant compact={!!ap.zoneNette} titre={tr('offres20.apercu.extension.titre')} phrase={tr('offres20.apercu.extension.phrase')}
+      attrs={{ ...attrsCarte, 'data-apercu-raison': 'extension' }}
+      action={{ libelle: tr('offres20.apercu.voir'), onClick: () => { poserOffreDemandee('pro'); voirAbonnement(setTab); }, attrs: { 'data-apercu-reprendre': '' } }}/>, document.body);
   const reprendre = async () => {
     if (e.impaye) { setOccupe(true); const m = await ouvrirStripe('portail'); if (m) { toast(m); setOccupe(false); } return; }
-    voirAbonnement(setTab);
+    poserOffreDemandee('pro'); voirAbonnement(setTab);
   };
   return createPortal(
-    <div className="vrm-apercu-carte" role="region" aria-labelledby="vrm-apercu-titre" data-carte-apercu="" data-signe={signe || undefined} key={signe}>
-      <div className="vrm-apercu-titre" id="vrm-apercu-titre" data-apercu-nouveau={e.nouveau ? '' : undefined}>{e.nouveau ? 'Bienvenue sur VRM' : e.impaye ? "Ton prélèvement n'est pas passé" : 'Ton abonnement a pris fin'}</div>
-      <div className="vrm-apercu-phrase">{e.nouveau ? 'Abonne-toi pour tout voir et agir.' : <>Tes données sont là, rien n'est supprimé. {e.impaye ? 'Mets ta carte à jour' : "Reprends l'abonnement"} pour tout retrouver.</>}</div>
-      {ap.raison === 'ancien' ? <button type="button" className="sb-lien" data-apercu-garde="" data-apercu-pourquoi="" aria-expanded={pourquoi} onClick={() => setPourquoi((v) => !v)}>{tr('offres20.pourquoi')}</button> : null}
-      {ap.raison === 'ancien' && pourquoi ? <div className="vrm-apercu-phrase" data-apercu-pourquoi-texte="">{tr('offres20.apercu.ancien.pourquoi')}</div> : null}
-      <Bouton variante="primaire" plein  disabled={occupe} onClick={reprendre} data-apercu-reprendre="">{occupe ? 'Ouverture…' : e.nouveau ? "Voir l'offre" : e.impaye ? 'Mettre à jour ma carte' : "Reprendre l'abonnement"}</Bouton>
-    </div>, document.body);
+    <ProposerOffre key={signe} raison="apercu" cible="pro" className="po-flottante" devant
+      titre={e.nouveau ? 'Bienvenue sur VRM' : e.impaye ? "Ton prélèvement n'est pas passé" : 'Ton abonnement a pris fin'}
+      titreAttrs={{ id: 'vrm-apercu-titre', 'data-apercu-nouveau': e.nouveau ? '' : undefined }}
+      phrase={e.nouveau ? 'Abonne-toi pour tout voir et agir.' : `Tes données sont là, rien n'est supprimé. ${e.impaye ? 'Mets ta carte à jour' : "Reprends l'abonnement"} pour tout retrouver.`}
+      attrs={attrsCarte}
+      action={{ libelle: occupe ? 'Ouverture…' : e.nouveau ? "Voir l'offre" : e.impaye ? 'Mettre à jour ma carte' : "Reprendre l'abonnement", onClick: reprendre, disabled: occupe, attrs: { 'data-apercu-reprendre': '' } }}
+      pied={ap.raison === 'ancien' ? <>
+        <button type="button" className="po-lien" data-apercu-garde="" data-apercu-pourquoi="" aria-expanded={pourquoi} onClick={() => setPourquoi((v) => !v)}>{tr('offres20.pourquoi')}</button>
+        {pourquoi ? <p className="po-pied" data-apercu-pourquoi-texte="">{tr('offres20.apercu.ancien.pourquoi')}</p> : null}
+      </> : null}/>, document.body);
 }
 // ── (9 nov.) UN INCIDENT OUVERT PAR LES SONDES DE /statut ─────────────────────
 // Une ligne discrète, neutre (aucun geste à faire : « on s'en occupe »), UNE fois
@@ -31792,7 +31810,7 @@ async function ouvrirStripe(mode, extra) {
 // des CGV (le serveur ne le relaie alors pas, api/compte.js `prixConforme`).
 // audit-lancement.cjs exige que ce soit la même valeur que les CGV et que le
 // serveur (`PRIX_CGV`) : 12,99 € depuis le 11 octobre (décision de Julien).
-const PRIX_CGV_LISIBLE = '15,00 € / mois'; // (20 déc., offres 10/15/20 : Une plateforme 15,00 € ; 20,00 € le 19 déc.) // espace ORDINAIRE : le serveur (api/compte.js) écrit le même texte, comparé à l'octet près (audit-abonnement)
+const PRIX_CGV_LISIBLE = '20,00 € / mois'; // (21 déc., offres finales : Gratuit, Extension 10 €, Tout VRM 20,00 € — le prix de référence des CGV) // espace ORDINAIRE : le serveur (api/compte.js) écrit le même texte, comparé à l'octet près (audit-abonnement)
 const prixLisible = (p) => p ? `${Number(p.montant).toLocaleString(localeCourante(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0€ / ${p.intervalle === 'year' ? 'an' : 'mois'}` : PRIX_CGV_LISIBLE;
 // ⟦→ ecrans/Reglages.jsx #39⟧
 

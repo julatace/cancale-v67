@@ -90,6 +90,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pulsanti pieni: angoli netti, ovunque', 'Un solo raggio, niente più capsula arrotondata.'],
     de: ['Volle Knöpfe: klare Ecken, überall', 'Ein Radius, keine runde Kapsel mehr.'],
   },
+  'offres-mieux': {
+    en: ['Plans, clearer and livelier', 'Compare, questions, and one offer per screen.'],
+    es: ['Los planes, más claros y vivos', 'Comparar, preguntas y una sola oferta por pantalla.'],
+    it: ['Le offerte, più chiare e vive', 'Confronta, domande e una sola proposta per schermata.'],
+    de: ['Die Tarife, klarer und lebendiger', 'Vergleichen, Fragen und ein Angebot pro Bildschirm.'],
+  },
+  'offres-finales': {
+    en: ['Three plans: Free, Extension, All of VRM', 'Free, €10 the extension, €20 all of VRM with Kops.'],
+    es: ['Tres planes: Gratis, Extensión, Todo VRM', 'Gratis, 10 € la extensión, 20 € todo VRM con Kops.'],
+    it: ['Tre piani: Gratis, Estensione, Tutto VRM', 'Gratis, 10 € l’estensione, 20 € tutto VRM con Kops.'],
+    de: ['Drei Tarife: Kostenlos, Erweiterung, VRM komplett', 'Kostenlos, 10 € die Erweiterung, 20 € VRM komplett mit Kops.'],
+  },
   'vente-achat-kops': {
     en: ['Link a sale to a Kops purchase', 'Your Kops purchases in “Link a purchase”, marked Kops.'],
     es: ['Vincular una venta a una compra Kops', 'Tus compras Kops en «Vincular una compra», marcadas Kops.'],

@@ -11,6 +11,7 @@
 // que lit la reconnaissance par la marque (src/enAttente.js `identiteEnAttente`, chemin « marque »). Un article qui a
 // déjà une fiche marquée garde son identifiant ; sinon une fiche « studio » est posée sur SON N° (aucun N° réservé :
 // l'article en a déjà un), son identifiant tiré dans l'espace commun aux fiches et aux republications à la main.
+import { filigranePermis } from './abonnement/filigraneOffre.js';
 const str = (v) => String(v == null ? '' : v).trim();
 // La clé d'un N° (« 007 » = « 7 », « B007 » = « B7 ») : la même règle que src/enAttente.js et l'extension.
 const cleNum = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
@@ -36,6 +37,7 @@ export function ficheMarqueStudio({ fiches, repub, numero, titre = '', nouvelId,
 // Rend { ok: true, img, marquee: true, marqueId } · { ok: true, img, marquee: false, raison: 'reglage' } · { ok: false, raison }.
 export async function marquerSortieStudio({ img, numero, titre, M, cle, marquer, nouvelId }) {
   if (!M || typeof M.load !== 'function') return { ok: false, raison: 'base' };
+  if (!filigranePermis()) return { ok: true, img, marquee: false, raison: 'offre' };   // (21 déc.) Tout VRM seul
   if (!marquerActifLu(M.load(CLE_MARQUER, null))) return { ok: true, img, marquee: false, raison: 'reglage' };
   const c = typeof cle === 'function' ? cle() : null;
   if (!/^[0-9a-f]{64}$/.test(str(c))) return { ok: false, raison: 'cle' };
