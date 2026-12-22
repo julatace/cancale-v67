@@ -9,6 +9,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { AnneauDelai } from '../natif/AnneauDelai.jsx';
+import { date as dateLangue } from '../i18n/index.js';   // la date dans SA langue (jamais celle du navigateur)
 
 const J = 86400000;
 // La fin du dernier jour d'une limite { jour: 'AAAA-MM-JJ', at: ISO } : l'heure lue si elle existe, sinon 23 h 59 (heure locale).
@@ -20,7 +21,7 @@ export function limiteEnMs(limite) {
   if (!m) return null;
   return new Date(+m[1], +m[2] - 1, +m[3], 23, 59, 59).getTime();
 }
-const jourCourt = (ms) => { try { return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
+const jourCourt = (ms) => { try { return dateLangue(new Date(ms), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
 
 export function AnneauRetrait({ limite = null, arriveeMs = null, gardeJ = null }) {
   const lue = limite && limite.source === 'lue';

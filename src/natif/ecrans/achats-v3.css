@@ -450,7 +450,7 @@ html:root:root:root:root:root:root:root:root:root body .av3-tel > .stc-b .stc-de
 html:root:root:root:root:root:root:root:root:root body .av3-tel > .stc-b .stc-defile.av3-onglets > .stc-puce .stc-puce-lib {
   max-width: 100% !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 html:root:root:root:root:root:root:root:root:root body .av3-tel > .stc-b .stc-defile.av3-onglets > .stc-puce .stc-puce-n {
-  min-width: 0 !important; font-size: 17px !important; line-height: 20px !important; font-weight: 600 !important; font-variant-numeric: tabular-nums !important; }
+  min-width: 0 !important; min-height: 20px !important; font-size: 17px !important; line-height: 20px !important; font-weight: 600 !important; font-variant-numeric: tabular-nums !important; }
 html:root:root:root:root:root:root:root:root:root body .av3-tel > .av3-frang .stc-defile { flex-wrap: wrap !important; overflow: visible !important; row-gap: 8px !important; }
 html:root:root:root:root:root:root:root:root:root body .av3-tr-tiret { color: var(--n-v3-gris-2, var(--n-encre-2)) !important; opacity: .7 !important; }
 /* La surbrillance d'un achat nouveau couvre toute la rangée, jusqu'aux bords de sa carte (au téléphone la rangée est en retrait de 16 px). */

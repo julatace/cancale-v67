@@ -4,7 +4,7 @@ const path = require('path'), http = require('http'), fs = require('fs');
 let chromium;
 try { ({ chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'))); }
 catch (_) { ({ chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'))); }
-const DIST = path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = 4829;
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const SESSION = { access_token: 'jeton-de-banc', refresh_token: 'r', expires_at: Date.now() + 3600e3,
@@ -101,7 +101,7 @@ const SUIVI={ok:true,emails:[],adresses:[],collecteur:{}};
 (async()=>{await new Promise(r=>srv.listen(PORT,r));const nav=await chromium.launch({executablePath:process.env.VRM_CHROMIUM_PATH||(require('fs').existsSync('/usr/bin/chromium')?'/usr/bin/chromium':'/opt/pw-browsers/chromium'),args:['--no-sandbox']});
 try{for(const viewport of [{width:390,height:844},{width:1512,height:950}]){for(const etat of [false,'panne',true])await essaie('protection '+etat+' '+viewport.width,async()=>{
 const {ctx,pg,lecturesPrivees,erreurs}=await ouvrir(nav,{liste:[],viewport,confidentialite:etat});
-if(etat===true){dit(await pg.locator('[data-confidentialite]').count()===0,'contrôle validé : l’espace peut s’ouvrir');dit(await pg.locator(ESPACE_PRIVE).isVisible(),'écran utilisateur disponible après contrôle');}else{const garde=pg.locator('[data-confidentialite]');dit(await garde.getAttribute('data-confidentialite')===(etat===false?'protection':'indisponible'),'refus et panne distingués');dit(lecturesPrivees.length===0,'aucune lecture de boutique avant la validation',lecturesPrivees.join(' '));dit(await pg.locator(ESPACE_PRIVE).count()===0,'le cœur de l’application n’est pas monté');}
+if(etat===true){dit(await pg.locator('[data-confidentialite]').count()===0,'contrôle validé : l’espace peut s’ouvrir');dit(await pg.locator(ESPACE_PRIVE).isVisible(),'écran utilisateur disponible après contrôle');}else{/* (21 déc.) une panne se réessaie ≈ 15 s avant l'écran bloquant (porte-reessaie.cjs) */await pg.locator('[data-confidentialite]:not([data-confidentialite="verification"])').waitFor({timeout:30000}).catch(()=>{});const garde=pg.locator('[data-confidentialite]');dit(await garde.getAttribute('data-confidentialite')===(etat===false?'protection':'indisponible'),'refus et panne distingués');dit(lecturesPrivees.length===0,'aucune lecture de boutique avant la validation',lecturesPrivees.join(' '));dit(await pg.locator(ESPACE_PRIVE).count()===0,'le cœur de l’application n’est pas monté');}
 dit(erreurs.length===0,'aucune erreur JavaScript',erreurs.join(' '));await ctx.close();});
 await essaie('revalidation au retour '+viewport.width,async()=>{
  const verdict={valeur:true};const {ctx,pg}=await ouvrir(nav,{liste:[],viewport,confidentialite:verdict});
