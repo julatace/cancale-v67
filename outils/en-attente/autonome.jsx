@@ -23,8 +23,8 @@ document.documentElement.setAttribute('data-theme', P.get('theme') === 'dark' ? 
 const photo = (h) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="200"><rect width="160" height="200" fill="hsl(${h},18%,80%)"/><rect x="30" y="30" width="100" height="140" rx="14" fill="hsl(${h},30%,38%)"/><circle cx="62" cy="80" r="8" fill="#d9c9a3"/></svg>`)}`;
 const PHOTOS = [photo(210), photo(30), photo(120)];
 const VUS = defautsProposes([{ type: 'tache', phrase: 'Petite tache sur la manche gauche', confiance: 0.92, photo: 1, zone: { x: 0.28, y: 0.32, w: 0.22, h: 0.18 } }, { type: 'trou', phrase: 'Trou au dos, près de la couture', confiance: 0.85, photo: 2 }], 3);
-const V = (prix, t) => ({ prix, marque: 'Carhartt', categorie: 'Hommes > Vêtements > Vestes', taille: 'M', etat: 'Très bon état', titre: t, numero: String(prix), jours: 6, photo: photo(prix * 3) });
-const PRIX = prixDepart({ marque: 'Carhartt', categorie: 'Hommes > Vêtements > Vestes', taille: 'M', etat: 'Très bon état' }, [V(45, 'Veste Carhartt Detroit M'), V(52, 'Carhartt WIP Michigan M'), V(60, 'Veste Carhartt Active L'), V(48, 'Carhartt Chore M')], { prixAchat: 20 });
+const V = (prix, t) => ({ prix, marque: 'Carhartt', categorie: 'Hommes > Vêtements > Vestes', taille: 'M', etat: 'Très bon état', titre: t, numero: String(prix), ts: Date.UTC(2026, 10, 1) + prix * 864e5, photo: photo(prix * 3) });
+const PRIX = prixDepart({ marque: 'Carhartt', categorie: 'Hommes > Vêtements > Vestes', taille: 'M', etat: 'Très bon état' }, [V(45, 'Veste Carhartt Detroit M'), V(52, 'Carhartt WIP Michigan M'), V(60, 'Veste Carhartt Active L'), V(48, 'Carhartt Chore M'), V(55, 'Carhartt Santa Fe M')], { prixAchat: 20 });
 const Q = { etiquette: { type: 'etiquette', champ: 'marque', champs: ['marque', 'taille'] }, defaut: { type: 'defaut', defaut: VUS[0] }, categorie: { type: 'choix-categorie', champ: 'categorie', propositions: ['Hommes > Vêtements > Vestes', 'Hommes > Vêtements > Manteaux'] }, aucune: null };
 function Page() {
   const [d, setD] = React.useState(VUS);

@@ -102,6 +102,10 @@
   [data-publier-reglages] > .n-groupe { margin-left: 0; margin-right: 0; }
   [data-publier-reglages] .n-groupe-carte :is(.n-rangee, .n-rangee-corps) { background: transparent; }
   [data-publier-reglages] .n-pourquoi { padding-bottom: 0; }
+  /* (22 déc. soir) SA marge cible : − ×1,5 + (deux ronds de 44 px). */
+  [data-publier-reglages] .pubr-marge { display: flex; align-items: center; gap: 8px; }
+  [data-publier-reglages] .pubr-marge b { min-width: 3.2em; text-align: center; font-variant-numeric: tabular-nums; }
+  [data-publier-reglages] .pubr-marge .sb-rond { min-width: 44px; min-height: 44px; }
   [data-publier-reglages] .n-champ { margin: 16px; }
 
   /* Tuiles de chiffres : 2 colonnes au téléphone, 4 dès 600 px ; chaque tuile un pavé blanc uni (ni filet ni ombre, §1 bis). */

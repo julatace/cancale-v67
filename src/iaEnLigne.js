@@ -144,6 +144,9 @@ export function schemaAnnonce(catalogue = {}, nPhotos = 0) {
       couleurs: { type: 'array', items: enumOuTexte(c.couleurs), maxItems: 2 }, matiere: enumOuTexte(c.matieres),
       defautsVus: { type: 'array', maxItems: 4, items: { type: 'object', properties: { type: { type: 'string', enum: [...TYPES_NETS] }, phrase: { type: 'string', maxLength: 90 },
         confiance: { type: 'number', minimum: 0, maximum: 1 }, photo: { type: 'integer', minimum: 0, maximum: Math.max(0, nPhotos - 1) } }, required: ['type', 'phrase', 'confiance', 'photo'] } },
+      // (22 déc. soir, décision de Julien) l'ESTIMATION de l'IA (règle 3 du prix, src/publier/prixDepart.js) : « à vérifier », jamais seule
+      // pour une publication autonome ; 0 = pas sûr.
+      prixEstime: { type: 'integer', minimum: 0, maximum: 5000 },
     },
     required: ['titre', 'description', 'motsCles', 'categorie', 'marque', 'taille', 'etat'],
   };
@@ -201,7 +204,8 @@ export function validerAnnonce(o, catalogue = {}, { nPhotos = 0 } = {}) {
     titre: titreVinted(fiche), description: desc,
     hashtags: motsCles, motsCles,
     ...champs, retouches,
-    defautsVus: defautsProposes(o.defautsVus, nPhotos),   // seulement nets, confiance ≥ 0,8, sur une photo envoyée ; jamais écrits sans « Garder »
+    defautsVus: defautsProposes(o.defautsVus, nPhotos),
+    prixEstime: Number.isInteger(o.prixEstime) && o.prixEstime >= 1 && o.prixEstime <= 5000 ? o.prixEstime : null,   // règle 3 du prix : « à vérifier »   // seulement nets, confiance ≥ 0,8, sur une photo envoyée ; jamais écrits sans « Garder »
   };
 }
 // Une retouche ⇒ le filtre CSS / canvas (`ctx.filter`) qui l'applique ; l'original reste toujours gardé par l'appelant.

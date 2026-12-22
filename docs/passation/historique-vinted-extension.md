@@ -1776,3 +1776,6 @@ installer 5.710.0 sur Orion (`VRM-Orion-dossier.zip`), ouvrir vinted.fr sur chaq
 ## Ligne de la table §8 déplacée le 22 déc.
 
 | `obsrecettes` | `comparerRecettes` | **5.650.0** | « recette conforme ✓ / différente : champ X » sous chaque observation |
+
+### Ligne de la table `EXT_CAPACITES` (CLAUDE.md §8) déplacée telle quelle le 22 déc. soir
+| `robotjournal` | `robotEtat` | **5.670.0** (16 déc.) | le robot dit ce qu'il fait (« Maintenant »), « Pourquoi ? » (chiffres, 20 derniers faits avec l'heure), les arrêts dits une fois ; l'app : « Maintenant » en tête de Mes comptes (`data.robot` de la présence) — `2026-12-16-robot-infos.md` |

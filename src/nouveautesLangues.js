@@ -222,6 +222,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pulsanti pieni: angoli netti, ovunque', 'Un solo raggio, niente più capsula arrotondata.'],
     de: ['Volle Knöpfe: klare Ecken, überall', 'Ein Radius, keine runde Kapsel mehr.'],
   },
+  'publier-seul': {
+    en: ['Publish on its own, price suggested', 'Turn it on per account: VRM publishes once everything is filled.'],
+    es: ['Publicar solo, precio propuesto', 'Actívalo por cuenta: VRM publica cuando todo está completo.'],
+    it: ['Pubblica da solo, prezzo proposto', 'Attivalo per account: VRM pubblica quando tutto è compilato.'],
+    de: ['Selbst veröffentlichen, Preis vorgeschlagen', 'Pro Konto einschalten: VRM veröffentlicht, wenn alles ausgefüllt ist.'],
+  },
   'annonce-autonome': {
     en: ['Listing ready on its own, price suggested', 'One question if VRM is unsure. You can dictate.'],
     es: ['Anuncio listo solo, precio propuesto', 'Una pregunta si VRM duda. Puedes dictar.'],

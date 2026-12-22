@@ -2,12 +2,15 @@
 // « Dès que mon ordinateur est connecté » et « Programmer » écrivent UNE tâche dans la file EXISTANTE (`vrm_aussi_file`, par
 // `demandesFile` de l'atelier : jamais deux pour ce N°), au nom du compte choisi ; « Publier à la main » ouvre la feuille.
 import React from 'react';
-import { Groupe, Rangee, Glyphe, Pourquoi } from '../natif/index.js';
+import { Groupe, Rangee, Glyphe, Pourquoi, Actions } from '../natif/index.js';
 import { tr } from '../i18n/index.js';
 import { useFileAussi } from '../enAttente/fileAussiApp.js';
 import { etatAnnonceFile, idsLusDe, choixParDefaut } from './finPublication.js';
 
-export default function FinPublication({ M, fiche, compte, onMain }) {
+// (22 déc. soir, « Publier tout seul ») `auto` : la décision de src/publier/publierSeul.js était « publier » — la tâche est mise dans
+// la file UNE fois, sans toucher (l'extension la fait dans ses plafonds) ; « Annuler » la retire en un toucher tant qu'elle n'est pas
+// partie, « Modifier » rouvre la fiche. `onAuto(r)` : prévenu une fois (le journal).
+export default function FinPublication({ M, fiche, compte, onMain, auto = false, onAuto = null, onModifier = null }) {
   const { taches, mettre } = useFileAussi(M);
   const [mode, setMode] = React.useState(undefined);   // 'ok' (extension ici) · 'plustard' · null (porte fermée)
   const [heure, setHeure] = React.useState('');
@@ -28,12 +31,34 @@ export default function FinPublication({ M, fiche, compte, onMain }) {
       const r = await mettre(dem); setDit(r && r.ok ? '' : tr('fp.fileRatee')); if (r && r.ok) setProg(false);
     } catch (_) { setDit(tr('fp.fileRatee')); }
   };
+  const refAuto = React.useRef(false);
+  const [annule, setAnnule] = React.useState(false);
+  React.useEffect(() => {
+    if (!auto || refAuto.current || taches === undefined || !compte || !fiche || fiche.numero == null) return;
+    if (job) { refAuto.current = true; return; }   // déjà en file : jamais deux
+    refAuto.current = true;
+    (async () => { await enfiler(null); if (onAuto) onAuto(); })();
+  }, [auto, taches, compte]); // eslint-disable-line react-hooks/exhaustive-deps
+  const annulerAuto = async () => {
+    try { const { annulerFileAussi } = await import('../enAttente/fileAussiApp.js'); const r = await annulerFileAussi(M, ['vinted:' + cle(fiche.numero)]);
+      if (r && r.ok) { setAnnule(true); return tr('na.seul.annule'); } return r && r.raison === 'trop-tard' ? tr('fp.etat.en-cours') : tr('fp.fileRatee'); } catch (_) { return tr('fp.fileRatee'); }
+  };
   const defaut = choixParDefaut({ extConnectee: mode === 'ok' });
   const quand = (ms) => { try { return new Date(ms).toLocaleString(undefined, { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
   const libelle = e.etat === 'aucune' ? '' : tr('fp.etat.' + e.etat, { h: e.a ? quand(e.a) : '', r: e.raison || tr('fp.raisonInconnue') });
   const t = Date.parse(heure); const heureOk = Number.isFinite(t) && t > Date.now() + 60000 && t < Date.now() + 7 * 86400000;
   return (
     <Groupe titre={tr('fp.titre')} attrs={{ 'data-fp': '', 'data-fp-etat': e.etat, 'data-fp-defaut': defaut }}>
+      {auto && !annule && e.etat !== 'aucune' && e.etat !== 'annulee' ? (
+        <div className="fp-seul" data-fp-seul={e.etat}>
+          <p className="pm-pq fp-etat" role="status" data-na-seul="publie">{tr('na.seul.publie')}</p>
+          <Actions elements={[
+            ...(e.etat === 'attente' || e.etat === 'programmee' ? [{ cle: 'annuler', icone: <Glyphe nom="close" taille={18}/>, libelle: tr('na.seul.annuler'), onClick: annulerAuto, attrs: { 'data-na-seul-annuler': '' } }] : []),
+            ...(onModifier ? [{ cle: 'modifier', icone: <Glyphe nom="pencil" taille={18}/>, libelle: tr('na.seul.modifier'), onClick: () => { onModifier(); return ''; }, attrs: { 'data-na-seul-modifier': '' } }] : []),
+          ]}/>
+          <Pourquoi>{tr('na.seul.pourquoi')}</Pourquoi>
+        </div>) : null}
+      {annule ? <p className="pm-pq fp-etat" role="status" data-na-seul="annule">{tr('na.seul.annule')}</p> : null}
       {libelle ? <p className="pm-pq fp-etat" role="status" data-fp-libelle={e.etat}>{libelle}</p> : null}
       {e.etat === 'aucune' || e.etat === 'annulee' ? (<>
         <Rangee icone={<Glyphe nom="send" taille={20}/>} titre={tr('fp.connecte')} sousTitre={tr('fp.connecteSous')} fin={defaut === 'connecte' ? 'coche' : 'chevron'} onClick={() => enfiler(null)} attrs={{ 'data-fp-choix': 'connecte' }}/>

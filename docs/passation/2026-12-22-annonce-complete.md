@@ -144,3 +144,28 @@ Reprise d'un agent arrêté : ses 11 fichiers non commités ont été relus et r
 - **Rappel des offres** : l'offre Extension à 10 € n'a aucune IA en ligne (0 crédit, `plan-regle.js`) ; l'IA de Chrome passe
   d'abord à l'ordinateur.
 - **Reste** : le banc de rendu de `CompleterIA` n'est pas écrit (la carte n'apparaît qu'après une vraie réponse en ligne).
+
+## Suite du 22 déc. (18 h) — prix proposé et « Publier tout seul » (décision écrite de Julien)
+
+Julien, écrit : « je veux que l'IA donne un prix cohérent pour poster un article… toute la publication peut être 100 % autonome ».
+Remplace le refus du 11 oct. « prix conseillé à la mise en ligne » (CLAUDE.md §3, ligne « Prix proposé, publier seul »).
+
+- **Le prix** (`src/publier/prixDepart.js`, pur), dans cet ordre : 1) SES ventes comparables — même modèle sûr (`modeleSur`), sinon
+  même marque lue, au moins 5 ventes DATÉES (la règle de `baisseConseillee` / `statsVentes`) ⇒ médiane, arrondi Vinted ; 2) sinon
+  achat relié × SA marge cible (nouveau réglage, 1,5 par défaut, 1,1 à 4 — Réglages → Mise en ligne) ; 3) sinon l'estimation de l'IA
+  (`prixEstime` du schéma en ligne, 0 = pas sûr) marquée « à vérifier », `autonome: false`. Toujours ≥ plancher (prix mini, sinon
+  achat + 10 %). Aucune recherche web ni chez les autres vendeurs. `ventesPourPrix` porte maintenant la date (`ts`).
+- **« Publier tout seul »** (`src/publier/publierSeul.js`, pur) : réglage PAR COMPTE (`vrm_publier_reglages.seul`), éteint, porte de
+  plan unique `publierSeulDansOffre` (Tout VRM 20 € et Illimité 25 € ; 10 €, gratuit, ancien 15 €, pas su ⇒ jamais). Décision après
+  l'analyse de « Nouvel article » : tout rempli (`manquesDepot`), aucun doute, prix de la règle 1 ou 2 ⇒ VRM lance « Créer » (au
+  rendu suivant, état frais) puis met la tâche dans la file EXISTANTE `vrm_aussi_file` (FinPublication `auto`, jamais deux) ; sinon
+  brouillon avec UN champ dit (« Brouillon gardé · il reste : la taille »). L'extension publie dans ses plafonds (rien de neuf chez
+  elle). « Annuler » retire la tâche tant qu'elle n'est pas partie ; « Modifier » rouvre la fiche. Journal `vrm_publier_seul_journal`
+  (60 entrées) : d'où vient chaque champ (lu, saisi, règles, ventes, marge) — jamais le moteur d'IA.
+- **Contrôles** : `audit-publier-seul` (11 contrôles, `--prouve` 10/10 : allumé par défaut ×2, publier à 10 €, champ manquant,
+  estimation seule, sous le plancher, plancher sans prix mini, doute tranché, moteur dans le journal, « Créer » sans décision) ;
+  `audit-annonce-autonome` section C refaite (66 verts, mutations prix rouges, dont l'ordre et les ventes non datées) ;
+  `audit-conseil-mesure` H6 et `audit-calculette-emballages` K11 vérifient la nouvelle règle au lieu du refus. Banc
+  `scripts/bancs/publier-seul.cjs` (390 et 1512 px, clair et sombre, page `outils/en-attente/publier-seul.jsx`).
+- **Pas fait** : l'IA de Chrome ne donne pas encore d'estimation (seule l'IA en ligne en rend une) ; la règle 2 sert peu dans
+  « Nouvel article » (l'achat se relie après la création).

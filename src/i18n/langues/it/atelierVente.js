@@ -476,4 +476,12 @@ export default {
   "fs.propose.cherche": "Cerco la categoria…",
   "fs.propose.parIa": "Suggerito da VRM in base a titolo, descrizione e foto. Niente viene applicato senza il tuo tocco.",
   "fs.propose.parRegles": "Suggerito dalle parole del titolo e della descrizione, tra le categorie del sito. Niente viene applicato senza il tuo tocco.",
+  "pubr.g.seul": "Pubblica da solo",
+  "pubr.seulOffre": "Con il piano da 20 €",
+  "pubr.seulLib": "Pubblica da solo per {compte}",
+  "pubr.marge": "Il tuo margine",
+  "pubr.margeSous": "Senza vendite simili: acquisto × {x}",
+  "pubr.margeMoins": "Abbassa il margine",
+  "pubr.margePlus": "Alza il margine",
+  "pubr.seulPq": "Spento per impostazione predefinita. Acceso, VRM pubblica senza chiederti quando tutti i campi sono compilati e il prezzo viene dalle tue vendite (almeno 5) o dal tuo acquisto × il tuo margine. Altrimenti tiene una bozza e ti dice l’unico campo che manca. Mai sotto il tuo prezzo minimo (o il tuo acquisto + 10 %). L’estensione pubblica nei suoi limiti abituali.",
 };

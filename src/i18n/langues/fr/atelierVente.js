@@ -476,4 +476,12 @@ export default {
   "fs.propose.cherche": "Je cherche la catégorie…",
   "fs.propose.parIa": "Proposé par VRM d’après le titre, la description et la photo. Rien n’est posé sans ton toucher.",
   "fs.propose.parRegles": "Proposé d’après les mots du titre et de la description, dans les catégories du site. Rien n’est posé sans ton toucher.",
+  "pubr.g.seul": "Publier tout seul",
+  "pubr.seulOffre": "Avec l’offre à 20 €",
+  "pubr.seulLib": "Publier tout seul pour {compte}",
+  "pubr.marge": "Ta marge",
+  "pubr.margeSous": "Sans ventes comparables : achat × {x}",
+  "pubr.margeMoins": "Baisser la marge",
+  "pubr.margePlus": "Monter la marge",
+  "pubr.seulPq": "Éteint par défaut. Allumé, VRM publie sans te demander quand tous les champs sont remplis et que le prix vient de tes ventes (5 au moins) ou de ton achat × ta marge. Sinon, il garde un brouillon et te dit le seul champ qui manque. Jamais sous ton prix mini (sinon ton achat + 10 %). L’extension publie dans ses limites habituelles.",
 };

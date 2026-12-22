@@ -75,11 +75,11 @@ export async function analyserArticle({ couverture, photos = null, mode, fiches 
     if (surChamp) surChamp(k, props[k]);   // la VRAIE progression : un champ montré quand il est LU
   }
   // (22 déc., décision de Julien) LE PRIX DE DÉPART : la RÈGLE sur SES ventes comparables (src/publier/prixDepart.js), « proposé » ;
-  // moins de 3 comparables ⇒ aucun prix. Un défaut d'une IA n'est JAMAIS posé (il devient la question « Défaut repéré »).
+  // (22 déc. soir) l'ordre : SES ventes (5 datées), sinon achat × SA marge ; jamais sous le plancher. Un défaut d'une IA n'est JAMAIS posé (il devient la question « Défaut repéré »).
   let prix = null;
   try { if (M && typeof M.load === 'function') { const L = await import('../publier/annonceLecture.js'); const PD = await import('../publier/prixDepart.js');
     const cleN = M.cleNum || ((x) => String(x == null ? '' : x).trim().toUpperCase()); prix = PD.prixDepart(champs, L.ventesPourPrix(M.load, cleN));
-    if (prix && prix.prix != null) { champs.prix = String(prix.prix); marques.prix = 'sur'; } } } catch (_) { prix = null; }
+    if (prix && prix.prix != null) { champs.prix = String(prix.prix); marques.prix = prix.aVerifier ? 'verifier' : 'sur'; } } } catch (_) { prix = null; }
   // (22 déc.) Les détails vus (pour les mots-clés) et la marque peu sûre (« Marque à confirmer ? », jamais posée).
   if (props.details) champs.details = props.details.valeur;
   const marqueAConfirmer = props.marqueAConfirmer ? props.marqueAConfirmer.valeur : '';

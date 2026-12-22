@@ -66,7 +66,8 @@ export const IA_CONSIGNES = Object.freeze({
   annonce: 'Annonce d’un article d’occasion d’après ses photos (la 1re = 0) et le texte du vendeur, en français. JSON du schéma seulement. '
     + 'Titre : marque, modèle, taille si lue. Description : 3 à 6 phrases vraies, sans prix ni délai ni authenticité. '
     + 'Mots-clés : 5 à 10 termes que tapent les acheteurs, jamais une autre marque. Listes : une valeur proposée, sinon "". '
-    + 'defautsVus : seulement un défaut NET bien visible (tache, trou, déchirure, semelle très usée, décoloration, accroc), avec sa photo ; sinon [].'
+    + 'defautsVus : seulement un défaut NET bien visible (tache, trou, déchirure, semelle très usée, décoloration, accroc), avec sa photo ; sinon []. '
+    + 'prixEstime : un prix d’occasion juste en euros (marque, modèle, état), 0 si pas sûr.'
     + FIN_CONSIGNE,
   categorie: 'Tu ranges un article d’occasion dans le catalogue d’un site de vente, à partir de ses photos et de sa description. '
     + 'À chaque question, tu choisis UNIQUEMENT parmi les valeurs proposées (dans les données et dans le schéma) celle qui correspond à l’article ; '

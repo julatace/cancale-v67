@@ -75,7 +75,7 @@ export function ventesPourPrix(load, cle = (x) => String(x == null ? '' : x).tri
     const t0 = Date.parse(f.publieAt || f.creeAt || f.at || '');
     const tsMs = ts > 1e12 ? ts : ts * 1000;
     const jours = Number.isFinite(t0) && Number.isFinite(tsMs) && tsMs >= t0 ? Math.round((tsMs - t0) / 86400000) : null;
-    out.push({ prix, marque: f.marque || '', categorie: f.categorie || '', taille: f.taille || '', etat: f.etat || '', modele: f.modele || '', titre: String(r[7] || f.titre || ''),
+    out.push({ prix, ts: Number.isFinite(tsMs) && tsMs > 0 ? tsMs : null, marque: f.marque || '', categorie: f.categorie || '', taille: f.taille || '', etat: f.etat || '', modele: f.modele || '', titre: String(r[7] || f.titre || ''),
       photo: (Array.isArray(f.photos) && typeof f.photos[0] === 'string' && f.photos[0]) || (typeof f.photo === 'string' ? f.photo : ''), numero: String(num), jours });
   }
   return out;

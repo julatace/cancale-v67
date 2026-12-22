@@ -476,4 +476,12 @@ export default {
   "fs.propose.cherche": "Ich suche die Kategorie…",
   "fs.propose.parIa": "Von VRM vorgeschlagen, aus Titel, Beschreibung und Foto. Nichts wird ohne dein Tippen gesetzt.",
   "fs.propose.parRegles": "Vorgeschlagen aus den Wörtern von Titel und Beschreibung, in den Kategorien der Seite. Nichts wird ohne dein Tippen gesetzt.",
+  "pubr.g.seul": "Selbst veröffentlichen",
+  "pubr.seulOffre": "Mit dem 20-€-Tarif",
+  "pubr.seulLib": "Für {compte} selbst veröffentlichen",
+  "pubr.marge": "Deine Marge",
+  "pubr.margeSous": "Ohne vergleichbare Verkäufe: Einkauf × {x}",
+  "pubr.margeMoins": "Marge senken",
+  "pubr.margePlus": "Marge erhöhen",
+  "pubr.seulPq": "Standardmäßig aus. Eingeschaltet veröffentlicht VRM ohne Rückfrage, wenn alle Felder ausgefüllt sind und der Preis aus deinen Verkäufen (mindestens 5) oder deinem Einkauf × deiner Marge stammt. Sonst behält es einen Entwurf und nennt dir das eine fehlende Feld. Nie unter deinem Mindestpreis (sonst Einkauf + 10 %). Die Erweiterung veröffentlicht in ihren üblichen Grenzen.",
 };

@@ -476,4 +476,12 @@ export default {
   "fs.propose.cherche": "Looking for the category…",
   "fs.propose.parIa": "Suggested by VRM from the title, description and photo. Nothing is set until you tap.",
   "fs.propose.parRegles": "Suggested from the words in the title and description, within the site’s categories. Nothing is set until you tap.",
+  "pubr.g.seul": "Publish on its own",
+  "pubr.seulOffre": "With the €20 plan",
+  "pubr.seulLib": "Publish on its own for {compte}",
+  "pubr.marge": "Your margin",
+  "pubr.margeSous": "Without similar sales: cost × {x}",
+  "pubr.margeMoins": "Lower the margin",
+  "pubr.margePlus": "Raise the margin",
+  "pubr.seulPq": "Off by default. When on, VRM publishes without asking once every field is filled and the price comes from your sales (at least 5) or your cost × your margin. Otherwise it keeps a draft and tells you the one field missing. Never below your minimum price (or your cost + 10%). The extension publishes within its usual limits.",
 };

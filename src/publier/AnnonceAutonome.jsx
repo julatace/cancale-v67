@@ -78,14 +78,21 @@ export function PrixPropose({ p, tape = false, onPrendre }) {
     <div className="na-carte na-prop" data-na-prix-propose="peu" data-na-prix-n={String(p.n || 0)}>
       <p className="na-note">{tr('na.prix.peu')}</p>
     </div>);
+  // (22 déc. soir) Règle 2 (achat × SA marge) et règle 3 (estimation, « à vérifier » — le moteur jamais nommé).
+  if (p.source === 'marge' || p.source === 'ia') return (
+    <div className="na-carte na-prop" data-na-prix-propose={String(p.prix)} data-na-prix-source={p.source} data-na-prix-verifier={p.aVerifier ? '1' : '0'}>
+      <p className="na-prop-tete"><Glyphe nom={p.source === 'ia' ? 'info' : 'spark'} taille={14}/><span>{p.source === 'ia' ? tr('na.prix.estime', { prix: p.prix }) : tr('na.prix.marge', { prix: p.prix, x: String(p.marge).replace('.', ',') })}</span></p>
+      {!tape && onPrendre ? <Bouton variante="teinte" onClick={() => { onPrendre(p.prix); return ''; }} attrs={{ 'data-na-prix-prendre': String(p.prix) }}>{tr('na.prix.prendre', { prix: p.prix })}</Bouton> : null}
+      <Pourquoi>{[p.source === 'ia' ? tr('na.prix.estimePq') : '', p.plancher ? tr('na.prix.plancherSeul', { prix: p.plancher }) : ''].filter(Boolean).join(' ')}</Pourquoi>
+    </div>);
   return (
-    <div className="na-carte na-prop" data-na-prix-propose={String(p.prix)} data-na-prix-n={String(p.n)} data-na-prix-min={String(p.min)} data-na-prix-max={String(p.max)}>
+    <div className="na-carte na-prop" data-na-prix-propose={String(p.prix)} data-na-prix-source="ventes" data-na-prix-n={String(p.n)} data-na-prix-min={String(p.min)} data-na-prix-max={String(p.max)}>
       <p className="na-prop-tete"><Glyphe nom="spark" taille={14}/><span>{tr('na.prix.propose', { prix: p.prix })}</span></p>
-      <p className="na-note">{tr('na.prix.preuve', { n: p.n, mediane: p.mediane, min: p.min, max: p.max })}{p.joursMoyen != null ? ' · ' + tr('na.prix.jours', { j: p.joursMoyen }) : ''}</p>
+      <p className="na-note">{tr('na.prix.preuve', { n: p.n, mediane: p.mediane, min: p.min, max: p.max })}</p>
       {!tape && onPrendre ? <Bouton variante="teinte" onClick={() => { onPrendre(p.prix); return ''; }} attrs={{ 'data-na-prix-prendre': String(p.prix) }}>{tr('na.prix.prendre', { prix: p.prix })}</Bouton> : null}
       <Pourquoi>
         <span className="na-prix-preuve" data-na-prix-preuve={String(p.preuve.length)}>
-          {p.plancher ? <span className="na-note">{tr('na.prix.plancher', { prix: p.plancher })}</span> : null}
+          {p.plancher ? <span className="na-note">{tr('na.prix.plancherSeul', { prix: p.plancher })}</span> : null}
           {p.preuve.map((v, i) => (
             <span key={i} className="na-prix-vente" data-na-prix-vente={String(v.prix)}>
               {v.photo ? <img src={v.photo} alt="" loading="lazy"/> : <span className="na-prix-vente-vide" aria-hidden="true"/>}

@@ -6,7 +6,8 @@
 //      compris ; jamais la phrase « Chrome pour ordinateur » à un abonné, dite UNE fois aux autres ; les doublons retirés.
 //   B. LA DOUBLE LECTURE (autonomie.js) : deux lectures concordantes ⇒ sûr sans toucher ; divergence ou une vide ⇒ UNE question,
 //      jamais une valeur ; la série : une seule notification.
-//   C. LE PRIX DE DÉPART (prixDepart.js) : moins de 3 comparables ⇒ aucun prix ; jamais sous l'achat + 10 % ; arrondi Vinted ;
+//   C. LE PRIX PROPOSÉ (prixDepart.js, décision du 22 déc. soir) : SES ventes (5 datées, modèle sûr sinon marque) ⇒ médiane ; sinon
+//      achat × SA marge ; sinon l'estimation « à vérifier », jamais autonome ; jamais sous le plancher (prix mini, sinon achat + 10 %) ;
 //      la preuve ; jamais un prix venu du modèle.
 //   D. LES DÉFAUTS (defauts.js) : 50 descriptions d'un faux modèle qui invente des défauts ⇒ aucune phrase de défaut ne passe
 //      sans « Garder » ; confiance basse ou sans photo ⇒ rien ; gardé + neuf ⇒ incohérent ; 5 langues.
@@ -29,9 +30,12 @@ const MUTATIONS = {
   'une-lecture-suffit': ['src/publier/autonomie.js', "  if (vi && lr.length === 1 && concordent(champ, vi, lr[0]))", "  if (vi)"],
   'marque-devinee': ['src/publier/autonomie.js', "  return { doute: true, propositions: [], question: 'etiquette' };", "  return { valeur: vi || lr[0] || '', sur: true, par: 'un' };"],
   'serie-notif-chacune': ['src/publier/autonomie.js', "notification: aRevoir.length ? { n: aRevoir.length, ids: aRevoir.map((x) => x.id) } : null", "notification: aRevoir.length ? aRevoir.map((x) => ({ n: 1, ids: [x.id] })) : null"],
-  'prix-une-vente': ['src/publier/prixDepart.js', 'export const N_MIN = 3;', 'export const N_MIN = 1;'],
-  'prix-sous-plancher': ['src/publier/prixDepart.js', '  if (plancher != null && p < plancher) p = arrondiHaut(plancher);', ''],
-  'prix-autre-marque': ['src/publier/prixDepart.js', '    if (norm(v.marque) !== m) return false;', ''],
+  'prix-une-vente': ['src/publier/prixDepart.js', 'export const N_MIN = 5;', 'export const N_MIN = 1;'],
+  'prix-sous-plancher': ['src/publier/prixDepart.js', '  const auPlancher = (p) => (plancher != null && p < plancher ? arrondiHaut(plancher) : p);', '  const auPlancher = (p) => p;'],
+  'prix-autre-marque': ['src/publier/prixDepart.js', '    const l = datees.filter((v) => cleMarque(v.marque || \'\') === bk);', '    const l = datees;'],
+  'prix-non-datees': ['src/publier/prixDepart.js', ' && Number.isFinite(Number(v.ts)) && Number(v.ts) > 0);', ');'],
+  'prix-estime-autonome': ['src/publier/prixDepart.js', "return fin({ prix: p, source: 'ia', aVerifier: true, autonome: false,", "return fin({ prix: p, source: 'ia', aVerifier: false, autonome: true,"],
+  'prix-ordre': ['src/publier/prixDepart.js', '  const c = comparables(article, ventes);', '  if (num(estimationIA)) return fin({ prix: arrondiVinted(num(estimationIA)), source: \'ia\', aVerifier: true, autonome: false, raison: \'estimation\' });\n  const c = comparables(article, ventes);'],
   'prix-arrondi': ['src/publier/prixDepart.js', '  const pas = n < 20 ? 1 : n < 100 ? 5 : 10;\n  return Math.max(1, Math.round(n / pas) * pas);', '  return Math.round(n * 100) / 100;'],
   'defaut-filtre-mou': ['src/publier/defauts.js', "    const ph = phrasesDe(l).filter((p) => !phraseDeDefaut(p) ||", "    const ph = phrasesDe(l).filter((p) => true ||"],
   'defaut-seuil-bas': ['src/publier/defauts.js', 'export const SEUIL_DEFAUT = 0.8;', 'export const SEUIL_DEFAUT = 0.1;'],
@@ -109,20 +113,35 @@ async function lancer(B) {
   dit(bs.prets.length === 1 && bs.aRevoir.length === 2 && bs.notification && bs.notification.n === 2 && !Array.isArray(bs.notification), 'B série : seules les douteuses remontent, UNE notification', bs);
   dit(AU.vueApresAnalyse({ plan: p1, premiereFois: true }) === 'pas-a-pas' && AU.vueApresAnalyse({ plan: p1 }) === 'pret' && AU.vueApresAnalyse({ plan: p2 }) === 'question', 'B pas à pas la 1re fois, sinon « Prêt à publier »');
 
-  // ── C. LE PRIX ──
-  const V = (prix, o = {}) => ({ prix, marque: 'Nike', categorie: 'Hommes > Chaussures > Baskets', taille: '42', etat: 'Très bon état', titre: 'Nike ' + prix, numero: String(prix), jours: 9, ...o });
-  const art = { marque: 'Nike', categorie: 'Hommes > Chaussures > Baskets', taille: '42', etat: 'Très bon état' };
-  const r2 = PD.prixDepart(art, [V(40), V(50)]);
-  dit(r2.prix === null && r2.raison === 'peu', 'C moins de 3 comparables ⇒ AUCUN prix', r2);
-  const r3 = PD.prixDepart(art, [V(40), V(48), V(55), V(90, { marque: 'Adidas' }), V(300, { categorie: 'Femmes > Sacs > Sac' })]);
-  dit(r3.prix === 50 && r3.n === 3 && r3.preuve.length === 3 && r3.mediane === 48, 'C 3 ventes comparables (autre marque, autre type écartés), médiane 48 ⇒ 50 €, preuve', r3);
-  const rp = PD.prixDepart(art, [V(40), V(48), V(55)], { prixAchat: 60 });
+  // ── C. LE PRIX (22 déc. soir, décision de Julien : SES ventes, sinon achat × SA marge, sinon estimation « à vérifier ») ──
+  const J = 86400000, T0 = Date.UTC(2026, 10, 1);
+  const V = (prix, o = {}) => ({ prix, ts: T0 + prix * J, marque: 'Nike', titre: 'Nike Air Max 90 ' + prix, numero: String(prix), ...o });
+  const art = { marque: 'Nike', titre: 'Nike Air Max 90 blanches', categorie: 'Hommes > Chaussures > Baskets', taille: '42', etat: 'Très bon état' };
+  const r4 = PD.prixDepart(art, [V(40), V(45), V(50), V(55)]);
+  dit(r4.prix === null && r4.source === null, 'C moins de 5 ventes datées comparables ⇒ AUCUN prix (ni achat, ni estimation)', r4);
+  const nonDatees = PD.prixDepart(art, [V(40, { ts: null }), V(45, { ts: null }), V(50, { ts: null }), V(55, { ts: null }), V(60, { ts: null })]);
+  dit(nonDatees.prix === null, 'C des ventes SANS date ne comptent pas', nonDatees);
+  const r5 = PD.prixDepart(art, [V(40), V(45), V(48), V(55), V(60), V(300, { marque: 'Adidas', titre: 'Adidas Samba 300' })]);
+  dit(r5.prix === 50 && r5.source === 'ventes' && r5.niveau === 'modele' && r5.n === 5 && r5.mediane === 48 && r5.autonome === true && !r5.aVerifier && r5.preuve.length === 5, 'C règle 1 : 5 ventes du même modèle sûr (autre marque écartée), médiane 48 ⇒ 50 €, preuve, autonome', r5);
+  const rMarque = PD.prixDepart({ marque: 'Nike', titre: 'Sweat Nike' }, [V(20, { titre: 'Nike pull' }), V(25, { titre: 'Nike tee' }), V(30, { titre: 'Nike short' }), V(35, { titre: 'Nike veste' }), V(40, { titre: 'Nike sac' })]);
+  dit(rMarque.source === 'ventes' && rMarque.niveau === 'marque' && rMarque.prix === 30, 'C sans modèle sûr : même MARQUE lue (5 ventes datées), médiane', rMarque);
+  const rMix = PD.prixDepart({ marque: 'Nike', titre: 'Sweat Nike' }, [V(20, { titre: 'Nike pull' }), V(25, { titre: 'Nike tee' }), V(30, { titre: 'Nike short' }), V(35, { titre: 'Nike veste' }), V(90, { marque: 'Adidas', titre: 'Adidas sac' }), V(95, { marque: 'Adidas', titre: 'Adidas veste' })]);
+  dit(rMix.prix === null, 'C 4 ventes de SA marque + 2 d’une autre marque ⇒ pas assez : aucun prix (une autre marque ne compte jamais)', rMix);
+  const rp = PD.prixDepart(art, [V(40), V(45), V(48), V(55), V(60)], { prixAchat: 60 });
   dit(rp.prix >= 66 && rp.min >= 66, 'C jamais sous l’achat + 10 %', rp);
+  const rpm = PD.prixDepart(art, [V(40), V(45), V(48), V(55), V(60)], { prixAchat: 60, prixMini: 80 });
+  dit(rpm.prix >= 80 && rpm.plancher === 80, 'C le prix mini posé est LE plancher (avant l’achat + 10 %)', rpm);
+  const rm = PD.prixDepart(art, [V(40)], { prixAchat: 30 });
+  dit(rm.source === 'marge' && rm.prix === 45 && rm.autonome === true && rm.marge === 1.5, 'C règle 2 : sans ventes, achat 30 × marge 1,5 ⇒ 45 €, autonome', rm);
+  const rm2 = PD.prixDepart(art, [], { prixAchat: 30, marge: 2 });
+  dit(rm2.prix === 60 && PD.margeCible('x') === 1.5 && PD.margeCible(9) === 1.5, 'C SA marge cible (2 ⇒ 60 €) ; fausse ou hors bornes ⇒ 1,5', rm2);
+  const ri = PD.prixDepart(art, [], { estimationIA: 47 });
+  dit(ri.source === 'ia' && ri.aVerifier === true && ri.autonome === false && ri.prix === 45, 'C règle 3 : l’estimation de l’IA ⇒ « à vérifier », JAMAIS autonome', ri);
+  const riPl = PD.prixDepart(art, [], { estimationIA: 20, prixMini: 35 });
+  dit(riPl.prix >= 35, 'C l’estimation non plus ne passe jamais sous le plancher', riPl);
+  dit(PD.prixDepart(art, [V(40), V(45), V(48), V(55), V(60)], { estimationIA: 900 }).source === 'ventes' && PD.prixDepart(art, [], { prixAchat: 30, estimationIA: 900 }).source === 'marge', 'C l’ordre : ventes, puis marge, puis estimation');
   dit(PD.arrondiVinted(13.4) === 13 && PD.arrondiVinted(47) === 45 && PD.arrondiVinted(148) === 150, 'C arrondi Vinted (1 €, 5 €, 10 €)');
-  const rap = PD.prixDepart(art, [V(40, { jours: 0 }), V(48, { jours: 1 }), V(55, { jours: 1 })]), rlent = PD.prixDepart(art, [V(40, { jours: 40 }), V(48, { jours: 50 }), V(55, { jours: 60 })]);
-  dit(rap.prix >= rlent.prix && rap.prix !== rlent.prix, 'C vendu vite ⇒ un peu plus haut ; lent ⇒ plus bas', [rap.prix, rlent.prix]);
-  dit(PD.prixDepart({ ...art, prix: 999 }, [V(40), V(48), V(55)]).prix === 50, 'C le prix d’un modèle (ou d’une entrée) n’entre jamais');
-  dit(!AV.proposerAnnonce({ props: { prix: { valeur: '70', sur: true, par: 'ia' } }, ctx: null }).prix, 'C proposerAnnonce ne pose jamais un prix venu du modèle');
+  dit(!AV.proposerAnnonce({ props: { prix: { valeur: '70', sur: true, par: 'ia' } }, ctx: null }).prix, 'C proposerAnnonce ne pose jamais un prix venu du modèle (seule la règle du prix l’utilise, « à vérifier »)');
 
   // ── D. LES DÉFAUTS ──
   const inventes = ['Petit défaut sur la semelle.', 'Traces d’usure visibles, voir photos.', 'Légère tache au col.', 'Quelques bouloches.', 'Un petit trou discret.', 'Small stain on the sleeve.', 'Signs of wear.', 'Pequeña mancha en la manga.', 'Piccola macchia sulla manica.', 'Kleiner Fleck am Ärmel.'];

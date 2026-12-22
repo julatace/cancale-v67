@@ -4,7 +4,7 @@
 //  le prix PROPOSÉ (« Pourquoi ? » = SES ventes), « Prêt à publier » et sa seule question ; 390 px tactile et 1512 px, clair et
 //  sombre ; captures dans SHOTS (regardées). Données INVENTÉES (outils/en-attente/autonome.jsx).
 //  Règles jugées : rien n'entre sans « Garder » (la phrase reste « proposée » tant qu'il n'a pas touché) ; « Garder » ⇒ gardé ;
-//  gardé + « Neuf » ⇒ incohérence dite ; cibles ≥ 44 px ; aucun débord ; aucune clé brute ; moins de 3 ventes ⇒ la phrase.
+//  gardé + « Neuf » ⇒ incohérence dite ; cibles ≥ 44 px ; aucun débord ; aucune clé brute ; moins de 5 ventes datées ⇒ la phrase (22 déc. soir).
 // ═══════════════════════════════════════════════════════════
 'use strict';
 require('./_garde-reseau.cjs');
@@ -54,7 +54,7 @@ const servir = () => new Promise((ok) => { const s = http.createServer((req, res
       dit(e0.zone && e0.img === 2, `${t} chaque défaut a SA photo, la zone entourée`, e0);
       dit(!e0.petits.length, `${t} cibles ≥ 44 px`, e0.petits);
       dit(e0.debord <= 0 && !e0.cles.length && !err.length, `${t} aucun débord, aucune clé brute, aucune erreur`, { e0, err });
-      dit(e0.prix === '50' && e0.peu, `${t} prix proposé 50 € (4 ventes) ; « Pas assez de ventes » sous 3`, e0);
+      dit(e0.prix === '50' && e0.peu, `${t} prix proposé 50 € (5 ventes datées, médiane 52) ; « Pas assez de ventes » sinon`, e0);
       dit(e0.q === 'defaut', `${t} « Prêt à publier » porte LA question du défaut`, e0.q);
       await p.screenshot({ path: path.join(SHOTS, `autonome-${t}.png`), fullPage: true });
       const c0 = await p.evaluate(() => { const c = document.querySelector('[data-na-completer]'); return c && { etat: c.getAttribute('data-na-completer'), m: c.getAttribute('data-na-manquants'), btn: !!c.querySelector('[data-na-completer-bouton]'), txt: c.innerText }; });
