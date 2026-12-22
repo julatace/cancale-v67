@@ -102,12 +102,6 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Le offerte, più chiare e vive', 'Confronta, domande e una sola proposta per schermata.'],
     de: ['Die Tarife, klarer und lebendiger', 'Vergleichen, Fragen und ein Angebot pro Bildschirm.'],
   },
-  'offres-finales': {
-    en: ['Three plans: Free, Extension, All of VRM', 'Free, €10 the extension, €20 all of VRM with Kops.'],
-    es: ['Tres planes: Gratis, Extensión, Todo VRM', 'Gratis, 10 € la extensión, 20 € todo VRM con Kops.'],
-    it: ['Tre piani: Gratis, Estensione, Tutto VRM', 'Gratis, 10 € l’estensione, 20 € tutto VRM con Kops.'],
-    de: ['Drei Tarife: Kostenlos, Erweiterung, VRM komplett', 'Kostenlos, 10 € die Erweiterung, 20 € VRM komplett mit Kops.'],
-  },
   'achats-cartes-retrait': {
     en: ['Pickups: big photo, code, ring', 'Time left inside the ring, next to the code.'],
     es: ['Recogidas: foto grande, código, anillo', 'El tiempo restante en el anillo, junto al código.'],
