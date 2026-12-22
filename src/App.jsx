@@ -20058,7 +20058,7 @@ function texteRappelEssai(r) {
 function PorteBandeauVacances({ tab }) {
   const lirePause = () => etatPauseVacances(load(CLE_PAUSE_VACANCES, null)).on;
   const [on, setOn] = React.useState(lirePause);
-  React.useEffect(() => { const f = (e) => { if (!e || !e.detail || e.detail.k === CLE_PAUSE_VACANCES) setOn(lirePause()); }; window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { const f = (e) => { if (!e || !e.detail || e.detail.k === CLE_PAUSE_VACANCES) setOn(lirePause()); }; window.addEventListener('vrm:save', f); const fin = onCloudReady(() => setOn(lirePause())); return () => { window.removeEventListener('vrm:save', f); fin(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!on || tab === 'journee') return null;
   return <Suspense fallback={null}><BandeauVacances/></Suspense>;
 }

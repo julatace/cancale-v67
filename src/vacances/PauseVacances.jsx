@@ -10,7 +10,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { load, save, vmrCmd } from '../App.jsx';
+import { load, save, vmrCmd, onCloudReady } from '../App.jsx';
 import { Groupe, Rangee, Bouton } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import '../natif/complements.css';
@@ -22,7 +22,8 @@ export function usePauseVacances() {
   React.useEffect(() => {
     const f = (ev) => { if (!ev || !ev.detail || ev.detail.k === CLE_PAUSE) setE(etatPause(brut())); };
     window.addEventListener('vrm:save', f);
-    return () => window.removeEventListener('vrm:save', f);
+    const fin = onCloudReady(() => setE(etatPause(brut())));
+    return () => { window.removeEventListener('vrm:save', f); fin(); };
   }, []);
   const poser = React.useCallback((on) => {
     const v = avecVacances(brut(), on, Date.now());

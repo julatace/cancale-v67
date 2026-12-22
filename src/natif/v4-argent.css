@@ -823,3 +823,5 @@
 .n-bilan-phrase { margin: 4px 16px 12px; font-size: 15px; line-height: 1.4; color: var(--n-texte); }
 .n-bilan-info { margin: 8px 16px; font-size: 14px; color: var(--n-texte); }
 [data-bilan-partage] .n-segmente { margin: 0 16px 12px; }
+/* (22 déc.) La cible au doigt de « Partager l'image » / « Copier le texte » : 44 px aussi à l'ordinateur. */
+[data-bilan-partage] .n-actions .n-action { min-height: 44px; }
