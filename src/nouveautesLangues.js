@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ticket-prix-achat': {
+    en: ['Purchase price from a receipt photo', 'Read on your device; you link each line.'],
+    es: ['Precio de compra desde la foto del tique', 'Leído en tu dispositivo; tú vinculas cada línea.'],
+    it: ['Prezzo d’acquisto dalla foto dello scontrino', 'Letto sul tuo dispositivo; colleghi tu ogni riga.'],
+    de: ['Einkaufspreis aus dem Foto des Kassenbons', 'Auf deinem Gerät gelesen; du verknüpfst jede Zeile.'],
+  },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
     es: ['Tu empresa: se pide una sola vez', '«No, gracias» basta; todo sigue en Facturas.'],

@@ -30,6 +30,7 @@ import ecran_adminTechnique from './en/adminTechnique.js';   // (19 déc.) « Te
 import ecran_stock_a_ranger from './en/stockARanger.js';   // (19 déc.) « À ranger » : en ligne, masquées, fiches à poster
 import ecran_scanner_filigrane from './en/scannerFiligrane.js';   // (20 déc.) « Scanner une photo » : le filigrane lu dans le navigateur
 import ecran_scanner_colis from './en/scannerColis.js';   // (21 déc.) « Scanner un colis » : le n° exact, hors ligne, Copier
+import ecran_ticket_prix_achat from './en/ticketPrixAchat.js';   // (22 déc., ticket-achat) « Photo du ticket » ⇒ prix d'achat proposés
 import ecran_ordreSites from './en/ordreSites.js';   // (17 déc.) « Accueil personnalisé »   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_comptes_mails from './en/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
 import ecran_compta_estimation from './en/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
@@ -3001,6 +3002,7 @@ export default {
   ...ecran_stock_a_ranger,
   ...ecran_scanner_filigrane,
   ...ecran_scanner_colis,
+  ...ecran_ticket_prix_achat,
   ...ecran_mes_sites,
   ...ecran_etat_extension,
   ...ecran_kops_messages,

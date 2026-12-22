@@ -83,6 +83,7 @@ import ATrancher from '../ATrancher.jsx';
 import { retoursAchat, avecRemboursementsProuves, remboursementsParTx, bordereauDuGarde, classerRetoursAchat } from '../retoursAchat.js';
 import { CLE_SOLDES, soldesARemettre } from '../soldes.js';
 import { prixAchatSaisi, ecriturePrixSaisi, prixADemander, suggestionNumerotage, MONTANT_ILLISIBLE } from '../prixAuNumerotage.js';
+import { articlesSansPrix, ecritureEncorePermise } from '../ticketPrixRegles.js';   // (22 déc., ticket-achat) les deux gardes de « Photo du ticket »
 import { montantSaisi as montantCycle, CHOIX as CHOIX_CYCLE, LIBELLE_CHOIX, ORDRE_CHOIX as ORDRE_CHOIX_CYCLE } from '../cycleArticle.js';
 import { articlesAutresPlateformes, retirerDePile } from '../stockRegles.js';
 import { bilanCommandeEbay } from '../ebayParcours.js';
@@ -1004,6 +1005,8 @@ const messagesPourArnaque = (l) => (Array.isArray(l) ? l.filter((m) => m && m.ki
 // ⟦← App.jsx #119⟧
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : { CollerPrixAchatFeuille } (était importé en statique)   // (14 nov., lot argent-choix — proposition 75)
 const CollerPrixAchatFeuille = aLaDemandeFeuille(() => import('../composants/CollerPrixAchat.jsx').then((m) => ({ default: m.CollerPrixAchatFeuille })));
+// (22 déc., ticket-achat) « Photo du ticket » : la feuille et sa lecture, à la demande (src/composants/TicketPrixAchat.jsx).
+const TicketPrixAchatFeuille = aLaDemandeFeuille(() => import('../composants/TicketPrixAchat.jsx').then((m) => ({ default: m.TicketPrixAchatFeuille })));
 // ⟦← App.jsx #120⟧
 // (29 oct., revue) LA PRÉPARATION D'UNE PAIRE POUR LEBONCOIN — une règle pour
 // la fiche ET l'en-tête d'Annonces (§11). `aucune` : aucune photo captée ·
@@ -20630,6 +20633,25 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     }
     return { ecrits: lus.length, changees: changees + (garder.length - lus.length) };
   };
+  // ── (22 déc., ticket-achat) « PHOTO DU TICKET » (src/ticketPrixAchat.js) ──
+  // Les articles qu'un ticket peut compléter : ceux de la saisie en série SANS prix (fiche ni table par N° — `prixAchatDe`)
+  // ni achat relié. L'écriture n'a lieu qu'après SES « Relier » puis SON « Enregistrer » : chaque fiche RELUE ici (et dans
+  // la mise à jour) doit être encore sans prix ni achat relié — une saisie n'est jamais écrasée ; un lot ne pose aucun prix.
+  const [ticketOuvert, setTicketOuvert] = useState(false);
+  const articlesTicket = React.useMemo(() => (ticketOuvert ? articlesSansPrix(fillBuyRows, (e) => prixAchatDe(e, buyByNum)) : []), [ticketOuvert, fillBuyRows, buyByNum]);
+  const ficheTicket = React.useCallback((k) => (numeros && numeros[k]) || null, [numeros]);
+  const prixTicket = React.useCallback((e) => prixAchatDe(e, buyByNum), [buyByNum]);
+  const enregistrerTicket = (ecritures) => {
+    if (!isCloudReady()) { toast(tr('ac.coller.pasLu')); return null; }
+    const garder = (Array.isArray(ecritures) ? ecritures : []).filter((w) => w && w.patch && ecritureEncorePermise(w, numeros[w.key], prixAchatDe(numeros[w.key], buyByNum)));
+    const changees = (Array.isArray(ecritures) ? ecritures.length : 0) - garder.length;
+    if (!garder.length) return { prix: 0, lots: 0, changees };
+    pointAvant('ticket', `Ticket : ${garder.length} article${garder.length > 1 ? 's' : ''}`);   // revenir en arrière (Paramètres)
+    setNumeros((prev) => { const u = { ...prev }; for (const w of garder) { const e = u[w.key]; if (!ecritureEncorePermise(w, e, null)) continue; u[w.key] = { ...e, ...w.patch }; } save('vinted_annonce_numeros', u); return u; });
+    const avecPrix = garder.filter((w) => w.etat === 'prix' && w.numero && w.patch.buyPrice);
+    if (avecPrix.length) setBuyByNum((prev) => { const u = { ...prev }; for (const w of avecPrix) if (u[w.numero] == null || String(u[w.numero]).trim() === '') u[w.numero] = w.patch.buyPrice; save('vinted_buyprice_by_num', u); return u; });
+    return { prix: garder.filter((w) => w.etat === 'prix').length, lots: garder.filter((w) => w.etat === 'lot').length, changees };
+  };
   const [showReport, setShowReport] = useState(false);
   const [reportMonth, setReportMonth] = useState(() => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; });
   const [moisOuvert, setMoisOuvert] = useState(false);
@@ -34919,6 +34941,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           plus la compta tant que leur coût manque. */}
       {!fillBuyOpen && fillBuyN0.current ? ((fillBuyN0.current = 0), null) : null}
       {collerOuvert && <CollerPrixAchatFeuille Feuille={SheetShell} Bouton={Bouton} fichesDe={fichesCollage} lu={isCloudReady()} onEnregistrer={enregistrerCollage} onClose={()=>setCollerOuvert(false)}/>}
+      {ticketOuvert && <TicketPrixAchatFeuille Feuille={SheetShell} Bouton={Bouton} articles={articlesTicket} ficheDe={ficheTicket} prixDe={prixTicket} lu={isCloudReady()} onEnregistrer={enregistrerTicket} onClose={()=>setTicketOuvert(false)}/>}
       {fillBuyOpen && (
         <ModaleAccessible onFermer={()=>setFillBuyOpen(false)} className="vrm-feuille-fond" onClick={()=>setFillBuyOpen(false)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:1000,display:'flex',alignItems:'flex-end',justifyContent:'center'}} data-noswipe="1" data-fillbuy-feuille="">
           <FermeAuRetour fermer={()=>setFillBuyOpen(false)}/>
@@ -34930,6 +34953,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 <div style={{flex:1,minWidth:0}}>
                   <div style={{fontSize:20,fontWeight:600,color:C.text,letterSpacing:'-0.02em'}}>Prix d'achat à compléter {fillBuyRows.length>0 && <Pourquoi label={tr('td.pourquoiCImportant')}>Tant qu'un coût manque, la vente compte comme 100&nbsp;% de marge : ton bénéfice et ton rapport comptable sont faussés.</Pourquoi>}</div>
                 </div>
+                <Bouton variante="secondaire" className="vrm-b-petit" icone="camera" data-ticket-ouvrir="" onClick={()=>setTicketOuvert(true)}>{tr('tk.bouton')}</Bouton>
                 <Bouton variante="secondaire" className="vrm-b-petit" icone="copy" data-coller-ouvrir="" onClick={()=>setCollerOuvert(true)}>{tr('ac.coller.bouton')}</Bouton>
                 <button className="vrm-icon-control" type="button" onClick={()=>setFillBuyOpen(false)} aria-label={tr('fd.fermer')} style={{flexShrink:0,border:'none',background:'transparent',color:C.muted,cursor:'pointer',padding:4}}><Icon name="close" size={18}/></button>
               </div>
@@ -34972,6 +34996,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                           convertir en nombre, il ne met pas en forme. */}
                       {r.nVentes>0 ? `vendue ${r.nVentes>1?r.nVentes+' fois · ':''}${r.ca.toFixed(2).replace('.',',')}\u00a0€` : r.enLigne ? `en ligne${r.e.price!=null?` · ${eur(r.e.price).toFixed(2).replace('.',',')}\u00a0€`:''}` : 'plus en ligne'}
                     </div>
+                    {/* (22 déc., ticket-achat) Relié à une ligne de LOT d'un ticket : la trace, jamais un prix divisé — il reste à saisir. */}
+                    {r.e.buyTicket && r.e.buyTicket.lot && Number.isSafeInteger(r.e.buyTicket.centimesLot) ? <div data-fillbuy-ticket-lot={r.e.buyTicket.centimesLot} style={{fontSize:11,color:C.muted,marginTop:1,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{tr('tk.saisieLot', { source: r.e.buyTicket.date ? tr('tk.source', { date: new Date(r.e.buyTicket.date + 'T12:00:00').toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) }) : tr('tk.sourceSansDate'), prix: `${(r.e.buyTicket.centimesLot / 100).toFixed(2).replace('.', ',')}\u00a0€` })}</div> : null}
                   </div>
                   <div style={{flexShrink:0,display:'flex',alignItems:'center',gap:3,border:`1px solid ${C.border}`,borderRadius:12,padding:'2px 6px',background:C.bg,width:96}}>
                     <ChampSaisie value="" data-fillbuy={i}
