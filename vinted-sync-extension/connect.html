@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VRM Connect</title>
+<style>
+*{box-sizing:border-box}body{background:#0b0b0d;color:#fafafa;font:15px/1.45 system-ui;margin:0;color-scheme:dark}main{max-width:510px;margin:auto;padding:30px 21px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header{font-weight:750;letter-spacing:-.4px}small,p,footer{color:#aaaab2;font-size:14px;font-weight:400;letter-spacing:0}h1{font-size:36px;line-height:1.13;letter-spacing:-1.6px;margin:34px 0 10px}h2{font-size:17px;margin:28px 0 12px}p{margin:0 0 20px}a,button{color:inherit;text-decoration:none;cursor:pointer;font:inherit}button,#next{background:linear-gradient(#303034,#212124);border:0;box-shadow:inset 0 1px #ffffff18;border-radius:16px;padding:13px 15px;font-weight:600}#next{display:block;text-align:center;background:linear-gradient(white,#dfdfe2);color:#111;padding:16px;border-radius:40px}section{background:#19191c;border-radius:21px;padding:0 16px}.row{min-height:68px;padding:12px 0}.row+.row{border-top:1px solid #ffffff12}.row span{flex:1;min-width:0;overflow-wrap:anywhere}.row small{display:block;margin-top:3px}.row b{font-weight:600}.row i{font-style:normal;color:#acacb4;font-size:20px}footer{margin-top:22px}summary{cursor:pointer;padding:14px 0}button:disabled{opacity:.6}a:focus-visible,button:focus-visible{outline:2px solid white;outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){a,button{transition:transform .15s}a:active,button:active{transform:scale(.98)}}
+.row i{width:9px;height:9px;border-top:1.6px solid;border-right:1.6px solid;transform:rotate(45deg);margin-right:5px}</style>
+<main><header>VRM Connect<button id="check">Actualiser</button></header>
+<div role="status"><h1 id="title">Vérification…</h1><p id="hint">Lecture de l’état de l’extension.</p></div>
+<div id="action"></div>
+<h2>Sur ce navigateur</h2><section id="sites"></section>
+<h2>Transferts vers VRM</h2><section id="sync"></section>
+<footer><span id="time"></span><details><summary>Comment relier un compte ?</summary>Connecte-toi à VRM dans l’extension. Ouvre ensuite le site de vente et connecte-toi sur sa page officielle. Reviens ici pour vérifier le compte détecté. Dans VRM, confirme le bon profil si nécessaire. Pour eBay, utilise la connexion proposée dans VRM.</details></footer></main>
+<script src="connect.js"></script></html>

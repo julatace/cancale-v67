@@ -13,6 +13,7 @@
 // final fixe et les trois étapes en images fixes (le même DOM, les animations coupées par la feuille de style).
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import './ajout-connect.css';
 import { tr } from '../i18n/index.js';
 import { Groupe, Rangee, Bouton, Feuille, LogoSite, Champ } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
@@ -169,11 +170,30 @@ export function FeuilleAjout({ ouverte, onFermer, onAjouter }) {
   const [site, setSite] = React.useState('');
   const [texte, setTexte] = React.useState('');
   React.useEffect(() => { if (!ouverte) { setSite(''); setTexte(''); } }, [ouverte]);
+  const [pseudo, setPseudo] = React.useState(false);
+  const [attente, setAttente] = React.useState(false);
+  const verrou = React.useRef(false);
+  const fr = site === 'vinted' && (typeof document === 'undefined' || /^fr/i.test(document.documentElement.lang || 'fr'));
+  React.useEffect(() => { if (!ouverte || !site) setPseudo(false); }, [ouverte, site]);
   const s = site ? lireSaisieCompte(site, texte) : null;
+  const modePseudo = fr && pseudo;
+  const mauvaisMode = fr && s?.ok && Boolean(s.id) === modePseudo;
+  async function valider() {
+    if (verrou.current || mauvaisMode || !s?.ok) return;
+    verrou.current = true;
+    setAttente(true);
+    try {
+      const r = await onAjouter(s);
+      if (r !== 'base') onFermer();
+    } finally {
+      verrou.current = false;
+      setAttente(false);
+    }
+  }
   const montrer = s && (s.ok || (s.raison !== 'vide' && texte.trim().length > 2));
   return (
-    <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('aj.ajouter')} attrs={{ 'data-aj-feuille': site ? 'lien' : 'site' }}
-      pied={site ? <Bouton variante="plein" indisponible={!(s && s.ok)} raison={s && !s.ok && s.raison !== 'vide' ? tr('aj.err.' + s.raison) : ''} onClick={async () => { const r = await onAjouter(s); if (r !== 'base') onFermer(); }} attrs={{ 'data-aj-valider': '' }}>{tr('aj.ajouterBouton')}</Bouton> : null}>
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre={fr ? 'Ajouter un compte Vinted' : tr('aj.ajouter')} attrs={{ 'data-aj-feuille': site ? 'lien' : 'site' }}
+      pied={site ? <Bouton variante="plein" indisponible={attente || mauvaisMode || !(s && s.ok)} raison={s && !s.ok && s.raison !== 'vide' ? tr('aj.err.' + s.raison) : ''} onClick={valider} attrs={{ 'data-aj-valider': '' }}>{fr ? (attente ? 'Ajout en cours…' : 'Ajouter à VRM') : tr('aj.ajouterBouton')}</Bouton> : null}>
       {!site ? (
         <div className="n-aj-sites" role="group" aria-label={tr('aj.site.titre')} data-aj-sites="">
           {SITES_AJOUT.map((k) => (
@@ -184,16 +204,24 @@ export function FeuilleAjout({ ouverte, onFermer, onAjouter }) {
         </div>
       ) : (
         <>
-          <AnimLienProfil site={site}/>
+           {fr ? <div className="vrm-connect-add">
+            <div role="group" aria-label="Méthode d’ajout">
+              {[false, true].map(m => <button key={String(m)} type="button" disabled={attente} aria-pressed={modePseudo === m}
+                onClick={() => { if (modePseudo !== m) { setPseudo(m); if (!mauvaisMode) setTexte(''); } }}>{m ? 'Pseudo' : 'Lien du profil'}</button>)}
+            </div>
+            <p>{modePseudo ? 'Saisis ton pseudo. Tu confirmeras le compte détecté par l’extension.' : 'Sur Vinted, ouvre ton profil, puis partage et copie son lien.'}</p>
+          </div> : <AnimLienProfil site={site}/>}
           <Groupe attrs={{ 'data-aj-saisie': site }}>
             <Rangee icone={<LogoSite site={site} taille={22} nom={NOMS[site]}/>} titre={NOMS[site]} valeur={tr('aj.changer')} fin="chevron" onClick={() => { setSite(''); setTexte(''); }} attrs={{ 'data-aj-changer': '' }}/>
-            <Champ libelle={tr('aj.lien.libelle')} valeur={texte} onChange={setTexte} inputMode="url" placeholder={site === 'vinted' ? 'vinted.fr/member/123456-pseudo' : tr('aj.lien.exemple')}
+            <Champ libelle={fr ? (modePseudo ? 'Pseudo Vinted' : 'Lien du profil Vinted') : tr('aj.lien.libelle')} valeur={texte} onChange={setTexte} inputMode={modePseudo ? 'text' : 'url'} placeholder={modePseudo ? 'mon_pseudo' : site === 'vinted' ? 'vinted.fr/member/123456-pseudo' : tr('aj.lien.exemple')}
               attrs={{ 'data-aj-champ': '', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false, enterKeyHint: 'done', name: 'vrm-profil' }}/>
-            {montrer ? (s.ok
+            {mauvaisMode ? <Rangee titre={modePseudo ? "Choisis « Lien du profil » pour ajouter ce lien." : "Choisis « Pseudo » ou colle le lien complet."}/> : montrer ? (s.ok
               ? <Rangee icone={s.id ? <Coche taille={22} joue/> : null} titre={s.id ? `n° ${s.id}` : (s.pseudo || '')} sousTitre={s.id && s.pseudo ? s.pseudo : ''}
                   valeur={<span className="n-br-etiq" data-br-etiq={s.id ? 'fait' : 'neutre'} data-aj-lu={s.id ? 'id' : 'aconfirmer'}>{tr(s.id ? 'aj.trouve' : 'aj.e.aconfirmer')}</span>}/>
               : <Rangee titre={tr('aj.err.' + s.raison)} attrs={{ 'data-aj-erreur': s.raison }}/>) : null}
           </Groupe>
+          {fr && <div className="vrm-connect-add"><p>La connexion se fait sur Vinted. Après l’ajout, ouvre le compte dans « Mes comptes » et suis les étapes avec l’extension VRM.</p>
+            <a href="https://www.vinted.fr/" target="_blank" rel="noopener noreferrer">Ouvrir Vinted ↗</a></div>}
           <div className="n-aj-pourquoi"><Pourquoi attrs={{ 'data-aj-pourquoi': 'ajout' }}><p>{tr('aj.pourquoi.ajout')}</p></Pourquoi></div>
         </>
       )}
