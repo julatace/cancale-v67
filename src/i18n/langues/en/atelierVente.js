@@ -474,6 +474,6 @@ export default {
   "fs.propose.valider": "Accept",
   "fs.propose.choisirAria": "Accept: {chemin}",
   "fs.propose.cherche": "Looking for the category…",
-  "fs.propose.parIa": "Suggested by Chrome’s AI, on your device, from the title, description and photo. Nothing is sent anywhere. Nothing is set until you tap.",
+  "fs.propose.parIa": "Suggested by VRM from the title, description and photo. Nothing is set until you tap.",
   "fs.propose.parRegles": "Suggested from the words in the title and description, within the site’s categories. Nothing is set until you tap.",
 };

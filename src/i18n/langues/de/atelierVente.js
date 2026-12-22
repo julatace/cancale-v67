@@ -474,6 +474,6 @@ export default {
   "fs.propose.valider": "Übernehmen",
   "fs.propose.choisirAria": "Übernehmen: {chemin}",
   "fs.propose.cherche": "Ich suche die Kategorie…",
-  "fs.propose.parIa": "Vorgeschlagen von der KI von Chrome, auf deinem Gerät, aus Titel, Beschreibung und Foto. Nichts wird gesendet. Nichts wird ohne dein Tippen gesetzt.",
+  "fs.propose.parIa": "Von VRM vorgeschlagen, aus Titel, Beschreibung und Foto. Nichts wird ohne dein Tippen gesetzt.",
   "fs.propose.parRegles": "Vorgeschlagen aus den Wörtern von Titel und Beschreibung, in den Kategorien der Seite. Nichts wird ohne dein Tippen gesetzt.",
 };

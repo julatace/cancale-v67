@@ -12,7 +12,7 @@ export default {
   "av.d.mesures": "Measurements: {m}.",
   "av.d.envoi": "Carefully packed for shipping.",
   "av.d.question": "Any question? Message me.",
-  "av.pourquoi": "VRM fills in your listing on your device: Chrome’s AI (free, no key) when available, otherwise rules. Every value comes from Vinted’s lists, nothing you typed is replaced, and the price stays yours.",
+  "av.pourquoi": "VRM fills in your listing for you. Every value comes from Vinted’s lists, nothing you typed is replaced, and the price stays yours.",
   "av.pourquoiSans": "The AI works in Chrome on a computer. Here, VRM fills in with rules, using Vinted’s lists.",
   "av.prix.vu": "Seen on VRM: {min} to {max} €",
   "av.prix.vuSous": {"one": "From {n} of your sold items", "other": "From {n} of your sold items, same model"},

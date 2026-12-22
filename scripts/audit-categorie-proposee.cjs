@@ -129,8 +129,9 @@ async function verifier(racine) {
   t(hooks && !/onChoisir|onChanger|onValider/.test(hooks), 'D3 les crochets ne choisissent jamais rien (aucun choix posé en silence)');
   t(/fs\.propose\.parIa/.test(comp) && /function Pourquoi[\s\S]*fs\.propose\.parIa/.test(comp), 'D4 « IA de Chrome » seulement sous « Pourquoi ? »');
   const fr = lire(racine, 'src/i18n/langues/fr/atelierVente.js');
-  const lignesIA = fr.split('\n').filter((l) => /IA de Chrome/.test(l) && /"fs\.propose\./.test(l));
-  t(lignesIA.length === 1 && /fs\.propose\.parIa/.test(lignesIA[0]), 'D5 seule la clé « Pourquoi » nomme l’IA de Chrome');
+  // (22 déc. soir, Julien : « ça fait pas très vendeur ») AUCUN texte visible ne nomme le moteur qui a travaillé.
+  const lignesIA = fr.split('\n').filter((l) => /IA de Chrome|IA en ligne/.test(l) && /"fs\.propose\./.test(l));
+  t(!lignesIA.length && /fs\.propose\.parIa/.test(fr), 'D5 la clé « Pourquoi » ne nomme plus le moteur (ni « IA de Chrome » ni « IA en ligne »)', lignesIA);
   t(/<PropositionCategorie[^>]*onChoisir=\{\(c\)\s*=>\s*choisirCat\(c\.id\)\}/.test(fsx) && /!cat\s*\?\s*<PropositionCategorie/.test(fsx), 'D6 FeuilleSite : proposée tant qu’il n’a rien choisi, prise par SON toucher');
   t(/AttributsProposes[^>]*onValider=\{validerAttributs\}/.test(fsx) && /!String\(a\[c\.cle\][^)]*\)\.trim\(\)\)\s*a\[c\.cle\]\s*=/.test(fsx), 'D7 attributs : un toucher, SES valeurs jamais réécrites');
   t(/catEtat === 'vide' \? <PropositionCategorie site="vinted"[^>]*onChoisir=\{\(c\)\s*=>\s*choisirVinted\(c\.id\)\}/.test(atl), 'D8 Vinted (atelier) : proposée seulement catégorie vide, prise par SON toucher');

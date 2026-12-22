@@ -474,6 +474,6 @@ export default {
   "fs.propose.valider": "Conferma",
   "fs.propose.choisirAria": "Conferma: {chemin}",
   "fs.propose.cherche": "Cerco la categoria…",
-  "fs.propose.parIa": "Suggerito dall’IA di Chrome, sul tuo dispositivo, da titolo, descrizione e foto. Non viene inviato nulla. Niente viene applicato senza il tuo tocco.",
+  "fs.propose.parIa": "Suggerito da VRM in base a titolo, descrizione e foto. Niente viene applicato senza il tuo tocco.",
   "fs.propose.parRegles": "Suggerito dalle parole del titolo e della descrizione, tra le categorie del sito. Niente viene applicato senza il tuo tocco.",
 };
