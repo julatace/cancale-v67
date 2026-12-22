@@ -8,7 +8,7 @@ import frNatif from '../../src/i18n/langues/fr/natif.js';
 import frEA from '../../src/i18n/langues/fr/enAttente.js';
 import frClarte from '../../src/i18n/langues/fr/styleClarte.js';
 import { poserIcone } from '../../src/natif/index.js';
-import { CarteDefauts, PrixPropose, PretAPublier, BoutonDictee } from '../../src/publier/AnnonceAutonome.jsx';
+import { CarteDefauts, PrixPropose, PretAPublier, BoutonDictee, CompleterIA } from '../../src/publier/AnnonceAutonome.jsx';
 import { deciderDefaut, defautsProposes, incoherenceEtat } from '../../src/publier/defauts.js';
 import { prixDepart } from '../../src/publier/prixDepart.js';
 import '../../src/enAttente/fiche-guidee.css';
@@ -28,12 +28,14 @@ const PRIX = prixDepart({ marque: 'Carhartt', categorie: 'Hommes > Vêtements > 
 const Q = { etiquette: { type: 'etiquette', champ: 'marque', champs: ['marque', 'taille'] }, defaut: { type: 'defaut', defaut: VUS[0] }, categorie: { type: 'choix-categorie', champ: 'categorie', propositions: ['Hommes > Vêtements > Vestes', 'Hommes > Vêtements > Manteaux'] }, aucune: null };
 function Page() {
   const [d, setD] = React.useState(VUS);
+  const [compl, setCompl] = React.useState('pret');
   const [etat] = React.useState(P.get('etat') || 'Très bon état');
   const q = Q[P.get('q') || 'defaut'];
   return (
     <div style={{ maxWidth: 560, margin: '0 auto', padding: '16px 0', display: 'grid', gap: 12 }} data-banc-pret="">
       <PretAPublier question={q} onModifier={() => {}} onRepondre={() => {}} onEtiquette={() => {}}
         resume={[{ cle: 'titre', libelle: 'Titre', valeur: 'Carhartt veste Detroit taille M marron' }, { cle: 'marque', libelle: 'Marque', valeur: q && q.type === 'etiquette' ? '' : 'Carhartt' }, { cle: 'taille', libelle: 'Taille', valeur: q && q.type === 'etiquette' ? '' : 'M' }, { cle: 'etat', libelle: 'État', valeur: etat }, { cle: 'prix', libelle: 'Prix', valeur: PRIX.prix + ' € · proposé' }]}/>
+      <CompleterIA etat={compl} manquants={compl === 'rien' ? ['marque'] : ['marque', 'etat']} onCompleter={() => { setCompl('encours'); setTimeout(() => setCompl('rien'), 300); }}/>
       <CarteDefauts defauts={d} photos={PHOTOS} onDecider={(id, s) => setD((o) => deciderDefaut(o, id, s))} incoherence={incoherenceEtat(etat, d, '')}/>
       <PrixPropose p={PRIX} onPrendre={() => {}}/>
       <PrixPropose p={{ prix: null, raison: 'peu', n: 1 }}/>

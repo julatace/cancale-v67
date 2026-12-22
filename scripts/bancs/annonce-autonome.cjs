@@ -57,6 +57,11 @@ const servir = () => new Promise((ok) => { const s = http.createServer((req, res
       dit(e0.prix === '50' && e0.peu, `${t} prix proposé 50 € (4 ventes) ; « Pas assez de ventes » sous 3`, e0);
       dit(e0.q === 'defaut', `${t} « Prêt à publier » porte LA question du défaut`, e0.q);
       await p.screenshot({ path: path.join(SHOTS, `autonome-${t}.png`), fullPage: true });
+      const c0 = await p.evaluate(() => { const c = document.querySelector('[data-na-completer]'); return c && { etat: c.getAttribute('data-na-completer'), m: c.getAttribute('data-na-manquants'), btn: !!c.querySelector('[data-na-completer-bouton]'), txt: c.innerText }; });
+      dit(c0 && c0.etat === 'pret' && c0.m === 'marque,etat' && c0.btn && !/na\.completer/.test(c0.txt), `${t} « Compléter avec l’IA » PROPOSÉ (champs manquants nommés), rien de lancé seul`, c0);
+      await p.click('[data-na-completer-bouton]'); await p.waitForSelector('[data-na-completer="rien"]');
+      const c1 = await p.evaluate(() => !!document.querySelector('[data-na-completer="rien"] [data-na-completer-bouton]'));
+      dit(!c1, `${t} après SON toucher : plus de bouton (une seule 2e requête)`, c1);
       await p.click('[data-na-defaut-garder]');
       const e1 = await p.evaluate(() => ({ garde: document.querySelectorAll('[data-na-defaut-statut="garde"]').length, inco: !!document.querySelector('[data-na-incoherence]') }));
       dit(e1.garde === 1 && !e1.inco, `${t} « Garder » ⇒ gardé (état « Très bon état » : cohérent)`, e1);
