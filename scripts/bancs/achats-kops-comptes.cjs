@@ -40,7 +40,7 @@ const AK = [
   { tx: '7100000003', items: ['71000013'], titre: 'New Balance 550 43', compte: 'achat_tom', prixC: 4800, totalC: 5300, statutCode: 300, j: 2 },
 ];
 const AV = [{ tx: '7200000001', items: ['72000011'], titre: 'Asics Gel-Kayano 14 44', compte: 'vt_sam', prixC: 7000, totalC: 7600, statutCode: 300, j: 2 }];
-const AVI = [{ tx: '7300000001', titre: 'Salomon XT-6 Black 43', prix: '95.0', statut: 'Commande finalisée', j: 5 }, { tx: '7300000002', titre: 'Puma Speedcat Red 40', prix: '48.0', statut: 'Colis en cours d\'acheminement', j: 1 }];
+const AVI = [{ tx: '7300000001', titre: 'Salomon XT-6 Black 43', prix: '95.0', statut: 'Commande finalisée', j: 0.02 }, { tx: '7300000002', titre: 'Puma Speedcat Red 40', prix: '48.0', statut: 'Colis en cours d\'acheminement', j: 0.01 }];
 const KOPS = new Set(AK.map((a) => a.tx)), VT = new Set(AV.map((a) => a.tx));
 const photo = (tx) => `https://images1.vinted.net/t/k${tx}/f800/p.jpeg`;
 function baseApp() {
@@ -52,7 +52,7 @@ function baseApp() {
   // (21 déc.) deux achats VINTED du vendeur (forme de `_base-demo-v4`) : la liste unique les montre avec ceux de Kops.
   // La base de design-passe porte déjà la ligne des achats du vendeur : ils y sont AJOUTÉS (une seconde ligne au même id n'est pas lue).
   const mes = AVI.map((a) => ({ transaction_id: Number(a.tx), conversation_id: Number(a.tx) + 1, title: a.titre, price: { amount: a.prix, currency_code: 'EUR' }, status: a.statut, date: iso(-a.j * J), photo: { url: photo(a.tx) } }));
-  const ligneP = b.rows.find((r) => r.id === `harvest_${UID}_orders_purchased`);
+  const ligneP = b.rows.find((r) => /^harvest_.+_orders_purchased$/.test(r.id) && r.data && r.data.payload && Array.isArray(r.data.payload.my_orders));   // la ligne d'un COMPTE Vinted de la base (son uid, pas celui de VRM)
   if (ligneP && ligneP.data && ligneP.data.payload && Array.isArray(ligneP.data.payload.my_orders)) { ligneP.data.payload.my_orders.push(...mes); ligneP.data.nItems = ligneP.data.payload.my_orders.length; }
   else b.rows.push({ id: `harvest_${UID}_orders_purchased`, data: { capturedAt: iso(-2 * 60e3), nItems: mes.length, payload: { my_orders: mes } } });
   const conv = (id, compte, autre, texte, h, nonLu) => [id, { compte, autre, texte, nonLu, maj: iso(-h * H), photo: photo(id), etape: '' }];
