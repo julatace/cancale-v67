@@ -309,7 +309,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
           if (!(r && (r.ok || (r.raison === 'deja' && r.id)))) { setIssue({ cle: 'refus', n: ids.length }); return; }
         }
         ecrireProgrammes((x) => { const pr = x[pour]; if (!pr) return x; const reste = pr.cibles.filter((c) => !partis.has(c.id)); if (reste.length) x[pour] = { ...pr, cibles: reste }; else delete x[pour]; return x; });
-        setIssue(t.ecrit.length ? { cle: 'ecrit', n: t.ecrit.length } : t.pasSu.length ? { cle: 'pasSu', n: t.pasSu.length } : ids.length ? { cle: 'parti', n: ids.length } : null);
+        setIssue([ids.length ? { cle: 'parti', n: ids.length } : null, t.ecrit.length ? { cle: 'ecrit', n: t.ecrit.length } : null, t.pasSu.length ? { cle: 'pasSu', n: t.pasSu.length } : null].filter(Boolean));
       } finally { enCommandeProg.current = false; }
     })();
   // eslint-disable-next-line react-hooks/exhaustive-deps

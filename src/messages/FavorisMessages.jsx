@@ -117,7 +117,8 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
     <section className="vmf" data-vmf={uid} data-vmf-lecture={lecture ? 'oui' : 'non'} data-vmf-porte={porte || 'ok'} aria-busy={lecture ? 'true' : undefined}>
       {compteNoeud}
       {porte ? <p className="vmf-porte" role="status" data-vmf-raison={porte}>{Icon ? <Icon name="lock" size={14}/> : null}<span>{tr('fp.raison.' + porte)} · {tr('mf.lectureSeule')}</span></p> : null}
-      {issue ? <p className="vmf-issue" role="status" data-vmf-issue={issue.cle}>{tr('mf.issue.' + issue.cle, { n: issue.n || 0 })}</p> : null}
+      {(Array.isArray(issue) ? issue : issue ? [issue] : []).length ? <div className="vmf-issue" role="status" data-vmf-issue={(Array.isArray(issue) ? issue : [issue]).map((x) => x.cle).join(' ')}>
+        {(Array.isArray(issue) ? issue : [issue]).map((x) => <p key={x.cle} data-vmf-issue-ligne={x.cle}>{tr('mf.issue.' + x.cle, { n: x.n || 0 })}</p>)}</div> : null}
       {programme && programme.cibles && programme.cibles.length ? (
         <div className="vmf-programme" data-vmf-programme={String(programme.cibles.length)}>
           <span className="vmf-programme-ic" aria-hidden="true">{Icon ? <Icon name="clock" size={18}/> : null}</span>

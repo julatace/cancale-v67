@@ -16,7 +16,8 @@
 
 .vmf-porte, .vmf-issue { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.35;
   background: var(--n-gris-fond); color: var(--n-encre); }
-.vmf-issue { background: var(--n-teal-fond); }
+.vmf-issue { background: var(--n-teal-fond); flex-direction: column; align-items: flex-start; gap: 2px; }
+.vmf-issue p { margin: 0; }
 .vmf-programme { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 12px 14px; border-radius: 16px; background: var(--n-teal-fond); border: 1px solid var(--n-teal-bord); color: var(--n-encre); }
 .vmf-programme-ic { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--n-fond); color: var(--n-teal); }
 .vmf-programme .vmf-texte b { font-size: 15px; font-weight: 600; }

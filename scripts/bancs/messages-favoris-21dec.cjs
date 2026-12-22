@@ -232,7 +232,7 @@ function boite(lueIlYa, convs) {
       await ctx.addInitScript((p) => { if (location.origin === 'https://vrm.center') localStorage.setItem('vrm_favoris_programme', JSON.stringify(p)); }, rangé);
       pg = await ouvrir(ctx); await pret(pg);
       const i1 = await attendreQue(pg, () => { const x = document.querySelector('[data-vmf-issue]'); return x ? x.getAttribute('data-vmf-issue') : null; }, null, 25000);
-      dit(i1 === 'pasSu' && commandes().length === 0, 'M5 boîte pas relue ⇒ « pas su », rien ne part (dit)', JSON.stringify({ i1, cmd: commandes().length }));
+      dit(/\bpasSu\b/.test(i1 || '') && !/parti/.test(i1 || '') && commandes().length === 0, 'M5 boîte pas relue ⇒ « pas su », rien ne part (dit)', JSON.stringify({ i1, cmd: commandes().length }));
       await ctx.close();
       // Boîte relue : n3 (acheteur 702) a écrit APRÈS la programmation, n6 (705) non ⇒ seul n6 part
       semer({ presence: 'ok' }); boite(60000, [{ personne: 702, at: Number(P.at) + 60000 }, { personne: 705, at: Number(P.at) - 3600e3 }]);
@@ -242,7 +242,7 @@ function boite(lueIlYa, convs) {
       const i2 = await attendreQue(pg, () => { const x = document.querySelector('[data-vmf-issue]'); return x ? x.getAttribute('data-vmf-issue') : null; }, null, 25000);
       await attendre(600); await photo(pg, `programme-parti-${nom}`);
       const f2 = commandes().filter((c) => c.geste === 'favoris');
-      dit(i2 === 'ecrit' && f2.length === 1 && (f2[0].args.ids || []).join() === 'n6' && f2[0].args.texte === P.texte && f2[0].confirme === true, 'M5 la prochaine fois : celle qui a écrit entre-temps ne reçoit rien, l\'autre part (UNE commande, son texte), c\'est dit', JSON.stringify({ i2, f2 }));
+      dit(/\becrit\b/.test(i2 || '') && /\bparti\b/.test(i2 || '') && f2.length === 1 && (f2[0].args.ids || []).join() === 'n6' && f2[0].args.texte === P.texte && f2[0].confirme === true, 'M5 la prochaine fois : celle qui a écrit entre-temps ne reçoit rien, l\'autre part (UNE commande, son texte), c\'est dit', JSON.stringify({ i2, f2 }));
       await ctx.close();
     }
   } finally { await nav.close().catch(() => {}); try { M.fermer && M.fermer(); } catch (_) {} try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (_) {} }

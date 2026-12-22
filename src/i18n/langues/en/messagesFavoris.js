@@ -38,7 +38,7 @@ export default {
   "mf.prog.texte": "Your message",
   "mf.prog.modeles": "Empty: one of your templates, at random",
   "mf.prog.confirmer": {"one": "Schedule for {n} person", "other": "Schedule for {n} people"},
-  "mf.issue.ecrit": {"one": "{n} person wrote to you meanwhile: nothing sent.", "other": "{n} people wrote to you meanwhile: nothing sent."},
+  "mf.issue.ecrit": {"one": "{n} person wrote to you meanwhile: nothing sent to them.", "other": "{n} people wrote to you meanwhile: nothing sent to them."},
   "mf.issue.pasSu": {"one": "Conversation not re-read for {n} person: nothing sent, retrying.", "other": "Conversations not re-read for {n} people: nothing sent, retrying."},
   "mf.issue.parti": {"one": "Schedule started: {n} message queued.", "other": "Schedule started: {n} messages queued."},
   "mf.issue.refus": "The extension didn't take the schedule: nothing sent.",

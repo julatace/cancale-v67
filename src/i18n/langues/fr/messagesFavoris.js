@@ -38,7 +38,7 @@ export default {
   "mf.prog.texte": "Ton message",
   "mf.prog.modeles": "Vide : un de tes modèles, au hasard",
   "mf.prog.confirmer": {"one": "Programmer pour {n} personne", "other": "Programmer pour {n} personnes"},
-  "mf.issue.ecrit": {"one": "{n} personne t'a écrit entre-temps : rien envoyé.", "other": "{n} personnes t'ont écrit entre-temps : rien envoyé."},
+  "mf.issue.ecrit": {"one": "{n} personne t'a écrit entre-temps : rien ne lui est envoyé.", "other": "{n} personnes t'ont écrit entre-temps : rien ne leur est envoyé."},
   "mf.issue.pasSu": {"one": "Conversation pas relue pour {n} personne : rien envoyé, on réessaie.", "other": "Conversations pas relues pour {n} personnes : rien envoyé, on réessaie."},
   "mf.issue.parti": {"one": "Programme lancé : {n} message en file.", "other": "Programme lancé : {n} messages en file."},
   "mf.issue.refus": "L'extension n'a pas pris le programme : rien envoyé.",
