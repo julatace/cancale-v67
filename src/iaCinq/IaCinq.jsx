@@ -128,7 +128,7 @@ export function DoublonsAnnonces({ groupes = [], onOuvrir = null }) {
         return (
           <Groupe key={g.cle} titre={tr('ia5.db.titre', { n: g.annonces.length })} niveau={3} pied={tr(preuve)} attrs={{ 'data-ia5-doublon': g.cle, 'data-ia5-sur': g.sur ? '1' : '0' }}>
             <Rangee titre={noms.length >= 2 ? tr('ia5.db.comptes', { a: noms.slice(0, -1).join(', '), b: noms[noms.length - 1] }) : (noms[0] || '')} attrs={{ 'data-ia5-doublon-comptes': noms.length }}/>
-            <Actions elements={g.annonces.map((a, i) => ({ cle: 'o' + i, icone: <Glyphe nom="link" taille={18}/>, libelle: tr('ia5.db.ouvrir') + ' · ' + (a.compteNom || a.compte), onClick: () => onOuvrir && onOuvrir(a), attrs: { 'data-ia5-ouvrir': a.site + ':' + a.id } }))}/>
+            <Actions elements={g.annonces.map((a, i) => ({ cle: 'o' + i, icone: <Glyphe nom="link" taille={18}/>, libelle: a.compteNom || a.compte || tr('ia5.db.ouvrir'), onClick: () => onOuvrir && onOuvrir(a), attrs: { 'data-ia5-ouvrir': a.site + ':' + a.id, 'aria-label': tr('ia5.db.ouvrir') + ' · ' + (a.compteNom || a.compte || '') } }))}/>
           </Groupe>
         );
       })}
