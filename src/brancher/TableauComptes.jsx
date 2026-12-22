@@ -94,7 +94,7 @@ function Carte({ l, maintenant, onGeste, telephone }) {
       data-tc-statut={l.statut === undefined ? (l.site === 'vinted' ? 'lecture' : '') : l.statut ? l.statut.code : ''} data-tc-statut-jusqua={l.statut && l.statut.jusqua ? String(l.statut.jusqua) : ''}>
       <details className="n-tc-repli">
         <summary className="n-tc-carte-tete">
-          <LogoSite site={l.site} taille={28} nom={NOMS_SITES[l.site]}/>
+          <LogoSite site={l.site} taille={24} nom={NOMS_SITES[l.site]} badge/>
           <span className="n-tc-ident">
             <span className="n-tc-nom">{l.nom || l.id}</span>
             {/* Un seul nœud de texte : coupé par « … » sans jamais dépasser de la carte. */}

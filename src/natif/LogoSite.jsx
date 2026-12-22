@@ -10,7 +10,9 @@ import './logo-site.css';
 import { MarqueSite, tailleMarque } from '../plateformes/MarqueSite.jsx';
 
 const SITES = new Set(['vinted', 'leboncoin', 'ebay', 'vestiaire']);
-export function LogoSite({ site, taille = 16, nom = '', serree = false }) {
+// (22 déc., design-final) `badge` : le VRAI logo du site, dans ses couleurs, là où il dit le site d'un COMPTE (Julien : « tu prends
+// juste les vrais logos de chaque plateforme ») — MarqueSite `forme="badge"`.
+export function LogoSite({ site, taille = 16, nom = '', serree = false, badge = false }) {
   // (18 déc.) Kops et V-Tools (outils de comptes d'achat, choisis comme un site dans Achats) : leur initiale dans un carré arrondi,
   // monochrome comme les marques des sites (aucune marque de l'outil copiée).
   // (20 déc., Julien : « essaye de mettre le logo Kops ») Kops a SA marque dessinée (src/plateformes/marques.js), comme les sites.
@@ -30,6 +32,7 @@ export function LogoSite({ site, taille = 16, nom = '', serree = false }) {
     </span>;
   }
   if (!SITES.has(site)) return null;
+  if (badge) return <MarqueSite site={site} taille={taille} nom={nom} forme="badge" className="n-logo-site" attrs={{ 'data-site': site }}/>;
   return <MarqueSite site={site} taille={taille} nom={nom} forme={serree ? 'serree' : 'seule'} className="n-logo-site" attrs={{ 'data-site': site }}/>;
 }
 export default LogoSite;

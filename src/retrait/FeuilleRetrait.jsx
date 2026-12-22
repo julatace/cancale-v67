@@ -132,7 +132,7 @@ function Compte({ l, site = true }) {
   const nom = l.compteNom || NOM_SITE[l.site];
   return (
     <span className="rpg-compte" data-rpg-compte={l.site}>
-      <span className="rpg-avatar" aria-hidden="true">{String(nom).trim().charAt(0).toUpperCase() || '?'}{l.site ? <span className="rpg-avatar-site" data-rpg-site={l.site}><MarqueSite site={l.site} taille={12}/></span> : null}</span>
+      <span className="rpg-avatar" aria-hidden="true">{String(nom).trim().charAt(0).toUpperCase() || '?'}{l.site ? <span className="rpg-avatar-site" data-rpg-site={l.site}><MarqueSite site={l.site} taille={12} forme="badge"/></span> : null}</span>
       <span className="rpg-compte-txt"><b className="vrm-sensible">{nom}</b>{site ? <small>{NOM_SITE[l.site]}</small> : null}</span>
     </span>
   );

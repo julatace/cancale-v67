@@ -99,7 +99,7 @@ export function AccueilEbay({ busy = false, onConnecter, passu = false }) {
 function AvatarEbay({ pseudo, taille = 44 }) {
   return (
     <span className="ecx-av" style={{ '--ecx-av': taille + 'px' }} aria-hidden="true" data-ecx-av={initiales(pseudo)}>
-      <b>{initiales(pseudo)}</b><i className="ecx-av-site"><LogoSite site="ebay" taille={12}/></i>
+      <b>{initiales(pseudo)}</b><i className="ecx-av-site"><LogoSite site="ebay" taille={12} badge/></i>
     </span>
   );
 }

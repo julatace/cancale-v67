@@ -1486,7 +1486,7 @@ function AnnulationsEtNotes({ b, panelOff, autres = null, sansNotes = false }) {
           {lignesA.map((g) => (
             <details key={g.cle} className="vrm-sv-annul-compte" data-sv-annul-compte={g.uid} data-sv-annul-site={SITE_A[g.plateforme]} data-n={g.n} data-annulees={g.annulees} data-retours={g.retours} data-taux={g.taux == null ? '' : g.taux}>
               <summary className="vrm-sv-annul-ligne">
-                <span className="vrm-sv-nom vrm-sv-annul-nom" title={g.compte || undefined}><LogoSite site={SITE_A[g.plateforme]}/><span>{g.compte}</span></span>
+                <span className="vrm-sv-nom vrm-sv-annul-nom" title={g.compte || undefined}><LogoSite site={SITE_A[g.plateforme]} badge/><span>{g.compte}</span></span>
                 <span className="vrm-sv-piste"><span style={{ width: `${g.taux ? Math.max(3, g.taux / maxT * 100) : 0}%` }}/></span>
                 <span className="vrm-sv-chiffre">{g.annulees}/{g.n} · {pctTxt(g.taux)}</span>
               </summary>

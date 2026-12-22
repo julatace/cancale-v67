@@ -86,7 +86,7 @@ export default function IndicateurExtension() {
                     {n.comptes.length ? (
                       <span className="n-ie-comptes">
                         {n.comptes.slice(0, 6).map((c) => (
-                          <span key={c.site + ':' + c.id} className="n-ie-compte" data-ie-compte={c.site}><LogoSite site={c.site} taille={14} serree/><span className="n-ie-compte-nom vrm-sensible">{c.nom || '—'}</span></span>
+                          <span key={c.site + ':' + c.id} className="n-ie-compte" data-ie-compte={c.site}><LogoSite site={c.site} taille={14} badge/><span className="n-ie-compte-nom vrm-sensible">{c.nom || '—'}</span></span>
                         ))}
                         {n.comptes.length > 6 ? <span className="n-ie-compte">+{n.comptes.length - 6}</span> : null}
                       </span>

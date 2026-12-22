@@ -12,7 +12,8 @@
 //       ligne (`url(${…logo})`, `logoPlateforme(`) ;
 //    U3 une couleur de marque de site (turquoise Vinted, orange Leboncoin, les quatre couleurs d'eBay) ;
 //    U4 une lettre de site dans une tuile (« V », « lbc », « VC » comme `court:` d'une marque) ;
-//    U5 une taille de `MarqueSite` hors de l'échelle 12 · 14 · 16 · 20 · 24 · 32.
+//    U5 une taille de `MarqueSite` hors de l'échelle 12 · 14 · 16 · 20 · 24 · 32 ;
+//    U6 (22 déc.) le site d'un COMPTE sans son vrai logo en couleurs (`forme="badge"`, seule exception de couleur, MarqueSite.jsx).
 //  Exceptions NOMMÉES (chacune sa raison) : le transporteur « Vinted Go » (une autre notion que le site) et le reçu d'achat
 //  imprimé (un document) gardent leur couleur.
 //  `--mutation` : chaque règle est réaffaiblie dans une copie de `src/` (un défaut posé exprès) — l'audit doit rougir.
@@ -60,6 +61,19 @@ function juger(src) {
   const ss = sansCommentaires(lire('SelecteurSites.jsx') || '');
   const lsSel = (ss.match(/export function LogoSite[\s\S]*?\n}/) || [''])[0];
   if (!/<MarqueSite\b/.test(lsSel)) fautes.push({ r: 'U0', f: 'src/SelecteurSites.jsx', quoi: 'LogoSite ne délègue pas à MarqueSite' });
+  // U6 (22 déc., design-final — Julien : « tu prends juste les vrais logos de chaque plateforme ») le site d'un COMPTE se dit par
+  // son VRAI logo, en couleurs : `forme="badge"` (les quatre couleurs officielles, dans MarqueSite.jsx seulement), posé sur
+  // l'avatar de chaque compte (CompteV4 `AvatarCompte`) et à côté du pseudo dans le choix du compte (ChoixCompte).
+  const msS = sansCommentaires(ms || '');
+  const coul = (msS.match(/export const COULEURS_MARQUE = Object\.freeze\(\{([\s\S]*?)\n\}\);/) || ['', ''])[1];
+  for (const [site, hex] of [['vinted', '#007782'], ['leboncoin', '#EC5A13'], ['ebay', '#E53238'], ['vestiaire', '#141414']]) {
+    if (!new RegExp(site + ':[^\n]*' + hex, 'i').test(coul)) fautes.push({ r: 'U6', f: 'src/plateformes/MarqueSite.jsx', quoi: `la couleur officielle de ${site} manque au badge` });
+  }
+  if (!/forme === 'badge' && COULEURS_MARQUE\[site\]/.test(msS)) fautes.push({ r: 'U6', f: 'src/plateformes/MarqueSite.jsx', quoi: 'la forme « badge » n’est pas rendue' });
+  const cv = sansCommentaires(lire('natif/CompteV4.jsx') || '');
+  if (!/className="n-v4-av-site"[^\n]*<MarqueSite site=\{marque\} taille=\{12\} forme="badge"\/>/.test(cv)) fautes.push({ r: 'U6', f: 'src/natif/CompteV4.jsx', quoi: 'l’avatar d’un compte ne porte pas le vrai logo (badge)' });
+  const cc = sansCommentaires(lire('natif/ChoixCompte.jsx') || '');
+  if (!/<LogoSite site=\{choisi\.site\} taille=\{16\} badge\/>/.test(cc)) fautes.push({ r: 'U6', f: 'src/natif/ChoixCompte.jsx', quoi: 'le compte choisi n’a pas le vrai logo à côté de son pseudo' });
   if (fs.existsSync(path.join(src, 'plateformes/Marque.jsx'))) fautes.push({ r: 'U1', f: 'src/plateformes/Marque.jsx', quoi: 'l’ancien dessin de marque existe encore' });
 
   for (const p of fichiers(src)) {
@@ -105,6 +119,9 @@ const MUTATIONS = [
   ['U4', 'natif/Rangee.jsx', (s) => s + "\nconst Y = { vinted: { court: 'V', bg: '#000' } };\n"],
   ['U5', 'natif/Rangee.jsx', (s) => s + '\nconst Z = () => <MarqueSite site="vinted" taille={13}/>;\n'],
   ['U0', 'natif/LogoSite.jsx', () => "export function LogoSite() { return null; }\n"],
+  ['U6', 'natif/CompteV4.jsx', (s) => s.replace('<MarqueSite site={marque} taille={12} forme="badge"/>', '<MarqueSite site={marque} taille={12}/>')],
+  ['U6', 'plateformes/MarqueSite.jsx', (s) => s.replace("fond: '#EC5A13'", "fond: '#3D4B5B'")],
+  ['U6', 'natif/ChoixCompte.jsx', (s) => s.replace('<LogoSite site={choisi.site} taille={16} badge/>', '<LogoSite site={choisi.site} taille={16}/>')],
 ];
 function copie() {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-marque-'));

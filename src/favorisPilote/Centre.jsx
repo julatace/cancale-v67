@@ -95,7 +95,7 @@ function DetailPersonne({ x, maintenant, Icon, coche, onCoche, porte }) {
         <div className="vfc-detail-noms"><p className="vfc-detail-titre">{x.titre || '—'}</p><p className="vfc-detail-sous">{[x.num ? 'N° ' + x.num : '', euros(x.prix)].filter(Boolean).join(' · ')}</p></div>
       </div>
       <Groupe>
-        <Rangee titre={tr('fc.d.qui')} valeur={x.pseudo ? '@' + x.pseudo : '—'} icone={<LogoSite site={x.site} taille={20}/>} attrs={{ 'data-fc-d': 'qui' }}/>
+        <Rangee titre={tr('fc.d.qui')} valeur={x.pseudo ? '@' + x.pseudo : '—'} icone={<LogoSite site={x.site} taille={20} badge/>} attrs={{ 'data-fc-d': 'qui' }}/>
         <Rangee titre={tr('fc.d.quand')} valeur={x.recu ? depuisTexte(x.recu, maintenant) : '—'} icone={<Icon name="heart" size={18}/>} attrs={{ 'data-fc-d': 'quand' }}/>
         <Rangee titre={tr('fc.d.message')} valeur={m.texte} icone={<Icon name="send" size={18}/>} attrs={{ 'data-fc-d': 'message', 'data-fc-ton': m.ton }}/>
         {x.raison ? <Rangee titre={tr('fc.d.pourquoi')} sousTitre={raisonTexte(x.raison)} sousLignes={2} icone={<Icon name="info" size={18}/>} attrs={{ 'data-fc-d': 'raison', 'data-fc-raison': x.raison }}/> : null}

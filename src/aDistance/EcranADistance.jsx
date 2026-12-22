@@ -869,14 +869,14 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
             const aj = { 'data-aj-cle': r.cle, 'data-aj-statut': r.statut, 'data-aj-via': r.via || undefined, 'data-aj-ajoute': r.ajoute ? '1' : '0', 'data-aj-fete': fete ? '1' : '0', 'data-aj-hors-offre': hors ? '1' : '0' };
             const c = r.statut !== 'attente' ? comptes.find((k) => k.site === r.site && k.id === r.id) : null;
             if (!c) {
-              return <Rangee key={r.cle} icone={<LogoSite site={r.site} taille={22} nom={NOMS_SITES[r.site] || 'eBay'}/>} titre={r.nom || r.id || '—'} valeur={etiq} fin="chevron"
+              return <Rangee key={r.cle} icone={<LogoSite site={r.site} taille={20} nom={NOMS_SITES[r.site] || 'eBay'} badge/>} titre={r.nom || r.id || '—'} valeur={etiq} fin="chevron"
                 onClick={() => (r.statut === 'connecte' ? setOuvert({ site: r.site, id: r.id, nom: r.nom, lu: null, luSu: false, aEnvoyer: null }) : setAConnecter(r))} attrs={aj}/>;
             }
             const p = ordinateurPour(ordis.allumes, c.site, c.id);
             const vieux = c.luSu && (!c.lu || maintenant - c.lu > VIEUX_MS);   // pas su ⇒ ni « vieux » ni « jamais relu »
             const nt = c.site === 'vinted' && notes ? notes[c.id] : null;
             const e = etatDe(c.site, c.id);
-            return <Rangee key={r.cle} icone={<LogoSite site={c.site} taille={22} nom={NOMS_SITES[c.site] || 'eBay'}/>} titre={c.nom || c.id}
+            return <Rangee key={r.cle} icone={<LogoSite site={c.site} taille={20} nom={NOMS_SITES[c.site] || 'eBay'} badge/>} titre={c.nom || c.id}
               valeur={etiq} fin="chevron" onClick={() => setOuvert(c)}
               actions={vieux && ['vinted', 'leboncoin'].includes(c.site) ? [{ cle: 'relire', libelle: tr('adist.relire'), onClick: () => envoyer({ geste: 'relire', site: c.site, compte: c.id, args: {} }) }] : null}
               attrs={{ ...aj, 'data-adist-compte': `${c.site}:${c.id}`, 'data-adist-etat-compte': e || '', 'data-adist-vieux': vieux ? '1' : '0', 'data-adist-ouvert': p && p.ouvert ? '1' : '0', 'data-adist-note-rangee': nt ? String(nt.n) : '' }}/>;

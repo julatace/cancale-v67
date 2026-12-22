@@ -117,8 +117,8 @@ export function AvatarCompte({ compte = null, taille = 28, site = true }) {
     <span className="n-v4-av vrm-sensible" style={{ '--v4-av': taille + 'px' }} data-v4-av={url && !ko ? 'photo' : 'initiale'} aria-hidden="true">
       {url && !ko ? (PhotoRendu && SITE_PHOTO_VINTED.test(url)
         ? <PhotoRendu src={url} alt="" loading="lazy" decoding="async" width={taille} height={taille} repli={<b>{initialeDe(c.login)}</b>} onError={() => setKo(true)}/>
-        : <img src={url} alt="" loading="lazy" decoding="async" width={taille} height={taille} referrerPolicy="no-referrer" onError={() => setKo(true)}/>) : petitSansPhoto ? <MarqueSite site={marque} taille={12}/> : <b>{initialeDe(c.login)}</b>}
-      {marque && !petitSansPhoto ? <i className="n-v4-av-site" data-v4-av-site={marque}><MarqueSite site={marque} taille={12}/></i> : null}
+        : <img src={url} alt="" loading="lazy" decoding="async" width={taille} height={taille} referrerPolicy="no-referrer" onError={() => setKo(true)}/>) : petitSansPhoto ? <MarqueSite site={marque} taille={14} forme="badge"/> : <b>{initialeDe(c.login)}</b>}
+      {marque && !petitSansPhoto ? <i className="n-v4-av-site" data-v4-av-site={marque}><MarqueSite site={marque} taille={12} forme="badge"/></i> : null}
     </span>
   );
 }

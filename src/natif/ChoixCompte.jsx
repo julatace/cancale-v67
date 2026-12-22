@@ -54,7 +54,7 @@ export function ListeChoixCompte({ comptes = [], nonRelies = [], valeur = '', on
           attrs={{ 'aria-pressed': v === '' ? 'true' : 'false', 'data-cc-choix': 'tous', 'data-ui-compte-choix': 'tous', ...(attrsTous || {}) }}/>
       </Groupe> : null}
       {vu.groupes.map((g) => (
-        <Groupe key={g.site} titre={<span className="n-cc-site"><LogoSite site={g.site} taille={16}/>{nomSite(g.site)}</span>} attrs={{ 'data-cc-groupe': g.site, 'data-cc-n': String(g.comptes.length) }}>
+        <Groupe key={g.site} titre={<span className="n-cc-site"><LogoSite site={g.site} taille={16} badge/>{nomSite(g.site)}</span>} attrs={{ 'data-cc-groupe': g.site, 'data-cc-n': String(g.comptes.length) }}>
           {g.comptes.map((c) => {
             const oui = c.valeur === v;
             const ke = c.site === 'vinted' ? etiquetteKopsSeulDe({ id: c.id, nom: c.titre }) : null, ks = ke ? ke.via : null;   // l'étiquette dit ce qui a été CAPTÉ
@@ -95,7 +95,7 @@ export function ChoixCompte({ comptes = [], nonRelies = [], valeur = '', onChang
     <>
       <button type="button" className={'vrm-ui-menu-compte sb-touche n-cc-bouton n-contour' + (className ? ' ' + className : '')} aria-haspopup="dialog" aria-expanded={ouvert}
         aria-label={tr('listes.choisirCompte', { nom })} data-ui-menu-compte={v || 'tous'} data-cc-bouton={v || 'tous'} onClick={() => setOuvert(true)} {...attrs}>
-        {court ? <Personne/> : null}{choisi ? <LogoSite site={choisi.site} taille={16}/> : null}<span translate={choisi || adr ? 'no' : undefined}>{nomVu}</span><Chevron/>
+        {court ? <Personne/> : null}{choisi ? <LogoSite site={choisi.site} taille={16} badge/> : null}<span translate={choisi || adr ? 'no' : undefined}>{nomVu}</span><Chevron/>
       </button>
       <Feuille ouverte={ouvert} onFermer={() => setOuvert(false)} titre={titre || tr('cc.titre')} detente={ordinateur ? 'auto' : 'pleine'}
         attrs={{ 'data-ui-menu-compte-feuille': '', 'data-cc-feuille': '', ...(attrsFeuille || {}) }}>

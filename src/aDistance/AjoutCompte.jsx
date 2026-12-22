@@ -215,7 +215,7 @@ export function FeuilleConnecter({ compte, propositions = [], onFermer, onRetire
           <AnimConnecter site={c.site} nom={c.nom}/>
           {c.aConfirmer && propositions.length ? (
             <Groupe titre={tr('aj.co.lequel')} attrs={{ 'data-aj-propositions': String(propositions.length) }}>
-              {propositions.map((p) => <Rangee key={p.cle} icone={<LogoSite site={p.site} taille={22} nom={NOMS[p.site]}/>} titre={p.nom || p.id} valeur={tr('aj.co.cestlui')} fin="chevron"
+              {propositions.map((p) => <Rangee key={p.cle} icone={<LogoSite site={p.site} taille={20} nom={NOMS[p.site]} badge/>} titre={p.nom || p.id} valeur={tr('aj.co.cestlui')} fin="chevron"
                 onClick={() => onConfirmer(c, p)} attrs={{ 'data-aj-proposition': p.cle }}/>)}
             </Groupe>
           ) : null}

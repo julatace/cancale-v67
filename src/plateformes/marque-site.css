@@ -98,3 +98,19 @@
 @layer vrm-natif {
   .n-fsc-plusieurs { margin: 2px 0 8px; padding: 0; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--n-v3-gris, var(--n-encre-2)); }
 }
+
+/* (22 déc., design-final — Julien : « tu prends juste les vrais logos de chaque plateforme ») LE BADGE D'UN COMPTE : la marque dans
+   ses couleurs officielles (posées en ligne par MarqueSite.jsx `COULEURS_MARQUE`), un petit carré net de 12 à 20 px. Exception
+   nommée à « aucune couleur » (CLAUDE.md §7) : identifier le site d'un compte, rien d'autre. Un liseré fin le détache du fond
+   (eBay sur blanc, Vestiaire noir sur la nuit). */
+@layer vrm-natif {
+  html:root:root body .vrm-marque-site.vrm-marque-site[data-ms-forme="badge"] { display: inline-flex !important; align-items: center !important; justify-content: center !important;
+    flex: 0 0 auto !important; overflow: hidden !important; box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .14) !important; vertical-align: middle; }
+  html:root:root body .vrm-marque-site[data-ms-forme="badge"] .vrm-ms-dessin { display: block !important; }
+  html[data-theme="dark"] body .vrm-marque-site.vrm-marque-site[data-ms-forme="badge"] { box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .22) !important; }
+  /* Sur l'avatar d'un compte : le badge EST la pastille (plus de pastille grise autour), détaché par l'anneau du fond. */
+  html:root:root body .n-v4-av .n-v4-av-site.n-v4-av-site[data-v4-av-site]:has(> [data-ms-forme="badge"]),
+  html:root:root body .rpg-avatar .rpg-avatar-site.rpg-avatar-site[data-rpg-site]:has(> [data-ms-forme="badge"]) {
+    padding: 0 !important; background: transparent !important; border-radius: 4px !important; right: -4px !important; bottom: -4px !important;
+    box-shadow: 0 0 0 2px var(--n-v3-fond, var(--n-fond, #fff)) !important; }
+}

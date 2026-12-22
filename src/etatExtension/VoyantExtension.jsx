@@ -151,7 +151,7 @@ function CompteVoyant({ c, detail, maintenant, Icon, onMaj, rf = null }) {
         <div className="n-voyant-tete">
           <span className="n-voyant-av is-grand" data-voyant-diode={DIODE[c.etat]} aria-hidden="true"><AvatarCompte compte={{ uid: c.id, login: c.nom, site: c.site }} taille={40}/><span className="n-voyant-diode"/></span>
           <span className="n-voyant-tete-t">
-            <span className="n-voyant-nom vrm-sensible"><LogoSite site={c.site} taille={14} nom={SITES[c.site]}/> {c.nom}</span>
+            <span className="n-voyant-nom vrm-sensible"><LogoSite site={c.site} taille={14} nom={SITES[c.site]} badge/> {c.nom}</span>
             <span className="n-voyant-etat" data-voyant-diode={DIODE[c.etat]}>{etat}</span>
             <span className="n-voyant-lu">{lu}</span>
             {phraseRf ? <span className="n-voyant-lu" data-voyant-relecture={rf.code || 'ok'}>{phraseRf}</span> : null}

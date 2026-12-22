@@ -80,7 +80,7 @@ export default function EtatComptes({ lignes = [], masques = new Set(), horsTota
     const touche = c.geste && (c.plateforme === 'ebay' ? !!onEbay : !!PAGE_RELIRE[c.plateforme]) && ici;
     const contenu = (
       <>
-        <span className="vrm-ec-logo" aria-hidden="true"><LogoSite site={c.plateforme} taille={20}/></span>
+        <span className="vrm-ec-logo" aria-hidden="true"><LogoSite site={c.plateforme} taille={20} badge/></span>
         <span className="vrm-ec-textes">
           <span className="vrm-ec-ligne1">
             <b className="vrm-ec-nom vrm-sensible">{c.nom}</b>
