@@ -99,6 +99,8 @@ global.fetch = async (url, o = {}) => {
     return rep({ errors: [{ message: 'non servi ' + u.pathname }] }, 500);
   }
   if (u.pathname === '/auth/v1/user') return rep({ id: V1, email: 'v@exemple.test' });
+  // (22 déc.) `vrm_acces` dans SA vraie forme (un objet) : le propriétaire de l'installation (eBay ne s'ouvre qu'à lui, lancement Vinted seul).
+  if (u.pathname === '/rest/v1/rpc/vrm_acces') return rep({ proprietaire: true, obligatoire: false });
   if (u.pathname.startsWith('/rest/v1/rpc/')) return rep(true);
   if (u.pathname !== '/rest/v1/app_data') return rep([], 200);
   const sp = u.searchParams;
