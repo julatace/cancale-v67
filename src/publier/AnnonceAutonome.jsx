@@ -122,3 +122,19 @@ export function PretAPublier({ resume = [], question = null, onModifier, onRepon
       {onModifier ? <Bouton variante="teinte" icone={<Glyphe nom="pencil" taille={18}/>} onClick={() => { onModifier(); return ''; }} attrs={{ 'data-na-modifier': '' }}>{tr('na.pret.modifier')}</Bouton> : null}
     </div>);
 }
+
+// (22 déc., coût — Julien) LA 2e REQUÊTE de l'IA en ligne, et elle seule : montrée seulement si un champ obligatoire est resté
+// vide après la requête unique ; lancée seulement par SON toucher, une fois (src/iaEnLigne.js `completer`, même génération).
+// `etat` : 'pret' | 'encours' | 'rien' ; `manquants` : les clés des champs (catégorie, marque, taille, état).
+export function CompleterIA({ etat = 'pret', manquants = [], onCompleter }) {
+  if (!manquants.length && etat !== 'rien') return null;
+  const noms = manquants.map((k) => tr('atvp.champ.' + k)).join(', ');
+  return (
+    <div className="na-carte na-completer" data-na-completer={etat} data-na-manquants={manquants.join(',')}>
+      <p className="na-prop-tete"><Glyphe nom="info" taille={14}/><span>{etat === 'rien' ? tr('na.completer.rien') : tr('na.completer.manque', { champs: noms })}</span></p>
+      {etat !== 'rien' && onCompleter ? <Bouton variante="teinte" icone={<Glyphe nom="spark" taille={18}/>} onClick={() => { if (etat === 'pret') onCompleter(); return ''; }}
+        attrs={{ 'data-na-completer-bouton': '', 'aria-busy': etat === 'encours' ? 'true' : undefined, disabled: etat === 'encours' ? true : undefined }}>
+        {etat === 'encours' ? tr('na.completer.encours') : tr('na.completer.bouton')}</Bouton> : null}
+      <Pourquoi>{tr('na.completer.pourquoi')}</Pourquoi>
+    </div>);
+}

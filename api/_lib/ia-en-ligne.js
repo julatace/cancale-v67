@@ -233,7 +233,7 @@ export async function routeIaEnLigne(req, res, corps, deps) {
   const pris = await deps.rpc('vrm_ia_prendre', {
     p_owner: u.id, p_sorte: d.sorte, p_periode: periode, p_article: article, p_generation: generation,
     p_total: total, p_budget_micro: droits.budgetCentimes * 10000, p_gen_par_credit: IA_GENERATIONS_PAR_CREDIT,
-    p_demandes_max: IA_DEMANDES_PAR_GENERATION[d.sorte], p_debit_minute: IA_DEMANDES_PAR_MINUTE,
+    p_demandes_max: IA_DEMANDES_PAR_GENERATION[d.consigne] || IA_DEMANDES_PAR_GENERATION[d.sorte], p_debit_minute: IA_DEMANDES_PAR_MINUTE,
     p_minute: new Date(maintenant).toISOString().slice(0, 16), p_cout_micro: reserve,
     p_plafond_global_micro: IA_PLAFOND_GLOBAL_CENTIMES * 10000,
   });

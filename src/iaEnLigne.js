@@ -227,5 +227,29 @@ export async function genererAnnonce({ article, images = [], texte = '', catalog
   catch (_) { return { ok: false, raison: (refus && refus.raison) || 'pas-su' }; }
   let o = null; try { const a = sortie.indexOf('{'), b = sortie.lastIndexOf('}'); o = a >= 0 && b > a ? JSON.parse(sortie.slice(a, b + 1)) : null; } catch (_) { o = null; }
   const annonce = validerAnnonce(o, catalogue, { nPhotos: n });
-  return annonce ? { ok: true, annonce } : { ok: false, raison: 'forme' };
+  if (!annonce) return { ok: false, raison: 'forme' };
+  // (22 déc., coût) LA 2e REQUÊTE, et elle seule : sur la MÊME génération (aucun crédit de plus, le serveur en refuse une 3e),
+  // seulement si un champ obligatoire est resté vide, et seulement quand IL la demande (`completer()`, appelée par SON toucher).
+  // Elle ne demande QUE les champs manquants, sans photo renvoyée si le texte suffit : les photos repartent (le modèle doit voir).
+  const manquants = champsManquants(annonce);
+  let utilisee = false;
+  const completer = async ({ dejaLa = {} } = {}) => {
+    const reste = champsManquants({ ...annonce, ...Object.fromEntries(Object.entries(dejaLa || {}).filter(([, x]) => String(x || '').trim())) });
+    if (utilisee || !reste.length) return null;
+    utilisee = true;
+    const complet = schemaAnnonce(catalogue, n);
+    const schema = { type: 'object', properties: Object.fromEntries(reste.map((k) => [k, complet.properties[k]])), required: reste };
+    let s2;
+    try { s2 = await s.prompt([{ role: 'user', content: [{ type: 'text', value: 'Champs manquants : ' + reste.join(', ') }, ...choisies.map((b) => ({ type: 'image', value: b }))] }], { responseConstraint: schema }); }
+    catch (_) { return null; }
+    let o2 = null; try { const a = s2.indexOf('{'), b = s2.lastIndexOf('}'); o2 = a >= 0 && b > a ? JSON.parse(s2.slice(a, b + 1)) : null; } catch (_) { o2 = null; }
+    const v2 = validerAnnonce(o2 ? { ...o2, titre: '', description: '', motsCles: [] } : null, catalogue, { nPhotos: n });
+    if (!v2) return null;
+    const out = {}; for (const k of reste) if (v2[k]) out[k] = v2[k];
+    return out;
+  };
+  return { ok: true, annonce, manquants, completer };
 }
+// Les champs SANS lesquels Vinted refuse l'annonce : vides après la 1re requête ⇒ la 2e peut être proposée (jamais lancée seule).
+export const CHAMPS_OBLIGATOIRES_EN_LIGNE = Object.freeze(['categorie', 'marque', 'taille', 'etat']);
+export function champsManquants(a) { return CHAMPS_OBLIGATOIRES_EN_LIGNE.filter((k) => !String((a && a[k]) || '').trim()); }

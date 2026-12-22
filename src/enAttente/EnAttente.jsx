@@ -40,7 +40,7 @@ import PublierMain from '../publier/PublierMain.jsx';
 import FinPublication from '../publier/FinPublication.jsx';   // (22 déc.) « dès que mon ordinateur est connecté », programmer, à la main
 import { numerosVendus, ventesPourPrix } from '../publier/annonceLecture.js';
 import SuggestionChrome from '../publier/SuggestionChrome.jsx';
-import { BoutonDictee, CarteDefauts, PrixPropose, PretAPublier } from '../publier/AnnonceAutonome.jsx';   // (22 déc.) l'annonce autonome
+import { BoutonDictee, CarteDefauts, PrixPropose, PretAPublier, CompleterIA } from '../publier/AnnonceAutonome.jsx';   // (22 déc.) l'annonce autonome
 import { lireDictee, poserDictee } from '../publier/dictee.js';
 import { deciderDefaut, incoherenceEtat, defautsEnAttente, phrasesGardees } from '../publier/defauts.js';
 import { planAnnonce, vueApresAnalyse } from '../publier/autonomie.js';
@@ -441,6 +441,9 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const AN0 = { etat: 'avant', mode: 'regles', trouves: [], montres: 0, bilan: null, dit: '', progres: null };
   const [an, setAn] = React.useState(AN0);
   const refAn = React.useRef(0);
+  // (22 déc., coût) LA 2e requête de l'IA en ligne (src/iaEnLigne.js `completer`) : gardée ici, lancée seulement par SON toucher.
+  const refCompleter = React.useRef(null);
+  const [compl, setCompl] = React.useState(null);
   const refDefile = React.useRef(null);
   // (29 nov., en-attente-2) « Où le publier ? » : un compte Vinted, ou Leboncoin / Vestiaire / eBay — rien = pas encore choisi.
   // La proposition « C'est celle-ci ? » ne regarde alors que CE compte / CE site (src/enAttente.js `candidatsEnAttente`).
@@ -576,7 +579,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     try { const MI = await import('../publier/moteurIA.js'); const memo = M.load(CLE_SUGGESTION_CHROME, null);
       if (MI.phraseSansIA({ moteur: mo.moteur, abonne: mo.abonne, memo }) === 'dire') { dit = tr('na.ia.absente'); M.save(CLE_SUGGESTION_CHROME, MI.noterPhraseDite(memo)); } } catch (_) {}
     if (id !== refAn.current) return;
-    setAn({ ...AN0, etat: 'encours', mode, dit, moteur: mo.moteur });
+    setAn({ ...AN0, etat: 'encours', mode, dit, moteur: mo.moteur }); refCompleter.current = null; setCompl(null);
     const t0 = Date.now();
     try { await traiter(); } catch (_) {}
     const couv = refPhotos.current.find((p) => p.img);
@@ -593,7 +596,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         const blobs = []; for (const ph of refPhotos.current.filter((p) => p.img)) { try { blobs.push(await (await fetch(ph.img)).blob()); } catch (_) {} }
         const r = await AE.annonceEnLigneIci({ images: blobs, texte: [refV.current.marque, refV.current.taille, refV.current.etat].filter(Boolean).join(', '), numero: refV.current && refV.current.numero, feuilles,
           marquesSiennes: fiches.map((f) => f && f.marque).filter(Boolean), entetes: MI.entetesSession });
-        if (r) { ia = r.ia; descEnLigne = r.descriptionIA; } else dit = tr('na.ia.pasLu');
+        if (r) { ia = r.ia; descEnLigne = r.descriptionIA; refCompleter.current = r.completer; } else dit = tr('na.ia.pasLu');
       } catch (_) { dit = tr('na.ia.pasLu'); }
     } else if (mode === 'ia') {
       try { const m = await import('../atelier/iaFiche.js'); const blob = couv ? await (await fetch(couv.img)).blob() : null;
@@ -661,6 +664,9 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       setAn((o) => ({ ...o, montres: k + 1 }));
     }
     setAn((o) => ({ ...o, etat: 'fini', bilan: { remplis: poses.length, verifier: poses.filter((x) => !x.sur).length }, dit }));
+    // (22 déc., coût) Un champ obligatoire encore vide après la requête unique ⇒ « Compléter avec l'IA » est PROPOSÉ (jamais lancé seul).
+    { const manque = ['categorie', 'marque', 'taille', 'etat'].filter((k) => !String(refV.current[k] || '').trim());
+      setCompl(refCompleter.current && manque.length ? { etat: 'pret', manquants: manque } : null); }
     // (22 déc.) La vue : la 1re fois, le pas à pas complet ; ensuite « Prêt à publier » (ou LA question) directement.
     const memoAcc = M.load(CLE_ACCOMPAGNEMENT, null);
     const vue = plan ? vueApresAnalyse({ plan, premiereFois: premiereFoisAcc(memoAcc) }) : 'pas-a-pas';
@@ -684,6 +690,20 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       const question = o.question && o.question.type === 'defaut' ? (defautsEnAttente(defauts)[0] ? { type: 'defaut', defaut: defautsEnAttente(defauts)[0] } : null) : o.question;
       return { ...o, defauts, question };
     });
+  };
+  // SON toucher sur « Compléter avec l'IA » : la 2e requête, une fois ; une valeur n'est posée que dans un champ encore VIDE,
+  // marquée « à vérifier » (jamais une saisie écrasée).
+  const completerIA = async () => {
+    const f = refCompleter.current; if (!f) return; const id = refAn.current;
+    setCompl((o) => (o ? { ...o, etat: 'encours' } : o));
+    let out = null; try { out = await f({ dejaLa: { ...refV.current } }); } catch (_) { out = null; }
+    if (id !== refAn.current) return;
+    refCompleter.current = null;
+    const poses = {}; for (const [k, x] of Object.entries(out || {})) if (x && !String(refV.current[k] || '').trim()) poses[k] = x;
+    if (Object.keys(poses).length) { refV.current = { ...refV.current, ...poses }; setV((o) => { const n = { ...o }; for (const [k, x] of Object.entries(poses)) if (!String(n[k] || '').trim()) n[k] = x; return n; });
+      setMarques((o) => { const n = { ...o }; for (const k of Object.keys(poses)) n[k] = 'verifier'; return n; }); }
+    const reste = ['categorie', 'marque', 'taille', 'etat'].filter((k) => !String(refV.current[k] || '').trim());
+    setCompl(reste.length ? { etat: 'rien', manquants: reste } : null);
   };
   const repondre1 = (champ, x) => { refV.current = { ...refV.current, [champ]: x }; setV((o) => ({ ...o, [champ]: x })); setMarques((o) => ({ ...o, [champ]: 'sur' })); setAuto((o) => ({ ...o, question: null })); };
   const allerA = (e) => { setEtape(e); setRaison(''); try { const d = refDefile.current && refDefile.current.closest('.n-feuille-corps'); if (d) d.scrollTop = 0; } catch (_) {} };
@@ -953,6 +973,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         onEditer={() => { const x = proposeDe(etape); setEdite((o) => ({ ...o, [etape]: true })); if (x && !String(v[etape] || '').trim()) setV((o) => ({ ...o, [etape]: x })); }}
         onChange={(x) => poserChamp(etape, x)}/> : null}
       {etape === 'details' ? (<>
+        {compl ? <CompleterIA etat={compl.etat} manquants={compl.manquants} onCompleter={completerIA}/> : null}
         <ChampsDetails M={M} v={v} poser={poserChamp} poserPlusieurs={poserPlusieurs} marques={marques} vu={vu} actif={ouverte} marqueAConfirmer={marqueAC}/>
       </>) : null}
       {etape === 'prix' ? <><PrixPropose p={prixProp} tape={!!String(v.prix || '').trim()} onPrendre={(x) => { poserChamp('prix', String(x)); setMarques((o) => ({ ...o, prix: 'sur' })); }}/><ChampsPrix v={v} poser={poserChamp} marques={marques} vu={vu} propose={null}/></> : null}
@@ -962,6 +983,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
             onRepondre={repondre1} onEtiquette={() => { allerA('photos'); prendre(); }}
             resume={[['titre', tr('na.etape.titre')], ['marque', tr('atvp.champ.marque')], ['taille', tr('atvp.champ.taille')], ['etat', tr('atvp.champ.etat')], ['categorie', tr('atvp.champ.categorie')]].map(([k, l]) => ({ cle: k, libelle: l, valeur: v[k] }))
               .concat(String(v.prix || '').trim() ? [{ cle: 'prix', libelle: tr('na.champ.prix'), valeur: v.prix + ' €' + (marques.prix === 'sur' && prixProp && String(prixProp.prix) === String(v.prix) ? ' · ' + tr('na.prix.proposeCourt') : '') }] : [])}/>
+          {compl ? <CompleterIA etat={compl.etat} manquants={compl.manquants} onCompleter={completerIA}/> : null}
           <CarteDefauts defauts={auto.defauts} photos={photos.map((p) => p.apercu || p.img)} onDecider={deciderUnDefaut} incoherence={incoherenceEtat(v.etat, auto.defauts, '')}/>
           {prixProp ? <PrixPropose p={prixProp} tape/> : null}
           <BoutonDictee onTexte={dicter}/>

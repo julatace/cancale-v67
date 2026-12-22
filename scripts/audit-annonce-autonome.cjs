@@ -40,8 +40,9 @@ const MUTATIONS = {
   'dictee-contre-etiquette': ['src/publier/dictee.js', "    if (k === 'marque' && question) continue;", ''],
   'dictee-defaut-oublie': ['src/publier/dictee.js', "if (b && phraseDeDefaut(b)) out.defauts.push(", "if (false) out.defauts.push("],
   'langue-site-defaut': ['src/publier/langueAnnonce.js', '  if (reglage !== true) return lv;', ''],
+  'en-ligne-completer-seul': ['src/iaEnLigne.js', '    if (utilisee || !reste.length) return null;', '    if (!reste.length) return null;'],
   'en-ligne-photos': ['src/iaEnLigne.js', 'export const PHOTOS_EN_LIGNE = 4;', 'export const PHOTOS_EN_LIGNE = 8;'],
-  'en-ligne-plafond': ['api/_lib/plan-regle.js', 'annonce: 2, reponse: 4', 'annonce: 8, reponse: 4'],
+  'en-ligne-plafond': ['api/_lib/plan-regle.js', 'annonce: 2, categorie: 6, reponse: 4', 'annonce: 8, categorie: 6, reponse: 4'],
   'guide-flou': ['src/publier/guidePhoto.js', "    if (mesure.nettete < SEUILS_GUIDE.flou) return 'na.guide.flou';", ''],
   'guide-pas-su': ['src/publier/guidePhoto.js', "  if (n >= 2 && ensemble.etiquetteLue === false) return 'na.guide.etiquette';", "  if (n >= 2 && !ensemble.etiquetteLue) return 'na.guide.etiquette';"],
 };
@@ -183,6 +184,17 @@ async function lancer(B) {
   dit(ae && ae.annonce.marque === 'Carhartt' && ae.annonce.etat === 'Bon état' && ae.annonce.taille === 'M' && ae.annonce.categorie === 'Hommes > Vêtements > Vestes', 'H tous les champs rendus et vérifiés par les règles (catégorie, marque, taille, état)', ae && ae.annonce);
   dit(ae && !/tache|voir photos/i.test(ae.annonce.description) && ae.annonce.defautsVus.length === 1 && ae.annonce.defautsVus[0].statut === 'propose', 'H défaut : retiré du texte, proposé seulement s’il est net et sur sa photo', ae && ae.annonce);
   dit(PR.IA_DEMANDES_PAR_GENERATION.annonce === 2, 'H le serveur : 2 demandes au plus par annonce (une, plus une sur SA demande)');
+  // La 2e requête : seulement un champ obligatoire vide, seulement sur SON toucher, une fois, la MÊME génération, les champs manquants seuls.
+  const req2 = []; let tour = 0;
+  const fetcher2 = async (u, init) => { const c = JSON.parse(init.body); req2.push(c); tour++;
+    return { json: async () => ({ ok: true, texte: JSON.stringify(tour === 1 ? { titre: 'x', description: '', motsCles: [], categorie: 'Hommes > Vêtements > Vestes', marque: '', taille: 'M', etat: '', couleurs: [], matiere: '', defautsVus: [] } : { marque: 'Carhartt', etat: 'Bon état', categorie: 'Autre' }) }) }; };
+  const ae2 = await AE.annonceEnLigneIci({ images: ['a', 'b'], numero: '125', feuilles: [{ chemin: 'Hommes > Vêtements > Vestes' }], marquesSiennes: ['Carhartt'], fetcher: fetcher2 });
+  const seule = req2.length;
+  const comp = ae2 && ae2.completer ? await ae2.completer({ dejaLa: { etat: 'Très bon état' } }) : null;
+  const encore = ae2 && ae2.completer ? await ae2.completer({}) : 'x';
+  dit(seule === 1 && ae2 && ae2.manquants.join(',') === 'marque,etat', 'H un champ obligatoire vide ⇒ rien n’est relancé seul, les manquants sont dits', { seule, m: ae2 && ae2.manquants });
+  dit(req2.length === 2 && req2[1].generation === req2[0].generation && Object.keys(req2[1].schema.properties).join(',') === 'marque' && comp && comp.marque === 'Carhartt' && !('categorie' in comp) && encore === null,
+    'H la 2e requête (SON toucher) : même génération, seulement le champ encore vide, validée par les règles, jamais une 3e', { comp, schema: req2[1] && req2[1].schema });
   const ea = lire('src/enAttente/EnAttente.jsx'), an = lire('src/serie/analyse.js');
   dit(/mo\.moteur === 'en-ligne'[\s\S]{0,900}annonceEnLigneIci/.test(ea) && /mo0\.moteur === 'en-ligne'[\s\S]{0,900}annonceEnLigneIci/.test(an), 'H Nouvel article et la série : l’IA en ligne passe par la requête unique');
   return res;

@@ -29,5 +29,7 @@ export async function annonceEnLigneIci({ images = [], texte = '', numero = null
   const r = await genererAnnonce({ article: identiteArticle({ numero }), images, texte, catalogue, fetcher, entetes });
   if (!r || !r.ok) return null;
   const a = r.annonce;
-  return { ia: ficheDeAnnonce(a), descriptionIA: a.description ? { texte: a.description, par: 'ia', motsCles: a.motsCles || null } : null, motsIA: a.motsCles || null, annonce: a };
+  // `manquants` : les champs obligatoires restés vides ; `completer({ dejaLa })` : LA 2e requête, sur SON toucher seulement.
+  return { ia: ficheDeAnnonce(a), descriptionIA: a.description ? { texte: a.description, par: 'ia', motsCles: a.motsCles || null } : null, motsIA: a.motsCles || null, annonce: a,
+    manquants: r.manquants || [], completer: typeof r.completer === 'function' ? r.completer : null };
 }
