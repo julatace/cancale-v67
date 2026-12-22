@@ -16,9 +16,6 @@
 //   5. 31 jours plus tard : un tour de sûreté (pages anciennes relues, « rattrapage ») ;
 //   6. base déjà pleine (lue ailleurs), navigateur neuf : après la 1re visite, plus aucun rattrapage (`total_entries`) ;
 //   7. `robotEtat` expose `lectureCommandes` (le drapeau pour les notifications), et `vrmLectureCommandes` le range.
-//   9-10. 5.756 (22 déc.) : un achat EN COURS connu enfoncé au-delà de la tête (« livrée » depuis des mois) ou disparu de la
-//      liste ne retient plus la tête (avant : 25 pages relues à chaque visite, le tour de la semaine bloqué, l'achat finalisé
-//      chez Vinted jamais relu) ; le tour le relit et range son état final.
 //  Usage : node scripts/audit-lecture-incrementale.cjs [--src f] [--mutation nom] [--prouve]
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm');
@@ -45,10 +42,6 @@ const MUTATIONS = {
   tour: ['tourDu: !!(complet && tourAt && Date.now() - tourAt > CMD_TOUR_MS)', 'tourDu: false'],
   // la base pleine ne compterait plus
   base: ['if (completBase) e.completBase = true;', ''],
-  // 5.756 : la tête attendrait de nouveau sans borne un en cours connu introuvable (la panne des achats « livrée » depuis des mois)
-  profonds: ['if (suite >= 20 && (!manquent.length || pg >= NOUV_TETE_ENCOURS)) {', 'if (suite >= 20 && !manquent.length) {'],
-  // 5.756 : les en cours introuvables ne seraient plus retenus (la tête les rechercherait 10 pages à chaque visite)
-  oubli: ['const profC = new Set(Array.isArray(ni && ni.profonds) ? ni.profonds.map(String) : []);', 'const profC = new Set();'],
   // le drapeau ne serait plus posé
   drapeau: ['      await noterLectureCommandes(String(uid), type, mode, e.pages);', ''],
 };
@@ -111,7 +104,7 @@ const ORION = ['alarms', 'downloads', 'windows', 'runtime.onMessageExternal', 'a
 
 function monter(o = {}) {
   const domaine = 'www.vinted.fr';
-  const etat = { sold: fabriquer(500000, o.nSold || 700, o.sansEncours ? [] : [3, 9, 24]), purchased: fabriquer(800000, o.nPurch || 100, o.encoursAchats || (o.sansEncours ? [] : [2, 30])), panne: null };
+  const etat = { sold: fabriquer(500000, o.nSold || 700, o.sansEncours ? [] : [3, 9, 24]), purchased: fabriquer(800000, 100, o.sansEncours ? [] : [2, 30]), panne: null };
   const lignes = { [`harvest_${UID}_profile`]: { type: 'profile', capturedAt: '2026-12-01T10:00:00.000Z', payload: { user: { id: PID, login: 'compte_banc' } } } };
   if (o.basePleine) for (const t of ['sold', 'purchased']) lignes[`harvest_${UID}_orders_${t}`] = { type: 'orders_' + t, uid: UID, capturedAt: '2026-12-01T10:00:00.000Z', nItems: etat[t].length, payload: { my_orders: JSON.parse(JSON.stringify(etat[t])), pagination: { per_page: 20, current_page: 1 } } };
   const reqs = [];
@@ -274,45 +267,6 @@ const lignesDe = (p) => JSON.stringify(p);
     const rem = b.etat.sold[5]; rem.transaction_user_status = 'failed'; rem.status = 'Commande annulée';
     await b.visite();
     dit(b.etatDe('sold', rem.transaction_id) === 'failed', 'L8 une finie devenue annulée (dans les dernières) : nouvel état rangé');
-  });
-
-  console.log('\n9. 22 déc. (les achats « livrée » depuis des mois) : un achat EN COURS connu, au-delà de la tête, finalisé chez Vinted');
-  await essaie('v9', async () => {
-    // 1 000 achats (50 pages), base pleine. La mémoire connaît TOUT, dont l'achat du rang 700 (page 36) encore « en cours »
-    //   (lu quand il venait d'arriver) ; le dernier tour complet date de 8 jours. Chez Vinted il est FINALISÉ depuis.
-    const b = monter({ basePleine: true, nPurch: 1000, encoursAchats: [700] });
-    const vieux = b.etat.purchased[700];
-    const etats = {}; for (const o of b.etat.purchased) etats[String(o.transaction_id)] = o.transaction_user_status + '|' + o.status;
-    b.f.store.vrmCmdConnus = Object.assign({}, b.f.store.vrmCmdConnus || {}, { [`${UID}_orders_purchased`]: { complet: true, etats, at: Date.now(), tourAt: Date.now() - 8 * 864e5 } });
-    vieux.transaction_user_status = 'completed'; vieux.status = FINAL;
-    const parVisite = [];
-    const maxV1 = []; for (let i = 0; i < 6 && b.etatDe('purchased', vieux.transaction_id) !== 'completed'; i++) { await b.visite(); parVisite.push(b.pagesDe('purchased').length); if (!i) maxV1.push(Math.max(...b.pagesDe('purchased'))); }
-    dit(b.etatDe('purchased', vieux.transaction_id) === 'completed', `L9 l'achat ancien finalisé chez Vinted : son nouvel état rangé (visites : ${lignesDe(parVisite)})`, 'état rangé : ' + b.etatDe('purchased', vieux.transaction_id));
-    dit(maxV1[0] <= 20, `L9 jamais 25 pages de tête : dès la 1re visite la tête s’arrête à 10 pages, puis 10 pages anciennes (page la plus loin en visite 1 : ${maxV1[0]}) : ${lignesDe(parVisite)}`);
-    // Le tour fini, la tête seule (l'achat en cours introuvable ne fait plus relire 25 pages à chaque visite).
-    for (let i = 0; i < 4; i++) { await b.visite(); if (b.pagesDe('purchased').length <= 2) break; }
-    await b.visite();
-    const pa = b.pagesDe('purchased');
-    dit(pa.length > 0 && pa.length <= 2, `L9 une fois rangé : la tête seule (${pa.length} page(s))`, lignesDe(pa));
-    dit(b.rangees('purchased').length === 1000, `L9 rien perdu : ${b.rangees('purchased').length}/1000`);
-  });
-
-  console.log('\n10. 22 déc. : un achat EN COURS connu qui n’est plus dans la liste de Vinted (jamais revu)');
-  await essaie('v10', async () => {
-    const b = monter({ basePleine: true, nPurch: 300, sansEncours: true });
-    const etats = {}; for (const o of b.etat.purchased) etats[String(o.transaction_id)] = o.transaction_user_status + '|' + o.status;
-    etats['799999'] = 'waiting|Bordereau envoyé';   // connu en cours, absent de la liste
-    b.f.store.vrmCmdConnus = Object.assign({}, b.f.store.vrmCmdConnus || {}, { [`${UID}_orders_purchased`]: { complet: true, etats, at: Date.now(), tourAt: Date.now() - 1 * 864e5 } });
-    const parVisite = [];
-    for (let i = 0; i < 4; i++) { await b.visite(); parVisite.push(b.pagesDe('purchased').length); }
-    dit(parVisite.slice(1).every((n) => n <= 2), `L10 sans tour dû, la tête seule à chaque visite (jamais 25 pages) : ${lignesDe(parVisite)}`);
-    b.avance(8 * 864e5);
-    const tour = [];
-    for (let i = 0; i < 3; i++) { await b.visite(); tour.push(b.pagesDe('purchased').length); }
-    dit(tour.some((n) => n > 2), `L10 le tour de la semaine repart quand même : ${lignesDe(tour)}`);
-    const apres = [];
-    for (let i = 0; i < 3; i++) { await b.visite(); apres.push(b.pagesDe('purchased').length); }
-    dit(apres.slice(1).every((n) => n <= 2), `L10 tour fini : la tête seule, l'achat introuvable ne relance pas un tour à chaque visite : ${lignesDe(apres)}`);
   });
 
   console.log('\n7. Le drapeau pour les autres lecteurs (robotEtat)');

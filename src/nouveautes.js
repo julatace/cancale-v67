@@ -41,10 +41,11 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
-  // (21 déc., premier lancement) Un nouveau n'est jamais perdu : compte, offre, extension, Vinted en direct ; et libérer une place.
-  { id: 'places-liberer', date: '2026-12-21', titre: 'Libère la place d’un compte Vinted', phrase: 'Change de compte : la place resservira 7 jours plus tard.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-places]' },
   // (22 déc., detecteur-vinted) « Vinted a changé ? » : en tête de l'Administration, propriétaire seul ; aucun e-mail.
   { id: 'vinted-a-change', date: '2026-12-22', titre: 'Administration : Vinted a changé ?', phrase: 'Un changement de Vinted, vu ici seulement.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
+  { id: 'ia-chrome-remplit', date: '2026-12-22', titre: 'L’IA de Chrome remplit tout', phrase: 'Catégorie, marque, taille : choisies dans les listes de Vinted.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-n-plus]' },
+  // (21 déc., premier lancement) Un nouveau n'est jamais perdu : compte, offre, extension, Vinted en direct ; et libérer une place.
+  { id: 'places-liberer', date: '2026-12-21', titre: 'Libère la place d’un compte Vinted', phrase: 'Change de compte : la place resservira 7 jours plus tard.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-places]' },
   // (21 déc., automatismes-perso-21dec) Julien : « une règle que la personne peut mettre dans VRM… beaucoup plus personnalisable ».
   { id: 'offre-acceptee-relance', date: '2026-12-21', titre: 'Offre acceptée pas payée : un rappel', phrase: 'Délai, messages et conditions, réglés ici.', tab: 'automatisations', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-auto-cle="offreAcceptee"]' },
   // (21 déc., ext. 5.753 `soukcapte` `tiersoffre`) docs/passation/2026-12-21-vtools-souk.md — « VTools et Souk… ça demande l'autorisation pour lire (abonnement à 20 €) ».
@@ -53,7 +54,6 @@ export const NOUVEAUTES = Object.freeze([
   // Vinted », « pas fait par l'IA ». Publier en 4 étapes, la vraie catégorie Vinted, chaque site suivi en direct jusqu'à « en ligne » relue.
   // (21 déc., publier-serie) Julien, après la vidéo d'Optisell : « je vais pouvoir faire ça sur VRM ». Beaucoup de photos, un article
   // chacune, fond propre au choix, analyse, grille « prêt / à vérifier », « Tout publier » — tout sur son appareil, gratuit.
-  { id: 'ia-chrome-remplit', date: '2026-12-22', titre: 'L’IA de Chrome remplit tout', phrase: 'Catégorie, marque, taille : choisies dans les listes de Vinted.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-n-plus]' },
   { id: 'publier-en-serie', date: '2026-12-21', titre: 'Publier en série, fond propre', phrase: 'Tes photos deviennent des articles prêts, gratuitement.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-n-plus]' },
   { id: 'publier-guide-direct', date: '2026-12-21', titre: 'Publier : guidé, suivi en direct', phrase: 'Vraies catégories Vinted, chaque étape vue, en ligne relue.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-pg-continuer]' },
   // (21 déc., nouvel-article) Julien : « on n'est pas du tout accompagné », « prix d'achat, c'est débile ». Cinq étapes,
