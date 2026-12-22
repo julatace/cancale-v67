@@ -182,3 +182,20 @@ donc jamais. Elle passe maintenant par sa prop `question`, tout en bas, posée a
 ## Geste de Julien
 Allumer « Un article dort » s'il le veut (Paramètres → Notifications). Décider s'il veut des défauts de notifications plus sobres (aujourd'hui : tout allumé sauf messages de l'extension
 et essoufflement).
+
+## 7. Frictions du « regard revendeur » confiées à cette branche (22 déc. soir)
+
+Source : `docs/passation/2026-12-22-regard-revendeur.md` (branche `claude/regard-revendeur-22dec`). Audit
+`scripts/audit-regard-revendeur-finitions.cjs` (`--prouve` : 8/8 mutations rouges), banc `scripts/bancs/regard-revendeur-finitions.cjs`
+(390 tactile clair et sombre, 1512 clair et sombre, 2560).
+
+| n° | friction | fait |
+|---|---|---|
+| 6 | à 390, « Imprimer les 6 bordereaux » sous la barre du bas | le bouton blanc qui IMPRIME colle au-dessus de la barre (sticky, `src/natif/v4.css`) ; « rien à imprimer » ne colle pas |
+| 8 | « 27 colis à vérifier · Date limite inconnue » vague, sans geste | sans date LUE : « 27 colis vendus il y a plus de 7 j » · « Pas encore partis · voir les colis » ; la ligne ouvre Colis |
+| 11 | « Prix à baisser · 0 » sans geste, ovale vide à 2560 | la tuile se tait à 0 (lu) ; « pas su » reste dit (—) |
+| 13 | à 2560, la ligne d'alerte s'étire | bornée à 760 px dès 1280 px (`src/natif/ordi-sobre.css`) |
+| 7 | Aujourd'hui ~2 500 px, douze blocs | PAS FAIT : retirer des blocs est un choix de Julien (« Cartes d'Aujourd'hui » permet déjà d'en masquer) |
+| 2 | publier depuis l'iPhone sans « + » | PAS FAIT ici |
+| 15/18 | squelettes longs (À faire à 1512, Ventes à 600 articles) | PAS FAIT : à mesurer avec une base de volume |
+| texte agrandi, « Reçu · mois » | — | PAS FAIT (le n° 3 « Reçu » est chez `claude/ebay-fini-22dec`) |
