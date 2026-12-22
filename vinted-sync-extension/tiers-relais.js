@@ -53,7 +53,8 @@
   const RE_EM = /^[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})*\.[a-z]{2,24}$/;
   const email = (v) => (typeof v === 'string' && v.length <= 254 && RE_EM.test(v) ? v : '');
   const compte = (c) => (c && typeof c === 'object' && (RE_PS.test(String(c.pseudo || '')) || /^\d{1,20}$/.test(String(c.id || ''))) ? { pseudo: RE_PS.test(String(c.pseudo || '')) ? String(c.pseudo) : '', id: /^\d{1,20}$/.test(String(c.id || '')) ? String(c.id) : '', etat: typeof c.etat === 'string' && c.etat.length <= 30 && !/@/.test(c.etat) ? c.etat : '', email: email(c.email),
-    ...(/^[A-Z]{2}$/.test(String(c.pays || '')) ? { pays: c.pays } : {}), ...(typeof c.actif === 'boolean' ? { actif: c.actif } : {}), ...(Number.isSafeInteger(c.nbCommandes) && c.nbCommandes >= 0 && c.nbCommandes < 1e6 ? { nbCommandes: c.nbCommandes } : {}) } : null);
+    ...(/^[A-Z]{2}$/.test(String(c.pays || '')) ? { pays: c.pays } : {}), ...(typeof c.actif === 'boolean' ? { actif: c.actif } : {}), ...(Number.isSafeInteger(c.nbCommandes) && c.nbCommandes >= 0 && c.nbCommandes < 1e6 ? { nbCommandes: c.nbCommandes } : {}),
+    ...(typeof c.photo === 'string' && /^https:\/\/[^\s"'<>]{4,600}$/i.test(c.photo) ? { photo: c.photo } : {}) } : null);   // 5.753 : + la photo du compte (https)
   const discussion = (x) => {
     if (!x || typeof x !== 'object' || !/^\d{5,20}$/.test(String(x.id || ''))) return null;
     const o = { id: String(x.id) };

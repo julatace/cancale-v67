@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'vtools-souk': {
+    en: ['Souk and V-Tools read like Kops', 'Accounts, purchases and messages, with the €20 plan.'],
+    es: ['Souk y V-Tools leídos como Kops', 'Cuentas, compras y mensajes, con la oferta de 20 €.'],
+    it: ['Souk e V-Tools letti come Kops', 'Account, acquisti e messaggi, con l’offerta da 20 €.'],
+    de: ['Souk und V-Tools wie Kops gelesen', 'Konten, Käufe und Nachrichten, mit dem 20-€-Angebot.'],
+  },
   'publier-en-serie': {
     en: ['Bulk listing, clean background', 'Your photos become ready items, for free.'],
     es: ['Publicar en serie, fondo limpio', 'Tus fotos se vuelven artículos listos, gratis.'],

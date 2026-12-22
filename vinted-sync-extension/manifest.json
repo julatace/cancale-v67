@@ -42,7 +42,9 @@
     "https://v-tools.com/*",
     "https://*.v-tools.com/*",
     "https://kops.gg/*",
-    "https://*.kops.gg/*"
+    "https://*.kops.gg/*",
+    "https://souk.to/*",
+    "https://*.souk.to/*"
   ],
   "background": {
     "service_worker": "background.js"

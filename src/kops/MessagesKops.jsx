@@ -11,7 +11,7 @@ import { Vignette } from '../natif/Rangee.jsx';
 import { MOTIF_MESSAGES_TIERS, SELECT_MESSAGES_TIERS, conversationsParCompte } from '../kopsMessages.js';
 import { MOTIF_RETOURS_TIERS, SELECT_RETOURS_TIERS, etatsConvsOutil, categoriesDe } from '../kopsRetours.js';
 
-const NOM = { kops: 'Kops', vtools: 'V-Tools' };
+const NOM = { kops: 'Kops', vtools: 'V-Tools', souk: 'Souk' };   // (21 déc., ext. 5.753) + Souk
 const quand = (iso) => {
   if (!iso) return '';
   const d = new Date(iso), j = new Date();
@@ -46,7 +46,7 @@ export function MessagesKops({ lireTout, lignes: lignesDonnees, retours: retours
   if (r === undefined) return null;
   if (r === null) return <GroupeOutil r={null} via="kops"/>;
   // Un groupe par outil (Kops, V-Tools) ; rien lu d'un outil ⇒ son groupe se tait.
-  return <>{['kops', 'vtools'].map((via) => {
+  return <>{['kops', 'vtools', 'souk'].map((via) => {
     const comptes = r.comptes.filter((g) => g.via === via);
     if (!comptes.length) return null;
     const rv = { comptes, total: comptes.reduce((n, g) => n + g.n, 0), nonLus: comptes.reduce((n, g) => n + g.nonLus, 0), maj: r.maj };
