@@ -47,6 +47,9 @@ import ModelesReponse from './crm/ModelesReponse.jsx';
 import { tr } from './i18n/index.js';
 // (9 déc., ebay-fiche-texte) Les réponses remplies avec les infos certaines de CETTE paire ; un toucher remplit, rien ne part seul.
 const ReponsesQuestion = lazySur(() => import('./ebay/ReponsesQuestion.jsx'));
+// (22 déc., ebay-plus-22dec) Les réponses rapides de Vinted (mesures, envoi groupé…), la MÊME règle et les MÊMES modèles
+// (`vrm_reponses_rapides`, src/ReponsesRapidesApp.jsx), comme Leboncoin et Vestiaire : les mêmes gestes sur chaque site.
+const ReponsesRapidesEbay = lazySur(() => import('./ebay/ReponsesRapidesEbay.jsx'));
 
 // (6 nov., vitesse 2) Le portail des conversations vit dans ChatPortal.jsx : Messages
 // (Vinted) s'en sert sans charger les écrans eBay (chargés à la demande). Ré-exporté.
@@ -213,6 +216,7 @@ export function EbayMessages({compte='principal',owner,cible,onClearCible,header
     {selected.itemId && estQuestion(selected) ? <div className="vrm-chat-foot" style={{borderTop:`1px solid ${C.border}`,background:C.card}}>
      <Erreur message={message}/>{body && <small style={{display:'block',color:C.muted,marginBottom:6}}>{draftOK?'Brouillon conservé dans cet onglet.':'Brouillon non sauvegardé : garde cet échange ouvert.'}</small>}
      <React.Suspense fallback={null}><ReponsesQuestion paire={paireSel} question={corpsLisible(selected.body || '')} onChoisir={modifierBody}/></React.Suspense>
+     <React.Suspense fallback={null}><ReponsesRapidesEbay question={corpsLisible(selected.body || '')} reponses={(selected.responses || []).map(corpsLisible)} acheteur={selected.sender || ''} article={selected.titre || ''} onChoisir={modifierBody}/></React.Suspense>
      <ModelesReponse headers={headers} compte={compte} vars={{acheteur:selected.sender || '',article:selected.titre || '',suivi:null}} onChoisir={modifierBody}/>
      <RapidesConv liste={rapides()} onChoisir={modifierBody} desactive={busy}/>
      <ComposeConv site="ebay" valeur={body} onChange={v=>modifierBody(String(v).slice(0,2000))} onEnvoyer={envoyer} etiquette="Réponse au message eBay" libelleEnvoyer="Envoyer la réponse" placeholder={tr('td.ecrisReponse')}
