@@ -15,7 +15,8 @@ import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Groupe, Rangee, Glyphe, Bouton } from '../natif/index.js';
 import { MarqueSite, nomMarqueSite } from '../plateformes/MarqueSite.jsx';
-import { enTeteSession, useEstProprietaire, lireSuiviTiers, DEMANDE_REGLAGE_SOUS } from '../App.jsx';
+import { enTeteSession, useEstProprietaire, lireSuiviTiers, DEMANDE_REGLAGE_SOUS, lireAbonnement } from '../App.jsx';
+import { texteQuotas } from '../abonnement/LigneQuotas.jsx';
 import { useMesSites, faireGesteSite, ageCourt } from '../mesSites/MesSites.jsx';
 import { gesteSite, sousTitreSite } from '../mesSites/regle.js';
 import { useAppareils } from '../brancher/useBrancher.js';
@@ -52,6 +53,12 @@ function useSuiviOutils() {
   const [v, setV] = React.useState(undefined);
   React.useEffect(() => { let mort = false; Promise.resolve(lireSuiviTiers()).then((s) => { if (!mort) setV(s === undefined ? null : s); }, () => { if (!mort) setV(null); }); return () => { mort = true; }; }, []);
   return v;
+}
+// L'abonnement lu (pour les compteurs du Gratuit) : `undefined` · `null` · l'objet du serveur.
+function useAbonnementLu(actif) {
+  const [x, setX] = React.useState(undefined);
+  React.useEffect(() => { if (!actif) return undefined; let mort = false; Promise.resolve(lireAbonnement()).then((v) => { if (!mort) setX(v || null); }, () => { if (!mort) setX(null); }); return () => { mort = true; }; }, [actif]);
+  return x;
 }
 function usePlan() {
   const [p, setP] = React.useState(() => (reglePlanCourante() || {}).plan || null);
@@ -162,6 +169,7 @@ export function Connexions({ comptesVinted, ecarte, compact = false, onOuvrir = 
   useLangue();
   const c = useConnexions({ comptesVinted, ecarte });
   const { etats, verrous, s, bilan } = c;
+  const abo = useAbonnementLu(!compact);
   if (compact) {
     return (
       <Groupe className="cxt-compact" attrs={{ 'data-connexions': 'compact', 'data-cxt-relies': String(bilan.relies), 'data-cxt-sur': String(bilan.sur), ...(attrs || {}) }}>
@@ -173,6 +181,7 @@ export function Connexions({ comptesVinted, ecarte, compact = false, onOuvrir = 
     );
   }
   const emailInvite = etats.email.etat === 'pasrelie';
+  const quotas = texteQuotas(abo);   // (22 déc., D8) Gratuit : ce qu'il reste ce mois, cette semaine, aujourd'hui ; hors Gratuit ''
   return (
     <div className="cxt" data-connexions="complet" data-cxt-relies={String(bilan.relies)} data-cxt-sur={String(bilan.sur)} {...(attrs || {})}>
       {emailInvite ? <InvitationEmail x={etats.email} s={s}/> : null}
@@ -185,6 +194,12 @@ export function Connexions({ comptesVinted, ecarte, compact = false, onOuvrir = 
           </Groupe>
         );
       })}
+      {quotas ? (
+        <Groupe titre={tr('cxt.g.offre.gratuit')} attrs={{ 'data-cxt-groupe': 'quotas' }}>
+          <Rangee icone={<span className="cxt-tuile" aria-hidden="true"><Glyphe nom="spark" taille={18}/></span>} titre={tr('cxt.quotas.titre')} sousTitre={quotas}
+            fin="chevron" onClick={() => jouer('', 'offre', s)} attrs={{ 'data-cxt-quotas': '' }}/>
+        </Groupe>
+      ) : null}
     </div>
   );
 }

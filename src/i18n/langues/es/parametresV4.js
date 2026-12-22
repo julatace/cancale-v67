@@ -1,5 +1,10 @@
 // es · Paramètres et Menu au dessin v4 (9 déc., maquettes 23 et 25–45 validées) — src/ecrans/Reglages.jsx, src/App.jsx
 export default {
+  "cxt.g.offre.gratuit": "Oferta Gratis",
+  "cxt.quotas.titre": "Lo que te queda",
+  "lq.republication": "{n}/{max} republicaciones",
+  "lq.favori": "{n}/{max} favoritos",
+  "lq.offre": "{n}/{max} ofertas hoy",
   "cxt.email.bouton": "Conectar mi correo",
   "cxt.email.phrase": "Ventas, etiquetas y códigos de recogida llegan solos.",
   "cxt.email.titre": "Conecta tu correo",
