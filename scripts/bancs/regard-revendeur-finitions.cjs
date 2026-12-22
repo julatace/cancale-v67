@@ -27,10 +27,16 @@ B.VUES.large = { W: 2560, H: 1300, t: false, s: false };
           const b = document.querySelector('[data-v2-geste-jour]'); if (!b) return null;
           const barre = [...document.querySelectorAll('.n-barre-onglets, nav[aria-label], [data-barre-onglets]')].map((e) => e.getBoundingClientRect()).filter((x) => x.height > 0 && x.bottom >= innerHeight - 2).sort((a, c) => a.top - c.top)[0];
           const x = b.getBoundingClientRect();
-          return { geste: b.getAttribute('data-v2-geste-jour'), haut: Math.round(x.top), bas: Math.round(x.bottom), barre: barre ? Math.round(barre.top) : innerHeight, texte: b.textContent.trim() };
+          // sa place NATURELLE (sans le collage) : s'il y tient au-dessus de la barre, il ne doit PAS bouger (aucun recouvrement)
+          b.style.setProperty('position', 'static', 'important'); const nat = b.getBoundingClientRect(); b.style.removeProperty('position');
+          const pere = b.parentElement; let pa = null; for (let e = pere; e; e = e.parentElement) { const o = getComputedStyle(e); if (/(auto|scroll|hidden|clip)/.test(o.overflowY + o.overflowX)) { pa = (e.className || e.tagName) + ' ' + o.overflowX + '/' + o.overflowY; break; } }
+          return { geste: b.getAttribute('data-v2-geste-jour'), haut: Math.round(x.top), bas: Math.round(x.bottom), natHaut: Math.round(nat.top), natBas: Math.round(nat.bottom), barre: barre ? Math.round(barre.top) : innerHeight, texte: b.textContent.trim(), defileur: pa };
         });
         if (!r || r.geste !== 'imprimer') J.dit(vue, 'R6 · « Imprimer N bordereaux » visible sans défiler', false, r ? `geste « ${r.geste} » (la base n’a rien à imprimer ?)` : 'bouton absent');
-        else J.dit(vue, 'R6 · « Imprimer N bordereaux » visible sans défiler', r.haut >= 0 && r.bas <= r.barre, `« ${r.texte} » ${r.haut}→${r.bas}, barre à ${r.barre}`);
+        else {
+          J.dit(vue, 'R6 · « Imprimer N bordereaux » visible sans défiler', r.haut >= 0 && r.bas <= r.barre, `« ${r.texte} » ${r.haut}→${r.bas}, barre à ${r.barre}`);
+          J.dit(vue, 'R6 · s’il tient à sa place, il n’en bouge pas (rien de recouvert)', r.natBas > r.barre - 10 || Math.abs(r.natHaut - r.haut) <= 1, `naturel ${r.natHaut}→${r.natBas}, montré ${r.haut} · défileur ${r.defileur}`);
+        }
       } else {
         const l = await pg.evaluate(() => { const e = document.querySelector('.n-v4-journee > [data-tb="alertes"]'); return e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().width) : null; });
         J.dit(vue, 'R13 · ligne d’alerte ≤ 760 px', l == null || l <= 760, l == null ? 'pas de ligne (rien à dire)' : `${l} px`);

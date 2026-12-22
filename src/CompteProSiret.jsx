@@ -11,6 +11,7 @@
 //   4. « C'est bien moi » : la fiche RELUE juste avant (lecture ratée ⇒ rien écrit), seuls ses
 //      champs vides reçoivent une valeur ; puis statut, taux, activité s'ils n'étaient pas posés.
 // Les `data-cps-*` sont ce que lisent les bancs (jamais un libellé, §6.4).
+import { doitAttendre } from './feuillesSeules.js';   // (22 déc.) attendre qu'aucune autre feuille ne soit ouverte
 import React from 'react';
 import { tr, date as dateFmt, heure as heureFmt } from './i18n/index.js';
 import { Feuille, Groupe, Rangee, Bouton, Champ, TuileRadio } from './natif/index.js';
@@ -40,7 +41,10 @@ const marquerBravo = async (deps, f) => {
   } catch (_) { return false; }
 };
 
-export default function CompteProSiretHote({ deps, retenu = false }) {
+export default function CompteProSiretHote({ deps, retenu = false, autresFeuilles = 0 }) {
+  // (22 déc., finitions — train 5) Elle s'ouvre SEULE : tant qu'une autre feuille est ouverte (la Déclaration d'Argent…), elle attend ;
+  // une fois montrée, sa propre feuille compte dans `autresFeuilles` : le verrou `montree` la garde ouverte.
+  const [montree, setMontree] = React.useState(false);
   const [liste, setListe] = React.useState(null);     // null : pas encore lu (ou lecture ratée : on se tait)
   const [ferme, setFerme] = React.useState(false);
   React.useEffect(() => {
@@ -65,9 +69,11 @@ export default function CompteProSiretHote({ deps, retenu = false }) {
     return () => { mort = true; clearTimeout(t); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const compte = Array.isArray(liste) && liste.length ? liste[0] : null;
+  const attend = doitAttendre({ retenu, autres: autresFeuilles, montree });
+  React.useEffect(() => { if (compte && !ferme && !attend && !montree) setMontree(true); }, [compte, ferme, attend, montree]);
   if (!compte || ferme) return null;
   const suivant = () => { setListe((l) => (Array.isArray(l) ? l.slice(1) : l)); };
-  return <FeuilleComptePro key={compte.uid} compte={compte} deps={deps} ouverte={!retenu}
+  return <FeuilleComptePro key={compte.uid} compte={compte} deps={deps} ouverte={!retenu && montree}
     onFait={() => marquerBravo(deps, (e) => etatFait(e, compte.uid))}
     onFermer={(fait) => { if (!fait) marquerBravo(deps, (e) => etatFerme(e)); suivant(); setFerme(true); }}/>;
 }
