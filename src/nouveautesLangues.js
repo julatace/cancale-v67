@@ -11,6 +11,7 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Precio de compra desde la foto del tique', 'Leído en tu dispositivo; tú vinculas cada línea.'],
     it: ['Prezzo d’acquisto dalla foto dello scontrino', 'Letto sul tuo dispositivo; colleghi tu ogni riga.'],
     de: ['Einkaufspreis aus dem Foto des Kassenbons', 'Auf deinem Gerät gelesen; du verknüpfst jede Zeile.'],
+  },
   'nouvel-article-pas-a-pas': {
     en: ['New item: guided step by step', 'Your photos fill in the listing, you check, you publish.'],
     es: ['Nuevo artículo: guiado paso a paso', 'Tus fotos rellenan la ficha, revisas y publicas.'],
