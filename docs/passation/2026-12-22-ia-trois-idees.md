@@ -102,3 +102,19 @@ if (estSuspect(conv) || estLitige(conv)) { /* NE PAS répondre ; passer la conve
 - `node scripts/audit-ia-trois-idees.cjs` (A arnaques, H heures, P photo, L litige, G groupe, I aucune IA en ligne) — rouge sur
   origin/main (`--racine`), et `--mutations` : 17 affaiblissements, tous tués.
 - Banc `scripts/bancs/ia-trois-idees.cjs` (page `outils/ia-trois-idees/`) : 390 et 1512 px, clair et sombre, captures regardées.
+
+## Reprise du 22 déc. au soir (agent arrêté par erreur, chantier repris)
+
+- `origin/main` fusionné (vraie fusion ; Quoi de neuf et ses traductions : les deux côtés gardés).
+- **Aucune IA à l'offre Extension (10 €) ni au Gratuit** (Julien : « simulation 10 balles, il y a pas d'IA ») : une seule porte,
+  `apiModele` (`src/iaNavigateur.js`, `PLANS_SANS_IA`, `poserPlanIA`, `iaPermiseParOffre`), posée par le plan que le SERVEUR publie
+  (`publierAbonnement`, `src/abonnement/etatAbonnement.js`). Le propriétaire et « pas su » ne sont jamais bridés. Toute fonction qui
+  parle à l'IA de Chrome passe par elle (les réponses rapides aussi). `node scripts/audit-ia-offre-extension.cjs --mutations` :
+  7/7 mutations tuées, rouge sur origin/main. La même porte est posée, à l'identique, dans les quatre lots du 22 déc.
+  (achats-ia, ia-trois-idees, ia-cinq-idees, ticket-achat) : leurs fusions ne se gênent pas.
+  À savoir : le traducteur intégré de Chrome (`Translator`, messages et eBay) n'est pas derrière cette porte ; ces écrans sont de
+  toute façon en aperçu flouté pour l'offre Extension et le Gratuit (`src/abonnement/offresApp.js`).
+- Extension : pas touchée.
+- Restent À BRANCHER par leurs propres branches (pas fusionnées, elles réécrivent les mêmes fichiers) : `PublierGroupe` et
+  `ChoixMeilleurMoment` dans `claude/publication-programmee-22dec` (§2 et §5 ci-dessus) ; `estSuspect`/`estLitige` dans
+  l'automatisme de réponse de `claude/ia-reponses-22dec` (aujourd'hui sur `main`, aucune réponse ne part seule : rien à garder).
