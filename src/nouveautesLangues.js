@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'retraits-numeros': {
+    en: ['To pick up: only parcels with a number', 'Picked up or expired: they leave on their own.'],
+    es: ['Por recoger: solo paquetes con número', 'Recogidos o vencidos: salen solos.'],
+    it: ['Da ritirare: solo pacchi con numero', 'Ritirati o scaduti: escono da soli.'],
+    de: ['Abzuholen: nur Pakete mit Nummer', 'Abgeholt oder abgelaufen: sie verschwinden selbst.'],
+  },
+  'bordereaux-nouveaux': {
+    en: ['Label captured: it lands before your eyes', 'From the e-mail to “To ship”, highlighted.'],
+    es: ['Etiqueta captada: llega ante tus ojos', 'Del e-mail a «Por enviar», resaltada.'],
+    it: ['Etichetta acquisita: arriva sotto i tuoi occhi', 'Dall’e-mail a «Da spedire», evidenziata.'],
+    de: ['Etikett erfasst: es landet vor deinen Augen', 'Von der E-Mail zu „Zu versenden“, hervorgehoben.'],
+  },
   'niveau-revolut': {
     en: ['Clearer Listings filters', 'One Filters menu, sizes by system, “Up to date” visible.'],
     es: ['Filtros de Anuncios más claros', 'Un solo menú Filtros, tallas por sistema, «Al día» visible.'],
