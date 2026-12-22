@@ -112,7 +112,9 @@ function basePg(racine) {
   const psqlArgs = ['-h', dir, '-p', port, '-U', 'postgres', '-d', 'postgres', '-X', '-q', '-t', '-A', '-v', 'ON_ERROR_STOP=1'];
   const stub = `create role anon; create role authenticated; create role service_role;
     create table public.abonnements (owner uuid primary key, plan text, statut text, fin_periode timestamptz);`;
-  r = sync(bin + '/psql', psqlArgs, stub + '\n' + fs.readFileSync(path.join(racine, 'supabase', 'migrations', '067-ia-en-ligne.sql'), 'utf8'));
+  const f067 = path.join(racine, 'supabase', 'migrations', '067-ia-en-ligne.sql');
+  if (!fs.existsSync(f067)) { sync(bin + '/pg_ctl', ['-D', dir + '/d', '-m', 'immediate', 'stop']); return { erreur: 'migration 067 absente' }; }
+  r = sync(bin + '/psql', psqlArgs, stub + '\n' + fs.readFileSync(f067, 'utf8'));
   if (r.status !== 0) { sync(bin + '/pg_ctl', ['-D', dir + '/d', '-m', 'immediate', 'stop']); return { erreur: 'migration 067 : ' + (r.stderr || '').slice(0, 300) }; }
   const q = (sql) => new Promise((ok) => {
     const [c, a] = comme(bin + '/psql', psqlArgs);
@@ -193,7 +195,7 @@ async function juger(racine, bavard = true) {
   const dateAvant = Date.now;
 
   const bases = [baseJs()];
-  const pg = basePg(racine);
+  let pg; try { pg = basePg(racine); } catch (e) { pg = { erreur: e.message }; }
   if (pg && !pg.erreur) bases.push(pg);
   else if (bavard) orig.log(pg && pg.erreur ? `  ✗ Postgres jetable : ${pg.erreur}` : '  · Postgres absent : la partie P (vraie migration) est SAUTÉE (la copie JS juge seule)');
   if (pg && pg.erreur) ko++;
@@ -364,6 +366,8 @@ async function juger(racine, bavard = true) {
 
       Date.now = dateAvant;
     }
+  } catch (e) {
+    dit(false, 'la route et la règle se chargent et s’exécutent (api/_lib/ia-en-ligne.js, plan-regle.js)', e && e.message);
   } finally {
     Date.now = dateAvant;
     console.warn = orig.warn; console.error = orig.error; console.info = orig.info;
@@ -390,11 +394,10 @@ const MUTATIONS = [
   ['api/_lib/ia-en-ligne.js', "  const ctx = bloc(c.contexte, IA_BORNES.contexte), mem = bloc(c.memoire, IA_BORNES.memoire);", "  const ctx = bloc(c.contexte, 1e9), mem = bloc(c.memoire, 1e9);", 'contexte et mémoire sans borne'],
   ['api/_lib/ia-en-ligne.js', "  const caracteres = systeme.length + texte.length + (schema ? JSON.stringify(schema).length : 0);", "  const caracteres = systeme.length + (schema ? JSON.stringify(schema).length : 0);", 'le texte n’est pas compté dans le coût'],
   ['api/_lib/ia-en-ligne.js', "  if (!branche) return repondre(res, 503,", "  if (false) return repondre(res, 503,", 'sans clé, la route appelle quand même'],
-  ['api/_lib/ia-en-ligne.js', "      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cle }, body: JSON.stringify(corps), signal,", "      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cle }, body: JSON.stringify(corps), signal,\n    }).catch((e) => { console.warn('clé', cle); throw e; }).then((x) => x, (e) => { throw e; }); r = await fetcher(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {\n      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cle }, body: JSON.stringify(corps), signal,", null],
   ['api/_lib/ia-en-ligne.js', "  if (u === undefined) return repondre(res, 503, PAS_SU);\n  if (!u) return repondre(res, 401, { ok: false, raison: 'session' });", "  if (u === undefined) return repondre(res, 503, { ...PAS_SU, cle: deps.cle });\n  if (!u) return repondre(res, 401, { ok: false, raison: 'session' });", 'la clé part dans une réponse'],
   ['supabase/migrations/067-ia-en-ligne.sql', "  if coalesce(v_glob, 0) + p_cout_micro > coalesce(p_plafond_global_micro, 0) then return jsonb_build_object('ok', false, 'raison', 'plafond-global'); end if;", '', 'SQL : plus de plafond global', 'pg'],
   ['supabase/migrations/067-ia-en-ligne.sql', "  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('vrm_ia:' || p_owner::text));\n  -- le débit", "  -- le débit", 'SQL : plus de verrou par vendeur (deux demandes simultanées passent)', 'pg'],
-].filter((m) => m[3] !== null);
+];
 
 (async () => {
   console.log('audit-ia-en-ligne');

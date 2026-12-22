@@ -81,8 +81,9 @@ do $$ declare t text; begin
 end $$;
 
 -- ── 3. Prendre, régler, rendre ─────────────────────────────────────────────
--- p_total : les crédits du mois pour cette sorte (incluses + palier), p_budget_micro : la dépense permise à CE compte,
--- calculés par api/_lib/plan-regle.js `droitsPackIa` sur les lignes LUES en base par le serveur.
+-- p_total : les crédits du mois pour cette sorte (25/500 Tout VRM, 2 000/20 000 Illimité — plafond caché), p_budget_micro :
+-- la dépense permise à CE compte, calculés par api/_lib/plan-regle.js `droitsIa` sur la ligne `abonnements` LUE en base.
+-- Exécutée par scripts/audit-ia-en-ligne.cjs (partie P) sur un Postgres jetable : quota, simultané, plafond global.
 create or replace function public.vrm_ia_prendre(p_owner uuid, p_sorte text, p_periode text, p_article text, p_generation text,
   p_total int, p_budget_micro bigint, p_gen_par_credit int, p_demandes_max int, p_debit_minute int, p_minute text,
   p_cout_micro bigint, p_plafond_global_micro bigint)
