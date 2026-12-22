@@ -13,10 +13,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Teile deinen Monat mit VRM', 'Gesparte Zeit, Verkäufe, Favoriten: ein Bild, ohne Namen.'],
   },
   'tout-en-pause': {
-    en: ['Holiday: pause all of VRM', 'Everything paused, one away reply per buyer.'],
-    es: ['Vacaciones: todo VRM en pausa', 'Todo en pausa, una respuesta de ausencia por comprador.'],
-    it: ['Vacanze: tutto VRM in pausa', 'Tutto in pausa, una risposta di assenza per acquirente.'],
-    de: ['Urlaub: ganz VRM pausieren', 'Alles pausiert, eine Abwesenheitsantwort pro Käufer.'],
+    en: ['Holiday: pause all of VRM', 'Away reply, then your favourites followed up on return.'],
+    es: ['Vacaciones: todo VRM en pausa', 'Respuesta de ausencia y favoritos recontactados al volver.'],
+    it: ['Vacanze: tutto VRM in pausa', 'Risposta di assenza, poi i preferiti ricontattati al rientro.'],
+    de: ['Urlaub: ganz VRM pausieren', 'Abwesenheitsantwort, dann Favoriten nach der Rückkehr.'],
   },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],

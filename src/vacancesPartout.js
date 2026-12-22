@@ -61,6 +61,12 @@ export function normaliserSejour(v) {
     texteAbsence: typeof s.texteAbsence === 'string' ? s.texteAbsence.trim().slice(0, MESSAGE_MAX) : '',
     // (22 déc.) « Tout relancer seul le jour du retour » : SA case, éteinte par défaut.
     reprendreSeul: s.reprendreSeul === true,
+    // (22 déc.) « Relancer mes favoris au retour » : SA case, ÉTEINTE par défaut ; SON texte (ou la phrase de VRM dans SA
+    // langue), rangé au départ ; `relance` = ce qui a été DÉPOSÉ par compte Vinted (une fois par séjour), jamais deviné.
+    relancer: s.relancer === true,
+    texteRelance: typeof s.texteRelance === 'string' ? s.texteRelance.trim().slice(0, MESSAGE_MAX) : '',
+    relance: Object.fromEntries(Object.entries(obj(s.relance) || {}).filter(([u, x]) => /^\d{1,20}$/.test(u) && obj(x) && Number(x.at) > 0)
+      .map(([u, x]) => [u, { at: Number(x.at), ...(typeof x.id === 'string' && x.id.length <= 80 ? { id: x.id } : {}), ...(typeof x.raison === 'string' ? { raison: x.raison.slice(0, 40) } : {}) }])),
   };
 }
 
@@ -171,6 +177,19 @@ export function texteAbsence({ message, defaut }) {
   if (m) return m.slice(0, MESSAGE_MAX);
   const d = typeof defaut === 'string' ? defaut.trim() : '';
   return d.slice(0, MESSAGE_MAX);
+}
+// (22 déc.) LA RELANCE DES FAVORIS AU RETOUR — les comptes Vinted à relancer MAINTENANT : SA case cochée, rentré depuis
+// moins de RELANCE_FENETRE_MS (jamais une relance surprise des jours plus tard), « Tout en pause » levé (sinon la file
+// refuserait), un texte rangé, un compte du séjour, et rien de déjà déposé pour lui (UNE fois par séjour et par compte).
+// Ce n'est qu'un dépôt : la file des favoris garde ses règles (jamais deux fois le même article + acheteur, liste
+// d'exclusion, conversations suspectes, SES cadences et plafonds, captcha ⇒ arrêt, compte de l'onglet, plancher de l'offre).
+export const RELANCE_FENETRE_MS = 3 * 24 * 3600 * 1000;
+export function relancesAFaire(s, { pauseOn, maintenant = Date.now() } = {}) {
+  if (!s || s.relancer !== true || !s.parti || !s.rentre || pauseOn !== false) return [];
+  if (!String(s.texteRelance || '').trim()) return [];
+  if (!(maintenant - Number(s.rentre.at) < RELANCE_FENETRE_MS)) return [];
+  const faits = obj(s.relance) || {};
+  return (Array.isArray(s.sites && s.sites.vinted) ? s.sites.vinted : []).filter((u) => /^\d{1,20}$/.test(String(u)) && !faits[u]);
 }
 // Le retour automatique : parti, pas rentré, SA case cochée, et le jour du retour arrivé.
 export function repriseDue(s, aujourdhui = jourLocal()) {

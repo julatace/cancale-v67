@@ -73,5 +73,11 @@ export default {
   "vacp.bilan.messages": "Wartende Nachrichten",
   "vacp.bilan.aumoins": "mindestens {n}",
   "vacp.bilan.pourquoi": "Anzeigen: Leboncoin (die VRM pausiert hatte) und eBay (Bearbeitungszeiten zurückgesetzt). Vinted öffnet das ganze Konto. Nachrichten: ungelesene Unterhaltungen aus der Abwesenheit.",
-  "vacp.bilan.manque": { "one": "{n} Konto noch nicht gelesen: die Summe kann steigen.", "other": "{n} Konten noch nicht gelesen: die Summe kann steigen." }
+  "vacp.bilan.manque": { "one": "{n} Konto noch nicht gelesen: die Summe kann steigen.", "other": "{n} Konten noch nicht gelesen: die Summe kann steigen." },
+  "vacp.relance": "Favoriten nach der Rückkehr anschreiben",
+  "vacp.relance.sous": "Einmal pro Person und Artikel, mit dem Angebot aus deinen Favoriten-Einstellungen.",
+  "vacp.relance.texte": "Nachricht",
+  "vacp.relance.defaut": "Ich bin zurück! Dein Favorit ist noch verfügbar, ich kann dir einen Preis machen",
+  "vacp.bilan.relance": "Favoriten angeschrieben (Konten)",
+  "vacp.bilan.relance.pas": {"one": "{n} Konto nicht gestartet: öffne Favoriten.", "other": "{n} Konten nicht gestartet: öffne Favoriten."}
 };

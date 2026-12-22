@@ -73,5 +73,11 @@ export default {
   "vacp.bilan.messages": "Messages en attente",
   "vacp.bilan.aumoins": "au moins {n}",
   "vacp.bilan.pourquoi": "Annonces : Leboncoin (celles que VRM avait mises en pause) et eBay (délais remis). Vinted rouvre le compte entier. Messages : conversations non lues arrivées pendant l’absence.",
-  "vacp.bilan.manque": { "one": "{n} compte pas encore relu : le total peut monter.", "other": "{n} comptes pas encore relus : le total peut monter." }
+  "vacp.bilan.manque": { "one": "{n} compte pas encore relu : le total peut monter.", "other": "{n} comptes pas encore relus : le total peut monter." },
+  "vacp.relance": "Relancer mes favoris au retour",
+  "vacp.relance.sous": "Une fois par personne et par article, offre de tes réglages favoris.",
+  "vacp.relance.texte": "Message de relance",
+  "vacp.relance.defaut": "Je suis de retour ! Ton favori est toujours dispo, je peux te faire un prix",
+  "vacp.bilan.relance": "Favoris relancés (comptes)",
+  "vacp.bilan.relance.pas": {"one": "{n} compte pas lancé : ouvre Favoris.", "other": "{n} comptes pas lancés : ouvre Favoris."}
 };

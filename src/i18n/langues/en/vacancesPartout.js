@@ -73,5 +73,11 @@ export default {
   "vacp.bilan.messages": "Messages waiting",
   "vacp.bilan.aumoins": "at least {n}",
   "vacp.bilan.pourquoi": "Listings: Leboncoin (the ones VRM paused) and eBay (handling times restored). Vinted reopens the whole account. Messages: unread conversations that arrived while you were away.",
-  "vacp.bilan.manque": { "one": "{n} account not read yet: the total may go up.", "other": "{n} accounts not read yet: the total may go up." }
+  "vacp.bilan.manque": { "one": "{n} account not read yet: the total may go up.", "other": "{n} accounts not read yet: the total may go up." },
+  "vacp.relance": "Follow up my favourites on return",
+  "vacp.relance.sous": "Once per person and item, with the offer from your favourites settings.",
+  "vacp.relance.texte": "Follow-up message",
+  "vacp.relance.defaut": "I'm back! Your favourite is still available, I can give you a price",
+  "vacp.bilan.relance": "Favourites followed up (accounts)",
+  "vacp.bilan.relance.pas": {"one": "{n} account not started: open Favourites.", "other": "{n} accounts not started: open Favourites."}
 };

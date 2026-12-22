@@ -73,5 +73,11 @@ export default {
   "vacp.bilan.messages": "Messaggi in attesa",
   "vacp.bilan.aumoins": "almeno {n}",
   "vacp.bilan.pourquoi": "Annunci: Leboncoin (quelli messi in pausa da VRM) ed eBay (tempi ripristinati). Vinted riapre l’intero account. Messaggi: conversazioni non lette arrivate durante l’assenza.",
-  "vacp.bilan.manque": { "one": "{n} account non ancora riletto: il totale può salire.", "other": "{n} account non ancora riletti: il totale può salire." }
+  "vacp.bilan.manque": { "one": "{n} account non ancora riletto: il totale può salire.", "other": "{n} account non ancora riletti: il totale può salire." },
+  "vacp.relance": "Ricontattare i preferiti al rientro",
+  "vacp.relance.sous": "Una volta per persona e articolo, con l'offerta delle tue impostazioni preferiti.",
+  "vacp.relance.texte": "Messaggio di ricontatto",
+  "vacp.relance.defaut": "Sono tornato! Il tuo preferito è ancora disponibile, posso farti un prezzo",
+  "vacp.bilan.relance": "Preferiti ricontattati (account)",
+  "vacp.bilan.relance.pas": {"one": "{n} account non avviato: apri Preferiti.", "other": "{n} account non avviati: apri Preferiti."}
 };

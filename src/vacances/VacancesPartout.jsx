@@ -21,10 +21,12 @@ import { nomCompteLie } from '../comptesLies.js';
 import { SELECT_PROFIL_VACANCES, SELECT_ETAT_VACANCES, etatVacances } from '../modeVacances.js';
 import { CLE_SEJOUR, LIGNE_LBC, LIENS_MAIN, MESSAGE_MAX, normaliserSejour, datesInvalides, jourLocal, phase, rappelRetour, nombreCoches,
   etatVinted, avantVinted, departVinted, retourVinted, avecDemandesLbc, etatLbc, raisonLbc, etatEbay, etatVestiaire, cleMain, resume,
-  texteAbsence, repriseDue, annoncesRemises, messagesEnAttente } from '../vacancesPartout.js';
+  texteAbsence, repriseDue, annoncesRemises, messagesEnAttente, relancesAFaire } from '../vacancesPartout.js';
 
 // (22 déc.) Un seul retour automatique à la fois (l'écran Réglages et la porte de la coque peuvent être montés ensemble).
 let _repriseLancee = false;
+// (22 déc.) Les relances de favoris en vol (compte Vinted) : un double rendu ne dépose jamais deux fois.
+const _relanceEnVol = new Set();
 
 const ctxLigne = () => ({ url: SUPABASE_URL, entetes: sbAuth, avecOwner: withOwner, owner: AUTH.user && AUTH.user.id, cloisonne: CLOISONNE });
 const moi = () => (CLOISONNE && AUTH.user && AUTH.user.id ? `&owner=eq.${encodeURIComponent(AUTH.user.id)}` : '');
@@ -115,7 +117,7 @@ export default function VacancesPartout({ comptes = [], auto = false }) {
 
   // Le brouillon : sans choix posé, chaque compte connu est coché (un geste pour tout).
   const [brouillon, setBrouillon] = React.useState(null);
-  const B = brouillon || { du: sejour.du || aujourdhui, au: sejour.au || '', message: sejour.message || '', sites: null, repondre: sejour.repondre !== false, reprendreSeul: sejour.reprendreSeul === true };
+  const B = brouillon || { du: sejour.du || aujourdhui, au: sejour.au || '', message: sejour.message || '', sites: null, repondre: sejour.repondre !== false, reprendreSeul: sejour.reprendreSeul === true, relancer: sejour.relancer === true, texteRelance: sejour.texteRelance || '' };
   const cochesB = B.sites || Object.fromEntries(Object.entries(tous).map(([k, l]) => [k, l.map((c) => c.id)]));
   const poserB = (m) => setBrouillon({ ...B, sites: cochesB, ...m });
   const basculer = (site, id, oui) => { const l = new Set(cochesB[site] || []); if (oui) l.add(id); else l.delete(id); poserB({ sites: { ...cochesB, [site]: [...l] } }); };
@@ -129,6 +131,7 @@ export default function VacancesPartout({ comptes = [], auto = false }) {
     const msg = String(B.message || '').slice(0, MESSAGE_MAX);
     // (22 déc.) Le texte d'absence est RANGÉ ici, dans SA langue VRM : l'extension l'envoie tel quel (Vinted, une fois par conversation).
     const s0 = normaliserSejour({ du: B.du, au: B.au, message: msg, sites: cochesB, repondre: B.repondre !== false, reprendreSeul: B.reprendreSeul === true,
+      relancer: B.relancer === true, texteRelance: texteAbsence({ message: B.texteRelance, defaut: tr('vacp.relance.defaut') }),
       texteAbsence: texteAbsence({ message: msg, defaut: tr('vacp.absence.defaut', { au: dateLongue(B.au) }) }) });
     // (22 déc.) En partant, TOUT se met en pause (offres auto, baisses, favoris, publications programmées, agent) : « Tout en pause », motif vacances.
     if (!pause.on) poserPause(true);
@@ -210,6 +213,23 @@ export default function VacancesPartout({ comptes = [], auto = false }) {
     _repriseLancee = true;
     rentrer();
   }, [auto, L.vinted, sejour, enCours]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (22 déc.) LA RELANCE DES FAVORIS AU RETOUR (SA case, éteinte par défaut) : une commande « favoris » de la file
+  // existante par compte Vinted du séjour, UNE fois (`relancesAFaire`), quand « Tout en pause » est levé et que la porte
+  // dit oui (sinon on attend qu'elle le dise, dans la fenêtre de 3 jours). La file garde TOUTES ses règles.
+  React.useEffect(() => {
+    if (P !== 'rentre' || enCours) return;
+    const uids = relancesAFaire(sejour, { pauseOn: pause.on }).filter((u) => !_relanceEnVol.has(u) && agirMaintenant('vinted', u, 'favoris', 'file').ok);
+    if (!uids.length) return;
+    (async () => {
+      const notes = {};
+      for (const uid of uids) {
+        _relanceEnVol.add(uid);
+        const r = await envoyerGeste({ site: 'vinted', compte: uid, geste: 'favoris', distGeste: 'favoris', args: { texte: sejour.texteRelance }, confirme: true });
+        notes[uid] = r && (r.ok || r.id) ? { at: Date.now(), id: String(r.id) } : { at: Date.now(), raison: String((r && r.raison) || 'base') };
+      }
+      ecrire({ ...sejour, relance: { ...(sejour.relance || {}), ...notes } });
+    })();
+  }, [P, enCours, pause.on, sejour, tour]); // eslint-disable-line react-hooks/exhaustive-deps
   // (22 déc.) Le bilan du retour : les messages non lus arrivés pendant l'absence (comptes Vinted du séjour).
   const [enAttente, setEnAttente] = React.useState(undefined);
   React.useEffect(() => {
@@ -309,6 +329,14 @@ export default function VacancesPartout({ comptes = [], auto = false }) {
             interrupteur={{ actif: B.repondre !== false, onChange: (oui) => poserB({ repondre: oui }), attrs: { 'data-vacp-repondre': '', 'aria-label': tr('vacp.absence.repondre') } }}/>
           <Rangee titre={tr('vacp.absence.seul')} sousTitre={B.au ? tr('vacp.absence.seul.sous', { au: dateLongue(B.au) }) : ''} sousLignes={2}
             interrupteur={{ actif: B.reprendreSeul === true, onChange: (oui) => poserB({ reprendreSeul: oui }), attrs: { 'data-vacp-seul': '', 'aria-label': tr('vacp.absence.seul') } }}/>
+          <Rangee titre={tr('vacp.relance')} sousTitre={tr('vacp.relance.sous')} sousLignes={2}
+            interrupteur={{ actif: B.relancer === true, onChange: (oui) => poserB({ relancer: oui }), attrs: { 'data-vacp-relancer': '', 'aria-label': tr('vacp.relance') } }}/>
+          {B.relancer === true ? (
+            <label className="n-champ" style={{ display: 'block', padding: '12px 16px' }}>
+              <span className="vrm-sr">{tr('vacp.relance.texte')}</span>
+              <textarea className="n-champ-saisie" rows={2} maxLength={MESSAGE_MAX} value={B.texteRelance} placeholder={tr('vacp.relance.defaut')} onChange={(e) => poserB({ texteRelance: e.target.value })}
+                data-vacp-relance-texte="" style={{ width: '100%', resize: 'vertical', minHeight: 56, font: 'inherit', background: 'transparent', border: 0, color: 'inherit' }}/>
+            </label>) : null}
         </Groupe>
         {Object.entries(tous).map(([site, l]) => (l.length ? (
           <Groupe key={site} titre={nomSite(site)} attrs={{ 'data-vacp-site': site }}>
@@ -326,6 +354,11 @@ export default function VacancesPartout({ comptes = [], auto = false }) {
             {remises.comptesVinted ? <Rangee titre={tr('vacp.bilan.vinted')} valeur={String(remises.comptesVinted)} attrs={{ 'data-vacp-bilan-ligne': 'vinted', 'data-vacp-bilan-v': String(remises.comptesVinted) }}/> : null}
             <Rangee titre={tr('vacp.bilan.messages')} valeur={enAttente == null ? '—' : String(enAttente)}
               attrs={{ 'data-vacp-bilan-ligne': 'messages', 'data-vacp-bilan-v': enAttente == null ? '' : String(enAttente) }}/>
+            {sejour.relancer ? (() => {
+              const l = Object.values(sejour.relance || {}), ok = l.filter((x) => x.id).length;
+              return <Rangee titre={tr('vacp.bilan.relance')} sousTitre={l.length > ok ? tr('vacp.bilan.relance.pas', { n: l.length - ok }) : ''}
+                valeur={l.length ? String(ok) : '—'} attrs={{ 'data-vacp-bilan-ligne': 'relance', 'data-vacp-bilan-v': l.length ? String(ok) : '' }}/>;
+            })() : null}
           </Groupe>) : null}
         <Groupe titre={P === 'rentre' ? tr('vacp.titre.rentre') : tr('vacp.titre.parti', { au: dateLongue(sejour.au) })} attrs={{ 'data-vacp-etats': sens }}
           pied={tr('vacp.resume', { fait: R.fait, total: R.total })}>

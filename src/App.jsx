@@ -2273,7 +2273,7 @@ import { statutFr, commandesStatutFr } from './statutVinted.js';   // (11 déc.,
 import { useCoherence } from './coherence/useCoherence.js';   // (11 déc., lot coherence-donnees) la garde avant l'affichage
 import { FAMILLES as FAMILLES_COHERENCE } from './coherence/invariants.js';
 import { etatPause as etatPauseVacances, CLE_PAUSE as CLE_PAUSE_VACANCES } from './pauseVacances.js';
-import { repriseDue as repriseDueVacances, normaliserSejour as normaliserSejourVacances, CLE_SEJOUR as CLE_SEJOUR_VACANCES } from './vacancesPartout.js';   // (22 déc., bilan-vacances) mode vacances « tout en pause »
+import { repriseDue as repriseDueVacances, normaliserSejour as normaliserSejourVacances, relancesAFaire as relancesAFaireVacances, CLE_SEJOUR as CLE_SEJOUR_VACANCES } from './vacancesPartout.js';   // (22 déc., bilan-vacances) mode vacances « tout en pause »
 // ⟦→ ecrans/Reglages.jsx #16⟧
 
 // Version visible, pour vérifier d'un coup d'œil si l'app a bien chargé la
@@ -20061,7 +20061,8 @@ function texteRappelEssai(r) {
 // « Tout relancer seul » est cochée et le jour arrivé ; alors l'écran Mode vacances est monté INVISIBLE (`auto`) et fait
 // le MÊME retour que son toucher, une fois (src/vacancesPartout.js `repriseDue`).
 function PorteRetourVacances({ comptes }) {
-  const lire = () => repriseDueVacances(normaliserSejourVacances(load(CLE_SEJOUR_VACANCES, null)));
+  // (22 déc.) Monté aussi tant qu'une relance de favoris au retour reste à déposer (SA case ; la pause est relue dedans).
+  const lire = () => { const sj = normaliserSejourVacances(load(CLE_SEJOUR_VACANCES, null)); return repriseDueVacances(sj) || relancesAFaireVacances(sj, { pauseOn: false }).length > 0; };
   const [due, setDue] = React.useState(lire);
   React.useEffect(() => { const f = (e) => { if (!e || !e.detail || e.detail.k === CLE_SEJOUR_VACANCES) setDue(lire()); }; window.addEventListener('vrm:save', f); const fin = onCloudReady(() => setDue(lire())); return () => { window.removeEventListener('vrm:save', f); fin(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!due) return null;

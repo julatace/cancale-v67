@@ -18,6 +18,8 @@ const iSrc = process.argv.indexOf('--src');
 const F_BG = iSrc > 0 ? path.resolve(process.argv[iSrc + 1]) : path.join(R, 'vinted-sync-extension/background.js');
 const iApp = process.argv.indexOf('--app');
 const F_APP = iApp > 0 ? path.resolve(process.argv[iApp + 1]) : path.join(R, 'src/vacancesPartout.js');
+const iJsx = process.argv.indexOf('--jsx');
+const F_JSX = iJsx > 0 ? path.resolve(process.argv[iJsx + 1]) : path.join(R, 'src/vacances/VacancesPartout.jsx');
 const BG = fs.readFileSync(F_BG, 'utf8');
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (!c && d != null ? ' — ' + d : '')); };
@@ -142,6 +144,23 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '
   const L1 = [{ ok: true, items: [{ unread: true, updated_at: new Date(T).toISOString() }, { unread: true, updated_at: new Date(PARTI - 86400000).toISOString() }, { unread: false, updated_at: new Date(T).toISOString() }] }];
   dit(A.messagesEnAttente(L1, PARTI) === 1 && A.messagesEnAttente([...L1, { ok: false, items: [] }], PARTI) === null && A.messagesEnAttente([], PARTI) === 0, 'B6 messages en attente : non lus arrivés pendant ; une lecture ratée ⇒ null');
 
+  console.log('── B8 : la relance des favoris au retour');
+  { const base = A.normaliserSejour({ relancer: true, texteRelance: 'Je suis de retour !', parti: { at: PARTI }, rentre: { at: T - 60000 }, sites: { vinted: ['111', '222'] } });
+    const n1 = A.normaliserSejour({});
+    dit(n1.relancer === false && A.relancesAFaire({ ...base, relancer: false }, { pauseOn: false, maintenant: T }).length === 0, 'B8 éteint par défaut ; éteint ⇒ rien');
+    dit(JSON.stringify(A.relancesAFaire(base, { pauseOn: false, maintenant: T })) === '["111","222"]', 'B8 rentré, pause levée ⇒ chaque compte Vinted du séjour', JSON.stringify(A.relancesAFaire(base, { pauseOn: false, maintenant: T })));
+    const deja = A.normaliserSejour({ ...base, relance: { 111: { at: T, id: 'cmd1' }, 222: { at: T, raison: 'base' } } });
+    dit(A.relancesAFaire(deja, { pauseOn: false, maintenant: T }).length === 0, 'B8 une fois : un compte déjà déposé (ou refusé) ne l’est jamais deux fois');
+    dit(A.relancesAFaire(base, { pauseOn: true, maintenant: T }).length === 0 && A.relancesAFaire(base, { pauseOn: undefined, maintenant: T }).length === 0, 'B8 « Tout en pause » encore posé, ou pas su ⇒ rien (la file refuserait)');
+    dit(A.relancesAFaire({ ...base, rentre: null }, { pauseOn: false, maintenant: T }).length === 0, 'B8 pas rentré ⇒ rien');
+    dit(A.relancesAFaire(base, { pauseOn: false, maintenant: T + A.RELANCE_FENETRE_MS }).length === 0, 'B8 plus de 3 jours après le retour ⇒ rien (jamais une relance surprise)');
+    dit(A.relancesAFaire({ ...base, texteRelance: '  ' }, { pauseOn: false, maintenant: T }).length === 0, 'B8 sans texte ⇒ rien'); }
+  { const J = fs.readFileSync(F_JSX, 'utf8');
+    const i0 = J.indexOf('relancesAFaire(sejour'), bloc = i0 > 0 ? J.slice(i0, J.indexOf('}, [P, enCours', i0)) : '';
+    dit(/agirMaintenant\('vinted', u, 'favoris', 'file'\)\.ok/.test(bloc), 'B8 la porte (extension connectée à CE compte) est demandée avant le dépôt');
+    dit(/distGeste: 'favoris', args: \{ texte: sejour\.texteRelance \}/.test(bloc) && !/taux|prixOffre/.test(bloc), 'B8 la file des favoris EXISTANTE (plafonds, cadence, captcha, jamais deux fois, exclusions), son texte, l’offre de SES réglages (aucun réglage réécrit)');
+    dit(/_relanceEnVol\.has\(u\)/.test(bloc) && /relance: \{ \.\.\.\(sejour\.relance/.test(bloc), 'B8 noté après le dépôt, et un double rendu ne dépose pas deux fois'); }
+
   console.log('── B7 : rien n’est supprimé');
   const i0 = BG.indexOf('async function absenceTick('), i1 = BG.indexOf('\n}\n', i0);
   const corps = i0 > 0 ? BG.slice(i0, i1) : '';
@@ -180,6 +199,10 @@ function prouver() {
     passu: ["    if (!l || l.ok !== true || !Array.isArray(l.items)) return null;", "    if (!l || l.ok !== true || !Array.isArray(l.items)) continue;"],
     aumoins: ["return { n: lus ? n : (manque.length ? null : 0),", "return { n: lus ? n : 0,"],
     defautCase: ["    repondre: s.repondre !== false,", "    repondre: s.repondre === true,"],
+    relanceDefaut: ["    relancer: s.relancer === true,", "    relancer: s.relancer !== false,"],
+    relanceUneFois: ["filter((u) => /^\\d{1,20}$/.test(String(u)) && !faits[u]);", "filter((u) => /^\\d{1,20}$/.test(String(u)));"],
+    relancePause: ["|| pauseOn !== false) return [];", ") return [];"],
+    relanceFenetre: ["if (!(maintenant - Number(s.rentre.at) < RELANCE_FENETRE_MS)) return [];", ""],
   };
   for (const [k, [a, b]] of Object.entries(MA)) {
     const t = APP.replace(a, b);
@@ -188,8 +211,20 @@ function prouver() {
     let code = 0; try { cp.execFileSync(process.execPath, [__filename, '--app', f], { stdio: 'pipe' }); } catch (e) { code = e.status || 1; }
     console.log((code ? '✅' : '❌') + ` mutation app « ${k} » ⇒ ${code ? 'rouge' : 'reste vert'}`); if (code) rouges++;
   }
+  const JSX = fs.readFileSync(F_JSX, 'utf8');
+  const MJ = {
+    jsxPorte: [".filter((u) => !_relanceEnVol.has(u) && agirMaintenant('vinted', u, 'favoris', 'file').ok)", ".filter((u) => !_relanceEnVol.has(u))"],
+    jsxTaux: ["args: { texte: sejour.texteRelance }", "args: { texte: sejour.texteRelance, taux: 30 }"],
+  };
+  for (const [k, [a, b]] of Object.entries(MJ)) {
+    const t = JSX.replace(a, b);
+    if (t === JSX) { console.log('❌ mutation jsx ' + k + ' : motif introuvable'); continue; }
+    const f = path.join(dir, k + '.jsx'); fs.writeFileSync(f, t);
+    let code = 0; try { cp.execFileSync(process.execPath, [__filename, '--jsx', f], { stdio: 'pipe' }); } catch (e) { code = e.status || 1; }
+    console.log((code ? '✅' : '❌') + ` mutation jsx « ${k} » ⇒ ${code ? 'rouge' : 'reste vert'}`); if (code) rouges++;
+  }
   fs.rmSync(dir, { recursive: true, force: true });
-  const total = Object.keys(M).length + Object.keys(MA).length;
+  const total = Object.keys(M).length + Object.keys(MA).length + Object.keys(MJ).length;
   console.log(`--prouve : ${rouges}/${total} mutations rouges`);
   if (rouges !== total) process.exitCode = 1;
 }
