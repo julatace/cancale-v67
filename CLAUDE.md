@@ -467,19 +467,19 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **22 déc. · Recto-verso : chaque PDF imprimé demande une seule face (Chrome le lit, mesuré dans Chromium) ; le panneau de l'extension, l'original Vestiaire et le lien d'aide la perdaient ; le geste « Recto verso » montré UNE fois au 1er « Imprimer »** · `historique-colis-retraits.md` (22 déc.) · train ext 13 (ext. 5.763.0) · geste : installer 5.763.0.
 - **22 déc. · Répondre aux acheteurs (IA de Chrome, en ESSAI) et Cloud d'annonces (« Remettre en vente »)** · `2026-12-22-ia-reponses.md`, `2026-12-22-cloud-annonces.md` ; train ext 12 : consignes en anglais, mots en 5 langues `src/i18n/reponsesAcheteurLangues.js` · geste : installer la 5.762.0.
-- **22 déc. · Recto-verso : chaque PDF imprimé demande une seule face (Chrome le lit, mesuré dans Chromium) ; le panneau de l'extension, l'original Vestiaire et le lien d'aide la perdaient ; le geste « Recto verso » montré UNE fois au 1er « Imprimer »** · `historique-colis-retraits.md` (22 déc.) · geste : aucun (extension : version à monter au prochain train).
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.762.0** (22 déc., train ext 12 : 5.762 = 5.761 + Illimité = Tout VRM (`planTout`), `reponsesia`, `remiseenvente` ; 5.761 et avant : `historique-divers.md`, « Extension servie — 5.761 »). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
+**Extension servie : 5.763.0** (22 déc., train ext 13 : 5.763 = 5.762 + une seule face (panneau) ; 5.762 et avant : `historique-divers.md`, « Extension servie — 5.762 »). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
 - **Chrome Web Store** (15 déc.) : compte développeur (5 $), envoyer `VRM-extension-webstore.zip` en « non répertoriée » (pas à pas `docs/web-store/LISEZMOI.md`), puis donner l'adresse de la fiche à une session.
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
-- Installer l’extension **5.762.0** (22 déc., train ext 12 : répondre aux acheteurs (en ESSAI), « Remettre en vente » du Cloud, Illimité reconnu ; avant : `historique-divers.md`, « Installer l’extension — 5.761 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
+- Installer l’extension **5.763.0** (22 déc., train ext 13 : bordereaux du panneau sur une seule face ; IA seulement avec Tout VRM ; avant : `historique-divers.md`, « Installer l’extension — 5.762 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - VRM Apprentie (19 déc.) : installer `VRM-Apprentie.zip`, publier une annonce par site avec « Apprendre » (`historique-divers.md`, fin).
 - Supabase → Authentication → Emails : recoller les **12** modèles du kit VRM.center ET leurs sujets (`docs/emails/supabase/LISEZMOI.md`, 18 déc.).

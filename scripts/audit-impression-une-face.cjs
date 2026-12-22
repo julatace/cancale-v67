@@ -145,7 +145,7 @@ const copieAffaiblie = (rel, de, vers) => {
     ['lot fusionné (et 4 par page)', 'src/ecrans/Impression.js', 'const composerBordereaux = async', 'await docFinal.save()'],
     ['« il en manque » (réimpression)', 'src/ecrans/Comptabilite.jsx', 'const extraireBordereaux = async', 'const bytes = await doc.save()'],
     ['bordereau + facture', 'src/ecrans/Comptabilite.jsx', '// 1) le bordereau : tamponné du N°, ou — en thermique', 'const bytes = await out.save()'],
-    ['bordereau de retour', 'src/ecrans/Comptabilite.jsx', 'await lirePdfLigne(`email_bordretour_${c.tx}`)', 'const bytes = await pdf.save()'],
+    ['bordereau de retour', 'src/ecrans/Comptabilite.jsx', 'await lirePdfLigne(c.ligne || `email_bordretour_${c.tx}`)', 'const bytes = await pdf.save()'],
     ['aide de l’équipe', 'src/ecrans/Equipe.jsx', "lirePdfLigne(row, '', { 'x-vrm-equipe': vendeur })", 'new Blob([await pdf.save()]'],
     ['original Vestiaire', 'src/App.jsx', 'if(original){', "new Blob(["],
     ['« Imprimer tous » du lien d’aide', 'src/LienAide.jsx', 'const imprimerTout = async', 'new Blob([await out.save()]'],

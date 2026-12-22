@@ -4406,3 +4406,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 22 déc. 2026, train ext 13, taille < 60 000 octets)
 - **22 déc. · IA en ligne** : Tout VRM 25 annonces + 500 réponses/mois, **Illimité 25 €** (nouveau plan `illimite`, plafond caché 2 000/20 000) ; route `api/ai.js?mode=en-ligne`, migration 067 PAS appliquée · `2026-12-22-ia-en-ligne.md` · geste : clé Google, 067, prix Stripe (train ext 11 : `historique-divers.md`, fin).
+
+### Extension servie — 5.762 (déplacé de CLAUDE.md §9 le 22 déc., train ext 13, tel quel)
+**Extension servie : 5.762.0** (22 déc., train ext 12 : 5.762 = 5.761 + Illimité = Tout VRM (`planTout`), `reponsesia`, `remiseenvente` ; 5.761 et avant : `historique-divers.md`, « Extension servie — 5.761 »).
+
+### Installer l’extension — 5.762 (déplacé de CLAUDE.md §9 le 22 déc., train ext 13, tel quel)
+- Installer l’extension **5.762.0** (22 déc., train ext 12 : répondre aux acheteurs (en ESSAI), « Remettre en vente » du Cloud, Illimité reconnu ; avant : `historique-divers.md`, « Installer l’extension — 5.761 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
