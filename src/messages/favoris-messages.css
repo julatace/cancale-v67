@@ -36,6 +36,7 @@
 .vmf-cochable { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color 140ms ease-out; }
 .vmf-cochable:active { background: var(--n-appui, var(--n-carte-2)); }
 .vmf-cochable.is-coche { background: color-mix(in srgb, var(--n-accent) 6%, var(--n-carte)); }
+.vmf-case-place { flex: none; width: 22px; }
 .vmf-case-in { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 /* La case : dessinée 22, la rangée entière se touche (≥ 68 px). */
 .vmf-case { flex: none; width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; border: 1.5px solid var(--n-bord-case, var(--n-bord-controle));

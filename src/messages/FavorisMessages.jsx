@@ -49,7 +49,7 @@ function Avion({ depart, onFin }) {
   </svg>;
 }
 
-function Rangee({ x, coche, onBasculer, porteOk, programme }) {
+function Rangee({ x, coche, onBasculer, porteOk, programme, reserve = false }) {
   const etatTag = programme ? 'programme' : x.etat;
   const tag = etatTag === 'choisir' ? null
     : etatTag === 'envoye' ? tr('mf.etat.envoye', { heure: heure(x.heure) || '—' })
@@ -64,7 +64,7 @@ function Rangee({ x, coche, onBasculer, porteOk, programme }) {
     </span>
     {tag ? <span className={'vmf-tag vmf-ton-' + ton} data-vmf-tag={etatTag}>{tag}</span> : null}
   </>;
-  if (!cochable) return <div className="vmf-rangee" data-vmf-rangee={x.id} data-vmf-etat={etatTag}>{corps}</div>;
+  if (!cochable) return <div className="vmf-rangee" data-vmf-rangee={x.id} data-vmf-etat={etatTag}>{reserve ? <span className="vmf-case-place" aria-hidden="true"/> : null}{corps}</div>;
   return <label className={'vmf-rangee vmf-cochable' + (coche ? ' is-coche' : '') } data-vmf-rangee={x.id} data-vmf-etat={etatTag} data-vmf-coche={coche ? 'oui' : 'non'}>
     <input type="checkbox" className="vmf-case-in" checked={coche} onChange={onBasculer} aria-label={tr('mf.cocher', { p: x.pseudo || tr('mf.quelquun') })}/>
     <span className="vmf-case" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
@@ -89,8 +89,10 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
   const [vol, setVol] = React.useState(null);
   const [envoyeIci, setEnvoyeIci] = React.useState(false);
   React.useEffect(() => {
+    // Le premier compte LU sert de base (jamais d'« Envoyé » à l'ouverture de l'écran) ; une lecture en cours ne compte pas.
+    if (lecture) return undefined;
     const a = avantN.current; avantN.current = nEnvoyes;
-    if (a == null || lecture || !(nEnvoyes > a)) return undefined;
+    if (a == null || !(nEnvoyes > a)) return undefined;
     setEnvoyeIci(true);
     const t = setTimeout(() => setEnvoyeIci(false), 2400);
     if (!reduit() && refBouton.current) { const r = refBouton.current.getBoundingClientRect(); setVol({ x: r.left + r.width / 2, y: r.top, k: Date.now() }); }
@@ -132,7 +134,7 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
         {lecture && !S.nouveaux.length ? [0, 1, 2].map((i) => <div key={i} className="vmf-rangee vmf-squelette" aria-hidden="true"><span className="vmf-sq-v"/><span className="vmf-texte"><span className="vmf-sq-l"/><span className="vmf-sq-l vmf-sq-court"/></span></div>)
           : pasSu && !S.nouveaux.length ? <p className="vmf-vide" data-vmf-passu="">{tr('mf.pasSu')}</p>
           : !S.nouveaux.length ? <p className="vmf-vide" data-vmf-vide="nouveaux">{tr('mf.vide.nouveaux')}</p>
-          : S.nouveaux.map((x, i) => <div key={x.cle} className="vmf-entree" style={i < 12 ? { '--i': i } : undefined}><Rangee x={x} coche={!!(choix && choix.has(x.cle))} onBasculer={() => basculer(x)} porteOk={porteOk} programme={programmes.has(x.id)}/></div>)}
+          : S.nouveaux.map((x, i) => <div key={x.cle} className="vmf-entree" style={i < 12 ? { '--i': i } : undefined}><Rangee x={x} coche={!!(choix && choix.has(x.cle))} onBasculer={() => basculer(x)} porteOk={porteOk} programme={programmes.has(x.id)} reserve/></div>)}
       </div>
       {S.indispo ? <p className="vmf-note" data-vmf-indispo={S.indispo}>{tr('mf.indispo', { n: S.indispo })}</p> : null}
 

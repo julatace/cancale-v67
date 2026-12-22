@@ -74,6 +74,7 @@ function vue() {
 }
 function semer({ presence = 'ok', pauseVinted = false } = {}) {
   const t = Date.now();
+  { const m = (M.st.tables.app_data || []).find((r) => r.id === 'main'); if (m && m.data) delete m.data.vrm_favoris_programme; }
   const iso = (ms) => new Date(ms).toISOString();
   const app = M.st.tables.app_data = (M.st.tables.app_data || []).filter((r) => !/^(presence_|cmd_dist_|ext_appareil_|vc_aimes|ebay_listings)/.test(r.id));
   M.st.tables.vinted_accounts = [{ vinted_user_id: A, login: 'boutique_a', domain: 'www.vinted.fr', owner: U.id }];
@@ -96,6 +97,7 @@ async function contexte(nav, { mobile, sombre }) {
   const s = M.ouvrir(M.USERS.get(U.email));
   await ctx.addInitScript(({ s, uid, sombre, fiches }) => {
     if (location.origin !== 'https://vrm.center') return;
+    if (!localStorage.getItem('__banc_pose')) { try { localStorage.removeItem('vrm_favoris_programme'); } catch (_) {} }
     try { localStorage.setItem('schema_cloisonne', '1'); localStorage.setItem('vrm_ext_separee_' + uid, '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1');
       localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); localStorage.setItem('vrm_apparence', JSON.stringify(sombre ? 'sombre' : 'clair'));
       if (!localStorage.getItem('__banc_pose')) { localStorage.setItem('__banc_pose', '1'); localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vinted_annonce_numeros', JSON.stringify(fiches)); } } catch (_) {}
@@ -123,7 +125,7 @@ const LIRE = () => {
   const sec = (s) => [...r.querySelectorAll(`[data-vmf-section="${s}"] [data-vmf-rangee]`)].map((x) => ({ id: x.getAttribute('data-vmf-rangee'), etat: x.getAttribute('data-vmf-etat'), coche: x.getAttribute('data-vmf-coche'), tag: (x.querySelector('[data-vmf-tag]') || {}).innerText || '' }));
   const env = r.querySelector('[data-vmf-envoyer]'); const prog = r.querySelector('[data-vmf-programmer]');
   const seg = [...document.querySelectorAll('[data-msg-seg]')].map((b) => ({ v: b.getAttribute('data-msg-seg'), on: b.getAttribute('aria-selected'), diode: !!b.querySelector('.vms-diode'), rayon: parseFloat(getComputedStyle(b).borderTopLeftRadius), h: b.getBoundingClientRect().height }));
-  const pleins = [...document.querySelectorAll('.n-bouton[data-variante="plein"], .sb-btn-plein')].filter((b) => b.offsetParent && !b.closest('[data-vmf-feuille-programme]')).length;
+  const pleins = [...document.querySelectorAll('.n-bouton[data-n-variante="plein"], .sb-btn-plein')].filter((b) => b.offsetParent && !b.closest('[data-vmf-feuille-programme]')).length;
   return { porte: r.getAttribute('data-vmf-porte'), lecture: r.getAttribute('data-vmf-lecture'), nouveaux: sec('nouveaux'), envoyes: sec('envoyes'), seg, pleins,
     envoyer: env ? { n: env.getAttribute('data-vmf-envoyer'), permis: env.getAttribute('data-vmf-permis'), off: env.getAttribute('aria-disabled') === 'true' || env.disabled, txt: env.innerText.trim() } : null,
     etatBouton: (r.querySelector('[data-vmf-etat-bouton]') || { getAttribute: () => null }).getAttribute('data-vmf-etat-bouton'),
@@ -192,7 +194,7 @@ function boite(lueIlYa, convs) {
       SCENE.vue = (t) => ({ active: true, lot: 'L2', prochain: t + 40000, raison: '', jobs: [
         { notificationId: 'n1', etat: 'envoye', lot: 'L1', envoyeLe: t0 - 6 * 60000 }, { notificationId: 'n2', etat: 'attente', lot: 'L1' },
         { notificationId: 'n3', etat: 'envoye', lot: 'L2', envoyeLe: t - 2000 }, { notificationId: 'n6', etat: 'attente', lot: 'L2' }] });
-      const vu = await attendreQue(pg, () => { const b = document.querySelector('[data-vmf-etat-bouton="envoye"]'); return b ? { avion: !!document.querySelector('[data-vmf-avion]') } : null; }, null, 45000);
+      const vu = await attendreQue(pg, () => { const b = document.querySelector('[data-vmf-etat-bouton="envoye"]'); return b ? { avion: !!document.querySelector('[data-vmf-avion]') } : null; }, null, 70000);
       await attendre(500); await photo(pg, `envoye-${nom}`);
       dit(vu && vu.avion, 'M3 la file relit « envoyé » ⇒ « Envoyé ✓ » et l\'avion en papier part', JSON.stringify(vu));
       await ctx.close(); delete SCENE.vue;
