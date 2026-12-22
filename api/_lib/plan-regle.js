@@ -438,7 +438,9 @@ export const ACTIONS_EBAY_EXTENSION = Object.freeze(['authurl', 'apptoken', 'sta
   'offreinfo', 'offre', 'autolire', 'autoregler', 'autolancer',
   // (22 déc., dropshipping-22dec — « eBay à partir de 10 € ») ses quantités en lot, ses coûts par article, sa section
   // Dropshipping (fournisseurs, commandes à passer), ses n° de suivi (un à la fois ou en lot) : tenir SES annonces.
-  'stocklot', 'coutslire', 'coutsecrire', 'dslire', 'dsecrire', 'commande', 'transporteurs', 'expedier', 'suivispris']);
+  'stocklot', 'coutslire', 'coutsecrire', 'dslire', 'dsecrire', 'commande', 'transporteurs', 'expedier', 'suivispris',
+  // (22 déc., dropshipping-ecrans) ses fiches de sécurité des produits (GPSR) : publier dans l'UE l'exige.
+  'gpsrlire', 'gpsrecrire']);
 // La décision, pure : `regle` = celle du serveur (`regleVentes`), `action` = celle de la route. Rend `{ ok, raison }` :
 // 'plateforme' (son offre à 10 € est sur une autre plateforme) · 'plan' (action réservée à Tout VRM) · null.
 export function decisionEbayPlan(regle, action) {

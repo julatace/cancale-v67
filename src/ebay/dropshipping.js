@@ -44,6 +44,10 @@ export function ficheFournisseur(x) {
     delai: Number.isInteger(delai) && delai >= 0 && delai <= 120 ? delai : null,
     margeMin: fini(marge) && marge >= 0 && marge <= 500 ? Math.round(marge * 10) / 10 : null,
     retours: texte(x.retours, 300), notes: texte(x.notes, 500),
+    // (22 déc., dropshipping-ecrans) SA règle de retour, en deux choix (src/ebay/outilsPlus.js `bilanRetour`) : qui paie le
+    // port du retour, ce que le fournisseur rembourse. Absent ⇒ null (« pas dit »), jamais deviné.
+    retourPaye: ['fournisseur', 'moi', 'partage'].includes(x.retourPaye) ? x.retourPaye : null,
+    retourRembourse: ['tout', 'article', 'rien'].includes(x.retourRembourse) ? x.retourRembourse : null,
   };
 }
 export const nouvelIdFournisseur = (alea = Math.random) => 'f' + Math.floor(alea() * 36 ** 8).toString(36).padStart(8, '0');

@@ -820,6 +820,8 @@ function itemXml(it) {
     (it.conditionDescription && String(it.conditionId || '3000') !== '1000' ? `<ConditionDescription>${esc(it.conditionDescription)}</ConditionDescription>` : '') +
     (pics ? `<PictureDetails>${pics}</PictureDetails>` : '') +
     (specs ? `<ItemSpecifics>${specs}</ItemSpecifics>` : '') +
+    // (22 déc., dropshipping-ecrans) GPSR : le bloc <Regulatory> bâti par le SERVEUR depuis SA fiche complète (`regulatoryDe`), jamais lu du navigateur.
+    (typeof it.regulatory === 'string' && it.regulatory.startsWith('<Regulatory>') ? it.regulatory : '') +
     (it.variations ? variationsXml(it.variations) : '') +
     `<DispatchTimeMax>${X.delai != null ? X.delai : parseInt(it.dispatchDays || 3, 10)}</DispatchTimeMax>` + (X.colis || '') +
     // ⚠️ LIVRAISON GÉRÉE PAR eBay. MESURÉ 3 fois à blanc sur son compte (27 sept.) :
@@ -1107,7 +1109,7 @@ async function handlePublish(b, ctx) {
     if (!uuidPub) return { status: 400, body: { ok: false, reason: 'uuid', error: 'Envoi mal formé (identifiant d\'envoi) : rien n\'a été envoyé.' } };
     if (!(typeof b.fraisVus === 'number' && Number.isFinite(b.fraisVus) && b.fraisVus >= 0)) return { status: 400, body: { ok: false, reason: 'frais-vus', error: 'Vérifie d\'abord les frais : rien n\'a été envoyé.' } };
   }
-  const it = { ...s.item, regleOffre: ro.regle, uuid: uuidPub, scheduleTime: quandPub };
+  const it = { ...s.item, regleOffre: ro.regle, uuid: uuidPub, scheduleTime: quandPub, regulatory: await lotsEbay.regulatoryDe(s.item.sku, ctx) };   // (22 déc.) GPSR : SA fiche complète, sinon rien
   let num={ok:true,mk:null};
   if(it.sku){num=await numerotationVendeur(ctx.owner);const ref=numerotationRefus(b,num);if(ref)return ref;}
   const at = await jetonDe(ctx);
@@ -1206,7 +1208,7 @@ async function handleVerify(b, ctx) {
     quand = heureProgrammation(b.scheduleTime);
     if (!quand) return { status: 400, body: { ok: false, reason: 'heure', error: 'Heure de mise en ligne refusée : entre 15 minutes et 3 semaines à l\'avance.' } };
   }
-  const it = { ...s.item, regleOffre: ro.regle, scheduleTime: quand };
+  const it = { ...s.item, regleOffre: ro.regle, scheduleTime: quand, regulatory: await lotsEbay.regulatoryDe(s.item.sku, ctx) };   // (22 déc.) GPSR : la même que la publication
   const at = await jetonDe(ctx);
   if (!at.ok) return { status: at.status || 502, body: { ok: false, reason: at.reason, error: at.error } };
   const r = await tradingVerifyAddFixedPriceItem(at.token, it);
@@ -2782,6 +2784,8 @@ async function handleApp(req, res) {
       coutsecrire:(ctx)=>lotsEbay.coutsecrire(b,ctx),
       dslire:(ctx)=>lotsEbay.dslire(b,ctx),
       dsecrire:(ctx)=>lotsEbay.dsecrire(b,ctx),
+      gpsrlire:(ctx)=>lotsEbay.gpsrlire(b,ctx),
+      gpsrecrire:(ctx)=>lotsEbay.gpsrecrire(b,ctx),
       messageacheteur:(ctx)=>gestionEbay.contacterAcheteur(b,ctx),
       messages:async(ctx)=>{const r=await gestionEbay.messages(b,ctx);if(b.page==null||Number(b.page)===1)await rangerResumeMessages(ctx,r);return r;},
       message:(ctx)=>gestionEbay.message(b,ctx),
