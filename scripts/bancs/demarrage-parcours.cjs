@@ -8,7 +8,7 @@
 //  VRM NEUF et vide, à 390 tactile (iPhone, Safari puis Orion) ET 1512 (Chrome) :
 //   P  le parcours s'ouvre SEUL sur son sommaire ; chaque page : UN plein, rien ne déborde,
 //      cibles 44 px (390), aucune clé de traduction ni « undefined » ;
-//      « Tu vends où ? » ÉCRIT `vrm_plateformes_affichees` (vinted + leboncoin) ;
+//      (22 déc.) « Tu vends où ? » n’est plus demandé : rien n’est écrit sur ses sites ;
 //      l'extension : le navigateur reconnu (Chrome ⇒ le zip guidé ; Safari iPhone ⇒ Orion à
 //      installer ; Orion ⇒ son fichier) ; SIMULÉE elle ne répond pas ⇒ « Pas encore là », puis
 //      elle apparaît EN DIRECT (sans recharger) pas branchée ⇒ « Brancher à mon compte VRM »,
@@ -216,24 +216,18 @@ async function partieParcours(nav, W) {
   const lignes = await pg.$$eval('[data-dm-etape]', (l) => l.map((x) => x.getAttribute('data-dm-etape')));
   // (10 déc., nouveau-vendeur-parfait) Quatre étapes au plus : le premier import n'est plus une étape (dit sur « Tout est prêt »).
   // (21 déc., premier lancement) « Étape N sur 4 » : compte · offre · extension · comptes ; l'étiquetage se choisit sur « Tout est prêt ».
-  dit(lignes.join() === 'plateformes,offre,extension,comptes', `${etq} le sommaire : les quatre étapes dans l'ordre`, lignes.join());
+  // (22 déc., design-final — Julien : « pas trop de questions au début ») trois étapes, UNE question (l'offre) ; « Tu vends où ? » n'en est plus une.
+  dit(lignes.join() === 'offre,extension,comptes', `${etq} le sommaire : les trois étapes dans l'ordre`, lignes.join());
   dit(await pg.locator('[data-dm-exemple]').count() === 1, `${etq} le sommaire propose « Essayer avec des exemples »`);
   await juger(pg, etq, 'sommaire', tel); await shot(pg, `p-${W}-01-sommaire`);
 
-  // 1. Tu vends où ?
+  // 1. La seule question : l'offre (Gratuit déjà coché).
   await pg.click('[data-pn-plein]');
-  dit(await attendre(pg, async () => (await etape(pg)) === 'plateformes', 5000), `${etq} « Commencer » pousse « Tu vends où ? »`);
-  await juger(pg, etq, 'plateformes', tel);
-  await pg.click('[data-pn-site="leboncoin"]');
-  await shot(pg, `p-${W}-02-plateformes`);
-  await pg.click('[data-pn-plein]');
-  dit(await attendre(pg, async () => (await etape(pg)) === 'offre', 6000), `${etq} « Continuer » pousse « Choisis ton offre »`);
+  dit(await attendre(pg, async () => (await etape(pg)) === 'offre', 6000), `${etq} « Commencer » pousse « Choisis ton offre » (aucune question avant)`);
   await juger(pg, etq, 'offre', tel); await shot(pg, `p-${W}-02b-offre`);
   await pg.click('[data-pn-plein]');
   dit(await attendre(pg, async () => (await etape(pg)) === 'extension', 6000), `${etq} « Continuer en Gratuit » pousse l'extension`);
-  await attendre(pg, async () => !!main(base).vrm_plateformes_affichees, 8000);
-  const pf = main(base).vrm_plateformes_affichees;
-  dit(pf && pf.sites && pf.sites.join() === 'vinted,leboncoin', `${etq} « Tu vends où ? » ÉCRIT dans SA base (vinted, leboncoin)`, JSON.stringify(pf));
+  dit(!main(base).vrm_plateformes_affichees, `${etq} rien n'a été demandé ni écrit sur ses sites (Vinted par défaut, le reste se déduit)`);
 
   // 2. L'extension : absente, puis elle apparaît EN DIRECT, pas branchée, puis branchée.
   const modeVu = await pg.getAttribute('[data-dm-mode]', 'data-dm-mode');
@@ -268,7 +262,7 @@ async function partieParcours(nav, W) {
   // 3. Les comptes : Vinted à ouvrir, puis capté EN DIRECT.
   const v0 = await pg.getAttribute('[data-pn-compte="vinted"]', 'data-etat');
   dit(v0 === 'afaire', `${etq} Vinted : « À faire » tant qu'aucun compte n'est lu`, v0);
-  dit(await pg.locator('[data-pn-compte="leboncoin"]').count() === 1 && await pg.locator('[data-pn-compte="ebay"]').count() === 0, `${etq} les comptes : SES sites seulement (Vinted, Leboncoin)`);
+  dit(await pg.locator('[data-pn-compte="vinted"]').count() === 1 && await pg.locator('[data-pn-compte="ebay"]').count() === 0, `${etq} les comptes : Vinted par défaut (aucun site demandé au départ)`);
   await juger(pg, etq, 'comptes', tel); await shot(pg, `p-${W}-06-comptes`);
   base.comptes.push({ vinted_user_id: VINTED_UID, login: 'boutique_exemple', owner: UID, created_at: new Date().toISOString() });
   const capte = await attendre(pg, async () => (await pg.getAttribute('[data-pn-compte="vinted"]', 'data-etat')) === 'fait', 20000, 500);

@@ -2,7 +2,7 @@
 //  BANC « PREMIER LANCEMENT » (21 déc. 2026) — Bien démarrer en 4 étapes et les places des comptes Vinted
 //  Récit : docs/passation/2026-12-21-premier-lancement.md ; règle : scripts/audit-premier-lancement.cjs.
 //  Sur une base INVENTÉE (aucune donnée réelle, aucune requête hors de la machine), à 390 tactile ET 1512, clair ET sombre :
-//   O  l'étape « Ton offre » (2 sur 4) : le serveur muet ⇒ « Pas pu vérifier » (jamais fait) ; lu Gratuit ⇒ à faire ;
+//   O  l'étape « Ton offre » (1 sur 3) : le serveur muet ⇒ « Pas pu vérifier » (jamais fait) ; lu Gratuit ⇒ à faire ;
 //      Extension choisie ⇒ le parcours se ferme SANS être écarté, Paramètres → Abonnement s'ouvre, le choix est RANGÉ ;
 //      le serveur montre l'abonnement ⇒ l'étape est faite (« Extension »). Puis l'étape Vinted : ses données arrivent EN
 //      DIRECT (« Lecture en cours… », puis « 12 » annonces lues, « — » pour ce qui n'est pas lu, jamais 0).
@@ -206,7 +206,7 @@ async function partieOffre(nav, W, sombre) {
   const ouvert = await pg.waitForSelector('[data-parcours-nouveau][data-pn-etape="offre"]', { timeout: 30000 }).then(() => true).catch(() => false);
   dit(ouvert, `${etq} un compte neuf reprend à SON étape : « Choisis ton offre »`);
   if (!ouvert) { await shot(pg, `o-${W}-RATE`); await ctx.close(); return; }
-  dit(await pg.getAttribute('[data-parcours-nouveau]', 'data-pn-rang') === '2/4', `${etq} « Étape 2 sur 4 »`, await pg.getAttribute('[data-parcours-nouveau]', 'data-pn-rang'));
+  dit(await pg.getAttribute('[data-parcours-nouveau]', 'data-pn-rang') === '1/3', `${etq} « Étape 1 sur 3 » (une seule question au départ, 22 déc.)`, await pg.getAttribute('[data-parcours-nouveau]', 'data-pn-rang'));
   // Le serveur devient muet pendant qu'il regarde : « Pas pu vérifier », jamais « fait ».
   base.abo = { status: 503, corps: { erreur: 'base-injoignable' } };
   dit(await attendre(pg, async () => (await pg.getAttribute('[data-pl-offre-etat]', 'data-pl-offre-etat')) === 'passu', 15000), `${etq} le serveur muet ⇒ « Pas pu vérifier » (jamais « fait »)`, await pg.getAttribute('[data-pl-offre-etat]', 'data-pl-offre-etat'));
@@ -241,11 +241,11 @@ async function partieOffre(nav, W, sombre) {
     && (await pg.locator('[data-offre="extension"] [data-offre-actuelle]').count()) === 1 && (await pg.locator('[data-offre-actuelle]').count()) === 1, `${etq} « Ton offre actuelle » passe sur Extension`);
   await shot(pg, `o-${W}${sombre ? '-sombre' : ''}-3-offre-faite`);
   await pg.click('[data-pn-plein]');
-  dit(await attendre(pg, async () => (await etape(pg)) === 'extension', 6000), `${etq} « Continuer » pousse l'extension (3 sur 4)`);
+  dit(await attendre(pg, async () => (await etape(pg)) === 'extension', 6000), `${etq} « Continuer » pousse l'extension (2 sur 3)`);
   // L'étape Vinted : ses données arrivent EN DIRECT.
   await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:parcours-nouveau', { detail: 'comptes' })));
   await pg.waitForSelector('[data-parcours-nouveau][data-pn-etape="comptes"]', { timeout: 8000 }).catch(() => {});
-  dit(await pg.getAttribute('[data-parcours-nouveau]', 'data-pn-rang') === '4/4', `${etq} « Étape 4 sur 4 »`);
+  dit(await pg.getAttribute('[data-parcours-nouveau]', 'data-pn-rang') === '3/3', `${etq} « Étape 3 sur 3 »`);
   dit(await attendre(pg, async () => (await pg.getAttribute('[data-pl-donnees]', 'data-pl-donnees')) === 'afaire', 8000), `${etq} aucun compte ⇒ « J'attends ton compte Vinted »`, await pg.getAttribute('[data-pl-donnees]', 'data-pl-donnees').catch(() => null));
   base.comptes.push({ vinted_user_id: VINTED_UID, login: 'boutique_exemple', owner: UID, created_at: new Date().toISOString() });
   dit(await attendre(pg, async () => (await pg.getAttribute('[data-pl-donnees]', 'data-pl-donnees')) === 'attente', 20000, 500), `${etq} compte relié, rien encore lu ⇒ « Lecture en cours… »`, await pg.getAttribute('[data-pl-donnees]', 'data-pl-donnees').catch(() => null));
