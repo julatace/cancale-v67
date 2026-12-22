@@ -12,7 +12,7 @@ export default {
   "av.d.mesures": "Misure: {m}.",
   "av.d.envoi": "Imballaggio curato per la spedizione.",
   "av.d.question": "Domande? Scrivimi.",
-  "av.pourquoi": "VRM compila la tua scheda sul tuo dispositivo: l’IA di Chrome (gratuita, senza chiave) quando c’è, altrimenti regole. Ogni valore viene dagli elenchi di Vinted, nulla di ciò che hai scritto viene sostituito e il prezzo resta tuo.",
+  "av.pourquoi": "VRM compila la tua scheda per te. Ogni valore viene dagli elenchi di Vinted, nulla di ciò che hai scritto viene sostituito e il prezzo resta tuo.",
   "av.pourquoiSans": "L’IA funziona su Chrome per computer. Qui VRM compila con regole, con gli elenchi di Vinted.",
   "av.prix.vu": "Visto su VRM: da {min} a {max} €",
   "av.prix.vuSous": {"one": "Da {n} dei tuoi articoli venduti", "other": "Da {n} dei tuoi articoli venduti, stesso modello"},

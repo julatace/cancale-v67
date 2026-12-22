@@ -468,7 +468,7 @@ export default {
   "na.completer.bouton": "Mit KI ergänzen",
   "na.completer.encours": "Die KI liest die Fotos erneut…",
   "na.completer.rien": "Nichts weiter gefunden: wähle es selbst",
-  "na.completer.pourquoi": "Eine einzige Anfrage hat die Anzeige geschrieben. Diese fragt nur nach dem Fehlenden, einmal, ohne zusätzliches Guthaben.",
+  "na.completer.pourquoi": "VRM hat die Anzeige schon ausgefüllt. Das sucht nur, was fehlt, einmal.",
   "na.dictee.parler": "Per Sprache beschreiben",
   "na.dictee.ecoute": "Ich höre zu … (zum Stoppen tippen)",
   "na.dictee.sous": "Marke, Größe, Zustand, Mängel: sag es einfach.",

@@ -468,7 +468,7 @@ export default {
   "na.completer.bouton": "Completar con la IA",
   "na.completer.encours": "La IA vuelve a leer las fotos…",
   "na.completer.rien": "No se encontró nada más: elígelo tú",
-  "na.completer.pourquoi": "Una sola petición escribió el anuncio. Esta solo pide lo que falta, una vez, sin crédito adicional.",
+  "na.completer.pourquoi": "VRM ya ha rellenado el anuncio. Esto solo busca lo que falta, una vez.",
   "na.dictee.parler": "Describir hablando",
   "na.dictee.ecoute": "Escuchando… (toca para parar)",
   "na.dictee.sous": "Marca, talla, estado, defectos: dilo.",

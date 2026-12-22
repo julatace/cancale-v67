@@ -19,7 +19,8 @@ const fs = require('fs'); const path = require('path'); const os = require('os')
 const R = path.resolve(__dirname, '..'); const SRC = path.join(R, 'src');
 const esbuild = require(path.join(R, 'node_modules', 'esbuild'));
 const PROUVE = process.argv.includes('--prouve');
-const lire = (p) => fs.readFileSync(path.join(R, p), 'utf8');
+let MUT_LUE = null;   // la mutation en cours s'applique aussi aux fichiers LUS (textes), pas seulement aux modules construits
+const lire = (p) => { const s = fs.readFileSync(path.join(R, p), 'utf8'); return MUT_LUE && MUT_LUE[0] === p && s.includes(MUT_LUE[1]) ? s.replace(MUT_LUE[1], MUT_LUE[2]) : s; };
 
 const MUTATIONS = {
   'chrome-telechargeable': ['src/iaNavigateur.js', "  if (etatChromeCourt(etatChrome) === 'pret') return 'chrome';", "  if (etatChromeCourt(etatChrome) !== 'absent') return 'chrome';"],
@@ -41,6 +42,7 @@ const MUTATIONS = {
   'dictee-defaut-oublie': ['src/publier/dictee.js', "if (b && phraseDeDefaut(b)) out.defauts.push(", "if (false) out.defauts.push("],
   'langue-site-defaut': ['src/publier/langueAnnonce.js', '  if (reglage !== true) return lv;', ''],
   'en-ligne-completer-seul': ['src/iaEnLigne.js', '    if (utilisee || !reste.length) return null;', '    if (!reste.length) return null;'],
+  'moteur-nomme': ['src/i18n/langues/fr/annonceVinted.js', 'VRM remplit ta fiche pour toi.', 'VRM remplit ta fiche avec l’IA de Chrome.'],
   'en-ligne-photos': ['src/iaEnLigne.js', 'export const PHOTOS_EN_LIGNE = 4;', 'export const PHOTOS_EN_LIGNE = 8;'],
   'en-ligne-plafond': ['api/_lib/plan-regle.js', 'annonce: 2, categorie: 6, reponse: 4', 'annonce: 8, categorie: 6, reponse: 4'],
   'guide-flou': ['src/publier/guidePhoto.js', "    if (mesure.nettete < SEUILS_GUIDE.flou) return 'na.guide.flou';", ''],
@@ -53,7 +55,7 @@ async function charger(mutation) {
   fs.writeFileSync(entree, [mod('N', 'iaNavigateur.js'), mod('MI', 'publier/moteurIA.js'), mod('AU', 'publier/autonomie.js'), mod('PD', 'publier/prixDepart.js'),
     mod('DF', 'publier/defauts.js'), mod('DI', 'publier/dictee.js'), mod('LA', 'publier/langueAnnonce.js'), mod('GP', 'publier/guidePhoto.js'),
     mod('AV', 'publier/annonceVinted.js'), mod('EL', 'iaEnLigne.js'), mod('IF', 'atelier/iaFiche.js'), mod('AE', 'publier/annonceEnLigne.js'), `export * as PR from ${JSON.stringify(path.join(R, 'api', '_lib', 'plan-regle.js'))};`].join('\n'));
-  const out = path.join(dir, 'b.cjs'); const m = mutation ? MUTATIONS[mutation] : null;
+  const out = path.join(dir, 'b.cjs'); const m = mutation ? MUTATIONS[mutation] : null; MUT_LUE = m;
   await esbuild.build({ entryPoints: [entree], bundle: true, platform: 'node', format: 'cjs', outfile: out, logLevel: 'silent', loader: { '.jsx': 'jsx' },
     plugins: [{ name: 'a', setup(b) {
       b.onResolve({ filter: /App\.jsx$/ }, () => ({ path: 'app', namespace: 'stub' }));
@@ -195,6 +197,12 @@ async function lancer(B) {
   dit(seule === 1 && ae2 && ae2.manquants.join(',') === 'marque,etat', 'H un champ obligatoire vide ⇒ rien n’est relancé seul, les manquants sont dits', { seule, m: ae2 && ae2.manquants });
   dit(req2.length === 2 && req2[1].generation === req2[0].generation && Object.keys(req2[1].schema.properties).join(',') === 'marque' && comp && comp.marque === 'Carhartt' && !('categorie' in comp) && encore === null,
     'H la 2e requête (SON toucher) : même génération, seulement le champ encore vide, validée par les règles, jamais une 3e', { comp, schema: req2[1] && req2[1].schema });
+  // (22 déc. soir, Julien : « ça fait pas très vendeur ») Le moteur reste invisible : aucun texte de l'annonce ne nomme
+  // « IA de Chrome » ni « IA en ligne » (5 langues) ; seuls « proposé » / « à vérifier » marquent ce que VRM a rempli.
+  const MOTEUR = /IA de Chrome|IA en ligne|Chrome[’']s AI|online AI|Chromes KI|KI von Chrome|Online-KI|IA di Chrome|IA online|IA en línea/i;
+  const nomme = []; for (const lg of ['fr', 'en', 'es', 'it', 'de']) for (const f of ['enAttente', 'annonceVinted', 'atelierVente']) {
+    const t = lire(`src/i18n/langues/${lg}/${f}.js`); for (const l of t.split('\n')) if (/^\s*"/.test(l) && MOTEUR.test(l)) nomme.push(`${lg}/${f}: ${l.trim().slice(0, 60)}`); }
+  dit(!nomme.length, 'H aucun texte de l’annonce ne nomme le moteur (IA de Chrome / IA en ligne), 5 langues', nomme);
   const ea = lire('src/enAttente/EnAttente.jsx'), an = lire('src/serie/analyse.js');
   dit(/mo\.moteur === 'en-ligne'[\s\S]{0,900}annonceEnLigneIci/.test(ea) && /mo0\.moteur === 'en-ligne'[\s\S]{0,900}annonceEnLigneIci/.test(an), 'H Nouvel article et la série : l’IA en ligne passe par la requête unique');
   return res;

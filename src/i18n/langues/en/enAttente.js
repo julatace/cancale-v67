@@ -468,7 +468,7 @@ export default {
   "na.completer.bouton": "Complete with AI",
   "na.completer.encours": "AI is rereading the photos…",
   "na.completer.rien": "Nothing more found: choose it yourself",
-  "na.completer.pourquoi": "A single request wrote the listing. This one only asks for what is missing, once, at no extra credit.",
+  "na.completer.pourquoi": "VRM has already filled in the listing. This only looks for what is missing, once.",
   "na.dictee.parler": "Describe by voice",
   "na.dictee.ecoute": "Listening… (tap to stop)",
   "na.dictee.sous": "Brand, size, condition, flaws: just say it.",

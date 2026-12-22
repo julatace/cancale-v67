@@ -474,6 +474,6 @@ export default {
   "fs.propose.valider": "Valider",
   "fs.propose.choisirAria": "Valider : {chemin}",
   "fs.propose.cherche": "Je cherche la catégorie…",
-  "fs.propose.parIa": "Proposé par l’IA de Chrome, sur ton appareil, d’après le titre, la description et la photo. Rien ne part ailleurs. Rien n’est posé sans ton toucher.",
+  "fs.propose.parIa": "Proposé par VRM d’après le titre, la description et la photo. Rien n’est posé sans ton toucher.",
   "fs.propose.parRegles": "Proposé d’après les mots du titre et de la description, dans les catégories du site. Rien n’est posé sans ton toucher.",
 };
