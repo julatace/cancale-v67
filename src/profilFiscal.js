@@ -121,7 +121,7 @@ export const AIDE_NEUTRE = [
 // et rien de calculé — le statut de son pays est « Bientôt » (docs/passation/2026-12-22-fiscalite-pays.md). Absent ⇒ 'FR'.
 export function profilFiscal({ regime, inconnu = false, options = null, rythme = null, tauxBrut = null, tvaSociete = null, annee = new Date().getFullYear(), pays = 'FR' } = {}) {
   if (pays && pays !== 'FR') return { etat: 'etranger', pays, regime: null, urssaf: false, cotisations: false, dac7: true, rappelDeclaration: false, seuils: null, livre: false, exportEnAvant: false, tva: null, aide: null, sources: null, mots: MOTS.neutre,
-    phrase: 'Hors de France : VRM montre tes ventes, ce que tu as reçu et DAC7, sans calcul inventé.' };
+    phrase: '', cle: 'pays.declarer.sous' };   // la phrase se lit par tr(cle) (src/i18n)
   if (regime === undefined) return { etat: 'encours', urssaf: false, cotisations: false };
   const r = regimeLu(regime);
   const base = { etat: r, regime: r, urssaf: false, cotisations: false, dac7: false, rappelDeclaration: false, seuils: null, livre: false, exportEnAvant: false, tva: null, aide: null, sources: null };

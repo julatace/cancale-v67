@@ -219,8 +219,8 @@ export function ecrituresEtape(cle, choix, initial, lus = {}, at = new Date().to
     const avant = IDS_PLATEFORMES.filter((id) => (i.plateformes || []).includes(id));
     if (sites.length && (!i.plateformesChoisies || sites.join('|') !== avant.join('|'))) out.push({ cle: CLE_PLATEFORMES, valeur: { sites, at } });
   } else if (cle === 'statut') {
-    // (22 déc.) Le pays d'abord (même étape) : écrit s'il a changé, ou s'il n'était pas encore rangé (sa réponse à cette étape).
-    if (paysLu(c.pays) && (c.pays !== i.pays || !i.paysRange)) out.push({ cle: CLE_PAYS, valeur: valeurPays(c.pays, 'configuration', at) });
+    // (22 déc.) Le pays d'abord (même étape) : écrit s'il a changé, ou s'il n'était pas rangé et n'est pas la France (le défaut, rien à écrire).
+    if (paysLu(c.pays) && (c.pays !== i.pays || (!i.paysRange && c.pays !== 'FR'))) out.push({ cle: CLE_PAYS, valeur: valeurPays(c.pays, 'configuration', at) });
     // Hors de France : aucun statut français écrit (src/pays.js).
     if (paysLu(c.pays) && c.pays !== 'FR') return out;
     if (!c.statut || c.statut === i.statut) return out;
