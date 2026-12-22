@@ -114,6 +114,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti: i nuovi in evidenza', 'Segnati «Nuovo» finché non li hai visti.'],
     de: ['Käufe: neue hervorgehoben', 'Als „Neu“ markiert, bis du sie gesehen hast.'],
   },
+  'retraits-numeros': {
+    en: ['To pick up: only parcels with a number', 'Picked up or expired: they leave on their own.'],
+    es: ['Por recoger: solo paquetes con número', 'Recogidos o vencidos: salen solos.'],
+    it: ['Da ritirare: solo pacchi con numero', 'Ritirati o scaduti: escono da soli.'],
+    de: ['Abzuholen: nur Pakete mit Nummer', 'Abgeholt oder abgelaufen: sie verschwinden selbst.'],
+  },
+  'bordereaux-nouveaux': {
+    en: ['Label captured: it lands before your eyes', 'From the e-mail to “To ship”, highlighted.'],
+    es: ['Etiqueta captada: llega ante tus ojos', 'Del e-mail a «Por enviar», resaltada.'],
+    it: ['Etichetta acquisita: arriva sotto i tuoi occhi', 'Dall’e-mail a «Da spedire», evidenziata.'],
+    de: ['Etikett erfasst: es landet vor deinen Augen', 'Von der E-Mail zu „Zu versenden“, hervorgehoben.'],
+  },
   'captes-en-surbrillance': {
     en: ['New items highlighted', 'What arrives stays highlighted until you see it.'],
     es: ['Lo nuevo resaltado', 'Lo que llega queda resaltado hasta que lo veas.'],

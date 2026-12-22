@@ -67,6 +67,10 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'captes-en-surbrillance', date: '2026-12-21', titre: 'Le nouveau en surbrillance', phrase: 'Ce qui arrive reste allumé jusqu’à ce que tu le voies.', tab: 'emails', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (21 déc., niveau-revolut) Annonces : un seul « Filtres », les comptes dedans, la feuille Filtrer en tuiles vivantes.
   { id: 'niveau-revolut', date: '2026-12-21', titre: 'Filtres d’Annonces plus nets', phrase: 'Un seul menu Filtres, tailles par système, « À jour » visible.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (21 déc., retraits) Julien : « tu me mets que les trucs où il y a des numéros », « si tu les as plus, tu les dégages »
+  { id: 'retraits-numeros', date: '2026-12-21', titre: 'À retirer : seulement les colis à numéro', phrase: 'Retirés ou délai passé : ils sortent seuls.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-rp]' },
+  // (21 déc.) Julien : « chaque nouvelle chose captée … en surbrillance, tant qu'on voit pas »
+  { id: 'bordereaux-nouveaux', date: '2026-12-21', titre: 'Bordereau capté : il arrive sous tes yeux', phrase: 'De l’e-mail à « À envoyer », en surbrillance.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-arrivee-id]' },
   { id: 'kops-points-relais', date: '2026-12-21', titre: 'Kops : le point relais de chaque achat', phrase: 'Arrive à montre le point, le code et tout Kops.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-aa-source="outil"]' },
   // (21 déc., lbc-transactions-fond) Julien : « tout doit être capté, sans avoir à naviguer » — ventes, achats et bordereaux
   // Leboncoin relus seuls toutes les 20 à 35 min par SA page ouverte (<lbc-tx-fond-regle> du fond).
