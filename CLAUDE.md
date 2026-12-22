@@ -466,6 +466,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **22 déc. · TVA client** : adresse obligatoire, particulier GB remboursé ; Autoliquidation si `tvaIntracom` + VIES, sinon 293 B · `2026-12-22-tva-clients.md` · geste : aucun.
 - **22 déc. · Grille 10 / 20 / 25 €, gratuits légers** · `2026-12-22-gratuits-legers.md` · geste : la 068, Stripe (`docs/lancement/stripe-pas-a-pas.md`).
 - **22 déc. · Sécurité, les 3 failles des SaaS faits par IA** : base fermée (80 tables RLS, migrations rejouées), routes fermées (1 128 appels), « Signaler » 10/jour · `2026-12-22-securite-rls.md` · geste : appliquer la 066 (`066-droits-restants.sql`), Security Advisor.
 
