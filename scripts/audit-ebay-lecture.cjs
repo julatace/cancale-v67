@@ -188,7 +188,15 @@ async function sectionE() {
   dit(pousses.length === n0, 'E6 mémo pas écrit (base en panne) ⇒ RIEN ne part (sinon il sonnerait à chaque heure)');
   memoKo = false; cmdRaison = 'reconnecter'; appelsTrading = 0;
   const b7 = await veille.passerCompte({ owner: 'o', compte });
-  dit(appelsTrading === 0 && b7.raison === 'reconnecter' && pousses.length === n0, 'E7 eBay refuse la connexion : rien d\'autre n\'est tenté sur ce compte', JSON.stringify(b7));
+  const rec = pousses.slice(n0);
+  dit(appelsTrading === 0 && b7.raison === 'reconnecter' && rec.length === 1 && rec[0].cat === 'capture' && /Reconnecte eBay/.test(rec[0].title) && /site=ebay/.test(rec[0].url), 'E7 eBay refuse la connexion : rien d\'autre n\'est tenté ; UNE notification « Reconnecte eBay » avec le geste (22 déc.)', JSON.stringify([b7, rec]));
+  await veille.passerCompte({ owner: 'o', compte });
+  dit(pousses.length === n0 + 1, 'E7b toujours refusé à la veille suivante : rien n\'est redit (une notification par panne)');
+  cmdRaison = null; etat.msg = 'M4';
+  await veille.passerCompte({ owner: 'o', compte });
+  const n7 = pousses.length; cmdRaison = 'refresh-failed';
+  await veille.passerCompte({ owner: 'o', compte });
+  dit(pousses.length === n7 + 1, 'E7c eBay a répondu entre-temps : la panne suivante est redite une fois', String(pousses.length - n7));
   cmdRaison = null;
   // Aucun geste chez eBay : la veille ne fait que lire.
   const src = sansCommentaires(fs.readFileSync(path.join(RACINE, 'api/_lib/ebay-veille.js'), 'utf8'));

@@ -42,6 +42,14 @@ export const MESSAGES_JOURS = 7;
 const VUS_MAX = 3000;
 // Une lecture des commandes qui dit « le jeton ne passe plus » : rien d'autre n'est tenté sur ce compte.
 const RAISONS_ARRET = new Set(['reconnecter', 'refuse-ebay', 'not-connected', 'refresh-failed', 'store-unreachable', 'jeton']);
+// (22 déc., lot ebay-poli) Le jeton d'eBay refusé (expiré, révoqué) : UNE notification « Reconnecte eBay » avec le geste,
+// une fois par panne (le mémo `reconnecterAt` est effacé dès qu'eBay répond de nouveau), jamais à chaque passage.
+export const RAISONS_RECONNECTER = new Set(['reconnecter', 'refuse-ebay', 'refresh-failed']);
+export function notifReconnecter(compte) {
+  const nom = txt(compte && (compte.pseudo || compte.nom)).slice(0, 40);
+  return { title: 'Reconnecte eBay', body: (nom ? nom + ' : ' : '') + 'eBay a fermé l’accès. Touche pour reconnecter ; VRM n’agit plus sur eBay en attendant.', cat: 'capture', tag: 'ebay-reconnecter-' + (txt(compte && compte.suffixe) || 'principal'),
+    cle: 'ebay-reconnecter-' + (txt(compte && compte.suffixe) || 'principal'), url: lienNotif('ventes', { site: 'ebay' }) };
+}
 const CLE = { messages: 'm', offres: 'o', retours: 'r' };
 const txt = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
 const t = (v) => { const n = Date.parse(String(v || '')); return Number.isFinite(n) ? n : null; };
@@ -132,6 +140,12 @@ export function creerVeilleEbay({ accessToken, relireCommandes, lireDonnee, modi
     const suffixe = (compte && compte.suffixe) || '';
     const cmd = await relireCommandes({ owner, compte });
     const bilan = { commandes: cmd && cmd.ok === true, raison: cmd && cmd.ok ? null : (cmd && cmd.reason) || 'erreur', messages: null, offres: null, retours: null, poussees: 0 };
+    if (cmd && !cmd.ok && RAISONS_RECONNECTER.has(cmd.reason) && typeof pousser === 'function') {
+      // Le mémo écrit AVANT l'envoi (pas écrit ⇒ rien ne part) ; déjà dit pour cette panne ⇒ rien.
+      let dire = false;
+      const w = await modifierDonnee(LIGNE_VEILLE + suffixe, owner, (d) => { const x = d && typeof d === 'object' ? d : {}; if (Number(x.reconnecterAt) > 0) return undefined; dire = true; return { ...x, reconnecterAt: maintenant() }; });
+      if (w === true && dire) { try { await pousser(notifReconnecter(compte)); bilan.poussees++; } catch (_) { /* la veille d'après ne redit rien : le mémo est posé */ } }
+    }
     if (cmd && !cmd.ok && RAISONS_ARRET.has(cmd.reason)) return bilan;
     const at = await accessToken(owner, suffixe);
     if (!at || !at.ok || !at.token) { bilan.raison = bilan.raison || 'jeton'; return bilan; }
@@ -155,7 +169,7 @@ export function creerVeilleEbay({ accessToken, relireCommandes, lireDonnee, modi
     if (lus.messages == null && lus.offres == null && lus.retours == null) return bilan;
     // Le mémo : lu en trois états (illisible ⇒ rien), puis écrit AVANT l'envoi (pas écrit ⇒ rien ne part).
     let choix = null;
-    const w = await modifierDonnee(LIGNE_VEILLE + suffixe, owner, (d) => { choix = nouveautesEbay(d, lus, now); return choix.memoApres; });
+    const w = await modifierDonnee(LIGNE_VEILLE + suffixe, owner, (d) => { choix = nouveautesEbay(d, lus, now); const m = choix.memoApres; if (d && typeof d === 'object' && Number(d.reconnecterAt) > 0) { const { reconnecterAt, ...r } = (m || d); void reconnecterAt; return r; } return m; });   // (22 déc.) eBay répond : la panne d'accès est finie, le prochain refus sera redit
     if (w !== true || !choix) { bilan.raison = 'memo'; return bilan; }
     for (const x of choix.aPousser) {
       try { await pousser(notifVeille(x, compte && compte.pseudo ? String(compte.pseudo).slice(0, 24) : '')); bilan.poussees++; } catch (_) {}
