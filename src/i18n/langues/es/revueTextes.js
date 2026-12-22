@@ -174,6 +174,7 @@ export default {
   "rt.sync.r.internet": "sin conexión a internet",
   "rt.sync.r.stockage": "el almacenamiento de este dispositivo rechazó el cambio",
   "rt.sync.r.lus": "no se pudieron cargar tus ajustes, reintento automático",
+  "rt.sync.r.acces": "la base rechazó el guardado (acceso a tu cuenta no confirmado): tus cambios se quedan en este aparato, reintento automático",
   "rt.corb.mis": "Movido a la papelera",
   "rt.corb.conflit": "El n.º {n} lo lleva otro par: no se restaura nada.",
   "rt.corb.conflit.art": "El n.º {n} lo lleva otro artículo: no se restaura nada.",

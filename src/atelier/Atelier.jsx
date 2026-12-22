@@ -45,6 +45,7 @@ const EnPreparation = lazySur(() => import('./EnPreparation.jsx'));
 const PHOTOS_SEANCE = new Map();
 import { garderPrises, lirePrises, effacerPrises } from './reprise.js';
 import { vendReel } from '../profilVendeur.js';   // ce qu'il vend : les catégories et tailles proposées d'abord
+import { titreRegle, descriptionRegle } from '../enAttente/remplirFiche.js';   // (21 déc.) les règles partagées avec « Nouvel article »
 import './atelier-vente.css';
 
 const CLE_MARQUER = 'vrm_marquer_photos';
@@ -229,13 +230,7 @@ function puces(M, champ, saisi, categorie = '') {
   if (champ === 'matiere') return filtre([...freq(fiches.map((f) => (Array.isArray(f.matieres) ? f.matieres[0] : ''))), ...MATIERES_BASE]);
   return [];
 }
-const titreRegle = (v) => (v.modele && v.marque && !v.modele.toLowerCase().startsWith(v.marque.toLowerCase()) ? v.marque + ' ' + v.modele : v.modele || v.marque || '').trim();
-const descriptionRegle = (v) => {
-  const t = [v.marque, v.modele].filter(Boolean).join(' ');
-  if (!t) return '';
-  return [t + (v.couleur ? ' ' + v.couleur.toLowerCase() : '') + (v.matiere ? ', ' + v.matiere.toLowerCase() : '') + (v.taille ? ', ' + tr('atv.desc.taille', { t: v.taille }) : '') + (v.etat ? ', ' + v.etat.toLowerCase() : '') + '.', tr('atv.desc.envoi')].join(' ');
-};
-
+// (21 déc., nouvel-article) Le titre et la description bâtis par règle : UNE règle, partagée avec « Nouvel article ».
 function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
   const f0 = fiche || {};
   // (14 déc., publier-article) La fiche COMPLÈTE, comme le formulaire de Vinted : titre, description, catégorie, marque, taille,
