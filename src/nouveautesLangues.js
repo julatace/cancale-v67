@@ -102,6 +102,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Preferiti in Messaggi, da spuntare', 'Invia o programma, salvo se scrivono prima.'],
     de: ['Favoriten in Nachrichten, zum Abhaken', 'Senden oder planen, außer sie schreiben vorher.'],
   },
+  'un-seul-point': {
+    en: ['One dot only: what is new', 'Unread is in bold; the menu counts what is new.'],
+    es: ['Un solo punto: lo nuevo', 'No leído va en negrita; el menú cuenta lo nuevo.'],
+    it: ['Un solo punto: le novità', 'Non letto è in grassetto; il menu conta le novità.'],
+    de: ['Nur ein Punkt: das Neue', 'Ungelesen steht fett; das Menü zählt das Neue.'],
+  },
   'captes-en-surbrillance': {
     en: ['New items highlighted', 'What arrives stays highlighted until you see it.'],
     es: ['Lo nuevo resaltado', 'Lo que llega queda resaltado hasta que lo veas.'],

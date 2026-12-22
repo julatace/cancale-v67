@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., nouveau-fin) un seul point dans l'app : « Nouveau » ; non lu = gras ; achats, litiges, bordereaux branchés ; le menu compte.
+  { id: 'un-seul-point', date: '2026-12-22', titre: 'Un seul point : ce qui est nouveau', phrase: 'Non lu s’écrit en gras ; le menu compte le nouveau.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (21 déc., scanner-introuvable) Julien (iPhone) : « Filigrane lu, article introuvable · Code k604622 » — l'article republié à la
   // main, sans N° ou retiré est trouvé ; la lecture se voit (photo balayée, « Photo 2 sur 3 »).
   { id: 'scanner-trouve-tout', date: '2026-12-21', titre: 'Scanner : chaque article filigrané retrouvé', phrase: 'Même republié à la main, sans N° ou retiré.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fgs-menu]' },

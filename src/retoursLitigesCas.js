@@ -32,6 +32,11 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 const str = (v) => String(v == null ? '' : v).trim();
+// (22 déc., nouveau-fin) L'heure de capture d'un cas (ms) : la plus récente de SA carte de litige (`captureLe`, src/litiges.js) et de
+// SA ligne de retour (`captureLe`, src/retoursStock.js) — un nouvel événement sur un cas connu le rallume. Rien de lu ⇒ null (« pas
+// su » : pas de « Nouveau »). Jamais la date de la vente.
+const msDe = (v) => { if (v == null || v === '') return null; const x = typeof v === 'number' ? v : Date.parse(str(v)); return Number.isFinite(x) && x > 0 ? x : null; };
+const plusTard = (a, b) => (a == null ? b : b == null ? a : Math.max(a, b));
 export const GROUPES_RLC = ['agir', 'averifier', 'attente', 'anciens'];
 
 // L'identité d'une carte de litige, ou '' (aucune). eBay : la clé `ebay:{returnId}` que `litigesEnCours` pose.
@@ -77,7 +82,7 @@ export function casRetoursLitiges({ litiges, retours, aReceptionner = null } = {
   const parId = new Map();
   const sansId = [];
   const nouveau = (base) => ({ cle: '', site: 'vinted', identite: '', tx: '', num: '', titre: '', photo: '', genre: '', etape: '', limite: null, limiteTexte: '',
-    presse: false, depassee: false, aConfirmer: false, ancien: false, recu: false, carte: null, ligne: null, lien: '', ...base });
+    presse: false, depassee: false, aConfirmer: false, ancien: false, recu: false, carte: null, ligne: null, lien: '', capteLe: null, ...base });
   const cartes = etatL === 'lu' ? [...(litiges.cartes || []).map((c) => [c, false]), ...(litiges.anciennes || []).map((c) => [c, true])] : [];
   for (const [c, ancien] of cartes) {
     if (!c) continue;
@@ -85,7 +90,7 @@ export function casRetoursLitiges({ litiges, retours, aReceptionner = null } = {
     const photo = c.preuves && c.preuves.photo && c.preuves.photo.etat === 'ok' ? str(c.preuves.photo.src) : '';
     const cas = nouveau({ cle: id || 'sans:' + str(c.cle), site: str(c.plateforme) || 'vinted', identite: id, tx: str(c.tx), num: str(c.num), titre: str(c.titre), photo,
       genre: str(c.genre), limite: c.limite || null, limiteTexte: str(c.limiteTexte), presse: !!c.presse, depassee: !!c.depassee, aConfirmer: !!c.aConfirmer,
-      ancien, carte: c, lien: c.geste && c.geste.url ? str(c.geste.url) : '' });
+      ancien, carte: c, lien: c.geste && c.geste.url ? str(c.geste.url) : '', capteLe: msDe(c.captureLe) });
     if (!id) { sansId.push(cas); continue; }
     if (!parId.has(id)) parId.set(id, cas);
   }
@@ -96,6 +101,7 @@ export function casRetoursLitiges({ litiges, retours, aReceptionner = null } = {
     if (!id) { sansId.push(nouveau({ cle: 'sans:' + str(l.cle), site: l.plateforme === 'ebay' ? 'ebay' : 'vinted', num: str(l.num), titre: str(l.titre), genre: 'retour', ligne: l, recu: !!l.recu, ancien: !!l.ancien })); continue; }
     const cas = parId.get(id) || nouveau({ cle: id, site: l.plateforme === 'ebay' ? 'ebay' : 'vinted', identite: id, tx: str(l.tx), genre: 'retour' });
     cas.ligne = l;
+    cas.capteLe = plusTard(cas.capteLe, msDe(l.captureLe));
     cas.recu = !!l.recu;
     if (!cas.num && str(l.num)) cas.num = str(l.num);       // le N° résolu PAR IDENTITÉ (retoursStock) complète, jamais n'écrase
     if (!cas.titre) cas.titre = str(l.titre);

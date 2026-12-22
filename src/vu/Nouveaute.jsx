@@ -12,7 +12,7 @@
 //   useCompteNouveaux(ecran)      le nombre de nouveautés connues d'une entrée de navigation (null = pas su).
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { CLE_CAPTES_VUS, VU_APRES_MS, ECRAN_DU_GENRE, amorcer, estAmorce, estNouveau, marquerVus, compteEcran, versMs, estFort, lireRegistre } from './nouveaute.js';
+import { CLE_CAPTES_VUS, VU_APRES_MS, ECRAN_DU_GENRE, amorcer, estAmorce, estNouveau, marquerVus, compteEcranListes, compter, versMs, estFort, lireRegistre, nouvellesEntrees } from './nouveaute.js';
 import './nouveaute.css';
 
 let outils = null;
@@ -57,17 +57,31 @@ export const registreNouveautes = () => brut;
 
 const useTick = () => { const [, maj] = React.useReducer((x) => x + 1, 0); React.useEffect(() => abonner(maj), []); };
 
-// Les nombres publiés par genre, pour le menu (mémoire de l'appareil : une commodité d'affichage).
-const comptes = {};
-const CLE_COMPTES = 'vrm_captes_n';
-try { Object.assign(comptes, JSON.parse(localStorage.getItem(CLE_COMPTES) || '{}') || {}); } catch (_) { /* rien */ }
-const publierCompte = (genre, n) => {
-  if (comptes[genre] === n) return;
-  comptes[genre] = n;
-  try { localStorage.setItem(CLE_COMPTES, JSON.stringify(comptes)); } catch (_) { /* rien */ }
+// Les nombres du menu (22 déc., nouveau-fin — remplace les nombres figés `vrm_captes_n`) : chaque écran publie la LISTE de ses
+// identités ({ id, t }, mémoire de l'appareil, bornée) ; le nombre est RECALCULÉ à chaque changement du registre synchronisé. Vu sur
+// l'iPhone ⇒ le nombre baisse aussi sur l'ordinateur, sans rouvrir l'écran ; le registre amorcé, rien d'ancien ne compte.
+// Le nombre d'un genre jamais publié est « pas su » (null) — jamais 0 inventé.
+const CLE_ITEMS = 'vrm_captes_items';
+export const MAX_ITEMS_MENU = 400;   // par genre : les plus récents (un nouveau est forcément récent)
+const items = {};
+try { const o = JSON.parse(localStorage.getItem(CLE_ITEMS) || '{}'); if (o && typeof o === 'object') for (const [g, l] of Object.entries(o)) if (Array.isArray(l)) items[g] = l.filter((x) => Array.isArray(x) && x.length === 2).map(([id, t]) => ({ id: String(id), t: Number(t) })); } catch (_) { /* rien */ }
+try { localStorage.removeItem('vrm_captes_n'); } catch (_) { /* l'ancienne mémoire (nombres figés) */ }
+const signature = (l) => l.map((x) => x.id + '@' + x.t).join('|');
+const publierItems = (genre, liste) => {
+  const l = liste.filter((x) => Number.isFinite(x.t)).sort((a, b) => b.t - a.t).slice(0, MAX_ITEMS_MENU);
+  if (items[genre] && signature(items[genre]) === signature(l)) return;
+  items[genre] = l;
+  try { localStorage.setItem(CLE_ITEMS, JSON.stringify(Object.fromEntries(Object.entries(items).map(([g, x]) => [g, x.map((y) => [y.id, y.t])])))); } catch (_) { /* rien */ }
   signaler();
 };
-export function useCompteNouveaux(ecran) { useTick(); return compteEcran(comptes, ecran); }
+// Les nombres par genre, recalculés sur le registre du moment (null = genre jamais publié, ou nuage pas lu).
+export function comptesParGenre() {
+  const out = {};
+  if (brut == null) return out;
+  for (const [g, l] of Object.entries(items)) out[g] = compter(brut, g, l);
+  return out;
+}
+export function useCompteNouveaux(ecran) { useTick(); return compteEcranListes(brut, items, ecran); }
 
 const normaliser = (items) => (Array.isArray(items) ? items.map((x) => (x ? { id: x.id == null ? '' : String(x.id), t: versMs(x.t) } : null)).filter((x) => x && x.id) : null);
 
@@ -78,7 +92,8 @@ export function useNouveautes(genre, items) {
   const ns = new Set();
   if (liste && brut != null) for (const x of liste) if (estNouveau(brut, genre, x.id, x.t)) ns.add(x.id);
   const n = liste && brut != null ? ns.size : null;
-  React.useEffect(() => { if (n != null) publierCompte(genre, n); }, [genre, n]);
+  const sig = liste ? signature(liste) : null;
+  React.useEffect(() => { if (liste) publierItems(genre, liste); }, [genre, sig]);   // eslint-disable-line react-hooks/exhaustive-deps
   return { nouveaux: ns, n, estNouveau: (id) => ns.has(String(id)) };
 }
 
@@ -102,36 +117,42 @@ const HOTES = ['[data-nouveau-hote],li,tr,[role="row"],[role="listitem"],.n-rang
 const hoteDe = (el, hote) => { const p = el && el.parentElement; if (!p) return null; if (hote) return p.closest(hote); for (const h of HOTES) { const x = p.closest(h); if (x) return x; } return null; };
 const SANS_MOUVEMENT = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 
-export function MarqueNouveau({ genre, id, t, forte, hote, className = '' }) {
+export function MarqueNouveau({ genre, id, t, forte, hote, className = '', aussi = null }) {
   useTick();
   const tm = versMs(t);
   const sid = id == null ? '' : String(id);
-  const neuf = brut != null && sid !== '' && estNouveau(brut, genre, sid, tm);
+  // (22 déc., nouveau-fin) `aussi` : d'autres identités de la MÊME rangée (la vente et son bordereau) — UNE marque, un seul point.
+  const entrees = [{ genre, id: sid, t: tm }, ...(Array.isArray(aussi) ? aussi : [])].filter((e) => e && e.genre && e.id != null && String(e.id) !== '').map((e) => ({ genre: e.genre, id: String(e.id), t: versMs(e.t) }));
+  const neuves = brut != null ? nouvellesEntrees(brut, entrees) : [];
+  const neuf = neuves.length > 0;
+  const cleEntrees = entrees.map((e) => e.genre + ':' + e.id + '@' + e.t).join('|');
+  const genreVu = neuf ? neuves[0].genre : genre;
   // allumée : 'oui' (nouvelle) → 'vu' (notée vue, s'efface en fondu) → 'non'
   const [phase, setPhase] = React.useState(neuf ? 'oui' : 'non');
   React.useEffect(() => { if (neuf && phase === 'non') setPhase('oui'); }, [neuf]);   // eslint-disable-line react-hooks/exhaustive-deps
   const ref = React.useRef(null);
-  const fort = forte == null ? estFort(genre) : !!forte;
+  const fort = forte == null ? (neuf ? neuves.some((e) => estFort(e.genre)) : estFort(genre)) : !!forte;
+  const noterVu = () => { if (brut == null) return; for (const e of entrees) { const r = marquerVus(brut, e.genre, [{ id: e.id, t: e.t }]); if (r) ecrire(r); } };
   // La rangée hôte se teinte (sans toucher au style de l'écran) : un attribut, la feuille partagée fait le reste.
   React.useEffect(() => {
     const el = ref.current; if (!el || phase === 'non') return undefined;
     const h = hoteDe(el, hote);
     if (!h) return undefined;
     h.setAttribute('data-vrm-nouveau', phase === 'vu' ? 'vu' : (fort ? 'fort' : '1'));
-    const toucher = () => marquerOuvert(genre, sid, tm);
+    const toucher = () => noterVu();
     h.addEventListener('click', toucher);
     return () => { h.removeEventListener('click', toucher); h.removeAttribute('data-vrm-nouveau'); };   // remis aussitôt par l'effet suivant (même image)
-  }, [phase, fort, hote, genre, sid, tm]);
+  }, [phase, fort, hote, cleEntrees]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Vue ≥ 1 s à l'écran (page visible) ⇒ notée ; puis le fondu.
   React.useEffect(() => {
     const el = ref.current; if (!el || phase !== 'oui') return undefined;
     let minuteur = null;
     const arreter = observer(el, (visible) => {
       if (minuteur) { clearTimeout(minuteur); minuteur = null; }
-      if (visible && !(typeof document !== 'undefined' && document.hidden)) minuteur = setTimeout(() => { minuteur = null; if (brut != null) ecrire(marquerVus(brut, genre, [{ id: sid, t: tm }])); }, VU_APRES_MS);
+      if (visible && !(typeof document !== 'undefined' && document.hidden)) minuteur = setTimeout(() => { minuteur = null; noterVu(); }, VU_APRES_MS);
     });
     return () => { if (minuteur) clearTimeout(minuteur); arreter(); };
-  }, [phase, genre, sid, tm]);
+  }, [phase, cleEntrees]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Notée vue (ici ou sur un autre appareil) : elle reste un instant, puis s'efface.
   React.useEffect(() => {
     if (phase !== 'oui' || neuf) return undefined;
@@ -146,7 +167,7 @@ export function MarqueNouveau({ genre, id, t, forte, hote, className = '' }) {
   if (phase === 'non') return null;
   return (
     <span ref={ref} className={'vrm-nouveau' + (fort ? ' is-fort' : '') + (phase === 'vu' ? ' is-vu' : '') + (className ? ' ' + className : '')}
-      data-nouveau={genre} data-nouveau-id={sid} data-nouveau-phase={phase}>
+      data-nouveau={genreVu} data-nouveau-id={neuf ? neuves[0].id : sid} data-nouveau-phase={phase}>
       <span className="vrm-nouveau-diode" aria-hidden="true"/><span className="vrm-nouveau-mot">{tr('vu.nouveau')}</span>
     </span>
   );

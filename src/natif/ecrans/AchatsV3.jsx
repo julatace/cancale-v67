@@ -39,6 +39,10 @@ import { LogoTransporteur } from '../../PastilleTransporteur.jsx';   // (9 déc.
 import { MarqueNouveau, useNouveautes } from '../../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : un colis à retirer pas encore vu (variante forte)
 
 const PAR_PAGE = 30;
+// (22 déc., nouveau-fin) « Nouveau » sur un ACHAT, la même mémoire du « déjà vu » que les ventes (src/vu/nouveaute.js, registre
+// synchronisé) : identité = la clé de la tuile (SON n° de transaction, « site:… » ailleurs), temps = la date de l'achat LUE (`t.t`) ;
+// pas de date ⇒ pas su ⇒ rien. Remplace l'idée d'un registre propre à Achats (local à l'appareil).
+const MarqueAchat = ({ t }) => (t && t.cle ? <MarqueNouveau genre="achats" id={t.cle} t={t.t}/> : null);
 const jourCourt = (j) => { try { return dateLangue(new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(j)) ? j + 'T12:00:00' : j), { day: 'numeric', month: 'short' }); } catch (_) { return String(j || ''); } };
 const jourMs = (ms) => (ms ? jourCourt(ms) : '');
 // Le code lu « 482913 » s'écrit « 482 913 » (lisible au comptoir) ; un autre format reste tel quel.
@@ -54,7 +58,7 @@ const SansPhoto = () => <span className="av3-sans-photo" aria-hidden="true"><Vig
 function RangeeLot({ t, Photo, onToucher }) {
   const lot = t.ligne.lot;
   const pile = <span className="n-v4-lot-pile" aria-hidden="true">{(lot.photos.length ? lot.photos : ['']).slice(0, 3).map((p, i) => <span key={`${p || 'vide'}#${i}`}>{p && Photo ? Photo(p) : <SansPhoto/>}</span>)}</span>;
-  return <LigneListe image={pile} titre={lot.nom} valeur={t.prix || null} onClick={onToucher || null} className="av3-ligne-lot"
+  return <LigneListe image={pile} titre={<><MarqueAchat t={t}/>{lot.nom}</>} valeur={t.prix || null} onClick={onToucher || null} className="av3-ligne-lot"
     sous={<span className="n-v4-lot-ligne"><span className="n-v4-lot-barre" aria-hidden="true"><span style={{ width: (lot.pct == null ? 0 : lot.pct) + '%' }}/></span><span className="n-v4-lot-suivi" data-achat-lot-suivi-texte="">{lot.texte}</span></span>}
     attrs={{ 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '', 'data-achat-lot-suivi': t.ligne.lotSuiviEtat || 'lu', 'data-achat-lot-pct': lot.pct == null ? '' : String(lot.pct) }}/>;
 }
@@ -115,7 +119,7 @@ function RangeeAchat({ t, Photo, onToucher, v4 = false, fini = false, plusieursC
     {ou.rienLu ? <span className="n-v4-transport-nom" data-av-pas-lu="" data-av-relais="inconnu" title={ou.raison}>{'— · ' + ou.raisonCourte}</span> : null}
   </span>;
   if (v4) {
-    return <LigneListe image={t.photo && Photo ? Photo(t.photo) : <SansPhoto/>} titre={t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}
+    return <LigneListe image={t.photo && Photo ? Photo(t.photo) : <SansPhoto/>} titre={<><MarqueAchat t={t}/>{t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}</>}
       // (18 déc., rangees-articles) « 32 € · 👤 compte » comme Kops (le compte : plusieurs comptes seulement, §7).
       // (20 déc., revue : « Pas … » coupé au bout de la ligne) le statut du reçu a SA ligne, jamais coupé.
       // (20 déc.) le même ordre sur chaque rangée : prix (« — » quand il n'est pas lu, jamais un trou), compte, mention.
@@ -125,7 +129,7 @@ function RangeeAchat({ t, Photo, onToucher, v4 = false, fini = false, plusieursC
   const ic = t.cat === 'route' || t.cat === 'confirmer' ? 'camion' : t.cat === 'relier' ? 'lien' : 'colis';
   const sous = [t.cat === 'route' && lieu ? lieu : t.etat, jourMs(t.t), mention].filter(Boolean).join(' · ');
   return (
-    <LigneListe image={t.photo && Photo ? Photo(t.photo) : <SansPhoto/>} titre={t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}
+    <LigneListe image={t.photo && Photo ? Photo(t.photo) : <SansPhoto/>} titre={<><MarqueAchat t={t}/>{t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}</>}
       // (20 déc.) la même disposition qu'au téléphone : le prix (« — » quand il n'est pas lu), puis le transport (transporteur lu, point).
       sous={<><IconeV3 nom={ic}/><span>{sous}</span></>} sous2={transport} valeur={t.prix || <span data-tt-prix-article="pas-su">—</span>} onClick={onToucher || null}
       attrs={{ 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '', 'data-mentor-mention': mention ? l.recuEtat : undefined }}/>
@@ -269,7 +273,7 @@ function RangeeTableau({ t, Photo, onToucher, plusieursComptes = false }) {
   const contenu = <>
     <span role="cell" className="av3-tt-c av3-tt-article">
       <span className="av3-tt-photo">{t.photo && Photo ? Photo(t.photo) : <SansPhoto/>}</span>
-      <span className="av3-tt-texte"><span className="av3-tt-titre" title={t.titre || undefined}>{l && l.lot ? l.lot.nom : t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}</span>
+      <span className="av3-tt-texte"><span className="av3-tt-titre" title={t.titre || undefined}><MarqueAchat t={t}/>{l && l.lot ? l.lot.nom : t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}</span>
         {l && l.lot ? <span className="av3-tt-sous" data-achat-lot-suivi={l.lotSuiviEtat || 'lu'}>{t.prix ? <b className="n-tt-article-prix" data-tt-prix-article="">{t.prix}</b> : null}{t.prix ? ' · ' : ''}{l.lot.texte}</span>
           : <span className="av3-tt-sous av3-tt-meta" data-tt-meta="">{t.prix ? <b className="n-tt-article-prix" data-tt-prix-article="">{t.prix}</b> : null}{qui ? <span className="n-tt-article-qui" data-tt-compte-article={qui} title={qui}><IconeCompte/><span className="n-tt-article-qui-nom">{qui}</span></span> : null}{autreSite ? <span>{autreSite}</span> : null}{t.site === 'hors' ? <span className="av3-hors" data-av-hors="">{tr('ahp.marque')}</span> : null}</span>}
         {mention && !(l && l.lot) ? <span className="av3-tt-sous av3-mention" data-mentor-mention={l.recuEtat} data-av-mention-ligne="" style={{ whiteSpace: 'nowrap' }}>{mention}</span> : null}</span>
@@ -414,6 +418,8 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const ONGLETS = ongletsMontres(O.n, vue);
   const attrsCase = (cle) => ({ 'data-av-pastille': cle, 'data-v3-achats': cle, 'data-av-n': casesN[cle] == null ? '' : String(casesN[cle]) });
 
+  // (22 déc., nouveau-fin) « Nouveau » : les achats (tous ceux qu'on peut montrer), publiés pour le menu (Achats) — comme Ventes.
+  useNouveautes('achats', [...(P.cours || []), ...(P.finalises || []), ...(P.annules || []), ...(P.retours || [])].filter((x) => x && x.cle).map((x) => ({ id: x.cle, t: x.t })));
   // (21 déc.) « Nouveau » : le nombre de colis à retirer pas encore vus, publié pour le menu (Achats).
   useNouveautes('retraits', points.flatMap(({ l: lc }) => lc).map((c) => ({ id: (c.x && (c.x.cle || c.x.id)) || c.cle, t: c.x ? dateRangeColis(c.x).ms : null })));
   // ── Le contenu de chaque case (le même au téléphone et à l'ordinateur ; seules les rangées changent de forme) ──

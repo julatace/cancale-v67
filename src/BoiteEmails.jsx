@@ -379,7 +379,7 @@ const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu
         if (fond.current) fond.current.dataset.actif = d > SEUIL_GLISSE ? '1' : '0';
       }}
       onPointerUp={relacher} onPointerCancel={relacher} onPointerLeave={(ev) => { if (!geste.current) delete ev.currentTarget.dataset.appui; }}>
-      <span className="n-mail-point" aria-hidden="true" data-boite-point={pasLu ? '1' : '0'}/>
+      <span className="n-mail-point" aria-hidden="true"/>{/* (22 déc., nouveau-fin) non lu = le sujet en GRAS (`data-pas-lu`, dit par l'aria-label), plus un point : le seul point de l'app est « Nouveau ». La place reste (colonne alignée). */}
       <Avatar from={e.from} type={r}/>
       {/* (9 déc., v4 maquette 22) Au téléphone : une tuile d'icône par nature, le sujet, « expéditeur · heure ». */}
       <span className="n-mail-v4-ic" aria-hidden="true"><Glyphe nom={ICONE_TYPE[r] || 'mail'} taille={18}/></span>
@@ -420,7 +420,7 @@ function Pile({ p, rendre, deplie, onDeplier, lus, delies, maintenant }) {
   return <li className="n-mail-item n-mail-pile" data-boite-pile={p.emails.length} data-deplie={deplie ? '1' : '0'} data-pas-lu={nonLus ? '1' : undefined}>
     <button type="button" className="n-mail-ligne" data-boite-pile-tete="" data-boite-rien={l.rien ? '1' : undefined} aria-expanded={deplie} onClick={onDeplier}
       aria-label={tr('mail.pile', { titre: enClair(l.titre), n: p.emails.length })}>
-      <span className="n-mail-point" aria-hidden="true" data-boite-point={nonLus ? '1' : '0'}/>
+      <span className="n-mail-point" aria-hidden="true"/>
       <span className="n-mail-pile-avatar" aria-hidden="true"><Avatar from={e.from}/><span className="n-mail-pile-n">{p.emails.length}</span></span>
       <span className="n-mail-txt">
         <span className="n-mail-de"><span className="n-mail-sujet">{tr('mail.pileSujet', { n: p.emails.length })}</span></span>

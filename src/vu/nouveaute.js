@@ -29,13 +29,28 @@ const AVENIR_TOLERE_MS = 36 * 3600e3;   // un temps plus loin dans l'avenir est 
 const PLANCHER_MS = Date.UTC(2015, 0, 1);
 
 // Les genres « forts » (Julien : « vraiment mets l'accent sur ça ») : la variante visible (arrivée animée, compteur au menu).
-export const GENRES_FORTS = Object.freeze(['emails', 'retraits']);
+export const GENRES_FORTS = Object.freeze(['emails', 'retraits', 'bordereaux']);   // (22 déc.) un bordereau capté = un colis à faire partir
 // Le genre → l'entrée de navigation qui porte le compteur (une diode avec le nombre).
 export const ECRAN_DU_GENRE = Object.freeze({
   ventes: 'ventes', expedier: 'ventes', annonces: 'annonces', achats: 'achats', retraits: 'achats',
   messages: 'messages', favoris: 'messages', emails: 'emails', leboncoin: 'leboncoin', vestiaire: 'vestiaire',
-  ebay: 'ebay', litiges: 'litiges',
+  // (22 déc., nouveau-fin) « Retours et litiges » s'ouvre depuis Ventes (aucune entrée de menu à lui) ; un bordereau capté
+  // allume la rangée de SA vente « À envoyer ».
+  ebay: 'ebay', litiges: 'ventes', bordereaux: 'ventes',
 });
+
+// ── UN SEUL POINT DANS TOUTE L'APP (22 déc., nouveau-fin) ────────────────────
+// Le petit point (diode 6 px, accent) veut dire UNE chose : « Nouveau » — capté, pas encore vu dans VRM. « Non lu » (l'état que
+// Vinted, Leboncoin, Vestiaire ou la boîte donnent à une conversation / un e-mail) n'est PLUS un point : c'est le texte en GRAS
+// (nom, aperçu, sujet), dit au lecteur d'écran. Une rangée ne porte jamais deux points.
+export const SENS_DU_POINT = 'nouveau';
+
+// Plusieurs identités sur UNE rangée (la vente ET son bordereau) : une seule marque, nouvelle si l'une l'est.
+// `entrees` = [{ genre, id, t }] ⇒ celles qui sont nouvelles (dans l'ordre donné).
+export function nouvellesEntrees(brut, entrees) {
+  if (!Array.isArray(entrees)) return [];
+  return entrees.filter((e) => e && estNouveau(brut, e.genre, e.id, versMs(e.t)));
+}
 
 // ── Le temps de capture d'une donnée ─────────────────────────────────────────
 // Un nombre (secondes ou millisecondes) ou une date lisible ⇒ ms ; sinon `null` (« pas su »).
@@ -142,5 +157,18 @@ export function compteEcran(comptes, ecran) {
   let n = 0, connu = false;
   for (const [g, e] of Object.entries(ECRAN_DU_GENRE)) if (e === ecran && comptes && Number.isFinite(comptes[g])) { n += comptes[g]; connu = true; }
   return connu ? n : null;
+}
+// (22 déc., nouveau-fin) Le nombre d'une entrée À PARTIR DES LISTES publiées ({ genre: [{ id, t }] }) et du registre du moment : les
+// nouveautés DISTINCTES de tous les genres de l'écran — une vente et son bordereau (même identité, une seule marque sur la rangée)
+// comptent UNE fois. Aucun genre de l'écran publié ⇒ null (pas su) ; nuage pas lu ⇒ null.
+export function compteEcranListes(brut, listes, ecran) {
+  if (brut == null || !listes) return null;
+  let connu = false; const ids = new Set();
+  for (const [g, e] of Object.entries(ECRAN_DU_GENRE)) {
+    if (e !== ecran || !Array.isArray(listes[g])) continue;
+    connu = true;
+    for (const id of nouveaux(brut, g, listes[g])) ids.add(id);
+  }
+  return connu ? ids.size : null;
 }
 export const estFort = (genre) => GENRES_FORTS.includes(genre);

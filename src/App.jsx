@@ -17073,7 +17073,7 @@ function MicDictee({ onText, onDirect, onErreur, titre = 'Dicter', nu = false, c
 function LigneConv({ actif, onClick, attrs, style, ariaLabel, photo, nom, sensible = false, compte, quand, couleurHeure, titre, num, etat, extrait, couleurExtrait, toi = false, apres = null, point = null, attrsExtrait, nouveau = null }) {   // (21 déc.) `nouveau` : { genre, id, t } ⇒ « Nouveau » (src/vu/Nouveaute.jsx)
   const morceaux = [titre || null, num ? `N°${num}` : null].filter(Boolean);
   return (
-    <button className={actif ? 'vrm-inbox-row is-current' : 'vrm-inbox-row'} type="button" {...(attrs || {})} aria-label={ariaLabel} onClick={onClick} style={style}>
+    <button className={'vrm-inbox-row' + (actif ? ' is-current' : '') + (point ? ' is-nonlu' : '')} type="button" {...(attrs || {})} data-nonlu={point ? '1' : undefined} aria-label={ariaLabel} onClick={onClick} style={style}>
       <span className="vrm-msg-av" style={{background:C.card2||C.bg}}>
         {photo ? <PhotoVinted src={photo} alt="" loading="lazy" style={{width:'100%',height:'100%',objectFit:'cover',borderRadius:12}}/> : <span className={sensible ? 'vrm-msg-ini vrm-sensible' : 'vrm-msg-ini'} data-stream-type="acheteur" style={{color:C.muted}}>{String(nom || '').trim().charAt(0).toUpperCase() || '·'}</span>}
       </span>
@@ -17101,7 +17101,8 @@ function LigneConv({ actif, onClick, attrs, style, ariaLabel, photo, nom, sensib
         <span className="vrm-msg-l2">
           <span className="vrm-msg-extrait" {...(attrsExtrait || {})} style={{color:couleurExtrait||C.muted}}>{toi?<span className="vrm-msg-toi" style={{color:C.muted}}>{tr('messages.toi')} </span>:null}{extrait||''}</span>
           {apres}
-          {point && <span className="vrm-msg-dot" aria-label={tr('messages.nonLu')} style={{background:point}}/>}
+          {/* (22 déc., nouveau-fin) « non lu » (`point`) = le nom et l'aperçu en GRAS, plus un point : le seul point de l'app est « Nouveau » (src/vu/nouveaute.js). */}
+          {point ? <span className="vrm-sr-seul" data-conv-nonlu-dit=""> · {tr('messages.nonLu')}</span> : null}
         </span>
       </span>
     </button>

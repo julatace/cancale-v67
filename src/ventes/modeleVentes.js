@@ -130,6 +130,9 @@ export function rangeeEnvoyer(f = {}) {
     // EXISTE pour cette vente (e-mail reçu, étiquette captée, PDF purgé compris) : sans transporteur lu, la ligne dit « à identifier »,
     // jamais « pas encore généré ».
     bordExiste: !!f.bordExiste || !!f.pdf || !!f.imprime,
+    // (22 déc., nouveau-fin) L'HEURE DE CAPTURE du bordereau (ms) : la réception de SON e-mail, sinon la capture de SON étiquette par
+    // l'extension (`capturedAt`) — lue, jamais la date de la vente ni `updated_at` ; rien ⇒ null. Sert à « Nouveau » (un bordereau arrivé).
+    bordAt: tempsVente(f.bordAt),
     vendueLe: tempsVente(f.vendueLe),   // (9 déc., v4 07) « Vendue le … » : la date de la VENTE seule, jamais celle du bordereau
     annonce: annonceDe(f.annonce),   // (2 déc.) 'reliee' (identité automatique) · 'attente' (Vinted pas encore lu) · '' (pas dit)
     achat: f.achat || null,   // (20 nov.) { relie, prix, ouvrir } : la colonne « Achat » (Relier), lue par l'écran ; null hors Vinted
