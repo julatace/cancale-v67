@@ -4262,3 +4262,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Ligne de CLAUDE.md §9 déplacée telle quelle le 22 déc. (train app 5, entreprise-une-fois, taille)
 - **22 déc. · « Panne sur la réception » de 16 h 09 = UN e-mail sans signature Gmail rejoué chaque minute (503 « ancien script » à tort)** : quarantaine neutre « non authentifié » ; /statut dit « un e-mail à réessayer » au lieu de « panne » si d'autres sont rangés · `2026-12-22-collecteur-un-message.md` · geste : aucun.
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 22 déc. (train app 5, urssaf-precompte, taille)
+- **22 déc. · Parrainage « c'est juste les 20 % » (Julien)** : plus de semaine offerte ; le filleul garde 3 jours d'essai puis −10 % sur son 1er mois PAYÉ (coupon 1 mois) ; le parrain : cagnotte, courbe, prochains gains estimés, offres des filleuls, notifications sans e-mail (« a payé » une fois par facture, « disponible », hausse) ; classement · `historique-compta-urssaf-abonnement.md` (fin) · geste : aucun.

@@ -89,6 +89,8 @@ import { useArgentLarge } from '../natif/ecrans/argentQuestion.js';
 import { ArgentARevenirTuile, usePubARevenir } from '../natif/ecrans/ArgentARevenir.jsx';   // (1er déc., achats-suivi-complet)
 import { JaugesSeuils, AVenirCartes } from '../natif/ecrans/ArgentVisuel.jsx';   // (24 nov., visuel-argent) seuils en jauges, à venir en cartes
 import { useObjectifMois } from '../App.jsx';
+import { CartePrecompte, usePrecompte } from '../UrssafPrecompte.jsx';   // (22 déc.) cotisations prélevées par eBay (comptes pro)
+import { precomptePour, partageMois } from '../urssafPrecompte.js';
 import ObjectifDuMois from './ObjectifDuMois.jsx';   // (5 déc.) l'objectif du mois se règle dans Mois (plus dans Statistiques)
 import { progressionObjectif } from '../objectifMois.js';
 import { valeurObjectif, valeurObjectifMois } from '../design/carteChiffres.js';
@@ -3574,7 +3576,11 @@ function CarteUrssafMois({ liveStats, onNav }) {
   const moisCourantCA = urssafMois ? (eCour ? eCour.ca : 0) : null;
   // Le nombre vient de la MÊME ligne que le montant : ils ne peuvent pas diverger.
   const moisCourantN = urssafMois ? (eCour ? (eCour.n || 0) : 0) : null;
-  const urssafEstime = moisCourantCA == null ? null : aPayerUrssaf(moisCourantCA, TAUX_URSSAF * 100);
+  // (22 déc.) Mois en cours avec un compte eBay PRO : à mettre de côté sur le RESTE seulement (`partageMois`) ; en lecture ⇒ « — ».
+  const pcMois = eCour ? partageMois({ entree: eCour, types: PC.types, typesVinted: PC.typesVinted, releve: PC.releve }) : null;
+  const pcMoisIci = pcMois && pcMois.concerne ? pcMois : null;
+  const caMoisADeclarer = moisCourantCA == null ? null : !pcMoisIci ? moisCourantCA : (pcMoisIci.resteC == null || pcMoisIci.etat === 'encours' ? null : pcMoisIci.resteC / 100);
+  const urssafEstime = caMoisADeclarer == null ? null : aPayerUrssaf(caMoisADeclarer, TAUX_URSSAF * 100);
   const netApresUrssaf = moisCourantCA == null ? null : netApresUrssafDe(moisCourantCA, TAUX_URSSAF * 100);
   // (29 oct.) UN réglage, posé dans « Ton profil URSSAF » : la carte le suit.
   const urssafFreq = useFreqUrssaf();
@@ -3596,8 +3602,10 @@ function CarteUrssafMois({ liveStats, onNav }) {
   // « au moins » + le nombre de ventes à dater. Registre pas encore lu ⇒ la
   // lecture d'avant (`montantEcheance`), sans rien retirer.
   const rythmeChoisi = (() => { const r = load('vinted_urssaf_freq', null); return r === 'mensuel' || r === 'trimestriel' ? r : null; })();
+  // (22 déc.) LE PRÉCOMPTE eBAY (src/urssafPrecompte.js) : le CA déjà déclaré par eBay pour un compte PRO n'est pas à redéclarer.
+  const PC = usePrecompte();
   const prev = previsionUrssaf({ regime: 'micro', rythme: rythmeChoisi, now: new Date(), ligne: v, declare: registreDecl, taux: TAUX_URSSAF * 100,
-    regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare } });
+    regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare, aPayerUrssaf }, precompte: precomptePour({ ligne: v, types: PC.types, typesVinted: PC.typesVinted, releve: PC.releve }) });
   const prevIci = (prev.etat === 'lu' || prev.etat === 'passu') && urssafDue && prev.label === urssafDue.label ? prev : null;
   const urssafPeriodCA = prevIci ? prevIci.ca : montantEcheance.ca;
   const echeancePartiel = (prevIci ? prevIci.partiel : montantEcheance.partiel) ? 1 : 0;
@@ -3765,7 +3773,7 @@ function CarteUrssafMois({ liveStats, onNav }) {
         </div>
         <div data-compta-mois="" style={{marginTop:16,paddingTop:16,borderTop:`1px solid ${C.border}`}}>
           <div className="vrm-compta-libelle"><span style={{textTransform:'capitalize'}}>{moisCourant.nom}</span>{tr('compta.cours')}{montantEnHaut ? null : <> {tr('compta.payer3')}{String(tauxUrssaf()).replace('.',',')}&nbsp;%)</>}</div>
-          <div className="vrm-compta-hero vrm-compta-hero-2 vrm-display" data-compta-chiffre="urssaf-mois" data-eur={urssafEstime==null?'':String(urssafEstime)} data-montant-en-haut={montantEnHaut ? '1' : undefined} hidden={montantEnHaut} style={{color:urssafEstime==null?C.muted:C.text}}>{urssafEstime==null?'—':fmt(urssafEstime)}</div>
+          <div className="vrm-compta-hero vrm-compta-hero-2 vrm-display" data-compta-chiffre="urssaf-mois" data-eur={urssafEstime==null?'':String(urssafEstime)} data-precompte-mois={pcMoisIci ? (pcMoisIci.aVerifierC > 0 ? 'partiel' : pcMoisIci.etat) : undefined} data-montant-en-haut={montantEnHaut ? '1' : undefined} hidden={montantEnHaut} style={{color:urssafEstime==null?C.muted:C.text}}>{urssafEstime==null?'—':fmt(urssafEstime)}</div>
           {/* (2 nov.) La phrase vient de la MÊME ligne publiée que le chiffre :
               le CA reçu du mois (`moisCourantCA`) et son nombre de ventes. « Net
               après paiement » et la tuile « Ventes finalisées » sont retirés :
@@ -3779,6 +3787,7 @@ function CarteUrssafMois({ liveStats, onNav }) {
                 {decl === 'pasSu' && <span style={{color:C.warn}}> {tr('compta.declarationsPasseesAi')} <b>{tr('historiqueSites.type.ventes')}</b> {tr('compta.mettreJour')}</span>}
               </span>}
           </p>
+        {pcMoisIci && urssafEstime != null ? <p data-precompte-hors="" style={{...sNote,margin:'6px 0 0'}}>{pcMoisIci.aVerifierC > 0 ? tr('upc.horsPrecompteAuMoins') : tr('upc.horsPrecompte')}</p> : null}
         {morceaux.length > 0 && <div data-urssaf-couverture style={{...sNote,marginTop:8,display:'flex',flexDirection:'column',gap:4}}>{morceaux}</div>}
         {/* ⚠️ HONNÊTETÉ (§5.57) : l'URSSAF veut le CA ENCAISSÉ, et l'app dit
             comment elle date chaque vente — replié, pas retiré. */}
@@ -3795,6 +3804,7 @@ function CarteUrssafMois({ liveStats, onNav }) {
           </div>
         </details>
         </div>
+        <CartePrecompte ligne={v}/>
       </div>
         );
       })()}
@@ -4067,8 +4077,9 @@ function usePrevisionUrssaf() {
   const [rythme, setRythme] = React.useState(() => load('vinted_urssaf_freq', null));
   React.useEffect(() => onCloudReady(() => setRythme(load('vinted_urssaf_freq', null))), []);
   React.useEffect(() => { const h = (e) => { if (e && e.detail && e.detail.k === 'vinted_urssaf_freq') setRythme(load('vinted_urssaf_freq', null)); }; window.addEventListener('vrm:save', h); return () => window.removeEventListener('vrm:save', h); }, []);
+  const PC = usePrecompte();   // (22 déc.) le précompte eBay : le montant à recopier est le RESTE (src/urssafPrecompte.js)
   const P = previsionUrssaf({ regime, rythme, now: new Date(), ligne, declare: regPret ? regLu : null, taux: tauxUrssaf(),
-    regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare } });
+    regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare, aPayerUrssaf }, precompte: precomptePour({ ligne, types: PC.types, typesVinted: PC.typesVinted, releve: PC.releve }) });
   return { P, ligne, regLu, regPret };
 }
 // ── (10 nov., Argent) LES QUATRE RÉPONSES EN TÊTE DU RÉSUMÉ ─────────────────
@@ -4789,6 +4800,9 @@ function PrevisionUrssafCarte({ onNav }) {
         </div>
         {P.ca != null ? <NBouton variante="teinte" onClick={() => copier('ca', caTxt)} attrs={{ 'data-urssaf-copier': 'ca', 'data-urssaf-texte': caTxt, 'aria-label': tr('compta.copier', { caTxt: String(caTxt) }) }}>{copie === 'ca' ? VERBES.copie : VERBES.copier}</NBouton> : null}
       </div>
+      {/* (22 déc.) Précompte eBay : le montant ci-dessus est ce qui RESTE à déclarer ; ce qu'eBay a déjà déclaré, dit à côté. */}
+      {P.precompte && P.ca != null ? <NRangee titre={tr('upc.dejaEbay')} sousTitre={P.precompte.aVerifierC > 0 ? tr('upc.aVerifier', { x: fmt(P.precompte.aVerifierC / 100) }) : tr('upc.pasRedeclarer')}
+        valeur={fmt(P.precompte.couvertC / 100)} attrs={{ 'data-urssaf-ligne': 'precompte', 'data-precompte-couvert': P.precompte.couvertC, 'data-precompte-averifier': P.precompte.aVerifierC }}/> : null}
       <NRangee titre={<>{tr('compta.cotisations3')} <SourceChiffre id="cotis">{P.apayer == null ? <>{tr('compta.ellesCalculentChiffre')}</> : <>{fmt(P.ca)} × {tauxTxt}{tr('compta.tauxMicroEntreprise')} {fmt(P.apayer)}{tr('compta.estimationVerifierSite')}</>}</SourceChiffre></>}
         sousTitre={trj('compta.estimationVrmComparer', { tauxTxt: tauxTxt })}
         valeur={P.apayer == null ? '—' : (P.partiel ? tr('journee.moins') + ' ' : '') + fmt(P.apayer)}

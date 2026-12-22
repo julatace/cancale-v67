@@ -180,6 +180,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Filtri degli Annunci più chiari', 'Un solo menu Filtri, taglie per sistema, «Aggiornato» visibile.'],
     de: ['Klarere Filter bei Anzeigen', 'Ein Filter-Menü, Größen nach System, „Aktuell“ sichtbar.'],
   },
+  'comptes-pro-relies': {
+    en: ['Pro accounts linked to your business', 'One tap links each pro account.'],
+    es: ['Cuentas pro vinculadas a tu empresa', 'Un toque vincula cada cuenta pro.'],
+    it: ['Account pro collegati alla tua impresa', 'Un tocco collega ogni account pro.'],
+    de: ['Pro-Konten mit deinem Unternehmen verknüpft', 'Ein Tippen verknüpft jedes Pro-Konto.'],
+  },
+  'urssaf-precompte-ebay': {
+    en: ['URSSAF: what eBay already paid', 'eBay business account: already paid, and left to declare.'],
+    es: ['URSSAF: lo que eBay ya pagó', 'Cuenta eBay profesional: ya pagado, y por declarar.'],
+    it: ['URSSAF: quanto eBay ha già pagato', 'Account eBay professionale: già pagato, e da dichiarare.'],
+    de: ['URSSAF: was eBay schon gezahlt hat', 'Gewerbliches eBay-Konto: schon gezahlt, und selbst zu melden.'],
+  },
   'achats-sans-confirmer-vieux': {
     en: ['Purchases: no more old “to confirm”', 'Received long ago: probably completed.'],
     es: ['Compras: no más «por confirmar» antiguos', 'Recibidas hace tiempo: probablemente finalizadas.'],

@@ -3,6 +3,8 @@
 import { filigraneIci } from '../abonnement/filigraneOffre.js';   // (21 déc.) le filigrane de VRM : Tout VRM seul
 import { achatHorsComptes, achatsRetenus, coutAchatRetenu, montantAchat } from '../achatsRetenus.js';   // (12 déc., lot chiffres-alignes) les achats qui comptent, leur coût
 import { PlaceRetenue } from '../PlaceRetenue.jsx';
+import { usePrecompte } from '../UrssafPrecompte.jsx';   // (22 déc.) précompte eBay (comptes pro)
+import { partageMois, entreeDeLignes, precompteDeDeclaration, montantAComparer } from '../urssafPrecompte.js';
 import { messageErreurPdf } from '../erreurLisible.js';   // (7 déc., revue n° 61) jamais l'anglais de pdf-lib dans un toast
 import { ModaleAccessible } from '../natif/modaleAccessible.js';
 import AchatsAVerifier from '../natif/AchatsAVerifier.jsx';   // (29 nov., lot achats-plus) « À vérifier avant la date limite »
@@ -12084,6 +12086,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           const d = moisDeclare(declUrssaf, m.ym) ? declUrssaf[m.ym] : null;
           return { ym: m.ym, n: m.n, ca: r2(m.ca), nMasq: m.nMasq, caMasq: r2(m.caMasq),
             par: Object.fromEntries(Object.entries(m.par).map(([k, v]) => [k, { n: v.n, ca: r2(v.ca) }])),
+            // (22 déc., précompte eBay, src/urssafPrecompte.js) le CA eBay par compte ; absent quand le mois n'a aucune vente eBay.
+            ...(m.ebay ? { ebay: Object.fromEntries(Object.entries(m.ebay).map(([k, v]) => [k, { n: v.n, ca: r2(v.ca) }])) } : {}),
+            ...(m.vinted ? { vinted: Object.fromEntries(Object.entries(m.vinted).map(([k, v]) => [k, { n: v.n, ca: r2(v.ca) }])) } : {}),   // (22 déc.) Vinted comme eBay
             // Le registre de ses déclarations (« J'ai déclaré ce mois ») : ce qui
             // a changé depuis, sur les MÊMES lignes que le total (§5).
             nApres: m.nApres, caApres: r2(m.caApres), nDouble: m.nDouble, caDouble: r2(m.caDouble),
@@ -20859,7 +20864,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const pp = parPlateforme[l.plateforme] || (parPlateforme[l.plateforme] = { n: 0, ca: 0 });
       pp.n += 1; pp.ca += sell;
       saleLines.push({ id: l.id, date: l.ts ? new Date(l.ts).toISOString() : null, dateVente: l.dateVente, num, title: l.titre, sell, buy, fee,
-        plateforme: l.plateforme, apres: !!l.apres, venteAvant: l.moisVenteAvant || null, declaree: !!l.declaree, ymVers: l.ymVers || null });
+        plateforme: l.plateforme, apres: !!l.apres, venteAvant: l.moisVenteAvant || null, declaree: !!l.declaree, ymVers: l.ymVers || null, compteEbay: l.compteEbay || null, compteVinted: l.compteVinted || null });
     }
     // « À dater », toutes plateformes : Vinted sans date de versement compris.
     // ⚠️ Dates de versement ILLISIBLES : ses ventes Vinted ne sont pas « sans
@@ -20920,6 +20925,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   //    totaux sont écrits côte à côte, c'est LUI qui dit lequel il a déclaré — et
   //    le montant de son espace URSSAF, s'il le tape, est comparé (le chiffre,
   //    jamais la promesse).
+  // (22 déc.) LE PRÉCOMPTE eBAY (src/urssafPrecompte.js) : la déclaration notée garde ce qu'eBay a déjà déclaré pour
+  // un compte PRO, et le montant tapé se compare au RESTE. Compte particulier seul ⇒ `null`, rien ne change.
+  const PCdecl = usePrecompte();
+  const precompteRapport = useMemo(() => {
+    if (!report || !Array.isArray(report.saleLines)) return null;
+    const p = partageMois({ entree: entreeDeLignes(reportMonth, report.saleLines, Math.round(report.ca * 100) / 100), types: PCdecl.types, typesVinted: PCdecl.typesVinted, releve: PCdecl.releve });
+    return p.concerne ? p : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [report, reportMonth, PCdecl.types, PCdecl.typesVinted, PCdecl.releve]);
   const [declForm, setDeclForm] = useState(null);     // null | { regle, montant }
   useEffect(() => { setDeclForm(null); }, [reportMonth, showReport]);
   const moisAncienneRegle = reportMonth <= '2026-09';
@@ -20955,7 +20969,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const ca = regle === 'vente' && ancienneRegle ? ancienneRegle.ca : Math.round(report.ca * 100) / 100;
     const m = lireMontantSaisi(montantTxt);   // (11 nov.) la même règle que « payé » : « 1.234,56 » n'est plus lu 1,23 €
     const p = lireMontantSaisi(payeTxt);
-    const rec = { ids, n: ids.length, ca, montant: m == null ? null : m, paye: p == null ? null : p, regle: regle === 'vente' ? 'vente' : 'versement', at: Date.now() };
+    // (22 déc.) Précompte en lecture (types eBay pas encore lus) : rien n'est noté — on ne note pas un reste faux.
+    if (precompteRapport && precompteRapport.etat === 'encours') { setDeclForm(f => f ? { ...f, refus: { enCours: [tr('upc.lectureComptes')], rates: [] } } : f); return; }
+    const pcRec = regle === 'vente' ? null : precompteDeDeclaration(precompteRapport);
+    const rec = { ids, n: ids.length, ca, montant: m == null ? null : m, paye: p == null ? null : p, regle: regle === 'vente' ? 'vente' : 'versement', at: Date.now(), ...(pcRec ? { precompte: pcRec } : {}) };
     setDeclUrssaf(prev => { const u = { ...(prev || {}), [reportMonth]: rec }; save('vrm_urssaf_declare', u); return u; });
     setDeclForm(null);
     // (14 nov., lot accompagnement) APRÈS : le mois noté, et la suite (sur cet appareil, rien n'est envoyé à l'URSSAF).
@@ -35269,7 +35286,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 }
                 if (report.nDouble>0) lignes.push(<div key="dbl" data-decl="double"><b style={{color:C.warn}}>{report.nDouble} vente{report.nDouble>1?'s':''} ({fmtE(report.caDouble)})</b> déclarée{report.nDouble>1?'s':''} deux fois ({report.doubles.map(nomMois).join(' et ')}) : signale-le à l'URSSAF. <Pourquoi>{report.nDouble>1?'Elles sont comptées':'Elle est comptée'} une fois ici. Signale-le à l'URSSAF lors de ta prochaine déclaration.</Pourquoi></div>);
                 if (!d && !passe && !lignes.length) return null;
-                const ecart = d && d.montant != null ? Math.round((d.montant - Number(d.ca||0)) * 100) / 100 : null;
+                // (22 déc.) Avec un précompte eBay noté, le montant tapé se compare au RESTE (ce qu'il déclare lui-même).
+                const ecart = d && d.montant != null ? Math.round((d.montant - montantAComparer(d)) * 100) / 100 : null;
                 return (
                   <div data-declaration={d ? 'declare' : (report.declarePasSu ? 'passu' : 'libre')} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:'9px 12px',marginBottom:12,fontSize:13,color:C.text,lineHeight:1.45,display:'flex',flexDirection:'column',gap:6}}>
                     {d ? (
@@ -35279,6 +35297,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                           ? <span style={{color:C.muted}}> C'est le montant de ta déclaration.</span>
                           : <span> Tu as indiqué <b>{fmtE(d.montant)}</b> : <b style={{color:C.warn}}>écart de {fmtE(Math.abs(ecart))}</b> avec les ventes que je retrouve.</span>)}
                         {payeDe(d)!=null && <span data-decl-paye-lu={String(d.paye)} style={{color:C.muted}}> Cotisations payées : {fmtE(d.paye)}.</span>}
+                        {d.precompte && Number.isFinite(Number(d.precompte.reste)) ? <span data-decl-precompte-note={Math.round(Number(d.precompte.reste) * 100)} style={{color:C.muted}}> {tr('upc.decl.note', { reste: fmtE(Number(d.precompte.reste)), couvert: fmtE(Number(d.precompte.couvert) || 0) })}</span> : null}
                         {' '}<button type="button" onClick={annulerDeclaration} style={{border:'none',background:'transparent',color:C.muted,textDecoration:'underline',cursor:'pointer',fontSize:12,padding:0,fontFamily:'inherit'}}>retirer</button>
                       </div>
                     ) : report.declarePasSu ? (
@@ -35303,6 +35322,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                         ) : (
                           <div>{fmtE(report.ca)} — {report.nb} vente{report.nb>1?'s':''} finalisée{report.nb>1?'s':''}, à la date de réception.</div>
                         )}
+                        {precompteRapport && precompteRapport.resteC != null ? (
+                          <div data-decl-precompte={precompteRapport.etat} data-decl-precompte-reste={precompteRapport.resteC} data-decl-precompte-couvert={precompteRapport.couvertC} style={{display:'flex',flexDirection:'column',gap:2}}>
+                            <span>{tr('upc.decl.couvert', { x: fmtE(precompteRapport.couvertC / 100) })}{precompteRapport.dejaPayeC != null ? ' · ' + tr('upc.decl.paye', { x: fmtE(precompteRapport.dejaPayeC / 100) }) : ''}</span>
+                            <b>{precompteRapport.aVerifierC > 0 ? tr('upc.decl.resteAuMoins', { x: fmtE(precompteRapport.resteC / 100) }) : tr('upc.decl.reste', { x: fmtE(precompteRapport.resteC / 100) })}</b>
+                            {precompteRapport.aVerifierC > 0 ? <span style={{color:C.muted}}>{tr('upc.aVerifier', { x: fmtE(precompteRapport.aVerifierC / 100) })}</span> : null}
+                          </div>
+                        ) : null}
                         <label style={{display:'flex',flexDirection:'column',gap:3}}>
                           <span style={{fontSize:12,color:C.muted}}>Montant sur ton espace URSSAF (facultatif, comparé)</span>
                           <input inputMode="decimal" value={declForm.montant} onChange={e=>setDeclForm(f=>({...f, montant:e.target.value}))} placeholder={tr('compta.ex1234')} style={{border:`1px solid ${C.border}`,borderRadius:12,padding:'7px 10px',fontSize:17,background:C.bg,color:C.text,maxWidth:200,fontFamily:'inherit'}}/>
