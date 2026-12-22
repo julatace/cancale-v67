@@ -1,5 +1,8 @@
 # Le jour du lancement : la liste à cocher
 
+> ⚠️ **Remplacée le 22 déc. 2026 par `docs/lancement/jour-j.md`** (même ordre, plus Search Console, IA en ligne,
+> délivrabilité, une note par migration, prix Illimité). Gardée telle quelle pour l'historique.
+
 > Écrit le 22 déc. 2026. Pour Julien, dans l'ordre. Chaque ligne dit **où**, **quoi**, **comment vérifier**.
 > Lancement : **Vinted seul** (ta décision) ; Leboncoin, Vestiaire et eBay restent en « Bientôt » pour les clients.
 > Offres : **Gratuit**, **Extension 10 €/mois (100 €/an)**, **Tout VRM 20 €/mois (200 €/an)**.
