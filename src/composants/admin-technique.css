@@ -205,6 +205,6 @@
 :root:root body .n-adst-mois-haut > i { position: absolute !important; left: 15% !important; right: 15% !important; bottom: 0 !important; border-radius: 4px 4px 0 0 !important; background: var(--n-v3-encre) !important; }
 :root:root body .n-adst-mois-bas > i { position: absolute !important; left: 15% !important; right: 15% !important; top: 0 !important; border-radius: 0 0 4px 4px !important; background: var(--n-v3-gris) !important; }
 :root:root body .n-adst-mois small { font: 400 11px/14px var(--n-police) !important; color: var(--n-v3-gris) !important; padding-top: 4px !important; }
-:root:root body .n-adst-users > div { grid-template-columns: minmax(0, 1.3fr) repeat(4, minmax(0, 1fr)) !important; }
+:root:root body .n-adst-users > div { grid-template-columns: minmax(0, 1.75fr) minmax(0, .8fr) repeat(3, minmax(0, 1fr)) !important; }   /* (22 déc.) la clé « V-3fa9c2 » entière au téléphone, même avec le point « gros consommateur » */
 :root:root body .n-adst-users > div > b:first-child { display: flex !important; align-items: center !important; gap: 6px !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
 :root:root body .n-adst-gros { flex: none !important; width: 8px !important; height: 8px !important; border-radius: 50% !important; background: var(--n-v3-encre) !important; }
