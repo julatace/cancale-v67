@@ -3,7 +3,8 @@ import {creerLectureCommandesEbay} from './_lib/ebay-commandes-pages.js';
 import {creerHistoriqueEbay} from './_lib/ebay-historique.js';
 import {preparerAgentEbay,executerAvecJournal} from './_lib/ebay-agent.js';
 import {relireCommandesCompte,LIGNE_CONNEXION,depsAchats} from './_lib/ebay-relecture.js';
-import { avecAppelsEbay, poserVendeurAppels } from './_lib/ebay-appels.js';   // (22 déc., ebay-poli) les appels eBay comptés PAR VENDEUR, plafonnés
+import { avecAppelsEbay, poserVendeurAppels } from './_lib/ebay-appels.js';
+import { creerAchatEtiquette } from './_lib/ebay-etiquette-achat.js';   // (22 déc., ebay-poli) l'étiquette achetée SI le vendeur l'a choisi (éteint par défaut)   // (22 déc., ebay-poli) les appels eBay comptés PAR VENDEUR, plafonnés
 import {relireAchatsCompte} from './_lib/ebay-achats.js';   // (1er déc., tout-compter-2)
 import {resumeMessagesEbay,retirerMessageRepondu} from './_lib/ebay-messages-nonlus.js';
 // api/ebay.js — TOUTES les routes eBay en UNE seule fonction serverless.
@@ -2398,6 +2399,10 @@ const gestionEbay=creerGestionEbay({fetcher:fetchEbay,accessToken:jetonDe,ebayJs
 // (28 nov., lot ebay-automatismes) Les automatismes eBay (api/_lib/ebay-automatismes.js). La modification en masse
 // passe par les MÊMES chemins que SON clic : `handleRevise` (prix vu relu, garde du prix, règle d'offre) et la fin
 // d'annonce (`terminerAnnonce` + sortie des règles d'offre).
+// (22 déc., ebay-poli — Julien : « elle peut acheter, mais si le vendeur a renseigné qu'il voulait l'acheter ») L'étiquette achetée
+// chez eBay (API Logistics, son compte eBay débité), éteinte par défaut, sur SON toucher, prix vu = prix acheté, jamais deux fois.
+const achatEtiquette = creerAchatEtiquette({ lireDonnee, modifierDonnee, storeData, accessToken, fetcher: fetchEbay, marche: () => marcheCourant(),
+  lireCommande: async (ctx, orderId, token) => { try { const r = await fetchEbay(`${EBAY_API}/sell/fulfillment/v1/order/${encodeURIComponent(orderId)}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'X-EBAY-C-MARKETPLACE-ID': marcheCourant().marketplace } }); if (!r.ok) return null; return await r.json(); } catch (_) { return null; } } });
 const automatismesEbay=creerAutomatismesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,lireComptes,comptesActifs,lireProjection,fetcher:fetchEbay,marche:()=>marcheCourant(),
   reviser:(b,ctx)=>handleRevise(b,ctx),
   terminer:async(b,ctx)=>{const r=await gestionEbay.terminerAnnonce(b,ctx);if(r.body?.ok)r.body.reglesRange=await sortirDesRegles(String(b.itemId),ctx);return r;}});
@@ -2888,6 +2893,14 @@ async function handleApp(req, res) {
       facturemessage: (ctx) => envoyerFactureEbay(b, ctx, { jeton: () => jetonDe(ctx), lireCommandes: lireCommandesCrm, tradingCall }),
       relancer: (ctx) => handleRelance(b, ctx, false),
       // (28 nov., lot ebay-automatismes) La page eBay › Automatismes.
+      // (22 déc., ebay-poli) L'étiquette ACHETÉE chez eBay, si SON réglage est allumé (api/_lib/ebay-etiquette-achat.js).
+      etiqlire: (ctx) => achatEtiquette.lire(ctx),
+      etiqregler: (ctx) => achatEtiquette.regler(b, ctx),
+      etiqdevis: (ctx) => achatEtiquette.devis(b, ctx),
+      etiqacheter: (ctx) => achatEtiquette.acheter(b, ctx),
+      etiqpdf: (ctx) => achatEtiquette.pdf(b, ctx),
+      etiqverifie: (ctx) => achatEtiquette.verifie(b, ctx),
+      etiqannuler: (ctx) => achatEtiquette.annuler(b, ctx),
       autolire: (ctx) => automatismesEbay.lire(b, ctx),
       autoregler: (ctx) => automatismesEbay.regler(b, ctx),
       autolancer: (ctx) => automatismesEbay.lancer(b, ctx),
@@ -2940,7 +2953,7 @@ async function handleApp(req, res) {
         :'Je n\'ai pas pu relire sur quel site eBay ton compte est inscrit — rien n\'a été envoyé. Réessaie dans un moment.'});
       return;
     }
-    const commerciales=new Set(['facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher','europepublier','reclamationsuivi','reclamationrembourser','retourrecu','annulervendeur','expeditionmodifier','expeditioncreer']);
+    const commerciales=new Set(['etiqacheter','etiqannuler','facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher','europepublier','reclamationsuivi','reclamationrembourser','retourrecu','annulervendeur','expeditionmodifier','expeditioncreer']);
     // (2 nov., audit « plateformes » P12) Publier et changer un prix ENGAGENT
     // (une annonce mise en vente, un prix qui vend) : comme `programmer`,
     // `retirer`, `regleoffre` et `modifierannonce`, le serveur exige la

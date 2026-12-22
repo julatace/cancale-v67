@@ -169,10 +169,13 @@ async function sectionD() {
   for (const f of fichiersApi(path.join(RACINE, 'api'))) {
     const rel = path.relative(RACINE, f);
     if (rel === path.join('api', '_lib', 'fetch-delai.js')) continue;   // la liste des motifs interdits elle-même (et la garde)
+    // (22 déc., ebay-poli — Julien : achat permis SI le vendeur l'active) Le SEUL module qui peut acheter, sous permis, après SES gardes :
+    // prouvé par scripts/audit-ebay-etiquette-achat.cjs (éteint par défaut, confirmation, prix vu, jamais deux fois, mutations).
+    if (rel === path.join('api', '_lib', 'ebay-etiquette-achat.js')) continue;
     const t = sansCommentaires(fs.readFileSync(f, 'utf8'));
     for (const re of MOTIFS_ACHAT) if (re.test(t)) coupables.push(rel + ' ' + re);
   }
-  dit(!coupables.length, 'D3 aucune route ni règle d\'api/ n\'appelle l\'achat d\'une étiquette (createShippingLabel, shipping_quote…)', coupables.join(' ; '));
+  dit(!coupables.length, 'D3 aucune route ni règle d\'api/ n\'appelle l\'achat d\'une étiquette hors du module gardé (ebay-etiquette-achat.js)', coupables.join(' ; '));
   const src = sansCommentaires(fs.readFileSync(path.join(RACINE, 'src', 'ecrans', 'Comptabilite.jsx'), 'utf8'));
   dit(!MOTIFS_ACHAT.some((re) => re.test(src)), 'D4 l\'app non plus');
 }
@@ -247,7 +250,7 @@ const MUTATIONS = {
     const g = path.join(d, 'api', '_lib', 'ebay-gestion.js');
     fs.writeFileSync(g, fs.readFileSync(g, 'utf8') + "\nexport async function acheterEtiquette(t){return fetchAvecDelai('https://api.ebay.com/sell/logistics/v1_beta/shipment/create_from_shipping_quote',{method:'POST',headers:{Authorization:'Bearer '+t}});}\n");
     const f = path.join(d, 'api', '_lib', 'fetch-delai.js');
-    fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('if (estAchatEtiquette(url))', 'if (false && estAchatEtiquette(url))'));
+    fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('if (estAchatEtiquette(url) &&', 'if (false && estAchatEtiquette(url) &&'));
   },
   titre: (d) => {
     const f = path.join(d, 'api', '_lib', 'ebay-livraison.js');
