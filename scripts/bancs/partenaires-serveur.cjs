@@ -14,8 +14,7 @@
 //    P2 rattacher : un compte neuf, une fois ; pas soi-même (même compte, même e-mail
 //       à un point ou un « + » près, un compte Vinted en commun) ; ni ancien, ni déjà
 //       client, ni déjà parrainé ; code en pause ⇒ refusé ;
-//    P3 webhook : paiement réel ⇒ 300 ; 0 € ⇒ rien ; rejoué ⇒ une seule ; Pro et Solo
-//       ⇒ 300 ; une base qui ne range pas ⇒ 503 (Stripe rejoue) puis une seule ;
+//    P3 webhook : paiement réel ⇒ 15 % (le taux posé dans ce banc) de 20,00 € = 300 ; 0 € ⇒ rien ; rejoué ⇒ une seule ; une base qui ne range pas ⇒ 503 (Stripe rejoue) puis une seule ;
 //    P4 remboursement, litige, avoir ⇒ annulée ; remboursement AVANT la facture ⇒ née annulée ;
 //    P5 client résilié ⇒ ne compte plus parmi les clients payants, rien d'effacé ;
 //    P6 « Leo · 23 clients payants · 69,00 € à lui verser » ; « Versé » ⇒ soldé ; CSV anonyme ;
@@ -40,18 +39,19 @@ const MUTATIONS = {
   'sans-compte-neuf': ["  if (!Number.isFinite(cree) || maintenant - cree > FILLEUL_MAX_JOURS * 86400000) return", "  if (false) return"],
   'pause-ignoree': ["  if (p.pause_le) return { ok: false, http: 409, raison: 'pause', message: \"Ce code partenaire n'est plus actif.\" };\n", ''],
   'deux-recompenses': ["  if (parr.ok && parr.lignes.length) return { ok: false, http: 409, raison: 'deja-parraine', message: 'Ton compte a déjà un parrain.' };\n", ''],
-  'panne-acquittee': ["  return { ok: false };\n}\n\n// Les signaux (remboursement", "  return { ok: true };\n}\n\n// Les signaux (remboursement"],
+  'panne-acquittee': ["  return { ok: false };\n}\n\n// (22 déc.) Les frais Stripe", "  return { ok: true };\n}\n\n// (22 déc.) Les frais Stripe"],
   'annulation-perdue': ["      const w = await ecrire('PATCH', `partenaire_commissions?facture=eq.${enc(c.facture)}&annulee_le=is.null`, { annulee_le: le, annulee_raison: rb.raison }, 'return=representation');", "      const w = { ok: true, json: [] };"],
   // (16 nov.) Le remboursement partiel : la réduction perdue, ou un rendu qui redescend.
   'partiel-perdu': ["      const w = await ecrire('PATCH', `partenaire_commissions?facture=eq.${enc(c.facture)}&annulee_le=is.null&rembourse_centimes=lt.${rb.centimes}`, { rembourse_centimes: rb.centimes }, 'return=representation');", "      const w = { ok: true, json: [] };"],
   'partiel-signal-ecrase': ["'partenaire_annulations?on_conflict=cle,signal'", "'partenaire_annulations?on_conflict=cle'"],
-  'jeton-de-tous': ["  const c = await lireChiffres(p.id, maintenant);\n  if (!c.ok) return { http: 503, corps: { ok: false, raison: 'pas-su' } };\n  const d = c.chiffres.get(String(p.id)) || vide(maintenant);", "  const c = await lireChiffres(null, maintenant);\n  if (!c.ok) return { http: 503, corps: { ok: false, raison: 'pas-su' } };\n  const d = [...c.chiffres.values()][0] || vide(maintenant);"],
-  'page-bavarde': ["    ok: true, nom: p.nom, code: p.code, lien: lienCode(p.code), pause: !!p.pause_le,", "    ok: true, nom: p.nom, code: p.code, lien: lienCode(p.code), pause: !!p.pause_le, contact: p.contact, filleuls: d.commissions,"],
+  'jeton-de-tous': ["  const c = await lireChiffres(p.id, maintenant, [p], reg.seuilCentimes);\n  if (!c.ok) return { http: 503, corps: { ok: false, raison: 'pas-su' } };\n  const d = c.chiffres.get(String(p.id)) || vide(maintenant, true, p, reg.seuilCentimes);", "  const c = await lireChiffres(null, maintenant, null, reg.seuilCentimes);\n  if (!c.ok) return { http: 503, corps: { ok: false, raison: 'pas-su' } };\n  const d = [...c.chiffres.values()][0] || vide(maintenant, true, p, reg.seuilCentimes);"],
+  'page-bavarde': ["    ok: true, nom: p.nom, code: p.code, lien: lienCode(p.code), pause: !!p.pause_le, type: typePartenaire(p),", "    ok: true, nom: p.nom, code: p.code, lien: lienCode(p.code), pause: !!p.pause_le, type: typePartenaire(p), contact: p.contact, filleuls: d.commissions,"],
   // (1er déc.) La récompense de Julien et les clics.
-  'ferme-rattache': ["  if (rec.centimes == null) return { ok: false, http: 409, raison: 'ferme', message: \"Le programme partenaire n'est pas encore ouvert.\" };\n", ''],
+  'ferme-rattache': ["  if (!interne && rec.centimes == null) return { ok: false, http: 409, raison: 'ferme', message: \"Le programme partenaire n'est pas encore ouvert.\" };\n", ''],
   'clic-en-pause': ["  if (!lu.p || lu.p.pause_le) return { http: 200, corps: { ok: true, compte: false } };", "  if (!lu.p) return { http: 200, corps: { ok: true, compte: false } };"],
   'clic-ferme': ["  if (rec.centimes == null) return { http: 200, corps: { ok: true, compte: false } };\n  const jour", "  const jour"],
-  'recompense-libre': ["    if (c === null) return { http: 400, corps: { ok: false, raison: 'montant' } };\n", ''],
+  // (22 déc.) Le pourcentage : un entier de 1 à 50, sinon refusé.
+  'pourcentage-libre': ["    if (t !== '' && pourcentageDe(t) == null) return { http: 400, corps: { ok: false, raison: 'pourcentage' } };\n", ''],
   'coupon-non-verifie': ["    if (!r.ok || !r.data || r.data.id !== brut || r.data.valid === false) return { http: 409, corps: { ok: false, raison: 'coupon-inconnu' } };\n", ''],
 };
 if (args.includes('--prouve')) {
@@ -126,7 +126,7 @@ const reset = ({ sans043 = false } = {}) => {
     estService: (h) => !String(h.Authorization || '').startsWith('Bearer jt.'),
     rlsVendeur: { abonnements: (h) => { const id = String(h.Authorization).slice('Bearer jt.x.'.length); return (l) => l.owner === id; } } });
   // (1er déc.) La récompense est un réglage de Julien : posée ici à 3 € (sa décision du 15 nov.) ; P10 la retire.
-  db.t.vrm_reglages.push({ cle: 'proprietaire', valeur: JULIEN }, { cle: 'parrainage', valeur: '0' }, { cle: 'partenaire_recompense', valeur: '300' });
+  db.t.vrm_reglages.push({ cle: 'proprietaire', valeur: JULIEN }, { cle: 'parrainage', valeur: '0' }, { cle: 'partenaire_pourcentage', valeur: '15' });
   db.t.vinted_accounts.push({ owner: LEO_VRM, vinted_user_id: '777' });
   stripe = []; coupons = { LEO50: { id: 'LEO50', valid: true, percent_off: 50, duration: 'once' } }; sansPaiementsStripe = {};
 };
@@ -154,7 +154,7 @@ global.fetch = async (url, opts = {}) => {
     stripe.push({ m, chemin, corps });
     if (chemin === 'invoice_payments') { const f = corps.get('invoice'); return sansPaiementsStripe[f] === 'muet' ? rep({ error: { message: 'muet' } }, 500) : rep({ object: 'list', data: [{ object: 'invoice_payment', invoice: f, payment: { type: 'payment_intent', payment_intent: 'pi_lu_' + f } }] }); }
     if (chemin.startsWith('coupons/')) { const c = coupons[decodeURIComponent(chemin.split('/')[1])]; return c ? rep(c) : rep({ error: { message: 'No such coupon' } }, 404); }
-    if (chemin === 'prices') return rep({ data: [{ id: 'price_banc', unit_amount: PX.PRO.centimes, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } }] });
+    if (chemin === 'prices') return rep({ data: [{ id: 'price_banc', active: true, lookup_key: corps.get('lookup_keys[]') || null, unit_amount: PX.PRO.centimes, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } }] });
     if (chemin === 'checkout/sessions') return rep({ id: 'cs_banc', url: 'https://checkout.stripe.com/c/pay/cs_banc' });
     if (chemin === 'payment_methods') return rep({ object: 'list', data: [] });
     if (/^customers\/[^/]+\/balance_transactions$/.test(chemin)) return rep({ object: 'list', data: [] });
@@ -461,31 +461,31 @@ const facture = (client, o = {}) => {
     dit((await clic('ZOE')).corps.compte === false && db.t.partenaire_clics[0].n === 3, 'partenaire en pause : aucun clic compté');
     await admin({ action: 'pause', id: ZOE.id, pause: false });
     let v = await appel({ mode: 'partenaire', query: { j: jetonZoe } });
-    dit(v.code === 200 && v.corps.chiffres.clics && v.corps.chiffres.clics.total === 3 && v.corps.chiffres.clics.j30 === 3 && v.corps.commissionCentimes === 300, 'sa page : 3 clics, la récompense posée (3,00 €)', JSON.stringify(v.corps.chiffres.clics));
+    dit(v.code === 200 && v.corps.chiffres.clics && v.corps.chiffres.clics.total === 3 && v.corps.chiffres.clics.j30 === 3 && v.corps.tauxPourcent === 15, 'sa page : 3 clics, le taux posé (15 %)', JSON.stringify(v.corps.chiffres.clics));
     dit((await liste()).partenaires.find((p) => p.code === 'ZOE').chiffres.clics.total === 3, 'la liste de Julien : ses clics');
     // Julien ferme : récompense vide.
-    const f = await admin({ action: 'recompense', montant: '' });
-    dit(f.code === 200 && f.corps.ferme === true && db.t.vrm_reglages.find((x) => x.cle === 'partenaire_recompense').valeur === '', 'Julien vide la récompense : programme fermé', JSON.stringify(f.corps));
+    const f = await admin({ action: 'pourcentage', pourcentage: '' });
+    dit(f.code === 200 && f.corps.ferme === true && db.t.vrm_reglages.find((x) => x.cle === 'partenaire_pourcentage').valeur === '', 'Julien vide le pourcentage : programme fermé', JSON.stringify(f.corps));
     const l = await liste();
-    dit(l.ferme === true && l.commissionCentimes === null, 'sa liste le dit : fermé');
+    dit(l.ferme === true && l.tauxPourcent === null, 'sa liste le dit : fermé');
     const neuf = nouveauCompte(601);
     dit((await rattacher(neuf, 'ZOE')).corps.raison === 'ferme', 'fermé : personne ne se rattache');
     dit((await clic('ZOE')).corps.compte === false && db.t.partenaire_clics[0].n === 3, 'fermé : aucun clic compté');
     v = await appel({ mode: 'partenaire', query: { j: jetonZoe } });
-    dit(v.corps.ferme === true && v.corps.commissionCentimes === null, 'sa page le dit : fermé (aucun montant inventé)');
+    dit(v.corps.ferme === true && v.corps.tauxPourcent === null, 'sa page le dit : fermé (aucun taux inventé)');
     // Un client déjà venu paie pendant la fermeture : rien.
     db.t.partenaire_filleuls.push({ filleul: neuf, partenaire: ZOE.id, code: 'ZOE', inscrit: iso(NOW - 24 * J) });
     abonne(neuf, 'cus_f601');
     const w = await webhook('invoice.paid', facture('cus_f601', { id: 'in_f601' }));
     dit(w.code === 200 && !db.t.partenaire_commissions.length, 'fermé : une facture payée ne crée aucune commission', JSON.stringify(w.corps));
     // Julien rouvre à 4,50 € : la commission suivante vaut 4,50 €.
-    dit((await admin({ action: 'recompense', montant: 'abc' })).code === 400 && (await admin({ action: 'recompense', montant: '0' })).code === 400, 'un montant illisible ou nul : refusé');
-    const o = await admin({ action: 'recompense', montant: '4,50' });
-    dit(o.code === 200 && o.corps.commissionCentimes === 450, 'Julien pose 4,50 € : rouvert', JSON.stringify(o.corps));
+    dit((await admin({ action: 'pourcentage', pourcentage: 'abc' })).code === 400 && (await admin({ action: 'pourcentage', pourcentage: '0' })).code === 400 && (await admin({ action: 'pourcentage', pourcentage: '51' })).code === 400, 'un taux illisible, nul ou au-dessus de 50 % : refusé');
+    const o = await admin({ action: 'pourcentage', pourcentage: '22' });
+    dit(o.code === 200 && o.corps.tauxPourcent === 22, 'Julien pose 22 % : rouvert', JSON.stringify(o.corps));
     await webhook('invoice.paid', facture('cus_f601', { id: 'in_f602', le: LE_OCT + 33 * J }));
     const cm = db.t.partenaire_commissions.find((x) => x.facture === 'in_f602');
-    dit(cm && cm.montant_centimes === 450, 'la commission prend la récompense du jour (4,50 €)', JSON.stringify(cm));
-    dit((await appel({ method: 'POST', mode: 'partenaires', headers: session(LEO_VRM), corps: { action: 'recompense', montant: '9' } })).code === 403, 'un autre compte que Julien ne touche pas la récompense (403)');
+    dit(cm && cm.montant_centimes === Math.floor(PX.PRO.centimes * 22 / 100) && cm.taux_pourcent === 22, 'la commission prend le taux du jour (22 % de ' + PX.PRO.virgule + ' €), rangé avec elle', JSON.stringify(cm));
+    dit((await appel({ method: 'POST', mode: 'partenaires', headers: session(LEO_VRM), corps: { action: 'pourcentage', pourcentage: '9' } })).code === 403, 'un autre compte que Julien ne touche pas le pourcentage (403)');
   });
 
   await essaie('P9 sans la 043', async () => {
