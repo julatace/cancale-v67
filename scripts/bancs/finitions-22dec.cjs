@@ -37,14 +37,14 @@ const PILOTAGE = () => ({ ok: true, at: H.iso(0), inscrits: { total: 42, aujourd
   satisfaction: { n: 0, moyenne: null, repartition: [0, 0, 0, 0, 0], commentaires: [] }, historique: { depuis: jour(0), actifs7: [], abonnes: [], mensuelCentimes: [] }, raisons: { mouvements: 'stripe-absent' } });
 
 async function ouvrir(nav, { W = 390, sombre = false, question = DEMANDER, tab = 'journee', proprio = false, lignes = [] }) {
-  const posts = [];
+  const posts = [], lus = [];
   const o = await H.ouvrir(nav, { PORT, W, sombre, tab, base: { lignes: [H.MAIN({ ...dejaVus(), vrm_parcours_nouveau: { etape: 'pret', fini: true, finiLe: H.iso(1), at: H.iso(1) }, vrm_je_vends: { choix: 'sneakers', at: H.iso(1) }, vrm_configuration: { etat: 'fait', at: H.iso(1), statut: null, version: 1 } }), { id: 'vrm_comptes_relies', data: { v: 1, bases: { vinted: Date.now() - 864e5 }, connus: { 'vinted:9001': { at: Date.now() - 864e5, accueilli: Date.now() - 864e5, notifie: Date.now() - 864e5 } } } }, ...lignes], comptes: H.COMPTE, panne: null },
-    api: (u) => (/mode=question/.test(u) ? (/vue=tous/.test(u) ? (proprio ? { body: REPONSES } : { status: 403, body: { ok: false } }) : question === null ? { status: 503, body: { ok: false } } : { body: question })
+    api: (u) => (/mode=question/.test(u) && lus.push(u) ? (/vue=tous/.test(u) ? (proprio ? { body: REPONSES } : { status: 403, body: { ok: false } }) : question === null ? { status: 503, body: { ok: false } } : { body: question })
       : /mode=avis/.test(u) ? { body: { ok: true, demander: false, plusTardPossible: false, mien: null } }
       : /mode=pilotage/.test(u) && !/quoi=/.test(u) ? (proprio ? { body: PILOTAGE() } : { status: 403, body: { ok: false } })
       : /mode=abonnement/.test(u) ? { body: { ok: true, proprietaire: proprio, configure: true, actif: true, acces: true, statut: 'active' } } : null) });
   o.pg.on('request', (q) => { if (/mode=question/.test(q.url()) && q.method() === 'POST') { try { posts.push(JSON.parse(q.postData() || '{}')); } catch (_) {} } });
-  return { ...o, posts };
+  return { ...o, posts, lus };
 }
 
 (async () => {
@@ -56,7 +56,8 @@ async function ouvrir(nav, { W = 390, sombre = false, question = DEMANDER, tab =
     for (const [W, sombre] of [[390, false], [390, true], [1512, false], [1512, true]]) {
       await essaie(`question ${W}${sombre ? ' sombre' : ''}`, async () => {
         const o = await ouvrir(nav, { W, sombre });
-        const vu = await H.attendre(o.pg, async () => !!(await o.pg.$('[data-qs="question"]')), 20000);
+        const vu = await H.attendre(o.pg, async () => !!(await o.pg.$('[data-qs="question"]')), 40000);
+        if (!vu) console.log('    (diagnostic) lu=' + o.lus.length + ' bas=' + (await o.pg.$$('[data-tb="bas"]')).length + ' qa=' + (await o.pg.$$('[data-qa]')).length);
         await o.pg.locator('[data-qs="question"]').scrollIntoViewIfNeeded().catch(() => {});
         const r = await o.pg.evaluate(() => { const c = document.querySelector('[data-qs="question"]'); if (!c) return null; const env = c.querySelector('[data-qs-envoyer]'); const f = c.querySelector('[data-qs-fermer]'); const h = (x) => x ? Math.round(x.getBoundingClientRect().height) : 0; const w = (x) => x ? Math.round(x.getBoundingClientRect().width) : 0;
           return { texte: c.innerText.replace(/\s+/g, ' '), champs: c.querySelectorAll('textarea').length, envOff: !!env && (env.disabled || env.getAttribute('aria-disabled') === 'true'), hEnv: h(env), hF: h(f), wF: w(f), hT: Math.min(...[...c.querySelectorAll('textarea')].map(h)) }; });

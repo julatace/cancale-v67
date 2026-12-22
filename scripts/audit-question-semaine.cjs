@@ -143,6 +143,9 @@ async function app() {
   const J = lire('src/questionSemaine/QuestionSemaine.jsx'), App = lire('src/App.jsx'), C = lire('src/ecrans/Comptabilite.jsx'), TP = lire('src/composants/TableauProprietaire.jsx');
   dit(/if \(!etat \|\| etat\.demander !== true\) return null;/.test(J), 'Q7 la carte n’apparaît que si le serveur dit « demander » (pas su ⇒ rien)');
   dit(/<QuestionSemaineApp\/>/.test(C) && /function QuestionSemaineApp\(\) \{\s*if \(exempleActif\(\) \|\| !\(AUTH\.user && AUTH\.user\.id\)\) return null;/.test(App), 'Q7b Aujourd’hui : la carte, jamais dans l’exemple');
+  // (22 déc.) La maquette v4 d'Aujourd'hui (téléphone ET ordinateur avec un compte) ne rend PAS `bas` : la carte passe par SA prop.
+  { const Au = lire('src/natif/ecrans/Aujourdhui.jsx').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
+    dit(/question=\{!baseKO \? <QuestionSemaineApp\/> : null\}/.test(C) && /\{pret && question \? question : null\}/.test(Au), 'Q7c la carte est rendue par la maquette v4 (prop `question`), pas dans `bas` que la v4 ne rend pas'); }
   dit(/<QuestionSemaineProprio enTete=\{entetes\}\/>/.test(TP), 'Q7c l’Administration lit les réponses (et nulle part ailleurs)');
   const ailleurs = ['src/ecrans/Reglages.jsx', 'src/App.jsx', 'src/ecrans/Comptabilite.jsx'].filter((f) => /QuestionSemaineProprio/.test(lire(f)));
   dit(!ailleurs.length, 'Q7d la liste n’est montée que dans l’Administration', ailleurs.join(', '));
