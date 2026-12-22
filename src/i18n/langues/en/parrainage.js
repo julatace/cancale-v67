@@ -168,7 +168,7 @@ export default {
   "parrain.code.copie": "Code copied",
   "parrain.code.copier": "Copy the code",
   "parrain.code.copierCourt": "Copy",
-  "parrain.repartition.titre": "Your referrals",
+  "parrain.repartition.titre": "Where your referrals stand",
   "parrain.repartition.inscrits": "Signed up",
   "parrain.repartition.inscritsDetail": "no trial yet",
   "parrain.repartition.essai": "On trial",

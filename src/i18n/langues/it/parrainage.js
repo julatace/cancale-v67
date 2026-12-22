@@ -168,7 +168,7 @@ export default {
   "parrain.code.copie": "Codice copiato",
   "parrain.code.copier": "Copia il codice",
   "parrain.code.copierCourt": "Copia",
-  "parrain.repartition.titre": "I tuoi invitati",
+  "parrain.repartition.titre": "A che punto sono i tuoi invitati",
   "parrain.repartition.inscrits": "Iscritti",
   "parrain.repartition.inscritsDetail": "ancora nessuna prova",
   "parrain.repartition.essai": "In prova",

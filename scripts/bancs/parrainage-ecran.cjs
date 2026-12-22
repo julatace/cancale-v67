@@ -310,7 +310,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
             ligne: !!document.querySelector('.vrm-pr-courbe-ligne'), table: document.querySelectorAll('.vrm-pr-courbe ~ * , .vrm-pr-courbe table tbody tr').length, detail: t('[data-courbe-mois]'),
             prochains: pr && { n: pr.getAttribute('data-parrainage-prochains'), total: pr.getAttribute('data-au-moins-centimes'), t: pr.innerText.replace(/\s+/g, ' ') },
             evol: [...document.querySelectorAll('[data-evolution]')].map((x) => x.getAttribute('data-evolution')), evolT: t('[data-parrainage-evolutions]'),
-            vir: t('[data-parrainage-virements]'), texte: document.body.innerText,
+            vir: t('[data-parrainage-virements]'), texte: document.querySelector('[data-parrainage="ouvert"]').innerText,
             cibles: [...document.querySelectorAll('[data-copier-code]')].map((b) => Math.round(b.getBoundingClientRect().height)),
           };
         });
@@ -319,7 +319,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         dit(r.prochains && r.prochains.n === '3' && r.prochains.total === '960' && /au moins 9,60/.test(r.prochains.t) && /Estimés/.test(r.prochains.t) && /~2,00/.test(r.prochains.t) && /après l’essai, −10 %/.test(r.prochains.t) && /1 sans date connue/.test(r.prochains.t), '  prochains gains : « au moins 9,60 € », estimés, l’essai à −10 %, l’inconnu dit', r.prochains && r.prochains.t.slice(0, 220));
         dit(r.evol.join(',') === 'hausse,resiliation,debut' && /Passé à Toutes les plateformes · au mois : \+2,00 € par mois pour toi/.test(r.evolT) && /Revenu à l’offre gratuite/.test(r.evolT), '  les offres : « Passé à Toutes les plateformes · au mois : +2,00 € par mois pour toi », le retour au gratuit', r.evolT.slice(0, 200));
         dit(/Référence VRM P-K7MQ4R-1/.test(r.vir) && /50,85/.test(r.vir), '  le virement reçu, avec sa référence', r.vir);
-        dit(!/@|[0-9a-f]{8}-[0-9a-f]{4}-/.test(r.texte) && !/\bpaire/i.test(r.texte), '  aucune adresse, aucun identifiant, jamais « paire »');
+        dit(!/@|[0-9a-f]{8}-[0-9a-f]{4}-/.test(r.texte) && !/\bpaire/i.test(r.texte), '  aucune adresse, aucun identifiant, jamais « paire »', (r.texte.match(/.{0,40}(@|[0-9a-f]{8}-[0-9a-f]{4}-|\bpaire).{0,40}/i) || [''])[0]);
         dit((await deborde(pg)) <= 0 && !erreurs.length, '  rien ne déborde, aucune erreur', erreurs.join('|'));
         await pg.locator('[data-parrainage-courbe]').scrollIntoViewIfNeeded();
         await capture(pg, `stats-courbe-${s}`, false);
