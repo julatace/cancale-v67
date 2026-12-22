@@ -258,6 +258,7 @@ import { enTeteSession, useProfilVendeur } from '../App.jsx';
 import { ouvrirFicheAcheteur } from '../crm/api.js';
 import ModelesReponse from '../crm/ModelesReponse.jsx';
 import { prendreSiteMessages, leverSiteMessages, sitesMontresMessages, EVT_SITE_MESSAGES } from '../messagesSiteLien.js';   // (19 déc., clic partout)
+import { MarqueNouveau, useNouveautes } from '../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : un fil dont le dernier message n'est pas encore vu
 // Le fil d'un échange eBay : la question, ses réponses, et « Envoyer » sur SON clic
 // (confirmé) seulement pour une question d'acheteur sur une annonce — la route relit
 // la question chez eBay juste avant (`repondre`, AddMemberMessageRTQ).
@@ -411,6 +412,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   const comptesF = choixComptes.filter((k) => comptesFils.some((x) => x.cle === k));
   const filsCompte = comptesF.length ? filsSite.filter((f) => comptesF.includes(cleCompteFil(f))) : filsSite;
   const filsMontres = vue === 'offres' ? filsCompte.filter((f) => offreDe(f)) : vue === 'nonlues' ? filsCompte.filter((f) => f.nonLu === true) : filsCompte;
+  useNouveautes('messages', filsCompte.map((f) => ({ id: f.cle, t: f.at })));   // (21 déc.) le nombre au menu
   // Le prix mini d'un fil : celui posé à côté de SON N° (la fiche de ce N°, une seule — sinon rien), jamais deviné.
   const miniDuNum = (num) => { if (!num) return null; try { const F = load('vinted_annonce_numeros', {}) || {}; const k = cleNum(num);
     const l = Object.values(F).filter((x) => x && x.numero != null && cleNum(x.numero) === k); if (l.length !== 1) return null;
@@ -714,7 +716,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                             </span>
                             <span className="vrm-kr-mid">
                               <span className="vrm-kr-1">
-                                <b className={'vrm-kr-nom' + (sensible ? ' vrm-sensible' : '')} data-stream-type={sensible ? 'acheteur' : undefined} data-plein={nomF}>{nomF}</b>
+                                <MarqueNouveau genre="messages" id={f.cle} t={f.at}/><b className={'vrm-kr-nom' + (sensible ? ' vrm-sensible' : '')} data-stream-type={sensible ? 'acheteur' : undefined} data-plein={nomF}>{nomF}</b>
                                 {g.nom || NOM_SITE[g.plateforme] ? <span className="vrm-kr-compte" data-fil-compte={g.compte != null ? String(g.compte).replace(/^lbc-account:/, '') : g.plateforme} data-plein={g.nom || NOM_SITE[g.plateforme]}>
                                   {f.plateformes.length > 1 ? <Marques plateformes={f.plateformes}/> : <LogoSite site={g.plateforme || f.plateformes[0]} taille={13}/>}
                                   <span className={g.plateforme === 'vinted' ? 'vrm-sensible' : undefined} data-stream-type={g.plateforme === 'vinted' ? 'compte' : undefined}>{g.nom || NOM_SITE[g.plateforme]}</span>

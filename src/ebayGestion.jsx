@@ -176,14 +176,14 @@ export function EbayMessages({compte='principal',owner,cible,onClearCible,header
    {!busy && rows===null && lectureKo && <FilIllisible attrs={{'data-ebay-lecture':'pas-su'}} texte={tr('ta17.ebayMsgKo')} onRelire={()=>{cibleOuverte.current=null;charger();}}/>}
    {rows && !nVus && <p style={{fontSize:12,color:C.muted}} data-ebay-vide={vue}>{vue==='questions'?'Aucune question.':'Aucun échange dans cette sélection.'}</p>}
    {vue==='questions' && <div className="vrm-msg-list" data-ebay-questions={groupes.length} style={{display:groupes.length?undefined:'none'}}>{groupes.map(g=>{const m=g.aTraiter;const p=paireDe?paireDe(m):null;const t=Date.parse(m.date || '');const apercu=corpsLisible(m.body || '').replace(/\s+/g,' ').trim();
-    return <LigneConv key={g.itemId} actif={!!selected && estQuestion(selected) && String(selected.itemId)===g.itemId} onClick={()=>selectMessage(m)} style={{color:C.text}}
+    return <LigneConv key={g.itemId} nouveau={{genre:'ebay',id:'q:'+g.itemId,t:Number.isFinite(t)?t:null}} actif={!!selected && estQuestion(selected) && String(selected.itemId)===g.itemId} onClick={()=>selectMessage(m)} style={{color:C.text}}
      attrs={{'data-ebay-question-annonce':g.itemId,'data-q-n':g.questions.length,'data-q-sans':g.nSans,'data-q-cible':m.id,'data-nonlu':g.nSans?'1':undefined,'data-conv-num':p && p.num?p.num:undefined}}
      ariaLabel={[(p && p.titre) || g.titre,p && p.num?`N°${p.num}`:'',g.nSans?`${g.nSans} sans réponse`:''].filter(Boolean).join(' ')}
      photo={p && p.photo} nom={m.sender || 'Acheteur'} sensible quand={Number.isFinite(t)?t:null} couleurHeure={g.nSans?C.accent:C.muted}
      titre={(p && p.titre) || g.titre} num={p && p.num} etat={g.questions.length>1?{k:'questions',t:`${g.questions.length} questions`}:null} extrait={apercu || m.subject || ''} couleurExtrait={g.nSans?C.text:C.muted}
      point={g.nSans?C.accent:null}/>;})}</div>}
    <div className="vrm-msg-list" style={{display:vue==='tout' && affiches.length?undefined:'none'}}>{affiches.map(m=>{const aRepondre=messageEbayNonLu(m);const apercu=corpsLisible(m.body || '').replace(/\s+/g,' ').trim();const nom=m.sender || 'Acheteur',sujet=m.subject || m.titre || '',heure=heureCourte(m.date);const p=paireDe?paireDe(m):null;const t=Date.parse(m.date || '');
-    return <LigneConv key={m.id} actif={selected?.id===m.id} onClick={()=>selectMessage(m)} style={{color:C.text}}
+    return <LigneConv key={m.id} nouveau={{genre:'ebay',id:'msg:'+m.id,t:Number.isFinite(t)?t:null}} actif={selected?.id===m.id} onClick={()=>selectMessage(m)} style={{color:C.text}}
      attrs={{'data-ebay-message':m.id,'data-nonlu':aRepondre?'1':undefined,'data-conv-num':p && p.num?p.num:undefined,'data-conv-item':m.itemId || undefined}}
      ariaLabel={[nom,sujet,heure,aRepondre?'pas encore de réponse':''].filter(Boolean).join(' ')}
      photo={p && p.photo} nom={nom} sensible quand={Number.isFinite(t)?t:null} couleurHeure={aRepondre?C.accent:C.muted}

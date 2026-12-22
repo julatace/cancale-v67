@@ -30,6 +30,7 @@
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { CLE_RETRAITS_VUS, estNouveau, marquerVu } from '../retraitsNouveaux.js';
+import { MarqueNouveau, useNouveautes } from '../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » partagé : un colis à retirer capté pas encore vu
 import { trierPoints, resumeRetraits, limiteDuPoint, compteARebours, appareilApple, colisDuPoint, mentionVerif, barrePoint, barreRetrait, echeanceColis, grouperBandes, dateRangeColis, grouperParPointTransporteur } from '../retraitsVue.js';
 import { Feuille } from './Feuille.jsx';
 import { jourCourt } from '../retraitTrajet.js';
@@ -133,7 +134,8 @@ function Contenu({ x, c, rg, photo, aides, prix, neuf, Icon = null }) {
       </span>
       <span className="n-rp-colis-texte">
         {/* (24 nov., capture de Julien) « Nouveau » n'est plus une pastille : un point discret avant le titre (dit au lecteur d'écran). */}
-        {neuf ? <span className="n-rp-point-neuf" data-rp-nouveau="" role="img" aria-label={tr('v2.passe.nouveau')}/> : null}
+        {/* (21 déc., Julien : « vraiment mets l'accent sur ça ») le « Nouveau » partagé (src/vu/Nouveaute.jsx, variante forte) remplace le point. */}
+        <MarqueNouveau genre="retraits" id={x.cle || x.id} t={dateRangeColis(x).ms}/>{neuf ? <span className="n-lu-seul" data-rp-nouveau="">{tr('v2.passe.nouveau')}</span> : null}
         {titre ? <span className="n-rp-colis-titre v2-passe-titre" data-rp-titre="">{titre}</span> : null}
         {/* (24 nov., capture de Julien : « Contenu pas encore lu · ouvre vinted.fr sur shop_cancale ») UNE ligne courte ; le geste
             (ouvrir vinted.fr sur tel compte) sous « Pourquoi ? ». */}
@@ -244,6 +246,7 @@ function LigneLongue({ x, p, aides, Photo, Icon, Logo = null, nouveaux, guichet 
     <li className={'n-rp-longue-ligne' + (neuf ? ' is-nouveau' : '') + (mention ? ' is-verif' : '')} data-rp-longue-ligne={x.cle || x.id} data-rp-longue-point={(p && (p.cle || p.numero)) || ''} data-rp-colis={x.cle || x.id} data-rp-code={code} data-rp-verif={mention || undefined}>
       <span className="n-rp-longue-photo" aria-hidden="true" data-rp-photo={srcPhoto ? '1' : '0'} data-rp-photo-src={(relie || autre || retour) && srcPhoto ? srcPhoto : undefined}>{srcPhoto && Photo ? Photo(srcPhoto) : (transp && Logo ? <Logo cle={transp} taille={30}/> : (Icon ? <Icon name="box" size={20}/> : null))}</span>
       <span className="n-rp-longue-txt" data-rp-contenu={c0 ? c0.etat : ''} data-rp-contenu-tx={relie || retour ? c0.tx : undefined}>
+        <MarqueNouveau genre="retraits" id={x.cle || x.id} t={dateRangeColis(x).ms} className="n-rp-longue-nouveau"/>{/* (21 déc.) « Nouveau », variante forte */}
         <span className="n-rp-longue-titre" data-rp-titre="" data-rp-pas-lu={pasLu ? '' : undefined} data-v2-contenu-raison={pasLu ? c0.raison : undefined}>{x.num ? <span className="n-rp-longue-num"><Plaque numero={x.num}/></span> : null}{titre}</span>
         <span className={'n-rp-longue-sous' + (numeroSous ? ' is-numero' : '')} data-rp-longue-lieu={enGroupe ? undefined : ''}>{lieu}{numeroSous ? <span className="n-rp-longue-numero" data-rp-sans-code="numero" data-rp-numero={x.numeroRetrait}>{(lieu ? ' · ' : '') + numeroSous}</span> : null}{echeance ? <span className="n-rp-longue-ech" data-rp-longue-echeance={rg.limite.jour}>{(lieu ? ' · ' : '') + echeance}</span> : null}{phrasePasLu ? <span className="n-rp-longue-pourquoi" data-rp-pas-lu-pourquoi=""><Pourquoi>{phrasePasLu}</Pourquoi></span> : null}</span>
         {mention ? <span className="n-rp-etiquette n-rp-longue-mention" data-n-ton="ambre" data-rp-verif-mention={mention}>{tr(MENTION[mention] || MENTION.autre)}</span> : null}
@@ -698,6 +701,7 @@ export function RetraitsPoints({ points = [], aides, Photo, Icon, Logo, enRouteS
   // Les points où rien n'attend encore, mais où des achats ARRIVENT (prévision) : après, du plus chargé au moins chargé.
   const bientot = propres.filter((p) => !p.inconnu && (p.attendus || []).length && !avec.includes(p)).sort((a, b) => b.attendus.length - a.attendus.length || String(a.nom || '').localeCompare(String(b.nom || ''), 'fr'));
   const [etatN, setEtatN] = React.useState(lireNouveaux);
+  useNouveautes('retraits', (points || []).flatMap((p) => { const d = colisDuPoint(p); return [...d.comptes, ...d.verif]; }).map((x) => ({ id: x.cle || x.id, t: dateRangeColis(x).ms })));   // (21 déc.) le nombre pour le menu
   React.useEffect(() => { const f = () => setEtatN(lireNouveaux()); window.addEventListener('vrm:retraits-nouveaux', f); return () => window.removeEventListener('vrm:retraits-nouveaux', f); }, []);
   const nouveaux = React.useMemo(() => ({ etat: etatN, vu: (cle) => { const e = marquerVu(lireNouveaux(), cle); if (!e) return; try { localStorage.setItem(CLE_RETRAITS_VUS, JSON.stringify(e)); } catch (_) {} setEtatN(e); } }), [etatN]);
   const apple = React.useMemo(() => appareilApple(), []);
