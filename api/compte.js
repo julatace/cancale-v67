@@ -123,6 +123,7 @@ import { recevoirUsage, routeUsageAdmin, effacerUsage } from './_lib/usage-pilot
 import { routeAdmin } from './_lib/admin-comptes.js';
 import { routeTableauAdmin, FONCTIONS_API } from './_lib/admin-tableau.js';   // (7 déc.) Administration lot 3 : « tout ce qui se passe »
 import { routeTechniqueAdmin } from './_lib/admin-technique.js';   // (19 déc.) « Technique et statistiques » : base, services, comptes, produit, limites
+import { routeStatsAdmin } from './_lib/admin-stats.js';   // (22 déc., lot admin-stats) Statistiques : ventes anonymes, retours, visites, départs, place
 import { recevoirVisite } from './_lib/visites-accueil.js';   // (5 déc.) Administration lot 2   // (5 déc.) Administration, lot 1
 import { recevoirMesures, listerMesures } from './_lib/mesures-terrain.js';
 import { etatPublic } from './_lib/etat-public.js';
@@ -2734,6 +2735,8 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     // (15 nov.) `&quoi=parcours` : Réglages → Nouveaux comptes (api/_lib/parcours-comptes.js), même garde.
     const quoi = req.query && req.query.quoi;
+    // (22 déc., lot admin-stats) `&quoi=stats` : ce que les autres routes ne lisent pas (api/_lib/admin-stats.js), même garde.
+    if (quoi === 'stats') { const rs = await routeStatsAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }); return repondre(res, rs.code, rs.corps); }
     const r = quoi === 'parcours' ? await routeParcoursComptes({ utilisateur }) : quoi === 'admin' ? await routeAdmin({ utilisateur }) : quoi === 'tableau' ? await routeTableauAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'usage' ? await routeUsageAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'technique' ? await routeTechniqueAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1'), fonctions: FONCTIONS_API.length, prix: { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV.centimes } }) : await routePilotage({ utilisateur, prix: { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV.centimes } });
     return repondre(res, r.code, r.corps);
   }

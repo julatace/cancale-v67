@@ -12,6 +12,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['La ricerca apre anche le impostazioni', 'Scrivi «stampante» o «notifiche»: si apre.'],
     de: ['Die Suche öffnet auch Einstellungen', 'Tippe „Drucker“ oder „Benachrichtigungen“: offen.'],
   },
+  'admin-statistiques': {
+    en: ['Statistics: ten tabs, costs and simulator', 'Users, sales, funnel, storage, feedback.'],
+    es: ['Estadísticas: diez pestañas, costes y simulador', 'Usuarios, ventas, embudo, espacio, opiniones.'],
+    it: ['Statistiche: dieci schede, costi e simulatore', 'Utenti, vendite, imbuto, spazio, riscontri.'],
+    de: ['Statistiken: zehn Tabs, Kosten und Simulator', 'Nutzer, Verkäufe, Trichter, Speicher, Feedback.'],
+  },
+  'question-semaine': {
+    en: ['A question after your first week', 'What helps, what bothers you; just once.'],
+    es: ['Una pregunta tras tu primera semana', 'Lo que te ayuda, lo que te molesta; una vez.'],
+    it: ['Una domanda dopo la prima settimana', 'Cosa ti aiuta, cosa ti infastidisce; una volta.'],
+    de: ['Eine Frage nach deiner ersten Woche', 'Was hilft, was stört; nur einmal.'],
+  },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
     es: ['Tu empresa: se pide una sola vez', '«No, gracias» basta; todo sigue en Facturas.'],

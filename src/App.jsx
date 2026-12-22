@@ -1279,6 +1279,8 @@ import { siteMessagesDuLien, demanderSiteMessages, leverSiteMessages } from "./m
 import { poserTraductionComptes } from "./comptesLies.js";   // (19 déc., clic partout) « Compte non identifié » dans la langue de l'app
 import { InfoPop as InfoPopBase, PuceProposition as PucePropositionBase } from "./composants/InfoPop.jsx";   // (9 nov., lot AI) une ligne courte + sa pop-up
 import { NoteSatisfaction } from "./composants/NoteSatisfaction.jsx";   // (9 nov.) « VRM t'aide-t-il ? » en bas de Ma journée
+import { QuestionSemaine } from "./admin/QuestionSemaine.jsx";   // (22 déc., lot admin-stats) la question d'après une semaine
+import { ID_RETOUR_SEMAINE } from "./admin/retourSemaine.js";
 import { ID_SATISFACTION } from "./satisfaction.js";
 // (10 déc., main-vert — budget de démarrage) « Signaler un problème » et « Écrire au support » : leurs feuilles et leurs règles
 // hors du démarrage, chargées quand un garde-fou d'écran ou l'aide les montre (jamais à l'ouverture d'un écran sain).
@@ -32669,10 +32671,37 @@ function IlesNouveauApp({ onNav, retenu = false }) {
 }
 export { useQuoiDeNeuf };
 // ⟦→ ecrans/Comptabilite.jsx #264⟧
+// (22 déc., lot admin-stats) + « Qu'est-ce qui t'aide, qu'est-ce qui te gêne ? » après une semaine (src/admin/QuestionSemaine.jsx) :
+// UNE question à la fois — la note attend que celle de la semaine soit lue et pas à l'écran (répondue, refusée, ou pas encore due).
+const lireRetourSemaine = () => lireLigneAMoi(ID_RETOUR_SEMAINE);
+const ecrireRetourSemaine = (data) => ecrireLigneAMoi(ID_RETOUR_SEMAINE, data);
+async function lireLigneAMoi(id) {
+  const uid = AUTH.user?.id; if (!uid) return undefined;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${id}&owner=eq.${encodeURIComponent(uid)}&select=data&limit=1`, { headers: sbAuth(), cache: 'no-store' });
+    if (!r.ok) return undefined;
+    const j = await r.json();
+    if (!Array.isArray(j)) return undefined;
+    return j[0] && j[0].data && typeof j[0].data === 'object' ? j[0].data : null;
+  } catch (_) { return undefined; }
+}
+async function ecrireLigneAMoi(id, data) {
+  if (!AUTH.user?.id || !CLOISONNE) return false;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?on_conflict=${SB_CONFLICT}`, { method:'POST', headers:{ ...sbAuth(), 'Content-Type':'application/json', Prefer:'resolution=merge-duplicates,return=representation' }, body: JSON.stringify([withOwner({ id, data })]) });
+    if (!r.ok) return false;
+    const j = await r.json().catch(() => null);
+    return Array.isArray(j) && j.length === 1;
+  } catch (_) { return false; }
+}
 function NoteSatisfactionJournee() {
   const uid = AUTH.user?.id || '';
+  const [semaine, setSemaine] = React.useState(undefined);   // undefined = pas lue · true = à l'écran · false = rien à demander
   if (!uid || !CLOISONNE) return null;
-  return <NoteSatisfaction key={uid} compteCreeLe={AUTH.user?.created_at || ''} lireEtat={lireNoteSatisfaction} ecrireEtat={ecrireNoteSatisfaction} lireAbonnement={lireAbonnement}/>;
+  return <>
+    <QuestionSemaine key={'qs' + uid} compteCreeLe={AUTH.user?.created_at || ''} lireEtat={lireRetourSemaine} ecrireEtat={ecrireRetourSemaine} lireAbonnement={lireAbonnement} onEtat={setSemaine}/>
+    {semaine === false ? <NoteSatisfaction key={uid} compteCreeLe={AUTH.user?.created_at || ''} lireEtat={lireNoteSatisfaction} ecrireEtat={ecrireNoteSatisfaction} lireAbonnement={lireAbonnement}/> : null}
+  </>;
 }
 // (9 nov., Julien : « Ma journée affichée tout de suite », puis le soir « Colis et Ventes aussi »)
 // L'INSTANTANÉ D'UN ÉCRAN est pris ICI, dans l'écran vrai, et seulement quand TOUTES ses données
