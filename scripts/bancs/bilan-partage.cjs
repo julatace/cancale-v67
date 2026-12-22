@@ -227,9 +227,10 @@ const capt = async (pg, nom) => { if (!CAPT) return; fs.mkdirSync(CAPT, { recurs
         const at = R_MAINTENANT.getTime() - 3600000;
         const { ctx, pg, errs } = await page(b, T, 'R', { sombre: true, main: { vinted_discretion: { tout: { on: true, at }, vacances: { on: true, at } } } });
         await aller(pg, 'cat_ventes', '[data-pvac-ligne]', 2500);
-        const l = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-pvac-ligne]')].filter((x) => x.getClientRects().length); const b = e[0] && e[0].querySelector('[data-pvac-reprendre]'); return { n: e.length, motif: e[0] && e[0].getAttribute('data-pvac-ligne'), h: b ? b.getBoundingClientRect().height : 0, texte: e[0] ? e[0].innerText : '' }; });
+        const l = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-pvac-ligne]')].filter((x) => x.getClientRects().length); const b = e[0] && e[0].querySelector('[data-pvac-reprendre]'); const lignesTexte = (() => { if (!b) return 0; const r = document.createRange(); r.selectNodeContents(b); const ys = new Set([...r.getClientRects()].filter((x) => x.width > 1).map((x) => Math.round(x.top))); return ys.size; })(); return { n: e.length, motif: e[0] && e[0].getAttribute('data-pvac-ligne'), h: b ? b.getBoundingClientRect().height : 0, lignesTexte, texte: e[0] ? e[0].innerText : '' }; });
         dit(l.n === 1 && l.motif === 'vacances', 'UNE ligne « Mode vacances » sur Ventes', JSON.stringify(l));
         dit(l.h >= 44, '« Reprendre » : 44 px', l.h);
+        dit(l.lignesTexte === 1, '« Reprendre » tient sur une ligne', l.lignesTexte);
         await capt(pg, `pause-${T.nom}`);
         await pg.locator('[data-pvac-reprendre]').first().click();
         await pg.waitForTimeout(1500);

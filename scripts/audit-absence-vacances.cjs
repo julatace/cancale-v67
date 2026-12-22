@@ -1,0 +1,176 @@
+#!/usr/bin/env node
+// audit-absence-vacances (22 déc. 2026, ext. 5.751.0, `absencevacances`) — LA RÉPONSE D'ABSENCE ET LE RETOUR DES VACANCES.
+// Exécute la règle <absence-vacances-regle> ET `absenceTick` TELS QU'ILS SONT DANS background.js (vrai fond dans un vm,
+// fausse base à état, gestes comptés), puis les règles de l'app (src/vacancesPartout.js) :
+//  B1. le 1er passage du séjour NOTE les conversations, ne répond à personne (on ne répond qu'à ce qui arrive APRÈS) ;
+//  B2. un acheteur écrit ⇒ SON texte, tel quel, UNE fois ; il réécrit ⇒ rien de plus ; une nouvelle conversation ⇒ une ;
+//  B3. la mémoire « répondu » est écrite AVANT l'envoi (un worker tué ne rejoue jamais) ;
+//  B4. rien : rentré, date passée, case décochée, texte vide, dernier message de lui, auteur pas su, boîte illisible ;
+//  B5. l'arrêt : la réponse d'absence (et elle seule) passe « Tout en pause » quand c'est CELUI des vacances ; un arrêt
+//      plus récent (carte du logo) l'arrête ; les autres gestes restent arrêtés (le vrai `compterActionUn`, en essai) ;
+//  B6. app : texte (SON message, sinon la phrase de VRM), retour dû, annonces remises (« au moins », « — »), messages en
+//      attente (lecture ratée ⇒ null), séjour normalisé (case allumée par défaut, retour seul éteint) ;
+//  B7. rien n'est supprimé : aucun geste de suppression dans le chemin.
+// --prouve : chaque garde affaiblie dans une copie ⇒ au moins un rouge. Données inventées (dépôt public).
+const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
+const R = path.join(__dirname, '..');
+const iSrc = process.argv.indexOf('--src');
+const F_BG = iSrc > 0 ? path.resolve(process.argv[iSrc + 1]) : path.join(R, 'vinted-sync-extension/background.js');
+const iApp = process.argv.indexOf('--app');
+const F_APP = iApp > 0 ? path.resolve(process.argv[iApp + 1]) : path.join(R, 'src/vacancesPartout.js');
+const BG = fs.readFileSync(F_BG, 'utf8');
+let ok = 0, ko = 0;
+const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (!c && d != null ? ' — ' + d : '')); };
+
+(async () => {
+  const { faireFond } = require('./_fond-vm.cjs');
+  const UID = '111', T = Date.now(), PARTI = T - 3600000, V = PARTI;
+  const TEXTE = 'Je suis absent jusqu’au 5 janvier, je te réponds dès mon retour.';
+  const msgA = (t) => ({ entity_type: 'message', entity: { user_id: 999, body: t } });
+  const msgMoi = (t) => ({ entity_type: 'message', entity: { user_id: 111, body: t } });
+  const sejourDe = (o = {}) => Object.assign({ du: '2026-12-22', au: '2099-01-05', message: TEXTE, texteAbsence: TEXTE, repondre: true, sites: { vinted: [UID], leboncoin: [], ebay: [], vestiaire: [] }, parti: { at: PARTI, avant: { vinted: { [UID]: false } }, lbc: {}, cmd: {} }, rentre: null }, o);
+  const lignes = (convs, o = {}) => {
+    const L = { main: { vrm_vacances_sejour: o.sejour === undefined ? sejourDe() : o.sejour, vinted_discretion: o.discretion || { tout: { on: true, at: V }, vacances: { on: true, at: V } } },
+      ['harvest_' + UID + '_inbox']: { payload: { conversations: Object.keys(convs).map((c) => ({ id: Number(c) })) } } };
+    for (const [c, x] of Object.entries(convs)) L['harvest_' + UID + '_conv_' + c] = { capturedAt: new Date(T).toISOString(), payload: { conversation: { id: Number(c), opposite_user: x.sansAuteur ? null : { id: 999, login: 'acheteur_' + c }, transaction: { id: 55, item_id: 7001 }, messages: x.msgs } } };
+    return L;
+  };
+  const monter = (convs, o = {}) => {
+    const Fd = faireFond({ src: F_BG, lignes: lignes(convs, o), connecte: UID, store: o.store || {} });
+    const c = Fd.ctx, gestes = [];
+    c.garde = async (u, a, op) => { if (!op || op.absence !== true) return { ok: false, code: 'test', error: 'sans le drapeau absence' }; return null; };
+    c.secuGeste = async () => null;
+    c.compterAction = async (u, p, n, e, op) => (op && op.absence === true ? { ok: true } : { ok: false, code: 'tout-arrete' });
+    c.interfaceVinted = async (acc, g, dd) => {
+      const memo = ((await c.chrome.storage.local.get('vrmAbsenceVacances')).vrmAbsenceVacances || {})[UID] || {};
+      gestes.push({ g, conv: String(dd.conv), texte: dd.texte, noteAvant: !!(memo.r && memo.r[String(dd.conv)]) });
+      return o.rep || { ok: true, status: 200 };
+    };
+    return { Fd, c, gestes };
+  };
+  const tick = async (m, n = 1) => { for (let i = 0; i < n; i++) await m.c.absenceTick(UID); };
+  const conv = (m, id) => m.Fd.lignes['harvest_' + UID + '_conv_' + id].payload.conversation;
+
+  console.log('── B1–B3 : une fois par conversation, après le départ seulement');
+  let m = monter({ 81: { msgs: [msgA('Toujours dispo ?')] }, 82: { msgs: [msgA('Bonjour'), msgMoi('Oui !')] } });
+  if (!m.c.absenceTick) { dit(false, 'absenceTick existe dans background.js'); console.log(`\n❌ audit-absence-vacances : ${ok} verts, ${ko} rouges`); process.exitCode = 1; return; }
+  await tick(m);
+  dit(m.gestes.length === 0, 'B1 1er passage : les conversations sont notées, personne ne reçoit rien', JSON.stringify(m.gestes));
+  await tick(m, 2);
+  dit(m.gestes.length === 0, 'B1 rien de neuf ⇒ toujours rien (la vieille question de 81 n’est pas « arrivée pendant »)');
+  conv(m, 81).messages.push(msgA('Tu es là ?'));
+  await tick(m, 3);
+  dit(m.gestes.length === 1 && m.gestes[0].conv === '81' && m.gestes[0].texte === TEXTE && m.gestes[0].g === 'message', 'B2 l’acheteur écrit ⇒ SON texte, tel quel, une fois (3 passages)', JSON.stringify(m.gestes));
+  dit(m.gestes.every((g) => g.noteAvant), 'B3 « répondu » est noté AVANT l’envoi');
+  conv(m, 81).messages.push(msgA('Allô ?'));
+  await tick(m, 2);
+  dit(m.gestes.length === 1, 'B2 il réécrit ⇒ aucune deuxième réponse d’absence', JSON.stringify(m.gestes));
+  m.Fd.lignes['harvest_' + UID + '_inbox'].payload.conversations.push({ id: 83 });
+  m.Fd.lignes['harvest_' + UID + '_conv_83'] = { capturedAt: new Date(T).toISOString(), payload: { conversation: { id: 83, opposite_user: { id: 999, login: 'x' }, transaction: { id: 56, item_id: 7002 }, messages: [msgA('Dispo en 42 ?')] } } };
+  await tick(m, 2);
+  dit(m.gestes.length === 2 && m.gestes[1].conv === '83', 'B2 une nouvelle conversation pendant l’absence ⇒ une réponse', JSON.stringify(m.gestes));
+  // un envoi incertain n'est jamais renvoyé
+  m = monter({ 84: { msgs: [msgA('a')] } }, { rep: { ok: false, incertain: true } });
+  await tick(m); conv(m, 84).messages.push(msgA('b')); await tick(m, 3);
+  dit(m.gestes.length === 1, 'B3 un envoi pas sûr n’est jamais renvoyé', JSON.stringify(m.gestes));
+
+  console.log('── B4 : quand rien ne part');
+  const cas = [
+    ['rentré', { sejour: sejourDe({ rentre: { at: T - 60000, cmd: {}, lbc: {} } }) }],
+    ['date de retour passée', { sejour: sejourDe({ au: '2020-01-05' }) }],
+    ['case « répondre » décochée', { sejour: sejourDe({ repondre: false }) }],
+    ['texte vide', { sejour: sejourDe({ texteAbsence: '' }) }],
+    ['pas parti', { sejour: sejourDe({ parti: null }) }],
+    ['aucun séjour', { sejour: null }],
+  ];
+  for (const [nom, o] of cas) {
+    const x = monter({ 81: { msgs: [msgA('q')] } }, o);
+    await tick(x); conv(x, 81).messages.push(msgA('q2')); await tick(x, 2);
+    dit(x.gestes.length === 0, 'B4 ' + nom + ' ⇒ rien', JSON.stringify(x.gestes));
+  }
+  { const x = monter({ 81: { msgs: [msgA('q')] } }); await tick(x); conv(x, 81).messages.push(msgA('q2'), msgMoi('je réponds moi-même')); await tick(x, 2);
+    dit(x.gestes.length === 0, 'B4 le dernier message est de lui ⇒ rien'); }
+  { const x = monter({ 81: { msgs: [msgA('q')], sansAuteur: true } }); await tick(x); conv(x, 81).messages.push(msgA('q2')); await tick(x, 2);
+    dit(x.gestes.length === 0, 'B4 auteur pas su ⇒ rien (pas su ≠ acheteur)'); }
+  { const x = monter({ 81: { msgs: [msgA('q')] } }); await tick(x); conv(x, 81).messages.push(msgA('q2')); delete x.Fd.lignes['harvest_' + UID + '_inbox']; const sg = x.c.sbGet; x.c.sbGet = async (q) => (/_inbox/.test(q) ? null : sg(q)); await tick(x, 2);
+    dit(x.gestes.length === 0, 'B4 boîte illisible ⇒ rien'); }
+
+  console.log('── B5 : l’arrêt « Tout en pause »');
+  { const x = monter({ 81: { msgs: [msgA('q')] } });
+    dit(await x.c.arretEstVacances(null) === true, 'B5 l’arrêt en cours est celui des vacances (même heure)');
+    const a = await x.c.compterActionUn(UID, 45, 1, true, { absence: true });
+    const b = await x.c.compterActionUn(UID, 45, 1, true, null);
+    dit(a && a.ok === true && b && b.ok === false && b.code === 'tout-arrete', 'B5 le vrai compteur : la réponse d’absence passe, tout autre geste automatique reste arrêté', JSON.stringify({ a, b })); }
+  { const x = monter({ 81: { msgs: [msgA('q')] } }, { store: { vrmToutArrete: { on: true, at: T } } });
+    const a = await x.c.compterActionUn(UID, 45, 1, true, { absence: true });
+    dit(await x.c.arretEstVacances(null) === false && a && a.ok === false && a.code === 'tout-arrete', 'B5 un « Tout arrêter » plus récent (carte du logo) arrête aussi la réponse d’absence', JSON.stringify(a)); }
+  { const x = monter({ 81: { msgs: [msgA('q')] } }, { discretion: { tout: { on: true, at: V } } });
+    const a = await x.c.compterActionUn(UID, 45, 1, true, { absence: true });
+    dit(a && a.ok === false, 'B5 un « Tout arrêter » posé à part (pas les vacances) arrête aussi la réponse d’absence', JSON.stringify(a)); }
+
+  console.log('── B6 : les règles de l’app');
+  const A = await import('file://' + F_APP + '?t=' + Date.now());
+  dit(A.texteAbsence({ message: '  Mon texte ', defaut: 'Phrase VRM' }) === 'Mon texte' && A.texteAbsence({ message: '', defaut: 'Phrase VRM' }) === 'Phrase VRM' && A.texteAbsence({ message: '', defaut: '' }) === '', 'B6 texte : SON message, sinon la phrase de VRM, sinon rien');
+  const n0 = A.normaliserSejour({});
+  dit(n0.repondre === true && n0.reprendreSeul === false && n0.texteAbsence === '', 'B6 séjour : « répondre » allumé par défaut, « retour seul » éteint');
+  const sj = A.normaliserSejour(sejourDe({ reprendreSeul: true, au: '2027-01-05' }));
+  dit(A.repriseDue(sj, '2027-01-05') && !A.repriseDue(sj, '2027-01-04') && !A.repriseDue({ ...sj, reprendreSeul: false }, '2027-01-06') && !A.repriseDue({ ...sj, rentre: { at: 1 } }, '2027-01-06'), 'B6 retour seul : le jour choisi, sa case cochée, une fois');
+  const sr = A.normaliserSejour({ ...sejourDe({ sites: { vinted: [UID], leboncoin: ['aaaaaaaa-1'], ebay: ['e1'], vestiaire: [] } }), parti: { at: PARTI, avant: { vinted: { [UID]: false } }, lbc: { 'aaaaaaaa-1': PARTI }, cmd: {} }, rentre: { at: T, cmd: {}, lbc: { 'aaaaaaaa-1': T } } });
+  const r1 = A.annoncesRemises({ sejour: sr, lbcEtats: { 'aaaaaaaa-1': { demandeAt: T, voulu: 'reprise', reprises: ['1', '2', '3'] } }, ebay: { e1: { sens: 'retour', compteurs: { remis: 9 } } } });
+  dit(r1.n === 12 && !r1.partiel && r1.comptesVinted === 1, 'B6 « 12 annonces remises » = 3 Leboncoin + 9 eBay, 1 compte Vinted rouvert', JSON.stringify(r1));
+  const r2 = A.annoncesRemises({ sejour: sr, lbcEtats: null, ebay: { e1: { sens: 'retour', compteurs: { remis: 9 } } } });
+  dit(r2.n === 9 && r2.partiel && r2.manque.length === 1, 'B6 Leboncoin pas lu ⇒ « au moins 9 », le manque nommé', JSON.stringify(r2));
+  const r3 = A.annoncesRemises({ sejour: sr, lbcEtats: null, ebay: {} });
+  dit(r3.n === null, 'B6 rien de lu ⇒ « — » (jamais 0)', JSON.stringify(r3));
+  const L1 = [{ ok: true, items: [{ unread: true, updated_at: new Date(T).toISOString() }, { unread: true, updated_at: new Date(PARTI - 86400000).toISOString() }, { unread: false, updated_at: new Date(T).toISOString() }] }];
+  dit(A.messagesEnAttente(L1, PARTI) === 1 && A.messagesEnAttente([...L1, { ok: false, items: [] }], PARTI) === null && A.messagesEnAttente([], PARTI) === 0, 'B6 messages en attente : non lus arrivés pendant ; une lecture ratée ⇒ null');
+
+  console.log('── B7 : rien n’est supprimé');
+  const i0 = BG.indexOf('async function absenceTick('), i1 = BG.indexOf('\n}\n', i0);
+  const corps = i0 > 0 ? BG.slice(i0, i1) : '';
+  dit(corps && !/supprim|delete\b|'DELETE'|masquer/i.test(corps.replace(/delete pv|\/\/.*$/gm, '')), 'B7 absenceTick ne supprime ni ne masque rien');
+
+  console.log(`\n${ko ? '❌' : '✅'} audit-absence-vacances : ${ok} verts, ${ko} rouges`);
+  if (process.argv.includes('--prouve')) prouver();
+  process.exitCode = ko ? 1 : 0;
+})().catch((e) => { console.log('❌ ' + (e && e.stack)); process.exitCode = 1; });
+
+function prouver() {
+  const M = {
+    unefois: ["if (m.r && m.r[conv]) return { geste: 'rien', raison: 'deja_repondu' };", ''],
+    base: ["    if (!memo.base) {\n      for (const f of fils)", "    if (false) {\n      for (const f of fils)"],
+    neuf: ["if (!(Number(n) > base)) return { geste: 'rien', raison: 'rien_de_neuf' };", ''],
+    auteur: ["if (dernierDeMoi !== false) return", "if (dernierDeMoi === true) return"],
+    rentre: ["if (s.rentre && Number(s.rentre.at) >= pa) return null;", ''],
+    date: ["if (Number.isFinite(fin) && maintenant > fin) return null;", ''],
+    case: ["if (s.repondre === false) return null;", ''],
+    memoAvant: ["    await chrome.storage.local.set({ [ABSENCE_MEMO]: tout });\n    const r = await interfaceVinted(", "    const r = await interfaceVinted("],
+    arretVacances: ["    return ta === v;", "    return true;"],
+  };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'abs-mut-'));
+  let rouges = 0;
+  for (const [k, [a, b]] of Object.entries(M)) {
+    const t = BG.replace(a, b);
+    if (t === BG) { console.log('❌ mutation ' + k + ' : motif introuvable'); continue; }
+    const f = path.join(dir, k + '.js'); fs.writeFileSync(f, t);
+    let code = 0; try { cp.execFileSync(process.execPath, [__filename, '--src', f], { stdio: 'pipe' }); } catch (e) { code = e.status || 1; }
+    console.log((code ? '✅' : '❌') + ` mutation « ${k} » ⇒ ${code ? 'rouge' : 'reste vert'}`); if (code) rouges++;
+  }
+  const APP = fs.readFileSync(F_APP, 'utf8');
+  const MA = {
+    passu: ["    if (!l || l.ok !== true || !Array.isArray(l.items)) return null;", "    if (!l || l.ok !== true || !Array.isArray(l.items)) continue;"],
+    aumoins: ["return { n: lus ? n : (manque.length ? null : 0),", "return { n: lus ? n : 0,"],
+    defautCase: ["    repondre: s.repondre !== false,", "    repondre: s.repondre === true,"],
+  };
+  for (const [k, [a, b]] of Object.entries(MA)) {
+    const t = APP.replace(a, b);
+    if (t === APP) { console.log('❌ mutation app ' + k + ' : motif introuvable'); continue; }
+    const f = path.join(dir, k + '.mjs'); fs.writeFileSync(f, t);
+    let code = 0; try { cp.execFileSync(process.execPath, [__filename, '--app', f], { stdio: 'pipe' }); } catch (e) { code = e.status || 1; }
+    console.log((code ? '✅' : '❌') + ` mutation app « ${k} » ⇒ ${code ? 'rouge' : 'reste vert'}`); if (code) rouges++;
+  }
+  fs.rmSync(dir, { recursive: true, force: true });
+  const total = Object.keys(M).length + Object.keys(MA).length;
+  console.log(`--prouve : ${rouges}/${total} mutations rouges`);
+  if (rouges !== total) process.exitCode = 1;
+}
