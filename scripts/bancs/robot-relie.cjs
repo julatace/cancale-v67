@@ -120,7 +120,7 @@ const CFG = { largeur: 1512, hauteur: 900, robot: true, corps: INBOX };
         await t.pg.waitForTimeout(1200);
         const rr = await m.f.ctx.storeLabel('www.vinted.fr', 'https://s3.banc/label.pdf', PDF);
         // 21 déc. (robotBordereauCapte) : « Bordereau capté · N° 234 · compte », dit UNE fois.
-        const e = await attendre(t.pg, (x) => /^Bordereau capté · N° 234( · .+)?$/.test(x.dit));
+        const e = await attendre(t.pg, (x) => /^Bordereau capté · N° 234 · .{3,60} · shop_sophie$/.test(x.dit));   // la phrase ENTIÈRE (le robot l'écrit lettre à lettre)
         dit(rr === true && !!e && /^Bordereau capté · N° 234 · .{3,60} · shop_sophie$/.test(e.dit), `K4 ${c.largeur} : bordereau rangé ⇒ « Bordereau capté · N° 234 · <titre de SA vente> · shop_sophie » (${e && e.dit})`, e && e.dit);
         await t.pg.waitForTimeout(200); await photo(t.pg, `k4-${c.largeur}-bordereau-envoye`);
         const e2 = await attendre(t.pg, (x) => /C’est dans VRM/.test(x.dit) && x.coche, 6000);
