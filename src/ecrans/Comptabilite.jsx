@@ -377,7 +377,7 @@ import { articlesQuiDorment, seuilValide } from "../quiDorment.js";
 import { quoiRepublier, lireReglage as lireReglageQR, CLE_REGLAGE as CLE_REGLAGE_QR, ligneJourneeRepublier } from "../quoiRepublier.js";
 import { favorisSansVente, seuilFavorisValide, gestesDormeuse, cartePairesQuiDorment } from "../vendrePlus.js";
 // ⟦← App.jsx #34⟧
-import { tsLigne } from "../abonnement/offresApp.js";   // (20 déc.) la date de la ligne : un ancien abonné garde net ce qui est d'avant sa fin
+import { tsLigne, ecranEnApercu } from "../abonnement/offresApp.js";   // (20 déc.) la date de la ligne : un ancien abonné garde net ce qui est d'avant sa fin
 import { raisonsADater, venteDatees, sourcesDeVersement } from "../versementRaisons.js";   // (11 nov., lot DJ7) pourquoi sans date, et le geste
 import { aDaterParAnnee, anneeSureDeVente, tsVenteADater, periodeADater } from '../aDaterAnnee.js';
 import { estimationParMois, dateesParAnnee } from '../estimationVersement.js';   // (13 déc.) l'estimation par année de vente
@@ -32390,7 +32390,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 {/* (17 déc., vendeur-neuf — revue du coordinateur) AUCUN compte relié (prouvé) : le MÊME texte que les autres écrans
                     sans compte (« Relie ton premier compte » + SA ligne) ; « Aucune vente lue » ne vaut que pour un compte relié. */}
                 <EmptyState icon={aucunCompteNeuf() === true ? 'link' : 'bag'} title={tr(aucunCompteNeuf() === true ? 'v4.vide.compte.titre' : 'uxr.vide.ventes')} desc={tr(aucunCompteNeuf() === true ? 'pc.vide.ventes' : 'vide.ventesSites.court')}
-                  action={<div className="vrm-vide-plein" data-vide-geste={publier ? 'publier' : 'relier'}>
+                  action={ecranEnApercu('ventes')
+                    // (21 déc. nuit) Ventes en aperçu flouté : la proposition d'offre porte LE bouton plein de l'écran ; le geste du
+                    // vide devient une touche (jamais deux pleins, jamais une capsule blanche à côté du dégradé).
+                    ? <div className="vrm-vide-plein" data-vide-geste={publier ? 'publier' : 'relier'} data-vide-apercu=""><button type="button" className="sb-touche" {...(publier ? { 'data-vide-publier': '' } : { 'data-colis-relier': '' })}
+                      onClick={publier ? () => { try { window.dispatchEvent(new Event('vrm:atelier')); } catch (_) {} } : (onNav ? () => onNav('messites') : undefined)}>{tr(publier ? 'vide.ventesSites.publierPremiere' : 'commun.relierCompte')}</button></div>
+                    : <div className="vrm-vide-plein" data-vide-geste={publier ? 'publier' : 'relier'}>
                     <Natif.BoutonBlanc attrs={publier ? { 'data-vide-publier': '' } : { 'data-colis-relier': '' }}
                       onClick={publier ? () => { try { window.dispatchEvent(new Event('vrm:atelier')); } catch (_) {} } : (onNav ? () => onNav('messites') : null)}>
                       {/* (12 déc., premier-contact — revue) Le MÊME mot sur les cinq écrans vides : « Relier un compte ». */}

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'offres-mieux': {
+    en: ['Plans, clearer and livelier', 'Compare, questions, and one offer per screen.'],
+    es: ['Los planes, más claros y vivos', 'Comparar, preguntas y una sola oferta por pantalla.'],
+    it: ['Le offerte, più chiare e vive', 'Confronta, domande e una sola proposta per schermata.'],
+    de: ['Die Tarife, klarer und lebendiger', 'Vergleichen, Fragen und ein Angebot pro Bildschirm.'],
+  },
   'achats-cartes-retrait': {
     en: ['Pickups: big photo, code, ring', 'Time left inside the ring, next to the code.'],
     es: ['Recogidas: foto grande, código, anillo', 'El tiempo restante en el anillo, junto al código.'],

@@ -22,7 +22,7 @@ require('./_porte-banc.cjs');
 const PX = require('./_prix-offres.cjs');   // (20 déc.) les prix des offres, lus de la source unique (api/_lib/plan-offres.js)
 const path = require('path'), http = require('http'), fs = require('fs'), os = require('os');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
-const DIST = path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 4541;
 const CAPTURES = process.env.BANC_CAPTURES || path.join(os.tmpdir(), 'banc-abonnement-propre');
 fs.mkdirSync(CAPTURES, { recursive: true });
@@ -86,11 +86,11 @@ async function exemple(plus = false) {
 // voit d'abord Ma configuration puis le parcours d'arrivée en plein écran : les essais d'un vendeur EN COURS
 // d'abonnement (J-5, J-3, J-1, résilier…) sont joués par un vendeur qui a déjà fait sa configuration (la forme
 // réelle d'un abonné depuis plusieurs jours) ; le compte neuf a son propre essai (« le compte neuf voit l'offre »).
-async function ouvrir(nav, { abo, tab = 'settings', largeur = 1512, sombre = false, vue = 'abonnement', parrain = PARRAIN, donnees = false, nouveau = false }) {
+async function ouvrir(nav, { abo, tab = 'settings', largeur = 1512, sombre = false, vue = 'abonnement', parrain = PARRAIN, donnees = false, nouveau = false, video = null }) {
   const ex = donnees ? await exemple(donnees === 'plus') : null;
   const SESSION = ex ? { ...SESSION_BANC, user: { ...SESSION_BANC.user, id: ex.uid } } : SESSION_BANC;
   const mobile = largeur < 600;
-  const ctx = await nav.newContext({ viewport: { width: largeur, height: mobile ? 844 : 950 }, isMobile: mobile, hasTouch: mobile, colorScheme: sombre ? 'dark' : 'light' });
+  const ctx = await nav.newContext({ viewport: video ? { width: video.w, height: video.h } : { width: largeur, height: mobile ? 844 : 950 }, isMobile: mobile, hasTouch: mobile, colorScheme: sombre ? 'dark' : 'light', ...(video ? { recordVideo: { dir: video.dir, size: { width: video.w, height: video.h } } } : {}) });
   const pg = await ctx.newPage();
   const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
   await pg.addInitScript(({ s, vue, sombre, nouveau }) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_mfa_plus_tard_' + s.user.id, String(Date.now())); if (vue) localStorage.setItem('vrm_reglages_vue', vue); localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); if (!nouveau) { localStorage.setItem('vrm_configuration', JSON.stringify({ etat: 'fait', at: '2026-11-01T10:00:00.000Z', statut: null, version: 1 })); localStorage.setItem('vrm_parcours_plus_tard', (() => { const t = new Date().toISOString(); return JSON.stringify({ extension: t, emails: t, vinted: t, premiere: t, configuration: t }); })()); } } catch (_) {} }, { s: SESSION, vue, sombre, nouveau });
@@ -187,7 +187,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         const cartes = [...z.querySelectorAll('[data-offre]')].map((c) => ({ k: c.getAttribute('data-offre'), r: c.getBoundingClientRect(), ch: c.hasAttribute('data-offre-choisie') }));
         const pleins = [...document.querySelectorAll('[data-vf-plein]')].filter((b) => b.getClientRects().length);
         const vus = (s) => [...z.querySelectorAll(s)].filter((b) => b.getClientRects().length).length;
-        return { tuiles: z.querySelectorAll('[data-tuile]').length, choisie: (z.querySelector('[data-tuile][data-choisie]') || {}).dataset?.tuile || null,
+        return { tuilesPrix: [...z.querySelectorAll('[data-tuile]')].filter((t) => /€|\d/.test(t.innerText)).length, tuiles: z.querySelectorAll('[data-tuile]').length, choisie: (z.querySelector('[data-tuile][data-choisie]') || {}).dataset?.tuile || null,
           cartes: cartes.map((c) => ({ k: c.k, ch: c.ch, x: Math.round(c.r.left), w: Math.round(c.r.width), top: Math.round(c.r.top) })),
           pleins: pleins.length, plein: pleins[0] ? pleins[0].closest('[data-offre]')?.getAttribute('data-offre') : null,
           essai: (z.querySelector('[data-essai-sans-carte]') || {}).innerText || '', ferme: vus('[data-forfait-ferme]'),
@@ -201,6 +201,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
           const o = await lire(pg);
           const nom = `1512${sombre ? ' sombre' : ' clair'}`;
           if (process.env.DEBUG_ANC) console.log(await pg.evaluate(() => { const r = []; let e = document.querySelector('[data-offres-vtools]'); while (e && e !== document.body) { const cs = getComputedStyle(e); r.push(`${e.tagName}.${String(e.className).slice(0,40)} w=${Math.round(e.getBoundingClientRect().width)} d=${cs.display} mw=${cs.maxWidth} wd=${cs.width}`); e = e.parentElement; } return r.join('\n'); }));
+          dit(o && o.tuilesPrix === 0, `${nom} : les tuiles disent le nom seul (le prix une fois, sur la carte)`, JSON.stringify(o && o.tuilesPrix));
           dit(o && o.tuiles === 3 && o.cartes.length === 3 && erreurs.length === 0, `${nom} : trois tuiles, trois cartes`, JSON.stringify(o && { t: o.tuiles, c: o.cartes.length, e: erreurs.join('|') }));
           dit(o && new Set(o.cartes.map((c) => c.top)).size === 1 && o.cartes.every((c) => c.w >= 260) && o.cartes[0].x < o.cartes[1].x && o.cartes[1].x < o.cartes[2].x, `${nom} : les trois cartes côte à côte (≥ 260 px chacune)`, JSON.stringify(o && o.cartes));
           dit(o && o.pleins === 1 && o.plein === 'pro' && o.choisie === 'pro' && o.reco === 'pro', `${nom} : UN bouton plein, celui de Tout VRM choisi (recommandé)`, JSON.stringify(o && { p: o.pleins, pl: o.plein, c: o.choisie, r: o.reco }));
@@ -245,6 +246,100 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         dit(o && o.ferme === 1 && (o.texte.match(/Paiement pas encore ouvert/g) || []).length === 1 && o.pleins === 0, 'paiement pas ouvert : dit UNE fois, sur le bouton de l’offre choisie ; aucun bouton plein', JSON.stringify(o && { f: o.ferme, p: o.pleins }));
         await capture(pg, 'forfait-1512-ferme');
         await ctx.close();
+      });
+      // (21 déc. nuit, « encore mieux ») Les cartes riches (illustration, mini-icônes, « ce que tu gagnes »), les boutons alignés
+      // en bas à hauteur égale, l'annuel « 8,33 €/mois · 100 €/an », « Comparer en détail » qui s'ouvre, la ligne qui rassure,
+      // la FAQ. Puis, si BANC_VIDEO est posé, une courte vidéo à 430 × 900 (changer d'offre, Mensuel ↔ Annuel).
+      await essaie('forfait plus', async () => {
+        const { ctx, pg, erreurs } = await ouvrir(nav, { abo: ouvertes, largeur: 1512, sombre: true });
+        await pg.waitForSelector('[data-offres-vtools]', { timeout: 10000 }).catch(() => {});
+        await pg.waitForTimeout(900);
+        const m = await pg.evaluate(() => {
+          const z = document.querySelector('[data-offres-vtools]');
+          const cartes = [...z.querySelectorAll('[data-offre]')];
+          const bas = cartes.map((c) => { const bs = c.querySelectorAll('[data-forfait-pied] button'); const b = bs[bs.length - 1]; return b ? Math.round(b.getBoundingClientRect().bottom) : null; });
+          return { heros: z.querySelectorAll('.vf-hero').length, minis: z.querySelectorAll('.vf-mini').length, gains: [...z.querySelectorAll('[data-forfait-gain]')].map((e) => e.innerText.trim()).filter(Boolean).length,
+            hauteurs: cartes.map((c) => Math.round(c.getBoundingClientRect().height)), bas, rassure: z.querySelectorAll('[data-forfait-rassure] li').length, faq: z.querySelectorAll('[data-faq]').length,
+            table: Math.round(((z.querySelector('[data-forfait-table]') || {}).closest?.('.vf-depli') || { getBoundingClientRect: () => ({ height: -1 }) }).getBoundingClientRect().height) };
+        });
+        dit(m.heros === 3 && m.minis >= 15 && m.gains === 3 && erreurs.length === 0, 'plus : une illustration par carte, une mini-icône par ligne, « ce que tu gagnes » sur chaque carte', JSON.stringify({ ...m, e: erreurs.join('|') }));
+        dit(new Set(m.hauteurs).size === 1 && m.bas.every((b) => b != null && Math.abs(b - m.bas[0]) <= 1), 'plus : cartes de même hauteur, boutons alignés en bas', JSON.stringify({ h: m.hauteurs, b: m.bas }));
+        dit(m.rassure === 3 && m.faq === 3, 'plus : la ligne qui rassure (3) et trois questions', JSON.stringify(m));
+        await pg.locator('[data-formule="annuel"]').first().click().catch(() => {});
+        await pg.waitForTimeout(800);
+        const a = await pg.evaluate(() => [...document.querySelectorAll('[data-offres-vtools] [data-offre]')].map((c) => ({ k: c.getAttribute('data-offre'), p: (c.querySelector('[data-prix-texte]') || {}).getAttribute?.('data-prix-texte'), an: (c.querySelector('[data-prix-an]') || {}).innerText || '' })));
+        const ex = a.find((x) => x.k === 'extension'), pr = a.find((x) => x.k === 'pro');
+        dit(ex && /8,33/.test(ex.p) && /100/.test(ex.an) && /\/\s*an|an\b/.test(ex.an) && pr && /16,67/.test(pr.p) && /200/.test(pr.an), 'plus : à l’année, le prix par mois en grand (8,33 / 16,67) et le total dessous (100 / 200 € par an)', JSON.stringify(a));
+        await pg.locator('[data-forfait-comparer]').click();
+        await pg.waitForTimeout(700);
+        const t = await pg.evaluate(() => Math.round(document.querySelector('[data-forfait-table]').closest('.vf-depli').getBoundingClientRect().height));
+        dit(m.table <= 2 && t > 200, '« Comparer en détail » : fermé d’abord, le tableau s’ouvre au toucher', JSON.stringify({ avant: m.table, apres: t }));
+        await pg.locator('[data-faq="1"]').click(); await pg.waitForTimeout(500);
+        await pg.setViewportSize({ width: 1512, height: 2400 }); await pg.waitForTimeout(400);
+        await pg.locator('[data-offres-vtools]').screenshot({ path: path.join(CAPTURES, 'forfait-1512-sombre-plus.png') }).catch(() => {});
+        await ctx.close();
+      });
+      // La proposition d'offre de l'app (`ProposerOffre`) : l'aperçu flouté de l'offre Extension sur Ventes — une carte, sombre
+      // en clair comme en sombre, Tout VRM et son prix, un seul bouton en dégradé.
+      for (const largeur of [390, 1512]) for (const sombre of [false, true]) {
+        await essaie(`proposer ${largeur} ${sombre}`, async () => {
+          const { ctx, pg } = await ouvrir(nav, { abo: { ...ouvertes, plan: 'extension', actif: true, statut: 'active' }, tab: 'ventes', largeur, sombre });
+          await pg.waitForSelector('[data-proposer-offre]', { timeout: 12000 }).catch(() => {});
+          await pg.waitForTimeout(900);
+          const q = await pg.evaluate(() => { const c = [...document.querySelectorAll('[data-proposer-offre]')]; const k = c[0]; if (!k) return { n: 0 };
+            const r = k.getBoundingClientRect(); return { n: c.length, cible: k.getAttribute('data-proposer-cible'), fond: getComputedStyle(k).backgroundColor, boutons: k.querySelectorAll('[data-po-plein]').length, av: k.querySelectorAll('[data-proposer-avantages] li').length, dedans: r.left >= 0 && r.right <= innerWidth, texte: k.innerText }; });
+          dit(q.n === 1 && q.cible === 'pro' && q.boutons === 1 && q.av >= 2 && q.dedans, `proposer ${largeur}${sombre ? ' sombre' : ''} : UNE carte, Tout VRM, un bouton plein, ses avantages, entière à l’écran`, JSON.stringify(q).slice(0, 300));
+          await capture(pg, `proposer-${largeur}-${sombre ? 'sombre' : 'clair'}`);
+          await ctx.close();
+        });
+      }
+      // La même carte à deux autres endroits : la limite atteinte (Gratuit, 5/5 republications : vers Extension, bouton en
+      // contour sur l'écran des offres) et le filigrane (scanner, offre Extension : vers Tout VRM).
+      for (const sombre of [false, true]) await essaie(`proposer limite ${sombre}`, async () => {
+        const abo = { ...ouvertes, plan: 'gratuit', quotas: { republication: { utilise: 5, plafond: 5, periode: 'mois' }, offre: { utilise: 1, plafond: 2, periode: 'jour' }, favori: { utilise: 3, plafond: 10, periode: 'mois' } } };
+        const { ctx, pg } = await ouvrir(nav, { abo, largeur: 390, sombre });
+        await pg.waitForSelector('[data-proposer-offre="quota"]', { timeout: 12000 }).catch(() => {});
+        const q = await pg.evaluate(() => { const k = document.querySelector('[data-proposer-offre="quota"]'); return k ? { cible: k.getAttribute('data-proposer-cible'), plein: k.querySelectorAll('[data-po-plein]').length, pleinsEcran: [...document.querySelectorAll('[data-vf-plein], [data-po-plein]')].filter((b) => b.getClientRects().length).length } : null; });
+        dit(q && q.cible === 'extension' && q.plein === 0 && q.pleinsEcran === 1, `limite atteinte${sombre ? ' sombre' : ''} : la carte vise Extension, bouton en contour (un seul plein à l’écran)`, JSON.stringify(q));
+        await pg.locator('[data-proposer-offre="quota"]').scrollIntoViewIfNeeded().catch(() => {});
+        await pg.waitForTimeout(500);
+        await capture(pg, `proposer-limite-390-${sombre ? 'sombre' : 'clair'}`);
+        await ctx.close();
+      });
+      for (const [largeur, sombre] of [[390, true], [1512, false]]) await essaie(`proposer filigrane ${largeur}`, async () => {
+        const { ctx, pg } = await ouvrir(nav, { abo: { ...ouvertes, plan: 'extension', actif: true, statut: 'active' }, largeur, sombre });
+        await pg.waitForSelector('[data-offres-vtools], [data-abonnement]', { timeout: 12000 }).catch(() => {});
+        await pg.waitForTimeout(800);
+        await pg.evaluate(() => { try { window.dispatchEvent(new Event('vrm:scanner-filigrane')); } catch (_) {} });
+        await pg.waitForSelector('[data-proposer-offre="filigrane"]', { timeout: 12000 }).catch(() => {});
+        await pg.waitForTimeout(700);
+        const q = await pg.evaluate(() => { const k = document.querySelector('[data-proposer-offre="filigrane"]'); return k ? { cible: k.getAttribute('data-proposer-cible'), av: k.querySelectorAll('[data-proposer-avantages] li').length } : null; });
+        dit(q && q.cible === 'pro' && q.av === 3, `filigrane ${largeur} : la carte « Ton filigrane sur chaque photo » vise Tout VRM`, JSON.stringify(q));
+        await capture(pg, `proposer-filigrane-${largeur}-${sombre ? 'sombre' : 'clair'}`);
+        await ctx.close();
+      });
+      // Ventes en aperçu : le geste du vide est une touche, la proposition porte le seul plein.
+      await essaie('aperçu ventes, un seul plein', async () => {
+        const { ctx, pg } = await ouvrir(nav, { abo: { ...ouvertes, plan: 'extension', actif: true, statut: 'active' }, tab: 'ventes', largeur: 390, sombre: true });
+        await pg.waitForSelector('[data-proposer-offre]', { timeout: 12000 }).catch(() => {});
+        await pg.waitForTimeout(800);
+        const q = await pg.evaluate(() => ({ plein: document.querySelectorAll('.n-v4-plein').length, touche: !!document.querySelector('[data-vide-apercu] .sb-touche'), vide: !!document.querySelector('[data-ux-vide-ecran="ventes"]') }));
+        dit(!q.vide || (q.plein === 0 && q.touche), 'Ventes en aperçu : « Relier un compte » en touche, aucun plein à côté de la proposition', JSON.stringify(q));
+        await ctx.close();
+      });
+      if (process.env.BANC_VIDEO) await essaie('forfait vidéo', async () => {
+        const dir = process.env.BANC_VIDEO;
+        const { ctx: c2, pg } = await ouvrir(nav, { abo: ouvertes, largeur: 390, sombre: true, video: { dir, w: 430, h: 900 } });
+        await pg.waitForSelector('[data-offres-vtools]', { timeout: 10000 }).catch(() => {});
+        await pg.locator('[data-offres-vtools]').scrollIntoViewIfNeeded().catch(() => {});
+        await pg.evaluate(() => { const z = document.querySelector('[data-offres-vtools] .vf-tuiles'); if (z) z.scrollIntoView({ block: 'start' }); window.scrollBy(0, -20); });
+        await pg.waitForTimeout(900);
+        for (const k of ['extension', 'gratuit', 'pro']) { await pg.locator(`[data-tuile="${k}"]`).click(); await pg.waitForTimeout(900); }
+        await pg.locator('[data-formule="annuel"]').first().click().catch(() => {}); await pg.waitForTimeout(1100);
+        await pg.locator('[data-tuile="extension"]').click(); await pg.waitForTimeout(800);
+        await pg.locator('[data-formule="mensuel"]').first().click().catch(() => {}); await pg.waitForTimeout(1000);
+        const v = pg.video(); await c2.close();
+        console.log('VIDEO ' + (v ? await v.path() : 'aucune'));
       });
     }
     if (!SEUL) {

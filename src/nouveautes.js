@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (21 déc., offres-finales) Julien : « l'offre gratuite… 10 € l'extension avec absolument tout… 20 € absolument tout ».
+  { id: 'offres-mieux', date: '2026-12-21', titre: 'Les offres, plus claires et vivantes', phrase: 'Comparer, questions, et une seule proposition par écran.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },
   // (21 déc., achats-design) Julien : « tu peux faire beaucoup mieux », l'anneau « comme dans Kops ».
   { id: 'achats-cartes-retrait', date: '2026-12-21', titre: 'Retraits : grande photo, code, anneau', phrase: 'Le temps restant dans l’anneau, à côté du code.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-talon]' },
   // (21 déc., kops-retours) captures de Kops : « Retourne la commande avant le 28 déc. », Mondial Relay, « Télécharger ».

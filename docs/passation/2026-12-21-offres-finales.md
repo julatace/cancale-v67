@@ -163,3 +163,65 @@ Rien n'est appliqué. Une session ne les applique qu'avec l'accord explicite de 
   refaire le zip — c'est l'intendant des versions du train qui le fait (`audit-extension-zip`).
 - Bancs de rendu qui servent encore une offre `solo` simulée (`plans-solo-pro`, `solo-plateformes`,
   `formule-annuelle`, `comptes-sup`, `clic-partout`…) : pas relancés ici (disque) ; à refaire au train.
+
+## 21 déc. nuit — « c'est moche » (les propositions) et « encore mieux » (l'écran des offres)
+
+**`ProposerOffre`** (`src/abonnement/ProposerOffre.jsx`) est LA proposition d'offre de l'app : carte compacte sombre (clair comme
+sombre), liseré vert d'eau qui respire, carré d'icône, l'offre visée et son prix (source `offresInclus.js`), 2–3 avantages
+propres à la raison, UN bouton en dégradé qui ouvre Paramètres → Abonnement sur CETTE offre (`ouvrirOffres`, lue par
+`prendreOffreDemandee`). Registre : la première montée est la carte, les suivantes deviennent une rangée au cadenas
+(`RangeeVerrou`) qui l'ouvre en feuille ; l'aperçu flouté passe devant (`devant`). Branchée : limites (QuotasGratuit), aperçu
+flouté (App.jsx, mêmes mots qu'avant : « a pris fin », « Bienvenue sur VRM », impayé ⇒ portail Stripe), filigrane
+(`LigneFiligraneOffre`, donc Atelier, Scanner, Republier ×2), numéros (Paramètres → Numéros), Kops (feuille d'un compte vu
+dans les mails), sites fermés à la publication (`PublierAussi`, `siteFermeIci` de `src/abonnement/plateformeOffre.js` :
+fermé seulement quand l'offre LUE l'exclut, « pas su » ne ferme rien à l'écran — le geste est refusé ailleurs). La compta
+et les stats sont couvertes par l'aperçu flouté (écrans entiers).
+
+**L'écran des offres** : illustration abstraite par carte (orbe / orbes reliés / constellation, SVG, couleurs par
+variables `--vf-c*`), mini-icônes en carrés teintés, « ce que tu gagnes » en gras, prix qui roulent chiffre par chiffre,
+l'annuel en prix par mois (« 8,33 € /mois », « 100 € /an » dessous), entrée en ressort et profondeur (cascade 15 ms, la
+règle de src/CLAUDE.md), bascule 3D au changement d'offre (WAAPI), liseré en dégradé qui tourne autour de la choisie,
+reflet lent sur la recommandée, reflet du bouton plein ; le bouton PLEIN de Tout VRM (l'essai) est en bas, aligné sur les
+autres ; « Comparer en détail » (tableau `lignesComparaison`, offresInclus.js), « Sans engagement · Résiliable en 2 gestes ·
+Paiement Stripe », trois questions. Mouvement réduit ⇒ rien ne bouge.
+⚠️ **GSAP depuis cdnjs n'est PAS utilisé** : la CSP de production (`vercel.json`, `script-src`) n'autorise pas cdnjs ; ajouter
+une origine de script tiers en production est une décision de sécurité. Tout est en CSS + Web Animations API, sans dépendance.
+Ouvert : /tarifs garde sa propre copie des lignes du tableau (épinglée par ses audits).
+
+## 22 déc. · revue du coordinateur (prix en double, capsule blanche)
+
+- **Tuiles du sélecteur : le nom et la diode seulement.** Le prix (« 20 € /mois ») était écrit sur la tuile ET sur la carte :
+  « le même nombre ne s'écrit jamais deux fois sur un écran ». Les tuiles restent le sélecteur (radio, clavier, la carte
+  choisie s'y accroche), le prix vit sur la carte. Banc `abonnement-propre` (forfait) : « les tuiles disent le nom seul ».
+- **Ventes en aperçu flouté** : « Relier un compte » était le plein blanc v4 (`BoutonBlanc`) juste au-dessus du dégradé de
+  `ProposerOffre` (deux pleins, une capsule blanche). Quand l'écran est en aperçu (`ecranEnApercu('ventes')`,
+  `src/abonnement/offresApp.js`, lu sur l'abonnement publié), le geste devient une `.sb-touche` ; hors aperçu rien ne change.
+  Banc : « Ventes en aperçu : … en touche, aucun plein à côté ».
+- **La carte à deux autres endroits**, capturées : limite atteinte (Gratuit 5/5 republications, vers Extension, bouton en
+  contour : un seul plein à l'écran) et filigrane (scanner, offre Extension, vers Tout VRM).
+
+## 22 déc. · défauts de la QA (banc `parcours-offres`, docs/qa/matrice.md), corrigés
+
+Banc repris de `claude/qa-matrice-21dec` et mis en CI (part 1, la grille du 21 déc. bloque par défaut). Rouge sur l'arbre d'avant
+(6 rouges : D1 ×3, D2, D3, D4), vert après (53/53), `--prouve` 13/13 (5 mutations D1–D4 ajoutées, jugées grille comprise).
+
+- **D1 · Extension, imprimer ses bordereaux** : `colis`, `cat_bord`, `cat_expedition`, `retraits` ne sont jamais montés
+  (`ONGLETS_DEPLACES` ⇒ Ventes, Achats) : la règle les nommait, l'impression restait floutée sans le dire. Désormais
+  `ECRANS_EXTENSION = ['vintedaccounts']` et `ZONES_EXTENSION` (src/abonnement/offresApp.js) : Ventes et Achats restent en
+  aperçu, mais leur zone colis (Ventes : la section colis hors liste « Toutes » ; Achats : « À retirer », points et codes) est
+  NETTE et TOUCHABLE (`data-apercu-garde="zone"`, posé par `ApercuSansAbonnement` à chaque rendu ; les onglets de vue restent
+  touchables pour revenir aux colis). La carte d'aperçu de l'Extension dit « ici tes colis, bordereaux et codes de retrait ».
+- **D2 · bordereau capté** : famille `bordereau` (`harvest_{uid}_label_{tx|latest}`) dans `FAMILLES_GESTE`
+  (api/_lib/lignes-geste.js), pour toutes les offres ; l'extension l'envoie à la route (`LIGNES_GESTE_RE`, **5.760.0**).
+- **D3 · une vérification ne prend jamais de place** : `placeLue` (api/_lib/offres-serveur.js) lit `comptes_offre` (064) et, si
+  elle existe, `comptes_offre_liberations` (065 de #2391 : places gelées 7 j pour un AUTRE compte ; 404 ⇒ aucune gelée) — la même
+  règle que `vrm_compte_offre_prendre`, sans rien écrire. `verifier: true` et les lignes captées (`lignes-geste`) la lisent ; seul
+  un vrai geste (`rangCompte`) prend une place. « Libérer une place » (#2391) marche donc tel quel. Aucune migration nouvelle.
+- **D4 · un bordereau n'est jamais refusé** : `sorte === 'bordereau'` saute la porte des comptes ; ses lignes aussi.
+- **D7 · textes** : centre d'aide (`scripts/aide-contenu.cjs`, régénéré) à la grille finale (Gratuit 5 republications et
+  10 favoris PAR MOIS, aucun quota d'achats reliés ; Extension 10 € / 100 € par an ; Tout VRM 20 € / 200 € par an ; essai sur
+  Tout VRM seul ; plus d'offre « Une plateforme ») ; commentaires serveur alignés. D5, D6, D6b : verts sur cette branche.
+- **Décisions prises par le coordinateur pour Julien** : Q3 — les codes de retrait font partie des « colis » de l'Extension (oui) ;
+  Q4 — `past_due` garde l'offre pendant que Stripe réessaie (gardé) ; Q1 — répondre / accepter / contre-offrir à la main au Gratuit
+  reste refusé comme payant (règle actuelle), **question posée à Julien**.
+- ⚠️ Extension montée à **5.760.0** (un numéro libre au-dessus des branches ouvertes, 5.753 au plus) : le train peut la renuméroter.

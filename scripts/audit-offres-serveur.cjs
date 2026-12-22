@@ -453,10 +453,13 @@ const req = ({ mode, jwt, corps }) => {
       'Gratuit : tout VRM en aperçu (Aujourd’hui, Ventes, Achats, Compta, Annonces…), écrans sans donnée ouverts');
     // (21 déc. soir, Julien) Extension : ses colis et l'impression de ses bordereaux nets (Colis, bordereaux, expédition,
     //    retraits) ; ventes, achats, annonces, Aujourd'hui, compta, stats, messages, stock en aperçu avec SA carte.
-    const NETS_EXT = ['colis', 'cat_bord', 'cat_expedition', 'retraits'], FLOUS_EXT = DONNEES.filter((t) => !NETS_EXT.includes(t));
-    dit(FLOUS_EXT.every((t) => ap(ext, t).actif && ap(ext, t).raison === 'extension') && NETS_EXT.every((t) => !ap(ext, t).actif) && SANS.every((t) => !ap(ext, t).actif),
-      'Extension : colis et bordereaux nets ; ventes, achats, annonces et le reste en aperçu avec SA carte (pas « abonnement fini »)', JSON.stringify(DONNEES.map((t) => [t, ap(ext, t).actif])));
-    dit(FLOUS_EXT.every((t) => ap({ ...ext, acces: false }, t).raison === 'extension') && !ap({ ...ext, acces: false }, 'colis').actif, 'Extension, la base dit « pas d’accès VRM » : toujours SA carte, ses écrans nets');
+    // (22 déc., QA D1) Ces colis vivent dans Ventes (« À envoyer ») et Achats (« À retirer ») : deux écrans RÉELS en aperçu avec
+    //    une ZONE nette (`zoneNette`), jamais un onglet déplacé (colis, cat_bord, retraits ne sont jamais montés).
+    const ZONES = ['ventes', 'achats'], FLOUS_EXT = DONNEES.filter((t) => !ZONES.includes(t) && t !== 'colis');
+    dit(FLOUS_EXT.every((t) => ap(ext, t).actif && ap(ext, t).raison === 'extension' && !ap(ext, t).zoneNette) && ZONES.every((t) => ap(ext, t).actif && ap(ext, t).raison === 'extension' && typeof ap(ext, t).zoneNette === 'string' && ap(ext, t).zoneNette.length > 0) && SANS.every((t) => !ap(ext, t).actif),
+      'Extension : Ventes et Achats en aperçu avec leur zone colis NETTE ; annonces, compta et le reste en aperçu avec SA carte', JSON.stringify(DONNEES.map((t) => [t, ap(ext, t).actif, !!ap(ext, t).zoneNette])));
+    dit(ZONES.every((t) => !ap(gratuit, t).zoneNette && !ap({ ...ext, plan: 'gratuit' }, t).zoneNette), 'Gratuit : aucune zone nette (les colis sont de l’Extension)');
+    dit(FLOUS_EXT.every((t) => ap({ ...ext, acces: false }, t).raison === 'extension') && !!ap({ ...ext, acces: false }, 'ventes').zoneNette, 'Extension, la base dit « pas d’accès VRM » : toujours SA carte, ses colis nets');
     dit(!ap(gratuit, 'automatisations').actif && !ap(ext, 'automatisations').actif && !ap({ ...ext, acces: false }, 'automatisations').actif,
       '(21 déc.) l’écran Automatismes reste NET au Gratuit et à l’Extension (modifiable, réglages par le serveur)');
     dit(['journee', 'ventes', 'compta', 'stats', 'annonces'].every((t) => !ap(toutes, t).actif && !ap(proprio, t).actif), 'Toutes les plateformes et le propriétaire : aucun aperçu');

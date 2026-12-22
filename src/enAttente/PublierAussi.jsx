@@ -9,6 +9,8 @@ import { feuilleAussi, NOM_SITE_AUSSI, friseAussi } from '../publier/aussi.js';
 import { FA_SITES_AUSSI as FA_SITES, faCle, faEntree } from './fileAussi.js';
 import '../depot/preparer.css';
 import { MarqueSite } from '../plateformes/MarqueSite.jsx';
+import { ProposerOffre, RangeeVerrou } from '../abonnement/ProposerOffre.jsx';   // (21 déc. nuit) LA proposition d'offre
+import { siteFermeIci } from '../abonnement/plateformeOffre.js';
 // Un refus DIT quoi faire (§2.7) : les codes connus ont leur phrase ; un autre code garde la phrase générale.
 const REFUS_DITS = ['sans-photo', 'sans-titre', 'prix-pas-lu', 'sans-numero', 'sous-plancher', 'marque-hors-liste'];
 const texteRefus = (code) => (REFUS_DITS.includes(String(code)) ? tr('fa.refus.' + code) : tr('fa.refus', { code: String(code || '') }));   // les styles du dépôt (aucun nouveau fichier CSS)
@@ -79,7 +81,9 @@ function ProgressionTache({ site, j }) {
 export default function PublierAussi({ seul = null, brouillon, photosN = 0, taches: taches0 = {}, cleNum, onMettre, onFermer }) {
   const b = brouillon || {};
   const taches = taches0 && typeof taches0 === 'object' ? taches0 : {};
-  const [sites, setSites] = React.useState(() => FA_SITES.filter((s) => (!seul || s === seul)).filter((s) => { const j = taches[faCle(s, b.numero, cleNum)]; return !j || ['arrete', 'annule', 'a-choisir'].includes(j.etat); }));
+  // (21 déc. nuit) Leboncoin, Vestiaire, eBay : Tout VRM seul — un site que SON offre lue exclut est une rangée au cadenas.
+  const fermes = FA_SITES.filter((s) => siteFermeIci(s));
+  const [sites, setSites] = React.useState(() => FA_SITES.filter((s) => (!seul || s === seul)).filter((s) => !fermes.includes(s)).filter((s) => { const j = taches[faCle(s, b.numero, cleNum)]; return !j || ['arrete', 'annule', 'a-choisir'].includes(j.etat); }));
   const [rep, setRep] = React.useState(() => { const o = {}; for (const s of FA_SITES) { const j = taches[faCle(s, b.numero, cleNum)]; if (j && j.reponses) Object.assign(o, j.reponses); } return o; });
   const [envoi, setEnvoi] = React.useState(false);
   const [dit, setDit] = React.useState('');
@@ -87,7 +91,7 @@ export default function PublierAussi({ seul = null, brouillon, photosN = 0, tach
   const photos = Array.from({ length: Math.max(0, Math.min(20, photosN)) }, (_, i) => 'data:image/jpeg;base64,AAAA' + 'A'.repeat(i));   // distinctes : comptées, pas fusionnées
   const entree = faEntree(b, photos);
   const f = sites.length ? feuilleAussi(entree, { sites, reponses: rep, pct: {}, deja: Object.fromEntries(sites.map((s) => [s, false])), marqueVc: entree.marque ? { etat: 'listee', valeur: entree.marque } : null }) : null;
-  const libres = FA_SITES.filter((s) => !seul || s === seul).filter((s) => { const j = taches[faCle(s, b.numero, cleNum)]; return !j || ['arrete', 'annule', 'a-choisir'].includes(j.etat); });
+  const libres = FA_SITES.filter((s) => !seul || s === seul).filter((s) => !fermes.includes(s)).filter((s) => { const j = taches[faCle(s, b.numero, cleNum)]; return !j || ['arrete', 'annule', 'a-choisir'].includes(j.etat); });
   const pret = !!(f && f.ok && f.pret && sites.length);
   const mettre = async () => {
     if (!pret || envoi) return;
@@ -99,8 +103,10 @@ export default function PublierAussi({ seul = null, brouillon, photosN = 0, tach
   return (
     <Feuille ouverte onFermer={onFermer} titre={seul ? tr('fa.titreSeul', { n: String(b.numero || ''), site: NOM_SITE_AUSSI[seul] || seul }) : tr('fa.titre', { n: String(b.numero || '') })} detente="pleine" attrs={{ 'data-fa-feuille': String(b.id || ''), 'data-fa-pret': pret ? '1' : '0' }}
       pied={<Bouton variante="plein" large onClick={mettre} indisponible={!pret} raison={pret ? '' : !libres.length ? tr('fa.toutEnFile') : tr('fa.pasPret')} attrs={{ 'data-fa-mettre': sites.join(',') }}>{seul || sites.length === 1 ? tr('fa.publierSur', { site: NOM_SITE_AUSSI[seul || sites[0]] || seul || sites[0] }) : tr('fa.mettre', { n: String(sites.length) })}</Bouton>}>
+      {FA_SITES.filter((s) => !seul || s === seul).every((s) => fermes.includes(s)) ? <ProposerOffre raison="sites"/> : null}
       <Groupe titre={tr('fa.sites')}>
-        {FA_SITES.filter((s) => !seul || s === seul).map((s) => { const j = taches[faCle(s, b.numero, cleNum)]; const libre = libres.includes(s);
+        {FA_SITES.filter((s) => !seul || s === seul).map((s) => { if (fermes.includes(s)) return <RangeeVerrou key={s} raison="sites" titre={NOM_SITE_AUSSI[s]} attrs={{ 'data-fa-site': s, 'data-fa-ferme': '' }}/>;
+          const j = taches[faCle(s, b.numero, cleNum)]; const libre = libres.includes(s);
           return <Rangee key={s} titre={NOM_SITE_AUSSI[s]} icone={<MarqueSite site={s} taille={24} forme="tuile" ton="encre" nom={NOM_SITE_AUSSI[s]} attrs={{ 'data-fa-logo': s }}/>} sousTitre={j ? texteTache(j) : ''} fin={libre && sites.includes(s) && !(j && ['arrete', 'annule', 'pas-su'].includes(j.etat)) ? 'coche' : null}
             onClick={libre ? () => setSites((l) => (l.includes(s) ? l.filter((x) => x !== s) : [...l, s])) : null} indisponible={!libre} raison={!libre && j ? texteTache(j) : ''}
             attrs={{ 'data-fa-site': s, 'aria-pressed': sites.includes(s) ? 'true' : 'false', 'data-fa-choisi': sites.includes(s) ? '1' : '0', 'data-fa-etat': j ? j.etat : '' }}/>; })}

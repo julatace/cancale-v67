@@ -55,7 +55,14 @@ const MUTATIONS = [
   ['tampon : N° VRM pour tous', 'src/abonnement/numerosOffre.js', "  if (numerosVrmPermis(plan)) return { numero: n, sansNumVrm: false };", "  return { numero: n, sansNumVrm: false };"],
   ['attribution des N° sans garde de l’offre', 'src/App.jsx', "  if (!attributionPermise((reglePlanCourante() || {}).plan, { moi: numeroEcritActif() })) return false;", ''],
   ['impression : N° VRM toujours tamponné', 'src/ecrans/Impression.js', '  const numero = nt.numero;', '  const numero = numeroVrm;'],
-  ['Extension : Ventes nettes', 'src/abonnement/offresApp.js', "export const ECRANS_EXTENSION = Object.freeze(['colis',", "export const ECRANS_EXTENSION = Object.freeze(['ventes', 'colis',"],
+  ['prod : porte des comptes sans abonnement obligatoire', 'api/_lib/offres-serveur.js', "  if (acc.obligatoire === true && p.plan && max != null", "  if (p.plan && max != null"],
+  ['prod : place pas lue ⇒ libre', 'api/_lib/offres-serveur.js', "  if (acc.obligatoire === true && p.plan && max != null", "  if (acc.obligatoire === 'jamais' && p.plan && max != null"],
+  ['vérifier prend une place', 'api/_lib/offres-serveur.js', '    const dc = verifier ? decisionPlaceLue(', '    const dc = false ? decisionPlaceLue('],
+  ['bordereau soumis aux places', 'api/_lib/offres-serveur.js', "plateformeDe(site) === 'vinted' && sorte !== 'bordereau') {", "plateformeDe(site) === 'vinted') {"],
+  ['Extension : Ventes nettes', 'src/abonnement/offresApp.js', "export const ECRANS_EXTENSION = Object.freeze(['vintedaccounts']);", "export const ECRANS_EXTENSION = Object.freeze(['vintedaccounts', 'ventes']);"],
+  ['Extension : zone colis de Ventes perdue', 'src/abonnement/offresApp.js', "  ventes: '[data-colis-hote=\"ventes\"]:not([data-vv-toutes])',", ''],
+  ['Extension : la liste « Toutes » des ventes nette', 'src/abonnement/offresApp.js', "  ventes: '[data-colis-hote=\"ventes\"]:not([data-vv-toutes])',", "  ventes: '[data-colis-hote=\"ventes\"]',"],
+  ['app : zones de l’Extension jamais gardées', 'src/App.jsx', "      if (zoneNette) racine.querySelectorAll(zoneNette).forEach(", "      if (false) racine.querySelectorAll(zoneNette).forEach("],
   ['tarifs : plus de ligne « offres acceptées »', 'src/tarifs/Tarifs.jsx', "    ['offres', ...OFFRES_VENDUES.map(", "    ['offresX', ...OFFRES_VENDUES.map("],
   ['tarifs : l’essai redit dans le haut', 'src/tarifs/Tarifs.jsx', '          <p className="vt-surtitre">', '          <p data-offre-essai="">{phraseEssaiPrix(tr, prix)}</p><p className="vt-surtitre">'],
   // (21 déc. soir) Leboncoin, Vestiaire, eBay : Tout VRM seul ; le filigrane ; l'essai d'une source ; le dégradé à sa place.
@@ -70,6 +77,14 @@ const MUTATIONS = [
   ['dégradé des offres sur un autre écran', 'src/tarifs/tarifs.css', '.vt *, .vt *::before, .vt *::after { box-sizing: border-box; }', '.vt *, .vt *::before, .vt *::after { box-sizing: border-box; }\n.vt-h1 { color: #22D3EE; }'],
   ['dégradé hors portée dans son fichier', 'src/abonnement/choixForfait.css', '[data-offres-vtools] .vf-mot {', '.vf-mot {'],
   ['tarifs : plus de ligne Leboncoin, Vestiaire, eBay', 'src/tarifs/Tarifs.jsx', "    ['plateformes', ...OFFRES_VENDUES.map(", "    ['plateformesX', ...OFFRES_VENDUES.map("],
+  ['filigrane : revient au lien nu', 'src/abonnement/LigneFiligraneOffre.jsx', "<ProposerOffre raison=\"filigrane\"", "<a className=\"sb-lien\" href=\"?tab=settings\">{tr('offres.passer')}</a><X raison=\"filigrane\""],
+  ['deux cartes par écran', 'src/abonnement/ProposerOffre.jsx', "return !inscrite || montees.length === 0 || montees[0] === id.current;", "return true;"],
+  ['aperçu flouté : l’ancienne carte', 'src/App.jsx', "<ProposerOffre key={signe} raison=\"apercu\" cible=\"pro\" className=\"po-flottante\" devant titre={tr('offres20.apercu.extension.titre')}", "<ProposerOffreX key={signe} raison=\"apercu\" cible=\"pro\" className=\"po-flottante\" devant titre={tr('offres20.apercu.extension.titre')}"],
+  ['publier : Leboncoin ouvert à toutes les offres', 'src/abonnement/plateformeOffre.js', "return plateformeDansOffre(plan, site) === false;", "return false;"],
+  ['pas su ferme les sites', 'src/abonnement/plateformeOffre.js', "if (plan == null) return false;\n  return plateformeDansOffre", "if (plan == null) return true;\n  return plateformeDansOffre"],
+  ['bascule 3D malgré le mouvement réduit', 'src/abonnement/ChoixForfait.jsx', "    if (mouvementReduit()) return;\n    const c = piste.current", "    const c = piste.current"],
+  ['carte de proposition avec une couleur en dur', 'src/abonnement/ProposerOffre.jsx', '<section ref={seule ? undefined : setEl} className={', '<section ref={seule ? undefined : setEl} style={{ color: \'#22D3EE\' }} className={'],
+  ['keyframe teal hors portée déguisé', 'src/abonnement/choixForfait.css', '[data-offres-vtools] .vf-rassure svg { color: #5EEAD4; }', '.vf-rassure svg { color: #5EEAD4; }'],
 ];
 if (process.argv.includes('--prouve')) {
   let attrapees = 0;
@@ -143,6 +158,8 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
       base.places.push(b.p_compte);
       return rep(200, base.places.length);
     }
+    // (22 déc., QA D3) la place LUE sans rien prendre (`placeLue`) : la forme PostgREST de `comptes_offre` ; la 065 absente ⇒ 404.
+    if (u.includes('/rest/v1/comptes_offre?')) return base.muet ? rep(500, { message: 'muet' }) : rep(200, base.places.map((c, i) => ({ compte: c, rang: i + 1 })));
     if (u.includes('/rpc/vrm_quota_prendre')) return rep(200, 1);
     if (u.includes('/rest/v1/quotas_gratuits')) return rep(200, []);
     return rep(404, {});
@@ -158,16 +175,24 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     base.plan = 'gratuit'; base.places = [];
     d = await dec(ACC, 'republier', null, { verifier: true });
     dit(d.ok === false && d.raison === 'compte-inconnu', 'D2 Gratuit : un geste sans compte Vinted dit ⇒ refusé', JSON.stringify(d));
-    const a = await dec(ACC, 'republier', '101', { verifier: true });
-    const b = await dec(ACC, 'republier', '202', { verifier: true });
+    // (22 déc., QA D3) Une VÉRIFICATION ne prend jamais de place : le 2e compte vérifié d'abord ne vole pas celle du principal.
+    const v2 = await dec(ACC, 'republier', '202', { verifier: true });
+    dit(v2.ok === true && base.places.length === 0, 'D3a Gratuit : vérifier un 2e compte AVANT tout geste ne prend aucune place', JSON.stringify([v2.ok, v2.raison, base.places]));
+    const a = await dec(ACC, 'republier', '101');
+    const b = await dec(ACC, 'republier', '202');
+    const bv = await dec(ACC, 'republier', '202', { verifier: true });
     const a2 = await dec(ACC, 'republier', '101', { verifier: true });
-    dit(a.ok === true && b.ok === false && b.raison === 'comptes' && b.comptes && b.comptes.plafond === 1 && a2.ok === true,
-      'D3 Gratuit : le 1er compte Vinted agit, un 2e est refusé (plafond 1), le 1er garde sa place', JSON.stringify([a, b, a2].map((x) => [x.ok, x.raison])));
+    dit(a.ok === true && b.ok === false && b.raison === 'comptes' && b.comptes && b.comptes.plafond === 1 && bv.ok === false && bv.raison === 'comptes' && a2.ok === true && base.places.join() === '101',
+      'D3 Gratuit : le 1er compte qui AGIT prend la place, un 2e est refusé (geste et vérification), le 1er la garde', JSON.stringify([a, b, bv, a2].map((x) => [x.ok, x.raison]).concat([base.places])));
+    // (22 déc., QA D4) Le bordereau d'une vente d'un 2e compte part toujours (obligation d'envoi), sans prendre de place.
+    const bo = await dec(ACC, 'bordereau', '202');
+    dit(bo.ok === true && base.places.join() === '101', 'D3b Gratuit : le bordereau d’un 2e compte part, sans place', JSON.stringify([bo.ok, bo.raison, base.places]));
     base.plan = 'extension'; base.places = [];
     const r5 = [];
-    for (const c of ['301', '302', '303', '304', '305', '306']) r5.push(await dec(ACC, 'republier', c, { verifier: true }));
-    dit(r5.slice(0, 5).every((x) => x.ok === true) && r5[5].ok === false && r5[5].raison === 'comptes' && r5[5].comptes.plafond === 5,
-      'D4 Extension : 5 comptes Vinted agissent sans quota, le 6e est refusé', JSON.stringify(r5.map((x) => [x.ok, x.raison])));
+    for (const c of ['301', '302', '303', '304', '305', '306']) r5.push(await dec(ACC, 'clic', c));
+    const v6 = await dec(ACC, 'republier', '307', { verifier: true });
+    dit(r5.slice(0, 5).every((x) => x.ok === true) && r5[5].ok === false && r5[5].raison === 'comptes' && r5[5].comptes.plafond === 5 && v6.ok === false && v6.raison === 'comptes',
+      'D4 Extension : 5 comptes Vinted agissent sans quota, le 6e est refusé (geste et vérification)', JSON.stringify(r5.map((x) => [x.ok, x.raison]).concat([[v6.ok, v6.raison]])));
     const k = await dec(ACC, 'kops', '301', { verifier: true });
     dit(k.ok === false && k.raison === 'kops', 'D5 Extension : Kops refusé (Tout VRM seul)', JSON.stringify(k));
     base.places = []; base.muet = true;
@@ -180,6 +205,45 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     dit(p.every((x) => x.ok === true) && kp.ok === true, 'D7 Tout VRM : 12 comptes Vinted et Kops passent', JSON.stringify(p.map((x) => x.ok).concat([kp.ok])));
   } catch (e) { dit(false, 'D la décision du serveur s’exécute', String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); }
   globalThis.fetch = vraiFetch;
+
+  // ── M0 (22 déc.) : la PRODUCTION d'aujourd'hui — abonnement PAS obligatoire, 063/064 PAS appliquées (toute table ou fonction
+  //    neuve rend 404 / 42883). Chaque geste passe exactement comme sur main ; Leboncoin, Vestiaire, eBay « dans l'offre ».
+  //    Puis, l'abonnement obligatoire et la 064 absente : une place pas lue ⇒ « pas su », refusé (jamais « libre »).
+  {
+    const fetch0 = globalThis.fetch;
+    const appels = [];
+    let ligneM0 = null;
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url); appels.push(u);
+      const rep = (code, j) => ({ ok: code >= 200 && code < 300, status: code, json: async () => j, text: async () => JSON.stringify(j) });
+      if (u.includes('/rest/v1/abonnements')) return rep(200, ligneM0 ? [ligneM0] : []);
+      // 063/064 absentes : la fonction n'existe pas (PostgREST : 404, code 42883 / PGRST202), la table non plus (404).
+      return rep(404, { code: 'PGRST202', message: 'Could not find the function' });
+    };
+    try {
+      const LIBRE = { proprietaire: false, obligatoire: false };
+      const gestes = [['clic', 'vinted', '70001'], ['republier', 'vinted', '70002'], ['favori', 'vinted', '70003'], ['bordereau', 'vinted', '70004'], ['kops', 'vinted', '70005'], ['filigrane', 'vinted', '70006'],
+        ['plateforme', 'leboncoin', null], ['plateforme', 'vestiaire', null], ['plateforme', 'ebay', null], ['clic', 'leboncoin', null], ['clic', 'ebay', null]];
+      const r = [];
+      for (const [sorte, site, compte] of gestes) for (const verifier of [false, true]) r.push([sorte, site, verifier, await S.decisionServeur(OWNER, LIBRE, sorte, site, { compte, verifier })]);
+      const ko = r.filter((x) => !(x[3] && x[3].ok === true)).map((x) => `${x[0]}/${x[1]}${x[2] ? '/verifier' : ''}:${x[3] && x[3].raison}`);
+      dit(ko.length === 0, 'M0 prod sans abonnement obligatoire, 063/064 absentes : chaque geste passe comme sur main (LBC, VC, eBay « dans l’offre »)', ko.join(' ; '));
+      dit(!appels.some((u) => /vrm_compte_offre_prendre|comptes_offre/.test(u)), 'M0 sans abonnement obligatoire : la 064 n’est même pas interrogée', appels.filter((u) => /comptes_offre/.test(u)).join(' '));
+      // La 063 appliquée, un abonné Extension (mode test) AVANT l'obligation, la 064 absente : rien n'est refusé pour la place.
+      ligneM0 = { statut: 'active', fin_periode: '2027-01-21T00:00:00Z', plan: 'extension', comptes_vendeurs: null };
+      const e1 = await S.decisionServeur(OWNER, LIBRE, 'republier', 'vinted', { compte: '70009' });
+      const e2 = await S.decisionServeur(OWNER, LIBRE, 'republier', 'vinted', { compte: '70009', verifier: true });
+      dit(e1.ok === true && e2.ok === true, 'M0c abonnement pas obligatoire, abonné Extension, 064 absente : la place n’est pas demandée, le geste passe', JSON.stringify([e1, e2].map((x) => [x.ok, x.raison])));
+      ligneM0 = null;
+      const OBLIG = { proprietaire: false, obligatoire: true };
+      const g1 = await S.decisionServeur(OWNER, OBLIG, 'republier', 'vinted', { compte: '70002' });
+      const g2 = await S.decisionServeur(OWNER, OBLIG, 'republier', 'vinted', { compte: '70002', verifier: true });
+      const g3 = await S.decisionServeur(OWNER, OBLIG, 'bordereau', 'vinted', { compte: '70002' });
+      dit(g1.ok === false && g1.raison === 'pas-su' && g2.ok === false && g2.raison === 'pas-su' && g3.ok === true,
+        'M0b abonnement obligatoire, 064 absente : la place pas lue ⇒ « pas su », refusé (geste et vérification) ; le bordereau part', JSON.stringify([g1, g2, g3].map((x) => [x.ok, x.raison])));
+    } catch (e) { dit(false, 'M0 s’exécute', String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); }
+    globalThis.fetch = fetch0;
+  }
 
   // ── P : les portes ───────────────────────────────────────────────────────
   const bg = sansCommentaires(lire('vinted-sync-extension/background.js'));
@@ -243,8 +307,15 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   let OA = {};
   try { OA = await imp('src/abonnement/offresApp.js'); } catch (e) { dit(false, 'N5 offresApp se charge', e.message); }
   const EE = OA.ECRANS_EXTENSION || [];
-  dit(['colis', 'cat_bord', 'retraits'].every((t) => EE.includes(t)) && !['ventes', 'sales', 'achats', 'annonces', 'compta', 'dashboard', 'journee'].some((t) => EE.includes(t)),
-    'N5 Extension : Colis et bordereaux nets ; Ventes, Achats, Annonces, compta, stats floutés', JSON.stringify(EE));
+  const ZE = OA.ZONES_EXTENSION || {};
+  // (22 déc., QA D1) colis / cat_bord / retraits ne sont jamais montés (ONGLETS_DEPLACES) : les colis sont des ZONES de Ventes et Achats.
+  const zv = typeof OA.apercuDeLEcran === 'function' ? OA.apercuDeLEcran({ ok: true, obligatoire: true, plan: 'extension', statut: 'active', acces: false, lecture: true, lectureSeule: true }, 'ventes') : {};
+  dit(!['colis', 'cat_bord', 'cat_expedition', 'retraits', 'ventes', 'sales', 'achats', 'annonces', 'compta', 'dashboard', 'journee'].some((t) => EE.includes(t))
+    && /data-colis-hote="ventes"/.test(ZE.ventes || '') && /:not\(\[data-vv-toutes\]\)/.test(ZE.ventes || '') && /data-av3-liste="retirer"/.test(ZE.achats || '') && /data-achats-section-retirer/.test(ZE.achats || '')
+    && zv.actif === true && zv.zoneNette === ZE.ventes,
+    'N5 Extension : colis à envoyer (bordereaux) et à retirer (codes) NETS dans Ventes et Achats, le reste flouté', JSON.stringify({ EE, ZE, zv }));
+  const appZ = lire('src/App.jsx');
+  dit(/if \(zoneNette\) racine\.querySelectorAll\(zoneNette\)\.forEach\(\(z\) => \{ if \(!z\.hasAttribute\('data-apercu-garde'\)\) z\.setAttribute\('data-apercu-garde', 'zone'\)/.test(appZ), 'N5b l’aperçu garde la zone colis de l’Extension (nette et touchable)');
   const tf = sansCommentaires(lire('src/tarifs/Tarifs.jsx'));
   dit(/\['offres', \.\.\.OFFRES_VENDUES/.test(tf) && /\['bordereaux', \.\.\.OFFRES_VENDUES/.test(tf) && /\['numeros', \.\.\.OFFRES_VENDUES/.test(tf),
     'N6 /tarifs « Côte à côte » : offres acceptées, bordereaux (ton numéro ou titre / N° VRM), numéros VRM + compta + achats reliés');
@@ -308,11 +379,37 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   marcher('src');
   const ailleurs = tous.filter((f) => f !== path.join('src', 'abonnement', 'choixForfait.css') && VT.test(lire(f).replace(/\/\*[\s\S]*?\*\//g, '')));
   const cf = lire('src/abonnement/choixForfait.css').replace(/\/\*[\s\S]*?\*\//g, '');
-  const horsPortee = [...cf.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => VT.test(m[2]) || /var\(--vf-|--vf-[a-z-]+\s*:/.test(m[2])).map((m) => m[1].trim()).filter((sel) => { const parts = []; let p = 0, cur = ''; for (const ch of sel) { if (ch === '(') p++; if (ch === ')') p--; if (ch === ',' && p === 0) { parts.push(cur); cur = ''; } else cur += ch; } parts.push(cur); return parts.some((x) => !x.includes('[data-offres-vtools]')); });
+  const horsPortee = [...cf.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => VT.test(m[2]) || /var\(--vf-|--vf-[a-z-]+\s*:/.test(m[2])).map((m) => m[1].trim()).filter((sel) => !/^(from|to|[\d.]+%)(\s*,\s*(from|to|[\d.]+%))*$/.test(sel)).filter((sel) => { const parts = []; let p = 0, cur = ''; for (const ch of sel) { if (ch === '(') p++; if (ch === ')') p--; if (ch === ',' && p === 0) { parts.push(cur); cur = ''; } else cur += ch; } parts.push(cur); return parts.some((x) => !x.includes('[data-offres-vtools]')); });
   dit(ailleurs.length === 0 && horsPortee.length === 0, 'V2 le dégradé cyan→vert vit dans src/abonnement/choixForfait.css SEUL, chaque règle sous [data-offres-vtools]', JSON.stringify({ ailleurs, horsPortee }).slice(0, 300));
   dit(/data-offres-vtools=""/.test(sansCommentaires(lire('src/abonnement/ChoixForfait.jsx'))) && /className="vt-offres" data-offres-vtools=""/.test(tf2) && /className="av-offres"[^>]*data-offres-vtools=""/.test(sansCommentaires(lire('src/Accueil.jsx'))),
     'V3 la portée : l’écran des offres (Paramètres → Abonnement), les cartes de /tarifs et de la page d’accueil — rien d’autre');
 
+  // ── P : LA proposition d'offre de l'app (21 déc. nuit, Julien : « c'est moche ») — un composant, une par écran ──────
+  const po = sansCommentaires(lire('src/abonnement/ProposerOffre.jsx'));
+  dit(/data-offres-vtools=""/.test(po) && /data-proposer-offre=\{raison\}/.test(po) && /ouvrirOffres\(cible\)/.test(po) && !/#[0-9a-f]{6}/i.test(po),
+    'P1 ProposerOffre : la carte sous [data-offres-vtools], son bouton ouvre l’écran des offres sur SON offre, aucune couleur en dur');
+  dit(/return !inscrite \|\| montees\.length === 0 \|\| montees\[0\] === id\.current;/.test(po) && /if \(!seule && !principale\)[\s\S]{0,80}<RangeeVerrou/.test(po),
+    'P2 jamais deux cartes par écran : la première montée est la carte, les suivantes une rangée au cadenas (feuille)');
+  const lfo = sansCommentaires(lire('src/abonnement/LigneFiligraneOffre.jsx'));
+  const appP = lire('src/App.jsx');   // (le retrait des commentaires avale des pans d'App.jsx : texte brut, motifs exacts)
+  dit(/<ProposerOffre raison="filigrane"/.test(lfo) && !/offres\.passer/.test(lfo)
+    && /<ProposerOffre raison=\{plein\}/.test(rg) && !/className="vrm-plan-limite"/.test(rg) && /fonctionFermeeIci\('numerosVrm'\) \? <ProposerOffre raison="numeros"/.test(rg)
+    && (appP.match(/<ProposerOffre key=\{signe\} raison="apercu"/g) || []).length === 2 && !/className="vrm-apercu-carte"/.test(appP)
+    && /siteFermeIci\(s\)/.test(sansCommentaires(lire('src/enAttente/PublierAussi.jsx'))) && /<RangeeVerrou key=\{s\} raison="sites"/.test(sansCommentaires(lire('src/enAttente/PublierAussi.jsx')))
+    && /fonctionFermeeIci\('kops'\)\) \? <RangeeVerrou/.test(sansCommentaires(lire('src/comptesMails/ComptesMails.jsx'))),
+    'P3 chaque proposition passe par ProposerOffre : filigrane, limites, numéros, aperçu flouté, sites fermés à la publication, Kops');
+  let PO = {};
+  try { PO = await imp('src/abonnement/plateformeOffre.js'); } catch (e) { dit(false, 'P4 plateformeOffre se charge', e.message); }
+  if (PO.siteFermeIci) dit(PO.siteFermeIci('leboncoin', { ok: true, plan: 'extension' }) === true && PO.siteFermeIci('vinted', { ok: true, plan: 'gratuit' }) === false && PO.siteFermeIci('ebay', { ok: true, plan: 'pro' }) === false
+    && PO.siteFermeIci('vestiaire', null) === false && PO.siteFermeIci('vestiaire', { ok: true, plan: null, obligatoire: true }) === false && PO.siteFermeIci('vestiaire', { ok: true, plan: 'gratuit', proprietaire: true }) === false && PO.fonctionFermeeIci('kops', { ok: true, plan: 'extension' }) === true && PO.fonctionFermeeIci('kops', { ok: true, plan: 'pro' }) === false,
+    'P4 à l’écran : un site ou Kops fermé seulement quand l’offre LUE l’exclut (« pas su » ne ferme rien, le propriétaire jamais)');
+  // ── M : l'écran des offres « encore mieux » (21 déc. nuit) ──────────────────────────────────────────────────────────
+  const cfx = sansCommentaires(lire('src/abonnement/ChoixForfait.jsx'));
+  dit(/<Hero cle=\{cle\}\/>/.test(cfx) && /<PrixRoule texte=\{px\.texte\}/.test(cfx) && /<Mini k=\{k\}\/>/.test(cfx) && /<Dessous\/>/.test(cfx) && /forfait\.gain\./.test(cfx)
+    && /Math\.round\(c \* MOIS_PAYES_ANNUEL \/ 12\)/.test(cfx),
+    'M1 les cartes : illustration, prix qui roule, mini-icônes, « ce que tu gagnes », l’annuel en prix par mois, comparer, rassurer, FAQ');
+  dit(/if \(mouvementReduit\(\)\) return;\s*const c = piste\.current/.test(cfx) && /prefers-reduced-motion: reduce\) \{ \[data-offres-vtools\] \* \{ transition: none !important; animation: none !important/.test(cf),
+    'M2 mouvement réduit : ni bascule 3D, ni animation dans la zone des offres');
   console.log(`${ko === 0 ? '✅' : '❌'} audit-offres-finales : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko === 0 ? 0 : 1);
 })();
