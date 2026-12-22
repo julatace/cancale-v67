@@ -60,7 +60,8 @@ const rows = () => [
 ];
 let ko = 0, okc = 0;
 const dit = (c, m, d) => { if (c) okc++; else ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d ? ' — ' + String(d).slice(0, 300) : '')); };
-const essaie = async (quoi, fn) => { try { return await fn(); } catch (er) { dit(false, quoi, 'a levé : ' + String((er && er.message) || er).split('\n')[0].slice(0, 200)); return null; } };
+let PAGE = null, ERRS = [];
+const essaie = async (quoi, fn) => { try { return await fn(); } catch (er) { if (PAGE) { try { fs.mkdirSync(CAPT, { recursive: true }); await PAGE.screenshot({ path: path.join(CAPT, 'ebay-stats-echec-' + quoi.replace(/\W+/g, '-') + '.png') }); const t = await PAGE.evaluate(() => (document.body.innerText || '').replace(/\s+/g, ' ').slice(0, 300) + ' | url=' + location.search); console.log('    vu : ' + t + ' | erreurs : ' + ERRS.slice(0, 3).join(' / ')); } catch (_) {} } dit(false, quoi, 'a levé : ' + String((er && er.message) || er).split('\n')[0].slice(0, 200)); return null; } };
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/json', '.woff2': 'font/woff2', '.onnx': 'application/octet-stream' };
 const srv = http.createServer((q, r) => {
   let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
@@ -91,7 +92,7 @@ async function ouvrir(b, vp, sombre) {
   await pg.clock.setFixedTime(new Date(MAINTENANT));
   await pg.addInitScript(([sombre, rel]) => { try {
     localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_ebay_guide_vu', '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1');
-    localStorage.setItem('vrm_stats_ventes', JSON.stringify(rel)); localStorage.setItem('vrm_ebay_accompagnement', JSON.stringify({ mode: 'expert' }));
+    localStorage.setItem('vrm_stats_ventes', JSON.stringify(rel)); localStorage.setItem('vrm_ebay_accompagnement', JSON.stringify({ mode: 'expert', vues: Object.fromEntries('jour publier annonces offres commandes argent acheteurs retours auto messages sante trafic promo analyse stats'.split(' ').map((k) => [k, true])) }));
     localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); if (sombre) localStorage.setItem('vrm_bascule_mineral_v1', '1');
   } catch (_) {} }, [!!sombre, RELEVE]);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image'].includes(r.request().resourceType()) ? r.fulfill({ status: 200, contentType: 'image/png', body: PNG }) : r.abort()));
@@ -126,10 +127,20 @@ async function ouvrir(b, vp, sombre) {
     if (b.action === 'litiges') return j({ ok: true, paiement: [], reclamations: [], cas: [] });
     return j({ ok: true, connected: true, comptes: [{ cle: 'aaaaaaaaaaaaaaaa', pseudo: 'vendeur_fr', principal: true, relie: true, type: 'particulier', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr', devise: 'EUR', domaine: 'www.ebay.fr', pays: 'FR' }, jeton: null }] });
   });
+  PAGE = pg; ERRS = errs;
   return { ctx, pg, errs, appels };
 }
 const capt = async (pg, nom) => { try { await pg.waitForTimeout(700); fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, `ebay-stats-${nom}.png`) }); } catch (_) {} };
-const aller = async (pg) => { const u = `http://localhost:${PORT}/?tab=plat_ebay&section=stats`; try { await pg.goto(u, { waitUntil: 'domcontentloaded' }); } catch (_) { await pg.waitForTimeout(500); await pg.goto(u, { waitUntil: 'domcontentloaded' }); } };
+// L'onglet eBay (`?tab=ebay`), puis « Statistiques » dans la feuille du « ⋯ » (comme Analyse, banc ebay-analyse).
+const aller = async (pg) => {
+  const u = `http://localhost:${PORT}/?tab=ebay`;
+  try { await pg.goto(u, { waitUntil: 'domcontentloaded' }); } catch (_) { await pg.waitForTimeout(500); await pg.goto(u, { waitUntil: 'domcontentloaded' }); }
+  await pg.waitForSelector('[data-ebe-tuiles]', { timeout: 30000 });
+  const o = await pg.$('[data-ebe-plus-ordi]');
+  if (o && await o.isVisible()) await o.click(); else await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { detail: { tab: 'ebay' }, cancelable: true })));
+  await pg.waitForSelector('[data-ebe-feuille] [data-ebe-rubrique="stats"]', { timeout: 15000 });
+  await pg.click('[data-ebe-feuille] [data-ebe-rubrique="stats"]');
+};
 const vue = async (pg, v) => { await pg.click(`[data-ebst-vue="${v}"]`); await pg.waitForSelector(`[data-ebst-vue-active="${v}"]`, { timeout: 10000 }); await pg.waitForTimeout(500); };
 const tuile = (pg, k) => pg.$eval(`[data-ebst-tuile="${k}"]`, (x) => ({ n: x.getAttribute('data-n'), t: x.textContent })).catch(() => null);
 const mesures = (pg) => pg.evaluate(() => {
