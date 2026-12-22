@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'cloud-annonces': {
+    en: ['Cloud: your kept listings, relisted', 'A listing that came back goes again in one tap.'],
+    es: ['Nube: tus anuncios guardados, de nuevo a la venta', 'Un anuncio que volvió sale de nuevo con un toque.'],
+    it: ['Cloud: i tuoi annunci conservati, rimessi in vendita', 'Un annuncio tornato riparte con un tocco.'],
+    de: ['Cloud: deine gespeicherten Anzeigen, wieder im Verkauf', 'Eine zurückgekommene Anzeige geht mit einem Tipp wieder raus.'],
+  },
   'vinted-a-change': {
     en: ['Admin: has Vinted changed?', 'A Vinted change, seen here only.'],
     es: ['Administración: ¿ha cambiado Vinted?', 'Un cambio de Vinted, visto solo aquí.'],

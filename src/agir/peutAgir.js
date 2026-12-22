@@ -72,6 +72,11 @@ export const GESTES_AGIR = Object.freeze({
     //    la commande `republier` avec le mode « vite » (mise en ligne après 45–75 s au hasard) ou « horsligne » (coffre →
     //    brouillon → suppression, rien en ligne) ; une extension plus ancienne ignorerait le mode : jamais promis avant la 5.705.
     republierChoix: { cap: 'repubchoix', dist: 'republier', distCap: 'repubchoix' },
+    // (22 déc., cloud-annonces, ext. `remiseenvente` — Julien : « Remettre en ligne marche même après une vente ») : la commande
+    //    `republier` mode « remise » ⇒ `recreerVinted` + `dupliquer` (l'annonce vendue n'est jamais supprimée), refusée par l'extension
+    //    si la lecture complète du compte la montre encore en ligne. Une extension sans elle refuserait le mode : jamais promis
+    //    (`capExigee` : pas de version servie en repli tant que `EXT_CAPACITES` ne la porte pas).
+    remettreEnVente: { cap: 'remiseenvente', dist: 'republier', distCap: 'remiseenvente', capExigee: true },
     // 5.740 (`repubretouches`, 20 déc. — Julien : « retoucher moi-même ») : la commande `republier` avec SON plan des photos (vues,
     //    gardées, ordre, retouches) ; une extension plus ancienne l'ignorerait et enverrait les photos d'origine : jamais promis.
     republierPhotos: { cap: 'repubretouches', dist: 'republier', distCap: 'repubretouches' },
@@ -230,7 +235,9 @@ export function peutAgir(f, { site, compte, geste, par = '' } = {}) {
   }
 
   const caps = F.capacites || {};
-  const exige = caps[g.cap] || F.attendue || '9999.0.0';
+  // (22 déc., cloud-annonces) `capExigee` : une capacité que la table ne connaît pas encore (le train de l'extension lui donne sa
+  //    version) ne retombe PAS sur la version servie — le geste reste éteint (« Mets l'extension à jour »), jamais promis.
+  const exige = caps[g.cap] || (g.capExigee ? '9999.0.0' : F.attendue) || '9999.0.0';
   // Le geste par la file : `adistance`, et la version où CE geste est entré dans la file (`distCap`, 5.450).
   const exigeDist = [caps.adistance || '9999.0.0', g.distCap ? (caps[g.distCap] || '9999.0.0') : '0.0.0'].sort(cmpVersion).pop();
   const presences = F.presences;

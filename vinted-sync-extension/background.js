@@ -25553,6 +25553,13 @@ async function recreerVinted(msg) {
   const stop0 = await gardeStricte(uid, acc, { lecture: true });   // compte et pause d'abord, sans compter de geste
   if (stop0) return { accepte: false, code: stop0.code, raison: stop0.error };
   { const fr = await lireFreinRepub(uid); if (fr) { noterDiag('frein_repub_tenu'); return { accepte: false, code: 'frein-refus', jusqua: fr.jusqua, raison: phraseFreinRepub(fr) }; } }
+  // (22 déc., cloud-annonces, `remiseenvente`) La remise en vente depuis le cloud n'existe qu'en `dupliquer` (rien supprimé), et
+  //    seulement pour une annonce PROUVÉE absente de la lecture complète du compte (sinon deux annonces en ligne, un N°).
+  if (msg.remise === true) {
+    if (msg.dupliquer !== true) return { accepte: false, code: 'invalide', raison: 'remise en vente incomplète — rien n’est parti' };
+    const gr = await gardeRemiseEnVente(uid, id);
+    if (gr) return gr;
+  }
   // 1. Le coffre (photos, description) : le filet ET la matière de la nouvelle annonce.
   let coffre; try { coffre = await sbGet(`app_data?id=eq.coffre_${uid}_${id}&select=data`); } catch (_) { coffre = null; }
   if (coffre === null) return { accepte: false, code: 'coffre-lecture', raison: "je n'ai pas pu vérifier la sauvegarde — on ne touche à rien" };
@@ -44338,7 +44345,11 @@ function adistCommande(d) {
       // 5.705 (`repubchoix`, 18 déc. — Julien : « publier tout de suite, brouillon puis en ligne, ou laisser en brouillon ») :
       //    « vite » = la séquence entière, mise en ligne après un court délai AU HASARD (45–75 s, jamais fixe) ; « horsligne » =
       //    coffre → brouillon → suppression, AUCUNE mise en ligne (il publie lui-même le brouillon). L'ordre ne s'inverse jamais.
-      if (mode !== 'brouillon' && mode !== 'valider' && mode !== 'vite' && mode !== 'horsligne') return { refus: 'arguments' };
+      if (mode !== 'brouillon' && mode !== 'valider' && mode !== 'vite' && mode !== 'horsligne' && mode !== 'remise') return { refus: 'arguments' };
+      // (22 déc., cloud-annonces, `remiseenvente`) « remise » = REMETTRE EN VENTE depuis le cloud une annonce vendue (revenue ou non) :
+      //    `recreerVinted` avec `dupliquer` (le chemin de « Stock auto », 5.410.4 : l'annonce vendue n'est JAMAIS supprimée), refusé
+      //    si la lecture complète du compte la montre encore en ligne (`gardeRemiseEnVente`). Ni plan de photos ni réglages avec elle.
+      if (mode === 'remise' && (a.photos != null || a.options != null)) return { refus: 'arguments' };
       // 5.740 (`repubretouches`, `repubreglages`) : SON plan des photos et SES réglages voyagent avec la commande ; jamais avec « valider ».
       if (geste === 'republier' && (a.photos != null || a.options != null)) {
         const ph = a.photos != null ? adistPlanPhotos(a.photos) : null, op = a.options != null ? adistOptionsRepub(a.options, mode) : null;
@@ -44712,6 +44723,8 @@ async function distAttendreJob(jobId, finis, maxMs = 120000) {
 function commandeRepubMode(uid, a, d) {
   const num = d && d.num ? { num: String(d.num) } : {};
   if (a && a.mode === 'valider') return Object.assign({ cmd: 'reprendreRepub', uid, id: a.id, confirme: true, valider: true }, num);
+  // (22 déc., cloud-annonces, `remiseenvente`) la remise en vente depuis le cloud : coffre → brouillon → mise en ligne, RIEN supprimé.
+  if (a && a.mode === 'remise') return Object.assign({ cmd: 'recreerVinted', uid, id: a.id, confirme: true, dupliquer: true, remise: true }, num);
   // 5.740 (`repubretouches`) : SON plan des photos (vues, gardées, ordre, retouches) voyage avec la commande, rangé par la règle.
   const photos = a && a.photos && typeof a.photos === 'object' ? { photos: a.photos } : {};
   return Object.assign({ cmd: 'recreerVinted', uid, id: a.id, confirme: true }, a && a.mode === 'brouillon' ? { attendreValidation: true } : modeRepubLancement(a && a.mode), num, photos, optionsRepubCommande(a));
@@ -67477,6 +67490,16 @@ async function evaluationGeste(uid, a, R, texteDonne = null) {
   await noterTexteRecent(uid, tx.texte);
   await noterJournal(uid, 'evaluation', { x: a.tx, auto: true });
   return { ok: true };
+}
+// (22 déc., cloud-annonces, ext. `remiseenvente`) REMETTRE EN VENTE DEPUIS LE CLOUD : l'annonce gardée (`coffre_{uid}_{id}`) ne doit
+// PAS être en ligne. Preuve : la lecture COMPLÈTE de son compte, de moins de 24 h (<enligne-regle>, `enLigneProuveDe`) — en ligne,
+// masquée ou « à confirmer » ⇒ refus ; lecture ratée, partielle ou trop vieille ⇒ « pas su » ⇒ refus (rien n'est parti, c'est dit).
+// Rend null (la remise peut partir) ou le refus. Exécutée par scripts/audit-cloud-annonces.cjs (le vrai background.js).
+async function gardeRemiseEnVente(uid, id) {
+  let enl = null; try { enl = await enLigneProuveDe(String(uid)); } catch (_) { enl = null; }
+  if (!(enl instanceof Set)) { noterDiag('remise_enligne_pas_su'); return { accepte: false, code: 'remise-pas-su', raison: "VRM ne sait pas si cette annonce est encore en ligne (ton dressing n'a pas été lu en entier depuis 24 h) — ouvre ton dressing sur vinted.fr, puis réessaie. Rien n'est parti." }; }
+  if (enl.has(String(id))) { noterDiag('remise_encore_en_ligne'); return { accepte: false, code: 'remise-en-ligne', raison: "cette annonce est encore sur ton compte — rien à remettre en vente (« Republier » la recrée). Rien n'est parti." }; }
+  return null;
 }
 // STOCK AUTO : la paire vendue (identité : SON annonce ⇒ SA fiche ⇒ SON N°) a encore des exemplaires (quantité posée
 // par LUI sur le N°, ≥ 2) ⇒ remise en ligne par le moteur de republication (`executerCommande`, coffre → brouillon →
