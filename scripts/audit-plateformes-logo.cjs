@@ -107,7 +107,9 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   // (15 nov.) A2b–A2d : les marques des plateformes, UNE source (src/plateformes/marques.js).
   const MQ = await import(path.join(SRC, 'plateformes', 'marques.js'));
   dit(P.IDS_PLATEFORMES.every((id) => MQ.marque(id) && fs.readFileSync(path.join(R, 'public', 'brands', id + '.svg'), 'utf8') === MQ.svgTexte(id)), 'A2b public/brands/*.svg = src/plateformes/marques.js (fabriqués, node scripts/marques-svg.cjs --ecrire)');
-  const MJ = sansCommentaires(fs.readFileSync(path.join(SRC, 'plateformes', 'MarqueSite.jsx'), 'utf8')).replace(/^[\s\S]*?function Dessin/, 'function Dessin').replace(/\/\/ La pastille[\s\S]*$/, '');
+  const MJ = sansCommentaires(fs.readFileSync(path.join(SRC, 'plateformes', 'MarqueSite.jsx'), 'utf8')).replace(/^[\s\S]*?function Dessin/, 'function Dessin').replace(/\/\/ La pastille[\s\S]*$/, '')
+    // (22 déc., décision de Julien : « tu prends juste les vrais logos ») le BADGE d'un compte est la seule forme en couleurs : jugée à part (audit-marque-site-unique U6).
+    .replace(/export const COULEURS_MARQUE[\s\S]*?\nexport function BadgeSite[\s\S]*?\n\}\n/, '');
   dit(!/#[0-9a-f]{3,8}\b|rgb\(|hsl\(/i.test(MJ) && /fill="currentColor"/.test(MJ) && /stroke="currentColor"/.test(MJ), 'A2c chaque marque à l’encre (currentColor), aucune couleur de marque');
   const SS = sansCommentaires(fs.readFileSync(path.join(SRC, 'SelecteurSites.jsx'), 'utf8'));
   dit(/<MarqueSite site=\{o\.id\}/.test(SS) && /<MarqueSite site=\{site\}/.test(SS), 'A2d le sélecteur et le logo en ligne dessinent la marque en SVG (plus de masque pour les quatre sites)');
