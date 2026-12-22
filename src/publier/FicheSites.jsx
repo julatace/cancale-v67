@@ -136,7 +136,7 @@ export function FeuilleSite({ M, article = null, site, s, onChanger, onFermer })
           <div className="atv-liste fs-liste">
             <button type="button" className="atv-ligne atv-ligne-bouton fs-ligne" onClick={() => setVue('arbre')} data-fs-champ="categorie">
               <span className="atv-ligne-txt"><b>{tr('fs.categorie')}</b><small className="fs-chemin" data-fs-chemin={cat ? cat.ids.join('/') : ''}>{cat ? cheminTexte(cat, ' › ') : tr('fs.choisir')}</small></span>
-              {valide === false ? <span className="atv-badge" data-fs-perimee="">{tr('fs.plusDansArbre')}</span> : null}
+              {cat && valide === false ? <span className="atv-badge" data-fs-perimee="">{tr('fs.plusDansArbre')}</span> : null}
               <Glyphe nom="chevron" taille={14}/>
             </button>
             {cat && champs === null ? <p className="atv-note atv-note-gauche fs-note" data-fs-champs="pas-su">{tr('fs.champsPasLus.' + site)}{site === 'ebay' ? <button type="button" className="atvp-lien" onClick={relireChamps} data-fs-reessayer="">{tr('fs.reessayer')}</button> : null}</p> : null}

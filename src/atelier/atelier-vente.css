@@ -541,6 +541,7 @@
   .fs-propose-liste { margin-top: 6px; }
   .fs-propose-ligne .atv-ligne-txt { flex: 1 1 auto; min-width: 0; }
   .fs-propose-ligne .fs-propose-attr { font-weight: 500; overflow-wrap: anywhere; }
+  .fs-propose-ligne .atv-ligne-txt small { white-space: normal; overflow-wrap: anywhere; }
   .fs-propose-geste { flex: none; display: flex; align-items: center; gap: 4px; min-height: 44px; font: 600 14px/1 var(--n-police); color: var(--n-encre); }
   .fs-propose-geste > .n-glyphe { display: grid; }
   .fs-propose-pourquoi { margin: 2px 0 0 0; padding: 0 4px; text-align: left; }

@@ -384,7 +384,8 @@ async function passe(nav, { largeur, hauteur, tactile, theme }, { seulB = false 
       // Leboncoin : la catégorie, puis la pointure dans SON formulaire.
       await auVu('[data-fs-site="leboncoin"]'); await toucher(page, tactile, '[data-fs-site="leboncoin"]'); await attendre(page, (e) => e.haut === 'site:leboncoin');
       const pl = await attendreP('leboncoin');
-      dit(pl && pl.chemins.join() === '8/53' && (await lire(page, () => document.querySelector('[data-fs-feuille="site:leboncoin"] [data-fs-chemin]').getAttribute('data-fs-chemin'))) === '', `${nom} P2 Leboncoin : « Mode › Chaussures » proposée, rien de posé`, pl);
+      dit(pl && pl.chemins.join() === '8/53' && (await lire(page, () => document.querySelector('[data-fs-feuille="site:leboncoin"] [data-fs-chemin]').getAttribute('data-fs-chemin'))) === ''
+        && !(await lire(page, () => !!document.querySelector('[data-fs-feuille="site:leboncoin"] [data-fs-perimee]'))), `${nom} P2 Leboncoin : « Mode › Chaussures » proposée, rien de posé (et pas « N’existe plus » sans choix)`, pl);
       await shot('P2-lbc-propose'); await visuel('P2');
       await toucherDans('site:leboncoin', '[data-fs-propose-id="53"]');
       x = await attendre(page, (e) => e.champs.some((c) => c.c === 'shoe_size'));
