@@ -1594,9 +1594,11 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
   //    une ligne vide entre CHAQUE ligne et une rue sans numéro (locker d'une
   //    autre ville) : la règle vit dans api/_lib/retrait-colis.js (`lieuSousEnTete`),
   //    la même que l'app relit sur le texte gardé d'un e-mail déjà rangé (§11).
-  { const l = lieuSousEnTete(txt); if (l) lieu = l; }
+  // (22 déc.) Le RÉSEAU seul sous l'en-tête (« DPD Pickup », mesuré : deux e-mails Chronopost « arrivé en relais Pickup ») n'est pas
+  // un lieu : les autres lectures passent, et l'extrait est gardé (`lieuGenerique`, la même règle que plus bas).
+  { const l = lieuSousEnTete(txt); if (l && !lieuGenerique(l)) lieu = l; }
   // (14 déc.) « Récupère ton colis à l'adresse suivante : <NOM>, <VILLE>, <CP>. » (Vinted, « … a été livré »).
-  if (!lieu) { const l = lieuAdresseSuivante(txt); if (l) lieu = l; }
+  if (!lieu) { const l = lieuAdresseSuivante(txt); if (l && !lieuGenerique(l)) lieu = l; }
   // (11 nov., retraits fiables) Les motifs d'une ligne sont lus dans le CORPS d'abord, puis le
   // sujet : « … disponible dans votre Relais Pickup » du SUJET était pris pour le lieu (mesuré au
   // banc : DPD, UPS, Relais Colis, Shop2Shop rangés « votre Relais Pickup », « un UPS Access
@@ -1665,6 +1667,7 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
   if (lieu) {
     lieu = lieu.replace(/[*_]+/g, ' ').replace(/®|™|©/g, ' ').replace(/\s{2,}/g, ' ').replace(/^[\s,]+|[\s,]+$/g, '').trim();
     if (/^(?:juste\s*ici|ici|super\s*pratique|voir|cliquez?|retrouvez|en\s*savoir\s*plus)\b/i.test(lieu) || lieu.replace(/[^a-zà-ÿ]/gi, '').length < 4) lieu = null;
+    if (lieu && lieuGenerique(lieu)) lieu = null;   // (22 déc.) « DPD Pickup » : le réseau, pas le point
   }
   // (17 oct.) La consigne Vinted Go est une CONSIGNE (on saisit un code, pas de
   // comptoir) : « Consigne Vinted Go » ne passait pas le motif.

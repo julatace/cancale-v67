@@ -113,3 +113,35 @@
   html:root:root:root:root:root:root body .av3-retire::after { content: '' !important; position: absolute !important; inset: -4px 0 !important; border-radius: inherit !important; background: none !important; }
 }
 @media (prefers-reduced-motion: reduce) { .av3-carte-retrait { transition: none !important; } }
+/* ── (22 déc., capture de Julien : « Disponible jusq… » coupé sur chaque carte, la boîte grise, « Point Chronopost » sans ville) ──
+   · le TITRE sur deux lignes, jamais coupé (ni « … » ni mot cassé) : plus de rognage, il passe à la ligne ;
+   · le TALON porte UNE info de date : l'anneau et « Jusqu'au ven. 26 » ensemble (`.av3-date`), le code à droite ; trop étroit
+     (320 px) ⇒ le code passe sous la date, aligné à droite — jamais un texte rétréci ou coupé ;
+   · date pas lue : un anneau vide « — », « Jusqu'au — », et « Pourquoi ? » sous la carte, aligné sur le texte ;
+   · l'en-tête d'un point (« Ville · Commerce ») passe à la ligne plutôt que d'être coupé. Aucune couleur neuve. */
+@layer vrm-v3 {
+  html:root:root:root:root:root:root body .av3 .n-v3-ligne.av3-carte-retrait .n-v3-ligne-titre {
+    display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; text-overflow: clip !important;
+    overflow-wrap: normal !important; word-break: normal !important; hyphens: manual !important;
+  }
+  html:root:root:root:root:root:root body .av3-carte-retrait .av3-talon { flex-wrap: wrap !important; justify-content: flex-start !important; row-gap: 8px !important; column-gap: 12px !important; white-space: normal !important; }
+  html:root:root:root:root:root:root body .av3-carte-retrait .av3-talon-logo { margin-right: 0 !important; }
+  html:root:root:root:root:root:root body .av3-carte-retrait .av3-talon > .av3-plaque,
+  html:root:root:root:root:root:root body .av3-carte-retrait .av3-talon > .av3-qr { margin-left: auto !important; }
+  html:root:root:root:root:root:root body .av3-date { display: inline-flex !important; align-items: center !important; gap: 8px !important; flex: none !important; min-width: 0 !important; }
+  html:root:root:root:root:root:root body .av3-date-texte { font: 600 14px/18px var(--n-police) !important; color: var(--n-v3-encre) !important; white-space: nowrap !important; }
+  html:root:root:root:root:root:root body .av3-date[data-av-date-bloc="pas-sue"] .av3-date-texte { color: var(--n-v3-gris) !important; font-weight: 500 !important; }
+  html:root:root:root:root:root:root body .av3-anneau-vide {
+    display: inline-grid !important; place-items: center !important; width: 36px !important; height: 36px !important; flex: none !important; border-radius: 50% !important;
+    border: 2px dashed color-mix(in srgb, var(--n-v3-encre) 22%, transparent) !important; color: var(--n-v3-gris) !important; font: 600 13px/1 var(--n-police) !important; box-sizing: border-box !important;
+  }
+  html:root:root:root:root:root:root body .av3-carte-retrait > .av3-date-pourquoi { margin: -8px 0 0 !important; padding: 0 4px 6px 90px !important; }
+  html:root:root:root:root:root:root body .av3-ordi .av3-carte-retrait > .av3-date-pourquoi { padding-left: 94px !important; }
+  html:root:root:root:root:root:root body .av3-date-pourquoi .n-pourquoi-texte, html:root:root:root:root:root:root body .av3-ent-pq .n-pourquoi-texte { font-size: 13px !important; line-height: 18px !important; color: var(--n-v3-gris) !important; }
+  html:root:root:root:root:root:root body .av3-ent .n-v4-lab { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere !important; }
+  html:root:root:root:root:root:root body .av3-point-nom { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+  html:root:root:root:root:root:root body .av3-ent-pq .n-pourquoi { margin: -6px 0 4px !important; padding: 0 22px !important; }
+  html:root:root:root:root:root:root body .av3-ordi .av3-ent-pq .n-pourquoi { padding: 0 4px !important; }
+  html:root:root:root:root:root:root body .av3-ordi .av3-carte-retrait .av3-code-bloc { flex-wrap: wrap !important; justify-content: flex-start !important; }
+  html:root:root:root:root:root:root body .av3-ordi .av3-carte-retrait .av3-code-bloc > .av3-plaque { margin-left: auto !important; }
+}

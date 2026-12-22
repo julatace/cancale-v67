@@ -165,6 +165,7 @@ import ecran_achats_suivi from './fr/achatsSuivi.js';   // (29 nov.) Achats : tr
 import ecran_achats_suivi_complet from './fr/achatsSuiviComplet.js';   // (1er déc.) transporteur de chaque achat, argent à revenir, points relais
 import ecran_achats_colis from './fr/achatsColis.js';
 import ecran_retraits21 from './fr/retraits21.js';
+import ecran_retraits22 from './fr/retraits22.js';
 import ecran_import_achats_csv from './fr/importAchatsCsv.js';   // (3 déc.) importer les achats d'un autre outil (CSV)
 import ecran_achats_kops from './fr/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
 import ecran_arrive_a from './fr/arriveA.js';   // (19 déc.) la case « Arrive à » d'un achat
@@ -2914,6 +2915,7 @@ export default {
   ...ecran_achats_suivi_complet,
   ...ecran_achats_colis,
   ...ecran_retraits21,
+  ...ecran_retraits22,
   ...ecran_achats_kops,
   ...ecran_arrive_a,
   ...ecran_kops_capte,
