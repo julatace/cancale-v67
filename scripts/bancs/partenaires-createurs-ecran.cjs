@@ -16,6 +16,7 @@ require('./_porte-banc.cjs');
 //  Les chiffres servis sont calculés par les VRAIES règles (api/_lib/partenaires-suivi.js, partenaires-regle.js) sur des
 //  lignes INVENTÉES (le dépôt est public). Captures : $BANC_CAPTURES (défaut : dossier temporaire).
 // ═══════════════════════════════════════════════════════════════════════════
+const PX = require('./_prix-offres.cjs');
 const path = require('path'), http = require('http'), fs = require('fs'), os = require('os');
 const { pathToFileURL } = require('url');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
@@ -155,7 +156,7 @@ async function contexte(nav, largeur, sombre) {
           const det = await pg.$eval('[data-abonne="7"]', (x) => x.innerText);
           dit(/Abonné n° 7/.test(det) && /Arrivé le/.test(det), '« Abonné n° 7 » : arrivée, état, offre', det.replace(/\s+/g, ' ').slice(0, 160));
           const annulee = await pg.$('[data-commission="annulee"]');
-          dit(!!annulee && /Annulée : (remboursé|litige)/.test(await annulee.innerText()), 'une commission annulée dit pourquoi');
+          dit(!!annulee && /Annulée : (remboursé|litige)/.test(await annulee.textContent()), 'une commission annulée dit pourquoi');
           const taux = await pg.$$eval('[data-commission][data-taux="20"]', (x) => x.length);
           dit(taux > 0, 'chaque commission dit son taux (20 %)', String(taux));
         }
@@ -205,7 +206,7 @@ async function contexte(nav, largeur, sombre) {
         const posts = [];
         await pg.route('**/api/**', (r) => {
           const u = r.request().url(), m = r.request().method();
-          if (/mode=abonnement/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, configure: true, modeTest: true, obligatoire: false, prix: null, prixConforme: true, statut: null, actif: true, acces: true, proprietaire: true }) });
+          if (/mode=abonnement/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, configure: true, modeTest: true, obligatoire: false, prix: { montant: PX.PRO.montant, devise: 'eur', intervalle: 'month' }, prixConforme: true, prixStripe: null, statut: null, finPeriode: null, annuleFinPeriode: false, peutGerer: false, actif: true, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: PX.ESSAI_JOURS, prixAbonnement: null, proprietaire: true }) });
           if (/mode=factures/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, factures: [], carte: null }) });
           if (/mode=partenaires/.test(u)) {
             if (m === 'GET' && /vue=parrains/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, installe: true, totalCentimes: 0, seuilCentimes: 5000, tous: [], parrains: [] }) });

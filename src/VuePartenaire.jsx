@@ -63,7 +63,7 @@ function Acces({ R, j, recharger }) {
       <label className="vrm-pp-case"><input type="checkbox" checked={coche} onChange={(e) => setCoche(e.target.checked)} data-conditions=""/>
         <span>{tr('partenaires.page.acces.case')} <a href="/legal/partenaires.html" target="_blank" rel="noopener">{tr('partenaires.page.acces.lien')}</a></span></label>
       {msg ? <p className="vrm-pt-refus" role="alert" data-acces-refus="">{msg}</p> : null}
-      <button type="button" className="sb-btn-plein" disabled={!coche || occupe} aria-busy={occupe || undefined} onClick={ouvrir} data-acces-bouton="">{tr('partenaires.page.acces.bouton')}</button>
+      <button type="button" className="sb-touche vrm-pp-acces-bouton" disabled={!coche || occupe} aria-busy={occupe || undefined} onClick={ouvrir} data-acces-bouton="">{tr('partenaires.page.acces.bouton')}</button>
     </section>
   );
 }
