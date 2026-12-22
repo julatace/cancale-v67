@@ -12,7 +12,7 @@
 //             (`vrm_annonces_enligne`, src/annoncesEnLignePub.js — son segment « En ligne » par site) et, à côté, ses articles
 //             « à confirmer » (`aconfirmer`). Avant : Vinted lisait `liveStats.online`, une autre addition (annonces, pas articles ;
 //             sans masquées ni en pause) qui écrivait « 2 » en grand sans dire les 59 en attente de relecture.
-//   offres    (19 déc.) Vinted, Vestiaire : `vrm_offres_sans_reponse.parSite[site]` (Aujourd'hui, la liste « sans réponse »), < 12 h.
+//   offres    (19 déc.) Vinted, Vestiaire — (22 déc.) et Leboncoin : `vrm_offres_sans_reponse.parSite[site]` (Aujourd'hui, la liste « sans réponse »), < 12 h.
 //   favoris   Vinted : `vrm_favoris_nouveaux.n` (Ma journée, `useNouveauxFavoris` : annonces aimées depuis hier), < 12 h.
 //   republier Vinted : `vrm_republier_proposees.n` (Ma journée, LA règle `quoiRepublier`), < 12 h.
 import { publicationColisFraiche } from '../design/carteChiffres.js';
@@ -56,7 +56,7 @@ export function nombresEspace(site, { aposter, retirer, enligne, offres, owner =
   const el = lirePubEnLigne(enligne, site, { owner, maintenant });
   out.annonces = el === undefined ? absente : el === null ? null : el.enligne;
   out.aconfirmer = el === undefined ? absente : el === null ? null : el.aconfirmer;
-  if (site === 'vinted' || site === 'vestiaire') out.offres = offresDuSite(offres, site, owner, absente, maintenant);
+  if (site === 'vinted' || site === 'vestiaire' || site === 'leboncoin') out.offres = offresDuSite(offres, site, owner, absente, maintenant);
   return out;
 }
 
@@ -211,6 +211,7 @@ export function comptesARelire(comptes, lus, maintenant = Date.now(), max = 3) {
 export const CASES_SITE = Object.freeze({
   vinted: Object.freeze(['ventes', 'achats', 'offres', 'messages', 'annonces']),
   // (22 déc., lbc-vc-niveau, §2.11 « les mêmes informations ») + Messages : leurs non lus ont maintenant un propriétaire.
-  leboncoin: Object.freeze(['ventes', 'messages', 'annonces']),
+  //   + Offres (Leboncoin) : les offres des fils comptées par Aujourd'hui (`vrm_offres_sans_reponse.parSite.leboncoin`).
+  leboncoin: Object.freeze(['ventes', 'offres', 'messages', 'annonces']),
   vestiaire: Object.freeze(['ventes', 'offres', 'messages', 'annonces']),
 });

@@ -19,7 +19,9 @@ const MUTATIONS = {
   'lbc-illisible': ["    if (!(Number.isSafeInteger(u) && u >= 0 && u < 10000)) continue;", "    if (!Number.isFinite(u)) { parId.set(k, { n: 0, at: '' }); continue; }"],
   'lecture-ratee-vide': ["  if (!Array.isArray(rows)) return null;", "  if (!Array.isArray(rows)) rows = [];"],
   'vc-rien-zero': ["  return { leboncoin: lbc ? lbc.n : null, vestiaire: vc ? vc.n : null };", "  return { leboncoin: lbc ? lbc.n : null, vestiaire: vc ? vc.n : 0 };"],
-  'tuile-absente': ["  leboncoin: Object.freeze(['ventes', 'messages', 'annonces']),", "  leboncoin: Object.freeze(['ventes', 'annonces']),"],
+  'offres-lbc-oubliees': ["  if (leboncoin && leboncoin.etat === 'lu') {", "  if (false) {"],
+  'offres-lbc-de-moi': ["  if (der.deMoi !== false) return null;\n  if (etatOffreLbc(der.s) !== 'attente') return null;", "  if (etatOffreLbc(der.s) !== 'attente') return null;"],
+  'tuile-absente': ["  leboncoin: Object.freeze(['ventes', 'offres', 'messages', 'annonces']),", "  leboncoin: Object.freeze(['ventes', 'annonces']),"],
 };
 const arg = process.argv.slice(2);
 const mut = (arg.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
@@ -86,6 +88,26 @@ const sansCommentaires = (t) => String(t || '').replace(/\/\*[\s\S]*?\*\//g, '')
     dit(a.messages === 4 && b.messages === null && c.messages === undefined, 'T2 la tuile lit les non lus relevés : 4 ; Vestiaire pas relevé ⇒ « — » ; en lecture ⇒ on lit', JSON.stringify({ a: a.messages, b: b.messages, c: c.messages }));
     const ch = E.chiffreCase('messages', b.messages);
     dit(ch.etat === 'passu' && ch.texte === '—', 'T3 « pas su » s’écrit « — », jamais 0', JSON.stringify(ch));
+  }
+  // O : les offres Leboncoin dans « Offres sans réponse » (vrai offresSansReponse.js + vraie règle du fil src/offreLbc.js).
+  let O = null;
+  if (copier('src/offresSansReponse.js', 'src/offresSansReponse.js') && copier('src/offreLbc.js', 'src/offreLbc.js')) { try { O = await import(pathToFileURL(path.join(tmp, 'src/offresSansReponse.js')).href); } catch (e) { dit(false, 'O0 offresSansReponse.js se charge', e.message); } }
+  if (O) {
+    const T = Date.UTC(2026, 11, 22, 10);
+    const fil = (conv, offres, x = {}) => ({ conv, compte: 'lbc-account:8442c3e8', annonce: '2712345678', offres, ...x });
+    const att = (id, c, at, deMoi = false, st = '') => ({ id, c, at, deMoi, s: st });
+    const fils = [fil('cv1', [att('m1', 4500, '2026-12-22T08:00:00Z')]), fil('cv2', [att('m2', 4000, '2026-12-21T08:00:00Z'), att('m3', 4200, '2026-12-21T09:00:00Z', true)]),
+      fil('cv3', [att('m4', 3900, '2026-12-22T07:00:00Z', false, 'ACCEPTED')]), fil('cv1', [att('m1', 4500, '2026-12-22T08:00:00Z')])];
+    const r = O.offresSansReponse({ vinted: new Map(), leboncoin: { etat: 'lu', fils }, maintenant: T });
+    const lb = r.lignes.filter((l) => l.site === 'leboncoin');
+    dit(r.etat === 'lu' && lb.length === 1 && lb[0].cle === 'lbc:cv1:m1' && lb[0].offre === 45 && lb[0].conv === 'cv1' && !r.nonLus.includes('leboncoin'),
+      'O1 Leboncoin : la seule offre qui attend SA réponse (de l’acheteur, en attente, la dernière du fil), une fois par conversation, 45 €', JSON.stringify(r));
+    const p = O.offresSansReponse({ vinted: new Map(), maintenant: T }), q = O.offresSansReponse({ vinted: new Map(), leboncoin: null, maintenant: T });
+    dit(p.nonLus.includes('leboncoin') && q.nonLus.includes('leboncoin') && q.partiel === true && !p.lignes.some((l) => l.site === 'leboncoin'),
+      'O2 source pas fournie ou ratée ⇒ Leboncoin NOMMÉ (pas su), jamais compté 0', JSON.stringify({ p: p.nonLus, q: [q.nonLus, q.partiel] }));
+    const cin = []; for (let i = 0; i < 50; i++) cin.push(fil('conv' + i, [att('m' + i, 5000, '2026-12-22T08:00:00Z')], { annonce: '2712345678' }));
+    const z = O.offresSansReponse({ vinted: new Map(), leboncoin: { etat: 'lu', fils: cin }, maintenant: T });
+    dit(z.lignes.length === 50 && new Set(z.lignes.map((l) => l.cle)).size === 50, 'O3 50 offres identiques sur la même annonce : 50 lignes, chacune SA conversation (identité, jamais ressemblance)', z.lignes.length);
   }
   // S : une seule règle, des textes traduits.
   const app = sansCommentaires(lire('src/App.jsx')), mlbc = sansCommentaires(lire('src/ecrans/MessagesLeboncoin.jsx')), esp = sansCommentaires(lire('src/ecrans/EspaceSite.jsx'));

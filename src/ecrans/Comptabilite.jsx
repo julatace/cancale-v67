@@ -11518,11 +11518,22 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // celles que Messages a confirmées (`offresConfirmees`), la règle de l'annonce partie (`offreOuverte`), les offres
   // Vestiaire « à toi » (`offresVestiaire`). Le prix de l'annonce, SON prix mini et le plancher : SA fiche par l'IDENTITÉ
   // de l'annonce (`numeros[item]`, jamais le titre). Un compte écarté n'entre pas. Lu sur Messages et sur Aujourd'hui.
+  // (22 déc., lbc-vc-niveau, §2.11) Les offres Leboncoin captées dans les fils (`lbc_fil_*.offres`, 5.435) : une lecture projetée
+  // (identifiant, compte, annonce, offres — jamais `select=data`), paginée (`lireTout`). Ratée ⇒ null (« pas su », Leboncoin nommé).
+  const [lbcOffresFils, setLbcOffresFils] = useState(undefined);
+  useEffect(() => {
+    let vivant = true;
+    Promise.resolve(lireTout('id=like.lbc_fil_*&select=id,compte:meta->>compte,annonce:data->>annonce,offres:data->offres')).then((rows) => {
+      if (!vivant) return;
+      setLbcOffresFils(Array.isArray(rows) ? { etat: 'lu', fils: rows.map((r) => ({ conv: String((r && r.id) || '').replace(/^lbc_fil_/, ''), compte: r && r.compte, annonce: r && r.annonce, offres: r && r.offres })) } : null);
+    }).catch(() => { if (vivant) setLbcOffresFils(null); });
+    return () => { vivant = false; };
+  }, []);
   const offresSR = useMemo(() => {
     const prixPar = new Map((Array.isArray(listings.items) ? listings.items : []).map((it) => [String(it && it.id), it]));
     const comptesOk = new Set([...accountUids].filter((u) => !acctOff(u)));
     const vc = vcEtat === undefined ? undefined : vcEtat === null ? { etat: 'passu' } : offresVestiaire(vcEtat.offres);
-    return offresSansReponse({ vinted: offresConv, confirmees: offresConfirmees.current, ouverte: (o, u) => offreOuverte(o, u, lectureOffres), vestiaire: vc, comptes: comptesOk,
+    return offresSansReponse({ vinted: offresConv, confirmees: offresConfirmees.current, ouverte: (o, u) => offreOuverte(o, u, lectureOffres), vestiaire: vc, leboncoin: lbcOffresFils, comptes: comptesOk,
       ficheDe: (uid, item) => {
         if (item == null || item === '') return null;
         const it = prixPar.get(String(item)) || null, f = numeros[String(item)] || null;
@@ -11533,7 +11544,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           numero: f && f.numero ? String(f.numero) : '', photo: it && it.photo && it.photo.url ? it.photo.url : (f && f.photo) || null };
       } });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [offresConv, lectureOffres, vcEtat, listings.items, numeros, accountUids, hiddenAccts, panelAcctOff]);
+  }, [offresConv, lectureOffres, vcEtat, lbcOffresFils, listings.items, numeros, accountUids, hiddenAccts, panelAcctOff]);
   // (11 déc., robot-conseiller) Le NOMBRE publié pour le robot qui conseille (src/conseils/regles.js, « offres-attente ») :
   // la même liste, rien de recompté. En cours ⇒ rien ; pas su ⇒ null.
   useEffect(() => {
@@ -11547,9 +11558,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Le toucher : la conversation dans le PANNEAU de l'extension (page « offres », l'identifiant de la conversation ou de
   // l'offre Vestiaire) — c'est là qu'il accepte, refuse ou fait une contre-offre (§3). Rien ne part d'ici.
   // (1er déc., agir-connecte-partout) La porte du compte de CETTE offre (le panneau de l'extension d'ici) : sinon éteinte d'avance.
-  const porteOffreSR = (l) => { const site = l && l.site === 'vestiaire' ? 'vestiaire' : 'vinted'; const v = agirMaintenantC(site, String((l && (l.uid || l.compte)) || '*'), 'offre', 'panneau');
+  const siteOffreSR = (l) => (l && (l.site === 'vestiaire' || l.site === 'leboncoin') ? l.site : 'vinted');   // (22 déc.) + Leboncoin
+  const porteOffreSR = (l) => { const site = siteOffreSR(l); const v = agirMaintenantC(site, String((l && (l.uid || l.compte)) || '*'), 'offre', 'panneau');
     return v.ok ? null : { raison: texteCourtAgir(v), code: v.raison, long: texteRaisonAgir(v) }; };
-  const ouvrirOffreSR = (l) => { if (!l) return; ouvrirPanneau({ site: l.site === 'vestiaire' ? 'vestiaire' : 'vinted', compte: l.uid || l.compte || '*', page: 'offres', ids: [l.site === 'vestiaire' ? l.oid : l.conv], action: 'repondre' }); };
+  const ouvrirOffreSR = (l) => { if (!l) return; ouvrirPanneau({ site: siteOffreSR(l), compte: l.uid || l.compte || '*', page: 'offres', ids: [l.site === 'vestiaire' ? l.oid : l.conv], action: 'repondre' }); };
   // ── (22 nov., Julien — choix n° 35) LA MÊME PHOTO SUR DEUX ANNONCES EN LIGNE (src/photoEnDouble.js) ──────────────
   // Les annonces que <enligne-regle> dit EN LIGNE (`listings.items`, jamais « à confirmer » ni masquées), la VRAIE clé de
   // photo (`photoKey` : le fichier exact) et la clé `photoK` des fiches ; une paire en plusieurs exemplaires (stock auto)

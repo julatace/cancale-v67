@@ -18,10 +18,14 @@
 // ⚠️ « NI RÉPONDU NI RÉAGI » (Vinted) : un message de LUI dans le fil, daté APRÈS l'offre, la fait sortir (il a
 //    réagi, l'offre l'attend dans le fil). Date de l'offre ou des messages pas lue ⇒ on ne sait pas qu'il a répondu ⇒
 //    l'offre RESTE (une offre cachée à tort fait rater une vente ; « pas su » ne vaut pas « oui »).
-// ⚠️ eBay et Leboncoin : aucune offre n'est rangée dans la base (eBay : lue en direct sur son écran ; Leboncoin : pas
-//    d'offre lue) — ils sont NOMMÉS dans `nonLus`, jamais comptés « 0 ».
+// ⚠️ eBay : aucune offre n'est rangée dans la base (lue en direct sur son écran) — NOMMÉ dans `nonLus`, jamais compté « 0 ».
+// ⚠️ (22 déc., lbc-vc-niveau) Leboncoin : les offres que l'extension a captées dans les fils (`lbc_fil_{conv}.offres`, 5.435) ;
+//    LA règle du fil `offreLbcEnAttente` (src/offreLbc.js, la même que Messages · Leboncoin et le panneau de l'extension) : la
+//    DERNIÈRE offre du fil, de l'acheteur, en attente, montant lu. Source pas fournie ⇒ Leboncoin reste nommé dans `nonLus`.
 // Trois états : `undefined` en cours · `null` pas su · objet lu. Module PUR : scripts/audit-offres-sans-reponse.cjs
 // l'exécute (avec les vraies règles des deux sites).
+
+import { offreLbcEnAttente } from './offreLbc.js';   // (22 déc., lbc-vc-niveau) LA règle de l'offre d'un fil Leboncoin
 
 const arr = (a) => (Array.isArray(a) ? a : []);
 const nb = (v) => (v == null || v === '' ? NaN : Number(v));
@@ -77,7 +81,8 @@ export function ageOffre(ts, maintenant = Date.now()) {
 //   ficheDe(uid, item) → { prix, mini, plancher } | null — le prix de l'annonce, SON prix mini, le plancher (lus par
 //              l'app : la fiche par IDENTITÉ de l'annonce, jamais le titre)
 // Rend { etat, lignes, n, nonLus } — `lignes` de la plus ancienne à la plus récente (date pas lue : à la fin).
-export function offresSansReponse({ vinted, confirmees = null, ouverte = (o) => o, vestiaire = null, comptes = null, ficheDe = () => null, maintenant = Date.now() } = {}) {
+//   leboncoin : undefined (pas fournie : nommé dans `nonLus`) · null (pas su) · { etat: 'lu', fils: [{ conv, compte, annonce, offres }] }
+export function offresSansReponse({ vinted, confirmees = null, ouverte = (o) => o, vestiaire = null, leboncoin = undefined, comptes = null, ficheDe = () => null, maintenant = Date.now() } = {}) {
   const nonLus = ['ebay', 'leboncoin'];
   if (vinted === undefined && (!vestiaire || vestiaire.etat === 'encours')) return { etat: 'encours', lignes: [], n: 0, nonLus };
   const lignes = [];
@@ -113,6 +118,25 @@ export function offresSansReponse({ vinted, confirmees = null, ouverte = (o) => 
         ts, note: null, expire: Number.isFinite(o.expire) ? o.expire : null, age: ageOffre(ts, maintenant) });
     }
   } else if (vestiaire && vestiaire.etat === 'passu') { pasSu = true; nonLus.push('vestiaire'); }
+  // (22 déc., lbc-vc-niveau) Leboncoin : une ligne par fil dont l'offre attend SA réponse (identité : la conversation + l'offre).
+  if (leboncoin && leboncoin.etat === 'lu') {
+    unLu = true;
+    nonLus.splice(nonLus.indexOf('leboncoin'), 1);
+    const vus = new Set();
+    for (const f of arr(leboncoin.fils)) {
+      const conv = String((f && f.conv) || '');
+      if (!/^[\w-]{3,80}$/.test(conv) || vus.has(conv)) continue;
+      const a = offreLbcEnAttente(f.offres);
+      if (!a) continue;
+      vus.add(conv);
+      const t = Date.parse(a.at);
+      const ts = Number.isFinite(t) ? t : null;
+      const annonce = /^\d{6,12}$/.test(String(f.annonce || '')) ? String(f.annonce) : '';
+      lignes.push({ site: 'leboncoin', cle: `lbc:${conv}:${a.id}`, uid: String(f.compte || ''), conv, id: conv, tx: '', oid: a.id,
+        offre: a.c / 100, titre: String(f.titre || ''), item: annonce, prix: Number.isFinite(f.prix) ? f.prix : null, mini: null, plancher: null, numero: '', photo: f.photo || null,
+        ts, note: null, age: ageOffre(ts, maintenant) });
+    }
+  } else if (leboncoin === null) pasSu = true;
   lignes.sort((a, b) => (a.ts == null ? Infinity : a.ts) - (b.ts == null ? Infinity : b.ts) || String(a.cle).localeCompare(String(b.cle)));
   if (!unLu) return { etat: pasSu ? 'passu' : 'encours', lignes: [], n: 0, nonLus };
   return { etat: 'lu', lignes, n: lignes.length, nonLus, partiel: pasSu };
@@ -134,7 +158,7 @@ export function publierOffresSansReponse(res, { owner = '', maintenant = Date.no
   // (19 déc., onglets-sites) + `parSite` : le nombre de CHAQUE site lu (Vinted, Vestiaire) pour l'onglet d'un site ; un site nommé dans
   // `nonLus` vaut null (pas su), jamais 0.
   const parSite = {};
-  for (const site of ['vinted', 'vestiaire']) parSite[site] = (res.nonLus || []).includes(site) ? null : res.lignes.filter((l) => l && l.site === site).length;
+  for (const site of ['vinted', 'vestiaire', 'leboncoin']) parSite[site] = (res.nonLus || []).includes(site) ? null : res.lignes.filter((l) => l && l.site === site).length;
   const p = { owner: String(owner || ''), n: res.n, plusAncienne: res.lignes[0] ? res.lignes[0].ts : null, partiel: !!res.partiel, parSite, at: maintenant };
   try {
     const avant = JSON.parse(localStorage.getItem(CLE_PUB_OSR) || 'null');

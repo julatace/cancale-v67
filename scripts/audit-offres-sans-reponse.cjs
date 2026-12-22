@@ -63,6 +63,8 @@ if (arg.includes('--prouve')) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-osr-'));
     fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
     fs.writeFileSync(path.join(dir, 'offresSansReponse.js'), regleSrc);
+    // (22 déc., lbc-vc-niveau) la règle de l'offre d'un fil Leboncoin, le VRAI module recopié tel quel.
+    fs.writeFileSync(path.join(dir, 'offreLbc.js'), (fs.existsSync(path.join(path.dirname(REGLE), 'offreLbc.js')) ? fs.readFileSync(path.join(path.dirname(REGLE), 'offreLbc.js'), 'utf8') : ''));
     try { M = await import(pathToFileURL(path.join(dir, 'offresSansReponse.js')).href); } catch (e) { dit(false, 'la règle se charge', e.message); }
   } else dit(false, 'src/offresSansReponse.js existe');
   if (!M || !OV || !VC) { console.log(`\n❌ audit-offres-sans-reponse : ${n - ko} vert(s), ${ko} rouge(s)`); process.exit(1); }
