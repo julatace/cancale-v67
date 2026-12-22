@@ -53,23 +53,12 @@ if (process.argv.includes('--recopie')) {
 // ── --prouve : chaque mutation dans une COPIE de l'arbre doit rougir ─────────
 const MUTATIONS = [
   ['une plateforme ouverte à tous', 'api/_lib/plateformes-ouvertes.js', "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted']);", "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted', 'leboncoin']);"],
+  ['eBay ouvert à tous', 'api/_lib/plateformes-ouvertes.js', "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted']);", "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted', 'ebay']);"],
+  ['eBay : la connexion passe hors porte', 'api/ebay.js', "const EBAY_HORS_OFFRE = new Set(['status', ", "const EBAY_HORS_OFFRE = new Set(['status', 'authurl', "],
   ['pas su = propriétaire', 'api/_lib/plateformes-ouvertes.js', "  if (user && typeof user === 'object' && user.proprietaire === true) return PLATEFORMES_TOUTES_PO.slice();", "  if (!user || user.proprietaire !== false) return PLATEFORMES_TOUTES_PO.slice();"],
   ['VRM_OWNER_UID ignoré', 'api/_lib/plateformes-ouvertes.js', '  if (u && e && u === e) return true;', ''],
   ['serveur : plus de porte « bientôt »', 'api/_lib/offres-serveur.js', "  if (plateformePO(site) && !plateformeOuverte({ proprietaire: proprio }, site)) return", "  if (false) return"],
-  ['serveur : propriétaire enfermé quand la base se tait', 'api/_lib/offres-serveur.js', "  if ((!acc || typeof acc !== 'object') && proprio === true) acc = { proprietaire: true, obligatoire: false };", ''],
   ['eBay : porte retirée', 'api/ebay.js', "    if (!plateformeOuverte({ proprietaire: estProprietaireInstallation({ uid: owner, acces: accPf }) }, 'ebay')) {", '    if (false) {'],
-  ['abonnement : « ouvertes » oublie le propriétaire', 'api/compte.js', '    ouvertes: plateformesOuvertes({ proprietaire: estProprietaireInstallation({ uid: u.id, acces: acc }) }),', "    ouvertes: ['vinted', 'leboncoin', 'vestiaire', 'ebay'],"],
-  ['extension : repli muet ouvre Leboncoin', 'vinted-sync-extension/background.js', "    if (pf !== 'vinted' && !plateformeOuverte({ proprietaire: base ? base.proprietaire === true : undefined }, pf)) return", "    if (false) return"],
-  ['extension : copie de la règle retouchée', 'vinted-sync-extension/background.js', "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted']);", "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted', 'ebay']);"],
-  ['extension : tâche Leboncoin sans porte', 'vinted-sync-extension/background.js', "const TACHES_SITE_FERMABLES = Object.freeze({ lbc: 'leboncoin',", "const TACHES_SITE_FERMABLES = Object.freeze({ lbcx: 'leboncoin',"],
-  ['extension : Accueil montre tous les sites', 'vinted-sync-extension/background.js', '  const sitesO = sites.filter((x) => ouvertes.includes(x.site));', '  const sitesO = sites;'],
-  ['app : pas su = propriétaire', 'src/plateformesOuvertesApp.js', '  return a && typeof a === \'object\' && a.proprietaire === true ? true : (preuve ? true : undefined);', "  return true;"],
-  ['app : sites présents non filtrés', 'src/App.jsx', '    return filtrerOuvertes(s);', '    return s;'],
-  ['app : plus de redirection « Bientôt »', 'src/App.jsx', "    if(siteFermeTab(tab, platSub)){", "    if(false){"],
-  ['app : sélecteur non filtré', 'src/plateformes.js', '  for (const p of PLATEFORMES) if (voit(p.id) && ouverteIci(p.id)) out.push(', '  for (const p of PLATEFORMES) if (voit(p.id)) out.push('],
-  ['tarifs : Leboncoin « Oui » dans le tableau', 'src/tarifs/Tarifs.jsx', "    ['plateformes', 'bientot', 'bientot', 'bientot'],", "    ['plateformes', 'non', 'non', 'oui'],"],
-  ['accueil : promesse Leboncoin dans le titre', 'scripts/seo-pages-publiques.mjs', "const TITRE_ACCUEIL = 'VRM, l’outil des revendeurs Vinted';", "const TITRE_ACCUEIL = 'VRM, l’outil des revendeurs Vinted, Leboncoin et eBay';"],
-  ['Web Store : résumé Leboncoin', 'docs/web-store/fiche-fr.md', 'Relie tes comptes Vinted à VRM : annonces', 'Relie tes comptes Vinted, Leboncoin, eBay et Vestiaire à VRM : annonces'],
 ];
 if (process.argv.includes('--prouve')) {
   let attrapees = 0;
@@ -99,7 +88,38 @@ if (process.argv.includes('--prouve')) {
 const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
 
 (async () => {
-  // CONTROLES
+  // CONTROLES — (22 déc. soir, train eBay) le fichier était resté vide (« 0 contrôles verts ») : un audit qui ne peut pas
+  // échouer est pire qu'absent (§6). Le train eBay porte la RÈGLE et le SERVEUR ; la copie de l'extension, l'écran
+  // (src/plateformesOuvertesApp.js) et les pages publiques viendront avec leur train : leurs contrôles s'ajoutent alors.
+  const R = await imp('api/_lib/plateformes-ouvertes.js');
+  // ── R : la règle, exécutée ──
+  dit(JSON.stringify(R.plateformesOuvertes({ proprietaire: true })) === JSON.stringify(['vinted', 'leboncoin', 'vestiaire', 'ebay']), 'R1 le propriétaire voit les quatre plateformes');
+  for (const [nom, u] of [['client', { proprietaire: false }], ['pas su (undefined)', undefined], ['pas su (null)', null], ['proprietaire « true » en texte', { proprietaire: 'true' }], ['objet vide', {}]]) {
+    dit(JSON.stringify(R.plateformesOuvertes(u)) === JSON.stringify(['vinted']), `R2 ${nom} ⇒ Vinted seul`, JSON.stringify(R.plateformesOuvertes(u)));
+  }
+  dit(R.plateformeOuverte({ proprietaire: false }, 'ebay') === false && R.plateformeOuverte(undefined, 'EBAY') === false && R.plateformeOuverte({ proprietaire: true }, 'ebay') === true, 'R3 eBay fermé au client et au « pas su », ouvert au propriétaire');
+  dit(R.plateformeOuverte({ proprietaire: false }, 'kops') === true && R.plateformeOuverte({ proprietaire: false }, 'lbc') === false && R.plateformeOuverte({ proprietaire: false }, 'inconnu') === false, 'R4 Kops = Vinted ; « lbc » = Leboncoin fermé ; site inconnu jamais ouvert');
+  dit(JSON.stringify(R.PLATEFORMES_POUR_TOUS) === JSON.stringify(['vinted']), 'R5 l’interrupteur : Vinted seul pour tous', JSON.stringify(R.PLATEFORMES_POUR_TOUS));
+  const U = '11111111-2222-3333-4444-555555555555';
+  dit(R.estProprietaireInstallation({ uid: U, acces: undefined, env: U }) === true, 'R6 VRM_OWNER_UID prouve le propriétaire quand la base se tait');
+  dit(R.estProprietaireInstallation({ uid: U, acces: undefined, env: '' }) === undefined && R.estProprietaireInstallation({ uid: U, acces: { proprietaire: false }, env: '' }) === false, 'R7 base muette sans variable ⇒ pas su ; accès lu « non » ⇒ non');
+  // ── S : le serveur, exécuté puis lu ──
+  const prec = process.env.VRM_OWNER_UID; delete process.env.VRM_OWNER_UID;
+  let dec = null;
+  try { const O = await imp('api/_lib/offres-serveur.js'); dec = await O.decisionServeur(U, { proprietaire: false, obligatoire: true }, 'geste', 'ebay'); } catch (e) { dec = { erreur: String(e && e.message) }; }
+  if (prec !== undefined) process.env.VRM_OWNER_UID = prec;
+  dit(dec && dec.ok === false && dec.status === 403 && dec.raison === 'bientot', 'S1 decisionServeur : un client n’a aucun geste eBay (403 « bientot »), avant toute lecture', JSON.stringify(dec));
+  const eb = sansCommentaires(lire('api/ebay.js'));
+  const iHors = eb.indexOf('if (!EBAY_HORS_OFFRE.has(action)) {');
+  const iPorte = eb.indexOf("if (!plateformeOuverte({ proprietaire: estProprietaireInstallation({ uid: owner, acces: accPf }) }, 'ebay')) { res.status(403).json({ ok: false, reason: 'bientot'");
+  const iOffre = eb.indexOf("if (!plateformeDansOffre(pPf.plan, 'ebay'))");
+  dit(iHors > 0 && iPorte > iHors && (iOffre < 0 || iPorte < iOffre), 'S2 route eBay : la porte « bientot » est posée sur toute action hors ventes déjà faites, avant l’offre');
+  const hors = (/const EBAY_HORS_OFFRE = new Set\(\[([^\]]*)\]\)/.exec(eb) || [])[1] || '';
+  const ouvertsSansPorte = ['authurl', 'apptoken', 'connect', 'connecter', 'oauth', 'publier', 'publish', 'programmer', 'reviser', 'prix', 'offre', 'autoregler', 'etiqacheter'].filter((a) => new RegExp(`'${a}'`).test(hors));
+  dit(hors.length > 0 && ouvertsSansPorte.length === 0, 'S3 se connecter, publier, réviser, régler, acheter une étiquette ne sont PAS hors de la porte', ouvertsSansPorte.join(','));
+  const iAuth = eb.indexOf("if (action === 'authurl') {");
+  dit(iAuth > iPorte && iPorte > 0, 'S5 l’adresse de connexion eBay (authurl) n’est donnée qu’APRÈS la porte « bientot »');
+  dit(/import \{[^}]*plateformeOuverte[^}]*\} from '\.\/_lib\/plateformes-ouvertes\.js'/.test(eb), 'S4 la route eBay importe la règle unique (aucune copie)');
   console.log(`\n${ko ? '❌' : '✅'} audit-vinted-seul : ${ok} contrôles verts, ${ko} rouges`);
   process.exit(ko ? 1 : 0);
 })();
