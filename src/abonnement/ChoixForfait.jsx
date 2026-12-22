@@ -182,13 +182,13 @@ export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl
     return () => { clearTimeout(t); p.removeEventListener('scroll', surDefil); };
   }, [choix, onChoix]);
   const tuile = (cle) => {
-    const choisie = choix === cle; const px = prixDe(cle);
+    const choisie = choix === cle;
+    // (21 déc. nuit) Le nom et la diode seulement : le prix est dit UNE fois, sur la carte (« un nombre jamais deux fois »).
     return (
       <button key={cle} type="button" role="radio" aria-checked={choisie} className="vf-tuile" data-tuile={cle} data-choisie={choisie ? '' : undefined} data-actuelle={actuelle === cle ? '' : undefined} onClick={() => onChoix && onChoix(cle)}
         aria-label={tr('plans20.choisirOffre', { nom: tr(cleNomOffre(cle)) })}>
         <span className="vf-diode" aria-hidden="true"/>
         <span className="vf-tuile-nom">{tr(cleNomOffre(cle))}</span>
-        <span className="vf-tuile-prix"><b>{px.texte}</b><span>{px.par}</span></span>
       </button>
     );
   };

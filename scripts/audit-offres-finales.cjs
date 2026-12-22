@@ -338,7 +338,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   let PO = {};
   try { PO = await imp('src/abonnement/plateformeOffre.js'); } catch (e) { dit(false, 'P4 plateformeOffre se charge', e.message); }
   if (PO.siteFermeIci) dit(PO.siteFermeIci('leboncoin', { ok: true, plan: 'extension' }) === true && PO.siteFermeIci('vinted', { ok: true, plan: 'gratuit' }) === false && PO.siteFermeIci('ebay', { ok: true, plan: 'pro' }) === false
-    && PO.siteFermeIci('vestiaire', null) === false && PO.siteFermeIci('vestiaire', { ok: true, plan: 'gratuit', proprietaire: true }) === false && PO.fonctionFermeeIci('kops', { ok: true, plan: 'extension' }) === true && PO.fonctionFermeeIci('kops', { ok: true, plan: 'pro' }) === false,
+    && PO.siteFermeIci('vestiaire', null) === false && PO.siteFermeIci('vestiaire', { ok: true, plan: null, obligatoire: true }) === false && PO.siteFermeIci('vestiaire', { ok: true, plan: 'gratuit', proprietaire: true }) === false && PO.fonctionFermeeIci('kops', { ok: true, plan: 'extension' }) === true && PO.fonctionFermeeIci('kops', { ok: true, plan: 'pro' }) === false,
     'P4 à l’écran : un site ou Kops fermé seulement quand l’offre LUE l’exclut (« pas su » ne ferme rien, le propriétaire jamais)');
   // ── M : l'écran des offres « encore mieux » (21 déc. nuit) ──────────────────────────────────────────────────────────
   const cfx = sansCommentaires(lire('src/abonnement/ChoixForfait.jsx'));

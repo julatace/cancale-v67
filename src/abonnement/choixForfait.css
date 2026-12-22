@@ -252,3 +252,6 @@
 }
 /* La page d'accueil et /tarifs : les coches vert d'eau (elles prenaient l'accent de la page, blanc). */
 [data-offres-vtools] :is(.vt-inclus, .av-inclus) svg, [data-offres-vtools] :is(.vt-inclus, .av-inclus) svg path { stroke: #2DD4BF !important; }
+
+/* (21 déc. nuit) Tuiles : le nom et la diode seulement (le prix est sur la carte), centrées. */
+[data-offres-vtools] .vf-tuile { min-height: 48px; justify-content: center; }
