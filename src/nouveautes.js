@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., parrainage-julien) Julien : « à la création du compte, il faut mettre un code de parrainage » ; plus d'IBAN,
+  // « Retirer mes gains » dès 50 € ; « Payé » jamais deux fois (docs : historique-compta-urssaf-abonnement.md).
+  { id: 'parrainage-code-retrait', date: '2026-12-22', titre: 'Parrainage : code à l’inscription, gains retirés', phrase: 'Dès 50 €, « Retirer mes gains » : on te contacte.', tab: 'parrainage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-parrainage-choix]' },
   // (21 déc., scanner-introuvable) Julien (iPhone) : « Filigrane lu, article introuvable · Code k604622 » — l'article republié à la
   // main, sans N° ou retiré est trouvé ; la lecture se voit (photo balayée, « Photo 2 sur 3 »).
   { id: 'scanner-trouve-tout', date: '2026-12-21', titre: 'Scanner : chaque article filigrané retrouvé', phrase: 'Même republié à la main, sans N° ou retiré.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fgs-menu]' },

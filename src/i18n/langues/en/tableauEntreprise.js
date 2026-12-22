@@ -172,4 +172,9 @@ export default {
   "adm.geste.remise-en-stock": "Back in stock",
   "adm.geste.republier": "Relist",
   "adm.geste.suivre": "Track",
+  "adm.parrains.titre": "Owed to referrers",
+  "adm.parrains.aVerser": "to pay · {n} ready (from {seuil})",
+  "adm.parrains.du": "{m} owed in total · {n} referrers",
+  "adm.parrains.voir": "See referrers",
+  "adm.parrains.masquer": "Hide",
 };

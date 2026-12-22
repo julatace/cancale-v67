@@ -8,7 +8,7 @@
 //  Trois états partout : `undefined` lecture (squelette) · `null` pas su (« — » + raison) · lu.
 //  Sections : héros (gagné au total, ce mois, 12 mois en barres) · partager (lien, Partager,
 //  WhatsApp / Messages / Copier / QR, « Offert par … ») · comment ça marche · tes gains
-//  (4 tuiles, historique par mois) · mon choix (crédit / virement, IBAN masqué) · tes
+//  (4 tuiles, historique par mois) · mon choix (crédit / virement ; 22 déc. : plus d'IBAN) · tes
 //  filleuls · côté filleul (« Offert par … : −10 % … ») · côté Julien (« Parrains à verser »).
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
@@ -92,30 +92,23 @@ function FeuilleNom({ ouverte, nom, onFermer, onFait }) {
   );
 }
 
-// ── L'IBAN (feuille) : saisi ici, jamais relu en clair ───────────────────────
-function FeuilleIban({ ouverte, onFermer, onFait }) {
-  const [iban, setIban] = React.useState('');
-  const [titulaire, setTitulaire] = React.useState('');
-  const [msg, setMsg] = React.useState('');
-  React.useEffect(() => { if (ouverte) { setIban(''); setTitulaire(''); setMsg(''); } }, [ouverte]);
-  const envoyer = async () => {
-    const j = await poster({ action: 'iban', iban, titulaire });
-    if (j && j.ok) { onFait(j.iban); toast(tr('parrain.iban.fait')); onFermer(); }
-    else setMsg(j && j.raison === 'iban' ? tr('parrain.iban.faux') : j && j.raison === 'titulaire' ? tr('parrain.iban.titulaireFaux') : tr('parrain.erreur.ecriture'));
-  };
+// ── (22 déc., Julien : « je demanderai à la personne de me contacter et on échangera ») ──
+// Plus d'IBAN : en virement, dès le seuil, « Retirer mes gains » ⇒ « Demande envoyée ». La
+// demande EST l'état « à verser » (déjà calculé, déjà dans la liste de Julien) : rien d'écrit.
+// Le navigateur se souvient seulement d'avoir dit la phrase pour CE montant (confort local).
+const CLE_RETRAIT = 'vrm_parrain_retrait';
+const lireRetrait = () => { try { return Number(localStorage.getItem(CLE_RETRAIT)) || 0; } catch (_) { return 0; } };
+const poserRetrait = (c) => { try { localStorage.setItem(CLE_RETRAIT, String(c)); } catch (_) {} };
+function RetirerGains({ centimes }) {
+  const [demande, setDemande] = React.useState(() => lireRetrait() === centimes && centimes > 0);
+  if (demande) return <p className="vrm-pr-phrase" role="status" data-parrainage-retrait="demande">{tr('parrain.retrait.envoye')}</p>;
   return (
-    <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('parrain.iban.titre')} attrs={{ 'data-parrainage-iban-form': '' }}
-      pied={<Bouton variante="plein" indisponible={!iban.trim() || !titulaire.trim()} onClick={envoyer} attrs={{ 'data-parrainage-iban-enregistrer': '' }}>{tr('parrain.iban.enregistrer')}</Bouton>}>
-      <label className="vrm-pr-champ"><span>{tr('parrain.iban.champ')}</span>
-        <input className="vrm-pr-saisie vrm-pr-iban" value={iban} maxLength={42} autoComplete="off" autoCapitalize="characters" spellCheck={false} inputMode="text"
-          onChange={(e) => { setIban(e.target.value.toUpperCase()); setMsg(''); }} placeholder="FR76 …"/></label>
-      <label className="vrm-pr-champ"><span>{tr('parrain.iban.titulaire')}</span>
-        <input className="vrm-pr-saisie" value={titulaire} maxLength={70} autoComplete="name" onChange={(e) => { setTitulaire(e.target.value); setMsg(''); }}/></label>
-      <p className="vrm-pr-aide">{tr('parrain.iban.aide')}</p>
-      {msg ? <p role="alert" className="vrm-pr-alerte" data-parrainage-iban-refus="">{msg}</p> : null}
-    </Feuille>
+    <div className="vrm-pr-retrait" data-parrainage-retrait="bouton">
+      <Bouton variante="teinte" large icone={<Icon name="euro" size={18}/>} onClick={() => { poserRetrait(centimes); setDemande(true); }} attrs={{ 'data-parrainage-retirer': '' }}>{tr('parrain.retrait.bouton')}</Bouton>
+    </div>
   );
 }
+
 
 // ── TOUS LES FILLEULS (25 nov., Julien : « voir TOUS ses filleuls et tous les paiements possibles ») ──
 // Une ligne par filleul : « Filleul 3 » (ou le prénom QU'IL a choisi de montrer), son état, le gagné,
@@ -198,10 +191,15 @@ function MontrerPrenom({ montrer, onChange }) {
 }
 
 // ── CÔTÉ JULIEN : « Parrains à verser » ─────────────────────────────────────
-export function ParrainsAVerser({ fetcher = fetch }) {
+// (22 déc., Julien : « pour éviter que je fasse 2 fois le même virement ») Chaque parrain porte
+// la RÉFÉRENCE du virement à copier ; « Payé » se grise pendant l'envoi et après le succès ; un
+// versement du même montant il y a moins de 30 jours fait demander ; le serveur refuse (409) tout
+// montant au-delà du reste dû (2e clic, autre appareil). Plus d'IBAN : Julien contacte le parrain.
+export function ParrainsAVerser({ fetcher = fetch, onChange = null }) {
   useLangue();
   const [l, setL] = React.useState(undefined);
   const [confirme, setConfirme] = React.useState('');
+  const [envoi, setEnvoi] = React.useState({});   // parrain → 'envoi' · 'fait'
   const [detail, setDetail] = React.useState(null);   // { parrain, vue } · { parrain, vue: undefined } en lecture · null
   const [filleul, setFilleul] = React.useState(null);
   const ouvrirParrain = async (x) => {
@@ -220,13 +218,25 @@ export function ParrainsAVerser({ fetcher = fetch }) {
     } catch (_) { setL(null); }
   }, [fetcher]);
   React.useEffect(() => { lire(); }, [lire]);
+  const copierRef = async (ref) => {
+    try { await navigator.clipboard.writeText(ref); toast(tr('parrain.admin.refCopiee')); } catch (_) { toast(tr('parrain.partager.copieImpossible')); }
+  };
   const verse = async (p) => {
+    if (envoi[p.parrain]) return;
+    if (p.recentMemeMontant && typeof window !== 'undefined' && !window.confirm(tr('parrain.admin.recent', { m: eur(p.centimes), date: jour(p.recentMemeMontant) }))) { setConfirme(''); return; }
+    setEnvoi((x) => ({ ...x, [p.parrain]: 'envoi' }));
     const d = new Date(); const le = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    let fait = false;
     try {
       const r = await fetch('/api/compte?mode=partenaires', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: 'verse-parrain', parrain: p.parrain, centimes: p.centimes, le }) });
       const j = await r.json().catch(() => null);
-      if (j && j.ok) { toast(tr('parrain.admin.fait')); setConfirme(''); lire(); } else toast(tr('parrain.erreur.ecriture'));
+      if (j && j.ok) { fait = true; toast(tr('parrain.admin.fait')); }
+      else if (j && (j.raison === 'deja-verse' || j.raison === 'depasse')) { toast(tr('parrain.admin.refus.' + (j.raison === 'deja-verse' ? 'dejaVerse' : 'depasse'))); }
+      else toast(tr('parrain.erreur.ecriture'));
     } catch (_) { toast(tr('parrain.erreur.ecriture')); }
+    setConfirme('');
+    setEnvoi((x) => { const y = { ...x }; if (fait) y[p.parrain] = 'fait'; else delete y[p.parrain]; return y; });
+    lire(); if (onChange) onChange();
   };
   if (l === undefined) return <SqCarte h={120}>{[0, 1].map((i) => <div key={i} className="vrm-pr-sq-ligne"><SqBarre l={40} h={40} r={20}/><SqBarre l="55%" h={14}/></div>)}</SqCarte>;
   if (l === null) return <Groupe titre={tr('parrain.admin.titre')} attrs={{ 'data-parrains-verser': 'pas-su' }}><Rangee titre={tr('parrain.erreur.phrase')} sousTitre={tr('parrain.erreur.detail')} valeur="—"/></Groupe>;
@@ -240,8 +250,17 @@ export function ParrainsAVerser({ fetcher = fetch }) {
             <Rangee icone={<Icon name="euro" size={22}/>} titre={p.nom || p.email || '—'} sousLignes={2}
               sousTitre={[p.email && p.nom ? p.email : '', p.depuis ? tr('parrain.admin.depuis', { date: jour(p.depuis) }) : '', p.pret ? '' : tr('parrain.admin.sousSeuil', { seuil: eur(l.seuilCentimes) })].filter(Boolean).join(' · ')}
               valeur={eur(p.centimes)} valeurForte/>
-            <div className="vrm-pr-admin-iban">{p.iban ? <><code data-parrain-iban={p.iban}>{String(p.iban).replace(/(.{4})(?=.)/g, '$1 ')}</code>{p.titulaire ? <span> · {p.titulaire}</span> : null}</> : <span>{tr('parrain.admin.ibanManque')}</span>}</div>
-            {p.pret ? (confirme === p.parrain
+            {p.pret && p.reference ? (
+              <div className="vrm-pr-admin-ref">
+                <span>{tr('parrain.admin.ref')}</span>
+                <code data-parrain-reference={p.reference}>{p.reference}</code>
+                <Bouton variante="texte" icone={<Icon name="copy" size={16}/>} onClick={() => copierRef(p.reference)} attrs={{ 'data-parrain-reference-copier': '' }}>{tr('parrain.partager.copier')}</Bouton>
+              </div>
+            ) : null}
+            {p.pret && p.recentMemeMontant ? <p className="vrm-pr-admin-recent" data-parrain-recent={p.recentMemeMontant}>{tr('parrain.admin.recentLigne', { date: jour(p.recentMemeMontant) })}</p> : null}
+            {p.pret ? (envoi[p.parrain]
+              ? <Bouton variante="teinte" large indisponible chargement={envoi[p.parrain] === 'envoi'} icone={<Icon name="check" size={18}/>} attrs={{ 'data-parrain-verse': envoi[p.parrain] }}>{tr(envoi[p.parrain] === 'fait' ? 'parrain.admin.fait' : 'parrain.admin.envoi')}</Bouton>
+              : confirme === p.parrain
               ? <Bouton variante="teinte" large onClick={() => verse(p)} attrs={{ 'data-parrain-verse-confirmer': '' }}>{tr('parrain.admin.confirmer', { m: eur(p.centimes) })}</Bouton>
               : <Bouton variante="teinte" large icone={<Icon name="check" size={18}/>} onClick={() => setConfirme(p.parrain)} attrs={{ 'data-parrain-verse': '' }}>{tr('parrain.admin.verse')}</Bouton>) : null}
           </div>
@@ -437,9 +456,9 @@ export default function EcranParrainage({ fetcher = fetch }) {
               <Groupe>
                 <Rangee titre={tr('parrain.choix.pret')} valeur={eur(c.aVerserCentimes)} valeurForte={c.virementPret} attrs={{ 'data-parrainage-pret': c.virementPret ? '1' : '0' }}/>
                 <Rangee titre={tr('parrain.choix.seuil')} valeur={eur(regle.seuilCentimes)}/>
-                <Rangee titre={tr('parrain.choix.iban')} valeur={g.iban || tr('parrain.choix.ibanVide')} fin="chevron" onClick={() => setFeuille('iban')} attrs={{ 'data-parrainage-iban': g.iban || '' }}/>
               </Groupe>
             ) : null}
+            {mode === 'virement' && c && c.virementPret ? <RetirerGains centimes={c.aVerserCentimes}/> : null}
           </section>
         ) : null}
 
@@ -477,7 +496,6 @@ export default function EcranParrainage({ fetcher = fetch }) {
       </Feuille>
       <FeuilleNom ouverte={feuille === 'nom'} nom={p.nom} onFermer={() => setFeuille('')} onFait={(nom) => setP((x) => ({ ...x, nom }))}/>
       <FeuilleFilleul filleul={detailFilleul} onFermer={() => setDetailFilleul(null)}/>
-      <FeuilleIban ouverte={feuille === 'iban'} onFermer={() => setFeuille('')} onFait={(iban) => setP((x) => ({ ...x, gains: { ...x.gains, iban } }))}/>
     </Page>
   );
 }

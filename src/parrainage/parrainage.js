@@ -15,7 +15,7 @@
 // Trois états partout : `undefined` en cours · `null` pas su · la valeur lue.
 // ════════════════════════════════════════════════════════════════════════════
 
-import { lienParrainage } from '../abonnement/etatAbonnement.js';
+import { lienParrainage, CODE_PARRAIN_RE } from '../abonnement/etatAbonnement.js';
 
 export const PHRASE_PARRAINAGE = 'Parraine un vendeur : −10 % pour lui, 20 % chaque mois pour toi';
 export const TEXTE_PARTAGE = 'Je t’offre −10 % sur ton 1er mois de VRM et une semaine offerte. Inscris-toi avec mon lien.';
@@ -84,6 +84,18 @@ export async function lireApercuParrain(code, fetcher = (typeof fetch === 'funct
     const j = await r.json();
     return j && j.ok ? { ouvert: j.ouvert === true, connu: j.connu === true, nom: offertPar(j.nom) || null } : null;
   } catch (_) { return null; }
+}
+
+// (22 déc.) Le code tapé à l'inscription : majuscules, sans espace ni tiret, 8 signes au plus.
+export const codeParrainSaisi = (brut) => String(brut == null ? '' : brut).toUpperCase().replace(/[\s-]/g, '').slice(0, 8);
+// Son état : '' rien · 'court' pas fini · 'verif' en cours · 'ok' · 'inconnu' · 'ferme' · 'pasSu' (le serveur tranchera).
+export function etatCodeSaisi(code, apercu) {
+  if (!code) return '';
+  if (!CODE_PARRAIN_RE.test(code)) return code.length >= 8 ? 'inconnu' : 'court';
+  if (apercu === undefined) return 'verif';
+  if (apercu === null) return 'pasSu';
+  if (!apercu.ouvert) return 'ferme';
+  return apercu.connu ? 'ok' : 'inconnu';
 }
 
 // ── ALLER AU PARRAINAGE (menu « Plus », `?tab=parrainage`) ───────────────────

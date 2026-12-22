@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'parrainage-code-retrait': {
+    en: ['Referrals: code at sign-up, earnings withdrawn', 'From €50, “Withdraw my earnings”: we contact you.'],
+    es: ['Padrinazgo: código al registrarse, ganancias retiradas', 'Desde 50 €, «Retirar mis ganancias»: te contactamos.'],
+    it: ['Inviti: codice all’iscrizione, guadagni ritirati', 'Da 50 €, «Ritira i miei guadagni»: ti contattiamo.'],
+    de: ['Empfehlungen: Code bei Anmeldung, Einnahmen abheben', 'Ab 50 €: „Meine Einnahmen abheben“, wir melden uns.'],
+  },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
     es: ['Tu empresa: se pide una sola vez', '«No, gracias» basta; todo sigue en Facturas.'],
