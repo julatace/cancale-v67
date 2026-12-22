@@ -1,0 +1,254 @@
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// LA CATÉGORIE PROPOSÉE, SUR CHAQUE SITE, JUSQU'À LA FEUILLE (22 déc., ia-categories — Julien : « c'est bien d'utiliser l'IA
+// gratuite de Google, c'est elle qui doit aussi faire toutes les catégories »).
+//
+// Pour Vinted, Leboncoin, Vestiaire et eBay : à partir du titre et de la description (et de la photo si l'entrée image existe
+// ICI), une PROPOSITION de catégorie complète (catégorie › sous-catégorie › … › feuille) DANS l'arbre RÉEL du site
+// (src/publier/arbres.js), puis la marque, la taille et l'état dans les valeurs que CE site sert pour CETTE catégorie.
+//
+//   · L'IA DU NAVIGATEUR (src/iaNavigateur.js, Gemini Nano sur l'appareil — §2.9 : aucun serveur, aucune clé) : descente cran par
+//     cran ; à chaque cran, une réponse CONTRAINTE (`responseConstraint`, enum des enfants + « aucune »), REVÉRIFIÉE ici (un
+//     libellé hors liste ⇒ rien). On s'arrête à une FEUILLE ; « aucune », une panne ⇒ pas d'IA, on passe aux règles.
+//   · SANS IA (iPhone, Safari, Firefox, modèle absent ou en panne) : les RÈGLES par mots-clés (`proposerParRegles`) — les mots du
+//     titre et de la description retrouvés dans le NOM de la feuille (et ses parents) ; au plus 3 candidates à égalité ; un mot
+//     de genre (homme, femme, enfant…) départage ; rien de lisible ⇒ rien (mieux vaut un blanc qu'une catégorie fausse).
+//   · TOUJOURS une proposition : l'écran la montre « Proposé », il la valide d'un toucher. Rien n'est posé en silence, SON choix
+//     n'est jamais remplacé, le prix n'est jamais demandé.
+// Module PUR : l'API du modèle est passée (`api`) ; scripts/audit-categorie-proposee.cjs l'EXÉCUTE (faux modèle, vrais arbres
+// de forme réelle construits par arbres.js).
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+import { feuillesArbre, choixFeuille, normArbre, valeurChamp } from './arbres.js';
+
+export const AUCUNE = 'aucune';
+export const ENUM_MAX = 200;
+export const PROF_MAX = 12;
+export const CANDIDATES_MAX = 3;
+const NOMS_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
+const court = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+
+// ── LES MOTS ──────────────────────────────────────────────────────────────────────────────────────────────────────
+// Des mots qui ne disent rien de la catégorie (ils sont partout, ou décrivent l'état, la taille, le prix).
+const VIDES = new Set(['les', 'des', 'une', 'pour', 'avec', 'sans', 'par', 'sur', 'dans', 'aux', 'est', 'son', 'ses', 'mes', 'tes', 'nos', 'vos',
+  'leur', 'cette', 'ces', 'très', 'tres', 'bon', 'bonne', 'bien', 'etat', 'neuf', 'neuve', 'neufs', 'neuves', 'porte', 'portee', 'portes', 'portees',
+  'jamais', 'peu', 'excellent', 'parfait', 'taille', 'pointure', 'couleur', 'prix', 'envoi', 'rapide', 'vend', 'vends', 'vente', 'lot', 'vintage',
+  'original', 'originale', 'authentique', 'the', 'and', 'for', 'with', 'autre', 'autres', 'divers', 'diverse']);
+// Synonymes : le mot lu ⇒ des mots qu'un site emploie pour la même chose (jamais une catégorie voisine : la même chose).
+const SYNONYMES = {
+  sneaker: ['basket'], basket: ['sneaker'], tennis: ['basket'], running: ['basket', 'course'],
+  teeshirt: ['tshirt'], tee: ['tshirt'], tshirt: ['teeshirt'],
+  sweatshirt: ['sweat'], hoodie: ['sweat', 'capuche'], jogging: ['survetement', 'pantalon'],
+  jean: ['jeans'], jeans: ['jean'], doudoune: ['manteau', 'veste'], blouson: ['veste'], parka: ['manteau'],
+  sac: ['sacoche'], sacoche: ['sac'], montre: ['montres'], lunette: ['lunettes'],
+  iphone: ['telephone', 'smartphone', 'portable'], smartphone: ['telephone', 'portable'],
+};
+// Le genre : un mot lu ⇒ les mots qu'un arbre emploie pour ce rayon.
+const GENRES = [
+  [/^(homme|hommes|men|mens|masculin)$/, ['homme']],
+  [/^(femme|femmes|women|womens|feminin|dame|dames)$/, ['femme']],
+  [/^(enfant|enfants|kid|kids|junior|bebe|fille|filles|garcon|garcons)$/, ['enfant', 'fille', 'garcon', 'bebe']],
+];
+// Un mot ramené à sa forme courte : casse, accents, pluriel (s, x) ; « t-shirt » = « tshirt ».
+export function racine(m) {
+  let w = normArbre(m).replace(/[^a-z0-9]/g, '');
+  if (w.length > 4 && /(s|x)$/.test(w)) w = w.slice(0, -1);
+  return w;
+}
+export function motsDe(texte) {
+  const brut = normArbre(texte).replace(/\bt[\s-]?shirts?\b/g, 'tshirt').replace(/\btee[\s-]?shirts?\b/g, 'teeshirt').split(/[^a-z0-9]+/);
+  const out = [];
+  for (const b of brut) { const w = racine(b); if (w.length >= 3 && !VIDES.has(w) && !VIDES.has(b) && !/^\d+$/.test(w) && !out.includes(w)) out.push(w); }
+  return out;
+}
+const genreDe = (mots) => { for (const m of mots) for (const [re, g] of GENRES) if (re.test(m) || re.test(m + 's')) return g; return null; };
+const avecSynonymes = (mots) => { const s = new Set(mots); for (const m of mots) for (const x of (SYNONYMES[m] || [])) s.add(racine(x)); return s; };
+
+// ── SANS IA : LES RÈGLES ──────────────────────────────────────────────────────────────────────────────────────────
+// Rend [{ id, ids, noms, score }] (au plus 3, la meilleure d'abord) — [] si aucun mot du texte n'est dans le NOM d'une feuille.
+// Une feuille compte si un mot lu est dans SON nom (×3) ; ses parents ajoutent ×1 ; le genre lu départage (+2, et −2 si la
+// feuille est dans un AUTRE rayon de genre). Les « Autres … » passent après une feuille nommée.
+export function proposerParRegles(arbre, texte, { max = CANDIDATES_MAX } = {}) {
+  const mots = motsDe(texte);
+  if (!arbre || !mots.length) return [];
+  const lus = avecSynonymes(mots);
+  const genre = genreDe(mots);
+  const notes = [];
+  for (const f of feuillesArbre(arbre)) {
+    const nomFeuille = motsDe(f.noms[f.noms.length - 1]);
+    const dansFeuille = nomFeuille.filter((w) => lus.has(w)).length;
+    if (!dansFeuille) continue;
+    const parents = new Set(f.noms.slice(0, -1).flatMap(motsDe));
+    let score = dansFeuille * 3 + [...parents].filter((w) => lus.has(w)).length;
+    if (genre) {
+      const tous = new Set([...parents, ...nomFeuille]);
+      const rayons = GENRES.map(([, g]) => g).filter((g) => g.some((x) => tous.has(x)));
+      if (rayons.some((g) => g === genre)) score += 2; else if (rayons.length) score -= 2;
+    }
+    if (/^autre/.test(normArbre(f.noms[f.noms.length - 1]))) score -= 1;
+    notes.push({ id: f.id, ids: f.ids, noms: f.noms, score });
+  }
+  if (!notes.length) return [];
+  notes.sort((a, b) => b.score - a.score || a.noms.length - b.noms.length);
+  const meilleur = notes[0].score;
+  if (meilleur <= 0) return [];
+  // Seules les feuilles AU NIVEAU de la meilleure (à égalité) : une moins bonne n'est jamais proposée à côté.
+  return notes.filter((n) => n.score === meilleur).slice(0, Math.max(1, max));
+}
+
+// ── AVEC L'IA DU NAVIGATEUR ───────────────────────────────────────────────────────────────────────────────────────
+function libellesUniques(l) {
+  const vus = new Map(); const out = [];
+  for (const t of l) { const b = court(t, 80) || '?'; const k = normArbre(b); const n = (vus.get(k) || 0) + 1; vus.set(k, n); out.push(n > 1 ? `${b} (${n})` : b); }
+  return out;
+}
+function lireJson(s) {
+  const t = String(s == null ? '' : s); const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b <= a) return null; try { const o = JSON.parse(t.slice(a, b + 1)); return o && typeof o === 'object' ? o : null; } catch (_) { return null; }
+}
+// UNE question à choix CONTRAINT : l'index choisi, ou -1 (aucune, hors liste, panne). Jamais un index hors liste.
+export async function choisirUn(session, question, options, { images = null, signal } = {}) {
+  const lib = libellesUniques(options || []);
+  if (!session || typeof session.prompt !== 'function' || !lib.length || lib.length > ENUM_MAX) return -1;
+  const valeurs = [...lib, AUCUNE];
+  const schema = { type: 'object', properties: { choix: { type: 'string', enum: valeurs } }, required: ['choix'] };
+  const texte = question + '\nValeurs possibles : ' + valeurs.map((x) => '"' + x + '"').join(', ') + '.';
+  const entree = images && images.length ? [{ role: 'user', content: [{ type: 'text', value: texte }, ...images.slice(0, 3).map((b) => ({ type: 'image', value: b }))] }] : texte;
+  let sortie;
+  try { sortie = await session.prompt(entree, { responseConstraint: schema, ...(signal ? { signal } : {}) }); } catch (_) { return -1; }
+  const o = lireJson(sortie);
+  if (!o || typeof o.choix !== 'string') return -1;
+  return lib.indexOf(o.choix);              // EXACT : un modèle qui ignore la contrainte ne fait rien passer
+}
+export const consigne = (site) => 'Tu aides un vendeur à publier un article d’occasion sur ' + (NOMS_SITE[site] || 'un site de vente')
+  + '. Tu choisis UNIQUEMENT parmi les valeurs proposées, mot pour mot. Si aucune ne convient avec certitude, réponds "' + AUCUNE + '".';
+export function resumeArticle(article) {
+  const a = article || {};
+  const parts = [['Titre', court(a.titre, 160)], ['Marque', court(a.marque, 60)], ['Modèle', court(a.modele, 80)], ['Description', court(a.description, 400)]]
+    .filter(([, x]) => x).map(([k, x]) => k + ' : ' + x);
+  return parts.length ? 'Article — ' + parts.join(' · ') + '.' : '';
+}
+// La descente dans l'arbre : { id, ids, noms } (une FEUILLE) ou null.
+export async function descendreArbre(session, arbre, site, resume, { images = null, signal } = {}) {
+  if (!arbre || !Array.isArray(arbre.racines) || !arbre.racines.length) return null;
+  let l = arbre.racines; const noms = [];
+  for (let prof = 0; prof < PROF_MAX; prof++) {
+    const choix = l.filter((nd) => nd && (nd.e || !nd.vide));
+    const q = resume + '\n' + (prof ? 'Dans « ' + noms.join(' > ') + ' », quelle sous-catégorie de ' + (NOMS_SITE[site] || '') + ' ?' : 'Quelle catégorie de ' + (NOMS_SITE[site] || '') + ' ?');
+    const i = await choisirUn(session, q, choix.map((nd) => nd.t), { images: prof === 0 ? images : null, signal });
+    if (i < 0) return null;
+    const nd = choix[i]; noms.push(nd.t);
+    if (!nd.e) return nd.id;
+    l = nd.e;
+  }
+  return null;
+}
+async function ouvrir(api, site, avecImage) {
+  if (!api || typeof api.create !== 'function') return null;
+  try { return await api.create({ initialPrompts: [{ role: 'system', content: consigne(site) }], ...(avecImage ? { expectedInputs: [{ type: 'text' }, { type: 'image' }] } : {}) }); }
+  catch (_) { return null; }
+}
+const fermer = (s) => { try { if (s && typeof s.destroy === 'function') s.destroy(); } catch (_) {} };
+
+// ── LA PROPOSITION DE CATÉGORIE ───────────────────────────────────────────────────────────────────────────────────
+// Rend { par: 'ia'|'regles', candidates: [choix] } — `choix` : la forme de src/publier/arbres.js `choixFeuille` (id, ids, noms, at).
+// `api` : l'API du modèle, SEULEMENT si elle est prête ici (sinon null ⇒ règles) ; `images` : [Blob], lues si `image`.
+export async function proposerCategorie({ site, arbre, at = '', article = {}, api = null, image = false, images = [], delaiMs = 40000 } = {}) {
+  const vide = { par: '', candidates: [] };
+  if (!arbre) return vide;
+  const texte = [article.titre, article.marque, article.modele, article.description].filter(Boolean).join(' ');
+  const resume = resumeArticle(article);
+  if (api && (resume || (image && images.length))) {
+    const avecImage = !!(image && images && images.length);
+    const session = await ouvrir(api, site, avecImage);
+    if (session) {
+      const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const minuteur = ctl && delaiMs > 0 ? setTimeout(() => { try { ctl.abort(); } catch (_) {} }, delaiMs) : null;
+      try {
+        const id = await descendreArbre(session, arbre, site, resume || 'Article : voir la photo.', { images: avecImage ? images : null, signal: ctl ? ctl.signal : undefined });
+        const c = id ? choixFeuille(arbre, id, at) : null;     // revérifié : une FEUILLE de CET arbre, sinon rien
+        if (c) return { par: 'ia', candidates: [c] };
+      } finally { if (minuteur) clearTimeout(minuteur); fermer(session); }
+    }
+  }
+  const r = proposerParRegles(arbre, texte).map((x) => choixFeuille(arbre, x.id, at)).filter(Boolean);
+  return r.length ? { par: 'regles', candidates: r } : vide;
+}
+
+// ── MARQUE, TAILLE, ÉTAT DANS LES VALEURS DU SITE ─────────────────────────────────────────────────────────────────
+// Quel champ du site dit quoi (par SON libellé, comme l'agent) : marque · taille · etat.
+export function roleChamp(c) {
+  const n = normArbre(c && (c.nom || c.cle));
+  if (/^(marque|brand)\b/.test(n)) return 'marque';
+  if (/^(taille|pointure|size|us shoe size|eu shoe size|shoe size)\b/.test(n) || /pointure/.test(n)) return 'taille';
+  if (/^(etat|condition)\b/.test(n)) return 'etat';
+  return '';
+}
+// Les mots d'état de VRM (src/depot/regles.js ETATS_DEPOT, et ce qu'on écrit) ⇒ ce qu'un site écrit pour la même chose.
+const ETATS = [
+  [/neuf avec (etiquette|emballage)|neuf etiquete|jamais porte|new with (tags|box)/, ['neuf avec etiquette', 'etat neuf', 'neuf', 'new with tags', 'new with box', 'new']],
+  [/neuf sans (etiquette|emballage)|new without/, ['neuf sans etiquette', 'tres bon etat', 'new without tags', 'new without box']],
+  [/tres bon etat|excellent etat|comme neuf|very good|like new/, ['tres bon etat', 'very good', 'pre-owned', 'occasion']],
+  [/\bbon etat\b|good condition|\bgood\b/, ['bon etat', 'good', 'pre-owned', 'occasion']],
+  [/satisfaisant|etat correct|\buse(e|es|s)?\b|\bfair\b/, ['etat satisfaisant', 'satisfaisant', 'fair', 'pre-owned', 'occasion']],
+];
+function etatDans(champ, texte) {
+  const t = normArbre(texte);
+  if (!t) return '';
+  for (const [re, cibles] of ETATS) {
+    if (!re.test(t)) continue;
+    for (const c of cibles) { const v = (champ.valeurs || []).find((x) => normArbre(x) === c); if (v) return v; }
+    return '';                                   // l'état lu n'a pas d'équivalent EXACT dans la liste : rien
+  }
+  return '';
+}
+function tailleDans(champ, taille, texte) {
+  const nombres = [];
+  const lire = (s) => { for (const m of String(s || '').replace(',', '.').matchAll(/(?:^|[^\d.])(\d{2}(?:\.5)?)(?![\d])/g)) { const n = Number(m[1]); if (n >= 15 && n <= 55 && !nombres.includes(m[1])) nombres.push(m[1]); } };
+  lire(taille);
+  if (!nombres.length) { const t = normArbre(texte); for (const m of t.matchAll(/\b(?:taille|pointure|t|eu|fr|size)\s?(\d{2}(?:[.,]5)?)\b/g)) lire(' ' + m[1]); }
+  if (nombres.length !== 1) return '';            // deux tailles lues : on ne choisit pas
+  const n = nombres[0], nv = n.replace('.', ',');
+  const l = (champ.valeurs || []).filter((x) => { const s = normArbre(x).replace(/\s+/g, ' '); return new RegExp('(^|[^\\d.,])(' + n.replace('.', '\\.') + '|' + nv + ')(?![\\d.,])').test(s); });
+  if (l.length === 1) return l[0];
+  if (!l.length && champ.mode === 'FREE_TEXT') return nv;
+  return '';
+}
+function marqueDans(champ, marque, texte) {
+  if (court(marque, 60)) { const v = valeurChamp(champ, marque); if (v) return v; }
+  const t = ' ' + normArbre(texte).replace(/[^a-z0-9]+/g, ' ') + ' ';
+  const l = (champ.valeurs || []).filter((x) => { const c = normArbre(x).replace(/[^a-z0-9]+/g, ' ').trim(); return c.length >= 3 && t.includes(' ' + c + ' '); });
+  // La plus longue qui ne soit pas contenue dans une autre (« Nike Air » plutôt que « Nike ») ; deux marques distinctes ⇒ rien.
+  const fin = l.filter((x) => !l.some((y) => y !== x && normArbre(y).includes(normArbre(x))));
+  return fin.length === 1 ? fin[0] : '';
+}
+// Les attributs proposés par les règles : { cle: valeur } — seulement les champs SANS valeur, seulement une valeur de LA liste
+// (texte libre seulement là où le site l'accepte), seulement ce qui est lisible sans doute.
+export function proposerAttributsRegles(champs, article = {}, dejaPoses = {}) {
+  const out = {};
+  const texte = [article.titre, article.description].filter(Boolean).join(' ');
+  for (const c of Array.isArray(champs) ? champs : []) {
+    if (!c || court(dejaPoses && dejaPoses[c.cle], 80)) continue;
+    const r = roleChamp(c);
+    const v = r === 'marque' ? marqueDans(c, article.marque, texte)
+      : r === 'taille' ? tailleDans(c, article.taille, texte)
+        : r === 'etat' ? (etatDans(c, article.etat) || etatDans(c, texte)) : '';
+    const sur = v ? valeurChamp(c, v) : '';
+    if (sur) out[c.cle] = sur;
+  }
+  return out;
+}
+// Les attributs avec l'IA (pour ce que les règles n'ont pas trouvé) : une question CONTRAINTE par champ marque/taille/état.
+export async function proposerAttributsIA({ api, site, champs, article = {}, dejaPoses = {} } = {}) {
+  const resume = resumeArticle(article);
+  const aPoser = (Array.isArray(champs) ? champs : []).filter((c) => c && roleChamp(c) && !court(dejaPoses[c.cle], 80) && Array.isArray(c.valeurs) && c.valeurs.length && c.valeurs.length <= ENUM_MAX);
+  if (!api || !resume || !aPoser.length) return {};
+  const session = await ouvrir(api, site, false);
+  if (!session) return {};
+  const out = {};
+  try {
+    for (const c of aPoser) {
+      const i = await choisirUn(session, resume + '\n« ' + court(c.nom, 60) + ' » de cet article ?', c.valeurs);
+      if (i >= 0) out[c.cle] = c.valeurs[i];
+    }
+  } finally { fermer(session); }
+  return out;
+}

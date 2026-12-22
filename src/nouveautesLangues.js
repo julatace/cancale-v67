@@ -834,6 +834,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Per iniziare: chi numera', 'La scelta torna al passo 4.'],
     de: ['Loslegen: wer nummeriert', 'Die Wahl ist zurück bei Schritt 4.'],
   },
+  'categorie-proposee': {
+    en: ['Category suggested on every site', 'Down to the subcategory; one tap to accept.'],
+    es: ['Categoría sugerida en cada sitio', 'Hasta la subcategoría; un toque para aceptar.'],
+    it: ['Categoria suggerita su ogni sito', 'Fino alla sottocategoria; un tocco per confermare.'],
+    de: ['Kategorie auf jeder Seite vorgeschlagen', 'Bis zur Unterkategorie; ein Tippen zum Übernehmen.'],
+  },
   'scanner-colis': {
     en: ['Scan a parcel', 'Its item, its number and the next step, even offline.'],
     es: ['Escanear un paquete', 'Su artículo, su N.º y el gesto, incluso sin conexión.'],

@@ -468,4 +468,11 @@ export default {
   "cv.surVinted": "A rellenar en Vinted",
   "cv.champs.pasSu": "Campos de Vinted no leídos. Reinténtalo.",
   "cv.champs.jamais": "Abre «Vender» en vinted.fr y elige esta categoría una vez.",
+  "fs.propose.titre": "Sugerido",
+  "fs.propose.titreN": "Sugerido — elige",
+  "fs.propose.valider": "Aceptar",
+  "fs.propose.choisirAria": "Aceptar: {chemin}",
+  "fs.propose.cherche": "Buscando la categoría…",
+  "fs.propose.parIa": "Sugerido por la IA de Chrome, en tu dispositivo, a partir del título, la descripción y la foto. No se envía nada. Nada se aplica sin tu toque.",
+  "fs.propose.parRegles": "Sugerido a partir de las palabras del título y la descripción, en las categorías del sitio. Nada se aplica sin tu toque.",
 };
