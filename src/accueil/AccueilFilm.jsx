@@ -28,6 +28,7 @@ ajouterTextes({ fr, en, es, it, de });
 
 export const FILM_DUREE_S = 30;
 const ETAPES = [1, 2, 3];
+const NOM_ETAPE = { 1: () => tr('accueil.film.etape1'), 2: () => tr('accueil.film.etape2'), 3: () => tr('accueil.film.etape3') };
 // Les confettis : un angle et une distance chacun (décor). Neutres et UN vert (« fait »), jamais d'orange ni de violet.
 const CONFETTIS = Array.from({ length: 14 }, (_, i) => {
   const a = (i / 14) * Math.PI * 2 + (i % 2 ? 0.2 : -0.1);
@@ -107,14 +108,14 @@ export default function AccueilFilm() {
         <p className="av-cache">{tr('accueil.film.description')}</p>
         {moins ? (
           <ol className="fl-planches" data-film-planches="">
-            {ETAPES.map((n) => <li key={n}><Ecran planche={n} /><span className="fl-etape-nom"><span className="fl-etape-n">{n}</span>{tr('accueil.film.etape' + n)}</span></li>)}
+            {ETAPES.map((n) => <li key={n}><Ecran planche={n} /><span className="fl-etape-nom"><span className="fl-etape-n">{n}</span>{NOM_ETAPE[n]()}</span></li>)}
           </ol>
         ) : (
           <div className="fl-scene" ref={scene} onAnimationEnd={fini}>
             <Ecran key={tour} planche={etat === 'attente' ? 1 : 'anime'} etat={etat} />
             <div className="fl-cote">
               <ol className="fl-etapes" data-film-etape={etat === 'attente' ? 0 : etape}>
-                {ETAPES.map((n) => <li key={n} data-actif={etat !== 'attente' && etape === n ? '' : undefined} aria-current={etat !== 'attente' && etape === n ? 'step' : undefined}><span className="fl-etape-n">{n}</span>{tr('accueil.film.etape' + n)}</li>)}
+                {ETAPES.map((n) => <li key={n} data-actif={etat !== 'attente' && etape === n ? '' : undefined} aria-current={etat !== 'attente' && etape === n ? 'step' : undefined}><span className="fl-etape-n">{n}</span>{NOM_ETAPE[n]()}</li>)}
               </ol>
               <button type="button" className="av-btn av-btn-exemple fl-geste" data-film-geste={etat} onClick={geste} aria-pressed={etat === 'lecture' ? 'true' : undefined}>
                 <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">{etat === 'lecture' ? <path d="M5 3.5v9M11 3.5v9" /> : etat === 'fin' ? <path d="M3.5 8a4.5 4.5 0 1 0 1.4-3.3M3.5 2.5v2.6h2.6" /> : <path d="M5 3.2v9.6L12.6 8z" className="fl-plein" />}</svg>

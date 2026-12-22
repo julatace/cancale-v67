@@ -418,3 +418,15 @@
   /* (polish) l'anneau de focus suit la forme : rond pour « Filtrer » et « × ». */
   :root:root body .n-af-filtrer:focus-visible, :root:root body .n-af-effacer:focus-visible { outline-offset: 0 !important; border-radius: 50% !important; }
 }
+
+/* (22 déc., lot accueil-iphone — gestes à une main) La fiche v4 au téléphone : le geste du moment et « ⋯ » EN BAS, à portée du pouce,
+   au-dessus de la barre de l'iPhone (le `plein` de PagePoussee, collé en bas). Le plein prend la largeur, « ⋯ » à droite (pouce droit) ;
+   sans geste du moment, « ⋯ » seul, à droite. Fond de la page sous la barre : rien ne se lit au travers. */
+@layer vrm-v3 {
+@media (max-width: 1023px) {
+  :root:root body .n-v4f > .n-page-plein { background: var(--n-v3-fond) !important; box-shadow: 0 -1px 0 var(--n-v3-filet, rgb(255 255 255 / .06)) !important; padding-top: 10px !important; }
+  :root:root body .n-v4f .n-v4f-pouce { display: flex !important; align-items: center !important; justify-content: flex-end !important; gap: 10px !important; }
+  :root:root body .n-v4f .n-v4f-pouce-plein { flex: 1 1 auto !important; min-width: 0 !important; min-height: 50px !important; }
+  :root:root body .n-v4f .n-v4f-pouce .n-v4f-pouce-plus { width: 50px !important; height: 50px !important; flex: none !important; }
+}
+}

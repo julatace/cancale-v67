@@ -41,6 +41,10 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., accueil-iphone) Gestes à une main : sur la fiche d'un article au téléphone, le geste du moment et « ⋯ » descendent en bas.
+  { id: 'fiche-pouce', date: '2026-12-22', titre: 'La fiche se pilote au pouce', phrase: 'Le geste du moment et « ⋯ » en bas.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fd-pouce]' },
+  // (22 déc., accueil-iphone) VRM sur l'écran d'accueil de l'iPhone : trois étapes, aussi depuis Chrome sur iPhone.
+  { id: 'installer-trois-etapes', date: '2026-12-22', titre: 'VRM sur l’écran d’accueil en 3 étapes', phrase: 'Safari, Partager, Sur l’écran d’accueil.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (21 déc., offres-finales) Julien : « l'offre gratuite… 10 € l'extension avec absolument tout… 20 € absolument tout ».
   { id: 'offres-mieux', date: '2026-12-21', titre: 'Les offres, plus claires et vivantes', phrase: 'Comparer, questions, et une seule proposition par écran.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },
   { id: 'offres-finales', date: '2026-12-21', titre: 'Trois offres : Gratuit, Extension, Tout VRM', phrase: 'Gratuit, 10 € l’extension, 20 € tout VRM avec Kops.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },
