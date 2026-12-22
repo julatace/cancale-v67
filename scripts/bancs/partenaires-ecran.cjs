@@ -29,10 +29,10 @@ const CAPTURES = process.env.BANC_CAPTURES || path.join(os.tmpdir(), 'banc-parte
 fs.mkdirSync(CAPTURES, { recursive: true });
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
 const SESSION = { access_token: 'jeton-de-banc', refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: '11111111-2222-3333-4444-555555555555', email: 'proprio@exemple.test' } };
-const PRIX = { montant: PX.SOLO.montant, devise: 'eur', intervalle: 'month' };
-const base = { ok: true, configure: true, modeTest: true, obligatoire: false, prix: PRIX, prixConforme: true, prixStripe: null, statut: null, finPeriode: null, annuleFinPeriode: false, peutGerer: false, actif: true, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: 7, prixAbonnement: null };
+const PRIX = { montant: PX.PRO.montant, devise: 'eur', intervalle: 'month' };
+const base = { ok: true, configure: true, modeTest: true, obligatoire: false, prix: PRIX, prixConforme: true, prixStripe: null, statut: null, finPeriode: null, annuleFinPeriode: false, peutGerer: false, actif: true, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: require('./_prix-offres.cjs').ESSAI_JOURS, prixAbonnement: null };
 const ABO_PROPRIO = { ...base, proprietaire: true };
-const ABO_VENDEUR = { ...base, proprietaire: false, statut: 'active', peutGerer: true, prixAbonnement: { montant: PX.SOLO.montant, devise: 'eur', intervalle: 'month', texte: PX.SOLO.texte } };
+const ABO_VENDEUR = { ...base, proprietaire: false, statut: 'active', peutGerer: true, prixAbonnement: { montant: PX.PRO.montant, devise: 'eur', intervalle: 'month', texte: PX.PRO.texte } };
 const JETON = 'Ab3dEf6hIj9kLm2nOp5qRs8tUv1wXy4zAb7cDe0fGh2';
 const J = 864e5, NOW = Date.now();
 

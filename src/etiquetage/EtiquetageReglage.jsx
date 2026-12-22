@@ -37,9 +37,9 @@ export default function EtiquetageReglage({ lire, archive = '', ecrire, onNumero
     <div className="etq" data-etiquetage-reglage={m.qui || 'aucun'} data-etiquetage-serie={m.serie} data-etiquetage-support={m.support || 'aucun'}>
       {/* (12 déc., lot parametres-propres) UN seul « Qui numérote ? » : le choix vit dans Paramètres → Numéros
           (NumeroEcritSetting). Ici, la même valeur, lue par la même règle (`vrm_numero_ecrit.actif`), mène à lui. */}
-      {/* (20 déc.) Sans Paramètres derrière (« Bien démarrer » ne passe pas `onNumeros`), la rangée ne menait nulle part : un
-          vendeur neuf restait sur « Pas encore choisi » et l'étape 4 ne pouvait plus se cocher. Là, les deux choix, sur la
-          MÊME clé (`vrm_numero_ecrit`, `ecrituresMethode`) : le réglage reste un seul, lu et écrit au même endroit. */}
+      {/* (21 déc., premier lancement) SANS lien vers Numéros (le parcours « Bien démarrer » : Paramètres n'est pas là), la rangée
+          ne menait nulle part et l'étape ne pouvait jamais se faire : les deux choix sont posés ICI, même écriture
+          (`ecrituresMethode`, clé `vrm_numero_ecrit`). Paramètres garde UN seul « Qui numérote ? » (le lien). */}
       {onNumeros ? (
         <Groupe>
           <Rangee titre={tr('etq.qui.titre')} sousTitre={tr(quiVu === 'moi' ? 'etq.qui.moi' : quiVu === 'vrm' ? 'etq.qui.vrm' : 'etq.qui.aucun')} fin="chevron" onClick={onNumeros}
@@ -47,8 +47,8 @@ export default function EtiquetageReglage({ lire, archive = '', ecrire, onNumero
         </Groupe>
       ) : (
         <Groupe titre={tr('etq.qui.titre')} attrs={{ 'data-qui-numerote-vu': quiVu }}>
-          <Rangee titre={tr('etq.qui.vrm')} sousTitre={tr('etq.qui.vrm.sous')} sousLignes={2} fin={coche(m.qui === 'vrm')} onClick={() => appliquer({ qui: 'vrm' })} attrs={{ 'data-etiquetage-choix': 'qui:vrm', 'aria-pressed': m.qui === 'vrm' ? 'true' : 'false' }}/>
-          <Rangee titre={tr('etq.qui.moi')} sousTitre={tr('etq.qui.moi.sous')} sousLignes={2} fin={coche(m.qui === 'moi')} onClick={() => appliquer({ qui: 'moi' })} attrs={{ 'data-etiquetage-choix': 'qui:moi', 'aria-pressed': m.qui === 'moi' ? 'true' : 'false' }}/>
+          <Rangee titre={tr('etq.qui.vrm')} sousTitre={tr('etq.qui.vrm.sous')} sousLignes={2} fin={coche(quiVu === 'vrm')} onClick={() => appliquer({ qui: 'vrm' })} attrs={{ 'data-etiquetage-choix': 'qui:vrm', 'aria-pressed': quiVu === 'vrm' ? 'true' : 'false' }}/>
+          <Rangee titre={tr('etq.qui.moi')} sousTitre={tr('etq.qui.moi.sous')} sousLignes={2} fin={coche(quiVu === 'moi')} onClick={() => appliquer({ qui: 'moi' })} attrs={{ 'data-etiquetage-choix': 'qui:moi', 'aria-pressed': quiVu === 'moi' ? 'true' : 'false' }}/>
         </Groupe>
       )}
       {m.qui !== 'moi' ? (

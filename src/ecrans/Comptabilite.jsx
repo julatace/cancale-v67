@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { filigraneIci } from '../abonnement/filigraneOffre.js';   // (21 déc.) le filigrane de VRM : Tout VRM seul
 import { achatHorsComptes, achatsRetenus, coutAchatRetenu } from '../achatsRetenus.js';   // (12 déc., lot chiffres-alignes) les achats qui comptent, leur coût
 import { PlaceRetenue } from '../PlaceRetenue.jsx';
 import { messageErreurPdf } from '../erreurLisible.js';   // (7 déc., revue n° 61) jamais l'anglais de pdf-lib dans un toast
@@ -376,7 +377,7 @@ import { articlesQuiDorment, seuilValide } from "../quiDorment.js";
 import { quoiRepublier, lireReglage as lireReglageQR, CLE_REGLAGE as CLE_REGLAGE_QR, ligneJourneeRepublier } from "../quoiRepublier.js";
 import { favorisSansVente, seuilFavorisValide, gestesDormeuse, cartePairesQuiDorment } from "../vendrePlus.js";
 // ⟦← App.jsx #34⟧
-import { tsLigne } from "../abonnement/offresApp.js";   // (20 déc.) la date de la ligne : un ancien abonné garde net ce qui est d'avant sa fin
+import { tsLigne, ecranEnApercu } from "../abonnement/offresApp.js";   // (20 déc.) la date de la ligne : un ancien abonné garde net ce qui est d'avant sa fin
 import { raisonsADater, venteDatees, sourcesDeVersement } from "../versementRaisons.js";   // (11 nov., lot DJ7) pourquoi sans date, et le geste
 import { aDaterParAnnee, anneeSureDeVente, tsVenteADater, periodeADater } from '../aDaterAnnee.js';
 import { estimationParMois, dateesParAnnee } from '../estimationVersement.js';   // (13 déc.) l'estimation par année de vente
@@ -32461,7 +32462,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 {/* (17 déc., vendeur-neuf — revue du coordinateur) AUCUN compte relié (prouvé) : le MÊME texte que les autres écrans
                     sans compte (« Relie ton premier compte » + SA ligne) ; « Aucune vente lue » ne vaut que pour un compte relié. */}
                 <EmptyState icon={aucunCompteNeuf() === true ? 'link' : 'bag'} title={tr(aucunCompteNeuf() === true ? 'v4.vide.compte.titre' : 'uxr.vide.ventes')} desc={tr(aucunCompteNeuf() === true ? 'pc.vide.ventes' : 'vide.ventesSites.court')}
-                  action={<div className="vrm-vide-plein" data-vide-geste={publier ? 'publier' : 'relier'}>
+                  action={ecranEnApercu('ventes')
+                    // (21 déc. nuit) Ventes en aperçu flouté : la proposition d'offre porte LE bouton plein de l'écran ; le geste du
+                    // vide devient une touche (jamais deux pleins, jamais une capsule blanche à côté du dégradé).
+                    ? <div className="vrm-vide-plein" data-vide-geste={publier ? 'publier' : 'relier'} data-vide-apercu=""><button type="button" className="sb-touche" {...(publier ? { 'data-vide-publier': '' } : { 'data-colis-relier': '' })}
+                      onClick={publier ? () => { try { window.dispatchEvent(new Event('vrm:atelier')); } catch (_) {} } : (onNav ? () => onNav('messites') : undefined)}>{tr(publier ? 'vide.ventesSites.publierPremiere' : 'commun.relierCompte')}</button></div>
+                    : <div className="vrm-vide-plein" data-vide-geste={publier ? 'publier' : 'relier'}>
                     <Natif.BoutonBlanc attrs={publier ? { 'data-vide-publier': '' } : { 'data-colis-relier': '' }}
                       onClick={publier ? () => { try { window.dispatchEvent(new Event('vrm:atelier')); } catch (_) {} } : (onNav ? () => onNav('messites') : null)}>
                       {/* (12 déc., premier-contact — revue) Le MÊME mot sur les cinq écrans vides : « Relier un compte ». */}
@@ -36180,7 +36186,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // (15 déc.) Dans une file : l'identifiant tiré d'avance pour CET article (le même que ses photos préparées en fond).
         const idM = s && s.marqueId ? Number(s.marqueId) : idSrcM || (fileM ? (repubMarquesFile[String(paire.id)] || null) : null) || (repubMarqueNeuve && repubMarqueNeuve.id === String(paire.id) ? repubMarqueNeuve.mid : null);
         if (!idM && !fileM && !(repubMarqueNeuve && repubMarqueNeuve.id === String(paire.id))) { const pris = idsMarquePris({ fiches: load('vrm_fiches_neuves', {}) || {}, suivis: repubMain }); const idP = String(paire.id); import('../enAttente/filigraneCle.js').then(({ nouvelId }) => setRepubMarqueNeuve({ id:idP, mid: nouvelId(pris) || null }), () => setRepubMarqueNeuve({ id:idP, mid:null })); }
-        const marqueM = cleM && idM ? { cle: cleM, id: idM } : (cleM === null || (repubMarqueNeuve && repubMarqueNeuve.id === String(paire.id) && !repubMarqueNeuve.mid) ? 'manque' : null);
+        // (21 déc.) Le filigrane de VRM : Tout VRM seul — hors de l'offre, 'offre' : photos préparées sans marque, une ligne le dit.
+        const filOffreM = filigraneIci();
+        const marqueM = !filOffreM.ok ? 'offre' : cleM && idM ? { cle: cleM, id: idM } : (cleM === null || (repubMarqueNeuve && repubMarqueNeuve.id === String(paire.id) && !repubMarqueNeuve.mid) ? 'manque' : null);
         const comptesM = (accounts||[]).filter(a=>a && /^\d{1,15}$/.test(String(a.vinted_user_id||''))).map(a=>({ uid:String(a.vinted_user_id), nom:accNameOf(a), domain:a.domain||'www.vinted.fr' }));
         const base0 = { uid:paire.uid, num:paire.numero||'', titre:paire.titre||'', domain:paire.domain, ...marque };
         const ecrireM = (patch)=>{ const s0 = repubMain[String(paire.id)] || null; poserRepubMain(paire.id, { ...(s0 ? {} : { ...base0, at:new Date().toISOString() }), ...patch }); };
@@ -36224,7 +36232,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const suivantesM = fileM && cleM ? fileM.liste.slice(fileM.i+1, fileM.i+3).map(a=>{ const idA=String(a.ancienId||a.id||''); const sA=repubMain[idA]||null;
           const mid = sA && sA.marqueId ? Number(sA.marqueId) : (typeof marqueDeLaSource === 'function' ? marqueDeLaSource({ codeSource: eaMarques ? eaMarques[idA] : '', suivis: repubMain, fiches: load('vrm_fiches_neuves', {}) || {}, ancienId: idA }) : null) || repubMarquesFile[idA] || null;
           const pa = a.ancienId ? { id:idA, uid:String(a.uid||''), numero:String(a.num||''), photo:a.photo||'' } : a;
-          return mid ? { paire: pa, marque: { cle: cleM, id: Number(mid) } } : null; }).filter(Boolean) : null;
+          return !filOffreM.ok ? { paire: pa, marque: null } : mid ? { paire: pa, marque: { cle: cleM, id: Number(mid) } } : null; }).filter(Boolean) : null;
         // (15 déc.) Le compteur de la série : republiés PROUVÉS (l'état de chaque suivi), le temps MESURÉ sur ses articles passés.
         const compteurM = fileM && fileVueM ? (()=>{ const t = tempsDeLaFileRC(fileCleM); return compteurSerieRC({ cles: fileVueM.map(x=>x.cle), faits: fileVueM.filter(x=>x.etat==='fait').map(x=>x.cle), d: t.d }); })() : null;
         return <RepublierALaMain key={paire.uid+':'+paire.id} paire={paireM} suivantes={suivantesM} compteur={compteurM} file={fileVueM} onAllerFile={allerFileM} comptes={comptesM} dest={destM} onDest={destChoixM} filigrane={marqueM} onMarquees={marqueesM} onPhotos={photosM} onPhotosOui={photosOuiM} onSupprimer={supprimerM} rang={rangM} onSuivante={suivanteM} encours={fileM ? fileM.encours || null : null} suivi={s} candidats={cands} etatSuivi={etatS} ancienne={ancienneM} onFini={finiM} onToutes={toutesM} onDebut={debut} onClose={fermerM} onRelire={()=>{ loadListings(true); relireEaMarques(); }}

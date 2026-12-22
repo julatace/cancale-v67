@@ -26,7 +26,7 @@
 .vt-marque b { font-size: 17px; letter-spacing: -.01em; }
 .vt-nav-droite { display: flex; align-items: center; gap: 6px; }
 .vt-lien { color: var(--vt-encre); text-decoration: none; font-size: 15px; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; padding: 0 10px; white-space: nowrap; }
-.vt-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 24px; border-radius: 999px; background: var(--vt-accent); color: #fff; font-size: 17px; font-weight: 600; text-decoration: none; transition: transform .12s ease-out; }
+.vt-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 24px; border-radius: 12px; background: var(--vt-accent); color: #fff; font-size: 17px; font-weight: 600; text-decoration: none; transition: transform .12s ease-out; }
 .vt-btn:active { transform: scale(.97); }
 .vt-btn-petit { min-height: 44px; padding: 0 16px; font-size: 15px; white-space: nowrap; }
 @media (max-width: 380px) { .vt-nav .vt-lien { padding: 0 6px; } .vt-marque b { display: none; } }
@@ -37,12 +37,12 @@
 .vt-surtitre { margin: 0 0 10px; font-size: 15px; font-weight: 600; color: var(--vt-gris); }
 .vt-h1 { margin: 0 auto; max-width: 14em; font-size: clamp(40px, 9vw, 72px); line-height: 1.02; font-weight: 700; letter-spacing: -.035em; }
 .vt-chapo { margin: 18px auto 0; max-width: 30em; font-size: clamp(17px, 2.4vw, 21px); line-height: 1.42; color: var(--vt-gris); }
-.vt-etat { margin: 24px auto 0; display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 40em; padding: 10px 16px; border-radius: 18px; background: var(--vt-carte); box-shadow: none; font-size: 15px; line-height: 1.4; text-align: left; }
+.vt-etat { margin: 24px auto 0; display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 40em; padding: 10px 16px; border-radius: 12px; background: var(--vt-carte); box-shadow: none; font-size: 15px; line-height: 1.4; text-align: left; }
 .vt-pastille { flex: 0 0 auto; padding: 4px 10px; border-radius: 999px; background: var(--vt-teinte); color: var(--vt-lien); font-size: 13px; font-weight: 600; }
 
 .vt-offres { display: grid; grid-template-columns: 1fr; gap: 16px; }
-@media (min-width: 744px) { .vt-offres { grid-template-columns: 1fr 1fr; gap: 20px; } }
-.vt-offre { position: relative; border-radius: 28px; padding: 28px 24px 26px; background: var(--vt-carte); box-shadow: none; display: flex; flex-direction: column; animation: vt-monte .5s cubic-bezier(.2,.8,.2,1) both; }
+@media (min-width: 860px) { .vt-offres { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
+.vt-offre { position: relative; border-radius: 12px; padding: 28px 24px 26px; background: var(--vt-carte); box-shadow: none; display: flex; flex-direction: column; animation: vt-monte .5s cubic-bezier(.2,.8,.2,1) both; }
 .vt-offre-pro { background: var(--vt-encre-carte); color: #F5F5F7; --vt-gris: rgba(235,235,245,.68); --vt-filet: rgba(255,255,255,.14); overflow: hidden; }   /* (18 déc.) plus de décalage de 80 ms : les deux offres montent ENSEMBLE (src/CLAUDE.md : stagger ≤ 15 ms ; banc accueil-nouveaux T2 « côte à côte ») */
 .vt-offre-pro::after { content: ""; position: absolute; inset: auto -20% -40% auto; width: 70%; height: 70%; background: radial-gradient(circle, rgba(244, 244, 245,.35), transparent 70%); pointer-events: none; }
 .vt-offre-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -61,15 +61,15 @@
 .vt-section { padding-top: 64px; }
 .vt-h2 { margin: 0 0 18px; font-size: clamp(28px, 5vw, 40px); line-height: 1.08; font-weight: 700; letter-spacing: -.028em; }
 .vt-note { margin: 12px 0 0; font-size: 15px; color: var(--vt-gris); }
-.vt-tableau { background: var(--vt-carte); border-radius: 22px; box-shadow: none; padding: 4px 0; }
-.vt-rangee { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 14px 18px; position: relative; font-size: 15px; line-height: 1.35; align-items: center; }
+.vt-tableau { background: var(--vt-carte); border-radius: 12px; box-shadow: none; padding: 4px 0; }
+.vt-rangee { display: grid; grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)); gap: 10px; padding: 14px 18px; position: relative; font-size: 15px; line-height: 1.35; align-items: center; }
 .vt-rangee + .vt-rangee::before { content: ""; position: absolute; top: 0; left: 18px; right: 0; height: .5px; background: var(--vt-filet); }
 .vt-rangee-tete { font-size: 13px; font-weight: 600; color: var(--vt-gris); padding-top: 12px; padding-bottom: 8px; }
 .vt-rangee [role="rowheader"] { font-weight: 600; }
 .vt-frise { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 @media (min-width: 744px) { .vt-frise { grid-template-columns: repeat(3, 1fr); } }
 .vt-frise li { background: var(--vt-carte); border-radius: 22px; box-shadow: none; padding: 18px 18px 16px; position: relative; }
-.vt-jour { display: inline-block; font-size: 13px; font-weight: 600; color: var(--vt-lien); background: var(--vt-teinte); padding: 3px 10px; border-radius: 999px; margin-bottom: 10px; }
+.vt-jour { display: inline-block; font-size: 13px; font-weight: 600; color: var(--vt-lien); background: var(--vt-teinte); padding: 3px 10px; border-radius: 6px; margin-bottom: 10px; }
 .vt-frise b, .vt-carte b { display: block; font-size: 17px; font-weight: 600; letter-spacing: -.012em; }
 .vt-frise p, .vt-carte p { margin: 6px 0 0; font-size: 15px; line-height: 1.42; color: var(--vt-gris); }
 .vt-cartes { display: grid; gap: 12px; }
@@ -81,5 +81,14 @@
 .vt-pied a { color: var(--vt-gris); text-decoration: none; font-size: 13px; min-height: 44px; display: inline-flex; align-items: center; }
 .vt-langue { color: var(--vt-gris); font-size: 13px; }
 @keyframes vt-monte { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-@media (max-width: 420px) { .vt-rangee { grid-template-columns: minmax(0, 1fr) minmax(0, .9fr) minmax(0, .9fr); padding: 12px 14px; font-size: 13px; } .vt-rangee + .vt-rangee::before { left: 14px; } }
 @media (prefers-reduced-motion: reduce) { .vt-offre { animation: none; } .vt-btn:active { transform: none; } }
+
+/* (21 déc., décision finale) Trois offres ; au téléphone le tableau garde ses quatre colonnes, en plus serré. */
+@media (max-width: 520px) { .vt-rangee { gap: 6px; padding: 12px 12px; font-size: 13px; } .vt-rangee + .vt-rangee::before { left: 12px; } }
+.vt-inclus li { align-items: flex-start; }
+/* (21 déc.) L'essai et « paiement pas encore ouvert » : deux lignes de texte sous le chapô, pas des étiquettes. */
+.vt-ligne-etat { display: block; margin: 14px auto 0; max-width: 40em; font-size: 15px; line-height: 1.4; text-align: center; color: var(--vt-gris); }
+.vt-ligne-etat + .vt-ligne-etat { margin-top: 4px; }
+.vt-rangee [role="rowheader"] { overflow-wrap: normal; word-break: normal; hyphens: auto; }
+@media (max-width: 520px) { .vt-rangee { grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)); } .vt-rangee [role="rowheader"] { font-size: 12.5px; } }
+.vt-h2-essai { text-wrap: balance; }

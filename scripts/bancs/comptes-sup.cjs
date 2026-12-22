@@ -27,7 +27,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const J = 864e5;
 const cv111 = { uid: '111', le: new Date(Date.now() - 40 * J).toISOString(), prochainChangement: null };
 const base = { ok: true, proprietaire: false, configure: true, modeTest: true, obligatoire: false, prix: { montant: 16.99, devise: 'eur', intervalle: 'month' }, prixConforme: true, prixStripe: null, statut: 'active',
-  finPeriode: new Date(Date.now() + 20 * J).toISOString(), annuleFinPeriode: false, peutGerer: true, actif: true, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: 7,
+  finPeriode: new Date(Date.now() + 20 * J).toISOString(), annuleFinPeriode: false, peutGerer: true, actif: true, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: require('./_prix-offres.cjs').ESSAI_JOURS,
   prixAbonnement: { montant: 16.99, devise: 'eur', intervalle: 'month', texte: '16,99 € / mois' }, plan: 'solo', planRaison: null, compteVendeur: cv111, comptesVendeurs: {} };
 const sup = (liste, payes) => ({ inclus: 1, payes, liste, libres: Math.max(0, payes - liste.length), max: 20 });
 const offres = (ouvert) => ({ solo: { texte: '16,99 € / mois', ouvert: true }, pro: { ouvert: false, texte: null }, compteSup: { ouvert, texte: ouvert ? '3,00 € / mois' : null, prixCentimes: 300, inclus: 1, max: 20 } });

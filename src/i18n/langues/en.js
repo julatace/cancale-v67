@@ -292,6 +292,7 @@ import ecran_tvb_sondes from './en/toutVaBienSondes.js';   // (27 nov., lot tout
 import ecran_prio_recherche from './en/prioRecherche.js';   // (21 nov., lot prio-recherche)
 import ecran_roles_comptes from './en/rolesComptes.js';   // (20 nov., lot bleam-suite)   // (20 nov., lot arrivee-scan)
 import ecran_stock_etiquetage from './en/stockEtiquetage.js';   // (19 nov., lot stock-etiquetage)   // (17 nov.) le Stock « Ranger » en séance (nouveau design)
+import ecran_premier_lancement from './en/premierLancement.js';   // (21 déc.) premier lancement en 4 étapes, places des comptes
 import ecran_demarrage from './en/demarrage.js';   // (20 nov.) « Bien démarrer » et « Tout va bien ? » en rangées
 import ecran_ux_reglages from './en/uxReglages.js';   // (21 nov.) Paramètres, e-mails, écrans vides, « Nouveau », « Bien démarrer » sur Aujourd'hui
 import ecran_natif from './en/natif.js';
@@ -2875,6 +2876,7 @@ export default {
   ...ecran_prio_recherche,
   ...ecran_roles_comptes,
   ...ecran_demarrage,
+  ...ecran_premier_lancement,
   ...ecran_ux_reglages,
   ...ecran_natif,
   ...ecran_menu_onglets,
