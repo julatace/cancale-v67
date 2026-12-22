@@ -80,6 +80,7 @@
       var etat = !perime && dans(ETATS, x.etat) ? x.etat : 'pas_su';
       var raison = perime ? 'sondes-arretees' : (dans(RAISONS, x.raison) ? x.raison : 'pas-sonde');
       composants[c] = { etat: etat, raison: raison, silenceH: perime ? null : nombre(x.silenceH), seuilH: perime ? null : nombre(x.seuilH) };
+      if (!perime && c === 'emails' && x.reessai === true) composants[c].reessai = true;
     });
     var jours = [];
     (Array.isArray(s.jours) ? s.jours : []).slice(-30).forEach(function (j) {
@@ -167,7 +168,13 @@
       .finally(function () { if (t) clearTimeout(t); });
   };
 
+  // (22 déc.) Un e-mail refusé à chaque passage, les autres rangés : dit, jamais une panne.
+  var REESSAI = ' Un e-mail attend dans la boîte de réception, rejoué chaque minute : rien n’est perdu.';
   var detailDe = function (c, x) {
+    var base = detailBase(c, x);
+    return c === 'emails' && x.reessai === true && x.etat === 'ok' ? (base + REESSAI).trim() : base;
+  };
+  var detailBase = function (c, x) {
     if (x.raison === 'silence' || (x.raison === 'recent' && x.etat === 'ok' && (c === 'emails' || c === 'extension'))) {
       if (x.silenceH == null) return '';
       var quoi = c === 'emails' ? 'Dernier e-mail rangé' : 'Dernier signe de vie';
