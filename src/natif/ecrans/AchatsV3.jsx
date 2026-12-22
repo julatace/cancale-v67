@@ -36,7 +36,7 @@ import { Lab, useGlisseAction, VignetteV4, titreTaille, titreTailleColle, GrandC
 import { Attente } from '../Attente.jsx';
 import { quandRelatif, IconeCompte } from '../RangeeArticle.jsx';   // (18 déc., rangees-articles) le moment et la silhouette du compte, comme Kops
 import { LogoTransporteur } from '../../PastilleTransporteur.jsx';   // (9 déc.) la maquette v4 au téléphone
-import { MarqueNouveau } from '../../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : un colis à retirer pas encore vu (variante forte)
+import { MarqueNouveau, useNouveautes } from '../../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : un colis à retirer pas encore vu (variante forte)
 
 const PAR_PAGE = 30;
 const jourCourt = (j) => { try { return dateLangue(new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(j)) ? j + 'T12:00:00' : j), { day: 'numeric', month: 'short' }); } catch (_) { return String(j || ''); } };
@@ -414,6 +414,8 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const ONGLETS = ongletsMontres(O.n, vue);
   const attrsCase = (cle) => ({ 'data-av-pastille': cle, 'data-v3-achats': cle, 'data-av-n': casesN[cle] == null ? '' : String(casesN[cle]) });
 
+  // (21 déc.) « Nouveau » : le nombre de colis à retirer pas encore vus, publié pour le menu (Achats).
+  useNouveautes('retraits', points.flatMap(({ l: lc }) => lc).map((c) => ({ id: (c.x && (c.x.cle || c.x.id)) || c.cle, t: c.x ? dateRangeColis(c.x).ms : null })));
   // ── Le contenu de chaque case (le même au téléphone et à l'ordinateur ; seules les rangées changent de forme) ──
   const blocPoints = points.map(({ g: gp, l: lc, n, nom }) => (lc.length ? (
     <div key={gp.cle} className={'av3-groupe' + (gp.memeAdresse ? ' av3-groupe-meme' : '')} data-av-point={gp.cle} data-av-point-nom={nom} data-av-meme-adresse={gp.memeAdresse || undefined}>

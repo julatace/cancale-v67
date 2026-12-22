@@ -72,7 +72,7 @@ const registre = (o) => o.pg.evaluate(() => { try { return JSON.parse(localStora
         // N5 : le nombre au menu (colonne de l'ordinateur) — publié par l'écran.
         if (W >= 600) {
           const n = await o.pg.evaluate((e) => { const d = document.querySelector(`[data-nav-nouveaux="${e}"]`); return d ? Number(d.getAttribute('data-n')) : null; }, tab === 'achats' ? 'achats' : tab);
-          dire(n != null && n === m1.length, `${v} · N5 la colonne dit ${n} nouveauté(s) (= ${m1.length} encore allumées)`);
+          dire((n == null ? 0 : n) === m1.length && (m1.length === 0 || n != null), `${v} · N5 la colonne dit ${n} nouveauté(s) (= ${m1.length} encore allumées)`);
         }
         // N3 : rechargé, ce qui a été vu reste éteint.
         await o.pg.waitForTimeout(3000);   // la sauvegarde part au nuage
