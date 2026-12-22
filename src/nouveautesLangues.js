@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'mon-mois-partage': {
+    en: ['Share your month with VRM', 'Time saved, sales, favourites: one image, no usernames.'],
+    es: ['Comparte tu mes con VRM', 'Tiempo ganado, ventas, favoritos: una imagen, sin usuarios.'],
+    it: ['Condividi il tuo mese con VRM', 'Tempo risparmiato, vendite, preferiti: un’immagine, senza nomi.'],
+    de: ['Teile deinen Monat mit VRM', 'Gesparte Zeit, Verkäufe, Favoriten: ein Bild, ohne Namen.'],
+  },
+  'tout-en-pause': {
+    en: ['Holiday: pause all of VRM', 'One tap to stop, one tap to resume.'],
+    es: ['Vacaciones: todo VRM en pausa', 'Un toque para parar, un toque para reanudar.'],
+    it: ['Vacanze: tutto VRM in pausa', 'Un tocco per fermare, un tocco per riprendere.'],
+    de: ['Urlaub: ganz VRM pausieren', 'Einmal tippen zum Stoppen, einmal zum Fortsetzen.'],
+  },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
     es: ['Tu empresa: se pide una sola vez', '«No, gracias» basta; todo sigue en Facturas.'],
