@@ -534,4 +534,15 @@
   .fs-note { margin-top: 10px; }
   .fs-note .atvp-lien { margin-left: 6px; }
   .fs-vide-txt small { display: block; margin-top: 4px; font-size: 13px; color: var(--n-encre-2); }
+  /* (22 déc., ia-categories) « Proposé » : la catégorie complète (et marque, taille, état) à valider d'un toucher. Neutre ; le geste
+     en encre, gras — aucune couleur de plus. */
+  .fs-propose { margin-top: 14px; }
+  .fs-propose-titre { margin: 0 4px; font: 600 13px/1.3 var(--n-police); color: var(--n-encre-2); }
+  .fs-propose-liste { margin-top: 6px; }
+  .fs-propose-ligne .atv-ligne-txt { flex: 1 1 auto; min-width: 0; }
+  .fs-propose-ligne .fs-propose-attr { font-weight: 500; overflow-wrap: anywhere; }
+  .fs-propose-geste { flex: none; display: flex; align-items: center; gap: 4px; min-height: 44px; font: 600 14px/1 var(--n-police); color: var(--n-encre); }
+  .fs-propose-geste > .n-glyphe { display: grid; }
+  .fs-propose-pourquoi { margin: 2px 0 0 0; padding: 0 4px; text-align: left; }
+  .fs-propose-texte { margin: 0 4px 4px; font-size: 13px; }
 }

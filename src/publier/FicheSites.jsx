@@ -18,6 +18,7 @@ import { Glyphe } from '../natif/icones.jsx';
 import { choixFeuille, cheminTexte, champsLeboncoin, champsEbay, etatSite, valeurChamp, choixValide } from './arbres.js';
 import { lireArbreSite, chargerArbreEbay, lireFormulairesLbc, lireAspectsEbay } from './arbresLecture.js';
 import { FeuilleArbre, FeuilleValeurs } from './ChoixArbre.jsx';
+import { PropositionCategorie, usePropositionCategorie, AttributsProposes, useAttributsProposes } from './PropositionCategorie.jsx';
 
 export const SITES_FICHE = Object.freeze(['leboncoin', 'vestiaire', 'ebay']);
 const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
@@ -74,7 +75,7 @@ function RangeeSite({ site, s, champs, onOuvrir }) {
 
 // LA SECTION « Sur chaque site » : la rangée de Vinted (son état, celui du dépôt) et une rangée par autre site.
 //   sites : la part `sites` de la fiche ; onSites(site, part) : SON choix ; vinted : { pret, manque: [nom] } ; onVinted : toucher Vinted.
-export function SectionSites({ M, sites, onSites, vinted, onVinted }) {
+export function SectionSites({ M, article = null, sites, onSites, vinted, onVinted }) {
   const [ouvert, setOuvert] = React.useState('');
   const [champsLbc] = useChampsSite('leboncoin', sites && sites.leboncoin && sites.leboncoin.categorie && sites.leboncoin.categorie.id, M);
   const [champsEbay] = useChampsSite('ebay', sites && sites.ebay && sites.ebay.categorie && sites.ebay.categorie.id, M);
@@ -90,12 +91,14 @@ export function SectionSites({ M, sites, onSites, vinted, onVinted }) {
         </button>
         {SITES_FICHE.map((site) => <RangeeSite key={site} site={site} s={sites && sites[site]} champs={champsDe[site]} onOuvrir={() => setOuvert(site)}/>)}
       </div>
-      {ouvert ? <FeuilleSite M={M} site={ouvert} s={(sites && sites[ouvert]) || null} onChanger={(p) => onSites(ouvert, p)} onFermer={() => setOuvert('')}/> : null}
+      {ouvert ? <FeuilleSite M={M} article={article} site={ouvert} s={(sites && sites[ouvert]) || null} onChanger={(p) => onSites(ouvert, p)} onFermer={() => setOuvert('')}/> : null}
     </>);
 }
 
 // LA FEUILLE D'UN SITE : sa catégorie, puis ses champs pour cette catégorie, et son état.
-export function FeuilleSite({ M, site, s, onChanger, onFermer }) {
+// (22 déc., ia-categories) `article` (titre, description, marque, taille, état, photo) : la catégorie complète et la marque, la
+// taille, l'état dans les valeurs du site sont PROPOSÉS (src/publier/PropositionCategorie.jsx) — un toucher pour les prendre.
+export function FeuilleSite({ M, article = null, site, s, onChanger, onFermer }) {
   const [vue, setVue] = React.useState('');   // '' · 'arbre' · 'champ:<cle>'
   const [arbreEtat, relireArbre, poserArbre] = useArbreSite(site, M, true);
   const [charge, setCharge] = React.useState(false);
@@ -111,6 +114,13 @@ export function FeuilleSite({ M, site, s, onChanger, onFermer }) {
     onChanger({ categorie: c, attributs: cat && cat.id === c.id ? attrs : {} });
     setVue('');
   };
+  const propCat = usePropositionCategorie({ site, arbre: arbreEtat && arbreEtat.arbre, at: arbreEtat && arbreEtat.at, article, actif: !!article && !cat });
+  const propAttr = useAttributsProposes({ site, champs: cat && Array.isArray(champs) ? champs : null, article, poses: attrs, actif: !!article && !!cat });
+  const validerAttributs = (pv) => {
+    const a = { ...attrs };
+    for (const c of Array.isArray(champs) ? champs : []) if (pv[c.cle] && !String(a[c.cle] || '').trim()) a[c.cle] = pv[c.cle];   // SES valeurs jamais réécrites
+    onChanger({ categorie: cat, attributs: a });
+  };
   const charger = async () => { setCharge(true); const r = await chargerArbreEbay(M); setCharge(false); if (r && r.arbre) poserArbre(r); else poserArbre({ jamais: true, erreur: (r && r.erreur) || tr('fs.ebayRate') }); };
   const champVu = vue.startsWith('champ:') && Array.isArray(champs) ? champs.find((c) => c.cle === vue.slice(6)) : null;
   const liste = Array.isArray(champs) ? [...champs.filter((c) => c.requis), ...champs.filter((c) => !c.requis && (site !== 'ebay' || c.recommande))] : [];
@@ -122,6 +132,7 @@ export function FeuilleSite({ M, site, s, onChanger, onFermer }) {
           <span className="atv-poignee" aria-hidden="true"/>
           <div className="atv-feuille-tete"><h3>{tr('fs.ficheDe', { site: NOMS[site] })}</h3><button type="button" className="atv-rond atv-rond-petit" onClick={onFermer} aria-label={tr('atv.fermer')} data-fs-fermer=""><Glyphe nom="close" taille={14}/></button></div>
           <p className={'fs-etat-grand' + (e && e.pret ? ' is-pret' : '')} role="status" data-fs-etat-site={site} data-fs-pret={e ? (e.pret ? '1' : '0') : ''}>{e ? phraseEtat(e) : tr('fs.lecture')}</p>
+          {!cat ? <PropositionCategorie site={site} proposition={propCat} onChoisir={(c) => choisirCat(c.id)}/> : null}
           <div className="atv-liste fs-liste">
             <button type="button" className="atv-ligne atv-ligne-bouton fs-ligne" onClick={() => setVue('arbre')} data-fs-champ="categorie">
               <span className="atv-ligne-txt"><b>{tr('fs.categorie')}</b><small className="fs-chemin" data-fs-chemin={cat ? cat.ids.join('/') : ''}>{cat ? cheminTexte(cat, ' › ') : tr('fs.choisir')}</small></span>
@@ -136,6 +147,7 @@ export function FeuilleSite({ M, site, s, onChanger, onFermer }) {
                 <Glyphe nom="chevron" taille={14}/>
               </button>); })}
           </div>
+          {cat ? <AttributsProposes site={site} champs={champs} proposition={propAttr} onValider={validerAttributs}/> : null}
           {site === 'vestiaire' ? <p className="atv-note atv-note-gauche fs-note">{tr('fs.vcFiche')}</p> : null}
         </div>
       </div>
