@@ -466,9 +466,9 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **22 déc. · Son entreprise : plus redemandée** (cause : la règle « une fois » n'était en production que depuis le 22 déc. 9 h 15 UTC, avant = drapeau par navigateur ; en plus : rien avant le nuage, ancienne clé reprise, « Non merci » retenté puis gardé en attente et renvoyé) · `2026-12-16-compte-pro-siret.md` § 22 déc. · banc `entreprise-une-fois` · geste : aucun.
 - **22 déc. · Administration** : entrée « Administration » du Menu ⋯ (propriétaire, `?mode=proprietaire`), écran à onglets, Statistiques (coûts, simulateur) · `2026-12-22-admin-visible.md`, `2026-12-22-admin-stats.md` · geste : aucun.
 - **22 déc. · Parrainage « c'est juste les 20 % » (Julien)** : plus de semaine offerte ; le filleul garde 3 jours d'essai puis −10 % sur son 1er mois PAYÉ (coupon 1 mois) ; le parrain : cagnotte, courbe, prochains gains estimés, offres des filleuls, notifications sans e-mail (« a payé » une fois par facture, « disponible », hausse) ; classement · `historique-compta-urssaf-abonnement.md` (fin) · geste : aucun.
-- **22 déc. · « Panne sur la réception » de 16 h 09 = UN e-mail sans signature Gmail rejoué chaque minute (503 « ancien script » à tort)** : quarantaine neutre « non authentifié » ; /statut dit « un e-mail à réessayer » au lieu de « panne » si d'autres sont rangés · `2026-12-22-collecteur-un-message.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
