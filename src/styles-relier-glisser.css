@@ -192,7 +192,8 @@ body[data-vrm-d35] .vrm-pil-zone { top: auto !important; bottom: calc(12px + env
   --rg-v-contour: var(--rg-filet, rgba(0,0,0,.14)); --rg-v-encre: var(--rg-encre, #1d1d1f); --rg-v-pilule: var(--rg-encre, #1d1d1f); --rg-v-gris: var(--rg-gris, #6e6e73);
   --rg-v-plein: var(--rg-encre, #1d1d1f); --rg-v-sur-plein: var(--rg-fond, #fff); --rg-v-reflet: none;
   --vrm-ink: var(--rg-v-encre); --vrm-muted: var(--rg-v-gris); }
-:root[data-theme="dark"] .vrm-rg { --rg-v-fond: #18181B; --rg-v-groupe: #25252A; --rg-v-groupe-2: #212125; --rg-v-sep: #2F2F35; --rg-v-contour: #3A3A42;
+/* (20 déc.) la nuit, les surfaces du côte-à-côte suivent les jetons v4 de la coque (page #0B0B0D, cartes #17171A), leurs anciennes valeurs en repli */
+:root[data-theme="dark"] .vrm-rg { --rg-v-fond: var(--n-fond, #18181B); --rg-v-groupe: var(--n-carte, #25252A); --rg-v-groupe-2: var(--n-carte-2, #212125); --rg-v-sep: #2F2F35; --rg-v-contour: #3A3A42;
   --rg-v-encre: #F4F4F6; --rg-v-pilule: #D8D8DE; --rg-v-gris: #8E8E96; --rg-v-plein: #F4F4F6; --rg-v-sur-plein: #141416; --rg-v-reflet: inset 0 1px 0 rgba(255,255,255,.05); }
 /* La recherche : UN cadre (le sien). Le champ dedans n'en dessine aucun, même actif (une règle globale de l'app lui en posait un). */
 .vrm-rg .vrm-rg-cherche > input, .vrm-rg .vrm-rg-cherche > input:focus, .vrm-rg .vrm-rg-cherche > input:focus-visible {
@@ -258,4 +259,44 @@ body[data-vrm-d35] .vrm-pil-zone { top: auto !important; bottom: calc(12px + env
   .vrm-rg[data-glisser-cote] .vrm-rg-vide { padding: 14px 4px; font-size: 13px; color: var(--rg-v-gris); }
   .vrm-rg[data-glisser-cote] .vrm-rg-achat[aria-pressed="true"], .vrm-rg[data-glisser-cote] .vrm-rg-cible[aria-pressed="true"] { outline: 2px solid var(--rg-v-encre); outline-offset: -2px; }
   .vrm-rg[data-glisser-cote] .vrm-rg-plus { color: var(--rg-v-encre); font-size: 13px; }
+}
+
+/* (20 déc., Julien : « les boutons arrondis comme ça, j'aime pas trop ») Les filtres et facettes de « Relier » : plus de capsule
+   blanche pleine pour le choix actif. Rayon 10 ; choisi = une tuile un peu plus claire que la carte, à l'encre, et une diode
+   (point de 6 px) devant le libellé. Le seul plein de l'écran reste « Relier ». */
+.vrm-rg .vrm-rg-filtre, .vrm-rg .vrm-rg-facette { border-radius: 10px; }
+.vrm-rg .vrm-rg-filtre[aria-pressed="true"], .vrm-rg .vrm-rg-facette[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--rg-encre, #1d1d1f) 11%, var(--rg-carte, transparent));
+  color: var(--rg-encre, #1d1d1f); border-color: color-mix(in srgb, var(--rg-encre, #1d1d1f) 16%, transparent);
+}
+.vrm-rg .vrm-rg-filtre[aria-pressed="true"]::before {
+  content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+}
+/* (20 déc., suite) Au téléphone aussi, plus de capsule : le champ « Chercher » et le choix de chaque colonne ont le rayon 12 / 10 de
+   l'ordinateur ; le choix actif (« Déjà reliés », un filtre posé) est la tuile un peu plus claire à diode, jamais un aplat d'encre. */
+.vrm-rg[data-glisser-cote] .vrm-rg-cherche { border-radius: 12px; }
+.vrm-rg[data-glisser-cote] .vrm-rg-cherche-x { border-radius: 10px; }
+.vrm-rg .vrm-rg-pilule-in { border-radius: 10px; }
+.vrm-rg .vrm-rg-pilule.is-on .vrm-rg-pilule-in {
+  background: color-mix(in srgb, var(--rg-encre, #1d1d1f) 11%, var(--rg-carte, transparent)); color: var(--rg-encre, #1d1d1f);
+  border-color: color-mix(in srgb, var(--rg-encre, #1d1d1f) 16%, transparent); }
+.vrm-rg .vrm-rg-pilule.is-on .vrm-rg-pilule-in::before { content: ""; flex: none; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: currentColor; }
+/* (21 déc.) La liste des achats EN LECTURE : quatre rangées fantômes (la place réservée, rien ne saute à l'arrivée), jamais « … ». */
+.vrm-rg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.vrm-rg-attente { list-style: none; display: flex; flex-direction: column; gap: 1px; border-radius: 12px; overflow: hidden; }
+.vrm-rg-attente-rangee { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 8px 10px; background: var(--rg-carte, transparent); }
+.vrm-rg-attente-photo { flex: none; width: 28px; height: 28px; border-radius: 8px; background: color-mix(in srgb, var(--rg-encre, #1d1d1f) 10%, transparent); }
+.vrm-rg-attente-traits { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.vrm-rg-attente-traits > span { height: 9px; border-radius: 5px; background: color-mix(in srgb, var(--rg-encre, #1d1d1f) 10%, transparent); }
+.vrm-rg-attente-traits > span + span { width: 60%; }
+@media (prefers-reduced-motion: no-preference) { .vrm-rg-attente-rangee { animation: vrm-rg-pouls 1.2s ease-in-out infinite alternate; } }
+@keyframes vrm-rg-pouls { from { opacity: 1; } to { opacity: .55; } }
+.vrm-rg-vide-sortie { display: inline-flex; align-items: center; min-height: 44px; margin-left: 8px; padding: 0 4px; border: 0; background: none; color: var(--rg-encre, #1d1d1f); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* (21 déc., revue : « les titres coupés à 390 ») au téléphone, deux colonnes gardées (le glisser d'une colonne à l'autre) ; vignette 28,
+   le titre sur TROIS lignes au plus, sans coupure au milieu d'un mot. */
+@media (max-width: 899px) {
+  .vrm-rg[data-glisser-cote] .vrm-rg-carte { grid-template-columns: 28px minmax(0, 1fr); column-gap: 7px; padding: 8px 8px; }
+  .vrm-rg[data-glisser-cote] .vrm-rg-carte > .vrm-rg-photo { width: 28px; height: 28px; }
+  .vrm-rg[data-glisser-cote] .vrm-rg-liste > li + li > .vrm-rg-carte::before { left: 43px; }
+  .vrm-rg[data-glisser-cote] .vrm-rg-titre { -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: break-word; hyphens: auto; }
 }

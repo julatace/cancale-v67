@@ -106,7 +106,7 @@ const reDe = (motif) => new RegExp('^' + motif.replace(/[.]/g, '\\.').replace(/[
 // `ios` : l'iPhone de Julien (Safari) — l'app y prend SES chemins (`estIOS` : aucune visionneuse réservée au toucher, le PDF
 // s'ouvre par le bouton de la modale).
 const UA_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
-async function ouvrir(b, { vp, sombre = false, ROWS, tab = 'ventes', graines = null, brut = null, ios = false, retrait = null }) {
+async function ouvrir(b, { vp, sombre = false, ROWS, tab = 'ventes', graines = null, brut = null, ios = false, retrait = null, colis = null }) {
   const ctx = await b.newContext({ locale: 'fr-FR', viewport: vp, colorScheme: sombre ? 'dark' : 'light', ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}), ...(ios ? { userAgent: UA_IPHONE, deviceScaleFactor: 3 } : {}) });
   const pg = await ctx.newPage();
   if (Number(process.env.IC_CPU) > 1) { const cdp = await ctx.newCDPSession(pg); await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.IC_CPU) }); }
@@ -127,6 +127,9 @@ async function ouvrir(b, { vp, sombre = false, ROWS, tab = 'ventes', graines = n
   // (11 déc.) La liste « retirer partout » posée par le banc (la chaîne d'identité est jugée par audit-retirer-partout*) ; une
   // publication de l'app ne la remplace pas.
   if (retrait) await pg.addInitScript((l) => { try { const S = Storage.prototype, poser = S.setItem; S.setItem = function (k, v) { if (k === 'vrm_retirer_partout' && !String(v).includes('"banc":true')) return; return poser.call(this, k, v); }; poser.call(localStorage, 'vrm_retirer_partout', JSON.stringify(l)); localStorage.removeItem('vrm_retrait_fini_vu'); } catch (_) {} }, retrait);
+  // (20 déc.) La publication des colis À EXPÉDIER de Ventes (`vrm_colis_aposter`, §11) posée par le banc : « Imprimer le bordereau »
+  // de la feuille « Retirée partout » ne vient que pour un N° qui y est (src/retrait/aMontrer.js `impressionProposee`).
+  if (colis) await pg.addInitScript((c) => { try { const S = Storage.prototype, poser = S.setItem; S.setItem = function (k, v) { if (k === 'vrm_colis_aposter' && !String(v).includes('"banc":true')) return; return poser.call(this, k, v); }; poser.call(localStorage, 'vrm_colis_aposter', JSON.stringify(c)); } catch (_) {} }, colis);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /vinted\.(net|fr|com)/i.test(r.request().url()) ? r.abort() : r.continue()));
   await pg.route('**://cdn.jsdelivr.net/npm/pdfjs-dist@*/**', (r) => {
     const n = path.basename(new URL(r.request().url()).pathname);
@@ -338,21 +341,21 @@ const nombreDe = (s) => { const m = /(\d+)/.exec(String(s || '')); return m ? Nu
         await shot(v4.pg, `${nom}-v4-sombre-bas`);
         await v4.ctx.close();
       }
-      // C10 (11 déc., feuille « Retirée partout » de Julien) N°40 vendue sur Vinted, son annonce Leboncoin mise en pause : la carte
-      // de Ma journée ⇒ la feuille ⇒ « Imprimer le bordereau » IMPRIME le bordereau de CETTE paire (aperçu d'UN bordereau, puis le
-      // PDF de son étiquette) — avant, il menait à Colis sans rien imprimer.
+      // C10 (11 déc., feuille « Retirée partout » de Julien) N°40 vendue sur Vinted, son annonce Leboncoin mise en pause : la feuille
+      // ⇒ « Imprimer le bordereau » IMPRIME le bordereau de CETTE paire (aperçu d'UN bordereau, puis le PDF de son étiquette) — avant,
+      // il menait à Colis sans rien imprimer. (20 déc., Julien : « ça fait que me proposer ça tout en haut […] faut que je mette
+      // fait ») Une vente retirée partout n'a plus de carte en tête de Ma journée : sa feuille s'ouvre par la notification
+      // (`cible=retirerpartout`), et « Imprimer » n'y vient que parce que N°40 est un colis À EXPÉDIER (publication de Ventes).
       {
         const LISTE = { v: 1, at: Date.now(), complet: true, banc: true, ambigus: 0, pasSurs: [], items: [
           { site: 'leboncoin', id: '2600000040', compte: 'aaaaaaaa-1111-4222-8333-444444444444', compteNom: 'Toto la sneaker du dimanche', num: '40', venduSur: 'Vinted', enLigne: false, titre: 'Asics Gel 1130', taille: '43', prixC: 7000, venteC: 7000, lien: 'https://www.leboncoin.fr/vi/2600000040.htm' }] };
-        const r = await ouvrir(b, { vp, ROWS, tab: 'journee', sombre: true, brut: { vrm_design_v2: '1' }, ios: vp.width < 600, retrait: LISTE });
+        const COLIS = { banc: true, at: Date.now(), total: 1, vinted: 1, liste: [{ nom: 'Asics Gel 1130', num: '40', jour: '', heure: '', estimee: true, retard: false }] };
+        const r = await ouvrir(b, { vp, ROWS, tab: 'journee&cible=retirerpartout&num=40', sombre: true, brut: { vrm_design_v2: '1' }, ios: vp.width < 600, retrait: LISTE, colis: COLIS });
         await essaie(`${nom} : C10 « Retirée partout » ⇒ « Imprimer le bordereau »`, async () => {
           const pg = r.pg;
-          const carte = pg.locator('[data-rpg-carte-num="40"]').filter({ visible: true }).first();
-          await carte.waitFor({ timeout: 20000 });
-          const ct = await carte.evaluate((e) => e.textContent.replace(/\s+/g, ' ').trim());
-          dit(/Vendue sur Vinted/.test(ct) && !/Retirée partout/.test(ct), `${nom} : C10 la carte de Ma journée dit « Vendue sur Vinted » (jamais « Retirée partout » seul)`, JSON.stringify(ct));
-          if (vp.width < 600) await carte.tap(); else await carte.click();
-          await pg.waitForSelector('[data-rpg-feuille="40"][data-rpg-fini="1"] [data-rpg-imprimer]', { timeout: 15000 });
+          await pg.waitForSelector('[data-rpg-feuille="40"][data-rpg-fini="1"] [data-rpg-imprimer]', { timeout: 20000 });
+          const ft = await pg.evaluate(() => ({ titre: (document.querySelector('[data-rpg-feuille="40"] .rpg-fin-titre') || {}).textContent || '', cartes: document.querySelectorAll('[data-rpg-carte-num]').length }));
+          dit(/Vendue sur Vinted/.test(ft.titre) && !/Retirée partout/.test(ft.titre) && ft.cartes === 0, `${nom} : C10 la feuille dit « Vendue sur Vinted » (jamais « Retirée partout » seul) ; plus aucune carte en tête (rien à faire ailleurs)`, JSON.stringify(ft));
           await pg.waitForTimeout(900);
           await shot(pg, `${nom}-c10-retiree`);
           const bi = pg.locator('[data-rpg-imprimer]').filter({ visible: true }).first();

@@ -117,7 +117,8 @@ export function annoncesLeboncoin(items, { etatDe, numeroDe, vintedDe = null, ps
     const e = typeof etatDe === 'function' ? str(etatDe(ad)) : '';
     const s = ad.stats && typeof ad.stats === 'object' ? ad.stats : {};
     out.push({ site: 'leboncoin', id: String(ad.id), compte: str(compteDe ? compteDe(ad) : (ad.account || ad.lbcUser)).replace(/^lbc-account:/i, ''), pseudo: str(pseudoDe ? pseudoDe(ad) : ad.accountName),
-      titre: str(ad.subject || ad.title), photo: photoDe(arr(ad.images)[0]), prix: ad.price, taille: str(ad.taille || ad.size), condition: str(ad.condition), marque: marqueLue(ad), couleurs: couleursLues(ad),
+      titre: str(ad.subject || ad.title), photo: photoDe(arr(ad.images)[0]), photos: arr(ad.images).map(photoDe).filter(Boolean),   // (20 déc., autre-site) toutes ses photos lues : la fiche des autres sites en part
+      prix: ad.price, taille: str(ad.taille || ad.size), condition: str(ad.condition), marque: marqueLue(ad), couleurs: couleursLues(ad),
       depuis: ad.publieeLe || ad.first_publication_date || ad.indexeeLe || ad.index_date || null,
       favoris: nb(s.favoris), vues: nb(s.vues), messages: nb(s.messages), etat: ETAT_LBC[e] || 'retiree', lu: Number.isFinite(Date.parse(s.at || '')) ? Date.parse(s.at) : null,
       numero: str(typeof numeroDe === 'function' ? numeroDe(ad) : ''), vintedId: str(vintedDe ? vintedDe(ad) : ''), url: str(ad.url), propre: !!(propreDe && propreDe(ad)),

@@ -5,7 +5,8 @@ require('./_porte-banc.cjs');
 //  partagée en très grand texte).
 //
 //  Base INVENTÉE (`_base-messages-stock.cjs` : 1 000 conversations sur 3 comptes, 1 000 e-mails dans la forme de la
-//  route) + 3 e-mails « à vérifier » et 2 e-mails mis de côté (« à rattacher »). Garde réseau : rien ne sort.
+//  route) + 3 e-mails « à vérifier » et 2 e-mails mis de côté (que la route d'AVANT rendait ; depuis le 20 déc. l'app
+//  ne doit plus rien en proposer). Garde réseau : rien ne sort.
 //  Formats : 390 tactile clair ET sombre, 375 × 667 en « Très grand » texte (`vrm_taille_texte`), 1512 clair.
 //  Mesure, allumé :
 //    M1. les COMPTES SÉPARÉS (CLAUDE.md §3, 12 nov.) : un groupe par compte, jamais deux comptes dans un groupe, un
@@ -21,7 +22,8 @@ require('./_porte-banc.cjs');
 //    E3. une rangée reliée par identité porte l'étiquette N° LUE dans l'e-mail ; un code se copie ; (19 nov.) le geste
 //        est dans la LECTURE (« Ce que VRM a compris »), plus un bouton par rangée — jamais deux gestes dans une rangée ;
 //    E4. « Ranger » (glisser à gauche) : l'e-mail reste, replié dans « Rangés », les nombres ne bougent pas ;
-//    E5. les e-mails à rattacher : une section calme, « C'est à moi » rejoue le BON e-mail (POST de SON id) ;
+//    E5. (20 déc., décision de Julien) « C'est à moi » n'existe plus : même une route (ancienne) qui rend 2 e-mails mis
+//        de côté ne fait poser AUCUNE section « à rattacher », AUCUN bouton, et AUCUN POST de réclamation ne part ;
 //    A8. la confirmation partagée en très grand texte : le plein lisible en entier, au-dessus de « Annuler ».
 //  Éteint : la signature DOM de Messages (seulement : E-mails n'a plus qu'un dessin depuis le 19 nov.) = celle du même banc lancé sur le build d'avant
 //  (`SIGNATURE_AVANT=…/signature-eteint.json`, écrite par chaque passage dans SHOTS).
@@ -258,12 +260,11 @@ async function emails(nav, { W, sombre, grand = false, nom, ancien = null }) {
     await pg.waitForTimeout(900);
     const apres = await pg.evaluate((id) => ({ n: document.querySelectorAll('[data-boite-email]').length, range: !!document.querySelector(`[data-v2-mail-ranges] [data-boite-email="${id}"]`), segs: [...document.querySelectorAll('[data-boite-rubrique-v2]')].map((b) => b.getAttribute('data-boite-n')).join(','), stocke: (() => { try { return !!JSON.parse(localStorage.getItem('vrm_emails_ranges') || '{}')[id]; } catch (_) { return false; } })() }), cible.id);
     dit(apres.range && apres.n === avant.n && apres.segs === avant.segs && apres.stocke, `${nom} E4 : « Ranger » garde l’e-mail (replié dans « Rangés »), les nombres ne bougent pas`, { avant, apres });
-    // E5 : les e-mails à rattacher, « C'est à moi » rejoue le BON.
-    const q = await pg.evaluate(() => ({ n: document.querySelector('[data-v2-mail-quarantaine]') && document.querySelector('[data-v2-mail-quarantaine]').getAttribute('data-v2-mail-quarantaine'), b: document.querySelectorAll('[data-v2-mail-amoi]').length }));
-    const cle = QUARANTAINE[1].id; posts.length = 0;
-    await pg.click(`[data-v2-mail-amoi="${cle}"]`).catch(() => {}); await pg.waitForTimeout(1200);
-    dit(q.n === '2' && q.b === 2 && posts.length === 1 && posts[0].id === cle, `${nom} E5 : « À rattacher » (2), « C’est à moi » rejoue CET e-mail`, { q, posts });
-    await pg.evaluate(() => { const s = document.querySelector('[data-v2-mail-quarantaine]'); if (s) s.scrollIntoView({ block: 'center' }); });
+    // E5 (20 déc.) : la route (ancienne forme) rend 2 e-mails mis de côté — l'écran n'en propose AUCUN, aucun POST ne part.
+    await pg.waitForTimeout(1200);
+    const q = await pg.evaluate(() => ({ sections: document.querySelectorAll('[data-v2-mail-quarantaine], [data-emails-mis-de-cote], [data-email-panneau="a-traiter"]').length, b: document.querySelectorAll('[data-v2-mail-amoi]').length,
+      texte: /C[’']est à moi/.test(document.body.innerText) }));
+    dit(q.sections === 0 && q.b === 0 && !q.texte && posts.length === 0, `${nom} E5 : aucune section « à rattacher », aucun « C’est à moi », aucun POST de réclamation`, { q, posts });
     await pg.waitForTimeout(400); await pg.screenshot({ path: path.join(SHOTS, `emails-bas-${nom}.png`) });
   }
   dit(!erreurs.length, `${nom} : aucune erreur de page`, erreurs.slice(0, 3));

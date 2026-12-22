@@ -38,7 +38,7 @@ const auj = new Date();
 const ilYa = (j) => new Date(Date.now() - j * 864e5).toISOString();
 const MON = '8442aaaa-0000-4000-8000-000000000001';
 const ACCS = [{ id: 1, vinted_user_id: '111', login: 'compte_test', domain: 'www.vinted.fr', updated_at: auj.toISOString() }];
-const annonce = (id, titre, prix, ferme) => ({ id, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, brand_title: titre.split(' ')[0], size_title: (/taille (\d+)/.exec(titre) || [])[1] || '', is_closed: !!ferme, is_hidden: false, is_draft: false, photo: { url: 'https://img.test/v' + id + '.jpg' } });
+const annonce = (id, titre, prix, ferme) => ({ id, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, brand_title: require('./_marque-banc.cjs')(titre), size_title: (/taille (\d+)/.exec(titre) || [])[1] || '', is_closed: !!ferme, is_hidden: false, is_draft: false, photo: { url: 'https://img.test/v' + id + '.jpg' } });
 const LISTINGS = { capturedAt: auj.toISOString(), payload: { items: [
   annonce(5001, 'Nike shox TL noir et bleu marine taille 40', 55, true),   // N°18, vendue
   annonce(5002, 'Nike air max 1 Treeline taille 42', 100),                // N°13, en ligne

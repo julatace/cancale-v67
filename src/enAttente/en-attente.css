@@ -329,7 +329,7 @@ label.nv-case { position: relative; }
    mouvement réduit : rien ne bouge. Hors couche (comme le reste de ce fichier), jetons v4 seulement. */
 .nv-v4-haut { display: grid; gap: 10px; padding: 2px 22px 24px; }
 .nv-v4-place { display: grid; gap: 6px; animation: nv-v4-entree .22s cubic-bezier(.23, 1, .32, 1) both; animation-delay: calc(min(var(--i, 0), 4) * 30ms); }
-.nv-v4-plein, .nv-v4-second { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 54px; margin: 0; padding: 0 20px; border: 0; border-radius: 27px;
+.nv-v4-plein, .nv-v4-second { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 54px; margin: 0; padding: 0 20px; border: 0; border-radius: 12px;
   font: 600 17px/1 var(--n-police); letter-spacing: -.2px; cursor: pointer; transition: transform .1s cubic-bezier(.23, 1, .32, 1); user-select: none; -webkit-user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .nv-v4-plein { background: var(--n-v3-encre, var(--n-encre)); color: var(--n-v3-fond, var(--n-fond)); }
 .nv-v4-second { background: var(--n-v3-surface-2, var(--n-carte-2)); color: var(--n-v3-encre, var(--n-encre)); }
@@ -359,3 +359,16 @@ label.nv-case { position: relative; }
 @media (prefers-reduced-motion: reduce) { .fgs-rond-lit { animation: none; } .fgs-barre > span { transition: none; } }
 .fgs-trouve { display: grid; gap: 12px; padding-top: 4px; }
 .fgs-titre-grand { padding: 0 22px; font-size: 22px; line-height: 28px; text-align: center; }
+/* (21 déc., scanner-introuvable — Julien : « il y a pas d'animation ») La lecture SE VOIT : la photo lue, une ligne d'encre
+   qui la balaie de haut en bas, puis le résultat qui arrive en glissant. Mouvement réduit ⇒ ni balayage ni glissement. */
+.fgs-cadre { position: relative; display: grid; place-items: center; width: 168px; height: 168px; border-radius: 18px; overflow: hidden; background: var(--n-carte-2); color: var(--n-encre); }
+.fgs-cadre img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fgs-balai { position: absolute; inset: 0; pointer-events: none;
+  /* La ligne est le bas de la bande (3 px d'encre, un halo au-dessus) ; elle va et vient du haut au bas de la photo, toujours visible. */
+  background: linear-gradient(to bottom, transparent 70%, color-mix(in srgb, var(--n-encre) 30%, transparent) 97%, var(--n-encre) 97%, var(--n-encre) 100%);
+  animation: fgs-balai 1.4s ease-in-out infinite alternate; will-change: transform; }
+@keyframes fgs-balai { from { transform: translateY(-96%); } to { transform: translateY(0); } }
+.fgs-arrive { animation: fgs-arrive .32s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes fgs-arrive { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.fgs-note { display: grid; justify-items: center; gap: 8px; padding: 0 22px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .fgs-balai { animation: none; transform: translateY(-50%); } .fgs-arrive { animation: none; } }

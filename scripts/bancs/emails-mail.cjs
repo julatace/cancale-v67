@@ -102,9 +102,11 @@ async function ouvrir(nav, { viewport, tactile, sombre, vide = false }) {
 
 // Le contraste du texte sur le fond RENDU (on remonte jusqu'au premier fond opaque).
 const MESURE_QUALITE = (racineSel) => {
-  const lum = (c) => { const m = String(c).match(/[\d.]+/g); if (!m) return null; const [r, g, b] = m.slice(0, 3).map(Number).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-  const alpha = (c) => { const m = String(c).match(/[\d.]+/g); return m && m.length >= 4 ? Number(m[3]) : 1; };
-  const melange = (fg, bg) => { const f = String(fg).match(/[\d.]+/g).map(Number), b = String(bg).match(/[\d.]+/g).map(Number); const a = f.length >= 4 ? f[3] : 1; return `rgb(${f[0] * a + b[0] * (1 - a)}, ${f[1] * a + b[1] * (1 - a)}, ${f[2] * a + b[2] * (1 - a)})`; };
+  // `color(srgb r g b / a)` (ce que rend color-mix) : composantes de 0 à 1, ramenées à 0–255 comme rgb().
+  const nums = (c) => { const t = String(c), v = (t.match(/[\d.]+/g) || []).map(Number); return /^color\(/.test(t) ? v.map((x, i) => (i < 3 ? x * 255 : x)) : v; };
+  const lum = (c) => { const m = nums(c); if (!m.length) return null; const [r, g, b] = m.slice(0, 3).map(Number).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const alpha = (c) => { const m = nums(c); return m.length >= 4 ? Number(m[3]) : 1; };
+  const melange = (fg, bg) => { const f = nums(fg), b = nums(bg); const a = f.length >= 4 ? f[3] : 1; return `rgb(${f[0] * a + b[0] * (1 - a)}, ${f[1] * a + b[1] * (1 - a)}, ${f[2] * a + b[2] * (1 - a)})`; };
   const fondDe = (n) => { const pile = []; for (let x = n; x; x = x.parentElement) { const s = getComputedStyle(x); const bg = s.backgroundColor; if (bg && alpha(bg) > 0) { pile.push(bg); if (alpha(bg) >= 0.99) break; } } let f = 'rgb(255, 255, 255)'; if (pile.length && alpha(pile[pile.length - 1]) >= 0.99) f = pile.pop(); else f = getComputedStyle(document.body).backgroundColor || f; while (pile.length) f = melange(pile.pop(), f); return f; };
   const racine = document.querySelector(racineSel) || document.body;
   const bas = [], petits = [], coupes = [];
@@ -172,6 +174,35 @@ const MESURE_QUALITE = (racineSel) => {
         dit(C.length >= 20 && C.every((x) => x.ok && x.compris1), `${nom} : C — chaque rangée dit l'expéditeur, le VRAI sujet, ce que VRM a compris sur UNE ligne, la date`, JSON.stringify(C.filter((x) => !x.ok || !x.compris1).slice(0, 3)));
         const qListe = await pg.evaluate(MESURE_QUALITE, '[data-boite-emails]');
         dit(!qListe.bas.length && !qListe.petits.length && !qListe.cibles.length && qListe.pleins <= 1 && !qListe.cote && !qListe.coupes.length, `${nom} : E — liste : contrastes ≥ 4,5, ≥ 13 px, cibles ≥ 44, ${qListe.pleins} plein, rien de coupé, pas de défilement de côté`, JSON.stringify({ bas: qListe.bas.slice(0, 4), petits: qListe.petits.slice(0, 3), cibles: qListe.cibles.slice(0, 4), coupes: qListe.coupes.slice(0, 3), pleins: qListe.pleins, cote: qListe.cote }));
+        // G — (20 déc., Julien : « ça fait brouillon, autant aller voir sa boîte ») « Tout » se RANGE par ce que VRM a compris :
+        //     des sections par nature (`data-mail-famille`), « À vérifier » d'abord ; chaque rangée est dans UNE section (aucun e-mail
+        //     caché ni hors rangement) ; les comptes des sections couvrent toutes les rangées ; une rangée qui concerne une vente,
+        //     un achat ou un N° porte SON bouton (`data-mail-ligne-action`), qui ne s'efface pas derrière la rangée.
+        const G = await pg.evaluate((ids) => {
+          const secs = [...document.querySelectorAll('[data-boite-liste] [data-mail-famille]')];
+          const rangs = [...document.querySelectorAll('[data-boite-liste] [data-boite-email]')];
+          const hors = rangs.filter((b) => !b.closest('[data-mail-famille]')).map((b) => b.dataset.boiteEmail.slice(0, 22));
+          const somme = secs.reduce((t, x) => t + Number(x.getAttribute('data-mail-famille-n') || 0), 0);
+          const act = (i) => { const b = document.querySelector(`[data-boite-email="${i}"]`); const li = b && b.closest('li'); const a = li && li.querySelector('[data-mail-ligne-action]'); if (!a) return null; const r = a.getBoundingClientRect(); return { k: a.getAttribute('data-mail-ligne-action'), h: Math.round(r.height), vu: r.width > 0 }; };
+          return { familles: secs.map((x) => x.getAttribute('data-mail-famille')), hors, somme, n: rangs.length, bordereau: act(ids.b), vente: act(ids.v), code: act(ids.c) };
+        }, { b: id(2), v: id(4), c: id(1) });
+        dit(!!G && G.familles.length >= 4 && G.familles[0] === 'averifier' && new Set(G.familles).size === G.familles.length, `${nom} : G — « Tout » rangé par ce que VRM a compris, « À vérifier » d'abord`, JSON.stringify(G && G.familles));
+        dit(!!G && G.n > 0 && !G.hors.length && G.somme >= G.n, `${nom} : G — chaque e-mail dans une section, aucun hors rangement (${G && G.n} rangées, ${G && G.somme} comptés)`, JSON.stringify(G && G.hors));
+        dit(!!G && G.bordereau && G.bordereau.vu && G.bordereau.h >= 44 && G.vente && G.vente.vu && !G.code, `${nom} : G — la rangée d'une vente ou d'un bordereau porte SON bouton (≥ 44 px) ; un code de retrait garde sa puce`, JSON.stringify(G && { b: G.bordereau, v: G.vente, c: G.code }));
+        // H — (20 déc., Julien : « les boutons arrondis comme ça, j'aime pas ») le filtre choisi : une tuile (rayon ≤ 12), pas une capsule pleine claire.
+        const H = await pg.evaluate(() => {
+          const b = [...document.querySelectorAll('[data-mail-filtre-nature][aria-pressed="true"]')].find((x) => x.getClientRects().length);
+          if (!b) return null;
+          const cs = getComputedStyle(b), rgb = (s) => { const v = (String(s).match(/[\d.]+/g) || []).map(Number); return /^color\(/.test(String(s)) ? v.map((x, i) => (i < 3 ? x * 255 : x)) : v; };
+          const lum = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+          let a = b.parentElement, pc = 'rgb(0,0,0)'; while (a) { const c = getComputedStyle(a).backgroundColor; const v = rgb(c); if (v.length >= 3 && (v[3] == null || v[3] > 0.5)) { pc = c; break; } a = a.parentElement; } const page = rgb(pc), f = rgb(cs.backgroundColor);
+          const opaque = f.length >= 3 && (f[3] == null || f[3] > 0.5);
+          // Les règles qui posent un rayon ou un fond sur ce bouton (pour dire laquelle gagne quand H rougit).
+          const regles = []; const parcours = (liste, couche) => { for (const r of liste || []) { try { if (r.cssRules && !r.selectorText) parcours(r.cssRules, r.name || couche); else if (r.selectorText && b.matches(r.selectorText) && (r.style.borderRadius || r.style.borderTopLeftRadius || r.style.background || r.style.backgroundColor)) regles.push((couche ? '[' + couche + '] ' : '') + r.selectorText.slice(0, 140) + ' { ' + (r.style.borderTopLeftRadius || '') + (r.style.getPropertyPriority('border-top-left-radius') ? '!' : '') + ' }'); } catch (e) {} } };
+          for (const f2 of document.styleSheets) { try { parcours(f2.cssRules, ''); } catch (e) {} }
+          return { rayon: parseFloat(cs.borderTopLeftRadius) || 0, fond: cs.backgroundColor, page: pc, plein: opaque && Math.abs(lum(f) - lum(page)) > 110, regles: (parseFloat(cs.borderTopLeftRadius) || 0) > 12 ? regles.slice(-12) : undefined };
+        });
+        dit(!!H && H.rayon <= 12 && !H.plein, `${nom} : H — le filtre choisi est une tuile à diode (rayon ${H && H.rayon}), pas une capsule blanche`, JSON.stringify(H));
         await pg.screenshot({ path: path.join(CAPT, `liste-${nom}.png`) });
         // D — ouvrir le colis à retirer.
         await ecran.locator(`[data-boite-email="${id(1)}"]`).click();

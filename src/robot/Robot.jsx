@@ -1,8 +1,11 @@
-// ── LE PETIT ROBOT VRM — « RECONNU PAR VRM » SEULEMENT (14 déc., filigrane-dossiers) ──────────────────────────────────────
+// ── LE PETIT ROBOT VRM — « RECONNU PAR VRM », LE CONSEILLER ET LA FÊTE DES VENTES (14 déc. → 21 déc.) ──────────────────────────────────────
 // Le 12 déc. (« Le robot, ce n'est pas du tout ce que je veux ») le robot a quitté les conseils. Le 14 déc., Julien le redemande
 // pour UN usage : la marque invisible (« avec de vraies animations, avec le robot, toujours dans le style de l'application »).
-// Il ne vit donc QUE dans l'île de reconnaissance (src/reconnu/), la courte explication du filigrane et la ligne « Filigrane »
-// du studio — scripts/audit-robot-conseiller.cjs refuse toujours sa tête ailleurs (les conseils restent des notifications).
+// Il vit dans l'île de reconnaissance (src/reconnu/), la courte explication du filigrane, la ligne « Filigrane » du studio, le
+// conseiller (src/mentor/) et les Premiers pas — et depuis le 21 déc. (Julien : « Oui on garde la fête du robot, fait une belle
+// animation, je le vois bien tourner en rond comme ça autour de l'écran. Et après exploser tu vois en confetti. ») dans la FÊTE
+// d'une vente prouvée (src/ecrans/FeteVente.jsx, src/robot/fete.css). scripts/audit-robot-conseiller.cjs refuse toujours sa tête
+// ailleurs (les conseils restent des notifications).
 // Le dessin est CELUI de l'extension (vinted-sync-extension/vrm-capte.js), recopié TEL QUEL par
 // scripts/recopier-robot-extension.cjs dans ./dessin.js — une seule source, jamais redessiné ici.
 // Attitudes (les formes du dessin, rien d'autre ; 200 à 400 ms, courbes douces) :

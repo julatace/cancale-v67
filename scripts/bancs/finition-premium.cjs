@@ -45,7 +45,7 @@ const VENTES = [
   vente(7005, 'Asics Gel-Kayano 14 argent taille 44', 89, 'Commande finalisée', il(2), { transaction_user_status: 'completed' }),
 ];
 const TITRE = 'Salomon XT-6 blanc';
-const annonce = (id, titre, prix, fav, vues) => ({ id, url: 'https://www.vinted.fr/items/' + id, title: titre, brand: titre.split(' ')[0], size: '42', price: { amount: String(prix), currency_code: 'EUR' },
+const annonce = (id, titre, prix, fav, vues) => ({ id, url: 'https://www.vinted.fr/items/' + id, title: titre, brand: require('./_marque-banc.cjs')(titre), size: '42', price: { amount: String(prix), currency_code: 'EUR' },
   photo: { url: `https://images1.vinted.net/t/b${++nPhoto}/f800/a.jpeg` }, is_closed: false, is_draft: false, is_hidden: false, favourite_count: fav, view_count: vues });
 const ANNONCES = [annonce(801, TITRE, '120.0', 11, 120),
   ...Array.from({ length: 7 }, (_, k) => annonce(6000 + k, ['Nike Dunk Low panda taille 38', 'Adidas Gazelle bleu taille 41', 'Salomon XT-4 noir taille 42', 'Asics Gel-1130 blanc taille 40'][k % 4], 40 + k * 7, k, 30 + k * 9))];

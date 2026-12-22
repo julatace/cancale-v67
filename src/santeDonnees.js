@@ -19,7 +19,7 @@
 //      d'un écran, publié PAR CET ÉCRAN au moment où il le compte — Annonces
 //      (`annAConfirmer` : annonces d'un compte pas relu depuis 24 h), Achats
 //      (`aConfirmerVisibles` : « Tout est OK » à confirmer avant la date limite) ;
-//    · les e-mails mis de côté (`useMisDeCote`, la route `email-rattacher?mode=liste`)
+//    · (20 déc.) plus les e-mails mis de côté : la réclamation n’existe plus
 //      et le compteur « à vérifier » du journal (`compteurs.aVerifier`).
 //  Trois états par ligne : `undefined` lecture… · `null` pas su (« — · pas lu »,
 //  jamais 0) · un entier. « Tout est à jour ✓ » seulement si TOUTES les lignes
@@ -57,9 +57,7 @@ export const LIGNES = [
   { cle: 'colis-postes', de: 'trancher', nom: 'Colis « posté » pas vus partir',
     phrase: (n) => `${n} colis ${pl(n, 'coché', 'cochés')} « posté » que Vinted n’a pas ${pl(n, 'vu', 'vus')} partir`,
     geste: { libelle: 'Vérifier', tab: 'cat_bord', onglet: 'envoyes' } },
-  { cle: 'emails-mis-de-cote', de: 'emails', nom: 'E-mails mis de côté',
-    phrase: (n) => `${n} ${pl(n, 'e-mail mis', 'e-mails mis')} de côté : aucun compte ne ${pl(n, 'le', 'les')} réclame`,
-    geste: { libelle: 'Rattacher', tab: 'emails', emails: 'a-traiter', clic: '[data-boite-vue="relier"]', cible: '[data-emails-mis-de-cote]' } },
+  // (20 déc., décision de Julien) « E-mails mis de côté → Rattacher » RETIRÉ : la réclamation n'existe plus.
   { cle: 'emails-a-verifier', de: 'emails', nom: 'E-mails à vérifier',
     phrase: (n) => `${n} ${pl(n, 'e-mail', 'e-mails')} que VRM n’a pas su ranger sûrement`,
     geste: { libelle: 'Vérifier', tab: 'emails', emails: 'journal', filtre: 'a-verifier', clic: '[data-boite-vue="relier"]' } },
@@ -127,7 +125,6 @@ export function aVoirCapture(etat, { etatVersion, attendue } = {}) {
 // pubsSante  : `lirePubsSante(...)`
 // sources    : `lireSources(owner)` (src/sourceAchats.js) — null = jamais publiée ; undefined = lecture
 // capture    : `aVoirCapture(...)`
-// misDeCote  : `useMisDeCote()` (undefined · null · { emails: [] })
 // aVerifier  : le compteur du journal (undefined · null · entier)
 const ilYa = (ms) => { const h = Math.round(ms / 3600e3); return h < 48 ? dire('ve17.h', { h: String(h) }, `${h} h`) : dire('ve17.j', { j: String(Math.round(h / 24)) }, `${Math.round(h / 24)} j`); };
 function etatPub(p, maintenant, ecran) {
@@ -136,7 +133,7 @@ function etatPub(p, maintenant, ecran) {
   if (age > FRAIS_MS) return { n: null, raison: dire('dv17.sante.compteIlYa', { d: ilYa(age), e: ecranDe(ecran) }, `compté il y a ${ilYa(age)} : ouvre ${ecran} pour le recompter`) };
   return Number.isInteger(Number(p.n)) ? { n: Number(p.n), raison: '' } : { n: null, raison: dire('dv17.sante.pasLu', null, 'pas lu') };
 }
-export function lignesSante({ trancher, pubsSante = {}, sources, capture = {}, misDeCote, aVerifier, maintenant = Date.now() } = {}) {
+export function lignesSante({ trancher, pubsSante = {}, sources, capture = {}, aVerifier, maintenant = Date.now() } = {}) {
   const tr = trancher && Array.isArray(trancher.lignes) ? new Map(trancher.lignes.map((l) => [l.cle, l])) : null;
   const lignes = LIGNES.map((L, ordre) => {
     let e;
@@ -157,9 +154,6 @@ export function lignesSante({ trancher, pubsSante = {}, sources, capture = {}, m
       e = v === undefined ? { n: undefined, raison: 'lecture…' }
         : !Number.isInteger(v) || (ps && v === 0) ? { n: null, raison: `${quoi} n’a pas pu être lue` }
         : { n: v, raison: ps ? `au moins : ${quoi} n’a pas pu être lue` : '' };
-    } else if (L.cle === 'emails-mis-de-cote') {
-      e = misDeCote === undefined ? { n: undefined, raison: 'lecture…' }
-        : misDeCote && Array.isArray(misDeCote.emails) ? { n: misDeCote.emails.length, raison: '' } : { n: null, raison: 'la boîte VRM n’a pas répondu' };
     } else if (L.cle === 'emails-a-verifier') {
       e = aVerifier === undefined ? { n: undefined, raison: 'lecture…' } : Number.isInteger(aVerifier) && aVerifier >= 0 ? { n: aVerifier, raison: '' } : { n: null, raison: 'le journal des e-mails n’a pas répondu' };
     } else e = { n: null, raison: 'pas lu' };

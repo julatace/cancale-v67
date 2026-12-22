@@ -50,10 +50,8 @@ export function reponseReception(d, maintenant = Date.now()) {
 //    `quarantaine` : tableau (lu) · null (pas su) · undefined (en cours).
 export function gestesEmails({ d, quarantaine, preuves }) {
   const g = [];
-  if (Array.isArray(quarantaine) && quarantaine.length > 0) {
-    const n = quarantaine.length;
-    g.push({ k: 'rattacher', n, phrase: `${pl(n, 'e-mail mis', 'e-mails mis')} de côté : dis ${n > 1 ? 's’ils sont' : 's’il est'} à toi`, bouton: n > 1 ? 'Les voir' : 'Le voir', vers: 'a-traiter' });
-  }
+  // (20 déc., décision de Julien) Plus de geste « dis s'il est à toi » : la réclamation n'existe plus (`quarantaine`
+  // ne sert plus qu'à savoir si la lecture a eu lieu).
   if (d && Array.isArray(d.adresses)) {
     if (d.adresses.length === 0) g.push({ k: 'adresse', n: 0, phrase: 'Ajoute l’adresse où Vinted t’écrit, pour que ses e-mails te reviennent', bouton: 'Ajouter', vers: 'adresses' });
     const sansCompte = d.adresses.filter((a) => !(Array.isArray(a.comptes) && a.comptes.length === 1));

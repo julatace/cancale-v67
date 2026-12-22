@@ -28,5 +28,18 @@ export default {
   "vp.refus.sans-photo": "Kein Foto gelesen",
   "vp.refus.sans-prix": "Preis nicht gelesen",
   "vp.refus.lecture": "Unbekannt, erneut versuchen",
-  "vp.refus.id": "Unbekannt, erneut versuchen"
+  "vp.refus.id": "Unbekannt, erneut versuchen",
+  "pac.titre": "Woanders verkaufen",
+  "pac.intro": "Wähle eine Anzeige für eine andere Seite",
+  "pac.chercher": "Titel, Marke, Größe oder Nr.",
+  "pac.panne": "Anzeigen nicht lesbar, versuch es erneut",
+  "pac.aucune": "Keine Anzeige online",
+  "pac.aucuneLue": "Noch nichts gelesen",
+  "pac.aucuneRecherche": "Nichts für „{q}“",
+  "pac.pasLu": "{site} nicht gelesen",
+  "pac.pasLuGeste": "Öffne {site} in einem Tab",
+  "pac.pasLuEbay": "Öffne eBay in VRM",
+  "pac.ouvrir": "Öffnen",
+  "pac.nombre": {"one": "{n} Anzeige online", "other": "{n} Anzeigen online"},
+  "pac.enLigneSur": "Online auf {sites}"
 };

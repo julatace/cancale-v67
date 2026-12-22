@@ -119,8 +119,30 @@ const visible = (pg, sel) => pg.evaluate((s) => [...document.querySelectorAll(s)
 const cliquerVisible = (pg, sel) => pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => { const b = x.getBoundingClientRect(); return b.width > 0 && b.height > 0; }); if (!e) return false; e.scrollIntoView({ block: 'center' }); e.click(); return true; }, sel);
 
 
+// (20 déc., admin-animations) La vue d'ensemble (src/admin/VueEnsemble.jsx) lit aussi `mode=pilotage` (api/_lib/pilotage.js
+// `routePilotage`) et `quoi=tableau` (api/_lib/admin-tableau.js `routeTableauAdmin`) : leurs FORMES, des agrégats INVENTÉS.
+// (Ces deux noms étaient appelés par la route servie sans être définis : la requête restait sans réponse.)
+const PILOTAGE = (stripe) => ({ ok: true, inscrits: { total: 1284, nouveaux30: 96 }, actifs: { j7: 412, j30: 733 },
+  revenus: stripe ? { etat: 'stripe', mensuelCentimes: 386500, abonnements: 171, auMoins: false } : { etat: 'base', mensuelCentimes: 312000, abonnements: 138, auMoins: true } });
+// `quoi=tableau` : la FORME rendue par la vraie fonction (api/_lib/admin-tableau.js `assemblerTableau`), nourrie d'une garde
+// INVENTÉE (5 comptes, 7 captchas, 2 × 403, 3 × 429, 4 pauses) — préparée au démarrage (`preparerFormes`).
+let TABLEAU_FORME = null, FONCTIONS_UTILISEES = null;
+async function preparerFormes() {
+  const m = await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'api', '_lib', 'admin-tableau.js')).href);
+  const n = Date.now(), ev = [];
+  const ajoute = (s, k) => { for (let i = 0; i < k; i++) ev.push({ t: n - 3600e3 * (ev.length + 1), s }); };
+  ajoute('captcha', 7); ajoute('403', 2); ajoute('429', 3); ajoute('pause', 4);
+  const lignes = [0, 1, 2, 3, 4].map((i) => ({ id: `actions_compte_${100 + i}_0123456789abcdef`, ev: ev.filter((_, j) => j % 5 === i) }));
+  TABLEAU_FORME = { ok: true, at: new Date(n).toISOString(), ...m.assemblerTableau({ garde: lignes }, { maintenant: n }) };
+}
+const TABLEAU = () => TABLEAU_FORME;
+// `quoi=admin` (liste nominative, hors de ce banc) : la réponse d'une lecture ratée — l'écran dit « — », sans chiffre.
+const ADMIN = () => ({ ok: false, raison: 'base' });
 // La forme de `quoi=usage` (api/_lib/usage-pilotage.js `routeUsageAdmin`) — des agrégats INVENTÉS.
 const FONCTIONS = ['favoris', 'republier', 'scanner', 'compta', 'colis', 'stock', 'ventes', 'achats', 'annonces', 'messages', 'semaine', 'prixmarche', 'automatisations', 'communaute', 'emails', 'parrainage', 'litiges'];
+// (20 déc.) « fonctions utilisées » = celles d'au moins un vendeur, comptées sur la forme servie (jamais un nombre recopié :
+// l'ancien « 11/17 » datait d'avant la 17ᵉ fonction).
+const FONCTIONS_UTILISEES_DE = () => USAGE('plein').usage.fonctions.filter((f) => f.vendeurs > 0).length;
 const USAGE = (variante) => {
   const courbe = Array.from({ length: 30 }, (_, k) => ({ jour: jour(29 - k), n: 18 + Math.round(9 * Math.sin(k / 2.2)) + Math.floor(k / 3) + (k % 7 === 5 || k % 7 === 6 ? -6 : 0) }));
   courbe[29].n = 37;
@@ -167,7 +189,7 @@ const lirePil = (pg) => pg.evaluate(() => {
   return { etat: p.getAttribute('data-pil-etat'), heros: (p.querySelector('[data-pil-heros]') || { getAttribute: () => null }).getAttribute('data-pil-heros'),
     inconnu: !!p.querySelector('[data-v4-inconnu]'), batons: p.querySelectorAll('[data-pil-jour]').length, cases,
     parcours: p.querySelectorAll('[data-pil-parcours-cle]').length, versions: p.querySelectorAll('[data-pil-versions] .n-v4-r').length,
-    cles: /\b(pil|reglages)\.[a-z]/i.test(p.textContent), deborde: [...p.querySelectorAll('.n-v4-case, .n-v4-r, .n-v4-ind-batons')].some((e) => e.scrollWidth > e.clientWidth + 1),
+    cles: /\b(pil|reglages)\.[a-z]/i.test(p.textContent), deborde: [...p.querySelectorAll('.n-v4-case, .n-v4-r, .n-v4-ind-batons')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.replace(/\s+/g, ' ').trim().slice(0, 40)).join(' | '),
     sousCourbeTxt: (p.querySelector('[data-pil-legende]') || {}).textContent || '' };
 });
 const feuilleVue = (pg, cle) => pg.evaluate((k) => { const f = document.querySelector(`[data-pil-feuille="${k}"]`); if (!f) return null; const b = f.getBoundingClientRect(); return b.height > 0 ? { txt: f.textContent.length, cles: /\b(pil|reglages)\.[a-z]/i.test(f.textContent), deborde: [...f.querySelectorAll('.n-v4-pil-barre, .n-v4-r, .n-v4-pil-chaleur')].some((e) => e.scrollWidth > e.clientWidth + 1), cellules: f.querySelectorAll('.n-v4-pil-chaleur > i').length, barres: f.querySelectorAll('.n-v4-pil-barre').length } : null; }, cle);
@@ -183,11 +205,21 @@ async function proprietaire(nav, W, theme) {
     if (p) {
       dit(p.heros === '37' && !p.inconnu, `${T} U1 grand chiffre = actifs aujourd'hui servis (37)`, JSON.stringify(p.heros));
       dit(p.batons === 30, `${T} U1 30 bâtons`, p.batons);
-      dit(/12,4/.test(p.cases.temps) && /11\/17/.test(p.cases.fonctions) && /31/.test(p.cases.favoris) && /4,3/.test(p.cases.satisfaction), `${T} U1 quatre cases lues`, JSON.stringify(p.cases));
+      dit(/12,4/.test(p.cases.temps) && new RegExp(`^${FONCTIONS_UTILISEES}/${FONCTIONS.length}$`).test(p.cases.fonctions) && /31/.test(p.cases.favoris) && /4,3/.test(p.cases.satisfaction), `${T} U1 quatre cases lues`, JSON.stringify(p.cases));
       dit(p.parcours === 4 && p.versions === 5, `${T} U1 parcours (4) et versions + erreurs (5)`, `${p.parcours}/${p.versions}`);
       dit(!p.cles, `${T} U1 aucune clé brute à l'écran`);
-      dit(!p.deborde && !(await deborde(o.pg)), `${T} U1 rien ne déborde`);
+      { const pg2 = await deborde(o.pg); dit(!p.deborde && !pg2, `${T} U1 rien ne déborde`, `${p.deborde}${pg2 ? ' · la page déborde' : ''}`); }
     }
+    // La vue d'ensemble, en tête : chaque chiffre = la valeur servie (jamais recopiée d'ailleurs).
+    await attendre(o.pg, async () => !!(await o.pg.$('[data-ve-tuile="utilisateurs"][data-n="1284"]')), 8000);
+    const ve = await o.pg.evaluate(() => {
+      const t = document.querySelector('[data-ve-tuile="utilisateurs"]'), c = document.querySelector('[data-ve-cases]');
+      const a = (k) => { const e = document.querySelector(`[data-ve-action="${k}"]`); return e ? e.textContent.replace(/\s+/g, ' ').trim() : null; };
+      return { n: t && t.getAttribute('data-n'), cases: c ? c.textContent.replace(/\s+/g, ' ') : '', fonctions: Number((document.querySelector('[data-ve-fonctions]') || {}).getAttribute?.('data-ve-fonctions') || 0), captcha: a('captcha'), refuse: !!document.querySelector('[data-ve-refuse]'), cles: /\bve\.[a-z]/.test(document.body.innerText) };
+    });
+    dit(ve.n === '1284' && !ve.refuse, `${T} U1 vue d'ensemble : utilisateurs = inscrits servis (1 284)`, JSON.stringify(ve));
+    dit(/412/.test(ve.cases) && /233/.test(ve.cases) && /3\s?120/.test(ve.cases) && /(^|\D)50(?!\d)/.test(ve.cases) && /au moins/i.test(ve.cases), `${T} U1 vue d'ensemble : actifs 7 j, extensions, favoris, revenus « au moins »`, ve.cases);
+    dit(ve.fonctions >= 8 && /7/.test(ve.captcha || '') && !ve.cles, `${T} U1 vue d'ensemble : usage par fonction et captchas lus, aucune clé brute`, JSON.stringify(ve));
     await o.pg.evaluate(() => { const e = document.querySelector('[data-pilotage-usage]'); if (e) e.scrollIntoView({ block: 'start' }); });
     await o.pg.waitForTimeout(400);
     await capture(o.pg, `pilotage-${W}-${theme}`, false);
@@ -224,6 +256,8 @@ async function proprietaire(nav, W, theme) {
     await attendre(o.pg, async () => ((await lirePil(o.pg)) || {}).etat === 'erreur', 12000);
     const p = await lirePil(o.pg);
     dit(p && p.etat === 'erreur' && p.inconnu && p.batons === 0 && !Object.keys(p.cases).length && !p.cles, `${T} U3 route refusée : « — », rien d'autre`, JSON.stringify(p));
+    await attendre(o.pg, async () => !!(await o.pg.$('[data-ve-refuse]')), 6000);
+    dit(!!(await o.pg.$('[data-ve-refuse]')) && !(await o.pg.$('[data-ve-tuile]')), `${T} U3 vue d'ensemble : une route refusée (403) ⇒ « réservé au propriétaire », aucun chiffre`);
     dit(!o.journal.erreurs.length, `${T} U3 aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
     await o.ctx.close();
   }
@@ -248,6 +282,8 @@ async function vendeur(nav, W, theme) {
 }
 
 (async () => {
+  await preparerFormes();
+  FONCTIONS_UTILISEES = FONCTIONS_UTILISEES_DE();
   try { VUES = (await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'src', 'nouveautes.js')).href)).NOUVEAUTES.map((n) => n.id); } catch (_) {}
   await new Promise((ok) => srv.listen(PORT, ok));
   const nav = await chromium.launch({ executablePath: process.env.BANC_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
