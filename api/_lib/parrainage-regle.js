@@ -28,8 +28,8 @@
 //     tout rendu ou litige ⇒ annulé (gardé, dit) ; partiel ⇒ au prorata ;
 //   · règle anti-abus refusée pour ce filleul (même carte, compte Vinted déjà vu…)
 //     ⇒ ses gains sont annulés (`anti-abus`) ;
-//   · un gain n'est réglé qu'une fois la vérification « pas soi-même » faite (la
-//     semaine du filleul créditée prouve qu'elle a passé) : avant, il attend.
+//   · un gain n'est réglé qu'une fois la vérification « pas soi-même » faite
+//     (`credit_filleul_le` = « vérifié le » depuis le 22 déc.) : avant, il attend.
 // LE RÈGLEMENT (choix du parrain, modifiable à tout moment) :
 //   · « credit » (défaut) : les gains DUS sont crédités sur son solde client Stripe
 //     (déduits de sa prochaine facture) ; sans client Stripe ⇒ en attente ;
@@ -38,12 +38,10 @@
 //   · le mode d'un gain est celui en vigueur à sa date d'échéance (`modeAuJour`) :
 //     un changement de choix ne touche que les gains devenus dus APRÈS lui, et un
 //     gain n'est jamais réglé deux fois.
-// PLAFOND : l'ancien plafond de 12 mois offerts par an reste pour la SEMAINE
-//   offerte (un cadeau sans contrepartie). Les 20 % n'ont PAS de plafond : ils
-//   ne naissent que d'un euro réellement payé par un autre client vérifié (pas
-//   soi-même : compte, e-mail, carte, compte Vinted) — se parrainer soi-même
-//   coûterait 100 % pour en récupérer 20 %.
-// LE FILLEUL : −10 % (`REMISE_FILLEUL_POURCENT`) sur son 1er mois payé, par un
+// PLAFOND : aucun (22 déc. : plus de semaine offerte, donc plus de plafond). Les 20 % ne naissent que d'un
+//   euro réellement payé par un autre client vérifié (pas soi-même : compte, e-mail, carte, compte Vinted) —
+//   se parrainer soi-même coûterait 100 % pour en récupérer 20 %.
+// LE FILLEUL : 3 jours d'essai (comme tous), puis −10 % (`REMISE_FILLEUL_POURCENT`) sur son 1er mois payé, par un
 //   coupon Stripe (jamais cumulé avec un code partenaire : un compte est l'un OU
 //   l'autre) — voir `COUPON_FILLEUL`.
 // Ce qui sort vers le parrain : des NOMBRES, jamais l'identité d'un filleul.
@@ -282,10 +280,11 @@ export function versementRecent(versements = [], centimes, maintenant = Date.now
 // Rend { filleuls: [...], potentielMoisCentimes, siTousCentimes, nPayants, nPossibles }.
 export const ETATS_FILLEUL_DETAIL = ['inscrit', 'essai', 'paie', 'arrete', 'rembourse', 'refuse'];
 const VIVANTS = ['active', 'past_due'];
-export function vueFilleuls({ lignes = [], abonnements = null, gains = [], choix = [], verifies = null, versements = [], prix = {}, noms = null, maintenant = Date.now(), abonne = null }) {
+export function vueFilleuls({ lignes = [], abonnements = null, gains = [], choix = [], verifies = null, versements = [], prix = {}, noms = null, maintenant = Date.now(), abonne = null, offres = null }) {
   const etats = etatsGains({ gains, choix, verifies, versements, maintenant, abonne });
   const tries = [...lignes].filter((x) => x && x.filleul).sort((a, b) => String(a.inscrit || '').localeCompare(String(b.inscrit || '')) || String(a.filleul).localeCompare(String(b.filleul)));
-  const prixDe = (plan) => { const c = Number(plan === 'pro' ? prix.pro : prix.solo); return Number.isInteger(c) && c > 0 ? c : null; };
+  // (22 déc.) Quatre offres : Gratuit (rien), Extension, Une plateforme (`solo`), Toutes (`pro`).
+  const prixDe = (plan) => { const c = Number(plan === 'pro' ? prix.pro : plan === 'extension' ? prix.extension : plan === 'gratuit' ? 0 : prix.solo); return Number.isInteger(c) && c > 0 ? c : null; };
   let potentiel = 0, possibles = 0, nPayants = 0, nPossibles = 0;
   const filleuls = tries.map((l, i) => {
     const f = String(l.filleul);
@@ -294,7 +293,7 @@ export function vueFilleuls({ lignes = [], abonnements = null, gains = [], choix
     const annules = ses.filter((g) => g.etat === 'annule');
     const sub = abonnements instanceof Map ? (abonnements.get(f) || null) : undefined;
     const statut = sub ? String(sub.statut || '') : '';
-    const plan = sub && sub.plan === 'pro' ? 'pro' : sub ? 'solo' : null;
+    const plan = sub && ['pro', 'extension', 'gratuit'].includes(sub.plan) ? sub.plan : sub ? 'solo' : null;
     let etat, depuis = null, jusquau = null, le = null;
     if (l.refus) etat = 'refuse';
     else if (VIVANTS.includes(statut) && (vivants.length || !annules.length)) { etat = 'paie'; depuis = vivants.length ? String(vivants[0].paye_le).slice(0, 7) : null; }
@@ -303,7 +302,9 @@ export function vueFilleuls({ lignes = [], abonnements = null, gains = [], choix
     else if (vivants.length || ['canceled', 'unpaid', 'incomplete_expired'].includes(statut)) { etat = 'arrete'; le = sub && sub.fin_periode ? String(sub.fin_periode).slice(0, 10) : vivants.length ? String(vivants[vivants.length - 1].paye_le).slice(0, 10) : null; }
     else etat = sub === undefined ? null : 'inscrit';
     const p = prixDe(plan || 'solo');
-    const part = p == null ? null : gainDeFacture(p);
+    // (22 déc.) L'offre lue (au mois ou à l'année) prime : 20 % de ce qu'il paie VRAIMENT.
+    const of = offres instanceof Map ? offres.get(f) : null;
+    const part = of && of.partCentimes != null && of.plan !== 'gratuit' ? of.partCentimes : p == null ? null : gainDeFacture(p);
     // Le mois prochain s'il continue (il paie) · ce qu'il POURRAIT rapporter (inscrit, en essai).
     const prochain = etat === 'paie' ? part : null;
     const pourrait = etat === 'inscrit' || etat === 'essai' ? part : null;

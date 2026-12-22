@@ -29,7 +29,11 @@ import {
   decisionGain, chiffresParrain, vueFilleuls, rangsInscription, gainsACrediter, gainsAAnnulerAntiAbus, modeActuel, aVerserAdmin,
   gainNet as gainNetDe, facturesReglees, basculeVirement, estAbonne, decisionVersement, referenceVirement, versementRecent, MODES_REGLEMENT, COUPON_FILLEUL, POURCENT_PARRAIN,
   REMISE_FILLEUL_POURCENT, SEUIL_VIREMENT_CENTIMES, DELAI_DUE_JOURS,
+  etatsGains,
 } from './parrainage-regle.js';
+import { offreDuFilleul, prochainGain, prochainsGains, courbeCagnotte, cagnotte, PRIX_MOIS } from './parrainage-stats.js';
+import { cleFilleul, lireJournal, suivreOffre, annoncerDisponibles } from './parrainage-suivi.js';
+import { moisParis } from './partenaires-regle.js';
 
 const SUPABASE_URL = () => process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -251,9 +255,9 @@ async function abonnementsDe(owners) {
   const m = new Map();
   for (let i = 0; i < owners.length; i += 100) {
     const lot = owners.slice(i, i + 100);
-    const r = await lireT(`abonnements?owner=in.(${lot.map(enc).join(',')})&select=owner,statut,plan,fin_periode`);
+    const r = await lireT(`abonnements?owner=in.(${lot.map(enc).join(',')})&select=owner,statut,plan,fin_periode,annule_fin_periode`);
     if (!r.ok) return null;
-    for (const x of r.lignes) if (x && x.owner) m.set(String(x.owner), { statut: x.statut, plan: x.plan, fin_periode: x.fin_periode });
+    for (const x of r.lignes) if (x && x.owner) m.set(String(x.owner), { statut: x.statut, plan: x.plan, fin_periode: x.fin_periode, annule_fin_periode: !!x.annule_fin_periode });
   }
   return m;
 }
@@ -316,15 +320,16 @@ export async function poserMontrer(owner, montrer, brut, maintenant = Date.now()
 // { installe:false } · { installe:true, mode, chiffres, filleuls, potentiel } · undefined pas su.
 // `prix` = { solo, pro } en centimes : les prix des CGV (passés par la route, jamais en dur ici).
 // `identites` (Julien seul) : Map filleul → libellé (son e-mail) à la place du prénom consenti.
-export async function vueGains(owner, maintenant = Date.now(), prix = {}, identites = null) {
+export async function vueGains(owner, maintenant = Date.now(), prix = {}, identites = null, code = null) {
   if (!service() || !UUID.test(String(owner || ''))) return undefined;
-  const [g, c, ve, v, lignes, abonne] = await Promise.all([
+  const [g, c, ve, v, lignes, abonne, jr] = await Promise.all([
     lireT(`parrainage_gains?parrain=eq.${enc(owner)}&select=${CHAMPS_GAIN}&limit=2000`),
     lireT(`parrainage_choix?parrain=eq.${enc(owner)}&select=mode,le&order=le.asc&limit=1000`),
-    lireT(`parrainage_versements?parrain=eq.${enc(owner)}&select=montant_centimes,verse_le&limit=1000`),
+    lireT(`parrainage_versements?parrain=eq.${enc(owner)}&select=montant_centimes,verse_le,cree&order=verse_le.asc&limit=1000`),
     verificationsDe(owner),
     lignesParrain(owner),
     abonneDe(owner),
+    lireJournal(owner),
   ]);
   if ([g, c, ve].some((x) => !x.ok && x.absent)) return { installe: false };
   if (!g.ok || !c.ok || !ve.ok || !v || !lignes) return undefined;
@@ -333,15 +338,94 @@ export async function vueGains(owner, maintenant = Date.now(), prix = {}, identi
   const actifs = abos ? new Set([...abos].filter(([, a]) => ['active', 'past_due'].includes(String(a.statut))).map(([o]) => o)) : null;
   const noms = identites instanceof Map ? identites : await nomsMontres(lignes.map((x) => x.filleul));
   const ab = abonne === undefined ? null : abonne;
-  const vf = vueFilleuls({ lignes, abonnements: abos, gains: g.lignes, choix: c.lignes, verifies: v.verifies, versements: ve.lignes, prix, noms, maintenant, abonne: ab });
+  // (22 déc.) L'OFFRE de chaque filleul (Gratuit, Extension, Une plateforme, Toutes ; au mois ou à l'année) :
+  // l'abonnement lu, la dernière offre notée par le webhook (journal), sinon ses paiements.
+  const journal = jr ? jr.journal : null;
+  const offres = new Map();
+  for (const f of owners) {
+    const ses = g.lignes.filter((x) => String(x.filleul) === f);
+    offres.set(f, offreDuFilleul(abos ? (abos.get(f) || null) : undefined, journal ? journal.offres[cleFilleul(f)] || null : null, ses));
+  }
+  const prixOffres = { solo: prix.solo, pro: prix.pro, extension: prix.extension != null ? prix.extension : PRIX_MOIS.extension };
+  const vf = vueFilleuls({ lignes, abonnements: abos, gains: g.lignes, choix: c.lignes, verifies: v.verifies, versements: ve.lignes, prix: prixOffres, noms, maintenant, abonne: ab, offres });
+  const chiffres = chiffresParrain({ gains: g.lignes, choix: c.lignes, verifies: v.verifies, versements: ve.lignes, actifs, maintenant, rangs: rangsInscription(lignes), abonne: ab });
+  const etats = etatsGains({ gains: g.lignes, choix: c.lignes, verifies: v.verifies, versements: ve.lignes, maintenant, abonne: ab });
+  // Les prochains gains (ESTIMATIONS) : un par filleul abonné ou en essai, à la date de sa prochaine facture.
+  const rangDe = rangsInscription(lignes);
+  const uuidDuRang = new Map([...rangDe].map(([f, n]) => [n, f]));
+  const refus = new Map(lignes.map((x) => [String(x.filleul), x.refus || null]));
+  const lignesProchains = vf.filleuls.map((x) => {
+    const f = uuidDuRang.get(x.rang);
+    const offre = offres.get(f) || null;
+    const prochain = prochainGain({ abo: abos ? (abos.get(f) || null) : undefined, offre, gains: g.lignes.filter((y) => String(y.filleul) === f), refus: refus.get(f), maintenant });
+    return { rang: x.rang, nom: x.nom, offre, prochain };
+  });
+  const filleuls = vf.filleuls.map((x, i) => ({ ...x, offre: lignesProchains[i].offre ? { plan: lignesProchains[i].offre.plan, intervalle: lignesProchains[i].offre.intervalle, partCentimes: lignesProchains[i].offre.partCentimes } : null, prochain: lignesProchains[i].prochain }));
+  // L'historique des offres (journal) : le rang à la place de l'empreinte (jamais qui).
+  const rangDeCle = new Map([...rangDe].map(([f, n]) => [cleFilleul(f), n]));
+  const evenements = journal ? journal.evenements.filter((e) => rangDeCle.has(e.filleul)).map((e) => ({ rang: rangDeCle.get(e.filleul), le: String(e.le || '').slice(0, 10), sens: e.sens, de: e.de || null, vers: e.vers || null, deltaCentimes: Number(e.deltaFactureCentimes) || 0 })).reverse() : null;
+  // Les virements, avec la référence que Julien a écrite (même règle que sa liste « à verser »).
+  const versements = ve.lignes.map((x, i) => ({ le: String(x.verse_le || '').slice(0, 10), centimes: Number(x.montant_centimes) || 0, reference: referenceVirement(code || '', i, owner) })).reverse();
   return {
     // (29 nov.) `abonne` : false ⇒ « plus abonné : tes gains passent en virement » (dit par l'écran).
     installe: true, mode: ab === false ? 'virement' : modeActuel(c.lignes, maintenant), abonne: ab,
-    chiffres: chiffresParrain({ gains: g.lignes, choix: c.lignes, verifies: v.verifies, versements: ve.lignes, actifs, maintenant, rangs: rangsInscription(lignes), abonne: ab }),
-    filleuls: vf.filleuls,
+    chiffres,
+    cagnotte: cagnotte(chiffres),
+    courbe: courbeCagnotte(etats, moisParis(maintenant)),
+    prochains: prochainsGains(lignesProchains),
+    evenements, versements,
+    filleuls,
     // ⚠️ DES ESTIMATIONS, jamais additionnées au gagné (§5) : l'écran les dit « estimé ».
     potentiel: { estimation: true, moisCentimes: vf.potentielMoisCentimes, siTousCentimes: vf.siTousCentimes, nPayants: vf.nPayants, nPossibles: vf.nPossibles },
   };
+}
+// (22 déc.) Les états des gains d'un parrain (pour « disponible ») · null pas su.
+export async function etatsDuParrain(parrain, maintenant = Date.now()) {
+  const [g, c, ve, v, abonne] = await Promise.all([
+    lireT(`parrainage_gains?parrain=eq.${enc(parrain)}&select=${CHAMPS_GAIN}&limit=2000`),
+    lireT(`parrainage_choix?parrain=eq.${enc(parrain)}&select=mode,le&order=le.asc&limit=1000`),
+    lireT(`parrainage_versements?parrain=eq.${enc(parrain)}&select=montant_centimes,verse_le&limit=1000`),
+    verificationsDe(parrain), abonneDe(parrain),
+  ]);
+  if (!g.ok || !c.ok || !ve.ok || !v || abonne === undefined) return null;
+  return etatsGains({ gains: g.lignes, choix: c.lignes, verifies: v.verifies, versements: ve.lignes, maintenant, abonne });
+}
+// (22 déc.) Le passage quotidien : « Gain disponible » aux parrains dont un gain est devenu dû (14 jours) — une
+// fois par facture (journal). Rend { parrains, annonces }.
+export async function passageDisponibles({ maintenant = Date.now(), envoyer = null } = {}) {
+  if (!service()) return { pret: false };
+  const depuis = new Date(maintenant - 3 * 86400000).toISOString(), jusqua = new Date(maintenant).toISOString();
+  const r = await lireT(`parrainage_gains?due_le=gte.${enc(depuis)}&due_le=lte.${enc(jusqua)}&annulee_le=is.null&select=parrain&limit=1000`);
+  if (!r.ok) return { pret: true, parrains: 0, annonces: 0, arret: r.absent ? 'non-installe' : 'pas-su' };
+  const parrains = [...new Set(r.lignes.map((x) => String(x.parrain)).filter((x) => UUID.test(x)))];
+  let annonces = 0;
+  for (const p of parrains) {
+    const etats = await etatsDuParrain(p, maintenant);
+    if (!etats) continue;
+    const a = await annoncerDisponibles(p, etats, { maintenant, envoyer });
+    annonces += a.annonces || 0;
+  }
+  return { pret: true, parrains: parrains.length, annonces };
+}
+// (22 déc.) Le webhook d'abonnement d'un FILLEUL : son offre notée chez son parrain (hausse ⇒ une notification).
+// `plan` = celui que le webhook a rangé (`planDeLAbonnement`). Ne lève jamais ; ne change jamais la réponse à Stripe.
+export async function suivreOffreDuFilleul(owner, sub, plan, cle = '', { envoyer = null } = {}) {
+  try {
+    if (!service() || !UUID.test(String(owner || '')) || !sub) return { note: false };
+    const l = await ligneFilleul(owner);
+    const ligne = l.ok ? l.lignes[0] : null;
+    if (!ligne || !ligne.parrain || ligne.refus) return { note: false, raison: 'pas-filleul' };
+    const statut = String(sub.status || '');
+    const fini = ['canceled', 'unpaid', 'incomplete_expired'].includes(statut);
+    const it = sub.items && Array.isArray(sub.items.data) && sub.items.data[0] && sub.items.data[0].price ? sub.items.data[0].price : (sub.plan || null);
+    const iv = it && it.recurring ? it.recurring.interval : (it && it.interval) || null;
+    const offre = fini ? { plan: 'gratuit', intervalle: null, resilie: false } : { plan: plan || 'solo', intervalle: iv === 'year' ? 'annuel' : iv === 'month' ? 'mensuel' : null, resilie: !!(sub.cancel_at_period_end || sub.cancel_at) };
+    if (statut === 'incomplete') return { note: false, raison: 'incomplet' };
+    const lignes = await lignesParrain(ligne.parrain);
+    const rang = lignes ? rangsInscription(lignes).get(String(owner)) || null : null;
+    const noms = await nomsMontres([owner]).catch(() => new Map());
+    return await suivreOffre({ parrain: ligne.parrain, filleul: owner, offre, cle, rang, nom: noms instanceof Map ? noms.get(String(owner)) || null : null }, { envoyer });
+  } catch (_) { return { note: false, raison: 'erreur' }; }
 }
 // Julien : la même vue pour un parrain, avec l'identité de chaque filleul (son e-mail).
 export async function vueParrainAdmin(parrain, prix = {}, maintenant = Date.now()) {
@@ -415,13 +499,31 @@ export async function listeAVerser(maintenant = Date.now()) {
   const tous = [];
   const parP = new Map();
   for (const x of pr.lignes) { const k = String(x.parrain); if (!parP.has(k)) parP.set(k, []); parP.get(k).push(x); }
+  // (22 déc., Julien) Le CLASSEMENT : filleuls payants (abonnement vivant), gains générés, dû, et la répartition par
+  // OFFRE (Gratuit, Extension, Une plateforme, Toutes ; essai à part). `parOffre` null si les abonnements sont illisibles.
+  const tousFilleuls = [...new Set(pr.lignes.map((x) => String(x.filleul)).filter((x) => UUID.test(x)))];
+  const abosF = tousFilleuls.length ? await abonnementsDe(tousFilleuls) : new Map();
+  const duDe = new Map(a.parrains.map((x) => [String(x.parrain), x.centimes]));
   for (const [k, fs] of parP) {
     const gs = (par.get(k) || { gains: [] }).gains.filter((y) => !y.annulee_le);
     const deja = lignes.find((y) => y.parrain === k);
     const [email, nom] = deja ? [deja.email, deja.nom] : await Promise.all([emailDe(k), nomDe(k)]);
-    tous.push({ parrain: k, email: email || null, nom: nom || null, filleuls: fs.length, payants: new Set(gs.map((y) => String(y.filleul))).size, gagneCentimes: gs.reduce((s, y) => s + gainNetDe(y), 0) });
+    let parOffre = null, payantsActifs = null;
+    if (abosF) {
+      parOffre = { gratuit: 0, essai: 0, extension: 0, solo: 0, pro: 0 };
+      payantsActifs = 0;
+      for (const f of fs) {
+        const ab = abosF.get(String(f.filleul));
+        const st = ab ? String(ab.statut || '') : '';
+        if (st === 'trialing') parOffre.essai++;
+        else if (['active', 'past_due'].includes(st)) { const pl = ['extension', 'pro'].includes(ab.plan) ? ab.plan : 'solo'; parOffre[pl]++; if (!f.refus) payantsActifs++; }
+        else parOffre.gratuit++;
+      }
+    }
+    tous.push({ parrain: k, email: email || null, nom: nom || null, filleuls: fs.length, payants: new Set(gs.map((y) => String(y.filleul))).size, payantsActifs, parOffre,
+      gagneCentimes: gs.reduce((s, y) => s + gainNetDe(y), 0), duCentimes: duDe.get(k) || 0 });
   }
-  tous.sort((a, b) => b.gagneCentimes - a.gagneCentimes || b.filleuls - a.filleuls);
+  tous.sort((a, b) => b.gagneCentimes - a.gagneCentimes || (b.payantsActifs || 0) - (a.payantsActifs || 0) || b.filleuls - a.filleuls);
   return { http: 200, corps: { ok: true, installe: true, totalCentimes: a.totalCentimes, duCentimes, nPrets: lignes.filter((x) => x.pret).length, seuilCentimes: a.seuilCentimes, parrains: lignes, tous } };
 }
 const jourValide = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) && Number.isFinite(Date.parse(d + 'T12:00:00Z')) ? String(d) : '');

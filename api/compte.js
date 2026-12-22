@@ -147,7 +147,8 @@ import { codeDe, suiviDe, parrainageOuvert, rattacher, factureFilleulPayee, aper
 // (15 nov.) LE PROGRAMME PARTENAIRE : 3 € par mois et par client payant (api/_lib/partenaires.js, migration 043).
 // (25 nov.) LE PARRAINAGE À 20 % : −10 % le 1er mois du filleul, 20 % de chaque facture payée au parrain
 // (api/_lib/parrainage-gains.js, règle api/_lib/parrainage-regle.js, migration 049).
-import { gainFacturePayee, annulerGains, reglerGains, parrainDe, vueGains, regleAffichee, poserChoix, poserIban, listeAVerser, noterVerseParrain, remiseFilleul, lireMontrer, poserMontrer, vueParrainAdmin } from './_lib/parrainage-gains.js';
+import { gainFacturePayee, annulerGains, reglerGains, parrainDe, vueGains, regleAffichee, poserChoix, poserIban, listeAVerser, noterVerseParrain, remiseFilleul, lireMontrer, poserMontrer, vueParrainAdmin, suivreOffreDuFilleul } from './_lib/parrainage-gains.js';
+import { annoncerGain } from './_lib/parrainage-suivi.js';   // (22 déc.) « Ton filleul a payé » : une notification par facture
 import { rattacherPartenaire, commissionFacturePayee, annulerCommissions, vuePartenaire, listeAdmin, csvAdmin, actionAdmin, couponDuFilleul, rattacheAUnPartenaire, enregistrerClic } from './_lib/partenaires.js';
 // (9 nov.) Solo et Pro : la règle (api/_lib/plan-regle.js, la même que l'app).
 // (19 déc., offres 20/25) Solo = UNE plateforme (`META_PLATEFORME`), Pro = toutes ; le compte de plus n'existe plus.
@@ -771,6 +772,9 @@ async function webhook(req, res) {
     if (!p.ok) return repondre(res, 503, { erreur: 'parrainage non crédité', reessayer: true });
     if (!c.ok) return repondre(res, 503, { erreur: 'commission partenaire non rangée', reessayer: true });
     if (!g.ok) return repondre(res, 503, { erreur: 'gain de parrainage non rangé', reessayer: true });
+    // (22 déc., Julien : « une notification quand son filleul paye ») Le gain vient d'être CRÉÉ : le parrain est
+    // prévenu, une fois par facture (journal), sans e-mail. Jamais bloquant, jamais une raison de rejouer.
+    if (g.cree) await mailCycleBorne(() => annoncerGain(g.cree));
     // (20 déc.) L'OFFRE DE LANCEMENT : au premier paiement réussi, une des 100 places (−10 % à vie), prise par la base
     // sous verrou, une fois par compte. Pas rangée ⇒ 503 (Stripe rejoue ; la place déjà prise est rendue à l'identique).
     const lc = await remiseLancement(owner, obj, stripeApi);
@@ -838,6 +842,9 @@ async function webhook(req, res) {
     if (type === 'customer.subscription.updated' || type === 'customer.subscription.deleted') {
       await mailCycleBorne(() => mailDuWebhook({ type, obj: sub, prev: (ev.data && ev.data.previous_attributes) || null, owner, livemode: !!ev.livemode }));
     }
+    // (22 déc., Julien : « il doit aussi suivre l'évolution, si les personnes prennent un abonnement au-dessus ») Un
+    // FILLEUL : son offre notée chez son parrain ; une offre plus chère ⇒ une notification (une par changement).
+    if (type.startsWith('customer.subscription.')) await mailCycleBorne(() => suivreOffreDuFilleul(owner, sub, ligneDeLAbonnement(sub, !!ev.livemode).plan, String(ev.id || '')));
   }
   return repondre(res, 200, { recu: true });
 }
@@ -1364,7 +1371,7 @@ async function parrainage(req, res) {
   const filleuls = await filleulsDe(u.id, ligne === undefined ? null : !!(ligne && ligne.client_stripe));
   // (25 nov.) Les 20 % : ce qui est dû part d'abord sur le solde (mode crédit), puis les NOMBRES.
   if (ouvert) { try { await reglerGains(u.id); } catch (_) {} }
-  const gains = await vueGains(u.id, Date.now(), { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV && PRIX_PRO_CGV.centimes });
+  const gains = await vueGains(u.id, Date.now(), { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV && PRIX_PRO_CGV.centimes, extension: PRIX_EXTENSION_CGV.centimes }, null, code);
   const montrer = filleul && filleul.parraine ? await lireMontrer(u.id) : undefined;
   // (11 nov.) `modeTest` : Stripe en clé de test (ou pas encore branché) — l'écran le DIT.
   return repondre(res, 200, { ok: true, installe: true, ouvert, code, suivi, filleuls: filleuls || null, nom: nom === undefined ? undefined : nom, filleul: filleul || null, moisCentimes: PRIX_CGV.centimes, regle: regleAffichee(), gains: gains === undefined ? null : gains, montrer: montrer === undefined ? null : montrer, modeTest: !stripePret() || stripeModeTest() });
@@ -1417,7 +1424,7 @@ async function partenairesAdmin(req, res) {
     }
     // (25 nov.) « Parrains à verser » (mode virement) : la vue de Julien.
     if (req.query && req.query.vue === 'parrains') { const v = await listeAVerser(); return repondre(res, v.http, v.corps); }
-    if (req.query && req.query.vue === 'parrain') { const v = await vueParrainAdmin(String(req.query.id || ''), { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV && PRIX_PRO_CGV.centimes }); return repondre(res, v.http, v.corps); }
+    if (req.query && req.query.vue === 'parrain') { const v = await vueParrainAdmin(String(req.query.id || ''), { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV && PRIX_PRO_CGV.centimes, extension: PRIX_EXTENSION_CGV.centimes }); return repondre(res, v.http, v.corps); }
     const l = await listeAdmin();
     return repondre(res, l.http, l.corps);
   }
