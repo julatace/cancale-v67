@@ -5,16 +5,21 @@ require('./_porte-banc.cjs');
 //  au niveau d'un vrai site de logiciel (Julien : « améliore tout le site, là il est pas ouf »).
 //  Ce banc juge le RENDU (positions, nombres, attributs), jamais une formulation :
 //   P1 le PREMIER ÉCRAN, sans défiler (390 × 844 tactile et 1512 × 900, clair et sombre) : le h1
-//      (les ventes, Vinted), une VRAIE capture de l'app (au registre du mode exemple) chargée et
-//      visible sur au moins 160 px, UN SEUL bouton plein à l'écran (« Essayer gratuitement »), la
-//      touche « Découvrir avec des exemples » (vrai lien /?exemple, 44 px), le prix et le prérequis ;
+//      du dictionnaire (« Vends. VRM s'occupe du reste. », 1er déc.), la promesse (colis, numéros, compta)
+//      et les quatre plateformes, une VRAIE capture de l'app (au registre du mode exemple) chargée —
+//      ≥ 160 px à l'ordinateur, ≥ 40 px et en priorité au téléphone —, UN SEUL bouton plein à l'écran
+//      (l'inscription), la touche « Voir en exemple » (vrai lien /?exemple, 44 px), le prix des trois
+//      offres ; le prérequis (ordinateur, navigateurs servis) sous le « ? » de « Comment ça marche » ;
+//      les bénéfices de la source (`MOMENTS`), chaque capture de la page au registre ;
+//      aucune lecture en base SAUF une fois les vrais avis (?mode=avis&vue=publics) — mutations
+//      BANC_MUTATION=lecture / avis2 (21 déc., mise à jour sur l'accueil du 1er–10 déc.) ;
 //   P2 aucun débordement horizontal (320, 390, 768, 1024, 1512) ;
 //   P3 AUCUN FAUX : ni « +N vendeurs/utilisateurs/clients », ni avis, ni étoiles, ni note sur 5, ni
 //      témoignage, ni logo de presse, ni « partenaire officiel » / affiliation affirmée ; la
 //      non-affiliation est dite en pied ; les marques des plateformes ne sont que des pictogrammes
-//      monochromes servis par VRM (public/brands/, fabriqués depuis src/plateformes/marques.js) ;
+//      monochromes servis par VRM (public/marques/, fabriqués depuis src/plateformes/marques.js) ou leur nom ;
 //   P4 le partage : titre, description, canonical, Open Graph et Twitter, image 1200 × 630 qui est
-//      au registre (scripts/accueil-og.cjs), manifeste aux couleurs du studio ;
+//      au registre (scripts/accueil-og.cjs), manifeste aux couleurs de la page publique (`--fond`) ;
 //   P5 le poids : tout ce qui est transféré avant de défiler (390, serveur SANS compression) ;
 //   P6 la suite de l'adresse (`?utm_source=…&ref=…`) passe INTACTE jusqu'à l'inscription
 //      (src/accueil/lienEntree.js exécuté, puis les liens rendus, puis le clic) ;
@@ -40,6 +45,16 @@ const POIDS_MAX_KO = 520;   // avant de défiler, 390 px, NON compressé (Vercel
 let ko = 0, ok = 0;
 const dit = (bon, quoi, detail) => { if (bon) { ok++; console.log(`  ✅ ${quoi}`); } else { ko++; console.log(`  ❌ ${quoi}${detail ? ' — ' + detail : ''}`); } };
 const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, 'le contrôle a levé : ' + String(e && e.message || e).slice(0, 200)); } };
+// (21 déc.) UNE lecture publique permise, et une seule fois : les VRAIS avis (src/accueil/avis.js ⇐ api/compte ?mode=avis&vue=publics,
+// « Ils utilisent VRM », vide ⇒ aucune section). Toute AUTRE lecture (base, API) reste interdite.
+const LECTURE_PERMISE = /^\/api\/compte\?mode=avis&vue=publics$/;
+const cheminDe = (u) => u.replace(/^https?:\/\/[^/]+/, '');
+// Preuve par mutation (§6.1) : BANC_MUTATION=lecture ajoute une 2e lecture (une autre route) ; =avis2 relit les avis une 2e fois.
+// Les deux doivent rendre le contrôle « ne lit rien d'autre » rouge.
+const MUTATION = process.env.BANC_MUTATION || '';
+// Le dictionnaire français de l'accueil et la liste des bénéfices, lus dans la SOURCE (le banc juge la règle, pas une orthographe).
+const FR = (() => { const t = fs.readFileSync(path.join(RACINE, 'src/i18n/langues/fr-accueil.js'), 'utf8'); const o = {}; for (const m of t.matchAll(/^\s*"([^"]+)":\s*"((?:[^"\\]|\\.)*)"/gm)) o[m[1]] = JSON.parse('"' + m[2] + '"'); return o; })();
+const IDEES_SOURCE = (() => { const t = fs.readFileSync(path.join(RACINE, 'src/Accueil.jsx'), 'utf8'); const m = /const MOMENTS = \[([\s\S]*?)\];/.exec(t); const exclus = (/MOMENTS\.filter\(\(m\) => m\.id !== '([a-z]+)'\)/.exec(t) || [])[1]; return m ? [...m[1].matchAll(/id: '([a-z]+)'/g)].map((x) => x[1]).filter((x) => x !== exclus) : []; })();
 const lire = (rel) => { try { return fs.readFileSync(path.join(RACINE, rel), 'utf8'); } catch (_) { return null; } };
 
 const REECRIT = (() => { try { return (JSON.parse(lire('vercel.json')).rewrites || []).filter((r) => !/^\/api\//.test(r.source)); } catch (_) { return []; } })();
@@ -73,6 +88,8 @@ async function ouvrir(nav, { largeur, hauteur, mobile = false, sombre = false, u
     if (auth && /\/auth\/v1\/settings/.test(u)) return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(auth) });
     lectures.push(u); return rt.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
   });
+  if (MUTATION === 'lecture') await ctx.addInitScript(() => addEventListener('load', () => { fetch('/api/compte?mode=ventes').catch(() => {}); }));
+  if (MUTATION === 'avis2') await ctx.addInitScript(() => addEventListener('load', () => { fetch('/api/compte?mode=avis&vue=publics').catch(() => {}); }));
   const pg = await ctx.newPage();
   const octets = { n: 0, liste: [] };
   pg.on('response', async (rs) => { try { const b = await rs.body(); octets.n += b.length; octets.liste.push([rs.url().replace(/^https?:\/\/[^/]+/, ''), b.length]); } catch (_) {} });
@@ -107,17 +124,30 @@ async function premierEcran(nav, nom, opt, registre) {
       }).map((b) => (b.getAttribute('data-cta') || b.getAttribute('data-cta-nav') || b.innerText.trim()).slice(0, 30));
       const ex = document.querySelector('[data-section="hero"] [data-cta="exemple"]');
       return { h1: h1 ? { ...vis(h1), t: h1.innerText } : null, sous: (document.querySelector('[data-section="hero"]') || {}).innerText || '', caps, pleins, ex: ex ? { ...vis(ex), href: ex.getAttribute('href'), t: ex.innerText.trim() } : null,
-        prix: vis(document.querySelector('[data-prix-ligne]')), prereq: vis(document.querySelector('[data-prerequis]')), cta: vis(document.querySelector('[data-section="hero"] [data-cta="inscription"]')) };
+        sousAria: [...document.querySelectorAll('[data-section="hero"] [aria-label]')].map((e) => e.getAttribute('aria-label')).join(' '),
+        prix: vis(document.querySelector('[data-prix-ligne]')), cta: vis(document.querySelector('[data-section="hero"] [data-cta="inscription"]')),
+        offres: [...document.querySelectorAll('[data-prix-ligne] [data-prix-ligne-offre]')].map((e) => { const r = e.getBoundingClientRect(); return { cle: e.getAttribute('data-prix-ligne-offre'), bas: r.bottom, t: e.innerText }; }),
+        img: (() => { const i = document.querySelector('[data-scene-haut] img'); return i ? { lazy: i.getAttribute('loading'), prio: i.getAttribute('fetchpriority') } : null; })(),
+        prereq: (() => { const d = document.querySelector('[data-section="comment"] details[data-besoin] [data-prerequis]'); return d ? { navs: d.getAttribute('data-navigateurs') || '', t: d.textContent || '' } : null; })() };
     }, H);
-    dit(!!v.h1 && v.h1.bottom <= H && /ventes/i.test(v.h1.t) && /Vinted/.test(v.h1.t), `${nom} P1 le h1 (tes ventes Vinted…) est dans le premier écran`, v.h1 ? `${v.h1.t} · bas ${Math.round(v.h1.bottom)}` : 'absent');
-    dit(/colis/i.test(v.sous) && /compta/i.test(v.sous) && /retrait/i.test(v.sous) && /rangement/i.test(v.sous), `${nom} P1 le haut de page dit numéros de rangement, colis, retraits, compta`);
-    const vraie = v.caps.filter((c) => c.charge && c.visible >= 160 && registre[c.src] && registre[c.src].modeExemple === true);
-    dit(vraie.length >= 1, `${nom} P1 une VRAIE capture de l'app (registre du mode exemple), chargée, visible sur ≥ 160 px sans défiler`, JSON.stringify(v.caps.map((c) => [c.src, Math.round(c.visible), c.charge, !!registre[c.src]])));
+    // (21 déc.) Le h1 du 1er déc. (choix de Julien) : celui du dictionnaire, entier, dans le premier écran ; la promesse (colis,
+    // numéros, compta) est la ligne sous le titre, et les plateformes sont nommées dans le haut (« Marche avec »).
+    const espaces = (x) => String(x || '').replace(/\s+/g, ' ').trim();
+    dit(!!v.h1 && v.h1.bottom <= H && v.h1.top >= 0 && espaces(v.h1.t) === espaces(FR['accueil.hero.titre']) && /VRM/.test(v.h1.t), `${nom} P1 le h1 (« ${FR['accueil.hero.titre']} », celui du dictionnaire) est entier dans le premier écran`, v.h1 ? `${v.h1.t} · bas ${Math.round(v.h1.bottom)}` : 'absent');
+    dit(v.sous.includes(espaces(FR['accueil.hero.sousCourt'])) && /colis/i.test(v.sous) && /num[ée]ros/i.test(v.sous) && /compta/i.test(v.sous) && ['Vinted', 'Leboncoin', 'Vestiaire'].every((m) => v.sous.includes(m)) && /eBay/.test(v.sousAria), `${nom} P1 le haut de page dit colis, numéros, compta, et nomme Vinted, Leboncoin, eBay, Vestiaire`);
+    // (21 déc.) Au téléphone, depuis le 10 déc. (UN téléphone droit, entier, sous le texte), la capture COMMENCE dans le premier
+    // écran (≥ 40 px) et part en priorité (eager + fetchpriority=high) ; à l'ordinateur, ≥ 160 px visibles comme avant.
+    const seuil = opt.mobile ? 40 : 160;
+    const vraie = v.caps.filter((c) => c.charge && c.visible >= seuil && registre[c.src] && registre[c.src].modeExemple === true);
+    dit(vraie.length >= 1 && (!opt.mobile || (!!v.img && v.img.lazy === 'eager' && v.img.prio === 'high')), `${nom} P1 une VRAIE capture de l'app (registre du mode exemple), chargée, visible sur ≥ ${seuil} px sans défiler${opt.mobile ? ', demandée en priorité' : ''}`, JSON.stringify([v.caps.map((c) => [c.src, Math.round(c.visible), c.charge, !!registre[c.src]]), v.img]));
     dit(v.caps.every((c) => /exemple/i.test(c.alt)), `${nom} P1 chaque capture du haut dit « données d'exemple » (texte alternatif)`);
     dit(v.pleins.length === 1 && v.pleins[0] === 'inscription', `${nom} P1 UN seul bouton plein à l'écran : « Essayer gratuitement »`, JSON.stringify(v.pleins));
     dit(!!v.cta && v.cta.top >= 0 && v.cta.bottom <= H && v.cta.h >= 43.5, `${nom} P1 « Essayer gratuitement » dans le premier écran, 44 px`, v.cta ? `${Math.round(v.cta.top)}–${Math.round(v.cta.bottom)}` : 'absent');
-    dit(!!v.ex && v.ex.href === '/?exemple' && v.ex.bottom <= H && v.ex.h >= 43.5 && v.ex.t === 'Découvrir avec des exemples', `${nom} P1 « Découvrir avec des exemples » : vrai lien, premier écran, 44 px`, JSON.stringify(v.ex));
-    dit(!!v.prix && v.prix.bottom <= H && !!v.prereq && v.prereq.bottom <= H, `${nom} P1 le prix et le prérequis (l'ordinateur) restent dans le premier écran`, `prix ${v.prix && Math.round(v.prix.bottom)} · prérequis ${v.prereq && Math.round(v.prereq.bottom)}`);
+    dit(!!v.ex && v.ex.href === '/?exemple' && v.ex.top >= 0 && v.ex.bottom <= H && v.ex.h >= 43.5 && v.ex.t === FR['accueil.cta.voirExemple'], `${nom} P1 « ${FR['accueil.cta.voirExemple']} » : vrai lien /?exemple, premier écran, 44 px`, JSON.stringify(v.ex));
+    // (21 déc.) Le prix : les TROIS offres, chacune entière dans le premier écran. Le prérequis (l'ordinateur et les navigateurs
+    // servis) vit depuis le 10 déc. sous le « ? » de « Comment ça marche » : il doit y être, avec la liste des navigateurs.
+    dit(!!v.prix && v.offres.length === 3 && ['gratuit', 'extension', 'pro'].every((c) => v.offres.some((o) => o.cle === c && o.bas <= H)), `${nom} P1 le prix des trois offres reste dans le premier écran`, JSON.stringify(v.offres.map((o) => [o.cle, Math.round(o.bas)])));
+    dit(!!v.prereq && v.prereq.navs.split(',').filter(Boolean).length >= 1 && v.prereq.navs.split(',').filter(Boolean).every((n) => v.prereq.t.includes(n)), `${nom} P1 le prérequis (l'ordinateur, les navigateurs servis) est dit sous « Comment ça marche »`, JSON.stringify(v.prereq));
     if (opt.mobile && !opt.sombre) {
       const ko_ = octets.n / 1024;
       console.log(`     avant de défiler : ${Math.round(ko_)} Ko transférés (non compressés) — ${octets.liste.sort((a, b) => b[1] - a[1]).slice(0, 6).map(([u, n]) => `${u.split('/').pop()} ${Math.round(n / 1024)}`).join(' · ')}`);
@@ -132,15 +162,17 @@ async function premierEcran(nav, nom, opt, registre) {
     for (let y = 0; y < Ht; y += Math.round(H * 0.7)) { await pg.evaluate((y) => window.scrollTo(0, y), y); await pg.waitForTimeout(120); }
     await pg.waitForTimeout(1200);
     const theme = opt.sombre ? 'sombre' : 'clair';
-    const tuiles = await pg.evaluate(() => [...document.querySelectorAll('[data-section="fonctions"] [data-moment]')].map((t) => { const i = t.querySelector('img'); return { id: t.getAttribute('data-moment'), src: i ? (i.currentSrc || i.src).split('/').pop() : null, ok: !!i && i.complete && i.naturalWidth > 0, h3: !!t.querySelector('h3') }; }));
-    const attendues = ['numeros', 'expedier', 'colis', 'comptes', 'compta', 'extension'];
-    dit(attendues.every((a) => tuiles.some((t) => t.id === a && t.h3)), `${nom} les six fonctions montrées : numéros, bordereaux, retraits, comptes et plateformes, compta, extension`, tuiles.map((t) => t.id).join(','));
-    const avecImg = tuiles.filter((t) => t.id !== 'extension');
-    dit(avecImg.length === 5 && avecImg.every((t) => t.ok && t.src.endsWith(`-${theme}.webp`) && registre[t.src] && registre[t.src].modeExemple === true), `${nom} chaque fonction (sauf l'extension) a SA capture réelle, chargée, au registre, version ${theme}`, JSON.stringify(avecImg.map((t) => [t.id, t.src, t.ok])));
+    // (21 déc.) Depuis le 10 déc. : TROIS bénéfices (src/Accueil.jsx `MOMENTS` sans « comptes »), une icône, un titre, une ligne ;
+    // plus aucune capture dans la section. Toute capture de la PAGE reste une vraie capture, au registre, chargée.
+    const tuiles = await pg.evaluate(() => [...document.querySelectorAll('[data-section="fonctions"] [data-idee]')].map((t) => ({ id: t.getAttribute('data-idee'), h3: !!(t.querySelector('h3') || {}).textContent, ic: !!t.querySelector('svg path[d]'), ligne: !!(t.querySelector('p') || {}).textContent })));
+    dit(IDEES_SOURCE.length === 3 && tuiles.length === IDEES_SOURCE.length && IDEES_SOURCE.every((a) => tuiles.some((t) => t.id === a && t.h3 && t.ic && t.ligne)), `${nom} les bénéfices montrés sont ceux de la source (${IDEES_SOURCE.join(', ')}), chacun icône + titre + ligne`, tuiles.map((t) => t.id).join(','));
+    const imgs = await pg.evaluate(() => [...document.querySelectorAll('[data-accueil] picture[data-capture] img')].map((i) => ({ src: (i.currentSrc || i.src).split('/').pop(), ok: i.complete && i.naturalWidth > 0 })));
+    dit(imgs.length >= 1 && imgs.every((t) => t.ok && registre[t.src] && registre[t.src].modeExemple === true), `${nom} chaque capture de la page est réelle, chargée, au registre (mode exemple)`, JSON.stringify(imgs));
     const deb = await pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     dit(deb <= 1, `${nom} P2 aucun débordement horizontal`, `${deb} px`);
     dit(erreurs.length === 0, `${nom} aucune erreur de page`, erreurs.join(' | '));
-    dit(lectures.length === 0, `${nom} la page publique ne lit rien en base`, lectures.slice(0, 2).join(' · '));
+    const autres = lectures.filter((u) => !LECTURE_PERMISE.test(cheminDe(u))), avisLus = lectures.filter((u) => LECTURE_PERMISE.test(cheminDe(u)));
+    dit(autres.length === 0 && avisLus.length <= 1, `${nom} la page publique ne lit rien en base, sauf UNE fois les avis publics (?mode=avis&vue=publics)`, lectures.slice(0, 3).map(cheminDe).join(' · '));
     if (CAPT) { await pg.evaluate(() => window.scrollTo(0, 0)); await pg.waitForTimeout(400); await pg.screenshot({ path: path.join(CAPT, `site-${opt.largeur}-${theme}-2-page.png`), fullPage: true, timeout: 240000 }); }
   } finally { await ctx.close(); }
 }
@@ -170,17 +202,23 @@ async function aucunFaux(nav) {
     const trouves = INTERDITS.filter(([re]) => re.test(t)).map(([re, nom]) => `${nom} : « ${(t.match(re) || [''])[0]} »`);
     dit(trouves.length === 0, 'P3 aucun faux : ni nombre de clients, ni avis, ni étoiles, ni note, ni témoignage, ni presse, ni affiliation', trouves.join(' · '));
     const pied = await pg.evaluate(() => { const f = document.querySelector('[data-accueil] footer [data-affiliation]'); return f ? f.innerText : ''; });
-    dit(/n[’']est pas affilié/.test(pied) && /Vinted/.test(pied) && /Leboncoin/.test(pied) && /eBay/.test(pied) && /Vestiaire/.test(pied), 'P3 la non-affiliation (Vinted, Leboncoin, eBay, Vestiaire) est dite en pied', pied);
+    dit(/n[’'](y )?est pas affilié/.test(pied) && /Vinted/.test(pied) && /Leboncoin/.test(pied) && /eBay/.test(pied) && /Vestiaire/.test(pied), 'P3 la non-affiliation (Vinted, Leboncoin, eBay, Vestiaire) est dite en pied', pied);
     const logos = await pg.evaluate(() => {
       const imgs = [...document.querySelectorAll('[data-accueil] img')].map((i) => i.getAttribute('src') || '');
-      const masques = [...document.querySelectorAll('[data-accueil] .av-picto')].map((e) => getComputedStyle(e, '::after').maskImage || getComputedStyle(e, '::after').webkitMaskImage || '');
-      return { imgs, masques };
+      const masques = [...document.querySelectorAll('[data-accueil] [data-marques] .av-marque-site i')].map((e) => getComputedStyle(e).maskImage || getComputedStyle(e).webkitMaskImage || '');
+      const noms = (document.querySelector('[data-accueil] [data-marques]') || {}).innerText || '';
+      const aria = [...document.querySelectorAll('[data-accueil] [data-marques] [aria-label]')].map((e) => e.getAttribute('aria-label')).join(' ');
+      const autresImg = document.querySelectorAll('[data-accueil] [data-marques] img, [data-accueil] [data-marques] svg').length;
+      return { imgs, masques, noms, aria, autresImg };
     });
-    const imgsAutorisees = logos.imgs.every((s) => /^\/(accueil\/[a-z]+-(clair|sombre)\.webp|vrm-logo-v5-(96|192)\.png)$/.test(s));
-    dit(imgsAutorisees, 'P3 aucune image hors des captures du registre et du logo de VRM (aucun logo de presse ni de client)', logos.imgs.filter((s) => !/^\/(accueil|vrm-logo)/.test(s)).join(', '));
-    dit(logos.masques.length >= 4 && logos.masques.every((m) => /\/brands\/(vinted|leboncoin|ebay|vestiaire)\.svg/.test(m)), 'P3 les plateformes : des pictogrammes monochromes servis par VRM (public/brands/, de src/plateformes/marques.js)', logos.masques.slice(0, 4).join(' | '));
+    const imgsAutorisees = logos.imgs.length > 0 && logos.imgs.every((s) => /^\/(accueil\/[a-z]+-(clair|sombre)\.webp|vrm-(logo|icon)-v5-(96|192)\.png)$/.test(s));
+    dit(imgsAutorisees, 'P3 aucune image hors des captures du registre et du logo de VRM (aucun logo de presse ni de client)', logos.imgs.filter((s) => !/^\/(accueil\/|vrm-(logo|icon)-v5-)/.test(s)).join(', '));
+    // (21 déc.) « Marche avec » (1er déc.) : les quatre plateformes nommées ; seuls Vinted et eBay ont un tracé (Simple Icons, CC0),
+    // en masque monochrome (couleur du texte) servi par VRM depuis public/marques/ ; Leboncoin et Vestiaire : leur nom écrit.
+    dit(logos.masques.length === 2 && logos.masques.every((m) => /\/marques\/(vinted|ebay)\.svg/.test(m)) && logos.autresImg === 0
+      && ['Vinted', 'Leboncoin', 'Vestiaire Collective'].every((n) => logos.noms.includes(n)) && /eBay/.test(logos.aria), 'P3 les plateformes : nommées, et des pictogrammes monochromes servis par VRM (public/marques/, de src/plateformes/marques.js)', JSON.stringify(logos.masques) + ' ' + logos.noms.replace(/\s+/g, ' '));
     const marques = lire('src/plateformes/marques.js') || '';
-    const svgs = ['vinted', 'leboncoin', 'ebay', 'vestiaire'].map((s) => lire(`public/brands/${s}.svg`) || '');
+    const svgs = ['vinted', 'ebay'].map((s) => lire(`public/marques/${s}.svg`) || '');
     dit(/simple-icons/i.test(marques) && svgs.every((s) => /<path/.test(s) && !/fill="#(?!000)[0-9a-f]{3,6}"/i.test(s)), 'P3 les pictogrammes viennent de la source unique des marques, sans couleur de marque');
   } finally { await ctx.close(); }
 }
@@ -202,7 +240,9 @@ async function partage() {
   let reg = null; try { reg = JSON.parse(lire('public/og-vrm.json')); } catch (_) { reg = null; }
   dit(!!dims && dims.w === 1200 && dims.h === 630 && img.length <= 150 * 1024 && !!reg && reg.sha256 === crypto.createHash('sha256').update(img).digest('hex') && reg.modeExemple === true, 'P4 image de partage : JPEG 1200 × 630, ≤ 150 Ko, celle de scripts/accueil-og.cjs (empreinte, mode exemple)', dims ? `${dims.w}×${dims.h} ${Math.round(img.length / 1024)} Ko` : 'absente');
   let man = null; try { man = JSON.parse(fs.readFileSync(path.join(DIST, 'manifest.webmanifest'), 'utf8')); } catch (_) { man = null; }
-  dit(!!man && man.theme_color === '#EEF6FD' && man.background_color === '#EEF6FD' && /Vinted/.test(man.description || ''), 'P4 manifeste aux couleurs du studio (bleu clair), description qui nomme les plateformes', man ? `${man.theme_color} ${man.background_color}` : 'illisible');
+  // (21 déc.) Le manifeste suit la page publique : la couleur de fond `--fond` de `.av` (src/accueil/accueil.css, le noir v4 du 10 déc.).
+  const fond = ((/\.av\{[\s\S]*?--fond:(#[0-9A-Fa-f]{6})/.exec(lire('src/accueil/accueil.css') || '') || [])[1] || '').toUpperCase();
+  dit(!!man && !!fond && String(man.theme_color).toUpperCase() === fond && String(man.background_color).toUpperCase() === fond && /Vinted/.test(man.description || ''), `P4 manifeste aux couleurs de la page publique (${fond || '?'}), description qui nomme les plateformes`, man ? `${man.theme_color} ${man.background_color}` : 'illisible');
 }
 
 async function suiteAdresse(nav) {
