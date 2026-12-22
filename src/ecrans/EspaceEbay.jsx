@@ -17,6 +17,7 @@
 // compte eBay relié : le geste pour le relier) · true.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { choisirPlateformeDe } from '../natif/FiltrePlateformes.jsx';   // (22 déc.) les listes s'ouvrent dans l'écran commun, filtré sur eBay
 import { tr, monnaie, nombre } from '../i18n/index.js';
 import { Glyphe, Attente, Capsule, Feuille, Bouton } from '../natif/index.js';
 import { pointsReussir, progresReussir } from '../ebay/reussir.js';   // (10 déc.) « Pour bien réussir »
@@ -225,7 +226,17 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   const refParties = React.useRef(null);
   // (11 déc. nuit) « Envoyer cette vente » ouvre CETTE vente dans Ventes (la commande, par SON n° et SON compte — une identité).
   const [venteCible, setVenteCible] = React.useState(null);
-  const montrerPartie = React.useCallback((p, sous) => {
+  const montrerPartie = React.useCallback((p, sous, ici = false) => {
+    // ⚠️ (22 déc., plateformes-visuel — Julien : « un seul jeu d'onglets avec un choix de plateforme » ; architecture-multi-sites
+    // E7) Les annonces EN LIGNE et les ventes ne sont plus recopiées ici : la case ouvre l'écran COMMUN (Annonces, Ventes) avec
+    // SON filtre posé sur eBay (`choisirPlateformeDe`, comme src/ecrans/EspaceSite.jsx). Restent ici ce qu'eBay seul a : les
+    // brouillons et les annonces terminées à recréer, les échanges, les chiffres, les réglages.
+    if (!ici && ((p === 'annonces' && (!sous || sous === 'enligne')) || p === 'ventes')) {   // `ici` : une vente PRÉCISE à ouvrir (sa fiche eBay)
+      const ecran = p === 'ventes' ? 'ventes' : 'annonces';
+      try { choisirPlateformeDe(ecran, 'ebay'); } catch (_) { /* rien : l'écran s'ouvre sur son dernier choix */ }
+      try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=' + ecran })); } catch (_) { /* rien */ }
+      return;
+    }
     setVenteCible(null); setPartie(p); if (sous && posers[p]) posers[p](sous);
     if (onSub && sub) onSub(null);
     try { window.scrollTo({ top: 0 }); } catch (_) {}
@@ -244,7 +255,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     setTimeout(viser, 0);
   }, [montrerPartie]);
   const ouvrirVente = React.useCallback((c) => {
-    montrerPartie('ventes');
+    montrerPartie('ventes', null, !!(c && c.orderId));
     if (c && c.orderId) setVenteCible({ id: String(c.orderId), compte: c.compte || 'principal', section: 'ventes' });
   }, [montrerPartie]);
   const aller = React.useCallback((sec, autre) => {

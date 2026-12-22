@@ -6,6 +6,8 @@
 // Trois états partout : une valeur lue · `null` pas su (avec sa raison) · jamais 0 pour « pas su ».
 //   scripts/audit-architecture-sites.cjs l'exécute et le mute.
 
+import { plateformesBientot } from '../../api/_lib/plateformes-ouvertes.js';
+
 export const SITES_PRESENCE = Object.freeze(['vinted', 'leboncoin', 'ebay', 'vestiaire']);
 const NOM = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
 const arr = (a) => (Array.isArray(a) ? a : []);
@@ -155,19 +157,21 @@ export function totalTousSites(champ, rangees) {
 
 // ── LES TUILES DU SÉLECTEUR ────────────────────────────────────────────────────────────────────────────────────────────
 // Quelles tuiles montrer, et dans quel état :
-//   'actif'     : un compte relié (le site est prouvé) — sa tuile filtre ;
+//   'actif'     : un compte relié ou des lignes lues (le site est prouvé) — sa tuile filtre ;
 //   'connecter' : pas de compte relié, montré au PROPRIÉTAIRE seul (« Connecter eBay ») ;
-//   'bientot'   : Leboncoin et Vestiaire, pour un client sans compte relié (vrai logo, « Bientôt », aucun geste).
-// `sitesUtilises` null (pas su) ⇒ seulement les sites qui ont des lignes (`aDesLignes`) : rien n'est caché ni promis à tort.
-export const BIENTOT_CLIENTS = Object.freeze(['leboncoin', 'vestiaire']);
+//   'bientot'   : une plateforme FERMÉE pour ce compte (22 déc., décision de Julien : lancement Vinted seul — LA règle est
+//                 api/_lib/plateformes-ouvertes.js `plateformesBientot`, importée telle quelle) : vrai logo, « Bientôt », aucun geste.
+// `sitesUtilises` null (pas su) ⇒ seulement les sites ouverts qui ont des lignes (`aDesLignes`) : rien n'est promis à tort.
+export const BIENTOT_CLIENTS = Object.freeze(plateformesBientot({ proprietaire: false }));
 export function tuilesSelecteur({ sitesUtilises = null, proprietaire = false, aDesLignes = [] } = {}) {
   const prouves = new Set([...(Array.isArray(sitesUtilises) ? sitesUtilises : []), ...arr(aDesLignes)]);
+  const fermees = new Set(plateformesBientot({ proprietaire: proprietaire === true }));
   const out = [];
   for (const site of SITES_PRESENCE) {
-    if (prouves.has(site)) out.push({ site, etat: 'actif' });
+    if (fermees.has(site)) out.push({ site, etat: 'bientot' });
+    else if (prouves.has(site)) out.push({ site, etat: 'actif' });
     else if (sitesUtilises == null) continue;
     else if (proprietaire) out.push({ site, etat: 'connecter' });
-    else if (BIENTOT_CLIENTS.includes(site)) out.push({ site, etat: 'bientot' });
   }
   return out;
 }

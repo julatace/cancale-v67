@@ -36,6 +36,9 @@ const MUTATIONS = {
   'pub-autre-compte': ['src/annoncesEnLignePub.js', "  if (owner && String(pub.owner || '') !== String(owner)) return null;\n", ''],
   'pub-sans-age': ['src/annoncesEnLignePub.js', '  if (!(maintenant - (Number(pub.at) || 0) < PUB_ENLIGNE_MAX_MS)) return null;\n', ''],
   'pub-site-manquant-zero': ['src/annoncesEnLignePub.js', '    if (manque.includes(site)) continue;\n', ''],
+  // (22 déc., plateformes-visuel) l'onglet eBay ne recopie plus les listes : en ligne et ventes ⇒ l'écran commun filtré sur eBay
+  'ebay-liste-copiee': ['src/ecrans/EspaceEbay.jsx', "if (!ici && ((p === 'annonces'", "if (false && ((p === 'annonces'"],
+  'ebay-sans-filtre': ['src/ecrans/EspaceEbay.jsx', "try { choisirPlateformeDe(ecran, 'ebay'); }", "try { void ecran; }"],
   'aconfirmer-double': ['src/annoncesEnLignePub.js', " && !ann.some((x) => EN_VENTE.has(x.etat))) n++;", ') n++;'],
 };
 const arg = process.argv.slice(2);
@@ -60,7 +63,7 @@ const fin = () => { for (const f of tmp) { try { fs.unlinkSync(f); } catch (_) {
 
 (async () => {
   const src = {};
-  for (const f of ['src/sitesUtilises.js', 'src/ongletsChoix.js', 'src/onglets/edition.js', 'src/annoncesEnLignePub.js']) src[f] = lire(f);
+  for (const f of ['src/sitesUtilises.js', 'src/ongletsChoix.js', 'src/onglets/edition.js', 'src/annoncesEnLignePub.js', 'src/ecrans/EspaceEbay.jsx']) src[f] = lire(f);
   const manque = Object.keys(src).filter((f) => src[f] == null);
   dit(!manque.length, 'les règles existent (preuves des sites, barre, « Modifier », publication « en ligne »)', manque);
   if (manque.length) fin();
@@ -164,5 +167,12 @@ const fin = () => { for (const f of tmp) { try { fs.unlinkSync(f); } catch (_) {
   const app = (lire('src/App.jsx') || '').replace(/\/\/[^\n]*/g, '');
   dit(/useSitesBarre\(\{ vinted: !accountsLoaded \? undefined : baseKO \? null : vintedAccounts, lus: sitesLus, ebay: comptesEbay \}\)/.test(app) && /poserContexteOnglets\(\{ sites \}\)/.test(app),
     'A5 l’app pose les sites PROUVÉS (comptes Vinted lus, sonde des données, registre eBay) dans la règle de la barre');
+  // (22 déc., plateformes-visuel — Julien : « un seul jeu d'onglets avec un choix de plateforme ») L'onglet eBay ne recopie aucune
+  // liste : « En ligne » et « Ventes » ouvrent l'écran COMMUN avec SON filtre posé sur eBay (comme src/ecrans/EspaceSite.jsx).
+  const ee = (src['src/ecrans/EspaceEbay.jsx'] || '').replace(/\/\/[^\n]*/g, '');
+  dit(/if \(!ici && \(\(p === 'annonces' && \(!sous \|\| sous === 'enligne'\)\) \|\| p === 'ventes'\)\)/.test(ee) && /choisirPlateformeDe\(ecran, 'ebay'\)/.test(ee) && /'\?tab=' \+ ecran/.test(ee),
+    'A6 l’onglet eBay : en ligne et ventes ⇒ l’écran commun (Annonces, Ventes) filtré sur eBay, jamais une copie de la liste');
+  const es = (lire('src/ecrans/EspaceSite.jsx') || '').replace(/\/\/[^\n]*/g, '');
+  dit(/choisirPlateformeDe\(ou\.section, site\)/.test(es), 'A7 l’écran d’un site : ses listes ouvrent l’écran commun filtré (`choisirPlateformeDe`)');
   fin();
 })();
