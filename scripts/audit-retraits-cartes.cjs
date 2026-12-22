@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ═════════════════════════════════════════════════════════════════════════════
-//  AUDIT « CARTES À RETIRER » (22 déc., capture de Julien : deux colis Chronopost sous « Point Chronopost », « Betton c'est la ville,
+//  AUDIT « CARTES À RETIRER » (22 déc., capture de Julien : deux colis Chronopost sous « Point Chronopost », « <la ville> c'est la ville,
 //  donc ça doit mettre la ville et le point relais »). Il EXÉCUTE les vraies règles :
 //    L · src/relaisColis.js `lieuCompleteParTransporteur` — l'e-mail qui ne nomme que le RÉSEAU (« DPD Pickup ») ou que l'ADRESSE
 //        (forme Vinted « <lieu-dit>, <VILLE>, <CP> ») prend le commerce du transporteur du MÊME n° ; rien ne se contredit, sinon rien ;

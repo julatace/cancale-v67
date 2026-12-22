@@ -1,8 +1,8 @@
-// ── L'EN-TÊTE D'UN POINT « À RETIRER » : LA VILLE · LE COMMERCE (22 déc., Julien : « Betton c'est la ville, donc ça doit mettre la
+// ── L'EN-TÊTE D'UN POINT « À RETIRER » : LA VILLE · LE COMMERCE (22 déc., Julien : « <la ville> c'est la ville, donc ça doit mettre la
 // ville et le point relais, par exemple <ville> et accueil de <enseigne> ») ─────────────────────────────────────────────────────
 // Pure, sans import d'écran : l'écran Achats, le banc `retraits-cartes` et `audit-retraits-cartes` lisent la même règle.
 //   · le COMMERCE : le nom LU du point (e-mail, transporteur du même n°, Vinted, Kops — `p.nom` après `verifierTitrePoint`), jamais
-//     un repli « Point Chronopost · Betton » (`nomRepli`), jamais le nom du RÉSEAU (« Point Vinted Go », « DPD Pickup » : le logo de
+//     un repli « Point Chronopost · <ville> » (`nomRepli`), jamais le nom du RÉSEAU (« Point Vinted Go », « DPD Pickup » : le logo de
 //     la carte le dit déjà) ;
 //   · la VILLE : celle lue pour CE point ;
 //   · ce qui manque s'écrit « — », et `manque` dit quoi (« commerce » · « ville » · « tout ») pour le « Pourquoi ? » de l'écran.

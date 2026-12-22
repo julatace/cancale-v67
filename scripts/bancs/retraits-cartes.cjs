@@ -1,6 +1,6 @@
 // ═════════════════════════════════════════════════════════════════════════════
 //  BANC « CARTES À RETIRER » (22 déc., capture de Julien, iPhone sombre : « Disponible jusq… » coupé sur chaque carte à côté de
-//  l'anneau « 4 j », la boîte grise, deux colis Chronopost sous « Point Chronopost » alors que le commerce est connu ; « Betton c'est la
+//  l'anneau « 4 j », la boîte grise, deux colis Chronopost sous « Point Chronopost » alors que le commerce est connu ; « <la ville> c'est la
 //  ville, donc ça doit mettre la ville et le point relais »). Achats → À retirer, 320 / 390 / 430 px tactile, clair ET sombre, + 1512.
 //  Base INVENTÉE (dépôt public) — quatre points :
 //    · P1 « commerce + ville lus » : l'e-mail Chronopost ne nomme que le RÉSEAU (« DPD Pickup »), le suivi Chronopost du MÊME n° nomme

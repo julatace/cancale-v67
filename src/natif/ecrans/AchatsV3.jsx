@@ -169,6 +169,7 @@ function RangeeAchat({ t, Photo, onToucher, v4 = false, fini = false, plusieursC
 // (19 déc. soir, captures de Julien : « Au point depuis plus … », « Code pas encore lu · à vé… ») Au téléphone, UN état court par
 // rangée, jamais coupé : la même raison (`mentionVerif`), en deux ou trois mots ; la phrase longue reste à l'ordinateur et au comptoir.
 const MENTION_COURT = { depasse: 'retraits.mc.depasse', 'trop-long': 'retraits.mc.tropLong', 'sans-code': 'retraits.mc.sansCode', transporteur: 'retraits.mc.transporteur', doute: 'retraits.mc.doute', 'sms-inconnu': 'retraits.mc.smsInconnu', 'sans-suivi': 'retraits.mc.sansSuivi', autre: 'retraits.m.autre' };
+const GESTE_VERIF = { depasse: 'r22.g.depasse', 'trop-long': 'r22.g.retire', 'sans-code': 'r22.g.code', transporteur: 'r22.g.suivi', doute: 'r22.g.doute', 'sms-inconnu': 'r22.g.sms', 'sans-suivi': 'r22.g.retire', autre: 'r22.g.retire' };
 const MENTION_VERIF = { depasse: 'retraits.m.depasse', 'trop-long': 'retraits.m.tropLong', 'sans-code': 'retraits.m.sansCode', transporteur: 'retraits.m.transporteur', doute: 'retraits.m.doute', 'sms-inconnu': 'retraits.m.smsInconnu', 'sans-suivi': 'retraits.m.sansSuivi', autre: 'retraits.m.autre' };
 
 // Une rangée « à retirer » : la vignette (l'achat relié par identité, sinon le logo du transporteur), le titre, « Jusqu'au … » (la
@@ -218,7 +219,7 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
       <span className="av3-date-texte" data-av-limite-texte={dateLue ? 'lue' : 'pas-sue'}>{texteDate}</span>
     </span>);
   const pourquoiDate = c.compte && !dateLue ? <Pourquoi attrs={{ 'data-av-date-pourquoi': c.cle, className: 'n-pourquoi av3-date-pourquoi' }}>{tr('r22.pq.date')}</Pourquoi> : null;
-  const sousTxt = [!c.compte ? tr(MENTION_VERIF[raison] || MENTION_VERIF.autre) : '', ordi ? prix : ''].filter(Boolean).join(' · ');
+  const sousTxt = [!c.compte ? tr(MENTION_VERIF[raison] || MENTION_VERIF.autre) : '', !c.compte && ordi ? tr(GESTE_VERIF[raison] || GESTE_VERIF.autre) : '', ordi ? prix : ''].filter(Boolean).join(' · ');
   const sous = !sousTxt ? '' : <span className="av3-limite">{sousTxt}</span>;
   const code = codeLisible(c.code);
   // Le QR FOURNI (rien plutôt qu'une image cassée) : un petit carré ; le toucher ouvre le comptoir, où il est en grand avec « Retiré ».
@@ -258,7 +259,9 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
     const titreT = (l && l.titre) || c.titre ? titreTailleColle((l && l.titre) || c.titre, l && l.champs ? l.champs.taille : '') : (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('av.sansTitre'));
     // À vérifier : le logo dit déjà le transporteur ; la ligne ne porte que l'état court (aucune coupe à 390).
     // Compté avec l'anneau du délai : le logo nomme le transporteur, l'anneau dit le temps ; aucun nom coupé (« Chrono… »).
-    const sousT = !c.compte ? tr(MENTION_COURT[raison] || MENTION_COURT.autre) : '';
+    // (22 déc., capture : « À vérifier · 8 » sans geste) une carte à vérifier dit CE QU'IL Y A et LE GESTE (la rangée ouvre le comptoir,
+    // où « Retiré » et le suivi sont) ; un colis retiré, reparti ou au délai passé en sort seul (règle du 21 déc., audit-retraits-numeros).
+    const sousT = !c.compte ? [tr(MENTION_COURT[raison] || MENTION_COURT.autre), tr(GESTE_VERIF[raison] || GESTE_VERIF.autre)].join(' · ') : '';
     const plaqueT = plaque || (c.qr ? <span className="av3-plaque" data-av-qr="">{tr('av3.qrCourt')}</span> : null);
     const talonT = !!(blocDate || plaqueT);
     const texteT = <span className="av3-limite">{sousT}</span>;
@@ -496,7 +499,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // (21 déc.) « Nouveau » : le nombre de colis à retirer pas encore vus, publié pour le menu (Achats).
   useNouveautes('retraits', points.flatMap(({ l: lc }) => lc).map((c) => ({ id: (c.x && (c.x.cle || c.x.id)) || c.cle, t: c.x ? dateRangeColis(c.x).ms : null })));
   // ── Le contenu de chaque case (le même au téléphone et à l'ordinateur ; seules les rangées changent de forme) ──
-  // (22 déc., Julien : « Betton c'est la ville, donc ça doit mettre la ville et le point relais ») L'EN-TÊTE D'UN POINT, la même forme
+  // (22 déc., Julien : « <la ville> c'est la ville, donc ça doit mettre la ville et le point relais ») L'EN-TÊTE D'UN POINT, la même forme
   // partout : « <Ville> · <Commerce> » (src/colis/enteteRetrait.js). Jamais le nom du réseau (« Point Chronopost » : le logo de la
   // carte le dit) ni un repli ; ce qui n'est pas lu s'écrit « — », et « Pourquoi ? » dit ce qui manque.
   const enteteGroupe = (gp) => {

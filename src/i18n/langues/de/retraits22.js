@@ -1,5 +1,11 @@
 // de · Cartes « À retirer » : la date, l’en-tête ville · commerce (22 déc.) — docs/passation/2026-12-22-retraits-cartes.md
 export default {
+  "r22.g.depasse": "Zurück? Sendung prüfen",
+  "r22.g.retire": "Schon abgeholt? Tippen",
+  "r22.g.code": "Code-E-Mail öffnen",
+  "r22.g.suivi": "Sendung ansehen",
+  "r22.g.doute": "Sendungsnr. prüfen",
+  "r22.g.sms": "SMS verknüpfen",
   "r22.jusquau": "Bis {date}",
   "r22.lieuPasLu": "Ort nicht gelesen",
   "r22.pq.date": "Weder E-Mail noch Versanddienst nennen eine Frist. VRM rät sie nie.",
