@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-// « STATISTIQUES » — L'ÉCRAN À ONGLETS DE L'ADMINISTRATION (22 déc. 2026, lot admin-stats)
+// « STATISTIQUES » — L'ÉCRAN À ONGLETS (+ « Coûts et recettes », demande de Julien du 22 déc.) DE L'ADMINISTRATION (22 déc. 2026, lot admin-stats)
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 // Julien : « Je veux toutes les statistiques possibles et imaginables… absolument tout ce dont un site a besoin ».
 // UN seul point d'entrée (default export), à monter dans l'Administration (src/admin/EcranAdministration.jsx, branche
@@ -19,6 +19,7 @@ import { tr, nombre, date as dateLoc } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Segmente } from '../natif/index.js';
 import { ID_COUTS, ajouterTaille, alertesStats, prevoirPlace, PRIX_SERVICES } from './statsRegles.js';
+import { ajouterMois } from './bilanRegles.js';
 import { tailleMesuree } from './onglets/Donnees.jsx';
 import OngletUtilisateurs from './onglets/Utilisateurs.jsx';
 import OngletTemps from './onglets/Temps.jsx';
@@ -26,14 +27,15 @@ import OngletUsage from './onglets/Usage.jsx';
 import OngletVentes from './onglets/Ventes.jsx';
 import OngletExtension from './onglets/Extension.jsx';
 import OngletArgent from './onglets/Argent.jsx';
+import OngletBilan, { calculerBilan } from './onglets/Bilan.jsx';
 import OngletEntonnoir from './onglets/Entonnoir.jsx';
 import OngletDonnees from './onglets/Donnees.jsx';
 import OngletCouts from './onglets/Couts.jsx';
 import OngletRetours from './onglets/Retours.jsx';
 import '../composants/admin-technique.css';
 
-export const ONGLETS_STATS = Object.freeze(['utilisateurs', 'temps', 'usage', 'ventes', 'extension', 'argent', 'entonnoir', 'donnees', 'couts', 'retours']);
-const COMPOSANTS = { utilisateurs: OngletUtilisateurs, temps: OngletTemps, usage: OngletUsage, ventes: OngletVentes, extension: OngletExtension, argent: OngletArgent, entonnoir: OngletEntonnoir, donnees: OngletDonnees, couts: OngletCouts, retours: OngletRetours };
+export const ONGLETS_STATS = Object.freeze(['utilisateurs', 'temps', 'usage', 'ventes', 'extension', 'argent', 'bilan', 'entonnoir', 'donnees', 'couts', 'retours']);
+const COMPOSANTS = { utilisateurs: OngletUtilisateurs, temps: OngletTemps, usage: OngletUsage, ventes: OngletVentes, extension: OngletExtension, argent: OngletArgent, bilan: OngletBilan, entonnoir: OngletEntonnoir, donnees: OngletDonnees, couts: OngletCouts, retours: OngletRetours };
 export const ROUTES_STATS = Object.freeze({
   p: '/api/compte?mode=pilotage',
   u: '/api/compte?mode=pilotage&quoi=usage',
@@ -72,13 +74,20 @@ function useMagasin(lire, ecrire) {
   const [etat, poserEtat] = React.useState(undefined);
   React.useEffect(() => { let mort = false; Promise.resolve().then(lire).catch(() => undefined).then((e) => { if (!mort) poserEtat(e); }); return () => { mort = true; }; }, [lire]);
   // Poser = relire, fusionner, réécrire. Relecture ratée ⇒ rien n'est écrit (false).
-  const poser = React.useCallback(async (morceau) => {
-    const avant = await Promise.resolve().then(lire).catch(() => undefined);
-    if (avant === undefined) return false;
-    const data = { ...(avant || {}), ...morceau, v: 1, rev: (Number(avant && avant.rev) || 0) + 1, at: new Date().toISOString() };
-    const ok = await ecrire(data);
-    if (ok) poserEtat(data);
-    return ok;
+  // Une écriture à la fois (le relevé de taille, celui du mois et SES frais peuvent partir ensemble : chacun relit après l'autre).
+  const file = React.useRef(Promise.resolve());
+  const poser = React.useCallback((morceau) => {
+    const faire = async () => {
+      const avant = await Promise.resolve().then(lire).catch(() => undefined);
+      if (avant === undefined) return false;
+      const data = { ...(avant || {}), ...morceau, v: 1, rev: (Number(avant && avant.rev) || 0) + 1, at: new Date().toISOString() };
+      const ok = await ecrire(data).catch(() => false);
+      if (ok) poserEtat(data);
+      return ok;
+    };
+    const p = file.current.then(faire, faire);
+    file.current = p.catch(() => false);
+    return p;
   }, [lire, ecrire]);
   return { etat, poser };
 }
@@ -122,6 +131,22 @@ export default function Statistiques({ entetes = () => ({}), lireMagasin = lireM
     magasin.poser({ tailles: [...autres.filter((x) => x.s !== taille.source), ...memeSource].slice(-240) });
   }, [taille && taille.octets, taille && taille.source, magasin.etat]);   // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Le relevé du mois (recettes, coûts, résultat) : rangé une fois par jour dans SA ligne, pour la courbe sur 12 mois.
+  const bilan = calculerBilan({ src, couts: magasin.etat ? magasin.etat.couts : undefined });
+  const releveMois = React.useRef('');
+  React.useEffect(() => {
+    if (!bilan || magasin.etat === undefined) return;
+    const m = { ym: bilan.b.mois, recettes: bilan.rec.centimes, couts: bilan.cou.centimes, resultat: bilan.res.centimes, borne: bilan.res.borne };
+    const avant = ((magasin.etat && magasin.etat.mois) || []).find((x) => x.ym === m.ym);
+    const cle = JSON.stringify(m);
+    if ((avant && JSON.stringify({ ym: avant.ym, recettes: avant.recettes, couts: avant.couts, resultat: avant.resultat, borne: avant.borne }) === cle) || releveMois.current === cle) return;
+    releveMois.current = cle;
+    magasin.poser({ mois: ajouterMois((magasin.etat && magasin.etat.mois) || [], m) });
+  }, [bilan && JSON.stringify([bilan.rec.centimes, bilan.cou.centimes, bilan.res.borne]), magasin.etat]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // Les pseudos, sur SON toucher seulement (`&noms=1`, même porte) : une carte clé anonyme → pseudo, jamais gardée.
+  const lireNoms = React.useCallback(async () => {
+    try { const r = await fetch(ROUTES_STATS.s + '&noms=1', { headers: entetes(), cache: 'no-store' }); const j = await r.json(); return r.ok && j && j.bilan ? j.bilan.noms : null; } catch (_) { return null; }
+  }, [entetes]);
   const place = taille && magasin.etat ? prevoirPlace((magasin.etat.tailles || []).filter((x) => x.s === taille.source), PRIX_SERVICES.supabaseGratuit.base) : null;
   const alertes = alertesStats({ ...src, place });
   const choisir = (k) => { poserOnglet(k); try { localStorage.setItem(CLE_ONGLET, k); } catch (_) {} };
@@ -135,7 +160,7 @@ export default function Statistiques({ entetes = () => ({}), lireMagasin = lireM
         <Segmente forme="pilules" libelle={tr('adst.onglets')} valeur={onglet} onChange={choisir}
           options={ONGLETS_STATS.map((k) => ({ cle: k, libelle: tr('adst.o.' + k), attrs: { 'data-adst-onglet': k } }))}/>
         <section className="n-tec-section n-adst-section" data-adst-section={onglet} aria-busy={lecture ? 'true' : undefined}>
-          <Onglet src={src} magasin={magasin}/>
+          <Onglet src={src} magasin={magasin} lireNoms={lireNoms}/>
         </section>
         <div className="n-adst-pied">
           <button type="button" className="n-adst-bouton" onClick={() => lire(true)} data-adst-relire="">{tr('adst.relire')}</button>

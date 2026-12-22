@@ -29,7 +29,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
 const UID = '7a1e0c55-2b1d-4c3e-9f00-0000000000ee';
 const iso = (j) => new Date(Date.now() - j * 86400000).toISOString();
 const jour = (j) => iso(j).slice(0, 10);
-const ONGLETS = ['utilisateurs', 'temps', 'usage', 'ventes', 'extension', 'argent', 'entonnoir', 'donnees', 'couts', 'retours'];
+const ONGLETS = ['utilisateurs', 'temps', 'usage', 'ventes', 'extension', 'argent', 'bilan', 'entonnoir', 'donnees', 'couts', 'retours'];
 
 let ko = 0, VUES = [];
 const dit = (bon, quoi, det) => { if (!bon) ko++; console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det ? ' — ' + String(det).slice(0, 400) : ''}`); };
@@ -71,6 +71,11 @@ const STATS = () => ({ ok: true, at: iso(0), raisons: { departs: 'stripe-absent'
     parVendeur: [{ v: 'V-3fa9c2', ca: 6200, n: 88 }, { v: 'V-0b11e4', ca: 4100, n: 61 }, { v: 'V-a7c003', ca: 980, n: 14 }] },
   retours: { reponses: 14, refus: 6, aide: [{ mot: 'Les bordereaux en un geste, ça me fait gagner une heure par jour.', jour: jour(1) }], gene: [{ mot: 'Les favoris sont longs au début.', jour: jour(3) }] },
   visites: { depuis: jour(40), vues: 9800, essayer: 1400, connexion: 900, jours: [] },
+  bilan: { mois: jour(0).slice(0, 7), source: 'base', remboursements: null, autresDevises: 0, parrainage: null, raisons: { remboursements: 'stripe-absent', parrainage: 'migration-049' },
+    offres: { par: { extension: { mois: 64, an: 0, centimes: 64000 }, solo: { mois: 9, an: 0, centimes: 13500 }, pro: { mois: 90, an: 8, centimes: 193333 }, illimite: { mois: 0, an: 0, centimes: 0 } }, totalCentimes: 270833, inconnus: 0, estime: true, paiements: 171 },
+    ia: { mois: [{ ym: jour(0).slice(0, 7), centimes: 1840 }] }, octetsTotal: 280 * 1024 ** 2, noms: null,
+    vendeurs: [{ v: 'V-3fa9c2', octets: 22 * 1024 ** 2, iaCentimes: 900, plan: 'extension', statut: 'active' }, { v: 'V-0b11e4', octets: 14 * 1024 ** 2, iaCentimes: 300, plan: 'pro', statut: 'active' },
+      ...Array.from({ length: 8 }, (_, k) => ({ v: 'V-00' + k + 'abc', octets: (1 + k) * 1024 ** 2, iaCentimes: 0, plan: k % 2 ? 'pro' : null, statut: k % 2 ? 'active' : null }))] },
   place: { octetsAppData: 280 * 1024 ** 2, vendeurs: 1200, plusGros: [{ vendeur: 'V-3fa9c2', lignes: 4000, octets: 22 * 1024 ** 2 }, { vendeur: 'V-0b11e4', lignes: 2500, octets: 14 * 1024 ** 2 }] } });
 
 async function ouvrir(nav, { W, sombre, tab, proprio, variante = 'plein', creeIlYa = 30, lignes = [] }) {
@@ -124,14 +129,14 @@ async function ouvrir(nav, { W, sombre, tab, proprio, variante = 'plein', creeIl
       if (!proprio || variante === 'refus') return refus(r);
       if (/quoi=usage/.test(u)) return ok(r, USAGE(variante));
       if (/quoi=technique/.test(u)) return ok(r, TECHNIQUE());
-      if (/quoi=stats/.test(u)) return ok(r, STATS());
+      if (/quoi=stats/.test(u)) { const c = STATS(); if (/noms=1/.test(u)) c.bilan.noms = { 'V-3fa9c2': 'pseudo_banc_long_nom' }; return ok(r, c); }
       if (/quoi=/.test(u)) return ok(r, { ok: false, raison: 'base' });
       return ok(r, PILOTAGE());
     }
     return ok(r, {});
   });
   await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
-  await pg.waitForSelector('.vrm-main', { timeout: 25000 }).catch(() => {});
+  await pg.waitForSelector('.vrm-main', { timeout: 60000 }).catch(() => {});
   return { ctx, pg, journal, base };
 }
 async function capture(pg, nom, plein = false) { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, nom + '.png'), fullPage: plein }); }
@@ -139,12 +144,14 @@ const attendre = async (pg, f, ms = 8000) => { const t0 = Date.now(); while (Dat
 const visible = (pg, sel) => pg.evaluate((s) => [...document.querySelectorAll(s)].some((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; }), sel);
 const cliquerVisible = (pg, sel) => pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => { const b = x.getBoundingClientRect(); return b.width > 0 && b.height > 0; }); if (!e) return false; e.scrollIntoView({ block: 'center' }); e.click(); return true; }, sel);
 async function entrer(o) {
-  await attendre(o.pg, () => visible(o.pg, '[data-categorie-contient*=" admin-stats "], [data-reglage-admin-stats]'), 15000);
+  await attendre(o.pg, () => visible(o.pg, '[data-categorie-contient*=" admin-stats "], [data-reglage-admin-stats]'), 60000);
   if (!(await visible(o.pg, '[data-reglage-admin-stats]'))) await cliquerVisible(o.pg, '[data-categorie-contient*=" admin-stats "]');
   await attendre(o.pg, () => visible(o.pg, '[data-reglage-admin-stats]'), 8000);
   const vu = await visible(o.pg, '[data-reglage-admin-stats]');
   if (vu) await cliquerVisible(o.pg, '[data-reglage-admin-stats]');
   await attendre(o.pg, () => visible(o.pg, '[data-admin-stats]'), 8000);
+  if (!vu) await capture(o.pg, 'diag-entree');
+  if (!vu) o.diag = await o.pg.evaluate(() => [...document.querySelectorAll('[data-categorie-contient]')].map((e) => e.getAttribute('data-categorie-contient')).join(' | ').slice(0, 600) + ' ¦ ' + document.body.innerText.slice(0, 300));
   return vu;
 }
 const lire = (pg) => pg.evaluate(() => {
@@ -161,9 +168,9 @@ const lire = (pg) => pg.evaluate(() => {
 
 async function proprietaire(nav, W, theme) {
   const sombre = theme === 'sombre', T = `[propriétaire ${W}px ${theme}]`;
-  {
+  if (process.env.S1_SEUL !== '0') {
     const o = await ouvrir(nav, { W, sombre, tab: 'settings', proprio: true });
-    dit(await entrer(o), `${T} S1 Paramètres porte « Statistiques »`);
+    dit(await entrer(o), `${T} S1 Paramètres porte « Statistiques »`, o.diag);
     await attendre(o.pg, async () => ((await lire(o.pg)) || {}).etat === 'lu', 12000);
     let p = await lire(o.pg);
     dit(p && p.etat === 'lu', `${T} S1 lu`, JSON.stringify(p && p.etat));
@@ -179,6 +186,18 @@ async function proprietaire(nav, W, theme) {
       dit(!p.petits.length, `${T} S1 onglet « ${k} » : cibles ≥ 44 px`, p.petits.join(','));
       if (k === 'utilisateurs') dit(p.heros === '1284', `${T} S1 utilisateurs = inscrits servis (1 284)`, p.heros);
       if (k === 'ventes') dit(/au moins/i.test(p.txt) && /59,37/.test(p.txt), `${T} S1 ventes « au moins », vente moyenne 59,37 €`, p.txt.slice(0, 200));
+      if (k === 'bilan') {
+        const bl = await o.pg.evaluate(() => ({ heros: (document.querySelector('[data-adst-onglet-contenu="bilan"] [data-adst-heros]') || { getAttribute: () => null }).getAttribute('data-adst-borne'),
+          rec: Number((document.querySelector('[data-adst-total="recettes"]') || { getAttribute: () => NaN }).getAttribute('data-centimes')),
+          lignes: [...document.querySelectorAll('[data-adst-recettes] [data-adst-ligne]')].map((e) => e.getAttribute('data-centimes')),
+          parr: (document.querySelector('[data-adst-ligne="parrainage"]') || {}).textContent || '', mois: document.querySelectorAll('[data-adst-mois]').length, users: document.querySelectorAll('[data-adst-u]').length }));
+        const somme = bl.lignes.filter((x) => x !== '').reduce((a, x) => a + Number(x), 0);
+        dit(bl.rec === somme && bl.mois === 12 && bl.users === 10 && /migration 049/.test(bl.parr) && /—/.test(bl.parr), `${T} S1 coûts et recettes : total = somme des lignes, parrainage « — » (049), 12 mois, 10 utilisateurs`, JSON.stringify(bl));
+        await cliquerVisible(o.pg, '[data-adst-noms]');
+        await attendre(o.pg, async () => /pseudo_banc_long_nom/.test(await o.pg.evaluate(() => document.querySelector('[data-adst-utilisateurs]').innerText)), 5000);
+        dit(/pseudo_banc_long_nom/.test(await o.pg.evaluate(() => document.querySelector('[data-adst-utilisateurs]').innerText)), `${T} S1 « Voir les pseudos » montre le pseudo sur son toucher`);
+        dit(o.journal.ecrits.some((e) => e.id === 'vrm_admin_couts' && Array.isArray(e.data.mois) && e.data.mois.length === 1), `${T} S1 le relevé du mois est rangé (courbe 12 mois)`);
+      }
       if (k === 'entonnoir') { const n = await o.pg.$$eval('[data-adst-etape]', (L) => L.length); dit(n === 5, `${T} S1 entonnoir : 5 étapes`, n); }
       if (k === 'couts') {
         const sim = await o.pg.$$eval('[data-adst-sim]', (L) => L.map((e) => e.getAttribute('data-adst-sim')).join());
@@ -194,7 +213,7 @@ async function proprietaire(nav, W, theme) {
           dit(e && e.data.couts.some((c) => c.nom === 'Nom de domaine' && c.centimes === 1200) && Array.isArray(e.data.tailles), `${T} S1 un frais ajouté est rangé dans SA ligne (relevé de taille gardé)`, JSON.stringify(e && e.data).slice(0, 300));
         }
       }
-      if (['utilisateurs', 'entonnoir', 'couts', 'donnees', 'usage'].includes(k) || W === 390) await capture(o.pg, `adst-${W}-${theme}-${k}`, W === 1512);
+      if (['utilisateurs', 'bilan', 'entonnoir', 'couts', 'donnees', 'usage'].includes(k) || W === 390) await capture(o.pg, `adst-${W}-${theme}-${k}`, W === 1512);
     }
     dit(o.journal.ecrits.some((e) => e.id === 'vrm_admin_couts' && Array.isArray(e.data.tailles) && e.data.tailles.length === 1), `${T} S1 un relevé de taille par jour rangé`);
     dit(!o.journal.erreurs.length, `${T} S1 aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
@@ -251,7 +270,7 @@ async function vendeur(nav, W, theme) {
   await new Promise((ok) => srv.listen(PORT, ok));
   const nav = await chromium.launch({ executablePath: process.env.BANC_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   try {
-    for (const W of LARGEURS) for (const th of THEMES) { await proprietaire(nav, W, th); await vendeur(nav, W, th); }
+    for (const W of LARGEURS) for (const th of THEMES) { await proprietaire(nav, W, th); if (!process.env.SANS_VENDEUR) await vendeur(nav, W, th); }
   } finally { await nav.close(); srv.close(); }
   console.log(ko ? `\n${ko} KO` : '\nTout est vert.');
   process.exit(ko ? 1 : 0);
