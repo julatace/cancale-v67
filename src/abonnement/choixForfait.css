@@ -41,8 +41,9 @@
 [data-offres-vtools] .vf-carte[data-recommandee]::before { content: ""; position: absolute; z-index: -1; inset: 10% 6% -4%; border-radius: 30px; background: radial-gradient(60% 60% at 50% 40%, rgba(34,211,238,.22), rgba(52,211,153,.12) 50%, transparent 75%); filter: blur(18px); pointer-events: none; }
 [data-offres-vtools] .vf-reco { position: absolute; top: 18px; right: 18px; padding: 4px 10px; border-radius: 999px; background: var(--vf-vert-doux); color: #5EEAD4; font-size: 12px; font-weight: 650; box-shadow: inset 0 0 0 1px rgba(45,212,191,.35); }
 [data-offres-vtools] .vf-ic { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; color: #5EEAD4; background: var(--vf-vert-doux); box-shadow: inset 0 0 0 1px rgba(45,212,191,.25); }
-[data-offres-vtools] .vf-ic-gratuit { color: #67E8F9; background: rgba(34,211,238,.12); box-shadow: inset 0 0 0 1px rgba(34,211,238,.25); }
-[data-offres-vtools] .vf-ic-pro { background: linear-gradient(140deg, rgba(34,211,238,.20), rgba(52,211,153,.20)); }
+/* (22 déc., train ext 11) les tuiles d'icône restent NEUTRES (audit-icones-style I2) : la couleur est dans le trait seul. */
+[data-offres-vtools] .vf-ic-gratuit { color: #67E8F9; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(34,211,238,.25); }
+[data-offres-vtools] .vf-ic-pro { background: rgba(255,255,255,.06); }
 [data-offres-vtools] .vf-ic img { border-radius: 7px; display: block; }
 [data-offres-vtools] .vf-nom { margin: 16px 0 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; color: var(--vf-encre); }
 [data-offres-vtools] .vf-prix { margin: 6px 0 0; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
@@ -129,8 +130,8 @@
   text-align: left; animation: po-entree 420ms cubic-bezier(.22,1.2,.36,1) both, po-respire 5.5s ease-in-out 600ms infinite;
 }
 [data-offres-vtools][data-proposer-offre] .po-tete { display: flex; align-items: center; gap: 12px; }
-[data-offres-vtools][data-proposer-offre] .po-ic { flex: 0 0 auto; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; color: #5EEAD4; background: linear-gradient(140deg, rgba(34,211,238,.20), rgba(52,211,153,.18)); box-shadow: inset 0 0 0 1px rgba(45,212,191,.30), 0 0 18px rgba(45,212,191,.18); }
-[data-offres-vtools][data-proposer-offre] .po-ic-extension { color: #67E8F9; background: rgba(34,211,238,.13); box-shadow: inset 0 0 0 1px rgba(34,211,238,.30); }
+[data-offres-vtools][data-proposer-offre] .po-ic { flex: 0 0 auto; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; color: #5EEAD4; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(45,212,191,.30), 0 0 18px rgba(45,212,191,.18); }
+[data-offres-vtools][data-proposer-offre] .po-ic-extension { color: #67E8F9; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(34,211,238,.30); }
 [data-offres-vtools][data-proposer-offre] .po-tete-texte { min-width: 0; }
 [data-offres-vtools][data-proposer-offre] .po-titre { font-size: 17px; line-height: 1.25; font-weight: 700; letter-spacing: -.01em; color: var(--vf-encre); text-wrap: balance; }
 [data-offres-vtools][data-proposer-offre] .po-offre { margin-top: 3px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px; font-size: 13px; color: var(--vf-gris); }
@@ -158,7 +159,8 @@
   [data-offres-vtools][data-proposer-offre] .po-btn { transition: none; }
 }
 [data-offres-vtools][data-proposer-offre].po-flottante { position: fixed; z-index: 900; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); width: min(440px, calc(100vw - 32px)); margin: 0; translate: -50% 0; box-shadow: inset 0 0 0 1px rgba(45,212,191,.6), 0 18px 60px rgba(0,0,0,.55), 0 0 40px rgba(45,212,191,.18); animation: po-entree 420ms cubic-bezier(.22,1.2,.36,1) both; }
-@media (max-width: 767px) { [data-offres-vtools][data-proposer-offre].po-flottante { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); } }
+/* (22 déc., train ext 11) le téléphone = la règle de coque MOT POUR MOT (src/coque.js MQ_TELEPHONE). */
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) { [data-offres-vtools][data-proposer-offre].po-flottante { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); } }
 @media (min-width: 1100px) { [data-offres-vtools][data-proposer-offre].po-flottante { left: calc(50% + 118px); } }
 .po-feuille { padding: 4px 0 12px; }
 .po-feuille [data-offres-vtools][data-proposer-offre] { max-width: none; margin: 0; }
@@ -255,3 +257,6 @@
 
 /* (21 déc. nuit) Tuiles : le nom et la diode seulement (le prix est sur la carte), centrées. */
 [data-offres-vtools] .vf-tuile { min-height: 48px; justify-content: center; }
+
+/* (22 déc.) Dans la feuille « Scanner une photo » (corps sans marge) : la carte garde la marge de la feuille, jamais bord à bord. */
+[data-fgs] [data-offres-vtools][data-proposer-offre] { margin: 4px 16px 14px; }

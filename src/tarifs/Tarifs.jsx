@@ -128,7 +128,7 @@ export default function Tarifs() {
           <div className="vt-tableau" role="table" data-comparaison="">
             <div className="vt-rangee vt-rangee-tete" role="row"><span role="columnheader" />{OFFRES_VENDUES.map((c) => <span key={c} role="columnheader">{tr('offres.nom.' + c)}</span>)}</div>
             {lignes.map(([k, ...v]) => (
-              <div key={k} className="vt-rangee" role="row" data-cmp={k}><span role="rowheader">{tr(`offres.cmp.${k}`)}</span>{v.map((x, i) => <span key={i} role="cell" data-cmp-offre={OFFRES_VENDUES[i]}>{x}</span>)}</div>
+              <div key={k} className="vt-rangee" role="row" data-cmp={k}><span role="rowheader">{tr(`offres.cmp.${k}`)}</span>{v.map((x, i) => <span key={OFFRES_VENDUES[i]} role="cell" data-cmp-offre={OFFRES_VENDUES[i]}>{x}</span>)}</div>
             ))}
           </div>
         </section>

@@ -54,7 +54,7 @@ export default {
   "offres20.quota.offre": "Offres acceptées seules",
   "offres20.quota.favori": "Messages aux favoris",
   "offres20.apercu.extension.titre": "Dans l’offre Tout VRM",
-  "offres20.apercu.extension.phrase": "Ton offre Extension : l’extension sans limite, tes ventes, achats et colis. Le reste est dans Tout VRM.",
+  "offres20.apercu.extension.phrase": "Ton offre Extension : l’extension sans limite, et ici tes colis, bordereaux et codes de retrait. Le reste est dans Tout VRM.",
   "offres20.apercu.voir": "Voir les offres",
   "offres20.apercu.ancien.pourquoi": "Tes données d’avant la fin de ton abonnement restent lisibles. Celles arrivées après, ou sans date connue, sont floutées jusqu’à ton retour.",
   "offres20.pourquoi": "Pourquoi ?",

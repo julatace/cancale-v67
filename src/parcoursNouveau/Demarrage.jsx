@@ -271,7 +271,7 @@ function PagePret({ etats, aFaire, onAller, onImporter, telephone = false }) {
 // installationIci ; `captes` : comptesCaptes ; `etiquetage` : le réglage (EtiquetageReglage) déjà branché.
 export default function Demarrage({
   etape = null, etats, ext, navExt = null, inst, pageExt = '', captes = {}, sites = ['vinted'], telephone = false,
-  plateformesDepart = [], etiquetage = null, prenom = '', email = '', donnees = null, abo = null, accueil = false, accueilForce = false, onAccueil = null,
+  plateformesDepart = [], etiquetage = null, prenom = '', accueil = false, accueilForce = false, onAccueil = null, email = '', donnees = null, abo = null,
   onAller, onPlusTard, onFin, onChoisirPlateformes, onChoisirOffre = null, onPayer = null, onBrancher, onExemple, onEbay, onDetailsExtension, onImporter = null,
 }) {
   useLangue();

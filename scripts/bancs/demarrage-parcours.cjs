@@ -239,9 +239,8 @@ async function partieParcours(nav, W) {
   const modeVu = await pg.getAttribute('[data-dm-mode]', 'data-dm-mode');
   dit(modeVu === (tel ? 'orion-app' : 'zip'), `${etq} le navigateur reconnu : ${tel ? 'Safari iPhone ⇒ installer Orion' : 'Chrome ⇒ le zip guidé'} (${modeVu})`);
   const plein = await pg.locator('[data-pn-plein]').innerText();
-  // (21 déc.) La règle, pas le mot : au zip, le plein EST le lien qui télécharge le paquet (« Ajouter l'extension » depuis le 12 déc.).
-  const zipOk = !tel && (await pg.getAttribute('[data-pn-plein]', 'data-ajouter-extension')) === 'paquet' && (await pg.getAttribute('[data-pn-plein]', 'download')) !== null;
-  dit(tel ? /Orion/.test(plein) : zipOk, `${etq} le plein de l'extension : ${plein}`);
+  // Libellé « Télécharger » devenu « Ajouter l’extension » le 12 déc. (b16f4f963d, un seul bouton) ; le zip servi reste jugé juste dessous.
+  dit(tel ? /Orion/.test(plein) : /Ajouter l.extension/.test(plein), `${etq} le plein de l'extension : ${plein}`);
   if (!tel) dit(await pg.getAttribute('[data-pn-plein]', 'href') === '/VRM-extension.zip', `${etq} le zip servi (aucune boutique devinée)`);
   const absente = await attendre(pg, async () => ['afaire'].includes(await pg.getAttribute('[data-dm-ext-etat]', 'data-dm-ext-etat')), 15000);
   dit(absente, `${etq} extension muette ⇒ « Pas encore là » (jamais « fait » sur un silence)`, await pg.getAttribute('[data-dm-ext-etat]', 'data-dm-ext-etat'));

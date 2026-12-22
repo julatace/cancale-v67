@@ -203,6 +203,7 @@ import { PlantagesTerrain } from "../composants/PlantagesTerrain.jsx";
 import { TableauProprietaire } from "../composants/TableauProprietaire.jsx";
 import { usageAutorise } from '../usage/collecte.js';   // (18 déc.) « Aider à améliorer VRM » (src/usage/)
 import { CLE_CHOIX_USAGE, CLE_LOT_USAGE } from '../usage/regle.js';
+const ConnexionsTout = lazySur(() => import('../connexions/Connexions.jsx'));   // (21 déc., parametres-clairs) « Connexions » : tout ce qui se branche à VRM
 const ReglagesRobot = lazySur(() => import('../robot/ReglagesRobot.jsx'));   // (19 déc., app intelligente) « Le robot »
 const PilotageUsage = lazySur(() => import('../composants/PilotageUsage.jsx'));   // (18 déc.) « Pilotage » : propriétaire seul
 const VueEnsemble = lazySur(() => import('../admin/VueEnsemble.jsx'));   // (20 déc.) « Vue d'ensemble » en tête de Pilotage : propriétaire seul
@@ -2469,14 +2470,25 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
              : M==='pw'  ? <span data-mdp-aide={MDP_MIN}>{tr('reglages.mdp.aide', { n: MDP_MIN })}</span>
              : <>Tes données restent dans ton compte. Seul <b style={{color:C.text}}>ce navigateur</b> est vidé.</>}
         </span>}>
+          {/* (21 déc., parametres-clairs — conseils design « formulaires ») Le NOM du champ au-dessus (jamais une invite seule),
+              et ce qui ne va pas dit PENDANT la frappe, en gris (jamais en rouge) ; l'erreur du serveur reste dite au toucher. */}
+          {M!=='out' && <label htmlFor="vrm-acct-champ" className="pmc-champ-nom" data-pmc-champ-nom={M} style={{display:'block',marginTop:14,fontSize:13,lineHeight:'17px',fontWeight:500,color:C.text}}>{tr(M==='pw'?'pmc.champ.mdp':'pmc.champ.email')}</label>}
           {M!=='out' && (
-            <input autoFocus type={M==='pw'?'password':'email'} inputMode={M==='email'?'email':undefined}
-              autoComplete={M==='pw'?'new-password':'email'} autoCapitalize="none" aria-label={M==='pw'?'Nouveau mot de passe':'Nouvelle adresse e-mail'}
-              placeholder={M==='email'?'nouvelle@adresse.com':'Nouveau mot de passe'}
+            <input id="vrm-acct-champ" autoFocus type={M==='pw'?'password':'email'} inputMode={M==='email'?'email':undefined}
+              autoComplete={M==='pw'?'new-password':'email'} autoCapitalize="none"
+              aria-describedby="vrm-acct-vive"
+              placeholder={M==='email'?'nouvelle@adresse.com':undefined}
               value={acct.val} onChange={e=>setAcct(a=>({...a,val:e.target.value,err:''}))}
               onKeyDown={e=>{ if(e.key==='Enter') valider(); }} className="vrm-fs-champ"
-              style={{width:'100%',boxSizing:'border-box',marginTop:12,padding:'13px 14px',fontSize:17,minHeight:44,color:C.text,fontFamily:'inherit'}}/>
+              style={{width:'100%',boxSizing:'border-box',marginTop:6,padding:'13px 14px',fontSize:17,minHeight:44,color:C.text,fontFamily:'inherit'}}/>
           )}
+          {M!=='out' && !acct.err && (() => {
+            const v = String(acct.val || '').trim();
+            let vive = '';
+            if (M === 'email' && v.length >= 3 && v.includes('@') && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v)) vive = tr('pmc.err.email');
+            if (M === 'pw' && acct.val) { const r = raisonMotDePasse(acct.val, (AUTH.user && AUTH.user.email) || ''); if (r) vive = tr(CLE_RAISON[r], { n: MDP_MIN }); }
+            return <div id="vrm-acct-vive" role="status" aria-live="polite" data-pmc-vive={vive ? '1' : '0'} data-texte-net="" style={{minHeight:17,fontSize:13,lineHeight:'17px',color:C.muted,marginTop:6,fontVariantNumeric:'normal'}}>{vive}</div>;
+          })()}
           {M==='pw' && acct.codeEnvoye && (
             <div data-mdp-code="">
               <div role="status" data-texte-net="" style={{fontSize:13,color:C.text,marginTop:10,lineHeight:1.4,fontFeatureSettings:'"kern" 1, "cv11" 1',fontVariantNumeric:'normal'}}>{tr('reglages.mdp.codeEnvoye')}</div>
@@ -2596,6 +2608,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const categorieDeRangee = (id) => { const c = (rangementRef.current || []).find((x) => x.ids.includes(id)); return c ? c.id : null; };
   // Aller à un réglage (lien profond, conseil, cloche) : sa catégorie, puis son panneau (ou sa rangée).
   const allerAuReglage = (brut) => { const id = rangeeDuLien(brut); const c = categorieDeRangee(id); setPousse({ cat: false, sous: false }); setCat(c); ouvrirSous(id, true); return id; };
+  // (21 déc., parametres-clairs) « Voir mes connexions » (Aujourd'hui, premier lancement : src/connexions/Connexions.jsx) :
+  // la catégorie demandée AVANT d'arriver ici (lue au montage), ou dite par un événement si Paramètres est déjà ouvert.
+  React.useEffect(() => { const servir = () => { const c = window.__vrmCategorieDemandee; if (!c) return; window.__vrmCategorieDemandee = null; setPousse({ cat: false, sous: false }); setSous(null); setCat(c); setCatActive(c); };
+    servir(); window.addEventListener('vrm:parametres-categorie', servir); return () => window.removeEventListener('vrm:parametres-categorie', servir); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const ouvrirCategorie = (c) => { setPousse({ cat: true, sous: false }); setSous(null); setCat(c); try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} };
   const fermerCategorie = () => { const c = cat; setCat(null); setSous(null); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-categorie-ouvrir="${c}"]`); if (l) { l.scrollIntoView({ block: 'center' }); l.focus({ preventScroll: true }); } } catch (_) {} }, 0); };
   // (31 oct., soir) Un lien vers l'ancien « eBay → Compte » (`?tab=plat_ebay&section=compte`)
@@ -2669,7 +2685,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
             qui remplace la critique #1.4 du 3 nov.) : la phrase revient, UNE ligne grise, courte ;
             une alerte (un élément) garde sa couleur. */}
         {/* (9 déc., maquettes v4 25 à 45 : aucune phrase sous le nom) seule une phrase d'ÉTAT (un élément, pas un texte) reste */}
-        {it.desc && typeof it.desc !== 'string' && <small className="vrm-set-desc" data-reglage-phrase={typeof it.desc === 'string' ? (it.descCourte ? 'courte' : '') : 'alerte'} style={{color:C.muted}}>{it.desc}</small>}
+        {/* (21 déc., parametres-clairs — Julien : « on comprend pas trop ») La phrase courte REVIENT sous chaque nom (une ligne grise). */}
+        {/* (21 déc., parametres-clairs) une ligne courte (≤ 8 mots) se montre partout ; une longue reste cachée comme avant
+            (lue par la recherche, pas à l'écran) ; une sous-ligne d'ÉTAT (un élément) toujours. */}
+        {it.desc && (typeof it.desc !== 'string' || it.descCourte || it.desc.split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length <= 8) && <small className="vrm-set-desc" data-reglage-phrase={typeof it.desc === 'string' ? 'courte' : 'alerte'} style={{color:C.muted}}>{it.desc}</small>}
       </span>
       {it.val != null && it.val !== '' && <span className="vrm-set-val" style={{color:C.muted}}>{it.val}</span>}
       {it.type === 'switch' && <Interrupteur on={it.on} label={it.lib} onClick={it.onClick} {...(it.data || {})}/>}
@@ -2815,6 +2834,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // répond : la rangée DIT où ça se règle, sans chevron ni geste (avant : un chevron qui n'ouvrait qu'un bandeau).
       // (14 déc., intégration) UNE rangée, UNE icône : la rangée « nav » ; sur un appareil sans extension, la même devient « info »
       // (phrase et attributs de constat 29, sans geste).
+      // (21 déc., parametres-clairs) L'ÉCRAN des automatismes (src/automatisations/, `?tab=automatisations`) : la première rangée de la
+      // page « Automatismes » — avant, on ne le trouvait que dans la barre de l'ordinateur. Il ouvre l'écran, rien d'autre.
+      { id:'automatismes-ecran', type:'nav', ic:'curseurs', lib:tr('pmc.l.automatismes-ecran'), desc:tr('pmc.d.automatismes-ecran'), onClick:()=>setTab('automatisations'), data:{ 'data-reglage-automatismes-ecran':'' } },
       ((r) => ((!vmrExtPresent() && appareilSansExtension())
         ? { id:r.id, type:'info', ic:r.ic, lib:r.lib, val:r.val, desc:<span data-auto-sur-ordi="">{tr('actionsExt.autoSurOrdi')}</span>, data:{ 'data-auto-actives': String(automatisationsActives(load)), 'data-auto-ici': 'non' } }
         : r))({ id:'automatisations-ext', type:'nav', ic:'automatique', lib:tr('actionsExt.autoRangee'), desc:tr('auto.ext.desc'), val:((n) => (n === null ? undefined : tr('actionsExt.autoActives', { n })))(automatismesAllumes(load, bleamDeReglages)), onClick:()=>ouvrirPanneau({ site: 'vinted', page: 'automatisations' }), data:{ 'data-auto-ouvrir':'', 'data-vrm-panneau':'automatisations', 'data-auto-actives': String(automatisationsActives(load)) } }),
@@ -2883,7 +2905,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'offres-auto-sites', type:'panneau', nu:true, ic:'offreAuto',   /* (6 déc.) 'prixmarche' n'est pas dans ICON_PATHS : rien n'était dessiné */ lib:tr('oas.lib'), desc:tr('oas.desc'), data:{ 'data-reglage-offres-auto':'' },
         el:<React.Suspense fallback={null}><OffresAutoUnEcran load={load} save={(k, v) => { ecrireCopieLocale(k, v); save(k, v); }} confirm={askConfirm} headers={enTeteSession} toast={toast}
           useComptes={useComptesAutresSites} extOk={extSait('offresautosites') === 'ok' ? true : extSait('offresautosites') === 'absente' ? null : false}/></React.Suspense> },
-      { id:'publier-reglages', type:'panneau', ic:'publier', lib:tr('pubr.lib'), desc:tr('pubr.desc'), data:{ 'data-reglage-publier':'' }, el:<PublierReglagesSetting comptes={comptes||[]}/> },
+      { id:'publier-reglages', type:'panneau', ic:'plus', lib:tr('pubr.lib'), desc:tr('pubr.desc'), data:{ 'data-reglage-publier':'' }, el:<PublierReglagesSetting comptes={comptes||[]}/> },
       { id:'modeles', type:'panneau', nu:true, ic:'gabarit', lib:tr('reglages.modeles.lib'), desc:tr('reglages.modeles.desc'), val:String(lireModelesRanges().length || ''), data:{ 'data-reglage-modeles':'' }, el:<ModelesSetting/> },
     ]},
     { id:'impression', titre:tr('reglages.groupe.impression'), items:[
@@ -2925,7 +2947,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'je-vends', type:'panneau', nu:true, ic:'bag', lib:tr('reglages.je-vends.lib'), desc:tr('reglages.je-vends.desc'), val: (() => { const n = nomsCategories(profilV.categories || [], lireReglageJeVends(load(CLE_JE_VENDS, null)).autre); return n.length ? (n.length > 2 ? `${n.slice(0, 2).join(', ')}…` : n.join(', ')) : (profilV.vend === 'sneakers' ? 'Sneakers' : 'Autre'); })(), data:{ 'data-reglage-vends': profilV.vend || 'autre' }, el:<JeVendsSetting/> },
       // (14 déc., Julien : « l'utilisateur choisit de trier les onglets par app ou non ») Ranger par site (la rangée des sites en haut
       // de chaque onglet, choix retenu par écran) · Tout ensemble (aucune rangée, tout montré). Aucune donnée touchée (src/filtrePlateforme.js).
-      { id:'onglets-par-site', type:'switch', ic:'grille', lib:tr('fsc.rangement.lib'), desc:tr(rangementOnglets === 'site' ? 'fsc.rangement.site' : 'fsc.rangement.ensemble'), on: rangementOnglets === 'site', onClick:()=>poserRangement(rangementOnglets === 'site' ? 'ensemble' : 'site'), data:{ 'data-reglage-onglets-site': rangementOnglets } },
+      { id:'onglets-par-site', type:'switch', ic:'colonnes', lib:tr('fsc.rangement.lib'), desc:tr(rangementOnglets === 'site' ? 'fsc.rangement.site' : 'fsc.rangement.ensemble'), on: rangementOnglets === 'site', onClick:()=>poserRangement(rangementOnglets === 'site' ? 'ensemble' : 'site'), data:{ 'data-reglage-onglets-site': rangementOnglets } },
       { id:'sombre', type:'switch', ic:'moon', lib:tr('reglages.sombre.lib'), desc: apparence === 'auto' || apparence === 'soir' ? `${LIBELLES_APPARENCE[apparence]} : ${PHRASES_APPARENCE[apparence].replace(/\.$/, '').toLowerCase()}.` : tr('reglages.sombre.desc'), on:!!dark, onClick:toggleDark, data:{ 'data-reglage-sombre': dark ? 'on' : 'off' } },
       // (8 nov., « beauté ») L'apparence : Clair · Sombre · Automatique (le système) · Le soir (19 h–7 h).
       // L'interrupteur ci-dessus reste le choix explicite (il quitte Automatique / Le soir).
@@ -3034,7 +3056,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (le serveur refuse tout autre compte).
       // (9 nov.) Le tableau de bord du PROPRIÉTAIRE (src/composants/TableauProprietaire.jsx) : lui seul
       // voit l'entrée, et la route refuse tout autre compte (403).
-      proprioInst && { id:'pilotage', type:'panneau', nu:true, ic:'euro', lib:tr('reglages.pilotage.lib'), desc:tr('reglages.pilotage.desc'), data:{ 'data-reglage-pilotage':'' }, el:<TableauProprietaire entetes={enTeteSession} PanneEl={EtatPanne}/> },
+      proprioInst && { id:'pilotage', type:'panneau', nu:true, ic:'euro', lib:tr('reglages.pilotage.lib'), desc:tr('reglages.pilotage.desc'), data:{ 'data-reglage-pilotage':'' }, el:<TableauProprietaire entetes={enTeteSession} PanneEl={EtatPanne} ouvrirReglage={(id)=>{ DEMANDE_REGLAGE_SOUS.id=id; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }}/> },
       // (18 déc.) « Pilotage » : comment VRM est utilisé (src/composants/PilotageUsage.jsx) — la route refuse tout autre compte (403).
       proprioInst && { id:'pilotage-usage', type:'panneau', nu:true, ic:'usage', lib:tr('reglages.pilotageUsage.lib'), desc:tr('reglages.pilotageUsage.desc'), data:{ 'data-reglage-pilotage-usage':'' }, el:<React.Suspense fallback={null}><VueEnsemble entetes={enTeteSession}/><PilotageUsage entetes={enTeteSession}/></React.Suspense> },
       // (19 déc.) « Technique et statistiques » : base, services, comptes, produit, limites (src/composants/AdminTechnique.jsx) — la route refuse tout autre compte (403), rien n'est lu.
@@ -3140,7 +3162,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // (6 déc., Paramètres 2/4 — Julien : « que tout soit beaucoup plus clair ») Les noms qui disaient mal ce qu'ils font
   // (deux « Mes comptes », « Statut », « Apparence »…) et, pour chaque réglage, UNE ligne courte (≤ 8 mots), montrée aussi
   // au téléphone (`descCourte`). Une sous-ligne qui dit un ÉTAT (une alerte, un élément) n'est jamais remplacée.
-  const COURTES_6 = new Set(['version', 'mon-avis', 'premier-colis', 'mes-signalements', 'taille-texte', 'zoom']);
+  const COURTES_6 = new Set(['automatismes-ecran', 'version', 'mon-avis', 'premier-colis', 'mes-signalements', 'zoom']);   // (21 déc.) « taille-texte » sorti : sa ligne fait 10 mots
   const NOMS_6 = new Set(['adistance', 'connexion-qr', 'adresses', 'automatisations-ext', 'securite-comptes', 'apparence', 'ma-journee', 'configuration', 'modeles']), PHRASES_6 = new Set(['abonnement', 'double', 'appareils', 'code-local', 'connexion-qr', 'equipe', 'lien-aide', 'liens', 'mes-plateformes', 'ebay', 'historique', 'adresse-vrm', 'adresses', 'sms-colis', 'connexionsext', 'adistance', 'automatisations-ext', 'ebay-automatismes', 'offres-auto-sites', 'ebay-recherches', 'securite-comptes', 'discretion', 'vacances', 'santecomptes', 'imprimante', 'carte-merci', 'numeros', 'etiquetage', 'je-vends', 'modeles', 'regime', 'objectif-mois', 'prixachat', 'masques', 'push', 'alertes', 'rappels', 'agenda', 'apparence', 'affichage-mode', 'ma-journee', 'atelier', 'presentation', 'stream-on', 'stream', 'widget', 'raccourcis-siri', 'raccourcis-clavier', 'export', 'revenir', 'corbeille', 'donnees', 'copieannonces', 'importer', 'tes-donnees', 'toutvabien', 'verifier', 'connexions', 'sante', 'statut', 'depannage', 'signaler', 'configuration', 'bien-demarrer', 'conseils', 'langue', 'restaurer', 'support', 'visite', 'bilan-minute', 'conseils-revoir', 'centre-aide', 'quoi-de-neuf', 'aides-accueil', 'securite']);
   const nomme6 = (it) => {
     if (!it || !it.id) return it;
@@ -3160,7 +3182,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // langue · Notifications · Sécurité et données · Aide. « Sécurité des comptes » et « Sécurité des données » (le panneau
   // technique, tel quel) deviennent UNE section ; les mêmes rangées, les mêmes panneaux — rien n'est retiré.
   // (6 déc., Julien : « réorganise ») Huit catégories par geste (+ Mon compte) : src/parametres/categories.js.
-  const ORDRE_V2 = ['compte', 'plateformes', 'extension', 'ventes', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide'];
+  const ORDRE_V2 = ['compte', 'plateformes', 'extension', 'ventes', 'rangement', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide'];
   const catsV2 = (() => {
     const par = new Map(categories.map((c) => [c.id, c]));
     const sc = par.get('securite-comptes'), dn = par.get('donnees');
@@ -3272,7 +3294,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     const ambre = c.id === 'donnees' && derniereSauvegarde.old;
     return ligneSommaire({ cle: c.id, surClic, actif, attrs: { 'data-categorie-ouvrir': c.id, 'data-categorie-contient': ` ${c.ids.join(' ')} `, ...(c.id === 'compte' ? { 'data-vue': 'compte' } : {}) },
       tuile: <span className="vrm-pm-cat-ic" aria-hidden="true" data-pm-cat={c.id}><Icon name={c.ic} size={17}/></span>,
-      lib: <span className="vrm-set-lib"><b style={{color:C.text}}>{titreCat(c.id)}</b><small className="vg-sr">{tr(`parametres.cat.${c.id}.desc`)}</small></span>,
+      lib: <span className="vrm-set-lib pmc-lib"><b style={{color:C.text}}>{titreCat(c.id)}</b><small className="pmc-sous" data-pmc-sous={idV2(c.id)}>{tr(`pmc.sous.${idV2(c.id)}`)}</small></span>,
       val: v ? <span className="vrm-set-val" data-categorie-valeur={c.id} style={{color: ambre ? C.warn : C.muted}}>{v}</span> : null });
   };
   // (15 nov., maquette « Verre dépoli ») UNE TUILE de catégorie : l'icône dans sa pastille, le nom, la valeur
@@ -3299,7 +3321,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     return (
       <RangeeTouchable key={c.id} className="v2-pm-rangee" onClick={() => ouvrirCategorie(c.id)} attrs={{ 'data-categorie-ouvrir': c.id, 'data-categorie-contient': ` ${c.ids.join(' ')} ` }}>
         <span className="v2-pm-ic" aria-hidden="true" data-pm-cat={c.id}><Icon name={c.ic} size={18}/></span>
-        <span className="v2-pm-lib">{titreCat(c.id)}<span className="vg-sr">{' — ' + tr(`parametres.cat.${c.id}.desc`)}</span></span>
+        {/* (21 déc., parametres-clairs — Julien : « on comprend pas trop ») Sous le nom, ce qu'on y trouve, en une ligne visible. */}
+        <span className="v2-pm-lib pmc-lib"><span className="pmc-nom">{titreCat(c.id)}</span><span className="pmc-sous" data-pmc-sous={idV2(c.id)}>{tr(`pmc.sous.${idV2(c.id)}`)}</span></span>
         {v ? <span className={'v2-pm-val' + (ambre ? ' is-ambre' : '')} data-categorie-valeur={c.id}>{v}</span> : null}
         <span className="v2-pm-chev" aria-hidden="true">{chevron}</span>
       </RangeeTouchable>
@@ -3408,7 +3431,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     return (
     <section key={c.id} id={`parametres-${c.id}`} className={'vrm-pm-cat' + (v4 ? ' vrm-pm4-cat' : '')} data-categorie-ecran={c.id}>
       {avecTitre && <h2 className="vrm-pm-cat-h" style={{color:C.text}}>{v4 ? null : <span className="vrm-pm-cat-ic" aria-hidden="true" data-pm-cat={c.id}><Icon name={c.ic} size={17}/></span>}{titreCat(c.id)}</h2>}
-      {v4 ? <>{idV2(c.id) === 'apparence' ? piluleTheme() : null}{idV2(c.id) === 'aide' && !q ? <div className="vrm-pm4-alerte" data-pm4-alerte=""><AlerteParametresVue choses={chosesAlerte} publie={aReglerPublie} onVoir={()=>allerAuReglage('toutvabien')}/></div> : null}{groupesV4(v4)}</> : <>
+      {v4 ? <>{idV2(c.id) === 'apparence' ? piluleTheme() : null}{idV2(c.id) === 'plateformes' && !q ? <div className="pmc-connexions" data-pmc-connexions=""><React.Suspense fallback={null}><ConnexionsTout comptesVinted={comptes}/></React.Suspense></div> : null}{idV2(c.id) === 'aide' && !q ? <div className="vrm-pm4-alerte" data-pm4-alerte=""><AlerteParametresVue choses={chosesAlerte} publie={aReglerPublie} onVoir={()=>allerAuReglage('toutvabien')}/></div> : null}{groupesV4(v4)}</> : <>
       {c.expert && <p className="vrm-pm-expert" data-reglages-expert="" style={{color:C.muted}}>{tr('parametres.expert')}</p>}
       {teteCategorie(c.id)}
       {c.groupes.map((g) => groupe({ id: g.id, titre: g.titreCle ? tr(g.titreCle) : (g.titre || null), items: g.items, pied: g.pied }))}</>}
@@ -4812,16 +4835,16 @@ function MonAbonnement() {
     if (m) { setMsg(m); setOccupe(''); }
   };
   const geste = (cle, choisie) => {
-    if (cle === 'gratuit') return <button type="button" className="vf-btn" disabled data-forfait-gratuit="">{gratuitActuel ? tr('forfait.actuelle') : tr('offres.nom.gratuit')}</button>;
-    if (!choisie) return <button type="button" className="vf-btn" data-forfait-choisir={cle} onClick={() => setOffreChoisie(cle)}>{tr('plans20.choisirOffre', { nom: tr('offres.nom.' + cle) })}</button>;
-    if (!offreOuverte(cle)) return <button type="button" className="vf-btn" disabled data-paiement-ferme="" data-forfait-ferme={cle}>{tr('forfait.ferme')}</button>;
+    if (cle === 'gratuit') return <Bouton className="vf-btn" disabled data-forfait-gratuit="">{gratuitActuel ? tr('forfait.actuelle') : tr('offres.nom.gratuit')}</Bouton>;
+    if (!choisie) return <Bouton className="vf-btn" data-forfait-choisir={cle} onClick={() => setOffreChoisie(cle)}>{tr('plans20.choisirOffre', { nom: tr('offres.nom.' + cle) })}</Bouton>;
+    if (!offreOuverte(cle)) return <Bouton className="vf-btn" disabled data-paiement-ferme="" data-forfait-ferme={cle}>{tr('forfait.ferme')}</Bouton>;
     const essai = cle === 'pro' && essaiPossible;
     return (<>
       {/* (21 déc. nuit) Le bouton PLEIN tout en bas, aligné sur ceux des autres cartes : l'essai (s'il est ouvert), sinon payer. */}
       <div className="vf-cgv"><CaseCgv cases={cases} onChange={setCases}/></div>
-      <button type="button" className="vf-btn" data-vf-plein={essai ? undefined : ''} disabled={!!occupe || !cgv} data-sabonner="" onClick={() => payer(cle)} title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe === 'checkout' ? 'Ouverture…' : tr('offres20.sabonner')}</button>
+      <Bouton className="vf-btn" data-vf-plein={essai ? undefined : ''} disabled={!!occupe || !cgv} data-sabonner="" onClick={() => payer(cle)} title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe === 'checkout' ? 'Ouverture…' : tr('offres20.sabonner')}</Bouton>
       {essai ? <p className="vf-petit" data-essai-fin="">{tr('offres20.essai.phrase')}</p> : null}
-      {essai ? <button type="button" className="vf-btn" data-vf-plein="" disabled={!!occupe} data-essai-sans-carte="" onClick={essayer}>{occupe === 'essai' ? tr('plans20.unInstant') : tr('vitrine.essai.bouton', { n: jours })}</button> : null}
+      {essai ? <Bouton className="vf-btn" data-vf-plein="" disabled={!!occupe} data-essai-sans-carte="" onClick={essayer}>{occupe === 'essai' ? tr('plans20.unInstant') : tr('vitrine.essai.bouton', { n: jours })}</Bouton> : null}
     </>);
   };
   return (<>

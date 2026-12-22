@@ -87,7 +87,7 @@ async function dictionnaires() {
 
 // (17 déc., squelette-a-sa-place) Les noms des onglets d'état, écrits dans la forme d'attente (index.html `data-bs-texte`) : les
 // MÊMES clés que l'écran (Ventes.jsx `CASES_V`, AchatsV3.jsx `LIB`, Annonces.jsx `optionsV4`) — leurs nombres restent gris.
-const ONGLETS_ETAT = ['vq.cours', 'vq.terminees', 'vq.annulees', 'vq.retours', 'a3.cours', 'a3.finalises', 'a3.annules', 'a3.retoursCourt', 'egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes'];
+const ONGLETS_ETAT = ['vq.cours', 'vq.terminees', 'vq.annulees', 'vq.retours', 'a3.cours', 'a3.finalises', 'a3.annules', 'a3.retoursCourt', 'egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes', 'fsc.toutesCourt'];
 function cles() { return [...new Set([...Object.values(ECRANS).map((e) => e.k), ...BARRE.map((x) => x.k), ...ONGLETS_ETAT])].sort(); }
 
 // La partie EXÉCUTÉE (copiée telle quelle dans le fichier servi) : aucune dépendance, ES5, rien d'écrit dans le stockage.
@@ -128,6 +128,9 @@ function corps() {
     // La rangée reste invisible tant que ses noms ne sont pas écrits (une image peinte avant ce script les montrerait vides, plus
     // étroites) : elle apparaît d'un coup, à sa largeur.
     if (et.length) h.setAttribute('data-vrm-boot-etats', '');
+    // (21 déc., niveau Revolut) Ventes : la puce des sites « Tous ⌄ » en tête des statuts, même règle que l'écran (plusieurs comptes
+    // liés sur cet appareil, ou pas encore su ⇒ elle est là ; src/natif/FiltrePlateformes.jsx `fusion`).
+    try { var cl = JSON.parse(localStorage.getItem('vrm_comptes_lies') || 'null'); if (!(cl && cl.uids && cl.uids.length !== undefined) || cl.uids.length > 1) h.setAttribute('data-vrm-boot-tous', ''); } catch (e) { h.setAttribute('data-vrm-boot-tous', ''); }
     var html = '';
     var rond = function (pos, nom) { return '<span class="bs-rond" style="' + pos + '">' + (nom === 'plus' ? svg('points', 34, 1.5) : svg(nom, nom === 'retour' ? 15 : 18, 1.5)) + '</span>'; };
     if (E.d) html += rond('left:19px', 'retour');
@@ -322,7 +325,7 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   dit(ordi.titre === D.fr['nav.achats'] && ordi.left === '438px' && ordi.top === '23.5px' && !('data-vrm-boot-barre' in ordi.attrs) && !places.length && !mail.tete,
     'E7b ordinateur ⇒ le titre à sa place mesurée (1100, 1280, 1512) ; E-mails non posé', { ordi, places, mail: !!mail.tete });
   const attenduEt = (L) => ['vq.cours', 'vq.terminees', 'a3.retoursCourt', 'v4a.brouillons'].map((k) => D[L][k]).join('|');
-  dit('data-vrm-boot-etats' in v.attrs && !('data-vrm-boot-etats' in ordi.attrs) && v.etats.join('|') === attenduEt('fr') && de.etats.join('|') === attenduEt('de') && !ordi.etats.some(Boolean) && de.pourApp && de.pourApp['vq.cours'] === D.de['vq.cours'] && Object.keys(de.pourApp).length === 11,
+  dit('data-vrm-boot-etats' in v.attrs && !('data-vrm-boot-etats' in ordi.attrs) && v.etats.join('|') === attenduEt('fr') && de.etats.join('|') === attenduEt('de') && !ordi.etats.some(Boolean) && de.pourApp && de.pourApp['vq.cours'] === D.de['vq.cours'] && Object.keys(de.pourApp).length === 12,   // (21 déc.) + « Tous » (puce des sites de Ventes)
     'E9 les noms des onglets d’état sont écrits dans la langue de l’app (téléphone) ; leurs nombres restent gris', { fr: v.etats, de: de.etats });
   // E10 · SA barre dessinée la dernière fois (src/barreDessin.js `vrm_barre_dessin`) : redessinée dès la première image ; une icône
   //       hors liste blanche reste grise (son libellé écrit) ; une autre langue ou rien de noté ⇒ la règle d'avant.

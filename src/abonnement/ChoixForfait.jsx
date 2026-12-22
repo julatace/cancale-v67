@@ -72,8 +72,8 @@ function Hero({ cle }) {
   const liens = [[0, 1], [1, 2], [2, 3], [2, 4], [2, 5], [0, 5]];
   return <svg className="vf-hero" viewBox="0 0 120 88" aria-hidden="true">{defs}
     <circle className="vf-hero-halo" cx="72" cy="52" r="34" fill={g('b')} opacity=".16"/>
-    {liens.map(([a, b], i) => <line key={i} className="vf-lien-trait" x1={pts[a][0]} y1={pts[a][1]} x2={pts[b][0]} y2={pts[b][1]} stroke={g('l')} strokeWidth="1.4" opacity=".7"/>)}
-    {pts.map(([x, y, r], i) => <circle key={i} className={'vf-orbe' + (i % 2 ? ' vf-orbe-2' : '')} cx={x} cy={y} r={r} fill={g(i % 2 ? 'b' : 'a')} style={{ animationDelay: `${i * 0.4}s` }}/>)}
+    {liens.map(([a, b]) => <line key={a + '-' + b} className="vf-lien-trait" x1={pts[a][0]} y1={pts[a][1]} x2={pts[b][0]} y2={pts[b][1]} stroke={g('l')} strokeWidth="1.4" opacity=".7"/>)}
+    {pts.map(([x, y, r], i) => <circle key={x + ',' + y} className={'vf-orbe' + (i % 2 ? ' vf-orbe-2' : '')} cx={x} cy={y} r={r} fill={g(i % 2 ? 'b' : 'a')} style={{ animationDelay: `${i * 0.4}s` }}/>)}
   </svg>;
 }
 
@@ -115,7 +115,7 @@ function Dessous() {
         <div className="vf-depli-in">
           <div className="vf-table" role="table" aria-label={tr('forfait.comparer')} data-forfait-table="">
             <div className="vf-table-rangee vf-table-tete" role="row"><span role="columnheader"/>{OFFRES_VENDUES.map((c) => <span key={c} role="columnheader">{tr(cleNomOffre(c))}</span>)}</div>
-            {lignes.map(([k, ...v]) => <div key={k} className="vf-table-rangee" role="row" data-cmp={k}><span role="rowheader">{tr('offres.cmp.' + k)}</span>{v.map((x, i) => <span key={i} role="cell" data-cmp-offre={OFFRES_VENDUES[i]} data-oui={x === tr('offres.cmp.oui') ? '' : undefined}>{x === tr('offres.cmp.oui') ? <Coche/> : x}</span>)}</div>)}
+            {lignes.map(([k, ...v]) => <div key={k} className="vf-table-rangee" role="row" data-cmp={k}><span role="rowheader">{tr('offres.cmp.' + k)}</span>{v.map((x, i) => <span key={OFFRES_VENDUES[i]} role="cell" data-cmp-offre={OFFRES_VENDUES[i]} data-oui={x === tr('offres.cmp.oui') ? '' : undefined}>{x === tr('offres.cmp.oui') ? <Coche/> : x}</span>)}</div>)}
           </div>
         </div>
       </div>

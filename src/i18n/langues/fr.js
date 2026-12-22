@@ -4,7 +4,9 @@
 // absente d'une langue, une variable `{x}` qui n'est pas la même partout, ou un pluriel
 // sans `other`. Clés : `<écran>.<élément>[.<précision>]`, jamais le texte lui-même.
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
+import ecran_captes_nouveaux from './fr/captesNouveaux.js';   // (21 déc.) « Nouveau » : ce qui est capté et pas encore vu
 import ecran_vueEnsemble from './fr/vueEnsemble.js';   // (20 déc.) Vue d'ensemble du propriétaire en tête de Pilotage (src/admin/VueEnsem
+import ecran_admin_vinted from './fr/adminVinted.js';   // (22 déc.) « Vinted a changé ? » en tête de l'Administration
 import ecran_premiersPasSites from './fr/premiersPasSites.js';   // Les premiers pas animés : la bienvenue du robot (4 sites), la visite des onglets
 import ecran_demos from './fr/demos.js';   // Les démos « Voir comment ça marche » : le lecteur, ses écrans d'exemple, l'offre
 import ecran_favoris_centre from './fr/favorisCentre.js';   // (17 déc., favoris-app-17dec) les favoris : tout voir, mieux choisir
@@ -113,6 +115,8 @@ import ecran_ebayAccompagnement from './fr/ebayAccompagnement.js';   // (9 déc.
 import ecran_ebayFicheTexte from './fr/ebayFicheTexte.js';   // (9 déc., lot ebay-fiche-texte)
 import ecran_notifSites from './fr/notifSites.js';   // (17 déc.) « Notifications au choix »
 import ecran_notifChoix from './fr/notifChoix.js';   // (20 déc.) « Tes notifications »
+import ecran_publierGuide from './fr/publierGuide.js';   // (21 déc., lot publier-refonte)
+import ecran_serie from './fr/serie.js';   // (21 déc., lot publier-serie)
 import ecran_atelierVente from './fr/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
 import ecran_photoPreuve from './fr/photoPreuve.js';   // (9 déc., lot photo-preuve)
 import ecran_parcoursAttente from './fr/parcoursAttente.js';   // (3 déc., lot photos-parcours)
@@ -134,6 +138,7 @@ import ecran_etat_comptes from './fr/etatComptes.js';   // (5 déc., sante-compt
 import ecran_premiersPas from './fr/premiersPas.js';   // (15 déc.) « Premiers pas » : le premier jour guidé
 import ecran_brancher from './fr/brancher.js';   // (1er déc.) « Brancher VRM » : un parcours, un état   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './fr/agir.js';
+import ecran_messages_favoris from './fr/messagesFavoris.js';   // (21 déc.) Messages et favoris dans Messages
 import ecran_favoris_pilote from './fr/favorisPilote.js';   // (5 déc., ext. 5.560) les favoris pilotés depuis VRM
 import ecran_contre_offre from './fr/contreOffre.js';   // (30 nov., ext. 5.472) contre-offres par la page, trois sites
 import ecran_offres_partout from './fr/offresPartout.js';   // (1er déc., ext. 5.474) « Faire une offre » à l’acheteur, contre-offre eBay gardée
@@ -163,10 +168,12 @@ import ecran_envoi_doute from './fr/envoiDoute.js';   // (8 déc.) ventes « à 
 import ecran_achats_suivi from './fr/achatsSuivi.js';   // (29 nov.) Achats : transporteur, suivi, point et code de chaque achat
 import ecran_achats_suivi_complet from './fr/achatsSuiviComplet.js';   // (1er déc.) transporteur de chaque achat, argent à revenir, points relais
 import ecran_achats_colis from './fr/achatsColis.js';
+import ecran_retraits21 from './fr/retraits21.js';
 import ecran_import_achats_csv from './fr/importAchatsCsv.js';   // (3 déc.) importer les achats d'un autre outil (CSV)
 import ecran_achats_kops from './fr/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
 import ecran_arrive_a from './fr/arriveA.js';   // (19 déc.) la case « Arrive à » d'un achat
 import ecran_kops_messages from './fr/kopsMessages.js';   // (18 déc.) Messages : Kops par compte
+import ecran_kops_retours from './fr/kopsRetours.js';   // (21 déc.) Kops : litiges, retours, bordereaux de retour
 import ecran_kops_capte from './fr/kops.js';   // (7 déc.) Kops : comptes et achats lus
 import ecran_venteArrivee from './fr/venteArrivee.js';   // (9 déc.) la vente qui arrive
 import ecran_vestiaireTout from './fr/vestiaireTout.js';   // (11 déc.) le compte Vestiaire en entier
@@ -1588,7 +1595,7 @@ export default {
   "suivi.arreter.non": "Continuer",
   "suivi.arreter.oui": "Arrêter",
   "suivi.fermer": "Fermer",
-  "suivi.garde": "Le détail reste dans Paramètres → Données → « Journal : ce que VRM a fait ».",
+  "suivi.garde": "Le détail reste dans Paramètres → Sécurité des données → « Journal : ce que VRM a fait ».",
   "suivi.passes.titre": "Travaux suivis sur cet appareil",
   "suivi.reprise.sansEcran": "Rouvre l’écran du travail pour reprendre.",
   // (11 nov., lot sante-comptes) la santé de chaque compte Vinted (src/SanteComptes.jsx)
@@ -1980,7 +1987,7 @@ export default {
   "ebay.err.incertain": "Je ne sais pas si l'annonce est partie.",
   "ebay.err.incertain.geste": "Relis tes annonces eBay avant de recommencer.",
   "ebay.err.jeton": "L'autorisation de ce compte eBay a expiré.",
-  "ebay.err.jeton.geste": "Paramètres → Plateformes → Comptes eBay, puis « Reconnecter ».",
+  "ebay.err.jeton.geste": "Paramètres → Connexions → Comptes eBay, puis « Reconnecter ».",
   "ebay.err.droit": "Ce compte n'a pas donné ce droit à VRM.",
   "ebay.err.droit.geste": "Reconnecte-le : eBay redemandera l'accès.",
   "ebay.err.deja": "Déjà en vente ou programmée sur eBay.",
@@ -2764,6 +2771,8 @@ export default {
   ...ecran_enAttente,
   ...ecran_ebayFicheTexte,
   ...ecran_atelierVente,
+  ...ecran_publierGuide,
+  ...ecran_serie,
   ...ecran_notifSites,
   ...ecran_notifChoix,
   ...ecran_ebayRetourVideo,
@@ -2848,6 +2857,7 @@ export default {
   ...tout_supprimer,
   ...ecran_agir,
   ...ecran_favoris_pilote,
+  ...ecran_messages_favoris,
   ...ecran_messagesPro,
   ...ecran_apresFinale,
   ...ecran_styleClarte,
@@ -2913,6 +2923,7 @@ export default {
   ...ecran_achats_suivi,
   ...ecran_achats_suivi_complet,
   ...ecran_achats_colis,
+  ...ecran_retraits21,
   ...ecran_achats_kops,
   ...ecran_arrive_a,
   ...ecran_kops_capte,
@@ -3000,6 +3011,7 @@ export default {
   ...ecran_compte_pro_siret,
   ...ecran_mentor,
   ...ecran_espace_carre,
+  ...ecran_captes_nouveaux,
   ...ecran_colis_couverture,
   ...ecran_favoris_centre,
   ...ecran_ordreSites,
@@ -3011,10 +3023,12 @@ export default {
   ...ecran_mes_sites,
   ...ecran_etat_extension,
   ...ecran_kops_messages,
+  ...ecran_kops_retours,
   ...ecran_sans_bordures,
   ...ecran_parametresPropres,
   ...ecran_automatismes_clairs,
   ...ecran_vueEnsemble,
+  ...ecran_admin_vinted,
   ...ecran_premiersPasSites,
   ...ecran_demos,
   ...ecran_fete_vente,

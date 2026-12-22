@@ -132,7 +132,9 @@ const etat = (pg) => pg.evaluate(() => {
     debordeF: !!(corpsF && corpsF.scrollWidth > corpsF.clientWidth + 1), debord: document.documentElement.scrollWidth > innerWidth + 1, vide: !!document.querySelector('[data-af-vide]') };
 });
 const capture = (pg, nom) => pg.screenshot({ path: path.join(SORTIE, nom + '.png') }).catch(() => {});
-async function ouvrirFeuille(pg, tel) { await toucher(pg, tel, '[data-af-filtrer]'); await pg.locator('[data-af-feuille]').filter({ visible: true }).first().waitFor({ timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(500); }
+async function ouvrirFeuille(pg, tel) { await toucher(pg, tel, '[data-af-filtrer]');
+  // (21 déc., niveau Revolut) à l'ordinateur, « Filtrer » est le menu « Filtres » unique : son entrée du bas ouvre la feuille.
+  await pg.waitForTimeout(250); if (await pg.locator('[data-tt-unis-plus]').filter({ visible: true }).count()) await toucher(pg, tel, '[data-tt-unis-plus]'); await pg.locator('[data-af-feuille]').filter({ visible: true }).first().waitFor({ timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(500); }
 // Fermer au clavier rend le focus au bouton « Filtrer » (anneau visible, légitime) : on l'ôte avant la capture, l'état = la pastille seule.
 async function fermerFeuille(pg) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600); await pg.evaluate(() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} }); }
 const puce = (s, cle) => `[data-af-feuille] [data-af-section="${s}"] [data-af-valeur="${cle}"]`;

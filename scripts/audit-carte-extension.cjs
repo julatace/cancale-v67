@@ -84,6 +84,10 @@ function faireBase() {
     const u = new URL(url);
     if (!/supabase\.co$/.test(u.hostname)) throw new Error('réseau inattendu ' + u.hostname);
     if (u.pathname.endsWith('/auth/v1/user')) return json({ id: U });
+    // (22 déc., train ext 11) `vrm_acces` rend sa VRAIE forme (027) : la file des favoris demande l'offre (ext-offres) ; abonnement
+    // pas obligatoire (la production aujourd'hui), le vendeur n'a pas de ligne `abonnements`.
+    if (u.pathname.endsWith('/rpc/vrm_acces')) return json({ obligatoire: false, proprietaire: false, acces: true, lecture: true });
+    if (u.pathname.endsWith('/abonnements') || u.pathname.endsWith('/essais_sans_carte')) return json([]);
     if (u.pathname.endsWith('/vinted_accounts')) return json([{ owner: U, vinted_user_id: u.searchParams.get('vinted_user_id').replace('eq.', '') }].filter((x) => x.vinted_user_id === UID));
     const service = o.headers && o.headers.apikey === 'sb_secret_banc';
     const m = o.method || 'GET', params = [...u.searchParams.entries()];

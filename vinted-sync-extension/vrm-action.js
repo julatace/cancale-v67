@@ -111,6 +111,25 @@
   .chaine [data-etat="encours"] .pu { opacity: 1; animation: vu-pouls 1.4s ease-in-out infinite; }
   @keyframes vu-pouls { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
   @media (max-width: 560px) { .chaine { justify-content: center; } }
+  /* 5.750 (\`publierfrise\`) : le dépôt champ par champ — calme : chaque ligne entre une fois (15 ms d'écart), le champ en cours respire ;
+     rayon 12, aucune pilule, ni orange ni rouge (« refusé » = l'encre + « ! », la raison dessous). */
+  .depot { margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: rgb(255 255 255 / .06); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1); text-align: left; }
+  .depot .dt { font: 600 13px/1.3 var(--vu-police); color: var(--vu-sur-2); margin-bottom: 8px; }
+  .depot .dl { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; font: 600 14px/1.3 var(--vu-police); color: var(--vu-sur-2); }
+  .depot .dl li, .depot .dr li, .depot .dv { display: flex; align-items: center; gap: 8px; min-width: 0; animation: vu-entre-d 220ms cubic-bezier(.23, 1, .32, 1) both; animation-delay: calc(var(--i, 0) * 15ms); }
+  .depot .pu { flex: none; width: 20px; height: 20px; border-radius: 10px; display: inline-grid; place-items: center; font: 800 12px/1 var(--vu-police); box-shadow: inset 0 0 0 2px currentColor; opacity: .55; }
+  .depot [data-etat="faite"] { color: var(--vu-sur); }
+  .depot [data-etat="faite"] .pu, .depot [data-depot-valider="fait"] .pu { opacity: 1; box-shadow: none; background: var(--vu-sur); color: rgb(8 20 38); }
+  .depot [data-etat="encours"] { color: var(--vu-sur); }
+  .depot [data-etat="encours"] .pu, .depot [data-depot-valider="cours"] .pu { opacity: 1; animation: vu-pouls 1.4s ease-in-out infinite; }
+  .depot .dr { list-style: none; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid rgb(255 255 255 / .12); display: grid; gap: 6px; font: 600 14px/1.3 var(--vu-police); color: var(--vu-sur); }
+  .depot .dr .pu, .depot [data-depot-valider="refus"] .pu { opacity: 1; }
+  .depot .dv { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgb(255 255 255 / .12); font: 600 14px/1.3 var(--vu-police); color: var(--vu-sur); align-items: flex-start; }
+  .depot .dv > span:last-child { display: grid; gap: 2px; }
+  .depot .dv small { font: 500 13px/1.35 var(--vu-police); color: var(--vu-sur-2); }
+  @keyframes vu-entre-d { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @media (max-width: 560px) { .depot .dl { grid-template-columns: minmax(0, 1fr); } }
+  @media (prefers-reduced-motion: reduce) { .depot .dl li, .depot .dr li, .depot .dv, .depot .pu { animation: none !important; } }
   /* 5.423 : la frise d'une modification (preuve par preuve), le temps, et le bilan Avant | Après. */
   .modif { display: grid; gap: 10px; width: 100%; margin-top: 6px; }
   .modif .vu-frise { color: var(--vu-sur-2); }
@@ -431,7 +450,24 @@
   const bilanVu = (a) => !!(M && a && a.modif && a.modif.fin && !a.modif.auto && Array.isArray(a.bilan) && a.bilan.length && !(a.actif && a.enCours));
   let fermeDebut = 0, repriseModif = '';
   try { fermeDebut = Number(sessionStorage.getItem('vrm_modif_ferme')) || 0; } catch (_) {}
+  // 5.750 (`publierfrise`) : le DÉPÔT d'une fiche — chaque champ que VRM remplit dans le formulaire de Vinted (en cours, fait),
+  //    ce qui reste pour lui (« Vérifie la catégorie »), puis « Valider » (en cours, validé, ou refusé avec SA raison et le geste).
+  //    Rendu seulement de l'état posé par le service worker sur SES preuves (`poserDepotAction`) : rien n'est deviné ici.
+  const CHAMPS_DEPOT = ['photos', 'categorie', 'titre', 'description', 'marque', 'taille', 'couleurs', 'colis', 'etat', 'prix'];
+  const depotDe = (a) => (a && a.sorte === 'deposer' && a.depot && a.item && String(a.depot.id || '') === String(a.item.id || '') ? a.depot : null);
+  const depotHtml = (a) => {
+    const d = depotDe(a); if (!d) return '';
+    const ch = d.champs || {};
+    const vus = CHAMPS_DEPOT.filter((k) => ch[k]);
+    const lignes = vus.map((k, i) => `<li data-depot-champ="${k}" data-etat="${ch[k] === 'fait' ? 'faite' : 'encours'}" style="--i:${Math.min(i, 8)}"><span class="pu" aria-hidden="true">${ch[k] === 'fait' ? '✓' : ''}</span>${esc(T('d_c_' + k))}</li>`).join('');
+    const reste = (d.reste || []).map((x) => `<li data-depot-reste><span class="pu" aria-hidden="true">!</span>${esc(T('d_reste', { quoi: x }))}</li>`).join('');
+    const v = d.valider === 'cours' ? `<div class="dv" data-depot-valider="cours"><span class="pu" aria-hidden="true"></span>${esc(T('d_valider_cours'))}</div>`
+      : d.valider === 'fait' ? `<div class="dv" data-depot-valider="fait"><span class="pu" aria-hidden="true">✓</span>${esc(T('d_valider_fait'))}</div>`
+      : d.valider === 'refus' ? `<div class="dv" data-depot-valider="refus"><span class="pu" aria-hidden="true">!</span><span><b>${esc(T('d_valider_refus'))}</b>${d.raison ? `<small>${esc(d.raison)}</small>` : ''}<small>${esc(T('d_valider_geste'))}</small></span></div>` : '';
+    return `<div class="depot" data-depot="${esc(String(d.id))}" data-depot-n="${vus.length}" data-depot-reste-n="${(d.reste || []).length}"><div class="dt">${esc(T('d_titre'))}</div><ol class="dl" aria-label="${esc(T('d_titre'))}">${lignes}</ol>${reste ? `<ul class="dr">${reste}</ul>` : ''}${v}</div>`;
+  };
   const chaineHtml = (a) => {
+    if (depotDe(a)) return depotHtml(a);
     if (modifDe(a)) return modifHtml(a);
     const it = a.item || {};
     const rp = a.sorte === 'republier' && a.repub && String(a.repub.id || '') === String(it.id || '') ? a.repub : null;
@@ -474,6 +510,11 @@
     if (ti) { const t = it.titre || ''; if (ti.textContent !== t) ti.textContent = t; ti.hidden = !t; }
     const su = racine.querySelector('[data-action-suite]');
     if (su) { const h = suiteHtml(a); if (su.getAttribute('data-h') !== h) { const d = new DOMParser().parseFromString('<body>' + h + '</body>', 'text/html'); su.replaceChildren(...Array.from(d.body.childNodes)); su.setAttribute('data-h', h); } }
+    // 5.750 : la liste du dépôt, sur place (remplacée seulement si un champ change d'état).
+    if (depotDe(a)) {
+      const h = depotHtml(a), cur = racine.querySelector('.depot');
+      if (!cur || cur.getAttribute('data-h') !== h) { const dd = new DOMParser().parseFromString('<body>' + h + '</body>', 'text/html'); const el = dd.body.firstElementChild; el.setAttribute('data-h', h); if (cur) cur.replaceWith(el); else if (su) su.after(el); }
+    }
     // 5.423 : la frise de la modification, sur place (remplacée seulement si une étape change ; le temps, chaque seconde).
     if (modifDe(a)) {
       const m = modifDe(a), h = M.friseHtml(m), fr = racine.querySelector('.modif .vu-frise');
