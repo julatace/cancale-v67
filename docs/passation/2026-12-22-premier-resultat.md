@@ -49,5 +49,6 @@ loi l'exige (inscription/facture, non touché).
 
 - Un compte qui n'est plus « premier jour » (pas de Bien démarrer) voit encore « Ma configuration » (statut, régime…)
   avant tout chiffre : la repousser après une 1re lecture est un chantier à part (`configurationAOuvrir`).
-- Le banc `demarrage-parcours` (parties P et D) tombe sur « Ma configuration » au lieu de Bien démarrer : voir le
-  rapport de la PR (mesuré aussi sur main ou non).
+- Déjà rouges sur main (mesuré le 22 déc. sur un build de 624d507222, inchangés ici) : `demarrage-parcours`
+  « le sommaire propose l'exemple » ; `premier-lancement` « le plein est LE bouton plein » à 1512 sombre (offre, comptes).
+  Lancés à plusieurs en même temps, ces bancs ratent parfois leur ouverture (charge) : relancés seuls, verts.
