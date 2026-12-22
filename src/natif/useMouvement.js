@@ -1,6 +1,6 @@
 // Les crochets React du mouvement des écrans (5 déc., lot animations) — règles : src/natif/mouvement.js.
 import React from 'react';
-import { blocsDeLEcran, animerEntree, mouvementCoupe, ECRANS_SANS_ENTREE, valeurIntermediaire, doitCompter, COMPTE_MS, REVELATION_MS } from './mouvement.js';
+import { blocsDeLEcran, animerEntree, animerRangees, ECRANS_RANGEES, SEL_RANGEES, mouvementCoupe, ECRANS_SANS_ENTREE, valeurIntermediaire, doitCompter, COMPTE_MS, REVELATION_MS } from './mouvement.js';
 
 // L'ENTRÉE D'UN ÉCRAN : à chaque changement d'onglet (sauf Ma journée et Messages), les blocs qui arrivent dans les
 // 400 premières ms entrent en cascade. Un bloc déjà animé ne rejoue pas ; un contenu qui arrive plus tard (une lecture)
@@ -12,12 +12,18 @@ export function useEntreeEcran(tab, racineId = 'vrm-contenu') {
     // Un bloc resté monté d'un écran à l'autre perd sa marque d'entrée : seule l'entrée de CET écran est dite.
     try { const r0 = document.getElementById(racineId); if (r0) r0.querySelectorAll('[data-vrm-entree]').forEach((el) => el.removeAttribute('data-vrm-entree')); } catch (_) {}
     if (ECRANS_SANS_ENTREE.includes(String(tab)) || mouvementCoupe()) return undefined;
-    let fini = false, rang = 0;
+    let fini = false, rang = 0, nRangees = 0;
     const vus = new WeakSet();
     const passe = () => {
       if (fini) return;
       const racine = document.getElementById(racineId);
       const h = window.innerHeight || 0;
+      // (21 déc., niveau Revolut) Ventes, Annonces : les premières rangées de la liste se posent (8 au plus, une fois chacune).
+      if (racine && nRangees < 8 && ECRANS_RANGEES.includes(String(tab))) {
+        const rs = [...racine.querySelectorAll(SEL_RANGEES)].filter((el) => { if (vus.has(el) || !el.getClientRects().length) return false; const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < h; }).slice(0, 8 - nRangees);
+        rs.forEach((el) => vus.add(el));
+        nRangees += animerRangees(rs);
+      }
       const blocs = blocsDeLEcran(racine, { dansFenetre: (el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < h; } })
         .filter((el) => !vus.has(el));
       if (!blocs.length) return;

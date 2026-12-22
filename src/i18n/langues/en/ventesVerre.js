@@ -1,5 +1,10 @@
 // en · Sales and Purchases, "frosted glass" (15 Nov.) — src/ventes/VentesVerre.jsx, src/ventes/AchatsVerre.jsx.
 export default {
+  "vl.lue": "Sale read on {site}",
+  "vl.lueSeule": "Sale read",
+  "vl.lues": "{n} sales read",
+  "vl.rangee": "Stored · No. {n}",
+  "vl.dansVentes": "In your sales",
   "vv.seg.expedier": "To send",
   "vv.seg.route": "On the way",
   "vv.seg.toutes": "All",

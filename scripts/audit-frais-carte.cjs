@@ -182,7 +182,9 @@ async function verifier(racine) {
   dit(!/nominatim/i.test(cv), 'S  aucune requête Nominatim (pas de requêtes en masse)');
   const fetchs = (cv.match(/fetch\(/g) || []).length;
   dit(fetchs === 1 && /for \(const v of file\)/.test(cv) && /\.slice\(0, 40\)/.test(cv), 'S  une seule recherche de ville, dans la file (une par VILLE, 40 au plus par ouverture)', fetchs);
-  dit(/<FraisAnneeArgent\b/.test(st) && /<CarteVentesArgent\b/.test(st) && /<FraisPlateformes\b/.test(st) && /<CarteVentes\b/.test(st), 'S  les deux blocs sont RENDUS dans Argent (Stats.jsx)');
+  // (21 déc.) La carte est rendue par src/RepartitionsArgent.jsx, monté dans Argent par `RepartitionsArgentBranche` (remontée sous le haut).
+  const ra = sansCom(lire('src/RepartitionsArgent.jsx'));
+  dit(/<FraisAnneeArgent\b/.test(st) && /<RepartitionsArgentBranche\b/.test(st) && /<FraisPlateformes\b/.test(st) && /<CarteVentes\b/.test(ra) && /<RepartitionsArgent\b/.test(st), 'S  les deux blocs sont RENDUS dans Argent (Stats.jsx)');
   dit(/fraisAnnee\(/.test(fp) && !/totalMarketplaceFee/.test(fp), 'S  l’écran des frais ne recalcule rien (la règle `fraisAnnee`)');
 }
 

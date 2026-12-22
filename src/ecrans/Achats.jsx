@@ -868,7 +868,7 @@ function RelierAchatCorps({ cible, achats: achatsBruts, liens, curTx, compteDe, 
               </li>)}
             </ul> : null}
             <FaitsAchat achat={a} details={details || null} cible={cible} marqueDe={marqueDe} couleursDe={couleursDe} avant={null}
-              date={metaDistincte(a, { avecTx: true })} compte={compteDe(a) ? `Vinted · ${compteDe(a)}` : 'Vinted'}/>
+              date={metaDistincte(a, { avecTx: true })} compte={(() => { const v = a && a._via === 'kops' ? 'Kops' : a && a._via === 'vtools' ? 'V-Tools' : 'Vinted'; return compteDe(a) ? `${v} · ${compteDe(a)}` : v; })()}/>
             {l.lot ? <div data-relier-lot-prix style={{ fontSize: 12, color: C.muted, marginTop: 2, overflowWrap: 'anywhere' }}>{tr('relierTout.lotPrix', { total: String(l.n || '?'), prix: px != null ? prixCourt(px) : '—' })}</div> : null}
             {pris ? <div data-relier-deja={pris} style={{ fontSize: 12, fontWeight: 600, color: C.text, marginTop: 2, overflowWrap: 'anywhere' }}>{pris}</div> : null}
           </div>

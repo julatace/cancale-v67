@@ -66,3 +66,13 @@ html body button.vrm-cv-bulle[aria-pressed="true"] { background: var(--d-accent,
 
 :root[data-theme="dark"] .vrm-cv-point::after { background: var(--d-encre, #F5F5F7); }
 @media (prefers-reduced-motion: reduce) { html body button.vrm-fc-rangee { transition: none; } }
+/* (21 déc., lot porte-entete-argent) La carte et l'anneau des pays : côte à côte quand la section a la place (ordinateur),
+   l'un sous l'autre au téléphone. La carte garde la plus grande part ; l'anneau a sa légende dessous (colonne étroite). */
+.vrm-cv { container-type: inline-size; }
+.vrm-cv-duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
+.vrm-cv-duo > * { min-width: 0; }
+.vrm-cv-anneau { min-width: 0; }
+@container (min-width: 760px) {
+  .vrm-cv-duo { grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr); align-items: start; }
+  .vrm-cv-duo .vrm-cv-anneau .n-donut { flex-direction: column; align-items: center; gap: 16px; }
+}

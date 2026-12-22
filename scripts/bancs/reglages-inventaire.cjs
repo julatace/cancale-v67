@@ -74,7 +74,7 @@ const SEULEMENT_ORDI = {
       // (6 déc., Julien : « réorganise, que tout soit beaucoup plus clair ») huit catégories par geste : l'abonnement dans
       // Mon compte, les e-mails dans Comptes et plateformes, ce que fait l'extension dans Extension et automatismes, les
       // vérifications ensemble dans Aide et état — la même catégorie aux deux largeurs.
-      const ok = ou('abonnement') === 'compte' && ou('adresse-vrm') === 'plateformes' && ou('adresses') === 'plateformes' && ou('automatisations-ext') === 'extension' && ou('discretion') === 'extension' && ou('verifier') === 'aide' && ou('numeros') === 'ventes';
+      const ok = ou('abonnement') === 'compte' && ou('adresse-vrm') === 'plateformes' && ou('adresses') === 'plateformes' && ou('automatisations-ext') === 'extension' && ou('discretion') === 'extension' && ou('verifier') === 'aide' && ou('numeros') === 'rangement';
       J.dit(v, 'I5 huit catégories par geste (abonnement, e-mails, extension, stock, vérifications rangés)', ok, JSON.stringify({ abonnement: ou('abonnement'), 'adresse-vrm': ou('adresse-vrm'), adresses: ou('adresses'), automatismes: ou('automatisations-ext'), discretion: ou('discretion'), verifier: ou('verifier'), numeros: ou('numeros') }));
     }
     if (inv.tel && inv.ordi) {

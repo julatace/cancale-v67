@@ -11,6 +11,7 @@ import { useFiltreSites, useFiltreComptes, BarreSitesComptes, RangeeComptes } fr
 import { ORDRE_CHOIX, sitesEffectifs, optionsComptes, comptesEffectifs, filtrerSites, cleCompteLigne } from '../filtrePlateforme.js';
 import { useNombresAchats, usePasLusAchats, useLignesComptesAchats } from './nombresAchatsSites.js';
 import { useTuilesSites } from './tuilesAchatsSites.js';
+import { AvatarCompte } from '../natif/CompteV4.jsx';   // (21 déc.) la photo du compte (l'initiale sinon) dans « Comptes »
 import './achats-boutons.css';   // (20 déc.) les mêmes boutons sur toute la rangée d'Achats
 // (5 déc.) Le vendeur (sa session VRM) : donné par la coque (`poserVendeurAchats`), jamais un import d'App.jsx — la vitrine et ce
 // fichier s'empaquettent seuls dans les audits (audit-retraits-sans-photo), sans tirer toute l'app.
@@ -24,6 +25,18 @@ export function optionsSitesAchats(nombres, pasLus = []) {
   // (18 déc.) + Kops et V-Tools (ORDRE_CHOIX) : une pilule à eux quand ils ont des achats, comme un site.
   return ORDRE_CHOIX.filter((s) => (Number.isFinite(n[s]) && n[s] > 0) || pl.has(s))
     .map((s) => (Number.isFinite(n[s]) && n[s] > 0 ? { cle: s, n: n[s] } : { cle: s, n: null, pasLu: true }));
+}
+const ORDRE_GROUPE = ['vinted', 'kops', 'vtools'];
+const OUTIL_NOM = { kops: 'Kops', vtools: 'V-Tools' };
+export function rangerComptesAchats(comptes) {
+  const L = (Array.isArray(comptes) ? comptes : []).map((c) => {
+    const g = String(c && c.cle || '').split(':')[0];
+    return OUTIL_NOM[g] && !String(c.libelle || '').includes(OUTIL_NOM[g]) ? { ...c, libelle: `${c.libelle || c.nom} · ${OUTIL_NOM[g]}`, outil: g } : { ...c, outil: OUTIL_NOM[g] ? g : '' };
+  });
+  // La photo de profil du compte (lue par la même lecture partagée que partout, src/natif/CompteV4.jsx), sinon son initiale.
+  for (const c of L) { const [g, ...r] = String(c.cle || '').split(':'); const uid = r.join(':').replace(/^nom:/, ''); c.avatar = <AvatarCompte compte={{ uid: g === 'vinted' ? uid : '', site: 'vinted', login: c.nom || c.libelle }} taille={28} site={false}/>; }
+  const rang = (c) => { const i = ORDRE_GROUPE.indexOf(String(c.cle || '').split(':')[0]); return i < 0 ? ORDRE_GROUPE.length : i; };
+  return L.sort((a, b) => rang(a) - rang(b) || String(a.libelle).localeCompare(String(b.libelle), 'fr'));
 }
 // Montré ? — aucun site coché ⇒ tous ; aucun compte coché ⇒ tous. Une ligne sans compte lu n'entre dans aucun choix (la règle
 // commune `cleCompteLigne`) : avec un compte coché, elle se tait.
@@ -44,7 +57,9 @@ export function useChoixAchats() {
   const lignesC = [...lignesV, ...tuiles.map((t) => ({ site: t.site, compte: t.compte || '', compteCle: t.compteCle || '' }))];
   const tousComptes = optionsComptes(lignesC);
   const comptes = comptesEffectifs(choixC, tousComptes);
-  const optComptes = optionsComptes(filtrerSites(lignesC, sites));
+  // (21 déc., Julien : « une liste dégueulasse ») LES COMPTES D'ACHAT, RANGÉS : ceux de Vinted d'abord, puis ceux de Kops, puis
+  // V-Tools, puis les autres sites — par nom dans chaque groupe ; un compte Kops se dit « · Kops » (ses achats sont des achats Vinted).
+  const optComptes = rangerComptesAchats(optionsComptes(filtrerSites(lignesC, sites)));
   return { sites, comptes, optSites, optComptes, poserSites, poserComptes, total: Number.isFinite(nombres.toutes) ? nombres.toutes : null };
 }
 

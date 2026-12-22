@@ -321,8 +321,8 @@ VRM n'achète **jamais** une étiquette, ne pose **jamais** « livraison gratuit
   jamais 200 sur un email pas rangé.
 - Le classement d'un colis se lit **sur le SUJET d'abord** ; un retour se juge phrase
   par phrase (une condition « s'il n'est pas retiré… » ne constate rien).
-- **Un colis caché est un colis perdu** : on n'écarte jamais un colis en silence ; un
-  colis douteux va dans « à vérifier », visible avec son code, jamais « perdu ».
+- **Colis (21 déc.)** : à retirer = un n° de suivi (ou code + transaction) ; sans n°,
+  pas de carte ; n° à plusieurs achats : une carte, « Relier ».
 
 ### Colis et retraits (le résumé — tout le reste : historique colis)
 - « Prêt à imprimer » est porté par la ligne (`pret`) ; Colis se range sur ce qu'il PEUT faire (prêts · en attente · partis).
@@ -472,6 +472,7 @@ sans la fonction.
 - **22 déc. · Parrainage (Julien)** : code TAPÉ à l'inscription (prérempli par le lien, vérifié) ; plus d'IBAN (route 410), « Retirer mes gains » dès 50 € ⇒ « Julien te contacte » ; « Payé » jamais au-delà du dû (409 `deja-verse`/`depasse`), référence `VRM P-…-n` ; tuile « Dû aux parrains » (Administration) · `historique-compta-urssaf-abonnement.md` (fin) · geste : aucun.
 - **22 déc. · Parrainage « c'est juste les 20 % » (Julien)** : plus de semaine offerte ; le filleul garde 3 jours d'essai puis −10 % sur son 1er mois PAYÉ (coupon 1 mois) ; le parrain : cagnotte, courbe, prochains gains estimés, offres des filleuls, notifications sans e-mail (« a payé » une fois par facture, « disponible », hausse) ; classement · `historique-compta-urssaf-abonnement.md` (fin) · geste : aucun.
 - **22 déc. · Stock rapide (branche `claude/stock-rapide-22dec`, pas fusionnée)** : modèle mémorisé (`src/memoLu.js`), étagère dessinée près de l'écran, photos à la plus petite taille connue ; 3 000 articles : touche 8,9 s → 0,5 s · `2026-12-22-stock-rapide.md` · banc `stock-volume` · geste : aucun.
+- **22 déc. · Sécurité, les 3 failles des SaaS faits par IA** : base fermée (80 tables RLS, migrations rejouées), routes fermées (1 128 appels), « Signaler » 10/jour · `2026-12-22-securite-rls.md` · geste : appliquer la 066 (`066-droits-restants.sql`), Security Advisor.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

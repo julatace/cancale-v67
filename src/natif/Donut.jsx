@@ -10,8 +10,14 @@ import './donut.css';
 
 const R = 45, EP = 8, TOUR = 2 * Math.PI * R;   // viewBox 100 × 100
 
-export default function Donut({ parts = [], centre = '', sousCentre = '', valeurDe = (p) => String(p.n), libelle = '', attrs = null }) {
-  const [choisie, setChoisie] = React.useState(null);
+// (21 déc., lot porte-entete-argent) Facultatifs, sans effet pour les appelants d'avant : `choisie` + `onChoisir` (la part
+// choisie tenue par l'appelant : Argent liste SES ventes, la carte met SON pays en avant) ; `gamme` ('nuit' : les marches les
+// plus foncées de l'ardoise) ; une 6ᵉ marche ; `pct: null` (une part négative du bénéfice) n'écrit pas de pourcentage.
+export default function Donut({ parts = [], centre = '', sousCentre = '', valeurDe = (p) => String(p.n), libelle = '', attrs = null, choisie: choisieTenue, onChoisir = null, gamme = '' }) {
+  const [choisieLocale, setChoisieLocale] = React.useState(null);
+  const tenue = choisieTenue !== undefined;
+  const choisie = tenue ? choisieTenue : choisieLocale;
+  const setChoisie = (f) => { const k = f(choisie); if (!tenue) setChoisieLocale(k); if (onChoisir) onChoisir(k); };
   const total = parts.reduce((t, p) => t + (p.v > 0 ? p.v : 0), 0);
   const vivantes = parts.filter((p) => p.v > 0);
   const ecart = vivantes.length > 1 ? 1.2 : 0;   // ≈ 2 px à 168 px
@@ -21,11 +27,11 @@ export default function Donut({ parts = [], centre = '', sousCentre = '', valeur
     const a = { p, debut: deja, long: Math.max(0.01, long - ecart) };
     deja += long; return a;
   }) : [];
-  const ton = (p, i) => (p.neutre ? 'n' : String(Math.min(i, 4) + 1));
+  const ton = (p, i) => (p.neutre ? 'n' : String(Math.min(i, 5) + 1));
   const rangs = new Map(); let i = 0; for (const p of parts) { if (!p.neutre) rangs.set(p.k, i++); }
   const basculer = (k) => setChoisie((c) => (c === k ? null : k));
   return (
-    <div className="n-donut" data-donut="" data-donut-n={String(parts.length)} data-donut-choisie={choisie || ''} {...(attrs || {})}>
+    <div className="n-donut" data-donut="" data-donut-gamme={gamme || undefined} data-donut-n={String(parts.length)} data-donut-choisie={choisie || ''} {...(attrs || {})}>
       <div className="n-donut-anneau">
         <svg viewBox="0 0 100 100" role="img" aria-label={libelle}>
           <circle cx="50" cy="50" r={R} className="n-donut-fond" strokeWidth={EP}/>
@@ -46,7 +52,7 @@ export default function Donut({ parts = [], centre = '', sousCentre = '', valeur
               <i className="n-donut-pastille" data-donut-ton={ton(p, rangs.get(p.k) || 0)} aria-hidden="true"/>
               <span className="n-donut-nom">{p.nom}</span>
               <span className="n-donut-val">{valeurDe(p)}</span>
-              <span className="n-donut-pct">{p.pct} %</span>
+              <span className="n-donut-pct">{p.pct == null ? '' : `${p.pct} %`}</span>
             </button>
           </li>
         ))}
