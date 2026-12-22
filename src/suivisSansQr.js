@@ -41,7 +41,8 @@
 // `meta` — la source que lisent déjà le widget et le rappel du matin
 // (`SELECT_SUIVI_META`, api/_lib/suivi-colis.js) : une règle, une source (§11).
 // (13 nov.) + `horaires` (un tableau, api/_lib/horaires-relais.js).
-export const CHAMPS_HORS_META = ['recuSur', 'sms', 'extraitLieu', 'extraitCode', 'horaires'];
+// (22 déc., lot emails-ia) + `ia` : la proposition de l'IA de secours (un objet, jamais dans `meta`), montrée « à vérifier ».
+export const CHAMPS_HORS_META = ['recuSur', 'sms', 'extraitLieu', 'extraitCode', 'horaires', 'ia'];
 export const SEL_SUIVI_SANS_QR = 'id,meta,' + CHAMPS_HORS_META.map((k) => `${k}:data->${k}`).join(',');
 const FAMILLE = 'id=like.email_track_*';
 export const Q_SUIVIS = `${FAMILLE}&select=${SEL_SUIVI_SANS_QR}`;

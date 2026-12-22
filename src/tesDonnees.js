@@ -99,6 +99,9 @@ export const STOCKAGE = [
     preuve: [['vercel.json', '"dub1"']] },
   { id: 'appareil', titre: 'Ton navigateur', detail: 'L’extension garde sur ton ordinateur ses compteurs et les 15 derniers gestes.',
     preuve: [[EXT, 'vrmActivity: cur.slice(0, 15)']] },
+  // (22 déc., lot emails-ia) Le seul sous-traitant d'IA, pour les e-mails : seulement quand les règles n'ont pas su.
+  { id: 'ia', titre: 'L’IA de secours des e-mails', detail: 'Chez Google (API Gemini, payante), seulement si les règles n’ont pas su lire un e-mail utile : le texte réduit, sans adresse ni lien. Google ne le garde pas pour apprendre.',
+    preuve: [['api/_lib/email-ia-secours.js', 'export function texteReduit('], ['public/legal/confidentialite.html', 'lecture de secours des e-mails']] },
 ];
 export const ACCES = [
   { id: 'toi', titre: 'Toi', detail: 'Ta base ne rend tes lignes qu’à ta session.', preuve: [['supabase/migrations/001-multi-utilisateurs.sql', 'using (owner = auth.uid())']] },

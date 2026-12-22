@@ -66,6 +66,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Preferiti in Messaggi, da spuntare', 'Invia o programma, salvo se scrivono prima.'],
     de: ['Favoriten in Nachrichten, zum Abhaken', 'Senden oder planen, außer sie schreiben vorher.'],
   },
+  'emails-ia-secours': {
+    en: ['Email misread? The AI helps', 'What it finds is marked “to check”.'],
+    es: ['¿Correo mal leído? La IA ayuda', 'Lo que encuentra se marca «por verificar».'],
+    it: ['Email letta male? L’IA aiuta', 'Ciò che trova è segnato «da verificare».'],
+    de: ['E-Mail falsch gelesen? Die KI hilft', 'Was sie findet, ist „zu prüfen“ markiert.'],
+  },
   'retraits-numeros': {
     en: ['To pick up: only parcels with a number', 'Picked up or expired: they leave on their own.'],
     es: ['Por recoger: solo paquetes con número', 'Recogidos o vencidos: salen solos.'],

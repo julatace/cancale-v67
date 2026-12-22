@@ -132,6 +132,12 @@ const essaie = async (n, fn) => { try { await fn(); } catch (e) { dit(false, `${
     dit(gs.length === 1 && gs[0].domaine === 'mondialrelay.fr' && gs[0].manquants.includes('code'), 'B le gabarit est consigné (domaine, champs manquants)', txt);
     dit(gs.length === 1 && !/482913|41000072|67000|Strasbourg|5 Rue Exemple|Camille/.test(txt), 'B le gabarit est anonymisé : ni code, ni n°, ni code postal, ni ville, ni rue, ni prénom', txt);
     dit(!ligne('email_ia_gabarits', A), 'B le gabarit vit chez le propriétaire NEUTRE, jamais chez le vendeur');
+    // La boucle « elle s'améliore » : le script propose une règle depuis le gabarit, et cette règle relit l'e-mail d'origine.
+    const { proposer } = require(path.join(R, 'scripts', 'emails-gabarits.cjs'));
+    const p = gs[0] ? proposer({ cle: Object.keys(g.gabarits)[0], ...gs[0] }) : null;
+    const rc = p && p.champs.find((c) => c.champ === 'code');
+    let relu = null; try { const m = /^\/(.*)\/([a-z]*)$/.exec(rc.regex); relu = (new RegExp(m[1], m[2]).exec(nouveauFormat('41000099', '553311').text) || [])[1]; } catch (_) {}
+    dit(rc && relu === '553311', 'B scripts/emails-gabarits.cjs propose une règle qui lit le code d’un AUTRE e-mail de la même forme', J(p));
   });
 
   console.log('§C une valeur inventée est rejetée');
