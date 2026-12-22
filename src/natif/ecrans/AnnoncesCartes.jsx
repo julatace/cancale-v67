@@ -12,7 +12,8 @@ import { tr, localeCourante } from '../../i18n/index.js';
 import { Plaque } from '../Plaque.jsx';
 import { LogoSite } from '../LogoSite.jsx';
 import { Glyphe } from '../icones.jsx';
-import { cx } from '../outils.js';
+import { cx, mouvementReduit } from '../outils.js';
+import { departPermis, sensGeste, xVisuel, baseReprise, relache } from '../balayage.js';   // (22 déc., finitions) la même règle que les rangées natives
 import { MarqueNouveau } from '../../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : une annonce lue pas encore vue
 // (20 déc., repub-reconnu-20dec — src/filigraneAttente.js) Ce que la numérotation tient, dit sur la rangée (jamais muette).
 const texteFiligrane = (f) => (!f ? '' : f.etat === 'ancienne' ? tr('egalite.filigraneAncienne', { n: f.numero }) : f.etat === 'reconnu' ? tr('egalite.filigraneReconnu', { n: f.numero }) : tr('egalite.filigranePasLu'));
@@ -195,16 +196,25 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
     const fermer = (e) => { if (corpsRef.current && corpsRef.current.parentElement && !corpsRef.current.parentElement.contains(e.target)) setOuvert(false); };
     document.addEventListener('pointerdown', fermer, true); return () => document.removeEventListener('pointerdown', fermer, true);
   }, [ouvert]);
-  const pose = (x, anime) => { const el = corpsRef.current; if (!el) return; el.style.transition = anime ? '' : 'none'; el.style.transform = x ? `translateX(${x}px)` : ''; };
+  // (22 déc., finitions-22dec) La règle de src/natif/balayage.js : jamais depuis le bord gauche (retour arrière d'iOS), le sens
+  // décidé après 10 px (|dx| > 1,4 |dy|), reprise en plein vol (la rangée part de là où elle EST), un coup sec ouvre ou referme,
+  // un `pointercancel` ne laisse jamais la rangée à moitié ; mouvement réduit : posée sans glissement animé.
+  const pose = (x, anime) => { const el = corpsRef.current; if (!el) return; el.style.transition = anime && !mouvementReduit() ? '' : 'none'; el.style.transform = x ? `translateX(${x}px)` : ''; };
   React.useLayoutEffect(() => { pose(ouvert ? -W : 0, true); }, [ouvert, W]);
-  const bas = (e) => { if (!rap || e.button > 0) return; geste.current = { x: e.clientX, y: e.clientY, dx: 0, pris: false, id: e.pointerId }; };
+  const bas = (e) => { if (!rap || e.button > 0 || !departPermis(e.clientX, e.pointerType)) return; geste.current = { x: e.clientX, y: e.clientY, dx: 0, base: ouvert ? -W : 0, pris: false, id: e.pointerId, pts: [{ x: e.clientX, t: e.timeStamp }] }; };
   const bouge = (e) => {
-    const g = geste.current; if (!g) return;
+    const g = geste.current; if (!g || e.pointerId !== g.id) return;
     const dx = e.clientX - g.x, dy = e.clientY - g.y;
-    if (!g.pris) { if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy) * 1.2) { if (Math.abs(dy) > 10) geste.current = null; return; } g.pris = true; try { e.currentTarget.setPointerCapture(g.id); } catch (_) {} }
-    g.dx = dx; pose(Math.max(-W - 24, Math.min(0, (ouvert ? -W : 0) + dx)), false);
+    if (!g.pris) { const sens = sensGeste(dx, dy); if (!sens) return; if (sens === 'v') { geste.current = null; return; } g.pris = true; g.base = baseReprise(xVisuel(corpsRef.current), dx); try { e.currentTarget.setPointerCapture(g.id); } catch (_) {} }
+    g.dx = dx; g.pts.push({ x: e.clientX, t: e.timeStamp }); if (g.pts.length > 5) g.pts.shift();
+    pose(Math.max(-W - 24, Math.min(0, g.base + dx)), false);
   };
-  const haut = () => { const g = geste.current; geste.current = null; if (!g || !g.pris) return; avale.current = true; const x = (ouvert ? -W : 0) + g.dx; const o = x < -W / 2; setOuvert(o); pose(o ? -W : 0, true); };
+  const haut = (e) => {
+    const g = geste.current; geste.current = null; if (!g || !g.pris) return; avale.current = true;
+    const p0 = g.pts[0], p1 = g.pts[g.pts.length - 1]; const v = p1.t > p0.t ? (p1.x - p0.x) / (p1.t - p0.t) : 0;
+    const o = relache({ x: Math.min(0, g.base + g.dx), w: W, total: W, v, annule: !!(e && e.type === 'pointercancel') }) === 'ouvrir';
+    setOuvert(o); pose(o ? -W : 0, true);
+  };
   const clic = () => { if (avale.current) { avale.current = false; return; } if (ouvert) { setOuvert(false); return; } if (selection) { if (selection.cochable) selection.onBascule(); return; } onOuvrir(a); };
   return (
     <div {...(revele || {})} className={cx('n-ar', revele && revele.className)} style={revele ? revele.style : undefined} data-ad-forme={forme} data-ad-rangee="" data-carte-annonce={idCarteAnnonce(a)} data-ad-etat={a.etat} data-ad-grise={grise ? '1' : undefined}
@@ -215,7 +225,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
           {...(x.porte ? { 'data-agir': 'lecture', 'data-agir-ligne': 'dedans', 'data-agir-raison': x.porte.code || '', 'aria-disabled': 'true', title: x.porte.long || x.porte.raison } : {})}
           onClick={(e) => { e.stopPropagation(); if (x.porte) return; setOuvert(false); x.onClick(); }}>{Icon && x.icone ? <Icon name={x.icone} size={20}/> : null}<span>{x.libelle}</span>{x.porte ? <small className="vrm-agir-pc" data-agir-pc="">{x.porte.raison}</small> : null}</button>)}
       </span> : null}
-      <span className="n-ar-glisse" ref={corpsRef} onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}>
+      <span className="n-ar-glisse" ref={corpsRef} style={rap ? { touchAction: 'pan-y' } : undefined} onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}>
         <button type="button" className="n-ar-corps" data-n-famille="rangee" onClick={clic}
           onContextMenu={plusG ? (e) => { e.preventDefault(); setOuvert(false); onGestes(a); } : undefined} aria-pressed={selection ? (selection.cochee ? 'true' : 'false') : undefined} aria-disabled={grise ? 'true' : undefined}>
           {selection ? <span className="n-ar-coche" data-ad-coche={selection.cochee ? '1' : '0'} aria-hidden="true">{selection.cochee ? <Glyphe nom="check" taille={16}/> : null}</span> : null}

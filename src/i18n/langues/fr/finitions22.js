@@ -25,4 +25,5 @@ export default {
   "qs.proprio.liste": "Les réponses",
   "qs.proprio.aideCourt": "Aide :",
   "qs.proprio.geneCourt": "Gêne :",
+  "bal.surSite": "Sur {site}",
 };
