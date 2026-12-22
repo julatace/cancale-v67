@@ -23,8 +23,12 @@ export const MARQUES_CHOIX = 12;
 const norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
 const court = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
 
-const CONSIGNE = 'Tu aides un vendeur à publier un article d’occasion sur Vinted. Tu choisis UNIQUEMENT parmi les valeurs proposées, '
-  + 'mot pour mot. Si aucune ne convient avec certitude, réponds "' + AUCUNE + '".';
+// (22 déc., train ext 11) LA CONSIGNE EST EN ANGLAIS : la langue d'entrée documentée de la Prompt API de Chrome (fiable en
+// anglais, pas en français). Les valeurs du catalogue de Vinted restent des DONNÉES en français, rendues TELLES QUELLES (l'enum
+// de `responseConstraint` les impose ; une valeur hors catalogue est rejetée ici). `LANGUES_IA` : déclarées à la création.
+const CONSIGNE = 'You help a seller list a second-hand item on Vinted France. Answer with exactly one of the given French labels, '
+  + 'copied word for word, never translated. If none fits with certainty, answer "' + AUCUNE + '".';
+export const LANGUES_IA = Object.freeze({ expectedInputs: [{ type: 'text', languages: ['en'] }], expectedOutputs: [{ type: 'text', languages: ['en'] }] });
 
 // Des libellés UNIQUES pour l'enum (deux frères au même nom : « Nom (2) »), et le chemin inverse libellé → index.
 function libellesUniques(l) {
@@ -45,7 +49,7 @@ export async function choisirDans(session, question, options, { multi = false, m
   const schema = multi
     ? { type: 'object', properties: { choix: { type: 'array', items: { type: 'string', enum: valeurs }, maxItems: Math.max(1, Math.min(max, 10)) } }, required: ['choix'] }
     : { type: 'object', properties: { choix: { type: 'string', enum: valeurs } }, required: ['choix'] };
-  const texte = question + '\nValeurs possibles : ' + valeurs.map((x) => '"' + x + '"').join(', ') + '.';
+  const texte = question + '\nAllowed French labels: ' + valeurs.map((x) => '"' + x + '"').join(', ') + '.';
   const entree = images && images.length ? [{ role: 'user', content: [{ type: 'text', value: texte }, ...images.slice(0, 3).map((b) => ({ type: 'image', value: b }))] }] : texte;
   let sortie;
   try { sortie = await session.prompt(entree, { responseConstraint: schema, ...(signal ? { signal } : {}) }); } catch (_) { return []; }
@@ -64,9 +68,9 @@ export async function choisirDans(session, question, options, { multi = false, m
 export function resumeArticle(fiche, saisi) {
   const s = saisi || {}; const f = fiche || {};
   const v = (k) => court(s[k], 80) || court(f[k] && typeof f[k] === 'object' ? f[k].valeur : f[k], 80);
-  const parts = [['Marque', v('marque')], ['Modèle', v('modele')], ['Couleur', v('couleur')], ['Matière', v('matiere')], ['Description', court(v('description'), 300)], ['Ce que dit le vendeur', court(s.texte, 300)]]
-    .filter(([, x]) => x).map(([k, x]) => k + ' : ' + x);
-  return parts.length ? 'Article — ' + parts.join(' · ') + '.' : 'Article : voir la photo.';
+  const parts = [['Brand', v('marque')], ['Model', v('modele')], ['Colour', v('couleur')], ['Material', v('matiere')], ['Description', court(v('description'), 300)], ['Seller notes', court(s.texte, 300)]]
+    .filter(([, x]) => x).map(([k, x]) => k + ': ' + x);
+  return parts.length ? 'Item: ' + parts.join(' | ') + '.' : 'Item: see the photo.';
 }
 
 // LA CATÉGORIE : cran par cran jusqu'à une FEUILLE. Rend { id, ids, noms } ou null.
@@ -75,7 +79,7 @@ export async function descendreArbre(session, arbre, resume, { signal, images = 
   let l = arbre.racines; const ids = [], noms = [];
   for (let prof = 0; prof < PROF_MAX; prof++) {
     const choix = l.filter((nd) => nd && (nd.e || !nd.vide));
-    const q = resume + '\n' + (prof ? 'Dans « ' + noms.join(' > ') + ' », quelle sous-catégorie de Vinted ?' : 'Quelle catégorie de Vinted ?');
+    const q = resume + '\n' + (prof ? 'Inside "' + noms.join(' > ') + '", which Vinted subcategory?' : 'Which Vinted category?');
     const [i] = await choisirDans(session, q, choix.map((nd) => nd.t), { signal, images: prof === 0 ? images : null });
     if (i == null) return null;
     const nd = choix[i]; ids.push(String(nd.id)); noms.push(nd.t);
@@ -97,7 +101,7 @@ export async function choisirMarque(session, marques, lu, resume, { signal } = {
   const cand = (exactes.length > 1 ? exactes : l.filter((x) => norm(x.t).includes(c) || c.includes(norm(x.t)) && norm(x.t).length >= 3))
     .sort((a, b) => a.t.length - b.t.length).slice(0, MARQUES_CHOIX);
   if (!cand.length) return null;
-  const [i] = await choisirDans(session, resume + '\nQuelle marque de la liste de Vinted ?', cand.map((x) => x.t), { signal });
+  const [i] = await choisirDans(session, resume + '\nWhich brand from the Vinted list?', cand.map((x) => x.t), { signal });
   return i == null ? null : { id: cand[i].id, t: cand[i].t };
 }
 
@@ -119,7 +123,7 @@ export async function choisirAttributs(session, champs, saisi, resume, { signal,
     const cle = CLE_FICHE[c.code];
     if (cle && court(s[cle], 80)) continue;                                                  // IL l'a tapé : jamais réécrit
     if (!cle && s.attributs && Array.isArray(s.attributs[c.code]) && s.attributs[c.code].length) continue;
-    const q = resume + '\n' + (c.nom ? '« ' + court(c.nom, 60) + ' »' : c.code) + ' de cet article sur Vinted ?';
+    const q = resume + '\n' + 'Vinted field "' + (c.nom ? court(c.nom, 60) : c.code) + '" for this item?';
     const multi = !cle && !!c.multi;
     const idx = await choisirDans(session, q, c.options.map((o) => o.t), { multi, max: c.max || 1, signal });
     if (!idx.length) continue;
@@ -146,7 +150,7 @@ export async function iaToutRemplir({ api, images = [], image = false, fiche = n
   const etape = (k, x) => { if (surEtape) { try { surEtape(k, x); } catch (_) {} } };
   try {
     const avecImage = !!(image && images && images.length);
-    try { session = await api.create({ initialPrompts: [{ role: 'system', content: CONSIGNE }], ...(avecImage ? { expectedInputs: [{ type: 'text' }, { type: 'image' }] } : {}) }); } catch (_) { session = null; }
+    try { session = await api.create({ initialPrompts: [{ role: 'system', content: CONSIGNE }], expectedInputs: avecImage ? [{ type: 'text', languages: ['en'] }, { type: 'image' }] : LANGUES_IA.expectedInputs, expectedOutputs: LANGUES_IA.expectedOutputs }); } catch (_) { session = null; }
     if (!session) return { ...vide, raison: 'absente' };
     const resume = resumeArticle(fiche, saisi);
     const out = { ...vide };

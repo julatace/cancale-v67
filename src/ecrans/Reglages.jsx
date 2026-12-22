@@ -4812,16 +4812,16 @@ function MonAbonnement() {
     if (m) { setMsg(m); setOccupe(''); }
   };
   const geste = (cle, choisie) => {
-    if (cle === 'gratuit') return <button type="button" className="vf-btn" disabled data-forfait-gratuit="">{gratuitActuel ? tr('forfait.actuelle') : tr('offres.nom.gratuit')}</button>;
-    if (!choisie) return <button type="button" className="vf-btn" data-forfait-choisir={cle} onClick={() => setOffreChoisie(cle)}>{tr('plans20.choisirOffre', { nom: tr('offres.nom.' + cle) })}</button>;
-    if (!offreOuverte(cle)) return <button type="button" className="vf-btn" disabled data-paiement-ferme="" data-forfait-ferme={cle}>{tr('forfait.ferme')}</button>;
+    if (cle === 'gratuit') return <Bouton className="vf-btn" disabled data-forfait-gratuit="">{gratuitActuel ? tr('forfait.actuelle') : tr('offres.nom.gratuit')}</Bouton>;
+    if (!choisie) return <Bouton className="vf-btn" data-forfait-choisir={cle} onClick={() => setOffreChoisie(cle)}>{tr('plans20.choisirOffre', { nom: tr('offres.nom.' + cle) })}</Bouton>;
+    if (!offreOuverte(cle)) return <Bouton className="vf-btn" disabled data-paiement-ferme="" data-forfait-ferme={cle}>{tr('forfait.ferme')}</Bouton>;
     const essai = cle === 'pro' && essaiPossible;
     return (<>
       {/* (21 déc. nuit) Le bouton PLEIN tout en bas, aligné sur ceux des autres cartes : l'essai (s'il est ouvert), sinon payer. */}
       <div className="vf-cgv"><CaseCgv cases={cases} onChange={setCases}/></div>
-      <button type="button" className="vf-btn" data-vf-plein={essai ? undefined : ''} disabled={!!occupe || !cgv} data-sabonner="" onClick={() => payer(cle)} title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe === 'checkout' ? 'Ouverture…' : tr('offres20.sabonner')}</button>
+      <Bouton className="vf-btn" data-vf-plein={essai ? undefined : ''} disabled={!!occupe || !cgv} data-sabonner="" onClick={() => payer(cle)} title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe === 'checkout' ? 'Ouverture…' : tr('offres20.sabonner')}</Bouton>
       {essai ? <p className="vf-petit" data-essai-fin="">{tr('offres20.essai.phrase')}</p> : null}
-      {essai ? <button type="button" className="vf-btn" data-vf-plein="" disabled={!!occupe} data-essai-sans-carte="" onClick={essayer}>{occupe === 'essai' ? tr('plans20.unInstant') : tr('vitrine.essai.bouton', { n: jours })}</button> : null}
+      {essai ? <Bouton className="vf-btn" data-vf-plein="" disabled={!!occupe} data-essai-sans-carte="" onClick={essayer}>{occupe === 'essai' ? tr('plans20.unInstant') : tr('vitrine.essai.bouton', { n: jours })}</Bouton> : null}
     </>);
   };
   return (<>

@@ -29,7 +29,7 @@ export default {
   "pl.places.gelee": "Free place",
   "pl.places.geleeLe": "On {date}",
   "pl.places.passu": "Couldn’t read the places",
-  "pl.places.regle": "A freed place serves another account 7 days later.",
+  "pl.places.regle": "A released place serves another account 7 days later.",
   "pl.places.conf.titre": "Free {compte}’s place?",
   "pl.places.conf.desc": "The extension will stop acting for this account: no relisting, no messages to favourites, no offers. What is already in VRM stays. Another account can take this place in 7 days.",
   "pl.places.conf.non": "Cancel",

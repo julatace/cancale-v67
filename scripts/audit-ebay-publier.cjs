@@ -155,6 +155,9 @@ async function sectionX() {
     if (u.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: PROPRIO, email: 'p@exemple.test' }), { status: 200 });
     if (u.includes('identity/v1/oauth2/token')) return new Response(JSON.stringify({ access_token: 'AT', refresh_token: 'RT', expires_in: 7200 }), { status: 200 });
     if (u.includes('/rest/v1/app_data')) { if (/select=owner/.test(u)) return new Response('{"message":"column app_data.owner does not exist"}', { status: 400 }); if (opts.method === 'POST' || opts.method === 'PATCH') return new Response('', { status: 201 }); if (/ebay_tokens/.test(u)) return new Response(JSON.stringify([{ refresh_token: 'RT' }]), { status: 200 }); return new Response('[]', { status: 200 }); }
+    // (22 déc., train ext 11) `vrm_acces` rend sa VRAIE forme (migration 027 : un objet { obligatoire, proprietaire, acces, lecture }), pas `true` :
+    // depuis les offres finales, un accès qui n'a pas cette forme vaut « pas su » (503) — la production rend l'objet.
+    if (u.includes('/rest/v1/rpc/vrm_acces') && !u.includes('/rest/v1/rpc/vrm_acces_')) return new Response(JSON.stringify({ obligatoire: false, proprietaire: false, acces: true, lecture: true }), { status: 200 });
     if (u.includes('/rest/v1/rpc/')) return new Response('true', { status: 200 });
     if (u.includes('/ws/api.dll')) { const appel = h['X-EBAY-API-CALL-NAME'] || ''; if (/AddFixedPriceItem/.test(appel)) envois.push(String(opts.body || ''));
       if (appel === 'VerifyAddFixedPriceItem') return new Response('<?xml version="1.0"?><r xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack><Fees><Fee><Name>InsertionFee</Name><Fee currencyID="EUR">0.00</Fee></Fee></Fees></r>', { status: 200 });

@@ -53,14 +53,18 @@ const SCHEMA = {
   properties: Object.fromEntries(CHAMPS_IA.map((k) => [k, { type: 'object', properties: { valeur: { type: 'string' }, sur: { type: 'boolean' } }, required: ['valeur', 'sur'] }])),
   required: CHAMPS_IA,
 };
-const CONSIGNE = 'Tu remplis la fiche de vente d’un article d’occasion, en français. '
-  + 'Pour chaque champ, donne la valeur et "sur": true seulement si elle est écrite ou visible sans doute possible ; sinon une valeur vide ou "sur": false. '
-  + 'N’invente jamais une taille ni une marque. État parmi : ' + ETATS_DEPOT.join(', ') + '. Matière parmi : ' + MATIERES_FICHE.join(', ') + '. '
-  + 'Catégorie : le chemin de Vinted, du plus général au plus précis, séparé par " > " (ex. "Hommes > Chaussures > Baskets"). Description : 2 phrases, sans prix.';
+// (22 déc., train ext 11) LA CONSIGNE EST EN ANGLAIS (langue d'entrée documentée de la Prompt API de Chrome) ; les listes
+// d'états et de matières restent des DONNÉES en français, recopiées telles quelles (revérifiées plus bas : hors liste ⇒ vide) ;
+// le texte pour le vendeur (description) est demandé EN FRANÇAIS.
+const CONSIGNE = 'You fill in the sale listing of a second-hand item for Vinted France. '
+  + 'For each field give the value and "sur": true only if it is written or visible beyond doubt; otherwise an empty value or "sur": false. '
+  + 'Never invent a size or a brand. "etat" must be exactly one of these French labels: ' + ETATS_DEPOT.join(', ') + '. "matiere" must be exactly one of these French labels: ' + MATIERES_FICHE.join(', ') + '. '
+  + '"categorie": the Vinted path in French, from general to precise, separated by " > ". "description": 2 sentences in French, no price.';
+export const LANGUES_FICHE = Object.freeze({ texte: [{ type: 'text', languages: ['en'] }], sortie: [{ type: 'text', languages: ['en'] }] });
 // SON style : quelques descriptions de SES annonces (jamais celles d'un autre), pour écrire comme lui.
 const consigneAvec = (exemples) => {
   const l = (Array.isArray(exemples) ? exemples : []).map((x) => court(x, 280)).filter((x) => x.length > 20).slice(0, 3);
-  return l.length ? CONSIGNE + ' Écris la description dans le style de ces descriptions du vendeur : ' + l.map((x) => '« ' + x + ' »').join(' ; ') + '.' : CONSIGNE;
+  return l.length ? CONSIGNE + ' Write the description in the style of these descriptions by the seller: ' + l.map((x) => '"' + x + '"').join('; ') + '.' : CONSIGNE;
 };
 
 const court = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
@@ -90,18 +94,18 @@ export async function remplirFiche({ texte = '', images = [], surProgres = null,
   let session = null;
   try {
     if (image) {
-      try { session = await api.create({ initialPrompts: [{ role: 'system', content: CONSIGNE }], expectedInputs: [{ type: 'text' }, { type: 'image' }] }); } catch (_) { session = null; }
+      try { session = await api.create({ initialPrompts: [{ role: 'system', content: CONSIGNE }], expectedInputs: [...LANGUES_FICHE.texte, { type: 'image' }], expectedOutputs: LANGUES_FICHE.sortie }); } catch (_) { session = null; }
     }
     if (!session) session = await ouvrirSession({ systeme: CONSIGNE, surProgres, w });
     if (!session) return { ok: false, raison: 'absente' };
     let r;
     if (image && session.prompt) {
-      const contenu = [{ type: 'text', value: 'Ce que le vendeur dit : ' + (court(texte, 800) || '(rien)') }, ...images.slice(0, 3).map((b) => ({ type: 'image', value: b }))];
+      const contenu = [{ type: 'text', value: 'Seller notes: ' + (court(texte, 800) || '(none)') }, ...images.slice(0, 3).map((b) => ({ type: 'image', value: b }))];
       try { const s = await session.prompt([{ role: 'user', content: contenu }], { responseConstraint: SCHEMA }); const { extraireJson } = await import('../iaNavigateur.js'); const ob = extraireJson(s); r = ob ? { ok: true, objet: ob } : { ok: false, raison: 'forme' }; }
-      catch (_) { r = await demanderJSON(session, 'Ce que le vendeur dit : ' + court(texte, 800), SCHEMA); }
+      catch (_) { r = await demanderJSON(session, 'Seller notes: ' + court(texte, 800), SCHEMA); }
     } else {
       if (!court(texte, 10)) return { ok: false, raison: 'texte' };
-      r = await demanderJSON(session, 'Ce que le vendeur dit : ' + court(texte, 800), SCHEMA);
+      r = await demanderJSON(session, 'Seller notes: ' + court(texte, 800), SCHEMA);
     }
     if (!r.ok) return { ok: false, raison: r.raison };
     return { ok: true, fiche: validerFiche(r.objet), image };

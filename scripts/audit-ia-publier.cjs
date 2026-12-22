@@ -146,9 +146,10 @@ async function lancer(B) {
       }, destroy() {} }; } };
     return { api, journal };
   };
+  // (22 déc., train ext 11) les questions sont en ANGLAIS (consigne de la Prompt API) ; les libellés de Vinted restent en français.
   const bon = (texte, liste) => {
-    if (/catégorie de Vinted|sous-catégorie/.test(texte)) { const n = cible.noms.find((x) => liste.includes(x)); return n || 'aucune'; }
-    if (/marque de la liste/.test(texte)) return liste.includes('Nike') ? 'Nike' : 'aucune';
+    if (/Which Vinted category|Vinted subcategory/.test(texte)) { const n = cible.noms.find((x) => liste.includes(x)); return n || 'aucune'; }
+    if (/brand from the Vinted list/.test(texte)) return liste.includes('Nike') ? 'Nike' : 'aucune';
     if (/Taille/.test(texte)) return '42,5';
     if (/État/.test(texte)) return 'Très bon état';
     if (/Couleur/.test(texte)) return 'Noir';
@@ -161,7 +162,7 @@ async function lancer(B) {
   const t1 = await iaPublier.iaToutRemplir({ api: f1.api, images: ['img'], image: true, fiche, saisi: {}, arbre: A, marques, champsDe, delaiMs: 5000 });
   dit(t1.categorie && t1.categorie.id === cible.id && t1.categorie.ids.length === 6, "D catégorie atteinte jusqu'à la FEUILLE (6e cran)", t1.categorie);
   const qs = f1.journal.filter((x) => x.schema);
-  const qCat = qs.filter((x) => /catégorie/.test(x.texte));
+  const qCat = qs.filter((x) => /Vinted (sub)?category/i.test(x.texte));
   let contraintes = qCat.length === 6;
   { let l = A.racines; for (let k = 0; k < qCat.length; k++) { const en = qCat[k].schema.properties.choix.enum; const attendu = [...l.map((x) => x.t), 'aucune']; if (JSON.stringify(en) !== JSON.stringify(attendu)) contraintes = false; const nd = l.find((x) => x.id === cible.ids[k]); l = nd && nd.e; } }
   dit(contraintes, 'D chaque cran : enum = EXACTEMENT les enfants + « aucune »', qCat.map((x) => x.schema && x.schema.properties.choix.enum.length));
@@ -172,10 +173,10 @@ async function lancer(B) {
   dit(qs.every((x) => x.schema && x.schema.properties.choix && (x.schema.properties.choix.enum || x.schema.properties.choix.items)), 'D chaque question porte un responseConstraint (enum)');
   dit(!f1.journal.some((x) => x.texte && /prix|price/i.test(x.texte)), 'D le prix n’est jamais demandé à l’IA');
   // Une réponse hors liste ⇒ vide (le modèle ignore la contrainte).
-  const f2 = faux((texte, liste) => (/catégorie de Vinted/.test(texte) ? 'Chaussures inventées' : /Taille/.test(texte) ? '44' : bon(texte, liste)));
+  const f2 = faux((texte, liste) => (/Which Vinted category/.test(texte) ? 'Chaussures inventées' : /Taille/.test(texte) ? '44' : bon(texte, liste)));
   const t2 = await iaPublier.iaToutRemplir({ api: f2.api, images: ['img'], image: true, fiche, saisi: { catalogId: cible.id }, arbre: A, marques, champsDe, delaiMs: 5000 });
   dit(t2.categorie === null && !(t2.attributs && t2.attributs.taille), 'D réponse hors liste (catégorie inventée, taille 44) ⇒ champ VIDE', t2);
-  const f2b = faux((texte, liste) => (/sous-catégorie/.test(texte) && /N2-/.test(liste.join()) ? 'aucune' : bon(texte, liste)));
+  const f2b = faux((texte, liste) => (/Vinted subcategory/.test(texte) && /N2-/.test(liste.join()) ? 'aucune' : bon(texte, liste)));
   const t2b = await iaPublier.iaToutRemplir({ api: f2b.api, fiche, arbre: A, marques, champsDe, delaiMs: 5000 });
   dit(t2b.categorie === null, 'D « aucune » à un cran ⇒ aucune catégorie (jamais une branche rendue)', t2b.categorie);
   // Marque absente de la liste ⇒ vide.
@@ -186,7 +187,7 @@ async function lancer(B) {
   const f4 = faux(bon);
   const saisi = { marque: 'Asics', taille: '41', catalogId: cible.id };
   const t4 = await iaPublier.iaToutRemplir({ api: f4.api, fiche, saisi, arbre: A, marques, champsDe, delaiMs: 5000 });
-  dit(!t4.marque && !(t4.attributs && t4.attributs.taille) && !t4.categorie && !f4.journal.some((x) => x.texte && /(Taille|marque de la liste|catégorie de Vinted)/.test(x.texte)), 'D champs tapés (marque, taille, catégorie) : jamais demandés', f4.journal.filter((x) => x.texte).map((x) => x.texte.slice(-60)));
+  dit(!t4.marque && !(t4.attributs && t4.attributs.taille) && !t4.categorie && !f4.journal.some((x) => x.texte && /(Taille|brand from the Vinted list|Vinted category)/.test(x.texte)), 'D champs tapés (marque, taille, catégorie) : jamais demandés', f4.journal.filter((x) => x.texte).map((x) => x.texte.slice(-60)));
   const props0 = { marque: { valeur: 'Nike', sur: true, par: 'ia' }, taille: { valeur: '42', sur: false, par: 'ia' } };
   const fu = iaPublier.fusionnerIA(props0, t1, { taille: '41', marque: 'Asics' });
   dit(fu.props.taille.valeur === '42' && fu.props.marque.valeur === 'Nike' && !fu.choixVinted.brand_id, 'D fusion : un champ tapé n’est jamais réécrit', fu);
