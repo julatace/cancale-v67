@@ -77,6 +77,18 @@ export { quandRelatif, CelluleQuand, quandOuRien, IconeCompte } from './RangeeAr
 
 // Le menu déroulant d'un bouton de la barre d'outils (à l'ordinateur) : posé sous le bouton, fermé par Échap, un clic
 // dehors ou un choix. Au téléphone, le même contenu passe dans une <Feuille>.
+// ↓ ↑ Début Fin dans le menu « Filtres » unique : chaque contrôle visible et actif, dans l'ordre du menu (un champ de texte garde ses flèches).
+function flechesUnis(e) {
+  if (e.altKey || e.ctrlKey || e.metaKey || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+  const t = e.target; if (t && t.matches && t.matches('input[type="text"], input[type="search"], textarea, select')) return;
+  const xs = [...e.currentTarget.querySelectorAll('input:not([type="hidden"]), button, [role^="menuitem"]')]
+    .filter((x, i, a) => a.indexOf(x) === i && x.getClientRects().length && !x.disabled && x.getAttribute('aria-disabled') !== 'true');
+  if (!xs.length) return;
+  e.preventDefault(); e.stopPropagation();
+  const i = xs.indexOf(document.activeElement);
+  const j = e.key === 'Home' ? 0 : e.key === 'End' ? xs.length - 1 : e.key === 'ArrowDown' ? (i + 1) % xs.length : (i <= 0 ? xs.length - 1 : i - 1);
+  try { xs[j].focus(); } catch (_) {}
+}
 function Deroulant({ ouvert, onFermer, libelle, droite = false, large = false, haut = false, children, attrs = null }) {
   const ref = React.useRef(null);
   React.useEffect(() => {
@@ -485,7 +497,9 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const statutsAuDefaut = avecStatut && statutsDefaut && statutsSel.size === statutsDefaut.length && statutsDefaut.every((k) => statutsSel.has(k));
   const nUnis = unis ? (avecStatut && !statutsAuDefaut ? nStatuts : 0) + filtres.filter((f) => f.options[0] && f.valeur !== f.options[0].cle).length + (Number(filtresUnis.n) || 0) : 0;
   const corpsUnis = unis ? (
-    <div className="n-tt-unis" data-tt-unis="">
+    // (21 déc., accessibilité — banc accessibilite-contrat I) Le menu « Filtres » réunit des cases (statuts) et des menus (un par filtre) :
+    // ↓ ↑ Début Fin parcourent TOUT le menu, d'une section à l'autre (sinon le clavier restait sur la première case).
+    <div className="n-tt-unis" data-tt-unis="" onKeyDown={flechesUnis}>
       {avecStatut ? <section className="n-tt-unis-section" data-tt-unis-section="statut"><p className="n-tt-unis-titre">{tr('tableau.statut')}</p>{corpsStatut}</section> : null}
       {filtres.map((f) => <section key={f.cle} className="n-tt-unis-section" data-tt-unis-section={f.cle} data-tt-filtre={f.cle} data-tt-filtre-valeur={f.valeur}><p className="n-tt-unis-titre">{f.libelle}</p>{corpsFiltre(f)}</section>)}
       {filtresUnis.onPlus ? <button type="button" data-n-famille="lien" className="n-tt-unis-plus" data-tt-unis-plus="" onClick={() => { setMenu(''); filtresUnis.onPlus(); }}>
