@@ -8,7 +8,7 @@
 //   · au plus 10 par série, par identité (compte + id numérique), sans doublon ;
 //  et le câblage : `envoyerSerie` refuse toujours la suppression (GESTES_JAMAIS_EN_SERIE), l'écran demande la confirmation
 //  `danger` + `irreversible` AVANT le premier envoi, chaque annonce par la porte de la file.
-//   · ÉTEINTE par défaut (`SUPPRESSION_SERIE_OUVERTE = false`, 22 déc.) : rien de visible, rien ne part, tant que Julien n'a pas validé ;
+//   · OUVERTE sur SA décision du 22 déc. (« Oui jusqu'à 10 », citée à côté du drapeau et dans CLAUDE.md §3) ; drapeau éteint ⇒ rien ne part ;
 //  --mutation : chaque garde affaiblie sur une COPIE doit rendre ce contrôle rouge.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -62,13 +62,23 @@ async function juger(f) {
   return pb;
 }
 
-async function fermee(f) {
+// (22 déc., décision de Julien « Oui jusqu'à 10 ») Le vrai fichier est OUVERT ; une copie au drapeau éteint ne laisse rien partir.
+const fermer = (t) => t.replace('export const SUPPRESSION_SERIE_OUVERTE = true;', 'export const SUPPRESSION_SERIE_OUVERTE = false;');
+async function drapeau(f) {
   const pb = [];
   const M = await import(pathToFileURL(f).href + '?f=' + Math.random());
-  if (M.SUPPRESSION_SERIE_OUVERTE !== false) pb.push('la suppression en série est OUVERTE sans la validation de Julien');
+  if (M.SUPPRESSION_SERIE_OUVERTE !== true) pb.push('la suppression en série est fermée malgré SA décision (« Oui jusqu’à 10 »)');
+  if (!/« Oui jusqu'à 10 »/.test(fs.readFileSync(f, 'utf8'))) pb.push('la décision n’est pas citée mot pour mot à côté du drapeau');
+  if (M.SUPPRESSION_MAX !== 10) pb.push('le plafond n’est plus 10');
+  const d0 = fs.mkdtempSync(path.join(os.tmpdir(), 'sm-f-')), ff = path.join(d0, 'supprimerMasse.js');
+  fs.writeFileSync(ff, fermer(fs.readFileSync(f, 'utf8')));
+  const F = await import(pathToFileURL(ff).href + '?f=' + Math.random());
+  fs.rmSync(d0, { recursive: true, force: true });
   let n = 0;
-  const b = await M.supprimerEnMasse({ cibles: [{ compte: '77', id: '10001' }], confirme: true, envoyer: async () => { n++; return { ok: true, id: 'c1' }; }, attendre: async () => ({ etat: 'fait' }) });
+  const b = await F.supprimerEnMasse({ cibles: [{ compte: '77', id: '10001' }], confirme: true, envoyer: async () => { n++; return { ok: true, id: 'c1' }; }, attendre: async () => ({ etat: 'fait' }) });
   if (n || b.arret !== 'fermee') pb.push('drapeau éteint : une commande part quand même');
+  const cm = fs.readFileSync(path.join(RACINE, 'CLAUDE.md'), 'utf8');
+  if (!cm.includes("22 déc. (« Oui jusqu'à 10 ») : une confirmation peut couvrir jusqu'à 10 annonces cochées par lui, exécutées une par une, arrêt au premier signal ; jamais sans son clic")) pb.push('CLAUDE.md §3 ne porte pas la décision mot pour mot');
   return pb;
 }
 
@@ -87,8 +97,9 @@ function cablage() {
 }
 
 const MUTATIONS = [
-  ['drapeau allumé', (t) => ouvrir(t), 'fermee'],
-  ['drapeau sans effet', (t) => t.replace("  if (!SUPPRESSION_SERIE_OUVERTE) { bilan.arret = 'fermee'; bilan.nonEnvoyees = bilan.total; return bilan; }\n", ''), 'fermee'],
+  ['drapeau éteint', (t) => fermer(t), 'drapeau'],
+  ['drapeau sans effet', (t) => t.replace("  if (!SUPPRESSION_SERIE_OUVERTE) { bilan.arret = 'fermee'; bilan.nonEnvoyees = bilan.total; return bilan; }\n", ''), 'drapeau'],
+  ['plafond 20', (t) => t.replace('export const SUPPRESSION_MAX = 10;', 'export const SUPPRESSION_MAX = 20;'), 'drapeau'],
   ['sans confirmation', (t) => t.replace("if (confirme !== true) { bilan.arret = 'confirmation'; bilan.nonEnvoyees = bilan.total; return bilan; }", '')],
   ['tout continue', (t) => t.replace("else if (issue.etat === 'refuse' && CODES_ANNONCE.includes(String(issue.code || ''))) bilan.sautees++;", "else if (issue.etat !== 'fait') bilan.sautees++;")],
   ['en parallèle', (t) => t.replace("const r = await Promise.resolve(envoyer(cible)).catch(() => null);", "const r = await Promise.resolve(envoyer(cible)).catch(() => null); if (cibles[i + 1]) envoyer(cibles[i + 1]);")],
@@ -97,7 +108,7 @@ const MUTATIONS = [
 ];
 
 (async () => {
-  let pb = [...await juger(SRC), ...await fermee(SRC), ...cablage()];
+  let pb = [...await juger(SRC), ...await drapeau(SRC), ...cablage()];
   if (process.argv.includes('--mutation')) {
     const t0 = fs.readFileSync(SRC, 'utf8');
     for (const [nom, f, quoi] of MUTATIONS) {
@@ -105,7 +116,7 @@ const MUTATIONS = [
       if (t1 === t0) { pb.push(`mutation « ${nom} » : rien n’a changé`); continue; }
       const d = fs.mkdtempSync(path.join(os.tmpdir(), 'sm-')), fi = path.join(d, 'supprimerMasse.js');
       fs.writeFileSync(fi, t1);
-      const r = await (quoi === 'fermee' ? fermee(fi) : juger(fi)).catch((e) => [String(e)]);
+      const r = await (quoi === 'drapeau' ? drapeau(fi) : juger(fi)).catch((e) => [String(e)]);
       fs.rmSync(d, { recursive: true, force: true });
       if (!r.length) pb.push(`mutation « ${nom} » : le contrôle reste vert`); else console.log(`  mutation « ${nom} » : rouge (${r[0]})`);
     }

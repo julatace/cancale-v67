@@ -11,9 +11,10 @@
 // Ce module ne lit ni n'écrit rien lui-même : `envoyer(cible)` dépose UNE commande ({ ok, id } ou { ok:false, raison }),
 // `attendre(id)` rend l'issue ({ etat, code }) — injectés, pour être jugés par l'audit.
 
-// (22 déc., coordinateur) ÉTEINT tant que Julien n'a pas validé l'écart avec SA règle « une suppression = son clic » (§3) :
-// faux ⇒ l'action « Supprimer » n'apparaît nulle part et la série refuse de partir. Le passer à `true` est SA décision.
-export const SUPPRESSION_SERIE_OUVERTE = false;
+// (22 déc.) OUVERT sur SA décision écrite du 22 déc. : « Oui jusqu'à 10 » — une confirmation peut couvrir jusqu'à 10 annonces
+// cochées par lui, exécutées une par une, arrêt au premier signal ; jamais sans son clic (CLAUDE.md §3). Faux ⇒ l'action
+// « Supprimer » n'apparaît nulle part et la série refuse de partir.
+export const SUPPRESSION_SERIE_OUVERTE = true;
 export const SUPPRESSION_MAX = 10;
 // Une raison propre à l'annonce : on la saute, la série continue (rien ne dit que le compte est en danger).
 export const CODES_ANNONCE = Object.freeze(['fermee', 'brouillon', 'inconnue', 'invalide', 'sans-retour', 'introuvable']);
