@@ -321,10 +321,12 @@ const ouvrir = async (b, vp, sombre) => {
           const gestes=await pg.locator('[data-cc-carte*="9301"] .vrm-rpf-rang :is(.vrm-rpf-ouvrir, .vrm-rpf-retire)').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {c:e.classList.contains('vrm-rpf-retire')?'retire':'ouvrir',t:Math.round(r.top),b:Math.round(r.bottom),l:Math.round(r.left),r:Math.round(r.right)};}));
           const go=gestes.find((g)=>g.c==='ouvrir'), gr=gestes.find((g)=>g.c==='retire');
           // ⚠️ (22 déc., retraits — « une seule forme de ligne », docs/passation/2026-12-21-retraits.md) le colis en entier, PUIS la rangée
-          // [geste du comptoir] [J'ai retiré] : « J'ai retiré » sous la ligne, dans sa largeur, côte à côte avec le geste du comptoir.
+          // [geste du comptoir] [J'ai retiré], côte à côte.
           const cpt=await pg.locator('[data-cc-carte*="9301"] .vrm-rpf-rang .vrm-rpf-code').evaluateAll(es=>es.filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();return {t:Math.round(r.top),b:Math.round(r.bottom),l:Math.round(r.left),r:Math.round(r.right)};}));
           const gc=cpt[0];
-          dit(gestes.length===2&&go&&gr&&gr.t>=go.b-2&&gr.l>=go.l-2&&gr.r<=go.r+2&&!!gc&&gc.r<=gr.l+2&&Math.abs((gc.t+gc.b)-(gr.t+gr.b))<=4,'« J’ai retiré » sous la ligne, côte à côte avec le geste du comptoir',JSON.stringify({gestes,comptoir:cpt}));
+          // Au téléphone la rangée passe SOUS la ligne (dans sa largeur) ; à l'ordinateur, À DROITE de la ligne, dans sa hauteur. Jamais par-dessus.
+          const dessous=!!(go&&gr)&&gr.t>=go.b-2&&gr.l>=go.l-2&&gr.r<=go.r+2, aDroite=!!(go&&gr)&&gr.l>=go.r-2&&gr.t>=go.t-2&&gr.b<=go.b+2&&!!gc&&gc.l>=go.r-2;
+          dit(gestes.length===2&&(dessous||aDroite)&&!!gc&&gc.r<=gr.l+2&&Math.abs((gc.t+gc.b)-(gr.t+gr.b))<=4,'« J’ai retiré » côte à côte avec le geste du comptoir, sous la ligne (téléphone) ou à sa droite (ordinateur), jamais par-dessus',JSON.stringify({gestes,comptoir:cpt}));
           await pg.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error('refus');}}}));
           await pg.locator('[data-cc-carte*="9301"] [data-rp-titre]').first().click();
           await pg.waitForFunction(() => [...document.querySelectorAll('[data-rp-detail]')].some((d) => d.getClientRects().length), null, { timeout: 15000 }).catch(() => {});
