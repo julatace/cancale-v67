@@ -57,6 +57,8 @@ Julien est le propriétaire de VRM (https://vrm.center, dépôt **PUBLIC** `jula
 
 ### 0.2 Nouvelle demande de Julien (22 déc., à faire)
 
+> ✅ **Tranché par Julien le 22 déc. : « Un mois offert »**. La récompense du parrain est **un mois offert** (pas d'argent). La tuile de l'Administration devient donc **« Dû aux parrains » en mois** : mois gagnés par parrain (filleuls qui paient vraiment), mois déjà appliqués, mois restant dus, mois repris (remboursement), plafond annuel atteint ou non. Ajouter en face la **valeur en euros** de ces mois (au prix de l'offre du parrain), marquée « au moins » si une offre n'est pas connue. Aucun versement d'argent n'existe ; le mois s'applique seul à l'abonnement du parrain via Stripe (pas de mouvement d'argent par VRM).
+
 > « je veux dans les stat admin l'argent que je dois a mes parrains »
 
 Dans les statistiques de l'Administration (onglet admin, propriétaire seul), il faut une ligne ou une tuile **« Dû aux parrains »** :
@@ -221,7 +223,7 @@ Plus de « C'est à moi ». Une adresse de transfert par utilisateur, et c'est e
 ## 5. Questions ouvertes à Julien (lui poser une à une, avec boutons)
 
 1. ~~Prix~~ : réglé, 10 / 20 (§3).
-2. **Parrainage** : récompense en mois offerts ou en argent ? Combien ? (§0.2)
+2. ~~Parrainage~~ : réglé, un mois offert (§0.2).
 3. L'autre e-mail Vinted, « Commande mise à jour… Ton colis a été livré dans le Point Relais » (`api/_lib/achat-arrive-relais.js`, relié par la conversation), compte encore comme une arrivée. Même décision que pour « Ton colis a été livré » ?
 4. Le colis Vinted Go du 18 déc. n'a que l'e-mail « livré » comme preuve et compte encore dans « À retirer ». Le retirer demande une écriture SQL ponctuelle, **avec son accord**.
 5. **Messages Kops** : capter le texte complet, ou garder l'aperçu seul ? `audit-kops-capte` interdit aujourd'hui les corps de message ; ne pas l'affaiblir sans son « oui ».
@@ -295,7 +297,7 @@ Plus de « C'est à moi ». Une adresse de transfert par utilisateur, et c'est e
 
 1. Lire `CLAUDE.md`, puis ce fichier.
 2. Vérifier la production : `curl -s https://vrm.center/api/sante` et `extension-version.json`.
-3. Poser à Julien la question 2 du §5 (parrainage : mois offert ou argent). **Vérifier d'abord que l'Administration s'ouvre sur son compte principal** : il ne la voyait pas (conversation B, §2 du relevé vidéo).
+3. **Vérifier d'abord que l'Administration s'ouvre sur son compte principal** : il ne la voyait pas (conversation B, §2 du relevé vidéo).
 4. Bâtir le **train extension suivant** dans l'ordre des versions : les PR de B (#2390 5.754, #2394 5.750, #2395) puis les branches du §2.1. Une seule version, la plus haute.
 5. Bâtir le **train app suivant** : #2384, puis #2379 + #2348 après les 3 retouches, puis #2387, puis #2391 et #2393 si approuvées.
 6. Ajouter **« Dû aux parrains »** dans les statistiques de l'Administration (§0.2).

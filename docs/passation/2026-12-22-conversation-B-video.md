@@ -18,7 +18,7 @@ Les adresses e-mail visibles dans la vidéo ne sont volontairement pas recopiée
 | **E-mails d'alerte** | « ça me l'a envoyé au moins 4 ou 5 fois en mail, c'est débile ». **Aucun e-mail d'alerte** : l'alerte va dans l'Administration (bloc « Erreurs récentes »). |
 | **Administration** | « plutôt dans les 3 petits points pour moi » : un onglet Administration dans le menu des trois petits points (à côté d'Achats), visible seulement sur SON compte, et dans le menu de gauche à l'ordinateur. Elle sort des Paramètres. « Je veux toutes les statistiques possibles et imaginables… une idée très précise de tout ». |
 | **Offres par annonce** | « tu dois vraiment faire un paramétrage digne d'une extension parfaite… irréprochable et parfait » (détail au §3). |
-| **Parrainage** | « il faut vraiment que ce soit bien… si on arrive à faire un bon parrainage, ça pourrait ramener énormément de clients ». **B a construit « un mois offert » au parrain.** La demande de Julien dans la conversation A, « l'argent que je dois à mes parrains », reste **à trancher** avec lui. |
+| **Parrainage** | « il faut vraiment que ce soit bien… si on arrive à faire un bon parrainage, ça pourrait ramener énormément de clients ». **B a construit « un mois offert » au parrain.** La demande de Julien dans la conversation A, « l'argent que je dois à mes parrains », a été **tranchée le 22 déc. : « Un mois offert »** (pas d'argent). |
 | **Remise en vente auto** | Julien : « automatiquement republié lorsqu'il est vendu… des personnes font du dropshipping… sans numéro VRM, juste avec l'identifiant de l'annonce… toujours dans la DA de VRM, stylé, sobre et compréhensible ». |
 | **IA de Chrome** | « c'est bien d'utiliser l'IA gratuite de Google, c'est elle qui doit aussi faire toutes les catégories ». Chrome, Edge et Firefox : vérifier où elle marche. **Aucune clé** (`CLAUDE.md` §2.9). |
 | **Publication programmée** | « on attend que l'extension soit connectée, soit on publie à la main » ; il faut choisir le compte ; « à intervalle de 1 à 2 minutes, toutes les annonces publiées ». |
@@ -51,7 +51,7 @@ Les adresses e-mail visibles dans la vidéo ne sont volontairement pas recopiée
   - Les compteurs sont anonymes, et seulement chez ceux qui acceptent.
 - **Erreurs récentes** : les bugs que rencontrent les clients, sans leurs données personnelles.
 - **Question après une semaine** (« qu'est-ce qui t'aide le plus, qu'est-ce qui te gêne ? ») : les réponses arrivent dans l'Administration.
-- **NOUVEAU (conversation A, 22 déc.)** : **« Dû aux parrains »**. VRM ne déplace jamais d'argent ; les versements sont manuels.
+- **NOUVEAU (conversation A, 22 déc.)** : **« Dû aux parrains »** en mois offerts (gagnés, appliqués, restant dus, repris), avec leur valeur en euros. Pas d'argent versé.
 - Le temps passé et le classement des boutons restent vides tant que la **migration 062** n'est pas appliquée (accord de Julien, après explication simple).
 
 ---
