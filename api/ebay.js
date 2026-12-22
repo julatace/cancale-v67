@@ -36,7 +36,7 @@ import {creerApresVenteEbay,annulerCommandeRangee} from './_lib/ebay-apres-vente
 import { vendeurExige, baseCloisonnee } from './_lib/session.js';
 import { accesVendeur } from './_lib/abonnement.js';
 import { accesDeRequete, planServeur } from './_lib/offres-serveur.js';   // (21 déc., offres finales) le CRM : Tout VRM seul
-import { droitsDuPlan, plateformeDansOffre } from './_lib/plan-regle.js';
+import { droitsDuPlan, plateformeDansOffre, deuxPlateformesDansOffre } from './_lib/plan-regle.js';
 import { plateformeOuverte, estProprietaireInstallation, PHRASE_BIENTOT } from './_lib/plateformes-ouvertes.js';
 import { MAIN_MOTS, poserMotsRequete, motsCourants as MV } from './_lib/mots-vendeur.js';
 import { creerRechercheEbay } from './_lib/ebay-recherche.js';
@@ -2642,6 +2642,10 @@ async function handleApp(req, res) {
     // (22 déc., lancement Vinted seul) eBay n'est ouvert qu'au propriétaire de l'installation (api/_lib/plateformes-ouvertes.js).
     if (!plateformeOuverte({ proprietaire: estProprietaireInstallation({ uid: owner, acces: accPf }) }, 'ebay')) { res.status(403).json({ ok: false, reason: 'bientot', error: PHRASE_BIENTOT }); return; }
     if (!plateformeDansOffre(pPf.plan, 'ebay')) { res.status(403).json({ ok: false, reason: 'offre-plateforme', error: 'eBay est dans l’offre Tout VRM (20 €) : rien n’est parti. Change d’offre dans Paramètres → Abonnement.' }); return; }
+    // (22 déc. soir) Allumer un COMPTE SOURCE (ses articles Vinted mis sur eBay) ou confirmer son stock : l'offre qui contient
+    // Vinted ET eBay seulement. Éteindre reste toujours permis.
+    if (action === 'autoregler' && b && (b.stock != null || (b.reglages && b.reglages.vinted && b.reglages.vinted.sources && Object.values(b.reglages.vinted.sources).some((v) => v === true)))
+      && !deuxPlateformesDansOffre(pPf.plan, 'vinted', 'ebay')) { res.status(403).json({ ok: false, reason: 'offre-deux', error: 'Mettre tes articles Vinted sur eBay demande l’offre avec Vinted ET eBay : rien n’a changé. Change d’offre dans Paramètres → Abonnement.' }); return; }
   }
   // (18 déc., ebay-vendu-direct) LA VENTE eBAY VUE EN DIRECT, SERVIE À L'APP. Depuis la migration 058, la RLS cache au
   // navigateur toute ligne `ebay_tokens*` (jetons eBay) : l'app ne pouvait plus lire `ebay_tokens_vendu_direct` et recevait

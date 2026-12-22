@@ -24,6 +24,7 @@ import { reglagesCompte, avecReglages, BAISSE_PCT, BAISSE_JOURS, OFFRE_PCT, OFFR
   MAJORATION_PCT, MASSE_PCT, MASSE_MAX, majorationDe, avecMajoration, MAJORATION_CLE, ligneMasse, unAllume, VINTED_PCT } from './automatismes.js';
 import './automatismes.css';
 import MessageApresVente from './MessageApresVente.jsx';
+import SourcesEbay from './SourcesEbay.jsx';   // (22 déc. soir) les comptes sources : « Mettre ses articles sur eBay »
 import { aCompleterEbay } from './recapPublier.js';   // (11 déc., lot ebay-publier) « À compléter pour eBay · N »   // (9 déc., lot message-vente-source) le message après la vente (moteur du CRM)
 const PCT = '\u202f%';
 
@@ -42,6 +43,13 @@ function phraseJournal(e) {
   return trOu(k, v, tr('eauto.j.autre', v));
 }
 
+// Les pseudos de ses comptes Vinted (rangés par l'app), { uid: pseudo }.
+function nomsVinted(load) {
+  const o = {};
+  try { for (const a of (load ? load('vinted_accounts', []) : []) || []) if (a && a.vinted_user_id) o[String(a.vinted_user_id)] = String(a.login || a.name || ''); } catch (_) {}
+  return o;
+}
+
 export default function AutomatismesEbay({ compte = 'principal', headers, confirm, load, save, onBrouillons, onCompleter = null }) {
   const corpsCompte = compte && compte !== 'principal' ? { compte } : {};
   const [etat, setEtat] = useState(undefined);       // undefined en cours · { ko } pas su · la lecture
@@ -53,9 +61,11 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
   const [recap, setRecap] = useState(null);
   const [resultat, setResultat] = useState(null);
 
-  const lire = useCallback(async () => {
+  const [apercuUid, setApercuUid] = useState('');
+  const lire = useCallback(async (apercu) => {
     let r;
-    try { r = await appelerEbay('autolire', { ...corpsCompte, annonces: true }, headers); }
+    const ap = typeof apercu === 'string' ? apercu : '';
+    try { r = await appelerEbay('autolire', { ...corpsCompte, annonces: true, sources: true, ...(ap ? { apercu: ap } : {}) }, headers); }
     catch (e) { r = { ok: false, ko: { raison: e.reason || 'pas-su', erreur: e.message } }; }
     setEtat(r);
     if (r && r.ok) {
@@ -156,10 +166,16 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
           onClick={plOk ? null : () => { try { window.dispatchEvent(new Event('vrm:planchers-ebay')); } catch (_) {} setTimeout(lire, 4000); }} fin={plOk ? null : 'chevron'}/>
       </Groupe>
 
-      {/* (9 déc., E8) Chaque NOUVELLE annonce Vinted publiée aussi sur eBay : éteint par défaut, SA confirmation pour allumer. */}
-      {moteur('vinted', <>{seg('vinted', 'pct', VINTED_PCT, (v) => (v ? '+' + v + PCT : tr('eauto.vinted.meme')))}
+      {/* (22 déc. soir) LES COMPTES SOURCES : une rangée par compte Vinted, éteinte par défaut ; le stock sur SA confirmation. */}
+      <SourcesEbay compte={compte} R={R} headers={headers} confirm={confirm} dernier={etat.dernier}
+        sources={Array.isArray(etat.sourcesVinted) ? etat.sourcesVinted.map((x) => (apercuUid === x.uid || 'apercu' in x ? x : { ...x, apercu: undefined })) : (etat.sourcesVinted === null ? null : undefined)}
+        noms={nomsVinted(load)} onReglages={(r) => setReglages(reglagesCompte(r))} onRelire={(uid) => { setApercuUid(uid || ''); return lire(uid || ''); }}/>
+      {/* (9 déc., E8) Le prix et les frais de la publication automatique (le moteur s'allume par ses comptes sources). */}
+      <Groupe titre={tr('eauto.vinted.titre')} pied={tr('eauto.vinted.pied')} attrs={{ 'data-eauto-groupe': 'vinted', 'data-eauto-moteur': 'vinted', 'data-eauto-actif': R.vinted.actif ? '1' : '0' }}>
+        <div className="eauto-choix" data-eauto-reglages="vinted">{seg('vinted', 'pct', VINTED_PCT, (v) => (v ? '+' + v + PCT : tr('eauto.vinted.meme')))}
         <Segmente libelle={tr('eauto.relance.frais')} valeur={R.vinted.gratuitSeul ? 'gratuit' : 'tout'} onChange={(v) => regler('vinted', { gratuitSeul: v === 'gratuit' })}
-          options={[{ cle: 'gratuit', libelle: tr('eauto.relance.gratuit'), attrs: { 'data-eauto-choix': 'gratuit' } }, { cle: 'tout', libelle: tr('eauto.relance.tout'), attrs: { 'data-eauto-choix': 'tout' } }]}/></>)}
+          options={[{ cle: 'gratuit', libelle: tr('eauto.relance.gratuit'), attrs: { 'data-eauto-choix': 'gratuit' } }, { cle: 'tout', libelle: tr('eauto.relance.tout'), attrs: { 'data-eauto-choix': 'tout' } }]}/></div>
+      </Groupe>
       {/* (11 déc., lot ebay-publier) Ce que le moteur n'a PAS publié faute d'un geste de LUI : chacun avec sa raison ; le
           toucher ouvre « Vendre sur eBay » sur CET article (par son identifiant Vinted). Rien n'est parti à moitié. */}
       {(() => { const l = aCompleterEbay(etat.journal); return l.length ? (

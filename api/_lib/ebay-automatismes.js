@@ -46,13 +46,13 @@ import { exclusDuSite, cleAcheteur } from './ebay-crm-regle.js';   // (28 nov., 
 import { marcheDuCompte, lienAnnonce } from './ebay-marches.js';
 import { regleBaisseDe, baisseDue } from '../../src/reglesAuto.js';
 import { palierSuivant } from '../../src/negociationPaliers.js';
-import { seuilMiniEbay, jugerSeuil, seuilsARetirer } from '../../src/ebay/automatismes.js';   // (4 déc., F1) E7 : le seuil natif = SON prix mini
+import { seuilMiniEbay, jugerSeuil, seuilsARetirer, sourcesAllumees } from '../../src/ebay/automatismes.js';   // (4 déc., F1) E7 : le seuil natif = SON prix mini
 import { reglagesCompte, avecReglages, allumes, unAllume, regleBaissePour, reglagesPaliersPour, planchersDit, plancherEbay, presente, majorationDe,
   ligneMasse, MASSE_MAX, JOURNAL_MAX, PLANCHERS_CLE, MAJORATION_CLE } from '../../src/ebay/automatismes.js';
 import { ordreDuJour, creneauPassage } from './cron-lots.js';
 import { etapeVintedVersEbay, lectureVinted } from './ebay-vinted-auto.js';
 import { lireExpeditions } from '../../src/ebay/livraisonEbay.js';   // (11 déc.) ses règles d'expédition, lues   // (9 déc., lot vinted-vers-ebay) E8
-import { vveNormal } from '../../src/ebay/vintedVersEbay.js';
+import { vveNormal, apercuStockVve, cleNumVve } from '../../src/ebay/vintedVersEbay.js';
 import { randomUUID } from 'node:crypto';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { avecAppelsEbay, bilanAppels } from './ebay-appels.js';   // (22 déc., ebay-poli) le passage du cron aussi : délai ET appels comptés par vendeur (ebay-appels.js)
@@ -793,7 +793,28 @@ export function creerAutomatismesEbay(d) {
           return { itemId: a.itemId, titre: a.titre, prixC: centimes(a.prix), devise: a.devise || '', num, plancherC: pl ? pl.c : null, observateurs: a.observateurs, photo: a.photo, debut: a.debut, url: lienAnnonce(d.marche(), a.itemId) }; });
       }
     }
-    return { status: 200, body: { ok: true, ...vue(e, ref), planchers: { etat: pd || 'ok', at: lv.planchers && Number(lv.planchers.at) ? Number(lv.planchers.at) : null, n: lv.planchers && obj(lv.planchers.parNum) ? Object.keys(lv.planchers.parNum).length : 0 }, majoration: maj, enEuros, annonces, raisonAnnonces } };
+    // (22 déc. soir) LES COMPTES SOURCES : la liste de ses comptes Vinted (uid, pseudo, lu) et, sur demande, l'APERÇU du stock
+    // d'un compte (« Mettre aussi les N articles déjà en ligne ? » : prêts / à compléter / déjà sur eBay). Lecture seule.
+    let sourcesVinted = null;
+    if (b.sources === true && typeof d.lireProjection === 'function') {
+      const lu = await lectureVinted((ch) => d.lireProjection(ctx.owner, ch), Date.now()).catch(() => undefined);
+      if (lu) {
+        const caches = new Set(lu.masques);
+        const parNum = new Map();
+        for (const { uid, res } of lu.comptes) { if (caches.has(String(uid)) || !res) continue; for (const it of [...(res.enLigne || []), ...(res.aConfirmer || [])]) { const n = cleNumVve(lu.fiches[String(it && it.id)] && lu.fiches[String(it.id)].numero); if (n) parNum.set(n, (parNum.get(n) || 0) + 1); } }
+        let pres = null;
+        const uidApercu = b.apercu != null ? String(b.apercu) : '';
+        if (uidApercu && typeof d.lireComptes === 'function' && typeof d.comptesActifs === 'function') {
+          const reg = await d.lireComptes(ctx.owner);
+          pres = reg === undefined ? undefined : await presenceEbay({ comptes: d.comptesActifs(reg), jetonDe: (c) => d.accessToken(ctx.owner, (c && c.suffixe) || ''), fetcher: d.fetcher, mk: lv.mk });
+        }
+        const vves = Object.values(e.comptes).map((x) => x && x.vve);
+        sourcesVinted = lu.comptes.filter((c) => !caches.has(String(c.uid))).map(({ uid, res }) => ({ uid: String(uid), enLigne: res && Array.isArray(res.enLigne) ? res.enLigne.length : null, lu: res && Number(res.lu) ? Number(res.lu) : null,
+          ...(uidApercu === String(uid) ? { apercu: pres instanceof Set ? apercuStockVve({ res, fiches: lu.fiches, presEbay: pres, vves, parNum }) : null } : {}),
+          ailleurs: Object.entries(e.comptes).filter(([r2, c2]) => r2 !== ref && c2 && reglagesCompte(c2.reglages).vinted.sources[String(uid)]).map(([r2]) => r2)[0] || null }));
+      }
+    }
+    return { status: 200, body: { ok: true, ...vue(e, ref), ...(b.sources === true ? { sourcesVinted } : {}), planchers: { etat: pd || 'ok', at: lv.planchers && Number(lv.planchers.at) ? Number(lv.planchers.at) : null, n: lv.planchers && obj(lv.planchers.parNum) ? Object.keys(lv.planchers.parNum).length : 0 }, majoration: maj, enEuros, annonces, raisonAnnonces } };
   }
 
   // RÉGLER : SON geste. Allumer un moteur exige `confirme: true` (vérifié ICI, pas seulement à l'écran).
@@ -810,7 +831,38 @@ export function creerAutomatismesEbay(d) {
     // et la photographie des annonces déjà là est refaite au prochain passage. Ce qui a déjà été tenté reste noté.
     const allumeVinted = neufs.includes('vinted');
     if (allumeVinted) apres.vinted = { ...apres.vinted, depuis: Date.now() };
-    const w = await d.modifierDonnee(ID_AUTO, ctx.owner, surCompte(ref, (c, j) => { c.reglages = apres; if (allumeVinted) c.vve = { ...vveNormal(c.vve), base: null }; j({ at: Date.now(), moteur: 'reglage', etat: 'fait', allumes: neufs, eteints: allumes(apres, avant) }); }));
+    // (22 déc. soir) LES COMPTES SOURCES. Allumer un compte = SA confirmation ; son heure est posée ICI (seules ses annonces
+    // mises en ligne après sont « nouvelles ») et il est re-photographié au prochain passage. Un compte Vinted ne publie que
+    // vers UN compte eBay : allumé ici, il est éteint sur ses autres comptes eBay (même écriture).
+    // `b.stock` (un uid) : « Mettre aussi ses articles déjà en ligne » — SA confirmation, sur un compte ALLUMÉ seulement.
+    const tN = Date.now();
+    const srcNeufs = sourcesAllumees(avant, apres);
+    if (srcNeufs.length && b.confirme !== true) return refus(400, 'confirmation', 'Confirme pour mettre les articles de ce compte sur eBay — rien n\'a changé.', { sources: srcNeufs });
+    const stockUid = b.stock != null ? String(b.stock) : '';
+    if (stockUid && (!/^\d{1,15}$/.test(stockUid) || !apres.vinted.sources[stockUid])) return refus(400, 'stock', 'Allume d\'abord ce compte — rien n\'a changé.');
+    if (stockUid && b.confirme !== true) return refus(400, 'confirmation', 'Confirme pour mettre aussi les articles déjà en ligne — rien n\'a été envoyé.');
+    const sd = { ...apres.vinted.sourcesDepuis }; for (const u of srcNeufs) sd[u] = tN;
+    const st = { ...apres.vinted.stock }; for (const u of Object.keys(st)) if (!apres.vinted.sources[u]) delete st[u];
+    if (stockUid) st[stockUid] = tN;
+    apres.vinted = { ...apres.vinted, sourcesDepuis: sd, stock: st };
+    if (Object.keys(apres.vinted.sources).length && !apres.vinted.actif) { apres.vinted.actif = true; if (!apres.vinted.depuis) apres.vinted.depuis = tN; }
+    if (!Object.keys(apres.vinted.sources).length && avant.vinted && Object.keys((avant.vinted.sources) || {}).length) apres.vinted.actif = false;
+    const w = await d.modifierDonnee(ID_AUTO, ctx.owner, (doc) => {
+      const x = surCompte(ref, (c, j) => {
+        c.reglages = apres;
+        if (allumeVinted) c.vve = { ...vveNormal(c.vve), base: null };
+        else if (srcNeufs.length) { const v = vveNormal(c.vve); if (v.base) c.vve = { ...v, base: { ...v.base, uids: v.base.uids.filter((u) => !srcNeufs.includes(u)) } }; }
+        j({ at: tN, moteur: 'reglage', etat: 'fait', allumes: neufs, eteints: allumes(apres, avant), ...(srcNeufs.length ? { sources: srcNeufs } : {}), ...(stockUid ? { stock: stockUid } : {}) });
+      })(doc);
+      if (!x || !srcNeufs.length) return x;
+      for (const [r2, c2] of Object.entries(x.comptes || {})) {
+        if (r2 === ref || !c2 || !c2.reglages) continue;
+        const r = reglagesCompte(c2.reglages), so = { ...r.vinted.sources };
+        let ch = false; for (const u of srcNeufs) if (so[u]) { delete so[u]; ch = true; }
+        if (ch) x.comptes[r2] = { ...c2, reglages: { ...r, vinted: { ...r.vinted, sources: so, actif: Object.keys(so).length ? r.vinted.actif : false } } };
+      }
+      return x;
+    });
     if (w !== true) return refus(503, 'note', 'Je n\'ai pas pu ranger ce réglage — rien n\'a changé. Réessaie dans un moment.');
     return { status: 200, body: { ok: true, reglages: apres, allumes: neufs } };
   }

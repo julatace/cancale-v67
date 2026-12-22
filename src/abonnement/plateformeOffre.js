@@ -22,3 +22,13 @@ export function fonctionFermeeIci(cle, abo = undefined) {
   const d = droitsDuPlan(plan) || {};
   return d[cle] === false;
 }
+// (22 déc. soir) « Mettre les articles d'un compte Vinted sur eBay » : l'offre avec Vinted ET eBay (`deuxPlateformesDansOffre`).
+// Même règle d'écran : fermé quand l'offre LUE ne les a pas toutes les deux ; « pas su » et le propriétaire, jamais.
+import { deuxPlateformesDansOffre } from '../../api/_lib/plan-regle.js';
+export function sourcesFermeesIci(abo = undefined) {
+  const a = abo === undefined ? (() => { try { return abonnementPublie(); } catch (_) { return null; } })() : abo;
+  if (!a || typeof a !== 'object' || a.ok === false || a.proprietaire === true) return false;
+  const plan = typeof a.plan === 'string' && a.plan ? a.plan : null;
+  if (plan == null) return false;
+  return deuxPlateformesDansOffre(plan, 'vinted', 'ebay') === false;
+}

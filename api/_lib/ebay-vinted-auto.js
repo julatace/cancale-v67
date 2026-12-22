@@ -174,7 +174,10 @@ export async function etapeVintedVersEbay(k, h) {
   const lu = await k.lireVinted();
   if (!lu) { await saute('vinted', '', '', 'annonces-pas-sues'); return; }
   const vve = (k.etat && k.etat.vve) || null;
-  const ch = choisirVve({ comptes: lu.comptes, fiches: lu.fiches, masques: lu.masques, depuis: R.vinted.depuis, vve, vves: k.vvesAutres || [], maintenant: t });
+  // (22 déc. soir) LES COMPTES SOURCES : seuls ceux qu'il a allumés ; aucun ⇒ rien (jamais « tous » côté serveur).
+  const ch = choisirVve({ comptes: lu.comptes, fiches: lu.fiches, masques: lu.masques, depuis: R.vinted.depuis, vve, vves: k.vvesAutres || [], maintenant: t,
+    sources: new Set(Object.keys(R.vinted.sources || {})), sourcesDepuis: R.vinted.sourcesDepuis || {}, stock: R.vinted.stock || {} });
+  if (h.bilan && ch.resteStock) h.bilan.stockAttente = ch.resteStock;
   if (ch.pasSu) { await saute('vinted', '', '', ch.pasSu); return; }
   if (ch.base && !(await noter((c) => { c.vve = { ...(c.vve || {}), base: ch.base }; }))) return;
   for (const s of ch.sautes) await saute('vinted', s.id, s.num, s.raison);
@@ -207,6 +210,7 @@ export async function etapeVintedVersEbay(k, h) {
   for (const cand of ch.candidats) {
     if (reste <= 0 || !peut('vinted')) break;
     const { id, num, item } = cand;
+    if (h.bilan && cand.stock) h.bilan.stockAttente = Math.max(0, (h.bilan.stockAttente || 0) - 1);
     if (presEbay.has(num)) {
       // Déjà sur eBay (SKU VRM-{n°}) : laissée telle quelle, et jamais publiée seule ensuite.
       if (!(await noter((c, j) => { c.vve = { ...(c.vve || {}), faits: { ...((c.vve && c.vve.faits) || {}), [id]: { num, etat: 'deja', at: t } } }; j({ at: t, moteur: 'vinted', vinted: id, num, etat: 'saute', raison: 'deja-sur-ebay' }); }))) return;

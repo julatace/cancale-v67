@@ -184,7 +184,8 @@ const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
   const adds = () => appels.filter((a) => a.appel === 'AddFixedPriceItem');
   const route = A.creerAutomatismesEbay({ lireDonnee, modifierDonnee, lireReglageVendeur, lireProjection, accessToken: async () => ({ ok: true, token: 'at-banc' }), lireComptes: async () => [COMPTE], comptesActifs: (r) => r, fetcher, marche: () => ({ siteId: '71', marketplace: 'EBAY_FR', devise: 'EUR', pays: 'FR', lieu: 'France', langue: 'fr-FR' }) });
   const ctx = { owner: OWNER, compte: COMPTE };
-  const allumer = async (plus = {}) => route.regler({ reglages: { vinted: { actif: true, depuis: 1, ...plus } }, confirme: true }, ctx);
+  // (22 déc. soir) Allumer = allumer le moteur ET le compte source « 700 » (un compte éteint n'envoie jamais rien).
+  const allumer = async (plus = {}) => route.regler({ reglages: { vinted: { actif: true, depuis: 1, sources: { 700: true }, ...plus } }, confirme: true }, ctx);
 
   // ── B. ÉTEINT, CONFIRMATION, PHOTOGRAPHIE ────────────────────────────────
   await essaie('B', async () => {

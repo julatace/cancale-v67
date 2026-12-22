@@ -166,9 +166,19 @@ export function dateCreation(it) {
 //   masques : les comptes Vinted qu'il a retirés (`vinted_accounts_hidden`) — jamais lus pour publier ;
 //   depuis  : l'heure de l'allumage (posée par le serveur) ; vve : le bloc de CE compte eBay ; vves : ceux de tous.
 // Rend { pasSu, base (la photographie à ranger, ou null), candidats: [{ id, uid, num, item }], sautes: [{ id, num, raison }] }.
-export function choisirVve({ comptes, fiches, masques = [], depuis, vve, vves = [], maintenant = Date.now() } = {}) {
-  const out = { pasSu: null, base: null, candidats: [], sautes: [] };
+// (22 déc. soir, Julien : « tous les articles de ce compte-là … et pas les autres ») LES COMPTES SOURCES :
+//   sources       : un Set des comptes Vinted ALLUMÉS (`reglagesCompte().vinted.sources`) ; le serveur le passe TOUJOURS ;
+//                   vide ⇒ rien (`aucune-source`). `undefined` (bancs d'avant) = tous les comptes, comme avant.
+//   sourcesDepuis : { uid: heure où il l'a allumé } — une annonce créée avant n'est pas « nouvelle » pour ce compte ;
+//   stock         : { uid: heure de SA confirmation } — ses annonces DÉJÀ en ligne entrent aussi, APRÈS les nouvelles
+//                   (`stock: true` sur le candidat) ; sans confirmation, jamais.
+export function choisirVve({ comptes, fiches, masques = [], depuis, vve, vves = [], maintenant = Date.now(), sources = undefined, sourcesDepuis = {}, stock = {} } = {}) {
+  const out = { pasSu: null, base: null, candidats: [], sautes: [], resteStock: 0 };
   if (!Number.isFinite(Number(depuis)) || Number(depuis) <= 0) { out.pasSu = 'pas-allume'; return out; }
+  if (sources !== undefined && !(sources instanceof Set && sources.size > 0)) { out.pasSu = 'aucune-source'; return out; }
+  const estSource = (u) => sources === undefined || sources.has(String(u));
+  const SD = obj(sourcesDepuis) || {}, ST = obj(stock) || {};
+  const stockCands = [];
   if (!Array.isArray(comptes)) { out.pasSu = 'annonces-pas-sues'; return out; }
   if (fiches === undefined || (fiches !== null && !obj(fiches))) { out.pasSu = 'fiches-pas-sues'; return out; }
   const F = obj(fiches) || {};
@@ -188,7 +198,7 @@ export function choisirVve({ comptes, fiches, masques = [], depuis, vve, vves = 
   }
   for (const { uid, res } of comptes) {
     const u = String(uid);
-    if (!ID_VINTED.test(u) || caches.has(u) || !res) continue;
+    if (!ID_VINTED.test(u) || caches.has(u) || !res || !estSource(u)) continue;   // un compte éteint n'envoie JAMAIS rien
     const tous = [...arr(res.enLigne), ...arr(res.aConfirmer), ...arr(res.fermees), ...arr(res.absentes), ...arr(res.supprimees)];
     if (!uidsBase.has(u)) {
       // Un compte vu pour la PREMIÈRE fois : photographié, rien ne part (ses annonces d'avant ne sont pas « nouvelles »).
@@ -197,12 +207,21 @@ export function choisirVve({ comptes, fiches, masques = [], depuis, vve, vves = 
       baseChange = true;
       continue;
     }
+    const depuisU = Math.max(Number(depuis), Number(SD[u]) || 0);
+    const stockOk = Number(ST[u]) > 0;
     for (const it of arr(res.enLigne)) {
       const id = String((it && it.id) == null ? '' : it.id);
-      if (!ID_VINTED.test(id) || idsBase.has(id)) continue;
+      if (!ID_VINTED.test(id)) continue;
       const cree = dateCreation(it);
-      if (cree != null && cree < Number(depuis) - MARGE_DATE_MS) continue;   // créée avant l'allumage : pas nouvelle
+      const ancienne = idsBase.has(id) || (cree != null && cree < depuisU - MARGE_DATE_MS);   // déjà là avant l'allumage
+      if (ancienne && !stockOk) continue;                                    // le stock n'entre que sur SA confirmation
       const num = cleNumVve(F[id] && F[id].numero);
+      if (ancienne) {
+        if (!num || !NUM_OK.test(num) || (parNum.get(num) || 0) > 1 || it.is_hidden === true) continue;   // dit dans l'aperçu
+        if (dejaTente([V, ...arr(vves)], id, num)) continue;
+        stockCands.push({ id, uid: u, num, item: it, stock: true });
+        continue;
+      }
       if (!num || !NUM_OK.test(num)) { out.sautes.push({ id, num: '', raison: 'sans-numero' }); continue; }
       if ((parNum.get(num) || 0) > 1) { out.sautes.push({ id, num, raison: 'numero-double' }); continue; }
       if (dejaTente([V, ...arr(vves)], id, num)) continue;                // jamais deux (identité ou N°)
@@ -210,7 +229,31 @@ export function choisirVve({ comptes, fiches, masques = [], depuis, vve, vves = 
     }
   }
   if (baseChange) out.base = { at: base.at, uids: [...uidsBase], ids: [...idsBase].slice(-VVE_MEMOIRE_MAX) };
+  out.candidats.push(...stockCands);       // les nouvelles d'abord, puis le stock confirmé (par lots, le reste repris ensuite)
+  out.resteStock = stockCands.length;
   return out;
+}
+
+// (22 déc. soir) L'APERÇU « Mettre aussi les N articles déjà en ligne ? » d'UN compte source, avant SA confirmation (pur).
+// `res` : la lecture de ce compte (`enLigneDuCompte`) ; `fiches` : les N° ; `presEbay` : les N° déjà sur eBay (Set) ;
+// `vves` : les blocs de TOUS ses comptes eBay ; `parNum` : Map N° → nombre d'annonces présentes (tous comptes).
+// Rend { total, prets, aCompleter, deja } — `aCompleter` : sans N°, N° double ou sans photo (la catégorie et les
+// caractéristiques peuvent encore être demandées au moment de l'envoi, une question chacune) ; `null` si pas su.
+export function apercuStockVve({ res, fiches, presEbay, vves = [], parNum = null } = {}) {
+  if (!res || !obj(fiches) && fiches !== null || !(presEbay instanceof Set)) return null;
+  const F = obj(fiches) || {};
+  const o = { total: 0, prets: 0, aCompleter: 0, deja: 0 };
+  for (const it of arr(res.enLigne)) {
+    const id = String((it && it.id) == null ? '' : it.id);
+    if (!ID_VINTED.test(id) || it.is_hidden === true) continue;
+    o.total++;
+    const num = cleNumVve(F[id] && F[id].numero);
+    if (num && (presEbay.has(num) || dejaTente(vves, id, num))) { o.deja++; continue; }
+    const photo = it.photo || (Array.isArray(it.photos) && it.photos[0]);
+    if (!num || !NUM_OK.test(num) || (parNum instanceof Map && (parNum.get(num) || 0) > 1) || !photo) { o.aCompleter++; continue; }
+    o.prets++;
+  }
+  return o;
 }
 
 // LE PRIX D'UN CANDIDAT. `planchers` : `vrm_planchers_ebay` publié par l'app. Rend { ok, prixC, vintedC, plancherC } ou

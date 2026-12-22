@@ -57,7 +57,11 @@ export const DEFAUT = Object.freeze({
   seuil: Object.freeze({ actif: false }),
   // `depuis` : l'heure de l'allumage, posée par le SERVEUR seulement (jamais lue d'un navigateur) ; seules les annonces
   // Vinted mises en ligne après comptent.
-  vinted: Object.freeze({ actif: false, pct: 0, gratuitSeul: true, depuis: null }),
+  // (22 déc. soir, Julien : « tous les articles de ce compte-là, particulièrement Vinted, tu les mets tous sur eBay, et pas les
+  // autres ») `sources` : LES COMPTES SOURCES, { [uidVinted]: true } — TOUS ÉTEINTS par défaut ; un compte absent n'envoie
+  // jamais rien. `sourcesDepuis` / `stock` : posés par le SERVEUR seulement (l'heure où il a allumé ce compte ; l'heure où il
+  // a CONFIRMÉ « mettre aussi les articles déjà en ligne »).
+  vinted: Object.freeze({ actif: false, pct: 0, gratuitSeul: true, depuis: null, sources: Object.freeze({}), sourcesDepuis: Object.freeze({}), stock: Object.freeze({}) }),
   ia: Object.freeze({ actif: false, profil: 'cordial' }),
 });
 
@@ -75,7 +79,8 @@ export function reglagesCompte(brut) {
     relance: { actif: re.actif === true, parJour: dans(RELANCE_PAR_JOUR, re.parJour, DEFAUT.relance.parJour), gratuitSeul: re.gratuitSeul !== false },
     seuil: { actif: se.actif === true },
     vinted: { actif: vi.actif === true, pct: dans(VINTED_PCT, vi.pct, DEFAUT.vinted.pct), gratuitSeul: vi.gratuitSeul !== false,
-      depuis: vi.actif === true && Number.isFinite(Number(vi.depuis)) && Number(vi.depuis) > 0 ? Number(vi.depuis) : null },
+      depuis: vi.actif === true && Number.isFinite(Number(vi.depuis)) && Number(vi.depuis) > 0 ? Number(vi.depuis) : null,
+      sources: sourcesPropres(vi.sources), sourcesDepuis: heuresPropres(vi.sourcesDepuis, vi.sources), stock: heuresPropres(vi.stock, vi.sources) },
     ia: { actif: ia.actif === true, profil: IA_PROFILS.includes(ia.profil) ? ia.profil : DEFAUT.ia.profil },
   };
 }
@@ -88,8 +93,26 @@ export function avecReglages(avant, maj) {
   // (9 déc.) L'heure de l'allumage ne vient JAMAIS de son geste (ni du navigateur) : celle d'avant, que le serveur
   // remplace quand il allume (`regler`, api/_lib/ebay-automatismes.js).
   out.vinted.depuis = r.vinted.depuis;
+  // (22 déc. soir) Les heures d'allumage d'un compte source et la confirmation du stock ne viennent JAMAIS du navigateur.
+  out.vinted.sourcesDepuis = r.vinted.sourcesDepuis;
+  out.vinted.stock = r.vinted.stock;
+  if (obj(m.vinted) && obj(m.vinted.sources)) out.vinted.sources = { ...r.vinted.sources, ...m.vinted.sources };
   return reglagesCompte(out);
 }
+// ── (22 déc. soir) LES COMPTES SOURCES ──
+const UID_SOURCE = /^\d{1,15}$/;
+export function sourcesPropres(v) {
+  const o = {};
+  for (const [u, on] of Object.entries(obj(v) || {})) if (UID_SOURCE.test(u) && on === true) o[u] = true;
+  return o;
+}
+function heuresPropres(v, sources) {
+  const s = sourcesPropres(sources), o = {};
+  for (const [u, t] of Object.entries(obj(v) || {})) if (s[u] && Number.isFinite(Number(t)) && Number(t) > 0) o[u] = Number(t);
+  return o;
+}
+// Les comptes sources que SON geste ALLUME (le serveur exige sa confirmation et pose leur heure).
+export const sourcesAllumees = (avant, apres) => Object.keys(reglagesCompte(apres).vinted.sources).filter((u) => !reglagesCompte(avant).vinted.sources[u]);
 // Un moteur que SON geste ALLUME (éteint ⇒ allumé) : le serveur exige sa confirmation.
 export const allumes = (avant, apres) => MOTEURS.filter((k) => !reglagesCompte(avant)[k].actif && reglagesCompte(apres)[k].actif);
 export const unAllume = (r) => MOTEURS.some((k) => reglagesCompte(r)[k].actif);
