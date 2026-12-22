@@ -22,7 +22,8 @@ const J = require('./_comme-julien.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const LARGEURS = String(process.env.LARGEURS || '390,1512').split(',').map(Number).filter(Boolean);
 const THEMES = String(process.env.THEMES || 'sombre,clair').split(',').filter(Boolean);
-const ECRANS = [['achats', ['achats', 'retraits']], ['paires', ['annonces']], ['ventes', ['ventes', 'expedier']]];
+// [onglet, genres, rangées de la liste (attendues avant le geste « en direct » : la liste est chargée, pas un squelette)]
+const ECRANS = [['achats', ['achats', 'retraits'], '[data-av-tuile], .n-rp-colis'], ['paires', ['annonces'], '.n-ad-titre, .n-ar-titre'], ['ventes', ['ventes', 'expedier'], '[data-vn-rang], .n-rangee']];
 const URL = () => `http://localhost:${P.PORT}`;
 let ko = 0;
 const dire = (ok, l) => { if (!ok) ko++; console.log(`${ok ? '✅' : '❌'} ${l}`); };
@@ -92,7 +93,7 @@ function juger(v, arr, { reduit = false, attendu = true } = {}) {
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   try {
-    for (const W of LARGEURS) for (const theme of THEMES) for (const [tab, genres] of ECRANS) {
+    for (const W of LARGEURS) for (const theme of THEMES) for (const [tab, genres, rangees] of ECRANS) {
       const v = `${W} ${theme} · ${tab}`;
       // ── à l'ouverture ──
       {
@@ -115,7 +116,8 @@ function juger(v, arr, { reduit = false, attendu = true } = {}) {
         const vv = `${v}${reduit ? ' · réduit' : ''} · direct`;
         const o = await ouvrirSur(nav, W, theme, baseAvec(registre(Date.now() + 3600e3)), tab, reduit);
         await P.pret(o.pg);
-        await o.pg.waitForTimeout(800);
+        await o.pg.waitForSelector(rangees, { timeout: 30000 }).catch(() => {});
+        await o.pg.waitForTimeout(1500);
         const avant = await journal(o);
         dire(avant.length === 0, `${vv} · rien n'arrive avant que le registre change (${avant.length})`);
         await o.pg.evaluate((r) => {
