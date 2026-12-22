@@ -1,12 +1,5 @@
 // (22 déc., ia-reponses-22dec) Répondre aux acheteurs : essai, profils, négociation, IA de Chrome, ce que l'IA a appris.
 export default {
-  "ac.a.repondreAcheteurs.t": "Käufern antworten",
-  "ac.a.repondreAcheteurs.court": "Die KI antwortet passend zum Artikel",
-  "ac.a.repondreAcheteurs.fait": "Eine Käufernachricht? Eine passende Antwort, nichts erfunden.",
-  "ac.a.repondreAcheteurs.pq": "Die Chrome-KI schreibt nach dem Artikel (Titel, Größe, Zustand, Beschreibung) und der Person (Nachricht, Sprache). Die Regel entscheidet: ein Preis läuft über ein Vinted-Angebot, nie unter deiner Untergrenze, in Stufen; Streit, Rückgabe, Bündel oder aggressive Nachricht bleiben bei dir. Jeder Text wird gefiltert (kein Link, keine Nummer, keine Zahlung außerhalb von Vinted, keine versprochene Frist). Vinted kann Konten einschränken, die zu viele automatische Nachrichten senden: erst der Test, die Limits und die zufällige Pause, Stopp bei der ersten Prüfung.",
-  "ac.a.repondreAcheteurs.g1": "Erst Test: nichts wird gesendet",
-  "ac.a.repondreAcheteurs.g2": "Nie unter deiner Untergrenze",
-  "ac.a.repondreAcheteurs.g3": "Streit, Rückgabe, Bündel: bei dir",
   "rac.mode": "Modus",
   "rac.mode.essai": "Test",
   "rac.mode.reel": "Echt",

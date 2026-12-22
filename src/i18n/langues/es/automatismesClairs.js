@@ -332,4 +332,12 @@ export default {
   "acr.bord.aucune": "Ninguna venta sin etiqueta",
   "acr.bord.avant": "enviar antes de {jour}",
   "acr.pq.bord": "«Lo que se enviará»: las ventas de Vinted de esta cuenta por enviar cuya etiqueta VRM aún no ha recibido. La extensión, abierta en Vinted, la genera en cuanto lee la venta, una vez por venta.",
+  // (22 déc., ia-reponses-22dec) répondre aux acheteurs
+  "ac.a.repondreAcheteurs.t": "Responder a los compradores",
+  "ac.a.repondreAcheteurs.court": "La IA responde según el artículo",
+  "ac.a.repondreAcheteurs.fait": "¿Un mensaje? Una respuesta adaptada, sin inventar nada.",
+  "ac.a.repondreAcheteurs.pq": "La IA de Chrome escribe según el artículo (título, talla, estado, descripción) y la persona (su mensaje, su idioma). La regla decide: un precio pasa por una oferta de Vinted, nunca bajo tu mínimo, por tramos; una disputa, una devolución, un lote o un mensaje agresivo queda para ti. Cada texto se filtra (sin enlace, número, pago fuera de Vinted, plazo prometido). Vinted puede restringir cuentas que envían demasiados mensajes automáticos: primero la prueba, los límites y la pausa al azar, parada en la primera verificación.",
+  "ac.a.repondreAcheteurs.g1": "Prueba primero: no sale nada",
+  "ac.a.repondreAcheteurs.g2": "Nunca bajo tu mínimo",
+  "ac.a.repondreAcheteurs.g3": "Disputa, devolución, lote: para ti",
 };
