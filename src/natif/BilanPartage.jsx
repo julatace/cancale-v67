@@ -8,7 +8,7 @@
 import React from 'react';
 import { tr, date as dateLoc } from '../i18n/index.js';
 import { montant } from '../format.js';
-import { Feuille, Groupe, Rangee, Interrupteur, Segmente, Actions, Pourquoi } from './index.js';
+import { Feuille, Groupe, Rangee, Segmente, Actions, Pourquoi } from './index.js';
 import { IconeV3 } from './v3.jsx';
 import { bilanMois, lignesImage, phraseBilan } from '../bilanMoisPartage.js';
 import { lireEnvoisFavoris, lireJournalGestes } from '../statsVendeurLecture.js';
@@ -103,7 +103,7 @@ export function BilanPartage({ ouverte, onFermer, tous, outils = {}, maintenant:
         ))}
       </Groupe>
       <Groupe>
-        <Rangee titre={tr('bilanPartage.montants')} interrupteur={<Interrupteur actif={montants} onChange={poserMontants} libelle={tr('bilanPartage.montants')} attrs={{ 'data-bilan-montants-inter': '' }}/>}/>
+        <Rangee titre={tr('bilanPartage.montants')} interrupteur={{ actif: montants, onChange: poserMontants, libelle: tr('bilanPartage.montants'), attrs: { 'data-bilan-montants-inter': '' } }}/>
       </Groupe>
       {phrase ? <p className="n-bilan-phrase" data-bilan-phrase="">{phrase}</p> : null}
       <Actions elements={[

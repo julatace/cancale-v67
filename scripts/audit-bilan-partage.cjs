@@ -126,7 +126,7 @@ else if (MUT) { console.log('❌ mutation inconnue : ' + MUT); process.exit(2); 
   const F = lire('src/natif/BilanPartage.jsx'), SV = lire('src/natif/ecrans/StatsVendeur.jsx');
   dit(/<BilanPartage\b/.test(SV) && /data-svd-partager/.test(SV), 'Mes chiffres monte la feuille et son bouton « Partager mon mois »');
   dit(/lignesImage\(/.test(F) && /dessinerBilan\(cv, L\)/.test(F), 'l’image est dessinée depuis `lignesImage` seulement');
-  dit(!/acheteur|[\w)\]]\.titre\b|numero/.test(F.replace(/\/\/[^\n]*/g, '').replace(/\bL\.titre\b/g, '')), 'la feuille ne lit ni acheteur, ni titre, ni N°');
+  dit(!/acheteur|[\w)\]]\.titre\b|numero/.test(F.replace(/\/\/[^\n]*/g, '').replace(/\bL\.titre\b/g, '').replace(/'bilanPartage\.[\w.]+'/g, '')), 'la feuille ne lit ni acheteur, ni titre, ni N°');
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) {}
   fin();
 })().catch((e) => { dit(false, 'exécution', e && e.stack); fin(); });

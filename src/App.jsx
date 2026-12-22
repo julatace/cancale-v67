@@ -826,7 +826,9 @@ const LigneFraicheurParesseuse = lazySur(() => import('./LigneFraicheur.jsx'));
 // (11 nov., ext. 5.357) « Vinted a changé sa page des ventes : VRM ne la lit plus, on corrige » — une fois, sur Ma journée.
 const AlerteFormeVinted = lazySur(() => import('./AlerteFormeVinted.jsx'));
 import RappelSiParti from './vacances/RappelSiParti.jsx';   // (9 déc., mode-vacances) « Tu rentres aujourd'hui », seulement pendant un séjour parti
-const AlertesVerificationJournee = lazySur(() => import('./Discretion.jsx'));   // (12 nov., ext. 5.370) « Vinted demande une vérification »
+const AlertesVerificationJournee = lazySur(() => import('./Discretion.jsx'));
+// (22 déc., bilan-vacances) Mode vacances « tout en pause » : UNE ligne en haut de chaque écran (chargée seulement en pause).
+const BandeauVacances = lazySur(() => import('./vacances/PauseVacances.jsx'));   // (12 nov., ext. 5.370) « Vinted demande une vérification »
 // (9 déc., v4) Au téléphone v4 les alertes vivent EN TÊTE DE MESSAGES : « l'ordinateur » et « la lecture ancienne » étaient rendues
 // par Aujourd'hui seul (src/aujourdhui/Branche.jsx), absent sur Messages ⇒ la feuille les perdait. Rendues ici pour Messages.
 const LigneOrdinateurMessages = lazySur(() => import('./aDistance/LigneOrdinateur.jsx'));
@@ -2269,6 +2271,7 @@ import { publierAnnulations, poserGestesAnnulee, annulationsPubliees } from './v
 import { statutFr, commandesStatutFr } from './statutVinted.js';   // (11 déc., urgence ventes) le statut Vinted lu dans n'importe quelle langue
 import { useCoherence } from './coherence/useCoherence.js';   // (11 déc., lot coherence-donnees) la garde avant l'affichage
 import { FAMILLES as FAMILLES_COHERENCE } from './coherence/invariants.js';
+import { etatPause as etatPauseVacances, CLE_PAUSE as CLE_PAUSE_VACANCES } from './pauseVacances.js';   // (22 déc., bilan-vacances) mode vacances « tout en pause »
 // ⟦→ ecrans/Reglages.jsx #16⟧
 
 // Version visible, pour vérifier d'un coup d'œil si l'app a bien chargé la
@@ -20049,6 +20052,15 @@ function texteRappelEssai(r) {
   const fin = date ? tr('abo.rappel.le', { date }) : '';
   const prix = prixRappelTexte(r);
   return prix ? tr('abo.rappel.prix', { quand, fin, prix }) : tr('abo.rappel.sansPrix', { quand, fin });
+}
+// (22 déc., bilan-vacances) La porte de la ligne « Mode vacances » : la règle pure (src/pauseVacances.js) sur le réglage
+// synchronisé ; le module de la ligne n'est chargé que si tout est en pause. À Aujourd'hui, « Tout arrêter » le dit déjà.
+function PorteBandeauVacances({ tab }) {
+  const lirePause = () => etatPauseVacances(load(CLE_PAUSE_VACANCES, null)).on;
+  const [on, setOn] = React.useState(lirePause);
+  React.useEffect(() => { const f = (e) => { if (!e || !e.detail || e.detail.k === CLE_PAUSE_VACANCES) setOn(lirePause()); }; window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!on || tab === 'journee') return null;
+  return <Suspense fallback={null}><BandeauVacances/></Suspense>;
 }
 function BandeauAbonnement({ setTab }) {
   const [x, setX] = React.useState(() => abonnementPublie());
@@ -37831,6 +37843,7 @@ function AppCoeur() {
             est tenue dès le premier rendu (repli de même hauteur) : rien ne saute à l'arrivée de la réponse. */}
         {!baseKO && !horsLigne && <Suspense fallback={<div className="vrm-fraicheur-hote" aria-hidden="true"><div className="vrm-bandeau-abo vrm-fraicheur" data-fraicheur-unique="charge" style={{background:'transparent',boxShadow:'none'}}/></div>}><LigneFraicheurParesseuse baseKO={baseKO} comptes={vintedAccounts} onNav={setTab} horsTab/></Suspense>}
         <BandeauAbonnement setTab={setTab}/>
+        <PorteBandeauVacances tab={tab}/>
         {MULTI_USER && authState.user && <BandeauSuppressionPrevue tab={tab}/>}
         <BandeauCompteVendeur enTete={enTeteSession}/>
         <ApercuSansAbonnement tab={tab} setTab={setTab}/>
