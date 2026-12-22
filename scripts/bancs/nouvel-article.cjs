@@ -153,6 +153,9 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
   dit(e.annonce, `${nom} I. l'analyse est annoncée AVANT (« VRM remplit la fiche depuis tes photos »)`, e.annonce);
   dit(e.filigrane === 'auto' || e.filigrane === 'offre', `${nom} P. le filigrane dès les photos : seul avec Tout VRM, sinon la ligne de l'offre`, e.filigrane);
   const filig1 = e.filigrane;
+  // (21 déc., publier-serie) « Fond propre » pour CET article : Tout VRM seulement, éteint par défaut (allumé ⇒ « Studio »).
+  const fondUn = await page.evaluate(() => { const c = document.querySelector('[data-se-un]'); const f = document.querySelector('[data-se-un] [data-se-fond]'); return c ? { reglage: c.getAttribute('data-se-reglage'), fond: f && f.getAttribute('data-se-fond') } : null; });
+  dit(ia ? !!fondUn && fondUn.reglage === 'sans' && fondUn.fond === 'off' : !fondUn, `${nom} F. « Fond propre » : ${ia ? 'proposé avec Tout VRM, éteint par défaut' : 'absent hors Tout VRM'}`, fondUn);
   dit(e.pleins === 1 && e.debord <= 0, `${nom} E. un seul plein, rien ne déborde`, { pleins: e.pleins, debord: e.debord });
   if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `1-photos-${nom}.png`) });
   // ÉTAPE 2 · l'analyse puis les détails
