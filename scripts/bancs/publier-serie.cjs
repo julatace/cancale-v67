@@ -129,7 +129,6 @@ async function choisirPhotos(page, n) {
   const urls = await page.evaluate(PHOTOS, n);
   const fichiers = urls.map((u, i) => ({ name: `synthetique-${i + 1}.jpg`, mimeType: 'image/jpeg', buffer: Buffer.from(u.split(',')[1], 'base64') }));
   await page.setInputFiles('[data-se-fichiers]', fichiers);
-  await att(page, (k) => document.querySelectorAll('[data-se-photo]').length === k, 60000).catch(() => {});
   await page.waitForFunction((k) => document.querySelectorAll('[data-se-photo]').length === k, n, { timeout: 60000 });
 }
 const etats = (page) => page.evaluate(() => [...document.querySelectorAll('[data-se-art]')].map((e) => e.getAttribute('data-se-etat')));
