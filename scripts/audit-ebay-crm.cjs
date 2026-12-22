@@ -60,6 +60,8 @@ global.fetch = async (url, opts = {}) => {
   const u = String(url), h = opts.headers || {};
   if (u.includes('/auth/v1/user')) return json({ id: PROPRIO, email: 'p@exemple.test' });
   if (u.includes('identity/v1/oauth2/token')) return json({ access_token: 'AT', expires_in: 7200 });
+  // (21 déc., offres finales) le CRM lit l'offre : vrm_acces rend un OBJET (la forme réelle) ; paiements pas exigés ⇒ plan libre.
+  if (u.includes('/rest/v1/rpc/vrm_acces') && !u.includes('vrm_acces_pour')) return json({ proprietaire: false, obligatoire: false });
   if (u.includes('/rest/v1/rpc/')) return json(true);
   if (u.includes('/rest/v1/app_data')) {
     const ud = decodeURIComponent(u);

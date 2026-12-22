@@ -16,7 +16,7 @@
 // « Pas su » ne bride jamais : réponse illisible ⇒ aucun aperçu de plus que la règle du 8 nov.
 // ═══════════════════════════════════════════════════════════════════════════
 import { apresCoupure, QUOTAS_GRATUIT, ACTIONS_QUOTA } from '../../api/_lib/plan-regle.js';
-import { etatAbonnement } from './etatAbonnement.js';
+import { etatAbonnement, abonnementPublie } from './etatAbonnement.js';
 
 // (21 déc., Julien : « tu peux aller sur VRM, mais en gros, tout sera flouté » ; « même 10 euros, il n'y a pas les
 // ventes, il n'y a pas les achats ») Le Gratuit ET l'offre Extension : l'extension (sous leurs quotas), VRM en aperçu
@@ -28,6 +28,17 @@ export const PLANS_APERCU = Object.freeze(['gratuit', 'extension']);
 // (21 déc., Julien) L'écran Automatismes reste NET et MODIFIABLE au Gratuit et à l'Extension : ses réglages partent par le
 // serveur (route `automatismes`, src/abonnement/automatismesServeur.js).
 export const ECRANS_AUTOMATISMES = Object.freeze(['automatisations']);
+// (21 déc., DÉCISION FINALE de Julien : « la version à 10 €, l'extension avec absolument tout, avec une petite partie de
+// l'application, mais aucune fonctionnalité CRM ») L'offre Extension voit NETS, en lecture (la base n'écrit rien à son nom,
+// 063 §5 ; la garde d'écriture de l'app non plus) : ses ventes (`ventes`, `sales`), ses colis (`colis`, `retraits`), ses achats
+// (`achats`), ses annonces (`annonces`) et ses comptes Vinted (`vintedaccounts`) — ce que l'extension capte. Tout le reste
+// (compta, statistiques, stock, messages et favoris vus comme clients, eBay et son CRM, Leboncoin, Vestiaire) reste en
+// aperçu flouté. La liste est à corriger par Julien (docs/passation/2026-12-21-offres-finales.md).
+// (21 déc. soir, Julien : « on peut imprimer les bordereaux pour les colis […] mais pas l'étiquetage de VRM ; […] 20 € avec
+// tout le reste : la comptabilité, les achats reliés ») L'Extension voit SES COLIS et imprime SES BORDEREAUX (Colis, l'onglet
+// bordereaux et expédition, les retraits) et ses comptes Vinted. Ventes, Achats, Annonces ne servent pas à imprimer (Colis
+// porte la liste et le bouton) : retirés, floutés comme le reste. Numéros VRM, compta, achats reliés, stats : Tout VRM.
+export const ECRANS_EXTENSION = Object.freeze(['colis', 'cat_bord', 'cat_expedition', 'retraits', 'vintedaccounts']);
 
 export function apercuDeLEcran(x, tab) {
   if (tab === 'settings') return { actif: false, raison: null };
@@ -35,7 +46,8 @@ export function apercuDeLEcran(x, tab) {
   if (e.etat === 'proprietaire') return { actif: false, raison: null };
   const plan = x && typeof x === 'object' ? x.plan : null;
   if (PLANS_APERCU.includes(plan) && (ECRANS_SANS_DONNEES.includes(String(tab || '')) || ECRANS_AUTOMATISMES.includes(String(tab || '')))) return { actif: false, raison: null };
-  // L'offre Extension (abonnement vivant) : sa carte à elle, jamais « ton abonnement a pris fin ».
+  // L'offre Extension (abonnement vivant) : ses écrans essentiels nets ; ailleurs sa carte à elle, jamais « ton abonnement a pris fin ».
+  if (plan === 'extension' && ECRANS_EXTENSION.includes(String(tab || ''))) return { actif: false, raison: null };
   if (plan === 'extension') return { actif: true, raison: 'extension' };
   if (e.lectureSeule || plan === 'gratuit') return { actif: true, raison: x && x.finAncien ? 'ancien' : 'fin' };
   return { actif: false, raison: null };
@@ -66,3 +78,16 @@ export function lignesQuotas(x) {
     return { action: a, utilise, plafond, periode: l.periode === 'semaine' || l.periode === 'jour' ? l.periode : 'mois', plein: utilise !== null && utilise >= plafond };
   });
 }
+// (21 déc.) Les comptes Vinted de l'offre, tels que le serveur les a comptés (« 1/1 compte Vinted ») ; `null` sans limite.
+export function ligneComptes(x) {
+  const c = x && typeof x === 'object' && x.comptesVinted && typeof x.comptesVinted === 'object' ? x.comptesVinted : null;
+  if (!c || !Number.isInteger(c.plafond)) return null;
+  const utilise = Number.isInteger(c.utilises) ? Math.min(c.utilises, c.plafond) : null;
+  return { utilise, plafond: c.plafond, plein: utilise !== null && utilise >= c.plafond };
+}
+// (21 déc.) L'offre qui lève une limite atteinte : au Gratuit, Extension ; à l'Extension, Tout VRM.
+export const offreSuivante = (plan) => (plan === 'gratuit' ? 'extension' : plan === 'extension' ? 'pro' : null);
+
+// (21 déc. nuit) Cet écran est-il en aperçu flouté, d'après la réponse du serveur reçue par l'app ? (La proposition d'offre y
+// porte le bouton plein : un geste de l'écran se fait alors touche.) Réponse pas encore lue ⇒ non.
+export function ecranEnApercu(tab) { try { const a = abonnementPublie(); return !!(a && apercuDeLEcran(a, tab).actif); } catch (_) { return false; } }
