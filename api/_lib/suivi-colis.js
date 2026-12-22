@@ -438,8 +438,20 @@ export function fusionTransporteur(l, t, maintenant = Date.now()) {
     // (12 nov.) « Lieu à confirmer » avec un n° de suivi : le point vient du transporteur quand l'e-mail ne le dit pas.
     if (!l.lieu && lieuTransp(t)) { out.lieu = lieuTransp(t); out.lieuDuTransporteur = true; }
     if (!l.limite && t.limite && t.limiteSure) { out.limite = t.limite; out.limiteDuTransporteur = true; }
+    // (22 déc., Julien : « prends les informations VRAIES sur les sites des transporteurs : le vrai point de retrait, la vraie date
+    // limite ») DEUX DATES LIMITES SÛRES QUI DIFFÈRENT (l'e-mail et le site du transporteur, même n° = même colis) : la lecture du
+    // transporteur FAITE APRÈS le dernier e-mail de ce n° gagne (le site dit l'état d'aujourd'hui) ; sinon l'e-mail garde la sienne.
+    // Dans les deux cas l'écart est GARDÉ (`limiteEcart`) pour que l'écran le dise — jamais tranché en silence. Une limite « vers le »
+    // (Mondial Relay, `limiteSure:false`) ne remplace jamais une date écrite.
+    else if (l.limite && t.limite && t.limiteSure && String(t.limite) !== String(l.limite)) {
+      const trFrais = luMs != null && (em == null || luMs > em);
+      out.limiteEcart = { email: l.limite, transporteur: t.limite, carrier: t.carrier || '', gagne: trFrais ? 'transporteur' : 'email' };
+      if (trFrais) { out.limite = t.limite; out.limiteDuTransporteur = true; out.limiteAt = t.limiteAt || null; }
+    }
     // (29 oct.) L'HEURE de la limite (Vinted Go) quand c'est le même jour.
     if (t.limiteSure && t.limiteAt && out.limite && out.limite === t.limite) out.limiteAt = t.limiteAt;
+    // (22 déc.) D'où vient la date limite montrée : 'transporteur' · 'email' · null (pas lue).
+    out.limiteSource = out.limite ? (out.limiteDuTransporteur ? 'transporteur' : 'email') : null;
     if (!out.limite && t.limite && !t.limiteSure) out.limiteVers = t.limite;
     if (recent != null) out.transpDispoLu = recent;
     return avecHorairesDuTransporteur(out, t, maintenant);
@@ -451,7 +463,7 @@ export function fusionTransporteur(l, t, maintenant = Date.now()) {
     // pas encore connu » pour un colis dont l'e-mail donnait l'adresse.
     const lieuF = lieuTransp(t) || (l.relaisChange && l.lieu ? l.lieu : null);
     return avecHorairesDuTransporteur({ ...l, status: 'available', statusLabel: 'Disponible (lu chez le transporteur)', lieu: lieuF, relaisChange: false, ...(l.relaisChange ? { redirige: true } : {}),
-      limite: (t.limiteSure && t.limite) || null, limiteVers: (!t.limiteSure && t.limite) || null, limiteDuTransporteur: !!(t.limiteSure && t.limite),
+      limite: (t.limiteSure && t.limite) || null, limiteVers: (!t.limiteSure && t.limite) || null, limiteDuTransporteur: !!(t.limiteSure && t.limite), limiteSource: (t.limiteSure && t.limite) ? 'transporteur' : null,
       limiteAt: (t.limiteSure && t.limite && t.limiteAt) || null,
       arriveLe: t.etatAt, viaTransporteur: true, transp: t, ...(recent != null ? { transpDispoLu: recent } : {}) }, t, maintenant);
   }
@@ -466,7 +478,7 @@ export function ligneDuTransporteur(t, maintenant = Date.now()) {
   const luMs = msDe(t.lu);
   return { id: `transp:${t.carrier}:${t.suivi}`, suivi: t.suivi, carrier: t.carrier, status: 'available', statusLabel: 'Disponible (lu chez le transporteur)',
     subject: '', receivedAt: t.etatAt || t.lu || null, arriveLe: t.etatAt || null, lieu: lieuTransp(t) || null, sens: 'entrant',
-    limite: (t.limiteSure && t.limite) || null, limiteVers: (!t.limiteSure && t.limite) || null, limiteDuTransporteur: !!(t.limiteSure && t.limite),
+    limite: (t.limiteSure && t.limite) || null, limiteVers: (!t.limiteSure && t.limite) || null, limiteDuTransporteur: !!(t.limiteSure && t.limite), limiteSource: (t.limiteSure && t.limite) ? 'transporteur' : null,
     limiteAt: (t.limiteSure && t.limite && t.limiteAt) || null,
     viaTransporteur: true, synthetique: true, transp: t, ...(luMs != null && maintenant - luMs < DISPO_LEVE_GARDE_MS ? { transpDispoLu: luMs } : {}) };
 }
