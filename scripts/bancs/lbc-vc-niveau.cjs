@@ -27,7 +27,7 @@ function profil(b0, { releves = true } = {}) {
   b.main[0].data.vrm_plateformes_affichees = { sites: ['vinted', 'leboncoin', 'vestiaire'], at: iso(86400e3) };
   b.rows = b.rows.filter((r) => !['lbc_messages', 'vc_messages', 'lbc_accounts', 'vc_session'].includes(r.id));
   b.rows.push({ id: 'lbc_accounts', data: { accounts: { 'lbc-account:8442c3e8': { name: 'boutique_essai', type: 'particulier' }, 'lbc-account:77aa01': { name: 'second_essai', type: 'particulier' } } } });
-  b.rows.push({ id: 'vc_session', data: { capturedAt: iso(3600e3) } });
+  b.rows.push({ id: 'vc_session', data: { id: 'a1', at: iso(3600e3), comptes: { a1: iso(3600e3), b2: iso(7200e3) }, capturedAt: iso(3600e3) } });   // deux comptes Vestiaire reliés (src/comptesLies.js `comptesVcLies`)
   if (releves) {
     b.rows.push({ id: 'lbc_messages', data: { comptes: {}, compteurs: { '8442c3e8': { unread: 3, at: iso(600e3) }, 'lbc-account:8442c3e8': { unread: 3, at: iso(600e3) }, 'lbc-account:77aa01': { unread: 2, at: iso(900e3) } } } });
     b.rows.push({ id: 'lbc_fil_conv-essai-1', meta: { compte: 'lbc-account:8442c3e8', n: '1' }, data: { compte: 'lbc-account:8442c3e8', annonce: '2712345678', messages: [], offres: [{ id: 'off-1', c: 4500, at: iso(1800e3), deMoi: false, s: '' }] } });
@@ -69,8 +69,11 @@ async function un(nav, b0, W, sombre) {
     if (mv) {
       await pg.click('[data-esc-v] [data-espace-site-rubrique="messages"]').catch(() => {});
       await pg.waitForTimeout(2500);
-      const ici = await pg.evaluate(() => new URL(location.href).searchParams.get('tab') || '');
-      dit(/^(messages|cat_msg)$/.test(ici), `T1 ${t} la tuile ouvre Messages (${ici})`, ici);
+      await pg.screenshot({ path: path.join(SHOTS, `vestiaire-apres-toucher-${nom}.png`) });
+      const ici = await pg.evaluate(() => { const vis = (x) => !!x && x.getClientRects().length > 0;
+        return { espace: [...document.querySelectorAll('[data-esc-v]')].some(vis), tab: (history.state && history.state.vrmTab) || new URL(location.href).searchParams.get('tab') || '',
+          titre: ([...document.querySelectorAll('.vrm-main h1')].find(vis) || {}).textContent || '' }; });
+      dit(!ici.espace && /messages|cat_msg/i.test(ici.tab + ' ' + ici.titre), `T1 ${t} la tuile ouvre Messages (${ici.tab} · ${ici.titre})`, ici);
     }
     dit(!erreurs.length, `X ${t} aucune erreur de page`, erreurs);
     await ctx.close();
