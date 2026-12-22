@@ -373,6 +373,9 @@ if (require.main === module) (async () => {
         const base0 = { lignes: [], comptes: [], ecritures: 0 };
         const p = await ouvrir(nav, { W, sombre, base: base0, bienvenue: false, nouveau: true });
         await p.pg.waitForTimeout(3000);
+        // (22 déc., admin-visible) « propriétaire ? » pas su (la base du banc répond « {} ») se relit 3 fois sur 5,5 s
+        // (PROPRIO_ESSAIS_MS) avant que Bienvenue décide : on l'attend jusqu'à 10 s de plus, elle doit toujours s'ouvrir.
+        await p.pg.waitForSelector('.vrm-bienvenue', { timeout: 10000 }).catch(() => {});
         await capture(p.pg, `nv-bienvenue-${W}-${theme}`);
         const b = await p.pg.evaluate(() => !!document.querySelector('.vrm-bienvenue'));
         dit(b, `[premier jour ${W}px ${theme}] la Bienvenue s'ouvre à la première connexion`);
