@@ -53,7 +53,7 @@ export { grouperCode };
 const sansArticle = (x) => { const c = x && x.contenu; return !(c && (c.etat === 'relie' || c.etat === 'autre-site' || c.etat === 'retour')); };
 function NumeroSuivi({ suivi }) {
   if (!suivi) return null;
-  return <span className="n-rp-suivi" data-rp-suivi={suivi} aria-label={tr('r21.numero', { n: suivi })}>{grouperSuivi(suivi).map((m, i) => <span key={i} className="n-rp-suivi-g">{m}</span>)}</span>;
+  return <span className="n-rp-suivi" data-rp-suivi={suivi} aria-label={tr('r21.numero', { n: suivi })}>{grouperSuivi(suivi).map((m, i, tous) => <span key={tous.slice(0, i).join('').length} className="n-rp-suivi-g">{m}</span>)}</span>;
 }
 function BoutonRelier({ x, Icon, nom = '' }) {
   if (!x || !Array.isArray(x.relier) || x.relier.length < 2 || !x.suiviColis) return null;

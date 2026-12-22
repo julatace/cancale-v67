@@ -80,7 +80,7 @@ export default {
   "v4a.f.retirer": "Retirer {v}",
   "v4a.f.voirTout": "Voir les {n}",
   "v4a.f.voirMarques": "Voir les {n} marques",
-  "v4a.f.tailles.pointures": "Pointures",
+  "v4a.f.tailles.pointures": "Chiffres",
   "v4a.f.tailles.lettres": "Lettres",
   "v4a.f.tailles.autres": "Autres",
   "v4a.f.moins": "Moins",

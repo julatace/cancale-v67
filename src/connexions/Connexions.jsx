@@ -20,7 +20,7 @@ import { texteQuotas } from '../abonnement/LigneQuotas.jsx';
 import { useMesSites, faireGesteSite, ageCourt } from '../mesSites/MesSites.jsx';
 import { gesteSite, sousTitreSite } from '../mesSites/regle.js';
 import { useAppareils } from '../brancher/useBrancher.js';
-import { etatSuiviOutil } from '../outilSuivi.js';
+import { etatSuiviOutil, OUTILS } from '../outilSuivi.js';
 import { reglePlanCourante, suivrePlan } from '../abonnement/planVentes.js';
 import { CONNEXIONS, GROUPES_CONNEXIONS, BRILLE, ESTOMPE, verrouDe, etatEmail, etatOrion, etatExtensionIci, etatOutil, etatSiteConnexion, gesteConnexion, bilanConnexions } from './toutesConnexions.js';
 import './connexions-tout.css';
@@ -32,7 +32,8 @@ export function ouvrirConnexions() {
   try { window.__vrmCategorieDemandee = 'plateformes'; window.dispatchEvent(new Event('vrm:parametres-categorie')); } catch (_) {}
   aller('?tab=settings');
 }
-const URL_OUTIL = { kops: 'https://kops.gg/purchases', vtools: 'https://v-tools.com/' };
+// L'adresse de chaque outil vient de SA liste (src/outilSuivi.js `OUTILS`, déclarée dans audit-politique-hotes) : une seule copie.
+const URL_OUTIL = Object.fromEntries(OUTILS.map((o) => [o.via, o.url]));
 
 // LES LECTURES (aucune écriture). La réception des e-mails : la route de l'écran « E-mails », relue au retour sur l'onglet.
 function useReception() {

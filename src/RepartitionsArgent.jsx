@@ -7,6 +7,7 @@
 // Règles : src/argentRepartitions.js. Le total vendu n'est PAS réécrit ici (il est dans le haut d'Argent) : le centre d'un
 // anneau dit combien de marques (de pays), jamais un montant déjà à l'écran.
 import React from 'react';
+import { lazySur } from './chargementSur.js';   // un morceau qui rate : relancé, puis rechargement propre
 import Donut from './natif/Donut.jsx';
 import CarteVentes from './CarteVentes.jsx';
 import { SegmenteBase } from './composants/Bouton.jsx';
@@ -18,7 +19,7 @@ import { useLangue } from './i18n/react.js';
 import './frais-carte.css';
 import './repartitions-argent.css';
 
-const StatsAchats = React.lazy(() => import('./natif/ecrans/StatsAchats.jsx'));
+const StatsAchats = lazySur(() => import('./natif/ecrans/StatsAchats.jsx'));
 const SITES = { Vinted: 'Vinted', eBay: 'eBay', Vestiaire: 'Vestiaire', Leboncoin: 'Leboncoin', Ailleurs: '—' };
 const eurC = (c) => (c == null ? '—' : (c < 0 ? '−' : '') + monnaie(Math.abs(c) / 100, 'EUR', Math.abs(c) % 100 ? undefined : { minimumFractionDigits: 0, maximumFractionDigits: 0 }));
 const CLE_MESURE = 'vrm_rep_marque_mesure';
@@ -39,9 +40,10 @@ function VentesPart({ part, nums, mesure, onFermer }) {
       </div>
       <div className="vrm-fc-carte" role="list">
         {v.map((x, i) => {
-          const num = nums.get(x.plateforme + '|' + idReleve(x)) || '';
+          const cle = x.plateforme + '|' + idReleve(x);   // SON identité (plateforme + identifiant relevé), jamais sa place
+          const num = nums.get(cle) || '';
           return (
-            <div key={i} role="listitem" className="vrm-fc-rangee vrm-cv-vente" data-rep-vente="" style={{ '--i': Math.min(i, 10) }}>
+            <div key={cle} role="listitem" className="vrm-fc-rangee vrm-cv-vente" data-rep-vente="" style={{ '--i': Math.min(i, 10) }}>
               <span className={'vrm-cv-num' + (num ? '' : ' is-vide')}>{num ? `N°${num}` : tr('fc.sansNum')}</span>
               <span className="vrm-fc-nom"><span className="vrm-fc-nom-t vrm-cv-date">{dateLoc(x.ts, { day: 'numeric', month: 'short', year: 'numeric' })}</span><span className="vrm-fc-nom-s">{SITES[x.plateforme] || x.plateforme}</span></span>
               <span className="vrm-fc-val">{eurC(mesure === 'benef' ? x.v : x.c)}</span>

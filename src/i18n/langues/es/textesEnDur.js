@@ -97,7 +97,7 @@ export default {
   "td.touteLargeur": "Todo el ancho",
   "td.repartition": "Reparto",
   "td.codeDiscord": "Código de Discord",
-  "td.numCroise.deuxNumeros": "«{titre}» tiene dos números: se conserva el N.º {nuage}, este aparato decía N.º {ici}. Mira el número escrito en su caja.",
+  "td.numCroise.deuxNumeros": "«{titre}» tiene dos números: se conserva el N.º {nuage}, este aparato decía N.º {ici}. Comprueba el número de este artículo.",
   "td.numCroise.memeNumero": "N.º {numero}: «{ici}» aquí, «{nuage}» en otro aparato. Se conserva el de la nube: mira qué artículo está en la caja N.º {numero}.",
   "td.numCroise.autres": {"one": "Y {n} más por revisar.", "other": "Y {n} más por revisar."},
   "td.numCroise.article": "un artículo",

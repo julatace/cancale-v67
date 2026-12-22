@@ -97,7 +97,7 @@ export default {
   "td.touteLargeur": "Toute la largeur",
   "td.repartition": "Répartition",
   "td.codeDiscord": "Code Discord",
-  "td.numCroise.deuxNumeros": "« {titre} » porte deux N° : N°{nuage} gardé, cet appareil disait N°{ici}. Regarde le N° écrit sur son carton.",
+  "td.numCroise.deuxNumeros": "« {titre} » porte deux N° : N°{nuage} gardé, cet appareil disait N°{ici}. Vérifie le N° de cet article.",
   "td.numCroise.memeNumero": "N°{numero} : « {ici} » ici, « {nuage} » sur un autre appareil. N° du nuage gardé : regarde quel article est dans le carton N°{numero}.",
   "td.numCroise.autres": {"one": "Et {n} autre à vérifier.", "other": "Et {n} autres à vérifier."},
   "td.numCroise.article": "un article",

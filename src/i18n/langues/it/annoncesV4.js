@@ -80,7 +80,7 @@ export default {
   "v4a.f.retirer": "Rimuovi {v}",
   "v4a.f.voirTout": "Vedi tutte le {n}",
   "v4a.f.voirMarques": "Vedi tutti i {n} marchi",
-  "v4a.f.tailles.pointures": "Numeri di scarpe",
+  "v4a.f.tailles.pointures": "Taglie in numeri",
   "v4a.f.tailles.lettres": "Taglie in lettere",
   "v4a.f.tailles.autres": "Altre",
   "v4a.f.moins": "Meno",
