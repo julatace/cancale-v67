@@ -78,10 +78,15 @@ export default function EcranEtiquetage({ comptesVinted = undefined, onNav = nul
         const k = cleAnnonceVendeur(a.site, a.id);
         let photo = null, photoLue = null;
         const idx = photosALire(a.photos, reglage);
-        if (idx.length && photosLues < PHOTOS_PAR_VISITE) {
-          const i = idx[idx.length - 1], p = a.photos[i];
+        // De la dernière vers la première (« Toutes ») : la première photo où un N° est lu est retenue.
+        for (const i of idx.slice().reverse()) {
+          if (stop || photosLues >= PHOTOS_PAR_VISITE) break;
+          const p = a.photos[i];
           let du = null; try { du = await vmrPhoto(urlPhoto(p)); } catch (_) { du = null; }
-          if (du) { photosLues++; photo = await lirePhotoNumero(du); photoLue = { photo, id: String(p.id) }; }
+          if (!du) continue;
+          photosLues++;
+          const lu = await lirePhotoNumero(du);
+          if (lu && lu.etat === 'lu') { photo = lu; photoLue = { photo: lu, id: String(p.id) }; break; }
         }
         const lecture = numeroDuVendeur({ titre: a.titre, description: a.description, photo }, reglage);
         const d = decisionNumeroVendeur({ lecture, actuel: deja[k] || null });
