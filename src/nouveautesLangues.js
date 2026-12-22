@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ebay-prix-choix': {
+    en: ['eBay: choose your price', 'Same price, same net as Vinted, or + X %.'],
+    es: ['eBay: elige tu precio', 'Mismo precio, mismo neto que Vinted, o + X %.'],
+    it: ['eBay: scegli il tuo prezzo', 'Stesso prezzo, stesso netto di Vinted, o + X %.'],
+    de: ['eBay: wähle deinen Preis', 'Gleicher Preis, gleicher Erlös wie Vinted, oder + X %.'],
+  },
+  'ebay-retour-etiquette': {
+    en: ['eBay returns: label and deadline', 'Give your return label without leaving VRM.'],
+    es: ['Devoluciones eBay: etiqueta y plazo', 'Da tu etiqueta de devolución sin salir de VRM.'],
+    it: ['Resi eBay: etichetta e scadenza', 'Dai la tua etichetta di reso senza lasciare VRM.'],
+    de: ['eBay-Rücksendungen: Etikett und Frist', 'Gib dein Rücksendeetikett an, ohne VRM zu verlassen.'],
+  },
+  'marge-site-detail': {
+    en: ['Each site: received, cost, fees', 'The detail under the margin by platform.'],
+    es: ['Cada sitio: recibido, compra, comisiones', 'El detalle bajo el margen por plataforma.'],
+    it: ['Ogni sito: ricevuto, acquisto, commissioni', 'Il dettaglio sotto il margine per piattaforma.'],
+    de: ['Jede Seite: erhalten, Einkauf, Gebühren', 'Das Detail unter der Marge pro Plattform.'],
+  },
   'ebay-montant-unique': {
     en: ['eBay: one amount per sale', 'What you receive, on every Sales tab.'],
     es: ['eBay: un solo importe por venta', 'Lo que recibes, en cada pestaña de Ventas.'],
