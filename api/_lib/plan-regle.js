@@ -241,11 +241,30 @@ export const ACTIONS_QUOTA = Object.freeze(Object.keys(QUOTAS_GRATUIT));
 // le message d'acceptation et le réglage lui-même. Extension et au-dessus : sans limite ; Gratuit (21 déc.) : sous le
 // quota `offre` (2 par jour). Côté geste, c'est la sorte `offre` de `decisionGeste` (une offre acceptée par le moteur).
 // `reglagesAutomatismes` : l'écran Automatismes reste lisible et modifiable (route `automatismes`, api/_lib/automatismes.js).
+// (22 déc., Julien — « gratuits légers ») Des droits de plus, lus par le serveur (route `lignes-geste`, cron), l'app et
+// l'extension, jamais recalculés ailleurs :
+//   · `ia` : l'IA (celle de Chrome comme une IA en ligne) — LA porte unique est `iaPermise(plan)` ci-dessous ;
+//   · `historique` : ventes passées, achats, transactions anciennes rangés. Gratuit : non (ses annonces ACTUELLES seules) ;
+//   · `captureFond` : une lecture en tâche de fond est rangée. Gratuit : non — une lecture ponctuelle à l'ouverture de
+//     l'app ou du panneau (`api/_lib/gratuits-legers.js`, fenêtre ouverte par le serveur) ;
+//   · `totaux` : sommes, totaux, compta, stock, fiche acheteurs. Gratuit et Extension (10 €) : non ;
+//   · `effacementInactif` : données effacées après 3 mois sans utilisation (Gratuit jamais payé seulement ; tâche ÉTEINTE
+//     tant que Julien ne l'a pas allumée, api/_lib/gratuits-legers.js).
 export function droitsDuPlan(plan) {
-  if (plan === PLAN_GRATUIT) return Object.freeze({ app: 'apercu', compta: false, export: false, statistiques: false, automatismes: false, offresAutoVinted: true, reglagesAutomatismes: true, quotas: QUOTAS_GRATUIT, plateformes: PLATEFORMES_GRATUIT });
-  if (plan === PLAN_EXTENSION) return Object.freeze({ app: 'apercu', compta: false, export: false, statistiques: false, automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null, plateformes: PLATEFORMES_EXTENSION });
-  return Object.freeze({ app: 'complete', compta: true, export: true, statistiques: true, automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null, plateformes: null });
+  if (plan === PLAN_GRATUIT) return Object.freeze({ app: 'apercu', compta: false, export: false, statistiques: false, automatismes: false, offresAutoVinted: true, reglagesAutomatismes: true, quotas: QUOTAS_GRATUIT, plateformes: PLATEFORMES_GRATUIT, ia: false, historique: false, captureFond: false, totaux: false, effacementInactif: true });
+  if (plan === PLAN_EXTENSION) return Object.freeze({ app: 'apercu', compta: false, export: false, statistiques: false, automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null, plateformes: PLATEFORMES_EXTENSION, ia: false, historique: true, captureFond: true, totaux: false, effacementInactif: false });
+  return Object.freeze({ app: 'complete', compta: true, export: true, statistiques: true, automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null, plateformes: null, ia: true, historique: true, captureFond: true, totaux: true, effacementInactif: false });
 }
+
+// (22 déc., Julien : « l'offre à 10 € n'a AUCUNE IA, ni en ligne ni celle de Chrome ; l'IA est réservée à partir de
+// 20 €, pour donner envie de monter ») LA PORTE DE L'IA — la SEULE. L'app (src/iaNavigateur.js `apiModele`, et tout ce qui
+// demande l'IA de Chrome), le serveur (toute IA en ligne) et l'extension (`iaPermisePlan`, recopie) la suivent.
+// Gratuit et Extension : non. Tout VRM (et au-dessus), un ancien abonnement « Une plateforme » (rien ne lui est retiré),
+// le propriétaire : oui. Plan `null` (« pas su », paiements pas ouverts) : oui — « pas su » ne bride jamais un abonné.
+// Sans IA, chaque fonction garde ses RÈGLES (catalogue, champs) : rien n'est retiré, seule l'aide de l'IA se tait.
+// La traduction intégrée au navigateur (API Translator) n'est pas une IA qui rédige : elle reste.
+export const PLANS_SANS_IA = Object.freeze([PLAN_GRATUIT, PLAN_EXTENSION]);
+export const iaPermise = (plan) => !PLANS_SANS_IA.includes(plan);
 
 // LA PÉRIODE d'un quota, en heure de Paris : `D2026-12-21` (le jour), `M2026-12` (mois civil) ou `S2026-12-14`
 // (le lundi de la semaine).

@@ -12,10 +12,12 @@ import { tr, langueCourante } from './i18n/index.js';
 import { rrPropositions } from './reponsesRapides.js';
 import { risquesMessage } from './messageSur.js';
 import { Glyphe } from './natif/index.js';   // (3 déc., messages-beaux 2) chaque réponse rapide porte son icône (une rangée calme, pas une puce orpheline)
+import { apiModele } from './iaNavigateur.js';   // (22 déc.) la porte de l'IA (plan + navigateur)
 // (28 nov., ia-sans-cle) « ✦ Proposer » : l'IA du navigateur, sans clé. Chargée À LA DEMANDE, et seulement si le
 // navigateur a l'API (Safari, Firefox n'en téléchargent rien ; le démarrage ne porte pas son code).
 const ReponseNavigateur = lazySur(() => import('./ReponseNavigateur.jsx'));
-const apiIaPresente = () => { try { return typeof window !== 'undefined' && !!(window.LanguageModel || (window.ai && window.ai.languageModel)); } catch (_) { return false; } };
+// (22 déc.) La porte du plan (`apiModele` la porte) : Gratuit et Extension n'ont aucune IA.
+const apiIaPresente = () => { try { return !!apiModele(); } catch (_) { return false; } };
 
 // (24 nov., lot agir-si-connecte) `onChoisir(texte)` : une réponse touchée REMPLIT le champ « Répondre » de VRM (rien ne part).
 export default function ReponsesRapidesApp({ messages = [], vars = {}, partie = false, reglage = null, site = 'vinted', bouton = null, onChoisir = null, puces = false }) {
