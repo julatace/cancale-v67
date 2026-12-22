@@ -16,6 +16,8 @@
 // balaie, l'étape (« Lecture du filigrane… » puis « Recherche de l'article… »), « Photo 2 sur 3 » ; puis l'article arrive en
 // glissant. Mouvement réduit ⇒ aucune animation, les mêmes textes.
 // Ouverte par `vrm:scanner-filigrane` (src/scanner/ouvrir.js) ; montée à la demande par la coque (src/App.jsx).
+import { filigraneIci } from '../abonnement/filigraneOffre.js';   // (21 déc.) le scanner du filigrane : Tout VRM seul
+import LigneFiligraneOffre from '../abonnement/LigneFiligraneOffre.jsx';
 import React from 'react';
 import { tr, dateRelative, date as dateLangue } from '../i18n/index.js';
 import { Feuille } from '../natif/Feuille.jsx';
@@ -124,7 +126,7 @@ export function ScannerFiligrane({ ouverte = true, onFermer, M, ouvrirFiche }) {
     try { return str(M.nomCompte(uid)); } catch (_) { return ''; }
   }, [a]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const pied = etat.phase === 'lecture' ? null : (
+  const pied = etat.phase === 'lecture' || !filigraneIci().ok ? null : (
     <Bouton variante="plein" icone={<Glyphe nom="scan" taille={20}/>} onClick={choisir} attrs={{ 'data-fgs-choisir': '' }}>
       {etat.phase === 'fini' ? tr('fgs.autre') : tr('fgs.choisir')}</Bouton>);
   const pourquoi = v ? [
@@ -159,7 +161,8 @@ export function ScannerFiligrane({ ouverte = true, onFermer, M, ouvrirFiche }) {
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('fgs.titre')} pied={pied} attrs={{ 'data-fgs': '', 'data-fgs-phase': etat.phase, 'data-fgs-etat': v ? v.etat : undefined }}>
       <input ref={ref} type="file" accept="image/*" multiple hidden onChange={(e) => lire(e.target.files)} data-fgs-fichier="" aria-label={tr('fgs.choisir')}/>
-      {etat.phase === 'choix' ? (
+      {!filigraneIci().ok ? <LigneFiligraneOffre raison={filigraneIci().raison}/> : null}
+      {etat.phase === 'choix' && filigraneIci().ok ? (
         <div className="fgs-accueil">
           <span className="fgs-rond" aria-hidden="true"><Glyphe nom="scan" taille={28}/></span>
           <p className="fgs-phrase">{tr('fgs.intro')}</p>

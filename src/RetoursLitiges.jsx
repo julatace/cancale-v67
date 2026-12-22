@@ -243,6 +243,8 @@ function sansPdfCourt(c) {
   const s = c.sansPdf; if (!s) return null;
   if (s.raison === 'pdf-absent') return { cle: 'pdf-absent', court: tr('rt.court.pdfAbsent'), pq: tr('renv.sansPdf.pdfAbsent', { date: dateCourte(s.emailLe) || '—' }) };
   if (s.raison === 'contredit') return { cle: 'contredit', court: tr('rt.court.contredit'), pq: tr('renv.sansPdf.contredit') };
+  // (21 déc., `kopsretours`) lu sur l'outil, son PDF pas encore récupéré (la page ne l'a pas téléchargé) : dit, jamais laissé croire.
+  if (s.raison === 'outil-pas-recupere') return { cle: 'outil-pas-recupere', court: tr('retourAF.pasRecupereCourt'), pq: tr('retourAF.pasRecupere') };
   return { cle: 'pas-recu', court: tr('rt.court.pasRecu'), pq: tr('renv.sansPdf.pasRecu') };
 }
 
@@ -276,6 +278,7 @@ export function CarteRenvoyer({ c, onImprimer, onPreparer = null, onDepose = nul
   // Les gestes, dans l'ordre du « maintenant » : le premier est LE bouton de la carte, les autres des liens.
   const G = {
     v: c.vinted ? (f) => <LienBouton key="v" href={c.vinted} icone={IC.externe} forme={f} attrs={{ 'data-retour-vinted': c.tx || c.conv || '' }}>{tr('rt.a.vinted')}</LienBouton> : null,
+    o: !c.pdf && c.sansPdf && c.sansPdf.raison === 'outil-pas-recupere' && c.sansPdf.lien ? (f) => <LienBouton key="o" href={c.sansPdf.lien} icone={IC.externe} forme={f} attrs={{ 'data-retour-outil-lien': c.tx || '' }}>{tr('retourAF.ouvrirDans', { o: c.via === 'vtools' ? 'V-Tools' : 'Kops' })}</LienBouton> : null,
     i: c.pdf && aDeposer ? (f) => <Imprimer key="i" c={c} onImprimer={onImprimer} onPreparer={onPreparer} forme={f} onEtat={setEtatImpr}/> : null,
     // « Déposé » : SON geste tant qu'aucun fait du transporteur n'est lu ; un fait lu le remplace.
     d: onDepose && aDeposer && !c.faits && (c.pdf || c.depose) ? (f) => (
@@ -286,7 +289,7 @@ export function CarteRenvoyer({ c, onImprimer, onPreparer = null, onDepose = nul
       </span>) : null,
     s: suivre && c.etape !== 'a-deposer' ? (f) => <LienBouton key="s" href={suivre} icone={IC.suivre} forme={f} attrs={{ 'data-retour-suivre': suivre }}>{tr('rt.a.suivre')}</LienBouton> : null,
   };
-  const ordre = aDeposer && depasse ? 'vid' : c.etape === 'a-deposer' ? 'idv' : c.etape === 'depose' ? 'sdiv' : 'sv';
+  const ordre = aDeposer && depasse ? 'vid' : c.etape === 'a-deposer' ? 'iodv' : c.etape === 'depose' ? 'sdiv' : 'sv';
   const gestes = [...ordre].filter((k) => G[k]).map((k, n) => G[k](n === 0 ? (principal ? 'plein' : 'contour') : 'lien'));
   const attrsCarte = {
     'data-cible': attrCible(['retour', c.tx], ['achat', c.tx]), 'data-retour-achat': c.tx || '', 'data-retour-cle': c.cle, 'data-retour-source': c.source || 'bordereau',
@@ -294,6 +297,7 @@ export function CarteRenvoyer({ c, onImprimer, onPreparer = null, onDepose = nul
     'data-retour-pdf': c.pdf ? '1' : '0', 'data-retour-rembourse': c.rembourse.etat, 'data-retour-montant': c.rembourse.montant != null ? String(c.rembourse.montant) : '',
     'data-retour-relie': c.relie ? '1' : '0', 'data-retour-avis': c.avis ? c.avis.id : '', 'data-retour-fait': c.faits ? c.faits.source : '', 'data-retour-suivi': c.suivi || '',
     'data-retour-transporteur-carte': String(c.transporteur || (c.faits && c.faits.carrier) || '').toLowerCase(),
+    'data-retour-via': c.via || undefined, 'data-retour-compte': c.nomCompte || c.compte || undefined,
   };
   const photo = ph ? <P src={ph} alt="" loading="lazy" className="vrm-ret-photo vrm-rt-photo" repli={tuile}/> : tuile;
   // La date de l'état (« mer. 25 nov. · 5 h 21 », « 20 nov. ») : à droite de l'état dans la rangée repliée ; sous l'état, en tête

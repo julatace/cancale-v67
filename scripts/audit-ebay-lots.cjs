@@ -242,7 +242,9 @@ const imp = (p) => import(pathToFileURL(p).href);
   const P = await imp(F.plan);
   if (typeof P.decisionEbayPlan === 'function') {
     const ext = P.regleVentes({ plan: P.PLAN_EXTENSION, plateformeSolo: 'ebay' });
-    ok(['stocklot', 'coutsecrire', 'dsecrire', 'expedier'].every((a) => P.decisionEbayPlan(ext, a).ok), 'P1 · offre eBay à 10 € : stock, coûts, section, suivis permis');
+    // (22 déc., fusion avec main) eBay est aujourd'hui dans « Tout VRM » seul (`plateformeDansOffre`) : les actions des lots
+    // sont dans la liste de l'offre à 10 € (prêtes le jour où eBay s'y ouvre), et permises à Tout VRM.
+    ok(['stocklot', 'coutsecrire', 'dsecrire', 'expedier'].every((a) => P.ACTIONS_EBAY_EXTENSION.includes(a) && P.decisionEbayPlan(P.regleVentes({ plan: P.PLAN_PRO }), a).ok), 'P1 · stock, coûts, section, suivis : dans la liste de l\'offre à 10 € et permis à Tout VRM');
     ok(!P.decisionEbayPlan(P.regleVentes({ plan: P.PLAN_GRATUIT }), 'stocklot').ok, 'P2 · Gratuit : refusé');
   } else ok(false, 'P · decisionEbayPlan absente (la règle unique de gratuits-legers)');
 

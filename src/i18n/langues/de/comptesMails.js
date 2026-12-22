@@ -23,6 +23,7 @@ export default {
   "cpm.connecterExt": "Mit der Erweiterung verbinden",
   "cpm.kops": "Mit Kops verfolgen",
   "cpm.vtools": "Mit VTools verfolgen",
+  "cpm.souk": "Mit Souk verfolgen",
   "cpm.ajouter": "Zu Meine Konten hinzufügen",
   "cpm.deja": "Das ist schon eines meiner Konten",
   "cpm.dejaAucun": "Alle deine Vinted-Konten haben schon eine Adresse.",

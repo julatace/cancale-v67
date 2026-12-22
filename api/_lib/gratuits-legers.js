@@ -43,10 +43,10 @@ export function venteRecente(data, maintenant = Date.now()) {
 }
 export const FAMILLES_PLAN = Object.freeze({
   [PLAN_GRATUIT]: Object.freeze(['coffre', 'brouillon', 'repub-trace', 'categorie', 'favoris', 'conversation', 'favoris-reglages', 'presence', 'vente']),
-  [PLAN_EXTENSION]: Object.freeze(['coffre', 'brouillon', 'repub-trace', 'categorie', 'favoris', 'conversation', 'favoris-reglages', 'presence', 'ventes', 'vente', 'bordereau', 'achats-colis']),
+  [PLAN_EXTENSION]: Object.freeze(['coffre', 'brouillon', 'repub-trace', 'categorie', 'favoris', 'conversation', 'favoris-reglages', 'presence', 'ventes', 'vente', 'bordereau', 'achats', 'achat']),
 });
 // Les familles d'HISTORIQUE (jamais pour un Gratuit) : `audit-gratuits-legers` vérifie qu'aucune n'est dans sa liste.
-export const FAMILLES_HISTORIQUE = Object.freeze(['ventes', 'bordereau', 'achats-colis']);
+export const FAMILLES_HISTORIQUE = Object.freeze(['ventes', 'bordereau', 'achats', 'achat']);
 // `data`, `maintenant` : pour la vente du Gratuit (récente seulement).
 export function famillePermise(plan, famille, data, maintenant = Date.now()) {
   if (!(FAMILLES_PLAN[plan] && FAMILLES_PLAN[plan].includes(famille))) return false;

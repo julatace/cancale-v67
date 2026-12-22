@@ -1,0 +1,163 @@
+/* « Publier en série » (21 déc., publier-serie) — jetons --n-* seulement ; états en texte + diode (22 déc. : ni vert, ni turquoise, ni pilule).
+   Aucun orange, aucun violet ; le rouge n'apparaît pas. Cibles ≥ 44 px. Mouvement réduit : rien ne glisse. */
+@layer vrm-natif {
+.se-corps { display: flex; flex-direction: column; gap: 14px; padding: 4px 0 calc(24px + env(safe-area-inset-bottom, 0px)); }   /* (22 déc.) la marge sûre de l'iPhone en plus */
+.se-choisir { position: relative; margin: 0 var(--n-marge); display: flex; align-items: center; gap: 14px; min-height: 120px; padding: 18px;
+  border-radius: 16px; border: 1.5px dashed var(--n-bord-controle); background: var(--n-carte); color: var(--n-texte); cursor: pointer; }
+.se-choisir.is-petit { min-height: 48px; padding: 8px 14px; border-style: solid; border-width: 1px; border-color: var(--n-bord); }
+.se-choisir:focus-within { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+.se-choisir-ic { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: var(--n-gris-fond); color: var(--n-encre); flex: none; }
+.se-choisir.is-petit .se-choisir-ic { width: 32px; height: 32px; border-radius: 9px; }
+.se-choisir-txt { display: flex; flex-direction: column; gap: 3px; }
+.se-choisir-txt b { font-size: var(--n-t-corps-fort, 15px); font-weight: 650; }
+.se-choisir-txt small { font-size: 13px; color: var(--n-encre-2); }
+.se-fichier { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.se-compte, .se-aide, .se-note { margin: 0 var(--n-marge); font-size: 13px; color: var(--n-encre-2); }
+.se-compte { font-weight: 650; color: var(--n-texte); font-variant-numeric: tabular-nums; }
+.se-note { font-size: 12px; }
+
+.se-photos { list-style: none; margin: 0; padding: 0 var(--n-marge); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
+@media (min-width: 700px) { .se-photos { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.se-photo { position: relative; display: flex; flex-direction: column; gap: 6px; content-visibility: auto; contain-intrinsic-size: 140px 180px; }
+.se-photo-img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; background: var(--n-gris-fond); border: 1px solid var(--n-contour-vignette, var(--n-bord)); }
+.se-photo.is-liee .se-photo-img { box-shadow: -6px 0 0 -2px var(--n-encre); }
+.se-photo.is-glisse { opacity: .5; }
+.se-photo-n { position: absolute; top: 6px; left: 6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; display: grid; place-items: center;
+  background: var(--n-carte); color: var(--n-texte); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: var(--n-ombre-xs); }
+.se-photo-retirer { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: start end; padding: 6px; background: none; border: 0; color: var(--n-texte); cursor: pointer; }
+.se-photo-retirer .n-glyphe { width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; background: var(--n-carte); box-shadow: var(--n-ombre-xs); }
+.se-lien { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 6px; border-radius: 8px;
+  border: 1px solid var(--n-bord-controle); background: var(--n-carte); color: var(--n-encre-2); font-size: 12px; font-weight: 600; cursor: pointer; }
+.se-lien.is-on { background: var(--n-plein); border-color: var(--n-plein); color: var(--n-sur-plein); }
+.se-lien:focus-visible, .se-preset:focus-visible, .se-art-btn:focus-visible, .se-accepter:focus-visible, .se-retour:focus-visible, .se-compte-choix:focus-visible, .se-photo-retirer:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+
+.se-carte { margin: 0 var(--n-marge); padding: 14px; border-radius: 14px; background: var(--n-carte); border: 1px solid var(--n-bord); display: flex; flex-direction: column; gap: 12px; }
+.se-ligne { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.se-ligne-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.se-ligne-txt b { font-size: 15px; font-weight: 650; }
+.se-ligne-txt small { font-size: 13px; color: var(--n-encre-2); }
+.se-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.se-preset { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 6px; min-height: 44px; border-radius: 12px; border: 1.5px solid var(--n-bord); background: var(--n-carte); color: var(--n-texte); font-size: 13px; font-weight: 600; cursor: pointer; }
+.se-preset.is-choisi { border-color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-encre); }
+.se-preset-fond { width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; object-fit: cover; }
+
+.se-prog { margin: 0 var(--n-marge); display: flex; flex-direction: column; gap: 8px; }
+.se-prog-txt { margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 13px; color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+.se-prog-txt b { color: var(--n-texte); font-size: 15px; }
+.se-prog-barre { height: 6px; border-radius: 3px; background: var(--n-gris-fond); overflow: hidden; }
+.se-prog-barre span { display: block; height: 100%; background: var(--n-encre); border-radius: 3px; transition: width 240ms cubic-bezier(0.23, 1, 0.32, 1); }
+.se-comptes { margin: 0 var(--n-marge); display: flex; gap: 8px; overflow-x: auto; }
+.se-compte-choix { min-height: 44px; padding: 0 14px; display: flex; flex: 0 0 auto; align-items: center; gap: 8px; border-radius: 12px; border: 0; background: var(--n-gris-fond); color: var(--n-encre-2); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color 160ms ease, color 160ms ease; }
+.se-compte-choix::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0; transition: opacity 160ms ease; }
+/* (22 déc., Julien) Choisi = une tuile PLUS CLAIRE + la diode, jamais une capsule cerclée. */
+.se-compte-choix.is-choisi { background: var(--n-carte); color: var(--n-texte); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+.se-compte-choix.is-choisi::before { opacity: 1; }
+
+.se-grille { list-style: none; margin: 0; padding: 0 var(--n-marge); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 700px) { .se-grille { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.se-art { content-visibility: auto; contain-intrinsic-size: 180px 280px; animation: se-entre 260ms cubic-bezier(0.23, 1, 0.32, 1) both; animation-delay: calc(var(--i, 0) * 15ms); }
+@keyframes se-entre { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.se-art-btn { width: 100%; display: flex; flex-direction: column; gap: 8px; padding: 6px; text-align: left; border-radius: 14px; border: 1px solid var(--n-bord); background: var(--n-carte); color: var(--n-texte); font: inherit; cursor: pointer; }
+.se-art-btn.is-fixe { cursor: default; }
+.se-art.is-verifier .se-art-btn { border-color: var(--n-encre-2); }
+.se-art-photo { position: relative; display: block; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: var(--n-gris-fond); }
+.se-art-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.se-art-rond { position: absolute; inset: auto 8px 8px auto; width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid var(--n-carte); border-top-color: var(--n-encre); animation: se-tourne 800ms linear infinite; }
+@keyframes se-tourne { to { transform: rotate(360deg); } }
+.se-art-n { position: absolute; top: 6px; right: 6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; display: grid; place-items: center; background: var(--n-carte); font-size: 12px; font-weight: 700; }
+.se-art-txt { display: flex; flex-direction: column; gap: 6px; padding: 0 4px 4px; min-width: 0; }
+.se-art-txt b { font-size: 14px; font-weight: 650; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+/* (22 déc., Julien sur la vidéo : « pilules interdites ») L'état d'un article = un TEXTE et une diode de 6 px, jamais une capsule ;
+   aucun vert (vert = hausse seule, CLAUDE.md §3 Palette), aucun turquoise (réservé aux offres). Prêt : diode d'encre pleine ;
+   à vérifier : diode creuse, texte gras ; envoyé : diode grise ; en cours : diode grise pâle. */
+.se-etat { align-self: flex-start; display: flex; align-items: center; gap: 6px; min-height: 18px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+  font-size: 12px; font-weight: 600; line-height: 1.2; color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+.se-etat::before { content: ''; flex: 0 0 auto; width: 6px; height: 6px; box-sizing: border-box; border-radius: 50%; background: var(--n-bord-controle); }
+.se-etat.is-pret { color: var(--n-texte); }
+.se-etat.is-pret::before { background: var(--n-encre); }
+.se-etat.is-verifier { font-weight: 700; color: var(--n-texte); }
+.se-etat.is-verifier::before { background: transparent; border: 1.5px solid var(--n-encre); }
+.se-etat.is-envoye::before { background: var(--n-encre-2); }
+.se-dit { margin: 0 0 8px; font-size: 13px; color: var(--n-texte); text-align: center; }
+
+.se-retour { align-self: flex-start; margin: 0 var(--n-marge); min-height: 44px; display: flex; align-items: center; gap: 4px; padding: 0 4px; border: 0; background: none; color: var(--n-texte); font-size: 15px; font-weight: 600; cursor: pointer; }
+.se-retour .n-glyphe { transform: rotate(180deg); }
+.se-avap { position: relative; margin: 0 var(--n-marge); aspect-ratio: 3 / 4; max-height: 62vh; border-radius: 14px; overflow: hidden; background: var(--n-gris-fond); touch-action: pan-y; }
+.se-avap-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; }
+.se-avap-img.is-apres { clip-path: inset(0 0 0 var(--se-x, 50%)); }
+.se-avap-trait { position: absolute; top: 0; bottom: 0; left: var(--se-x, 50%); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / .18); pointer-events: none; }
+.se-avap-poignee { position: absolute; top: 50%; left: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / .25); }
+.se-avap-mot { position: absolute; top: 10px; padding: 3px 8px; border-radius: 8px; background: rgb(0 0 0 / .55); color: #fff; font-size: 12px; font-weight: 650; pointer-events: none; }
+.se-avap-mot.is-avant { left: 10px; } .se-avap-mot.is-apres { right: 10px; }
+.se-avap-curseur { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+.se-avap:focus-within { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+.se-mini { margin: 0 var(--n-marge); display: flex; gap: 6px; }
+.se-mini img { width: 56px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; }
+.se-par { margin: 0 var(--n-marge); display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--n-encre-2); }
+.se-titre-prop { display: flex; flex-direction: column; gap: 8px; }
+.se-accepter { margin: 0 var(--n-marge); min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; border: 1px solid var(--n-encre); background: var(--n-carte); color: var(--n-texte); font-size: 15px; font-weight: 650; cursor: pointer; }
+.se-accepte { margin: 0 var(--n-marge); display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--n-encre-2); font-weight: 600; }   /* (22 déc.) plus de vert */
+.se-offre { margin: 8px var(--n-marge) 24px; display: flex; gap: 10px; align-items: flex-start; font-size: 15px; color: var(--n-texte); }
+.se-offre p { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .se-art { animation: none; } .se-art-rond { animation: none; } .se-prog-barre span { transition: none; } }
+}
+/* Le titre se relit dans sa proposition (Accepter ou Modifier) : pas une seconde fois dans les champs. */
+@layer vrm-natif { [data-se-relu] [data-na-groupe="essentiel"] [data-na-champ="titre"] { display: none; }
+  /* « Tout publier » : 44 px affichés dans tous ses états (chargement, éteint, après l'envoi) */
+  [data-se] .se-publier.se-publier { min-height: 44px; box-sizing: border-box; }
+  .se-haut { display: block; height: 0; }
+}
+
+/* (22 déc.) La dernière rangée de cartes ne passe jamais sous la barre du bas : une marge égale à SA hauteur (mesurée, --se-pied). */
+[data-se] .se-grille { margin-bottom: var(--se-pied, 96px); }
+
+/* (22 déc., publication-programmee) Programmer : jours et espacement en TUILES + diode (aucune pilule), saisies 44 px, aperçu
+   des heures en chiffres alignés, la file avec SON heure et SON état (texte + diode). Un seul plein : celui de la feuille. */
+@layer vrm-natif {
+.se-pied-duo { display: flex; gap: 10px; align-items: stretch; }
+.se-pied-duo > * { min-width: 0; }
+.se-pied-duo > :first-child:not(:last-child) { flex: 0 0 auto; }
+.se-pied-duo > :last-child { flex: 1 1 auto; }
+.se-pied-duo .se-programmer, .se-pied-duo .se-programmer * { white-space: nowrap; }
+.se-carte-titre { font-size: 15px; font-weight: 650; color: var(--n-texte); }
+.se-flex { flex: 1; }
+.se-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.se-tuiles.is-deux { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.se-tuile { min-height: 44px; padding: 0 12px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; border: 0; background: var(--n-gris-fond); color: var(--n-encre-2);
+  font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color 160ms ease, color 160ms ease; }
+.se-tuile::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0; flex: 0 0 auto; transition: opacity 160ms ease; }
+.se-tuile.is-choisi { background: var(--n-carte); color: var(--n-texte); box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 0 0 1px var(--n-bord); }
+.se-tuile.is-choisi::before { opacity: 1; }
+.se-saisie { min-height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid var(--n-bord-controle); background: var(--n-carte); color: var(--n-texte); font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; }
+.se-saisie.is-court { width: 72px; text-align: center; }
+.se-heure .se-saisie { min-width: 112px; }
+.se-minutes { flex-wrap: wrap; gap: 8px; font-size: 15px; color: var(--n-texte); }
+.se-retirage, .se-action { min-height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 10px; border: 0; background: var(--n-gris-fond); color: var(--n-texte); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.se-action.is-fort { background: var(--n-carte); box-shadow: 0 0 0 1px var(--n-encre); }
+.se-action:disabled, .se-rond:disabled { opacity: .5; cursor: default; }
+.se-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.se-plan { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 40vh; overflow-y: auto; }
+.se-plan-l { display: flex; gap: 12px; align-items: baseline; min-height: 32px; padding: 6px 0; border-top: 1px solid var(--n-bord); font-size: 14px; }
+.se-plan-l:first-child { border-top: 0; }
+.se-plan-h, .se-file-h { flex: 0 0 auto; min-width: 64px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--n-texte); }
+.se-plan-t { min-width: 0; color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.se-raison { margin: 0; font-size: 14px; font-weight: 650; color: var(--n-texte); }
+.se-file { list-style: none; margin: 0 var(--n-marge); padding: 0; display: flex; flex-direction: column; border-radius: 14px; background: var(--n-carte); border: 1px solid var(--n-bord); overflow: hidden; }
+.se-file-l { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 8px 8px 14px; border-top: 1px solid var(--n-bord); }
+.se-file-l:first-child { border-top: 0; }
+.se-file-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.se-file-txt b { font-size: 14px; font-weight: 650; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.se-file-gestes { display: flex; gap: 4px; flex: 0 0 auto; }
+.se-rond { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 22px; border: 0; background: var(--n-gris-fond); color: var(--n-texte); cursor: pointer; }
+.se-file-l.is-annulee, .se-file-l.is-en-ligne { opacity: .72; }
+/* L'état d'une tâche programmée : diode d'encre = à venir ; creuse = attend (extension, onglet, plafond) ou plage passée ; grise = parti / fini. */
+.se-etat.is-p-programmee::before { background: var(--n-encre); }
+.se-etat.is-p-attend, .se-etat.is-p-plage, .se-etat.is-p-a-choisir { color: var(--n-texte); font-weight: 700; }
+.se-etat.is-p-attend::before, .se-etat.is-p-plage::before, .se-etat.is-p-a-choisir::before { background: transparent; border: 1.5px solid var(--n-encre); }
+.se-etat.is-p-en-cours::before, .se-etat.is-p-en-ligne::before, .se-etat.is-p-brouillon::before { background: var(--n-encre-2); }
+.se-vers-file { width: auto; text-align: left; font: inherit; }
+.se-vers-file .se-choisir-txt { flex: 1; }
+.se-tuile:focus-visible, .se-saisie:focus-visible, .se-retirage:focus-visible, .se-action:focus-visible, .se-rond:focus-visible, .se-vers-file:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .se-tuile, .se-tuile::before { transition: none; } }
+}
+@layer vrm-natif { .se-marge { margin: 0 var(--n-marge); } }

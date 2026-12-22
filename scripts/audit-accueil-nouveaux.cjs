@@ -53,7 +53,7 @@ if (process.argv.includes('--prouve')) {
     ['eBay demande l’extension', 'src/parcoursArrivee.js', "if (r.cle === 'ebay') return [compte, {", "if (r.cle === 'ebay') return [compte, ETAPES_PARCOURS[1], {"],
     ['Leboncoin coché sur le compte vu seulement', 'src/parcoursArrivee.js', "leboncoin: ['lbc_listings', 'lbc_ventes'], vestiaire", "leboncoin: ['lbc_listings', 'lbc_ventes', 'lbc_accounts'], vestiaire"],
     ['un prix Pro écrit en dur sur /tarifs', 'src/tarifs/Tarifs.jsx', "{offre('pro', PRIX_PRO_MOIS)}", "{offre('pro', '18,99')}"],
-    ['/tarifs ne dit plus l’essai et le prix', 'src/tarifs/Tarifs.jsx', "<p className=\"vt-etat\" data-offre-essai=\"\">{phraseEssaiPrix(tr, prix)}</p>", ''],
+    ['/tarifs ne dit plus l’essai et le prix', 'src/tarifs/Tarifs.jsx', "<h2 id=\"vt-essai\" className=\"vt-h2 vt-h2-essai\" data-offre-essai=\"\">{phraseEssaiPrix(tr, prix)}</h2>", ''],
     ['/tarifs redit « Bientôt » sur Pro', 'src/tarifs/Tarifs.jsx', "        <h2>{OFFRES[cle].nom}</h2>\n", "        <h2>{OFFRES[cle].nom}</h2>\n        <span data-offre-bientot=\"\">{tr('tarifs.cmp.oui')}</span>\n"],
     ['/tarifs sans le lien des CGV', 'src/tarifs/Tarifs.jsx', "['legal.cgv', '/legal/cgv.html'], ", ''],
   ];
@@ -254,14 +254,14 @@ const stock = (init = {}) => { const m = new Map(Object.entries(init)); const ec
     const offresSrc = lire('api/_lib/plan-offres.js');
     const cts = (nom) => { const m = new RegExp(`export const ${nom} = \\{ centimes: (\\w+)`).exec(compte); if (!m) return null; if (/^\\d+$/.test(m[1])) return Number(m[1]); const v = new RegExp(`export const ${m[1]} = (\\d+)`).exec(offresSrc); return v ? Number(v[1]) : null; };
     const enCts = (p) => Math.round(Number(String(p).replace(',', '.')) * 100);
-    dit(enCts(reg.PRIX_MOIS) === cts('PRIX_CGV') && cts('PRIX_CGV') === 1500, 'T1 Une plateforme sur /tarifs = le prix du serveur (15,00 €, 20 déc.)', { page: reg.PRIX_MOIS, serveur: cts('PRIX_CGV') });
-    dit(enCts(reg.PRIX_PRO_MOIS) === cts('PRIX_PRO_CGV') && cts('PRIX_PRO_CGV') === 2000, 'T2 Toutes les plateformes sur /tarifs = le prix du serveur (20,00 €, 20 déc.)', { page: reg.PRIX_PRO_MOIS, serveur: cts('PRIX_PRO_CGV') });
+    dit(enCts(reg.PRIX_MOIS) === cts('PRIX_CGV') && cts('PRIX_CGV') === 2000, 'T1 (21 déc.) le prix de référence (Tout VRM) sur /tarifs = le prix du serveur (20,00 €)', { page: reg.PRIX_MOIS, serveur: cts('PRIX_CGV') });
+    dit(enCts(reg.PRIX_PRO_MOIS) === cts('PRIX_PRO_CGV') && cts('PRIX_PRO_CGV') === 2000, 'T2 Tout VRM sur /tarifs = le prix du serveur (20,00 €, 21 déc.)', { page: reg.PRIX_PRO_MOIS, serveur: cts('PRIX_PRO_CGV') });
     dit(enCts(reg.PRIX_EXTENSION_MOIS) === cts('PRIX_EXTENSION_CGV') && cts('PRIX_EXTENSION_CGV') === 1000, 'T2e Extension sur /tarifs = le prix du serveur (10,00 €, 20 déc.)', { page: reg.PRIX_EXTENSION_MOIS, serveur: cts('PRIX_EXTENSION_CGV') });
     const cgv = lire('public/legal/cgv.html');
     dit(cgv.includes(`${reg.PRIX_MOIS} € par mois`) && cgv.includes(`${reg.PRIX_PRO_MOIS} € par mois`) && cgv.includes(`essai gratuit de ${reg.ESSAI_JOURS} jours`), 'T3 les CGV disent les mêmes prix et le même essai');
     const tf = sansCommentaires(lire('src/tarifs/Tarifs.jsx'));
     // (18 déc., revue des experts, B4) les offres fixées par Julien (CLAUDE.md §3) : ni « bientôt », ni supplément par compte.
-    dit(/offre\('solo', PRIX_MOIS\)/.test(tf) && /offre\('pro', PRIX_PRO_MOIS\)/.test(tf) && /OFFRES\[cle\]\.phrase/.test(tf) && !/prixCompteSupTexte|PRO_OUVERT|data-offre-bientot|vintedPlus/.test(tf), 'T4 montants et phrases LUS (accueil-reglages, OFFRES de plan-regle.js) ; ni « bientôt » ni supplément par compte');
+    dit(/cle === 'pro' \? PRIX_PRO_MOIS : cle === 'extension' \? PRIX_EXTENSION_MOIS/.test(tf) && /OFFRES_VENDUES\.map/.test(tf) && /inclusDe\(cle\)/.test(tf) && /LIMITES_OFFRES/.test(tf) && !/'solo'/.test(tf) && !/prixCompteSupTexte|PRO_OUVERT|data-offre-bientot|vintedPlus/.test(tf), 'T4 (21 déc.) les trois offres, montants et limites LUS (accueil-reglages, LIMITES_OFFRES de plan-offres.js) ; ni « Une plateforme », ni « bientôt », ni supplément par compte');
     const dicts = ['fr', 'en', 'es', 'it', 'de'].map((l) => lire(`src/i18n/langues/${l}/tarifs.js`)).join('\n');
     dit(!/\d+[,.]\d\d/.test(tf + dicts), 'T5 aucun montant écrit en dur dans la page ni ses textes');
     dit(/data-offre-essai="">\{phraseEssaiPrix\(tr, prix\)\}/.test(tf) && !/accueil\.gratuit|ACCES_OFFERT/.test(tf) && /data-paiement-ferme="">/.test(tf), 'T6 l’essai et le prix en UNE phrase (src/offrePublique.js, comme l’accueil), jamais « Gratuit pour l’instant » ; « Le paiement n’est pas encore ouvert » tant que l’éditeur est incomplet');

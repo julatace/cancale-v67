@@ -150,18 +150,13 @@ const envoyes = (pg) => pg.evaluate(() => window.__envoyes.map((m) => ({ action:
         await montrer(t.pg, o.mobile);
         await clic(t.pg, '[data-onglet-b="parametres"]');
         await t.pg.waitForTimeout(500);
-        const d = await mesure(t.pg, '[data-cb-description]');
+        // 5.756 (22 déc., décision de Julien : aucun choix de chemin) : ni « Par la page / Formulaire » ni « Coller / Taper » (le
+        //   réglage du seul formulaire) ; « Garde l’ordinateur éveillé » reste, coché par défaut.
+        const choix = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { repub: !!r.querySelector('[data-cb-repub], [data-cb-repub-choix]'), desc: !!r.querySelector('[data-cb-description], [data-cb-desc]'), ordre: !!r.querySelector('[data-cb-ordre]') }; });
         const ev = await t.pg.evaluate(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-cb-eveil]'); return c ? c.checked : null; });
-        const ordre = await mesure(t.pg, '[data-cb-ordre]');
-        dit(d.la && d.attrs['data-cb-description'] === 'coller' && /Coller/.test(d.texte) && /Taper/.test(d.texte) && /Collée d’un geste/.test(d.texte), `${T} · B : « Description : Coller / Taper », Coller par défaut, expliqué`, d.texte);
-        dit(ev === true && /ordre qui varie/.test(ordre.texte) && /exactement celles de la fiche/.test(ordre.texte), `${T} · B : « Garde l’ordinateur éveillé… » coché par défaut ; l’ordre variable dit (valeurs exactes)`, JSON.stringify({ ev, o: ordre.texte }));
-        dit(!d.petits.length && !d.debords.length, `${T} · B : cibles ≥ 44 px, aucun débordement`, JSON.stringify([d.petits, d.debords]));
-        await defiler(t.pg, '[data-cb-description]'); await cap(t.pg, `${T}-parametres-description`);
-        await clic(t.pg, '[data-cb-desc="taper"]');
-        await t.pg.waitForTimeout(400);
-        const e = await envoyes(t.pg);
-        const d2 = await mesure(t.pg, '[data-cb-description]');
-        dit(e.some((x) => x.action === 'commeBleamPoser' && x.valeur && x.valeur.description === 'taper') && d2.attrs['data-cb-description'] === 'taper', `${T} · B : un toucher sur « Taper » l’écrit (relu : taper)`, JSON.stringify(e.filter((x) => x.action === 'commeBleamPoser')));
+        dit(!choix.repub && !choix.desc && !choix.ordre, `${T} · B : aucun choix de chemin (republication, description du formulaire) dans les Paramètres`, JSON.stringify(choix));
+        dit(ev === true, `${T} · B : « Garde l’ordinateur éveillé… » coché par défaut`, JSON.stringify({ ev }));
+        await defiler(t.pg, '[data-cb-eveil]'); await cap(t.pg, `${T}-parametres-republication`);
         const fav = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const c = r.querySelector('[data-cad="favorisHeure"]'); const n = r.querySelector('[data-cad-fav-limite]'); return { max: c ? c.max : null, note: n ? n.innerText : '' }; });
         dit(fav.max === '15' && /15 par heure : la limite de Vinted/.test(fav.note), `${T} · B : Cadence — favoris 15 par heure au plus, « la limite de Vinted »`, JSON.stringify(fav));
         await defiler(t.pg, '[data-cad-fav-limite]'); await cap(t.pg, `${T}-parametres-cadence`);
