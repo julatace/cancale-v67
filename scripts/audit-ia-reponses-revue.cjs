@@ -204,6 +204,38 @@ const iaPrix = (t, o) => { if (o && o.responseConstraint && o.responseConstraint
     dit(rP && rP.rienParti && rP.eviter && !mm.gestes.length, 'ÉVITER : le palier des offres auto (contreOffreAuto) refuse aussi', JSON.stringify(rP));
   }
 
+  // ── MESURES (Julien, 22 déc.) : seulement connues ; sinon demandées UNE fois, sa réponse retenue et resservie ──
+  {
+    const msgV = (t) => ({ entity_type: 'message', created_at_ts: Math.floor((T + 3600000) / 1000), entity: { user_id: 111, body: t } });
+    const iaMes = (t) => { const m = /(\d{2}) cm/.exec(t.split('Message')[0] + t); return JSON.stringify({ texte: m ? 'Bonjour lea_33, elle mesure ' + m[1] + ' cm de longueur.' : 'Bonjour lea_33, elle mesure 31 cm de longueur.' }); };
+    // absentes ⇒ « je vérifie » + UNE notification « Mesures demandées pour … »
+    let mm = monter(lignes(reel, { 87050: { msgs: [msgA('Elle fait combien en longueur ?')] } }), { ia: iaMes });
+    await tick(mm, 4);
+    const nM = mm.Fd.j.notifs.filter((x) => /87050/.test(x.id));
+    dit(nM.length === 1 && /Mesures demandées pour Nike Dunk Low Panda/.test(nM[0].message) && !mm.gestes.some((g) => /\d+ cm/.test(g.texte || '')), 'MESURES absentes ⇒ aucune mesure envoyée, UNE notification « Mesures demandées pour … : donne-les une fois »', JSON.stringify({ n: mm.Fd.j.notifs, g: mm.gestes }));
+    // il répond lui-même « Longueur 30 cm » dans la conversation ⇒ retenu sur la fiche de l'article
+    const L = mm.Fd.lignes;
+    // l'ACHETEUR écrit une mesure (la sienne) : jamais retenue comme mesure de l'article
+    L['harvest_' + UID + '_conv_87050'].payload.conversation.messages.push({ entity_type: 'message', created_at_ts: Math.floor((T + 1800000) / 1000), entity: { user_id: 999, body: 'Moi je fais 42 cm de tour de mollet' } });
+    L['harvest_' + UID + '_conv_87050'].capturedAt = new Date(T + 1800000).toISOString();
+    await tick(mm, 1);
+    dit(!(L.vrm_mesures_111 && L.vrm_mesures_111.a && L.vrm_mesures_111.a['7001']), 'MESURES : une mesure écrite par l’ACHETEUR n’est jamais retenue', JSON.stringify(L.vrm_mesures_111));
+    L['harvest_' + UID + '_conv_87050'].payload.conversation.messages.push(msgV('Longueur 30 cm, semelle 28 cm'));
+    L['harvest_' + UID + '_conv_87050'].capturedAt = new Date(T + 7200000).toISOString();
+    await tick(mm, 1);
+    const st = L.vrm_mesures_111 && L.vrm_mesures_111.a && L.vrm_mesures_111.a['7001'];
+    dit(st && /30 cm/.test(st.texte) && /28 cm/.test(st.texte), 'MESURES : sa réponse (« Longueur 30 cm, semelle 28 cm ») est rangée sur la fiche de l’article', JSON.stringify(L.vrm_mesures_111));
+    // un acheteur suivant ⇒ réponse seule avec 30 cm ; une mesure inventée (31 cm) refusée
+    const L2 = lignes(reel, { 87051: { msgs: [msgA('Vous avez les mesures ?')] } }, { vrm_mesures_111: { v: 1, rev: 1, a: { 7001: { texte: 'Longueur 30 cm · semelle 28 cm', at: T } } } });
+    mm = monter(L2, { ia: () => JSON.stringify({ texte: 'Bonjour lea_33, elle fait 30 cm de longueur et 28 cm de semelle.' }) });
+    await tick(mm, 3);
+    dit(mm.gestes.some((g) => g.conv === '87051' && /30 cm/.test(g.texte)) && !mm.Fd.j.notifs.some((x) => /87051/.test(x.id)), 'MESURES retenues ⇒ resservies seules à l’acheteur suivant, sans déranger', JSON.stringify({ g: mm.gestes, n: mm.Fd.j.notifs }));
+    const L3 = lignes(reel, { 87052: { msgs: [msgA('Vous avez les mesures ?')] } }, { vrm_mesures_111: { v: 1, rev: 1, a: { 7001: { texte: 'Longueur 30 cm', at: T } } } });
+    mm = monter(L3, { ia: () => JSON.stringify({ texte: 'Bonjour lea_33, elle fait 31 cm de longueur.' }) });
+    await tick(mm, 3);
+    dit(!mm.gestes.some((g) => /31 cm/.test(g.texte || '')), 'MESURES : une mesure qui n’est pas dans les faits (31 cm) n’est jamais envoyée', JSON.stringify(mm.gestes));
+  }
+
   console.log(`\n${ko ? '❌' : '✅'} audit-ia-reponses-revue : ${ok} verts, ${ko} rouges`);
   if (process.argv.includes('--prouve')) prouver();
   process.exitCode = ko ? 1 : process.exitCode || 0;
@@ -229,6 +261,9 @@ function prouver() {
     langueDefaut: ["  const langue = R0.langueAcheteur && RAC_LANGUES.includes(lgA) ? lgA : langueVendeur;", "  const langue = RAC_LANGUES.includes(lgA) ? lgA : langueVendeur;"],
     langueVendeur: ["    const langueV = memLu && RAC_LANGUES.includes(memLu.vrm_langue) ? memLu.vrm_langue : langueFond();", "    const langueV = 'fr';"],
     detectionSure: ["return b && Number(b.confidence) >= 0.8 &&", "return b &&"],
+    mesuresRetenues: ["      { const mt = mesuresDonnees(journal, conv, f.messages); if (mt", "      { const mt = ''; if (mt"],
+    mesuresFaits: ["  const desc = (typeof it.description === 'string' ? it.description : '') + (mesuresTexte ? '\\nMesures (données par le vendeur) : ' + mesuresTexte : '');", "  const desc = typeof it.description === 'string' ? it.description : '';"],
+    mesuresSiens: ["(m) => m && m.deMoi === true && (m.at == null", "(m) => m && (m.at == null"],
     eviterLitige: ["  if (litige === true) return { raison: 'eviter_litige', note: null };", ''],
     eviterNote: ["Number(note.etoiles) < R.seuil) return", "Number(note.etoiles) < 0) return"],
     eviterIdentite: ["&data->payload->conversation->opposite_user->>id=eq.${opp}&select=", "&select="],

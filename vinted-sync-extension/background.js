@@ -51845,14 +51845,16 @@ function raModele(o) {
 // (revue du 22 déc.) LE RÉSUMÉ D'UNE LIGNE quand une conversation revient au vendeur (une notification, une fois) : le sujet,
 // les offres déjà faites, le dernier prix dit, ce qui manque. Rien d'inventé : un champ absent n'est pas écrit.
 const RAC_RESUME = {
-  fr: { sujet: 'Sujet : {s}', offres: 'offres faites : {l}', dernier: 'dernier prix dit : {m}', manque: 'il manque : {m}', raisons: { lot: 'un lot', litige: 'un litige', retour: 'un retour', info_absente: 'une question sans réponse dans l’annonce', garde: 'la garde du prix a refusé', dernier_refuse: 'ton dernier prix refusé', agressif: 'un message agressif', eviter_litige: 'acheteur à prudence : litige passé', eviter_note: 'acheteur à prudence : note {n}/5' } },
-  en: { sujet: 'Topic: {s}', offres: 'offers made: {l}', dernier: 'last price said: {m}', manque: 'missing: {m}', raisons: { lot: 'a bundle', litige: 'a dispute', retour: 'a return', info_absente: 'a question the listing does not answer', garde: 'the price guard refused', dernier_refuse: 'your last price refused', agressif: 'an aggressive message', eviter_litige: 'careful buyer: past dispute', eviter_note: 'careful buyer: rating {n}/5' } },
-  es: { sujet: 'Tema: {s}', offres: 'ofertas hechas: {l}', dernier: 'último precio dicho: {m}', manque: 'falta: {m}', raisons: { lot: 'un lote', litige: 'un litigio', retour: 'una devolución', info_absente: 'una pregunta sin respuesta en el anuncio', garde: 'la guarda del precio rechazó', dernier_refuse: 'tu último precio rechazado', agressif: 'un mensaje agresivo', eviter_litige: 'comprador con precaución: litigio pasado', eviter_note: 'comprador con precaución: nota {n}/5' } },
-  it: { sujet: 'Argomento: {s}', offres: 'offerte fatte: {l}', dernier: 'ultimo prezzo detto: {m}', manque: 'manca: {m}', raisons: { lot: 'un lotto', litige: 'una controversia', retour: 'un reso', info_absente: 'una domanda senza risposta nell’annuncio', garde: 'la guardia del prezzo ha rifiutato', dernier_refuse: 'il tuo ultimo prezzo rifiutato', agressif: 'un messaggio aggressivo', eviter_litige: 'acquirente da prudenza: controversia passata', eviter_note: 'acquirente da prudenza: voto {n}/5' } },
-  de: { sujet: 'Thema: {s}', offres: 'gemachte Angebote: {l}', dernier: 'zuletzt genannter Preis: {m}', manque: 'es fehlt: {m}', raisons: { lot: 'ein Paket', litige: 'ein Streitfall', retour: 'eine Rückgabe', info_absente: 'eine Frage ohne Antwort in der Anzeige', garde: 'die Preisgarde hat abgelehnt', dernier_refuse: 'dein letzter Preis abgelehnt', agressif: 'eine aggressive Nachricht', eviter_litige: 'vorsichtiger Käufer: früherer Streitfall', eviter_note: 'vorsichtiger Käufer: Bewertung {n}/5' } },
+  fr: { mesures: 'Mesures demandées pour {t} : donne-les une fois, je les retiens', sujet: 'Sujet : {s}', offres: 'offres faites : {l}', dernier: 'dernier prix dit : {m}', manque: 'il manque : {m}', raisons: { lot: 'un lot', litige: 'un litige', retour: 'un retour', info_absente: 'une question sans réponse dans l’annonce', garde: 'la garde du prix a refusé', dernier_refuse: 'ton dernier prix refusé', agressif: 'un message agressif', eviter_litige: 'acheteur à prudence : litige passé', eviter_note: 'acheteur à prudence : note {n}/5' } },
+  en: { mesures: 'Measurements asked for {t}: give them once, I’ll remember them', sujet: 'Topic: {s}', offres: 'offers made: {l}', dernier: 'last price said: {m}', manque: 'missing: {m}', raisons: { lot: 'a bundle', litige: 'a dispute', retour: 'a return', info_absente: 'a question the listing does not answer', garde: 'the price guard refused', dernier_refuse: 'your last price refused', agressif: 'an aggressive message', eviter_litige: 'careful buyer: past dispute', eviter_note: 'careful buyer: rating {n}/5' } },
+  es: { mesures: 'Medidas pedidas para {t}: dalas una vez, las recordaré', sujet: 'Tema: {s}', offres: 'ofertas hechas: {l}', dernier: 'último precio dicho: {m}', manque: 'falta: {m}', raisons: { lot: 'un lote', litige: 'un litigio', retour: 'una devolución', info_absente: 'una pregunta sin respuesta en el anuncio', garde: 'la guarda del precio rechazó', dernier_refuse: 'tu último precio rechazado', agressif: 'un mensaje agresivo', eviter_litige: 'comprador con precaución: litigio pasado', eviter_note: 'comprador con precaución: nota {n}/5' } },
+  it: { mesures: 'Misure chieste per {t}: dalle una volta, le ricorderò', sujet: 'Argomento: {s}', offres: 'offerte fatte: {l}', dernier: 'ultimo prezzo detto: {m}', manque: 'manca: {m}', raisons: { lot: 'un lotto', litige: 'una controversia', retour: 'un reso', info_absente: 'una domanda senza risposta nell’annuncio', garde: 'la guardia del prezzo ha rifiutato', dernier_refuse: 'il tuo ultimo prezzo rifiutato', agressif: 'un messaggio aggressivo', eviter_litige: 'acquirente da prudenza: controversia passata', eviter_note: 'acquirente da prudenza: voto {n}/5' } },
+  de: { mesures: 'Maße für {t} gefragt: gib sie einmal an, ich merke sie mir', sujet: 'Thema: {s}', offres: 'gemachte Angebote: {l}', dernier: 'zuletzt genannter Preis: {m}', manque: 'es fehlt: {m}', raisons: { lot: 'ein Paket', litige: 'ein Streitfall', retour: 'eine Rückgabe', info_absente: 'eine Frage ohne Antwort in der Anzeige', garde: 'die Preisgarde hat abgelehnt', dernier_refuse: 'dein letzter Preis abgelehnt', agressif: 'eine aggressive Nachricht', eviter_litige: 'vorsichtiger Käufer: früherer Streitfall', eviter_note: 'vorsichtiger Käufer: Bewertung {n}/5' } },
 };
-function raResume({ raison = '', manque = '', offresC = [], dernierC = null, langue = 'fr', note = null } = {}) {
+function raResume({ raison = '', manque = '', offresC = [], dernierC = null, langue = 'fr', note = null, titre = '' } = {}) {
   const T = RAC_RESUME[RAC_LANGUES.includes(langue) ? langue : 'fr'];
+  // (22 déc., Julien) MESURES demandées et absentes : il les donne UNE fois (sa réponse dans la conversation), elles sont retenues.
+  if (manque === 'mesures') return T.mesures.replace('{t}', String(titre || '—').slice(0, 60)).slice(0, 220);
   const r = String(raison || '');
   const cle = r === 'eviter_litige' || r === 'eviter_note' ? r : /^risque_litige|litige/.test(r) ? 'litige' : /retour/.test(r) ? 'retour' : /agress|insulte/.test(r) ? 'agressif' : r === 'lot' ? 'lot' : r === 'info_absente' ? 'info_absente' : /garde|plancher_au_geste/.test(r) ? 'garde' : r === 'dernier_refuse' ? 'dernier_refuse' : '';
   const out = [];
@@ -53072,11 +53074,12 @@ async function raRediger({ plan, faits, messages, pseudo, R, deja, auto, context
   return t ? { texte: t, source: 'modele' } : { texte: null, raison: 'modele_absent' };
 }
 // Les FAITS de l'article (par identité : l'annonce de la conversation, lue dans SON dressing) et les signaux réels.
-function raFaitsDe(it) {
+function raFaitsDe(it, mesuresTexte = '') {
   if (!it) return { faits: raFaits({}), signaux: {} };
+  const desc = (typeof it.description === 'string' ? it.description : '') + (mesuresTexte ? '\nMesures (données par le vendeur) : ' + mesuresTexte : '');
   const t = Number(it.created_at_ts);
   return {
-    faits: raFaits({ titre: it.title, marque: it.brand_title || (typeof it.brand === 'string' ? it.brand : ''), taille: it.size_title || (typeof it.size === 'string' ? it.size : ''), etat: typeof it.status === 'string' ? it.status : '', prix: prixCarte(it.price), description: typeof it.description === 'string' ? it.description : '', photos: Array.isArray(it.photos) ? it.photos.length : null }),
+    faits: raFaits({ titre: it.title, marque: it.brand_title || (typeof it.brand === 'string' ? it.brand : ''), taille: it.size_title || (typeof it.size === 'string' ? it.size : ''), etat: typeof it.status === 'string' ? it.status : '', prix: prixCarte(it.price), description: desc, photos: Array.isArray(it.photos) ? it.photos.length : null }),
     signaux: { favoris: Number(it.favourite_count != null ? it.favourite_count : it.favourites_count), vues: Number(it.view_count), jours: t > 0 ? (Date.now() - (t < 1e12 ? t * 1000 : t)) / 86400000 : NaN },
   };
 }
@@ -53090,6 +53093,37 @@ async function raFilFrais(uid, acc, conv, apres) {
   const c = r && r.ok && r.json && r.json.conversation;
   if (!c || String(c.id) !== String(conv)) return null;
   return filDeConversation(c, conv, new Date().toISOString());
+}
+// (22 déc., Julien) LES MESURES D'UN ARTICLE, données par le vendeur UNE fois : quand l'IA a passé la main pour des mesures
+// absentes, la réponse qu'IL écrit ensuite dans cette conversation (ses messages seulement) est lue par `iacMesures` (les
+// seuls fragments « 30 cm », « longueur 70 cm »… — jamais le reste du message) et rangée sur la fiche de l'article
+// (`vrm_mesures_{uid}`, par identité d'annonce, sous condition). Resservies aux acheteurs suivants comme FAITS (filtrés par
+// raFiltre : aucun chiffre qui n'y est pas). Jamais une mesure inventée ou estimée.
+const MESURES_ID = (uid) => `vrm_mesures_${uid}`, MESURES_MAX = 500;
+async function mesuresLire(uid) {
+  if (!/^\d{1,20}$/.test(String(uid || ''))) return null;
+  const rows = await sbGet(`app_data?id=eq.${MESURES_ID(uid)}&select=a:data->a`);
+  if (!Array.isArray(rows)) return null;
+  return rows[0] && rows[0].a && typeof rows[0].a === 'object' ? rows[0].a : {};
+}
+async function mesuresRetenir(uid, item, texte, conv) {
+  if (!/^\d{1,20}$/.test(String(item || '')) || !texte) return false;
+  return (await modifierLigneCas(MESURES_ID(uid), (d) => {
+    const A = Object.assign({}, d && d.a && typeof d.a === 'object' ? d.a : {});
+    if (A[String(item)] && A[String(item)].texte === texte) return undefined;
+    A[String(item)] = { texte: String(texte).slice(0, 300), at: Date.now(), conv: String(conv || '') };
+    const cles = Object.keys(A).sort((x, y) => Number(A[y].at || 0) - Number(A[x].at || 0)).slice(0, MESURES_MAX);
+    return Object.assign({}, d || {}, { v: 1, a: Object.fromEntries(cles.map((k) => [k, A[k]])) });
+  })) === true;
+}
+// Ce qu'il a écrit APRÈS la demande de mesures (la passation `verifier`/a_julien pour « mesures » de CETTE conversation).
+function mesuresDonnees(journal, conv, messages) {
+  const dem = (Array.isArray(journal) ? journal : []).filter((e) => e && e.conv === String(conv) && e.manque === 'mesures').map((e) => Number(e.at) || 0);
+  if (!dem.length) return '';
+  const depuis = Math.min(...dem);
+  const siens = (Array.isArray(messages) ? messages : []).filter((m) => m && m.deMoi === true && (m.at == null || Number(m.at) >= depuis - 60000));
+  const fr = siens.flatMap((m) => iacMesures(m.texte));
+  return fr.length ? [...new Set(fr.map((x) => String(x).trim()))].join(' · ').slice(0, 300) : '';
 }
 // LA LANGUE DE L'ACHETEUR, seulement si SON réglage « S'adapter à la langue de l'acheteur » est allumé : le détecteur de
 // Chrome (`LanguageDetector`), retenu au-dessus de 80 % de confiance et parmi les 5 langues ; sinon null (la règle des mots,
@@ -53145,15 +53179,18 @@ async function raTick(uid) {
     const langueV = memLu && RAC_LANGUES.includes(memLu.vrm_langue) ? memLu.vrm_langue : langueFond();
     const mem = memLu && moi ? iamNormalise(memLu[IAM_CLE], moi, maintenant) : null;
     const regles = mem ? iamReglesConfirmees(mem, moi, maintenant) : [];
+    const mesures = ids.length ? (await mesuresLire(uid)) || {} : {};
     const nouvelles = []; const aJulien = []; let traitees = 0;
     for (const conv of ids) {
       if (traitees >= RAC_CONVS_PAR_PASSAGE) break;
       const f = await filVintedRange(String(uid), conv);
       if (!f || !f.item) continue;
+      // SES mesures données après une passation « mesures » : retenues sur la fiche de l'article (une fois).
+      { const mt = mesuresDonnees(journal, conv, f.messages); if (mt && (!mesures[f.item] || mesures[f.item].texte !== mt) && (await mesuresRetenir(uid, f.item, mt, conv))) mesures[f.item] = { texte: mt }; }
       // Une OFFRE OFFICIELLE de l'acheteur en attente : c'est le moteur des offres (`autoAccepterOffres`, paliers) qui la tranche.
       if (derniereOffreEnAttente(f.brut, f.opp, Date.parse(f.cap || '') || null)) continue;
       const it = d && d.parId ? d.parId[f.item] : null;
-      const { faits, signaux } = raFaitsDe(it);
+      const { faits, signaux } = raFaitsDe(it, mesures[f.item] ? mesures[f.item].texte : '');
       const etatA = etats ? etats.de(f.item) : 'pas_su';
       const dejaC = offresDejaC(hist, f.tx, f.brut, f.opp);
       const qA = R.langueAcheteur === true ? rrQuestionEnAttente(f.messages) : '';
@@ -53175,10 +53212,10 @@ async function raTick(uid) {
       const res = { offresC: dejaC, dernierC: dejaC.length ? Math.min(...dejaC) : null, langue: langueV };
       if (plan.geste === 'a_julien' && plan.verifier) {
         const tv = raModele({ type: 'verifier', profil: R.profil, langue: plan.langue, faits, pseudo: f.login, deja, question: plan.question });
-        if (!tv) { aJulien.push([Object.assign(e, { manque: plan.manque }), res]); continue; }
+        if (!tv) { aJulien.push([Object.assign(e, { manque: plan.manque }), Object.assign({}, res, { titre: faits.titre })]); continue; }
         // « Je vérifie » part (modèle SÛR, sans chiffre) ET le vendeur est prévenu (le sujet nommé) : c'est un blocage.
         nouvelles.push(Object.assign(e, { geste: 'verifier', manque: plan.manque, texte: tv, source: 'modele', etat: essai ? 'essai' : 'prevu', du: maintenant + delaiOffreMs() * (await facteurPrudence(uid)) }));
-        aJulien.push([null, Object.assign({ raison: 'info_absente', manque: plan.manque, conv }, res)]);
+        aJulien.push([null, Object.assign({ raison: 'info_absente', manque: plan.manque, conv, titre: faits.titre }, res)]);
         deja.push(tv); continue;
       }
       if (plan.geste === 'a_julien') { aJulien.push([e, res]); continue; }
