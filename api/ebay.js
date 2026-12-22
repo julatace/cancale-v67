@@ -2623,7 +2623,11 @@ async function handleApp(req, res) {
   // ce qui protège ses VENTES déjà faites reste ouvert (l'état, ses commandes et leur envoi, son argent, retirer une annonce
   // vendue ailleurs) : un colis caché est un colis perdu. Offre pas lue ⇒ 503, jamais ouvert.
   if (!EBAY_HORS_OFFRE.has(action)) {
-    const accPf = await accesDeRequete(req);
+    let accPf = await accesDeRequete(req);
+    // (22 déc., ebay-niveau) Le propriétaire PROUVÉ par VRM_OWNER_UID (session vérifiée par Supabase Auth) garde eBay quand
+    // `vrm_acces` ne répond pas — la même règle que `decisionServeur` (api/_lib/offres-serveur.js) : jamais enfermé dehors.
+    // Un autre compte dont l'accès n'est pas lu reste à « pas su » (503), jamais ouvert.
+    if ((!accPf || typeof accPf !== 'object') && estProprietaireInstallation({ uid: owner }) === true) accPf = { proprietaire: true, obligatoire: false };
     const pPf = accPf ? await planServeur(owner, { proprietaire: accPf.proprietaire, obligatoire: accPf.obligatoire }) : null;
     if (!pPf || pPf.pasSu) { res.status(503).json({ ok: false, reason: 'pas-su', error: "Je n'ai pas pu lire ton offre : rien n'est parti. Réessaie dans un instant." }); return; }
     // (22 déc., lancement Vinted seul) eBay n'est ouvert qu'au propriétaire de l'installation (api/_lib/plateformes-ouvertes.js).
