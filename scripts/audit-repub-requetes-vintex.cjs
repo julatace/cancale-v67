@@ -36,9 +36,11 @@ const { faireFond } = require('./_fond-vm.cjs');
 let BG = process.env.AUDIT_BG || path.join(__dirname, '..', 'vinted-sync-extension', 'background.js');
 const MUTATIONS = {
   'porte-ouverte': ["function ecritureRepubPermise(adresse) { const a = String(adresse || ''); return ECRITURES_REPUB.some((re) => re.test(a)); }", 'function ecritureRepubPermise(adresse) { return true; }'],
-  'formulaire-par-defaut': ["async function cheminRepub() { return 'requetes'; }", "async function cheminRepub() { return 'formulaire'; }"],
-  // 5.756 : une valeur « formulaire » rangée par une version d'avant serait de nouveau suivie (le choix caché)
-  'choix-range-suivi': ["async function cheminRepub() { return 'requetes'; }", "async function cheminRepub() { try { const v = (await chrome.storage.local.get(CHEMIN_REPUB))[CHEMIN_REPUB]; return v === 'formulaire' ? 'formulaire' : 'requetes'; } catch (_) { return 'requetes'; } }"],
+  'formulaire-par-defaut': ["return v === 'formulaire' ? 'formulaire' : 'requetes'; } catch (_) { return 'requetes'; } }", "return v === 'requetes' ? 'requetes' : 'formulaire'; } catch (_) { return 'formulaire'; } }"],
+  // 5.756 : le panneau pourrait de nouveau ranger « formulaire » (le choix rendu)
+  'choix-rendu': ["if (v !== 'requetes') return { ok: false, raison: 'la republication passe par la page de Vinted (aucun autre chemin à choisir)' };", "if (v !== 'requetes' && v !== 'formulaire') return { ok: false, raison: 'chemin inconnu' };"],
+  // 5.756 : une valeur « formulaire » rangée par une version d'avant survivrait à la mise à jour (le choix caché)
+  'choix-garde': ["async function oublierCheminRepub() { try { await chrome.storage.local.remove(CHEMIN_REPUB); return true; } catch (_) { return false; } }", "async function oublierCheminRepub() { return true; }"],
   'supprime-sans-id': ["if (!draftId) {\n    noterDiag('repub_req_brouillon_sans_id');", "if (false) {\n    noterDiag('repub_req_brouillon_sans_id');"],
   'supprime-sur-refus': ["if (!rb.ok) {\n    noterDiag(`repub_req_brouillon_refuse_${rb.status}`);", "if (false) {\n    noterDiag(`repub_req_brouillon_refuse_${rb.status}`);"],
   'photos-sans-pause': ["if (i > 0) await pauseRepubPage('photo', uid);", ''],
@@ -195,10 +197,12 @@ const pauses = (f) => (f.ctx.__vrmPausesVues || []).filter((p) => /^repubpage_/.
   { const g = monter(); const rr = await republier(g, { dupliquer: true });
     dit(!/S/.test(seq(g)) && /B/.test(seq(g)), 'Q9 « Dupliquer » ⇒ un brouillon, jamais de suppression', `${seq(g)} ${JSON.stringify(rr).slice(0, 160)}`); }
   console.log('Q10 · aucun choix de chemin (22 déc.) ; le formulaire reste en réserve interne');
+  { const g = monter(); const rr = await g.ctx.poserReglagesCommeBleam({ repub: 'formulaire' }); const v1 = g.store.vrmRepubChemin; const r2 = await g.ctx.poserReglagesCommeBleam({ repub: 'requetes' });
+    dit(rr && rr.ok === false && v1 === undefined && r2 && r2.ok !== false, 'Q10 le panneau ne peut plus ranger « formulaire » (refusé, rien d’écrit) ; « requetes » reste accepté', JSON.stringify({ rr, r2, v1 })); }
+  { const g = monter({ chemin: 'formulaire' }); const ok = await g.ctx.oublierCheminRepub();
+    dit(ok === true && g.store.vrmRepubChemin === undefined && (await g.ctx.cheminRepub()) === 'requetes', 'Q10 une valeur « formulaire » d’avant est effacée à la mise à jour ⇒ les requêtes de la page', JSON.stringify(g.store.vrmRepubChemin)); }
   { const g = monter({ chemin: 'formulaire' }); const rr = await republier(g);
-    dit(g.j.vinted.some((v) => /attributes$/.test(v.chemin)) && /B/.test(seq(g)) && rr.methode !== 'formulaire', 'Q10 « formulaire » rangé par une version d’avant ⇒ IGNORÉ : les requêtes de la page (attributs, brouillon…)', `${seq(g)} ${rr.methode}`); }
-  { const g = monter(); const rr = await republier(g, { methode: 'formulaire' });
-    dit(!g.j.vinted.some((v) => /attributes$/.test(v.chemin)) && rr.methode !== 'requetes' && (g.j.etapesPage || []).length > 0, 'Q10 un appel interne `methode: formulaire` ⇒ le formulaire de la page, aucune écriture fabriquée', `${seq(g)} ${(g.j.etapesPage || []).length}`); }
+    dit(!g.j.vinted.some((v) => /attributes$/.test(v.chemin)) && rr.methode !== 'requetes' && (g.j.etapesPage || []).length > 0, 'Q10 le formulaire en réserve (posé par le banc) ⇒ le formulaire de la page, aucune écriture fabriquée', `${seq(g)} ${(g.j.etapesPage || []).length}`); }
   console.log('Q11 · un brouillon refusé dit quoi, jusqu’à quand, quel geste');
   const heureDe = (g) => { const p = g.store.vrmPauseVinted; const j = p && Number(p.jusqua); if (!(j > Date.now())) return null; return heureAttendue(j); };   // « HH:MM », ou « jeu. 00:10 » si la pause finit le lendemain
   { const g = monter({ brouillon: { status: 429, body: {} } }); const rr = await republier(g); const h = heureDe(g); const t = String(rr.raison || '');

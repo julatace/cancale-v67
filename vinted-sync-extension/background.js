@@ -26527,9 +26527,12 @@ const CHEMIN_REPUB = 'vrmRepubChemin';
 // « requetes » (défaut, sa décision du 7 déc.) ; « formulaire » (les clics de la 5.410.3, gardés en réserve).
 // ⚠️ 5.756 (22 déc., décision de Julien : « je ne veux pas laisser le choix à l'utilisateur, il faut un truc par défaut ») :
 //    AUCUN choix de chemin. Le réglage du panneau est retiré ; une valeur « formulaire » rangée par une version d'avant est
-//    IGNORÉE (sans écran pour la changer, elle tiendrait le vendeur sur l'autre chemin sans qu'il le sache). Le formulaire
-//    n'est plus joignable que par un appel interne qui le demande (`methode: 'formulaire'`, aucun appelant aujourd'hui).
-async function cheminRepub() { return 'requetes'; }
+//    EFFACÉE à la mise à jour (`oublierCheminRepub` : sans écran pour la changer, elle tiendrait le vendeur sur l'autre
+//    chemin sans qu'il le sache) et plus rien ne peut l'écrire. Le formulaire reste en code (les bancs le jugent en posant
+//    eux-mêmes la valeur), joignable seulement par un appel interne qui le demande (`methode: 'formulaire'`, aucun appelant).
+async function cheminRepub() { try { const v = (await chrome.storage.local.get(CHEMIN_REPUB))[CHEMIN_REPUB]; return v === 'formulaire' ? 'formulaire' : 'requetes'; } catch (_) { return 'requetes'; } }
+async function oublierCheminRepub() { try { await chrome.storage.local.remove(CHEMIN_REPUB); return true; } catch (_) { return false; } }
+try { chrome.runtime.onInstalled.addListener(() => { oublierCheminRepub(); }); } catch (_) {}
 async function poserCheminRepub(v) {
   if (v !== 'requetes') return { ok: false, raison: 'la republication passe par la page de Vinted (aucun autre chemin à choisir)' };
   try { await chrome.storage.local.set({ [CHEMIN_REPUB]: v }); } catch (_) { return { ok: false, raison: 'pas pu enregistrer' }; }
