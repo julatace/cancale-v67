@@ -5,7 +5,10 @@
 //  clé et SON identifiant, marquées par la VRAIE règle (src/enAttente/filigraneCle.js, la version posée par défaut), puis
 //  chaque transformation de la chaîne de Vinted, puis la VRAIE lecture (`lireMarqueCle`, celle que l'extension exécute sur
 //  l'image téléchargée). Le WebP est encodé ET décodé par le Chromium du banc (le même codec que le navigateur).
-//  Rend un tableau transformation → taux de lecture juste, et le nombre de lectures FAUSSES (doit être 0).
+//  Rend un tableau transformation → taux de lecture juste PAR PHOTO et PAR ANNONCE (3 photos du même article, combinées par la
+//  VRAIE règle `accordMarques` : c'est ainsi que l'extension décide), et le nombre de lectures FAUSSES (doit être 0).
+//  (22 déc., reprise) Les étapes communes d'une photo sont calculées UNE fois (JPEG 92, largeur 800…) : le banc tient en
+//  quelques minutes au lieu d'une heure ; il ne prend PAS le verrou des bancs de rendu (aucun port, aucune page de l'app).
 //    node scripts/bancs/filigrane-vinted-chaine.cjs            (N=50)
 //    N=20 node scripts/bancs/filigrane-vinted-chaine.cjs        (plus court)
 //    AUDIT_RACINE=<arbre> …                                     (mesure un autre code, §6.1)
@@ -14,7 +17,7 @@
 const path = require('path');
 const { pathToFileURL } = require('url');
 const RACINE = process.env.AUDIT_RACINE || path.join(__dirname, '..', '..');
-const N = Number(process.env.N) || 50;
+const N = Math.max(3, Math.ceil((Number(process.env.N) || 60) / 3) * 3);   // des annonces de 3 photos
 
 (async () => {
   const O = require(path.join(__dirname, '..', '_filigrane-outils.cjs'));
@@ -53,46 +56,66 @@ const N = Number(process.env.N) || 50;
 
   // La photo telle que VRM la rend (marquée, JPEG 92), puis chaque chaîne. L'EXIF : la marque est DANS les pixels ; jpeg-js
   // n'écrit aucune métadonnée — retirer l'EXIF ne change aucun pixel (rien à mesurer de plus que la ligne « référence »).
+  // Chaque chaîne reçoit `c` : la photo marquée et ses étapes communes, calculées une fois (memo).
+  const ctxPhoto = (m) => { const memo = new Map(); const M = (k, f) => (memo.has(k) ? memo.get(k) : (memo.set(k, f()), memo.get(k)));
+    const c = { m, get b92() { return M('b92', () => J(m, 92)); }, l: (W) => M('l' + W, () => largeur(c.b92, W)) }; return c; };
+  // L'EXIF : un vrai segment APP1 (« Exif ») inséré dans le fichier JPEG puis retiré octet par octet — la marque est DANS les
+  // pixels, le fichier décodé doit être identique.
+  const avecExif = (b) => { const seg = Buffer.concat([Buffer.from([0xFF, 0xE1, 0x00, 0x16]), Buffer.from('Exif\0\0', 'binary'), Buffer.alloc(14, 7)]); return Buffer.concat([b.subarray(0, 2), seg, b.subarray(2)]); };
+  const sansApp1 = (b) => { const out = [b.subarray(0, 2)]; let i = 2; while (i + 4 <= b.length && b[i] === 0xFF && b[i + 1] >= 0xE0 && b[i + 1] <= 0xEF) { const L = b.readUInt16BE(i + 2); if (b[i + 1] !== 0xE1) out.push(b.subarray(i, i + 2 + L)); i += 2 + L; } out.push(b.subarray(i)); return Buffer.concat(out); };
   const CHAINES = [
-    ['référence : la photo de VRM (JPEG 92), sans métadonnées', (m) => J(m, 92)],
-    ['JPEG 85, largeur 1600', (m) => J(largeur(J(m, 92), 1600), 85)],
-    ['JPEG 80, largeur 1024', (m) => J(largeur(J(m, 92), 1024), 80)],
-    ['JPEG 75, largeur 800 (f800)', (m) => J(largeur(J(m, 92), 800), 75)],
-    ['JPEG 70, largeur 800', (m) => J(largeur(J(m, 92), 800), 70)],
-    ['WebP 75, largeur 800 (f800 servie en WebP)', async (m) => webp(largeur(J(m, 92), 800), 75)],
-    ['WebP 75, largeur 1600', async (m) => webp(largeur(J(m, 92), 1600), 75)],
-    ['app téléphone (1600 JPEG 80) puis f800 WebP 75', async (m) => webp(largeur(J(largeur(J(m, 92), 1600), 80), 800), 75)],
-    ['recadrage 3 % puis f800 JPEG 75', (m) => J(largeur(recadrer(J(m, 92), 0.03), 800), 75)],
-    ['recadrage 8 % puis f800 JPEG 75', (m) => J(largeur(recadrer(J(m, 92), 0.08), 800), 75)],
-    ['cadre 3:4 imposé puis f800 WebP 75', async (m) => webp(largeur(cadre34(J(m, 92)), 800), 75)],
-    ['miniature 310 px JPEG 80 (liste, f310)', (m) => J(boite(J(largeur(J(m, 92), 800), 80), 310, 430), 80)],
-    ['miniature 150 × 210 JPEG 80 (e-mail)', (m) => J(boite(J(largeur(J(m, 92), 800), 80), 150, 210), 80)],
+    ['référence : la photo de VRM (JPEG 92)', (c) => c.b92],
+    ['EXIF ajouté puis retiré (fichier)', (c) => dec(sansApp1(avecExif(Buffer.from(enc(c.m, 92)))))],
+    ['JPEG 85, pleine taille', (c) => J(c.b92, 85)],
+    ['JPEG 70, pleine taille', (c) => J(c.b92, 70)],
+    ['JPEG 85, largeur 1600', (c) => J(c.l(1600), 85)],
+    ['JPEG 80, largeur 1024', (c) => J(c.l(1024), 80)],
+    ['JPEG 75, largeur 800 (f800)', (c) => J(c.l(800), 75)],
+    ['JPEG 70, largeur 800', (c) => J(c.l(800), 70)],
+    ['WebP 75, largeur 800 (f800 servie en WebP)', async (c) => webp(c.l(800), 75)],
+    ['WebP 75, largeur 1024', async (c) => webp(c.l(1024), 75)],
+    ['WebP 75, largeur 1600', async (c) => webp(c.l(1600), 75)],
+    ['app téléphone (1600 JPEG 80) puis f800 WebP 75', async (c) => webp(largeur(J(c.l(1600), 80), 800), 75)],
+    ['recadrage 3 % puis f800 JPEG 75', (c) => J(largeur(recadrer(c.b92, 0.03), 800), 75)],
+    ['recadrage 8 % puis f800 JPEG 75', (c) => J(largeur(recadrer(c.b92, 0.08), 800), 75)],
+    ['cadre 3:4 imposé puis f800 WebP 75', async (c) => webp(largeur(cadre34(c.b92), 800), 75)],
+    ['miniature 310 px JPEG 80 (liste, f310)', (c) => J(boite(J(c.l(800), 80), 310, 430), 80)],
+    ['miniature 150 × 210 JPEG 80 (e-mail)', (c) => J(boite(J(c.l(800), 80), 150, 210), 80)],
   ];
+  // N photos = N/3 annonces : chaque annonce SA clé et SON identifiant, 3 photos différentes du même article.
   const P = [];
-  for (let s = 0; s < N; s++) P.push({ s, cle: cleDe(1000 + s), id: 1 + ((s * 2654435761 + 99) >>> 12) % ((1 << 20) - 2) });
-  const res = CHAINES.map(() => ({ ok: 0, faux: 0, ms: 0 }));
+  for (let s = 0; s < N; s++) { const a = Math.floor(s / 3); P.push({ s, a, cle: cleDe(1000 + a), id: 1 + ((a * 2654435761 + 99) >>> 12) % ((1 << 20) - 2) }); }
+  const res = CHAINES.map(() => ({ ok: 0, faux: 0, ms: 0, ann: new Map() }));
   let posees = 0;
   for (const p of P) {
     const o = O.photo(100 + p.s), m = copie(o);
     if (!K.poserMarqueCle(m.data, m.w, m.h, { cle: p.cle, id: p.id })) continue;
     posees++;
-    for (let c = 0; c < CHAINES.length; c++) {
-      const v = await CHAINES[c][1](m), t = Date.now();
+    const c = ctxPhoto(m);
+    for (let k = 0; k < CHAINES.length; k++) {
+      const t0 = Date.now(); const v = await CHAINES[k][1](c), t = Date.now();
+      if (process.env.DETAIL) console.log(`     ${k} ${CHAINES[k][0]} : ${t - t0} ms`);
       const r = K.lireMarqueCle(v.data, v.w, v.h, p.cle);
-      res[c].ms += Date.now() - t;
-      if (r && r.etat === 'lu' && r.id === p.id) res[c].ok++; else if (r && r.etat === 'lu') res[c].faux++;
+      res[k].ms += Date.now() - t;
+      if (r && r.etat === 'lu' && r.id === p.id) res[k].ok++; else if (r && r.etat === 'lu') res[k].faux++;
+      if (k === 6 && p.s === 0) console.log(`   (f800 : ${v.w} × ${v.h} px)`);
+      const g = res[k].ann.get(p.a) || { cle: p.cle, id: p.id, l: [] }; g.l.push(r || { etat: 'rien' }); res[k].ann.set(p.a, g);
     }
     if ((p.s + 1) % 10 === 0) console.log(`   … ${p.s + 1}/${N} photos`);
   }
+  // PAR ANNONCE : la décision de l'extension (`accordMarques` sur les lectures de ses photos).
+  for (const r of res) { r.annOk = 0; r.annFaux = 0; r.annN = 0;
+    for (const g of r.ann.values()) { r.annN++; const d = K.accordMarques(g.l, g.cle); if (d && d.id === g.id) r.annOk++; else if (d && d.id != null) r.annFaux++; } }
   // Témoins : les mêmes photos SANS marque, passées par f800 WebP — aucune ne doit se lire.
   let fauxTemoins = 0;
   for (const p of P.slice(0, Math.min(N, 20))) { const v = await webp(largeur(J(O.photo(100 + p.s), 92), 800), 75); const r = K.lireMarqueCle(v.data, v.w, v.h, p.cle); if (r && r.etat === 'lu') fauxTemoins++; }
   await nav.close();
   console.log(`\nversion posée : ${K.VERSION_MARQUE} · ${posees}/${N} photos marquées (1080 à 2000 px)\n`);
-  console.log('| transformation | lue juste | lue fausse | lecture |');
-  console.log('|---|---|---|---|');
-  CHAINES.forEach(([nom], c) => console.log(`| ${nom} | ${res[c].ok}/${posees} (${Math.round(100 * res[c].ok / Math.max(1, posees))} %) | ${res[c].faux} | ${Math.round(res[c].ms / Math.max(1, posees))} ms |`));
+  console.log('| transformation | photo lue juste | annonce reconnue (3 photos) | lue fausse | lecture |');
+  console.log('|---|---|---|---|---|');
+  const pc = (a, b) => `${a}/${b} (${Math.round(100 * a / Math.max(1, b))} %)`;
+  CHAINES.forEach(([nom], c) => console.log(`| ${nom} | ${pc(res[c].ok, posees)} | ${pc(res[c].annOk, res[c].annN)} | ${res[c].faux + res[c].annFaux} | ${Math.round(res[c].ms / Math.max(1, posees))} ms |`));
   console.log(`\ntémoins sans marque (f800 WebP 75) lus : ${fauxTemoins}/${Math.min(N, 20)}`);
-  const faux = res.reduce((a, r) => a + r.faux, 0) + fauxTemoins;
+  const faux = res.reduce((a, r) => a + r.faux + r.annFaux, 0) + fauxTemoins;
   process.exit(faux ? 1 : 0);
 })().catch((e) => { console.log('❌ ' + (e && e.stack || e)); process.exit(1); });

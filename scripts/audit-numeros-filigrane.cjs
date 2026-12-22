@@ -566,6 +566,16 @@ const r2 = (x) => Math.round(x * 100) / 100;
     }
   }
 
+  { // B13 · DEUX suivis ouverts portent la MÊME marque (deux republications à la main du même article) : la marque lue sur la nouvelle
+    // annonce n'est l'identité d'AUCUN des deux — aucun lien, aucun N° repris, aucune question « N° X republiée ? ».
+    const s1 = suivi('231', 500661), s2 = suivi('232', 500661);
+    const l = RM.liensParMarque({ 8261: s1, 8262: s2 }, { marques: { 9261: 'k500661' }, compteDe: () => '111', fiches: {} });
+    dit(l[8261] && l[8261].doute === 'collision' && l[8262] && l[8262].doute === 'collision', 'B13 · deux suivis à la même marque ⇒ « collision », aucun lien', JSON.stringify(l));
+    const r = passage({ items: [annonceN(9261)], fiches: { 8261: { numero: '231', auto: true, accountId: '111' }, 8262: { numero: '232', auto: true, accountId: '111' } }, pool, marques: { 9261: 'k500661' }, suivis: { 8261: s1, 8262: s2 } });
+    const n = r.fiches[9261] && String(r.fiches[9261].numero || '');
+    dit(n !== '231' && n !== '232' && !(r.propositions || []).some((p) => p && (p.numero === '231' || p.numero === '232')), 'B13 · … ni 231 ni 232 posé ou proposé sur la nouvelle annonce', JSON.stringify({ f: r.fiches[9261], p: r.propositions }));
+  }
+
   // ── S · LA NOUVELLE ANNONCE LUE SANS QU'IL NAVIGUE (20 déc., ext. 5.735 `marquesrelevees`) ─────────────────────
   // Julien : « ça n'a pas enregistré le filigrane », « il n'y a pas eu le processus d'ajout de numéro », « ça m'a pas dit de la
   // supprimer » — la lecture n'avait lieu que s'il restait 2 min sans rien faire sur un onglet vinted.fr de CE compte.
