@@ -158,7 +158,7 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
         <span className="vmf-barre-sel" aria-live="polite">{n ? tr('mf.sel', { n }) : tr('mf.choisir')}</span>
         <Bouton variante="teinte" ajuste indisponible={!n} onClick={() => setProgOuvert(true)} attrs={{ 'data-vmf-programmer': String(n), 'data-vmf-permis': n ? 'oui' : 'non' }}>{n ? tr('mf.programmerN', { n }) : tr('mf.programmer')}</Bouton>
         <span ref={refBouton} className={'vmf-envoyer is-' + etatBouton} data-vmf-etat-bouton={etatBouton}>
-          <Bouton variante="plein" ajuste indisponible={!porteOk || !n || etatBouton === 'depot'} onClick={onEcrire} attrs={{ 'data-vmf-envoyer': String(n), 'data-vmf-permis': porteOk && n ? 'oui' : 'non' }}>
+          <Bouton variante="plein" ajuste indisponible={!porteOk || etatBouton === 'depot' || (!n && etatBouton !== 'envoye')} onClick={n ? onEcrire : () => {}} attrs={{ 'data-vmf-envoyer': String(n), 'data-vmf-permis': porteOk && n ? 'oui' : 'non' }}>
             <span className="vmf-env-lab" key={etatBouton}>
               {etatBouton === 'depot' ? <><span className="vmf-roue" aria-hidden="true"/>{tr('mf.depot')}</>
                 : etatBouton === 'envoye' ? <><svg className="vmf-coche" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" pathLength="1"/></svg>{tr('mf.envoye')}</>

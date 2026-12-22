@@ -195,7 +195,7 @@ function boite(lueIlYa, convs) {
         { notificationId: 'n1', etat: 'envoye', lot: 'L1', envoyeLe: t0 - 6 * 60000 }, { notificationId: 'n2', etat: 'attente', lot: 'L1' },
         { notificationId: 'n3', etat: 'envoye', lot: 'L2', envoyeLe: t - 2000 }, { notificationId: 'n6', etat: 'attente', lot: 'L2' }] });
       const vu = await attendreQue(pg, () => { const b = document.querySelector('[data-vmf-etat-bouton="envoye"]'); return b ? { avion: !!document.querySelector('[data-vmf-avion]') } : null; }, null, 70000);
-      await attendre(500); await photo(pg, `envoye-${nom}`);
+      await attendre(process.env.BANC_VIDEO ? 2600 : 500); await photo(pg, `envoye-${nom}`);
       dit(vu && vu.avion, 'M3 la file relit « envoyé » ⇒ « Envoyé ✓ » et l\'avion en papier part', JSON.stringify(vu));
       await ctx.close(); delete SCENE.vue;
       // ── M4 pas d'extension
