@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'plateformes-bientot': {
+    en: ['Leboncoin, Vestiaire and eBay coming soon', 'For now, VRM works with Vinted.'],
+    es: ['Leboncoin, Vestiaire y eBay llegan pronto', 'Por ahora, VRM funciona con Vinted.'],
+    it: ['Leboncoin, Vestiaire ed eBay in arrivo', 'Per ora VRM funziona con Vinted.'],
+    de: ['Leboncoin, Vestiaire und eBay kommen bald', 'Im Moment arbeitet VRM mit Vinted.'],
+  },
   'retraits-ville-commerce': {
     en: ['To pick up: the town and the shop', 'And “Until Fri 26”, fully readable.'],
     es: ['Por recoger: la ciudad y el comercio', 'Y «Hasta el vie. 26», legible entero.'],
