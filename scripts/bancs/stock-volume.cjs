@@ -175,6 +175,10 @@ async function mesurer(b, port, jeu, tel) {
     await pg.waitForTimeout(4000);   // les captures du dressing lues (la base inventée est servie en mémoire)
     photosDemandees.clear();
     // Le chemin d'un toucher sur l'onglet Stock : l'évènement `vrm:aller` (src/App.jsx).
+    // L'ÉTALON : un calcul fixe (boucle + tri), chronométré dans la page juste avant la mesure. Pas jugé : il dit la charge de la
+    // machine (sur la machine partagée du 22 déc., les temps de la branche ont varié de 1 à 6 d'un passage à l'autre).
+    res.etalon = await pg.evaluate(() => { const t = performance.now(); let x = 0; for (let i = 0; i < 3e6; i++) x += Math.sqrt(i) % 7; const a = Array.from({ length: 30000 }, (_, i) => (i * 7919) % 30011); a.sort((p, q) => p - q); return Math.round(performance.now() - t + (x > 0 ? 0 : 1)); });
+    console.log(`··  ${T} : étalon (charge de la machine) — ${res.etalon} ms`);
     ctxEcoute.stock = true;
     const t0 = await pg.evaluate(() => { window.__lt = []; const t = performance.now(); window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=garage' })); return t; });
     let pret = await pg.waitForSelector(tel ? PRET_TEL : PRET_BUREAU, { timeout: 60000 }).then(() => true).catch(() => false);
@@ -234,7 +238,11 @@ async function mesurer(b, port, jeu, tel) {
     const lireRes = tel ? () => { const e = document.querySelector('[data-v4st-resultats]'); return e ? e.getAttribute('data-v4st-resultats') + ':' + document.querySelectorAll('[data-v4st-res-paire]').length : ''; }
       : () => { const e = document.querySelector('[data-stock-resultats]'); return e ? e.getAttribute('data-stock-resultats') + ':' + document.querySelectorAll('[data-stock-res]').length : 'vide'; };
     const attentes = [];
-    const okChamp = await pg.locator(champ).first().click({ timeout: 5000 }).then(() => true).catch(() => false);
+    await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); if (m) m.scrollTop = 0; window.scrollTo(0, 0); }).catch(() => {});
+    await pg.waitForTimeout(300);
+    // 30 s : sur une machine chargée, le clic (amener le champ à l'écran) a dépassé 5 s sur le code d'avant.
+    const okChamp = await pg.locator(champ).first().click({ timeout: 30000 }).then(() => true).catch(() => false);
+    dit(okChamp, `${T} : Q — le champ de recherche se touche`);
     if (okChamp) {
       for (const c of 'dunk') {
         // La touche, puis l'attente de l'écran À JOUR : deux images peintes après la touche (React rend la saisie tout de suite),
