@@ -77,7 +77,7 @@ async function brancher(pg, etat) {
 async function contexte(nav, vue) {
   const tel = vue.largeur < 600;
   const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: vue.largeur, height: 950 } }), colorScheme: vue.sombre ? 'dark' : 'light' });
-  const pg = await ctx.newPage();
+  const pg = await ctx.newPage(); await require('./_case-majeur.cjs').cocherMajeur(pg);
   const erreurs = [];
   pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 160)));
   await pg.addInitScript(({ lg, sombre }) => { try { localStorage.setItem('vrm_langue', lg); localStorage.setItem('vinted_dark', JSON.stringify(!!sombre)); localStorage.setItem('vrm_apparence', sombre ? 'sombre' : 'clair'); } catch (_) {} }, { lg: vue.langue, sombre: vue.sombre });

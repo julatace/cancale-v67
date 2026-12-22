@@ -54,7 +54,7 @@ async function ouvrir(nav, { chemin = '/?tab=settings', largeur = 1512, sombre =
   const mobile = largeur < 600;
   const ctx = await nav.newContext({ viewport: { width: largeur, height: mobile ? 844 : 950 }, isMobile: mobile, hasTouch: mobile, colorScheme: sombre ? 'dark' : 'light' });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: `http://localhost:${PORT}` }).catch(() => {});
-  const pg = await ctx.newPage();
+  const pg = await ctx.newPage(); await require('./_case-majeur.cjs').cocherMajeur(pg);
   const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
   await pg.addInitScript(({ s, sombre, session, partage }) => {
     try {
