@@ -1,4 +1,5 @@
 import { MQ_CONTENU_LARGE, MQ_TELEPHONE } from '../coque.js';
+import { revoirAideRecto } from '../impression/aideRecto.js';   // (22 déc.) « Revoir l'aide » recto verso
 import { useRangement, poserRangement } from '../natif/FiltrePlateformes.jsx';
 import { Interrupteur as InterrupteurVRM } from '../natif/Interrupteur.jsx';
 import { MDP_MIN, raisonMotDePasse, CLE_RAISON } from '../auth/regleMotDePasse.js';
@@ -784,7 +785,7 @@ const ImprimanteSetting = ({ nu = false }) => {
           ? <span data-imprimante-planche="">{tr('cp.planche.phrase')} <Pourquoi label={tr('cp.planche.detail')}>{tr('cp.planche.pourquoi')}</Pourquoi></span>
           : mode === 'thermique'
           ? <>Une étiquette par page, <b style={{color:C.text}}>{nomPapier(papier)}</b>, ton N° dessus ; étiquette pas repérée ⇒ page <b style={{color:C.text}}>entière</b>. <Pourquoi label={tr('pg.vue.detail')}>Chaque étiquette sort seule, tournée à l’endroit et entière (sans la fiche destinataire ni la pub), ton N° dans un espace blanc vérifié. Quand l’app ne sait pas repérer l’étiquette sur un bordereau, la page part entière et l’écran le dit — jamais un code-barres coupé.</Pourquoi></>
-          : <>A4, <b style={{color:C.text}}>une feuille par bordereau</b>, ton N° dans un blanc du PDF. <Pourquoi label={tr('td.rectoVerso')}>Le document n’est pas réduit. Si ton imprimante sort du recto-verso, décoche-le dans sa fenêtre d’impression : le PDF le demande, le pilote peut passer outre.</Pourquoi></>}
+          : <>A4, <b style={{color:C.text}}>une feuille par bordereau</b>, ton N° dans un blanc du PDF. <Pourquoi label={tr('td.rectoVerso')}>{tr('recto.reglages')}</Pourquoi> <button type="button" className="vrm-recto-lien" data-aide-recto-revoir="" onClick={revoirAideRecto}>{tr('recto.revoir')}</button></>}
       </div>
       <ImpressionBordereaux mode={mode} reg={reg} changer={changerReg}/>
       <TamponsBordereaux mode={mode} papier={papier}/>
