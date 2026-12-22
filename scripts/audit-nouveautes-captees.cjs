@@ -122,17 +122,18 @@ async function verifier(cheminModule, { silencieux = false, lire = LIRE, modules
   ok(M.SENS_DU_POINT === 'nouveau', 'H7 le point a UN sens : « Nouveau »');
   const ncss = lire('src/vu/nouveaute.css');
   ok(/\.vrm-nav-badge-point[\s\S]{0,200}\.vrm-nav-nouveau-point[\s\S]{0,200}width: 6px !important/.test(ncss), 'H8 menu : les points du menu sont LE point « Nouveau » (6 px, accent)');
-  // H9-H11 plusieurs identités sur une rangée, le menu dédoublonné
+  // H9-H11 plusieurs identités sur une rangée, le menu dédoublonné (une fonction absente rapporte, ne fait pas tomber l'audit)
+  const F = { nouvellesEntrees: typeof M.nouvellesEntrees === 'function' ? M.nouvellesEntrees : () => [], compteEcranListes: typeof M.compteEcranListes === 'function' ? M.compteEcranListes : () => undefined };
   let rv = M.amorcer(M.amorcer(M.amorcer(null, 'ventes', H), 'bordereaux', H), 'litiges', H);
   rv = M.marquerVus(rv, 'ventes', [{ id: 'v:1', t: H + min }], H + 2 * min);
-  const ent = M.nouvellesEntrees(rv, [{ genre: 'ventes', id: 'v:1', t: H + min }, { genre: 'bordereaux', id: 'v:1', t: H + 5 * min }]);
-  ok(ent.length === 1 && ent[0].genre === 'bordereaux', 'H9 vente vue, bordereau arrivé ensuite : la rangée est nouvelle par SON bordereau');
-  ok(M.nouvellesEntrees(rv, [{ genre: 'ventes', id: 'v:1', t: H + min }, { genre: 'bordereaux', id: 'v:1', t: null }]).length === 0, 'H10 bordereau sans heure de capture ⇒ pas su ⇒ rien');
+  const ent = F.nouvellesEntrees(rv, [{ genre: 'ventes', id: 'v:1', t: H + min }, { genre: 'bordereaux', id: 'v:1', t: H + 5 * min }]);
+  ok(ent.length === 1 && ent[0] && ent[0].genre === 'bordereaux', 'H9 vente vue, bordereau arrivé ensuite : la rangée est nouvelle par SON bordereau');
+  ok(F.nouvellesEntrees(rv, [{ genre: 'ventes', id: 'v:1', t: H + min }, { genre: 'bordereaux', id: 'v:1', t: null }]).length === 0, 'H10 bordereau sans heure de capture ⇒ pas su ⇒ rien');
   const listes = { ventes: [{ id: 'v:2', t: H + min }], bordereaux: [{ id: 'v:2', t: H + 2 * min }, { id: 'v:3', t: H + 2 * min }], litiges: [{ id: 'vinted:9', t: H + 3 * min }] };
-  ok(M.compteEcranListes(rv, listes, 'ventes') === 3, 'H11 menu Ventes : vente + son bordereau = 1, + un bordereau, + un litige = 3 (distincts)', String(M.compteEcranListes(rv, listes, 'ventes')));
-  ok(M.compteEcranListes(rv, listes, 'achats') === null && M.compteEcranListes(null, listes, 'ventes') === null, 'H12 menu : rien publié ou nuage pas lu ⇒ pas su (jamais 0 inventé)');
+  ok(F.compteEcranListes(rv, listes, 'ventes') === 3, 'H11 menu Ventes : vente + son bordereau = 1, + un bordereau, + un litige = 3 (distincts)', String(F.compteEcranListes(rv, listes, 'ventes')));
+  ok(F.compteEcranListes(rv, listes, 'achats') === null && F.compteEcranListes(null, listes, 'ventes') === null, 'H12 menu : rien publié ou nuage pas lu ⇒ pas su (jamais 0 inventé)');
   const rv2 = M.marquerVus(rv, 'bordereaux', [{ id: 'v:2', t: H + 2 * min }, { id: 'v:3', t: H + 2 * min }], H + 4 * min);
-  ok(M.compteEcranListes(rv2, listes, 'ventes') === 2, 'H13 vu ailleurs (registre synchronisé) ⇒ le nombre du menu baisse sans rouvrir l’écran', String(M.compteEcranListes(rv2, listes, 'ventes')));
+  ok(F.compteEcranListes(rv2, listes, 'ventes') === 2, 'H13 vu ailleurs (registre synchronisé) ⇒ le nombre du menu baisse sans rouvrir l’écran', String(F.compteEcranListes(rv2, listes, 'ventes')));
   ok(M.ECRAN_DU_GENRE.litiges === 'ventes' && M.ECRAN_DU_GENRE.bordereaux === 'ventes' && M.ECRAN_DU_GENRE.achats === 'achats', 'H14 litiges et bordereaux comptent au menu Ventes, achats au menu Achats');
   ok(M.GENRES_FORTS.includes('bordereaux'), 'H15 un bordereau arrivé a la variante forte');
   const nv = lire('src/vu/Nouveaute.jsx');
