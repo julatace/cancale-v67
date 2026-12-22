@@ -98,8 +98,8 @@ export const MOIS_PAYES_ANNUEL = 10;
 
 // Les noms, phrases et montants des offres vivent dans plan-offres.js (la page
 // d'accueil les lit sans emporter la règle) ; ré-exportés ici à l'identique.
-import { OFFRES, OFFRES_VENDUES, LIMITES_OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES } from './plan-offres.js';
-export { OFFRES, OFFRES_VENDUES, LIMITES_OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES };
+import { OFFRES, OFFRES_VENDUES, LIMITES_OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES, PRIX_ANNUEL_CENTIMES, prixRemise } from './plan-offres.js';
+export { OFFRES, OFFRES_VENDUES, LIMITES_OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES, PRIX_ANNUEL_CENTIMES, prixRemise };
 // (21 déc.) Les offres qu'on peut PAYER (paiement, changement d'offre) et ESSAYER (3 jours sans carte) : jamais `solo`.
 // (22 déc., grille) 10 €, 20 € et 25 €.
 export const PLANS_PAYANTS = Object.freeze(OFFRES_VENDUES.filter((p) => p !== PLAN_GRATUIT));

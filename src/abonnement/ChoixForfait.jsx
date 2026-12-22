@@ -17,7 +17,7 @@
 //  Mouvement réduit : aucun défilement animé, aucune transition.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { MOIS_PAYES_ANNUEL } from '../../api/_lib/plan-regle.js';
+import { PRIX_ANNUEL_CENTIMES } from '../../api/_lib/plan-regle.js';   // (22 déc., 19 h 45) 99,99 / 199,99 / 249,99 €
 import { montantCourt, annuelDe } from './PlansSoloPro.jsx';
 import { OFFRES_VENDUES, PRIX_OFFRES_CENTIMES, inclusDe, cleNomOffre, lignesComparaison } from './offresInclus.js';
 import { tr } from '../i18n/index.js';
@@ -151,7 +151,7 @@ export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl
     const c = PRIX_OFFRES_CENTIMES[cle];
     const an = cle !== 'gratuit' && formule === 'annuel' && annuelDe(x, cle);
     // (21 déc. nuit) À l'année : le prix PAR MOIS en grand (« 8,33 € /mois »), le total de l'année dessous (« 100 € /an »).
-    return { texte: montantCourt(an ? Math.round(c * MOIS_PAYES_ANNUEL / 12) : c), par: tr('vitrine.parMois'), an: an ? montantCourt(c * MOIS_PAYES_ANNUEL) + ' ' + tr('vitrine.parAn') : '', centimes: c, formule: cle === 'gratuit' ? undefined : (an ? 'annuel' : 'mensuel') };
+    return { texte: montantCourt(an ? Math.round(PRIX_ANNUEL_CENTIMES[cle] / 12) : c), par: tr('vitrine.parMois'), an: an ? montantCourt(PRIX_ANNUEL_CENTIMES[cle]) + ' ' + tr('vitrine.parAn') : '', centimes: c, formule: cle === 'gratuit' ? undefined : (an ? 'annuel' : 'mensuel') };
   };
   // Une tuile touchée : la carte vient au centre (téléphone) ; un glissement : la tuile suit.
   const amener = (cle) => {

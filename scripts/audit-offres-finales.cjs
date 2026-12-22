@@ -122,7 +122,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   const L0 = O.LIMITES_OFFRES || {};
   const L = { gratuit: L0.gratuit || {}, extension: L0.extension || {}, pro: L0.pro || {}, illimite: L0.illimite || {} };
   dit(JSON.stringify(O.OFFRES_VENDUES) === JSON.stringify(['gratuit', 'extension', 'pro', 'illimite']), 'S1 (22 déc.) quatre offres vendues, dans l’ordre : Gratuit, 10 €, 20 €, 25 € (plus d’offre à 15 €)', JSON.stringify(O.OFFRES_VENDUES));
-  dit(O.PRIX_EXTENSION_CENTIMES === 1000 && O.PRIX_PRO_CENTIMES === 2000 && O.PRIX_ILLIMITE_CENTIMES === 2500, 'S2 prix : 10,00 €, 20,00 €, 25,00 €', `${O.PRIX_EXTENSION_CENTIMES} · ${O.PRIX_PRO_CENTIMES} · ${O.PRIX_ILLIMITE_CENTIMES}`);
+  dit(O.PRIX_EXTENSION_CENTIMES === 999 && O.PRIX_PRO_CENTIMES === 1999 && O.PRIX_ILLIMITE_CENTIMES === 2499, 'S2 prix (22 déc., 19 h 45) : 9,99 €, 19,99 €, 24,99 €', `${O.PRIX_EXTENSION_CENTIMES} · ${O.PRIX_PRO_CENTIMES} · ${O.PRIX_ILLIMITE_CENTIMES}`);
   dit(L.gratuit && L.gratuit.comptesVinted === 1 && L.extension && L.extension.comptesVinted === 5 && L.pro && L.pro.comptesVinted === null,
     'S3 comptes Vinted : Gratuit 1, Extension 5, Tout VRM sans limite', JSON.stringify([L.gratuit, L.extension, L.pro].map((x) => x && x.comptesVinted)));
   dit(L.gratuit && L.gratuit.republications === 5 && L.gratuit.favoris === 10 && L.extension.republications === null && L.extension.favoris === null,
@@ -278,8 +278,8 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     dit(manque.length === 0, `E3 ${l} : les textes des trois offres sont traduits`, manque.join(', '));
   }
   const cgv = lire('public/legal/cgv.html');
-  dit(cgv.includes('10,00 €') && cgv.includes('20,00 €') && cgv.includes('25,00 €') && !/15,00\s*€ par mois/.test(cgv.replace(/Un abonnement « Une plateforme » à 15,00 €/g, '')) && /22 décembre 2026/.test(cgv),
-    'E4 CGV du 22 décembre 2026 : 10,00 €, 20,00 €, 25,00 € ; 15,00 € seulement pour les abonnés d’avant');
+  dit(/Offre à 9,99 € par mois/.test(cgv) && /Offre à 19,99 € par mois/.test(cgv) && /Offre à 24,99 € par mois/.test(cgv) && !/Offre à (10|20|25),00 €/.test(cgv) && !/15,00\s*€ par mois/.test(cgv.replace(/Un abonnement « Une plateforme » à 15,00 €/g, '')) && /22 décembre 2026/.test(cgv),
+    'E4 CGV du 22 décembre 2026 : 9,99 €, 19,99 €, 24,99 € ; 15,00 € seulement pour les abonnés d’avant');
   const nv = lire('src/nouveautes.js');
   dit(/id:\s*'offres-finales'/.test(nv), 'E5 « Quoi de neuf » dit les trois offres');
 
@@ -412,7 +412,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   // ── M : l'écran des offres « encore mieux » (21 déc. nuit) ──────────────────────────────────────────────────────────
   const cfx = sansCommentaires(lire('src/abonnement/ChoixForfait.jsx'));
   dit(/<Hero cle=\{cle\}\/>/.test(cfx) && /<PrixRoule texte=\{px\.texte\}/.test(cfx) && /<Mini k=\{k\}\/>/.test(cfx) && /<Dessous\/>/.test(cfx) && /forfait\.gain\./.test(cfx)
-    && /Math\.round\(c \* MOIS_PAYES_ANNUEL \/ 12\)/.test(cfx),
+    && /Math\.round\(PRIX_ANNUEL_CENTIMES\[cle\] \/ 12\)/.test(cfx),
     'M1 les cartes : illustration, prix qui roule, mini-icônes, « ce que tu gagnes », l’annuel en prix par mois, comparer, rassurer, FAQ');
   dit(/if \(mouvementReduit\(\)\) return;\s*const c = piste\.current/.test(cfx) && /prefers-reduced-motion: reduce\) \{ \[data-offres-vtools\] \* \{ transition: none !important; animation: none !important/.test(cf),
     'M2 mouvement réduit : ni bascule 3D, ni animation dans la zone des offres');

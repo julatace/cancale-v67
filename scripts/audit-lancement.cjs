@@ -117,7 +117,7 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
         if ((chemin === 'checkout/sessions' || chemin === 'subscriptions') && String((o && o.method) || 'GET').toUpperCase() === 'GET') return rep({ object: 'list', data: [] });   // (16 nov., H19) listes relues avant d'ouvrir un paiement
         appelsStripe.push({ chemin, corps: decodeURIComponent(String(o.body || '')) });
         // (21 déc.) Stripe rend le prix sous la clé DEMANDÉE (Tout VRM, la référence des CGV, 20,00 €).
-        if (chemin === 'prices') { const k = decodeURIComponent((/lookup_keys(?:%5B%5D|\[\])=([^&]+)/.exec(u.split('?')[1] || '') || [])[1] || ''); return rep({ data: [{ id: 'price_banc', unit_amount: k === 'vrm_extension_mensuel' ? 1000 : 2000, currency: 'eur', recurring: { interval: 'month' }, lookup_key: k }] }); }
+        if (chemin === 'prices') { const k = decodeURIComponent((/lookup_keys(?:%5B%5D|\[\])=([^&]+)/.exec(u.split('?')[1] || '') || [])[1] || ''); return rep({ data: [{ id: 'price_banc', unit_amount: k === 'vrm_extension_mensuel' ? 999 : k === 'vrm_illimite_mensuel' ? 2499 : 1999,   /* (22 déc., 19 h 45) */ currency: 'eur', recurring: { interval: 'month' }, lookup_key: k }] }); }
         if (chemin === 'checkout/sessions') return (refusCgv && /consent_collection/.test(decodeURIComponent(String(o.body || ''))))
           ? rep({ error: { message: 'You cannot collect consent to your terms of service unless a URL is set in the Stripe Dashboard.' } }, 400)
           : rep({ id: 'cs_banc', url: 'https://checkout.stripe.com/c/pay/cs_banc' });
@@ -145,7 +145,7 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
     dit(r1.code === 200 && /consent_collection\[terms_of_service\]=required/.test(corps), 'la session de paiement exige la case « j’accepte les CGV » (required)', `HTTP ${r1.code}`);
     dit(/custom_text\[terms_of_service_acceptance\]\[message\]=[^&]*https:\/\/vrm\.center\/legal\/cgv\.html/.test(corps), '… et son lien mène à NOS CGV (vrm.center/legal/cgv.html)');
     dit(fs.existsSync(path.join(R, 'public', 'legal', 'cgv.html')), '… qui existent bien');
-    const vers = (/CGV_VERSION\s*=\s*'(\d{4}-\d{2}-\d{2})'/.exec(lire('api/compte.js') || '') || [])[1] || '';
+    const vers = (/CGV_VERSION\s*=\s*'(\d{4}-\d{2}-\d{2})(?:\.\d+)?'/.exec(lire('api/compte.js') || '') || [])[1] || '';
     const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
     const maj = /Dernière mise à jour : (\d{1,2})(?:er)? (\S+) (\d{4})/.exec(lire('public/legal/cgv.html') || '');
     const majIso = maj ? `${maj[3]}-${String(MOIS.indexOf(maj[2]) + 1).padStart(2, '0')}-${String(maj[1]).padStart(2, '0')}` : '?';

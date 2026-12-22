@@ -8656,7 +8656,8 @@ function vrmVerifVisible(sel) {
   //    `audit-ext-offres-vtools`). UNE par écran (`upsell6Vu`), jamais deux : la carte (quota épuisé, site hors offre) ou la
   //    rangée verrouillée (Kops, N°, l'offre au-dessus) dont le chevron ouvre la même carte dans une feuille.
   //    Les prix : COPIE de api/_lib/plan-offres.js (PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES), vérifiée par le banc.
-  const PRIX_OFFRES6 = { extension: 10, pro: 20 };
+  const PRIX_OFFRES6 = { extension: 999, pro: 1999 };   // (22 déc., 19 h 45) en CENTIMES : 9,99 € et 19,99 €
+  const montantOffre6 = (c) => { const t = (Number(c) / 100).toFixed(2); return LANGUE_P() === 'en' ? t : t.replace('.', ','); };
   const UPSELL6 = {
     republication: { cible: 'extension', ic: 'repub', b: ['up_b_repub', 'up_b_fav', 'up_b_comptes5'] },
     favori: { cible: 'extension', ic: 'coeur', b: ['up_b_fav', 'up_b_repub', 'up_b_comptes5'] },
@@ -8687,7 +8688,7 @@ function vrmVerifVisible(sel) {
     if (!opts.feuille) { if (upsell6Vu) return ''; upsell6Vu = true; }
     const nom = TU(NOM_OFFRE[u.cible]);
     return `<section class="vt6" data-offres-vtools data-upsell="${raison}" data-upsell-cible="${u.cible}"${opts.attrs || ''}>
-      <div class="vt6-h">${icoUp6(u.ic)}<div class="vt6-t">${opts.titre ? `<p class="vt6-r">${esc(opts.titre)}</p>` : ''}<p class="vt6-n"><b>${esc(nom)}</b><span>${esc(TU('up_mois', { p: PRIX_OFFRES6[u.cible] }))}</span></p></div>${opts.fermer ? `<button type="button" class="vt6-x" data-upsell-fermer aria-label="${esc(TU('up_fermer'))}">×</button>` : ''}</div>
+      <div class="vt6-h">${icoUp6(u.ic)}<div class="vt6-t">${opts.titre ? `<p class="vt6-r">${esc(opts.titre)}</p>` : ''}<p class="vt6-n"><b>${esc(nom)}</b><span>${esc(TU('up_mois', { p: montantOffre6(PRIX_OFFRES6[u.cible]) }))}</span></p></div>${opts.fermer ? `<button type="button" class="vt6-x" data-upsell-fermer aria-label="${esc(TU('up_fermer'))}">×</button>` : ''}</div>
       <ul class="vt6-b">${u.b.map((k) => `<li>${COCHE6}<span>${esc(TU(k))}</span></li>`).join('')}</ul>
       <a class="vt6-cta" data-vf-plein href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-offre-passer="${u.cible}">${esc(TU(u.cible === 'pro' ? 'of_passer_pro' : 'of_passer_ext'))}</a>
       <p class="vt6-p">${opts.petit ? `<span data-upsell-petit>${esc(opts.petit)}</span><span aria-hidden="true"> · </span>` : ''}<a href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-upsell-voir>${esc(TU('up_voir'))}</a></p></section>`;

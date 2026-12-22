@@ -4,7 +4,7 @@ export default {
   "tarifs.titrePage": "Tarifs · VRM",
   "tarifs.surtitre": "Tarifs",
   "tarifs.titre": "Trois offres. Aucune surprise.",
-  "tarifs.chapo": "10 € l’essentiel sur une plateforme. 20 € tout VRM sur une plateforme. 25 € tout VRM sur Vinted et eBay.",
+  "tarifs.chapo": "{e} l’essentiel sur une plateforme. {p} tout VRM sur une plateforme. {i} tout VRM sur Vinted et eBay.",
   "tarifs.etat.ferme": "Le paiement n’est pas encore ouvert.",
   "tarifs.pro.pourQui": "Pour tout gérer sur une seule plateforme, avec tous tes comptes.",
   "tarifs.solo.pourQui": "Pour vendre sur une seule plateforme, avec tous tes comptes.",

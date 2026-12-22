@@ -4520,7 +4520,7 @@ function MonAbonnement() {
     (async () => {
       let x = await lireAbonnement();
       // De retour de Stripe : le webhook peut avoir quelques secondes de retard.
-      for (let i = 0; RETOUR_ABONNEMENT === 'merci' && x && !x.actif && i < 8 && !mort; i++) {
+      for (let i = 0; RETOUR_ABONNEMENT === 'merci' && x && !x.actif && !x.refusPays && i < 8 && !mort; i++) {
         await new Promise((r) => setTimeout(r, 2000));
         x = await lireAbonnement({ frais: true });
       }
@@ -4855,7 +4855,9 @@ function MonAbonnement() {
         formuleEl={<FormuleEtRemise x={e} plan={vue === 'gratuit' ? 'pro' : vue} valeur={formule} onChange={setFormule} compact/>}
         avant={<>
           {phrase && phrase.cle === 'libre' ? <p className="vf-note" data-essai-phrase="libre">{phrase.texte}</p> : null}
-          {RETOUR_ABONNEMENT === 'merci' ? <p className="vf-note">Paiement reçu : ton abonnement arrive ici dans quelques secondes.</p> : null}
+          {/* (22 déc., TVA) Un particulier d'un pays pas encore ouvert (Royaume-Uni) : annulé et remboursé par le serveur, dit ici. */}
+          {e.refusPays ? <p className="vf-note" role="status" data-refus-pays={e.refusPays}>{tr('abo.refusPays')}</p>
+            : RETOUR_ABONNEMENT === 'merci' ? <p className="vf-note">Paiement reçu : ton abonnement arrive ici dans quelques secondes.</p> : null}
           {e.essaiServeur && Date.parse(e.essaiServeur.fin) > Date.now() ? <p className="vf-note" data-essai-en-cours={e.essaiServeur.plan}>{tr('offres20.essai.enCours', { date: dateLisible(e.essaiServeur.fin) })} · {tr('offres20.essai.fin')}</p> : null}
           {/* (22 déc., 17 h 55) Les 20 premiers d'abord (−30 % à vie), puis les places à −10 % ; nombres lus par le serveur, pas su ⇒ rien. */}
           {e.lancement && e.lancement.premiers && Number.isInteger(e.lancement.premiers.restantes) && e.lancement.premiers.restantes > 0 ? <p className="vf-note" data-places-premiers={e.lancement.premiers.restantes}>{tr('vitrine.lancementPremiers', { n: e.lancement.premiers.restantes })}</p>

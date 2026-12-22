@@ -11,15 +11,16 @@ EXACTE et coche **« Transférer la clé de recherche »**.
 
 | produit | montant | rythme | clé de recherche |
 |---|---|---|---|
-| VRM, une plateforme, l'essentiel | **10,00 €** | Mensuel | `vrm_extension_mensuel` |
-| VRM, une plateforme, l'essentiel | **100,00 €** | Annuel | `vrm_extension_annuel` |
-| VRM, une plateforme, tout VRM | **20,00 €** | Mensuel | `vrm_toutes_mensuel` |
-| VRM, une plateforme, tout VRM | **200,00 €** | Annuel | `vrm_toutes_annuel` |
-| VRM, Vinted et eBay | **25,00 €** | Mensuel | `vrm_illimite_mensuel` |
-| VRM, Vinted et eBay | **250,00 €** | Annuel | `vrm_illimite_annuel` |
+| VRM, une plateforme, l'essentiel | **9,99 €** | Mensuel | `vrm_extension_mensuel` |
+| VRM, une plateforme, l'essentiel | **99,99 €** | Annuel | `vrm_extension_annuel` |
+| VRM, une plateforme, tout VRM | **19,99 €** | Mensuel | `vrm_toutes_mensuel` |
+| VRM, une plateforme, tout VRM | **199,99 €** | Annuel | `vrm_toutes_annuel` |
+| VRM, Vinted et eBay | **24,99 €** | Mensuel | `vrm_illimite_mensuel` |
+| VRM, Vinted et eBay | **249,99 €** | Annuel | `vrm_illimite_annuel` |
 
-- La clé `vrm_toutes_*` reste celle de l'offre à 20 €, même si son nom a changé. VRM sait qu'un abonnement
-  `vrm_toutes_*` souscrit **avant le 22 décembre 2026** gardait toutes les plateformes : il est lu comme 25 €
+- (22 déc., 19 h 45) Prix à un centime de moins (décision de Julien), DÉJÀ créés chez Stripe. Un prix rond (20,00 €) est refusé par VRM (« prix différent »).
+- La clé `vrm_toutes_*` reste celle de l'offre à 19,99 €, même si son nom a changé. VRM sait qu'un abonnement
+  `vrm_toutes_*` souscrit **avant le 22 décembre 2026** gardait toutes les plateformes : il est lu comme l'offre à 24,99 €
   et garde son prix.
 - **Archive** les prix `vrm_solo_*` (15 €, l'ancienne offre « Une plateforme ») : ils ne sont plus vendus.
   Les abonnés existants gardent leur prix.

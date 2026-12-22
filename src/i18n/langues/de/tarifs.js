@@ -4,7 +4,7 @@ export default {
   "tarifs.titrePage": "Preise · VRM",
   "tarifs.surtitre": "Preise",
   "tarifs.titre": "Drei Angebote. Keine Überraschungen.",
-  "tarifs.chapo": "10 € das Wesentliche auf einer Plattform. 20 € ganz VRM auf einer Plattform. 25 € ganz VRM auf Vinted und eBay.",
+  "tarifs.chapo": "{e} das Wesentliche auf einer Plattform. {p} ganz VRM auf einer Plattform. {i} ganz VRM auf Vinted und eBay.",
   "tarifs.etat.ferme": "Die Zahlung ist noch nicht geöffnet.",
   "tarifs.pro.pourQui": "Um alles auf einer Plattform zu verwalten, mit allen deinen Konten.",
   "tarifs.solo.pourQui": "Um auf einer Plattform zu verkaufen, mit allen deinen Konten.",

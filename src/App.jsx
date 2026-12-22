@@ -31886,7 +31886,7 @@ async function ouvrirStripe(mode, extra) {
 // des CGV (le serveur ne le relaie alors pas, api/compte.js `prixConforme`).
 // audit-lancement.cjs exige que ce soit la même valeur que les CGV et que le
 // serveur (`PRIX_CGV`) : 12,99 € depuis le 11 octobre (décision de Julien).
-const PRIX_CGV_LISIBLE = '20,00 € / mois'; // (21 déc., offres finales : Gratuit, Extension 10 €, Tout VRM 20,00 € — le prix de référence des CGV) // espace ORDINAIRE : le serveur (api/compte.js) écrit le même texte, comparé à l'octet près (audit-abonnement)
+const PRIX_CGV_LISIBLE = '19,99 € / mois'; // (21 déc., offres finales : Gratuit, Extension 10 €, Tout VRM 20,00 € — le prix de référence des CGV) // espace ORDINAIRE : le serveur (api/compte.js) écrit le même texte, comparé à l'octet près (audit-abonnement)
 const prixLisible = (p) => p ? `${Number(p.montant).toLocaleString(localeCourante(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0€ / ${p.intervalle === 'year' ? 'an' : 'mois'}` : PRIX_CGV_LISIBLE;
 // ⟦→ ecrans/Reglages.jsx #39⟧
 

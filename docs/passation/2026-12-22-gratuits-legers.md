@@ -1,4 +1,4 @@
-# 22 décembre 2026 — Grille 10 / 20 / 25 €, gratuits légers, essai sur toutes les offres, offre de lancement
+# 22 décembre 2026 — Grille 9,99 / 19,99 / 24,99 €, gratuits légers, essai sur toutes les offres, offre de lancement
 
 Branche `claude/gratuits-legers-22dec`, **pas fusionnée dans `main`** (la session qui l'a lancée décide).
 
@@ -7,11 +7,11 @@ Branche `claude/gratuits-legers-22dec`, **pas fusionnée dans `main`** (la sessi
 | offre | clé du plan | quoi |
 |---|---|---|
 | **Gratuit** | `gratuit` | 1 compte Vinted ; 5 republications et 10 messages aux favoris par MOIS ; 2 offres acceptées par jour. Seulement les annonces ACTUELLES, lues à l'ouverture de l'app ou du panneau. Ni historique, ni lecture en arrière-plan, ni IA. Bordereaux imprimables. |
-| **10 €** | `extension` | UNE plateforme (Vinted, ou eBay quand il sera ouvert aux clients). Elle est rangée côté serveur et se change par SON toucher confirmé. Pas d'IA. L'extension sans limite. Dans l'app : ventes sans totaux, annonces, colis et bordereaux, comptes. |
-| **20 €** | `pro` | UNE plateforme, tout VRM (IA, CRM, Kops, compta, numéros VRM). |
-| **25 €** | `illimite` | Vinted ET eBay (puis Leboncoin et Vestiaire), tout VRM. C'est l'ancien « Illimité ». |
+| **9,99 €** | `extension` | UNE plateforme (Vinted, ou eBay quand il sera ouvert aux clients). Elle est rangée côté serveur et se change par SON toucher confirmé. Pas d'IA. L'extension sans limite. Dans l'app : ventes sans totaux, annonces, colis et bordereaux, comptes. |
+| **19,99 €** | `pro` | UNE plateforme, tout VRM (IA, CRM, Kops, compta, numéros VRM). |
+| **24,99 €** | `illimite` | Vinted ET eBay (puis Leboncoin et Vestiaire), tout VRM. C'est l'ancien « Illimité ». |
 
-- Au mois ou à l'an : l'an coûte 10 mois (100 / 200 / 250 €).
+- Au mois ou à l'an : 99,99 / 199,99 / 249,99 € (19 h 45 : « tous les prix un centime de moins »). Montants dans `api/_lib/plan-offres.js` seulement ; une remise s'écrit par `prixRemise` (arrondi comme Stripe : 19,99 € −30 % = 13,99 €). CGV version `2026-12-22.2`.
 - Clés Stripe : `vrm_extension_*`, `vrm_toutes_*`, `vrm_illimite_*`. Solo n'est plus vendu.
 - Un abonnement `vrm_toutes` souscrit avant les CGV du 22 déc. (`CGV_GRILLE_DEPUIS`) est lu comme `illimite`, à son prix : rien ne se perd.
 - Le propriétaire de l'installation est lu comme `illimite`.
@@ -20,7 +20,7 @@ Branche `claude/gratuits-legers-22dec`, **pas fusionnée dans `main`** (la sessi
   - À la fin, retour au Gratuit, rien d'effacé.
   - `PLANS_ESSAI` dans `api/_lib/plan-regle.js`.
 - **17 h 55 : offre de lancement.**
-  - Les 20 premiers abonnés qui PAIENT ont −30 % à vie sur l'offre choisie (7 / 14 / 17,50 €).
+  - Les 20 premiers abonnés qui PAIENT ont −30 % à vie sur l'offre choisie (6,99 / 13,99 / 17,49 €).
   - Du 21e au 100e : −10 % à vie. Les deux remises ne s'additionnent jamais.
   - Le rang est compté par le serveur, au premier paiement réussi après l'essai. Le compteur est atomique (`vrm_lancement_place`, migration 063), donc jamais deux rangs 20.
   - Un abonné qui résilie puis revient garde son rang.

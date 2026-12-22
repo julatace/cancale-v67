@@ -4,6 +4,7 @@
 //  La page d'accueil publique ne lit que les noms, les phrases, les montants et les limites :
 //  ce petit module, sans la règle des plans (plan-regle.js les ré-exporte à
 //  l'identique — une seule source, pour l'app, le serveur, l'accueil, les bancs et les audits).
+//  ⚠️⚠️⚠️ 22 déc. 2026, 19 h 45 (Julien : « tous les prix un centime de moins ») : 9,99 / 19,99 / 24,99 € par mois, 99,99 / 199,99 / 249,99 € par an.
 //  ⚠️⚠️⚠️ 22 déc. 2026 (Julien) : 10 € une plateforme sans IA · 20 € une plateforme, tout VRM · 25 € Vinted et eBay (`illimite`).
 //  ⚠️⚠️ 21 déc. 2026, DÉCISION FINALE de Julien (remplace 20/25, 9,99/19,99 et 10/15/20) — TROIS offres, aucune autre :
 //    · Gratuit (0 €) : 1 compte Vinted relié à l'extension ; 5 republications et 10 messages aux favoris PAR MOIS ;
@@ -16,10 +17,19 @@
 //  L'année = 10 × le mois (100 €, 200 € — confirmé par Julien le 20 déc.).
 // Les montants, en centimes : LA valeur (api/compte.js `PRIX_PRO_CGV` / `PRIX_EXTENSION_CGV` les lisent ;
 // src/accueil-reglages.js, les CGV, les bancs (scripts/bancs/_prix-offres.cjs) et audit-offres-finales les vérifient).
-export const PRIX_EXTENSION_CENTIMES = 1000;
-export const PRIX_PRO_CENTIMES = 2000;
-// (22 déc., nouvelle grille) Vinted ET eBay (puis Leboncoin, Vestiaire) : 25 € / mois (`vrm_illimite_*`).
-export const PRIX_ILLIMITE_CENTIMES = 2500;
+// ⚠️ (22 déc., 19 h 45, Julien : « tous les prix un centime de moins, c'est plus pro ») 9,99 / 19,99 / 24,99 € par mois et
+// 99,99 / 199,99 / 249,99 € par an — créés tels quels chez Stripe (mêmes clés `vrm_*_mensuel` / `vrm_*_annuel`).
+export const PRIX_EXTENSION_CENTIMES = 999;
+export const PRIX_PRO_CENTIMES = 1999;
+// (22 déc., nouvelle grille) Vinted ET eBay (puis Leboncoin, Vestiaire) (`vrm_illimite_*`).
+export const PRIX_ILLIMITE_CENTIMES = 2499;
+// L'ANNÉE n'est plus « 10 × le mois » au centime près (10 × 9,99 = 99,90) : son montant est écrit ici, une fois.
+export const PRIX_EXTENSION_ANNUEL_CENTIMES = 9999;
+export const PRIX_PRO_ANNUEL_CENTIMES = 19999;
+export const PRIX_ILLIMITE_ANNUEL_CENTIMES = 24999;
+export const PRIX_ANNUEL_CENTIMES = Object.freeze({ extension: PRIX_EXTENSION_ANNUEL_CENTIMES, pro: PRIX_PRO_ANNUEL_CENTIMES, illimite: PRIX_ILLIMITE_ANNUEL_CENTIMES });
+// Le prix remisé, arrondi COMME STRIPE (au centime le plus proche, demi vers le haut) : 1999 × 70 % = 1399,3 ⇒ 1399.
+export const prixRemise = (centimes, pourcent) => Math.round(Number(centimes) * (100 - Number(pourcent)) / 100);
 
 // (21 déc., premier lancement) Une place de compte Vinted LIBÉRÉE (Paramètres → Abonnement, migration 065) reste gelée ce
 // nombre de jours pour tout AUTRE compte : une place sert au plus un nouveau compte par 7 jours (pas de rotation).

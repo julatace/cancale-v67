@@ -4,7 +4,7 @@
 // La page d'accueil se contredisait : « 3 jours gratuits » dans le héros, « Gratuit pour
 // l'instant · Ensuite, 3 jours d'essai » plus bas, Solo « +3 €/compte · bientôt » alors que
 // Solo = un compte vendeur par plateforme, Pro « bientôt ». Les offres sont fixées par Julien
-// (CLAUDE.md §3 « Offres », décision finale du 21 déc.) : Gratuit ; Extension 10,00 € ; Tout VRM 20,00 €
+// (CLAUDE.md §3 « Offres », 22 déc., 19 h 45) : Gratuit ; 9,99 € ; 19,99 € ; 24,99 €
 // (il n'y a PAS d'offre à 15 €). Les pages publiques (accueil, /tarifs,
 // /declarer) disent donc UNE chose : « 3 jours gratuits sur Tout VRM, sans carte, puis 20,00 €/mois » — ni
 // « Gratuit pour l'instant », ni « bientôt », ni supplément par compte.

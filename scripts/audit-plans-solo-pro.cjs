@@ -94,8 +94,8 @@ async function controlesRegle(R, dire) {
     'changer de plateforme : premier choix libre, puis une fois tous les 30 jours');
   // Les prix : une seule source (api/_lib/plan-offres.js) — 20 déc. : Extension 10 €, Une plateforme 15 €, Toutes 20 €.
   // (21 déc., décision finale) Extension 10 €, Tout VRM 20 € ; plus aucune offre à 15 € (ni son prix).
-  dire(R.PRIX_EXTENSION_CENTIMES === 1000 && R.PRIX_PRO_CENTIMES === 2000 && R.PRIX_ILLIMITE_CENTIMES === 2500 && !('PRIX_SOLO_CENTIMES' in R) && R.MOIS_PAYES_ANNUEL === 10 && JSON.stringify(R.OFFRES_VENDUES) === '["gratuit","extension","pro","illimite"]' && JSON.stringify(R.PLANS_PAYANTS) === '["extension","pro","illimite"]',
-    '(22 déc.) 10 € 1000 c, 20 € 2000 c, 25 € 2500 c, plus de prix Solo ; vendues : gratuit, extension, pro, illimite ; annuel = 10 mois', `${R.PRIX_EXTENSION_CENTIMES} · ${R.PRIX_PRO_CENTIMES} · ${R.PRIX_SOLO_CENTIMES} · ${JSON.stringify(R.OFFRES_VENDUES)}`);
+  dire(R.PRIX_EXTENSION_CENTIMES === 999 && R.PRIX_PRO_CENTIMES === 1999 && R.PRIX_ILLIMITE_CENTIMES === 2499 && !('PRIX_SOLO_CENTIMES' in R) && R.PRIX_ANNUEL_CENTIMES && R.PRIX_ANNUEL_CENTIMES.extension === 9999 && R.PRIX_ANNUEL_CENTIMES.pro === 19999 && R.PRIX_ANNUEL_CENTIMES.illimite === 24999 && R.prixRemise(1999, 30) === 1399 && R.prixRemise(999, 30) === 699 && R.prixRemise(2499, 30) === 1749 && R.prixRemise(1999, 10) === 1799 && JSON.stringify(R.OFFRES_VENDUES) === '["gratuit","extension","pro","illimite"]' && JSON.stringify(R.PLANS_PAYANTS) === '["extension","pro","illimite"]',
+    '(22 déc., 19 h 45) 999 c, 1999 c, 2499 c ; annuel 9999 / 19999 / 24999 c ; −30 % de 19,99 € = 13,99 € (arrondi comme Stripe) ; plus de prix Solo ; vendues : gratuit, extension, pro, illimite', `${R.PRIX_EXTENSION_CENTIMES} · ${R.PRIX_PRO_CENTIMES} · ${R.PRIX_ILLIMITE_CENTIMES} · ${JSON.stringify(R.OFFRES_VENDUES)}`);
   const rest = ['PRIX_COMPTE_SUP_CENTIMES', 'listeComptesSup', 'compteDefaut', 'compteDefautAutre', 'META_VENDEUR'].filter((k) => k in R);
   dire(rest.length === 0, 'plus aucun supplément par compte ni « compte vendeur » dans la règle', rest.join(', '));
   dire(R.OFFRES && /5 comptes/.test(R.OFFRES.extension.phrase) && /Sans IA/.test(R.OFFRES.extension.phrase) && /Kops/.test(R.OFFRES.pro.phrase) && /IA/.test(R.OFFRES.pro.phrase) && /comptes illimités/.test(R.OFFRES.pro.phrase) && /Vinted et eBay/.test(R.OFFRES.illimite.phrase) && /1 compte Vinted/.test(R.OFFRES.gratuit.phrase),
@@ -226,12 +226,12 @@ const MUTATIONS = [
     stripe = []; idem = new Map();
     prix = {
       vrm_solo_mensuel: { id: 'price_solo', lookup_key: 'vrm_solo_mensuel', unit_amount: 1500, currency: 'eur', recurring: MOIS, active: true },
-      vrm_toutes_mensuel: { id: 'price_pro', lookup_key: 'vrm_toutes_mensuel', unit_amount: 2000, currency: 'eur', recurring: MOIS, active: true },
+      vrm_toutes_mensuel: { id: 'price_pro', lookup_key: 'vrm_toutes_mensuel', unit_amount: 1999, currency: 'eur', recurring: MOIS, active: true },
       vrm_solo_annuel: { id: 'price_solo_an', lookup_key: 'vrm_solo_annuel', unit_amount: 15000, currency: 'eur', recurring: AN, active: true },
       // (21 déc.) l'offre Extension : 10,00 € / mois, 100,00 € / an.
-      vrm_extension_mensuel: { id: 'price_ext', lookup_key: 'vrm_extension_mensuel', unit_amount: 1000, currency: 'eur', recurring: MOIS, active: true },
-      vrm_extension_annuel: { id: 'price_ext_an', lookup_key: 'vrm_extension_annuel', unit_amount: 10000, currency: 'eur', recurring: AN, active: true },
-      vrm_toutes_annuel: { id: 'price_pro_an', lookup_key: 'vrm_toutes_annuel', unit_amount: 20000, currency: 'eur', recurring: AN, active: true },
+      vrm_extension_mensuel: { id: 'price_ext', lookup_key: 'vrm_extension_mensuel', unit_amount: 999, currency: 'eur', recurring: MOIS, active: true },
+      vrm_extension_annuel: { id: 'price_ext_an', lookup_key: 'vrm_extension_annuel', unit_amount: 9999, currency: 'eur', recurring: AN, active: true },
+      vrm_toutes_annuel: { id: 'price_pro_an', lookup_key: 'vrm_toutes_annuel', unit_amount: 19999, currency: 'eur', recurring: AN, active: true },
     };
     sub = { id: 'sub_A', status: 'active', customer: 'cus_A', metadata: { owner: A, cgv_version: '2026-12-19' }, items: { data: [{ id: 'si_A', quantity: 1, price: { ...prix.vrm_solo_mensuel } }] } };
   };
@@ -304,9 +304,9 @@ const MUTATIONS = [
 
   if (compte) {
     await essaie('prix', async () => {
-      dit(mod.PRIX_CGV && mod.PRIX_CGV.centimes === 2000 && mod.PRIX_PRO_CGV && mod.PRIX_PRO_CGV.centimes === 2000 && mod.PRIX_EXTENSION_CGV && mod.PRIX_EXTENSION_CGV.centimes === 1000
-        && mod.PRIX_EXTENSION_ANNUEL_CGV && mod.PRIX_EXTENSION_ANNUEL_CGV.centimes === 10000 && mod.PRIX_PRO_ANNUEL_CGV && mod.PRIX_PRO_ANNUEL_CGV.centimes === 20000 && !('PRIX_SOLO_ANNUEL_CGV' in mod),
-      '(21 déc.) le serveur compare Stripe à 10,00 € / mois, 20,00 € / mois, 100,00 € / an, 200,00 € / an (référence des CGV = Tout VRM)',
+      dit(mod.PRIX_CGV && mod.PRIX_CGV.centimes === 1999 && mod.PRIX_PRO_CGV && mod.PRIX_PRO_CGV.centimes === 1999 && mod.PRIX_EXTENSION_CGV && mod.PRIX_EXTENSION_CGV.centimes === 999
+        && mod.PRIX_EXTENSION_ANNUEL_CGV && mod.PRIX_EXTENSION_ANNUEL_CGV.centimes === 9999 && mod.PRIX_PRO_ANNUEL_CGV && mod.PRIX_PRO_ANNUEL_CGV.centimes === 19999 && !('PRIX_SOLO_ANNUEL_CGV' in mod),
+      '(22 déc., 19 h 45) le serveur compare Stripe à 9,99 € / mois, 19,99 € / mois, 99,99 € / an, 199,99 € / an (référence des CGV = Tout VRM)',
       JSON.stringify([mod.PRIX_CGV, mod.PRIX_PRO_CGV, mod.PRIX_EXTENSION_CGV, mod.PRIX_EXTENSION_ANNUEL_CGV, mod.PRIX_PRO_ANNUEL_CGV].map((p) => p && p.centimes)));
       const t = (c, r) => mod.prixTexte({ centimes: c, devise: 'eur', intervalle: r, nIntervalles: 1 });
       dit(t(1000, 'month') === '10,00 € / mois' && t(2000, 'month') === '20,00 € / mois' && t(10000, 'year') === '100,00 € / an' && t(20000, 'year') === '200,00 € / an',
@@ -314,11 +314,12 @@ const MUTATIONS = [
       reset();
       let r = await appel({ mode: 'abonnement', headers: A_ });
       const o = (r.corps && r.corps.offres) || {};
-      dit(r.code === 200 && r.corps.prixConforme === true && o.pro && o.pro.ouvert === true && o.pro.texte === '20,00 € / mois' && o.extension && o.extension.ouvert === true && o.extension.texte === '10,00 € / mois' && !o.solo,
-        'Stripe dit 10,00 € et 20,00 € (clés vrm_extension_mensuel, vrm_toutes_mensuel, SANS STRIPE_PRIX_PRO) : Extension et Tout VRM ouverts, plus d’offre Solo', JSON.stringify({ c: r.corps && r.corps.prixConforme, o }));
+      dit(r.code === 200 && r.corps.prixConforme === true && o.pro && o.pro.ouvert === true && o.pro.texte === '19,99 € / mois' && o.extension && o.extension.ouvert === true && o.extension.texte === '9,99 € / mois' && !o.solo,
+        'Stripe dit 9,99 € et 19,99 € (clés vrm_extension_mensuel, vrm_toutes_mensuel, SANS STRIPE_PRIX_PRO) : Extension et Tout VRM ouverts, plus d’offre Solo', JSON.stringify({ c: r.corps && r.corps.prixConforme, o }));
       const an = (x) => x && x.ouvert === true;
-      dit(an(o.extension && o.extension.annuel) && an(o.pro && o.pro.annuel), 'les deux formules annuelles (100,00 € et 200,00 €) sont ouvertes', JSON.stringify({ e: o.extension && o.extension.annuel, p: o.pro && o.pro.annuel }));
-      for (const [k, faux] of [['vrm_extension_mensuel', 999], ['vrm_toutes_mensuel', 1999], ['vrm_extension_annuel', 9990], ['vrm_toutes_annuel', 19990]]) {
+      dit(an(o.extension && o.extension.annuel) && an(o.pro && o.pro.annuel), 'les deux formules annuelles (99,99 € et 199,99 €) sont ouvertes', JSON.stringify({ e: o.extension && o.extension.annuel, p: o.pro && o.pro.annuel }));
+      // (22 déc., 19 h 45) l'ancien prix ROND (10,00 / 20,00 / 100,00 / 200,00 €) n'est plus le bon : offre fermée, « prix différent ».
+      for (const [k, faux] of [['vrm_extension_mensuel', 1000], ['vrm_toutes_mensuel', 2000], ['vrm_extension_annuel', 10000], ['vrm_toutes_annuel', 20000]]) {
         reset(); prix[k].unit_amount = faux;
         r = await appel({ mode: 'abonnement', headers: A_ });
         const oo = r.corps.offres || {};

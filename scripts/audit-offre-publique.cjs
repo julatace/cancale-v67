@@ -71,7 +71,7 @@ const sansCarte = constante(reg, 'SANS_CARTE_BANCAIRE') === 'ACCES_OFFERT' ? con
 const k = cle(fr, sansCarte ? 'accueil.offre.essaiPrixSansCarte' : 'accueil.offre.essaiPrix');
 const rendu = k ? (essai > 1 ? k.other : k.one).replace('{n}', essai).replace('{prix}', `${prix} €`) : '';
 // (22 déc., 17 h 53) l'essai couvre TOUTES les offres payantes : la phrase ne nomme plus une offre.
-dit(rendu === `${essai} jours gratuits, ${sansCarte ? 'sans carte, ' : ''}puis ${prix} €/mois` && essai === 3 && prix === PX.PRO.virgule && prix === '20,00', `O4 la phrase française : « ${rendu} »`, rendu);
+dit(rendu === `${essai} jours gratuits, ${sansCarte ? 'sans carte, ' : ''}puis ${prix} €/mois` && essai === 3 && prix === PX.PRO.virgule && prix === '19,99', `O4 la phrase française : « ${rendu} »`, rendu);
 
 for (const l of ['fr', 'en', 'es', 'it', 'de']) {
   const s = lire(`src/i18n/langues/${l}-accueil.js`);

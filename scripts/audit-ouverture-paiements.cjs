@@ -28,6 +28,7 @@ if (process.argv.includes('--prouve')) {
     'contact jamais comparé': [['api/_lib/ouverture-paiements.js', "const contactOk = !!contact && typeof editeurEmail === 'string' && editeurEmail.trim().toLowerCase() === String(contact).trim().toLowerCase();", 'const contactOk = !!contact;']],
     'mode réel deviné': [['api/_lib/ouverture-paiements.js', "modeReel: { etat: !cle ? 'manque' : e(modeTest === false) },", "modeReel: { etat: e(!!cle) },"]],
     'liste au vendeur': [['api/compte.js', '  if (acc.proprietaire) {\n    const webhookLu', '  if (true) {\n    const webhookLu']],
+    'prix attendu remis à 20,00 €': [['api/_lib/plan-offres.js', 'export const PRIX_PRO_CENTIMES = 1999;', 'export const PRIX_PRO_CENTIMES = 2000;']],
     'CGV jamais relues': [['src/ouverturePaiements.js', "return CGV_ATTENDU.filter((c) => !c.motif.test(texte)).map((c) => c.dit);", 'return [];']],
   }, ['public']);
   return;
@@ -122,10 +123,15 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
   await essaie('prix Pro', async () => {
     // 19 déc. (offres 20/25) : STRIPE_PRIX_PRO n'est plus nécessaire — Pro se lit par SA clé vrm_toutes_mensuel.
     const e = etapes(await lire(P, { STRIPE_PRIX_PRO: null }));
-    dit(e && e.prixPro.etat === 'ok', 'STRIPE_PRIX_PRO vide : Pro lu par sa clé vrm_toutes_mensuel à 20,00 € ⇒ ✓', e && JSON.stringify(e.prixPro));
+    dit(e && e.prixPro.etat === 'ok' && M.stripe.prix[1].unit_amount === 1999, '(22 déc., 19 h 45) STRIPE_PRIX_PRO vide : Pro lu par sa clé vrm_toutes_mensuel à 19,99 € — le prix ATTENDU ⇒ ✓', e && JSON.stringify(e.prixPro));
     M.stripe.prix = [prixAvant[0]];
     const e0 = etapes(await lire(P, { STRIPE_PRIX_PRO: null }));
     dit(e0 && e0.prixPro.etat === 'manque' && e0.prixPro.raison === 'sans-prix-stripe', '  aucun prix vrm_toutes_mensuel chez Stripe : Pro « à faire »', e0 && JSON.stringify(e0.prixPro));
+    M.stripe.prix = JSON.parse(JSON.stringify(prixAvant));
+    // (22 déc., 19 h 45) l'ancien prix rond, 20,00 €, n'est PLUS le bon : « prix différent », dit avec le prix lu.
+    M.stripe.prix[1] = { ...prixAvant[1], unit_amount: 2000 };
+    const e20 = etapes(await lire());
+    dit(e20 && e20.prixPro.etat === 'manque' && e20.prixPro.raison === 'prix-different' && /20,00/.test(e20.prixPro.texteStripe || '') && !(await lire()).corps.ouverture.ouvertTest, '  Pro à 20,00 € chez Stripe (l’ancien prix) : « prix différent », pas « prêt »', e20 && JSON.stringify(e20.prixPro));
     M.stripe.prix = JSON.parse(JSON.stringify(prixAvant));
     M.stripe.prix[1] = { ...prixAvant[1], unit_amount: 2499 };
     const e2 = etapes(await lire());
@@ -134,7 +140,7 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
   });
   await essaie('mentions', async () => {
     restaurer();
-    const vides = Object.entries(globalThis.VRM_EDITEUR || {}).filter(([, v]) => !v).length;
+    const vides = Object.entries(globalThis.VRM_EDITEUR || {}).filter(([k, v]) => !v && (globalThis.VRM_EDITEUR_OBLIGATOIRES || []).includes(k)).length;   // (22 déc.) `tvaIntracom` est facultatif
     const e = etapes(await lire());
     dit(e && (vides ? e.mentions.etat === 'manque' && e.mentions.manquants.length === vides : e.mentions.etat === 'ok'), `les VRAIES mentions du dépôt : ${vides} champ(s) vide(s) nommé(s)`, e && JSON.stringify(e.mentions));
     await remplirMentions(R);
@@ -164,13 +170,13 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
     const serveur = (await lire()).corps.ouverture;
     const cgv = fs.readFileSync(path.join(R, 'public', 'legal', 'cgv.html'), 'utf8');
     const a = regle.etapesPaiement({ serveur, cgv, proAccueil: false });
-    dit(a.liste.find((x) => x.cle === 'cgv').etat === 'ok' && a.ouvertTest === true, 'CGV du dépôt relues : 10 €, 20 €, 25 €, parrainage, rétractation, essai — ✓', a.liste.find((x) => x.cle === 'cgv').geste);
-    const b = regle.etapesPaiement({ serveur, cgv: cgv.replace(/20,00/g, '17,99'), proAccueil: false });
-    dit(b.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /Tout VRM, une plateforme/.test(b.liste.find((x) => x.cle === 'cgv').geste) && b.ouvertTest === false, '  CGV sans le prix à 20 € : « à faire » et pas « prêt »', b.liste.find((x) => x.cle === 'cgv').geste);
-    const bE = regle.etapesPaiement({ serveur, cgv: cgv.replace(/10,00/g, '11,99'), proAccueil: false });
-    dit(bE.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /10 €/.test(bE.liste.find((x) => x.cle === 'cgv').geste) && bE.ouvertTest === false, '  CGV sans le prix à 10 € : « à faire » et pas « prêt »', bE.liste.find((x) => x.cle === 'cgv').geste);
-    const bI = regle.etapesPaiement({ serveur, cgv: cgv.replace(/25,00/g, '27,99'), proAccueil: false });
-    dit(bI.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /Vinted et eBay/.test(bI.liste.find((x) => x.cle === 'cgv').geste) && bI.ouvertTest === false, '  (22 déc.) CGV sans le prix à 25 € : « à faire » et pas « prêt »', bI.liste.find((x) => x.cle === 'cgv').geste);
+    dit(a.liste.find((x) => x.cle === 'cgv').etat === 'ok' && a.ouvertTest === true, 'CGV du dépôt relues : 9,99 €, 19,99 €, 24,99 €, parrainage, rétractation, essai — ✓', a.liste.find((x) => x.cle === 'cgv').geste);
+    const b = regle.etapesPaiement({ serveur, cgv: cgv.replace(/(^|[^\d,])19,99/g, '$117,98'), proAccueil: false });
+    dit(b.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /Tout VRM, une plateforme/.test(b.liste.find((x) => x.cle === 'cgv').geste) && b.ouvertTest === false, '  CGV sans le prix à 19,99 € : « à faire » et pas « prêt »', b.liste.find((x) => x.cle === 'cgv').geste);
+    const bE = regle.etapesPaiement({ serveur, cgv: cgv.replace(/(^|[^\d,])9,99/g, '$111,98'), proAccueil: false });
+    dit(bE.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /Essentiel/.test(bE.liste.find((x) => x.cle === 'cgv').geste) && bE.ouvertTest === false, '  CGV sans le prix à 9,99 € (« 19,99 € » ne compte pas) : « à faire » et pas « prêt »', bE.liste.find((x) => x.cle === 'cgv').geste);
+    const bI = regle.etapesPaiement({ serveur, cgv: cgv.replace(/(^|[^\d,])24,99/g, '$127,98'), proAccueil: false });
+    dit(bI.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /Vinted et eBay/.test(bI.liste.find((x) => x.cle === 'cgv').geste) && bI.ouvertTest === false, '  (22 déc.) CGV sans le prix à 24,99 € : « à faire » et pas « prêt »', bI.liste.find((x) => x.cle === 'cgv').geste);
     const bG = regle.etapesPaiement({ serveur, cgv: cgv.replace(/offre Gratuit/g, 'offre libre'), proAccueil: false });
     dit(bG.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /Gratuit/.test(bG.liste.find((x) => x.cle === 'cgv').geste), '  CGV sans l’offre Gratuit : « à faire »', bG.liste.find((x) => x.cle === 'cgv').geste);
     const c = regle.etapesPaiement({ serveur: null, cgv: null });

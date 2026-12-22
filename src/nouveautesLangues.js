@@ -103,10 +103,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Klarere Filter bei Anzeigen', 'Ein Filter-Menü, Größen nach System, „Aktuell“ sichtbar.'],
   },
   'offres-10-20-25': {
-    en: ['New plans: €10, €20 or €25', 'One platform, or Vinted and eBay together.'],
-    es: ['Nuevas ofertas: 10, 20 o 25 €', 'Una plataforma, o Vinted y eBay juntos.'],
-    it: ['Nuove offerte: 10, 20 o 25 €', 'Una piattaforma, o Vinted ed eBay insieme.'],
-    de: ['Neue Angebote: 10, 20 oder 25 €', 'Eine Plattform, oder Vinted und eBay zusammen.'],
+    en: ['New plans: €9.99, €19.99 or €24.99', '3-day trial on each, −30% for the first 20.'],
+    es: ['Nuevas ofertas: 9,99, 19,99 o 24,99 €', 'Prueba de 3 días en cada una, −30 % a los 20 primeros.'],
+    it: ['Nuove offerte: 9,99, 19,99 o 24,99 €', 'Prova di 3 giorni su ognuna, −30 % ai primi 20.'],
+    de: ['Neue Angebote: 9,99, 19,99 oder 24,99 €', '3 Tage Test bei jedem, −30 % für die ersten 20.'],
   },
   'achats-sans-confirmer-vieux': {
     en: ['Purchases: no more old “to confirm”', 'Received long ago: probably completed.'],
