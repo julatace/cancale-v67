@@ -389,3 +389,78 @@ Vérifier l'état de chacun sur GitHub avant de continuer.
 - **IA des messages** : négociation par paliers (jamais de refus sec par défaut, jamais sous le plancher, « ce sera mon minimum »), mémoire par vendeur, mode essai d'abord (`ia-reponses-22dec`).
 - **IA annoncée « sur ordinateur, avec Chrome, pas sur téléphone »** ; photos (détourage, retouche) partout.
 - **Bordereaux** : jamais de recto-verso (`sans-recto-verso-22dec`).
+
+## §12 — Décisions de l'après-midi du 22 déc.
+
+Ce qui suit complète le §11. En cas de désaccord, le §12 gagne (il est plus récent).
+
+### Offres
+- Quatre offres : **Gratuit** 0 € ; **Extension** 10 € ; **Tout VRM** 20 € ; **Illimité** 25 €.
+- **Extension 10 €** = l'extension Vinted et la base de l'app : bordereaux, ventes (SANS totaux), annonces. **Aucune IA** dans cette offre.
+- **L'IA commence à Tout VRM 20 €.** Illimité 25 € sert les gros vendeurs.
+- Le plafond caché de l'IA est à revoir : la simulation des coûts recommande **8 € par mois** au plus par vendeur.
+- Le **watermark** (filigrane) n'existe qu'à 20 € et 25 €.
+- La **numérotation du vendeur** est dans toutes les offres payantes : SKU reconnu, photo d'étiquette retirée, placement du numéro au choix.
+
+### Comptes gratuits allégés
+- Annonces actuelles seulement, sans historique.
+- Pas de capture en continu : la lecture se fait seulement quand l'utilisateur ouvre l'app.
+- Pas d'IA.
+- Effacement après 3 mois sans activité, avec un e-mail avant. La tâche est écrite mais **éteinte** tant que Julien n'a pas donné son accord.
+- Les quotas décidés le 21 déc. restent.
+
+### Version test et version pour tous
+- Une nouveauté sort d'abord « en test », pour les testeurs seulement.
+- Julien la passe à tous par « Valider pour tous », dans Administration.
+- L'extension de test est une extension à part.
+- Les corrections de sécurité et de données partent directement à tous, sans passer par le test.
+
+### eBay irréprochable
+- Tout se fait côté serveur, sans extension.
+- Publication automatique Vinted → eBay : réglage **éteint par défaut**. Le watermark se pose sur la copie eBay seulement. La catégorie eBay est vérifiée deux fois.
+- L'IA sur eBay : réponses aux messages, offres aux observateurs, contre-offres, avec les mêmes planchers que partout. Pour les offres 20 € et 25 €, l'IA tourne en ligne même quand l'app est fermée.
+- **eBay reste fermé** tant que Julien ne l'a pas validé.
+- Le quota d'appels eBay est commun à tous les vendeurs : demander à eBay de l'augmenter **avant** d'ouvrir.
+
+### URSSAF
+- Pour les comptes PRO, les plateformes prélèvent déjà une partie (précompte). À vérifier sur les sources officielles avant de l'afficher.
+- L'écran dira « déjà payé » et « reste à déclarer ».
+
+### E-mails
+- L'IA ne sert de lecture de secours que pour une **forme d'e-mail nouvelle**. Une valeur lue par l'IA n'est gardée que si elle se trouve telle quelle dans le texte ; sinon elle est rejetée.
+- L'IA seule ne décide **jamais** d'une identité (quel article, quelle vente).
+- Une forme qui revient devient un gabarit, donc une règle sans IA.
+- Les alertes de cohérence sont dites une seule fois.
+- **Fausse panne du 22 déc.** : un e-mail non signé était rejeté en boucle, et la santé affichait une panne. Correctif : PR #2399 (l'e-mail va en quarantaine neutre ; la santé dit « un e-mail à réessayer »).
+
+### Retraits de colis
+- Afficher le lieu exact : commerce ou casier, adresse, horaires, bouton « Itinéraire ».
+- Lire le vrai point et la vraie date chez le transporteur ; s'ils diffèrent de l'e-mail, l'écart est dit.
+
+### Divers
+- **Mode vacances** : au retour, relance des favoris.
+- **Filigrane** : mesurer ce que la recompression des photos par Vinted lui fait.
+- **Bordereaux** : toujours sur une seule face.
+
+### Parrainage
+- Le parrain reçoit 20 % de ce que le filleul a payé.
+- Le filleul a −10 % sur son premier mois (**à reconfirmer par Julien**).
+- Statistiques et notifications pour le parrain.
+
+### Simulation des coûts
+- Fichier de travail : `scratchpad/simulation-couts.md` (hors dépôt).
+- L'IA coûte quelques centimes par vendeur. Le gros poste, ce sont les comptes gratuits.
+- Base de calcul : SASU, franchise de TVA, rémunération en dividendes. Le seuil de TVA serait atteint vers 212 abonnés.
+
+### Refusé ou reporté aujourd'hui
+- TikTok : plus tard, une fois l'app finie.
+- « Quoi acheter », traduction d'annonce, voix du robot, recherche de prix sur Google, regroupement de deux ventes : refusés.
+- Republication **automatique** des articles qui dorment : refusée.
+
+### Administration
+- L'Administration devient visible : route légère, entrée dans le Menu.
+- Nouvel écran « Coûts et recettes ».
+
+### Chantiers relancés
+- Les chantiers arrêtés par erreur vers 16 h 20 UTC ont tous été relancés depuis leurs branches.
+- La grande passation du matin a été comparée à l'état des branches : rien n'a été oublié.
