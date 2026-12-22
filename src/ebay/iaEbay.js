@@ -99,7 +99,7 @@ const MERCI = {
 };
 const CORPS = {
   dispo: { fr: 'oui, l’article est toujours disponible.', en: 'yes, the item is still available.', es: 'sí, el artículo sigue disponible.', it: 'sì, l’articolo è ancora disponibile.', de: 'ja, der Artikel ist noch verfügbar.' },
-  taille: { fr: 'la pointure est {v} (EU).', en: 'the size is {v} (EU).', es: 'la talla es {v} (EU).', it: 'la taglia è {v} (EU).', de: 'die Größe ist {v} (EU).' },
+  taille: { fr: 'la taille indiquée est : {v}.', en: 'the stated size is: {v}.', es: 'la talla indicada es: {v}.', it: 'la taglia indicata è: {v}.', de: 'die angegebene Größe ist: {v}.' },   // (22 déc. soir) tout article, pas seulement une chaussure
   etat: { fr: 'l’état indiqué est : {v}.', en: 'the stated condition is: {v}.', es: 'el estado indicado es: {v}.', it: 'la condizione indicata è: {v}.', de: 'der angegebene Zustand ist: {v}.' },
   envoi: { fr: 'j’expédie sous {v} jour(s) ouvré(s) après le paiement.', en: 'I ship within {v} business day(s) after payment.', es: 'envío en {v} día(s) hábil(es) tras el pago.', it: 'spedisco entro {v} giorno/i lavorativo/i dal pagamento.', de: 'ich versende innerhalb von {v} Werktag(en) nach Zahlung.' },
 };

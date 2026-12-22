@@ -135,7 +135,7 @@ function Histo({ points, format = nb, libelle, cle }) {
           const h = p.v > 0 && max > 0 ? Math.max(1.2, (p.v / max) * 38) : 0;
           const lib = p.lib + ' · ' + (p.v == null ? '—' : format(p.v));
           return (
-            <g key={i} role="listitem" aria-label={lib} tabIndex={0} onFocus={() => setVue(i)} onBlur={() => setVue(-1)} onMouseEnter={() => setVue(i)} onMouseLeave={() => setVue(-1)}>
+            <g key={p.cle || p.lib} role="listitem" aria-label={lib} tabIndex={0} onFocus={() => setVue(i)} onBlur={() => setVue(-1)} onMouseEnter={() => setVue(i)} onMouseLeave={() => setVue(-1)}>
               <rect x={i * L} y="0" width={L} height="40" className="ebst-cible"/>
               {h ? <rect x={i * L + Math.min(0.4, L * 0.1)} y={39.5 - h} width={Math.max(0.3, L - Math.min(0.8, L * 0.2))} height={h} rx={Math.min(1, L / 4)} className={'ebst-barre' + (i === vue ? ' is-vue' : '')}/> : null}
               <title>{lib}</title>
@@ -147,7 +147,7 @@ function Histo({ points, format = nb, libelle, cle }) {
         <span>{vue >= 0 ? points[vue].lib + ' · ' + (points[vue].v == null ? '—' : format(points[vue].v)) : points[0].lib + ' → ' + points[n - 1].lib}</span>
         <button type="button" className="ebt-lien" onClick={() => setTableau((x) => !x)} aria-expanded={tableau ? 'true' : 'false'}>{tableau ? tr('ebst.masquerTableau') : tr('ebst.voirTableau')}</button>
       </figcaption>
-      {tableau ? <table className="ebst-table"><tbody>{points.map((p, i) => <tr key={i}><th scope="row">{p.lib}</th><td>{p.v == null ? '—' : format(p.v)}</td></tr>)}</tbody></table> : null}
+      {tableau ? <table className="ebst-table"><tbody>{points.map((p) => <tr key={p.cle || p.lib}><th scope="row">{p.lib}</th><td>{p.v == null ? '—' : format(p.v)}</td></tr>)}</tbody></table> : null}
     </figure>
   );
 }
@@ -157,8 +157,8 @@ function Classement({ lignes, valeur = (l) => l.ca, format = eurs, nom = (l) => 
   const max = maxDonne || Math.max(0, ...lignes.map((l) => valeur(l) || 0));
   return (
     <ol className="ebst-classement" data-ebst-classement={cle || ''}>
-      {lignes.map((l, i) => (
-        <li key={i} className="ebst-cl">
+      {lignes.map((l) => (
+        <li key={String(l.cle != null ? l.cle : nom(l))} className="ebst-cl">
           <span className="ebst-cl-nom">{nom(l)}</span>
           <span className="ebst-cl-v">{format(valeur(l))}{detail ? <small> · {detail(l)}</small> : null}</span>
           <span className="ebst-cl-barre" aria-hidden="true"><i style={{ width: (max > 0 && valeur(l) > 0 ? Math.max(2, Math.round((valeur(l) / max) * 100)) : 0) + '%' }}/></span>
@@ -174,7 +174,7 @@ function Chaleur({ g }) {
   return (
     <div className="ebst-chaleur" role="table" aria-label={tr('ebst.ventes.chaleur')} data-ebst-chaleur={g.n}>
       {g.grille.map((ligne, j) => (
-        <div key={j} className="ebst-ch-ligne" role="row">
+        <div key={jours[j]} className="ebst-ch-ligne" role="row">
           <span className="ebst-ch-jour" role="rowheader">{jours[j]}</span>
           {ligne.map((v, h) => <span key={h} role="cell" className="ebst-ch-case" data-m={marche(v)} aria-label={jours[j] + ' ' + h + ' h · ' + v} title={jours[j] + ' ' + h + ' h · ' + v}/>)}
         </div>
@@ -325,7 +325,7 @@ function BlocOffre({ onVoir }) {
 // ── 1. ENSEMBLE ──────────────────────────────────────────────────────────────
 function VueEnsemble({ R, Rp, L, B, pas, setPas, ferme, aller }) {
   if (!R) return <Attente/>;
-  const pts = (serie(L, B.de, B.a, B.jours > 90 ? 'mois' : pas, 'ca') || []).map((c) => ({ lib: jourCourt(c.de), v: c.v }));
+  const pts = (serie(L, B.de, B.a, B.jours > 90 ? 'mois' : pas, 'ca') || []).map((c) => ({ cle: String(c.de), lib: jourCourt(c.de), v: c.v }));
   const sansAchat = R.n - R.benefice.k - R.rembourses;
   return (
     <>
@@ -361,7 +361,7 @@ function VueTrafic({ stats, S, onReconnecter, aller }) {
   const v = (k) => (tp && !tp.partiel && !t.partiel ? variation(t[k], tp[k]) : null);
   const src = sourcesTrafic(t);
   const lignes = an ? [...an.lignes].sort((x, y) => (y[tri] ?? -1) - (x[tri] ?? -1)).slice(0, 50) : [];
-  const pts = stats.trafic.lignes.map((l) => ({ lib: dateTr(l.cle + 'T12:00:00Z', { day: 'numeric', month: 'short' }), v: l.vues }));
+  const pts = stats.trafic.lignes.map((l) => ({ cle: String(l.cle), lib: dateTr(l.cle + 'T12:00:00Z', { day: 'numeric', month: 'short' }), v: l.vues }));
   const au = t.partiel ? tr('ebst.auMoins') + ' ' : '';
   return (
     <>
@@ -392,7 +392,7 @@ function VueTrafic({ stats, S, onReconnecter, aller }) {
 // ── 3. VENTES ────────────────────────────────────────────────────────────────
 function VueVentes({ L, B, pas, setPas, annonces, stats, categories, aller }) {
   const [axe, setAxe] = React.useState('categorie');
-  const pts = (serie(L, B.de, B.a, B.jours > 90 ? 'mois' : pas, 'n') || []).map((c) => ({ lib: jourCourt(c.de), v: c.v }));
+  const pts = (serie(L, B.de, B.a, B.jours > 90 ? 'mois' : pas, 'n') || []).map((c) => ({ cle: String(c.de), lib: jourCourt(c.de), v: c.v }));
   const groupes = (parAxe(L, axe, B.de, B.a) || []).slice(0, 10);
   const top = (parAxe(L, 'article', B.de, B.a) || []).filter((g) => g.cle).slice(0, 10);
   const g = grilleHeures(L, B.de, B.a);

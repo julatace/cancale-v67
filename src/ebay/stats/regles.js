@@ -23,6 +23,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import { stockQuiDort, rotationStock, tauxVenteMois, delaisPar, margesPar, minuitLocal } from '../../statsVentes.js';
 import { heureJourParis } from '../meilleureHeure.js';
+import { jourParis } from '../../dateParis.js';   // (22 déc. soir) le jour du CSV à l'heure de Paris (audit-dates-paris)
 
 const J = 86400000;
 const str = (v) => String(v == null ? '' : v).trim();
@@ -365,7 +366,7 @@ export function csvStats(lignes, de, a, entetes) {
   const rows = [h.map(cel).join(';')];
   for (const l of (Array.isArray(lignes) ? lignes : [])) {
     if (!dans(l.ts, de, a)) continue;
-    rows.push([new Date(l.ts).toISOString().slice(0, 10), l.id, l.compte, l.articles.map((x) => x.titre).join(' + '), l.pays, l.ca, l.recu, l.frais, l.pub, l.achat, l.benefice, l.rembourse ? 'oui' : ''].map(cel).join(';'));
+    rows.push([jourParis(l.ts), l.id, l.compte, l.articles.map((x) => x.titre).join(' + '), l.pays, l.ca, l.recu, l.frais, l.pub, l.achat, l.benefice, l.rembourse ? 'oui' : ''].map(cel).join(';'));
   }
   return rows.join('\n') + '\n';
 }
