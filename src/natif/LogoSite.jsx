@@ -18,14 +18,15 @@ export function LogoSite({ site, taille = 16, nom = '', serree = false }) {
   // (20 déc., logo-extension-sites) V-Tools : dans la MÊME boîte que les marques des sites (`.vrm-marque-site`, 1,5 × la taille, l'échelle) :
   // un carré arrondi au trait (0,84 de la hauteur, la hauteur optique des marques) et l'initiale, au centre — une rangée
   // « Vinted · Kops » reste alignée. Avant : un carré de la taille demandée, hors échelle, posé à côté.
-  if (site === 'vtools') {
+  // (21 déc., ext. 5.753) Souk : le même carré, son initiale.
+  if (site === 'vtools' || site === 'souk') {
     const t = tailleMarque(taille);
     const c = Math.round(t * 0.84 * 10) / 10;
     return <span className="vrm-marque-site n-logo-outil" data-site={site} data-marque-site={site} data-ms-taille={t} data-ms-forme={serree ? 'serree' : 'seule'} data-ms-ton="doux"
       role={nom ? 'img' : undefined} aria-label={nom || undefined} aria-hidden={nom ? undefined : 'true'} title={nom || undefined} style={{ width: Math.round(t * 1.5), height: t, '--ms-l': Math.round(t * 1.5) + 'px' }}>
       <svg className="vrm-ms-dessin" viewBox="0 0 24 24" width={c} height={c} style={{ width: c, height: c }} aria-hidden="true" focusable="false">
         <rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="none" stroke="currentColor" strokeWidth="2.2"/>
-        <text x="12" y="12" textAnchor="middle" dominantBaseline="central" fontSize="13.5" fontWeight="700" fill="currentColor" style={{ fontFamily: 'inherit' }}>V</text>
+        <text x="12" y="12" textAnchor="middle" dominantBaseline="central" fontSize="13.5" fontWeight="700" fill="currentColor" style={{ fontFamily: 'inherit' }}>{site === 'souk' ? 'S' : 'V'}</text>
       </svg>
     </span>;
   }

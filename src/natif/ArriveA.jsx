@@ -24,7 +24,7 @@ export const casseLisible = (t) => {
 // `nomTransporteur` : le nom montré (« Mondial Relay ») quand l'écran le connaît ; `d.transporteur` reste la clé lue.
 // (21 déc., ext. `kopstout` — Julien : « on capte absolument tout de Kops ») `via` : l'outil d'achat de CET achat (kops, vtools) ;
 // `infos` : ce que l'outil dit en plus (vendeur, étape du suivi, date prévue, `autres` = tous ses autres champs), sous « Détails ».
-const nomOutil = (via) => (via === 'kops' ? 'Kops' : via === 'vtools' ? 'V-Tools' : tr('aa.source.outil'));
+const nomOutil = (via) => (via === 'kops' ? 'Kops' : via === 'vtools' ? 'V-Tools' : via === 'souk' ? 'Souk' : tr('aa.source.outil'));   // (5.753) + Souk
 export function ArriveA({ d, geste = null, Icon = null, logo = null, nomTransporteur = '', sansTransporteur = false, compact = false, onGeste = null, attrs = null, via = '', infos = null }) {
   const [ouvert, setOuvert] = useState(false);
   const ic = (n, t = 18) => (Icon ? <Icon name={n} size={t}/> : null);

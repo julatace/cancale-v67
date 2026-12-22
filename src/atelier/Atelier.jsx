@@ -15,6 +15,8 @@
 //   · LA FICHE : des puces d'un toucher (ses marques, ses tailles, les états) ; sur Chrome d'ORDINATEUR seulement, l'IA du
 //     navigateur (src/atelier/iaFiche.js) — sur iPhone, AUCUNE mention d'IA.
 // ══════════════════════════════════════════════════════════════════════════════
+import { filigranePermis, filigraneIci } from '../abonnement/filigraneOffre.js';   // (21 déc.) le filigrane de VRM : Tout VRM seul
+import LigneFiligraneOffre from '../abonnement/LigneFiligraneOffre.jsx';
 import React from 'react';
 import { MQ_ORDINATEUR } from '../coque.js';
 import { createPortal } from 'react-dom';
@@ -62,7 +64,7 @@ const ETAPES_UNE = ['photos', 'marquage', 'marquees', 'fiche', 'fin'];
 
 const CLE_NUMERO_ECRIT = 'vrm_numero_ecrit';
 const modeNumero = (M) => { try { const r = M.load(CLE_NUMERO_ECRIT, null); return r && typeof r === 'object' && r.actif === true ? 'moi' : 'vrm'; } catch (_) { return 'vrm'; } };
-const marquerActif = (M) => { try { const r = M.load(CLE_MARQUER, null); return r && typeof r === 'object' && 'actif' in r ? !!r.actif : true; } catch (_) { return true; } };
+const marquerActif = (M) => { if (!filigranePermis()) return false; try { const r = M.load(CLE_MARQUER, null); return r && typeof r === 'object' && 'actif' in r ? !!r.actif : true; } catch (_) { return true; } };
 const nouvelleCle = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const estImage = (f) => f && (/^image\//.test(f.type || '') || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name || ''));
 const lireLocal = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
@@ -912,8 +914,8 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
               </span>))}
           </div>
           <Parcours numero={cree ? cree.numero : ''} par={cree && cree.fiche && cree.fiche.numeroPar === 'moi' ? 'moi' : (cree && cree.fiche && cree.fiche.numeroPar) || 'vrm'} faites={cree && cree.marquees ? imgs.length : 0} total={imgs.length} quand={quand}
-            filigrane={!cree || cree.marquees || !imgs.length ? '' : cree.marquer === false ? 'eteint' : 'rate'}/>
-          {cree && !cree.marquees ? <p className="atv-dit" role="status" data-atv-sans-marque="">{tr('atv.sansMarque')}</p> : null}
+            filigrane={!cree || cree.marquees || !imgs.length ? '' : cree.marquer === false ? (filigraneIci().ok ? 'eteint' : 'offre') : 'rate'}/>
+          {cree && !cree.marquees ? (cree.marquer === false && !filigraneIci().ok ? <LigneFiligraneOffre raison={filigraneIci().raison}/> : <p className="atv-dit" role="status" data-atv-sans-marque="">{tr('atv.sansMarque')}</p>) : null}
           {cree && cree.photosOk === false ? <p className="atv-dit" role="status" data-stu-photos-pas-ecrites="">{tr('stu.photosPasEcrites')}</p> : null}
           {sortie === 'rate' ? <p className="atv-dit" role="status">{tr('ea.photosPasSorties')}</p> : null}
           {sortie === 'sansMarque' ? <p className="atv-dit" role="status" data-atv-sortie-sans-marque="">{tr('stu.sortie.sansMarque')}</p> : null}

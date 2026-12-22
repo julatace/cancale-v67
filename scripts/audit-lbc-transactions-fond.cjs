@@ -10,7 +10,7 @@
 //   T · une nouvelle vente apparaît sans ouvrir la page ; le robot la nomme (« 1 nouvelle vente Leboncoin · 45 € ») ;
 //   A · une transaction côté ACHETEUR ne devient jamais une vente ; l'article d'autrui n'est jamais appris ;
 //   F · une transaction finie : son détail lu UNE fois, jamais relu tant que sa ligne ne change pas ;
-//   B · le bordereau d'une vente à envoyer : relu, puis « Bordereau prêt » ;
+//   B · le bordereau d'une vente à envoyer : relu, puis « Bordereau capté » (une fois, robotBordereauCapte) ;
 //   C · la réponse doit être celle de SON compte (identifiant ET identité privée) ; forme inconnue ⇒ rien n'est écrit ;
 //   P · 403 ⇒ pause ; sans modèle appris ⇒ aucune requête ; seules les adresses apprises ; le portefeuille rangé tel quel.
 //  `--src chemin` : la preuve sur le code d'AVANT. `--prouve` : chaque mutation réaffaiblit la règle ⇒ rouge.
@@ -131,7 +131,7 @@ const detailsDemandes = (page) => page.demandes.map((u) => (RE_DETAIL.exec(u) ||
     await b.f.ctx.transactionsLbcTickUn('alarme', T0 + 3 * 60 * MIN);
     dit(JSON.stringify(detailsDemandes(b.page)) === JSON.stringify(['410000003']), 'B1 la vente à envoyer sans bordereau est relue (et rien d’autre)', JSON.stringify(b.page.demandes));
     dit(!!(ventes(b.f)['410000003'].label || {}).voucherUrl, 'B2 le bordereau est rangé');
-    dit(b.faits.some((x) => x[0] === 'nouveau' && x[1].s === 'bordereaux' && x[1].q === 1) && b.dits().some((x) => x.issue === 'bordereau' && x.titre === 'Nike Air Max 90'), 'B3 le robot dit « Bordereau prêt : Nike Air Max 90 »', JSON.stringify(b.faits));
+    dit(b.faits.some((x) => x[0] === 'nouveau' && x[1].s === 'bordereaux' && x[1].q === 1) && b.dits().some((x) => x.quoi === 'bordereau' && x.issue === 'ok' && Array.isArray(x.fiches) && x.fiches.some((y) => y.titre === 'Nike Air Max 90')) && !b.dits().some((x) => x.issue === 'bordereau'), 'B3 le robot dit « Bordereau capté · Nike Air Max 90 », une seule phrase (21 déc., robotBordereauCapte)', JSON.stringify(b.faits));
     dit(!b.faits.some((x) => x[0] === 'nouveau' && x[1].s === 'ventes'), 'B4 la même vente n’est pas redite « nouvelle »');
     // Tour 4 : plus rien de neuf ⇒ aucun détail, rien dit.
     b.page.demandes.length = 0; b.faits.length = 0;
