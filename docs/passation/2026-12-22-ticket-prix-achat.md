@@ -61,3 +61,16 @@ refuse `lireTexteTicket`/`Tesseract` dans ses fichiers).
 Aucun. Sur son Chrome d'ordinateur, la lecture passe par l'IA de Chrome si elle est prête (sinon Chrome la
 télécharge une fois, lui-même) ; sur iPhone (Safari) elle n'existe pas : « Lecture impossible ici, saisis les
 prix ».
+
+## Reprise du 22 déc. au soir (agent arrêté par erreur, chantier repris)
+
+- `origin/main` fusionné (vraie fusion ; Quoi de neuf et ses traductions : les deux côtés gardés).
+- **Aucune IA à l'offre Extension (10 €) ni au Gratuit** (Julien : « simulation 10 balles, il y a pas d'IA ») : une seule porte,
+  `apiModele` (`src/iaNavigateur.js`, `PLANS_SANS_IA`, `poserPlanIA`, `iaPermiseParOffre`), posée par le plan que le SERVEUR publie
+  (`publierAbonnement`, `src/abonnement/etatAbonnement.js`). Le propriétaire et « pas su » ne sont jamais bridés. Toute fonction qui
+  parle à l'IA de Chrome passe par elle (les réponses rapides aussi). `node scripts/audit-ia-offre-extension.cjs --mutations` :
+  7/7 mutations tuées, rouge sur origin/main. La même porte est posée, à l'identique, dans les quatre lots du 22 déc.
+  (achats-ia, ia-trois-idees, ia-cinq-idees, ticket-achat) : leurs fusions ne se gênent pas.
+  À savoir : le traducteur intégré de Chrome (`Translator`, messages et eBay) n'est pas derrière cette porte ; ces écrans sont de
+  toute façon en aperçu flouté pour l'offre Extension et le Gratuit (`src/abonnement/offresApp.js`).
+- Extension : pas touchée.
