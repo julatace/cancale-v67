@@ -44,4 +44,6 @@ export default {
   "tarifs.apres.retract.texte": "Si tu es consommateur, tu es remboursé dans les 14 jours, par le même moyen de paiement.",
   "tarifs.stripe": "Paiement par Stripe : VRM n’a jamais accès à ton numéro de carte.",
   "tarifs.accueil": "Accueil",
+  // (22 déc.) L’offre Extension : étiquetage et création d’annonce, sans filigrane VRM ni IA en ligne
+  "tarifs.extension.note": "Extension 10 € : l’extension sur Vinted sans limite, l’étiquetage et la création d’annonce (IA du navigateur). Sans filigrane VRM ni IA en ligne."
 };

@@ -106,6 +106,7 @@ export default function Tarifs() {
           {offre('solo', PRIX_MOIS)}
           {offre('pro', PRIX_PRO_MOIS)}
         </section>
+        <p className="vt-note" data-tarifs-extension="">{tr('tarifs.extension.note')}</p>
 
         <section className="vt-section" aria-labelledby="vt-cmp">
           <h2 id="vt-cmp" className="vt-h2">{tr('tarifs.cmp.titre')}</h2>

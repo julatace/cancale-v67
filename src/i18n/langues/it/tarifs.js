@@ -44,4 +44,6 @@ export default {
   "tarifs.apres.retract.texte": "Se sei un consumatore, sei rimborsato entro 14 giorni, con lo stesso metodo di pagamento.",
   "tarifs.stripe": "Pagamento con Stripe: VRM non vede mai il numero della tua carta.",
   "tarifs.accueil": "Home",
+  // (22 déc.) L’offre Extension : étiquetage et création d’annonce, sans filigrane VRM ni IA en ligne
+  "tarifs.extension.note": "Estensione 10 €: l’estensione su Vinted senza limiti, l’etichettatura e la creazione di annunci (IA del browser). Senza filigrana VRM né IA online."
 };

@@ -44,4 +44,6 @@ export default {
   "tarifs.apres.retract.texte": "If you are a consumer, you are refunded within 14 days, by the same payment method.",
   "tarifs.stripe": "Payment by Stripe: VRM never sees your card number.",
   "tarifs.accueil": "Home",
+  // (22 déc.) L’offre Extension : étiquetage et création d’annonce, sans filigrane VRM ni IA en ligne
+  "tarifs.extension.note": "Extension €10: the extension on Vinted without limits, labelling and listing creation (browser AI). No VRM watermark, no online AI."
 };

@@ -22,7 +22,7 @@ export const PRIX_PRO_CENTIMES = 2000;
 // (colonne `abonnements.plan`, migration 028) : seuls les noms affichés changent.
 export const OFFRES = Object.freeze({
   gratuit: Object.freeze({ nom: 'Gratuit', phrase: 'L’extension sur Vinted : 5 republications et 5 achats reliés par mois, 10 messages aux favoris par semaine. Un aperçu de VRM.' }),
-  extension: Object.freeze({ nom: 'Extension', phrase: 'Sur Vinted, tous les gestes de l’extension sans limite : republications, messages aux favoris, automatismes.' }),
+  extension: Object.freeze({ nom: 'Extension', phrase: 'Sur Vinted, tous les gestes de l’extension sans limite : republications, messages aux favoris, automatismes. L’étiquetage (ton N° reconnu, tes bordereaux à la suite) et la création d’annonce (IA du navigateur), sans filigrane VRM ni IA en ligne.' }),
   solo: Object.freeze({ nom: 'Une plateforme', phrase: 'Une plateforme au choix (Vinted, Leboncoin, eBay ou Vestiaire Collective), tous tes comptes : tout VRM, sans limite, compta comprise.' }),
   pro: Object.freeze({ nom: 'Toutes les plateformes', phrase: 'Toutes les plateformes, tous tes comptes : tout VRM, sans limite, compta comprise.' }),
 });
