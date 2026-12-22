@@ -23,6 +23,7 @@ const fs = require('fs'), http = require('http'), os = require('os');
 const DIST = path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || 4793);
 const SHOTS = process.env.SHOTS || '';
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });   // le dossier des captures peut ne pas exister encore
 const VUES = process.env.VUES ? process.env.VUES.split(',') : null;
 const MAINTENANT = '2026-12-22T10:00:00+01:00';
 const A = '111';
