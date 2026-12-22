@@ -70,7 +70,8 @@ const fauxEbay = async (url, opts = {}) => {
       const ids = [...corps.matchAll(/<ItemID>(\d+)<\/ItemID>/g)].map((m) => m[1]);
       return xml(`<ReviseInventoryStatusResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack>${ids.map((i) => `<InventoryStatus><ItemID>${i}</ItemID></InventoryStatus>`).join('')}</ReviseInventoryStatusResponse>`);
     }
-    if (nom === 'GetUserPreferences') return xml('<GetUserPreferencesResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack><CombinedPaymentPreferences><CombinedPaymentOption>DiscountSpecified</CombinedPaymentOption><CombinedPaymentPeriod>Days_14</CombinedPaymentPeriod></CombinedPaymentPreferences></GetUserPreferencesResponse>');
+    if (nom === 'GetUserPreferences') return xml('<GetUserPreferencesResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack><CombinedPaymentPreferences><CombinedPaymentOption>DiscountSpecified</CombinedPaymentOption></CombinedPaymentPreferences></GetUserPreferencesResponse>');
+    if (nom === 'GetShippingDiscountProfiles') return xml('<GetShippingDiscountProfilesResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack><CurrencyID>EUR</CurrencyID><CombinedDuration>Days_14</CombinedDuration></GetShippingDiscountProfilesResponse>');
     return xml(`<${nom}Response xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack></${nom}Response>`);
   }
   if (/^https:\/\/apiz?\.ebay\.com\//.test(u)) {
@@ -83,7 +84,7 @@ const fauxEbay = async (url, opts = {}) => {
         orderLineItems: [{ lineItemId: 'L0', marketplaceFees: [{ feeType: 'FINAL_VALUE_FEE', amount: money('11.65') }, { feeType: 'FINAL_VALUE_FEE_FIXED_PER_ORDER', amount: money('0.35') }] }] },
       { transactionId: 'T1A', transactionType: 'NON_SALE_CHARGE', bookingEntry: 'DEBIT', feeType: 'AD_FEE', amount: money('6.00'), references: [{ referenceId: '27-10000-00001', referenceType: 'ORDER_ID' }], transactionDate: jours(3) }], total: 2 });
     if (u.includes('/sell/stores/v1/store/categories')) return json({ storeCategories: [{ categoryId: '1', categoryName: 'Coques' }, { categoryId: '2', categoryName: 'Lampes' }] });
-    if (u.includes('/sell/stores/v1/store')) return json({ storeName: 'Boutique inventée', storeUrl: 'https://www.ebay.fr/str/inventee', storeSubscriptionLevel: 'BASIC' });
+    if (u.includes('/sell/stores/v1/store')) return json({ name: 'Boutique inventée', url: 'https://www.ebay.fr/str/inventee', urlPath: 'inventee' });
     if (u.includes('/sell/recommendation/v1/find')) return json({ listingRecommendations: [{ listingId: '130000000000', marketing: { ad: { promoteWithAd: 'RECOMMENDED', bidPercentages: [{ basis: 'TRENDING', value: '4.5' }] } } }] });
     return json({}, 404);
   }

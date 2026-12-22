@@ -59,7 +59,6 @@ export const PAGE_EXPORT = 200;
 export const RECO_MAX = 500;               // listingIds par appel de la Recommendation API
 export const MARGE_ALERTE = 0.2;           // une mesure à moins de 20 % de son seuil ⇒ alerte
 export const DUREES_SECONDE_CHANCE = Object.freeze([1, 3, 5, 7]);
-export const DUREES_PAIEMENT_GROUPE = Object.freeze([3, 5, 7, 14, 30]);
 const JOUR = 86400000;
 const ID = /^\d{6,19}$/;
 const ID_LIGNE = /^[0-9A-Za-z_-]{1,40}$/;
@@ -78,7 +77,11 @@ const centimes = (v) => { if (v == null || v === '') return null; const n = Numb
 
 // La quantité d'une annonce : un entier ≥ 1. AUCUN plafond de VRM (Julien, 22 déc. : « 50 000 c'était un exemple ») —
 // la limite est celle d'eBay, rendue par eBay. null = refusée.
-export function quantiteValide(v) { const n = entier(v); return n != null && n >= 1 ? n : null; }
+// Doc officielle (lue le 22 déc.) : `Quantity` est un `int` sans maximum écrit ; les seules bornes sont les limites de
+// vente du vendeur (refus d'eBay rendu par annonce) et la taille du type `int` (2 147 483 647). VRM n'en ajoute aucune.
+//   https://developer.ebay.com/devzone/xml/docs/reference/ebay/ReviseInventoryStatus.html
+export const QUANTITE_TYPE_EBAY = 2147483647;
+export function quantiteValide(v) { const n = entier(v); return n != null && n >= 1 && n <= QUANTITE_TYPE_EBAY ? n : null; }
 
 // La modification en masse, jugée. `lignes` : [{ itemId, prix?, quantite? }] ; `planchers` : Map itemId → { plancher,
 // prixC, devise } (planchersEnLigne) ou undefined (pas su). Rend { envoyer:[{itemId, prixC?, quantite?}], exclues:[{itemId,
@@ -269,12 +272,15 @@ export function creerEbayComplet({ fetcher, accessToken, tradingCall, apiOrigin,
     const a = await jeton(ctx); if (a.ko) return a.ko;
     const r = await json(`${apiOrigin}/sell/stores/v1/store`, a.token);
     if (r.status === 404) return succes({ boutique: false });
+    // Le droit `sell.stores` (contrat officiel de la Stores API) n'est PAS dans les droits demandés par VRM (api/_lib/ebay.js
+    // SCOPES) : l'ajouter sans l'avoir activé sur la clé d'application casserait la connexion de TOUS. Refus ⇒ dit, jamais « pas de boutique ».
+    if (r.status === 401 || r.status === 403) return succes({ boutique: null, droit: false });
     if (!r.ok) return refusLecture(r, 'ta boutique');
     const d = r.data || {};
     const c = await json(`${apiOrigin}/sell/stores/v1/store/categories`, a.token);
     const cats = c.ok && c.data && Array.isArray(c.data.storeCategories) ? c.data.storeCategories.map((x) => ({ id: String(x.categoryId || ''), nom: String(x.categoryName || '').slice(0, 80) })).filter((x) => x.id) : null;
-    return succes({ boutique: true, nom: String(d.storeName || d.name || '').slice(0, 80) || null, url: typeof d.storeUrl === 'string' && /^https:\/\/[^/]*ebay\./.test(d.storeUrl) ? d.storeUrl : null,
-      abonnement: d.storeSubscriptionLevel || d.subscriptionLevel || null, categories: cats });
+    return succes({ boutique: true, nom: String(d.name || '').slice(0, 80) || null, url: typeof d.url === 'string' && /^https:\/\/[^/]*ebay\./.test(d.url) ? d.url : null,
+      abonnement: null, categories: cats });   // getStore (doc officielle) : name, url, urlPath, description, logo — pas de niveau d'abonnement
   }
 
   // Catalogue eBay
@@ -394,22 +400,33 @@ export function creerEbayComplet({ fetcher, accessToken, tradingCall, apiOrigin,
     return succes({ colis: faits, tous: faits.length === j.colis.length && faits.every((x) => x.fait === true) });
   }
 
+  // Doc officielle (vérifiée le 22 déc.) : SetUserPreferences.CombinedPaymentPreferences ne porte QUE CombinedPaymentOption
+  // (DiscountSpecified = règles de réduction posées · SpecifyDiscountLater · NoCombinedPayment) ; la DURÉE (CombinedDuration,
+  // Days_3…Days_30) appartient aux profils de réduction de port (Get/SetShippingDiscountProfiles) : VRM la LIT et ne
+  // l'écrit pas (l'écrire exigerait de toucher aux montants de port, §2.8).
+  //   https://developer.ebay.com/devzone/xml/docs/reference/ebay/SetUserPreferences.html
+  //   https://developer.ebay.com/devzone/xml/docs/reference/ebay/GetShippingDiscountProfiles.html
   async function portCombineLire(b, ctx) {
     const a = await jeton(ctx); if (a.ko) return a.ko;
     const [p, d] = await Promise.all([tradingCall(a.token, 'GetUserPreferences', '<ShowCombinedPaymentPreferences>true</ShowCombinedPaymentPreferences>'), tradingCall(a.token, 'GetShippingDiscountProfiles', '')]);
     if (!p.ok) return echec(p.err || "eBay n'a pas rendu tes préférences.", 200, p.status === 0 ? 'injoignable' : 'pas-su');
     const bloc = balise('CombinedPaymentPreferences', p.xml) || '';
-    const opt = balise('CombinedPaymentOption', bloc), per = balise('CombinedPaymentPeriod', bloc);
+    const opt = balise('CombinedPaymentOption', bloc), per = d.ok ? balise('CombinedDuration', d.xml) : null;
     return succes({ groupe: opt == null ? null : opt !== 'NoCombinedPayment', option: opt, duree: per && /^Days_(\d+)$/.test(per) ? Number(per.slice(5)) : null,
-      profils: d.ok ? blocs('FlatShippingDiscount', d.xml).length + blocs('CalculatedShippingDiscount', d.xml).length : null, durees: DUREES_PAIEMENT_GROUPE });
+      profils: d.ok ? blocs('FlatShippingDiscount', d.xml).length + blocs('CalculatedShippingDiscount', d.xml).length : null });
   }
   async function portCombineRegler(b, ctx) {
     if (b.confirme !== true) return echec('Réglage non confirmé — rien n\'a été envoyé.', 400, 'confirmation');
-    const groupe = b.groupe === true, duree = Number(b.duree);
-    if (groupe && !DUREES_PAIEMENT_GROUPE.includes(duree)) return echec('Durée invalide.');
+    const groupe = b.groupe === true;
     const a = await jeton(ctx); if (a.ko) return a.ko;
-    // §2.8 : seulement accepter le paiement groupé ; aucun montant de port, jamais « livraison gratuite ».
-    const r = await tradingCall(a.token, 'SetUserPreferences', `<CombinedPaymentPreferences><CombinedPaymentOption>${groupe ? 'DiscountSpecified' : 'NoCombinedPayment'}</CombinedPaymentOption>${groupe ? `<CombinedPaymentPeriod>Days_${duree}</CombinedPaymentPeriod>` : ''}</CombinedPaymentPreferences>`);
+    // Ses règles de réduction de port existent ⇒ DiscountSpecified, sinon SpecifyDiscountLater. §2.8 : aucun montant de port.
+    let option = 'NoCombinedPayment';
+    if (groupe) {
+      const d = await tradingCall(a.token, 'GetShippingDiscountProfiles', '');
+      if (!d.ok) return echec("eBay n'a pas rendu tes règles de port : rien n'a été envoyé.", 200, 'pas-su');
+      option = blocs('FlatShippingDiscount', d.xml).length + blocs('CalculatedShippingDiscount', d.xml).length > 0 ? 'DiscountSpecified' : 'SpecifyDiscountLater';
+    }
+    const r = await tradingCall(a.token, 'SetUserPreferences', `<CombinedPaymentPreferences><CombinedPaymentOption>${option}</CombinedPaymentOption></CombinedPaymentPreferences>`);
     if (r.incertain || r.status === 0 || r.status >= 500) return echec("eBay n'a pas répondu : le réglage est peut-être passé. Relis-le.", 504, 'incertain');
     if (!r.ok) return echec(r.err || 'eBay a refusé le réglage.', 200, 'refuse');
     const relu = await portCombineLire(b, ctx);

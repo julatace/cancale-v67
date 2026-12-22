@@ -5,7 +5,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 // Le module est chargé tel quel et joué contre un faux eBay à la forme de la documentation officielle (Trading XML :
 // ReviseInventoryStatus, GetAllBidders, AddSecondChanceItem, GetUserPreferences, SetUserPreferences ; REST :
-// Recommendation `listingRecommendations`, Stores `storeName`, Catalog `productSummaries`, Analytics
+// Recommendation `listingRecommendations`, Stores `name`/`url` (contrats OpenAPI officiels, lus le 22 déc.), Catalog `productSummaries`, Analytics
 // `standardsProfiles`, Fulfillment `shipping_fulfillment`). Aucun appel réel.
 // Les gardes jugées : plancher (jamais un prix dessous, « pas su » ⇒ aucun prix), lots de 4 et 80 par requête, aucune
 // quantité plafonnée par VRM, confirmation avant tout geste, seconde chance sous le plancher refusée AVANT eBay, colis
@@ -23,16 +23,17 @@ const MUTATIONS = {
   plancherpassu: [F, "if (planchers === undefined) { exclues.push({ itemId, raison: 'plancher-pas-su' }); continue; }", ''],
   lot: [F, 'export const PAR_APPEL_TRADING = 4;', 'export const PAR_APPEL_TRADING = 40;'],
   confirme: [F, "if (b.confirme !== true) return echec('Modification non confirmée", "if (false) return echec('Modification non confirmée"],
-  plafondqte: [F, 'return n != null && n >= 1 ? n : null;', 'return n != null && n >= 1 && n <= 999 ? n : null;'],
+  plafondqte: [F, 'return n != null && n >= 1 && n <= QUANTITE_TYPE_EBAY ? n : null;', 'return n != null && n >= 1 && n <= 999 ? n : null;'],
   secondechance: [F, "if (offreMaxC < plancherC) return 'sous-plancher';", ''],
   colis: [F, "if (r == null || r < q) return { ok: false, raison: 'trop' };", ''],
   budget: [F, "if (dep.depenseC >= plafondC) return 'plafond-atteint';", ''],
   incomplet: [F, "if (!dep.complet) return 'depense-incomplete';", ''],
   estime: [F, 'ruptureLe, estime: true,', 'ruptureLe, estime: false,'],
-  gratuit: [F, "<CombinedPaymentOption>${groupe ? 'DiscountSpecified' : 'NoCombinedPayment'}</CombinedPaymentOption>", "<CombinedPaymentOption>${groupe ? 'DiscountSpecified' : 'NoCombinedPayment'}</CombinedPaymentOption><ShippingServiceCost>0.00</ShippingServiceCost>"],
+  gratuit: [F, "<CombinedPaymentOption>${option}</CombinedPaymentOption></CombinedPaymentPreferences>", "<CombinedPaymentOption>${option}</CombinedPaymentOption><ShippingServiceCost>0.00</ShippingServiceCost></CombinedPaymentPreferences>"],
   niveau: [F, 'perte: projete != null && RANG[projete] < RANG[cur.standardsLevel]', 'perte: false'],
   formule: ['src/ebay/complet.js', "if (/^[=+\\-@\\t\\r]/.test(s)) s = \"'\" + s;", ''],
   lotecran: ['src/ebay/complet.js', 'export const LOT = 80;', 'export const LOT = 800;'],
+  droitboutique: [F, 'if (r.status === 401 || r.status === 403) return succes({ boutique: null, droit: false });', 'if (r.status === 401 || r.status === 403) return succes({ boutique: false });'],
   ecartees: ['src/ebay/complet.js', "if (l.ecart) { ecartees++; continue; }", ''],
 };
 const FE = 'src/ebay/complet.js';
@@ -107,8 +108,8 @@ const XML = (appel, inner, ack = 'Success') => `<?xml version="1.0" encoding="UT
     }
     if (appel === 'GetAllBidders') return { status: 200, ok: true, xml: XML(appel, enchere) };
     if (appel === 'AddSecondChanceItem') return { status: 200, ok: true, xml: XML(appel, '<ItemID>120000000777</ItemID>') };
-    if (appel === 'GetUserPreferences') return { status: 200, ok: true, xml: XML(appel, `<CombinedPaymentPreferences><CombinedPaymentOption>${lignes.groupe ? 'DiscountSpecified' : 'NoCombinedPayment'}</CombinedPaymentOption>${lignes.groupe ? '<CombinedPaymentPeriod>Days_14</CombinedPaymentPeriod>' : ''}</CombinedPaymentPreferences>`) };
-    if (appel === 'GetShippingDiscountProfiles') return { status: 200, ok: true, xml: XML(appel, '<FlatShippingDiscount><DiscountName>EachAdditionalAmountOff</DiscountName></FlatShippingDiscount>') };
+    if (appel === 'GetUserPreferences') return { status: 200, ok: true, xml: XML(appel, `<CombinedPaymentPreferences><CombinedPaymentOption>${lignes.groupe ? 'DiscountSpecified' : 'NoCombinedPayment'}</CombinedPaymentOption></CombinedPaymentPreferences>`) };
+    if (appel === 'GetShippingDiscountProfiles') return { status: 200, ok: true, xml: XML(appel, '<CombinedDuration>Days_14</CombinedDuration><CurrencyID>EUR</CurrencyID><FlatShippingDiscount><DiscountName>EachAdditionalAmountOff</DiscountName></FlatShippingDiscount>') };
     if (appel === 'SetUserPreferences') { lignes.groupe = /DiscountSpecified/.test(inner); return { status: 200, ok: true, xml: XML(appel) }; }
     return { status: 200, ok: true, xml: XML(appel) };
   };
@@ -117,7 +118,8 @@ const XML = (appel, inner, ack = 'Success') => `<?xml version="1.0" encoding="UT
     journal.push({ url: String(url), m: init.method || 'GET', corps: init.body || '' });
     const u = String(url);
     if (u.includes('/sell/recommendation/v1/find')) return rep({ listingRecommendations: [{ listingId: A, marketing: { ad: { promoteWithAd: 'RECOMMENDED', bidPercentages: [{ basis: 'TRENDING', value: '4.5' }] } } }, { listingId: B, marketing: { ad: { promoteWithAd: 'UNDETERMINED', bidPercentages: [] } } }] });
-    if (u.endsWith('/sell/stores/v1/store')) return rep({ storeName: 'Boutique inventée', storeUrl: 'https://www.ebay.fr/str/inventee', storeSubscriptionLevel: 'BASIC' });
+    if (u.endsWith('/sell/stores/v1/store') && global.__storesRefus) return rep({ errors: [{ errorId: 1100, message: 'Insufficient permissions' }] }, 403);
+    if (u.endsWith('/sell/stores/v1/store')) return rep({ name: 'Boutique inventée', url: 'https://www.ebay.fr/str/inventee', urlPath: 'inventee', description: 'x' });
     if (u.endsWith('/sell/stores/v1/store/categories')) return rep({ storeCategories: [{ categoryId: '1', categoryName: 'Baskets' }] });
     if (u.includes('/commerce/catalog/')) return lignes.catalogue403 ? rep({ errors: [{ errorId: 1100 }] }, 403) : rep({ productSummaries: [{ epid: '19033412345', title: 'Modèle inventé', image: { imageUrl: 'https://i.ebayimg.com/x.jpg' }, aspects: [{ localizedName: 'Marque', localizedValues: ['Inventée'] }] }], total: 1 });
     if (u.includes('/seller_standards_profile')) return rep({ standardsProfiles: [
@@ -202,11 +204,11 @@ const XML = (appel, inner, ack = 'Success') => `<?xml version="1.0" encoding="UT
 
   await essaie('E. port combiné (§2.8)', async () => {
     trading = [];
-    const nc = await act({ groupe: true, duree: 14 }).portcombineregler(ctx);
+    const nc = await act({ groupe: true }).portcombineregler(ctx);
     dit(nc.body.reason === 'confirmation' && !trading.length, 'E1 sans confirmation ⇒ rien', '');
-    const r = await act({ groupe: true, duree: 14, confirme: true }).portcombineregler(ctx);
+    const r = await act({ groupe: true, confirme: true }).portcombineregler(ctx);
     const set = trading.find((x) => x.appel === 'SetUserPreferences');
-    dit(r.body.fait === true && set && /Days_14/.test(set.inner) && !/Cost|Free|Shipping|Gratuit/i.test(set.inner), 'E2 paiement groupé accepté, relu ; aucun montant de port, jamais livraison gratuite', set && set.inner);
+    dit(r.body.fait === true && r.body.relu.duree === 14 && set && set.inner === '<CombinedPaymentPreferences><CombinedPaymentOption>DiscountSpecified</CombinedPaymentOption></CombinedPaymentPreferences>' && !trading.some((x) => x.appel === 'SetShippingDiscountProfiles'), 'E2 paiement groupé accepté (CombinedPaymentOption SEUL, comme la doc), durée LUE dans CombinedDuration ; aucun montant ni profil de port touché', set && set.inner);
   });
 
   await essaie('F. lectures', async () => {
@@ -215,7 +217,9 @@ const XML = (appel, inner, ack = 'Success') => `<?xml version="1.0" encoding="UT
     const reco = journal.filter((x) => x.url.includes('recommendation')).pop();
     dit(reco && JSON.parse(reco.corps).listingIds.length === 2, 'F2 seules des annonces valides sont envoyées', reco && reco.corps);
     const bq = await act({}).boutiquelire(ctx);
-    dit(bq.body.boutique === true && bq.body.nom === 'Boutique inventée' && bq.body.categories.length === 1, 'F3 boutique lue', JSON.stringify(bq.body));
+    dit(bq.body.boutique === true && bq.body.nom === 'Boutique inventée' && bq.body.url === 'https://www.ebay.fr/str/inventee' && bq.body.categories.length === 1, 'F3 boutique lue', JSON.stringify(bq.body));
+    global.__storesRefus = true; const bd = await act({}).boutiquelire(ctx); global.__storesRefus = false;
+    dit(bd.body.ok && bd.body.droit === false && bd.body.boutique === null, 'F3b droit `sell.stores` absent ⇒ dit, jamais « pas de boutique »', JSON.stringify(bd.body));
     const ca = await act({ q: 'Modèle' }).cataloguechercher(ctx);
     lignes.catalogue403 = true; const cr = await act({ q: 'Modèle' }).cataloguechercher(ctx); lignes.catalogue403 = false;
     dit(ca.body.produits[0].epid === '19033412345' && cr.body.acces === 'restreint' && cr.body.produits === null, 'F4 catalogue lu ; accès refusé ⇒ « restreint », jamais un produit inventé', JSON.stringify(cr.body));

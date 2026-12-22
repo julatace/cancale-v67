@@ -284,16 +284,16 @@ function PortCombine({ appel, corpsCompte, confirmer }) {
   const [lu, setLu] = React.useState(undefined);
   const relire = React.useCallback(async () => { const { j } = await appel({ action: 'portcombinelire', ...corpsCompte() }); setLu(j && j.ok ? j : null); }, [appel, corpsCompte]);
   React.useEffect(() => { relire(); }, [relire]);
-  const regler = async (groupe, duree) => {
-    if (!(await confirmer({ titre: groupe ? tr('ecomp.port.oui', { j: duree }) : tr('ecomp.port.non'), oui: tr('ecomp.port.enregistrer') }))) return;
-    await appel({ action: 'portcombineregler', groupe, duree, confirme: true, ...corpsCompte() }); relire();
+  const regler = async (groupe) => {
+    if (!(await confirmer({ titre: groupe ? tr('ecomp.port.oui') : tr('ecomp.port.non'), oui: tr('ecomp.port.enregistrer') }))) return;
+    await appel({ action: 'portcombineregler', groupe, confirme: true, ...corpsCompte() }); relire();
   };
   return (
     <Groupe titre={tr('ecomp.port.titre')} attrs={{ 'data-ecomp': 'port', 'data-ecomp-groupe': lu ? String(lu.groupe) : 'pas-su' }}>
       {lu === undefined ? <Rangee titre={tr('ecomp.lecture')}/> : lu === null ? <Rangee titre={TIRET} sousTitre={tr('ecomp.panne')}/> : <>
-        <Rangee titre={lu.groupe ? tr('ecomp.port.actif', { j: lu.duree || TIRET }) : tr('ecomp.port.inactif')}/>
-        <div className="ecomp-seg"><Segmente libelle={tr('ecomp.port.choix')} valeur={lu.groupe ? lu.duree || 14 : 0} onChange={(d) => regler(d > 0, d)}
-          options={[{ cle: 0, libelle: tr('ecomp.port.aucun') }, ...[3, 7, 14, 30].map((d) => ({ cle: d, libelle: tr('ecomp.jours', { n: d }) }))]}/></div>
+        <Rangee titre={lu.groupe ? tr('ecomp.port.actif', { j: lu.duree || TIRET }) : tr('ecomp.port.inactif')} sousTitre={lu.groupe ? tr('ecomp.port.duree') : ''}/>
+        <div className="ecomp-seg"><Segmente libelle={tr('ecomp.port.choix')} valeur={lu.groupe ? 1 : 0} onChange={(v) => { if ((v === 1) !== !!lu.groupe) regler(v === 1); }}
+          options={[{ cle: 0, libelle: tr('ecomp.port.aucun') }, { cle: 1, libelle: tr('ecomp.port.accepter') }]}/></div>
       </>}
       <Pourquoi>{tr('ecomp.port.pourquoi')}</Pourquoi>
     </Groupe>
@@ -306,7 +306,7 @@ function Boutique({ appel, corpsCompte }) {
   React.useEffect(() => { let stop = false; (async () => { const { j } = await appel({ action: 'boutiquelire', ...corpsCompte() }); if (!stop) setLu(j && j.ok ? j : null); })(); return () => { stop = true; }; }, [appel, corpsCompte]);
   return (
     <Groupe titre={tr('ecomp.boutique.titre')} attrs={{ 'data-ecomp': 'boutique', 'data-ecomp-boutique': lu ? String(lu.boutique) : 'pas-su' }}>
-      {lu === undefined ? <Rangee titre={tr('ecomp.lecture')}/> : lu === null ? <Rangee titre={TIRET} sousTitre={tr('ecomp.panne')}/> : !lu.boutique ? <Rangee titre={tr('ecomp.boutique.aucune')}/> : <>
+      {lu === undefined ? <Rangee titre={tr('ecomp.lecture')}/> : lu === null ? <Rangee titre={TIRET} sousTitre={tr('ecomp.panne')}/> : lu.droit === false ? <Rangee titre={TIRET} sousTitre={tr('ecomp.boutique.droit')} attrs={{ 'data-ecomp-boutique-droit': 'non' }}/> : !lu.boutique ? <Rangee titre={tr('ecomp.boutique.aucune')}/> : <>
         <Rangee titre={lu.nom || TIRET} sousTitre={lu.abonnement ? tr('ecomp.boutique.abonnement', { a: lu.abonnement }) : ''} href={lu.url || ''} fin={lu.url ? 'chevron' : null}/>
         <Rangee titre={tr('ecomp.boutique.categories')} valeur={Array.isArray(lu.categories) ? nb(lu.categories.length) : TIRET}/>
       </>}
