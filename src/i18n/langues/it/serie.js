@@ -51,7 +51,7 @@ export default {
   "se.apres": "Dopo",
   "se.avapCurseur": "Confronta prima e dopo",
   "se.avertDetourage": "Sfondo invariato: scontorno impossibile qui.",
-  "se.parIa": "Compilato dall'IA del browser",
+  "se.parIa": "Compilato da VRM",
   "se.parRegles": "Compilato da VRM",
   "se.accepterTitre": "Accetta il titolo",
   "se.titreAccepte": "Titolo accettato",

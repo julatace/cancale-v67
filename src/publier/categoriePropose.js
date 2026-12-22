@@ -126,17 +126,19 @@ export function resumeArticle(article) {
     .filter(([, x]) => x).map(([k, x]) => k + ' : ' + x);
   return parts.length ? 'Article — ' + parts.join(' · ') + '.' : '';
 }
-// La descente dans l'arbre : { id, ids, noms } (une FEUILLE) ou null.
-export async function descendreArbre(session, arbre, site, resume, { images = null, signal } = {}) {
+// LA descente dans l'arbre — la SEULE de VRM (22 déc., annonce-complete : src/publier/iaPublier.js l'emprunte pour Vinted).
+// Rend l'identifiant de la FEUILLE (ou null) ; `detail: true` ⇒ { id, ids, noms } ; `surCran(noms)` : chaque cran choisi.
+export async function descendreArbre(session, arbre, site, resume, { images = null, signal, surCran = null, detail = false } = {}) {
   if (!arbre || !Array.isArray(arbre.racines) || !arbre.racines.length) return null;
-  let l = arbre.racines; const noms = [];
+  let l = arbre.racines; const noms = [], ids = [];
   for (let prof = 0; prof < PROF_MAX; prof++) {
     const choix = l.filter((nd) => nd && (nd.e || !nd.vide));
     const q = resume + '\n' + (prof ? 'Dans « ' + noms.join(' > ') + ' », quelle sous-catégorie de ' + (NOMS_SITE[site] || '') + ' ?' : 'Quelle catégorie de ' + (NOMS_SITE[site] || '') + ' ?');
     const i = await choisirUn(session, q, choix.map((nd) => nd.t), { images: prof === 0 ? images : null, signal });
     if (i < 0) return null;
-    const nd = choix[i]; noms.push(nd.t);
-    if (!nd.e) return nd.id;
+    const nd = choix[i]; noms.push(nd.t); ids.push(String(nd.id));
+    if (surCran) { try { surCran(noms.slice()); } catch (_) {} }
+    if (!nd.e) return detail ? { id: String(nd.id), ids, noms } : nd.id;
     l = nd.e;
   }
   return null;

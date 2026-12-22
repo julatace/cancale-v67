@@ -51,7 +51,7 @@ export default {
   "se.apres": "Après",
   "se.avapCurseur": "Comparer avant et après",
   "se.avertDetourage": "Fond pas changé : détourage impossible ici.",
-  "se.parIa": "Rempli par l'IA de ton navigateur",
+  "se.parIa": "Rempli par VRM",
   "se.parRegles": "Rempli par VRM",
   "se.accepterTitre": "Accepter le titre",
   "se.titreAccepte": "Titre accepté",

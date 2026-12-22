@@ -109,7 +109,8 @@ import ecran_ebayFicheTexte from './en/ebayFicheTexte.js';   // (9 déc., lot eb
 import ecran_notifSites from './en/notifSites.js';   // (17 déc.) « Notifications au choix »
 import ecran_notifChoix from './en/notifChoix.js';   // (20 déc.) « Tes notifications »
 import ecran_publierGuide from './en/publierGuide.js';   // (21 déc., lot publier-refonte)
-import ecran_serie from './en/serie.js';   // (21 déc., lot publier-serie)
+import ecran_serie from './en/serie.js';
+import ecran_annonce_vinted from './en/annonceVinted.js';   // (22 déc., lot annonce-complete)   // (21 déc., lot publier-serie)
 import ecran_atelierVente from './en/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
 import ecran_photoPreuve from './en/photoPreuve.js';   // (9 déc., lot photo-preuve)
 import ecran_parcoursAttente from './en/parcoursAttente.js';   // (3 déc., lot photos-parcours)
@@ -2762,6 +2763,7 @@ export default {
   ...ecran_atelierVente,
   ...ecran_publierGuide,
   ...ecran_serie,
+  ...ecran_annonce_vinted,
   ...ecran_notifSites,
   ...ecran_notifChoix,
   ...ecran_ebayRetourVideo,

@@ -51,7 +51,7 @@ export default {
   "se.apres": "After",
   "se.avapCurseur": "Compare before and after",
   "se.avertDetourage": "Background unchanged: cutout not possible here.",
-  "se.parIa": "Filled by your browser's AI",
+  "se.parIa": "Filled by VRM",
   "se.parRegles": "Filled by VRM",
   "se.accepterTitre": "Accept the title",
   "se.titreAccepte": "Title accepted",

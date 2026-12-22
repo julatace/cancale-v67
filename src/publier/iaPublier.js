@@ -16,6 +16,8 @@
 // Module PUR : l'API du modèle est passée (`api`), l'arbre, les marques et les champs aussi — scripts/audit-ia-publier.cjs l'EXÉCUTE
 // avec un faux modèle.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════
+import { descendreArbre as descendreCommune } from './categoriePropose.js';
+
 export const AUCUNE = 'aucune';
 export const ENUM_MAX = 200;          // au-delà, la liste ne tient pas dans la fenêtre du modèle : la question n'est pas posée
 export const PROF_MAX = 12;
@@ -69,21 +71,10 @@ export function resumeArticle(fiche, saisi) {
   return parts.length ? 'Article — ' + parts.join(' · ') + '.' : 'Article : voir la photo.';
 }
 
-// LA CATÉGORIE : cran par cran jusqu'à une FEUILLE. Rend { id, ids, noms } ou null.
+// LA CATÉGORIE : cran par cran jusqu'à une FEUILLE. Rend { id, ids, noms } ou null. (22 déc., annonce-complete) UNE seule descente
+// dans VRM : celle de src/publier/categoriePropose.js (4 sites), empruntée ici pour Vinted.
 export async function descendreArbre(session, arbre, resume, { signal, images = null, surCran = null } = {}) {
-  if (!arbre || !Array.isArray(arbre.racines) || !arbre.racines.length) return null;
-  let l = arbre.racines; const ids = [], noms = [];
-  for (let prof = 0; prof < PROF_MAX; prof++) {
-    const choix = l.filter((nd) => nd && (nd.e || !nd.vide));
-    const q = resume + '\n' + (prof ? 'Dans « ' + noms.join(' > ') + ' », quelle sous-catégorie de Vinted ?' : 'Quelle catégorie de Vinted ?');
-    const [i] = await choisirDans(session, q, choix.map((nd) => nd.t), { signal, images: prof === 0 ? images : null });
-    if (i == null) return null;
-    const nd = choix[i]; ids.push(String(nd.id)); noms.push(nd.t);
-    if (surCran) { try { surCran(noms.slice()); } catch (_) {} }
-    if (!nd.e) return { id: String(nd.id), ids, noms };
-    l = nd.e;
-  }
-  return null;   // plus profond que PROF_MAX : jamais une branche rendue comme feuille
+  return descendreCommune(session, arbre, 'vinted', resume, { signal, images, surCran, detail: true });
 }
 
 // LA MARQUE dans la liste de Vinted ({ id: nom }). `lu` : le nom lu par l'IA. Rend { id, t } ou null.

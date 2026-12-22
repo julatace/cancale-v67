@@ -3,9 +3,8 @@
 // lit la couverture ; partout ailleurs (iPhone compris) les règles (la couleur lue, SES habitudes). Aucune clé, aucun serveur.
 // La catégorie proposée n'est gardée que si elle est un VRAI nœud de l'arbre de Vinted lu (src/publier/categorieIA.js).
 // Rend { mode: 'ia' | 'regles', champs: { … }, marques: { [champ]: 'sur' | 'verifier' }, dit }.
-import { propositions, habitudes, ORDRE_ANALYSE, couleurDominante, titreRegle, descriptionRegle } from '../enAttente/remplirFiche.js';
+import { propositions, habitudes, ORDRE_ANALYSE, couleurDominante, titreRegle } from '../enAttente/remplirFiche.js';
 import { chargerImage } from '../studioDetourage.js';
-import { prixPropose } from '../enAttente/prixPropose.js';
 
 export async function modeAnalyse() {
   try { const m = await import('../atelier/iaFiche.js'); if (m.appareilMobile()) return 'regles'; return (await m.etatIA()) !== 'absente' ? 'ia' : 'regles'; } catch (_) { return 'regles'; }
@@ -18,7 +17,7 @@ async function couleurDe(src) {
 }
 
 // `couverture` : la data URL de la 1re photo (l'ORIGINALE : l'IA lit la vraie photo) ; `fiches` : SES fiches ; `feuilles` : l'arbre lu.
-export async function analyserArticle({ couverture, mode, fiches = [], feuilles = null, surChamp = null, surEtape = null }) {
+export async function analyserArticle({ couverture, mode, fiches = [], feuilles = null, surChamp = null, surEtape = null, M = null }) {
   let ia = null, dit = '', tout = null;
   const exemples = fiches.map((f) => f && f.description).filter((x) => typeof x === 'string' && x.trim().length > 20).slice(-3);
   if (mode === 'ia' && couverture) {
@@ -33,6 +32,11 @@ export async function analyserArticle({ couverture, mode, fiches = [], feuilles 
   let props = propositions({ ia, couleur, hab: habitudes(fiches), feuilles });
   let choixVinted = null;
   if (tout) { const { fusionnerIA } = await import('../publier/iaPublier.js'); const f = fusionnerIA(props, tout, {}, titreRegle); props = f.props; if (Object.keys(f.choixVinted).length) choixVinted = f.choixVinted; }
+  // (22 déc., annonce-complete) L'ANNONCE COMPLÈTE : chaque valeur DANS le catalogue de Vinted (sinon retirée), le titre au format
+  // Vinted, la description courte et fidèle (l'IA du navigateur la réécrit seulement si le contrôle n'y trouve rien d'inventé).
+  try { const L = await import('../publier/annonceLecture.js'); const ann = await L.annonceComplete({ M, props, saisi: {}, feuilles, ia: !!ia });
+    const garde = {}; for (const k of Object.keys(props)) if (!['marque', 'etat', 'couleur', 'couleur2', 'matiere', 'categorie', 'taille', 'titre', 'description'].includes(k)) garde[k] = props[k];
+    props = { ...garde, ...ann }; } catch (_) {}
   const champs = {}, marques = {};
   for (const k of ORDRE_ANALYSE) {
     if (!props[k]) continue;
@@ -40,10 +44,8 @@ export async function analyserArticle({ couverture, mode, fiches = [], feuilles 
     if (k === 'categorie' && props.categorie.catalogId) champs.catalogId = props.categorie.catalogId;
     if (surChamp) surChamp(k, props[k]);   // la VRAIE progression : un champ montré quand il est LU
   }
-  // Le prix : la médiane de SES articles du même modèle (au moins deux), toujours « à vérifier » — jamais deviné autrement.
-  { const pp = prixPropose(fiches, { marque: champs.marque, modele: champs.modele }); if (pp && pp.prix > 0) { champs.prix = String(pp.prix); marques.prix = 'verifier'; } }
-  if (!champs.titre) { const t = titreRegle(champs); if (t) { champs.titre = t; marques.titre = 'verifier'; } }
-  if (!champs.description) { const d = descriptionRegle(champs); if (d) { champs.description = d; marques.description = 'verifier'; } }
+  // (22 déc., annonce-complete) Le PRIX reste le sien : jamais posé ici (au plus la fourchette « vu sur VRM » à l'écran du prix).
+  if (props.defauts && !champs.defauts) { champs.defauts = props.defauts.valeur; marques.defauts = 'verifier'; }
   if (choixVinted) champs.choixVinted = choixVinted;
   return { mode: ia ? 'ia' : 'regles', champs, marques, dit };
 }

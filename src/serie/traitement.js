@@ -11,8 +11,9 @@
 import { chargerImage } from '../studioDetourage.js';
 import { PRESETS, FONDS_SERIE, boiteMasque, placement, pixelsFondSerie } from './serie.js';
 import { ameliorer as ameliorerIci, poserSurFond as poserIci } from './pixels.js';
+import { FORMATS, FORMAT_DEFAUT, tailleSortie, angleRedressement, boiteProduit, cadreFormat, echelleSansCoins } from './cadrage.js';
 
-export const SORTIE_L = 900, SORTIE_H = 1200;   // 3:4, le format des annonces
+export const SORTIE_L = 960, SORTIE_H = 1200;   // 4:5 par défaut (le format choisi : src/serie/cadrage.js `tailleSortie`)
 
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const ctx2d = (c) => c.getContext('2d', { willReadFrequently: true });
@@ -47,27 +48,50 @@ async function poserSurFond(src, a0, w, h, o) {
   return poserIci(src, a0, w, h, o);
 }
 
-// La photo recadrée au 3:4 (centre), ≤ SORTIE_L × SORTIE_H.
-function cadre34(im) {
+// (22 déc., annonce-complete) La photo REDRESSÉE (lignes fortes remises droites, sans coin vide), RECADRÉE sur l'article (ce qui
+// se distingue du bord ; rien de net ⇒ le centre), au FORMAT choisi (4:5 par défaut, ou carré) — src/serie/cadrage.js, calculs purs.
+// On tourne et on recadre, rien d'autre : aucun pixel de l'article n'est changé ici.
+function cadrer(im, reglage) {
   const sw = im.naturalWidth || im.width, sh = im.naturalHeight || im.height;
-  let cw = sw, ch = Math.round(sw * 4 / 3); if (ch > sh) { ch = sh; cw = Math.round(sh * 3 / 4); }
-  const k = Math.min(1, SORTIE_L / cw); const w = Math.max(1, Math.round(cw * k)), h = Math.max(1, Math.round(ch * k));
+  const ratio = FORMATS[reglage && reglage.format] || FORMATS[FORMAT_DEFAUT];
+  const out = tailleSortie(reglage && reglage.format);
+  // 1. L'analyse sur une petite copie lissée (≤ 360 px).
+  const ka = Math.min(1, 360 / Math.max(sw, sh)); const aw = Math.max(16, Math.round(sw * ka)), ah = Math.max(16, Math.round(sh * ka));
+  const ca = canvas(aw, ah); const xa = ctx2d(ca); xa.imageSmoothingQuality = 'high'; xa.drawImage(im, 0, 0, aw, ah);
+  const angle = reglage && reglage.redresser === false ? 0 : angleRedressement(xa.getImageData(0, 0, aw, ah).data, aw, ah);
+  // 2. La photo tournée (agrandie juste assez pour ne laisser aucun coin vide).
+  let src = im, rw = sw, rh = sh;
+  if (angle) {
+    const k = echelleSansCoins(sw, sh, angle); const c = canvas(sw, sh); const x = ctx2d(c); x.imageSmoothingQuality = 'high';
+    x.translate(sw / 2, sh / 2); x.rotate(angle * Math.PI / 180); x.scale(k, k); x.drawImage(im, -sw / 2, -sh / 2); src = c;
+  }
+  // 3. L'article dans la photo (redressée), puis le cadre au format.
+  let boite = null;
+  if (!reglage || reglage.recadrer !== false) {
+    const cb = canvas(aw, ah); const xb = ctx2d(cb); xb.imageSmoothingQuality = 'high'; xb.drawImage(src, 0, 0, aw, ah);
+    const b = boiteProduit(xb.getImageData(0, 0, aw, ah).data, aw, ah);
+    if (b) boite = { x: b.x / ka, y: b.y / ka, w: b.w / ka, h: b.h / ka };
+  }
+  const f = cadreFormat(rw, rh, boite, ratio);
+  const k = Math.min(1, out.w / f.w); const w = Math.max(1, Math.round(f.w * k)), h = Math.max(1, Math.round(f.h * k));
   const c = canvas(w, h); const x = ctx2d(c); x.imageSmoothingQuality = 'high';
-  x.drawImage(im, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, w, h);
-  return c;
+  x.drawImage(src, f.x, f.y, f.w, f.h, 0, 0, w, h);
+  return { c, angle, recadre: !!boite, out };
 }
 
 // `reglage` : { fondPropre, preset, fond } (serie.js `reglageSerie`). `masquer` : le détourage (le banc peut le remplacer).
 // Rend { ok:true, original, img, lumiere, fond, avertissement? } ou { ok:false, raison, original } (l'original reste).
 export async function traiterPhoto(dataUrl, reglage, { masquer = null } = {}) {
   let im; try { im = await chargerImage(dataUrl); } catch (_) { return { ok: false, raison: 'illisible', original: dataUrl }; }
-  // 1. Cadrage 3:4, lumière (luminance seule, gardée), netteté + débruitage légers.
-  const c = cadre34(im); const x = ctx2d(c);
+  // 1. Redressé, recadré sur l'article, au format ; lumière (luminance seule, gardée), netteté + débruitage légers.
+  const cd = cadrer(im, reglage); const c = cd.c; const x = ctx2d(c);
+  const OW = cd.out.w, OH = cd.out.h;
   const id = x.getImageData(0, 0, c.width, c.height);
   const am = await ameliorer(new Uint8ClampedArray(id.data), c.width, c.height);
   id.data.set(am.data); x.putImageData(id, 0, 0);
   const ameliore = c.toDataURL('image/jpeg', 0.9);
-  const sans = (avertissement) => ({ ok: true, original: dataUrl, img: ameliore, lumiere: am.lumiere, fond: null, ...(avertissement ? { avertissement } : {}) });
+  const infos = { angle: cd.angle, recadre: cd.recadre, format: (reglage && FORMATS[reglage.format]) ? reglage.format : FORMAT_DEFAUT };
+  const sans = (avertissement) => ({ ok: true, original: dataUrl, img: ameliore, lumiere: am.lumiere, fond: null, ...infos, ...(avertissement ? { avertissement } : {}) });
   if (!reglage || !reglage.fondPropre) return sans('');
   // 2. Fond propre : le masque LOCAL, puis l'article posé au gabarit commun sur le fond du préréglage.
   let m = null;
@@ -78,23 +102,23 @@ export async function traiterPhoto(dataUrl, reglage, { masquer = null } = {}) {
   } catch (_) { m = null; }
   if (!m || !m.ok) return sans('detourage');
   const w = m.w, h = m.h;
-  const pl = placement(boiteMasque(m.masque, w, h), SORTIE_L, SORTIE_H);
+  const pl = placement(boiteMasque(m.masque, w, h), OW, OH);
   if (!pl) return sans('vide');
   // L'article et son masque transportés dans le cadre de sortie (la même transformation pour les deux).
-  const art = canvas(SORTIE_L, SORTIE_H), ax = ctx2d(art); ax.imageSmoothingQuality = 'high';
+  const art = canvas(OW, OH), ax = ctx2d(art); ax.imageSmoothingQuality = 'high';
   ax.setTransform(pl.k, 0, 0, pl.k, pl.x, pl.y); ax.drawImage(c, 0, 0, w, h); ax.setTransform(1, 0, 0, 1, 0, 0);
   const mc = canvas(w, h), mx = ctx2d(mc); const md = mx.createImageData(w, h);
   for (let i = 0; i < w * h; i++) { const v = Math.round(m.masque[i] * 255); md.data[i * 4] = v; md.data[i * 4 + 1] = v; md.data[i * 4 + 2] = v; md.data[i * 4 + 3] = 255; }
   mx.putImageData(md, 0, 0);
-  const mo = canvas(SORTIE_L, SORTIE_H), mox = ctx2d(mo); mox.fillStyle = '#000'; mox.fillRect(0, 0, SORTIE_L, SORTIE_H); mox.imageSmoothingQuality = 'high';
+  const mo = canvas(OW, OH), mox = ctx2d(mo); mox.fillStyle = '#000'; mox.fillRect(0, 0, OW, OH); mox.imageSmoothingQuality = 'high';
   mox.setTransform(pl.k, 0, 0, pl.k, pl.x, pl.y); mox.drawImage(mc, 0, 0, w, h);
-  const N = SORTIE_L * SORTIE_H; const mg = mox.getImageData(0, 0, SORTIE_L, SORTIE_H).data; const a0 = new Float32Array(N); for (let i = 0; i < N; i++) a0[i] = mg[i * 4] / 255;
+  const N = OW * OH; const mg = mox.getImageData(0, 0, OW, OH).data; const a0 = new Float32Array(N); for (let i = 0; i < N; i++) a0[i] = mg[i * 4] / 255;
   const preset = PRESETS[reglage.preset] || PRESETS.studio;
   const fond = FONDS_SERIE[reglage.fond] ? reglage.fond : preset.fond;
-  const src = ax.getImageData(0, 0, SORTIE_L, SORTIE_H);
-  const out = await poserSurFond(new Uint8ClampedArray(src.data), a0, SORTIE_L, SORTIE_H, { fond, vignette: preset.vignette, ombre: preset.ombre });
+  const src = ax.getImageData(0, 0, OW, OH);
+  const out = await poserSurFond(new Uint8ClampedArray(src.data), a0, OW, OH, { fond, vignette: preset.vignette, ombre: preset.ombre });
   src.data.set(out); ax.putImageData(src, 0, 0);
-  return { ok: true, original: dataUrl, img: art.toDataURL('image/jpeg', 0.9), lumiere: am.lumiere, fond };
+  return { ok: true, original: dataUrl, img: art.toDataURL('image/jpeg', 0.9), lumiere: am.lumiere, fond, ...infos };
 }
 
 // Une vignette légère (la grille de 100 photos ne porte jamais 100 grandes images).
