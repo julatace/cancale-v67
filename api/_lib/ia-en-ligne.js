@@ -125,7 +125,10 @@ export async function routeIaEnLigne(req, res, corps, deps) {
     if (proprio && proprio === u.id) {
       const [g, n] = await Promise.all([deps.lireGlobal(periode), deps.lireAlertes ? deps.lireAlertes(periode) : undefined]);
       const plafond = IA_PLAFOND_GLOBAL_CENTIMES * 10000;
-      corpsR.administration = { depenseMicro: g === undefined ? null : g, plafondMicro: plafond, arrete: g === undefined ? null : g >= plafond, comptesUsageInhabituel: n === undefined ? null : n };
+      // « Arrêtée » dès qu'une annonce de la plus grande taille ne tiendrait plus sous le plafond (les plus petites demandes
+      // passent encore quelques jours, l'Administration le dit déjà).
+      const marge = coutReserveMicro({ images: IA_BORNES.images, caracteres: IA_BORNES.caracteres, sortieMax: IA_BORNES.sortieAnnonce });
+      corpsR.administration = { depenseMicro: g === undefined ? null : g, plafondMicro: plafond, arrete: g === undefined ? null : g + marge > plafond, comptesUsageInhabituel: n === undefined ? null : n };
     }
     return repondre(res, 200, corpsR);
   }
