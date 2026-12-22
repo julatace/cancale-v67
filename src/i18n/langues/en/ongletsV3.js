@@ -23,7 +23,7 @@ export default {
   "av3.donneesDu.pourquoi": "Why “data from {date}”?",
   "av3.toutVaBien": "Open “All good?”",
   "av3.chercher": "Purchase, No., code",
-  "av3.origineKops": "Kops only · {n}",
+  "av3.origineKops": "Kops only",
   "av3.viaVtools": "via V-Tools",
   "av3.nouveau": "New",
   "av3.nouveauxN": {"one": "{n} new purchase", "other": "{n} new purchases"},

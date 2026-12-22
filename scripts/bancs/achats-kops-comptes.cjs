@@ -50,8 +50,11 @@ function baseApp() {
     comptes: Object.fromEntries(comptes.map((c) => ['id:' + c.id, { pseudo: c.pseudo, id: c.id, etat: '' }])), ecartes: {} } });
   tiers('t3', AK, KC, AK.length); tiers('t2', AV, VC, AV.length);
   // (21 déc.) deux achats VINTED du vendeur (forme de `_base-demo-v4`) : la liste unique les montre avec ceux de Kops.
-  b.rows.push({ id: `harvest_${UID}_orders_purchased`, data: { capturedAt: iso(-2 * 60e3), nItems: 2, payload: { my_orders: AVI.map((a) => ({ transaction_id: Number(a.tx),
-    conversation_id: Number(a.tx) + 1, title: a.titre, price: { amount: a.prix, currency_code: 'EUR' }, status: a.statut, date: iso(-a.j * J), photo: { url: photo(a.tx) } })) } } });
+  // La base de design-passe porte déjà la ligne des achats du vendeur : ils y sont AJOUTÉS (une seconde ligne au même id n'est pas lue).
+  const mes = AVI.map((a) => ({ transaction_id: Number(a.tx), conversation_id: Number(a.tx) + 1, title: a.titre, price: { amount: a.prix, currency_code: 'EUR' }, status: a.statut, date: iso(-a.j * J), photo: { url: photo(a.tx) } }));
+  const ligneP = b.rows.find((r) => r.id === `harvest_${UID}_orders_purchased`);
+  if (ligneP && ligneP.data && ligneP.data.payload && Array.isArray(ligneP.data.payload.my_orders)) { ligneP.data.payload.my_orders.push(...mes); ligneP.data.nItems = ligneP.data.payload.my_orders.length; }
+  else b.rows.push({ id: `harvest_${UID}_orders_purchased`, data: { capturedAt: iso(-2 * 60e3), nItems: mes.length, payload: { my_orders: mes } } });
   const conv = (id, compte, autre, texte, h, nonLu) => [id, { compte, autre, texte, nonLu, maj: iso(-h * H), photo: photo(id), etape: '' }];
   b.rows.push({ id: `harvest_${UID}_messages_tiers_t3`, data: { capturedAt: iso(-H), conversations: Object.fromEntries([
     conv('81000001', 'achat_lea', 'vendeuse_exemple', 'Je l’envoie demain matin.', 2, true),
@@ -136,9 +139,11 @@ const titresMontres = (pg) => pg.evaluate((t) => { const s = (document.querySele
       await attendre(r.pg, () => !!document.querySelector('[data-av-tuile]'), 45000);
       await r.pg.evaluate(() => { try { window.__vrmRelierCible = { at: Date.now(), cible: '', retour: '' }; window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} });
       const rv = await attendre(r.pg, () => !!document.querySelector('.vrm-rg'), 15000);
-      await r.pg.waitForTimeout(900);
-      const fonds = rv ? await r.pg.evaluate(() => { const g = document.querySelector('.vrm-rg'); const t = document.createElement('div'); t.style.background = 'var(--n-fond)'; document.body.appendChild(t); const f = getComputedStyle(t).backgroundColor; t.remove(); return { rg: getComputedStyle(g).backgroundColor, app: f }; }) : null;
-      dit(!!fonds && fonds.rg === fonds.app, `R1 « Relier » sur le fond de l'app (${fonds && fonds.rg} = ${fonds && fonds.app})`, fonds);
+      await attendre(r.pg, () => !!document.querySelector('.vrm-rg-achat'), 15000); await r.pg.waitForTimeout(700);
+      // La surface de feuille de l'app (`--n-fond` résolu À LA PLACE de la feuille : au-dessus de la page, comme toute feuille) ; en
+      // sombre, jamais le gris clair de repli (#f2f2f7) qu'elle prenait avant (ses jetons --rg-* n'étaient définis nulle part).
+      const fonds = rv ? await r.pg.evaluate(() => { const g = document.querySelector('.vrm-rg'); const t = document.createElement('div'); t.style.background = 'var(--n-fond)'; g.parentElement.appendChild(t); const f = getComputedStyle(t).backgroundColor; t.remove(); return { rg: getComputedStyle(g).backgroundColor, app: f }; }) : null;
+      dit(!!fonds && fonds.rg === fonds.app && fonds.rg !== 'rgb(242, 242, 247)', `R1 « Relier » sur la surface de l'app (${fonds && fonds.rg} = ${fonds && fonds.app})`, fonds);
       await r.pg.screenshot({ path: path.join(SHOTS, `relier-${W}-${th}.png`) });
       await r.ctx.close();
       }

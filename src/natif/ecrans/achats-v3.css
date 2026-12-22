@@ -388,7 +388,8 @@ html:root:root body .av3-tt .av3-tt-rangee { display: grid !important; grid-temp
 
 /* (21 déc., Julien : « je veux vraiment de la surbrillance ») UN ACHAT NOUVEAU : la tuile teintée de l'accent (discrète), UNE diode
    de 6 px et « Nouveau » en petites lettres de l'accent — ni orange, ni pastille. src/achats/achatsNouveaux.js */
-[data-av-nouveau="1"] { background: color-mix(in srgb, var(--n-accent, #3D4B5B) 9%, transparent) !important; border-radius: 12px; }
+/* (22 déc., capture au téléphone : une carte dans la carte) la teinte seule, sans arrondi ni décalage : une rangée surlignée, comme iOS. */
+[data-av-nouveau="1"] { background: color-mix(in srgb, var(--n-accent, #3D4B5B) 9%, transparent) !important; border-radius: 0; }
 .av3-nouveau { display: inline-flex; align-items: center; gap: 5px; margin-right: 6px; font-size: 11px; font-weight: 650; letter-spacing: .02em;
   color: var(--n-accent, #3D4B5B); vertical-align: 1px; white-space: nowrap; }
 .av3-nouveau-diode, .av3-lecture-diode { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--n-accent, #3D4B5B); flex: none; }
@@ -406,7 +407,7 @@ html:root:root body .av3-tt .av3-tt-rangee { display: grid !important; grid-temp
 .av3-anneau-place:empty { display: none; }
 /* (21 déc., conseils de design — partie 1, [APP]) Titres d'article sur 2 lignes au plus ; chiffres tabulaires à droite (ordinateur) ;
    appui en scale(.97), 150 ms ease-out ; rangées qui arrivent décalées de 30 ms la PREMIÈRE fois seulement (mouvement réduit respecté). */
-:root body [data-av-tuile] .n-v3-ligne-titre { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden !important; white-space: normal !important; text-overflow: clip !important; }
+:root:root body [data-av-tuile] .n-v3-ligne-titre, :root:root body .av3-ligne-transport[data-av-tuile] .n-v3-ligne-titre { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden !important; white-space: normal !important; text-overflow: clip !important; }
 [data-av-tuile] .n-v3-ligne-valeur { font-variant-numeric: tabular-nums; text-align: right; }
 .av3-suivi-n { font-variant-numeric: tabular-nums; letter-spacing: .01em; }
 .av3-origine { transition: transform 150ms cubic-bezier(.23, 1, .32, 1); }
@@ -414,5 +415,18 @@ html:root:root body .av3-tt .av3-tt-rangee { display: grid !important; grid-temp
 .av3-origine[aria-pressed="true"]::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--n-accent, currentColor); vertical-align: middle; }
 @media (prefers-reduced-motion: no-preference) {
   [data-av-nouveau="1"] { animation: av3-arrive 220ms cubic-bezier(.23, 1, .32, 1) both; }
-  @keyframes av3-arrive { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @keyframes av3-arrive { from { opacity: 0; } to { opacity: 1; } }
 }
+/* (22 déc., captures) au téléphone, « N nouveaux achats » et la lecture gardent la marge de la page ; le nombre de « Seulement Kops ». */
+@media (max-width: 599px) { .av3-nouveaux-n, .av3-lecture { padding-inline: 22px; } }
+.av3-origine-n { margin-left: 6px; font-variant-numeric: tabular-nums; color: var(--n-encre-2, #555555); }
+.av3-origine.n-v3-pilule { white-space: nowrap; flex: none; }
+/* (22 déc., capture 1470 : la recherche réduite à un rond vide quand « Seulement Kops » s'ajoute) la barre passe à la ligne à toute
+   largeur ; la recherche garde 200 px au moins. */
+:root body .av3-outils.av3-outils-ordi { flex-wrap: wrap !important; }
+:root body .av3-outils-ordi .av3-cherche { flex: 1 1 220px !important; min-width: 200px !important; }
+/* (22 déc., capture des comptes : l'initiale flottait seule, son rond avait la couleur de la rangée) le rond du compte se voit. */
+:root:root body [data-fsc-compte] .n-v4-av, :root:root body .n-tt-article-qui .n-v4-av { background: color-mix(in srgb, var(--n-encre, #000) 10%, transparent) !important; }
+/* (22 déc., capture 390 : « achat_lea · via Kops · … » coupé) au téléphone, la ligne prix · compte · outil · date · n° de suivi passe à la
+   ligne au lieu d'être coupée (chaque fait lisible en entier). */
+@media (max-width: 599px) { :root:root body [data-av-tuile] .av3-meta[data-tt-meta] { flex-wrap: wrap !important; white-space: normal !important; row-gap: 2px !important; overflow: visible !important; } }
