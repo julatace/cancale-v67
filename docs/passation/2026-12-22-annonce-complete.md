@@ -108,3 +108,39 @@ n'écrit encore : sans site connu, sa langue).
 **Reste ouvert** : la description PAR RÈGLES reste en français (l'IA écrit dans la langue demandée) ; le domaine Vinted du compte
 n'est pas encore relevé ; aucun Chrome image AI pour le guide photo (mesures locales seules) ; vues dos/semelle non détectées
 (le guide ne les réclame donc pas) ; banc de rendu de la carte défauts à faire tourner en CI.
+
+## Suite du 22 déc. (soir) — UNE requête IA en ligne par annonce (coût, demande de Julien)
+
+Reprise d'un agent arrêté : ses 11 fichiers non commités ont été relus et repris tels quels, puis complétés.
+
+- **Une requête** — `src/publier/annonceEnLigne.js` (`annonceEnLigneIci`) appelle `genererAnnonce` (`src/iaEnLigne.js`) : TOUTE
+  l'annonce en JSON strict (titre, description, mots-clés, catégorie, marque, taille, état, couleurs, matière, `defautsVus` avec
+  leur photo). Au plus `PHOTOS_EN_LIGNE` = 4 photos de 768 px (couverture, suivantes, et la DERNIÈRE, souvent l'étiquette). Consigne
+  du serveur raccourcie (`IA_CONSIGNES.annonce`). Plus de hashtags en double ni de retouches demandées au modèle. Nouvel article
+  (`EnAttente.jsx`) et la série (`src/serie/analyse.js`) passent par là quand le moteur est `en-ligne` ; l'IA de Chrome garde son
+  fonctionnement (gratuit, plusieurs questions). Les règles vérifient ensuite tout (catalogue, défaut inventé, double lecture,
+  prix depuis SES ventes — jamais du modèle).
+- **La 2e requête, et elle seule** — `completer()` rendu par `genererAnnonce` : seulement si un champ obligatoire (catégorie,
+  marque, taille, état) est resté vide, seulement sur SON toucher (« Compléter avec l'IA », `CompleterIA` dans
+  `src/publier/AnnonceAutonome.jsx`, montré dans « Prêt à publier » et à l'étape des détails), une fois, sur la MÊME génération
+  (aucun crédit de plus), seulement les champs encore vides ; une valeur n'est posée que dans un champ VIDE, marquée « à vérifier ».
+- **Serveur** — `IA_DEMANDES_PAR_GENERATION` = `{ annonce: 2, categorie: 6, reponse: 4 }` (`api/_lib/plan-regle.js`) ; le plafond
+  se lit par consigne (`api/_lib/ia-en-ligne.js`) : la descente de catégorie d'un AUTRE site (`PropositionCategorie`, cran par
+  cran) garde 6 crans, sinon elle s'arrêtait au 2e.
+- **Mesure** — `node scripts/mesure-ia-annonce.cjs` (vrais modules, faux modèle qui invente des défauts, 20 articles INVENTÉS,
+  jetons estimés texte/4 + 258 par image 768 px, prix officiels Gemini 2.5) :
+
+  | | requêtes/annonce | jetons entrée | jetons sortie | Gemini 2.5 Flash | Flash-Lite | champs justes | défauts inventés qui passent | vrais défauts proposés |
+  |---|---|---|---|---|---|---|---|---|
+  | avant | 8,0 | 3 929 | 167 | 0,160 c$ | 0,046 c$ | 100/100 | 0/20 | 1/5 |
+  | après | 1,0 | 1 640 | 112 | 0,077 c$ | 0,021 c$ | 100/100 | 0/20 | 5/5 |
+
+  Coût divisé par ~2, requêtes par 8. Ce n'est PAS la qualité du vrai Gemini : la preuve que la requête unique ne perd rien
+  côté VRM (les vrais défauts passent mieux : le défaut voit ses 4 photos au lieu de la seule couverture).
+- **Contrôles** — `audit-annonce-autonome` 57 verts, `--prouve` : chaque mutation rougit (dont `en-ligne-photos`,
+  `en-ligne-plafond`, `en-ligne-completer-seul`) ; `audit-ia-en-ligne` 76 verts, 32/32 mutations rouges (dont « la catégorie
+  bridée à 2 crans ») ; audit-ia-sans-cle, audit-categorie-proposee, audit-ia-publier, audit-annonce-complete, audit-traduction,
+  audit-quoi-de-neuf, audit-icones, audit-boutons verts.
+- **Rappel des offres** : l'offre Extension à 10 € n'a aucune IA en ligne (0 crédit, `plan-regle.js`) ; l'IA de Chrome passe
+  d'abord à l'ordinateur.
+- **Reste** : le banc de rendu de `CompleterIA` n'est pas écrit (la carte n'apparaît qu'après une vraie réponse en ligne).
