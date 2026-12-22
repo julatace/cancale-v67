@@ -855,11 +855,3 @@ html body .n-segmente[data-n-seg-aucun] .n-segmente-curseur { display: none !imp
 @layer vrm-v3 {
   html:root:root:root body .vrm-main .n-groupe[data-alertes-ligne] > .n-groupe-carte { border-radius: 12px !important; border: 0 !important; box-shadow: none !important; outline: 0 !important; background: var(--n-v3-surface-2) !important; }
 }
-/* (22 déc., finitions — regard revendeur n° 6 : « Imprimer les 6 bordereaux » tombait sous la barre du bas à 390 px) Au téléphone,
-   QUAND IL Y A DES BORDEREAUX À IMPRIMER, le bouton blanc reste visible : collé au-dessus de la barre des onglets tant que le haut
-   d'Aujourd'hui est à l'écran, puis il reprend sa place sous la courbe. Rien d'autre ne bouge (sticky : aucun saut de mise en page). */
-@media (max-width: 759px) {
-  :root:root body .n-v4-journee .n-v4-j-gauche > .n-v4-plein[data-v2-geste-jour="imprimer"] {
-    position: sticky !important; bottom: calc(max(var(--n-h-onglets, 49px), 56px) + var(--n-bas-sur, 0px) + 10px) !important; z-index: 5 !important;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, .18) !important; }
-}

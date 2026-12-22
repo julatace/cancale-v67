@@ -191,7 +191,7 @@ Source : `docs/passation/2026-12-22-regard-revendeur.md` (branche `claude/regard
 
 | n° | friction | fait |
 |---|---|---|
-| 6 | à 390, « Imprimer les 6 bordereaux » sous la barre du bas | le bouton blanc qui IMPRIME colle au-dessus de la barre (sticky, `src/natif/v4.css`) ; « rien à imprimer » ne colle pas |
+| 6 | à 390, « Imprimer les 6 bordereaux » sous la barre du bas | PAS RÉGLÉ : un collage (sticky) essayé puis retiré — le banc a mesuré qu'il remontait SUR la courbe (un ancêtre `.vrm-attente` en overflow clip : naturel 378 px, montré 312 px). Le banc garde « visible sans défiler » et « ne bouge pas s'il tient » ; reste à le remonter avec les vraies données de Karim |
 | 8 | « 27 colis à vérifier · Date limite inconnue » vague, sans geste | sans date LUE : « 27 colis vendus il y a plus de 7 j » · « Pas encore partis · voir les colis » ; la ligne ouvre Colis |
 | 11 | « Prix à baisser · 0 » sans geste, ovale vide à 2560 | la tuile se tait à 0 (lu) ; « pas su » reste dit (—) |
 | 13 | à 2560, la ligne d'alerte s'étire | bornée à 760 px dès 1280 px (`src/natif/ordi-sobre.css`) |
@@ -199,3 +199,10 @@ Source : `docs/passation/2026-12-22-regard-revendeur.md` (branche `claude/regard
 | 2 | publier depuis l'iPhone sans « + » | PAS FAIT ici |
 | 15/18 | squelettes longs (À faire à 1512, Ventes à 600 articles) | PAS FAIT : à mesurer avec une base de volume |
 | texte agrandi, « Reçu · mois » | — | PAS FAIT (le n° 3 « Reçu » est chez `claude/ebay-fini-22dec`) |
+
+### Feuilles qui s'ouvrent seules (train 5)
+À 390, sur Argent, « Bravo ! … compte professionnel » s'ouvrait PAR-DESSUS la Déclaration. La coque publie le nombre de feuilles
+ouvertes (pile de `FermeAuRetour`, `AvecNbFeuilles` dans `src/App.jsx`) ; la carte Pro (`src/CompteProSiret.jsx`) et le bilan d'accueil
+attendent qu'il soit à 0 (règle `src/feuillesSeules.js`, verrou « déjà montrée » pour ne pas se fermer sur sa propre feuille). La visite
+et le parcours étaient déjà retenus par la coque ; `FeuilleArrivee` ne pose aucune feuille. Audit `audit-feuilles-seules` (6/6 mutations,
+dont « deux feuilles ouvertes »), banc `compte-pro-siret` scénario `empile` (390 et 1512).
