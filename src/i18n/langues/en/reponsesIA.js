@@ -95,4 +95,8 @@ export default {
   "rac.prop.pq": "You edit it before sending; what you send teaches the AI. A price goes through an offer, never below your floor.",
   "rac.prop.aucune": "No message waiting for a reply.",
   "rac.essaiSeul": "Try without sending",
+  "rac.prop.offre": "Send with the {m} offer",
+  "rac.prop.offreConfirmer": "Confirm: {m} offer + message",
+  "rac.prop.offreOk": "Offer and message queued",
+  "rac.prop.offreRefus": "Nothing sent: see the banner",
 };

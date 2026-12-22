@@ -75,6 +75,21 @@ const T = Date.parse('2026-12-22T10:00:00Z');
   const r3c = await App.proposerReponse({ mode: 'manuel', conv: 'c1c', messages: [{ deMoi: false, texte: 'Toujours dispo ?' }], article: { titre: 'Nike Dunk Low', taille: '42', prix: 60 },
     pseudo: 'lea', enLigne: true, plancherC: 4500, ia: fauxIA(() => 'Oui, la Nike Dunk Low est toujours là, elle t’attend !') });
   dit(r3c.source === 'ia' && /Nike Dunk Low est toujours là/.test(r3c.texte || ''), 'M3 app : l’IA répond (forme réelle de demanderJSON) ⇒ son texte, source « ia »', JSON.stringify(r3c));
+  // M3 l'IA EN LIGNE (src/iaEnLigne.js, `choisirMoteur`) : un abonné SANS Chrome obtient la réponse par la voie en ligne (faux
+  // fournisseur à la forme de la route) ; sans abonnement, les règles ; Chrome prêt ⇒ Chrome (la voie en ligne jamais appelée).
+  {
+    const appels = [];
+    const fournisseur = async (url, init) => { const c = JSON.parse(init.body); appels.push(c.action + ':' + c.sorte);
+      return { json: async () => ({ ok: true, texte: JSON.stringify({ texte: 'Oui, la Nike Dunk Low est toujours là, elle t’attend !' }) }) }; };
+    const sansChrome = { etatModele: async () => 'absente', ouvrirSession: async () => null, demanderJSON: async () => ({ ok: false }), fermerSession: () => {} };
+    const base = { mode: 'manuel', conv: 'c1d', messages: [{ deMoi: false, texte: 'Toujours dispo ?' }], article: { titre: 'Nike Dunk Low', taille: '42', prix: 60 }, pseudo: 'lea', enLigne: true, plancherC: 4500 };
+    const rA = await App.proposerReponse(Object.assign({}, base, { ia: sansChrome, iaEnLigne: { actif: true, fetcher: fournisseur } }));
+    const rB = await App.proposerReponse(Object.assign({}, base, { ia: sansChrome, iaEnLigne: { actif: false, fetcher: fournisseur } }));
+    const n0 = appels.length;
+    const rC = await App.proposerReponse(Object.assign({}, base, { ia: fauxIA(() => 'Oui, la Nike Dunk Low est bien là !'), iaEnLigne: { actif: true, fetcher: fournisseur } }));
+    dit(rA.source === 'ia' && rA.moteur === 'en-ligne' && appels.includes('demande:reponse') && rB.source === 'modele' && rC.moteur === 'chrome' && appels.length === n0,
+      'M3 moteur : abonné sans Chrome ⇒ IA en ligne ; sans abonnement ⇒ règles ; Chrome prêt ⇒ Chrome (en ligne jamais appelée)', JSON.stringify({ rA: rA.moteur, rB: rB.source, rC: rC.moteur, appels }));
+  }
   // M4-M7 la mémoire (règle pure)
   const A = 'owner-a', B = 'owner-b';
   let mem = M.iamApprendre(null, { question: 'Vous faites un prix ?', propose: 'Bonjour, je peux faire 54 €.', final: 'Salut ! Je descends à 54 €, pas plus, et pas d’échange.' , type: 'nego', langue: 'fr' }, '', T);
@@ -153,6 +168,7 @@ const T = Date.parse('2026-12-22T10:00:00Z');
 // ── --prouve : chaque garde affaiblie ⇒ rouge ──
 function prouver() {
   const MUTS = {
+    enLigne: [['src/reponseAcheteurApp.js', "  if (enLigne) { const objet = await tourEnLigne(", "  if (false) { const objet = await tourEnLigne("]],
     enveloppe: [['src/reponseAcheteurApp.js', 'objet: objetIA(await I.demanderJSON(s, texte, schema))', 'objet: await I.demanderJSON(s, texte, schema)']],
     plancherPrive: [['src/iaContexte.js', "pose(iacFait('plancher', Math.round(Number(x.plancherC)) / 100 + ' €', 'annonce', true));", "pose(iacFait('plancher', Math.round(Number(x.plancherC)) / 100 + ' €', 'annonce'));"]],
     borne: [['src/iaContexte.js', 'const IAC_PROMPT_MAX = 4000;', 'const IAC_PROMPT_MAX = 400000;']],

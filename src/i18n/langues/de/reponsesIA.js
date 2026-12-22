@@ -95,4 +95,8 @@ export default {
   "rac.prop.pq": "Du bearbeitest sie vor dem Senden; was du sendest, lehrt die KI. Ein Preis läuft über ein Angebot, nie unter deiner Untergrenze.",
   "rac.prop.aucune": "Keine Nachricht wartet auf Antwort.",
   "rac.essaiSeul": "Testen ohne Senden",
+  "rac.prop.offre": "Mit Angebot von {m} senden",
+  "rac.prop.offreConfirmer": "Bestätigen: Angebot {m} + Nachricht",
+  "rac.prop.offreOk": "Angebot und Nachricht in der Warteschlange",
+  "rac.prop.offreRefus": "Nichts gesendet: siehe Hinweis",
 };

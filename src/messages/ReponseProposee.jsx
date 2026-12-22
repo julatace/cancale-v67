@@ -10,26 +10,30 @@
 import React from 'react';
 import { tr, langueCourante } from '../i18n/index.js';
 import { Bouton, Pourquoi } from '../natif/index.js';
-import { proposerReponse } from '../reponseAcheteurApp.js';
+import { proposerReponse, iaEnLigneDe } from '../reponseAcheteurApp.js';
+import { envoyerGeste } from '../agir/porte.js';
 import { raEuros, raReglage } from '../reponseAcheteur.js';
 import { IAM_CLE, iamNormalise, iamApprendre } from '../iaMemoire.js';
 import { bleamDe } from '../reglagesAutoLigne.js';
 import { remplirReponse } from '../agir/Agir.jsx';
 import '../automatisations/automatismes.css';   // .n-rac-prop (l'encadré calme)
 
-export default function ReponseProposee({ conv, uid = '', messages = [], article = {}, pseudo = '', enLigne = false, plancherC = null, load, save = null, owner = '', ia = null }) {
+export default function ReponseProposee({ conv, uid = '', messages = [], article = {}, pseudo = '', enLigne = false, plancherC = null, dejaC = [], tx = '', item = '', lot = false, load, save = null, owner = '', ia = null, entetes = null }) {
   const der = messages.length ? messages[messages.length - 1] : null;
   const cleFil = String(conv) + '|' + (der ? String(der.texte).slice(0, 80) + (der.deMoi ? '1' : '0') : '');
   const [res, setRes] = React.useState(undefined);
   const [cache, setCache] = React.useState(false);
+  const [offreEtape, setOffreEtape] = React.useState('');   // '' · 'confirmer' · 'envoi' · 'ok' · 'refus'
   const utilise = React.useRef(null);
   React.useEffect(() => {
-    let vif = true; setRes(undefined); setCache(false); utilise.current = null;
+    let vif = true; setRes(undefined); setCache(false); setOffreEtape(''); utilise.current = null;
     if (!der || der.deMoi !== false) { setRes(null); return undefined; }
     let bleam = null; try { bleam = load('vinted_bleam', null); } catch (_) {}
     let mem = null; try { mem = owner ? iamNormalise(load(IAM_CLE, null), owner, Date.now()) : null; } catch (_) {}
     const R = raReglage(Object.assign({}, bleamDe(bleam, uid).repondreAcheteurs || {}, { actif: true }));
-    proposerReponse({ mode: 'manuel', conv, messages, article, pseudo, enLigne, plancherC, reglage: R, langueUi: langueCourante(), memoire: mem, owner, ia })
+    // (revue du 22 déc.) le moteur : Chrome prêt, sinon l'IA en ligne de l'abonné, sinon les règles (src/reponseAcheteurApp.js).
+    (entetes ? iaEnLigneDe(entetes) : Promise.resolve(null))
+      .then((iaEnLigne) => proposerReponse({ mode: 'manuel', conv, messages, article, pseudo, enLigne, plancherC, dejaC, lot, reglage: R, langueUi: langueCourante(), memoire: mem, owner, ia, iaEnLigne }))
       .then((r) => { if (vif) setRes(r); }, () => { if (vif) setRes(null); });
     return () => { vif = false; };
   }, [cleFil]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -66,7 +70,22 @@ export default function ReponseProposee({ conv, uid = '', messages = [], article
       {sousTitre ? <span className="n-rac-prop-sous">{sousTitre}</span> : null}
       {res.texte ? (
         <span className="n-rac-prop-gestes">
-          <Bouton variante="teinte" taille="compact" onClick={() => { utilise.current = { texte: res.texte, question: res.plan.question, type: res.plan.type, langue: res.plan.langue }; remplirReponse('vinted', String(conv), res.texte); }} attrs={{ 'data-rac-prop-utiliser': '' }}>{tr('rac.prop.utiliser')}</Bouton>
+          {/* Un texte qui annonce une offre ne part JAMAIS seul (il la promettrait sans l'envoyer) : seulement avec elle, ci-dessous. */}
+          {a && a.prixC ? null : <Bouton variante="teinte" taille="compact" onClick={() => { utilise.current = { texte: res.texte, question: res.plan.question, type: res.plan.type, langue: res.plan.langue }; remplirReponse('vinted', String(conv), res.texte); }} attrs={{ 'data-rac-prop-utiliser': '' }}>{tr('rac.prop.utiliser')}</Bouton>}
+          {a && a.prixC && tx ? (
+            // (revue du 22 déc.) « Envoyer avec l'offre de X € » : l'OFFRE au montant de la RÈGLE, puis le message — par la porte
+            // `peutAgir` (envoyerGeste : extension connectée à CE compte, garde du prix, plafonds) ; deux touchers ; le message ne
+            // part que si l'offre est acceptée par la porte.
+            <Bouton variante="teinte" taille="compact" disabled={offreEtape === 'envoi' || offreEtape === 'ok'} attrs={{ 'data-rac-prop-offre-envoyer': offreEtape || 'pret' }}
+              onClick={async () => {
+                if (offreEtape !== 'confirmer') { setOffreEtape('confirmer'); return; }
+                setOffreEtape('envoi');
+                const r1 = await envoyerGeste({ site: 'vinted', compte: uid, geste: 'offrir', distGeste: 'contreOffre', args: { tx: String(tx), conv: String(conv), prix: a.prixC / 100, proactif: true, ...(/^\d{4,15}$/.test(String(item)) ? { itemId: String(item) } : {}) } });
+                if (!r1 || !r1.ok) { setOffreEtape('refus'); return; }
+                const r2 = await envoyerGeste({ site: 'vinted', compte: uid, geste: 'repondre', distGeste: 'repondre', args: { conv: String(conv), texte: res.texte } });
+                setOffreEtape(r2 && r2.ok ? 'ok' : 'refus');
+              }}>{tr(offreEtape === 'confirmer' ? 'rac.prop.offreConfirmer' : offreEtape === 'ok' ? 'rac.prop.offreOk' : offreEtape === 'refus' ? 'rac.prop.offreRefus' : 'rac.prop.offre', { m: raEuros(a.prixC) })}</Bouton>
+          ) : null}
           <Bouton variante="texte" taille="compact" onClick={refuser} attrs={{ 'data-rac-prop-non': '' }}>{tr('rac.essai.pasCa')}</Bouton>
         </span>
       ) : null}

@@ -95,4 +95,8 @@ export default {
   "rac.prop.pq": "La modifichi prima di inviare; ciò che invii insegna all’IA. Un prezzo passa da un’offerta, mai sotto il tuo minimo.",
   "rac.prop.aucune": "Nessun messaggio in attesa di risposta.",
   "rac.essaiSeul": "Prova senza inviare",
+  "rac.prop.offre": "Invia con l’offerta di {m}",
+  "rac.prop.offreConfirmer": "Conferma: offerta di {m} + messaggio",
+  "rac.prop.offreOk": "Offerta e messaggio in coda",
+  "rac.prop.offreRefus": "Non è partito nulla: vedi l’avviso",
 };

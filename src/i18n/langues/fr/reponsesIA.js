@@ -95,4 +95,8 @@ export default {
   "rac.prop.pq": "Tu la modifies avant d’envoyer ; ce que tu envoies apprend à l’IA. Un prix passe par une offre, jamais sous ton plancher.",
   "rac.prop.aucune": "Aucun message en attente de réponse.",
   "rac.essaiSeul": "Essayer sans envoyer",
+  "rac.prop.offre": "Envoyer avec l’offre de {m}",
+  "rac.prop.offreConfirmer": "Confirmer : offre de {m} + message",
+  "rac.prop.offreOk": "Offre et message en file",
+  "rac.prop.offreRefus": "Rien n’est parti : vois le bandeau",
 };

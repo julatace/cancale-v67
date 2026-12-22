@@ -131,5 +131,5 @@ function iamReglesConfirmees(m, owner, maintenant) {
 // </ia-memoire-regle>
 
 export { IAM_CLE, IAM_V, IAM_JOURS, IAM_MAX_EXEMPLES, IAM_MAX_REGLES, IAM_PROMPT_MAX, IAM_EXEMPLES_PROMPT, iamVide, iamNormalise, iamApprendre, iamRegle, iamConfirmer, iamOublier, iamEffacer, iamDeduire, iamExemples, iamPrompt, iamReglesConfirmees };
-// Pour le pack en ligne (src/iaPack.js, autre branche) : LA mémoire d'un vendeur, propre, ou null (pas d'owner).
+// Pour l’IA en ligne (src/iaEnLigne.js) et l’annonce complète : LA mémoire d'un vendeur, propre, ou null (pas d'owner).
 export function memoireVendeur(m, owner, maintenant = Date.now()) { return iamNormalise(m, owner, maintenant); }

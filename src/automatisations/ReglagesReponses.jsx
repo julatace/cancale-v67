@@ -14,7 +14,7 @@ import { tr, langueCourante } from '../i18n/index.js';
 import { bleamDe, reglageAutoNormalise } from '../reglagesAutoLigne.js';
 import { RAC_PROFILS, RAC_STYLES, raReglage, raMarches, raModele, raFaits, raEuros } from '../reponseAcheteur.js';
 import { etatModele, ouvrirSession, fermerSession } from '../iaNavigateur.js';
-import { proposerReponse, plancherDe } from '../reponseAcheteurApp.js';
+import { proposerReponse, iaEnLigneDe, plancherDe } from '../reponseAcheteurApp.js';
 import { IAM_CLE, iamNormalise, iamApprendre, iamRegle, iamConfirmer, iamOublier, iamEffacer, iamDeduire } from '../iaMemoire.js';
 
 // SA mémoire, lue et écrite par la même règle (cloisonnée : `owner` ; illisible ⇒ rien n'est écrit).
@@ -49,7 +49,7 @@ export function DiagnosticIA({ api = null }) {
 }
 
 // « ESSAYER SUR UN MESSAGE » : rien n'est envoyé, rien n'est écrit.
-export function EssaiReponse({ load, save = null, owner = '', R, ia = null, onAppris = null }) {
+export function EssaiReponse({ load, save = null, owner = '', R, ia = null, onAppris = null, entetes = null }) {
   const fiches = React.useMemo(() => { try { const F = load('vinted_annonce_numeros', {}) || {}; return Object.entries(F).filter(([, f]) => f && typeof f === 'object' && String(f.title || '').trim()).slice(0, 200); } catch (_) { return []; } }, [load]);
   const [msg, setMsg] = React.useState('');
   const [art, setArt] = React.useState('');
@@ -65,7 +65,8 @@ export function EssaiReponse({ load, save = null, owner = '', R, ia = null, onAp
     let achats = {}; try { achats = load('vinted_buyprice_by_num', {}) || {}; } catch (_) {}
     const article = fiche ? { titre: fiche.title, taille: fiche.size || fiche.taille || '', etat: fiche.status || '', prix: prix || fiche.price || '' } : { titre: EX.titre, taille: EX.taille, etat: EX.etat, prix: prix || EX.prix };
     const plancherC = fiche ? plancherDe(fiche, achats) : Math.round(Number(article.prix) * 75);
-    const r = await proposerReponse({ mode: 'manuel', conv: 'essai', messages: [{ deMoi: false, texte: msg }], article, pseudo: '', enLigne: true, plancherC, reglage: R, langueUi: langueCourante(), ia, memoire: lireMem(load, owner), owner });
+    const iaEnLigne = entetes ? await iaEnLigneDe(entetes) : null;
+    const r = await proposerReponse({ iaEnLigne, mode: 'manuel', conv: 'essai', messages: [{ deMoi: false, texte: msg }], article, pseudo: '', enLigne: true, plancherC, reglage: R, langueUi: langueCourante(), ia, memoire: lireMem(load, owner), owner });
     setRes(r); setMaVersion(r.texte || ''); setAppris(''); setVol(false);
   };
   // APPRENDRE : sa version (corrigée ou gardée) ou son refus, rangés dans SA mémoire — la prochaine réponse s'en inspire.
@@ -159,7 +160,7 @@ export function MemoireIA({ load, save, owner }) {
   );
 }
 
-export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) => u, owner = '', ia = null }) {
+export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) => u, owner = '', ia = null, entetes = null }) {
   const [uid, setUid] = React.useState(uids[0] || '');
   const [, setRev] = React.useState(0);
   const [refus, setRefus] = React.useState('');
@@ -206,7 +207,7 @@ export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) =>
         <Rangee titre={tr('rac.marches')} sousTitre={[6000, ...marches, 4500].map((c) => raEuros(c)).join(' → ')} lignes={2} attrs={{ 'data-rac-marches': [6000, ...marches, 4500].join(',') }}/>
       </Groupe>
       {refus ? <p className="n-auto-fait" role="status" data-rac-refus="">{refus}</p> : null}
-      <EssaiReponse load={load} save={save} owner={owner} R={R} ia={ia} onAppris={() => setRev((n) => n + 1)}/>
+      <EssaiReponse load={load} save={save} owner={owner} R={R} ia={ia} entetes={entetes} onAppris={() => setRev((n) => n + 1)}/>
       <MemoireIA load={load} save={save} owner={owner}/>
       <Pourquoi attrs={{ 'data-rac-pourquoi': '' }}>
         <DiagnosticIA api={ia}/>
