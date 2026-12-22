@@ -90,7 +90,7 @@ html body .vps .vps-pourquoi { margin: 0; }
 @media (min-width: 900px) {
   html body .vps { padding: 4px 0 8px; }
   /* Les touches de l'ordinateur sont ramenées à 36 px par une règle commune : la tuile garde SA hauteur (le nom sous le chiffre). */
-  :root:root body .vps .vps-tuile.sb-touche { height: auto !important; min-height: 60px !important; padding: 9px 14px 10px !important; }
+  html:root:root:root:root:root:root:root:root body .vps .vps-tuile.sb-touche { height: auto !important; min-height: 60px !important; max-height: none !important; padding: 9px 14px 10px !important; }
   html body .vps .vps-tuile { min-width: 112px; min-height: 64px; grid-template-rows: 22px auto; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; padding: 10px 14px 12px; }
   html body .vps .vps-tuile-logo { grid-row: 1 / span 2; }
   html body .vps .vps-tuile-n { grid-column: 2; }
@@ -139,5 +139,5 @@ html body .vps-anim-texte { margin: 0; font-size: 13px; line-height: 18px; color
 }
 /* (22 déc.) « Pourquoi ? » sur la ligne du titre « Où sont mes articles » ; ouvert, son texte prend toute la largeur. */
 html body .vps .vps-ou-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; min-width: 0; }
-html body .vps .vps-ou-tete .vps-pourquoi > summary { min-height: 44px; display: flex; align-items: center; font-size: 13px; }
+html body .vps .vps-ou-tete .vps-pourquoi > summary { min-height: 44px; margin: -14px 0; display: flex; align-items: center; font-size: 13px; }   /* 44 px au doigt, 16 px dans la page */
 html body .vps .vps-ou-tete .vps-pourquoi[open] { flex-basis: 100%; }
