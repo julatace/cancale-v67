@@ -136,7 +136,9 @@
        (src/natif/finitions.css, bas du fichier), chaque règle `!important` : elles passent devant les surenchères d'hier. */
     /* (8 déc., v3 validée par Julien — « je ne tolère pas autre chose ») `vrm-v3` devant TOUTES : le dessin v3 des onglets
        (src/natif/v3.css), chaque règle `!important` : barre du haut, pilules, capsule, listes, tuiles, héros, barre d'onglets. */
-    @layer vrm-v3, vrm-net, vrm-vintex, n-anciens, vrm-v2, vrm-a11y, vrm-verre, vrm-finition, sj-studio, vrm-studio, vrm-premium;
+    /* (22 déc., accessibilite-22dec) `vrm-mouvement` devant TOUTES : le seul filet du mouvement réduit (src/design/accessibilite.css,
+       fin) — sous `prefers-reduced-motion: reduce` seulement ; il ne touche que les durées d'animation et de transition. */
+    @layer vrm-mouvement, vrm-v3, vrm-net, vrm-vintex, n-anciens, vrm-v2, vrm-a11y, vrm-verre, vrm-finition, sj-studio, vrm-studio, vrm-premium;
     body{margin:0;padding:0;background:#FFFFFF;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Inter',system-ui,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;}
     /* Le fond n'est plus uniforme : un dégradé très léger vers le haut donne de
        la matière derrière les cartes blanches. À peine perceptible isolément,
