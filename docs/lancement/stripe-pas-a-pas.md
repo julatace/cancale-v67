@@ -51,8 +51,18 @@ Ne mets ni montant fixe, ni date de fin, ni limite d'utilisations : c'est VRM qu
 
 ## 3. Le webhook
 
-Le webhook ne change pas : les 12 événements, `STRIPE_WEBHOOK_SECRET` (`docs/passation/2026-12-19-offres-20-25.md`,
-étapes 2 à 4). VRM lit l'abonnement d'une facture sous la forme récente de Stripe
+Adresse : `https://vrm.center/api/stripe-webhook`. Les 12 événements (liste du serveur, `EVENEMENTS_WEBHOOK` dans
+`api/_lib/ouverture-paiements.js`) :
+
+- `checkout.session.completed`
+- `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`
+- `invoice.paid`, `invoice.payment_failed`, `invoice.created`
+- `charge.refunded`, `refund.created`, `charge.refund.updated`, `charge.dispute.created`, `credit_note.created`
+
+Sur Vercel : `STRIPE_SECRET_KEY` et `STRIPE_WEBHOOK_SECRET` (obligatoires). `STRIPE_PRIX_PRO` est facultatif : vide,
+le serveur prend `vrm_toutes_mensuel`. `STRIPE_PRICE_LOOKUP` est un ancien nom : ne pas le poser.
+
+Le coupon du parrainage `VRM_PARRAINAGE_10` (10 %, 1 mois) est créé par VRM s'il n'existe pas : ne pas le créer à la main. VRM lit l'abonnement d'une facture sous la forme récente de Stripe
 (`parent.subscription_details.subscription`) comme sous l'ancienne (`subscription`).
 
 ## 4. Vérifier (mode test)
