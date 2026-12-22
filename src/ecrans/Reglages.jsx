@@ -2675,7 +2675,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
             une alerte (un élément) garde sa couleur. */}
         {/* (9 déc., maquettes v4 25 à 45 : aucune phrase sous le nom) seule une phrase d'ÉTAT (un élément, pas un texte) reste */}
         {/* (21 déc., parametres-clairs — Julien : « on comprend pas trop ») La phrase courte REVIENT sous chaque nom (une ligne grise). */}
-        {it.desc && <small className="vrm-set-desc" data-reglage-phrase={typeof it.desc === 'string' ? (it.descCourte ? 'courte' : '') : 'alerte'} style={{color:C.muted}}>{it.desc}</small>}
+        {/* (21 déc., parametres-clairs) une ligne courte (≤ 8 mots) se montre partout ; une longue reste cachée comme avant
+            (lue par la recherche, pas à l'écran) ; une sous-ligne d'ÉTAT (un élément) toujours. */}
+        {it.desc && (typeof it.desc !== 'string' || it.descCourte || it.desc.split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length <= 8) && <small className="vrm-set-desc" data-reglage-phrase={typeof it.desc === 'string' ? 'courte' : 'alerte'} style={{color:C.muted}}>{it.desc}</small>}
       </span>
       {it.val != null && it.val !== '' && <span className="vrm-set-val" style={{color:C.muted}}>{it.val}</span>}
       {it.type === 'switch' && <Interrupteur on={it.on} label={it.lib} onClick={it.onClick} {...(it.data || {})}/>}
@@ -2934,7 +2936,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'je-vends', type:'panneau', nu:true, ic:'bag', lib:tr('reglages.je-vends.lib'), desc:tr('reglages.je-vends.desc'), val: (() => { const n = nomsCategories(profilV.categories || [], lireReglageJeVends(load(CLE_JE_VENDS, null)).autre); return n.length ? (n.length > 2 ? `${n.slice(0, 2).join(', ')}…` : n.join(', ')) : (profilV.vend === 'sneakers' ? 'Sneakers' : 'Autre'); })(), data:{ 'data-reglage-vends': profilV.vend || 'autre' }, el:<JeVendsSetting/> },
       // (14 déc., Julien : « l'utilisateur choisit de trier les onglets par app ou non ») Ranger par site (la rangée des sites en haut
       // de chaque onglet, choix retenu par écran) · Tout ensemble (aucune rangée, tout montré). Aucune donnée touchée (src/filtrePlateforme.js).
-      { id:'onglets-par-site', type:'switch', ic:'grille', lib:tr('fsc.rangement.lib'), desc:tr(rangementOnglets === 'site' ? 'fsc.rangement.site' : 'fsc.rangement.ensemble'), on: rangementOnglets === 'site', onClick:()=>poserRangement(rangementOnglets === 'site' ? 'ensemble' : 'site'), data:{ 'data-reglage-onglets-site': rangementOnglets } },
+      { id:'onglets-par-site', type:'switch', ic:'colonnes', lib:tr('fsc.rangement.lib'), desc:tr(rangementOnglets === 'site' ? 'fsc.rangement.site' : 'fsc.rangement.ensemble'), on: rangementOnglets === 'site', onClick:()=>poserRangement(rangementOnglets === 'site' ? 'ensemble' : 'site'), data:{ 'data-reglage-onglets-site': rangementOnglets } },
       { id:'sombre', type:'switch', ic:'moon', lib:tr('reglages.sombre.lib'), desc: apparence === 'auto' || apparence === 'soir' ? `${LIBELLES_APPARENCE[apparence]} : ${PHRASES_APPARENCE[apparence].replace(/\.$/, '').toLowerCase()}.` : tr('reglages.sombre.desc'), on:!!dark, onClick:toggleDark, data:{ 'data-reglage-sombre': dark ? 'on' : 'off' } },
       // (8 nov., « beauté ») L'apparence : Clair · Sombre · Automatique (le système) · Le soir (19 h–7 h).
       // L'interrupteur ci-dessus reste le choix explicite (il quitte Automatique / Le soir).
