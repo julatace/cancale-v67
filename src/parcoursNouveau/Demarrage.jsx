@@ -213,12 +213,12 @@ function PageComptes({ sites, captes, ouOuvrir, onEbay, donnees = null }) {
 // Julien : « donner un premier résultat avant de demander quoi que ce soit ». Ce que la première lecture a ramené, LU
 // (src/premierResultat/regle.js) : « pas su » ⇒ « — », jamais un chiffre inventé ; puis ce que VRM peut en faire, avec SES
 // nombres et ce que l'offre Gratuit en fait déjà. Aucun prix, aucun bouton de paiement ici : le seul geste est le plein du bas.
-const CHIFFRES_PAGE = [['enLigne', 'prr.c.enLigne', false], ['vendu', 'prr.c.vendu', true], ['dorment', 'prr.c.dorment', false], ['favoris', 'prr.c.favoris', false], ['attente', 'prr.c.attente', true]];
+const CHIFFRES_PAGE = [['enLigne', 'pres.c.enLigne', false], ['vendu', 'pres.c.vendu', true], ['dorment', 'pres.c.dorment', false], ['favoris', 'pres.c.favoris', false], ['attente', 'pres.c.attente', true]];
 function PageResultat({ r, lecture = 'attend' }) {
   if (lecture !== 'lu') {
     return (
       <Groupe attrs={{ 'data-prr-attend': lecture }}>
-        <Rangee titre={tr(lecture === 'passu' ? 'dm.etat.passu' : 'prr.attend')} sousTitre={lecture === 'passu' ? '' : tr('prr.attendSous')} sousLignes={2}
+        <Rangee titre={tr(lecture === 'passu' ? 'dm.etat.passu' : 'pres.attend')} sousTitre={lecture === 'passu' ? '' : tr('pres.attendSous')} sousLignes={2}
           icone={lecture === 'passu' ? null : <span className="pl-pouls is-actif" aria-hidden="true"/>} attrs={{ role: 'status' }}/>
       </Groupe>
     );
@@ -231,15 +231,15 @@ function PageResultat({ r, lecture = 'attend' }) {
         {CHIFFRES_PAGE.map(([cle, lib, montant]) => {
           const t = texteChiffre(c[cle], { ...fmt, montant });
           return <Tuile key={cle} libelle={tr(lib)} valeur={t.etat === 'lu' ? t.texte : null} enCours={t.etat === 'lecture' ? true : null}
-            detail={t.etat === 'passu' ? tr('prr.passu') : ''} attrs={{ 'data-prr-chiffre': cle, 'data-prr-etat': t.etat, 'data-valeur': c[cle] ? String(montant ? c[cle].eur : c[cle].n) : '', 'data-au-moins': c[cle] && c[cle].auMoins ? '1' : undefined }}/>;
+            detail={t.etat === 'passu' ? tr('pres.passu') : ''} attrs={{ 'data-prr-chiffre': cle, 'data-prr-etat': t.etat, 'data-valeur': c[cle] ? String(montant ? c[cle].eur : c[cle].n) : '', 'data-au-moins': c[cle] && c[cle].auMoins ? '1' : undefined }}/>;
         })}
       </Tuiles>
-      {r ? <Groupe titre={tr('prr.peut.groupe')} attrs={{ 'data-prr-actions': (r.actions || []).length }}>
+      {r ? <Groupe titre={tr('pres.peut.groupe')} attrs={{ 'data-prr-actions': (r.actions || []).length }}>
         {(r.actions || []).length ? r.actions.map((a) => (
-          <Rangee key={a.cle} titre={tr('prr.a.' + a.cle, { n: a.n })} sousLignes={2}
-            sousTitre={tr('prr.offres.' + a.cle + (a.n <= a.quota ? 'Tout' : ''), { q: a.quota, n: a.n, nom: tr(cleNomOffre('extension')) })}
+          <Rangee key={a.cle} titre={tr('pres.a.' + a.cle, { n: a.n })} lignes={2} sousLignes={2}
+            sousTitre={tr('pres.offres.' + a.cle + (a.n <= a.quota ? 'Tout' : ''), { q: a.quota, n: a.n, nom: tr(cleNomOffre('extension')) })}
             attrs={{ 'data-prr-action': a.cle, 'data-n': a.n, 'data-gratuit': a.gratuit }}/>
-        )) : <Rangee titre={tr('prr.rien')} sousTitre={tr('prr.rienSous')} sousLignes={2} attrs={{ 'data-prr-action': 'rien' }}/>}
+        )) : <Rangee titre={tr('pres.rien')} sousTitre={tr('pres.rienSous')} sousLignes={2} attrs={{ 'data-prr-action': 'rien' }}/>}
       </Groupe> : null}
     </>
   );
@@ -382,7 +382,7 @@ export default function Demarrage({
     else if (inst.mode === 'orion-app') plein = { libelle: tr('dm.ext.installerOrion'), href: inst.lien, nouvel: true };
   }
   // (22 déc.) Sa première lecture a abouti : LE geste de la page est de voir ce qu'elle a ramené.
-  if (etape === 'comptes' && lectureResultat === 'lu' && sites.includes('vinted')) plein = { libelle: tr('prr.voir'), faire: () => aller('resultat'), attrs: { 'data-prr-voir': '' } };
+  if (etape === 'comptes' && lectureResultat === 'lu' && sites.includes('vinted')) plein = { libelle: tr('pres.voir'), faire: () => aller('resultat'), attrs: { 'data-prr-voir': '' } };
   else if (etape === 'comptes' && ouOuvrir) {
     const manque = sites.find((s) => s !== 'ebay' && captes[s] && captes[s].etat === 'afaire');
     if (manque) plein = { libelle: tr('dm.comptes.ouvrir', { domaine: DOMAINE[manque] }), href: LIEN_SITE[manque], nouvel: true };
@@ -396,9 +396,9 @@ export default function Demarrage({
 
   const titre = !etape ? (prenom ? tr('dm.titrePrenom', { prenom }) : tr('dm.titre'))
     : etape === 'pret' ? tr(A_FAIRE.every((e) => fait(etats[e])) ? 'dm.pret.titre' : 'dm.pret.titrePresque')
-      : etape === 'comptes' && ebaySeul ? tr('dm.comptes.titreEbay') : etape === 'offre' ? tr('pl.offre.titre') : etape === 'resultat' ? tr('prr.titre') : tr('dm.' + etape + '.titre');
+      : etape === 'comptes' && ebaySeul ? tr('dm.comptes.titreEbay') : etape === 'offre' ? tr('pl.offre.titre') : etape === 'resultat' ? tr('pres.titre') : tr('dm.' + etape + '.titre');
   const phrase = !etape ? tr('dm.phrase', { n: A_FAIRE.length }) : etape === 'pret' ? ''
-    : etape === 'comptes' && ebaySeul ? tr('dm.comptes.phraseEbay') : etape === 'offre' ? '' : etape === 'resultat' ? (lectureResultat === 'lu' ? tr('prr.phrase') : '') : tr('dm.' + etape + '.phrase');
+    : etape === 'comptes' && ebaySeul ? tr('dm.comptes.phraseEbay') : etape === 'offre' ? '' : etape === 'resultat' ? (lectureResultat === 'lu' ? tr('pres.phrase') : '') : tr('dm.' + etape + '.phrase');
   // « Passer » : toujours là sur une étape (jamais bloquant), sauf quand le plein fait déjà la même chose (« Continuer »).
   const passer = etape && etape !== 'pret' && (plein.href || plein.geste || (etape === 'extension' && navExt && navExt.geste === 'brancher') || (etape === 'plateformes'))
     ? <Bouton variante="texte" onClick={() => aller(suivante)} attrs={{ 'data-pn-continuer': '', 'data-dm-passer': '' }}>{etape === 'plateformes' ? tr('dm.passer') : fait(etats[etape]) || (etape === 'extension' && fait(ext)) ? tr('dm.continuer') : etape === 'extension' && sites.some((x) => x === 'leboncoin' || x === 'vestiaire') ? tr('dm.plusTard') : tr('dm.passer')}</Bouton>

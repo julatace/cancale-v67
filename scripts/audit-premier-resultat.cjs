@@ -8,7 +8,7 @@
 //   P  le parcours (src/parcoursNouveau/regle.js) : l'offre passe APRÈS les comptes ; AUCUNE page poussée seule (Continuer,
 //      Passer, Commencer, Reprendre) n'ouvre l'offre tant que le premier résultat n'a pas été LU — parcouru exhaustivement ;
 //   B  le branchement : la page montée, la lecture projetée (jamais `select=data`), aucune offre ni prix sur la page ;
-//   T  les textes : chaque `tr('prr.…')` existe dans les cinq langues, « article » jamais « paire ».
+//   T  les textes : chaque `tr('pres.…')` existe dans les cinq langues, « article » jamais « paire ».
 //
 //   node scripts/audit-premier-resultat.cjs                 tout
 //   node scripts/audit-premier-resultat.cjs --prouve        chaque mutation (règle réaffaiblie) doit rougir
@@ -96,7 +96,7 @@ const J = JSON.stringify;
     dit(J(M.attenteDe({ total: 12.5, accounts: 1 }, 1)) === J({ eur: 12.5, auMoins: false }) && M.attenteDe({ total: 12.5, accounts: 1 }, 2).auMoins === true, 'un compte sans porte-monnaie lu ⇒ « au moins »');
     dit(M.attenteDe({ total: 5, accounts: 1, autreDevise: ['2'] }, 1).auMoins === true, 'un solde en autre devise : écarté, « au moins » (jamais converti)');
     // L'écran.
-    const t = (c, o) => M.texteChiffre(c, { fmtNombre: String, fmtMontant: (e) => e.toFixed(2) + ' €', tr: (k, x) => (k === 'prr.auMoins' ? 'au moins ' + x.v : k), ...o });
+    const t = (c, o) => M.texteChiffre(c, { fmtNombre: String, fmtMontant: (e) => e.toFixed(2) + ' €', tr: (k, x) => (k === 'pres.auMoins' ? 'au moins ' + x.v : k), ...o });
     dit(t(null).texte === '—' && t(undefined).etat === 'lecture' && t({ n: 0, auMoins: false }).texte === '0', '« — » pour pas su, un squelette pour « on lit », 0 seulement LU');
     dit(t({ eur: 0, auMoins: true }, { montant: true }).texte === '—' && t({ eur: 7, auMoins: true }, { montant: true }).texte === 'au moins 7.00 €', '« au moins 0,00 € » ne se dit jamais ; « au moins 7 € » oui');
     // Ce que VRM peut en faire, et ce que Gratuit en fait déjà.
@@ -145,7 +145,7 @@ const J = JSON.stringify;
   dit(/etape === 'resultat' \? <PageResultat r=\{resultat\} lecture=\{lectureResultat\}\/>/.test(dem), 'la page « Ton premier résultat » est montée dans Bien démarrer');
   dit(/const premiere = avantOffre\(/.test(dem), '« Commencer » / « Reprendre » passent par la garde (`avantOffre`)');
   dit(/etape === 'resultat'\) plein = \{ libelle: tr\('dm\.continuer'\), faire: \(\) => aller\(suivanteMontree\('resultat', etats\)\)/.test(dem), 'le plein du résultat suit la règle (offre seulement si LU)');
-  dit(/lectureResultat === 'lu' && sites\.includes\('vinted'\)\) plein = \{ libelle: tr\('prr\.voir'\)/.test(dem) && /setTimeout\(\(\) => aller\('resultat'\), 1200\)/.test(dem), 'la lecture aboutie : « Voir mon premier résultat », et la page s’ouvre seule (une fois)');
+  dit(/lectureResultat === 'lu' && sites\.includes\('vinted'\)\) plein = \{ libelle: tr\('pres\.voir'\)/.test(dem) && /setTimeout\(\(\) => aller\('resultat'\), 1200\)/.test(dem), 'la lecture aboutie : « Voir mon premier résultat », et la page s’ouvre seule (une fois)');
   const page = (dem.match(/function PageResultat[\s\S]*?\n}\n/) || [''])[0];
   dit(page.length > 200 && /texteChiffre\(/.test(page) && !/onPayer|ChoixForfait|abonnement|PRIX_|€/.test(page) && !/variante="plein"/.test(page), 'la page : chiffres par `texteChiffre`, AUCUNE offre, aucun prix, aucun bouton de paiement (le seul geste : le plein du bas)');
   dit(/const resultatEtat = etatResultat\(donneesArrivees\(arrivee\), sitesChoisis\)/.test(feu) && /lirePremierResultat\(uids/.test(feu) && /resultat: resultatEtat/.test(feu), 'la coque : le résultat sur la 1re lecture ABOUTIE (`donneesArrivees`), lu sur SES comptes');
@@ -162,10 +162,16 @@ const J = JSON.stringify;
   dit(ref.length >= 20, `les clés du premier résultat existent (${ref.length})`);
   const forme = (v) => (typeof v === 'string' ? 's' : v && typeof v === 'object' && v.one && v.other ? 'p' : '?');
   for (const l of langues) dit(!!cles[l] && ref.every((k) => cles[l][k] != null && forme(cles[l][k]) === forme(cles.fr[k]) && forme(cles[l][k]) !== '?'), `${l} : toutes les clés, même forme`);
-  const utilisees = new Set([...dem.matchAll(/tr\('(prr\.[\w.]+)'/g)].map((m) => m[1]));
-  const fab = ['prr.a.republier', 'prr.a.favoris', 'prr.offres.republier', 'prr.offres.republierTout', 'prr.offres.favoris', 'prr.offres.favorisTout'];
+  const utilisees = new Set([...dem.matchAll(/tr\('(pres\.[\w.]+)'/g)].map((m) => m[1]));
+  const fab = ['pres.a.republier', 'pres.a.favoris', 'pres.offres.republier', 'pres.offres.republierTout', 'pres.offres.favoris', 'pres.offres.favorisTout'];
   const manquent = [...utilisees, ...fab].filter((k) => !k.endsWith('.') && !ref.includes(k));
-  dit(manquent.length === 0, 'chaque tr(\'prr.…\') utilisé (et fabriqué) existe', manquent.join(', '));
+  dit(manquent.length === 0, 'chaque tr(\'pres.…\') utilisé (et fabriqué) existe', manquent.join(', '));
+  // (22 déc.) Une clé déjà posée par un autre module est ÉCRASÉE (ou écrase) à l'étalement : le titre affichait « Retours
+  // et litiges par compte » (la clé `prr.titre` de parcoursRecherche.js). Aucune de nos clés n'existe ailleurs.
+  const dossierFr = path.join(RACINE, 'src/i18n/langues/fr');
+  const ailleurs = [];
+  try { for (const f of fs.readdirSync(dossierFr)) { if (f === 'premierResultat.js' || !f.endsWith('.js')) continue; const t = fs.readFileSync(path.join(dossierFr, f), 'utf8'); for (const k of ref) if (t.includes(J(k) + ':')) ailleurs.push(k + ' (' + f + ')'); } } catch (_) { ailleurs.push('dossier fr illisible'); }
+  dit(ref.length > 0 && ailleurs.length === 0, 'aucune clé du premier résultat n’est aussi posée par un autre module (sinon l’une écrase l’autre)', ailleurs.slice(0, 5).join(', '));
   dit(!Object.values(cles.fr || {}).some((v) => /\bpaires?\b/i.test(J(v))), '« article », jamais « paire »');
   for (const l of langues) { const s = lire(`src/i18n/langues/${l}.js`); dit(/\.\.\.ecran_premier_resultat,/.test(s), `${l}.js charge les textes`); }
 

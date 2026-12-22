@@ -119,12 +119,12 @@ export function premierResultat({ etat = 'lu', lu = {}, importEnCours = false, m
 }
 
 // Le texte d'un chiffre, pour l'écran : `undefined` ⇒ « … » (on lit) ; `null` ⇒ « — » ; sinon le nombre (ou le montant)
-// formaté par `fmt`, précédé de « au moins » quand c'est partiel (la clé `prr.auMoins`).
+// formaté par `fmt`, précédé de « au moins » quand c'est partiel (la clé `pres.auMoins`).
 export function texteChiffre(c, { montant = false, fmtNombre = String, fmtMontant = String, tr = (k, v) => k } = {}) {
   if (c === undefined) return { texte: '…', etat: 'lecture' };
   if (c === null) return { texte: '—', etat: 'passu' };
   // « Au moins 0,00 € » ne se dit jamais (§5) : un montant partiel à zéro n'est pas su.
   if (montant && c.auMoins && !(c.eur > 0)) return { texte: '—', etat: 'passu' };
   const v = montant ? fmtMontant(c.eur) : fmtNombre(c.n);
-  return { texte: c.auMoins ? tr('prr.auMoins', { v }) : v, etat: 'lu' };
+  return { texte: c.auMoins ? tr('pres.auMoins', { v }) : v, etat: 'lu' };
 }
