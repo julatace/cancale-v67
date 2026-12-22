@@ -66,7 +66,7 @@ Julien est le propriétaire de VRM (https://vrm.center, dépôt **PUBLIC** `jula
   - côté Julien : l'onglet Administration (voir plus haut), avec le total dû en haut ;
   - le solde est calculé à partir des paiements Stripe réellement encaissés (webhook), jamais saisi à la main ni deviné ; chaque gain garde le paiement d'origine (identité) ; un remboursement l'annule ;
   - tests qui échouent avant : pas d'auto-parrainage, un paiement compté une seule fois, remboursement, seuil de 50 €, aucun mouvement d'argent par VRM ;
-  - design VRM (tuiles, une diode, un seul bouton plein, aucun vert sauf hausse), captures à montrer à Julien avant mise en ligne. À confirmer avec lui : moyen de versement (virement, PayPal…) et ce qu'il faut demander au parrain (IBAN : donnée sensible, stockage côté serveur seulement, jamais dans le dépôt). Le code de parrainage de la conversation B (« un mois offert ») est à corriger.
+  - design VRM (tuiles, une diode, un seul bouton plein, aucun vert sauf hausse), captures à montrer à Julien avant mise en ligne. À confirmer avec lui : rien d'autre. **Versement : par virement bancaire** (Julien, 22 déc.). Quand le parrain touche « Retirer mes gains », la demande arrive chez Julien ; **le parrain le contacte et ils échangent** les coordonnées bancaires entre eux. **VRM ne demande ni ne garde aucun IBAN** ; il note seulement la demande, puis « J'ai versé » sur le clic de Julien. L'écran du parrain dit simplement : « Demande envoyée. Julien te contacte pour le virement. » Le code de parrainage de la conversation B (« un mois offert ») est à corriger.
 
 > « je veux dans les stat admin l'argent que je dois a mes parrains »
 
