@@ -51437,13 +51437,15 @@ const RAC_STYLES = ['souple', 'equilibre', 'ferme'];
 const RAC_LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 const RAC_TOURS_DEFAUT = 3, RAC_TOURS_MIN = 1, RAC_TOURS_MAX = 8, RAC_PCT_DEFAUT = 10, RAC_TEXTE_MAX = 500;
 const raEnt = (v, a, b, d) => { const n = Number(v); return Number.isInteger(n) && n >= a && n <= b ? n : d; };
-// SON réglage, PAR COMPTE (section `repondreAcheteurs` de `vinted_bleam`). ÉTEINT par défaut ; ESSAI par défaut (rien ne part,
+// SON réglage, PAR COMPTE (section `repondreAcheteurs` de `vinted_bleam`). ÉTEINT par défaut ; allumé = il agit (22 déc., autonomie) ; l'ESSAI est facultatif (rien ne part,
 // le journal dit « j'aurais envoyé ») ; passer en réel = SA confirmation (reglageAutoNormalise).
 function raReglage(o) {
   const x = o && typeof o === 'object' && !Array.isArray(o) ? o : {};
   return {
     actif: x.actif === true,
-    essai: x.essai !== false,
+    // (22 déc., décision de Julien : « elle doit tout faire toute seule ») : allumé = il agit pour de vrai ; « Essayer sans
+    // envoyer » est un interrupteur FACULTATIF, éteint par défaut.
+    essai: x.essai === true,
     profil: RAC_PROFILS.includes(x.profil) ? x.profil : 'gentil',
     style: RAC_STYLES.includes(x.style) ? x.style : 'equilibre',
     tours: raEnt(x.tours, RAC_TOURS_MIN, RAC_TOURS_MAX, RAC_TOURS_DEFAUT),
@@ -51790,6 +51792,27 @@ function raModele(o) {
   const h = typeof c.hasard === 'function' ? c.hasard : Math.random;
   return pool[Math.min(pool.length - 1, Math.floor(h() * pool.length))];
 }
+// (revue du 22 déc.) LE RÉSUMÉ D'UNE LIGNE quand une conversation revient au vendeur (une notification, une fois) : le sujet,
+// les offres déjà faites, le dernier prix dit, ce qui manque. Rien d'inventé : un champ absent n'est pas écrit.
+const RAC_RESUME = {
+  fr: { sujet: 'Sujet : {s}', offres: 'offres faites : {l}', dernier: 'dernier prix dit : {m}', manque: 'il manque : {m}', raisons: { lot: 'un lot', litige: 'un litige', retour: 'un retour', info_absente: 'une question sans réponse dans l’annonce', garde: 'la garde du prix a refusé', dernier_refuse: 'ton dernier prix refusé', agressif: 'un message agressif' } },
+  en: { sujet: 'Topic: {s}', offres: 'offers made: {l}', dernier: 'last price said: {m}', manque: 'missing: {m}', raisons: { lot: 'a bundle', litige: 'a dispute', retour: 'a return', info_absente: 'a question the listing does not answer', garde: 'the price guard refused', dernier_refuse: 'your last price refused', agressif: 'an aggressive message' } },
+  es: { sujet: 'Tema: {s}', offres: 'ofertas hechas: {l}', dernier: 'último precio dicho: {m}', manque: 'falta: {m}', raisons: { lot: 'un lote', litige: 'un litigio', retour: 'una devolución', info_absente: 'una pregunta sin respuesta en el anuncio', garde: 'la guarda del precio rechazó', dernier_refuse: 'tu último precio rechazado', agressif: 'un mensaje agresivo' } },
+  it: { sujet: 'Argomento: {s}', offres: 'offerte fatte: {l}', dernier: 'ultimo prezzo detto: {m}', manque: 'manca: {m}', raisons: { lot: 'un lotto', litige: 'una controversia', retour: 'un reso', info_absente: 'una domanda senza risposta nell’annuncio', garde: 'la guardia del prezzo ha rifiutato', dernier_refuse: 'il tuo ultimo prezzo rifiutato', agressif: 'un messaggio aggressivo' } },
+  de: { sujet: 'Thema: {s}', offres: 'gemachte Angebote: {l}', dernier: 'zuletzt genannter Preis: {m}', manque: 'es fehlt: {m}', raisons: { lot: 'ein Paket', litige: 'ein Streitfall', retour: 'eine Rückgabe', info_absente: 'eine Frage ohne Antwort in der Anzeige', garde: 'die Preisgarde hat abgelehnt', dernier_refuse: 'dein letzter Preis abgelehnt', agressif: 'eine aggressive Nachricht' } },
+};
+function raResume({ raison = '', manque = '', offresC = [], dernierC = null, langue = 'fr' } = {}) {
+  const T = RAC_RESUME[RAC_LANGUES.includes(langue) ? langue : 'fr'];
+  const r = String(raison || '');
+  const cle = /^risque_litige|litige/.test(r) ? 'litige' : /retour/.test(r) ? 'retour' : /agress|insulte/.test(r) ? 'agressif' : r === 'lot' ? 'lot' : r === 'info_absente' ? 'info_absente' : /garde|plancher_au_geste/.test(r) ? 'garde' : r === 'dernier_refuse' ? 'dernier_refuse' : '';
+  const out = [];
+  if (cle) out.push(T.sujet.replace('{s}', T.raisons[cle]));
+  const l = (Array.isArray(offresC) ? offresC : []).filter((c) => Number(c) > 0).map((c) => raEuros(c));
+  if (l.length) out.push(T.offres.replace('{l}', l.join(', ')));
+  if (Number(dernierC) > 0) out.push(T.dernier.replace('{m}', raEuros(dernierC)));
+  if (manque) out.push(T.manque.replace('{m}', String(manque).slice(0, 40)));
+  return out.join(' · ').slice(0, 220);
+}
 // </reponse-acheteur-regle>
 // <ia-contexte-regle>
 const IAC_PROMPT_MAX = 4000;      // le contexte entier (faits + fil + mémoire + savoir), en caractères
@@ -52053,15 +52076,25 @@ function filPanneauDe(brut, opp) {
   }
   return out.slice(-40);
 }
-async function filVintedRange(uid, conv) {
-  if (!/^\d{1,20}$/.test(String(uid || '')) || !/^[1-9]\d{0,19}$/.test(String(conv || ''))) return null;
-  const rows = await sbGet(`app_data?id=eq.harvest_${uid}_conv_${conv}&select=cap:data->>capturedAt,cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,it:data->payload->conversation->transaction->>item_id,ti:data->payload->conversation->transaction->>item_title,tx:data->payload->conversation->transaction->>id,msgs:data->payload->conversation->messages`);
-  if (!Array.isArray(rows) || !rows[0] || String(rows[0].cid || '') !== String(conv)) return null;
-  const r = rows[0], opp = r.opp != null && r.opp !== '' ? Number(r.opp) : null;
+// (revue du 22 déc.) LA FORME d'un fil, la même qu'il vienne de la capture en base ou d'une relecture depuis l'onglet : un
+// constructeur pur. `lot` : le drapeau de la TRANSACTION (`is_bundle`), jamais déduit des mots.
+function filDeLignes(conv, r) {
+  const opp = r.opp != null && r.opp !== '' ? Number(r.opp) : null;
   const brut = Array.isArray(r.msgs) ? r.msgs : [];
   const messages = brut.filter((m) => m && m.entity_type === 'message' && m.entity && typeof m.entity.body === 'string')
     .map((m) => ({ deMoi: opp > 0 && m.entity.user_id != null ? Number(m.entity.user_id) !== opp : null, texte: String(m.entity.body).slice(0, 1000), at: Number(m.created_at_ts) > 0 ? Number(m.created_at_ts) * 1000 : null }));
-  return { conv: String(conv), opp: opp > 0 ? String(opp) : '', login: typeof r.login === 'string' ? r.login.slice(0, 40) : '', item: /^\d{1,20}$/.test(String(r.it || '')) ? String(r.it) : '', titre: typeof r.ti === 'string' ? r.ti.slice(0, 120) : '', tx: /^\d{1,20}$/.test(String(r.tx || '')) ? String(r.tx) : '', cap: r.cap || null, messages, brut, fil: filPanneauDe(brut, opp) };
+  return { conv: String(conv), opp: opp > 0 ? String(opp) : '', login: typeof r.login === 'string' ? r.login.slice(0, 40) : '', item: /^\d{1,20}$/.test(String(r.it || '')) ? String(r.it) : '', titre: typeof r.ti === 'string' ? r.ti.slice(0, 120) : '', tx: /^\d{1,20}$/.test(String(r.tx || '')) ? String(r.tx) : '', lot: r.lot === true || r.lot === 'true', cap: r.cap || null, messages, brut, fil: filPanneauDe(brut, opp) };
+}
+function filDeConversation(c, conv, cap) {
+  if (!c || String(c.id) !== String(conv)) return null;
+  const t = c.transaction || {}, o = c.opposite_user || {};
+  return filDeLignes(conv, { cap, opp: o.id, login: o.login, it: t.item_id, ti: t.item_title, tx: t.id, lot: t.is_bundle, msgs: c.messages });
+}
+async function filVintedRange(uid, conv) {
+  if (!/^\d{1,20}$/.test(String(uid || '')) || !/^[1-9]\d{0,19}$/.test(String(conv || ''))) return null;
+  const rows = await sbGet(`app_data?id=eq.harvest_${uid}_conv_${conv}&select=cap:data->>capturedAt,cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,it:data->payload->conversation->transaction->>item_id,ti:data->payload->conversation->transaction->>item_title,tx:data->payload->conversation->transaction->>id,lot:data->payload->conversation->transaction->>is_bundle,msgs:data->payload->conversation->messages`);
+  if (!Array.isArray(rows) || !rows[0] || String(rows[0].cid || '') !== String(conv)) return null;
+  return filDeLignes(conv, rows[0]);
 }
 // Les variables d'UNE annonce de SON dressing, par identité : titre, taille, prix (euros), prix mini, et si elle est
 // prouvée partie. Rien de su ⇒ la clé est absente (la version qui la demande est sautée).
@@ -52745,69 +52778,216 @@ async function agentCarte(msg, sender) {
 //   · les gardes de l'agent VRM : verrou des offres (une décision à la fois), compte de l'onglet + pause (`garde`), sécurité
 //     du compte (captcha ⇒ ARRÊT), plafond d'actions, délai au hasard (3–20 min × prudence), journal AVANT le geste, une
 //     seule action par message d'acheteur (`cle`), un frein (403/429, vérification) ARRÊTE l'automatisme et le dit.
-const RAC_JOURNAL = 'vrmRaJournal', RAC_ETAT = 'vrmRaEtat', RAC_MAX = 400, RAC_CONVS_PAR_PASSAGE = 3;
-async function raJournal(uid) {
-  try { const m = (await chrome.storage.local.get(RAC_JOURNAL))[RAC_JOURNAL] || {}; return Array.isArray(m[String(uid)]) ? m[String(uid)] : []; } catch (_) { return null; }
+// ── (revue du 22 déc.) TOUT EN BASE, sous condition : deux Chrome du même compte ne répondent jamais deux fois et une négociation
+//    ne repart jamais du palier 1. Une ligne PAR COMPTE VENDEUR, la sienne (`vrm_ra_{uid}`), écrite par `modifierLigneCas`
+//    (comparer-et-échanger sur `data.rev`, comme `relanceNoter`) : le journal (`j`), l'arrêt (`arret`), les conversations déjà
+//    signalées au vendeur (`prev`). Une lecture ratée ⇒ rien (jamais deux fois). L'historique des OFFRES est à part, PARTAGÉ par
+//    les trois moteurs (`vrm_offres_hist_{uid}`, plus bas).
+const RAC_ID = (uid) => `vrm_ra_${uid}`, RAC_MAX = 200, RAC_CONVS_PAR_PASSAGE = 3, RAC_ESSAIS_MAX = 3;
+async function raLigne(uid) {
+  if (!/^\d{1,20}$/.test(String(uid || ''))) return null;
+  const rows = await sbGet(`app_data?id=eq.${RAC_ID(uid)}&select=j:data->j,arret:data->arret,prev:data->prev`);
+  if (!Array.isArray(rows)) return null;
+  const r = rows[0] || {};
+  return { j: Array.isArray(r.j) ? r.j : [], arret: r.arret && typeof r.arret === 'object' ? r.arret : null, prev: r.prev && typeof r.prev === 'object' ? r.prev : {} };
 }
-async function raNoter(uid, e) {
-  try {
-    const m = (await chrome.storage.local.get(RAC_JOURNAL))[RAC_JOURNAL] || {};
-    const l = Array.isArray(m[String(uid)]) ? m[String(uid)] : [];
+async function raJournal(uid) { const l = await raLigne(uid); return l ? l.j : null; }
+// Noter : une décision NEUVE (absente) est ajoutée ; une décision connue est modifiée SEULEMENT si son état est celui attendu
+// (`si`) — « prévue » → « en vol » ne réussit qu'une fois, sur un seul Chrome. Rend true (écrit) · false (refusé : déjà fait
+// ailleurs, ou état changé) · null (base injoignable).
+async function raNoter(uid, e, si = null) {
+  let refuse = false;
+  const r = await modifierLigneCas(RAC_ID(uid), (d) => {
+    const l = Array.isArray(d && d.j) ? d.j.slice() : [];
     const i = l.findIndex((x) => x && x.id === e.id);
-    if (i >= 0) l[i] = Object.assign({}, l[i], e); else l.push(e);
-    m[String(uid)] = l.slice(-RAC_MAX);
-    await chrome.storage.local.set({ [RAC_JOURNAL]: m });
-    if (e.etat === 'fait' || e.etat === 'essai') { try { noterJournal(String(uid), 'reponse', { auto: true, p: e.offre && e.offre.prixC ? e.offre.prixC / 100 : undefined, r: 'ia ' + (e.etat === 'essai' ? 'essai ' : '') + String(e.source || '') + ' ' + String(e.type || '') }); } catch (_) {} }
-    return true;
-  } catch (_) { return false; }
+    if (i < 0) { if (si) { refuse = true; return undefined; } l.push(e); }
+    else {
+      if (si && l[i].etat !== si) { refuse = true; return undefined; }
+      if (!si && e.nouveau) { refuse = true; return undefined; }
+      l[i] = Object.assign({}, l[i], e);
+    }
+    return Object.assign({}, d || {}, { v: 1, j: l.slice(-RAC_MAX) });
+  });
+  if (r === true && (e.etat === 'fait' || e.etat === 'essai')) { try { noterJournal(String(uid), 'reponse', { auto: true, p: e.offre && e.offre.prixC ? e.offre.prixC / 100 : undefined, r: 'ia ' + (e.etat === 'essai' ? 'essai ' : '') + String(e.source || '') + ' ' + String(e.type || '') }); } catch (_) {} }
+  return refuse ? false : r === true ? true : null;
 }
 async function raArreter(uid, raison) {
-  try { const m = (await chrome.storage.local.get(RAC_ETAT))[RAC_ETAT] || {}; m[String(uid)] = { arrete: Date.now(), raison: String(raison || '').slice(0, 60) }; await chrome.storage.local.set({ [RAC_ETAT]: m }); } catch (_) {}
+  await modifierLigneCas(RAC_ID(uid), (d) => Object.assign({}, d || {}, { v: 1, arret: { arrete: Date.now(), raison: String(raison || '').slice(0, 60) } })).catch(() => null);
   noterDiag('ra_arrete_' + String(raison || '').slice(0, 30));
   logActivity(`⛔ Réponses aux acheteurs arrêtées sur ce compte : ${raison === 'robot' ? 'Vinted demande une vérification' : raison === 'pause' ? 'Vinted a demandé de ralentir' : raison === 'compte-bloque' ? 'compte bloqué' : 'un frein de Vinted'}. Rallume-les dans VRM quand c'est réglé.`);
 }
-async function raArrete(uid) { try { const m = (await chrome.storage.local.get(RAC_ETAT))[RAC_ETAT] || {}; return m[String(uid)] || null; } catch (_) { return { arrete: Date.now(), raison: 'stockage' }; } }
-// L'IA DE CHROME dans l'extension : l'API, son état (jamais un téléchargement lancé seul : il faut SON geste), une session.
+async function raArrete(uid) { const l = await raLigne(uid); return l ? l.arret : { arrete: Date.now(), raison: 'lecture' }; }
+// LE VENDEUR N'EST PRÉVENU QUE QUAND ELLE BLOQUE (décision de Julien, 22 déc.) : question sans fait, lot, litige, refus de la
+// garde, dernier prix refusé… UNE notification par conversation (marquée en base AVANT : deux Chrome, une seule), avec le
+// résumé d'une ligne (`raResume`). Rend true si elle part.
+async function raPrevenir(uid, e, resume) {
+  const conv = String((e && e.conv) || '');
+  if (!/^[1-9]\d{0,19}$/.test(conv)) return false;
+  let deja = false;
+  const r = await modifierLigneCas(RAC_ID(uid), (d) => {
+    const prev = Object.assign({}, d && d.prev && typeof d.prev === 'object' ? d.prev : {});
+    if (prev[conv]) { deja = true; return undefined; }
+    prev[conv] = Date.now();
+    const cles = Object.keys(prev).sort((a, b) => prev[b] - prev[a]).slice(0, RAC_MAX);
+    return Object.assign({}, d || {}, { v: 1, prev: Object.fromEntries(cles.map((k) => [k, prev[k]])) });
+  });
+  if (deja || r !== true) return false;
+  try {
+    if (chrome.notifications && chrome.notifications.create) {
+      const l = langueFond();
+      let qui = ''; try { qui = String(await loginDe(String(uid), { attendreMs: 800 }) || ''); } catch (_) { qui = ''; }
+      chrome.notifications.create('vrm-ra-' + conv, { type: 'basic', iconUrl: 'icon-128.png', title: tFond('ra_titre', { qui: qui || 'Vinted' }, l), message: [String(resume || ''), tFond('toucher', null, l)].filter(Boolean).join(' ') }, () => { void chrome.runtime.lastError; });
+    }
+  } catch (_) {}
+  return true;
+}
+// Une conversation qui REVIENT au vendeur : notée « à toi » et, si c'est un blocage, signalée une fois.
+async function raAJulien(uid, e, ctxRes) {
+  const ok = await raNoter(uid, Object.assign({}, e, { geste: 'a_julien', etat: 'a_julien' }), e.etatAvant || null);
+  if (ok) await raPrevenir(uid, e, raResume(Object.assign({ raison: e.raison, manque: e.manque || '' }, ctxRes || {})));
+  return ok;
+}
+
+// ══ UN HISTORIQUE D'OFFRES PAR TRANSACTION, partagé par les TROIS moteurs (revue du 22 déc.) ══════════════════════════════
+// `palierContreOffre` (offres auto), l'agent VRM (`agDecisionOffre`) et les réponses (`raTick`) passent tous par
+// `contreOffreAuto` : c'est LÀ que l'offre est réservée dans l'historique (en base, sous condition) AVANT de partir. Règle :
+// jamais une offre plus haute (ni égale) qu'une offre déjà faite à CETTE transaction — par VRM (n'importe quel moteur, n'importe
+// quel Chrome) ou à la main (les offres officielles du vendeur lues dans le fil). Rien de parti ⇒ la réservation est rendue.
+const OFFRES_HIST_ID = (uid) => `vrm_offres_hist_${uid}`, OFFRES_HIST_MAX = 300;
+function offresVendeurDuFil(brut, opp) {
+  const o = Number(opp), out = [];
+  if (!(o > 0)) return out;
+  for (const m of (Array.isArray(brut) ? brut : [])) {
+    if (!m || (m.entity_type !== 'offer_message' && m.entity_type !== 'offer_request_message')) continue;
+    const e = m.entity || {};
+    if (e.user_id == null || Number(e.user_id) === o) continue;
+    const c = lrCentimes(e.price);
+    if (c > 0) out.push(c);
+  }
+  return out;
+}
+async function offresHistLire(uid) {
+  if (!/^\d{1,20}$/.test(String(uid || ''))) return null;
+  const rows = await sbGet(`app_data?id=eq.${OFFRES_HIST_ID(uid)}&select=tx:data->tx`);
+  if (!Array.isArray(rows)) return null;
+  return rows[0] && rows[0].tx && typeof rows[0].tx === 'object' ? rows[0].tx : {};
+}
+const offresFaitesC = (hist, tx) => { const h = hist && hist[String(tx)]; return Array.isArray(h && h.c) ? h.c.map((x) => Number(x && x.c)).filter((c) => Number.isInteger(c) && c > 0) : []; };
+const offresDejaC = (hist, tx, brut, opp) => offresFaitesC(hist, tx).concat(offresVendeurDuFil(brut, opp));
+// Réserver : true (réservée) · false (une offre aussi basse ou plus basse existe déjà : rien ne part) · null (pas su).
+async function offresHistPrendre(uid, tx, prixC, filC, par) {
+  if (!/^\d{1,20}$/.test(String(tx || '')) || !(Number.isInteger(prixC) && prixC > 0)) return null;
+  let plusBas = false;
+  const r = await modifierLigneCas(OFFRES_HIST_ID(uid), (d) => {
+    const T = Object.assign({}, d && d.tx && typeof d.tx === 'object' ? d.tx : {});
+    const h = T[String(tx)] && Array.isArray(T[String(tx)].c) ? T[String(tx)].c.slice() : [];
+    const tous = h.map((x) => Number(x && x.c)).filter((c) => c > 0).concat(Array.isArray(filC) ? filC : []);
+    if (tous.length && !(prixC < Math.min(...tous))) { plusBas = true; return undefined; }
+    h.push({ c: prixC, at: Date.now(), par: String(par || 'auto').slice(0, 12) });
+    T[String(tx)] = { c: h.slice(-12), at: Date.now() };
+    const cles = Object.keys(T).sort((a, b) => Number(T[b].at || 0) - Number(T[a].at || 0)).slice(0, OFFRES_HIST_MAX);
+    return Object.assign({}, d || {}, { v: 1, tx: Object.fromEntries(cles.map((k) => [k, T[k]])) });
+  });
+  return plusBas ? false : r === true ? true : null;
+}
+async function offresHistRendre(uid, tx, prixC) {
+  return (await modifierLigneCas(OFFRES_HIST_ID(uid), (d) => {
+    const T = Object.assign({}, d && d.tx && typeof d.tx === 'object' ? d.tx : {});
+    const h = T[String(tx)] && Array.isArray(T[String(tx)].c) ? T[String(tx)].c.slice() : [];
+    let i = -1; h.forEach((x, k) => { if (x && Number(x.c) === prixC) i = k; });
+    if (i < 0) return undefined;
+    h.splice(i, 1); T[String(tx)] = Object.assign({}, T[String(tx)], { c: h });
+    return Object.assign({}, d || {}, { v: 1, tx: T });
+  })) === true;
+}
+
+// L'IA DE CHROME dans l'extension. (revue du 22 déc.) Les MÊMES options que l'app (`expectedInputs`/`expectedOutputs` dans SA
+// langue). Le service worker n'expose pas toujours `LanguageModel` : repli sur un DOCUMENT HORS ÉCRAN de l'extension
+// (`chrome.offscreen`, ia-hors-ecran.html), qui a l'API d'une page. Jamais un téléchargement lancé ici : il faut SON geste
+// (le bouton « Télécharger l'IA » de VRM → Automatismes ; le modèle est celui du profil Chrome, partagé).
+const raOptionsLangue = (l) => { const x = RAC_LANGUES.includes(l) ? l : 'fr'; return { expectedInputs: [{ type: 'text', languages: [x] }], expectedOutputs: [{ type: 'text', languages: [x] }] }; };
 function raApiIA() {
   try {
     const g = typeof globalThis !== 'undefined' ? globalThis : self;
     if (g.LanguageModel && typeof g.LanguageModel.create === 'function') return g.LanguageModel;
-    if (g.ai && g.ai.languageModel && typeof g.ai.languageModel.create === 'function') return g.ai.languageModel;
   } catch (_) {}
   return null;
 }
-async function raEtatIA() {
-  const api = raApiIA();
-  if (!api) return 'absente';
+const raEtatDe = (a) => (a === 'available' ? 'disponible' : a === 'downloadable' ? 'telechargeable' : a === 'downloading' ? 'telechargement' : 'absente');
+let _raHorsEcran = null;
+async function raHorsEcran(msg) {
   try {
-    if (typeof api.availability === 'function') { const a = await api.availability(); return a === 'available' || a === 'readily' ? 'disponible' : a === 'downloadable' || a === 'after-download' ? 'telechargeable' : a === 'downloading' ? 'telechargement' : 'absente'; }
-    if (typeof api.capabilities === 'function') { const c = await api.capabilities(); return c && c.available === 'readily' ? 'disponible' : c && c.available === 'after-download' ? 'telechargeable' : 'absente'; }
-  } catch (_) {}
-  return 'absente';
-}
-// Un tour de l'IA, sortie contrainte par `schema` ; l'objet lu ou null (« pas su » ⇒ null, jamais une réponse inventée).
-async function raDemanderIA(systeme, texte, schema) {
-  if ((await raEtatIA()) !== 'disponible') return null;
-  const api = raApiIA();
-  let s = null;
-  try { s = await api.create({ initialPrompts: [{ role: 'system', content: systeme }] }); } catch (_) { return null; }
-  try {
-    const sortie = await s.prompt(String(texte || ''), schema ? { responseConstraint: schema } : {});
-    const t = String(sortie == null ? '' : sortie), a = t.indexOf('{'), b = t.lastIndexOf('}');
-    if (a < 0 || b <= a) return null;
-    const o = JSON.parse(t.slice(a, b + 1));
-    return o && typeof o === 'object' && !Array.isArray(o) ? o : null;
+    if (!(chrome.offscreen && typeof chrome.offscreen.createDocument === 'function')) return null;
+    if (!_raHorsEcran) {
+      _raHorsEcran = (async () => {
+        try { const a = chrome.runtime.getContexts ? await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] }) : []; if (a && a.length) return true; } catch (_) {}
+        try { await chrome.offscreen.createDocument({ url: 'ia-hors-ecran.html', reasons: ['WORKERS'], justification: 'Chrome built-in language model (Prompt API) for buyer replies' }); return true; }
+        catch (e) { return /single offscreen|already/i.test(String(e && e.message || '')); }
+      })().finally(() => { setTimeout(() => { _raHorsEcran = null; }, 30000); });
+    }
+    if (!(await _raHorsEcran)) return null;
+    return await new Promise((res) => { try { chrome.runtime.sendMessage(Object.assign({ cible: 'vrm-ia-hors-ecran' }, msg), (r) => { void chrome.runtime.lastError; res(r && typeof r === 'object' ? r : null); }); } catch (_) { res(null); } });
   } catch (_) { return null; }
+}
+async function raEtatIA(langue = 'fr') {
+  const api = raApiIA();
+  if (api) {
+    try { if (typeof api.availability === 'function') { let a = await api.availability(raOptionsLangue(langue)); if (a === 'unavailable') a = await api.availability(); return raEtatDe(a); } } catch (_) {}
+    return 'absente';
+  }
+  const r = await raHorsEcran({ quoi: 'etat', options: raOptionsLangue(langue) });
+  return r && typeof r.etat === 'string' ? raEtatDe(r.etat) : 'absente';
+}
+const raLireJson = (t) => { const x = String(t == null ? '' : t), a = x.indexOf('{'), b = x.lastIndexOf('}'); if (a < 0 || b <= a) return null; try { const o = JSON.parse(x.slice(a, b + 1)); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch (_) { return null; } };
+async function raTourChrome(systeme, texte, schema, langue) {
+  const api = raApiIA();
+  if (!api) { const r = await raHorsEcran({ quoi: 'demande', systeme, texte, schema, options: raOptionsLangue(langue) }); return r && r.ok ? raLireJson(r.sortie) : null; }
+  let s = null;
+  try { s = await api.create(Object.assign({ initialPrompts: [{ role: 'system', content: systeme }] }, raOptionsLangue(langue))); } catch (_) { try { s = await api.create({ initialPrompts: [{ role: 'system', content: systeme }] }); } catch (_e) { return null; } }
+  try { return raLireJson(await s.prompt(String(texte || ''), schema ? { responseConstraint: schema } : {})); }
+  catch (_) { return null; }
   finally { try { if (s && typeof s.destroy === 'function') s.destroy(); } catch (_) {} }
 }
-// Le TEXTE d'une décision : l'IA d'abord (filtrée) ; sans IA, le modèle varié SEULEMENT si la règle le permet (`sansIA`).
-// Rend { texte, source: 'ia' | 'modele' } ou { texte: null, raison }.
-async function raRediger({ plan, faits, messages, pseudo, R, deja, auto, contexteTexte }) {
-  const ia = await raDemanderIA(raConsigne(R.profil, plan.langue), raPrompt({ plan, faits, messages, pseudo, profil: R.profil, deja, contexteTexte }), RAC_SCHEMA_REPONSE);
+// L'IA EN LIGNE (src/iaEnLigne.js, api/ai.js?mode=en-ligne) : pour un abonné SANS Chrome prêt, ou quand Chrome tombe en panne.
+// Le jeton de SA session VRM ; la route garde tout (droits, quotas, bornes). Pas su ⇒ inactive (jamais un faux « oui »).
+const RA_EN_LIGNE = 'https://vrm.center/api/ai?mode=en-ligne';
+let _raEnLigne = { at: 0, actif: false };
+async function raAppelEnLigne(corps) {
+  try {
+    const s = await authToken(); if (!(s && s.access_token)) return null;
+    const r = await fetch(RA_EN_LIGNE, { method: 'POST', cache: 'no-store', headers: { Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(corps), signal: signalDelai(30000) });
+    const j = r ? await r.json().catch(() => null) : null;
+    return j && typeof j === 'object' ? j : null;
+  } catch (_) { return null; }
+}
+async function raEnLigneActive() {
+  if (Date.now() - _raEnLigne.at < 10 * 60000) return _raEnLigne.actif;
+  const j = await raAppelEnLigne({ action: 'etat' });
+  _raEnLigne = { at: Date.now(), actif: !!(j && j.ok === true && j.actif === true && j.branche === true) };
+  return _raEnLigne.actif;
+}
+async function raTourEnLigne(systeme, texte, schema, article) {
+  const g = new Uint8Array(12); try { crypto.getRandomValues(g); } catch (_) {}
+  const j = await raAppelEnLigne({ action: 'demande', sorte: 'reponse', article: String(article || 'reponse').replace(/[^\w.:-]/g, '_').slice(0, 120), generation: Array.from(g, (b) => b.toString(16).padStart(2, '0')).join(''), systeme, texte, images: [], schema: schema || null });
+  return j && j.ok === true && typeof j.texte === 'string' ? raLireJson(j.texte) : null;
+}
+// Un tour de l'IA, sortie contrainte par `schema` ; { objet, moteur } (« pas su » ⇒ objet null, jamais une réponse inventée).
+// LE MOTEUR, comme `choisirMoteur` (src/iaNavigateur.js) : Chrome PRÊT ⇒ Chrome ; sinon l'IA en ligne si l'abonné l'a ; sinon
+// les règles ; Chrome en panne pendant le tour ⇒ en ligne (s'il l'a).
+async function raDemanderIA(systeme, texte, schema, langue = 'fr', article = '') {
+  const etat = await raEtatIA(langue);
+  if (etat === 'disponible') { const o = await raTourChrome(systeme, texte, schema, langue); if (o) return o; }
+  if (await raEnLigneActive()) return await raTourEnLigne(systeme, texte, schema, article);
+  return null;
+}
+// Le TEXTE d'une décision : l'IA d'abord (filtrée, SES règles confirmées comme faits) ; sans IA, le modèle varié SEULEMENT si
+// la règle le permet (`sansIA`). Rend { texte, source: 'ia' | 'modele' } ou { texte: null, raison }.
+async function raRediger({ plan, faits, messages, pseudo, R, deja, auto, contexteTexte, regles, article }) {
+  const ia = await raDemanderIA(raConsigne(R.profil, plan.langue), raPrompt({ plan, faits, messages, pseudo, profil: R.profil, deja, contexteTexte }), RAC_SCHEMA_REPONSE, plan.langue, article);
   if (ia) {
     const t = raTexteIA(ia);
     if (!t) return { texte: null, raison: 'ia_forme' };
-    const f = raFiltre(t, { faits, plan, question: plan.question, pseudo });
+    const f = raFiltre(t, { faits, plan, question: plan.question, pseudo, regles });
     if (!f.ok) return { texte: null, raison: 'filtre_' + f.raison };
     if ((deja || []).some((x) => rrNormaliser(x) === rrNormaliser(t))) return { texte: null, raison: 'deja_envoye' };
     return { texte: t, source: 'ia' };
@@ -52825,9 +53005,18 @@ function raFaitsDe(it) {
     signaux: { favoris: Number(it.favourite_count != null ? it.favourite_count : it.favourites_count), vues: Number(it.view_count), jours: t > 0 ? (Date.now() - (t < 1e12 ? t * 1000 : t)) / 86400000 : NaN },
   };
 }
-// Les montants déjà proposés à CETTE personne pour CET article (journal : seulement ce qui est PARTI).
-const raDejaC = (journal, conv, item) => journal.filter((e) => e && e.sorte === 'nego' && e.etat === 'fait' && e.conv === conv && e.item === item && e.offre && Number(e.offre.prixC) > 0).map((e) => Number(e.offre.prixC));
-// UN passage sur le compte de l'onglet : décide (journal), puis fait AU PLUS UN geste dû.
+// (revue du 22 déc.) LE FIL AVANT LE GESTE : une capture PLUS RÉCENTE que la décision, sinon le fil relu depuis l'onglet vinted.fr
+// (`GET /api/v2/conversations/{id}`, la forme captée, dans le budget de lecture) ; ni l'un ni l'autre ⇒ null (rien ne part).
+async function raFilFrais(uid, acc, conv, apres) {
+  const f = await filVintedRange(String(uid), conv);
+  if (f && Date.parse(f.cap || '') > Number(apres)) return f;
+  const cl = await compterLecture(String(uid)); if (!cl || !cl.ok) return null;
+  const r = await vintedPage(acc, 'GET', `/api/v2/conversations/${conv}`, null, { timeoutMs: 12000 }).catch(() => null);
+  const c = r && r.ok && r.json && r.json.conversation;
+  if (!c || String(c.id) !== String(conv)) return null;
+  return filDeConversation(c, conv, new Date().toISOString());
+}
+// UN passage sur le compte de l'onglet : décide (journal, en base), puis fait AU PLUS UN geste dû.
 async function raTick(uid) {
   const verrou = await prendreVerrouStock(OFFRES_VERROU, OFFRES_VERROU_MS);
   if (!verrou) return 0;
@@ -52836,17 +53025,17 @@ async function raTick(uid) {
     if (!B || !B.repondreAcheteurs || B.repondreAcheteurs.actif !== true) return 0;      // éteint, ou « pas su » ⇒ rien
     const R = B.repondreAcheteurs;
     if (await precieuxBloque(uid, 'reponse')) return 0;                                    // « compte précieux » ⇒ jamais seul
-    const st = await raArrete(uid);
-    if (st && Number(st.arrete) > Number(R.allumeAt || 0)) return 0;                        // arrêté sur un frein, jusqu'à ce qu'il rallume
+    const ligne = await raLigne(uid);
+    if (!ligne) return 0;                                                                  // base illisible : jamais deux fois ⇒ rien
+    if (ligne.arret && Number(ligne.arret.arrete) > Number(R.allumeAt || 0)) return 0;      // arrêté sur un frein, jusqu'à ce qu'il rallume
     const accts = await getStoredAccounts({ ouNull: true });
     const acc = accts && accts.find((a) => String(a.vinted_user_id) === String(uid));
     if (!acc) return 0;
     const stop0 = await garde(uid, acc, { compter: false, sorte: 'message', rythme: true });
     if (stop0) { const f0 = freinArret(stop0); if (f0) await raArreter(uid, f0); return 0; }
     if (await lireFreinRepub(uid)) { await raArreter(uid, 'frein'); return 0; }
-    const journal = await raJournal(uid);
-    if (journal === null) return 0;                                                        // mémoire illisible : jamais deux fois ⇒ rien
-    const essai = R.essai !== false, maintenant = Date.now();
+    const journal = ligne.j;
+    const essai = R.essai === true, maintenant = Date.now();
     const connus = new Set(journal.map((e) => e && e.id));
     const repondues = new Set(journal.filter((e) => e && e.cle).map((e) => e.cle));
     const deja = journal.filter((e) => e && e.texte && (e.etat === 'fait' || e.etat === 'essai')).slice(-20).map((e) => e.texte);
@@ -52856,20 +53045,26 @@ async function raTick(uid) {
     const d = ids.length ? await donneesInfosPage(String(uid)).catch(() => null) : null;
     const etats = ids.length ? await etatsAnnonces(String(uid), maintenant).catch(() => null) : null;
     const reg = ids.length ? await offreAutoReglages().catch(() => null) : null;
-    // (22 déc.) LA MÉMOIRE DE CE VENDEUR (sa ligne, cloisonnée : celle d'un autre owner ⇒ vide) — lue une fois par passage.
+    const hist = ids.length ? await offresHistLire(uid) : {};
+    if (hist === null) return 0;                                                           // historique des offres illisible ⇒ rien
+    // LA MÉMOIRE DE CE VENDEUR (sa ligne, cloisonnée : celle d'un autre owner ⇒ vide) — lue une fois par passage.
     const moi = ids.length ? await utilisateurVrm().catch(() => '') : '';
     const memLu = moi ? await lireMain([IAM_CLE]).catch(() => null) : null;
     const mem = memLu && moi ? iamNormalise(memLu[IAM_CLE], moi, maintenant) : null;
-    const nouvelles = []; let traitees = 0;
+    const regles = mem ? iamReglesConfirmees(mem, moi, maintenant) : [];
+    const nouvelles = []; const aJulien = []; let traitees = 0;
     for (const conv of ids) {
       if (traitees >= RAC_CONVS_PAR_PASSAGE) break;
       const f = await filVintedRange(String(uid), conv);
       if (!f || !f.item) continue;
+      // Une OFFRE OFFICIELLE de l'acheteur en attente : c'est le moteur des offres (`autoAccepterOffres`, paliers) qui la tranche.
+      if (derniereOffreEnAttente(f.brut, f.opp, Date.parse(f.cap || '') || null)) continue;
       const it = d && d.parId ? d.parId[f.item] : null;
       const { faits, signaux } = raFaitsDe(it);
       const etatA = etats ? etats.de(f.item) : 'pas_su';
-      const ctx = { mode: 'auto', conv, messages: f.messages, faits, enLigne: etatA === 'en_vente', vendue: etatA === 'vendue', reglage: R, signaux, repondues,
-        plancherC: reg ? raPlancher(reg.mins[f.item], reg.achats[f.item], R.plancherPct) : null, dejaC: raDejaC(journal, conv, f.item) };
+      const dejaC = offresDejaC(hist, f.tx, f.brut, f.opp);
+      const ctx = { mode: 'auto', conv, messages: f.messages, faits, enLigne: etatA === 'en_vente', vendue: etatA === 'vendue', reglage: R, signaux, repondues, lot: f.lot === true,
+        plancherC: reg ? raPlancher(reg.mins[f.item], reg.achats[f.item]) : null, dejaC };
       // LE CONTEXTE (src/iaContexte.js) : les faits sûrs avec leur source ; un sujet demandé sans fait ⇒ « je vérifie », au vendeur.
       const annonceCx = { titre: faits.titre, description: faits.description, marque: faits.marque, taille: faits.taille, etat: faits.etat, prix: faits.prixC ? faits.prixC / 100 : null, photos: faits.photos };
       const cx0 = construireContexte({ annonce: annonceCx, plancherC: ctx.plancherC, messages: f.messages });
@@ -52877,72 +53072,84 @@ async function raTick(uid) {
       let plan = raDecider(ctx);
       if (plan.geste === 'rien' || !plan.cle || connus.has('r:' + plan.cle)) continue;
       traitees++;
-      // Un montant écrit : RETENU seulement lu IDENTIQUE par l'IA (sinon la règle propose le palier, jamais ce montant).
       if (plan.geste === 'negocier' && plan.montantLu) {
-        const lu = await raDemanderIA(raConsigne(R.profil, plan.langue), raPromptMontant(plan.question), RAC_SCHEMA_MONTANT);
+        const lu = await raDemanderIA(raConsigne(R.profil, plan.langue), raPromptMontant(plan.question), RAC_SCHEMA_MONTANT, plan.langue, conv);
         const iaC = raMontantIA(lu);
         if (iaC != null) plan = raDecider(Object.assign({}, ctx, { montantIaC: iaC }));
       }
-      const e = { id: 'r:' + plan.cle, at: maintenant, sorte: plan.geste === 'negocier' ? 'nego' : 'message', conv, cle: plan.cle, item: f.item, tx: f.tx, type: plan.type, raison: plan.raison, essai };
-      // « Je vérifie » : un modèle SÛR (aucun chiffre, aucun fait), une fois ; la conversation reste au vendeur (le sujet nommé).
+      const e = { id: 'r:' + plan.cle, at: maintenant, sorte: plan.geste === 'negocier' ? 'nego' : 'message', conv, cle: plan.cle, item: f.item, tx: f.tx, type: plan.type, raison: plan.raison, essai, langue: plan.langue };
+      const res = { offresC: dejaC, dernierC: dejaC.length ? Math.min(...dejaC) : null, langue: plan.langue };
       if (plan.geste === 'a_julien' && plan.verifier) {
         const tv = raModele({ type: 'verifier', profil: R.profil, langue: plan.langue, faits, pseudo: f.login, deja, question: plan.question });
-        if (!tv) { nouvelles.push(Object.assign(e, { geste: 'a_julien', etat: 'a_julien', manque: plan.manque })); continue; }
+        if (!tv) { aJulien.push([Object.assign(e, { manque: plan.manque }), res]); continue; }
+        // « Je vérifie » part (modèle SÛR, sans chiffre) ET le vendeur est prévenu (le sujet nommé) : c'est un blocage.
         nouvelles.push(Object.assign(e, { geste: 'verifier', manque: plan.manque, texte: tv, source: 'modele', etat: essai ? 'essai' : 'prevu', du: maintenant + delaiOffreMs() * (await facteurPrudence(uid)) }));
+        aJulien.push([null, Object.assign({ raison: 'info_absente', manque: plan.manque, conv }, res)]);
         deja.push(tv); continue;
       }
-      if (plan.geste === 'a_julien') { nouvelles.push(Object.assign(e, { geste: 'a_julien', etat: 'a_julien' })); continue; }
-      if (plan.geste === 'negocier' && !f.tx) { nouvelles.push(Object.assign(e, { geste: 'a_julien', etat: 'a_julien', raison: 'transaction_inconnue' })); continue; }
+      if (plan.geste === 'a_julien') { aJulien.push([e, res]); continue; }
+      if (plan.geste === 'negocier' && !f.tx) { aJulien.push([Object.assign(e, { raison: 'transaction_inconnue' }), res]); continue; }
       const cx = construireContexte({ annonce: annonceCx, plancherC: ctx.plancherC, messages: f.messages, memoire: mem ? iamPrompt(mem, { type: plan.type, langue: plan.langue, question: plan.question }, moi, maintenant) : '' });
-      const red = await raRediger({ plan, faits, messages: f.messages, pseudo: f.login, R, deja, auto: true, contexteTexte: cx.texte });
-      if (!red.texte) { nouvelles.push(Object.assign(e, { geste: 'a_julien', etat: 'a_julien', raison: red.raison })); continue; }
+      const red = await raRediger({ plan, faits, messages: f.messages, pseudo: f.login, R, deja, auto: true, contexteTexte: cx.texte, regles, article: f.item });
+      if (!red.texte) { aJulien.push([Object.assign(e, { raison: red.raison }), res]); continue; }
       nouvelles.push(Object.assign(e, { geste: plan.geste, texte: red.texte, source: red.source, offre: plan.action ? { geste: plan.action.geste, prixC: plan.action.prixC } : null,
         etat: essai ? 'essai' : 'prevu', du: maintenant + delaiOffreMs() * (await facteurPrudence(uid)) }));
       deja.push(red.texte);
     }
-    for (const e of nouvelles) if (!(await raNoter(uid, e))) return 0;                       // écrit AVANT tout geste
-    if (essai) return 0;                                                                    // ESSAI : rien ne part
+    // Écrit AVANT tout geste ; une décision déjà notée ailleurs (autre Chrome) n'est pas réécrite.
+    for (const e of nouvelles) { const ok = await raNoter(uid, Object.assign({ nouveau: true }, e)); if (ok === null) return 0; }
+    for (const [e, res] of aJulien) {
+      if (e) { const ok = await raNoter(uid, Object.assign({ nouveau: true }, e, { geste: 'a_julien', etat: 'a_julien' })); if (ok === true) await raPrevenir(uid, e, raResume(Object.assign({ raison: e.raison, manque: e.manque || '' }, res))); }
+      else await raPrevenir(uid, { conv: res.conv }, raResume(res));
+    }
+    if (essai) return 0;                                                                    // « Essayer sans envoyer » : rien ne part
     const tous = (await raJournal(uid)) || [];
     const du = tous.find((e) => e && e.etat === 'prevu' && !e.essai && Number(e.du) <= Date.now());
     if (!du) return 0;
     await prolongerVerrouStock(OFFRES_VERROU, verrou, OFFRES_VERROU_MS);
+    const plusTard = async (fin) => { const n = Number(du.essais || 0) + 1; if (n >= RAC_ESSAIS_MAX) await raAJulien(uid, Object.assign({}, du, { raison: fin, etatAvant: 'prevu' }), { langue: du.langue }); else await raNoter(uid, { id: du.id, etat: 'prevu', essais: n, du: Date.now() + 5 * 60000 }, 'prevu'); return 0; };
     const stop = await garde(uid, acc, { compter: false, sorte: du.sorte === 'nego' ? 'offre' : 'message', rythme: true });
-    if (stop) { const f1 = freinArret(stop); if (f1) await raArreter(uid, f1); return 0; }
+    if (stop) { const f1 = freinArret(stop); if (f1) { await raArreter(uid, f1); return 0; } return plusTard('garde'); }
     { const sc = await secuGeste('vinted', uid, du.sorte === 'nego' ? 'offre' : 'message', 'auto'); if (sc) { const f3 = freinArret(sc) || (sc.secu === 'robot' ? 'robot' : ''); if (f3) await raArreter(uid, f3); return 0; } }
-    // Le fil RELU : la même question en attente, le dernier message toujours le sien.
-    const f = await filVintedRange(String(uid), du.conv);
-    const q = f ? rrQuestionEnAttente(f.messages) : '';
-    const der = f && f.messages.length ? f.messages[f.messages.length - 1] : null;
-    if (!f || !der || der.deMoi !== false || du.cle !== String(du.conv) + ':' + agEmpreinte(q)) { await raNoter(uid, { id: du.id, etat: 'saute', fin: 'fil_change' }); return 0; }
-    if (!(await raNoter(uid, { id: du.id, etat: 'envol', envolAt: Date.now() }))) return 0;   // en vol AVANT : jamais rejoué
+    // Le fil RELU, PLUS RÉCENT que la décision : la même question en attente, le dernier message toujours celui de l'acheteur
+    // (s'il a répondu entre-temps, rien ne part), aucune offre officielle de l'acheteur arrivée depuis.
+    const f = await raFilFrais(uid, acc, du.conv, Number(du.at) || 0);
+    if (!f) return plusTard('fil_pas_relu');
+    const q = rrQuestionEnAttente(f.messages);
+    const der = f.messages.length ? f.messages[f.messages.length - 1] : null;
+    if (!der || der.deMoi !== false || du.cle !== String(du.conv) + ':' + agEmpreinte(q) || derniereOffreEnAttente(f.brut, f.opp, Date.now())) { await raNoter(uid, { id: du.id, etat: 'saute', fin: 'fil_change' }, 'prevu'); return 0; }
+    if ((await raNoter(uid, { id: du.id, etat: 'envol', envolAt: Date.now() }, 'prevu')) !== true) return 0;   // en vol AVANT : un seul Chrome, jamais rejoué
     let r = null;
     if (du.sorte === 'nego') {
-      // LE PLANCHER, relu AU GESTE : jamais une offre dessous, quoi qu'il soit arrivé depuis la décision.
+      // LE PLANCHER, relu AU GESTE (celui de la garde) : jamais une offre dessous, quoi qu'il soit arrivé depuis la décision.
       const reg2 = await offreAutoReglages().catch(() => null);
-      const pl = reg2 ? raPlancher(reg2.mins[du.item], reg2.achats[du.item], R.plancherPct) : null;
-      if (!du.offre || !(pl > 0) || !(Number(du.offre.prixC) >= pl)) { await raNoter(uid, { id: du.id, geste: 'a_julien', etat: 'a_julien', fin: 'plancher_au_geste' }); return 0; }
-      r = await contreOffreAuto({ uid, acc, o: { conv: du.conv, tx: du.tx, item: du.item }, prix: Number(du.offre.prixC) / 100, messages: [du.texte] });
+      const pl = reg2 ? raPlancher(reg2.mins[du.item], reg2.achats[du.item]) : null;
+      if (!du.offre || !(pl > 0) || !(Number(du.offre.prixC) >= pl)) { await raAJulien(uid, Object.assign({}, du, { raison: 'plancher_au_geste', etatAvant: 'envol' }), { langue: du.langue }); return 0; }
+      r = await contreOffreAuto({ uid, acc, o: { conv: du.conv, tx: du.tx, item: du.item, par: 'ia' }, prix: Number(du.offre.prixC) / 100, messages: [du.texte] });
+      // Refusée par la GARDE (prix, offre déjà plus basse) : au PREMIER refus, la conversation est à lui — jamais un nouvel essai.
+      if (r && r.code === 'garde-prix') { await raAJulien(uid, Object.assign({}, du, { raison: 'garde', etatAvant: 'envol' }), { langue: du.langue, offresC: r.dejaC || [] }); return 0; }
     } else {
       const c2 = await compterAction(String(uid), ACTIONS_MAX_HEURE - RESERVE_GESTES);
-      if (!c2.ok) { await raNoter(uid, { id: du.id, etat: 'prevu', du: Date.now() + 15 * 60000 }); return 0; }
+      if (!c2.ok) { await raNoter(uid, { id: du.id, etat: 'prevu', du: Date.now() + 15 * 60000 }, 'envol'); return 0; }
       r = await interfaceVinted(acc, 'message', { conv: du.conv, texte: du.texte });
     }
     if (r && (r.rienParti || r.sansPage || refusDeGardeOffre(r))) {
-      await raNoter(uid, { id: du.id, etat: 'prevu', du: Date.now() + Math.max(Number(r.attendreMs) || 0, 5 * 60000) });
       { const f2 = freinArret(r); if (f2) await raArreter(uid, f2); }
+      const n = Number(du.essais || 0) + 1;
+      if (n >= RAC_ESSAIS_MAX) await raAJulien(uid, Object.assign({}, du, { raison: 'rien_parti', etatAvant: 'envol' }), { langue: du.langue });
+      else await raNoter(uid, { id: du.id, etat: 'prevu', essais: n, du: Date.now() + Math.max(Number(r.attendreMs) || 0, 5 * 60000) }, 'envol');
       return 0;
     }
     const eg = r && r.ok === true && !r.data ? 'confirme' : etatGesteVinted(r);
     const etat = eg === 'confirme' ? 'fait' : eg === 'incertain' || (r && r.incertain) ? 'incertain' : 'refuse';
-    await raNoter(uid, { id: du.id, etat, finAt: Date.now() });
+    await raNoter(uid, { id: du.id, etat, finAt: Date.now() }, 'envol');
     { const f2 = freinArret(r); if (f2) await raArreter(uid, f2); }
     logActivity(`🤖 Réponse à un acheteur${du.offre ? ` (offre ${rrEuros(du.offre.prixC / 100)})` : ''} — ${etat === 'fait' ? 'envoyée' : etat === 'incertain' ? 'pas confirmée' : 'refusée'}.`);
     return etat === 'fait' ? 1 : 0;
   } catch (_) { return 0; }
   finally { await lacherVerrouStock(OFFRES_VERROU, verrou); }
 }
-// Le MESSAGE après une acceptation automatique (`autoAccepterOffres`), quand il n'a pas écrit le sien : un remerciement
-// dans le ton de SON profil, varié (l'IA, filtrée ; sinon un modèle). L'automatisme éteint ⇒ null (le texte d'avant).
+
 async function raMessageMerci(uid, o) {
   try {
     const B = await bleamCompte(uid).catch(() => null);
@@ -52957,22 +53164,24 @@ async function raMessageMerci(uid, o) {
 }
 // La RELANCE d'une offre acceptée pas payée (règle « offre » des relances, son rythme et ses gardes inchangés) : quand
 // l'automatisme est allumé, le texte est écrit par l'IA (article, personne, profil, langue), filtré ; sinon (ou refusé) null
-// ⇒ le texte de SES modèles (`rlTexte`). Jamais un délai d'envoi promis.
+// ⇒ le texte de SES modèles (`rlTexte`). Jamais un délai d'envoi promis. (revue du 22 déc.) SEULEMENT pour une offre VRAIMENT
+// acceptée (`sorteOffre === 'acceptee'`, lue par `rlEtatOffre`) : une offre seulement FAITE par le vendeur n'est pas « acceptée »
+// — ses modèles, qui disent ce qui est.
 async function raTexteRelance(uid, ligne, langue) {
   try {
     const B = await bleamCompte(uid).catch(() => null);
     const R = B && B.repondreAcheteurs;
-    if (!R || R.actif !== true || !ligne || ligne.motif !== 'offre') return null;
+    if (!R || R.actif !== true || !ligne || ligne.motif !== 'offre' || ligne.sorteOffre !== 'acceptee') return null;
     const plan = { type: 'relance', langue: RAC_LANGUES.includes(langue) ? langue : 'fr', montantC: Number(ligne.offrePrix) > 0 ? Math.round(Number(ligne.offrePrix) * 100) : null, question: '' };
     const faits = raFaits({ titre: ligne.titre });
-    const ia = await raDemanderIA(raConsigne(R.profil, plan.langue), raPrompt({ plan, faits, messages: [], pseudo: ligne.pseudo, profil: R.profil }), RAC_SCHEMA_REPONSE);
+    const ia = await raDemanderIA(raConsigne(R.profil, plan.langue), raPrompt({ plan, faits, messages: [], pseudo: ligne.pseudo, profil: R.profil }), RAC_SCHEMA_REPONSE, plan.langue, String(ligne.item || ligne.tx || 'relance'));
     const t = raTexteIA(ia);
     if (!t || !raFiltre(t, { faits, plan, pseudo: ligne.pseudo }).ok) return null;
     return t;
   } catch (_) { return null; }
 }
 // LE PANNEAU ET L'APP (lecture) : réglage, état de l'IA, arrêt, journal (les 40 dernières décisions) ; `annuler` : une décision
-// PRÉVUE ne part plus (« annulée ») ; `telecharger` : le modèle de Chrome, sur SON geste (le panneau est une page de l'extension).
+// PRÉVUE ne part plus (« annulée »). Le téléchargement du modèle n'est pas ici : il se fait dans VRM (Automatismes), sur SON geste.
 async function raCarte(msg, sender) {
   const o = await compteVintedDeLOnglet(sender);
   const quoi = String((msg && msg.quoi) || 'lire');
@@ -52983,7 +53192,8 @@ async function raCarte(msg, sender) {
   if (quoi === 'annuler') {
     const id = String((msg && msg.id) || ''); const e = j.find((x) => x && x.id === id && x.etat === 'prevu');
     if (!e) return { ok: false, code: 'plus', raison: 'Cette réponse n’est plus prévue.' };
-    await raNoter(o.uid, { id, etat: 'annule', finAt: Date.now() }); return { ok: true };
+    const ok = await raNoter(o.uid, { id, etat: 'annule', finAt: Date.now() }, 'prevu');
+    return ok === true ? { ok: true } : { ok: false, code: 'plus', raison: 'Cette réponse n’est plus prévue.' };
   }
   const B = await bleamCompte(o.uid).catch(() => null);
   if (!B) return { ok: false, code: 'lecture', raison: 'Les réglages n’ont pas pu être relus.' };
