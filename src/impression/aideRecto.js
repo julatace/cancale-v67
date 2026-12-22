@@ -34,3 +34,5 @@ export const fermerAideRecto = (continuer) => {
   if (continuer && v && typeof v.suite === 'function') { try { v.suite(); } catch (_) {} }
 };
 export const aideRectoOuverte = () => !!ouverte;
+// La suite en attente (pour la lancer APRÈS que la carte a quitté l'écran : AideRecto.jsx, flushSync).
+export const suiteAideRecto = () => (ouverte && typeof ouverte.suite === 'function' ? ouverte.suite : null);

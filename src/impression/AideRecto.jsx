@@ -5,10 +5,10 @@
 //  verso » se décoche. Aucune question oui/non : un seul bouton continue (« Imprimer », ou « Compris »).
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
-import { ecouterAideRecto, fermerAideRecto } from './aideRecto.js';
+import { ecouterAideRecto, fermerAideRecto, suiteAideRecto } from './aideRecto.js';
 import { Z_AIDE_RECTO } from './couches.js';
 
 const surIPhone = () => { try { return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); } catch (_) { return false; } };
@@ -22,13 +22,16 @@ export default function AideRecto() {
   React.useEffect(() => {
     if (!v) return undefined;
     try { avant.current = document.activeElement; bouton.current && bouton.current.focus({ preventScroll: true }); } catch (_) {}
-    const k = (e) => { if (e.key !== 'Escape') return; e.preventDefault(); e.stopImmediatePropagation(); fermerAideRecto(!v.revoir); };
+    const k = (e) => { if (e.key !== 'Escape') return; e.preventDefault(); e.stopImmediatePropagation(); continuerRef.current(); };
     window.addEventListener('keydown', k, true);
     return () => { window.removeEventListener('keydown', k, true); try { const o = avant.current; if (o && o.isConnected && o.focus) o.focus({ preventScroll: true }); } catch (_) {} };
   }, [v]);
+  // La carte QUITTE l'écran (flushSync) avant que l'impression ou le partage parte, dans le même geste : la fenêtre
+  // d'impression ne s'ouvre jamais avec la carte encore dessous.
+  const continuer = () => { if (!v) return; const suite = v.revoir ? null : suiteAideRecto(); flushSync(() => fermerAideRecto(false)); if (suite) { try { suite(); } catch (_) {} } };
+  const continuerRef = React.useRef(continuer); continuerRef.current = continuer;
   if (!v || typeof document === 'undefined') return null;
   const ios = surIPhone();
-  const continuer = () => fermerAideRecto(!v.revoir);
   return createPortal(
     <div className="vrm-recto-voile" data-aide-recto={v.revoir ? 'revoir' : 'impression'} onClick={continuer} style={{ zIndex: Z_AIDE_RECTO }}>
       <div className="vrm-recto-carte" role="dialog" aria-modal="true" aria-labelledby="vrm-recto-titre" onClick={(e) => e.stopPropagation()}>
