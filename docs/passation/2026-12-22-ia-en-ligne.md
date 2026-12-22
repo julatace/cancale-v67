@@ -105,5 +105,12 @@ Par mois : Tout VRM au maximum ≈ 25 × 0,006 + 500 × 0,00075 ≈ **0,53 €**
 
 ## Ce qui reste à faire (hors de cette branche)
 
+- ⚠️ **L'extension** (prochain train d'extension, avec SA version et SON zip — pas fait ici pour ne pas croiser le train en
+  cours) : traiter `illimite` comme `pro` dans `vinted-sync-extension/background.js` — `OFFRE_PLANS` (l. ~46794),
+  `kopsDansOffre` (`plan === 'pro'`, deux copies), `offreDeReponse` (`filigrane` / `numerosVrm` : `plan === 'pro'`). Sans ça,
+  un abonné Illimité verrait dans le PANNEAU de l'extension l'offre « pas sue » et Kops caché (l'app et le serveur, eux, le
+  traitent déjà comme Tout VRM : `droitsDuPlan('illimite')`, `plateformeDansOffre`). Aucun abonné Illimité ne peut exister
+  avant que Julien crée le prix Stripe : faire ce lot AVANT.
+
 - Brancher les trois modules ci-dessus sur `apiEnLigne` (leurs branches).
 - Le budget « 20 € » d'Illimité est un garde-fou : s'il est souvent atteint, monter le prix ou baisser le plafond caché.
