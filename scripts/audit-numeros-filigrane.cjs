@@ -576,6 +576,14 @@ const r2 = (x) => Math.round(x * 100) / 100;
     dit(n !== '231' && n !== '232' && !(r.propositions || []).some((p) => p && (p.numero === '231' || p.numero === '232')), 'B13 · … ni 231 ni 232 posé ou proposé sur la nouvelle annonce', JSON.stringify({ f: r.fiches[9261], p: r.propositions }));
   }
 
+  { // B14 · L'IDENTIFIANT DE MARQUE SUIT L'ARTICLE (`marqueDeLaSource`) : republier une annonce qui porte déjà « k500671 » reprend
+    // CET identifiant (jamais une seconde marque par-dessus) ; porté par deux suivis ouverts ⇒ rien de deviné (null).
+    const seul = RM.marqueDeLaSource({ codeSource: 'k500671', suivis: {}, fiches: {}, ancienId: '8271' });
+    const clos = RM.marqueDeLaSource({ codeSource: 'k500671', suivis: { 8270: suivi('240', 500671, { nouvelId: '8271' }) }, fiches: {}, ancienId: '8271' });
+    const deux = RM.marqueDeLaSource({ codeSource: 'k500671', suivis: { 8272: suivi('241', 500671), 8273: suivi('242', 500671) }, fiches: {}, ancienId: '8271' });
+    dit(seul === 500671 && clos === 500671 && deux === null, 'B14 · l’identifiant lu sur l’annonce de départ est repris (seul, ou après un suivi clos) ; disputé par deux suivis ouverts ⇒ null', JSON.stringify({ seul, clos, deux }));
+  }
+
   // ── S · LA NOUVELLE ANNONCE LUE SANS QU'IL NAVIGUE (20 déc., ext. 5.735 `marquesrelevees`) ─────────────────────
   // Julien : « ça n'a pas enregistré le filigrane », « il n'y a pas eu le processus d'ajout de numéro », « ça m'a pas dit de la
   // supprimer » — la lecture n'avait lieu que s'il restait 2 min sans rien faire sur un onglet vinted.fr de CE compte.
