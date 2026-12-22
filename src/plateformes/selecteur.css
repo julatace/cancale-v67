@@ -1,0 +1,140 @@
+/* ── LE SÉLECTEUR DE PLATEFORME, LES SITES D'UN ARTICLE, LA SCÈNE DE LA 1re FOIS (22 déc. 2026) ───────────────────────────────
+   src/plateformes/SelecteurPlateformes.jsx · SitesArticle.jsx · AnimationSites.jsx. Fichier neuf : aucun composant existant ne
+   portait ces formes (la rangée de puces `n-fsc` reste pour les écrans qui ne sont pas encore passés au sélecteur).
+   Les formes de §7 : la TOUCHE (`.sb-touche`) au rayon des cartes, la surface des cartes, un filet ; CHOISIE = enfoncée (surface
+   un cran plus marquée, encre en gras) + DIODE (un trait court à l'accent) — jamais un aplat, jamais un violet, jamais un rouge.
+   Cibles ≥ 44 px. Jetons `--n-*` (src/natif/jetons.css) uniquement. */
+html body .vps {
+  --vps-fond: var(--n-carte);
+  --vps-filet: var(--n-trait, var(--n-bord));
+  --vps-choisi: color-mix(in oklab, var(--n-carte), var(--n-encre) 9%);
+  --vps-diode: var(--n-accent, var(--n-encre));
+  display: grid; gap: 8px; padding: 4px 16px 8px; min-width: 0;
+}
+/* La rangée des tuiles : défile de côté si elle déborde, jamais une tuile coupée net (le fondu à droite le dit). */
+html body .vps .vps-tuiles {
+  display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity; padding: 2px 2px 4px; margin: 0 -2px;
+}
+html body .vps .vps-tuiles::-webkit-scrollbar { display: none; }
+html body .vps .vps-tuile {
+  position: relative; flex: 0 0 auto; scroll-snap-align: start;
+  display: grid; grid-template-rows: 22px auto auto; justify-items: start; align-content: center; row-gap: 2px;
+  min-width: 84px; min-height: 72px; height: auto; padding: 9px 12px 10px; margin: 0;
+  border: 0; border-radius: var(--n-r-carte, 12px); background: var(--vps-fond);
+  box-shadow: inset 0 0 0 1px var(--vps-filet); color: var(--n-encre-2);
+  font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--n-duree-appui, 90ms) ease, box-shadow var(--n-duree-appui, 90ms) ease, transform var(--n-duree-appui, 90ms) ease;
+}
+html body .vps .vps-tuile:active { transform: scale(.97); }
+html body .vps .vps-tuile:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+html body .vps .vps-tuile-logo { display: flex; align-items: center; height: 22px; color: var(--n-encre); }
+html body .vps .vps-tuile-n { font-size: 20px; line-height: 24px; font-weight: 700; color: var(--n-encre); font-variant-numeric: tabular-nums; letter-spacing: -.01em; min-height: 24px; }
+html body .vps .vps-tuile-mot { font-size: 13px; line-height: 24px; font-weight: 600; letter-spacing: 0; }
+html body .vps .vps-tuile-nom { font-size: 12px; line-height: 15px; color: var(--n-encre-3); white-space: nowrap; }
+/* Le logo d'eBay est déjà le mot « ebay » : son nom ne se redit pas sous le chiffre (il reste dans aria-label). */
+html body .vps .vps-tuile[data-vps-site="ebay"] .vps-tuile-nom { visibility: hidden; }
+/* CHOISIE : enfoncée + diode. */
+html body .vps .vps-tuile.is-actif {
+  background: var(--vps-choisi);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--n-encre) 55%, transparent), inset 0 2px 3px color-mix(in oklab, var(--n-encre) 10%, transparent);
+}
+html body .vps .vps-tuile.is-actif .vps-tuile-nom { color: var(--n-encre); font-weight: 600; }
+html body .vps .vps-diode { position: absolute; left: 12px; right: 12px; bottom: 5px; height: 3px; border-radius: 3px; background: var(--vps-diode); opacity: 0; transform: scaleX(.4); transition: opacity .18s ease, transform .22s cubic-bezier(.2,.8,.2,1); }
+html body .vps .vps-tuile.is-actif .vps-diode { opacity: 1; transform: none; }
+/* « Connecter » : un geste (contour en pointillé discret, encre) ; « Bientôt » : pas un geste (pâle, aucun curseur). */
+html body .vps .vps-tuile.is-connecter { box-shadow: inset 0 0 0 1px var(--vps-filet); background: transparent; border: 1px dashed color-mix(in oklab, var(--n-encre) 30%, transparent); }
+html body .vps .vps-tuile.is-connecter .vps-tuile-mot { color: var(--n-encre); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+html body .vps .vps-tuile.is-bientot { cursor: default; opacity: .62; background: transparent; }
+html body .vps .vps-tuile.is-bientot:active { transform: none; }
+html body .vps .vps-tuile.is-bientot .vps-tuile-mot { color: var(--n-encre-3); }
+/* La pile de « Tout » : les marques serrées, chacune dans une pastille de la surface. */
+html body .vps .vps-pile { display: inline-flex; align-items: center; }
+html body .vps .vps-pile-un { display: inline-flex; align-items: center; justify-content: center; height: 22px; padding: 0 3px; border-radius: 7px; background: var(--n-carte); box-shadow: 0 0 0 1.5px var(--n-carte), inset 0 0 0 1px var(--vps-filet); margin-left: -6px; }
+html body .vps .vps-pile-un:first-child { margin-left: 0; }
+html body .vps .vps-os { display: inline-block; width: 28px; height: 14px; border-radius: 4px; background: var(--n-squelette, color-mix(in oklab, var(--n-encre) 8%, transparent)); vertical-align: middle; }
+
+/* La ligne sous les tuiles : le résumé (se touche pour tout remettre), « Filtres ». Hauteur fixe : rien ne bouge. */
+html body .vps .vps-ligne { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+html body .vps .vps-resume {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0; flex: 1 1 auto; padding: 0 2px; margin: 0;
+  background: none; border: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--n-encre); text-align: left; cursor: pointer;
+}
+html body .vps .vps-resume-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .vps .vps-resume-x { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: 14px; line-height: 1; background: color-mix(in oklab, var(--n-encre) 10%, transparent); color: var(--n-encre-2); }
+html body .vps .vps-resume-vide { flex: 1 1 auto; }
+html body .vps .vps-filtres {
+  flex: none; display: flex; align-items: center; gap: 6px; height: 44px; min-height: 44px; padding: 0 14px; margin: 0;
+  border: 0; border-radius: var(--n-r-carte, 12px); background: var(--vps-fond); box-shadow: inset 0 0 0 1px var(--vps-filet);
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--n-encre-2); cursor: pointer;
+}
+html body .vps .vps-filtres[aria-pressed="true"] { background: var(--vps-choisi); color: var(--n-encre); }
+html body .vps .vps-filtres-n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--n-plein, var(--n-encre)); color: var(--n-inverse, #fff); font-size: 11px; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* « OÙ SONT MES ARTICLES » : des cases qui se touchent, les logos de la combinaison, le libellé, le nombre. */
+html body .vps .vps-ou { display: grid; gap: 6px; min-width: 0; }
+html body .vps .vps-ou-titre { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--n-encre-3); }
+html body .vps .vps-ou-passu { font-size: 13px; color: var(--n-encre-3); }
+html body .vps .vps-ou-cases { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 1px 1px 3px; margin: 0 -1px; }
+html body .vps .vps-ou-cases::-webkit-scrollbar { display: none; }
+html body .vps .vps-ou-case {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 8px; min-height: 44px; height: 44px; padding: 0 12px; margin: 0;
+  border: 0; border-radius: var(--n-r-carte, 12px); background: var(--vps-fond); box-shadow: inset 0 0 0 1px var(--vps-filet);
+  font: inherit; font-size: 13px; color: var(--n-encre-2); cursor: pointer; white-space: nowrap;
+}
+html body .vps .vps-ou-case.is-actif { background: var(--vps-choisi); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--n-encre) 55%, transparent); color: var(--n-encre); font-weight: 600; }
+html body .vps .vps-ou-case:disabled { opacity: .5; cursor: default; }
+html body .vps .vps-ou-logos { display: inline-flex; align-items: center; gap: 2px; color: var(--n-encre); }
+html body .vps .vps-ou-n { font-weight: 700; color: var(--n-encre); font-variant-numeric: tabular-nums; }
+html body .vps .vps-pourquoi { margin: 0; }
+
+/* À l'ordinateur : des tuiles plus larges, sur une ligne avec la répartition à côté quand elle tient. */
+@media (min-width: 900px) {
+  html body .vps { padding: 4px 0 8px; }
+  html body .vps .vps-tuile { min-width: 112px; min-height: 64px; grid-template-rows: 22px auto; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; padding: 10px 14px 12px; }
+  html body .vps .vps-tuile-logo { grid-row: 1 / span 2; }
+  html body .vps .vps-tuile-n { grid-column: 2; }
+  html body .vps .vps-tuile-nom { grid-column: 2; grid-row: 2; }
+  html body .vps .vps-tuile[data-vps-site="ebay"] .vps-tuile-nom { display: none; }
+}
+
+/* ── LES SITES D'UN ARTICLE (une pastille-logo par site) ── */
+html body .vps-sa { display: inline-flex; align-items: center; gap: 4px; flex-wrap: nowrap; min-width: 0; vertical-align: middle; }
+html body .vps-sa-un {
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 6px; border-radius: 7px;
+  background: color-mix(in oklab, var(--n-carte), var(--n-encre) 5%); box-shadow: inset 0 0 0 1px var(--n-trait, var(--n-bord)); color: var(--n-encre);
+}
+html body .vps-sa-un[data-vps-sa-etat="vendue"] { background: var(--n-vert-fond); box-shadow: inset 0 0 0 1px var(--n-vert-bord); color: var(--n-vert); }
+html body .vps-sa-un[data-vps-sa-etat="retiree"] { opacity: .55; }
+html body .vps-sa-un[data-vps-sa-etat="retiree"] .vrm-marque-site { filter: grayscale(1); }
+html body .vps-sa-un[data-vps-sa-etat="aretirer"] { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--n-encre) 45%, transparent); }
+html body .vps-sa-un[data-vps-sa-etat="aconfirmer"] { opacity: .7; }
+html body .vps-sa-mot { font-size: 11px; line-height: 1; font-weight: 600; white-space: nowrap; }
+html body .vps-sa-relier { font: inherit; font-size: 11px; font-weight: 600; height: 22px; padding: 0 7px; border-radius: 7px; border: 1px dashed color-mix(in oklab, var(--n-encre) 35%, transparent); background: transparent; color: var(--n-encre-2); white-space: nowrap; }
+html body button.vps-sa-relier, html body button.vps-sa-plus { min-height: 44px; min-width: 44px; background-clip: content-box; cursor: pointer; }
+html body button.vps-sa-relier { height: 44px; padding: 11px 7px; border: 0; background-image: none; position: relative; }
+html body button.vps-sa-relier::before { content: ""; position: absolute; inset: 11px 0; border: 1px dashed color-mix(in oklab, var(--n-encre) 35%, transparent); border-radius: 7px; pointer-events: none; }
+html body .vps-sa-plus { width: 44px; height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 18px; font-weight: 600; color: var(--n-encre-2); }
+html body .vps-sa.is-compact .vps-sa-un { height: 20px; padding: 0 5px; border-radius: 6px; }
+
+/* ── LA SCÈNE DE LA 1re FOIS (≤ 3 s, une fois ; mouvement réduit : jamais jouée) ── */
+html body .vps-anim { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--n-r-carte, 12px); background: var(--n-carte); box-shadow: inset 0 0 0 1px var(--n-trait, var(--n-bord));
+  overflow: hidden; max-height: 140px; transition: max-height .5s ease, opacity .4s ease, padding .5s ease; }
+html body .vps-anim.is-fini { max-height: 0; opacity: 0; padding-top: 0; padding-bottom: 0; }
+html body .vps-anim-scene { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+html body .vps-anim-site { position: relative; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 10px; border-radius: 10px; background: color-mix(in oklab, var(--n-carte), var(--n-encre) 5%); color: var(--n-encre); }
+html body .vps-anim-article { width: 26px; height: 26px; border-radius: 7px; background: linear-gradient(135deg, color-mix(in oklab, var(--n-encre) 30%, transparent), color-mix(in oklab, var(--n-encre) 12%, transparent)); opacity: 0; transform: translateY(6px) scale(.9); animation: vps-anim-arrive .45s cubic-bezier(.2,.8,.2,1) .15s forwards; }
+html body .vps-anim-b .vps-anim-article { animation-delay: .35s; }
+html body .vps-anim-badge { margin-left: auto; font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 6px; opacity: 0; transform: scale(.8); }
+html body .vps-anim-badge.is-vendu { background: var(--n-vert-fond); color: var(--n-vert); animation: vps-anim-badge .3s ease 1.2s forwards; }
+html body .vps-anim-badge.is-retire { background: color-mix(in oklab, var(--n-encre) 10%, transparent); color: var(--n-encre-2); animation: vps-anim-badge .3s ease 2.1s forwards; }
+html body .vps-anim-b { animation: vps-anim-eteint .5s ease 2.1s forwards; }
+html body .vps-anim-texte { margin: 0; font-size: 13px; line-height: 18px; color: var(--n-encre-2); }
+@keyframes vps-anim-arrive { to { opacity: 1; transform: none; } }
+@keyframes vps-anim-badge { to { opacity: 1; transform: none; } }
+@keyframes vps-anim-eteint { to { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) {
+  html body .vps-anim, html body .vps-anim * { animation: none !important; transition: none !important; }
+  html body .vps .vps-tuile, html body .vps .vps-diode { transition: none; }
+  html body .vps .vps-tuile:active { transform: none; }
+}

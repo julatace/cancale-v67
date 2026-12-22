@@ -9,6 +9,7 @@
 //  SES règles (`numeroLbcIdentite`, `numEbayLu`, `numVcAnnonce`, `etatAnnonceLeboncoin`,
 //  `etatAnnonceVcBrut`, <enligne-regle>) et les passe en fonctions. Module PUR.
 // ══════════════════════════════════════════════════════════════════════════
+import { observateursAnnonce } from '../ebay/espace.js';
 const arr = (a) => (Array.isArray(a) ? a : []);
 const str = (v) => (v == null ? '' : String(v).trim());
 const nb = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
@@ -135,7 +136,10 @@ export function annoncesEbay(items, { numeroDe, vintedDe = null, propreDe = null
     const vendu = nb(x.vendus) != null && nb(x.qty) != null && x.vendus > 0 && x.qty - x.vendus <= 0;
     out.push({ site: 'ebay', id: String(x.itemId), compte: str(x._compte), pseudo: str(x._pseudo), titre: str(x.title), photo: photoDe(x.photo),
       prix: str(x.currency || 'EUR').toUpperCase() === 'EUR' ? (x.price != null ? x.price : x.prix) : null, taille: str(x.taille), condition: str(x.condition), marque: marqueLue(x), couleurs: couleursLues(x),
-      depuis: x.depuis || null, favoris: nb(x.observateurs), vues: nb(x.vues), messages: null,
+      // (22 déc., architecture-multi-sites E1) L'INTÉRÊT eBay = ses observateurs (`WatchCount`) ; les captures d'avant les rangeaient
+      // sous `vues` (src/ebay/espace.js `observateursAnnonce`, la règle). eBay ne donne pas les vues dans sa liste : null, jamais
+      // ses observateurs présentés comme des vues (docs/design/architecture-multi-sites.md §3).
+      depuis: x.depuis || null, favoris: observateursAnnonce(x), vues: null, messages: null,
       // (1er déc., ebay-parite) `_etat` : posé par SA source (terminée sans vente ⇒ 'retiree', commande engagée ⇒ 'vendue',
       // src/ebayParite.js) ; sinon la lecture des annonces en ligne, comme avant.
       etat: x._etat === 'retiree' || x._etat === 'vendue' ? x._etat : vendu ? 'vendue' : fini ? 'retiree' : (x.frais === false ? 'aconfirmer' : 'enligne'),

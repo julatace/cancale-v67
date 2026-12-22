@@ -1,8 +1,8 @@
 // ── src/natif/ecrans/annoncesComptes.js — la liste Annonces DIVISÉE PAR COMPTE (20 nov.) ─────────────────────────────
 // Julien, 20 nov. : « divise par comptes ». Un groupe par compte (pseudo · site · « 23 annonces »), la même rangée dedans.
 // Une VUE : aucune règle neuve. Les articles reçus sont déjà au site, à l'état et à la recherche choisis (les règles de
-// src/articles/modele.js) ; ici on les RANGE sous chaque compte où ils ont une annonce — c'est une liste d'annonces : une
-// paire en ligne sur deux comptes est sous les deux.
+// src/articles/modele.js) ; ici on les RANGE sous le compte de leur première annonce (22 déc. : une ligne par article, ses
+// logos disent ses autres sites).
 // Ordre : Vinted, Leboncoin, eBay, Vestiaire ; dans un site, le compte qui a le plus d'annonces d'abord (puis son nom).
 // Un article sans annonce d'un compte (à publier) va dans le groupe « sans compte », en dernier.
 const ORDRE_SITES = ['vinted', 'leboncoin', 'ebay', 'vestiaire'];
@@ -25,6 +25,11 @@ export function groupesParCompte(articles, site = 'tous', etats = null) {
       const g = m.get(cle);
       if (!g.pseudo && x.pseudo) g.pseudo = x.pseudo;
       g.articles.push(a);
+      // ⚠️ (22 déc., Julien : « un même article peut être en ligne sur plusieurs sites » — architecture-multi-sites E4) UNE ligne par
+      // article : il est rangé sous le compte de sa PREMIÈRE annonce retenue (ordre des sites, puis l'état : `construireArticles`
+      // les trie), et sa rangée montre les logos de TOUS ses sites (src/plateformes/SitesArticle.jsx). Avant, un article en ligne
+      // sur Vinted et sur eBay était rangé sous les deux comptes : deux lignes pour une seule paire.
+      break;
     }
     if (!vus.size) sans.articles.push(a);
   }

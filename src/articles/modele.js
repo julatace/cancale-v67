@@ -75,7 +75,9 @@ export const PARITE = {
   benefice:     { vinted: 'oui', leboncoin: 'oui', ebay: 'oui', vestiaire: 'oui' },
   depuis:       { vinted: 'lecture', leboncoin: 'lecture', ebay: 'lecture', vestiaire: 'lecture' },   // (20 nov., 5.410) `listingDate` lue
   favoris:      { vinted: 'lecture', leboncoin: 'lecture', ebay: 'lecture', vestiaire: 'lecture' },
-  vues:         { vinted: 'lecture', leboncoin: 'lecture', ebay: 'lecture', vestiaire: 'non' },
+  // (22 déc., plateformes-visuel) eBay : la capture des annonces ne porte AUCUNE vue — son champ `vues` était `WatchCount`
+  // (api/ebay.js), des observateurs : il va sous « Intérêt », jamais sous « Vues » (docs/design/architecture-multi-sites.md, E1).
+  vues:         { vinted: 'lecture', leboncoin: 'lecture', ebay: 'non', vestiaire: 'non' },
   messages:     { vinted: 'lecture', leboncoin: 'lecture', ebay: 'non', vestiaire: 'non' },
   etat:         { vinted: 'oui', leboncoin: 'oui', ebay: 'oui', vestiaire: 'oui' },
   fiche:        { vinted: 'oui', leboncoin: 'oui', ebay: 'oui', vestiaire: 'oui' },
@@ -88,7 +90,7 @@ export const CAPACITE_GESTE = { baisserPrix: { vinted: 'baisseprix', leboncoin: 
 // Les limites d'un site, par clé de texte (`egalite.limite.*`) : dites UNE fois (en pied de liste), jamais par rangée.
 export const LIMITES = {
   leboncoin: ['offreAuto'],
-  ebay: ['messages'],
+  ebay: ['vues', 'messages'],
   vestiaire: ['vues', 'messages', 'offreAuto'],
   vinted: [],
 };
