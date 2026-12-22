@@ -203,6 +203,12 @@ async function mesurer(b, port, jeu, tel) {
     dit(res.defileLongues <= S.defileLongues, `${T} : V4 — tâches longues pendant le défilement ≤ ${S.defileLongues} ms`, `${res.defileLongues} ms`);
     dit(res.defilePire <= S.defilePire, `${T} : V4 — la plus longue pendant le défilement ≤ ${S.defilePire} ms`, `${res.defilePire} ms (${res.defilePhotos} photos chargées en défilant)`);
     if (process.env.SHOT) await pg.screenshot({ path: path.join(process.env.SHOT, `stock-volume-${L}-defile.png`) }).catch(() => {});
+    if (process.env.SHOT) {
+      await pg.evaluate(() => document.documentElement.setAttribute('data-theme', 'light')).catch(() => {});
+      await pg.waitForTimeout(400);
+      await pg.screenshot({ path: path.join(process.env.SHOT, `stock-volume-${L}-defile-clair.png`) }).catch(() => {});
+      await pg.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark')).catch(() => {});
+    }
     await pg.evaluate(() => window.scrollTo(0, 0));
 
     // V5 — le filtre : « dunk », touche par touche ; la liste suit (le nombre de résultats change).
@@ -243,6 +249,13 @@ async function mesurer(b, port, jeu, tel) {
     dit(String(resFin).split(':')[0] === String(attendu), `${T} : Q — la recherche « dunk » trouve les ${attendu} articles au titre qui le porte`, `lu : ${resFin}`);
     dit(okChamp && res.filtre != null && res.filtre <= S.filtre, `${T} : V5 — filtre « dunk » : la liste suit chaque touche en ≤ ${S.filtre} ms`, `${attentes.join(' / ')} ms · résultats ${resFin}`);
     if (process.env.SHOT) await pg.screenshot({ path: path.join(process.env.SHOT, `stock-volume-${L}-filtre.png`) }).catch(() => {});
+    // La même chose en CLAIR (à regarder, racine §6.2) : l'attribut que pose public/demarrage-theme.js.
+    if (process.env.SHOT) {
+      await pg.evaluate(() => { document.documentElement.setAttribute('data-theme', 'light'); window.scrollTo(0, 0); }).catch(() => {});
+      await pg.waitForTimeout(400);
+      await pg.screenshot({ path: path.join(process.env.SHOT, `stock-volume-${L}-filtre-clair.png`) }).catch(() => {});
+      await pg.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark')).catch(() => {});
+    }
 
     const nums = await pg.evaluate(() => { try { return Object.keys(JSON.parse(localStorage.getItem('vinted_annonce_numeros') || '{}')).length; } catch (_) { return -1; } });
     dit(nums === N, `${T} : Q — aucun N° perdu ni ajouté`, `${nums} fiches`);
