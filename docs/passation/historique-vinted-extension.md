@@ -1768,3 +1768,8 @@ installer 5.710.0 sur Orion (`VRM-Orion-dossier.zip`), ouvrir vinted.fr sur chaq
 
 ### Ligne de la table §8 de CLAUDE.md déplacée le 22 déc. (telle quelle, train app 5, taille < 60 000 octets)
 | `bilanlecture` | `poserBilanLecture` | **5.584.0** (8 déc.) | « Ajouté à VRM » après chaque lecture (Kops, V-tools, vinted.fr) : chiffres de l'écriture, « pas su » = —, anomalies ; rangées lues animées sur la page — `2026-12-08-bilan-lecture.md` |
+### Rangées de §8 (déplacées telles quelles de CLAUDE.md le 22 déc. 2026, train ext 11)
+| `bilanlecture` | `poserBilanLecture` | **5.584.0** (8 déc.) | « Ajouté à VRM » après chaque lecture (Kops, V-tools, vinted.fr) : chiffres de l'écriture, « pas su » = —, anomalies ; rangées lues animées sur la page — `2026-12-08-bilan-lecture.md` |
+| `vcveille` | `veilleVentesVc` | **5.590.0** (9 déc.) | toute page Vestiaire : ventes relues par les adresses que la page a demandées, puis la frise (bordereau) des ventes en cours ; budget de lecture, 20 min — `2026-12-09-vestiaire-vente.md` |
+| `robotlu` `vcfavmessages` | `robotLu` · `envoyerVcFav` | **5.627.0** (12 déc.) | robot « Lu, dans VRM : 12 annonces (+2), 3 j’aime (+—) » après chaque écriture ACCEPTÉE (nombres, « pas su » = —, défaut « tout ») ; favoris Vestiaire : refus 400 dit par étape + geste, pseudos locaux — `2026-12-12-ext-vc-favoris-robot.md` |
+| `accueiletat` `captevol` `bilanlecture` | `accueilEtat` · `vrm-capte.js` · `bilanLecture` | **5.594.0** (10 déc.) | Accueil en un coup d'œil + « Ici, je peux » (`vrm-accueil.js`) ; robot des pages ; « Ajouté à VRM » ; iPhone (paquet Orion) en lecture, les séries depuis l'ordinateur — `2026-12-10-extension-magnifique.md` |

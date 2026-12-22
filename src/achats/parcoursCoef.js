@@ -101,6 +101,7 @@ export function gesteCompte(c) {
   if (!c) return '';
   if (c.via === 'kops') return 'kops';
   if (c.via === 'vtools') return 'vtools';
+  if (c.via === 'souk') return 'souk';   // (21 déc., ext. 5.753)
   if (c.site === 'vinted') return 'vinted';
   if (c.site === 'leboncoin') return 'leboncoin';
   if (c.site === 'ebay') return 'ebay';

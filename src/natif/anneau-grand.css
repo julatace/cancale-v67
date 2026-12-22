@@ -21,3 +21,6 @@
 :root:root body .n-delai.is-grand.is-presse { color: var(--n-accent) !important; }
 :root:root body .n-delai.is-grand.is-presse .n-delai-texte { color: var(--n-accent) !important; font-weight: 700 !important; }
 :root:root body .n-delai.is-grand.is-presse .n-delai-u { opacity: 1 !important; font-weight: 700 !important; }
+/* (22 déc., train ext 11) Dans la rangée d'une VENTE, l'anneau de 36 est posé dans la ligne du dessous (20 px) : il déborde de 8 px
+   au-dessus et au-dessous au lieu de grandir la rangée — toutes les rangées gardent la hauteur de la v4 (banc onglets-v3 V8/V11). */
+:root:root body .n-v3-ligne [data-vt-anneau].n-delai.is-grand { margin-block: -8px !important; }

@@ -18,6 +18,7 @@ import { EVT_ATELIER_VENTE, ouvrirAtelierVente } from '../../src/atelier/ouvrir.
 import { marquerPhotosCle, lireMarqueCleImage } from '../../src/enAttente/photos.js';
 import { marquerSortiesDossier } from '../../src/sortieMarquee.js';   // (12 déc.) la porte de sortie de l'app : marquées, relues
 import { nouvelId } from '../../src/enAttente/filigraneCle.js';
+import { publierAbonnement } from '../../src/abonnement/etatAbonnement.js';
 
 ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frClarte);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
@@ -25,6 +26,9 @@ const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) retu
 poserIcone(Icon);
 const P = new URLSearchParams(location.search);
 document.documentElement.setAttribute('data-theme', P.get('theme') === 'dark' ? 'dark' : 'light');
+// (22 déc., train ext 11 — offres finales) le filigrane de VRM est dans Tout VRM (src/abonnement/filigraneOffre.js) : ce banc juge
+// le MARQUAGE, il sert donc la réponse « Tout VRM » du serveur, comme outils/serie et outils/en-attente (?plan=aucun : pas lue).
+if (P.get('plan') !== 'aucun') publierAbonnement({ ok: true, plan: 'pro', acces: true, statut: 'active', obligatoire: true });
 
 // La caméra en direct n'est demandée QUE par le viseur du studio (11 déc.) : sans ?camera=1, elle est refusée (le banc compte
 // les demandes) ; avec ?camera=1, la fausse caméra de Chromium (--use-fake-device-for-media-stream) répond.

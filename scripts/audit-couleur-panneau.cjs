@@ -63,7 +63,11 @@ function hsl(r, g, b) {
 const bleus = [], violets = [];
 for (const f of FICHIERS) {
   const p = path.join(EXT, f); if (!fs.existsSync(p)) continue;
+  let selVt = false;   // (21 déc. soir) la règle en cours est-elle sous [data-offres-vtools] ? (l'exception des offres, audit-ext-offres-vtools)
   fs.readFileSync(p, 'utf8').split('\n').forEach((ligne, i) => {
+    if (ligne.includes('{')) selVt = ligne.slice(0, ligne.lastIndexOf('{')).includes('[data-offres-vtools]');
+    const dansVt = selVt; if (ligne.lastIndexOf('}') > ligne.lastIndexOf('{')) selVt = false;
+    if (dansVt) return;   // l'écran des offres à la VTools (décision de Julien du 21 déc.) : portée vérifiée par audit-ext-offres-vtools X1
     if (/LOGOS_TRANSP|^\s*(google|discord): '<svg/.test(ligne)) return;   // logos de marque (transporteurs, Google, Discord)
     const cs = [];
     for (const m of ligne.matchAll(/#([0-9a-fA-F]{6})\b/g)) cs.push([m[0], parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)]);

@@ -107,6 +107,9 @@ const MODES = {
   'essai-sans-carte': ['libre', null, 'commencer l’essai de 3 jours (un par compte) : sans abonnement par définition'],
   // (22 déc., admin-visible) « est-ce le propriétaire ? » : un booléen sur SON propre compte (vrm_acces), aucune donnée.
   proprietaire: ['libre', null, 'dit si SON compte est le propriétaire (lecture de vrm_acces), aucune donnée'],
+  // (21 déc., premier lancement, train ext 11) libérer la place d'UN de SES comptes Vinted : le propriétaire est celui de la session,
+  // aucune donnée rendue (le rang libéré), migration 065 absente ⇒ 503 « pas su », rien changé.
+  'liberer-place': ['libre', null, 'libérer la place d’un de ses comptes Vinted (sa session, aucune donnée rendue)'],
   mesures: ['libre', null, 'mesures anonymes'], usage: ['libre', null, 'mesures'], visite: ['libre', null, 'mesures'], alertes: ['libre', null, 'propriétaire seulement'],
 };
 

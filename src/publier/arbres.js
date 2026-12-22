@@ -17,6 +17,7 @@
 
 export const SITES_ARBRE = Object.freeze(['vinted', 'leboncoin', 'vestiaire', 'ebay']);
 const MAX_NOEUDS = 80000;
+const PROF_ARBRE = 12;   // 13 crans : Vinted en sert 5 à 6
 const texte = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
 const idOk = (v) => { const s = String(v == null ? '' : v).trim(); return /^[A-Za-z0-9_-]{1,24}$/.test(s) ? s : ''; };
 // Casse, accents et blancs mis à part ; « › » vaut « > ».
@@ -25,13 +26,15 @@ const parse = (c) => { if (c && typeof c === 'object') return c; try { return JS
 
 // Un arbre générique : chaque nœud a un identifiant, un libellé, et ses enfants sous l'une des clés données.
 function construire(site, liste, { titre, enfants }) {
-  let n = 0;
+  let n = 0, coupe = false;   // (22 déc.) un arbre plus grand ou plus profond que les bornes est DIT coupé, jamais montré comme complet
   const faire = (l, prof) => {
     const out = []; const vus = new Set();
     for (const c of Array.isArray(l) ? l : (l && typeof l === 'object' ? Object.values(l) : [])) {
-      if (!c || typeof c !== 'object' || ++n > MAX_NOEUDS) continue;
+      if (!c || typeof c !== 'object') continue;
+      if (++n > MAX_NOEUDS) { coupe = true; continue; }
       const id = idOk(c.id), t = texte(titre.map((k) => c[k]).find((x) => typeof x === 'string' && x.trim()));
-      if (!id || !t || vus.has(id) || prof > 12) continue;
+      if (prof > PROF_ARBRE) { coupe = true; continue; }
+      if (!id || !t || vus.has(id)) continue;
       vus.add(id);
       const sous = enfants.map((k) => c[k]).find((x) => (Array.isArray(x) && x.length) || (x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length));
       const e = sous ? faire(sous, prof + 1) : [];
@@ -40,7 +43,7 @@ function construire(site, liste, { titre, enfants }) {
     return out;
   };
   const racines = faire(liste, 0);
-  return racines.length ? { site, racines, n: compter(racines) } : null;
+  return racines.length ? { site, racines, n: compter(racines), ...(coupe ? { coupe: true } : {}) } : null;
 }
 const compter = (l) => { let k = 0; const p = [...l]; while (p.length) { const x = p.pop(); k++; if (x.e) p.push(...x.e); } return k; };
 
@@ -58,7 +61,7 @@ export function arbreLeboncoin(corps) {
   const a = construire('leboncoin', l, { titre: ['label', 'name', 'title'], enfants: ['subcategories', 'subCategories', 'children'] });
   if (!a) return null;
   const racines = a.racines.flatMap((r) => (r.id === '0' && r.e ? r.e : [r]));
-  return { site: 'leboncoin', racines, n: compter(racines) };
+  return { site: 'leboncoin', racines, n: compter(racines), ...(a.coupe ? { coupe: true } : {}) };
 }
 // Vestiaire : le catalogue de DÉPÔT (`data[]` univers → `categories[]` → `subCategories[]`, `title`).
 export function arbreVestiaire(corps) {

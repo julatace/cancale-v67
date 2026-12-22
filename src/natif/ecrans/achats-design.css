@@ -89,9 +89,12 @@
     border-radius: 10px !important; background: var(--n-v3-puits) !important; background-clip: padding-box !important; box-shadow: none !important;
     color: var(--n-v3-gris-2) !important; font-weight: 500 !important;
   }
-  html:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce[aria-checked="true"],
-  html:root:root:root:root:root:root body .av3-tel .av3-frang .stc-puce[aria-pressed="true"] {
-    background: color-mix(in oklab, var(--n-v3-puits), var(--n-v3-encre) 10%) !important; background-clip: padding-box !important; color: var(--n-v3-encre) !important; font-weight: 600 !important;
+  /* (22 déc., train ext 11) la puce choisie d'Achats au téléphone garde SON dessin (fond plein du puits teinté, UNE diode
+     `::before`) : boutons-parfaits.css (8 :root, train app 3) y posait sa pastille en dégradé ET son retrait de 22 px — deux diodes. */
+  html:root:root:root:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce[aria-checked="true"],
+  html:root:root:root:root:root:root:root:root:root body .av3-tel .av3-frang .stc-puce[aria-pressed="true"] {
+    background: color-mix(in oklab, var(--n-v3-puits), var(--n-v3-encre) 10%) !important; background-image: none !important; background-clip: padding-box !important;
+    box-shadow: none !important; padding-inline-start: 14px !important; color: var(--n-v3-encre) !important; font-weight: 600 !important;
   }
   html:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce[aria-checked="true"]::before {
     content: '' !important; display: block !important; flex: none !important; width: 6px !important; height: 6px !important; border-radius: 50% !important;

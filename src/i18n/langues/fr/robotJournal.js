@@ -241,6 +241,7 @@ export default {
   "rj.w.ebay": "eBay",
   "rj.w.kops": "Kops",
   "rj.w.vtools": "V-Tools",
+  "rj.w.souk": "Souk",
   "rj.mg.envoye": "Message envoyé : conversation pas commencée.",
   "rj.mg.engagee": "Message pas envoyé : vous aviez déjà discuté.",
   "rj.mg.passu": "Message pas envoyé : je ne sais pas si vous aviez discuté.",
