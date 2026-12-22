@@ -469,7 +469,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **22 déc. · IA cinq idées (gratuit, règles) + vendu sur un compte Vinted ⇒ masqué sur ses autres comptes Vinted (identité seulement)** : format de colis (réglage Paramètres, le plus petit par défaut), vérifier, relancer + diagnostic, publié deux fois, lots + remise apprise (éteinte) · `docs/passation/2026-12-22-ia-cinq-idees.md` (branchements en tête) · geste : aucun.
+- **22 déc. · IA cinq idées + vendu sur un compte Vinted ⇒ masqué sur ses autres comptes Vinted (identité seulement)** : format de colis (réglage Paramètres, le plus petit par défaut), vérifier, relancer + diagnostic, publié deux fois, lots + remise apprise (éteinte) · `docs/passation/2026-12-22-ia-cinq-idees.md` (branchements en tête) · geste : aucun.
 - **22 déc. · Sécurité, les 3 failles des SaaS faits par IA** : base fermée (80 tables RLS, migrations rejouées), routes fermées (1 128 appels), « Signaler » 10/jour · `2026-12-22-securite-rls.md` · geste : appliquer la 066 (`066-droits-restants.sql`), Security Advisor.
 - **21 déc. · « Nouvel article » en 5 étapes : analyse des photos annoncée puis animée (IA de Chrome à l'ordinateur, règles sans le mot IA sur iPhone), « Rempli par VRM » / « À vérifier », tous les champs, sans prix d'achat (l'achat relié)** · `2026-12-21-nouvel-article.md` · banc `nouvel-article` · geste : aucun.
 
