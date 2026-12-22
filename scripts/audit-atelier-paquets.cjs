@@ -48,6 +48,8 @@ async function charger(mutation) {
   fs.writeFileSync(path.join(tmp, 'atelier', 'reconnue.js'), lire('src/atelier/reconnue.js'));
   fs.writeFileSync(path.join(tmp, 'atelier', 'iaFiche.js'), lire('src/atelier/iaFiche.js'));
   fs.writeFileSync(path.join(tmp, 'iaNavigateur.js'), lire('src/iaNavigateur.js'));
+  // (22 déc., pack-ia) iaNavigateur.js lit l'état de l'IA en ligne (src/iaEnLigne.js, aucun import) : le vrai module, à côté.
+  fs.writeFileSync(path.join(tmp, 'iaEnLigne.js'), fs.readFileSync(path.join(R, 'src', 'iaEnLigne.js'), 'utf8'));
   fs.writeFileSync(path.join(tmp, 'depot', 'regles.js'), "export const ETATS_DEPOT = Object.freeze(['Neuf avec étiquette', 'Neuf sans étiquette', 'Très bon état', 'Bon état', 'Satisfaisant']);\n");
   // (22 déc., train ext 11 — publier-refonte) iaFiche.js lit la liste des matières de src/enAttente/remplirFiche.js : la VRAIE
   // liste, recopiée de sa ligne (le module complet tire tr() et l'arbre des catégories, hors de ce banc).
