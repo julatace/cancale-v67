@@ -2055,3 +2055,6 @@ sur « En route ». Maintenant : la rangée = le reçu partout (frais pas lus �
 propriétaire prouvé par `VRM_OWNER_UID` garde eBay quand `vrm_acces` ne répond pas (`api/ebay.js`, même règle que
 `decisionServeur`). Audits eBay recalés sur la vraie forme de `vrm_acces` (un objet). Preuves : `audit-ebay-parite`
 W10-W11 (13/13 mutations rouges), banc `ebay-parite` V3. Geste de Julien : aucun.
+
+## 22 déc. 2026 — eBay complet
+Voir `docs/passation/2026-12-22-ebay-complet.md` (tableau fonction → route officielle → pays → déjà dans VRM).
