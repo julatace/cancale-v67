@@ -4309,3 +4309,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Déplacé tel quel de CLAUDE.md §9 le 22 déc. (accueil-iphone, budget de 60 Ko)
 - **21 déc. · Page publique SEO/GEO (@matteocourquin) : titres 50–60, JSON-LD des 3 offres + FAQ refaits par `scripts/seo-pages-publiques.mjs`, /tarifs et /combien-je-declare avec LEUR tête, sitemap, robots, llms.txt, FAQ factuelle, réassurance (jamais « 3 clics »), mesure Clarity/PostHog préparée ÉTEINTE** · `2026-12-21-landing-seo.md` · geste : Search Console.
+
+### Déplacé tel quel de CLAUDE.md §9 le 22 déc. (accueil-iphone, budget de 60 Ko) : « À lire en premier »
+**À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin).
