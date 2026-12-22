@@ -57,8 +57,8 @@ html:root:root:root:root:root:root:root:root:root body [data-v4-journee] .n-v4-p
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--n-v3-encre) 16%, transparent), 0 0 0 2px var(--n-v3-fond) inset !important; }
 /* LE bouton plein : rayon 12 (plus la capsule), un relief qui le pose sur la page, l'appui qui s'enfonce. */
 html:root:root:root:root:root:root:root:root:root body :is([data-v4-journee], .vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="annonces"]) .n-v4-plein:not(.is-eteint) {
-  border-radius: var(--rv-r-plein) !important; box-shadow: var(--rv-relief-plein) !important; transition: transform 120ms var(--rv-sortie), box-shadow 160ms var(--rv-sortie) !important; }
-html:root:root:root:root:root:root:root:root:root body :is([data-v4-journee], .vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="annonces"]) .n-v4-plein.is-eteint { border-radius: var(--rv-r-plein) !important; }
+  border-radius: 12px !important; box-shadow: var(--rv-relief-plein) !important; transition: transform 120ms var(--rv-sortie), box-shadow 160ms var(--rv-sortie) !important; }
+html:root:root:root:root:root:root:root:root:root body :is([data-v4-journee], .vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="annonces"]) .n-v4-plein.is-eteint { border-radius: 12px !important; }
 html:root:root:root:root:root:root:root:root:root body :is([data-v4-journee], .vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="annonces"]) .n-v4-plein:not(.is-eteint):active { transform: translateY(1px) !important; box-shadow: none !important; opacity: 1 !important; filter: brightness(.94); }
 /* Les deux cases (En attente · Disponible) : rayon 12, relief, la case touchée s'enfonce d'un pixel. */
 html:root:root:root:root:root:root:root:root:root body [data-v4-journee] .n-v4-case {

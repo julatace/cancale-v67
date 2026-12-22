@@ -54,11 +54,11 @@ function Dessin({ m, boiteL, boiteH }) {
 // accent, un état ou une action. Les marques appartiennent à leurs propriétaires. Leboncoin et Vestiaire n'existent pas chez
 // Simple Icons : leur dessin reste celui de VRM (marques.js), dans leurs couleurs.
 export const COULEURS_MARQUE = Object.freeze({
-  vinted: Object.freeze({ fond: '#007782', dessin: '#FFFFFF' }),
-  leboncoin: Object.freeze({ fond: '#EC5A13', dessin: '#FFFFFF' }),
-  vestiaire: Object.freeze({ fond: '#141414', dessin: '#FFFFFF' }),
+  vinted: Object.freeze({ fond: '#007782', dessin: '#FFFFFF' }),   // logo-marque
+  leboncoin: Object.freeze({ fond: '#EC5A13', dessin: '#FFFFFF' }),   // logo-marque
+  vestiaire: Object.freeze({ fond: '#141414', dessin: '#FFFFFF' }),   // logo-marque
   // eBay : le mot sur blanc, chaque lettre à sa couleur (e rouge, b bleu, a jaune, y vert) — bornes mesurées sur le tracé.
-  ebay: Object.freeze({ fond: '#FFFFFF', dessin: '#E53238', lettres: Object.freeze([['#E53238', 0.252], ['#0064D2', 0.517], ['#F5AF02', 0.746], ['#86B817', 1]]) }),
+  ebay: Object.freeze({ fond: '#FFFFFF', dessin: '#E53238', lettres: Object.freeze([['#E53238', 0.252], ['#0064D2', 0.517], ['#F5AF02', 0.746], ['#86B817', 1]]) }),   // logo-marque
 });
 function Badge({ site, m, t, nom, className, attrs, style }) {
   const c = COULEURS_MARQUE[site];
