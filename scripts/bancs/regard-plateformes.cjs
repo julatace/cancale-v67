@@ -87,7 +87,7 @@ async function cas(nom, f) {
       const premier = await o.pg.evaluate(() => { const l = document.querySelector('tbody [data-tt-ligne]'); return l ? l.getAttribute('data-eg-numero') : null; });
       dit(premier === num, `R12 « ${num} » tapé ⇒ le N° ${num} en tête du tableau`, premier);
       await o.pg.screenshot({ path: path.join(SORTIE, 'r12-numero-1512.png') }).catch(() => {});
-      await o.pg.locator('tbody [data-tt-ligne]').first().locator('td').nth(2).click();
+      await o.pg.locator('tbody [data-tt-ligne]').first().locator('td:not(.n-tt-td-case):not(.n-tt-td-menu)').first().click({ timeout: 8000 });
       await o.pg.waitForTimeout(1200);
       const fiche = await o.pg.evaluate(() => !!document.querySelector('[data-fiche-paire], [data-fiche-sites], [data-fiche-heros-photo]'));
       const coche = await o.pg.evaluate(() => !!document.querySelector('tbody [data-tt-coche="1"]'));
@@ -103,9 +103,12 @@ async function cas(nom, f) {
           const pied = document.querySelector('.n-laterale-pied'); const col = document.querySelector('.n-laterale');
           if (!pied || !col || !pied.getClientRects().length) return { sans: true };
           const r = pied.getBoundingClientRect(), c = col.getBoundingClientRect();
-          return { bas: Math.round(r.bottom), haut: Math.round(r.top), fenetre: innerHeight, colBas: Math.round(c.bottom), defile: document.scrollingElement.scrollTop };
+          // Rien du pied ne dépasse la colonne à droite (un texte coupé net, « Ex / ja », 22 déc.) : chaque texte visible tient dedans.
+          const coupes = [...pied.querySelectorAll('span, b, strong')].filter((x) => x.childElementCount === 0 && x.textContent.trim() && x.getClientRects().length
+            && getComputedStyle(x).clipPath === 'none' && x.getBoundingClientRect().width > 2 && x.getBoundingClientRect().right > c.right + 0.5).map((x) => x.textContent.trim().slice(0, 20));
+          return { bas: Math.round(r.bottom), haut: Math.round(r.top), fenetre: innerHeight, colBas: Math.round(c.bottom), defile: document.scrollingElement.scrollTop, coupes };
         });
-        dit(m.sans || (m.bas <= m.fenetre && m.bas <= m.colBas + 1), `R15 ${w}×${h} : le pied de la colonne est entier dans la fenêtre`, m);
+        dit(m.sans || (m.bas <= m.fenetre && m.bas <= m.colBas + 1 && !m.coupes.length), `R15 ${w}×${h} : le pied de la colonne est entier (dans la fenêtre, aucun texte coupé à droite)`, m);
         await o.pg.screenshot({ path: path.join(SORTIE, `r15-ipad-${w}x${h}.png`) }).catch(() => {});
         await o.ctx.close();
       }

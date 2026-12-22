@@ -918,6 +918,10 @@
     .n-laterale[data-n-reduite="1"] .n-laterale-entree .n-pastille { position: absolute; top: 2px; right: 4px; }
     .n-laterale[data-n-reduite="1"] .n-laterale-point { position: absolute; top: 6px; right: 10px; margin: 0; }
     .n-laterale[data-n-reduite="1"] .n-laterale-compte { justify-content: center; padding: 4px 0; }
+    /* (22 déc., regard revendeur n° 15 — iPad 820 : « Ex / ja » coupé au bas de la colonne) Colonne réduite : le voyant de
+       l'extension ne garde que ses ronds (la phrase reste lue au lecteur d'écran et dans sa feuille). */
+    .n-laterale[data-n-reduite="1"] .n-voyant-textes { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .n-laterale[data-n-reduite="1"] .n-voyant { justify-content: center; max-width: 100%; overflow: hidden; }
   }
 }
 
