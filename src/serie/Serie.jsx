@@ -158,6 +158,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     // (22 déc., annonce-complete) Sans IA : les règles remplissent ; « L’IA marche sur Chrome pour ordinateur » est sous « Pourquoi ? » de l'article.
     let fiches = []; try { fiches = Object.values((M.load && M.load('vrm_fiches_neuves', {})) || {}); } catch (_) { fiches = []; }
     let feuilles = null; try { const cv = await import('../publier/categoriesVinted.js'); feuilles = await cv.lireFeuillesVinted(); } catch (_) { feuilles = null; }
+    const plans = [];   // (22 déc.) LA SÉRIE AUTONOME : N annonces prêtes ; seules les douteuses remontent, UNE notification
     for (let ia = 0; ia < arts.length; ia++) {
       if (refStop.current) return;
       changerArt(ia, { phase: 'traitement' });
@@ -174,9 +175,14 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       changerArt(ia, { phase: 'analyse' });
       const couv = refPhotos.current[arts[ia].photos[0]];
       let an = null; try { an = await analyserArticle({ couverture: couv && couv.src, mode, fiches, feuilles, M }); } catch (_) { an = null; }
+      plans.push({ id: ia, plan: an && an.plan ? an.plan : null });
       changerArt(ia, (a) => ({ ...a, phase: undefined, mode: an ? an.mode : 'regles', champs: { ...((an && an.champs) || {}) }, marques: { ...((an && an.marques) || {}) }, descPar: an && an.descPar ? an.descPar : '', marqueAC: an && an.marqueAConfirmer ? an.marqueAConfirmer : '' }));
       await rendre();
     }
+    try { const { bilanSerie } = await import('../publier/autonomie.js'); const b = bilanSerie(plans);
+      for (const x of b.aRevoir) changerArt(x.id, (o) => ({ ...o, question: x.question }));
+      if (b.notification) { const txt = tr('na.serie.aRevoir', { n: b.prets.length, k: b.notification.n }); setDit(txt);
+        try { if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && document.hidden) new Notification('VRM', { body: txt, tag: 'vrm-serie' }); } catch (_) {} } } catch (_) {}
     setProg((p) => (p ? { ...p, fini: true } : p));
   };
 
@@ -334,7 +340,8 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
             const corps = <>
               <span className="se-art-photo">{img ? <img src={img} alt="" loading="lazy" decoding="async"/> : null}{x.phase ? <span className="se-art-rond" aria-hidden="true"/> : null}{x.photos.length > 1 ? <span className="se-art-n">{x.photos.length}</span> : null}</span>
               <span className="se-art-txt"><b>{titre}</b>
-                <span className={'se-etat is-' + e} data-se-etat-txt={e}>{tr('se.etat.' + e)}{x.envoye && x.numero ? ' · N° ' + x.numero : ''}</span></span></>;
+                <span className={'se-etat is-' + e} data-se-etat-txt={e}>{tr('se.etat.' + e)}{x.envoye && x.numero ? ' · N° ' + x.numero : ''}</span>
+                {x.question && !x.envoye ? <span className="se-question" data-se-question={x.question.type}>{x.question.type === 'etiquette' ? tr('na.pret.etiquette') : x.question.type === 'defaut' ? tr('na.pret.defaut') : tr('na.pret.categorie')}</span> : null}</span></>;
             return (
               <li key={x.cle} className={'se-art is-' + e} data-se-art={i} data-se-etat={e} style={calme ? undefined : { '--i': Math.min(i, 8) }}>
                 {ouvrable ? <button type="button" className="se-art-btn" onClick={() => { setIci(i); setVue('article'); }} data-se-ouvrir={i}>{corps}</button> : <div className="se-art-btn is-fixe">{corps}</div>}

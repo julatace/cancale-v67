@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., annonce autonome) Julien : l'IA fait tout seule et ne demande que quand elle bute ; prix de départ sur ses ventes.
+  { id: 'annonce-autonome', date: '2026-12-22', titre: 'Annonce prête seule, prix proposé', phrase: 'Une question si VRM doute. Tu peux dicter.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-n-plus]' },
   // (22 déc., annonce-complete) Julien : « description, titre, absolument tout […] doit correspondre parfaitement à une annonce Vinted ».
   { id: 'annonce-complete', date: '2026-12-22', titre: 'Tes photos deviennent une annonce complète', phrase: 'Titre, description, photos redressées : tu valides.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-n-plus]' },
   // (21 déc., publier-refonte) Julien : « créer une publication c'est de la merde », « pas guidé », « pas les catégories comme sur

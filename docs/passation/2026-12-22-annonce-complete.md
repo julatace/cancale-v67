@@ -57,3 +57,54 @@ Tout ce qu'il rend passe par les MÊMES filtres (catalogue, description fidèle,
 - Nouvel article n'a pas de vue avant/après par glissement (la série l'a).
 - Les anciens bancs qui touchaient `data-na-prix-prendre` (bouton « Prendre ce prix » retiré) sont à mettre à jour.
 - Le style des descriptions de l'IA (exemples de SES annonces) n'est pas encore passé à `ecrireDescriptionIA`.
+
+## Suite du 22 déc. — l'annonce AUTONOME (revue, autonomie, prix, défauts, dictée, guide photo, langue)
+
+**Une porte IA** — `src/publier/moteurIA.js`, bâtie sur l'interface stable de `claude/pack-ia-22dec` (`etatMoteurs`,
+`choisirMoteur`, `apiAvecRepli`, `apiEnLigne`, `identiteArticle`). Chrome seulement PRÊT ; sinon l'IA en ligne si l'abonné a du
+crédit (téléphone compris : plus aucune exclusion avant la porte) ; Chrome téléchargeable sans abonnement ⇒ `telecharger`
+(proposé, SON geste) ; sinon les règles. Chrome qui casse ⇒ l'IA en ligne reprend. `iaToutRemplir`, `proposerCategorie`,
+`ecrireDescriptionIA`, `remplirFiche` y passent tous ; `chargerIaPack` et les doublons (`choisirUn`, `libellesUniques`,
+`lireJson`, `resumeArticle` local) sont retirés ; une question = un `clone()` (`choisirDansListe`, `measureInputUsage`) ; la
+catégorie et la marque/attributs dans deux sessions (8 demandes au plus par génération en ligne). `AbortController` dans
+`PropositionCategorie` (et un par site dans `FicheSites`). `fusionnerIA` garde `sur` quand la marque choisie = la marque lue.
+App.jsx pose l'en-tête de session (`poserEntetesIA(enTeteSession)`). La phrase « L'IA marche sur Chrome pour ordinateur » :
+jamais pour un abonné ; dite UNE fois aux autres (`phraseSansIA`, mémoire `vrm_suggestion_chrome.phraseDite`).
+
+**Double lecture** — `src/publier/autonomie.js` (`planAnnonce`) : catégorie, marque, taille lues par l'IA ET par les règles
+(`src/publier/lecturesRegles.js` : texte de l'étiquette lu SUR l'appareil par `TextDetector` quand il existe, ses habitudes, le
+catalogue). Concordantes ⇒ sûr sans toucher ; divergentes ou une vide ⇒ UNE question (« Prends l'étiquette en photo », ou un choix
+de 2–3 catégories), jamais une valeur. Nouvel article : la 1re fois, le pas à pas complet (`vrm_accompagnement`) ; ensuite l'étape
+« Où » s'ouvre sur « Prêt à publier » (résumé + « Modifier ») ou sur LA question. Série : un doute n'est pas posé, la tuile porte
+la question, UNE notification (`bilanSerie` ; notification système seulement si déjà permise et l'onglet caché).
+
+**Prix de départ** (décision de Julien du 22 déc., remplace le refus du 11 oct.) — `src/publier/prixDepart.js`, RÈGLE pure sur SES
+ventes (`ventesPourPrix` : `vrm_stats_ventes` joint à `vrm_fiches_neuves` PAR LE N°) : même marque, même type, taille ±1, état ±1,
+modèle s'il en reste ≥ 3 ; médiane, vitesse (≤ 1 j : +5 %, > 30 j : −10 %), état ; arrondi Vinted (1/5/10 €) ; jamais sous l'achat
++ 10 % ; moins de 3 ⇒ « Pas assez de ventes comparables pour proposer un prix ». « proposé », « Pourquoi ? » = les ventes (photo,
+prix). Un prix tapé n'est jamais réécrit ; en mode autonome il est posé et visible. Aucune recherche web (annulée par Julien).
+Le prix d'un modèle n'entre jamais (`proposerAnnonce` ignore `prix`).
+
+**Défauts** — `src/publier/defauts.js` : seulement un défaut NET (tache, trou, déchirure, semelle très usée, décoloration, accroc),
+confiance ≥ 0,8, VU sur une photo précise (schéma `defautsVus` de `iaFiche`, le champ texte `defauts` n'est plus jamais posé) ;
+carte « Défaut repéré : le garder ? » (vignette, zone entourée, Garder/Retirer) à l'étape Description et dans « Prêt à publier » ;
+gardé + « Neuf » ⇒ dit. FILTRE DE SORTIE sur toute description d'IA (Chrome et en ligne) : chaque phrase qui parle de défaut,
+usure, tache, « voir photos »… est retirée sauf gardée (mots en 5 langues).
+
+**Dictée** — `src/publier/dictee.js` + `BoutonDictee` (`src/publier/AnnonceAutonome.jsx`) sur la reconnaissance du navigateur
+(`src/dicteeNavigateur.js`) : ce qu'il dit = champ sûr ; marque dite contre une étiquette lue nettement ⇒ question ; défaut dit
+gardé d'office ; pas de reconnaissance ⇒ pas de bouton, une ligne « Pourquoi ? ».
+
+**Guide photo** — `src/publier/guidePhoto.js` : après chaque photo, au plus une phrase (floue, sombre, coupée, étiquette
+manquante seulement si lue « non », dos/semelle quand la vue est connue), mesures locales sur 128 px, jamais bloquant.
+
+**Langue** — `src/publier/langueAnnonce.js` : tout ce qu'il voit par `tr()` ; l'annonce dans SA langue VRM par défaut ; réglage
+éteint `vrm_annonce_langue_site` (étape « Où ») ⇒ la langue du site Vinted du compte (lu dans `vrm_vinted_domaine`, que rien
+n'écrit encore : sans site connu, sa langue).
+
+**Contrôles** — `scripts/audit-annonce-autonome.cjs` : 50 verts, 20 mutations rouges (`--prouve`), ne se construit pas sur
+`origin/main`. Audits existants mis à jour : `audit-categorie-proposee` (D2 = la porte unique).
+
+**Reste ouvert** : la description PAR RÈGLES reste en français (l'IA écrit dans la langue demandée) ; le domaine Vinted du compte
+n'est pas encore relevé ; aucun Chrome image AI pour le guide photo (mesures locales seules) ; vues dos/semelle non détectées
+(le guide ne les réclame donc pas) ; banc de rendu de la carte défauts à faire tourner en CI.

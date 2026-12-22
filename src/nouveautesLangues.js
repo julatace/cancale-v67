@@ -162,6 +162,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pulsanti pieni: angoli netti, ovunque', 'Un solo raggio, niente più capsula arrotondata.'],
     de: ['Volle Knöpfe: klare Ecken, überall', 'Ein Radius, keine runde Kapsel mehr.'],
   },
+  'annonce-autonome': {
+    en: ['Listing ready on its own, price suggested', 'One question if VRM is unsure. You can dictate.'],
+    es: ['Anuncio listo solo, precio propuesto', 'Una pregunta si VRM duda. Puedes dictar.'],
+    it: ['Annuncio pronto da solo, prezzo proposto', 'Una domanda se VRM ha un dubbio. Puoi dettare.'],
+    de: ['Anzeige fertig von selbst, Preis vorgeschlagen', 'Eine Frage, wenn VRM unsicher ist. Du kannst diktieren.'],
+  },
   'annonce-complete': {
     en: ['Your photos become a complete listing', 'Title, description, straightened photos: you approve.'],
     es: ['Tus fotos se vuelven un anuncio completo', 'Título, descripción, fotos enderezadas: tú validas.'],

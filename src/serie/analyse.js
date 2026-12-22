@@ -44,18 +44,36 @@ export async function analyserArticle({ couverture, mode, fiches = [], feuilles 
   try { const L = await import('../publier/annonceLecture.js'); const ann = await L.annonceComplete({ M, props, saisi: {}, feuilles, ia: !!ia, article });
     const garde = {}; for (const k of Object.keys(props)) if (!['marque', 'etat', 'couleur', 'couleur2', 'matiere', 'categorie', 'taille', 'titre', 'description', 'defauts', 'details', 'motsCles', 'marqueAConfirmer'].includes(k)) garde[k] = props[k];
     props = { ...garde, ...ann }; } catch (_) {}
+  // (22 déc.) LA DOUBLE LECTURE (src/publier/autonomie.js) : l'IA d'un côté, les règles de l'autre (texte de l'étiquette lu SUR
+  // l'appareil, ses habitudes) ; un doute n'est JAMAIS posé, il devient la question de cet article (la série n'en fait remonter que lui).
+  let plan = null, defautsVus = [];
+  try {
+    const AU = await import('../publier/autonomie.js'); const LR = await import('../publier/lecturesRegles.js'); const LI = await import('../publier/listes.js');
+    let texteEt = ''; if (couverture) { try { texteEt = await LR.lireTexteLocal([await (await fetch(couverture)).blob()]); } catch (_) { texteEt = ''; } }
+    const rr = LR.lecturesRegles({ texte: texteEt, marques: [...LI.LBC_MARQUES_CHAUSSURES, ...LI.VC_MARQUES_RELEVEES] });
+    const pr = propositions({ ia: null, couleur, hab: habitudes(fiches), feuilles });
+    const val = (x) => (x && typeof x === 'object' ? String(x.valeur || '') : String(x || ''));
+    const iaDe = (k) => (k === 'categorie' && tout && tout.categorie && Array.isArray(tout.categorie.noms) ? tout.categorie.noms.join(' > ') : k === 'marque' && tout && tout.marque ? val(tout.marque) : ia ? val(ia[k]) : '');
+    defautsVus = ia && Array.isArray(ia.defautsVus) ? ia.defautsVus : [];
+    plan = AU.planAnnonce({ lectures: { categorie: { ia: iaDe('categorie'), regles: [val(pr.categorie), ...rr.categorie].filter(Boolean).slice(0, 1) }, marque: { ia: iaDe('marque'), regles: rr.marque }, taille: { ia: iaDe('taille'), regles: rr.taille } }, defauts: defautsVus });
+  } catch (_) { plan = null; }
   const champs = {}, marques = {};
   for (const k of ORDRE_ANALYSE) {
     if (!props[k]) continue;
-    champs[k] = props[k].valeur; marques[k] = props[k].sur ? 'sur' : 'verifier';
+    if (plan && plan.doutes.includes(k)) continue;   // jamais une valeur devinée
+    champs[k] = props[k].valeur; marques[k] = props[k].sur || (plan && plan.champs[k] && plan.champs[k].sur) ? 'sur' : 'verifier';
     if (k === 'categorie' && props.categorie.catalogId) champs.catalogId = props.categorie.catalogId;
     if (surChamp) surChamp(k, props[k]);   // la VRAIE progression : un champ montré quand il est LU
   }
-  // (22 déc., annonce-complete) Le PRIX reste le sien : jamais posé ici (au plus la fourchette « vu sur VRM » à l'écran du prix).
-  if (props.defauts && !champs.defauts) { champs.defauts = props.defauts.valeur; marques.defauts = 'verifier'; }
+  // (22 déc., décision de Julien) LE PRIX DE DÉPART : la RÈGLE sur SES ventes comparables (src/publier/prixDepart.js), « proposé » ;
+  // moins de 3 comparables ⇒ aucun prix. Un défaut d'une IA n'est JAMAIS posé (il devient la question « Défaut repéré »).
+  let prix = null;
+  try { if (M && typeof M.load === 'function') { const L = await import('../publier/annonceLecture.js'); const PD = await import('../publier/prixDepart.js');
+    const cleN = M.cleNum || ((x) => String(x == null ? '' : x).trim().toUpperCase()); prix = PD.prixDepart(champs, L.ventesPourPrix(M.load, cleN));
+    if (prix && prix.prix != null) { champs.prix = String(prix.prix); marques.prix = 'sur'; } } } catch (_) { prix = null; }
   // (22 déc.) Les détails vus (pour les mots-clés) et la marque peu sûre (« Marque à confirmer ? », jamais posée).
   if (props.details) champs.details = props.details.valeur;
   const marqueAConfirmer = props.marqueAConfirmer ? props.marqueAConfirmer.valeur : '';
   if (choixVinted) champs.choixVinted = choixVinted;
-  return { mode: ia ? 'ia' : 'regles', champs, marques, dit, descPar: props.description ? props.description.par : '', marqueAConfirmer };
+  return { mode: ia ? 'ia' : 'regles', champs, marques, dit, descPar: props.description ? props.description.par : '', marqueAConfirmer, plan, defautsVus, prix };
 }
