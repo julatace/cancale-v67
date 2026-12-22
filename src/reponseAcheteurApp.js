@@ -26,12 +26,14 @@ export function plancherDe(fiche, achatParNum, pct) {
 }
 
 // Une session de l'IA, seulement si elle est DÉJÀ prête (jamais un téléchargement sans SON toucher). `ia` remplaçable (bancs).
+export const objetIA = (r) => (r && typeof r === 'object' && typeof r.ok === 'boolean' && ('objet' in r || 'raison' in r) ? (r.ok && r.objet && typeof r.objet === 'object' ? r.objet : null) : (r && typeof r === 'object' && !Array.isArray(r) ? r : null));
 async function demanderIA(ia, systeme, texte, schema, langue) {
   const I = ia || { etatModele, ouvrirSession, demanderJSON, fermerSession };
   let etat = 'absente'; try { etat = await I.etatModele({ langue }); } catch (_) {}
   if (etat !== 'disponible') return { etat, objet: null };
   let s = null;
-  try { s = await I.ouvrirSession({ systeme, langue }); if (!s) return { etat, objet: null }; return { etat, objet: await I.demanderJSON(s, texte, schema) }; }
+  // demanderJSON (src/iaNavigateur.js) rend { ok, objet } : l'objet seul ; un refus (« panne », « forme ») = null, jamais l'enveloppe.
+  try { s = await I.ouvrirSession({ systeme, langue }); if (!s) return { etat, objet: null }; return { etat, objet: objetIA(await I.demanderJSON(s, texte, schema)) }; }
   catch (_) { return { etat, objet: null }; }
   finally { try { I.fermerSession(s); } catch (_) {} }
 }

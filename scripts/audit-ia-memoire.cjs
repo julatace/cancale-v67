@@ -61,7 +61,7 @@ const T = Date.parse('2026-12-22T10:00:00Z');
   const M = await imp('src/iaMemoire.js');
   const vus = [];
   const fauxIA = (rep) => ({ etatModele: async () => 'disponible', ouvrirSession: async () => ({}), fermerSession: () => {},
-    demanderJSON: async (s, texte, schema) => { vus.push(texte); return schema && schema.properties && schema.properties.montant ? { montant: null } : { texte: rep(texte) }; } });
+    demanderJSON: async (s, texte, schema) => { vus.push(texte); return { ok: true, objet: schema && schema.properties && schema.properties.montant ? { montant: null } : { texte: rep(texte) } }; } });   // la VRAIE forme de demanderJSON (src/iaNavigateur.js)
   // M3 dans l'app : le modèle invente « 30 cm » ⇒ jamais montré ; « je vérifie », à Julien, sujet nommé
   const r3 = await App.proposerReponse({ mode: 'auto', conv: 'c1', messages: [{ deMoi: false, texte: 'Quelles sont les dimensions ?' }], article: { titre: 'Nike Dunk Low', taille: '42', prix: 60 },
     pseudo: 'lea', enLigne: true, plancherC: 4500, ia: fauxIA(() => 'Elle fait 30 cm de long.') });
@@ -71,6 +71,10 @@ const T = Date.parse('2026-12-22T10:00:00Z');
   const r3b = await App.proposerReponse({ mode: 'manuel', conv: 'c1b', messages: [{ deMoi: false, texte: 'C’est quelle matière ?' }], article: { titre: 'Nike Dunk Low', taille: '42', prix: 60 },
     pseudo: 'lea', enLigne: true, plancherC: 4500, ia: fauxIA(() => 'C’est du cuir pleine fleur.') });
   dit(r3b.manque === 'matiere' && r3b.texte && !/cuir/i.test(r3b.texte), 'M3 app : la matière n’est pas dans l’annonce, le modèle dit « cuir » ⇒ « je vérifie », à Julien (sujet : matière)', JSON.stringify(r3b));
+  // M3 l'IA ÉCRIT (forme réelle { ok, objet } de demanderJSON) : son texte, adapté à l'article, est la réponse — pas le modèle de secours.
+  const r3c = await App.proposerReponse({ mode: 'manuel', conv: 'c1c', messages: [{ deMoi: false, texte: 'Toujours dispo ?' }], article: { titre: 'Nike Dunk Low', taille: '42', prix: 60 },
+    pseudo: 'lea', enLigne: true, plancherC: 4500, ia: fauxIA(() => 'Oui, la Nike Dunk Low est toujours là, elle t’attend !') });
+  dit(r3c.source === 'ia' && /Nike Dunk Low est toujours là/.test(r3c.texte || ''), 'M3 app : l’IA répond (forme réelle de demanderJSON) ⇒ son texte, source « ia »', JSON.stringify(r3c));
   // M4-M7 la mémoire (règle pure)
   const A = 'owner-a', B = 'owner-b';
   let mem = M.iamApprendre(null, { question: 'Vous faites un prix ?', propose: 'Bonjour, je peux faire 54 €.', final: 'Salut ! Je descends à 54 €, pas plus, et pas d’échange.' , type: 'nego', langue: 'fr' }, '', T);
@@ -149,6 +153,7 @@ const T = Date.parse('2026-12-22T10:00:00Z');
 // ── --prouve : chaque garde affaiblie ⇒ rouge ──
 function prouver() {
   const MUTS = {
+    enveloppe: [['src/reponseAcheteurApp.js', 'objet: objetIA(await I.demanderJSON(s, texte, schema))', 'objet: await I.demanderJSON(s, texte, schema)']],
     plancherPrive: [['src/iaContexte.js', "pose(iacFait('plancher', Math.round(Number(x.plancherC)) / 100 + ' €', 'annonce', true));", "pose(iacFait('plancher', Math.round(Number(x.plancherC)) / 100 + ' €', 'annonce'));"]],
     borne: [['src/iaContexte.js', 'const IAC_PROMPT_MAX = 4000;', 'const IAC_PROMPT_MAX = 400000;']],
     manque: [['src/iaContexte.js', '    if (s.faits.length && s.faits.some((f) => K[f])) continue;', '    continue;']],
