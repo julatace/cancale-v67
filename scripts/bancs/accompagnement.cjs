@@ -116,27 +116,27 @@ const vignette = (u) => `<svg xmlns="http://www.w3.org/2000/svg" width="200" hei
 
 // Ouvre l'app sur `url`. `pont` : faux pont (défaut oui) ; `panne(u, methode)` ⇒ une fonction de route (échec simulé) ;
 // `aides` : la phrase « première fois » laissée allumée (sinon coupée, comme partout).
-async function ouvrir(nav, { url, b = base(), pont = true, panne = null, api = null, aides = false, W = 390 }) {
+async function ouvrir(nav, { url, b = base(), pont = true, panne = null, api = null, aides = false, W = 390, sombre = false }) {
   const tel = W < 600;
   const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 } : { viewport: { width: 1512, height: 950 }, deviceScaleFactor: 1 }), colorScheme: 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris', acceptDownloads: true });
   const pg = await ctx.newPage();
   const erreurs = [];
   pg.on('pageerror', (e) => erreurs.push(String(e.message || e).slice(0, 200)));
   pg.on('popup', (p) => p.close().catch(() => {}));
-  await pg.addInitScript(([s, aides]) => {
+  await pg.addInitScript(([s, aides, sombre]) => {
     try {
       window.__VRM_BAISSE_PAUSE = 0; window.__VRM_ATTENTE_GESTE = 4000; window.print = () => {};
       if (!sessionStorage.getItem('banc_init')) {
         localStorage.setItem('vrm_banc_vends', '1');
         localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_local_owner', s.user.id);
-        localStorage.setItem('vinted_dark', 'false');
+        localStorage.setItem('vinted_dark', sombre ? 'true' : 'false');
         localStorage.setItem('vrm_bienvenue_vue', JSON.stringify({ at: 'banc' })); localStorage.setItem('vrm_visite_vue', JSON.stringify({ at: 'banc' }));
         localStorage.setItem('vrm_aide_installation_vue', '1'); localStorage.setItem('vrm_langue', 'fr');
         if (aides) { localStorage.setItem('vrm_banc_aides', '1'); localStorage.removeItem('vrm_premieres_fois'); }
         sessionStorage.setItem('banc_init', '1');
       }
     } catch (_) {}
-  }, [SESSION, aides]);
+  }, [SESSION, aides, sombre]);
   if (pont) await pg.addInitScript(PONT, { version: '5.375.0', uid: UID_V, login: 'vendeur_1' });
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => {
     const u = r.request().url();
@@ -522,6 +522,39 @@ action('numero.republie', async (nav) => {
       noter(geste, 'apres', await moment(o.pg, 'apres', geste, { ms: 10000 }));
       await shot(o.pg, geste.replace('.', '-') + '-apres');
     } finally { await o.ctx.close(); }
+  }
+});
+
+// (22 déc., filigrane-reconnu) LA MARQUE LUE APRÈS UN N° NEUF : l'annonce 7999990031 porte un N° neuf posé tout seul (903) ; sa
+// marque lue (k604000) est celle du suivi « Republier à la main » de 7999990030 (N° 892, partie). La feuille dit « Cette annonce est la
+// N° 892 republiée » ; « Remettre le N° 892 » relie, la reprise remet 892. 390 et 1512, clair et sombre (captures à REGARDER).
+const sceneMarqueTardive = () => baseNumeros({ nouvelles: [annNeuve(7999990031, 'Adidas Gazelle verte taille 42')],
+  fiches: { 7999990030: { numero: '892', auto: true, numberedAt: ilYaN(300), accountId: UID_V, title: 'Adidas Gazelle verte taille 42' },
+    7999990031: { numero: '903', auto: true, numberedAt: ilYaN(2), accountId: UID_V, title: 'Adidas Gazelle verte taille 42' } },
+  main: { vrm_repub_main: { 7999990030: { uid: UID_V, num: '892', titre: 'Adidas Gazelle verte taille 42', at: ilYaN(30), marqueId: 604000, marquees: true, marqueesAt: ilYaN(30), photosAt: ilYaN(30) } } },
+  lignes: [{ id: `photo_marque_${UID_V}`, data: { capturedAt: ilYaN(1), payload: { marques: { 7999990031: 'k604000' } } } }] });
+action('numero.marque-tardive', async (nav) => {
+  for (const W of [390, 1512]) for (const sombre of [false, true]) {
+    const nom = `marque-tardive-${W}-${sombre ? 'sombre' : 'clair'}`;
+    const o = await ouvrir(nav, { url: '/', b: sceneMarqueTardive(), W, sombre });
+    try {
+      await toucher(o.pg, '[data-job="numeros-republiee"]', { ms: 25000 });
+      await o.pg.waitForSelector('[data-rt-feuille][data-rt-raison="marque-tardive"]', { timeout: 10000 });
+      await o.pg.waitForTimeout(500);
+      await shot(o.pg, nom);
+      const r = await o.pg.evaluate(() => { const f = document.querySelector('[data-rt-feuille]'); const b = document.querySelector('[data-rt-oui="892"]'); const bb = b && b.getBoundingClientRect();
+        return { texte: (f && f.innerText || '').replace(/\s+/g, ' ').slice(0, 300), oui: !!b, h: bb ? Math.round(bb.height) : 0, deborde: document.documentElement.scrollWidth > window.innerWidth + 1 }; });
+      const ok = /892/.test(r.texte) && /903/.test(r.texte) && r.oui && r.h >= 44 && !r.deborde;
+      noter('numero.marque-tardive', 'avant', ok ? { texte: `${W}${sombre ? ' sombre' : ''} · ${r.texte}`, geste: true } : null);
+      if (W === 390 && !sombre) {
+        await toucher(o.pg, '[data-rt-oui="892"]');
+        await o.pg.waitForTimeout(4000);
+        const n = await o.pg.evaluate(() => { try { return (JSON.parse(localStorage.getItem('vinted_annonce_numeros') || '{}')['7999990031'] || {}).numero; } catch (_) { return null; } });
+        noter('numero.marque-tardive', 'apres', n === '892' ? { texte: 'N° 892 remis', geste: true } : null);
+        await shot(o.pg, nom + '-apres');
+      }
+    } catch (e) { noter('numero.marque-tardive', 'avant', null); console.log('   ', String(e && e.message || e).slice(0, 200)); }
+    finally { await o.ctx.close(); }
   }
 });
 
