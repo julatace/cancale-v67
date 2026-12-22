@@ -63,7 +63,8 @@ import { creerMarketingEbay } from './_lib/ebay-marketing.js';   // (9 déc., lo
 import { planchersDit, plancherEbay, majorationDe } from '../src/ebay/automatismes.js';
 import { centimes as centimesEbay } from './_lib/ebay-relance.js';
 import { creerGestesEbay } from './_lib/ebay-gestes.js';   // (15 nov., 2e tour) corriger, relier au catalogue, photos — sur SON clic
-import { creerAnalyseEbay } from './_lib/ebay-analyse.js';   // (9 déc., lot ebay-analyse) entonnoir, niveau vendeur, caractéristiques de la catégorie
+import { creerAnalyseEbay } from './_lib/ebay-analyse.js';
+import { creerStatsEbay } from './_lib/ebay-stats.js';   // (22 déc., lot ebay-stats) trafic par jour/annonce, offres — src/ebay/stats/   // (9 déc., lot ebay-analyse) entonnoir, niveau vendeur, caractéristiques de la catégorie
 import { creerControleRetourEbay } from './_lib/ebay-retour-controle.js';   // (9 déc., lot ebay-retour-video) le retour contrôlé à l'arrivée, la retenue SAISIE
 import { creerVideoEbay } from './_lib/ebay-video.js';   // (9 déc., lot ebay-retour-video) sa vidéo dans l'annonce (API Media)
 import { cleSignature } from './_lib/ebay-signature.js';
@@ -2489,6 +2490,9 @@ const videoEbay=creerVideoEbay({fetcher:fetchEbay,accessToken:jetonDe,tradingCal
 const gestesEbay=creerGestesEbay({fetcher:fetchEbay,accessToken:jetonDe,tradingCall,lireXml:lireXmlEbay,jetonApplication,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace});
 // (9 déc., lot ebay-analyse) « Pourquoi ça ne vend pas », « Ton niveau vendeur », « Annonce plus visible » : lectures,
 // et `completeraspects` (caractéristiques seulement, jamais un prix) sur SON toucher — api/_lib/ebay-analyse.js.
+// (22 déc., lot ebay-stats) La page eBay › Statistiques : trafic par jour, par annonce, période d'avant, offres — rangé 3 h.
+const statsEbay=creerStatsEbay({fetcher:fetchEbay,accessToken:jetonDe,tradingCall,lireXml:lireXmlEbay,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,
+  lire:(ctx)=>lireDonnee(ligneDe('ebay_stats',ctx),ctx.owner),ranger:(ctx,fn)=>modifierDonnee(ligneDe('ebay_stats',ctx),ctx.owner,fn)});
 const analyseEbay=creerAnalyseEbay({fetcher:fetchEbay,accessToken:jetonDe,tradingCall,lireXml:lireXmlEbay,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,langue:()=>marcheCourant().langue||'fr-FR',
   lire:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner);if(d===undefined)return undefined;return Array.isArray(d?.items)?d.items.map(x=>({itemId:String(x.itemId||''),debut:x.depuis||'',photo:x.photo||'',sku:x.sku||'',titre:x.title||''})).filter(x=>x.itemId):[];}});
 // (28 nov., lot ebay-crm) api/_lib/ebay-crm.js — les commandes rangées de TOUS ses comptes, projetées.
@@ -2851,6 +2855,8 @@ async function handleApp(req, res) {
       niveauvendeur: (ctx) => analyseEbay.niveauvendeur(b, ctx),
       aspectsannonces: (ctx) => analyseEbay.aspectsannonces(b, ctx),
       completeraspects: (ctx) => analyseEbay.completeraspects(b, ctx),
+      // (22 déc., lot ebay-stats) LECTURE SEULE, rangée 3 h — api/_lib/ebay-stats.js ; porte de plan : celle de la route (20 € et plus).
+      stats: (ctx) => statsEbay.stats(b, ctx),
       publish: (ctx) => handlePublish(b, ctx),
       // (5 nov.) Une photo prise ou choisie sur le téléphone, confiée à
       // l'hébergement d'images d'eBay : rend son adresse i.ebayimg.com, que
