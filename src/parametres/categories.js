@@ -83,9 +83,9 @@ export const CATEGORIES = [
   { id: 'aide', ic: 'help', groupes: [
     { id: 'etat', titre: 'parametres.g.etat', items: ['toutvabien', 'verifier', 'connexions', 'sante', 'statut'] },
     { id: 'aide', titre: 'reglages.groupe.aide', items: ['depannage', 'telephone-ordinateur', 'ordinateur-allume', 'centre-aide', 'robot-guide', 'support', 'signaler', 'mes-signalements'] },
-    { id: 'nouveautes', titre: 'parametres.g.nouveautes', items: ['quoi-de-neuf', 'mon-avis', 'version'] },
+    { id: 'nouveautes', titre: 'parametres.g.nouveautes', items: ['quoi-de-neuf', 'mon-avis', 'version', 'canal-testeur'] },
     { id: 'revoir', titre: 'parametres.g.revoir', items: ['configuration', 'bien-demarrer', 'premiers-pas-anim', 'demos', 'visite', 'bilan-minute', 'premier-colis', 'aides-accueil', 'conseils', 'conseils-revoir'] },
-    { id: 'proprietaire', titre: 'parametres.g.proprietaire', items: ['pilotage', 'pilotage-usage', 'admin-technique', 'nouveaux-comptes', 'paiements', 'annonce-incident', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops', 'demo'] },
+    { id: 'proprietaire', titre: 'parametres.g.proprietaire', items: ['pilotage', 'canal-en-test', 'pilotage-usage', 'admin-technique', 'nouveaux-comptes', 'paiements', 'annonce-incident', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops', 'demo'] },
   ] },
 ];
 
@@ -155,6 +155,8 @@ export const LIENS_PROFONDS = [
   'sante', 'santecomptes', 'discretion', 'rappels', 'importer', 'demandes-aide', 'fermer', 'signalements', 'ebay', 'securite-comptes', 'historique', 'copieannonces', 'journal-vrm', 'tes-donnees', 'quoi-de-neuf',
   // (13 déc., fix-liens-13dec) les « Voir » du contrôle de nuit (src/controleNuit.js) : Sécurité des données, Pilotage.
   'securite', 'pilotage',
+  // (22 déc., canal test) Administration → « En test » (propriétaire) et « Canal test » (testeurs) : docs/passation/2026-12-22-canal-test.md.
+  'canal-en-test', 'canal-testeur',
 ];
 // Deux noms pour la même rangée : l'ancienne ligne « Mon abonnement » (un renvoi vers l'onglet) et la section.
 export const ALIAS_LIENS = { 'abonnement-ouvrir': 'abonnement', notifications: 'push' };

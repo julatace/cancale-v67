@@ -57,7 +57,7 @@ export const PAGES_V4 = {
   aide: [
     { items: ['toutvabien'] },
     { items: ['@obtenir-aide'] },
-    { items: ['quoi-de-neuf', 'mon-avis', 'version'] },
+    { items: ['quoi-de-neuf', 'mon-avis', 'version', 'canal-testeur'] },
     { items: ['@aide-revoir', '@aide-admin'] },
   ],
 };
@@ -79,7 +79,7 @@ export const SOUS_PAGES_V4 = {
   'aide-revoir': { cat: 'aide', ic: 'revoir', titre: 'v4.pm.l.aide-revoir', groupes: [{ items: ['configuration', 'bien-demarrer', 'bilan-minute', 'premier-colis', 'aides-accueil', 'conseils'] }] },
   'equipe-aide': { cat: 'compte', ic: 'users', titre: 'pp.l.equipe-aide', groupes: [{ items: ['equipe', 'lien-aide', 'aidant'] }] },
   'obtenir-aide': { cat: 'aide', ic: 'chat', titre: 'pp.l.obtenir-aide', groupes: [{ items: ['depannage', 'telephone-ordinateur', 'ordinateur-allume', 'centre-aide', 'support', 'signaler', 'mes-signalements'] }] },
-  'aide-admin': { cat: 'aide', ic: 'key', titre: 'v4.pm.l.aide-admin', groupes: [{ items: ['pilotage', 'nouveaux-comptes', 'paiements', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops', 'demo'] }] },
+  'aide-admin': { cat: 'aide', ic: 'key', titre: 'v4.pm.l.aide-admin', groupes: [{ items: ['pilotage', 'canal-en-test', 'nouveaux-comptes', 'paiements', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops', 'demo'] }] },
 };
 // Sous un panneau, ses rangées sœurs (maquette 45 : « Tout va bien ? » puis les quatre vérifications).
 // « État des actions » (l'ancienne tuile du Menu, son panneau monté dans la coque) les suit.
