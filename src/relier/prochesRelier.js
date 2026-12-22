@@ -43,7 +43,7 @@ export const POIDS_PROCHES = Object.freeze({
 });
 // L'écart de score sous lequel deux suggestions sont « à égalité » (les règles HÉSITENT) : la feuille ne met alors aucune
 // proposition en avant et demande à la photo de départager (src/relier/departageAchat.js).
-export const ECART_PROCHES = 2;
+export const ECART_PROCHES = 3;
 
 // ── (22 déc., lot achats-ia) LES DÉFAUTS ÉCRITS ────────────────────────────────
 // Un défaut décrit des deux côtés (« légère tache », « semelle usée ») rapproche ; un défaut n'est JAMAIS un mot du modèle

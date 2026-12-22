@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., lot achats-ia) Julien : « relier les achats, un peu d'IA, que ça me coûte le moins possible » — la date de retrait,
+  // les défauts, le prix classent ; à égalité, la photo départage (sur l'appareil, puis l'IA de Chrome si elle est prête). 0 €.
+  { id: 'relier-photo-departage', date: '2026-12-22', titre: 'Relier : la photo départage les achats', phrase: 'Date de retrait, défauts, photos proches ; ton toucher relie.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (21 déc., scanner-introuvable) Julien (iPhone) : « Filigrane lu, article introuvable · Code k604622 » — l'article republié à la
   // main, sans N° ou retiré est trouvé ; la lecture se voit (photo balayée, « Photo 2 sur 3 »).
   { id: 'scanner-trouve-tout', date: '2026-12-21', titre: 'Scanner : chaque article filigrané retrouvé', phrase: 'Même republié à la main, sans N° ou retiré.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fgs-menu]' },

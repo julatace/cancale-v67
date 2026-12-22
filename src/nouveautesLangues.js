@@ -816,6 +816,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Scansiona un pacco', 'Il suo articolo, il suo N. e il gesto, anche offline.'],
     de: ['Paket scannen', 'Sein Artikel, seine Nr. und der nächste Schritt, auch offline.'],
   },
+  'relier-photo-departage': {
+    en: ['Linking: the photo breaks the tie', 'Pickup date, flaws, similar photos; your tap links.'],
+    es: ['Vincular: la foto desempata las compras', 'Fecha de recogida, defectos, fotos parecidas; tu toque vincula.'],
+    it: ['Collegare: la foto decide tra gli acquisti', 'Data di ritiro, difetti, foto simili; il tuo tocco collega.'],
+    de: ['Verknüpfen: das Foto entscheidet', 'Abholdatum, Mängel, ähnliche Fotos; dein Tippen verknüpft.'],
+  },
   'scanner-trouve-tout': {
     en: ['Scanner: every watermarked item found', 'Even relisted by hand, without a number or removed.'],
     es: ['Escáner: cada artículo con marca encontrado', 'Incluso republicado a mano, sin N.º o retirado.'],
