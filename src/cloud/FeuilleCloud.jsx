@@ -71,7 +71,8 @@ function LigneCloud({ l, euros, onRemettre, onMain, onOuvrir, envoi }) {
     <Rangee titre={l.titre || tr('cloud.sansTitre')} lignes={2} sousTitre={sous} note={note}
       vignette={<Vignette src={l.photo} alt="" taille={44}/>} plaque={l.num ? <Plaque numero={l.num}/> : null}
       onClick={() => onOuvrir(l)}
-      fin={<BoutonRemise l={l} onRemettre={onRemettre} onMain={onMain} envoi={envoi}/>}
+      // Le geste dans le PIED (jamais un bouton dans le bouton de la rangée, qui ouvre la fiche).
+      pied={l.remise.voie === 'auto' || l.remise.voie === 'main' ? <BoutonRemise l={l} onRemettre={onRemettre} onMain={onMain} envoi={envoi}/> : null}
       attrs={{ 'data-cloud-ligne': l.cle, 'data-cloud-etat': l.etat, 'data-cloud-voie': l.remise.voie || '' }}/>
   );
 }
