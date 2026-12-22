@@ -273,6 +273,11 @@ const r2 = (x) => Math.round(x * 100) / 100;
     const b = lu(CHAINES['Vinted 800 px JPEG 80'](app(v1)));
     dit(a.etat === 'lu' && a.id === 5150, 'L · une photo marquée AVANT ce lot (amplitude 3,2) se lit toujours (5150)', JSON.stringify({ etat: a.etat, id: a.id }));
     dit(b.etat === 'lu' && b.id === 6161, 'L · une photo marquée en VERSION 1 se lit toujours (6161)', JSON.stringify({ etat: b.etat, id: b.id })); }
+  { // (22 déc., reprise) La VERSION 2 reste posable : sur fond noir pur, c'est l'ARTICLE qui la porte (`renfortV2`, ×1/√part porteuse).
+    // Mesuré : sans ce renfort, une des 4 photos (graine 1 à 4, clé 1) n'est plus lue après Vinted 800 px JPEG 70 (3/4 au lieu de 4/4).
+    let n2 = 0; const v2s = [];
+    for (const s of [1, 2, 3, 4]) { const q = copie(photo('noir0', s)); K.poserMarqueCle(q.data, q.w, q.h, { cle: CLE, id: 2222 + s, version: 2 }); const x = lu(CHAINES['Vinted 800 px JPEG 70'](app(q))); v2s.push(x.etat + ':' + x.id); if (x.etat === 'lu' && x.id === 2222 + s) n2++; }
+    dit(n2 === 4, `L · une marque VERSION 2 sur fond noir pur se lit après Vinted 800 px JPEG 70 : ${n2}/4 (l’article la porte)`, v2s.join(' ')); }
 
   }
   // ── LE VRAI background.js ────────────────────────────────────────────────────
