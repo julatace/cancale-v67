@@ -34,6 +34,8 @@ const MUTATIONS = {
   'frise-deduite': ["  p.enroute = !avant && RE_LBC_ROUTE.test(t) ? lueP(null, 'transaction') : NON;", "  p.enroute = !avant && (RE_LBC_ROUTE.test(t) || RE_LBC_LIVRE.test(t)) ? lueP(null, 'transaction') : NON;"],
   'frise-vc-paiement-pending': ["  p.versee = verse ? lueP(verse, 'versement') : s('sellerPayment') === 'done'", "  p.versee = verse ? lueP(verse, 'versement') : s('sellerPayment') !== ''"],
   'retrait-zero-pas-lu': ["    if (!suiviLu || !lus || lus[site] !== true || !Array.isArray(cartes) || typeof colonnesDe !== 'function') { out[site] = null; continue; }", "    if (!Array.isArray(cartes) || typeof colonnesDe !== 'function') { out[site] = 0; continue; }"],
+  'frise-francais': ["{nomEtape(e)}{e.cle === 'enroute'", "{e.label}{e.cle === 'enroute'"],
+  'frise-pas-lu-francais': ["  if (e.etat === 'paslu' && s === 'pas lu') return tr('ventes.frise.paslu');\n", ""],
   'retrait-total-vinted': ["    else out.achats = nb(retirer.parSite[site] === undefined ? null : retirer.parSite[site]);", "    else out.achats = nb(retirer.total);"],
 };
 const arg = process.argv.slice(2);
@@ -229,6 +231,16 @@ const sansCommentaires = (t) => String(t || '').replace(/\/\*[\s\S]*?\*\//g, '')
     'S5 la frise complète est montrée sur une vente Leboncoin (détail) et Vestiaire (récapitulatif)');
   dit(/requeteAnnoncesLbc\(ids\)/.test(cpt) && /retirerDesSites\(\{ cartes: cartesColis\(\)/.test(cpt) && /JSON\.stringify\(avant\.parSite \|\| null\) === JSON\.stringify\(parSite\)/.test(cpt),
     'S6 Aujourd’hui lit l’annonce de chaque fil ; Colis publie les retraits par site (et republie quand ils changent)');
+  // S7 (reprise du 22 déc. soir) la frise parle la langue choisie, tous les sites d'un coup (au rendu, la règle intacte).
+  {
+    let frv = lire('src/FriseVente.jsx') || '';
+    for (const [m, [a, b]] of Object.entries(MUTATIONS)) if (m === mut && frv.includes(a)) frv = frv.replace(a, b);
+    frv = sansCommentaires(frv);
+    const cles = ['paslu', 'lu', 'afaire', 'prouvee', 'etape.vendue', 'etape.bordereau', 'etape.deposee', 'etape.enroute', 'etape.centre', 'etape.livree', 'etape.finalisee', 'etape.versee'];
+    const manque = ['fr', 'en', 'es', 'it', 'de'].flatMap((lg) => { const t = lire(`src/i18n/langues/${lg}/ventes.js`) || ''; return cles.filter((k) => !t.includes(`"ventes.frise.${k}"`)).map((k) => lg + ':' + k); });
+    dit(/\{nomEtape\(e\)\}/.test(frv) && /tr\(`ventes\.frise\.etape\.\$\{e\.cle\}`\)/.test(frv) && /return tr\('ventes\.frise\.paslu'\)/.test(frv) && /const sous = sousTraduit\(e\)/.test(frv) && !manque.length,
+      'S7 la frise (Vinted, Leboncoin, Vestiaire) : noms des étapes et « pas lu » par tr(), clés dans les 5 langues', manque.join(' '));
+  }
   // S : une seule règle, des textes traduits.
   const app = sansCommentaires(lire('src/App.jsx')), mlbc = sansCommentaires(lire('src/ecrans/MessagesLeboncoin.jsx')), esp = sansCommentaires(lire('src/ecrans/EspaceSite.jsx'));
   dit(!/function nonLusVestiaire\s*\(/.test(app) && /from '\.\/nonLusSites\.js'/.test(app), 'S1 App.jsx ne redéfinit plus les non lus Vestiaire : il importe LA règle');

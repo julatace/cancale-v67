@@ -26,7 +26,18 @@ const Fourche = () => (
   <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><path d="M4 2v5.5a3 3 0 0 0 3 3h5M9.5 8l2.8 2.5L9.5 13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
 );
 
-const ETAT_LU = { fait: 'prouvée', paslu: 'pas lu', geste: 'à faire' };
+// (22 déc., lbc-vc-niveau) Les mots de la frise passent par la langue choisie (Vinted, Leboncoin, Vestiaire d'un coup) ;
+// la règle (src/friseProuvee.js, copiée dans l'extension et le serveur) garde son français, traduit ICI au rendu.
+const ETAT_LU = { fait: 'ventes.frise.prouvee', paslu: 'ventes.frise.paslu', geste: 'ventes.frise.afaire' };
+const ETAPES_CONNUES = ['vendue', 'bordereau', 'deposee', 'enroute', 'centre', 'livree', 'finalisee', 'versee'];
+const nomEtape = (e) => (ETAPES_CONNUES.includes(e.cle) ? tr(`ventes.frise.etape.${e.cle}`) : e.label);
+const sousTraduit = (e) => {
+  const s = sousEtape(e);
+  if (e.etat === 'paslu' && s === 'pas lu') return tr('ventes.frise.paslu');
+  if (e.etat === 'fait' && s === 'lu') return tr('ventes.frise.lu');
+  if (e.etat === 'geste' && s === 'à faire') return tr('ventes.frise.afaire');
+  return s;
+};
 
 // frise : la sortie de `friseProuvee` ; transporteur : { cle, nom } (la règle de
 // la pastille) ; verse : 'date' | 'oui' | 'non' | null (l'état du versement,
@@ -51,7 +62,7 @@ export default function FriseVente({ frise, transporteur = null, verse = null, c
       <ol className="vrm-frv-liste" aria-label={tr('ventes.vente3')} style={{ '--frv-n': n }}>
         {bif && bif.apres < 0 ? bifLi : null}
         {etapes.map((e, i) => {
-          const sous = sousEtape(e);
+          const sous = sousTraduit(e);
           const li = (
             <li key={e.cle} className="vrm-frv-etape" data-frv-etape={e.cle} data-frv-etat={e.etat} data-fait={e.etat === 'fait' ? '1' : '0'}
               data-frv-t={e.t != null ? String(e.t) : ''} data-frv-cours={e.cours ? '' : undefined} data-frv-apres-bif={e.apresBif ? '' : undefined}
@@ -62,10 +73,10 @@ export default function FriseVente({ frise, transporteur = null, verse = null, c
               style={{ gridRow: 1, gridColumn: i + 1 }}>
               <span className="vrm-frv-point" aria-hidden="true">{e.etat === 'fait' ? <Coche/> : null}</span>
               <span className="vrm-frv-texte">
-                <span className="vrm-frv-nom">{e.label}{e.cle === 'enroute' && logo ? <span className="vrm-frv-logo" data-frv-transporteur={transporteur.cle} title={transporteur.nom || undefined}>{logo}</span> : null}</span>
+                <span className="vrm-frv-nom">{nomEtape(e)}{e.cle === 'enroute' && logo ? <span className="vrm-frv-logo" data-frv-transporteur={transporteur.cle} title={transporteur.nom || undefined}>{logo}</span> : null}</span>
                 <span className="vrm-frv-sous">{sous}</span>
               </span>
-              <span className="vrm-sr">{` — ${ETAT_LU[e.etat] || ''}`}</span>
+              <span className="vrm-sr">{` — ${ETAT_LU[e.etat] ? tr(ETAT_LU[e.etat]) : ''}`}</span>
             </li>
           );
           return bif && bif.apres === i ? [li, bifLi] : li;

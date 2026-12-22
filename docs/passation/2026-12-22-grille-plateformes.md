@@ -29,7 +29,7 @@ donne pas l'information, ou règle §3). ★ = comblé par cette branche. [ext] 
 | **Messages : non lus** dans l'onglet du site | fait | ★ **fait** (avant : aucune tuile) — `src/nonLusSites.js` `nonLusLeboncoin`, tuile Messages de `src/ecrans/EspaceSite.jsx` | ★ **fait** (avant : aucune tuile) — `nonLusVestiaire` (déplacée d'App.jsx telle quelle) |
 | Messages : lire les fils | fait | fait (boîte 5.643, fils `lbc_fil_*`) | fait (5.317, Stream) |
 | Messages : textes de l'écran | fait (tr) | ★ **fait** (avant : « N messages non lus », « sur N comptes relevés », « pas encore lu », « Compte Leboncoin », les deux pannes écrits en dur en français) — `src/ecrans/MessagesLeboncoin.jsx` | fait |
-| **Offres reçues** (lire, « Offres sans réponse », tuile Offres) | fait | ★ **fait** (avant : **partiel** — captées dans les fils `lbc_fil_*.offres` (5.435) et tranchées dans le panneau, mais l'app ne les comptait pas : `nonLus: ['ebay','leboncoin']`) — `src/offresSansReponse.js` (règle du fil `offreLbcEnAttente`, src/offreLbc.js), lecture dans `src/ecrans/Comptabilite.jsx` ; ★ titre, photo, prix de SON annonce (2e lot, lecture projetée `requeteAnnoncesLbc`, par l'id du fil), tuile Offres de l'onglet ; **partiel** reste : la ligne n'a ni titre ni photo de l'annonce (« Leboncoin » à la place) | fait (`offresVestiaire`, tuile Offres) |
+| **Offres reçues** (lire, « Offres sans réponse », tuile Offres) | fait | ★ **fait** (avant : **partiel** — captées dans les fils `lbc_fil_*.offres` (5.435) et tranchées dans le panneau, mais l'app ne les comptait pas : `nonLus: ['ebay','leboncoin']`) — `src/offresSansReponse.js` (règle du fil `offreLbcEnAttente`, src/offreLbc.js), lecture dans `src/ecrans/Comptabilite.jsx` ; ★ titre, photo, prix de SON annonce (2e lot, lecture projetée `requeteAnnoncesLbc`, par l'id du fil), tuile Offres de l'onglet | fait (`offresVestiaire`, tuile Offres) |
 | **Favoris** : qui | fait | **impossible** : Leboncoin donne le nombre, jamais qui ⇒ remplacé par les intéressés (`interessesBoiteLbc`) | fait (cloche, `lireClocheVcFav`, `AimesVestiaire.jsx`) |
 | Achats « à retirer » dans l'onglet du site | fait (tuile Achats) | ★ **fait** (2e lot) — case Achats = `vrm_colis_retirer.parSite.leboncoin`, le nombre d'Achats · Leboncoin (`retirerDesSites`, src/retirerSite.js) ; achats du site pas lus ⇒ « — » | ★ **fait** (idem) |
 | Prix d'achat, bénéfice, N° par identité | fait | fait (`autresBenefice`, id `lbc:`, réf. `VRM-{n°}` / lien posé à la main) | fait (id `vestiaire:`, `vrm_vc_numeros`) |
@@ -86,9 +86,11 @@ Preuves : `node scripts/audit-lbc-vc-niveau.cjs` (16 verts ; 9 rouges sur l'arbr
   frise complète Leboncoin / Vestiaire ; retraits Leboncoin / Vestiaire dans l'onglet du site. Le temps pour vendre
   Leboncoin existait déjà (4 déc.). Preuves : `audit-lbc-vc-niveau` (35 verts ; 10 rouges sur l'arbre d'avant ;
   `--prouve` 16/16), `audit-agir-boutons` (inventaire), banc `lbc-vc-niveau`.
-- Reste : la frise dit « pas lu » en français dans le composant commun `FriseVente.jsx` (Vinted compris) — à passer par
-  tr() pour tous les sites d'un coup ; la case Achats des sites ne se remplit qu'une fois Achats (ou Ma journée) ouvert,
-  comme celle de Vinted.
+- ★ (reprise du 22 déc. soir) la frise parle la langue choisie, tous les sites d'un coup : noms des étapes, « pas lu »,
+  « lu », « à faire » et l'état lu par le lecteur d'écran passent par `tr()` AU RENDU (`src/FriseVente.jsx`, clés
+  `ventes.frise.*` en 5 langues) ; la règle `src/friseProuvee.js` (copiée dans l'extension et le serveur) n'a pas bougé.
+  Contrôle : `audit-lbc-vc-niveau` (frise traduite) — rouge sans la traduction.
+- Reste (comme Vinted, pas un écart) : la case Achats des sites ne se remplit qu'une fois Achats (ou Ma journée) ouvert.
 
 **[ext] — demande l'extension (train extension, aucune version changée ici)** :
 - **Republier Vestiaire** et **pause Vestiaire** : forme jamais mesurée — Julien fait UNE fois le geste à la main pendant
