@@ -469,6 +469,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **22 déc. · « À retirer » : le lieu exact** (commerce, adresse, horaires lus, source, écart e-mail/transporteur ; le transporteur plus frais gagne) **et « Itinéraire »** ⚠️ contre son refus du 19 déc. (exception I1c, à trancher) · `2026-12-22-retrait-lieu-exact.md` · geste : dire oui ou non à l'Itinéraire.
 - **22 déc. · « À retirer » : en-tête « Ville · Commerce », « Jusqu'au ven. 26 »** · `2026-12-22-retraits-cartes.md` · geste : aucun.
 - **22 déc. · Sécurité, les 3 failles des SaaS faits par IA** : base fermée (80 tables RLS, migrations rejouées), routes fermées (1 128 appels), « Signaler » 10/jour · `2026-12-22-securite-rls.md` · geste : appliquer la 066 (`066-droits-restants.sql`), Security Advisor.
 - **21 déc. · « Nouvel article » en 5 étapes : analyse des photos annoncée puis animée (IA de Chrome à l'ordinateur, règles sans le mot IA sur iPhone), « Rempli par VRM » / « À vérifier », tous les champs, sans prix d'achat (l'achat relié)** · `2026-12-21-nouvel-article.md` · banc `nouvel-article` · geste : aucun.
