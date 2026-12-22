@@ -1,6 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
-import { achatHorsComptes, achatsRetenus, coutAchatRetenu } from '../achatsRetenus.js';   // (12 déc., lot chiffres-alignes) les achats qui comptent, leur coût
+import { achatHorsComptes, achatsRetenus, coutAchatRetenu, montantAchat } from '../achatsRetenus.js';   // (12 déc., lot chiffres-alignes) les achats qui comptent, leur coût
 import { PlaceRetenue } from '../PlaceRetenue.jsx';
 import { messageErreurPdf } from '../erreurLisible.js';   // (7 déc., revue n° 61) jamais l'anglais de pdf-lib dans un toast
 import { ModaleAccessible } from '../natif/modaleAccessible.js';
@@ -7927,6 +7927,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return (o) => { const tx = String((o && o.transaction_id) || ''); const r = tx && indexRecusAchat && typeof indexRecusAchat.get === 'function' ? indexRecusAchat.get(tx) : null;
       return coutAchatRetenu(o, { ventilation: (r ? ventilationRecuAchat(r.texte) : null) || ventilationImport(o), liees: liees.get(tx) || [] }); };
   }, [indexRecusAchat]);
+  // (21 déc., Julien : « l'argent dépensé, peut-être pas forcément vrai ») D'OÙ vient ce coût : le reçu, la saisie, ou l'ARTICLE SEUL
+  // (le prix de l'annonce, sans la protection acheteur ni le port). Un coût « article seul » est un minimum : « Dépensé » le dit.
+  const sourceCoutLu = useMemo(() => {
+    const fiches = load('vinted_annonce_numeros', {}) || {};
+    const liees = new Map();
+    for (const e of Object.values(fiches)) { if (!e || e.buyFromId == null || String(e.buyFromId).trim() === '') continue; const k = String(e.buyFromId).trim(); liees.set(k, [...(liees.get(k) || []), e]); }
+    return (o) => { try { const tx = String((o && o.transaction_id) || ''); const r = tx && indexRecusAchat && typeof indexRecusAchat.get === 'function' ? indexRecusAchat.get(tx) : null;
+      return montantAchat(o, { ventilation: (r ? ventilationRecuAchat(r.texte) : null) || ventilationImport(o), liees: liees.get(tx) || [] }).source; } catch (_) { return ''; } };
+  }, [indexRecusAchat]);
   // (15 nov., atelier d'arrivée) L'entrée de l'atelier porte le prix PAYÉ de CET achat (par SON n° de transaction) :
   // la proposition de « Prix d'achat » (`propositionPrixAchat` : le reçu juste ⇒ « Payé sur Vinted », sinon l'article
   // seul, dit). Rien n'est écrit ici : l'atelier la montre, SON tap « Garder » l'écrit.
@@ -9436,6 +9445,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const brut = p ? Number(String(p.amount ?? p.value ?? '').replace(',', '.')) : NaN;
         mettre({ t: Date.parse(o.date || ''), site: 'vinted', compte: (o._acc && (o._acc.login || o._acc.vinted_user_id)) || '',
           eur: dev !== 'EUR' ? (Number.isFinite(brut) && brut > 0 ? brut : null) : coutAchatLu(o), devise: dev,
+          articleSeul: dev === 'EUR' && sourceCoutLu(o) === 'article' && !o._rembPartiel,
           marque: String(o.brand_title || (typeof o.brand === 'string' ? o.brand : '') || extractBrand(String(o.title || '')) || ''), annule: achatAnnule(o),
           marqueLue: !!(o.brand_title || (typeof o.brand === 'string' && o.brand)) });
       }
@@ -9453,8 +9463,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       }
       const vcA = (vcEtat || vcBrut) && (vcEtat || vcBrut).achats;
       for (const [id, a] of Object.entries(vcA && typeof vcA === 'object' && !Array.isArray(vcA) ? vcA : {})) {
-        if (!a || typeof a !== 'object' || !id) continue;
-        mettre({ t: Date.parse(a.date || ''), site: 'vestiaire', compte: '', eur: null, marque: extractBrand(String(a.nom || '')) || '', annule: /annul/i.test(String(a.etat || '')) });
+        if (!a || typeof a !== 'object' || !id || (exclus && exclus('vestiaire', a))) continue;   // (21 déc.) un compte Vestiaire écarté n'entre dans aucun total
+        mettre({ t: Date.parse(a.date || ''), site: 'vestiaire', compte: String(a.compte || ''), eur: null, marque: extractBrand(String(a.nom || '')) || '', annule: /annul/i.test(String(a.etat || '')) });
       }
       for (const b of horsVisibles(load('vinted_offvinted_buys', []) || [], load(CLE_HORS_MASQUES, []) || [])) {
         if (!b) continue;
@@ -9470,7 +9480,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       }
     } catch (_) {}
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [buys.items, buys.error, buys.failedUids, buysBase, lbcLu, lbcVentes, ebayAchats, vcEtat, vcBrut, coutAchatLu]);
+  }, [buys.items, buys.error, buys.failedUids, buysBase, lbcLu, lbcVentes, ebayAchats, vcEtat, vcBrut, coutAchatLu, sourceCoutLu]);
   // (29 oct.) Combien de reçus reçus par email se relient à un achat AFFICHÉ, par
   // son n° de transaction (la même règle que la ligne, §11). `null` tant que les
   // reçus ou les achats ne sont pas lus — jamais un « 0 » inventé.

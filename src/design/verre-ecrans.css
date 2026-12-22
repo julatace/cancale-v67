@@ -96,6 +96,11 @@
    (jamais coupé au milieu d'un mot), l'échéance garde sa colonne à droite. */
 :root:root:root body .vg-a-urssaf-tete > .vg-ds { flex: 1 1 auto; min-width: 0; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: normal; }
 :root:root:root body .vg-a-echeance { flex: none; margin-top: 2px; font: 700 13px/1.25 var(--sb-police-texte, Inter, sans-serif) !important; color: var(--sv-ambre) !important; text-align: right; max-width: 50%; }
+/* (21 déc., lot porte-entete-argent) Tuile étroite (900 px : trois colonnes) : « URSSAF » rétrécissait à 0 et « choisis ton statut »
+   s'écrivait PAR-DESSUS. Le libellé garde sa largeur, l'échéance passe à la ligne quand la place manque — jamais de chevauchement. */
+:root:root:root:root body .vg-a-urssaf-tete { flex-wrap: wrap; row-gap: 2px; }
+:root:root:root:root body .vg-a-urssaf-tete > .vg-ds { flex: 0 0 auto; max-width: 100%; }
+:root:root:root:root body .vg-a-urssaf-tete > .vg-a-echeance { flex: 1 1 auto; min-width: 0; max-width: 100%; }
 :root:root:root body .vg-a-urssaf-pied { margin-top: 6px; font-size: 12.5px !important; }
 :root:root:root body .vg-a-urssaf[data-vrm-d54] .vg-a-urssaf-pied { padding-right: 132px; }
 :root:root:root body .vg-a-declare { position: absolute !important; right: 14px; bottom: 12px; height: 48px !important; min-height: 48px !important; padding: 0 16px !important; border-radius: 14px !important; font: 600 14px/1 var(--sb-police-texte, Inter, sans-serif) !important; }
