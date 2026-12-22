@@ -23,6 +23,8 @@ if (process.argv.includes('--prouve')) {
     'adresse de facturation facultative': [['api/compte.js', "    billing_address_collection: 'required',\n", '']],
     'refus sans remboursement': [['api/compte.js', '      const rb = await rembourserPremiereFacture(obj);', '      const rb = { ok: true };']],
     'refus sans annulation': [['api/compte.js', "      const d = await stripeApi('DELETE', `subscriptions/${encodeURIComponent(sub.id)}`, null, `vrm-refus-annule-${sub.id}`);", '      const d = { ok: true, data: {} };']],
+    'client créé sans pied': [['api/compte.js', "invoice_settings: { footer: MENTION_293B }, tax_exempt: 'none' }, `vrm-client-${u.id}`", "tax_exempt: 'none' }, `vrm-client-${u.id}`"]],
+    'client d’un autre compte repris': [['api/compte.js', "c.metadata && c.metadata.owner === u.id);", "c.email === email);"]],
     'facture brouillon sans pied': [['api/compte.js', "await stripeApi('POST', `invoices/${encodeURIComponent(obj.id)}`, { footer: piedFacture(rg) });", 'void rg;']],
   }, ['public', 'scripts']);
   return;
@@ -70,7 +72,7 @@ const fin = () => { console.log(`\n${ko ? '❌' : '✅'} audit-tva-clients : ${o
   brancherEnv(M);
   // Ce que le monde ne sait pas encore servir : le client (adresse, n° de TVA et leur vérification), ses mises à jour,
   // les paiements d'une facture, les remboursements, le pied d'une facture brouillon.
-  const T = { clients: {}, majClients: [], remb: [], factures: [], suppr: [] };
+  const T = { clients: {}, majClients: [], remb: [], factures: [], suppr: [], crees: {}, creations: [], cles: {}, nCree: 0 };
   const formulaire = (s) => { const o = {}; for (const [k, v] of new URLSearchParams(s || '')) o[k] = v; return o; };
   const rep = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json' } });
   const fetchMonde = M.fetch;
@@ -78,6 +80,13 @@ const fin = () => { console.log(`\n${ko ? '❌' : '✅'} audit-tva-clients : ${o
     const u = String(url), m = o.method || 'GET';
     if (u.startsWith('https://api.stripe.com/v1/')) {
       const ch = u.slice('https://api.stripe.com/v1/'.length).split('?')[0];
+      if (ch === 'customers' && m === 'GET') { const q = formulaire(u.split('?')[1]); return rep({ object: 'list', data: Object.values(T.crees).filter((c) => c.email === q.email) }); }
+      if (ch === 'customers' && m === 'POST') {
+        const f = formulaire(o.body); const cle = (o.headers || {})['Idempotency-Key'];
+        if (cle && T.cles[cle]) return rep(T.cles[cle]);
+        const c = { id: 'cus_cree_' + (++T.nCree), email: f.email, metadata: { owner: f['metadata[owner]'] }, invoice_settings: { footer: f['invoice_settings[footer]'] || null } };
+        T.crees[c.id] = c; T.creations.push(f); if (cle) T.cles[cle] = c; return rep(c);
+      }
       let x = /^customers\/([^/]+)$/.exec(ch);
       if (x && m === 'GET' && /expand/.test(u)) { const c = T.clients[decodeURIComponent(x[1])] || {}; return rep({ id: x[1], address: { country: c.pays || null }, tax_ids: { object: 'list', data: c.ids || [] } }); }
       if (x && m === 'POST') { T.majClients.push({ id: decodeURIComponent(x[1]), f: formulaire(o.body) }); return rep({ id: x[1] }); }
@@ -94,13 +103,14 @@ const fin = () => { console.log(`\n${ko ? '❌' : '✅'} audit-tva-clients : ${o
   const restaurer = await remplirMentions(R);
   const E = globalThis.VRM_EDITEUR || {};
   let n = 1;
-  const nouveau = () => M.ajouterUtilisateur(++n, `client${n}@exemple.test`);
+  const nouveau = () => { if (++n === 9) ++n; return M.ajouterUtilisateur(n, `client${n}@exemple.test`); };   // 9 = le propriétaire du monde
 
   // Un client paie, puis Stripe envoie checkout.session.completed avec SON adresse et SES n°.
   const souscrire = async (pays, ids) => {
     const U = nouveau();
     const r = await appeler(compte, { method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer ' + U.jeton }, corps: { cgv: true, accesImmediat: true, plan: 'pro' } });
     const sid = Object.keys(M.stripe.sessions).pop();
+    if (r.code !== 200) throw new Error(`checkout ${pays} : HTTP ${r.code} ${JSON.stringify(r.corps)}`);
     const p = M.payer(sid);
     T.clients[p.client] = { pays, ids };
     const [cs, ...reste] = p.evenements;
@@ -116,6 +126,23 @@ const fin = () => { console.log(`\n${ko ? '❌' : '✅'} audit-tva-clients : ${o
     const f = (s.session && s.session.f) || {};
     dit(s.r.code === 200 && f.billing_address_collection === 'required', 'T2a la session exige l’adresse de facturation (le pays du client)', `HTTP ${s.r.code} ${JSON.stringify(s.r.corps).slice(0, 120)}`);
     dit(f['tax_id_collection[enabled]'] === 'true', 'T2b le n° de TVA d’un professionnel est proposé (facultatif)');
+    const cree = T.crees[f.customer];
+    dit(!!cree && cree.invoice_settings.footer === 'TVA non applicable, art. 293 B du CGI' && cree.metadata.owner === s.U.id && !f.customer_email, 'T2c le client Stripe est créé AVANT la session, pied 293 B : la 1re facture le porte (aucun geste dans le tableau de bord)', JSON.stringify({ customer: f.customer, cree }));
+    dit(f['customer_update[name]'] === 'auto' && f['customer_update[address]'] === 'auto', 'T2d client passé à la session avec customer_update name/address « auto » (exigé par tax_id_collection)');
+    // Un second clic du même vendeur : le MÊME client, retrouvé (e-mail + owner), pas un second.
+    const Z = nouveau();
+    const ra = await appeler(compte, { method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer ' + Z.jeton }, corps: { cgv: true, accesImmediat: true, plan: 'pro' } });
+    const fa = (M.stripe.sessions[Object.keys(M.stripe.sessions).pop()] || {}).f || {};
+    const avant = T.creations.length;
+    const r2 = await appeler(compte, { method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer ' + Z.jeton }, corps: { cgv: true, accesImmediat: true, plan: 'pro' } });
+    const f2 = (M.stripe.sessions[Object.keys(M.stripe.sessions).pop()] || {}).f || {};
+    dit(ra.code === 200 && r2.code === 200 && T.creations.length === avant && f2.customer === fa.customer && !!fa.customer, 'T2e second clic : le même client retrouvé, aucun doublon', `HTTP ${r2.code} · ${T.creations.length - avant} · ${f2.customer}`);
+    // Un client Stripe au même e-mail mais d'un AUTRE compte VRM n'est jamais repris.
+    const W = nouveau();
+    T.crees.cus_autre = { id: 'cus_autre', email: W.email, metadata: { owner: 'un-autre-compte' }, invoice_settings: {} };
+    const r3 = await appeler(compte, { method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer ' + W.jeton }, corps: { cgv: true, accesImmediat: true, plan: 'pro' } });
+    const f3 = (M.stripe.sessions[Object.keys(M.stripe.sessions).pop()] || {}).f || {};
+    dit(r3.code === 200 && f3.customer && f3.customer !== 'cus_autre' && T.crees[f3.customer].metadata.owner === W.id, 'T2f un client au même e-mail mais d’un autre compte VRM n’est jamais repris', JSON.stringify({ c: f3.customer }));
   });
 
   await essaie('T3 GB particulier', async () => {

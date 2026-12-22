@@ -20,13 +20,17 @@ Décision du coordinateur (choix sûr en attendant Julien sur la TVA britannique
   `tax_exempt=reverse`) SEULEMENT si (a) `tvaIntracom` de `public/legal/editeur.js` est posé (null aujourd'hui) ET (b) le
   client est un pro d'un autre pays de l'UE dont le n° `eu_vat` est **vérifié VIES** chez Stripe. Posé sur le client à
   la souscription et relu sur chaque facture brouillon (`invoice.created`, événement déjà coché).
-- Règles pures : `api/_lib/fiscalite-client.js`. Audit : `scripts/audit-tva-clients.cjs` (30 contrôles, 7 mutations).
+- **1re facture sans geste dans le tableau de bord** : avant la session, le serveur retrouve le client Stripe du vendeur
+  (même e-mail ET métadonnée `owner` = lui, jamais celui d'un autre compte) ou le crée (clé d'idempotence par vendeur), avec
+  `invoice_settings.footer` = 293 B, et le passe à la session (`customer` + `customer_update` name/address `auto`, exigé
+  par `tax_id_collection` selon docs.stripe.com/tax/checkout/tax-ids). Un client nouvellement préparé repasse par le verrou
+  des sessions. Stripe muet ⇒ ancienne voie (`customer_email`), le pied suit au webhook. NB : `subscription_data.invoice_settings.footer`
+  existe chez Stripe depuis l'API 2026-10-28 ; VRM est en 2026-08-26 : non utilisé.
+- Règles pures : `api/_lib/fiscalite-client.js`. Audit : `scripts/audit-tva-clients.cjs` (34 contrôles, 9 mutations).
 - CGV : une phrase (adresse demandée, particuliers du Royaume-Uni pas encore, remboursés).
 
 ## Gestes de Julien
 
-- Stripe → Paramètres → Factures : pied par défaut « TVA non applicable, art. 293 B du CGI » (la 1re facture est
-  finalisée au paiement, avant que VRM pose le pied du client).
 - Le jour où VRM a un n° de TVA intracommunautaire (et dépose la DES) : le poser dans `tvaIntracom` et dans Stripe
   (identifiant fiscal du compte). Pas avant.
 - Décider la TVA britannique (immatriculation dès la 1re vente à un particulier) pour rouvrir le Royaume-Uni.

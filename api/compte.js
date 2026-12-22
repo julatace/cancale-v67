@@ -167,7 +167,7 @@ import { routeQrConnexion, depotPostgrest, cleSignature } from './_lib/qr-connex
 import { routeLienAide, depotLienAide } from './_lib/lien-aide.js';   // (14 nov., lot 120) lien temporaire pour l'aide
 import { empreinte } from './_lib/empreinte.js';   // (11 nov.) clé d'idempotence avec les paramètres
 import { ESSAI_JOURS, ESSAI_METADONNEE, debutEssaiStripe } from './_lib/essai-regle.js';
-import { clientDeSession, decisionPays, regimeFacture, piedFacture, exemptionStripe, MOTIF_REFUS_PAYS } from './_lib/fiscalite-client.js';   // (22 déc.) pays et TVA du client   // (15 déc.) l'essai de 3 jours, une règle
+import { clientDeSession, decisionPays, regimeFacture, piedFacture, exemptionStripe, MOTIF_REFUS_PAYS, MENTION_293B } from './_lib/fiscalite-client.js';   // (22 déc.) pays et TVA du client   // (15 déc.) l'essai de 3 jours, une règle
 
 export const config = { api: { bodyParser: false } };
 
@@ -263,6 +263,26 @@ async function regimeDuClient(client) {
   if (!c.ok || !c.data) return null;
   const lues = await lireMentions();
   return regimeFacture({ pays: c.data.address && c.data.address.country, taxIds: c.data.tax_ids, editeur: lues && lues.editeur });
+}
+
+// (22 déc., TVA) Le pied d'un client CONNU, posé avant sa session : son régime relu (293 B, ou « Autoliquidation » aux deux
+// conditions). Jamais bloquant ; Stripe muet ⇒ rien n'est écrit (le pied déjà posé reste).
+async function piedDuClient(client) {
+  try { const rg = await regimeDuClient(client); if (rg) await stripeApi('POST', `customers/${encodeURIComponent(client)}`, { invoice_settings: { footer: piedFacture(rg) }, tax_exempt: exemptionStripe(rg) }); } catch (_) {}
+}
+// (22 déc., TVA) Le client Stripe d'un vendeur qui n'en a pas encore dans `abonnements` : celui de SON e-mail portant SA
+// métadonnée owner (jamais celui d'un autre compte au même e-mail), sinon un nouveau, pied 293 B (son pays et son n° ne sont
+// pas encore connus : la 1re facture d'un nouveau client est toujours en 293 B, ce qui est juste tant que VRM n'a pas de
+// n° de TVA intracom). Rend l'id, ou `null` (pas su : l'appelant garde `customer_email`).
+async function clientAvecPied(u) {
+  if (!u || !u.id || !u.email) return null;
+  const email = normEmail(u.email);
+  const l = await stripeApi('GET', 'customers', { email, limit: 100 });
+  if (!l.ok || !l.data || !Array.isArray(l.data.data)) return null;
+  const sien = l.data.data.find((c) => c && !c.deleted && c.metadata && c.metadata.owner === u.id);
+  if (sien) { await piedDuClient(sien.id); return sien.id; }
+  const c = await stripeApi('POST', 'customers', { email, metadata: { owner: u.id, app: 'vrm' }, invoice_settings: { footer: MENTION_293B }, tax_exempt: 'none' }, `vrm-client-${u.id}`);
+  return c.ok && c.data && /^cus_/.test(String(c.data.id || '')) ? c.data.id : null;
 }
 
 // (21 déc.) Le prix de RÉFÉRENCE = Tout VRM (lu par `lirePrixPro`, même clé, même règle).
@@ -1220,6 +1240,15 @@ async function checkout(req, res) {
   // d'aboutir ⇒ refus ; une autre session encore ouverte (autre onglet) ⇒ expirée. Pas su ⇒ rien.
   { const v = await verrouCheckout({ stripe: stripeApi, owner: u.id, client: (ligne && ligne.client_stripe) || '', email: u.email ? normEmail(u.email) : '' });
     if (!v.ok) { const m = MESSAGES_VERROU[v.raison] || MESSAGES_VERROU['pas-su']; return repondre(res, m.status, { erreur: m.erreur, message: m.message }); } }
+  // (22 déc., TVA) LE CLIENT STRIPE AVANT LA SESSION, avec le pied de ses factures : ainsi la PREMIÈRE facture (finalisée au
+  // paiement, avant tout webhook) porte déjà « TVA non applicable, art. 293 B du CGI », sans réglage dans le tableau de bord.
+  // Retrouvé (même e-mail ET métadonnée owner = lui) ou créé (clé d'idempotence par vendeur) ; pas su ⇒ l'ancienne voie
+  // (`customer_email`), le webhook pose alors le pied des factures suivantes. Un nouveau client est relu par le verrou.
+  const clientPrepare = (ligne && ligne.client_stripe) ? null : await clientAvecPied(u);
+  if (clientPrepare) {
+    const v2 = await verrouCheckout({ stripe: stripeApi, owner: u.id, client: clientPrepare, email: '' });
+    if (!v2.ok) { const m = MESSAGES_VERROU[v2.raison] || MESSAGES_VERROU['pas-su']; return repondre(res, m.status, { erreur: m.erreur, message: m.message }); }
+  } else if (ligne && ligne.client_stripe) await piedDuClient(ligne.client_stripe);
   // Essai gratuit de ESSAI_JOURS jours (3 depuis le 15 déc., api/_lib/essai-regle.js) — UNE seule fois par e-mail ET
   // par compte Vinted. Un essai déjà commencé garde SA fin : elle est posée par Stripe à sa souscription, jamais réécrite.
   // `false` = éligible ; `true` = déjà utilisé ; `null` = pas su ⇒ pas d'essai.
@@ -1259,7 +1288,8 @@ async function checkout(req, res) {
     billing_address_collection: 'required',
     tax_id_collection: { enabled: true },
   };
-  if (ligne && ligne.client_stripe) { params.customer = ligne.client_stripe; params.customer_update = { name: 'auto', address: 'auto' }; }
+  const clientSession = (ligne && ligne.client_stripe) || clientPrepare;
+  if (clientSession) { params.customer = clientSession; params.customer_update = { name: 'auto', address: 'auto' }; }
   else if (u.email) params.customer_email = u.email;
   // (15 nov.) L'AVANTAGE D'UN CODE PARTENAIRE (éteint par défaut : aucun coupon posé) : le coupon
   // que Julien a choisi pour ce partenaire, seulement pour un PREMIER abonnement. Pas su ⇒ rien n'ouvre.
