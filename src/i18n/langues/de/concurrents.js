@@ -97,7 +97,7 @@ export default {
   "rria.garder": "Diesen Titel behalten",
   "rria.ignorer": "Verwerfen",
   "rria.garde": "Titel übernommen: Er geht mit der Neuveröffentlichung.",
-  "rria.offre": "Titel umschreiben: mit Tout VRM.",
+  "rria.offre": "Titel umschreiben: mit einem Tarif inklusive KI.",
   "rria.pasSu": "Dein Tarif wurde noch nicht gelesen.",
   "rria.refus.absente": "Dieser Browser kann nicht umschreiben: Versuche Chrome am Computer.",
   "rria.refus.garde": "Kein sicherer Vorschlag: Der Titel bleibt, wie er ist.",

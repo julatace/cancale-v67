@@ -97,7 +97,7 @@ export default {
   "rria.garder": "Keep this title",
   "rria.ignorer": "Dismiss",
   "rria.garde": "Title kept: it goes with the repost.",
-  "rria.offre": "Rewrite the title: with Tout VRM.",
+  "rria.offre": "Rewrite the title: with a plan that includes AI.",
   "rria.pasSu": "Your plan has not been read yet.",
   "rria.refus.absente": "This browser can’t rewrite: try Chrome on a computer.",
   "rria.refus.garde": "No safe suggestion: the title stays as it is.",

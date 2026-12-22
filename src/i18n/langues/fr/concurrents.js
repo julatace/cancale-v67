@@ -97,7 +97,7 @@ export default {
   "rria.garder": "Garder ce titre",
   "rria.ignorer": "Ignorer",
   "rria.garde": "Titre gardé : il part avec la republication.",
-  "rria.offre": "Réécrire le titre : avec l’offre Tout VRM.",
+  "rria.offre": "Réécrire le titre : avec une offre IA comprise.",
   "rria.pasSu": "Ton offre n’est pas encore lue.",
   "rria.refus.absente": "Ce navigateur ne sait pas réécrire : essaie Chrome sur ordinateur.",
   "rria.refus.garde": "Aucune proposition sûre : le titre reste tel quel.",

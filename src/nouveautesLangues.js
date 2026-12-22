@@ -36,12 +36,6 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Un reso di nuovo in vendita, un tocco', 'L’estensione ripubblica l’annuncio salvato; il vecchio resta intatto.'],
     de: ['Eine Rücksendung wieder im Verkauf, ein Tipp', 'Die Erweiterung stellt die gespeicherte Anzeige neu ein; die alte bleibt.'],
   },
-  'supprimer-plusieurs': {
-    en: ['Delete several Vinted listings', 'You choose, you confirm: one by one, stops at any warning.'],
-    es: ['Eliminar varios anuncios de Vinted', 'Tú eliges, tú confirmas: uno a uno, se detiene ante cualquier aviso.'],
-    it: ['Elimina più annunci Vinted', 'Scegli, confermi: uno alla volta, si ferma al minimo segnale.'],
-    de: ['Mehrere Vinted-Anzeigen löschen', 'Du wählst, du bestätigst: einzeln, Stopp beim kleinsten Signal.'],
-  },
   'vinted-pays-euro': {
     en: ['Other Vinted countries in euros', 'Belgium, Spain, Netherlands… read like vinted.fr.'],
     es: ['Otros países de Vinted en euros', 'Bélgica, España, Países Bajos… leídos como vinted.fr.'],

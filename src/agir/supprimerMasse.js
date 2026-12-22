@@ -11,6 +11,9 @@
 // Ce module ne lit ni n'écrit rien lui-même : `envoyer(cible)` dépose UNE commande ({ ok, id } ou { ok:false, raison }),
 // `attendre(id)` rend l'issue ({ etat, code }) — injectés, pour être jugés par l'audit.
 
+// (22 déc., coordinateur) ÉTEINT tant que Julien n'a pas validé l'écart avec SA règle « une suppression = son clic » (§3) :
+// faux ⇒ l'action « Supprimer » n'apparaît nulle part et la série refuse de partir. Le passer à `true` est SA décision.
+export const SUPPRESSION_SERIE_OUVERTE = false;
 export const SUPPRESSION_MAX = 10;
 // Une raison propre à l'annonce : on la saute, la série continue (rien ne dit que le compte est en danger).
 export const CODES_ANNONCE = Object.freeze(['fermee', 'brouillon', 'inconnue', 'invalide', 'sans-retour', 'introuvable']);
@@ -33,6 +36,7 @@ export function ciblesSuppression(liste) {
 // La série, une à une. `confirme` doit être SA réponse (true) ; `surAvance({ i, total, cible, issue })` après chaque annonce.
 export async function supprimerEnMasse({ cibles, confirme, envoyer, attendre, surAvance } = {}) {
   const bilan = { faites: 0, sautees: 0, arret: null, nonEnvoyees: 0, total: Array.isArray(cibles) ? cibles.length : 0 };
+  if (!SUPPRESSION_SERIE_OUVERTE) { bilan.arret = 'fermee'; bilan.nonEnvoyees = bilan.total; return bilan; }
   if (confirme !== true) { bilan.arret = 'confirmation'; bilan.nonEnvoyees = bilan.total; return bilan; }
   if (typeof envoyer !== 'function' || typeof attendre !== 'function') { bilan.arret = 'envoi-absent'; bilan.nonEnvoyees = bilan.total; return bilan; }
   for (let i = 0; i < bilan.total; i++) {

@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  RÉÉCRIRE LE TITRE D'UNE ANNONCE À LA REPUBLICATION, PAR L'IA DU NAVIGATEUR (22 déc., concurrents-vinted)
 // ════════════════════════════════════════════════════════════════════════════
-//  Facultatif, sur SON toucher, Tout VRM (20 €) seul (src/abonnement/reecritureOffre.js). L'IA est celle du navigateur
+//  Facultatif, sur SON toucher, offres IA comprise (19,99 et 24,99) (src/abonnement/reecritureOffre.js). L'IA est celle du navigateur
 //  (src/iaNavigateur.js : sur l'appareil, aucune clé, §2.9) ; sans elle, rien n'est proposé et c'est dit (pas de repli).
 //  La proposition est « à vérifier » : elle ne part QUE s'il la garde (elle devient alors le réglage « remplacer » du titre,
 //  la règle existante de la republication, src/republier/reglagesRepub.js). La source de l'IA n'est jamais affichée.

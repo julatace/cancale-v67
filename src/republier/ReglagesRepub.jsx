@@ -15,7 +15,7 @@ import { Bouton } from '../natif/index.js';
 import { proposerTitre, reglageTitre } from './reecritureIA.js';   // (22 déc., concurrents-vinted) réécrire le titre, IA du navigateur
 import { reecritureIci } from '../abonnement/reecritureOffre.js';
 
-// (22 déc., concurrents-vinted) « Réécrire le titre » : facultatif, Tout VRM seul, l'IA du navigateur ; la proposition est « à
+// (22 déc., concurrents-vinted) « Réécrire le titre » : facultatif, offres IA comprise, l'IA du navigateur ; la proposition est « à
 // vérifier » et ne part que s'il la GARDE (elle devient le réglage « remplacer »). Hors offre : la ligne le dit, sans bouton.
 function ReecrireTitre({ titre, onGarder }) {
   const porte = reecritureIci();

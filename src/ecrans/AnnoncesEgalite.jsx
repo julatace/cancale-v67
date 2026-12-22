@@ -20,7 +20,7 @@
 import { TRI_ANNONCES_DEFAUT, triAnnoncesVersTel, triTelVersAnnonces, triAnnoncesVersColonne, triColonneVersAnnonces, estFiltreAnnoncesAvant } from '../repriseSynchro.js';   // (4 déc.) le tri retenu
 import { vendReel } from '../profilVendeur.js';   // (28 nov., main-vert) Sneakers seulement
 import { agirMaintenant, envoyerSerie, envoyerGeste, dire, republierDansApp, useFaitsAgir, jugerCibles, agirOuPanneau, suivreCommande } from '../agir/porte.js';
-import { ciblesSuppression, supprimerEnMasse, SUPPRESSION_MAX } from '../agir/supprimerMasse.js';   // (22 déc., concurrents-vinted) supprimer plusieurs annonces, une à une   // (24 nov., lot agir-tout)
+import { ciblesSuppression, supprimerEnMasse, SUPPRESSION_MAX, SUPPRESSION_SERIE_OUVERTE } from '../agir/supprimerMasse.js';   // (22 déc., concurrents-vinted) supprimer plusieurs annonces, une à une   // (24 nov., lot agir-tout)
 import { texteRaison, texteCourt } from '../agir/Agir.jsx';
 // (1er déc., agir-connecte-partout) Le refus de la PORTE d'une action de sélection : la ligne courte (la même partout), le code et
 // la phrase longue (infobulle) — `porte: true` éteint le geste d'avance sur la rangée et dans « ⋯ » (src/natif/ecrans/Annonces.jsx).
@@ -110,7 +110,8 @@ const ACTIONS = [
   { cle: 'modifier', libelle: 'egalite.action.modifier', icone: 'pencil', etats: ['enligne'] },
   // (22 déc., concurrents-vinted) « Supprimer » plusieurs annonces Vinted : SON choix, SA confirmation « Supprimer N annonces ? »
   // (irréversible), puis une à une par l'extension (src/agir/supprimerMasse.js : arrêt au premier signal du compte, 10 au plus).
-  { cle: 'supprimer', libelle: 'sm.action', icone: 'trash', etats: ['enligne', 'masquee'] },
+  // ÉTEINTE tant que Julien n'a pas validé (`SUPPRESSION_SERIE_OUVERTE`, src/agir/supprimerMasse.js) : absente de la liste.
+  ...(SUPPRESSION_SERIE_OUVERTE ? [{ cle: 'supprimer', libelle: 'sm.action', icone: 'trash', etats: ['enligne', 'masquee'] }] : []),
   { cle: 'partout', libelle: 'egalite.action.partout', icone: 'plateformes', etats: ['enligne'], tousSites: true, courante: true },
   // (19 nov., publier-agent) « Publier sur… » : l'agent sans IA remplit chaque site depuis la fiche article neutre (src/publier/).
   { cle: 'agent', libelle: 'agent.action', icone: 'automatique', etats: ['enligne'], tousSites: true },
@@ -895,7 +896,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     if (k === 'agent') { setAgent(choisis); return; }
     // (17 déc., actions-groupees) le plancher jamais franchi, chaque article par la porte (src/agir/groupees.js).
     if (k === 'baisser' || k === 'masquer') { setGroupe({ action: k, articles: choisis }); return; }
-    if (k === 'supprimer') { supprimerPlusieurs(choisis); return; }
+    if (k === 'supprimer') { if (SUPPRESSION_SERIE_OUVERTE) supprimerPlusieurs(choisis); return; }
     if (k === 'partout') { const nums = choisis.map((a) => a.numero).filter(Boolean); if (nums.length) { try { window.dispatchEvent(new CustomEvent('vrm:publier-partout', { detail: { nums } })); } catch (_) {} } return; }
     const sel = choisis.map(vintedDe).filter((v) => v && !v.verif).map((v) => ({ uid: v.compte, id: v.id }));
     if (!sel.length) { toast(tr('egalite.action.vintedSeul')); return; }
