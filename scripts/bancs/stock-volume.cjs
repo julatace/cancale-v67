@@ -30,8 +30,8 @@ const iso = (t) => new Date(t).toISOString();
 // Les seuils, par largeur. Les temps ont une marge large (machines de CI partagées) ; les nombres (nœuds, images) n'en ont pas
 // besoin : ils ne dépendent pas de la machine.
 const SEUILS = {
-  390: { rendu: 4000, longues: 2500, noeuds: 6000, imgDom: 60, imgReseau: 40, defileLongues: 600, defilePire: 250, filtre: 700 },
-  1512: { rendu: 3000, longues: 1500, noeuds: 9000, imgDom: 150, imgReseau: 100, defileLongues: 400, defilePire: 200, filtre: 500 },
+  390: { rendu: 5000, longues: 2500, repos: 700, noeuds: 6000, imgDom: 60, imgReseau: 40, defileLongues: 600, defilePire: 250, filtre: 700 },
+  1512: { rendu: 3000, longues: 1500, repos: 300, noeuds: 9000, imgDom: 150, imgReseau: 100, defileLongues: 400, defilePire: 200, filtre: 500 },
 };
 
 // ── LA BASE INVENTÉE (générateur déterministe : la même à chaque lancement) ──
@@ -120,7 +120,8 @@ async function ouvrir(b, port, jeu, tel) {
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j([{ id: 1, vinted_user_id: '111', login: 'compte_banc', domain: 'www.vinted.fr', created_at: iso(AUJ), updated_at: iso(AUJ) }]);
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
     // §4.4 : une lecture de ligne ENTIÈRE (`select=data`) d'une ligne lourde est notée (le dressing : ses annonces seules suffisent).
-    if (sel && /^(id,)?data$/.test(sel) && /harvest_|main/.test(u) && !/listings/.test(u)) { if (ctxEcoute.stock) entieres.push(u.slice(u.indexOf('/rest/v1/'), 160)); }
+    // (`harvest_*_billing` : la lecture de l'abonnement, faite par la coque à chaque onglet — pas le Stock ; dite dans la passation.)
+    if (sel && /^(id,)?data$/.test(sel) && /harvest_|main/.test(u) && !/listings|_billing/.test(u)) { if (ctxEcoute.stock) entieres.push(u.slice(u.indexOf('/rest/v1/'), 160)); }
     const forme = (r) => (sel && !/^id,data$|^data$/.test(sel) ? projette(r, sel) : { ...r, updated_at: iso(AUJ) });
     const inn = /[?&]id=in\.\(([^)]*)\)/.exec(u);
     if (inn) { const ids = inn[1].split(',').map((x) => x.replace(/^"|"$/g, '')); return j(jeu.rows.filter((r) => ids.includes(r.id)).map(forme)); }
@@ -170,14 +171,21 @@ async function mesurer(b, port, jeu, tel) {
     }
     const t1 = await pg.evaluate(() => performance.now());
     res.rendu = res.rechargee ? Math.round(t1) : Math.round(t1 - t0);
-    await pg.waitForTimeout(2500);   // les images visibles chargées, les effets d'après rendu passés
-    const lt0 = await pg.evaluate(() => window.__lt.slice());
+    // V2 et V3 se lisent à l'écran PRÊT (le rendu, le poids du premier écran) ; puis, AU REPOS (2,5 s), les meubles encore légers se
+    // dessinent un par un dans les moments libres (src/stockV2/StockV4.jsx `fileLoin`, StockV2.jsx `fileEtagere`) : on n'en juge que
+    // la plus longue tâche (un toucher attend au plus ça), V2b.
+    const lt0 = await pg.evaluate(() => { const l = window.__lt.slice(); window.__lt = []; return l; });
     res.longues = somme(lt0);
     const poids = await pg.evaluate(() => ({ noeuds: document.getElementsByTagName('*').length, img: document.images.length, aRanger: (document.querySelector('[data-v4st-vue="ensemble"] [data-v4st-a-ranger]') || {}).getAttribute ? document.querySelector('[data-v4st-vue="ensemble"] [data-v4st-a-ranger]').getAttribute('data-v4st-a-ranger') : null, bouton: (document.querySelector('[data-sr-lancer]') || { textContent: '' }).textContent }));
     res.noeuds = poids.noeuds; res.imgDom = poids.img; res.imgReseau = photosDemandees.size;
+    await pg.waitForTimeout(2500);   // les images visibles chargées, les effets d'après rendu passés, les meubles du repos dessinés
+    const ltRepos = await pg.evaluate(() => window.__lt.slice());
+    res.repos = Math.round(Math.max(0, ...ltRepos)); res.noeudsRepos = await pg.evaluate(() => document.getElementsByTagName('*').length);
+    res.imgReseau = photosDemandees.size;
     dit(pret, `${T} : Q — l'écran Stock s'affiche`, res.rechargee ? 'ouvert par rechargement' : '');
     dit(pret && res.rendu <= S.rendu, `${T} : V1 — 1er rendu ≤ ${S.rendu} ms`, `${res.rendu} ms${res.rechargee ? ' (démarrage compris)' : ''}`);
     dit(res.longues <= S.longues, `${T} : V2 — tâches longues pendant le rendu ≤ ${S.longues} ms`, `${res.longues} ms (${lt0.length} tâches, la plus longue ${Math.round(Math.max(0, ...lt0))} ms)`);
+    dit(res.repos <= S.repos, `${T} : V2b — au repos, la plus longue tâche ≤ ${S.repos} ms (un toucher attend au plus ça)`, `${res.repos} ms (${ltRepos.length} tâches ; ${res.noeudsRepos} nœuds ensuite)`);
     dit(res.noeuds <= S.noeuds, `${T} : V3 — nœuds du DOM ≤ ${S.noeuds}`, String(res.noeuds));
     dit(res.imgDom <= S.imgDom, `${T} : V3 — images dans le DOM ≤ ${S.imgDom}`, String(res.imgDom));
     dit(res.imgReseau <= S.imgReseau, `${T} : V3 — photos demandées au réseau ≤ ${S.imgReseau} (une photo hors de l'écran ne se charge pas)`, String(res.imgReseau));

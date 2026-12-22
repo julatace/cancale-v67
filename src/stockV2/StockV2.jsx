@@ -693,6 +693,14 @@ function Meubles({ s, zoom, setZoom, vise, ouvrirAssistant, ouvrirInstallation =
 // ils arrivent à moins de 600 px (observateur) — et le restent : aucun article ne disparaît en remontant. Une case visée (« Voir sur
 // le plan », recherche) ou un filtre de statut : tout est dessiné (la case doit exister pour défiler jusqu'à elle).
 const ETAGERE_TOUT_DE_SUITE = 2;
+// Et AU REPOS, les meubles encore légers se dessinent un par un, dans l'ordre (un par moment libre du navigateur, comme la vue
+// d'ensemble du téléphone, src/stockV2/StockV4.jsx `fileLoin`) : en défilant, ils sont le plus souvent déjà là.
+const fileEtagere = []; let pompeEtagere = 0;
+function pomperEtagere() {
+  if (pompeEtagere || !fileEtagere.length || typeof window === 'undefined') return;
+  const ric = (f) => (typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 150));
+  pompeEtagere = ric(() => { pompeEtagere = 0; const f = fileEtagere.shift(); if (f) f(); pomperEtagere(); });
+}
 function useProche(tot) {
   const [vu, setVu] = React.useState(() => tot || typeof IntersectionObserver === 'undefined');
   const ref = React.useRef(null);
@@ -700,11 +708,13 @@ function useProche(tot) {
   React.useEffect(() => {
     if (vu) return undefined; const el = ref.current; if (!el) return undefined;
     let io = null;
+    const voir = () => setVu(true);
+    fileEtagere.push(voir); pomperEtagere();
     try {
       io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setVu(true); io.disconnect(); } }, { root: el.closest('.vrm-main') || null, rootMargin: '600px 0px' });
       io.observe(el);
     } catch (_) { setVu(true); }
-    return () => { if (io) io.disconnect(); };
+    return () => { if (io) io.disconnect(); const k = fileEtagere.indexOf(voir); if (k >= 0) fileEtagere.splice(k, 1); };
   }, [vu]);
   return [vu, ref];
 }
