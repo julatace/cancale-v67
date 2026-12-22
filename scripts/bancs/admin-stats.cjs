@@ -3,7 +3,7 @@
 //  Base INVENTÉE (aucune fixture, aucune donnée réelle). Les quatre routes sont servies avec la FORME que rendent
 //  api/_lib/pilotage.js, usage-pilotage.js, admin-technique.js et admin-stats.js (scripts/audit-admin-stats.cjs
 //  EXÉCUTE la dernière, porte comprise).
-//  S1  propriétaire : Paramètres porte « Statistiques » ; les dix onglets se rendent, chacun avec ses chiffres
+//  S1  propriétaire : l'Administration (menu ⋯) porte l'onglet « Stats » ; les dix onglets se rendent, chacun avec ses chiffres
 //      (utilisateurs servis, entonnoir, simulateur 10…1000, seuil, ventes « au moins ») ; aucune clé brute « adst. » ;
 //      rien ne déborde ; ajouter un frais et l'enregistrer écrit SA ligne `vrm_admin_couts` ;
 //  S2  migration 062 pas appliquée : Temps passé dit « — · en attente de ton accord (migration 062) », jamais 0 ;
@@ -87,6 +87,7 @@ async function ouvrir(nav, { W, sombre, tab, proprio, variante = 'plein', creeIl
   const journal = { erreurs: [], ecrits: [] };
   const base = { lignes: [{ id: 'main', owner: UID, data: { vrm_bienvenue_vue: { at: iso(0) }, vrm_visite_vue: { at: iso(0) }, vrm_guide_masque: { at: iso(0) } } }, ...lignes] };
   pg.on('pageerror', (e) => journal.erreurs.push(String(e.message || e).slice(0, 240)));
+  journal.console = []; pg.on('console', (m) => { if (m.type() === 'error') journal.console.push(m.text().slice(0, 1200)); });   // le diagnostic d'un écran tombé (GardeEcran)
   await pg.addInitScript(([s, sombre]) => {
     try {
       if (!sessionStorage.getItem('banc_init')) {
@@ -95,6 +96,7 @@ async function ouvrir(nav, { W, sombre, tab, proprio, variante = 'plein', creeIl
         localStorage.setItem('vrm_bienvenue_vue', JSON.stringify({ at: 'banc' })); localStorage.setItem('vrm_visite_vue', JSON.stringify({ at: 'banc' }));
         localStorage.setItem('vrm_configuration', JSON.stringify({ etat: 'fait', at: '2026-11-01T10:00:00.000Z', statut: null, version: 1 }));
         localStorage.setItem('vrm_nouveautes_vues', JSON.stringify({ vues: Object.fromEntries(s.vues.map((id) => [id, 'banc'])) }));
+        localStorage.setItem('vrm_admin_onglet', 'stats');   // (22 déc., admin-visible fusionné) l'Administration rouvre sur « Stats »
         sessionStorage.setItem('banc_init', '1');
       }
     } catch (_) {}
@@ -124,6 +126,8 @@ async function ouvrir(nav, { W, sombre, tab, proprio, variante = 'plein', creeIl
   const ok = (r, corps) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'cache-control': 'no-store' }, body: JSON.stringify(corps) });
   await pg.route('**/api/**', (r) => {
     const u = r.request().url();
+    // (22 déc., admin-visible fusionné) la lecture légère du propriétaire, même réponse que l'abonnement
+    if (/mode=proprietaire\b/.test(u)) return ok(r, { ok: true, proprietaire: proprio });
     if (/mode=abonnement/.test(u)) return ok(r, { ok: true, proprietaire: proprio, actif: true, acces: true, configure: false, statut: proprio ? null : 'active', finPeriode: null });
     if (/mode=pilotage/.test(u)) {
       if (!proprio || variante === 'refus') return refus(r);
@@ -144,13 +148,13 @@ const attendre = async (pg, f, ms = 8000) => { const t0 = Date.now(); while (Dat
 const visible = (pg, sel) => pg.evaluate((s) => [...document.querySelectorAll(s)].some((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; }), sel);
 const cliquerVisible = (pg, sel) => pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => { const b = x.getBoundingClientRect(); return b.width > 0 && b.height > 0; }); if (!e) return false; e.scrollIntoView({ block: 'center' }); e.click(); return true; }, sel);
 async function entrer(o) {
-  await attendre(o.pg, () => visible(o.pg, '[data-categorie-contient*=" admin-stats "], [data-reglage-admin-stats]'), 60000);
-  if (!(await visible(o.pg, '[data-reglage-admin-stats]'))) await cliquerVisible(o.pg, '[data-categorie-contient*=" admin-stats "]');
-  await attendre(o.pg, () => visible(o.pg, '[data-reglage-admin-stats]'), 8000);
-  const vu = await visible(o.pg, '[data-reglage-admin-stats]');
-  if (vu) await cliquerVisible(o.pg, '[data-reglage-admin-stats]');
-  await attendre(o.pg, () => visible(o.pg, '[data-admin-stats]'), 8000);
+  // (22 déc., reprise) Les statistiques vivent dans l'Administration (menu ⋯, `?tab=administration`), onglet « Stats ».
+  await attendre(o.pg, () => visible(o.pg, '[data-admin-onglet="stats"], [data-admin-stats]'), 60000);
+  if (!(await visible(o.pg, '[data-admin-stats]'))) await cliquerVisible(o.pg, '[data-admin-onglet="stats"]');
+  await attendre(o.pg, () => visible(o.pg, '[data-admin-stats]'), 10000);
+  const vu = await visible(o.pg, '[data-admin-stats]');
   if (!vu) await capture(o.pg, 'diag-entree');
+  if (!vu && o.journal.console.length) console.log('DIAG console : ' + o.journal.console.slice(0, 3).join('\n---\n'));
   if (!vu) o.diag = await o.pg.evaluate(() => [...document.querySelectorAll('[data-categorie-contient]')].map((e) => e.getAttribute('data-categorie-contient')).join(' | ').slice(0, 600) + ' ¦ ' + document.body.innerText.slice(0, 300));
   return vu;
 }
@@ -169,8 +173,8 @@ const lire = (pg) => pg.evaluate(() => {
 async function proprietaire(nav, W, theme) {
   const sombre = theme === 'sombre', T = `[propriétaire ${W}px ${theme}]`;
   if (process.env.S1_SEUL !== '0') {
-    const o = await ouvrir(nav, { W, sombre, tab: 'settings', proprio: true });
-    dit(await entrer(o), `${T} S1 Paramètres porte « Statistiques »`, o.diag);
+    const o = await ouvrir(nav, { W, sombre, tab: 'administration', proprio: true });
+    dit(await entrer(o), `${T} S1 l’Administration porte « Stats »`, o.diag);
     await attendre(o.pg, async () => ((await lire(o.pg)) || {}).etat === 'lu', 12000);
     let p = await lire(o.pg);
     dit(p && p.etat === 'lu', `${T} S1 lu`, JSON.stringify(p && p.etat));
@@ -220,7 +224,7 @@ async function proprietaire(nav, W, theme) {
     await o.ctx.close();
   }
   {
-    const o = await ouvrir(nav, { W, sombre, tab: 'settings', proprio: true, variante: 'sans-062' });
+    const o = await ouvrir(nav, { W, sombre, tab: 'administration', proprio: true, variante: 'sans-062' });
     await entrer(o);
     await attendre(o.pg, async () => ((await lire(o.pg)) || {}).etat === 'lu', 12000);
     await cliquerVisible(o.pg, '[data-adst-onglet="temps"]');
@@ -232,7 +236,7 @@ async function proprietaire(nav, W, theme) {
     await o.ctx.close();
   }
   {
-    const o = await ouvrir(nav, { W, sombre, tab: 'settings', proprio: true, variante: 'refus' });
+    const o = await ouvrir(nav, { W, sombre, tab: 'administration', proprio: true, variante: 'refus' });
     await entrer(o);
     await attendre(o.pg, async () => ((await lire(o.pg)) || {}).etat === 'refus', 12000);
     const p = await lire(o.pg);
