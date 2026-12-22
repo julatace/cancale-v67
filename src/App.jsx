@@ -36741,7 +36741,9 @@ function AppCoeur() {
                         {gesteA('trier', 'filter', tr('av.trierPar'), () => { try { window.dispatchEvent(new Event('vrm:av4-trier')); } catch (_) {} }, { 'data-av4-trier': '' })}
                       </Natif.Groupe> : null}
                       {/* (22 déc., achats-plateformes) Les filtres en TUILES (période, montant, article relié), sous Chercher · Trier. */}
-                      {vitrineAchatsCoque && !ordi ? <div data-av4-filtres-tuiles=""><FiltresTuilesAchats/></div> : null}
+                      {/* (22 déc., Julien : « seulement Kops… mets ça dans le filtre, mieux ») Les SOURCES (Vinted · Leboncoin · Vestiaire · Kops) en tête
+                          des filtres, au même rang : plus en bas de la feuille. */}
+                      {vitrineAchatsCoque && !ordi ? <div data-av4-filtres-tuiles=""><SitesAchatsFeuille/><FiltresTuilesAchats/></div> : null}
                       <Natif.Groupe>
                         {gesteA('ajouter', 'plus', tr('ahp.ajouterCourt'), () => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }, { 'data-v2-principal': 'ajouter-achat' })}
                         {gesteA('retrouver', 'scan', tr('scan.r.bouton'), () => ouvrirRetrouver(t), { 'data-scan-retrouver-bouton': t })}
@@ -36772,7 +36774,7 @@ function AppCoeur() {
                           deux groupes). La rangée « Menu » est retirée : le ⊞ de la tête ouvre déjà le Menu (le même libellé, deux fois). */}
                       {/* (17 déc., achats-comptes) « À jour » et, s'il y en a plusieurs, les sites : SOUS les groupes. Ils arrivent avec la lecture ;
                           posés entre deux groupes, ils y creusaient un trou vide (et l'agrandissaient en arrivant). Ici, rien ne bouge au-dessus. */}
-                      {vitrineAchatsCoque && !ordi ? <div data-av4-filtre-feuille=""><SitesAchatsFeuille/><PucesAchats/></div> : null}
+                      {vitrineAchatsCoque && !ordi ? <div data-av4-filtre-feuille=""><PucesAchats/></div> : null}
                       {site==='vinted' && nCptA > 1 && !(vitrineAchatsCoque && !ordi) ? <div data-ach-compte=""><SelecteurCompte accounts={comptesChoisissables} sel={compteSel} setSel={setCompteSel} connecte={compteConnecte}/></div> : null}
                       <div className="v2-aide" data-ach-aide=""><PhraseEcran cle={t}/></div>
                     </div>

@@ -131,12 +131,14 @@ const titresMontres = (pg) => pg.evaluate((t) => { const s = (document.querySele
       dit(nNeuf >= 1, `K5 les nouveaux achats en surbrillance (${nNeuf})`);
       dit(!(await pg.$('[data-achats-calculette]')), 'C1 aucune calculette dans Achats');
       await pg.screenshot({ path: path.join(SHOTS, `achats-liste-${W}-${th}.png`) });
+      // UNE liste = chaque onglet de statut parcouru (un achat se range par statut).
+      const toute = async () => { const s = new Set(await titresMontres(pg)); for (const o of [...new Set(ongl)]) { await pg.locator(`[data-av3-tuile="${o}"]:visible`).first().click().catch(() => {}); await pg.waitForTimeout(400); for (const x of await titresMontres(pg)) s.add(x); } return [...s]; };
+      const presseKops = async () => { await ouvrirPlus(); await attendre(pg, () => !!document.querySelector('[data-fsc-site="kops"]'), 6000);
+        const v = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-fsc-site="kops"]')].find((x) => x.getClientRects().length); return e ? (e.getAttribute('aria-pressed') || e.getAttribute('aria-checked')) : null; }); await fermer(); return v; };
       await ouvrirPlus(); await pg.locator('[data-fsc-site="kops"]:visible').first().click(); await pg.waitForTimeout(700);
-      const enfonce = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-fsc-site="kops"]')].find((x) => x.getClientRects().length); return e ? (e.getAttribute('aria-pressed') || e.getAttribute('aria-checked')) : null; });
       await fermer(); await pg.waitForTimeout(600);
-      const tk = new Set(await titresMontres(pg));
-      for (const o of [...new Set(ongl)]) { await pg.locator(`[data-av3-tuile="${o}"]:visible`).first().click().catch(() => {}); await pg.waitForTimeout(400); for (const x of await titresMontres(pg)) tk.add(x); }
-      const t1 = [...tk];
+      const enfonce = await presseKops();
+      const t1 = await toute();
       dit(enfonce === 'true' && t1.length === 3 && AK.every((a) => t1.includes(a.titre)), `K2 la tuile « Kops » ⇒ les 3 achats Kops seulement (${t1.join(' · ')})`, { enfonce, t1 });
       await pg.screenshot({ path: path.join(SHOTS, `achats-source-kops-${W}-${th}.png`) });
       await ouvrirPlus(); await pg.locator('[data-fsc-site="kops"]:visible').first().click(); await pg.waitForTimeout(500); await fermer(); await pg.waitForTimeout(500);
@@ -152,7 +154,7 @@ const titresMontres = (pg) => pg.evaluate((t) => { const s = (document.querySele
       await pg.screenshot({ path: path.join(SHOTS, `achats-comptes-${W}-${th}.png`) });
       await pg.locator('[data-fsc-compte="kops:900000102"]:visible').first().click().catch(() => {}); await pg.waitForTimeout(500);
       await fermer(); await pg.waitForTimeout(500);
-      const t2 = await titresMontres(pg);
+      const t2 = await toute();
       dit(t2.length === 1 && t2[0] === AK[2].titre, `K3 un compte Kops choisi ⇒ seulement SES achats (${t2.join(' · ')})`, t2);
       dit(!erreurs.length, `aucune erreur de page (${erreurs.length})`, erreurs);
       await ctx.close();
