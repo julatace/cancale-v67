@@ -1,29 +1,34 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  AUDIT — « <TITRE> A ÉTÉ LIVRÉ » : LE NOUVEL E-MAIL DE VINTED ET SON CODE (14 déc.)
+//  AUDIT — « <TITRE> A ÉTÉ LIVRÉ » (Vinted) : GARDÉ, JAMAIS UNE PREUVE D'ARRIVÉE (21 déc.)
 // ════════════════════════════════════════════════════════════════════════════
-// Julien (14 déc., capture) : « Regarde pour les codes de retrait, Vinted Go, j'ai l'impression qu'ils ont changé de
-// forme… tu dois être capable de t'adapter à tout type de mail… c'est le nouveau. »
-// Mesuré (lecture seule, sa base, 14 déc.) : 1 e-mail de cette forme, de `no-reply@vinted.fr`, rangé « aucune règle ne
-// le reconnaît » — sujet « <titre> a été livré », « Récupère ton colis à l'adresse suivante : <NOM>, <VILLE>, <CP>. »,
-// un QR, « Ou utilise ce code : » puis le code SEUL sur la ligne d'après ; le n° de suivi seulement dans le lien de
-// suivi du transporteur (`links.vinted.com/e/t/<base64>` ⇒ `vintedgo.com/tracking/<n°>`).
+// Historique : le 14 déc. cette forme (« Ton colis a été livré », « Récupère ton colis à l'adresse suivante : <NOM>,
+// <VILLE>, <CP>. », parfois « Ou utilise ce code : », « Accéder à la conversation », le n° seulement dans un lien de
+// suivi `links.vinted.com/e/t/<base64>`) était devenue une ligne « À RETIRER ».
+// ⚠️ DÉCISION DE JULIEN, 21 déc. (capture d'un e-mail sans code ni n°) : « tu faisais des erreurs avec ça… ça ne
+// donne même pas le nom du transporteur. Donc, les articles comme ça, évite de les marquer comme arrivés, parce qu'on
+// a déjà les vrais mails avec les codes de retrait. »
+// MESURÉ (lecture seule, sa base, 21 déc., projections seulement) : 6 lignes de suivi au sujet « … a été livré » —
+// 4 « disponible » (dont 2 Chronopost où cet e-mail avait RÉÉCRIT le sujet de la vraie ligne du transporteur : arrivée,
+// horaires et QR antérieurs), 2 « info » sans n° ni code (la forme de sa capture) ; aucune ne garde le lien de la
+// conversation ; les e-mails gardés (`email_reception_*`) n'ont que le résumé, pas le corps.
 // Ce banc EXÉCUTE la vraie route `api/email-inbound.js` (§4.10) contre une fausse base (forme app_data owner/id/data),
-// sur des e-mails FABRIQUÉS de cette forme (texte, HTML, MIME quoted-printable) — valeurs INVENTÉES (le dépôt est
-// public : aucun code, n°, adresse ni nom réels).
-//   A  la forme du 14 déc. (texte) ⇒ une ligne de colis À RETIRER : code, lieu, n° du lien, libellé ;
-//   H  la même en HTML seul (deux <p>, &nbsp;, &#39;), en MIME brut quoted-printable, en MAJUSCULES, code sur la
-//      même ligne, entouré d'astérisques ;
-//   L  les langues de Vinted (anglais, espagnol, italien, allemand) ;
-//   U  un colis, une ligne : avec l'e-mail Vinted Go du même n° (dans les deux ordres), la date limite gardée ;
-//      un colis RETIRÉ ne redescend jamais ;
-//   S  « livré » ne dit plus « retiré » : la ligne rangée, relue (etat-colis-email.js, suivi-colis.js `finDeLigne`) ;
-//   N  ce qui n'en est pas un : « livré » à domicile (ni code ni invitation) n'est pas un colis à retirer — et il est
-//      GARDÉ (journal), jamais jeté ; deux codes différents ⇒ aucun ; sans lien de suivi ⇒ « à vérifier » avec son code ;
+// sur des e-mails FABRIQUÉS de cette forme (valeurs INVENTÉES : le dépôt est public).
+//   A  la forme de SA capture (pas de code, pas de lien de suivi, « Accéder à la conversation ») ⇒ AUCUNE ligne de
+//      suivi (ni « À retirer », ni anneau, ni article), l'e-mail GARDÉ « connu, sans action » (famille dite), 200 ;
+//   B  la forme du 14 déc. (code + lien de suivi) ⇒ pareil : ni ligne, ni n° pris dans le lien ;
+//   H  HTML seul, MIME brut quoted-printable ⇒ pareil ;
+//   L  les langues de Vinted ⇒ pareil ;
+//   T  deux achats au MÊME titre que l'e-mail ⇒ rien n'est relié, rien n'est écrit sur eux ;
+//   U  la vraie ligne du transporteur (Vinted Go, même n°) n'est JAMAIS réécrite par cet e-mail (sujet, code, date
+//      limite intacts), dans les deux ordres ;
+//   S  (témoins) une ligne déjà rangée au sujet « … a été livré » + « Arrivé au point de retrait » ne devient pas
+//      « retirée » à la relecture (etat-colis-email.js, suivi-colis.js `finDeLigne`) ;
+//   N  « livré » à domicile, code promo : rien, gardé ;
 //   O  les anciennes formes ne bougent pas (Vinted Go « Rappel : récupère ton colis avant le… #n° ») ;
-//   E  écriture ratée ⇒ 503.
-// `--prouve` : réaffaiblit chaque correction, chacune doit rendre ROUGE. §6.1 : lancé sur l'arbre d'avant
-// (AUDIT_RACINE=<arbre>), il est rouge.
+//   E  écriture de l'e-mail gardé ratée ⇒ 503 (le service rejoue).
+// `--prouve` : chaque mutation remet un morceau de l'ancienne règle, chacune doit rendre ROUGE. §6.1 : lancé sur l'arbre
+// d'avant (AUDIT_RACINE=<arbre>), il est rouge.
 'use strict';
 require(require('path').join(__dirname, '_horloge-notif.cjs'));
 process.env.SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || 'cle-service-audit';
@@ -31,28 +36,33 @@ const fs = require('fs'), path = require('path'), os = require('os');
 const { spawnSync } = require('child_process');
 const R = process.env.AUDIT_RACINE || path.join(__dirname, '..');
 
+const GARDE = '    if (await traiterLivreSansPreuve(res, corpsBrut, mail, corpsTexte)) return;';
+const CARRIER_NEUF = "  // (`traiterLivreSansPreuve`), jamais une ligne de suivi. Ne pas remettre `carrier = liv.carrier` ici.";
+const CARRIER_ANCIEN = CARRIER_NEUF + "\n  if (!carrier && fromVinted && !isBordereauSubject) { const liv = lireLivreAuPoint(mail, corpsTexte); if (liv) carrier = liv.carrier || 'autre'; }";
+const STATUT_NEUF = "  if (livreAuPoint && lu !== 'retour') lu = null;";
 const MUTATIONS = {
-  'transporteur-ignore': ['api/email-inbound.js', "    if (liv) carrier = liv.carrier || 'autre';", ''],
-  'livre-dit-retire': ['api/_lib/etat-colis-email.js', "  if(lire(c)==='available')return 'available';", ''],
-  'statut-force-ignore': ['api/email-inbound.js', "  if (livreAuPoint && lu !== 'retour') lu = 'available';", ''],
-  'suivi-du-lien-ignore': ['api/email-inbound.js', "  if (!suivi && livreAuPoint) { const s = suiviDesLiens(mail); if (s) suivi = s.suivi; }", ''],
-  'code-ligne-suivante-ignore': ['api/_lib/livre-au-point.js', "      cand = l ? l.replace(DECOR, '') : '';", "      cand = '';"],
-  'code-deux-choisit': ['api/_lib/livre-au-point.js', "  return c.length === 1 ? c[0] : '';", "  return c[0] || '';"],
-  'langues-ignore': ['api/_lib/livre-au-point.js', "  String.raw`use\\s+(?:this|the)\\s+(?:code|pin)`,", ''],
-  'insecables-gardes': ['api/_lib/livre-au-point.js', ".replace(INVISIBLES, ' ')", ''],
-  'lieu-ignore': ['api/email-inbound.js', "  if (!lieu) { const l = lieuAdresseSuivante(txt); if (l) lieu = l; }", ''],
-  'deux-codes-route-choisit': ['api/email-inbound.js', '  if (livreAuPoint && livreAuPoint.codesMultiples) code = null;', ''],
-  'domicile-accepte': ['api/_lib/livre-au-point.js', '  if (!codes.length && !invite) return null;', ''],
+  // L'ancienne route entière (garde retirée, transporteur et « disponible » remis).
+  'ancienne-regle': [['api/email-inbound.js', GARDE, ''], ['api/email-inbound.js', CARRIER_NEUF, CARRIER_ANCIEN], ['api/email-inbound.js', STATUT_NEUF, "  if (livreAuPoint && lu !== 'retour') lu = 'available';"]],
+  // La garde retirée seule : l'e-mail n'est plus dit « connu, sans action » de sa famille.
+  'garde-retiree': [['api/email-inbound.js', GARDE, '']],
+  // La garde retirée et le transporteur remis, statut laissé « info » : une ligne de suivi revient (info + lieu + titre).
+  'transporteur-remis': [['api/email-inbound.js', GARDE, ''], ['api/email-inbound.js', CARRIER_NEUF, CARRIER_ANCIEN]],
+  // La garde qui ne garde rien : l'e-mail serait perdu (§5).
+  'garde-jette': [['api/email-inbound.js', "  await garderInconnu(corpsBrut, mail, 'connu, sans action · « a été livré » sans preuve d’arrivée (21 déc.)', FAMILLE_LIVRE_SANS_PREUVE);", '']],
 };
 if (process.argv.includes('--prouve')) {
   let ok = 0;
-  for (const [nom, [f, de, vers]] of Object.entries(MUTATIONS)) {
+  for (const [nom, rempl] of Object.entries(MUTATIONS)) {
     const t = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-livre-'));
     for (const x of ['api', 'src', 'vinted-sync-extension', 'package.json']) fs.cpSync(path.join(R, x), path.join(t, x), { recursive: true });
     fs.symlinkSync(fs.realpathSync(path.join(R, 'node_modules')), path.join(t, 'node_modules'));
-    const src = fs.readFileSync(path.join(t, f), 'utf8');
-    if (!src.includes(de)) { console.log(`❌ mutation ${nom} : ancre introuvable dans ${f}`); fs.rmSync(t, { recursive: true, force: true }); continue; }
-    fs.writeFileSync(path.join(t, f), src.replace(de, vers));
+    let ancre = true;
+    for (const [f, de, vers] of rempl) {
+      const src = fs.readFileSync(path.join(t, f), 'utf8');
+      if (!src.includes(de)) { console.log(`❌ mutation ${nom} : ancre introuvable dans ${f}`); ancre = false; break; }
+      fs.writeFileSync(path.join(t, f), src.replace(de, vers));
+    }
+    if (!ancre) { fs.rmSync(t, { recursive: true, force: true }); continue; }
     const r = spawnSync(process.execPath, [__filename], { env: { ...process.env, AUDIT_RACINE: t }, encoding: 'utf8' });
     const rouges = (r.stdout.match(/^❌/gm) || []).length;
     const tombe = r.status !== 0 && rouges > 0;
@@ -177,113 +187,106 @@ const vintedGo = (o = {}) => ({ messageId: `<vgo-${++n}@banc>`, from: 'Vinted Go
   let etatLib = {}, suiviLib = {};
   try { etatLib = await import('file://' + path.join(R, 'api/_lib/etat-colis-email.js')); } catch (_) {}
   try { suiviLib = await import('file://' + path.join(R, 'api/_lib/suivi-colis.js')); } catch (_) {}
-  let livreLib = {};
-  try { livreLib = await import('file://' + path.join(R, 'api/_lib/livre-au-point.js')); } catch (_) {}
+  const unePiste = () => { const p = pistes(); return p.length === 1 ? p[0] : null; };
+  const FAMILLE = 'colis livré (Vinted) — pas une preuve d’arrivée';
   const envoyer = async (body, e = {}) => { etat = e; const res = faireRes(); await route.default({ method: 'POST', query: {}, headers: { 'x-vrm-email-key': 'cle-banc-livre' }, body }, res); return res; };
   const pistes = () => [...base.keys()].filter((x) => x.startsWith(J + '|email_track_')).map((x) => ({ id: x.split('|')[1], d: base.get(x) }));
-  const gardes = () => [...base.keys()].filter((x) => /\|email_(?:inconnu|reception)_/.test(x));
-  const unePiste = () => { const p = pistes(); return p.length === 1 ? p[0] : null; };
-
-  await essaie('A — la forme du 14 déc. (texte)', async () => {
-    base = new Map();
-    const r = await envoyer(json());
+  const gardes = () => [...base.keys()].filter((x) => /\|email_inconnu_/.test(x)).map((x) => base.get(x));
+  const gardeLivre = () => gardes().filter((d) => d && d.famille === FAMILLE && d.type === 'connu-sans-action');
+  // Aucune ligne hors l'e-mail gardé (texte, journal, index de réception) et les achats semés (comparés en T2) ne porte
+  // le TITRE de l'article.
+  const titreEcrit = (titre) => [...base.entries()].filter(([kk, d]) => !/\|(?:email_inconnu_|email_reception_|email_texte_|email_journal$|harvest_)/.test(kk) && JSON.stringify(d).includes(titre)).map(([kk]) => kk.split('|')[1]);
+  // La forme de SA capture : ni code, ni lien de suivi ; l'invitation, le lieu, la conversation.
+  const capture = (o = {}) => { const j = json({ sansSuivi: true, ...o }); j.text = j.text.replace(/\nCode de retrait\n\[image: Code de retrait\] \n\n(?:Ou utilise ce code :|Or use this code:|O usa este código:|Oppure usa questo codice:|Oder verwende diesen Code:)\n\n[A-Z0-9]+\n/, '\n'); return j; };
+  const pasDeColis = (nom, r, titre = 'Baskets Banc 9 r') => {
     const p = pistes();
-    dit(r.code === 200 && r.corps && r.corps.type === 'suivi', 'A1 « <titre> a été livré » de Vinted : classé COLIS (plus « aucune règle ne le reconnaît »), 200', JSON.stringify(r.corps).slice(0, 200));
-    dit(p.length === 1 && p[0].id === `email_track_vinted_${SUIVI}`, 'A2 UNE ligne, clé = le n° lu dans le lien de suivi du transporteur (Vinted Go)', p.map((x) => x.id).join(','));
-    const d = (p[0] && p[0].d) || {};
-    dit(d.status === 'available', 'A3 À RETIRER — « livré » au point n’est pas « retiré »', String(d.status));
-    dit(d.code === CODE, 'A4 le code lu sur la ligne qui SUIT « Ou utilise ce code : » (une ligne vide entre les deux)', String(d.code));
-    dit(d.lieu === `${LIEU.nom}, ${LIEU.ville}, ${LIEU.cp}`, 'A5 le lieu lu après « à l’adresse suivante : » (ligne coupée recollée, point final ôté)', String(d.lieu));
-    dit(d.carrier === 'vinted' && d.artTitle === 'Baskets Banc 9 r' && !d.limite, 'A6 transporteur Vinted Go (l’hôte du lien) ; le titre n’est qu’un libellé ; aucune date limite inventée', JSON.stringify({ c: d.carrier, t: d.artTitle, l: d.limite }));
+    dit(p.length === 0, `${nom} AUCUNE ligne de suivi (ni « À retirer », ni anneau, ni carte)`, p.map((x) => `${x.id} ${x.d.status} ${x.d.code || ''}`).join(','));
+    dit(r.code === 200 && r.corps && r.corps.type === 'connu-sans-action' && r.corps.famille === FAMILLE, `${nom} 200, « connu, sans action », famille dite`, String(r.code) + ' ' + JSON.stringify(r.corps).slice(0, 160));
+    dit(gardeLivre().length === 1, `${nom} l’e-mail est GARDÉ (jamais jeté, §5)`, String(gardes().length));
+    const t = titreEcrit(titre);
+    dit(t.length === 0, `${nom} aucun article relié (le titre n’est écrit sur aucune ligne)`, t.join(','));
+  };
+
+  await essaie('A — la forme de SA capture', async () => {
+    base = new Map();
+    const j = capture();
+    dit(!/utilise ce code/i.test(j.text) && !j.text.includes(L_SUIVI()) && !/Code de retrait/.test(j.text.split('Tu rencontres')[0]) && /Accéder à la conversation/.test(j.text) && /adresse suivante/.test(j.text), 'A0 (témoin) la fixture a la forme de la capture : pas de code, pas de lien de suivi, la conversation et l’adresse');
+    pasDeColis('A1', await envoyer(j));
+    base = new Map();
+    pasDeColis('A2 (sujet « Ton colis a été livré »)', await envoyer({ ...capture(), subject: 'Ton colis a été livré' }));
   });
 
-  await essaie('H — HTML, MIME, majuscules, espaces', async () => {
+  await essaie('B — la forme du 14 déc. (code + lien de suivi)', async () => {
     base = new Map();
-    await envoyer(json({ html: true, htmlSeul: true }));
-    let p = unePiste();
-    dit(p && p.d.status === 'available' && p.d.code === CODE && p.d.lieu === `${LIEU.nom}, ${LIEU.ville}, ${LIEU.cp}` && p.id === `email_track_vinted_${SUIVI}`, 'H1 HTML seul (deux <p>, &nbsp;, &#39;) : même colis, même code, même lieu', JSON.stringify(p && { id: p.id, s: p.d.status, c: p.d.code, l: p.d.lieu }));
+    pasDeColis('B1', await envoyer(json()));
+    const tout = JSON.stringify([...base.values()]);
+    dit(!tout.includes(SUIVI), 'B2 le n° du lien de suivi n’est écrit nulle part (aucune identité tirée de cet e-mail)');
+  });
+
+  await essaie('H — HTML, MIME', async () => {
     base = new Map();
-    await envoyer({ raw: mime({}) });
-    p = unePiste();
-    dit(p && p.d.status === 'available' && p.d.code === CODE && p.id === `email_track_vinted_${SUIVI}`, 'H2 MIME brut, HTML quoted-printable (liens coupés par =\\r\\n), sujet encodé : même ligne, même code', JSON.stringify(p && { id: p.id, s: p.d.status, c: p.d.code }));
+    pasDeColis('H1 HTML seul', await envoyer(json({ html: true, htmlSeul: true })));
     base = new Map();
-    await envoyer(json({ majuscules: true, codeMemeLigne: true, etoiles: true, code: 'ZK48213' }));
-    p = unePiste();
-    dit(p && p.d.code === 'ZK48213', 'H3 « OU UTILISE CE CODE : *ZK48213* » (majuscules, même ligne, gras markdown)', JSON.stringify(p && p.d.code));
-    base = new Map();
-    const t = TEXTE().replace('Ou utilise ce code :\n\nQ12345', 'Ou utilise ce code :\n ​\nQ12345 ');
-    await envoyer({ ...json(), text: t });
-    p = unePiste();
-    dit(p && p.d.code === CODE, 'H4 espaces insécables et zéro-largeur (ligne « vide » qui n’en a que l’air)', JSON.stringify(p && p.d.code));
+    pasDeColis('H2 MIME brut quoted-printable', await envoyer({ raw: mime({}) }));
   });
 
   await essaie('L — les langues de Vinted', async () => {
-    for (const l of ['en', 'es', 'it', 'de']) {
-      base = new Map();
-      const r = await envoyer(json({ l, code: 'Q2468' + l.length }));
-      const p = unePiste();
-      dit(r.corps && r.corps.type === 'suivi' && p && p.d.status === 'available' && p.d.code === 'Q2468' + l.length && p.id === `email_track_vinted_${SUIVI}`, `L ${l} : « ${PHRASES[l].sujet('…')} » + « ${PHRASES[l].code} » ⇒ à retirer, code lu`, JSON.stringify(p && { id: p.id, s: p.d.status, c: p.d.code }));
-    }
+    for (const l of ['en', 'es', 'it', 'de']) { base = new Map(); pasDeColis(`L ${l}`, await envoyer(capture({ l }))); }
   });
 
-  await essaie('U — un colis, une ligne', async () => {
+  await essaie('T — deux achats au même titre', async () => {
     base = new Map();
-    await envoyer(vintedGo({ sourceDate: '2026-12-14T17:34:00.000Z' }));
-    await envoyer(json({ sourceDate: '2026-12-14T17:19:00.000Z' }));
-    let p = pistes();
-    dit(p.length === 1 && p[0].d.status === 'available' && p[0].d.code === CODE && p[0].d.limite === '2026-12-20', 'U1 l’e-mail Vinted Go puis « a été livré » (même n°) : UNE ligne, à retirer, la date limite gardée', JSON.stringify(p.map((x) => ({ id: x.id, s: x.d.status, l: x.d.limite }))));
-    base = new Map();
-    await envoyer(json({ sourceDate: '2026-12-14T17:19:00.000Z' }));
-    await envoyer(vintedGo({ sourceDate: '2026-12-14T17:34:00.000Z' }));
-    p = pistes();
-    dit(p.length === 1 && p[0].d.status === 'available' && p[0].d.code === CODE && p[0].d.limite === '2026-12-20', 'U2 dans l’autre ordre : UNE ligne, code et date limite', JSON.stringify(p.map((x) => ({ id: x.id, s: x.d.status, l: x.d.limite }))));
-    base.set(k(J, p[0].id), { ...p[0].d, status: 'delivered', statusLabel: 'Livré / retiré', subject: 'Ton colis a été récupéré #' + SUIVI });
-    await envoyer(json({ sourceDate: '2026-12-14T17:19:00.000Z' }));
-    dit(base.get(k(J, p[0].id)).status === 'delivered', 'U3 un colis RETIRÉ ne redescend jamais « à retirer » (e-mail en retard)', base.get(k(J, p[0].id)).status);
+    const achats = [{ transaction_id: 9000000001, conversation_id: '0a1b2c3d-1111-7222-8333-000000000077', title: 'Baskets Jumelles 42' }, { transaction_id: 9000000002, conversation_id: '0a1b2c3d-1111-7222-8333-000000000078', title: 'Baskets Jumelles 42' }];
+    base.set(k(J, 'harvest_123_orders_purchased'), { capturedAt: '2026-12-20T10:00:00.000Z', payload: { my_orders: achats } });
+    const avant = JSON.stringify(base.get(k(J, 'harvest_123_orders_purchased')));
+    pasDeColis('T1', await envoyer(capture({ titre: 'Baskets Jumelles 42' })), 'Baskets Jumelles 42');
+    dit(JSON.stringify(base.get(k(J, 'harvest_123_orders_purchased'))) === avant, 'T2 les deux achats sont intacts (ni arrivée, ni lieu, ni code posés)');
   });
 
-  await essaie('S — « livré » relu ne dit plus « retiré »', async () => {
+  await essaie('U — la vraie ligne du transporteur n’est jamais réécrite', async () => {
+    base = new Map();
+    await envoyer(vintedGo({ sourceDate: '2026-12-14T17:19:00.000Z' }));
+    const avant = pistes();
+    await envoyer(json({ sourceDate: '2026-12-14T17:34:00.000Z' }));
+    const p = pistes();
+    dit(avant.length === 1 && p.length === 1 && JSON.stringify(p[0].d) === JSON.stringify(avant[0].d), 'U1 Vinted Go puis « a été livré » (même n°, plus récent) : la ligne Vinted Go est INTACTE (sujet, code, date limite)', JSON.stringify(p.map((x) => ({ id: x.id, s: x.d.status, su: x.d.subject }))));
+    dit(p[0] && p[0].d.status === 'available' && p[0].d.code === CODE && p[0].d.limite === '2026-12-20' && /^Rappel/.test(p[0].d.subject), 'U2 … toujours à retirer par SON e-mail (code, date limite)');
+    base = new Map();
+    await envoyer(json({ sourceDate: '2026-12-14T17:19:00.000Z' }));
+    dit(pistes().length === 0, 'U3 « a été livré » d’abord : rien');
+    await envoyer(vintedGo({ sourceDate: '2026-12-14T17:34:00.000Z' }));
+    const q = pistes();
+    dit(q.length === 1 && q[0].id === `email_track_vinted_${SUIVI}` && q[0].d.status === 'available' && q[0].d.code === CODE, 'U4 … puis l’e-mail Vinted Go : UNE ligne, la sienne', JSON.stringify(q.map((x) => x.id)));
+  });
+
+  await essaie('S — témoins de relecture', async () => {
     const f = etatLib.etatColisDepuisTexte;
-    dit(f && f('Baskets Banc 9 r a été livré', TEXTE()) === 'available', 'S1 sujet « a été livré » + corps « Récupère ton colis… utilise ce code » ⇒ à retirer', f && f('Baskets Banc 9 r a été livré', TEXTE()));
-    dit(f && f('Baskets Banc 9 r a été livré', 'Arrivé au point de retrait') === 'available', 'S2 la ligne rangée (sujet + étiquette « Arrivé au point de retrait ») relue ⇒ à retirer', f && f('Baskets Banc 9 r a été livré', 'Arrivé au point de retrait'));
-    dit(f && f('Baskets Banc 9 r a été livré', 'Livré / retiré') === 'delivered' && f('Ton colis a été récupéré', 'Arrivé au point de retrait') === 'delivered', 'S3 (témoin) une ligne RETIRÉE le reste ; « récupéré » du sujet garde la main');
-    dit(f && f('Votre colis a été livré', 'Votre colis a été livré à votre domicile.') === 'delivered', 'S4 (témoin) « livré » à domicile reste « livré »', f && f('Votre colis a été livré', 'Votre colis a été livré à votre domicile.'));
+    dit(f && f('Baskets Banc 9 r a été livré', 'Arrivé au point de retrait') === 'available', 'S1 une ligne déjà rangée (sujet réécrit le 14-21 déc. + « Arrivé au point de retrait ») ne devient pas « retirée »');
+    dit(f && f('Votre colis a été livré', 'Votre colis a été livré à votre domicile.') === 'delivered', 'S2 « livré » à domicile reste « livré »');
     const fin = suiviLib.finDeLigne;
-    dit(fin && fin({ status: 'available', subject: 'Baskets Banc 9 r a été livré', statusLabel: 'Arrivé au point de retrait' }) === null, 'S5 `finDeLigne` (suivi-colis.js) : la ligne n’est pas FINIE — elle reste dans « À retirer »', fin && String(fin({ status: 'available', subject: 'Baskets Banc 9 r a été livré', statusLabel: 'Arrivé au point de retrait' })));
+    dit(fin && fin({ status: 'available', subject: 'Baskets Banc 9 r a été livré', statusLabel: 'Arrivé au point de retrait' }) === null, 'S3 `finDeLigne` : une telle ligne n’est pas « finie »');
   });
 
   await essaie('N — ce qui n’en est pas un', async () => {
     base = new Map();
     const r = await envoyer(json({ domicile: true, sujet: 'Baskets Banc 9 r a été livré' }));
-    dit(pistes().length === 0, 'N1 « a été livré » sans code ni invitation (à domicile) : AUCUN colis à retirer', pistes().map((x) => x.id + ' ' + x.d.status).join(','));
-    dit(r.code === 200 && gardes().length > 0, 'N2 … et l’e-mail est GARDÉ (journal), jamais jeté (§5)', String(r.code) + ' ' + gardes().length);
+    dit(pistes().length === 0 && r.code === 200 && gardes().length > 0, 'N1 « a été livré » à domicile : rien, gardé', String(r.code));
     base = new Map();
-    await envoyer(json({ deuxCodes: true }));
-    let p = unePiste();
-    const deux = livreLib.codeApresUtilise ? livreLib.codeApresUtilise(TEXTE({ deuxCodes: true })) : null;
-    dit(deux === '' && livreLib.codeApresUtilise(TEXTE()) === CODE, 'N3a la règle partagée (livre-au-point.js) : deux codes ⇒ "" ; un code ⇒ lui', JSON.stringify(deux));
-    dit(p && p.d.status === 'available' && !p.d.code, 'N3 deux codes différents : AUCUN code (on ne choisit pas), le colis reste à retirer', JSON.stringify(p && { s: p.d.status, c: p.d.code }));
-    base = new Map();
-    await envoyer(json({ sansSuivi: true }));
-    p = unePiste();
-    dit(p && p.d.code === CODE && !p.d.suivi && p.d.status !== 'delivered', 'N4 sans lien de suivi : une ligne avec SON code, sans n° inventé (à vérifier, jamais « retiré »)', JSON.stringify(p && { id: p.id, s: p.d.status, su: p.d.suivi, c: p.d.code }));
-    base = new Map();
-    const promo = { ...json(), subject: 'Ta commande a été livrée', text: 'Ta commande a été livrée.\nMerci pour ton achat !\nUtilise ce code : SAVE20 pour 20 % sur ta prochaine commande.\n' };
-    await envoyer(promo);
-    dit(pistes().length === 0, 'N5 « a été livrée » + un code PROMO sur la même ligne qu’une phrase : pas un code de retrait, aucun colis', pistes().map((x) => x.id + ' ' + x.d.code).join(','));
+    await envoyer({ ...json(), subject: 'Ta commande a été livrée', text: 'Ta commande a été livrée.\nMerci pour ton achat !\nUtilise ce code : SAVE20 pour 20 % sur ta prochaine commande.\n' });
+    dit(pistes().length === 0, 'N2 un code PROMO : aucun colis');
   });
 
   await essaie('O — les anciennes formes ne bougent pas', async () => {
     base = new Map();
     await envoyer(vintedGo({ suivi: '9990005556667778', code: 'C49341' }));
     const p = unePiste();
-    dit(p && p.id === 'email_track_vinted_9990005556667778' && p.d.status === 'available' && p.d.code === 'C49341' && p.d.limite === '2026-12-20', 'O1 Vinted Go « Rappel : récupère ton colis avant le… #n° » : code, date limite, inchangés', JSON.stringify(p && { id: p.id, s: p.d.status, c: p.d.code, l: p.d.limite }));
+    dit(p && p.id === 'email_track_vinted_9990005556667778' && p.d.status === 'available' && p.d.code === 'C49341' && p.d.limite === '2026-12-20', 'O1 Vinted Go « Rappel : récupère ton colis avant le… #n° » : code, date limite, inchangés', JSON.stringify(p && { id: p.id, s: p.d.status }));
   });
 
   await essaie('E — écriture ratée', async () => {
     base = new Map();
-    const r = await envoyer(json(), { ecritureKO: 'email_track_' });
-    dit(r.code === 503 && pistes().length === 0, 'E1 écriture de la ligne ratée : 503 (le service rejoue), rien d’écrit', String(r.code));
+    const r = await envoyer(capture(), { ecritureKO: 'email_inconnu_' });
+    dit(r.code === 503 && pistes().length === 0, 'E1 l’e-mail gardé n’a pas pu s’écrire : 503 (le service rejoue)', String(r.code));
   });
 
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);

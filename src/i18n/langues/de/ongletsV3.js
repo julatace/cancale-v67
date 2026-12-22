@@ -194,6 +194,7 @@ export default {
   "av3.tete.titre": {"one": "{n} Paket abzuholen", "other": "{n} Pakete abzuholen"},
   "av3.tete.points": {"one": "{n} Abholpunkt", "other": "{n} Abholpunkte"},
   "av3.tete.presse": "Am dringendsten: {point}",
+  "av3.tete.presseLib": "Am dringendsten",   // (21 déc., achats-design) la tête d’Achats en une rangée : le libellé, puis le point
   "av3.tete.codes": "Codes",
   "av3.tete.agence": "In einer Chronopost-Filiale, nicht an deinem Abholpunkt",
   "av3.tete.jours": "in {n} T",

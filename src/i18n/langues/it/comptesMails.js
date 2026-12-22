@@ -23,6 +23,7 @@ export default {
   "cpm.connecterExt": "Collega con l’estensione",
   "cpm.kops": "Seguilo con Kops",
   "cpm.vtools": "Seguilo con VTools",
+  "cpm.souk": "Seguilo con Souk",
   "cpm.ajouter": "Aggiungi ai miei account",
   "cpm.deja": "È già uno dei miei account",
   "cpm.dejaAucun": "Tutti i tuoi account Vinted hanno già un indirizzo.",

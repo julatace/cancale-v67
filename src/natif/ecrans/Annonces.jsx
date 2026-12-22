@@ -802,7 +802,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const plusHaut = [
     // (12 déc., lot annonces) Créer un article : LE geste le plus courant, en tête, sous LE nom qu'il porte partout (« Nouvel
     // article » : le bouton de l'ordinateur, la feuille qu'il ouvre). « Préparer des photos » ne disait pas qu'on crée un article.
-    { cle: 'photos', ic: 'photo', t: tr('egalite.publier'), onClick: onPublier || null, desactive: !onPublier, attrs: { 'data-eg-publier': '' } },
+    // (21 déc., nouvel-article) « Nouvel article » a quitté le « ⋯ » : il est EN VUE dans la tête (src/App.jsx, rond « + »).
     { cle: 'republier', ic: 'repub', t: tr('v4a.republier'), onClick: aRepub ? () => choisirAction(aRepub.cle) : null, desactive: !aRepub, attrs: { 'data-ad-v4-geste': 'recreer' } },
     { cle: 'partout', ic: 'partager', t: tr('v4a.publierAilleurs'), val: aPartout && nPour(aPartout) ? nombreI18n(nPour(aPartout)) : null, onClick: aPartout ? () => choisirAction(aPartout.cle) : null, desactive: !aPartout, attrs: { 'data-ad-v4-geste': 'partout' } },
     { cle: 'modifier', ic: 'crayon', t: tr('v4a.modifierMasse'), onClick: aModif ? () => choisirAction(aModif.cle) : null, desactive: !aModif, attrs: { 'data-ad-v4-geste': 'modifier' } },

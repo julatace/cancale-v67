@@ -29,9 +29,12 @@ export function lignesRetoursLot(res, { imprimes = {}, vendeurDe = null } = {}) 
       cle, site: 'retour', retour: true, pdf: true, cochable: true, imprime: !!(imprimes && imprimes[cle]),
       tx, num: str(c.num).trim(), titre: str(c.titre).trim(), photo: c.photo || null, suivi: str(c.suivi),
       limiteIso: c.limiteIso || null, presse: !!c.presse, depassee: !!c.depassee, vendeur, pdfGarde: c.pdfGarde || '', carte: c,
+      // (21 déc., `kopsretours`) le PDF lu sur l'outil : SA ligne ; le compte d'achat, pour ranger les retours par compte.
+      ligne: str(c.ligne), via: str(c.via), compte: str(c.nomCompte || c.compte),
     });
   }
-  return L;
+  // Rangés par compte d'achat (le même compte ensemble), l'ordre d'avant gardé dans chaque compte.
+  return L.map((l, i) => ({ l, i })).sort((a, b) => a.l.compte.localeCompare(b.l.compte) || a.i - b.i).map((x) => x.l);
 }
 
 export const estRetour = (l) => !!(l && (l.retour === true || l.site === 'retour'));

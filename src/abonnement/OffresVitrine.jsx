@@ -4,108 +4,75 @@
 //  démarrage (audit-francais-differe). Les règles restent celles de PlansSoloPro.jsx et d'api/_lib/plan-regle.js.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_SOLO_CENTIMES, PRIX_PRO_CENTIMES, MOIS_PAYES_ANNUEL } from '../../api/_lib/plan-regle.js';
-import { Pastilles, plateformeChoisie, dateLongue, montant, montantCourt, annuelDe } from './PlansSoloPro.jsx';
+import { MOIS_PAYES_ANNUEL } from '../../api/_lib/plan-regle.js';
+import { montantCourt, annuelDe } from './PlansSoloPro.jsx';
+import { OFFRES_VENDUES, PRIX_OFFRES_CENTIMES, inclusDe, cleNomOffre } from './offresInclus.js';
 import './plans.css';
 import { tr } from '../i18n/index.js';
 import { BoutonBase } from '../composants/Bouton.jsx';
+import { ESSAI_JOURS as ESSAI_JOURS_PUBLIC } from '../accueil-reglages.js';
 
-// ── LES DEUX CARTES (Paramètres → Abonnement) ──────────────────────────────
-// `x` : la réponse du serveur. Avant de payer (`x.plan` absent) : les cartes se TOUCHENT pour choisir l'offre
-// (`choix`, `onChoix`) et Solo demande la plateforme (`plateforme`, `onPlateforme`) ; le seul bouton plein de
-// l'écran (payer) est dessous, chez l'appelant. Abonné : sa carte porte « Ton offre » ; l'autre, un bouton
-// secondaire (`onChoisirPro` / `onChoisirSolo(plateforme)`) ; une autre pastille de Solo = changer de plateforme.
-export function OffresSoloPro({ x, choix, onChoix, plateforme, onPlateforme, prixActuel, onChoisirPro, onChoisirSolo, onChangerPlateforme, occupe, formule = 'mensuel', quotas = null }) {
-  // (20 déc., offres 10/15/20) TROIS offres payantes : Extension 10 €, Une plateforme 15 € (`solo`), Toutes 20 € (`pro`).
-  // (20 déc., vitrine — Julien : « c'est immense », « ça ne donne pas envie ») UNE LISTE COMPACTE : une rangée par offre
-  // (le nom et une ligne à gauche, le prix calme à droite), le Gratuit en tête, la diode sur l'offre choisie ; les quatre
-  // plateformes (logos) n'apparaissent que sous « Une plateforme » choisie.
-  const plan = x && (x.plan === 'solo' || x.plan === 'pro' || x.plan === 'extension') ? x.plan : null;
-  const pro = (x && x.offres && x.offres.pro) || { ouvert: false };
-  const ext = (x && x.offres && x.offres.extension) || { ouvert: false };
-  const ch = plateformeChoisie(x);
+// ── LES TROIS OFFRES (Paramètres → Abonnement) — décision finale de Julien, 21 déc. ──────────────────────────────────
+// Gratuit, Extension (10 €), Tout VRM (20 €) : rien d'autre (plus d'offre à 15 €). Une liste groupée au rayon 12, une
+// rangée par offre : le nom, le prix calme à droite, puis ce qu'elle comprend en lignes courtes (les nombres viennent
+// d'api/_lib/plan-offres.js). Aucune pastille : « Ton offre » s'écrit en gris à côté du nom. Le seul bouton plein (payer,
+// essayer) est chez l'appelant ; ici, au plus un bouton secondaire « Passer à … » sur l'autre offre payante d'un abonné.
+// `x` : la réponse du serveur. Avant de payer (`x.plan` absent ou Gratuit) : les deux offres payantes se TOUCHENT pour
+// choisir (`choix`, `onChoix`). Abonné : sa rangée porte « Ton offre » ; l'autre, `onChanger(plan)`.
+// `quotas` : les compteurs du Gratuit (« 3/5 ce mois-ci »), posés sous sa rangée.
+export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 'mensuel', quotas = null }) {
+  const plan = x && (x.plan === 'pro' || x.plan === 'extension' || x.plan === 'illimite') ? x.plan : null;   // (22 déc.) + Illimité
+  const ouverte = (cle) => cle === 'gratuit' || !!(x && x.offres && x.offres[cle] && x.offres[cle].ouvert);
   const choisir = !plan && typeof onChoix === 'function';
-  const pfSolo = plan === 'solo' ? (ch ? ch.id : '') : (plateforme || '');
-  const [pourquoiGratuit, setPourquoiGratuit] = React.useState(false);
-  const prixRangee = (cle, centimes) => {
-    const an = formule === 'annuel' && annuelDe(x, cle);
+  const gratuitActuel = !!(x && x.plan === 'gratuit');
+  const prix = (cle) => {
+    const c = PRIX_OFFRES_CENTIMES[cle];
+    const an = cle !== 'gratuit' && formule === 'annuel' && annuelDe(x, cle);
     return (
-      <div className="vrm-plan-offre-prix" data-prix={cle} data-prix-centimes={centimes} data-prix-formule={an ? 'annuel' : 'mensuel'}>
-        <span className="vrm-plan-montant">{montantCourt(an ? centimes * MOIS_PAYES_ANNUEL : centimes)}</span>
-        <span className="vrm-plan-par">{tr(an ? 'vitrine.parAn' : 'vitrine.parMois')}</span>
+      <div className="vrm-plan-offre-prix" data-prix={cle} data-prix-centimes={c} data-prix-formule={cle === 'gratuit' ? undefined : (an ? 'annuel' : 'mensuel')}>
+        <span className="vrm-plan-montant">{montantCourt(an ? c * MOIS_PAYES_ANNUEL : c)}</span>
+        {cle === 'gratuit' ? null : <span className="vrm-plan-par">{tr(an ? 'vitrine.parAn' : 'vitrine.parMois')}</span>}
       </div>
     );
   };
-  const rangee = (cle, centimes, ligne, ouverte, corps, recommandee = false) => {
-    const actuelle = plan === cle;
-    const choisie = choisir && choix === cle;
-    const props = choisir && ouverte
-      ? { role: 'radio', 'aria-checked': choisie, tabIndex: 0, onClick: () => onChoix(cle), onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onChoix(cle); } }, 'aria-label': tr('plans20.choisirOffre', { nom: OFFRES[cle].nom }) }
+  const rangee = (cle) => {
+    const actuelle = plan ? plan === cle : (cle === 'gratuit' && gratuitActuel);
+    const payante = cle !== 'gratuit';
+    const ok = ouverte(cle);
+    const choisie = choisir && payante && choix === cle;
+    const props = choisir && payante && ok
+      ? { role: 'radio', 'aria-checked': choisie, tabIndex: 0, onClick: () => onChoix(cle), onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onChoix(cle); } }, 'aria-label': tr('plans20.choisirOffre', { nom: tr(cleNomOffre(cle)) }) }
       : {};
+    const passer = plan && payante && !actuelle && ok && typeof onChanger === 'function'
+      ? <BoutonBase variante="secondaire" disabled={!!occupe} onClick={() => onChanger(cle)} data-passer-offre={cle}>{occupe === cle ? tr('plans20.unInstant') : tr('offres.passer', { nom: tr(cleNomOffre(cle)) })}</BoutonBase>
+      : null;
     return (
-      <div className="vrm-plan-offre" data-offre={cle} data-offre-actuelle={actuelle ? '' : undefined} data-offre-choisie={choisie ? '' : undefined} data-offre-fermee={ouverte ? undefined : ''} {...props}>
-        <span className="vrm-plan-diode" aria-hidden="true" data-coche={choisie || actuelle ? '' : undefined}/>
+      <div key={cle} className="vrm-plan-offre" data-offre={cle} data-offre-actuelle={actuelle ? '' : undefined} data-offre-choisie={choisie ? '' : undefined} data-offre-fermee={ok ? undefined : ''} {...props}>
+        <span className="vrm-plan-diode" aria-hidden="true" data-coche={choisie || (plan && actuelle) ? '' : undefined}/>
         <div className="vrm-plan-offre-texte">
           <div className="vrm-plan-offre-tete">
-            <span className="vrm-plan-offre-nom">{OFFRES[cle].nom}</span>
-            {actuelle ? <span className="vrm-plan-pastille" data-ton-offre="">{tr('plans20.tonOffre')}</span> : null}
+            <span className="vrm-plan-offre-nom">{tr(cleNomOffre(cle))}</span>
+            {actuelle ? <span className="vrm-plan-actuelle" data-ton-offre={cle}>{tr('offres.tonOffre')}</span> : null}
           </div>
-          {/* « Le plus choisi » ouvre la ligne (le nom n'est jamais coupé pour lui faire place). */}
-          <div className="vrm-plan-offre-ligne">{!actuelle && recommandee ? <span className="vrm-plan-reco" data-plus-choisi="">{tr('vitrine.plusChoisi')}</span> : null}{ouverte ? ligne : tr('plans20.ferme')}</div>
+          {ok ? null : <div className="vrm-plan-offre-ligne">{tr('plans20.ferme')}</div>}
         </div>
-        {prixRangee(cle, centimes)}
-        {corps ? <div className="vrm-plan-offre-corps" onClick={(e) => e.stopPropagation()}>{corps}</div> : null}
+        {prix(cle)}
+        <ul className="vrm-plan-inclus" data-inclus={cle}>
+          {inclusDe(cle).map(([k, p]) => <li key={k} data-inclus-ligne={k}><Coche/>{tr(k, p)}</li>)}
+        </ul>
+        {(cle === 'gratuit' && quotas) || passer ? <div className="vrm-plan-offre-corps" onClick={(e) => e.stopPropagation()}>{cle === 'gratuit' ? quotas : null}{passer}</div> : null}
       </div>
     );
   };
-  const attendre = plan === 'solo' && ch && ch.prochainChangement ? ch.prochainChangement : null;
-  // Les plateformes : en Solo, changer de plateforme ; avant de payer (Une plateforme choisie) ou en Pro (pour « Passer à
-  // une plateforme »), la choisir. Des tuiles à logo, rien d'autre.
-  const montrerPf = plan === 'solo' || (choisir && choix === 'solo') || (plan === 'pro' && onChoisirSolo);
-  const pastilles = montrerPf ? (
-    <Pastilles logos valeur={pfSolo} attendre={attendre} desactive={!!occupe}
-      onChange={(p) => { if (plan === 'solo') { if (onChangerPlateforme) onChangerPlateforme(p); } else { if (onPlateforme) onPlateforme(p); if (choisir) onChoix('solo'); } }}/>
-  ) : null;
-  const corpsSolo = (pastilles || (plan === 'solo' && !ch) || attendre || (plan === 'pro' && onChoisirSolo)) ? (<>
-    {pastilles}
-    {plan === 'solo' && !ch ? <div className="vrm-plan-phrase vrm-plan-geste" data-solo-a-choisir="">{tr('plans20.choisis')}</div> : null}
-    {attendre ? <div className="vrm-plan-phrase" data-prochain-changement="">{tr('plans20.prochain', { date: dateLongue(attendre) })}</div> : null}
-    {plan === 'pro' && onChoisirSolo ? <BoutonBase variante="secondaire" disabled={!!occupe || !plateforme} onClick={() => onChoisirSolo(plateforme)} data-passer-solo="">{occupe === 'solo' ? tr('plans20.unInstant') : tr('plans20.passerSolo')}</BoutonBase> : null}
-  </>) : null;
-  const corpsPro = pro.ouvert && plan === 'solo' && onChoisirPro
-    ? <BoutonBase variante="secondaire" disabled={!!occupe} onClick={onChoisirPro} data-passer-pro="">{occupe === 'pro' ? tr('plans20.unInstant') : tr('plans20.passerPro')}</BoutonBase> : null;
-  const gratuitActuel = x && x.plan === 'gratuit';
   return (
     <div className="vrm-plan-zone">
-      <div className="vrm-plan-offres" data-offres="" data-plan={plan || 'pas-su'} data-pro-ouvert={pro.ouvert ? '' : undefined} data-extension-ouverte={ext.ouvert ? '' : undefined} role={choisir ? 'radiogroup' : undefined}>
-        {!plan ? (
-          <div className="vrm-plan-offre vrm-plan-gratuit" data-offre-gratuite="" data-offre-actuelle-gratuit={gratuitActuel ? '' : undefined}>
-            {/* Le Gratuit ne se choisit pas (on y est sans rien payer) : sa diode reste vide, « Ton offre » dit où on en est ;
-                une seule diode pleine à l'écran, celle de l'offre choisie. */}
-            <span className="vrm-plan-diode" aria-hidden="true"/>
-            <div className="vrm-plan-offre-texte">
-              <div className="vrm-plan-offre-tete">
-                <span className="vrm-plan-offre-nom">{tr('offres20.gratuit.nom')}</span>
-                {gratuitActuel ? <span className="vrm-plan-pastille" data-ton-offre-gratuit="">{tr('plans20.tonOffre')}</span> : null}
-                <button type="button" className="vrm-plan-pourquoi" data-gratuit-pourquoi="" aria-expanded={pourquoiGratuit} onClick={() => setPourquoiGratuit((v) => !v)}>{tr('offres20.pourquoi')}</button>
-              </div>
-              <div className="vrm-plan-offre-ligne">{tr('vitrine.gratuit.ligne')}</div>
-            </div>
-            <div className="vrm-plan-offre-prix" data-prix="gratuit" data-prix-centimes="0"><span className="vrm-plan-montant">{montantCourt(0)}</span></div>
-            {pourquoiGratuit ? <div className="vrm-plan-offre-corps" data-gratuit-detail="">
-              <div className="vrm-plan-phrase">{tr('offres20.gratuit.ligne')}</div>
-              {quotas}
-            </div> : null}
-          </div>
-        ) : null}
-        {rangee('extension', PRIX_EXTENSION_CENTIMES, tr('vitrine.extension.ligne'), !!ext.ouvert, null)}
-        {rangee('solo', PRIX_SOLO_CENTIMES, tr('vitrine.solo.ligne'), true, corpsSolo, !plan)}
-        {rangee('pro', PRIX_PRO_CENTIMES, tr('vitrine.pro.ligne'), !!pro.ouvert, corpsPro)}
+      <div className="vrm-plan-offres" data-offres="" data-offres-n={OFFRES_VENDUES.length} data-plan={plan || (gratuitActuel ? 'gratuit' : 'pas-su')} data-pro-ouvert={ouverte('pro') ? '' : undefined} data-extension-ouverte={ouverte('extension') ? '' : undefined} role={choisir ? 'radiogroup' : undefined}>
+        {OFFRES_VENDUES.filter((cle) => !(plan && cle === 'gratuit')).map(rangee)}
       </div>
-      <div className="vrm-plan-phrase vrm-plan-achats" data-achats-illimites="">{tr('plans20.achats')}</div>
     </div>
   );
 }
+const Coche = () => <svg className="vrm-plan-coche" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.2 3.2L13 4.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 
 // ── (20 déc., vitrine — Julien : « ça ne donne pas du tout envie d'acheter ») LA VALEUR D'ABORD ───────────────────────
 // Une phrase, trois atouts (icône + 3 ou 4 mots), puis la liste des offres. Aucun prix ici.
@@ -127,10 +94,13 @@ export function HerosOffres() {
   );
 }
 // LA phrase de l'essai, d'une seule source : abonnement pas encore exigé ⇒ « VRM est gratuit pour l'instant », sans un mot
-// d'essai ; exigé et essai ouvert ⇒ « 3 jours gratuits sur 15 € et 20 €, sans carte » (la durée : celle du SERVEUR).
+// d'essai ; exigé et essai ouvert ⇒ « 3 jours gratuits sur Tout VRM, sans carte » (la durée : celle du SERVEUR ; 21 déc.).
+// (21 déc. soir) LA durée de l'essai, d'UNE source : celle que le serveur rend (api/_lib/essai-regle.js `ESSAI_JOURS`), sinon
+// la valeur publique (src/accueil-reglages.js, vérifiée égale par audit-offres-finales). Jamais un 7 écrit en dur.
+export const joursEssai = (e) => { const n = Number(e && e.essaiJours); return Number.isInteger(n) && n > 0 ? n : Number(ESSAI_JOURS_PUBLIC); };
 export function phraseEssai(e, joursParDefaut) {
   if (!e || typeof e !== 'object') return null;
   if (!e.obligatoire) return { cle: 'libre', texte: tr('vitrine.libre') };
-  if (e.essaiDispo) return { cle: 'essai', texte: tr('vitrine.essai', { n: e.essaiJours || joursParDefaut }) };
+  if (e.essaiDispo) return { cle: 'essai', texte: tr('vitrine.essai', { n: joursEssai(e) || joursParDefaut }) };
   return null;
 }

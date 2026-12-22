@@ -24,7 +24,8 @@ export const PREFIXE_TIERS = 'harvest_';
 export const MOTIF_LIGNES_TIERS = 'harvest_*_achats_tiers_*';
 // Le code de l'outil d'après l'identifiant de la ligne : t3 = kops.gg (le seul nommé à l'écran, « via Kops »).
 // (7 déc., ext. 5.578 `vtoolscapte`) t2 = v-tools.com ⇒ « via VTools » ; t1 (getkops.com, jamais vu) reste « outil ».
-export const viaDeLigne = (id) => (/_achats_tiers_t3$/.test(String(id || '')) ? 'kops' : /_achats_tiers_t2$/.test(String(id || '')) ? 'vtools' : /_achats_tiers_t1$/.test(String(id || '')) ? 'outil' : '');
+// (21 déc., ext. 5.753 `vtoolssouk`) t4 = souk.to ⇒ « via Souk ».
+export const viaDeLigne = (id) => (/_achats_tiers_t3$/.test(String(id || '')) ? 'kops' : /_achats_tiers_t2$/.test(String(id || '')) ? 'vtools' : /_achats_tiers_t4$/.test(String(id || '')) ? 'souk' : /_achats_tiers_t1$/.test(String(id || '')) ? 'outil' : '');
 
 const RE_PSEUDO = /^[\p{L}\p{N}._-]{2,40}$/u;
 const texte = (v, max) => (typeof v === 'string' ? v.replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -138,7 +139,7 @@ export function fusionImportesEtCaptes(importes, captes) {
 export function comptesDeLignesTiers(lignes) {
   if (!Array.isArray(lignes)) return null;
   const vus = new Map();
-  const poser = (pseudo, id, etat, via) => {
+  const poser = (pseudo, id, etat, via, photo) => {
     const p = RE_PSEUDO.test(String(pseudo || '')) && !/@/.test(String(pseudo)) ? String(pseudo) : null;
     const i = /^\d{1,20}$/.test(String(id || '')) ? String(id) : null;
     if (!p && !i) return;
@@ -147,12 +148,14 @@ export function comptesDeLignesTiers(lignes) {
     if (!i && [...vus.values()].some((e) => e.id && e.pseudo && e.pseudo.toLowerCase() === p.toLowerCase())) return;
     if (i && p && vus.has('p:' + p.toLowerCase())) vus.delete('p:' + p.toLowerCase());
     const avant = vus.get(k);
-    vus.set(k, { site: 'vinted', id: i, pseudo: p || (avant && avant.pseudo) || null, lien: null, at: 0, via, etat: texte(etat, 30) || (avant && avant.etat) || '' });
+    // (21 déc., ext. 5.753) la PHOTO de profil du compte lue sur l'outil (https seule), gardée si une relecture ne la redonne pas.
+    const ph = typeof photo === 'string' && /^https:\/\/[^\s"'<>]{4,600}$/i.test(photo) ? photo : (avant && avant.photo) || '';
+    vus.set(k, { site: 'vinted', id: i, pseudo: p || (avant && avant.pseudo) || null, lien: null, at: 0, via, etat: texte(etat, 30) || (avant && avant.etat) || '', ...(ph ? { photo: ph } : {}) });
   };
   for (const l of lignes) {
     const via = viaDeLigne(l && l.id) || 'outil';
     const c = l && l.comptes && typeof l.comptes === 'object' ? l.comptes : {};
-    for (const e of Object.values(c)) if (e && typeof e === 'object') poser(e.pseudo, e.id, e.etat, via);
+    for (const e of Object.values(c)) if (e && typeof e === 'object') poser(e.pseudo, e.id, e.etat, via, e.photo);
     const a = l && l.achats && typeof l.achats === 'object' ? l.achats : {};
     for (const r of Object.values(a)) if (r && typeof r === 'object' && (r.compte || r.compteId)) poser(r.compte, r.compteId, '', via);
   }

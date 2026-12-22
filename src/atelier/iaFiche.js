@@ -13,8 +13,11 @@
 // ══════════════════════════════════════════════════════════════════════════════
 import { apiModele, etatModele, ouvrirSession, demanderJSON, fermerSession } from '../iaNavigateur.js';
 import { ETATS_DEPOT } from '../depot/regles.js';
+import { MATIERES_FICHE } from '../enAttente/remplirFiche.js';
 
-export const CHAMPS_IA = Object.freeze(['marque', 'modele', 'taille', 'etat', 'couleur', 'description']);
+// (21 déc., publier-refonte) + la CATÉGORIE (un chemin de Vinted, rapporté ensuite à un VRAI nœud de l'arbre lu —
+// src/publier/categorieIA.js : sinon rejetée) et la MATIÈRE (dans la liste de la fiche, sinon vide).
+export const CHAMPS_IA = Object.freeze(['marque', 'modele', 'taille', 'etat', 'couleur', 'matiere', 'categorie', 'description']);
 
 // Un téléphone ou une tablette (iPhone, iPad — y compris l'iPad « ordinateur » —, Android) : jamais d'IA proposée.
 export function appareilMobile(n = (typeof navigator !== 'undefined' ? navigator : null)) {
@@ -52,7 +55,13 @@ const SCHEMA = {
 };
 const CONSIGNE = 'Tu remplis la fiche de vente d’un article d’occasion, en français. '
   + 'Pour chaque champ, donne la valeur et "sur": true seulement si elle est écrite ou visible sans doute possible ; sinon une valeur vide ou "sur": false. '
-  + 'N’invente jamais une taille ni une marque. État parmi : ' + ETATS_DEPOT.join(', ') + '. Description : 2 phrases, sans prix.';
+  + 'N’invente jamais une taille ni une marque. État parmi : ' + ETATS_DEPOT.join(', ') + '. Matière parmi : ' + MATIERES_FICHE.join(', ') + '. '
+  + 'Catégorie : le chemin de Vinted, du plus général au plus précis, séparé par " > " (ex. "Hommes > Chaussures > Baskets"). Description : 2 phrases, sans prix.';
+// SON style : quelques descriptions de SES annonces (jamais celles d'un autre), pour écrire comme lui.
+const consigneAvec = (exemples) => {
+  const l = (Array.isArray(exemples) ? exemples : []).map((x) => court(x, 280)).filter((x) => x.length > 20).slice(0, 3);
+  return l.length ? CONSIGNE + ' Écris la description dans le style de ces descriptions du vendeur : ' + l.map((x) => '« ' + x + ' »').join(' ; ') + '.' : CONSIGNE;
+};
 
 const court = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
 // La sortie du modèle VALIDÉE : { champ: { valeur, sur } } — une taille hors 15–55 (pointure, demi comprise) ou un état hors liste
@@ -65,6 +74,8 @@ export function validerFiche(o) {
     let sur = x.sur === true && !!v;
     if (k === 'taille') { const t = v.replace(',', '.').match(/\d{2}(?:\.5)?/); const n = t ? Number(t[0]) : NaN; v = Number.isFinite(n) && n >= 15 && n <= 55 ? String(t[0]).replace('.', ',') : ''; if (!v) sur = false; }
     if (k === 'etat') { const e = ETATS_DEPOT.find((s) => s.toLowerCase() === v.toLowerCase()); v = e || ''; if (!e) sur = false; }
+    if (k === 'matiere') { const m = MATIERES_FICHE.find((s) => s.toLowerCase() === v.toLowerCase()); v = m || ''; if (!m) sur = false; }
+    if (k === 'categorie') sur = false;   // jamais sûre ici : c'est l'arbre de Vinted qui tranche (src/publier/categorieIA.js)
     out[k] = { valeur: v, sur };
   }
   return out;
@@ -72,7 +83,8 @@ export function validerFiche(o) {
 
 // Rend { ok: true, fiche, image: bool } ou { ok: false, raison }.
 // `texte` : ce qu'il a écrit ou dicté ; `images` : [Blob] (lues seulement si l'entrée image existe ici).
-export async function remplirFiche({ texte = '', images = [], surProgres = null, w } = {}) {
+export async function remplirFiche({ texte = '', images = [], surProgres = null, w, exemples = [] } = {}) {
+  const CONSIGNE = consigneAvec(exemples);
   const image = images.length ? await lectureImage({ w }) : false;
   const api = apiModele(w); if (!api) return { ok: false, raison: 'absente' };
   let session = null;

@@ -142,7 +142,7 @@ async function juger(src, opts = {}) {
     const v = await sansErreur(() => f.ctx.capteLotVol(U, 7));
     dit(ok === true && l && l.n && l.n.bordereaux === 1, `B1 Vinted : bordereau RANGÉ ⇒ lot « bordereaux » (rendu : ${ok} · ${JSON.stringify(l && l.n)})`);
     dit(v && v.lot && v.lot.nums && v.lot.nums[TX] === '234', `B1 … le lot porte le N° de la pastille : 234 (rendu : ${JSON.stringify(v && v.lot && v.lot.nums)})`);
-    dit((await dits(f)).length === 0, 'B1 … aucun « pas envoyé »');
+    dit(!(await dits(f)).some((x) => x.issue !== 'ok'), 'B1 … aucun « pas envoyé »');
   }
   {
     // B1 KO, gardé : la base répond 503 ⇒ la ligne attend dans la file ⇒ « garde », jamais de lot.
@@ -174,7 +174,7 @@ async function juger(src, opts = {}) {
       await sansErreur(() => f.ctx.rangerVcTimeline({ productId: pid, bordereau: 'https://stockage.banc/b.pdf', suivi: 'X1', transporteur: 'Banc' }, 'vc77'));
       const l = (await lots(f))['vestiaire:vc77'];
       const d = await dits(f);
-      if (!ko2) dit(l && l.n && l.n.bordereaux === 1 && !d.length, `B2 Vestiaire : bordereau ${nom} ⇒ lot « bordereaux » (rendu : ${JSON.stringify(l && l.n)} · dits ${d.length})`);
+      if (!ko2) dit(l && l.n && l.n.bordereaux === 1 && !d.some((x) => x.issue !== 'ok'), `B2 Vestiaire : bordereau ${nom} ⇒ lot « bordereaux » (rendu : ${JSON.stringify(l && l.n)} · dits ${d.length})`);
       else dit(!(l && l.n && l.n.bordereaux) && d.length === 1 && d[0].p === 'vestiaire' && ['garde', 'ko'].includes(d[0].issue), `B2 Vestiaire : bordereau ${nom} ⇒ aucun lot, un dit (rendu : ${JSON.stringify(d)})`);
     }
   }
@@ -184,7 +184,7 @@ async function juger(src, opts = {}) {
     const s = fs.readFileSync(src, 'utf8');
     const i = s.indexOf("id: 'ebay_label_' + orderId");
     const bloc = i > 0 ? s.slice(i, i + 900) : '';
-    const iKo = bloc.indexOf("if (!ok) {"), iDitKo = bloc.indexOf("issue: 'ko'"), iDitOk = bloc.indexOf("issue: 'ok'");
+    const iKo = bloc.indexOf("if (!ok) {"), iDitKo = bloc.indexOf("issue: 'ko'"), iDitOk = Math.max(bloc.indexOf("issue: 'ok'"), bloc.indexOf("robotBordereauCapte('ebay'"));
     dit(iKo > 0 && iDitKo > iKo && iDitOk > iDitKo && bloc.slice(iKo, iDitOk).includes("return; }"), 'B3 eBay : « ok » dit APRÈS l\'écriture acceptée, « ko » dans la branche d\'échec');
     const f = monde(src, { session: SESSION_OK() });
     await sansErreur(() => f.ctx.robotDit({ p: 'ebay', quoi: 'bordereau', issue: 'ok' }));

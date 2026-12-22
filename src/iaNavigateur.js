@@ -108,3 +108,14 @@ export async function demanderJSONImage(session, texte, images, schema) {
   const o = extraireJson(sortie);
   return o ? { ok: true, objet: o } : { ok: false, raison: 'forme' };
 }
+
+// ── (22 déc., lot ia-en-ligne) QUEL MOTEUR ? ─────────────────────────────────────────────────────────────────────────
+// Julien : l'IA de Chrome reste GRATUITE et illimitée ; l'IA en ligne (src/iaEnLigne.js) est un complément des offres
+// payées. L'ordre : l'IA de Chrome si elle est prête ou téléchargeable ICI ; sinon l'IA en ligne si elle est active
+// (abonné payé, branchée, `enLigneActive`) ; sinon les règles. `etatChrome` : la sortie d'`etatModele` (ou d'etatIA) ;
+// `enLigne` : un booléen. Pur : aucun réseau (l'appel vit dans src/iaEnLigne.js).
+export function choisirMoteur({ etatChrome = 'absente', enLigne = false } = {}) {
+  if (etatChrome === 'disponible' || etatChrome === 'telechargeable' || etatChrome === 'telechargement') return 'chrome';
+  if (enLigne === true) return 'en-ligne';
+  return 'regles';
+}

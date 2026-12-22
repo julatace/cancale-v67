@@ -50,7 +50,9 @@ let vintedIds, essaiConsomme, essaisEcrits, panneEssais;
 let vintedParId, panneVintedPris;
 // Le prix rangé chez Stripe sous `vrm_solo_mensuel`, tel que Stripe le rend (centimes
 // entiers). Par défaut : celui des CGV (12,99 € par mois).
-const PRIX_STRIPE_CGV = { id: 'price_banc', unit_amount: 1500, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } };
+// (21 déc., offres finales) le prix de référence des CGV est celui de Tout VRM (`vrm_toutes_mensuel`), LU de la source.
+const PX = require('./bancs/_prix-offres.cjs');
+const PRIX_STRIPE_CGV = { id: 'price_banc', unit_amount: PX.PRO.centimes, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } };
 const reset = () => {
   base = {}; ecritures = []; appelsStripe = []; listesStripe = []; listesFaux = {}; panneEcriture = false; fkInconnue = false; prixStripe = PRIX_STRIPE_CGV;
   subsStripe = {}; facturesStripe = []; panneFactures = false;
@@ -140,7 +142,15 @@ global.fetch = async (url, opts = {}) => {
     const chemin = u.slice('https://api.stripe.com/v1/'.length).split('?')[0];
     if ((chemin === 'checkout/sessions' || chemin === 'subscriptions') && m === 'GET') { listesStripe.push({ chemin, q: u.split('?')[1] || '' }); return rep({ object: 'list', data: (listesFaux[chemin] || []) }); }   // (16 nov., H19)
     appelsStripe.push({ m, chemin, corps: opts.body || u.split('?')[1] || '', h });
-    if (chemin === 'prices') return prixStripe === 'panne' ? rep({ error: { message: 'panne' } }, 500) : rep({ data: prixStripe ? [prixStripe] : [] });
+    // (21 déc., offres finales) Stripe rend le prix sous la clé DEMANDÉE (le serveur n'accepte que le prix qui porte EXACTEMENT
+    // sa clé) ; l'offre Extension (`vrm_extension_mensuel`) a SON prix des CGV, le reste suit `prixStripe` (Tout VRM).
+    if (chemin === 'prices') {
+      if (prixStripe === 'panne') return rep({ error: { message: 'panne' } }, 500);
+      const cle = (/lookup_keys(?:%5B%5D|\[\])=([^&]+)/.exec(u.split('?')[1] || '') || [])[1];
+      const k = cle ? decodeURIComponent(cle) : undefined;
+      if (k === 'vrm_extension_mensuel') return rep({ data: [{ id: 'price_ext', unit_amount: PX.EXTENSION.centimes, currency: 'eur', recurring: { interval: 'month', interval_count: 1 }, lookup_key: k }] });
+      return rep({ data: prixStripe ? [{ ...prixStripe, ...(k && !('lookup_key' in prixStripe) ? { lookup_key: k } : {}) }] : [] });
+    }
     if (chemin === 'checkout/sessions') return rep({ id: 'cs_banc', url: 'https://checkout.stripe.com/c/pay/cs_banc' });
     if (chemin === 'billing_portal/sessions') return rep({ url: 'https://billing.stripe.com/p/session/banc' });
     // ⚠️ Le faux Stripe rend TOUTES les factures qu'on lui a données, quel que
@@ -230,7 +240,7 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
   ]) {
     await essaie(nom, async () => {
       reset();
-      const c = evenement('customer.subscription.created', SUB(B), 1500);
+      const c = evenement('customer.subscription.created', SUB(B), PX.PRO.centimes);
       let e = entete, corps = c;
       if (e === null) e = signer(c, undefined, 'whsec_pirate');
       if (e === 'vieux') e = signer(c, Math.floor(Date.now() / 1000) - 600);
@@ -281,11 +291,11 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
     await compte(q, r);
     const s = appelsStripe.find((x) => x.chemin === 'checkout/sessions');
     const corps = decodeURIComponent((s && s.corps) || '');
-    dit(r.code === 200 && r.corps && /checkout\.stripe\.com/.test(r.corps.url), 'un vendeur connecté obtient une page de paiement Stripe', `HTTP ${r.code}`);
+    dit(r.code === 200 && r.corps && /checkout\.stripe\.com/.test(r.corps.url), 'un vendeur connecté obtient une page de paiement Stripe', `HTTP ${r.code} ${JSON.stringify(r.corps)}`);
     dit(/client_reference_id=11111111-1111-4111-8111-111111111111/.test(corps) && /subscription_data\[metadata\]\[owner\]=11111111/.test(corps) && !/22222222/.test(corps),
       'l’abonnement est rattaché au vendeur PROUVÉ par sa session — jamais à un identifiant envoyé par le navigateur', corps.slice(0, 160));
     dit(/success_url=https:\/\/vrm\.center\//.test(corps) && !/site-pirate/.test(corps), 'l’adresse de retour est fixe (jamais l’origine de la requête)');
-    dit(/price\]=price_banc/.test(corps) && /mode=subscription/.test(corps), 'abonnement au prix de la clé vrm_solo_mensuel (12,99 €/mois, celui des CGV)');
+    dit(/price\]=price_banc/.test(corps) && /mode=subscription/.test(corps), 'abonnement au prix de la clé vrm_toutes_mensuel (Tout VRM, celui des CGV)');
   });
   await essaie('checkout sans session', async () => {
     reset(); const r = faireRes();
@@ -337,7 +347,7 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
     //    disait « le prix réglé chez Stripe (9,99 € / mois)… » sous le bouton.
     dit(!/\d+,\d{2}/.test(m) && /rien n'a été prélevé/i.test(m) && /pas encore ouvert/i.test(m),
       '  le vendeur lit « pas encore ouvert, rien n’a été prélevé » — sans le montant réglé chez Stripe (ni aucun montant)', m);
-    dit(/9,99 € \/ mois/.test(warn) && warn.includes('≠ CGV ' + PRIX_CGV_APP) && /vrm_solo_mensuel/.test(warn),
+    dit(/9,99 € \/ mois/.test(warn) && warn.includes('≠ CGV ' + PRIX_CGV_APP) && /vrm_toutes_mensuel/.test(warn),
       '  le détail (les deux prix, le geste) reste dans les journaux du serveur', warn.slice(0, 200));
   });
   for (const [nom, prix] of [
@@ -345,18 +355,18 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
     ['par an', { ...PRIX_STRIPE_CGV, recurring: { interval: 'year', interval_count: 1 } }],
     ['tous les 3 mois', { ...PRIX_STRIPE_CGV, recurring: { interval: 'month', interval_count: 3 } }],
     ['sans montant unitaire (prix par paliers)', { ...PRIX_STRIPE_CGV, unit_amount: null, billing_scheme: 'tiered' }],
-    ['ponctuel (pas un abonnement)', { id: 'price_banc', unit_amount: 1500, currency: 'eur', type: 'one_time' }],
+    ['ponctuel (pas un abonnement)', { id: 'price_banc', unit_amount: PX.PRO.centimes, currency: 'eur', type: 'one_time' }],
   ]) {
     await essaie('prix ' + nom, async () => {
       reset(); prixStripe = prix;
       const { r, session } = await payer();
-      dit(r.code === 503 && r.corps && r.corps.erreur === 'prix-cgv' && !session, `15,00 ${nom} : pas le prix des CGV → paiement fermé`, `HTTP ${r.code} · session ${session}`);
+      dit(r.code === 503 && r.corps && r.corps.erreur === 'prix-cgv' && !session, `${PX.PRO.virgule} ${nom} : pas le prix des CGV → paiement fermé`, `HTTP ${r.code} · session ${session}`);
     });
   }
   await essaie('prix conforme', async () => {
     reset();
     const { r, session } = await payer();
-    dit(r.code === 200 && session && /checkout\.stripe\.com/.test((r.corps && r.corps.url) || ''), 'l’autre sens : 15,00 € par mois en euros → le paiement s’ouvre', `HTTP ${r.code}`);
+    dit(r.code === 200 && session && /checkout\.stripe\.com/.test((r.corps && r.corps.url) || ''), `l’autre sens : ${PX.PRO.virgule} € par mois en euros → le paiement s’ouvre`, `HTTP ${r.code}`);
   });
 
   // ── Essai gratuit : 3 jours (15 déc., décision de Julien ; 7 avant), UNE seule fois par e-mail ET par compte Vinted ─
@@ -452,8 +462,8 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
       '  le propriétaire, lui, reçoit le montant réglé chez Stripe (c’est lui qui le corrige)', JSON.stringify(rp.corps.prixStripe));
     reset();
     const rb = faireRes(); await compte(req({ mode: 'abonnement', headers: { authorization: 'Bearer aa.bb.A' } }), rb);
-    dit(rb.code === 200 && rb.corps.prix && rb.corps.prix.montant === 15 && rb.corps.prixConforme === true && rb.corps.prixStripe === null,
-      '  Stripe à 15,00 € : le prix est relayé, « conforme »', JSON.stringify({ prix: rb.corps.prix, prixConforme: rb.corps.prixConforme }));
+    dit(rb.code === 200 && rb.corps.prix && rb.corps.prix.montant === PX.PRO.montant && rb.corps.prixConforme === true && rb.corps.prixStripe === null,
+      `  Stripe à ${PX.PRO.virgule} € : le prix est relayé, « conforme »`, JSON.stringify({ prix: rb.corps.prix, prixConforme: rb.corps.prixConforme }));
     reset(); prixStripe = 'panne';
     const rn = faireRes(); await compte(req({ mode: 'abonnement', headers: { authorization: 'Bearer aa.bb.P' } }), rn);
     dit(rn.code === 200 && rn.corps.prix === null && rn.corps.prixConforme === null && rn.corps.prixStripe === null,
@@ -504,8 +514,8 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
     reset(); base[A] = { owner: A, statut: 'active', client_stripe: 'cus_A', abonnement_stripe: 'sub_A' };
     subsStripe.sub_A = SUB_A({ id: 'price_ancien', unit_amount: 999, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } });
     const r = await aboDe('aa.bb.A');
-    dit(r.code === 200 && r.corps.prixAbonnement && r.corps.prixAbonnement.texte === '9,99 € / mois' && r.corps.prix && r.corps.prix.montant === 15,
-      'abonné à 9,99 € quand l’offre est à 15,00 € : `prixAbonnement` dit 9,99 € (le prix qu’il paie), `prix` reste celui de l’offre', JSON.stringify({ prixAbonnement: r.corps.prixAbonnement, prix: r.corps.prix }));
+    dit(r.code === 200 && r.corps.prixAbonnement && r.corps.prixAbonnement.texte === '9,99 € / mois' && r.corps.prix && r.corps.prix.montant === PX.PRO.montant,
+      'abonné à 9,99 € quand l’offre est à Tout VRM : `prixAbonnement` dit 9,99 € (le prix qu’il paie), `prix` reste celui de l’offre', JSON.stringify({ prixAbonnement: r.corps.prixAbonnement, prix: r.corps.prix }));
     reset(); base[A] = { owner: A, statut: 'active', client_stripe: 'cus_A', abonnement_stripe: 'sub_A' };
     subsStripe.sub_A = SUB_A({ id: 'price_ancien', unit_amount: 999, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } });
     prixStripe = { ...PRIX_STRIPE_CGV, unit_amount: 999 };
