@@ -255,8 +255,10 @@ const capt = async (pg, nom) => { if (!CAPT) return; fs.mkdirSync(CAPT, { recurs
         dit(r && r.L.temps && r.L.temps !== '—', 'le temps gagné : une durée (estimation dite)', r && r.L.temps);
         await capt(pg, `rappel-mois-feuille-${T.nom}`);
         await aller(pg, 'journee', null, 2500);
-        const reste = await pg.evaluate(() => [...document.querySelectorAll('[data-bilan-rappel-ouvrir]')].filter((x) => x.getClientRects().length).length);
-        dit(reste === 0, 'revenu sur Aujourd’hui : la rangée n’est plus là (une fois par mois)', reste);
+        const apres = await pg.evaluate(() => { const v = [...document.querySelectorAll('[data-bilan-rappel-ouvrir]')].filter((x) => x.getClientRects().length);
+          return { n: v.length, vu: localStorage.getItem('vrm_bilan_mois_vu'), k: v[0] && v[0].closest('[data-bilan-rappel]') ? v[0].closest('[data-bilan-rappel]').getAttribute('data-bilan-rappel') : null, url: location.search, copie: !!(v[0] && v[0].closest('[data-copie-ecran]')) }; });
+        const reste = apres.n;
+        dit(reste === 0, 'revenu sur Aujourd’hui : la rangée n’est plus là (une fois par mois)', JSON.stringify(apres));
         dit(errs.length === 0, 'aucune erreur de page', errs.join(' | ').slice(0, 300));
         await ctx.close();
       });

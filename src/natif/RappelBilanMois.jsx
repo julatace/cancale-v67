@@ -33,7 +33,9 @@ export default function RappelBilanMois({ onNav = null, Icon = null, maintenant:
     onNav('dashboard');
   };
   return (
-    <Groupe attrs={{ 'data-bilan-rappel': k }}>
+    // `data-copie-exclure` : jamais dans la copie instantanée d'Aujourd'hui (src/copieEcran.js) — sinon, une fois touchée, la
+    // copie la repeignait à l'ouverture suivante (banc bilan-partage M, 1512 : « vu » posé, la rangée encore là).
+    <Groupe attrs={{ 'data-bilan-rappel': k, 'data-copie-exclure': '' }}>
       <Rangee icone={Icon ? <Icon name="chart" size={22}/> : null} titre={tr('bilanPartage.rappel.titre', { mois })} sousTitre={tr('bilanPartage.rappel.sous')}
         fin="chevron" onClick={ouvrir} attrs={{ 'data-bilan-rappel-ouvrir': '' }}/>
     </Groupe>
