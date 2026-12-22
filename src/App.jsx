@@ -1444,7 +1444,9 @@ import { apercuDeLEcran, netParDate, NAV_ZONES } from "./abonnement/offresApp.js
 import { CLE_ROLES_COMPTES, comptesPersonnels, comptesHorsTotaux, comptesHorsTotauxLus, CLES_HORS_TOTAUX } from './rolesComptes.js';   // (20 nov., lot bleam-suite) le rôle des comptes
 import { venteHorsPlanUid, demarrerPlan, signaturePlan, suivrePlan, reglePlanCourante } from "./abonnement/planVentes.js";
 import { attributionPermise } from "./abonnement/numerosOffre.js";   // (21 déc. soir) numéros VRM : Tout VRM seul
-import { ProposerOffre } from "./abonnement/ProposerOffre.jsx";   // (21 déc. nuit) LA proposition d'offre de l'app
+// (21 déc. nuit) LA proposition d'offre de l'app. (22 déc., train ext 11) chargée À LA DEMANDE : elle ne sert qu'à l'aperçu flouté
+// (sans abonnement) et tirait sa feuille (choixForfait.css) dans l'ouverture de CHAQUE écran (banc budget-vitesse : Achats + 16 Ko).
+const ProposerOffre = lazySur(() => import("./abonnement/ProposerOffre.jsx").then((m) => ({ default: m.ProposerOffre })));
 import { poserOffreDemandee } from "./abonnement/ouvrirOffres.js";   // (21 déc. nuit) l'offre demandée
 import { venteHorsPlan, venteAutreHorsPlan } from "../api/_lib/plan-regle.js";
 import { VentesHorsPlan, VentesAutresHorsPlan, BandeauCompteVendeur } from "./abonnement/PlansSoloPro.jsx";
@@ -20219,15 +20221,15 @@ function ApercuSansAbonnement({ tab, setTab }) {
   // (21 déc. nuit, Julien : « c'est moche ») LA proposition de l'app (`ProposerOffre`), flottante en bas : Tout VRM visé, ses
   // avantages, un seul bouton. Mêmes mots qu'avant pour une fin d'abonnement, un impayé, une nouvelle cliente.
   const attrsCarte = { role: 'region', 'data-carte-apercu': '', 'data-signe': signe || undefined };
-  if (ap.raison === 'extension') return createPortal(
+  if (ap.raison === 'extension') return createPortal(<React.Suspense fallback={null}>
     <ProposerOffre key={signe} raison="apercu" cible="pro" className="po-flottante" devant compact={!!ap.zoneNette} titre={tr('offres20.apercu.extension.titre')} phrase={tr('offres20.apercu.extension.phrase')}
       attrs={{ ...attrsCarte, 'data-apercu-raison': 'extension' }}
-      action={{ libelle: tr('offres20.apercu.voir'), onClick: () => { poserOffreDemandee('pro'); voirAbonnement(setTab); }, attrs: { 'data-apercu-reprendre': '' } }}/>, document.body);
+      action={{ libelle: tr('offres20.apercu.voir'), onClick: () => { poserOffreDemandee('pro'); voirAbonnement(setTab); }, attrs: { 'data-apercu-reprendre': '' } }}/></React.Suspense>, document.body);
   const reprendre = async () => {
     if (e.impaye) { setOccupe(true); const m = await ouvrirStripe('portail'); if (m) { toast(m); setOccupe(false); } return; }
     poserOffreDemandee('pro'); voirAbonnement(setTab);
   };
-  return createPortal(
+  return createPortal(<React.Suspense fallback={null}>
     <ProposerOffre key={signe} raison="apercu" cible="pro" className="po-flottante" devant
       titre={e.nouveau ? 'Bienvenue sur VRM' : e.impaye ? "Ton prélèvement n'est pas passé" : 'Ton abonnement a pris fin'}
       titreAttrs={{ id: 'vrm-apercu-titre', 'data-apercu-nouveau': e.nouveau ? '' : undefined }}
@@ -20237,7 +20239,7 @@ function ApercuSansAbonnement({ tab, setTab }) {
       pied={ap.raison === 'ancien' ? <>
         <button type="button" className="po-lien" data-apercu-garde="" data-apercu-pourquoi="" aria-expanded={pourquoi} onClick={() => setPourquoi((v) => !v)}>{tr('offres20.pourquoi')}</button>
         {pourquoi ? <p className="po-pied" data-apercu-pourquoi-texte="">{tr('offres20.apercu.ancien.pourquoi')}</p> : null}
-      </> : null}/>, document.body);
+      </> : null}/></React.Suspense>, document.body);
 }
 // ── (9 nov.) UN INCIDENT OUVERT PAR LES SONDES DE /statut ─────────────────────
 // Une ligne discrète, neutre (aucun geste à faire : « on s'en occupe »), UNE fois

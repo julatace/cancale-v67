@@ -294,7 +294,10 @@ function juger({ W, sombre, onglet }) {
       ecart(quoi + ' : rayon', parseFloat(getComputedStyle(e).borderTopLeftRadius), ray, 0.1);
       const cse = getComputedStyle(e); if (parseFloat(cse.borderTopWidth) > 0 && !/^rgba\(0, 0, 0, 0\)$|transparent/.test(cse.borderTopColor)) out.geo.push(quoi + ' : bordure ' + cse.borderTopColor + ' (la v4 n’en a aucune)');
     }
-    const ligne = [...main.querySelectorAll('.n-v3-liste .n-v3-vignette')].find(vis);
+    // (22 déc., train ext 11 — achats-design) LA CARTE DE RETRAIT d'Achats (`.av3-carte-retrait` : photo 72, talon, anneau « comme
+    // Kops », décision de Julien du 21 déc.) n'est plus une rangée de liste : sa géométrie est jugée par le banc achats-design (P4…).
+    // Les rangées de liste ordinaires restent jugées ici, à la v4.
+    const ligne = [...main.querySelectorAll('.n-v3-liste .n-v3-ligne:not(.av3-carte-retrait) .n-v3-vignette')].find(vis);
     if (ligne) { const r = ligne.getBoundingClientRect(); ecart('vignette : côté', r.width, 56, 0.6);   // (18 déc., train #2226) #2216 plus-vivant : photos des listes 56 (`--n-v3-photo-liste`), la rangée suit (+6) // (13 déc., Julien, capture de Kops) une vente porte sa LIGNE DU TRANSPORT (logo + transporteur · point relais) : 76 + 32.
       const lg = ligne.closest('.n-v3-ligne');
       // (20 déc., train 4) Un titre sur DEUX lignes (« Veste en jean / brut » à côté du code de retrait, jamais coupé en « … ») : la
