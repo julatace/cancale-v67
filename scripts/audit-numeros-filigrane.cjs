@@ -62,6 +62,8 @@ const MUTATIONS = {
   questionTardive: ['src/republierMain.js', "  return { ancien: anc, numero: num, titre: str(s.titre) };\n}", "  return null;\n}"],
   // (22 déc.) le chemin du retour : « Recharger » rejoue les traces de la reprise sans son N° ; la fiche « reprise » sous le N° neuf rendu.
   rejouerReprise: ['src/App.jsx', "        if (cleNum(cur[id].numero) === cleNum(rp.de)) { s2.numero = String(rp.numero); if (rp.numberedAt) s2.numberedAt = rp.numberedAt; }\n", ""],
+  // (22 déc., reprise) deux appareils : la copie de l'appareil gagnerait sur le nuage.
+  nuageGagne: ['src/App.jsx', "        if (nLocal && !String(c.numero == null ? '' : c.numero).trim()) {", "        if (nLocal) {"],
   recouverte: ['src/repriseNumero.js', "    if (enLigne.has(a)) continue;\n    let ailleurs = false;", "    if (true) continue;\n    let ailleurs = false;"],
   recreeBloque: ['src/repriseNumero.js', "(cur.recreeDe && String(cur.recreeDe) !== a)) continue;", "cur.recreeDe) continue;"],
   budget: ['vinted-sync-extension/background.js', "    const refus = await gardeImageCdn(cible.uid);\n", "    const refus = null;\n"],
@@ -520,6 +522,47 @@ const r2 = (x) => Math.round(x * 100) / 100;
       ls.setItem('vinted_annonce_numeros', JSON.stringify({ ...nuage.vinted_annonce_numeros, 9231: { ...f281, numero: '282' } })); R2.rejouerSaisies();
       const autre = JSON.parse(ls.getItem('vinted_annonce_numeros'))['9231'];
       dit(autre && autre.numero === '282' && !autre.recreeDe && !autre.numeroRendu, 'B11 · le nuage porte un autre N° ⇒ ni son N° ni les traces de la reprise ne sont rejoués', JSON.stringify(autre));
+    }
+  }
+
+  { // B12 · (22 déc., reprise du chantier) DEUX APPAREILS : A reprend 407 → 267 et le nuage l'a reçu ; B, resté sur l'ancienne copie
+    // (407), recharge. Les VRAIS `fusionNumerosAuChargement` (le chargement, et la reprise de la file d'envoi qui passe par lui) et
+    // `memoriserSaisies` / `rejouerSaisies` (« Recharger ») d'App.jsx : la fiche doit rester 267 — le nuage gagne quand les deux portent un
+    // N°, et une copie qui n'a RIEN saisi ne rejoue rien.
+    const fn = ['fusionNumerosAuChargement', 'noterInstantaneCharge', 'CHAMPS_NUMERO_FICHE', 'CHAMPS_NUMERO_VENTE', 'SAISIES_A_REJOUER', 'memoriserSaisies', 'rejouerSaisies'].map((n) => [n, constante(APP, n)]);
+    dit(fn.every(([, t]) => t), 'B12 · `fusionNumerosAuChargement`, `memoriserSaisies`, `rejouerSaisies` (App.jsx) trouvés et exécutés', fn.filter(([, t]) => !t).map(([n]) => n).join(','));
+    if (fn.every(([, t]) => t)) {
+      const stock = new Map();
+      const ls = { getItem: (k) => (stock.has(k) ? stock.get(k) : null), setItem: (k, v) => stock.set(k, String(v)), removeItem: (k) => stock.delete(k) };
+      const ctxF = vm.createContext({ localStorage: ls, load: (k, d) => { const t = ls.getItem(k); if (t == null) return d; try { return JSON.parse(t); } catch (_) { return d; } }, cleNum: A.cleNum, CLES_GESTES: [], Date, JSON, Object, Array, String, Number, Set, Map });
+      vm.runInContext('let _instantaneCharge = null;\n' + fn.map(([, t]) => t).join('\n') + '\n;globalThis.__f = { fusionNumerosAuChargement, noterInstantaneCharge, memoriserSaisies, rejouerSaisies };', ctxF);
+      const F = ctxF.__f;
+      const f407 = { numero: '407', auto: true, accountId: '111', numberedAt: '2026-12-21T18:00:00.000Z', title: 'Nike nouvelle', price: 60 };
+      const f267 = { numero: '267', auto: true, accountId: '111', numberedAt: '2026-11-24T10:00:00.000Z', title: 'Nike ancienne', price: 60 };
+      // A : la reprise (la VRAIE règle) puis le nuage la reçoit.
+      const avantA = { 8251: f267, 9251: f407 };
+      const repr = R.repriseNumerosRecreation({ enLigneIds: ['9251'], numeros: avantA, recrees: { 9251: '8251' }, reprenable, cle: A.cleNum });
+      const nuageA = { ...avantA, 9251: repr[9251] };
+      // B : sa copie porte encore 407 ; il recharge (fusion du chargement).
+      const fus = F.fusionNumerosAuChargement('vinted_annonce_numeros', nuageA, { 8251: f267, 9251: f407 });
+      dit(repr[9251] && repr[9251].numero === '267' && fus.val[9251] && fus.val[9251].numero === '267',
+        'B12 · B (copie à 407) recharge après la reprise de A ⇒ 267 (le nuage gagne, 407 ne revient pas)', JSON.stringify({ repr: repr[9251] && repr[9251].numero, fus: fus.val[9251] }));
+      const pf = F.fusionNumerosAuChargement('vinted_used_numeros', ['267', '407'], ['407']);
+      dit(pf.val.includes('407') && pf.val.includes('267'), 'B12 · le pool garde 407 (brûlé, jamais redonné)', JSON.stringify(pf.val));
+      // B : « Recharger » sans aucune saisie sur la fiche (instantané = sa copie à 407) ⇒ rien n'est rejoué, 267 reste.
+      F.noterInstantaneCharge({ vinted_annonce_numeros: { 8251: f267, 9251: f407 }, vinted_sale_overrides: {} });
+      ls.setItem('vinted_annonce_numeros', JSON.stringify({ 8251: f267, 9251: f407 })); ls.setItem('vinted_sale_overrides', '{}');
+      F.memoriserSaisies();
+      ls.setItem('vinted_annonce_numeros', JSON.stringify(nuageA));
+      F.rejouerSaisies();
+      const apres = JSON.parse(ls.getItem('vinted_annonce_numeros'))['9251'];
+      dit(apres && apres.numero === '267', 'B12 · B fait « Recharger » ⇒ 267 (une copie qui n’a rien saisi ne rejoue pas son vieux N°)', JSON.stringify(apres));
+      // Puis la numérotation de l'app, exécutée, sur la fiche de B : 267, rien de neuf.
+      const r = passage({ items: [annonceN(9251)], fiches: fus.val, pool, marques: { 9251: 'k500651' }, suivis: { 8251: suivi('267', 500651) } });
+      dit(r.fiches[9251] && r.fiches[9251].numero === '267' && r.nouveaux.length === 0, 'B12 · puis la numérotation sur l’appareil B ⇒ 267 reste', JSON.stringify(r.fiches[9251]));
+      // La copie ancienne qui l'emporterait quand même (une écriture hors de ces chemins) : `reprisesRecouvertes` la rattrape.
+      const rec = R.reprisesRecouvertes({ enLigneIds: ['9251'], numeros: { ...nuageA, 9251: { ...repr[9251], numero: '407' } }, reprenable, cle: A.cleNum, numeroVente: () => false });
+      dit(rec[9251] && rec[9251].numero === '267', 'B12 · une fiche « reprise » recouverte par 407 revient à 267', JSON.stringify(rec[9251]));
     }
   }
 
