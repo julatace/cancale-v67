@@ -123,6 +123,7 @@ function arriver(hote, marque, genre, id) {
   const deja = arrivees.has(cle);
   arrivees.add(cle);
   if (deja) return;
+  if (retenus.has(cle)) return;   // une scène d'arrivée (le bordereau qui vole, src/colis/ArriveeBordereau.jsx) EST son arrivée : jamais deux mouvements
   let visible = false;
   try { const b = hote.getBoundingClientRect(); visible = b.width > 0 && b.bottom > 0 && b.top < (window.innerHeight || 0); } catch (_) { /* rien */ }
   const plan = planArrivee({ rang: visible ? prochainRang() : 0, reduit: SANS_MOUVEMENT(), visible, deja });

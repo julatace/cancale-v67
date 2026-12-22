@@ -89,6 +89,7 @@ async function verifier(cheminModule, fichiers, { silencieux = false } = {}) {
   ok(/import\s*\{[^}]*\bplanArrivee\b[^}]*\}\s*from\s*['"]\.\/arrivee\.js['"]/.test(nv), 'B5 MarqueNouveau importe la règle d’arrivée');
   ok(/if\s*\(phase === 'oui'\)\s*arriver\(h, el, genre, sid\)/.test(nv), 'B6 l’arrivée part de la rangée hôte de la marque, seulement tant qu’elle est « Nouveau »');
   ok(/const deja = arrivees\.has\(cle\);/.test(nv) && /arrivees\.add\(cle\)/.test(nv), 'B7 une ligne n’arrive qu’une fois par ouverture');
+  ok(/if \(retenus\.has\(cle\)\) return;/.test(nv), 'B7b une ligne portée par une scène d’arrivée (bordereau) ne bouge pas deux fois');
   ok(/reduit:\s*SANS_MOUVEMENT\(\)/.test(nv), 'B8 le mouvement réduit est lu à chaque arrivée');
   ok(!/localStorage|outils\.save\([^)]*arriv/.test((nv.match(/function arriver[\s\S]*?\n\}/) || [''])[0]), 'B9 l’arrivée n’écrit rien (aucune mémoire)');
   const app = fichiers['src/App.jsx'] || '';
@@ -125,6 +126,7 @@ const MUTATIONS = [
   ['seconde marque écrite à la main (Ventes)', 'src/natif/ecrans/Ventes.jsx', 'export const attrsArrivee', "const marque2 = () => <span>{tr('vu.nouveau')}</span>;\nexport const attrsArrivee"],
   ['arrivée hors de MarqueNouveau', 'src/natif/ecrans/AchatsV3.jsx', "import { MarqueNouveau, useNouveautes }", "import { planArrivee } from '../../vu/arrivee.js';\nimport { MarqueNouveau, useNouveautes }"],
   ['arrivée rejouée (garde retirée)', 'src/vu/Nouveaute.jsx', '  const deja = arrivees.has(cle);', '  const deja = false;'],
+  ['deux mouvements sous la scène du bordereau', 'src/vu/Nouveaute.jsx', '  if (retenus.has(cle)) return;', ''],
   ['arrivée débranchée', 'src/vu/Nouveaute.jsx', "    if (phase === 'oui') arriver(h, el, genre, sid);", ''],
 ];
 
