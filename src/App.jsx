@@ -212,6 +212,7 @@ import './styles-conseils.css'; // (8 nov.) style de ./RepubProgramme.jsx, gard�
 import './guide-demarrage.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './composants/aide-ecran.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './composants/info-pop.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
+import { posePrefsImpression } from './impression/uneFace.js'; // (22 déc.) une seule face, la règle unique
 import './styles-tampons.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './comptes-lies.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './centre-notifs.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -15382,18 +15383,8 @@ const zoneEtiquette = (PL, page) => {
   } catch (_) { return { ok: false, raison: 'ce bordereau n’a pas pu être analysé' }; }
 };
 
-// ⚠️ « ÇA IMPRIME DES FOIS EN RECTO VERSO » — un PDF peut le DIRE.
-// `/Duplex /Simplex` dans les préférences du document : macOS (Aperçu, la file
-// d'impression) et Acrobat le lisent et décochent le recto-verso. On ne PROMET
-// rien pour autant — un pilote qui force le recto-verso gagne toujours, et l'app
-// n'a aucun moyen de le vérifier. Elle le pose, et rappelle où est la case.
-const posePrefsImpression = (PL, doc) => {
-  try {
-    const p = doc.catalog.getOrCreateViewerPreferences();
-    p.setDuplex(PL.Duplex.Simplex);      // une feuille par bordereau
-    p.setPickTrayByPDFSize(false);
-  } catch (_) { /* vieux lecteur : rien de perdu, la page part quand même */ }
-};
+// ⚠️ « ÇA IMPRIME DES FOIS EN RECTO VERSO » — un PDF peut le DIRE : `/Duplex /Simplex`, posé par la règle unique
+// `posePrefsImpression` (src/impression/uneFace.js, importée en tête ; ce qu'en fait Chrome y est mesuré).
 
 // ── L'IMPRESSION THERMIQUE AU POINT (17 octobre) ───────────────────────────
 // Avant, la page « thermique » gardait les dimensions de la ZONE découpée
