@@ -10,6 +10,9 @@
 import { raDecider, raFaits, raReglage, raPlancher, raConsigne, raPrompt, raTexteIA, raFiltre, raModele, raPromptMontant, raMontantIA,
   RAC_SCHEMA_REPONSE, RAC_SCHEMA_MONTANT, raLireMontant } from './reponseAcheteur.js';
 import { etatModele, ouvrirSession, demanderJSON, fermerSession } from './iaNavigateur.js';
+import { construireContexte, iacManques } from './iaContexte.js';
+import { iamPrompt } from './iaMemoire.js';
+import { rrQuestionEnAttente } from './reponsesRapides.js';
 
 const c100 = (v) => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
 
@@ -35,7 +38,8 @@ async function demanderIA(ia, systeme, texte, schema, langue) {
 
 // LA PROPOSITION pour une conversation (rien n'est envoyé).
 //   o : { mode ('manuel'|'auto'), conv, messages [{deMoi, texte}], article { titre, marque, taille, etat, prix (€), description },
-//         pseudo, enLigne (true = PROUVÉE), vendue, plancherC, dejaC, reglage, signaux, deja (textes récents), ia (bancs) }
+//         pseudo, enLigne (true = PROUVÉE), vendue, plancherC, dejaC, reglage, signaux, deja (textes récents), ia (bancs),
+//         commande, offre, autres, envois (le contexte, src/iaContexte.js), memoire + owner (SA mémoire, src/iaMemoire.js) }
 //   → { plan, texte, source: 'ia'|'modele'|null, raison, iaEtat }
 export async function proposerReponse(o) {
   const c = o && typeof o === 'object' ? o : {};
@@ -43,6 +47,10 @@ export async function proposerReponse(o) {
   const faits = raFaits(c.article || {});
   const ctx = { mode: c.mode === 'auto' ? 'auto' : 'manuel', conv: c.conv || 'essai', messages: c.messages, faits, enLigne: c.enLigne === true, vendue: c.vendue === true,
     plancherC: c.plancherC == null ? null : c.plancherC, dejaC: c.dejaC || [], reglage: R, signaux: c.signaux || {}, langueUi: c.langueUi };
+  const a = c.article || {};
+  const base = { annonce: { titre: a.titre, description: a.description, marque: a.marque, taille: a.taille, etat: a.etat, matiere: a.matiere, couleurs: a.couleurs, photos: a.photos, prix: a.prix },
+    plancherC: ctx.plancherC, commande: c.commande, offre: c.offre, messages: c.messages, autres: c.autres, envois: c.envois };
+  ctx.manques = iacManques(rrQuestionEnAttente(Array.isArray(c.messages) ? c.messages.filter((m) => m && String(m.texte || '').trim()) : []), construireContexte(base));
   let plan = raDecider(ctx);
   let iaEtat = null;
   // Un montant écrit par l'acheteur : l'IA le relit ; retenu seulement si elle lit LE MÊME (sinon : aucun montant retenu).
@@ -51,8 +59,15 @@ export async function proposerReponse(o) {
     iaEtat = r.etat;
     plan = raDecider(Object.assign({}, ctx, { montantIaC: raMontantIA(r.objet) }));
   }
+  if (plan.geste === 'a_julien' && plan.verifier) {
+    // Aucun fait sur ce sujet : « je vérifie » (modèle sûr), et la conversation reste à lui — le sujet nommé.
+    const tv = raModele({ type: 'verifier', profil: R.profil, langue: plan.langue, faits, pseudo: c.pseudo, deja: c.deja, question: plan.question });
+    return { plan, texte: tv, source: tv ? 'modele' : null, raison: 'info_absente', manque: plan.manque, iaEtat };
+  }
   if (plan.geste !== 'repondre' && plan.geste !== 'negocier') return { plan, texte: null, source: null, raison: plan.raison, iaEtat };
-  const r = await demanderIA(c.ia, raConsigne(R.profil, plan.langue), raPrompt({ plan, faits, messages: c.messages, pseudo: c.pseudo, profil: R.profil, deja: c.deja }), RAC_SCHEMA_REPONSE, plan.langue);
+  const mem = c.memoire && c.owner ? iamPrompt(c.memoire, { type: plan.type, langue: plan.langue, question: plan.question }, c.owner, Date.now()) : '';
+  const cx = construireContexte(Object.assign({}, base, { memoire: mem }));
+  const r = await demanderIA(c.ia, raConsigne(R.profil, plan.langue), raPrompt({ plan, faits, messages: c.messages, pseudo: c.pseudo, profil: R.profil, deja: c.deja, contexteTexte: cx.texte }), RAC_SCHEMA_REPONSE, plan.langue);
   iaEtat = r.etat;
   if (r.objet) {
     const t = raTexteIA(r.objet);

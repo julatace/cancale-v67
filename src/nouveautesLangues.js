@@ -102,6 +102,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Collega una vendita a un acquisto Kops', 'I tuoi acquisti Kops in «Collega un acquisto», segnati Kops.'],
     de: ['Verkauf mit Kops-Kauf verknüpfen', 'Deine Kops-Käufe in „Kauf verknüpfen“, als Kops markiert.'],
   },
+  'ia-reponses': {
+    en: ['AI replies to buyers', 'Trial first: you see everything, nothing is sent.'],
+    es: ['La IA responde a los compradores', 'Primero la prueba: lo ves todo, no sale nada.'],
+    it: ['L’IA risponde agli acquirenti', 'Prima la prova: vedi tutto, non parte nulla.'],
+    de: ['Die KI antwortet Käufern', 'Erst Test: du siehst alles, nichts wird gesendet.'],
+  },
   'messages-favoris': {
     en: ['Favourites in Messages, to tick', 'Send or schedule, unless they write first.'],
     es: ['Favoritos en Mensajes, para marcar', 'Envía o programa, salvo si escriben antes.'],

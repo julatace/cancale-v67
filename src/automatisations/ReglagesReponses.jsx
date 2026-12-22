@@ -15,6 +15,10 @@ import { bleamDe, reglageAutoNormalise } from '../reglagesAutoLigne.js';
 import { RAC_PROFILS, RAC_STYLES, raReglage, raMarches, raModele, raFaits, raEuros } from '../reponseAcheteur.js';
 import { etatModele, ouvrirSession, fermerSession } from '../iaNavigateur.js';
 import { proposerReponse, plancherDe } from '../reponseAcheteurApp.js';
+import { IAM_CLE, iamNormalise, iamApprendre, iamRegle, iamConfirmer, iamOublier, iamEffacer, iamDeduire } from '../iaMemoire.js';
+
+// SA mémoire, lue et écrite par la même règle (cloisonnée : `owner` ; illisible ⇒ rien n'est écrit).
+const lireMem = (load, owner) => { if (!owner) return null; let v; try { v = load(IAM_CLE, null); } catch (_) { return null; } return iamNormalise(v, owner, Date.now()); };
 
 const TOURS = [2, 3, 4, 5];
 const PCTS = [5, 10, 15, 20, 30];
@@ -46,13 +50,15 @@ export function DiagnosticIA({ api = null }) {
 }
 
 // « ESSAYER SUR UN MESSAGE » : rien n'est envoyé, rien n'est écrit.
-export function EssaiReponse({ load, R, ia = null }) {
+export function EssaiReponse({ load, save = null, owner = '', R, ia = null, onAppris = null }) {
   const fiches = React.useMemo(() => { try { const F = load('vinted_annonce_numeros', {}) || {}; return Object.entries(F).filter(([, f]) => f && typeof f === 'object' && String(f.title || '').trim()).slice(0, 200); } catch (_) { return []; } }, [load]);
   const [msg, setMsg] = React.useState('');
   const [art, setArt] = React.useState('');
   const [prix, setPrix] = React.useState('');
   const [res, setRes] = React.useState(null);
   const [vol, setVol] = React.useState(false);
+  const [maVersion, setMaVersion] = React.useState('');
+  const [appris, setAppris] = React.useState('');
   const fiche = art ? (fiches.find(([k]) => k === art) || [])[1] : null;
   const essayer = async () => {
     if (!msg.trim() || vol) return;
@@ -60,8 +66,16 @@ export function EssaiReponse({ load, R, ia = null }) {
     let achats = {}; try { achats = load('vinted_buyprice_by_num', {}) || {}; } catch (_) {}
     const article = fiche ? { titre: fiche.title, taille: fiche.size || fiche.taille || '', etat: fiche.status || '', prix: prix || fiche.price || '' } : { titre: EX.titre, taille: EX.taille, etat: EX.etat, prix: prix || EX.prix };
     const plancherC = fiche ? plancherDe(fiche, achats, R.plancherPct) : Math.round(Number(article.prix) * 75);
-    const r = await proposerReponse({ mode: 'manuel', conv: 'essai', messages: [{ deMoi: false, texte: msg }], article, pseudo: '', enLigne: true, plancherC, reglage: R, langueUi: langueCourante(), ia });
-    setRes(r); setVol(false);
+    const r = await proposerReponse({ mode: 'manuel', conv: 'essai', messages: [{ deMoi: false, texte: msg }], article, pseudo: '', enLigne: true, plancherC, reglage: R, langueUi: langueCourante(), ia, memoire: lireMem(load, owner), owner });
+    setRes(r); setMaVersion(r.texte || ''); setAppris(''); setVol(false);
+  };
+  // APPRENDRE : sa version (corrigée ou gardée) ou son refus, rangés dans SA mémoire — la prochaine réponse s'en inspire.
+  const apprendre = (refus) => {
+    const M = lireMem(load, owner);
+    if (!M || typeof save !== 'function' || !res) { setAppris('passu'); return; }
+    const n = iamApprendre(M, { question: msg, type: res.plan && res.plan.type, langue: res.plan && res.plan.langue, propose: res.texte || '', final: refus ? '' : maVersion, refus }, owner, Date.now());
+    if (!n) { setAppris('passu'); return; }
+    save(IAM_CLE, n); setAppris(refus ? 'refus' : 'ok'); if (typeof onAppris === 'function') onAppris();
   };
   const a = res && res.plan && res.plan.action;
   return (
@@ -85,7 +99,20 @@ export function EssaiReponse({ load, R, ia = null }) {
         <Rangee lignes={4} titre={res.texte ? '« ' + res.texte + ' »' : tr('rac.essai.aToi')}
           sousTitre={[a && a.prixC ? tr(a.geste === 'dernier' ? 'rac.essai.dernier' : a.geste === 'offre' ? 'rac.essai.accepte' : 'rac.essai.palier', { m: raEuros(a.prixC) }) : '',
             res.source === 'ia' ? tr('rac.src.ia') : res.source === 'modele' ? tr('rac.src.modele') : tr('rac.raison.' + raisonCle(res.raison)), tr('rac.essai.rien')].filter(Boolean).join(' · ')}
-          attrs={{ 'data-rac-essai-res': res.texte ? 'texte' : 'a-toi', 'data-rac-essai-source': res.source || '', 'data-rac-essai-offre': a && a.prixC ? String(a.prixC) : '', 'data-rac-essai-geste': res.plan ? res.plan.geste : '' }}/>
+          attrs={{ 'data-rac-essai-res': res.texte ? 'texte' : 'a-toi', 'data-rac-essai-source': res.source || '', 'data-rac-essai-offre': a && a.prixC ? String(a.prixC) : '', 'data-rac-essai-geste': res.plan ? res.plan.geste : '', 'data-rac-essai-manque': res.manque || '' }}/>
+      ) : null}
+      {res && res.manque ? <Rangee titre={tr('rac.essai.manque', { s: tr('rac.sujet.' + res.manque) })} lignes={2} attrs={{ 'data-rac-manque': res.manque }}/> : null}
+      {res && res.texte && owner && typeof save === 'function' ? (
+        <>
+          <div className="n-acr-version">
+            <textarea className="n-acr-texte" rows={3} maxLength={300} value={maVersion} onChange={(e) => { setMaVersion(e.target.value); setAppris(''); }} aria-label={tr('rac.essai.maVersion')} data-rac-ma-version=""/>
+          </div>
+          <div className="n-acr-ligne">
+            <Bouton variante="teinte" onClick={() => apprendre(false)} indisponible={!maVersion.trim()} attrs={{ 'data-rac-apprendre': '' }}>{tr('rac.essai.garder')}</Bouton>
+            <Bouton variante="texte" onClick={() => apprendre(true)} attrs={{ 'data-rac-refuser': '' }}>{tr('rac.essai.pasCa')}</Bouton>
+          </div>
+          {appris ? <p className="n-auto-fait" role="status" data-rac-appris={appris}>{tr(appris === 'ok' ? 'rac.essai.appris' : appris === 'refus' ? 'rac.essai.refuse' : 'ac.refus.forme')}</p> : null}
+        </>
       ) : null}
     </Groupe>
   );
@@ -94,7 +121,46 @@ export function EssaiReponse({ load, R, ia = null }) {
 const RAISONS = ['lot', 'risque', 'info_absente', 'dispo_pas_prouvee', 'sans_plancher', 'prix_inconnu', 'paliers_epuises', 'dernier_prix_dit', 'photos', 'authenticite', 'vide'];
 function raisonCle(r) { const s = String(r || ''); if (/^risque_/.test(s)) return 'risque'; if (/^hors_automatique/.test(s)) return 'autre'; return RAISONS.includes(s) ? s : 'autre'; }
 
-export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) => u, ia = null }) {
+// « CE QUE L'IA A APPRIS » : SES règles (ajouter, confirmer une règle déduite, oublier), ses exemples (oublier), tout effacer.
+export function MemoireIA({ load, save, owner }) {
+  const [, setRev] = React.useState(0);
+  const [regle, setRegle] = React.useState('');
+  const M = lireMem(load, owner);
+  if (!owner || !M) return <Groupe titre={tr('rac.mem.titre')} attrs={{ 'data-rac-mem': 'passu' }}><Rangee titre={tr('rac.mem.passu')}/></Groupe>;
+  const ecrire = (n) => { if (!n || typeof save !== 'function') return; save(IAM_CLE, n); setRev((x) => x + 1); };
+  const deduites = iamDeduire(M, owner, Date.now());
+  const ex = M.exemples.slice().reverse().slice(0, 5);
+  return (
+    <Groupe titre={tr('rac.mem.titre')} attrs={{ 'data-rac-mem': String(M.exemples.length), 'data-rac-mem-regles': String(M.regles.length) }}>
+      {!M.exemples.length && !M.regles.length ? <Rangee titre={tr('rac.mem.vide')} lignes={2}/> : null}
+      {M.regles.map((r) => (
+        <Rangee key={r.id} titre={r.texte} sousTitre={r.confirmee ? tr('rac.mem.regleLui') : tr('rac.mem.regleDeduite')} lignes={2} attrs={{ 'data-rac-regle': r.id, 'data-rac-regle-ok': r.confirmee ? '1' : '0' }}
+          pied={<div className="n-acr-ligne">{!r.confirmee ? <Bouton variante="teinte" taille="compact" onClick={() => ecrire(iamConfirmer(M, r.id, owner, Date.now()))}>{tr('rac.mem.oui')}</Bouton> : null}
+            <Bouton variante="texte" taille="compact" onClick={() => ecrire(iamOublier(M, r.id, owner, Date.now()))} attrs={{ 'data-rac-oublier': r.id }}>{tr('rac.mem.oublier')}</Bouton></div>}/>
+      ))}
+      {deduites.map((t) => (
+        <Rangee key={t} titre={tr('rac.mem.deduite', { t })} lignes={2} attrs={{ 'data-rac-deduite': t }}
+          pied={<div className="n-acr-ligne"><Bouton variante="teinte" taille="compact" onClick={() => ecrire(iamRegle(M, { texte: t, source: 'lui' }, owner, Date.now()))} attrs={{ 'data-rac-deduite-oui': '' }}>{tr('rac.mem.oui')}</Bouton></div>}/>
+      ))}
+      <div className="n-acr-ligne">
+        <input className="n-rac-choix" value={regle} maxLength={160} onChange={(e) => setRegle(e.target.value)} placeholder={tr('rac.mem.regleEx')} aria-label={tr('rac.mem.ajouter')} data-rac-regle-champ=""/>
+        <Bouton variante="teinte" indisponible={!regle.trim()} onClick={() => { ecrire(iamRegle(M, { texte: regle, source: 'lui' }, owner, Date.now())); setRegle(''); }} attrs={{ 'data-rac-regle-ajouter': '' }}>{tr('rac.mem.ajouter')}</Bouton>
+      </div>
+      {ex.map((e) => (
+        <Rangee key={e.id} titre={'« ' + e.question + ' »'} sousTitre={(e.sorte === 'refus' ? tr('rac.mem.refus') : '→ « ' + e.final + ' »')} lignes={3} attrs={{ 'data-rac-exemple-mem': e.id, 'data-rac-exemple-sorte': e.sorte }}
+          pied={<div className="n-acr-ligne"><Bouton variante="texte" taille="compact" onClick={() => ecrire(iamOublier(M, e.id, owner, Date.now()))}>{tr('rac.mem.oublier')}</Bouton></div>}/>
+      ))}
+      {M.exemples.length > 5 ? <Rangee titre={tr('rac.mem.autres', { n: M.exemples.length - 5 })}/> : null}
+      {M.exemples.length || M.regles.length ? (
+        <div className="n-acr-ligne">
+          <Bouton variante="destructif" confirmation={tr('rac.mem.effacerOui')} onClick={() => ecrire(iamEffacer(owner))} attrs={{ 'data-rac-effacer': '' }}>{tr('rac.mem.effacer')}</Bouton>
+        </div>
+      ) : null}
+    </Groupe>
+  );
+}
+
+export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) => u, owner = '', ia = null }) {
   const [uid, setUid] = React.useState(uids[0] || '');
   const [, setRev] = React.useState(0);
   const [refus, setRefus] = React.useState('');
@@ -154,12 +220,14 @@ export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) =>
         <Rangee titre={tr('rac.marches')} sousTitre={[6000, ...marches, 4500].map((c) => raEuros(c)).join(' → ')} lignes={2} attrs={{ 'data-rac-marches': [6000, ...marches, 4500].join(',') }}/>
       </Groupe>
       {refus ? <p className="n-auto-fait" role="status" data-rac-refus="">{refus}</p> : null}
-      <EssaiReponse load={load} R={R} ia={ia}/>
+      <EssaiReponse load={load} save={save} owner={owner} R={R} ia={ia} onAppris={() => setRev((n) => n + 1)}/>
+      <MemoireIA load={load} save={save} owner={owner}/>
       <Pourquoi attrs={{ 'data-rac-pourquoi': '' }}>
         <DiagnosticIA api={ia}/>
         <p>{tr('rac.pq.ia')}</p>
         <p>{tr('rac.pq.nego')}</p>
         <p>{tr('rac.pq.journal')}</p>
+        <p>{tr('rac.pq.memoire')}</p>
       </Pourquoi>
     </div>
   );
