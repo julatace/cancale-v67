@@ -413,7 +413,7 @@ export default FiltrePlateformes;
 
 // (17 déc., achats-comptes) LA FEUILLE « Comptes » : « Tous les comptes », puis chaque compte (son nombre) ; pendant la lecture,
 // « Lecture en cours… » (jamais « aucun compte » : rien lu ne vaut pas rien, §5). Partagée par la rangée de pilules et `RangeeComptes`.
-function FeuilleComptes({ ouverte, onFermer, comptes = [], choixComptes = [], onComptes, attente = false, logos = true }) {
+export function FeuilleComptes({ ouverte, onFermer, comptes = [], choixComptes = [], onComptes, attente = false, logos = true }) {
   // (21 déc., niveau Revolut) Sous chaque compte Vinted, discrète, l'heure de sa dernière lecture (la ligne d'Annonces qui le disait est partie).
   const relus = useRelusVinted();
   // `logos` : une seule plateforme cochée ⇒ ses comptes sans sa marque répétée sur chaque rangée (elle est dite au-dessus).

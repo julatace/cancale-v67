@@ -48,6 +48,7 @@ import { texteCommun, PointDit } from '../texteCommun.jsx';   // (7 déc., telep
 import { demanderOuEst } from '../../ouEstLaPaire.js';
 import { nombreAChercher, allerChercher } from '../../allerChercher.js';   // (4 déc., stock-simple) « Aller chercher N » après « Imprimer »   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » en très grand
 import { StatutsChoix, formeStatuts } from '../StatutsChoix.jsx';   // (18 déc.) maquettes « statuts » à choisir
+import { SelecteurEcran } from '../../plateformes/SelecteurEcran.jsx';   // (22 déc., plateformes-visuel) le choix de plateforme en tuiles
 import { FiltrePlateformes, useFiltrePlateforme, filtreTableau, phraseFiltre, usePasLus, useFiltreSites, useFiltreComptes, BarreSitesComptes, CachesParFiltre, texteFiltre } from '../FiltrePlateformes.jsx';   // (25 nov.) « Toutes · Vinted · Leboncoin… » de l'onglet
 import { TOUTES, nombresPlateformes, optionsPlateformes, choixEffectif, filtrerPlateforme, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from '../../filtrePlateforme.js';
 import { DonneesDu, useIncidentsFraicheur } from '../../DonneesDu.jsx';
@@ -769,9 +770,12 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const BL = NL.barre;
   const sitesL = BL ? sitesEffectifs(choixS.join(','), BL.sites || []) : [];
   const comptesL = BL ? comptesEffectifs(choixC, BL.tousComptes || []) : [];
+  const sitesUtilisesV = null;   // (22 déc.) pas su ici : les tuiles des sites qui ont des ventes lues (aucune promesse « Connecter »)
   const barre = surListe
-    ? (BL ? <BarreSitesComptes ecran="ventes" total={BL.total} sites={BL.sites || []} choixSites={sitesL} onSites={poserSites} comptes={BL.comptes || []} choixComptes={comptesL} onComptes={poserComptes}/> : null)
-    : <BarreSitesComptes ecran="ventes" total={Array.isArray(baseP) ? baseP.length : null} sites={optionsS} choixSites={sitesP} onSites={poserSites} comptes={optionsC} choixComptes={comptesP} onComptes={poserComptes}/>;
+    // (22 déc., plateformes-visuel) le sélecteur en tuiles, le même qu'Annonces (src/plateformes/SelecteurEcran.jsx) ; les comptes
+    // dans « Filtres » (la feuille des comptes de toujours). Mêmes nombres, même choix retenu.
+    ? (BL ? <SelecteurEcran ecran="ventes" options={BL.sites || []} total={BL.total} choixSites={sitesL} onSites={poserSites} nComptes={comptesL.length} comptes={BL.comptes || []} choixComptes={comptesL} onComptes={poserComptes} onEffacerAutres={() => poserComptes([])} sitesUtilises={sitesUtilisesV} animation={false}/> : null)
+    : <SelecteurEcran ecran="ventes" options={optionsS} total={Array.isArray(baseP) ? baseP.length : null} choixSites={sitesP} onSites={poserSites} nComptes={comptesP.length} comptes={optionsC} choixComptes={comptesP} onComptes={poserComptes} onEffacerAutres={() => poserComptes([])} sitesUtilises={sitesUtilisesV} animation={false}/>;
   // La rangée est collée en haut ; le segmenté se colle SOUS elle, à SA hauteur mesurée (texte « très grand », autre moteur :
   // une hauteur fixe le faisait passer dessous — banc ventes-ligne-propre sous WebKit, 5 déc.).
   // (5 déc., vitesse-ouverture) Mesurée quand l'élément CHANGE (ref par état), puis par le ResizeObserver : l'effet sans liste
@@ -781,11 +785,13 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   React.useLayoutEffect(() => {
     const el = elHaut; if (!el || typeof ResizeObserver === 'undefined') return undefined;
     const page = el.closest('[data-vn-fsc]') || el.parentElement;
-    const poser = () => { try { if (page) page.style.setProperty('--n-fsc-h', Math.ceil(el.getBoundingClientRect().height) + 'px'); } catch (_) { /* rien */ } };
+    const poser = () => { try { if (page) page.style.setProperty('--n-fsc-h', el.classList.contains('n-fsc-colle') ? Math.ceil(el.getBoundingClientRect().height) + 'px' : '0px'); } catch (_) { /* rien */ } };
     poser(); const ro = new ResizeObserver(poser); ro.observe(el);
     return () => ro.disconnect();
   }, [elHaut]);
-  const barreHaut = barre ? <div ref={setElHaut} className="n-fsc-colle" data-fsc-haut="">{barre}</div> : null;
+  // (22 déc., plateformes-visuel) Les tuiles ne se collent pas en haut (elles mangeraient l'écran au défilement) : le segmenté
+  // se colle seul, à 0 (`--n-fsc-h`).
+  const barreHaut = barre ? <div ref={setElHaut} className="vps-haut" data-fsc-haut="">{barre}</div> : null;
   const toutVoir = () => { poserSites([]); poserComptes([]); };
   const nCaches = filtreP && surEnvoyer ? E.rangs.length - eRangsP.length : 0;
   const caches = <CachesParFiltre n={nCaches} cle="envoyer" onToutVoir={toutVoir}/>;
