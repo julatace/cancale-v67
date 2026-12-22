@@ -95,3 +95,34 @@ cumul de l'année, et « Recopier depuis mon espace URSSAF ». Un compte particu
 - **Preuves** : `audit-urssaf-precompte` 35/35, rouge sur `origin/main` (module absent), 6 mutations tuées
   (`--mutation=double-compte|particulier|passu-zero|type-devine|avant-2027|periode-sans-averifier`) ; banc
   `urssaf-precompte` P1–P4 à 390 et 1512.
+
+## 6. Vinted Pro comme eBay, badge, moment « compte pro détecté », liaison à l'entreprise (22 déc., soir)
+
+Demande : « traite les comptes PRO Vinted exactement comme ceux d'eBay », puis « un compte pro est relié à une entreprise
+saisie UNE fois ».
+
+- **Détection** (`src/comptePro.js`) : Vinted = le profil capté (`payload.user.business`, `business_account`,
+  `business_account_id`), la MÊME règle que `typeCompteVinted` d'App.jsx (l'audit vérifie le texte identique) ; eBay = le
+  registre (type de l'API officielle). Champ absent ⇒ `null` (« pas su », ni pro ni particulier) ; jamais par le volume.
+  Mesuré en lecture seule sur la vraie base (projection, rien recopié) : 17 profils `business:false`, 3 `true`, 2 sans le
+  champ ; `ebay_comptes` : un compte, particulier. **Pour Julien c'est donc Vinted Pro qui compte.**
+- **Précompte** (`src/urssafPrecompte.js`) : partage PAR PLATEFORME (eBay, Vinted, même début 2027-01) ; la ligne publiée
+  porte maintenant `vinted { uid: { n, ca } }` (`compteVinted` posé par `ventesDeclarables`, miroir serveur refabriqué) ;
+  « déjà payé » = somme des relevés LUS par plateforme (une plateforme pas recopiée ⇒ dit) ; serveur (rappel du 1er,
+  bilan du mois) : profils projetés par `SELECT_PROFILS`, lecture ratée ⇒ « à vérifier ». Le relevé se recopie par
+  plateforme (sélecteur). Leboncoin et Vestiaire : pas confirmés, refusés.
+- **Badge « Pro »** (`src/natif/CompteV4.jsx`, `AvatarCompte`) : en bas à gauche de l'avatar (la marque du site reste à
+  droite), pour un compte LU pro seulement, au-dessus de 22 px.
+- **Moment** (`src/vu/MomentPro.jsx`) : une fois par compte (`vrm_comptes_pro.vus`, synchronisé), seulement si une entreprise
+  est déjà saisie (sinon la feuille « Bravo » la fait saisir une fois ; jamais les deux) ; eBay sans entreprise : « Saisir
+  mon entreprise ». Animation : avatar 320 ms, badge 260 ms à 360 ms, lignes à 60 ms d'écart, transform/opacité, ease-out
+  forte ; mouvement réduit = fondus.
+- **Liaison** (`src/comptesEntreprise.js`) : `vrm_comptes_pro.liens`, posé par SON toucher seul (`parToucher`), plusieurs
+  comptes (Vinted et eBay) pour la même entreprise (la fiche « Ma facture », source unique). `chiffresEntreprise` /
+  `caEntrepriseDuMois` : une vente d'un compte non relié n'entre jamais. Branché aujourd'hui : la ligne « Ventes de ton
+  entreprise (comptes reliés) » de la carte précompte. **Pas encore branché (décision de Julien attendue)** : faire suivre
+  ce filtre au CA déclaré, au seuil de TVA et aux factures Pro — aujourd'hui ils suivent « les comptes sélectionnés »
+  (CLAUDE.md §5) ; les remplacer changerait ses totaux.
+- **Preuves** : `audit-urssaf-precompte` 42/42, 8 mutations tuées (dont `vinted-oublie`, `pas-su-pro`) ;
+  `audit-comptes-entreprise` 17/17, 6 mutations tuées ; bancs `urssaf-precompte` (P1–P6, Vinted pro / pas su, clair et
+  sombre) et `moment-pro` (M1–M5, 390/1512, clair/sombre, mouvement réduit).
