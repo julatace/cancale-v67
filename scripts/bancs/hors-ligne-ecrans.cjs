@@ -29,6 +29,12 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 
 const UID = '11111111-2222-3333-4444-555555555555';
 const JETON = (() => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'); return b({ alg: 'HS256' }) + '.' + b({ sub: UID, aal: 'aal1', role: 'authenticated' }) + '.sig'; })();
+// Le jeton RENOUVELÉ : un autre jeton du même vendeur (le vrai serveur en rend toujours un neuf ; rendre le même empêchait la porte
+// de refaire sa vérification au retour du réseau — elle attend que la session CHANGE).
+let _renouvellements = 0;
+const jetonNeuf = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'); return b({ alg: 'HS256' }) + '.' + b({ sub: UID, aal: 'aal1', role: 'authenticated', iat: ++_renouvellements }) + '.sig'; };
+// Un jeton du banc : signé « sig », le vendeur UID (le premier, ou un renouvelé).
+const jetonDuBanc = (a) => { const m = /Bearer\s+([^.\s]+)\.([^.\s]+)\.sig$/.exec(String(a || '')); if (!m) return false; try { return JSON.parse(Buffer.from(m[2], 'base64url').toString()).sub === UID; } catch (_) { return false; } };
 const SESSION = { access_token: JETON, refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: UID, email: 'vendeuse@exemple.fr' }, totp: [] };
 const VID = '900000001';
 const COMPTE = { vinted_user_id: VID, login: 'compte-de-banc', owner: UID, access_token: 'x', refresh_token: 'x', csrf_token: 'x', updated_at: new Date().toISOString(), created_at: new Date().toISOString() };
@@ -91,7 +97,7 @@ async function brancher(ctx, etat) {
       (etat.ecrits = etat.ecrits || []).push({ m: req.method(), u, corps: req.postData() || '' });
       return json(route, []);
     }
-    if (!String(h.authorization || '').includes(JETON)) return json(route, []);
+    if (!jetonDuBanc(h.authorization)) return json(route, []);
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return json(route, [COMPTE]);
     if (/\/rest\/v1\/rpc\//.test(u)) return json(route, null);
     if (!/\/rest\/v1\/app_data/.test(u)) return json(route, [], { 'content-range': '*/0' });
@@ -101,7 +107,7 @@ async function brancher(ctx, etat) {
   await ctx.route(/supabase\.co\/auth\/v1\//, (route) => {
     if (etat.retour) etat.retour.push('auth ' + (etat.hors ? 'coupé' : 'servi'));
     if (etat.hors) return route.abort('internetdisconnected');
-    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ access_token: JETON, refresh_token: 'r', expires_in: 3600, user: SESSION.user }) });
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ access_token: jetonNeuf(), refresh_token: 'r', expires_in: 3600, user: SESSION.user }) });
   });
   await ctx.route(/\/api\//, (route) => {
     const u = route.request().url();
@@ -116,7 +122,7 @@ async function brancher(ctx, etat) {
 
 const aller = (pg, cible) => pg.evaluate((c) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: c })), cible);
 // Ce que l'écran montre : les repères présents (texte de la page, feuilles comprises), squelettes, phrases interdites.
-const lireEcran = (pg, reperes) => pg.evaluate((R) => {
+const lireEcran = (pg, reperes, fiche = false) => pg.evaluate(([R, fiche]) => {
   const vis = (e) => { const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && c.opacity !== '0'; };
   const txt = document.body.innerText || '';
   const main = document.querySelector('.vrm-main') || document.body;
@@ -124,7 +130,7 @@ const lireEcran = (pg, reperes) => pg.evaluate((R) => {
   return {
     ecran: (document.querySelector('.vrm-main') || { getAttribute: () => '' }).getAttribute('data-ecran'),
     reperes: R.filter((x) => txt.includes(x)),
-    squelettes: [...main.querySelectorAll('.n-os, .n-v4-os, .vrm-sq-barre, [data-demarrage-attente], [data-squelette], [data-v2-bloc-attente]')].filter(vis).length,
+    squelettes: [...(fiche ? document.body : main).querySelectorAll('.n-os, .n-v4-os, .vrm-sq-barre, [data-demarrage-attente], [data-squelette], [data-v2-bloc-attente]')].filter((e) => vis(e) && !(fiche && main.contains(e))).length,
     pasLu: (txt.match(/(n.a pas pu lire[^.\n]{0,40}|pas pu lire[^.\n]{0,40}|Je n.arrive pas à joindre)/i) || [null])[0],
     aJour: (txt.match(/(tout est à jour|à jour ✓|tout est synchronisé|données à jour)/i) || [null])[0],
     badges: [...document.querySelectorAll('[data-hors-ligne-badge]')].filter(vis).length,
@@ -132,7 +138,7 @@ const lireEcran = (pg, reperes) => pg.evaluate((R) => {
     badgeVu: b ? b.getAttribute('data-hors-ligne-vu') : null,
     debordement: document.documentElement.scrollWidth > window.innerWidth + 1,
   };
-}, reperes);
+}, [reperes, fiche]);
 
 async function visiter(pg, e, enLigne) {
   if (e.fiche) {
@@ -198,7 +204,7 @@ async function main() {
         await pg.waitForTimeout(3000);
         for (const e of ECRANS) {
           await visiter(pg, e, false);
-          const h = await lireEcran(pg, REPERES);
+          const h = await lireEcran(pg, REPERES, !!e.fiche);
           await pg.screenshot({ path: path.join(SHOTS, `hle-${vp.width}-2-${e.nom}-hors-ligne.png`) }).catch(() => {});
           const manque = vu[e.nom].reperes.filter((x) => !h.reperes.includes(x));
           if (process.env.SONDE_HL && manque.length) console.log('SONDE', e.nom, JSON.stringify(await pg.evaluate(() => (async () => ({ manquees: (window.__vrmLecturesManquees || []).filter((u) => !/select=owner|meta->>majAt/.test(decodeURIComponent(u))).map((u) => decodeURIComponent(u).replace(/^https?:\/\/[^/]+/, '').slice(0, 220)),
@@ -216,7 +222,7 @@ async function main() {
         // H5 — un geste hors ligne : « Retiré » sur le code 4321 (Achats → à retirer).
         await aller(pg, '?tab=retraits'); await pg.waitForTimeout(3500);
         const bouton = pg.locator('[data-colis-retire]').first();
-        if (!(await bouton.count().catch(() => 0))) { await pg.locator('[data-va-code-grand], [data-rp-afficher-qr]').first().click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(1500); }
+        if (!(await bouton.count().catch(() => 0))) { await pg.locator('[data-rp-comptoir]').first().click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(1500); }
         const aBouton = await bouton.count().catch(() => 0);
         let fait = false;
         if (aBouton) { await bouton.click({ timeout: 4000 }).then(() => { fait = true; }).catch(() => {}); await pg.waitForTimeout(800);
