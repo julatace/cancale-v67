@@ -4303,3 +4303,4 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 22 déc. 2026, lancement-pret, taille < 60 000 octets)
 - **21 déc. · À retirer = seulement les colis à NUMÉRO (suivi, ou code + transaction) ; fini, retiré, retourné ou délai passé ⇒ sorti ; plus de « à vérifier » (remplace §5 « colis douteux »)** ; bordereau capté : « moment 8 » dans À envoyer · `2026-12-21-retraits.md` · geste : aucun.
+- **21 déc. · « Nouvel article » en 5 étapes : analyse des photos annoncée puis animée (IA de Chrome à l'ordinateur, règles sans le mot IA sur iPhone), « Rempli par VRM » / « À vérifier », tous les champs, sans prix d'achat (l'achat relié)** · `2026-12-21-nouvel-article.md` · banc `nouvel-article` · geste : aucun.

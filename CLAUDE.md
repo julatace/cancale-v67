@@ -469,9 +469,9 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **22 déc. · Lancement prêt : Stripe (6 prix), essais Stripe, jour J, sauvegardes, test extension** · `docs/lancement/` · geste : `jour-j.md`.
 - **22 déc. · Lancement : mode secours** (Vinted bloque l'extension ⇒ pastille, une phrase, « Pourquoi ? », gestes Vinted coupés si la page a changé ; `src/secours/`), 20 questions du support, `docs/lancement/` · `2026-12-22-lancement-secours.md` · geste : `docs/lancement/checklist.md`.
 - **22 déc. · Sécurité, les 3 failles des SaaS faits par IA** : base fermée (80 tables RLS, migrations rejouées), routes fermées (1 128 appels), « Signaler » 10/jour · `2026-12-22-securite-rls.md` · geste : appliquer la 066 (`066-droits-restants.sql`), Security Advisor.
-- **21 déc. · « Nouvel article » en 5 étapes : analyse des photos annoncée puis animée (IA de Chrome à l'ordinateur, règles sans le mot IA sur iPhone), « Rempli par VRM » / « À vérifier », tous les champs, sans prix d'achat (l'achat relié)** · `2026-12-21-nouvel-article.md` · banc `nouvel-article` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
@@ -482,7 +482,7 @@ vérifier par `curl https://vrm.center/api/sante`.
 ### Gestes encore attendus de Julien
 - **Chrome Web Store** (15 déc.) : compte développeur (5 $), envoyer `VRM-extension-webstore.zip` en « non répertoriée » (pas à pas `docs/web-store/LISEZMOI.md`), puis donner l'adresse de la fiche à une session.
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
-- Installer l’extension **5.743.0** (21 déc. : tout ce que Kops montre capté ; 5.742 et avant : `historique-divers.md`, « Installer l’extension — 5.742 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`) et garder un onglet vinted.fr ouvert (plus besoin d'ouvrir « Mes commandes ») ; migration 052 facultative, pas appliquée ; 3 e-mails iCloud en quarantaine à réclamer (« Vérifié, c’est à moi »).
+- Installer l’extension **5.747.0** (21 déc. : onglet Achats et vente ↔ achat Kops ; 5.743 : tout ce que Kops montre capté ; 5.742 et avant : `historique-divers.md`, « Installer l’extension — 5.742 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`) et garder un onglet vinted.fr ouvert (plus besoin d'ouvrir « Mes commandes ») ; migration 052 facultative, pas appliquée ; 3 e-mails iCloud en quarantaine à réclamer (« Vérifié, c’est à moi »).
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - VRM Apprentie (19 déc.) : installer `VRM-Apprentie.zip`, publier une annonce par site avec « Apprendre » (`historique-divers.md`, fin).
 - Supabase → Authentication → Emails : recoller les **12** modèles du kit VRM.center ET leurs sujets (`docs/emails/supabase/LISEZMOI.md`, 18 déc.).
@@ -491,8 +491,8 @@ vérifier par `curl https://vrm.center/api/sante`.
   base avec l'ancienne clé : aucune facture Pro ni lien de preuve d'adresse ne part).
 - Remplir `public/legal/editeur.js` (10 champs) ET `src/contact.js` : **tant qu'ils sont
   vides, personne ne peut payer** ; faire relire CGV et formulaire de rétractation.
-- Stripe : appliquer la 063, créer les 6 prix et 2 coupons, archiver les anciens (`2026-12-20-offres-10-15-20.md`, pas à pas),
-  poser `STRIPE_SECRET_KEY` et `STRIPE_WEBHOOK_SECRET`, régler l'adresse des CGV ; passer en mode réel.
+- Stripe (`docs/lancement/stripe-pas-a-pas.md`) : 063 appliquée, puis 6 prix — Extension 10 €/100 € (`vrm_extension_*`), Tout VRM 20 €/200 € (`vrm_toutes_*`), Illimité 25 €/250 € (`vrm_illimite_*`, après la 067) ; pas de 15 € ; 2 coupons ; archiver les anciens ;
+  `STRIPE_SECRET_KEY` et `STRIPE_WEBHOOK_SECRET` dans Vercel ; mode réel ; 1 € remboursé ; essais `liste-test-stripe.md`.
 - Supabase : Site URL `https://vrm.center` et Redirect URLs, SMTP personnalisé,
   confirmation d'email obligatoire ; (pour Discord) activer le fournisseur Discord et « Allow manual linking » (lot DJ6).
 - Décider : second cron le dimanche soir ; libellés de la barre du bas à 9 px.
