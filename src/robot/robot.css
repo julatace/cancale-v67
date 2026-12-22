@@ -67,6 +67,5 @@
   .rbia-journal ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   .rbia-journal li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
   .rbia-journal time { flex: none; font-size: 12px; color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
-  .rbia-micro[data-robot-ia-ecoute="1"] { box-shadow: 0 0 0 3px color-mix(in srgb, var(--n-accent) 30%, transparent); }
   @media (prefers-reduced-motion: reduce) { .rbia-reponse { animation: none; } .rbia-demander { transition: none; } }
 }

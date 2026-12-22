@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., robot-ia) Julien : « le robot devient l'IA du site ». Une question sur ses chiffres, un conseil par jour, le bilan du lundi.
+  { id: 'robot-ia', date: '2026-12-22', titre: 'Demande au robot tes chiffres', phrase: 'Un conseil par jour, le bilan le lundi.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-robot-ia-ouvrir]' },
   // (21 déc., scanner-introuvable) Julien (iPhone) : « Filigrane lu, article introuvable · Code k604622 » — l'article republié à la
   // main, sans N° ou retiré est trouvé ; la lecture se voit (photo balayée, « Photo 2 sur 3 »).
   { id: 'scanner-trouve-tout', date: '2026-12-21', titre: 'Scanner : chaque article filigrané retrouvé', phrase: 'Même republié à la main, sans N° ou retiré.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fgs-menu]' },

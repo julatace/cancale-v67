@@ -26,7 +26,7 @@ const REGLES_MOTS = [
   ['colis-article', ['colis de', 'colis du', 'colis des', 'colis pour', 'ou en est', 'where is', 'donde esta', 'dov e', 'wo ist']],
   ['retirer', ['retirer', 'a retirer', 'point relais', 'recuperer', 'pick up', 'pickup', 'abholen', 'ritirare', 'recoger']],
   ['aposter', ['envoyer', 'a envoyer', 'expedier', 'a poster', 'poster', 'deposer', 'colis', 'bordereau', 'bordereaux', 'ship', 'parcel', 'envio', 'spedire', 'versenden', 'paket']],
-  ['benefice', ['benefice', 'marge', 'gagne', 'profit', 'beneficio', 'guadagno', 'gewinn']],
+  ['benefice', ['benefice', 'marge', 'j ai gagne', 'combien gagne', 'combien j ai gagne', 'gagne ce mois', 'profit', 'beneficio', 'guadagno', 'gewinn']],
   ['recu', ['recu', 'verse', 'versement', 'versements', 'vire', 'virement', 'paye moi', 'received', 'recibido', 'ricevuto', 'erhalten']],
   ['attente', ['a venir', 'en attente', 'on me doit', 'me doivent', 'pending', 'pendiente', 'in arrivo', 'ausstehend']],
   ['dorment', ['dorment', 'dort', 'qui dorment', 'pas vendu', 'invendu', 'invendus', 'sleeping', 'unsold', 'sin vender', 'invenduti', 'unverkauft']],

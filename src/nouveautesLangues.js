@@ -78,6 +78,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pilotaggio: panoramica e galleria', 'Utenti, uso, ricavi; ogni animazione ripetibile.'],
     de: ['Steuerung: Überblick und Galerie', 'Nutzer, Nutzung, Umsatz; jede Animation erneut abspielbar.'],
   },
+  'robot-ia': {
+    en: ['Ask the robot your figures', 'One tip a day, the summary on Monday.'],
+    es: ['Pregunta al robot tus cifras', 'Un consejo al día, el resumen el lunes.'],
+    it: ['Chiedi al robot i tuoi numeri', 'Un consiglio al giorno, il riepilogo il lunedì.'],
+    de: ['Frag den Roboter nach deinen Zahlen', 'Ein Tipp pro Tag, montags die Bilanz.'],
+  },
   'fete-robot-ventes': {
     en: ['The robot celebrates every sale', 'One lap of the screen, then confetti.'],
     es: ['El robot celebra cada venta', 'Una vuelta a la pantalla y confeti.'],
