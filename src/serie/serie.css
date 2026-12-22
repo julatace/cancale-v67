@@ -116,7 +116,9 @@
 @layer vrm-natif {
 .se-pied-duo { display: flex; gap: 10px; align-items: stretch; }
 .se-pied-duo > * { min-width: 0; }
+.se-pied-duo > :first-child:not(:last-child) { flex: 0 0 auto; }
 .se-pied-duo > :last-child { flex: 1 1 auto; }
+.se-pied-duo .se-programmer, .se-pied-duo .se-programmer * { white-space: nowrap; }
 .se-carte-titre { font-size: 15px; font-weight: 650; color: var(--n-texte); }
 .se-flex { flex: 1; }
 .se-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
