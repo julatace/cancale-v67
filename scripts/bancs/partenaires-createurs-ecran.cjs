@@ -220,8 +220,9 @@ async function contexte(nav, largeur, sombre) {
             return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b.action === 'pourcentage' ? { ok: true, tauxPourcent: Number(b.pourcentage) } : { ok: true }) });
           }
           if (/mode=parrainage/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, installe: true, ouvert: true, code: 'K7MQ4RZP', suivi: { inscrits: 0, payes: 0, moisOfferts: 0, enAttente: 0 }, filleuls: [], filleul: null, gains: { installe: true, mode: 'credit', iban: null, filleuls: [], potentiel: { estimation: true, moisCentimes: 0, siTousCentimes: 0, nPayants: 0, nPossibles: 0 }, chiffres: { filleulsPayants: 0, filleulsAyantPaye: 0, moisCentimes: 0, totalCentimes: 0, attenteCentimes: 0, crediteCentimes: 0, parMois: [], historique: [] } } }) });
-          // Le pilotage (Administration technique) : « pas su » (503) — une réponse vide inventée y serait lue de travers.
-          if (/mode=pilotage/.test(u)) return r.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false}' });
+          // Le pilotage (Administration technique) répond « ok » mais VIDE : l'écran doit dire « — », jamais planter
+          // (22 déc. : `d.limites.length` faisait tomber tout Paramètres ; `formeTechnique`, audit-admin-technique-forme).
+          if (/mode=pilotage/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
           return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
         });
         await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
@@ -263,6 +264,7 @@ async function contexte(nav, largeur, sombre) {
         await pg.screenshot({ path: path.join(CAPTURES, `admin-fiche-${nom}.png`), fullPage: false });
         const R = await regles(pg, '[data-partenaires]');
         dit(R.page && !R.deborde.length && R.rouges === 0, 'rien ne déborde, aucun rouge', JSON.stringify(R));
+        dit(!(await pg.evaluate(() => /Cet écran a un souci/.test(document.body.innerText))), 'une réponse vide du pilotage ne fait planter aucun écran');
         dit(erreurs.length === 0, 'aucune erreur JavaScript', erreurs.join(' | '));
         await ctx.close();
       });

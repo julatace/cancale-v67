@@ -62,3 +62,15 @@ Branche `claude/partenaires-createurs-22dec`. Décisions de Julien du 22 déc. (
 2. Activer **Stripe Connect** (Express) : `docs/lancement/stripe-connect.md`.
 3. Vérifier les réglages : 20 %, 1 mois, 50 € ; allumer « Versement automatique » quand Connect est prêt.
 4. Trancher l'arrondi (centime inférieur livré).
+
+## Ajout du soir — l'Administration technique ne plante plus sur une réponse vide
+
+`/api/compte?mode=pilotage&quoi=technique` qui répondait `{"ok":true}` faisait tomber tout Paramètres
+(`d.limites.length`, « Cet écran a un souci »). `formeTechnique` (src/composants/AdminTechnique.jsx) refuse une
+réponse sans `limites` en liste : l'écran dit « — Réponse du serveur incomplète » (raison `forme`, 5 langues).
+Preuves : `scripts/audit-admin-technique-forme.cjs` 6 verts, 6 rouges sur le code d'avant, `--prouve` 5/5 ;
+le banc `partenaires-createurs-ecran` sert maintenant ce cas exact (218 verts, 0 rouge ; le même banc montrait
+l'écran tombé avant la correction).
+
+⚠️ Numéro : `supabase/brouillons/069-admin-technique.sql` (brouillon jamais appliqué) porte aussi le numéro 069 ;
+la migration de ce chantier est `supabase/migrations/069-partenaires-createurs.sql`. Les deux sont distinctes.
