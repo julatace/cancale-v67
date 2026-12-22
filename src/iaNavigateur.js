@@ -37,7 +37,8 @@ const ETATS = { available: 'disponible', readily: 'disponible', downloadable: 't
 
 // L'état du modèle pour CETTE langue ; si la langue n'est pas prise en charge, l'état sans contrainte de langue
 // (la sortie est de toute façon validée, et la consigne dit la langue).
-export async function etatModele({ langue = 'fr', w } = {}) {
+export async function etatModele({ langue = 'fr', w, n } = {}) {
+  if (!chromePermisIci(n)) return 'absente';   // (22 déc. soir) l'IA de Chrome : à l'ordinateur seulement
   const api = apiModele(w);
   if (!api) return 'absente';
   try {
@@ -146,13 +147,25 @@ export function choisirMoteur({ etatChrome = 'absente', enLigne = null, sorte = 
 }
 // L'état des deux moteurs et le choix, en UNE fonction partagée (les écrans, les modules annonce / réponses).
 // `lireEnLigne` : remplaçable (audits, bancs) ; par défaut `etatEnLigne({ fetcher, entetes })` de src/iaEnLigne.js.
-export async function etatMoteurs({ sorte = 'annonce', langue = 'fr', w, entetes, fetcher, lireEnLigne } = {}) {
+// (22 déc. soir) L'IA de CHROME seulement à l'ordinateur : un téléphone ou une tablette (iPhone, iPad qui se dit Mac,
+// Android) ⇒ Chrome « absente » ; l'IA en ligne, elle, reste ouverte par le plan. Pas de navigateur lisible ⇒ pas d'appareil fermé.
+export function chromePermisIci(n = (typeof navigator !== 'undefined' ? navigator : null)) {
+  try {
+    if (!n) return true;
+    if (n.userAgentData && n.userAgentData.mobile === true) return false;
+    const ua = String(n.userAgent || '');
+    if (/iPhone|iPad|iPod|Android|Mobile/i.test(ua)) return false;
+    if (/Macintosh/.test(ua) && Number(n.maxTouchPoints) > 1) return false;
+    return true;
+  } catch (_) { return true; }
+}
+export async function etatMoteurs({ sorte = 'annonce', langue = 'fr', w, n, entetes, fetcher, lireEnLigne } = {}) {
   const lire = lireEnLigne || ((o) => etatEnLigne(o));
   const [brut, enLigneBrut] = await Promise.all([
-    etatModele({ langue, w }).catch(() => 'absente'),
+    etatModele({ langue, w, n }).catch(() => 'absente'),
     Promise.resolve().then(() => lire({ entetes, fetcher })).catch(() => null),
   ]);
-  const chrome = etatChromeCourt(brut);
+  const chrome = etatChromeCourt(brut);   // `etatModele` rend « absente » hors ordinateur (chromePermisIci)
   const enLigne = etatIaEnLigne(enLigneBrut, sorte);
   return { chrome, enLigne, moteur: choisirMoteur({ etatChrome: chrome, enLigne, sorte }), etatEnLigne: enLigneBrut == null ? null : enLigneBrut };
 }
