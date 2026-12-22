@@ -137,9 +137,9 @@ export default function DemanderRobot({ ouverte, onFermer, vend = null }) {
   return (
     <Feuille ouverte={ouverte} onFermer={fermer} titre={tr('rbia.titre')} detente="pleine" attrs={{ 'data-robot-ia-feuille': '' }}>
       <div className="rbia-feuille">
-        <div className="rbia-tete">
+        {/* (22 déc. soir, Julien : « ça fait pas très vendeur ») le moteur reste INVISIBLE : aucune mention de l'IA qui a compris. */}
+        <div className="rbia-tete" data-robot-ia-moteur={moteur}>
           <Robot attitude={encours ? 'lit' : r && r.etat === 'inconnu' ? 'souci' : 'bien'} taille={40}/>
-          <span className="rbia-moteur" data-robot-ia-moteur={moteur}>{tr('rbia.moteur.' + moteur)}</span>
         </div>
         <form className="rbia-champ" onSubmit={(e) => { e.preventDefault(); demander(q); }}>
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('rbia.champ')} aria-label={tr('rbia.champ')} enterKeyHint="search" maxLength={200} data-robot-ia-champ=""/>
@@ -164,7 +164,7 @@ export default function DemanderRobot({ ouverte, onFermer, vend = null }) {
               <time>{dateTr(f.at, { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })}</time>
             </li>))}</ul> : <p className="rbia-doux">{tr('rbia.journal.vide')}</p>}
         </details>
-        <Pourquoi attrs={{ 'data-robot-ia-pourquoi-moteur': '' }}>{tr('rbia.lecture')} {tr('rbia.moteur.pourquoi')}</Pourquoi>
+        <Pourquoi attrs={{ 'data-robot-ia-pourquoi-moteur': '' }}>{tr('rbia.lecture')} {tr('rbia.pourquoiChiffres')}</Pourquoi>
       </div>
     </Feuille>
   );

@@ -95,9 +95,9 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
     await page.waitForSelector('[data-robot-ia-feuille]', { timeout: 5000 }).catch(() => {});
     await page.waitForTimeout(500);
     await page.screenshot({ path: path.join(SHOTS, `${nom}-2-feuille.png`) });
-    const f0 = await page.evaluate(() => ({ q: document.querySelectorAll('[data-robot-ia-question]').length, moteur: (document.querySelector('[data-robot-ia-moteur]') || {}).textContent || '',
+    const f0 = await page.evaluate(() => ({ q: document.querySelectorAll('[data-robot-ia-question]').length, moteur: (document.querySelector('[data-robot-ia-moteur]') || { getAttribute: () => '' }).getAttribute('data-robot-ia-moteur'), texte: document.querySelector('[data-robot-ia-feuille]') ? document.querySelector('[data-robot-ia-feuille]').innerText : '',
       journal: document.querySelector('[data-robot-ia-journal]') ? document.querySelector('[data-robot-ia-journal]').getAttribute('data-robot-ia-journal') : null }));
-    dit(f0.q === 6 && /Mots-clés/.test(f0.moteur), `${nom} R3 la feuille : 6 questions proposées, « ${f0.moteur} » (pas d’IA de Chrome ici)`, f0);
+    dit(f0.q === 6 && f0.moteur === 'regles' && !/IA de Chrome|IA en ligne|Mots-clés, sans IA/.test(f0.texte), `${nom} R3 la feuille : 6 questions proposées, moteur « ${f0.moteur} » choisi sans être nommé à l’écran`, f0);
     dit(f0.journal === '2', `${nom} R6 le journal de l’IA : les 2 faits de robotDit`, f0);
     await page.fill('[data-robot-ia-champ]', 'combien j’ai vendu ce mois ?');
     await page.click('[data-robot-ia-envoyer]');

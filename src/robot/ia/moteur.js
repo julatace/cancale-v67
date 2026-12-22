@@ -2,7 +2,7 @@
 //  LE MOTEUR DU ROBOT — CE QUE L'IA UTILISE EN CE MOMENT (22 déc. 2026, robot-ia)
 // ══════════════════════════════════════════════════════════════════════════════
 //  L'ordre décidé (§2.9, 22 déc.) : l'IA de Chrome si elle est PRÊTE (gratuite, dans le navigateur) ; sinon l'IA en ligne
-//  d'un abonné (comptée dans SON quota) ; sinon les règles (mots-clés). Le robot DIT lequel (« IA de Chrome »…).
+//  d'un abonné (comptée dans SON quota) ; sinon les règles (mots-clés). Le moteur reste INVISIBLE à l’écran (22 déc. soir, Julien).
 //
 //  POINT D'ENTRÉE : `brancherEtatMoteurs(fn)`. Quand `claude/pack-ia-22dec` sera fusionnée, son `etatMoteurs()` s'y branche
 //  (une ligne dans la coque) et le robot suit SA réponse. D'ici là, `choisirMoteur` décide sur ce qu'on lui passe :

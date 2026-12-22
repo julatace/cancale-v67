@@ -224,6 +224,13 @@ async function verifier(racine, { bavard = true } = {}) {
   dit(JR.carteLundi({ M: Mfaux, memoire: undefined, maintenant: LUN }) === null, 'mémoire pas lue ⇒ pas de carte');
   dit(JR.carteLundi({ M: Mfaux, memoire: JR.lireCarteLundi({}, LUN), maintenant: LUN + 3600e3 }) === null, 'lue ⇒ elle disparaît');
   dit(JR.carteLundi({ M: Mfaux, memoire: JR.reglerLundi({}, false), maintenant: LUN }) === null, 'coupée ⇒ rien');
+  // ── H. LE MOTEUR INVISIBLE (22 déc. soir, Julien : « ça fait pas très vendeur ») ─────────────────────────────────────
+  const dr = fs.readFileSync(path.join(racine, 'src/robot/assistant/DemanderRobot.jsx'), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+  dit(!/rbia\.moteur\.|IA de Chrome|IA en ligne/.test(dr), 'la feuille du robot ne nomme jamais le moteur (ni « IA de Chrome » ni « IA en ligne »)');
+  const nommeR = [];
+  for (const lg of ['fr', 'en', 'es', 'it', 'de']) { const f = path.join(RACINE, 'src/i18n/langues', lg, 'robotIA.js'); if (!fs.existsSync(f)) continue;
+    for (const l of fs.readFileSync(f, 'utf8').split('\n')) if (/^\s*"/.test(l) && /IA de Chrome|IA en ligne|Chrome[’']s AI|Online AI|Chrome-KI|Online-KI|IA di Chrome|IA online|IA en línea/i.test(l)) nommeR.push(lg + ': ' + l.trim().slice(0, 50)); }
+  dit(!nommeR.length, 'aucun texte du robot (5 langues) ne nomme le moteur', nommeR.join(' | '));
   return { ok, ko };
 }
 
@@ -251,6 +258,7 @@ const MUTATIONS = [
   ['prix bas : 1 vente suffit', 'src/robot/conseils/prixBas.js', 'export const PB_MIN_VENTES = 5;', 'export const PB_MIN_VENTES = 1;'],
   ['prix bas : délais inconnus comptés', 'src/robot/conseils/prixBas.js', "&& v.jours != null && Number.isFinite(Number(v.jours)) && Number(v.jours) >= 0);", ");"],
   ['prix bas : hausse sur l’annonce en ligne', 'src/robot/conseils/prixBas.js', "  return { ...m, prixDepart: { ...pd, [cleGroupe(groupe.marque, groupe.famille)]: { hausse: Number(groupe.hausse) || PB_HAUSSE, at: maintenant } } };", "  return { ...m, enLigne: { hausse: 10 }, prixDepart: { ...pd, [cleGroupe(groupe.marque, groupe.famille)]: { hausse: Number(groupe.hausse) || PB_HAUSSE, at: maintenant } } };"],
+  ['moteur nommé à l’écran', 'src/robot/assistant/DemanderRobot.jsx', "<Robot attitude={encours ? 'lit' : r && r.etat === 'inconnu' ? 'souci' : 'bien'} taille={40}/>", "<Robot attitude={encours ? 'lit' : r && r.etat === 'inconnu' ? 'souci' : 'bien'} taille={40}/><span>{tr('rbia.moteur.' + moteur)}</span>"],
   ['lundi : lu ignoré', 'src/robot/conseils/jour.js', '  if (m.lundi.lu === j) return null;', ''],
   ['lundi : action inventée', 'src/robot/conseils/jour.js', '  const action = gestesSemaine({ colis, prix, dorment })[0] || null;', "  const action = { id: 'dorment', n: 1 };"],
 ];
