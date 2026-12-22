@@ -45,7 +45,7 @@ export const ETATS_ETAPE = Object.freeze(['fait', 'afaire', 'encours', 'passu', 
 // La position rangée → { etape, vues, fini, plusTard } ; `null` = jamais commencé (ou illisible).
 export function lireParcoursNouveau(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
-  const etape = etapeLue(v.etape) || 'plateformes';
+  const etape = etapeLue(v.etape) || 'offre';
   const vues = Array.isArray(v.vues) ? ETAPES_NOUVEAU.filter((e) => v.vues.some((x) => etapeLue(x) === e)) : [];
   const date = (x) => (typeof x === 'string' && Number.isFinite(Date.parse(x)) ? x : null);
   return { etape, vues, fini: v.fini === true, finiLe: date(v.finiLe), plusTard: date(v.plusTard), at: date(v.at), offre: OFFRES_PARCOURS.includes(v.offre) ? v.offre : null };
@@ -53,7 +53,7 @@ export function lireParcoursNouveau(v) {
 
 // Ce qu'on range quand il avance, recule, met de côté ou finit. Rien d'autre n'est écrit.
 export function positionApres(avant, geste, { etape = null, offre = null, maintenant = Date.now() } = {}) {
-  const p = lireParcoursNouveau(avant) || { etape: 'plateformes', vues: [], fini: false, finiLe: null, plusTard: null, at: null, offre: null };
+  const p = lireParcoursNouveau(avant) || { etape: 'offre', vues: [], fini: false, finiLe: null, plusTard: null, at: null, offre: null };
   const at = new Date(maintenant).toISOString();
   const cible = ETAPES_NOUVEAU.includes(etape) ? etape : p.etape;
   const vues = [...new Set([...p.vues, p.etape])].filter((e) => ETAPES_NOUVEAU.includes(e));
@@ -209,7 +209,13 @@ export function progression(etape, etats) {
 // (21 déc., premier lancement — « Étape N sur 4 ») : compte (créé, et où il vend) · offre · extension · comptes (Vinted
 // relié, ses données qui arrivent). L'étiquetage n'est plus compté : il se choisit sur « Tout est prêt » (une rangée,
 // jamais bloquante), comme le premier import.
-export const ETAPES_A_FAIRE = Object.freeze(['plateformes', 'offre', 'extension', 'comptes']);
+// (22 déc., design-final — Julien, d'après le créateur TikTok qu'il a montré : « il faut pas forcément mettre trop de questions
+// au début ») UNE seule question au départ : l'offre (Gratuit déjà coché, un toucher). « Tu vends où ? » n'est plus une étape :
+// Vinted par défaut (le lancement est Vinted seul), un autre site se DÉDUIT de ce que l'extension lit (compte capté) ou
+// s'ajoute plus tard (« Ajouter Leboncoin » dans Mes comptes) ; la page reste joignable, jamais comptée. L'étiquetage se
+// demande à la première impression (ImpressionSimple `enPlus`), le régime fiscal dans Argent quand il sert — jamais deviné.
+export const QUESTIONS_DEPART = Object.freeze(['offre']);
+export const ETAPES_A_FAIRE = Object.freeze(['offre', 'extension', 'comptes']);
 export function etapesMontrees(etats) {
   return ETAPES_A_FAIRE.filter((e) => !(etats && etats[e] && etats[e].etat === 'inutile'));
 }

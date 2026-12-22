@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ═══════════════════════════════════════════════════════════════════════════
-// AUDIT « PREMIER LANCEMENT » (21 déc. 2026) — Bien démarrer en 4 étapes, et libérer la place d'un compte Vinted
+// AUDIT « PREMIER LANCEMENT » (21 déc. 2026) — Bien démarrer en 3 étapes, 1 question, et libérer la place d'un compte Vinted
 // ═══════════════════════════════════════════════════════════════════════════
 // Il EXÉCUTE les règles pures et lit le branchement :
 //   P  le parcours : « Étape N sur 4 » = compte · offre · extension · comptes (eBay seul : 3) ; l'étiquetage n'est plus
@@ -31,7 +31,11 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
 const MUTATIONS = [
   ['offre « pas su » avec un choix ⇒ fait', 'src/parcoursNouveau/regle.js', "if (!abo || typeof abo !== 'object') return { etat: 'passu', actuelle: null, voulue: choix || null };", "if (!abo || typeof abo !== 'object') return { etat: choix ? 'fait' : 'passu', actuelle: null, voulue: choix || null };"],
   ['offre payante choisie ⇒ fait sans paiement vu', 'src/parcoursNouveau/regle.js', "if (choix === 'extension' || choix === 'pro') return { etat: 'attente', actuelle, voulue: choix };", "if (choix === 'extension' || choix === 'pro') return { etat: 'fait', actuelle, voulue: choix };"],
-  ['l’offre n’est plus une étape', 'src/parcoursNouveau/regle.js', "export const ETAPES_A_FAIRE = Object.freeze(['plateformes', 'offre', 'extension', 'comptes']);", "export const ETAPES_A_FAIRE = Object.freeze(['plateformes', 'extension', 'comptes', 'etiquetage']);"],
+  ['l’offre n’est plus une étape', 'src/parcoursNouveau/regle.js', "export const ETAPES_A_FAIRE = Object.freeze(['offre', 'extension', 'comptes']);", "export const ETAPES_A_FAIRE = Object.freeze([ 'extension', 'comptes', 'etiquetage']);"],
+  ['« Tu vends où ? » redevient une étape', 'src/parcoursNouveau/regle.js', "export const ETAPES_A_FAIRE = Object.freeze(['offre', 'extension', 'comptes']);", "export const ETAPES_A_FAIRE = Object.freeze(['plateformes', 'offre', 'extension', 'comptes']);"],
+  ['trois questions au départ', 'src/parcoursNouveau/regle.js', "export const QUESTIONS_DEPART = Object.freeze(['offre']);", "export const QUESTIONS_DEPART = Object.freeze(['plateformes', 'offre', 'etiquetage']);"],
+  ['« Tout est prêt » redemande l’étiquetage', 'src/parcoursNouveau/Demarrage.jsx', "onClick={() => onAller('plateformes')} attrs={{ 'data-dm-reste': 'plateformes' }}/>", "onClick={() => onAller('etiquetage')} attrs={{ 'data-dm-reste': 'plateformes' }}/>"],
+  ['la bienvenue mène à « Tu vends où ? »', 'src/parcoursNouveau/Demarrage.jsx', "if (onAccueil) onAccueil('choisir'); aller(premiere);", "if (onAccueil) onAccueil('choisir'); aller('plateformes');"],
   ['le choix d’offre n’est pas rangé', 'src/parcoursNouveau/regle.js', "offre: OFFRES_PARCOURS.includes(v.offre) ? v.offre : null };", "offre: null };"],
   ['un compteur pas lu vaut 0', 'src/parcoursNouveau/regle.js', "const nombreOuNul = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);", "const nombreOuNul = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);"],
   ['places : lecture ratée ⇒ aucune place (au lieu de pas su)', 'api/_lib/places-offre.js', "if (!Array.isArray(places) || !Array.isArray(liberations)) return null;", "if (!Array.isArray(places) || !Array.isArray(liberations)) return { plafond, places: [], gelees: [], utilises: 0 };"],
@@ -69,12 +73,18 @@ const charger = async (f) => { try { return await import(pathToFileURL(path.join
 
 (async () => {
   // ── P. LE PARCOURS ───────────────────────────────────────────────────────
-  console.log('P · Bien démarrer en 4 étapes');
+  console.log('P · Bien démarrer en 3 étapes, 1 question');
   const R = await charger('src/parcoursNouveau/regle.js');
   dit(!R.__erreur, 'la règle se charge', R.__erreur);
   const A = R.ETAPES_A_FAIRE || [];
-  dit(A.join() === 'plateformes,offre,extension,comptes', 'quatre étapes : compte, offre, extension, comptes', A.join());
-  dit(typeof R.etapesPourSites === 'function' && R.etapesPourSites(['ebay']).join() === 'plateformes,offre,comptes', 'eBay seul : 3 étapes (aucune extension)', R.etapesPourSites ? R.etapesPourSites(['ebay']).join() : '');
+  // (22 déc., design-final — Julien : « il faut pas forcément mettre trop de questions au début ») trois étapes, UNE question.
+  dit(A.join() === 'offre,extension,comptes', 'trois étapes : offre, extension, comptes (« Tu vends où ? » n’en est plus une)', A.join());
+  dit(typeof R.etapesPourSites === 'function' && R.etapesPourSites(['ebay']).join() === 'offre,comptes', 'eBay seul : 2 étapes (aucune extension)', R.etapesPourSites ? R.etapesPourSites(['ebay']).join() : '');
+  const Q = R.QUESTIONS_DEPART || [];
+  dit(Q.length >= 1 && Q.length <= 2 && Q.every((q) => A.includes(q)), `au plus 2 questions au départ, chacune une étape (${Q.join(',')})`);
+  dit(!A.includes('plateformes') && !A.includes('etiquetage'), 'ni « Tu vends où ? » ni l’étiquetage ne sont demandés au départ');
+  const lu0 = R.lireParcoursNouveau ? R.lireParcoursNouveau({}) : null;
+  dit(!!lu0 && lu0.etape === 'offre', 'une position neuve commence à l’offre (la seule question)', JSON.stringify(lu0));
   dit(Array.isArray(R.ETAPES_NOUVEAU) && R.ETAPES_NOUVEAU.includes('offre') && R.ETAPES_NOUVEAU.includes('etiquetage'), 'l’étiquetage reste une page (rangée de « Tout est prêt »), l’offre en est une');
   const eo = typeof R.etatOffre === 'function' ? R.etatOffre : () => ({});
   dit(eo(undefined, 'gratuit').etat === 'encours', 'offre : en cours tant que le serveur n’a pas répondu');
@@ -151,6 +161,10 @@ const charger = async (f) => { try { return await import(pathToFileURL(path.join
   console.log('B · Le branchement');
   const dem = sansCommentaires(lire('src/parcoursNouveau/Demarrage.jsx'));
   dit(/etape === 'offre' \? <PageOffre /.test(dem), 'la page « offre » est montée');
+  dit(/const A_FAIRE = etapesMontrees\(etats\);/.test(dem), 'le compte des étapes ne dépend plus de « Tu vends où ? »');
+  const pagePret = (dem.split('function PagePret(')[1] || '').split('\nfunction ')[0];
+  dit(!/onAller\('etiquetage'\)/.test(pagePret), '« Tout est prêt » ne redemande pas l’étiquetage (il se choisit à la première impression)');
+  dit(/aller\(premiere\)/.test((dem.split('<AccueilSites')[1] || '').split('/>')[0]), 'la bienvenue du robot mène à la première étape, pas à une question de plus');
   // (21 déc., décision de Julien) UN dessin, UNE source : l'étape reprend le composant de Paramètres → Abonnement.
   const pageOffre = (dem.split('function PageOffre(')[1] || '').split('\nfunction ')[0];
   dit(/^import \{ ChoixForfait \} from '\.\.\/abonnement\/ChoixForfait\.jsx'/m.test(lire('src/parcoursNouveau/Demarrage.jsx')) && /<ChoixForfait /.test(pageOffre), 'l’étape offre REND le composant des offres (ChoixForfait), le même que l’Abonnement');

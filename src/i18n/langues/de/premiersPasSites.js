@@ -5,7 +5,7 @@ export default {
   "pps.accueil.sites": "Ich verwalte deine Verkäufe auf diesen 4 Seiten.",
   "pps.accueil.sitesListe": "Die Seiten, die VRM verwaltet",
   "pps.accueil.legende": "Ein Ort für deine Artikel, überall.",
-  "pps.accueil.choisir": "Meine Seiten wählen",
+  "pps.accueil.choisir": "Los geht’s",
   "pps.accueil.passer": "Überspringen",
   "pps.plateformes.robot": "Hake deine Seiten an. Ich zeige, wie du sie verbindest.",
   "pps.brancher.extension": "VRM-Erweiterung hinzufügen",

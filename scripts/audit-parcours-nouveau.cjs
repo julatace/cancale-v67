@@ -104,10 +104,11 @@ const dit = (c, m) => { if (c) { verts++; console.log('  ✓ ' + m); } else { ro
   // (10 déc., nouveau-vendeur-parfait) Quatre étapes au plus, seulement celles qui servent ; l'import n'en est plus une.
   if (typeof R.etapesMontrees === 'function') {
     // (21 déc., premier lancement) « Étape N sur 4 » : compte · offre · extension · comptes ; l'étiquetage se choisit sur « Tout est prêt ».
-    dit(R.etapesMontrees(e2).join() === 'plateformes,offre,comptes', 'eBay seul : TROIS étapes montrées (ni extension, ni import)', R.etapesMontrees(e2).join());
-    dit(R.etapesMontrees(e1).join() === 'plateformes,offre,extension,comptes', 'Vinted : QUATRE étapes au plus (« pas su » reste montré)', R.etapesMontrees(e1).join());
-    dit(R.etapesPourSites(['ebay']).length === 3 && R.etapesPourSites(['vinted', 'ebay']).length === 4 && R.etapesPourSites([]).length === 4 && R.etapesPourSites(['leboncoin']).includes('extension'), 'la carte d’Aujourd’hui compte les mêmes étapes selon les sites (eBay seul : 3)');
-    dit(R.suivanteMontree('plateformes', e2) === 'offre' && R.suivanteMontree('offre', e2) === 'comptes' && R.suivanteMontree('comptes', e1) === 'pret' && R.suivanteMontree('etiquetage', e1) === 'pret' && R.suivanteMontree('historique', e1) === 'pret', 'la page suivante saute ce qui ne sert pas ; après l’étiquetage (ou l’import) : « Tout est prêt »');
+    // (22 déc., design-final) « Tu vends où ? » n'est plus une étape (une question au départ : l'offre) ; sa page reste joignable.
+    dit(R.etapesMontrees(e2).join() === 'offre,comptes', 'eBay seul : DEUX étapes montrées (ni extension, ni import)', R.etapesMontrees(e2).join());
+    dit(R.etapesMontrees(e1).join() === 'offre,extension,comptes', 'Vinted : TROIS étapes au plus (« pas su » reste montré)', R.etapesMontrees(e1).join());
+    dit(R.etapesPourSites(['ebay']).length === 2 && R.etapesPourSites(['vinted', 'ebay']).length === 3 && R.etapesPourSites([]).length === 3 && R.etapesPourSites(['leboncoin']).includes('extension'), 'la carte d’Aujourd’hui compte les mêmes étapes selon les sites (eBay seul : 2)');
+    dit(R.suivanteMontree('plateformes', e2) === 'pret' && R.suivanteMontree('offre', e2) === 'comptes' && R.suivanteMontree('comptes', e1) === 'pret' && R.suivanteMontree('etiquetage', e1) === 'pret' && R.suivanteMontree('historique', e1) === 'pret', 'la page suivante saute ce qui ne sert pas ; après l’étiquetage (ou l’import) : « Tout est prêt »');
   } else dit(false, 'quatre étapes au plus : `etapesMontrees` absente (le parcours compte encore « sur 5 » pour tous)');
   const e3 = R.etatsEtapes({ session: true, imports:{ '1': { etat: 'encours', ventes: { lus: 40, total: 100 }, achats: { lus: 10, total: 20 } } } });
   dit(e3.historique.etat === 'encours' && e3.historique.n === 50 && e3.historique.N === 120, 'l’import se dit lu : 50 sur 120');

@@ -67,16 +67,22 @@ function Sommaire({ etats, aFaire, ebaySeul = false, onAller, onExemple }) {
 }
 
 // ── 1. Tu vends où ? ───────────────────────────────────────────────────────────────────────
-function PagePlateformes({ choix, setChoix, erreur, email = '' }) {
+// (21 déc., premier lancement) Le compte VRM est déjà créé (sa session) : on le DIT, puis on passe la main.
+// (22 déc., design-final) Dit en tête de la SEULE question du départ (l'offre) : « Tu vends où ? » n'est plus une étape.
+function CompteCree({ email = '' }) {
+  // Une ligne d'état (pas une liste à elle : la page de l'offre ne porte que le composant des offres).
+  return (
+    <p className="dm-compte-cree" role="status" data-pl-compte={email ? 'lu' : 'passu'}>
+      {email ? <><span className="dm-compte-point" aria-hidden="true"/><span>{tr('pl.compte.groupe')}</span><span className="dm-compte-mel vrm-sensible">{email}</span></> : tr('dm.etat.passu')}
+    </p>
+  );
+}
+function PagePlateformes({ choix, setChoix, erreur }) {
   const basculer = (s) => setChoix((c) => (c.includes(s) ? c.filter((x) => x !== s) : SITES_PARCOURS.filter((x) => x === s || c.includes(x))));
   return (
     <>
       {/* (20 déc., premiers-pas-sites) Le robot dit le geste ; un site coché dit comment le brancher (sous son nom). */}
       <RobotDit texte={tr('pps.plateformes.robot')} attrs={{ 'data-pps-plateformes-robot': '' }}/>
-      {/* (21 déc., premier lancement) Le compte VRM est déjà créé (sa session) : on le DIT, puis on passe la main. */}
-      <Groupe titre={tr('pl.compte.groupe')} attrs={{ 'data-pl-compte': email ? 'lu' : 'passu' }}>
-        <Rangee titre={email || tr('dm.etat.passu')} valeur={email ? tr('pl.compte.cree') : ''} valeurForte={!!email} attrs={{ role: 'status' }}/>
-      </Groupe>
       <Groupe titre={tr('dm.plateformes.groupe')} attrs={{ role: 'group', 'aria-label': tr('dm.plateformes.titre') }}>
         {SITES_PARCOURS.map((s) => (
           // (10 déc., v4) Un rond à cocher à droite (vide / plein + coche), lisible d'un coup d'œil ; la rangée entière se touche (44 px).
@@ -238,13 +244,13 @@ function PagePret({ etats, aFaire, onAller, onImporter }) {
             onClick={fait(etats[e]) ? null : () => onAller(e)} attrs={{ 'data-dm-reste': e, 'data-etat': etats[e] ? etats[e].etat : 'afaire' }}/>
         ))}
       </Groupe>
-      {/* (21 déc., premier lancement) L'étiquetage n'est plus une étape comptée : il se choisit ici, quand il veut. */}
-      {etats.etiquetage ? (
-        <Groupe titre={tr('pl.pret.plusTard')}>
-          <Rangee titre={tr('dm.court.etiquetage')} sousTitre={tr('dm.sommaire.etiquetage')} sousLignes={2} pastille={<EtatEtape x={etats.etiquetage}/>} fin="chevron"
-            onClick={() => onAller('etiquetage')} attrs={{ 'data-dm-reste': 'etiquetage', 'data-etat': etats.etiquetage.etat }}/>
-        </Groupe>
-      ) : null}
+      {/* (22 déc., design-final) Ni « Tu vends où ? » ni l'étiquetage ne sont demandés au départ : les sites se déduisent de ce que
+          l'extension lit (ou s'ajoutent dans Mes comptes), l'étiquetage se choisit à la première impression. Une rangée calme
+          seulement, pour celui qui veut dire ses sites tout de suite. */}
+      <Groupe titre={tr('pl.pret.plusTard')}>
+        <Rangee titre={tr('dm.court.plateformes')} sousTitre={tr('dm.pret.sitesSous')} sousLignes={2} fin="chevron"
+          onClick={() => onAller('plateformes')} attrs={{ 'data-dm-reste': 'plateformes' }}/>
+      </Groupe>
       {/* (10 déc.) Le premier import se fait seul : dit ici, jamais compté comme une étape. */}
       {import12 ? (
         <Groupe titre={tr('dm.pret.seul')}>
@@ -288,7 +294,7 @@ export default function Demarrage({
   React.useEffect(() => { if (plateformesDepart && plateformesDepart.length) setChoix(plateformesDepart); }, [plateformesDepart && plateformesDepart.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sur « Tu vends où ? », le compte suit SON choix en direct (eBay seul coché ⇒ « Étape 1 sur 3 ») : jamais « sur 4 » puis « 2 sur 3 ».
-  const A_FAIRE = etape === 'plateformes' ? etapesPourSites(choix) : etapesMontrees(etats);
+  const A_FAIRE = etapesMontrees(etats);
   const ebaySeul = sites.length > 0 && sites.every((x) => x === 'ebay');
   // Une page qui ne sert pas à ce vendeur (arrivé par une position rangée, ou ses sites ont changé) : on passe à la suivante.
   const inutileIci = !!(etape && etape !== 'pret' && etats[etape] && etats[etape].etat === 'inutile');
@@ -308,7 +314,7 @@ export default function Demarrage({
     setOccupe(true); const ok = onChoisirPlateformes ? await onChoisirPlateformes(choix) : true; setOccupe(false);
     if (ok === false) { setErreur(tr('dm.pasEcrit')); return; }
     // (10 déc.) La suite se juge sur les sites QU'IL VIENT de choisir (eBay seul ⇒ pas d'extension), pas sur l'état d'avant.
-    aller(etapesPourSites(choix)[1] || 'pret');
+    aller(etapesPourSites(choix).find((e) => !fait(etats[e])) || 'pret');
   } };
   if (etape === 'offre') {
     const nom = tr(cleNomOffre(offreChoix));
@@ -354,7 +360,7 @@ export default function Demarrage({
 
   // (20 déc., premiers-pas-sites) La bienvenue du robot, une fois, avant le sommaire : « Choisir mes sites » mène à
   // « Tu vends où ? », « Passer » au sommaire. Les deux la notent vue (la coque range).
-  if (accueil && (accueilForce || (accueilIci && !etape))) return <AccueilSites prenom={prenom} onChoisir={() => { if (onAccueil) onAccueil('choisir'); aller('plateformes'); }} onPasser={() => { if (onAccueil) onAccueil('passer'); }}/>;
+  if (accueil && (accueilForce || (accueilIci && !etape))) return <AccueilSites prenom={prenom} onChoisir={() => { if (onAccueil) onAccueil('choisir'); aller(premiere); }} onPasser={() => { if (onAccueil) onAccueil('passer'); }}/>;
   return (
     <div className="dm" role="dialog" aria-modal="true" aria-labelledby="dm-titre" data-parcours-nouveau="" data-demarrage="" data-pn-etape={etape || 'sommaire'}
       data-pn-rang={i >= 0 ? `${i + 1}/${A_FAIRE.length}` : etape === 'pret' ? 'pret' : 'sommaire'}>
@@ -376,7 +382,8 @@ export default function Demarrage({
           <h1 id="dm-titre" className={etape === 'offre' ? 'dm-titre vrm-sr-seul' : 'dm-titre'} tabIndex={-1} ref={titreRef}>{titre}</h1>
           {phrase ? <p className="dm-phrase">{phrase}</p> : null}
           {!etape ? <Sommaire etats={etats} aFaire={A_FAIRE} ebaySeul={ebaySeul} onAller={aller} onExemple={onExemple}/> : null}
-          {etape === 'plateformes' ? <PagePlateformes choix={choix} setChoix={setChoix} erreur={erreur} email={email}/> : null}
+          {etape === 'plateformes' ? <PagePlateformes choix={choix} setChoix={setChoix} erreur={erreur}/> : null}
+          {etape === 'offre' ? <CompteCree email={email}/> : null}
           {etape === 'offre' ? <PageOffre offre={offreEtat} choix={offreChoix} setChoix={setOffreChoix} abo={abo}/> : null}
           {etape === 'offre' && erreur ? <p className="dm-erreur" role="alert">{erreur}</p> : null}
           {etape === 'extension' ? <PageExtension sites={sites} ext={ext} navExt={navExt} inst={inst} pageExt={pageExt} onBrancher={onBrancher} onDetails={onDetailsExtension} onEbay={onEbay} onImporter={onImporter}/> : null}

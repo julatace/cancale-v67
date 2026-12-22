@@ -76,6 +76,7 @@ export default {
   "dm.pret.titrePresque": "Presque prêt",
   "dm.pret.groupe": "Tes étapes",
   "dm.pret.ouvrir": "Ouvrir VRM",
+  "dm.pret.sitesSous": "Seulement si tu vends aussi ailleurs.",
   "dm.reglage.lib": "Bien démarrer",
   "dm.reglage.desc": "Le parcours de 5 minutes : sites, extension, comptes, étiquetage, import",
   "tvb.verif": "Je vérifie…",

@@ -5,7 +5,7 @@ export default {
   "pps.accueil.sites": "I handle your sales on these 4 sites.",
   "pps.accueil.sitesListe": "The sites VRM handles",
   "pps.accueil.legende": "One place for your items, everywhere.",
-  "pps.accueil.choisir": "Choose my sites",
+  "pps.accueil.choisir": "Let’s go",
   "pps.accueil.passer": "Skip",
   "pps.plateformes.robot": "Tick your sites. I’ll show how to connect them.",
   "pps.brancher.extension": "Add the VRM extension",

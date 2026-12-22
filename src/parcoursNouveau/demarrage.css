@@ -115,3 +115,8 @@ html:root:root:root:root:root:root:root:root body .dm .dm-pied .n-bouton[data-pn
      16 px au téléphone ; à l'ordinateur la colonne s'élargit pour ses trois cartes côte à côte (le plein du bas garde la sienne). */
   .dm-corps .pl-offre { padding-inline: 16px; box-sizing: border-box; }
   @media (min-width: 1024px) { .dm[data-pn-etape="offre"] .dm-corps .dm-colonne { max-width: 1120px; } }
+
+/* (22 déc., design-final) « Compte créé · son e-mail » : une ligne d'état en tête de la seule question du départ (l'offre). */
+.dm-compte-cree { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; font-size: 14px; color: var(--n-encre-2, inherit); }
+.dm-compte-cree .dm-compte-point { flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.dm-compte-cree .dm-compte-mel { font-weight: 600; color: var(--n-encre, inherit); overflow-wrap: anywhere; }

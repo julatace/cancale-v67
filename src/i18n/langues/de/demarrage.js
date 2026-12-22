@@ -76,6 +76,7 @@ export default {
   "dm.pret.titrePresque": "Fast bereit",
   "dm.pret.groupe": "Deine Schritte",
   "dm.pret.ouvrir": "VRM öffnen",
+  "dm.pret.sitesSous": "Nur wenn du auch woanders verkaufst.",
   "dm.reglage.lib": "Gut starten",
   "dm.reglage.desc": "Die 5-Minuten-Tour: Seiten, Erweiterung, Konten, Etiketten, Import",
   "tvb.verif": "Ich prüfe…",

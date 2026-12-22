@@ -5,7 +5,7 @@ export default {
   "pps.accueil.sites": "Je gère tes ventes sur ces 4 sites.",
   "pps.accueil.sitesListe": "Les sites que gère VRM",
   "pps.accueil.legende": "Un seul endroit pour tes articles, partout.",
-  "pps.accueil.choisir": "Choisir mes sites",
+  "pps.accueil.choisir": "C’est parti",
   "pps.accueil.passer": "Passer",
   "pps.plateformes.robot": "Coche tes sites. Je te dis comment les brancher.",
   "pps.brancher.extension": "Ajoute l’extension VRM",
