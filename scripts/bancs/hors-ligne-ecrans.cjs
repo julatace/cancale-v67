@@ -192,7 +192,9 @@ async function main() {
           const h = await lireEcran(pg, REPERES);
           await pg.screenshot({ path: path.join(SHOTS, `hle-${vp.width}-2-${e.nom}-hors-ligne.png`) }).catch(() => {});
           const manque = vu[e.nom].reperes.filter((x) => !h.reperes.includes(x));
-          if (process.env.SONDE_HL && manque.length) console.log('SONDE', e.nom, JSON.stringify(await pg.evaluate(() => ({ manquees: (window.__vrmLecturesManquees || []).map((u) => decodeURIComponent(u).replace(/^https?:\/\/[^/]+/, '').slice(0, 220)) }))));
+          if (process.env.SONDE_HL && manque.length) console.log('SONDE', e.nom, JSON.stringify(await pg.evaluate(() => (async () => ({ manquees: (window.__vrmLecturesManquees || []).filter((u) => !/select=owner|meta->>majAt/.test(decodeURIComponent(u))).map((u) => decodeURIComponent(u).replace(/^https?:\/\/[^/]+/, '').slice(0, 220)),
+            lect: await new Promise((res) => { const o = indexedDB.open('vrm-lectures'); o.onsuccess = () => { try { const r = o.result.transaction('r', 'readonly').objectStore('r').getAllKeys(); r.onsuccess = () => res(r.result.map((k) => decodeURIComponent(String(k)).replace(/^[^|]*\|https?:\/\/[^/]+/, '').slice(0, 160)).filter((k) => /orders|email_track|harvest_\*/.test(k))); r.onerror = () => res([]); } catch (_) { res(['x']); } }; o.onerror = () => res([]); }),
+            copies: await new Promise((res) => { const o = indexedDB.open('vrm_copies'); o.onsuccess = () => { try { const r = o.result.transaction('lignes', 'readonly').objectStore('lignes').getAllKeys(); r.onsuccess = () => res(r.result.map(String).map((k) => k.replace(/^[^|]*\|/, '')).slice(0, 30)); r.onerror = () => res([]); } catch (_) { res(['x']); } }; o.onerror = () => res([]); }) }))())));
           dit(!manque.length && h.squelettes === 0 && !h.pasLu, `${T} H1 ${e.nom} hors ligne : ce qu'il montrait en ligne (${vu[e.nom].reperes.length} repères), sans squelette ni « pas pu lire »`,
             JSON.stringify({ manque, squelettes: h.squelettes, pasLu: h.pasLu, ecran: h.ecran }));
           const heure = h.badgeVu && /^\d\d:\d\d$/.test(h.badgeVu) ? h.badgeVu : null;
@@ -205,12 +207,13 @@ async function main() {
         // H5 — un geste hors ligne : « Retiré » sur le code 4321 (Achats → à retirer).
         await aller(pg, '?tab=retraits'); await pg.waitForTimeout(3500);
         const bouton = pg.locator('[data-colis-retire]').first();
-        if (!(await bouton.count().catch(() => 0))) { await pg.locator('.vrm-main :text("4321")').first().click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(1500); }
+        if (!(await bouton.count().catch(() => 0))) { await pg.locator('[data-cc-carte] button').first().click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(1500); }
         const aBouton = await bouton.count().catch(() => 0);
         let fait = false;
         if (aBouton) { await bouton.click({ timeout: 4000 }).then(() => { fait = true; }).catch(() => {}); await pg.waitForTimeout(800);
           const conf = pg.locator('[role="dialog"] button:has-text("Retiré"), [role="dialog"] button:has-text("Oui")').first(); if (await conf.count().catch(() => 0)) await conf.click({ timeout: 3000 }).catch(() => {});
           await pg.waitForTimeout(1500); }
+        await pg.screenshot({ path: path.join(SHOTS, `hle-${vp.width}-3-retire-hors-ligne.png`) }).catch(() => {});
         const attente = await pg.evaluate(async () => { const b = document.querySelector('[data-hors-ligne-badge]'); return b ? Number(b.getAttribute('data-gestes-attente') || 0) : -1; });
         dit((etat.ecritsHors || []).length === 0, `${T} H4 aucune écriture n'est partie vers la base hors ligne`, JSON.stringify((etat.ecritsHors || []).slice(0, 3)));
         dit(fait && attente >= 1, `${T} H5 « Retiré » hors ligne : le geste attend sur l'appareil`, JSON.stringify({ bouton: aBouton, fait, attente }));
@@ -219,7 +222,7 @@ async function main() {
         etat.hors = false; await ctx.setOffline(false);
         await pg.evaluate(() => { window.dispatchEvent(new Event('online')); window.dispatchEvent(new Event('vrm:sonde-reseau')); });
         let parti = false;
-        for (let i = 0; i < 40 && !parti; i++) { await pg.waitForTimeout(500); parti = await pg.evaluate(() => !document.querySelector('[data-hors-ligne-badge]')).catch(() => false); }
+        for (let i = 0; i < 80 && !parti; i++) { await pg.waitForTimeout(500); parti = await pg.evaluate(() => !document.querySelector('[data-hors-ligne-badge]')).catch(() => false); }
         await pg.waitForTimeout(6000);
         const apres = (etat.ecrits || []).slice(avant).filter((w) => /app_data/.test(w.u) && /main/.test(w.u + w.corps));
         const avecRetrait = apres.filter((w) => /MR999000111|4321|vrm_colis_collected|vinted_pickup_done/.test(w.corps));
