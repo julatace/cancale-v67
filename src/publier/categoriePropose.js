@@ -104,25 +104,53 @@ function lireJson(s) {
   const t = String(s == null ? '' : s); const a = t.indexOf('{'), b = t.lastIndexOf('}');
   if (a < 0 || b <= a) return null; try { const o = JSON.parse(t.slice(a, b + 1)); return o && typeof o === 'object' ? o : null; } catch (_) { return null; }
 }
-// UNE question à choix CONTRAINT : l'index choisi, ou -1 (aucune, hors liste, panne). Jamais un index hors liste.
-export async function choisirUn(session, question, options, { images = null, signal } = {}) {
+// UNE question à choix CONTRAINT — LA SEULE de VRM (22 déc., revue : iaPublier.js l'emprunte). Rend les index choisis ([] =
+// aucune, hors liste, panne, trop long). Jamais un index hors liste.
+//   · Gemini Nano a une petite fenêtre : chaque question part dans une session NEUVE (`clone()` de la session qui ne porte
+//     que la consigne ; sinon la session elle-même), jamais à la suite des précédentes ;
+//   · les valeurs sont DANS le schéma (`enum`) seulement, jamais recopiées dans le texte ;
+//   · la taille est MESURÉE avant l'envoi (`measureInputUsage` contre `inputQuota − inputUsage`, s'ils existent) : trop long ⇒
+//     la question n'est pas posée (rien, jamais une réponse tronquée) ;
+//   · la photo n'est jointe que là où l'appelant la passe (là où elle sert).
+export async function choisirDansListe(session, question, options, { multi = false, max = 1, images = null, signal } = {}) {
   const lib = libellesUniques(options || []);
-  if (!session || typeof session.prompt !== 'function' || !lib.length || lib.length > ENUM_MAX) return -1;
+  if (!session || typeof session.prompt !== 'function' || !lib.length || lib.length > ENUM_MAX) return [];
   const valeurs = [...lib, AUCUNE];
-  const schema = { type: 'object', properties: { choix: { type: 'string', enum: valeurs } }, required: ['choix'] };
-  const texte = question + '\nValeurs possibles : ' + valeurs.map((x) => '"' + x + '"').join(', ') + '.';
+  const n = Math.max(1, Math.min(max, 10));
+  const schema = multi
+    ? { type: 'object', properties: { choix: { type: 'array', items: { type: 'string', enum: valeurs }, maxItems: n } }, required: ['choix'] }
+    : { type: 'object', properties: { choix: { type: 'string', enum: valeurs } }, required: ['choix'] };
+  const texte = String(question || '') + '\nRéponds par une valeur du schéma, mot pour mot, ou "' + AUCUNE + '".';
   const entree = images && images.length ? [{ role: 'user', content: [{ type: 'text', value: texte }, ...images.slice(0, 3).map((b) => ({ type: 'image', value: b }))] }] : texte;
-  let sortie;
-  try { sortie = await session.prompt(entree, { responseConstraint: schema, ...(signal ? { signal } : {}) }); } catch (_) { return -1; }
-  const o = lireJson(sortie);
-  if (!o || typeof o.choix !== 'string') return -1;
-  return lib.indexOf(o.choix);              // EXACT : un modèle qui ignore la contrainte ne fait rien passer
+  const opts = { responseConstraint: schema, ...(signal ? { signal } : {}) };
+  let q = session, neuve = false;
+  if (typeof session.clone === 'function') { try { const c = await session.clone(signal ? { signal } : undefined); if (c && typeof c.prompt === 'function') { q = c; neuve = true; } } catch (_) {} }
+  try {
+    if (typeof q.measureInputUsage === 'function' && Number.isFinite(q.inputQuota)) {
+      let besoin = NaN; try { besoin = await q.measureInputUsage(entree, opts); } catch (_) { besoin = NaN; }
+      const reste = q.inputQuota - (Number(q.inputUsage) || 0);
+      if (Number.isFinite(besoin) && besoin > reste) return [];
+    }
+    let sortie;
+    try { sortie = await q.prompt(entree, opts); } catch (_) { return []; }
+    const o = lireJson(sortie); if (!o) return [];
+    const brut = multi ? (Array.isArray(o.choix) ? o.choix : []) : [o.choix];
+    const out = [];
+    for (const x of brut) { if (typeof x !== 'string') continue; const i = lib.indexOf(x); if (i >= 0 && !out.includes(i)) out.push(i); }   // EXACT, revérifié
+    return multi ? out.slice(0, n) : out.slice(0, 1);
+  } finally { if (neuve) { try { q.destroy && q.destroy(); } catch (_) {} } }
+}
+export async function choisirUn(session, question, options, { images = null, signal } = {}) {
+  const [i] = await choisirDansListe(session, question, options, { images, signal });
+  return i == null ? -1 : i;
 }
 export const consigne = (site) => 'Tu aides un vendeur à publier un article d’occasion sur ' + (NOMS_SITE[site] || 'un site de vente')
   + '. Tu choisis UNIQUEMENT parmi les valeurs proposées, mot pour mot. Si aucune ne convient avec certitude, réponds "' + AUCUNE + '".';
+// LE résumé de l'article (le seul : iaPublier.js l'emprunte) — titre, marque, modèle, couleur, matière, description, ce qu'il a dit.
 export function resumeArticle(article) {
   const a = article || {};
-  const parts = [['Titre', court(a.titre, 160)], ['Marque', court(a.marque, 60)], ['Modèle', court(a.modele, 80)], ['Description', court(a.description, 400)]]
+  const parts = [['Titre', court(a.titre, 160)], ['Marque', court(a.marque, 60)], ['Modèle', court(a.modele, 80)], ['Couleur', court(a.couleur, 60)], ['Matière', court(a.matiere, 60)],
+    ['Description', court(a.description, 300)], ['Ce que dit le vendeur', court(a.texte, 300)]]
     .filter(([, x]) => x).map(([k, x]) => k + ' : ' + x);
   return parts.length ? 'Article — ' + parts.join(' · ') + '.' : '';
 }
@@ -153,7 +181,8 @@ const fermer = (s) => { try { if (s && typeof s.destroy === 'function') s.destro
 // ── LA PROPOSITION DE CATÉGORIE ───────────────────────────────────────────────────────────────────────────────────
 // Rend { par: 'ia'|'regles', candidates: [choix] } — `choix` : la forme de src/publier/arbres.js `choixFeuille` (id, ids, noms, at).
 // `api` : l'API du modèle, SEULEMENT si elle est prête ici (sinon null ⇒ règles) ; `images` : [Blob], lues si `image`.
-export async function proposerCategorie({ site, arbre, at = '', article = {}, api = null, image = false, images = [], delaiMs = 40000 } = {}) {
+// `signal` : l'arrêt voulu par l'écran (une nouvelle saisie, l'écran fermé) — la descente s'arrête au cran suivant.
+export async function proposerCategorie({ site, arbre, at = '', article = {}, api = null, image = false, images = [], delaiMs = 40000, signal = null } = {}) {
   const vide = { par: '', candidates: [] };
   if (!arbre) return vide;
   const texte = [article.titre, article.marque, article.modele, article.description].filter(Boolean).join(' ');
@@ -164,11 +193,15 @@ export async function proposerCategorie({ site, arbre, at = '', article = {}, ap
     if (session) {
       const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const minuteur = ctl && delaiMs > 0 ? setTimeout(() => { try { ctl.abort(); } catch (_) {} }, delaiMs) : null;
+      const suivre = () => { try { ctl && ctl.abort(); } catch (_) {} };
+      if (signal) { if (signal.aborted) suivre(); else try { signal.addEventListener('abort', suivre, { once: true }); } catch (_) {} }
       try {
+        if (signal && signal.aborted) return vide;
         const id = await descendreArbre(session, arbre, site, resume || 'Article : voir la photo.', { images: avecImage ? images : null, signal: ctl ? ctl.signal : undefined });
         const c = id ? choixFeuille(arbre, id, at) : null;     // revérifié : une FEUILLE de CET arbre, sinon rien
         if (c) return { par: 'ia', candidates: [c] };
-      } finally { if (minuteur) clearTimeout(minuteur); fermer(session); }
+      } finally { if (minuteur) clearTimeout(minuteur); try { signal && signal.removeEventListener('abort', suivre); } catch (_) {} fermer(session); }
+      if (signal && signal.aborted) return vide;
     }
   }
   const r = proposerParRegles(arbre, texte).map((x) => choixFeuille(arbre, x.id, at)).filter(Boolean);
@@ -239,7 +272,7 @@ export function proposerAttributsRegles(champs, article = {}, dejaPoses = {}) {
   return out;
 }
 // Les attributs avec l'IA (pour ce que les règles n'ont pas trouvé) : une question CONTRAINTE par champ marque/taille/état.
-export async function proposerAttributsIA({ api, site, champs, article = {}, dejaPoses = {} } = {}) {
+export async function proposerAttributsIA({ api, site, champs, article = {}, dejaPoses = {}, signal = null } = {}) {
   const resume = resumeArticle(article);
   const aPoser = (Array.isArray(champs) ? champs : []).filter((c) => c && roleChamp(c) && !court(dejaPoses[c.cle], 80) && Array.isArray(c.valeurs) && c.valeurs.length && c.valeurs.length <= ENUM_MAX);
   if (!api || !resume || !aPoser.length) return {};
@@ -248,7 +281,8 @@ export async function proposerAttributsIA({ api, site, champs, article = {}, dej
   const out = {};
   try {
     for (const c of aPoser) {
-      const i = await choisirUn(session, resume + '\n« ' + court(c.nom, 60) + ' » de cet article ?', c.valeurs);
+      if (signal && signal.aborted) break;
+      const i = await choisirUn(session, resume + '\n« ' + court(c.nom, 60) + ' » de cet article ?', c.valeurs, { signal });
       if (i >= 0) out[c.cle] = c.valeurs[i];
     }
   } finally { fermer(session); }

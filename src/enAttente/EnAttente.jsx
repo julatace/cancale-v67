@@ -528,11 +528,17 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // règles (la couleur lue sur la photo, SES habitudes — src/enAttente/remplirFiche.js). Ce qu'il a déjà écrit n'est jamais remplacé.
   const lancerAnalyse = async () => {
     const id = ++refAn.current;
-    let mode = 'regles', mobile = true, ia = null, dit = '', tout = null;
-    try { const m = await import('../atelier/iaFiche.js'); mobile = m.appareilMobile(); if (!mobile && (await m.etatIA()) !== 'absente') mode = 'ia'; } catch (_) { mobile = true; }
+    let mode = 'regles', ia = null, dit = '', tout = null;
+    // (22 déc., revue) LA porte unique (src/publier/moteurIA.js) : Chrome PRÊT, sinon l'IA en ligne de SON abonnement (téléphone
+    // compris), sinon le modèle de Chrome à télécharger (SON « Continuer » est le geste), sinon les règles.
+    let mo = { moteur: 'regles', api: null, image: false, abonne: false };
+    try { const A = await import('../serie/analyse.js'); mo = await A.moteurAnalyse('na-' + id + '-' + (refPhotos.current.length || 0)); } catch (_) {}
+    if (mo.api) mode = 'ia';
+    // Sans IA ici et sans abonnement : « L'IA marche sur Chrome pour ordinateur. » dite UNE fois, clairement (puis sous « Pourquoi ? »).
+    try { const MI = await import('../publier/moteurIA.js'); const memo = M.load(CLE_SUGGESTION_CHROME, null);
+      if (MI.phraseSansIA({ moteur: mo.moteur, abonne: mo.abonne, memo }) === 'dire') { dit = tr('na.ia.absente'); M.save(CLE_SUGGESTION_CHROME, MI.noterPhraseDite(memo)); } } catch (_) {}
     if (id !== refAn.current) return;
-    // « L'IA de Chrome n'est pas là » se sait AVANT l'analyse : dit dès le départ, la carte ne grandit pas à la fin.
-    setAn({ ...AN0, etat: 'encours', mode, dit: '' });
+    setAn({ ...AN0, etat: 'encours', mode, dit, moteur: mo.moteur });
     const t0 = Date.now();
     try { await traiter(); } catch (_) {}
     const couv = refPhotos.current.find((p) => p.img);
@@ -544,11 +550,11 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     if (id !== refAn.current) return;
     if (mode === 'ia') {
       try { const m = await import('../atelier/iaFiche.js'); const blob = couv ? await (await fetch(couv.img)).blob() : null;
-        const r = await m.remplirFiche({ images: blob ? [blob] : [], exemples }); if (r && r.ok && r.image) ia = r.fiche; else dit = tr('na.ia.pasLu');
+        const r = await m.remplirFiche({ images: blob ? [blob] : [], exemples, api: mo.api, imageIci: mo.telecharger ? null : mo.image }); if (r && r.ok && r.image) ia = r.fiche; else dit = tr('na.ia.pasLu');
         // (22 déc., Julien : « c'est elle qui doit aussi faire toutes les catégories ») L'IA de Chrome CHOISIT ensuite dans les listes de
         // Vinted : la catégorie jusqu'à la feuille, la marque, la taille, l'état, la couleur, chaque attribut obligatoire (src/publier/iaPublier.js).
         if (ia && blob && id === refAn.current) { try { const L = await import('../publier/iaPublierLecture.js');
-          tout = await L.iaToutRemplirIci({ images: [blob], image: true, fiche: ia, saisi: { ...refV.current }, delaiMs: 45000,
+          tout = await L.iaToutRemplirIci({ images: [blob], image: true, api: mo.api, fiche: ia, saisi: { ...refV.current }, delaiMs: 45000,
             surEtape: (k, x) => { if (id === refAn.current) setAn((o) => ({ ...o, progres: k === 'cran' ? { k: 'categorie', c: x.join(' › ') } : k === 'categorie' ? { k: 'categorie', c: '…' } : k === 'marque' ? { k: 'marque' } : k === 'attributs' || k === 'attribut' ? { k: 'attributs' } : o.progres })); } }); } catch (_) { tout = null; } }
       } catch (_) { dit = tr('na.ia.pasLu'); }
     }   // (22 déc.) sans IA : « L’IA marche sur Chrome pour ordinateur » est sous « Pourquoi ? » (src/enAttente/FicheGuidee.jsx Analyse)
@@ -561,7 +567,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     if (tout) { const { fusionnerIA } = await import('../publier/iaPublier.js'); const f = fusionnerIA(props, tout, refV.current, titreRegle); props = f.props; choixVinted = Object.keys(f.choixVinted).length ? f.choixVinted : null; }
     // (22 déc., annonce-complete) L'ANNONCE COMPLÈTE : chaque valeur DANS le catalogue de Vinted (sinon retirée), le titre au format
     // Vinted, la description courte et fidèle (l'IA du navigateur la réécrit, gardée seulement si rien n'y est inventé) ; SA saisie d'abord.
-    try { const L = await import('../publier/annonceLecture.js'); const ann = await L.annonceComplete({ M, props, saisi: { ...refV.current }, feuilles, ia: !!ia });
+    try { const L = await import('../publier/annonceLecture.js'); const ann = await L.annonceComplete({ M, props, saisi: { ...refV.current }, feuilles, ia: !!ia, moteur: mo });
       const garde = {}; for (const k of Object.keys(props)) if (!['marque', 'etat', 'couleur', 'couleur2', 'matiere', 'categorie', 'taille', 'titre', 'description', 'defauts', 'details', 'motsCles', 'marqueAConfirmer'].includes(k)) garde[k] = props[k];
       props = { ...garde, ...ann }; setMarqueAC(ann.marqueAConfirmer ? ann.marqueAConfirmer.valeur : ''); } catch (_) {}
     if (id !== refAn.current) return;

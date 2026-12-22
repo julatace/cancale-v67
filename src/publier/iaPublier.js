@@ -16,9 +16,9 @@
 // Module PUR : l'API du modèle est passée (`api`), l'arbre, les marques et les champs aussi — scripts/audit-ia-publier.cjs l'EXÉCUTE
 // avec un faux modèle.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════
-import { descendreArbre as descendreCommune } from './categoriePropose.js';
+import { descendreArbre as descendreCommune, choisirDansListe, resumeArticle as resumeCommun, AUCUNE as AUCUNE_COMMUNE } from './categoriePropose.js';
 
-export const AUCUNE = 'aucune';
+export const AUCUNE = AUCUNE_COMMUNE;
 export const ENUM_MAX = 200;          // au-delà, la liste ne tient pas dans la fenêtre du modèle : la question n'est pas posée
 export const PROF_MAX = 12;
 export const MARQUES_CHOIX = 12;
@@ -28,47 +28,13 @@ const court = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().s
 const CONSIGNE = 'Tu aides un vendeur à publier un article d’occasion sur Vinted. Tu choisis UNIQUEMENT parmi les valeurs proposées, '
   + 'mot pour mot. Si aucune ne convient avec certitude, réponds "' + AUCUNE + '".';
 
-// Des libellés UNIQUES pour l'enum (deux frères au même nom : « Nom (2) »), et le chemin inverse libellé → index.
-function libellesUniques(l) {
-  const vus = new Map(); const out = [];
-  for (const t of l) { const b = court(t, 80) || '?'; const k = norm(b); const n = (vus.get(k) || 0) + 1; vus.set(k, n); out.push(n > 1 ? `${b} (${n})` : b); }
-  return out;
-}
-function lireJson(s) {
-  const t = String(s == null ? '' : s); const a = t.indexOf('{'), b = t.lastIndexOf('}');
-  if (a < 0 || b <= a) return null; try { const o = JSON.parse(t.slice(a, b + 1)); return o && typeof o === 'object' ? o : null; } catch (_) { return null; }
-}
-
-// UNE question à choix CONTRAINT. Rend les index choisis ([] = aucune / hors liste / panne). Jamais un index hors liste.
-export async function choisirDans(session, question, options, { multi = false, max = 1, signal, images = null } = {}) {
-  const lib = libellesUniques(options || []);
-  if (!session || typeof session.prompt !== 'function' || !lib.length || lib.length > ENUM_MAX) return [];
-  const valeurs = [...lib, AUCUNE];
-  const schema = multi
-    ? { type: 'object', properties: { choix: { type: 'array', items: { type: 'string', enum: valeurs }, maxItems: Math.max(1, Math.min(max, 10)) } }, required: ['choix'] }
-    : { type: 'object', properties: { choix: { type: 'string', enum: valeurs } }, required: ['choix'] };
-  const texte = question + '\nValeurs possibles : ' + valeurs.map((x) => '"' + x + '"').join(', ') + '.';
-  const entree = images && images.length ? [{ role: 'user', content: [{ type: 'text', value: texte }, ...images.slice(0, 3).map((b) => ({ type: 'image', value: b }))] }] : texte;
-  let sortie;
-  try { sortie = await session.prompt(entree, { responseConstraint: schema, ...(signal ? { signal } : {}) }); } catch (_) { return []; }
-  const o = lireJson(sortie); if (!o) return [];
-  const brut = multi ? (Array.isArray(o.choix) ? o.choix : []) : [o.choix];
-  const out = [];
-  for (const x of brut) {
-    if (typeof x !== 'string') continue;
-    const i = lib.indexOf(x);                 // EXACT : la contrainte a pu être ignorée par un modèle ancien ⇒ revérifiée ici
-    if (i >= 0 && !out.includes(i)) out.push(i);
-  }
-  return multi ? out.slice(0, Math.max(1, Math.min(max, 10))) : out.slice(0, 1);
-}
-
-// L'article décrit pour chaque question (ce qui est déjà su : SES champs d'abord, puis ce que l'IA a lu).
-export function resumeArticle(fiche, saisi) {
+// (22 déc., revue) UNE seule question contrainte (`choisirDansListe`) et UN seul résumé (`resumeArticle`) dans VRM : ceux de
+// src/publier/categoriePropose.js. Ici seulement la forme de l'article tirée de la fiche.
+// L'article décrit pour chaque question (SES champs d'abord, puis ce que l'IA a lu), par le résumé commun.
+function articleDeFiche(fiche, saisi) {
   const s = saisi || {}; const f = fiche || {};
-  const v = (k) => court(s[k], 80) || court(f[k] && typeof f[k] === 'object' ? f[k].valeur : f[k], 80);
-  const parts = [['Marque', v('marque')], ['Modèle', v('modele')], ['Couleur', v('couleur')], ['Matière', v('matiere')], ['Description', court(v('description'), 300)], ['Ce que dit le vendeur', court(s.texte, 300)]]
-    .filter(([, x]) => x).map(([k, x]) => k + ' : ' + x);
-  return parts.length ? 'Article — ' + parts.join(' · ') + '.' : 'Article : voir la photo.';
+  const v = (k) => court(s[k], 300) || court(f[k] && typeof f[k] === 'object' ? f[k].valeur : f[k], 300);
+  return { marque: v('marque'), modele: v('modele'), couleur: v('couleur'), matiere: v('matiere'), description: v('description'), texte: s.texte };
 }
 
 // LA CATÉGORIE : cran par cran jusqu'à une FEUILLE. Rend { id, ids, noms } ou null. (22 déc., annonce-complete) UNE seule descente
@@ -88,7 +54,7 @@ export async function choisirMarque(session, marques, lu, resume, { signal } = {
   const cand = (exactes.length > 1 ? exactes : l.filter((x) => norm(x.t).includes(c) || c.includes(norm(x.t)) && norm(x.t).length >= 3))
     .sort((a, b) => a.t.length - b.t.length).slice(0, MARQUES_CHOIX);
   if (!cand.length) return null;
-  const [i] = await choisirDans(session, resume + '\nQuelle marque de la liste de Vinted ?', cand.map((x) => x.t), { signal });
+  const [i] = await choisirDansListe(session, resume + '\nQuelle marque de la liste de Vinted ?', cand.map((x) => x.t), { signal });
   return i == null ? null : { id: cand[i].id, t: cand[i].t };
 }
 
@@ -96,7 +62,9 @@ export async function choisirMarque(session, marques, lu, resume, { signal } = {
 // `champs` : [{ code, nom, requis, multi, max, options: [{ id, t }] }] (src/publier/catalogueVinted.js). `saisi` : SES champs.
 // Rend { taille, etat, couleur, matiere: { id, t } | absent, autres: { code: [ids] } }.
 const CLE_FICHE = { size: 'taille', status: 'etat', condition: 'etat', color: 'couleur', material: 'matiere' };
-export async function choisirAttributs(session, champs, saisi, resume, { signal, couleurs = null, surChamp = null } = {}) {
+// `images` : jointes aux seules questions où la photo sert (couleur, état, matière).
+const VISUELS = new Set(['color', 'status', 'condition', 'material']);
+export async function choisirAttributs(session, champs, saisi, resume, { signal, couleurs = null, surChamp = null, images = null } = {}) {
   const out = { autres: {} };
   const s = saisi || {};
   const l = Array.isArray(champs) ? champs : [];
@@ -112,7 +80,7 @@ export async function choisirAttributs(session, champs, saisi, resume, { signal,
     if (!cle && s.attributs && Array.isArray(s.attributs[c.code]) && s.attributs[c.code].length) continue;
     const q = resume + '\n' + (c.nom ? '« ' + court(c.nom, 60) + ' »' : c.code) + ' de cet article sur Vinted ?';
     const multi = !cle && !!c.multi;
-    const idx = await choisirDans(session, q, c.options.map((o) => o.t), { multi, max: c.max || 1, signal });
+    const idx = await choisirDansListe(session, q, c.options.map((o) => o.t), { multi, max: c.max || 1, signal, images: VISUELS.has(c.code) ? images : null });
     if (!idx.length) continue;
     if (cle) out[cle] = { id: Number(c.options[idx[0]].id), t: c.options[idx[0]].t };
     else out.autres[c.code] = idx.map((i) => Number(c.options[i].id));
@@ -139,7 +107,7 @@ export async function iaToutRemplir({ api, images = [], image = false, fiche = n
     const avecImage = !!(image && images && images.length);
     try { session = await api.create({ initialPrompts: [{ role: 'system', content: CONSIGNE }], ...(avecImage ? { expectedInputs: [{ type: 'text' }, { type: 'image' }] } : {}) }); } catch (_) { session = null; }
     if (!session) return { ...vide, raison: 'absente' };
-    const resume = resumeArticle(fiche, saisi);
+    const resume = resumeCommun(articleDeFiche(fiche, saisi)) || 'Article : voir la photo.';
     const out = { ...vide };
     // 1. La catégorie (sauf s'il l'a choisie) — c'est elle qui dit quels attributs Vinted demande.
     let catId = court(saisi && saisi.catalogId, 12);
@@ -159,7 +127,7 @@ export async function iaToutRemplir({ api, images = [], image = false, fiche = n
       let ch = null; try { ch = await champsDe(catId); } catch (_) { ch = null; }
       const champs = ch && Array.isArray(ch.champs) ? ch.champs : null;
       etape('attributs');
-      out.attributs = await choisirAttributs(session, champs, saisi, resume, { signal, couleurs, surChamp: (k) => etape('attribut', k) });
+      out.attributs = await choisirAttributs(session, champs, saisi, resume, { signal, couleurs, surChamp: (k) => etape('attribut', k), images: avecImage ? images : null });
       if (!champs) out.raison = 'champs-pas-lus';
     }
     out.fini = !(signal && signal.aborted);
@@ -180,7 +148,10 @@ export function fusionnerIA(props, tout, saisi = {}, titreDe = null) {
   const choixVinted = {};
   if (tout && tout.categorie && libre('categorie') && !court(s.catalogId, 12)) p.categorie = { valeur: tout.categorie.noms.join(' > '), sur: false, par: 'ia', catalogId: tout.categorie.id };
   if (tout && libre('marque')) {
-    if (tout.marque) { p.marque = { valeur: tout.marque.t, sur: false, par: 'ia' }; choixVinted.brand_id = tout.marque.id; choixVinted.brand = tout.marque.t; }
+    // (22 déc., revue) La marque de la liste EXACTEMENT égale à celle lue LISIBLEMENT sur la photo (iaFiche, `sur: true`) : deux
+    // lectures concordantes ⇒ sûre, un toucher de moins. Sinon « à vérifier ».
+    if (tout.marque) { const lue = props && props.marque && props.marque.sur === true ? norm(props.marque.valeur) : '';
+      p.marque = { valeur: tout.marque.t, sur: !!lue && lue === norm(tout.marque.t), par: 'ia' }; choixVinted.brand_id = tout.marque.id; choixVinted.brand = tout.marque.t; }
   }
   const a = (tout && tout.attributs) || {};
   for (const k of ['taille', 'etat', 'couleur', 'matiere']) if (a[k] && libre(k)) p[k] = { valeur: a[k].t, sur: false, par: 'ia' };

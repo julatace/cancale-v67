@@ -1,8 +1,8 @@
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 // « PROPOSÉ » — LA CATÉGORIE COMPLÈTE (ET MARQUE, TAILLE, ÉTAT) À VALIDER D'UN TOUCHER (22 déc., ia-categories).
 // La règle : src/publier/categoriePropose.js. Ici, l'écran :
-//   · les règles d'abord (instantané), puis, si le modèle du navigateur est PRÊT ici (Chrome d'ordinateur, jamais sur un
-//     téléphone), sa proposition remplace celle des règles ; jamais de téléchargement lancé sans lui ;
+//   · les règles d'abord (instantané), puis, si la porte unique (src/publier/moteurIA.js) donne un moteur (Chrome PRÊT, ou
+//     l'IA en ligne de SON abonnement, téléphone compris), sa proposition remplace celle des règles ; jamais de téléchargement lancé sans lui ;
 //   · une rangée par candidate (au plus 3) : le toucher la CHOISIT (SON geste) ; rien n'est posé en silence ;
 //   · « Pourquoi ? » dit d'où vient la proposition (le seul endroit où « IA de Chrome » s'écrit).
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -12,15 +12,11 @@ import { Glyphe } from '../natif/icones.jsx';
 import { proposerParRegles, proposerCategorie, proposerAttributsRegles, proposerAttributsIA } from './categoriePropose.js';
 import { choixFeuille } from './arbres.js';
 
-// Le modèle du navigateur, seulement s'il est PRÊT ici (sinon null : les règles). Jamais sur un téléphone.
-async function modelePret() {
-  try {
-    const f = await import('../atelier/iaFiche.js');
-    if (!f.iaProposable()) return null;
-    if ((await f.etatIA()) !== 'disponible') return null;
-    const n = await import('../iaNavigateur.js');
-    return { api: n.apiModele(), image: await n.imageDisponible() };
-  } catch (_) { return null; }
+// (22 déc., revue) LA porte unique (src/publier/moteurIA.js) : Chrome PRÊT, ou l'IA en ligne de SON abonnement (téléphone
+// compris) ; sinon null : les règles. Jamais de téléchargement lancé sans lui.
+async function modelePret(article) {
+  try { const { moteurIA } = await import('./moteurIA.js'); const m = await moteurIA({ article: cleArticle(article).slice(0, 100) }); return m.api && !m.telecharger ? { api: m.api, image: m.image } : null; }
+  catch (_) { return null; }
 }
 async function blobDe(url) { try { const r = await fetch(url); return r.ok ? await r.blob() : null; } catch (_) { return null; } }
 
@@ -38,16 +34,19 @@ export function usePropositionCategorie({ site, arbre, at = '', article, actif =
   React.useEffect(() => {
     if (!actif || !arbre || !cle.replace(/\|/g, '').trim()) return undefined;
     let vivant = true;
+    // (22 déc., revue) Chaque nouvelle saisie, et l'écran fermé, ARRÊTENT la descente d'avant (une à la fois, par site).
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     // Il tape encore : on attend qu'il s'arrête (1,2 s) avant de déranger le modèle.
     const t = setTimeout(async () => {
-      const m = await modelePret();
+      const m = await modelePret(article);
       if (!vivant || !m || !m.api) return;
       setIa({ cle, c: null, travail: true });
       const images = m.image && article && article.photo ? [await blobDe(article.photo)].filter(Boolean) : [];
-      const r = await proposerCategorie({ site, arbre, at, article, api: m.api, image: m.image, images });
+      if (!vivant) return;
+      const r = await proposerCategorie({ site, arbre, at, article, api: m.api, image: m.image, images, signal: ctl ? ctl.signal : null });
       if (vivant) setIa({ cle, c: r.par === 'ia' ? r.candidates[0] : null, travail: false });
     }, 1200);
-    return () => { vivant = false; clearTimeout(t); };
+    return () => { vivant = false; clearTimeout(t); try { ctl && ctl.abort(); } catch (_) {} };
   }, [actif, arbre, site, cle]);   // eslint-disable-line react-hooks/exhaustive-deps
   const iaIci = ia.cle === cle ? ia : { c: null, travail: false };
   if (iaIci.c) return { par: 'ia', candidates: [iaIci.c], travail: false };
@@ -92,13 +91,14 @@ export function useAttributsProposes({ site, champs, article, poses, actif = tru
   React.useEffect(() => {
     if (!actif || !Array.isArray(champs) || !champs.length) return undefined;
     let vivant = true;
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     (async () => {
-      const m = await modelePret();
+      const m = await modelePret(article);
       if (!vivant || !m || !m.api) return;
-      const v = await proposerAttributsIA({ api: m.api, site, champs, article: article || {}, dejaPoses: { ...(poses || {}), ...regles } });
+      const v = await proposerAttributsIA({ api: m.api, site, champs, article: article || {}, dejaPoses: { ...(poses || {}), ...regles }, signal: ctl ? ctl.signal : null });
       if (vivant) setIa({ cle, v });
     })();
-    return () => { vivant = false; };
+    return () => { vivant = false; try { ctl && ctl.abort(); } catch (_) {} };
   }, [actif, cle]);   // eslint-disable-line react-hooks/exhaustive-deps
   const iaV = ia.cle === cle ? ia.v : {};
   const out = {}; const par = {};

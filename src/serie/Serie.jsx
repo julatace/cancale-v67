@@ -19,7 +19,7 @@ import { tr } from '../i18n/index.js';
 import { articlesDepuisPhotos, basculerLien, lierAPrecedente, etatArticle, compter, lotPublication } from './serie.js';
 import { traiterPhoto, vignette, lireFichier } from './traitement.js';
 import { FondPropre, lireReglageSerie } from './FondPropre.jsx';
-import { analyserArticle, modeAnalyse } from './analyse.js';
+import { analyserArticle, moteurAnalyse } from './analyse.js';
 import { ChampsDetails, ChampsPrix, Proposition } from '../enAttente/FicheGuidee.jsx';
 import { filigraneIci } from '../abonnement/filigraneOffre.js';
 import { mouvementReduit } from '../natif/outils.js';
@@ -60,6 +60,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   const [ici, setIci] = React.useState(-1);                // l'article relu
   const [lecture, setLecture] = React.useState(0);         // photos en lecture (fichiers choisis)
   const [prog, setProg] = React.useState(null);            // { fait, total }
+  const [ditIA, setDitIA] = React.useState('');             // (22 déc.) « L'IA marche sur Chrome pour ordinateur. », une fois
   const [dit, setDit] = React.useState('');
   const [envoi, setEnvoi] = React.useState(false);
   const [comptes, setComptes] = React.useState(undefined);
@@ -148,7 +149,11 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     const arts = groupes.map((g, i) => ({ cle: 'a' + i, photos: g.photos, phase: 'attente', champs: {}, marques: {}, mode: '', edite: {} }));
     setArticles(arts); refArts.current = arts; setVue('grille'); setDit('');
     const total = photos.length; let fait = 0; setProg({ fait, total });
-    const mode = await modeAnalyse();
+    // (22 déc., revue) LA porte unique : Chrome PRÊT, sinon l'IA en ligne de SON abonnement (téléphone compris), sinon les règles.
+    const mo = await moteurAnalyse('serie-' + Date.now());
+    const mode = mo.api ? 'ia' : 'regles';
+    try { const MI = await import('../publier/moteurIA.js'); const memo = M.load ? M.load(CLE_SUGGESTION_CHROME, null) : null;
+      if (MI.phraseSansIA({ moteur: mo.moteur, abonne: mo.abonne, memo }) === 'dire') { setDitIA(tr('na.ia.absente')); if (M.save) M.save(CLE_SUGGESTION_CHROME, MI.noterPhraseDite(memo)); } } catch (_) {}
     if (mode === 'ia') { try { if (M.save && M.load) M.save(CLE_SUGGESTION_CHROME, noterIA(M.load(CLE_SUGGESTION_CHROME, null))); } catch (_) {} }
     // (22 déc., annonce-complete) Sans IA : les règles remplissent ; « L’IA marche sur Chrome pour ordinateur » est sous « Pourquoi ? » de l'article.
     let fiches = []; try { fiches = Object.values((M.load && M.load('vrm_fiches_neuves', {})) || {}); } catch (_) { fiches = []; }
@@ -317,6 +322,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         {comptes && comptes.length > 1 ? <div className="se-comptes" role="radiogroup" aria-label={tr('se.compteVinted')}>
           {comptes.map((x) => <button key={x.uid} type="button" role="radio" aria-checked={compte === x.uid} className={'se-compte-choix' + (compte === x.uid ? ' is-choisi' : '')} onClick={() => setCompte(x.uid)} data-se-compte-choix={x.uid}>{x.login || x.uid}</button>)}
         </div> : null}
+        {ditIA ? <p className="se-note" role="status" data-se-sans-ia="">{ditIA}</p> : null}
         {prog && prog.fini ? <SuggestionChrome M={M} attrs={{ 'data-se-sc': '' }}/> : null}
         <ol className="se-grille" data-se-grille={String(articles.length)}>
           {articles.map((x, i) => {

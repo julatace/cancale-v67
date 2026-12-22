@@ -109,13 +109,18 @@ export async function demanderJSONImage(session, texte, images, schema) {
   return o ? { ok: true, objet: o } : { ok: false, raison: 'forme' };
 }
 
-// ── (22 déc., lot ia-en-ligne) QUEL MOTEUR ? ─────────────────────────────────────────────────────────────────────────
+// ── (22 déc., lot ia-en-ligne ; revu le 22 déc., annonce-complete) QUEL MOTEUR ? — LA SEULE PORTE ─────────────────────
 // Julien : l'IA de Chrome reste GRATUITE et illimitée ; l'IA en ligne (src/iaEnLigne.js) est un complément des offres
-// payées. L'ordre : l'IA de Chrome si elle est prête ou téléchargeable ICI ; sinon l'IA en ligne si elle est active
-// (abonné payé, branchée, `enLigneActive`) ; sinon les règles. `etatChrome` : la sortie d'`etatModele` (ou d'etatIA) ;
-// `enLigne` : un booléen. Pur : aucun réseau (l'appel vit dans src/iaEnLigne.js).
+// payées, AUSSI sur téléphone (aucune exclusion d'appareil avant ce choix). L'ordre :
+//   · Chrome seulement s'il est PRÊT ('disponible') ;
+//   · sinon l'IA en ligne si elle est active (abonné payé, branchée, `enLigneActive`) — Chrome téléchargeable, en
+//     téléchargement ou en panne compris ;
+//   · sinon 'telecharger' si Chrome peut télécharger son modèle (proposé, sur SON toucher ; les règles en attendant) ;
+//   · sinon les règles.
+// `etatChrome` : la sortie d'`etatModele` ; `enLigne` : un booléen. Pur : aucun réseau (src/publier/moteurIA.js l'appelle).
 export function choisirMoteur({ etatChrome = 'absente', enLigne = false } = {}) {
-  if (etatChrome === 'disponible' || etatChrome === 'telechargeable' || etatChrome === 'telechargement') return 'chrome';
+  if (etatChrome === 'disponible') return 'chrome';
   if (enLigne === true) return 'en-ligne';
+  if (etatChrome === 'telechargeable' || etatChrome === 'telechargement') return 'telecharger';
   return 'regles';
 }

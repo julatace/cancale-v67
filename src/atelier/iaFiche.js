@@ -31,12 +31,21 @@ export function appareilMobile(n = (typeof navigator !== 'undefined' ? navigator
     return false;
   } catch (_) { return true; }
 }
-// Chrome d'ordinateur avec l'API ⇒ proposable (le modèle peut encore manquer : `etatIA`).
-export function iaProposable({ w, n } = {}) { return !appareilMobile(n) && !!apiModele(w); }
+// (22 déc., annonce-complete, revue) L'appareil n'exclut plus RIEN : la seule porte est `choisirMoteur`
+// (src/publier/moteurIA.js) — un abonné payé a l'IA en ligne sur téléphone. `appareilMobile` reste pour les textes.
+// `iaProposable` : l'API de Chrome existe ici (sans préjuger de l'IA en ligne, que `etatIA` lit).
+export function iaProposable({ w } = {}) { return !!apiModele(w); }
 
-export async function etatIA({ w, n, langue = 'fr' } = {}) {
-  if (!iaProposable({ w, n })) return 'absente';
-  return etatModele({ langue, w });
+// L'état, PAR LA PORTE UNIQUE : 'disponible' (Chrome prêt ou IA en ligne active), 'telechargeable' / 'telechargement'
+// (Chrome à télécharger, pas d'IA en ligne), 'absente'.
+export async function etatIA({ w, langue = 'fr', fetcher } = {}) {
+  try {
+    const { moteurIA } = await import('../publier/moteurIA.js');
+    const m = await moteurIA({ w, langue, fetcher });
+    if (m.moteur === 'chrome' || m.moteur === 'en-ligne') return 'disponible';
+    if (m.moteur === 'telecharger') return m.etatChrome;
+    return 'absente';
+  } catch (_) { return 'absente'; }
 }
 
 // L'entrée image existe-t-elle ? true · false (« pas su » = false : jamais promis).
@@ -88,16 +97,17 @@ export function validerFiche(o) {
 
 // Rend { ok: true, fiche, image: bool } ou { ok: false, raison }.
 // `texte` : ce qu'il a écrit ou dicté ; `images` : [Blob] (lues seulement si l'entrée image existe ici).
-export async function remplirFiche({ texte = '', images = [], surProgres = null, w, exemples = [] } = {}) {
+// `api`, `imageIci` : ceux du moteur choisi (src/publier/moteurIA.js) ; sans eux, l'IA de Chrome d'ici.
+export async function remplirFiche({ texte = '', images = [], surProgres = null, w, exemples = [], api: apiDonnee = null, imageIci = null } = {}) {
   const CONSIGNE = consigneAvec(exemples);
-  const image = images.length ? await lectureImage({ w }) : false;
-  const api = apiModele(w); if (!api) return { ok: false, raison: 'absente' };
+  const image = images.length ? (imageIci == null ? await lectureImage({ w }) : !!imageIci) : false;
+  const api = apiDonnee || apiModele(w); if (!api) return { ok: false, raison: 'absente' };
   let session = null;
   try {
     if (image) {
       try { session = await api.create({ initialPrompts: [{ role: 'system', content: CONSIGNE }], expectedInputs: [{ type: 'text' }, { type: 'image' }] }); } catch (_) { session = null; }
     }
-    if (!session) session = await ouvrirSession({ systeme: CONSIGNE, surProgres, w });
+    if (!session) session = apiDonnee ? await apiDonnee.create({ initialPrompts: [{ role: 'system', content: CONSIGNE }] }).catch(() => null) : await ouvrirSession({ systeme: CONSIGNE, surProgres, w });
     if (!session) return { ok: false, raison: 'absente' };
     let r;
     if (image && session.prompt) {

@@ -169,7 +169,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
   dit(reduit && e.analyse && e.analyse.etat === 'fini' ? e.robot === 'reconnu' && e.robotTete : e.robot === 'analyse' && e.robotTete && (!ia ? /je remplis ce que je sais/i.test(e.bulle) : /je regarde la photo/i.test(e.bulle)), `${nom} M3. le robot (celui de l'extension) dit ${!ia ? '« Je remplis ce que je sais » (iPhone : jamais l\'IA)' : '« Je regarde la photo… »'}`, { r: e.robot, b: e.bulle });
   dit(e.badge && (e.badge.k === 'nom' || (!ia ? !/IA/.test(e.badge.t) : /IA/.test(e.badge.t))), `${nom} M3. le badge dit l'analyse en cours${!ia ? ' (sans « IA »)' : ' (« Analyse IA en cours… »)'} puis le modèle`, e.badge);
   dit(filig1 !== 'auto' || e.tampon, `${nom} M3. avec Tout VRM : le filigrane VRM se pose sur la photo d'abord`, { f: filig1, t: e.tampon });
-  if (!reduit) { let et = null; for (let i = 0; i < 30 && !et; i++) { await page.waitForTimeout(100); et = await page.evaluate(() => { const x = document.querySelector('[data-na-etiquette]'); return x ? x.getAttribute('data-na-etiquette') : null; }); }
+  if (!reduit) { let et = null; for (let i = 0; i < 100 && !et; i++) { await page.waitForTimeout(100); et = await page.evaluate(() => { const x = document.querySelector('[data-na-etiquette]'); return x ? x.getAttribute('data-na-etiquette') : null; }); }
     dit(!!et, `${nom} M3. chaque trouvaille se pose sur la photo puis file vers sa ligne`, et); }
   if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `2-analyse-milieu-${nom}.png`) });
   await page.waitForSelector('[data-na-analyse="fini"]', { timeout: 15000 }).catch(() => {});

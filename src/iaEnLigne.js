@@ -20,6 +20,9 @@
 // ════════════════════════════════════════════════════════════════════════════
 
 export const ROUTE_EN_LIGNE = '/api/ai?mode=en-ligne';
+// (22 déc., annonce-complete, revue) La mise en forme et les filtres sont ceux de l'annonce Vinted (src/publier/annonceVinted.js) :
+// la voie en ligne ne fournit que des champs BRUTS ; le titre, la description et les mots-clés sortent de LÀ.
+import { titreVinted, problemesDescription, problemesMotsCles, MOTS_CLES_MIN as MIN_AV, MOTS_CLES_MAX as MAX_AV } from './publier/annonceVinted.js';
 const court = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
 const norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
@@ -161,13 +164,21 @@ export function validerAnnonce(o, catalogue = {}, { nPhotos = 0 } = {}) {
     if (!Number.isInteger(p) || p < 0 || p >= nPhotos || retouches.some((x) => x.photo === p)) continue;
     retouches.push({ photo: p, luminosite: borne(r.luminosite), contraste: borne(r.contraste), saturation: borne(r.saturation), rotation: [0, 90, 180, 270].includes(r.rotation) ? r.rotation : 0 });
   }
+  // Les champs des listes d'abord ; puis le titre FAIT par titreVinted (jamais le titre libre du modèle), la description gardée
+  // seulement si problemesDescription n'y trouve rien (rien d'inventé, aucun « # », aucun prix), les mots-clés en minuscules,
+  // SANS « # » (choix documenté : la recherche de Vinted lit le texte, « # » coupe les expressions), filtrés par problemesMotsCles.
+  const champs = { categorie: dansListe(o.categorie, c.categories), marque, taille: dansListe(o.taille, c.tailles), etat: dansListe(o.etat, c.etats),
+    couleurs: (Array.isArray(o.couleurs) ? o.couleurs : []).map((x) => dansListe(x, c.couleurs)).filter(Boolean).slice(0, 2), matiere: dansListe(o.matiere, c.matieres) };
+  const fiche = { marque: champs.marque, categorie: champs.categorie, taille: champs.taille, etat: champs.etat, couleur: champs.couleurs[0] || '', couleur2: champs.couleurs[1] || '', matiere: champs.matiere };
+  const ctxAv = { marques: Array.isArray(c.marques) ? Object.fromEntries(c.marques.map((m, i) => [i + 1, m])) : null };
+  const desc = sur(description) && !problemesDescription(description, fiche, ctxAv).length ? description : '';
+  const brutsMots = [...mots(o.motsCles, false), ...mots(o.hashtags, false)].map((m) => m.toLowerCase());
+  const garde = []; for (const m of brutsMots) { if (garde.includes(m) || garde.length >= MAX_AV) continue; if (!problemesMotsCles([...garde, m], { fiche, marqueSure: !!marque, ctx: ctxAv }).length) garde.push(m); }
+  const motsCles = garde.length >= MIN_AV ? garde : [];
   return {
-    titre: sur(titre) && sansAutreMarque(titre.replace(new RegExp(marque.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig'), '')) ? titre : '',
-    description: sur(description) ? description : '',
-    hashtags: mots(o.hashtags, true), motsCles: mots(o.motsCles, false),
-    categorie: dansListe(o.categorie, c.categories), marque, taille: dansListe(o.taille, c.tailles), etat: dansListe(o.etat, c.etats),
-    couleurs: (Array.isArray(o.couleurs) ? o.couleurs : []).map((x) => dansListe(x, c.couleurs)).filter(Boolean).slice(0, 2),
-    matiere: dansListe(o.matiere, c.matieres), retouches,
+    titre: titreVinted(fiche), description: desc,
+    hashtags: motsCles, motsCles,
+    ...champs, retouches,
   };
 }
 // Une retouche ⇒ le filtre CSS / canvas (`ctx.filter`) qui l'applique ; l'original reste toujours gardé par l'appelant.
