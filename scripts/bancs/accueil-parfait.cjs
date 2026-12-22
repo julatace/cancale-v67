@@ -95,12 +95,13 @@ const ecouter = async (s) => { await new Promise((r) => s.listen(0, '127.0.0.1',
     });
     // (21 déc.) Les cartes des offres : Gratuit, Extension et Tout VRM (`pro`), chacune AU prix de la source, écrit sur la carte.
     const carte = (cle, P) => { const c = m.offres.find(([k]) => k === cle); return !!c && c[1] === P.virgule && new RegExp(`${P.motif}\\s?€`).test(c[2]); };
-    m.solo = carte('extension', PX.EXTENSION) && new RegExp(`${PX.EXTENSION.motif}\\s?€`).test(m.texte) && m.offres.length === 3;
+    // (22 déc., pack-ia) + Illimité (`illimite`), au prix de la source : quatre cartes, aucune à « 0 » sauf Gratuit.
+    m.solo = carte('extension', PX.EXTENSION) && new RegExp(`${PX.EXTENSION.motif}\\s?€`).test(m.texte) && m.offres.length === 4 && carte('illimite', PX.ILLIMITE);
     m.pro = carte('pro', PX.PRO) && new RegExp(`${PX.PRO.motif}\\s?€`).test(m.texte);
     assert.deepEqual(m.verts, [], 'du vert peint sur l’accueil (5 déc. : ardoise, vert = hausse seule)');
     assert.deepEqual(m.orphelines, [], 'ponctuation seule en début de ligne : ' + JSON.stringify(m.orphelines));
     assert.ok(m.deborde <= 0, `la page déborde de ${m.deborde} px`);
-    assert.ok(m.solo && m.pro, `les prix exacts (${PX.EXTENSION.virgule} € et ${PX.PRO.virgule} €, api/_lib/plan-offres.js) — cartes lues : ${JSON.stringify(m.offres.map(([k, p]) => [k, p]))}`);
+    assert.ok(m.solo && m.pro, `les prix exacts (${PX.EXTENSION.virgule} €, ${PX.PRO.virgule} € et ${PX.ILLIMITE.virgule} €, api/_lib/plan-offres.js) — cartes lues : ${JSON.stringify(m.offres.map(([k, p]) => [k, p]))}`);
     assert.deepEqual(erreurs, []);
     await ctx.close();
   });
