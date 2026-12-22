@@ -85,6 +85,7 @@ comptabilité. Il n'est **pas développeur** et pilote tout par des sessions Cla
    n'a ni l'un ni l'autre se tait et dit pourquoi — jamais un repli sur sa clé.
    ⚠️ **28 nov. (« je ne veux pas avoir à mettre de clé, ni pour moi ni pour les utilisateurs ») : AUCUNE clé IA** —
    l'IA du navigateur (`src/iaNavigateur.js`), sinon les règles ; ni clé ni IA serveur (`audit-ia-sans-cle`).
+   ⚠️ **22 déc. (décision finale) : UNE exception, l'IA EN LIGNE de Tout VRM / Illimité PAYÉS**, clé de VRM dans `IA_EN_LIGNE_CLE` (Vercel), gardes serveur (`audit-ia-en-ligne`).
 10. **« L'outil doit être pratique, pas chiant »** (19 nov.) : pas de carte de reproche récurrente, pas de
     confirmation sans risque, pas d'étape à la main que l'extension sait faire, ce qui est certain se remplit seul,
     1 à 2 touchers par geste courant.
@@ -123,7 +124,7 @@ Chaque refus a une raison technique ou une décision de Julien. Détail complet 
 | **Ventes masquées** | ⚠️ 29 oct. : **on ne peut plus masquer une vente** (« on ne doit plus pouvoir les masquer ») ; `vinted_sales_hidden` n'est plus lu nulle part. Les ACHATS masqués restent. |
 | **Saisie « N° + Entrée »** | Retirée de Ventes, Colis, Annonces, Leboncoin, eBay (29 oct.) ; la loupe « Tout sur le N° » et la saisie du Stock restent. |
 | **Bloc « offres à trancher » des emails dans Messages** | Retiré le 24 oct. sur sa demande (moyennes par modèle et liens génériques compris). Ne pas le rétablir. Les offres dans les conversations restent. |
-| **Offres** | ⚠️⚠️ **21 déc., DÉCISION FINALE** (Julien) : **Gratuit** 1 compte Vinted, 5 republications + 10 favoris/MOIS, 2 offres acceptées/jour, app en aperçu · **Extension 10 €** 5 comptes, Vinted SEUL, extension sans quota, dans VRM colis + bordereaux à SON N° ou au titre ; ni N° VRM, filigrane, compta, CRM, Kops · **Tout VRM 20 €** (`pro`) tout, comptes illimités, Leboncoin/Vestiaire/eBay (`plateformeDansOffre`), Kops, N° VRM, filigrane (`filigraneDansOffre`) ; an 100/200 € ; essai 3 j sur Tout VRM ; source `api/_lib/plan-offres.js`, le SERVEUR décide (`mode=permis`) ; ni 15 € ni `solo` — `2026-12-21-offres-finales.md`. |
+| **Offres** | ⚠️ 22 déc. : + **Illimité 25 €** (§2.9). ⚠️⚠️ **21 déc., DÉCISION FINALE** (Julien) : **Gratuit** 1 compte Vinted, 5 republications + 10 favoris/MOIS, 2 offres acceptées/jour, app en aperçu · **Extension 10 €** 5 comptes, Vinted SEUL, extension sans quota, dans VRM colis + bordereaux à SON N° ou au titre ; ni N° VRM, filigrane, compta, CRM, Kops · **Tout VRM 20 €** (`pro`) tout, comptes illimités, Leboncoin/Vestiaire/eBay (`plateformeDansOffre`), Kops, N° VRM, filigrane (`filigraneDansOffre`) ; an 100/200 € ; essai 3 j sur Tout VRM ; source `api/_lib/plan-offres.js`, le SERVEUR décide (`mode=permis`) ; ni 15 € ni `solo` — `2026-12-21-offres-finales.md`. |
 | **Messages, comptes** | 12 nov. (Julien) : comptes SÉPARÉS — compte de l'onglet d'abord, puis chaque autre compte ; du plus récent au plus ancien DANS chaque groupe. Ne pas mélanger. |
 | **403 de Vinted** | 12 nov. : l'extension garde la pause sur TOUT 403. |
 | **Alerte « compte modéré »** | ⚠️ 17 déc. (Julien : « Arrête la modération ça me soule ») : alerte "compte modéré" RETIRÉE (ni ligne, ni notification, ni arrêt ; `ALERTE_MODERATION=false`, `audit-sans-moderation`) ; is_hidden reste un état discret ; captcha/403/429/prudence inchangés. |
@@ -466,7 +467,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **22 déc. · Train ext 11 (ext. 5.761.0)** : #2394 Publier refait + en série, #2390 panneau des offres, #2388 offres finales (sûres sans 063/064), #2395 automatismes réglables, V-Tools/Souk, vigie Vinted, republication sans choix de chemin (relecture `encoursprofonds` écartée : son audit rouge), e-mail « livré » sans effet, #2381 retours Kops + dessin, cartes « À retirer », aperçu tout flou, #2391 premier lancement, publication programmée (`publierprog`) ; aucune migration appliquée · détail : `historique-divers.md` (« train ext 11 ») · geste : installer 5.761.0.
+- **22 déc. · IA en ligne** : Tout VRM 25 annonces + 500 réponses/mois, **Illimité 25 €** (nouveau plan `illimite`, plafond caché 2 000/20 000) ; route `api/ai.js?mode=en-ligne`, migration 067 PAS appliquée · `2026-12-22-ia-en-ligne.md` · geste : clé Google, 067, prix Stripe (train ext 11 : `historique-divers.md`, fin).
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
