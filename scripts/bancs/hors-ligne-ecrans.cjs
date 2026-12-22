@@ -144,6 +144,13 @@ async function main() {
   await new Promise((res, rej) => { srv.once('error', rej); srv.listen(PORT, res); });
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   const SHOTS = process.env.SHOTS || require('os').tmpdir();
+  // H0 — chaque morceau du build tient sous la borne du réchauffage du service worker (public/sw.js `MAX_MORCEAUX_HL`) : au-delà,
+  // les derniers ne sont JAMAIS rangés et leur écran, rouvert sans réseau, dit « Mettre à jour VRM ».
+  try {
+    const borne = Number((/const MAX_MORCEAUX_HL = (\d+)/.exec(fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8')) || [])[1]);
+    const n = JSON.parse(fs.readFileSync(path.join(DIST, 'hors-ligne-assets.json'), 'utf8')).fichiers.length;
+    dit(Number.isFinite(borne) && n <= borne, `H0 les ${n} morceaux du build tiennent sous la borne du service worker (${borne})`);
+  } catch (e) { dit(false, 'H0 la borne du service worker et la liste des morceaux se lisent', String(e && e.message).slice(0, 120)); }
   try {
     for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }].filter((v) => !process.env.BANC_TAILLES || process.env.BANC_TAILLES.split(',').includes(String(v.width)))) {
       const T = vp.width < 600 ? '📱 390' : '🖥️ 1512';
@@ -207,7 +214,7 @@ async function main() {
         // H5 — un geste hors ligne : « Retiré » sur le code 4321 (Achats → à retirer).
         await aller(pg, '?tab=retraits'); await pg.waitForTimeout(3500);
         const bouton = pg.locator('[data-colis-retire]').first();
-        if (!(await bouton.count().catch(() => 0))) { await pg.locator('[data-cc-carte] button').first().click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(1500); }
+        if (!(await bouton.count().catch(() => 0))) { await pg.locator('[data-va-code-grand], [data-rp-afficher-qr]').first().click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(1500); }
         const aBouton = await bouton.count().catch(() => 0);
         let fait = false;
         if (aBouton) { await bouton.click({ timeout: 4000 }).then(() => { fait = true; }).catch(() => {}); await pg.waitForTimeout(800);
