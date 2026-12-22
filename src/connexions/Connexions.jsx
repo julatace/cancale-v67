@@ -196,7 +196,7 @@ export function Connexions({ comptesVinted, ecarte, compact = false, onOuvrir = 
       })}
       {quotas ? (
         <Groupe titre={tr('cxt.g.offre.gratuit')} attrs={{ 'data-cxt-groupe': 'quotas' }}>
-          <Rangee icone={<span className="cxt-tuile" aria-hidden="true"><Glyphe nom="spark" taille={18}/></span>} titre={tr('cxt.quotas.titre')} sousTitre={quotas}
+          <Rangee icone={<span className="cxt-tuile" aria-hidden="true"><Glyphe nom="spark" taille={18}/></span>} titre={tr('cxt.quotas.titre')} sousTitre={quotas} sousLignes={2}
             fin="chevron" onClick={() => jouer('', 'offre', s)} attrs={{ 'data-cxt-quotas': '' }}/>
         </Groupe>
       ) : null}

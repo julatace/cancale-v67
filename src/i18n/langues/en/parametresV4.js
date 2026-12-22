@@ -1,10 +1,13 @@
 // en · Paramètres et Menu au dessin v4 (9 déc., maquettes 23 et 25–45 validées) — src/ecrans/Reglages.jsx, src/App.jsx
 export default {
+  "lq.p.mois": "this month",
+  "lq.p.semaine": "this week",
+  "lq.p.jour": "today",
   "cxt.g.offre.gratuit": "Free plan",
   "cxt.quotas.titre": "What you have left",
   "lq.republication": "{n}/{max} relists",
   "lq.favori": "{n}/{max} favourites",
-  "lq.offre": "{n}/{max} offers today",
+  "lq.offre": "{n}/{max} offers",
   "cxt.email.bouton": "Connect my email",
   "cxt.email.phrase": "Sales, labels and pickup codes arrive on their own.",
   "cxt.email.titre": "Connect your email",

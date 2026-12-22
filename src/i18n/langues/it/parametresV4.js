@@ -1,10 +1,13 @@
 // it · Paramètres et Menu au dessin v4 (9 déc., maquettes 23 et 25–45 validées) — src/ecrans/Reglages.jsx, src/App.jsx
 export default {
+  "lq.p.mois": "questo mese",
+  "lq.p.semaine": "questa settimana",
+  "lq.p.jour": "oggi",
   "cxt.g.offre.gratuit": "Offerta Gratis",
   "cxt.quotas.titre": "Quello che ti resta",
   "lq.republication": "{n}/{max} ripubblicazioni",
   "lq.favori": "{n}/{max} preferiti",
-  "lq.offre": "{n}/{max} offerte oggi",
+  "lq.offre": "{n}/{max} offerte",
   "cxt.email.bouton": "Connetti la mia e-mail",
   "cxt.email.phrase": "Vendite, etichette e codici di ritiro arrivano da soli.",
   "cxt.email.titre": "Connetti la tua e-mail",
