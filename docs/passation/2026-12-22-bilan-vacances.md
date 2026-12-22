@@ -63,6 +63,25 @@ Ajouté :
 - Preuves : `scripts/audit-absence-vacances.cjs` (vrai `absenceTick` dans le vm + règles de l'app) 28 verts, `--prouve`
   12/12 ; rouge sur origin/main (fonction absente). Audits voisins verts : mode-vacances 54, agent-vrm 32, discrétion 83,
   moteur-offres 39, coherence, extension-zip, actions-app, agir-si-connecte, traduction.
+- **Relancer mes favoris au retour** (ajout de Julien relayé le 22 déc. ; SA case dans la feuille, ÉTEINTE par défaut ;
+  SON texte, par défaut `vacp.relance.defaut` « Je suis de retour ! Ton favori est toujours dispo, je peux te faire un prix »
+  dans SA langue VRM). Au retour, une fois « Tout en pause » levé et la porte `peutAgir` ouverte pour CE compte, l'app dépose
+  UNE commande `favoris` de la file existante par compte Vinted du séjour (`relancesAFaire`, noté dans `sejour.relance` :
+  jamais deux fois ; fenêtre 3 jours après le retour, jamais une relance surprise). Tout le reste est la file des favoris
+  telle qu'elle est : requêtes de la page comme Vintex, SES cadences et plafonds, captcha ⇒ arrêt, compte de l'onglet,
+  jamais deux fois le même article + acheteur (registre), SA liste d'exclusion, conversations existantes sautées, l'offre
+  de SES réglages favoris remontée au plancher (aucun réglage réécrit : pas de `taux` envoyé) ; le robot et l'écran Favoris
+  disent ce qui est parti. Bilan : « Favoris relancés (comptes) ». `PorteRetourVacances` reste montée tant qu'une relance
+  est à déposer (VRM ouvert).
+  Limites dites : (1) « une fois par personne et par article » = le registre de la file ; un acheteur DÉJÀ contacté avant
+  les vacances n'est pas relancé (la règle « jamais deux fois » n'est pas levée sans sa décision) — la relance touche les
+  favoris arrivés pendant l'absence (l'envoi auto des favoris était en pause). (2) « Acheteurs à éviter (litige, annulation,
+  note < 4) » : aucune liste automatique n'existe dans VRM ; c'est SA liste d'exclusion qui s'applique. (3) Offre
+  facultative = celle de ses réglages favoris (aucune case « sans offre » : la file n'a pas ce mode sans changer l'extension).
+  (4) eBay : pas d'envoi groupé au retour ; son automatisme « offre aux observateurs » (s'il l'a allumé) reprend seul quand
+  la pause se lève. Pendant l'absence, eBay n'a pas de mode « absent » dans l'API publique : VRM garde le délai d'envoi
+  allongé (9 déc.). Vinted : mode vacances natif (le masquage de repli n'est pas branché : le natif existe chez Vinted).
+- Audit `audit-absence-vacances` : 40 verts, `--prouve` 20/20 (dont relance : défaut, une fois, pause, fenêtre, porte, taux).
 - Version : 5.751.0 choisie pour ne pas croiser d'autres lots en vol (main sert 5.747.0) ; le train peut la renuméroter.
 
 ## 3. Import .json d'un autre outil
