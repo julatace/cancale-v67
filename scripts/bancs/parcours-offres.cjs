@@ -34,7 +34,8 @@ const { execFileSync } = require('child_process');
 const DEPOT = path.resolve(__dirname, '..', '..');
 const RACINE = process.env.BANC_RACINE ? path.resolve(process.env.BANC_RACINE) : DEPOT;
 const PARTIES = String(process.env.PARTIES || 'S,A').split(',').map((s) => s.trim().toUpperCase());
-const GRILLE = process.env.GRILLE === '1';
+// (22 déc.) La grille du 21 déc. BLOQUE par défaut (D1–D7 corrigés) ; `GRILLE=0` la dit sans bloquer.
+const GRILLE = process.env.GRILLE !== '0';
 
 let ok = 0, ko = 0, ecarts = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d && !c ? ' — ' + String(d).slice(0, 400) : '')); };

@@ -55,6 +55,8 @@ const MUTATIONS = [
   ['tampon : N° VRM pour tous', 'src/abonnement/numerosOffre.js', "  if (numerosVrmPermis(plan)) return { numero: n, sansNumVrm: false };", "  return { numero: n, sansNumVrm: false };"],
   ['attribution des N° sans garde de l’offre', 'src/App.jsx', "  if (!attributionPermise((reglePlanCourante() || {}).plan, { moi: numeroEcritActif() })) return false;", ''],
   ['impression : N° VRM toujours tamponné', 'src/ecrans/Impression.js', '  const numero = nt.numero;', '  const numero = numeroVrm;'],
+  ['vérifier prend une place', 'api/_lib/offres-serveur.js', '    const dc = verifier ? decisionPlaceLue(', '    const dc = false ? decisionPlaceLue('],
+  ['bordereau soumis aux places', 'api/_lib/offres-serveur.js', "plateformeDe(site) === 'vinted' && sorte !== 'bordereau') {", "plateformeDe(site) === 'vinted') {"],
   ['Extension : Ventes nettes', 'src/abonnement/offresApp.js', "export const ECRANS_EXTENSION = Object.freeze(['vintedaccounts']);", "export const ECRANS_EXTENSION = Object.freeze(['vintedaccounts', 'ventes']);"],
   ['Extension : zone colis de Ventes perdue', 'src/abonnement/offresApp.js', "  ventes: '[data-colis-hote=\"ventes\"]:not([data-vv-toutes])',", ''],
   ['Extension : la liste « Toutes » des ventes nette', 'src/abonnement/offresApp.js', "  ventes: '[data-colis-hote=\"ventes\"]:not([data-vv-toutes])',", "  ventes: '[data-colis-hote=\"ventes\"]',"],
@@ -154,6 +156,8 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
       base.places.push(b.p_compte);
       return rep(200, base.places.length);
     }
+    // (22 déc., QA D3) la place LUE sans rien prendre (`placeLue`) : la forme PostgREST de `comptes_offre` ; la 065 absente ⇒ 404.
+    if (u.includes('/rest/v1/comptes_offre?')) return base.muet ? rep(500, { message: 'muet' }) : rep(200, base.places.map((c, i) => ({ compte: c, rang: i + 1 })));
     if (u.includes('/rpc/vrm_quota_prendre')) return rep(200, 1);
     if (u.includes('/rest/v1/quotas_gratuits')) return rep(200, []);
     return rep(404, {});
@@ -169,16 +173,24 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     base.plan = 'gratuit'; base.places = [];
     d = await dec(ACC, 'republier', null, { verifier: true });
     dit(d.ok === false && d.raison === 'compte-inconnu', 'D2 Gratuit : un geste sans compte Vinted dit ⇒ refusé', JSON.stringify(d));
-    const a = await dec(ACC, 'republier', '101', { verifier: true });
-    const b = await dec(ACC, 'republier', '202', { verifier: true });
+    // (22 déc., QA D3) Une VÉRIFICATION ne prend jamais de place : le 2e compte vérifié d'abord ne vole pas celle du principal.
+    const v2 = await dec(ACC, 'republier', '202', { verifier: true });
+    dit(v2.ok === true && base.places.length === 0, 'D3a Gratuit : vérifier un 2e compte AVANT tout geste ne prend aucune place', JSON.stringify([v2.ok, v2.raison, base.places]));
+    const a = await dec(ACC, 'republier', '101');
+    const b = await dec(ACC, 'republier', '202');
+    const bv = await dec(ACC, 'republier', '202', { verifier: true });
     const a2 = await dec(ACC, 'republier', '101', { verifier: true });
-    dit(a.ok === true && b.ok === false && b.raison === 'comptes' && b.comptes && b.comptes.plafond === 1 && a2.ok === true,
-      'D3 Gratuit : le 1er compte Vinted agit, un 2e est refusé (plafond 1), le 1er garde sa place', JSON.stringify([a, b, a2].map((x) => [x.ok, x.raison])));
+    dit(a.ok === true && b.ok === false && b.raison === 'comptes' && b.comptes && b.comptes.plafond === 1 && bv.ok === false && bv.raison === 'comptes' && a2.ok === true && base.places.join() === '101',
+      'D3 Gratuit : le 1er compte qui AGIT prend la place, un 2e est refusé (geste et vérification), le 1er la garde', JSON.stringify([a, b, bv, a2].map((x) => [x.ok, x.raison]).concat([base.places])));
+    // (22 déc., QA D4) Le bordereau d'une vente d'un 2e compte part toujours (obligation d'envoi), sans prendre de place.
+    const bo = await dec(ACC, 'bordereau', '202');
+    dit(bo.ok === true && base.places.join() === '101', 'D3b Gratuit : le bordereau d’un 2e compte part, sans place', JSON.stringify([bo.ok, bo.raison, base.places]));
     base.plan = 'extension'; base.places = [];
     const r5 = [];
-    for (const c of ['301', '302', '303', '304', '305', '306']) r5.push(await dec(ACC, 'republier', c, { verifier: true }));
-    dit(r5.slice(0, 5).every((x) => x.ok === true) && r5[5].ok === false && r5[5].raison === 'comptes' && r5[5].comptes.plafond === 5,
-      'D4 Extension : 5 comptes Vinted agissent sans quota, le 6e est refusé', JSON.stringify(r5.map((x) => [x.ok, x.raison])));
+    for (const c of ['301', '302', '303', '304', '305', '306']) r5.push(await dec(ACC, 'clic', c));
+    const v6 = await dec(ACC, 'republier', '307', { verifier: true });
+    dit(r5.slice(0, 5).every((x) => x.ok === true) && r5[5].ok === false && r5[5].raison === 'comptes' && r5[5].comptes.plafond === 5 && v6.ok === false && v6.raison === 'comptes',
+      'D4 Extension : 5 comptes Vinted agissent sans quota, le 6e est refusé (geste et vérification)', JSON.stringify(r5.map((x) => [x.ok, x.raison]).concat([[v6.ok, v6.raison]])));
     const k = await dec(ACC, 'kops', '301', { verifier: true });
     dit(k.ok === false && k.raison === 'kops', 'D5 Extension : Kops refusé (Tout VRM seul)', JSON.stringify(k));
     base.places = []; base.muet = true;
