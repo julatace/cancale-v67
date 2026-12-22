@@ -19635,7 +19635,9 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
     { titre: tr('menu.groupe.gestion'), cle: 'gestion', tuiles: [vus.has('garage') || tab === 'garage' ? tuile('garage') : null, tuile('messages'), favoris, tuile('emails')].filter(Boolean) },
     // (21 déc., après la fusion de main) « Scanner colis » reste au MENU du téléphone ; à l'ordinateur la barre du haut, Ventes et Achats
     // portent déjà LE scanner (aucun doublon, §7), et l'entrée de plus faisait déborder la colonne à 900 px (banc navigation-tache J).
-    { titre: tr('v4.menu.outils'), cle: 'outils', tuiles: [administration, automatismes, etatActions, scannerFiligrane].filter(Boolean) },
+    // (22 déc., banc onglets-v3) À l'ordinateur, « Administration » ferme les Outils : la réponse « propriétaire » arrive après le
+    // premier rendu, une entrée posée EN TÊTE poussait toute la colonne (layout-shift) ; en dernier, rien ne bouge.
+    { titre: tr('v4.menu.outils'), cle: 'outils', tuiles: [automatismes, etatActions, scannerFiligrane, administration].filter(Boolean) },
   ].map((g) => (sansExtension ? { ...g, tuiles: g.tuiles.filter((t) => t && t.cle !== 'favoris-ext' && t.cle !== 'automatisations-ext') } : g));
   // Rien en double : à l'ordinateur, un écran mis dans la tête de la colonne quitte son groupe.
   const groupes = reste.map((g) => ({ ...g, tuiles: g.tuiles.filter((t) => !(t && tete[0] && tete[0].tuiles.some((x) => x.cle === t.cle))) }));
