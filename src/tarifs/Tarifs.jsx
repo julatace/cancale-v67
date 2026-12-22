@@ -19,8 +19,8 @@ import React from 'react';
 import { tr, monnaie, langueCourante, ajouterTextes } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import ChoixLangue from '../i18n/ChoixLangue.jsx';
-import { PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, ESSAI_JOURS } from '../accueil-reglages.js';
-import { OFFRES_VENDUES, LIMITES_OFFRES, inclusDe } from '../abonnement/offresInclus.js';   // (21 déc.) les trois offres, de la source
+import { PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, PRIX_ILLIMITE_MOIS, ESSAI_JOURS } from '../accueil-reglages.js';
+import { OFFRES_VENDUES, LIMITES_OFFRES, inclusDe, valeurIa } from '../abonnement/offresInclus.js';   // (21 déc.) les trois offres, de la source
 import { phraseEssaiPrix } from '../offrePublique.js';
 import fr from '../i18n/langues/fr/tarifs.js';
 import en from '../i18n/langues/en/tarifs.js';
@@ -66,7 +66,8 @@ export default function Tarifs() {
   const prix = (p) => (langueCourante() === 'fr' ? `${p} €` : monnaie(Number(String(p).replace(',', '.'))));
   // (21 déc., décision finale de Julien) TROIS offres — Gratuit, Extension (10 €), Tout VRM (20 €) — et rien d'autre. Ce que
   // chacune comprend : src/abonnement/offresInclus.js (nombres d'api/_lib/plan-offres.js, mots de tr()).
-  const montantDe = (cle) => (cle === 'pro' ? PRIX_PRO_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : '0');
+  // (22 déc.) Illimité, 25 € : Tout VRM + l'IA en ligne sans limite affichée.
+  const montantDe = (cle) => (cle === 'pro' ? PRIX_PRO_MOIS : cle === 'illimite' ? PRIX_ILLIMITE_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : '0');
   const L = LIMITES_OFFRES;
   const oui = tr('offres.cmp.oui'), non = tr('offres.cmp.non');
   const nb = (n) => (n == null ? tr('offres.cmp.illimite') : String(n));
@@ -84,6 +85,7 @@ export default function Tarifs() {
     ['plateformes', ...OFFRES_VENDUES.map((c) => (L[c].plateformes === 'toutes' ? oui : non))],
     ['crm', ...OFFRES_VENDUES.map((c) => (L[c].crm ? oui : non))],
     ['kops', ...OFFRES_VENDUES.map((c) => (L[c].kops ? oui : non))],
+    ['ia', ...OFFRES_VENDUES.map((c) => valeurIa(c, tr))],
   ];
   const offre = (cle) => (
     <article key={cle} className={`vt-offre vt-offre-${cle}`} data-offre={cle} data-prix-offre={montantDe(cle)}>
