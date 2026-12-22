@@ -18,12 +18,21 @@ export const CASE_DE_L_ONGLET = Object.freeze({ retirer: 'cours', route: 'cours'
 export const attendValidation = (t) => !!(t && t.ligne && t.ligne.etape && t.ligne.etape.step === 4 && !t.ligne.etape.valide);
 export const auPointSansColis = (t) => !!(t && (t.cat === 'confirmer' || (t.cat === 'relier' && t.ligne && t.ligne.statut === 'retirer')));
 
-export function partagerOnglets(P) {
+// ⚠️ (22 déc., Julien : « pourquoi ça me met achat à confirmer alors que ça fait 3 mois que j'ai reçu les chaussures ») Un achat
+// « Arrivé » sans finalisation LUE, ACHETÉ il y a plus de 21 jours (Vinted finalise seul 2 jours après la livraison si l'acheteur ne
+// fait rien ; la date d'achat est un plancher de la livraison), n'attend plus rien de lui : son statut lu est vieux. Il quitte
+// « À confirmer » pour le groupe « Sûrement finalisés · à relire » de l'onglet Terminés — jamais compté comme finalisé prouvé
+// (`n.probables` à part), la date de la dernière lecture de SA liste dite à côté. Date d'achat pas lue ⇒ rien ne change (pas su).
+export const JOURS_FINALISE_PROBABLE = 21;
+const JOUR_MS = 864e5;
+export const finaliseProbable = (t, maintenant = Date.now()) => attendValidation(t) && Number(t.t) > 0 && Number(maintenant) - Number(t.t) > JOURS_FINALISE_PROBABLE * JOUR_MS;
+export function partagerOnglets(P, maintenant = Date.now()) {
   const p = P || {};
   const cours = p.cours || [], fin = p.finalises || [];
   const auPoint = cours.filter(auPointSansColis);
   const route = cours.filter((t) => !auPointSansColis(t));
-  const confirmer = fin.filter(attendValidation);
+  const probables = fin.filter((t) => finaliseProbable(t, maintenant));
+  const confirmer = fin.filter((t) => attendValidation(t) && !finaliseProbable(t, maintenant));
   const termines = fin.filter((t) => !attendValidation(t));
   const colis = p.retirer || [], verif = p.verif || [];
   // (19 déc. nuit) La puce « À retirer » = les VRAIS colis à retirer (`compte`), le même nombre que le héros « Colis à retirer » ;
@@ -31,9 +40,9 @@ export function partagerOnglets(P) {
   // (`n.aVerifier`), dans le même onglet. Le total les compte une fois.
   const comptes = colis.filter((c) => c && c.compte);
   const n = { retirer: comptes.length, aVerifier: (colis.length - comptes.length) + verif.length + auPoint.length, route: route.length,
-    confirmer: confirmer.length, termines: termines.length, annules: (p.annules || []).length, retours: (p.retours || []).length };
-  return { colis, comptes, verif, auPoint, route, confirmer, termines, annules: p.annules || [], retours: p.retours || [], n,
-    total: n.retirer + n.aVerifier + n.route + n.confirmer + n.termines + n.annules + n.retours };
+    confirmer: confirmer.length, termines: termines.length, probables: probables.length, annules: (p.annules || []).length, retours: (p.retours || []).length };
+  return { colis, comptes, verif, auPoint, route, confirmer, termines, probables, annules: p.annules || [], retours: p.retours || [], n,
+    total: n.retirer + n.aVerifier + n.route + n.confirmer + n.termines + n.probables + n.annules + n.retours };
 }
 // « Retours » seulement s'il en a (ou s'il est choisi : la vue ne se perd jamais).
 export const ongletsMontres = (n, choisi = '') => ONGLETS_ACHATS.filter((k) => k !== 'retours' || (n && n.retours > 0) || choisi === 'retours');

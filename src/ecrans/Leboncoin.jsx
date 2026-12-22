@@ -58,6 +58,7 @@ import { accompagner } from '../accompagnement.js';   // (14 nov.) pendant, apr�
 // de la publier (elle relit SA file). Le bouton est grisé avec la raison — dite
 // UNE fois au-dessus de la liste (`LbcCroitVendue`), §7.
 const texteCroitVendue = () => `Ton extension le croit encore vendu (elle ne sait pas qu'une vente remboursée fait revenir l'article) et refuserait de le publier : mets-la à jour (${EXT_ATTENDUE}).`;
+import { MarqueNouveau } from '../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : une vente Leboncoin captée pas encore vue
 import { BoutonBase } from '../composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 // ⚠️⚠️ 11 octobre — « QUAND JE VAIS POSTER DES PAIRES SUR LE BON COIN, JE NE
 //    PEUX PAS ». Reproduit 2 sur 2 : après un dépôt qui n'aboutissait pas
@@ -369,7 +370,7 @@ function LeboncoinColis({ lbcVentes = { ventes: [] }, enSection = false, onglet 
       const imprimerOk = principal === 'imprimer' && extSait('lbcpdf') === 'ok';
       const pdf = principal === 'imprimer' && !imprimerOk && /^https:\/\//i.test(String(o.label && o.label.voucherUrl)) ? o.label.voucherUrl : '';
       const toucher = principal === 'generer' ? () => ouvrirLbc(o) : imprimerOk ? () => imprimerLbc(o, n) : pdf ? () => { try { window.open(pdf, '_blank', 'noopener'); } catch (_) {} } : null;
-      return <RangeeN key={o.txId} vignette={<VignetteN src={photoArticle(o) || ''} alt=""/>} titre={o.title || '—'} lignes={2}
+      return <RangeeN key={o.txId} vignette={<VignetteN src={photoArticle(o) || ''} alt=""/>} titre={<><MarqueNouveau genre="leboncoin" id={o.txId} t={o.dateVente || o.at}/>{o.title || '—'}</>} lignes={2}
         plaque={n ? <PlaqueN numero={n}/> : null}
         sousTitre={[t && t.nom ? t.nom : '', o.label && o.label.reference ? o.label.reference : '', principal === 'route' ? (estFait(o) ? tr('vn.lbc.poste') : (o.stepLabel || tr('vn.lbc.poste'))) : ''].filter(Boolean).join(' · ')}
         pastilleSous={principal === 'generer' ? <PastilleN ton="ambre">{tr('vn.lbc.generer')}</PastilleN> : principal === 'imprimer' ? <PastilleN>{tr('vn.lbc.pret')}</PastilleN> : null}

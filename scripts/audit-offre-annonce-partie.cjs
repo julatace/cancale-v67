@@ -154,7 +154,13 @@ async function lancer(mutation) {
     dit(/side:data->payload->conversation->transaction->>current_user_side/.test(APP) && /side: typeof tr\.current_user_side === 'string'/.test(APP), 'le côté (vendeur / acheteur) est lu pour la liste ET le fil');
     dit(/const offrePartieDuFil = /.test(APP) && (/statutVu=close\?'Plus acceptable'/.test(APP)
       // (3 déc., messages-beaux) La ligne tranchée ICI (`OffreTrancheeIci`) passe devant ; sinon la même règle (`statut0`).
-      || (/const statut0=close\?'Plus acceptable':m\.offre\.statut;/.test(APP) && /statutVu=tq\?[^;]*:statut0;/.test(APP))), "la bulle de l'offre suit la règle (« Plus acceptable », jamais « En attente »)");
+      || (/const statut0=close\?'Plus acceptable':m\.offre\.statut;/.test(APP) && /statutVu=tq\?[^;]*:statut0;/.test(APP))
+      // (21 déc., messages-favoris — « fais le même affichage que pour Vinted ») La carte `BulleOffre` : `close` vient de
+      // `offrePartieDuFil`, la ligne tranchée ICI passe devant, et l'étiquette dit `mo.etat.close` (« Plus acceptable »).
+      || (/const close=!!\(offP&&String\(offP\.oid\)===m\.offre\.oid\);/.test(APP)
+        && /<BulleOffre offre=\{m\.offre\}[^>]*tranchee=\{tq\?tq\.geste:null\} close=\{close\}/.test(APP)
+        && /tr\(close && !tranchee \? 'mo\.etat\.close' : 'mo\.etat\.' \+ etat\)/.test(lire('src/messages/BulleOffre.jsx'))
+        && /"mo\.etat\.close": "Plus acceptable"/.test(lire('src/i18n/langues/fr/messagesFavoris.js')))), "la bulle de l'offre suit la règle (« Plus acceptable », jamais « En attente »)");
     // (1er nov.) Les réponses rapides sont rendues par `RapidesConv` (qui porte
     // `vrm-chat-rapides`) ; la garde reste devant. Et (audit A13) sans offre, une
     // annonce prouvée partie retire les réponses « disponible » (`rapidesDuFil`).

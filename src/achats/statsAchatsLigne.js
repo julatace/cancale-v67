@@ -31,11 +31,13 @@ export function depuisPublication(maintenant = Date.now()) {
 // `eur` : le coût en euros (nombre) ou null ; `devise` : 'EUR' par défaut quand un prix est là.
 // (15 déc., coefficient) `marqueLue` : la marque vient du CHAMP marque de l'achat (Vinted `brand_title`, la fiche hors plateforme), pas
 // du nom écrit dans son titre — seule une marque LUE sert au coefficient par marque ([7] = 1).
-export function ligneStatsAchat({ t, site, compte = '', eur = null, devise = 'EUR', marque = '', annule = false, marqueLue = false } = {}) {
+// (21 déc.) `articleSeul` : le coût connu est le prix de l'ANNONCE seul (ni reçu ni saisie : protection acheteur et port pas lus) —
+// un minimum, jamais présenté comme complet ([8] = 1).
+export function ligneStatsAchat({ t, site, compte = '', eur = null, devise = 'EUR', marque = '', annule = false, marqueLue = false, articleSeul = false } = {}) {
   const ts = Number(t);
   if (!Number.isFinite(ts) || ts <= 0 || !SITES_ACHATS.includes(site)) return null;
   const e = eur == null || eur === '' ? null : Number(eur);
   const c = e != null && Number.isFinite(e) && e >= 0 ? Math.round(e * 100) : null;
   const dev = str(devise).toUpperCase();
-  return [ts, site, str(compte).slice(0, 80), c, dev, str(marque).slice(0, 60), annule ? 1 : 0, marqueLue && str(marque) ? 1 : 0];
+  return [ts, site, str(compte).slice(0, 80), c, dev, str(marque).slice(0, 60), annule ? 1 : 0, marqueLue && str(marque) ? 1 : 0, articleSeul && c != null ? 1 : 0];
 }

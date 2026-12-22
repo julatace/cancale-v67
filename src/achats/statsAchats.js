@@ -36,10 +36,10 @@ const debutJour = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); retu
 // La ligne relue (forme publiée → objet). Une ligne abîmée ⇒ null (ignorée, comptée dans `abimees`).
 export function lireLigne(r) {
   if (!Array.isArray(r)) return null;
-  const [t, site, compte, c, devise, marque, annule, lue] = r;
+  const [t, site, compte, c, devise, marque, annule, lue, seul] = r;
   if (!Number.isFinite(Number(t)) || Number(t) <= 0 || !SITES_ACHATS.includes(site)) return null;
   const cent = c == null || c === '' || !Number.isFinite(Number(c)) || Number(c) < 0 ? null : Math.round(Number(c));
-  return { t: Number(t), site, compte: str(compte), cent, devise: str(devise).toUpperCase(), marque: str(marque), annule: !!annule, marqueLue: lue === 1 && !!str(marque) };
+  return { t: Number(t), site, compte: str(compte), cent, devise: str(devise).toUpperCase(), marque: str(marque), annule: !!annule, marqueLue: lue === 1 && !!str(marque), articleSeul: seul === 1 && cent != null };
 }
 
 // LES BORNES d'une période (heure locale) : { de, a (exclu), pas: 'jour' | 'mois', cases: [{ cle, de, a }], jours, avant: { de, a } }.
@@ -101,9 +101,9 @@ export function bornesPeriode(periode, maintenant = Date.now(), depuis = null) {
 
 // Le total d'une liste d'achats comptés : { n, nPrix, sansPrix, cent }.
 function somme(L) {
-  let nPrix = 0, cent = 0;
-  for (const l of L) if (l.cent != null) { nPrix++; cent += l.cent; }
-  return { n: L.length, nPrix, sansPrix: L.length - nPrix, cent };
+  let nPrix = 0, cent = 0, articleSeul = 0;
+  for (const l of L) if (l.cent != null) { nPrix++; cent += l.cent; if (l.articleSeul) articleSeul++; }
+  return { n: L.length, nPrix, sansPrix: L.length - nPrix, cent, articleSeul };
 }
 // Les groupes (marque, site, compte) : { k, eur, n, sansPrix }, triés par dépense puis nombre.
 function grouper(L, cle) {
@@ -262,7 +262,8 @@ export function achatsFenetre(pub, de, a) {
   const X = achatsComptes(pub, de, a);
   if (!X) return null;
   const S = somme(X.comptes);
-  return { n: S.n, nPrix: S.nPrix, sansPrix: S.sansPrix, total: S.nPrix ? S.cent / 100 : (S.n ? null : 0), auMoins: S.sansPrix > 0 && S.nPrix > 0,
+  // (21 déc.) « au moins » aussi quand un coût connu n'est que le prix de l'article (protection et port pas lus) : un minimum.
+  return { n: S.n, nPrix: S.nPrix, sansPrix: S.sansPrix, articleSeul: S.articleSeul, total: S.nPrix ? S.cent / 100 : (S.n ? null : 0), auMoins: S.nPrix > 0 && (S.sansPrix > 0 || S.articleSeul > 0),
     panier: S.nPrix ? Math.round(S.cent / S.nPrix) / 100 : null, annules: X.annules, autreDevise: X.autreDevise };
 }
 
@@ -274,7 +275,7 @@ export function indicateursAchats(pub, { ind = null, maintenant = Date.now() } =
     const F = fenetresAchats(p, maintenant);
     const W = F.map((f) => ({ de: f.de, x: achatsFenetre(pub, f.de, f.a) }));
     const cur = W[W.length - 1].x;
-    const depense = !cur ? null : cur.total == null ? null : { valeur: cur.total, auMoins: cur.auMoins, sansPrix: cur.sansPrix, n: cur.n };
+    const depense = !cur ? null : cur.total == null ? null : { valeur: cur.total, auMoins: cur.auMoins, sansPrix: cur.sansPrix, articleSeul: cur.articleSeul || 0, n: cur.n };
     const achats = !cur ? null : { valeur: cur.n, sansPrix: cur.sansPrix };
     const panier = !cur || cur.panier == null ? null : { valeur: cur.panier, partiel: cur.sansPrix > 0 };
     // La comparaison aux ventes : la case des ventes est `undefined` (lecture) ⇒ la case attend ; pas sue ⇒ « — ».
