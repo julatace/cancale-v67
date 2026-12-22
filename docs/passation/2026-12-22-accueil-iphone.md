@@ -57,6 +57,21 @@ Source des demandes : `docs/passation/2026-12-22-conversation-B-video.md` (§6 e
   part. ⚠️ **Question pour Julien** : veut-il le glisser ailleurs (Achats « Retiré », Messages) ou rien de plus ?
   Jamais pour supprimer une annonce Vinted (§3).
 
+## 4 bis. Les fonctions IA et OÙ elles marchent (demande de Julien, accueil + /tarifs)
+
+- Un bloc sobre (`src/accueil/BlocIa.jsx`), sur l'accueil (section `#ia`, avant les offres) et sur /tarifs (avant le tableau) :
+  « L'IA de Chrome, sans clé ni frais » ; l'annonce complète depuis les photos (titre, description, catégorie, marque, taille,
+  état) ; les réponses aux acheteurs avec une négociation par paliers ; puis, avec l'icône ordinateur, **« Sur ordinateur, avec
+  Chrome. Pas sur téléphone. »** ; et « Détourage et retouche des photos : partout, téléphone compris. »
+- Dans les cartes : la ligne « IA : annonce et réponses (ordinateur, Chrome) » avec l'icône ordinateur, dans **Extension et
+  Tout VRM**, pas Gratuit : `IA_DANS_OFFRE` (`src/abonnement/offresInclus.js`), copie de `droitsDuPlan(plan).automatismes`
+  (`api/_lib/plan-regle.js` : Gratuit faux, Extension et Tout VRM vrais — les mêmes sur les branches des trains du 22 déc.).
+  Tableau des offres : rangée « IA : annonce depuis les photos, réponses par paliers » (— / Ordinateur, Chrome / Ordinateur, Chrome).
+- Textes `accueil.ia.*`, `offres.inclus.ia`, `offres.cmp.ia` dans les 5 langues (`src/i18n/langues/*-accueil.js`) ;
+  `index.html` et `public/llms.txt` refabriqués (`node scripts/seo-pages-publiques.mjs`).
+- Banc `site-public` P9 (accueil et /tarifs, 390 et 1512) : le bloc, la mention exacte et l'icône, les photos partout, la ligne
+  IA dans les offres qui la comprennent selon la règle EXÉCUTÉE, la rangée du tableau.
+
 ## 5. Preuves
 
 - Banc `scripts/bancs/accueil-iphone.cjs` (F1–F5 film, T1–T4 tarifs et boutons), 390 tactile et 1512, plus 320 réduit.
