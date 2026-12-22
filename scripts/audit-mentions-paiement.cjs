@@ -215,10 +215,12 @@ global.fetch = async (url, o = {}) => {
     dit(luhn, 'le SIRET a 14 chiffres et sa clé est juste', siret);
     const siren = String(VRAI.rcs || '').replace(/\D/g, '');
     dit(siren.length >= 9 && siret.startsWith(siren.slice(-9)), 'le SIREN de l’immatriculation est celui du SIRET', `${siren} · ${siret}`);
-    dit(!plein(VRAI.telephone) && !plein(VRAI.mediateur), 'téléphone et médiateur restent à Julien : vides dans le dépôt (jamais inventés)');
+    // 22 déc. : Julien a donné SON téléphone (format français à 10 chiffres) ; le médiateur reste à lui (vide, jamais inventé).
+    dit(/^0[1-9](?: ?\d{2}){4}$/.test(String(VRAI.telephone || '').trim()), 'le téléphone est celui donné par Julien : un numéro français à 10 chiffres', String(VRAI.telephone));
+    dit(!plein(VRAI.mediateur), 'le médiateur reste à Julien : vide dans le dépôt (jamais inventé)');
     appelsStripe.length = 0;
     const r = await appeler('checkout', 'A', { cgv: true, accesImmediat: true });
-    dit(r.code === 503 && r.corps && r.corps.erreur === 'mentions-legales' && stripeChecks() === 0, 'avec le vrai fichier, le paiement reste FERMÉ (téléphone, médiateur) et rien ne part chez Stripe', `HTTP ${r.code}`);
+    dit(r.code === 503 && r.corps && r.corps.erreur === 'mentions-legales' && stripeChecks() === 0, 'avec le vrai fichier, le paiement reste FERMÉ (médiateur) et rien ne part chez Stripe', `HTTP ${r.code}`);
     const dossier = path.join(RACINE, 'public', 'legal');
     const pages = fs.readdirSync(dossier).filter((f) => f.endsWith('.html'));
     const sansFichier = [], enDur = [];
