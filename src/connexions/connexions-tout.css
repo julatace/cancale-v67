@@ -4,6 +4,7 @@
    aucune pilule. Jetons de la page (--n-v3-*), aucune couleur d'accent ajoutée ; le mouvement réduit coupe la transition. */
 
 .cxt { display: block; }
+.cxt > .n-groupe { margin-left: 0; margin-right: 0; }   /* la page pose déjà sa marge : pas de seconde marge (alignée sur les autres pages) */
 .cxt-tuile { box-sizing: border-box; display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; border-radius: 10px;
   background: var(--n-v3-surface-2, rgb(127 127 127 / .12)); color: var(--n-v3-encre, currentColor); transition: opacity .2s ease-out, filter .2s ease-out; }
 .cxt-rangee.is-estompe .cxt-tuile { opacity: .45; filter: grayscale(1) blur(.4px); }
@@ -19,7 +20,8 @@
 .cxt-invite-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .cxt-invite-txt > b { font: 600 17px/22px var(--n-police, inherit); color: var(--n-v3-encre, inherit); letter-spacing: -.01em; }
 .cxt-invite-txt > span { font: 400 14px/19px var(--n-police, inherit); color: var(--n-v3-gris, inherit); }
-.cxt-invite > :is(button, .n-bouton) { grid-column: 1 / -1; width: 100%; min-height: 44px; }
+.cxt-invite > :last-child { grid-column: 1 / -1; width: 100%; min-width: 0; }   /* le bouton (ou son bloc .n-bouton-bloc) sur toute la largeur */
+.cxt-invite > :last-child :is(button, .n-bouton), .cxt-invite > button { width: 100%; min-height: 44px; white-space: nowrap; }
 
 /* Le bloc compact (Aujourd'hui, premier lancement) : les dix marques en rang, brillantes ou estompées. */
 .cxt-marques { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
