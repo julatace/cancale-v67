@@ -90,5 +90,16 @@ export default {
   "imps.nPhotos": {
     "one": "{n} foto",
     "other": "{n} fotos"
-  }
+  },
+  "rria.lancer": "Reescribir el título",
+  "rria.calcul": "Reescribiendo…",
+  "rria.aVerifier": "Por revisar:",
+  "rria.garder": "Usar este título",
+  "rria.ignorer": "Descartar",
+  "rria.garde": "Título guardado: se envía con la republicación.",
+  "rria.offre": "Reescribir el título: con Tout VRM.",
+  "rria.pasSu": "Tu oferta aún no se ha leído.",
+  "rria.refus.absente": "Este navegador no puede reescribir: prueba Chrome en un ordenador.",
+  "rria.refus.garde": "Ninguna propuesta segura: el título queda igual.",
+  "rria.refus.panne": "La reescritura no funcionó. Inténtalo de nuevo."
 };

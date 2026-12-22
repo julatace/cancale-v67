@@ -90,5 +90,16 @@ export default {
   "imps.nPhotos": {
     "one": "{n} photo",
     "other": "{n} photos"
-  }
+  },
+  "rria.lancer": "Rewrite the title",
+  "rria.calcul": "Rewriting…",
+  "rria.aVerifier": "To check:",
+  "rria.garder": "Keep this title",
+  "rria.ignorer": "Dismiss",
+  "rria.garde": "Title kept: it goes with the repost.",
+  "rria.offre": "Rewrite the title: with Tout VRM.",
+  "rria.pasSu": "Your plan has not been read yet.",
+  "rria.refus.absente": "This browser can’t rewrite: try Chrome on a computer.",
+  "rria.refus.garde": "No safe suggestion: the title stays as it is.",
+  "rria.refus.panne": "The rewrite didn’t work. Try again."
 };

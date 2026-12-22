@@ -90,5 +90,16 @@ export default {
   "imps.nPhotos": {
     "one": "{n} Foto",
     "other": "{n} Fotos"
-  }
+  },
+  "rria.lancer": "Titel umschreiben",
+  "rria.calcul": "Wird umgeschrieben…",
+  "rria.aVerifier": "Zu prüfen:",
+  "rria.garder": "Diesen Titel behalten",
+  "rria.ignorer": "Verwerfen",
+  "rria.garde": "Titel übernommen: Er geht mit der Neuveröffentlichung.",
+  "rria.offre": "Titel umschreiben: mit Tout VRM.",
+  "rria.pasSu": "Dein Tarif wurde noch nicht gelesen.",
+  "rria.refus.absente": "Dieser Browser kann nicht umschreiben: Versuche Chrome am Computer.",
+  "rria.refus.garde": "Kein sicherer Vorschlag: Der Titel bleibt, wie er ist.",
+  "rria.refus.panne": "Das Umschreiben hat nicht geklappt. Versuche es erneut."
 };
