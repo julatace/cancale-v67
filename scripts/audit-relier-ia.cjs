@@ -123,7 +123,7 @@ async function lancer(SRC, bavard = true) {
   {
     let demandes = 0;
     const fen = ({ grossier = false, largeur = 1440, dispo = 'available' } = {}) => ({ innerWidth: largeur, matchMedia: (q) => ({ matches: /coarse/.test(q) ? grossier : false }),
-      LanguageModel: { availability: async () => { demandes++; return dispo; } } });
+      LanguageModel: { create: async () => null, availability: async () => { demandes++; return dispo; } } });
     const tel = await D.iaChromePrete({ w: fen({ grossier: true, largeur: 390 }) });
     const tablette = await D.iaChromePrete({ w: fen({ grossier: true, largeur: 1366 }) });
     const petit = await D.iaChromePrete({ w: fen({ largeur: 800 }) });
