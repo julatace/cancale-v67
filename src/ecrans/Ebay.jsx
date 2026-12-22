@@ -110,6 +110,7 @@ import { CLE_DETAILS_EBAY, detailsDe, avecDetails, skuLot, numerosDeSkuLot, phot
 import { ChoixLotEbay, ResumeLotEbay, PlancherLotEbay, DetailsArticleEbay } from '../ebay/LotDetailsEbay.jsx';   // (19 nov.) le lien posé à la publication, par identité
 import { heuresDeVente, prochaineMeilleureHeure, commandesDuCompte } from '../ebay/meilleureHeure.js';   // (9 déc., lot ebay-heure-delai) la mise en ligne à la bonne heure
 import { motsInsecables } from '../motsInsecables.jsx';
+import { MarqueNouveau } from '../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : une commande eBay captée pas encore vue
 import { AFaireSite } from '../plateformes/AFaireSite.jsx';   // (14 nov., refonte visible) « À faire · N › »
 import { BarreOutils, Filtres } from '../ui/index.js';   // (14 nov., passe 2) « Gel-1130 » ne se coupe pas au trait d'union
 const FactureEbayParesseuse = lazySur(() => import('../FactureAutres.jsx').then((m) => ({ default: m.FactureAutreVente })));
@@ -2519,7 +2520,7 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
             <div key={id} className={'ebv-bloc' + (ouvert ? ' is-ouvert' : '')} data-ebay-vente={o.orderId} data-ebay-compte={o._compte || 'principal'}>
               <button type="button" className="ebv-ligne" aria-expanded={ouvert} onClick={() => setOuverte(ouvert ? '' : id)}>
                 <span className="ebv-c-article"><Natif.VignetteV4 src={img || ''} alt="" taille={64}/>
-                  <span className="ebv-textes"><b className="ebv-titre">{li.title || '—'}</b>
+                  <span className="ebv-textes"><b className="ebv-titre"><MarqueNouveau genre="ebay" id={(o._compte || 'principal') + ':' + o.orderId} t={o.creationDate}/>{li.title || '—'}</b>
                     <small className="ebv-sous">{[num ? 'N° ' + num : tr('ebe.ligne.sansNum'), o.buyer && o.buyer.username, quand].filter(Boolean).join(' · ')}</small>
                     <span className="ebv-frise" aria-label={etapes.filter((e) => e[1]).map((e) => tr('ebe.etape.' + e[0])).join(', ')}>{etapes.map(([k, f]) => <i key={k} className={f ? 'is-fait' : ''}/>)}</span>
                   </span></span>
