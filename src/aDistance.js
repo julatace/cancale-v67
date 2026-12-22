@@ -263,14 +263,19 @@ function adistCommande(d) {
     const desc = a.description == null ? null : typeof a.description === 'string' ? a.description.replace(/\r\n?/g, '\n').trim() : '';
     const coul = a.couleurs == null ? null : Array.isArray(a.couleurs) ? a.couleurs.map(Number) : [];
     const cC = a.confirmeC == null ? null : Number(a.confirmeC), taille = a.taille == null ? null : Number(a.taille);
+    // (22 déc., lot extension-etiquetage) `retirerPhoto` : l'identifiant Vinted de LA photo-étiquette à retirer (seule, l'ordre des
+    // autres gardé ; l'extension refuse la première et la seule) ; `numeroVendeur` : SON N° lu, pour le journal du robot.
+    const rph = a.retirerPhoto == null ? null : String(a.retirerPhoto), nv = a.numeroVendeur == null ? null : String(a.numeroVendeur);
+    if (rph != null && !/^[1-9]\d{0,14}$/.test(rph)) return { refus: 'arguments' };
+    if (nv != null && !/^[A-Za-z0-9][A-Za-z0-9_\-/.]{0,23}$/.test(nv)) return { refus: 'arguments' };
     if (taille != null && !(Number.isSafeInteger(taille) && taille > 0 && taille < 100000000)) return { refus: 'arguments' };
     if (!/^\d{4,15}$/.test(id) || !Number.isInteger(av) || av < 100 || av >= 10000000) return { refus: 'arguments' };
     if (c != null && !(Number.isInteger(c) && c >= 100 && c < 10000000)) return { refus: 'arguments' };
     if (titre === '' || (titre && titre.length > 100) || desc === '' || (desc && desc.length > 5000)) return { refus: 'arguments' };
     if (coul && (!coul.length || coul.length > 2 || coul.some((x) => !(Number.isSafeInteger(x) && x > 0 && x < 1000000)))) return { refus: 'arguments' };
     if (cC != null && !(Number.isInteger(cC) && cC >= 100 && cC < 10000000)) return { refus: 'arguments' };
-    if (c == null && titre == null && desc == null && coul == null && taille == null) return { refus: 'arguments' };
-    const args = Object.assign({ id, prixAvant: av / 100 }, c != null ? { prix: c / 100 } : {}, titre != null ? { titre } : {}, desc != null ? { description: desc } : {}, coul ? { couleurs: coul } : {}, taille != null ? { taille } : {}, cC != null ? { confirmeC: cC } : {});
+    if (c == null && titre == null && desc == null && coul == null && taille == null && rph == null) return { refus: 'arguments' };
+    const args = Object.assign({ id, prixAvant: av / 100 }, c != null ? { prix: c / 100 } : {}, titre != null ? { titre } : {}, desc != null ? { description: desc } : {}, coul ? { couleurs: coul } : {}, taille != null ? { taille } : {}, cC != null ? { confirmeC: cC } : {}, rph != null ? { retirerPhoto: rph } : {}, nv != null ? { numeroVendeur: nv } : {});
     return out(args, id + ':' + adistEmpreinte({ v: 1, args }).slice(0, 8));
   }
   if (geste === 'bordereau') {
