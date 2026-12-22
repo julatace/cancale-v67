@@ -20109,7 +20109,7 @@ function ApercuSansAbonnement({ tab, setTab }) {
   // avantages, un seul bouton. Mêmes mots qu'avant pour une fin d'abonnement, un impayé, une nouvelle cliente.
   const attrsCarte = { role: 'region', 'data-carte-apercu': '', 'data-signe': signe || undefined };
   if (ap.raison === 'extension') return createPortal(
-    <ProposerOffre key={signe} raison="apercu" cible="pro" className="po-flottante" devant titre={tr('offres20.apercu.extension.titre')} phrase={tr('offres20.apercu.extension.phrase')}
+    <ProposerOffre key={signe} raison="apercu" cible="pro" className="po-flottante" devant compact={!!ap.zoneNette} titre={tr('offres20.apercu.extension.titre')} phrase={tr('offres20.apercu.extension.phrase')}
       attrs={{ ...attrsCarte, 'data-apercu-raison': 'extension' }}
       action={{ libelle: tr('offres20.apercu.voir'), onClick: () => { poserOffreDemandee('pro'); voirAbonnement(setTab); }, attrs: { 'data-apercu-reprendre': '' } }}/>, document.body);
   const reprendre = async () => {

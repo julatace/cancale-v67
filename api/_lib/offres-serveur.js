@@ -222,7 +222,10 @@ export async function decisionServeur(owner, acc, sorte, site, { cle = null, ver
   const max = droitsDuPlan(p.plan).comptesVinted;
   // (22 déc., QA D4) Un BORDEREAU n'est jamais refusé pour un compte : c'est une obligation d'envoi (l'acheteur a payé).
   // (22 déc., QA D3) Une VÉRIFICATION lit la place sans la prendre ; seul le vrai geste en prend une.
-  if (p.plan && max != null && plateformeDe(site) === 'vinted' && sorte !== 'bordereau') {
+  // (22 déc., avant la 063/064) Tant que l'abonnement n'est PAS obligatoire (la production aujourd'hui), aucune porte de
+  // comptes : exactement comme avant (la table et la fonction de la 064 peuvent manquer — jamais un geste refusé pour ça).
+  // Obligatoire : une place pas lue reste « pas su » ⇒ refusé.
+  if (acc.obligatoire === true && p.plan && max != null && plateformeDe(site) === 'vinted' && sorte !== 'bordereau') {
     if (!uidValide(compte)) return { ok: false, status: 403, plan: p.plan, raison: 'compte-inconnu', message: PHRASES.compteInconnu };
     const dc = verifier ? decisionPlaceLue(p.plan, await (placeLueDe || placeLue)(owner, 'vinted', compte, max, { maintenant }))
       : decisionCompte(p.plan, await (rangCompteDe || rangCompte)(owner, 'vinted', compte, max));

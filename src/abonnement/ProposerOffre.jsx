@@ -97,7 +97,7 @@ export const cartesMontees = () => montees.length;
 // `titre` / `phrase` : remplacer les mots de la raison (l'aperçu « Ton abonnement a pris fin ») ; `action` : remplacer le geste
 // ({ libelle, onClick, disabled, attrs }) ; `contour` : le bouton en contour (sur l'écran des offres, où le plein est ailleurs) ;
 // `seule` : ne pas passer par le registre (la feuille d'une rangée au cadenas) ; `pied` : une ligne de l'appelant sous le bouton.
-export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForcee = null, titre = '', phrase = '', action = null, contour = false, seule = false, pied = null, attrs = null, titreAttrs = null, className = '', devant = false }) {
+export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForcee = null, titre = '', phrase = '', action = null, contour = false, seule = false, pied = null, attrs = null, titreAttrs = null, className = '', devant = false, compact = false }) {
   // `devant` : la carte de l'aperçu flouté passe avant toute autre (une proposition dans l'écran devient alors une rangée).
   const [el, setEl] = React.useState(null);
   const principale = useCartePrincipale(!seule, devant, el);
@@ -115,7 +115,7 @@ export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForc
   const icone = (RAISONS_OFFRE[raison] || RAISONS_OFFRE.apercu).icone;
   const geste = action || { libelle: tr('offres.passer', { nom: nomOffre }), onClick: () => ouvrirOffres(cible) };
   return (
-    <section ref={seule ? undefined : setEl} className={'po-carte' + (className ? ' ' + className : '')} data-offres-vtools="" data-proposer-offre={raison} data-proposer-cible={cible} aria-label={titreDit} {...(attrs || {})}>
+    <section ref={seule ? undefined : setEl} className={'po-carte' + (className ? ' ' + className : '')} data-offres-vtools="" data-proposer-offre={raison} data-proposer-cible={cible} data-proposer-compact={compact ? '' : undefined} aria-label={titreDit} {...(attrs || {})}>
       <div className="po-tete">
         <span className={'po-ic po-ic-' + cible} aria-hidden="true"><IconeOffre nom={icone}/></span>
         <div className="po-tete-texte">
@@ -123,10 +123,12 @@ export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForc
           <div className="po-offre" data-proposer-prix={PRIX_OFFRES_CENTIMES[cible]}><span className="po-offre-nom">{nomOffre}</span><span className="po-point" aria-hidden="true">·</span><b>{prix}</b><span className="po-par">{tr('vitrine.parMois')}</span></div>
         </div>
       </div>
-      {phrase ? <p className="po-phrase">{phrase}</p> : null}
-      <ul className="po-liste" data-proposer-avantages="">
+      {/* (22 déc.) `compact` : le titre et le bouton seuls — la carte flottante d'un écran dont une ZONE reste nette (les colis de
+          l'Extension dans Ventes et Achats) ne la recouvre pas. */}
+      {phrase && !compact ? <p className="po-phrase">{phrase}</p> : null}
+      {compact ? null : <ul className="po-liste" data-proposer-avantages="">
         {avantagesDe(raison, cible).map((k) => <li key={k}><Coche/><span>{tr(k)}</span></li>)}
-      </ul>
+      </ul>}
       <button type="button" className="po-btn" data-po-plein={contour ? undefined : ''} data-proposer-ouvrir={cible} disabled={!!geste.disabled}
         onClick={geste.onClick} {...(geste.attrs || {})}>
         <span className="po-btn-texte">{geste.libelle}</span>

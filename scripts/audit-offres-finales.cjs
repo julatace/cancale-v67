@@ -55,6 +55,8 @@ const MUTATIONS = [
   ['tampon : N° VRM pour tous', 'src/abonnement/numerosOffre.js', "  if (numerosVrmPermis(plan)) return { numero: n, sansNumVrm: false };", "  return { numero: n, sansNumVrm: false };"],
   ['attribution des N° sans garde de l’offre', 'src/App.jsx', "  if (!attributionPermise((reglePlanCourante() || {}).plan, { moi: numeroEcritActif() })) return false;", ''],
   ['impression : N° VRM toujours tamponné', 'src/ecrans/Impression.js', '  const numero = nt.numero;', '  const numero = numeroVrm;'],
+  ['prod : porte des comptes sans abonnement obligatoire', 'api/_lib/offres-serveur.js', "  if (acc.obligatoire === true && p.plan && max != null", "  if (p.plan && max != null"],
+  ['prod : place pas lue ⇒ libre', 'api/_lib/offres-serveur.js', "  if (acc.obligatoire === true && p.plan && max != null", "  if (acc.obligatoire === 'jamais' && p.plan && max != null"],
   ['vérifier prend une place', 'api/_lib/offres-serveur.js', '    const dc = verifier ? decisionPlaceLue(', '    const dc = false ? decisionPlaceLue('],
   ['bordereau soumis aux places', 'api/_lib/offres-serveur.js', "plateformeDe(site) === 'vinted' && sorte !== 'bordereau') {", "plateformeDe(site) === 'vinted') {"],
   ['Extension : Ventes nettes', 'src/abonnement/offresApp.js', "export const ECRANS_EXTENSION = Object.freeze(['vintedaccounts']);", "export const ECRANS_EXTENSION = Object.freeze(['vintedaccounts', 'ventes']);"],
@@ -81,7 +83,7 @@ const MUTATIONS = [
   ['publier : Leboncoin ouvert à toutes les offres', 'src/abonnement/plateformeOffre.js', "return plateformeDansOffre(plan, site) === false;", "return false;"],
   ['pas su ferme les sites', 'src/abonnement/plateformeOffre.js', "if (plan == null) return false;\n  return plateformeDansOffre", "if (plan == null) return true;\n  return plateformeDansOffre"],
   ['bascule 3D malgré le mouvement réduit', 'src/abonnement/ChoixForfait.jsx', "    if (mouvementReduit()) return;\n    const c = piste.current", "    const c = piste.current"],
-  ['carte de proposition avec une couleur en dur', 'src/abonnement/ProposerOffre.jsx', '<section className={', '<section style={{ color: \'#22D3EE\' }} className={'],
+  ['carte de proposition avec une couleur en dur', 'src/abonnement/ProposerOffre.jsx', '<section ref={seule ? undefined : setEl} className={', '<section ref={seule ? undefined : setEl} style={{ color: \'#22D3EE\' }} className={'],
   ['keyframe teal hors portée déguisé', 'src/abonnement/choixForfait.css', '[data-offres-vtools] .vf-rassure svg { color: #5EEAD4; }', '.vf-rassure svg { color: #5EEAD4; }'],
 ];
 if (process.argv.includes('--prouve')) {
@@ -203,6 +205,45 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     dit(p.every((x) => x.ok === true) && kp.ok === true, 'D7 Tout VRM : 12 comptes Vinted et Kops passent', JSON.stringify(p.map((x) => x.ok).concat([kp.ok])));
   } catch (e) { dit(false, 'D la décision du serveur s’exécute', String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); }
   globalThis.fetch = vraiFetch;
+
+  // ── M0 (22 déc.) : la PRODUCTION d'aujourd'hui — abonnement PAS obligatoire, 063/064 PAS appliquées (toute table ou fonction
+  //    neuve rend 404 / 42883). Chaque geste passe exactement comme sur main ; Leboncoin, Vestiaire, eBay « dans l'offre ».
+  //    Puis, l'abonnement obligatoire et la 064 absente : une place pas lue ⇒ « pas su », refusé (jamais « libre »).
+  {
+    const fetch0 = globalThis.fetch;
+    const appels = [];
+    let ligneM0 = null;
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url); appels.push(u);
+      const rep = (code, j) => ({ ok: code >= 200 && code < 300, status: code, json: async () => j, text: async () => JSON.stringify(j) });
+      if (u.includes('/rest/v1/abonnements')) return rep(200, ligneM0 ? [ligneM0] : []);
+      // 063/064 absentes : la fonction n'existe pas (PostgREST : 404, code 42883 / PGRST202), la table non plus (404).
+      return rep(404, { code: 'PGRST202', message: 'Could not find the function' });
+    };
+    try {
+      const LIBRE = { proprietaire: false, obligatoire: false };
+      const gestes = [['clic', 'vinted', '70001'], ['republier', 'vinted', '70002'], ['favori', 'vinted', '70003'], ['bordereau', 'vinted', '70004'], ['kops', 'vinted', '70005'], ['filigrane', 'vinted', '70006'],
+        ['plateforme', 'leboncoin', null], ['plateforme', 'vestiaire', null], ['plateforme', 'ebay', null], ['clic', 'leboncoin', null], ['clic', 'ebay', null]];
+      const r = [];
+      for (const [sorte, site, compte] of gestes) for (const verifier of [false, true]) r.push([sorte, site, verifier, await S.decisionServeur(OWNER, LIBRE, sorte, site, { compte, verifier })]);
+      const ko = r.filter((x) => !(x[3] && x[3].ok === true)).map((x) => `${x[0]}/${x[1]}${x[2] ? '/verifier' : ''}:${x[3] && x[3].raison}`);
+      dit(ko.length === 0, 'M0 prod sans abonnement obligatoire, 063/064 absentes : chaque geste passe comme sur main (LBC, VC, eBay « dans l’offre »)', ko.join(' ; '));
+      dit(!appels.some((u) => /vrm_compte_offre_prendre|comptes_offre/.test(u)), 'M0 sans abonnement obligatoire : la 064 n’est même pas interrogée', appels.filter((u) => /comptes_offre/.test(u)).join(' '));
+      // La 063 appliquée, un abonné Extension (mode test) AVANT l'obligation, la 064 absente : rien n'est refusé pour la place.
+      ligneM0 = { statut: 'active', fin_periode: '2027-01-21T00:00:00Z', plan: 'extension', comptes_vendeurs: null };
+      const e1 = await S.decisionServeur(OWNER, LIBRE, 'republier', 'vinted', { compte: '70009' });
+      const e2 = await S.decisionServeur(OWNER, LIBRE, 'republier', 'vinted', { compte: '70009', verifier: true });
+      dit(e1.ok === true && e2.ok === true, 'M0c abonnement pas obligatoire, abonné Extension, 064 absente : la place n’est pas demandée, le geste passe', JSON.stringify([e1, e2].map((x) => [x.ok, x.raison])));
+      ligneM0 = null;
+      const OBLIG = { proprietaire: false, obligatoire: true };
+      const g1 = await S.decisionServeur(OWNER, OBLIG, 'republier', 'vinted', { compte: '70002' });
+      const g2 = await S.decisionServeur(OWNER, OBLIG, 'republier', 'vinted', { compte: '70002', verifier: true });
+      const g3 = await S.decisionServeur(OWNER, OBLIG, 'bordereau', 'vinted', { compte: '70002' });
+      dit(g1.ok === false && g1.raison === 'pas-su' && g2.ok === false && g2.raison === 'pas-su' && g3.ok === true,
+        'M0b abonnement obligatoire, 064 absente : la place pas lue ⇒ « pas su », refusé (geste et vérification) ; le bordereau part', JSON.stringify([g1, g2, g3].map((x) => [x.ok, x.raison])));
+    } catch (e) { dit(false, 'M0 s’exécute', String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); }
+    globalThis.fetch = fetch0;
+  }
 
   // ── P : les portes ───────────────────────────────────────────────────────
   const bg = sansCommentaires(lire('vinted-sync-extension/background.js'));

@@ -467,7 +467,7 @@ async function partieRendu() {
     const r = document.querySelector(`[data-attente-ecran="${tab}"]`);
     const carte = document.querySelector('[data-carte-apercu]');
     const imprimer = [...document.querySelectorAll(`[data-attente-ecran="${tab}"] button`)].filter((x) => /Imprimer|bordereau/i.test(x.innerText || x.getAttribute('aria-label') || ''));
-    return { ecran: !!r, apercu: !!(r && r.hasAttribute('data-apercu')), floutes: r ? r.querySelectorAll('[data-apercu-floute]').length : 0, carte: carte ? (carte.innerText || '').replace(/\s+/g, ' ').slice(0, 160) : '', raison: carte ? (carte.getAttribute('data-apercu-raison') || '') : '', imprimer: imprimer.length, imprimerNet: imprimer.filter((x) => !x.closest('[data-apercu-floute]') && !x.closest('[inert]')).length, porte: !!document.querySelector('[data-abonnement-requis]') };
+    return { ecran: !!r, apercu: !!(r && r.hasAttribute('data-apercu')), floutes: r ? r.querySelectorAll('[data-apercu-floute]').length : 0, carte: carte ? (carte.innerText || '').replace(/\s+/g, ' ').slice(0, 160) : '', raison: carte ? (carte.getAttribute('data-apercu-raison') || '') : '', imprimer: imprimer.length, imprimerNet: imprimer.filter((x) => !x.closest('[data-apercu-floute]') && !x.closest('[inert]')).length, porte: !!document.querySelector('[data-abonnement-requis]'), zone: r ? r.querySelectorAll('[data-apercu-garde="zone"]').length : 0, zoneFloute: r ? r.querySelectorAll('[data-apercu-garde="zone"] [data-apercu-floute], [data-apercu-garde="zone"][data-apercu-floute]').length : 0, compact: !!document.querySelector('[data-carte-apercu][data-proposer-compact]') };
   }, tab);
   try {
     for (const largeur of [390, 1512]) {
@@ -482,7 +482,8 @@ async function partieRendu() {
           if (nom === 'gratuit' || nom === 'resilie') dit(sansErreur && v.apercu && v.floutes > 0 && v.carte.length > 0 && ecritures.length === 0, `${nom} : Ventes en aperçu (extrait net, reste flouté), une carte d’offre, aucune écriture`, JSON.stringify({ v, ecritures: ecritures.slice(0, 2), erreurs: erreurs.slice(0, 2) }));
           if (nom === 'extension') {
             dit(sansErreur, 'extension : Ventes s’ouvre (ni porte, ni erreur)', JSON.stringify({ v, erreurs: erreurs.slice(0, 2) }));
-            grille(!v.apercu, 'extension : Ventes (À envoyer, Imprimer) NETTES — « dans VRM, tes colis et tes bordereaux »', JSON.stringify(v));
+            // (22 déc., D1) Ventes reste en aperçu, mais SA zone colis (À envoyer, bordereaux) est NETTE et touchable, la carte compacte.
+            grille(!v.apercu || (v.zone > 0 && v.zoneFloute === 0 && v.imprimerNet === v.imprimer && v.floutes > 0 && v.compact), 'extension : Ventes (À envoyer, Imprimer) NETTES — « dans VRM, tes colis et tes bordereaux »', JSON.stringify(v));
           }
           await ctx.close();
         });
