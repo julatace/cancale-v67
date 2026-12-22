@@ -503,9 +503,9 @@ async function partieRendu() {
       await essaie('R abonnement ' + nom + largeur, async () => {
         const { ctx, pg, erreurs } = await ouvrir(ABO[nom], 'settings', largeur, '&reglage=abonnement');
         await pg.waitForSelector('[data-abonnement]', { timeout: 10000 }).catch(() => {});
-        const v = await pg.evaluate(() => ({ offres: [...new Set([...document.querySelectorAll('[data-offre]')].map((e) => e.getAttribute('data-offre')))], large: document.documentElement.scrollWidth <= window.innerWidth + 1 }));
+        const v = await pg.evaluate(() => ({ offres: [...new Set([...document.querySelectorAll('[data-offre]')].map((e) => e.getAttribute('data-offre')))], large: document.documentElement.scrollWidth <= window.innerWidth + 1, cles: (document.body.innerText.match(/\b(?:forfait|offres|vitrine|tarifs)\.[a-zA-Z.]+/g) || []).slice(0, 5) }));
         await pg.screenshot({ path: path.join(SHOTS, `abonnement-${nom}-${largeur}.png`), fullPage: true }).catch(() => {});
-        dit(erreurs.length === 0 && v.large && ['extension', 'pro', 'illimite'].every((o) => v.offres.includes(o)), `${nom} ${largeur} : Abonnement montre 10, 20 et 25 €, sans erreur ni défilement de côté`, JSON.stringify({ v, erreurs: erreurs.slice(0, 2) }));
+        dit(erreurs.length === 0 && v.large && v.cles.length === 0 && ['extension', 'pro', 'illimite'].every((o) => v.offres.includes(o)), `${nom} ${largeur} : Abonnement montre 10, 20 et 25 €, sans erreur, sans clé de traduction brute, sans défilement de côté`, JSON.stringify({ v, erreurs: erreurs.slice(0, 2) }));
         await ctx.close();
       });
     }
