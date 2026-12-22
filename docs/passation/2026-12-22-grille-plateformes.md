@@ -19,7 +19,7 @@ donne pas l'information, ou règle §3). ★ = comblé par cette branche. [ext] 
 | **Annonces en ligne** (lecture complète qui fait foi, « à confirmer » > 24 h) | fait | fait — `lireLbcAnnonces`, règle `<lbc-en-vente-regle>` ; écran commun `src/ecrans/AnnoncesEgalite.jsx` | fait — toutes les pages sur son toucher (5.711 `vcrelirearticles`) ; sinon la page ouverte seulement ⇒ **partiel** tant qu'il ne relit pas |
 | Nombre « en ligne » dans l'onglet du site | fait | fait (`vrm_annonces_enligne`, `src/annoncesEnLignePub.js`) | fait (idem) |
 | **Ventes** (liste, montant, « vendue » prouvée) | fait | fait — `isSeller === true` seul (`colisLbcVendeur`, 20 déc.), prix en centimes ÷ 100 | fait — `veilleVentesVc` (5.590), `montantRecuVc` (montant pas sûr ⇒ dit) |
-| Frise d'une vente | fait (7 étapes prouvées, `src/FriseVente.jsx`) | **partiel** : 4 étapes (`friseVenteLue`, `src/design/friseFusion.js`) | **partiel** : 4 étapes (frise Vestiaire lue, `etapesVc`) |
+| Frise d'une vente | fait (7 étapes prouvées, `src/FriseVente.jsx`) | ★ **fait** (2e lot ; avant : 4 étapes déduites, `friseVenteLue`) — la frise complète dans le détail de la vente, chaque étape LUE seulement (`preuvesFriseCompleteLbc`, src/friseSites.js) ; Leboncoin n'écrit ni le bordereau ni toujours le dépôt ⇒ « pas lu » | ★ **fait** (2e lot ; avant : 4 étapes) — la frise complète au récapitulatif, avec l'étape contrôle quand Vestiaire l'écrit (`preuvesFriseCompleteVc`) |
 | Date de vente / de versement (CA déclaré) | fait (versement 450) | **impossible** (versement) : Leboncoin ne la donne pas ⇒ date de vente, règle §5 ; portefeuille lu mais unité pas sue (`lbc_portefeuille`, 21 déc.) | fait (`dateVersementVc`) |
 | **Achats** (liste, suivi) | fait | **partiel** : transactions `isSeller: false` relues (21 déc., `transactionsLbcTick`), pas d'écran Achats dédié à parité ; aucune forme « achat » mesurée au-delà de la transaction | fait (`rangerVcAchats`, 5.239) |
 | **Colis à expédier** (nombre partout, Colis, widget) | fait | fait (`colisLbcAPoster`) — **impossible** : date limite (Leboncoin n'en donne pas ⇒ jamais « en retard ») | fait (`colisVcAPoster`, `aExpedierVc`) |
@@ -29,12 +29,12 @@ donne pas l'information, ou règle §3). ★ = comblé par cette branche. [ext] 
 | **Messages : non lus** dans l'onglet du site | fait | ★ **fait** (avant : aucune tuile) — `src/nonLusSites.js` `nonLusLeboncoin`, tuile Messages de `src/ecrans/EspaceSite.jsx` | ★ **fait** (avant : aucune tuile) — `nonLusVestiaire` (déplacée d'App.jsx telle quelle) |
 | Messages : lire les fils | fait | fait (boîte 5.643, fils `lbc_fil_*`) | fait (5.317, Stream) |
 | Messages : textes de l'écran | fait (tr) | ★ **fait** (avant : « N messages non lus », « sur N comptes relevés », « pas encore lu », « Compte Leboncoin », les deux pannes écrits en dur en français) — `src/ecrans/MessagesLeboncoin.jsx` | fait |
-| **Offres reçues** (lire, « Offres sans réponse », tuile Offres) | fait | ★ **fait** (avant : **partiel** — captées dans les fils `lbc_fil_*.offres` (5.435) et tranchées dans le panneau, mais l'app ne les comptait pas : `nonLus: ['ebay','leboncoin']`) — `src/offresSansReponse.js` (règle du fil `offreLbcEnAttente`, src/offreLbc.js), lecture dans `src/ecrans/Comptabilite.jsx`, tuile Offres de l'onglet ; **partiel** reste : la ligne n'a ni titre ni photo de l'annonce (« Leboncoin » à la place) | fait (`offresVestiaire`, tuile Offres) |
+| **Offres reçues** (lire, « Offres sans réponse », tuile Offres) | fait | ★ **fait** (avant : **partiel** — captées dans les fils `lbc_fil_*.offres` (5.435) et tranchées dans le panneau, mais l'app ne les comptait pas : `nonLus: ['ebay','leboncoin']`) — `src/offresSansReponse.js` (règle du fil `offreLbcEnAttente`, src/offreLbc.js), lecture dans `src/ecrans/Comptabilite.jsx` ; ★ titre, photo, prix de SON annonce (2e lot, lecture projetée `requeteAnnoncesLbc`, par l'id du fil), tuile Offres de l'onglet ; **partiel** reste : la ligne n'a ni titre ni photo de l'annonce (« Leboncoin » à la place) | fait (`offresVestiaire`, tuile Offres) |
 | **Favoris** : qui | fait | **impossible** : Leboncoin donne le nombre, jamais qui ⇒ remplacé par les intéressés (`interessesBoiteLbc`) | fait (cloche, `lireClocheVcFav`, `AimesVestiaire.jsx`) |
-| Achats « à retirer » dans l'onglet du site | fait (tuile Achats) | **absent** : `vrm_colis_retirer` ne compte que Vinted par site ; les retraits LBC/VC viennent des e-mails transporteur | **absent** : idem |
+| Achats « à retirer » dans l'onglet du site | fait (tuile Achats) | ★ **fait** (2e lot) — case Achats = `vrm_colis_retirer.parSite.leboncoin`, le nombre d'Achats · Leboncoin (`retirerDesSites`, src/retirerSite.js) ; achats du site pas lus ⇒ « — » | ★ **fait** (idem) |
 | Prix d'achat, bénéfice, N° par identité | fait | fait (`autresBenefice`, id `lbc:`, réf. `VRM-{n°}` / lien posé à la main) | fait (id `vestiaire:`, `vrm_vc_numeros`) |
 | **Compta** (CA, URSSAF, DAC7, export, comptes écartés) | fait | fait (date de vente) | fait (date de versement) |
-| Temps pour vendre, ce qui part vite | fait | **absent** : `publieeLe` capté (background.js) mais jamais lu par l'app | **partiel** : `vcdatemise` (5.410) capté, statistiques Vinted seules |
+| Temps pour vendre, ce qui part vite | fait | fait **depuis le 4 déc.** (`datesMiseAutres`, src/delaisSites.js : la vente rejoint SON annonce par `itemId`, `publieeLe` ; même règle `delaisPar` que Vinted ; Statistiques, carte par site) — ⚠️ la 1re version de cette grille le disait « absent » à tort | fait depuis le 4 déc. (`misEnLigne` exacte seulement, jamais `vueDepuis`) |
 | Notification « vendu » | fait | fait (robot : « 1 nouvelle vente Leboncoin », 21 déc.) ; **absent** côté e-mail (aucun e-mail de vente Leboncoin appris) | fait (e-mail de vente + robot) |
 
 ## 2. Gestes
@@ -42,14 +42,14 @@ donne pas l'information, ou règle §3). ★ = comblé par cette branche. [ext] 
 | geste | Vinted | Leboncoin | Vestiaire |
 |---|---|---|---|
 | **Publier** | fait | fait (`publierPrepLbc`, fiche préparée ; `partoutfiche` 5.703) | fait (`publierVestiaire`) |
-| **Republier** (atelier sur son clic) | fait (3 modes, 5.705 `repubchoix`) | fait (`republierLbcLot` 5.665, retouches 5.743) — mais l'atelier est dans l'écran Leboncoin, pas dans « Republier » commun, et **absent** des gestes de l'onglet du site (Vinted seul y a « Republier ») | **absent** : forme d'envoi jamais mesurée (Vestiaire recrée l'annonce en modération) ; à mesurer par l'observateur des recettes (5.650) |
+| **Republier** (atelier sur son clic) | fait (3 modes, 5.705 `repubchoix`) | fait (`republierLbcLot` 5.665, retouches 5.743) — ★ « Republier » dans les gestes de l'onglet du site (2e lot, `src/gestesSite.js`) : le lien EXISTANT du panneau (page annonces, action republier), après la porte `peutAgir` ; porte fermée ⇒ éteint, raison dite | **absent** : forme d'envoi jamais mesurée (Vestiaire recrée l'annonce en modération) ; à mesurer par l'observateur des recettes (5.650) |
 | **Modifier** (texte, photos) | fait (requêtes de la page, `ECRITURES_MODIF`) | **partiel** : prix seulement par requête ; texte par le formulaire | **partiel** : idem |
 | **Prix** (baisse sur son clic / par règle, prix mini) | fait | fait (`baisserPrixLbc`, `baisselbc` 5.409, plancher `src/reglesAuto.js`) | fait (`baisserPrixVestiaire`, `baissevc` 5.410) |
 | Masquer / pause | fait (masquer) | fait (pause) | **impossible** aujourd'hui : aucune pause vendeur mesurée |
 | Vendue ailleurs ⇒ retirée | fait | fait (pause, allumé par défaut) | **partiel** : avis seulement |
 | Supprimer (sur son clic, confirmé) | fait | fait (5.291) | fait (5.539 `vcsupprime`, geste appris) |
 | Répondre à un message | fait | fait **après** une réponse à la main (geste appris, `lbcrepondre`) | fait (`vcrepondre`) |
-| Messages aux favoris / intéressés | fait | fait (intéressés, 19 déc.) | fait (J'aime, `vcfavmessages`) — **absent** des gestes de l'onglet du site (Vinted seul y a « Favoris ») |
+| Messages aux favoris / intéressés | fait | fait (intéressés, 19 déc.) | fait (J'aime, `vcfavmessages`) — ★ « J'aime » dans les gestes de l'onglet du site (2e lot) : le panneau page favoris, après la porte |
 | Accepter / contre-offre / refuser | fait | fait (`lbcaccepteroffre` 5.466, `lbccontreoffre` 5.472) | fait (`vcaccepteroffre` 5.467, `vccontreoffre`) |
 | Faire une offre à un intéressé | fait | **absent** : écran « Faire une offre » côté vendeur jamais vu (pas inventé) | fait (offre facultative) |
 | Acceptation automatique | fait (éteint par défaut, §3) | **impossible** (§3) | **impossible** (§3) |
@@ -81,14 +81,14 @@ Preuves : `node scripts/audit-lbc-vc-niveau.cjs` (16 verts ; 9 rouges sur l'arbr
 
 ## 4. Ce qui reste, par valeur (et qui le fait)
 
-**App seule (sans extension)** :
-- Les **gestes de l'onglet du site** : « Republier » pour Leboncoin (l'atelier existe dans l'écran Leboncoin,
-  `repubOuvert`, src/ecrans/Leboncoin.jsx), « J'aime » pour Vestiaire (`AimesVestiaire`) — il faut une porte d'entrée
-  (une demande de vue) vers ces sous-écrans.
-- **Temps pour vendre Leboncoin** : `publieeLe` est rangé ; relier la vente à SON annonce par `itemId` (identité).
-- **Frise complète** Leboncoin / Vestiaire : relier les étapes prouvées à `friseVente`.
-- **Titre et photo** des offres Leboncoin dans « Offres sans réponse » : lire l'annonce (`lbc_listings.items[annonce]`) par
-  son identifiant, comme le panneau de l'extension.
+**App seule (sans extension)** — ★ faits au 2e lot (22 déc.) :
+- gestes de l'onglet du site (Leboncoin « Republier », Vestiaire « J'aime ») ; titre et photo des offres Leboncoin ;
+  frise complète Leboncoin / Vestiaire ; retraits Leboncoin / Vestiaire dans l'onglet du site. Le temps pour vendre
+  Leboncoin existait déjà (4 déc.). Preuves : `audit-lbc-vc-niveau` (35 verts ; 10 rouges sur l'arbre d'avant ;
+  `--prouve` 16/16), `audit-agir-boutons` (inventaire), banc `lbc-vc-niveau`.
+- Reste : la frise dit « pas lu » en français dans le composant commun `FriseVente.jsx` (Vinted compris) — à passer par
+  tr() pour tous les sites d'un coup ; la case Achats des sites ne se remplit qu'une fois Achats (ou Ma journée) ouvert,
+  comme celle de Vinted.
 
 **[ext] — demande l'extension (train extension, aucune version changée ici)** :
 - **Republier Vestiaire** et **pause Vestiaire** : forme jamais mesurée — Julien fait UNE fois le geste à la main pendant
