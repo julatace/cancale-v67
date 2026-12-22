@@ -42,6 +42,8 @@ export default {
   "tarifs.apres.rien.texte": "Senza abbonamento vedi un’anteprima dei tuoi dati; il resto è conservato. Riprendere rende tutto.",
   "tarifs.apres.retract.titre": "14 giorni per recedere",
   "tarifs.apres.retract.texte": "Se sei un consumatore, sei rimborsato entro 14 giorni, con lo stesso metodo di pagamento.",
+  "tarifs.offre.commencer": "Inizia",
+  "tarifs.offre.commencerNom": "Inizia con {nom}",
   "tarifs.stripe": "Pagamento con Stripe: VRM non vede mai il numero della tua carta.",
   "tarifs.accueil": "Home",
 };

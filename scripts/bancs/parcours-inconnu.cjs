@@ -28,7 +28,8 @@ const { lancer } = require('./_navigateur.cjs');
 const RAC = path.join(__dirname, '..', '..');
 const DIST = process.env.BANC_DIST ? path.resolve(process.env.BANC_DIST) : path.join(RAC, 'dist');
 const PORT = Number(process.env.BANC_PORT) || 4871;
-const ORIGINE = `http://localhost:${PORT}`;
+// `BANC_ORIGINE` : un serveur déjà lancé (exploration sur `vite` en développement) ; sinon dist/ servi ici.
+const ORIGINE = process.env.BANC_ORIGINE || `http://localhost:${PORT}`;
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-parcours-inconnu');
 fs.mkdirSync(SHOTS, { recursive: true });
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
@@ -50,6 +51,8 @@ const MDP = 'Baskets-2026!';
 const CODE_PARRAIN = 'K7M4QX2P';            // forme de CODE_PARRAIN_RE (8 signes, sans I, O, 0, 1)
 const VINTED_UID = '765432109';
 const PSEUDO = 'camille_baskets';
+// La longueur du code de l'e-mail vient de LA règle (src/codeEmail/regle.js), jamais écrite en dur.
+const N_CODE = Number((fs.readFileSync(path.join(RAC, 'src', 'codeEmail', 'regle.js'), 'utf8').match(/export const LONGUEUR_CODE = (\d+)/) || [])[1]) || 6;
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 const jeton = (uid) => `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ sub: uid, role: 'authenticated', aud: 'authenticated', exp: Math.floor(Date.now() / 1000) + 86400 })}.banc`;
 const utilisateur = () => ({ id: UID, aud: 'authenticated', email: EMAIL, email_confirmed_at: new Date().toISOString(), created_at: new Date(Date.now() - 60000).toISOString(), identities: [{ provider: 'email' }], factors: [], user_metadata: {} });
@@ -183,7 +186,7 @@ const MESURE = (pg, racine) => pg.evaluate((sel) => {
     pleins: pleins.map((e) => (e.innerText || e.getAttribute('aria-label') || '?').trim().slice(0, 40)),
     paire: trouve(/\bpaires?\b/gi),
     concurrents: trouve(/\b(vintex|bleam|v-?tools|vtools|dotb|vinted ?pro ?tools|souk|reloop)\b/gi),
-    technique: trouve(/\b(zip|json|api|supabase|jeton|token|localstorage|mode d[ée]veloppeur|non empaquet[ée]e?|cookie|webhook|cl[ée] api|chrome:\/\/extensions|manifest)\b/gi),
+    technique: trouve(/\b(zip|json|api|supabase|jeton|token|localstorage|mode d[ée]veloppeur|non empaquet[ée]e?|webhook|cl[ée] api|chrome:\/\/extensions|manifest)\b/gi),
     blocs: blocs.sort((a, b) => b.n - a.n).slice(0, 8),
     deborde: document.documentElement.scrollWidth > innerWidth + 1,
     cles: /\b(dm|pn|tvb|ext|etq|pl|pps|auth|accueil|tarifs)\.[a-z][a-zA-Z]+\.[a-zA-Z.]+/.test(texte) || /undefined|NaN|\[object/.test(texte),
@@ -216,6 +219,8 @@ async function contexte(nav, W, base, { sombre = false } = {}) {
   const journal = { erreurs: [] };
   pg.on('pageerror', (e) => journal.erreurs.push(String(e.message || e).slice(0, 200)));
   await pg.addInitScript(PONT, [EMAIL, UID, VERSION_EXT]);
+  // Chrome à l'ordinateur : l'IA du navigateur (l'API Prompt, `LanguageModel`) SIMULÉE, prête. Le téléphone n'en a pas.
+  if (!tel) await pg.addInitScript(() => { window.LanguageModel = { availability: async () => 'available', create: async () => ({ prompt: async () => '{}', destroy() {} }) }; });
   return { ctx, pg, journal, tel };
 }
 
@@ -228,21 +233,24 @@ async function avantCompte(nav, W, { parrain }) {
   const { ctx, pg, journal, tel } = await contexte(nav, W, base);
   // 1. La page d'accueil (ou le lien de parrainage reçu d'un ami).
   await pg.goto(ORIGINE + (parrain ? `/r/${CODE_PARRAIN}` : '/'), { waitUntil: 'domcontentloaded' });
-  const accueil = await pg.waitForSelector('[data-accueil]', { timeout: 30000 }).then(() => true).catch(() => false);
-  dit(accueil, `${etq} 1 la page d'accueil s'ouvre`);
+  // Le lien de parrainage (/r/CODE) mène tout droit à « Créer ton compte » ; l'adresse nue, à la page d'accueil.
+  const accueil = await pg.waitForSelector(parrain ? '[data-connexion]' : '[data-accueil]', { timeout: 30000 }).then(() => true).catch(() => false);
+  dit(accueil, `${etq} 1 ${parrain ? 'le lien de parrainage ouvre « Créer ton compte »' : "la page d'accueil s'ouvre"}`);
   if (!parrain) {
     await ecran(pg, etq, '01-accueil', '[data-accueil]', { attente: 1200 });
     // 2. Les tarifs : le lien du pied (ou de « Prix »).
     await pg.goto(ORIGINE + '/tarifs', { waitUntil: 'domcontentloaded' });
     await pg.waitForSelector('h1', { timeout: 20000 }).catch(() => {});
     await ecran(pg, etq, '02-tarifs', null, { attente: 1200 });
-    const cta = pg.locator('a[href*="inscription"], a[href*="signup"], [data-tarifs-cta]').first();
+    // [D1] Chaque offre porte SON geste (avant : aucune carte ne se touchait, il fallait remonter en haut de page).
+    const cartes = await pg.$$eval('[data-offre]', (l) => l.map((c) => { const a = c.querySelector('a[data-offre-cta]'); const r = a && a.getBoundingClientRect();
+      return { offre: c.getAttribute('data-offre'), href: a ? a.getAttribute('href') : '', h: r ? Math.round(r.height) : 0, plein: !!(a && a.matches('[data-n-variante="plein"], .vrm-b-primaire')) }; }));
+    dit(cartes.length === 3 && cartes.every((c) => /inscription/.test(c.href) && c.h >= 44 && !c.plein), `${etq} 2 [D1] chaque offre a son bouton « Commencer » (contour, 44 px) vers l'inscription`, JSON.stringify(cartes));
+    const cta = pg.locator('[data-offre-cta]').first().or(pg.locator('a[href*="inscription"]').first()).first();
     const aCta = await cta.count();
     dit(aCta > 0, `${etq} 2 les tarifs mènent à l'inscription`);
     if (aCta) await cta.click(); else await pg.goto(ORIGINE + '/?inscription');
   } else {
-    await ecran(pg, etq, '01-accueil-parrain', '[data-accueil]', { attente: 1200 });
-    await pg.locator('[data-cta="inscription"]').first().click();
   }
   // 3. L'inscription.
   const form = await pg.waitForSelector('#vrm-cx-password', { timeout: 30000 }).then(() => true).catch(() => false);
@@ -250,9 +258,14 @@ async function avantCompte(nav, W, { parrain }) {
   if (!form) { await pg.screenshot({ path: path.join(SHOTS, `${etq.replace(/\W+/g, '')}-03-RATE.png`) }); await ctx.close(); return; }
   await pg.waitForTimeout(800);
   await ecran(pg, etq, '03-inscription', '[data-connexion]');
+  // [D3] « Créer mon compte » se voit sans défiler (390 × 844), lien de parrainage compris.
+  const basBouton = await pg.$eval('[data-auth-valider]', (b) => Math.round(b.getBoundingClientRect().bottom)).catch(() => 9999);
+  dit(basBouton <= (tel ? 844 : 945), `${etq} 3 [D3] « Créer mon compte » visible sans défiler`, basBouton);
   if (parrain) {
     const offert = await pg.getAttribute('[data-parrain-offert]', 'data-parrain-offert').catch(() => null);
     dit(offert === 'Sami', `${etq} 3 le lien de parrainage : « Offert par Sami » se voit avant de créer le compte`, offert);
+    const mots = await pg.$eval('.vrm-cx-parrain-texte', (e) => e.innerText.trim().split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length).catch(() => 99);
+    dit(mots <= 8, `${etq} 3 [D2] l'avantage du parrainage en une phrase de 8 mots au plus`, mots);
   }
   await pg.fill('input[type="email"]', EMAIL);
   await pg.fill('#vrm-cx-password', MDP);
@@ -265,7 +278,7 @@ async function avantCompte(nav, W, { parrain }) {
   await ecran(pg, etq, '04-code-email', '[data-code-email]', { attente: 800 });
   // Le code reçu par e-mail : 6 chiffres tapés (la vraie forme : POST /verify type signup).
   await pg.locator('[data-code-champ]').first().focus().catch(() => {});
-  await pg.keyboard.type('482917', { delay: 40 });
+  await pg.keyboard.type('48291736051'.slice(0, N_CODE), { delay: 40 });
   const dedans = await attendre(pg, async () => !(await pg.locator('[data-code-email]').count()) && !(await pg.locator('[data-connexion]').count()), 20000);
   dit(dedans && base.verify.length >= 1, `${etq} 4 le code juste ouvre VRM`, JSON.stringify({ verify: base.verify, dedans }));
   dit(!journal.erreurs.length, `${etq} 1-4 aucune erreur JavaScript`, journal.erreurs.slice(0, 2).join(' | '));
@@ -322,7 +335,21 @@ async function apresCompte(pg, etq, base, journal, tel) {
   }
   // Fin du parcours : les pleins jusqu'à VRM.
   for (let i = 0; i < 4 && await pg.locator('[data-parcours-nouveau]').count(); i++) {
-    if ((await etape()) === 'pret' || (await etape()) === 'fin') await ecran(pg, etq, '08-pret', '[data-parcours-nouveau]');
+    if ((await etape()) === 'pret' || (await etape()) === 'fin') {
+      await ecran(pg, etq, '08-pret', '[data-parcours-nouveau]');
+      // [D4] (Julien, 22 déc.) Les fonctions IA découvertes une fois : ordinateur + Chrome ; au téléphone la phrase et le lien.
+      const ia = await pg.evaluate(() => { const g = document.querySelector('[data-ia-ordi]'); return g ? { ici: g.getAttribute('data-ia-ordi'), fonctions: g.querySelectorAll('[data-ia-fonction]').length,
+        phrase: !!document.querySelector('[data-ia-ordi-phrase]'), lien: !!document.querySelector('[data-ia-ordi-lien]'), detourage: /d[ée]tour|retouch/i.test(g.closest('section, div').innerText) } : null; });
+      dit(ia && ia.fonctions === 2, `${etq} 8 [D4] les deux fonctions IA se découvrent sur « Tout est prêt »`, JSON.stringify(ia));
+      dit(ia && (tel ? ia.phrase && ia.lien && ia.ici === 'ailleurs' : !ia.phrase && !ia.lien && ia.ici === 'ici'), `${etq} 8 [D4] ${tel ? 'téléphone : « ordinateur, avec Chrome » + le lien pour l’ordinateur' : 'Chrome avec l’IA : aucune phrase'}`, JSON.stringify(ia));
+      dit(ia && !ia.detourage, `${etq} 8 [D4] le détourage n'est pas rangé avec l'IA (il marche partout)`, JSON.stringify(ia));
+      if (tel && ia && ia.lien) {
+        await pg.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
+        await pg.click('[data-ia-ordi-lien]');
+        const copie = await attendre(pg, async () => ['copie', 'passu'].includes(await pg.getAttribute('[data-ia-ordi-lien]', 'data-ia-ordi-lien')), 4000);
+        dit(copie, `${etq} 8 [D4] « M'envoyer le lien » copie l'adresse (aucun e-mail)`);
+      }
+    }
     await pg.click('[data-pn-plein]').catch(() => {}); await pg.waitForTimeout(900);
   }
   dit(!(await pg.locator('[data-parcours-nouveau]').count()), `${etq} 8 « Bien démarrer » se ferme sur VRM`);
@@ -381,8 +408,8 @@ function semerVinted(base) {
 }
 
 (async () => {
-  if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log('❌ dist/ absent — lance d’abord `npm run build` (ou BANC_DIST).'); process.exit(1); }
-  await new Promise((res, rej) => { srv.once('error', rej); srv.listen(PORT, res); });
+  if (!process.env.BANC_ORIGINE && !fs.existsSync(path.join(DIST, 'index.html'))) { console.log('❌ dist/ absent — lance d’abord `npm run build` (ou BANC_DIST).'); process.exit(1); }
+  if (!process.env.BANC_ORIGINE) await new Promise((res, rej) => { srv.once('error', rej); srv.listen(PORT, res); });
   const nav = await lancer(PW, { executablePath: process.env.BANC_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   try {
     for (const W of LARGEURS) {

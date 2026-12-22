@@ -54,6 +54,8 @@
 .vt-phrase { margin: 16px 0 0; font-size: 17px; line-height: 1.42; }
 .vt-supplement { margin: 8px 0 0; font-size: 15px; color: var(--vt-gris); }
 .vt-inclus { list-style: none; margin: 20px 0 0; padding: 16px 0 0; border-top: .5px solid var(--vt-filet); display: grid; gap: 10px; }
+.vt-offre-cta { margin-top: auto; align-self: stretch; }
+.vt-inclus { margin-bottom: 20px; }
 .vt-inclus li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.35; }
 .vt-inclus svg { flex: 0 0 auto; margin-top: 2px; color: var(--vt-accent); }
 .vt-offre-pro .vt-inclus svg { color: #F4F4F5; }

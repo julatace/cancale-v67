@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'parcours-inconnu': {
+    en: ['Clearer first steps', 'Each plan has its button; the AI says where it works.'],
+    es: ['Primeros pasos más claros', 'Cada plan tiene su botón; la IA dice dónde funciona.'],
+    it: ['Primi passi più chiari', 'Ogni piano ha il suo pulsante; l’IA dice dove funziona.'],
+    de: ['Klarere erste Schritte', 'Jeder Tarif hat seinen Knopf; die KI sagt, wo sie läuft.'],
+  },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
     es: ['Tu empresa: se pide una sola vez', '«No, gracias» basta; todo sigue en Facturas.'],
