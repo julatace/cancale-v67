@@ -229,7 +229,7 @@ export default {
   "ebe.pasrelie.ventes": "Sales and prepaid labels",
   "ebe.pasrelie.echanges": "Offers and messages in one place",
   "ebe.pasrelie.chiffres": "Money received, fees deducted",
-  "ebe.pasrelie.pourquoi": "You sign in on eBay's own site: VRM never sees your password. eBay provides the prepaid label, paid by the buyer. You can unlink your account at any time in Settings → Platforms → eBay accounts.",
+  "ebe.pasrelie.pourquoi": "You sign in on eBay's own site: VRM never sees your password. eBay provides the prepaid label, paid by the buyer. You can unlink your account at any time in Settings → Connections → eBay accounts.",
   // (20 déc., refonte de l’onglet) la grille des parties, comme les autres sites
   "ebe.g.ventes": "Sales",
   "ebe.g.offres": "Offers",

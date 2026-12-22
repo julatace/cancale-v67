@@ -154,7 +154,7 @@ async function main() {
         fait: () => { const a = document.querySelector('[data-impr-apercu], [data-impr-papier-choix]'); const d = a && a.closest('[role="dialog"]'); return { fait: !!a, focus: !!(d && d.contains(document.activeElement)) }; } },
       { id: 'article', nom: 'ouvrir un article (Annonces)', tab: 'annonces', cible: '.vrm-main tr[data-tt-ligne]',
         fait: () => { const d = [...document.querySelectorAll('[role="dialog"], aside[data-vn-detail], [data-n-poussee]')].filter((e) => e.getClientRects().length).pop(); return { fait: !!d, focus: !!(d && d.contains(document.activeElement)) }; } },
-      { id: 'republier', nom: 'republier (Annonces, filtre « à republier »)', tab: 'annonces', cible: '[data-tt-filtre="dort"]',
+      { id: 'republier', nom: 'republier (Annonces, filtre « à republier »)', tab: 'annonces', cible: '[data-tt-filtre="dort"], [data-tt-ouvre="filtres"]',   // (21 déc.) à l'ordinateur : le menu « Filtres » unique
         suite: async (pg) => { await pg.waitForTimeout(500); for (let k = 0; k < 12; k++) { if (await pg.evaluate(() => !!(document.activeElement && document.activeElement.matches('[data-tt-filtre-choix="dort:arepublier"]')))) break; await pg.keyboard.press('ArrowDown'); } await pg.keyboard.press('Enter'); await pg.waitForTimeout(1200); },
         // Le choix fait (la vue « à republier ») et le focus PAS perdu sur <body> (le menu fermé par le choix le rend).
         fait: () => { const a = document.activeElement; return { fait: !!document.querySelector('[data-eg-ecran][data-eg-etat="arepublier"]'), focus: !!(a && a !== document.body && a.getClientRects().length), actif: a ? a.tagName + '.' + String(a.className).slice(0, 30) : '' }; } },

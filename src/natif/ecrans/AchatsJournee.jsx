@@ -249,12 +249,14 @@ function BlocAchats({ p, A, serieVentes, ouvrirDetail, ouvrirAchats, pub, lignes
   const sp = D ? D.sansPrix : N ? N.sansPrix : 0;
   // Un prix manque : la case le NOMME (« 2 sans prix › ») et ouvre Achats, où il se complète ; sinon le détail.
   // (17 déc., finitions — « fais pas le inférieur ou égal ») La somme connue, et le manque NOMMÉ (« 2 sans prix › ») : plus « au moins ».
-  const sousDep = sp > 0 ? tr('aj.sansPrix', { n: sp }) + ' ›' : '';
+  // (21 déc.) Un coût connu par le prix de l'article SEUL (ni reçu ni saisie) : le chiffre est un minimum, la case le NOMME.
+  const seul = D && D.articleSeul > 0 ? D.articleSeul : 0;
+  const sousDep = sp > 0 ? tr('aj.sansPrix', { n: sp }) + ' ›' : seul > 0 ? tr('aj.articleSeul', { n: seul }) + ' ›' : '';
   const partielCourt = (x) => (x && (x.partiel || x.auMoins) ? tr('v4ns.partielCourt') : '');
   return (
     <section className="n-v4-ind-bloc" data-aj-periode={p} aria-label={tr('aj.titre') + ' · ' + tr(TITRE_IND[p])}>
       <div className="n-v4-ind">
-        <Case cle="depense" x={D} grand valeur={D ? eur(D.valeur) : ''} sous={sousDep} onClick={sp > 0 ? ouvrirAchats : ouvrirDetail}/>
+        <Case cle="depense" x={D} grand valeur={D ? eur(D.valeur) : ''} sous={sousDep} onClick={sp > 0 || seul > 0 ? ouvrirAchats : ouvrirDetail}/>
         <Case cle="panier" x={P} valeur={P ? eur(P.valeur) : ''} sous={partielCourt(P)} onClick={ouvrirDetail}/>
         <Case cle="achats" x={N} valeur={N ? nombre(N.valeur) : ''} onClick={ouvrirDetail}/>
       </div>

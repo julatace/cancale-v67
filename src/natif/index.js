@@ -18,6 +18,7 @@ import './v3.css';   // (8 déc., v3 validée par Julien) le dessin des onglets 
 import './v4.css';   // (9 déc., v4 validée par Julien) les jetons et pièces de la v4 — même couche, un cran plus précise
 import './ordi-sobre.css';   // (14 déc., ordi-sobre) le segmenté en rail partout, la largeur de lecture à l'ordinateur — EN DERNIER
 import './boutons-parfaits.css';   // (15 déc., « version finale ») chaque bouton : retour au toucher, aucune cible sous une autre (scripts/bancs/boutons-parfaits.cjs)
+import './revolut.css';   // (21 déc., niveau Revolut) Aujourd'hui, Ventes, Annonces : relief, rayons, chiffre qui roule — EN DERNIER
 
 export { poserIcone, iconePosee, Glyphe, GLYPHES } from './icones.jsx';
 export { Bouton, BoutonIcone, useGesteUnique } from './Bouton.jsx';

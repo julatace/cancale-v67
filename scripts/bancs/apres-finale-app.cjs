@@ -152,7 +152,7 @@ const fiches = { f124: { numero: '124', title: 'Nike Air Max 1', size: '42', pho
         await sansFeuille(pg);
         if (await seg.count()) await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-eg-segment="arepublier"]')].find((e) => e.getClientRects().length); if (b) b.click(); });
         else { const sel = pg.locator('select:has(option[value="arepublier"])'); if (await sel.count()) await sel.first().selectOption('arepublier').catch(() => {});
-          else { const b = pg.locator('[data-tt-filtre="dort"], [data-filtre="dort"]'); if (await b.count()) { await b.first().click().catch(() => {}); await pg.locator('text=Republier').first().click().catch(() => {}); } } }
+          else { const b = pg.locator('[data-tt-ouvre="filtres"], [data-tt-filtre="dort"], [data-filtre="dort"]'); if (await b.count()) { await b.first().click().catch(() => {}); await pg.locator('text=Republier').first().click().catch(() => {}); } } }
         await pg.waitForTimeout(1500); await sansFeuille(pg);
         const pv = await attendre(pg, () => pg.locator('[data-prio-plusvue]').count().then((n) => n > 0), 15000);
         dit(pv, `${tag} la vue « Republier » dit la raison (« plus vue depuis 6 j »)`);

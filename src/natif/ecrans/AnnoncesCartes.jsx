@@ -13,6 +13,7 @@ import { Plaque } from '../Plaque.jsx';
 import { LogoSite } from '../LogoSite.jsx';
 import { Glyphe } from '../icones.jsx';
 import { cx } from '../outils.js';
+import { MarqueNouveau } from '../../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : une annonce lue pas encore vue
 // (20 déc., repub-reconnu-20dec — src/filigraneAttente.js) Ce que la numérotation tient, dit sur la rangée (jamais muette).
 const texteFiligrane = (f) => (!f ? '' : f.etat === 'ancienne' ? tr('egalite.filigraneAncienne', { n: f.numero }) : f.etat === 'reconnu' ? tr('egalite.filigraneReconnu', { n: f.numero }) : tr('egalite.filigranePasLu'));
 const MotFiligrane = ({ f }) => (f ? <span className="n-ar-v4-lieu" data-ar-filigrane={f.etat} data-ar-filigrane-n={f.numero || undefined}>{texteFiligrane(f)}</span> : null);
@@ -130,7 +131,7 @@ export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, e
         {selection ? <span className="n-ad-coche" data-ad-coche={selection.cochee ? '1' : '0'} aria-hidden="true">{selection.cochee ? <Glyphe nom="check" taille={18}/> : null}</span> : (groupe ? null : <AvatarsComptes comptes={comptes}/>)}
       </span>
       <span className="n-ad-corps">
-        <span className="n-ad-titre">{a.titre || tr('egalite.sansTitre')}</span>
+        <span className="n-ad-titre"><MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>{a.titre || tr('egalite.sansTitre')}</span>
         {trace ? <span className="n-ad-trace" data-ad-trace={trace.par}>{texteTrace(trace)}</span> : null}
         {grise && selection.raison ? <span className="n-ad-trace" data-ad-raison="">{selection.raison}</span> : null}
         <span className="n-ad-ligne">
@@ -227,7 +228,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
                   nouveau-vendeur), par une boîte insécable ; le TEXTE reste le même, espaces ordinaires (banc studio-photo) */}
               {/* (17 déc., revue des actions groupées) En sélection, le titre prend toute la largeur ; la taille descend en ligne 2, après la plaque
                   (« Adidas Samba blanche ·… » coupait la taille). */}
-              <span className="n-ar-titre">{a.titre ? (selection ? a.titre : titreColle(titreTaille(a.titre, a.taille))) : tr('egalite.sansTitre')}</span>
+              <span className="n-ar-titre"><MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>{a.titre ? (selection ? a.titre : titreColle(titreTaille(a.titre, a.taille))) : tr('egalite.sansTitre')}</span>
               <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined} style={a.numPasSu ? { visibility: 'hidden' } : undefined}>
                 {a.numero ? (a.doublon || selection ? <Plaque numero={a.numero} doublon={!!a.doublon}/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>) : null}
                 {selection && a.taille ? <span className="n-ar-v4-lieu" data-ar-taille={String(a.taille)}>{tr('listes.phrase.taille', { v: a.taille })}</span> : null}

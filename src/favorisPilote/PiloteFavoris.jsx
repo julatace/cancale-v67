@@ -12,7 +12,7 @@
 import React from 'react';
 import { noterUsage } from '../usage/noter.js';
 import { tr, localeCourante } from '../i18n/index.js';
-import { Icon, askConfirm, sbAuth, load, lireBaseRelue, SUPABASE_URL } from '../App.jsx';
+import { Icon, askConfirm, sbAuth, load, save, lireBaseRelue, SUPABASE_URL } from '../App.jsx';
 import { Feuille } from '../natif/Feuille.jsx';
 import { Groupe as GroupeNatif } from '../natif/Groupe.jsx';
 import { Rangee as RangeeNatif } from '../natif/Rangee.jsx';
@@ -34,6 +34,23 @@ import Centre from './Centre.jsx';
 import FeuilleEcrire from './FeuilleEcrire.jsx';
 import { personnesVinted, personnesChoisies } from './centre.js';
 import { cadenceDe } from '../reglagesAutoLigne.js';
+// (21 déc., messages-favoris — Julien : « fusionner ça avec Messages », « la prochaine fois, tu envoies ce message si la personne n'a
+// pas déjà envoyé de message entre-temps ») La vue « Nouveaux favoris · Message envoyé » de Messages, et la programmation.
+import FavorisMessages from '../messages/FavorisMessages.jsx';
+import { programmer as programmerFavoris, trierProgramme } from '../messages/favorisMessages.js';
+const CLE_PROGRAMME = 'vrm_favoris_programme';
+// Les conversations de CE compte, au moment de l'envoi programmé : l'identifiant de l'autre personne et l'instant du dernier
+// mouvement, avec l'heure de la lecture (`capturedAt`). Ratée ⇒ null (« pas su » : rien ne part).
+async function lireConversationsCompte(uid) {
+  try {
+    const r = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.harvest_${encodeURIComponent(uid)}_inbox&select=at:data->>capturedAt,c:data->payload->conversations`);
+    if (!Array.isArray(r)) return null;
+    if (!r[0]) return null;
+    const lueA = Date.parse(String(r[0].at || ''));
+    const liste = (Array.isArray(r[0].c) ? r[0].c : []).map((c) => ({ personne: String((c && c.opposite_user && c.opposite_user.id) || ''), at: Date.parse(String((c && c.updated_at) || '')) || 0 })).filter((x) => x.personne);
+    return Number.isFinite(lueA) ? { lueA, liste } : null;
+  } catch (_) { return null; }
+}
 // (8 déc., ext. 5.580 `modelestirage`) SES modèles de messages (plusieurs, au hasard ; variables au curseur ; aperçu vrai).
 const ModelesFavoris = lazySur(() => import('./ModelesFavoris.jsx'));   // un morceau qui rate : relancé, jamais un écran blanc (audit-ouverture)
 
@@ -99,7 +116,7 @@ function premierFavori(apercu) {
 
 
 
-export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = false, feuilleV4 = false, fermerFeuilleV4 = null, piedFeuille = null }) {
+export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = false, feuilleV4 = false, fermerFeuilleV4 = null, piedFeuille = null, vueMessages = false }) {
   const faits = useFaitsAgir();
   const presences = faits ? faits.presences : undefined;
   const liste = (comptes || []).filter((c) => c && /^\d{1,20}$/.test(String(c.uid)));
@@ -140,6 +157,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   // ⚠️ (7 déc., lot reglages-donnees) Le compte AFFICHÉ, lu après chaque attente : une réponse arrivée pour l'ANCIEN compte
   //    (il a touché une autre pastille entre-temps) est jetée — jamais les favoris d'un compte sous le nom d'un autre.
   const uidRef = React.useRef(uid);
+  const enCommandeProg = React.useRef(false);
   uidRef.current = uid;
   const relireFile = React.useCallback(async () => { if (!uid) return; const pour = uid; const v = await lireFile(pour); if (uidRef.current !== pour) return; setVue((x) => (v === null && x ? x : v)); }, [uid]);
   const relireApercu = React.useCallback(async () => { if (!uid) return; const pour = uid; const a = await lireApercu(pour); if (uidRef.current !== pour) return; setApercu((x) => (a === null && x ? x : a)); setLuLe((t) => (a === null ? (t === undefined ? null : t) : Date.now())); }, [uid]);
@@ -252,9 +270,60 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
     <ModelesFavoris uid={uid} favori={premierFavori(apercu)}/>
   </React.Suspense> : null;
   const robotNoeud = RobotAgent({ presences, uid, Icon }) ? <RobotAgent presences={presences} uid={uid} Icon={Icon}/> : null;
-  const centre = (haut) => <Centre personnes={personnes} autres={autresSites ? autresSites.autres : []} lecture={p.lecture} pasSu={p.pasSu} autresLus={autresSites === undefined ? undefined : autresSites ? autresSites.lus : null}
+  // ── (21 déc.) LA VUE DE MESSAGES : « Nouveaux favoris » (cochables) · « Message envoyé » ; « Filtres et autres sites » rouvre le
+  //    centre d'hier (rien de perdu). Le choix de la vue reste le temps de la session.
+  const [toutVoir, setToutVoir] = React.useState(() => { try { return sessionStorage.getItem('vrm_fav_tout_voir') === '1'; } catch (_) { return false; } });
+  const poserToutVoir = (v) => { setToutVoir(v); try { sessionStorage.setItem('vrm_fav_tout_voir', v ? '1' : '0'); } catch (_) {} };
+  const [programmes, setProgrammes] = React.useState(() => { try { const v = load(CLE_PROGRAMME, {}); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } });
+  const programme = programmes[uid] && Array.isArray(programmes[uid].cibles) && programmes[uid].cibles.length ? programmes[uid] : null;
+  const ecrireProgrammes = (f) => setProgrammes((x) => { const n = f({ ...x }); try { save(CLE_PROGRAMME, n); } catch (_) {} return n; });
+  const [issue, setIssue] = React.useState(null);
+  const onProgrammer = async ({ choisis, texte }) => {
+    const prog = programmerFavoris({ uid, texte, choisis, maintenant: Date.now() });
+    if (!prog) return false;
+    // Fusion avec un programme déjà posé (jamais deux fois la même personne) ; 15 au plus.
+    ecrireProgrammes((x) => { const avant = x[uid] && Array.isArray(x[uid].cibles) ? x[uid] : null;
+      const cibles = [...(avant ? avant.cibles : []), ...prog.cibles.filter((c) => !(avant && avant.cibles.some((a) => a.id === c.id)))].slice(0, 15);
+      x[uid] = { ...prog, at: avant ? Math.min(Number(avant.at) || prog.at, prog.at) : prog.at, texte: prog.texte != null ? prog.texte : (avant ? avant.texte : null), cibles }; return x; });
+    poserChoixC(new Set()); noterUsage('fav-programme'); return true;
+  };
+  const onAnnulerProgramme = () => { ecrireProgrammes((x) => { delete x[uid]; return x; }); setIssue(null); };
+  // LA PROCHAINE FOIS : dès que la porte s'ouvre pour CE compte (extension connectée, ici ou sur l'ordinateur allumé), favoris lus,
+  // aucun envoi en cours — une fois par ouverture (puis 5 min) : les conversations RELUES, puis SA commande (confirmée par
+  // « Programmer ») pour ceux qui n'ont pas écrit ; « pas su » ⇒ rien ne part, c'est dit, le programme attend la suite.
+  const dernierEssai = React.useRef(0);
+  React.useEffect(() => {
+    if (!vueMessages || !programme || p.porte || p.lecture || p.actif || enCommandeProg.current) return;
+    if (Date.now() - dernierEssai.current < 5 * 60000) return;
+    dernierEssai.current = Date.now();
+    const pour = uid; enCommandeProg.current = true;
+    (async () => {
+      try {
+        const conv = await lireConversationsCompte(pour);
+        if (uidRef.current !== pour) return;
+        const t = trierProgramme(programme, conv, Date.now());
+        if (t.perime) { ecrireProgrammes((x) => { delete x[pour]; return x; }); setIssue({ cle: 'perime', n: programme.cibles.length }); return; }
+        const encore = new Set(personnes.filter((x) => x.cochable).map((x) => x.id));
+        const ids = t.envoyer.filter((id) => encore.has(id));
+        const partis = new Set([...ids, ...t.ecrit, ...t.envoyer.filter((id) => !encore.has(id))]);
+        if (ids.length) {
+          const r = await deposer('favoris', { ids, ...(programme.texte ? { texte: programme.texte } : {}) }, true);
+          if (!(r && (r.ok || (r.raison === 'deja' && r.id)))) { setIssue({ cle: 'refus', n: ids.length }); return; }
+        }
+        ecrireProgrammes((x) => { const pr = x[pour]; if (!pr) return x; const reste = pr.cibles.filter((c) => !partis.has(c.id)); if (reste.length) x[pour] = { ...pr, cibles: reste }; else delete x[pour]; return x; });
+        setIssue([ids.length ? { cle: 'parti', n: ids.length } : null, t.ecrit.length ? { cle: 'ecrit', n: t.ecrit.length } : null, t.pasSu.length ? { cle: 'pasSu', n: t.pasSu.length } : null].filter(Boolean));
+      } finally { enCommandeProg.current = false; }
+    })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vueMessages, programme && programme.at, programme && programme.cibles.length, p.porte, p.lecture, p.actif, uid]);
+  const vueMsg = () => <FavorisMessages comptes={liste} uid={uid} setUid={(u) => setUid(u)} personnes={personnes} lecture={p.lecture} pasSu={p.pasSu} porte={p.porte}
+    choix={choixC} poserChoix={poserChoixC} onEcrire={() => setEcrire(true)} envoi={{ total: p.total, fait: p.fait, actif: p.actif, depot: !!enCommande }}
+    programme={programme} onProgrammer={onProgrammer} onAnnulerProgramme={onAnnulerProgramme} issue={issue} onToutVoir={() => poserToutVoir(true)} Icon={Icon}/>;
+  const centre0 = (haut) => <Centre personnes={personnes} autres={autresSites ? autresSites.autres : []} lecture={p.lecture} pasSu={p.pasSu} autresLus={autresSites === undefined ? undefined : autresSites ? autresSites.lus : null}
     choix={choixC} poserChoix={poserChoixC} porte={p.porte} ordinateur={ordinateur} maintenant={maintenant} comptesNoeud={ordinateur ? comptesNoeud : null} compte={nomCompte}
     onEcrire={() => setEcrire(true)} ouvrirSite={ouvrirSite} Icon={Icon} haut={haut}/>;
+  const retourVue = vueMessages && toutVoir ? <button type="button" className="sb-lien vmf-retour-vue" data-vmf-retour-vue="" onClick={() => poserToutVoir(false)} style={{ minHeight: 44, padding: '0 16px' }}>{'‹ ' + tr('mf.retourVue')}</button> : null;
+  const centre = (haut) => (vueMessages && !toutVoir ? <>{haut}{vueMsg()}</> : <>{retourVue}{centre0(haut)}</>);
   if (v4 && !ordinateur) {
     // Au téléphone v4 : l'état de l'envoi (s'il y en a un) et le robot au-dessus du centre ; le compte, Pause, Arrêter, Relancer et les
     // modèles restent dans la feuille du « ⋯ » (9 déc.).
