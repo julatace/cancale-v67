@@ -17,7 +17,7 @@ import { Pourquoi } from '../../natif/Actions.jsx';
 import { montant } from '../../format.js';
 import { LiveStatsCarte, load, lireExtrasRepartition, dateMiseEnLigneMs, useLigneSynchro } from '../../App.jsx';
 import { useSemaine } from '../../ecrans/MaSemaine.jsx';
-import { semaineCourante, plusJours } from '../../../api/_lib/bilan-semaine.js';
+import { semainePassee } from '../../../api/_lib/semaine-paris.js';   // la semaine de l'e-mail du lundi
 import { lireTableFamilles, lireCategoriesFiches, fabriqueFamDe } from '../../categoriesLecture.js';
 import { CLE_CATEGORIES_MAIN } from '../../statsCategories.js';
 import { memo as memoGuide, poserMemo as poserGuide } from '../memoire.js';
@@ -143,7 +143,7 @@ export function BulleConseil({ conseil, memoire, apresGeste = null }) {
 // LE BILAN DU LUNDI : les chiffres de `maSemaine` sur la semaine passée (ceux de l'e-mail), l'action de `gestesSemaine`.
 function useCarteLundi(liveStats, memoire) {
   const t = Date.now();
-  const lundiAvant = plusJours(semaineCourante(t).lundi, -7);
+  const lundiAvant = semainePassee(t).lundi;
   const { M, colis } = useSemaine({ liveStats, lundi: lundiAvant, maintenant: t - (t % 60000) });
   return carteLundi({ M, colis, memoire, maintenant: t });
 }
