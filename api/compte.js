@@ -104,6 +104,7 @@ import { prendreDebit } from './_lib/debit-vendeur.js';
 import { servirLienFacture } from './_lib/facture-lien.js';   // (29 nov., lot factures-acheteur) le PDF d'une facture par son lien signé
 import { traiterComptable } from './_lib/comptable-lien.js';   // (14 nov., lot argent-prix — 115) le lien lecture seule pour son comptable                 // (10 nov., lot H)
 import { PROPRIETAIRE_NEUTRE } from './_lib/proprietaire-email.js';
+import { plateformesOuvertes, plateformeOuverte, estProprietaireInstallation } from './_lib/plateformes-ouvertes.js';
 import { verifierConfirmation, verifierMotDePasse, inventaire, lireProprietaire, noterJournal, mailSuppression, FENETRE_RECENTE_MS, MOT_CONFIRMATION } from './_lib/suppression-compte.js';
 import { effacerCompte } from './_lib/effacer-compte.js';
 import { lirePrevue, poserPrevue, retirerPrevue, arreterAbonnement, reprendreAbonnement, compteVide, mailDemande, jourLong, DELAI_GRACE_JOURS } from './_lib/suppression-differee.js';   // (13 nov., lot 51) 30 jours de grâce
@@ -971,7 +972,10 @@ async function abonnement(req, res) {
     droits: droitsDuPlan(plan),
     plateformesExtension: PLATEFORMES_EXTENSION,
     // (21 déc. soir) Chaque plateforme dans l'offre ? `plateformeDansOffre` (plan-regle.js), la règle de l'extension et d'eBay.
-    plateformes: Object.fromEntries(['vinted', 'leboncoin', 'vestiaire', 'ebay'].map((s) => [s, plateformeDansOffre(plan, s)])),
+    // (22 déc., lancement Vinted seul) … ET ouverte à ce compte (api/_lib/plateformes-ouvertes.js : le propriétaire de
+    // l'installation, les quatre ; tout autre compte, Vinted seul). `ouvertes` : la liste, la même règle que l'app.
+    plateformes: Object.fromEntries(['vinted', 'leboncoin', 'vestiaire', 'ebay'].map((s) => [s, plateformeDansOffre(plan, s) && plateformeOuverte({ proprietaire: estProprietaireInstallation({ uid: u.id, acces: acc }) }, s)])),
+    ouvertes: plateformesOuvertes({ proprietaire: estProprietaireInstallation({ uid: u.id, acces: acc }) }),
     quotas,
     comptesVinted,
     // (21 déc.) Les offres vendues et leurs limites, de la source (api/_lib/plan-offres.js) : l'écran n'en recopie aucune.

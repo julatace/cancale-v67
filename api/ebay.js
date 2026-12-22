@@ -35,6 +35,7 @@ import { vendeurExige, baseCloisonnee } from './_lib/session.js';
 import { accesVendeur } from './_lib/abonnement.js';
 import { accesDeRequete, planServeur } from './_lib/offres-serveur.js';   // (21 déc., offres finales) le CRM : Tout VRM seul
 import { droitsDuPlan, plateformeDansOffre } from './_lib/plan-regle.js';
+import { plateformeOuverte, estProprietaireInstallation, PHRASE_BIENTOT } from './_lib/plateformes-ouvertes.js';
 import { MAIN_MOTS, poserMotsRequete, motsCourants as MV } from './_lib/mots-vendeur.js';
 import { creerRechercheEbay } from './_lib/ebay-recherche.js';
 import { creerRouteAlertes, lectureProjetee } from './_lib/ebay-alertes.js';
@@ -2625,6 +2626,8 @@ async function handleApp(req, res) {
     const accPf = await accesDeRequete(req);
     const pPf = accPf ? await planServeur(owner, { proprietaire: accPf.proprietaire, obligatoire: accPf.obligatoire }) : null;
     if (!pPf || pPf.pasSu) { res.status(503).json({ ok: false, reason: 'pas-su', error: "Je n'ai pas pu lire ton offre : rien n'est parti. Réessaie dans un instant." }); return; }
+    // (22 déc., lancement Vinted seul) eBay n'est ouvert qu'au propriétaire de l'installation (api/_lib/plateformes-ouvertes.js).
+    if (!plateformeOuverte({ proprietaire: estProprietaireInstallation({ uid: owner, acces: accPf }) }, 'ebay')) { res.status(403).json({ ok: false, reason: 'bientot', error: PHRASE_BIENTOT }); return; }
     if (!plateformeDansOffre(pPf.plan, 'ebay')) { res.status(403).json({ ok: false, reason: 'offre-plateforme', error: 'eBay est dans l’offre Tout VRM (20 €) : rien n’est parti. Change d’offre dans Paramètres → Abonnement.' }); return; }
   }
   // (18 déc., ebay-vendu-direct) LA VENTE eBAY VUE EN DIRECT, SERVIE À L'APP. Depuis la migration 058, la RLS cache au
