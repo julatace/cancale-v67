@@ -68,7 +68,7 @@ export function ToucheFiltresAchats({ ouvert, onClick }) {
   const [f] = useFiltresAchats();
   const n = nFiltresActifs(f);
   return <button type="button" className="sb-touche afa-ouvrir" aria-expanded={ouvert ? 'true' : 'false'} aria-pressed={ouvert || n ? 'true' : 'false'} onClick={onClick}
-    aria-label={n ? tr('afa.ouvrir') + ' · ' + tr('afa.n', { n: String(n) }) : tr('afa.ouvrir')} data-afa-ouvrir="" data-afa-n={String(n)}>
+    aria-label={n ? tr('afa.ouvrir') + ' · ' + tr('afa.n', { n }) : tr('afa.ouvrir')} data-afa-ouvrir="" data-afa-n={String(n)}>
     <span>{tr('afa.ouvrir')}</span>{n ? <b className="afa-ouvrir-n" aria-hidden="true">{n}</b> : null}
   </button>;
 }

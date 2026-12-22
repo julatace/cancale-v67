@@ -2,7 +2,7 @@
 export default {
   "afa.titre": "Filtri",
   "afa.ouvrir": "Filtri",
-  "afa.n": "{n} filtro/i scelto/i",
+  "afa.n": { "one": "{n} filtro scelto", "other": "{n} filtri scelti" },
   "afa.effacer": "Cancella tutto",
   "afa.periode": "Periodo",
   "afa.montant": "Importo",

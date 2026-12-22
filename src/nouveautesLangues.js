@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'achats-filtres-tuiles': {
+    en: ['Purchases: period, amount, linked filters', 'A Leboncoin or Vestiaire purchase links in one tap.'],
+    es: ['Compras: filtros periodo, importe, vinculado', 'Una compra de Leboncoin o Vestiaire se vincula con un toque.'],
+    it: ['Acquisti: filtri periodo, importo, collegato', 'Un acquisto Leboncoin o Vestiaire si collega con un tocco.'],
+    de: ['Käufe: Filter Zeitraum, Betrag, verknüpft', 'Ein Leboncoin- oder Vestiaire-Kauf wird mit einem Tipp verknüpft.'],
+  },
   'nouvel-article-pas-a-pas': {
     en: ['New item: guided step by step', 'Your photos fill in the listing, you check, you publish.'],
     es: ['Nuevo artículo: guiado paso a paso', 'Tus fotos rellenan la ficha, revisas y publicas.'],
