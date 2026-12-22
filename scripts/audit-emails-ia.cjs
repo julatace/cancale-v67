@@ -72,7 +72,9 @@ const essaie = async (n, fn) => { try { await fn(); } catch (e) { dit(false, `${
   const f = fauxInbound(R);
   const NEUTRE = '00000000-0000-0000-0000-000000000000';
   const CLE = 'AIzaBancFaux000000000000000000000000';
+  if (!/^[0-9a-f-]{36}$/.test(String(process.env.VRM_OWNER_UID || ''))) process.env.VRM_OWNER_UID = '7a1e0c55-2b1d-4c3e-9f00-0000000000ee';
   const route = await f.charger();
+  const { EMPREINTE_CONSIGNES: EMPREINTE } = await import('file://' + path.join(R, 'api', '_lib', 'ia-en-ligne.js'));
   // Le faux fournisseur : rend ce que le scénario lui fait dire ; chaque demande est gardée.
   let reponseIa = {}; let abonnement = { plan: 'pro', statut: 'active', fin_periode: '2099-01-01T00:00:00Z' };
   const appels = [];
@@ -83,6 +85,8 @@ const essaie = async (n, fn) => { try { await fn(); } catch (e) { dit(false, `${
       const sortie = { code: '', suivi: '', lieu: '', limite: '', transaction: '', montant: '', ...reponseIa };
       return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(sortie) }] } }], usageMetadata: { promptTokenCount: 300, candidatesTokenCount: 40 } }), { status: 200, headers: { 'content-type': 'application/json' } });
     }
+    // (22 déc., lot ia-banc-prod) le banc qualité a dit PRÊT pour le modèle en service (la porte : scripts/audit-ia-banc-prod.cjs)
+    if (/\/rest\/v1\/app_data\?owner=eq\.[0-9a-f-]{36}&id=eq\.vrm_ia_banc&select=verdicts/.test(u)) return new Response(JSON.stringify([{ verdicts: { 'gemini-2.5-flash': { pret: true, reel: true, complet: true, consignes: EMPREINTE } } }]), { status: 200, headers: { 'content-type': 'application/json' } });
     if (/\/rest\/v1\/abonnements/.test(u)) return new Response(JSON.stringify(abonnement ? [abonnement] : []), { status: 200, headers: { 'content-type': 'application/json' } });
     return f.fauxFetch(url, o);
   };
