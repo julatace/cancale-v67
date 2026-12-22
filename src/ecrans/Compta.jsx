@@ -3567,7 +3567,7 @@ function CarteUrssafMois({ liveStats, onNav }) {
   // Le nombre vient de la MÊME ligne que le montant : ils ne peuvent pas diverger.
   const moisCourantN = urssafMois ? (eCour ? (eCour.n || 0) : 0) : null;
   // (22 déc.) Mois en cours avec un compte eBay PRO : à mettre de côté sur le RESTE seulement (`partageMois`) ; en lecture ⇒ « — ».
-  const pcMois = eCour ? partageMois({ entree: eCour, types: PC.types, releve: PC.releve }) : null;
+  const pcMois = eCour ? partageMois({ entree: eCour, types: PC.types, typesVinted: PC.typesVinted, releve: PC.releve }) : null;
   const pcMoisIci = pcMois && pcMois.concerne ? pcMois : null;
   const caMoisADeclarer = moisCourantCA == null ? null : !pcMoisIci ? moisCourantCA : (pcMoisIci.resteC == null || pcMoisIci.etat === 'encours' ? null : pcMoisIci.resteC / 100);
   const urssafEstime = caMoisADeclarer == null ? null : aPayerUrssaf(caMoisADeclarer, TAUX_URSSAF * 100);
@@ -3595,7 +3595,7 @@ function CarteUrssafMois({ liveStats, onNav }) {
   // (22 déc.) LE PRÉCOMPTE eBAY (src/urssafPrecompte.js) : le CA déjà déclaré par eBay pour un compte PRO n'est pas à redéclarer.
   const PC = usePrecompte();
   const prev = previsionUrssaf({ regime: 'micro', rythme: rythmeChoisi, now: new Date(), ligne: v, declare: registreDecl, taux: TAUX_URSSAF * 100,
-    regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare, aPayerUrssaf }, precompte: precomptePour({ ligne: v, types: PC.types, releve: PC.releve }) });
+    regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare, aPayerUrssaf }, precompte: precomptePour({ ligne: v, types: PC.types, typesVinted: PC.typesVinted, releve: PC.releve }) });
   const prevIci = (prev.etat === 'lu' || prev.etat === 'passu') && urssafDue && prev.label === urssafDue.label ? prev : null;
   const urssafPeriodCA = prevIci ? prevIci.ca : montantEcheance.ca;
   const echeancePartiel = (prevIci ? prevIci.partiel : montantEcheance.partiel) ? 1 : 0;
@@ -4069,7 +4069,7 @@ function usePrevisionUrssaf() {
   React.useEffect(() => { const h = (e) => { if (e && e.detail && e.detail.k === 'vinted_urssaf_freq') setRythme(load('vinted_urssaf_freq', null)); }; window.addEventListener('vrm:save', h); return () => window.removeEventListener('vrm:save', h); }, []);
   const PC = usePrecompte();   // (22 déc.) le précompte eBay : le montant à recopier est le RESTE (src/urssafPrecompte.js)
   const P = previsionUrssaf({ regime, rythme, now: new Date(), ligne, declare: regPret ? regLu : null, taux: tauxUrssaf(),
-    regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare, aPayerUrssaf }, precompte: precomptePour({ ligne, types: PC.types, releve: PC.releve }) });
+    regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare, aPayerUrssaf }, precompte: precomptePour({ ligne, types: PC.types, typesVinted: PC.typesVinted, releve: PC.releve }) });
   return { P, ligne, regLu, regPret };
 }
 // ── (10 nov., Argent) LES QUATRE RÉPONSES EN TÊTE DU RÉSUMÉ ─────────────────

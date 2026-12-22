@@ -12086,6 +12086,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             par: Object.fromEntries(Object.entries(m.par).map(([k, v]) => [k, { n: v.n, ca: r2(v.ca) }])),
             // (22 déc., précompte eBay, src/urssafPrecompte.js) le CA eBay par compte ; absent quand le mois n'a aucune vente eBay.
             ...(m.ebay ? { ebay: Object.fromEntries(Object.entries(m.ebay).map(([k, v]) => [k, { n: v.n, ca: r2(v.ca) }])) } : {}),
+            ...(m.vinted ? { vinted: Object.fromEntries(Object.entries(m.vinted).map(([k, v]) => [k, { n: v.n, ca: r2(v.ca) }])) } : {}),   // (22 déc.) Vinted comme eBay
             // Le registre de ses déclarations (« J'ai déclaré ce mois ») : ce qui
             // a changé depuis, sur les MÊMES lignes que le total (§5).
             nApres: m.nApres, caApres: r2(m.caApres), nDouble: m.nDouble, caDouble: r2(m.caDouble),
@@ -20851,7 +20852,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const pp = parPlateforme[l.plateforme] || (parPlateforme[l.plateforme] = { n: 0, ca: 0 });
       pp.n += 1; pp.ca += sell;
       saleLines.push({ id: l.id, date: l.ts ? new Date(l.ts).toISOString() : null, dateVente: l.dateVente, num, title: l.titre, sell, buy, fee,
-        plateforme: l.plateforme, apres: !!l.apres, venteAvant: l.moisVenteAvant || null, declaree: !!l.declaree, ymVers: l.ymVers || null, compteEbay: l.compteEbay || null });
+        plateforme: l.plateforme, apres: !!l.apres, venteAvant: l.moisVenteAvant || null, declaree: !!l.declaree, ymVers: l.ymVers || null, compteEbay: l.compteEbay || null, compteVinted: l.compteVinted || null });
     }
     // « À dater », toutes plateformes : Vinted sans date de versement compris.
     // ⚠️ Dates de versement ILLISIBLES : ses ventes Vinted ne sont pas « sans
@@ -20917,10 +20918,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const PCdecl = usePrecompte();
   const precompteRapport = useMemo(() => {
     if (!report || !Array.isArray(report.saleLines)) return null;
-    const p = partageMois({ entree: entreeDeLignes(reportMonth, report.saleLines, Math.round(report.ca * 100) / 100), types: PCdecl.types, releve: PCdecl.releve });
+    const p = partageMois({ entree: entreeDeLignes(reportMonth, report.saleLines, Math.round(report.ca * 100) / 100), types: PCdecl.types, typesVinted: PCdecl.typesVinted, releve: PCdecl.releve });
     return p.concerne ? p : null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [report, reportMonth, PCdecl.types, PCdecl.releve]);
+  }, [report, reportMonth, PCdecl.types, PCdecl.typesVinted, PCdecl.releve]);
   const [declForm, setDeclForm] = useState(null);     // null | { regle, montant }
   useEffect(() => { setDeclForm(null); }, [reportMonth, showReport]);
   const moisAncienneRegle = reportMonth <= '2026-09';

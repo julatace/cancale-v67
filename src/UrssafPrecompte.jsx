@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  « DÉJÀ PAYÉ PAR eBAY · RESTE À DÉCLARER TOI-MÊME » (22 déc. 2026, précompte URSSAF)
+//  « DÉJÀ PAYÉ PAR LES PLATEFORMES · RESTE À DÉCLARER TOI-MÊME » (22 déc. 2026, précompte URSSAF, eBay et Vinted)
 // ════════════════════════════════════════════════════════════════════════════
 // La règle : src/urssafPrecompte.js (pure) ; les faits : docs/passation/2026-12-22-urssaf-precompte.md.
 // Cette carte (Argent → Déclarer, dans la carte URSSAF) ne s'affiche QUE si un compte eBay PRO (ou au type pas lu)
@@ -7,17 +7,18 @@
 // Le prélèvement est LU par lui dans son espace URSSAF et recopié ici sur SON toucher (`vrm_urssaf_precompte`) ;
 // pas recopié ⇒ « — ». Aucun taux × CA. Jamais « encaissé ».
 import React, { useState } from 'react';
-import { C, Bouton, Pourquoi, save, load, fmt, useComptesEbay, useLigneSynchro, lireMontantSaisi } from './App.jsx';
+import { C, Bouton, Pourquoi, save, load, fmt, useComptesEbay, useTypesVinted, useLigneSynchro, lireMontantSaisi } from './App.jsx';
 import { tr, localeCourante } from './i18n/index.js';
-import { CLE_RELEVE_PRECOMPTE, DEBUT_PRECOMPTE, typesEbayDuRegistre, lireReleve, poserReleve, retirerReleve, partageMois, statsPrecompte } from './urssafPrecompte.js';
+import { CLE_RELEVE_PRECOMPTE, DEBUT_PRECOMPTE, PLATEFORMES_PRECOMPTE, typesEbayDuRegistre, lireReleve, poserReleve, retirerReleve, partageMois, statsPrecompte } from './urssafPrecompte.js';
 
 const lireBrut = () => { const v = load(CLE_RELEVE_PRECOMPTE, {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
 
 // Les comptes eBay (types LUS) et le relevé recopié — une lecture, pour la carte, la prévision et le registre.
 export function usePrecompte() {
   const comptes = useComptesEbay();
+  const typesVinted = useTypesVinted();   // (22 déc., Vinted comme eBay) le type LU de chaque compte Vinted (src/comptePro.js)
   const [brut, pret] = useLigneSynchro(CLE_RELEVE_PRECOMPTE, lireBrut);
-  return { types: typesEbayDuRegistre(comptes), releve: lireReleve(pret ? brut : null), brut: pret ? brut : null, pret };
+  return { types: typesEbayDuRegistre(comptes), typesVinted, releve: lireReleve(pret ? brut : null), brut: pret ? brut : null, pret };
 }
 
 const eur = (c) => (c == null ? '—' : fmt(c / 100));
@@ -27,24 +28,24 @@ const sLigne = { display: 'flex', justifyContent: 'space-between', alignItems: '
 const sChamp = { border: `1px solid ${C.border}`, borderRadius: 12, padding: '0 10px', minHeight: 44, fontSize: 17, background: C.bg, color: C.text, fontFamily: 'inherit', width: '100%', maxWidth: 220, boxSizing: 'border-box' };
 
 export function CartePrecompte({ ligne, maintenant = new Date() }) {
-  const { types, releve, brut, pret } = usePrecompte();
+  const { types, typesVinted, releve, brut, pret } = usePrecompte();
   const [form, setForm] = useState(null);   // null | { ym, ca, cot, refus }
   const annee = String(maintenant.getFullYear());
-  const S = statsPrecompte({ ligne, types, releve, annee });
+  const S = statsPrecompte({ ligne, types, typesVinted, releve, annee });
   if (!S.concerne && !form) return null;
   // Le mois montré en grand : le plus récent qui est concerné.
   const dernier = S.parMois.length ? S.parMois[S.parMois.length - 1] : null;
   const entree = dernier && ligne && Array.isArray(ligne.mois) ? ligne.mois.find((m) => m && m.ym === dernier.ym) : null;
-  const P = entree ? partageMois({ entree, types, releve }) : null;
+  const P = entree ? partageMois({ entree, types, typesVinted, releve }) : null;
   const ymNow = `${annee}-${String(maintenant.getMonth() + 1).padStart(2, '0')}`;
   const moisChoix = [];
   for (let d = new Date(maintenant.getFullYear(), maintenant.getMonth() - 1, 1), i = 0; i < 12; i++, d.setMonth(d.getMonth() - 1)) {
     const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    if (ym >= DEBUT_PRECOMPTE.eBay && ym < ymNow) moisChoix.push(ym);
+    if (ym >= DEBUT_PRECOMPTE.eBay && ym < ymNow) moisChoix.push(ym);   // (le même premier mois pour eBay et Vinted)
   }
   const enregistrer = () => {
     const cot = lireMontantSaisi(form.cot), ca = String(form.ca || '').trim() ? lireMontantSaisi(form.ca) : null;
-    const nouveau = cot == null || (String(form.ca || '').trim() && ca == null) ? null : poserReleve(brut, form.ym, 'eBay', { ca, cotisations: cot });
+    const nouveau = cot == null || (String(form.ca || '').trim() && ca == null) ? null : poserReleve(brut, form.ym, form.pl || 'eBay', { ca, cotisations: cot });
     if (!nouveau) { setForm((f) => ({ ...f, refus: true })); return; }
     save(CLE_RELEVE_PRECOMPTE, nouveau); setForm(null);
   };
@@ -53,8 +54,9 @@ export function CartePrecompte({ ligne, maintenant = new Date() }) {
     <div data-precompte="" data-precompte-etat={P && P.concerne ? P.etat : 'releve'} style={{ marginTop: 16, paddingTop: 16, borderTop: `1px solid ${C.border}`, display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div className="vrm-compta-libelle" style={{ margin: 0 }}>{tr('upc.titre')}{dernier ? <> · <span style={{ textTransform: 'capitalize' }}>{nomMois(dernier.ym)}</span></> : null}</div>
       {P && P.concerne ? (<>
-        <div style={sLigne}><span>{tr('upc.dejaPaye')}</span><b data-precompte-deja={P.dejaPayeC == null ? '' : P.dejaPayeC} style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: P.dejaPayeC == null ? C.muted : C.text }}>{eur(P.dejaPayeC)}</b></div>
+        <div style={sLigne}><span>{tr('upc.dejaPaye')}</span><b data-precompte-deja={P.dejaPayeC == null ? '' : P.dejaPayeC} data-precompte-deja-partiel={P.dejaPayePartiel ? '1' : undefined} style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: P.dejaPayeC == null ? C.muted : C.text }}>{eur(P.dejaPayeC)}</b></div>
         <div style={sLigne}><span>{tr('upc.reste')}</span><b data-precompte-reste={reste ? reste.resteC : ''} data-precompte-partiel={reste && reste.aVerifierC > 0 ? '1' : undefined} style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: reste ? C.text : C.muted }}>{reste ? (reste.aVerifierC > 0 ? tr('upc.auMoins', { x: eur(reste.resteC) }) : eur(reste.resteC)) : '—'}</b></div>
+        {P.dejaPayePartiel ? <div data-precompte-deja-manque="" style={{ fontSize: 13, color: C.muted }}>{tr('upc.dejaPartiel')}</div> : null}
         <div style={{ fontSize: 13, color: C.muted }}>{tr('upc.reste.sous')}</div>
         {reste && reste.aVerifierC > 0 ? <div data-precompte-averifier={reste.aVerifierC} style={{ fontSize: 13, color: C.text }}>{tr('upc.aVerifier', { x: eur(reste.aVerifierC) })}</div> : null}
         {P.caDeclareParEbayC != null ? <div data-precompte-ca-ebay={P.caDeclareParEbayC} style={{ fontSize: 13, color: C.muted }}>{tr('upc.caEbay', { x: eur(P.caDeclareParEbayC) })}</div> : null}
@@ -66,7 +68,7 @@ export function CartePrecompte({ ligne, maintenant = new Date() }) {
           {S.parMois.map((m) => (
             <div key={m.ym} data-precompte-mois={m.ym} data-precompte-mois-cot={m.cotC == null ? '' : m.cotC} style={{ ...sLigne, fontSize: 13 }}>
               <span style={{ textTransform: 'capitalize' }}>{nomMois(m.ym)}</span>
-              <span style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>eBay {eur(m.cotC)}{releve[m.ym] && releve[m.ym].eBay ? <> · <button type="button" data-precompte-retirer={m.ym} onClick={() => save(CLE_RELEVE_PRECOMPTE, retirerReleve(brut, m.ym, 'eBay'))} style={{ border: 'none', background: 'transparent', color: C.muted, textDecoration: 'underline', cursor: 'pointer', fontSize: 12, padding: '12px 0', fontFamily: 'inherit' }}>{tr('upc.retirer')}</button></> : null}</span>
+              <span style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{Object.keys(releve[m.ym] || {}).length ? Object.entries(releve[m.ym]).map(([pl, x]) => `${pl} ${eur(x.cotC)}`).join(' · ') : eur(null)}{releve[m.ym] && Object.keys(releve[m.ym]).length ? <> · <button type="button" data-precompte-retirer={m.ym} onClick={() => save(CLE_RELEVE_PRECOMPTE, Object.keys(releve[m.ym]).reduce((b, pl) => retirerReleve(b, m.ym, pl), brut))} style={{ border: 'none', background: 'transparent', color: C.muted, textDecoration: 'underline', cursor: 'pointer', fontSize: 12, padding: '12px 0', fontFamily: 'inherit' }}>{tr('upc.retirer')}</button></> : null}</span>
             </div>
           ))}
         </div>
@@ -77,6 +79,11 @@ export function CartePrecompte({ ligne, maintenant = new Date() }) {
           <label style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: 13, color: C.muted }}>{tr('upc.champ.mois')}
             <select data-precompte-champ-mois="" value={form.ym} onChange={(e) => setForm((f) => ({ ...f, ym: e.target.value, refus: false }))} style={sChamp}>
               {moisChoix.map((ym) => <option key={ym} value={ym}>{nomMois(ym)}</option>)}
+            </select>
+          </label>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: 13, color: C.muted }}>{tr('upc.champ.plateforme')}
+            <select data-precompte-champ-plateforme="" value={form.pl || 'eBay'} onChange={(e) => setForm((f) => ({ ...f, pl: e.target.value, refus: false }))} style={sChamp}>
+              {PLATEFORMES_PRECOMPTE.map((pl) => <option key={pl} value={pl}>{pl}</option>)}
             </select>
           </label>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: 13, color: C.muted }}>{tr('upc.champ.cot')}
@@ -93,7 +100,7 @@ export function CartePrecompte({ ligne, maintenant = new Date() }) {
         </div>
       ) : (
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          {moisChoix.length && pret ? <Bouton variante="secondaire" icone="doc" data-precompte-recopier="" onClick={() => setForm({ ym: moisChoix[0], ca: '', cot: '', refus: false })}>{tr('upc.recopier')}</Bouton> : null}
+          {moisChoix.length && pret ? <Bouton variante="secondaire" icone="doc" data-precompte-recopier="" onClick={() => setForm({ ym: moisChoix[0], pl: P && P.parPlateforme && !P.parPlateforme.eBay && P.parPlateforme.Vinted ? 'Vinted' : 'eBay', ca: '', cot: '', refus: false })}>{tr('upc.recopier')}</Bouton> : null}
           <Pourquoi>{tr('upc.pourquoi')}</Pourquoi>
         </div>
       )}

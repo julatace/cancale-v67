@@ -32,7 +32,12 @@
 export const CLE_RELEVE_PRECOMPTE = 'vrm_urssaf_precompte';
 
 // Les plateformes au précompte CONFIRMÉ, et le premier mois où il s'applique.
-export const DEBUT_PRECOMPTE = Object.freeze({ eBay: '2027-01' });
+// (22 déc., reprise) Vinted Pro : CONFIRMÉ par ses Conditions Pro (art. L. 613-6-1 du code de la sécurité sociale, version du
+// 1er janvier 2027) et par l'URSSAF (« toutes les plateformes au 1er janvier 2027 »). Leboncoin, Vestiaire : pas confirmé.
+export const DEBUT_PRECOMPTE = Object.freeze({ eBay: '2027-01', Vinted: '2027-01' });
+// Où la ligne publiée range le CA du mois PAR COMPTE, plateforme par plateforme.
+const DETAIL = Object.freeze({ eBay: 'ebay', Vinted: 'vinted' });
+export const PLATEFORMES_PRECOMPTE = Object.freeze(Object.keys(DEBUT_PRECOMPTE));
 
 const YM = /^\d{4}-(0[1-9]|1[0-2])$/;
 const estCentimes = (c) => Number.isSafeInteger(c) && c >= 0;
@@ -99,51 +104,66 @@ export function retirerReleve(brut, ym, plateforme) {
 }
 
 // ── LE PARTAGE D'UN MOIS ─────────────────────────────────────────────────────────────────────────────────────
-// `entree` : un mois de la ligne publiée `vinted_urssaf_mois` ({ ym, ca, par: { eBay: { ca } }, ebay: { ref: { ca } } }).
-// `types` : typesEbayDuRegistre(...) (undefined en lecture, null pas su). `releve` : lireReleve(...).
-// Rend { concerne:false } (rien ne change) ou le partage, en centimes.
-export function partageMois({ entree, types, releve } = {}) {
+// `entree` : un mois de la ligne publiée `vinted_urssaf_mois` ({ ym, ca, par: { eBay: { ca }, Vinted: { ca } },
+// ebay: { ref: { ca } }, vinted: { uid: { ca } } }).
+// `types` : les types LUS des comptes eBay (typesEbayDuRegistre) ; `typesVinted` : ceux des comptes Vinted
+// (src/comptePro.js `typesVintedDesProfils`). undefined en lecture, null pas su. `releve` : lireReleve(...).
+// Rend { concerne:false } (rien ne change) ou le partage, en centimes ; `parPlateforme` le détaille.
+function partagePlateforme(e, ym, p, typesP, releve) {
+  if (ym < DEBUT_PRECOMPTE[p]) return null;
+  const rel = releve && releve[ym] && releve[ym][p] ? releve[ym][p] : null;
+  const caP = centimes(e.par && e.par[p] ? e.par[p].ca : 0) || 0;
+  // Le CA du mois, par compte. Détail absent ou qui ne fait pas le total de la plateforme ⇒ un seul paquet, compte pas su.
+  let paquets = [];
+  const det = objet(e[DETAIL[p]]);
+  if (det) {
+    for (const [ref, v] of Object.entries(det)) { const c = centimes(v && v.ca); if (estCentimes(c) && c > 0) paquets.push({ ref, caC: c }); }
+    if (Math.abs(paquets.reduce((t, q) => t + q.caC, 0) - caP) > paquets.length) paquets = caP > 0 ? [{ ref: null, caC: caP }] : [];
+  } else if (caP > 0) paquets = [{ ref: null, caC: caP }];
+  const comptes = paquets.map((q) => {
+    const type = q.ref == null ? null : (typesP === undefined ? undefined : (typesP === null ? null : (typesP[q.ref] === undefined ? null : typesP[q.ref])));
+    const statut = type === 'particulier' ? 'particulier' : type === 'pro' ? (rel ? 'couvert' : 'aVerifier') : 'aVerifier';
+    return { plateforme: p, ref: q.ref, type, caC: q.caC, statut };
+  });
+  // Particulier seul (lu), et aucun prélèvement recopié : RIEN ne change sur cette plateforme.
+  if (!rel && !comptes.some((c) => c.statut !== 'particulier')) return null;
+  let couvertC = 0, aVerifierC = 0;
+  for (const c of comptes) { if (c.statut === 'couvert') couvertC += c.caC; else if (c.statut === 'aVerifier') aVerifierC += c.caC; }
+  return { couvertC, aVerifierC, dejaPayeC: rel ? rel.cotC : null, caDeclareC: rel ? rel.caC : null, comptes, enLecture: comptes.some((c) => c.type === undefined) };
+}
+export function partageMois({ entree, types, typesVinted, releve } = {}) {
   const e = objet(entree);
   const ym = e && YM.test(String(e.ym || '')) ? e.ym : null;
   if (!ym || ym < DEBUT_PRECOMPTE.eBay) return { concerne: false, ym };
   const totalC = centimes(e.ca);
   if (!estCentimes(totalC)) return { concerne: false, ym };
-  const rel = releve && releve[ym] && releve[ym].eBay ? releve[ym].eBay : null;
-  const ebayC = centimes(e.par && e.par.eBay ? e.par.eBay.ca : 0) || 0;
-  // Le CA eBay du mois, par compte. Détail absent ou qui ne fait pas le total eBay ⇒ un seul paquet, compte pas su.
-  let paquets = [];
-  const det = objet(e.ebay);
-  if (det) {
-    for (const [ref, v] of Object.entries(det)) { const c = centimes(v && v.ca); if (estCentimes(c) && c > 0) paquets.push({ ref, caC: c }); }
-    if (Math.abs(paquets.reduce((t, p) => t + p.caC, 0) - ebayC) > paquets.length) paquets = ebayC > 0 ? [{ ref: null, caC: ebayC }] : [];
-  } else if (ebayC > 0) paquets = [{ ref: null, caC: ebayC }];
-  const comptes = paquets.map((p) => {
-    const type = p.ref == null ? null : (types === undefined ? undefined : (types === null ? null : (types[p.ref] === undefined ? null : types[p.ref])));
-    const statut = type === 'particulier' ? 'particulier' : type === 'pro' ? (rel ? 'couvert' : 'aVerifier') : 'aVerifier';
-    return { ref: p.ref, type, caC: p.caC, statut };
-  });
-  const enLecture = comptes.some((c) => c.type === undefined);
-  // Particulier seul (lu), et aucun prélèvement recopié : RIEN ne change.
-  if (!rel && !comptes.some((c) => c.statut !== 'particulier')) return { concerne: false, ym };
-  let couvertC = 0, aVerifierC = 0;
-  for (const c of comptes) { if (c.statut === 'couvert') couvertC += c.caC; else if (c.statut === 'aVerifier') aVerifierC += c.caC; }
-  if (couvertC + aVerifierC > totalC) return { concerne: true, ym, etat: 'incoherent', totalC, couvertC: null, aVerifierC: null, resteC: null, dejaPayeC: rel ? rel.cotC : null, caDeclareParEbayC: rel ? rel.caC : null, comptes };
+  const typesDe = { eBay: types, Vinted: typesVinted };
+  const parPlateforme = {};
+  for (const p of PLATEFORMES_PRECOMPTE) { const r = partagePlateforme(e, ym, p, typesDe[p], releve); if (r) parPlateforme[p] = r; }
+  const pls = Object.values(parPlateforme);
+  if (!pls.length) return { concerne: false, ym };
+  const comptes = pls.flatMap((r) => r.comptes);
+  const couvertC = pls.reduce((t, r) => t + r.couvertC, 0), aVerifierC = pls.reduce((t, r) => t + r.aVerifierC, 0);
+  const payes = pls.filter((r) => r.dejaPayeC !== null);
+  // Déjà payé : la somme de ce qui est RECOPIÉ (LU) ; rien recopié ⇒ null (« — ») ; une plateforme concernée sans relevé ⇒ partiel, dit.
+  const dejaPayeC = payes.length ? payes.reduce((t, r) => t + r.dejaPayeC, 0) : null;
+  const dejaPayePartiel = payes.length > 0 && payes.length < pls.length;
+  const eb = parPlateforme.eBay || null;
+  const base = { concerne: true, ym, totalC, dejaPayeC, dejaPayePartiel, caDeclareParEbayC: eb ? eb.caDeclareC : null, parPlateforme, comptes };
+  if (couvertC + aVerifierC > totalC) return { ...base, etat: 'incoherent', couvertC: null, aVerifierC: null, resteC: null };
   return {
-    concerne: true, ym,
-    etat: enLecture ? 'encours' : aVerifierC > 0 ? 'partiel' : 'lu',
-    totalC, couvertC, aVerifierC, resteC: totalC - couvertC - aVerifierC,
-    dejaPayeC: rel ? rel.cotC : null,            // LU (recopié), jamais calculé
-    caDeclareParEbayC: rel ? rel.caC : null,     // l'assiette d'eBay, montrée à côté, jamais soustraite
-    comptes,
+    ...base,
+    etat: pls.some((r) => r.enLecture) ? 'encours' : aVerifierC > 0 ? 'partiel' : 'lu',
+    couvertC, aVerifierC, resteC: totalC - couvertC - aVerifierC,   // reste + couvert + à vérifier = total (audit)
   };
 }
 
 const moisDeLigne = (ligne) => (ligne && Array.isArray(ligne.mois) ? ligne.mois.filter((m) => objet(m) && YM.test(String(m.ym || ''))) : []);
 
 // ── UNE ÉCHÉANCE (ses mois) ───────────────────────────────────────────────────────────────────────────────────
-export function resteDePeriode({ yms, ligne, types, releve } = {}) {
+export function resteDePeriode({ yms, ligne, types, typesVinted, releve } = {}) {
   const voulus = new Set(Array.isArray(yms) ? yms : []);
-  const parts = moisDeLigne(ligne).filter((m) => voulus.has(m.ym)).map((m) => partageMois({ entree: m, types, releve })).filter((p) => p.concerne);
+  const parts = moisDeLigne(ligne).filter((m) => voulus.has(m.ym)).map((m) => partageMois({ entree: m, types, typesVinted, releve })).filter((p) => p.concerne);
   if (!parts.length) return { concerne: false };
   if (parts.some((p) => p.etat === 'incoherent')) return { concerne: true, etat: 'incoherent', mois: parts.map((p) => p.ym) };
   const s = (k) => parts.reduce((t, p) => t + p[k], 0);
@@ -159,7 +179,7 @@ export function resteDePeriode({ yms, ligne, types, releve } = {}) {
 }
 
 // La prévision d'une échéance (src/previsionUrssaf.js) passe cette fonction en option `precompte`.
-export const precomptePour = ({ ligne, types, releve }) => (yms) => resteDePeriode({ yms, ligne, types, releve });
+export const precomptePour = ({ ligne, types, typesVinted, releve }) => (yms) => resteDePeriode({ yms, ligne, types, typesVinted, releve });
 
 // ── Ce que la déclaration notée (« J'ai déclaré ce mois ») garde du précompte ─────────────────────────────────
 export function precompteDeDeclaration(p) {
@@ -170,7 +190,7 @@ export function precompteDeDeclaration(p) {
 export const montantAComparer = (d) => (d && objet(d.precompte) && Number.isFinite(Number(d.precompte.reste)) ? Number(d.precompte.reste) : (d ? Number(d.ca || 0) : 0));
 
 // ── STATISTIQUES : par mois, par plateforme, cumul de l'année, part couverte ──────────────────────────────────
-export function statsPrecompte({ ligne, types, releve, annee } = {}) {
+export function statsPrecompte({ ligne, types, typesVinted, releve, annee } = {}) {
   const a = String(annee || '');
   const yms = new Set();
   const entrees = new Map();
@@ -179,16 +199,18 @@ export function statsPrecompte({ ligne, types, releve, annee } = {}) {
   const parMois = [], parPlateforme = {};
   let cumulCotC = null, couvertC = 0, totalC = 0, aVerifierC = 0, concerne = false;
   for (const ym of [...yms].sort()) {
-    const p = entrees.has(ym) ? partageMois({ entree: entrees.get(ym), types, releve }) : { concerne: false };
+    const p = entrees.has(ym) ? partageMois({ entree: entrees.get(ym), types, typesVinted, releve }) : { concerne: false };
     const rel = releve && releve[ym] ? releve[ym] : {};
     for (const [pl, e] of Object.entries(rel)) {
       const q = parPlateforme[pl] || (parPlateforme[pl] = { cotC: 0, n: 0 });
       q.cotC += e.cotC; q.n += 1; cumulCotC = (cumulCotC || 0) + e.cotC;
     }
-    if (!p.concerne && !rel.eBay) continue;
+    const cotMois = Object.values(rel).length ? Object.values(rel).reduce((t, x) => t + x.cotC, 0) : null;
+    if (!p.concerne && cotMois === null) continue;
     concerne = true;
     if (p.concerne && p.etat !== 'incoherent') { couvertC += p.couvertC; totalC += p.totalC; aVerifierC += p.aVerifierC; }
-    parMois.push({ ym, cotC: rel.eBay ? rel.eBay.cotC : null, caEbayC: rel.eBay ? rel.eBay.caC : null,
+    parMois.push({ ym, cotC: cotMois, caEbayC: rel.eBay ? rel.eBay.caC : null,
+      parPlateforme: Object.fromEntries(Object.entries(rel).map(([pl, x]) => [pl, x.cotC])),
       totalC: p.concerne ? p.totalC : null, couvertC: p.concerne ? p.couvertC : null, resteC: p.concerne ? p.resteC : null, aVerifierC: p.concerne ? p.aVerifierC : null });
   }
   return {
@@ -203,14 +225,20 @@ export function statsPrecompte({ ligne, types, releve, annee } = {}) {
 // ── Un mois bâti depuis des LIGNES de vente (le rapport du mois : `{ plateforme, sell | ca, compteEbay }`) ──────────
 // Même forme qu'un mois publié : le registre « J'ai déclaré » juge le précompte sur les ventes qu'il note.
 export function entreeDeLignes(ym, lignes, totalEur) {
-  let ebayC = 0; const ebay = {};
-  for (const l of Array.isArray(lignes) ? lignes : []) {
-    if (!l || l.plateforme !== 'eBay') continue;
-    const c = centimes(l.sell != null ? l.sell : l.ca);
-    if (!estCentimes(c)) continue;
-    ebayC += c;
-    if (l.compteEbay) { const q = ebay[l.compteEbay] || (ebay[l.compteEbay] = { n: 0, ca: 0 }); q.n += 1; q.ca = (Math.round(q.ca * 100) + c) / 100; }
+  const L = Array.isArray(lignes) ? lignes : [];
+  const par = {}; const out = { ym, ca: totalEur, par };
+  for (const [p, champ, det] of [['eBay', 'compteEbay', 'ebay'], ['Vinted', 'compteVinted', 'vinted']]) {
+    let totC = 0; const d = {};
+    for (const l of L) {
+      if (!l || l.plateforme !== p) continue;
+      const c = centimes(l.sell != null ? l.sell : l.ca);
+      if (!estCentimes(c)) continue;
+      totC += c;
+      if (l[champ]) { const q = d[l[champ]] || (d[l[champ]] = { n: 0, ca: 0 }); q.n += 1; q.ca = (Math.round(q.ca * 100) + c) / 100; }
+    }
+    if (!totC) continue;
+    par[p] = { ca: totC / 100 };
+    if (L.every((l) => !l || l.plateforme !== p || l[champ])) out[det] = d;
   }
-  const tousDetailles = (Array.isArray(lignes) ? lignes : []).every((l) => !l || l.plateforme !== 'eBay' || l.compteEbay);
-  return { ym, ca: totalEur, par: ebayC ? { eBay: { ca: ebayC / 100 } } : {}, ...(ebayC && tousDetailles ? { ebay } : {}) };
+  return out;
 }

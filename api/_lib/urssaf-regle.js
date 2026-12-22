@@ -128,7 +128,7 @@ export const rappelUrssaf = ({ freq, now = new Date(), declare = null, ligne = n
   const eur = (n) => Number(n).toFixed(2).replace('.', ',') + '\u00a0€';
   const sub = apayer == null
     ? 'Le montant se calcule dans Ventes (ouvre-le une fois).'
-    : pcIci ? `${partiel ? 'Au moins ' : ''}${eur(ca)} à déclarer hors eBay pro · à payer ≈ ${partiel ? 'au moins ' : ''}${eur(apayer)}`
+    : pcIci ? `${partiel ? 'Au moins ' : ''}${eur(ca)} à déclarer hors précompte des plateformes · à payer ≈ ${partiel ? 'au moins ' : ''}${eur(apayer)}`
     : `${partiel ? 'Au moins ' : ''}${eur(ca)} reçus · à payer ≈ ${partiel ? 'au moins ' : ''}${eur(apayer)}`;
   // (22 oct.) Les mois de la période qui ne sont PAS encore notés « déclaré » :
   // « C'est déclaré » (Ma journée, Comptabilité) ouvre le formulaire du rapport
