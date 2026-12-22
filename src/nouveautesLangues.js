@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'retraits-ville-commerce': {
+    en: ['To pick up: the town and the shop', 'And “Until Fri 26”, fully readable.'],
+    es: ['Por recoger: la ciudad y el comercio', 'Y «Hasta el vie. 26», legible entero.'],
+    it: ['Da ritirare: la città e il negozio', 'E «Fino a ven. 26», leggibile per intero.'],
+    de: ['Abzuholen: Stadt und Geschäft', 'Und „Bis Fr. 26“, ganz lesbar.'],
+  },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
     es: ['Tu empresa: se pide una sola vez', '«No, gracias» basta; todo sigue en Facturas.'],
