@@ -92,8 +92,29 @@ Audits mis à jour :
 - `audit-vtools-capte` et `audit-kops-capte` : des ancres de mutation périmées, dont une déjà périmée sur main ;
 - `audit-web-store` : les hôtes souk.to sont justifiés dans les fiches.
 
+## Suite du 21 déc. (coordinateur) — Kops réservé lui aussi, « Allumer », forme pas reconnue
+
+- **Kops aussi dans Tout VRM seul** (grille du 21 déc. : Extension = « Sans … CRM ni Kops »). `TIERS_OFFRE_20` = t1–t4.
+  `tiersDansOffre` demande d'abord la **sorte `kops`** au serveur (`permisGeste('kops', …, {verifier:true})` — la règle
+  `decisionGeste` de la branche `claude/offres-finales-21dec` : `droitsDuPlan(plan).kops`, plan `null` ⇒ permis). Un serveur
+  qui ne la connaît pas encore (celui de `main` : 400 ⇒ « pas su ») ⇒ la règle du nom du plan (`pro` oui ; gratuit, extension,
+  solo non ; `null` + ok oui ; muet ⇒ pas su ⇒ rien). Même grille des deux côtés ; cache 60 s (pas su jamais gardé).
+  ⚠️ À la fusion avec offres-finales : sa `tiersKopsPermis` fait double emploi avec ce porte-à-porte — garder UNE des deux
+  (celle-ci couvre aussi V-Tools/Souk et l'enregistrement des scripts ; la carte « hors offre » de tiers.js vaut pour Kops).
+- **« Allumer » du panneau** : `tiersPageAutoriser()` lit l'onglet actif ⇒ `tiers.html?outil=souk|vtools|kops` (+ `&offre=non`
+  hors offre) ; aucun outil à l'écran ⇒ Kops.
+- **Forme Souk / V-Tools pas reconnue** (`TIERS_FORME_SUPPOSEE` = t2, t4 — les champs sont SUPPOSÉS) : tant que rien n'a jamais
+  été reconnu sur l'outil, une capture d'achats sans rien de sûr n'écrit **aucune ligne** (pas de « 0 achat ») ; le chemin
+  d'API, les hôtes appelés et le nombre d'écarts (aucune valeur) sont gardés ICI (`vrmTiersFormeInconnue`), les clés des
+  réponses le sont déjà (`vrmTiersFormes`, nom:type) ; le robot dit **une fois** « Souk : forme pas reconnue » (5 langues,
+  `tot_forme`) ; le suivi porte `erreur: 'forme'` (« Pages de Souk pas reconnues : rien n’est rangé, VRM s’adaptera. »).
+  Une session suivante : lire `chrome.storage.local` → `vrmTiersFormes.t4` et `vrmTiersFormeInconnue.t4`, ajuster
+  `tiers-forme.js`.
+- Preuves : `audit-vtools-souk` 16/16 mutations rouges (sections C, F, G) ; `kops-seul` (compte « Souk · achats ») ;
+  `robot-kops-totaux` T6 (carte Kops hors offre).
+
 ## Gestes de Julien
 
 1. Installer l'extension 5.753.0.
 2. Ouvrir Souk (souk.to/app) et V-Tools une fois, toucher l'icône VRM (badge « ! »), puis « Autoriser ».
-3. Avoir l'offre à 20 € : sinon la carte le dit et rien n'est lu.
+3. Avoir l'offre Tout VRM (20 €) : sinon la carte le dit et rien n'est lu — Kops compris.

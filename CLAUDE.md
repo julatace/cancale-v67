@@ -469,7 +469,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **21 déc. · V-Tools et Souk (souk.to) lus comme Kops, réservés à l'offre 20 € (ext. 5.753 `soukcapte` `tiersoffre`)** : droit Chrome PAR outil, Gratuit/Extension/Solo/pas su ⇒ rien lu, tentatives Souk jamais des achats, totaux du robot dits une fois · `2026-12-21-vtools-souk.md` · geste : installer 5.753, ouvrir Souk et V-Tools une fois et accepter la carte de l'icône.
+- **21 déc. · V-Tools et Souk (souk.to) lus comme Kops ; Kops, V-Tools, Souk réservés à Tout VRM (ext. 5.753 `soukcapte` `tiersoffre`)** : droit Chrome PAR outil, Gratuit/Extension/Solo/pas su ⇒ rien lu, forme pas reconnue ⇒ rien écrit, dit une fois ; totaux du robot dits une fois · `2026-12-21-vtools-souk.md` · geste : installer 5.753, ouvrir Souk et V-Tools une fois et accepter la carte de l'icône.
 - **21 déc. · « 1 oui » : un compte Gratuit (et Extension) GARDE l'enregistrement de ses nouvelles ventes Vinted** — refusées par la base (abonnement exigé), la liste des ventes et le détail VENDEUR passent par la route `lignes-geste` ; achats, `main` toujours refusés · `api/_lib/lignes-geste.js`, `audit-lignes-geste` G6/G7 · geste : aucun.
 - **20 déc. · Offres Gratuit / 10 / 15 / 20 €** (remplace 20/25 du 19 déc.) : règle `api/_lib/plan-regle.js`, permis serveur (route ; extension : PR #2365, 5.742.0 par l’intendant), migration 063, CGV 2026-12-20, lancement −10 %, seuil parrainage 50 € (sa décision) · `2026-12-20-offres-10-15-20.md` · geste : 063, 6 prix + 2 coupons Stripe.
 
