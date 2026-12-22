@@ -71,6 +71,7 @@ import { FeuilleFiltres, FeuilleCompte, FeuillePlus, FeuilleV4, GroupeV4, RangV4
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) la maquette v4 au téléphone (02, 03, 04, 24)
 import { Lab, BoutonBlanc } from '../v4.jsx';
 import { trierParPrix, trierParCompte, trierParPlateforme, nombreChoix, SECTIONS as SECTIONS_F, NON as NON_F } from '../../articles/facettes.js';   // (17 déc., annonces-filtres)
+import { useNouveautes } from '../../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau »
 // (17 déc., annonces-filtres) La feuille « Filtrer » (Plateforme · Compte · Marque · Taille · Couleur) arrive à la demande : jamais dans
 // l'ouverture d'Annonces (budget de vitesse).
 const SectionsFiltres = lazySur(() => import('./AnnoncesFacettes.jsx'), { raison: 'fond' });
@@ -247,6 +248,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const basculerRepli = (cle) => setReplis((r) => { const n = new Set(r); if (n.has(cle)) n.delete(cle); else n.add(cle); ecrireReplis(n); return n; });
   React.useEffect(() => { setMax(PAR_PAGE); }, [filtre.site, filtre.etat, recherche]);
   const liste = Array.isArray(articles) ? articles : [];
+  useNouveautes('annonces', Array.isArray(articles) ? articles.map((a) => ({ id: a.cle, t: a.depuis })) : null);   // (21 déc.) le nombre pour le menu
   const visibles = liste.slice(0, max);
   // (20 nov., Julien : « divise par comptes ») Un groupe par compte, au site choisi ; seuls les groupes qui ont un résultat.
   // Chaque compte montre ses `max` premières annonces (« Voir N de plus » les allonge toutes) : un compte n'est jamais caché

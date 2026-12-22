@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ia-reponses': {
+    en: ['AI replies to buyers', 'Trial first: you see everything, nothing is sent.'],
+    es: ['La IA responde a los compradores', 'Primero la prueba: lo ves todo, no sale nada.'],
+    it: ['L’IA risponde agli acquirenti', 'Prima la prova: vedi tutto, non parte nulla.'],
+    de: ['Die KI antwortet Käufern', 'Erst Test: du siehst alles, nichts wird gesendet.'],
+  },
+  'messages-favoris': {
+    en: ['Favourites in Messages, to tick', 'Send or schedule, unless they write first.'],
+    es: ['Favoritos en Mensajes, para marcar', 'Envía o programa, salvo si escriben antes.'],
+    it: ['Preferiti in Messaggi, da spuntare', 'Invia o programma, salvo se scrivono prima.'],
+    de: ['Favoriten in Nachrichten, zum Abhaken', 'Senden oder planen, außer sie schreiben vorher.'],
+  },
+  'captes-en-surbrillance': {
+    en: ['New items highlighted', 'What arrives stays highlighted until you see it.'],
+    es: ['Lo nuevo resaltado', 'Lo que llega queda resaltado hasta que lo veas.'],
+    it: ['Le novità in evidenza', 'Ciò che arriva resta evidenziato finché non lo vedi.'],
+    de: ['Neues hervorgehoben', 'Was ankommt, bleibt hervorgehoben, bis du es siehst.'],
+  },
   'cloud-annonces': {
     en: ['Cloud: your kept listings, relisted', 'A listing that came back goes again in one tap.'],
     es: ['Nube: tus anuncios guardados, de nuevo a la venta', 'Un anuncio que volvió sale de nuevo con un toque.'],

@@ -104,6 +104,7 @@ export function BarreLaterale({ tete = null, groupes = [], actif = '', onChoisir
               >
                 {o.icone ? <span className="n-laterale-icone" aria-hidden="true">{o.icone}</span> : null}
                 <span className="n-laterale-libelle">{o.libelle}</span>
+                {o.nouveaux || null}
                 {o.pastille === true ? <span className="n-laterale-point" aria-hidden="true"/> : o.pastille ? <Pastille ton="ambre-plein" libelle={o.libellePastille || ''}>{o.pastille}</Pastille> : null}
               </button>
             ))}
