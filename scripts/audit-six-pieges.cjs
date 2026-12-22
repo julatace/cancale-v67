@@ -15,7 +15,8 @@
 //                    désinscription mène à une route qui EXISTE (mode= servi par api/compte.js), jeton relu.
 //    P5 paiement   : prix, durée, renouvellement JUSTE AVANT le bouton ; chez Stripe, la phrase « commande avec
 //                    obligation de paiement » (5 langues), gardée sans la case CGV ; deux cases (CGV + accès
-//                    immédiat / rétractation) ; « Résilier » en une rangée + une confirmation.
+//                    immédiat / rétractation) ; « Résilier » en 3 touchers au plus de partout (Menu ⇒ « Résilier mon
+//                    abonnement » ⇒ confirmation). P2g : le fond de la carte des ventes attend « Afficher la carte ».
 //    P6 images     : chaque image de public/ a une origine connue ; logos des sites : Simple Icons CC0 ou dessinés
 //                    pour VRM, la phrase « pas affilié » ; mentions légales : le contact DSA, la liste des champs.
 //  node scripts/audit-six-pieges.cjs              le contrôle
@@ -85,6 +86,17 @@ function controles() {
       const fd = d.filter((f) => EXT.test(lire(f)));
       dit(!fd.length, `P2f le BUILD (${d.length} fichiers) : ni police ni feuille d’un autre site`, fd.join(', '));
     }
+  }
+
+  // ── P2g · la carte des ventes : le fond (OpenFreeMap) attend SON toucher (22 déc., demande du coordinateur) ──
+  {
+    const cv = sansCommentaires(lire('src/CarteVentes.jsx'));
+    const rp = sansCommentaires(lire('src/natif/RetraitsPoints.jsx'));
+    dit(/if \(!visible \|\| !demande\) return undefined;/.test(cv) && /\}, \[visible, demande\]\);/.test(cv)
+      && /data-cv-afficher="" onClick=\{\(\) => \{[^}]*setDemande\(true\)/.test(cv) && (cv.match(/poserFond\(/g) || []).length === 1,
+      'P2g carte des ventes : le fond ne se charge qu’après « Afficher la carte »');
+    dit(/\{carte && reperes\.length \? <CartePoints/.test(rp) && /useState\(false\)/.test(rp.slice(rp.indexOf('const [carte, setCarte]'), rp.indexOf('const [carte, setCarte]') + 60)),
+      'P2h carte des points relais : montée seulement après son bouton « Carte »');
   }
 
   // ── P3 · aucun traceur ──────────────────────────────────────────────────
@@ -161,6 +173,19 @@ function controles() {
     const app = sansCommentaires(lire('src/App.jsx'));
     dit(/const casesCgvCochees = \(c\) => !!\(c && c\.cgv && c\.acces\);/.test(app) && /href="\/legal\/retractation\.html"/.test(app), 'P5g deux cases avant de payer : CGV, et accès immédiat avec la rétractation de 14 jours (L221-25, L221-28)');
     dit(/data-rangee-resilier=""/.test(reg) && /mode=\$\{reprendre \? 'reprendre' : 'resilier'\}/.test(reg) && /ok: 'Résilier', cancel: 'Garder mon abonnement'/.test(reg), 'P5h « Résilier » : une rangée, une confirmation, la route résilie (L215-1-1)');
+    // P5j « Résilier » en TROIS touchers au plus depuis n'importe quel écran (L215-1-1) : compté sur le code.
+    //   1 Menu (téléphone) / carte du compte (ordinateur) · 1 « Résilier mon abonnement » · [1 rangée « Résilier » si la
+    //   confirmation ne s'ouvre pas seule] · 1 la confirmation.
+    {
+      const rd = sansCommentaires(lire('src/abonnement/resilierDirect.js'));
+      const tel = /resiliationDirecteVisible\(aboMenu\) \? <Natif\.Rangee [^\n]*onClick=\{\(\) => \{ revenirSurOnglet\(\); ouvrirResiliation\(setTab\); \}\} attrs=\{\{ 'data-resilier-direct': 'telephone' \}\}/.test(app);
+      const ordi = /resiliationDirecteVisible\(abo\) \? <LigneMenuLat [^\n]*onClick=\{\(\) => \{ revenirSurOnglet\(\); ouvrirResiliation\(setTab\); \}\}\s*attrs=\{\{ 'data-resilier-direct': 'ordi' \}\}/.test(app);
+      const ouvre = /\nfunction ouvrirResiliation\(setTab\) \{ demanderResiliation\(\); voirAbonnement\(setTab\); \}/.test(lire('src/App.jsx'));
+      const seule = /if \(prendreDemandeResiliation\(\)\) resilierOuReprendre\(false\);/.test(reg) && /export function prendreDemandeResiliation\(/.test(rd);
+      const touchers = (tel && ordi && ouvre) ? 1 + 1 + (seule ? 0 : 1) + 1 : Infinity;
+      dit(touchers <= 3, `P5j « Résilier » depuis n’importe quel écran en ${touchers} touchers (3 au plus, L215-1-1)`, JSON.stringify({ tel, ordi, ouvre, seule }));
+      dit(/et\.etat === 'actif' \|\| et\.etat === 'essai'/.test(rd) && LANGUES.every((l) => /"abo\.resilierDirect": "[^"]+"/.test(lire(`src/i18n/langues/${l}.js`))), 'P5k l’entrée directe : à un abonnement vivant seul, en 5 langues');
+    }
     dit(/14 jours/.test(lire('public/legal/cgv.html')) && existe('public/legal/retractation.html'), 'P5i CGV : la rétractation de 14 jours et son formulaire');
   }
 
@@ -212,6 +237,9 @@ const MUTATIONS = {
   'stripe-phrase-ambigue': ['api/compte.js', 'tu passes une commande avec obligation de paiement', 'tu valides'],
   'recap-retire': ['src/ecrans/Reglages.jsx', "      <RecapPaiement offre={cle} annuel={formule === 'annuel' && !!annuelDe(e, cle)}/>\n", ''],
   'une-case-cgv': ['src/App.jsx', 'const casesCgvCochees = (c) => !!(c && c.cgv && c.acces);', 'const casesCgvCochees = (c) => !!(c && c.cgv);'],
+  'carte-sans-toucher': ['src/CarteVentes.jsx', 'if (!visible || !demande) return undefined;', 'if (!visible) return undefined;'],
+  'resilier-4-touchers': ['src/ecrans/Reglages.jsx', 'if (prendreDemandeResiliation()) resilierOuReprendre(false);', 'prendreDemandeResiliation();'],
+  'resilier-direct-absent': ['src/App.jsx', "attrs={{ 'data-resilier-direct': 'telephone' }}", "attrs={{ 'data-resilier-menu': 'telephone' }}"],
   'image-sans-origine': ['public/accueil/captures.json', '"modeExemple": true', '"modeExemple": false'],
 };
 

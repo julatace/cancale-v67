@@ -9,8 +9,8 @@ require('./_porte-banc.cjs');
 //       Supabase et dit pourquoi ; cochée, l'inscription part avec `majeur_declare` (daté).
 //    P  LE PAIEMENT : sur l'écran des offres, juste avant « S'abonner », le prix, la durée et le renouvellement
 //       (le prix de la carte ; à l'année, le total de l'année) ; « S'abonner » part vers Stripe seulement.
-//    R  RÉSILIER : depuis Aujourd'hui, le nombre de touchers jusqu'à la demande « Résilier » envoyée (≤ 4 :
-//       Paramètres, Abonnement, Résilier, la confirmation).
+//    R  RÉSILIER : depuis Aujourd'hui, 3 touchers au plus jusqu'à la demande « Résilier » envoyée (L215-1-1 : Menu ou carte
+//       du compte, « Résilier mon abonnement », la confirmation) ; un compte gratuit ne voit pas l'entrée.
 //  Aucune fixture : comptes et réponses inventés ici (le dépôt est public). BANC_PORT, BANC_DIST, BANC_CAPTURE.
 // ════════════════════════════════════════════════════════════════════════════
 const path = require('path'), http = require('http'), fs = require('fs');
@@ -142,24 +142,37 @@ async function resilier(nav, L) {
   let touchers = 0; const chemin = [];
   if (process.env.SIX_DEBUG) console.log('compte visibles:', await o.pg.evaluate(() => [...document.querySelectorAll('button, a, [role=button]')].filter((b) => b.getBoundingClientRect().y > 820).map((b) => `${b.tagName}|${b.getAttribute('aria-label')}|${[...b.attributes].map((a) => a.name).filter((n) => n.startsWith('data-')).join(',')}|${(b.innerText || '').trim().slice(0, 20)}`).join(' ')));
   const toucher = async (sel, nom) => { const tous = o.pg.locator(sel); let l = null; for (let i = 0; i < Math.min(await tous.count(), 30); i++) { if (await tous.nth(i).isVisible().catch(() => false)) { l = tous.nth(i); break; } } if (!l) return false; await l.click(); touchers++; chemin.push(nom); await pause(1300); if (process.env.SIX_DEBUG) await cliche(o.pg, `${L}-R-${touchers}`); return true; };
-  // 1. Paramètres : l'entrée visible depuis Aujourd'hui (barre, colonne, ou le menu « Plus » s'il le faut).
-  if (!(await toucher('[data-tab="settings"], [data-onglet="settings"], [data-nav="settings"], a[href*="tab=settings"], [aria-label="Paramètres"], [aria-label="Réglages"], button[aria-label^="Mon compte"]', 'Paramètres'))) {
-    await toucher('button[aria-label="Menu"], [data-nav-compte], [data-n-plus], [data-tab="plus"], [aria-label="Plus"]', 'Menu');
-    if (process.env.SIX_DEBUG) console.log(await o.pg.evaluate(() => [...document.querySelectorAll('[role=dialog] button, [role=dialog] a, [role=menu] *')].slice(0, 30).map((e) => `${e.tagName}|${e.getAttribute('aria-label') || ''}|${(e.innerText || '').trim().slice(0, 24)}`).join('\n')));
-    await toucher('[data-tab="settings"], [data-onglet="settings"], [data-nav="settings"], a[href*="tab=settings"], button[aria-label^="Mon compte"], button:has-text("Paramètres"), button:has-text("Mon compte")', 'Paramètres');
+  // Le chemin le plus court (L215-1-1, 3 touchers au plus) : Menu (téléphone) / carte du compte (ordinateur) →
+  // « Résilier mon abonnement » → la confirmation. Si l'entrée directe disparaît, le chemin long est essayé et compté (rouge).
+  await toucher('button[aria-label="Menu"], [data-nav-compte]', 'Menu');
+  if (!(await toucher('[data-resilier-direct]', 'Résilier mon abonnement'))) {
+    await toucher('[data-n-plus-entree="settings"], [data-nav-entree="settings"]', 'Paramètres');
+    if (!(await o.pg.locator('[data-reglage-abonnement]').first().isVisible().catch(() => false))) await toucher(':text("Compte et abonnement")', 'Compte et abonnement');
+    await toucher('[data-reglage-abonnement]', 'Abonnement');
+    await o.pg.waitForSelector('[data-rangee-resilier]', { timeout: 15000 }).catch(() => {});
+    await toucher('[data-rangee-resilier]', 'Résilier');
   }
-  if (!(await o.pg.locator('[data-reglage-abonnement]').first().isVisible().catch(() => false))) await toucher('[data-vue="compte"], :text("Compte et abonnement")', 'Compte et abonnement');
-  await toucher('[data-reglage-abonnement]', 'Abonnement');
-  await o.pg.waitForSelector('[data-rangee-resilier]', { timeout: 15000 }).catch(() => {});
-  await toucher('[data-rangee-resilier]', 'Résilier');
+  await o.pg.waitForSelector('[role="dialog"], [role="alertdialog"]', { timeout: 15000 }).catch(() => {});
+  await cliche(o.pg, `${L}-R-confirmation`);
   await toucher('[role="dialog"] button:has-text("Résilier"), [role="alertdialog"] button:has-text("Résilier")', 'confirmer');
   await pause(800);
   const envoye = o.api.some((a) => a.mode === 'resilier' && a.m === 'POST');
   await cliche(o.pg, `${L}-R-apres`);
-  // Mesuré le 22 déc. : 6 touchers au téléphone comme à l'ordinateur (Menu → Paramètres → Compte et abonnement → Abonnement →
-  // Résilier → confirmer). Le raccourci (« 3 clics ») est une décision de Julien (rapport) : ce banc garde que ça ne S'ALLONGE pas.
-  dit(envoye && touchers <= 6, `${L} R1 « Résilier » envoyé en ${touchers} touchers depuis Aujourd’hui (pas plus qu’aujourd’hui)`, chemin.join(' → '));
+  dit(envoye && touchers <= 3, `${L} R1 « Résilier » envoyé en ${touchers} touchers depuis Aujourd’hui (3 au plus, L215-1-1)`, chemin.join(' → '));
   dit(!o.erreurs.length, `${L} R2 aucune erreur JavaScript`, o.erreurs.slice(0, 2).join(' | '));
+  await o.ctx.close();
+}
+// R3 : un compte GRATUIT ne voit pas « Résilier mon abonnement » (rien à résilier).
+async function resilierGratuit(nav, L) {
+  const o = await ouvrir(nav, L, { session: true, abo: ETATS.sans });
+  await o.pg.goto(`http://localhost:${PORT}/?tab=today`, { waitUntil: 'domcontentloaded' });
+  await pause(4000);
+  const m = o.pg.locator('button[aria-label="Menu"], [data-nav-compte]');
+  for (let i = 0; i < Math.min(await m.count(), 10); i++) { if (await m.nth(i).isVisible().catch(() => false)) { await m.nth(i).click(); break; } }
+  await pause(1300);
+  const vu = await o.pg.locator('[data-resilier-direct]').count();
+  const menu = await o.pg.locator('[data-n-plus-entree="settings"], [data-nav-entree="settings"]').count();
+  dit(menu > 0 && vu === 0, `${L} R3 compte gratuit : le menu s’ouvre, sans « Résilier mon abonnement »`, JSON.stringify({ menu, vu }));
   await o.ctx.close();
 }
 
@@ -174,6 +187,7 @@ async function resilier(nav, L) {
       if (!process.env.SIX_SEUL || process.env.SIX_SEUL === 'A') await age(nav, L).catch((e) => dit(false, `${L} A`, String(e.message).slice(0, 160)));
       if (!process.env.SIX_SEUL || process.env.SIX_SEUL === 'P') await paiement(nav, L).catch((e) => dit(false, `${L} P`, String(e.message).slice(0, 160)));
       if (!process.env.SIX_SEUL || process.env.SIX_SEUL === 'R') await resilier(nav, L).catch((e) => dit(false, `${L} R`, String(e.message).slice(0, 160)));
+      if (!process.env.SIX_SEUL || process.env.SIX_SEUL === 'R') await resilierGratuit(nav, L).catch((e) => dit(false, `${L} R3`, String(e.message).slice(0, 160)));
     }
   } finally { await nav.close(); srv.close(); }
   console.log(`\n${ko ? '❌' : '✅'} six-pieges : ${ok} vert(s), ${ko} rouge(s) — captures : ${SORTIE}`);

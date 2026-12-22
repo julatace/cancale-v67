@@ -1434,6 +1434,7 @@ import { lireSuivisSansQr, lireQrDeLigne } from "./suivisSansQr.js";
 import { rythme, relireSiVisible } from "./rythmeLectures.js";
 import { comptesARelire } from "./sondeVentes.js";
 import { installerFiltreSupprimes, sansComptesSupprimes, lireSupprimes, CLE_SUPPRIMES } from "./comptesSupprimes.js";
+import { resiliationDirecteVisible, demanderResiliation } from './abonnement/resilierDirect.js';   // (22 déc., audit légal) « Résilier » en 3 touchers
 import { etatAbonnement, rappelEssai, publierAbonnement, abonnementPublie, suivreAbonnement, installerGardeEcriture, CLE_PARRAIN, CODE_PARRAIN_RE, codeParrainDe, codeParrainDuChemin } from "./abonnement/etatAbonnement.js";
 // (13 nov., lot 54) Le parrainage clair et visible : « Offert par … » à l'inscription, la ligne du menu « Plus ».
 import { lireApercuParrain, lireParrainageOuvert, parrainageOuvertConnu, suivreParrainageOuvert } from "./parrainage/parrainage.js";
@@ -19199,6 +19200,8 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
           <LigneMenuLat icone={<Icon name="sites" size={20}/>} libelle={tr('ms.titre')} onClick={() => { revenirSurOnglet(); setTab('messites'); }}
             attrs={{ 'data-nav-entree': 'messites', 'data-ms-menu': '', 'aria-current': tab === 'messites' ? 'page' : undefined }}/>
           {ligneNav('settings', tr('menu.parametres'), <Icon name="gear" size={20}/>)}
+          {resiliationDirecteVisible(abo) ? <LigneMenuLat icone={<Icon name="close" size={20}/>} libelle={tr('abo.resilierDirect')} onClick={() => { revenirSurOnglet(); ouvrirResiliation(setTab); }}
+            attrs={{ 'data-resilier-direct': 'ordi' }}/> : null}
           {/* (22 déc.) « Administration » : au PROPRIÉTAIRE seul (`useEstProprietaire`), ouvre Paramètres → Propriétaire → Administration. */}
           {proprioLat ? <LigneMenuLat icone={<Icon name="chart" size={20}/>} libelle={tr('tp.titre')} onClick={() => { revenirSurOnglet(); ouvrirAdministration(setTab); }}
             attrs={{ 'data-nav-entree': 'administration', 'data-adm-menu': 'ordi' }}/> : null}
@@ -19590,6 +19593,7 @@ function BarreCoqueMenu({ children }) { const c = useOngletsChoix(OUTILS_ONGLETS
 function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = false, etats = null, sombre = false, basculerSombre = null }) {
   useProfilVendeur(); useEcransVusTick(); useEtatActionsVu();
   const proprioMenu = useEstProprietaire();   // (22 déc.) l'entrée « Administration », propriétaire seul
+  const aboMenu = useAbonnementLu();   // (22 déc., audit légal) « Résilier mon abonnement » à un abonnement vivant seul
   const montants = useMontantsCaches();
   const presentation = usePresentation();
   const stream = useStream();
@@ -19627,6 +19631,7 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
       {/* (9 déc., maquette v4 23) Les trois interrupteurs, dans l'ordre de la maquette ; le thème, la langue et la déconnexion sont dans
           Paramètres (Apparence, Mon compte) ; l'état de la synchronisation, dans « Tout va bien ? ». */}
       <Natif.Groupe attrs={{ 'data-n-menu-reglages': '' }}>
+        {resiliationDirecteVisible(aboMenu) ? <Natif.Rangee titre={tr('abo.resilierDirect')} icone={<Icon name="close" size={22}/>} fin="chevron" onClick={() => { revenirSurOnglet(); ouvrirResiliation(setTab); }} attrs={{ 'data-resilier-direct': 'telephone' }}/> : null}
         {/* (22 déc.) « Administration » : au PROPRIÉTAIRE seul, un toucher ⇒ Paramètres → Propriétaire → Administration. */}
         {proprioMenu ? <Natif.Rangee titre={tr('tp.titre')} icone={<Icon name="chart" size={22}/>} fin="chevron" onClick={() => { revenirSurOnglet(); ouvrirAdministration(setTab); }} attrs={{ 'data-n-plus-entree': 'administration', 'data-adm-menu': 'telephone' }}/> : null}
         {/* (12 déc., parametres-propres) « Cacher les montants » et « Mode présentation » doublaient Paramètres → Apparence → Quand tu
@@ -20101,6 +20106,9 @@ const cleRappelEssai = (uid, seuil) => `vrm_rappel_essai_${uid}_${seuil}`;
 // (4 déc., A4) « Gérer » (bandeau d'essai) : `vrm_reglages_vue` n'est plus lu depuis les catégories (15 nov.) et
 // `vrm:voir-abonnement` n'est entendu que par un Paramètres DÉJÀ ouvert — depuis un autre écran, on arrivait sur
 // Paramètres, pas sur l'abonnement. La demande de rubrique (`DEMANDE_REGLAGE_SOUS`) est servie au montage comme après.
+// (22 déc., audit légal — L215-1-1) « Résilier mon abonnement » du Menu et du menu du compte : l'abonnement s'ouvre et sa
+// confirmation aussi (src/abonnement/resilierDirect.js) — Menu, Résilier, confirmer : trois touchers (banc six-pieges R1).
+function ouvrirResiliation(setTab) { demanderResiliation(); voirAbonnement(setTab); }
 function voirAbonnement(setTab) {
   DEMANDE_REGLAGE_SOUS.id = 'abonnement';
   try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {}

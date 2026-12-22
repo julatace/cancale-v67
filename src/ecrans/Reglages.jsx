@@ -118,6 +118,7 @@ import { NOMS_PLATEFORMES_SOLO } from '../../api/_lib/plan-regle.js';
 import { PRIX_PRO_MOIS, ESSAI_JOURS } from '../accueil-reglages.js';
 import { periodeEssai } from '../accueilReste/essaiBilan.js';   // (15 déc.) la durée de CET essai (3 j, ou 7 pour un essai d'avant)
 import { publierAbonnement, suivreAbonnement } from '../abonnement/etatAbonnement.js';
+import { prendreDemandeResiliation } from '../abonnement/resilierDirect.js';   // (22 déc., audit légal) « Résilier » en 3 touchers
 
 // (8 nov.) « Vérifier mon installation » : le même contrôle que le guide de démarrage (src/guideDemarrage.js).
 import { VerifierInstallationApp } from '../App.jsx';
@@ -4583,6 +4584,13 @@ function MonAbonnement() {
     toast(r.annuleFinPeriode ? tr('td.abo.resilie', { date: dateLisible(r.finPeriode || e.finPeriode) }) : tr('td.abo.repris'));
   };
   const et = etatAbonnement(e);
+  // (22 déc., audit légal — L215-1-1) Arrivé par « Résilier mon abonnement » (Menu, menu du compte) : la confirmation s'ouvre
+  // seule, une fois l'abonnement lu et vivant (src/abonnement/resilierDirect.js). Troisième toucher : « Résilier ».
+  const etatLu = et.etat;
+  React.useEffect(() => {
+    if (etatLu !== 'actif' && etatLu !== 'essai') return;
+    if (prendreDemandeResiliation()) resilierOuReprendre(false);
+  }, [etatLu]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (9 nov.) SOLO ⇄ PRO : le prix change chez Stripe (prorata), CGV cochées avant.
   // (19 déc., offres 20/25) Vers Solo : la plateforme choisie sur la carte part avec le changement.
   // (21 déc., décision finale) Extension ⇄ Tout VRM, seulement.
