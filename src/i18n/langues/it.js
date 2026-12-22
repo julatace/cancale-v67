@@ -2171,6 +2171,8 @@ export default {
   "delai.aria.envoiEstime": {"one": "Circa {n} giorno per spedirlo (stima), verso il {date}", "other": "Circa {n} giorni per spedirlo (stima), verso il {date}"},
   "horsligne.badge": "Offline",
   "horsligne.badge.vuA": "Ultime informazioni acquisite alle {heure}",
+  "horsligne.badge.donnees": "dati delle {heure}",
+  "horsligne.badge.donneesJour": "dati del {jour} alle {heure}",
   "horsligne.coque.vuInconnu": "Offline · ultimo stato salvato su questo dispositivo",
   "horsligne.coque.envoi": { one: "Invio di {n} azione…", other: "Invio di {n} azioni…" },
   "horsligne.coque.envoyes": "Inviati ✓",

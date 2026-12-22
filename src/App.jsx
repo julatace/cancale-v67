@@ -20587,6 +20587,16 @@ const heureVuHorsLigne = () => {
   if (!ts.length) return null;
   try { return new Date(Math.min(...ts)).toLocaleTimeString(langueCourante() === 'fr' ? 'fr-FR' : langueCourante(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return null; }
 };
+// (22 déc., hors-ligne-22dec — conversation B : « Hors ligne · données de <heure> ») Le jour, quand les dernières données lues ne
+// sont pas d'aujourd'hui (« 21/12 »), sinon null : l'heure seule mentirait (des données d'avant-hier à « 18:02 »).
+const jourVuHorsLigne = () => {
+  const uid = AUTH.user?.id; const ts = [];
+  for (const k of [CLE_VU_NUAGE, 'vrm_copies_vu']) { try { const o = JSON.parse(localStorage.getItem(k) || 'null'); if (o && o.uid === uid && Number.isFinite(o.at)) ts.push(o.at); } catch (_) {} }
+  if (!ts.length) return null;
+  const d = new Date(Math.min(...ts)), n = new Date();
+  if (d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate()) return null;
+  try { return d.toLocaleDateString(langueCourante() === 'fr' ? 'fr-FR' : langueCourante(), { day: '2-digit', month: '2-digit' }); } catch (_) { return null; }
+};
 function useHorsLigneTout() {
   const nav = useHorsLigne();
   const [porte, setPorte] = React.useState(() => horsLigneActif());
@@ -20632,12 +20642,16 @@ function GestesHorsLigneCoque({ tab, ongletDedie }) {
   if (horsLigne) {
     // Le « pourquoi » du badge : l'heure des dernières informations captées (au survol, au lecteur d'écran) — rien d'écrit en plus.
     const heureVu = heureVuHorsLigne();
+    // (22 déc., hors-ligne-22dec) L'heure des données se LIT sur le badge, une fois (« Hors ligne · données de 14:32 ») : sans elle,
+    // le vendeur au relais ne sait pas si le code affiché date de ce matin ou d'avant-hier. Pas d'heure connue ⇒ rien (jamais « à jour »).
+    const jourVu = heureVu ? jourVuHorsLigne() : null;
+    const sousHL = heureVu ? (jourVu ? tr('horsligne.badge.donneesJour', { jour: jourVu, heure: heureVu }) : tr('horsligne.badge.donnees', { heure: heureVu })) : '';
     return (
       <>
         {/* (17 déc., Julien : « avec un bouton pour recharger l'application pour voir si les données se captent à nouveau, comme sur
             les applications classiques ») « Recharger » relance l'app : la coquille gardée par le service worker s'ouvre même sans
             réseau, et tout se relit si la connexion est revenue. */}
-        <PastilleEtat icone={<Icon name="wifiOff" size={16}/>} texte={tr('horsligne.badge')}
+        <PastilleEtat icone={<Icon name="wifiOff" size={16}/>} texte={tr('horsligne.badge')} sous={sousHL} sousLigne
           action={{ libelle: tr('popups.panne.recharger'), onClick: () => { try { window.location.reload(); } catch (_) {} }, attrs: { 'data-hors-ligne-recharger': '' } }}
           attrs={{ 'data-hors-ligne-badge': '', 'data-gestes-hl': 'hors', 'data-gestes-attente': attente, 'data-gestes-atrancher': atrancher, ...(heureVu ? { title: tr('horsligne.badge.vuA', { heure: heureVu }), 'aria-label': tr('horsligne.badge') + ' · ' + tr('horsligne.badge.vuA', { heure: heureVu }), 'data-hors-ligne-vu': heureVu } : {}) }}/>
         {atrancher ? <div className="vrm-gestes-hl" style={{ display: 'flex', marginBottom: 12 }}><button type="button" data-gestes-hl-trancher={atrancher} onClick={() => setOuvert(true)}

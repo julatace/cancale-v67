@@ -2176,6 +2176,8 @@ export default {
   "delai.aria.envoiEstime": {"one": "Environ {n} jour pour l’envoyer (date estimée), vers le {date}", "other": "Environ {n} jours pour l’envoyer (date estimée), vers le {date}"},
   "horsligne.badge": "Hors ligne",
   "horsligne.badge.vuA": "Dernières informations captées à {heure}",
+  "horsligne.badge.donnees": "données de {heure}",
+  "horsligne.badge.donneesJour": "données du {jour} à {heure}",
   "horsligne.coque.vuInconnu": "Hors ligne · dernier état gardé sur cet appareil",
   "horsligne.coque.envoi": { one: "Envoi de {n} geste…", other: "Envoi de {n} gestes…" },
   "horsligne.coque.envoyes": "Envoyés ✓",
