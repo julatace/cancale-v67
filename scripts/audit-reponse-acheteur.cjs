@@ -173,6 +173,9 @@ dit(dec('Toujours dispo ?', { messages: [{ deMoi: false, texte: 'Toujours dispo 
     c.garde = async () => opts.frein || null; c.lireFreinRepub = async () => null; c.delaiOffreMs = () => 0; c.facteurPrudence = async () => 1; c.precieuxBloque = async () => false;
     c.compterAction = async () => ({ ok: true }); c.secuGeste = async () => opts.secu || null; c.gardePrixEcriture = async () => ({ ok: true, ticket: 't' });
     c.interfaceVinted = async (acc, g, dd) => { gestes.push({ g, conv: dd.conv, texte: dd.texte, prix: dd.prix }); return { ok: true, status: 200, vu: true }; };
+    // (revue du 22 déc.) le fil RELU depuis l'onglet avant le geste : la capture servie, telle quelle (forme de Vinted).
+    c.compterLecture = async () => ({ ok: true }); c.lectures = 0;
+    c.vintedPage = async (acc, meth, chemin) => { c.lectures++; const k = String(chemin).match(/conversations\/(\d+)/); const L = k && Fd.lignes ? Fd.lignes['harvest_' + UID + '_conv_' + k[1]] : null; const cv = L ? (opts.filApres ? opts.filApres(L.payload.conversation) : L.payload.conversation) : null; return cv ? { ok: true, status: 200, json: { conversation: cv } } : { ok: false, status: 404 }; };
     if (opts.ia) c.LanguageModel = { availability: async () => 'available', create: async () => ({ prompt: async (t, o) => opts.ia(t, o), destroy() {} }) };
     return { Fd, gestes };
   };
@@ -184,10 +187,10 @@ dit(dec('Toujours dispo ?', { messages: [{ deMoi: false, texte: 'Toujours dispo 
   await tick(m, 3);
   dit(m.gestes.length === 0 && !(await J(m)).length, 'R8 éteint (par défaut) ⇒ aucune décision, aucun geste');
   // essai par défaut
-  m = monter({ actif: true, allumeAt: 1, tours: 4 }, { 87001: { item: 7001, msgs: [msgA('Toujours dispo ?')] }, 87002: { item: 7001, msgs: [msgA('Dernier prix ?')] } });
+  m = monter({ actif: true, essai: true, allumeAt: 1, tours: 4 }, { 87001: { item: 7001, msgs: [msgA('Toujours dispo ?')] }, 87002: { item: 7001, msgs: [msgA('Dernier prix ?')] } });
   await tick(m, 3);
   let j = await J(m);
-  dit(m.gestes.length === 0 && j.length === 2 && j.every((e) => e.etat === 'essai' && e.texte) && j.some((e) => e.offre && e.offre.prixC === 5700), 'R8 ESSAI (par défaut à l’allumage) : « j’aurais envoyé » au journal (réponse, offre 57 €), RIEN ne part', JSON.stringify({ g: m.gestes, j }));
+  dit(m.gestes.length === 0 && j.length === 2 && j.every((e) => e.etat === 'essai' && e.texte) && j.some((e) => e.offre && e.offre.prixC === 5700), 'R8 « Essayer sans envoyer » (facultatif) : « j’aurais envoyé » au journal (réponse, offre 57 €), RIEN ne part', JSON.stringify({ g: m.gestes, j }));
   // réel, sans IA : dispo prouvée part, une seule fois ; dernier prix ⇒ offre au 1er palier
   m = monter(reel, { 87001: { item: 7001, msgs: [msgA('Bonjour, toujours dispo ?')] }, 87002: { item: 7001, tx: 56, msgs: [msgA('Dernier prix ?')] } });
   await tick(m, 6);
@@ -248,7 +251,7 @@ function prouver() {
     sansIA: ["  if (auto && !plan.sansIA) return { texte: null, raison: 'ia_absente' };", ''],
     variete: ["  const pool = neufs.length ? neufs : l;", '  const pool = l;'],
     eteint: ["if (!B || !B.repondreAcheteurs || B.repondreAcheteurs.actif !== true) return 0;", 'if (!B) return 0;'],
-    essai: [["    if (essai) return 0;                                                                    // ESSAI : rien ne part", ''], ["etat: essai ? 'essai' : 'prevu'", "etat: 'prevu'"]],
+    essai: [["    if (essai) return 0;                                                                    // « Essayer sans envoyer » : rien ne part", ''], ["etat: essai ? 'essai' : 'prevu'", "etat: 'prevu'"]],
     uneFois: [["      if (plan.geste === 'rien' || !plan.cle || connus.has('r:' + plan.cle)) continue;", "      if (plan.geste === 'rien' || !plan.cle) continue;"], ["  if (rep.has(cle)) return { geste: 'rien', raison: 'deja_repondu', cle };", '']],
     captcha: ["{ const sc = await secuGeste('vinted', uid, du.sorte === 'nego' ? 'offre' : 'message', 'auto'); if (sc) {", "{ const sc = null; if (sc) {"],
     questionNombre: ["concat(montantCQ(plan) ? [] : raNombres(question))", "concat(raNombres(question))"],

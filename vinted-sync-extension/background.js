@@ -20359,9 +20359,13 @@ function palierIntelligent({ prix, plancher, offre, tour, dernier, jours, favori
   return { i: t, prix: v, plancher: f, finale: v === f, tours: N, raisons };
 }
 // </nego-intelligente-regle>
-function palierContreOffre({ prix, mini, achat, nArticles, offre, joues = [], reglages, ctx = null }) {
+// (revue du 22 déc.) `dejaC` : les offres DÉJÀ faites à cette transaction (historique partagé en base + fil) — jamais un palier
+// aussi haut ou plus haut (une négociation ne repart jamais du palier 1 sur un autre Chrome).
+function palierContreOffre({ prix, mini, achat, nArticles, offre, joues = [], reglages, ctx = null, dejaC = [] }) {
   const R = reglagesPaliersExt(reglages);
   if (!R.actif) return null;
+  const dc = (Array.isArray(dejaC) ? dejaC : []).filter((c) => Number(c) > 0), minDeja = dc.length ? Math.min(...dc) : Infinity;
+  const sousDeja = (p) => Math.round(Number(p) * 100) < minDeja;
   const f = plancherPalier(prix, mini, R.remiseMax, { achat, nArticles, tranches: R.tranches, bonusLot: R.bonusLot });
   if (f == null) return null;
   // 5.437 : SA descente intelligente (même plancher ; tours, demande, ancienneté, offre, note, arrondis naturels).
@@ -20369,7 +20373,7 @@ function palierContreOffre({ prix, mini, achat, nArticles, offre, joues = [], re
     const c = ctx && typeof ctx === 'object' ? ctx : {};
     const r = palierIntelligent({ prix, plancher: f, offre, tour: (Array.isArray(joues) ? joues : []).length, dernier: c.dernier, jours: c.jours, favoris: c.favoris, vues: c.vues, note: c.note, pas: R.arrondi ? R.pas : 0.01 });
     if (r && R.flexible > 0 && Number(offre) >= f && Number(offre) < r.prix && r.prix - Number(offre) <= R.flexible + 1e-9) return { i: r.i, accepter: true, prix: Number(offre), plancher: f };
-    return r;
+    return r && !r.accepter && !sousDeja(r.prix) ? null : r;
   }
   const l = prixPaliersExt(prix, f, R);
   const deja = new Set((Array.isArray(joues) ? joues : []).map(Number));
@@ -20378,6 +20382,7 @@ function palierContreOffre({ prix, mini, achat, nArticles, offre, joues = [], re
     if (R.flexible > 0 && Number(offre) >= f && Number(offre) < l[i] && l[i] - Number(offre) <= R.flexible + 1e-9) return { i, accepter: true, prix: Number(offre), plancher: f };
     if (!(l[i] > Number(offre))) return null;
     if (l[i] < f) return null;
+    if (!sousDeja(l[i])) continue;
     return { i, prix: l[i], plancher: f, finale: i === l.length - 1 };
   }
   return null;
@@ -20396,14 +20401,24 @@ async function contreOffreAuto({ uid, acc, o, prix, messages, prixAnnonceC = nul
   //    « Proposer » ; la page envoie, VRM lit sa réponse et l'offre affichée. Sans conversation connue : rien ne part
   //    (5.529 : vu AVANT la porte, aucune place prise).
   if (!ID_INTERFACE.test(String((o && o.conv) || ''))) return { ok: false, code: 'conversation', raison: 'conversation de l’offre inconnue — rien n’est parti', rienParti: true };
+  // (revue du 22 déc.) L'HISTORIQUE D'OFFRES partagé par les trois moteurs (palier, agent, réponses), EN BASE : l'offre est
+  //    RÉSERVÉE avant de partir ; une offre déjà faite à cette transaction aussi basse ou plus basse (par VRM, n'importe quel
+  //    moteur ou Chrome, ou à la main dans le fil) ⇒ rien ne part, c'est la garde qui refuse. Pas su ⇒ rien ne part.
+  const prixC = Math.round(Number(prix) * 100), txO = String((o && o.tx) || '');
+  const filO = await filVintedRange(String(uid), String(o.conv)).catch(() => null);
+  const filC = filO ? offresVendeurDuFil(filO.brut, filO.opp) : [];
+  const pris = await offresHistPrendre(uid, txO, prixC, filC, (o && o.par) || 'auto');
+  if (pris === false) { const h = await offresHistLire(uid).catch(() => null); return { ok: false, code: 'garde-prix', garde: 'deja-plus-bas', raison: 'une offre aussi basse a déjà été faite à cet acheteur — rien n’est parti', rienParti: true, dejaC: offresDejaC(h || {}, txO, filO && filO.brut, filO && filO.opp) }; }
+  if (pris !== true) return { ok: false, code: 'lecture', raison: 'l’historique des offres n’a pas pu être lu — rien n’est parti', rienParti: true };
+  const rendre = () => offresHistRendre(uid, txO, prixC).catch(() => false);
   const recu = {};
-  const stop = await garde(uid, acc, { sorte: 'offre', rythme: true, recu }); if (stop) return stop;
+  const stop = await garde(uid, acc, { sorte: 'offre', rythme: true, recu }); if (stop) { await rendre(); return stop; }
   const r = await interfaceVinted(acc, 'offre', { conv: String(o.conv), tx: String(o.tx), prix: Number(prix), garde: gpO.ticket });
-  // 5.529 : rien parti (pas d'onglet, bouton absent) ⇒ la place et la sorte sont RENDUES.
-  if (r && (r.sansPage || r.rienParti)) await rendreGarde(uid, recu);
+  // 5.529 : rien parti (pas d'onglet, bouton absent) ⇒ la place et la sorte sont RENDUES (et la réservation d'offre).
+  if (r && (r.sansPage || r.rienParti)) { await rendreGarde(uid, recu); await rendre(); }
   if (r && r.sansPage) return { ok: false, code: 'onglet-vinted', sansPage: r.sansPage, raison: r.raison };
   if (r && r.incertain) return { ok: false, status: 0, incertain: true };
-  if (!r || !r.ok) { if (r && !r.pause && refusRestreint(r)) await poserFreinRepub(uid, r); return { ok: false, status: r && r.status }; }
+  if (!r || !r.ok) { if (!(r && r.rienParti)) await rendre(); if (r && !r.pause && refusRestreint(r)) await poserFreinRepub(uid, r); return { ok: false, status: r && r.status, rienParti: !!(r && r.rienParti) }; }
   let variante = null;
   if (o.conv && Array.isArray(messages) && messages.length) {
     const c2 = await compterAction(String(uid), ACTIONS_MAX_HEURE - RESERVE_GESTES);
@@ -20844,12 +20859,16 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
         const it = d && d.parId && d.parId[String(o.item)];
         const prixAnn = it ? prixCarte(it.price) : null;
         const jouesTout = (await chrome.storage.local.get('vrmContreOffres')).vrmContreOffres || {};
+        // (revue du 22 déc.) les offres déjà faites à CETTE transaction, par n'importe quel moteur ou Chrome, et dans le fil.
+        const histN = await offresHistLire(uid).catch(() => null);
+        const filN = o.conv ? await filVintedRange(String(uid), String(o.conv)).catch(() => null) : null;
+        const dejaN = histN ? offresDejaC(histN, o.tx, filN && filN.brut, filN && filN.opp) : null;
         // 5.437 : ce que la descente intelligente lit (l'annonce du dressing capté : favoris, vues, date ; la note rangée de
         //    l'acheteur ; la contre-offre précédente de CETTE négociation) — rien n'est lu chez Vinted pour ça.
         const ctxN = it ? { favoris: Number(it.favourite_count != null ? it.favourite_count : it.favourites_count), vues: Number(it.view_count), jours: Number(it.created_at_ts) > 0 ? (Date.now() - (Number(it.created_at_ts) < 1e12 ? Number(it.created_at_ts) * 1000 : Number(it.created_at_ts))) / 86400000 : NaN } : {};
         ctxN.dernier = Number((jouesTout[String(o.tx)] || {}).p) || null;
         ctxN.note = o.noteBrute ? naNote({ rep: o.noteBrute.rep, n: o.noteBrute.rc }) : null;
-        palier = prixAnn ? palierContreOffre({ prix: prixAnn, mini: min, achat: o.item ? reg.achats[o.item] : null, nArticles: o.nArticles, offre: o.prix, joues: (jouesTout[String(o.tx)] || {}).i || [], reglages: Object.assign({}, reg.paliers, { actif: true }), ctx: ctxN }) : null;
+        palier = prixAnn && dejaN ? palierContreOffre({ dejaC: dejaN, prix: prixAnn, mini: min, achat: o.item ? reg.achats[o.item] : null, nArticles: o.nArticles, offre: o.prix, joues: (jouesTout[String(o.tx)] || {}).i || [], reglages: Object.assign({}, reg.paliers, { actif: true }), ctx: ctxN }) : null;
         // 5.410.4 « rester flexible » : l'offre est à ≤ N € du palier et au-dessus du plancher ⇒ ACCEPTÉE (mêmes gardes que l'acceptation).
         if (palier && palier.accepter) quoi = 'accept';
         else if (palier) quoi = 'contre';
@@ -20975,7 +20994,7 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
         for (const k in jt) if (!jt[k] || jt[k].at < Date.now() - 30 * 86400000) delete jt[k];
         st[o.oid] = Date.now(); delete pv[o.oid]; pvChange = true;
         await chrome.storage.local.set({ vrmContreOffres: jt, vrmOffresFaites: st, vrmOffresPrevues: pv });
-        const rc = await contreOffreAuto({ uid, acc, o, prix: palier.prix, messages: palier.finale && reg.paliers.msgFinale.length ? reg.paliers.msgFinale : reg.paliers.msgContre.length ? reg.paliers.msgContre : reg.paliers.messages });
+        const rc = await contreOffreAuto({ uid, acc, o: Object.assign({}, o, { par: "palier" }), prix: palier.prix, messages: palier.finale && reg.paliers.msgFinale.length ? reg.paliers.msgFinale : reg.paliers.msgContre.length ? reg.paliers.msgContre : reg.paliers.messages });
         if (rc && rc.ok) {
           faites += 1;
           // 5.437 : la RAISON de chaque palier au journal (écart, tour, demande, ancienneté, offre, note, arrondi).
@@ -51646,10 +51665,10 @@ function raConsigne(profil, langue) {
     + 'pas d’e-mail, pas de numéro de téléphone, aucun paiement ni contact hors de Vinted. Réponds STRICTEMENT par {"texte":"…"}.';
 }
 const RAC_SCHEMA_REPONSE = { type: 'object', additionalProperties: false, required: ['texte'], properties: { texte: { type: 'string', minLength: 2, maxLength: RAC_TEXTE_MAX } } };
-const RAC_SCHEMA_MONTANT = { type: 'object', additionalProperties: false, required: ['montant'], properties: { montant: { type: ['number', 'null'] } } };
+const RAC_SCHEMA_MONTANT = { type: 'object', additionalProperties: false, required: ['montant'], properties: { montant: { type: 'number', minimum: 0 } } };   // une FORME acceptée par l'IA en ligne aussi (pas de type multiple) : 0 = aucun
 function raPromptMontant(question) {
   return 'Message d’un acheteur : ' + JSON.stringify(String(question || '').slice(0, 600)) + '\nQuel montant en euros PROPOSE-t-il pour l’article ? '
-    + 'S’il n’en propose aucun, ou si ce n’est pas clair, réponds null. Réponds STRICTEMENT par {"montant": nombre ou null}.';
+    + 'S’il n’en propose aucun, ou si ce n’est pas clair, réponds 0. Réponds STRICTEMENT par {"montant": nombre}.';
 }
 // Ce que l'IA doit faire, selon la décision : une consigne d'ACTION (le montant est fixé ici, jamais par elle).
 function raConsigneAction(plan, faits) {
@@ -52707,7 +52726,7 @@ async function agentTick(uid) {
       if (du.geste === 'contre') {
         const jt = (await chrome.storage.local.get('vrmContreOffres')).vrmContreOffres || {};
         const j0 = jt[String(du.tx)] || { i: [] }; j0.i = [...new Set([...(j0.i || []), du.palier])]; jt[String(du.tx)] = j0; await chrome.storage.local.set({ vrmContreOffres: jt });
-        r = await contreOffreAuto({ uid, acc, o: { conv: du.conv, tx: du.tx, item: du.item }, prix: du.prix, messages: [] });
+        r = await contreOffreAuto({ uid, acc, o: { conv: du.conv, tx: du.tx, item: du.item, par: 'agent' }, prix: du.prix, messages: [] });
       } else {
         const reg = await offreAutoReglages().catch(() => null);
         r = await repondreOffre({ uid, tx: du.tx, oid: du.oid, item: du.item, prix: du.offre, quoi: du.geste === 'accepter' ? 'accept' : 'reject', conv: du.conv, msg: du.geste === 'refuser' && reg ? (reg.refusVersions && reg.refusVersions.length ? reg.refusVersions : reg.msgRefus) : null, relue: true });
@@ -52963,12 +52982,14 @@ async function raAppelEnLigne(corps) {
 async function raEnLigneActive() {
   if (Date.now() - _raEnLigne.at < 10 * 60000) return _raEnLigne.actif;
   const j = await raAppelEnLigne({ action: 'etat' });
-  _raEnLigne = { at: Date.now(), actif: !!(j && j.ok === true && j.actif === true && j.branche === true) };
+  _raEnLigne = { at: Date.now(), actif: !!(j && j.ok === true && j.actif === true && j.branche === true && (j.illimite === true || (j.reponses && Number(j.reponses.utilise) < Number(j.reponses.total)))) };
   return _raEnLigne.actif;
 }
 async function raTourEnLigne(systeme, texte, schema, article) {
   const g = new Uint8Array(12); try { crypto.getRandomValues(g); } catch (_) {}
-  const j = await raAppelEnLigne({ action: 'demande', sorte: 'reponse', article: String(article || 'reponse').replace(/[^\w.:-]/g, '_').slice(0, 120), generation: Array.from(g, (b) => b.toString(16).padStart(2, '0')).join(''), systeme, texte, images: [], schema: schema || null });
+  // La consigne est celle du SERVEUR : la nôtre (profil, ton, langue) part comme mémoire du vendeur ; l'article = `conv:<id>`.
+  const c = String(article || ''), art = /^\d{1,15}$/.test(c) ? 'conv:' + c : '';
+  const j = await raAppelEnLigne({ action: 'demande', sorte: 'reponse', article: art, generation: Array.from(g, (b) => b.toString(16).padStart(2, '0')).join(''), texte, images: [], schema: schema || null, contexte: null, memoire: String(systeme || '').slice(0, 2000) });
   return j && j.ok === true && typeof j.texte === 'string' ? raLireJson(j.texte) : null;
 }
 // Un tour de l'IA, sortie contrainte par `schema` ; { objet, moteur } (« pas su » ⇒ objet null, jamais une réponse inventée).
@@ -53090,7 +53111,7 @@ async function raTick(uid) {
       if (plan.geste === 'a_julien') { aJulien.push([e, res]); continue; }
       if (plan.geste === 'negocier' && !f.tx) { aJulien.push([Object.assign(e, { raison: 'transaction_inconnue' }), res]); continue; }
       const cx = construireContexte({ annonce: annonceCx, plancherC: ctx.plancherC, messages: f.messages, memoire: mem ? iamPrompt(mem, { type: plan.type, langue: plan.langue, question: plan.question }, moi, maintenant) : '' });
-      const red = await raRediger({ plan, faits, messages: f.messages, pseudo: f.login, R, deja, auto: true, contexteTexte: cx.texte, regles, article: f.item });
+      const red = await raRediger({ plan, faits, messages: f.messages, pseudo: f.login, R, deja, auto: true, contexteTexte: cx.texte, regles, article: conv });
       if (!red.texte) { aJulien.push([Object.assign(e, { raison: red.raison }), res]); continue; }
       nouvelles.push(Object.assign(e, { geste: plan.geste, texte: red.texte, source: red.source, offre: plan.action ? { geste: plan.action.geste, prixC: plan.action.prixC } : null,
         etat: essai ? 'essai' : 'prevu', du: maintenant + delaiOffreMs() * (await facteurPrudence(uid)) }));
@@ -53174,7 +53195,7 @@ async function raTexteRelance(uid, ligne, langue) {
     if (!R || R.actif !== true || !ligne || ligne.motif !== 'offre' || ligne.sorteOffre !== 'acceptee') return null;
     const plan = { type: 'relance', langue: RAC_LANGUES.includes(langue) ? langue : 'fr', montantC: Number(ligne.offrePrix) > 0 ? Math.round(Number(ligne.offrePrix) * 100) : null, question: '' };
     const faits = raFaits({ titre: ligne.titre });
-    const ia = await raDemanderIA(raConsigne(R.profil, plan.langue), raPrompt({ plan, faits, messages: [], pseudo: ligne.pseudo, profil: R.profil }), RAC_SCHEMA_REPONSE, plan.langue, String(ligne.item || ligne.tx || 'relance'));
+    const ia = await raDemanderIA(raConsigne(R.profil, plan.langue), raPrompt({ plan, faits, messages: [], pseudo: ligne.pseudo, profil: R.profil }), RAC_SCHEMA_REPONSE, plan.langue, String(ligne.conv || ''));
     const t = raTexteIA(ia);
     if (!t || !raFiltre(t, { faits, plan, pseudo: ligne.pseudo }).ok) return null;
     return t;

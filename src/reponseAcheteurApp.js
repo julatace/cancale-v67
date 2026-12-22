@@ -10,7 +10,8 @@
 import { raDecider, raFaits, raReglage, raPlancher, raConsigne, raPrompt, raTexteIA, raFiltre, raModele, raPromptMontant, raMontantIA,
   RAC_SCHEMA_REPONSE, RAC_SCHEMA_MONTANT, raLireMontant } from './reponseAcheteur.js';
 import { etatModele, ouvrirSession, demanderJSON, fermerSession, choisirMoteur } from './iaNavigateur.js';
-import { apiEnLigne, etatEnLigne, enLigneActive } from './iaEnLigne.js';
+import { apiEnLigne, etatEnLigne, identiteArticle } from './iaEnLigne.js';
+import { etatIaEnLigne } from './iaNavigateur.js';
 import { construireContexte, iacManques } from './iaContexte.js';
 import { iamPrompt, iamReglesConfirmees } from './iaMemoire.js';
 import { rrQuestionEnAttente } from './reponsesRapides.js';
@@ -36,8 +37,10 @@ const lireJson = (t) => { const x = String(t == null ? '' : t), a = x.indexOf('{
 async function tourEnLigne(iaEnLigne, systeme, texte, schema, article) {
   let s = null;
   try {
-    const api = apiEnLigne({ sorte: 'reponse', article: String(article || 'reponse'), fetcher: iaEnLigne.fetcher, entetes: iaEnLigne.entetes });
-    s = await api.create({ initialPrompts: [{ role: 'system', content: systeme }] });
+    // La CONSIGNE est celle du serveur (sorte « reponse ») : la nôtre (profil, ton, langue) part comme MÉMOIRE du vendeur, le
+    // texte (faits, fil, action fixée par la règle) comme données ; l'article = la conversation (`conv:<id>`, vérifiée chez lui).
+    const api = apiEnLigne({ sorte: 'reponse', article: identiteArticle({ conversation: article }), memoire: systeme, fetcher: iaEnLigne.fetcher, entetes: iaEnLigne.entetes });
+    s = await api.create();
     return lireJson(await s.prompt(texte, { responseConstraint: schema }));
   } catch (_) { return null; }
   finally { try { if (s) s.destroy(); } catch (_) {} }
@@ -61,7 +64,7 @@ async function demanderIA(ia, systeme, texte, schema, langue, iaEnLigne = null, 
 // L'IA en ligne de CET abonné (lue une fois par écran) : { actif, entetes } ; pas su ⇒ inactive (les règles, jamais un faux « oui »).
 export async function iaEnLigneDe(entetes, fetcher) {
   const j = await etatEnLigne({ entetes, fetcher }).catch(() => null);
-  return { actif: enLigneActive(j), entetes, fetcher };
+  return { actif: etatIaEnLigne(j, 'reponse') === 'credit', entetes, fetcher };
 }
 
 // LA PROPOSITION pour une conversation (rien n'est envoyé).

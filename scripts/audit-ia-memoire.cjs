@@ -143,8 +143,10 @@ const T = Date.parse('2026-12-22T10:00:00Z');
     const gestes = [], prompts = [], c = Fd.ctx;
     c.garde = async () => null; c.lireFreinRepub = async () => null; c.delaiOffreMs = () => 0; c.facteurPrudence = async () => 1; c.precieuxBloque = async () => false;
     c.compterAction = async () => ({ ok: true }); c.secuGeste = async () => null; c.gardePrixEcriture = async () => ({ ok: true, ticket: 't' });
+    c.compterLecture = async () => ({ ok: true });   // le fil relu depuis l'onglet avant le geste : la capture servie, telle quelle
+    c.vintedPage = async (acc, meth, chemin) => { const k = String(chemin).match(/conversations\/(\d+)/); const Lc = k ? Fd.lignes['harvest_' + UID + '_conv_' + k[1]] : null; return Lc ? { ok: true, status: 200, json: { conversation: Lc.payload.conversation } } : { ok: false, status: 404 }; };
     c.interfaceVinted = async (acc, g, dd) => { gestes.push({ g, conv: dd.conv, texte: dd.texte, prix: dd.prix }); return { ok: true, status: 200, vu: true }; };
-    c.LanguageModel = { availability: async () => 'available', create: async () => ({ prompt: async (t, o) => { prompts.push(t); return o && o.responseConstraint && o.responseConstraint.properties.montant ? JSON.stringify({ montant: null }) : JSON.stringify({ texte: ia(t) }); }, destroy() {} }) };
+    c.LanguageModel = { availability: async () => 'available', create: async () => ({ prompt: async (t, o) => { prompts.push(t); return o && o.responseConstraint && o.responseConstraint.properties.montant ? JSON.stringify({ montant: 0 }) : JSON.stringify({ texte: ia(t) }); }, destroy() {} }) };
     return { Fd, gestes, prompts };
   };
   const tick = async (m, n) => { for (let i = 0; i < n; i++) await m.Fd.ctx.raTick(UID); };
