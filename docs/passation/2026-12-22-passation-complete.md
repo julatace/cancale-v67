@@ -61,6 +61,8 @@ Julien est le propriétaire de VRM (https://vrm.center, dépôt **PUBLIC** `jula
 
 > ⚠️ **Précisé par Julien le 22 déc., juste après : « c'est 3 jours pour l'abonnement à 20 euros »**. Le parrain abonné à **Tout VRM 20 €** gagne **3 jours offerts** (pas un mois) quand son filleul paie vraiment. Pour l'Extension 10 €, la durée est à lui demander. La tuile « Dû aux parrains » compte donc des **jours offerts** (gagnés, appliqués, restant dus, repris), avec leur valeur en euros (20 € / 30 j × jours). Le code de parrainage de la conversation B (« un mois ») doit être corrigé.
 
+> ✅✅ **DERNIÈRE DÉCISION de Julien (22 déc., remplace « un mois » et « 3 jours »)** : « Un mois gratuit, non, c'est beaucoup… c'est un crédit, genre c'est 20 [%] du paiement, on avait dit ». Le parrain gagne un **crédit de 20 % du paiement de son filleul**. C'est cela, « l'argent que je dois à mes parrains » : la tuile **« Dû aux parrains »** de l'Administration affiche, par parrain, les paiements de ses filleuls, 20 % de chacun, ce qui a déjà été versé ou utilisé, et le reste dû ; un remboursement du filleul annule le crédit correspondant. **VRM ne verse jamais rien seul** : un bouton « J'ai versé » sur SON clic. À confirmer : 20 % du premier paiement seulement ou de chaque paiement mensuel ; crédit versé en argent ou déduit de l'abonnement du parrain. Le code de parrainage de la conversation B (« un mois offert ») est à corriger.
+
 > « je veux dans les stat admin l'argent que je dois a mes parrains »
 
 Dans les statistiques de l'Administration (onglet admin, propriétaire seul), il faut une ligne ou une tuile **« Dû aux parrains »** :
