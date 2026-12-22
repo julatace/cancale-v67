@@ -65,7 +65,7 @@ function BlocSurveiller({ compte, headers, commandes, confirm }) {
     <Groupe titre={tr('edso.sur.titre')} attrs={{ 'data-edso-bloc': 'surveiller', 'data-n': liste ? liste.length : 'pas-su' }}>
       {liste === null ? <LignePasSu/> : !liste.length ? <Rangee titre={tr('edso.sur.rien')} attrs={{ 'data-edso-sur-vide': '' }}/>
         : liste.slice(0, 30).map((x) => (
-          <Rangee key={x.orderId} titre={titreCommande(x.o)} sousTitre={tr('edso.sur.e.' + x.etat, { date: jour(x.max) })} valeur={jour(x.max)} valeurForte={x.etat === 'depassee' || x.etat === 'pas-envoyee'}
+          <Rangee key={x.orderId} titre={titreCommande(x.o)} sousTitre={tr('edso.sur.e.' + x.etat)} valeur={jour(x.max)} valeurForte={x.etat === 'depassee' || x.etat === 'pas-envoyee'}
             fin="chevron" onClick={() => setOuverte(x)} attrs={{ 'data-edso-surveiller': x.orderId, 'data-etat': x.etat }}/>
         ))}
       {ouverte ? <FeuilleOuEstColis compte={compte} headers={headers} x={ouverte} confirm={confirm} onFermer={() => setOuverte(null)}/> : null}
