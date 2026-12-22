@@ -3414,3 +3414,50 @@ Données inventées.
 
 **Geste de Julien** : installer l'extension 5.714.0 et garder un onglet vinted.fr ouvert (les points se remplissent seuls à la
 visite suivante).
+
+### ⚠️⚠️ 22 DÉC. — « ÇA MET RECTO VERSO D'OFFICE » : CE QUE CHROME LIT, LES CHEMINS QUI PERDAIENT `/Duplex /Simplex`, L'AIDE UNE FOIS
+Julien : « quand j'imprime, ça met recto verso d'office, et des fois ça imprime recto verso. Je veux pas de recto verso. »
+(Chrome, ordinateur et parfois iPhone.) Branche `claude/sans-recto-verso-22dec`.
+
+**Ce que Chrome fait VRAIMENT (lu dans le code de Chromium, branche main, 22 déc.)** :
+- `pdf/pdfium/pdfium_engine.cc` `GetDuplexMode` lit `/Duplex` du PDF (FPDF_VIEWERREF_GetDuplex) ;
+  `components/printing/renderer/print_render_frame_helper.cc` `SetOptionsFromPdfDocument` l'envoie à l'aperçu au
+  premier aperçu d'un PDF ; `chrome/browser/resources/print_preview/ui/app.ts` `onPrintPresetOptions_` fait
+  `setSetting('duplex', false, /*noSticky*/ true)` pour `/Simplex` : **la case « Recto verso » est décochée**, par-dessus
+  le réglage retenu (« sticky ») de l'imprimante, sans l'écraser.
+- Ça vaut pour l'impression DEPUIS la visionneuse PDF de Chrome : un onglet qui affiche le PDF, et
+  `iframe.contentWindow.print()` sur un cadre qui l'affiche (`ChromePrintRenderFrameHelperDelegate::OverridePrint` /
+  `GetPdfElement` renvoient l'impression au plugin) — donc la visionneuse de VRM (`VisionneusePdf`) en profite.
+- Ce que Chrome NE fait PAS : une politique d'entreprise (`setByGlobalPolicy`), une imprimante CHANGÉE dans la fenêtre
+  (`model.ts` reprend le défaut de la nouvelle si rien n'a été touché), la fenêtre du système (Ctrl+Maj+P), l'iPhone
+  (AirPrint ne lit pas le PDF), un pilote réglé pour forcer le recto-verso, et toute page HTML imprimée (aucune
+  préférence possible). `/PickTrayByPDFSize` n'est pas lu par Chrome ; gardé à `false` (Acrobat : une étiquette 10×15
+  sur une imprimante A4 ne doit pas faire chercher un bac 10×15).
+- Pages blanches intercalées : refusées (feuilles vides sur une imprimante recto seul).
+
+**Mesuré : les chemins qui PERDAIENT la préférence (vrais défauts, corrigés)** — `audit-impression-une-face` ouvre chaque
+PDF produit (pdf-lib, dictionnaire du catalogue) ; sur origin/main : 10 rouges.
+1. **Le panneau de l'extension** : « Imprimer N bordereaux » (`vrm-pdf.js`) assemblait sans `/Duplex`, et UN bordereau
+   partait en PDF brut de Vinted (aucune préférence) — probablement ce qu'il voyait. ⇒ l'assembleur pose la règle (copie
+   identique, D3), et un bordereau seul passe aussi par l'assembleur (`bordereauxUnPdf`, `__vrmAssemblerPdfV` 2).
+   Commit `[ext]` séparé, **version NON montée** (consigne) : `audit-extension-zip` est rouge tant qu'un train ne monte
+   pas la version et ne régénère pas le zip.
+2. **L'original Vestiaire** (« original sans tampon ») : octets bruts ⇒ `octetsUneFace` (mêmes pages).
+3. **« Imprimer tous » du lien d'aide** (`LienAide.jsx`) : fusion sans la règle.
+4. **Le bordereau servi à l'aide** (`api/compte.js` `lienAide`) et **le tampon du serveur** (`api/_lib/stamp.js`).
+Déjà bons : un bordereau, le lot (et 4 par page), « il en manque », bordereau + facture, retour, aide de l'équipe.
+
+**La règle unique** : `src/impression/uneFace.js` (`posePrefsImpression`, `duplexDemande`, `octetsUneFace`), importée par
+App.jsx (réexportée), le serveur, recopiée à l'identique dans `vrm-pdf.js`.
+
+**L'aide, une seule fois** : `src/impression/aideRecto.js` + `AideRecto.jsx` (montée à côté de `VisionneusePdf`). Au premier
+« Imprimer » de l'appareil (visionneuse, « Bordereau prêt », iPhone), la carte s'ouvre AVANT la fenêtre d'impression :
+case « Recto verso » dessinée qui se décoche, « Dans la fenêtre d'impression : Plus de paramètres → Recto verso,
+décoche-le une fois. Chrome s'en souviendra pour cette imprimante. » (iPhone : options d'impression → Recto verso), un
+seul bouton (« Imprimer » continue). Vue dès qu'elle s'ouvre (`vrm_aide_recto_vue`, CET appareil — le réglage de Chrome
+l'est aussi). Aucune question oui/non. Revoir : Réglages → Imprimante, « Revoir l'aide » ; la phrase « Recto-verso ? »
+dit la vérité (le PDF le demande, Chrome le lit ; sinon le geste). Les autres bancs la marquent vue (`_porte-banc.cjs`,
+sauf `vrm_banc_aide_recto`) ; banc `aide-recto-une-fois`.
+
+**En passant** : `audit-impression` rendait « 0 au rouge » SANS rien contrôler (un morceau vide comptait comme absent,
+`R` nul) : il exécute de nouveau ses 36 contrôles.
