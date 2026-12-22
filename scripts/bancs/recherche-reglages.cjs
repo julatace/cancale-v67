@@ -128,7 +128,14 @@ const lire = (pg) => pg.evaluate(() => {
 });
 const ouvrirLoupe = async (pg, tel) => {
   // Au téléphone : la loupe de la tête (Aujourd'hui : `data-tete-chercher`, src/aujourdhui/TeteDroite.jsx ; ailleurs `data-recherche-loupe`).
-  if (tel) await pg.locator('button[data-recherche-loupe]:visible, [data-tete-chercher]:visible').first().tap();
+  if (tel) {
+    const loupe = pg.locator('button[data-recherche-loupe]:visible, [data-tete-chercher]:visible').first();
+    if (!(await loupe.count())) {
+      await pg.screenshot({ path: path.join(SHOTS, 'sans-loupe-390.png') });
+      console.log('    (téléphone) boutons visibles : ' + JSON.stringify(await pg.evaluate(() => [...document.querySelectorAll('button,[role=button]')].filter((b) => b.getClientRects().length).map((b) => (b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 24) + ' ' + [...b.attributes].map((a) => a.name).filter((n) => n.startsWith('data-')).slice(0, 3).join(',')).slice(0, 25))));
+    }
+    await loupe.tap({ timeout: 8000 });
+  }
   else { await pg.locator('body').click({ position: { x: 5, y: 5 } }).catch(() => {}); await pg.keyboard.press('Meta+k'); }
   for (let i = 0; i < 60; i++) { if (await pg.evaluate(() => { const p = document.querySelector('[data-recherche-panneau]'); return !!(p && p.getAttribute('data-recherche-pret') === '1'); })) break; await pg.waitForTimeout(250); }
 };
@@ -142,7 +149,7 @@ const attendre = async (pg, f, arg, ms = 8000) => { try { await pg.waitForFuncti
   let b;
   try {
     b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
-    const tours = [[{ width: 390, height: 844 }, false], [{ width: 390, height: 844 }, true], [{ width: 1512, height: 950 }, false], [{ width: 1512, height: 950 }, true]];
+    const tours = [[{ width: 390, height: 844 }, false], [{ width: 390, height: 844 }, true], [{ width: 1512, height: 950 }, false], [{ width: 1512, height: 950 }, true]].filter(([vp]) => !process.env.BANC_LARGEURS || process.env.BANC_LARGEURS.split(',').includes(String(vp.width)));
     for (const [vp, sombre] of tours) {
       const tel = vp.width < 600; const TT = `[${vp.width}${sombre ? ' sombre' : ''}]`; const suf = `${vp.width}${sombre ? '-sombre' : ''}`;
       console.log(`── ${vp.width} px${sombre ? ' · sombre' : ''}`);
