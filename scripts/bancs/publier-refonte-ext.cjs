@@ -184,7 +184,7 @@ async function panneau(nav, L) {
     dit(a && a.marques.marque === 'vrm' && a.marques.taille === 'vrm' && a.marques.etat === 'verifier' && a.marques.categorie === 'vrm' && a.textes.length >= 4, `${nom} F1 chaque champ que VRM a rempli est marqué (« Rempli par VRM » · « À vérifier »)`, a);
     dit(a && a.bilan === '4/1', `${nom} F1 le bilan : « 4 champs remplis · 1 à vérifier »`, a && a.bilan);
     dit(a && a.frise === 'fait,fait,cours,attente', `${nom} F2 la frise de SA publication : Envoi ✓ Photos ✓ Brouillon en cours, « En ligne » jamais posé ici`, a && a.frise);
-    dit(a && !a.pilules.length, `${nom} F3 aucune pilule (rayon ≤ 12) hors des boutons partagés du v4 (`.vu-btn`, ronds exprès, audit-extension-v4)`, a && a.pilules);
+    dit(a && !a.pilules.length, `${nom} F3 aucune pilule (rayon ≤ 12) hors des boutons partagés du v4 (.vu-btn, ronds exprès, audit-extension-v4)`, a && a.pilules);
     dit(a && !a.petits.length && !a.debord, `${nom} F3 cibles ≥ 40 dans la fiche, rien ne déborde`, a && { p: a.petits, d: a.debord });
     await tt.pg.screenshot({ path: path.join(SORTIE, `f1-panneau-${L.largeur}-${L.theme}.png`) });
     dit(!tt.erreurs.length, `${nom} F aucune erreur de page`, tt.erreurs);
