@@ -34,7 +34,7 @@ export const PAGES_V4 = {
     { items: ['@prudence'] },
   ],
   ventes: [
-    { titre: 'v4.pm.g.colis', items: ['imprimante', 'carte-merci'] },
+    { titre: 'v4.pm.g.colis', items: ['imprimante', 'format-colis', 'carte-merci'] },
     { titre: 'v4.pm.g.stock', items: ['numeros', 'etiquetage', 'je-vends', 'organisation-v4'] },
     { titre: 'v4.pm.g.annonces', items: ['modeles'] },
   ],

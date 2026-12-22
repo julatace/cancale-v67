@@ -6,6 +6,42 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'format-colis-petit': {
+    en: ['Parcel size: the smallest that fits', 'One setting, set once; your choice stays.'],
+    es: ['Tamaño del paquete: el más pequeño que sirve', 'Un ajuste, una sola vez; tu elección se queda.'],
+    it: ['Formato del pacco: il più piccolo adatto', 'Un’impostazione, una volta; la tua scelta resta.'],
+    de: ['Paketgröße: die kleinste, die passt', 'Eine Einstellung, einmal; deine Wahl bleibt.'],
+  },
+  'vendu-autres-comptes': {
+    en: ['Sold: hidden on your other Vinted accounts', 'Only when it is the same proven item.'],
+    es: ['Vendido: oculto en tus otras cuentas de Vinted', 'Solo si es el mismo artículo probado.'],
+    it: ['Venduto: nascosto sui tuoi altri account Vinted', 'Solo se è lo stesso articolo provato.'],
+    de: ['Verkauft: auf deinen anderen Vinted-Konten ausgeblendet', 'Nur wenn es derselbe belegte Artikel ist.'],
+  },
+  'verifier-avant-publier': {
+    en: ['Listing checked before publishing', 'Risky words, other brand, contact details: fixed in one tap.'],
+    es: ['Anuncio revisado antes de publicar', 'Palabras de riesgo, otra marca, contactos: corregidos con un toque.'],
+    it: ['Annuncio verificato prima di pubblicare', 'Parole a rischio, altra marca, contatti: corretti con un tocco.'],
+    de: ['Anzeige vor dem Veröffentlichen geprüft', 'Riskante Wörter, andere Marke, Kontakte: mit einem Tipp korrigiert.'],
+  },
+  'relancer-annonces': {
+    en: ['The robot relaunches listings without favourites', 'Clearer title and keywords, confirmed in one tap.'],
+    es: ['El robot relanza los anuncios sin favoritos', 'Título y palabras clave más claros, con un toque.'],
+    it: ['Il robot rilancia gli annunci senza preferiti', 'Titolo e parole chiave più chiari, con un tocco.'],
+    de: ['Der Roboter stößt Anzeigen ohne Favoriten an', 'Klarerer Titel und Stichwörter, mit einem Tipp.'],
+  },
+  'publie-deux-fois': {
+    en: ['Item listed twice: flagged', 'Same photo or same VRM mark, never the title.'],
+    es: ['Artículo publicado dos veces: avisado', 'Misma foto o misma marca VRM, nunca el título.'],
+    it: ['Articolo online due volte: segnalato', 'Stessa foto o stesso marchio VRM, mai il titolo.'],
+    de: ['Artikel doppelt online: gemeldet', 'Gleiches Foto oder VRM-Zeichen, nie der Titel.'],
+  },
+  'lot-favoris-robot': {
+    en: ['The robot suggests a bundle', 'Never below the sum of your minimum prices.'],
+    es: ['El robot propone un lote', 'Nunca por debajo de la suma de tus precios mínimos.'],
+    it: ['Il robot propone un lotto', 'Mai sotto la somma dei tuoi prezzi minimi.'],
+    de: ['Der Roboter schlägt ein Paket vor', 'Nie unter der Summe deiner Mindestpreise.'],
+  },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
     es: ['Tu empresa: se pide una sola vez', '«No, gracias» basta; todo sigue en Facturas.'],

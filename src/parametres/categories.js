@@ -50,7 +50,7 @@ export const CATEGORIES = [
     { id: 'prudence', titre: 'parametres.g.prudence', items: ['securite-comptes', 'discretion', 'vacances', 'santecomptes'] },
   ] },
   { id: 'ventes', ic: 'truck', groupes: [
-    { id: 'colis', titre: 'parametres.g.colis', items: ['imprimante', 'carte-merci'] },
+    { id: 'colis', titre: 'parametres.g.colis', items: ['imprimante', 'format-colis', 'carte-merci'] },
     // « Stock et rangement » : le titre d'avant, et le lien « Organisation » dessous (CLAUDE.md §3).
     { id: 'stock', titre: 'reglages.groupe.stock', items: ['numeros', 'etiquetage', 'je-vends'], pied: 'stock' },
     { id: 'annonces', titre: 'reglages.groupe.annonces-reglages', items: ['publier-reglages', 'modeles'] },
