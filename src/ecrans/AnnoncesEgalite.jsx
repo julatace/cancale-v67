@@ -48,7 +48,7 @@ import { useAucunCompte } from '../aucunCompte.js';   // (17 déc., vendeur-neuf
 import { LogoSite } from '../natif/LogoSite.jsx';   // (25 nov., logo-vinted-pp) le logo du site dans l'en-tête de chaque compte : le MÊME V que sur Ventes (couleur de marque, 20 px) — l'ancien (SelecteurSites, à l'encre) sortait noir
 import { poserSourcePhotosComptes } from '../natif/visuel/photosProfil.js';   // (25 nov.) la photo de profil de chaque compte, une lecture partagée
 import { indexer as indexerFacettes, filtrerFacettes, filtrerFacettes as filtrerFacettesF, nombreChoix as nombreChoixF, optionsFacettes, choixPropre as choixPropreF, choixVide as choixVideF, signature as signatureF, lireChoix as lireChoixFacettes, ecrireChoix as ecrireChoixFacettes, libelleChoix as libelleFacette } from '../articles/facettes.js';   // (17 déc., annonces-filtres)
-import { construireArticles, filtrerArticles, compterArticles, trierArticles, opsFait, limitesDe, NOM_SITE, CLE_ARTICLES, statutTableau, comptesDesArticles, SITES, STATUTS_EN_LIGNE } from '../articles/modele.js';
+import { construireArticles, filtrerArticles, compterArticles, trierArticles, numeroEnTete, opsFait, limitesDe, NOM_SITE, CLE_ARTICLES, statutTableau, comptesDesArticles, SITES, STATUTS_EN_LIGNE } from '../articles/modele.js';
 import { profilsVcDe } from '../vestiaire/compteVc.js';   // (12 déc., lot vestiaire) le pseudo LU d'un compte Vestiaire
 import { annoncesVinted, annoncesLeboncoin, annoncesEbay, annoncesVestiaire, annoncesVintedVendues, compteVcAnnonce, etatLbcHorsVente } from '../articles/sources.js';
 // (1er déc., ebay-parite ; 2 déc. : budget de démarrage) eBay comme Vinted : terminées, vendues et ses gestes vivent dans
@@ -774,7 +774,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     sites: optionsSitesA.map((o) => ({ cle: o.cle, pasLu: !!o.pasLu, n: o.pasLu || !donneesFiltres ? null : (donneesFiltres.nSite.get(o.cle) || 0) })),
     comptes: optionsComptesA.map((c) => ({ ...c, n: donneesFiltres ? (donneesFiltres.nCompte.get(c.cle) || 0) : null })),
   };
-  const liste = React.useMemo(() => (modeleF ? trierArticles(filtrerArticles(modeleF.articles, { ...opts, site: filtre.site, etat: filtre.etat, recherche: qListe })) : modeleF),
+  const liste = React.useMemo(() => (modeleF ? numeroEnTete(trierArticles(filtrerArticles(modeleF.articles, { ...opts, site: filtre.site, etat: filtre.etat, recherche: qListe })), qListe) : modeleF),
   // eslint-disable-next-line react-hooks/exhaustive-deps
     [modeleF, seuil, minuteRendu, filtre.site, filtre.etat, qListe]);
   const nomSite = (s) => NOM_SITE[s] || s;

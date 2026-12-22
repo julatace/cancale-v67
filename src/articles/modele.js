@@ -280,6 +280,19 @@ export function comptesDesArticles(articles, site = 'tous') {
   return [...m.values()].sort((x, y) => (SITES.indexOf(x.site) - SITES.indexOf(y.site)) || (x.pseudo || x.compte).localeCompare(y.pseudo || y.compte, 'fr'));
 }
 // Le plus récent d'abord (date de mise en ligne lue) ; sans date : après, par N° puis titre — un ordre STABLE.
+// (22 déc., regard revendeur) Taper un N° (« 3 », « n°3 », « B125 ») cherchait le texte : « 3 » sortait d'abord les tailles 36,
+// 37… et l'article N° 3 se perdait dans la liste. L'article dont le N° EST celui tapé (même identité `cle`, « 007 » = « 7 »)
+// passe EN TÊTE ; le reste garde son ordre. Rien n'est retiré ni ajouté : c'est l'ordre seul (le filtre reste `filtrerArticles`).
+export function numeroEnTete(articles, recherche = '', cle = cleDefaut) {
+  const liste = arr(articles);
+  const q = str(recherche).trim().replace(/^n\s*[°o]?\s*/i, '');
+  if (!q || !/^[A-Za-z]{0,2}\s*\d+$/.test(q)) return liste;
+  const k = cle(q);
+  if (!k) return liste;
+  const tete = [], reste = [];
+  for (const a of liste) (a && a.numero != null && str(a.numero) !== '' && cle(a.numero) === k ? tete : reste).push(a);
+  return tete.length ? [...tete, ...reste] : liste;
+}
 export function trierArticles(articles) {
   return [...arr(articles)].sort((a, b) => ((b.depuis || 0) - (a.depuis || 0)) || String(a.numero).localeCompare(String(b.numero), 'fr', { numeric: true }) || a.titre.localeCompare(b.titre, 'fr') || a.cle.localeCompare(b.cle));
 }

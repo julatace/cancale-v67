@@ -9,7 +9,9 @@ module.exports = ({ vu }) => {
   const loupe = 'button[data-recherche-loupe]';
   const champ = '[data-recherche-champ]';
   const EN_LIGNE = '3';
-  const accepter = '[data-offre-geste="accepter"], .vrm-chat-panel [data-plancher-saisir], .vrm-chat-panel a[href*="vinted"]';
+  // L'offre ouverte, avec de quoi y répondre : la bulle d'offre de la conversation, « Accepter » de la porte d'action (src/agir/),
+  // ou le lien vers la conversation sur le site (extension pas là : on voit sans agir, §3 « Agir depuis l'app »).
+  const accepter = '[data-chat-offre], [data-agir-accepter], [data-offre-geste="accepter"], .vrm-chat-panel [data-plancher-saisir], .vrm-chat-panel a[href*="vinted"]';
   const menu = '[data-v4-grille-menu], [data-menu-ecrans]';
   return [
     { id: 'vendu', nom: 'Voir ce qui s’est vendu',
@@ -34,7 +36,7 @@ module.exports = ({ vu }) => {
       but: vu('[data-fiche-paire], [data-fiche-heros], [data-tout-parcours]'),
       chemins: [
         { nom: 'Loupe → N° → résultat', pas: [['t', `${loupe}, [data-n-tete-loupe]`], ['s', `${champ}, input[type="search"]`, EN_LIGNE], ['a', '[data-tout-parcours]'], ['t', `[data-tout-parcours="${EN_LIGNE}"]`]] },
-        { nom: 'Annonces → chercher le N° → la fiche', pas: [['t', onglet('paires')], ['s', '[data-ad-v4-champ]', EN_LIGNE], ['t', '[data-ad-v4-rangees] button, [data-ad-v4-rangees] [role="button"]']] },
+        { nom: 'Annonces → chercher le N° → la fiche', pas: [['t', onglet('paires')], ['s', '[data-ad-v4-champ]', EN_LIGNE], ['t', '[data-n-famille="rangee"]']] },
       ] },
     { id: 'publier', nom: 'Publier un nouvel article',
       // Le studio de publication ouvert (choisir ses photos, ou partir d'une annonce déjà en ligne) : le parcours commence.
@@ -66,7 +68,7 @@ module.exports = ({ vu }) => {
       but: vu('[data-pdo-rangee], [data-pdo-tete], [data-pdo-total], [data-pdo], [data-pdo-entree]'),
       chemins: [
         { nom: 'Aujourd’hui → articles qui dorment', pas: [['t', '[data-job="paires-dorment"]']] },
-        { nom: 'Annonces → Filtrer → État : dorment', pas: [['t', onglet('paires')], ['t', '[data-ad-v4-rond-filtres], [data-af-filtrer]'], ['t', '[data-ad-v4-r="etat"]'], ['t', '[data-ad-v4-choix-cle="dorment"]'], ['t', '[data-ad-v4-voir]']] },
+        { nom: 'Annonces → Filtrer → Ancienneté : dorment → Voir', pas: [['t', onglet('paires')], ['t', '[data-ad-v4-rond-filtres], [data-af-filtrer]'], ['t', '[data-ad-v4-r="anciennete"]'], ['t', '[data-ad-v4-choix-cle="dorment"]'], ['t', '[data-ad-v4-voir]']] },
       ] },
     { id: 'achat', nom: 'Retrouver un achat',
       but: vu('[data-tt-champ], [data-av-rangee], [data-av3-liste]'),

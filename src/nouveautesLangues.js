@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Amministrazione: Vinted è cambiato?', 'Una modifica di Vinted, vista solo qui.'],
     de: ['Verwaltung: Hat sich Vinted geändert?', 'Eine Vinted-Änderung, nur hier zu sehen.'],
   },
+  'numero-en-tete': {
+    en: ['Listings: the typed number first', 'Type 3: item No. 3 comes first.'],
+    es: ['Anuncios: el N.º escrito primero', 'Escribe 3: el artículo N.º 3 sale primero.'],
+    it: ['Annunci: il N° digitato in cima', 'Digita 3: l’articolo N° 3 viene per primo.'],
+    de: ['Anzeigen: die getippte Nr. zuerst', 'Tippe 3: Artikel Nr. 3 kommt zuerst.'],
+  },
   'ia-chrome-remplit': {
     en: ['Chrome’s AI fills everything in', 'Category, brand, size: picked from Vinted’s lists.'],
     es: ['La IA de Chrome lo rellena todo', 'Categoría, marca, talla: elegidas en las listas de Vinted.'],
