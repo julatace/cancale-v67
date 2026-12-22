@@ -95,6 +95,8 @@ const remettre = (main = {}) => {
   lignes = [
     { owner: J, id: 'ebay_tokens', data: { refresh_token: 'rt-de-J', saved_at: 1 } },
     { owner: J, id: 'main', data: { vrm_planchers_ebay: planchers(), ...main } },
+    // (22 déc., lot ebay-complet) SON plafond de dépense pub du mois (1 000 €) : sans lui, aucune sponsorisation ne part.
+    { owner: J, id: 'ebay_pub_budget', data: { plafondC: 100000 } },
     { owner: J, id: 'ebay_listings', data: { capturedAt: T0, items: [
       { itemId: A, sku: 'VRM-41', title: 'Paire inventée A', price: '100.00', currency: 'EUR', depuis: '2026-11-20T10:00:00Z' },   // −10 % = 90 ≥ 80
       { itemId: B, sku: 'VRM-43', title: 'Paire inventée B', price: '85.00', currency: 'EUR', depuis: '2026-11-20T10:00:00Z' },    // −10 % = 76,50 < 80
@@ -157,6 +159,9 @@ global.fetch = async (url, opts = {}) => {
     if (u.endsWith(MK + 'item_price_markdown') && m === 'POST') return rep(null, 201, { location: 'https://api.ebay.com/sell/marketing/v1/item_price_markdown/5550001' });
     if (u.endsWith(MK + 'item_promotion') && m === 'POST') return rep(null, 201, { location: 'https://api.ebay.com/sell/marketing/v1/item_promotion/5550002' });
     if (u.includes('/sell/finances/v1/transaction')) {
+      // (22 déc., lot ebay-complet) la dépense pub du MOIS (fenêtre d'un mois, `fraisventes`) : les deux ventes propres.
+      const pl = /transactionDate:\[(.+?)\.\.(.+?)\]/.exec(decodeURIComponent(u));
+      if (pl && Date.parse(pl[2]) - Date.parse(pl[1]) < 40 * 864e5) return rep({ transactions: TX(), total: 3, limit: 200, offset: 0 });
       const page2 = u.includes('offset=200');
       return rep(page2 ? { transactions: TX2(), total: 9, limit: 200, offset: 200 } : { transactions: TX(), total: 9, limit: 200, offset: 0, next: 'https://apiz.ebay.com/sell/finances/v1/transaction?limit=200&offset=200' });
     }

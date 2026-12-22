@@ -30,7 +30,8 @@ import {resumeMessagesEbay,retirerMessageRepondu} from './_lib/ebay-messages-non
 import crypto from 'crypto';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { gardePrixRegle, gardePhrase } from './_lib/garde-prix-regle.js';
-import {creerGestionEbay,lireXmlEbay} from './_lib/ebay-gestion.js';
+import {creerGestionEbay,lireXmlEbay,lignesRestantAExpedier} from './_lib/ebay-gestion.js';
+import { creerEbayComplet, GESTES_COMPLET } from './_lib/ebay-complet.js';   // (22 déc., lot ebay-complet) masse, seconde chance, colis multiples, conseils, boutique, catalogue, vitesse, budget pub
 import {creerApresVenteEbay,annulerCommandeRangee} from './_lib/ebay-apres-vente.js';
 import { vendeurExige, baseCloisonnee } from './_lib/session.js';
 import { accesVendeur } from './_lib/abonnement.js';
@@ -2474,7 +2475,7 @@ const impayesFraisEbay=creerImpayesFraisEbay({fetcher:fetchEbay,accessToken:jeto
 const pubEbay=creerPubEbay({fetcher:fetchEbay,accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
   lireAnnonces:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner);if(d===undefined)return undefined;return Array.isArray(d?.items)?d.items.map(x=>({itemId:String(x.itemId||''),titre:String(x.title||''),sku:String(x.sku||'')})).filter(x=>x.itemId):[];}});
 // dans `ebay_versements{suffixe}` (dates et montants seulement, par n° de commande).
-const marketingEbay=creerMarketingEbay({fetcher:fetchEbay,lireDonnee,modifierDonnee,lireReglageVendeur,lireProjetee:(id,owner,sel)=>lireProjeteeEbay(id,owner,sel),accessToken:jetonDe,apresVente:apresVenteEbay,
+const marketingEbay=creerMarketingEbay({refusBudget:(ctx)=>ebayComplet.refusBudget(ctx),fetcher:fetchEbay,lireDonnee,modifierDonnee,lireReglageVendeur,lireProjetee:(id,owner,sel)=>lireProjeteeEbay(id,owner,sel),accessToken:jetonDe,apresVente:apresVenteEbay,
   marketplace:()=>marcheCourant().marketplace,devise:()=>'EUR',signe:()=>cleSignature()});   // l'argent reste en euros (§3 International) : autre devise écartée et dite
 const tableauEbay=creerTableauEbay({fetcher:fetchEbay,accessToken:jetonDe,tradingCall,lireXml:lireXmlEbay,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
   ranger:(ctx,fn)=>modifierDonnee(ligneDe('ebay_versements',ctx),ctx.owner,fn),
@@ -2496,6 +2497,12 @@ const lireCommandesCrm=lecteurCommandes({sbUrl:process.env.SUPABASE_URL || 'http
 const crmEbay=creerCrmEbay({fetcher:fetchEbay,accessToken:jetonDe,lireDonnee,modifierDonnee,tradingCall,apiOrigin:EBAY_API,lireCommandes:lireCommandesCrm});
 // Le passage des automatismes du CRM, borné (il ne retarde jamais la relecture de plus de 15 s).
 async function passerCrmBorne(ctx){let t;try{return await Promise.race([crmEbay.passer(ctx),new Promise(ok=>{t=setTimeout(()=>ok({fait:false,raison:'delai'}),15000);})]);}catch(_){return {fait:false,raison:'erreur'};}finally{clearTimeout(t);}}
+
+// (22 déc., lot ebay-complet) api/_lib/ebay-complet.js — ce qui manquait encore (tableau : docs/passation/2026-12-22-ebay-complet.md).
+const ebayComplet=creerEbayComplet({fetcher:fetchEbay,accessToken:jetonDe,tradingCall,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,lireDonnee,modifierDonnee,ligneDe,
+  lirePlanchers:planchersEnLigne,lireCommandes:lireCommandesCrm,fraisMois:(b,ctx)=>impayesFraisEbay.fraisVentes(b,ctx),
+  lireRestant:async(orderId,token)=>{const id=encodeURIComponent(orderId);const [o,f]=await Promise.all([ebayJson(`${EBAY_API}/sell/fulfillment/v1/order/${id}`,token),ebayJson(`${EBAY_API}/sell/fulfillment/v1/order/${id}/shipping_fulfillment`,token)]);
+    if(!o.ok||!f.ok||!f.data)return undefined;return lignesRestantAExpedier(o.data,f.data.fulfillments||[])||undefined;}});
 
 const rechercheEbay = creerRechercheEbay({ jetonApplication, oublierJetonApplication, modifierDonnee });
 // (11 nov., lot alertes-ebay) La liste « Nouvelles annonces pour tes recherches » : lecture projetée, « écarter ».
@@ -2922,6 +2929,7 @@ async function handleApp(req, res) {
       venteappliquer: (ctx) => reglagesVente.appliquerRetour(b, ctx),
       encherefrais: (ctx) => reglagesVente.enchereFrais(b, ctx),
       encherelancer: (ctx) => reglagesVente.enchereLancer(b, ctx),
+      ...ebayComplet.actions(b),
     };
     if (!Object.prototype.hasOwnProperty.call(ACTIONS, action)) { res.status(400).json({ ok: false, error: 'action inconnue' }); return; }
     const rc = await resoudreCompte(b.compte, owner);
@@ -2940,7 +2948,7 @@ async function handleApp(req, res) {
         :'Je n\'ai pas pu relire sur quel site eBay ton compte est inscrit — rien n\'a été envoyé. Réessaie dans un moment.'});
       return;
     }
-    const commerciales=new Set(['facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher','europepublier','reclamationsuivi','reclamationrembourser','retourrecu','annulervendeur','expeditionmodifier','expeditioncreer']);
+    const commerciales=new Set([...GESTES_COMPLET,'facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher','europepublier','reclamationsuivi','reclamationrembourser','retourrecu','annulervendeur','expeditionmodifier','expeditioncreer']);
     // (2 nov., audit « plateformes » P12) Publier et changer un prix ENGAGENT
     // (une annonce mise en vente, un prix qui vend) : comme `programmer`,
     // `retirer`, `regleoffre` et `modifierannonce`, le serveur exige la
