@@ -26,7 +26,7 @@ export default {
   "pp.court.recette": "Auf {site} noch nicht gelernt",
   "pp.court.compte": "Konto nicht gefunden",
   "pp.court.prixPasLu": "Aktueller Preis nicht gelesen",
-  "pp.court.devise": "Angebot in {devise}",
+  "pp.court.devise": "Anzeige in {devise}",
   "pp.court.panneau": "In der Erweiterung",
   "pp.court.aFaire": "Auf {site} ändern",
   "gp.titre": "Überall",

@@ -15,7 +15,7 @@ export default {
   "pays.declarer.sous": "Tus cifras, sin cálculos inventados.",
   "pays.declarer.statut": "Tu situación: {statut}",
   "pays.bientot": "Próximamente",
-  "pays.declarer.dejaFait": "VRM ya muestra: vendido, cobrado, DAC7 por plataforma.",
+  "pays.declarer.dejaFait": "VRM ya muestra: vendido, recibido, DAC7 por plataforma.",
   "pays.declarer.dac7": "Las plataformas te declaran desde 30 ventas o más de 2000 € al año, cada una por separado.",
   "pays.declarer.gbp": "Tus ventas en libras aún no se cuentan.",
   "pays.sources": "Páginas oficiales",

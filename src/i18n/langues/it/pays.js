@@ -15,7 +15,7 @@ export default {
   "pays.declarer.sous": "Le tue cifre, senza calcoli inventati.",
   "pays.declarer.statut": "Il tuo regime: {statut}",
   "pays.bientot": "Prossimamente",
-  "pays.declarer.dejaFait": "VRM mostra già: venduto, incassato, DAC7 per piattaforma.",
+  "pays.declarer.dejaFait": "VRM mostra già: venduto, ricevuto, DAC7 per piattaforma.",
   "pays.declarer.dac7": "Le piattaforme ti segnalano da 30 vendite o oltre 2.000 € l’anno, ognuna a parte.",
   "pays.declarer.gbp": "Le vendite in sterline non sono ancora contate.",
   "pays.sources": "Pagine ufficiali",
