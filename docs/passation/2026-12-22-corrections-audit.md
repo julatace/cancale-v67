@@ -27,7 +27,26 @@ d'autres brouillons. Contenu inchangé (plafond par ligne 20 Mo = celui du serve
 `dbg.png` (capture vide) et `.colisprobe.cjs` (essai ponctuel) retirés. `scripts/audit-racine-propre.cjs` : aucune image
 ni fichier de travail à la racine (`achat_qr.png` permis, traité à part) — rouge sur `origin/main`, 2/2 mutations.
 
-## 4. Ce qui reste (voir le rapport de la session)
+## 4. `/api/sante` : les e-mails n'ont plus qu'UNE règle
+
+Relevé en production le 22 déc. vers 15 h 30 (lecture seule) : `etat.emails` = « panne » pendant que
+`statut.composants.emails` disait encore « ok · reçu récemment ». La base disait : le collecteur passe chaque minute mais
+chaque passage finit en échec depuis 15 h 09 (dernier succès 15 h 08, dernier e-mail rangé 15 h 09). **La panne était
+vraie** ; `statut` était la sonde de 15 h 23, rangée avant que les échecs n'atteignent 15 min, et `/api/sante` ne relançait
+une sonde qu'au-delà de 15 min. Deux règles (collecteur seul d'un côté, clé + collecteur + silence de l'autre) et deux
+moments.
+
+- `api/_lib/etat-public.js` : `regleEmails` (clé ⇒ collecteur ⇒ silence ⇒ collecteur qui passe sans échec ⇒ sinon pas su)
+  et `emailsUniques` ; `api/_lib/statut-sondes.js` (la sonde) l'applique, sans règle à elle.
+- `api/compte.js` (`sante`) : la règle appliquée au collecteur relu à l'instant et au silence de la dernière sonde ; si la
+  sonde rangée ne dit plus la même chose, elle est relancée (dès 1 min, au plus une fois par 2 min et par instance) et, en
+  attendant, `etat.emails` ET `statut.composants.emails` disent la règle à jour. Le bandeau de l'app (`statut`) et « Tout
+  va bien » / la page /etat (`etat`) ne peuvent plus se contredire.
+- `scripts/audit-emails-regle-unique.cjs` (U1-U7) : vert ici, **6 rouges sur `origin/main`**, 5/5 mutations.
+  `audit-sondes-relance` : sa fausse base servie à la vraie forme (clé de réception posée, e-mails « reçu récemment »).
+- La cause des échecs du collecteur n'est pas dans le code de cette branche : voir le rapport de la session.
+
+## 5. Ce qui reste (voir le rapport de la session)
 
 Questions à Julien (B5, B6, B16, B17, C5, C6), numéros de migration des trains (A10, au moment du train), visuels B12-B14
 (chantier design en cours), poids de l'app (C1), relecture des 1 300 images de `docs/` (C3).
