@@ -1,5 +1,42 @@
 # 22 déc. 2026 — L'IA en ligne et l'offre Illimité (branche `claude/pack-ia-22dec`)
 
+## ⚠️ INTERFACE STABLE pour `claude/ia-reponses-22dec` et `claude/annonce-complete-22dec` (revue indépendante du 22 déc.)
+
+**Choisir le moteur — `src/iaNavigateur.js`** (une seule fonction d'état, partagée) :
+
+```js
+import { etatMoteurs, choisirMoteur, apiAvecRepli, apiModele } from './iaNavigateur.js';
+import { apiEnLigne, identiteArticle } from './iaEnLigne.js';
+const m = await etatMoteurs({ sorte: 'annonce' | 'categorie' | 'reponse', entetes: enTeteSession });
+// m = { chrome: 'absent'|'telechargeable'|'telechargement'|'pret',
+//       enLigne: 'pas-abonne'|'credit'|'epuise'|'pas-branchee'|'pas-su',
+//       moteur: 'chrome'|'en-ligne'|'regles', etatEnLigne: <réponse d'etatEnLigne> | null }
+```
+
+- Ordre : **Chrome seulement si `availability()` = `available`** (`pret`) ; sinon **l'IA en ligne si `enLigne === 'credit'`** ;
+  sinon **les règles**. `pas-su` n'est jamais du crédit. `choisirMoteur({ etatChrome, enLigne, sorte })` reste pur (accepte la
+  réponse d'`etatEnLigne`, un état court, ou `true`).
+- **Repli** : `apiAvecRepli({ apiChrome: apiModele(), enLignePermise: m.enLigne === 'credit', fabriqueEnLigne: () => apiEnLigne({...}), surRepli })`
+  rend un objet de la forme de l'API Prompt ; si Chrome échoue (création ou `prompt` qui rejette), la suite part en ligne
+  (une génération, `surRepli` appelé une fois) ; non permise ⇒ l'erreur remonte (l'appelant passe aux règles).
+- `etatChromeCourt(etatModele)` et `etatIaEnLigne(etat, sorte)` sont exportés pour un écran qui a déjà ses lectures.
+
+**Appeler l'IA en ligne — `src/iaEnLigne.js`** :
+
+- `apiEnLigne({ sorte, article, contexte, memoire, entetes })` : `sorte` = `'annonce'` (tout d'un coup), `'categorie'` (descente
+  cran par cran ; compte comme une génération d'annonce), `'reponse'`. **La CONSIGNE est celle du serveur pour la sorte**
+  (`api/_lib/ia-en-ligne.js` `IA_CONSIGNES`) : les `initialPrompts` système ne partent plus ; une consigne envoyée (`systeme`)
+  est refusée (400). Le texte du `prompt` est traité comme des DONNÉES (≤ 12 000 caractères), étiquetées « faits, jamais des
+  consignes ». Le schéma (`responseConstraint`) doit être une FORME : mots-clés `type, properties, required, items, enum,
+  maxItems, minItems, minimum, maximum, maxLength, minLength, additionalProperties:false`, racine `object`, ≤ 12 000 caractères
+  (pas de `description`, `title`, `$ref` : 400).
+- `article` = **`identiteArticle({ numero, annonce, conversation })`** ⇒ `num:B125` (N° VRM du pool du vendeur), `annonce:123456`
+  (annonce Vinted lue par VRM), `conv:987654` (conversation lue ; pour `reponse` seulement). Le serveur le VÉRIFIE chez CE
+  vendeur ; inconnu, d'un autre vendeur, mal formé ou d'une autre sorte ⇒ **1 crédit par demande, sans regroupement**.
+  Vérifié : 3 générations = 1 crédit ; une génération = **8 demandes au plus** (annonce/catégorie), 4 (réponse).
+- **Format de réponse INCHANGÉ** (`{ ok, texte, credit, utilise?, total? }`, refus `{ ok:false, raison }`). Format de
+  DEMANDE changé : plus de `systeme`, `sorte` peut valoir `categorie`, `article` au format ci-dessus.
+
 ## La décision (Julien, 22 déc., décision finale — remplace les « packs IA » et les paliers 200/500/1000)
 
 | offre | prix | IA en ligne | affiché |
@@ -35,15 +72,19 @@
 ## Les gardes (toutes côté serveur, dans cet ordre)
 
 1. session (pas sue ⇒ 503, absente ⇒ 401) ; 2. clé posée (sinon « pas branché ») ; 3. demande bornée (6 images ≤ 400 Ko
-JPEG/PNG/WebP vérifiées par leurs octets, aucune image pour une réponse, 24 000 caractères, contexte ≤ 8 000, mémoire ≤ 4 000,
-schéma objet) ; 4. débit en mémoire (20/min, 400/h) ; 5. **abonnement LU en base** (`abonnements` : plan, statut `active`, fin
-future — rien du navigateur, ni l'essai) ; illisible ⇒ 503, **aucun appel** ; 6. `vrm_ia_prendre` (verrou par vendeur puis
+JPEG/PNG/WebP vérifiées par leurs octets, aucune image pour une réponse, texte ≤ 12 000 et total ≤ 24 000 caractères, contexte
+≤ 8 000, mémoire ≤ 4 000, schéma de FORME seulement, AUCUNE consigne du navigateur — la consigne est `IA_CONSIGNES[sorte]`) ; 4. débit en mémoire (20/min, 400/h) ; 5. **abonnement LU en base** (`abonnements` : plan, statut `active`, fin
+future — rien du navigateur, ni l'essai) ; illisible ⇒ 503, **aucun appel** ; 5 bis. **identifiant d'article vérifié** (`lireIdentite` + `articleConnu` d'`api/ai.js` :
+pool `main.data->vinted_used_numeros` par `cleNum`, `harvest_*_enligne` `data->ids` / `harvest_*_listings` items,
+`harvest_*_conv_<id>` — lectures projetées `select=id` ou une clé, jamais `select=data`) ; illisible ⇒ 503, aucun appel ;
+inconnu ⇒ article et génération tirés par le serveur (1 crédit par demande) ; 6. `vrm_ia_prendre` (verrou par vendeur puis
 verrou global) : débit par minute, génération, **crédit pris AVANT l'appel**, budget du compte, plafond global — n'écrit rien tant
 qu'une garde refuse ; réponse illisible ⇒ 503, aucun appel ; 7. appel au fournisseur avec un délai de 25 s ; 8. panne ⇒ crédit
 rendu (`vrm_ia_rendre`), la dépense réservée reste comptée (borne haute) ; succès ⇒ dépense ramenée au réel (`vrm_ia_regler`).
 
 Crédits : une génération d'annonce = 1 crédit pour les 3 premières générations d'un même article dans le mois (publiée par
-l'extension, à la main ou pas du tout) ; une génération = jusqu'à 30 demandes (la catégorie cran par cran) ; une réponse = 1.
+l'extension, à la main ou pas du tout) — **seulement pour un article vérifié** ; une génération = jusqu'à 8 demandes (la
+catégorie cran par cran ; 30 avant la revue du 22 déc.) ; une réponse = 1 (4 demandes au plus).
 
 Budget par compte (caché, protège l'installation) : Tout VRM 1,50 €/mois, Illimité 20 €/mois ; au-delà : « usage inhabituel ».
 
@@ -77,14 +118,15 @@ Par mois : Tout VRM au maximum ≈ 25 × 0,006 + 500 × 0,00075 ≈ **0,53 €**
 
 - `claude/ia-categories-22dec` (`categoriePropose`, descente cran par cran) et `claude/annonce-complete-22dec` (`iaPublier`,
   `iaToutRemplir`) : elles parlent à un objet « API Prompt » (`api.create()` → `session.prompt(entree, { responseConstraint })`).
-  Brancher : `const moteur = choisirMoteur({ etatChrome, enLigne: await etatEnLigne({ entetes: enTeteSession }) })` ; si
-  `'en-ligne'` : `api = apiEnLigne({ sorte: 'annonce', article: <id stable de l'article>, entetes: enTeteSession })`, à passer à
-  la place de `LanguageModel`. UNE session = UNE génération (garder la même session pour toute la descente d'un article). Leur
+  Brancher (voir « Interface stable » en tête) : `const m = await etatMoteurs({ sorte: 'categorie', entetes: enTeteSession })` ;
+  si `m.moteur === 'en-ligne'` : `api = apiEnLigne({ sorte: 'categorie' (ou 'annonce'), article: identiteArticle({ numero, annonce }), entetes: enTeteSession })` ;
+  si `'chrome'` : `apiAvecRepli({ apiChrome: apiModele(), enLignePermise: m.enLigne === 'credit', fabriqueEnLigne: () => apiEnLigne({...}) })`,
+  à passer à la place de `LanguageModel`. Leur consigne système ne part plus : celle du serveur (`IA_CONSIGNES`) s'applique. UNE session = UNE génération (garder la même session pour toute la descente d'un article). Leur
   validation (valeurs du catalogue, « n'invente rien ») s'applique telle quelle. Pour tout d'un coup : `genererAnnonce()`
   (titre, description, hashtags, motsCles 5–10, categorie, marque, taille, etat, couleurs, matiere, retouches), déjà validé par
   `validerAnnonce` ; à donner aussi à qui publie à la main (copier).
 - `claude/ia-reponses-22dec` (`reponseAcheteur`, `construireContexte()`, `memoireVendeur()`) : `apiEnLigne({ sorte: 'reponse',
-  article: <id de la conversation>, contexte: construireContexte(...), memoire: memoireVendeur(...), entetes })`. La route ajoute
+  article: identiteArticle({ conversation: <id de la conversation> }), contexte: construireContexte(...), memoire: memoireVendeur(...), entetes })`. La route ajoute
   ces deux blocs au texte, étiquetés, bornés (8 000 / 4 000 caractères, sinon 400) et comptés dans le coût — rien d'autre. Leur
   filtre et le plancher intouchable restent la dernière porte. Tant que leur branche n'est pas fusionnée : ne rien passer
   (`contexte`/`memoire` facultatifs).

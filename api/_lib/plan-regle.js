@@ -422,12 +422,15 @@ export function apresCoupure(dateMs, finIso) {
 //   · UNE GÉNÉRATION = une annonce produite (titre, description, hashtags, mots-clés, champs, retouches photo), qu'elle
 //     soit publiée par l'extension, à la main ou pas du tout. Les 3 premières générations d'un MÊME article dans le mois
 //     coûtent 1 crédit (`IA_GENERATIONS_PAR_CREDIT`), la 4e un autre, etc. Une réponse = 1 crédit. Une génération peut
-//     poser plusieurs questions au modèle (la catégorie cran par cran), bornées (`IA_DEMANDES_PAR_GENERATION`).
+//     poser plusieurs questions au modèle (la catégorie cran par cran), bornées (`IA_DEMANDES_PAR_GENERATION` : 8 pour une
+//     annonce — une descente de catégorie Vinted a au plus 6 crans, plus l'annonce et un essai —, 4 pour une réponse ;
+//     revue du 22 déc. : 30 laissait 90 demandes pour 1 crédit). Le regroupement n'existe que pour un article VÉRIFIÉ par le
+//     serveur (api/_lib/ia-en-ligne.js `lireIdentite` + `articleConnu`) ; un identifiant inconnu = 1 crédit par demande.
 //   · CHANGER D'OFFRE en cours de mois : le total devient celui de la NOUVELLE offre, le compteur ne bouge pas.
 // Pur : la base (migration 067, `vrm_ia_prendre`) reçoit ces nombres en paramètres : la règle reste ICI.
 export const IA_GENERATIONS_PAR_CREDIT = 3;
 export const IA_SORTES = Object.freeze(['annonce', 'reponse']);
-export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 30, reponse: 4 });
+export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 8, reponse: 4 });
 export const IA_DEMANDES_PAR_MINUTE = 20;
 // Le plafond GLOBAL de dépense du mois, pour TOUT VRM (Tout VRM + Illimité + tout le reste) : au-delà, plus aucun appel,
 // et l'Administration le dit. Proposé : 200 €, à confirmer par Julien.
@@ -439,7 +442,7 @@ export const IA_TARIF = Object.freeze({ entreeMicroParMillion: 300000, sortieMic
 // Les bornes d'une demande (refusée au-delà, AVANT tout appel). `contexte` et `memoire` : ceux de l'agent des réponses
 // (construireContexte, memoireVendeur), bornés et comptés dans le coût comme le reste.
 export const IA_BORNES = Object.freeze({
-  images: 6, octetsImage: 400 * 1024, caracteres: 24000, contexte: 8000, memoire: 4000,
+  images: 6, octetsImage: 400 * 1024, caracteres: 24000, texte: 12000, contexte: 8000, memoire: 4000, schema: 12000,
   sortieAnnonce: 2048, sortieReponse: 400, delaiMs: 25000,
   jetonsParImage: 1290,   // borne haute (une image de 1024×1024 ; VRM envoie 768 px au plus)
 });

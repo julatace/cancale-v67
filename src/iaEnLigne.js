@@ -81,20 +81,33 @@ async function aplatir(entree) {
   return { texte: textes.join('\n'), images };
 }
 
-// L'API « comme Chrome », servie par l'IA en ligne. `sorte` : 'annonce' | 'reponse' ; `article` : l'identité de
-// l'article (ou de la conversation) ; `contexte`, `memoire` : ceux de l'agent des réponses (bornés au serveur).
+// (22 déc., revue) L'IDENTITÉ d'un article pour le serveur, qui la VÉRIFIE chez CE vendeur : « num:B125 » (son N° VRM),
+// « annonce:123456 » (une annonce Vinted lue par VRM), « conv:987654 » (une conversation, pour une réponse). Tout autre
+// identifiant reste permis mais vaut « inconnu » : 1 crédit par demande, sans regroupement. '' si rien de sûr.
+export function identiteArticle({ numero = null, annonce = null, conversation = null } = {}) {
+  const n = court(numero, 20).toUpperCase().replace(/[\s\-_.]/g, '');
+  if (n && /^[A-Z]{0,3}\d{1,7}$/.test(n)) return 'num:' + n;
+  const a = court(annonce, 20); if (/^\d{1,15}$/.test(a)) return 'annonce:' + a;
+  const c = court(conversation, 20); if (/^\d{1,15}$/.test(c)) return 'conv:' + c;
+  return '';
+}
+export const SORTES_EN_LIGNE = Object.freeze(['annonce', 'categorie', 'reponse']);
+
+// L'API « comme Chrome », servie par l'IA en ligne. `sorte` : 'annonce' | 'categorie' | 'reponse' (la CONSIGNE est celle
+// du serveur pour cette sorte : les `initialPrompts` système ne partent PAS) ; `article` : `identiteArticle(...)` ;
+// `contexte`, `memoire` : ceux de l'agent des réponses (bornés au serveur).
 // `prompt` rejette sur un refus (quota, panne) comme l'API de Chrome : l'appelant passe alors aux règles.
 export function apiEnLigne({ sorte = 'annonce', article, contexte = null, memoire = null, fetcher, entetes, surRefus = null } = {}) {
-  const id = court(article, 120).replace(/[^\w.:-]/g, '_') || 'article';
+  const id = court(article, 120);
+  const s = SORTES_EN_LIGNE.includes(sorte) ? sorte : 'annonce';
   return {
     availability: async () => 'available',
-    async create({ initialPrompts = [] } = {}) {
+    async create() {
       const generation = nouvelleGeneration();
-      const systeme = (Array.isArray(initialPrompts) ? initialPrompts : []).filter((p) => p && p.role === 'system').map((p) => String(p.content || '')).join('\n');
       return {
         async prompt(entree, { responseConstraint = null } = {}) {
           const { texte, images } = await aplatir(entree);
-          const j = await appeler({ action: 'demande', sorte, article: id, generation, systeme, texte, images: sorte === 'annonce' ? images : [], schema: responseConstraint || null, contexte, memoire }, { fetcher, entetes });
+          const j = await appeler({ action: 'demande', sorte: s, article: id, generation, texte, images: s !== 'reponse' ? images : [], schema: responseConstraint || null, contexte, memoire }, { fetcher, entetes });
           if (!j || j.ok !== true || typeof j.texte !== 'string') { if (surRefus) { try { surRefus(j); } catch (_) {} } throw new Error((j && j.raison) || 'pas-su'); }
           return j.texte;
         },
@@ -127,7 +140,8 @@ export function schemaAnnonce(catalogue = {}, nPhotos = 0) {
     required: ['titre', 'description', 'hashtags', 'motsCles'],
   };
 }
-// (22 déc., train ext 12) La consigne en anglais, comme celles de Publier (src/publier/iaPublier.js, train ext 11) ; l'annonce, elle,
+// La consigne vit sur le SERVEUR (api/_lib/ia-en-ligne.js `IA_CONSIGNES.annonce`) ; ce texte n'est plus envoyé. Gardé
+// pour l'IA de Chrome (même tâche, même règle). (22 déc., train ext 12) En anglais, comme celles de Publier (src/publier/iaPublier.js, train ext 11) ; l'annonce, elle,
 // est écrite EN FRANÇAIS et les valeurs des listes sont copiées telles quelles (libellés de Vinted, en français).
 export const CONSIGNE_ANNONCE = 'You write the listing of a second-hand item for Vinted France from its photos and what the seller says about it. Write the title, description, hashtags and keywords in French. '
   + 'Short, precise title (brand, model, size if certain). Honest description, 3 to 6 sentences, no price, no shipping time, no promise of authenticity or of a condition you cannot see. '
@@ -183,7 +197,7 @@ export function filtreRetouche(r) {
 export async function genererAnnonce({ article, images = [], texte = '', catalogue = {}, fetcher, entetes } = {}) {
   let refus = null;
   const api = apiEnLigne({ sorte: 'annonce', article, fetcher, entetes, surRefus: (j) => { refus = j; } });
-  const s = await api.create({ initialPrompts: [{ role: 'system', content: CONSIGNE_ANNONCE }] });
+  const s = await api.create();
   const n = Math.min(6, Array.isArray(images) ? images.length : 0);
   const entree = [{ role: 'user', content: [{ type: 'text', value: 'Ce qu’en dit le vendeur : ' + (court(texte, 1500) || '(rien)') }, ...images.slice(0, 6).map((b) => ({ type: 'image', value: b }))] }];
   let sortie;
