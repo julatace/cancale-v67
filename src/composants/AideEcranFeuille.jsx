@@ -12,7 +12,7 @@ import { SheetShell as SheetShellBase } from './SheetShell.jsx';
 import { BoutonBase } from './Bouton.jsx';
 import { AIDE_ECRANS, ARTICLES_AIDE } from '../aideEcrans.js';
 import { ETAPES_ECRANS } from '../aideEtapes.js';
-import { fichesPour, fichesEcran, chercherAide, pourVendeur, emmener, faqAide, FICHES_AIDE } from '../aideFiches.js';
+import { fichesPour, fichesEcran, chercherAide, pourVendeur, emmener, faqAide, questionsSupport, FICHES_AIDE } from '../aideFiches.js';
 // (lot vocabulaire-article) d'abord la phrase « article » écrite en entier (PHRASES_ARTICLE), sinon pourVendeur.
 import { phraseVendeur } from '../profilVendeur.js';
 import { AideAnimation } from './AideAnimation.jsx';
@@ -123,6 +123,17 @@ export function AideEcranFeuille({ cle, onClose, onSignaler, Feuille = SheetShel
         <ul className="vrm-aide-groupe" data-aide-faq={faqAide(fiches).length}>
           {faqAide(fiches).map((f) => <FicheAide key={'faq-' + f.id} f={f} ouverte={false} avecEcran={false} onEmmener={allerA} Bouton={Bouton}/>)}
         </ul>
+        {/* (22 déc., lancement-secours) Les 20 questions du support : les 10 suivantes, repliées sous UNE rangée. */}
+        <ul className="vrm-aide-groupe">
+          <li>
+            <details className="vrm-aide-q" data-aide-support={questionsSupport(fiches).length}>
+              <summary><span>{tr('aideF.vingt')}</span><Chevron/></summary>
+              <ul className="vrm-aide-groupe vrm-aide-sous">
+                {questionsSupport(fiches).slice(faqAide(fiches).length).map((f) => <FicheAide key={'sup-' + f.id} f={f} ouverte={false} avecEcran={false} onEmmener={allerA} Bouton={Bouton}/>)}
+              </ul>
+            </details>
+          </li>
+        </ul>
       </> : null}
       <GlossaireListe groupe/>
       <h3 className="vrm-aide-tete">{tr('aideF.questions')}</h3>
@@ -138,6 +149,7 @@ export function AideEcranFeuille({ cle, onClose, onSignaler, Feuille = SheetShel
       </ul>
       <ul className="vrm-aide-groupe vrm-aide-liens">
         {article ? <li><a href={`/aide/${a.article}`} target="_blank" rel="noopener" data-aide-article={a.article}><span>{article}</span><Chevron/></a></li> : null}
+        <li><a href="/aide/questions" target="_blank" rel="noopener" data-aide-questions-public=""><span>{tr('aideF.vingtPublic')}</span><Chevron/></a></li>
         <li><a href="/aide" target="_blank" rel="noopener" data-aide-centre=""><span>{tr('aideF.centre')}</span><Chevron/></a></li>
       </ul>
       <div className="vrm-aide-signaler">
