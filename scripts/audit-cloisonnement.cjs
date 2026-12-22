@@ -432,8 +432,9 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; if (!c || DETAIL) console.log
         // Une lecture à la clé de service PORTÉE sur A (filtre owner=A) pendant
         // la requête de B : la route travaille DANS le compte de A — même si
         // rien ne sort, c'est la porte d'un trou. Chez O : seulement ce qui
-        // sert à le PRÉVENIR (ses abonnements de notification).
-        const portee = ev.filter((e) => e.genre === 'lecture-autrui' && (e.cible === 'A' || !/^eq\.push_(subs|prefs|journal)$|^like\.signalement_\*$/.test(e.id)));
+        // sert à le PRÉVENIR (ses abonnements de notification) — et (21 déc., emails-signaler) le compte des signalements
+        // DU JOUR de celui qui signale (`signalement_<jour>*_<SES 12 premiers chiffres>_*`, l'identifiant pris de SA session).
+        const portee = ev.filter((e) => e.genre === 'lecture-autrui' && (e.cible === 'A' || !/^eq\.push_(subs|prefs|journal)$|^like\.signalement_\*$|^like\.signalement_\d{8}\*_[0-9a-f]{12}_\*$/.test(e.id)));
         dit(!portee.length, `${nomAppel} : la route ne lit rien DANS le compte d'un autre`, portee.map((e) => `${e.table} owner=${e.cible} ${e.id}`).join(' ; '));
         const partage = PARTAGE.has(`${FICHIER}:${mode}`);
         if (DETAIL) console.log(`· ${nomAppel} → HTTP ${res.code}${erreur ? ' (levée : ' + erreur.message + ')' : ''} · ${ev.length} évts · ${res.morceaux.join('').slice(0, 160)}`);

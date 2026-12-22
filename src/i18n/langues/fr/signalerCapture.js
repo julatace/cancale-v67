@@ -1,0 +1,22 @@
+// fr · « Signaler un problème » : la capture de l'écran, l'offre, l'état de l'extension (21 déc., emails-signaler).
+export default {
+  "sgc.capture": "Joindre la capture de l’écran",
+  "sgc.captureEnCours": "Capture de l’écran…",
+  "sgc.capturePasPrise": "Capture pas prise sur cet appareil.",
+  "sgc.captureAlt": "Ton écran, tel qu’il part",
+  "sgc.captureNote": "Pseudos et comptes retirés de l’image.",
+  "sgc.offre": "Offre",
+  "sgc.extEtat": "Extension ici",
+  "sgc.o.gratuit": "Gratuit",
+  "sgc.o.extension": "Extension",
+  "sgc.o.pro": "Tout VRM",
+  "sgc.o.solo": "Solo (ancienne offre)",
+  "sgc.e.absente": "absente",
+  "sgc.e.muette": "sans version",
+  "sgc.e.retard": "pas à jour",
+  "sgc.e.ok": "à jour",
+  "sgc.ajoutsCapture": "La capture ci-dessus part aussi. Retire-la si besoin.",
+  "sgc.copie": "Une copie est gardée dans ton compte.",
+  "sgc.imageJointe": "[image jointe : {ko} Ko]",
+  "sgc.ouvrir": "Signaler un problème",
+};

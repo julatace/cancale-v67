@@ -65,10 +65,11 @@ const lireSrc = (f) => sansCommentaires(fs.readFileSync(path.join(R, f), 'utf8')
     const u = { id: A, email: 'Cliente@Exemple.test' };
     const corps = { texte: 'L’écran Colis reste vide', ecran: 'cat_bord', version: '1', navigateur: 'chrome' };
     const r1 = await lib.envoyerSignalement({ utilisateur: u, corps: { ...corps, email: 'pirate@exemple.test', repondre: 'pirate@exemple.test' }, env, fetcher, maintenant: Date.parse('2026-11-12T10:00:00Z') });
-    const d1 = base[0] && base[0].data;
+    const sig = () => base.filter((x) => x.owner === PROPRIO);   // (21 déc.) la copie chez LUI (mon_signalement_…) est rangée à part
+    const d1 = sig()[0] && sig()[0].data;
     dit(r1.code === 200 && d1 && !('repondre' in d1) && !JSON.stringify(d1).includes('@'), 'C2 · case décochée : AUCUNE adresse ne part (même glissée dans le corps)', JSON.stringify(d1 && d1.repondre));
     const r2 = await lib.envoyerSignalement({ utilisateur: u, corps: { ...corps, repondreA: true, email: 'pirate@exemple.test' }, env, fetcher, maintenant: Date.parse('2026-11-12T10:05:00Z') });
-    const d2 = base[1] && base[1].data;
+    const d2 = sig()[1] && sig()[1].data;
     dit(r2.code === 200 && d2 && d2.repondre === 'cliente@exemple.test', '  case cochée : l’adresse de SA SESSION part (jamais celle du corps)', d2 && d2.repondre);
     const l = await lib.listerSignalements({ utilisateur: { id: PROPRIO }, env, fetcher });
     const rep = (l.corps.signalements || []).map((s) => s.repondre);

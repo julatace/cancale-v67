@@ -6,6 +6,30 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'signaler-capture': {
+    en: ['Report: a screenshot of your screen', 'You see it, you can remove it.'],
+    es: ['Informar: la captura de tu pantalla', 'La ves y puedes quitarla.'],
+    it: ['Segnala: lo screenshot del tuo schermo', 'Lo vedi e puoi toglierlo.'],
+    de: ['Melden: ein Bildschirmfoto deines Bildschirms', 'Du siehst es und kannst es entfernen.'],
+  },
+  'messages-pseudo-entier': {
+    en: ['Messages: the full username', 'The time moves under the username.'],
+    es: ['Mensajes: el usuario completo', 'La hora pasa debajo del usuario.'],
+    it: ['Messaggi: il nome utente intero', 'L’ora passa sotto il nome utente.'],
+    de: ['Nachrichten: der ganze Nutzername', 'Die Uhrzeit rückt unter den Nutzernamen.'],
+  },
+  'offres-mieux': {
+    en: ['Plans, clearer and livelier', 'Compare, questions, and one offer per screen.'],
+    es: ['Los planes, más claros y vivos', 'Comparar, preguntas y una sola oferta por pantalla.'],
+    it: ['Le offerte, più chiare e vive', 'Confronta, domande e una sola proposta per schermata.'],
+    de: ['Die Tarife, klarer und lebendiger', 'Vergleichen, Fragen und ein Angebot pro Bildschirm.'],
+  },
+  'offres-finales': {
+    en: ['Three plans: Free, Extension, All of VRM', 'Free, €10 the extension, €20 all of VRM with Kops.'],
+    es: ['Tres planes: Gratis, Extensión, Todo VRM', 'Gratis, 10 € la extensión, 20 € todo VRM con Kops.'],
+    it: ['Tre piani: Gratis, Estensione, Tutto VRM', 'Gratis, 10 € l’estensione, 20 € tutto VRM con Kops.'],
+    de: ['Drei Tarife: Kostenlos, Erweiterung, VRM komplett', 'Kostenlos, 10 € die Erweiterung, 20 € VRM komplett mit Kops.'],
+  },
   'kops-points-relais': {
     en: ['Kops: the pickup point of each purchase', 'Arrives at shows the point, the code and all of Kops.'],
     es: ['Kops: el punto de recogida de cada compra', 'Llega a muestra el punto, el código y todo Kops.'],

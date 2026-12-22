@@ -41,6 +41,19 @@ import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel s
 // La route passe `pousser(notif, proprio)`, qui ouvre le contexte du vendeur.
 
 export const SIGNALEMENTS_PAR_HEURE = 5;
+// (21 déc., emails-signaler) Chaque signalement part AUSSI par e-mail à l'éditeur (avec sa capture) : 10 par jour et par
+// compte au plus (compté par la base, jour UTC), en plus des 5 par heure. Une lecture du compte ratée ne bloque pas
+// (les 5 places de l'heure bornent toujours) — mais ne débloque rien non plus.
+export const SIGNALEMENTS_PAR_JOUR = 10;
+// (21 déc., emails-signaler) LA CAPTURE DE L'ÉCRAN (src/signalementCapture.js, html-to-image dans SON navigateur, aucun
+// service payant) : une image JPEG, ce que l'app lui MONTRE avant l'envoi, qu'il peut retirer ; les éléments marqués
+// sensibles (`.vrm-sensible`, `[data-stream-type]` : pseudos, comptes) y sont des rectangles pleins. Bornée à ~450 Ko.
+export const CAPTURE_MAX = 600000;
+const CAPTURE_FORME = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/;
+export const captureValide = (v) => (typeof v === 'string' && v.length <= CAPTURE_MAX && v.length > 200 && CAPTURE_FORME.test(v) ? v : null);
+// L'offre de SON abonnement et l'état de l'extension ICI, en mots fermés (aucune chaîne libre).
+export const OFFRES_SIG = ['gratuit', 'extension', 'pro', 'solo'];
+export const ETATS_EXT = ['absente', 'muette', 'retard', 'ok'];
 export const REGROUPER_AU_DELA = 3;
 // (8 nov., « Signaler un problème » enrichi) les 50 dernières erreurs de CET
 // appareil (src/plantages.js, `erreursRecentes`), pas seulement 5 plantages.
@@ -180,6 +193,9 @@ export function normaliserSignalement(c, opts = {}) {
     etatEcran: etatDomValide(c.etatEcran),
     lectures: lecturesValides(c.lectures),
     plan: planValide(c.plan),
+    offre: OFFRES_SIG.includes(c.offre) ? c.offre : null,
+    extEtat: ETATS_EXT.includes(c.extEtat) ? c.extEtat : null,
+    capture: captureValide(c.capture),
   };
 }
 
@@ -198,7 +214,9 @@ export function lignesApercu(s) {
     ['Taille d’écran', s.ecranTaille ? `${s.ecranTaille.largeur} × ${s.ecranTaille.hauteur}` : '—'],
     ['Appareil', [{ telephone: 'téléphone', tablette: 'tablette', ordinateur: 'ordinateur' }[s.appareil], s.systeme].filter(Boolean).join(' · ') || '—'],
     ['Connexion', s.enLigne === true ? 'en ligne' : s.enLigne === false ? 'hors connexion' : '—'],
-    ['Capture de l’écran', s.plan ? `schéma, ${s.plan.b.length} blocs, sans texte` : 'pas prise'],
+    ['Capture de l’écran', s.capture ? 'image jointe (zones sensibles masquées)' : s.plan ? `schéma, ${s.plan.b.length} blocs, sans texte` : 'pas prise'],
+    ['Offre', s.offre || '—'],
+    ['État de l’extension', s.extEtat || '—'],
     ['État de l’écran', s.etatEcran ? `${s.etatEcran.boutons} boutons · ${s.etatEcran.champs} champs${s.etatEcran.gardeFou ? ' · écran tombé' : ''}${s.etatEcran.squelettes ? ' · en chargement' : ''}` : '—'],
     ['Requêtes récentes', s.lectures.length ? `${s.lectures.length}${(() => { const n = s.lectures.filter((x) => !(x.s >= 200 && x.s < 400)).length; return n ? `, dont ${n} en échec` : ', toutes réussies'; })()}` : 'aucune notée'],
     ['Erreurs de cet appareil', s.plantages.length ? `${s.plantages.length}` : 'aucune notée'],
@@ -276,12 +294,12 @@ export function notifSignalement({ id, s, n }) {
 }
 
 export function resumeDe(s) {
-  return { plantages: s.plantages.length, lectures: s.lectures.length, echecs: s.lectures.filter((x) => !(x.s >= 200 && x.s < 400)).length, plan: s.plan ? s.plan.b.length : 0, gardeFou: !!(s.etatEcran && s.etatEcran.gardeFou) };
+  return { plantages: s.plantages.length, lectures: s.lectures.length, echecs: s.lectures.filter((x) => !(x.s >= 200 && x.s < 400)).length, plan: s.plan ? s.plan.b.length : 0, gardeFou: !!(s.etatEcran && s.etatEcran.gardeFou), capture: !!s.capture };
 }
 const resumeValide = (r) => {
   const o = r && typeof r === 'object' && !Array.isArray(r) ? r : {};
   const n = (v) => (Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) < 10000 ? Number(v) : 0);
-  return { plantages: n(o.plantages), lectures: n(o.lectures), echecs: n(o.echecs), plan: n(o.plan), gardeFou: o.gardeFou === true };
+  return { plantages: n(o.plantages), lectures: n(o.lectures), echecs: n(o.echecs), plan: n(o.plan), gardeFou: o.gardeFou === true, capture: o.capture === true };
 };
 // Ce que la liste projette : des scalaires et le résumé, jamais `data` entier.
 const SELECT_LISTE = ['id', 'texte:data->>texte', 'ecran:data->>ecran', 'ecranAvant:data->>ecranAvant', 'version:data->>version', 'extension:data->>extension', 'navigateur:data->>navigateur', 'appareil:data->>appareil', 'systeme:data->>systeme', 'largeur:data->ecranTaille->>largeur', 'hauteur:data->ecranTaille->>hauteur', 'de:data->>de', 'at:data->>at', 'traite:data->>traite', 'traiteLe:data->>traiteLe', 'resume:data->resume', 'repondre:data->>repondre', 'reponse:data->>reponse', 'reponduLe:data->>reponduLe', 'etat:data->>etat', 'mot:data->>mot', 'etatLe:data->>etatLe'].join(',');
@@ -293,7 +311,7 @@ export const adresseReponse = (corps, utilisateur) => (corps && corps.repondreA 
 const reponseLue = (x) => (FORME_EMAIL.test(String(x || '')) ? String(x) : null);
 
 // POST (session) : envoyer. `utilisateur` = SA session (api/_lib/session.js).
-export async function envoyerSignalement({ utilisateur, corps, env = process.env, fetcher = fetchAvecDelai, pousser = null, maintenant = Date.now() }) {
+export async function envoyerSignalement({ utilisateur, corps, env = process.env, fetcher = fetchAvecDelai, pousser = null, maintenant = Date.now(), mailer = null }) {
   if (!cfg(env).service) return { code: 503, corps: { ok: false, raison: 'non-configure' } };
   const s = normaliserSignalement(corps);
   if (!s) return { code: 400, corps: { ok: false, raison: 'texte' } };
@@ -305,6 +323,10 @@ export async function envoyerSignalement({ utilisateur, corps, env = process.env
   const data = { ...s, de: String(utilisateur.id), at, traite: false, resume: resumeDe(s) };
   const reponse = adresseReponse(corps, utilisateur);
   if (reponse) data.repondre = reponse;
+  // (21 déc., emails-signaler) 10 par jour et par compte (la base compte ; pas su ⇒ les places de l'heure bornent seules).
+  const jour = new Date(maintenant).toISOString().slice(0, 10).replace(/-/g, '');
+  const duJour = await lire(env, fetcher, `app_data?owner=eq.${proprio}&id=like.${PREFIXE}${jour}*_${String(utilisateur.id).replace(/-/g, '').slice(0, 12)}_*&select=id&limit=${SIGNALEMENTS_PAR_JOUR + 1}`);
+  if (Array.isArray(duJour) && duJour.length >= SIGNALEMENTS_PAR_JOUR) return { code: 429, corps: { ok: false, raison: 'trop-jour', max: SIGNALEMENTS_PAR_JOUR } };
   const id = await reserver({ env, fetcher, proprio, uid: utilisateur.id, t: maintenant, data });
   if (id === null) return { code: 503, corps: { ok: false, raison: 'base' } };
   if (id === 'plein') return { code: 429, corps: { ok: false, raison: 'trop', max: SIGNALEMENTS_PAR_HEURE, reessayerDans: 60 - new Date(maintenant).getUTCMinutes() } };
@@ -319,7 +341,30 @@ export async function envoyerSignalement({ utilisateur, corps, env = process.env
       notifie = !!(r && r.sent > 0);
     } catch (_) { notifie = false; }
   }
-  return { code: 200, corps: { ok: true, id, notifie, restant: SIGNALEMENTS_PAR_HEURE - Number(id.slice(id.lastIndexOf('_') + 1)) } };
+  // (21 déc., emails-signaler) UNE COPIE DANS SES DONNÉES (`app_data` de SON compte, `mon_<id>`) : rien ne se perd si
+  // l'e-mail ne part pas, l'export RGPD la rend, « Supprimer mon compte » l'efface. Écrite « si absente » (même id = même
+  // signalement : un rejeu ne double rien). Son issue est dite, jamais une raison de dire « pas envoyé ».
+  const copie = await ecrireCopie({ env, fetcher, uid: utilisateur.id, id, data, t: maintenant });
+  // L'E-MAIL À L'ÉDITEUR : une fois par id rangé (le mailer est appelé APRÈS la réservation, jamais avant) ;
+  // SMTP pas configuré ⇒ « non-configure », rien ne part (api/_lib/signalement-mail.js).
+  let mail = null;
+  if (mailer) { try { mail = await mailer({ id, s: { ...s, de: String(utilisateur.id), at }, proprio }); } catch (_) { mail = 'incertain'; } }
+  return { code: 200, corps: { ok: true, id, notifie, copie, mail: typeof mail === 'string' ? mail : null, restant: SIGNALEMENTS_PAR_HEURE - Number(id.slice(id.lastIndexOf('_') + 1)) } };
+}
+
+export const PREFIXE_COPIE = 'mon_signalement_';
+export const idCopie = (id) => `mon_${id}`;
+async function ecrireCopie({ env, fetcher, uid, id, data, t }) {
+  const { url, service } = cfg(env);
+  if (!UUID.test(String(uid || ''))) return false;
+  try {
+    const r = await fetcher(`${url}/rest/v1/app_data?on_conflict=owner,id`, {
+      method: 'POST',
+      headers: { ...sbCle(service), 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates,return=minimal' },
+      body: JSON.stringify([{ owner: String(uid).toLowerCase(), id: idCopie(id), data: { ...data, copieDe: id }, updated_at: new Date(t).toISOString() }]),
+    });
+    return !!(r && r.ok);
+  } catch (_) { return false; }
 }
 
 // GET (session, PROPRIÉTAIRE seulement) : la liste. Les lignes sont légères
@@ -513,12 +558,13 @@ export async function posterSignalement(signalement, { entetes = {}, fetcher = (
   try {
     const r = await fetcher('/api/compte?mode=signalement', { method: 'POST', headers: { 'Content-Type': 'application/json', ...entetes }, body: JSON.stringify(repondreA === true ? { ...signalement, repondreA: true } : signalement) });
     const j = await r.json().catch(() => null);
-    if (r.ok && j && j.ok === true && typeof j.id === 'string' && j.id.startsWith(PREFIXE)) return { envoye: true, id: j.id, notifie: j.notifie === true };
+    if (r.ok && j && j.ok === true && typeof j.id === 'string' && j.id.startsWith(PREFIXE)) return { envoye: true, id: j.id, notifie: j.notifie === true, copie: j.copie === true, mail: typeof j.mail === 'string' ? j.mail : null };
     return { envoye: false, raison: (j && j.raison) || (r.status === 401 ? 'session' : 'serveur'), reessayerDans: j && j.reessayerDans };
   } catch (_) { return { envoye: false, raison: 'reseau' }; }
 }
 export const PHRASES_REFUS = {
   trop: (m) => `Pas envoyé : 5 signalements par heure au plus.${m ? ` Réessaie dans ${m} min.` : ''}`,
+  'trop-jour': () => 'Pas envoyé : 10 signalements par jour au plus. Réessaie demain.',
   session: () => 'Pas envoyé : connecte-toi à VRM, puis réessaie.',
   texte: () => 'Pas envoyé : écris en quelques mots ce qui ne va pas.',
   reseau: () => 'Pas envoyé : pas de connexion. Ton texte est gardé, réessaie.',
