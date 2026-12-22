@@ -26,7 +26,7 @@ import { fetchAvecDelai } from './fetch-delai.js';
 
 const liste = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
 const texte = (v) => (v == null ? '' : typeof v === 'object' ? String(v['#text'] ?? v.value ?? '') : String(v));
-const nombre = (v) => { const x = v && typeof v === 'object' ? v.value : v; if (x === '' || x == null) return null; const n = Number(x); return Number.isFinite(n) ? n : null; };
+const nombre = (v) => { const x = v && typeof v === 'object' ? (v.value ?? v['#text']) : v; if (x === '' || x == null) return null; const n = Number(x); return Number.isFinite(n) ? n : null; };
 const ID = /^\d{1,19}$/;
 const JOUR = 86400000;
 export const CACHE_MS = 3 * 3600000;
