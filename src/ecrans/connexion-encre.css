@@ -59,6 +59,9 @@
   :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"] .vrm-cx-form {
     background: transparent !important; background-image: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; color: var(--n-v3-encre) !important;
   }
+  /* (22 déc., parcours-inconnu) À la création, « Créer ton compte » nomme le geste juste dessous : le grand titre garde
+     « Bienvenue sur VRM. » seul (une phrase par bloc), et « Créer mon compte » se voit sans défiler au téléphone. */
+  :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"][data-cx-mode="up"] .vrm-cx-titre span { display: none !important; }
   /* Le titre du formulaire : à la connexion, le grand titre le dit déjà (une phrase par bloc) — gardé pour le lecteur d'écran.
      Ailleurs (créer, oublié, nouveau mot de passe), il nomme le geste. */
   :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"][data-cx-mode="in"] #vrm-cx-titre-formulaire {
