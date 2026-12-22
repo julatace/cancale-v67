@@ -4300,3 +4300,11 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **21 déc. · Revue sécurité/conformité (10 contrôles) : politique sans Photoroom, IA « dans le navigateur » déclarée** · `2026-12-21-securite-conformite.md` · geste : Advisor Supabase, téléphone + médiateur des mentions.
 - **21 déc. · Relier une vente à un achat Kops (ext. 5.747.0, `achatsliens`, train 8)** : achats Kops dans « Relier » (offre à 20 €, sinon cachés et dit), une rangée si reliés dans l'onglet Achats, prix = montant LU, saisie gardée, « Acheté via Kops » · `2026-12-21-vente-achat-kops.md` · geste : installer 5.745.
 - **21 déc. · Train ext 8 (ext. 5.747.0)** : #2386 onglet Achats + #2389 vente ↔ achat Kops, une version · geste : installer 5.747.0.
+
+## Ligne de CLAUDE.md §9 déplacée le 22 déc. (gratuits légers)
+
+- **21 déc. · « Nouvel article » en 5 étapes : analyse des photos annoncée puis animée (IA de Chrome à l'ordinateur, règles sans le mot IA sur iPhone), « Rempli par VRM » / « À vérifier », tous les champs, sans prix d'achat (l'achat relié)** · `2026-12-21-nouvel-article.md` · banc `nouvel-article` · geste : aucun.
+
+## Ligne « Offres » de CLAUDE.md §3 remplacée le 22 déc.
+
+| **Offres** | ⚠️⚠️ 20 déc. (Julien : « le gratuit c'est bien ; 15 € une plateforme au choix (Vinted, Leboncoin, Vestiaire ou eBay), tout, illimité, compta comprise ; 20 € toutes les plateformes ») : **Gratuit** (Vinted, quotas serveur 5 republications + 5 achats reliés/mois, 10 favoris/semaine) · **Extension 10 €** (Vinted seul, gestes illimités) · **15 €** une plateforme · **20 €** toutes ; essai 3 j sans carte sur 15/20, un par compte ; chaque geste payant décidé par le SERVEUR (`mode=permis`) ; abonnés d'avant jamais bridés ; remplace le 19 déc. (Solo 20/Pro 25) — `2026-12-20-offres-10-15-20.md`. |

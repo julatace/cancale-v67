@@ -23,7 +23,7 @@ export const PRIX_ILLIMITE_CENTIMES = 2500;
 // d'accueil et (en substance) les CGV. Les ids `solo` et `pro` restent ceux de la base
 // (colonne `abonnements.plan`, migration 028) : seuls les noms affichés changent.
 export const OFFRES = Object.freeze({
-  gratuit: Object.freeze({ nom: 'Gratuit', phrase: 'L’extension sur Vinted : 5 republications et 10 messages aux favoris par mois, 2 offres acceptées par jour. Tes annonces actuelles, lues quand tu ouvres VRM.' }),
+  gratuit: Object.freeze({ nom: 'Gratuit', phrase: 'L’extension sur Vinted : 5 republications par mois, 10 messages aux favoris par semaine, 2 offres acceptées par jour. Tes annonces actuelles, lues quand tu ouvres VRM.' }),
   extension: Object.freeze({ nom: 'Une plateforme, l’essentiel', phrase: 'Une plateforme au choix (Vinted ou eBay), sans limite : republications, offres aux favoris, bordereaux. Sans IA.' }),
   solo: Object.freeze({ nom: 'Une plateforme', phrase: 'Une plateforme au choix, tous tes comptes : tout VRM, sans limite, compta comprise.' }),
   pro: Object.freeze({ nom: 'Tout VRM, une plateforme', phrase: 'Une plateforme au choix (Vinted ou eBay) : tout VRM, IA, stock, compta, acheteurs, sans limite.' }),
