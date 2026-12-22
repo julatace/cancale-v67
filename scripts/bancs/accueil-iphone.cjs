@@ -68,6 +68,8 @@ async function ouvrir(nav, { largeur, hauteur, mobile = false, sombre = true, ur
     capsule: '.vt-btn.vt-btn-neutre{border:1px solid #fff!important;border-radius:999px!important}.av .av-btn{border-radius:999px!important}',
     immobile: '.av[data-mouvement="non"] *{animation:none!important}' };
   for (const m of (process.env.MUT || '').split(',').filter(Boolean)) if (MUTS[m]) await pg.addStyleTag({ content: MUTS[m] });
+  // La couleur des coches se pose aussi dans une couche (@layer, !important) : la valeur d'avant se remet EN LIGNE (elle gagne).
+  if ((process.env.MUT || '').split(',').includes('coches')) await pg.evaluate(() => document.querySelectorAll('.vt-inclus svg path, .av-inclus svg path').forEach((p) => p.style.setProperty('stroke', '#2DD4BF', 'important')));
   return { ctx, pg, erreurs, lectures };
 }
 const capture = async (pg, nom, plein = false) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, nom + '.png'), fullPage: plein }); } catch (_) {} };
