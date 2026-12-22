@@ -44,6 +44,16 @@ async function charger(mutation) {
   fs.writeFileSync(path.join(tmp, 'atelier', 'iaFiche.js'), lire('src/atelier/iaFiche.js'));
   fs.writeFileSync(path.join(tmp, 'iaNavigateur.js'), fs.readFileSync(path.join(R, 'src', 'iaNavigateur.js'), 'utf8'));
   fs.writeFileSync(path.join(tmp, 'depot', 'regles.js'), "export const ETATS_DEPOT = Object.freeze(['Neuf avec étiquette', 'Neuf sans étiquette', 'Très bon état', 'Bon état', 'Satisfaisant']);\n");
+  // (22 déc., train ext 11 — publier-refonte) iaFiche.js lit la liste des matières de src/enAttente/remplirFiche.js : la VRAIE
+  // liste, recopiée de sa ligne (le module complet tire tr() et l'arbre des catégories, hors de ce banc).
+  fs.mkdirSync(path.join(tmp, 'enAttente'), { recursive: true });
+  fs.writeFileSync(path.join(tmp, 'enAttente', 'remplirFiche.js'), (/^export const MATIERES_FICHE = .*$/m.exec(fs.readFileSync(path.join(R, 'src', 'enAttente', 'remplirFiche.js'), 'utf8')) || ['export const MATIERES_FICHE = [];'])[0] + '\n');
+  // (22 déc., fusion ia-qualite) iaFiche.js lit DETAILS_VUS de src/publier/annonceVinted.js (annonce-complete) : la VRAIE liste, recopiée de sa ligne.
+  fs.mkdirSync(path.join(tmp, 'publier'), { recursive: true });
+  fs.writeFileSync(path.join(tmp, 'publier', 'annonceVinted.js'), (/^export const DETAILS_VUS = [\s\S]*?\]\);$/m.exec(fs.readFileSync(path.join(R, 'src', 'publier', 'annonceVinted.js'), 'utf8')) || ['export const DETAILS_VUS = [];'])[0] + '\n');
+  fs.writeFileSync(path.join(tmp, 'publier', 'defauts.js'), fs.readFileSync(path.join(R, 'src', 'publier', 'defauts.js'), 'utf8'));   // module pur, sans import
+  // iaNavigateur.js lit etatEnLigne (pack-ia) : ici « pas su » (null), ce banc ne juge que l'IA de Chrome (faux modèle).
+  fs.writeFileSync(path.join(tmp, 'iaEnLigne.js'), 'export const etatEnLigne = () => null;\n');
   fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
   const P = await import(pathToFileURL(path.join(tmp, 'atelier', 'paquets.js')).href);
   const I = await import(pathToFileURL(path.join(tmp, 'atelier', 'iaFiche.js')).href);

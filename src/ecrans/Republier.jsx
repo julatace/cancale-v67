@@ -1,5 +1,7 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { filigranePermis, filigraneIci } from '../abonnement/filigraneOffre.js';   // (21 déc.) le filigrane de VRM : Tout VRM seul
+import LigneFiligraneOffre from '../abonnement/LigneFiligraneOffre.jsx';
 import { problemesLot } from '../verifAnnonce.js';
 import { noterUsage } from '../usage/noter.js';
 // (12 nov., ext. 5.370 — discrétion, point 11) Republier par petits groupes étalés (src/discretion.js).
@@ -1573,7 +1575,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   const placeN = (PLACES_ETIQUETTE.find((x) => x.v === etq.place) || PLACES_ETIQUETTE[0]);
   // ── Les photos : le MÊME dessin que l'atelier (`dessinerPhotoReglee`), préparées dès que la fiche est lue.
   const nPh = choisies.length;
-  const { ph, pretes, pretesSans, echecsNums, enregistrer, bouton: boutonPhotos, envoiOuvert, telechargerSecours, tailleLot: lotPhotos, sansMarque, annuler: annulerPrep, relancer: relancerPrep, annulee: prepAnnulee } = usePhotosReglees(choisies, regs.photo, paire.numero, { auto: fiche !== undefined && detail !== undefined, source: { id: paire.id, uid: paire.uid }, marque: mode === 'republier' ? (filigrane || 'manque') : null, autoEnvoi: mode === 'republier' && !!filigrane && filigrane !== 'manque' && !(suivi && suivi.photosAt) });   // (15 déc.) déjà enregistrées (retour à un article de la file, reprise) ⇒ jamais une 2e fois seules dans la galerie
+  const { ph, pretes, pretesSans, echecsNums, enregistrer, bouton: boutonPhotos, envoiOuvert, telechargerSecours, tailleLot: lotPhotos, sansMarque, annuler: annulerPrep, relancer: relancerPrep, annulee: prepAnnulee } = usePhotosReglees(choisies, regs.photo, paire.numero, { auto: fiche !== undefined && detail !== undefined, source: { id: paire.id, uid: paire.uid }, marque: mode === 'republier' ? (filigrane === 'offre' ? null : (filigrane || 'manque')) : null, autoEnvoi: mode === 'republier' && !!filigrane && filigrane !== 'manque' && !(suivi && suivi.photosAt) });   // (15 déc.) déjà enregistrées (retour à un article de la file, reprise) ⇒ jamais une 2e fois seules dans la galerie
   // (15 déc., revue) Le nombre de photos est dit UNE fois, dans le bloc (« 3/3 photos ») : le bouton dit le geste sans le recompter
   // (`bouton` du crochet : « Préparation 3/6 », « Enregistrer dans Photos », « Enregistrer 4 à 6 », « Enregistrer sans la photo 3 »).
   // Ses photos ENREGISTRÉES (partage réussi ou téléchargées) : le suivi le retient — c'est la clé de l'étape « Supprimer ».
@@ -1686,7 +1688,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
         {mode === 'republier' && filigrane ? <span className="vrm-rsp-ligne" data-rsp-filigrane=""><Icon name="lock" size={16}/>{tr('ed.filigrane.ligne')}</span> : null}
         <BoutonN variante="teinte" large className="sb-touche vrm-rsp-modifier" icone={<Icon name="pencil" size={18}/>} onClick={() => setEditeur(true)} attrs={{ 'data-rsp-modifier': '' }}>{tr('ed.modifier')}</BoutonN>
       </div>
-      {editeur ? <React.Suspense fallback={null}><EditeurPhotoParesseux photo={choisies[0] || photos[0] || ''} reglage={regs.photo} numero={paire.numero || ''} filigrane={mode === 'republier' && !!filigrane} lirePhoto={lirePhotoGuide}
+      {editeur ? <React.Suspense fallback={null}><EditeurPhotoParesseux photo={choisies[0] || photos[0] || ''} reglage={regs.photo} numero={paire.numero || ''} filigrane={mode === 'republier' && !!filigrane && filigrane !== 'offre'} lirePhoto={lirePhotoGuide}
         onAnnuler={() => setEditeur(false)} onValider={(r) => { poserRegs((x) => ({ photo: { ...x.photo, ...r } })); setEditeur(false); }}/></React.Suspense> : null}
     </div>) : null;
   // Le gros geste de chaque étape est LE plein du pied tant qu'il n'est pas fait ; fait, c'est « Suivant » qui devient plein.
@@ -1830,7 +1832,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
             {comptes.map((c) => <option key={c.uid} value={String(c.uid)}>{c.nom}</option>)}
           </select>
         </label>) : null}
-      {section('photos', <>{sansMarque ? <p className="rg2-ligne rg2-fort" data-rgm-sans-marque="">{tr('rgm.sansMarque')}</p> : null}{mode === 'republier' && filigrane && nPh > 0 ? <PreparationPhotos ph={ph} photos={choisies} numero={paire.numero} annulee={prepAnnulee} onAnnuler={annulerPrep} onRelancer={relancerPrep} onRefaire={() => { annulerPrep(); setTimeout(relancerPrep, 0); }} onRetirer={basculerPhoto} envoiOuvert={envoiOuvert} tel={partageRepublierPossible()} lot={lotPhotos}/> : null}<SectionPhotos dansPrep={mode === 'republier' && !!filigrane && nPh > 0} photos={photos} choisies={choisies} onBasculer={basculerPhoto} onDeplacer={deplacer} lecture={lecturePh} lienAnnonce={ancienneUrl} onOuvrirAnnonce={() => setAttendPhotos(Date.now())} regsPhoto={regs.photo} ph={ph} pretes={pretes} enregistrer={enregistrer} reglage={reglagePhotos} pourquoiReglages={photos.length > 0 ? `${tr('rg.memes')} ${tr('rg.memes.pas')} ${tr('rg.pres.aide')}` : ''} mode={mode}/></>)}
+      {section('photos', <>{mode === 'republier' && filigrane === 'offre' ? <LigneFiligraneOffre raison={filigraneIci().raison}/> : null}{sansMarque ? <p className="rg2-ligne rg2-fort" data-rgm-sans-marque="">{tr('rgm.sansMarque')}</p> : null}{mode === 'republier' && filigrane && nPh > 0 ? <PreparationPhotos ph={ph} photos={choisies} numero={paire.numero} annulee={prepAnnulee} onAnnuler={annulerPrep} onRelancer={relancerPrep} onRefaire={() => { annulerPrep(); setTimeout(relancerPrep, 0); }} onRetirer={basculerPhoto} envoiOuvert={envoiOuvert} tel={partageRepublierPossible()} lot={lotPhotos}/> : null}<SectionPhotos dansPrep={mode === 'republier' && !!filigrane && nPh > 0} photos={photos} choisies={choisies} onBasculer={basculerPhoto} onDeplacer={deplacer} lecture={lecturePh} lienAnnonce={ancienneUrl} onOuvrirAnnonce={() => setAttendPhotos(Date.now())} regsPhoto={regs.photo} ph={ph} pretes={pretes} enregistrer={enregistrer} reglage={reglagePhotos} pourquoiReglages={photos.length > 0 ? `${tr('rg.memes')} ${tr('rg.memes.pas')} ${tr('rg.pres.aide')}` : ''} mode={mode}/></>)}
 
       {mode === 'republier' && !simple && section('supprimer', <>
         {/* (1er déc.) L'ORDRE : photos chez lui d'abord ; puis SA suppression (VRM ou lui-même), et son état relu. */}
@@ -2081,6 +2083,7 @@ const partagerVersPhotos = (files) => (peutPartagerFichiers(files) ? navigator.s
 const ZIP_AU_DELA = 4;
 // Pose la marque sur les octets (en place) : le Worker d'abord, sinon ici. Rend true si posée.
 async function marquerOctets(id, w, h, marque) {
+  if (!filigranePermis()) return false;   // (21 déc.) le filigrane de VRM : Tout VRM seul
   const r = await demanderTravail({ op: 'marquer', rgba: id.data.buffer.slice(0), w, h, cle: marque.cle, id: Number(marque.id) });
   if (r && r.ok && r.rgba) { id.data.set(new Uint8ClampedArray(r.rgba)); return true; }
   if (r && r.ok === false && r.erreur !== 'worker') return false;
@@ -2467,7 +2470,9 @@ function CarteKit({ x, regs, copie, copies, copier, domaine, ouverte, onOuvrir, 
   const nPh = photos.length;
   // (15 déc., repub-main-photos) La marque à clé de CET article, OBLIGATOIRE comme dans la feuille d'un article : posée sur chaque
   // photo APRÈS la retouche, relue sur le JPEG ; 'manque' ⇒ aucune photo préparée (dit). Jamais un kit sans filigrane.
-  const marqueK = p.marque && typeof p.marque === 'object' && p.marque.cle && p.marque.id ? p.marque : 'manque';
+  // (21 déc.) Le filigrane de VRM : Tout VRM seul. Hors de l'offre, les photos se préparent SANS marque (jamais « manque »), dit en une ligne.
+  const filK = filigraneIci();
+  const marqueK = !filK.ok ? null : p.marque && typeof p.marque === 'object' && p.marque.cle && p.marque.id ? p.marque : 'manque';
   const { ph, pretes, enregistrer, libelle, marquees, sansMarque } = usePhotosReglees(photos, regs.photo, p.numero, { source: { id: p.id, uid: p.uid }, marque: marqueK });
   const vuM = React.useRef(''); 
   useEffect(() => {
@@ -2506,6 +2511,7 @@ function CarteKit({ x, regs, copie, copies, copier, domaine, ouverte, onOuvrir, 
           {descOk ? bouton(kD, 'Description', ann.description, 'copy', { 'data-kit-copier-desc': p.id, 'aria-label': 'Copier la description' }) : null}
         </li>
       </ol>
+      {!filK.ok ? <LigneFiligraneOffre raison={filK.raison}/> : null}
       {sansMarque ? <div className="vrm-rm-ambre vrm-kit-rate" data-kit-sans-marque={p.id}>{tr('rgm.sansMarque')}</div> : null}
       {ph && !ph.encours && ph.rate && !sansMarque ? <div className="vrm-rm-ambre vrm-kit-rate">{ph.rate} photo{ph.rate > 1 ? 's' : ''} pas lue{ph.rate > 1 ? 's' : ''} : réessaie.</div> : null}
     </li>

@@ -19,6 +19,7 @@
 import { rrReglage } from './reponsesRapides.js';
 import { lrReglageLot, lrReglageRelance } from './lotRelance.js';
 import { agReglage } from './agentVrm.js';
+import { raReglage } from './reponseAcheteur.js';   // (22 déc., `reponsesia`) répondre aux acheteurs
 import { naReglage } from './noteAcheteur.js';
 import { rpReglageDe } from './retirerPartout.js';   // (9 déc.) Leboncoin allumé par défaut : la même règle que l'extension
 // <reglages-auto-ligne> — la RÈGLE, recopiée telle quelle dans vinted-sync-extension/background.js (node scripts/audit-reglages-auto.cjs --recopie).
@@ -114,7 +115,7 @@ function paliersPlus(o) {
 // la règle sante-note de src/santeNote.js). Il PROTÈGE : l'allumer ne demande rien, l'ÉTEINDRE demande SA confirmation.
 // `brouillonsAuto` (choix 11 : les brouillons Vinted préparés SEULS depuis ses fiches prêtes, publiés sur SON toucher ;
 // éteint par défaut, allumer = SA confirmation). `lotFavoris.actif` = « Proposer seul » (choix 6, éteint par défaut).
-const BLEAM_SECTIONS = ['bordereau', 'msgVente', 'msgFinalise', 'msgRelais', 'msgEvaluation', 'eval5', 'stockAuto', 'cycle', 'favoris', 'sauvegarde', 'dressing', 'favMessages', 'lotFavoris', 'relanceOffres', 'relances', 'agent', 'noteAcheteurs', 'precieux', 'brouillonsAuto'];
+const BLEAM_SECTIONS = ['bordereau', 'msgVente', 'msgFinalise', 'msgRelais', 'msgEvaluation', 'eval5', 'stockAuto', 'cycle', 'favoris', 'sauvegarde', 'dressing', 'favMessages', 'lotFavoris', 'relanceOffres', 'relances', 'agent', 'noteAcheteurs', 'precieux', 'brouillonsAuto', 'repondreAcheteurs'];
 // ══ 5.417 (`favorisperso2`, Julien 21 nov. : « on n'a pas la possibilité de personnaliser ») — SES MESSAGES AUX FAVORIS,
 //    PAR COMPTE (`vinted_bleam.comptes[uid].favMessages`) : versions « 1 article » (`un`), versions « lot » (plusieurs
 //    articles aimés), messages conditionnels (`regles` : plage d'heures de Paris, jours, prix de l'article, marques ;
@@ -232,6 +233,8 @@ function bleamSection(nom, v) {
   if (nom === 'favMessages') return fpReglage(o);
   if (nom === 'lotFavoris') return typeof lrReglageLot === 'function' ? lrReglageLot(o) : { actif: false };
   if (nom === 'agent') return typeof agReglage === 'function' ? agReglage(o) : { actif: actif };
+  // (22 déc., `reponsesia`) répondre aux acheteurs : éteint, en ESSAI par défaut ; profil, style de négociation, tours, plancher.
+  if (nom === 'repondreAcheteurs') return typeof raReglage === 'function' ? raReglage(o) : { actif: false, essai: true };
   if (nom === 'noteAcheteurs') return typeof naReglage === 'function' ? naReglage(o) : { actif: false, seuil: 1.5, neufAccepter: true };
   if (nom === 'relanceOffres') return typeof lrReglageRelance === 'function' ? lrReglageRelance(o) : { actif: actif };
   // 5.425 (`relances`, Julien 21 nov.) : relancer l'acheteur qui ne confirme pas / ne retire pas. `actif` = le mode
@@ -244,7 +247,7 @@ function bleamSection(nom, v) {
     // (`allumeLe`, posée ICI à SA confirmation : l'automatique n'écrit jamais pour ce qui est arrivé avant).
     const MOTIFS = ['livre', 'relais', 'offre', 'merci', 'avis', 'dispo'];
     const DEF = { livre: true, relais: true, offre: true, merci: false, avis: false, dispo: false };
-    const DEL = { offre: [1, 168, 24], merci: [0, 72, 1], avis: [0, 72, 2], dispo: [1, 240, 10] };
+    const DEL = { offre: [12, 168, 12], merci: [0, 72, 1], avis: [0, 72, 2], dispo: [1, 240, 10] };
     const modeles = {}; const m0 = o.modeles && typeof o.modeles === 'object' ? o.modeles : {};
     for (const motif of MOTIFS) { const mm = m0[motif] && typeof m0[motif] === 'object' ? m0[motif] : {}; const out = {};
       for (const lg of ['fr', 'en', 'es', 'it', 'de']) { const l = (Array.isArray(mm[lg]) ? mm[lg] : []).map((t) => (typeof t === 'string' && t.trim() && t.trim().length <= FP_TEXTE_MAX ? t.trim() : null)).filter(Boolean).slice(0, 5); if (l.length) out[lg] = l; }
@@ -257,7 +260,8 @@ function bleamSection(nom, v) {
       const n = Number(al0[m]); if (Number.isFinite(n) && n > 0) allumeLe[m] = n;
     }
     for (const m of Object.keys(DEL)) delais[m] = bleamEnt(d0[m], DEL[m][0], DEL[m][1], DEL[m][2]);
-    return { actif: MOTIFS.some((m) => regles[m] && auto[m]), livreJours: bleamEnt(o.livreJours, 1, 14, 2), relaisJours: bleamEnt(o.relaisJours, 1, 14, 3), deuxieme: o.deuxieme === true, regles, auto, delais, allumeLe, modeles };
+    // (21 déc.) les conditions de l'offre acceptée pas payée (= rlReglage) : note minimale en dixièmes d'étoile, « pas sur un compte précieux ».
+    return { actif: MOTIFS.some((m) => regles[m] && auto[m]), livreJours: bleamEnt(o.livreJours, 1, 14, 2), relaisJours: bleamEnt(o.relaisJours, 1, 14, 3), deuxieme: o.deuxieme === true, regles, auto, delais, allumeLe, modeles, offreNoteMin: bleamEnt(o.offreNoteMin, 0, 50, 0), offrePrecieux: o.offrePrecieux !== false };
   }
   if (nom === 'dressing') return { actif, tri: BLEAM_TRIS.includes(o.tri) ? o.tri : 'recentes', filtre: ['toutes', 'sauvegardees', 'non'].includes(o.filtre) ? o.filtre : 'toutes' };
   return { actif };   // sauvegarde
@@ -358,6 +362,11 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
       const neufs = Object.keys(v.auto).filter((m) => v.auto[m] === true && v.regles[m] === true && !(avant.auto[m] === true && avant.regles[m] === true));
       if (neufs.length && confirme !== true) return refus;
       for (const m of Object.keys(v.auto)) { if (neufs.includes(m)) v.allumeLe[m] = Number(maintenant) || Date.now(); else if (avant.allumeLe && avant.allumeLe[m]) v.allumeLe[m] = avant.allumeLe[m]; else delete v.allumeLe[m]; if (!v.auto[m]) delete v.allumeLe[m]; }
+    }
+    if (d.section === 'repondreAcheteurs') {
+      // (22 déc., décision de Julien : autonomie) ALLUMER exige SA confirmation (l'avertissement, une fois) ; ensuite il agit pour de
+      // vrai. « Essayer sans envoyer » (`essai`) est un interrupteur facultatif, libre. L'heure de SON allumage est posée ICI.
+      v.allumeAt = allume(avant.actif, v.actif) ? (Number(maintenant) || Date.now()) : (avant.allumeAt || null);
     }
     if (d.section === 'precieux' ? (avant.actif === true && v.actif !== true && confirme !== true) : (allume(avant.actif, v.actif) && confirme !== true)) return d.section === 'precieux' ? { ok: false, code: 'confirmation', raison: 'Rien n’a changé : confirme « Ce compte n’est plus précieux ».' } : refus;
     const comptes = actuelle && typeof actuelle === 'object' && actuelle.comptes && typeof actuelle.comptes === 'object' ? Object.assign({}, actuelle.comptes) : {};

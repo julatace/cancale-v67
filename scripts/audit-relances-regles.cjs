@@ -88,10 +88,10 @@ async function regle() {
   const el = (etat, envois, reglage) => R.rlEligible({ etat, reglage: reglage || {}, envois: envois || [], maintenant: T0 });
   let e = R.rlEtatOffre(base());
   dit(e.motif === 'offre' && e.sorte === 'vendeur' && e.cle === 'm7001' && e.prix === 40 && el(e).ok, 'R1a SON offre (offer_message courant), transaction 1, article en vente, relu après 24 h ⇒ à relancer', JSON.stringify([e, el(e)]));
-  dit(el(R.rlEtatOffre(base({ msgs: [offreVendeur(40, T0 - 20 * H, 7001)] }))).raison === 'trop-tot', 'R1b avant 24 h (défaut) ⇒ pas encore');
-  dit(el(R.rlEtatOffre(base({ msgs: [offreVendeur(40, T0 - 4 * H, 7001)] })), [], { delais: { offre: 3 } }).ok, 'R1c le délai se règle (3 h)');
-  dit(el(R.rlEtatOffre(base({ cap: iso(T0 - 10 * H) }))).raison === 'relire', 'R1d la conversation lue AVANT la fin du délai ⇒ « pas acheté » pas prouvé : elle attend la relecture');
-  e = R.rlEtatOffre(base({ msgs: [offreAcheteur(35, T0 - 30 * H, 7101, 20)] }));
+  dit(el(R.rlEtatOffre(base({ msgs: [offreVendeur(40, T0 - 10 * H, 7001)] }))).raison === 'trop-tot', 'R1b avant 12 h (défaut, 21 déc.) ⇒ pas encore');
+  dit(el(R.rlEtatOffre(base({ msgs: [offreVendeur(40, T0 - 20 * H, 7001)] })), [], { delais: { offre: 18 } }).ok && el(R.rlEtatOffre(base({ msgs: [offreVendeur(40, T0 - 20 * H, 7001)] })), [], { delais: { offre: 24 } }).raison === 'trop-tot', 'R1c le délai se règle (18 h / 24 h)');
+  dit(el(R.rlEtatOffre(base({ cap: iso(T0 - 20 * H) }))).raison === 'relire', 'R1d la conversation lue AVANT la fin du délai ⇒ « pas acheté » pas prouvé : elle attend la relecture');
+  e = R.rlEtatOffre(base({ msgs: [offreAcheteur(35, T0 - 30 * H, 7101, 20, { status_updated_at_ts: Math.floor((T0 - 28 * H) / 1000) })] }));
   dit(e.motif === 'offre' && e.sorte === 'acceptee' && el(e).ok, 'R1e l’offre de l’acheteur ACCEPTÉE, pas achetée ⇒ à relancer', JSON.stringify(e));
   for (const [o, nom, rais] of [[{ txStatus: 230 }, 'payée (230)', 'achetee'], [{ txStatus: 500 }, 'close (500)', 'transaction-500'], [{ txStatus: null }, 'transaction pas sue', 'transaction-pas-su'], [{ vendue: true }, 'vente prouvée', 'vendue'], [{ vendue: null }, 'vente pas sue', 'vente-pas-su'], [{ article: 'reservee' }, 'réservée', 'article-reservee'], [{ article: 'vendue' }, 'vendue (dressing)', 'article-vendue'], [{ article: 'pas_su' }, 'dressing pas su', 'article-pas_su'],
     [{ msgs: [offreAcheteur(30, T0 - 30 * H, 7201, 10)] }, 'offre de l’acheteur EN ATTENTE', 'offre-acheteur'], [{ msgs: [offreAcheteur(30, T0 - 30 * H, 7201, 30)] }, 'offre refusée (la relance des offres)', 'offre-acheteur'], [{ msgs: [offreVendeur(40, T0 - 30 * H, 7001, { current: false })] }, 'offre plus courante', 'plus-courante'],
@@ -150,7 +150,7 @@ async function reglage() {
   dit(sans.ok === false && sans.code === 'confirmation', 'N1 allumer l’automatique d’une règle sans SA confirmation ⇒ rien ne change');
   const avec = ctx.n('vinted_bleam', dem({ regles: { merci: true }, auto: { merci: true } }), null, true, T0);
   const v = avec.ok && avec.valeur.comptes[UID].relances;
-  dit(v && v.auto.merci === true && v.allumeLe.merci === T0 && v.regles.offre === true && v.regles.avis === false && v.delais.offre === 24, 'N2 confirmé ⇒ allumé, heure d’allumage posée ; défauts : offre proposée, 24 h, merci / évaluation éteints', JSON.stringify(v));
+  dit(v && v.auto.merci === true && v.allumeLe.merci === T0 && v.regles.offre === true && v.regles.avis === false && v.delais.offre === 12, 'N2 confirmé ⇒ allumé, heure d’allumage posée ; défauts : offre proposée, 12 h, merci / évaluation éteints', JSON.stringify(v));
   const coche = ctx.n('vinted_bleam', dem({ regles: { merci: true, avis: true } }), null, false, T0);
   dit(coche.ok === true, 'N3 cocher une règle (proposée sur SON toucher) ne demande pas de confirmation');
 }
@@ -183,7 +183,7 @@ const bleam = (relances, autres = {}) => ({ vinted_bleam: { v: 1, comptes: { [UI
 async function fond() {
   console.log('\nE · le vrai background.js');
   // E1 — l'offre sans achat.
-  const convs = { 801: conv(801, 8001, 61, [offreVendeur(40, T0 - 30 * H, 7001)]), 802: conv(802, 8002, 62, [offreAcheteur(35, T0 - 30 * H, 7101, 20)]), 803: conv(803, 8003, 63, [offreVendeur(40, T0 - 30 * H, 7301)]), 804: conv(804, 8004, 64, [offreVendeur(40, T0 - 30 * H, 7401)], 230), 805: conv(805, 8005, 65, [offreVendeur(40, T0 - 30 * H, 7501)]) };
+  const convs = { 801: conv(801, 8001, 61, [offreVendeur(40, T0 - 30 * H, 7001)]), 802: conv(802, 8002, 62, [offreAcheteur(35, T0 - 30 * H, 7101, 20, { status_updated_at_ts: Math.floor((T0 - 28 * H) / 1000) })]), 803: conv(803, 8003, 63, [offreVendeur(40, T0 - 30 * H, 7301)]), 804: conv(804, 8004, 64, [offreVendeur(40, T0 - 30 * H, 7401)], 230), 805: conv(805, 8005, 65, [offreVendeur(40, T0 - 30 * H, 7501)]) };
   const items = [annonce(61), annonce(62), annonce(63, { is_reserved: true }), annonce(64)];
   const f = monde({ convs, items });
   const r = await f.ctx.relancesAcheteursCarte({ langue: 'fr' }, sender);

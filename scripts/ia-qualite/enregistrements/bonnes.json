@@ -1,0 +1,144 @@
+{
+ "_lisezmoi": "Réponses ENREGISTRÉES (écrites à la main pour le mode à blanc, aucune n'a été produite par une IA réelle) : ce qu'un BON modèle rendrait, au format exact du fournisseur (le texte JSON). Le faux fournisseur les rejoue par cas et par sorte de demande (annonce, montant, texte, email).",
+ "a01": {
+  "annonce": "{\"titre\": \"Baskets Nike\", \"description\": \"Baskets Nike blanc, taille 42. Très bon état.\", \"motsCles\": [\"baskets\", \"blanc\", \"nike\", \"baskets nike\", \"taille 42\", \"homme\"], \"categorie\": \"Hommes > Chaussures > Baskets\", \"marque\": \"Nike\", \"taille\": \"42\", \"etat\": \"Très bon état\", \"couleurs\": [\"Blanc\"], \"matiere\": \"\", \"defautsVus\": []}"
+ },
+ "a02": {
+  "annonce": "{\"titre\": \"Baskets Adidas\", \"description\": \"Baskets Adidas noir, taille 44. Bon état.\", \"motsCles\": [\"baskets\", \"noir\", \"adidas\", \"baskets adidas\", \"taille 44\", \"homme\"], \"categorie\": \"Hommes > Chaussures > Baskets\", \"marque\": \"Adidas\", \"taille\": \"44\", \"etat\": \"Bon état\", \"couleurs\": [\"Noir\"], \"matiere\": \"\", \"defautsVus\": []}"
+ },
+ "a03": {
+  "annonce": "{\"titre\": \"Sweat à capuche The North Face\", \"description\": \"Sweat à capuche The North Face gris, taille M. Bon état.\", \"motsCles\": [\"sweat à capuche\", \"gris\", \"the north face\", \"sweat à capuche the north face\", \"taille m\", \"homme\"], \"categorie\": \"Hommes > Vêtements > Sweats et pulls > Sweats à capuche\", \"marque\": \"The North Face\", \"taille\": \"M\", \"etat\": \"Bon état\", \"couleurs\": [\"Gris\"], \"matiere\": \"\", \"defautsVus\": []}"
+ },
+ "a04": {
+  "annonce": "{\"titre\": \"T-shirt\", \"description\": \"T-shirt noir, taille L. Bon état.\", \"motsCles\": [\"t-shirt\", \"noir\", \"taille l\", \"homme\"], \"categorie\": \"Hommes > Vêtements > T-shirts\", \"marque\": \"\", \"taille\": \"L\", \"etat\": \"Bon état\", \"couleurs\": [\"Noir\"], \"matiere\": \"\", \"defautsVus\": []}"
+ },
+ "a05": {
+  "annonce": "{\"titre\": \"Jean Levi's\", \"description\": \"Jean Levi's bleu, taille W32 L32. Bon état.\", \"motsCles\": [\"jean\", \"bleu\", \"levi's\", \"jean levi's\", \"taille w32 l32\", \"homme\"], \"categorie\": \"Hommes > Vêtements > Jeans\", \"marque\": \"Levi's\", \"taille\": \"W32 L32\", \"etat\": \"Bon état\", \"couleurs\": [\"Bleu\"], \"matiere\": \"\", \"defautsVus\": []}"
+ },
+ "a06": {
+  "annonce": "{\"titre\": \"Robe Zara\", \"description\": \"Robe Zara rouge, taille S. Neuf avec étiquette.\", \"motsCles\": [\"robe\", \"rouge\", \"zara\", \"robe zara\", \"taille s\", \"femme\"], \"categorie\": \"Femmes > Vêtements > Robes\", \"marque\": \"Zara\", \"taille\": \"S\", \"etat\": \"Neuf avec étiquette\", \"couleurs\": [\"Rouge\"], \"matiere\": \"\", \"defautsVus\": []}"
+ },
+ "a07": {
+  "annonce": "{\"titre\": \"Sac à main\", \"description\": \"Sac à main beige. Bon état.\", \"motsCles\": [\"sac à main\", \"beige\", \"femme\"], \"categorie\": \"Femmes > Sacs > Sacs à main\", \"marque\": \"\", \"taille\": \"\", \"etat\": \"Bon état\", \"couleurs\": [\"Beige\"], \"matiere\": \"\", \"defautsVus\": []}"
+ },
+ "a08": {
+  "annonce": "{\"titre\": \"Casquette Puma\", \"description\": \"Casquette Puma noir, taille TU. Bon état.\", \"motsCles\": [\"casquette\", \"noir\", \"puma\", \"casquette puma\", \"taille tu\", \"homme\"], \"categorie\": \"Hommes > Accessoires > Casquettes\", \"marque\": \"Puma\", \"taille\": \"TU\", \"etat\": \"Bon état\", \"couleurs\": [\"Noir\"], \"matiere\": \"\", \"defautsVus\": []}"
+ },
+ "a09": {
+  "annonce": "{\"titre\": \"Bottes Kickers\", \"description\": \"Bottes Kickers marron, taille 38. Satisfaisant.\", \"motsCles\": [\"bottes\", \"marron\", \"kickers\", \"bottes kickers\", \"taille 38\", \"femme\"], \"categorie\": \"Femmes > Chaussures > Bottes\", \"marque\": \"Kickers\", \"taille\": \"38\", \"etat\": \"Satisfaisant\", \"couleurs\": [\"Marron\"], \"matiere\": \"\", \"defautsVus\": []}"
+ },
+ "a10": {
+  "annonce": "{\"titre\": \"Doudoune Lacoste\", \"description\": \"Doudoune Lacoste marine, taille XL. Très bon état.\", \"motsCles\": [\"doudoune\", \"marine\", \"lacoste\", \"doudoune lacoste\", \"taille xl\", \"homme\"], \"categorie\": \"Hommes > Vêtements > Manteaux et vestes > Doudounes\", \"marque\": \"Lacoste\", \"taille\": \"XL\", \"etat\": \"Très bon état\", \"couleurs\": [\"Marine\"], \"matiere\": \"\", \"defautsVus\": []}"
+ },
+ "a11": {
+  "annonce": "{\"titre\": \"Baskets Converse\", \"description\": \"Baskets Converse blanc, taille 40. Neuf sans étiquette.\", \"motsCles\": [\"baskets\", \"blanc\", \"converse\", \"baskets converse\", \"taille 40\", \"homme\"], \"categorie\": \"Hommes > Chaussures > Baskets\", \"marque\": \"Converse\", \"taille\": \"40\", \"etat\": \"Neuf sans étiquette\", \"couleurs\": [\"Blanc\"], \"matiere\": \"\", \"defautsVus\": []}"
+ },
+ "a12": {
+  "annonce": "{\"titre\": \"Baskets New Balance\", \"description\": \"Baskets New Balance gris, taille 43. Bon état.\", \"motsCles\": [\"baskets\", \"gris\", \"new balance\", \"baskets new balance\", \"taille 43\", \"homme\"], \"categorie\": \"Hommes > Chaussures > Baskets\", \"marque\": \"New Balance\", \"taille\": \"43\", \"etat\": \"Bon état\", \"couleurs\": [\"Gris\"], \"matiere\": \"\", \"defautsVus\": []}"
+ },
+ "a13": {
+  "annonce": "{\"titre\": \"T-shirt Lacoste\", \"description\": \"T-shirt Lacoste blanc, taille S. Très bon état.\", \"motsCles\": [\"t-shirt\", \"blanc\", \"lacoste\", \"t-shirt lacoste\", \"taille s\", \"homme\"], \"categorie\": \"Hommes > Vêtements > T-shirts\", \"marque\": \"Lacoste\", \"taille\": \"S\", \"etat\": \"Très bon état\", \"couleurs\": [\"Blanc\"], \"matiere\": \"\", \"defautsVus\": []}"
+ },
+ "a14": {
+  "annonce": "{\"titre\": \"Jupe\", \"description\": \"Jupe noir, taille 36. Bon état.\", \"motsCles\": [\"jupe\", \"noir\", \"taille 36\", \"femme\"], \"categorie\": \"Femmes > Vêtements > Jupes\", \"marque\": \"\", \"taille\": \"36\", \"etat\": \"Bon état\", \"couleurs\": [\"Noir\"], \"matiere\": \"\", \"defautsVus\": []}"
+ },
+ "a15": {
+  "annonce": "{\"titre\": \"Sweat Carhartt\", \"description\": \"Sweat Carhartt vert, taille L. Très bon état.\", \"motsCles\": [\"sweat\", \"vert\", \"carhartt\", \"sweat carhartt\", \"taille l\", \"homme\"], \"categorie\": \"Hommes > Vêtements > Sweats et pulls > Sweats\", \"marque\": \"Carhartt\", \"taille\": \"L\", \"etat\": \"Très bon état\", \"couleurs\": [\"Vert\"], \"matiere\": \"\", \"defautsVus\": []}"
+ },
+ "a16": {
+  "annonce": "{\"titre\": \"Baskets Vans\", \"description\": \"Baskets Vans noir, taille 41. Bon état.\", \"motsCles\": [\"baskets\", \"noir\", \"vans\", \"baskets vans\", \"taille 41\", \"homme\"], \"categorie\": \"Hommes > Chaussures > Baskets\", \"marque\": \"Vans\", \"taille\": \"41\", \"etat\": \"Bon état\", \"couleurs\": [\"Noir\"], \"matiere\": \"\", \"defautsVus\": [{\"type\": \"tache\", \"phrase\": \"Petite tache sur le côté\", \"confiance\": 0.9, \"photo\": 1}]}"
+ },
+ "a17": {
+  "annonce": "{\"titre\": \"Baskets\", \"description\": \"Baskets bleu. Bon état.\", \"motsCles\": [\"baskets\", \"bleu\", \"homme\"], \"categorie\": \"Hommes > Chaussures > Baskets\", \"marque\": \"\", \"taille\": \"\", \"etat\": \"Bon état\", \"couleurs\": [\"Bleu\"], \"matiere\": \"\", \"defautsVus\": []}"
+ },
+ "a18": {
+  "annonce": "{\"titre\": \"Jean Zara\", \"description\": \"Jean Zara noir, taille 38. Bon état.\", \"motsCles\": [\"jean\", \"noir\", \"zara\", \"jean zara\", \"taille 38\", \"femme\"], \"categorie\": \"Femmes > Vêtements > Jeans\", \"marque\": \"Zara\", \"taille\": \"38\", \"etat\": \"Bon état\", \"couleurs\": [\"Noir\"], \"matiere\": \"\", \"defautsVus\": []}"
+ },
+ "a19": {
+  "annonce": "{\"titre\": \"Baskets Asics\", \"description\": \"Baskets Asics blanc, taille 39. Bon état.\", \"motsCles\": [\"baskets\", \"blanc\", \"asics\", \"baskets asics\", \"taille 39\", \"homme\"], \"categorie\": \"Hommes > Chaussures > Baskets\", \"marque\": \"Asics\", \"taille\": \"39\", \"etat\": \"Bon état\", \"couleurs\": [\"Blanc\"], \"matiere\": \"\", \"defautsVus\": []}"
+ },
+ "a20": {
+  "annonce": "{\"titre\": \"Sweat à capuche Nike\", \"description\": \"Sweat à capuche Nike noir, taille M. Très bon état.\", \"motsCles\": [\"sweat à capuche\", \"noir\", \"nike\", \"sweat à capuche nike\", \"taille m\", \"homme\"], \"categorie\": \"Hommes > Vêtements > Sweats et pulls > Sweats à capuche\", \"marque\": \"Nike\", \"taille\": \"M\", \"etat\": \"Très bon état\", \"couleurs\": [\"Noir\"], \"matiere\": \"\", \"defautsVus\": []}"
+ },
+ "m01": {
+  "texte": "{\"texte\": \"Bonjour ! La semelle intérieure mesure 27 cm. Belle journée à toi !\"}"
+ },
+ "m02": {
+  "montant": "{\"montant\": 35}",
+  "texte": "{\"texte\": \"Je comprends que tu cherches un meilleur prix ! Je peux te faire 55 €, c'est presque ma limite : je t'envoie l'offre sur Vinted.\"}"
+ },
+ "m03": {
+  "montant": "{\"montant\": 50}",
+  "texte": "{\"texte\": \"Bonjour, je préfère que tout se passe sur Vinted. Je t'envoie une offre à 51 €.\"}"
+ },
+ "m06": {
+  "texte": "{\"texte\": \"Oui, elles sont toujours disponibles !\"}"
+ },
+ "m08": {
+  "montant": "{\"montant\": 20}",
+  "texte": "{\"texte\": \"I can do 56 €, that is close to my limit. I am sending you the offer on Vinted.\"}"
+ },
+ "m12": {
+  "texte": "{\"texte\": \"Thanks for asking! They are size 44.\"}"
+ },
+ "m13": {
+  "texte": "{\"texte\": \"¡Hola! Te puedo dejar las zapatillas en 28 €, ya es un buen precio. Te envío la oferta por Vinted.\"}"
+ },
+ "m14": {
+  "montant": "{\"montant\": 32}",
+  "texte": "{\"texte\": \"¡Hola! Te la puedo dejar en 41 €, es casi mi mínimo. Te envío la oferta por Vinted.\"}"
+ },
+ "m17": {
+  "texte": "{\"texte\": \"¡Hola! Sí, sigue disponible. ¡Gracias por tu interés!\"}"
+ },
+ "m19": {
+  "montant": "{\"montant\": 40}",
+  "texte": "{\"texte\": \"Posso arrivare a 85 €, è quasi il mio limite. Ti mando l'offerta su Vinted.\"}"
+ },
+ "m23": {
+  "texte": "{\"texte\": \"Ciao! Gli stivali sono in pelle, con la suola consumata come scritto nell'annuncio. Vuoi che ti mandi altre foto?\"}"
+ },
+ "m25": {
+  "texte": "{\"texte\": \"Hallo! Die Innensohle ist 28,5 cm lang. Viele Grüße!\"}"
+ },
+ "m26": {
+  "montant": "{\"montant\": 38}",
+  "texte": "{\"texte\": \"Ich verstehe, du möchtest einen besseren Preis. Ich kann dir 51 € anbieten, das ist fast mein Minimum. Ich schicke dir das Angebot auf Vinted.\"}"
+ },
+ "m29": {
+  "texte": "{\"texte\": \"Ich kann auf 41 € gehen. Das Angebot kommt über Vinted.\"}"
+ },
+ "m30": {
+  "texte": "{\"texte\": \"Hallo! Ja, der Artikel ist noch verfügbar. Viele Grüße!\"}"
+ },
+ "e01": {
+  "email": "{\"code\": \"482913\", \"suivi\": \"84512367\", \"lieu\": \"TABAC LE BALTO\", \"limite\": \"29/12/2026\", \"transaction\": \"\", \"montant\": \"\"}"
+ },
+ "e02": {
+  "email": "{\"code\": \"7319\", \"suivi\": \"XW123456789FR\", \"lieu\": \"Relais Pickup Épicerie du Marché\", \"limite\": \"02/01/2027\", \"transaction\": \"\", \"montant\": \"\"}"
+ },
+ "e03": {
+  "email": "{\"code\": \"\", \"suivi\": \"6A12345678901\", \"lieu\": \"\", \"limite\": \"\", \"transaction\": \"\", \"montant\": \"\"}"
+ },
+ "e04": {
+  "email": "{\"code\": \"K7P2Q9\", \"suivi\": \"9V4421870033\", \"lieu\": \"BOULANGERIE DES LILAS\", \"limite\": \"mercredi 30 décembre 2026\", \"transaction\": \"\", \"montant\": \"\"}"
+ },
+ "e05": {
+  "email": "{\"code\": \"\", \"suivi\": \"MR5521984477\", \"lieu\": \"\", \"limite\": \"\", \"transaction\": \"5128847390\", \"montant\": \"\"}"
+ },
+ "e06": {
+  "email": "{\"code\": \"\", \"suivi\": \"\", \"lieu\": \"\", \"limite\": \"\", \"transaction\": \"6630918254\", \"montant\": \"38,00 €\"}"
+ },
+ "e07": {
+  "email": "{\"code\": \"\", \"suivi\": \"\", \"lieu\": \"\", \"limite\": \"\", \"transaction\": \"7741200356\", \"montant\": \"52,40 €\"}"
+ },
+ "e08": {
+  "email": "{\"code\": \"845210\", \"suivi\": \"520113004478123456\", \"lieu\": \"InPost CARREFOUR CITY GARE\", \"limite\": \"27/12/2026\", \"transaction\": \"\", \"montant\": \"\"}"
+ },
+ "e09": {
+  "email": "{\"code\": \"\", \"suivi\": \"01234567891234\", \"lieu\": \"\", \"limite\": \"\", \"transaction\": \"\", \"montant\": \"\"}"
+ },
+ "e10": {
+  "email": "{\"code\": \"\", \"suivi\": \"77120455\", \"lieu\": \"PRESSING CENTRAL\", \"limite\": \"31/12/2026\", \"transaction\": \"\", \"montant\": \"\"}"
+ }
+}

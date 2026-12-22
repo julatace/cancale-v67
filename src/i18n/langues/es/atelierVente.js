@@ -270,6 +270,7 @@ export default {
   "atvp.tropTard": "Ya en curso: demasiado tarde para cancelar.",
   "atvp.g.voir": "Ver",
   "atvp.g.annuler": "Cancelar",
+  "atvp.e.programmee": "Programada · sale a su hora",   // (22 déc., publication-programmee)
   "atvp.e.plusTard": "Listo · espera tu visto bueno",
   "atvp.e.plusTardSous": "El robot te preguntará al encenderse",
   "atvp.e.envoye": "Enviado a la extensión",
@@ -424,6 +425,7 @@ export default {
   "fs.jamaisSous.leboncoin": "En leboncoin.fr, la página «Publicar un anuncio», con la extensión.",
   "fs.jamaisSous.vestiaire": "En vestiairecollective.com, la página «Vender», con la extensión.",
   "fs.jamaisSous.ebay": "eBay las da a tu cuenta conectada: basta un toque.",
+  "fs.coupe": "lista incompleta: vuelve a abrir vinted.fr",
   "fs.illisible": "Categorías de {site} ilegibles",
   "fs.illisibleSous": "El formato cambió: no se inventa nada. Vuelve a abrir {site}.",
   "fs.chargerEbay": "Cargar las categorías de eBay",
@@ -467,4 +469,11 @@ export default {
   "cv.surVinted": "A rellenar en Vinted",
   "cv.champs.pasSu": "Campos de Vinted no leídos. Reinténtalo.",
   "cv.champs.jamais": "Abre «Vender» en vinted.fr y elige esta categoría una vez.",
+  "fs.propose.titre": "Sugerido",
+  "fs.propose.titreN": "Sugerido — elige",
+  "fs.propose.valider": "Aceptar",
+  "fs.propose.choisirAria": "Aceptar: {chemin}",
+  "fs.propose.cherche": "Buscando la categoría…",
+  "fs.propose.parIa": "Sugerido por la IA de Chrome, en tu dispositivo, a partir del título, la descripción y la foto. No se envía nada. Nada se aplica sin tu toque.",
+  "fs.propose.parRegles": "Sugerido a partir de las palabras del título y la descripción, en las categorías del sitio. Nada se aplica sin tu toque.",
 };

@@ -270,6 +270,7 @@ export default {
   "atvp.tropTard": "Läuft schon: zu spät zum Abbrechen.",
   "atvp.g.voir": "Ansehen",
   "atvp.g.annuler": "Abbrechen",
+  "atvp.e.programmee": "Geplant · geht zur Zeit raus",   // (22 déc., publication-programmee)
   "atvp.e.plusTard": "Bereit · wartet auf dein OK",
   "atvp.e.plusTardSous": "Der Roboter fragt dich beim Einschalten",
   "atvp.e.envoye": "An die Erweiterung gesendet",
@@ -424,6 +425,7 @@ export default {
   "fs.jamaisSous.leboncoin": "Auf leboncoin.fr, die Seite „Anzeige aufgeben“, mit der Erweiterung.",
   "fs.jamaisSous.vestiaire": "Auf vestiairecollective.com, die Seite „Verkaufen“, mit der Erweiterung.",
   "fs.jamaisSous.ebay": "eBay gibt sie deinem verbundenen Konto: ein Tippen genügt.",
+  "fs.coupe": "Liste unvollständig: vinted.fr erneut öffnen",
   "fs.illisible": "{site}-Kategorien nicht lesbar",
   "fs.illisibleSous": "Das Format hat sich geändert: nichts wird erfunden. Öffne {site} erneut.",
   "fs.chargerEbay": "eBay-Kategorien laden",
@@ -467,4 +469,11 @@ export default {
   "cv.surVinted": "Auf Vinted ausfüllen",
   "cv.champs.pasSu": "Vinted-Felder nicht gelesen. Versuch es erneut.",
   "cv.champs.jamais": "Öffne „Verkaufen“ auf vinted.fr und wähle diese Kategorie einmal.",
+  "fs.propose.titre": "Vorgeschlagen",
+  "fs.propose.titreN": "Vorgeschlagen — wähle",
+  "fs.propose.valider": "Übernehmen",
+  "fs.propose.choisirAria": "Übernehmen: {chemin}",
+  "fs.propose.cherche": "Ich suche die Kategorie…",
+  "fs.propose.parIa": "Vorgeschlagen von der KI von Chrome, auf deinem Gerät, aus Titel, Beschreibung und Foto. Nichts wird gesendet. Nichts wird ohne dein Tippen gesetzt.",
+  "fs.propose.parRegles": "Vorgeschlagen aus den Wörtern von Titel und Beschreibung, in den Kategorien der Seite. Nichts wird ohne dein Tippen gesetzt.",
 };

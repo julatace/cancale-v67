@@ -19,6 +19,7 @@ import { plancherBaisse, baisseDue, centimesPoses, regleDuCompte, REGLE_CLE } fr
 import { bleamDe, reglageAutoNormalise } from '../reglagesAutoLigne.js';
 import { rpReglageDe } from '../retirerPartout.js';
 import { rjLu } from '../robotJournal.js';
+import { rlReglage, rlEtatOffre, rlEligible, RL_DELAIS } from '../relancesAcheteurs.js';
 
 // Les groupes, dans l'ordre de l'écran (listes groupées comme Réglages d'iOS) : les QUATRE groupes du panneau de l'extension
 // (`GROUPES_AUTOMATISMES`, src/automatisationsEtat.js — mêmes noms, même ordre ; `prix` = son groupe « baisse »), plus « Vendu
@@ -39,6 +40,13 @@ export const AUTOMATISMES = Object.freeze([
   { cle: 'refus', groupe: 'offres', sorte: 'suit', suit: 'offres', journal: [] },
   { cle: 'paliers', groupe: 'offres', sorte: 'simple', reglage: 'vinted_offres_paliers', journal: [] },
   { cle: 'relanceOffres', groupe: 'offres', sorte: 'compte', reglage: 'vinted_bleam', section: 'relanceOffres', journal: ['relance'] },
+  // (21 déc., Julien : « une vente où on a accepté l'offre… au moins 12 heures » ; « une règle que la personne peut mettre dans
+  // VRM ») L'OFFRE ACCEPTÉE PAS PAYÉE : la règle « offre » des relances (`vinted_bleam.comptes[uid].relances`, motif `offre`,
+  // src/relancesAcheteurs.js) — sorte 'motif' : allumée = SA case ET son automatique, par compte.
+  { cle: 'offreAcceptee', groupe: 'offres', sorte: 'motif', reglage: 'vinted_bleam', section: 'relances', motif: 'offre', journal: [] },
+  // (22 déc., ia-reponses-22dec) RÉPONDRE AUX ACHETEURS : l'IA de Chrome écrit, la règle décide (src/reponseAcheteur.js) ; éteint,
+  // puis en ESSAI (rien ne part) jusqu'à SON « Passer en réel » ; journal sorte 'reponse'.
+  { cle: 'repondreAcheteurs', groupe: 'offres', sorte: 'compte', reglage: 'vinted_bleam', section: 'repondreAcheteurs', journal: ['reponse'] },
   { cle: 'baisse', groupe: 'prix', sorte: 'compte', reglage: REGLE_CLE, journal: ['baisse', 'prix'] },
   { cle: 'masquer', groupe: 'ailleurs', sorte: 'fixe', journal: ['masquer'] },
   { cle: 'retirerLbc', groupe: 'ailleurs', sorte: 'site', reglage: 'vrm_retirer_partout_reglage', site: 'leboncoin', journal: ['retrait'] },
@@ -55,10 +63,18 @@ export const automatisme = (cle) => AUTOMATISMES.find((a) => a.cle === cle) || n
 // (17 déc., fusion avec #2066) LA TRACE : chaque automatisme d'ici et SA clé dans la liste fermée (src/automatisations/cles.js),
 // celle que portent les gestes du journal tracé par le serveur (`cleAuto`). `null` : aucune clé de la liste ne le désigne seul
 // (« Refuser » vit dans la clé des offres ; Vestiaire, eBay ont leur propre écran) — jamais une clé voisine prêtée.
-export const TRACE = Object.freeze({ offres: 'offres_accepter', refus: null, paliers: 'offres_paliers', relanceOffres: 'offres_relance', baisse: 'prix_baisse',
+export const TRACE = Object.freeze({ offres: 'offres_accepter', refus: null, paliers: 'offres_paliers', relanceOffres: 'offres_relance', offreAcceptee: null, repondreAcheteurs: null, baisse: 'prix_baisse',
   masquer: 'masquer_ailleurs', retirerLbc: 'retirer_partout', retirerVc: null, ebay: null, favorisAuto: 'favoris_messages', lotFavoris: 'favoris_lot',
   bordereau: 'av_bordereau', msgVente: 'av_msg_vente', msgEvaluation: 'av_msg_evaluation', eval5: 'av_eval5' });
 
+// Allumé sur CE compte ? (la valeur lue du réglage) — 'motif' : SA case et son automatique ; sinon `actif` de la section.
+export function actifDuCompte(a, v, u) {
+  if (!a) return false;
+  if (a.reglage === REGLE_CLE) return regleDuCompte(v, u).actif === true;
+  const sec = bleamDe(v, u)[a.section];
+  if (a.sorte === 'motif') return !!(sec && sec.regles && sec.regles[a.motif] === true && sec.auto && sec.auto[a.motif] === true);
+  return !!(sec && sec.actif === true);
+}
 const lireSur = (load, k, d) => { try { const v = load(k, d); return v === undefined ? d : v; } catch (_) { return undefined; } };
 const uidsVinted = (comptes) => [...new Set((Array.isArray(comptes) ? comptes : []).map((c) => String(c && (c.vinted_user_id != null ? c.vinted_user_id : c.uid) || '')).filter((u) => /^\d{1,20}$/.test(u)))];
 
@@ -88,11 +104,11 @@ export function etatAutomatisme(a, { load, comptes = [], serveur = null } = {}) 
     if (v === undefined) return { actif: null, on: 0, sur: 0 };
     return { actif: rpReglageDe(v)[a.site] === true, on: 0, sur: 0 };
   }
-  // 'compte' : un réglage par compte Vinted.
+  // 'compte' : un réglage par compte Vinted ('motif' : une règle des relances, par compte).
   const uids = uidsVinted(comptes);
   const v = lireSur(load, a.reglage, null);
   if (v === undefined) return { actif: null, on: 0, sur: uids.length };
-  const on = uids.filter((u) => (a.reglage === REGLE_CLE ? regleDuCompte(v, u).actif : bleamDe(v, u)[a.section].actif) === true).length;
+  const on = uids.filter((u) => actifDuCompte(a, v, u)).length;
   if (!uids.length) return { actif: null, on: 0, sur: 0, sansCompte: true };
   return { actif: on > 0, on, sur: uids.length };
 }
@@ -209,6 +225,11 @@ export function demandeBascule(a, actif, { uids = [], actuelle = null, regle = n
     if (a.reglage === REGLE_CLE) return { cle: a.reglage, demandes: us.map((u) => { const r = regleDuCompte(actuelle, u); const g = regle || {}; return { uid: u, actif: on, pct: g.pct || r.pct, jours: g.jours || r.jours }; }) };
     return { cle: a.reglage, demandes: us.map((u) => ({ uid: u, section: a.section, valeur: { ...bleamDe(actuelle, u)[a.section], actif: on } })) };
   }
+  if (a.sorte === 'motif') {
+    const us = uidsVinted(uids.map((u) => ({ uid: u })));
+    return { cle: a.reglage, demandes: us.map((u) => { const sec = bleamDe(actuelle, u)[a.section];
+      return { uid: u, section: a.section, valeur: { ...sec, regles: { ...sec.regles, ...(on ? { [a.motif]: true } : {}) }, auto: { ...sec.auto, [a.motif]: on } } }; }) };
+  }
   return null;
 }
 
@@ -247,4 +268,106 @@ export function journalAutomatismes(presences, maintenant = Date.now(), max = 20
   }
   if (!lu) return null;
   return out.sort((x, y) => y.at - x.at).slice(0, max);
+}
+
+// ══ (21 déc.) LES RÉGLAGES D'UNE RÈGLE, ÉDITÉS DANS L'APP ═══════════════════════════════════════════════════════════════
+// Julien (21 déc.) : « ça doit être beaucoup plus personnalisable sur VRM ». Chaque automatisme qui a des réglages (délai, SES
+// messages, conditions) les montre dans sa feuille, PAR COMPTE ; une écriture = UNE section d'UN compte, par la même règle que le
+// panneau (`reglageAutoNormalise` : mêmes bornes ; allumer exige toujours SA confirmation, jamais ici).
+//   delai     { champ, unite: 'h'|'j', choix }       — le délai (un champ de la section, ou `delais.<motif>`)
+//   messages  { champ | motif, vars, max }            — SES versions (liste, ou par langue pour les relances)
+//   taux      { champ, choix }                        — la remise de la contre-offre
+//   note / precieux                                    — SES conditions (l'offre acceptée)
+//   contre    { section, champ }                      — la contre-offre en plus (une autre section du même compte)
+export const EDITION = Object.freeze({
+  // (21 déc., Julien : « générer le bordereau automatiquement dès qu'il y a une vente ») le bordereau tout seul : son interrupteur par
+  // compte (la feuille), le dépôt Colissimo (point relais ou boîte), les ventes qui attendent encore leur bordereau.
+  bordereau: { colissimo: { champ: 'colissimo', choix: ['relais', 'boite'] } },
+  offreAcceptee: { delai: { motif: 'offre', unite: 'h', choix: [12, 24, 48, 72, 168] }, messages: { motif: 'offre', vars: ['pseudo', 'prix', 'article'], max: 5 },
+    note: { champ: 'offreNoteMin', choix: [0, 30, 40, 45] }, precieux: { champ: 'offrePrecieux' }, contre: { section: 'relanceOffres', champ: 'acceptee' } },
+  relanceOffres: { delai: { champ: 'jours', unite: 'j', choix: [1, 2, 3, 7, 14] }, messages: { champ: 'messages', vars: ['pseudo', 'prix', 'article'], max: 5 },
+    taux: { champ: 'taux', choix: [0, 5, 10, 15, 20] } },
+  msgVente: { messages: { champ: 'textes', vars: [], max: 5 } },
+  msgEvaluation: { delai: { champ: 'heures', unite: 'h', choix: [12, 24, 48, 72] }, messages: { champ: 'textes', vars: [], max: 5 } },
+  eval5: { messages: { champ: 'textes', vars: [], max: 5 } },
+});
+// Le délai lu d'une section (en SON unité), et ses bornes (pour la règle « offre » : RL_DELAIS, 12 h à 7 jours).
+export function delaiDe(ed, sec) {
+  if (!ed || !ed.delai || !sec) return null;
+  const v = ed.delai.motif ? sec.delais && sec.delais[ed.delai.motif] : sec[ed.delai.champ];
+  return Number.isInteger(v) ? v : null;
+}
+export const DELAI_OFFRE = RL_DELAIS.offre;
+// La section changée par UN réglage (le reste ne bouge pas) — rendue à `reglageAutoNormalise`.
+export function sectionAvec(ed, sec, quoi, valeur) {
+  const s = { ...(sec || {}) };
+  if (quoi === 'delai') { if (ed.delai.motif) s.delais = { ...(s.delais || {}), [ed.delai.motif]: valeur }; else s[ed.delai.champ] = valeur; }
+  else if (quoi === 'messages') {
+    if (ed.messages.motif) { const { langue, versions } = valeur; const m = { ...(s.modeles || {}) }; const mm = { ...(m[ed.messages.motif] || {}) };
+      if (versions.length) mm[langue] = versions; else delete mm[langue]; m[ed.messages.motif] = mm; s.modeles = m; }
+    else s[ed.messages.champ] = valeur;
+  } else if (quoi === 'taux') s[ed.taux.champ] = valeur;
+  else if (quoi === 'note') s[ed.note.champ] = valeur;
+  else if (quoi === 'precieux') s[ed.precieux.champ] = valeur;
+  else if (quoi === 'colissimo') s[ed.colissimo.champ] = valeur;
+  return s;
+}
+// L'écriture d'UNE section d'UN compte : '' (fait) ou le code du refus. Une lecture ratée n'écrit RIEN.
+export function ecrireSection({ uid, section, valeur, load, save, maintenant = Date.now() }) {
+  let actuelle; try { actuelle = load('vinted_bleam', null); } catch (_) { return 'lecture'; }
+  if (actuelle === undefined || typeof save !== 'function') return 'lecture';
+  const r = reglageAutoNormalise('vinted_bleam', { uid, section, valeur }, actuelle, false, maintenant);
+  if (!r.ok) return r.code || 'refus';
+  save('vinted_bleam', r.valeur);
+  return '';
+}
+// Le message d'exemple (aperçu en direct) : SES variables remplies par une ligne réelle quand il y en a une, sinon des exemples
+// NOMMÉS comme tels par l'écran ; une variable inconnue reste visible (jamais avalée).
+export function apercuMessage(texte, vars) {
+  const V = vars && typeof vars === 'object' ? vars : {};
+  return String(texte == null ? '' : texte).replace(/\{(pseudo|prix|article)\}/g, (x, k) => (V[k] != null && String(V[k]).trim() ? String(V[k]).trim() : x));
+}
+// « CE QUI PARTIRA » — l'offre acceptée (ou SON offre) pas payée, lue dans ce que l'extension a rangé (`lu` : { rows : les
+// conversations à transaction 1, projetées comme l'extension ; envois : son registre `vrm_relances_{uid}` ; items : le dressing
+// en ligne, `null` = pas lu }). La MÊME règle que l'extension (rlEtatOffre + rlEligible) ; l'heure d'acceptation inconnue ⇒ la
+// lecture du fil (« au plus tôt », jamais plus tôt que l'extension). `null` = pas su (rien n'est inventé).
+// Rend { lignes: [{ conv, item, pseudo, titre, prix, sorte, quand, etat: 'pret'|'attente'|'ecarte', raison }], parties, pasSu }.
+export function apercuOffreAcceptee({ lu, uid, reglage, maintenant = Date.now() }) {
+  if (!lu || !Array.isArray(lu.rows)) return null;
+  const R = rlReglage(reglage), u = String(uid || '');
+  const enLigne = Array.isArray(lu.items) ? new Set(lu.items.map((i) => String(i && i.id))) : null;
+  const env = lu.envois && typeof lu.envois === 'object' ? lu.envois : {};
+  const vus = new Set(), lignes = []; let parties = 0, pasSu = 0;
+  const rows = lu.rows.slice().sort((a, b) => (Date.parse(b.cap || '') || 0) - (Date.parse(a.cap || '') || 0));
+  for (const r of rows) {
+    const cid = String(r && r.cid || ''), tx = String(r && r.tx || ''), it = String(r && r.it || '');
+    if (!/^[1-9]\d{0,19}$/.test(cid) || !/^\d{1,20}$/.test(tx) || vus.has(cid)) continue; vus.add(cid);
+    const msgs = Array.isArray(r.msgs) ? r.msgs : null;
+    const article = enLigne ? (enLigne.has(it) ? 'en_vente' : 'hors_ligne') : 'pas_su';
+    const eo = rlEtatOffre({ msgs, opp: r.opp, moi: u, txStatus: r.txs == null ? null : Number(r.txs), cap: r.cap, vendue: false, article, vuAcc: Date.parse(r.cap || '') || null });
+    if (!eo.sorte) continue;                                        // ni SON offre ni une offre acceptée : rien à relancer
+    if (eo.raison === 'article-pas_su' || eo.raison === 'acceptation-pas-sure') { pasSu++; continue; }
+    if (eo.motif !== 'offre') continue;
+    const rep = Number(r.rep), rc = Number(r.rc);
+    eo.note = r.rep != null && r.rep !== '' && Number.isFinite(rep) && rep >= 0 && rep <= 1 && Number.isFinite(rc) && rc > 0 ? Math.round(rep * 50) / 10 : null;
+    const envois = Array.isArray(env[tx] && env[tx].offre) ? env[tx].offre : [];
+    const el = rlEligible({ etat: eo, reglage: R, envois, maintenant });
+    if (el.raison === 'deja') { parties++; continue; }
+    const quand = eo.depuis + R.delais.offre * 3600000;
+    const avant = R.allumeLe.offre > 0 && !(eo.depuis >= R.allumeLe.offre);
+    const etat = el.ok ? (avant ? 'ecarte' : 'pret') : el.raison === 'trop-tot' || el.raison === 'relire' ? 'attente' : 'ecarte';
+    lignes.push({ conv: cid, item: it, pseudo: String(r.login || '').slice(0, 40), titre: String(r.ti || '').slice(0, 80), prix: eo.prix, sorte: eo.sorte, quand, etat, raison: el.ok ? (avant ? 'avant' : '') : el.raison });
+  }
+  const rang = { pret: 0, attente: 1, ecarte: 2 };
+  lignes.sort((a, b) => (rang[a.etat] - rang[b.etat]) || (a.quand - b.quand));
+  return { lignes, parties, pasSu };
+}
+// LES VENTES QUI ATTENDENT LEUR BORDEREAU (le bordereau tout seul) : la publication de Ventes (`vrm_colis_aposter`, son propriétaire),
+// les ventes Vinted de CE compte à expédier sans bordereau reçu (`bord === false`). Publication absente, de plus de 12 h, ou d'avant
+// ces champs (`bord`/`uid` absents) ⇒ `null` (« pas su », jamais une liste vide inventée).
+export function ventesSansBordereau(load, uid, maintenant = Date.now()) {
+  let p; try { p = load('vrm_colis_aposter', null); } catch (_) { return null; }
+  if (!p || typeof p !== 'object' || !Array.isArray(p.liste) || !(Number(p.at) > 0) || maintenant - Number(p.at) > 12 * 3600000) return null;
+  if (p.liste.some((x) => !x || typeof x.bord !== 'boolean' || typeof x.uid !== 'string')) return null;
+  return p.liste.filter((x) => x.uid === String(uid) && x.bord === false);
 }

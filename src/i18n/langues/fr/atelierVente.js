@@ -270,6 +270,7 @@ export default {
   "atvp.tropTard": "Déjà en cours : trop tard pour annuler.",
   "atvp.g.voir": "Voir",
   "atvp.g.annuler": "Annuler",
+  "atvp.e.programmee": "Programmée · part à son heure",   // (22 déc., publication-programmee)
   "atvp.e.plusTard": "Prêt · attend ton accord",
   "atvp.e.plusTardSous": "Le robot te demandera à l’allumage",
   "atvp.e.envoye": "Envoyé à l’extension",
@@ -424,6 +425,7 @@ export default {
   "fs.jamaisSous.leboncoin": "Sur leboncoin.fr, la page « Déposer une annonce », avec l’extension.",
   "fs.jamaisSous.vestiaire": "Sur vestiairecollective.com, la page « Vendre », avec l’extension.",
   "fs.jamaisSous.ebay": "eBay les donne à ton compte connecté : un toucher suffit.",
+  "fs.coupe": "liste incomplète : rouvre vinted.fr",
   "fs.illisible": "Catégories de {site} pas lisibles",
   "fs.illisibleSous": "La forme a changé : rien n’est inventé. Rouvre {site}.",
   "fs.chargerEbay": "Charger les catégories d’eBay",
@@ -467,4 +469,11 @@ export default {
   "cv.surVinted": "À remplir sur Vinted",
   "cv.champs.pasSu": "Champs de Vinted pas lus. Réessaie.",
   "cv.champs.jamais": "Ouvre « Vendre » sur vinted.fr et choisis cette catégorie une fois.",
+  "fs.propose.titre": "Proposé",
+  "fs.propose.titreN": "Proposé — choisis",
+  "fs.propose.valider": "Valider",
+  "fs.propose.choisirAria": "Valider : {chemin}",
+  "fs.propose.cherche": "Je cherche la catégorie…",
+  "fs.propose.parIa": "Proposé par l’IA de Chrome, sur ton appareil, d’après le titre, la description et la photo. Rien ne part ailleurs. Rien n’est posé sans ton toucher.",
+  "fs.propose.parRegles": "Proposé d’après les mots du titre et de la description, dans les catégories du site. Rien n’est posé sans ton toucher.",
 };

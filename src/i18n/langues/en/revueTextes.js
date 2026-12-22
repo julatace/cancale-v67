@@ -174,6 +174,7 @@ export default {
   "rt.sync.r.internet": "no internet connection",
   "rt.sync.r.stockage": "this device’s storage refused the change",
   "rt.sync.r.lus": "your settings couldn’t be loaded, retrying on its own",
+  "rt.sync.r.acces": "the database refused to save (account access not confirmed): your changes stay on this device, retrying on its own",
   "rt.corb.mis": "Moved to the bin",
   "rt.corb.conflit": "No. {n} is held by another pair: nothing is restored.",
   "rt.corb.conflit.art": "No. {n} is held by another item: nothing is restored.",

@@ -3,7 +3,7 @@
 //
 //  Julien a validé dans l'app le dessin v4 « sobre, minimaliste » (src/natif/v4.jsx, v4.css, jetons --n-v3-* de v3.css) :
 //  page #0B0B0D, cartes #17171A SANS bordure, surface 2 #202024, filet #26262B, encre #F5F5F7, gris #8E8E95 ; UN plein
-//  blanc (texte noir) à rayon plein ; listes rayon 22 ; plaque N° sur la surface 2 ; le clair = la même chose inversée.
+//  blanc (texte noir) à rayon 12 (21 déc. : plus de capsule ; filtre choisi = tuile + diode) ; listes rayon 22 ; plaque N° sur la surface 2 ; le clair = la même chose inversée.
 //  L'extension prend le même dessin (seulement le dessin : aucun texte, aucune fonction, aucune garde). On juge :
 //   V1. les jetons de l'extension (vrm-ui.js EXÉCUTÉ : APP_SOMBRE, APP_CLAIR) sont ceux de la v4 ;
 //   V2. la feuille posée EN DERNIER dans chaque racine (CSS_COULEURS_APP) porte les formes v4 : plein blanc à rayon plein
@@ -27,8 +27,9 @@ if (args.includes('--prouve')) {
   const FICHIERS = ['vrm-ui.js', 'vrm-action.js', 'popup.html', 'tiers.html', 'tiers-parcours.js', 'vrm-depot-aussi.js', 'vrm-appris.js', 'ebay-etiquette.js', 'content.js', 'vrm-dressing.js', 'vc-depot.js'];
   const MUT = [
     ['la page redevient ardoise', 'vrm-ui.js', (t) => t.replace("'n-fond': '#0B0B0D'", "'n-fond': '#22262B'")],
-    ['le plein redevient noir en sombre', 'vrm-ui.js', (t) => t.replace("'n-plein': '#F5F5F7'", "'n-plein': '#16181D'")],
-    ['le plein perd son rayon plein', 'vrm-ui.js', (t) => t.replace("box-shadow: none !important;\n    border-radius: 999px !important;", "box-shadow: none !important;\n    border-radius: 12px !important;")],
+    ['le plein redevient noir en sombre', 'vrm-ui.js', (t) => t.replace("'n-accent': '#FFFFFF', 'n-plein': '#FFFFFF'", "'n-accent': '#FFFFFF', 'n-plein': '#16181D'")],
+    ['le plein redevient une capsule', 'vrm-ui.js', (t) => t.replace("box-shadow: none !important;\n    border-radius: 12px !important;", "box-shadow: none !important;\n    border-radius: 999px !important;")],
+    ['le filtre choisi redevient un aplat blanc', 'vrm-ui.js', (t) => t.replace("background-color: color-mix(in srgb, var(--n-encre) 12%, transparent) !important; color: var(--n-encre) !important;\n    background-image: radial-gradient", "background-color: var(--n-plein) !important; color: var(--n-sur-plein) !important;\n    background-image: radial-gradient")],
     ['le plein retombe à 44', 'vrm-ui.js', (t) => t.replace('.vu-plein { min-height: 54px;', '.vu-plein { min-height: 44px;')],
     ['les listes reprennent une bordure', 'vrm-ui.js', (t) => t.replace('.vu-aa-l {\n    border: 0 !important; border-radius: 22px !important;', '.vu-aa-l {\n    border: 1px solid var(--n-trait) !important; border-radius: 12px !important;')],
     ['l’ardoise remise dans l’écran plein', 'vrm-action.js', (t) => t.replace('var(--n-fond, #0B0B0D)', 'var(--n-fond, #22262B)')],
@@ -79,11 +80,11 @@ for (const [nom, ex] of [['sombre', U && U.APP_SOMBRE], ['clair', U && U.APP_CLA
 console.log('\nV2. Les formes v4 dans la feuille posée en dernier (CSS_COULEURS_APP)');
 const C = sans((U && U.CSS_COULEURS_APP) || '');
 const regle = (selRe, declRe) => { for (const m of C.matchAll(/([^{}]+)\{([^{}]*)\}/g)) if (selRe.test(m[1]) && declRe.every((d) => d.test(m[2]))) return true; return false; };
-dit(regle(/\.vu-btn\.vu-plein/, [/background:\s*var\(--n-plein\)\s*!important/, /background-image:\s*none/, /box-shadow:\s*none/, /border-radius:\s*999px/]), 'le plein : var(--n-plein), plat (sans dégradé ni ombre), rayon plein');
+dit(regle(/\.vu-btn\.vu-plein/, [/background:\s*var\(--n-plein\)\s*!important/, /background-image:\s*none/, /box-shadow:\s*none/, /border-radius:\s*12px/]), 'le plein : var(--n-plein), plat (sans dégradé ni ombre), rayon 12 (21 déc. : plus de capsule)');
 dit(regle(/^\s*\.vu-plein\s*$/, [/min-height:\s*54px/]), 'le plein : 54 de haut');
 dit(regle(/\.vu-aa-l/, [/border:\s*0\s*!important/, /border-radius:\s*22px/, /box-shadow:\s*none/]), 'les listes : rayon 22, sans bordure ni ombre');
 dit(regle(/\.plaque/, [/background:\s*var\(--n-carte-2\)/, /background-image:\s*none/, /box-shadow:\s*none/]), 'la plaque N° : plate, sur la surface 2');
-dit(regle(/aria-selected="true"\]/, [/background-color:\s*var\(--n-plein\)/, /color:\s*var\(--n-sur-plein\)/]), 'la pilule choisie : blanche, texte noir');
+dit(regle(/aria-selected="true"\]/, [/background-color:\s*color-mix\(in srgb, var\(--n-encre\) 12%, transparent\)/, /background-image:\s*radial-gradient\(/, /color:\s*var\(--n-encre\)/]), 'le filtre choisi : la tuile éclaircie + une diode (21 déc. : jamais un aplat blanc)');
 dit(regle(/\.vu-coque/, [/border:\s*0/, /border-radius:\s*22px/]), 'le panneau flottant : rayon 22, sans bordure');
 
 // ── V3. Les anciennes couleurs ──────────────────────────────────────────────────

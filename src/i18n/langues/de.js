@@ -1,7 +1,10 @@
 // DEUTSCH — Übersetzung von fr.js (der Quelle). Gleiche Schlüssel, gleiche {Variablen}.
 import ecran_vueEnsemble from './de/vueEnsemble.js';   // (20 déc.) Vue d'ensemble du propriétaire en tête de Pilotage (src/admin/VueEnsem
+import ecran_admin_emails_ia from './de/adminEmailsIa.js';   // (22 déc., lot emails-ia) « E-mails à mieux lire »
+import ecran_admin_vinted from './de/adminVinted.js';   // (22 déc.) « Vinted a changé ? » en tête de l'Administration
 import ecran_premiersPasSites from './de/premiersPasSites.js';   // Les premiers pas animés : la bienvenue du robot (4 sites), la visite des onglets
 import ecran_demos from './de/demos.js';   // Les démos « Voir comment ça marche » : le lecteur, ses écrans d'exemple, l'offre
+import ecran_captes_nouveaux from './de/captesNouveaux.js';   // (21 déc.) « Nouveau » : ce qui est capté et pas encore vu
 import ecran_favoris_centre from './de/favorisCentre.js';   // (17 déc., favoris-app-17dec) les favoris : tout voir, mieux choisir
 import ecran_fin17 from './de/fin17.js';   // (17 déc., traductions-17dec) derniers restes : Pourquoi, photo de profil, colis, annonces d’exemple
 import ecran_pages17 from './de/pages17.js';   // (17 déc., traductions-17dec) SMS de colis, N°, import, tes données, agenda, rappels
@@ -40,6 +43,7 @@ import ecran_robot_favoris_15dec from './de/robotFavoris15dec.js';   // (15 déc
 import ecran_robot_journal from './de/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
 import ecran_automatismes_clairs from './de/automatismesClairs.js';   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
 import ecran_robot_ia from './de/robotIA.js';   // (22 déc., robot-ia) le robot, visage de l'IA
+import reponses_ia from './de/reponsesIA.js';   // (22 déc.) répondre aux acheteurs   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
 import ecran_fete_vente from './de/feteVente.js';   // (21 déc., fête du robot)
 import ecran_sans_bordures from './de/sansBordures.js';   // (17 déc., sans-bordures-feuilles) le bloc des numéros périmés
 import ecran_une_verite from './de/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
@@ -109,6 +113,9 @@ import ecran_ebayAccompagnement from './de/ebayAccompagnement.js';   // (9 déc.
 import ecran_ebayFicheTexte from './de/ebayFicheTexte.js';   // (9 déc., lot ebay-fiche-texte)
 import ecran_notifSites from './de/notifSites.js';   // (17 déc.) « Notifications au choix »
 import ecran_notifChoix from './de/notifChoix.js';   // (20 déc.) « Tes notifications »
+import ecran_publierGuide from './de/publierGuide.js';   // (21 déc., lot publier-refonte)
+import ecran_serie from './de/serie.js';
+import ecran_annonce_vinted from './de/annonceVinted.js';   // (22 déc., lot annonce-complete)   // (21 déc., lot publier-serie)
 import ecran_atelierVente from './de/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
 import ecran_photoPreuve from './de/photoPreuve.js';   // (9 déc., lot photo-preuve)
 import ecran_parcoursAttente from './de/parcoursAttente.js';   // (3 déc., lot photos-parcours)
@@ -130,6 +137,7 @@ import ecran_etat_comptes from './de/etatComptes.js';   // (5 déc., sante-compt
 import ecran_premiersPas from './de/premiersPas.js';   // (15 déc.) « Premiers pas » : le premier jour guidé
 import ecran_brancher from './de/brancher.js';   // (1er déc.) « Brancher VRM » : un parcours, un état   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './de/agir.js';
+import ecran_messages_favoris from './de/messagesFavoris.js';   // (21 déc.) Messages et favoris dans Messages
 import ecran_favoris_pilote from './de/favorisPilote.js';   // (5 déc., ext. 5.560) les favoris pilotés depuis VRM
 import ecran_contre_offre from './de/contreOffre.js';   // (30 nov., ext. 5.472) contre-offres par la page, trois sites
 import ecran_offres_partout from './de/offresPartout.js';   // (1er déc., ext. 5.474) « Faire une offre » à l’acheteur, contre-offre eBay gardée
@@ -159,10 +167,12 @@ import ecran_envoi_doute from './de/envoiDoute.js';   // (8 déc.) ventes « à 
 import ecran_achats_suivi from './de/achatsSuivi.js';   // (29 nov.) Achats : transporteur, suivi, point et code de chaque achat
 import ecran_achats_suivi_complet from './de/achatsSuiviComplet.js';   // (1er déc.) transporteur de chaque achat, argent à revenir, points relais
 import ecran_achats_colis from './de/achatsColis.js';
+import ecran_retraits21 from './de/retraits21.js';
 import ecran_import_achats_csv from './de/importAchatsCsv.js';   // (3 déc.) importer les achats d'un autre outil (CSV)
 import ecran_achats_kops from './de/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
 import ecran_arrive_a from './de/arriveA.js';   // (19 déc.) la case « Arrive à » d'un achat
 import ecran_kops_messages from './de/kopsMessages.js';   // (18 déc.) Messages : Kops par compte
+import ecran_kops_retours from './de/kopsRetours.js';   // (21 déc.) Kops : litiges, retours, bordereaux de retour
 import ecran_kops_capte from './de/kops.js';   // (7 déc.) Kops : comptes et achats lus
 import ecran_venteArrivee from './de/venteArrivee.js';   // (9 déc.) la vente qui arrive
 import ecran_vestiaireTout from './de/vestiaireTout.js';   // (11 déc.) le compte Vestiaire en entier
@@ -291,6 +301,7 @@ import ecran_tvb_sondes from './de/toutVaBienSondes.js';   // (27 nov., lot tout
 import ecran_prio_recherche from './de/prioRecherche.js';   // (21 nov., lot prio-recherche)
 import ecran_roles_comptes from './de/rolesComptes.js';   // (20 nov., lot bleam-suite)   // (20 nov., lot arrivee-scan)
 import ecran_stock_etiquetage from './de/stockEtiquetage.js';   // (19 nov., lot stock-etiquetage)   // (17 nov.) le Stock « Ranger » en séance (nouveau design)
+import ecran_premier_lancement from './de/premierLancement.js';   // (21 déc.) premier lancement en 4 étapes, places des comptes
 import ecran_demarrage from './de/demarrage.js';   // (20 nov.) « Bien démarrer » et « Tout va bien ? » en rangées
 import ecran_ux_reglages from './de/uxReglages.js';   // (21 nov.) Paramètres, e-mails, écrans vides, « Nouveau », « Bien démarrer » sur Aujourd'hui
 import ecran_natif from './de/natif.js';
@@ -1583,7 +1594,7 @@ export default {
   "suivi.arreter.non": "Weiter",
   "suivi.arreter.oui": "Stoppen",
   "suivi.fermer": "Schließen",
-  "suivi.garde": "Die Details bleiben in Einstellungen → Daten → „Protokoll: was VRM getan hat“.",
+  "suivi.garde": "Die Details bleiben in Einstellungen → Datensicherheit → „Protokoll: was VRM getan hat“.",
   "suivi.passes.titre": "Auf diesem Gerät verfolgte Aufgaben",
   "suivi.reprise.sansEcran": "Öffne den Bildschirm der Aufgabe erneut, um fortzusetzen.",
   // (11 nov., lot sante-comptes) la santé de chaque compte Vinted (src/SanteComptes.jsx)
@@ -1975,7 +1986,7 @@ export default {
   "ebay.err.incertain": "Ich weiß nicht, ob das Angebot raus ist.",
   "ebay.err.incertain.geste": "Lies deine eBay-Angebote neu, bevor du es erneut versuchst.",
   "ebay.err.jeton": "Der Zugriff dieses eBay-Kontos ist abgelaufen.",
-  "ebay.err.jeton.geste": "Einstellungen → Plattformen → eBay-Konten, dann „Neu verbinden“.",
+  "ebay.err.jeton.geste": "Einstellungen → Verbindungen → eBay-Konten, dann „Neu verbinden“.",
   "ebay.err.droit": "Dieses Konto gab VRM diese Berechtigung nicht.",
   "ebay.err.droit.geste": "Neu verbinden: eBay fragt erneut nach Zugriff.",
   "ebay.err.deja": "Dieser Artikel ist schon bei eBay oder geplant.",
@@ -2759,6 +2770,9 @@ export default {
   ...ecran_enAttente,
   ...ecran_ebayFicheTexte,
   ...ecran_atelierVente,
+  ...ecran_publierGuide,
+  ...ecran_serie,
+  ...ecran_annonce_vinted,
   ...ecran_notifSites,
   ...ecran_notifChoix,
   ...ecran_ebayRetourVideo,
@@ -2843,6 +2857,7 @@ export default {
   ...tout_supprimer,
   ...ecran_agir,
   ...ecran_favoris_pilote,
+  ...ecran_messages_favoris,
   ...ecran_messagesPro,
   ...ecran_apresFinale,
   ...ecran_styleClarte,
@@ -2874,6 +2889,7 @@ export default {
   ...ecran_prio_recherche,
   ...ecran_roles_comptes,
   ...ecran_demarrage,
+  ...ecran_premier_lancement,
   ...ecran_ux_reglages,
   ...ecran_natif,
   ...ecran_menu_onglets,
@@ -2907,6 +2923,7 @@ export default {
   ...ecran_achats_suivi,
   ...ecran_achats_suivi_complet,
   ...ecran_achats_colis,
+  ...ecran_retraits21,
   ...ecran_achats_kops,
   ...ecran_arrive_a,
   ...ecran_kops_capte,
@@ -2967,6 +2984,7 @@ export default {
   ...ecran_une_verite,
   ...ecran_lots_achetes,
   ...ecran_automatismes_clairs,
+  ...reponses_ia,
   ...ecran_stats_achats,
   ...ecran_compta_estimation,
   ...ecran_comptes_mails,
@@ -2995,6 +3013,7 @@ export default {
   ...ecran_mentor,
   ...ecran_espace_carre,
   ...ecran_colis_couverture,
+  ...ecran_captes_nouveaux,
   ...ecran_favoris_centre,
   ...ecran_ordreSites,
   ...ecran_pilotage,
@@ -3005,10 +3024,14 @@ export default {
   ...ecran_mes_sites,
   ...ecran_etat_extension,
   ...ecran_kops_messages,
+  ...ecran_kops_retours,
   ...ecran_sans_bordures,
   ...ecran_parametresPropres,
   ...ecran_automatismes_clairs,
+  ...reponses_ia,
   ...ecran_vueEnsemble,
+  ...ecran_admin_vinted,
+  ...ecran_admin_emails_ia,
   ...ecran_premiersPasSites,
   ...ecran_demos,
   ...ecran_fete_vente,

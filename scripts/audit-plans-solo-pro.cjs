@@ -86,11 +86,13 @@ async function controlesRegle(R, dire) {
   dire(R.prochainChangement(null, T) === null && R.prochainChangement(new Date(T - 31 * 864e5).toISOString(), T) === null && !!R.prochainChangement(new Date(T - 3 * 864e5).toISOString(), T),
     'changer de plateforme : premier choix libre, puis une fois tous les 30 jours');
   // Les prix : une seule source (api/_lib/plan-offres.js) — 20 déc. : Extension 10 €, Une plateforme 15 €, Toutes 20 €.
-  dire(R.PRIX_SOLO_CENTIMES === 1500 && R.PRIX_PRO_CENTIMES === 2000 && R.MOIS_PAYES_ANNUEL === 10, 'Solo 1500 c, Pro 2000 c, annuel = 10 mois', `${R.PRIX_SOLO_CENTIMES} · ${R.PRIX_PRO_CENTIMES} · ${R.MOIS_PAYES_ANNUEL}`);
+  // (21 déc., décision finale) Extension 10 €, Tout VRM 20 € ; plus aucune offre à 15 € (ni son prix).
+  dire(R.PRIX_EXTENSION_CENTIMES === 1000 && R.PRIX_PRO_CENTIMES === 2000 && !('PRIX_SOLO_CENTIMES' in R) && R.MOIS_PAYES_ANNUEL === 10 && JSON.stringify(R.OFFRES_VENDUES) === '["gratuit","extension","pro","illimite"]' && JSON.stringify(R.PLANS_PAYANTS) === '["extension","pro","illimite"]' && R.PRIX_ILLIMITE_CENTIMES === 2500,
+    '(21 déc. ; 22 déc. : + Illimité 2500 c) Extension 1000 c, Tout VRM 2000 c, plus de prix Solo ; vendues : gratuit, extension, pro, illimite ; annuel = 10 mois', `${R.PRIX_EXTENSION_CENTIMES} · ${R.PRIX_PRO_CENTIMES} · ${R.PRIX_SOLO_CENTIMES} · ${JSON.stringify(R.OFFRES_VENDUES)}`);
   const rest = ['PRIX_COMPTE_SUP_CENTIMES', 'listeComptesSup', 'compteDefaut', 'compteDefautAutre', 'META_VENDEUR'].filter((k) => k in R);
   dire(rest.length === 0, 'plus aucun supplément par compte ni « compte vendeur » dans la règle', rest.join(', '));
-  dire(R.OFFRES && /plateforme/i.test(R.OFFRES.solo.phrase) && /tous tes comptes/i.test(R.OFFRES.solo.phrase) && /[Tt]outes les plateformes/.test(R.OFFRES.pro.phrase),
-    'les phrases des offres disent « une plateforme, tous tes comptes » et « toutes les plateformes »', R.OFFRES ? `${R.OFFRES.solo.phrase} | ${R.OFFRES.pro.phrase}` : 'OFFRES absent');
+  dire(R.OFFRES && !R.OFFRES.solo && /5 comptes Vinted/.test(R.OFFRES.extension.phrase) && /Kops/.test(R.OFFRES.pro.phrase) && /comptes illimités/.test(R.OFFRES.pro.phrase) && /1 compte Vinted/.test(R.OFFRES.gratuit.phrase),
+    '(21 déc.) les phrases des offres : Gratuit 1 compte, Extension 5 comptes, Tout VRM comptes illimités et Kops ; plus d’offre « une plateforme »', R.OFFRES ? JSON.stringify(R.OFFRES) : 'OFFRES absent');
   // ── (20 déc.) LA GRILLE 10/15/20 + GRATUIT. Julien : « le gratuit c'est bien ; 15 € une plateforme au choix ;
   //    20 € toutes les plateformes » ; l'Extension 10 € « que pour Vinted » (Vestiaire plus tard, une ligne).
   const o2 = { prixPro: '', cleSolo: 'vrm_solo_mensuel' };
@@ -115,23 +117,23 @@ async function controlesRegle(R, dire) {
   dire(R.decisionGeste(soloL, 'leboncoin', 'offre').ok && !R.decisionGeste(soloL, 'vinted', 'republier').ok && R.decisionGeste(soloL, 'vinted', 'bordereau').ok && R.decisionGeste(pro, 'ebay', 'auto').ok && R.decisionGeste(null, 'ebay', 'auto').ok,
     'Une plateforme : sa plateforme oui, les autres non (sauf un bordereau) ; Toutes et « pas su » : tout');
   const Q = R.QUOTAS_GRATUIT || {};
-  dire(Q.republication && Q.republication.plafond === 5 && Q.republication.periode === 'mois' && !Q.achat && Q.offre && Q.offre.plafond === 2 && Q.offre.periode === 'jour' && Q.favori && Q.favori.plafond === 10 && Q.favori.periode === 'semaine',
-    'quotas du Gratuit : 5 republications par mois, 2 offres acceptées par jour, 10 messages aux favoris par semaine', JSON.stringify(Q));
+  dire(Q.republication && Q.republication.plafond === 5 && Q.republication.periode === 'mois' && !Q.achat && Q.offre && Q.offre.plafond === 2 && Q.offre.periode === 'jour' && Q.favori && Q.favori.plafond === 10 && Q.favori.periode === 'mois',
+    'quotas du Gratuit (21 déc.) : 5 republications par mois, 2 offres acceptées par jour, 10 messages aux favoris par mois', JSON.stringify(Q));
   const t = Date.parse('2026-12-20T23:30:00Z'); // lundi 21 déc. 00:30 à Paris
-  dire(R.periodeQuota('favori', t) === 'S2026-12-21' && R.periodeQuota('republication', Date.parse('2026-12-31T23:30:00Z')) === 'M2027-01',
-    'période en heure de Paris : la semaine part du lundi, le mois du 1er à minuit', `${R.periodeQuota('favori', t)} · ${R.periodeQuota('republication', Date.parse('2026-12-31T23:30:00Z'))}`);
+  dire(R.periodeQuota('favori', t) === 'M2026-12' && R.periodeQuota('offre', t) === 'D2026-12-21' && R.periodeQuota('republication', Date.parse('2026-12-31T23:30:00Z')) === 'M2027-01',
+    'période en heure de Paris : le jour part de minuit, le mois du 1er à minuit (favoris par mois)', `${R.periodeQuota('favori', t)} · ${R.periodeQuota('offre', t)} · ${R.periodeQuota('republication', Date.parse('2026-12-31T23:30:00Z'))}`);
   const dr = (p) => R.droitsDuPlan(p);
-  dire(dr('gratuit').app === 'apercu' && dr('gratuit').compta === false && dr('gratuit').export === false && dr('extension').app === 'apercu' && dr('extension').compta === false && dr('extension').automatismes === true && dr('solo').compta === true && dr('pro').app === 'complete' && dr(null).app === 'complete',
-    'droits : Gratuit aperçu sans compta ni export ; Extension aperçu sans compta (21 déc.) ; 15 € et 20 € tout ; pas su ⇒ tout');
+  dire(dr('gratuit').app === 'apercu' && dr('gratuit').compta === false && dr('gratuit').export === false && dr('gratuit').comptesVinted === 1 && dr('gratuit').kops === false && dr('gratuit').crm === false && dr('extension').app === 'essentiel' && dr('extension').compta === false && dr('extension').automatismes === true && dr('extension').comptesVinted === 5 && dr('extension').kops === false && dr('extension').crm === false && dr('pro').app === 'complete' && dr('pro').comptesVinted === null && dr('pro').kops === true && dr('pro').crm === true && dr(null).app === 'complete',
+    'droits (21 déc.) : Gratuit aperçu, 1 compte ; Extension essentiel, 5 comptes, sans compta ni CRM ni Kops ; Tout VRM tout, Kops compris ; pas su ⇒ tout');
   const N0 = Date.parse('2026-12-20T12:00:00Z');
-  const es = { plan: 'solo', plateforme: 'leboncoin', debut: '2026-12-19T12:00:00Z', fin: '2026-12-22T12:00:00Z' };
+  const es = { plan: 'pro', debut: '2026-12-19T12:00:00Z', fin: '2026-12-22T12:00:00Z' };
   const pe = (x) => R.planEffectif({ maintenant: N0, ...x });
   dire(pe({ proprietaire: true, statut: '' }) === 'pro' && pe({ obligatoire: true, statut: '' }) === 'gratuit' && pe({ obligatoire: false, statut: '' }) === null && pe({ obligatoire: true, statut: undefined }) === null,
     'plan effectif : propriétaire ⇒ tout ; sans abonnement ⇒ Gratuit (seulement une fois l’abonnement obligatoire) ; pas lu ⇒ pas su, jamais Gratuit sur un hoquet');
   dire(pe({ obligatoire: true, statut: 'active', planAbonnement: 'extension' }) === 'extension' && pe({ obligatoire: true, statut: 'canceled', planAbonnement: 'pro' }) === 'gratuit' && pe({ obligatoire: true, statut: 'active', planAbonnement: null }) === null,
     'abonnement vivant ⇒ son plan ; résilié ⇒ Gratuit à l’instant ; plan illisible d’un abonné ⇒ pas su (rien bridé)');
-  dire(pe({ obligatoire: true, statut: '', essai: es }) === 'solo' && pe({ obligatoire: true, statut: '', essai: { ...es, fin: '2026-12-20T11:59:00Z' } }) === 'gratuit' && pe({ obligatoire: true, statut: '', essai: { ...es, plan: 'extension' } }) === 'gratuit',
-    'essai sans carte : 3 jours sur 15 € ou 20 € ; fini ⇒ Gratuit ; jamais sur l’Extension');
+  dire(pe({ obligatoire: true, statut: '', essai: es }) === 'pro' && pe({ obligatoire: true, statut: '', essai: { ...es, fin: '2026-12-20T11:59:00Z' } }) === 'gratuit' && pe({ obligatoire: true, statut: '', essai: { ...es, plan: 'extension' } }) === 'gratuit',
+    'essai sans carte : 3 jours sur Tout VRM ; fini ⇒ Gratuit ; jamais sur l’Extension');
   dire(R.apresCoupure(Date.parse('2026-12-01'), '2026-12-10T00:00:00Z') === false && R.apresCoupure(Date.parse('2026-12-15'), '2026-12-10T00:00:00Z') === true && R.apresCoupure(null, '2026-12-10T00:00:00Z') === true && R.apresCoupure(Date.parse('2026-12-15'), null) === null,
     'résilié : avant la fin ⇒ net ; après ⇒ flouté ; date pas sue ⇒ floutée ; fin illisible ⇒ la règle ordinaire');
 
@@ -218,6 +220,9 @@ const MUTATIONS = [
       vrm_solo_mensuel: { id: 'price_solo', lookup_key: 'vrm_solo_mensuel', unit_amount: 1500, currency: 'eur', recurring: MOIS, active: true },
       vrm_toutes_mensuel: { id: 'price_pro', lookup_key: 'vrm_toutes_mensuel', unit_amount: 2000, currency: 'eur', recurring: MOIS, active: true },
       vrm_solo_annuel: { id: 'price_solo_an', lookup_key: 'vrm_solo_annuel', unit_amount: 15000, currency: 'eur', recurring: AN, active: true },
+      // (21 déc.) l'offre Extension : 10,00 € / mois, 100,00 € / an.
+      vrm_extension_mensuel: { id: 'price_ext', lookup_key: 'vrm_extension_mensuel', unit_amount: 1000, currency: 'eur', recurring: MOIS, active: true },
+      vrm_extension_annuel: { id: 'price_ext_an', lookup_key: 'vrm_extension_annuel', unit_amount: 10000, currency: 'eur', recurring: AN, active: true },
       vrm_toutes_annuel: { id: 'price_pro_an', lookup_key: 'vrm_toutes_annuel', unit_amount: 20000, currency: 'eur', recurring: AN, active: true },
     };
     sub = { id: 'sub_A', status: 'active', customer: 'cus_A', metadata: { owner: A, cgv_version: '2026-12-19' }, items: { data: [{ id: 'si_A', quantity: 1, price: { ...prix.vrm_solo_mensuel } }] } };
@@ -291,31 +296,31 @@ const MUTATIONS = [
 
   if (compte) {
     await essaie('prix', async () => {
-      dit(mod.PRIX_CGV && mod.PRIX_CGV.centimes === 1500 && mod.PRIX_PRO_CGV && mod.PRIX_PRO_CGV.centimes === 2000
-        && mod.PRIX_SOLO_ANNUEL_CGV && mod.PRIX_SOLO_ANNUEL_CGV.centimes === 15000 && mod.PRIX_PRO_ANNUEL_CGV && mod.PRIX_PRO_ANNUEL_CGV.centimes === 20000,
-      'le serveur compare Stripe à 15,00 € / mois, 20,00 € / mois, 150,00 € / an, 200,00 € / an',
-      JSON.stringify([mod.PRIX_CGV, mod.PRIX_PRO_CGV, mod.PRIX_SOLO_ANNUEL_CGV, mod.PRIX_PRO_ANNUEL_CGV].map((p) => p && p.centimes)));
+      dit(mod.PRIX_CGV && mod.PRIX_CGV.centimes === 2000 && mod.PRIX_PRO_CGV && mod.PRIX_PRO_CGV.centimes === 2000 && mod.PRIX_EXTENSION_CGV && mod.PRIX_EXTENSION_CGV.centimes === 1000
+        && mod.PRIX_EXTENSION_ANNUEL_CGV && mod.PRIX_EXTENSION_ANNUEL_CGV.centimes === 10000 && mod.PRIX_PRO_ANNUEL_CGV && mod.PRIX_PRO_ANNUEL_CGV.centimes === 20000 && !('PRIX_SOLO_ANNUEL_CGV' in mod),
+      '(21 déc.) le serveur compare Stripe à 10,00 € / mois, 20,00 € / mois, 100,00 € / an, 200,00 € / an (référence des CGV = Tout VRM)',
+      JSON.stringify([mod.PRIX_CGV, mod.PRIX_PRO_CGV, mod.PRIX_EXTENSION_CGV, mod.PRIX_EXTENSION_ANNUEL_CGV, mod.PRIX_PRO_ANNUEL_CGV].map((p) => p && p.centimes)));
       const t = (c, r) => mod.prixTexte({ centimes: c, devise: 'eur', intervalle: r, nIntervalles: 1 });
-      dit(t(1500, 'month') === '15,00 € / mois' && t(2000, 'month') === '20,00 € / mois' && t(15000, 'year') === '150,00 € / an' && t(20000, 'year') === '200,00 € / an',
-        'les quatre prix s’écrivent « 15,00 € / mois », « 20,00 € / mois », « 150,00 € / an », « 200,00 € / an »');
+      dit(t(1000, 'month') === '10,00 € / mois' && t(2000, 'month') === '20,00 € / mois' && t(10000, 'year') === '100,00 € / an' && t(20000, 'year') === '200,00 € / an',
+        'les quatre prix s’écrivent « 10,00 € / mois », « 20,00 € / mois », « 100,00 € / an », « 200,00 € / an »');
       reset();
       let r = await appel({ mode: 'abonnement', headers: A_ });
       const o = (r.corps && r.corps.offres) || {};
-      dit(r.code === 200 && r.corps.prixConforme === true && o.pro && o.pro.ouvert === true && o.pro.texte === '20,00 € / mois',
-        'Stripe dit 15,00 € et 20,00 € (clés vrm_solo_mensuel, vrm_toutes_mensuel, SANS STRIPE_PRIX_PRO) : Solo conforme, Pro ouvert', JSON.stringify({ c: r.corps && r.corps.prixConforme, pro: o.pro }));
+      dit(r.code === 200 && r.corps.prixConforme === true && o.pro && o.pro.ouvert === true && o.pro.texte === '20,00 € / mois' && o.extension && o.extension.ouvert === true && o.extension.texte === '10,00 € / mois' && !o.solo,
+        'Stripe dit 10,00 € et 20,00 € (clés vrm_extension_mensuel, vrm_toutes_mensuel, SANS STRIPE_PRIX_PRO) : Extension et Tout VRM ouverts, plus d’offre Solo', JSON.stringify({ c: r.corps && r.corps.prixConforme, o }));
       const an = (x) => x && x.ouvert === true;
-      dit(an(o.solo && o.solo.annuel) && an(o.pro && o.pro.annuel), 'les deux formules annuelles (150,00 € et 200,00 €) sont ouvertes', JSON.stringify({ s: o.solo && o.solo.annuel, p: o.pro && o.pro.annuel }));
-      for (const [k, faux] of [['vrm_solo_mensuel', 1699], ['vrm_toutes_mensuel', 1999], ['vrm_solo_annuel', 16990], ['vrm_toutes_annuel', 19990]]) {
+      dit(an(o.extension && o.extension.annuel) && an(o.pro && o.pro.annuel), 'les deux formules annuelles (100,00 € et 200,00 €) sont ouvertes', JSON.stringify({ e: o.extension && o.extension.annuel, p: o.pro && o.pro.annuel }));
+      for (const [k, faux] of [['vrm_extension_mensuel', 999], ['vrm_toutes_mensuel', 1999], ['vrm_extension_annuel', 9990], ['vrm_toutes_annuel', 19990]]) {
         reset(); prix[k].unit_amount = faux;
         r = await appel({ mode: 'abonnement', headers: A_ });
         const oo = r.corps.offres || {};
         const ann = (p) => oo[p] && oo[p].annuel;
-        const ferme = k === 'vrm_solo_mensuel' ? r.corps.prixConforme === false : k === 'vrm_toutes_mensuel' ? oo.pro && oo.pro.ouvert === false : k === 'vrm_solo_annuel' ? ann('solo') && ann('solo').ouvert === false : ann('pro') && ann('pro').ouvert === false;
+        const ferme = k === 'vrm_extension_mensuel' ? oo.extension && oo.extension.ouvert === false : k === 'vrm_toutes_mensuel' ? oo.pro && oo.pro.ouvert === false && r.corps.prixConforme === false : k === 'vrm_extension_annuel' ? ann('extension') && ann('extension').ouvert === false : ann('pro') && ann('pro').ouvert === false;
         dit(!!ferme, `Stripe dit encore l’ancien prix à « ${k} » (${(faux / 100).toFixed(2).replace('.', ',')} €) : cette offre reste FERMÉE`);
       }
-      reset(); prix.vrm_solo_mensuel.unit_amount = 1699;
+      reset();
       r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, accesImmediat: true, plan: 'solo', plateforme: 'vinted' } });
-      dit(r.code === 503 && sessions().length === 0, 'ancien prix Solo chez Stripe : aucune page de paiement ne s’ouvre', `HTTP ${r.code}`);
+      dit(r.code === 400 && sessions().length === 0, '(21 déc.) l’offre « Une plateforme » (solo) ne se vend plus : 400, aucune page de paiement', `HTTP ${r.code} ${JSON.stringify(r.corps)}`);
       reset(); delete prix.vrm_toutes_mensuel;
       r = await appel({ mode: 'abonnement', headers: P_ });
       dit(r.corps.offres && r.corps.offres.pro.ouvert === false && r.corps.offres.pro.raison === 'sans-prix-stripe', 'aucun prix vrm_toutes_mensuel : Pro fermé, le propriétaire lit le geste (créer le prix)', JSON.stringify(r.corps.offres && r.corps.offres.pro));
@@ -325,13 +330,13 @@ const MUTATIONS = [
       // Les mentions légales (public/legal/editeur.js) remplies EN MÉMOIRE seulement, le temps du contrôle (jamais écrites).
       const restaurer = await require('./_monde-paiement.cjs').remplirMentions(RACINE);
       try {
-      let r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, accesImmediat: true, plan: 'solo', plateforme: 'leboncoin' } });
+      let r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, accesImmediat: true, plan: 'extension' } });
       const cs = sessions().pop();
-      dit(r.code === 200 && cs && cs.corps.get('subscription_data[metadata][vrm_plateforme_solo]') === 'leboncoin' && cs.corps.get('line_items[0][price]') === 'price_solo',
-        'Solo payé avec Leboncoin : la plateforme part dans les métadonnées de SON abonnement, au prix vrm_solo_mensuel', cs ? cs.corps.toString().slice(0, 240) : `HTTP ${r.code} ${JSON.stringify(r.corps)}`);
+      dit(r.code === 200 && cs && cs.corps.get('line_items[0][price]') === 'price_ext' && !cs.corps.get('subscription_data[metadata][vrm_plateforme_solo]'),
+        '(21 déc.) Extension payée : prix vrm_extension_mensuel, aucune plateforme rangée', cs ? cs.corps.toString().slice(0, 240) : `HTTP ${r.code} ${JSON.stringify(r.corps)}`);
       const n = sessions().length;
-      r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, accesImmediat: true, plan: 'solo', plateforme: 'souk' } });
-      dit(r.code === 400 && sessions().length === n, 'une plateforme inconnue : refusée, aucune page de paiement', `HTTP ${r.code}`);
+      r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, accesImmediat: true, plan: 'solo', plateforme: 'leboncoin' } });
+      dit(r.code === 400 && sessions().length === n, '« Une plateforme » demandée : refusée, aucune page de paiement', `HTTP ${r.code}`);
       r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, accesImmediat: true, plan: 'pro' } });
       const cp = sessions().pop();
       dit(r.code === 200 && cp && cp.corps.get('line_items[0][price]') === 'price_pro' && !cp.corps.get('subscription_data[metadata][vrm_plateforme_solo]'), 'Pro payé : prix vrm_toutes_mensuel, aucune plateforme rangée', cp ? cp.corps.toString().slice(0, 240) : `HTTP ${r.code}`);
@@ -375,9 +380,12 @@ const MUTATIONS = [
       const p = postsSub().pop();
       dit(r.code === 200 && r.corps.plan === 'pro' && p && p.corps.get('items[0][price]') === 'price_pro' && p.corps.get('proration_behavior') === 'create_prorations',
         'Solo → Pro : le prix de son abonnement change chez Stripe (20,00 €), au prorata', p ? p.corps.toString().slice(0, 160) : `HTTP ${r.code} ${JSON.stringify(r.corps)}`);
+      const k0 = postsSub().length;
       r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'solo', cgv: true, plateforme: 'leboncoin' } });
+      dit(r.code === 400 && postsSub().length === k0, '(21 déc.) Tout VRM → « Une plateforme » : refusé (offre plus vendue), rien chez Stripe', `HTTP ${r.code}`);
+      r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'extension', cgv: true } });
       const s = postsSub().pop();
-      dit(r.code === 200 && s && s.corps.get('items[0][price]') === 'price_solo' && sub.metadata.vrm_plateforme_solo === 'leboncoin', 'Pro → Solo avec Leboncoin : prix Solo, plateforme rangée dans le même geste', s ? s.corps.toString().slice(0, 200) : `HTTP ${r.code}`);
+      dit(r.code === 200 && s && s.corps.get('items[0][price]') === 'price_ext' && r.corps.plan === 'extension', 'Tout VRM → Extension : prix Extension, au prorata', s ? s.corps.toString().slice(0, 200) : `HTTP ${r.code} ${JSON.stringify(r.corps)}`);
     });
     await essaie('webhook', async () => {
       reset();

@@ -24,7 +24,8 @@
 import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { prendreDebit, refuserTropVite } from './debit-vendeur.js';
-import { PLAN_GRATUIT, PLAN_EXTENSION } from './plan-regle.js';
+import { PLAN_GRATUIT, PLAN_EXTENSION, droitsDuPlan } from './plan-regle.js';
+import { placeLue, decisionPlaceLue } from './offres-serveur.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const UID = '[1-9]\\d{0,19}';
@@ -46,7 +47,12 @@ export const FAMILLES_GESTE = Object.freeze([
   { nom: 'presence', re: new RegExp(`^presence_${NAV}$`) },
   // (21 déc., « 1 oui ») Les ventes Vinted captées : la liste des ventes du compte.
   { nom: 'ventes', re: new RegExp(`^harvest_${UID}_orders_sold$`) },
+  // (22 déc., QA D2) Le BORDEREAU capté (background.js : `harvest_{uid}_label_{tx}` et `harvest_{uid}_label_latest`) : une
+  // obligation d'envoi (l'acheteur a payé, le colis doit partir). Accepté pour TOUTES les offres, sans place de compte (D4).
+  { nom: 'bordereau', re: new RegExp(`^harvest_${UID}_label_(?:${UID}|latest)$`) },
 ]);
+// (22 déc., QA D4) Un bordereau n'est JAMAIS refusé : ni par l'offre, ni par les places de comptes Vinted.
+export const estLigneBordereau = (id) => /^harvest_[1-9]\d{0,19}_label_(?:[1-9]\d{0,19}|latest)$/.test(String(id || ''));
 // (21 déc.) Le détail d'une transaction n'est une VENTE que si Vinted le dit (`user_side` = 'seller') pour CE n°.
 export const TXN_VENTE_RE = new RegExp(`^harvest_${UID}_txn_(${UID})$`);
 export const estDetailVente = (id, data) => {
@@ -59,6 +65,29 @@ export const familleGeste = (id, data) => {
   if (f) return f.nom;
   return estDetailVente(s, data) ? 'vente' : null;
 };
+// (21 déc., décision finale) L'offre Extension (10 €) a « une petite partie de VRM » : ses ventes, ses ACHATS et ses colis
+// à envoyer, en lecture. Ses achats Vinted captés se rangent donc aussi — la liste des achats du compte et le détail d'une
+// transaction où Vinted dit que le compte est l'ACHETEUR (même n°). Jamais au Gratuit (ses ventes seules, « 1 oui »).
+export const FAMILLES_EXTENSION = Object.freeze([
+  { nom: 'achats', re: new RegExp(`^harvest_${UID}_orders_purchased$`) },
+]);
+export const estDetailAchat = (id, data) => {
+  const m = TXN_VENTE_RE.exec(String(id || ''));
+  const t = m && data && typeof data === 'object' && data.payload && typeof data.payload === 'object' ? data.payload.transaction : null;
+  return !!(t && typeof t === 'object' && t.user_side === 'buyer' && String(t.id) === m[1]);
+};
+export const familleDuPlan = (plan, id, data) => {
+  const f = familleGeste(id, data);
+  if (f || plan !== PLAN_EXTENSION) return f;
+  const s = String(id || ''); const e = FAMILLES_EXTENSION.find((x) => x.re.test(s));
+  if (e) return e.nom;
+  return estDetailAchat(s, data) ? 'achat' : null;
+};
+// (21 déc.) LE COMPTE VINTED d'une ligne (l'identifiant que l'id porte), ou `null` (ligne d'aucun compte : présence,
+// schéma de catégorie, BROUILLON — `vinted_brouillon_{n°}` porte le n° du brouillon, pas un compte). Une ligne d'un
+// compte au-delà des places de l'offre (Gratuit 1, Extension 5) est refusée.
+const UID_LIGNE = new RegExp(`^(?:harvest|coffre|repub_trace)_(${UID})_|^vrm_favoris_reglages_(${UID})$`);
+export const compteDeLigne = (id) => { const m = UID_LIGNE.exec(String(id || '')); return m ? (m[1] || m[2]) : null; };
 export const PLANS_LIGNES_GESTE = Object.freeze([PLAN_GRATUIT, PLAN_EXTENSION]);
 export const LIGNES_MAX = 40;
 export const OCTETS_MAX = 4 * 1024 * 1024;
@@ -72,7 +101,7 @@ export function decisionLignesGeste({ acc, plan, lignes }) {
   const acceptees = [], refusees = [];
   for (const l of lignes) {
     const id = l && typeof l === 'object' ? String(l.id || '') : '';
-    const bon = id && familleGeste(id, l.data) && l.data && typeof l.data === 'object' && !Array.isArray(l.data);
+    const bon = id && familleDuPlan(plan, id, l.data) && l.data && typeof l.data === 'object' && !Array.isArray(l.data);
     (bon ? acceptees : refusees).push(id);
   }
   return { ok: true, status: 200, acceptees, refusees };
@@ -97,6 +126,21 @@ export async function routeLignesGeste(req, res, corps, deps) {
   if (!d.acceptees.length) return repondre(200, { ok: true, acceptees: [], refusees: d.refusees });
   const S = process.env.SUPABASE_SERVICE_KEY || '';
   if (!S) return repondre(503, { ok: false, raison: 'pas-su' });
+  // (21 déc.) Les comptes Vinted des lignes : dans les places de l'offre (rang pas lu ⇒ la ligne est refusée, jamais écrite).
+  const max = droitsDuPlan(p.plan).comptesVinted;
+  if (max != null) {
+    // (22 déc., QA D3) Une ligne captée LIT la place, sans jamais la prendre : seul un vrai geste (porte `permis`) en prend une.
+    const lirePlace = deps.placeLue || placeLue;
+    const verdict = new Map();
+    // (22 déc., QA D3/D4) Un bordereau ne prend ni ne demande de place : il passe toujours.
+    const aJuger = d.acceptees.filter((id) => !estLigneBordereau(id));
+    for (const id of aJuger) { const c = compteDeLigne(id); if (c && !verdict.has(c)) verdict.set(c, decisionPlaceLue(p.plan, await lirePlace(u.id, 'vinted', c, max))); }
+    // Un rang PAS LU (064 absente, base muette) : 503, rien d'écrit — l'extension réessaiera ; jamais « ok » par défaut.
+    if ([...verdict.values()].includes('pas-su')) return repondre(503, { ok: false, raison: 'pas-su' });
+    const horsOffre = aJuger.filter((id) => { const c = compteDeLigne(id); return c && verdict.get(c) !== 'ok'; });
+    if (horsOffre.length) { d.acceptees = d.acceptees.filter((id) => !horsOffre.includes(id)); d.refusees.push(...horsOffre); }
+    if (!d.acceptees.length) return repondre(200, { ok: true, acceptees: [], refusees: d.refusees, comptes: { plafond: max } });
+  }
   const garder = new Set(d.acceptees);
   const rangs = corps.lignes.filter((l) => garder.has(String(l.id))).map((l) => ({ owner: u.id, id: String(l.id), data: l.data }));
   const ecrire = deps.ecrire || (async (lignes) => {

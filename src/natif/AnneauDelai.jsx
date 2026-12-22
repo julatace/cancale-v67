@@ -9,6 +9,7 @@
 // (pas su ⇒ pas d'anneau, jamais un faux délai). Le texte entier (« Encore 4 jours, jusqu'au 21 déc. ») est le nom accessible.
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import './anneau-grand.css';   // (21 déc., achats-design) l'anneau « comme Kops » : 36 px, le temps restant DEDANS
 
 // (21 déc., Julien : « comme dans Kops, un rond qui se remplit de plus en plus en fonction de la date d'expiration », « pour les
 // achats et pour les ventes, pour les délais d'expédition ») L'ANNEAU SE REMPLIT : vide à l'arrivée au point (ou à la vente),
@@ -54,7 +55,13 @@ export function etatAnneau({ jours = null, fenetre = 7, estimee = false, debutMs
   return { part, reste, jours: j, heures: h, fin };
 }
 
-export function AnneauDelai({ jours, fenetre = 7, estimee = false, date = '', sorte = 'retrait', debutMs = null, finMs = null, teinte = false, attrs = null }) {
+// (21 déc., achats-design — Julien : « tu peux faire beaucoup mieux », « comme dans Kops ») `taille="grand"` : l'anneau de 36 px, le
+// temps restant ÉCRIT DEDANS (« 3 j », « 5 h », « ≈ 4 j »), le nombre en gras ; posé à droite de la carte (à côté du code de retrait,
+// au bout d'une rangée « À envoyer »). Les mêmes règles, les mêmes data-* : seul le dessin grandit. Par défaut, le petit d'avant.
+const R_GRAND = 15.5, CX_GRAND = 18;
+// Le nombre en gras, l'unité plus légère : « 3 j » ⇒ <b>3</b> j (le texte lu reste « 3 j »).
+const morceaux = (t) => { const m = /^(≈\s?)?(\d+)(.*)$/.exec(String(t)); return m ? <>{m[1] ? <span className="n-delai-env">{m[1]}</span> : null}<b className="n-delai-n">{m[2]}</b><span className="n-delai-u">{m[3]}</span></> : t; };
+export function AnneauDelai({ jours, fenetre = 7, estimee = false, date = '', sorte = 'retrait', debutMs = null, finMs = null, teinte = false, attrs = null, taille = 'petit' }) {
   void teinte;
   const idBrut = React.useId();
   const direct = Number.isFinite(finMs);
@@ -64,7 +71,8 @@ export function AnneauDelai({ jours, fenetre = 7, estimee = false, date = '', so
   React.useEffect(() => { if (pose) return undefined; const r = window.requestAnimationFrame(() => window.requestAnimationFrame(() => setPose(true))); return () => window.cancelAnimationFrame(r); }, [pose]);
   const e = etatAnneau({ jours, fenetre, estimee, debutMs, finMs }, (void maintenant, Date.now()));
   if (!e) return null;
-  const R = 6, C = 2 * Math.PI * R;
+  const grand = taille === 'grand';
+  const R = grand ? R_GRAND : 6, C = 2 * Math.PI * R, CX = grand ? CX_GRAND : 8, BOITE = CX * 2, EP = grand ? 3 : 2;
   const vu = pose ? e.part : 0;
   const decalage = (C * (1 - vu)).toFixed(3);
   const idMasque = 'n-delai-' + idBrut.replace(/[^a-zA-Z0-9_-]/g, '');
@@ -72,17 +80,17 @@ export function AnneauDelai({ jours, fenetre = 7, estimee = false, date = '', so
   const nom = e.heures != null && !estimee ? tr('delai.aria.heures', { n: e.heures, date: date || '—' })
     : tr(sorte === 'envoi' ? (estimee ? 'delai.aria.envoiEstime' : 'delai.aria.envoi') : (estimee ? 'delai.aria.retraitEstime' : 'delai.aria.retrait'), { n: e.jours != null ? e.jours : 0, date: date || '—' });
   return (
-    <span className={'n-delai' + (e.fin ? ' is-presse' : '') + (estimee ? ' is-estime' : '')} role="img" aria-label={nom} title={nom}
+    <span className={'n-delai' + (grand ? ' is-grand' : '') + (e.fin ? ' is-presse' : '') + (estimee ? ' is-estime' : '')} role="img" aria-label={nom} title={nom}
       data-anneau-part={e.part.toFixed(3)} data-anneau-fin={e.fin ? '1' : undefined} data-anneau-direct={direct ? '1' : undefined}
       data-anneau-jours={e.jours != null ? String(e.jours) : undefined} data-anneau-heures={e.heures != null ? String(e.heures) : undefined}
-      data-anneau-source={estimee ? 'estimee' : 'lue'} data-anneau-sorte={sorte} {...(attrs || {})}>
-      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-        {estimee ? <defs><mask id={idMasque}><circle className="n-delai-remplit" cx="8" cy="8" r={R} fill="none" stroke="#fff" strokeWidth="3" strokeDasharray={`${C} ${C}`} strokeDashoffset={decalage} transform="rotate(-90 8 8)"/></mask></defs> : null}
-        <circle className="n-delai-piste" cx="8" cy="8" r={R} fill="none" strokeWidth="2" strokeDasharray={estimee ? '1.5 2.2' : undefined}/>
-        <circle className={'n-delai-reste' + (estimee ? '' : ' n-delai-remplit')} cx="8" cy="8" r={R} fill="none" strokeWidth="2" strokeLinecap={vu > 0 ? 'round' : 'butt'} transform="rotate(-90 8 8)"
-          strokeDasharray={estimee ? '1.5 2.2' : `${C} ${C}`} strokeDashoffset={estimee ? undefined : decalage} mask={estimee ? `url(#${idMasque})` : undefined}/>
+      data-anneau-source={estimee ? 'estimee' : 'lue'} data-anneau-sorte={sorte} data-anneau-taille={grand ? 'grand' : undefined} {...(attrs || {})}>
+      <svg width={BOITE} height={BOITE} viewBox={`0 0 ${BOITE} ${BOITE}`} aria-hidden="true">
+        {estimee ? <defs><mask id={idMasque}><circle className="n-delai-remplit" cx={CX} cy={CX} r={R} fill="none" stroke="#fff" strokeWidth={EP + 1} strokeDasharray={`${C} ${C}`} strokeDashoffset={decalage} transform={`rotate(-90 ${CX} ${CX})`}/></mask></defs> : null}
+        <circle className="n-delai-piste" cx={CX} cy={CX} r={R} fill="none" strokeWidth={EP} strokeDasharray={estimee ? (grand ? '2.4 3.2' : '1.5 2.2') : undefined}/>
+        <circle className={'n-delai-reste' + (estimee ? '' : ' n-delai-remplit')} cx={CX} cy={CX} r={R} fill="none" strokeWidth={EP} strokeLinecap={vu > 0 ? 'round' : 'butt'} transform={`rotate(-90 ${CX} ${CX})`}
+          strokeDasharray={estimee ? (grand ? '2.4 3.2' : '1.5 2.2') : `${C} ${C}`} strokeDashoffset={estimee ? undefined : decalage} mask={estimee ? `url(#${idMasque})` : undefined}/>
       </svg>
-      <span className="n-delai-texte" aria-hidden="true">{texte}</span>
+      <span className="n-delai-texte" aria-hidden="true">{grand ? morceaux(texte) : texte}</span>
     </span>
   );
 }
