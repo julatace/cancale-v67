@@ -85,7 +85,7 @@ function ResumeJour({ jour, ouvrir }) {
 
 const uidsDe = (comptes) => [...new Set((Array.isArray(comptes) ? comptes : []).map((c) => String(c && c.vinted_user_id != null ? c.vinted_user_id : '')).filter((u) => /^\d{1,20}$/.test(u)))];
 
-const ICONES = { offres: 'offreAuto', refus: 'close', paliers: 'chart', relanceOffres: 'clock', offreAcceptee: 'clock', baisse: 'chevronBas', masquer: 'eyeOff', retirerLbc: 'sleep',
+const ICONES = { offres: 'offreAuto', refus: 'close', paliers: 'chart', relanceOffres: 'clock', offreAcceptee: 'euro', baisse: 'chevronBas', masquer: 'eyeOff', retirerLbc: 'sleep',
   retirerVc: 'bell2', ebay: 'shop', favorisAuto: 'send', lotFavoris: 'heart', bordereau: 'printer', msgVente: 'chat', msgEvaluation: 'star', eval5: 'avisBulle' };
 // Le titre de chaque groupe : les mots du panneau de l'extension pour ses quatre groupes, « Vendu ailleurs » pour le reste.
 const TITRES = { favoris: 'auto.g.favoris', offres: 'auto.g.offres', prix: 'auto.g.baisse', apresvente: 'auto.g.apresvente', ailleurs: 'ac.g.ailleurs' };
