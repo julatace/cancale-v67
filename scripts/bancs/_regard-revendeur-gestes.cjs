@@ -37,7 +37,7 @@ module.exports = ({ vu }) => {
       chemins: [
         { nom: 'Loupe → N° → résultat', pas: [['t', `${loupe}, [data-n-tete-loupe]`], ['s', `${champ}, input[type="search"]`, EN_LIGNE], ['a', '[data-tout-parcours]'], ['t', `[data-tout-parcours="${EN_LIGNE}"]`]] },
         { nom: 'Annonces → chercher le N° → la fiche', pas: [['t', onglet('paires')], ['s', '[data-ad-v4-champ]', EN_LIGNE], ['t', '[data-n-famille="rangee"]']] },
-        { nom: 'Annonces (tableau) → chercher le N° → la ligne', largeur: 'ordi', pas: [['t', onglet('paires')], ['s', '[data-tt-champ]', EN_LIGNE], ['t', `[data-eg-numero="${EN_LIGNE}"] [data-n-famille], [data-eg-numero="${EN_LIGNE}"]`]] },
+        { nom: 'Annonces (tableau) → chercher le N° → la ligne', largeur: 'ordi', pas: [['t', onglet('paires')], ['s', '[data-tt-champ]', EN_LIGNE], ['t', `[data-eg-numero="${EN_LIGNE}"], [data-eg-article]`]] },
       ] },
     { id: 'publier', nom: 'Publier un nouvel article',
       // Le studio de publication ouvert (choisir ses photos, ou partir d'une annonce déjà en ligne) : le parcours commence.
@@ -51,6 +51,7 @@ module.exports = ({ vu }) => {
       but: vu('.vrm-chat-panel'),
       chemins: [
         { nom: 'Aujourd’hui → messages → l’offre', pas: [['t', '[data-sj-zone="messages"], button[data-tuile="messages"]'], ['t', `[data-sj-conv="${UNE_OFFRE()}"], [data-conv="${UNE_OFFRE()}"]`], ['d', accepter]] },
+        { nom: 'Messages (colonne) → l’offre', largeur: 'ordi', pas: [['t', '[data-n-entree="messages"]'], ['t', `[data-fil$=":${UNE_OFFRE()}"], [data-conv="${UNE_OFFRE()}"]`]] },
         { nom: 'Messages (en haut) → l’offre', pas: [['t', '[data-n-coque-messages]'], ['t', `[data-fil$=":${UNE_OFFRE()}"], [data-conv="${UNE_OFFRE()}"]`], ['d', accepter]] },
       ] },
     { id: 'favoris', nom: 'Relancer les favoris', pour: ['lea', 'karim'],

@@ -9,6 +9,9 @@
 //   T4 aucune référence ne MONTE par rapport à origin/main (un geste qui s'allonge se voit ici, même sans banc) ;
 //   T5 le banc juge bien avec CETTE référence (`juger` + `lireReference`) et joue chaque geste courant ;
 //   T6 le juge est rouge sur un toucher de plus, sur une impasse, et vert sur un toucher de moins.
+//   T7 « retrouver un N° » : dans Annonces, l'article dont le N° EST celui tapé passe en tête (`numeroEnTete`, la vraie
+//      fonction de src/articles/modele.js, exécutée) — « 3 » ne sort plus d'abord les tailles 36, 37 ; un mot n'y change rien ;
+//      rien n'est retiré ; « 003 », « n°3 » valent « 3 » ; et l'écran l'appelle bien.
 //  `--prouve` : chaque mutation (référence montée, plafond dépassé, juge affaibli) doit rendre l'audit ROUGE.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -60,8 +63,29 @@ function controler({ ref, refMain, juge = JUGE.juger, banc, gestes }) {
   return r;
 }
 
+// T7 : la vraie fonction, exécutée (module ESM) ; `src` = le texte de l'écran qui doit l'appeler.
+function essaiNumero(fichier = path.join(RACINE, 'src', 'articles', 'modele.js')) {
+  const code = `import { numeroEnTete } from ${JSON.stringify(require('url').pathToFileURL(fichier).href)};
+    const L = [{ numero: '406', t: 'a' }, { numero: '3', t: 'b' }, { numero: 'B3', t: 'c' }, { numero: '36', t: 'd' }, { numero: '003', t: 'e' }];
+    const o = (q) => numeroEnTete(L, q).map((x) => x.t).join('');
+    process.stdout.write(JSON.stringify({ trois: o('3'), n: o('n°3'), b: o('B3'), mot: o('nike'), vide: o(''), long: numeroEnTete(L, '3').length }));`;
+  try { return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })); } catch (_) { return null; }
+}
+function controlerNumero(r, ecran) {
+  const out = [];
+  if (!r) return ['T7 numeroEnTete ne s\'exécute pas'];
+  if (r.trois !== 'beacd') out.push(`T7 « 3 » : l'article N° 3 n'est pas en tête (${r.trois})`);
+  if (r.n !== 'beacd') out.push(`T7 « n°3 » ne vaut pas « 3 » (${r.n})`);
+  if (r.b !== 'cabde') out.push(`T7 « B3 » : l'archive B3 n'est pas en tête (${r.b})`);
+  if (r.mot !== 'abcde' || r.vide !== 'abcde') out.push('T7 un mot ou une recherche vide change l\'ordre');
+  if (r.long !== 5) out.push('T7 un article a disparu');
+  if (!/numeroEnTete\(\s*trierArticles\(filtrerArticles\(/.test(ecran)) out.push('T7 Annonces n\'appelle plus numeroEnTete sur sa liste');
+  return out;
+}
+
 const etat = { ref: JUGE.lireReference(), refMain: referenceMain(), banc: fs.readFileSync(BANC, 'utf8'), gestes: fs.readFileSync(GESTES, 'utf8') };
-const rouges = controler(etat);
+const ECRAN_ANNONCES = fs.readFileSync(path.join(RACINE, 'src', 'ecrans', 'AnnoncesEgalite.jsx'), 'utf8');
+const rouges = [...controler(etat), ...controlerNumero(essaiNumero(), ECRAN_ANNONCES)];
 if (process.argv.includes('--prouve')) {
   const copie = () => JSON.parse(JSON.stringify(etat.ref));
   const mutations = [
@@ -71,8 +95,10 @@ if (process.argv.includes('--prouve')) {
     ['juge affaibli (« ≥ » au lieu de « > »)', () => ({ ...etat, juge: (me, re) => ({ rouges: JUGE.juger(me, re).rouges.filter((x) => !/touchers/.test(x)) }) })],
     ['banc qui ne lit plus la référence', () => ({ ...etat, banc: etat.banc.replace(/lireReference\(\)/g, '{}') })],
   ];
+  mutations.push(['N° tapé plus en tête (l\'écran ne l\'appelle plus)', () => null]);
   let tues = 0;
-  for (const [nom, f] of mutations) { const n = controler(f()).length; console.log(`${n ? '✓ tuée' : '✗ SURVIT'} : ${nom}`); if (n) tues++; }
+  const ecranSans = ECRAN_ANNONCES.replace(/numeroEnTete\(/g, '(');
+  for (const [nom, f] of mutations) { const e = f(); const n = e ? controler(e).length : controlerNumero(essaiNumero(), ecranSans).length; console.log(`${n ? '✓ tuée' : '✗ SURVIT'} : ${nom}`); if (n) tues++; }
   if (tues !== mutations.length) { console.log(`✗ audit-touchers-gestes --prouve : ${mutations.length - tues} mutation(s) survivent`); process.exit(1); }
 }
 for (const x of rouges) console.log('  ✗ ' + x);
