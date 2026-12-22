@@ -689,7 +689,7 @@
 .fl-robot svg{width:100%;height:100%;display:block;filter:drop-shadow(0 10px 18px rgb(0 0 0 / .6))}
 .fl-conf{position:absolute;left:50%;top:50%;width:7px;height:12px;margin:-6px 0 0 -3px;border-radius:2px;background:var(--encre);transform:translate(var(--dx),var(--dy)) rotate(var(--r))}
 .fl-conf-1{background:var(--gris)}.fl-conf-2{background:var(--vert)}
-.fl-bravo{position:absolute;left:0;right:0;top:calc(50% + 70px);text-align:center;font-size:17px;font-weight:700;color:var(--encre)}
+.fl-bravo{position:absolute;left:0;right:0;top:calc(50% + 70px);text-align:center;font-size:17px;font-weight:700;color:var(--encre);z-index:2;text-shadow:0 1px 8px var(--carte2)}
 .fl-progres{position:absolute;left:24px;right:24px;bottom:8px;height:3px;border-radius:2px;background:var(--encre);transform-origin:left;transform:scaleX(0);opacity:.0}
 
 /* Les planches (et l'affiche) : chaque scène posée, sans mouvement. */
