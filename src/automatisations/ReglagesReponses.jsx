@@ -15,7 +15,7 @@ import { bleamDe, reglageAutoNormalise } from '../reglagesAutoLigne.js';
 import { RAC_PROFILS, RAC_STYLES, raReglage, raMarches, raModele, raFaits, raEuros } from '../reponseAcheteur.js';
 import { etatModele, ouvrirSession, fermerSession } from '../iaNavigateur.js';
 import { proposerReponse, iaEnLigneDe, plancherDe } from '../reponseAcheteurApp.js';
-import { IAM_CLE, iamNormalise, iamApprendre, iamRegle, iamConfirmer, iamOublier, iamEffacer, iamDeduire } from '../iaMemoire.js';
+import { iamTon, iamTonPhrase, IAM_CLE, iamNormalise, iamApprendre, iamRegle, iamConfirmer, iamOublier, iamEffacer, iamDeduire } from '../iaMemoire.js';
 
 // SA mémoire, lue et écrite par la même règle (cloisonnée : `owner` ; illisible ⇒ rien n'est écrit).
 const lireMem = (load, owner) => { if (!owner) return null; let v; try { v = load(IAM_CLE, null); } catch (_) { return null; } return iamNormalise(v, owner, Date.now()); };
@@ -122,16 +122,31 @@ const RAISONS = ['lot', 'risque', 'info_absente', 'dispo_pas_prouvee', 'sans_pla
 function raisonCle(r) { const s = String(r || ''); if (/^risque_/.test(s)) return 'risque'; if (/^hors_automatique/.test(s)) return 'autre'; return RAISONS.includes(s) ? s : 'autre'; }
 
 // « CE QUE L'IA A APPRIS » : SES règles (ajouter, confirmer une règle déduite, oublier), ses exemples (oublier), tout effacer.
-export function MemoireIA({ load, save, owner }) {
+export function MemoireIA({ load, save, owner, uids = [], lireMesMessages = null }) {
   const [, setRev] = React.useState(0);
   const [regle, setRegle] = React.useState('');
   const M = lireMem(load, owner);
+  // (22 déc., décision de Julien) LE TON APPRIS de SES messages déjà envoyés (tous ses comptes Vinted lus par VRM ; ses
+  // messages SEULEMENT, l'appelant ne rend qu'eux) — refait au plus une fois par semaine ; effaçable ci-dessous.
+  React.useEffect(() => {
+    if (!owner || !M || typeof lireMesMessages !== 'function' || typeof save !== 'function' || !uids.length) return undefined;
+    if (M.ton && Number(M.ton.at) > Date.now() - 7 * 864e5) return undefined;
+    let vif = true;
+    Promise.all(uids.slice(0, 8).map((u) => lireMesMessages(u).catch(() => null))).then((ls) => {
+      if (!vif) return; const tous = ls.filter(Array.isArray).flat();
+      if (!ls.some(Array.isArray)) return;                                  // rien lu : on ne touche à rien
+      const n = iamTon(lireMem(load, owner), tous, owner, Date.now()); if (n && (n.ton || M.ton)) { save(IAM_CLE, n); setRev((x) => x + 1); }
+    });
+    return () => { vif = false; };
+  }, [owner, uids.join(',')]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!owner || !M) return <Groupe titre={tr('rac.mem.titre')} attrs={{ 'data-rac-mem': 'passu' }}><Rangee titre={tr('rac.mem.passu')}/></Groupe>;
   const ecrire = (n) => { if (!n || typeof save !== 'function') return; save(IAM_CLE, n); setRev((x) => x + 1); };
   const deduites = iamDeduire(M, owner, Date.now());
   const ex = M.exemples.slice().reverse().slice(0, 5);
   return (
     <Groupe titre={tr('rac.mem.titre')} attrs={{ 'data-rac-mem': String(M.exemples.length), 'data-rac-mem-regles': String(M.regles.length) }}>
+      {M.ton ? <Rangee titre={tr('rac.mem.ton')} sousTitre={iamTonPhrase(M.ton)} lignes={3} attrs={{ 'data-rac-ton': String(M.ton.n) }}
+        pied={<div className="n-acr-ligne"><Bouton variante="texte" taille="compact" onClick={() => ecrire(Object.assign({}, M, { ton: null }))} attrs={{ 'data-rac-ton-oublier': '' }}>{tr('rac.mem.oublier')}</Bouton></div>}/> : <Rangee titre={tr('rac.mem.tonNeutre')} lignes={2} attrs={{ 'data-rac-ton': '0' }}/>}
       {!M.exemples.length && !M.regles.length ? <Rangee titre={tr('rac.mem.vide')} lignes={2}/> : null}
       {M.regles.map((r) => (
         <Rangee key={r.id} titre={r.texte} sousTitre={r.confirmee ? tr('rac.mem.regleLui') : tr('rac.mem.regleDeduite')} lignes={2} attrs={{ 'data-rac-regle': r.id, 'data-rac-regle-ok': r.confirmee ? '1' : '0' }}
@@ -186,7 +201,7 @@ function AcheteursAEviter({ uid, R, ecrire, lire }) {
   );
 }
 
-export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) => u, owner = '', ia = null, entetes = null, lireAEviter = null }) {
+export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) => u, owner = '', ia = null, entetes = null, lireAEviter = null, lireMesMessages = null }) {
   const [uid, setUid] = React.useState(uids[0] || '');
   const [, setRev] = React.useState(0);
   const [refus, setRefus] = React.useState('');
@@ -238,7 +253,7 @@ export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) =>
       <AcheteursAEviter uid={uid} R={R} ecrire={ecrire} lire={lireAEviter}/>
       {refus ? <p className="n-auto-fait" role="status" data-rac-refus="">{refus}</p> : null}
       <EssaiReponse load={load} save={save} owner={owner} R={R} ia={ia} entetes={entetes} onAppris={() => setRev((n) => n + 1)}/>
-      <MemoireIA load={load} save={save} owner={owner}/>
+      <MemoireIA load={load} save={save} owner={owner} uids={uids} lireMesMessages={lireMesMessages}/>
       <Pourquoi attrs={{ 'data-rac-pourquoi': '' }}>
         <DiagnosticIA api={ia}/>
         <p>{tr('rac.pq.ia')}</p>

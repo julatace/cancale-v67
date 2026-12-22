@@ -29,7 +29,7 @@ const BG = fs.readFileSync(F_BG, 'utf8');
 for (const [f, tag] of BLOCS) { const a = bloc(fs.readFileSync(path.join(R, f), 'utf8'), tag), b = bloc(BG, tag); dit(!!a && a === b, 'M1 <' + tag + '> : la même règle dans l’app et dans l’extension'); }
 const C = {};
 try {
-  vm.runInNewContext(BLOCS.map(([, t]) => bloc(BG, t)).join('\n') + '\n;globalThis.__f = { IAC_PROMPT_MAX, construireContexte, iacManques, IAM_PROMPT_MAX, IAM_JOURS, iamVide, iamNormalise, iamApprendre, iamRegle, iamConfirmer, iamOublier, iamEffacer, iamDeduire, iamExemples, iamPrompt };', C);
+  vm.runInNewContext(BLOCS.map(([, t]) => bloc(BG, t)).join('\n') + '\n;globalThis.__f = { iamTon, iamTonDe, iamTonPhrase, iamTonNormalise, IAC_PROMPT_MAX, construireContexte, iacManques, IAM_PROMPT_MAX, IAM_JOURS, iamVide, iamNormalise, iamApprendre, iamRegle, iamConfirmer, iamOublier, iamEffacer, iamDeduire, iamExemples, iamPrompt };', C);
 } catch (e) { console.log('❌ M0 blocs absents ou cassés : ' + e.message); process.exit(1); }
 const F = C.__f;
 const T = Date.parse('2026-12-22T10:00:00Z');
@@ -44,6 +44,24 @@ const T = Date.parse('2026-12-22T10:00:00Z');
   const gros = F.construireContexte({ annonce: { titre: 'X'.repeat(500), description: 'mot '.repeat(5000), prix: 10 }, messages: Array.from({ length: 200 }, (_, i) => ({ deMoi: i % 2 === 0, texte: 'message ' + i + ' ' + 'blabla '.repeat(40) })).concat([{ deMoi: false, texte: 'DERNIERE-QUESTION ?' }]),
     memoire: 'M'.repeat(5000) });
   dit(gros.texte.length <= 4000 && F.IAC_PROMPT_MAX <= 4000 && /DERNIERE-QUESTION/.test(gros.texte), `M2 taille bornée (${gros.texte.length} ≤ 4000 caractères), le dernier message gardé`, gros.texte.length);
+}
+
+// ── M8 LE TON APPRIS (décision de Julien, 22 déc.) : de SES messages seulement, borné, cloisonné par owner ──
+{
+  const siens = ['Bonjour, oui toujours dispo, merci !', 'Salut, je te fais 40 € 🙂 merci', 'Bonjour, tu peux payer quand tu veux merci', 'Bonjour oui elle est là, merci', 'Bonjour, envoi demain merci 🙂', 'Bonjour Paul, appelle-moi au 06 12 34 56 78, merci', 'Bonjour lea_33 rue des Lilas, merci'];
+  const m = F.iamTon(null, siens, 'o1', T);
+  const j = JSON.stringify(m.ton);
+  dit(m.ton && m.ton.adresse === 'tu' && m.ton.ouvertures[0] === 'bonjour' && m.ton.fermetures[0] === 'merci' && m.ton.emojis === true && m.ton.longueur === 'court', 'M8 le profil de ton est tiré de SES messages (tu, « bonjour », « merci », courts, émojis)', j);
+  dit(!/paul|06|12 34|lea_33|lilas|40/i.test(j) && j.length < 400, 'M8 le profil est COURT et borné : aucun nom, numéro, pseudo, adresse ni chiffre de ses messages n’y entre', j);
+  dit(F.iamTon(null, siens.slice(0, 4), 'o1', T).ton === null, 'M8 moins de 5 messages ⇒ ton neutre (null)');
+  // cloisonné : la mémoire d'un autre owner se lit vide, ton compris
+  dit(F.iamNormalise(m, 'o2', T).ton === null && F.iamNormalise(m, 'o1', T).ton && F.iamNormalise(m, 'o1', T).ton.n === 7, 'M8 le ton est cloisonné par owner (un autre vendeur ne le lit jamais)');
+  // un profil forgé (formules hors liste, nombres, gros) est ramené à la liste fermée
+  const forge = F.iamTonNormalise({ n: 12, ouvertures: ['bonjour', 'appelle 0612345678'], fermetures: ['paypal.me/x', 'merci'], longueur: 'x'.repeat(999), emojis: 'oui' });
+  dit(forge && forge.ouvertures.join() === 'bonjour' && forge.fermetures.join() === 'merci' && forge.longueur === 'moyen' && forge.emojis === false, 'M8 un profil forgé est ramené à la liste fermée des formules', JSON.stringify(forge));
+  // dans le prompt : la phrase de ton, et le profil choisi prime
+  const pr = F.iamPrompt(m, { type: 'dispo', langue: 'fr', question: 'Dispo ?' }, 'o1', T);
+  dit(/Ton habituel du vendeur \(le profil choisi prime/.test(pr) && /tutoie/.test(pr), 'M8 le ton entre dans le prompt (le profil choisi prime)', pr);
 }
 
 // ── M3 sans fait connu ⇒ rien d'inventé ──
@@ -170,8 +188,11 @@ const T = Date.parse('2026-12-22T10:00:00Z');
 // ── --prouve : chaque garde affaiblie ⇒ rouge ──
 function prouver() {
   const MUTS = {
+    tonListe: [['src/iaMemoire.js', ".map((x) => String(x || '').toLowerCase()).filter((x) => liste.includes(x)).slice(0, 2);", ".map((x) => String(x || '').toLowerCase()).slice(0, 2);"]],
+    tonMin: [['src/iaMemoire.js', "const IAM_TON_MIN = 5;", "const IAM_TON_MIN = 1;"]],
+    tonPrompt: [['src/iaMemoire.js', "  if (tp) out.push('Ton habituel", "  if (false) out.push('Ton habituel"]],
     enLigne: [['src/reponseAcheteurApp.js', "  if (enLigne) { const objet = await tourEnLigne(", "  if (false) { const objet = await tourEnLigne("]],
-    enveloppe: [['src/reponseAcheteurApp.js', 'objet: objetIA(await I.demanderJSON(s, texte, schema))', 'objet: await I.demanderJSON(s, texte, schema)']],
+    enveloppe: [['src/reponseAcheteurApp.js', 'objet = objetIA(await I.demanderJSON(s, texte, schema));', 'objet = await I.demanderJSON(s, texte, schema);']],
     plancherPrive: [['src/iaContexte.js', "pose(iacFait('plancher', Math.round(Number(x.plancherC)) / 100 + ' €', 'annonce', true));", "pose(iacFait('plancher', Math.round(Number(x.plancherC)) / 100 + ' €', 'annonce'));"]],
     borne: [['src/iaContexte.js', 'const IAC_PROMPT_MAX = 4000;', 'const IAC_PROMPT_MAX = 400000;']],
     manque: [['src/iaContexte.js', '    if (s.faits.length && s.faits.some((f) => K[f])) continue;', '    continue;']],

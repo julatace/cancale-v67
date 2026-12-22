@@ -38,7 +38,49 @@ function iamNormalise(m, owner, maintenant) {
   const rg = (Array.isArray(m.regles) ? m.regles : []).filter((r) => r && typeof r === 'object' && iamTexte(r.texte, 160))
     .map((r) => ({ id: iamTexte(r.id, 40) || iamId(r.at, r.texte), at: Number(r.at) || t, texte: iamPropre(r.texte, 160), source: r.source === 'deduite' ? 'deduite' : 'lui', confirmee: r.source === 'deduite' ? r.confirmee === true : true }))
     .slice(-IAM_MAX_REGLES);
-  return { v: IAM_V, owner: o, exemples: ex, regles: rg, ton: typeof m.ton === 'string' ? iamTexte(m.ton, 20) : null };
+  return { v: IAM_V, owner: o, exemples: ex, regles: rg, ton: iamTonNormalise(m.ton) };
+}
+// (22 déc., décision de Julien) LE TON APPRIS de SES messages déjà envoyés (jamais ceux des acheteurs) : un profil COURT et
+// borné — longueur, tu/vous, formules d'ouverture et de fin (prises dans une LISTE FERMÉE de formules courantes : aucun nom,
+// aucun chiffre, aucune donnée personnelle ne peut y entrer), émojis oui/non, langue. Moins de 5 messages ⇒ null (ton neutre).
+// Le profil CHOISI (Gentil, Direct…) prime ; effaçable avec la mémoire ; jamais partagé (owner).
+const IAM_TON_MIN = 5;
+const IAM_OUVERTURES = ['bonjour', 'salut', 'hello', 'coucou', 'bonsoir', 'hey', 'hi', 'hola', 'ciao', 'buongiorno', 'hallo'];
+const IAM_FERMETURES = ['merci', 'bonne journée', 'bonne soirée', 'à bientôt', 'a bientot', 'cordialement', 'bisous', 'belle journée', 'thanks', 'thank you', 'gracias', 'grazie', 'danke'];
+const IAM_LONGUEURS = ['court', 'moyen', 'long'];
+function iamTonNormalise(t) {
+  if (!t || typeof t !== 'object' || Array.isArray(t)) return null;
+  const n = Math.floor(Number(t.n)); if (!(n >= IAM_TON_MIN)) return null;
+  const pris = (l, liste) => (Array.isArray(l) ? l : []).map((x) => String(x || '').toLowerCase()).filter((x) => liste.includes(x)).slice(0, 2);
+  return { n: Math.min(n, 9999), longueur: IAM_LONGUEURS.includes(t.longueur) ? t.longueur : 'moyen', adresse: t.adresse === 'tu' || t.adresse === 'vous' ? t.adresse : null,
+    ouvertures: pris(t.ouvertures, IAM_OUVERTURES), fermetures: pris(t.fermetures, IAM_FERMETURES), emojis: t.emojis === true,
+    langue: ['fr', 'en', 'es', 'it', 'de'].includes(t.langue) ? t.langue : null, at: Number(t.at) > 0 ? Number(t.at) : null };
+}
+// `messages` : les textes de SES messages (l'appelant ne passe QUE les messages du vendeur).
+function iamTonDe(messages, maintenant) {
+  const l = (Array.isArray(messages) ? messages : []).map((x) => String(x || '').trim()).filter((x) => x.length >= 2).slice(-300);
+  if (l.length < IAM_TON_MIN) return null;
+  const norm = (x) => ' ' + x.toLowerCase().normalize('NFC').replace(/[!?.,;:()"«»]+/g, ' ').replace(/\s+/g, ' ') + ' ';
+  const compte = (liste, ou) => { const c = {}; for (const x of l) { const n = norm(x); const debut = n.slice(0, 24), fin = n.slice(-28); for (const f of liste) if ((ou === 'debut' ? debut : fin).includes(' ' + f + ' ')) c[f] = (c[f] || 0) + 1; } return Object.keys(c).filter((k) => c[k] >= 2).sort((a, b) => c[b] - c[a]).slice(0, 2); };
+  let tu = 0, vous = 0, emo = 0, total = 0;
+  for (const x of l) { const n = norm(x); if (/ (tu|te|t'|toi|ton|ta|tes) /.test(n)) tu++; if (/ (vous|votre|vos) /.test(n)) vous++; if (/\p{Extended_Pictographic}/u.test(x)) emo++; total += x.length; }
+  const moy = total / l.length;
+  return iamTonNormalise({ n: l.length, longueur: moy < 60 ? 'court' : moy < 160 ? 'moyen' : 'long', adresse: tu > vous * 1.5 ? 'tu' : vous > tu * 1.5 ? 'vous' : null,
+    ouvertures: compte(IAM_OUVERTURES, 'debut'), fermetures: compte(IAM_FERMETURES, 'fin'), emojis: emo / l.length >= 0.25, langue: null, at: Number(maintenant) || Date.now() });
+}
+function iamTon(m, messages, owner, maintenant) {
+  const M = iamNormalise(m, owner, maintenant);
+  if (!M) return null;
+  return Object.assign({}, M, { ton: iamTonDe(messages, maintenant) });
+}
+function iamTonPhrase(ton) {
+  const t = iamTonNormalise(ton); if (!t) return '';
+  const p = ['messages ' + (t.longueur === 'court' ? 'courts' : t.longueur === 'long' ? 'détaillés' : 'de longueur moyenne')];
+  if (t.adresse) p.push(t.adresse === 'tu' ? 'tutoie' : 'vouvoie');
+  if (t.ouvertures.length) p.push('commence souvent par « ' + t.ouvertures.join(' » ou « ') + ' »');
+  if (t.fermetures.length) p.push('finit souvent par « ' + t.fermetures.join(' » ou « ') + ' »');
+  p.push(t.emojis ? 'met des émojis' : 'sans émojis');
+  return p.join(', ');
 }
 // APPRENDRE d'un geste : la réponse proposée et ce qu'il en a fait (envoyée telle quelle, corrigée, refusée).
 function iamApprendre(m, g, owner, maintenant) {
@@ -115,6 +157,8 @@ function iamPrompt(m, situation, owner, maintenant) {
   const out = [];
   const rg = M.regles.filter((r) => r.confirmee).map((r) => '- ' + r.texte);
   if (rg.length) out.push('Règles du vendeur (à respecter) :\n' + rg.join('\n'));
+  const tp = iamTonPhrase(M.ton);
+  if (tp) out.push('Ton habituel du vendeur (le profil choisi prime en cas de conflit) : ' + tp + '.');
   const ex = iamExemples(M, situation, owner, maintenant);
   if (ex.length) out.push('Comment le vendeur répond (exemples réels, imite le ton, n’en reprends AUCUN chiffre) :\n'
     + ex.map((e) => 'Acheteur : ' + e.question.slice(0, 140) + '\nVendeur : ' + e.final.slice(0, 200)).join('\n'));
@@ -130,6 +174,6 @@ function iamReglesConfirmees(m, owner, maintenant) {
 }
 // </ia-memoire-regle>
 
-export { IAM_CLE, IAM_V, IAM_JOURS, IAM_MAX_EXEMPLES, IAM_MAX_REGLES, IAM_PROMPT_MAX, IAM_EXEMPLES_PROMPT, iamVide, iamNormalise, iamApprendre, iamRegle, iamConfirmer, iamOublier, iamEffacer, iamDeduire, iamExemples, iamPrompt, iamReglesConfirmees };
+export { iamTon, iamTonDe, iamTonPhrase, iamTonNormalise, IAM_TON_MIN, IAM_CLE, IAM_V, IAM_JOURS, IAM_MAX_EXEMPLES, IAM_MAX_REGLES, IAM_PROMPT_MAX, IAM_EXEMPLES_PROMPT, iamVide, iamNormalise, iamApprendre, iamRegle, iamConfirmer, iamOublier, iamEffacer, iamDeduire, iamExemples, iamPrompt, iamReglesConfirmees };
 // Pour l’IA en ligne (src/iaEnLigne.js) et l’annonce complète : LA mémoire d'un vendeur, propre, ou null (pas d'owner).
 export function memoireVendeur(m, owner, maintenant = Date.now()) { return iamNormalise(m, owner, maintenant); }

@@ -31668,6 +31668,18 @@ const DEPS_DECISIONS = { load, save, lireTout, lireJournal: lireJournalDecisions
 // `null` = pas lu (l'écran dit « — »), jamais une liste vide.
 // (22 déc., acheteurs à éviter) Les acheteurs que l'IA a évités sur CE compte (journal des réponses, en base) : { opp, login,
 // raison, note, at } — le plus récent d'abord, un par acheteur. Pas su ⇒ null.
+// (22 déc., ton appris) SES messages déjà envoyés sur ce compte Vinted (les 30 conversations captées les plus récentes,
+// messages projetés seuls) : les textes dont l'auteur n'est PAS l'acheteur (`opposite_user`), rien d'autre. Pas su ⇒ null.
+const lireMesMessagesAutomatismes = async (uid) => {
+  if (!/^\d{1,20}$/.test(String(uid || ''))) return null;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.harvest_${uid}_conv_*&select=opp:data->payload->conversation->opposite_user->>id,msgs:data->payload->conversation->messages&order=updated_at.desc&limit=30`, { headers: sbAuth(), cache: 'no-store' });
+    if (!r.ok) return null; const rows = await r.json().catch(() => null); if (!Array.isArray(rows)) return null;
+    const out = [];
+    for (const x of rows) { const opp = Number(x && x.opp); if (!(opp > 0)) continue; for (const m of (Array.isArray(x.msgs) ? x.msgs : [])) { const e = m && m.entity; if (m && m.entity_type === 'message' && e && typeof e.body === 'string' && e.user_id != null && Number(e.user_id) !== opp) out.push(e.body.slice(0, 600)); } }
+    return out.slice(-300);
+  } catch (_) { return null; }
+};
 const lireAEviterAutomatismes = async (uid) => {
   if (!/^\d{1,20}$/.test(String(uid || ''))) return null;
   try {
@@ -38269,7 +38281,7 @@ function AppCoeur() {
         {tab==='masques' &&<GardeEcran nom="masques"><EcranMasques comptes={vintedAccounts} ordi={ordi}/></GardeEcran>}
         {/* (20 nov., précision de Julien) L'écran Automatisations de l'app est RETIRÉ : les automatisations se règlent dans le
             panneau de l'extension (Paramètres → « Automatisations · dans l'extension »). Un ancien lien `?tab=automatisations` y mène. */}
-        {tab==='automatisations' && <GardeEcran nom="automatisations"><EcranAutomatismes load={load} save={save} owner={(AUTH.user && AUTH.user.id) || ''} entetes={enTeteSession} comptes={vintedAccounts} labels={accountLabels} Icon={Icon} lireJournal={lireJournalAutomatismes} lireDressing={(uid)=>lireDressingAutomatismes(vintedAccounts, uid)} lireOffresAcceptees={(uid)=>lireOffresAccepteesAutomatismes(vintedAccounts, uid)} lireFavorisAuto={lireFavorisAutoCompte} eteindreFavorisAuto={eteindreFavorisAutoCompte} lireTrace={lireTraceAutomatismes} lireAEviter={lireAEviterAutomatismes} ouvrirReglage={(sous) => { DEMANDE_REGLAGE_SOUS.id = sous; try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} setTab('settings'); }}/></GardeEcran>}
+        {tab==='automatisations' && <GardeEcran nom="automatisations"><EcranAutomatismes load={load} save={save} owner={(AUTH.user && AUTH.user.id) || ''} entetes={enTeteSession} comptes={vintedAccounts} labels={accountLabels} Icon={Icon} lireJournal={lireJournalAutomatismes} lireDressing={(uid)=>lireDressingAutomatismes(vintedAccounts, uid)} lireOffresAcceptees={(uid)=>lireOffresAccepteesAutomatismes(vintedAccounts, uid)} lireFavorisAuto={lireFavorisAutoCompte} eteindreFavorisAuto={eteindreFavorisAutoCompte} lireTrace={lireTraceAutomatismes} lireAEviter={lireAEviterAutomatismes} lireMesMessages={lireMesMessagesAutomatismes} ouvrirReglage={(sous) => { DEMANDE_REGLAGE_SOUS.id = sous; try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} setTab('settings'); }}/></GardeEcran>}
         {tab==='semaine'&&<GardeEcran nom="semaine"><EcranMaSemaine liveStats={liveStatsVus} onNav={setTab} entete={<ScreenHead icon="chart" title={tr('ecran.semaine')}/>}/></GardeEcran>}
         {/* (11 nov., lot DJ4) Plus d'écran « À trancher » : `?tab=trancher` ouvre Ma journée, la carte ouverte (VUES_DEPLACEES). */}
         {tab==='compta'&&platSub==='factures'&&<GardeEcran nom="compta:factures"><Invoices  invoices={invoices} setInvoices={setInvoices} catalog={catalog} sales={sales} invoiceSettings={invoiceSettings} setInvoiceSettings={setInvoiceSettings} entreprises={entreprises} setEntreprises={setEntreprises} activeEnt={activeEnt} setActiveEnt={setActiveEnt} ouvrirAbonnement={() => { DEMANDE_REGLAGE_SOUS.id = 'abonnement'; setTab('settings'); }} argentNav={<ArgentNav seg="factures" setTab={setTab} comptes={vintedAccounts} panelOff={panelOffCoque}/>}/></GardeEcran>}

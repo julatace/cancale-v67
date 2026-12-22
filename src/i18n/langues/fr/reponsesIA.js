@@ -112,4 +112,6 @@ export default {
   "rac.eviter.plus": "Ne plus éviter",
   "rac.eviter.encore": "Éviter de nouveau",
   "rac.eviter.pardonne": "Tu ne l’évites plus",
+  "rac.mem.ton": "Ton appris de tes messages",
+  "rac.mem.tonNeutre": "Ton neutre : pas encore assez de tes messages.",
 };

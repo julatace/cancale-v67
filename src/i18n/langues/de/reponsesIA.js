@@ -112,4 +112,6 @@ export default {
   "rac.eviter.plus": "Nicht mehr meiden",
   "rac.eviter.encore": "Wieder meiden",
   "rac.eviter.pardonne": "Du meidest ihn nicht mehr",
+  "rac.mem.ton": "Aus deinen Nachrichten gelernter Ton",
+  "rac.mem.tonNeutre": "Neutraler Ton: noch zu wenige deiner Nachrichten.",
 };
