@@ -31,7 +31,8 @@ const CIBLES = [
     // À l'ordinateur, le tableau de travail porte ce choix dans son filtre « Ancienneté » (AnnoncesEgalite.jsx, `dort:arepublier`).
     ouvrir: async (pg, tel) => {
       if (tel) await toucher(pg, '[data-eg-segment="arepublier"]', tel);
-      else { await toucher(pg, '[data-tt-filtre="dort"]', false); await toucher(pg, '[data-tt-filtre-choix="dort:arepublier"]', false); }
+      // (21 déc., niveau Revolut) le filtre « Ancienneté » vit dans le menu « Filtres » unique quand il existe.
+      else { await toucher(pg, (await pg.locator('[data-tt-ouvre="filtres"]').count()) ? '[data-tt-ouvre="filtres"]' : '[data-tt-filtre="dort"]', false); await toucher(pg, '[data-tt-filtre-choix="dort:arepublier"]', false); }
       await pg.waitForSelector('[data-eg-ecran][data-eg-etat="arepublier"]', { timeout: 15000 });
     },
     pret: (pg) => pg.evaluate(() => !!document.querySelector('[data-eg-ecran][data-eg-etat="arepublier"]')) },

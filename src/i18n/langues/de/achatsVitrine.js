@@ -41,6 +41,10 @@ export default {
   "av.avantLe": "bis {date}",
   "av.trierPar": "Sortieren nach",
   "av.tri.recent": "Priorität",
+  "av.tri.achat": "Kaufdatum",
+  "av.tri.finalise": "Kürzlich abgeschlossen",
+  "av.tri.arrive": "Kürzlich angekommen",
+  "av.tri.ancien": "Älteste zuerst",
   "av.tri.prixHaut": "Teuerste",
   "av.tri.prixBas": "Günstigste",
 };

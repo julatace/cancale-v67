@@ -141,12 +141,34 @@ const etatsAnnonces = <div aria-hidden="true" className="n-eg-tete n-v3-pilules 
     </span>)}
   </div>
 </div>;
-V4.ventes = { h: 760, dessus: ongletsEtat(['vq.cours', 'vq.terminees', 'vq.annulees', 'vq.retours'], false), blocs: [
-  os('puce', 22, 70, 46, 40, 20), os('comptes', 318, 70, 50, 40, 20),
-  os('filtre', 22, 206, 80, 19, 7), os('plein', 22, 248, 346, 54, 27), os('lab', 22, 339, 120, 13, 6),
-  // la carte de la liste (sans repère : sa hauteur suit le nombre de ventes du groupe), puis ses rangées de 108 (vignette, deux lignes)
-  ['carte', null, 394 - SQ_HAUT, 22, 346, 432, 22],
-  ...[0, 1, 2, 3].flatMap((k) => [os(null, 38, 394 + 108 * k + 42, 24, 24, 12), ...rangeeV4(38, 394 + 108 * k, 314, 108, 76, 140, 130, 90)]),
+// (21 déc., niveau Revolut — coordinateur : « Terminées » en double pendant le chargement) Ventes au téléphone est UNE ligne depuis
+// le 19 déc. (StatutsChoix « b » : la puce des sites « Tous ⌄ » en tête des statuts). Le squelette dessinait encore l'ancienne forme
+// (pilules des sites au-dessus, quatre tuiles 40 px plus bas) : à l'arrivée de l'écran les deux rangées de noms se croisaient. La
+// rangée est ici dessinée avec les VRAIES classes (src/natif/v3.css), à SA place (banc squelette-a-sa-place, mesuré à 390) ; la puce
+// des sites suit la même règle que l'écran (`vrm_comptes_lies` : plusieurs comptes, ou pas encore su ⇒ elle est là).
+const puceSitesAttendue = () => { try { const m = JSON.parse(localStorage.getItem('vrm_comptes_lies') || 'null'); return !(m && Array.isArray(m.uids)) || m.uids.length > 1; } catch (_) { return true; } };
+const statutsVentes = () => <div aria-hidden="true" className="vq-cases-tel" data-sq-onglets=""
+  style={{ position: 'absolute', top: 70 - SQ_HAUT, left: 0, right: 0, margin: 0, pointerEvents: 'none' }}>
+  <div className="stc stc-b" data-stc="b" data-sq-repere="statuts">
+    <div className="stc-defile stc-avec-sites n-cases4 vq-une-ligne">
+      {puceSitesAttendue() ? <span className="n-contour n-v3-pilule n-ad-puce n-fsc-fusion"><span className="n-ad-puce-pilule"><span className="n-fsc-l">{nomEtat('fsc.toutesCourt')}</span>
+        <svg className="n-fsc-chevron n-contour-menu" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span></span> : null}
+      <span className="stc-radios">
+        {['vq.cours', 'vq.terminees', 'vq.annulees', 'vq.retours'].map((c, i) => <span key={c} className="stc-puce" role="presentation" aria-checked={i === 0 ? 'true' : 'false'}>
+          <span className="stc-puce-lib">{nomEtat(c)}</span><span className="stc-puce-n" style={{ minWidth: '3ch' }}/>
+        </span>)}
+      </span>
+    </div>
+  </div>
+</div>;
+// Une rangée de vente (mesurée : vignette 56, titre en x 146) ; la première porte la ligne du transporteur (127 px).
+const rangeeVente = (y, h, dv) => [os('rangee', 38, y, 314, h, 0), os(null, 38, y + Math.round(h / 2) - 12, 24, 24, 12), os('vignette', 76, y + dv, 56, 56, 14),
+  os('rtitre', 146, y + 10, 130, 14, 7), os('rsous', 146, y + 50, 90, 13, 6)];
+V4.ventes = { h: 760, dessus: null, statuts: true, blocs: [
+  os('filtre', 22, 151, 80, 19, 7), os('plein', 22, 192, 346, 54, 27), os('lab', 22, 298, 120, 13, 6), os('lab', 22, 340, 110, 13, 6),
+  // la carte de la liste (sans repère : sa hauteur suit le nombre de ventes du groupe), puis ses rangées
+  ['carte', null, 364 - SQ_HAUT, 22, 346, 451, 22],
+  ...rangeeVente(364, 127, 20), ...rangeeVente(491, 108, 10), ...rangeeVente(599, 108, 10), ...rangeeVente(707, 108, 10),
 ] };
 V4.achats = { h: 700, dessus: ongletsEtat(['a3.cours', 'a3.finalises', 'a3.annules', 'a3.retoursCourt'], true), blocs: [
   os('lab', 22, 177, 110, 13, 6), os('lab', 22, 218, 150, 13, 6),
@@ -172,7 +194,7 @@ const formeV4 = (f, retraits = false) => { const d = retraits ? DECAL_RETRAITS :
     if (repere === 'rangee') return <span key={String(b)} aria-hidden="true" data-sq-repere="rangee" style={style}/>;
     return <span key={String(b)} className="n-os" data-sq-repere={repere || undefined} style={style}/>;
   })}
-  {f.dessus || null}
+  {f.statuts ? statutsVentes() : (f.dessus || null)}
   {/* (17 déc., finitions) Une liste groupée en attente : ses rangées dessinées (carré d'icône, filet) aux hauteurs réelles, pour
       qu'elle ne soit pas une dalle vide. Posées PAR-DESSUS le bloc, sans repère : la place du bloc reste celle de l'écran. */}
   {f.blocs.filter((b) => b[0] !== 'os' && b[0] !== 'carte' && b[6]).map(([repere, top, left, width, height, , n]) => <span key={'l' + repere} aria-hidden="true" data-sq-lignes={repere}

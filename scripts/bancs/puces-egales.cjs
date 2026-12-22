@@ -49,7 +49,10 @@ const MESURER = () => {
         rayon: s.borderTopLeftRadius, marge: [s.marginTop, s.marginBottom].join(' '), bord: s.borderTopWidth, pad: [s.paddingTop, s.paddingBottom].join(' '), contour: s.outlineStyle !== 'none' ? s.outlineWidth : '0',
         y: Math.round(r.top * 10) / 10, police: s.fontSize };
     };
-    rangees.push({ i: i++, cle, haut: Math.round(rg.top), h: Math.round(rg.height), gauche: Math.round(rg.left), puces: puces.map(fiche), toutes: [...(fusion ? [{ ...fiche(fusion), avance: true }] : []), ...puces.map(fiche)] });
+    // (22 déc., Achats au téléphone — capture de Julien : statuts « coupés des deux côtés ») une GRILLE de tuiles, toutes visibles :
+    // la rangée passe à la ligne exprès ; ses colonnes sont lues pour juger l'alignement ligne par ligne (P1).
+    const gs = getComputedStyle(g), cols = gs.display === 'grid' ? gs.gridTemplateColumns.split(' ').filter(Boolean).length : 0;
+    rangees.push({ cols, i: i++, cle, haut: Math.round(rg.top), h: Math.round(rg.height), gauche: Math.round(rg.left), puces: puces.map(fiche), toutes: [...(fusion ? [{ ...fiche(fusion), avance: true }] : []), ...puces.map(fiche)] });
   }
   return { rangees, W: innerWidth };
 };
@@ -71,7 +74,8 @@ const MESURER = () => {
       for (const r of m.rangees) {
         const T = r.toutes;
         const hs = T.map((p) => p.peinte), hb = T.map((p) => p.h), ys = T.map((p) => p.y), ray = new Set(T.map((p) => p.rayon)), mar = new Set(T.map((p) => p.marge)), bd = new Set(T.map((p) => p.bord)), ct = new Set(T.map((p) => p.contour));
-        const egales = Math.max(...hs) - Math.min(...hs) <= 1 && Math.max(...hb) - Math.min(...hb) <= 1 && Math.max(...ys) - Math.min(...ys) <= 1 && ray.size === 1 && mar.size === 1 && bd.size === 1 && ct.size === 1;
+        const P = r.puces, grilleOk = r.cols > 1 && !T.some((p) => p.avance) && P.every((p, k) => Math.abs(p.y - P[k - (k % r.cols)].y) <= 1) && P.every((p) => p.gauche >= 0 && p.droite <= m.W);
+        const egales = Math.max(...hs) - Math.min(...hs) <= 1 && Math.max(...hb) - Math.min(...hb) <= 1 && (Math.max(...ys) - Math.min(...ys) <= 1 || grilleOk) && ray.size === 1 && mar.size === 1 && bd.size === 1 && ct.size === 1;
         J.dit(nom, `P1 rangée ${r.i} : puces (celle des sites comprise) de même hauteur, ligne, rayon, marge, bord (seule la couleur change)`, egales, JSON.stringify(T.map((p) => [p.lib, p.avance ? 'sites' : p.choisie ? 'choisie' : '', p.peinte, p.h, p.y, p.clip, p.rayon, p.bord, p.contour])));
         const ch = r.puces.find((p) => p.choisie);
         if (ch) J.dit(nom, `P3 rangée ${r.i} : la puce choisie est entière à l'écran`, ch.gauche >= 0 && ch.droite <= m.W, JSON.stringify(ch));
