@@ -35,7 +35,8 @@ import { relierDeux } from '../natif/relier-anim.js';   // (3 déc., animations-
 import './en-attente.css';
 // (21 déc., nouvel-article) le parcours guidé de « Nouvel article » : étapes, analyse animée, tous les champs.
 import { Etapes, Analyse, ChampsDetails, ChampsPrix, Proposition } from './FicheGuidee.jsx';
-import { fourchetteVue } from '../publier/annonceVinted.js';
+import { fourchetteVue, texteAPublier, motsDeLigne } from '../publier/annonceVinted.js';
+import PublierMain from '../publier/PublierMain.jsx';
 import { numerosVendus } from '../publier/annonceLecture.js';
 import SuggestionChrome from '../publier/SuggestionChrome.jsx';   // (22 déc.) « Tu publies beaucoup : passe sur Chrome », une fois
 import { CLE_SUGGESTION_CHROME, noterIA } from '../publier/suggestionChrome.js';
@@ -434,6 +435,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // (29 nov., en-attente-2) « Où le publier ? » : un compte Vinted, ou Leboncoin / Vestiaire / eBay — rien = pas encore choisi.
   // La proposition « C'est celle-ci ? » ne regarde alors que CE compte / CE site (src/enAttente.js `candidatsEnAttente`).
   const [ou, setOu] = React.useState({ site: '', compte: '' });
+  const [marqueAC, setMarqueAC] = React.useState('');   // (22 déc.) « Marque à confirmer ? » (jamais posée seule)
+  const [main, setMain] = React.useState(null);        // (22 déc.) « Publier à la main » : { photos } ouverte
   const [fait, setFait] = React.useState(null);      // (global) l'article réservé : { numero, fiche, photosOk }
   const [raison, setRaison] = React.useState('');
   const [sortie, setSortie] = React.useState('');
@@ -558,8 +561,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     // (22 déc., annonce-complete) L'ANNONCE COMPLÈTE : chaque valeur DANS le catalogue de Vinted (sinon retirée), le titre au format
     // Vinted, la description courte et fidèle (l'IA du navigateur la réécrit, gardée seulement si rien n'y est inventé) ; SA saisie d'abord.
     try { const L = await import('../publier/annonceLecture.js'); const ann = await L.annonceComplete({ M, props, saisi: { ...refV.current }, feuilles, ia: !!ia });
-      const garde = {}; for (const k of Object.keys(props)) if (!['marque', 'etat', 'couleur', 'couleur2', 'matiere', 'categorie', 'taille', 'titre', 'description', 'defauts'].includes(k)) garde[k] = props[k];
-      props = { ...garde, ...ann }; } catch (_) {}
+      const garde = {}; for (const k of Object.keys(props)) if (!['marque', 'etat', 'couleur', 'couleur2', 'matiere', 'categorie', 'taille', 'titre', 'description', 'defauts', 'details', 'motsCles', 'marqueAConfirmer'].includes(k)) garde[k] = props[k];
+      props = { ...garde, ...ann }; setMarqueAC(ann.marqueAConfirmer ? ann.marqueAConfirmer.valeur : ''); } catch (_) {}
     if (id !== refAn.current) return;
     if (choixVinted && id === refAn.current) setV((o) => ({ ...o, choixVinted: { ...(o.choixVinted || {}), ...choixVinted } }));
     const trouves = ORDRE_ANALYSE.filter((k) => props[k] && !String(refV.current[k] || '').trim()).map((k) => ({ cle: k, valeur: props[k].valeur, sur: props[k].sur }));
@@ -605,7 +608,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     const couleurs = [v.couleur, v.couleur2].map(t).filter((c, i, l) => c && l.indexOf(c) === i).slice(0, 2);
     return { modele: t(v.modele), marque: t(v.marque), taille: t(v.taille), etat: t(v.etat), couleurs, matieres: t(v.matiere) ? [t(v.matiere)] : [], categorie: t(v.categorie),
       catalogId: t(v.catalogId), ...(['petit', 'moyen', 'grand'].includes(v.colis) ? { colis: v.colis } : {}),
-      ...(t(v.defauts) ? { defauts: t(v.defauts) } : {}), ...(t(v.mesures) ? { mesures: t(v.mesures) } : {}),   // (22 déc.) ce que dit la description
+      ...(t(v.defauts) ? { defauts: t(v.defauts) } : {}), ...(t(v.motsCles) ? { motsCles: t(v.motsCles) } : {}), ...(t(v.mesures) ? { mesures: t(v.mesures) } : {}),   // (22 déc.) ce que dit la description
       ...(v.choixVinted && typeof v.choixVinted === 'object' ? { choixVinted: v.choixVinted } : {}), sites: v.sites && typeof v.sites === 'object' ? v.sites : {},
       // (21 déc., publier-refonte) Ce que VRM a rempli (et qu'il n'a pas réécrit) : « Publier » le marque encore, champ par champ.
       remplisVRM: Object.fromEntries(Object.entries(marques).filter(([, m]) => m === 'sur' || m === 'verifier')), parIA: an.mode === 'ia' };
@@ -672,6 +675,12 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       try { const { traiterPhoto } = await import('../serie/traitement.js'); const out = [];
         for (const im of imgs) { let r = null; try { r = await traiterPhoto(im, fondUn); } catch (_) { r = null; } out.push(r && r.ok && r.img ? r.img : im); }
         imgs = out; } catch (_) {}
+    } else if (imgs.length && (fondUn.redresser !== false || fondUn.recadrer !== false)) {
+      // (22 déc., annonce-complete) Sans fond propre : redressée, recadrée sur l'article, au format, lumière — l'objet jamais changé.
+      setPhase('traitement'); setEtapes({ numero: null, dossier: 'attente', marque: null, enreg: 'attente' });
+      try { const { traiterPhoto } = await import('../serie/traitement.js'); const out = [];
+        for (const im of imgs) { let r = null; try { r = await traiterPhoto(im, { ...fondUn, fondPropre: false }); } catch (_) { r = null; } out.push(r && r.ok && r.img ? r.img : im); }
+        imgs = out; } catch (_) {}
     }
     const avant = refPhotos.current;
     setPhase('traitement');
@@ -707,7 +716,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       return out;
     };
     // (7 déc., lot reglages-donnees) SON réglage « Marquer mes photos » est passé : éteint ⇒ aucune marque posée.
-    const r = await M.creerArticleEnAttente({ titre: String(v.titre || '').trim() || titreRegle(v), marque: v.marque, description: String(v.description || '').trim() || descriptionRegle(v), prix: v.prix, site: ou.site, compte: ou.compte, photos: imgs, empreintes: prets.map((p) => p.empreinte).filter(Boolean), marquer, photosDe: imgs.length ? photosDe : null });
+    const r = await M.creerArticleEnAttente({ titre: String(v.titre || '').trim() || titreRegle(v), marque: v.marque, description: texteAPublier(String(v.description || '').trim() || descriptionRegle(v), motsDeLigne(v.motsCles)), prix: v.prix, site: ou.site, compte: ou.compte, photos: imgs, empreintes: prets.map((p) => p.empreinte).filter(Boolean), marquer, photosDe: imgs.length ? photosDe : null });
     if (!r || !r.ok) { const t = tr('ea.refus.' + ((r && r.raison) || 'numeros')); setPhotos(avant); setPhase('photos'); setEtapes(null); setRaison(t); return t; }
     setEtapes((e) => ({ ...e, numero: r.numero, dossier: 'fait' }));
     // (21 déc., nouvel-article) Tous les champs sur SA fiche, par SON id (le même chemin que l'atelier) — après SON « Réserver ».
@@ -744,6 +753,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     const ff = fait.fiche || {};
     const ficheVue = { ...ff, titre: ff.titre || v.titre, marque: v.marque, taille: v.taille, etat: v.etat, couleurs: [v.couleur, v.couleur2].filter(Boolean), categorie: v.categorie, colis: v.colis, prix: ff.prix != null ? ff.prix : v.prix, description: ff.description || v.description };
     const manque = manquesDepot(ficheVue, photos.length, 'publier', null).manque;
+    // (22 déc.) « Publier à la main » : les photos ÉCRITES dans SON dossier (dans l'ordre, la couverture d'abord), relues.
+    const ouvrirMain = async () => { let imgs = []; try { const { lireStudioTout } = await import('../studioPhoto.js'); const st = await lireStudioTout(M.STUDIO_BASE, M.cleNum(ff.numero || fait.numero)); imgs = st && Array.isArray(st.photos) ? st.photos.map((p) => p.img).filter(Boolean) : []; } catch (_) { imgs = []; } setMain({ photos: imgs }); };
     const publier = async () => { try { const { ouvrirAtelierVente } = await import('../atelier/ouvrir.js'); ouvrirAtelierVente({ ficheId: ff.id, vue: 'publier' }); } catch (_) { return tr('ea.publierPasOuvert'); } if (onFermer) onFermer(); return ''; };
     return (<>
       <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-fait': String(fait.numero), 'data-ea-global': global ? '1' : undefined }}
@@ -757,12 +768,13 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         </div>
         <Groupe titre={tr('na.ensuite')} attrs={{ 'data-na-ensuite': '' }}>
           <Rangee icone={<Glyphe nom="link" taille={20}/>} titre={tr('na.achat.relier')} sousTitre={tr('na.achat.pasRelie')} fin="chevron" onClick={() => ouvrirRelier(ff)} attrs={{ 'data-na-relier': '', 'data-na-achat': 'pas-relie' }}/>
+          <Rangee icone={<Glyphe nom="send" taille={20}/>} titre={tr('pm.ouvrir')} sousTitre={tr('pm.ouvrirSous')} fin="chevron" onClick={ouvrirMain} attrs={{ 'data-pm-ouvrir': fait.numero }}/>
           <Rangee icone={<Glyphe nom="save" taille={20}/>} titre={tr('na.photos.enregistrer')} sousTitre={sortie || tr('na.photos.sous')} fin="chevron" onClick={enregistrer} attrs={{ 'data-ea-enregistrer': '' }}/>
           <Pourquoi>{[fait.photosOk ? (ff.marquees ? tr('ea.pq.photosMarquees') : tr('ea.pq.photos')) : tr('ea.creeSansPhotos', { n: fait.numero }), tr('na.pq.achat'), tr('ea.prep.pied')].join(' ')}</Pourquoi>
         </Groupe>
         {sortie ? <p className="ea-raison" role="status" data-ea-sortie="">{sortie}</p> : null}
       </Feuille>
-      {null}
+      {main ? <PublierMain M={M} numero={fait.numero} fiche={{ ...ficheVue, motsCles: ff.motsCles || v.motsCles, description: String(v.description || '').trim() || descriptionRegle(v) }} photos={main.photos} onFermer={() => setMain(null)}/> : null}
     </>);
   }
   const total = photos.length;
@@ -837,7 +849,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         onEditer={() => { const x = proposeDe(etape); setEdite((o) => ({ ...o, [etape]: true })); if (x && !String(v[etape] || '').trim()) setV((o) => ({ ...o, [etape]: x })); }}
         onChange={(x) => poserChamp(etape, x)}/> : null}
       {etape === 'details' ? (<>
-        <ChampsDetails M={M} v={v} poser={poserChamp} poserPlusieurs={poserPlusieurs} marques={marques} vu={vu} actif={ouverte}/>
+        <ChampsDetails M={M} v={v} poser={poserChamp} poserPlusieurs={poserPlusieurs} marques={marques} vu={vu} actif={ouverte} marqueAConfirmer={marqueAC}/>
       </>) : null}
       {etape === 'prix' ? <ChampsPrix v={v} poser={poserChamp} marques={marques} vu={vu} propose={prixProp}/> : null}
       {etape === 'ou' ? (<>

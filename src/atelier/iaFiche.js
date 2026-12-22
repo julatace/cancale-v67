@@ -14,10 +14,11 @@
 import { apiModele, etatModele, ouvrirSession, demanderJSON, fermerSession } from '../iaNavigateur.js';
 import { ETATS_DEPOT } from '../depot/regles.js';
 import { MATIERES_FICHE } from '../enAttente/remplirFiche.js';
+import { DETAILS_VUS } from '../publier/annonceVinted.js';
 
 // (21 déc., publier-refonte) + la CATÉGORIE (un chemin de Vinted, rapporté ensuite à un VRAI nœud de l'arbre lu —
 // src/publier/categorieIA.js : sinon rejetée) et la MATIÈRE (dans la liste de la fiche, sinon vide).
-export const CHAMPS_IA = Object.freeze(['marque', 'modele', 'taille', 'etat', 'couleur', 'matiere', 'categorie', 'description', 'defauts']);
+export const CHAMPS_IA = Object.freeze(['marque', 'modele', 'taille', 'etat', 'couleur', 'matiere', 'categorie', 'description', 'defauts', 'details']);
 
 // Un téléphone ou une tablette (iPhone, iPad — y compris l'iPad « ordinateur » —, Android) : jamais d'IA proposée.
 export function appareilMobile(n = (typeof navigator !== 'undefined' ? navigator : null)) {
@@ -56,7 +57,9 @@ const SCHEMA = {
 const CONSIGNE = 'Tu remplis la fiche de vente d’un article d’occasion, en français. '
   + 'Pour chaque champ, donne la valeur et "sur": true seulement si elle est écrite ou visible sans doute possible ; sinon une valeur vide ou "sur": false. '
   + 'N’invente jamais une taille ni une marque. État parmi : ' + ETATS_DEPOT.join(', ') + '. Matière parmi : ' + MATIERES_FICHE.join(', ') + '. '
-  + 'Catégorie : le chemin de Vinted, du plus général au plus précis, séparé par " > " (ex. "Hommes > Chaussures > Baskets"). Description : 2 phrases, sans prix. Défauts : seulement ceux bien visibles sur la photo (tache, usure, trou), en quelques mots ; sinon vide — jamais « aucun défaut ».';
+  + 'Catégorie : le chemin de Vinted, du plus général au plus précis, séparé par " > " (ex. "Hommes > Chaussures > Baskets"). Description : 2 phrases, sans prix. Défauts : seulement ceux bien visibles sur la photo (tache, usure, trou), en quelques mots ; sinon vide — jamais « aucun défaut ». '
+  + 'Marque : lis-la sur le logo, l’étiquette, la typographie ou le texte ; "sur": true seulement si elle y est lisible, sinon "sur": false (jamais une marque devinée à la forme). '
+  + 'Détails : seulement ceux bien VISIBLES, séparés par des virgules, parmi : ' + DETAILS_VUS.join(', ') + ' ; sinon vide.';
 // SON style : quelques descriptions de SES annonces (jamais celles d'un autre), pour écrire comme lui.
 const consigneAvec = (exemples) => {
   const l = (Array.isArray(exemples) ? exemples : []).map((x) => court(x, 280)).filter((x) => x.length > 20).slice(0, 3);
@@ -76,6 +79,7 @@ export function validerFiche(o) {
     if (k === 'etat') { const e = ETATS_DEPOT.find((s) => s.toLowerCase() === v.toLowerCase()); v = e || ''; if (!e) sur = false; }
     if (k === 'matiere') { const m = MATIERES_FICHE.find((s) => s.toLowerCase() === v.toLowerCase()); v = m || ''; if (!m) sur = false; }
     if (k === 'defauts') { v = court(x.valeur, 120); if (/^(aucun|rien|sans|none|n\/a)/i.test(v)) v = ''; sur = false; }   // (22 déc.) toujours « à vérifier »
+    if (k === 'details') { const l = String(x.valeur || '').split(/[,;]/).map((t) => t.trim().toLowerCase()).map((t) => DETAILS_VUS.find((d) => d === t)).filter((d, i, a) => d && a.indexOf(d) === i); v = l.slice(0, 6).join(', '); sur = false; }   // (22 déc.) liste fermée
     if (k === 'categorie') sur = false;   // jamais sûre ici : c'est l'arbre de Vinted qui tranche (src/publier/categorieIA.js)
     out[k] = { valeur: v, sur };
   }

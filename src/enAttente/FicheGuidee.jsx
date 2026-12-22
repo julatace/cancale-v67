@@ -160,7 +160,7 @@ function Choix({ cle, valeur, options, onChange, facultatif = false, libelleDe =
 // ── ÉTAPE 2 : LES DÉTAILS ────────────────────────────────────────────────────────────────────────────────────────────
 // `v` : la fiche en cours ; `poser(k, x)` : SA saisie (retire la marque VRM de ce champ) ; `marques` : { champ: 'sur'|'verifier' } ;
 // `vu(k)` : il a touché un champ « à vérifier ».
-export function ChampsDetails({ M, v, poser, poserPlusieurs, marques, vu, actif = true }) {
+export function ChampsDetails({ M, v, poser, poserPlusieurs, marques, vu, actif = true, marqueAConfirmer = '' }) {
   const [arbre, setArbre] = React.useState(false);
   const [arbreV, relireArbreV] = useArbreSite('vinted', M, arbre);
   const CV = useCategoriesVinted([v.categorie]);
@@ -172,6 +172,12 @@ export function ChampsDetails({ M, v, poser, poserPlusieurs, marques, vu, actif 
   if (!actif) return null;
   return (
     <>
+      {/* (22 déc.) Une marque que l'IA n'a pas lue sans doute n'est JAMAIS posée : la question, un toucher pour confirmer. */}
+      {marqueAConfirmer && !String(v.marque || '').trim() ? (
+        <div className="na-carte na-prop" data-na-marque-confirmer={marqueAConfirmer}>
+          <p className="na-prop-tete"><Glyphe nom="spark" taille={14}/><span>{tr('av.marque.aConfirmer', { m: marqueAConfirmer })}</span></p>
+          <button type="button" className="na-prop-modifier" onClick={() => poserPlusieurs({ marque: marqueAConfirmer, marqueConfirmee: marqueAConfirmer })} data-na-marque-oui=""><Glyphe nom="check" taille={16}/><span>{tr('av.marque.oui', { m: marqueAConfirmer })}</span></button>
+        </div>) : null}
       <div className="na-carte" data-na-groupe="essentiel">
         <Ligne cle="titre" libelle={tr('na.champ.titre')} marque={m('titre')} onVu={() => vu('titre')}>
           <Saisie cle="titre" valeur={v.titre} onChange={(x) => poser('titre', x)} placeholder={titreRegle(v) || tr('na.ph.titre')}/></Ligne>
@@ -217,6 +223,9 @@ export function ChampsDetails({ M, v, poser, poserPlusieurs, marques, vu, actif 
       <div className="na-carte" data-na-groupe="description">
         <Ligne cle="description" libelle={tr('na.champ.description')} marque={m('description')} onVu={() => vu('description')}>
           <Saisie cle="description" long valeur={v.description} onChange={(x) => poser('description', x)} placeholder={descriptionRegle(v) || tr('na.ph.description')}/></Ligne>
+        {/* (22 déc.) Les mots-clés : la dernière ligne de la description publiée, modifiables (src/publier/annonceVinted.js motsCles). */}
+        <Ligne cle="motsCles" libelle={tr('na.champ.motsCles')} marque={m('motsCles')} onVu={() => vu('motsCles')} facultatif>
+          <Saisie cle="motsCles" valeur={v.motsCles || ''} onChange={(x) => poser('motsCles', x)} placeholder={tr('na.ph.motsCles')}/></Ligne>
       </div>
       {arbre ? <FeuilleArbre site="vinted" etat={arbreV} choisi={catExacte && arbreV && arbreV.arbre ? choixFeuille(arbreV.arbre, String(catExacte.id), arbreV.at) : null}
         onChoisir={choisirCat} onFermer={() => setArbre(false)} onReessayer={relireArbreV}/> : null}

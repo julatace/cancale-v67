@@ -81,8 +81,9 @@ export function typeDe(categorie) {
   if (/^autres?\b/i.test(f)) return '';
   const chaussures = noms.some((x) => /chaussures/i.test(x));
   if (!(chaussures || PLURIEL_GARDE.test(f))) {
-    f = f.replace(/^(\S+?)s(?=\s|$)/, (m, a) => (a.length > 2 && !/s$/i.test(a) ? a : m));   // « T-shirts » ⇒ « T-shirt », « Sacs à main » ⇒ « Sac à main »
-  }
+    // « T-shirts » ⇒ « T-shirt », « Sacs à main » ⇒ « Sac à main », « Robes longues » ⇒ « Robe longue » (jusqu'à « à », « de », « et »).
+    const m = f.split(' '); for (let i = 0; i < m.length; i++) { if (/^et$/i.test(m[i])) continue; if (/^(à|a|de|du|des|en|pour)$/i.test(m[i])) break; m[i] = m[i].replace(/^(.+?[^s])s$/i, '$1').replace(/^(.+?)x$/i, (z, b) => (/eau$|eu$/i.test(b) ? b : z)); } f = m.join(' ');
+  } else if (/^jeans\s/i.test(f)) f = 'jean ' + f.slice(6).replace(/s(?=\s|$)/g, '');   // « Jeans droits » ⇒ « jean droit »
   return f.charAt(0).toLowerCase() + f.slice(1);
 }
 
@@ -184,7 +185,7 @@ export function problemesDescription(desc, v, ctx = null) {
   for (const e of MOTS_ETAT) if (contient(d, e) && !ne.includes(e)) { out.push('etat:' + e); break; }
   // Un défaut : seulement s'il est NOMMÉ dans le champ des défauts.
   const ndf = norm(x.defauts);
-  for (const w of MOTS_DEFAUT) if (contient(d, w) && !(ndf && contient(ndf, w)) && !contient(norm(x.etat), w)) { out.push('defaut:' + w); break; }
+  for (const w of MOTS_DEFAUT) if (contient(d, w) && !(ndf && contient(ndf, w)) && !contient(norm(x.etat), w) && !(ndf && (w === 'defaut' || w === 'defauts'))) { out.push('defaut:' + w); break; }
   for (const re of PROMESSES) if (re.test(nd) && !re.test(nc)) { out.push('promesse'); break; }
   return out;
 }
@@ -192,11 +193,12 @@ export function problemesDescription(desc, v, ctx = null) {
 // ── L'IA DU NAVIGATEUR RÉÉCRIT, LE CONTRÔLE TRANCHE ──────────────────────────────────────────────────────────────────
 const CONSIGNE_DESC = 'Tu écris la description d’une annonce Vinted, en français naturel, courte (3 à 6 lignes), structurée. '
   + 'Tu utilises UNIQUEMENT les informations données, sans rien ajouter : ni authenticité, ni défaut non cité, ni mesure, ni nombre, ni couleur, '
-  + 'ni matière non citée, ni délai d’envoi, ni prix, ni hashtag, ni emoji, ni majuscules criardes.';
+  + 'ni matière non citée, ni délai d’envoi, ni prix, ni hashtag, ni emoji, ni majuscules criardes. '
+  + 'Puis 5 à 10 mots-clés en minuscules que les acheteurs tapent sur Vinted (ex. « pull à col rond », « maille épaisse »), faits UNIQUEMENT des informations données, sans autre marque, sans « # ».';
 export function faitsPourIA(v) {
   const x = v || {};
   return [['Type', typeDe(x.categorie)], ['Marque', x.marque], ['Modèle', modeleSansMarque(x.marque, x.modele)], ['Couleur', [x.couleur, x.couleur2].map(s).filter(Boolean).join(', ')],
-    ['Taille', x.taille], ['État', x.etat], ['Défauts visibles', x.defauts], ['Matière', x.matiere], ['Mesures', x.mesures]]
+    ['Taille', x.taille], ['État', x.etat], ['Défauts visibles', x.defauts], ['Matière', x.matiere], ['Mesures', x.mesures], ['Détails vus', x.details]]
     .filter(([, y]) => s(y)).map(([k, y]) => k + ' : ' + s(y)).join('\n');
 }
 // `api` : l'API du modèle (src/iaNavigateur.js apiModele), ou null. Rend { texte, par: 'ia' } si la sortie passe le contrôle,
@@ -210,22 +212,22 @@ export async function ecrireDescriptionIA({ api, v, ctx = null, delaiMs = 20000 
   try {
     try { session = await api.create({ initialPrompts: [{ role: 'system', content: CONSIGNE_DESC }] }); } catch (_) { session = null; }
     if (!session || typeof session.prompt !== 'function') return null;
-    const schema = { type: 'object', properties: { description: { type: 'string', maxLength: DESCRIPTION_MAX } }, required: ['description'] };
+    const schema = { type: 'object', properties: { description: { type: 'string', maxLength: DESCRIPTION_MAX }, motsCles: { type: 'array', items: { type: 'string', maxLength: 40 }, maxItems: MOTS_CLES_MAX } }, required: ['description'] };
     let sortie; try { sortie = await session.prompt('Informations :\n' + faits, { responseConstraint: schema, ...(ctl ? { signal: ctl.signal } : {}) }); } catch (_) { return null; }
     const t = String(sortie || ''); const a = t.indexOf('{'), b = t.lastIndexOf('}');
     let o = null; if (a >= 0 && b > a) { try { o = JSON.parse(t.slice(a, b + 1)); } catch (_) { o = null; } }
     const texte = o && typeof o.description === 'string' ? o.description.replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim() : '';
     if (!texte || problemesDescription(texte, v, ctx).length) return null;
-    return { texte, par: 'ia' };
+    return { texte, par: 'ia', motsCles: o && Array.isArray(o.motsCles) ? o.motsCles.map((m) => String(m || '').trim()).filter(Boolean) : null };
   } finally { if (minuteur) clearTimeout(minuteur); try { if (session && typeof session.destroy === 'function') session.destroy(); } catch (_) {} }
 }
 
 // ── TOUT, CHAMP PAR CHAMP ────────────────────────────────────────────────────────────────────────────────────────────
-export const CHAMPS_ANNONCE = Object.freeze(['titre', 'description', 'categorie', 'marque', 'modele', 'taille', 'etat', 'couleur', 'couleur2', 'matiere', 'defauts']);
+export const CHAMPS_ANNONCE = Object.freeze(['titre', 'description', 'categorie', 'marque', 'modele', 'taille', 'etat', 'couleur', 'couleur2', 'matiere', 'defauts', 'motsCles']);
 // `props` : { champ: { valeur, sur, par } } (ce que l'IA et les règles ont lu) ; `saisi` : SES champs (jamais réécrits) ;
 // `ctx` : le catalogue capté. Rend { champ: { valeur, sur, par } } : seulement des valeurs DU catalogue, seulement des champs
 // qu'il n'a pas tapés, le titre et la description bâtis sur la fiche FINALE (sa saisie d'abord).
-export function proposerAnnonce({ props = {}, saisi = {}, ctx = null, descriptionIA = null } = {}) {
+export function proposerAnnonce({ props = {}, saisi = {}, ctx = null, descriptionIA = null, gagnants = [], motsIA = null } = {}) {
   const S = saisi || {}; const out = {};
   const tape = (k) => !!s(S[k]);
   for (const [k, p] of Object.entries(props || {})) {
@@ -235,6 +237,8 @@ export function proposerAnnonce({ props = {}, saisi = {}, ctx = null, descriptio
     const catVue = k === 'categorie' && !cat && p.catalogId && !(ctx && Array.isArray(ctx.feuilles) && ctx.feuilles.length) ? s(p.valeur) : '';
     if (!cat && !catVue) continue;                         // hors catalogue : retirée, jamais forcée
     if (catVue) { out[k] = { ...p }; continue; }
+    // (22 déc.) Une MARQUE que l'IA n'a pas lue sans doute (logo, étiquette) n'est JAMAIS posée : « Marque à confirmer ? »
+    if (k === 'marque' && p.par === 'ia' && !p.sur && !s(S.marqueConfirmee)) { out.marqueAConfirmer = { valeur: cat, sur: false, par: 'ia' }; continue; }
     out[k] = { ...p, valeur: cat };
   }
   const fiche = {}; for (const k of CHAMPS_ANNONCE) fiche[k] = tape(k) ? s(S[k]) : out[k] ? out[k].valeur : '';
@@ -245,6 +249,16 @@ export function proposerAnnonce({ props = {}, saisi = {}, ctx = null, descriptio
     const ia = descriptionIA && s(descriptionIA.texte) && !problemesDescription(descriptionIA.texte, fiche, ctx).length ? descriptionIA.texte : '';
     const d = ia || descriptionVinted(fiche);
     if (d) out.description = { valeur: d, sur: false, par: ia ? 'ia' : 'regles' };
+  }
+  // (22 déc.) Les mots-clés : seulement des mots vrais (champs, détails vus), la marque seulement validée ; SA ligne jamais réécrite.
+  if (!tape('motsCles')) {
+    const details = props && props.details && s(props.details.valeur) ? props.details.valeur : '';
+    const marqueSure = tape('marque') || !!(out.marque && out.marque.sur) || norm(S.marqueConfirmee) === norm(fiche.marque);
+    const opt = { fiche, details, marqueSure, ctx };
+    const ia = Array.isArray(motsIA) && motsIA.length && !problemesMotsCles(motsIA, opt).length ? motsIA.map((m) => s(m).toLowerCase()).slice(0, MOTS_CLES_MAX) : null;
+    const l = ia || motsCles({ fiche, details, marqueSure, gagnants });
+    if (l.length) out.motsCles = { valeur: ligneMotsCles(l), sur: false, par: ia ? 'ia' : 'regles' };
+    if (details) out.details = { valeur: detailsVrais(details).join(', '), sur: false, par: 'ia' };
   }
   return out;
 }
@@ -260,4 +274,104 @@ export function fourchetteVue(fiches, { marque, modele } = {}, vendus = null, cl
     .map((f) => Number(String(f.prix == null ? '' : f.prix).replace(',', '.'))).filter((p) => Number.isFinite(p) && p > 0).sort((a, b) => a - b);
   if (l.length < 2) return null;
   return { min: Math.round(l[0]), max: Math.round(l[l.length - 1]), n: l.length };
+}
+
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// LES MOTS-CLÉS (22 déc., Julien : « pas pull : pull à col rond, et des trucs comme ça. Tu regardes ce qui marche »)
+//   · Seulement ce qui est VRAI pour l'article : ses champs (saisis ou du catalogue), les détails VUS sur les photos (liste
+//     fermée DETAILS_VUS, l'IA du navigateur ne peut rien dire d'autre), quelques synonymes courants du TYPE. Jamais un style
+//     ni une matière non constaté, jamais une autre marque que la sienne (VALIDÉE : peu sûre ⇒ aucune marque du tout).
+//   · « Ce qui marche » : `motsQuiMarchent` (SES ventes, à catégorie égale, les mots des articles vendus le plus vite) ne fait
+//     que RANGER des mots déjà vrais — il n'en ajoute jamais. Pas assez de ventes ⇒ rien (« pas su » = rien).
+//   · Le format : 5 à 10 expressions en minuscules, SANS « # », séparées par des virgules, sur la dernière ligne de la
+//     description. Pourquoi sans « # » : la recherche de Vinted lit le texte de la description, et un « # » coupe une
+//     expression de plusieurs mots (« #pull à col rond » ne garde que « pull ») ; une ligne simple se lit comme une phrase,
+//     pas comme un mur de hashtags.
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+export const MOTS_CLES_MIN = 5;
+export const MOTS_CLES_MAX = 10;
+export const DETAILS_VUS = Object.freeze(['col rond', 'col v', 'col roulé', 'col montant', 'capuche', 'zippé', 'boutonné', 'manches longues', 'manches courtes',
+  'sans manches', 'oversize', 'coupe droite', 'coupe slim', 'coupe large', 'taille haute', 'maille épaisse', 'maille fine', 'côtelé', 'matelassé', 'imprimé',
+  'rayé', 'à carreaux', 'uni', 'brodé', 'logo brodé', 'vintage', 'montante', 'basse', 'à lacets', 'à scratch', 'semelle épaisse', 'plateforme', 'à talon', 'délavé']);
+const SYNONYMES = Object.freeze({ baskets: ['sneakers'], basket: ['sneakers'], 'sweat à capuche': ['hoodie'], sweat: ['sweatshirt'], jean: ['denim'], doudoune: ['puffer'],
+  't-shirt': ['tee-shirt'], pull: ['tricot'], gilet: ['cardigan'], blouson: ['veste'], 'veste en jean': ['veste denim'], legging: ['caleçon long'], bottines: ['boots'], 'robe longue': ['robe maxi'], 'robe courte': ['robe mini'], 'jean droit': ['jean coupe droite'], 'jean slim': ['jean skinny'] });
+const PUBLIC = [['femmes', 'femme'], ['hommes', 'homme'], ['enfants', 'enfant'], ['filles', 'fille'], ['garçons', 'garçon']];
+const MOTS_LIENS = new Set(['a', 'à', 'en', 'de', 'du', 'des', 'et', 'le', 'la', 'les', 'pour', 'col', 'avec', 'sans']);
+const detailsVrais = (l) => (Array.isArray(l) ? l : String(l || '').split(/[,;\n]/)).map((x) => norm(x)).map((x) => DETAILS_VUS.find((d) => norm(d) === x)).filter(Boolean);
+
+// La marque de l'article est-elle VALIDÉE ? (saisie par lui, ou proposée « sûre », ou confirmée d'un toucher.)
+const marqueValidee = (fiche, marqueSure) => (marqueSure ? s(fiche && fiche.marque) : '');
+
+// Rend les mots-clés (≤ 10, minuscules) : chacun fait de mots VRAIS ; `gagnants` (motsQuiMarchent) ne fait que les ranger.
+export function motsCles({ fiche = {}, details = [], marqueSure = false, gagnants = [] } = {}) {
+  const x = fiche || {}; const type = typeDe(x.categorie); if (!type && !s(x.modele)) return [];
+  const marque = marqueValidee(x, marqueSure).toLowerCase();
+  const modele = modeleSansMarque(x.marque, x.modele).toLowerCase();
+  const couleur = s(x.couleur).toLowerCase(), matiere = s(x.matiere).toLowerCase();
+  const racine = norm(String(x.categorie || '').split('>')[0]);
+  const pub = (PUBLIC.find(([r]) => racine === norm(r)) || [])[1] || '';
+  const dts = detailsVrais(details);
+  const c = [];
+  for (const d of dts) c.push(type && /^(col|manches|capuche)/.test(d) ? type + (d === 'capuche' ? ' à capuche' : ' à ' + d) : type && d !== 'vintage' ? type + ' ' + d : d);
+  if (marque && modele) c.push(marque + ' ' + modele); else if (modele) c.push(modele);
+  if (type && marque) c.push(type + ' ' + marque);
+  if (type && couleur) c.push(type + ' ' + couleur);
+  if (type && matiere) c.push(type + ' en ' + matiere);
+  if (type && pub) c.push(type + ' ' + pub);
+  for (const y of (SYNONYMES[type] || [])) c.push(y + (couleur ? ' ' + couleur : ''));
+  if (dts.includes('vintage') && type) c.push(type + ' vintage');
+  if (type && pub && couleur) c.push(type + ' ' + pub + ' ' + couleur);
+  for (const y of (SYNONYMES[type] || [])) if (pub) c.push(y + ' ' + pub);
+  const ne = norm(x.etat); if (type && /^neuf/.test(ne)) c.push(type + (/avec etiquette/.test(ne) ? ' neuf avec étiquette' : ' neuf'));
+  const t = s(x.taille).toLowerCase(); if (type && t) c.push(type + (/^\d/.test(t) && /chaussure|basket|botte|bottine|mocassin|sandale/.test(norm(x.categorie)) ? ' pointure ' : ' taille ') + t);
+  const vus = new Set(); let l = c.map((m) => s(m).toLowerCase()).filter((m) => m && !vus.has(m) && vus.add(m));
+  const g = (Array.isArray(gagnants) ? gagnants : []).map((w) => norm(w && w.mot != null ? w.mot : w)).filter(Boolean);
+  if (g.length) { const rang = (m) => { const i = g.findIndex((w) => contient(m, w)); return i < 0 ? 1e9 : i; }; l = l.map((m, i) => [m, i]).sort((a, b) => rang(a[0]) - rang(b[0]) || a[1] - b[1]).map((p) => p[0]); }
+  return l.slice(0, MOTS_CLES_MAX);
+}
+
+// Ce qui ne va pas (vide = conforme) : 'trop' · 'majuscules' · 'diese' · 'marque:X' (une autre marque, ou une marque peu sûre) ·
+// 'hors:mot' (un mot qui ne vient ni des champs, ni des détails vus, ni des synonymes).
+export function problemesMotsCles(mots, { fiche = {}, details = [], marqueSure = false, ctx = null } = {}) {
+  const l = (Array.isArray(mots) ? mots : []).map((m) => String(m == null ? '' : m).trim()).filter(Boolean); const out = [];
+  if (l.length > MOTS_CLES_MAX) out.push('trop');
+  if (l.some((m) => m !== m.toLowerCase())) out.push('majuscules');
+  if (l.some((m) => /#/.test(m))) out.push('diese');
+  const x = fiche || {}; const mv = norm(marqueValidee(x, marqueSure));
+  const marques = catalogue('marque', ctx).map(norm).filter((m) => m.length >= 3);
+  const nm = norm(modeleSansMarque(x.marque, x.modele));   // « chuck taylor » (le modèle ENTIER) n'est pas la marque « Taylor »
+  for (const m of l) { const b = marques.find((k) => k !== mv && contient(m, k) && !(mv && contient(mv, k)) && !(mv && nm && nm !== k && contient(nm, k) && contient(m, nm))); if (b) { out.push('marque:' + b); break; } }
+  const vocab = new Set();
+  const ajouter = (t) => { for (const w of norm(t).split(/[^a-z0-9'-]+/)) if (w) vocab.add(w); };
+  [x.modele, x.categorie, x.couleur, x.couleur2, x.matiere, typeDe(x.categorie), mv, x.taille, 'taille pointure', x.etat].forEach(ajouter);
+  detailsVrais(details).forEach(ajouter); for (const p of PUBLIC) ajouter(p.join(' '));
+  for (const y of (SYNONYMES[typeDe(x.categorie)] || [])) ajouter(y);
+  for (const m of l) { const w = norm(m).split(/[^a-z0-9'-]+/).find((t) => t && !MOTS_LIENS.has(t) && !vocab.has(t)); if (w) { out.push('hors:' + w); break; } }
+  return out;
+}
+export const ligneMotsCles = (mots) => (Array.isArray(mots) ? mots : []).map((m) => s(m).toLowerCase()).filter(Boolean).join(', ');
+// Le texte publié : la description, puis la ligne des mots-clés (s'il y en a).
+export function texteAPublier(description, mots) { const d = String(description == null ? '' : description).trim(); const l = ligneMotsCles(mots); return l ? (d ? d + '\n\n' + l : l) : d; }
+export const motsDeLigne = (ligne) => String(ligne == null ? '' : ligne).split(/[,\n]/).map((m) => s(m).replace(/^#/, '').toLowerCase()).filter(Boolean);
+
+// « CE QUI MARCHE » — `ventes` : [{ categorie, titre, description, jours }] (jours entre la mise en ligne et la vente, lus ;
+// absent ⇒ la vente ne compte pas). Rend [{ mot, n, joursAvec, joursSans }] : les mots (1 ou 2 mots) présents dans au moins
+// `min` ventes ET absents d'au moins `min` autres de LA catégorie, dont la vente médiane est plus RAPIDE. Sinon [].
+const MOTS_VIDES = new Set([...[...MOTS_LIENS].filter((w) => w !== 'col'), 'tres', 'bon', 'etat', 'taille', 'neuf', 'neuve', 'porte', 'une', 'un', 'sur', 'par', 'qui', 'que', 'est', 'mon', 'ma', 'mes', 'ecris', 'question', 'envoi', 'emballage', 'soigne', 'moi']);
+const mediane = (l) => { const t = [...l].sort((a, b) => a - b); const n = t.length; return n ? (n % 2 ? t[(n - 1) / 2] : (t[n / 2 - 1] + t[n / 2]) / 2) : NaN; };
+export function motsQuiMarchent(ventes, categorie, { min = 3 } = {}) {
+  const cat = norm(categorie); if (!cat) return [];
+  const l = (Array.isArray(ventes) ? ventes : []).filter((v) => v && norm(v.categorie) === cat && Number.isFinite(Number(v.jours)) && Number(v.jours) >= 0 && v.jours !== null && v.jours !== '');
+  if (l.length < 2 * min) return [];
+  const exprs = l.map((v) => { const w = norm(s(v.titre) + ' ' + s(v.description)).split(/[^a-z'-]+/).filter((t) => t.length >= 3 && !MOTS_VIDES.has(t));
+    const e = new Set(w); for (let i = 0; i + 1 < w.length; i++) e.add(w[i] + ' ' + w[i + 1]); return e; });
+  const tous = new Set(); exprs.forEach((e) => e.forEach((m) => tous.add(m)));
+  const out = [];
+  for (const m of tous) {
+    const avec = [], sans = []; l.forEach((v, i) => (exprs[i].has(m) ? avec : sans).push(Number(v.jours)));
+    if (avec.length < min || sans.length < min) continue;
+    const a = mediane(avec), b = mediane(sans);
+    if (a < b) out.push({ mot: m, n: avec.length, joursAvec: a, joursSans: b });
+  }
+  return out.sort((p, q) => (p.joursAvec - p.joursSans) - (q.joursAvec - q.joursSans) || q.n - p.n);
 }

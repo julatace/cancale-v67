@@ -12,7 +12,7 @@
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { Feuille, Bouton, Glyphe, Interrupteur, Pourquoi } from '../natif/index.js';
-import { titreVinted, descriptionVinted } from '../publier/annonceVinted.js';
+import { titreVinted, descriptionVinted, texteAPublier, motsDeLigne, motsCles, ligneMotsCles } from '../publier/annonceVinted.js';
 import SuggestionChrome from '../publier/SuggestionChrome.jsx';
 import { CLE_SUGGESTION_CHROME, noterIA } from '../publier/suggestionChrome.js';
 import { tr } from '../i18n/index.js';
@@ -169,7 +169,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       changerArt(ia, { phase: 'analyse' });
       const couv = refPhotos.current[arts[ia].photos[0]];
       let an = null; try { an = await analyserArticle({ couverture: couv && couv.src, mode, fiches, feuilles, M }); } catch (_) { an = null; }
-      changerArt(ia, (a) => ({ ...a, phase: undefined, mode: an ? an.mode : 'regles', champs: { ...((an && an.champs) || {}) }, marques: { ...((an && an.marques) || {}) }, descPar: an && an.descPar ? an.descPar : '' }));
+      changerArt(ia, (a) => ({ ...a, phase: undefined, mode: an ? an.mode : 'regles', champs: { ...((an && an.champs) || {}) }, marques: { ...((an && an.marques) || {}) }, descPar: an && an.descPar ? an.descPar : '', marqueAC: an && an.marqueAConfirmer ? an.marqueAConfirmer : '' }));
       await rendre();
     }
     setProg((p) => (p ? { ...p, fini: true } : p));
@@ -183,6 +183,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     const c = { ...champs }; const mm = { ...m };
     if (!o.edite.titre && (!c.titre || mm.titre)) { const t = titreVinted(c); if (t && t !== c.titre) { c.titre = t; mm.titre = 'verifier'; } }
     if (!o.edite.description && (!c.description || mm.description) && o.descPar !== 'ia') { const d = descriptionVinted(c); if (d && d !== c.description) { c.description = d; mm.description = 'verifier'; } }
+    if (!c.motsCles || mm.motsCles) { const l = ligneMotsCles(motsCles({ fiche: c, details: c.details, marqueSure: !!c.marque && mm.marque !== 'verifier' })); if (l && l !== c.motsCles) { c.motsCles = l; mm.motsCles = 'verifier'; } }
     return { ...o, champs: c, marques: mm };
   };
   const poser = (k, x) => changerArt(ici, (o) => { const m = { ...o.marques }; delete m[k]; const champs = { ...o.champs, [k]: x }; return k === 'titre' || k === 'description' ? { ...o, champs, marques: m } : suivre(o, champs, m); });
@@ -221,9 +222,9 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         const i = refArts.current.indexOf(art);
         const imgs = art.photos.map((ip) => refPhotos.current[ip]).filter((p) => p && p.img).map((p) => p.img);
         const v = art.champs;
-        const r = await M.creerArticleEnAttente({ titre: v.titre, marque: v.marque, description: v.description, prix: v.prix, site: 'vinted', compte, photos: imgs, marquer, photosDe: marquer ? async () => null : null });
+        const r = await M.creerArticleEnAttente({ titre: v.titre, marque: v.marque, description: texteAPublier(v.description, motsDeLigne(v.motsCles)), prix: v.prix, site: 'vinted', compte, photos: imgs, marquer, photosDe: marquer ? async () => null : null });
         if (!r || !r.ok) { setDit(tr('ea.refus.' + ((r && r.raison) || 'numeros'))); break; }
-        const ch = { modele: v.modele || '', marque: v.marque || '', taille: v.taille || '', etat: v.etat || '', couleurs: [v.couleur, v.couleur2].filter(Boolean), matieres: v.matiere ? [v.matiere] : [], categorie: v.categorie || '', catalogId: v.catalogId || '', ...(v.defauts ? { defauts: v.defauts } : {}), ...(v.mesures ? { mesures: v.mesures } : {}), ...(['petit', 'moyen', 'grand'].includes(v.colis) ? { colis: v.colis } : {}), serie: { fond: reglage.fondPropre ? reglage.fond : '', preset: reglage.fondPropre ? reglage.preset : '' } , ...(v.choixVinted && typeof v.choixVinted === 'object' ? { choixVinted: v.choixVinted } : {}) };
+        const ch = { modele: v.modele || '', marque: v.marque || '', taille: v.taille || '', etat: v.etat || '', couleurs: [v.couleur, v.couleur2].filter(Boolean), matieres: v.matiere ? [v.matiere] : [], categorie: v.categorie || '', catalogId: v.catalogId || '', ...(v.defauts ? { defauts: v.defauts } : {}), ...(v.mesures ? { mesures: v.mesures } : {}), ...(v.motsCles ? { motsCles: v.motsCles } : {}), ...(['petit', 'moyen', 'grand'].includes(v.colis) ? { colis: v.colis } : {}), serie: { fond: reglage.fondPropre ? reglage.fond : '', preset: reglage.fondPropre ? reglage.preset : '' } , ...(v.choixVinted && typeof v.choixVinted === 'object' ? { choixVinted: v.choixVinted } : {}) };
         let fiche = r.fiche; try { if (fiche && fiche.id && typeof M.modifierArticleEnAttente === 'function' && M.modifierArticleEnAttente(fiche.id, ch)) fiche = { ...fiche, ...ch }; } catch (_) {}
         // Les ORIGINAUX gardés dans le dossier de l'article (jamais publiés : hors de `depot.photos`).
         try { const orig = art.photos.map((ip, k) => ({ id: fiche.id + '-orig-' + k, img: refPhotos.current[ip].src, at: fiche.creeAt })); if (typeof M.garderOriginaux === 'function') await M.garderOriginaux(r.numero, orig); else if (M.STUDIO_BASE) { const { ajouterPhotosDossier } = await import('../studioPhoto.js'); await ajouterPhotosDossier(M.STUDIO_BASE, cle(r.numero), r.numero, orig); } } catch (_) {}
@@ -358,7 +359,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
           {a.champs.description && !a.edite.description ? (a.marques.description === 'verifier' ? <button type="button" className="se-accepter" onClick={accepterDesc} data-se-accepter="description"><Glyphe nom="check" taille={16}/><span>{tr('se.accepterDesc')}</span></button>
             : <p className="se-accepte" data-se-accepte="description"><Glyphe nom="check" taille={14}/><span>{tr('se.descAcceptee')}</span></p>) : null}
         </div>
-        <ChampsDetails M={M} v={a.champs} poser={poser} poserPlusieurs={poserPlusieurs} marques={a.marques} vu={vu} actif={ouverte}/>
+        <ChampsDetails M={M} v={a.champs} poser={poser} poserPlusieurs={poserPlusieurs} marques={a.marques} vu={vu} actif={ouverte} marqueAConfirmer={a.marqueAC || ''}/>
         <ChampsPrix v={a.champs} poser={poser} marques={a.marques} vu={vu}/>
       </div>) : null}
     </Feuille>

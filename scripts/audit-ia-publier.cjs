@@ -199,7 +199,8 @@ async function lancer(B) {
   const fu5 = iaPublier.fusionnerIA({ couleur: { valeur: 'Noir', sur: false, par: 'regles' } }, null, {});
   dit(t5.raison === 'absente' && fu5.props.couleur.par === 'regles', 'D sans IA ⇒ « absente », les règles restent');
   const frA = fs.readFileSync(path.join(SRC, 'i18n', 'langues', 'fr', 'enAttente.js'), 'utf8');
-  dit(/"na\.ia\.absente": "Active l’IA de Chrome/.test(frA), 'D le message sans IA porte le geste (« Active l’IA de Chrome… »)');
+  // (22 déc., décision de Julien) Sans IA : UNE phrase, « L’IA marche sur Chrome pour ordinateur. » (jamais selon le nom du navigateur).
+  dit(/"na\.ia\.absente": "L’IA marche sur Chrome pour ordinateur\."/.test(frA), 'D le message sans IA : « L’IA marche sur Chrome pour ordinateur. »');
   // Temps borné : un modèle qui ne répond jamais ⇒ rendu dans le délai, rien d'inventé.
   const f6 = faux(bon, { lent: true }); const t0 = Date.now();
   const t6 = await Promise.race([iaPublier.iaToutRemplir({ api: f6.api, fiche, arbre: A, marques, champsDe, delaiMs: 300 }), new Promise((ok) => setTimeout(() => ok('bloque'), 3000))]);

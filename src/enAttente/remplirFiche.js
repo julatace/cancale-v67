@@ -17,7 +17,7 @@ import { categorieVersArbre, idDansArbre, feuillesDe } from '../publier/categori
 export const COULEURS_FICHE = Object.freeze(['Blanc', 'Noir', 'Gris', 'Beige', 'Bleu', 'Rouge', 'Vert', 'Rose', 'Marron', 'Multicolore']);
 export const MATIERES_FICHE = Object.freeze(['Cuir', 'Daim', 'Toile', 'Synthétique', 'Mesh', 'Nubuck', 'Caoutchouc', 'Coton', 'Laine', 'Polyester']);
 // L'ordre dans lequel l'analyse remplit (et l'écran montre) les champs.
-export const ORDRE_ANALYSE = Object.freeze(['titre', 'marque', 'modele', 'categorie', 'taille', 'etat', 'defauts', 'couleur', 'matiere', 'description', 'colis']);
+export const ORDRE_ANALYSE = Object.freeze(['titre', 'marque', 'modele', 'categorie', 'taille', 'etat', 'defauts', 'couleur', 'matiere', 'description', 'motsCles', 'colis']);
 
 const s = (v) => String(v == null ? '' : v).trim();
 
@@ -84,7 +84,7 @@ export function habitudes(fiches) {
 export function propositions({ ia = null, couleur = null, hab = null, feuilles = null } = {}) {
   const out = {};
   const poser = (k, valeur, sur, par) => { const v = s(valeur); if (v && !out[k]) out[k] = { valeur: v, sur: !!sur, par }; };
-  if (ia && typeof ia === 'object') for (const k of ['marque', 'modele', 'taille', 'etat', 'couleur', 'matiere', 'description', 'defauts']) { const x = ia[k]; if (x && s(x.valeur)) poser(k, x.valeur, x.sur === true, 'ia'); }
+  if (ia && typeof ia === 'object') for (const k of ['marque', 'modele', 'taille', 'etat', 'couleur', 'matiere', 'description', 'defauts', 'details']) { const x = ia[k]; if (x && s(x.valeur)) poser(k, x.valeur, x.sur === true, 'ia'); }
   if (couleur && COULEURS_FICHE.includes(couleur)) poser('couleur', couleur, false, 'regles');
   const arbre = feuilles && (Array.isArray(feuilles) ? feuilles.length : feuilles.racines) ? feuilles : null;
   const versNoeud = (valeur, par, surSiExact) => {

@@ -35,7 +35,7 @@ export async function analyserArticle({ couverture, mode, fiches = [], feuilles 
   // (22 déc., annonce-complete) L'ANNONCE COMPLÈTE : chaque valeur DANS le catalogue de Vinted (sinon retirée), le titre au format
   // Vinted, la description courte et fidèle (l'IA du navigateur la réécrit seulement si le contrôle n'y trouve rien d'inventé).
   try { const L = await import('../publier/annonceLecture.js'); const ann = await L.annonceComplete({ M, props, saisi: {}, feuilles, ia: !!ia });
-    const garde = {}; for (const k of Object.keys(props)) if (!['marque', 'etat', 'couleur', 'couleur2', 'matiere', 'categorie', 'taille', 'titre', 'description'].includes(k)) garde[k] = props[k];
+    const garde = {}; for (const k of Object.keys(props)) if (!['marque', 'etat', 'couleur', 'couleur2', 'matiere', 'categorie', 'taille', 'titre', 'description', 'defauts', 'details', 'motsCles', 'marqueAConfirmer'].includes(k)) garde[k] = props[k];
     props = { ...garde, ...ann }; } catch (_) {}
   const champs = {}, marques = {};
   for (const k of ORDRE_ANALYSE) {
@@ -46,6 +46,9 @@ export async function analyserArticle({ couverture, mode, fiches = [], feuilles 
   }
   // (22 déc., annonce-complete) Le PRIX reste le sien : jamais posé ici (au plus la fourchette « vu sur VRM » à l'écran du prix).
   if (props.defauts && !champs.defauts) { champs.defauts = props.defauts.valeur; marques.defauts = 'verifier'; }
+  // (22 déc.) Les détails vus (pour les mots-clés) et la marque peu sûre (« Marque à confirmer ? », jamais posée).
+  if (props.details) champs.details = props.details.valeur;
+  const marqueAConfirmer = props.marqueAConfirmer ? props.marqueAConfirmer.valeur : '';
   if (choixVinted) champs.choixVinted = choixVinted;
-  return { mode: ia ? 'ia' : 'regles', champs, marques, dit, descPar: props.description ? props.description.par : '' };
+  return { mode: ia ? 'ia' : 'regles', champs, marques, dit, descPar: props.description ? props.description.par : '', marqueAConfirmer };
 }

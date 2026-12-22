@@ -4705,6 +4705,8 @@ const VENTES_MASQUEES_AUCUNE = () => [];
 const SYNC_KEYS = [
   // (22 déc., annonce-complete) « Tu publies beaucoup : passe sur Chrome » : { vues, croix, iaVue } (src/publier/suggestionChrome.js).
   'vrm_suggestion_chrome',
+  // (22 déc., annonce-complete) « Publier à la main » : la visite pas à pas vue une fois ({ vu }) — src/publier/publierMain.js.
+  'vrm_accompagnement',
   // (19 déc., app-intelligente) Le robot qui guide (src/robot/guide.js) : ce qu'il a dit, SES réponses (« Plus tard », « Non merci »,
   // « Ignorer »), ce qu'il a appris (écrans ouverts, filtres) — d'un appareil à l'autre.
   'vrm_robot_guide',

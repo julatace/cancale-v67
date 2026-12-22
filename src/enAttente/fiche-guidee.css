@@ -196,3 +196,15 @@
 .na-sc-gestes { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; padding-left: 8px; }
 .na-sc-croix { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--n-encre-2); cursor: pointer; }
 .na-sc-croix:focus-visible, .na-sc .na-prop-modifier:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+
+/* (22 déc., annonce-complete) « Tout pour publier à la main » (src/publier/PublierMain.jsx) : l'ordre de Vinted, une carte par étape. */
+.pm-phrase { margin: 0 0 12px; }
+.pm-etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pm-etape { display: grid; gap: 4px; }
+.pm-etape.is-ici { box-shadow: 0 0 0 2px var(--n-encre); }
+.pm-tete { display: flex; align-items: center; gap: 10px; margin: 0; font: 600 15px/1.3 var(--n-police, system-ui); color: var(--n-texte); }
+.pm-n { width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; font-size: 12px; background: var(--n-fond-2, rgba(127,127,127,.15)); color: var(--n-texte); }
+.pm-valeur { margin: 0; font-size: 15px; line-height: 1.45; color: var(--n-texte); user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
+.pm-long { white-space: pre-line; }
+.pm-etape[data-pm-vide] .pm-valeur { color: var(--n-encre-2); }
+.pm-pq { margin: 0; font-size: 13px; line-height: 1.4; color: var(--n-encre-2); }
