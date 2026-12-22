@@ -94,4 +94,5 @@ export default {
   "rac.prop.rien": "Aucune réponse sûre : à toi.",
   "rac.prop.pq": "Tu la modifies avant d’envoyer ; ce que tu envoies apprend à l’IA. Un prix passe par une offre, jamais sous ton plancher.",
   "rac.prop.aucune": "Aucun message en attente de réponse.",
+  "rac.essaiSeul": "Essayer sans envoyer",
 };

@@ -94,4 +94,5 @@ export default {
   "rac.prop.rien": "Nessuna risposta sicura: tocca a te.",
   "rac.prop.pq": "La modifichi prima di inviare; ciò che invii insegna all’IA. Un prezzo passa da un’offerta, mai sotto il tuo minimo.",
   "rac.prop.aucune": "Nessun messaggio in attesa di risposta.",
+  "rac.essaiSeul": "Prova senza inviare",
 };

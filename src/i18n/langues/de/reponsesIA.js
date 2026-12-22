@@ -94,4 +94,5 @@ export default {
   "rac.prop.rien": "Keine sichere Antwort: du bist dran.",
   "rac.prop.pq": "Du bearbeitest sie vor dem Senden; was du sendest, lehrt die KI. Ein Preis läuft über ein Angebot, nie unter deiner Untergrenze.",
   "rac.prop.aucune": "Keine Nachricht wartet auf Antwort.",
+  "rac.essaiSeul": "Testen ohne Senden",
 };

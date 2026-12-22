@@ -122,8 +122,14 @@ function iamPrompt(m, situation, owner, maintenant) {
   if (txt.length > IAM_PROMPT_MAX) txt = txt.slice(0, IAM_PROMPT_MAX - 1) + '…';
   return txt;
 }
+// (revue du 22 déc.) SES règles CONFIRMÉES (textes) : des faits pour le filtre de sortie (« Envoi sous 48 h. » ⇒ 48 et le délai
+// permis). La mémoire d'un autre owner se lit vide (iamNormalise) : jamais ses règles.
+function iamReglesConfirmees(m, owner, maintenant) {
+  const M = iamNormalise(m, owner, maintenant);
+  return M ? M.regles.filter((r) => r.confirmee).map((r) => r.texte) : [];
+}
 // </ia-memoire-regle>
 
-export { IAM_CLE, IAM_V, IAM_JOURS, IAM_MAX_EXEMPLES, IAM_MAX_REGLES, IAM_PROMPT_MAX, IAM_EXEMPLES_PROMPT, iamVide, iamNormalise, iamApprendre, iamRegle, iamConfirmer, iamOublier, iamEffacer, iamDeduire, iamExemples, iamPrompt };
+export { IAM_CLE, IAM_V, IAM_JOURS, IAM_MAX_EXEMPLES, IAM_MAX_REGLES, IAM_PROMPT_MAX, IAM_EXEMPLES_PROMPT, iamVide, iamNormalise, iamApprendre, iamRegle, iamConfirmer, iamOublier, iamEffacer, iamDeduire, iamExemples, iamPrompt, iamReglesConfirmees };
 // Pour le pack en ligne (src/iaPack.js, autre branche) : LA mémoire d'un vendeur, propre, ou null (pas d'owner).
 export function memoireVendeur(m, owner, maintenant = Date.now()) { return iamNormalise(m, owner, maintenant); }

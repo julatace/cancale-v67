@@ -147,6 +147,8 @@ async function essayer(o, message, article) {
       const b7b = await bleam(o.pg);
       dit(conf && !(b7 && b7.repondreAcheteurs && b7.repondreAcheteurs.essai === false) && b7b && b7b.repondreAcheteurs && b7b.repondreAcheteurs.essai === false && b7b.repondreAcheteurs.actif !== true,
         `[${nom}] Q7 « Réel » demande SA confirmation ; confirmé ⇒ réel écrit, rien d’allumé`, { conf, b7: b7 && b7.repondreAcheteurs, b7b: b7b && b7b.repondreAcheteurs });
+      if (process.env.SONDE_STYLE) console.log('STYLE', nom, JSON.stringify(await o.pg.evaluate(() => ['[data-rac-essai-message]', '[data-rac-essai-article]', '[data-rac-apprendre]'].map((q) => { const e = document.querySelector(q); if (!e) return q + ' absent';
+        const c = getComputedStyle(e); return [q, e.className, c.borderRadius, c.borderTopWidth + ' ' + c.borderTopColor, c.backgroundColor, c.minHeight, c.height]; })).catch(() => null)));
       const deb = await o.pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth).catch(() => 99);
       dit(deb <= 0 && !erreurs.length, `[${nom}] Q8 aucun débordement, aucune erreur de page`, { deb, erreurs });
       await o.ctx.close();

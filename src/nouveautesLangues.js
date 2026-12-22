@@ -103,10 +103,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Verkauf mit Kops-Kauf verknüpfen', 'Deine Kops-Käufe in „Kauf verknüpfen“, als Kops markiert.'],
   },
   'ia-reponses': {
-    en: ['AI replies to buyers', 'Trial first: you see everything, nothing is sent.'],
-    es: ['La IA responde a los compradores', 'Primero la prueba: lo ves todo, no sale nada.'],
-    it: ['L’IA risponde agli acquirenti', 'Prima la prova: vedi tutto, non parte nulla.'],
-    de: ['Die KI antwortet Käufern', 'Erst Test: du siehst alles, nichts wird gesendet.'],
+    en: ['AI replies to buyers', 'It replies on its own and only bothers you when blocked.'],
+    es: ['La IA responde a los compradores', 'Responde sola y solo te avisa si se bloquea.'],
+    it: ['L’IA risponde agli acquirenti', 'Risponde da sola e ti avvisa solo se si blocca.'],
+    de: ['Die KI antwortet Käufern', 'Sie antwortet selbst und meldet sich nur, wenn sie hängt.'],
   },
   'messages-favoris': {
     en: ['Favourites in Messages, to tick', 'Send or schedule, unless they write first.'],

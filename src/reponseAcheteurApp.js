@@ -11,18 +11,18 @@ import { raDecider, raFaits, raReglage, raPlancher, raConsigne, raPrompt, raText
   RAC_SCHEMA_REPONSE, RAC_SCHEMA_MONTANT, raLireMontant } from './reponseAcheteur.js';
 import { etatModele, ouvrirSession, demanderJSON, fermerSession } from './iaNavigateur.js';
 import { construireContexte, iacManques } from './iaContexte.js';
-import { iamPrompt } from './iaMemoire.js';
+import { iamPrompt, iamReglesConfirmees } from './iaMemoire.js';
 import { rrQuestionEnAttente } from './reponsesRapides.js';
 
 const c100 = (v) => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
 
-// Le plancher d'un article (centimes) : prix mini de SA fiche, sinon achat + pct, sinon null.
-export function plancherDe(fiche, achatParNum, pct) {
+// Le plancher d'un article (centimes) : prix mini de SA fiche, sinon achat + 10 % (celui de la garde du prix), sinon null.
+export function plancherDe(fiche, achatParNum) {
   const f = fiche && typeof fiche === 'object' ? fiche : {};
   const num = f.numero != null ? String(f.numero).trim() : '';
   const brut = f.buyPrice != null && String(f.buyPrice).trim() !== '' ? f.buyPrice : (num && achatParNum && typeof achatParNum === 'object' ? achatParNum[num] : null);
   const achat = brut && typeof brut === 'object' ? brut.prix : brut;
-  return raPlancher(c100(f.min) != null ? c100(f.min) / 100 : null, c100(achat) != null ? c100(achat) / 100 : null, pct);
+  return raPlancher(c100(f.min) != null ? c100(f.min) / 100 : null, c100(achat) != null ? c100(achat) / 100 : null);
 }
 
 // Une session de l'IA, seulement si elle est DÉJÀ prête (jamais un téléchargement sans SON toucher). `ia` remplaçable (bancs).
@@ -73,7 +73,8 @@ export async function proposerReponse(o) {
   iaEtat = r.etat;
   if (r.objet) {
     const t = raTexteIA(r.objet);
-    const f = t ? raFiltre(t, { faits, plan, question: plan.question, pseudo: c.pseudo }) : { ok: false, raison: 'forme' };
+    const regles = c.memoire && c.owner ? iamReglesConfirmees(c.memoire, c.owner, Date.now()) : [];
+    const f = t ? raFiltre(t, { faits, plan, question: plan.question, pseudo: c.pseudo, regles }) : { ok: false, raison: 'forme' };
     if (f.ok) return { plan, texte: t, source: 'ia', raison: plan.raison, iaEtat };
     // Le texte de l'IA refusé par le filtre : jamais montré tel quel ; le modèle prend le relais (en manuel), rien en auto.
     if (ctx.mode === 'auto' && !plan.sansIA) return { plan, texte: null, source: null, raison: 'filtre_' + f.raison, iaEtat };

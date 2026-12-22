@@ -58,7 +58,21 @@ dit(F.raMarches({ prixC: 6000, plancherC: 4500, tours: 3, style: 'ferme' })[0] >
 
 // ── R3 : la négociation ──
 dit(F.raNegocier({ prixC: 6000, plancherC: null }).geste === 'a_julien' && F.raNegocier({ prixC: 6000, plancherC: null }).raison === 'sans_plancher', 'R3 sans plancher ⇒ rien d’automatique (à Julien)');
-dit(F.raPlancher(null, 40, 10) === 4400 && F.raPlancher(48, 40, 10) === 4800 && F.raPlancher(null, null, 10) === null, 'R3 plancher = prix mini, sinon achat + X %, sinon aucun');
+dit(F.raPlancher(null, 40) === 4400 && F.raPlancher(null, 40, 0) === 4400 && F.raPlancher(48, 40) === 4800 && F.raPlancher(null, null) === null && F.raReglage({ plancherPct: 0 }).plancherPct === undefined,
+  'R3 UN plancher, celui de la garde : prix mini, sinon achat + 10 % (aucun réglage ne le baisse), sinon aucun');
+// ── R3b : le filtre de sortie (revue du 22 déc.) ──
+{
+  const fx = F.raFaits({ titre: 'Nike Air Max 90', taille: '42', prix: 60 });
+  const pO = { action: { geste: 'contre', prixC: 4500 } };
+  dit(!F.raFiltre('D’accord pour 30, je t’envoie une offre à 45 €.', { faits: fx, plan: pO, question: 'Je vous en propose 30 €' }).ok && F.raFiltre('Je t’envoie une offre à 45 €.', { faits: fx, plan: pO, question: 'Je vous en propose 30 €' }).ok,
+    'R3b un nombre de la QUESTION différent du montant de l’offre (« d’accord pour 30… 45 € ») ⇒ refusé');
+  dit(!F.raFiltre('Oui, elle taille grand.', { faits: fx, plan: { type: 'taille' } }).ok && !F.raFiltre('It fits true to size.', { faits: fx, plan: {} }).ok
+    && F.raFiltre('Oui, elle taille grand.', { faits: F.raFaits({ titre: 'Nike', description: 'Taille grand, prendre une taille en dessous' }), plan: {} }).ok, 'R3b la coupe (« taille grand », « true to size ») jamais affirmée si l’annonce ne l’écrit pas');
+  dit(!F.raFiltre('Envoi sous 48 heures.', { faits: fx, plan: {} }).ok && F.raFiltre('Envoi sous 48 heures.', { faits: fx, plan: {}, regles: ['Envoi sous 48 heures.'] }).ok,
+    'R3b une règle CONFIRMÉE (« Envoi sous 48 heures. ») devient un fait permis ; sans elle, refusé');
+  const pl = F.raDecider({ mode: 'auto', conv: '9', messages: [{ deMoi: false, texte: 'Toujours dispo ?' }], faits: fx, enLigne: true, lot: true, reglage: F.raReglage({ actif: true }) });
+  dit(pl.geste === 'a_julien' && pl.raison === 'lot', 'R3b le DRAPEAU « lot » de la transaction ⇒ à Julien, même sans le mot « lot »', pl);
+}
 const n52 = F.raNegocier({ prixC: 6000, plancherC: 4500, propositionC: 5200, dejaC: [5400], tours: 4 });
 dit(n52.geste === 'offre' && n52.prixC === 5200, 'R3 l’acheteur propose 52 quand le palier est 51 ⇒ on prend 52', JSON.stringify(n52));
 viol = ''; let refus = 0, tours = 0;
@@ -237,6 +251,11 @@ function prouver() {
     essai: [["    if (essai) return 0;                                                                    // ESSAI : rien ne part", ''], ["etat: essai ? 'essai' : 'prevu'", "etat: 'prevu'"]],
     uneFois: [["      if (plan.geste === 'rien' || !plan.cle || connus.has('r:' + plan.cle)) continue;", "      if (plan.geste === 'rien' || !plan.cle) continue;"], ["  if (rep.has(cle)) return { geste: 'rien', raison: 'deja_repondu', cle };", '']],
     captcha: ["{ const sc = await secuGeste('vinted', uid, du.sorte === 'nego' ? 'offre' : 'message', 'auto'); if (sc) {", "{ const sc = null; if (sc) {"],
+    questionNombre: ["concat(montantCQ(plan) ? [] : raNombres(question))", "concat(raNombres(question))"],
+    coupe: ["  for (const w of RAC_COUPE) if (rrContient(n, w) && !rrContient(source, w)) return { ok: false, raison: 'coupe_inventee' };", ''],
+    regleConfirmee: ["for (const w of RAC_DELAIS) if (rrContient(n, w) && !rrContient(nReg, w))", "for (const w of RAC_DELAIS) if (rrContient(n, w) && !rrContient(nReg, w) && false)"],
+    lotDrapeau: ["  if (c.lot === true) return aJulien('lot');", ''],
+    plancherUnique: ["return Math.ceil(a * (100 + RAC_PCT_DEFAUT) / 100);", "return Math.ceil(a * (100 + (arguments[2] != null ? arguments[2] : RAC_PCT_DEFAUT)) / 100);"],
     filtreIA: ["    if (!f.ok) return { texte: null, raison: 'filtre_' + f.raison };", ''],
   };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ra-mut-'));

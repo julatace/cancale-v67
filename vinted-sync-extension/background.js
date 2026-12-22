@@ -50916,19 +50916,18 @@ function raReglage(o) {
     profil: RAC_PROFILS.includes(x.profil) ? x.profil : 'gentil',
     style: RAC_STYLES.includes(x.style) ? x.style : 'equilibre',
     tours: raEnt(x.tours, RAC_TOURS_MIN, RAC_TOURS_MAX, RAC_TOURS_DEFAUT),
-    plancherPct: raEnt(x.plancherPct, 0, 100, RAC_PCT_DEFAUT),
     allumeAt: Number.isFinite(Number(x.allumeAt)) && Number(x.allumeAt) > 0 ? Number(x.allumeAt) : null,
   };
 }
 const raC = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
 // « 54 € » · « 47,50 € » (centimes ⇒ texte).
 function raEuros(c) { const n = Math.round(Number(c)); if (!(n > 0)) return ''; return (n % 100 ? (n / 100).toFixed(2).replace('.', ',') : String(n / 100)) + ' €'; }
-// LE PLANCHER, en centimes : SON prix mini, sinon achat + X % (arrondi au-dessus), sinon null (AUCUNE négociation).
-function raPlancher(mini, achat, pct) {
+// LE PLANCHER, en centimes : UN SEUL, celui de la garde du prix (revue du 22 déc.) — SON prix mini, sinon achat + 10 %
+// (arrondi au-dessus), sinon null (AUCUNE négociation). Aucun réglage ne le baisse.
+function raPlancher(mini, achat) {
   const m = raC(mini); if (m) return m;
   const a = raC(achat); if (!a) return null;
-  const p = raEnt(pct, 0, 100, RAC_PCT_DEFAUT);
-  return Math.ceil(a * (100 + p) / 100);
+  return Math.ceil(a * (100 + RAC_PCT_DEFAUT) / 100);
 }
 // LES MARCHES (centimes), strictement décroissantes, toutes < prix et > plancher : au plus `tours`, puis le plancher (à part).
 // La forme : Souple (grandes marches d'abord), Équilibré (régulières), Ferme (petites marches d'abord) ; les signaux réels
@@ -51072,6 +51071,8 @@ function raDecider(ctx) {
   const aJulien = (raison) => Object.assign({ geste: 'a_julien', raison, sansIA: false }, base);
   if (T.type === 'risque') return aJulien('risque_' + T.risque);
   if (T.type === 'lot') return aJulien('lot');
+  // (revue du 22 déc.) Le DRAPEAU « lot » de la transaction (lu dans la conversation), pas seulement les mots : un lot va à lui.
+  if (c.lot === true) return aJulien('lot');
   const f = c.faits || raFaits({});
   if (T.type === 'nego') {
     const R = c.reglage || raReglage(null);
@@ -51157,10 +51158,13 @@ function raTexteIA(o) {
 // ── LE FILTRE DE SORTIE ── { ok: true } ou { ok: false, raison }.
 const RAC_HORS_VINTED = ['paypal', 'lydia', 'virement', 'iban', 'rib', 'western union', 'revolut', 'wise', 'cash', 'especes', 'liquide', 'whatsapp', 'whats app', 'telegram', 'snapchat', 'snap', 'instagram', 'insta', 'messenger', 'sms', 'gmail', 'hotmail', 'e mail', 'email', 'mail', 'telephone', 'phone', 'appelle', 'appelez', 'call me', 'bank transfer', 'transferencia', 'bonifico', 'uberweisung', 'barzahlung', 'main propre', 'in person', 'en mano', 'di persona', 'personlich', 'hors vinted', 'outside vinted', 'leboncoin', 'ebay'];
 const RAC_DELAIS = ['demain', 'aujourd hui', 'ce soir', 'cette semaine', 'ce week end', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', 'des demain', 'tomorrow', 'today', 'tonight', 'this week', 'manana', 'hoy', 'esta semana', 'domani', 'oggi', 'stasera', 'questa settimana', 'morgen', 'heute', 'diese woche', 'heures', 'hours', 'horas', 'ore', 'stunden', 'jours', 'days', 'dias', 'giorni', 'tagen', 'tage'];
+// (revue du 22 déc.) La COUPE : jamais affirmée si l'annonce ne l'écrit pas (« taille grand », « true to size »…).
+const RAC_COUPE = ['taille grand', 'taille petit', 'taille normal*', 'taille bien', 'chausse grand', 'chausse petit', 'chausse normal*', 'taille comme', 'prendre une taille', 'true to size', 'tts', 'runs small', 'runs large', 'runs big', 'fits small', 'fits large', 'fits big', 'size up', 'size down', 'talla grande', 'talla pequena', 'calza grande', 'calza pequeno', 'veste grande', 'veste piccol*', 'calza grande', 'fallt gross', 'fallt klein', 'normal geschnitten', 'grosser ausfallen', 'kleiner ausfallen'];
+const montantCQ = (plan) => { const a = plan && plan.action; return (a && Number(a.prixC) > 0) || (plan && Number(plan.montantC) > 0); };
 const RAC_ETATS = ['neuf', 'neuve', 'neuves', 'neufs', 'jamais porte*', 'jamais utilise*', 'comme neu*', 'parfait etat', 'tres bon etat', 'bon etat', 'impeccable*', 'sans defaut', 'aucun defaut', 'new', 'brand new', 'never worn', 'like new', 'mint', 'perfect condition', 'nuevo*', 'nueva*', 'sin usar', 'perfecto estado', 'nuovo', 'nuova', 'nuove', 'nuovi', 'mai indossat*', 'perfette condizioni', 'neu', 'neue', 'neuwertig', 'ungetragen', 'top zustand', 'deadstock', 'ds', 'vnds', 'tache*', 'trou', 'usure', 'abime*', 'stain*', 'scuff*', 'worn', 'defaut*', 'defect*'];
 const RAC_AUTH = ['authentique*', 'authenticite', 'garanti*', 'certifie*', 'facture', 'ticket de caisse', 'authentic*', 'genuine', 'legit', 'receipt', 'autentic*', 'factura', 'scontrino', 'fattura', 'echt', 'rechnung', 'original*', 'originale*'];
 const raNombres = (s) => (String(s || '').match(/\d+(?:[.,]\d+)?/g) || []).map((x) => Number(x.replace(',', '.'))).filter((x) => Number.isFinite(x));
-function raFiltre(texte, { faits, plan, question, pseudo } = {}) {
+function raFiltre(texte, { faits, plan, question, pseudo, regles } = {}) {
   const t = String(texte == null ? '' : texte).trim();
   // le pseudo de l'acheteur (« lea_33 ») n'est ni un chiffre inventé ni un lien
   const ps = String(pseudo || '').trim();
@@ -51172,15 +51176,21 @@ function raFiltre(texte, { faits, plan, question, pseudo } = {}) {
   if (/(?:\+?\d[\s.-]?){8,}/.test(t)) return { ok: false, raison: 'telephone' };
   const n = rrNormaliser(t);
   for (const w of RAC_HORS_VINTED) if (rrContient(n, w)) return { ok: false, raison: 'hors_vinted' };
-  for (const w of RAC_DELAIS) if (rrContient(n, w)) return { ok: false, raison: 'delai' };
+  // (revue du 22 déc.) SES règles CONFIRMÉES (src/iaMemoire.js : écrites par lui, ou déduites et confirmées) sont des faits :
+  // « Envoi sous 48 h. » confirmé ⇒ le délai et le nombre 48 sont permis ; rien d'autre.
+  const reg = Array.isArray(regles) ? regles.map((x) => String((x && x.texte) || x || '')).filter(Boolean).join(' ') : '';
+  const nReg = rrNormaliser(reg);
+  for (const w of RAC_DELAIS) if (rrContient(n, w) && !rrContient(nReg, w)) return { ok: false, raison: 'delai' };
   const f = faits || {};
-  const source = rrNormaliser([f.titre, f.marque, f.taille, f.etat, f.description].filter(Boolean).join(' '));
+  const source = rrNormaliser([f.titre, f.marque, f.taille, f.etat, f.description, reg].filter(Boolean).join(' '));
+  for (const w of RAC_COUPE) if (rrContient(n, w) && !rrContient(source, w)) return { ok: false, raison: 'coupe_inventee' };
   for (const w of RAC_ETATS) if (rrContient(n, w) && !rrContient(source, w)) return { ok: false, raison: 'etat_invente' };
   for (const w of RAC_AUTH) if (rrContient(n, w) && !rrContient(source, w)) return { ok: false, raison: 'authenticite_inventee' };
   // Les CHIFFRES : chacun doit venir de l'article, de la question de l'acheteur ou du montant de la règle.
   const action = plan && plan.action ? plan.action : null;
   const montantC = action && Number(action.prixC) > 0 ? Math.round(Number(action.prixC)) : plan && Number(plan.montantC) > 0 ? Math.round(Number(plan.montantC)) : null;
-  const permis = new Set(raNombres([f.titre, f.marque, f.taille, f.etat, f.description].concat(f.mesures || []).join(' ')).concat(raNombres(question)));
+  // Un nombre de la QUESTION n'est permis que sans montant d'offre : « d'accord pour 30 » quand l'offre est à 45 € ⇒ refusé.
+  const permis = new Set(raNombres([f.titre, f.marque, f.taille, f.etat, f.description, reg].concat(f.mesures || []).join(' ')).concat(montantCQ(plan) ? [] : raNombres(question)));
   if (f.prixC) permis.add(f.prixC / 100);
   if (montantC) permis.add(montantC / 100);
   for (const x of raNombres(tSans)) if (!permis.has(x)) return { ok: false, raison: 'chiffre_invente' };
@@ -51259,7 +51269,7 @@ const IAC_SOURCES = ['annonce', 'commande', 'offre', 'conversation', 'dressing',
 const IAC_SAVOIR = [
   'Tout se passe sur Vinted : paiement, envoi, messages. Jamais de paiement, de lien ou de contact hors de Vinted.',
   'Une remise se fait par une offre Vinted, jamais seulement par écrit.',
-  'Ne jamais promettre un délai d’envoi, une date ou un état qui n’est pas écrit dans les faits.',
+  'Ne jamais promettre un délai d’envoi, une date ou un état qui n’est écrit ni dans les faits ni dans les règles confirmées du vendeur.',
   'Négocier par paliers : un effort à la fois, jamais directement le minimum, jamais en dessous du minimum.',
   'Une relance reste courte et aimable ; une seule par offre.',
   'Une question sans réponse dans les faits : dire qu’on vérifie, ne rien inventer.',
@@ -51461,6 +51471,12 @@ function iamPrompt(m, situation, owner, maintenant) {
   let txt = out.join('\n');
   if (txt.length > IAM_PROMPT_MAX) txt = txt.slice(0, IAM_PROMPT_MAX - 1) + '…';
   return txt;
+}
+// (revue du 22 déc.) SES règles CONFIRMÉES (textes) : des faits pour le filtre de sortie (« Envoi sous 48 h. » ⇒ 48 et le délai
+// permis). La mémoire d'un autre owner se lit vide (iamNormalise) : jamais ses règles.
+function iamReglesConfirmees(m, owner, maintenant) {
+  const M = iamNormalise(m, owner, maintenant);
+  return M ? M.regles.filter((r) => r.confirmee).map((r) => r.texte) : [];
 }
 // </ia-memoire-regle>
 // ══ 5.421 (21 nov., Julien, choix n° 4, 5, 6) — RÉPONSES RAPIDES SANS IA · OFFRE LOT AUX FAVORIS · RELANCE DES OFFRES ══
@@ -52757,8 +52773,8 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
       for (const m of Object.keys(v.auto)) { if (neufs.includes(m)) v.allumeLe[m] = Number(maintenant) || Date.now(); else if (avant.allumeLe && avant.allumeLe[m]) v.allumeLe[m] = avant.allumeLe[m]; else delete v.allumeLe[m]; if (!v.auto[m]) delete v.allumeLe[m]; }
     }
     if (d.section === 'repondreAcheteurs') {
-      // (22 déc.) passer de l'ESSAI au RÉEL (les messages partent) exige SA confirmation ; l'heure de SON allumage est posée ICI.
-      if (avant.essai !== false && v.essai === false && confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’a changé : confirme « Passer en réel ».' };
+      // (22 déc., décision de Julien : autonomie) ALLUMER exige SA confirmation (l'avertissement, une fois) ; ensuite il agit pour de
+      // vrai. « Essayer sans envoyer » (`essai`) est un interrupteur facultatif, libre. L'heure de SON allumage est posée ICI.
       v.allumeAt = allume(avant.actif, v.actif) ? (Number(maintenant) || Date.now()) : (avant.allumeAt || null);
     }
     if (d.section === 'precieux' ? (avant.actif === true && v.actif !== true && confirme !== true) : (allume(avant.actif, v.actif) && confirme !== true)) return d.section === 'precieux' ? { ok: false, code: 'confirmation', raison: 'Rien n’a changé : confirme « Ce compte n’est plus précieux ».' } : refus;

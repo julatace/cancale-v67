@@ -21,7 +21,6 @@ import { IAM_CLE, iamNormalise, iamApprendre, iamRegle, iamConfirmer, iamOublier
 const lireMem = (load, owner) => { if (!owner) return null; let v; try { v = load(IAM_CLE, null); } catch (_) { return null; } return iamNormalise(v, owner, Date.now()); };
 
 const TOURS = [2, 3, 4, 5];
-const PCTS = [5, 10, 15, 20, 30];
 // L'article des EXEMPLES (nommé « Exemple » à l'écran, jamais pris pour une vraie annonce).
 const EX = { titre: 'Nike Air Max 90', taille: '42', etat: 'Très bon état', prix: 60 };
 
@@ -65,7 +64,7 @@ export function EssaiReponse({ load, save = null, owner = '', R, ia = null, onAp
     setVol(true); setRes(null);
     let achats = {}; try { achats = load('vinted_buyprice_by_num', {}) || {}; } catch (_) {}
     const article = fiche ? { titre: fiche.title, taille: fiche.size || fiche.taille || '', etat: fiche.status || '', prix: prix || fiche.price || '' } : { titre: EX.titre, taille: EX.taille, etat: EX.etat, prix: prix || EX.prix };
-    const plancherC = fiche ? plancherDe(fiche, achats, R.plancherPct) : Math.round(Number(article.prix) * 75);
+    const plancherC = fiche ? plancherDe(fiche, achats) : Math.round(Number(article.prix) * 75);
     const r = await proposerReponse({ mode: 'manuel', conv: 'essai', messages: [{ deMoi: false, texte: msg }], article, pseudo: '', enLigne: true, plancherC, reglage: R, langueUi: langueCourante(), ia, memoire: lireMem(load, owner), owner });
     setRes(r); setMaVersion(r.texte || ''); setAppris(''); setVol(false);
   };
@@ -164,7 +163,6 @@ export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) =>
   const [uid, setUid] = React.useState(uids[0] || '');
   const [, setRev] = React.useState(0);
   const [refus, setRefus] = React.useState('');
-  const [confReel, setConfReel] = React.useState(false);
   let bleam = null; try { bleam = load('vinted_bleam', null); } catch (_) { bleam = undefined; }
   const R = raReglage(bleamDe(bleam, uid).repondreAcheteurs);
   const ecrire = (maj, confirme = false) => {
@@ -184,23 +182,14 @@ export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) =>
     <div className="n-acr n-rac" data-rac="" data-rac-compte={uid} data-rac-essai={R.essai ? '1' : '0'} data-rac-profil={R.profil} data-rac-style={R.style} data-rac-tours={String(R.tours)}>
       {uids.length > 1 ? (
         <Groupe titre={tr('acr.compte')} nu attrs={{ 'data-rac-bloc': 'compte' }}>
-          <Segmente libelle={tr('acr.compte')} valeur={uid} onChange={(u) => { setUid(u); setConfReel(false); }} options={uids.map((u) => ({ cle: u, libelle: nomDe(u), attrs: { 'data-rac-uid': u } }))}/>
+          <Segmente libelle={tr('acr.compte')} valeur={uid} onChange={(u) => setUid(u)} options={uids.map((u) => ({ cle: u, libelle: nomDe(u), attrs: { 'data-rac-uid': u } }))}/>
         </Groupe>
       ) : null}
-      <Groupe titre={tr('rac.mode')} nu attrs={{ 'data-rac-bloc': 'mode' }}>
-        <Segmente libelle={tr('rac.mode')} valeur={R.essai ? 'essai' : 'reel'} onChange={(v) => { if (v === 'essai') { setConfReel(false); ecrire({ essai: true }); } else setConfReel(true); }}
-          options={[{ cle: 'essai', libelle: tr('rac.mode.essai'), attrs: { 'data-rac-mode': 'essai' } }, { cle: 'reel', libelle: tr('rac.mode.reel'), attrs: { 'data-rac-mode': 'reel' } }]}/>
+      {/* (22 déc., décision de Julien : « elle doit tout faire toute seule ») Allumé = il agit ; « Essayer sans envoyer » est facultatif. */}
+      <Groupe attrs={{ 'data-rac-bloc': 'mode' }}>
+        <Rangee titre={tr('rac.essaiSeul')} sousTitre={R.essai ? tr('rac.mode.essaiTexte') : tr('rac.mode.reelTexte')} lignes={2}
+          interrupteur={{ actif: R.essai === true, onChange: (v) => ecrire({ essai: !!v }), libelle: tr('rac.essaiSeul'), attrs: { 'data-rac-essai-seul': R.essai ? '1' : '0' } }} attrs={{ 'data-rac-mode-texte': '' }}/>
       </Groupe>
-      <p className="n-auto-fait" data-rac-mode-texte="">{R.essai ? tr('rac.mode.essaiTexte') : tr('rac.mode.reelTexte')}</p>
-      {confReel && R.essai ? (
-        <Groupe attrs={{ 'data-rac-bloc': 'confirmer-reel' }}>
-          <Rangee titre={tr('rac.reel.q')} sousTitre={tr('rac.reel.risque')} lignes={3}/>
-          <div className="n-acr-ligne">
-            <Bouton variante="teinte" onClick={() => { if (ecrire({ essai: false }, true)) setConfReel(false); }} attrs={{ 'data-rac-reel-oui': '' }}>{tr('rac.reel.oui')}</Bouton>
-            <Bouton variante="texte" onClick={() => setConfReel(false)} attrs={{ 'data-rac-reel-non': '' }}>{tr('natif.annuler')}</Bouton>
-          </div>
-        </Groupe>
-      ) : null}
       <Groupe titre={tr('rac.profil')} nu attrs={{ 'data-rac-bloc': 'profil' }}>
         <Segmente libelle={tr('rac.profil')} valeur={R.profil} onChange={(v) => ecrire({ profil: v })} options={RAC_PROFILS.map((p) => ({ cle: p, libelle: tr('rac.profil.' + p), attrs: { 'data-rac-profil-choix': p } }))}/>
       </Groupe>
@@ -212,9 +201,6 @@ export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) =>
       </Groupe>
       <Groupe titre={tr('rac.tours')} nu attrs={{ 'data-rac-bloc': 'tours' }}>
         <Segmente libelle={tr('rac.tours')} valeur={String(R.tours)} onChange={(v) => ecrire({ tours: Number(v) })} options={TOURS.map((n) => ({ cle: String(n), libelle: String(n), attrs: { 'data-rac-tours-choix': String(n) } }))}/>
-      </Groupe>
-      <Groupe titre={tr('rac.plancher')} nu attrs={{ 'data-rac-bloc': 'plancher' }}>
-        <Segmente libelle={tr('rac.plancher')} valeur={String(R.plancherPct)} onChange={(v) => ecrire({ plancherPct: Number(v) })} options={PCTS.map((n) => ({ cle: String(n), libelle: '+' + n + ' %', attrs: { 'data-rac-pct-choix': String(n) } }))}/>
       </Groupe>
       <Groupe attrs={{ 'data-rac-bloc': 'marches' }}>
         <Rangee titre={tr('rac.marches')} sousTitre={[6000, ...marches, 4500].map((c) => raEuros(c)).join(' → ')} lignes={2} attrs={{ 'data-rac-marches': [6000, ...marches, 4500].join(',') }}/>

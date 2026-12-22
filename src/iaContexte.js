@@ -17,7 +17,7 @@ const IAC_SOURCES = ['annonce', 'commande', 'offre', 'conversation', 'dressing',
 const IAC_SAVOIR = [
   'Tout se passe sur Vinted : paiement, envoi, messages. Jamais de paiement, de lien ou de contact hors de Vinted.',
   'Une remise se fait par une offre Vinted, jamais seulement par écrit.',
-  'Ne jamais promettre un délai d’envoi, une date ou un état qui n’est pas écrit dans les faits.',
+  'Ne jamais promettre un délai d’envoi, une date ou un état qui n’est écrit ni dans les faits ni dans les règles confirmées du vendeur.',
   'Négocier par paliers : un effort à la fois, jamais directement le minimum, jamais en dessous du minimum.',
   'Une relance reste courte et aimable ; une seule par offre.',
   'Une question sans réponse dans les faits : dire qu’on vérifie, ne rien inventer.',

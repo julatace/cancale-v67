@@ -94,4 +94,5 @@ export default {
   "rac.prop.rien": "No safe reply: your turn.",
   "rac.prop.pq": "You edit it before sending; what you send teaches the AI. A price goes through an offer, never below your floor.",
   "rac.prop.aucune": "No message waiting for a reply.",
+  "rac.essaiSeul": "Try without sending",
 };
