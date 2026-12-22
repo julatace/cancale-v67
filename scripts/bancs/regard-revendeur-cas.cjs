@@ -29,10 +29,10 @@ const CAS = [
   { id: 'vieille-extension', nom: 'Extension ancienne', b: () => vieilleExt(P.base({ comptes: 1 })) },
   { id: 'hors-ligne', nom: 'Hors ligne (après ouverture)', b: () => P.base({ comptes: 1 }), horsLigne: true, sansZero: true },
   { id: 'base-panne', nom: 'Base injoignable', b: () => { const b = P.base({ comptes: 1 }); b.refuser = /app_data|vinted_accounts/; return b; }, sansZero: true },
-  { id: 'abonnement-fini', nom: 'Abonnement résilié', b: () => plan({ ok: true, acces: false, statut: 'canceled', plan: 'pro', configure: true })(P.base({ comptes: 1 })) },
+  { id: 'abonnement-fini', nom: 'Abonnement résilié', b: () => plan({ ok: true, acces: false, statut: 'canceled', plan: 'pro', configure: true, prixConforme: true, mentionsCompletes: true })(P.base({ comptes: 1 })) },
   { id: 'gratuit', nom: 'Offre Gratuit', b: () => plan({ ok: true, acces: true, statut: null, plan: 'gratuit', configure: true })(P.base({ comptes: 1 })) },
-  { id: 'zero-article', nom: '0 article', b: () => { const b = P.base({ comptes: 1 }); for (const r of b.rows) if (/_listings$/.test(r.id) && r.data.payload) r.data.payload.items = []; return b; }, url: '/?tab=paires' },
-  { id: 'cinq-mille', nom: '5 000 articles', b: () => P.base({ comptes: 3, annonces: 5000 }), url: '/?tab=paires' },
+  { id: 'zero-article', nom: '0 article', b: () => { const b = P.base({ comptes: 1 }); for (const r of b.rows) if (/_listings$/.test(r.id) && r.data.payload) r.data.payload.items = []; return b; }, url: '/?tab=annonces' },
+  { id: 'cinq-mille', nom: '5 000 articles', b: () => P.base({ comptes: 3, annonces: 5000 }), url: '/?tab=annonces' },
   { id: 'anglais', nom: 'Langue anglaise', b: () => P.base({ comptes: 2 }), ls: { vrm_langue: 'en' } },
   { id: 'sombre', nom: 'Mode sombre', b: () => P.base({ comptes: 2 }), sombre },
   { id: 'texte-agrandi', nom: 'Texte agrandi (130 %)', b: () => P.base({ comptes: 2 }), agrandi: true },
@@ -53,8 +53,9 @@ const CAS = [
     let o;
     try {
       o = await P.ouvrir(nav, { W: c.W || 390, sombre: !!c.sombre, b: c.b(), url: c.url || '/?tab=journee', api: D2.api, ls: c.ls || null, contexte: c.contexte || null });
-      if (c.agrandi) await o.pg.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '130%'; document.documentElement.style.setProperty('-webkit-text-size-adjust', '130%'); }); });
       await P.pret(o.pg);
+      // Texte agrandi : l'app écrit ses tailles en px — Safari « Aa 130 % » agrandit la PAGE entière ; on fait pareil.
+      if (c.agrandi) { await o.pg.evaluate(() => { document.body.style.zoom = '1.3'; }); await o.pg.waitForTimeout(800); }
       if (c.horsLigne) { await o.ctx.setOffline(true); await o.pg.evaluate(() => window.dispatchEvent(new Event('offline'))); await o.pg.waitForTimeout(2500); }
       await o.pg.waitForTimeout(1500);
       const r = await o.pg.evaluate(() => {

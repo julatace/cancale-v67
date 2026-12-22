@@ -3,5 +3,10 @@
 @layer vrm-v3 {
   :root:root body .n-v4-col.scc-lab-scan { display: flex !important; align-items: center; justify-content: space-between; gap: 8px; }
   :root:root body .n-v4-col.scc-lab-scan > .n-v4-lab { flex: 1 1 auto; min-width: 0; margin-top: 0 !important; margin-bottom: 0 !important; }
-  :root:root body .n-v4-col.scc-lab-scan > [data-scc-groupe] { flex: 0 0 auto; }
+  :root:root body .n-v4-col.scc-lab-scan > [data-scc-groupe] { flex: 0 0 auto; white-space: nowrap; }
+  /* (22 déc., regard-revendeur) Avec « 27 dates limites à vérifier », l'en-tête de « À envoyer » (v3.css) se met en colonnes
+     espacées : à 390, « À envoyer · 31 » tombait sur trois lignes et « Scanner » se coupait en « Scan / ner ». Le titre
+     redevient une phrase qui passe à la ligne d'un bloc (le compte « à vérifier » reste insécable), le bouton reste entier. */
+  :root:root body .n-v4-col.scc-lab-scan > .n-v4-lab:has(.n-vn-a-verifier-n) { display: block !important; }
+  :root:root body .n-v4-col.scc-lab-scan > .n-v4-lab .n-vn-a-verifier-n { margin-inline-start: 6px; }
 }
