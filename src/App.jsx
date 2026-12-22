@@ -4734,6 +4734,10 @@ const SYNC_KEYS = [
   // (21 déc., messages-favoris) Les envois aux favoris PROGRAMMÉS « pour la prochaine fois » : un objet par uid (at, texte, cibles) — SON clic
   // (src/messages/favorisMessages.js) ; parti, ou « a écrit entre-temps », il sort du programme. D'un appareil à l'autre.
   'vrm_favoris_programme',
+  // (22 déc., annonce-complete) « Tu publies beaucoup : passe sur Chrome » : { vues, croix, iaVue } (src/publier/suggestionChrome.js).
+  'vrm_suggestion_chrome',
+  // (22 déc., annonce-complete) « Publier à la main » : la visite pas à pas vue une fois ({ vu }) — src/publier/publierMain.js.
+  'vrm_accompagnement',
   // (19 déc., app-intelligente) Le robot qui guide (src/robot/guide.js) : ce qu'il a dit, SES réponses (« Plus tard », « Non merci »,
   // « Ignorer »), ce qu'il a appris (écrans ouverts, filtres) — d'un appareil à l'autre.
   'vrm_robot_guide',
@@ -31590,6 +31594,8 @@ const applyZoom = (z) => {
 };
 // ⟦→ ecrans/Reglages.jsx #38⟧
 const enTeteSession = () => (AUTH.session && AUTH.session.access_token ? { Authorization: `Bearer ${AUTH.session.access_token}` } : {});
+// (22 déc., annonce-complete) L'IA en ligne de la publication lit SA session par ce seul en-tête (src/publier/moteurIA.js) — chargé à la demande.
+import('./publier/moteurIA.js').then((m) => m.poserEntetesIA(enTeteSession)).catch(() => {});
 // (9 déc., Julien : « la photo de profil du compte et le pseudo ») La photo d'un compte Vinted : la vignette de SON profil, déjà captée
 // par l'extension (`harvest_{uid}_profile`), lue UNE fois, projetée (les vignettes seulement, jamais `select=data`) et seulement quand un
 // compte est dessiné (src/natif/CompteV4.jsx). Aucune requête à Vinted. Leboncoin et Vestiaire (ext. 5.586) : la ligne `profils_sites`,

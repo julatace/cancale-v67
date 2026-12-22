@@ -11,12 +11,15 @@
 //  Refusé : une vue « pliée » ou « portée » générée ; tout serveur, toute clé, toute IA payante.
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { Feuille, Bouton, Glyphe, Interrupteur } from '../natif/index.js';
+import { Feuille, Bouton, Glyphe, Interrupteur, Pourquoi } from '../natif/index.js';
+import { titreVinted, descriptionVinted, texteAPublier, motsDeLigne, motsCles, ligneMotsCles } from '../publier/annonceVinted.js';
+import SuggestionChrome from '../publier/SuggestionChrome.jsx';
+import { CLE_SUGGESTION_CHROME, noterIA } from '../publier/suggestionChrome.js';
 import { tr } from '../i18n/index.js';
 import { articlesDepuisPhotos, basculerLien, lierAPrecedente, etatArticle, compter, lotPublication } from './serie.js';
 import { traiterPhoto, vignette, lireFichier } from './traitement.js';
 import { FondPropre, lireReglageSerie } from './FondPropre.jsx';
-import { analyserArticle, modeAnalyse } from './analyse.js';
+import { analyserArticle, moteurAnalyse } from './analyse.js';
 import { ChampsDetails, ChampsPrix, Proposition } from '../enAttente/FicheGuidee.jsx';
 import { filigraneIci } from '../abonnement/filigraneOffre.js';
 import { mouvementReduit } from '../natif/outils.js';
@@ -58,6 +61,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   const [ici, setIci] = React.useState(-1);                // l'article relu
   const [lecture, setLecture] = React.useState(0);         // photos en lecture (fichiers choisis)
   const [prog, setProg] = React.useState(null);            // { fait, total }
+  const [ditIA, setDitIA] = React.useState('');             // (22 déc.) « L'IA marche sur Chrome pour ordinateur. », une fois
   const [dit, setDit] = React.useState('');
   const [envoi, setEnvoi] = React.useState(false);
   const [comptes, setComptes] = React.useState(undefined);
@@ -146,11 +150,16 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     const arts = groupes.map((g, i) => ({ cle: 'a' + i, photos: g.photos, phase: 'attente', champs: {}, marques: {}, mode: '', edite: {} }));
     setArticles(arts); refArts.current = arts; setVue('grille'); setDit('');
     const total = photos.length; let fait = 0; setProg({ fait, total });
-    const mode = await modeAnalyse();
-    // (22 déc.) Sans l'IA de Chrome sur un ORDINATEUR : dit UNE fois, avec le geste ; les règles remplissent. Téléphone : rien (aucune mention d'IA).
-    if (mode !== 'ia') { try { const m = await import('../atelier/iaFiche.js'); if (!m.appareilMobile()) setDit(tr('na.ia.absente')); } catch (_) {} }
+    // (22 déc., revue) LA porte unique : Chrome PRÊT, sinon l'IA en ligne de SON abonnement (téléphone compris), sinon les règles.
+    const mo = await moteurAnalyse(null);
+    const mode = mo.api ? 'ia' : 'regles';
+    try { const MI = await import('../publier/moteurIA.js'); const memo = M.load ? M.load(CLE_SUGGESTION_CHROME, null) : null;
+      if (MI.phraseSansIA({ moteur: mo.moteur, abonne: mo.abonne, memo }) === 'dire') { setDitIA(tr('na.ia.absente')); if (M.save) M.save(CLE_SUGGESTION_CHROME, MI.noterPhraseDite(memo)); } } catch (_) {}
+    if (mode === 'ia') { try { if (M.save && M.load) M.save(CLE_SUGGESTION_CHROME, noterIA(M.load(CLE_SUGGESTION_CHROME, null))); } catch (_) {} }
+    // (22 déc., annonce-complete) Sans IA : les règles remplissent ; « L’IA marche sur Chrome pour ordinateur » est sous « Pourquoi ? » de l'article.
     let fiches = []; try { fiches = Object.values((M.load && M.load('vrm_fiches_neuves', {})) || {}); } catch (_) { fiches = []; }
     let feuilles = null; try { const cv = await import('../publier/categoriesVinted.js'); feuilles = await cv.lireFeuillesVinted(); } catch (_) { feuilles = null; }
+    const plans = [];   // (22 déc.) LA SÉRIE AUTONOME : N annonces prêtes ; seules les douteuses remontent, UNE notification
     for (let ia = 0; ia < arts.length; ia++) {
       if (refStop.current) return;
       changerArt(ia, { phase: 'traitement' });
@@ -166,17 +175,33 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       }
       changerArt(ia, { phase: 'analyse' });
       const couv = refPhotos.current[arts[ia].photos[0]];
-      let an = null; try { an = await analyserArticle({ couverture: couv && couv.src, mode, fiches, feuilles }); } catch (_) { an = null; }
-      changerArt(ia, (a) => ({ ...a, phase: undefined, mode: an ? an.mode : 'regles', champs: { ...((an && an.champs) || {}) }, marques: { ...((an && an.marques) || {}) } }));
+      let an = null; try { an = await analyserArticle({ couverture: couv && couv.src, photos: arts[ia].photos.map((ip) => refPhotos.current[ip] && refPhotos.current[ip].src).filter(Boolean), mode, fiches, feuilles, M }); } catch (_) { an = null; }
+      plans.push({ id: ia, plan: an && an.plan ? an.plan : null });
+      changerArt(ia, (a) => ({ ...a, phase: undefined, mode: an ? an.mode : 'regles', champs: { ...((an && an.champs) || {}) }, marques: { ...((an && an.marques) || {}) }, descPar: an && an.descPar ? an.descPar : '', marqueAC: an && an.marqueAConfirmer ? an.marqueAConfirmer : '' }));
       await rendre();
     }
+    try { const { bilanSerie } = await import('../publier/autonomie.js'); const b = bilanSerie(plans);
+      for (const x of b.aRevoir) changerArt(x.id, (o) => ({ ...o, question: x.question }));
+      if (b.notification) { const txt = tr('na.serie.aRevoir', { n: b.prets.length, k: b.notification.n }); setDit(txt);
+        try { if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && document.hidden) new Notification('VRM', { body: txt, tag: 'vrm-serie' }); } catch (_) {} } } catch (_) {}
     setProg((p) => (p ? { ...p, fini: true } : p));
   };
 
   // ── 3. RELIRE UN ARTICLE (les champs de « Nouvel article ») ──
   const a = ici >= 0 ? articles[ici] : null;
-  const poser = (k, x) => changerArt(ici, (o) => { const m = { ...o.marques }; delete m[k]; return { ...o, champs: { ...o.champs, [k]: x }, marques: m }; });
-  const poserPlusieurs = (obj) => changerArt(ici, (o) => { const m = { ...o.marques }; for (const k of Object.keys(obj)) delete m[k]; return { ...o, champs: { ...o.champs, ...obj }, marques: m }; });
+  // (22 déc., annonce-complete) SA saisie change un champ : le titre et la description que VRM propose (pas encore réécrits par lui)
+  // suivent la fiche ; ce qu'IL a tapé ne bouge jamais.
+  const suivre = (o, champs, m) => {
+    const c = { ...champs }; const mm = { ...m };
+    if (!o.edite.titre && (!c.titre || mm.titre)) { const t = titreVinted(c); if (t && t !== c.titre) { c.titre = t; mm.titre = 'verifier'; } }
+    if (!o.edite.description && (!c.description || mm.description) && o.descPar !== 'ia') { const d = descriptionVinted(c); if (d && d !== c.description) { c.description = d; mm.description = 'verifier'; } }
+    if (!c.motsCles || mm.motsCles) { const l = ligneMotsCles(motsCles({ fiche: c, details: c.details, marqueSure: !!c.marque && mm.marque !== 'verifier' })); if (l && l !== c.motsCles) { c.motsCles = l; mm.motsCles = 'verifier'; } }
+    return { ...o, champs: c, marques: mm };
+  };
+  const poser = (k, x) => changerArt(ici, (o) => { const m = { ...o.marques }; delete m[k]; const champs = { ...o.champs, [k]: x }; return k === 'titre' || k === 'description' ? { ...o, champs, marques: m } : suivre(o, champs, m); });
+  const poserPlusieurs = (obj) => changerArt(ici, (o) => { const m = { ...o.marques }; for (const k of Object.keys(obj)) delete m[k]; return suivre(o, { ...o.champs, ...obj }, m); });
+  const accepterDesc = () => changerArt(ici, (o) => ({ ...o, marques: { ...o.marques, description: 'sur' } }));
+  const enCouverture = (ip) => changerArt(ici, (o) => ({ ...o, photos: [ip, ...o.photos.filter((x) => x !== ip)] }));
   const vu = (k) => changerArt(ici, (o) => (o.marques[k] === 'verifier' ? { ...o, marques: { ...o.marques, [k]: 'sur' } } : o));
   const accepterTitre = () => changerArt(ici, (o) => ({ ...o, marques: { ...o.marques, titre: 'sur' } }));
   const valider = () => { changerArt(ici, (o) => ({ ...o, marques: Object.fromEntries(Object.keys(o.marques).map((k) => [k, 'sur'])) })); setIci(-1); setVue('grille'); };
@@ -209,9 +234,9 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         const i = refArts.current.indexOf(art);
         const imgs = art.photos.map((ip) => refPhotos.current[ip]).filter((p) => p && p.img).map((p) => p.img);
         const v = art.champs;
-        const r = await M.creerArticleEnAttente({ titre: v.titre, marque: v.marque, description: v.description, prix: v.prix, site: 'vinted', compte, photos: imgs, marquer, photosDe: marquer ? async () => null : null });
+        const r = await M.creerArticleEnAttente({ titre: v.titre, marque: v.marque, description: texteAPublier(v.description, motsDeLigne(v.motsCles)), prix: v.prix, site: 'vinted', compte, photos: imgs, marquer, photosDe: marquer ? async () => null : null });
         if (!r || !r.ok) { setDit(tr('ea.refus.' + ((r && r.raison) || 'numeros'))); break; }
-        const ch = { modele: v.modele || '', marque: v.marque || '', taille: v.taille || '', etat: v.etat || '', couleurs: [v.couleur, v.couleur2].filter(Boolean), matieres: v.matiere ? [v.matiere] : [], categorie: v.categorie || '', catalogId: v.catalogId || '', ...(['petit', 'moyen', 'grand'].includes(v.colis) ? { colis: v.colis } : {}), serie: { fond: reglage.fondPropre ? reglage.fond : '', preset: reglage.fondPropre ? reglage.preset : '' } , ...(v.choixVinted && typeof v.choixVinted === 'object' ? { choixVinted: v.choixVinted } : {}) };
+        const ch = { modele: v.modele || '', marque: v.marque || '', taille: v.taille || '', etat: v.etat || '', couleurs: [v.couleur, v.couleur2].filter(Boolean), matieres: v.matiere ? [v.matiere] : [], categorie: v.categorie || '', catalogId: v.catalogId || '', ...(v.defauts ? { defauts: v.defauts } : {}), ...(v.mesures ? { mesures: v.mesures } : {}), ...(v.motsCles ? { motsCles: v.motsCles } : {}), ...(['petit', 'moyen', 'grand'].includes(v.colis) ? { colis: v.colis } : {}), serie: { fond: reglage.fondPropre ? reglage.fond : '', preset: reglage.fondPropre ? reglage.preset : '' } , ...(v.choixVinted && typeof v.choixVinted === 'object' ? { choixVinted: v.choixVinted } : {}) };
         let fiche = r.fiche; try { if (fiche && fiche.id && typeof M.modifierArticleEnAttente === 'function' && M.modifierArticleEnAttente(fiche.id, ch)) fiche = { ...fiche, ...ch }; } catch (_) {}
         // Les ORIGINAUX gardés dans le dossier de l'article (jamais publiés : hors de `depot.photos`).
         try { const orig = art.photos.map((ip, k) => ({ id: fiche.id + '-orig-' + k, img: refPhotos.current[ip].src, at: fiche.creeAt })); if (typeof M.garderOriginaux === 'function') await M.garderOriginaux(r.numero, orig); else if (M.STUDIO_BASE) { const { ajouterPhotosDossier } = await import('../studioPhoto.js'); await ajouterPhotosDossier(M.STUDIO_BASE, cle(r.numero), r.numero, orig); } } catch (_) {}
@@ -304,6 +329,8 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         {comptes && comptes.length > 1 ? <div className="se-comptes" role="radiogroup" aria-label={tr('se.compteVinted')}>
           {comptes.map((x) => <button key={x.uid} type="button" role="radio" aria-checked={compte === x.uid} className={'se-compte-choix' + (compte === x.uid ? ' is-choisi' : '')} onClick={() => setCompte(x.uid)} data-se-compte-choix={x.uid}>{x.login || x.uid}</button>)}
         </div> : null}
+        {ditIA ? <p className="se-note" role="status" data-se-sans-ia="">{ditIA}</p> : null}
+        {prog && prog.fini ? <SuggestionChrome M={M} attrs={{ 'data-se-sc': '' }}/> : null}
         <ol className="se-grille" data-se-grille={String(articles.length)}>
           {articles.map((x, i) => {
             const e = etatArticle(x);
@@ -314,7 +341,8 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
             const corps = <>
               <span className="se-art-photo">{img ? <img src={img} alt="" loading="lazy" decoding="async"/> : null}{x.phase ? <span className="se-art-rond" aria-hidden="true"/> : null}{x.photos.length > 1 ? <span className="se-art-n">{x.photos.length}</span> : null}</span>
               <span className="se-art-txt"><b>{titre}</b>
-                <span className={'se-etat is-' + e} data-se-etat-txt={e}>{tr('se.etat.' + e)}{x.envoye && x.numero ? ' · N° ' + x.numero : ''}</span></span></>;
+                <span className={'se-etat is-' + e} data-se-etat-txt={e}>{tr('se.etat.' + e)}{x.envoye && x.numero ? ' · N° ' + x.numero : ''}</span>
+                {x.question && !x.envoye ? <span className="se-question" data-se-question={x.question.type}>{x.question.type === 'etiquette' ? tr('na.pret.etiquette') : x.question.type === 'defaut' ? tr('na.pret.defaut') : tr('na.pret.categorie')}</span> : null}</span></>;
             return (
               <li key={x.cle} className={'se-art is-' + e} data-se-art={i} data-se-etat={e} style={calme ? undefined : { '--i': Math.min(i, 8) }}>
                 {ouvrable ? <button type="button" className="se-art-btn" onClick={() => { setIci(i); setVue('article'); }} data-se-ouvrir={i}>{corps}</button> : <div className="se-art-btn is-fixe">{corps}</div>}
@@ -330,15 +358,22 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       {vue === 'article' && a ? (<div className="se-corps" data-se-relu={ici}>
         <button type="button" className="se-retour" onClick={() => { setIci(-1); setVue('grille'); }} data-se-retour=""><Glyphe nom="chevron" taille={14}/><span>{tr('se.retour')}</span></button>
         {a.photos.map((ip) => { const p = photos[ip]; return p && p.img ? <AvantApres key={p.cle} avant={p.src} apres={p.img} fond={p.fond}/> : null; }).slice(0, 1)}
-        {a.photos.length > 1 ? <div className="se-mini">{a.photos.slice(1).map((ip) => { const p = photos[ip]; return p ? <img key={p.cle} src={p.vigImg || p.vig} alt="" loading="lazy"/> : null; })}</div> : null}
+        {/* (22 déc., annonce-complete) La couverture se CHOISIT : un toucher sur une autre photo la met en premier (Vinted montre la 1re). */}
+        {a.photos.length > 1 ? <div className="se-mini" data-se-couvertures="">{a.photos.slice(1).map((ip) => { const p = photos[ip]; return p ? <button key={p.cle} type="button" className="se-couv" onClick={() => enCouverture(ip)} aria-label={tr('se.couverture')} data-se-couv={ip}><img src={p.vigImg || p.vig} alt="" loading="lazy"/></button> : null; })}</div> : null}
         {photos[a.photos[0]] && photos[a.photos[0]].avert === 'detourage' ? <p className="se-note" data-se-avert="detourage">{tr('se.avertDetourage')}</p> : null}
         <p className="se-par" data-se-par={a.mode}><Glyphe nom="spark" taille={14}/><span>{tr(a.mode === 'ia' ? 'se.parIa' : 'se.parRegles')}</span></p>
+        <Pourquoi attrs={{ 'data-se-pourquoi-ia': a.mode === 'ia' ? 'ia' : 'regles' }}>{tr(a.mode === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi>
         <div className="se-titre-prop">
           <Proposition cle="titre" propose={a.edite.titre ? '' : a.champs.titre || ''} par={a.mode} valeur={a.champs.titre || ''} edite={!!a.edite.titre} onEditer={() => changerArt(ici, (o) => ({ ...o, edite: { ...o.edite, titre: true } }))} onChange={(x) => poser('titre', x)}/>
           {a.champs.titre && !a.edite.titre ? (a.marques.titre === 'verifier' ? <button type="button" className="se-accepter" onClick={accepterTitre} data-se-accepter="titre"><Glyphe nom="check" taille={16}/><span>{tr('se.accepterTitre')}</span></button>
             : <p className="se-accepte" data-se-accepte="titre"><Glyphe nom="check" taille={14}/><span>{tr('se.titreAccepte')}</span></p>) : null}
         </div>
-        <ChampsDetails M={M} v={a.champs} poser={poser} poserPlusieurs={poserPlusieurs} marques={a.marques} vu={vu} actif={ouverte}/>
+        <div className="se-titre-prop se-desc-prop">
+          <Proposition cle="description" long propose={a.edite.description ? '' : a.champs.description || ''} par={a.descPar === 'ia' ? 'ia' : a.mode} valeur={a.champs.description || ''} edite={!!a.edite.description} onEditer={() => changerArt(ici, (o) => ({ ...o, edite: { ...o.edite, description: true } }))} onChange={(x) => poser('description', x)}/>
+          {a.champs.description && !a.edite.description ? (a.marques.description === 'verifier' ? <button type="button" className="se-accepter" onClick={accepterDesc} data-se-accepter="description"><Glyphe nom="check" taille={16}/><span>{tr('se.accepterDesc')}</span></button>
+            : <p className="se-accepte" data-se-accepte="description"><Glyphe nom="check" taille={14}/><span>{tr('se.descAcceptee')}</span></p>) : null}
+        </div>
+        <ChampsDetails M={M} v={a.champs} poser={poser} poserPlusieurs={poserPlusieurs} marques={a.marques} vu={vu} actif={ouverte} marqueAConfirmer={a.marqueAC || ''}/>
         <ChampsPrix v={a.champs} poser={poser} marques={a.marques} vu={vu}/>
       </div>) : null}
     </Feuille>

@@ -204,6 +204,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pulsanti pieni: angoli netti, ovunque', 'Un solo raggio, niente più capsula arrotondata.'],
     de: ['Volle Knöpfe: klare Ecken, überall', 'Ein Radius, keine runde Kapsel mehr.'],
   },
+  'annonce-autonome': {
+    en: ['Listing ready on its own, price suggested', 'One question if VRM is unsure. You can dictate.'],
+    es: ['Anuncio listo solo, precio propuesto', 'Una pregunta si VRM duda. Puedes dictar.'],
+    it: ['Annuncio pronto da solo, prezzo proposto', 'Una domanda se VRM ha un dubbio. Puoi dettare.'],
+    de: ['Anzeige fertig von selbst, Preis vorgeschlagen', 'Eine Frage, wenn VRM unsicher ist. Du kannst diktieren.'],
+  },
+  'annonce-complete': {
+    en: ['Your photos become a complete listing', 'Title, description, straightened photos: you approve.'],
+    es: ['Tus fotos se vuelven un anuncio completo', 'Título, descripción, fotos enderezadas: tú validas.'],
+    it: ['Le tue foto diventano un annuncio completo', 'Titolo, descrizione, foto raddrizzate: tu convalidi.'],
+    de: ['Deine Fotos werden zur fertigen Anzeige', 'Titel, Beschreibung, gerade Fotos: du bestätigst.'],
+  },
   'vente-achat-kops': {
     en: ['Link a sale to a Kops purchase', 'Your Kops purchases in “Link a purchase”, marked Kops.'],
     es: ['Vincular una venta a una compra Kops', 'Tus compras Kops en «Vincular una compra», marcadas Kops.'],
@@ -971,6 +983,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Empezar: quién numera', 'La elección vuelve en el paso 4.'],
     it: ['Per iniziare: chi numera', 'La scelta torna al passo 4.'],
     de: ['Loslegen: wer nummeriert', 'Die Wahl ist zurück bei Schritt 4.'],
+  },
+  'categorie-proposee': {
+    en: ['Category suggested on every site', 'Down to the subcategory; one tap to accept.'],
+    es: ['Categoría sugerida en cada sitio', 'Hasta la subcategoría; un toque para aceptar.'],
+    it: ['Categoria suggerita su ogni sito', 'Fino alla sottocategoria; un tocco per confermare.'],
+    de: ['Kategorie auf jeder Seite vorgeschlagen', 'Bis zur Unterkategorie; ein Tippen zum Übernehmen.'],
   },
   'scanner-colis': {
     en: ['Scan a parcel', 'Its item, its number and the next step, even offline.'],
