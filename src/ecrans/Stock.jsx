@@ -510,7 +510,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // Tout ce qui suit ne dépend ni de la recherche, ni d'une feuille ouverte : gardé tant que ses entrées React (la liste
   // ci-dessous) et les clés du stockage qu'il lit n'ont pas changé (`useMemoLu`, src/memoLu.js). Avant : refait à chaque
   // touche — 8,9 s par touche à 3 000 articles (390, ×4). Le calcul lui-même n'a pas changé d'une ligne.
-  const { cacheCases, articlesTries, garder, vcStock0, vcStock, aa, actuellesCles, fichesParCle, lusOk, vcNonJugeesCles, jugeable, neuvesArrivee, physRetours, retoursStock, retoursANumeroter, aPosterFiches, aPosterCles, cleVigAP, photoAP, etatsRangees, nomsVinted, annonceSC, ligneSC, enLigneSC, pasLusSC, optionsSitesSC, sitesSC, comptesTousSC, comptesSC, optionsComptesSC, gardeSC, correspondFiltre, reperesSC, filtreActif, fiches, vus, remises, ficheParCle, rangeeEtat, cleDeFiche, posee, parCase, tousCase, occupant, noteeIci, dblSigStock, doublonsStock, libelleRetour, photoKeyStock, regleAR, aRanger, clesARanger, comptesNoms, parEtat, articlesVus, nAffiche, nAConf, nMasq, articleRange, nRangees, nSansNum } = useMemoLu(() => {
+  const { setARanger, cacheCases, articlesTries, garder, vcStock0, vcStock, aa, actuellesCles, fichesParCle, lusOk, vcNonJugeesCles, jugeable, neuvesArrivee, physRetours, retoursStock, retoursANumeroter, aPosterFiches, aPosterCles, cleVigAP, photoAP, etatsRangees, nomsVinted, annonceSC, ligneSC, enLigneSC, pasLusSC, optionsSitesSC, sitesSC, comptesTousSC, comptesSC, optionsComptesSC, gardeSC, correspondFiltre, reperesSC, filtreActif, fiches, vus, remises, ficheParCle, rangeeEtat, cleDeFiche, posee, parCase, tousCase, occupant, noteeIci, dblSigStock, doublonsStock, libelleRetour, photoKeyStock, regleAR, aRanger, clesARanger, comptesNoms, parEtat, articlesVus, nAffiche, nAConf, nMasq, articleRange, nRangees, nSansNum } = useMemoLu(() => {
   const horsCompte = comptesStockEcartes();   // relu ici : ses clés sont suivies par le mémo
   const garder = { ...(load('vrm_stock_garde_hors_ligne', {}) || {}), ...(load('vrm_stock_garder', {}) || {}) };
   // Vestiaire : ses annonces jugées par la règle de Vestiaire, avec les N° du
@@ -663,6 +663,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // de la liste, jamais la même à deux (src/ouRanger.js, `casesProposees`). Un article hors de la liste (vendu, plus
   // en ligne, filtré) reçoit la case qui suit toutes celles déjà proposées. `null` = pas su ou plus de case libre.
   const clesARanger = aRanger.map(cleDeFiche).filter(Boolean).join('|');
+  const setARanger = new Set(aRanger.map(cleDeFiche).filter(Boolean));   // (22 déc., stock-rapide) « peut ranger ? » sans parcourir la liste
   const comptesNoms = new Map((lecture ? lecture.vinted : []).map((c) => [c.uid, c.nom]));
   // (11 nov., lot DJ4) Le Stock = les paires EN LIGNE ; « à confirmer » et « masquées par Vinted »
   // sont dites à part (`partagerParEtat`, src/stockAnnonces.js), jamais mêlées.
@@ -679,7 +680,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const cacheCases = new Map();
   // (22 déc., stock-rapide) La liste triée une fois (rangées d'abord, puis par N°) : la liste d'avant et les rangées du Stock la lisent.
   const articlesTries = articlesVus.slice().sort((a, b) => (articleRange(a) - articleRange(b)) || triNum(a.numero, b.numero));
-  return { cacheCases, articlesTries, garder, vcStock0, vcStock, aa, actuellesCles, fichesParCle, lusOk, vcNonJugeesCles, jugeable, neuvesArrivee, physRetours, retoursStock, retoursANumeroter, aPosterFiches, aPosterCles, cleVigAP, photoAP, etatsRangees, nomsVinted, annonceSC, ligneSC, enLigneSC, pasLusSC, optionsSitesSC, sitesSC, comptesTousSC, comptesSC, optionsComptesSC, gardeSC, correspondFiltre, reperesSC, filtreActif, fiches, vus, remises, ficheParCle, rangeeEtat, cleDeFiche, posee, parCase, tousCase, occupant, noteeIci, dblSigStock, doublonsStock, libelleRetour, photoKeyStock, regleAR, aRanger, clesARanger, comptesNoms, parEtat, articlesVus, nAffiche, nAConf, nMasq, articleRange, nRangees, nSansNum };
+  return { setARanger, cacheCases, articlesTries, garder, vcStock0, vcStock, aa, actuellesCles, fichesParCle, lusOk, vcNonJugeesCles, jugeable, neuvesArrivee, physRetours, retoursStock, retoursANumeroter, aPosterFiches, aPosterCles, cleVigAP, photoAP, etatsRangees, nomsVinted, annonceSC, ligneSC, enLigneSC, pasLusSC, optionsSitesSC, sitesSC, comptesTousSC, comptesSC, optionsComptesSC, gardeSC, correspondFiltre, reperesSC, filtreActif, fiches, vus, remises, ficheParCle, rangeeEtat, cleDeFiche, posee, parCase, tousCase, occupant, noteeIci, dblSigStock, doublonsStock, libelleRetour, photoKeyStock, regleAR, aRanger, clesARanger, comptesNoms, parEtat, articlesVus, nAffiche, nAConf, nMasq, articleRange, nRangees, nSansNum };
   }, [lecture, numeros, slots, meubles, journal, pairsLost, vcLocStock, choixSitesSC.join(','), choixComptesSC.join(','), sitesStock ? sitesStock.join(',') : null, vigAP, vendus, aExpCles]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     if (!cleVigAP) return undefined; let vivant = true;
@@ -1827,7 +1828,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       lignes: aRanger.map((f) => { const k = cleDeFiche(f); return { key: 'ar:' + k, cle: k, numero: f.numero, titre: f.title || '', photo: f.photo || null, groupe: f.groupeARanger,
         double: doublonsStock.has(k), statut: f.groupeARanger === 'aposter' ? 'aposter' : 'enligne', taille: vendReel() === 'sneakers' ? extractSize(f.title || '') : null,
         ids: f.id && !String(f.id).includes(':') ? [String(f.id)] : [], ...reperesSC(f) }; }) }, ficheDe: (k) => ficheParCle[k] || null, cleDe: cleDeFiche, ouEst, estVendu,
-    peutRanger: (k) => aRanger.some((f) => cleDeFiche(f) === k),
+    peutRanger: (k) => (k ? setARanger.has(k) : aRanger.some((f) => cleDeFiche(f) === k)),
     occupee: (mid, i) => !!occupant(mid, i) || !!noteeIci(mid, i),
     occupantNum: (mid, i) => { const o = occupant(mid, i); return o ? String(o.numero) : (noteeIci(mid, i) || null); },
     placeCase: (i, m) => placeDansMeubles(i, m),
