@@ -16,13 +16,12 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), os = requi
 const argv = process.argv;
 const R = (() => { const i = argv.indexOf('--racine'); return i > 0 ? path.resolve(argv[i + 1]) : path.join(__dirname, '..'); })();
 const F_BG = path.join(R, 'vinted-sync-extension/background.js');
-// (22 déc., train ext 12) + <ia-memoire-motifs> : les motifs en 5 langues, rangés avec les données de langue (src/i18n/), avant la règle.
-const BLOCS = [['src/iaContexte.js', 'ia-contexte-regle'], ['src/i18n/reponsesAcheteurLangues.js', 'ia-memoire-motifs'], ['src/iaMemoire.js', 'ia-memoire-regle']];
+const BLOCS = [['src/iaContexte.js', 'ia-contexte-regle'], ['src/iaMemoire.js', 'ia-memoire-regle']];
 const bloc = (t, tag) => { const a = '// <' + tag + '>', b = '// </' + tag + '>'; const i = t.indexOf(a), j = t.indexOf(b); return i < 0 || j < 0 ? null : t.slice(i, j + b.length); };
 if (argv.includes('--recopie')) {
   let bg = fs.readFileSync(F_BG, 'utf8');
   for (const [f, tag] of BLOCS) { const b = bloc(fs.readFileSync(path.join(R, f), 'utf8'), tag), v = bloc(bg, tag); if (!b || !v) { console.log('❌ bloc ' + tag + ' introuvable'); process.exit(1); } bg = bg.replace(v, () => b); }
-  fs.writeFileSync(F_BG, bg); console.log('✅ blocs <ia-contexte-regle> <ia-memoire-motifs> <ia-memoire-regle> recopiés dans background.js'); process.exit(0);
+  fs.writeFileSync(F_BG, bg); console.log('✅ blocs <ia-contexte-regle> <ia-memoire-regle> recopiés dans background.js'); process.exit(0);
 }
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++; console.log('❌ ' + m + (d ? '  → ' + String(d).slice(0, 500) : '')); } };
@@ -97,7 +96,12 @@ const T = Date.parse('2026-12-22T10:00:00Z');
   dit(M.iamNormalise(vieux, A, T).exemples.length === 0, `M6 un exemple de plus de ${M.IAM_JOURS} jours est oublié (conservation bornée)`);
   let ded = M.iamVide(A);
   for (let i = 0; i < 3; i++) ded = M.iamApprendre(ded, { question: 'Échange possible ? ' + i, propose: 'Oui', final: 'Désolé, pas d’échange, merci !', type: 'echange' }, A, T + i);
-  const d1 = M.iamDeduire(ded, A, T + 5);
+  // (train ext 12) la règle proposée est un texte d'écran : une clé rendue par tr() (ici le vrai dictionnaire français et allemand).
+  const FR = (await imp('src/i18n/langues/fr/reponsesIA.js')).default, DE = (await imp('src/i18n/langues/de/reponsesIA.js')).default;
+  const rendu = (D) => (cle, v) => String(D[cle] || '').replace(/\{(\w+)\}/g, (_, k) => (v && v[k] != null ? v[k] : ''));
+  const d1 = M.iamDeduire(ded, A, T + 5, rendu(FR));
+  const dDe = M.iamDeduire(ded, A, T + 5, rendu(DE));
+  dit(dDe.includes('Kein Tausch.') && M.iamDeduire(ded, A, T + 5).every((t) => /^rac\.mem\.d\./.test(t)), 'M6b la règle proposée vient de tr() (allemand ⇒ « Kein Tausch. ») ; sans tr, une clé, jamais une phrase française', JSON.stringify(dDe));
   const avecDed = M.iamRegle(ded, { texte: d1[0], source: 'deduite' }, A, T + 6);
   const pD = M.iamPrompt(avecDed, { type: 'autre', question: 'zzz' }, A, T + 7);
   const conf = M.iamConfirmer(avecDed, avecDed.regles[0].id, A, T + 8);

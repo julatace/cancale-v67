@@ -51455,12 +51455,48 @@ function agTableau(journal, maintenant, jourDe) {
 }
 // </agent-vrm-regle>
 // <reponse-acheteur-langues>
-const RAC_MOTS_REMISE = ['faites un prix', 'fais un prix', 'faire un prix', 'dernier prix', 'un geste', 'remise', 'reduction', 'reduc', 'nego', 'negociable', 'negocier', 'baisser', 'baisse', 'moins cher', 'lowest', 'best price', 'discount', 'last price', 'cheaper', 'negotiable', 'descuento', 'rebaja', 'ultimo precio', 'sconto', 'ultimo prezzo', 'trattabile', 'rabatt', 'letzter preis', 'verhandelbar', 'gunstiger', 'vb'];
-const RAC_MOTS_MESURES = ['mesure', 'mesures', 'mesurer', 'cm', 'longueur', 'largeur', 'semelle', 'dimensions', 'measure', 'measurements', 'length', 'insole', 'medidas', 'medida', 'misure', 'misura', 'masse', 'mass', 'lange', 'innensohle'];
-const RAC_HORS_VINTED = ['paypal', 'lydia', 'virement', 'iban', 'rib', 'western union', 'revolut', 'wise', 'cash', 'especes', 'liquide', 'whatsapp', 'whats app', 'telegram', 'snapchat', 'snap', 'instagram', 'insta', 'messenger', 'sms', 'gmail', 'hotmail', 'e mail', 'email', 'mail', 'telephone', 'phone', 'appelle', 'appelez', 'call me', 'bank transfer', 'transferencia', 'bonifico', 'uberweisung', 'barzahlung', 'main propre', 'in person', 'en mano', 'di persona', 'personlich', 'hors vinted', 'outside vinted', 'leboncoin', 'ebay'];
-const RAC_DELAIS = ['demain', 'aujourd hui', 'ce soir', 'cette semaine', 'ce week end', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', 'des demain', 'tomorrow', 'today', 'tonight', 'this week', 'manana', 'hoy', 'esta semana', 'domani', 'oggi', 'stasera', 'questa settimana', 'morgen', 'heute', 'diese woche', 'heures', 'hours', 'horas', 'ore', 'stunden', 'jours', 'days', 'dias', 'giorni', 'tagen', 'tage'];
-const RAC_ETATS = ['neuf', 'neuve', 'neuves', 'neufs', 'jamais porte*', 'jamais utilise*', 'comme neu*', 'parfait etat', 'tres bon etat', 'bon etat', 'impeccable*', 'sans defaut', 'aucun defaut', 'new', 'brand new', 'never worn', 'like new', 'mint', 'perfect condition', 'nuevo*', 'nueva*', 'sin usar', 'perfecto estado', 'nuovo', 'nuova', 'nuove', 'nuovi', 'mai indossat*', 'perfette condizioni', 'neu', 'neue', 'neuwertig', 'ungetragen', 'top zustand', 'deadstock', 'ds', 'vnds', 'tache*', 'trou', 'usure', 'abime*', 'stain*', 'scuff*', 'worn', 'defaut*', 'defect*'];
-const RAC_AUTH = ['authentique*', 'authenticite', 'garanti*', 'certifie*', 'facture', 'ticket de caisse', 'authentic*', 'genuine', 'legit', 'receipt', 'autentic*', 'factura', 'scontrino', 'fattura', 'echt', 'rechnung', 'original*', 'originale*'];
+const RAC_MOTS_REMISE_L = {
+  fr: ['faites un prix', 'fais un prix', 'faire un prix', 'dernier prix', 'un geste', 'remise', 'reduction', 'reduc', 'nego', 'negociable', 'negocier', 'baisser', 'baisse', 'moins cher'],
+  en: ['lowest', 'best price', 'discount', 'last price', 'cheaper', 'negotiable'],
+  es: ['descuento', 'rebaja', 'ultimo precio'],
+  it: ['sconto', 'ultimo prezzo', 'trattabile'],
+  de: ['rabatt', 'letzter preis', 'verhandelbar', 'gunstiger', 'vb'],
+};
+const RAC_MOTS_MESURES_L = {
+  fr: ['mesure', 'mesures', 'mesurer', 'longueur', 'largeur', 'semelle', 'dimensions'],
+  en: ['measure', 'measurements', 'length', 'insole', 'dimensions'],
+  es: ['medidas', 'medida'],
+  it: ['misure', 'misura'],
+  de: ['masse', 'mass', 'lange', 'innensohle'],
+};
+const RAC_HORS_VINTED_L = {
+  fr: ['virement', 'rib', 'especes', 'liquide', 'telephone', 'appelle', 'appelez', 'main propre', 'hors vinted'],
+  en: ['cash', 'phone', 'call me', 'bank transfer', 'in person', 'outside vinted'],
+  es: ['transferencia', 'en mano'],
+  it: ['bonifico', 'di persona'],
+  de: ['uberweisung', 'barzahlung', 'personlich'],
+};
+const RAC_DELAIS_L = {
+  fr: ['demain', 'aujourd hui', 'ce soir', 'cette semaine', 'ce week end', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', 'des demain', 'heures', 'jours'],
+  en: ['tomorrow', 'today', 'tonight', 'this week', 'hours', 'days'],
+  es: ['manana', 'hoy', 'esta semana', 'horas', 'dias'],
+  it: ['domani', 'oggi', 'stasera', 'questa settimana', 'ore', 'giorni'],
+  de: ['morgen', 'heute', 'diese woche', 'stunden', 'tagen', 'tage'],
+};
+const RAC_ETATS_L = {
+  fr: ['neuf', 'neuve', 'neuves', 'neufs', 'jamais porte*', 'jamais utilise*', 'comme neu*', 'parfait etat', 'tres bon etat', 'bon etat', 'impeccable*', 'sans defaut', 'aucun defaut', 'tache*', 'trou', 'usure', 'abime*', 'defaut*'],
+  en: ['new', 'brand new', 'never worn', 'like new', 'mint', 'perfect condition', 'deadstock', 'ds', 'vnds', 'stain*', 'scuff*', 'worn', 'defect*'],
+  es: ['nuevo*', 'nueva*', 'sin usar', 'perfecto estado'],
+  it: ['nuovo', 'nuova', 'nuove', 'nuovi', 'mai indossat*', 'perfette condizioni'],
+  de: ['neu', 'neue', 'neuwertig', 'ungetragen', 'top zustand'],
+};
+const RAC_AUTH_L = {
+  fr: ['authentique*', 'authenticite', 'garanti*', 'certifie*', 'facture', 'ticket de caisse'],
+  en: ['authentic*', 'genuine', 'legit', 'receipt', 'original*'],
+  es: ['autentic*', 'factura', 'original*'],
+  it: ['autentic*', 'scontrino', 'fattura', 'originale*'],
+  de: ['echt', 'rechnung', 'original*'],
+};
 const RAC_SAL = {
   fr: ['Bonjour {p}', 'Salut {p}', 'Hello {p}', 'Coucou {p}'], en: ['Hi {p}', 'Hello {p}', 'Hey {p}', 'Hi there {p}'], es: ['Hola {p}', 'Buenas {p}', 'Hola, {p}', 'Qué tal {p}'],
   it: ['Ciao {p}', 'Salve {p}', 'Buongiorno {p}', 'Ehi {p}'], de: ['Hallo {p}', 'Hi {p}', 'Hey {p}', 'Guten Tag {p}'],
@@ -51607,6 +51643,10 @@ function raFaits(a) {
   return { titre: s(x.titre, 120), marque: s(x.marque, 60), taille: s(x.taille, 30), etat: s(x.etat, 60), prixC: raC(x.prix), description, mesures: mesures.length ? mesures : null, photos: Number.isFinite(Number(x.photos)) ? Number(x.photos) : null };
 }
 // LE TYPE de la question en attente (priorité : risque, lot, négociation, puis ce qui se répond).
+// (train ext 12) Les mots par langue (src/i18n/reponsesAcheteurLangues.js) mis à plat, plus les mots SANS langue (marques, « cm »).
+const racMots = (parLangue, communs) => [...new Set([].concat(...RAC_LANGUES.map((l) => (parLangue && parLangue[l]) || []), communs || []))];
+const RAC_MOTS_REMISE = racMots(RAC_MOTS_REMISE_L);
+const RAC_MOTS_MESURES = racMots(RAC_MOTS_MESURES_L, ['cm']);
 const RAC_RISQUES_JULIEN = ['litige', 'retour', 'reclamation', 'insulte', 'hors_plateforme', 'paiement'];
 function raType(question) {
   const q = String(question == null ? '' : question);
@@ -51741,6 +51781,10 @@ function raTexteIA(o) {
   return t || null;
 }
 // ── LE FILTRE DE SORTIE ── { ok: true } ou { ok: false, raison }.
+const RAC_HORS_VINTED = racMots(RAC_HORS_VINTED_L, ['paypal', 'lydia', 'iban', 'western union', 'revolut', 'wise', 'whatsapp', 'whats app', 'telegram', 'snapchat', 'snap', 'instagram', 'insta', 'messenger', 'sms', 'gmail', 'hotmail', 'e mail', 'email', 'mail', 'leboncoin', 'ebay']);
+const RAC_DELAIS = racMots(RAC_DELAIS_L);
+const RAC_ETATS = racMots(RAC_ETATS_L);
+const RAC_AUTH = racMots(RAC_AUTH_L);
 const raNombres = (s) => (String(s || '').match(/\d+(?:[.,]\d+)?/g) || []).map((x) => Number(x.replace(',', '.'))).filter((x) => Number.isFinite(x));
 function raFiltre(texte, { faits, plan, question, pseudo } = {}) {
   const t = String(texte == null ? '' : texte).trim();
@@ -51909,16 +51953,6 @@ function iacManques(question, contexte) {
   return out;
 }
 // </ia-contexte-regle>
-// <ia-memoire-motifs>
-// Les règles que VRM DÉDUIT de ses réponses (proposées, jamais appliquées sans SON « Oui ») : un motif écrit au moins 2 fois.
-const IAM_MOTIFS = [
-  { re: /pas d.?[ée]change|no exchange|sin cambios|niente scambi|kein tausch/i, texte: 'Pas d’échange.' },
-  { re: /(?:envoi|exp[ée]di)\w*\s+(?:sous|en|dans les)\s+(24|48|72)\s?h/i, texte: (mm) => 'Envoi sous ' + mm[1] + ' h.' },
-  { re: /pas (?:de )?(?:remise )?en main propre|no (?:hand delivery|meet ?up)/i, texte: 'Pas de remise en main propre.' },
-  { re: /prix (?:est )?ferme|pas de n[ée]go|firm price|precio fijo|prezzo fisso|festpreis/i, texte: 'Prix ferme quand je le dis.' },
-  { re: /pas de (?:r[ée]servation|r[ée]serve)|no (?:hold|reserv)/i, texte: 'Pas de réservation.' },
-];
-// </ia-memoire-motifs>
 // <ia-memoire-regle>
 const IAM_CLE = 'vrm_ia_memoire';
 const IAM_V = 1;
@@ -51985,13 +52019,24 @@ function iamOublier(m, id, owner, maintenant) {
   return Object.assign({}, M, { exemples: M.exemples.filter((e) => e.id !== id), regles: M.regles.filter((r) => r.id !== id) });
 }
 function iamEffacer(owner) { return owner ? iamVide(owner) : null; }
-function iamDeduire(m, owner, maintenant) {
+// Les règles que VRM DÉDUIT de ses réponses (proposées, jamais appliquées sans SON « Oui ») : un motif écrit au moins 2 fois.
+// (train ext 12) La règle proposée est un texte d'ÉCRAN : une clé de traduction (`cle`, + `vars`), rendue par `texteDe`
+// (l'app passe tr()) — le texte rendu est ce que le vendeur confirme et ce qui entre ensuite dans le prompt.
+const IAM_MOTIFS = [
+  { re: /pas d.?[ée]change|no exchange|sin cambios|niente scambi|kein tausch/i, cle: 'rac.mem.d.echange' },
+  { re: /(?:envoi|exp[ée]di)\w*\s+(?:sous|en|dans les)\s+(24|48|72)\s?h/i, cle: 'rac.mem.d.envoi', vars: (mm) => ({ h: mm[1] }) },
+  { re: /pas (?:de )?(?:remise )?en main propre|no (?:hand delivery|meet ?up)/i, cle: 'rac.mem.d.mainPropre' },
+  { re: /prix (?:est )?ferme|pas de n[ée]go|firm price|precio fijo|prezzo fisso|festpreis/i, cle: 'rac.mem.d.prixFerme' },
+  { re: /pas de (?:r[ée]servation|r[ée]serve)|no (?:hold|reserv)/i, cle: 'rac.mem.d.reservation' },
+];
+function iamDeduire(m, owner, maintenant, texteDe) {
+  const rendre = typeof texteDe === 'function' ? texteDe : (cle, v) => cle + (v && v.h ? ':' + v.h : '');
   const M = iamNormalise(m, owner, maintenant);
   if (!M) return [];
   const compte = new Map();
   for (const e of M.exemples) {
     if (!e.final) continue;
-    for (const mo of IAM_MOTIFS) { const mm = mo.re.exec(e.final); if (!mm) continue; const t = typeof mo.texte === 'function' ? mo.texte(mm) : mo.texte; compte.set(t, (compte.get(t) || 0) + 1); }
+    for (const mo of IAM_MOTIFS) { const mm = mo.re.exec(e.final); if (!mm) continue; const t = String(rendre(mo.cle, mo.vars ? mo.vars(mm) : undefined) || ''); if (t) compte.set(t, (compte.get(t) || 0) + 1); }
   }
   const deja = new Set(M.regles.map((r) => iamMots(r.texte).join(' ')));
   return [...compte.entries()].filter(([t, n]) => n >= 2 && !deja.has(iamMots(t).join(' '))).map(([t]) => t);

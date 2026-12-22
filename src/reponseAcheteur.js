@@ -29,7 +29,7 @@ import { rrNormaliser, rrContient, rrLangue, rrQuestions, rrQuestionEnAttente } 
 import { agRisque, agEmpreinte } from './agentVrm.js';
 // (22 déc., train ext 12) Les MOTS et les FORMULATIONS en 5 langues (données de langue, comme src/i18n/) : bloc <reponse-acheteur-langues>,
 // recopié lui aussi tel quel dans background.js, juste avant <reponse-acheteur-regle> (node scripts/audit-reponse-acheteur.cjs --recopie).
-import { RAC_MOTS_REMISE, RAC_MOTS_MESURES, RAC_HORS_VINTED, RAC_DELAIS, RAC_ETATS, RAC_AUTH, RAC_SAL, RAC_FIN, RAC_CORPS } from './i18n/reponsesAcheteurLangues.js';
+import { RAC_MOTS_REMISE_L, RAC_MOTS_MESURES_L, RAC_HORS_VINTED_L, RAC_DELAIS_L, RAC_ETATS_L, RAC_AUTH_L, RAC_SAL, RAC_FIN, RAC_CORPS } from './i18n/reponsesAcheteurLangues.js';
 // <reponse-acheteur-regle> — la RÈGLE, recopiée telle quelle dans background.js (node scripts/audit-reponse-acheteur.cjs --recopie).
 const RAC_PROFILS = ['gentil', 'ecoute', 'questions', 'ferme', 'court'];
 const RAC_STYLES = ['souple', 'equilibre', 'ferme'];
@@ -151,6 +151,10 @@ function raFaits(a) {
   return { titre: s(x.titre, 120), marque: s(x.marque, 60), taille: s(x.taille, 30), etat: s(x.etat, 60), prixC: raC(x.prix), description, mesures: mesures.length ? mesures : null, photos: Number.isFinite(Number(x.photos)) ? Number(x.photos) : null };
 }
 // LE TYPE de la question en attente (priorité : risque, lot, négociation, puis ce qui se répond).
+// (train ext 12) Les mots par langue (src/i18n/reponsesAcheteurLangues.js) mis à plat, plus les mots SANS langue (marques, « cm »).
+const racMots = (parLangue, communs) => [...new Set([].concat(...RAC_LANGUES.map((l) => (parLangue && parLangue[l]) || []), communs || []))];
+const RAC_MOTS_REMISE = racMots(RAC_MOTS_REMISE_L);
+const RAC_MOTS_MESURES = racMots(RAC_MOTS_MESURES_L, ['cm']);
 const RAC_RISQUES_JULIEN = ['litige', 'retour', 'reclamation', 'insulte', 'hors_plateforme', 'paiement'];
 function raType(question) {
   const q = String(question == null ? '' : question);
@@ -285,6 +289,10 @@ function raTexteIA(o) {
   return t || null;
 }
 // ── LE FILTRE DE SORTIE ── { ok: true } ou { ok: false, raison }.
+const RAC_HORS_VINTED = racMots(RAC_HORS_VINTED_L, ['paypal', 'lydia', 'iban', 'western union', 'revolut', 'wise', 'whatsapp', 'whats app', 'telegram', 'snapchat', 'snap', 'instagram', 'insta', 'messenger', 'sms', 'gmail', 'hotmail', 'e mail', 'email', 'mail', 'leboncoin', 'ebay']);
+const RAC_DELAIS = racMots(RAC_DELAIS_L);
+const RAC_ETATS = racMots(RAC_ETATS_L);
+const RAC_AUTH = racMots(RAC_AUTH_L);
 const raNombres = (s) => (String(s || '').match(/\d+(?:[.,]\d+)?/g) || []).map((x) => Number(x.replace(',', '.'))).filter((x) => Number.isFinite(x));
 function raFiltre(texte, { faits, plan, question, pseudo } = {}) {
   const t = String(texte == null ? '' : texte).trim();

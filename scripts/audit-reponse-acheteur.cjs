@@ -39,9 +39,26 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++
 const ctx0 = {};
 try {
   vm.runInNewContext([bloc(BG, '// <reponses-rapides-regle>', '// </reponses-rapides-regle>'), bloc(BG, '// <lot-relance-regle>', '// </lot-relance-regle>'), bloc(BG, '// <agent-vrm-regle>', '// </agent-vrm-regle>'), bloc(BG, DEB_L, FIN_L), bloc(BG),
-    ';globalThis.__f = { raReglage, raPlancher, raMarches, raNegocier, raLireMontant, raMontantRetenu, raFaits, raType, raDecider, raFiltre, raModele, raVariantes, raPrompt, raEuros };'].join('\n'), ctx0);
+    ';globalThis.__L = { RAC_MOTS_REMISE_L, RAC_MOTS_MESURES_L, RAC_HORS_VINTED_L, RAC_DELAIS_L, RAC_ETATS_L, RAC_AUTH_L, RAC_SAL, RAC_FIN, RAC_CORPS };globalThis.__f = { raReglage, raPlancher, raMarches, raNegocier, raLireMontant, raMontantRetenu, raFaits, raType, raDecider, raFiltre, raModele, raVariantes, raPrompt, raEuros };'].join('\n'), ctx0);
 } catch (e) { console.log('❌ R0 bloc absent ou cassé : ' + e.message); process.exit(1); }
 const F = ctx0.__f;
+// ── R0b (train ext 12) : les données de langue sont de VRAIES données en 5 langues — mêmes clés, aucune langue absente ou vide,
+//    et pour les formulations, autant de variantes (et les mêmes fins vides voulues) dans chaque langue. ──
+{
+  const LGS = ['fr', 'en', 'es', 'it', 'de'], Lx = ctx0.__L || {}, fautes = [];
+  const langues = (nom, o, avecVides) => {
+    if (!o || typeof o !== 'object') { fautes.push(nom + ' absent'); return; }
+    const k = Object.keys(o).sort().join(','); if (k !== [...LGS].sort().join(',')) fautes.push(nom + ' : langues ' + k);
+    for (const l of LGS) { const v = o[l]; if (!Array.isArray(v) || !v.some((x) => typeof x === 'string' && x.trim())) fautes.push(nom + '.' + l + ' vide');
+      else if (!avecVides && v.some((x) => typeof x !== 'string' || !x.trim())) fautes.push(nom + '.' + l + ' : une valeur vide'); }
+    if (avecVides !== undefined) for (const l of LGS) { const a = o.fr || [], b = o[l] || []; if (a.length !== b.length || a.some((x, i) => !x !== !b[i])) fautes.push(nom + '.' + l + ' : pas la forme de fr'); }
+  };
+  for (const n of ['RAC_MOTS_REMISE_L', 'RAC_MOTS_MESURES_L', 'RAC_HORS_VINTED_L', 'RAC_DELAIS_L', 'RAC_ETATS_L', 'RAC_AUTH_L']) langues(n, Lx[n]);
+  langues('RAC_SAL', Lx.RAC_SAL, false);
+  for (const [p, o] of Object.entries(Lx.RAC_FIN || {})) langues('RAC_FIN.' + p, o, true);
+  for (const [c, o] of Object.entries(Lx.RAC_CORPS || {})) langues('RAC_CORPS.' + c, o, false);
+  dit(!fautes.length && Object.keys(Lx.RAC_CORPS || {}).length >= 10 && Object.keys(Lx.RAC_FIN || {}).length >= 5, 'R0b les données de langue : fr, en, es, it, de partout, complètes, même forme', fautes.join(' · '));
+}
 dit(argSrc !== F_BG || (bloc(fs.readFileSync(F_SRC, 'utf8')) === bloc(BG) && bloc(fs.readFileSync(F_LANGUES, 'utf8'), DEB_L, FIN_L) === bloc(BG, DEB_L, FIN_L)), 'R1 les deux copies des blocs (règle, langues) sont identiques');
 
 // ── R2 : les marches ──
@@ -242,6 +259,9 @@ function prouver() {
     uneFois: [["      if (plan.geste === 'rien' || !plan.cle || connus.has('r:' + plan.cle)) continue;", "      if (plan.geste === 'rien' || !plan.cle) continue;"], ["  if (rep.has(cle)) return { geste: 'rien', raison: 'deja_repondu', cle };", '']],
     captcha: ["{ const sc = await secuGeste('vinted', uid, du.sorte === 'nego' ? 'offre' : 'message', 'auto'); if (sc) {", "{ const sc = null; if (sc) {"],
     filtreIA: ["    if (!f.ok) return { texte: null, raison: 'filtre_' + f.raison };", ''],
+    langueRetiree: ["  de: ['rabatt', 'letzter preis', 'verhandelbar', 'gunstiger', 'vb'],\n", ''],
+    langueVide: ["  de: ['echt', 'rechnung', 'original*'],", "  de: [],"],
+    varianteManquante: ["de: ['ja, {t} ist noch verfügbar.', 'ja, noch zu haben!', 'ja, ist noch da.']", "de: ['ja, {t} ist noch verfügbar.', 'ja, noch zu haben!']"],
   };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ra-mut-'));
   let rouges = 0;

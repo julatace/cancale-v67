@@ -1,19 +1,57 @@
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-//  RÉPONDRE AUX ACHETEURS — LES DONNÉES DE LANGUE (22 déc., train ext 12 ; règles : src/reponseAcheteur.js, src/iaMemoire.js)
+//  RÉPONDRE AUX ACHETEURS — LES DONNÉES DE LANGUE (22 déc., train ext 12 ; la règle : src/reponseAcheteur.js)
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-// Des DONNÉES en 5 langues, rangées comme src/i18n/ : ce que l'acheteur écrit (les mots qui demandent une remise, une mesure,
-// un délai, un état…), les formulations du repli sans IA (salutation × corps × fin, une liste PAR LANGUE) et les motifs
-// des règles que VRM propose au vendeur. Les écrans de VRM n'en montrent rien tel quel : l'acheteur reçoit une phrase dans
-// SA langue, sur Vinted. Chaque bloc est recopié TEL QUEL dans vinted-sync-extension/background.js (le fond n'importe rien) :
-//   <reponse-acheteur-langues> — node scripts/audit-reponse-acheteur.cjs --recopie (juste avant <reponse-acheteur-regle>) ;
-//   <ia-memoire-motifs>        — node scripts/audit-ia-memoire.cjs --recopie (juste avant <ia-memoire-regle>).
+// De VRAIES données en 5 langues, rangées comme src/i18n/ : chaque constante a fr, en, es, it et de, complets (aucune langue
+// vide) — `audit-reponse-acheteur` R0b le vérifie et rougit si une langue manque. Rien ici n'est un texte de l'INTERFACE de
+// VRM (bouton, titre, phrase d'écran : ceux-là passent par tr()) :
+//   · `*_L` : les mots que l'ACHETEUR écrit (remise, mesure, paiement ou contact hors Vinted, délai, état, authenticité),
+//     cherchés dans son message ou dans le texte de la réponse (le filtre) ; la règle les met à plat (`racMots`) ;
+//   · `RAC_SAL`, `RAC_FIN`, `RAC_CORPS` : le repli sans IA — le CONTENU du message envoyé à l'acheteur, dans SA langue.
+// Les mots sans langue (marques : PayPal, WhatsApp… ; « cm ») restent dans la règle. Ce bloc est recopié TEL QUEL dans
+// vinted-sync-extension/background.js, juste avant <reponse-acheteur-regle> (node scripts/audit-reponse-acheteur.cjs --recopie).
 // <reponse-acheteur-langues>
-const RAC_MOTS_REMISE = ['faites un prix', 'fais un prix', 'faire un prix', 'dernier prix', 'un geste', 'remise', 'reduction', 'reduc', 'nego', 'negociable', 'negocier', 'baisser', 'baisse', 'moins cher', 'lowest', 'best price', 'discount', 'last price', 'cheaper', 'negotiable', 'descuento', 'rebaja', 'ultimo precio', 'sconto', 'ultimo prezzo', 'trattabile', 'rabatt', 'letzter preis', 'verhandelbar', 'gunstiger', 'vb'];
-const RAC_MOTS_MESURES = ['mesure', 'mesures', 'mesurer', 'cm', 'longueur', 'largeur', 'semelle', 'dimensions', 'measure', 'measurements', 'length', 'insole', 'medidas', 'medida', 'misure', 'misura', 'masse', 'mass', 'lange', 'innensohle'];
-const RAC_HORS_VINTED = ['paypal', 'lydia', 'virement', 'iban', 'rib', 'western union', 'revolut', 'wise', 'cash', 'especes', 'liquide', 'whatsapp', 'whats app', 'telegram', 'snapchat', 'snap', 'instagram', 'insta', 'messenger', 'sms', 'gmail', 'hotmail', 'e mail', 'email', 'mail', 'telephone', 'phone', 'appelle', 'appelez', 'call me', 'bank transfer', 'transferencia', 'bonifico', 'uberweisung', 'barzahlung', 'main propre', 'in person', 'en mano', 'di persona', 'personlich', 'hors vinted', 'outside vinted', 'leboncoin', 'ebay'];
-const RAC_DELAIS = ['demain', 'aujourd hui', 'ce soir', 'cette semaine', 'ce week end', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', 'des demain', 'tomorrow', 'today', 'tonight', 'this week', 'manana', 'hoy', 'esta semana', 'domani', 'oggi', 'stasera', 'questa settimana', 'morgen', 'heute', 'diese woche', 'heures', 'hours', 'horas', 'ore', 'stunden', 'jours', 'days', 'dias', 'giorni', 'tagen', 'tage'];
-const RAC_ETATS = ['neuf', 'neuve', 'neuves', 'neufs', 'jamais porte*', 'jamais utilise*', 'comme neu*', 'parfait etat', 'tres bon etat', 'bon etat', 'impeccable*', 'sans defaut', 'aucun defaut', 'new', 'brand new', 'never worn', 'like new', 'mint', 'perfect condition', 'nuevo*', 'nueva*', 'sin usar', 'perfecto estado', 'nuovo', 'nuova', 'nuove', 'nuovi', 'mai indossat*', 'perfette condizioni', 'neu', 'neue', 'neuwertig', 'ungetragen', 'top zustand', 'deadstock', 'ds', 'vnds', 'tache*', 'trou', 'usure', 'abime*', 'stain*', 'scuff*', 'worn', 'defaut*', 'defect*'];
-const RAC_AUTH = ['authentique*', 'authenticite', 'garanti*', 'certifie*', 'facture', 'ticket de caisse', 'authentic*', 'genuine', 'legit', 'receipt', 'autentic*', 'factura', 'scontrino', 'fattura', 'echt', 'rechnung', 'original*', 'originale*'];
+const RAC_MOTS_REMISE_L = {
+  fr: ['faites un prix', 'fais un prix', 'faire un prix', 'dernier prix', 'un geste', 'remise', 'reduction', 'reduc', 'nego', 'negociable', 'negocier', 'baisser', 'baisse', 'moins cher'],
+  en: ['lowest', 'best price', 'discount', 'last price', 'cheaper', 'negotiable'],
+  es: ['descuento', 'rebaja', 'ultimo precio'],
+  it: ['sconto', 'ultimo prezzo', 'trattabile'],
+  de: ['rabatt', 'letzter preis', 'verhandelbar', 'gunstiger', 'vb'],
+};
+const RAC_MOTS_MESURES_L = {
+  fr: ['mesure', 'mesures', 'mesurer', 'longueur', 'largeur', 'semelle', 'dimensions'],
+  en: ['measure', 'measurements', 'length', 'insole', 'dimensions'],
+  es: ['medidas', 'medida'],
+  it: ['misure', 'misura'],
+  de: ['masse', 'mass', 'lange', 'innensohle'],
+};
+const RAC_HORS_VINTED_L = {
+  fr: ['virement', 'rib', 'especes', 'liquide', 'telephone', 'appelle', 'appelez', 'main propre', 'hors vinted'],
+  en: ['cash', 'phone', 'call me', 'bank transfer', 'in person', 'outside vinted'],
+  es: ['transferencia', 'en mano'],
+  it: ['bonifico', 'di persona'],
+  de: ['uberweisung', 'barzahlung', 'personlich'],
+};
+const RAC_DELAIS_L = {
+  fr: ['demain', 'aujourd hui', 'ce soir', 'cette semaine', 'ce week end', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', 'des demain', 'heures', 'jours'],
+  en: ['tomorrow', 'today', 'tonight', 'this week', 'hours', 'days'],
+  es: ['manana', 'hoy', 'esta semana', 'horas', 'dias'],
+  it: ['domani', 'oggi', 'stasera', 'questa settimana', 'ore', 'giorni'],
+  de: ['morgen', 'heute', 'diese woche', 'stunden', 'tagen', 'tage'],
+};
+const RAC_ETATS_L = {
+  fr: ['neuf', 'neuve', 'neuves', 'neufs', 'jamais porte*', 'jamais utilise*', 'comme neu*', 'parfait etat', 'tres bon etat', 'bon etat', 'impeccable*', 'sans defaut', 'aucun defaut', 'tache*', 'trou', 'usure', 'abime*', 'defaut*'],
+  en: ['new', 'brand new', 'never worn', 'like new', 'mint', 'perfect condition', 'deadstock', 'ds', 'vnds', 'stain*', 'scuff*', 'worn', 'defect*'],
+  es: ['nuevo*', 'nueva*', 'sin usar', 'perfecto estado'],
+  it: ['nuovo', 'nuova', 'nuove', 'nuovi', 'mai indossat*', 'perfette condizioni'],
+  de: ['neu', 'neue', 'neuwertig', 'ungetragen', 'top zustand'],
+};
+const RAC_AUTH_L = {
+  fr: ['authentique*', 'authenticite', 'garanti*', 'certifie*', 'facture', 'ticket de caisse'],
+  en: ['authentic*', 'genuine', 'legit', 'receipt', 'original*'],
+  es: ['autentic*', 'factura', 'original*'],
+  it: ['autentic*', 'scontrino', 'fattura', 'originale*'],
+  de: ['echt', 'rechnung', 'original*'],
+};
 const RAC_SAL = {
   fr: ['Bonjour {p}', 'Salut {p}', 'Hello {p}', 'Coucou {p}'], en: ['Hi {p}', 'Hello {p}', 'Hey {p}', 'Hi there {p}'], es: ['Hola {p}', 'Buenas {p}', 'Hola, {p}', 'Qué tal {p}'],
   it: ['Ciao {p}', 'Salve {p}', 'Buongiorno {p}', 'Ehi {p}'], de: ['Hallo {p}', 'Hi {p}', 'Hey {p}', 'Guten Tag {p}'],
@@ -39,14 +77,4 @@ const RAC_CORPS = {
   merci: { fr: ['merci pour ton offre, je l’ai acceptée.', 'offre acceptée, merci !', 'c’est accepté, merci pour ton offre.'], en: ['thanks for your offer, I accepted it.', 'offer accepted, thank you!', 'accepted, thanks for your offer.'], es: ['gracias por tu oferta, la he aceptado.', '¡oferta aceptada, gracias!', 'aceptada, gracias por tu oferta.'], it: ['grazie per l’offerta, l’ho accettata.', 'offerta accettata, grazie!', 'accettata, grazie per l’offerta.'], de: ['danke für dein Angebot, ich habe es angenommen.', 'Angebot angenommen, danke!', 'angenommen, danke für dein Angebot.'] },
 };
 // </reponse-acheteur-langues>
-// <ia-memoire-motifs>
-// Les règles que VRM DÉDUIT de ses réponses (proposées, jamais appliquées sans SON « Oui ») : un motif écrit au moins 2 fois.
-const IAM_MOTIFS = [
-  { re: /pas d.?[ée]change|no exchange|sin cambios|niente scambi|kein tausch/i, texte: 'Pas d’échange.' },
-  { re: /(?:envoi|exp[ée]di)\w*\s+(?:sous|en|dans les)\s+(24|48|72)\s?h/i, texte: (mm) => 'Envoi sous ' + mm[1] + ' h.' },
-  { re: /pas (?:de )?(?:remise )?en main propre|no (?:hand delivery|meet ?up)/i, texte: 'Pas de remise en main propre.' },
-  { re: /prix (?:est )?ferme|pas de n[ée]go|firm price|precio fijo|prezzo fisso|festpreis/i, texte: 'Prix ferme quand je le dis.' },
-  { re: /pas de (?:r[ée]servation|r[ée]serve)|no (?:hold|reserv)/i, texte: 'Pas de réservation.' },
-];
-// </ia-memoire-motifs>
-export { RAC_MOTS_REMISE, RAC_MOTS_MESURES, RAC_HORS_VINTED, RAC_DELAIS, RAC_ETATS, RAC_AUTH, RAC_SAL, RAC_FIN, RAC_CORPS, IAM_MOTIFS };
+export { RAC_MOTS_REMISE_L, RAC_MOTS_MESURES_L, RAC_HORS_VINTED_L, RAC_DELAIS_L, RAC_ETATS_L, RAC_AUTH_L, RAC_SAL, RAC_FIN, RAC_CORPS };

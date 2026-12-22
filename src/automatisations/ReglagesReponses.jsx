@@ -128,7 +128,7 @@ export function MemoireIA({ load, save, owner }) {
   const M = lireMem(load, owner);
   if (!owner || !M) return <Groupe titre={tr('rac.mem.titre')} attrs={{ 'data-rac-mem': 'passu' }}><Rangee titre={tr('rac.mem.passu')}/></Groupe>;
   const ecrire = (n) => { if (!n || typeof save !== 'function') return; save(IAM_CLE, n); setRev((x) => x + 1); };
-  const deduites = iamDeduire(M, owner, Date.now());
+  const deduites = iamDeduire(M, owner, Date.now(), (cle, v) => tr(cle, v));   // (train ext 12) la règle proposée, dans SA langue (tr)
   const ex = M.exemples.slice().reverse().slice(0, 5);
   return (
     <Groupe titre={tr('rac.mem.titre')} attrs={{ 'data-rac-mem': String(M.exemples.length), 'data-rac-mem-regles': String(M.regles.length) }}>

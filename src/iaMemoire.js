@@ -9,9 +9,6 @@
 // Les meilleurs exemples (même situation, même langue, mots communs, les plus récents) entrent dans le prompt, QUELQUES-UNS,
 // dans une taille bornée (`IAM_PROMPT_MAX`). Conservation bornée (`IAM_JOURS`). « Effacer » vide tout en un toucher.
 // Le bloc ci-dessous est recopié tel quel dans vinted-sync-extension/background.js (node scripts/audit-ia-memoire.cjs --recopie).
-// (22 déc., train ext 12) Les MOTIFS (en 5 langues) et le texte de la règle proposée : bloc <ia-memoire-motifs> de
-// src/i18n/reponsesAcheteurLangues.js, recopié avant <ia-memoire-regle> dans background.js (node scripts/audit-ia-memoire.cjs --recopie).
-import { IAM_MOTIFS } from './i18n/reponsesAcheteurLangues.js';
 // <ia-memoire-regle>
 const IAM_CLE = 'vrm_ia_memoire';
 const IAM_V = 1;
@@ -78,13 +75,24 @@ function iamOublier(m, id, owner, maintenant) {
   return Object.assign({}, M, { exemples: M.exemples.filter((e) => e.id !== id), regles: M.regles.filter((r) => r.id !== id) });
 }
 function iamEffacer(owner) { return owner ? iamVide(owner) : null; }
-function iamDeduire(m, owner, maintenant) {
+// Les règles que VRM DÉDUIT de ses réponses (proposées, jamais appliquées sans SON « Oui ») : un motif écrit au moins 2 fois.
+// (train ext 12) La règle proposée est un texte d'ÉCRAN : une clé de traduction (`cle`, + `vars`), rendue par `texteDe`
+// (l'app passe tr()) — le texte rendu est ce que le vendeur confirme et ce qui entre ensuite dans le prompt.
+const IAM_MOTIFS = [
+  { re: /pas d.?[ée]change|no exchange|sin cambios|niente scambi|kein tausch/i, cle: 'rac.mem.d.echange' },
+  { re: /(?:envoi|exp[ée]di)\w*\s+(?:sous|en|dans les)\s+(24|48|72)\s?h/i, cle: 'rac.mem.d.envoi', vars: (mm) => ({ h: mm[1] }) },
+  { re: /pas (?:de )?(?:remise )?en main propre|no (?:hand delivery|meet ?up)/i, cle: 'rac.mem.d.mainPropre' },
+  { re: /prix (?:est )?ferme|pas de n[ée]go|firm price|precio fijo|prezzo fisso|festpreis/i, cle: 'rac.mem.d.prixFerme' },
+  { re: /pas de (?:r[ée]servation|r[ée]serve)|no (?:hold|reserv)/i, cle: 'rac.mem.d.reservation' },
+];
+function iamDeduire(m, owner, maintenant, texteDe) {
+  const rendre = typeof texteDe === 'function' ? texteDe : (cle, v) => cle + (v && v.h ? ':' + v.h : '');
   const M = iamNormalise(m, owner, maintenant);
   if (!M) return [];
   const compte = new Map();
   for (const e of M.exemples) {
     if (!e.final) continue;
-    for (const mo of IAM_MOTIFS) { const mm = mo.re.exec(e.final); if (!mm) continue; const t = typeof mo.texte === 'function' ? mo.texte(mm) : mo.texte; compte.set(t, (compte.get(t) || 0) + 1); }
+    for (const mo of IAM_MOTIFS) { const mm = mo.re.exec(e.final); if (!mm) continue; const t = String(rendre(mo.cle, mo.vars ? mo.vars(mm) : undefined) || ''); if (t) compte.set(t, (compte.get(t) || 0) + 1); }
   }
   const deja = new Set(M.regles.map((r) => iamMots(r.texte).join(' ')));
   return [...compte.entries()].filter(([t, n]) => n >= 2 && !deja.has(iamMots(t).join(' '))).map(([t]) => t);
