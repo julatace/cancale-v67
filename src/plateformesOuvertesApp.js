@@ -16,7 +16,7 @@ import { PLATEFORMES_TOUTES_PO, plateformePO, plateformesOuvertes, plateformesBi
 
 export { PLATEFORMES_TOUTES_PO, plateformePO };
 
-const ETAT = { proprio: undefined, serveur: undefined };
+const ETAT = { proprio: undefined, serveur: undefined, cleServeur: '', cleIci: () => '' };
 const ecoutes = new Set();
 
 // La coque pose ce qu'elle sait : true (propriétaire lu), false (client lu), null / undefined (pas su).
@@ -30,17 +30,21 @@ export function poserProprioPlateformes(v) {
 // (22 déc.) Ce que le SERVEUR a dit pour CETTE session (`/api/compte?mode=abonnement` → `ouvertes`, la même règle, le
 // propriétaire lu côté serveur) : il prime sur le calcul local. Une liste illisible (pas un tableau, une plateforme inconnue,
 // Vinted absent) n'est pas posée — « pas su » retombe sur le calcul local, qui n'ouvre jamais rien à un client.
-export function poserOuvertesServeur(liste) {
+// La réponse vaut pour la SESSION qui l'a lue (`cle`, le jeton) : un autre compte ouvert sur cet appareil ne la reprend pas.
+export function poserCleSessionPO(f) { if (typeof f === 'function') ETAT.cleIci = f; }
+const serveurIci = () => { try { return ETAT.serveur && ETAT.cleServeur === String(ETAT.cleIci() || '') ? ETAT.serveur : undefined; } catch (_) { return undefined; } };
+export function poserOuvertesServeur(liste, cle = '') {
   const ok = Array.isArray(liste) && liste.includes('vinted') && liste.every((x) => PLATEFORMES_TOUTES_PO.includes(x));
   const n = ok ? Object.freeze([...new Set(liste)]) : undefined;
-  if (JSON.stringify(ETAT.serveur || null) === JSON.stringify(n || null)) return;
+  if (JSON.stringify(ETAT.serveur || null) === JSON.stringify(n || null) && ETAT.cleServeur === String(cle || '')) return;
   ETAT.serveur = n;
+  ETAT.cleServeur = String(cle || '');
   [...ecoutes].forEach((f) => { try { f(); } catch (_) { /* rien */ } });
 }
 
 // Les plateformes ouvertes / « Bientôt » pour un état « propriétaire » donné (true · false · pas su) — la réponse du serveur
 // d'abord, quand elle a été lue.
-export const ouvertesPour = (proprio) => (ETAT.serveur ? ETAT.serveur.slice() : plateformesOuvertes({ proprietaire: proprio === true ? true : undefined }));
+export const ouvertesPour = (proprio) => (serveurIci() ? serveurIci().slice() : plateformesOuvertes({ proprietaire: proprio === true ? true : undefined }));
 export const bientotPour = (proprio) => { const o = ouvertesPour(proprio); return PLATEFORMES_TOUTES_PO.filter((p) => !o.includes(p)); };
 // Ce que VOIT un visiteur des pages publiques (jamais connecté comme propriétaire) : la vue d'un client.
 export const PLATEFORMES_BIENTOT_PUBLIC = Object.freeze(plateformesBientot({ proprietaire: false }));

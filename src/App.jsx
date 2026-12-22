@@ -21,7 +21,7 @@ import { CLE_CONFIGURATION, lireConfiguration, configurationAOuvrir, questionVen
 import { CLE_SOCIETE_TVA, cotisationsUrssaf, profilFiscal, rappelDac7Journee } from './profilFiscal.js';
 import { dac7ParPlateforme } from './seuilsAnnee.js';
 import { CLE_PLATEFORMES, lirePlateformes, plateformesAffichees } from './plateformesAffichage.js';
-import { poserProprioPlateformes, poserOuvertesServeur, usePlateformesOuvertes, ouvertesPour, filtrerOuvertes, plateformePO } from './plateformesOuvertesApp.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
+import { poserProprioPlateformes, poserOuvertesServeur, poserCleSessionPO, usePlateformesOuvertes, ouvertesPour, filtrerOuvertes, plateformePO } from './plateformesOuvertesApp.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
 import PlateformeBientot from './natif/PlateformeBientot.jsx';
 
 import {lireBordereauVestiaire} from './bordereauVestiaire.js';
@@ -31749,12 +31749,13 @@ save.serveur = (owner, k, avant, v) => {
     return envoyerAutomatisme(dem, { entetes: enTeteSession() }).then((x) => { if (!x.ok) _emitSync('error', tr('offres20.automatismes.ko')); });
   }).catch(() => {});
 };
+poserCleSessionPO(() => String((AUTH.session && AUTH.session.access_token) || ''));   // (22 déc.) `ouvertes` vaut pour la session qui l'a lue
 async function lireAbonnementServeur() {
   try {
     const r = await fetch('/api/compte?mode=abonnement', { headers: enTeteSession(), cache: 'no-store' });
     if (!r.ok) return null;
     const j = await r.json();
-    if (j && j.ok) poserOuvertesServeur(j.ouvertes);   // (22 déc.) les plateformes OUVERTES dites par le serveur (« Bientôt » sinon)
+    if (j && j.ok) poserOuvertesServeur(j.ouvertes, String((AUTH.session && AUTH.session.access_token) || ''));   // (22 déc.) les plateformes OUVERTES dites par le serveur (« Bientôt » sinon)
     return j && j.ok ? j : null;
   } catch (_) { return null; }
 }
