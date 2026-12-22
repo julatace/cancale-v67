@@ -468,7 +468,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **22 déc. · Hors ligne : le badge dit l'heure (« Hors ligne · données de 14:32 ») ; borne du réchauffage du service worker 800 → 2 000 (830 morceaux : Aujourd'hui sans réseau tombait sur « Mettre à jour VRM »)** · `2026-12-22-hors-ligne.md` · banc `hors-ligne-ecrans` · geste : aucun.
+- **22 déc. · Recherche unique** : la loupe (⌘K, Menu au téléphone) trouve aussi les écrans et réglages, ouvre le panneau · `historique-interface-stock.md` · banc `recherche-reglages` · geste : aucun.
 - **22 déc. · Parrainage (Julien)** : code TAPÉ à l'inscription (prérempli par le lien, vérifié) ; plus d'IBAN (route 410), « Retirer mes gains » dès 50 € ⇒ « Julien te contacte » ; « Payé » jamais au-delà du dû (409 `deja-verse`/`depasse`), référence `VRM P-…-n` ; tuile « Dû aux parrains » (Administration) · `historique-compta-urssaf-abonnement.md` (fin) · geste : aucun.
 - **22 déc. · Parrainage « c'est juste les 20 % » (Julien)** : plus de semaine offerte ; le filleul garde 3 jours d'essai puis −10 % sur son 1er mois PAYÉ (coupon 1 mois) ; le parrain : cagnotte, courbe, prochains gains estimés, offres des filleuls, notifications sans e-mail (« a payé » une fois par facture, « disponible », hausse) ; classement · `historique-compta-urssaf-abonnement.md` (fin) · geste : aucun.
 - **22 déc. · Stock rapide (branche `claude/stock-rapide-22dec`, pas fusionnée)** : modèle mémorisé (`src/memoLu.js`), étagère dessinée près de l'écran, photos à la plus petite taille connue ; 3 000 articles : touche 8,9 s → 0,5 s · `2026-12-22-stock-rapide.md` · banc `stock-volume` · geste : aucun.
