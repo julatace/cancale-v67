@@ -23,7 +23,7 @@ const PX = require('./_prix-offres.cjs');   // (20 déc.) les prix des offres, l
 const path = require('path'), http = require('http'), fs = require('fs'), os = require('os');
 const { pathToFileURL } = require('url');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
-const DIST = path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 4561;
 const CAPTURES = process.env.BANC_CAPTURES || path.join(os.tmpdir(), 'banc-partenaires-ecran');
 fs.mkdirSync(CAPTURES, { recursive: true });
@@ -106,6 +106,8 @@ async function ouvrirReglages(nav, { largeur, sombre, abo, D }) {
     }
     // (1er déc.) Le parrainage a grandi depuis (gains, 25 nov.) : la forme du 15 nov. faisait tomber son écran.
     if (/mode=parrainage/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, installe: true, ouvert: true, code: 'K7MQ4RZP', suivi: { inscrits: 0, payes: 0, moisOfferts: 0, enAttente: 0 }, filleuls: [], filleul: null, gains: { installe: true, mode: 'credit', iban: null, filleuls: [], potentiel: { estimation: true, moisCentimes: 0, siTousCentimes: 0, nPayants: 0, nPossibles: 0 }, chiffres: { filleulsPayants: 0, filleulsAyantPaye: 0, moisCentimes: 0, totalCentimes: 0, attenteCentimes: 0, crediteCentimes: 0, parMois: [], historique: [] } } }) });
+    // Le pilotage (Administration technique) : « pas su » (503) — une réponse vide inventée y serait lue de travers.
+    if (/mode=pilotage/.test(u)) return r.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false}' });
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
   });
   await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });

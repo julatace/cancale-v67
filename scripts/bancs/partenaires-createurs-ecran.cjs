@@ -226,6 +226,8 @@ async function contexte(nav, largeur, sombre) {
         });
         await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
         await pg.waitForTimeout(3500);
+        // L'écran peut être plus lent sur une machine chargée : attendre la rangée « Abonnement » avant de la toucher.
+        await pg.waitForFunction(() => document.querySelector('[data-abonnement]') || [...document.querySelectorAll('[data-categorie-contient*=" abonnement "]')].some((x) => x.getBoundingClientRect().height > 0), null, { timeout: 15000 }).catch(() => {});
         if (!(await pg.$('[data-abonnement]'))) await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-categorie-contient*=" abonnement "]')].find((x) => x.getBoundingClientRect().height > 0); if (e) e.click(); });
         await pg.waitForTimeout(600);
         if (!(await pg.$('[data-abonnement]'))) await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-reglage-abonnement]')].find((x) => x.getBoundingClientRect().height > 0); if (e) e.click(); });
