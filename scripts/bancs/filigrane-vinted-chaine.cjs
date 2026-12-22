@@ -37,10 +37,19 @@ const N = Math.max(3, Math.ceil((Number(process.env.N) || 60) / 3) * 3);   // de
   const copie = (im) => ({ w: im.w, h: im.h, data: new Uint8ClampedArray(im.data) });
   const cleDe = (s) => { const r = O.rnd(s * 104729 + 7); let c = ''; for (let i = 0; i < 64; i++) c += Math.floor(r() * 16).toString(16); return c; };
 
-  const nav = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox'] }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader'] }));
-  const pg = await nav.newPage();
+  const lancer = () => chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox'] }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader'] }));
+  let nav = await lancer();
+  let pg = await nav.newPage();
+  // Un onglet tué sous la pression mémoire laisse `evaluate` sans réponse : 90 s au plus, puis un navigateur neuf et un nouvel essai.
+  const avecDelai = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('délai')), ms))]);
   // WebP : encodé puis décodé par le navigateur (canvas.toBlob / createImageBitmap), aucune bibliothèque d'à côté.
   const webp = async (im, q) => {
+    for (let essai = 0; ; essai++) {
+      try { return await avecDelai(webpUn(im, q), 90000); }
+      catch (e) { if (essai >= 2) throw e; console.log('   (navigateur relancé : ' + String(e && e.message || e).slice(0, 60) + ')'); try { await nav.close(); } catch (_) {} nav = await lancer(); pg = await nav.newPage(); }
+    }
+  };
+  const webpUn = async (im, q) => {
     const b64 = Buffer.from(im.data.buffer, im.data.byteOffset, im.data.length).toString('base64');
     const r = await pg.evaluate(async ([b64, w, h, q]) => {
       const bin = atob(b64), px = new Uint8ClampedArray(bin.length); for (let i = 0; i < bin.length; i++) px[i] = bin.charCodeAt(i);
