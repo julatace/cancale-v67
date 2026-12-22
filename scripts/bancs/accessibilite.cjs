@@ -28,8 +28,11 @@
 //      E5 la fiche « Tout sur le N° » (390 et 1512) : le focus y ENTRE, 30 Tab restent DEDANS, Échap
 //         la ferme et le focus REVIENT.
 //     BANC_MUTATION=contraste|focus|cibles|noms|fiche sabote après l'ouverture : E doit sortir ROUGE.
+//  R. (22 déc.) mouvement réduit PARTOUT : pendant l'ouverture d'un écran, d'une feuille et d'un message de l'île, aucune
+//     animation ni transition > 100 ms (`BANC_MUTATION=mouvement`). T. un message de l'île est dit (zone annoncée, arbre de
+//     Chrome ; `BANC_MUTATION=annonce`). E couvre aussi Stock et Messages, et 1512 en sombre.
 //  Le zoom 200 % et le clavier seul : `accessibilite-clavier.cjs`.
-//  BANC_PORT, BANC_DIST, BANC_CAPTURES, BANC_LARGEUR=390|1512, BANC_ECRANS=a,b, BANC_SEUL=A|C|E, BANC_DUMP=1, BANC_MUTATION. (mutations E : contraste, focus, cibles, noms, pilule, double)
+//  BANC_PORT, BANC_DIST, BANC_CAPTURES, BANC_LARGEUR=390|1512, BANC_ECRANS=a,b, BANC_SEUL=A|C|E|R|T, BANC_DUMP=1, BANC_MUTATION. (mutations E : contraste, focus, cibles, noms, pilule, double ; R : mouvement ; T : annonce)
 // ════════════════════════════════════════════════════════════════════════════
 const A = require('./_a11y.cjs');
 const M = require('./_a11y-mesure.cjs');
@@ -156,8 +159,9 @@ async function main() {
       if (css) await pg.addStyleTag({ content: css });
       if (MUT === 'noms') await pg.evaluate(() => { for (const b of document.querySelectorAll('.vrm-toutes-ligne')) { b.removeAttribute('aria-label'); b.style.contentVisibility = 'hidden'; } });
     };
-    const ECRANS_E = [['journee', 'Ma journée'], ['ventes', 'Ventes'], ['achats', 'Achats'], ['cat_bord', 'Colis'], ['annonces', 'Annonces'], ['compta', 'Argent'], ['settings', 'Paramètres']];
-    for (const [largeur, sombre] of [[390, false], [390, true], [1512, false]]) {
+    // (22 déc., lot accessibilite-22dec) + Stock et Messages, et l'ordinateur en SOMBRE aussi (les 4 combinaisons).
+    const ECRANS_E = [['journee', 'Ma journée'], ['ventes', 'Ventes'], ['achats', 'Achats'], ['cat_bord', 'Colis'], ['annonces', 'Annonces'], ['compta', 'Argent'], ['settings', 'Paramètres'], ['garage', 'Stock'], ['messages', 'Messages']];
+    for (const [largeur, sombre] of [[390, false], [390, true], [1512, false], [1512, true]]) {
       if (SEUL && SEUL !== 'E') break;
       if (process.env.BANC_LARGEUR && String(largeur) !== process.env.BANC_LARGEUR) continue;
       const T = `${largeur < 700 ? '📱' : '🖥️'}${sombre ? '🌙' : '☀️'}`;
@@ -212,6 +216,59 @@ async function main() {
         await pg.keyboard.press('Escape'); await pg.waitForTimeout(700);
         const fin = await pg.evaluate(() => ({ fermee: !document.querySelector('[data-fiche-paire]'), retour: !!(document.activeElement && document.activeElement.hasAttribute('data-banc-avant')) }));
         dit(fin.fermee && fin.retour, `${T} E5 Échap ferme la fiche et rend le focus`, JSON.stringify(fin));
+        await ctx.close();
+      });
+    }
+    // ── R. Mouvement réduit PARTOUT (22 déc.) : en `prefers-reduced-motion: reduce`, PENDANT l'ouverture de l'écran puis d'une
+    //    feuille (la fiche « Tout sur le N° ») et d'un message de l'île, aucune animation ni transition de plus de 100 ms ne tourne
+    //    sur un élément visible (un échantillon toutes les 40 ms, `document.getAnimations()`). Une roue reste dessinée, immobile.
+    //    BANC_MUTATION=mouvement : une animation de 2 s posée sur la carte de l'écran ⇒ R rouge.
+    for (const largeur of largeurs) {
+      if ((SEUL && SEUL !== 'R') || ECR.length) break;
+      const T = largeur < 700 ? '📱' : '🖥️';
+      await essaie(`${T} R mouvement réduit`, async () => {
+        const { pg, ctx } = await A.ouvrir(b, { largeur, sombre: true, tab: 'annonces', attente: 200 });
+        await pg.emulateMedia({ reducedMotion: 'reduce' });
+        await pg.addInitScript(() => {
+          window.__vrmMvt = new Set();
+          const lire = () => { try { for (const a of document.getAnimations()) {
+            if (a.playState !== 'running') continue;
+            const t = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null; const el = a.effect && a.effect.target;
+            if (!t || !el || !el.getClientRects || !el.getClientRects().length) continue;
+            const d = t.activeDuration === Infinity ? Infinity : Number(t.activeDuration) || 0;
+            if (d > 100) window.__vrmMvt.add(`${a.animationName || a.transitionProperty || 'waapi'} ${d === Infinity ? '∞' : Math.round(d) + 'ms'} @${String((el.className && (el.className.baseVal ?? el.className)) || el.tagName).slice(0, 40)}`);
+          } } catch (_) {} };
+          setInterval(lire, 40);
+        });
+        await pg.reload({ waitUntil: 'domcontentloaded' });
+        await M.attendreDemarrage(pg); await pg.waitForTimeout(1500);
+        if (MUT === 'mouvement') await pg.addStyleTag({ content: '@keyframes banc-mvt{from{transform:translateY(8px)}to{transform:none}} .vrm-main{animation:banc-mvt 2s ease-out}' });
+        await pg.waitForTimeout(400);
+        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: '12' })));
+        await pg.waitForTimeout(1500);
+        await pg.keyboard.press('Escape'); await pg.waitForTimeout(800);
+        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:toast', { detail: { texte: 'Message du banc' } })));
+        await pg.waitForTimeout(1500);
+        const vu = await pg.evaluate(() => [...(window.__vrmMvt || [])]);
+        dit(vu.length === 0, `${T} R aucune animation ni transition de plus de 100 ms en mouvement réduit (écran, fiche, île)`, `${vu.length} : ` + vu.slice(0, 6).join(' ║ '));
+        await ctx.close();
+      });
+    }
+    // ── T. Un message de l'île est DIT (4.1.3) : hors de toute feuille, le texte d'un `vrm:toast` arrive dans une zone
+    //    `role="status"` / `aria-live` polie de l'arbre d'accessibilité de Chrome. BANC_MUTATION=annonce : la zone tue ⇒ rouge.
+    for (const largeur of largeurs) {
+      if ((SEUL && SEUL !== 'T') || ECR.length) break;
+      const T = largeur < 700 ? '📱' : '🖥️';
+      await essaie(`${T} T message dit`, async () => {
+        const { pg, ctx } = await A.ouvrir(b, { largeur, tab: 'ventes' });
+        await M.attendreDemarrage(pg); await pg.waitForTimeout(800);
+        if (MUT === 'annonce') await pg.evaluate(() => { for (const z of document.querySelectorAll('[aria-live],[role="status"]')) { z.setAttribute('aria-live', 'off'); z.removeAttribute('role'); } });
+        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:toast', { detail: { texte: 'Message du banc 4242' } })));
+        await pg.waitForTimeout(1200);
+        const z = await pg.evaluate(() => { const zs = [...document.querySelectorAll('[aria-live]:not([aria-live="off"]),[role="status"]:not([aria-live="off"]),[role="alert"]')]; return zs.some((x) => /Message du banc 4242/.test(x.textContent || '')); });
+        const cdp = await ctx.newCDPSession(pg); const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+        const dansArbre = nodes.some((n) => !n.ignored && /Message du banc 4242/.test(JSON.stringify(n.name || '')) );
+        dit(z && dansArbre, `${T} T le message de l'île est dans une zone annoncée (status / aria-live) et dans l'arbre de Chrome`, JSON.stringify({ z, dansArbre }));
         await ctx.close();
       });
     }
