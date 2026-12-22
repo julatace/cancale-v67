@@ -8,6 +8,6 @@ export default {
   "recto.texteIos": "Nelle opzioni di stampa: Fronte/retro → disattivato. Rifallo se l’iPhone lo riattiva.",
   "recto.imprimer": "Stampa",
   "recto.compris": "Ho capito",
-  "recto.reglages": "Il PDF chiede un solo lato e la finestra di stampa di Chrome lo legge. Se la stampante stampa comunque fronte/retro: Altre impostazioni → Fronte/retro, toglilo una volta. Chrome lo ricorderà per questa stampante.",
+  "recto.reglages": "Il PDF chiede un solo lato e la finestra di stampa del browser lo legge. Se la stampante stampa comunque fronte/retro: Altre impostazioni → Fronte/retro, toglilo una volta. Chrome lo ricorderà per questa stampante.",
   "recto.revoir": "Rivedi l’aiuto",
 };

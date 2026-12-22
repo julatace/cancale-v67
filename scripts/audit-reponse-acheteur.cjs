@@ -39,7 +39,7 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++
 const ctx0 = {};
 try {
   vm.runInNewContext([bloc(BG, '// <reponses-rapides-regle>', '// </reponses-rapides-regle>'), bloc(BG, '// <lot-relance-regle>', '// </lot-relance-regle>'), bloc(BG, '// <agent-vrm-regle>', '// </agent-vrm-regle>'), bloc(BG, DEB_L, FIN_L), bloc(BG),
-    ';globalThis.__L = { RAC_MOTS_REMISE_L, RAC_MOTS_MESURES_L, RAC_HORS_VINTED_L, RAC_DELAIS_L, RAC_ETATS_L, RAC_AUTH_L, RAC_SAL, RAC_FIN, RAC_CORPS };globalThis.__f = { raReglage, raPlancher, raMarches, raNegocier, raLireMontant, raMontantRetenu, raFaits, raType, raDecider, raFiltre, raModele, raVariantes, raPrompt, raEuros };'].join('\n'), ctx0);
+    ';globalThis.__L = { RAC_MOTS_REMISE_L, RAC_MOTS_MESURES_L, RAC_HORS_VINTED_L, RAC_DELAIS_L, RAC_ETATS_L, RAC_AUTH_L, RAC_COUPE_L, RAC_SAL, RAC_FIN, RAC_CORPS };globalThis.__f = { raReglage, raPlancher, raMarches, raNegocier, raLireMontant, raMontantRetenu, raFaits, raType, raDecider, raFiltre, raModele, raVariantes, raPrompt, raEuros };'].join('\n'), ctx0);
 } catch (e) { console.log('❌ R0 bloc absent ou cassé : ' + e.message); process.exit(1); }
 const F = ctx0.__f;
 // ── R0b (train ext 12) : les données de langue sont de VRAIES données en 5 langues — mêmes clés, aucune langue absente ou vide,
@@ -53,7 +53,7 @@ const F = ctx0.__f;
       else if (!avecVides && v.some((x) => typeof x !== 'string' || !x.trim())) fautes.push(nom + '.' + l + ' : une valeur vide'); }
     if (avecVides !== undefined) for (const l of LGS) { const a = o.fr || [], b = o[l] || []; if (a.length !== b.length || a.some((x, i) => !x !== !b[i])) fautes.push(nom + '.' + l + ' : pas la forme de fr'); }
   };
-  for (const n of ['RAC_MOTS_REMISE_L', 'RAC_MOTS_MESURES_L', 'RAC_HORS_VINTED_L', 'RAC_DELAIS_L', 'RAC_ETATS_L', 'RAC_AUTH_L']) langues(n, Lx[n]);
+  for (const n of ['RAC_MOTS_REMISE_L', 'RAC_MOTS_MESURES_L', 'RAC_HORS_VINTED_L', 'RAC_DELAIS_L', 'RAC_ETATS_L', 'RAC_AUTH_L', 'RAC_COUPE_L']) langues(n, Lx[n]);
   langues('RAC_SAL', Lx.RAC_SAL, false);
   for (const [p, o] of Object.entries(Lx.RAC_FIN || {})) langues('RAC_FIN.' + p, o, true);
   for (const [c, o] of Object.entries(Lx.RAC_CORPS || {})) langues('RAC_CORPS.' + c, o, false);
@@ -79,7 +79,21 @@ dit(F.raMarches({ prixC: 6000, plancherC: 4500, tours: 3, style: 'ferme' })[0] >
 
 // ── R3 : la négociation ──
 dit(F.raNegocier({ prixC: 6000, plancherC: null }).geste === 'au_vendeur' && F.raNegocier({ prixC: 6000, plancherC: null }).raison === 'sans_plancher', 'R3 sans plancher ⇒ rien d’automatique (à Julien)');
-dit(F.raPlancher(null, 40, 10) === 4400 && F.raPlancher(48, 40, 10) === 4800 && F.raPlancher(null, null, 10) === null, 'R3 plancher = prix mini, sinon achat + X %, sinon aucun');
+dit(F.raPlancher(null, 40) === 4400 && F.raPlancher(null, 40, 0) === 4400 && F.raPlancher(48, 40) === 4800 && F.raPlancher(null, null) === null && F.raReglage({ plancherPct: 0 }).plancherPct === undefined,
+  'R3 UN plancher, celui de la garde : prix mini, sinon achat + 10 % (aucun réglage ne le baisse), sinon aucun');
+// ── R3b : le filtre de sortie (revue du 22 déc.) ──
+{
+  const fx = F.raFaits({ titre: 'Nike Air Max 90', taille: '42', prix: 60 });
+  const pO = { action: { geste: 'contre', prixC: 4500 } };
+  dit(!F.raFiltre('D’accord pour 30, je t’envoie une offre à 45 €.', { faits: fx, plan: pO, question: 'Je vous en propose 30 €' }).ok && F.raFiltre('Je t’envoie une offre à 45 €.', { faits: fx, plan: pO, question: 'Je vous en propose 30 €' }).ok,
+    'R3b un nombre de la QUESTION différent du montant de l’offre (« d’accord pour 30… 45 € ») ⇒ refusé');
+  dit(!F.raFiltre('Oui, elle taille grand.', { faits: fx, plan: { type: 'taille' } }).ok && !F.raFiltre('It fits true to size.', { faits: fx, plan: {} }).ok
+    && F.raFiltre('Oui, elle taille grand.', { faits: F.raFaits({ titre: 'Nike', description: 'Taille grand, prendre une taille en dessous' }), plan: {} }).ok, 'R3b la coupe (« taille grand », « true to size ») jamais affirmée si l’annonce ne l’écrit pas');
+  dit(!F.raFiltre('Envoi sous 48 heures.', { faits: fx, plan: {} }).ok && F.raFiltre('Envoi sous 48 heures.', { faits: fx, plan: {}, regles: ['Envoi sous 48 heures.'] }).ok,
+    'R3b une règle CONFIRMÉE (« Envoi sous 48 heures. ») devient un fait permis ; sans elle, refusé');
+  const pl = F.raDecider({ mode: 'auto', conv: '9', messages: [{ deMoi: false, texte: 'Toujours dispo ?' }], faits: fx, enLigne: true, lot: true, reglage: F.raReglage({ actif: true }) });
+  dit(pl.geste === 'au_vendeur' && pl.raison === 'lot', 'R3b le DRAPEAU « lot » de la transaction ⇒ à Julien, même sans le mot « lot »', pl);
+}
 const n52 = F.raNegocier({ prixC: 6000, plancherC: 4500, propositionC: 5200, dejaC: [5400], tours: 4 });
 dit(n52.geste === 'offre' && n52.prixC === 5200, 'R3 l’acheteur propose 52 quand le palier est 51 ⇒ on prend 52', JSON.stringify(n52));
 viol = ''; let refus = 0, tours = 0;
@@ -180,6 +194,9 @@ dit(dec('Toujours dispo ?', { messages: [{ deMoi: false, texte: 'Toujours dispo 
     c.garde = async () => opts.frein || null; c.lireFreinRepub = async () => null; c.delaiOffreMs = () => 0; c.facteurPrudence = async () => 1; c.precieuxBloque = async () => false;
     c.compterAction = async () => ({ ok: true }); c.secuGeste = async () => opts.secu || null; c.gardePrixEcriture = async () => ({ ok: true, ticket: 't' });
     c.interfaceVinted = async (acc, g, dd) => { gestes.push({ g, conv: dd.conv, texte: dd.texte, prix: dd.prix }); return { ok: true, status: 200, vu: true }; };
+    // (revue du 22 déc.) le fil RELU depuis l'onglet avant le geste : la capture servie, telle quelle (forme de Vinted).
+    c.compterLecture = async () => ({ ok: true }); c.lectures = 0;
+    c.vintedPage = async (acc, meth, chemin) => { c.lectures++; const k = String(chemin).match(/conversations\/(\d+)/); const L = k && Fd.lignes ? Fd.lignes['harvest_' + UID + '_conv_' + k[1]] : null; const cv = L ? (opts.filApres ? opts.filApres(L.payload.conversation) : L.payload.conversation) : null; return cv ? { ok: true, status: 200, json: { conversation: cv } } : { ok: false, status: 404 }; };
     if (opts.ia) c.LanguageModel = { availability: async () => 'available', create: async () => ({ prompt: async (t, o) => opts.ia(t, o), destroy() {} }) };
     return { Fd, gestes };
   };
@@ -191,10 +208,10 @@ dit(dec('Toujours dispo ?', { messages: [{ deMoi: false, texte: 'Toujours dispo 
   await tick(m, 3);
   dit(m.gestes.length === 0 && !(await J(m)).length, 'R8 éteint (par défaut) ⇒ aucune décision, aucun geste');
   // essai par défaut
-  m = monter({ actif: true, allumeAt: 1, tours: 4 }, { 87001: { item: 7001, msgs: [msgA('Toujours dispo ?')] }, 87002: { item: 7001, msgs: [msgA('Dernier prix ?')] } });
+  m = monter({ actif: true, essai: true, allumeAt: 1, tours: 4 }, { 87001: { item: 7001, msgs: [msgA('Toujours dispo ?')] }, 87002: { item: 7001, msgs: [msgA('Dernier prix ?')] } });
   await tick(m, 3);
   let j = await J(m);
-  dit(m.gestes.length === 0 && j.length === 2 && j.every((e) => e.etat === 'essai' && e.texte) && j.some((e) => e.offre && e.offre.prixC === 5700), 'R8 ESSAI (par défaut à l’allumage) : « j’aurais envoyé » au journal (réponse, offre 57 €), RIEN ne part', JSON.stringify({ g: m.gestes, j }));
+  dit(m.gestes.length === 0 && j.length === 2 && j.every((e) => e.etat === 'essai' && e.texte) && j.some((e) => e.offre && e.offre.prixC === 5700), 'R8 « Essayer sans envoyer » (facultatif) : « j’aurais envoyé » au journal (réponse, offre 57 €), RIEN ne part', JSON.stringify({ g: m.gestes, j }));
   // réel, sans IA : dispo prouvée part, une seule fois ; dernier prix ⇒ offre au 1er palier
   m = monter(reel, { 87001: { item: 7001, msgs: [msgA('Bonjour, toujours dispo ?')] }, 87002: { item: 7001, tx: 56, msgs: [msgA('Dernier prix ?')] } });
   await tick(m, 6);
@@ -255,9 +272,14 @@ function prouver() {
     sansIA: ["  if (auto && !plan.sansIA) return { texte: null, raison: 'ia_absente' };", ''],
     variete: ["  const pool = neufs.length ? neufs : l;", '  const pool = l;'],
     eteint: ["if (!B || !B.repondreAcheteurs || B.repondreAcheteurs.actif !== true) return 0;", 'if (!B) return 0;'],
-    essai: [["    if (essai) return 0;                                                                    // ESSAI : rien ne part", ''], ["etat: essai ? 'essai' : 'prevu'", "etat: 'prevu'"]],
+    essai: [["    if (essai) return 0;                                                                    // « Essayer sans envoyer » : rien ne part", ''], ["etat: essai ? 'essai' : 'prevu'", "etat: 'prevu'"]],
     uneFois: [["      if (plan.geste === 'rien' || !plan.cle || connus.has('r:' + plan.cle)) continue;", "      if (plan.geste === 'rien' || !plan.cle) continue;"], ["  if (rep.has(cle)) return { geste: 'rien', raison: 'deja_repondu', cle };", '']],
     captcha: ["{ const sc = await secuGeste('vinted', uid, du.sorte === 'nego' ? 'offre' : 'message', 'auto'); if (sc) {", "{ const sc = null; if (sc) {"],
+    questionNombre: ["concat(montantCQ(plan) ? [] : raNombres(question))", "concat(raNombres(question))"],
+    coupe: ["  for (const w of RAC_COUPE) if (rrContient(n, w) && !rrContient(source, w)) return { ok: false, raison: 'coupe_inventee' };", ''],
+    regleConfirmee: ["for (const w of RAC_DELAIS) if (rrContient(n, w) && !rrContient(nReg, w))", "for (const w of RAC_DELAIS) if (rrContient(n, w) && !rrContient(nReg, w) && false)"],
+    lotDrapeau: ["  if (c.lot === true) return aJulien('lot');", ''],
+    plancherUnique: ["return Math.ceil(a * (100 + RAC_PCT_DEFAUT) / 100);", "return Math.ceil(a * (100 + (arguments[2] != null ? arguments[2] : RAC_PCT_DEFAUT)) / 100);"],
     filtreIA: ["    if (!f.ok) return { texte: null, raison: 'filtre_' + f.raison };", ''],
     langueRetiree: ["  de: ['rabatt', 'letzter preis', 'verhandelbar', 'gunstiger', 'vb'],\n", ''],
     langueVide: ["  de: ['echt', 'rechnung', 'original*'],", "  de: [],"],

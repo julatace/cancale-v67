@@ -8,6 +8,6 @@ export default {
   "recto.texteIos": "In den Druckoptionen: Beidseitig → aus. Wiederholen, falls das iPhone es wieder einschaltet.",
   "recto.imprimer": "Drucken",
   "recto.compris": "Verstanden",
-  "recto.reglages": "Das PDF verlangt einseitigen Druck, und Chromes Druckfenster liest das. Druckt dein Drucker trotzdem beidseitig: Weitere Einstellungen → Beidseitig, einmal abwählen. Chrome merkt es sich für diesen Drucker.",
+  "recto.reglages": "Das PDF verlangt einseitigen Druck, und das Druckfenster des Browsers liest das. Druckt dein Drucker trotzdem beidseitig: Weitere Einstellungen → Beidseitig, einmal abwählen. Chrome merkt es sich für diesen Drucker.",
   "recto.revoir": "Hilfe erneut ansehen",
 };

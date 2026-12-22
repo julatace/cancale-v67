@@ -23,6 +23,9 @@ const MUTATIONS = {
   'pas-su-vaut-oui': [BG, "  if (offre !== 'oui') return 'offrepassu';\n", ''],
   'extension-ouverte': [BG, "  if (planTout(plan)) return 'oui';\n  if (pm && pm.ok === true && plan === null) return 'oui';",
     "  if (planTout(plan) || plan === 'extension') return 'oui';\n  if (pm && pm.ok === true && plan === null) return 'oui';"],
+  // (22 déc. soir) l'IA est comprise à 19,99 € (Tout VRM, `pro`) ET à 24,99 € (`illimite`) : une porte qui ne laisse passer que
+  //    « pro » doit rougir (O2).
+  'illimite-refuse': [BG, "function planTout(plan) { return plan === 'pro' || plan === 'illimite'; }", "function planTout(plan) { return plan === 'pro'; }"],
 };
 
 async function juger(mutation) {

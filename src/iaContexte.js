@@ -19,7 +19,7 @@ const IAC_SOURCES = ['annonce', 'commande', 'offre', 'conversation', 'dressing',
 const IAC_SAVOIR = [
   'Everything happens on Vinted: payment, shipping, messages. Never a payment, link or contact outside Vinted.',
   'A discount is made through a Vinted offer, never only in writing.',
-  'Never promise a shipping time, a date or a condition that is not written in the facts.',
+  'Never promise a shipping time, a date or a condition that is written neither in the facts nor in the seller’s confirmed rules.',
   'Negotiate in steps: one concession at a time, never straight to the minimum, never below the minimum.',
   'A reminder stays short and friendly; only one per offer.',
   'A question the facts do not answer: say you will check, invent nothing.',

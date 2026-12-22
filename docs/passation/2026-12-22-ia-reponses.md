@@ -77,3 +77,11 @@ de l'app est le lot `claude/gratuits-legers-22dec`.
   aussi mis un favori » et la **remise fidélité** (identité exacte dans les ventes prouvées, jamais sous le plancher) : pas
   commencés.
 - Acheteurs à éviter : « annulation de son fait » et « impayé » — aucun champ prouvé lu aujourd'hui, pas branchés.
+
+## Train ext 14 (5.764.0) — la PARTIE EXTENSION seulement
+Pris de `claude/ia-reponses-22dec` (708e05dcf7), en commit ordinaire (pas une fusion, pour que la branche fusionne plus tard sans
+rien perdre) : `vinted-sync-extension/` (autonomie, acheteurs à éviter, mesures, ton, document hors écran, IA en ligne), les
+règles recopiées (`src/reponseAcheteur.js`, `src/i18n/reponsesAcheteurLangues.js`, `src/iaContexte.js`, `src/iaMemoire.js`,
+`src/i18n/iaMemoireLangues.js`, `src/reglagesAutoLigne.js`, `src/reponseAcheteurApp.js`) et leurs audits. Consignes en anglais,
+geste `au_vendeur`, `RAC_RESUME` et les formules de fin rangés dans `src/i18n/`. PAS pris : la partie app de la branche
+(annonce complète, e-mails IA, banc qualité, écrans) — un train app après celui-ci.

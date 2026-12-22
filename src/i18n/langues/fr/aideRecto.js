@@ -8,6 +8,6 @@ export default {
   "recto.texteIos": "Dans les options d’impression : Recto verso → désactivé. À refaire si l’iPhone le remet.",
   "recto.imprimer": "Imprimer",
   "recto.compris": "Compris",
-  "recto.reglages": "Le PDF demande une seule face, et la fenêtre d’impression de Chrome le lit. Si ton imprimante sort quand même du recto-verso : Plus de paramètres → Recto verso, décoche-le une fois. Chrome s’en souviendra pour cette imprimante.",
+  "recto.reglages": "Le PDF demande une seule face, et la fenêtre d’impression du navigateur le lit. Si ton imprimante sort quand même du recto-verso : Plus de paramètres → Recto verso, décoche-le une fois. Chrome s’en souviendra pour cette imprimante.",
   "recto.revoir": "Revoir l’aide",
 };
