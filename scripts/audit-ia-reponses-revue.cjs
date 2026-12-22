@@ -28,7 +28,7 @@ const lignes = (sect, convs, extra = {}) => {
   const L = { main: { vinted_annonce_numeros: { '7001': { min: '45' } } }, vinted_listing_dates: {},
     ['harvest_' + UID + '_listings']: { capturedAt: new Date(T - 3600000).toISOString(), payload: { items: [{ id: 7001, title: 'Nike Dunk Low Panda', brand_title: 'Nike', size_title: '42', status: 'Très bon état', price: { amount: '60.0' }, photos: [{}, {}] }] } },
     ['harvest_' + UID + '_inbox']: { payload: { conversations: Object.keys(convs).map((c) => ({ id: Number(c) })) } },
-    vrm_reglages_auto: { v: 1, cles: { vinted_bleam: { v: 1, comptes: { [UID]: sect === undefined ? {} : { repondreAcheteurs: sect } } } } } };
+    vrm_reglages_auto: { v: 1, cles: { vinted_bleam: { v: 1, comptes: { [UID]: sect === undefined ? {} : { repondreAcheteurs: JSON.parse(JSON.stringify(sect)) } } } } } };
   for (const [c, x] of Object.entries(convs)) L['harvest_' + UID + '_conv_' + c] = { capturedAt: new Date(T).toISOString(), payload: { conversation: { id: Number(c), opposite_user: { id: 999, login: x.login || 'lea_33' }, transaction: { id: x.tx || 55, item_id: x.item || 7001, is_bundle: x.lot === true }, messages: x.msgs } } };
   return Object.assign(L, extra);
 };
@@ -175,6 +175,35 @@ const iaPrix = (t, o) => { if (o && o.responseConstraint && o.responseConstraint
     dit(nE && /hands over/.test(nE.titre) && /Topic: a bundle/.test(nE.message), 'un vendeur « en » voit la notification en anglais (titre et résumé)', JSON.stringify(mm.Fd.j.notifs));
   }
 
+  // ── ACHETEURS À ÉVITER (Julien, 22 déc.) ──
+  {
+    const conv = (c, x) => ({ ['harvest_' + UID + '_conv_' + c]: { capturedAt: new Date(T - 86400000 * 30).toISOString(), payload: { conversation: { id: Number(c), opposite_user: { id: x.opp, login: 'x' }, transaction: { id: x.tx, item_id: 7001 }, messages: [] } } } });
+    const lit = (tx) => ({ ['harvest_' + UID + '_litige_' + tx]: { payload: { transaction_id: String(tx) } } });
+    // litige passé de CET acheteur (999) ⇒ aucune offre, à Julien, notification « prudence »
+    let mm = monter(lignes(reel, { 87040: { tx: 70, msgs: [msgA('Dernier prix ?')] } }, Object.assign(conv(86000, { opp: 999, tx: 4401 }), lit(4401))), { ia: iaPrix });
+    await tick(mm, 4);
+    const jE = (await J(mm)).find((e) => e.conv === '87040');
+    dit(!mm.gestes.some((g) => g.g === 'offre') && jE && jE.etat === 'a_julien' && jE.raison === 'eviter_litige' && mm.Fd.j.notifs.some((x) => /87040/.test(x.id) && /prudence : litige/.test(x.message)), 'ÉVITER un litige passé chez ce vendeur (identité exacte) ⇒ aucune offre automatique, à Julien une fois (« prudence : litige passé »)', JSON.stringify({ g: mm.gestes, jE, n: mm.Fd.j.notifs }));
+    // litige d'un AUTRE acheteur (998) ⇒ rien ne bloque
+    mm = monter(lignes(reel, { 87041: { tx: 71, msgs: [msgA('Dernier prix ?')] } }, Object.assign(conv(86001, { opp: 998, tx: 4402 }), lit(4402))), { ia: iaPrix });
+    await tick(mm, 4);
+    dit(mm.gestes.some((g) => g.g === 'offre' && g.prix === 57), 'ÉVITER : le litige d’un AUTRE acheteur ne bloque pas celui-ci (jamais par ressemblance)', JSON.stringify(mm.gestes));
+    // note 3,2/5 sur 12 avis ⇒ aucune ; note non lue ⇒ normal ; « Ne plus éviter » ⇒ normal
+    const noteL = (rep, rc) => { const L = lignes(reel, { 87042: { tx: 72, msgs: [msgA('Dernier prix ?')] } }); const cv = L['harvest_' + UID + '_conv_87042'].payload.conversation; if (rep != null) { cv.opposite_user.feedback_reputation = rep; cv.opposite_user.review_count = rc; } return L; };
+    mm = monter(noteL(0.64, 12), { ia: iaPrix }); await tick(mm, 4);
+    const jN = (await J(mm)).find((e) => e.conv === '87042');
+    dit(!mm.gestes.some((g) => g.g === 'offre') && jN && jN.raison === 'eviter_note' && mm.Fd.j.notifs.some((x) => /note 3,2\/5/.test(x.message)), 'ÉVITER une note 3,2/5 (12 avis) sous le seuil 4,0 ⇒ aucune offre, « note 3,2/5 »', JSON.stringify({ g: mm.gestes, jN, n: mm.Fd.j.notifs }));
+    mm = monter(noteL(null), { ia: iaPrix }); await tick(mm, 4);
+    dit(mm.gestes.some((g) => g.g === 'offre' && g.prix === 57), 'ÉVITER : note non lue ⇒ comportement normal (on ne bloque pas)', JSON.stringify(mm.gestes));
+    const Lp = noteL(0.64, 12); Lp.vrm_reglages_auto.cles.vinted_bleam.comptes[UID].repondreAcheteurs.eviter = { pardon: { 999: T } };
+    mm = monter(Lp, { ia: iaPrix }); await tick(mm, 4);
+    dit(mm.gestes.some((g) => g.g === 'offre' && g.prix === 57), 'ÉVITER : « Ne plus éviter » pour cet acheteur ⇒ comportement normal', JSON.stringify(mm.gestes));
+    // le palier des offres automatiques passe par le même point (contreOffreAuto)
+    mm = monter(lignes(reel, { 87043: { tx: 73, msgs: [] } }, Object.assign(conv(86002, { opp: 999, tx: 4403 }), lit(4403))));
+    const rP = await mm.c.contreOffreAuto({ uid: UID, acc: { vinted_user_id: UID }, o: { conv: '87043', tx: '73', item: '7001', par: 'palier' }, prix: 55, messages: [] });
+    dit(rP && rP.rienParti && rP.eviter && !mm.gestes.length, 'ÉVITER : le palier des offres auto (contreOffreAuto) refuse aussi', JSON.stringify(rP));
+  }
+
   console.log(`\n${ko ? '❌' : '✅'} audit-ia-reponses-revue : ${ok} verts, ${ko} rouges`);
   if (process.argv.includes('--prouve')) prouver();
   process.exitCode = ko ? 1 : process.exitCode || 0;
@@ -200,6 +229,11 @@ function prouver() {
     langueDefaut: ["  const langue = R0.langueAcheteur && RAC_LANGUES.includes(lgA) ? lgA : langueVendeur;", "  const langue = RAC_LANGUES.includes(lgA) ? lgA : langueVendeur;"],
     langueVendeur: ["    const langueV = memLu && RAC_LANGUES.includes(memLu.vrm_langue) ? memLu.vrm_langue : langueFond();", "    const langueV = 'fr';"],
     detectionSure: ["return b && Number(b.confidence) >= 0.8 &&", "return b &&"],
+    eviterLitige: ["  if (litige === true) return { raison: 'eviter_litige', note: null };", ''],
+    eviterNote: ["Number(note.etoiles) < R.seuil) return", "Number(note.etoiles) < 0) return"],
+    eviterIdentite: ["&data->payload->conversation->opposite_user->>id=eq.${opp}&select=", "&select="],
+    eviterPardon: ["if (!R || !R.actif || !/^\\d{1,20}$/.test(String(opp || '')) || R.pardon[String(opp)]) return null;", "if (!R || !R.actif || !/^\\d{1,20}$/.test(String(opp || ''))) return null;"],
+    eviterChoke: ["  if (ev) return { ok: false, code: 'garde-prix', garde: 'acheteur-eviter',", "  if (false) return { ok: false, code: 'garde-prix', garde: 'acheteur-eviter',"],
   };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rar-mut-'));
   let rouges = 0;

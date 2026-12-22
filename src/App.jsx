@@ -31666,6 +31666,19 @@ const DEPS_DECISIONS = { load, save, lireTout, lireJournal: lireJournalDecisions
 // (13 déc., automatismes-clairs) L'écran « Automatismes » : la réponse ENTIÈRE du journal (gestes, sources pas lues, états lus
 // par le serveur) + les pauses Leboncoin « vendue ailleurs » (`vrm_retraits_partout`, le même registre que Réglages → Journal).
 // `null` = pas lu (l'écran dit « — »), jamais une liste vide.
+// (22 déc., acheteurs à éviter) Les acheteurs que l'IA a évités sur CE compte (journal des réponses, en base) : { opp, login,
+// raison, note, at } — le plus récent d'abord, un par acheteur. Pas su ⇒ null.
+const lireAEviterAutomatismes = async (uid) => {
+  if (!/^\d{1,20}$/.test(String(uid || ''))) return null;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vrm_ra_${uid}&select=j:data->j`, { headers: sbAuth(), cache: 'no-store' });
+    if (!r.ok) return null; const rows = await r.json().catch(() => null); if (!Array.isArray(rows)) return null;
+    const j = rows[0] && Array.isArray(rows[0].j) ? rows[0].j : [];
+    const vus = new Set(); const out = [];
+    for (const e of j.slice().reverse()) { if (!e || !/^eviter_/.test(String(e.raison || '')) || !/^\d{1,20}$/.test(String(e.opp || '')) || vus.has(String(e.opp))) continue; vus.add(String(e.opp)); out.push({ opp: String(e.opp), login: String(e.login || '').slice(0, 40), raison: e.raison, note: Number(e.note) > 0 ? Number(e.note) : null, at: Number(e.at) || null }); }
+    return out.slice(0, 50);
+  } catch (_) { return null; }
+};
 const lireTraceAutomatismes = async () => {   // (17 déc., fusion #2066 + #2157) renommée : `lireJournalAutomatismes` est le journal du robot (#2157)
   const controle = new AbortController(), delai = setTimeout(() => controle.abort(), 20000);
   try {
@@ -38256,7 +38269,7 @@ function AppCoeur() {
         {tab==='masques' &&<GardeEcran nom="masques"><EcranMasques comptes={vintedAccounts} ordi={ordi}/></GardeEcran>}
         {/* (20 nov., précision de Julien) L'écran Automatisations de l'app est RETIRÉ : les automatisations se règlent dans le
             panneau de l'extension (Paramètres → « Automatisations · dans l'extension »). Un ancien lien `?tab=automatisations` y mène. */}
-        {tab==='automatisations' && <GardeEcran nom="automatisations"><EcranAutomatismes load={load} save={save} owner={(AUTH.user && AUTH.user.id) || ''} entetes={enTeteSession} comptes={vintedAccounts} labels={accountLabels} Icon={Icon} lireJournal={lireJournalAutomatismes} lireDressing={(uid)=>lireDressingAutomatismes(vintedAccounts, uid)} lireOffresAcceptees={(uid)=>lireOffresAccepteesAutomatismes(vintedAccounts, uid)} lireFavorisAuto={lireFavorisAutoCompte} eteindreFavorisAuto={eteindreFavorisAutoCompte} lireTrace={lireTraceAutomatismes} ouvrirReglage={(sous) => { DEMANDE_REGLAGE_SOUS.id = sous; try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} setTab('settings'); }}/></GardeEcran>}
+        {tab==='automatisations' && <GardeEcran nom="automatisations"><EcranAutomatismes load={load} save={save} owner={(AUTH.user && AUTH.user.id) || ''} entetes={enTeteSession} comptes={vintedAccounts} labels={accountLabels} Icon={Icon} lireJournal={lireJournalAutomatismes} lireDressing={(uid)=>lireDressingAutomatismes(vintedAccounts, uid)} lireOffresAcceptees={(uid)=>lireOffresAccepteesAutomatismes(vintedAccounts, uid)} lireFavorisAuto={lireFavorisAutoCompte} eteindreFavorisAuto={eteindreFavorisAutoCompte} lireTrace={lireTraceAutomatismes} lireAEviter={lireAEviterAutomatismes} ouvrirReglage={(sous) => { DEMANDE_REGLAGE_SOUS.id = sous; try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} setTab('settings'); }}/></GardeEcran>}
         {tab==='semaine'&&<GardeEcran nom="semaine"><EcranMaSemaine liveStats={liveStatsVus} onNav={setTab} entete={<ScreenHead icon="chart" title={tr('ecran.semaine')}/>}/></GardeEcran>}
         {/* (11 nov., lot DJ4) Plus d'écran « À trancher » : `?tab=trancher` ouvre Ma journée, la carte ouverte (VUES_DEPLACEES). */}
         {tab==='compta'&&platSub==='factures'&&<GardeEcran nom="compta:factures"><Invoices  invoices={invoices} setInvoices={setInvoices} catalog={catalog} sales={sales} invoiceSettings={invoiceSettings} setInvoiceSettings={setInvoiceSettings} entreprises={entreprises} setEntreprises={setEntreprises} activeEnt={activeEnt} setActiveEnt={setActiveEnt} ouvrirAbonnement={() => { DEMANDE_REGLAGE_SOUS.id = 'abonnement'; setTab('settings'); }} argentNav={<ArgentNav seg="factures" setTab={setTab} comptes={vintedAccounts} panelOff={panelOffCoque}/>}/></GardeEcran>}

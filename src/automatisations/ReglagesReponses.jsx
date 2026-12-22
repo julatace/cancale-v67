@@ -160,7 +160,33 @@ export function MemoireIA({ load, save, owner }) {
   );
 }
 
-export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) => u, owner = '', ia = null, entetes = null }) {
+// (22 déc., Julien) ACHETEURS À ÉVITER : allumé par défaut (il ne fait qu'empêcher une offre AUTOMATIQUE) — un litige passé
+// chez lui, ou une note sous SON seuil (au moins 3 avis). La liste vient du journal des réponses (en base) ; « Ne plus éviter »
+// pose l'acheteur dans `pardon` (son id exact), « Éviter de nouveau » l'enlève. Il peut toujours répondre ou offrir lui-même.
+const SEUILS_EVITER = [3.5, 4.0, 4.5];
+function AcheteursAEviter({ uid, R, ecrire, lire }) {
+  const [liste, setListe] = React.useState(undefined);
+  React.useEffect(() => { let vif = true; setListe(undefined); if (typeof lire !== 'function') { setListe(null); return undefined; } lire(uid).then((l) => { if (vif) setListe(l); }, () => { if (vif) setListe(null); }); return () => { vif = false; }; }, [uid]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const E = R.eviter;
+  const poser = (opp, oui) => { const pardon = { ...E.pardon }; if (oui) pardon[opp] = Date.now(); else delete pardon[opp]; ecrire({ eviter: { ...E, pardon } }); };
+  const raisonDe = (x) => (x.raison === 'eviter_litige' ? tr('rac.eviter.litige') : tr('rac.eviter.note', { n: x.note != null ? String(x.note).replace('.', ',') : '—' }));
+  return (
+    <Groupe titre={tr('rac.eviter.titre')} attrs={{ 'data-rac-bloc': 'eviter', 'data-rac-eviter': E.actif ? '1' : '0', 'data-rac-eviter-n': liste == null ? '' : String(liste.length) }}>
+      <Rangee titre={tr('rac.eviter.actif')} sousTitre={tr('rac.eviter.pq')} lignes={2}
+        interrupteur={{ actif: E.actif, onChange: (v) => ecrire({ eviter: { ...E, actif: !!v } }), libelle: tr('rac.eviter.actif'), attrs: { 'data-rac-eviter-actif': E.actif ? '1' : '0' } }}/>
+      {E.actif ? <div className="n-acr-ligne"><Segmente libelle={tr('rac.eviter.seuil')} valeur={String(E.seuil)} onChange={(v) => ecrire({ eviter: { ...E, seuil: Number(v) } })} options={SEUILS_EVITER.map((n) => ({ cle: String(n), libelle: String(n).replace('.', ',') + ' ★', attrs: { 'data-rac-eviter-seuil': String(n) } }))}/></div> : null}
+      {liste === undefined ? <Rangee titre={tr('rac.prop.lecture')} lignes={1}/> : liste === null ? <Rangee titre="—" sousTitre={tr('rac.eviter.paslu')} lignes={2}/> : !liste.length ? <Rangee titre={tr('rac.eviter.aucun')} lignes={1} attrs={{ 'data-rac-eviter-vide': '' }}/> : liste.map((x) => {
+        const pardonne = !!E.pardon[x.opp];
+        return (
+          <Rangee key={x.opp} titre={x.login || x.opp} sousTitre={pardonne ? tr('rac.eviter.pardonne') : raisonDe(x)} lignes={2} attrs={{ 'data-rac-eviter-acheteur': x.opp, 'data-rac-eviter-pardon': pardonne ? '1' : '0' }}
+            pied={<div className="n-acr-ligne"><Bouton variante="texte" taille="compact" onClick={() => poser(x.opp, !pardonne)} attrs={{ 'data-rac-eviter-bouton': x.opp }}>{tr(pardonne ? 'rac.eviter.encore' : 'rac.eviter.plus')}</Bouton></div>}/>
+        );
+      })}
+    </Groupe>
+  );
+}
+
+export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) => u, owner = '', ia = null, entetes = null, lireAEviter = null }) {
   const [uid, setUid] = React.useState(uids[0] || '');
   const [, setRev] = React.useState(0);
   const [refus, setRefus] = React.useState('');
@@ -209,6 +235,7 @@ export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) =>
       <Groupe attrs={{ 'data-rac-bloc': 'marches' }}>
         <Rangee titre={tr('rac.marches')} sousTitre={[6000, ...marches, 4500].map((c) => raEuros(c)).join(' → ')} lignes={2} attrs={{ 'data-rac-marches': [6000, ...marches, 4500].join(',') }}/>
       </Groupe>
+      <AcheteursAEviter uid={uid} R={R} ecrire={ecrire} lire={lireAEviter}/>
       {refus ? <p className="n-auto-fait" role="status" data-rac-refus="">{refus}</p> : null}
       <EssaiReponse load={load} save={save} owner={owner} R={R} ia={ia} entetes={entetes} onAppris={() => setRev((n) => n + 1)}/>
       <MemoireIA load={load} save={save} owner={owner}/>

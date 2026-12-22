@@ -90,7 +90,7 @@ const ICONES = { offres: 'offreAuto', refus: 'close', paliers: 'chart', relanceO
 // Le titre de chaque groupe : les mots du panneau de l'extension pour ses quatre groupes, « Vendu ailleurs » pour le reste.
 const TITRES = { favoris: 'auto.g.favoris', offres: 'auto.g.offres', prix: 'auto.g.baisse', apresvente: 'auto.g.apresvente', ailleurs: 'ac.g.ailleurs' };
 
-export function EcranAutomatismes({ load, save = null, owner = '', entetes = null, comptes = [], labels = {}, lireJournal = null, lireDressing = null, lireOffresAcceptees = null, lireFavorisAuto = null, eteindreFavorisAuto = null, lireTrace = null, Icon = null }) {
+export function EcranAutomatismes({ load, save = null, owner = '', entetes = null, lireAEviter = null, comptes = [], labels = {}, lireJournal = null, lireDressing = null, lireOffresAcceptees = null, lireFavorisAuto = null, eteindreFavorisAuto = null, lireTrace = null, Icon = null }) {
   const [, relu] = React.useState(0);
   React.useEffect(() => { const f = () => relu((n) => n + 1); window.addEventListener('vrm:nuage-relu', f); window.addEventListener('vrm:save', f);
     return () => { window.removeEventListener('vrm:nuage-relu', f); window.removeEventListener('vrm:save', f); }; }, []);
@@ -217,7 +217,7 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
           <BoutonExtension action="automatisations" attrs={{ 'data-auto-regler': '' }}/>
         </div>
       </div>
-      {aGuide ? <FeuilleGuide a={aGuide} allumer={!!guide.allumer} etat={etats[aGuide.cle]} load={load} save={save} owner={owner} entetes={entetes} uids={uids} nomDe={nomDe} lireDressing={lireDressing} lireOffresAcceptees={lireOffresAcceptees} Icon={Icon}
+      {aGuide ? <FeuilleGuide a={aGuide} allumer={!!guide.allumer} etat={etats[aGuide.cle]} load={load} save={save} owner={owner} entetes={entetes} lireAEviter={lireAEviter} uids={uids} nomDe={nomDe} lireDressing={lireDressing} lireOffresAcceptees={lireOffresAcceptees} Icon={Icon}
         trace={traceDe(aGuide)} onJournal={(k) => setOuvert(k)}
         onFermer={() => setGuide(null)}
         onConfirmer={(opts) => { const ok = ecrire(aGuide, true, { ...opts, confirme: true }); if (ok && !opts.rester) setGuide(null); return ok; }}

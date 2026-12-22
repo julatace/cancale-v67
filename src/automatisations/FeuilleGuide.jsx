@@ -46,7 +46,7 @@ function ApercuBaisse({ uids, regle, load, lireDressing }) {
   );
 }
 
-export default function FeuilleGuide({ a, allumer = false, etat, load, save = null, uids = [], nomDe = (u) => u, owner = '', entetes = null, lireDressing = null, lireOffresAcceptees = null, Icon = null, trace = null, onJournal = null, onFermer, onConfirmer, onEteindre }) {
+export default function FeuilleGuide({ a, allumer = false, etat, load, save = null, uids = [], nomDe = (u) => u, owner = '', entetes = null, lireAEviter = null, lireDressing = null, lireOffresAcceptees = null, Icon = null, trace = null, onJournal = null, onFermer, onConfirmer, onEteindre }) {
   const parCompte = a.sorte === 'compte' || a.sorte === 'motif';
   const [choisis, setChoisis] = React.useState(() => new Set(uids));
   const regle0 = a.reglage === REGLE_CLE ? regleDuCompte(load(REGLE_CLE, null), uids[0] || '') : null;
@@ -112,7 +112,7 @@ export default function FeuilleGuide({ a, allumer = false, etat, load, save = nu
         </Groupe>
       ) : null}
       {/* (21 déc.) SES réglages, ici, compte par compte : délai, messages, conditions, « Ce qui partira ». */}
-      {a.cle === 'repondreAcheteurs' && uids.length && typeof save === 'function' ? <ReglagesReponses entetes={entetes} load={load} save={save} uids={uids} nomDe={nomDe} owner={owner}/> : null}
+      {a.cle === 'repondreAcheteurs' && uids.length && typeof save === 'function' ? <ReglagesReponses entetes={entetes} lireAEviter={lireAEviter} load={load} save={save} uids={uids} nomDe={nomDe} owner={owner}/> : null}
       {EDITION[a.cle] && uids.length && typeof save === 'function' ? <ReglagesRegle a={a} load={load} save={save} uids={uids} nomDe={nomDe} lireOffresAcceptees={lireOffresAcceptees}/> : null}
       {serveur && !on ? <p className="n-auto-fait" data-auto-serveur-ext="">{tr('ac.f.serveur.allumer')}</p> : null}
       {(reglable || serveur) && on ? (
