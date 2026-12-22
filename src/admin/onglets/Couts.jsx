@@ -44,7 +44,7 @@ export default function OngletCouts({ src, magasin }) {
   return (
     <div data-adst-onglet-contenu="couts">
       <GrandChiffre libelle={tr('adst.c.facture')} valeur={etat === undefined ? undefined : auMoins(euros(facture.totalCentimes), facture.auMoins)}
-        sous={facture.reperes ? tr('adst.c.avecReperes', { n: nb(facture.reperes) }) : tr('adst.c.tesFrais')} attrs={{ 'data-adst-heros': facture.totalCentimes, 'data-adst-au-moins': facture.auMoins ? '1' : '0' }}/>
+        sous={facture.reperes ? tr('adst.c.avecReperes', { n: Number(facture.reperes) || 0 }) : tr('adst.c.tesFrais')} attrs={{ 'data-adst-heros': facture.totalCentimes, 'data-adst-au-moins': facture.auMoins ? '1' : '0' }}/>
       <ListeChiffres attrs={{ 'data-adst-facture': '' }} lignes={[
         { cle: 'fixes', libelle: tr('adst.c.fixes'), valeur: euros(facture.fixesCentimes) },
         { cle: 'stripe', libelle: tr('adst.c.stripe'), valeur: facture.stripeCentimes == null ? null : euros(facture.stripeCentimes), attrs: { 'data-adst-stripe': facture.stripeCentimes == null ? '' : facture.stripeCentimes } },

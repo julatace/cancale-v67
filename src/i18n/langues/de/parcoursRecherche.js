@@ -36,5 +36,12 @@ export default {
   "rechu.menuSous": "Nr., Sendung, Name, Einstellung…",
   "rechu.groupe": "Seiten und Einstellungen",
   "rechu.sous.reglage": "Einstellung · öffnen",
-  "rechu.sous.ecran": "Seite · öffnen"
+  "rechu.sous.ecran": "Seite · öffnen",
+  "rechu.mots.annonces": "anzeigen anzeige online kleiderschrank neu einstellen veroeffentlichen artikel",
+  "rechu.mots.ventes": "verkaeufe verkauf verkauft bestellungen",
+  "rechu.mots.cat_bord": "pakete paket etiketten etikett versenden abholen abholung",
+  "rechu.mots.messages": "nachrichten nachricht unterhaltungen chat angebote angebot favoriten",
+  "rechu.mots.emails": "emails email mails mail postfach",
+  "rechu.mots.compta": "geld buchhaltung steuer gewinn umsatz rechnungen erklaerung",
+  "rechu.mots.garage": "lager bestand garage kartons inventar"
 };

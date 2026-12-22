@@ -52,12 +52,13 @@ const Chevron = () => (
 
 // (11 nov., lot centre-aide) Une fiche « Comment faire » : la question, 1 à 3
 // étapes, « M'y emmener » (src/aideFiches.js). Dépliée, une à la fois lisible.
-function FicheAide({ f, ouverte, avecEcran, onEmmener, Bouton }) {
+// (22 déc., train app 5) `tx` : la traduction de la table (src/i18n/aideContenu.js) quand elle existe, sinon le texte tel quel.
+function FicheAide({ f, ouverte, avecEcran, onEmmener, Bouton, tx = (x) => x }) {
   return (
     <li>
       <details className="vrm-aide-q vrm-aide-fiche" data-aide-fiche={f.id} data-aide-fiche-avance={f.avance ? '1' : undefined} open={ouverte ? true : undefined}>
-        <summary><span>{f.q}{avecEcran ? <small className="vrm-aide-fiche-ou">{NOMS_ECRANS_AIDE[f.ecran] || ''}</small> : null}</span><Chevron/></summary>
-        <ol className="vrm-aide-fiche-etapes">{f.etapes.map((e) => <li key={e}>{e}</li>)}</ol>
+        <summary><span>{tx(f.q)}{avecEcran ? <small className="vrm-aide-fiche-ou">{NOMS_ECRANS_AIDE[f.ecran] || ''}</small> : null}</span><Chevron/></summary>
+        <ol className="vrm-aide-fiche-etapes">{f.etapes.map((e) => <li key={e}>{tx(e)}</li>)}</ol>
         <div className="vrm-aide-fiche-aller"><Bouton variante="secondaire" onClick={() => onEmmener(f)} data-aide-emmener={f.id}>M’y emmener</Bouton></div>
       </details>
     </li>
@@ -71,6 +72,7 @@ export function AideEcranFeuille({ cle, onClose, onSignaler, Feuille = SheetShel
   const traduit = useAideLangue();
   // Le texte de l'aide : sa traduction si la langue n'est pas le français, sinon la phrase « article » du vendeur.
   const texteAide = (fr) => traduit(fr) || pourVendeur(phraseVendeur(fr, vend), vend);
+  const txFiche = (fr) => traduit(fr) || fr;   // une fiche : sa traduction si la table l'a (déjà « article », src/aideFiches.js `fichesPour`)
   const [etape, setEtape] = React.useState(-1);
   const [q, setQ] = React.useState(requete || '');
   const fiches = React.useMemo(() => fichesPour({ vend, mode }), [vend, mode]);
@@ -114,14 +116,14 @@ export function AideEcranFeuille({ cle, onClose, onSignaler, Feuille = SheetShel
       <h3 className="vrm-aide-tete" data-aide-liste={trouvees ? 'recherche' : 'ecran'}>{trouvees ? (trouvees.length ? (trouvees.some((f) => f.approx) ? tr('aideF.approche') : tr('aideF.commentFaire')) : tr('aideF.rien')) : tr('aideF.commentFaire')}</h3>
       {liste.length ? (
         <ul className="vrm-aide-groupe" data-aide-fiches={liste.length}>
-          {liste.map((f, i) => <FicheAide key={f.id} f={f} ouverte={f.id === ficheOuverte || (trouvees && i === 0)} avecEcran={!!trouvees && f.ecran !== cle} onEmmener={allerA} Bouton={Bouton}/>)}
+          {liste.map((f, i) => <FicheAide key={f.id} f={f} ouverte={f.id === ficheOuverte || (trouvees && i === 0)} avecEcran={!!trouvees && f.ecran !== cle} onEmmener={allerA} Bouton={Bouton} tx={txFiche}/>)}
         </ul>
       ) : <p className="vrm-aide-rien" data-aide-rien="">{tr('aideF.autreMot')}</p>}
       {/* (12 nov.) Les 10 questions les plus probables d'un nouveau client, dans chaque « ? ». */}
       {!trouvees ? <>
         <h3 className="vrm-aide-tete">{tr('aideF.plusPosees')}</h3>
         <ul className="vrm-aide-groupe" data-aide-faq={faqAide(fiches).length}>
-          {faqAide(fiches).map((f) => <FicheAide key={'faq-' + f.id} f={f} ouverte={false} avecEcran={false} onEmmener={allerA} Bouton={Bouton}/>)}
+          {faqAide(fiches).map((f) => <FicheAide key={'faq-' + f.id} f={f} ouverte={false} avecEcran={false} onEmmener={allerA} Bouton={Bouton} tx={txFiche}/>)}
         </ul>
         {/* (22 déc., lancement-secours) Les 20 questions du support : les 10 suivantes, repliées sous UNE rangée. */}
         <ul className="vrm-aide-groupe">
@@ -129,7 +131,7 @@ export function AideEcranFeuille({ cle, onClose, onSignaler, Feuille = SheetShel
             <details className="vrm-aide-q" data-aide-support={questionsSupport(fiches).length}>
               <summary><span>{tr('aideF.vingt')}</span><Chevron/></summary>
               <ul className="vrm-aide-groupe vrm-aide-sous">
-                {questionsSupport(fiches).slice(faqAide(fiches).length).map((f) => <FicheAide key={'sup-' + f.id} f={f} ouverte={false} avecEcran={false} onEmmener={allerA} Bouton={Bouton}/>)}
+                {questionsSupport(fiches).slice(faqAide(fiches).length).map((f) => <FicheAide key={'sup-' + f.id} f={f} ouverte={false} avecEcran={false} onEmmener={allerA} Bouton={Bouton} tx={txFiche}/>)}
               </ul>
             </details>
           </li>

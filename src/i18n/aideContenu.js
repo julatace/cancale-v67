@@ -134,7 +134,19 @@ export const AIDE_TRADUITE = {
   "Republier, pas à pas": "Relist, step by step",
   "Retours : « À renvoyer »": "Returns: « To send back »",
   "L’argent à venir": "Money to come",
-  "Les 20 questions les plus posées": "The 20 most asked questions"
+  "Les 20 questions les plus posées": "The 20 most asked questions",
+  "Est-ce risqué pour mon compte Vinted ?": "Is it risky for my Vinted account?",
+  "VRM agit seulement au nom du compte ouvert dans ton onglet.": "VRM only acts on behalf of the account open in your tab.",
+  "Au plus 50 gestes par heure et par compte, avec des pauses.": "At most 50 actions per hour and per account, with pauses.",
+  "Au premier contrôle de Vinted, tout s’arrête : tu le fais toi-même.": "At Vinted's first check, everything stops: you do it yourself.",
+  "L’extension s’est arrêtée : que faire ?": "The extension has stopped: what should I do?",
+  "Lis la pastille en bas de l’écran : elle dit le geste.": "Read the badge at the bottom of the screen: it says what to do.",
+  "Vérification ou session : ouvre vinted.fr et fais-la toi-même.": "Check or session: open vinted.fr and do it yourself.",
+  "Sinon, rien à faire : tout reprend seul, tes données restent lisibles.": "Otherwise, nothing to do: everything resumes on its own, your data stays readable.",
+  "Utiliser VRM sur mon iPhone": "Use VRM on my iPhone",
+  "Ouvre vrm.center dans Safari, puis Partager → Sur l’écran d’accueil.": "Open vrm.center in Safari, then Share → Add to Home Screen.",
+  "Pour lire Vinted sur l’iPhone, installe l’extension dans Orion.": "To read Vinted on the iPhone, install the extension in Orion.",
+  "Sinon, ton ordinateur lit Vinted et l’iPhone affiche tout.": "Otherwise, your computer reads Vinted and the iPhone shows everything."
  },
  "es": {
   "Commence par le haut : c’est le plus pressé.": "Empieza por arriba: es lo más urgente.",
@@ -268,7 +280,19 @@ export const AIDE_TRADUITE = {
   "Republier, pas à pas": "Volver a publicar, paso a paso",
   "Retours : « À renvoyer »": "Devoluciones: « Por devolver »",
   "L’argent à venir": "El dinero por venir",
-  "Les 20 questions les plus posées": "Las 20 preguntas más frecuentes"
+  "Les 20 questions les plus posées": "Las 20 preguntas más frecuentes",
+  "Est-ce risqué pour mon compte Vinted ?": "¿Es arriesgado para mi cuenta de Vinted?",
+  "VRM agit seulement au nom du compte ouvert dans ton onglet.": "VRM solo actúa en nombre de la cuenta abierta en tu pestaña.",
+  "Au plus 50 gestes par heure et par compte, avec des pauses.": "Como mucho 50 acciones por hora y por cuenta, con pausas.",
+  "Au premier contrôle de Vinted, tout s’arrête : tu le fais toi-même.": "Al primer control de Vinted, todo se detiene: lo haces tú.",
+  "L’extension s’est arrêtée : que faire ?": "La extensión se ha detenido: ¿qué hago?",
+  "Lis la pastille en bas de l’écran : elle dit le geste.": "Lee la pastilla abajo de la pantalla: dice qué hacer.",
+  "Vérification ou session : ouvre vinted.fr et fais-la toi-même.": "Verificación o sesión: abre vinted.fr y hazla tú.",
+  "Sinon, rien à faire : tout reprend seul, tes données restent lisibles.": "Si no, nada que hacer: todo se reanuda solo, tus datos siguen legibles.",
+  "Utiliser VRM sur mon iPhone": "Usar VRM en mi iPhone",
+  "Ouvre vrm.center dans Safari, puis Partager → Sur l’écran d’accueil.": "Abre vrm.center en Safari y luego Compartir → Añadir a pantalla de inicio.",
+  "Pour lire Vinted sur l’iPhone, installe l’extension dans Orion.": "Para leer Vinted en el iPhone, instala la extensión en Orion.",
+  "Sinon, ton ordinateur lit Vinted et l’iPhone affiche tout.": "Si no, tu ordenador lee Vinted y el iPhone lo muestra todo."
  },
  "it": {
   "Commence par le haut : c’est le plus pressé.": "Comincia dall'alto: è la cosa più urgente.",
@@ -402,7 +426,19 @@ export const AIDE_TRADUITE = {
   "Republier, pas à pas": "Ripubblicare, passo dopo passo",
   "Retours : « À renvoyer »": "Resi: « Da rispedire »",
   "L’argent à venir": "Il denaro in arrivo",
-  "Les 20 questions les plus posées": "Le 20 domande più frequenti"
+  "Les 20 questions les plus posées": "Le 20 domande più frequenti",
+  "Est-ce risqué pour mon compte Vinted ?": "È rischioso per il mio account Vinted?",
+  "VRM agit seulement au nom du compte ouvert dans ton onglet.": "VRM agisce solo a nome dell'account aperto nella tua scheda.",
+  "Au plus 50 gestes par heure et par compte, avec des pauses.": "Al massimo 50 azioni all'ora e per account, con pause.",
+  "Au premier contrôle de Vinted, tout s’arrête : tu le fais toi-même.": "Al primo controllo di Vinted, tutto si ferma: lo fai tu.",
+  "L’extension s’est arrêtée : que faire ?": "L'estensione si è fermata: cosa faccio?",
+  "Lis la pastille en bas de l’écran : elle dit le geste.": "Leggi il badge in fondo allo schermo: dice cosa fare.",
+  "Vérification ou session : ouvre vinted.fr et fais-la toi-même.": "Verifica o sessione: apri vinted.fr e falla tu.",
+  "Sinon, rien à faire : tout reprend seul, tes données restent lisibles.": "Altrimenti, niente da fare: tutto riprende da solo, i tuoi dati restano leggibili.",
+  "Utiliser VRM sur mon iPhone": "Usare VRM sul mio iPhone",
+  "Ouvre vrm.center dans Safari, puis Partager → Sur l’écran d’accueil.": "Apri vrm.center in Safari, poi Condividi → Aggiungi alla schermata Home.",
+  "Pour lire Vinted sur l’iPhone, installe l’extension dans Orion.": "Per leggere Vinted sull'iPhone, installa l'estensione in Orion.",
+  "Sinon, ton ordinateur lit Vinted et l’iPhone affiche tout.": "Altrimenti, il tuo computer legge Vinted e l'iPhone mostra tutto."
  },
  "de": {
   "Commence par le haut : c’est le plus pressé.": "Fang oben an: Das ist am dringendsten.",
@@ -536,6 +572,18 @@ export const AIDE_TRADUITE = {
   "Republier, pas à pas": "Neu einstellen, Schritt für Schritt",
   "Retours : « À renvoyer »": "Rücksendungen: « Zurückzuschicken »",
   "L’argent à venir": "Das kommende Geld",
-  "Les 20 questions les plus posées": "Die 20 häufigsten Fragen"
+  "Les 20 questions les plus posées": "Die 20 häufigsten Fragen",
+  "Est-ce risqué pour mon compte Vinted ?": "Ist das riskant für mein Vinted-Konto?",
+  "VRM agit seulement au nom du compte ouvert dans ton onglet.": "VRM handelt nur im Namen des Kontos, das in deinem Tab offen ist.",
+  "Au plus 50 gestes par heure et par compte, avec des pauses.": "Höchstens 50 Aktionen pro Stunde und Konto, mit Pausen.",
+  "Au premier contrôle de Vinted, tout s’arrête : tu le fais toi-même.": "Bei der ersten Prüfung von Vinted stoppt alles: du machst sie selbst.",
+  "L’extension s’est arrêtée : que faire ?": "Die Erweiterung hat angehalten: was tun?",
+  "Lis la pastille en bas de l’écran : elle dit le geste.": "Lies das Abzeichen unten am Bildschirm: es sagt, was zu tun ist.",
+  "Vérification ou session : ouvre vinted.fr et fais-la toi-même.": "Prüfung oder Sitzung: öffne vinted.fr und erledige es selbst.",
+  "Sinon, rien à faire : tout reprend seul, tes données restent lisibles.": "Sonst nichts zu tun: alles läuft von selbst weiter, deine Daten bleiben lesbar.",
+  "Utiliser VRM sur mon iPhone": "VRM auf meinem iPhone nutzen",
+  "Ouvre vrm.center dans Safari, puis Partager → Sur l’écran d’accueil.": "Öffne vrm.center in Safari, dann Teilen → Zum Home-Bildschirm.",
+  "Pour lire Vinted sur l’iPhone, installe l’extension dans Orion.": "Um Vinted auf dem iPhone zu lesen, installiere die Erweiterung in Orion.",
+  "Sinon, ton ordinateur lit Vinted et l’iPhone affiche tout.": "Sonst liest dein Computer Vinted und das iPhone zeigt alles an."
  }
 };

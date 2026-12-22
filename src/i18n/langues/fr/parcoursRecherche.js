@@ -36,5 +36,12 @@ export default {
   "rechu.menuSous": "N°, suivi, pseudo, réglage…",
   "rechu.groupe": "Écrans et réglages",
   "rechu.sous.reglage": "Réglage · l’ouvrir",
-  "rechu.sous.ecran": "Écran · l’ouvrir"
+  "rechu.sous.ecran": "Écran · l’ouvrir",
+  "rechu.mots.annonces": "annonces annonce en ligne dressing republier publier articles",
+  "rechu.mots.ventes": "ventes vente vendu vendus commandes",
+  "rechu.mots.cat_bord": "colis bordereaux bordereau envoyer expedier retirer retrait etiquette",
+  "rechu.mots.messages": "messages message conversations discussion offres offre favoris",
+  "rechu.mots.emails": "emails email mails mail courriels boite reception",
+  "rechu.mots.compta": "argent compta comptabilite urssaf benefice chiffre affaires factures declaration",
+  "rechu.mots.garage": "stock rangement garage cases cartons inventaire"
 };

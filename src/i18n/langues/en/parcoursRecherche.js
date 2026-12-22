@@ -36,5 +36,12 @@ export default {
   "rechu.menuSous": "No., tracking, username, setting…",
   "rechu.groupe": "Screens and settings",
   "rechu.sous.reglage": "Setting · open it",
-  "rechu.sous.ecran": "Screen · open it"
+  "rechu.sous.ecran": "Screen · open it",
+  "rechu.mots.annonces": "listings listing online wardrobe closet relist publish items",
+  "rechu.mots.ventes": "sales sale sold orders",
+  "rechu.mots.cat_bord": "parcels parcel labels label ship send collect pickup",
+  "rechu.mots.messages": "messages message conversations chat offers offer favourites favorites",
+  "rechu.mots.emails": "emails email mails mail inbox",
+  "rechu.mots.compta": "money accounting tax profit revenue turnover invoices declaration",
+  "rechu.mots.garage": "stock storage garage boxes cartons inventory"
 };

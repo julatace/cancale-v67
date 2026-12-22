@@ -16,17 +16,18 @@
 // ⚠️ Une entrée n'ouvre qu'un ÉCRAN ou un PANNEAU : rien n'est écrit, rien n'est relié.
 import { motsDuReglage } from './rechercheReglages.js';
 
-// Les écrans : l'onglet (`setTab`), la clé du nom affiché, l'icône (ICON_PATHS), des mots courants.
+// Les écrans : l'onglet (`setTab`), la clé du nom affiché, l'icône (ICON_PATHS), la clé des mots courants DANS SA LANGUE
+// (`rechu.mots.<id>`, cinq langues : un vendeur anglophone tape « listings », pas « annonces »).
 // « Réglages », « Mes achats » et « Ma journée » restent des ACTIONS de la loupe (src/annulerCommandes.js) :
 // pas deux lignes pour le même geste.
 export const ECRANS_RECHERCHE = [
-  { id: 'annonces', cle: 'nav.annonces', icone: 'tag', mots: 'annonces annonce en ligne dressing republier publier articles' },
-  { id: 'ventes', cle: 'nav.ventes', icone: 'bag', mots: 'ventes vente vendu vendus commandes' },
-  { id: 'cat_bord', cle: 'nav.cat_bord', icone: 'box', mots: 'colis bordereaux bordereau envoyer expedier retirer retrait etiquette' },
-  { id: 'messages', cle: 'nav.messages', icone: 'chat', mots: 'messages message conversations discussion offres offre favoris' },
-  { id: 'emails', cle: 'nav.emails', icone: 'mail', mots: 'emails email mails mail courriels boite reception' },
-  { id: 'compta', cle: 'nav.compta', icone: 'euro', mots: 'argent compta comptabilite urssaf benefice chiffre affaires factures declaration' },
-  { id: 'garage', cle: 'nav.garage', icone: 'grid', mots: 'stock rangement garage cases cartons inventaire' },
+  { id: 'annonces', cle: 'nav.annonces', icone: 'tag', motsCle: 'rechu.mots.annonces' },
+  { id: 'ventes', cle: 'nav.ventes', icone: 'bag', motsCle: 'rechu.mots.ventes' },
+  { id: 'cat_bord', cle: 'nav.cat_bord', icone: 'box', motsCle: 'rechu.mots.cat_bord' },
+  { id: 'messages', cle: 'nav.messages', icone: 'chat', motsCle: 'rechu.mots.messages' },
+  { id: 'emails', cle: 'nav.emails', icone: 'mail', motsCle: 'rechu.mots.emails' },
+  { id: 'compta', cle: 'nav.compta', icone: 'euro', motsCle: 'rechu.mots.compta' },
+  { id: 'garage', cle: 'nav.garage', icone: 'grid', motsCle: 'rechu.mots.garage' },
 ];
 
 // Les réglages : l'id de la RANGÉE de Paramètres (ouverte par `DEMANDE_REGLAGE_SOUS` + « vrm:reglage-sous »,
@@ -81,7 +82,7 @@ export function indexEcrans(trad) {
   const cle = t('nav.ventes') + '|' + t('reglages.push.lib');
   if (_memo.cle === cle && _memo.v) return _memo.v;
   const v = [
-    ...ECRANS_RECHERCHE.map((e) => { const nom = t(e.cle); return { type: 'ecran', id: e.id, nom, icone: e.icone, n: normaliserEcran(nom), m: normaliserEcran(e.mots) }; }),
+    ...ECRANS_RECHERCHE.map((e) => { const nom = t(e.cle); return { type: 'ecran', id: e.id, nom, icone: e.icone, n: normaliserEcran(nom), m: normaliserEcran(t(e.motsCle) === e.motsCle ? '' : t(e.motsCle)) }; }),
     ...REGLAGES_RECHERCHE.map((r) => { const nom = t(r.cle); return { type: 'reglage', id: r.id, nom, icone: r.icone, n: normaliserEcran(nom), m: normaliserEcran(`${r.id} ${motsDuReglage(r.id)}`) }; }),
   ];
   _memo = { cle, v };

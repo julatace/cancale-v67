@@ -36,5 +36,12 @@ export default {
   "rechu.menuSous": "N.º, seguimiento, usuario, ajuste…",
   "rechu.groupe": "Pantallas y ajustes",
   "rechu.sous.reglage": "Ajuste · abrirlo",
-  "rechu.sous.ecran": "Pantalla · abrirla"
+  "rechu.sous.ecran": "Pantalla · abrirla",
+  "rechu.mots.annonces": "anuncios anuncio en linea armario republicar publicar articulos",
+  "rechu.mots.ventes": "ventas venta vendido vendidos pedidos",
+  "rechu.mots.cat_bord": "paquetes paquete etiquetas etiqueta enviar recoger recogida",
+  "rechu.mots.messages": "mensajes mensaje conversaciones chat ofertas oferta favoritos",
+  "rechu.mots.emails": "correos correo emails email bandeja",
+  "rechu.mots.compta": "dinero contabilidad impuestos beneficio facturacion facturas declaracion",
+  "rechu.mots.garage": "stock almacen garaje cajas inventario"
 };

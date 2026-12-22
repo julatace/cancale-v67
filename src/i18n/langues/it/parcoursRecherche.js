@@ -36,5 +36,12 @@ export default {
   "rechu.menuSous": "N., tracking, utente, impostazione…",
   "rechu.groupe": "Schermate e impostazioni",
   "rechu.sous.reglage": "Impostazione · aprila",
-  "rechu.sous.ecran": "Schermata · aprila"
+  "rechu.sous.ecran": "Schermata · aprila",
+  "rechu.mots.annonces": "annunci annuncio online guardaroba ripubblicare pubblicare articoli",
+  "rechu.mots.ventes": "vendite vendita venduto venduti ordini",
+  "rechu.mots.cat_bord": "pacchi pacco etichette etichetta spedire ritirare ritiro",
+  "rechu.mots.messages": "messaggi messaggio conversazioni chat offerte offerta preferiti",
+  "rechu.mots.emails": "email mail posta casella",
+  "rechu.mots.compta": "soldi contabilita tasse guadagno fatturato fatture dichiarazione",
+  "rechu.mots.garage": "stock magazzino garage scatole inventario"
 };

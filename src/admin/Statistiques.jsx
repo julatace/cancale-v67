@@ -87,7 +87,7 @@ function Alertes({ liste }) {
   if (!liste.length) return <p className="n-adst-calme" data-adst-alertes="0">{tr('adst.alertes.aucune')}</p>;
   return (
     <ul className="n-adst-alertes" data-adst-alertes={liste.length} aria-label={tr('adst.alertes.titre')}>
-      {liste.map((a) => <li key={a.cle} data-adst-alerte={a.cle}><i aria-hidden="true"/><span>{tr('adst.alerte.' + a.cle, { n: a.n == null ? '' : nombre(a.n), date: a.date ? dateLoc(a.date + 'T12:00:00Z', { day: 'numeric', month: 'long' }) : '' })}</span></li>)}
+      {liste.map((a) => <li key={a.cle} data-adst-alerte={a.cle}><i aria-hidden="true"/><span>{tr('adst.alerte.' + a.cle, { n: a.n == null ? '' : a.n, date: a.date ? dateLoc(a.date + 'T12:00:00Z', { day: 'numeric', month: 'long' }) : '' })}</span></li>)}
     </ul>
   );
 }

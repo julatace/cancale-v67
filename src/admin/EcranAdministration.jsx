@@ -18,12 +18,13 @@ import { useLangue } from '../i18n/react.js';
 import { Page, Groupe, Rangee, Segmente, Vide, Bouton, Pourquoi } from '../natif/index.js';
 import { enTeteSession, useProprietaireLu, relireProprietaire, DEMANDE_REGLAGE_SOUS, Icon } from '../App.jsx';
 import { EtatPanne } from '../composants/EtatPanne.jsx';
+import { lazySur } from '../chargementSur.js';   // jamais un React.lazy nu (audit-ouverture) : un morceau raté se relance, « Mettre à jour VRM » sinon
 
-const TableauProprietaire = React.lazy(() => import('../composants/TableauProprietaire.jsx').then((m) => ({ default: m.TableauProprietaire })));
-const VueEnsemble = React.lazy(() => import('./VueEnsemble.jsx'));
-const PilotageUsage = React.lazy(() => import('../composants/PilotageUsage.jsx'));
-const AdminTechnique = React.lazy(() => import('../composants/AdminTechnique.jsx'));
-const OuvrirPaiements = React.lazy(() => import('../composants/OuvrirPaiements.jsx').then((m) => ({ default: m.OuvrirPaiements })));
+const TableauProprietaire = lazySur(() => import('../composants/TableauProprietaire.jsx').then((m) => ({ default: m.TableauProprietaire })));
+const VueEnsemble = lazySur(() => import('./VueEnsemble.jsx'));
+const PilotageUsage = lazySur(() => import('../composants/PilotageUsage.jsx'));
+const AdminTechnique = lazySur(() => import('../composants/AdminTechnique.jsx'));
+const OuvrirPaiements = lazySur(() => import('../composants/OuvrirPaiements.jsx').then((m) => ({ default: m.OuvrirPaiements })));
 
 export const ONGLETS_ADMIN = Object.freeze(['pilotage', 'usage', 'technique', 'paiements']);
 const CLE_ONGLET = 'vrm_admin_onglet';   // une commodité de CET appareil (l'onglet rouvert), jamais une donnée

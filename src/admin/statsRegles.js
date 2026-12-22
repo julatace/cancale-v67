@@ -38,8 +38,10 @@ export function offreDuPlan(plan) {
 export const PRIX_SERVICES = Object.freeze({
   supabaseGratuit: { base: 500 * 1024 ** 2, egressGo: 5, mau: 50000, prixUsd: 0, verifie: '2026-12-22', source: 'supabase.com/docs/guides/platform/billing-on-supabase' },
   supabasePro: { base: 8 * 1024 ** 3, egressGo: 250, mau: 100000, prixUsd: 25, disqueUsdParGo: 0.125, egressUsdParGo: 0.09, verifie: '2026-12-22', source: 'supabase.com/docs/guides/platform/billing-on-supabase' },
-  vercelPro: { prixUsd: 20, verifie: null, source: 'vercel.com/pricing (à vérifier : 20 $ par membre et par mois)' },
-  stripe: { pourcent: 1.5, fixeCentimes: 25, billingPourcent: 0.7, verifie: null, source: 'stripe.com/fr/pricing (à vérifier : cartes de l’EEE 1,5 % + 0,25 €, Billing 0,7 %)' },
+  // Vercel Pro, à vérifier : 20 $ par membre et par mois (`verifie: null`). `source` n'est jamais affiché : l'adresse seule.
+  vercelPro: { prixUsd: 20, verifie: null, source: 'vercel.com/pricing' },
+  // Stripe, à vérifier : cartes de l’EEE 1,5 % + 0,25 €, Billing 0,7 % (`verifie: null`).
+  stripe: { pourcent: 1.5, fixeCentimes: 25, billingPourcent: 0.7, verifie: null, source: 'stripe.com/fr/pricing' },
 });
 
 // LES FRAIS DE JULIEN (saisis dans l'onglet Coûts). Une ligne = { id, nom, centimes, periode: 'mois'|'an', repere? }.

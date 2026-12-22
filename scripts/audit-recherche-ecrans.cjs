@@ -39,6 +39,15 @@ async function juger(src) {
   const sc = (q) => (m.chercherEcrans(q, { trad: t })[0] || { score: 0 }).score;
   dit(sc('appar') > sc('sombre'), 'le NOM compte plus que les mots courants (« appar » > « sombre »)');
   dit(ids('de la').length === 0 && ids('mes').length === 0, 'des mots vides seuls (« de la », « mes ») ne trouvent rien');
+  // (22 déc., train app 5) les mots courants viennent de SA langue (`rechu.mots.<id>`) : « bordereau » en français,
+  // « parcels » en anglais ⇒ l'écran Colis.
+  dit(ids('expedier')[0] === 'ecran:cat_bord', '« expedier » (mot courant, français) ⇒ l’écran Colis — ' + JSON.stringify(ids('expedier')));
+  dit(ids('e').length === 0 && ids('m').length === 0, 'une lettre seule ne cherche rien (2 lettres au moins)');
+  dit(ids('resoudre')[0] === 'reglage:depannage', '« resoudre » (dans le NOM seulement, « Résoudre un problème ») ⇒ le dépannage — ' + JSON.stringify(ids('resoudre')));
+  m.indexEcrans(null);
+  { const enD = (await import(pathToFileURL(path.join(RAC, 'src/i18n/langues/en.js')).href)).default; const tEn = (k) => (enD[k] != null ? enD[k] : k);
+    const r = m.chercherEcrans('parcels', { trad: tEn }).map((x) => x.type + ':' + x.id);
+    dit(r[0] === 'ecran:cat_bord', '« parcels » (mot courant, anglais) ⇒ l’écran Colis — ' + JSON.stringify(r)); }
   dit(m.chercherEcrans('stock', { trad: t, max: 2 }).length <= 2, 'le nombre de lignes est borné (`max`)');
   // 2. Les noms traduits, les icônes.
   const ent = [...m.ECRANS_RECHERCHE, ...m.REGLAGES_RECHERCHE];
@@ -47,7 +56,7 @@ async function juger(src) {
   const manque = [];
   for (const e of ent) for (const l of Object.keys(dicos)) if (typeof dicos[l][e.cle] !== 'string' || !dicos[l][e.cle].trim()) manque.push(l + ':' + e.cle);
   dit(!manque.length, 'chaque écran et réglage a son nom dans les cinq langues — ' + JSON.stringify(manque.slice(0, 6)));
-  for (const k of ['rechu.groupe', 'rechu.sous.reglage', 'rechu.sous.ecran']) dit(Object.keys(dicos).every((l) => typeof dicos[l][k] === 'string' && dicos[l][k].trim()), `« ${k} » traduit dans les cinq langues`);
+  for (const k of ['rechu.groupe', 'rechu.sous.reglage', 'rechu.sous.ecran', ...m.ECRANS_RECHERCHE.map((e) => e.motsCle)]) dit(Object.keys(dicos).every((l) => typeof dicos[l][k] === 'string' && dicos[l][k].trim()), `« ${k} » traduit dans les cinq langues`);
   const icones = /const ICON_PATHS = \{([\s\S]*?)\n\};/.exec(src.app);
   const nomsIcones = new Set(icones ? [...icones[1].matchAll(/^\s*['"]?([a-zA-Z0-9_-]+)['"]?\s*:/gm)].map((x) => x[1]) : []);
   const sansIcone = ent.filter((e) => !nomsIcones.has(e.icone)).map((e) => e.icone);
@@ -83,9 +92,11 @@ async function juger(src) {
     const muts = [
       ['le nom ne compte plus', (s) => ({ ...s, regle: s.regle.replace('if (debut(e.n, w)) score += 3;', 'if (false) score += 3;') })],
       ['les mots vides cherchent aussi', (s) => ({ ...s, regle: s.regle.replace("&& !VIDES.has(w)", '') })],
-      ['une icône inconnue', (s) => ({ ...s, regle: s.regle.replace("icone: 'box', mots: 'colis", "icone: 'colisxyz', mots: 'colis") })],
+      ['un chiffre cherche aussi', (s) => ({ ...s, regle: s.regle.replace("if (!/[a-z]/.test(brut)) return [];", '') .replace("w.length >= 2 && ", '') })],
+      ['une icône inconnue', (s) => ({ ...s, regle: s.regle.replace("icone: 'box', motsCle: 'rechu.mots.cat_bord'", "icone: 'colisxyz', motsCle: 'rechu.mots.cat_bord'") })],
       ['un réglage qui n’est pas une rangée', (s) => ({ ...s, regle: s.regle.replace("['zoom', 'reglages.zoom.lib'", "['zoomx', 'reglages.zoom.lib'") })],
       ['la langue revient', (s) => ({ ...s, regle: s.regle.replace("['push', 'reglages.push.lib', 'bell2'],", "['push', 'reglages.push.lib', 'bell2'],\n  ['langue', 'reglages.langue.lib', 'gear'],") })],
+      ['les mots courants ne sont plus lus', (s) => ({ ...s, regle: s.regle.replace("m: normaliserEcran(t(e.motsCle) === e.motsCle ? '' : t(e.motsCle))", "m: ''") })],
       ['le groupe n’est plus rendu', (s) => ({ ...s, panneau: s.panneau.replace('{q && blocEcrans}', '') })],
       ['le réglage ouvre Paramètres à la racine', (s) => ({ ...s, panneau: s.panneau.replace('DEMANDE_REGLAGE_SOUS.id = r.id; ', '') })],
       ['ouvrir écrit', (s) => ({ ...s, panneau: s.panneau.replace("if (r.type === 'reglage') {", "if (r.type === 'reglage') { save('x', 1);") })],

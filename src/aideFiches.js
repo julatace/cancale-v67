@@ -20,6 +20,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { motsArticle } from './profilVendeur.js';
 import { modeEquipeOuvert } from './modeEquipe.js';
+import { TEXTES_SUPPORT } from './i18n/aideSupport.js';   // (22 déc.) le texte français des 3 questions du support, à côté de leurs traductions
 
 // Les écrans qui ont leur « ? » (clés de src/aideEcrans.js).
 export const ECRANS_AIDE = ['journee', 'annonces', 'ventes', 'colis', 'messages', 'achats', 'emails', 'compta', 'dashboard', 'garage', 'settings', 'communaute'];
@@ -146,9 +147,9 @@ export const FICHES_AIDE = [
   // (22 déc., lancement-secours) LES 20 QUESTIONS DU SUPPORT : les 10 ci-dessus (`faq`) + 10 (`support: 11…20`), sept fiches
   // existantes et les trois ci-dessous. Dans chaque « ? » sous « Voir les 20 questions » (`questionsSupport`), et en public sur
   // vrm.center/aide/questions (scripts/aide-contenu.cjs, article `questions` — scripts/audit-questions-support.cjs les compare).
-  { id: 'faq-risque', support: 18, ecran: 'settings', q: 'Est-ce risqué pour mon compte Vinted ?', etapes: ['VRM agit seulement au nom du compte ouvert dans ton onglet.', 'Au plus 50 gestes par heure et par compte, avec des pauses.', 'Au premier contrôle de Vinted, tout s’arrête : tu le fais toi-même.'], aller: { lien: '?tab=settings&reglage=verifier' }, mots: ['risque', 'bloque', 'banni', 'ban', 'suspendu', 'compte', 'vinted', 'securite', 'dangereux', 'detecte'] },
-  { id: 'faq-secours', support: 19, ecran: 'settings', q: 'L’extension s’est arrêtée : que faire ?', etapes: ['Lis la pastille en bas de l’écran : elle dit le geste.', 'Vérification ou session : ouvre vinted.fr et fais-la toi-même.', 'Sinon, rien à faire : tout reprend seul, tes données restent lisibles.'], aller: { lien: '?tab=settings&reglage=verifier' }, mots: ['arrete', 'bloque', 'captcha', 'verification', 'secours', 'pause', 'marche', 'plus', 'extension', 'session'] },
-  { id: 'faq-iphone', support: 20, ecran: 'settings', q: 'Utiliser VRM sur mon iPhone', etapes: ['Ouvre vrm.center dans Safari, puis Partager → Sur l’écran d’accueil.', 'Pour lire Vinted sur l’iPhone, installe l’extension dans Orion.', 'Sinon, ton ordinateur lit Vinted et l’iPhone affiche tout.'], aller: { lien: '?tab=settings&reglage=verifier' }, mots: ['iphone', 'ipad', 'telephone', 'mobile', 'safari', 'orion', 'application', 'app', 'ecran', 'accueil'] },
+  { id: 'faq-risque', support: 18, ecran: 'settings', ...TEXTES_SUPPORT['faq-risque'], aller: { lien: '?tab=settings&reglage=verifier' }, mots: ['risque', 'bloque', 'banni', 'ban', 'suspendu', 'compte', 'vinted', 'securite', 'dangereux', 'detecte'] },
+  { id: 'faq-secours', support: 19, ecran: 'settings', ...TEXTES_SUPPORT['faq-secours'], aller: { lien: '?tab=settings&reglage=verifier' }, mots: ['arrete', 'bloque', 'captcha', 'verification', 'secours', 'pause', 'marche', 'plus', 'extension', 'session'] },
+  { id: 'faq-iphone', support: 20, ecran: 'settings', ...TEXTES_SUPPORT['faq-iphone'], aller: { lien: '?tab=settings&reglage=verifier' }, mots: ['iphone', 'ipad', 'telephone', 'mobile', 'safari', 'orion', 'application', 'app', 'ecran', 'accueil'] },
 ];
 
 // ── LES MOTS DU VENDEUR ──────────────────────────────────────────────────────

@@ -30,6 +30,7 @@
 import { refAchat } from './achatsDoubles.js';
 import { motsVendeur } from './profilVendeur.js';
 import { prixAchatSaisi } from './prixAuNumerotage.js';
+import { tr } from './i18n/index.js';   // (22 déc.) l'erreur du .json dans SA langue (clé aic.erreur.json)
 
 export const TAILLE_MAX = 5 * 1024 * 1024;   // 5 Mo
 export const LIGNES_MAX = 2000;
@@ -242,7 +243,7 @@ export async function lireFichierAchats({ nom = '', octets }) {
   // (22 déc.) Un .json (ou un texte qui commence par « [ » / « { ») : les mêmes lignes qu'un tableur.
   if (/\.json$/i.test(nom) || /^\uFEFF?\s*[[{]/.test(texte)) {
     const rows = lireJson(texte);
-    return rows ? { rows } : { erreur: 'Fichier JSON illisible : il faut une liste d’objets (une annonce par objet).' };
+    return rows ? { rows } : { erreur: tr('aic.erreur.json') };
   }
   return { rows: lireCsv(texte) };
 }

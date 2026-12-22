@@ -9,6 +9,7 @@
 // `audit-aide-ecrans` vérifie : chaque écran à phrase a ses 3 questions, chaque
 // réponse est courte (`MOTS_MAX_REPONSE`), sans jargon (`JARGON`), et chaque
 // article existe dans public/aide/ (et dans l'index de la recherche).
+import { TITRE_QUESTIONS } from './i18n/aideSupport.js';   // (22 déc.) le titre de l'article « questions » (français, traduit par src/i18n/aideContenu.js)
 
 export const MOTS_MAX_REPONSE = 45;
 
@@ -35,7 +36,7 @@ export const ARTICLES_AIDE = {
   retours: 'Retours : « À renvoyer »',
   'argent-a-venir': 'L’argent à venir',
   // (22 déc., lancement-secours) les 20 questions du support (src/aideFiches.js `questionsSupport`)
-  questions: 'Les 20 questions les plus posées',
+  questions: TITRE_QUESTIONS,
 };
 
 export const AIDE_ECRANS = {
