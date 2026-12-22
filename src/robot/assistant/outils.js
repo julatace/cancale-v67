@@ -101,7 +101,7 @@ export function phraseReponse(r) {
   if (r.etat === 'aide') return { cle: 'rbia.r.aide', v: {} };
   const base = r.outil === 'dorment' ? 'rbia.r.dorment' : r.outil === 'colis-article' ? 'rbia.r.colisArticle' : 'rbia.r.' + r.outil;
   const v = { periode: r.periode || '', seuil: r.seuil || '', mot: r.mot || '' };
-  if (r.etat === 'passu') return { cle: base + '.passu', v };
+  if (r.etat === 'passu') return { cle: r.outil === 'colis-article' ? base + '.passu' : base, v };   // le libellé ; le chiffre dit « — » et la raison dessous
   if (r.outil === 'colis-article') return { cle: r.valeur === 0 ? base + '.aucun' : r.valeur === 1 ? base + '.un' : base + '.n', v: { ...v, n: r.valeur } };
   return { cle: base, v: { ...v, n: r.valeur } };
 }

@@ -39,6 +39,7 @@ import ecran_bilan_dimanche from './it/bilanDimanche.js';   // (15 déc.) « Bil
 import ecran_robot_favoris_15dec from './it/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
 import ecran_robot_journal from './it/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
 import ecran_automatismes_clairs from './it/automatismesClairs.js';   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
+import ecran_robot_ia from './it/robotIA.js';   // (22 déc., robot-ia) le robot, visage de l'IA
 import ecran_fete_vente from './it/feteVente.js';   // (21 déc., fête du robot)
 import ecran_sans_bordures from './it/sansBordures.js';   // (17 déc., sans-bordures-feuilles) le bloc des numéros périmés
 import ecran_une_verite from './it/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
@@ -3011,5 +3012,6 @@ export default {
   ...ecran_premiersPasSites,
   ...ecran_demos,
   ...ecran_fete_vente,
+  ...ecran_robot_ia,
   ...ecran_indicateur_extension,
 };
