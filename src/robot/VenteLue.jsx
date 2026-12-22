@@ -45,17 +45,19 @@ export default function VenteLue({ rangs }) {
     if (!l.length) return undefined;
     memo = { amorce: memo.amorce, vus: [...memo.vus, ...l.map((r) => r.cle)] };
     ecrire(memo);   // une fois par vente, même si l'écran se ferme pendant le moment
-    const h = document.querySelector('.vrm-main h1.n-v3-titre, .vrm-main h1.n-v3-titre-dessous, .vrm-main h1.n-grand-titre');
+    const h = [...document.querySelectorAll('.vrm-main h1.n-v3-titre, .vrm-main h1.n-v3-titre-dessous, .vrm-main h1.n-grand-titre, .vrm-main .vrm-screen-head .vrm-display')].find((x) => x.getClientRects().length);
     if (!h || !h.parentElement) return undefined;
     const place = document.createElement('span');
     place.className = 'vrm-vl-place';
     // La place libre entre le titre et les boutons de la barre : assez (≥ 190 px) ⇒ juste après « Ventes » ; sinon (téléphone)
     // la bulle se cale à DROITE de la ligne du titre, par-dessus ses boutons le temps du moment (un toucher la ferme) —
     // jamais sur une rangée de la liste. La place est posée dans la barre de titre entière (pas dans sa moitié gauche).
-    const barre = h.closest('header'); const droite = barre && barre.querySelector('.n-barre-droite');
+    const barre = h.closest('header, .vrm-tete-row'); const droite = barre && barre.querySelector('.n-barre-droite, .vrm-screen-actions');
     const parent = barre || h.parentElement;
     if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
-    const rp = parent.getBoundingClientRect(), rh = h.getBoundingClientRect();
+    const rp = parent.getBoundingClientRect();
+    // La boîte du TEXTE du titre (un titre en bloc prend toute la ligne) : la bulle se pose juste après le mot.
+    let rh = h.getBoundingClientRect(); try { const rg = document.createRange(); rg.selectNodeContents(h); const b = rg.getBoundingClientRect(); if (b.width) rh = b; } catch (_) {}
     const finLibre = droite && droite.getClientRects().length ? droite.getBoundingClientRect().left : rp.right;
     place.style.top = (rh.top - rp.top + rh.height / 2) + 'px';
     if (finLibre - rh.right - 28 >= 190) place.style.left = (rh.right - rp.left + 14) + 'px';

@@ -480,7 +480,10 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // (21 déc., niveau Revolut) LE menu « Filtres » de l'ordinateur (`filtresUnis`) : une section par filtre, rien d'autre de neuf.
   const unis = !!(filtresUnis && ordinateur);
   const avecStatut = statuts.length && menuStatut && !statutsPilules;
-  const nUnis = unis ? (avecStatut ? nStatuts : 0) + filtres.filter((f) => f.options[0] && f.valeur !== f.options[0].cle).length + (Number(filtresUnis.n) || 0) : 0;
+  // (21 déc., niveau Revolut — coordinateur) les statuts cochés PAR DÉFAUT ne comptent pas : « Filtres » sans nombre tant que rien
+  // n'a changé ; sinon, le nombre de statuts cochés (le choix du vendeur).
+  const statutsAuDefaut = avecStatut && statutsDefaut && statutsSel.size === statutsDefaut.length && statutsDefaut.every((k) => statutsSel.has(k));
+  const nUnis = unis ? (avecStatut && !statutsAuDefaut ? nStatuts : 0) + filtres.filter((f) => f.options[0] && f.valeur !== f.options[0].cle).length + (Number(filtresUnis.n) || 0) : 0;
   const corpsUnis = unis ? (
     <div className="n-tt-unis" data-tt-unis="">
       {avecStatut ? <section className="n-tt-unis-section" data-tt-unis-section="statut"><p className="n-tt-unis-titre">{tr('tableau.statut')}</p>{corpsStatut}</section> : null}
@@ -516,7 +519,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
           sélection garde ses boutons directs. */}
       {actions.length ? outil('action', A && !surCoches ? A.libelle : tr('tableau.choisirAction'), corpsActions, { actif: !!A && !surCoches, attrs: { 'data-tt-action-choisie': A && !surCoches ? A.cle : '' } }) : null}
       <div className="n-tt-recherche" data-tt-recherche="" ref={refChamp}>{recherche}</div>
-      {unis ? outil('filtres', nUnis ? tr('tableau.filtresN', { n: nUnis }) : tr('tableau.filtres'), corpsUnis, { icone: ic('filter', 16), actif: nUnis > 0, large: true, attrs: { 'data-tt-filtres-unis': String(nUnis), ...(filtresUnis.attrs || {}) } }) : null}
+      {unis ? outil('filtres', nUnis ? tr('tableau.filtresN', { n: nUnis }) : tr('tableau.filtres'), corpsUnis, { icone: ic('filter', 16), actif: nUnis > 0, large: true, attrs: { 'data-tt-filtres-unis': String(nUnis), 'data-tt-filtres-valeurs': filtres.map((f) => f.cle + ':' + f.valeur).join(','), ...(filtresUnis.attrs || {}) } }) : null}
       {!unis && statuts.length && menuStatut && !(ordinateur && statutsPilules) ? outil('statut', nStatuts ? tr('tableau.statutN', { n: nStatuts }) : tr('tableau.statut'), corpsStatut, { icone: ic('filter', 16), actif: nStatuts > 0 }) : null}
       {!unis && filtres.map((f) => outil('filtre:' + f.cle, libFiltre(f), corpsFiltre(f), { icone: (f.options.find((x) => x.cle === f.valeur) || {}).icone || null, actif: f.options[0] && f.valeur !== f.options[0].cle, attrs: { 'data-tt-filtre': f.cle, 'data-tt-filtre-valeur': f.valeur } }))}
       {menuTri && colsTri.length ? outil('tri', colTri ? tr('tableau.trierPar', { col: colTri.libelle }) : tr('tableau.trier'), corpsTri, { icone: ic('trier', 16), actif: !!colTri, attrs: { 'data-tt-trier-menu': colTri ? colTri.cle + ':' + tri.sens : '' } }) : null}
