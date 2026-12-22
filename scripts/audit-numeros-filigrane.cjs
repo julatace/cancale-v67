@@ -456,6 +456,45 @@ const r2 = (x) => Math.round(x * 100) / 100;
     const non = passage({ items: [annonceN(9201, '111', { t: MAINTENANT - 30 * 3600e3 })], fiches: lue.fiches, pool: lue.pool, marques: { 9201: 'k500600' }, suivis, reponses: { 9201: { choix: 'non', anciens: ['8201'], at: 'x' } } });
     dit(non.fiches[9201] && non.fiches[9201].numero === '281' && !non.propositions.some((x) => x.id === '9201'), 'B4b · SON « Non » ⇒ 281 gardé, la question ne revient pas', JSON.stringify(non.fiches[9201]));
   }
+  // (22 déc., reprise du chantier) B5 à B8 rétablis tels quels : ils avaient disparu de l'audit dans une découpe (les mutations
+  // « source » et « renfort » passaient alors inaperçues).
+  { // B5 · la marque d'aucun suivi : jamais un N° deviné.
+    const suivis = { 8301: suivi('214', 500700) }, fiches = { 8301: { numero: '214', auto: true, accountId: '111' } };
+    const r = passage({ items: [annonceN(9301)], fiches, pool, marques: { 9301: 'k999999' }, suivis });
+    dit(!(r.fiches[9301] && r.fiches[9301].numero === '214'), 'B5 · une marque qui n’est celle d’aucun suivi ne donne JAMAIS le N° d’un autre', JSON.stringify(r.fiches[9301]));
+  }
+  { // B6 · republiée UNE 2e FOIS à la main : la marque suit l'article (même identifiant), la nouvelle est reconnue.
+    const x = 600600;
+    const premiere = app(marquer(PHOTOS.gris[2], x));
+    const chezVinted = jpegRT(reduire(premiere, 800), 80);   // ce que l'app relit de l'annonce de départ pour préparer les photos
+    const suivis0 = { 8401: suivi('215', x, { nouvelId: '9401', par: 'marque' }) };
+    const reprise = RM.marqueDeLaSource ? RM.marqueDeLaSource({ codeSource: 'k' + x, suivis: suivis0, fiches: {}, ancienId: '9401' }) : null;
+    dit(reprise === x, 'B6 · l’annonce de départ porte déjà SA marque (k600600) ⇒ le même identifiant est repris pour la nouvelle préparation', String(reprise));
+    const neuf = K.nouvelId(new Set([x]));
+    const avecNeuf = lu(jpegRT(reduire(app(marquer(chezVinted, neuf)), 800), 75));
+    const avecReprise = lu(jpegRT(reduire(app(marquer(chezVinted, reprise || neuf)), 800), 75));
+    // Un identifiant NEUF par-dessus l'ancien pose deux marques : selon le tirage, « pas su » ou l'une des deux (mesuré : les deux
+    // arrivent) — jamais sûr. L'identifiant REPRIS, lui, se lit toujours.
+    dit((avecNeuf.etat !== 'lu' || avecNeuf.id === x || avecNeuf.id === neuf) && avecReprise.etat === 'lu' && avecReprise.id === x, 'B6 · l’identifiant REPRIS ⇒ lue (k600600) ; un identifiant NEUF par-dessus ⇒ deux marques, jamais un troisième', JSON.stringify({ neuf: [avecNeuf.etat, avecNeuf.id, neuf], reprise: [avecReprise.etat, avecReprise.id] }));
+    const suivis = { ...suivis0, 9401: suivi('215', x) };
+    const lM = RM.liensParMarque(suivis, { marques: { 9501: 'k' + x }, compteDe: () => '111', fiches: {} });
+    const r = passage({ items: [annonceN(9501)], fiches: { 8401: { numero: '215', auto: true, accountId: '111' }, 9401: { numero: '215', auto: true, accountId: '111', recreeDe: '8401' } }, pool, marques: { 9501: 'k' + x }, suivis });
+    const REPUB = lire('src/ecrans/Republier.jsx');
+    dit(/marqueDeLaSource\(\{ codeSource: eaMarques/.test(COMPTA) && /cloreSuiviPrecedent\(\{/.test(COMPTA) && /onMarquees=\{marqueesM\}/.test(COMPTA) && /onMarquees\(\)/.test(REPUB),
+      'B6 · l’écran « Republier à la main » reprend l’identifiant de la source, clôt le suivi d’avant et range la marque dès les photos vérifiées');
+    dit(lM['9401'] && lM['9401'].nouvelId === '9501' && r.fiches[9501] && r.fiches[9501].numero === '215', 'B6 · la 2e republication est reliée à SA source (9401 → 9501) et garde 215', JSON.stringify({ lM, f: r.fiches[9501] }));
+  }
+  { // B7 · un N° jamais redonné : la reprise ne prend jamais un N° déjà porté par une AUTRE annonce en ligne.
+    const suivis = { 8501: suivi('216', 700700) };
+    const r = passage({ items: [annonceN(9601), annonceN(9602)], fiches: { 8501: { numero: '216', auto: true, accountId: '111' }, 9602: { numero: '216', auto: false, manuelAt: '2026-12-01', accountId: '111' } }, pool, marques: { 9601: 'k700700' }, suivis });
+    dit(!(r.fiches[9601] && r.fiches[9601].numero === '216'), 'B7 · 216 déjà porté par une autre annonce en ligne ⇒ jamais donné une 2e fois', JSON.stringify(r.fiches[9601]));
+  }
+
+  { // B8 · deux suivis au MÊME identifiant de marque (jamais tiré deux fois, mais une copie de données peut le faire) : aucun des deux N°.
+    const suivis = { 8601: suivi('217', 900900), 8602: suivi('218', 900900) };
+    const r = passage({ items: [annonceN(9801)], fiches: { 8601: { numero: '217', auto: true }, 8602: { numero: '218', auto: true } }, pool, marques: { 9801: 'k900900' }, suivis });
+    const n = r.fiches[9801] && r.fiches[9801].numero;
+    dit(n !== '217' && n !== '218', 'B8 · un identifiant porté par DEUX suivis ⇒ ni l’un ni l’autre N° (jamais deviné)', JSON.stringify(r.fiches[9801])); }
   { // B9 · (22 déc., son cas réel) l'extension de ce navigateur NE SAIT PAS lire la marque d'une nouvelle annonce (5.720 < 5.735) :
     // « pas su » ≠ « lue sans marque » ⇒ la nouvelle d'un suivi ATTEND au-delà de 24 h (72 h au plus), jamais un N° neuf entre-temps.
     const h30 = new Date(MAINTENANT - 30 * 3600e3).toISOString();   // ses photos marquées AVANT la publication (sinon pas sa republication)
