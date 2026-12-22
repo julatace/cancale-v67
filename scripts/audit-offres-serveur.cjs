@@ -67,7 +67,7 @@ const MUTATIONS = [
     "  if (utilise === true) return repondre(", "  if (utilise === true && !deja) return repondre(",
     "    if (r.status === 409) return repondre(res, 409, { ok: false, raison: 'essai-utilise', message: 'Tu as déjà eu ton essai gratuit.' });\n    if (!r.ok) return", "    if (!r.ok && r.status !== 409) return"],
   ['abonnement fini gardé', 'api/_lib/plan-regle.js', "  if (STATUTS_VIVANTS.includes(String(statut || ''))) return", "  if (statut) return"],
-  ['offresAutoVinted fermé à l’Extension', 'api/_lib/plan-regle.js', "statistiques: tout, automatismes: true, offresAutoVinted: true,", "statistiques: tout, automatismes: true, offresAutoVinted: tout,"],
+  ['offresAutoVinted fermé à l’Extension', 'api/_lib/plan-regle.js', "statistiques: tout, automatismes: true, offresAutoVinted: true,", "statistiques: tout, automatismes: true, offresAutoVinted: plan !== PLAN_EXTENSION,"],
   ['Gratuit : 3 offres acceptées par jour', 'api/_lib/plan-offres.js', "republications: 5, favoris: 10, offresJour: 2,", "republications: 5, favoris: 10, offresJour: 3,"],
   ['Gratuit : favoris par semaine', 'api/_lib/plan-regle.js', "  favori: Object.freeze({ plafond: LG.favoris, periode: 'mois' }),", "  favori: Object.freeze({ plafond: LG.favoris, periode: 'semaine' }),"],
   ['Extension : comptes illimités', 'api/_lib/plan-offres.js', "extension: Object.freeze({ comptesVinted: 5,", "extension: Object.freeze({ comptesVinted: null,"],
@@ -78,7 +78,7 @@ const MUTATIONS = [
   ['Gratuit : acceptation sans quota', 'api/_lib/plan-regle.js', "if (CLE_ACCEPTE.test(k) || (!k && verifier === true)) return Object.freeze({ ok: true, quota: 'offre', raison: null });", "if (CLE_ACCEPTE.test(k) || (!k && verifier === true)) return Object.freeze({ ok: true, quota: null, raison: null });"],
   ['Gratuit : achats reliés encore sous quota', 'api/_lib/plan-regle.js', "const SORTE_QUOTA = Object.freeze({ republier: 'republication', favori: 'favori', offre: 'offre' });", "const SORTE_QUOTA = Object.freeze({ republier: 'republication', favori: 'favori', offre: 'offre', achat: 'favori' });"],
   ['app : Automatismes flouté', 'src/abonnement/offresApp.js', "export const ECRANS_AUTOMATISMES = Object.freeze(['automatisations']);", "export const ECRANS_AUTOMATISMES = Object.freeze([]);"],
-  ['app : Extension voit tout', 'src/abonnement/offresApp.js', "  if (plan === 'extension') return { actif: true, raison: 'extension' };", "  if (plan === 'extension') return { actif: false, raison: null };"],
+  ['app : 9,99 € ⇒ Ventes floutée', 'src/abonnement/offresApp.js', "  if (plan === 'extension' && !e.lectureSeule) return { actif: false, raison: null };", "  if (plan === 'extension' && !e.lectureSeule) return { actif: tab !== 'automatisations', raison: 'extension' };"],
   ['app : Gratuit voit tout', 'src/abonnement/offresApp.js', "  if (e.lectureSeule || plan === 'gratuit') return", "  if (e.lectureSeule && plan !== 'gratuit') return"],
   ['app : un écran de données sans aperçu', 'src/abonnement/offresApp.js', "export const ECRANS_SANS_DONNEES = Object.freeze(['settings',", "export const ECRANS_SANS_DONNEES = Object.freeze(['journee', 'annonces', 'settings',"],
   ['ligne sans date nette (règle de la coupure)', 'api/_lib/plan-regle.js', '  if (!Number.isFinite(t) || t <= 0) return true;', '  if (!Number.isFinite(t) || t <= 0) return false;'],
@@ -511,13 +511,15 @@ const req = ({ mode, jwt, corps }) => {
     //    une ZONE nette (`zoneNette`), jamais un onglet déplacé (colis, cat_bord, retraits ne sont jamais montés).
     // (22 déc., Julien : « à 10 € tu vois tes ventes mais t'as pas la somme, tu vois tes annonces ») Ventes et Annonces NETTES ;
     //    Achats en aperçu avec sa zone « À retirer » nette ; Aujourd'hui, compta, stats, messages, stock floutés.
-    const NETS_10 = ['ventes', 'annonces'], ZONES = ['achats'], FLOUS_EXT = DONNEES.filter((t) => !ZONES.includes(t) && !NETS_10.includes(t) && t !== 'colis');
-    dit(FLOUS_EXT.every((t) => ap(ext, t).actif && ap(ext, t).raison === 'extension' && !ap(ext, t).zoneNette) && ZONES.every((t) => ap(ext, t).actif && ap(ext, t).raison === 'extension' && typeof ap(ext, t).zoneNette === 'string' && ap(ext, t).zoneNette.length > 0) && NETS_10.every((t) => !ap(ext, t).actif) && NETS_10.every((t) => ap(gratuit, t).actif) && SANS.every((t) => !ap(ext, t).actif),
-      '10 € : Ventes et Annonces nettes (floutées au Gratuit), Achats avec sa zone colis nette ; compta et le reste en aperçu avec SA carte', JSON.stringify(DONNEES.map((t) => [t, ap(ext, t).actif, !!ap(ext, t).zoneNette])));
-    dit(ZONES.every((t) => !ap(gratuit, t).zoneNette && !ap({ ...ext, plan: 'gratuit' }, t).zoneNette), 'Gratuit : aucune zone nette (les colis sont de l’Extension)');
-    dit(FLOUS_EXT.every((t) => ap({ ...ext, acces: false }, t).raison === 'extension') && !!ap({ ...ext, acces: false }, 'achats').zoneNette, 'Extension, la base dit « pas d’accès VRM » : toujours SA carte, ses colis nets');
-    dit(!ap(gratuit, 'automatisations').actif && !ap(ext, 'automatisations').actif && !ap({ ...ext, acces: false }, 'automatisations').actif,
-      '(21 déc.) l’écran Automatismes reste NET au Gratuit et à l’Extension (modifiable, réglages par le serveur)');
+    // (22 déc. soir, grille du 22 déc.) 9,99 € = tout VRM sans IA : AUCUN écran en aperçu, aucune carte d'offre ; la base dit
+    //    « pas d'accès » (068 pas appliquée) ⇒ la règle du 8 nov. (lecture seule), jamais SA carte « Dans l'offre Tout VRM ».
+    const ZONES = ['achats'];
+    dit(DONNEES.every((t) => !ap(ext, t).actif) && SANS.every((t) => !ap(ext, t).actif) && ['ventes', 'annonces'].every((t) => ap(gratuit, t).actif),
+      '9,99 € : TOUS les écrans nets (Aujourd’hui, Ventes, Achats, Argent, Annonces, Stock…), floutés au Gratuit', JSON.stringify(DONNEES.filter((t) => ap(ext, t).actif)));
+    dit(ZONES.every((t) => !ap(gratuit, t).zoneNette), 'Gratuit : aucune zone nette');
+    dit(DONNEES.every((t) => ap({ ...ext, acces: false }, t).raison !== 'extension'), '9,99 €, la base dit « pas d’accès VRM » : jamais la carte « Dans l’offre Tout VRM »');
+    dit(!ap(gratuit, 'automatisations').actif && !ap(ext, 'automatisations').actif,
+      '(21 déc.) l’écran Automatismes reste NET au Gratuit et à 9,99 €');
     dit(['journee', 'ventes', 'compta', 'stats', 'annonces'].every((t) => !ap(toutes, t).actif && !ap(proprio, t).actif), 'Toutes les plateformes et le propriétaire : aucun aperçu');
     dit(!ap(null, 'compta').actif && !ap(undefined, 'compta').actif && !ap({ autre: 1 }, 'compta').actif, '« pas su » (réponse absente ou illisible) : aucun aperçu de plus');
     dit(ap({ ...gratuit, finAncien: '2026-12-01T00:00:00.000Z' }, 'ventes').raison === 'ancien', 'ancien abonné : raison « ancien » (le « Pourquoi ? » s’affiche)');

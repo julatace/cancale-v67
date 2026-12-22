@@ -51,11 +51,10 @@ const MUTATIONS = [
   ['Gratuit : baisse par règle permise', 'api/_lib/plan-regle.js', "const SORTE_QUOTA = Object.freeze({ republier: 'republication', favori: 'favori', offre: 'offre' });", "const SORTE_QUOTA = Object.freeze({ republier: 'republication', favori: 'favori', offre: 'offre', baisse_prix: 'republication' });"],
   ['Gratuit : republications sans quota', 'api/_lib/plan-regle.js', "    return q ? Object.freeze({ ok: true, quota: q, raison: null }) : Object.freeze({ ok: false, quota: null, raison: 'plan' });", "    return q ? Object.freeze({ ok: true, quota: null, raison: null }) : Object.freeze({ ok: false, quota: null, raison: 'plan' });"],
   ['serveur : plan lu de la demande', 'api/_lib/offres-serveur.js', '  const sorte = String((corps && corps.sorte) || \'\');', "  if (corps && corps.plan === 'pro') return repondre(res, 200, { ok: true, plan: 'pro' });\n  const sorte = String((corps && corps.sorte) || '');"],
+  ['9,99 € ⇒ Ventes floutée', 'src/abonnement/offresApp.js', "  if (plan === 'extension' && !e.lectureSeule) return { actif: false, raison: null };", "  if (plan === 'extension' && !e.lectureSeule) return { actif: true, raison: 'extension' };"],
   ['app : Gratuit voit tout', 'src/abonnement/offresApp.js', "  if (e.lectureSeule || plan === 'gratuit') return", "  if (e.lectureSeule && plan !== 'gratuit') return"],
   ['app : Automatismes floutés au Gratuit', 'src/abonnement/offresApp.js', "export const ECRANS_AUTOMATISMES = Object.freeze(['automatisations']);", "export const ECRANS_AUTOMATISMES = Object.freeze([]);"],
   // (22 déc., D1–D4 corrigés sur claude/offres-finales-21dec) Le 5ᵉ élément `true` : la mutation se juge GRILLE=1 (les écarts bloquent).
-  ['D1 : la zone colis de Ventes retirée (Extension)', 'src/abonnement/offresApp.js', "  if (plan === 'extension' && ZONES_EXTENSION[String(tab || '')]) return", "  if (false && ZONES_EXTENSION[String(tab || '')]) return", true],
-  ['D1 : un onglet déplacé renommé dans la règle', 'src/abonnement/offresApp.js', "export const ECRANS_EXTENSION = Object.freeze(['vintedaccounts']);", "export const ECRANS_EXTENSION = Object.freeze(['vintedaccounts', 'cat_bord']);"],
   ['D2 : le bordereau hors des lignes de geste', 'api/_lib/lignes-geste.js', "  { nom: 'bordereau', re: new RegExp(`^harvest_${UID}_label_(?:${UID}|latest)$`) },", '', true],
   ['D3 : une vérification prend une place', 'api/_lib/offres-serveur.js', '    const dc = verifier ? decisionPlaceLue(', '    const dc = false ? decisionPlaceLue(', true],
   ['D4 : le bordereau soumis aux places', 'api/_lib/offres-serveur.js', "plateformeDe(site) === 'vinted' && sorte !== 'bordereau') {", "plateformeDe(site) === 'vinted') {", true],
@@ -202,7 +201,7 @@ const UNE_PF = { ...VINTED_SEUL, lbcBord: 'ok' };
 // Le plan que l'app doit recevoir, et les gestes attendus, par situation (invariants : vrais au 20 ET au 21 déc.).
 const ATTENDU = {
   gratuit: { plan: 'gratuit', gestes: GRATUIT_ATT },
-  extension: { plan: 'extension', gestes: VINTED_SEUL },
+  extension: { plan: 'extension', gestes: UNE_PF },   // (22 déc. soir) 9,99 € = 19,99 € sans IA
   // (22 déc., grille 10 / 20 / 25 €) 20 € = UNE plateforme (Vinted sans choix posé), tout VRM ; 25 € = toutes.
   pro: { plan: 'pro', gestes: UNE_PF },
   essai: { plan: 'pro', gestes: UNE_PF },
@@ -293,7 +292,7 @@ const categorie = (r) => (r.code === 200 && r.corps.ok === true ? (r.corps.quota
         const r = await appel('abonnement', s.jwt, null, 'GET');
         const a = ATTENDU[cle], c = r.corps || {};
         const finOk = a.finAncien ? typeof c.finAncien === 'string' && Date.parse(c.finAncien) < MAINT : !c.finAncien;
-        const droitsOk = a.plan === 'gratuit' || a.plan === 'extension' ? c.droits && c.droits.compta === false && c.droits.export === false : c.droits && c.droits.compta === true;
+        const droitsOk = a.plan === 'gratuit' ? c.droits && c.droits.compta === false && c.droits.export === false : c.droits && c.droits.compta === true;
         const quotasOk = a.plan === 'gratuit' ? c.quotas && c.quotas.republication && c.quotas.republication.utilise === 0 : c.quotas == null;
         dit(r.code === 200 && c.plan === a.plan && finOk && droitsOk && quotasOk, `${s.nom} : plan « ${a.plan} », ${a.plan === 'gratuit' || a.plan === 'extension' ? 'ni compta ni export' : 'compta et export'}${a.finAncien ? ', ses données d’avant la fin restent nettes (finAncien)' : ''}${a.plan === 'gratuit' ? ', compteurs à 0' : ''}`,
           JSON.stringify({ code: r.code, plan: c.plan, droits: c.droits && { app: c.droits.app, compta: c.droits.compta }, finAncien: c.finAncien, quotas: c.quotas && Object.keys(c.quotas) }));
@@ -487,13 +486,9 @@ async function partieRendu() {
           const v = await lire(pg, 'ventes');
           await pg.screenshot({ path: path.join(SHOTS, `ventes-${nom}-${largeur}.png`) }).catch(() => {});
           const sansErreur = erreurs.length === 0 && !v.porte && v.ecran;
-          if (nom === 'pro' || nom === 'essai' || nom === 'illimite') dit(sansErreur && !v.apercu && !v.carte, `${nom} : Ventes nettes, aucune carte d’offre`, JSON.stringify({ v, erreurs: erreurs.slice(0, 2) }));
+          // (22 déc. soir, grille du 22 déc.) 9,99 € = tout VRM sans IA : Ventes nette comme à 19,99 €, aucune carte d'offre.
+          if (nom === 'pro' || nom === 'essai' || nom === 'illimite' || nom === 'extension') dit(sansErreur && !v.apercu && !v.carte, `${nom} : Ventes nettes, aucune carte d’offre`, JSON.stringify({ v, erreurs: erreurs.slice(0, 2) }));
           if (nom === 'gratuit' || nom === 'resilie') dit(sansErreur && v.apercu && v.floutes > 0 && v.carte.length > 0 && ecritures.length === 0, `${nom} : Ventes en aperçu (extrait net, reste flouté), une carte d’offre, aucune écriture`, JSON.stringify({ v, ecritures: ecritures.slice(0, 2), erreurs: erreurs.slice(0, 2) }));
-          if (nom === 'extension') {
-            dit(sansErreur, 'extension : Ventes s’ouvre (ni porte, ni erreur)', JSON.stringify({ v, erreurs: erreurs.slice(0, 2) }));
-            // (22 déc., D1) Ventes reste en aperçu, mais SA zone colis (À envoyer, bordereaux) est NETTE et touchable, la carte compacte.
-            grille(!v.apercu || (v.zone > 0 && v.zoneFloute === 0 && v.imprimerNet === v.imprimer && v.floutes > 0 && v.compact), 'extension : Ventes (À envoyer, Imprimer) NETTES — « dans VRM, tes colis et tes bordereaux »', JSON.stringify(v));
-          }
           await ctx.close();
         });
       }

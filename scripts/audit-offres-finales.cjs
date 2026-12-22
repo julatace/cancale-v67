@@ -51,7 +51,8 @@ const MUTATIONS = [
   ['essai sur l’Extension aussi', 'api/_lib/plan-regle.js', 'export const PLANS_ESSAI = Object.freeze([PLAN_PRO]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO]);'],
   ['CGV à 15 €', 'public/legal/cgv.html', '10,00 €', '15,00 €'],
   // (21 déc. soir) numéros VRM, écrans de l'Extension, tableau, essai dit une fois
-  ['Extension : numéros VRM compris', 'api/_lib/plan-offres.js', "app: 'essentiel', numerosVrm: false,", "app: 'essentiel', numerosVrm: true,"],
+  ['9,99 € : numéros VRM retirés', 'api/_lib/plan-offres.js', "crm: false, app: 'complete', numerosVrm: true,", "crm: false, app: 'complete', numerosVrm: false,"],
+  ['9,99 € : Ventes floutée', 'src/abonnement/offresApp.js', "  if (plan === 'extension' && !e.lectureSeule) return { actif: false, raison: null };", "  if (plan === 'extension' && !e.lectureSeule) return { actif: tab !== 'annonces', raison: 'extension' };"],
   ['tampon : N° VRM pour tous', 'src/abonnement/numerosOffre.js', "  if (numerosVrmPermis(plan)) return { numero: n, sansNumVrm: false };", "  return { numero: n, sansNumVrm: false };"],
   ['attribution des N° sans garde de l’offre', 'src/App.jsx', "  if (!attributionPermise((reglePlanCourante() || {}).plan, { moi: numeroEcritActif() })) return false;", ''],
   ['impression : N° VRM toujours tamponné', 'src/ecrans/Impression.js', '  const numero = nt.numero;', '  const numero = numeroVrm;'],
@@ -60,8 +61,6 @@ const MUTATIONS = [
   ['vérifier prend une place', 'api/_lib/offres-serveur.js', '    const dc = verifier ? decisionPlaceLue(', '    const dc = false ? decisionPlaceLue('],
   ['bordereau soumis aux places', 'api/_lib/offres-serveur.js', "plateformeDe(site) === 'vinted' && sorte !== 'bordereau') {", "plateformeDe(site) === 'vinted') {"],
   ['Extension : Ventes nettes', 'src/abonnement/offresApp.js', "export const ECRANS_EXTENSION = Object.freeze(['vintedaccounts']);", "export const ECRANS_EXTENSION = Object.freeze(['vintedaccounts', 'ventes']);"],
-  ['Extension : zone colis de Ventes perdue', 'src/abonnement/offresApp.js', "  ventes: '[data-colis-hote=\"ventes\"]:not([data-vv-toutes])',", ''],
-  ['Extension : la liste « Toutes » des ventes nette', 'src/abonnement/offresApp.js', "  ventes: '[data-colis-hote=\"ventes\"]:not([data-vv-toutes])',", "  ventes: '[data-colis-hote=\"ventes\"]',"],
   ['app : zones de l’Extension jamais gardées', 'src/App.jsx', "      if (zoneNette) racine.querySelectorAll(zoneNette).forEach(", "      if (false) racine.querySelectorAll(zoneNette).forEach("],
   ['tarifs : plus de ligne « offres acceptées »', 'src/tarifs/Tarifs.jsx', "    ['offres', ...OFFRES_VENDUES.map(", "    ['offresX', ...OFFRES_VENDUES.map("],
   ['tarifs : l’essai redit dans le haut', 'src/tarifs/Tarifs.jsx', '          <p className="vt-surtitre">', '          <p data-offre-essai="">{phraseEssaiPrix(tr, prix)}</p><p className="vt-surtitre">'],
@@ -133,8 +132,8 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   dit(L.gratuit.kops === false && L.extension.kops === false && L.pro.kops === true && L.gratuit.crm === false && L.extension.crm === false && L.pro.crm === true,
     'S6 Kops et CRM : Tout VRM seul', JSON.stringify(['gratuit', 'extension', 'pro'].map((p) => [L[p].kops, L[p].crm])));
   const dr = (p) => (R.droitsDuPlan ? R.droitsDuPlan(p) : {});
-  dit(dr('gratuit').app === 'apercu' && dr('extension').app === 'essentiel' && dr('extension').compta === false && dr('extension').crm === false && dr('extension').kops === false && dr('pro').app === 'complete' && dr('pro').kops === true,
-    'S7 droits : Gratuit aperçu ; Extension une petite partie de VRM, sans compta, CRM ni Kops ; Tout VRM tout');
+  dit(dr('gratuit').app === 'apercu' && dr('extension').app === 'complete' && dr('extension').compta === true && dr('extension').ia === false && dr('extension').crm === false && dr('extension').kops === false && dr('pro').app === 'complete' && dr('pro').kops === true,
+    'S7 droits (22 déc. soir) : Gratuit aperçu ; 9,99 € tout VRM sans IA, ni CRM ni Kops ; Tout VRM tout');
   dit(JSON.stringify(R.PLANS_PAYANTS) === JSON.stringify(['extension', 'pro', 'illimite']) && JSON.stringify(R.PLANS_ESSAI) === JSON.stringify(['extension', 'pro', 'illimite']),
     'S8 (22 déc., 17 h 53) trois offres se paient (10, 20, 25 €) ; l’essai de 3 jours sur chacune', `${JSON.stringify(R.PLANS_PAYANTS)} · ${JSON.stringify(R.PLANS_ESSAI)}`);
   const g = (p, s) => (R.decisionGeste ? R.decisionGeste(R.regleVentes({ plan: p }), 'vinted', s, { verifier: true }) : {});
@@ -284,19 +283,20 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   dit(/id:\s*'offres-finales'/.test(nv), 'E5 « Quoi de neuf » dit les trois offres');
 
   // ── N : (21 déc. soir) numéros VRM, écrans de l'Extension, tableau des tarifs ──
-  dit(L.gratuit.numerosVrm === false && L.extension.numerosVrm === false && L.pro.numerosVrm === true && L.extension.achatsRelies === false && L.pro.achatsRelies === true && L.gratuit.offresJour === 2,
-    'N1 numéros VRM et achats reliés : Tout VRM seul ; Gratuit : 2 offres acceptées par jour', JSON.stringify(['gratuit', 'extension', 'pro'].map((p) => [L[p].numerosVrm, L[p].achatsRelies, L[p].offresJour])));
-  dit(dr('extension').numerosVrm === false && dr('pro').numerosVrm === true && dr('extension').achatsRelies === false, 'N2 droitsDuPlan rend numerosVrm et achatsRelies');
+  dit(L.gratuit.numerosVrm === false && L.extension.numerosVrm === true && L.pro.numerosVrm === true && L.extension.achatsRelies === true && L.pro.achatsRelies === true && L.gratuit.offresJour === 2,
+    'N1 numéros VRM et achats reliés dès 9,99 € ; Gratuit : 2 offres acceptées par jour', JSON.stringify(['gratuit', 'extension', 'pro'].map((p) => [L[p].numerosVrm, L[p].achatsRelies, L[p].offresJour])));
+  dit(dr('extension').numerosVrm === true && dr('pro').numerosVrm === true && dr('extension').achatsRelies === true && dr('gratuit').numerosVrm === false, 'N2 droitsDuPlan rend numerosVrm et achatsRelies');
   let NO = {};
   try { NO = await imp('src/abonnement/numerosOffre.js'); } catch (e) { dit(false, 'N3 src/abonnement/numerosOffre.js se charge', e.message); }
   if (NO.numeroDuTampon) {
     const t = NO.numeroDuTampon;
-    const a = t({ plan: 'pro', numero: '124' }), b = t({ plan: 'extension', numero: '124' }), c = t({ plan: 'extension', numero: '124', numeroEcrit: '57' }),
-      d = t({ plan: 'extension', numero: '124', moi: true }), e = t({ plan: null, numero: '124' });
-    dit(a.numero === '124' && !a.sansNumVrm && b.numero === '' && b.sansNumVrm && c.numero === '57' && d.numero === '124' && e.numero === '124',
-      'N3 tampon : Tout VRM ⇒ N° de VRM ; Extension ⇒ SON numéro écrit (ou « je numérote moi-même »), sinon rien (le titre) ; pas su ⇒ comme avant', JSON.stringify([a, b, c, d, e]));
-    dit(NO.attributionPermise('extension') === false && NO.attributionPermise('extension', { moi: true }) === true && NO.attributionPermise('pro') === true && NO.attributionPermise(null) === true,
-      'N3 VRM ne donne aucun N° tout seul hors Tout VRM (sauf « je numérote moi-même »)');
+    // (22 déc. soir) 9,99 € = tout VRM sans IA : les N° de VRM dès 9,99 € ; le Gratuit reste sans N° (son numéro écrit, sinon rien).
+    const a = t({ plan: 'pro', numero: '124' }), b = t({ plan: 'gratuit', numero: '124' }), c = t({ plan: 'gratuit', numero: '124', numeroEcrit: '57' }),
+      d = t({ plan: 'gratuit', numero: '124', moi: true }), e = t({ plan: null, numero: '124' }), x = t({ plan: 'extension', numero: '124' });
+    dit(a.numero === '124' && !a.sansNumVrm && x.numero === '124' && !x.sansNumVrm && b.numero === '' && b.sansNumVrm && c.numero === '57' && d.numero === '124' && e.numero === '124',
+      'N3 tampon : 9,99 € et plus ⇒ N° de VRM ; Gratuit ⇒ SON numéro écrit (ou « je numérote moi-même »), sinon rien ; pas su ⇒ comme avant', JSON.stringify([a, x, b, c, d, e]));
+    dit(NO.attributionPermise('extension') === true && NO.attributionPermise('gratuit') === false && NO.attributionPermise('gratuit', { moi: true }) === true && NO.attributionPermise('pro') === true && NO.attributionPermise(null) === true,
+      'N3 VRM donne les N° dès 9,99 € ; jamais tout seul au Gratuit (sauf « je numérote moi-même »)');
   }
   const app = sansCommentaires(lire('src/App.jsx'));
   const iNP = app.indexOf('const numerotationPermise = () => {');
@@ -314,10 +314,10 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   // (22 déc., Julien : « à 10 € tu vois tes ventes mais t'as pas la somme, tu vois tes annonces ») Ventes et Annonces NETTES ;
   //    Achats garde sa zone « À retirer » nette ; Argent, Aujourd'hui, Stock floutés.
   const za = typeof OA.apercuDeLEcran === 'function' ? OA.apercuDeLEcran({ ok: true, obligatoire: true, plan: 'extension', statut: 'active', acces: false, lecture: true, lectureSeule: true }, 'achats') : {};
-  dit(!['colis', 'cat_bord', 'cat_expedition', 'retraits', 'achats', 'compta', 'dashboard', 'journee', 'stock'].some((t) => EE.includes(t)) && ['ventes', 'annonces'].every((t) => EE.includes(t))
-    && /data-av3-liste="retirer"/.test(ZE.achats || '') && /data-achats-section-retirer/.test(ZE.achats || '')
-    && zv.actif === false && za.actif === true && za.zoneNette === ZE.achats,
-    'N5 10 € : Ventes et Annonces nettes ; colis à retirer (codes) nets dans Achats ; Argent, Aujourd’hui, Stock floutés', JSON.stringify({ EE, ZE, zv }));
+  // (22 déc. soir) 9,99 € = tout VRM sans IA : abonnement vivant ⇒ aucun écran en aperçu (Ventes, Achats, Argent, Aujourd'hui, Stock).
+  const viv = (t) => (typeof OA.apercuDeLEcran === 'function' ? OA.apercuDeLEcran({ ok: true, obligatoire: true, plan: 'extension', statut: 'active', acces: true, lecture: true }, t) : { actif: true });
+  dit(['ventes', 'annonces', 'achats', 'compta', 'journee', 'stock'].every((t) => viv(t).actif === false) && zv.actif !== undefined && za.actif !== undefined,
+    'N5 9,99 € : Ventes, Annonces, Achats, Argent, Aujourd’hui, Stock nets', JSON.stringify({ EE, ZE, zv }));
   const appZ = lire('src/App.jsx');
   dit(/if \(zoneNette\) racine\.querySelectorAll\(zoneNette\)\.forEach\(\(z\) => \{ if \(!z\.hasAttribute\('data-apercu-garde'\)\) z\.setAttribute\('data-apercu-garde', 'zone'\)/.test(appZ), 'N5b l’aperçu garde la zone colis de l’Extension (nette et touchable)');
   const tf = sansCommentaires(lire('src/tarifs/Tarifs.jsx'));
@@ -365,8 +365,8 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   try { FO = await imp('src/abonnement/filigraneOffre.js'); } catch (e) { dit(false, 'F1 filigraneOffre se charge', e.message); }
   if (FO.filigraneDansOffre) {
     const f = FO.filigraneDansOffre;
-    dit(f(null).ok === false && f({ ok: true, plan: 'extension', obligatoire: true }).raison === 'offre' && f({ ok: true, plan: 'gratuit', obligatoire: true }).ok === false && f({ ok: true, plan: 'pro' }).ok === true && f({ ok: true, plan: null, obligatoire: false }).ok === true && f({ ok: true, plan: null, obligatoire: true }).raison === 'pas-su',
-      'F1 filigraneDansOffre : Tout VRM oui ; Gratuit, Extension non ; offre pas lue ⇒ non (dit) ; pas encore exigée ⇒ oui');
+    dit(f(null).ok === false && f({ ok: true, plan: 'extension', obligatoire: true }).ok === true && f({ ok: true, plan: 'gratuit', obligatoire: true }).ok === false && f({ ok: true, plan: 'pro' }).ok === true && f({ ok: true, plan: null, obligatoire: false }).ok === true && f({ ok: true, plan: null, obligatoire: true }).raison === 'pas-su',
+      'F1 filigraneDansOffre : 9,99 € et plus oui ; Gratuit non ; offre pas lue ⇒ non (dit) ; pas encore exigée ⇒ oui');
   }
   const ou = (f, re) => re.test(sansCommentaires(lire(f)));
   dit(ou('src/enAttente/photos.js', /filigranePermis\(\)/) && ou('src/studioMarque.js', /filigranePermis\(\)/) && ou('src/sortieMarquee.js', /filigranePermis\(\)/) && ou('src/enAttente/EnAttente.jsx', /filigranePermis\(\)/) && ou('src/atelier/Atelier.jsx', /filigranePermis\(\)/)

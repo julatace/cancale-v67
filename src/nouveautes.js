@@ -42,7 +42,7 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (22 déc., grille) Julien : 10 € une plateforme sans IA, 20 € une plateforme avec tout VRM, 25 € Vinted et eBay.
-  { id: 'offres-10-20-25', date: '2026-12-22', titre: 'Nouvelles offres : 9,99, 19,99 ou 24,99 €', phrase: 'Essai de 3 jours sur chacune, −30 % aux 20 premiers.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offre="illimite"]' },
+  { id: 'offres-10-20-25', date: '2026-12-22', titre: 'Nouvelles offres : 9,99, 19,99 ou 24,99 €', phrase: 'À 9,99 €, tout VRM sans IA. Essai de 3 jours.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offre="illimite"]' },
   // (21 déc., publier-refonte) Julien : « créer une publication c'est de la merde », « pas guidé », « pas les catégories comme sur
   // Vinted », « pas fait par l'IA ». Publier en 4 étapes, la vraie catégorie Vinted, chaque site suivi en direct jusqu'à « en ligne » relue.
   // (21 déc., publier-serie) Julien, après la vidéo d'Optisell : « je vais pouvoir faire ça sur VRM ». Beaucoup de photos, un article

@@ -60,7 +60,10 @@ export const LIMITES_OFFRES = Object.freeze({
   gratuit: Object.freeze({ comptesVinted: 1, republications: 5, favoris: 10, offresJour: 2, kops: false, crm: false, app: 'apercu', numerosVrm: false, achatsRelies: false, filigrane: false, plateformes: 'vinted', ia: false }),
   // (22 déc., grille) 10 € et 20 € : UNE plateforme choisie (`plateformes: 'une'`, Vinted ou eBay, rangée par le serveur) ;
   // 25 € (`illimite`) : toutes. 20 € = tout VRM sur sa plateforme (Kops, CRM, N° VRM, achats reliés, filigrane, IA).
-  extension: Object.freeze({ comptesVinted: 5, republications: null, favoris: null, offresJour: null, kops: false, crm: false, app: 'essentiel', numerosVrm: false, achatsRelies: false, filigrane: false, plateformes: 'une', ia: false }),
+  // (22 déc. soir, Julien par le coordinateur) 9,99 € = une plateforme au choix, TOUT VRM en illimité SANS IA (Ventes, Annonces,
+  // Achats, Argent, compta, N° VRM, achats reliés, filigrane, offres, favoris, republication) ; CRM et Kops restent à 19,99 €
+  // (« 20 € … plus le CRM ») ; l'IA à 19,99 et 24,99.
+  extension: Object.freeze({ comptesVinted: 5, republications: null, favoris: null, offresJour: null, kops: false, crm: false, app: 'complete', numerosVrm: true, achatsRelies: true, filigrane: true, plateformes: 'une', ia: false }),
   pro: Object.freeze({ comptesVinted: null, republications: null, favoris: null, offresJour: null, kops: true, crm: true, app: 'complete', numerosVrm: true, achatsRelies: true, filigrane: true, plateformes: 'une', ia: true }),
   illimite: Object.freeze({ comptesVinted: null, republications: null, favoris: null, offresJour: null, kops: true, crm: true, app: 'complete', numerosVrm: true, achatsRelies: true, filigrane: true, plateformes: 'toutes', ia: true }),
 });
@@ -69,7 +72,7 @@ export const LIMITES_OFFRES = Object.freeze({
 // L'id `pro` reste celui de la base (colonne `abonnements.plan`, migration 028) : seul le nom affiché change.
 export const OFFRES = Object.freeze({
   gratuit: Object.freeze({ nom: 'Gratuit', phrase: '1 compte Vinted, 5 republications et 10 messages aux favoris par mois. Tes annonces actuelles, lues quand tu ouvres VRM.' }),
-  extension: Object.freeze({ nom: 'Une plateforme, l’essentiel', phrase: 'Une plateforme au choix (Vinted ou eBay), jusqu’à 5 comptes, sans limite : republications, offres aux favoris, bordereaux. Sans IA.' }),
+  extension: Object.freeze({ nom: 'Une plateforme, l’essentiel', phrase: 'Une plateforme au choix (Vinted ou eBay), jusqu’à 5 comptes : tout VRM sans limite (ventes, compta, numéros VRM, achats reliés, republications, favoris), sans IA, sans CRM ni Kops.' }),
   solo: Object.freeze({ nom: 'Une plateforme', phrase: 'Une plateforme au choix, tous tes comptes : tout VRM, sans limite, compta comprise.' }),
   pro: Object.freeze({ nom: 'Tout VRM, une plateforme', phrase: 'Une plateforme au choix (Vinted ou eBay) : tout VRM, comptes illimités, IA, compta, achats reliés, CRM et Kops.' }),
   illimite: Object.freeze({ nom: 'Tout VRM, toutes les plateformes', phrase: 'Vinted et eBay ensemble (puis Leboncoin et Vestiaire) : tout VRM, IA comprise, comptes illimités.' }),

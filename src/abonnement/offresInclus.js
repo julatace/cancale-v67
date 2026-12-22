@@ -27,7 +27,7 @@ export function inclusDe(plan) {
     ['offres.inclus.extensionTout', {}],
     ['offres.inclus.comptesJusqua', { n: L.comptesVinted }],
     ['offres.inclus.unePlateforme', {}],
-    ['offres.inclus.essentiel', {}],
+    ['offres.inclus.essentiel', {}],   // (22 déc. soir) « Tout VRM : ventes, compta, N° VRM »
     ['offres.inclus.sansIa', {}],
     ['offres.inclus.sansCrmKops', {}],
   ];

@@ -71,7 +71,7 @@ export default {
   "vitrine.parMois": "/mois",
   "vitrine.parAn": "/an",
   "vitrine.gratuit.ligne": "Extension limitée, VRM en aperçu",
-  "vitrine.extension.ligne": "Une plateforme, l’essentiel · sans IA",
+  "vitrine.extension.ligne": "Une plateforme, tout VRM · sans IA",
   "vitrine.solo.ligne": "Tout VRM, compta comprise",
   "vitrine.pro.ligne": "Une plateforme, tout VRM · IA comprise",
   "vitrine.lancement": "−10 % à vie · plus que {n} places",

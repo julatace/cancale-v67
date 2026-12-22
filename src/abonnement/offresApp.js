@@ -24,7 +24,8 @@ import { etatAbonnement, abonnementPublie } from './etatAbonnement.js';
 // les premiers pas, le parrainage, l'extension et ses connexions, le pilotage à distance.
 export const ECRANS_SANS_DONNEES = Object.freeze(['settings', 'menu', 'premierspas', 'parrainage', 'extension', 'connexions', 'adistance']);
 // Les offres qui n'ont pas VRM (l'extension seule) : la même règle d'écran.
-export const PLANS_APERCU = Object.freeze(['gratuit', 'extension']);
+// (22 déc. soir) 9,99 € = tout VRM sans IA : l'Extension n'est PLUS en aperçu (la base l'ouvre, 068 ; ses écritures sont directes).
+export const PLANS_APERCU = Object.freeze(['gratuit']);
 // (21 déc., Julien) L'écran Automatismes reste NET et MODIFIABLE au Gratuit et à l'Extension : ses réglages partent par le
 // serveur (route `automatismes`, src/abonnement/automatismesServeur.js).
 export const ECRANS_AUTOMATISMES = Object.freeze(['automatisations']);
@@ -61,10 +62,10 @@ export function apercuDeLEcran(x, tab) {
   if (e.etat === 'proprietaire') return { actif: false, raison: null };
   const plan = x && typeof x === 'object' ? x.plan : null;
   if (PLANS_APERCU.includes(plan) && (ECRANS_SANS_DONNEES.includes(String(tab || '')) || ECRANS_AUTOMATISMES.includes(String(tab || '')))) return { actif: false, raison: null };
-  // L'offre Extension (abonnement vivant) : ses écrans essentiels nets ; ailleurs sa carte à elle, jamais « ton abonnement a pris fin ».
-  if (plan === 'extension' && ECRANS_EXTENSION.includes(String(tab || ''))) return { actif: false, raison: null };
-  if (plan === 'extension' && ZONES_EXTENSION[String(tab || '')]) return { actif: true, raison: 'extension', zoneNette: ZONES_EXTENSION[String(tab || '')] };
-  if (plan === 'extension') return { actif: true, raison: 'extension' };
+  // (22 déc. soir, grille du 22 déc.) L'offre à 9,99 € (abonnement vivant) voit TOUT VRM net : aucun écran en aperçu. L'IA se tait
+  // par `iaPermise`, le CRM et Kops par leurs droits, une autre plateforme par le serveur (`mode=permis`).
+  // `ECRANS_EXTENSION` / `ZONES_EXTENSION` ne servent plus (l'ancienne offre « essentiel » du 21-22 déc.).
+  if (plan === 'extension' && !e.lectureSeule) return { actif: false, raison: null };
   if (e.lectureSeule || plan === 'gratuit') return { actif: true, raison: x && x.finAncien ? 'ancien' : 'fin' };
   return { actif: false, raison: null };
 }

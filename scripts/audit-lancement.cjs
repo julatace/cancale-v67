@@ -173,7 +173,7 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
     //    10 € (`extension`, PRIX_EXTENSION_CGV) · 20 € (`pro`, PRIX_PRO_CGV = PRIX_CGV, la référence) · 25 € (`illimite`, PRIX_ILLIMITE_CGV).
     const enEuros = (c) => (c / 100).toFixed(2).replace('.', ',');
     const art = (motif) => [...cgv.matchAll(new RegExp('Offre à (\\d+,\\d{2}) € par mois : ' + motif, 'g'))].map((m) => m[1]);
-    const extCgv = art('une plateforme, l’essentiel'), proCgv = art('une plateforme, tout VRM'), illCgv = art('toutes les plateformes, tout VRM');
+    const extCgv = art('une plateforme, sans intelligence artificielle'), proCgv = art('une plateforme, tout VRM'), illCgv = art('toutes les plateformes, tout VRM');
     const tousOffre = [...cgv.matchAll(/offre à (\d+,\d{2}) € par mois/gi)].map((m) => m[1]);
     const compte = (x) => tousOffre.filter((y) => y === x).length;
     const ancienne = /[Oo]ffre (Une plateforme|Toutes les plateformes|Extension|Tout VRM)\s*(?::|à)\s*\d/.test(cgv);

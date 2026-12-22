@@ -208,8 +208,7 @@ end $$;
 
 -- ── 6. (22 déc., 17 h 53, décision de Julien) L'essai de 3 jours sans carte couvre TOUTES les offres payantes ──
 -- 10, 20 et 25 € ; UN essai par compte, toutes offres confondues (clé primaire `owner`, e-mail et comptes Vinted
--- dans `essais_gratuits`). Un essai à 10 € n'ouvre PAS la base en RLS (comme l'offre Extension payée : ses écritures
--- passent par la route serveur `lignes-geste`) ; un essai à 20 / 25 € l'ouvre comme avant (063).
+-- dans `essais_gratuits`). (22 déc. soir) Tout essai l'ouvre, 9,99 € compris : l'offre à 9,99 € est tout VRM sans IA.
 create or replace function public.vrm_acces_pour(u uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select (public.vrm_regle_acces(
@@ -217,13 +216,11 @@ returns boolean language sql stable security definer set search_path = '' as $$
       u is not null and u::text = coalesce((select r.valeur from public.vrm_reglages r where r.cle = 'proprietaire'), ''),
       (select a.statut from public.abonnements a where a.owner = u),
       (select a.impaye_depuis from public.abonnements a where a.owner = u))
-    -- L'offre Extension (10 €) : l'extension seule, VRM en aperçu (Julien, 21 déc.) — comme le Gratuit, une fois
-    -- l'abonnement obligatoire ; le propriétaire garde tout.
-    and not (coalesce((select r.valeur from public.vrm_reglages r where r.cle = 'abonnement_obligatoire'), '0') = '1'
-             and coalesce((select a.plan from public.abonnements a where a.owner = u), '') = 'extension'
-             and not (u is not null and u::text = coalesce((select r.valeur from public.vrm_reglages r where r.cle = 'proprietaire'), ''))))
+    -- (22 déc. soir, grille du 22 déc.) L'offre à 9,99 € = tout VRM sans IA : la base l'ouvre comme les autres offres
+    -- payantes (la clause « Extension = aperçu » de la 063 est retirée), essai à 9,99 € compris.
+    )
   or (u is not null and exists (select 1 from public.essais_sans_carte e
-        where e.owner = u and e.plan <> 'extension' and e.debut <= now() and now() < least(e.fin, e.debut + interval '3 days')))
+        where e.owner = u and e.debut <= now() and now() < least(e.fin, e.debut + interval '3 days')))
 $$;
 revoke all on function public.vrm_acces_pour(uuid) from public, anon, authenticated;
 grant execute on function public.vrm_acces_pour(uuid) to service_role;

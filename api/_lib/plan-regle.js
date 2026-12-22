@@ -322,14 +322,16 @@ export const ACTIONS_QUOTA = Object.freeze(Object.keys(QUOTAS_GRATUIT));
 // (10 €) 1 · pro (20 €) et solo (ancien 15 €, rien ne lui est retiré) 2 · illimite (25 €) 3. Julien a tranché le 22 déc. :
 // tout VRM dès 20 € pour UNE plateforme ; deux plateformes ou plus ⇒ 25 €. Changer d'avis = changer UNE ligne.
 export const RANG_OFFRE = Object.freeze({ gratuit: 0, extension: 1, solo: 2, pro: 2, illimite: 3 });
+// (22 déc. soir) 9,99 € = tout VRM SANS IA sur sa plateforme : stock, compta, achats reliés, N° VRM, filigrane dès `extension` ;
+// l'IA, le CRM (et Kops, `LIMITES_OFFRES`) dès 19,99 € ; plusieurs plateformes à 24,99 €.
 export const OFFRE_MINIMALE = Object.freeze({
   ia: PLAN_PRO,                    // l'IA (celle de Chrome comme une IA en ligne) — JAMAIS à 10 €
   crm: PLAN_PRO,                   // fiches acheteurs, relances
-  stock: PLAN_PRO,
-  compta: PLAN_PRO,                // compta, URSSAF, bénéfice, totaux, statistiques, export
-  achatsRelies: PLAN_PRO,
-  numerosVrm: PLAN_PRO,            // N° de rangement VRM
-  filigrane: PLAN_PRO,
+  stock: PLAN_EXTENSION,
+  compta: PLAN_EXTENSION,                // compta, URSSAF, bénéfice, totaux, statistiques, export
+  achatsRelies: PLAN_EXTENSION,
+  numerosVrm: PLAN_EXTENSION,            // N° de rangement VRM
+  filigrane: PLAN_EXTENSION,
   messagerieIaEbay: PLAN_PRO,      // l'IA dans la messagerie eBay
   plusieursPlateformes: PLAN_ILLIMITE,   // Vinted ET eBay
   leboncoin: PLAN_ILLIMITE,        // quand ils ouvriront
@@ -423,7 +425,8 @@ export function decisionGeste(regle, site, sorte, { cle = null, verifier = false
   if (sorte === 'kops') return r.plan && droitsDuPlan(r.plan).kops !== true ? Object.freeze({ ok: false, quota: null, raison: 'kops' }) : Object.freeze({ ok: true, quota: null, raison: null });
   if (r.plan === PLAN_GRATUIT || r.plan === PLAN_EXTENSION) {
     // (22 déc.) La plateforme du geste doit être dans SON offre — 10 € et 20 € : SA plateforme choisie (Vinted sans choix).
-    if (!plateformeDansOffre(r, p)) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });
+    // (22 déc. soir) 9,99 € comme 19,99 € : le BORDEREAU d'une vente faite ailleurs reste permis (obligation d'envoi).
+    if (!plateformeDansOffre(r, p) && !(r.plan === PLAN_EXTENSION && sorte === 'bordereau')) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });
     if (r.plan === PLAN_EXTENSION) return Object.freeze({ ok: true, quota: null, raison: null });
     if (sorte === 'bordereau') return Object.freeze({ ok: true, quota: null, raison: null });
     // Une offre acceptée seule : sous le quota `offre` (2 par jour) ; les autres automatismes (baisse, republication
@@ -497,6 +500,7 @@ export function decisionEbayPlan(regle, action) {
   if (r.plan === PLAN_GRATUIT) return Object.freeze({ ok: false, raison: 'plateforme' });
   // 10 € et 20 € : eBay doit être SA plateforme choisie (`plateformeDansOffre`, la règle commune).
   if (PLANS_UNE_PLATEFORME.includes(r.plan) && (!plateformeDansOffre(r, 'ebay') || r.plateforme !== 'ebay')) return Object.freeze({ ok: false, raison: 'plateforme' });
-  if (r.plan !== PLAN_EXTENSION) return Object.freeze({ ok: true, raison: null });
-  return ACTIONS_EBAY_EXTENSION.includes(String(action || '')) ? Object.freeze({ ok: true, raison: null }) : Object.freeze({ ok: false, raison: 'plan' });
+  // (22 déc. soir) 9,99 € = tout VRM sans IA : toutes les actions eBay de SA plateforme ; le CRM (`crm*`) garde sa porte
+  // (`droitsDuPlan(plan).crm`, api/ebay.js). `ACTIONS_EBAY_EXTENSION` n'est plus une limite (gardée pour mémoire).
+  return Object.freeze({ ok: true, raison: null });
 }
