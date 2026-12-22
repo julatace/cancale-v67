@@ -292,7 +292,9 @@ async function avantCompte(nav, W, { parrain }) {
 async function apresCompte(pg, etq, base, journal, tel) {
   // 5. Le premier écran : la bienvenue (une fois), puis « Bien démarrer ».
   const bienvenue = await pg.waitForSelector('[data-pps-accueil], [data-parcours-nouveau]', { timeout: 40000 }).then(() => true).catch(() => false);
-  dit(bienvenue, `${etq} 5 le premier écran accueille (bienvenue ou « Bien démarrer »)`);
+  dit(bienvenue, `${etq} 5 [D5] le premier écran accueille (bienvenue ou « Bien démarrer »)`);
+  // [D5] Un compte neuf ne reçoit JAMAIS l'ancien questionnaire (« Tu vends quoi ? 1 sur 7 », Ma configuration) : un seul accueil.
+  dit(!(await pg.locator('[data-configuration]').count()), `${etq} 5 [D5] aucun questionnaire de 7 questions (Ma configuration) pour un compte neuf`);
   if (!bienvenue) {
     await pg.screenshot({ path: path.join(SHOTS, `${etq.replace(/\W+/g, '')}-05-RATE.png`) }).catch(() => {});
     console.log('   · 05 vu : ' + JSON.stringify(await pg.evaluate(() => ({ url: location.href, session: !!localStorage.getItem('vrm_session'), texte: document.body.innerText.slice(0, 300), attrs: [...document.querySelectorAll('[data-parcours-nouveau],[data-pps-accueil],[data-bienvenue],[data-connexion],[data-code-email]')].map((e) => e.outerHTML.slice(0, 80)) }))).slice(0, 900));

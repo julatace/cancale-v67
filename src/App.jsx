@@ -34230,7 +34230,10 @@ function AppCoeur() {
       if(parcoursNouveauAOuvrir({ pret:true, exemple:exempleActif(), proprietaire:proprio, premierJour, valeur:load(CLE_PARCOURS_NOUVEAU,null), bienvenueVue:!!load('vrm_bienvenue_vue',null) })) { setBienvenue(false); setPnOuvert(true); }
     }).catch(()=>{}); });
     return ()=>{ vivant=false; if(typeof stop==='function') stop(); };
-  },[accountsLoaded,baseKO]); // eslint-disable-line react-hooks/exhaustive-deps
+    // (22 déc., parcours-inconnu) `premierJour` dans les dépendances : il ne devient vrai qu'une fois eBay et les autres sites
+    // LUS, souvent APRÈS `accountsLoaded` ; avant, l'effet avait déjà jugé « pas premier jour » et un compte neuf recevait
+    // l'ancien questionnaire « Tu vends quoi ? 1 sur 7 » au lieu de « Bien démarrer » (banc parcours-inconnu, D5).
+  },[accountsLoaded,baseKO,premierJour]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{ const o=(e)=>{ setPnEtape(e && typeof e.detail === 'string' ? e.detail : null); setPnOuvert(true); }; window.addEventListener('vrm:parcours-nouveau',o); return ()=>window.removeEventListener('vrm:parcours-nouveau',o); },[]);
   // (20 déc., demos-anim) Une démo s'ouvre par `vrm:demo` (l'île de la première fois, le « ? », Réglages → Aide, la galerie).
   const [demoOuverte,setDemoOuverte]=useState(null);
@@ -34252,7 +34255,9 @@ function AppCoeur() {
     if(comment==='fin') import('./premiersPas/accueilSites.js').then((m)=>{ if(m.aMontrer(load(CLE_PPS_ANIM,null),'visite',{ exemple:exempleActif() })) setTimeout(()=>setVisiteRobot(true),700); }).catch(()=>{}); };
   const [configSeule,setConfigSeule]=useState(null);   // (11 nov., lot DJ2) 'vends' : la question seule
   useEffect(()=>{
-    if(bienvenue||pnOuvert||!accountsLoaded||baseKO||bacASableEtape()) return undefined;
+    // (22 déc., parcours-inconnu, D5) « Premier jour ? » pas encore su (eBay ou les autres sites pas lus) : on ne décide rien —
+    // sinon Ma configuration (7 questions) s'ouvrait à la place de « Bien démarrer » pour un compte neuf.
+    if(bienvenue||pnOuvert||!accountsLoaded||baseKO||bacASableEtape()||comptesEbay===undefined||sitesLus===undefined) return undefined;
     let vivant=true;
     const stop=onCloudReady(()=>{ lireProprietaire().then((proprio)=>{
       if(!vivant) return;
@@ -34263,7 +34268,7 @@ function AppCoeur() {
       else if(questionVendsAOuvrir({ pret:true, baseKO, exemple:exempleActif(), bienvenue, proprietaire:proprio, configuration:load(CLE_CONFIGURATION,null), plateformes:load(CLE_PLATEFORMES,null), jeVends:load(CLE_JE_VENDS,null) })) { setConfigSeule('vends'); setConfigOuverte(true); }
     }).catch(()=>{}); });
     return ()=>{ vivant=false; if(typeof stop==='function') stop(); };
-  },[bienvenue,pnOuvert,accountsLoaded,baseKO]); // eslint-disable-line react-hooks/exhaustive-deps
+  },[bienvenue,pnOuvert,accountsLoaded,baseKO,comptesEbay===undefined,sitesLus===undefined]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{ const o=(e)=>{ setConfigSeule(e && e.detail && e.detail.seule === 'vends' ? 'vends' : null); setConfigOuverte(true); }; window.addEventListener('vrm:configuration',o); return ()=>window.removeEventListener('vrm:configuration',o); },[]);
 
   const [liveStats,setLiveStats]=useState(null); // résumé Vinted en direct pour l'accueil
