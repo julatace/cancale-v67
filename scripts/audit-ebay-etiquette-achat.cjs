@@ -151,7 +151,7 @@ const PDF = Buffer.from('%PDF-1.4\n% faux\n%%EOF');
   r = await E.devis({ orderId: '11-00000-00009' }, ctx);
   dit(r.body.reason === 'gere', 'E14 commande expédiée par eBay (programme) : rien à acheter, dit', r.body.reason);
   refusDevis = 403; r = await E.devis({ orderId: '11-00000-00006' }, ctx); refusDevis = null;
-  dit(r.body.reason === 'droit-logistics' && /n'autorise pas/.test(r.body.error), 'E15 eBay refuse le droit Logistics : une phrase, rien acheté', r.body.error);
+  dit(r.body.reason === 'droit-logistics' && /approuv/.test(r.body.error) && /rien n'a été acheté/.test(r.body.error), 'E15 eBay refuse le droit Logistics : une phrase, rien acheté', r.body.error);
   // E16 annulation
   const nC = appels.filter((a) => a.chemin.endsWith('/cancel')).length;
   r = await E.annuler({ orderId: O1, confirme: true }, ctx);

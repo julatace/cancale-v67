@@ -20,10 +20,19 @@
 //     devis à sa place. Le port payé par l'acheteur reste celui de la commande (`portAcheteurEbay`).
 //   · Le site eBay est celui du COMPTE (`X-EBAY-C-MARKETPLACE-ID`, `marche()`), jamais écrit en dur.
 //   · Livraison gérée par eBay : rien ne change. Jamais « livraison gratuite » : ce module ne touche à aucune annonce.
-// ⚠️ NON MESURÉ : aucun appel réel à l'API Logistics (pas de compte de test ; developer.ebay.com injoignable depuis la
-// session du 22 déc.). Les champs viennent de la documentation publique de l'API Logistics (v1_beta) telle qu'on la
-// connaît ; une forme inconnue ⇒ « pas su », rien n'est acheté. eBay peut réserver cette API (droit `sell.logistics`,
-// marchés couverts) : un refus 401/403 / « insufficient scope » est dit en une phrase (`droit-logistics`).
+// (22 déc. soir, lot ebay-fini) RELU SUR LA DOC OFFICIELLE (https://developer.ebay.com/develop/api/sell/logistics_api,
+// v1_beta.0.0, base `/sell/logistics/v1_beta`, lue le 22 déc. 2026) :
+//   · « This is a restricted (Limited Release) API available only to select developers approved by business units » :
+//     l'accès est sur INVITATION d'eBay ; une application non approuvée n'obtient pas le droit `sell.logistics`
+//     (https://developer.ebay.com/develop/guides-v2/using-ebay-restful-apis#Limited) ;
+//   · droit exigé : `https://api.ebay.com/oauth/api_scope/sell.logistics` (Authorization Code Grant) ;
+//   · « Sellers must set up a payment method via their eBay account » avant de créer un envoi ;
+//   · la doc ne publie AUCUNE liste de marchés : `X-EBAY-C-MARKETPLACE-ID` est exigé, sans dire lesquels sont servis ;
+//     `orderSource` : « Currently, only EBAY is supported » ; `labelSize` : seulement 4"x6".
+//   ⇒ Pour FR, DE, IT, ES, UK : PAS OUVERT publiquement (approbation d'eBay nécessaire). Tant que VRM n'a pas le droit,
+//     le réglage reste éteint et l'écran dit pourquoi, avec le toucher qui ouvre la page d'expédition de la commande.
+// ⚠️ NON MESURÉ : aucun appel réel (application non approuvée). Une forme inconnue ⇒ « pas su », rien n'est acheté ; un
+// refus 401/403 / « insufficient scope » est dit en une phrase (`droit-logistics`).
 // Tenu par scripts/audit-ebay-etiquette-achat.cjs (exécuté, faux eBay, mutations).
 // ════════════════════════════════════════════════════════════════════════════
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -116,7 +125,7 @@ export const PHRASES = {
   commande: "Cette commande n'est pas lisible chez eBay. Rouvre-la puis réessaie.",
   'destinataire-absent': "eBay ne donne pas l'adresse de l'acheteur pour cette commande : rien n'a été acheté.",
   gere: "eBay expédie lui-même cette commande : il n'y a pas d'étiquette à acheter.",
-  'droit-logistics': "eBay n'autorise pas encore VRM à acheter des étiquettes pour ton compte. Rien n'a été acheté.",
+  'droit-logistics': "eBay réserve l'achat d'étiquettes par VRM aux applications qu'il a approuvées : rien n'a été acheté. Achète-la sur la page d'expédition de la commande.",
   'devis-absent': "Demande d'abord le prix de l'étiquette.",
   'devis-perime': "Le prix a expiré. Redemande-le : rien n'a été acheté.",
   'prix-change': "Le prix n'est plus celui affiché. Vérifie le nouveau prix : rien n'a été acheté.",
