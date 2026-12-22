@@ -252,3 +252,6 @@
 
 /* (21 déc. nuit) Tuiles : le nom et la diode seulement (le prix est sur la carte), centrées. */
 [data-offres-vtools] .vf-tuile { min-height: 48px; justify-content: center; }
+
+/* (22 déc.) Dans la feuille « Scanner une photo » (corps sans marge) : la carte garde la marge de la feuille, jamais bord à bord. */
+[data-fgs] [data-offres-vtools][data-proposer-offre] { margin: 4px 16px 14px; }
