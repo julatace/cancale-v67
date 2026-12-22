@@ -127,7 +127,7 @@ const vieillir = (b, id, jours) => {
           ['ratee', (pg) => pg.route(/rest\/v1\/app_data\?id=eq\.vrm_pro_facture/, (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"panne du banc"}' }))],
         ]) {
           const b = base({ fiche: { ...FICHE_COMPLETE } }); const o = await NV.ouvrir(nav, { W, sombre, base: b, tab: 'journee', avant });
-          await o.pg.waitForTimeout(ATTENTE + (cas === 'lente' ? 6000 : 0)).catch(() => {});
+          await o.pg.waitForTimeout(ATTENTE + (cas === 'lente' ? 16000 : 0)).catch(() => {});
           dit(!(await invitation(o.pg)), `${T('deuxieme')} E5 nouveau navigateur, entreprise dans le nuage, lecture ${cas} ⇒ aucune invitation`);
           dit(ligne(b, 'vrm_pro_bravo') === null && JSON.stringify(ligne(b, 'vrm_pro_facture')) === JSON.stringify(FICHE_COMPLETE), `${T('deuxieme')} E5 (${cas}) rien écrit`, { bravo: ligne(b, 'vrm_pro_bravo') });
           await capture(o.pg, `${W}-${theme}-e5-deuxieme-${cas}`);
