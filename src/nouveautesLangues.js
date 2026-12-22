@@ -7,10 +7,10 @@
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
   'admin-statistiques': {
-    en: ['Statistics: ten tabs, costs and simulator', 'Users, sales, funnel, storage, feedback.'],
-    es: ['Estadísticas: diez pestañas, costes y simulador', 'Usuarios, ventas, embudo, espacio, opiniones.'],
-    it: ['Statistiche: dieci schede, costi e simulatore', 'Utenti, vendite, imbuto, spazio, riscontri.'],
-    de: ['Statistiken: zehn Tabs, Kosten und Simulator', 'Nutzer, Verkäufe, Trichter, Speicher, Feedback.'],
+    en: ['Statistics: ten tabs, costs and simulator', 'Costs and revenue, users, funnel, feedback.'],
+    es: ['Estadísticas: diez pestañas, costes y simulador', 'Costes e ingresos, usuarios, embudo, opiniones.'],
+    it: ['Statistiche: dieci schede, costi e simulatore', 'Costi e ricavi, utenti, imbuto, riscontri.'],
+    de: ['Statistiken: zehn Tabs, Kosten und Simulator', 'Kosten und Einnahmen, Nutzer, Trichter, Feedback.'],
   },
   'question-semaine': {
     en: ['A question after your first week', 'What helps, what bothers you; just once.'],
