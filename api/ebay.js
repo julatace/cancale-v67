@@ -3,6 +3,7 @@ import {creerLectureCommandesEbay} from './_lib/ebay-commandes-pages.js';
 import {creerHistoriqueEbay} from './_lib/ebay-historique.js';
 import {preparerAgentEbay,executerAvecJournal} from './_lib/ebay-agent.js';
 import {relireCommandesCompte,LIGNE_CONNEXION,depsAchats} from './_lib/ebay-relecture.js';
+import { avecAppelsEbay, poserVendeurAppels } from './_lib/ebay-appels.js';   // (22 déc., ebay-poli) les appels eBay comptés PAR VENDEUR, plafonnés
 import {relireAchatsCompte} from './_lib/ebay-achats.js';   // (1er déc., tout-compter-2)
 import {resumeMessagesEbay,retirerMessageRepondu} from './_lib/ebay-messages-nonlus.js';
 // api/ebay.js — TOUTES les routes eBay en UNE seule fonction serverless.
@@ -2598,6 +2599,7 @@ async function handleApp(req, res) {
   // (« Pas su » sur la base = on la suppose cloisonnée : filtrer sur le vendeur
   // fait au pire échouer la lecture ; ne pas filtrer mélangerait les boutiques.)
   const owner = u.id;
+  poserVendeurAppels(owner);   // (22 déc., ebay-poli) dès ici, chaque appel à eBay de cette requête compte pour CE vendeur
   const cloison = await baseCloisonnee();
   if (!cloison && proprioEbay() && owner !== proprioEbay()) { res.status(403).json({ ok: false, reason: 'pas-proprietaire', error: "Ce compte eBay n'est pas relié à ton compte VRM." }); return; }
   // Un vendeur dont l'abonnement est coupé ne pilote plus eBay par VRM — la
@@ -2980,5 +2982,5 @@ export default async function handler(req, res) {
   if (mode === 'callback') return handleCallback(req, res);
   // (4 déc., lot ebay-temps-reel) eBay PRÉVIENT (Platform Notifications, signées) : api/_lib/ebay-direct-route.js.
   if (mode === 'direct') return handleDirect(req, res);
-  return _quotaEbay.run({ quota: false }, () => handleApp(req, resAvecQuota(res)));
+  return _quotaEbay.run({ quota: false }, () => avecAppelsEbay(null, () => handleApp(req, resAvecQuota(res))));
 }

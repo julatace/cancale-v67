@@ -226,7 +226,9 @@ export async function veilleEbayVendeur(owner, { pousser, budgetMs = 40000, rapi
   if (!E.keysReady()) return { fait: false, raison: 'no-key' };
   let reg; try { reg = await E.lireComptes(owner); } catch (_) { reg = undefined; }
   if (reg === undefined) return { fait: false, raison: 'registre' };
-  const v = creerVeilleEbay({ accessToken: E.accessToken, relireCommandes: relireCommandesCompte, lireDonnee: E.lireDonnee, modifierDonnee: E.modifierDonnee, storeData: E.storeData,
+  // (22 déc., ebay-poli) La veille ne relit plus tout : les commandes modifiées depuis la dernière lecture, une lecture complète
+  // toutes les 12 h (api/_lib/ebay-relecture.js `depuisIncrement`).
+  const v = creerVeilleEbay({ accessToken: E.accessToken, relireCommandes: (x) => relireCommandesCompte({ ...x, increment: true }), lireDonnee: E.lireDonnee, modifierDonnee: E.modifierDonnee, storeData: E.storeData,
     pousser, avecMarche, marcheDe: (c) => marcheDuCompte(c) || MARCHE_DEFAUT });
   let direct = null;
   if (rapide) { try { direct = await E.lireDonnee('ebay_direct', owner); } catch (_) { direct = undefined; } }

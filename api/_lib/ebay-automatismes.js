@@ -53,6 +53,8 @@ import { etapeVintedVersEbay, lectureVinted } from './ebay-vinted-auto.js';
 import { lireExpeditions } from '../../src/ebay/livraisonEbay.js';   // (11 déc.) ses règles d'expédition, lues   // (9 déc., lot vinted-vers-ebay) E8
 import { vveNormal } from '../../src/ebay/vintedVersEbay.js';
 import { randomUUID } from 'node:crypto';
+import { fetchAvecDelai } from './fetch-delai.js';
+import { avecAppelsEbay, bilanAppels } from './ebay-appels.js';   // (22 déc., ebay-poli) le passage du cron aussi : délai ET appels comptés par vendeur (ebay-appels.js)
 import { televerserPhotoEbay } from './ebay-photo.js';   // (22 déc., lot ebay-poli) la copie marquée de la publication automatique
 
 export const ID_AUTO = 'ebay_tokens_automatismes';
@@ -80,7 +82,7 @@ const balise = (src, t) => { const m = new RegExp('<' + t + '(?:\\s[^>]*)?>([\\s
 
 // ── LES APPELS À eBAY (Trading en XML, Negotiation en JSON) ─────────────────
 // `fetcher` : fetch (le banc sert un faux eBay). `marche` : SiteID, marketplace, devise, langue du compte.
-export function clientEbay({ fetcher = (...a) => globalThis.fetch(...a), token, marche, origine = 'https://api.ebay.com' }) {
+export function clientEbay({ fetcher = (...a) => fetchAvecDelai(...a), token, marche, origine = 'https://api.ebay.com' }) {
   const classe = (xml) => { const errs = []; const re = /<Errors>([\s\S]*?)<\/Errors>/g; let m; while ((m = re.exec(xml))) errs.push({ sev: /warning/i.test(balise(m[1], 'SeverityCode')) ? 'Warning' : 'Error', cl: balise(m[1], 'ErrorClassification'), msg: balise(m[1], 'LongMessage') || balise(m[1], 'ShortMessage') }); const e = errs.filter((x) => x.sev === 'Error'); return { refus: e.length > 0 && e.every((x) => x.cl === 'RequestError'), msg: (e[0] && e[0].msg) || '' }; };
   async function trading(appel, inner, ecrit = false) {
     const body = '<?xml version="1.0" encoding="utf-8"?>' + `<${appel}Request xmlns="urn:ebay:apis:eBLBaseComponents">${inner}</${appel}Request>`;
@@ -722,7 +724,7 @@ async function passerUnCompteBrut(deps) {
 // ── LE PASSAGE HORAIRE (api/ship-reminders.js?moment=ebayauto) ──────────────
 // Seules les lignes dont un moteur est allumé (`data->>actif=eq.true`). La réponse ne porte que des NOMBRES.
 export async function passageAutomatismesEbay({ lire, lireDonnee, modifierDonnee, lireReglageVendeur, accessToken, lireComptes, comptesActifs, lireProjection, acces = async () => true,
-  fetcher = (...a) => globalThis.fetch(...a), maintenant = Date.now(), budgetMs = 100000, exclus = [], horloge = () => Date.now() } = {}) {
+  fetcher = (...a) => fetchAvecDelai(...a), maintenant = Date.now(), budgetMs = 100000, exclus = [], horloge = () => Date.now() } = {}) {
   const debut = horloge();
   const rows = await lire(`app_data?id=eq.${ID_AUTO}&data->>actif=eq.true&select=owner`);
   if (!Array.isArray(rows)) return { fait: false, raison: 'pas-su' };
@@ -730,11 +732,19 @@ export async function passageAutomatismesEbay({ lire, lireDonnee, modifierDonnee
   // en dernier, coupés par le budget à chaque fois (api/_lib/cron-lots.js, `ordreDuJour`).
   const vendeurs = ordreDuJour(rows.map((r) => r && r.owner).filter((o) => typeof o === 'string' && !exclus.includes(o)), 'ebayauto|' + creneauPassage(maintenant, 3600000));
   const b = { fait: true, vendeurs: vendeurs.length, traites: 0, comptes: 0, gestes: 0, baisse: 0, offres: 0, paliers: 0, relance: 0, seuil: 0, vinted: 0, incertains: 0, refus: 0, echecs: 0, budgetAtteint: false };
+  b.appels = 0; b.plafonnes = 0;
   for (const owner of vendeurs) {
     if (horloge() - debut > budgetMs) { b.budgetAtteint = true; break; }
     if ((await acces(owner)) === false) continue;
+    // (22 déc., ebay-poli) Le passage de CE vendeur a SON compteur d'appels eBay (api/_lib/ebay-appels.js) : au-delà, ses
+    // appels ne partent plus (429 rédigé par VRM) — les autres vendeurs gardent le quota commun.
+    const fin = await avecAppelsEbay(owner, async () => { await passerVendeurAuto(owner); return bilanAppels(); });
+    if (fin) { b.appels += fin.appels; if (fin.refus) b.plafonnes++; }
+  }
+  return b;
+  async function passerVendeurAuto(owner) {
     const reg = await lireComptes(owner);
-    if (reg === undefined) { b.echecs++; continue; }
+    if (reg === undefined) { b.echecs++; return; }
     b.traites++;
     for (const compte of comptesActifs(reg)) {
       if (horloge() - debut > budgetMs) { b.budgetAtteint = true; break; }
@@ -745,7 +755,6 @@ export async function passageAutomatismesEbay({ lire, lireDonnee, modifierDonnee
       if (r.raison && !['eteint'].includes(r.raison) && !r.lu) b.echecs++;
     }
   }
-  return b;
 }
 
 // ── LA ROUTE (api/ebay.js) ─────────────────────────────────────────────────
