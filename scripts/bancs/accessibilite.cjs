@@ -220,7 +220,7 @@ async function main() {
       });
     }
     // ── R. Mouvement réduit PARTOUT (22 déc.) : en `prefers-reduced-motion: reduce`, PENDANT l'ouverture de l'écran puis d'une
-    //    feuille (la fiche « Tout sur le N° ») et d'un message de l'île, aucune animation ni transition de plus de 100 ms ne tourne
+    //    feuille (la fiche « Tout sur le N° ») et d'un message de l'île (les 9 écrans de E, chacun ouvert par son lien), aucune animation ni transition de plus de 100 ms ne tourne
     //    sur un élément visible (un échantillon toutes les 40 ms, `document.getAnimations()`). Une roue reste dessinée, immobile.
     //    BANC_MUTATION=mouvement : une animation de 2 s posée sur la carte de l'écran ⇒ R rouge.
     for (const largeur of largeurs) {
@@ -240,17 +240,39 @@ async function main() {
           } } catch (_) {} };
           setInterval(lire, 40);
         });
-        await pg.reload({ waitUntil: 'domcontentloaded' });
-        await M.attendreDemarrage(pg); await pg.waitForTimeout(1500);
-        if (MUT === 'mouvement') await pg.addStyleTag({ content: '@keyframes banc-mvt{from{transform:translateY(8px)}to{transform:none}} .vrm-main{animation:banc-mvt 2s ease-out}' });
+        const vus = [];
+        for (const [tab] of ECRANS_E) {   // chaque écran principal, ouvert par son lien (le moniteur repart à chaque page)
+          await pg.goto(`http://localhost:${A.PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
+          await M.attendreDemarrage(pg); await pg.waitForTimeout(1200);
+          vus.push(...(await pg.evaluate((t) => [...(window.__vrmMvt || [])].map((x) => t + ' · ' + x), tab)));
+        }
+        await pg.goto(`http://localhost:${A.PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
+        await M.attendreDemarrage(pg); await pg.waitForTimeout(1200);
+        // (par l'API d'animation : le filet CSS de src/design/accessibilite.css ne la touche pas — c'est le geste d'un composant qui oublie)
+        if (MUT === 'mouvement') await pg.evaluate(() => { const m = document.querySelector('.vrm-main, main'); if (m) m.animate([{ transform: 'translateY(8px)' }, { transform: 'none' }], { duration: 2000 }); });
         await pg.waitForTimeout(400);
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: '12' })));
         await pg.waitForTimeout(1500);
         await pg.keyboard.press('Escape'); await pg.waitForTimeout(800);
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:toast', { detail: { texte: 'Message du banc' } })));
         await pg.waitForTimeout(1500);
-        const vu = await pg.evaluate(() => [...(window.__vrmMvt || [])]);
-        dit(vu.length === 0, `${T} R aucune animation ni transition de plus de 100 ms en mouvement réduit (écran, fiche, île)`, `${vu.length} : ` + vu.slice(0, 6).join(' ║ '));
+        const vu = [...new Set([...vus, ...(await pg.evaluate(() => [...(window.__vrmMvt || [])].map((x) => 'annonces+fiche+île · ' + x)))])];
+        // R2 le FILET : un composant qui oublie le mouvement réduit (une feuille de style sans garde : animation de 2 s sans fin,
+        //    transition de 1 s) ne bouge pas plus de 100 ms — rouge sur le code d'avant le 22 déc. (aucun filet commun).
+        const filet = await pg.evaluate(async () => {
+          const st = document.createElement('style');
+          st.textContent = '@keyframes banc-sonde{from{transform:translateX(0)}to{transform:translateX(20px)}} .banc-sonde-mvt{width:20px;height:20px;background:currentColor;animation:banc-sonde 2s linear infinite;transition:opacity 1s linear} .banc-sonde-mvt.b{opacity:.5}';
+          document.head.appendChild(st);
+          const d = document.createElement('div'); d.className = 'banc-sonde-mvt'; d.setAttribute('aria-hidden', 'true');
+          (document.querySelector('main') || document.body).prepend(d);
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          d.classList.add('b'); await new Promise((r) => setTimeout(r, 60));
+          const longs = d.getAnimations().map((a) => a.effect.getComputedTiming()).map((t) => (t.activeDuration === Infinity ? Infinity : Math.round(t.activeDuration)));
+          d.remove(); st.remove();
+          return longs.filter((x) => x > 100);
+        });
+        dit(filet.length === 0, `${T} R2 un composant sans garde ne bouge pas en mouvement réduit (filet commun)`, `durées : ${filet.join(', ')}`);
+        dit(vu.length === 0, `${T} R aucune animation ni transition de plus de 100 ms en mouvement réduit (9 écrans, fiche, île)`, `${vu.length} : ` + vu.slice(0, 6).join(' ║ '));
         await ctx.close();
       });
     }

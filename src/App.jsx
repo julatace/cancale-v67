@@ -18501,7 +18501,7 @@ function Toaster() {
       if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
       const b = e.target instanceof Element ? e.target.closest('button:disabled,[aria-disabled="true"]') : null;
       if (!b) return;
-      const raison = b.getAttribute('title') || b.getAttribute('aria-description') || (b.getAttribute('aria-busy') === 'true' ? 'Cette action est en cours. Attends son résultat avant de réessayer.' : '');
+      const raison = b.getAttribute('title') || b.getAttribute('aria-description') || (b.getAttribute('aria-busy') === 'true' ? tr('a11y.enCours') : '');
       if (raison) toast(raison, 'info');
     };
     document.addEventListener('pointerdown', expliquer, true);
