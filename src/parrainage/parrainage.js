@@ -22,13 +22,14 @@ export const PHRASE_PARRAINAGE = 'Parraine un vendeur : −10 % pour lui, 20 % c
 export const TEXTE_PARTAGE = 'Je t’offre −10 % sur ton premier mois de VRM, après 3 jours d’essai gratuit. Inscris-toi avec mon lien.';
 
 // Les états rendus par la route (`etatsFilleuls`) : un mot court (à droite) et sa phrase (dessous).
+const ETAT_PAYE = { court: 'A payé', detail: 'a payé son 1er mois · tes 20 % arrivent' };
 export const ETATS_FILLEUL = {
   inscrit: { court: 'Inscrit', detail: 'pas encore payé son 1er mois' },
-  paye: { court: 'A payé', detail: 'a payé son 1er mois · tes 20 % arrivent' },
+  paye: ETAT_PAYE,
   // (22 déc.) Les états d'avant (« offert », « attente-toi », « plafond ») ne sont plus rendus : lus comme « a payé ».
-  'attente-toi': { court: 'A payé', detail: 'a payé son 1er mois · tes 20 % arrivent' },
-  offert: { court: 'A payé', detail: 'a payé son 1er mois · tes 20 % arrivent' },
-  plafond: { court: 'A payé', detail: 'a payé son 1er mois · tes 20 % arrivent' },
+  'attente-toi': ETAT_PAYE,
+  offert: ETAT_PAYE,
+  plafond: ETAT_PAYE,
   refuse: { court: 'Pas retenu', detail: 'règle anti-abus' },
 };
 export function texteEtatFilleul(etat) {
