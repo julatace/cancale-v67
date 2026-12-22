@@ -21,6 +21,7 @@
 //   · LE PRIX reste le sien : au plus une FOURCHETTE « vu sur VRM » (`fourchetteVue`), tirée de SES articles VENDUS (prouvés
 //     par identité) de la même marque et du même modèle, au moins deux ; jamais posée seule.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+import { filtrerDefauts } from './defauts.js';
 import { tr } from '../i18n/index.js';
 import { ETATS_DEPOT } from '../depot/regles.js';
 import { COULEUR_VERS_LBC, TABLE_VINTED } from '../correspondances.js';
@@ -216,7 +217,9 @@ export async function ecrireDescriptionIA({ api, v, ctx = null, delaiMs = 20000 
     let sortie; try { sortie = await session.prompt('Informations :\n' + faits, { responseConstraint: schema, ...(ctl ? { signal: ctl.signal } : {}) }); } catch (_) { return null; }
     const t = String(sortie || ''); const a = t.indexOf('{'), b = t.lastIndexOf('}');
     let o = null; if (a >= 0 && b > a) { try { o = JSON.parse(t.slice(a, b + 1)); } catch (_) { o = null; } }
-    const texte = o && typeof o.description === 'string' ? o.description.replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim() : '';
+    const brut = o && typeof o.description === 'string' ? o.description.replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim() : '';
+    // (22 déc.) LE FILTRE DE SORTIE : aucune phrase de défaut, sauf celles qu'IL a gardées ou tapées (src/publier/defauts.js).
+    const texte = filtrerDefauts(brut, s(v && v.defauts) ? String(v.defauts).split(/[.\n]+/) : []);
     if (!texte || problemesDescription(texte, v, ctx).length) return null;
     return { texte, par: 'ia', motsCles: o && Array.isArray(o.motsCles) ? o.motsCles.map((m) => String(m || '').trim()).filter(Boolean) : null };
   } finally { if (minuteur) clearTimeout(minuteur); try { if (session && typeof session.destroy === 'function') session.destroy(); } catch (_) {} }
@@ -232,6 +235,8 @@ export function proposerAnnonce({ props = {}, saisi = {}, ctx = null, descriptio
   const tape = (k) => !!s(S[k]);
   for (const [k, p] of Object.entries(props || {})) {
     if (!p || !s(p.valeur) || tape(k) || k === 'titre' || k === 'description' || k === 'prix') continue;
+    // (22 déc.) Un défaut d'une IA n'entre JAMAIS seul : il passe par la carte « Garder / Retirer » (src/publier/defauts.js).
+    if (k === 'defauts' && p.par !== 'saisi' && p.statut !== 'garde') continue;
     const cat = ['marque', 'etat', 'couleur', 'couleur2', 'matiere', 'categorie', 'taille'].includes(k) ? dansCatalogue(k === 'couleur2' ? 'couleur' : k, p.valeur, ctx) : s(p.valeur);
     // Arbre de Vinted pas lu : SA catégorie habituelle garde SON identifiant (déjà vu chez Vinted, src/enAttente/remplirFiche.js).
     const catVue = k === 'categorie' && !cat && p.catalogId && !(ctx && Array.isArray(ctx.feuilles) && ctx.feuilles.length) ? s(p.valeur) : '';
@@ -246,7 +251,9 @@ export function proposerAnnonce({ props = {}, saisi = {}, ctx = null, descriptio
   const sur = (ks) => ks.every((k) => tape(k) || !out[k] || out[k].sur);
   if (!tape('titre')) { const t = titreVinted(fiche); if (t) out.titre = { valeur: t, sur: sur(['marque', 'modele', 'categorie', 'taille', 'couleur']), par: 'regles' }; }
   if (!tape('description')) {
-    const ia = descriptionIA && s(descriptionIA.texte) && !problemesDescription(descriptionIA.texte, fiche, ctx).length ? descriptionIA.texte : '';
+    const gardes = s(fiche.defauts) ? String(fiche.defauts).split(/[.\n]+/) : [];
+    const texteIA = descriptionIA && s(descriptionIA.texte) ? filtrerDefauts(descriptionIA.texte, gardes) : '';   // (22 déc.) filtre de sortie
+    const ia = texteIA && !problemesDescription(texteIA, fiche, ctx).length ? texteIA : '';
     const d = ia || descriptionVinted(fiche);
     if (d) out.description = { valeur: d, sur: false, par: ia ? 'ia' : 'regles' };
   }

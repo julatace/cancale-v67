@@ -15,6 +15,7 @@ import { apiModele, etatModele, ouvrirSession, demanderJSON, fermerSession } fro
 import { ETATS_DEPOT } from '../depot/regles.js';
 import { MATIERES_FICHE } from '../enAttente/remplirFiche.js';
 import { DETAILS_VUS } from '../publier/annonceVinted.js';
+import { TYPES_NETS, defautsProposes } from '../publier/defauts.js';
 
 // (21 déc., publier-refonte) + la CATÉGORIE (un chemin de Vinted, rapporté ensuite à un VRAI nœud de l'arbre lu —
 // src/publier/categorieIA.js : sinon rejetée) et la MATIÈRE (dans la liste de la fiche, sinon vide).
@@ -58,15 +59,19 @@ export async function lectureImage({ w } = {}) {
   } catch (_) { return false; }
 }
 
+// (22 déc.) Les défauts VUS, structurés : un type NET, la photo (index) où il se voit, sa zone, la confiance — filtrés ensuite par
+// src/publier/defauts.js (seuil, type, photo) ; le champ texte « defauts » n'est plus jamais posé seul.
 const SCHEMA = {
   type: 'object',
-  properties: Object.fromEntries(CHAMPS_IA.map((k) => [k, { type: 'object', properties: { valeur: { type: 'string' }, sur: { type: 'boolean' } }, required: ['valeur', 'sur'] }])),
+  properties: { ...Object.fromEntries(CHAMPS_IA.map((k) => [k, { type: 'object', properties: { valeur: { type: 'string' }, sur: { type: 'boolean' } }, required: ['valeur', 'sur'] }])),
+    defautsVus: { type: 'array', maxItems: 4, items: { type: 'object', properties: { type: { type: 'string', enum: [...TYPES_NETS] }, phrase: { type: 'string' }, confiance: { type: 'number' }, photo: { type: 'integer' },
+      zone: { type: 'object', properties: { x: { type: 'number' }, y: { type: 'number' }, w: { type: 'number' }, h: { type: 'number' } } } }, required: ['type', 'phrase', 'confiance', 'photo'] } } },
   required: CHAMPS_IA,
 };
 const CONSIGNE = 'Tu remplis la fiche de vente d’un article d’occasion, en français. '
   + 'Pour chaque champ, donne la valeur et "sur": true seulement si elle est écrite ou visible sans doute possible ; sinon une valeur vide ou "sur": false. '
   + 'N’invente jamais une taille ni une marque. État parmi : ' + ETATS_DEPOT.join(', ') + '. Matière parmi : ' + MATIERES_FICHE.join(', ') + '. '
-  + 'Catégorie : le chemin de Vinted, du plus général au plus précis, séparé par " > " (ex. "Hommes > Chaussures > Baskets"). Description : 2 phrases, sans prix. Défauts : seulement ceux bien visibles sur la photo (tache, usure, trou), en quelques mots ; sinon vide — jamais « aucun défaut ». '
+  + 'Catégorie : le chemin de Vinted, du plus général au plus précis, séparé par " > " (ex. "Hommes > Chaussures > Baskets"). Description : 2 phrases, sans prix. Défauts : laisse le champ « defauts » vide. Dans « defautsVus », SEULEMENT un défaut NET et IMPORTANT (tache visible, trou, déchirure, semelle très usée, décoloration marquée, accroc), jamais une petite trace ni l’usure normale d’un article d’occasion ; pour chacun : la photo (index, la 1re = 0) où il se voit, sa zone (x, y, w, h entre 0 et 1), une phrase courte (« Petite tache sur la manche gauche ») et ta confiance de 0 à 1. Aucun défaut net ⇒ liste vide. '
   + 'Marque : lis-la sur le logo, l’étiquette, la typographie ou le texte ; "sur": true seulement si elle y est lisible, sinon "sur": false (jamais une marque devinée à la forme). '
   + 'Détails : seulement ceux bien VISIBLES, séparés par des virgules, parmi : ' + DETAILS_VUS.join(', ') + ' ; sinon vide.';
 // SON style : quelques descriptions de SES annonces (jamais celles d'un autre), pour écrire comme lui.
@@ -78,7 +83,7 @@ const consigneAvec = (exemples) => {
 const court = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
 // La sortie du modèle VALIDÉE : { champ: { valeur, sur } } — une taille hors 15–55 (pointure, demi comprise) ou un état hors liste
 // tombe en « vide, pas sûr » ; une valeur vide n'est jamais « sûre ».
-export function validerFiche(o) {
+export function validerFiche(o, nPhotos = 1) {
   const out = {};
   for (const k of CHAMPS_IA) {
     const x = o && typeof o[k] === 'object' && o[k] ? o[k] : {};
@@ -92,6 +97,8 @@ export function validerFiche(o) {
     if (k === 'categorie') sur = false;   // jamais sûre ici : c'est l'arbre de Vinted qui tranche (src/publier/categorieIA.js)
     out[k] = { valeur: v, sur };
   }
+  out.defauts = { valeur: '', sur: false };   // (22 déc.) jamais un défaut en texte libre
+  out.defautsVus = defautsProposes(o && o.defautsVus, nPhotos);
   return out;
 }
 
@@ -119,6 +126,6 @@ export async function remplirFiche({ texte = '', images = [], surProgres = null,
       r = await demanderJSON(session, 'Ce que le vendeur dit : ' + court(texte, 800), SCHEMA);
     }
     if (!r.ok) return { ok: false, raison: r.raison };
-    return { ok: true, fiche: validerFiche(r.objet), image };
+    return { ok: true, fiche: validerFiche(r.objet, image ? Math.min(3, images.length) : 0), image };
   } finally { fermerSession(session); }
 }
