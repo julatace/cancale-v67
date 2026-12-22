@@ -8,6 +8,6 @@ export default {
   "recto.texteIos": "En las opciones de impresión: Doble cara → desactivado. Repítelo si el iPhone lo vuelve a activar.",
   "recto.imprimer": "Imprimir",
   "recto.compris": "Entendido",
-  "recto.reglages": "El PDF pide una sola cara y la ventana de impresión de Chrome lo lee. Si tu impresora sigue imprimiendo a doble cara: Más ajustes → Doble cara, desmárcalo una vez. Chrome lo recordará para esta impresora.",
+  "recto.reglages": "El PDF pide una sola cara y la ventana de impresión del navegador lo lee. Si tu impresora sigue imprimiendo a doble cara: Más ajustes → Doble cara, desmárcalo una vez. Chrome lo recordará para esta impresora.",
   "recto.revoir": "Ver la ayuda otra vez",
 };

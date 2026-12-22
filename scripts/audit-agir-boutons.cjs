@@ -113,6 +113,9 @@ const BOUTONS = [
   ['Bulle du robot : la ligne courte', 'retourAction/RetoursAction.jsx', "{libre ? null : <PasConnectee verdict={v}/>}", '{null}'],
   // (22 déc., cloud-annonces) « Remettre en vente » du Cloud : envoyé seulement si la porte de CE compte dit oui.
   ['Cloud : « Remettre en vente »', 'cloud/FeuilleCloud.jsx', 'const ok = j.ok && !envoi;', 'const ok = !envoi;'],
+  // (22 déc., train ext 14 — ia-reponses) « Envoyer avec l'offre de X € » : deux départs par envoyerGeste (porte peutAgir) ; le message
+  //    ne part JAMAIS si l'offre a été refusée par la porte.
+  ['Réponse proposée : « Envoyer avec l’offre »', 'messages/ReponseProposee.jsx', "if (!r1 || !r1.ok) { setOffreEtape('refus'); return; }", "if (false) { setOffreEtape('refus'); return; }"],
 ];
 // Les départs comptés par fichier (src/agir/porte.js et src/ouvrirPanneau.js, qui les DÉFINISSENT, sont hors compte). Un appel
 // neuf ⇒ ce nombre change ⇒ rouge : inventorier son bouton (BOUTONS) puis mettre le compte à jour.
@@ -120,7 +123,7 @@ const DEPARTS = {
   'AimesVestiaire.jsx': 1, 'App.jsx': 4, 'GestesPartout.jsx': 5, 'BoutonExtension.jsx': 2, 'OffresVestiaire.jsx': 2, 'PrixPartout.jsx': 3, 'agir/Agir.jsx': 13, 'agir/BaisseSerie.jsx': 1, 'agir/ModifierAnnonces.jsx': 1, 'agir/BrouillonsAValider.jsx': 1,
   'ecrans/AnnoncesEgalite.jsx': 7,   /* (17 déc.) la série « Baisser N » des articles qui dorment */ 'ecrans/GestesDifferes.js': 1,   /* (17 déc., demarrage-leger) « Retirer partout » (retirerUnSiteRA) déplacé d'App.jsx tel quel */ 'ecrans/Comptabilite.jsx': 12,   /* (14 déc.) « Republier » : le choix (src/agir/ChoixRepublier.jsx) ; (17 déc.) + `envoyer` de la feuille (republierDansApp, la porte) */ 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1, 'retrait/FeuilleRetrait.jsx': 1,
   'facturePro/EnvoiConversation.jsx': 1, 'agir/ActionsGroupees.jsx': 2, 'favorisPilote/PiloteFavoris.jsx': 1, 'sneakers/FeuilleSneakers.jsx': 1,
-  'vacances/VacancesPartout.jsx': 3, 'retourAction/RetoursAction.jsx': 1, 'decisions/DecisionsPorte.jsx': 1, 'cloud/FeuilleCloud.jsx': 1,
+  'vacances/VacancesPartout.jsx': 3, 'retourAction/RetoursAction.jsx': 1, 'decisions/DecisionsPorte.jsx': 1, 'cloud/FeuilleCloud.jsx': 1, 'messages/ReponseProposee.jsx': 2,
 };
 const RE_DEPART = /\b(ouvrirPanneau|envoyerGeste|envoyerSerie|republierDansApp|agirOuPanneau)[A-Z]?\(/g;   // un alias d'import (`envoyerGesteC`) compte aussi
 
