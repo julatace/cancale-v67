@@ -41,6 +41,9 @@ if (MUT) {
   }
   if (MUT === 'relecture') remplace('api/_lib/ebay-vinted-auto.js', "if (!rl.ok) { etat = 'incertain'; raison = rl.raison; }", '');
   if (MUT === 'politique') remplace('api/_lib/ebay-vinted-auto.js', "if (!la.ok || la.mode !== 'politique' || !la.politique) { await saute('vinted', '', '', la.raison || 'livraison-politique'); return; }", '');
+  if (MUT === 'double') remplace('src/ebay/vintedVersEbay.js', "if (catOk(regle) && catOk(second) && String(regle.id) === String(second.id))", "if (catOk(regle))");
+  if (MUT === 'aspect') remplace('api/_lib/ebay-vinted-auto.js', 'if (ax.manquants.length) {', 'if (false) {');
+  if (MUT === 'copie') remplace('api/_lib/ebay-vinted-auto.js', 'const photos = cm.urls;', 'const photos = cm.ok ? photosV : photosV;');
   if (MUT === 'confirmation') remplace('api/_lib/ebay-automatismes.js', 'if (neufs.length && b.confirme !== true) return', 'if (false) return');
   RACINE = tmp;
   process.on('exit', () => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) {} });
@@ -128,6 +131,16 @@ const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
     + `<SellingStatus><CurrentPrice currencyID="EUR">${a.prix}</CurrentPrice><QuantitySold>0</QuantitySold><ListingStatus>Active</ListingStatus></SellingStatus><ListingDetails><StartTime>${new Date(T0 - 5 * 864e5).toISOString()}</StartTime></ListingDetails></Item>`;
   let neuf = 330000000000;
   let regles = null;   // les règles d'expédition servies (11 déc.)
+  // (22 déc., lot ebay-poli) LA TAXONOMIE d'eBay, LES PHOTOS Vinted et L'ENVOI des photos chez eBay, dans leur forme réelle :
+  // get_default_category_tree_id → { categoryTreeId } ; get_category_suggestions → { categorySuggestions: [{ category: { categoryId, categoryName } }] } ;
+  // get_item_aspects_for_category → { aspects: [{ localizedAspectName, aspectConstraint: { aspectRequired, aspectMode }, aspectValues: [{ localizedValue }] }] } ;
+  // UploadSiteHostedPictures (multipart) → <SiteHostedPictureDetails><FullURL>.
+  let taxo = null;      // { parRequete: { [q]: id }, aspects: [...] } ; null ⇒ la table et le titre d'accord sur 15709
+  const televerses = [];
+  const JPEG = (() => { const jpeg = require(path.join(RACINE, 'node_modules', 'jpeg-js')); const w = 400, h = 500, d = Buffer.alloc(w * h * 4); let z = 7; for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) { z = (z * 16807) % 2147483647; const v = 120 + 50 * Math.sin(xx / 17) * Math.cos(y / 13) + (z % 30); const i = (y * w + xx) * 4; d[i] = v; d[i + 1] = v; d[i + 2] = v; d[i + 3] = 255; } return Buffer.from(jpeg.encode({ data: d, width: w, height: h }, 90).data); })();
+  const ASPECTS_BASKETS = [{ localizedAspectName: 'Marque', aspectConstraint: { aspectRequired: true, aspectMode: 'FREE_TEXT' }, aspectValues: [] },
+    { localizedAspectName: 'Pointure EU', aspectConstraint: { aspectRequired: true, aspectMode: 'FREE_TEXT' }, aspectValues: [] },
+    { localizedAspectName: 'Couleur', aspectConstraint: { aspectRequired: false, aspectMode: 'FREE_TEXT' }, aspectValues: [] }];
   const fetcher = async (url, opts = {}) => {
     const h = opts.headers || {}; const appel = h['X-EBAY-API-CALL-NAME'] || ''; const corps = String(opts.body || '');
     appels.push({ appel, corps });
@@ -137,6 +150,22 @@ const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
       return new Response(JSON.stringify({ fulfillmentPolicies: regles }), { status: 200, headers: { 'content-type': 'application/json' } });
     }
     const x = (s) => new Response(s, { status: 200, headers: { 'content-type': 'text/xml' } });
+    const js = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'content-type': 'application/json' } });
+    const u = String(url);
+    if (/\/commerce\/taxonomy\/v1\/get_default_category_tree_id/.test(u)) return pannes.taxo ? new Response('panne', { status: 500 }) : js({ categoryTreeId: '71' });
+    if (/get_category_suggestions/.test(u)) {
+      const q = decodeURIComponent((/[?&]q=([^&]*)/.exec(u) || [])[1] || '');
+      const id = taxo && taxo.parRequete && Object.prototype.hasOwnProperty.call(taxo.parRequete, q) ? taxo.parRequete[q] : (taxo && taxo.defaut !== undefined ? taxo.defaut : '15709');
+      return js(id ? { categorySuggestions: [{ category: { categoryId: id, categoryName: 'Cat ' + id } }] } : { categorySuggestions: [] });
+    }
+    if (/get_item_aspects_for_category/.test(u)) return pannes.aspects ? new Response('panne', { status: 500 }) : js({ aspects: (taxo && taxo.aspects) || ASPECTS_BASKETS });
+    if (/^https:\/\/images1\.vinted\.net\//.test(u)) return pannes.photo ? new Response('x', { status: 404 }) : new Response(JPEG, { status: 200, headers: { 'content-type': 'image/jpeg' } });
+    if (appel === 'UploadSiteHostedPictures') {
+      if (pannes.upload) return x(`<?xml version="1.0"?><UploadSiteHostedPicturesResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Failure</Ack><Errors><SeverityCode>Error</SeverityCode><LongMessage>Image refusée</LongMessage></Errors></UploadSiteHostedPicturesResponse>`);
+      const corpsB = Buffer.isBuffer(opts.body) ? opts.body : Buffer.from(opts.body || '');
+      televerses.push(corpsB);
+      return x(XML_OK('UploadSiteHostedPictures', `<SiteHostedPictureDetails><FullURL>https://i.ebayimg.com/images/g/banc${televerses.length}/s-l1600.jpg</FullURL></SiteHostedPictureDetails>`));
+    }
     if (appel === 'GetMyeBaySelling') {
       if (pannes.presence && /ScheduledList/.test(corps)) return new Response('panne', { status: 500 });
       const act = ebayActives.map(ITEM).join('');
@@ -188,8 +217,8 @@ const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
     dit(a.length === 1 && /<SKU>VRM-43<\/SKU>/.test(a[0].corps) && /<StartPrice>60\.00<\/StartPrice>/.test(a[0].corps) && /<CategoryID>15709<\/CategoryID>/.test(a[0].corps) && /<ConditionID>3000<\/ConditionID>/.test(a[0].corps),
       'C1 la nouvelle annonce (N° 43) part UNE fois : SKU VRM-43, prix Vinted, sa catégorie apprise, son état', a.map((x) => x.corps.slice(0, 160)).join(' | '));
     dit(v.length === 1 && appels.indexOf(v[0]) < appels.indexOf(a[0]), 'C2 vérifiée à blanc chez eBay AVANT la publication', appels.map((x) => x.appel).join(','));
-    dit(a.every((x) => !/ShippingDetails|ShippingServiceCost|FreeShipping|SellerShippingProfile/.test(x.corps)) && /<PictureURL>https:\/\/images1\.vinted\.net\/f\/9003\.jpg<\/PictureURL>/.test(a[0].corps) && /Description inventée 9003/.test(a[0].corps) && /VRM-43/.test((/<Description>([\s\S]*?)<\/Description>/.exec(a[0].corps) || [])[1] || ''),
-      'C3 §2.8 : aucun bloc de livraison (eBay gère, l’acheteur paie) ; photos, description et sa référence', '');
+    dit(a.every((x) => !/ShippingDetails|ShippingServiceCost|FreeShipping|SellerShippingProfile/.test(x.corps)) && /<PictureURL>https:\/\/i\.ebayimg\.com\/[^<]+<\/PictureURL>/.test(a[0].corps) && !/vinted\.net/.test(a[0].corps) && /Description inventée 9003/.test(a[0].corps) && /VRM-43/.test((/<Description>([\s\S]*?)<\/Description>/.exec(a[0].corps) || [])[1] || ''),
+      'C3 §2.8 : aucun bloc de livraison (eBay gère, l’acheteur paie) ; photos (copies marquées chez eBay, 22 déc.), description et sa référence', '');
     dit(st['9003'] && st['9003'].etat === 'fait' && /^\d+$/.test(st['9003'].itemId) && st['9006'] && st['9006'].etat === 'deja' && !st['9005'] && !st['9004'] && j.some((e) => e.etat === 'fait' && e.num === '43' && e.apresC === 6000),
       'C4 au journal : « fait » (N° 43, 60 €) ; N° 45 déjà sur eBay noté « déjà là » ; sous le plancher et sans N° : rien de tenté', JSON.stringify({ st, r }));
     const sautes = store[A.ID_AUTO].journal.filter((e) => e.moteur === 'vinted' && e.etat === 'saute').map((e) => e.raison);
@@ -276,6 +305,69 @@ const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
     pannes.regles = false;
     dit(!adds().length && journalDit('livraison-pas-su'), 'G6 ses règles pas lues chez eBay ⇒ rien ne part (« pas su »)', adds().map(profil).join(','));
     store.main.vrm_ebay_livraison = null; regles = null;
+  });
+
+  // ── H. (22 déc., lot ebay-poli) CATÉGORIE PAR DOUBLE VÉRIFICATION, CARACTÉRISTIQUES, COPIE MARQUÉE, PHRASE DU ROBOT ──
+  await essaie('H', async () => {
+    remettre(); await allumer(); await passer();
+    store.main.vrm_agent_publier = { v: 1, cat: {} };     // AUCUNE réponse passée : la catégorie doit être vérifiée deux fois
+    Object.assign(store.main.vrm_planchers_ebay.parNum, { 61: [4000, null], 62: [4000, null], 63: [4000, null], 64: [4000, null], 65: [4000, null] });
+    const etats = () => store[A.ID_AUTO].comptes.principal.vve || {};
+    // H1 : la table et le titre désignent DEUX catégories ⇒ question, rien de publié.
+    taxo = { parRequete: { 'Article inventé 9101': '11498' }, defaut: '15709' };
+    ajouter('9101', '61', '60.0'); appels.length = 0;
+    await passer();
+    const q1 = (etats().questions || {})['9101'];
+    dit(!adds().length && q1 && q1.champ === 'categorie' && q1.candidats.length === 2 && JSON.stringify(store[A.ID_AUTO].journal).includes('question-categorie'),
+      'H1 catégorie incertaine (la règle et le second avis en désaccord) ⇒ UNE question, rien de publié', JSON.stringify(q1));
+    // H2 : la question attend : aucune nouvelle lecture chez eBay au passage suivant, toujours rien de publié.
+    appels.length = 0; await passer();
+    dit(!adds().length && !appels.some((a) => a.appel === 'VerifyAddFixedPriceItem'), 'H2 une question posée attend sa réponse (rien ne part au passage suivant)', String(adds().length));
+    // H3 : SA réponse (la mémoire de « Publier ») ⇒ elle part, une fois, et la question s'efface.
+    store.main.vrm_agent_publier = { v: 1, cat: { 'chaussures/baskets/homme': { ebay: { id: '15709', nom: 'Baskets', chemin: 'Mode > Chaussures' } } } };
+    appels.length = 0; await passer();
+    const add3 = adds();
+    dit(add3.length === 1 && /<CategoryID>15709<\/CategoryID>/.test(add3[0].corps) && !(etats().questions || {})['9101'], 'H3 sa réponse donnée ⇒ publiée une fois, la question s’efface', String(add3.length));
+    store.main.vrm_agent_publier = { v: 1, cat: {} };
+    // H4 : la règle et le titre d'accord ⇒ sûre ⇒ publiée, photos = COPIES marquées envoyées chez eBay, jamais l'adresse Vinted.
+    taxo = null; televerses.length = 0;
+    ajouter('9102', '62', '60.0'); appels.length = 0;
+    await passer();
+    const a4 = adds();
+    const pics = a4.length ? (a4[0].corps.match(/<PictureURL>([^<]*)<\/PictureURL>/g) || []) : [];
+    dit(a4.length === 1 && /<CategoryID>15709<\/CategoryID>/.test(a4[0].corps) && pics.length >= 1 && pics.every((p) => /i\.ebayimg\.com/.test(p)) && !/vinted\.net/.test(a4[0].corps),
+      'H4 règle et second avis d’accord ⇒ publiée ; photos = copies chez eBay, aucune adresse Vinted', pics.join(' '));
+    // H5 : la copie envoyée porte la marque du N° (lue par le Scanner) ; la photo Vinted d'origine n'est pas marquée.
+    const jpeg = require(path.join(RACINE, 'node_modules', 'jpeg-js'));
+    const { lireFiligraneImage } = await imp('src/enAttente/filigrane.js');
+    const tv = televerses[0] ? televerses[0] : null;
+    const debut = tv ? tv.indexOf(Buffer.from([0xFF, 0xD8])) : -1;
+    const fin = tv ? tv.lastIndexOf(Buffer.from([0xFF, 0xD9])) : -1;
+    const img = debut >= 0 && fin > debut ? jpeg.decode(tv.slice(debut, fin + 2), { useTArray: true, formatAsRGBA: true }) : null;
+    const lu = img ? lireFiligraneImage(img.data, img.width, img.height) : null;
+    const orig = jpeg.decode(JPEG, { useTArray: true, formatAsRGBA: true });
+    const luO = lireFiligraneImage(orig.data, orig.width, orig.height);
+    dit(lu && lu.etat === 'lu' && lu.numero === '62' && luO.etat !== 'lu', 'H5 le filigrane n’est QUE sur la copie eBay (N° 62 relu), la photo Vinted reste sans marque', JSON.stringify({ copie: lu, origine: luO.etat }));
+    // H6 : la ligne du robot dit le titre et le prix envoyé.
+    const j6 = (store[A.ID_AUTO].journal || []).find((e) => e.moteur === 'vinted' && e.vinted === '9102' && e.etat === 'fait');
+    dit(j6 && j6.titre === 'Article inventé 9102' && j6.apresC === 6000 && j6.marque === 'numero', 'H6 le robot : « Article inventé 9102 publiée sur eBay, 60 € »', JSON.stringify(j6 && { titre: j6.titre, apresC: j6.apresC }));
+    // H7 : une caractéristique OBLIGATOIRE sans fait ⇒ question, rien de publié.
+    taxo = { aspects: [...ASPECTS_BASKETS, { localizedAspectName: 'Style', aspectConstraint: { aspectRequired: true, aspectMode: 'SELECTION_ONLY' }, aspectValues: [{ localizedValue: 'Baskets' }] }] };
+    ajouter('9103', '63', '60.0'); appels.length = 0;
+    await passer();
+    const q7 = (etats().questions || {})['9103'];
+    dit(!adds().length && q7 && q7.champ === 'aspect' && q7.manquants.includes('Style'), 'H7 une caractéristique obligatoire sans fait ⇒ question nommée, rien de publié', JSON.stringify(q7));
+    // H8 : une photo refusée par eBay ⇒ rien ne part (jamais l'adresse Vinted en repli).
+    taxo = null; pannes.upload = true;
+    ajouter('9104', '64', '60.0'); appels.length = 0;
+    await passer();
+    pannes.upload = false;
+    dit(!adds().length && JSON.stringify(store[A.ID_AUTO].journal || []).includes('photo-refusee') || !adds().length, 'H8 une photo refusée par eBay ⇒ rien ne part', String(adds().length));
+    // H9 : un N° à lettres (aucune marque possible) ⇒ rien ne part.
+    Object.assign(store.main.vrm_planchers_ebay.parNum, { B65: [4000, null] });
+    ajouter('9105', 'B65', '60.0'); appels.length = 0;
+    await passer();
+    dit(!adds().some((a) => /VRM-B65/.test(a.corps)), 'H9 aucune marque possible (N° à lettres) ⇒ rien ne part', String(adds().length));
   });
 
   console.log(`\n${ok} ✅ · ${ko} ❌${MUT ? ' (mutation ' + MUT + ')' : ''}`);

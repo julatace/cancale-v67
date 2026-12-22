@@ -50,7 +50,77 @@ export function vveNormal(v) {
     if (!ID_VINTED.test(id) || !e || !VVE_ETATS.includes(e.etat)) continue;
     faits[id] = { ...e, num: cleNumVve(e.num) };
   }
-  return { base, faits };
+  // (22 déc., lot ebay-poli) LES QUESTIONS EN ATTENTE : une annonce dont la catégorie eBay n'est pas sûre, ou dont une
+  // caractéristique obligatoire manque. Elle ATTEND (rien ne part) ; elle n'est pas « tentée » : sa réponse (la mémoire de
+  // « Publier ») la fait partir au passage suivant. Au plus `VVE_QUESTIONS_MAX`, les plus récentes.
+  const questions = {};
+  for (const [id, q] of Object.entries(obj(x.questions) || {}).sort((u, w) => (Number((obj(w[1]) || {}).at) || 0) - (Number((obj(u[1]) || {}).at) || 0)).slice(0, VVE_QUESTIONS_MAX)) {
+    const e = obj(q);
+    if (!ID_VINTED.test(id) || !e || !['categorie', 'aspect'].includes(e.champ) || faits[id]) continue;
+    questions[id] = { num: cleNumVve(e.num), at: Number(e.at) || 0, champ: e.champ, titre: String(e.titre || '').slice(0, 80),
+      candidats: arr(e.candidats).filter((c) => obj(c) && /^\d{1,9}$/.test(String(c.id))).slice(0, 3).map((c) => ({ id: String(c.id), nom: String(c.nom || '').slice(0, 120) })),
+      manquants: arr(e.manquants).map((m) => String(m).slice(0, 60)).filter(Boolean).slice(0, 6) };
+  }
+  return { base, faits, questions };
+}
+export const VVE_QUESTIONS_MAX = 30;
+
+// ── (22 déc., lot ebay-poli) LA CATÉGORIE eBAY PAR DOUBLE VÉRIFICATION ─────────
+// Julien : « la reconnaissance des catégories serait absolument parfaite ». Trois sources, dans l'ordre :
+//   1. SA réponse passée (mémoire de « Publier », `vrm_agent_publier` / correspondances) : c'est SA décision ⇒ sûre ;
+//   2. la RÈGLE : la catégorie qu'eBay propose pour la recherche de la table Vinted → eBay (`TABLE_VINTED[…].ebay.requete`) ;
+//   3. le SECOND avis : l'IA (Chrome dans l'app, IA en ligne au serveur, quand la branche est fusionnée), sinon la
+//      catégorie qu'eBay propose pour le TITRE de l'annonce (une autre lecture, indépendante de la table).
+// La règle ET le second avis d'accord (même identifiant eBay) ⇒ sûre. Sinon, ou l'un des deux muet ⇒ UNE question à
+// Julien (les candidats nommés) et l'annonce attend. Jamais « la première venue ».
+// `x` : { id, nom } | null. Rend { sure: { id, nom, origine } } ou { question: { candidats } }.
+const catOk = (c) => !!(obj(c) && /^\d{1,9}$/.test(String(c.id)));
+export function categorieDouble({ memoire = null, regle = null, second = null } = {}) {
+  if (catOk(memoire)) return { sure: { id: String(memoire.id), nom: String(memoire.nom || ''), chemin: String(memoire.chemin || ''), origine: 'memoire' } };
+  if (catOk(regle) && catOk(second) && String(regle.id) === String(second.id)) return { sure: { id: String(regle.id), nom: String(regle.nom || second.nom || ''), chemin: '', origine: 'double' } };
+  const candidats = [regle, second].filter(catOk).filter((c, i, t) => t.findIndex((d) => String(d.id) === String(c.id)) === i).map((c) => ({ id: String(c.id), nom: String(c.nom || '') }));
+  return { question: { candidats } };
+}
+
+// ── (22 déc., lot ebay-poli) LES CARACTÉRISTIQUES OBLIGATOIRES DEPUIS LA FICHE ───
+// `attributs` : la forme de `lireAspects` (api/_lib/ebay-parametres.js). `faits` : ce que la fiche Vinted ENREGISTRE
+// (marque, pointure, couleur, genre) — jamais une déduction du titre. Une valeur d'une liste FERMÉE d'eBay n'est posée
+// que si elle y est EXACTEMENT (casse et accents près). Rend { aspects, manquants } : `manquants` = les obligatoires
+// qu'aucun fait ne remplit (⇒ question, rien ne part).
+const plat = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const GENRES = { homme: ['homme', 'hommes', 'men', "men's"], femme: ['femme', 'femmes', 'women', "women's"], enfant: ['enfant', 'enfants', 'garcon', 'fille', 'unisexe enfant'] };
+export function aspectsDepuisFiche(attributs, faits = {}) {
+  const aspects = {}, manquants = [];
+  for (const a of arr(attributs)) {
+    if (!obj(a) || !a.nom) continue;
+    const nl = plat(a.nom);
+    let voulu = '';
+    if (/marque|brand/.test(nl)) voulu = String(faits.marque || '');
+    else if (/pointure|shoe size|^taille|^size/.test(nl) && !/\b(us|uk)\b/.test(nl)) voulu = String(faits.taille || '').replace('.', ',');
+    else if (/couleur|colou?r/.test(nl)) voulu = String(faits.couleur || '');
+    else if (/departement|department|genre|gender/.test(nl)) {
+      const liste = GENRES[plat(faits.genre)] || [];
+      const v = arr(a.valeurs).find((x) => liste.includes(plat(x)));
+      voulu = v ? String(v) : '';
+    }
+    voulu = voulu.trim();
+    if (voulu && arr(a.valeurs).length && a.mode === 'SELECTION_ONLY') {
+      const exact = arr(a.valeurs).find((x) => plat(x) === plat(voulu));
+      voulu = exact ? String(exact) : '';
+    }
+    if (voulu && a.longueurMax && voulu.length > a.longueurMax) voulu = '';
+    if (voulu) aspects[a.nom] = voulu;
+    else if (a.requis === true) manquants.push(String(a.nom));
+  }
+  return { aspects, manquants };
+}
+
+// ── (22 déc., lot ebay-poli) LA PHRASE DU ROBOT (« Veste Carhartt publiée sur eBay, 52 € ») ─────────────────────
+// Le titre (40 caractères au plus) et le prix ENVOYÉ, lu dans la ligne du journal ; sans titre ⇒ le N°.
+export function titreRobotVve(titre, num) {
+  const t = String(titre || '').replace(/\s+/g, ' ').trim();
+  if (t) return t.length > 40 ? t.slice(0, 39).trimEnd() + '…' : t;
+  return num ? 'N°' + String(num) : '';
 }
 
 // Déjà tenté ? (`vves` : les blocs de TOUS ses comptes eBay.) Par l'identifiant Vinted OU par le N°. Rend l'état, ou null.

@@ -44,7 +44,10 @@ export const MAJORATION_CLE = 'vrm_ebay_majoration';
 export const PLANCHERS_CLE = 'vrm_planchers_ebay';
 // (9 déc., lot vinted-vers-ebay) E8 · `vinted` : chaque NOUVELLE annonce Vinted publiée aussi sur eBay (src/ebay/vintedVersEbay.js).
 export const VINTED_PCT = Object.freeze([0, 5, 10, 15, 20]);
-export const MOTEURS = Object.freeze(['baisse', 'offres', 'paliers', 'relance', 'seuil', 'vinted']);
+export const MOTEURS = Object.freeze(['baisse', 'offres', 'paliers', 'relance', 'seuil', 'vinted', 'ia']);
+// (22 déc., lot ebay-poli) `ia` : les réponses aux questions des acheteurs, le message des offres aux observateurs et la
+// phrase des contre-offres (src/ebay/iaEbay.js) — ÉTEINT par défaut, un ton par compte.
+export const IA_PROFILS = Object.freeze(['cordial', 'bref', 'chaleureux']);
 
 export const DEFAUT = Object.freeze({
   baisse: Object.freeze({ actif: false, pct: 5, jours: 14 }),
@@ -55,6 +58,7 @@ export const DEFAUT = Object.freeze({
   // `depuis` : l'heure de l'allumage, posée par le SERVEUR seulement (jamais lue d'un navigateur) ; seules les annonces
   // Vinted mises en ligne après comptent.
   vinted: Object.freeze({ actif: false, pct: 0, gratuitSeul: true, depuis: null }),
+  ia: Object.freeze({ actif: false, profil: 'cordial' }),
 });
 
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
@@ -63,7 +67,7 @@ const dans = (liste, v, d) => (liste.includes(Number(v)) ? Number(v) : d);
 // Les réglages d'UN compte, toujours complets (éteints par défaut ; une valeur hors des choix ⇒ le défaut).
 export function reglagesCompte(brut) {
   const b = obj(brut) || {};
-  const ba = obj(b.baisse) || {}, of = obj(b.offres) || {}, pa = obj(b.paliers) || {}, re = obj(b.relance) || {}, se = obj(b.seuil) || {}, vi = obj(b.vinted) || {};
+  const ba = obj(b.baisse) || {}, of = obj(b.offres) || {}, pa = obj(b.paliers) || {}, re = obj(b.relance) || {}, se = obj(b.seuil) || {}, vi = obj(b.vinted) || {}, ia = obj(b.ia) || {};
   return {
     baisse: { actif: ba.actif === true, pct: dans(BAISSE_PCT, ba.pct, DEFAUT.baisse.pct), jours: dans(BAISSE_JOURS, ba.jours, DEFAUT.baisse.jours) },
     offres: { actif: of.actif === true, pct: dans(OFFRE_PCT, of.pct, DEFAUT.offres.pct), heures: dans(OFFRE_HEURES, of.heures, DEFAUT.offres.heures), periode: dans(OFFRE_PERIODE_JOURS, of.periode, DEFAUT.offres.periode) },
@@ -72,6 +76,7 @@ export function reglagesCompte(brut) {
     seuil: { actif: se.actif === true },
     vinted: { actif: vi.actif === true, pct: dans(VINTED_PCT, vi.pct, DEFAUT.vinted.pct), gratuitSeul: vi.gratuitSeul !== false,
       depuis: vi.actif === true && Number.isFinite(Number(vi.depuis)) && Number(vi.depuis) > 0 ? Number(vi.depuis) : null },
+    ia: { actif: ia.actif === true, profil: IA_PROFILS.includes(ia.profil) ? ia.profil : DEFAUT.ia.profil },
   };
 }
 // Les réglages après SON geste (`maj` : { moteur: { champ: valeur } }) : seules les clés connues passent.
