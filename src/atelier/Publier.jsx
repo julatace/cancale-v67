@@ -366,7 +366,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
     const e = etats[site]; if (!e) return '';
     if (e.etat === 'enligne') return tr('atvp.e.enligne');
     if (e.etat === 'cours') return tr(e.code === 'lecture' ? 'atvp.e.lecture' : site === 'ebay' && e.code === 'photos' ? 'atvp.e.photos' : 'atvp.e.enCours');
-    if (e.etat === 'file') return tr(e.code === 'plustard' ? 'atvp.e.plusTard' : e.code === 'accord' ? 'atvp.e.accord' : e.code === 'eteinte' ? 'atvp.e.file' : 'atvp.e.envoye');
+    if (e.etat === 'file') return tr(e.code === 'programmee' ? 'atvp.e.programmee' : e.code === 'plustard' ? 'atvp.e.plusTard' : e.code === 'accord' ? 'atvp.e.accord' : e.code === 'eteinte' ? 'atvp.e.file' : 'atvp.e.envoye');
     if (e.geste === 'choisir') return tr('atvp.e.choisir', { champ: nomChamp(e.champ) });
     if (e.geste === 'ouvrir') { const v = (avants[site] || {}).verdict; const c = v ? cleCourte(v) : ''; return c ? tr(c) : tr('atvp.e.ouvrir', { site: NOMS[site] }); }
     if (e.geste === 'frais') return tr('atvp.e.frais');

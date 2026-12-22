@@ -270,6 +270,7 @@ export default {
   "atvp.tropTard": "Läuft schon: zu spät zum Abbrechen.",
   "atvp.g.voir": "Ansehen",
   "atvp.g.annuler": "Abbrechen",
+  "atvp.e.programmee": "Geplant · geht zur Zeit raus",   // (22 déc., publication-programmee)
   "atvp.e.plusTard": "Bereit · wartet auf dein OK",
   "atvp.e.plusTardSous": "Der Roboter fragt dich beim Einschalten",
   "atvp.e.envoye": "An die Erweiterung gesendet",

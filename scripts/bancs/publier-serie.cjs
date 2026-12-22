@@ -13,6 +13,8 @@
 //   P. plafonds : file presque pleine ⇒ seulement la place restante, le reste dit ; file pas lue ⇒ rien écrit ;
 //   E. extension pas connectée ⇒ « plus tard » (la tâche attend) ; compte interdit ⇒ rien n'est envoyé ;
 //   O. Gratuit ⇒ la ligne de l'offre, aucun sélecteur de photos ;
+//   R/F. (22 déc.) PROGRAMMER : défaut 1–2 min au hasard, fixe, plage trop courte dite ; l'aperçu = les heures écrites, au compte
+//      choisi ; la file visible : annuler, maintenant, plage passée ⇒ continuer ; tuiles et états sans pilule ; bas hors de la barre ;
 //   + cibles ≥ 44, aucun débordement, ni orange ni violet ni rouge, aucune clé crue, UN bouton plein.
 //  390 tactile clair et 1512 sombre. `--prouve` : mutations ⇒ le banc DOIT rougir. `VIDEO=dossier` : la démo filmée (390).
 // ═══════════════════════════════════════════════════════════
@@ -49,6 +51,12 @@ const MUTATIONS = {
   'pret-vert': ['src/serie/serie.css', [['.se-etat.is-pret { background: transparent; color: var(--n-texte);', '.se-etat.is-pret { background: var(--n-vert-fond); color: var(--n-vert);']]],
   'compte-cercle': ['src/serie/serie.css', [['border-radius: 12px; border: 0; background: var(--n-gris-fond);', 'border-radius: 22px; border: 1px solid var(--n-bord-controle); background: var(--n-gris-fond);']]],
   'carte-sous-barre': ['src/serie/serie.css', [['[data-se] .se-grille { margin-bottom: var(--se-pied, 96px); }', '']]],
+  // (22 déc., publication-programmee)
+  'prog-sans-heure': ['src/serie/Serie.jsx', [['if (pl) { const k = poses.length; for (const d of dem) d.prog = progDemande(pl.heures[k], pl.ecarts[k], pl.fin, pl.id); }', '']]],
+  'prog-tuile-pilule': ['src/serie/serie.css', [['.se-tuile { min-height: 44px; padding: 0 12px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; border: 0;', '.se-tuile { min-height: 44px; padding: 0 12px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 22px; border: 1px solid var(--n-bord-controle);']]],
+  'etat-capsule': ['src/serie/serie.css', [['gap: 6px; min-height: 18px; padding: 0; border: 0; border-radius: 0; background: transparent;', 'gap: 6px; min-height: 18px; padding: 0 8px; border: 0; border-radius: 11px; background: var(--n-gris-fond);']]],
+  'prog-annuler-ignore': ['src/serie/Serie.jsx', [["const r = quoi === 'annuler' ? await m.annulerFileAussi(M, cles) : await m.reprogrammerFileAussi(M, quoi, cles);", "const r = quoi === 'annuler' ? { ok: true } : await m.reprogrammerFileAussi(M, quoi, cles);"]]],
+  'prog-plage-ignoree': ['src/serie/programme.js', [["if (z) { const tient = heures.filter((h) => h <= z).length; if (tient < N) return { ok: false, raison: 'plage-courte', tient }; }", '']]],
   'grille-pas-en-haut': ['src/serie/Serie.jsx', [['if (tuile) tuile.scrollIntoView({ block: \'center\' }); else if (el) el.scrollTop = 0;', 'if (tuile) tuile.scrollIntoView({ block: \'center\' });']]],
 };
 
@@ -62,7 +70,7 @@ function plug(mutation) {
       const [fichier, paires] = MUTATIONS[mutation];
       const re = new RegExp(fichier.replace(/[/.]/g, (c) => (c === '/' ? '[\\\\/]' : '\\.')) + '$');
       b.onLoad({ filter: re }, (a) => { let s = fs.readFileSync(a.path, 'utf8'); for (const [de, vers] of paires) { if (!s.includes(de)) throw new Error('mutation non appliquée : ' + mutation + ' — ' + de.slice(0, 60)); s = s.split(de).join(vers); }
-        return { contents: s, loader: /\.jsx$/.test(a.path) ? 'jsx' : 'js', resolveDir: path.dirname(a.path) }; });
+        return { contents: s, loader: /\.jsx$/.test(a.path) ? 'jsx' : /\.css$/.test(a.path) ? 'css' : 'js', resolveDir: path.dirname(a.path) }; });   // (22 déc.) une mutation de CSS se construit en CSS
     }
   } };
 }
@@ -326,6 +334,83 @@ async function publication(browser, { nom, largeur, tactile, sombre }) {
   return { ctx, erreurs };
 }
 
+// ── (22 déc., publication-programmee) PROGRAMMER : jour, début, plage, espacement ; l'aperçu = ce qui est écrit ; la file visible,
+//    annuler, maintenant, continuer après la plage ; tuiles + diode (aucune pilule) ; le bas jamais sous la barre.
+async function programmation(browser, { nom, largeur, tactile, sombre }) {
+  const ctx = await browser.newContext({ viewport: { width: largeur, height: largeur < 700 ? 844 : 960 }, hasTouch: tactile, colorScheme: sombre ? 'dark' : 'light' });
+  await routerOrt(ctx);
+  const page = await ctx.newPage(); const erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message || e)));
+  try {
+    await page.goto(`http://127.0.0.1:${PORT}/?plan=pro&ia=1&iams=80${ORT ? '' : '&masque=forme'}${sombre ? '&theme=dark' : ''}`); await page.waitForSelector('[data-se-fichiers]');
+    await page.evaluate(() => localStorage.removeItem('vrm_serie_reglage')); await page.reload(); await page.waitForSelector('[data-se-fichiers]');
+    await choisirPhotos(page, 3);
+    await toucher(page, tactile, '[data-se-lancer]');
+    await page.waitForSelector('[data-se-prog-fini="1"]', { timeout: 240000 });
+    await att(page, () => ![...document.querySelectorAll('[data-se-art]')].some((e) => ['attente', 'traitement', 'analyse'].includes(e.getAttribute('data-se-etat'))), 60000);
+    for (let i = 0; i < 3; i++) await confirmer(page, tactile, i, 50 + i * 5);
+    dit(await page.getAttribute('[data-se-ouvrir-prog]', 'data-se-ouvrir-prog').catch(() => null) === '3', `${nom} R : 3 prêts ⇒ « Programmer » à côté de « Tout publier (3) »`);
+    // États en texte + diode : aucune capsule (fond, rayon) sur aucun état
+    const caps = await page.evaluate(() => [...document.querySelectorAll('.se-etat')].map((e) => { const c = getComputedStyle(e); return { fond: c.backgroundColor, rayon: parseFloat(c.borderTopLeftRadius) || 0, diode: parseFloat(getComputedStyle(e, '::before').width) || 0 }; }));
+    dit(caps.length >= 3 && caps.every((c) => /rgba\(0, 0, 0, 0\)|transparent/.test(c.fond) && c.rayon === 0 && c.diode === 6), `${nom} R : chaque état = texte + diode 6 px, aucune capsule`, caps.slice(0, 3));
+    await page.screenshot({ path: path.join(SHOTS, `${nom}-7-prets-programmer.png`) });
+    await toucher(page, tactile, '[data-se-ouvrir-prog]');
+    await page.waitForSelector('[data-se-programmer="3"]');
+    const t0 = await page.evaluate(() => Date.now());
+    const heures = async () => page.evaluate(() => [...document.querySelectorAll('[data-se-prog-h]')].map((e) => Number(e.getAttribute('data-se-prog-h'))));
+    let h = await heures();
+    const ec = h.slice(1).map((x, i) => x - h[i]);
+    dit(h.length === 3 && h[0] >= t0 + 60000 && ec.every((e) => e >= 60000 && e <= 120000), `${nom} R : par défaut, au hasard 1 à 2 min, au moins 1 min devant soi`, { d: h[0] - t0, ec });
+    const tuiles = await page.evaluate(() => [...document.querySelectorAll('.se-tuile')].map((b) => { const c = getComputedStyle(b); return { bord: parseFloat(c.borderTopWidth) || 0, rayon: parseFloat(c.borderTopLeftRadius) || 0, h: b.getBoundingClientRect().height }; }));
+    dit(tuiles.length >= 9 && tuiles.every((x) => x.bord === 0 && x.rayon >= 10 && x.rayon <= 12 && x.h >= 44), `${nom} R : jours et espacement en tuiles (rayon 10–12, aucun contour, 44 px)`, tuiles.slice(0, 3));
+    await page.screenshot({ path: path.join(SHOTS, `${nom}-8-programmer.png`) });
+    await visuels(page, nom, 'programmer');
+    // Fixe, toutes les 5 min
+    await toucher(page, tactile, '[data-se-prog-mode="fixe"]');
+    await page.fill('[data-se-prog-min]', '5');
+    h = await heures();
+    dit(h.length === 3 && h[1] - h[0] === 300000 && h[2] - h[1] === 300000, `${nom} R : fixe 5 min ⇒ l'aperçu suit`, h);
+    // Une plage trop courte ⇒ dit, et rien ne se programme
+    await toucher(page, tactile, '[data-se-prog-plage]');
+    const debut = await page.inputValue('[data-se-prog-debut]');
+    const [hh, mm] = debut.split(':').map(Number); const fin = new Date(2026, 0, 1, hh, mm + 6); const finTxt = String(fin.getHours()).padStart(2, '0') + ':' + String(fin.getMinutes()).padStart(2, '0');
+    await page.fill('[data-se-prog-fin]', finTxt);
+    dit(await page.getAttribute('[data-se-prog-raison]', 'data-se-prog-raison').catch(() => '') === 'plage-courte' && await page.getAttribute('[data-se-programmer-ok]', 'data-se-programmer-ok') === '0', `${nom} R : plage de 6 min pour 3 articles toutes les 5 min ⇒ dit, rien à programmer`);
+    await page.screenshot({ path: path.join(SHOTS, `${nom}-9-plage-courte.png`) });
+    await toucher(page, tactile, '[data-se-prog-plage]');
+    h = await heures();
+    await toucher(page, tactile, '[data-se-programmer-ok]');
+    await page.waitForSelector('[data-se-file="3"]', { timeout: 20000 });
+    const jobs = await page.evaluate(() => Object.entries(window.__file().jobs).map(([cle, j]) => ({ cle, ...j })).sort((a, b) => a.prog.a - b.prog.a));
+    dit(jobs.length === 3 && jobs.every((j, i) => j.prog && j.prog.a === h[i] && j.compte === '111' && j.attendre === true && j.etat === 'attente') && jobs[1].prog.e === 300000, `${nom} R : 3 tâches écrites à l'heure de l'aperçu, au compte choisi, l'écart gardé`, jobs.map((j) => [j.prog && j.prog.a - h[0], j.compte, j.attendre]));
+    dit(await page.evaluate(() => window.__crees.length) === 3, `${nom} R : 3 N° réservés (un par article)`);
+    const rang = await page.evaluate(() => [...document.querySelectorAll('[data-se-file-l]')].map((e) => e.getAttribute('data-se-file-etat')));
+    dit(rang.join() === 'programmee,programmee,programmee', `${nom} F : la file visible, chaque entrée « programmée »`, rang);
+    await page.screenshot({ path: path.join(SHOTS, `${nom}-10-file.png`) });
+    await visuels(page, nom, 'file');
+    // Annuler la 1re ; la 2e maintenant
+    await toucher(page, tactile, `[data-se-annuler="${jobs[0].cle}"]`);
+    await page.waitForFunction((c) => (window.__file().jobs[c] || {}).etat === 'annule', jobs[0].cle, { timeout: 10000 }).catch(() => {});
+    dit(await page.evaluate((c) => (window.__file().jobs[c] || {}).etat, jobs[0].cle) === 'annule' && await page.getAttribute(`[data-se-file-l="${jobs[0].cle}"]`, 'data-se-file-etat').catch(() => '') === 'annulee', `${nom} F : « Annuler » : la tâche est annulée, dit dans la file`);
+    await toucher(page, tactile, `[data-se-maintenant="${jobs[1].cle}"]`);
+    await page.waitForTimeout(300);
+    const j1 = await page.evaluate((c) => window.__file().jobs[c].prog, jobs[1].cle);
+    dit(j1 && Math.abs(j1.a - Date.now()) < 10000 && j1.e === 0, `${nom} F : « Maintenant » : elle part dès que l'extension la voit`, j1);
+    // Plage passée sur la 3e ⇒ « Continuer » : elle repart dans 1 min, plage levée
+    await page.evaluate((c) => { window.__fileMaj((j) => { j[c].prog = { ...j[c].prog, a: Date.now() - 600000, j: Date.now() - 60000 }; return j; }); window.dispatchEvent(new CustomEvent('vrm:ext', { detail: { quoi: 'aussifile' } })); }, jobs[2].cle);
+    await page.waitForSelector('[data-se-plage-passee="1"]', { timeout: 10000 }).catch(() => {});
+    dit(!!(await page.$('[data-se-plage-passee="1"]')), `${nom} F : plage passée ⇒ VRM demande (Continuer / Tout annuler)`);
+    await page.screenshot({ path: path.join(SHOTS, `${nom}-11-plage-passee.png`) });
+    await toucher(page, tactile, '[data-se-continuer]');
+    await page.waitForTimeout(300);
+    const j2 = await page.evaluate((c) => window.__file().jobs[c].prog, jobs[2].cle);
+    dit(j2 && j2.j === 0 && j2.a > Date.now() + 30000 && j2.a < Date.now() + 70000, `${nom} F : « Continuer » : repart dans 1 min, plage levée`, j2);
+    // Le bas de la file jamais sous la barre du bas
+    const bas = await page.evaluate(() => { const c = document.querySelector('[data-se] .n-feuille-corps'); if (c) c.scrollTop = c.scrollHeight; const l = [...document.querySelectorAll('[data-se-file-l]')].pop(); const p = document.querySelector('[data-se] .n-feuille-pied'); return l && p ? Math.round(p.getBoundingClientRect().top - l.getBoundingClientRect().bottom) : null; });
+    dit(bas != null && bas >= 0, `${nom} F : la dernière entrée finit au-dessus de la barre du bas`, bas);
+  } catch (e) { dit(false, `${nom} : programmation interrompue`, String(e && e.message || e).slice(0, 400)); try { await page.screenshot({ path: path.join(SHOTS, `${nom}-echec-prog.png`) }); } catch (_) {} }
+  return { ctx, erreurs };
+}
+
 async function lancer(mutation) {
   rouges = 0; verts = 0;
   await construire(mutation);
@@ -337,6 +422,7 @@ async function lancer(mutation) {
       const [l, th] = t.split('-'); const conf = { nom: (VIDEO ? 'video-' : '') + t, largeur: Number(l), tactile: Number(l) < 700, sombre: th === 'sombre' };
       if (!process.env.SEULEMENT || process.env.SEULEMENT === 'parcours') { const r = await parcours(browser, conf); dit(!r.erreurs.length, `${conf.nom} : aucune erreur de page (parcours)`, r.erreurs); await r.ctx.close(); }
       if (!process.env.SEULEMENT || process.env.SEULEMENT === 'publication') { const r = await publication(browser, conf); dit(!r.erreurs.length, `${conf.nom} : aucune erreur de page (publication)`, r.erreurs); await r.ctx.close(); }
+      if (!VIDEO && (!process.env.SEULEMENT || process.env.SEULEMENT === 'programmation')) { const r = await programmation(browser, conf); dit(!r.erreurs.length, `${conf.nom} : aucune erreur de page (programmation)`, r.erreurs); await r.ctx.close(); }
     }
   } finally { await browser.close(); serveur.close(); }
   return rouges;
@@ -350,7 +436,8 @@ async function lancer(mutation) {
     process.exit(r ? 1 : 0);
   }
   let manque = 0;
-  for (const m of Object.keys(MUTATIONS)) {
+  // `MUTATIONS=a,b` : seulement celles-là (un lot qui n'a touché que leur règle)
+  for (const m of Object.keys(MUTATIONS).filter((k) => !process.env.MUTATIONS || process.env.MUTATIONS.split(',').includes(k))) {
     let r = 0; try { r = await lancer(m); } catch (e) { r = -1; console.log('  ⚠️ ' + m + ' : ' + String(e.message).slice(0, 200)); }
     console.log(`  ${r > 0 ? '✅' : '❌'} mutation « ${m} » : ${r > 0 ? r + ' rouge(s)' : 'le banc reste vert'}`);
     if (!(r > 0)) manque++;

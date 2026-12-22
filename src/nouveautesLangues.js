@@ -90,6 +90,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pulsanti pieni: angoli netti, ovunque', 'Un solo raggio, niente più capsula arrotondata.'],
     de: ['Volle Knöpfe: klare Ecken, überall', 'Ein Radius, keine runde Kapsel mehr.'],
   },
+  'ia-chrome-remplit': {
+    en: ['Chrome’s AI fills everything in', 'Category, brand, size: picked from Vinted’s lists.'],
+    es: ['La IA de Chrome lo rellena todo', 'Categoría, marca, talla: elegidas en las listas de Vinted.'],
+    it: ['L’IA di Chrome compila tutto', 'Categoria, marca, taglia: scelte negli elenchi di Vinted.'],
+    de: ['Chromes KI füllt alles aus', 'Kategorie, Marke, Größe: aus den Vinted-Listen gewählt.'],
+  },
+  'publication-programmee': {
+    en: ['Bulk listing at your chosen time', 'A day, a window, a spacing: the extension posts.'],
+    es: ['Publicar en serie a tu hora', 'Un día, una franja, un intervalo: la extensión publica.'],
+    it: ['Pubblica in serie all’ora scelta', 'Un giorno, una fascia, un intervallo: l’estensione pubblica.'],
+    de: ['Serien-Upload zur gewählten Zeit', 'Ein Tag, ein Fenster, ein Abstand: die Erweiterung veröffentlicht.'],
+  },
   'publier-en-serie': {
     en: ['Bulk listing, clean background', 'Your photos become ready items, for free.'],
     es: ['Publicar en serie, fondo limpio', 'Tus fotos se vuelven artículos listos, gratis.'],

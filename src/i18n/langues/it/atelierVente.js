@@ -270,6 +270,7 @@ export default {
   "atvp.tropTard": "Già in corso: troppo tardi per annullare.",
   "atvp.g.voir": "Vedi",
   "atvp.g.annuler": "Annulla",
+  "atvp.e.programmee": "Programmata · parte alla sua ora",   // (22 déc., publication-programmee)
   "atvp.e.plusTard": "Pronto · aspetta il tuo ok",
   "atvp.e.plusTardSous": "Il robot te lo chiederà all’accensione",
   "atvp.e.envoye": "Inviato all’estensione",
