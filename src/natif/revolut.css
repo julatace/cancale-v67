@@ -52,7 +52,8 @@ html:root:root:root:root:root:root:root:root:root body [data-v4-journee] .rpg-ca
 html:root:root:root:root:root:root:root:root:root body [data-v4-journee] .n-v4-heros > .n-v4-lab { font-weight: 500 !important; letter-spacing: .005em !important; }
 /* La courbe : un dégradé qui se lit (la v4 le posait à 14 %), et le dernier jour connu marqué d'un point d'encre avec son halo. */
 html:root:root:root:root:root:root:root:root:root body [data-v4-journee] .n-v4-graphe stop:first-child { stop-opacity: .26; }
-html:root:root:root:root:root:root:root:root:root body [data-v4-journee] .n-v4-point[data-v4-point-dernier] {
+:root:root body .n-v4-point-dernier { position: absolute !important; width: 0 !important; height: 0 !important; pointer-events: none !important; }
+html:root:root:root:root:root:root:root:root:root body [data-v4-journee] .n-v4-point-dernier {
   width: 8px !important; height: 8px !important; margin: -4px 0 0 -4px !important; border-radius: 50% !important; background: var(--n-v3-encre) !important;
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--n-v3-encre) 16%, transparent), 0 0 0 2px var(--n-v3-fond) inset !important; }
 /* LE bouton plein : rayon 12 (plus la capsule), un relief qui le pose sur la page, l'appui qui s'enfonce. */

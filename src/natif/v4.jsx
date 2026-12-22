@@ -124,6 +124,13 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null }) {
           sous sa lettre, au lieu d'une lettre seule au bout de la courbe. */}
       {L.map((j, i) => <span key={'p' + (j ? j.de : i)} className={cx('n-v4-point', vals[i] == null && 'is-passu')} aria-hidden="true" data-v4-point={i} data-v4-point-etat={vals[i] == null ? 'passu' : 'lu'} data-v4-point-dernier={vals[i] != null && vals.slice(i + 1).every((w) => w == null) ? '' : undefined}
         style={{ left: (L.length > 1 ? (x(i) / W) * 100 : 0) + '%', top: ((vals[i] == null ? bas : y(vals[i])) / H) * 90 + 'px' }}/>)}
+      {/* (22 déc., train app 4) Le point d'encre du dernier jour connu (niveau Revolut) est SON élément, à la clé de SON jour : quand la
+          valeur d'aujourd'hui arrive, le trait « pas su » s'efface et un point naît à sa place — rien de visible ne se déplace
+          (onglets-v3 V1 : le trait de 10 px devenait le point de 16 px, 7 px plus haut). */}
+      {L.map((j, i) => (vals[i] != null && vals.slice(i + 1).every((w) => w == null)
+        ? <span key={'d' + (j ? j.de : i)} className="n-v4-point-dernier" aria-hidden="true" data-v4-dernier={i}
+            style={{ left: (L.length > 1 ? (x(i) / W) * 100 : 0) + '%', top: (y(vals[i]) / H) * 90 + 'px' }}/>
+        : null))}
       <div className="n-v4-jours" aria-hidden="true">
         {(L.length ? L : Array.from({ length: 7 }, () => null)).map((j, i, T) => <span key={j ? 'j' + j.de : 'case' + i} className={i === T.length - 1 ? 'on' : undefined} data-v4-jour={i}
           style={{ left: (T.length > 1 ? (i / (T.length - 1)) * 100 : 0) + '%' }}>{j ? jourLettre(j) : ' '}</span>)}
