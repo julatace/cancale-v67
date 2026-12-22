@@ -11,7 +11,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
-import { Groupe, Rangee, Segmente, Actions, Pourquoi, Bouton } from '../natif/index.js';
+import { Groupe, Rangee, Segmente, Actions, Pourquoi, Bouton, Glyphe } from '../natif/index.js';
 import { lireReglageFormat, reglageFormat, MODES_FORMAT } from './formatColis.js';
 import { verifierAnnonce, appliquerCorrection, peutPublier } from './verifierAnnonce.js';
 import { nomsDuGroupe } from './doublonsAnnonces.js';
@@ -102,9 +102,9 @@ export function RelancerAnnonces({ lignes = [], porte = null, onValider = null, 
               {l.diagnostic ? <p className="ia5-doux" data-ia5-diagnostic={l.diagnostic.causes.join(',') || 'aucune'}>{texteDiagnostic(l.diagnostic)}</p> : null}
               {l.couverture ? <p className="ia5-doux" data-ia5-couverture={l.couverture.index}>{tr('ia5.rl.photo')}</p> : null}
               <Actions elements={[
-                l.proposition && { cle: 'valider', plein: false, icone: 'check', libelle: tr('ia5.rl.valider'), indisponible: !p.ok, raison: p.ok ? '' : p.raison || '', onClick: () => onValider && onValider(l), attrs: { 'data-ia5-valider': l.cle } },
-                l.diagnostic && l.diagnostic.geste === 'ajuster_prix' && onAjusterPrix && { cle: 'prix', icone: 'pencil', libelle: tr('ia5.dg.ajuster'), indisponible: !p.ok, raison: p.ok ? '' : p.raison || '', onClick: () => onAjusterPrix(l), attrs: { 'data-ia5-ajuster': l.cle } },
-                { cle: 'non', icone: 'close', libelle: tr('ia5.rl.non'), onClick: () => onNonMerci && onNonMerci(l), attrs: { 'data-ia5-non': l.cle } },
+                l.proposition && { cle: 'valider', plein: false, icone: <Glyphe nom="check" taille={18}/>, libelle: tr('ia5.rl.valider'), indisponible: !p.ok, raison: p.ok ? '' : p.raison || '', onClick: () => onValider && onValider(l), attrs: { 'data-ia5-valider': l.cle } },
+                l.diagnostic && l.diagnostic.geste === 'ajuster_prix' && onAjusterPrix && { cle: 'prix', icone: <Glyphe nom="pencil" taille={18}/>, libelle: tr('ia5.dg.ajuster'), indisponible: !p.ok, raison: p.ok ? '' : p.raison || '', onClick: () => onAjusterPrix(l), attrs: { 'data-ia5-ajuster': l.cle } },
+                { cle: 'non', icone: <Glyphe nom="close" taille={18}/>, libelle: tr('ia5.rl.non'), onClick: () => onNonMerci && onNonMerci(l), attrs: { 'data-ia5-non': l.cle } },
               ]}/>
             </div>
           );
@@ -128,7 +128,7 @@ export function DoublonsAnnonces({ groupes = [], onOuvrir = null }) {
         return (
           <Groupe key={g.cle} titre={tr('ia5.db.titre', { n: g.annonces.length })} niveau={3} pied={tr(preuve)} attrs={{ 'data-ia5-doublon': g.cle, 'data-ia5-sur': g.sur ? '1' : '0' }}>
             <Rangee titre={noms.length >= 2 ? tr('ia5.db.comptes', { a: noms.slice(0, -1).join(', '), b: noms[noms.length - 1] }) : (noms[0] || '')} attrs={{ 'data-ia5-doublon-comptes': noms.length }}/>
-            <Actions elements={g.annonces.map((a, i) => ({ cle: 'o' + i, icone: 'link', libelle: tr('ia5.db.ouvrir') + ' · ' + (a.compteNom || a.compte), onClick: () => onOuvrir && onOuvrir(a), attrs: { 'data-ia5-ouvrir': a.site + ':' + a.id } }))}/>
+            <Actions elements={g.annonces.map((a, i) => ({ cle: 'o' + i, icone: <Glyphe nom="link" taille={18}/>, libelle: tr('ia5.db.ouvrir') + ' · ' + (a.compteNom || a.compte), onClick: () => onOuvrir && onOuvrir(a), attrs: { 'data-ia5-ouvrir': a.site + ':' + a.id } }))}/>
           </Groupe>
         );
       })}
@@ -149,7 +149,7 @@ export function LotsProposes({ lots = [], porte = null, onProposer = null }) {
         return (
           <div key={l.cle} className="ia5-ligne" data-ia5-lot={l.cle} data-ia5-lot-prix={String(l.prix)}>
             <p className="ia5-phrase">{tr('ia5.lot.phrase', { pseudo: l.pseudo || '—', n: l.n, prix: euros(l.prix) })}</p>
-            <Actions elements={[{ cle: 'proposer', icone: 'cadeau', libelle: tr('ia5.lot.proposer'), indisponible: !p.ok, raison: p.ok ? '' : p.raison || '', onClick: () => onProposer && onProposer(l), attrs: { 'data-ia5-proposer': l.cle } }]}/>
+            <Actions elements={[{ cle: 'proposer', icone: <Glyphe nom="cadeau" taille={18}/>, libelle: tr('ia5.lot.proposer'), indisponible: !p.ok, raison: p.ok ? '' : p.raison || '', onClick: () => onProposer && onProposer(l), attrs: { 'data-ia5-proposer': l.cle } }]}/>
           </div>
         );
       })}

@@ -65,7 +65,8 @@ const MESURE = () => {
   for (const el of zone.querySelectorAll('*')) {
     if (el.children.length && [...el.children].some((c) => c.textContent.trim())) continue;
     const t = (el.textContent || '').trim(); if (!t || el.closest('[aria-hidden="true"],[hidden]')) continue;
-    if (el.closest('.n-rangee-titre')) continue;   // (17 déc.) le titre d'une annonce est une DONNÉE (pire cas : 17 mots chez eBay), pas un texte de l'app
+    if (el.closest('.n-rangee-titre')) continue;
+    if (el.closest('details:not([open]) > :not(summary)')) continue;   // « Pourquoi ? » replié : pas à l'écran (src/natif/Actions.jsx)   // (17 déc.) le titre d'une annonce est une DONNÉE (pire cas : 17 mots chez eBay), pas un texte de l'app
     const b = el.getBoundingClientRect(); if (!(b.width > 0 && b.height > 0)) continue;
     const mots = t.split(/\s+/).filter((m) => /[\p{L}\d]/u.test(m)).length; if (mots > 8) r.longs.push({ t: t.slice(0, 60), mots });
   }
