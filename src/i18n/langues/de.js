@@ -343,6 +343,7 @@ import ecran_fluide from './de/fluide.js';   // (9 déc.) fluidité : tirer pour
 import ecran_rendus_sites from './de/rendusSites.js';   // (15 déc.) la marque unique d'un site, ses états, l'aperçu
 import ecran_coherence from './de/coherence.js';   // (11 déc.) la garde de cohérence des données
 import ecran_recap_pdf_entree from './de/recapPdfEntree.js';   // (17 déc.) la rangée « Récap comptable » d’Argent
+import ecran_retrait_lieu_exact from './de/retraitLieuExact.js';   // (22 déc., retrait-lieu-exact) le lieu exact d’un point
 import ecran_indicateur_extension from './de/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
 export default {
   ...ecran_decisions,
@@ -3020,4 +3021,5 @@ export default {
   ...ecran_demos,
   ...ecran_fete_vente,
   ...ecran_indicateur_extension,
+  ...ecran_retrait_lieu_exact,
 };

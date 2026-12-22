@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., retrait-lieu-exact) Julien : « chaque carte doit montrer le lieu exact … avec un bouton Itinéraire ».
+  { id: 'retrait-lieu-exact', date: '2026-12-22', titre: 'À retirer : le lieu exact', phrase: 'Adresse, horaires, et Itinéraire.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-lieu]' },
   // (22 déc., retraits-cartes) Julien : « <la ville> c'est la ville, donc ça doit mettre la ville et le point relais » ; « Disponible jusq… »
   // coupé. En-tête « Ville · Commerce », le commerce lu chez le transporteur du même n°, « Jusqu'au ven. 26 » avec l'anneau.
   { id: 'retraits-ville-commerce', date: '2026-12-22', titre: 'À retirer : la ville et le commerce', phrase: 'Et « Jusqu’au ven. 26 », lisible en entier.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-ent]' },

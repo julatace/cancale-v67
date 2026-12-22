@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'retrait-lieu-exact': {
+    en: ['To pick up: the exact place', 'Address, opening hours, and Directions.'],
+    es: ['Por recoger: el lugar exacto', 'Dirección, horario y Cómo llegar.'],
+    it: ['Da ritirare: il luogo esatto', 'Indirizzo, orari e Indicazioni.'],
+    de: ['Abzuholen: der genaue Ort', 'Adresse, Öffnungszeiten und Route.'],
+  },
   'retraits-ville-commerce': {
     en: ['To pick up: the town and the shop', 'And “Until Fri 26”, fully readable.'],
     es: ['Por recoger: la ciudad y el comercio', 'Y «Hasta el vie. 26», legible entero.'],

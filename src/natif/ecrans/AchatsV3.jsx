@@ -41,6 +41,7 @@ import { AvatarCompte } from '../CompteV4.jsx';   // (21 déc., refonte d'Achats
 import { LogoTransporteur } from '../../PastilleTransporteur.jsx';   // (9 déc.) la maquette v4 au téléphone
 import { MarqueNouveau, useNouveautes } from '../../vu/Nouveaute.jsx';
 import { Pourquoi } from '../Actions.jsx';   // (22 déc.) « Pourquoi ? » replié : la date ou le lieu pas lus
+import { lieuExactDuPoint, horairesLusDuPoint } from '../../colis/lieuExact.js';   // (22 déc., retrait-lieu-exact) le lieu exact d'un point : nom, adresse, horaires, source, écart, Itinéraire
 import { enteteDuPoint } from '../../colis/enteteRetrait.js';   // (22 déc.) l'en-tête d'un point : la ville · le commerce   // (21 déc.) « Nouveau » : un colis à retirer pas encore vu (variante forte)
 
 const PAR_PAGE = 30;
@@ -517,6 +518,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
         {sousPoint(gp, nomTransp) ? <p className="av3-point-sous" data-av-point-sous="">{sousPoint(gp, nomTransp)}</p> : null}
       </> : <div className="n-v4-col av3-ent" {...attrsEnt}><Lab>{[E.texte, gp.memeAdresse ? tr('av3.memeAdresse') : ''].filter(Boolean).join(' · ')}</Lab></div>}
       {E.pq ? <div className="av3-ent-pq">{E.pq}</div> : null}
+      <LieuDuPoint gp={gp}/>
       {estAgenceChronopost(nom) ? <p className="av3-point-sous av3-point-agence" data-av-point-agence="">{tr('av3.tete.agence')}</p> : null}
       <ListeGroupee attrs={{ 'data-av3-liste': 'retirer' }}>
         {lc.map((c) => <RangeeCode key={c.cle} c={c} l={ligneDe(c)} Photo={Photo} nomTransp={nomTransp} onOuvrir={() => ouvrirGuichet(c)} ordi={ordi} retirer={retirer}/>)}
@@ -657,6 +659,32 @@ function nomPointInconnu(g, nomTransp) {
   return tn ? tr('retraits.point.repliT', { t: tn }) : tr('retraits.point.repli');
 }
 // Sous le nom du point, en gris : la ville (quand le nom ne la dit pas) · le(s) transporteur(s) de SES colis.
+// ── (22 déc., retrait-lieu-exact — Julien : « chaque carte doit montrer le lieu EXACT … avec un bouton Itinéraire ») LE LIEU D'UN POINT ─
+// Sous l'en-tête « Ville · Commerce » : le nom du commerce ou du casier, l'adresse complète (rue, code postal et ville), les horaires
+// LUS, d'où vient le lieu (le site du transporteur, l'e-mail, Vinted), l'écart quand l'e-mail et le transporteur se contredisent
+// (les deux valeurs, celle gardée = la plus fraîche), et « Itinéraire » (Plans / Google Maps, sans clé ; seulement avec une adresse
+// lue). Ce qui n'est pas lu est DIT (« adresse pas lue », « horaires pas lus »). Règle : src/colis/lieuExact.js.
+const appareilApple = () => { try { return /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent || ''); } catch (_) { return false; } };
+const jourParis = (iso) => { try { return new Date(String(iso).slice(0, 10) + 'T12:00:00Z').toLocaleDateString(localeCourante(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return String(iso || ''); } };
+function LieuDuPoint({ gp }) {
+  const L = lieuExactDuPoint(gp, { horaires: horairesLusDuPoint(gp), apple: appareilApple() });
+  if (gp.inconnu) return null;
+  const src = L.source ? tr('rle.src.' + L.source) : '';
+  return (
+    <div className="av3-lieu" data-av-lieu="" data-av-lieu-source={L.source || 'aucune'} data-av-lieu-manque={L.manque.join(' ') || undefined}>
+      {L.nom ? <p className="av3-lieu-nom" data-av-lieu-nom="">{L.nom}</p> : null}
+      {L.rue || L.cpVille ? <p className="av3-lieu-adresse" data-av-lieu-adresse="">{L.rue}{L.rue && L.cpVille ? <br/> : null}{L.cpVille}</p>
+        : <p className="av3-lieu-adresse av3-lieu-pas-lu" data-av-lieu-adresse="pas-lu">{tr('rle.adressePasLue')}</p>}
+      <p className={'av3-lieu-horaires' + (L.horaires ? '' : ' av3-lieu-pas-lu')} data-av-lieu-horaires={L.horaires ? '' : 'pas-lu'}>{L.horaires || tr('rle.horairesPasLus')}</p>
+      {src ? <p className="av3-lieu-source" data-av-lieu-src={L.source}>{src}</p> : null}
+      {L.ecarts.map((e) => <p key={e.sorte} className="av3-lieu-ecart" data-av-lieu-ecart={e.sorte} data-av-lieu-gagne={e.gagne}>
+        {tr('rle.ecart.' + e.sorte, { email: e.sorte === 'limite' ? jourParis(e.email) : e.email, transporteur: e.sorte === 'limite' ? jourParis(e.transporteur) : e.transporteur })} {tr('rle.garde.' + e.gagne)}</p>)}
+      {L.itineraire ? <a className="sb-touche av3-lieu-itineraire" href={L.itineraire} target="_blank" rel="noopener noreferrer" data-av-itineraire="">
+        <IconeV3 nom="epingle" taille={15}/><span>{tr('rle.itineraire')}</span></a> : null}
+    </div>
+  );
+}
+
 function sousPoint(g, nomTransp) {
   // (22 déc.) la ville est dans l'en-tête (« Ville · Commerce ») : elle ne s'écrit plus deux fois.
   if (g.inconnu || !g.p) return '';
