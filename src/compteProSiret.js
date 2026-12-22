@@ -304,9 +304,44 @@ export function bravoDejaTranche(etat, vuLocal) {
   if (objet(etat) && (etat.fermee || nonVide(etat.fait) || nonVide(etat.reporte))) return true;
   return !!(vuLocal && Array.isArray(vuLocal.uids) && vuLocal.uids.length);
 }
-export function bravoAMontrer({ fiche, etat, vuLocal = null }) {
+// ── 10. (22 déc., Julien : « dès que je me connecte sur mon ordi, ça me demande de renseigner mon entreprise, je l'ai
+// déjà fait au moins 10 fois ») ── Cause mesurée : jusqu'au 22 déc. au matin, la production portait encore le drapeau « vu »
+// du NAVIGATEUR (un profil Chrome par compte Vinted ⇒ la feuille dans chacun) ; la règle §9 n'y est arrivée que le 22 déc.
+// (train app 3). Ce qui restait ouvert, fermé ici :
+//   · son entreprise rangée sous une ANCIENNE clé (les réglages de reçu d'avant « Ma facture » : `vinted_invoice_settings`,
+//     `vinted_entreprises` de la ligne `main`, ou des noms de champs anciens dans la fiche) compte comme renseignée — rien
+//     n'est redemandé, rien n'est réécrit à sa place ;
+//   · « Non merci » dont l'écriture dans SON compte a échoué (réseau coupé) : la feuille revenait à l'ouverture suivante.
+//     Désormais l'écriture est retentée ; si elle échoue encore, le choix est gardé EN ATTENTE sur cet appareil
+//     (`vrm_pro_bravo_attente`), la feuille se tait, et l'ouverture suivante renvoie le choix dans son compte.
+export const CLE_BRAVO_ATTENTE = 'vrm_pro_bravo_attente';
+const ANCIENS_CHAMPS = { companyName: 'nom', raisonSociale: 'nom', raison_sociale: 'nom', companyAddress: 'adresse', companyType: 'forme', siret: 'siret', siren: 'siret', email: 'email' };
+const champsAnciens = (o) => {
+  const out = {};
+  if (!objet(o)) return out;
+  for (const [a, n] of Object.entries(ANCIENS_CHAMPS)) if (propre(o[a]) !== '' && !out[n]) out[n] = propre(o[a]);
+  return out;
+};
+// Ce que les anciennes clés disent déjà de son entreprise : { nom?, adresse?, forme?, siret?, email? } (vide = rien).
+export function entrepriseDesAnciennes({ fiche = null, invoiceSettings = null, entreprises = null } = {}) {
+  const ents = Array.isArray(entreprises) ? entreprises.filter(objet) : [];
+  return { ...champsAnciens(invoiceSettings), ...ents.reduce((acc, e) => ({ ...champsAnciens(e), ...acc }), {}), ...champsAnciens(fiche) };
+}
+export function entrepriseConnue(fiche, anciennes = null) {
+  if (ficheEntamee(fiche)) return true;
+  return Object.keys(entrepriseDesAnciennes({ fiche, ...(objet(anciennes) ? anciennes : {}) })).length > 0;
+}
+// Un choix gardé en attente sur cet appareil (`{ at, quoi: 'fermee' | 'fait', uid? }`).
+export function attenteValide(a) { return objet(a) && (a.quoi === 'fermee' || a.quoi === 'fait') && Number.isFinite(Date.parse(a.at || '')); }
+export function etatDepuisAttente(etat, a) {
+  if (!attenteValide(a)) return null;
+  const t = Date.parse(a.at);
+  return a.quoi === 'fait' && a.uid ? etatFait(etat, a.uid, t) : etatFerme(etat, t);
+}
+export function bravoAMontrer({ fiche, etat, vuLocal = null, anciennes = null, attente = null }) {
   if (!objet(fiche) || !objet(etat)) return false;            // pas su ⇒ rien
-  if (ficheEntamee(fiche)) return false;
+  if (entrepriseConnue(fiche, anciennes)) return false;
+  if (attenteValide(attente)) return false;                   // son choix attend d'être renvoyé : déjà tranché
   return !bravoDejaTranche(etat, vuLocal);
 }
 // « Plus tard », la croix : fermée POUR DE BON (la date dit seulement quand).

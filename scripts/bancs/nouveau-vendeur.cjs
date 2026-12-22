@@ -105,7 +105,7 @@ const projette = (row, sel) => {
 };
 
 // Une page du vendeur : `base.lignes` (sa base), `base.comptes` (ses comptes Vinted).
-async function ouvrir(nav, { W, sombre, base, tab = 'journee', bienvenue = true, nouveau = false }) {
+async function ouvrir(nav, { W, sombre, base, tab = 'journee', bienvenue = true, nouveau = false, avant = null }) {
   const SESS = nouveau ? SESSION_NOUVEAU() : SESSION;
   const tel = W < 600;
   const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1512, height: 950 } }), colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
@@ -163,6 +163,8 @@ async function ouvrir(nav, { W, sombre, base, tab = 'journee', bienvenue = true,
     return json([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  // (22 déc.) `avant(pg)` : des routes posées APRÈS celles de la base (Playwright prend la dernière d'abord) — une lecture lente, une écriture refusée.
+  if (typeof avant === 'function') await avant(pg);
   await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
   await pg.waitForSelector('.vrm-main', { timeout: 20000 }).catch(() => {});
   return { ctx, pg, journal, tel };

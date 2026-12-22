@@ -17,7 +17,7 @@ import { Feuille, Groupe, Rangee, Bouton, Champ, TuileRadio } from './natif/inde
 import './compte-pro-siret.css';
 import {
   siretSaisi, revueRegistre, ecritureCestMoi, toutRenseigner, comptesProAFeliciter,
-  CLE_BRAVO_LIGNE, bravoAMontrer, etatFerme, etatFait,
+  CLE_BRAVO_LIGNE, bravoAMontrer, etatFerme, etatFait, CLE_BRAVO_ATTENTE, attenteValide, etatDepuisAttente,
 } from './compteProSiret.js';
 import { natureEnMots } from './entrepriseRecherche.js';
 import { REGIMES_TVA } from './facturePro/regle.js';
@@ -31,14 +31,27 @@ const DELAI_LECTURE_MS = 4000;
 // (19 déc., bug de Julien : la feuille revenait à chaque ouverture) Tout se lit et s'écrit dans SON compte
 // (src/compteProSiret.js §9) : « Ma facture » avec un SIRET valide ⇒ plus jamais ; « C'est bien moi » réussi ⇒ plus jamais ;
 // (20 déc.) « Ma facture » entamée ⇒ plus jamais ; « Plus tard » ou la croix ⇒ plus jamais, pour aucun compte (src/compteProSiret.js §9).
-// Rien n'est ÉCRIT dans le localStorage ; l'ancien drapeau du navigateur (avant le 19 déc.) est seulement LU. Une lecture ratée ⇒ la feuille se tait.
+// L'ancien drapeau du navigateur (avant le 19 déc.) est seulement LU. Une lecture ratée ⇒ la feuille se tait.
+// (22 déc., §10) Son choix part dans SON compte, retenté 3 fois ; s'il n'y arrive pas (réseau coupé), il est gardé EN ATTENTE
+// sur cet appareil (`vrm_pro_bravo_attente`, jamais à la place du compte) : la feuille se tait et l'ouverture suivante le renvoie.
 const ANCIEN_DRAPEAU = 'vrm_pro_bravo_vu';
-const marquerBravo = async (deps, f) => {
+const ESSAIS_MS = [0, 2000, 8000];
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+const ecrireUneFois = async (deps, f) => {
   try {
     const avant = await deps.lireReglage(CLE_BRAVO_LIGNE);
     if (avant === null || avant === undefined) return false;           // relue ratée : rien écrit
     return !!(await deps.ecrireReglage(CLE_BRAVO_LIGNE, f(avant), avant));
   } catch (_) { return false; }
+};
+const poserAttente = (deps, a) => { try { if (deps.save) deps.save(CLE_BRAVO_ATTENTE, a); } catch (_) {} };
+const marquerBravo = async (deps, f, attente) => {
+  for (const ms of ESSAIS_MS) {
+    if (ms) await pause(ms);
+    if (await ecrireUneFois(deps, f)) { if (attente) poserAttente(deps, null); return true; }
+  }
+  if (attente) poserAttente(deps, attente);   // gardé ici, renvoyé à la prochaine ouverture
+  return false;
 };
 
 export default function CompteProSiretHote({ deps, retenu = false }) {
@@ -47,9 +60,15 @@ export default function CompteProSiretHote({ deps, retenu = false }) {
   React.useEffect(() => {
     let mort = false;
     const t = setTimeout(() => {
+      // Les profils d'abord : aucun compte PROUVÉ Pro ⇒ rien d'autre n'est lu (ni Ma facture, ni la ligne du « Plus tard »).
+      // Le nuage pas encore lu (ou pas su) ⇒ rien : les anciennes clés de `main` et l'attente se lisent APRÈS lui.
+      if (typeof deps.isCloudReady === 'function' && !deps.isCloudReady()) { setListe([]); return; }
+      // (le pays se lit APRÈS le nuage : avant, `vrm_pays` n'est pas encore arrivé et vaudrait la France)
       // (22 déc., international-22dec) Hors de France, pas de SIRET : ses numéros se remplissent dans « Ma facture » (une seule fiche).
       try { if (horsFrance(typeof deps.pays === 'function' ? deps.pays() : deps.load ? deps.load(CLE_PAYS, null) : 'FR')) { setListe([]); return; } } catch (_) {}
-      // Les profils d'abord : aucun compte PROUVÉ Pro ⇒ rien d'autre n'est lu (ni Ma facture, ni la ligne du « Plus tard »).
+      let attente = null; try { attente = deps.load ? deps.load(CLE_BRAVO_ATTENTE, null) : null; } catch (_) { attente = null; }
+      // Un choix resté en attente sur cet appareil : renvoyé dans SON compte, et la feuille se tait.
+      if (attenteValide(attente)) { const a = attente; marquerBravo(deps, (e) => etatDepuisAttente(e, a) || etatFerme(e), a); setListe([]); return; }
       lireProfilsComptes(deps.lireTout).then(async (rows) => {
         if (mort || !Array.isArray(rows)) return;
         const pros = comptesProAFeliciter(rows, deps.typeCompteVinted, null);
@@ -61,8 +80,10 @@ export default function CompteProSiretHote({ deps, retenu = false }) {
         ]);
         if (mort) return;
         let vuLocal = null; try { vuLocal = deps.load ? deps.load(ANCIEN_DRAPEAU, null) : null; } catch (_) { vuLocal = null; }
+        // (22 déc.) Son entreprise sous une ANCIENNE clé (réglages de reçu d'avant « Ma facture », ligne `main`) compte aussi.
+        let anciennes = null; try { anciennes = deps.load ? { invoiceSettings: deps.load('vinted_invoice_settings', null), entreprises: deps.load('vinted_entreprises', null) } : null; } catch (_) { anciennes = null; }
         // UNE invitation par vendeur : le premier compte Pro seulement, jamais un deuxième après qu'il a fermé la première.
-        setListe(bravoAMontrer({ fiche, etat, vuLocal }) ? pros.slice(0, 1) : []);
+        setListe(bravoAMontrer({ fiche, etat, vuLocal, anciennes }) ? pros.slice(0, 1) : []);
       }).catch(() => {});
     }, DELAI_LECTURE_MS);
     return () => { mort = true; clearTimeout(t); };
@@ -71,8 +92,8 @@ export default function CompteProSiretHote({ deps, retenu = false }) {
   if (!compte || ferme) return null;
   const suivant = () => { setListe((l) => (Array.isArray(l) ? l.slice(1) : l)); };
   return <FeuilleComptePro key={compte.uid} compte={compte} deps={deps} ouverte={!retenu}
-    onFait={() => marquerBravo(deps, (e) => etatFait(e, compte.uid))}
-    onFermer={(fait) => { if (!fait) marquerBravo(deps, (e) => etatFerme(e)); suivant(); setFerme(true); }}/>;
+    onFait={() => { const a = { at: new Date().toISOString(), quoi: 'fait', uid: String(compte.uid) }; marquerBravo(deps, (e) => etatFait(e, compte.uid), a); }}
+    onFermer={(fait) => { if (!fait) marquerBravo(deps, (e) => etatFerme(e), { at: new Date().toISOString(), quoi: 'fermee' }); suivant(); setFerme(true); }}/>;
 }
 
 function Ligne({ cle, titre, valeur }) {
