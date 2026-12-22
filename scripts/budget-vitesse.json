@@ -9,7 +9,7 @@
     "octets": 3418418,
     "doublons": 27,
     "entieres": 0,
-    "js": 2110,
+    "js": 2140,
     "doublonsParAdresse": {
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
      "app_data?id=eq.lbc_listings&select=l:data->lectures|": 2,
@@ -155,7 +155,7 @@
     "octets": 3628805,
     "doublons": 28,
     "entieres": 0,
-    "js": 2020,
+    "js": 2050,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 3,
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
@@ -236,7 +236,7 @@
     "octets": 3494423,
     "doublons": 33,
     "entieres": 0,
-    "js": 2020,
+    "js": 2050,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 3,
      "app_data?id=eq.ebay_listings&select=items:data->items,capturedAt:data->>capturedAt|": 2,
@@ -320,7 +320,7 @@
     "octets": 3275934,
     "doublons": 17,
     "entieres": 0,
-    "js": 2020,
+    "js": 2050,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 3,
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
@@ -389,7 +389,7 @@
     "octets": 4094603,
     "doublons": 24,
     "entieres": 0,
-    "js": 2040,
+    "js": 2070,
     "doublonsParAdresse": {
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
      "app_data?id=eq.lbc_listings&select=items:data->items,lectures:data->lectures|": 2,
@@ -458,7 +458,7 @@
     "octets": 4042054,
     "doublons": 11,
     "entieres": 0,
-    "js": 2020,
+    "js": 2050,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
@@ -509,7 +509,7 @@
     "octets": 3275916,
     "doublons": 11,
     "entieres": 0,
-    "js": 2020,
+    "js": 2050,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
@@ -755,6 +755,19 @@
     "messages"
    ],
    "raison": "filigrane-irregulier (#2127, validé : marque v3 lue sur la vignette des e-mails de vente, Workers en parallèle) : le JS+CSS « appareil neuf » mesuré en CI 2 065 Ko pour Ma journée (plafond 2 060) et 1 988 Ko pour Messages (plafond 1 976), contre 2 056 et 1 970 sur #2125 juste avant (+9 et +18 Ko). Cause : src/enAttente/filigraneCle.js (la lecture v3 : 39 Ko minifiés contre ~15 avant, chargé quand l'app lit une marque — e-mails de vente, registre des photos) et src/travailPool.js (2 Ko). Rien à retirer sans perdre la lecture des vignettes (la v1/v2 restent lues). Relevé à la main comme le 8 déc. : la mesure locale est bimodale (1 553 Ko localement). Plafond « appareil neuf » de chaque écran + 20 Ko (≈ +1 %). (19 déc., fusion de main après le train 2 : le même +20 Ko posé sur les plafonds de main, qui avaient monté pour une autre cause.) (20 déc., train 4) Gardé SEULEMENT pour Ma journée et Messages, les deux écrans que la mesure de CI a trouvés au-dessus (2 065 > 2 060, 1 988 > 1 976) ; Ventes, Annonces, Achats, Stock, Compta, E-mails gardent leur plafond (chantier « Ventes en 3 s » en cours)."
+  },
+  {
+   "date": "2026-12-22",
+   "ecrans": [
+    "journee",
+    "annonces",
+    "achats",
+    "garage",
+    "messages",
+    "compta",
+    "emails"
+   ],
+   "raison": "train app 3 après la fusion de main (train 7) : le JS+CSS « appareil neuf » mesuré en CI (run de 3a398b9747) 2 115 Ko pour Ma journée (plafond 2 110) et 2 048 Ko pour Messages (plafond 2 040), Ventes 2 071 la veille (relevé à 2 080 dans 3a398b9747). Mesure bimodale (1 593 Ko quand le morceau différé n'est pas encore pris dans la fenêtre, ~2 050–2 115 sinon) : l'écran qui le paie change d'un run à l'autre. Cause : le code des deux trains réunis (scanner introuvable, scanner de colis, fête du robot, onglets de site de main…) — +5 à +30 Ko sur le morceau commun. Relevé à la main comme le 2 et le 19 déc. : chaque plafond « appareil neuf » porté à au moins plafond de main + 30 Ko (Ma journée 2 140, Messages 2 070, les autres 2 050) ; rien d'autre ne bouge."
   }
  ]
 }
