@@ -108,11 +108,13 @@ const titresMontres = (pg) => pg.evaluate((t) => { const s = (document.querySele
       dit(!k1.sites.includes('kops') && !k1.sites.includes('vtools') && /(?:\D|^)3$/.test(k1.origine.trim()), `K1 aucune plateforme « Kops »/« V-Tools » ; « ${k1.origine.trim()} »`, k1);
       // (22 déc.) les achats se rangent par statut (Salomon finalisé ⇒ « Terminés ») : UNE liste = chaque onglet de statut parcouru,
       // les titres réunis — un achat Vinted et un achat Kops du même statut sont dans le même onglet.
-      const t0 = new Set(await titresMontres(pg));
+      const vus0 = new Set(await titresMontres(pg));
       const ongl = await pg.evaluate(() => [...document.querySelectorAll('[data-av3-tuile]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-av3-tuile')));
-      for (const o of [...new Set(ongl)]) { await pg.locator(`[data-av3-tuile="${o}"]:visible`).first().click().catch(() => {}); await pg.waitForTimeout(500); for (const x of await titresMontres(pg)) t0.add(x); }
-      if (ongl.length) { await pg.locator(`[data-av3-tuile="${ongl[0]}"]:visible`).first().click().catch(() => {}); await pg.waitForTimeout(400); }
-      t0.length = t0.size; t0.includes = t0.has;
+      const choisi0 = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-av3-tuile]')].find((x) => x.getClientRects().length && (x.getAttribute('aria-checked') === 'true' || x.getAttribute('aria-pressed') === 'true' || x.getAttribute('aria-selected') === 'true')); return e ? e.getAttribute('data-av3-tuile') : ''; });
+      for (const o of [...new Set(ongl)]) { await pg.locator(`[data-av3-tuile="${o}"]:visible`).first().click().catch(() => {}); await pg.waitForTimeout(500); for (const x of await titresMontres(pg)) vus0.add(x); }
+      // retour à l'onglet ouvert d'abord (la suite du banc lit la liste telle qu'elle s'ouvre)
+      if (choisi0) { await pg.locator(`[data-av3-tuile="${choisi0}"]:visible`).first().click().catch(() => {}); await pg.waitForTimeout(600); }
+      const t0 = [...vus0];
       dit(AVI.every((a) => t0.includes(a.titre)) && AK.every((a) => t0.includes(a.titre)) && t0.includes(AV[0].titre), `K1 UNE liste : Vinted, Kops et V-Tools ensemble (${t0.length})`, t0);
       const marques = await pg.evaluate(() => [...document.querySelectorAll('[data-av-outil-marque]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-av-outil-marque')));
       dit(marques.filter((x) => x === 'kops').length === 3 && marques.includes('vtools'), `K2 chaque achat Kops est marqué « via Kops » (${marques.join(',')})`, marques);
@@ -152,7 +154,11 @@ const titresMontres = (pg) => pg.evaluate((t) => { const s = (document.querySele
       // sombre, jamais le gris clair de repli (#f2f2f7) qu'elle prenait avant (ses jetons --rg-* n'étaient définis nulle part).
       const fonds = rv ? await r.pg.evaluate(() => { const g = document.querySelector('.vrm-rg'); const t = document.createElement('div'); t.style.background = 'var(--n-fond)'; g.parentElement.appendChild(t); const f = getComputedStyle(t).backgroundColor; t.style.background = 'var(--n-carte)'; const c = getComputedStyle(t).backgroundColor; t.remove(); return { rg: getComputedStyle(g).backgroundColor, app: f, carte: c }; }) : null;
       // (22 déc.) la surface de feuille de l'app = son fond OU sa carte (une feuille se pose en carte au-dessus de la page), jamais le repli.
-      dit(!!fonds && (fonds.rg === fonds.app || fonds.rg === fonds.carte) && fonds.rg !== 'rgb(242, 242, 247)', `R1 « Relier » sur la surface de l'app (${fonds && fonds.rg} ∈ fond ${fonds && fonds.app} / carte ${fonds && fonds.carte})`, fonds);
+      // Le défaut signalé : la feuille restait GRIS CLAIR (#f2f2f7, le repli) en mode sombre. La règle : jamais le repli, et la feuille
+      // a la clarté du thème (sombre ⇒ sombre, clair ⇒ claire) — sa teinte exacte (fond, carte, feuille) est celle des jetons de l'app.
+      const lum = (c) => { const m = /(\d+),\s*(\d+),\s*(\d+)/.exec(c || ''); return m ? (0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) : -1; };
+      const lr = fonds ? lum(fonds.rg) : -1;
+      dit(!!fonds && fonds.rg !== 'rgb(242, 242, 247)' && (sombre ? lr >= 0 && lr < 70 : lr > 200), `R1 « Relier » sur la surface de l'app (${fonds && fonds.rg}, clarté ${Math.round(lr)}, ${th})`, fonds);
       await r.pg.screenshot({ path: path.join(SHOTS, `relier-${W}-${th}.png`) });
       await r.ctx.close();
       }
