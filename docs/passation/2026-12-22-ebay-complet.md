@@ -4,9 +4,8 @@ Julien a validé toute la liste. Règle : l'API OFFICIELLE d'eBay seulement ; un
 soumise à autorisation est coupée et le dit ; le pays est le marché du compte (`marcheCourant()`).
 Branche partie de `claude/ebay-plus-22dec` (et `claude/ebay-poli-22dec` fusionnée) : rien de leur liste n'est refait.
 
-⚠️ Écrit SANS accès à developer.ebay.com (hôte refusé par le réseau de la session) et SANS aucun appel réel : chemins
-et champs tirés de la documentation officielle connue ; tout écart tombe en « pas su ». Le premier essai réel se fera
-chez Julien.
+Aucun appel réel à eBay. Écrit d'abord sans accès à developer.ebay.com, puis **VÉRIFIÉ dans la doc officielle** le même
+jour quand le réseau l'a permis (voir « Vérification » plus bas) ; deux écarts corrigés.
 
 ## Le tableau : fonction → route officielle → pays → déjà dans VRM ?
 
@@ -58,6 +57,34 @@ chez Julien.
 - ⚠️ Un PRIX en masse relit tous ses planchers (GetMyeBaySelling, 200 annonces par appel) à chaque requête : pour
   10 000 annonces, ~50 appels par lot — les QUANTITÉS seules (dropshipping) n'en font aucun. À optimiser si besoin
   (mettre les planchers en cache le temps d'une série).
+
+## Vérification dans la doc officielle (22 déc., soir)
+Contrats OpenAPI officiels (`https://developer.ebay.com/api-docs/master/<api>/openapi/3/<fichier>.json`) et référence Trading :
+- Recommendation `POST /sell/recommendation/v1/find`, filtre `recommendationTypes:{AD}` seul, `listingIds` 500 au plus, en-tête
+  `X-EBAY-C-MARKETPLACE-ID` OBLIGATOIRE, réponse `listingRecommendations[].marketing.ad.{promoteWithAd, bidPercentages[{basis,value}]}` : ✅ conforme
+  (`sell/recommendation/openapi/3/sell_recommendation_v1_oas3.json`).
+- Stores `GET /sell/stores/v1/store` rend `name`, `url`, `urlPath`, `description`, `logo` — **corrigé** (VRM lisait `storeName`/`storeUrl`,
+  et un « niveau d'abonnement » qui n'existe pas). Droit `sell.stores` exigé et **absent des droits de VRM** (`api/_lib/ebay.js`) :
+  refus ⇒ « eBay n'a pas encore donné à VRM le droit », jamais « pas de boutique ». Geste : activer `sell.stores` sur la clé
+  d'application puis l'ajouter aux SCOPES (pas avant : un droit non activé casse la connexion de tous).
+- Catalog `GET /commerce/catalog/v1_beta/product_summary/search` (`q`, `limit` ≤ 200), droit `sell.inventory` OU
+  `commerce.catalog.readonly`, réponse `productSummaries[]` : ✅.
+- Analytics `GET /sell/analytics/v1/seller_standards_profile` → `standardsProfiles[].{program, standardsLevel, cycle.cycleType CURRENT|PROJECTED, metrics}` : ✅ ;
+  le contrat publie les mesures sous un schéma `Metric` fusionné qui ne nomme pas `thresholdUpperBound` : sans seuil lu, aucune
+  « mesure proche » n'est dite (seul le niveau PROJETÉ alerte).
+- Fulfillment `createShippingFulfillment` : `lineItems[{lineItemId, quantity}]`, `shippedDate`, `shippingCarrierCode`, `trackingNumber`, 201 : ✅.
+- Account `GET /sell/account/v1/payment_policy?marketplace_id=` (obligatoire) → `paymentPolicies[]` : ✅.
+- Trading `ReviseInventoryStatus` : 4 annonces par appel ✅. `Quantity` : `int`, **aucun maximum écrit** ; seules les limites
+  de vente du vendeur comptent ⇒ VRM borne seulement au type `int` (2 147 483 647). **Une annonce se révise au plus 250 fois par
+  jour** (ReviseFixedPriceItem/ReviseItem ; même note dans l'Inventory API) : dit au vendeur dans « Modifier en masse ».
+- Trading `AddSecondChanceItem` : `Duration` Days_1/3/5/7 ✅ ; `GetAllBidders` `CallMode` ✅.
+- Paiement groupé : `SetUserPreferences.CombinedPaymentPreferences` ne porte QUE `CombinedPaymentOption`
+  (DiscountSpecified · SpecifyDiscountLater · NoCombinedPayment) — **corrigé** (VRM envoyait aussi une durée) ; la durée est
+  `CombinedDuration` des profils de port (`GetShippingDiscountProfiles`), LUE seulement (l'écrire toucherait aux montants de port, §2.8).
+- ⚠️ **Fin annoncée du Trading API** : AddFixedPriceItem, ReviseFixedPriceItem, AddSecondChanceItem, SetUserPreferences… sont
+  « deprecated » et seront **arrêtés le 30 juin 2027** (remplacés par la « Listing API » et Account API **v2**, qui a déjà
+  `/combined_shipping_rules/update_combined_payments` et `/user_preferences`). Tout VRM eBay en dépend : chantier à prévoir au S1 2027.
+- Non trouvé dans la doc lue : la limite de **250 variantes** par annonce (gardée car c'est la règle connue d'eBay ; un refus d'eBay est rendu tel quel).
 
 ## Preuves
 - `node scripts/audit-ebay-complet.cjs` : 52 verts, 15/15 mutations rouges (faux eBay à la forme documentée).
