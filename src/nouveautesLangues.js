@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'inscription-paiement-clairs': {
+    en: ['Clearer sign-up and payment', '18+ box, price and renewal before you pay.'],
+    es: ['Registro y pago más claros', 'Casilla de 18 años, precio y renovación antes de pagar.'],
+    it: ['Iscrizione e pagamento più chiari', 'Casella 18 anni, prezzo e rinnovo prima di pagare.'],
+    de: ['Klarere Anmeldung und Zahlung', 'Ab-18-Häkchen, Preis und Verlängerung vor dem Bezahlen.'],
+  },
   'vinted-a-change': {
     en: ['Admin: has Vinted changed?', 'A Vinted change, seen here only.'],
     es: ['Administración: ¿ha cambiado Vinted?', 'Un cambio de Vinted, visto solo aquí.'],
