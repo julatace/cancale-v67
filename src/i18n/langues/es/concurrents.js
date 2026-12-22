@@ -60,5 +60,24 @@ export default {
   "rrv.ok": "Volver a poner en venta",
   "rrv.annuler": "Cancelar",
   "rrv.envoye": "Enviado a la extensión: vuelve a publicar el anuncio.",
-  "rrv.pasParti": "No se envió nada. Inténtalo en un momento."
+  "rrv.pasParti": "No se envió nada. Inténtalo en un momento.",
+  "sm.action": "Eliminar",
+  "sm.phrase": "Uno a uno por la extensión, {n} como máximo. Sin vuelta atrás.",
+  "sm.aucune": "Ningún anuncio se puede eliminar desde aquí: abre Vinted con la extensión.",
+  "sm.titre": {
+    "one": "¿Eliminar {n} anuncio?",
+    "other": "¿Eliminar {n} anuncios?"
+  },
+  "sm.desc": "No se puede deshacer en Vinted. La extensión los elimina uno a uno y se detiene ante cualquier aviso de la cuenta.",
+  "sm.enTrop": "{n} más esperarán: {max} como máximo a la vez.",
+  "sm.sautees": "{n} omitidos: su cuenta no está abierta con la extensión.",
+  "sm.ok": {
+    "one": "Eliminar {n} anuncio",
+    "other": "Eliminar {n} anuncios"
+  },
+  "sm.annuler": "Cancelar",
+  "sm.enCours": "Eliminación iniciada: uno a uno ({n}).",
+  "sm.avance": "Eliminados: {i} de {n}.",
+  "sm.arret": "Detenido por prudencia: {faites} eliminados, {reste} sin enviar.",
+  "sm.fini": "Listo: {faites} eliminados, {sautees} omitidos."
 };

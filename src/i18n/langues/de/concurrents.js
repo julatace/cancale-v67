@@ -60,5 +60,24 @@ export default {
   "rrv.ok": "Wieder verkaufen",
   "rrv.annuler": "Abbrechen",
   "rrv.envoye": "An die Erweiterung gesendet: Sie stellt die Anzeige wieder online.",
-  "rrv.pasParti": "Nichts wurde gesendet. Versuche es gleich noch einmal."
+  "rrv.pasParti": "Nichts wurde gesendet. Versuche es gleich noch einmal.",
+  "sm.action": "Löschen",
+  "sm.phrase": "Einzeln durch die Erweiterung, höchstens {n}. Endgültig.",
+  "sm.aucune": "Von hier kann keine Anzeige gelöscht werden: Öffne Vinted mit der Erweiterung.",
+  "sm.titre": {
+    "one": "{n} Anzeige löschen?",
+    "other": "{n} Anzeigen löschen?"
+  },
+  "sm.desc": "Auf Vinted endgültig. Die Erweiterung löscht sie einzeln und hält beim kleinsten Kontosignal an.",
+  "sm.enTrop": "{n} weitere warten: höchstens {max} auf einmal.",
+  "sm.sautees": "{n} übersprungen: Ihr Konto ist nicht mit der Erweiterung geöffnet.",
+  "sm.ok": {
+    "one": "{n} Anzeige löschen",
+    "other": "{n} Anzeigen löschen"
+  },
+  "sm.annuler": "Abbrechen",
+  "sm.enCours": "Löschen gestartet: einzeln ({n}).",
+  "sm.avance": "Gelöscht: {i} von {n}.",
+  "sm.arret": "Vorsichtshalber gestoppt: {faites} gelöscht, {reste} nicht gesendet.",
+  "sm.fini": "Fertig: {faites} gelöscht, {sautees} übersprungen."
 };

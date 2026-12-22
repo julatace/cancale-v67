@@ -60,5 +60,24 @@ export default {
   "rrv.ok": "Rimetti in vendita",
   "rrv.annuler": "Annulla",
   "rrv.envoye": "Inviato all’estensione: rimette online l’annuncio.",
-  "rrv.pasParti": "Non è partito nulla. Riprova tra poco."
+  "rrv.pasParti": "Non è partito nulla. Riprova tra poco.",
+  "sm.action": "Elimina",
+  "sm.phrase": "Uno alla volta dall’estensione, {n} al massimo. Irreversibile.",
+  "sm.aucune": "Nessun annuncio si può eliminare da qui: apri Vinted con l’estensione.",
+  "sm.titre": {
+    "one": "Eliminare {n} annuncio?",
+    "other": "Eliminare {n} annunci?"
+  },
+  "sm.desc": "Su Vinted è irreversibile. L’estensione li elimina uno alla volta e si ferma al minimo segnale dell’account.",
+  "sm.enTrop": "Altri {n} aspetteranno: {max} al massimo alla volta.",
+  "sm.sautees": "{n} saltati: il loro account non è aperto con l’estensione.",
+  "sm.ok": {
+    "one": "Elimina {n} annuncio",
+    "other": "Elimina {n} annunci"
+  },
+  "sm.annuler": "Annulla",
+  "sm.enCours": "Eliminazione avviata: uno alla volta ({n}).",
+  "sm.avance": "Eliminati: {i} su {n}.",
+  "sm.arret": "Fermato per prudenza: {faites} eliminati, {reste} non inviati.",
+  "sm.fini": "Fatto: {faites} eliminati, {sautees} saltati."
 };

@@ -60,5 +60,24 @@ export default {
   "rrv.ok": "Remettre en vente",
   "rrv.annuler": "Annuler",
   "rrv.envoye": "Envoyé à l’extension : elle remet l’annonce en ligne.",
-  "rrv.pasParti": "Rien n’est parti. Réessaie dans un instant."
+  "rrv.pasParti": "Rien n’est parti. Réessaie dans un instant.",
+  "sm.action": "Supprimer",
+  "sm.phrase": "Une à une par l’extension, {n} au plus. Sans retour.",
+  "sm.aucune": "Aucune annonce ne peut être supprimée d’ici : ouvre Vinted avec l’extension.",
+  "sm.titre": {
+    "one": "Supprimer {n} annonce ?",
+    "other": "Supprimer {n} annonces ?"
+  },
+  "sm.desc": "C’est sans retour sur Vinted. L’extension les supprime une à une et s’arrête au moindre signal du compte.",
+  "sm.enTrop": "{n} de plus attendront : {max} au plus à la fois.",
+  "sm.sautees": "{n} sautées : leur compte n’est pas ouvert avec l’extension.",
+  "sm.ok": {
+    "one": "Supprimer {n} annonce",
+    "other": "Supprimer {n} annonces"
+  },
+  "sm.annuler": "Annuler",
+  "sm.enCours": "Suppression lancée : une à une ({n}).",
+  "sm.avance": "Supprimées : {i} sur {n}.",
+  "sm.arret": "Arrêté par prudence : {faites} supprimées, {reste} pas envoyées.",
+  "sm.fini": "Terminé : {faites} supprimées, {sautees} sautées."
 };

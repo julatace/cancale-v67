@@ -60,5 +60,24 @@ export default {
   "rrv.ok": "Put back on sale",
   "rrv.annuler": "Cancel",
   "rrv.envoye": "Sent to the extension: it puts the listing back online.",
-  "rrv.pasParti": "Nothing was sent. Try again in a moment."
+  "rrv.pasParti": "Nothing was sent. Try again in a moment.",
+  "sm.action": "Delete",
+  "sm.phrase": "One by one by the extension, {n} at most. Cannot be undone.",
+  "sm.aucune": "No listing can be deleted from here: open Vinted with the extension.",
+  "sm.titre": {
+    "one": "Delete {n} listing?",
+    "other": "Delete {n} listings?"
+  },
+  "sm.desc": "This cannot be undone on Vinted. The extension deletes them one by one and stops at the slightest account warning.",
+  "sm.enTrop": "{n} more will wait: {max} at most at a time.",
+  "sm.sautees": "{n} skipped: their account is not open with the extension.",
+  "sm.ok": {
+    "one": "Delete {n} listing",
+    "other": "Delete {n} listings"
+  },
+  "sm.annuler": "Cancel",
+  "sm.enCours": "Deletion started: one by one ({n}).",
+  "sm.avance": "Deleted: {i} of {n}.",
+  "sm.arret": "Stopped as a precaution: {faites} deleted, {reste} not sent.",
+  "sm.fini": "Done: {faites} deleted, {sautees} skipped."
 };
