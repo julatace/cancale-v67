@@ -147,7 +147,7 @@ export function MarqueNouveau({ genre, id, t, forte, hote, className = '' }) {
   return (
     <span ref={ref} className={'vrm-nouveau' + (fort ? ' is-fort' : '') + (phase === 'vu' ? ' is-vu' : '') + (className ? ' ' + className : '')}
       data-nouveau={genre} data-nouveau-id={sid} data-nouveau-phase={phase}>
-      <span className="vrm-nouveau-diode" aria-hidden="true"/>{tr('vu.nouveau')}
+      <span className="vrm-nouveau-diode" aria-hidden="true"/><span className="vrm-nouveau-mot">{tr('vu.nouveau')}</span>
     </span>
   );
 }
