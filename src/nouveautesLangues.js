@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['L’IA di Chrome compila tutto', 'Categoria, marca, taglia: scelte negli elenchi di Vinted.'],
     de: ['Chromes KI füllt alles aus', 'Kategorie, Marke, Größe: aus den Vinted-Listen gewählt.'],
   },
+  'partenaires-createurs': {
+    en: ['Creators: detailed tracking and profitability', 'Anonymous subscribers, 20% commission, result per creator.'],
+    es: ['Creadores: seguimiento y rentabilidad', 'Suscriptores anónimos, comisión del 20 %, resultado por creador.'],
+    it: ['Creator: monitoraggio e redditività', 'Abbonati anonimi, commissione al 20 %, risultato per creator.'],
+    de: ['Creator: Verfolgung und Rentabilität', 'Anonyme Abonnenten, 20 % Provision, Ergebnis pro Creator.'],
+  },
   'publication-programmee': {
     en: ['Bulk listing at your chosen time', 'A day, a window, a spacing: the extension posts.'],
     es: ['Publicar en serie a tu hora', 'Un día, una franja, un intervalo: la extensión publica.'],
