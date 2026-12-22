@@ -38,5 +38,5 @@ un plein au plus, rien ne déborde, aucune clé de traduction. `EXPLORER=1` impr
   frise ne s'applique pas ; à dire « pour Extension et Tout VRM » (décision de Julien sur le texte).
 - Extension (pas touchée, règle de la session) : l'installation par le zip passe forcément par « Mode développeur » de
   Chrome — le seul choix technique qu'un inconnu voit encore ; le Web Store (geste de Julien, `docs/web-store/`) le retire.
-- `node scripts/audit-demarrage.cjs` : 1 rouge (« six pages ») déjà présent sur `claude/premier-lancement-21dec`
-  (« Bien démarrer » est passé à 4 étapes, l'audit attend encore l'ancien ordre) — à recaler par la session de ce lot.
+- `node scripts/audit-demarrage.cjs` : vert depuis la fusion de `main` (reprise du 22 déc. soir : `main` l'a recalé sur
+  « Bien démarrer » en 4 étapes).
