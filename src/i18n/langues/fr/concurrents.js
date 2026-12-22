@@ -32,5 +32,14 @@ export default {
   "conv.conseil.visibilite": "republie-la pour la remonter",
   "conv.conseil.photo.sur": "« {quoi} » : beaucoup de vues, peu de favoris. Change la 1re photo ou le titre.",
   "conv.conseil.offre.sur": "« {quoi} » : des favoris, pas de vente. Fais une offre aux favoris.",
-  "conv.conseil.visibilite.sur": "« {quoi} » : peu de vues. Republie-la pour la remonter."
+  "conv.conseil.visibilite.sur": "« {quoi} » : peu de vues. Republie-la pour la remonter.",
+  "qa.moyenne": "Note moyenne de tes annonces : {note}/5 ({n} notées).",
+  "qa.note": "Note {note}/5",
+  "qa.surLus": "sur {n} points lus",
+  "qa.p.photos": "Ajoute des photos : 5 au moins.",
+  "qa.p.titre": "Titre de 20 à 100 caractères : marque, modèle, taille.",
+  "qa.p.description": "Décris l’état et les mesures : 80 caractères au moins.",
+  "qa.p.marque": "Indique la marque.",
+  "qa.p.taille": "Indique la taille.",
+  "qa.p.etat": "Indique l’état."
 };

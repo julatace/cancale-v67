@@ -32,5 +32,14 @@ export default {
   "conv.conseil.visibilite": "ripubblicalo per farlo risalire",
   "conv.conseil.photo.sur": "«{quoi}»: molte visite, pochi preferiti. Cambia la prima foto o il titolo.",
   "conv.conseil.offre.sur": "«{quoi}»: preferiti, nessuna vendita. Fai un’offerta ai preferiti.",
-  "conv.conseil.visibilite.sur": "«{quoi}»: poche visite. Ripubblicalo per farlo risalire."
+  "conv.conseil.visibilite.sur": "«{quoi}»: poche visite. Ripubblicalo per farlo risalire.",
+  "qa.moyenne": "Voto medio dei tuoi annunci: {note}/5 ({n} valutati).",
+  "qa.note": "Voto {note}/5",
+  "qa.surLus": "su {n} punti letti",
+  "qa.p.photos": "Aggiungi foto: almeno 5.",
+  "qa.p.titre": "Titolo da 20 a 100 caratteri: marca, modello, taglia.",
+  "qa.p.description": "Descrivi condizioni e misure: almeno 80 caratteri.",
+  "qa.p.marque": "Indica la marca.",
+  "qa.p.taille": "Indica la taglia.",
+  "qa.p.etat": "Indica le condizioni."
 };

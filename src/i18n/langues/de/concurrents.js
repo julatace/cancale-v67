@@ -32,5 +32,14 @@ export default {
   "conv.conseil.visibilite": "stelle sie neu ein, um sie nach oben zu bringen",
   "conv.conseil.photo.sur": "„{quoi}“: viele Aufrufe, wenige Favoriten. Ändere das erste Foto oder den Titel.",
   "conv.conseil.offre.sur": "„{quoi}“: Favoriten, kein Verkauf. Mach den Favoriten ein Angebot.",
-  "conv.conseil.visibilite.sur": "„{quoi}“: wenige Aufrufe. Stelle sie neu ein."
+  "conv.conseil.visibilite.sur": "„{quoi}“: wenige Aufrufe. Stelle sie neu ein.",
+  "qa.moyenne": "Durchschnittsnote deiner Anzeigen: {note}/5 ({n} bewertet).",
+  "qa.note": "Note {note}/5",
+  "qa.surLus": "aus {n} gelesenen Punkten",
+  "qa.p.photos": "Füge Fotos hinzu: mindestens 5.",
+  "qa.p.titre": "Titel mit 20 bis 100 Zeichen: Marke, Modell, Größe.",
+  "qa.p.description": "Beschreibe Zustand und Maße: mindestens 80 Zeichen.",
+  "qa.p.marque": "Gib die Marke an.",
+  "qa.p.taille": "Gib die Größe an.",
+  "qa.p.etat": "Gib den Zustand an."
 };
