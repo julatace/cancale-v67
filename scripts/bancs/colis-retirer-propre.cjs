@@ -2,7 +2,7 @@
 // 10 h 23 : « tout doit être parfait dans cet onglet »). Le cas de sa capture, en données INVENTÉES de
 // même forme (dépôt public) : un relais Mondial Relay avec code connu, code à venir et QR ; un locker
 // au dernier jour ; deux relais du MÊME nom dans deux villes (l'un sans échéance connue) ; un colis sans
-// lieu (« Lieu à confirmer ») ; trois « à vérifier » (dont « Fin d'instance » chez le transporteur) ;
+// lieu (« Lieu à confirmer ») ; trois colis sortis (délai passé ×2, « Fin d'instance » ; 21 déc. : plus de « à vérifier ») ;
 // 13 achats en route sans point ; un achat reparti (19,64 €) ; un compte aux données de 17 jours.
 // Exige (jugé sur data-* et nombres, §6.4) : chaque colis UNE fois ; « À retirer · N » = la carte sombre
 // = `vrm_colis_retirer` ; une carte par point (nom + adresse sur une ligne) ; une ligne par colis
@@ -83,7 +83,10 @@ const LIGNES = [
 // (17 nov., chasse-bugs) RÈGLE DU 14 NOV. (Julien : « je ne veux pas que tu affiches des colis sans code, surtout quand
 // c'est des erreurs », commit f86e3b0b2) : un colis sans code lu (90000021, « Ton achat t'attend » cmd01) n'est plus « à
 // retirer » mais « à vérifier », sa puce « Code pas encore lu ». Base : 6 à retirer (et non 8), 5 à vérifier (et non 3).
-const NB_ATTENDU = { base: 6, zero: 0, un: 1, neuf: 9, trente: 22 }[JEU];   // trente : 8 des 30 sans code (k % 4 === 0)
+// ⚠️ (21 déc., décision de Julien — « tu me mets que les trucs où il y a des numéros », « si tu les as plus, tu les dégages » ; src/colis/retraitsNumeros.js, docs/passation/2026-12-21-retraits.md) : plus de « à vérifier ».
+// Un colis à NUMÉRO compte, code lu ou pas (90000021 : « Code à venir » sur sa ligne) ; sans numéro (cmd01) ⇒ aucune carte ;
+// délai passé (90000011, 90000012) ou « Fin d'instance » (90000013, incident) ⇒ sorti. Base : 7 à retirer ; trente : les 30 ont un n°.
+const NB_ATTENDU = { base: 7, zero: 0, un: 1, neuf: 9, trente: 30 }[JEU];
 // Les phrases que Julien ne veut plus voir (10 h 19) — aucune ne doit s'afficher.
 const INTERDITS = [/Date limite de retrait inconnue/i, /4 à 7 j en général/i, /ne nomme pas le point/i, /dont Vinted ne dit pas encore le point/i, /datent d.il y a/i, /Achats relus/i, /sans suivi Vinted relev/i, /n.envoient aucun e-?mail/i, /Fond : OpenFreeMap/i, /Transporteur pas (lu|encore connu)/i, /Hors du compte/i, /Point pas encore connu/i, /est reparti chez son vendeur/i, /confirmé il y a/i];
 let ko = 0, ok = 0;
@@ -227,19 +230,21 @@ const ouvrir = async (b, vp, sombre) => {
           const vis9301 = await pg.evaluate(() => { const l = document.querySelector('[data-cc-carte*="9301"]'); const c = l && l.querySelector('[data-rp-code-visible]'); return c ? c.getAttribute('data-rp-code-visible') : null; });
           dit(vis9301 === '012345' && !by('9301').avenir, 'code connu ⇒ écrit sur la ligne', JSON.stringify({ vis9301, l: by('9301') }));
           // (17 nov.) Règle du 14 nov. : sans code lu ⇒ « À vérifier », jamais compté « à retirer ».
-          dit(m.dansSection['r:e:90000021'] === 'verifier', 'code pas encore lu ⇒ dans « À vérifier » (règle du 14 nov.), pas « à retirer »', JSON.stringify({ sec: m.dansSection['r:e:90000021'], l: by('90000021') }));
+          // ⚠️ (21 déc., décision de Julien — « tu me mets que les trucs où il y a des numéros », « si tu les as plus, tu les dégages » ; src/colis/retraitsNumeros.js, docs/passation/2026-12-21-retraits.md) : il a un n° de suivi ⇒ à retirer, « Code à venir » dit sur SA ligne.
+          dit(m.dansSection['r:e:90000021'] === 'prets' && by('90000021').avenir, 'code pas encore lu, au n° de suivi ⇒ « À retirer », « Code à venir » sur sa ligne', JSON.stringify({ sec: m.dansSection['r:e:90000021'], l: by('90000021') }));
           const vis22 = await pg.evaluate(() => { const l = document.querySelector('[data-cc-carte="r:e:90000022"]'); const c = l && l.querySelector('[data-rp-code-visible]'); return c ? c.getAttribute('data-rp-code-visible') : null; });
           dit(!!vis22, 'QR ⇒ dit sur la ligne', JSON.stringify({ vis22, l: by('90000022') }));
           const cmd = await pg.evaluate(() => { const l = [...document.querySelectorAll('.vrm-rpf [data-cc-carte]')].find((x) => /Sac seau toile/.test(x.innerText)); return l ? { avenir: !!l.querySelector('[data-rp-code-a-venir]'), code: !!l.querySelector('[data-rp-code]'), point: (l.closest('[data-relais-point]') || { getAttribute: () => '' }).getAttribute('data-relais-point') } : null; });
           const secCmd = Object.entries(m.dansSection).find(([k]) => /cmd01/.test(k));
-          dit(!!cmd && !cmd.code && secCmd && secCmd[1] === 'verifier', '« Ton achat t’attend » (sans code) : titre de l’e-mail, dans « À vérifier » (règle du 14 nov.)', JSON.stringify({ cmd, secCmd }));
+          // ⚠️ (21 déc., décision de Julien — « tu me mets que les trucs où il y a des numéros », « si tu les as plus, tu les dégages » ; src/colis/retraitsNumeros.js, docs/passation/2026-12-21-retraits.md) : « Ton achat t'attend » sans n° de suivi ni code ⇒ aucune carte (la ligne reste en base).
+          dit(!cmd && !secCmd, '« Ton achat t’attend » sans numéro ⇒ aucune carte, dans aucune section', JSON.stringify({ cmd, secCmd }));
           const titres = await pg.evaluate(() => [...document.querySelectorAll('.vrm-rpf [data-rp-titre]')].filter((t) => t.getBoundingClientRect().height > 0).map((t) => { const cs = getComputedStyle(t); return { t: t.textContent, art: t.hasAttribute('data-rp-titre-article'), h: Math.round(t.getBoundingClientRect().height), coupe: t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 2 || (cs.textOverflow === 'ellipsis' && cs.whiteSpace === 'nowrap') }; }));
           // (11 nov., lot DJ3 — Julien : « on ne voit pas tout le titre ») La règle « une ligne » devient « en entier » : jamais coupé.
           dit(titres.every((x) => !x.coupe), 'titres en entier (jamais coupés)', JSON.stringify(titres.filter((x) => x.coupe).slice(0, 5)));
           // (12 nov., finitions — la ligne unique) Un colis RELIÉ à un achat (identité) porte le nom de l'article, jamais le
           // générique ; « Colis {transporteur} » n'est permis QUE pour un colis non relié ; jamais un n° de suivi en titre.
           const gen = (t) => /^(N°\d+ · )?Colis\b/.test(t);
-          dit(titres.some((x) => x.art && /Nike Dunk Low/.test(x.t)) && titres.some((x) => x.art && /Sac seau toile/.test(x.t)) && titres.filter((x) => x.art).every((x) => !gen(x.t)), 'colis reliés (achat 9301, « Ton achat t’attend ») : le nom de l’article, jamais « Colis … »', JSON.stringify(titres.filter((x) => x.art || /Nike|Sac seau/.test(x.t)).map((x) => x.t)));
+          dit(titres.some((x) => x.art && /Nike Dunk Low/.test(x.t)) && titres.filter((x) => x.art).every((x) => !gen(x.t)), 'colis relié (achat 9301) : le nom de l’article, jamais « Colis … »', JSON.stringify(titres.filter((x) => x.art || /Nike|Sac seau/.test(x.t)).map((x) => x.t)));
           dit(titres.filter((x) => !x.art).every((x) => gen(x.t) && !/n°/i.test(x.t)) && titres.some((x) => !x.art && /^(N°\d+ · )?Colis Mondial Relay$/.test(x.t)), 'colis non reliés : « Colis Mondial Relay » (le transporteur), jamais un n° de suivi en titre', JSON.stringify(titres.filter((x) => !x.art).map((x) => x.t).slice(0, 8)));
           const trou = await pg.evaluate(() => { const d = document.querySelector('[data-rp-section="route"]'); const r = document.querySelector('[data-rp-section="argent"]'); return d && r ? Math.round(r.getBoundingClientRect().top - d.getBoundingClientRect().bottom) : null; });
           dit(trou != null && trou <= 60, 'pas de grand vide entre « En route » replié et « Argent à vérifier »', String(trou));
@@ -254,20 +259,21 @@ const ouvrir = async (b, vp, sombre) => {
           // (3 nov., 13 h 02) Des SECTIONS, dans l'ordre : aujourd'hui · prêts · code à venir · lieu à confirmer ·
           // à vérifier · en route · argent à vérifier ; chaque colis UNE fois, dans SA section.
           // (11 nov., Julien : « organise mieux les retraits ») « Prêts » et « Code à venir » ne font plus qu'UNE section « À retirer ».
-          dit(m.sections.join(',') === 'aujourdhui,prets,lieu,verifier,route,argent', 'sections dans l’ordre (aujourd’hui > à retirer > lieu > à vérifier > en route > argent)', m.sections.join(','));
+          // ⚠️ (21 déc., décision de Julien — « tu me mets que les trucs où il y a des numéros », « si tu les as plus, tu les dégages » ; src/colis/retraitsNumeros.js, docs/passation/2026-12-21-retraits.md) : plus de section « à vérifier ».
+          dit(m.sections.join(',') === 'aujourdhui,prets,lieu,route,argent', 'sections dans l’ordre (aujourd’hui > à retirer > lieu > en route > argent), aucune « à vérifier »', m.sections.join(','));
           const sec = (s) => Object.entries(m.dansSection).filter(([, v]) => v === s).map(([k]) => k);
           dit(sec('aujourdhui').length === 1 && /90000003/.test(sec('aujourdhui')[0]), '« À retirer aujourd’hui » : le seul colis au dernier jour', sec('aujourdhui').join());
           // (5 nov., Julien : « 2 points de retrait alors que c'est le même ») UN POINT, UNE CARTE : Phone Cash
           // (code connu, QR, code pas lu) va TOUT ENTIER dans « Prêts à retirer », la ligne sans code garde sa
           // puce « Code à venir » ; « Code à venir » ne garde que les points dont AUCUN colis n'a de code.
           // (11 nov.) Une section « À retirer » : les colis avec code ET ceux au code à venir (dit sur leur ligne), chacun une fois.
-          dit(sec('prets').some((k) => /9301/.test(k)) && sec('prets').some((k) => /90000022/.test(k)) && !sec('prets').some((k) => /90000021|cmd01/.test(k)) && !m.sections.includes('avenir'), '« À retirer » : les colis avec code et ceux au code à venir, dans la même section', sec('prets').join(','));
+          dit(sec('prets').some((k) => /9301/.test(k)) && sec('prets').some((k) => /90000022/.test(k)) && sec('prets').some((k) => /90000021/.test(k)) && !sec('prets').some((k) => /cmd01|9000001[123]/.test(k)) && !m.sections.includes('avenir'), '« À retirer » : les colis avec code et ceux au code à venir, dans la même section', sec('prets').join(','));
           dit(!(await pg.evaluate(() => document.querySelectorAll('.vrm-rpf-section:not(.is-repli) [data-relais-point-suite]').length)), 'chaque point UNE fois (aucune carte « suite » dans une autre section)');
           dit(sec('lieu').length === 1 && /90000008/.test(sec('lieu')[0]), '« Lieu à confirmer » : le colis sans lieu', sec('lieu').join());
           dit(m.air.every((a) => a >= 20 && a <= 40), 'de l’air entre les sections (20–40 px)', m.air.join(',') + ' · ' + (m.airIds || []).join(','));
           // (14 nov., Studio — Julien : « je n'ai plus les retraits d'achat ») « À vérifier » est OUVERT sous « À retirer » : ce qu'on
           // sait de chaque colis douteux se lit sans toucher (avant : replié). Le compte reste le même.
-          dit(m.verif && m.verif.n === '5' && m.verif.ouvert, '« À vérifier · 5 » ouvert, juste sous « À retirer » (les 2 sans code y sont, règle du 14 nov.)', JSON.stringify(m.verif));
+          dit(!m.verif && !(await pg.evaluate(() => document.querySelectorAll('.vrm-rpf-verifier').length)), 'aucun bloc « À vérifier » (21 déc.)', JSON.stringify(m.verif));
                     dit(m.enRoute === '13', '« En route » (13 sans point) replié à la fin', m.enRoute);
           // Les villes : lues dans l'adresse (CP + ville) ; choisir une ville filtre la liste, la carte sombre suit,
           // (3 nov., 19 h) « Lieu à confirmer » RESTE visible quand une ville est choisie (un colis caché est un
@@ -289,13 +295,10 @@ const ouvrir = async (b, vp, sombre) => {
           // (30 nov., lot colis-non-retire — Julien : « marqué retourné… en attente de remboursement ») La puce dit désormais
           // « Remboursement en attente » (à côté de « Retourné », api/_lib/colis-non-retire.js) ; le montant ne change pas.
           dit(m.reparti.some((t) => /^Remboursement en attente · 19,64\u00a0?\s?€$/.test(t.replace(/\u202f/g, ' '))), '« Remboursement en attente » et son montant 19,64 €', m.reparti.join(' | '));
-          // Ouvrir « À vérifier » : le statut en puce.
-          await pg.evaluate(() => { const d = document.querySelector('.vrm-rpf-verifier'); if (d) d.open = true; });
-          await pg.waitForFunction(() => { const d = document.querySelector('.vrm-rpf-verifier'); return !!d && d.open && [...d.querySelectorAll('[data-rp-statut]')].some((x) => x.getBoundingClientRect().height > 0); }, null, { timeout: 15000 }).catch(() => {});
-          const st = await pg.evaluate(() => [...document.querySelectorAll('.vrm-rpf-verifier [data-rp-statut]')].map((x) => x.textContent));
-          dit(st.length === 5 && st.includes('Retour à l’expéditeur ?'), 'À vérifier : statut en puce (« Fin d’instance » ⇒ « Retour à l’expéditeur ? »)', st.join(' | '));
-          // (17 nov., chasse-bugs) Un colis qui attend son code n'a AUCUN incident (src/statutAVerifier.js) : sa puce le dit.
-          dit(st.filter((x) => x === 'Code pas encore lu').length === 2 && !st.includes('Incident'), 'À vérifier : les 2 colis sans code portent « Code pas encore lu », jamais « Incident »', st.join(' | '));
+          // ⚠️ (21 déc., décision de Julien — « tu me mets que les trucs où il y a des numéros », « si tu les as plus, tu les dégages » ; src/colis/retraitsNumeros.js, docs/passation/2026-12-21-retraits.md) : délai passé (90000011, 90000012), « Fin d'instance » (90000013, incident) ⇒ sortis ; aucune
+          // carte, aucune puce de statut nulle part.
+          const restes = await pg.evaluate(() => [...document.querySelectorAll('[data-cc-carte]')].map((x) => x.getAttribute('data-cc-carte')).filter((k) => /9000001[123]|cmd01/.test(k || '')));
+          dit(!restes.length, 'délai passé, « Fin d’instance » et sans numéro : sortis (aucune carte)', restes.join(','));
           // Le détail au toucher.
           // (17 nov.) Proposition 62 (14 nov.) : le détail d'une ligne s'ouvre dans SA FICHE (DansFiche), plus sous la ligne.
           // (16 nov., lot achats-qr) toucher le CODE l'ouvre en très grand (comptoir) : on touche le TITRE pour ouvrir la fiche.
@@ -317,7 +320,11 @@ const ouvrir = async (b, vp, sombre) => {
           // dans sa hauteur (jamais dessous) — le centre d'une ligne de 170 px ne dit plus rien.
           const gestes=await pg.locator('[data-cc-carte*="9301"] .vrm-rpf-rang :is(.vrm-rpf-ouvrir, .vrm-rpf-retire)').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {c:e.classList.contains('vrm-rpf-retire')?'retire':'ouvrir',t:Math.round(r.top),b:Math.round(r.bottom),l:Math.round(r.left),r:Math.round(r.right)};}));
           const go=gestes.find((g)=>g.c==='ouvrir'), gr=gestes.find((g)=>g.c==='retire');
-          dit(gestes.length===2&&go&&gr&&gr.l>=go.r-2&&gr.t>=go.t-2&&gr.b<=go.b+2,'ouvrir et retrait restent côte à côte',JSON.stringify(gestes));
+          // ⚠️ (22 déc., retraits — « une seule forme de ligne », docs/passation/2026-12-21-retraits.md) le colis en entier, PUIS la rangée
+          // [geste du comptoir] [J'ai retiré] : « J'ai retiré » sous la ligne, dans sa largeur, côte à côte avec le geste du comptoir.
+          const cpt=await pg.locator('[data-cc-carte*="9301"] .vrm-rpf-rang .vrm-rpf-code').evaluateAll(es=>es.filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();return {t:Math.round(r.top),b:Math.round(r.bottom),l:Math.round(r.left),r:Math.round(r.right)};}));
+          const gc=cpt[0];
+          dit(gestes.length===2&&go&&gr&&gr.t>=go.b-2&&gr.l>=go.l-2&&gr.r<=go.r+2&&!!gc&&gc.r<=gr.l+2&&Math.abs((gc.t+gc.b)-(gr.t+gr.b))<=4,'« J’ai retiré » sous la ligne, côte à côte avec le geste du comptoir',JSON.stringify({gestes,comptoir:cpt}));
           await pg.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error('refus');}}}));
           await pg.locator('[data-cc-carte*="9301"] [data-rp-titre]').first().click();
           await pg.waitForFunction(() => [...document.querySelectorAll('[data-rp-detail]')].some((d) => d.getClientRects().length), null, { timeout: 15000 }).catch(() => {});
