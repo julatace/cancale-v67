@@ -105,6 +105,8 @@ const MODES = {
   // (20 déc., branche des offres) rangés d'avance : ni l'un ni l'autre ne rend une donnée du vendeur.
   permis: ['libre', null, 'dit si un geste est permis : la décision du serveur (lit rpc/vrm_acces), aucune donnée'],
   'essai-sans-carte': ['libre', null, 'commencer l’essai de 3 jours (un par compte) : sans abonnement par définition'],
+  // (22 déc., admin-visible) « est-ce le propriétaire ? » : un booléen sur SON propre compte (vrm_acces), aucune donnée.
+  proprietaire: ['libre', null, 'dit si SON compte est le propriétaire (lecture de vrm_acces), aucune donnée'],
   mesures: ['libre', null, 'mesures anonymes'], usage: ['libre', null, 'mesures'], visite: ['libre', null, 'mesures'], alertes: ['libre', null, 'propriétaire seulement'],
 };
 

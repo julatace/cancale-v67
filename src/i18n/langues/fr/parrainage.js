@@ -184,7 +184,7 @@ export default {
   "parrain.cagnotte.attenteDetail": "{j} jours de délai",
   "parrain.cagnotte.deduit": "Déduit",
   "parrain.cagnotte.deduitDetail": "de ton abonnement",
-  "parrain.cagnotte.verse": "Versé",
+  "parrain.cagnotte.verse": "Déjà payé",
   "parrain.cagnotte.verseDetail": "par virement",
   "parrain.courbe.titre": "Ta cagnotte grossit",
   "parrain.courbe.libelle": "Cagnotte cumulée, mois par mois",

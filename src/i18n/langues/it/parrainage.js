@@ -184,7 +184,7 @@ export default {
   "parrain.cagnotte.attenteDetail": "{j} giorni di attesa",
   "parrain.cagnotte.deduit": "Detratto",
   "parrain.cagnotte.deduitDetail": "dal tuo abbonamento",
-  "parrain.cagnotte.verse": "Versato",
+  "parrain.cagnotte.verse": "Già pagato",
   "parrain.cagnotte.verseDetail": "con bonifico",
   "parrain.courbe.titre": "Il salvadanaio cresce",
   "parrain.courbe.libelle": "Salvadanaio cumulato, mese per mese",

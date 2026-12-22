@@ -184,7 +184,7 @@ export default {
   "parrain.cagnotte.attenteDetail": "{j} Tage Frist",
   "parrain.cagnotte.deduit": "Abgezogen",
   "parrain.cagnotte.deduitDetail": "von deinem Abo",
-  "parrain.cagnotte.verse": "Ausgezahlt",
+  "parrain.cagnotte.verse": "Bereits bezahlt",
   "parrain.cagnotte.verseDetail": "per Überweisung",
   "parrain.courbe.titre": "Dein Topf wächst",
   "parrain.courbe.libelle": "Topf kumuliert, Monat für Monat",

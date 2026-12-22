@@ -184,7 +184,7 @@ export default {
   "parrain.cagnotte.attenteDetail": "{j}-day delay",
   "parrain.cagnotte.deduit": "Deducted",
   "parrain.cagnotte.deduitDetail": "from your plan",
-  "parrain.cagnotte.verse": "Paid out",
+  "parrain.cagnotte.verse": "Already paid",
   "parrain.cagnotte.verseDetail": "by bank transfer",
   "parrain.courbe.titre": "Your kitty grows",
   "parrain.courbe.libelle": "Cumulative kitty, month by month",
