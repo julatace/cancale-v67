@@ -3576,6 +3576,8 @@ function CarteUrssafMois({ liveStats, onNav }) {
   const moisCourantCA = urssafMois ? (eCour ? eCour.ca : 0) : null;
   // Le nombre vient de la MÊME ligne que le montant : ils ne peuvent pas diverger.
   const moisCourantN = urssafMois ? (eCour ? (eCour.n || 0) : 0) : null;
+  // (22 déc.) LE PRÉCOMPTE (src/urssafPrecompte.js), lu AVANT sa première lecture (audit-tdz).
+  const PC = usePrecompte();
   // (22 déc.) Mois en cours avec un compte eBay PRO : à mettre de côté sur le RESTE seulement (`partageMois`) ; en lecture ⇒ « — ».
   const pcMois = eCour ? partageMois({ entree: eCour, types: PC.types, typesVinted: PC.typesVinted, releve: PC.releve }) : null;
   const pcMoisIci = pcMois && pcMois.concerne ? pcMois : null;
@@ -3603,7 +3605,6 @@ function CarteUrssafMois({ liveStats, onNav }) {
   // lecture d'avant (`montantEcheance`), sans rien retirer.
   const rythmeChoisi = (() => { const r = load('vinted_urssaf_freq', null); return r === 'mensuel' || r === 'trimestriel' ? r : null; })();
   // (22 déc.) LE PRÉCOMPTE eBAY (src/urssafPrecompte.js) : le CA déjà déclaré par eBay pour un compte PRO n'est pas à redéclarer.
-  const PC = usePrecompte();
   const prev = previsionUrssaf({ regime: 'micro', rythme: rythmeChoisi, now: new Date(), ligne: v, declare: registreDecl, taux: TAUX_URSSAF * 100,
     regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare, aPayerUrssaf }, precompte: precomptePour({ ligne: v, types: PC.types, typesVinted: PC.typesVinted, releve: PC.releve }) });
   const prevIci = (prev.etat === 'lu' || prev.etat === 'passu') && urssafDue && prev.label === urssafDue.label ? prev : null;

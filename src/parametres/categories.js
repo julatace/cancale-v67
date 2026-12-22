@@ -61,7 +61,7 @@ export const CATEGORIES = [
     { id: 'annonces', titre: 'reglages.groupe.annonces-reglages', items: ['publier-reglages', 'modeles'] },
   ] },
   { id: 'argent', ic: 'euro', groupes: [
-    { id: 'compta', items: ['regime', 'objectif-mois', 'prixachat', 'masques'] },
+    { id: 'compta', items: ['pays', 'regime', 'objectif-mois', 'prixachat', 'masques'] },
   ] },
   { id: 'notifications', ic: 'bell2', groupes: [
     { id: 'notifications', items: ['choix-notifs', 'push', 'decisions', 'alertes', 'centre-notifs', 'rappels', 'agenda'] },

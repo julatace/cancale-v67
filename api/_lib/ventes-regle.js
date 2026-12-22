@@ -23,7 +23,8 @@ import { vcVenteAnnulee, montantRecuVc, caBrutVc, dateVersementVc, dateVenteVc, 
 // La règle de l'offre d'un vendeur est lue côté serveur par api/_lib/plan-vendeur.js
 // (`regleDuVendeur`) et passée en 4e argument ; absente ou « pas su » ⇒ le choix seul.
 import { venteHorsPlan } from './plan-regle.js';
-import { statutFr } from '../../src/statutVinted.js';   // (11 déc.) la règle des statuts en toute langue, importée telle quelle (pas une recopie)
+import { statutFr } from '../../src/statutVinted.js';
+import { identiteCompteVente } from '../../src/identiteCompteVente.js';   // (22 déc.) l'identité du compte d'une vente, importée telle quelle (pas une recopie)   // (11 déc.) la règle des statuts en toute langue, importée telle quelle (pas une recopie)
 
 export const classifyOrderStatus = (status) => {
   // (12 nov., vitesse-volume) Mémoire par chaîne : la même règle, appelée des centaines de milliers de fois par rendu à 20 000 ventes (profil). Pure : même entrée, même sortie.
