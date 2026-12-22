@@ -58,7 +58,10 @@ const MUTATIONS = [
   ['pas su = propriétaire', 'api/_lib/plateformes-ouvertes.js', "  if (user && typeof user === 'object' && user.proprietaire === true) return PLATEFORMES_TOUTES_PO.slice();", "  if (!user || user.proprietaire !== false) return PLATEFORMES_TOUTES_PO.slice();"],
   ['VRM_OWNER_UID ignoré', 'api/_lib/plateformes-ouvertes.js', '  if (u && e && u === e) return true;', ''],
   ['serveur : plus de porte « bientôt »', 'api/_lib/offres-serveur.js', "  if (plateformePO(site) && !plateformeOuverte({ proprietaire: proprio }, site)) return", "  if (false) return"],
-  ['eBay : porte retirée', 'api/ebay.js', "    if (!plateformeOuverte({ proprietaire: estProprietaireInstallation({ uid: owner, acces: accPf }) }, 'ebay')) {", '    if (false) {'],
+  ['eBay : porte retirée', 'api/ebay.js', "    if (!plateformeOuverte({ proprietaire: proprioPf }, 'ebay')) {", '    if (false) {'],
+  ['eBay : propriétaire refusé', 'api/ebay.js', "    const proprioPf = estProprietaireInstallation({ uid: owner, acces: accPf }) === true;", "    const proprioPf = false;"],
+  ['eBay : propriétaire enfermé quand la base se tait', 'api/ebay.js', "    if ((!accPf || typeof accPf !== 'object') && estProprietaireInstallation({ uid: owner }) === true) accPf = { proprietaire: true, obligatoire: false };", ''],
+  ['eBay : propriétaire refusé par l’offre', 'api/ebay.js', 'proprietaire: proprioPf || accPf.proprietaire === true', 'proprietaire: accPf.proprietaire'],
 ];
 if (process.argv.includes('--prouve')) {
   let attrapees = 0;
@@ -111,12 +114,23 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   dit(dec && dec.ok === false && dec.status === 403 && dec.raison === 'bientot', 'S1 decisionServeur : un client n’a aucun geste eBay (403 « bientot »), avant toute lecture', JSON.stringify(dec));
   const eb = sansCommentaires(lire('api/ebay.js'));
   const iHors = eb.indexOf('if (!EBAY_HORS_OFFRE.has(action)) {');
-  const iPorte = eb.indexOf("if (!plateformeOuverte({ proprietaire: estProprietaireInstallation({ uid: owner, acces: accPf }) }, 'ebay')) { res.status(403).json({ ok: false, reason: 'bientot'");
+  const iPorte = eb.indexOf("if (!plateformeOuverte({ proprietaire: proprioPf }, 'ebay')) { res.status(403).json({ ok: false, reason: 'bientot'");
   const iOffre = eb.indexOf("if (!plateformeDansOffre(pPf.plan, 'ebay'))");
   dit(iHors > 0 && iPorte > iHors && (iOffre < 0 || iPorte < iOffre), 'S2 route eBay : la porte « bientot » est posée sur toute action hors ventes déjà faites, avant l’offre');
   const hors = (/const EBAY_HORS_OFFRE = new Set\(\[([^\]]*)\]\)/.exec(eb) || [])[1] || '';
   const ouvertsSansPorte = ['authurl', 'apptoken', 'connect', 'connecter', 'oauth', 'publier', 'publish', 'programmer', 'reviser', 'prix', 'offre', 'autoregler', 'etiqacheter'].filter((a) => new RegExp(`'${a}'`).test(hors));
   dit(hors.length > 0 && ouvertsSansPorte.length === 0, 'S3 se connecter, publier, réviser, régler, acheter une étiquette ne sont PAS hors de la porte', ouvertsSansPorte.join(','));
+  // ── P : le PROPRIÉTAIRE passe (Julien publie et vend dès la mise en ligne), connexion comprise ──
+  const iRepli = eb.indexOf("if ((!accPf || typeof accPf !== 'object') && estProprietaireInstallation({ uid: owner }) === true) accPf = { proprietaire: true, obligatoire: false };");
+  const iProprio = eb.indexOf("const proprioPf = estProprietaireInstallation({ uid: owner, acces: accPf }) === true;");
+  dit(iRepli > iHors && iProprio > iRepli && iPorte > iProprio, 'P1 route eBay : base muette + VRM_OWNER_UID ⇒ accès du propriétaire, puis la porte lit le propriétaire PROUVÉ');
+  dit(/planServeur\(owner, \{ proprietaire: proprioPf \|\| accPf\.proprietaire === true/.test(eb), 'P2 le propriétaire prouvé a le plan du propriétaire (jamais refusé par l’offre après la porte)');
+  // La porte de la route, EXÉCUTÉE telle qu'écrite : propriétaire par la variable ⇒ ouvert ; autre compte ⇒ fermé.
+  const ligneP = (/const proprioPf = ([^;]+);/.exec(eb) || [])[1] || 'false';
+  const porte = (owner, accPf, env) => { const estProprietaireInstallation = (o) => R.estProprietaireInstallation({ ...o, env }); const proprioPf = eval(ligneP); return R.plateformeOuverte({ proprietaire: proprioPf }, 'ebay'); };   // eslint-disable-line no-eval
+  const AUTRE = '99999999-8888-7777-6666-555555555555';
+  dit(porte(U, undefined, U) === true && porte(U, { proprietaire: false }, U) === true && porte(U, { proprietaire: true }, '') === true, 'P3 propriétaire (variable, ou base) ⇒ eBay autorisé, même si la base dit « non »');
+  dit(porte(AUTRE, { proprietaire: false }, U) === false && porte(AUTRE, undefined, U) === false && porte(AUTRE, { proprietaire: false }, '') === false, 'P4 autre compte ⇒ fermé (403 « bientot »)');
   const iAuth = eb.indexOf("if (action === 'authurl') {");
   dit(iAuth > iPorte && iPorte > 0, 'S5 l’adresse de connexion eBay (authurl) n’est donnée qu’APRÈS la porte « bientot »');
   dit(/import \{[^}]*plateformeOuverte[^}]*\} from '\.\/_lib\/plateformes-ouvertes\.js'/.test(eb), 'S4 la route eBay importe la règle unique (aucune copie)');

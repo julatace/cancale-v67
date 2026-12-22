@@ -2644,10 +2644,13 @@ async function handleApp(req, res) {
     // `vrm_acces` ne répond pas — la même règle que `decisionServeur` (api/_lib/offres-serveur.js) : jamais enfermé dehors.
     // Un autre compte dont l'accès n'est pas lu reste à « pas su » (503), jamais ouvert.
     if ((!accPf || typeof accPf !== 'object') && estProprietaireInstallation({ uid: owner }) === true) accPf = { proprietaire: true, obligatoire: false };
-    const pPf = accPf ? await planServeur(owner, { proprietaire: accPf.proprietaire, obligatoire: accPf.obligatoire }) : null;
+    // (22 déc. soir, train eBay) Le propriétaire PROUVÉ (base OU VRM_OWNER_UID) a le plan du propriétaire, même quand
+    // `vrm_acces` répond sans le désigner : sinon la porte le laisse passer et l'offre le refuse (403 « offre-plateforme »).
+    const proprioPf = estProprietaireInstallation({ uid: owner, acces: accPf }) === true;
+    const pPf = accPf ? await planServeur(owner, { proprietaire: proprioPf || accPf.proprietaire === true, obligatoire: proprioPf ? false : accPf.obligatoire }) : null;
     if (!pPf || pPf.pasSu) { res.status(503).json({ ok: false, reason: 'pas-su', error: "Je n'ai pas pu lire ton offre : rien n'est parti. Réessaie dans un instant." }); return; }
     // (22 déc., lancement Vinted seul) eBay n'est ouvert qu'au propriétaire de l'installation (api/_lib/plateformes-ouvertes.js).
-    if (!plateformeOuverte({ proprietaire: estProprietaireInstallation({ uid: owner, acces: accPf }) }, 'ebay')) { res.status(403).json({ ok: false, reason: 'bientot', error: PHRASE_BIENTOT }); return; }
+    if (!plateformeOuverte({ proprietaire: proprioPf }, 'ebay')) { res.status(403).json({ ok: false, reason: 'bientot', error: PHRASE_BIENTOT }); return; }
     if (!plateformeDansOffre(pPf.plan, 'ebay')) { res.status(403).json({ ok: false, reason: 'offre-plateforme', error: 'eBay est dans l’offre Tout VRM (20 €) : rien n’est parti. Change d’offre dans Paramètres → Abonnement.' }); return; }
     // (22 déc. soir) Allumer un COMPTE SOURCE (ses articles Vinted mis sur eBay) ou confirmer son stock : l'offre qui contient
     // Vinted ET eBay seulement. Éteindre reste toujours permis.
