@@ -1,6 +1,7 @@
 // ITALIANO — traduzione di fr.js (la fonte). Stesse chiavi, stesse {variabili}.
 import ecran_adminStats from './it/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
 import ecran_plateformesBientot from './it/plateformesBientot.js';   // (22 déc.) Leboncoin, Vestiaire et eBay « Bientôt »
+import ecran_pays_22dec from './it/pays.js';   // (22 déc., international-22dec) le pays du vendeur
 import ecran_captes_nouveaux from './it/captesNouveaux.js';   // (21 déc.) « Nouveau » : ce qui est capté et pas encore vu
 import ecran_vueEnsemble from './it/vueEnsemble.js';   // (20 déc.) Vue d'ensemble du propriétaire en tête de Pilotage (src/admin/VueEnsem
 import ecran_admin_vinted from './it/adminVinted.js';   // (22 déc.) « Vinted a changé ? » en tête de l'Administration
@@ -3025,6 +3026,7 @@ export default {
   ...ecran_pilotage,
   ...ecran_adminTechnique,
   ...ecran_stock_a_ranger,
+  ...ecran_pays_22dec,
   ...ecran_scanner_filigrane,
   ...ecran_scanner_colis,
   ...ecran_mes_sites,

@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., international-22dec) src/pays.js, src/PaysVendeur.jsx — le pays à l'inscription et dans Paramètres.
+  { id: 'pays-vendeur', date: '2026-12-22', titre: 'Ton pays : tes chiffres, sans URSSAF ailleurs', phrase: 'Paramètres → Pays ; tes numéros d’entreprise du pays.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-pays]' },
   // (22 déc., retraits-cartes) Julien : « <la ville> c'est la ville, donc ça doit mettre la ville et le point relais » ; « Disponible jusq… »
   // coupé. En-tête « Ville · Commerce », le commerce lu chez le transporteur du même n°, « Jusqu'au ven. 26 » avec l'anneau.
   // (22 déc., Julien) Leboncoin, Vestiaire Collective et eBay « Bientôt » pour les clients : la marque, le mot, aucun geste.

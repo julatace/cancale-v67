@@ -21,6 +21,7 @@ import {
 } from './compteProSiret.js';
 import { natureEnMots } from './entrepriseRecherche.js';
 import { REGIMES_TVA } from './facturePro/regle.js';
+import { CLE_PAYS, horsFrance } from './pays.js';
 
 const ID_FICHE = 'vrm_pro_facture';
 import { lireProfilsComptes } from './lectureProfils.js';   // (20 déc.) LA lecture partagée avec le robot
@@ -62,6 +63,9 @@ export default function CompteProSiretHote({ deps, retenu = false }) {
       // Les profils d'abord : aucun compte PROUVÉ Pro ⇒ rien d'autre n'est lu (ni Ma facture, ni la ligne du « Plus tard »).
       // Le nuage pas encore lu (ou pas su) ⇒ rien : les anciennes clés de `main` et l'attente se lisent APRÈS lui.
       if (typeof deps.isCloudReady === 'function' && !deps.isCloudReady()) { setListe([]); return; }
+      // (le pays se lit APRÈS le nuage : avant, `vrm_pays` n'est pas encore arrivé et vaudrait la France)
+      // (22 déc., international-22dec) Hors de France, pas de SIRET : ses numéros se remplissent dans « Ma facture » (une seule fiche).
+      try { if (horsFrance(typeof deps.pays === 'function' ? deps.pays() : deps.load ? deps.load(CLE_PAYS, null) : 'FR')) { setListe([]); return; } } catch (_) {}
       let attente = null; try { attente = deps.load ? deps.load(CLE_BRAVO_ATTENTE, null) : null; } catch (_) { attente = null; }
       // Un choix resté en attente sur cet appareil : renvoyé dans SON compte, et la feuille se tait.
       if (attenteValide(attente)) { const a = attente; marquerBravo(deps, (e) => etatDepuisAttente(e, a) || etatFerme(e), a); setListe([]); return; }

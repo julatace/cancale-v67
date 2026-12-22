@@ -7,7 +7,7 @@ export default {
   "accueil.moment.expedier.point2": "Dopo la stampa: «È uscito tutto?», per non dimenticare nulla.",
   "accueil.moment.colis.point1": "«Ritirato» lo toglie dalla lista.",
   "accueil.moment.colis.point2": "Un pacco dubbio resta visibile, mai nascosto.",
-  "accueil.moment.compta.point1": "Venduto e incassato, separati: una vendita conta quando arrivano i soldi.",
+  "accueil.moment.compta.point1": "Venduto e ricevuto, separati: una vendita conta quando arrivano i soldi.",
   "accueil.moment.compta.point2": "«Ho dichiarato»: una vendita annotata non si riconta mai altrove.",
   "accueil.moment.comptes.point1": "Un’offerta si decide da VRM: accettare, rifiutare o proporre un prezzo.",
   "accueil.moment.comptes.point2": "Sei tu a cliccare; VRM agisce a nome dell’account aperto sul tuo computer.",

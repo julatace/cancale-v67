@@ -126,6 +126,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pubblica: guidato, seguito dal vivo', 'Vere categorie Vinted, ogni passo visibile, online verificato.'],
     de: ['Veröffentlichen: geführt, live verfolgt', 'Echte Vinted-Kategorien, jeder Schritt sichtbar, online geprüft.'],
   },
+  'pays-vendeur': {
+    en: ['Your country: your figures, no URSSAF elsewhere', 'Settings → Country; your country’s company numbers.'],
+    es: ['Tu país: tus cifras, sin URSSAF fuera', 'Ajustes → País; los números de empresa de tu país.'],
+    it: ['Il tuo paese: le tue cifre, senza URSSAF', 'Impostazioni → Paese; i numeri d’impresa del tuo paese.'],
+    de: ['Dein Land: deine Zahlen, ohne URSSAF', 'Einstellungen → Land; die Firmennummern deines Landes.'],
+  },
   'nouvel-article-pas-a-pas': {
     en: ['New item: guided step by step', 'Your photos fill in the listing, you check, you publish.'],
     es: ['Nuevo artículo: guiado paso a paso', 'Tus fotos rellenan la ficha, revisas y publicas.'],

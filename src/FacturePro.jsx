@@ -29,6 +29,8 @@ import './facture-pro.css';
 import './facture-tva.css';
 import { biL, trad, langueDe, tradDe, paiementDe, morceauxDetails, langueFacture, NOM_LANGUE, LANGUES_FACTURE, marqueDuTitre, couleurDuTitre } from './facturePro/langues.js';   // (1er déc.) la langue par la destination, le détail de l'article
 import { SheetShell } from './composants/SheetShell.jsx';
+import { FicheEntreprisePays } from './PaysVendeur.jsx';   // (22 déc., international-22dec) hors de France : les numéros du pays
+import { horsFrance } from './pays.js';
 import {
   REGIMES_TVA, FORMES, TAUX_TVA, estSociete, verifierSiret, manquantsVendeur, manquantsVente,
   contenuFacture, contenuApercu, estTrou, euros, emailValide, LOGO_MAX, nomFichier, jourParis,
@@ -387,6 +389,10 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
   if (lu === undefined || (lu && !cfg)) return <div className="vrm-fp-carte" data-fp-fiche="charge">Lecture de ta fiche…</div>;
   if (lu === null) return <div className="vrm-fp-carte" data-fp-fiche="passu"><b>Ma facture</b><p className="vrm-fp-muet">Fiche pas lue : rien n'est perdu, rien n'est écrit par-dessus. Rouvre plus tard.</p></div>;
 
+  // (22 déc., international-22dec) Hors de France : LA même fiche (`vrm_pro_facture`, une seule source), les numéros de SON
+  // pays à la place du SIRET, les mentions de facture du pays ; la facture elle-même reste française (src/pays.js).
+  const paysFiche = (() => { try { return deps && typeof deps.pays === 'function' ? deps.pays() : 'FR'; } catch (_) { return 'FR'; } })();
+  if (horsFrance(paysFiche)) return <FicheEntreprisePays pays={paysFiche} cfg={cfg} upd={upd}/>;
   const manque = manquantsVendeur(cfg);
   const champManque = new Set(manque.map((m) => m.champ));
   // Le prochain n° : celui du COMPTEUR du serveur (jamais deviné) ; pas su ⇒ « 0001 » d'exemple, dit tel.
