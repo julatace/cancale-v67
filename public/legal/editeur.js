@@ -28,14 +28,20 @@
 (typeof window !== 'undefined' ? window : globalThis).VRM_EDITEUR_LIBELLES = { nom: 'raison sociale', forme: 'forme juridique', adresse: 'adresse', siret: 'SIRET',
   rcs: 'immatriculation', tva: 'TVA', email: 'e-mail de contact', telephone: 'téléphone',
   directeur: 'directeur de la publication', mediateur: 'médiateur de la consommation' };
-(typeof window !== 'undefined' ? window : globalThis).VRM_EDITEUR_OBLIGATOIRES = ['nom', 'forme', 'adresse', 'siret', 'rcs', 'tva', 'email', 'telephone', 'directeur', 'mediateur'];
+(typeof window !== 'undefined' ? window : globalThis).VRM_EDITEUR_OBLIGATOIRES = ['nom', 'forme', 'adresse', 'siret', 'rcs', 'tva', 'email', 'telephone', 'directeur'];
+// ⚠️ 22 déc. (décision de Julien, prévenu du risque : « on va ouvrir le paiement quand même, je vais m'en occuper
+//    après du médiateur ») : le médiateur ne ferme plus le paiement. Tant qu'il est vide, les pages disent
+//    honnêtement « en cours de désignation » — jamais un médiateur inventé. Le remettre dans la liste dès qu'il est posé.
+(typeof window !== 'undefined' ? window : globalThis).VRM_EDITEUR_EN_ATTENTE = { mediateur: 'en cours de désignation' };
 (function () {
   if (typeof document === 'undefined' || typeof window === 'undefined') return;   // lu par le serveur : rien à afficher
   var E = window.VRM_EDITEUR || {};
   var aCompleter = window.VRM_EDITEUR_LIBELLES || {};
+  var enAttente = window.VRM_EDITEUR_EN_ATTENTE || {};
   document.querySelectorAll('[data-e]').forEach(function (el) {
     var k = el.getAttribute('data-e'); var v = E[k];
     if (v) { if (k === 'email') { el.innerHTML = ''; var a = document.createElement('a'); a.href = 'mailto:' + v; a.textContent = v; el.appendChild(a); } else el.textContent = v; }
+    else if (enAttente[k]) { el.textContent = enAttente[k]; }
     else { el.textContent = 'à compléter : ' + (aCompleter[k] || k); el.className = 'todo'; }
   });
 })();
