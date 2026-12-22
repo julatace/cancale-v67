@@ -19543,6 +19543,9 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
     <div className="n-menu n-menu-v4" data-n-menu="" data-n-feuille-plus="" data-onglets-plus={groupePlus ? '1' : '0'}>
       {/* (19 déc., extension-etat-visible) l'état de l'extension, atteignable de chaque onglet : un toucher ⇒ sa feuille. */}
       <div className="n-voyant-menu" data-voyant-menu="">{voyantApp('pied')}</div>
+      {/* (22 déc., recherche-unique) LA recherche de VRM, atteignable de chaque onglet au téléphone (le rond du Menu est partout ;
+          Aujourd'hui n'a pas de place pour une 4e icône — banc onglets-v3, 3 ronds au plus) : la même loupe que ⌘K. */}
+      <Natif.Groupe attrs={{ 'data-n-menu-recherche': '' }}><Natif.Rangee titre={tr('rechu.menu')} sousTitre={tr('rechu.menuSous')} icone={<Icon name="search" size={22}/>} fin="chevron" onClick={() => { try { window.dispatchEvent(new Event('vrm:recherche-ouvrir')); } catch (_) {} }} attrs={{ 'data-recherche-loupe': '', 'data-recherche-zone': '' }}/></Natif.Groupe>
       {groupePlus ? <GrilleMenu key="plus" titre={groupePlus.titre} action={boutonModifier} tuiles={groupePlus.tuiles} attrs={{ 'data-n-menu-groupe': 'plus' }}/> : null}
       <CarteCompte avatar={uid ? <PastilleProfil owner={uid} headers={enTeteSession} nom={nomCompte} email={mail} taille={40} className="vrm-sensible"/> : <Natif.Avatar compte={{ initiales: 'V' }} taille={40}/>}
         nom={<span className="vrm-sensible">{uid ? (prenomCoque || nomCoque.texte) : tr('menu.compte')}</span>} sousTitre={tr('menu.parametres')}

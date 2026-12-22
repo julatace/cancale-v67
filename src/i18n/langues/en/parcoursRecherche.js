@@ -32,6 +32,8 @@ export default {
     "other": "{n} cases without a date"
   },
   "prr.pasLu": "not read: {quoi}",
+  "rechu.menu": "Search VRM",
+  "rechu.menuSous": "No., tracking, username, setting…",
   "rechu.groupe": "Screens and settings",
   "rechu.sous.reglage": "Setting · open it",
   "rechu.sous.ecran": "Screen · open it"

@@ -36,6 +36,9 @@ async function juger(src) {
   dit(ids('mot de passe')[0] === 'reglage:motdepasse', '« mot de passe » ⇒ le mot de passe (mots vides ôtés)');
   dit(ids('NOTIF')[0] === 'reglage:push', 'un début de mot suffit, sans accents ni majuscules');
   for (const q of ['128', 'B125', '52,00 €', 'XW300000007FR', '482913', 'julien_75', 'nike air max 42']) dit(ids(q).length === 0, `« ${q} » (N°, montant, suivi, code, pseudo, titre) ne trouve AUCUN écran ni réglage`);
+  const sc = (q) => (m.chercherEcrans(q, { trad: t })[0] || { score: 0 }).score;
+  dit(sc('appar') > sc('sombre'), 'le NOM compte plus que les mots courants (« appar » > « sombre »)');
+  dit(ids('de la').length === 0 && ids('mes').length === 0, 'des mots vides seuls (« de la », « mes ») ne trouvent rien');
   dit(m.chercherEcrans('stock', { trad: t, max: 2 }).length <= 2, 'le nombre de lignes est borné (`max`)');
   // 2. Les noms traduits, les icônes.
   const ent = [...m.ECRANS_RECHERCHE, ...m.REGLAGES_RECHERCHE];
@@ -67,6 +70,9 @@ async function juger(src) {
   dit(!!ouvrir && !/\b(save|cloudPush|fetch|withOwner|localStorage\.setItem)\s*\(/.test(ouvrir[1]), 'ouvrir n’écrit rien');
   dit(!/\b(fetch|localStorage|save)\s*\(/.test(src.regle.replace(/\/\/[^\n]*/g, '')), 'la règle est pure : ni lecture de base ni stockage');
   dit(/!ecransGs\.length &&/.test(p), '« Aucun résultat » ne s’affiche pas quand un réglage est trouvé');
+  // 5. Au téléphone, la loupe est atteignable de chaque onglet : « Chercher dans VRM » en tête du Menu (Aujourd'hui : 3 ronds au plus).
+  const menu = /function EcranMenu\([\s\S]*?\n\}\n/.exec(src.app);
+  dit(!!menu && /data-n-menu-recherche[\s\S]{0,400}vrm:recherche-ouvrir/.test(menu[0]) && /tr\('rechu\.menu'\)/.test(menu[0]), 'le Menu porte « Chercher dans VRM » (la même loupe que ⌘K)');
   fs.rmSync(dir, { recursive: true, force: true });
   return rouges;
 }
@@ -76,13 +82,14 @@ async function juger(src) {
   if (process.argv.includes('--prouve')) {
     const muts = [
       ['le nom ne compte plus', (s) => ({ ...s, regle: s.regle.replace('if (debut(e.n, w)) score += 3;', 'if (false) score += 3;') })],
-      ['un chiffre cherche aussi', (s) => ({ ...s, regle: s.regle.replace("if (!/[a-z]/.test(brut)) return [];", '') .replace("w.length >= 2 && ", '') })],
+      ['les mots vides cherchent aussi', (s) => ({ ...s, regle: s.regle.replace("&& !VIDES.has(w)", '') })],
       ['une icône inconnue', (s) => ({ ...s, regle: s.regle.replace("icone: 'box', mots: 'colis", "icone: 'colisxyz', mots: 'colis") })],
       ['un réglage qui n’est pas une rangée', (s) => ({ ...s, regle: s.regle.replace("['zoom', 'reglages.zoom.lib'", "['zoomx', 'reglages.zoom.lib'") })],
       ['la langue revient', (s) => ({ ...s, regle: s.regle.replace("['push', 'reglages.push.lib', 'bell2'],", "['push', 'reglages.push.lib', 'bell2'],\n  ['langue', 'reglages.langue.lib', 'gear'],") })],
       ['le groupe n’est plus rendu', (s) => ({ ...s, panneau: s.panneau.replace('{q && blocEcrans}', '') })],
       ['le réglage ouvre Paramètres à la racine', (s) => ({ ...s, panneau: s.panneau.replace('DEMANDE_REGLAGE_SOUS.id = r.id; ', '') })],
       ['ouvrir écrit', (s) => ({ ...s, panneau: s.panneau.replace("if (r.type === 'reglage') {", "if (r.type === 'reglage') { save('x', 1);") })],
+      ['le Menu sans recherche', (s) => ({ ...s, app: s.app.replace("'data-n-menu-recherche': ''", "'data-n-menu-x': ''") })],
       ['cherché pour un N°', (s) => ({ ...s, panneau: s.panneau.replace('q && !estNumQ ? chercherEcrans', 'q ? chercherEcrans') })],
     ];
     let ok = true;

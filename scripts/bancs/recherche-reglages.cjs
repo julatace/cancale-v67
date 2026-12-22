@@ -11,7 +11,8 @@
 //   R3 « messages » ⇒ l'écran Messages (la loupe se ferme, Messages est rendu) ;
 //   R4 « 7 » (un N°) ne propose AUCUN écran ni réglage ; « nike » non plus (les articles, pas les réglages) ;
 //   V  la frappe sur 5 000 articles : le groupe paraît en moins de 1,5 s ;
-//   D  lignes ≥ 44 px, aucun débordement, intertitre sans capitales, aucune erreur de page ; ⌘K et la loupe du téléphone.
+//   D  lignes ≥ 44 px, aucun débordement, intertitre sans capitales, aucune erreur de page ; ⌘K à l'ordinateur ; au téléphone, depuis
+//      Aujourd'hui (aucune loupe dans sa tête : 3 ronds au plus), le Menu porte « Chercher dans VRM » en tête.
 // Sur le build d'avant (origin/main, sans ce lot) il ROUGIT : aucune ligne de réglage, « imprimante » ne mène nulle part.
 'use strict';
 const path = require('path');
@@ -129,12 +130,17 @@ const lire = (pg) => pg.evaluate(() => {
 const ouvrirLoupe = async (pg, tel) => {
   // Au téléphone : la loupe de la tête (Aujourd'hui : `data-tete-chercher`, src/aujourdhui/TeteDroite.jsx ; ailleurs `data-recherche-loupe`).
   if (tel) {
+    // Au téléphone : la loupe de la tête quand l'écran en a une ; sinon (Aujourd'hui : 3 ronds au plus) le rond du Menu, puis
+    // « Chercher dans VRM » en tête du Menu (22 déc.) — la même loupe que ⌘K.
     const loupe = pg.locator('button[data-recherche-loupe]:visible, [data-tete-chercher]:visible').first();
-    if (!(await loupe.count())) {
-      await pg.screenshot({ path: path.join(SHOTS, 'sans-loupe-390.png') });
-      console.log('    (téléphone) boutons visibles : ' + JSON.stringify(await pg.evaluate(() => [...document.querySelectorAll('button,[role=button]')].filter((b) => b.getClientRects().length).map((b) => (b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 24) + ' ' + [...b.attributes].map((a) => a.name).filter((n) => n.startsWith('data-')).slice(0, 3).join(',')).slice(0, 25))));
+    if (await loupe.count()) await loupe.tap({ timeout: 8000 });
+    else {
+      await pg.locator('[data-v4-grille-menu]:visible').first().tap({ timeout: 8000 });
+      const menu = pg.locator('[data-n-menu-recherche] [data-recherche-loupe]').first();
+      await menu.waitFor({ state: 'visible', timeout: 8000 });
+      await pg.screenshot({ path: path.join(SHOTS, `menu-chercher-390.png`) });
+      await menu.tap();
     }
-    await loupe.tap({ timeout: 8000 });
   }
   else { await pg.locator('body').click({ position: { x: 5, y: 5 } }).catch(() => {}); await pg.keyboard.press('Meta+k'); }
   for (let i = 0; i < 60; i++) { if (await pg.evaluate(() => { const p = document.querySelector('[data-recherche-panneau]'); return !!(p && p.getAttribute('data-recherche-pret') === '1'); })) break; await pg.waitForTimeout(250); }

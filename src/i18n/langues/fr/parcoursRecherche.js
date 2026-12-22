@@ -32,6 +32,8 @@ export default {
     "other": "{n} cas sans date"
   },
   "prr.pasLu": "pas lu : {quoi}",
+  "rechu.menu": "Chercher dans VRM",
+  "rechu.menuSous": "N°, suivi, pseudo, réglage…",
   "rechu.groupe": "Écrans et réglages",
   "rechu.sous.reglage": "Réglage · l’ouvrir",
   "rechu.sous.ecran": "Écran · l’ouvrir"

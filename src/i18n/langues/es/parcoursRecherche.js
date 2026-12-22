@@ -32,6 +32,8 @@ export default {
     "other": "{n} casos sin fecha"
   },
   "prr.pasLu": "sin leer: {quoi}",
+  "rechu.menu": "Buscar en VRM",
+  "rechu.menuSous": "N.º, seguimiento, usuario, ajuste…",
   "rechu.groupe": "Pantallas y ajustes",
   "rechu.sous.reglage": "Ajuste · abrirlo",
   "rechu.sous.ecran": "Pantalla · abrirla"

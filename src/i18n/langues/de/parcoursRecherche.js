@@ -32,6 +32,8 @@ export default {
     "other": "{n} Fälle ohne Datum"
   },
   "prr.pasLu": "nicht gelesen: {quoi}",
+  "rechu.menu": "In VRM suchen",
+  "rechu.menuSous": "Nr., Sendung, Name, Einstellung…",
   "rechu.groupe": "Seiten und Einstellungen",
   "rechu.sous.reglage": "Einstellung · öffnen",
   "rechu.sous.ecran": "Seite · öffnen"

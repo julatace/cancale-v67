@@ -32,6 +32,8 @@ export default {
     "other": "{n} casi senza data"
   },
   "prr.pasLu": "non letto: {quoi}",
+  "rechu.menu": "Cerca in VRM",
+  "rechu.menuSous": "N., tracking, utente, impostazione…",
   "rechu.groupe": "Schermate e impostazioni",
   "rechu.sous.reglage": "Impostazione · aprila",
   "rechu.sous.ecran": "Schermata · aprila"
