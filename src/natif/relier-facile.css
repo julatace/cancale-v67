@@ -71,6 +71,14 @@
   .n-fr-titre { font: var(--n-t-second-fort); color: var(--n-encre); overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
   .n-fr-titre .sb-plaque, .n-fr-titre [data-plaque] { margin-right: 6px; vertical-align: 1px; }
   .n-fr-meta, .n-fr-raison { font: var(--n-t-legende); color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* (21 déc., vente-achat-kops) La ligne d'un achat (site · compte · date) passe sur DEUX lignes au lieu d'être coupée. */
+  .n-fr-rangee .n-fr-txt .n-fr-titre { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .n-fr-rangee .n-fr-txt .n-fr-meta { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+  /* Le « — » d'un montant pas lu porte SA raison, dessous, sur sa propre ligne. */
+  .n-fr-prix:has(.n-fr-prix-raison) { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .n-fr-prix-raison { font: var(--n-t-legende); color: var(--n-encre-2); white-space: normal; text-align: right; max-width: 14ch; }
+  .n-fr-sugg .n-fr-prix:has(.n-fr-prix-raison) { align-items: flex-start; }
+  .n-fr-sugg .n-fr-prix-raison { text-align: left; max-width: none; }
   .n-fr-a-raison { flex-wrap: wrap; row-gap: 0; padding-bottom: 10px; }
   .n-fr-raison { flex: 1 0 100%; padding-left: 58px; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .n-fr-prix { flex: none; font: var(--n-t-second-fort); font-variant-numeric: tabular-nums; color: var(--n-encre); }
@@ -82,8 +90,9 @@
   .n-fr-delier { color: var(--n-encre-2); }
   .n-fr-cherche { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: .5px solid var(--n-trait); border-radius: var(--n-r-bouton); background: var(--n-carte); color: var(--n-encre-2); }
   .n-fr-cherche input { flex: 1; min-width: 0; min-height: 42px; border: 0; background: transparent; color: var(--n-encre); font: 400 16px/20px var(--n-police); outline: none; }
-  .n-fr-cherche:focus-within { box-shadow: 0 0 0 2px var(--n-encre-2); }
+  .n-fr-cherche:focus-within { box-shadow: 0 0 0 2px var(--n-encre); }
   .n-fr-note, .n-fr-attente { padding: 4px; font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-fr-note-tete { padding: 4px 8px; }   /* (21 déc., vente-achat-kops) « Achats Kops cachés » aligné sur le titre « Tous mes achats » */
   /* (18 déc., relier-achat-suggestions) « Voir tout » : la liste complète et sa recherche, derrière une rangée-bouton (44 px). */
   .n-fr-voir-tout { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px; border: .5px solid var(--n-trait); border-radius: var(--n-r-bouton); background: var(--n-carte); color: var(--n-encre); font: var(--n-t-second-fort); cursor: pointer; }
   .n-fr-voir-tout:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
@@ -99,4 +108,10 @@
     .n-fr-sugg .n-fr-gestes { order: 5; }
   }
   @media (min-width: 900px) { .n-fr-rangee { min-height: 60px; } }
+}
+/* (21 déc., vente-achat-kops) UN anneau de focus pour la recherche : celui du champ entier (ci-dessus, suit son arrondi) ; l'anneau
+   global des champs (`vrm-a11y`, blanc en sombre) faisait un 2e contour à l'intérieur.
+   Dans la couche `vrm-a11y` : ses `!important` (couche) battent toute règle hors couche ; dedans, la spécificité tranche. */
+@layer vrm-a11y {
+  html body .n-fr-cherche input[data-fr-recherche]:is(:focus, :focus-visible) { outline: none !important; box-shadow: none !important; }
 }
