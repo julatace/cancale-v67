@@ -3059,16 +3059,25 @@ export async function traiterEmail(req, res) {
     const collective = env.length ? env.every(estAdresseCollectrice) : ['gmail-shared', 'gmail-v2'].includes(corpsBrut && corpsBrut.source);
     if (collective) {
       const verdict = verdictExpediteur(enteteAuthentification(corpsBrut), mail.from);
-      if (verdict === 'absent') {
+      // (22 déc., incident « panne sur la réception » de 16 h 09) « absent » ne veut dire « ancien script »
+      // que si le script n'a PAS envoyé le champ `authentification` : le script d'aujourd'hui l'envoie
+      // toujours (scripts/gmail-forwarder.gs `authentificationGmailVRM`), vide quand Gmail n'a posé AUCUNE
+      // signature sur CE message. Rejouer ce message chaque minute ne la fera jamais apparaître : il
+      // bloquait le collecteur (chaque passage « erreur »), et l'alerte « Recolle le script » mentait.
+      // Il part donc en quarantaine NEUTRE « non authentifié », comme une signature d'un autre domaine :
+      // gardé, jamais chez un vendeur, réclamable par le vendeur qui a PROUVÉ l'adresse (jamais jeté).
+      const scriptAncien = verdict === 'absent' && typeof (corpsBrut && corpsBrut.authentification) !== 'string';
+      if (scriptAncien) {
         await repondre(res, 503, { ok: false, erreur: 'authentification-absente', message: "Le script de la boîte collective n'envoie pas la signature de l'expéditeur : recolle scripts/gmail-forwarder.gs. Rien n'est rangé, l'e-mail reste dans Gmail et sera renvoyé." });
         return;
       }
       if (verdict !== 'ok') {
         // (5 déc.) Ce que Gmail a dit (domaines seuls, aucune adresse) : sans ça, une quarantaine à tort
         // ne se comprenait pas (incident du 5 déc. : 3 e-mails, aucun verdict lisible).
-        await mettreEnQuarantaine(mail, adressesUtiles.filter((a) => !estAdresseCollectrice(a)), 'expéditeur non authentifié par Gmail (boîte collective)',
+        const sansSignature = verdict === 'absent';
+        await mettreEnQuarantaine(mail, adressesUtiles.filter((a) => !estAdresseCollectrice(a)), sansSignature ? 'aucune signature de Gmail sur cet e-mail (boîte collective)' : 'expéditeur non authentifié par Gmail (boîte collective)',
           { nonAuthentifie: true, authentification: resumeAuthentification(enteteAuthentification(corpsBrut)), domaineExpediteur: domaineDe(mail.from) });
-        await repondre(res, 200, { ok: true, quarantaine: true, raison: 'expediteur-non-authentifie' });
+        await repondre(res, 200, { ok: true, quarantaine: true, raison: sansSignature ? 'sans-signature-gmail' : 'expediteur-non-authentifie' });
         return;
       }
     }
