@@ -135,9 +135,9 @@ const capt = async (pg, nom) => { try { await pg.waitForTimeout(700); fs.mkdirSy
 const aller = async (pg) => {
   const u = `http://localhost:${PORT}/?tab=ebay`;
   try { await pg.goto(u, { waitUntil: 'domcontentloaded' }); } catch (_) { await pg.waitForTimeout(500); await pg.goto(u, { waitUntil: 'domcontentloaded' }); }
-  await pg.waitForSelector('[data-ebe-tuiles]', { timeout: 30000 });
-  const o = await pg.$('[data-ebe-plus-ordi]');
-  if (o && await o.isVisible()) await o.click(); else await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { detail: { tab: 'ebay' }, cancelable: true })));
+  await pg.waitForSelector('[data-espace-ebay="jour"]', { timeout: 30000 });
+  await pg.waitForTimeout(400);
+  await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { detail: { tab: 'ebay' }, cancelable: true })));
   await pg.waitForSelector('[data-ebe-feuille] [data-ebe-rubrique="stats"]', { timeout: 15000 });
   await pg.click('[data-ebe-feuille] [data-ebe-rubrique="stats"]');
 };
