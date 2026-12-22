@@ -53,7 +53,6 @@ function Tuile({ t, choisi, onChoisir, onConnecter }) {
     <span className="vps-tuile-logo">{t.site === 'tous' ? <Pile sites={t.sites || []}/> : <LogoSite site={t.site} taille={20} serree/>}</span>
     <span className="vps-tuile-n" data-vps-chiffre="">{n === undefined ? <span className="vps-os"/> : nb(n)}</span>
     <span className="vps-tuile-nom">{nom}</span>
-    <i className="vps-diode" aria-hidden="true"/>
   </button>;
 }
 
@@ -66,6 +65,10 @@ export function SelecteurPlateformes({ ecran, tuiles = [], total, choix = 'tous'
   // Un seul site, rien d'autre à montrer : pas de sélecteur (l'app est globale, §3 « Onglets de site »).
   const seul = tuiles.length <= 1;
   const resume = morceaux.map((m) => m.texte).filter(Boolean).join(' · ');
+  // Sans « Où sont mes articles », « Pourquoi ? » prend la place du résumé quand il est vide (une rangée de moins, 22 déc.).
+  const pq = pourquoi ? <details className="n-pourquoi vps-pourquoi" data-n-pourquoi="" data-vps-pourquoi=""><summary>{tr('natif.pourquoi')}</summary><div className="n-pourquoi-texte">{pourquoi}</div></details> : null;
+  const ligne = !!(resume || onFiltres);
+  const pqDansLigne = !!pq && !repartition && ligne && !resume;
   return (
     <section className={'vps' + (className ? ' ' + className : '')} aria-label={tr('pv.libelle')} data-vps={ecran} data-fsc={ecran} data-fp={ecran}
       data-fp-choix={choix === 'tous' ? 'toutes' : choix} data-vps-choix={choix} data-vps-actifs={String(morceaux.length)}>
@@ -73,11 +76,11 @@ export function SelecteurPlateformes({ ecran, tuiles = [], total, choix = 'tous'
         <Tuile t={{ site: 'tous', etat: 'actif', n: total, sites: actifs.map((t) => t.site) }} choisi={choix === 'tous'} onChoisir={() => onChoix('tous')}/>
         {tuiles.map((t) => <Tuile key={t.site} t={t} choisi={choix === t.site} onChoisir={onChoix} onConnecter={onConnecter}/>)}
       </div>}
-      {resume || onFiltres ? <div className="vps-ligne">
+      {ligne ? <div className="vps-ligne">
         {resume
           ? <button type="button" className="sb-lien vps-resume" onClick={onEffacer || undefined} aria-label={tr('pv.effacerTout') + ' : ' + resume} data-vps-resume={String(morceaux.length)}>
               <span className="vps-resume-t">{resume}</span><span className="vps-resume-x" aria-hidden="true">×</span></button>
-          : <span className="vps-resume-vide" data-vps-resume="0"/>}
+          : <span className="vps-resume-vide" data-vps-resume="0">{pqDansLigne ? pq : null}</span>}
         {onFiltres ? <button type="button" className="sb-touche vps-filtres" onClick={onFiltres} aria-haspopup="dialog" aria-pressed={nFiltres ? 'true' : 'false'}
           aria-label={nFiltres ? tr('pv.filtres') + ' · ' + nFiltres : tr('pv.filtres')} data-vps-filtres={String(nFiltres || 0)}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
@@ -85,7 +88,7 @@ export function SelecteurPlateformes({ ecran, tuiles = [], total, choix = 'tous'
         </button> : null}
       </div> : null}
       {repartition && pourquoi ? React.cloneElement(repartition, { pourquoi }) : repartition}
-      {pourquoi && !repartition ? <details className="n-pourquoi vps-pourquoi" data-n-pourquoi="" data-vps-pourquoi=""><summary>{tr('natif.pourquoi')}</summary><div className="n-pourquoi-texte">{pourquoi}</div></details> : null}
+      {pq && !repartition && !pqDansLigne ? pq : null}
     </section>
   );
 }
