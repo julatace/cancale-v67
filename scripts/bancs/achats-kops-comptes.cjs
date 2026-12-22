@@ -103,8 +103,14 @@ const titresMontres = (pg) => pg.evaluate((t) => { const s = (document.querySele
       const ouvrirPlus = async () => { if (!tel) return; await pg.locator('[data-n-coque-plus]:visible').first().click(); await attendre(pg, () => !!document.querySelector('[data-ach-plus-feuille]'), 8000); await pg.waitForTimeout(500); };
       const fermer = async () => { for (let i = 0; i < 3; i++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(350); } };
       const k1 = await pg.evaluate(() => ({ sites: [...document.querySelectorAll('[data-fsc-site]')].map((e) => e.getAttribute('data-fsc-site')), origine: (document.querySelector('[data-av-origine]') || {}).textContent || '' }));
-      dit(!k1.sites.includes('kops') && !k1.sites.includes('vtools') && /\b3\b/.test(k1.origine), `K1 aucune plateforme « Kops »/« V-Tools » ; « ${k1.origine.trim()} »`, k1);
-      const t0 = await titresMontres(pg);
+      dit(!k1.sites.includes('kops') && !k1.sites.includes('vtools') && /(?:\D|^)3$/.test(k1.origine.trim()), `K1 aucune plateforme « Kops »/« V-Tools » ; « ${k1.origine.trim()} »`, k1);
+      // (22 déc.) les achats se rangent par statut (Salomon finalisé ⇒ « Terminés ») : UNE liste = chaque onglet de statut parcouru,
+      // les titres réunis — un achat Vinted et un achat Kops du même statut sont dans le même onglet.
+      const t0 = new Set(await titresMontres(pg));
+      const ongl = await pg.evaluate(() => [...document.querySelectorAll('[data-av3-tuile]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-av3-tuile')));
+      for (const o of [...new Set(ongl)]) { await pg.locator(`[data-av3-tuile="${o}"]:visible`).first().click().catch(() => {}); await pg.waitForTimeout(500); for (const x of await titresMontres(pg)) t0.add(x); }
+      if (ongl.length) { await pg.locator(`[data-av3-tuile="${ongl[0]}"]:visible`).first().click().catch(() => {}); await pg.waitForTimeout(400); }
+      t0.length = t0.size; t0.includes = t0.has;
       dit(AVI.every((a) => t0.includes(a.titre)) && AK.every((a) => t0.includes(a.titre)) && t0.includes(AV[0].titre), `K1 UNE liste : Vinted, Kops et V-Tools ensemble (${t0.length})`, t0);
       const marques = await pg.evaluate(() => [...document.querySelectorAll('[data-av-outil-marque]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-av-outil-marque')));
       dit(marques.filter((x) => x === 'kops').length === 3 && marques.includes('vtools'), `K2 chaque achat Kops est marqué « via Kops » (${marques.join(',')})`, marques);
@@ -142,8 +148,9 @@ const titresMontres = (pg) => pg.evaluate((t) => { const s = (document.querySele
       await attendre(r.pg, () => !!document.querySelector('.vrm-rg-achat'), 15000); await r.pg.waitForTimeout(700);
       // La surface de feuille de l'app (`--n-fond` résolu À LA PLACE de la feuille : au-dessus de la page, comme toute feuille) ; en
       // sombre, jamais le gris clair de repli (#f2f2f7) qu'elle prenait avant (ses jetons --rg-* n'étaient définis nulle part).
-      const fonds = rv ? await r.pg.evaluate(() => { const g = document.querySelector('.vrm-rg'); const t = document.createElement('div'); t.style.background = 'var(--n-fond)'; g.parentElement.appendChild(t); const f = getComputedStyle(t).backgroundColor; t.remove(); return { rg: getComputedStyle(g).backgroundColor, app: f }; }) : null;
-      dit(!!fonds && fonds.rg === fonds.app && fonds.rg !== 'rgb(242, 242, 247)', `R1 « Relier » sur la surface de l'app (${fonds && fonds.rg} = ${fonds && fonds.app})`, fonds);
+      const fonds = rv ? await r.pg.evaluate(() => { const g = document.querySelector('.vrm-rg'); const t = document.createElement('div'); t.style.background = 'var(--n-fond)'; g.parentElement.appendChild(t); const f = getComputedStyle(t).backgroundColor; t.style.background = 'var(--n-carte)'; const c = getComputedStyle(t).backgroundColor; t.remove(); return { rg: getComputedStyle(g).backgroundColor, app: f, carte: c }; }) : null;
+      // (22 déc.) la surface de feuille de l'app = son fond OU sa carte (une feuille se pose en carte au-dessus de la page), jamais le repli.
+      dit(!!fonds && (fonds.rg === fonds.app || fonds.rg === fonds.carte) && fonds.rg !== 'rgb(242, 242, 247)', `R1 « Relier » sur la surface de l'app (${fonds && fonds.rg} ∈ fond ${fonds && fonds.app} / carte ${fonds && fonds.carte})`, fonds);
       await r.pg.screenshot({ path: path.join(SHOTS, `relier-${W}-${th}.png`) });
       await r.ctx.close();
       }
