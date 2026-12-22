@@ -466,7 +466,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **22 déc. · Mentions légales : téléphone posé ; le médiateur NE ferme PLUS le paiement (décision de Julien, prévenu du risque d'amende)** : vide ⇒ « en cours de désignation », jamais inventé (`VRM_EDITEUR_EN_ATTENTE`) · `public/legal/editeur.js` · geste : désigner un médiateur, puis le remettre dans `VRM_EDITEUR_OBLIGATOIRES`.
+- **22 déc. · Téléphone posé ; le médiateur ne ferme plus le paiement (Julien, prévenu)** : vide ⇒ « en cours de désignation » · `editeur.js` · geste : le désigner, le remettre dans `VRM_EDITEUR_OBLIGATOIRES`.
 - **22 déc. · Train ext 11 (ext. 5.761.0)** : Publier refait + en série, panneau des offres, offres finales (sûres sans 063/064), automatismes réglables, V-Tools/Souk, vigie Vinted, retours Kops, premier lancement, publication programmée ; aucune migration appliquée · PR #2398 · geste : installer 5.761.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
