@@ -19,6 +19,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { tr, monnaie, date as dateTr, heure as heureTr, nombre } from '../i18n/index.js';
 import { appelerEbay } from '../ebayRequetes.js';
 import { Groupe, Rangee, Segmente, Bouton, Feuille, Vignette, Plaque } from '../natif/index.js';
+import { ChoixPrixEbay } from './ChoixPrixEbay.jsx';   // (22 déc., ebay-plus-22dec) SON choix de prix eBay
 import { reglagesCompte, avecReglages, BAISSE_PCT, BAISSE_JOURS, OFFRE_PCT, OFFRE_HEURES, OFFRE_PERIODE_JOURS, PALIERS_PRESETS, RELANCE_PAR_JOUR,
   MAJORATION_PCT, MASSE_PCT, MASSE_MAX, majorationDe, avecMajoration, MAJORATION_CLE, ligneMasse, unAllume, VINTED_PCT } from './automatismes.js';
 import './automatismes.css';
@@ -46,7 +47,6 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
   const [etat, setEtat] = useState(undefined);       // undefined en cours · { ko } pas su · la lecture
   const [reglages, setReglages] = useState(null);
   const [message, setMessage] = useState('');
-  const [maj, setMaj] = useState(() => majorationDe(load ? load(MAJORATION_CLE, null) : null, compte));
   const [coches, setCoches] = useState(() => new Set());
   const [op, setOp] = useState('10');
   const [prixNeuf, setPrixNeuf] = useState('');
@@ -82,10 +82,6 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
       if (save) { save('vrm_ebay_auto_actif', unAllume(r.reglages)); if (unAllume(r.reglages)) { try { window.dispatchEvent(new Event('vrm:planchers-ebay')); } catch (_) {} } }
       setMessage('');
     } catch (e) { setReglages(avant); setMessage(e.message || tr('eauto.erreur')); }
-  };
-  const poserMajoration = (v) => {
-    const k = Number(v); setMaj(k);
-    if (save && load) save(MAJORATION_CLE, avecMajoration(load(MAJORATION_CLE, null), compte, k));
   };
 
   if (etat === undefined) return <div className="eauto" data-eauto="lecture"><Groupe titre={tr('eauto.titre')}><Rangee titre={tr('eauto.lecture')}/></Groupe></div>;
@@ -183,11 +179,9 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
       {/* (9 déc., lot message-vente-source) SON message après la vente : vide et éteint par défaut, une fois par commande. */}
       <MessageApresVente headers={headers} compte={compte} confirm={confirm}/>
 
-      <Groupe titre={tr('eauto.maj.titre')} pied={tr('eauto.maj.pied')} attrs={{ 'data-eauto-groupe': 'majoration' }}>
-        <div className="eauto-choix" data-eauto-reglages="majoration">
-          <Segmente libelle={tr('eauto.maj.titre')} valeur={String(maj)} onChange={poserMajoration} options={choix(MAJORATION_PCT, (v) => (v ? '+' + v + PCT : tr('eauto.maj.aucune')))}/>
-        </div>
-      </Groupe>
+      {/* (22 déc., ebay-plus-22dec) « Prix sur eBay » : SON choix (même prix · même net · + X % · à chaque fois), UN réglage
+          par compte rangé dans `vrm_ebay_majoration` — il remplace le seul « + x % » (gardé comme 3e choix). */}
+      <div data-eauto-groupe="majoration"><ChoixPrixEbay compte={compte} load={load} save={save}/></div>
 
       {/* La modification en masse et « Vendre un similaire » : ses annonces en ligne, chacune avec son N° et son plancher. */}
       <Groupe titre={tr('eauto.masse.titre')} pied={annonces ? tr('eauto.masse.pied', { max: String(MASSE_MAX) }) : tr('eauto.masse.pasLu')} attrs={{ 'data-eauto-groupe': 'masse' }}>

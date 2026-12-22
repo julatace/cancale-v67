@@ -103,12 +103,17 @@ export const reglagesPaliersPour = (r) => { const p = reglagesCompte(r).paliers;
 // `vrm_ebay_majoration` = { v: 1, comptes: { [ref]: pct } } (ref : 'principal' ou la clé du compte).
 export function majorationDe(v, ref) {
   const c = obj(obj(v) && v.comptes);
+  // (22 déc., lot ebay-plus-22dec) SON choix de prix (src/ebay/prixMemeNet.js `choixPrixEbay`) : un autre choix que
+  // « Prix Vinted + X % » ⇒ aucune majoration (le + x % rangé reste, pour le jour où il y revient).
+  const m = obj(obj(v) && v.modes);
+  if (m && typeof m[String(ref || 'principal')] === 'string' && m[String(ref || 'principal')] !== 'pct') return 0;
   return c ? dans(MAJORATION_PCT, c[String(ref || 'principal')], 0) : 0;
 }
 export function avecMajoration(v, ref, pct) {
   const c = { ...((obj(obj(v) && v.comptes)) || {}) };
   c[String(ref || 'principal')] = dans(MAJORATION_PCT, pct, 0);
-  return { v: 1, comptes: c };
+  // (22 déc.) Les autres champs (son choix de prix `modes`, les frais publiés `frais`) sont gardés.
+  return { ...(obj(v) || {}), v: 1, comptes: c };
 }
 // Le prix proposé pour eBay : le prix + x %, à l'euro SUPÉRIEUR (le prix ne descend jamais sous celui qu'il a choisi).
 // Rend des euros, ou null (prix illisible).
