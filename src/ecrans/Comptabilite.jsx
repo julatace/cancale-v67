@@ -804,7 +804,12 @@ const CasRetours = aLaDemande(() => import('../natif/ecrans/CasRetours.jsx'));
 // (11 déc., lot ebay-tout-dans-vrm) « Annuler la commande » d'une vente eBay à envoyer, dans SA fiche (Ventes v4) : vérifiée chez eBay,
 // motif du vendeur, confirmée, relue (api/_lib/ebay-tout.js). L'écran eBay d'avant le porte aussi (src/ebayGestion.jsx).
 const AnnulerCommandeEbayLazy = aLaDemandeDiscret(() => import('../ebay/GestesApresVenteEbay.jsx').then((m) => ({ default: m.AnnulerCommandeEbay })));
-const ebayGestesDeRang = (r) => (r && r.ebayCommande && r.ebayCommande.orderId ? <AnnulerCommandeEbayLazy compte={r.ebayCommande.compte || 'principal'} orderId={r.ebayCommande.orderId} headers={enTeteSession} confirm={askConfirm}/> : null);
+// (22 déc. soir, lot ebay-fini) + « Étiquette eBay » (achat sur SON réglage, src/ebay/EtiquettesEbay.jsx), seulement sans étiquette rangée.
+const RangeeEtiquetteEbayLazy = aLaDemandeDiscret(() => import('../ebay/EtiquettesEbay.jsx').then((m) => ({ default: m.RangeeEtiquetteEbay })));
+const ebayGestesDeRang = (r) => (r && r.ebayCommande && r.ebayCommande.orderId ? <>
+  <RangeeEtiquetteEbayLazy compte={r.ebayCommande.compte || 'principal'} orderId={r.ebayCommande.orderId} headers={enTeteSession} confirm={askConfirm} aDeja={!!r.pdf} domaine={(marcheEbayDeRef(r.ebayCommande.compte) || {}).domaine || 'www.ebay.fr'}/>
+  <AnnulerCommandeEbayLazy compte={r.ebayCommande.compte || 'principal'} orderId={r.ebayCommande.orderId} headers={enTeteSession} confirm={askConfirm}/>
+</> : null);
 const DiviserAchat = aLaDemande(() => import('../natif/ecrans/DiviserAchat.jsx'));   // (22 nov., lot achats-lot)
 const LotAchete = aLaDemande(() => import('../natif/ecrans/LotAchete.jsx'));   // (17 déc., lot lots-achetes) « Suivi du lot », chargée à son ouverture
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : QuiDorment (était importé en statique)

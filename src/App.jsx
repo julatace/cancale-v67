@@ -1144,6 +1144,7 @@ const DormantesGroupeEbay = aLaDemande(() => import('./ebay/DormantesGroupeEbay.
 const EnDirectEbay = aLaDemande(() => import('./ebay/EnDirectEbay.jsx'));
 const MarketingEbay = aLaDemande(() => import('./ebay/MarketingEbay.jsx'));
 import { PasLuUneFois } from './ebay/PasLuUneFois.jsx';   // (19 déc., audit design §7) eBay → Promotion : « pas lu » dit UNE fois en tête   // (9 déc., lot ebay-marketing) eBay → Promotion : réglage, « rentable ? »
+const EtiquettesEbay = aLaDemande(() => import('./ebay/EtiquettesEbay.jsx'));   // (22 déc. soir, lot ebay-fini) Paramètres → eBay → Étiquettes
 const ReglagesVenteEbay = aLaDemande(() => import('./ebay/ReglagesVenteEbay.jsx'));   // (9 déc., lot ebay-reglages-vente) Réglages → eBay → « Réglages de vente »   // (4 déc., lot ebay-temps-reel) Réglages → eBay → « eBay en direct »
 const PubEbay = aLaDemande(() => import('./ebay/PubEbay.jsx'));   // (9 déc., lot ebay-instantane) eBay → Promotion → « La pub rapporte-t-elle ? »
 // Le prix d'achat d'une annonce eBay sponsorisée : par IDENTITÉ (SKU VRM-{n°}, lien posé, N° donné par VRM — numEbayLu), puis le
@@ -34567,6 +34568,8 @@ function AppCoeur() {
   SITES_RELIES_COQUE.v = sitesRelies;   // les plateformes de « Plus » (une rangée par site relié)
   // (20 nov.) « Plus › eBay » : ce qu'eBay a en propre — ses comptes et réglages, ses recherches et alertes (sorties d'Achats).
   const [ebayRecherches, setEbayRecherches] = useState(false);
+  const [ebayEtiquettes, setEbayEtiquettes] = useState(false);   // (22 déc. soir, lot ebay-fini) la page eBay › Étiquettes
+  React.useEffect(() => { const f = () => setEbayEtiquettes(true); window.addEventListener('vrm:ebay-etiquettes', f); return () => window.removeEventListener('vrm:ebay-etiquettes', f); }, []);
   const [ebayVente, setEbayVente] = useState(false);   // (9 déc., lot ebay-reglages-vente) la page eBay › Réglages de vente
   React.useEffect(() => { const f = () => setEbayVente(true); window.addEventListener('vrm:ebay-vente', f); return () => window.removeEventListener('vrm:ebay-vente', f); }, []);
   const [ebayAuto, setEbayAuto] = useState(false);   // (28 nov., lot ebay-automatismes) la page eBay › Automatismes
@@ -38253,6 +38256,9 @@ function AppCoeur() {
         </Natif.PagePoussee></GardeEcran> : null}
         {ebayVente ? <GardeEcran nom="ebay-vente"><Natif.PagePoussee ouverte titre={tr('evente.titre')} onRetour={() => setEbayVente(false)} attrs={{ 'data-ebay-vente': '' }}>
           <EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{(ref) => <ReglagesVenteEbay key={'ev-' + ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load}/>}</EbayActionCompte>
+        </Natif.PagePoussee></GardeEcran> : null}
+        {ebayEtiquettes ? <GardeEcran nom="ebay-etiquettes"><Natif.PagePoussee ouverte titre={tr('efi.etq.titre')} onRetour={() => setEbayEtiquettes(false)} attrs={{ 'data-ebay-etiquettes': '' }}>
+          <EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{(ref) => <EtiquettesEbay key={'et-' + ref} compte={ref} headers={enTeteSession} confirm={askConfirm} domaine={(marcheEbayDeRef(ref) || {}).domaine || 'www.ebay.fr'}/>}</EbayActionCompte>
         </Natif.PagePoussee></GardeEcran> : null}
         {ebayRecherches ? <GardeEcran nom="ebay-recherches"><Natif.PagePoussee ouverte titre={tr('ebay.recherches.titre')} onRetour={() => setEbayRecherches(false)} attrs={{ 'data-ebay-recherches': '' }}>
           <Natif.Groupe><Natif.Rangee icone={<Icon name="gear" size={22}/>} titre={tr('ebay.recherches.compte')} fin="chevron" onClick={() => { setEbayRecherches(false); DEMANDE_REGLAGE_SOUS.id = 'ebay'; if (tab === 'settings') { try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} } else setTab('settings'); }}/></Natif.Groupe>

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ebay-etiquettes': {
+    en: ['eBay: your labels from VRM', 'Turn it on yourself, paid on your eBay account.'],
+    es: ['eBay: tus etiquetas desde VRM', 'Actívalo tú, pagadas en tu cuenta de eBay.'],
+    it: ['eBay: le tue etichette da VRM', 'Da attivare tu, pagate sul tuo account eBay.'],
+    de: ['eBay: deine Etiketten über VRM', 'Selbst einschalten, über dein eBay-Konto bezahlt.'],
+  },
   'ebay-comptes-sources': {
     en: ['Choose the accounts that go to eBay', 'One switch per Vinted account, all off at first.'],
     es: ['Elige las cuentas que van a eBay', 'Un interruptor por cuenta de Vinted, todo apagado al inicio.'],

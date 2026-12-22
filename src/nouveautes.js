@@ -42,6 +42,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (22 déc. soir, ebay-fini) Julien : « tous les articles de ce compte-là, tu les mets sur eBay, et pas les autres ».
+  // (22 déc. soir, ebay-fini) L'écran des étiquettes eBay : réglage éteint, adresse de départ, colis, « Acheter et imprimer ».
+  { id: 'ebay-etiquettes', date: '2026-12-22', titre: 'eBay : tes étiquettes depuis VRM', phrase: 'À allumer toi-même, payées sur ton compte eBay.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'ebay-comptes-sources', date: '2026-12-22', titre: 'Choisis les comptes qui vont sur eBay', phrase: 'Un interrupteur par compte Vinted, tout éteint au départ.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (22 déc., ebay-plus-22dec) Julien : « c'est un choix du vendeur » — même prix, même net, + X %, ou à chaque fois.
   { id: 'ebay-prix-choix', date: '2026-12-22', titre: 'eBay : choisis ton prix', phrase: 'Même prix, même net que Vinted, ou + X %.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },

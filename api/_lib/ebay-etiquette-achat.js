@@ -118,10 +118,10 @@ export function peutAcheter(e) {
 }
 
 export const PHRASES = {
-  'reglage-eteint': "L'achat d'étiquettes est éteint. Allume-le dans eBay → Réglages → Étiquettes.",
+  'reglage-eteint': "L'achat d'étiquettes est éteint. Allume-le dans Paramètres → eBay → Étiquettes.",
   'reglage-pas-su': "Je n'ai pas pu relire ton réglage : rien n'a été acheté. Réessaie.",
-  adresse: "Ajoute ton adresse d'expédition dans eBay → Réglages → Étiquettes.",
-  colis: 'Indique le poids et la taille de ton colis dans eBay → Réglages → Étiquettes.',
+  adresse: "Ajoute ton adresse d'expédition dans Paramètres → eBay → Étiquettes.",
+  colis: 'Indique le poids et la taille de ton colis dans Paramètres → eBay → Étiquettes.',
   commande: "Cette commande n'est pas lisible chez eBay. Rouvre-la puis réessaie.",
   'destinataire-absent': "eBay ne donne pas l'adresse de l'acheteur pour cette commande : rien n'a été acheté.",
   gere: "eBay expédie lui-même cette commande : il n'y a pas d'étiquette à acheter.",
