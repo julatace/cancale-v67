@@ -41,6 +41,12 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (21 déc., publier-refonte) Julien : « créer une publication c'est de la merde », « pas guidé », « pas les catégories comme sur
+  // Vinted », « pas fait par l'IA ». Publier en 4 étapes, la vraie catégorie Vinted, chaque site suivi en direct jusqu'à « en ligne » relue.
+  // (21 déc., publier-serie) Julien, après la vidéo d'Optisell : « je vais pouvoir faire ça sur VRM ». Beaucoup de photos, un article
+  // chacune, fond propre au choix, analyse, grille « prêt / à vérifier », « Tout publier » — tout sur son appareil, gratuit.
+  // (22 déc., publication-programmee) Julien : « à intervalle de 1 à 2 minutes, toutes les annonces publiées » ; un jour, une plage.
+  { id: 'publication-programmee', date: '2026-12-22', titre: 'Publier en série à l’heure choisie', phrase: 'Un jour, une plage, un espacement : l’extension publie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-n-plus]' },
   // (22 déc., detecteur-vinted) « Vinted a changé ? » : en tête de l'Administration, propriétaire seul ; aucun e-mail.
   { id: 'vinted-a-change', date: '2026-12-22', titre: 'Administration : Vinted a changé ?', phrase: 'Un changement de Vinted, vu ici seulement.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
   { id: 'ia-chrome-remplit', date: '2026-12-22', titre: 'L’IA de Chrome remplit tout', phrase: 'Catégorie, marque, taille : choisies dans les listes de Vinted.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-n-plus]' },

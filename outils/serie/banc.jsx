@@ -17,7 +17,8 @@ import frSE from '../../src/i18n/langues/fr/serie.js';
 import { poserIcone } from '../../src/natif/index.js';
 import { publierAbonnement } from '../../src/abonnement/etatAbonnement.js';
 import Serie from '../../src/serie/Serie.jsx';
-import { faLigne, faDemande, FA_MAX } from '../../src/enAttente/fileAussi.js';
+import { faLigne, faDemande, FA_MAX, faAnnuler } from '../../src/enAttente/fileAussi.js';
+import { reprogrammer } from '../../src/serie/programme.js';
 import * as SERIE from '../../src/serie/serie.js';
 import { workerActif } from '../../src/serie/traitement.js';
 
@@ -111,7 +112,13 @@ const M = {
     if (Object.keys(L.jobs).length > FA_MAX) return { ok: false, raison: 'trop' };
     file = { v: 1, jobs: L.jobs }; return { ok: true };
   },
+  // (22 déc., publication-programmee) SES gestes sur la file, par les VRAIES règles (faAnnuler, reprogrammer)
+  annulerFileAussi: async (cles) => { window.__ecritures++; const x = faAnnuler(file, cles, Date.now()); if (!x.ok) return { ok: false, raison: x.code }; file = { v: 1, jobs: x.jobs }; return { ok: true }; },
+  reprogrammerFileAussi: async (quoi, cles) => { window.__ecritures++; const x = reprogrammer(faLigne(file).jobs, quoi, cles, Date.now()); if (!x.ok) return { ok: false, raison: x.code }; file = { v: 1, jobs: x.jobs }; return { ok: true }; },
+  extSait: () => window.__extProg || 'ok',
 };
+// Le banc fait « passer » le temps de la file : la tâche N prise par l'extension (en cours), ou la plage d'une tâche passée.
+window.__fileMaj = (f) => { file = { v: 1, jobs: f(JSON.parse(JSON.stringify(file.jobs))) }; };
 window.__ouvrir = () => window.dispatchEvent(new Event('banc-ouvrir'));
 function Page() {
   const [o, setO] = React.useState(true);

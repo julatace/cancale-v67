@@ -97,6 +97,7 @@ export function etatSite(site, x = {}) {
   // (15 déc., publier-prepare-robot) Enregistrée « pour plus tard » : elle attend SON accord au robot (`plustard`), puis, accordée,
   // son tour dans l'onglet du site (`accord`). Une tâche sans `attendre` (envoyée extension allumée) part seule : extension éteinte
   // depuis ⇒ « en file » (elle repart à l'allumage, comme avant).
+  if (t.etat === 'attente' && t.prog) return { etat: 'file', code: 'programmee' };   // (22 déc.) programmée : SON heure
   if (t.etat === 'attente' && t.attendre === true) return { etat: 'file', code: Number(t.confirme) > 0 ? 'accord' : 'plustard' };
   if (t.etat === 'attente') return { etat: 'file', code: v.plusTard ? 'eteinte' : str(t.raison) ? 'attend' : 'file' };   // (14 déc.) plusTard : la porte refuse MAINTENANT (extension éteinte) — la tâche attend l'allumage
   if (t.etat === 'en-cours') return { etat: 'cours', code: 'envoi' };
@@ -208,7 +209,7 @@ export function resumePublication(fiche, taches, cle) {
     if (!taches || typeof taches !== 'object') return '';
     const t = taches[s + ':' + cle(f.numero)];
     if (!t) { etats.push('file'); continue; }
-    etats.push(t.etat === 'attente' && t.attendre === true && !(Number(t.confirme) > 0) ? 'robot' : t.etat === 'attente' ? 'file' : t.etat === 'en-cours' ? 'cours' : t.etat === 'fait' ? 'publiee' : t.etat === 'annule' && t.code === 'lui' ? 'publiee' : 'geste');
+    etats.push(t.etat === 'attente' && t.attendre === true && !t.prog && !(Number(t.confirme) > 0) ? 'robot' : t.etat === 'attente' ? 'file' : t.etat === 'en-cours' ? 'cours' : t.etat === 'fait' ? 'publiee' : t.etat === 'annule' && t.code === 'lui' ? 'publiee' : 'geste');
   }
   for (const k of ['geste', 'cours', 'robot', 'file']) if (etats.includes(k)) return k;   // (15 déc.) 'robot' : prêt, attend SON accord au robot
   return 'publiee';

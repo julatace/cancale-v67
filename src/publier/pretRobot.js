@@ -139,7 +139,8 @@ function prRetirer(ligne, ficheId, entreeRepliee) {
 
 // ── LE ROBOT DEMANDE ────────────────────────────────────────────────────────────────────────────────────────────────
 // Une tâche enregistrée « pour plus tard » qui attend SON « Publier » au robot.
-const prAttend = (j) => !!(j && j.etat === 'attente' && j.attendre === true && !(Number(j.confirme) > 0));
+// (22 déc., publication-programmee) Une tâche PROGRAMMÉE (`prog`) attend SON heure, pas l'accord du robot : jamais demandée ici.
+const prAttend = (j) => !!(j && j.etat === 'attente' && j.attendre === true && !j.prog && !(Number(j.confirme) > 0));
 const compteDe = (v) => s(v).replace(/^lbc-account:/i, '');
 const pourCompte = (j, compte) => !s(j.compte) || (!!s(compte) && compteDe(j.compte) === compteDe(compte));
 // Les tâches prêtes à publier qui attendent SON accord sur CE site, pour CE compte (le plus ancien d'abord).

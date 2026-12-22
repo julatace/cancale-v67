@@ -11,7 +11,7 @@
 //  Refusé : une vue « pliée » ou « portée » générée ; tout serveur, toute clé, toute IA payante.
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { Feuille, Bouton, Glyphe, Interrupteur, Pastille } from '../natif/index.js';
+import { Feuille, Bouton, Glyphe, Interrupteur } from '../natif/index.js';
 import { tr } from '../i18n/index.js';
 import { articlesDepuisPhotos, basculerLien, lierAPrecedente, etatArticle, compter, lotPublication } from './serie.js';
 import { traiterPhoto, vignette, lireFichier } from './traitement.js';
@@ -20,6 +20,8 @@ import { analyserArticle, modeAnalyse } from './analyse.js';
 import { ChampsDetails, ChampsPrix, Proposition } from '../enAttente/FicheGuidee.jsx';
 import { filigraneIci } from '../abonnement/filigraneOffre.js';
 import { mouvementReduit } from '../natif/outils.js';
+import { ProgrammerVue, FileProgrammee } from './Programmer.jsx';   // (22 déc., publication-programmee)
+import { progDemande, tachesProgrammees } from './programme.js';
 import '../enAttente/fiche-guidee.css';
 import './serie.css';
 
@@ -60,6 +62,12 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   const [comptes, setComptes] = React.useState(undefined);
   const [compte, setCompte] = React.useState('');
   const [glisse, setGlisse] = React.useState(-1);
+  // (22 déc., publication-programmee) SON plan (aperçu = ce qui sera écrit), la programmation qu'il vient de poser, la file relue.
+  const [plan, setPlan] = React.useState(null);
+  const [progId, setProgId] = React.useState('');
+  const [fileT, setFileT] = React.useState(undefined);      // undefined : en cours · null : pas su · { [cle]: tâche }
+  const [occupe, setOccupe] = React.useState('');
+  const [horloge, setHorloge] = React.useState(() => Date.now());
   const refPhotos = React.useRef([]); refPhotos.current = photos;
   const refArts = React.useRef([]); refArts.current = articles;
   const refStop = React.useRef(false);
@@ -91,6 +99,27 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       if (!vivant) return; setComptes(l); if (l && l.length) setCompte((c) => c || l[0].uid); })();
     return () => { vivant = false; };
   }, [A]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // (22 déc.) LA FILE PROGRAMMÉE, relue : à l'ouverture, sur sa vue (toutes les 30 s), au retour sur l'onglet, au signal de l'extension.
+  const relireFile = React.useCallback(async () => { try { const { lireFileAussi } = await import('../enAttente/fileAussiApp.js'); const t = await lireFileAussi(M); setFileT(t); } catch (_) { setFileT(null); } setHorloge(Date.now()); }, [M]);
+  React.useEffect(() => {
+    if (!A || (vue !== 'photos' && vue !== 'file')) return undefined;
+    relireFile();
+    const v = () => { if (document.visibilityState === 'visible') relireFile(); };
+    const e = (ev) => { const x = ev && ev.detail; if (x && x.quoi === 'aussifile') relireFile(); };
+    const t = vue === 'file' ? setInterval(relireFile, 30000) : null;
+    document.addEventListener('visibilitychange', v); window.addEventListener('vrm:ext', e);
+    return () => { if (t) clearInterval(t); document.removeEventListener('visibilitychange', v); window.removeEventListener('vrm:ext', e); };
+  }, [A, vue, relireFile]);
+  const geste = async (quoi, cles) => {
+    if (occupe) return; setOccupe(quoi); setDit('');
+    try {
+      const m = await import('../enAttente/fileAussiApp.js');
+      const r = quoi === 'annuler' ? await m.annulerFileAussi(M, cles) : await m.reprogrammerFileAussi(M, quoi, cles);
+      if (!r || !r.ok) setDit(tr(r && r.raison === 'trop-tard' ? 'se.prog.tropTard' : 'se.prog.geste.rate'));
+      else setDit(tr('se.prog.geste.' + quoi, { n: cles.length }));
+    } finally { setOccupe(''); relireFile(); }
+  };
 
   // ── 1. LES PHOTOS CHOISIES (la pellicule, le disque) : lues ici, une à une ──
   const ajouter = async (liste) => {
@@ -153,9 +182,13 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
 
   // ── 4. « TOUT PUBLIER » : les prêts, dans la place de la file ; un N° chacun ; maintenant ou plus tard ──
   const c = compter(articles);
-  const toutPublier = async () => {
+  // `pl` (22 déc.) : SON plan de programmation (src/serie/programme.js `planifier`) — chaque article part à SON heure, sans
+  // attendre le robot (SON « Programmer » vaut son accord), au nom du compte choisi ; sans `pl` : maintenant (ou « plus tard »).
+  const toutPublier = async (pl = null) => {
     if (envoi) return;
     if (!compte) { setDit(tr('se.pasDeCompte')); return; }
+    // (22 déc.) Resté longtemps sur l'aperçu : une heure déjà (presque) passée n'est plus SON heure ⇒ rien n'est écrit, c'est dit.
+    if (pl && !(Number(pl.heures && pl.heures[0]) >= Date.now() + 30000)) { setDit(tr('se.prog.raison.trop-tot')); setHorloge(Date.now()); return; }
     setEnvoi(true); setDit('');
     try {
       const { lireFileAussi, mettreEnFileAussi } = await import('../enAttente/fileAussiApp.js');
@@ -181,14 +214,17 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         let fiche = r.fiche; try { if (fiche && fiche.id && typeof M.modifierArticleEnAttente === 'function' && M.modifierArticleEnAttente(fiche.id, ch)) fiche = { ...fiche, ...ch }; } catch (_) {}
         // Les ORIGINAUX gardés dans le dossier de l'article (jamais publiés : hors de `depot.photos`).
         try { const orig = art.photos.map((ip, k) => ({ id: fiche.id + '-orig-' + k, img: refPhotos.current[ip].src, at: fiche.creeAt })); if (typeof M.garderOriginaux === 'function') await M.garderOriginaux(r.numero, orig); else if (M.STUDIO_BASE) { const { ajouterPhotosDossier } = await import('../studioPhoto.js'); await ajouterPhotosDossier(M.STUDIO_BASE, cle(r.numero), r.numero, orig); } } catch (_) {}
-        demandes.push(...demandesFile({ fiche, choix: { vinted: compte }, taches: jobs || {}, avant: {}, cle, attendre: mode === 'plustard' ? { vinted: true } : {} }));
+        const dem = demandesFile({ fiche, choix: { vinted: compte }, taches: jobs || {}, avant: {}, cle, attendre: mode === 'plustard' && !pl ? { vinted: true } : {} });
+        if (pl) { const k = poses.length; for (const d of dem) d.prog = progDemande(pl.heures[k], pl.ecarts[k], pl.fin, pl.id); }
+        demandes.push(...dem);
         poses.push({ i, numero: r.numero });
       }
       if (demandes.length) {
         const w = await mettreEnFileAussi(M, demandes);
         if (!w || !w.ok) { setDit(tr('se.fileRatee')); return; }
       }
-      for (const p of poses) changerArt(p.i, { envoye: true, numero: p.numero });
+      for (const p of poses) changerArt(p.i, { envoye: true, numero: p.numero, ...(pl ? { prog: true } : {}) });
+      if (pl && poses.length) { setProgId(pl.id); setVue('file'); setDit(tr('se.prog.fait', { n: poses.length }) + (lot.restent ? ' ' + tr('se.restent', { n: lot.restent }) : '')); return; }
       setDit(tr(mode === 'ok' ? 'se.envoyes' : 'se.enregistres', { n: poses.length }) + (lot.restent ? ' ' + tr('se.restent', { n: lot.restent }) : ''));
     } finally { setEnvoi(false); }
   };
@@ -203,15 +239,28 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   const calme = mouvementReduit();
   const nPhotos = photos.length, nArts = groupes.length;
   const enCours = prog && !prog.fini;
+  const nProg = fileT ? tachesProgrammees(fileT, horloge).filter((x) => ['programmee', 'attend', 'plage'].includes(x.etat)).length : 0;
+  const nomCompte = ((comptes || []).find((x) => x.uid === compte) || {}).login || compte;
+  const titreTache = (j) => { const x = articles.find((y) => y.numero && String(y.numero) === String(j.numero)); return ((x && x.champs && x.champs.titre) || tr('se.prog.numero', { n: j.numero })) + (x ? ' · N° ' + j.numero : ''); };
   let pied = null;
   if (vue === 'photos') pied = <Bouton variante="plein" large indisponible={!nPhotos || lecture > 0} raison={tr(lecture ? 'se.lecture' : 'se.choisirAvant')} icone={<Glyphe nom="check" taille={18}/>} onClick={lancer} attrs={{ 'data-se-lancer': String(nArts) }}>{tr('se.preparer', { n: nArts })}</Bouton>;
   else if (vue === 'grille') pied = <>
     {dit ? <p className="se-dit" role="status" data-se-dit="">{dit}</p> : null}
-    <Bouton variante="plein" large className="se-publier" chargement={envoi} indisponible={!c.pret || enCours} raison={tr(enCours ? 'se.attendre' : 'se.aucunPret')} icone={<Glyphe nom="send" taille={18}/>} onClick={toutPublier} attrs={{ 'data-se-publier': String(c.pret) }}>{tr('se.toutPublier', { n: c.pret })}</Bouton></>;
+    <div className="se-pied-duo">
+      {c.pret && !enCours ? <Bouton variante="teinte" className="se-programmer" indisponible={envoi} raison={tr('se.attendre')} icone={<Glyphe nom="calendar" taille={18}/>} onClick={() => { setPlan(null); setDit(''); setHorloge(Date.now()); setVue('programmer'); }} attrs={{ 'data-se-ouvrir-prog': String(c.pret) }}>{tr('se.prog.ouvrir')}</Bouton> : null}
+      <Bouton variante="plein" large className="se-publier" chargement={envoi} indisponible={!c.pret || enCours} raison={tr(enCours ? 'se.attendre' : 'se.aucunPret')} icone={<Glyphe nom="send" taille={18}/>} onClick={() => toutPublier()} attrs={{ 'data-se-publier': String(c.pret) }}>{tr('se.toutPublier', { n: c.pret })}</Bouton>
+    </div></>;
+  else if (vue === 'programmer') pied = <>
+    {dit ? <p className="se-dit" role="status" data-se-dit="">{dit}</p> : null}
+    <Bouton variante="plein" large className="se-publier" chargement={envoi} indisponible={!plan || !c.pret} raison={tr('se.prog.choisirAvant')} icone={<Glyphe nom="calendar" taille={18}/>}
+      onClick={() => plan && toutPublier({ ...plan, id: 'p' + Date.now().toString(36) })} attrs={{ 'data-se-programmer-ok': plan ? String(plan.heures.length) : '0' }}>{tr('se.prog.valider', { n: c.pret })}</Bouton></>;
+  else if (vue === 'file') pied = <>
+    {dit ? <p className="se-dit" role="status" data-se-dit="">{dit}</p> : null}
+    {articles.length ? <Bouton variante="teinte" large icone={<Glyphe nom="grid" taille={18}/>} onClick={() => { setDit(''); setVue('grille'); }} attrs={{ 'data-se-file-retour': '' }}>{tr('se.retour')}</Bouton> : null}</>;
   else if (vue === 'article' && a) pied = <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={valider} attrs={{ 'data-se-valider': '' }}>{tr('se.valider')}</Bouton>;
 
   return (
-    <Feuille ouverte={ouverte} onFermer={onFermer} titre={vue === 'article' && a ? tr('se.articleN', { n: ici + 1 }) : tr('se.titre')} detente="pleine" pied={pied}
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre={vue === 'article' && a ? tr('se.articleN', { n: ici + 1 }) : vue === 'programmer' ? tr('se.prog.titre') : vue === 'file' ? tr('se.prog.fileTitre') : tr('se.titre')} detente="pleine" pied={pied}
       attrs={{ 'data-se': '', 'data-se-vue': vue, 'data-se-calme': calme ? '1' : undefined }}>
       <span ref={refHaut} className="se-haut" aria-hidden="true"/>
       {vue === 'photos' ? (<div className="se-corps">
@@ -220,6 +269,9 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
           <span className="se-choisir-txt"><b>{tr(nPhotos ? 'se.ajouter' : 'se.choisir')}</b>{nPhotos ? null : <small>{tr('se.choisirSous')}</small>}</span>
           <input type="file" accept="image/*" multiple className="se-fichier" onChange={(e) => { const l = [...(e.target.files || [])]; e.target.value = ''; ajouter(l); }} data-se-fichiers=""/>
         </label>
+        {nProg ? <button type="button" className="se-choisir is-petit se-vers-file" onClick={() => { setProgId(''); setVue('file'); }} data-se-vers-file={String(nProg)}>
+          <span className="se-choisir-ic" aria-hidden="true"><Glyphe nom="calendar" taille={18}/></span>
+          <span className="se-choisir-txt"><b>{tr('se.prog.entree', { n: nProg })}</b></span><Glyphe nom="chevron" taille={14}/></button> : null}
         {nPhotos ? <p className="se-compte" data-se-compte={nPhotos + '/' + nArts}>{tr('se.compte', { p: nPhotos, a: nArts })}{lecture ? ' · ' + tr('se.lectureN', { n: lecture }) : ''}</p> : null}
         {nPhotos ? <p className="se-aide">{tr('se.aideGrouper')}</p> : null}
         <ol className="se-photos" data-se-photos={String(nPhotos)}>
@@ -261,7 +313,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
             const corps = <>
               <span className="se-art-photo">{img ? <img src={img} alt="" loading="lazy" decoding="async"/> : null}{x.phase ? <span className="se-art-rond" aria-hidden="true"/> : null}{x.photos.length > 1 ? <span className="se-art-n">{x.photos.length}</span> : null}</span>
               <span className="se-art-txt"><b>{titre}</b>
-                <Pastille className={'se-etat is-' + e}>{tr('se.etat.' + e)}{x.envoye && x.numero ? ' · N° ' + x.numero : ''}</Pastille></span></>;
+                <span className={'se-etat is-' + e} data-se-etat-txt={e}>{tr('se.etat.' + e)}{x.envoye && x.numero ? ' · N° ' + x.numero : ''}</span></span></>;
             return (
               <li key={x.cle} className={'se-art is-' + e} data-se-art={i} data-se-etat={e} style={calme ? undefined : { '--i': Math.min(i, 8) }}>
                 {ouvrable ? <button type="button" className="se-art-btn" onClick={() => { setIci(i); setVue('article'); }} data-se-ouvrir={i}>{corps}</button> : <div className="se-art-btn is-fixe">{corps}</div>}
@@ -270,6 +322,10 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         </ol>
       </div>) : null}
 
+      {vue === 'programmer' && typeof M.extSait === 'function' && M.extSait('publierprog') === 'retard' ? <p className="se-raison se-marge" role="status" data-se-prog-maj="">{tr('se.prog.majExt')}</p> : null}
+      {vue === 'programmer' ? <ProgrammerVue n={c.pret} titres={articles.filter((x) => etatArticle(x) === 'pret').map((x) => x.champs && x.champs.titre)} compte={nomCompte} maintenant={horloge} onPlan={setPlan}/> : null}
+      {vue === 'file' ? <FileProgrammee taches={fileT} id={progId} maintenant={horloge} titreDe={titreTache} occupe={occupe}
+        onAnnuler={(cles) => geste('annuler', cles)} onMaintenant={(cles) => geste('maintenant', cles)} onContinuer={(cles) => geste('continuer', cles)}/> : null}
       {vue === 'article' && a ? (<div className="se-corps" data-se-relu={ici}>
         <button type="button" className="se-retour" onClick={() => { setIci(-1); setVue('grille'); }} data-se-retour=""><Glyphe nom="chevron" taille={14}/><span>{tr('se.retour')}</span></button>
         {a.photos.map((ip) => { const p = photos[ip]; return p && p.img ? <AvantApres key={p.cle} avant={p.src} apres={p.img} fond={p.fond}/> : null; }).slice(0, 1)}

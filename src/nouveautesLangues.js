@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'vinted-a-change': {
+    en: ['Admin: has Vinted changed?', 'A Vinted change, seen here only.'],
+    es: ['Administración: ¿ha cambiado Vinted?', 'Un cambio de Vinted, visto solo aquí.'],
+    it: ['Amministrazione: Vinted è cambiato?', 'Una modifica di Vinted, vista solo qui.'],
+    de: ['Verwaltung: Hat sich Vinted geändert?', 'Eine Vinted-Änderung, nur hier zu sehen.'],
+  },
+  'ia-chrome-remplit': {
+    en: ['Chrome’s AI fills everything in', 'Category, brand, size: picked from Vinted’s lists.'],
+    es: ['La IA de Chrome lo rellena todo', 'Categoría, marca, talla: elegidas en las listas de Vinted.'],
+    it: ['L’IA di Chrome compila tutto', 'Categoria, marca, taglia: scelte negli elenchi di Vinted.'],
+    de: ['Chromes KI füllt alles aus', 'Kategorie, Marke, Größe: aus den Vinted-Listen gewählt.'],
+  },
+  'publication-programmee': {
+    en: ['Bulk listing at your chosen time', 'A day, a window, a spacing: the extension posts.'],
+    es: ['Publicar en serie a tu hora', 'Un día, una franja, un intervalo: la extensión publica.'],
+    it: ['Pubblica in serie all’ora scelta', 'Un giorno, una fascia, un intervallo: l’estensione pubblica.'],
+    de: ['Serien-Upload zur gewählten Zeit', 'Ein Tag, ein Fenster, ein Abstand: die Erweiterung veröffentlicht.'],
+  },
   'places-liberer': {
     en: ['Free a Vinted account’s place', 'Switch accounts: the place serves again 7 days later.'],
     es: ['Libera la plaza de una cuenta de Vinted', 'Cambia de cuenta: la plaza vuelve a servir 7 días después.'],
