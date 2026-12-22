@@ -100,6 +100,9 @@ html:root:root:root:root:root:root:root:root:root body .n-af-puce::before { bord
 @media (hover: hover) and (pointer: fine) { html:root:root:root:root:root:root:root:root:root body .n-af-puce:not(.on):not(:disabled):hover::before { background: color-mix(in srgb, var(--n-v3-encre) 6%, transparent) !important; } }
 html:root:root:root:root:root:root:root:root:root body .n-af-puce.on::before { background: color-mix(in srgb, var(--n-v3-encre) 14%, transparent) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-v3-encre) 34%, transparent) !important; }
 html:root:root:root:root:root:root:root:root:root body .n-af-puce.on { font-weight: 600 !important; }
+/* (21 déc.) l'heure de lecture d'un compte Vinted, sous son nom, dans la tuile (feuille Filtrer) */
+html:root:root:root:root:root:root:root:root:root body .n-af-puce-t.a-sous { display: inline-flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 1px !important; text-align: left !important; }
+html:root:root:root:root:root:root:root:root:root body .n-af-puce-sous { display: block !important; font: 400 11px/14px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; }
 html:root:root:root:root:root:root:root:root:root body .n-af-puce-n { color: var(--n-v3-gris-2, var(--n-v3-gris)) !important; }
 html:root:root:root:root:root:root:root:root:root body .n-af-puce.is-non:not(.on) { color: var(--n-v3-gris-2, var(--n-v3-gris)) !important; }
 html:root:root:root:root:root:root:root:root:root body .n-af-av { display: grid !important; place-items: center !important; flex: none !important; width: 20px !important; height: 20px !important; border-radius: 50% !important; overflow: hidden !important; }

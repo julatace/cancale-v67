@@ -10,6 +10,7 @@ import { tr, nombre } from '../../i18n/index.js';
 import { cx } from '../outils.js';
 import { MarqueSite } from '../../plateformes/MarqueSite.jsx';
 import { NON, teinteCouleur } from '../../articles/facettes.js';
+import { useRelusVinted } from '../../etatExtension/relus.js';
 import { AvatarCompte } from '../CompteV4.jsx';   // (21 déc., niveau Revolut) le compte se reconnaît à sa photo
 import './annonces-facettes.css';
 
@@ -17,11 +18,12 @@ const NOMS_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vest
 const MAX_MARQUES = 12;   // au-delà, les 12 plus nombreuses + « Voir les N » ; la recherche apparaît
 
 // UNE puce : la sélection à l'encre pleine (aria-pressed), son nombre en chiffres alignés ; « Non renseignée » en italique gris.
-function Puce({ libelle, n, on, onClick, avant = null, non = false, attrs = null }) {
+function Puce({ libelle, n, on, onClick, avant = null, non = false, attrs = null, sous = null }) {
   return (
     <button type="button" className={cx('n-af-puce', on && 'on', non && 'is-non')} aria-pressed={on ? 'true' : 'false'} onClick={onClick} {...(attrs || {})}>
       {avant}
-      <span className="n-af-puce-t">{libelle}</span>
+      {/* (21 déc., niveau Revolut) `sous` : l'heure de lecture d'un compte Vinted (« Relu il y a 12 min »), discrète sous son nom. */}
+      <span className={cx('n-af-puce-t', sous && 'a-sous')}>{libelle}{sous ? <span className="n-af-puce-sous" data-af-relu="">{sous}</span> : null}</span>
       {n != null ? <span className="n-af-puce-n">{nombre(n)}</span> : null}
     </button>
   );
@@ -78,6 +80,7 @@ export default function SectionsFiltres({ choix, onChoix, options, sites = [], c
   const sitesVus = sites.filter((s) => (!s.pasLu && Number(s.n) > 0) || choixSites.includes(s.cle));
   const nSel = (s) => ((choix && choix[s]) || []).length;
   // Les comptes montrés : ceux des plateformes cochées ; aucune cochée (et plusieurs plateformes) ⇒ aucun (la plateforme d'abord).
+  const relus = useRelusVinted();   // (21 déc.) Map(uid → « Relu il y a … »), vide tant que rien n'est su
   const comptesVus = sitesVus.length > 1 ? (choixSites.length ? comptes.filter((c) => choixSites.includes(c.site)) : []) : comptes;
   const choisirSites = (l) => {
     onSites(l);
@@ -99,6 +102,7 @@ export default function SectionsFiltres({ choix, onChoix, options, sites = [], c
         </div> : null}
         {comptesVus.length > 1 ? <div className="n-af-puces n-af-comptes" data-af-comptes={choixSites.join(',') || 'tous'} aria-label={tr('v4a.compte')} role="group">
           {comptesVus.map((c) => <Puce key={c.cle} libelle={c.libelle} n={c.n} on={choixComptes.includes(c.cle)} onClick={() => onComptes(bascListe(choixComptes, c.cle))}
+            sous={c.site === 'vinted' || String(c.cle || '').startsWith('vinted:') ? relus.get(c.uid != null ? String(c.uid) : String(c.cle || '').split(':').pop()) || null : null}
             avant={<span className="n-af-av" aria-hidden="true"><AvatarCompte compte={{ uid: c.uid != null ? String(c.uid) : String(c.cle || '').split(':').pop(), login: c.libelle, site: c.site }} taille={20} site={false}/></span>}
             attrs={{ 'data-af-compte': c.cle, 'data-fsc-compte': c.cle, 'data-af-compte-site': c.site || undefined }}/>)}
         </div> : null}

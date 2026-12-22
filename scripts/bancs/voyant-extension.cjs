@@ -142,9 +142,11 @@ const FORMES = (process.env.FORMES || '390-sombre,390-clair,1512-sombre').split(
       // (21 déc., niveau Revolut — Julien : « mes comptes sont écrits de manière bizarre ») la ligne « Relu il y a … » a quitté la page :
       // l'heure de lecture de chaque compte Vinted vit, discrète, dans la feuille « Comptes » (sous-titre de SA rangée).
       const relus = await pg.evaluate(() => !!document.querySelector('[data-voyant-relus]'));
-      const bc = pg.locator('[data-fsc-ouvrir="comptes"]').filter({ visible: true }).first();
+      // À l'ordinateur, la feuille « Comptes » ; au téléphone, la feuille « Filtrer » (les comptes y sont des tuiles, l'heure sous le nom).
+      const bc0 = pg.locator('[data-fsc-ouvrir="comptes"]').filter({ visible: true }).first();
+      const bc = (await bc0.count()) ? bc0 : pg.locator('[data-af-filtrer]').filter({ visible: true }).first();
       let dansComptes = null;
-      if (await bc.count()) { await bc.click().catch(() => {}); dansComptes = await attendreQue(pg, () => { const t = [...document.querySelectorAll('[role="dialog"], .n-feuille')].map((x) => x.innerText).join(' '); return /Relu il y a/.test(t) ? t.slice(0, 200) : null; }, undefined, 8000); await pg.keyboard.press('Escape').catch(() => {}); await attendre(600); }
+      if (await bc.count()) { await bc.click().catch(() => {}); dansComptes = await attendreQue(pg, () => { const t = [...document.querySelectorAll('[role="dialog"], .n-feuille, [data-af-feuille]')].map((x) => x.innerText).join(' '); return /Relu il y a/.test(t) ? t.slice(0, 200) : null; }, undefined, 8000); await pg.keyboard.press('Escape').catch(() => {}); await attendre(600); }
       dit(!relus && !!dansComptes, 'V3 Annonces : plus de ligne « Relu il y a … » sur la page ; l\'heure de lecture est dans « Comptes »', JSON.stringify({ relus, dansComptes }));
       await pg.evaluate(() => { const b = [...document.querySelectorAll('.n-voyant')].find((x) => x.getClientRects().length); if (b) b.click(); });
       const f = await attendreQue(pg, ({ A, B }) => {
