@@ -197,7 +197,7 @@ export default {
   "accueil.b.achat": "Purchase",
   "accueil.b.resultat": "Profit",
   "accueil.b.manque": "Purchase price missing: “at least”, said alongside.",
-  "accueil.parrain.ligne": "Invited by a seller? 10% off your first month.",
+  "accueil.parrain.ligne": "Invited by a seller? 3 free days, then 10% off your first month.",
   "accueil.avis.titre": "They use VRM",
   "accueil.video.titreDuree": "See VRM in {duree}",
   "accueil.video.chapo": "A reselling day, from the first parcel to the accounts.",

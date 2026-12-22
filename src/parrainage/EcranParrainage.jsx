@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  L'ÉCRAN « PARRAINAGE » (25 nov. 2026) — Julien : « Tu dois faire un vrai interface »
-//  La règle (décision du 25 nov.) : le filleul a −10 % sur son 1er mois (+ 1 semaine
-//  offerte), le parrain touche 20 % de chaque mois payé par son filleul, tant qu'il paie,
+//  La règle (25 nov., revue le 22 déc. : « c'est juste les 20 % ») : le filleul a 3 jours d'essai puis −10 % sur son
+//  1er mois payé (plus de semaine offerte), le parrain touche 20 % de chaque mois payé par son filleul, tant qu'il paie,
 //  versé « sur son abonnement » ou « par virement » (son choix).
 //  L'écran ne CALCULE rien : le serveur (api/_lib/parrainage-regle.js) rend des nombres,
 //  l'écran les met en forme. Jamais l'identité d'un filleul (« Filleul 2 »).
@@ -25,9 +25,9 @@ const eur = (c) => (Number.isFinite(c) ? monnaie(c / 100, 'EUR') : '—');
 const jour = (iso) => (iso ? dateLoc(String(iso).slice(0, 10) + 'T12:00:00Z', { day: 'numeric', month: 'short' }) : '');
 const libelleMois = (m) => (/^\d{4}-\d{2}$/.test(String(m || '')) ? dateLoc(new Date(m + '-15T12:00:00Z'), { month: 'long', year: 'numeric' }) : '');
 const lettreMois = (m) => (/^\d{4}-\d{2}$/.test(String(m || '')) ? dateLoc(new Date(m + '-15T12:00:00Z'), { month: 'narrow' }) : '');
-const REGLE_DEFAUT = { pourcent: 20, remise: 10, joursOfferts: 7, seuilCentimes: 5000, delaiJours: 14 };
+const REGLE_DEFAUT = { pourcent: 20, remise: 10, seuilCentimes: 5000, delaiJours: 14 };   // (22 déc.) plus de semaine offerte
 const ETAT_CLE = { attente: 'attente', verification: 'verification', credite: 'credite', 'a-crediter': 'aCrediter', 'a-verser': 'aVerser', verse: 'verse', annule: 'annule' };
-const ETAT_FILLEUL = { inscrit: 'inscrit', paye: 'paye', 'attente-toi': 'paye', plafond: 'paye', offert: 'offert', refuse: 'refuse' };
+const ETAT_FILLEUL = { inscrit: 'inscrit', paye: 'paye', 'attente-toi': 'paye', plafond: 'paye', offert: 'paye', refuse: 'refuse' };   // (22 déc.) « offert » n'existe plus
 
 // ── La lecture (partagée avec Réglages et l'écran d'abonnement) ─────────────
 export async function lireParrainage(fetcher = fetch) {

@@ -777,7 +777,7 @@ export default {
   "auth.lier.extension": "Sign in here: the {navigateur} extension signs in too, nothing to type.",
   "auth.parrain.offertPar": "A gift from {nom}",
   "auth.parrain.offertVendeur": "A gift from a VRM seller",
-  "auth.parrain.texte": "10 % off your first month of VRM and 1 free week at your first payment.",
+  "auth.parrain.texte": "3 free days, then 10 % off your first month.",
   "auth.parrain.texteConnexion": "Already have an account? Sign in: referrals are for new accounts only.",
   "auth.lier.pasOuverte": "Sign-in with {nom} isn’t open on VRM yet. Sign in here with your VRM email and password: the extension will be connected at the same time.",
   "auth.lier.pasVerifie": "I couldn’t verify the sign-in with {nom}. Try the sign-in options below again, or sign in with your email: the extension will be connected at the same time.",

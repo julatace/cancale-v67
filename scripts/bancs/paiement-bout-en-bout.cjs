@@ -226,19 +226,14 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
     const a = await abonnement(F);
     dit(r.every((x) => x.code === 200) && a.statut === 'active' && a.prixAbonnement && a.prixAbonnement.texte === PX.SOLO.texte, `E3 (webhook → route) · fin d’essai : premier prélèvement, « Abonné · ${PX.SOLO.virgule} € / mois »`, JSON.stringify({ s: a.statut, p: a.prixAbonnement && a.prixAbonnement.texte, codes: r.map((x) => x.code + ':' + JSON.stringify(x.corps)) }));
     const sf = M.stripe.soldes[pF.client] || [], sp = M.stripe.soldes[pP.client] || [];
-    // (20 déc.) Le crédit est celui de la RÈGLE (api/_lib/parrainage-regle.js creditSemaine) sur le prix payé.
-    const semaine = (await import('file://' + path.join(RACINE, 'api', '_lib', 'parrainage-regle.js'))).creditSemaine(PX.SOLO.centimes);
-    dit(sf.length === 1 && sf[0].amount === -semaine && sp.length === 1 && sp[0].amount === -semaine, `E5c · premier paiement réel : une semaine offerte (−${PX.virgule(semaine)} €, la règle creditSemaine sur le prix Solo) à la cliente ET au parrain`, `cliente ${JSON.stringify(sf.map((x) => x.amount))} · parrain ${JSON.stringify(sp.map((x) => x.amount))}`);
+    // (22 déc., Julien : « c'est juste les 20 % ») Plus aucune semaine offerte : aucun crédit, ni à la cliente ni au parrain.
+    const marque = (t) => /:filleul$|:parrain$/.test((t.metadata && t.metadata.vrm_parrainage) || '');
+    dit(!sf.length && !sp.some(marque), 'E5c · premier paiement réel : AUCUN jour offert (ni à la cliente ni au parrain, 22 déc.)', `cliente ${JSON.stringify(sf.map((x) => x.amount))} · parrain ${JSON.stringify(sp.map((x) => x.amount))}`);
     const s = (await route(P, 'parrainage')).corps.suivi;
-    dit(s && s.inscrits === 1 && s.payes === 1 && s.moisOfferts === 1, '  le parrain voit « 1 inscrit, 1 a payé, 1 mois offert » (des nombres)', JSON.stringify(s));
+    dit(s && s.inscrits === 1 && s.payes === 1 && s.enAttente === 0, '  le parrain voit « 1 inscrit, 1 a payé » (des nombres), rien en vérification', JSON.stringify(s));
     const deja = M.stripe.subs[pF.sub]; const rejeu = M.evenement('invoice.paid', { id: 'in_rejoue', customer: pF.client, amount_paid: PX.SOLO.centimes, subscription: deja.id });
     await appeler(compte, { method: 'POST', mode: 'webhook', headers: { 'stripe-signature': M.signer(rejeu) }, corps: rejeu });
-    dit((M.stripe.soldes[pF.client] || []).length === 1 && (M.stripe.soldes[pP.client] || []).length === 1, '  webhook rejoué : rien en double', JSON.stringify({ c: (M.stripe.soldes[pF.client] || []).length, p: (M.stripe.soldes[pP.client] || []).length }));
-    // Stripe a crédité mais la base n'a pas noté (écriture perdue) : le rejeu ne crédite pas deux fois.
-    M.base.parrainages[F.id].credit_filleul_le = null; M.base.parrainages[F.id].credit_parrain_le = null;
-    const rejeu2 = M.evenement('invoice.paid', { id: 'in_rejoue2', customer: pF.client, amount_paid: PX.SOLO.centimes, subscription: deja.id });
-    await appeler(compte, { method: 'POST', mode: 'webhook', headers: { 'stripe-signature': M.signer(rejeu2) }, corps: rejeu2 });
-    dit((M.stripe.soldes[pF.client] || []).length === 1 && (M.stripe.soldes[pP.client] || []).length === 1, '  crédit déjà posé chez Stripe mais pas noté en base : toujours UN mois (relu chez Stripe)', JSON.stringify({ c: (M.stripe.soldes[pF.client] || []).length, p: (M.stripe.soldes[pP.client] || []).length }));
+    dit(!(M.stripe.soldes[pF.client] || []).length && !(M.stripe.soldes[pP.client] || []).some(marque), '  webhook rejoué : toujours aucun crédit', JSON.stringify({ c: (M.stripe.soldes[pF.client] || []).length, p: (M.stripe.soldes[pP.client] || []).length }));
     const pirate = M.evenement('customer.subscription.updated', { ...deja, status: 'canceled' });
     const rp = await appeler(compte, { method: 'POST', mode: 'webhook', headers: { 'stripe-signature': M.signer(pirate, 'whsec_pirate') }, corps: pirate });
     dit(rp.code === 400 && M.base.abonnements[F.id].statut === 'active', '  un webhook mal signé ne change RIEN', `HTTP ${rp.code}`);

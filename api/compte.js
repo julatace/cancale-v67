@@ -148,7 +148,6 @@ import { codeDe, suiviDe, parrainageOuvert, rattacher, factureFilleulPayee, aper
 // (25 nov.) LE PARRAINAGE À 20 % : −10 % le 1er mois du filleul, 20 % de chaque facture payée au parrain
 // (api/_lib/parrainage-gains.js, règle api/_lib/parrainage-regle.js, migration 049).
 import { gainFacturePayee, annulerGains, reglerGains, parrainDe, vueGains, regleAffichee, poserChoix, poserIban, listeAVerser, noterVerseParrain, remiseFilleul, lireMontrer, poserMontrer, vueParrainAdmin } from './_lib/parrainage-gains.js';
-import { creditSemaine } from './_lib/parrainage-regle.js';
 import { rattacherPartenaire, commissionFacturePayee, annulerCommissions, vuePartenaire, listeAdmin, csvAdmin, actionAdmin, couponDuFilleul, rattacheAUnPartenaire, enregistrerClic } from './_lib/partenaires.js';
 // (9 nov.) Solo et Pro : la règle (api/_lib/plan-regle.js, la même que l'app).
 // (19 déc., offres 20/25) Solo = UNE plateforme (`META_PLATEFORME`), Pro = toutes ; le compte de plus n'existe plus.
@@ -761,8 +760,9 @@ async function webhook(req, res) {
     const owner = await proprietaireFacture(obj, client);
     if (owner === undefined) return repondre(res, 503, { erreur: 'propriétaire pas su', reessayer: true });
     if (!owner) { console.warn('[stripe] invoice.paid sans propriétaire VRM', String(obj.id || '').slice(0, 40)); return repondre(res, 200, { recu: true, ignore: 'sans-proprietaire' }); }   // (11 nov., B133) journalisé
-    // (25 nov.) Le mois offert devient UNE SEMAINE offerte (au parrain et au filleul, au 1er paiement réel).
-    const p = await factureFilleulPayee(owner, client, obj, creditSemaine(PRIX_CGV.centimes));
+    // (22 déc., Julien : « c'est juste les 20 % ») Plus de semaine offerte : au 1er paiement réel, seulement les
+    // vérifications « pas soi-même » (qui libèrent les 20 % du parrain) ; aucun crédit.
+    const p = await factureFilleulPayee(owner, client, obj);
     // (15 nov.) LE PROGRAMME PARTENAIRE : une commission de 3 € par facture réelle d'un client
     // rattaché à un code (une par facture, une par mois). Pas rangée ⇒ 503, Stripe rejoue.
     const c = await commissionFacturePayee(owner, obj);
@@ -996,7 +996,7 @@ async function abonnement(req, res) {
 // 13 novembre (lot 56) : option Solo « compte Vinted vendeur de plus » (3 € / mois, à confirmer).
 // 19 décembre (Julien : « on peut faire 20, et 25 ») : Solo 20,00 € = une plateforme, tous ses comptes ; Pro 25,00 € =
 //   toutes les plateformes ; à l'année 200,00 € / 250,00 € ; plus de compte vendeur de plus — `CGV_PLANS_DEPUIS`.
-const CGV_VERSION = '2026-12-20';   // (20 déc.) offres 10/15/20 : Gratuit sous quotas, Extension 10,00 €, Une plateforme 15,00 €, Toutes 20,00 € ; annuel 100/150/200 € ; essai de 3 jours sans carte ; offre de lancement −10 %. (19 déc.) offres 20/25 : Solo 20,00 € une plateforme, Pro 25,00 € toutes ; annuel 200,00 € / 250,00 €. (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)
+const CGV_VERSION = '2026-12-22';   // (22 déc.) parrainage : plus de semaine offerte, 20 % du montant payé, −10 % du 1er mois payé après l'essai ; (20 déc.) offres 10/15/20 : Gratuit sous quotas, Extension 10,00 €, Une plateforme 15,00 €, Toutes 20,00 € ; annuel 100/150/200 € ; essai de 3 jours sans carte ; offre de lancement −10 %. (19 déc.) offres 20/25 : Solo 20,00 € une plateforme, Pro 25,00 € toutes ; annuel 200,00 € / 250,00 €. (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)
 // (7 déc., accueil-parfait) La case des CGV chez Stripe, dans la langue de la page de paiement (le lien mène aux CGV de VRM).
 const CASE_CGV_STRIPE = {
   fr: (u) => `J'accepte les [conditions générales de vente de VRM](${u}).`,
@@ -1367,7 +1367,7 @@ async function parrainage(req, res) {
   const gains = await vueGains(u.id, Date.now(), { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV && PRIX_PRO_CGV.centimes });
   const montrer = filleul && filleul.parraine ? await lireMontrer(u.id) : undefined;
   // (11 nov.) `modeTest` : Stripe en clé de test (ou pas encore branché) — l'écran le DIT.
-  return repondre(res, 200, { ok: true, installe: true, ouvert, code, suivi, filleuls: filleuls || null, nom: nom === undefined ? undefined : nom, filleul: filleul || null, semaineCentimes: creditSemaine(PRIX_CGV.centimes), moisCentimes: PRIX_CGV.centimes, regle: regleAffichee(), gains: gains === undefined ? null : gains, montrer: montrer === undefined ? null : montrer, modeTest: !stripePret() || stripeModeTest() });
+  return repondre(res, 200, { ok: true, installe: true, ouvert, code, suivi, filleuls: filleuls || null, nom: nom === undefined ? undefined : nom, filleul: filleul || null, moisCentimes: PRIX_CGV.centimes, regle: regleAffichee(), gains: gains === undefined ? null : gains, montrer: montrer === undefined ? null : montrer, modeTest: !stripePret() || stripeModeTest() });
 }
 
 // ── LE PROGRAMME PARTENAIRE (15 nov., api/_lib/partenaires.js) ──────────────

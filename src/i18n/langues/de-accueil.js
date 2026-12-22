@@ -197,7 +197,7 @@ export default {
   "accueil.b.achat": "Einkauf",
   "accueil.b.resultat": "Gewinn",
   "accueil.b.manque": "Einkaufspreis fehlt: „mindestens“, daneben gesagt.",
-  "accueil.parrain.ligne": "Von einem Verkäufer eingeladen? 10 % Rabatt im ersten Monat.",
+  "accueil.parrain.ligne": "Von einem Verkäufer eingeladen? 3 Tage gratis, dann 10 % Rabatt im ersten Monat.",
   "accueil.avis.titre": "Sie nutzen VRM",
   "accueil.video.titreDuree": "VRM in {duree} ansehen",
   "accueil.video.chapo": "Ein Tag Wiederverkauf, vom ersten Paket bis zur Buchhaltung.",

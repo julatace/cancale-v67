@@ -272,7 +272,8 @@ process.on('exit', (c) => { if (!fini) { console.log('❌ audit-revue-fin : arr�
   {
     // (18 déc.) B114 : le cache de détourage serveur n'existe plus (le détourage se fait dans le navigateur).
     const pa = sansCommentaires(lire('api/_lib/parrainage.js'));
-    dit(/return await patch\(ligne\.filleul, \{ credit_parrain_le/.test(pa) && /if \(!\(await patch\(owner, \{ credit_filleul_le/.test(pa), 'B135 crédit fait mais pas noté ⇒ « à réessayer » (Stripe rejoue, la marque évite un second crédit)');
+    // (22 déc.) Plus de crédit de semaine : B135 devient « vérification pas notée ⇒ à réessayer » (Stripe rejoue).
+    dit(/if \(!\(await patch\(owner, clientParrain \? \{ credit_filleul_le/.test(pa) && !/crediter\(client, `\$\{owner\}:filleul`/.test(pa), 'B135 vérification pas notée ⇒ « à réessayer » (Stripe rejoue) ; aucun crédit de semaine');
     const wi = sansCommentaires(lire('api/widget.js'));
     dit(!/fetchPaginated\([^;]*\)\.catch\(/.test(wi), 'B138 widget : plus de `.catch` mort sur une lecture qui ne lève jamais');
     const cpa = sansCommentaires(lire('api/_lib/clients-partis.js'));

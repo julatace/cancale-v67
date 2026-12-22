@@ -28,7 +28,7 @@ import { paiementsDeFacture, annulationDeLEvenement, remboursementDe } from './p
 import {
   decisionGain, chiffresParrain, vueFilleuls, rangsInscription, gainsACrediter, gainsAAnnulerAntiAbus, modeActuel, aVerserAdmin,
   gainNet as gainNetDe, facturesReglees, basculeVirement, estAbonne, decisionVersement, referenceVirement, versementRecent, MODES_REGLEMENT, COUPON_FILLEUL, POURCENT_PARRAIN,
-  REMISE_FILLEUL_POURCENT, JOURS_OFFERTS, SEUIL_VIREMENT_CENTIMES, DELAI_DUE_JOURS,
+  REMISE_FILLEUL_POURCENT, SEUIL_VIREMENT_CENTIMES, DELAI_DUE_JOURS,
 } from './parrainage-regle.js';
 
 const SUPABASE_URL = () => process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -244,7 +244,7 @@ async function abonnementsVivants(owners) {
   }
   return vivants;
 }
-export const regleAffichee = () => ({ pourcent: POURCENT_PARRAIN, remise: REMISE_FILLEUL_POURCENT, joursOfferts: JOURS_OFFERTS, seuilCentimes: SEUIL_VIREMENT_CENTIMES, delaiJours: DELAI_DUE_JOURS });
+export const regleAffichee = () => ({ pourcent: POURCENT_PARRAIN, remise: REMISE_FILLEUL_POURCENT, seuilCentimes: SEUIL_VIREMENT_CENTIMES, delaiJours: DELAI_DUE_JOURS });
 // { installe:false } · { installe:true, mode, iban, titulaire?, chiffres } · undefined pas su.
 // Les abonnements de ces comptes : Map owner → { statut, plan, fin_periode } · null pas su.
 async function abonnementsDe(owners) {

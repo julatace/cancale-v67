@@ -5,7 +5,7 @@
 // 10 % le premier mois et le parrain touche 20 % de ce que je perçois tous les
 // mois tant que son filleul paye ». Versement : « Il choisit s'il veut payer son
 // abonnement avec ou s'il veut le virement ». L'ancien mois offert (au parrain ET
-// au filleul) devient « 1 semaine offerte », au premier paiement réel du filleul,
+// au filleul) était devenu « 1 semaine offerte » (25 nov.) — RETIRÉE le 22 déc. (« c'est juste les 20 % »),
 // EN PLUS de la nouvelle règle (interprétation écrite dans
 // docs/passation/2026-11-25-parrainage-20.md). Les mois déjà gagnés restent acquis.
 //
@@ -55,7 +55,9 @@ import {
 
 export const POURCENT_PARRAIN = 20;
 export const REMISE_FILLEUL_POURCENT = 10;
-export const JOURS_OFFERTS = 7;                    // « 1 semaine offerte » (remplace le mois offert)
+// (22 déc., Julien : « c'est juste les 20 %, c'est déjà énorme ») La SEMAINE OFFERTE est RETIRÉE, au parrain
+// comme au filleul : plus aucun jour offert, quel que soit le paiement. `JOURS_OFFERTS` et `creditSemaine`
+// n'existent plus ; ce qui a déjà été crédité reste acquis (CGV).
 export const SEUIL_VIREMENT_CENTIMES = 5000;       // 50 € (Julien, 29 nov. : « à partir de 50 euros ») : en dessous, rien n'est « à verser »
 export const MODES_REGLEMENT = ['credit', 'virement'];
 export const MODE_DEFAUT = 'credit';
@@ -69,8 +71,6 @@ export { DELAI_DUE_JOURS };
 
 // 20 % d'un montant payé, en centimes, à l'inférieur.
 export const gainDeFacture = (centimes) => (Number.isInteger(Number(centimes)) && Number(centimes) > 0 ? Math.floor((Number(centimes) * POURCENT_PARRAIN) / 100) : 0);
-// La valeur d'une semaine offerte, d'après le prix d'un mois (16,99 € ⇒ 3,96 €).
-export const creditSemaine = (prixMoisCentimes) => Math.round((Number(prixMoisCentimes) || 0) * JOURS_OFFERTS / 30);
 // Le gain qui compte (0 annulé, prorata d'un remboursement partiel) : LA règle des partenaires.
 export const gainNet = (g) => commissionNette(g);
 

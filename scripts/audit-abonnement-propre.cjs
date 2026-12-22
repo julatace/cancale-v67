@@ -91,6 +91,7 @@ global.fetch = async (url, opts = {}) => {
     if (f) l = l.filter((x) => x.filleul === f.replace(/^eq\./, ''));
     if (p) l = l.filter((x) => x.parrain === p.replace(/^eq\./, ''));
     if (/paye_le=not\.is\.null/.test(u)) l = l.filter((x) => x.paye_le);
+    if (/credit_filleul_le=not\.is\.null/.test(u)) l = l.filter((x) => x.credit_filleul_le);
     if (/credit_parrain_le=is\.null/.test(u)) l = l.filter((x) => !x.credit_parrain_le);
     return rep(l.map((x) => ({ paye_le: null, credit_filleul_le: null, credit_parrain_le: null, ...x })));
   }
@@ -284,35 +285,25 @@ const evt = (type, objet, created) => JSON.stringify({ id: 'evt_' + created, typ
     dit(r.code === 200 && !(balance.cus_N || []).length && !(balance.cus_A || []).length && !parr[N].paye_le, 'la facture à 0 € de l’essai : rien n’est offert', `HTTP ${r.code}`);
     r = await webhook(facture('cus_N', 1699, 2));
     const fN = balance.cus_N || [], fA = balance.cus_A || [];
-    dit(r.code === 200 && fN.length === 1 && fN[0].amount === -350 && fA.length === 1 && fA[0].amount === -350, 'premier paiement réel : une semaine (3,50 € = 7/30 de 15,00 €, 20 déc.) créditée au filleul ET au parrain', JSON.stringify({ fN, fA }));
-    dit(parr[N].paye_le && parr[N].credit_filleul_le && parr[N].credit_parrain_le, '  les dates sont rangées');
+    // (22 déc., Julien : « c'est juste les 20 %, c'est déjà énorme ») Plus aucune semaine offerte.
+    dit(r.code === 200 && fN.length === 0 && fA.length === 0, '(22 déc.) premier paiement réel : AUCUN jour offert, ni au filleul ni au parrain', JSON.stringify({ fN, fA }));
+    dit(parr[N].paye_le && parr[N].credit_filleul_le && parr[N].credit_parrain_le, '  le paiement, la vérification et la comparaison des cartes sont rangés (aucun crédit)');
     await webhook(facture('cus_N', 1699, 2)); await webhook(facture('cus_N', 1699, 3));
-    dit((balance.cus_N || []).length === 1 && (balance.cus_A || []).length === 1, 'webhook rejoué, mois suivant : jamais un second mois offert', `${(balance.cus_N || []).length} / ${(balance.cus_A || []).length}`);
+    dit(!(balance.cus_N || []).length && !(balance.cus_A || []).length, 'webhook rejoué, mois suivant : toujours aucun crédit', `${(balance.cus_N || []).length} / ${(balance.cus_A || []).length}`);
     const s = (await get('aa.bb.A')).corps.suivi;
-    dit(s.payes === 1 && s.moisOfferts === 1, '  le parrain lit « 1 a payé, 1 mois offert »', JSON.stringify(s));
-    // Les crédits portent leur marque : une ligne perdue ne recrédite pas.
-    parr[N].credit_filleul_le = null; parr[N].credit_parrain_le = null;
-    await webhook(facture('cus_N', 1699, 4));
-    dit((balance.cus_N || []).length === 1 && (balance.cus_A || []).length === 1, '  même si la base a perdu la date : la marque Stripe empêche le double crédit');
+    dit(s.payes === 1 && s.enAttente === 0, '  le parrain lit « 1 a payé », rien en attente', JSON.stringify(s));
   });
-  await essaie('attente et plafond', async () => {
+  await essaie('parrain sans abonnement, programme éteint', async () => {
     reset(); const code = (await get('aa.bb.A')).corps.code; await post('aa.bb.N', code);
     abos[N] = { statut: 'active', client_stripe: 'cus_N' };
     await webhook(facture('cus_N', 1699, 1));
-    dit((balance.cus_N || []).length === 1 && !parr[N].credit_parrain_le, 'parrain jamais abonné : son mois reste EN ATTENTE', JSON.stringify(parr[N]));
-    dit((await get('aa.bb.A')).corps.suivi.enAttente === 1, '  … et c’est dit (« en attente »)');
+    dit(!(balance.cus_N || []).length && !parr[N].credit_parrain_le && parr[N].credit_filleul_le, 'parrain jamais abonné : rien n’attend, rien n’est crédité (le filleul est vérifié)', JSON.stringify(parr[N]));
     abos[A] = { statut: 'trialing', client_stripe: 'cus_A' };
     await webhook(facture('cus_A', 0, 2));
-    dit((balance.cus_A || []).length === 1 && parr[N].credit_parrain_le, '  dès qu’il a un client Stripe : crédité', JSON.stringify(balance.cus_A || []));
-    reset(); codes[A] = 'AAAAAAAA'; abos[A] = { statut: 'active', client_stripe: 'cus_A' };
-    const an = new Date().toISOString();
-    for (let i = 0; i < 12; i++) parr['f' + i] = { filleul: 'f' + i, parrain: A, paye_le: an, credit_parrain_le: an };
-    parr[N] = { filleul: N, parrain: A, code: 'AAAAAAAA' }; abos[N] = { statut: 'active', client_stripe: 'cus_N' };
-    await webhook(facture('cus_N', 1699, 9));
-    dit((balance.cus_N || []).length === 1 && !(balance.cus_A || []).length, 'plafond : au plus 12 mois offerts au parrain par an (le filleul garde le sien)', JSON.stringify({ N: balance.cus_N, A: balance.cus_A }));
+    dit(!(balance.cus_A || []).length && parr[N].credit_parrain_le && !parr[N].refus, '  il prend un client Stripe : cartes comparées, toujours aucun crédit', JSON.stringify(balance.cus_A || []));
     reset(); reglages.parrainage = '0'; parr[N] = { filleul: N, parrain: A, code: 'X' }; abos[N] = { statut: 'active', client_stripe: 'cus_N' }; abos[A] = { statut: 'active', client_stripe: 'cus_A' };
     const r = await webhook(facture('cus_N', 1699, 1));
-    dit(r.code === 200 && !(balance.cus_N || []).length, 'programme éteint : rien n’est crédité, Stripe ne boucle pas (200)', `HTTP ${r.code}`);
+    dit(r.code === 200 && !(balance.cus_N || []).length && !parr[N].credit_filleul_le, 'programme éteint : rien n’est noté, Stripe ne boucle pas (200)', `HTTP ${r.code}`);
   });
   // (11 nov., agent2-argent-parrainage) PAS SOI-MÊME, PAR LA CARTE.
   await essaie('même carte', async () => {
@@ -328,7 +319,7 @@ const evt = (type, objet, created) => JSON.stringify({ id: 'evt_' + created, typ
     abos[N] = { statut: 'active', client_stripe: 'cus_N' }; abos[A] = { statut: 'active', client_stripe: 'cus_A' };
     cartes.cus_N = ['fp_n']; cartes.cus_A = ['fp_a'];
     r = await webhook(facture('cus_N', 1699, 1));
-    dit(r.code === 200 && (balance.cus_N || []).length === 1 && (balance.cus_A || []).length === 1 && !parr[N].refus, 'cartes différentes : un mois à chacun', JSON.stringify(parr[N]));
+    dit(r.code === 200 && !(balance.cus_N || []).length && !(balance.cus_A || []).length && !parr[N].refus && parr[N].credit_filleul_le, 'cartes différentes : vérifié (aucun crédit depuis le 22 déc.)', JSON.stringify(parr[N]));
     reset(); code = (await get('aa.bb.A')).corps.code; await post('aa.bb.N', code);
     abos[N] = { statut: 'active', client_stripe: 'cus_N' }; abos[A] = { statut: 'active', client_stripe: 'cus_A' };
     cartesMuettes = true;
@@ -340,13 +331,13 @@ const evt = (type, objet, created) => JSON.stringify({ id: 'evt_' + created, typ
     await webhook(facture('cus_N', 1699, 1));
     abos[A] = { statut: 'trialing', client_stripe: 'cus_A' }; cartes.cus_A = ['fp_meme'];
     await webhook(facture('cus_A', 0, 2));
-    dit(!(balance.cus_A || []).length && parr[N].refus === 'meme-carte', '  parrain abonné plus tard avec la même carte : son mois en attente n’est pas crédité', JSON.stringify({ A: balance.cus_A, p: parr[N] }));
+    dit(!(balance.cus_A || []).length && parr[N].refus === 'meme-carte', '  parrain abonné plus tard avec la même carte : le filleul est refusé (ses 20 % ne partent pas)', JSON.stringify({ A: balance.cus_A, p: parr[N] }));
     const g = (await get('aa.bb.A')).corps;
     dit(g.modeTest === true, 'Stripe en clé de test : la route le dit (`modeTest`), l’écran l’écrit', JSON.stringify(g.modeTest));
   });
   await essaie('textes légaux', async () => {
     const cgv = lire('public/legal/cgv.html');
-    dit(/Parrainage/.test(cgv) && /12 semaines offertes/.test(cgv) && /20 %/.test(cgv) && /10 %/.test(cgv) && /se parrainer soi-même/.test(cgv) && /même carte de paiement/.test(cgv), 'CGV : le parrainage et ses règles sont écrits (dont « même carte de paiement », 11 nov.)');
+    dit(/Parrainage/.test(cgv) && !/semaine est offerte|12 semaines|7\/30/.test(cgv) && /Aucun autre avantage \(jour, semaine ou mois offert\)/.test(cgv) && /3 jours d’essai gratuit, puis une réduction de 10 % sur son premier mois/.test(cgv) && /20 %/.test(cgv) && /10 %/.test(cgv) && /se parrainer soi-même/.test(cgv) && /même carte de paiement/.test(cgv), 'CGV : le parrainage et ses règles sont écrits (dont « même carte de paiement », 11 nov.)');
     // (20 déc., Julien : « quand une personne résilie son abonnement, elle a encore ses anciennes données, mais ses
     //    nouvelles sont floutées ») : « lecture seule » n'est permis QUE pour les données d'avant la fin de la période
     //    payée ; jamais abonné ⇒ l'aperçu du 8 nov. ; date inconnue ⇒ aperçu.

@@ -12,7 +12,7 @@ require('./_porte-banc.cjs');
 //    E7 filleul : « Offert par Marc : −10 % … » sur l'écran, et la remise AVANT de payer ;
 //    E8 Julien : « Parrains à verser » (total, référence du virement, « Payé » confirmé ⇒ POST verse-parrain,
 //       puis grisé ; même montant < 30 j ⇒ demande ; 409 ⇒ dit) ;
-//    E9 le lien ouvert sans session : « Offert par Julie », « −10 % … 1 semaine offerte ».
+//    E9 le lien ouvert sans session : « Offert par Julie », « 3 jours offerts, puis −10 % sur ton premier mois » (22 déc.).
 //    E11 (22 déc.) le code TAPÉ à l'inscription : prérempli par le lien, inconnu ⇒ dit et rien gardé, valide ⇒ gardé.
 //  390 px tactile (clair ET sombre) et 1512 px ; rien ne déborde ; aucune erreur de page.
 //  Captures : $BANC_CAPTURES (défaut : un dossier temporaire), chemins écrits à la fin.
@@ -28,7 +28,7 @@ const UID = '11111111-2222-3333-4444-555555555555';
 const SESSION_BANC = { access_token: 'jeton-de-banc', refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: UID, email: 'vendeuse@exemple.test' } };
 const CODE = 'K7MQ4RZP', LIEN = 'https://vrm.center/r/' + CODE;
 const ABO = { ok: true, proprietaire: false, configure: true, modeTest: true, obligatoire: true, prix: { montant: 16.99, devise: 'eur', intervalle: 'month' }, prixConforme: true, statut: 'active', finPeriode: new Date(Date.now() + 20 * 864e5).toISOString(), annuleFinPeriode: false, peutGerer: true, actif: true, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: 7, prixAbonnement: { montant: 16.99, devise: 'eur', intervalle: 'month', texte: '16,99 € / mois' } };
-const REGLE = { pourcent: 20, remise: 10, joursOfferts: 7, seuilCentimes: 5000, delaiJours: 14 };
+const REGLE = { pourcent: 20, remise: 10, seuilCentimes: 5000, delaiJours: 14 };
 const mois = (k) => { const d = new Date(); const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - k, 15)); return t.toISOString().slice(0, 7); };
 const PAR_MOIS = Array.from({ length: 12 }, (_, i) => { const k = 11 - i; const c = [0, 0, 0, 0, 0, 0, 339, 339, 678, 1017, 1356, 877][i]; return { mois: mois(k), centimes: c, n: Math.round(c / 339) }; });
 const HISTO = [
@@ -52,7 +52,7 @@ const FILLEULS = [
 ];
 const POTENTIEL = { estimation: true, moisCentimes: 738, siTousCentimes: 738 + 399 + 339, nPayants: 2, nPossibles: 2 };
 const PARRAIN = {
-  ok: true, installe: true, ouvert: true, code: CODE, modeTest: false, moisCentimes: 1699, semaineCentimes: 396, regle: REGLE, nom: 'Julie',
+  ok: true, installe: true, ouvert: true, code: CODE, modeTest: false, moisCentimes: 1699, regle: REGLE, nom: 'Julie',
   suivi: { inscrits: 4, payes: 3, moisOfferts: 1, enAttente: 0 },
   filleuls: [{ rang: 1, inscritLe: '2026-10-02', etat: 'offert' }, { rang: 2, inscritLe: '2026-10-09', etat: 'paye' }, { rang: 3, inscritLe: '2026-11-02', etat: 'paye' }, { rang: 4, inscritLe: '2026-11-20', etat: 'inscrit' }],
   filleul: null, gains: { installe: true, mode: 'credit', iban: null, chiffres: CHIFFRES, filleuls: FILLEULS, potentiel: POTENTIEL },
@@ -374,7 +374,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         const { ctx, pg } = await ouvrir(nav, { sombre, parrain: FILLEUL });
         await attendre(pg, '[data-parraine]');
         const t = (await pg.innerText('[data-parraine]')).replace(/\s+/g, ' ');
-        dit(/Offert par Marc/.test(t) && /−10 % sur ton 1er mois \+ 1 semaine offerte/.test(t), `écran (${s}) : « Offert par Marc : −10 % sur ton 1er mois + 1 semaine offerte »`, t);
+        dit(/Offert par Marc/.test(t) && /3 jours offerts, puis −10 % sur ton premier mois/.test(t) && !/semaine/.test(t), `écran (${s}) : « Offert par Marc : 3 jours offerts, puis −10 % sur ton premier mois »`, t);
         await capture(pg, `filleul-ecran-390-${s}`);
         await ctx.close();
       });
@@ -431,7 +431,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
       const { ctx, pg } = await ouvrir(nav, { session: false, chemin: `/r/${CODE}`, sombre: true });
       const vu = await attendre(pg, '[data-parrain-offert]');
       const t = vu ? (await pg.innerText('[data-parrain-offert]')).replace(/\s+/g, ' ') : '';
-      dit(vu && /Offert par Julie/.test(t) && /−10 %/.test(t) && /1 semaine offerte/.test(t), '« Offert par Julie » : −10 % et 1 semaine offerte', t);
+      dit(vu && /Offert par Julie/.test(t) && /3 jours offerts, puis −10 % sur ton premier mois/.test(t) && !/semaine/.test(t), '« Offert par Julie » : 3 jours offerts, puis −10 % sur ton premier mois', t);
       await capture(pg, 'filleul-lien-390-sombre', false);
       await ctx.close();
     });

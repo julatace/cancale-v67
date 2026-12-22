@@ -197,7 +197,7 @@ export default {
   "accueil.b.achat": "Acquisto",
   "accueil.b.resultat": "Guadagno",
   "accueil.b.manque": "Prezzo d’acquisto mancante: «almeno», detto accanto.",
-  "accueil.parrain.ligne": "Invitato da un venditore? −10 % sul primo mese.",
+  "accueil.parrain.ligne": "Invitato da un venditore? 3 giorni gratis, poi −10 % sul primo mese.",
   "accueil.avis.titre": "Usano VRM",
   "accueil.video.titreDuree": "Guarda VRM in {duree}",
   "accueil.video.chapo": "Una giornata di rivendita, dal primo pacco alla contabilità.",

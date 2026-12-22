@@ -14,7 +14,7 @@
 //  posés sur les soldes clients. Aucune clé, aucune donnée réelle (dépôt PUBLIC).
 //    Q1 la règle pure : 16,99 € ⇒ 3,39 € ; 19,99 € ⇒ 3,99 € ; 0 € ⇒ rien ; rejeu ⇒ rien ;
 //       due 14 j après ; avant le rattachement ⇒ rien ; IBAN mod 97 ; mode à l'échéance ;
-//    Q2 webhook : facture d'essai 0 € ⇒ rien ; 1er paiement ⇒ un gain de 339 + UNE semaine
+//    Q2 webhook : facture d'essai 0 € ⇒ rien ; 1er paiement ⇒ un gain de 339, AUCUN crédit (22 déc. : plus de semaine)
 //       (350, 7/30 de 15,00 €) créditée au filleul et au parrain ; rejoué ⇒ rien de plus ;
 //    Q3 remboursement total ⇒ annulé ; partiel ⇒ prorata ; litige ⇒ annulé ;
 //    Q4 soi-même (même carte) ⇒ refus, aucun gain ; parrainage fermé ⇒ rien ;
@@ -71,7 +71,9 @@ const MUTATIONS = {
   'compte:iban-encore-pose': ['api/compte.js', "      const r = await poserIban();\n      return repondre(res, r.http, { ok: false, raison: r.raison, message: r.message });", "      return repondre(res, 200, { ok: true, iban: 'FR76 •••• 0189' });"],
   'compte:sans-remise': ['api/compte.js', "      if (remise) { params.discounts = [{ coupon: remise }];", "      if (false) { params.discounts = [{ coupon: remise }];"],
   'compte:remise-cumulee': ['api/compte.js', "    // (25 nov.) LE FILLEUL : −10 % sur son 1er mois payé (jamais cumulé avec un code partenaire).\n    else {", "    // (25 nov.) LE FILLEUL : −10 % sur son 1er mois payé (jamais cumulé avec un code partenaire).\n    {"],
-  'compte:mois-au-lieu-semaine': ['api/compte.js', 'const p = await factureFilleulPayee(owner, client, obj, creditSemaine(PRIX_CGV.centimes));', 'const p = await factureFilleulPayee(owner, client, obj, PRIX_CGV.centimes);'],
+  // (22 déc.) Plus de semaine offerte : un crédit remis au 1er paiement ⇒ rouge.
+  'parrainage:semaine-revenue': ['api/_lib/parrainage.js', "  return { ok: !!(await patch(owner, { credit_filleul_le: new Date(maintenant).toISOString() })) };", "  await crediter(client, `${owner}:filleul`, 350); await crediter(clientParrain, `${owner}:parrain`, 350);\n  return { ok: !!(await patch(owner, { credit_filleul_le: new Date(maintenant).toISOString() })) };"],
+  'parrainage:verification-oubliee': ['api/_lib/parrainage.js', "  return { ok: !!(await patch(owner, { credit_filleul_le: new Date(maintenant).toISOString() })) };", "  return { ok: true };"],
   'compte:gain-oublie': ['api/compte.js', '    const g = await gainFacturePayee(owner, obj);', '    const g = { ok: true };'],
   // (25 nov.) Tous les filleuls, le potentiel, la vie privée.
   'regle:potentiel-prix-solo': ['api/_lib/parrainage-regle.js', "    const p = prixDe(plan || 'solo');", "    const p = prixDe('solo');"],
@@ -251,7 +253,7 @@ const facture = (client, o = {}) => {
     dit(R.decisionGain({ facture: facture('cus_x'), parrainage: { ...PARR, refus: 'meme-carte' } }).rien === 'refuse', 'filleul refusé par la règle anti-abus ⇒ rien');
     dit(Date.parse(d.creer.due_le) - Date.parse(d.creer.paye_le) === 14 * J, 'dû 14 jours après le paiement');
     dit(R.gainNet({ montant_centimes: 339, facture_centimes: 1699, rembourse_centimes: 1000 }) === 139, 'partiel : 3,39 × 6,99 / 16,99 = 1,39 € (inférieur)');
-    dit(R.creditSemaine(1699) === 396, 'la semaine offerte vaut 16,99 × 7 / 30 = 3,96 €');
+    dit(R.creditSemaine === undefined && R.JOURS_OFFERTS === undefined, '(22 déc.) plus de semaine offerte : ni JOURS_OFFERTS, ni creditSemaine');
     dit(R.ibanPropre('FR76 3000 6000 0112 3456 7890 189') === 'FR7630006000011234567890189' && R.ibanPropre('FR76 3000 6000 0112 3456 7890 188') === '', 'IBAN : clé mod 97 vérifiée (un chiffre faux ⇒ refusé)');
     dit(R.ibanMasque('FR7630006000011234567890189') === 'FR76 •••• 0189', 'IBAN affiché masqué « FR76 •••• 0189 »');
     const ch = [{ mode: 'virement', le: iso(NOW - 10 * J) }, { mode: 'credit', le: iso(NOW - 2 * J) }];
@@ -266,19 +268,20 @@ const facture = (client, o = {}) => {
   await essaie('Q2 webhook : le premier paiement', async () => {
     A = await couple();
     const essai = await webhook('invoice.paid', facture(A.cf, { montant: 0, motif: 'subscription_create', le: NOW - 27 * J }));
-    dit(essai.code === 200 && gains().length === 0 && !(soldes[A.cf] || []).length, "la facture à 0 € de l'essai : ni gain, ni semaine");
+    dit(essai.code === 200 && gains().length === 0 && !(soldes[A.cf] || []).length, "la facture à 0 € de l'essai : ni gain, ni crédit");
     const f1 = facture(A.cf, { id: 'in_a1', le: NOW - 20 * J });
     const w = await webhook('invoice.paid', f1);
     const g = gains((x) => x.facture === 'in_a1')[0];
     dit(w.code === 200 && g && g.montant_centimes === 339 && g.parrain === A.p && g.filleul === A.f, '1er paiement 16,99 € : un gain de 3,39 € au parrain', JSON.stringify(w.corps));
     const sf = (soldes[A.cf] || []), sp = (soldes[A.cp] || []);
-    dit(sf.length === 1 && sf[0].amount === -350 && /semaine/.test(sf[0].description), 'le filleul : une semaine offerte (−3,50 € = 7/30 du prix de l’offre, 15,00 €, 20 déc.)', JSON.stringify(sf));
-    dit(sp.some((t) => t.amount === -350 && t.metadata.vrm_parrainage === A.f + ':parrain'), 'le parrain : une semaine offerte aussi', JSON.stringify(sp));
+    dit(sf.length === 0, '(22 déc.) le filleul : AUCUN crédit (plus de semaine offerte)', JSON.stringify(sf));
+    dit(!sp.some((t) => /:parrain$|:filleul$/.test(t.metadata.vrm_parrainage || '')), '(22 déc.) le parrain : aucune semaine offerte, seulement ses 20 %', JSON.stringify(sp));
+    dit(!!db.t.parrainages.find((x) => x.filleul === A.f).credit_filleul_le, 'le filleul est noté VÉRIFIÉ (pas soi-même) : ses 20 % peuvent partir');
     const avant = JSON.stringify([gains().length, sf.length, sp.length]);
     await webhook('invoice.paid', f1); await webhook('invoice.paid', f1);
     dit(JSON.stringify([gains().length, (soldes[A.cf] || []).length, (soldes[A.cp] || []).length]) === avant, 'le même webhook rejoué deux fois : rien de plus (ni gain, ni crédit)');
     await webhook('invoice.paid', facture(A.cf, { id: 'in_a2', le: NOW - 16 * J, montant: 1999, motif: 'subscription_cycle' }));
-    dit(gains((x) => x.facture === 'in_a2')[0].montant_centimes === 399 && (soldes[A.cf] || []).length === 1, '2e facture (Pro 19,99 €) : 3,99 € au parrain, aucune semaine de plus');
+    dit(gains((x) => x.facture === 'in_a2')[0].montant_centimes === 399 && (soldes[A.cf] || []).length === 0, '2e facture (Pro 19,99 €) : 3,99 € au parrain, aucun crédit au filleul');
   });
 
   await essaie('Q3 remboursements et litiges', async () => {
@@ -299,7 +302,7 @@ const facture = (client, o = {}) => {
   await essaie('Q4 soi-même, fermé', async () => {
     const B = await couple({ memeCarte: true });
     await webhook('invoice.paid', facture(B.cf, { id: 'in_b1' }));
-    dit(!gains((x) => x.filleul === B.f).length && db.t.parrainages.find((x) => x.filleul === B.f).refus === 'meme-carte' && !(soldes[B.cp] || []).length, 'la même carte que le parrain : refusé, aucun gain, aucune semaine');
+    dit(!gains((x) => x.filleul === B.f).length && db.t.parrainages.find((x) => x.filleul === B.f).refus === 'meme-carte' && !(soldes[B.cp] || []).length, 'la même carte que le parrain : refusé, aucun gain, aucun crédit');
     const memeVinted = nouveauCompte(900); db.t.vinted_accounts.push({ owner: memeVinted, vinted_user_id: String(5000 + 1) });
     const r = await appel({ method: 'POST', mode: 'parrainage', headers: session(memeVinted), corps: { action: 'rattacher', code: A.code } });
     dit(r.corps.raison === 'soi-meme', 'un compte Vinted du parrain ⇒ « pas soi-même », pas rattaché', JSON.stringify(r.corps));
@@ -321,7 +324,7 @@ const facture = (client, o = {}) => {
     dit((soldes[A.cp] || []).length === avant, 'écran rouvert, invoice.created : aucun crédit de plus');
     dit(v.gains.chiffres.crediteCentimes === 738 && v.gains.chiffres.filleulsPayants === 1, 'l’écran : « 7,38 € crédités · 1 filleul payant »', JSON.stringify(v.gains.chiffres).slice(0, 200));
     dit(!JSON.stringify(v).includes(A.f) && !JSON.stringify(v).includes(A.cf), 'jamais l’identité du filleul (ni son compte, ni son client Stripe)');
-    // Un filleul pas encore vérifié (aucun compte Vinted : la semaine attend) : rien ne part.
+    // Un filleul pas encore vérifié (aucun compte Vinted : ses gains attendent) : rien ne part.
     const D = await couple({ sansVinted: true });
     await webhook('invoice.paid', facture(D.cf, { id: 'in_d1' }));
     const vd = await vue(D.p);
