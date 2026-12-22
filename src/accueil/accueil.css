@@ -632,7 +632,7 @@
 .av-mesure-actions .av-btn{flex:1}
 .av-pied-bouton{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;font:inherit;font-size:14px;color:var(--gris);cursor:pointer}
 
-/* ══ Le film de 30 s (22 déc., lot accueil-iphone — src/accueil/AccueilFilm.jsx) ══════════════════════════════════════
+/* ══ Le film de 30 s (22 déc., lot accueil-iphone — src/accueil/FilmVente.jsx) ══════════════════════════════════════
    Un téléphone dessiné, trois scènes de 10 s sur UNE ligne de temps (`--fl-duree`) ; rien ne bouge avant SON toucher
    (`data-film-anim="lecture"`), pause = `animation-play-state: paused` ; « Réduire les animations » ⇒ trois planches fixes.
    Neutre : l'encre, les gris de la page ; le vert seulement pour « prêt / fait » (une coche, quelques confettis). */

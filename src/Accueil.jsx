@@ -59,7 +59,7 @@ const AccueilVideo = lazySur(() => import('./accueil/AccueilVideo.jsx'));
 const ConsentementMesure = lazySur(() => import('./accueil/ConsentementMesure.jsx'));
 const Simulations = lazySur(() => import('./accueil/Simulations.jsx'));
 // (22 déc., lot accueil-iphone) Le film de 30 s : un morceau à part, demandé à l'approche de sa section (rien avant de défiler).
-const AccueilFilm = lazySur(() => import('./accueil/AccueilFilm.jsx'));
+const FilmVente = lazySur(() => import('./accueil/FilmVente.jsx'));
 // (3 déc.) Pas d'Inter sur la page publique : la police du système (src/accueil/accueil.css, `--police`).
 import './accueil/accueil.css';               // le style de la page (1er déc. : l'identité en service)
 import './abonnement/choixForfait.css';   // (21 déc. soir) les cartes d'offres à la VTools, portée `data-offres-vtools`
@@ -366,7 +366,7 @@ export default function Accueil({ onEntrer }) {
         {/* 2 · LA VIDÉO (éteinte : VIDEO_ACCUEIL) — ni la section ni son morceau ne sont demandés. */}
         {VIDEO_ACCUEIL && <React.Suspense fallback={<section className="av-video av-video-attente" data-section="video" />}><AccueilVideo /></React.Suspense>}
         {/* 2 bis · LE FILM DE 30 S (22 déc.) : une vente, le bordereau, le robot qui fête — fausses données, sur SON toucher. */}
-        {FILM_ACCUEIL && <div className="av-film-zone" ref={zoneFilm} data-film-zone="">{filmPret ? <React.Suspense fallback={<div className="av-film-attente" />}><AccueilFilm /></React.Suspense> : <div className="av-film-attente" />}</div>}
+        {FILM_ACCUEIL && <div className="av-film-zone" ref={zoneFilm} data-film-zone="">{filmPret ? <React.Suspense fallback={<div className="av-film-attente" />}><FilmVente /></React.Suspense> : <div className="av-film-attente" />}</div>}
 
         {/* 3 · TROIS BÉNÉFICES (10 déc., revue du coordinateur — Julien : « trop d'écriture ») : une icône, un titre, UNE ligne
             grise de 8 mots au plus. Aucun paragraphe, aucune capture d'avant. Simulations rallumées ⇒ elles à la place. */}

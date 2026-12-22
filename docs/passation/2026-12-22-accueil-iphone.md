@@ -8,7 +8,7 @@ Source des demandes : `docs/passation/2026-12-22-conversation-B-video.md` (§6 e
 
 | quoi | où |
 |---|---|
-| Un téléphone DESSINÉ (HTML/CSS) : 0–10 s une vente arrive (notification « Vendu ! », la rangée « À envoyer »), 10–20 s le bordereau est capté et tamponné du N° 124 (« Prêt à imprimer »), 20–30 s le robot de l'app fait le tour de l'écran puis confettis et « Première vente du jour ! » | `src/accueil/AccueilFilm.jsx`, styles en fin de `src/accueil/accueil.css` (`.fl-*`) |
+| Un téléphone DESSINÉ (HTML/CSS) : 0–10 s une vente arrive (notification « Vendu ! », la rangée « À envoyer »), 10–20 s le bordereau est capté et tamponné du N° 124 (« Prêt à imprimer »), 20–30 s le robot de l'app fait le tour de l'écran puis confettis et « Première vente du jour ! » | `src/accueil/FilmVente.jsx`, styles en fin de `src/accueil/accueil.css` (`.fl-*`) |
 | Données INVENTÉES et dites (« Données d'exemple, rien de réel ») : Nike Air Max 90 · 42, 45 €, N° 124, aucun pseudo ; la photo est une image d'exemple déjà servie (`/exemple/`) | idem |
 | Aucune vidéo ni service : une ligne de temps CSS de 30 s ; le robot est celui de l'app (`src/robot/dessin.js`) | idem |
 | Rien ne bouge tout seul (Julien, 1er déc. : « les motion design, c'est nul », banc accueil `immobile`) : le film part sur SON toucher « Lire · 30 s », Pause, Reprendre, Revoir ; avant, l'affiche (scène 1 posée) | `data-film-etat` |

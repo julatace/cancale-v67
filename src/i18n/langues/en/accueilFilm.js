@@ -1,4 +1,4 @@
-// en · le film de 30 s de la page d’accueil (22 déc., lot accueil-iphone — src/accueil/AccueilFilm.jsx)
+// en · le film de 30 s de la page d’accueil (22 déc., lot accueil-iphone — src/accueil/FilmVente.jsx)
 // Données d’exemple seulement. La source : fr/accueilFilm.js. Mêmes clés, mêmes {variables} (audit-traduction).
 export default {
   "accueil.film.titre": "A sale, in {n} seconds",

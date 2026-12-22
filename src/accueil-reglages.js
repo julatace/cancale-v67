@@ -118,6 +118,6 @@ export const SIMULATIONS_ACCUEIL = false;
 // Éteint, seuls restent les états de survol / d'appui des boutons et l'ouverture des repliés (fonctionnels).
 export const MOUVEMENT_ACCUEIL = false;
 // (22 déc., lot accueil-iphone — conversation B : « une vidéo de 30 s : une vente qui arrive, le bordereau capté, le robot qui fête »)
-// Le FILM dessiné (src/accueil/AccueilFilm.jsx) : aucun fichier vidéo, fausses données, il ne part que sur SON toucher
+// Le FILM dessiné (src/accueil/FilmVente.jsx) : aucun fichier vidéo, fausses données, il ne part que sur SON toucher
 // (MOUVEMENT_ACCUEIL reste éteint : rien ne bouge tout seul). Banc : scripts/bancs/accueil-film.cjs.
 export const FILM_ACCUEIL = true;

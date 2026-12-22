@@ -71,7 +71,7 @@ function Ecran({ planche, etat }) {
   );
 }
 
-export default function AccueilFilm() {
+export default function FilmVente() {
   useLangue();
   const moins = useMoinsDeMouvement();
   // attente (l'affiche) · lecture · pause · fin
