@@ -86,7 +86,12 @@ import { REGLE_CLE as CLE_REGLE_BAISSE } from '../reglesAuto.js';
 import { BaissesProposees } from '../natif/ecrans/BaissesProposees.jsx';
 import { courbesParCompte, jourParis } from '../essoufflement.js';   // (28 nov.) « S'essouffle » : LA règle (courbes plates, gain estimé)
 import { lireCourbesEssoufflement } from '../essoufflementLecture.js';
-import { useFiltreSites, useFiltreComptes, BarreSitesComptes } from '../natif/FiltrePlateformes.jsx';
+import { useFiltreSites, useFiltreComptes } from '../natif/FiltrePlateformes.jsx';
+// (22 déc., plateformes-visuel — Julien : « très visuel », « on ne sait pas ce qui est posté uniquement sur eBay ») le sélecteur en tuiles,
+// « Où sont mes articles », la présence (« Uniquement sur ce site ») : docs/design/architecture-multi-sites.md §5.
+import { SelecteurEcran } from '../plateformes/SelecteurEcran.jsx';
+import { usePresence } from '../plateformes/choix.js';
+import { repartitionSites, garderPresence } from '../plateformes/presence.js';
 import { useOrdinateur as useOrdiAE } from '../natif/Coque.jsx';   // (25 nov.) le filtre par plateforme de l'onglet
 import { optionsSites, sitesEffectifs, comptesEffectifs } from '../filtrePlateforme.js';
 import { lireSupprimes } from '../comptesSupprimes.js';   // (21 nov.) un compte supprimé pour de bon n'est jamais relu   // (20 nov.) la pause Leboncoin : dans l'extension
@@ -501,15 +506,26 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const sitesP = sitesEffectifs(choixS.join(','), optionsSitesA);
   const comptesA = React.useMemo(() => (modele ? comptesDesArticles(modele.articles) : []), [modele]);
   const comptesP = comptesEffectifs(choixCs, comptesA);
-  const filtreSC = sitesP.length > 0 || comptesP.length > 0;
+  // (22 déc.) LA PRÉSENCE : « Sur ce site, même ailleurs » (défaut, jamais compté) ou « Uniquement sur ce site » ; une case de « Où sont
+  // mes articles » (« Vinted + eBay ») l'emporte. Jugée sur l'article ENTIER (toutes ses annonces, par identité) : la restriction
+  // aux sites cochés ne change que les annonces montrées. `entier` garde l'article d'origine pour ses pastilles de sites.
+  const [presence, poserPresence] = usePresence('annonces');
+  const presenceActive = !!presence.cas || (presence.mode === 'seul' && sitesP.length > 0);
+  const filtreSC = sitesP.length > 0 || comptesP.length > 0 || presenceActive;
   const modeleSC = React.useMemo(() => {
     if (!modele || !filtreSC) return modele;
     const S = new Set(sitesP), K = new Set(comptesP);
     const garde = (x) => (!S.size || S.has(x.site)) && (!K.size || K.has(x.site + ':' + String(x.compte || '')));
     const articles = [];
-    for (const a of modele.articles) { const ann = a.annonces.filter(garde); if (!ann.length) continue; articles.push(ann.length === a.annonces.length ? a : { ...a, annonces: ann, sites: [...new Set(ann.map((x) => x.site))] }); }
+    for (const a of modele.articles) {
+      if (presenceActive && !garderPresence(a, { mode: presence.mode, sites: sitesP, cas: presence.cas })) continue;
+      const ann = a.annonces.filter(garde); if (!ann.length) continue;
+      articles.push(ann.length === a.annonces.length ? a : { ...a, annonces: ann, sites: [...new Set(ann.map((x) => x.site))], entier: a });
+    }
     return { ...modele, articles };
-  }, [modele, filtreSC, sitesP.join(','), comptesP.join('|')]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [modele, filtreSC, sitesP.join(','), comptesP.join('|'), presenceActive, presence.mode, presence.cas]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // « Où sont mes articles » : sur TOUS les articles (par identité), les sites qu'il utilise ; un site pas relu ⇒ « — ».
+  const repSites = React.useMemo(() => (modele ? repartitionSites(modele.articles, { sitesUtilises: optionsSitesA.map((o) => o.cle), pasLus: pasLusP }) : null), [modele, optionsSitesA, pasLusP.join(',')]);   // eslint-disable-line react-hooks/exhaustive-deps
   // ── (17 déc., annonces-filtres — Julien : « filtrer par marque […] les marques qui figurent sur les annonces ; les tailles, les
   // couleurs ») MARQUE · TAILLE · COULEUR (src/articles/facettes.js) : les champs STRUCTURÉS des annonces, jamais le titre ; un
   // article sans valeur est « Non renseignée ». ET entre sections, OU dans une section. Posés APRÈS la rangée Plateformes · Comptes :
@@ -547,7 +563,6 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     if (!modele || !comptesBruts || !lectureUtile(lu) || !AUTH.user?.id) return;
     publierEnLigne(pubEnLigne({ compte: comptesBruts, articles: modele.articles, manque: Array.isArray(lu.manque) ? lu.manque : [], owner: AUTH.user.id }));
   }, [modele, comptesBruts, lu]);
-  const plusieursFixe = (() => { if (!comptesBruts) return null; const t = nSeg(comptesBruts.tous); const ss = optionsSitesA.filter((o) => !o.pasLu); const somme = ss.reduce((n, o) => n + (nSeg(comptesBruts[o.cle]) || 0), 0); return Number.isFinite(t) ? ss.length > 1 && somme > t : null; })();
   // À l'ordinateur, le tableau montre TOUS les statuts : chaque site dit son nombre de RANGÉES (une par article et par compte,
   // `groupesParCompte`, Ancienneté appliquée — la règle du 22 nov.) ; au téléphone, le nombre du segment montré.
   const ordiAE = useOrdiAE();
@@ -582,10 +597,12 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
         n: filtrerArticles(modele.articles, { ...opts, site: c.site, compte: c.compte, etat: filtre.etat }).length };
     });
   }, [modele, comptesA, sitesP.join(','), filtre.etat, seuil, minuteRendu]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const barreSC = modele ? <BarreSitesComptes ecran="annonces" seulCache plusieursFixe={ordiAE ? null : plusieursFixe} total={ordiAE ? nRangeesSite('tous') : nSeg(comptesTous && comptesTous.tous)} sites={sitesBarre} choixSites={sitesP} onSites={poserSites} comptes={optionsComptesA} choixComptes={comptesP} onComptes={poserComptes}/>
-    // (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Avant le modèle, la MÊME rangée (Toutes · Comptes, sans site ni
-    // nombre) tient sa place : elle arrivait après la liste et poussait tout l'écran de 50 px.
-    : <BarreSitesComptes ecran="annonces" total={null} sites={[]} choixSites={[]} onSites={() => {}} comptes={[]} choixComptes={[]} onComptes={() => {}}/>;
+  // (22 déc., plateformes-visuel) Le sélecteur en tuiles remplace la rangée de puces `BarreSitesComptes` : les comptes vont dans la
+  // feuille « Filtres » (section Compte). (8 déc., cases-fixes — « ça bouge quand ça charge ») avant le modèle, les MÊMES tuiles
+  // (les sites qu'il utilise, chiffre en lecture) tiennent leur place.
+  const barreSC = <SelecteurEcran ecran="annonces" options={modele ? sitesBarre : (plUtil || []).map((cle) => ({ cle, n: undefined }))}
+      total={!modele ? undefined : ordiAE ? nRangeesSite('tous') : nSeg(comptesTous && comptesTous.tous)} choixSites={sitesP} onSites={poserSites}
+      nComptes={comptesP.length} presence={presence} onPresence={poserPresence} rep={modele ? repSites : null} sitesUtilises={plUtil} onEffacerAutres={() => poserComptes([])}/>;
   // ── (21 nov., prio-recherche) « À REPUBLIER EN PRIORITÉ » ── LA règle « Dorment » au site Vinted, ses exclusions (vendue,
   // masquée, litige ou retour en cours, compte bloqué ou en pause, compte personnel ou d'achats), son classement. Lecture en
   // cours ⇒ undefined ; ratée ⇒ null (jamais « rien à republier »). Publié pour Aujourd'hui (cet appareil), jamais sur un doute.
@@ -1011,7 +1028,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       // Un créneau à lui (pas `enAttente`, que la page v4 du téléphone ne pose que sous « À publier »).
       aReglerV2={<ARegler onglet="annonces" Icon={Icon} Photo={PhotoVinted}/>}
       enAttente={<>{carteBaisses}<BrouillonsAValider lireTout={lireTout} askConfirm={askConfirm} euros={(n) => fmt(n)}/><React.Suspense fallback={<PlaceDossier/>}><DossierEnAttente/></React.Suspense></>}
-      sc={{ sites: sitesBarre, choixSites: sitesP, onSites: poserSites, comptes: optionsComptesA, choixComptes: comptesP, onComptes: poserComptes }} facettes={facettesVue}
+      sc={{ sites: sitesBarre, choixSites: sitesP, onSites: poserSites, comptes: optionsComptesA, choixComptes: comptesP, onComptes: poserComptes, presence, onPresence: poserPresence, nPresence: presenceActive ? 1 : 0 }} facettes={facettesVue}
       baisses={{ n: baisses.length, contenu: carteBaisses }} seuilDort={seuil}
       onEcranSite={onEcranSite} ecransRelies={ecransRelies} limites={limites} manque={manque}
       euros={(n) => fmt(n)} depuisTexte={(ms) => tr('egalite.jours', { n: Math.max(0, Math.floor((Date.now() - ms) / JOUR)) })} nomSite={nomSite} Icon={Icon}/>

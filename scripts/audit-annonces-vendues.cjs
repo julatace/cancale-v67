@@ -85,7 +85,8 @@ const imp = async (f) => { try { return await import('file://' + path.join(R, f)
   dit(!/pied=\{\[manque, \.\.\.limites\]/.test(an) && !/plein=\{onPublier \? <Bouton variante="plein"/.test(an) && /onPublier=\{(?:slotTete \? null : \()?onPublier \|\| null\)?\}/.test(an), 'V5 plus de note des limites en pied, plus de bouton plein « Publier un article » sous le tableau');
   // (5 déc.) Le filtre de site est la rangée Plateformes · Comptes du haut (src/natif/FiltrePlateformes.jsx) : à l'ordinateur, chaque
   // puce dit le nombre de RANGÉES de son site (tous statuts, la même règle `nRangeesSite`).
-  dit(/<BarreSitesComptes ecran="annonces"/.test(eg) && /ordiAE \? nRangeesSite\(o\.cle\)/.test(eg) && /total=\{ordiAE \? nRangeesSite\('tous'\)/.test(eg), 'V5 le filtre de site (la rangée du haut) dit le nombre de rangées de chaque site');
+  // (22 déc., plateformes-visuel) la rangée de puces est devenue le sélecteur en tuiles (src/plateformes/SelecteurEcran.jsx) : mêmes nombres.
+  dit(/<(BarreSitesComptes|SelecteurEcran) ecran="annonces"/.test(eg) && /ordiAE \? nRangeesSite\(o\.cle\)/.test(eg) && /total=\{(!modele \? undefined : )?ordiAE \? nRangeesSite\('tous'\)/.test(eg), 'V5 le filtre de site (la rangée du haut) dit le nombre de rangées de chaque site');
   dit(/statutTableau\(a, \{ site: g\.site, compte: g\.compte \}\)/.test(at), 'V5 la rangée d’un compte porte l’état de SON annonce');
   console.log(`\n${ko ? '❌' : '✅'} audit-annonces-vendues : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

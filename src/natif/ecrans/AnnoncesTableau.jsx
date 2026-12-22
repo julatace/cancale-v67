@@ -11,7 +11,7 @@ import React from 'react';
 import { tr, localeCourante } from '../../i18n/index.js';
 import { TableauTravail } from '../TableauTravail.jsx';
 import { Plaque } from '../Plaque.jsx';
-import { LogoSite } from '../LogoSite.jsx';   // (20 nov. soir) le logo du site
+import { SitesArticle } from '../../plateformes/SitesArticle.jsx';   // (22 déc.) les pastilles-logo des sites d'un article   // (20 nov. soir) le logo du site
 import { AvatarCompte } from '../visuel/Inventaire.jsx';   // (25 nov., logo-vinted-pp) le rond du compte : sa photo de profil, sinon l'initiale
 import { PropositionLiaison } from './PropositionLiaison.jsx';   // (20 nov.) relier depuis la liste
 import { STATUTS_TABLEAU, STATUTS_EN_LIGNE, statutTableau } from '../../articles/modele.js';
@@ -72,7 +72,9 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
     // (20 nov. soir, plus de sélecteur de plateforme) Une colonne « Site » ÉTROITE : le logo de chaque site où l'article est en
     // vente, rien d'autre (le compte est l'intertitre du groupe ; le nom au survol).
     { cle: 'site', libelle: tr('tableau.col.site'), titreCourt: true, tri: (l) => l.a.sites.join(','),
-      rendu: (l) => <span className="n-eg-logos" data-eg-logos={l.a.sites.join(',')}>{l.a.sites.map((x) => <LogoSite key={x} site={x} taille={18} nom={nomSite(x)}/>)}</span> },
+      // (22 déc., plateformes-visuel) les sites de l'ARTICLE (toutes ses annonces, par identité) en pastilles-logo : vendu ici ⇒ « Retiré »
+      // ou « À retirer » là-bas ; une annonce pas reliée le dit (src/plateformes/SitesArticle.jsx).
+      rendu: (l) => <span className="n-eg-logos" data-eg-logos={l.a.sites.join(',')}><SitesArticle a={l.a} taille={16}/></span> },
     { cle: 'numero', libelle: tr('egalite.col.numero'), tri: (l) => l.a.numero || null,
       rendu: (l) => (l.a.numero ? <Plaque numero={l.a.numero} doublon={l.a.doublon}/> : modifiable(l, 'numero', null, onNumero ? () => onNumero(l.a) : null)) },
     { cle: 'prix', libelle: tr('egalite.col.prix'), num: true, tri: (l) => l.a.prix, rendu: (l) => modifiable(l, 'prix', l.a.prix != null ? euros(l.a.prix) : null, onPrix ? () => onPrix(l.a) : null) },

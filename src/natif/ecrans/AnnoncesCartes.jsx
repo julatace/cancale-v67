@@ -11,6 +11,9 @@ import { titreTaille, VignetteV4 } from '../v4.jsx';   // (9 déc.) « Modèle �
 import { tr, localeCourante } from '../../i18n/index.js';
 import { Plaque } from '../Plaque.jsx';
 import { LogoSite } from '../LogoSite.jsx';
+// (22 déc., plateformes-visuel) les sites d'un article en pastilles-logo (vendu ici ⇒ « retiré » là-bas) et SES chiffres par site.
+import { SitesArticle } from '../../plateformes/SitesArticle.jsx';
+import { chiffresLigne } from '../../plateformes/presence.js';
 import { Glyphe } from '../icones.jsx';
 import { cx } from '../outils.js';
 import { MarqueNouveau } from '../../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : une annonce lue pas encore vue
@@ -172,7 +175,12 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
   const trace = a.etat === 'bloque' ? traceDe(a) : null;
   const grise = selection && !selection.cochable;
   const ic = (n) => (Icon ? <Icon name={n} size={13}/> : null);
-  const prix = <span className="n-ar-prix" data-ad-prix={a.prix != null ? '1' : '0'} data-ad-prix-v={a.prix != null ? String(a.prix) : ''}>{a.prix != null ? euros(a.prix) : '—'}</span>;
+  // (22 déc.) Un site choisi (l'article n'en garde qu'un) ⇒ le prix et l'intérêt de SON annonce sur ce site ; « Tout » ⇒ le prix de
+  // l'annonce de référence (jamais une somme) et l'intérêt des annonces en ligne qui le donnent (docs/design/architecture-multi-sites.md §5).
+  const siteL = Array.isArray(a.sites) && a.sites.length === 1 ? a.sites[0] : 'tous';
+  const ch = chiffresLigne(a, siteL);
+  const prixL = siteL === 'tous' ? a.prix : (ch.prix != null ? ch.prix : a.prix);
+  const prix = <span className="n-ar-prix" data-ad-prix={prixL != null ? '1' : '0'} data-ad-prix-v={prixL != null ? String(prixL) : ''}>{prixL != null ? euros(prixL) : '—'}</span>;
   const bouts = [];
   if (trace) bouts.push(<span key="trace" className="n-ad-trace" data-ad-trace={trace.par}>{texteTrace(trace)}</span>);
   else {
@@ -235,13 +243,14 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
                 {/* (14 déc., Julien : « laisse bien les logos… ces choses inutiles, tu les enlèves ») Le site est SON logo (le nom au lecteur
                     d'écran), puis l'âge : « 295 [logo] 13 j » — moins de mots, la même information. */}
                 {grise && selection.raison ? <span className="n-ar-v4-lieu" data-ad-raison="">{selection.raison}</span> : trace ? <span className="n-ar-v4-lieu">{texteTrace(trace)}</span>
-                  : <>{a.sites.map((x) => <LogoSite key={x} site={x} taille={16} nom={nomSite(x)}/>)}
+                  : <><SitesArticle a={a} compact/>
                     {a.filigrane ? <MotFiligrane f={a.filigrane}/> : a.depuis != null ? <span className="n-ar-v4-lieu" data-ad-stat="jours">{Date.now() - a.depuis < 864e5 ? tr('inv.age.jour') : depuisTexte(a.depuis)}</span> : null}</>}
               </span>
             </span>
-            <span className="n-ar-v4-droite">{prix}<span className="n-ar-v4-fav" data-ad-stat="favoris" aria-label={a.favoris > 0 ? tr('egalite.favoris', { n: a.favoris }) : undefined}>
+            <span className="n-ar-v4-droite">{prix}<span className="n-ar-v4-fav" data-ad-stat="favoris" data-ad-interet-site={siteL} data-ad-interet-couv={ch.interet.sur > 1 ? ch.interet.connus + '/' + ch.interet.sur : undefined}
+              aria-label={ch.interet.n > 0 ? (siteL !== 'tous' && ch.interet.mot ? ch.interet.n + ' ' + tr('pv.mot.' + ch.interet.mot) : tr('pv.interet') + ' · ' + ch.interet.n + (ch.interet.sur > 1 ? ' · ' + tr('pv.couverture', { connus: ch.interet.connus, sur: ch.interet.sur }) : '')) : undefined}>
               {/* (14 déc.) « ♡ 0 » sur chaque rangée était du bruit : le cœur ne se montre que s'il y a des favoris */}
-              {a.favoris > 0 ? <><svg className="n-v4a-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg><span aria-hidden="true">{a.favoris}</span></> : null}</span></span>
+              {ch.interet.n > 0 ? <><svg className="n-v4a-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg><span aria-hidden="true">{ch.interet.n}</span></> : null}</span></span>
           </> : <span className="n-ar-texte">
             <span className="n-ar-haut">
               <span className="n-ar-titre">{a.titre || tr('egalite.sansTitre')}</span>
@@ -249,7 +258,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
             </span>
             {/* (8 déc., cases-fixes-2) N° pas encore posé par la numérotation (`numPasSu`) : la ligne d'infos tient sa place, invisible — le N° qui arrive ne pousse rien. */}
             <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined} style={a.numPasSu ? { visibility: 'hidden' } : undefined}>
-              {(!groupe || a.sites.length > 1) ? a.sites.map((x) => <LogoSite key={x} site={x} taille={16} nom={nomSite(x)}/>) : null}
+              {(!groupe || (a.entier || a).sites.length > 1) ? <SitesArticle a={a} compact/> : null}
               {/* (8 déc., onglets v3) La plaque N° de la v3 (le chiffre seul, sans l'étiquette à encoche — « le crochet bizarre »). */}
               {a.numero ? (a.doublon || selection ? <Plaque numero={a.numero} doublon={!!a.doublon}/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>) : null}
               <MotFiligrane f={a.filigrane}/>

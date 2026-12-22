@@ -73,7 +73,7 @@ export function SelecteurPlateformes({ ecran, tuiles = [], total, choix = 'tous'
         <Tuile t={{ site: 'tous', etat: 'actif', n: total, sites: actifs.map((t) => t.site) }} choisi={choix === 'tous'} onChoisir={() => onChoix('tous')}/>
         {tuiles.map((t) => <Tuile key={t.site} t={t} choisi={choix === t.site} onChoisir={onChoix} onConnecter={onConnecter}/>)}
       </div>}
-      <div className="vps-ligne">
+      {resume || onFiltres ? <div className="vps-ligne">
         {resume
           ? <button type="button" className="sb-lien vps-resume" onClick={onEffacer || undefined} aria-label={tr('pv.effacerTout') + ' : ' + resume} data-vps-resume={String(morceaux.length)}>
               <span className="vps-resume-t">{resume}</span><span className="vps-resume-x" aria-hidden="true">×</span></button>
@@ -83,7 +83,7 @@ export function SelecteurPlateformes({ ecran, tuiles = [], total, choix = 'tous'
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
           <span>{tr('pv.filtres')}</span>{nFiltres ? <b className="vps-filtres-n" aria-hidden="true">{nombre(nFiltres)}</b> : null}
         </button> : null}
-      </div>
+      </div> : null}
       {repartition}
       {pourquoi ? <details className="n-pourquoi vps-pourquoi" data-n-pourquoi="" data-vps-pourquoi=""><summary>{tr('natif.pourquoi')}</summary><div className="n-pourquoi-texte">{pourquoi}</div></details> : null}
     </section>

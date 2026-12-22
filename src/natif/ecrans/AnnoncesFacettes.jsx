@@ -56,7 +56,7 @@ function Section({ titre, cle, n, children }) {
 
 // `choix` { marque, taille, couleur } · `onChoix(c)` · `options` { marque: [{ cle, libelle, n, non }], … } ;
 // `sites` [{ cle, n, pasLu }] · `choixSites` · `onSites(l)` ; `comptes` [{ cle, site, libelle, n }] · `choixComptes` · `onComptes(l)`.
-export default function SectionsFiltres({ choix, onChoix, options, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes }) {
+export default function SectionsFiltres({ choix, onChoix, options, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, presence = null, onPresence = null }) {
   const [qMarque, setQMarque] = React.useState('');
   const [toutesMarques, setToutesMarques] = React.useState(false);
   const basculer = (s, k) => { const l = (choix && choix[s]) || []; onChoix({ ...choix, [s]: l.includes(k) ? l.filter((x) => x !== k) : [...l, k] }); };
@@ -106,6 +106,15 @@ export default function SectionsFiltres({ choix, onChoix, options, sites = [], c
             avant={<span className="n-af-av" aria-hidden="true"><AvatarCompte compte={{ uid: c.uid != null ? String(c.uid) : String(c.cle || '').split(':').pop(), login: c.libelle, site: c.site }} taille={20} site={false}/></span>}
             attrs={{ 'data-af-compte': c.cle, 'data-fsc-compte': c.cle, 'data-af-compte-site': c.site || undefined }}/>)}
         </div> : null}
+      </Section> : null}
+      {/* (22 déc., plateformes-visuel — Julien : « on ne sait pas ce qui est posté uniquement sur eBay ») LA PRÉSENCE, sous la plateforme :
+          « Sur ce site, même ailleurs » (le défaut, jamais compté) · « Uniquement sur ce site ». Jugée par identité sur l'article entier
+          (src/plateformes/presence.js `garderPresence`). Montrée dès qu'un site est coché et qu'il en vend sur plusieurs. */}
+      {onPresence && presence && sitesVus.length > 1 && choixSites.length ? <Section titre={tr('pv.presence.titre')} cle="presence" n={presence.mode === 'seul' ? 1 : 0}>
+        <div className="n-af-puces" role="radiogroup" aria-label={tr('pv.presence.titre')} data-af-presence={presence.mode}>
+          {['aussi', 'seul'].map((m) => <Puce key={m} libelle={tr('pv.presence.' + m)} on={presence.mode === m} onClick={() => onPresence({ mode: m, cas: '' })}
+            attrs={{ role: 'radio', 'aria-checked': presence.mode === m ? 'true' : 'false', 'data-af-presence-mode': m }}/>)}
+        </div>
       </Section> : null}
       <Section titre={tr('v4a.f.marque')} cle="marque" n={nSel('marque')}>
         {cherche ? <label className="n-af-cherche">
