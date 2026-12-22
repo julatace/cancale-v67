@@ -23,7 +23,8 @@ const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'
 const LARGEURS = String(process.env.LARGEURS || '390,1512').split(',').map(Number).filter(Boolean);
 const THEMES = String(process.env.THEMES || 'sombre,clair').split(',').filter(Boolean);
 // [onglet, genres, rangées de la liste (attendues avant le geste « en direct » : la liste est chargée, pas un squelette)]
-const ECRANS = [['achats', ['achats', 'retraits'], '[data-av-tuile], .n-rp-colis'], ['paires', ['annonces'], '.n-ad-titre, .n-ar-titre'], ['ventes', ['ventes', 'expedier'], '[data-vn-rang], .n-rangee']];
+const ECRANS = [['achats', ['achats', 'retraits'], '[data-av-tuile], .n-rp-colis'], ['annonces', ['annonces'], '.n-ad-titre, .n-ar-titre'], ['ventes', ['ventes', 'expedier'], '[data-vn-rang], .n-rangee']];
+const SEULS = process.env.SEULS ? process.env.SEULS.split(',') : null;   // SEULS=annonces,ventes : quelques écrans seulement
 const URL = () => `http://localhost:${P.PORT}`;
 let ko = 0;
 const dire = (ok, l) => { if (!ok) ko++; console.log(`${ok ? '✅' : '❌'} ${l}`); };
@@ -93,7 +94,7 @@ function juger(v, arr, { reduit = false, attendu = true } = {}) {
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   try {
-    for (const W of LARGEURS) for (const theme of THEMES) for (const [tab, genres, rangees] of ECRANS) {
+    for (const W of LARGEURS) for (const theme of THEMES) for (const [tab, genres, rangees] of ECRANS.filter(([t]) => !SEULS || SEULS.includes(t))) {
       const v = `${W} ${theme} · ${tab}`;
       // ── à l'ouverture ──
       {
