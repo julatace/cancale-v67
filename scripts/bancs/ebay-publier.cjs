@@ -316,7 +316,7 @@ async function automatismes(b, vp, sombre, nom) {
     }
     const a = await pg.evaluate(() => { const m = document.querySelector('[data-eauto-moteur="vinted"]'); const g = document.querySelector('[data-eauto-groupe="completer"]');
       return { actif: m && m.getAttribute('data-eauto-actif'), lib: m ? m.innerText.replace(/\s+/g, ' ') : '', n: g ? g.querySelectorAll('[data-eauto-completer-ligne]').length : -1, t: g ? g.innerText.replace(/\s+/g, ' ') : '' }; });
-    dit(a.actif === '0' && /Publier seul sur eBay les nouveaux articles/.test(a.lib), `A1 ${nom}. « Publier seul sur eBay les nouveaux articles » ÉTEINT par défaut`, a.lib.slice(0, 120));
+    dit(a.actif === '0', `A1 ${nom}. « Vinted → eBay » ÉTEINT par défaut (22 déc. soir : un interrupteur par compte Vinted, tous éteints)`, a.lib.slice(0, 120));
     dit(a.n === 2 && /412/.test(a.t) && /415/.test(a.t) && !/409/.test(a.t) && /2/.test(a.t), `A2 ${nom}. « À compléter pour eBay · 2 » : les deux qui attendent un geste, pas celle partie`, a.t.slice(0, 200));
     await pg.$eval('[data-eauto-groupe="completer"]', (x) => x.scrollIntoView({ block: 'center' }));
     await capt(pg, `${nom}-auto`);
