@@ -59,6 +59,8 @@ Julien est le propriétaire de VRM (https://vrm.center, dépôt **PUBLIC** `jula
 
 > ✅ **Tranché par Julien le 22 déc. : « Un mois offert »**. La récompense du parrain est **un mois offert** (pas d'argent). La tuile de l'Administration devient donc **« Dû aux parrains » en mois** : mois gagnés par parrain (filleuls qui paient vraiment), mois déjà appliqués, mois restant dus, mois repris (remboursement), plafond annuel atteint ou non. Ajouter en face la **valeur en euros** de ces mois (au prix de l'offre du parrain), marquée « au moins » si une offre n'est pas connue. Aucun versement d'argent n'existe ; le mois s'applique seul à l'abonnement du parrain via Stripe (pas de mouvement d'argent par VRM).
 
+> ⚠️ **Précisé par Julien le 22 déc., juste après : « c'est 3 jours pour l'abonnement à 20 euros »**. Le parrain abonné à **Tout VRM 20 €** gagne **3 jours offerts** (pas un mois) quand son filleul paie vraiment. Pour l'Extension 10 €, la durée est à lui demander. La tuile « Dû aux parrains » compte donc des **jours offerts** (gagnés, appliqués, restant dus, repris), avec leur valeur en euros (20 € / 30 j × jours). Le code de parrainage de la conversation B (« un mois ») doit être corrigé.
+
 > « je veux dans les stat admin l'argent que je dois a mes parrains »
 
 Dans les statistiques de l'Administration (onglet admin, propriétaire seul), il faut une ligne ou une tuile **« Dû aux parrains »** :
