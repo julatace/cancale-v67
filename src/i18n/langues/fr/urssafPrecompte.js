@@ -18,7 +18,7 @@ export default {
   "upc.refus": "Montant illisible : rien n'est enregistré.",
   "upc.enregistrer": "Enregistrer",
   "upc.annuler": "Annuler",
-  "upc.pourquoi": "Depuis janvier 2027, eBay et Vinted prélèvent les cotisations sur l’argent qu’elles te reversent, pour les micro-entrepreneurs désignés par l'URSSAF (comptes pro). Ce chiffre d'affaires est déjà déclaré par la plateforme : ne le redéclare pas. Le montant prélevé vient de ton espace autoentrepreneur.urssaf.fr : VRM ne le calcule jamais. Les comptes particuliers, les autres sites et les ventes payées en espèces restent à déclarer toi-même. Une plateforme calcule sur son propre chiffre (eBay : hors TVA, frais compris) : il n'est pas celui de VRM.",
+  "upc.pourquoi": "Depuis janvier 2027, eBay et Vinted prélèvent les cotisations sur l'argent qu'elles te reversent, pour les micro-entrepreneurs désignés par l'URSSAF (comptes pro). Ce chiffre d'affaires est déjà déclaré par la plateforme : ne le redéclare pas. Le montant prélevé vient de ton espace autoentrepreneur.urssaf.fr : VRM ne le calcule jamais. Les comptes particuliers, les autres sites et les ventes payées en espèces restent à déclarer toi-même. Une plateforme calcule sur son propre chiffre (eBay : hors TVA, frais compris) : il n'est pas celui de VRM.",
   "upc.horsPrecompte": "Sans les ventes déjà déclarées par les plateformes.",
   "upc.horsPrecompteAuMoins": "Sans les ventes des comptes pro : au moins ce montant.",
   "upc.dejaEbay": "Déjà déclaré par la plateforme",
