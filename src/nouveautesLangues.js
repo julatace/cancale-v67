@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'messages-favoris': {
+    en: ['Favourites in Messages, to tick', 'Send or schedule, unless they write first.'],
+    es: ['Favoritos en Mensajes, para marcar', 'Envía o programa, salvo si escriben antes.'],
+    it: ['Preferiti in Messaggi, da spuntare', 'Invia o programma, salvo se scrivono prima.'],
+    de: ['Favoriten in Nachrichten, zum Abhaken', 'Senden oder planen, außer sie schreiben vorher.'],
+  },
   'retraits-numeros': {
     en: ['To pick up: only parcels with a number', 'Picked up or expired: they leave on their own.'],
     es: ['Por recoger: solo paquetes con número', 'Recogidos o vencidos: salen solos.'],

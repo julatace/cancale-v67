@@ -73,6 +73,8 @@ export const NOUVEAUTES = Object.freeze([
   // « les statistiques d'achat dans Argent » (src/RepartitionsArgent.jsx).
   { id: 'argent-marques-pays', date: '2026-12-21', titre: 'Argent : par marque et par pays', phrase: 'Touche une part pour voir ses ventes.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'], cible: '[data-rep-marques]' },
   // (21 déc., kops-tout) Julien : « on capte également les points relais, enfin, on capte absolument tout de Kops ».
+  // (21 déc., messages-favoris-21dec) Julien : favoris dans Messages — nouveaux à cocher, envoyés, « la prochaine fois » sauf s'ils écrivent.
+  { id: 'messages-favoris', date: '2026-12-21', titre: 'Favoris dans Messages, à cocher', phrase: 'Envoie ou programme, sauf s’ils t’écrivent avant.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-msg-seg="favoris"]' },
   // (21 déc., niveau-revolut) Annonces : un seul « Filtres », les comptes dedans, la feuille Filtrer en tuiles vivantes.
   { id: 'niveau-revolut', date: '2026-12-21', titre: 'Filtres d’Annonces plus nets', phrase: 'Un seul menu Filtres, tailles par système, « À jour » visible.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (21 déc., nouveautes-21dec) Julien : « chaque nouvelle chose captée […] mise en surbrillance, tant qu'on ne l'a pas vue » (src/vu/).

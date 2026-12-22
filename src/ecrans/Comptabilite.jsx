@@ -18,7 +18,9 @@ import OffresSansReponseListe from '../natif/ecrans/OffresSansReponse.jsx';
 import { BoutonExtension, RangeeExtension, FeuilleExtension } from '../BoutonExtension.jsx';
 import { ComposerReponse, GestesOffreVinted, GesteFaireOffreVinted, BadgeLectureSeule, remplirReponse, texteCourt as texteCourtAgir, PasConnectee as PasConnecteeAgir, texteRaison as texteRaisonAgir, issueTexte as issueTexteAgir, BandeauLectureSeule, SiAgir, idBandeau, OffreTrancheeIci } from '../agir/Agir.jsx';
 import { MiniatureArticle } from '../messages/MiniatureArticle.jsx';   // (3 déc., messages-beaux 2) la photo de l'annonce, sinon le glyphe « image » (aucun objet dessiné)
-import { CarteOffre } from '../agir/CarteOffre.jsx';   // (24 nov., lot messages-pro) la carte d'offre du fil
+import { CarteOffre } from '../agir/CarteOffre.jsx';
+import { BulleOffre } from '../messages/BulleOffre.jsx';
+import { SegmentMessages } from '../messages/SegmentMessages.jsx';   // (21 déc.) Conversations · Favoris en tuiles   // (21 déc., messages-favoris) chaque offre du fil, comme Vinted   // (24 nov., lot messages-pro) la carte d'offre du fil
 // (14 déc., republier-main-cote) UN bouton « Republier », puis le choix extension / à la main. (16 déc.) Chargé à la demande :
 // ses phrases (trois chemins, « Pourquoi ? ») quittent la part du démarrage (audit-francais-differe, 86 Ko).
 const ChoixRepublierParesseux = lazySur(() => import('../agir/ChoixRepublier.jsx'));
@@ -2488,7 +2490,7 @@ const normalizeConversationMessages = (conversation) => {
     }
     if (lu.kind === 'offer') {
       const statut=m.entity_type==='offer_request_message'?etatOffreVinted(e).libelle:'';
-      return {kind:'offer',body:'',offre:{montant:lu.offre.montant,devise:lu.offre.devise,ancien:lu.offre.ancien,sens:lu.offre.sens,statut,oid:e.offer_request_id!=null?String(e.offer_request_id):null,type:m.entity_type},ts,links};
+      return {kind:'offer',body:'',offre:{montant:lu.offre.montant,devise:lu.offre.devise,ancien:lu.offre.ancien,sens:lu.offre.sens,statut,etat:m.entity_type==='offer_request_message'?etatOffreVinted(e).etat:'',oid:e.offer_request_id!=null?String(e.offer_request_id):null,type:m.entity_type},ts,links};
     }
     return { kind: 'event', body: lu.texte, ts, links };
   });
@@ -4622,11 +4624,11 @@ function FavorisDansExtension({ nomCompte = '', uid = '', comptes = [], v4 = fal
   void nomCompte;
   // (9 déc., maquette v4 21) Au téléphone, le mode automatique passe dans la feuille du « ⋯ » de Favoris (la même rangée).
   if (v4) return <div data-favoris-panneau="" data-favoris-v4="">
-    <PiloteFavoris comptes={comptes} uidInitial={uid} v4 feuilleV4={feuilleV4} fermerFeuilleV4={fermerFeuilleV4}
+    <PiloteFavoris comptes={comptes} uidInitial={uid} v4 vueMessages feuilleV4={feuilleV4} fermerFeuilleV4={fermerFeuilleV4}
       piedFeuille={<Natif.Groupe attrs={{ 'data-favoris-reglages': '' }}><RangeeExtension action="automatisations" ids={['favoris']} libelle={tr('actionsExt.favoris.auto')}/></Natif.Groupe>}/>
   </div>;
   return <div data-favoris-panneau="">
-    <PiloteFavoris comptes={comptes} uidInitial={uid}/>
+    <PiloteFavoris comptes={comptes} uidInitial={uid} vueMessages/>
     {/* (14 déc., simplifier 2) Une rangée nette : son icône, son nom lisible ; la raison d'un geste éteint est dite UNE fois, en tête. */}
     <Natif.Groupe attrs={{ 'data-favoris-reglages': '' }}>
       <RangeeExtension action="automatisations" ids={['favoris']} libelle={tr('actionsExt.favoris.auto')} icone={<Icon name="eclair" size={20}/>} sansRaison/>
@@ -24797,16 +24799,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     // le statut 10 brut — « Plus acceptable », jamais « En attente ».
                     const offP=m.offre.sens==='recue'&&m.offre.oid!=null?offrePartieDuFil(openConv):null;
                     const close=!!(offP&&String(offP.oid)===m.offre.oid);
-                    const statut0=close?'Plus acceptable':m.offre.statut;
-                    // (3 déc., messages-beaux 2) Tranchée ICI (la commande lue « fait », jamais un dépôt ni un échec) : la ligne prend le même
+                    // (3 déc., messages-beaux 2) Tranchée ICI (la commande lue « fait », jamais un dépôt ni un échec) : la carte prend le même
                     // état tout de suite, sans attendre la relecture de Vinted.
-                    return <OffreTrancheeIci oid={m.offre.oid}>{(tq)=>{ const statutVu=tq?(tq.geste==='accepter'?tr('beau.offre.acceptee',{prix:montant(m.offre.montant,{devise:m.offre.devise||'EUR'})}):tr('beau.offre.refusee')):statut0;
-                    return <div className="vrm-chat-offer-event" data-offer-status={tq?(tq.geste==='accepter'?'acceptee':'refusee'):close?"close":/accept/i.test(m.offre.statut)?"acceptee":/refus/i.test(m.offre.statut)?"refusee":"autre"} data-offer-side={m.offre.sens} data-offre-locale={tq?tq.geste:undefined}>
-                      {/* (5 nov.) Ses offres (`offer_message`, 587 mesurées) ont leur carte : « Ton offre
-                          40,00 € » avec le prix d'avant barré — elles s'affichaient « currency_code: EUR ». */}
-                      <div><span data-offre-libelle="">{libelleOffre(m.offre)}</span><strong>{/* (5 nov., chantier G) `montant()` : centimes seulement s'ils existent (« 100 € », plus « 100,00 ») ; une autre devise est DITE. */}{montant(m.offre.montant,{devise:m.offre.devise||'EUR'})}</strong></div>
-                      <div><small>{statutVu||(m.offre.ancien?<>au lieu de <s>{montant(m.offre.ancien,{devise:m.offre.devise||'EUR'})}</s></>:null)}</small>{m.ts&&<time dateTime={new Date(m.ts).toISOString()}>{new Date(m.ts).toLocaleTimeString(localeCourante(),{hour:'2-digit',minute:'2-digit'})}</time>}</div>
-                    </div>;}}</OffreTrancheeIci>;})()
+                    return <OffreTrancheeIci oid={m.offre.oid}>{(tq)=>{
+                    // (21 déc., messages-favoris — « fais le même affichage que pour Vinted ») UNE carte par offre, du côté de celui qui l'a
+                    // faite, son état DIT (proposée · contre-offre · acceptée · refusée · expirée — src/messages/offreCarte.js).
+                    return <BulleOffre offre={m.offre} quand={m.ts||null} tranchee={tq?tq.geste:null} close={close} attrs={{'data-offre-locale':tq?tq.geste:undefined,'data-chat-offre':''}}/>;}}</OffreTrancheeIci>;})()
                   : m.kind==='event'
                   // Un évènement sans aucun texte lisible ne donne que son type
                   // technique (« offer_request_message ») : ce n'est pas un message
@@ -31942,7 +31940,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           compris) ; le fil reste MONTÉ, caché (`display: contents` sinon : sa mise en page est intacte). */}
       {/* (8 déc., v3 — Julien : « aucun ancien design ») Conversations · Favoris : les PILULES de la v3, plus la capsule d'avant. */}
       {/* (9 déc., ebay-seul) Sans compte Vinted et Vinted hors de SES plateformes, « Favoris » (ceux de Vinted, par l'extension) se tait. */}
-      {curSub==='messages' && filTous && !(vintedHorsProfil && !accounts.length) && <div className="v2m-tete" data-msg-zone-tous=""><SegmentV2 forme="pilules" sansSelected label={tr('v2.msg.seg')} value={zoneMessages==='favoris'?'favoris':'conversations'}
+      {curSub==='messages' && filTous && !(vintedHorsProfil && !accounts.length) && <div className="v2m-tete" data-msg-zone-tous="">{/* (21 déc., messages-favoris) deux TUILES + diode de 6 px, plus de pilules */}<SegmentMessages label={tr('v2.msg.seg')} valeur={zoneMessages==='favoris'?'favoris':'conversations'}
         onChange={(v)=>setZoneMessages(v==='favoris'?'favoris':'conversations')}
         options={[{ v:'conversations', l:tr('v2.msg.conversations') },{ v:'favoris', l:tr('v2.msg.favoris') }]} attrs={{'data-msg-seg-tous':''}}/></div>}
       {curSub==='messages' && filTous && zoneMessages==='favoris' && !(vintedHorsProfil && !accounts.length) && <div className="vrm-fav-tous" style={{padding:'0 16px'}}><FavorisDansExtension nomCompte={favorisCompte?accNameOf(favorisCompte):''} uid={favorisCompte?String(favorisCompte.vinted_user_id):''}
