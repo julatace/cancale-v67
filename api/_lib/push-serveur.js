@@ -18,6 +18,7 @@
 //    /inbox/{id}) dans les 45 min ne sonne pas (`serveurDejaSonne`, api/email-inbound.js).
 // ⚠️ UNE LECTURE RATÉE N'ENVOIE RIEN ET NE RÉSERVE RIEN (503) : l'extension garde ses événements et rappelle.
 
+import { avecAvertissement, lienSuspect } from './vinted-flux.js';
 import { texteOffreSimple, texteMessageSimple } from './notif-simple.js';
 import { sendPushToAll, prefsDuVendeur, langueDuVendeur } from './push.js';
 import { modifierCas } from './suivi-vinted.js';
@@ -143,7 +144,8 @@ export function texteServeur(e, d = {}, langue = 'fr', plusieurs = true) {
   // d'abord comptés, le TEXTE coupé proprement dans ce qui reste (jamais le compte ni l'article coupés).
   const suite = [d.site || compte, d.titre ? propre(d.titre, 34) : '', e.n > 1 ? t.autres(e.n - 1) : ''].filter(Boolean).join(' · ');
   const place = Math.max(24, CORPS_MAX - (suite ? Array.from(suite).length + 3 : 0));
-  return { title: texteMessageSimple({ pseudo: d.pseudo }, langue).title, body: [srvTexte(d.texte || '', place), suite].filter(Boolean).join(' · ') };
+  // (22 déc.) Un lien hors des domaines connus dans le message (hameçonnage réel : un faux transporteur) ⇒ « ⚠️ Lien suspect » en tête.
+  return { title: texteMessageSimple({ pseudo: d.pseudo }, langue).title, body: avecAvertissement([srvTexte(d.texte || '', lienSuspect(d.texte) ? place - 32 : place), suite].filter(Boolean).join(' · '), d.texte) };
 }
 export function urlServeur(e) {
   if (e.site) return lienNotif('messages', { site: e.site, compte: e.c });

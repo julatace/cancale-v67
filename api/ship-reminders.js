@@ -43,6 +43,7 @@ import { passeColisDanger } from './_lib/colis-danger.js';
 import { passeSuiviEnvoi } from './_lib/suivi-envoi.js';   // (24 nov., lot suivi-ventes) « au point », « retiré »   // (23 nov., « Colis en danger »)
 import { ID_RETOURS_DEPOSES_CHAMP } from './_lib/retour-suivi.js';
 import { modifierCas } from './_lib/suivi-vinted.js';
+import { notifierFluxVinted } from './_lib/vinted-flux-notif.js';   // (22 déc.) le flux de notifications de Vinted
 import { nomTransporteur } from './_lib/transporteurs.js';
 import { semainePassee, semaineCourante, calculerBilan, bilanAEnvoyer, texteBilan, versementsDeLignes, aucuneSourceDeVente, beneficeSemaine, gestesDuBilan } from './_lib/bilan-semaine.js';   // (15 déc.) + le bénéfice brut et les 3 gestes du dimanche
 import { notificationUrssaf, rappelVeilleUrssaf, MAIN_URSSAF } from './_lib/rappel-urssaf.js';
@@ -2036,7 +2037,13 @@ async function passageRepubProgramme(maintenant = instantNotif(), { jusqua = Inf
 // (11 nov., décision C8) Le passage horaire : le résumé seul (ni eBay relu, ni bilan de la semaine).
 async function traiterVendeurSoirHeure() {
   const out = await rappelDuSoir(Date.now(), { horaire: true });
-  return { ...out, rappels: await rappelsPersoSur() };
+  // (22 déc., finitions-22dec) « Les mêmes notifs que Vinted » : le flux capté par l'extension, type par type (éteint par défaut).
+  let fluxVinted = null;
+  try {
+    fluxVinted = await notifierFluxVinted({ prefs: await prefsDuVendeur().catch(() => null), lire: (chemin) => fetchPaginated(scoped(chemin)),
+      cas: (id, modif) => modifierCas(id, modif), pousser: (n) => sendPushToAll(n) });
+  } catch (e) { fluxVinted = { fait: false, raison: 'échec : ' + String((e && e.message) || e).slice(0, 120) }; }
+  return { ...out, rappels: await rappelsPersoSur(), fluxVinted };
 }
 async function traiterVendeurSoir() {
   // Le soir : lire et notifier les changements, puis le rappel du soir.
