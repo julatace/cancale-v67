@@ -96,6 +96,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Collega una vendita a un acquisto Kops', 'I tuoi acquisti Kops in «Collega un acquisto», segnati Kops.'],
     de: ['Verkauf mit Kops-Kauf verknüpfen', 'Deine Kops-Käufe in „Kauf verknüpfen“, als Kops markiert.'],
   },
+  'messages-favoris': {
+    en: ['Favourites in Messages, to tick', 'Send or schedule, unless they write first.'],
+    es: ['Favoritos en Mensajes, para marcar', 'Envía o programa, salvo si escriben antes.'],
+    it: ['Preferiti in Messaggi, da spuntare', 'Invia o programma, salvo se scrivono prima.'],
+    de: ['Favoriten in Nachrichten, zum Abhaken', 'Senden oder planen, außer sie schreiben vorher.'],
+  },
   'captes-en-surbrillance': {
     en: ['New items highlighted', 'What arrives stays highlighted until you see it.'],
     es: ['Lo nuevo resaltado', 'Lo que llega queda resaltado hasta que lo veas.'],
