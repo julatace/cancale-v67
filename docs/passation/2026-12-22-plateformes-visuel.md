@@ -1,0 +1,45 @@
+# 22 déc. 2026 — Le choix de plateforme visuel, « Où sont mes articles », Mes comptes (`claude/plateformes-visuel-22dec`)
+
+Julien (22 déc., 18 h) : « un seul jeu d'onglets avec un choix de plateforme » ; « il faut vraiment que ça soit bien
+expliqué, bien montré, très visuel… avec les filtres et tout ça c'est un peu bordel » ; « on ne sait pas ce qui est posté
+uniquement sur eBay, uniquement sur Leboncoin » ; « par où on connecte notre compte eBay » ; « une architecture parfaite » ;
+« Mes comptes… c'est pas exceptionnel ».
+
+Contrat écrit AVANT les écrans : `docs/design/architecture-multi-sites.md` (modèle article → annonces, qui possède quoi,
+vocabulaire, fiche, listes, écarts E1–E7).
+
+## Ce qui est livré
+
+| quoi | où |
+|---|---|
+| Règles pures : présence par site, « Seulement X / X + Y / Partout », « Uniquement sur ce site », chiffres d'une ligne (prix jamais additionné, intérêt avec couverture), vocabulaire (favoris · observateurs · j'aime), tuiles (actif · connecter · bientôt), résumé du filtre | `src/plateformes/presence.js` |
+| Sélecteur en tuiles (logo, nombre ou « — », « Tout » d'abord, enfoncé + diode, « Connecter », « Bientôt »), résumé en une ligne qui remet tout, « Filtres », « Pourquoi ? », « Où sont mes articles » | `src/plateformes/SelecteurPlateformes.jsx`, `SelecteurEcran.jsx`, `selecteur.css` |
+| Pastilles-logo par article (vendu ici ⇒ « À retirer » / « Retiré » là-bas, « À relier ») | `src/plateformes/SitesArticle.jsx` (rangée du téléphone, colonne « Site » du tableau) |
+| Scène de la 1re fois (≤ 3,6 s, une fois pour le compte : `vrm_sites_explique` dans `SYNC_KEYS`, jamais en mouvement réduit) | `src/plateformes/AnimationSites.jsx` |
+| Annonces : tuiles à la place de la rangée de puces ; comptes dans la feuille Filtres ; section « Présence » (« Sur ce site, même ailleurs » / « Uniquement sur ce site ») ; un article = une ligne | `src/ecrans/AnnoncesEgalite.jsx`, `src/natif/ecrans/Annonces.jsx`, `AnnoncesFacettes.jsx`, `annoncesComptes.js` |
+| Ventes : les mêmes tuiles, comptes dans « Filtres » | `src/natif/ecrans/Ventes.jsx` |
+| Fiche : colonne « Intérêt » avec le mot du site, vues d'eBay / Vestiaire « — ce site ne le donne pas » | `src/natif/ecrans/Fiche.jsx` |
+| eBay : `vues` (c'était `WatchCount`) n'est plus lu comme des vues ; observateurs = intérêt | `src/articles/sources.js`, `src/articles/modele.js` (PARITE, LIMITES) |
+| Onglet eBay : « En ligne » et « Ventes » ouvrent l'écran commun filtré sur eBay (plus de copie de liste) | `src/ecrans/EspaceEbay.jsx` |
+| Mes comptes : une carte par site (logo, « Réglages » du site), diode sur la photo (connecté · à reconnecter · jamais), compte hors des chiffres grisé + « Pourquoi ? » | `src/aDistance/EcranADistance.jsx`, `aDistance.css` |
+| « Bientôt » : LA règle des plateformes ouvertes (`api/_lib/plateformes-ouvertes.js`, arrivée par `claude/ebay-fini-22dec`), importée telle quelle | `tuilesSelecteur` |
+
+## Preuves
+
+- `node scripts/audit-architecture-sites.cjs` (23 règles exécutées) et `--prouve` (12 mutations : donnée absente à 0, prix
+  additionné, vues d'eBay remises, article sur deux sites compté « seulement », deux lignes, défaut compté, site pas relu,
+  logo manquant…).
+- `audit-onglets-sites` : A6 (onglet eBay ⇒ écran commun filtré), A7 ; 21/21 mutations.
+- `audit-parite-sites` : sa mutation « limite » ne mordait plus (ancre disparue) — elle vise maintenant les vues d'eBay ; 18/18.
+- `audit-annonces-vendues`, `audit-traduction`, `audit-quoi-de-neuf`, `audit-style-vintex`, `audit-boutons`, `audit-icones`,
+  `audit-article-pas-paire` verts.
+
+## Reste à faire (dit franchement)
+
+- **Paramètres → [Site]** : une page par site bâtie pareil n'existe que pour eBay (`reglage=ebay`) ; « Réglages » d'une carte
+  mène pour Vinted à Prudence (`securite-comptes`), pour Leboncoin / Vestiaire à « Mes plateformes ».
+- Badge « Pro » dans Mes comptes : pas posé (le type de compte n'est pas relu par compte dans cet écran).
+- Achats, Stock, Messages gardent la rangée de puces `BarreSitesComptes` (Achats : chantier `claude/achats-plateformes-22dec`).
+- La scène de la 1re fois montre la vente sur un site et le retrait de l'autre ; le chemin « Connecter eBay » est la tuile elle-même.
+- Fusions faites : `claude/achats-plateformes-22dec`, `claude/ebay-fini-22dec`. Pas fusionnées (trains trop larges ou
+  introuvables) : `claude/ebay-stats-22dec`, `claude/concurrents-vinted-22dec`, `claude/stock-rapide-22dec`.
