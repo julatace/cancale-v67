@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.750.0';
+const CODE_VERSION = '5.760.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -35254,13 +35254,40 @@ function faDemande(d, actuelle, maintenant, cleNumF) {
   if (x.attendre === true) job.attendre = true;
   // (15 déc.) « Brouillon d'abord » (SON réglage, Vinted seul) : la fiche part en BROUILLON ; « Mettre en ligne » est SON toucher.
   if (x.mode === 'brouillon' && x.site === 'vinted') job.mode = 'brouillon';
+  // (22 déc., publication-programmee, ext. `publierprog`) PROGRAMMÉE par lui (src/serie/programme.js) : `prog` { a : jamais avant
+  // cette heure · e : l'écart voulu avant elle · j : la fin de SA plage (0 = aucune) · id : sa programmation }. SON « Programmer »
+  // vaut son accord : elle n'attend pas le robot, elle attend SON heure (`faProchaine`). Elle porte quand même `attendre` : une
+  // extension d'AVANT `publierprog` ne la prend donc jamais seule (elle l'aurait publiée tout de suite, pas à son heure) ; le robot
+  // de VRM ne la demande pas (`prAttend` l'écarte). Forme fausse ⇒ refus.
+  if (x.prog != null) {
+    const pg = x.prog && typeof x.prog === 'object' ? x.prog : {};
+    const a = Number(pg.a), e = Number(pg.e), fin = Number(pg.j) || 0;
+    if (!(a > 0) || !(e >= 0 && e <= 6 * 3600000) || !(fin === 0 || fin >= a) || !job.compte) return { ok: false, code: 'prog' };
+    job.prog = { a: Math.round(a), e: Math.round(e), j: Math.round(fin), id: String(pg.id || '').slice(0, 40) };
+    job.attendre = true;
+  }
   return { ok: true, cle, job };
 }
+// (22 déc., publication-programmee) Une tâche PROGRAMMÉE est-elle due ? Jamais avant SON heure ; jamais après SA plage (VRM lui
+// demande s'il faut continuer) ; et jamais moins de SON écart après le départ de la dernière tâche programmée de ce site
+// (extension éteinte à l'heure dite ⇒ à son retour, la file repart au même rythme, pas tout d'un coup). Sans `prog` : due.
+function faProgDue(job, jobs, maintenant) {
+  const p = job && job.prog;
+  if (!p) return true;
+  const t = Number(maintenant) || Date.now();
+  if (t < Number(p.a)) return false;
+  if (Number(p.j) > 0 && t > Number(p.j)) return false;
+  let dernier = 0;
+  for (const x of Object.values(jobs || {})) if (x && x.prog && x.site === job.site && ['en-cours', 'fait', 'brouillon', 'pas-su', 'arrete'].includes(x.etat)) dernier = Math.max(dernier, Number(x.maj) || 0);
+  return t - dernier >= (Number(p.e) || 0);
+}
 // La prochaine tâche d'un site (la plus ancienne en attente). `null` : rien à faire.
-function faProchaine(ligne, site) {
+function faProchaine(ligne, site, maintenant) {
   const L = faLigne(ligne);
   // (15 déc.) Une tâche qui attend SON accord au robot (`attendre` sans `confirme`) n'est jamais prise.
-  const l = Object.entries(L.jobs).filter(([, j]) => j.site === site && j.etat === 'attente' && !(j.attendre === true && !(Number(j.confirme) > 0))).sort((a, b) => Number(a[1].at) - Number(b[1].at));
+  // (22 déc.) Une tâche programmée seulement à SON heure (`faProgDue`), rangée par cette heure.
+  const quand = (j) => (j.prog ? Number(j.prog.a) : Number(j.at));
+  const l = Object.entries(L.jobs).filter(([, j]) => j.site === site && j.etat === 'attente' && (j.prog ? faProgDue(j, L.jobs, maintenant) : !(j.attendre === true && !(Number(j.confirme) > 0)))).sort((a, b) => quand(a[1]) - quand(b[1]));
   return l.length ? { cle: l[0][0], job: l[0][1] } : null;
 }
 // VENDUE AILLEURS ? (preuves seulement) `vendusVinted` : Set des annonces Vinted vendues (prouvées) ; `fiches` :
@@ -35436,6 +35463,8 @@ async function aussiFileTickUn() {
   { const e = await faEnLigneTick(ligne); if (e) return e; }
   const attente = Object.values(faLigne(ligne).jobs).filter((j) => j.etat === 'attente');
   if (!attente.length) return closes ? { closes } : { rien: true };
+  // 5.760 (`publierprog`) : des tâches PROGRAMMÉES qui ne sont pas encore dues (SON heure, SA plage, SON écart) ne font rien lire.
+  { const L0 = faLigne(ligne).jobs; if (!attente.some((j) => faProgDue(j, L0, Date.now()))) return closes ? { closes } : { rien: true, programmees: attente.length }; }
   const jobs0 = await aussiLire(AUSSI_JOBS);
   if (jobs0 === null) return { saute: 'stockage' };
   if (Object.values(jobs0).some((j) => j && j.etat === 'en-cours' && Date.now() - Number(j.maj || j.at || 0) < 15 * 60000)) return { saute: 'en-cours' };
@@ -57863,7 +57892,7 @@ ${desc}`);
     for (const [id, f] of Object.entries(t)) out[id] = prFicheEffective(f, L2.fiches[id]);
     return out;
   }
-  var prAttend = (j) => !!(j && j.etat === "attente" && j.attendre === true && !(Number(j.confirme) > 0));
+  var prAttend = (j) => !!(j && j.etat === "attente" && j.attendre === true && !j.prog && !(Number(j.confirme) > 0));
   var compteDe = (v2) => s(v2).replace(/^lbc-account:/i, "");
   var pourCompte = (j, compte) => !s(j.compte) || !!s(compte) && compteDe(j.compte) === compteDe(compte);
   function prPretsPour(jobs, site, compte) {

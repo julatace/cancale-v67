@@ -340,7 +340,7 @@ const MUTATIONS = [
   ["if (r && r.etat === 'publiee') prPousserEnLigne(", "if (false) prPousserEnLigne(", 'pas de « N° en ligne » sur l’iPhone'],
   ["if (s && s.pause === true && s.cles.includes(faCle(job.site, job.numero, cleNum))) return false;", "", 'la pause ne retient rien'],
   ["const x = GARDES_APP.prArreter(L.jobs, s.cles, Date.now()); n = x.n;", "const x = { jobs: L.jobs, n: 0 }; n = 0;", '« Arrêter » laisse partir la suite'],
-  ["j.etat === 'attente' && !(j.attendre === true && !(Number(j.confirme) > 0))).sort", "j.etat === 'attente').sort", 'une tâche « plus tard » part sans accord'],
+  ["(j.prog ? faProgDue(j, L.jobs, maintenant) : !(j.attendre === true && !(Number(j.confirme) > 0))))", "(j.prog ? faProgDue(j, L.jobs, maintenant) : true))", 'une tâche « plus tard » part sans accord'],
   ["if (!(await prTourVenu(p.job))) continue;", "", 'deux d’affilée sans écart'],
   ["{ const eff = await fichesEffectivesExt(main.vrm_fiches_neuves || {}); if (eff === null) return { lu: false }; main.vrm_fiches_neuves = eff; }", "", 'part avec la fiche d’avant (la saisie du panneau ignorée)'],
   ["const x = GARDES_APP.prConfirmer(L.jobs, choisies, Date.now(), ici.site, ici.compte);", "const x = GARDES_APP.prConfirmer(L.jobs, choisies, Date.now(), ici.site, '');", 'accorde aussi l’autre compte'],
