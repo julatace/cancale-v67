@@ -196,8 +196,10 @@ const ecrire = (texte, dossier, nom, remplace = {}) => {
   dit(/if\(t==='semaine'\)\{ const l=p\.get\('lundi'\)/.test(A0), 'le lien lit le lundi demandé');
   dit(/onSemaine=\{onNav \? \(\) => onNav\('semaine'\)/.test(A0) && /data-ouvre-ma-semaine/.test(A0), 'Ma journée mène à « Ma semaine »');
   dit(/onGo\('semaine'\)/.test(sansCommentaires(lire('src/ecrans/Stats.jsx'))), 'Statistiques mène à « Ma semaine »');
-  const ecran = extraire(A0, 'EcranMaSemaine');
-  dit(/maSemaine\(\{/.test(ecran) && /REGLES_SEMAINE/.test(ecran) && /const REGLES_SEMAINE = \{ bilanLignes, beneficeDesJours, chiffreBrut \};/.test(A0), 'l’écran passe les règles propriétaires (vendu, bénéfice brut)');
+  // (22 déc., robot-ia) Les sources et la règle vivent dans le hook `useSemaine` (partagé avec la carte du lundi du robot),
+  // que l'écran appelle.
+  const ecran = extraire(A0, 'useSemaine') + (/useSemaine\(\{/.test(extraire(A0, 'EcranMaSemaine')) ? '' : 'ÉCRAN SANS useSemaine');
+  dit(/maSemaine\(\{/.test(ecran) && /REGLES_SEMAINE/.test(ecran) && !/ÉCRAN SANS/.test(ecran) && /const REGLES_SEMAINE = \{ bilanLignes, beneficeDesJours, chiffreBrut \};/.test(A0), 'l’écran passe les règles propriétaires (vendu, bénéfice brut)');
   const UI = sansCommentaires(lire('src/MaSemaine.jsx'));
   dit(UI && !/\.reduce\(|bilanLignes|beneficeDesJours|ventesFaites/.test(UI), 'le composant ne calcule aucun chiffre');
   const CSS = lire('src/styles-ma-semaine.css');
