@@ -32,7 +32,7 @@ function Pages({ liste, rendre, cle }) {
     <>
       {p.items.map(rendre)}
       {p.pages > 1 ? <Rangee titre={tr('ecomp.page', { p: p.page + 1, n: p.pages })} attrs={{ 'data-ecomp-pages': cle }}
-        actions={<><Bouton variante="texte" taille="compact" indisponible={p.page === 0} onClick={() => setN(p.page - 1)}>{tr('ecomp.precedent')}</Bouton>
+        pied={<><Bouton variante="texte" taille="compact" indisponible={p.page === 0} onClick={() => setN(p.page - 1)}>{tr('ecomp.precedent')}</Bouton>
           <Bouton variante="texte" taille="compact" indisponible={p.page >= p.pages - 1} onClick={() => setN(p.page + 1)}>{tr('ecomp.suivant')}</Bouton></>}/> : null}
     </>
   );
@@ -104,7 +104,7 @@ function Masse({ appel, corpsCompte, confirmer }) {
   return (
     <Groupe titre={tr('ecomp.masse.titre')} attrs={{ 'data-ecomp': 'masse' }}>
       <Rangee titre={tr('ecomp.export.titre')} sousTitre={exp === undefined ? tr('ecomp.lecture') : exp === null ? tr('ecomp.panne') : Number.isInteger(exp) ? tr('ecomp.export.fait', { n: nb(exp) }) : tr('ecomp.export.sous')}
-        actions={<Bouton variante="texte" taille="compact" chargement={exp === undefined} onClick={exporter} attrs={{ 'data-ecomp-exporter': '' }}>{tr('ecomp.export.bouton')}</Bouton>}/>
+        pied={<Bouton variante="texte" taille="compact" chargement={exp === undefined} onClick={exporter} attrs={{ 'data-ecomp-exporter': '' }}>{tr('ecomp.export.bouton')}</Bouton>}/>
       <label className="ecomp-csv">
         <span className="ecomp-csv-lib">{tr('ecomp.masse.coller')}</span>
         <textarea value={texte} onChange={(e) => setTexte(e.target.value)} rows={5} spellCheck={false} placeholder={tr('ecomp.masse.exemple')} data-ecomp-csv=""/>
@@ -113,7 +113,7 @@ function Masse({ appel, corpsCompte, confirmer }) {
       {csv && csv.erreur ? <Rangee titre={tr('ecomp.masse.e.' + csv.erreur)} attrs={{ 'data-ecomp-csv-erreur': csv.erreur }}/> : null}
       {csv && csv.lignes ? <Rangee titre={tr('ecomp.masse.lu', { n: nb(csv.lignes.length) })} sousTitre={(csv.illisibles.length ? tr('ecomp.masse.illisibles', { n: csv.illisibles.length, l: csv.illisibles.slice(0, 5).join(', ') }) + ' · ' : '') + tr('ecomp.masse.lots', { n: lots.length })}
         attrs={{ 'data-ecomp-lignes': String(csv.lignes.length), 'data-ecomp-lots': String(lots.length) }}
-        actions={s && !s.fin ? <Bouton variante="texte" taille="compact" onClick={() => { stop.current = true; }}>{tr('ecomp.masse.arreter')}</Bouton>
+        pied={s && !s.fin ? <Bouton variante="texte" taille="compact" onClick={() => { stop.current = true; }}>{tr('ecomp.masse.arreter')}</Bouton>
           : <Bouton variante="teinte" taille="compact" indisponible={!lots.length} onClick={appliquer} attrs={{ 'data-ecomp-appliquer': '' }}>{tr('ecomp.masse.appliquer')}</Bouton>}/> : null}
       {s && !s.fin ? <Rangee titre={tr('ecomp.masse.enCours', { i: s.lot, n: s.lots })} sousTitre={tr('ecomp.masse.faitsDeja', { n: nb(s.faits) })} attrs={{ 'data-ecomp-progres': `${s.lot}/${s.lots}` }}/> : null}
       {s && s.fin ? <>
@@ -233,7 +233,7 @@ function SecondeChance({ appel, corpsCompte, confirmer }) {
       {lu === undefined ? <Rangee titre={tr('ecomp.lecture')}/> : lu && !lu.ok ? <Rangee titre={TIRET} sousTitre={(lu && lu.error) || tr('ecomp.panne')}/> : null}
       {l.length ? <div className="ecomp-seg"><Segmente libelle={tr('ecomp.sc.duree')} valeur={duree} onChange={setDuree} options={[1, 3, 5, 7].map((d) => ({ cle: d, libelle: tr('ecomp.jours', { n: d }) }))}/></div> : null}
       {l.map((e) => <Rangee key={e.pseudo} titre={e.pseudo} valeur={eurC(e.offreMaxC)} detailValeur={sous(e) ? tr('ecomp.sc.sousPlancher') : ''}
-        actions={<Bouton variante="texte" taille="compact" indisponible={sous(e) || lu.plancherC == null} raison={lu.plancherC == null ? tr('ecomp.sc.sansPlancher') : tr('ecomp.sc.sousPlancher')} onClick={() => offrir(e)}>{tr('ecomp.sc.offrir')}</Bouton>}
+        pied={<Bouton variante="texte" taille="compact" indisponible={sous(e) || lu.plancherC == null} raison={lu.plancherC == null ? tr('ecomp.sc.sansPlancher') : tr('ecomp.sc.sousPlancher')} onClick={() => offrir(e)}>{tr('ecomp.sc.offrir')}</Bouton>}
         attrs={{ 'data-ecomp-encherisseur': e.pseudo }}/>)}
       {msg ? <Rangee titre={msg}/> : null}
       <Pourquoi>{tr('ecomp.sc.pourquoi')}</Pourquoi>
@@ -273,7 +273,7 @@ function Colis({ appel, corpsCompte, confirmer }) {
           {lignes.map((l) => <Champ key={l.id} libelle={tr('ecomp.colis.quantite', { t: l.titre.slice(0, 40), n: l.q })} valeur={c.q[l.id] || ''} inputMode="numeric" onChange={(v) => maj(i, (x) => ({ ...x, q: { ...x.q, [l.id]: v.replace(/\D/g, '') } }))}/>)}
         </div>)) : null}
       {Array.isArray(lignes) ? <Rangee titre={tr('ecomp.colis.ajouter')} onClick={() => setColis((c) => [...c, { suivi: '', transporteur: '', q: {} }])}
-        actions={<Bouton variante="teinte" taille="compact" onClick={envoyer} attrs={{ 'data-ecomp-colis-envoyer': '' }}>{tr('ecomp.colis.envoyer')}</Bouton>}/> : null}
+        pied={<Bouton variante="teinte" taille="compact" onClick={envoyer} attrs={{ 'data-ecomp-colis-envoyer': '' }}>{tr('ecomp.colis.envoyer')}</Bouton>}/> : null}
       {msg ? <Rangee titre={msg}/> : null}
     </Groupe>
   );

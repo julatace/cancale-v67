@@ -227,7 +227,7 @@ const mesures = (pg) => pg.evaluate(() => {
         dit(m.petits.length === 0, nom + ' · V2 cibles ≥ 44 px', m.petits.join(' | '));
         dit(m.pleins <= 1, nom + ' · V3 au plus un plein', String(m.pleins));
         await capt(pg, nom + '-haut');
-        await capt(pg, nom + '-page', true);
+        try { await pg.waitForTimeout(500); await pg.locator('[data-ebay-complet]').screenshot({ path: path.join(CAPT, `ebay-stock-outils-${nom}-ecran.png`) }); } catch (_) {}
         if (nom === '390-clair') {
           // Masse : 200 quantités (dropshipping) collées ⇒ 3 lots ; Annuler ⇒ rien ; Appliquer ⇒ 3 requêtes de 80 au plus.
           const csv = 'itemId;quantite\n' + Array.from({ length: 200 }, (_, i) => `${130000000000 + i};${50000 + i}`).join('\n') + '\nabc;3\n';
