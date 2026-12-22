@@ -158,6 +158,8 @@ const vieillir = (b, id, jours) => {
         await capture(o.pg, `${W}-${theme}-e7-ecriture-refusee`);
         refuser = false;                                       // le réseau revient
         await o.pg.reload({ waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(ATTENTE).catch(() => {});
+        // Sous charge, l'app monte lentement : on attend l'ÉCRITURE elle-même (au plus 20 s), jamais un délai fixe (§6.5).
+        for (let i = 0; i < 40 && !(ligne(b, 'vrm_pro_bravo') || {}).fermee; i++) await o.pg.waitForTimeout(500).catch(() => {});
         const etat = ligne(b, 'vrm_pro_bravo');
         dit(!!(etat && etat.fermee) && !(await invitation(o.pg)), `${T('ecritureratee')} E7 réseau revenu : son « Non merci » est renvoyé dans SON compte (tenu sur tout autre appareil)`, etat);
         await o.ctx.close().catch(() => {});
