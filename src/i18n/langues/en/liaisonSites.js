@@ -1,6 +1,7 @@
 // en · "Link my listings" (19 Nov) — src/LiaisonSites.jsx, src/LiaisonEntree.jsx, src/liaisonActions.js.
 export default {
-  "liaE.aRelier": {"one": "{n} listing to link", "other": "{n} listings to link"},
+  "liaE.aRelier": {"one": "{n} listing without its N°", "other": "{n} listings without their N°"},
+  "liaE.surSites": "on {sites}",
   "liaE.nSures": {"one": "{n} sure", "other": "{n} sure"},
   "liaE.aVerifierN": {"one": "{n} link to check", "other": "{n} links to check"},
   "liaE.outil": "Link my listings",

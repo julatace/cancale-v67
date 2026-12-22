@@ -62,6 +62,7 @@ export default {
     "one": "Noch nicht verbunden",
     "other": "Noch nicht verbunden"
   },
+  "ms.vide.arefaire": "Die Verbindung zu {site} muss erneuert werden",
   "ms.vide.phrase": "{site} ist nicht verbunden",
   "ms.vide.tous": "Vinted, Leboncoin, Vestiaire, eBay"
 };

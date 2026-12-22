@@ -1,6 +1,7 @@
 // de · „Meine Anzeigen verknüpfen“ (19. Nov.) — src/LiaisonSites.jsx, src/LiaisonEntree.jsx, src/liaisonActions.js.
 export default {
-  "liaE.aRelier": {"one": "{n} Anzeige zu verknüpfen", "other": "{n} Anzeigen zu verknüpfen"},
+  "liaE.aRelier": {"one": "{n} Anzeige ohne ihre Nr.", "other": "{n} Anzeigen ohne ihre Nr."},
+  "liaE.surSites": "auf {sites}",
   "liaE.nSures": {"one": "{n} sicher", "other": "{n} sicher"},
   "liaE.aVerifierN": {"one": "{n} Verknüpfung zu prüfen", "other": "{n} Verknüpfungen zu prüfen"},
   "liaE.outil": "Meine Anzeigen verknüpfen",

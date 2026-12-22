@@ -62,6 +62,7 @@ export default {
     "one": "Not linked yet",
     "other": "Not linked yet"
   },
+  "ms.vide.arefaire": "Your {site} connection needs redoing",
   "ms.vide.phrase": "{site} is not linked",
   "ms.vide.tous": "Vinted, Leboncoin, Vestiaire, eBay"
 };

@@ -98,18 +98,24 @@ export function SelecteurPlateformes({ ecran, tuiles = [], total, choix = 'tous'
 // `pourquoi` : le texte de « Pourquoi ? », posé sur la ligne du titre (une rangée de moins avant la liste, 22 déc.).
 const titreOu = (pourquoi) => <div className="vps-ou-tete"><span className="vps-ou-titre">{tr('pv.ou.titre')}</span>
   {pourquoi ? <details className="n-pourquoi vps-pourquoi" data-n-pourquoi="" data-vps-pourquoi=""><summary>{tr('natif.pourquoi')}</summary><div className="n-pourquoi-texte">{pourquoi}</div></details> : null}</div>;
-export function RepartitionSites({ rep, choisi = '', onCase, pourquoi = null }) {
+// `raccourcis` : [{ cle, libelle, n, actif, onToucher }] — une case de plus au bout de la rangée (« Dorment », 22 déc.).
+const caseRaccourci = (r) => <button key={'r:' + r.cle} type="button" className={'sb-touche vps-ou-case vps-ou-raccourci' + (r.actif ? ' is-actif' : '')} aria-pressed={r.actif ? 'true' : 'false'}
+  onClick={r.onToucher} aria-label={r.libelle + ' · ' + nombre(r.n)} data-vps-raccourci={r.cle} data-vps-case-n={String(r.n)}>
+  <span className="vps-ou-lib">{r.libelle}</span><b className="vps-ou-n">{nombre(r.n)}</b></button>;
+export function RepartitionSites({ rep, choisi = '', onCase, pourquoi = null, raccourcis = null }) {
+  const rac = Array.isArray(raccourcis) ? raccourcis.filter((r) => r && r.n > 0) : [];
+  const seulsRac = rac.length ? <div className="vps-ou" role="group" aria-label={tr('pv.ou.titre')} data-vps-ou="raccourcis">{titreOu(pourquoi)}<div className="vps-ou-cases">{rac.map(caseRaccourci)}</div></div> : null;
   const seulPourquoi = pourquoi ? <details className="n-pourquoi vps-pourquoi" data-n-pourquoi="" data-vps-pourquoi=""><summary>{tr('natif.pourquoi')}</summary><div className="n-pourquoi-texte">{pourquoi}</div></details> : null;
-  if (!rep) return seulPourquoi;
+  if (!rep) return seulsRac || seulPourquoi;
   if (rep.pasSu) {
-    if (rep.raison !== 'pas-lu') return seulPourquoi;
+    if (rep.raison !== 'pas-lu') return seulsRac || seulPourquoi;
     return <div className="vps-ou" role="group" aria-label={tr('pv.ou.titre')} data-vps-ou="pas-su" data-vps-ou-manque={rep.sites.join(',')}>
       {titreOu(pourquoi)}
       <span className="vps-ou-passu">{tr('pv.ou.pasLu', { sites: rep.sites.map(nomSitePresence).join(', ') })}</span>
     </div>;
   }
   const cases = rep.cases.filter((c) => c.n > 0 || c.seul);
-  if (cases.length < 2) return seulPourquoi;
+  if (cases.length < 2) return seulsRac || seulPourquoi;
   return (
     <div className="vps-ou" role="group" aria-label={tr('pv.ou.titre')} data-vps-ou="lu" data-vps-ou-total={String(rep.total)}>
       {titreOu(pourquoi)}
@@ -125,6 +131,7 @@ export function RepartitionSites({ rep, choisi = '', onCase, pourquoi = null }) 
             <b className="vps-ou-n">{nombre(c.n)}</b>
           </button>;
         })}
+        {rac.map(caseRaccourci)}
       </div>
     </div>
   );

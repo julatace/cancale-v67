@@ -39,6 +39,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { useAucunCompte } from '../aucunCompte.js';   // (16 déc., onboarding) aucun site relié : le tableau vide mène à « Relier un compte »
 import { Page, ChampRecherche } from './Page.jsx';
+import { numeroEnTete } from './numeroEnTete.js';   // (22 déc.) le N° tapé passe en tête
 import { Groupe } from './Groupe.jsx';
 import { Rangee, Vignette, photoParApp } from './Rangee.jsx';
 import { Bouton } from './Bouton.jsx';
@@ -280,7 +281,11 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
       return r ? r * s : a.i - b.i;
     }).map((x) => x.l);
   }, [filtrees, colTri, tri]);
-  const visibles = affichees.slice(0, max);
+  // (22 déc., regard revendeur n° 12) Le N° tapé passe EN TÊTE : « 3 » sortait d'abord les tailles 36, 37… Une ligne qui porte
+  // `numero` (l'écran le pose) dont l'identité (`cleNumTableau`, la règle de src/ebay/skuLot.js `cleNum` : « 007 » = « 7 »,
+  // « B007 » = « B7 ») est celle du texte tapé remonte ; l'ordre seul change, rien n'est retiré.
+  const numeroDabord = React.useMemo(() => numeroEnTete(affichees, q), [affichees, q]);
+  const visibles = numeroDabord.slice(0, max);
   // (23 nov., revue UX P2) Le nombre d'un intertitre de groupe = ses lignes AFFICHÉES (après recherche et filtres), sur le même
   // compte que « N annonces » en tête : une seule règle de comptage. `g.titre` peut être une fonction (n, total) ⇒ nœud.
   const nGroupe = React.useMemo(() => { if (!groupe) return null; const m = new Map(), t = new Map();
@@ -329,9 +334,9 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
     if (!cochable(l)) return;
     const on = !sel.has(l.cle);
     if (e && e.shiftKey && refDerniere.current && refDerniere.current !== l.cle) {
-      const i = affichees.findIndex((x) => x.cle === refDerniere.current), j = affichees.findIndex((x) => x.cle === l.cle);
+      const i = numeroDabord.findIndex((x) => x.cle === refDerniere.current), j = numeroDabord.findIndex((x) => x.cle === l.cle);
       if (i >= 0 && j >= 0) {
-        const plage = affichees.slice(Math.min(i, j), Math.max(i, j) + 1).filter(cochable).map((x) => x.cle);
+        const plage = numeroDabord.slice(Math.min(i, j), Math.max(i, j) + 1).filter(cochable).map((x) => x.cle);
         refDerniere.current = l.cle;
         if (pilote) { onCocher(plage, on); return; }
         setSel((s) => { const n = new Set(s); for (const k of plage) { if (on) n.add(k); else n.delete(k); } return n; });
@@ -655,7 +660,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // (24 nov., lot visuel-annonces) Une grille d'inventaire VIRTUALISÉE (src/natif/visuel/GrilleInventaire.jsx) quand l'écran donne la
   // hauteur de sa carte (`carteCorps`) : des centaines de cartes, seules celles près de l'écran sont montées, rien ne saute.
   const grilleVue = carteGrille ? (carteCorps ? (
-    <GrilleInventaire items={affichees} cle={(l) => l.cle} corps={carteCorps} min={200} gap={16} className="n-tt-grille-ecran" attrs={{ 'data-tt-grille': '' }}
+    <GrilleInventaire items={numeroDabord} cle={(l) => l.cle} corps={carteCorps} min={200} gap={16} className="n-tt-grille-ecran" attrs={{ 'data-tt-grille': '' }}
       rendu={(l, i, rv) => carteGrille(l, { coche: sel.has(l.cle), cochable: cochable(l), basculer, ouvrir, selection: !!A || sel.size > 0, revele: rv })}/>
   ) : (
     <div className="n-tt-grille n-tt-grille-ecran" data-tt-grille="">

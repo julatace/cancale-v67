@@ -1,7 +1,8 @@
 // fr · « Relier mes annonces » (19 nov.) — src/LiaisonSites.jsx, src/LiaisonEntree.jsx, src/liaisonActions.js.
 export default {
   // L'entrée et l'état d'un lien (au démarrage).
-  "liaE.aRelier": {"one": "{n} annonce à relier", "other": "{n} annonces à relier"},
+  "liaE.aRelier": {"one": "{n} annonce sans son N°", "other": "{n} annonces sans leur N°"},
+  "liaE.surSites": "sur {sites}",
   "liaE.nSures": {"one": "{n} sûre", "other": "{n} sûres"},
   "liaE.aVerifierN": {"one": "{n} lien à vérifier", "other": "{n} liens à vérifier"},
   "liaE.outil": "Relier mes annonces",

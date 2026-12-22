@@ -33,11 +33,14 @@ export const CLE_MES_SITES = 'vrm_mes_sites';   // { masque: true, at } : le « 
 const ts = (x) => { const n = typeof x === 'number' ? x : Date.parse(String(x || '')); return Number.isFinite(n) && n > 0 ? n : null; };
 
 // L'état d'UN site. `comptes` : la liste lue (undefined · null · tableau) ; `lus` : Vinted { uid: ms } (undefined · null · objet).
-export function etatSite(site, { comptes, lus, maintenant = Date.now() } = {}) {
+// `donnees` (eBay, 22 déc. — regard revendeur n° 11 : « eBay · Pas relié » alors que ses annonces eBay sont à l'écran) : des
+// données eBay lues existent (src/sitesUtilises.js, `ebay_listings` / `ebay_orders`). Aucun compte au registre ET des données
+// ⇒ la connexion est à REFAIRE ('arelier'), jamais « pas relié » : on a lu ses annonces, il a donc relié eBay un jour.
+export function etatSite(site, { comptes, lus, maintenant = Date.now(), donnees = false } = {}) {
   if (comptes === undefined) return { site, etat: 'lecture', n: null, lu: null };
   if (!Array.isArray(comptes)) return { site, etat: 'passu', n: null, lu: null };
   const L = comptes.filter((c) => c && typeof c === 'object');
-  if (!L.length) return { site, etat: 'pasrelie', n: 0, lu: null };
+  if (!L.length) return { site, etat: site === 'ebay' && donnees === true ? 'arelier' : 'pasrelie', n: 0, lu: null };
   if (site === 'ebay') {
     const actifs = L.filter((c) => !c.delie);
     if (!actifs.length) return { site, etat: 'arelier', n: L.length, lu: null };

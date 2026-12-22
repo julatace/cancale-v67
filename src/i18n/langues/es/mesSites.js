@@ -62,6 +62,7 @@ export default {
     "one": "Aún sin vincular",
     "other": "Aún sin vincular"
   },
+  "ms.vide.arefaire": "Hay que rehacer la conexión con {site}",
   "ms.vide.phrase": "{site} no está vinculado",
   "ms.vide.tous": "Vinted, Leboncoin, Vestiaire, eBay"
 };

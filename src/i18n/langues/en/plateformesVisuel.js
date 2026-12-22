@@ -41,5 +41,6 @@ export default {
   "pv.couverture": "{connus}/{sur} sites",
   "mc.reglages": "Settings",
   "mc.reglagesDe": "{site} settings",
-  "mc.exclu": "A greyed account is left out of your figures: its switch is off."
+  "mc.exclu": "A greyed account is left out of your figures: its switch is off.",
+  "pv.ou.dorment": "Idle for {n} d"
 };

@@ -597,12 +597,16 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
         n: filtrerArticles(modele.articles, { ...opts, site: c.site, compte: c.compte, etat: filtre.etat }).length };
     });
   }, [modele, comptesA, sitesP.join(','), filtre.etat, seuil, minuteRendu]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (22 déc., regard revendeur n° 3 : « Ce qui dort » prenait 5 touchers au téléphone) « Dorment » est une case de la rangée « Où
+  // sont mes articles » : UN toucher (la même règle `filtrerArticles(…, etat: 'dorment')`, le même filtre ; rien si aucun).
+  const nDormentRac = React.useMemo(() => (modele && Array.isArray(modele.articles) ? filtrerArticles(modele.articles, { ...opts, etat: 'dorment' }).length : 0), [modele, seuil]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (22 déc., plateformes-visuel) Le sélecteur en tuiles remplace la rangée de puces `BarreSitesComptes` : les comptes vont dans la
   // feuille « Filtres » (section Compte). (8 déc., cases-fixes — « ça bouge quand ça charge ») avant le modèle, les MÊMES tuiles
   // (les sites qu'il utilise, chiffre en lecture) tiennent leur place.
   const barreSC = <SelecteurEcran ecran="annonces" options={modele ? sitesBarre : (plUtil || []).map((cle) => ({ cle, n: undefined }))}
       total={!modele ? undefined : ordiAE ? nRangeesSite('tous') : nSeg(comptesTous && comptesTous.tous)} choixSites={sitesP} onSites={poserSites}
-      nComptes={comptesP.length} presence={presence} onPresence={poserPresence} rep={modele ? repSites : null} sitesUtilises={plUtil} onEffacerAutres={() => poserComptes([])}/>;
+      nComptes={comptesP.length} presence={presence} onPresence={poserPresence} rep={modele ? repSites : null} sitesUtilises={plUtil} onEffacerAutres={() => poserComptes([])}
+      raccourcis={nDormentRac ? [{ cle: 'dorment', libelle: tr('pv.ou.dorment', { n: seuil }), n: nDormentRac, actif: filtre.etat === 'dorment', onToucher: () => setFiltre((f) => ({ ...f, etat: f.etat === 'dorment' ? 'enligne' : 'dorment' })) }] : null}/>;
   // ── (21 nov., prio-recherche) « À REPUBLIER EN PRIORITÉ » ── LA règle « Dorment » au site Vinted, ses exclusions (vendue,
   // masquée, litige ou retour en cours, compte bloqué ou en pause, compte personnel ou d'achats), son classement. Lecture en
   // cours ⇒ undefined ; ratée ⇒ null (jamais « rien à republier »). Publié pour Aujourd'hui (cet appareil), jamais sur un doute.

@@ -6,6 +6,7 @@
 //   <EtatLien site="eBay" id="12345"/>           l'état d'une annonce, qui ouvre le parcours sur elle
 //   const res = useLiaison();  texteLiaison(res, site)  → { n, surs, nContra, titre, detail }
 // Rien ici ne lit la base ni ne relie : tout vient de src/liaisonEtat.js.
+import { nomSitePresence } from './plateformes/presence.js';
 import React from 'react';
 import { tr } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
@@ -25,7 +26,7 @@ export function texteLiaison(res, site = null) {
   const n = file.length, surs = file.filter((e) => e.avant).length;
   const nContra = lu ? res.contradictions.filter((c) => !site || c.plateforme === site).length : 0;
   const sites = [...new Set(file.map((e) => e.annonce.plateforme))];
-  return { n, surs, nContra, titre: tr('liaE.aRelier', { n }), detail: [surs ? tr('liaE.nSures', { n: surs }) : '', site ? '' : sites.join(' · ')].filter(Boolean).join(' · ') };
+  return { n, surs, nContra, titre: tr('liaE.aRelier', { n }), detail: [surs ? tr('liaE.nSures', { n: surs }) : '', site || !sites.length ? '' : tr('liaE.surSites', { sites: sites.map(nomSitePresence).join(', ') })].filter(Boolean).join(' · ') };   // (22 déc., regard revendeur n° 13) les noms des sites, jamais leurs clés
 }
 
 // La ligne d'entrée : « 8 annonces à relier › » et, s'il y en a, « 1 lien à vérifier › ». Rien sinon.

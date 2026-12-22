@@ -10,6 +10,7 @@
 //   · `SiteARelier` (l'onglet d'un site) : un site lu SANS compte montre son geste « Relier » au lieu d'un espace vide.
 // Rien n'est coché par un toucher : un toucher OUVRE (le site, la connexion eBay, l'extension, Mes comptes).
 // ═══════════════════════════════════════════════════════════════════════════
+import { contexteOnglets } from '../ongletsChoix.js';
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
@@ -46,6 +47,9 @@ export function useMesSites({ comptesVinted, ecarte = () => false } = {}) {
   const [autres, relireAutres] = useComptesAutresSites(true);
   const [lus, setLus] = React.useState(undefined);
   const [maintenant, setMaintenant] = React.useState(() => Date.now());
+  // (22 déc.) eBay prouvé par ses DONNÉES lues (le contexte posé par App.jsx `useSitesBarre`) : jamais « Pas relié » alors.
+  const [ebayLu, setEbayLu] = React.useState(() => (contexteOnglets().sites || []).includes('ebay'));
+  React.useEffect(() => { const f = () => setEbayLu((contexteOnglets().sites || []).includes('ebay')); f(); window.addEventListener('vrm:onglets-contexte', f); return () => window.removeEventListener('vrm:onglets-contexte', f); }, []);
   const relire = React.useCallback((force) => {
     lireCapturesDetail(force ? { force: true } : undefined).then((d) => setLus(d ? d.by : null)).catch(() => setLus(null));
     if (force) relireAutres();
@@ -63,7 +67,7 @@ export function useMesSites({ comptesVinted, ecarte = () => false } = {}) {
     vinted: etatSite('vinted', { comptes: vinted, lus, maintenant }),
     leboncoin: etatSite('leboncoin', { comptes: autres.leboncoin, maintenant }),
     vestiaire: etatSite('vestiaire', { comptes: autres.vestiaire, maintenant }),
-    ebay: etatSite('ebay', { comptes: autres.ebay, maintenant }),
+    ebay: etatSite('ebay', { comptes: autres.ebay, maintenant, donnees: ebayLu }),
   };
   const faits = faitsExtensionApp(sansSouris);
   return { etats, ext: etatExtension(faits), telephone: !!sansSouris, maintenant, relire: () => relire(true) };
@@ -197,10 +201,13 @@ export function SiteARelier({ site, comptesVinted, ecarte, children }) {
   const s = useMesSites({ comptesVinted, ecarte });
   const x = s.etats[site];
   if (!x || (x.etat !== 'pasrelie' && x.etat !== 'arelier')) return children;
+  // (22 déc., regard revendeur n° 11) eBay sans compte au registre mais ses données lues : l'espace montre ce qui est lu (le geste
+  // « Reconnecter » est dans Mes comptes), jamais un écran vide qui dit « pas relié » devant ses annonces.
+  if (x.etat === 'arelier' && x.n === 0) return children;
   const g = gesteSite(x, { ext: s.ext, telephone: s.telephone });
   return (
     <Page titre={nomMarqueSite(site)} className="vrm-colonne-lecture" attrs={{ 'data-espace-site': site, 'data-ms-relier': site, 'data-ms-geste': g.geste || '' }}>
-      <Vide icone={<MarqueSite site={site} taille={32} forme="tuile" ton="encre"/>} phrase={tr('ms.vide.phrase', { site: nomMarqueSite(site) })}
+      <Vide icone={<MarqueSite site={site} taille={32} forme="tuile" ton="encre"/>} phrase={tr(x.etat === 'arelier' ? 'ms.vide.arefaire' : 'ms.vide.phrase', { site: nomMarqueSite(site) })}
         detail={tr(g.phrase, { site: nomMarqueSite(site), age: '' })}
         action={<Bouton variante="plein" onClick={() => faireGesteSite(x, g, s.relire)} attrs={{ 'data-ms-relier-geste': g.geste || '' }}>{verbe(g, s.ext, s.telephone) || tr(g.geste === 'extension' ? 'ms.f.extension' : 'ms.g.relier')}</Bouton>}/>
       <Groupe><Rangee titre={tr('ms.titre')} sousTitre={tr('ms.vide.tous')} fin="chevron" onClick={() => aller('?tab=messites')} attrs={{ 'data-ms-vers-mes-sites': '' }}/></Groupe>

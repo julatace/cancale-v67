@@ -35,6 +35,13 @@ const MUTATIONS = {
   'defaut-actif': ['src/plateformes/presence.js', "if (f.site && f.site !== d.site) out.push({ cle: 'site', valeur: f.site });", "if (f.site) out.push({ cle: 'site', valeur: f.site });"],
   'pas-lu-compte': ['src/plateformes/presence.js', "  if (manquent.length) return { pasSu: true, raison: 'pas-lu', sites: manquent };\n", ""],
   'logo-manquant': ['src/plateformes/SitesArticle.jsx', "          <LogoSite site={x.site} taille={taille} serree/>\n", ""],
+  // R — les frictions du « regard revendeur » (22 déc.) confiées à ce chantier
+  'ebay-donnees-pasrelie': ['src/mesSites/regle.js', "etat: site === 'ebay' && donnees === true ? 'arelier' : 'pasrelie'", "etat: 'pasrelie'"],
+  'numero-pas-en-tete': ['src/natif/numeroEnTete.js', "return haut.length ? [...haut, ...lignes.filter((l) => !haut.includes(l))] : lignes;", "return lignes;"],
+  'numero-ressemblance': ['src/natif/numeroEnTete.js', "cleNum(l.numero) === k", "String(l.numero).includes(k)"],
+  'dorment-sans-case': ['src/plateformes/SelecteurPlateformes.jsx', "        {rac.map(caseRaccourci)}\n", ""],
+  'jargon-relier': ['src/i18n/langues/fr/liaisonSites.js', '"liaE.aRelier": {"one": "{n} annonce sans son N°", "other": "{n} annonces sans leur N°"}', '"liaE.aRelier": {"one": "{n} annonce à relier", "other": "{n} annonces à relier"}'],
+  'deux-portes': ['src/ecrans/Reglages.jsx', "if(typeof setTab==='function'){ setTab('messites'); return; } ", ""],
 };
 
 async function charger(mutation) {
@@ -59,6 +66,9 @@ async function charger(mutation) {
     export { annoncesEbay } from ${JSON.stringify(path.join(RACINE, 'src/articles/sources.js'))};
     export { groupesParCompte } from ${JSON.stringify(path.join(RACINE, 'src/natif/ecrans/annoncesComptes.js'))};
     export { SitesArticle } from ${JSON.stringify(path.join(RACINE, 'src/plateformes/SitesArticle.jsx'))};
+    export { RepartitionSites } from ${JSON.stringify(path.join(RACINE, 'src/plateformes/SelecteurPlateformes.jsx'))};
+    export { etatSite as etatMesSites } from ${JSON.stringify(path.join(RACINE, 'src/mesSites/regle.js'))};
+    export { numeroEnTete } from ${JSON.stringify(path.join(RACINE, 'src/natif/numeroEnTete.js'))};
   `;
   const r = await esbuild.build({ stdin: { contents: entree, resolveDir: RACINE, loader: 'js' }, bundle: true, write: false, format: 'cjs', platform: 'node',
     jsx: 'transform', jsxFactory: 'React.createElement', jsxFragment: 'React.Fragment', inject: [], plugins: [plugin], logLevel: 'silent',
@@ -69,8 +79,11 @@ async function charger(mutation) {
   try { const M = require(f); return M; } finally { try { fs.unlinkSync(f); } catch (_) { /* rien */ } }
 }
 
+// Les sources lues comme TEXTE (pas exécutées) passent par la même mutation.
+let TEXTE_MUTE = null;
+const texte = (rel) => { const t = fs.readFileSync(path.join(RACINE, rel), 'utf8'); return TEXTE_MUTE && TEXTE_MUTE[0] === rel ? t.replace(TEXTE_MUTE[1], TEXTE_MUTE[2]) : t; };
 function juger(M, dire) {
-  const { P, annoncesEbay, groupesParCompte, SitesArticle } = M;
+  const { P, annoncesEbay, groupesParCompte, SitesArticle, RepartitionSites, etatMesSites, numeroEnTete } = M;
   const React = require(path.join(RACINE, 'node_modules', 'react'));
   const { renderToStaticMarkup } = require(path.join(RACINE, 'node_modules', 'react-dom', 'server'));
   const ann = (site, o = {}) => ({ site, id: site + (o.id || '1'), compte: o.compte || 'c1', pseudo: o.pseudo || site + '-moi', etat: o.etat || 'enligne', prix: o.prix ?? 80, favoris: o.favoris, vues: o.vues, ...o });
@@ -136,12 +149,30 @@ function juger(M, dire) {
   const parSite = (s) => { const i = html.indexOf('data-vps-sa-site="' + s + '"'); if (i < 0) return ''; const j = html.indexOf('data-vps-sa-site=', i + 10); return html.slice(i, j < 0 ? undefined : j); };
   dire(/data-marque-site="vinted"|data-site="vinted"/.test(parSite('vinted')) && /data-marque-site="ebay"|data-site="ebay"/.test(parSite('ebay')), 'H une pastille par site, chacune avec SON logo', html.slice(0, 120));
   dire(/data-vps-sa-etat="vendue"/.test(parSite('vinted')) && /data-vps-sa-etat="aretirer"/.test(parSite('ebay')), 'H vendu sur Vinted ⇒ « À retirer » sur eBay');
+
+  // R — le regard d'un revendeur (22 déc.)
+  dire(etatMesSites('ebay', { comptes: [], donnees: true }).etat === 'arelier' && etatMesSites('ebay', { comptes: [] }).etat === 'pasrelie',
+    'R11 eBay sans compte au registre mais ses annonces lues ⇒ « connexion à refaire », jamais « Pas relié »');
+  const lignesT = [{ cle: 'a', numero: '36' }, { cle: 'b', numero: '37' }, { cle: 'c', numero: '3' }, { cle: 'd', numero: 'B3' }];
+  const t3 = numeroEnTete(lignesT, '3').map((l) => l.cle).join(',');
+  dire(t3 === 'c,a,b,d', 'R12 « 3 » tapé ⇒ le N° 3 en tête (pas 36, ni B3), rien retiré', t3);
+  dire(numeroEnTete(lignesT, 'n°003')[0].cle === 'c' && numeroEnTete(lignesT, 'b03')[0].cle === 'd', 'R12 « n°003 » = N° 3, « b03 » = B3 (la même identité que partout)');
+  dire(numeroEnTete(lignesT, 'samba') === lignesT, 'R12 un texte qui n’est pas un N° ne change pas l’ordre');
+  const rac = (n) => renderToStaticMarkup(React.createElement(RepartitionSites, { rep: null, raccourcis: [{ cle: 'dorment', libelle: 'Dorment', n, actif: false, onToucher: () => {} }] }));
+  dire(/data-vps-raccourci="dorment"/.test(rac(4)) && !/data-vps-raccourci/.test(rac(0)), 'R3 « Dorment · 4 » est une case de la rangée (un toucher) ; aucune case à 0');
+  const fr = texte('src/i18n/langues/fr/liaisonSites.js');
+  const m = fr.match(/"liaE\.aRelier":[^\n]*/);
+  dire(!!m && !/relier/i.test(m[0].replace(/^"liaE\.aRelier":/, '')), 'R13 le compteur ne dit plus « à relier » (jargon) : il dit ce qui manque', m && m[0]);
+  dire(/tr\('liaE\.surSites', \{ sites: sites\.map\(nomSitePresence\)/.test(texte('src/LiaisonEntree.jsx')), 'R13 le détail nomme les sites par leur nom (« sur eBay, Vestiaire »)');
+  dire(/const versPlateforme=\(p\)=>\{[^\n]*setTab\('messites'\)/.test(texte('src/ecrans/Reglages.jsx')), 'R10 Paramètres : connecter un site ouvre Mes sites (une seule porte)');
 }
 
 async function tourner(mutation) {
   let ko = 0;
   const lignes = [];
-  const M = await charger(mutation);
+  const mm = mutation ? MUTATIONS[mutation] : null;
+  TEXTE_MUTE = mm && /\.(js|jsx)$/.test(mm[0]) && (mm[0].includes('/i18n/') || mm[0].endsWith('Reglages.jsx')) ? mm : null;
+  const M = await charger(TEXTE_MUTE ? '' : mutation);
   juger(M, (ok, m, d) => { if (!ok) ko++; lignes.push((ok ? '✅ ' : '❌ ') + m + (d !== undefined && !ok ? ' — ' + d : '')); });
   return { ko, lignes };
 }

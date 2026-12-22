@@ -41,5 +41,6 @@ export default {
   "pv.couverture": "{connus}/{sur} Seiten",
   "mc.reglages": "Einstellungen",
   "mc.reglagesDe": "{site}-Einstellungen",
-  "mc.exclu": "Ein grau dargestelltes Konto zählt nicht zu deinen Zahlen: sein Schalter ist aus."
+  "mc.exclu": "Ein grau dargestelltes Konto zählt nicht zu deinen Zahlen: sein Schalter ist aus.",
+  "pv.ou.dorment": "Seit {n} T. ruhend"
 };

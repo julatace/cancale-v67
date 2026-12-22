@@ -1,6 +1,7 @@
 // es · «Vincular mis anuncios» (19 nov.) — src/LiaisonSites.jsx, src/LiaisonEntree.jsx, src/liaisonActions.js.
 export default {
-  "liaE.aRelier": {"one": "{n} anuncio por vincular", "other": "{n} anuncios por vincular"},
+  "liaE.aRelier": {"one": "{n} anuncio sin su N.º", "other": "{n} anuncios sin su N.º"},
+  "liaE.surSites": "en {sites}",
   "liaE.nSures": {"one": "{n} seguro", "other": "{n} seguros"},
   "liaE.aVerifierN": {"one": "{n} vínculo por revisar", "other": "{n} vínculos por revisar"},
   "liaE.outil": "Vincular mis anuncios",

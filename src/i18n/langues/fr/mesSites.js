@@ -62,6 +62,7 @@ export default {
     "one": "Pas encore relié",
     "other": "Pas encore reliés"
   },
+  "ms.vide.arefaire": "La connexion à {site} est à refaire",
   "ms.vide.phrase": "{site} n’est pas relié",
   "ms.vide.tous": "Vinted, Leboncoin, Vestiaire, eBay"
 };

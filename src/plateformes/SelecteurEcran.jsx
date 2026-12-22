@@ -24,7 +24,7 @@ export function connecterSite(site) {
 // `sitesUtilises` : les sites prouvés (null = pas su) ; `onFiltres`, `nFiltres` : la feuille de l'écran.
 export function SelecteurEcran({ ecran, options = [], total, choixSites = [], onSites, nComptes = 0, presence = { mode: 'aussi', cas: '' }, onPresence = null,
   rep = null, sitesUtilises = null, onFiltres = null, nFiltres = 0, onEffacerAutres = null, animation = true,
-  comptes = null, choixComptes = [], onComptes = null }) {
+  comptes = null, choixComptes = [], onComptes = null, raccourcis = null }) {
   // `comptes` (écrans sans feuille « Filtres » à eux : Ventes) : « Filtres » ouvre la feuille des comptes de toujours
   // (src/natif/FiltrePlateformes.jsx `FeuilleComptes`), son nombre = les comptes cochés.
   const [feuilleC, setFeuilleC] = React.useState(false);
@@ -47,7 +47,7 @@ export function SelecteurEcran({ ecran, options = [], total, choixSites = [], on
     {animation && sitesActifs.length >= 2 ? <AnimationSites sites={sitesActifs}/> : null}
     <SelecteurPlateformes ecran={ecran} tuiles={tuiles} total={total} choix={choix} onChoix={choisir} onConnecter={connecterSite}
       morceaux={morceaux} onEffacer={effacer} onFiltres={onFiltres || (avecComptes ? () => setFeuilleC(true) : null)} nFiltres={onFiltres ? nFiltres : choixComptes.length} pourquoi={tr('pv.pourquoi')}
-      repartition={rep && onPresence ? <RepartitionSites rep={rep} choisi={presence.cas} onCase={ouvrirCase}/> : null}/>
+      repartition={(rep && onPresence) || (raccourcis && raccourcis.length) ? <RepartitionSites rep={rep && onPresence ? rep : null} choisi={presence.cas} onCase={ouvrirCase} raccourcis={raccourcis}/> : null}/>
     {avecComptes ? <FeuilleComptes ouverte={feuilleC} onFermer={() => setFeuilleC(false)} comptes={comptes} choixComptes={choixComptes} onComptes={onComptes} logos={choixSites.length !== 1}/> : null}
   </>;
 }

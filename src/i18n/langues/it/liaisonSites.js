@@ -1,6 +1,7 @@
 // it · «Collega i miei annunci» (19 nov.) — src/LiaisonSites.jsx, src/LiaisonEntree.jsx, src/liaisonActions.js.
 export default {
-  "liaE.aRelier": {"one": "{n} annuncio da collegare", "other": "{n} annunci da collegare"},
+  "liaE.aRelier": {"one": "{n} annuncio senza il suo N°", "other": "{n} annunci senza il loro N°"},
+  "liaE.surSites": "su {sites}",
   "liaE.nSures": {"one": "{n} sicuro", "other": "{n} sicuri"},
   "liaE.aVerifierN": {"one": "{n} collegamento da verificare", "other": "{n} collegamenti da verificare"},
   "liaE.outil": "Collega i miei annunci",

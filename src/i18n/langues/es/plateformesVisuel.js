@@ -41,5 +41,6 @@ export default {
   "pv.couverture": "{connus}/{sur} sitios",
   "mc.reglages": "Ajustes",
   "mc.reglagesDe": "Ajustes de {site}",
-  "mc.exclu": "Una cuenta en gris queda fuera de tus cifras: su interruptor está apagado."
+  "mc.exclu": "Una cuenta en gris queda fuera de tus cifras: su interruptor está apagado.",
+  "pv.ou.dorment": "Paradas desde hace {n} d"
 };

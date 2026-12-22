@@ -104,7 +104,7 @@ export default {
   "egalite.groupe.sansCompteRaison": "Compte pas lu : ouvre le site sur ce compte.",
   "egalite.groupe.n": {"one": "{n} annonce", "other": "{n} annonces"},
   "egalite.groupe.achats": {"one": "{n} prix d’achat à compléter", "other": "{n} prix d’achat à compléter"},
-  "egalite.groupe.aRelier": {"one": "{n} annonce à relier", "other": "{n} annonces à relier"},
+  "egalite.groupe.aRelier": {"one": "{n} annonce sans son N°", "other": "{n} annonces sans leur N°"},
   // (21 nov.) Annonces « Dressing » et compte bloqué
   "egalite.etat.bloque": "Bloqués",
   "egalite.etatAnnonce.bloque": "compte bloqué",

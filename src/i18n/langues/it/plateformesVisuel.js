@@ -41,5 +41,6 @@ export default {
   "pv.couverture": "{connus}/{sur} siti",
   "mc.reglages": "Impostazioni",
   "mc.reglagesDe": "Impostazioni di {site}",
-  "mc.exclu": "Un account in grigio è fuori dai tuoi numeri: il suo interruttore è spento."
+  "mc.exclu": "Un account in grigio è fuori dai tuoi numeri: il suo interruttore è spento.",
+  "pv.ou.dorment": "Ferme da {n} g"
 };

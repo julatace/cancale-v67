@@ -104,7 +104,7 @@ export default {
   "egalite.groupe.sansCompteRaison": "Account non letto: apri il sito con esso.",
   "egalite.groupe.n": {"one": "{n} annuncio", "other": "{n} annunci"},
   "egalite.groupe.achats": {"one": "{n} prezzo d’acquisto da completare", "other": "{n} prezzi d’acquisto da completare"},
-  "egalite.groupe.aRelier": {"one": "{n} annuncio da collegare", "other": "{n} annunci da collegare"},
+  "egalite.groupe.aRelier": {"one": "{n} annuncio senza il suo N°", "other": "{n} annunci senza il loro N°"},
   // (21 nov.) Annonces « Dressing » et compte bloqué
   "egalite.etat.bloque": "Bloccati",
   "egalite.etatAnnonce.bloque": "account bloccato",

@@ -41,5 +41,6 @@ export default {
   "pv.couverture": "{connus}/{sur} sites",
   "mc.reglages": "Réglages",
   "mc.reglagesDe": "Réglages de {site}",
-  "mc.exclu": "Un compte grisé est hors de tes chiffres : son interrupteur est éteint."
+  "mc.exclu": "Un compte grisé est hors de tes chiffres : son interrupteur est éteint.",
+  "pv.ou.dorment": "Dorment depuis {n} j"
 };

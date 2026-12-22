@@ -55,6 +55,7 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
     prixGrille: a.prix != null ? euros(a.prix) : '',
     // (25 nov., train #1388) L'identité de son annonce Vinted (`data-carte-annonce`, src/natif/ecrans/AnnoncesCartes.jsx) : l'écran
     // d'hier caché ne rend plus ses vignettes, c'est ici qu'une annonce est vue à l'ordinateur.
+    numero: a.numero || null,   // (22 déc.) le N° tapé passe en tête (TableauTravail `qNum`)
     attrs: { 'data-eg-article': a.cle, 'data-eg-numero': a.numero || '', 'data-eg-sites': a.sites.join(','), 'data-eg-compte': groupe.cle, 'data-carte-annonce': idCarteAnnonce(a) },
   })); }, [articles, euros, nomSite, filtreLien, liaison, site, Logo]);   // eslint-disable-line react-hooks/exhaustive-deps
   const unParArticle = (ls) => { const vu = new Set(); return ls.filter((l) => (vu.has(l.a.cle) ? false : (vu.add(l.a.cle), true))).map((l) => l.a); };
