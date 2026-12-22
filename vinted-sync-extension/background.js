@@ -22882,6 +22882,9 @@ function changesModif(ch) {
   if (ch.description != null) { const d = texteModif(ch.description, DESCRIPTION_MODIF_MAX); if (!d) return null; out.description = d; }
   if (ch.couleurs != null) { const l = Array.isArray(ch.couleurs) ? [...new Set(ch.couleurs.map(Number))] : []; if (!l.length || l.length > 2 || l.some((x) => !(Number.isSafeInteger(x) && x > 0 && x < 1000000))) return null; out.couleurs = l; }
   if (ch.taille != null) { const t = Number(ch.taille); if (!(Number.isSafeInteger(t) && t > 0 && t < 100000000)) return null; out.taille = t; }
+  // (22 déc., lot extension-etiquetage) LA PHOTO-ÉTIQUETTE (la photo qui ne montre que SON N°) : son identifiant Vinted, retirée
+  // SEULE (l'ordre des autres gardé) ; jamais la première, jamais la seule (`corpsModifPage` refuse : 'photoProtegee').
+  if (ch.retirerPhoto != null) { const r = String(ch.retirerPhoto); if (!/^[1-9]\d{0,14}$/.test(r)) return null; out.retirerPhoto = r; }
   return Object.keys(out).length ? out : null;
 }
 // Le corps du PUT, depuis l'annonce LUE (jamais un champ deviné) ; seuls les champs changés diffèrent.
@@ -22919,6 +22922,13 @@ function corpsModifPage(it, id, ch, uuid, grille) {
     const avantT = a && Array.isArray(a.ids) && a.ids.length ? Number(a.ids[0]) : null;
     if (avantT !== c.taille) { avant.taille = avantT; apres.taille = c.taille; base.item_attributes = [...attrs.filter((x) => x && x.code !== 'size'), { code: 'size', ids: [c.taille] }]; }
   }
+  if (c.retirerPhoto != null) {
+    const i = photos.findIndex((p) => String(p.id) === c.retirerPhoto);
+    if (i < 0) return { refus: 'photoAbsente' };
+    if (i === 0 || photos.length < 2) return { refus: 'photoProtegee' };
+    avant.photos = photos.map((p) => String(p.id)); base.assigned_photos = photos.filter((_, k) => k !== i);
+    apres.photos = base.assigned_photos.map((p) => String(p.id)); apres.photoRetiree = c.retirerPhoto;
+  }
   if (!Object.keys(apres).length) return { refus: 'rien' };
   const item = {};
   for (const k of ORDRE_MODIF_VINTEX) if (k in base) item[k] = base[k];
@@ -22935,6 +22945,7 @@ function ecartsModifRelus(it, apres) {
   if (apres.description != null && String(it.description == null ? '' : it.description).trim() !== String(apres.description).trim()) e.push('description');
   if (apres.couleurs != null && idsCouleurVinted(it).slice().sort().join(',') !== apres.couleurs.slice().sort().join(',')) e.push('couleurs');
   if (apres.taille != null && !(Array.isArray(it.item_attributes) && it.item_attributes.some((a) => a && a.code === 'size' && Array.isArray(a.ids) && Number(a.ids[0]) === apres.taille))) e.push('taille');
+  if (apres.photoRetiree != null) { const ph = photosDuBrouillonLu(it); if (!ph || ph.some((p) => String(p.id) === String(apres.photoRetiree))) e.push('photos'); }
   return e;
 }
 // </modif-vintex-regle>
@@ -22946,6 +22957,8 @@ const RAISONS_REFUS_MODIF = {
   rien: "rien à changer : Vinted montre déjà ces valeurs",
   changes: "modification illisible : rien n'est parti",
   taille: "cette taille n'est pas dans la liste de Vinted pour la catégorie de l'annonce : rien n'est parti",
+  photoAbsente: "Vinted ne montre plus cette photo sur l'annonce : rien n'est parti",
+  photoProtegee: "VRM ne retire jamais la première photo ni la seule photo d'une annonce : rien n'est parti",
 };
 // LA SÉQUENCE DE VINTEX, dans la file Vinted (l'appelant tient `avecVinted`). `o.lu1` : la réponse déjà lue (étape 1) ;
 // `o.prixAvantC` : le prix qu'il a VU (changé chez Vinted ⇒ rien ne part) ; `o.garde` : le billet de la garde du prix
@@ -23006,7 +23019,7 @@ async function modifierAnnonceVinted(msg) {
   const uid = String(msg.uid || ''), id = String(msg.id || '');
   if (!/^\d{1,20}$/.test(uid) || !/^\d{4,15}$/.test(id)) return { accepte: false, code: 'invalide', raison: 'annonce incomplète — rien n’est parti' };
   if (msg.confirme !== true) return { accepte: false, code: 'confirmation', raison: 'modifier une annonce sur Vinted demande ta confirmation — rien n’est parti' };
-  const ch = changesModif({ prix: msg.prix, titre: msg.titre, description: msg.description, couleurs: msg.couleurs, taille: msg.taille });
+  const ch = changesModif({ prix: msg.prix, titre: msg.titre, description: msg.description, couleurs: msg.couleurs, taille: msg.taille, retirerPhoto: msg.retirerPhoto });
   if (!ch) return { accepte: false, code: 'invalide', raison: RAISONS_REFUS_MODIF.changes };
   const avantC = centimesBaisse(msg.prixAvant);
   if (!(avantC > 0)) return { accepte: false, code: 'invalide', raison: 'ancien prix inconnu — rien n’est parti' };
@@ -23018,7 +23031,7 @@ async function modifierAnnonceVinted(msg) {
   const chemin = await cheminModif();
   if (chemin === 'interface') {
     // Le formulaire (réserve) ne sait taper que le prix et le titre.
-    if (ch.description != null || ch.couleurs != null || ch.taille != null) return { accepte: false, code: 'chemin-formulaire', raison: "le chemin par le formulaire (réglage de réserve) ne change que le prix et le titre — rien n’est parti" };
+    if (ch.description != null || ch.couleurs != null || ch.taille != null || ch.retirerPhoto != null) return { accepte: false, code: 'chemin-formulaire', raison: "le chemin par le formulaire (réglage de réserve) ne change que le prix et le titre — rien n’est parti" };
     return republierVinted({ uid, id, confirme: true, prix: ch.prix != null ? ch.prix : avantC / 100, ...(ch.titre != null ? { titre: ch.titre } : {}), num: msg.num, gardeConfirmeC: msg.gardeConfirmeC });
   }
   // La garde du prix (un prix qui change) : ⚠️ 7 déc. (Julien : « tu fais tout comme Vintex, tu ajoutes juste le délai
@@ -23040,7 +23053,10 @@ async function modifierAnnonceVinted(msg) {
     { const fr = await lireFreinRepub(uid); if (fr) { await rendre(); return { accepte: false, code: 'frein-refus', jusqua: fr.jusqua, raison: phraseFreinRepub(fr) }; } }
     { const s2 = await gardeStricte(uid, acc, { lecture: true }); if (s2) { await rendre(); return { accepte: false, code: s2.code, actif: s2.actif, raison: s2.error }; } }
     const m = await modifEnPlacePage(acc, id, ch, { prixAvantC: avantC, garde: gp && gp.ticket, num: String(msg.num || '').slice(0, 12) });
-    return await issueModifPage(uid, id, m, rendre);
+    const issue = await issueModifPage(uid, id, m, rendre);
+    // (22 déc.) Le journal du robot : « Photo du N° A45 retirée de “Veste Carhartt” », seulement RELU chez Vinted.
+    if (ch.retirerPhoto != null && issue && issue.etape === 'fait') { try { const nv = /^[A-Za-z0-9][A-Za-z0-9_\-/.]{0,23}$/.test(String(msg.numeroVendeur || '')) ? String(msg.numeroVendeur) : ''; const t = String((m && m.relu && m.relu.titre) || '').slice(0, 60); logActivity(nv ? `🏷️ Photo du N° ${nv} retirée de “${t || '…' + String(id).slice(-4)}”` : `🏷️ Photo du N° retirée de “${t || '…' + String(id).slice(-4)}”`); } catch (_) {} }
+    return issue;
   });
 }
 // L'issue d'une modification par requêtes, dite comme les autres chemins (fait · incertain · echec · ecart · refus).
@@ -43940,14 +43956,19 @@ function adistCommande(d) {
     const desc = a.description == null ? null : typeof a.description === 'string' ? a.description.replace(/\r\n?/g, '\n').trim() : '';
     const coul = a.couleurs == null ? null : Array.isArray(a.couleurs) ? a.couleurs.map(Number) : [];
     const cC = a.confirmeC == null ? null : Number(a.confirmeC), taille = a.taille == null ? null : Number(a.taille);
+    // (22 déc., lot extension-etiquetage) `retirerPhoto` : l'identifiant Vinted de LA photo-étiquette à retirer (seule, l'ordre des
+    // autres gardé ; l'extension refuse la première et la seule) ; `numeroVendeur` : SON N° lu, pour le journal du robot.
+    const rph = a.retirerPhoto == null ? null : String(a.retirerPhoto), nv = a.numeroVendeur == null ? null : String(a.numeroVendeur);
+    if (rph != null && !/^[1-9]\d{0,14}$/.test(rph)) return { refus: 'arguments' };
+    if (nv != null && !/^[A-Za-z0-9][A-Za-z0-9_\-/.]{0,23}$/.test(nv)) return { refus: 'arguments' };
     if (taille != null && !(Number.isSafeInteger(taille) && taille > 0 && taille < 100000000)) return { refus: 'arguments' };
     if (!/^\d{4,15}$/.test(id) || !Number.isInteger(av) || av < 100 || av >= 10000000) return { refus: 'arguments' };
     if (c != null && !(Number.isInteger(c) && c >= 100 && c < 10000000)) return { refus: 'arguments' };
     if (titre === '' || (titre && titre.length > 100) || desc === '' || (desc && desc.length > 5000)) return { refus: 'arguments' };
     if (coul && (!coul.length || coul.length > 2 || coul.some((x) => !(Number.isSafeInteger(x) && x > 0 && x < 1000000)))) return { refus: 'arguments' };
     if (cC != null && !(Number.isInteger(cC) && cC >= 100 && cC < 10000000)) return { refus: 'arguments' };
-    if (c == null && titre == null && desc == null && coul == null && taille == null) return { refus: 'arguments' };
-    const args = Object.assign({ id, prixAvant: av / 100 }, c != null ? { prix: c / 100 } : {}, titre != null ? { titre } : {}, desc != null ? { description: desc } : {}, coul ? { couleurs: coul } : {}, taille != null ? { taille } : {}, cC != null ? { confirmeC: cC } : {});
+    if (c == null && titre == null && desc == null && coul == null && taille == null && rph == null) return { refus: 'arguments' };
+    const args = Object.assign({ id, prixAvant: av / 100 }, c != null ? { prix: c / 100 } : {}, titre != null ? { titre } : {}, desc != null ? { description: desc } : {}, coul ? { couleurs: coul } : {}, taille != null ? { taille } : {}, cC != null ? { confirmeC: cC } : {}, rph != null ? { retirerPhoto: rph } : {}, nv != null ? { numeroVendeur: nv } : {});
     return out(args, id + ':' + adistEmpreinte({ v: 1, args }).slice(0, 8));
   }
   if (geste === 'bordereau') {
@@ -44403,6 +44424,7 @@ async function distanceExecuter(c, d) {
   if (c.geste === 'modifier' && c.site === 'vinted') {
     let r = null;
     try { r = await executerCommande(Object.assign({ cmd: 'modifierAnnonceVinted', uid, id: a.id, prixAvant: a.prixAvant, confirme: d.confirme === true, num: d.num || '' },
+      a.retirerPhoto != null ? { retirerPhoto: a.retirerPhoto } : {}, a.numeroVendeur != null ? { numeroVendeur: a.numeroVendeur } : {},
       a.prix != null ? { prix: a.prix } : {}, a.titre != null ? { titre: a.titre } : {}, a.description != null ? { description: a.description } : {}, a.couleurs ? { couleurs: a.couleurs } : {}, a.taille != null ? { taille: a.taille } : {}, a.confirmeC != null ? { gardeConfirmeC: a.confirmeC } : {})); } catch (_) { r = null; }
     if (r && r.accepte && r.etape === 'fait') return { etat: 'fait', apres: r.apres && r.apres.prix != null ? r.apres.prix : null };
     if (r && r.accepte && (r.etape === 'incertain' || r.etape === 'ecart')) return { etat: 'incertain', raison: r.raison || '' };
