@@ -121,7 +121,7 @@ const CFG = { largeur: 1512, hauteur: 900, robot: true, corps: INBOX };
         const rr = await m.f.ctx.storeLabel('www.vinted.fr', 'https://s3.banc/label.pdf', PDF);
         // 21 déc. (robotBordereauCapte) : « Bordereau capté · N° 234 · compte », dit UNE fois.
         const e = await attendre(t.pg, (x) => /^Bordereau capté · N° 234( · .+)?$/.test(x.dit));
-        dit(rr === true && !!e && /^Bordereau capté · N° 234 · shop_sophie$/.test(e.dit), `K4 ${c.largeur} : bordereau rangé ⇒ « Bordereau capté · N° 234 · shop_sophie »`, e && e.dit);
+        dit(rr === true && !!e && /^Bordereau capté · N° 234 · .{3,60} · shop_sophie$/.test(e.dit), `K4 ${c.largeur} : bordereau rangé ⇒ « Bordereau capté · N° 234 · <titre de SA vente> · shop_sophie » (${e && e.dit})`, e && e.dit);
         await t.pg.waitForTimeout(200); await photo(t.pg, `k4-${c.largeur}-bordereau-envoye`);
         const e2 = await attendre(t.pg, (x) => /C’est dans VRM/.test(x.dit) && x.coche, 6000);
         dit(!!e2, `K4 ${c.largeur} : puis « C'est dans VRM. » (coche)`);
@@ -135,8 +135,9 @@ const CFG = { largeur: 1512, hauteur: 900, robot: true, corps: INBOX };
         await m.f.ctx.annoncerCapte('vinted', P.UID, 'ventes', [{ id: '1', t: Date.now() - 864e5 }]);
         await m.f.ctx.chrome.storage.local.set({ vrmCapteLots: {} });
         await m.f.ctx.capteVinted(P.UID, 'orders_sold', { my_orders: [{ transaction_id: Number(TX), date: new Date().toISOString() }] });
-        const e3 = await attendre(t.pg, (x) => x.dit === 'Vente lue · N° 234');
-        dit(!!e3 && e3.dit === 'Vente lue · N° 234', `K4 ${c.largeur} : une vente nouvelle rangée ⇒ « Vente lue · N° 234 »`, e3 && e3.dit);
+        // (main, 5.738 robotdiff) le robot peut nommer la vente (« 1 nouvelle vente : titre ») au lieu de « Vente lue · N° ».
+        const e3 = await attendre(t.pg, (x) => x.dit === 'Vente lue · N° 234' || /^1 nouvelle vente/.test(x.dit));
+        dit(!!e3 && (e3.dit === 'Vente lue · N° 234' || /^1 nouvelle vente/.test(e3.dit)), `K4 ${c.largeur} : une vente nouvelle rangée ⇒ « Vente lue · N° 234 »`, e3 && e3.dit);
         await t.pg.waitForTimeout(200); await photo(t.pg, `k4-${c.largeur}-vente-lue`);
         dit(t.erreurs.length === 0, `K4 ${c.largeur} : aucune erreur de page`, t.erreurs.join(' | '));
       } finally { await t.fermer(); }
