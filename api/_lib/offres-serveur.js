@@ -17,6 +17,7 @@ import { entetesVendeur } from './session.js';
 import {
   PLAN_GRATUIT, PLAN_SOLO, PLAN_PRO, PLAN_EXTENSION, PLANS_ESSAI, QUOTAS_GRATUIT, ACTIONS_QUOTA, SORTES_GESTE,
   planEffectif, planValide, regleVentes, decisionGeste, periodeQuota, plateformeValide, plateformeDe, essaiEnCours,
+  droitsDuPlan, decisionCompte, uidValide,
 } from './plan-regle.js';
 import { ESSAI_JOURS } from './essai-regle.js';
 
@@ -69,10 +70,13 @@ export async function planServeur(owner, { proprietaire = false, obligatoire = f
   const statut = ligne === undefined ? undefined : (ligne ? String(ligne.statut || '') : '');
   // L'essai pas lu (063 absente) : on ne l'invente pas — un compte sans abonnement reste Gratuit.
   const plan = planEffectif({ proprietaire, obligatoire, statut, planAbonnement, essai: essai || null, maintenant });
+  // (21 déc.) « Une porte qu'on ne sait pas lire n'ouvre jamais » : abonnement obligatoire et SA ligne pas lue ⇒ `pasSu`
+  // (la route `permis` refuse, 503) — jamais « libre » sur un hoquet de la base.
+  const pasSu = obligatoire === true && statut === undefined;
   const pfEssai = essai && essaiEnCours(essai, maintenant) && plateformeValide(essai.plateforme) ? essai.plateforme : null;
   const cv = ligne && ligne.comptes_vendeurs && typeof ligne.comptes_vendeurs === 'object' ? ligne.comptes_vendeurs : null;
   const regle = regleVentes({ plan, plateformeSolo: plan === PLAN_SOLO ? (statut && ['active', 'trialing', 'past_due'].includes(statut) ? (cv && cv.plateforme) : pfEssai) : null });
-  return { plan, regle, essai, finAncien: plan === PLAN_GRATUIT ? finAncienDe(ligne, essai, maintenant) : null, ligne };
+  return { plan, regle, essai, finAncien: plan === PLAN_GRATUIT ? finAncienDe(ligne, essai, maintenant) : null, ligne, pasSu };
 }
 
 // LA COUPURE D'UN ANCIEN ABONNÉ : la fin de sa dernière période payée (ligne `abonnements` qui n'est plus vivante)
@@ -123,6 +127,36 @@ async function prendreQuota(owner, action, maintenant, cle = null) {
   } catch (_) { return null; }
 }
 
+// (21 déc., décision finale) LES COMPTES VINTED D'UNE OFFRE : Gratuit 1, Extension 5, Tout VRM sans limite
+// (`droitsDuPlan(plan).comptesVinted`). Les PREMIERS comptes Vinted que le serveur voit agir (ou capter) pour ce compte
+// VRM prennent les places, une fois pour toutes, dans l'ordre (table `comptes_offre`, migration 064, `vrm_compte_offre_prendre`,
+// atomique : deux appareils au même instant ne font pas 2/1). Rend le RANG du compte (1 = le premier), -1 (plus de place)
+// ou `null` (pas su : 064 absente, base muette ⇒ le geste est refusé, jamais permis).
+export async function rangCompte(owner, plateforme, compte, plafond) {
+  const S = service();
+  if (!S || !UUID.test(String(owner || '')) || !uidValide(compte) || !(Number.isInteger(plafond) && plafond >= 1)) return null;
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/rpc/vrm_compte_offre_prendre`, {
+      method: 'POST', headers: { ...sbCle(S), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_owner: owner, p_plateforme: plateforme, p_compte: String(compte), p_plafond: plafond }),
+    });
+    if (!r.ok) return null;
+    const v = await r.json();
+    return Number.isInteger(v) ? v : null;
+  } catch (_) { return null; }
+}
+// Les comptes Vinted qui ont une place (pour l'écran : « 1/1 compte Vinted »). `null` = pas su.
+export async function comptesOffreDe(owner, plateforme = 'vinted') {
+  const S = service();
+  if (!S || !UUID.test(String(owner || ''))) return null;
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/comptes_offre?owner=eq.${encodeURIComponent(owner)}&plateforme=eq.${encodeURIComponent(plateforme)}&select=compte,rang&order=rang.asc`, { headers: sbCle(S) });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return Array.isArray(j) ? j.map((x) => String(x && x.compte)).filter(uidValide) : null;
+  } catch (_) { return null; }
+}
+
 // Les phrases (le texte de l'écran passe par tr() dans l'app et l'extension, par `raison` ; celles-ci sont le repli).
 const MOTS_PERIODE = { jour: 'aujourd’hui', mois: 'ce mois-ci', semaine: 'cette semaine' };
 const NOMS_ACTION = { republication: 'republications', offre: 'offres acceptées', favori: 'messages aux favoris' };
@@ -131,6 +165,11 @@ const PHRASES = {
   plan: 'Ce geste fait partie des offres payantes : rien n’est parti. L’offre Extension (10 €) l’ouvre sans limite.',
   quota: (a) => `Limite de l’offre Gratuit atteinte (${QUOTAS_GRATUIT[a].plafond} ${NOMS_ACTION[a]} ${MOTS_PERIODE[QUOTAS_GRATUIT[a].periode]}) : rien n’est parti. L’offre Extension (10 €) les ouvre sans limite.`,
   pasSu: 'Je n’ai pas pu compter ce geste : rien n’est parti. Réessaie dans un moment.',
+  // (21 déc.) Les comptes Vinted de l'offre, Kops, et l'extension qui ne dit pas quel compte agit.
+  comptes: (max) => `Ton offre sert ${max} compte${max > 1 ? 's' : ''} Vinted : rien n’est parti pour celui-ci. Extension (10 €) : 5 comptes ; Tout VRM (20 €) : sans limite.`,
+  kops: 'Kops est dans l’offre Tout VRM (20 €) : rien n’est lu. Change d’offre dans VRM (Paramètres → Abonnement).',
+  filigrane: 'Avec Tout VRM : l’ancienne annonce reconnue et ton N° suivi. Change d’offre dans VRM (Paramètres → Abonnement).',
+  compteInconnu: 'L’extension n’a pas dit quel compte Vinted agit : rien n’est parti. Mets l’extension à jour.',
 };
 
 // ── LA PORTE DES GESTES : POST /api/compte?mode=permis { sorte, site, cle?, verifier? } ─────────────────────────
@@ -143,10 +182,23 @@ const PHRASES = {
 const CLE_GESTE = /^[\w:.-]{1,120}$/;
 // LA DÉCISION, utilisable par toute route serveur (permis, file des favoris…). `acc` : { proprietaire, obligatoire } lu
 // de la base (`vrm_acces`, au nom du vendeur). Rend { ok, status, plan, raison, message, action, quota }.
-export async function decisionServeur(owner, acc, sorte, site, { cle = null, verifier = false, maintenant = Date.now() } = {}) {
-  const p = await planServeur(owner, { proprietaire: !!(acc && acc.proprietaire), obligatoire: !!(acc && acc.obligatoire), maintenant });
+export async function decisionServeur(owner, acc, sorte, site, { cle = null, verifier = false, compte = null, maintenant = Date.now() } = {}) {
+  // (21 déc.) L'accès pas lu (`acc` absent) : pas su ⇒ rien ne part (avant, il valait « libre »).
+  if (!acc || typeof acc !== 'object') return { ok: false, status: 503, plan: null, raison: 'pas-su', message: PHRASES.pasSu };
+  const p = await planServeur(owner, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, maintenant });
+  if (p.pasSu) return { ok: false, status: 503, plan: null, raison: 'pas-su', message: PHRASES.pasSu };
   const d = decisionGeste(p.regle, site, sorte, { cle, verifier });
   if (!d.ok) return { ok: false, status: 403, plan: p.plan, raison: d.raison, message: PHRASES[d.raison] };
+  // (21 déc.) LE COMPTE VINTED du geste : dans les places de l'offre (Gratuit 1, Extension 5). Une offre qui limite et un
+  // compte pas dit (extension d'avant) ou pas lu ⇒ refusé ; au-delà ⇒ refusé, avec la phrase et le bouton d'offre.
+  const max = droitsDuPlan(p.plan).comptesVinted;
+  if (p.plan && max != null && plateformeDe(site) === 'vinted') {
+    if (!uidValide(compte)) return { ok: false, status: 403, plan: p.plan, raison: 'compte-inconnu', message: PHRASES.compteInconnu };
+    const rang = await rangCompte(owner, 'vinted', compte, max);
+    const dc = decisionCompte(p.plan, rang);
+    if (dc === 'pas-su') return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };
+    if (dc !== 'ok') return { ok: false, status: 403, plan: p.plan, raison: 'comptes', comptes: { plafond: max }, message: PHRASES.comptes(max) };
+  }
   if (!d.quota) return { ok: true, status: 200, plan: p.plan, quota: null };
   const q = QUOTAS_GRATUIT[d.quota];
   if (verifier) {
@@ -178,7 +230,7 @@ export async function routePermis(req, res, corps, deps) {
   const site = String((corps && corps.site) || '');
   if (!SORTES_GESTE.includes(sorte) || !plateformeDe(site)) return repondre(res, 400, { ok: false, raison: 'demande' });
   const acc = await deps.accesDe(req);
-  const d = await decisionServeur(u.id, acc, sorte, site, { cle: corps && corps.cle != null ? String(corps.cle) : null, verifier: !!(corps && corps.verifier === true) });
+  const d = await decisionServeur(u.id, acc, sorte, site, { cle: corps && corps.cle != null ? String(corps.cle) : null, verifier: !!(corps && corps.verifier === true), compte: corps && corps.compte != null ? String(corps.compte) : null });
   const { status, ...corpsR } = d;
   return repondre(res, status, corpsR);
 }
@@ -194,7 +246,7 @@ export async function routeEssaiSansCarte(req, res, corps, deps) {
   if (u === undefined) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'Je n’ai pas pu lire ton compte. Réessaie dans un instant.' });
   if (!u) return repondre(res, 401, { ok: false, raison: 'session' });
   const plan = String((corps && corps.plan) || '');
-  if (!PLANS_ESSAI.includes(plan)) return repondre(res, 400, { ok: false, raison: 'plan', message: 'L’essai gratuit existe pour « Une plateforme » et « Toutes les plateformes ».' });
+  if (!PLANS_ESSAI.includes(plan)) return repondre(res, 400, { ok: false, raison: 'plan', message: 'L’essai gratuit existe pour l’offre « Tout VRM » (20 €).' });
   const plateforme = plan === PLAN_SOLO ? String((corps && corps.plateforme) || '') : '';
   if (plan === PLAN_SOLO && !plateformeValide(plateforme)) return repondre(res, 400, { ok: false, raison: 'plateforme', message: 'Choisis ta plateforme (Vinted, Leboncoin, eBay ou Vestiaire Collective).' });
   if (!u.emailConfirme) return repondre(res, 403, { ok: false, raison: 'email', message: 'Confirme ton adresse e-mail (le lien reçu à l’inscription) pour commencer l’essai.' });

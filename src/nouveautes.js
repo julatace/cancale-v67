@@ -60,6 +60,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'argent-pas-calcule', date: '2026-12-21', titre: 'Argent : « Pas encore calculé » ouvre Ma journée', phrase: 'Plus de « compte pas lu » quand le compte est lu.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (21 déc., vente-achat-kops) Julien : « relier une vente à un achat Kops » — docs/passation/2026-12-21-vente-achat-kops.md
   { id: 'vente-achat-kops', date: '2026-12-21', titre: 'Relier une vente à un achat Kops', phrase: 'Tes achats Kops dans « Relier un achat », marqués Kops.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-fr-kops]' },
+  // (21 déc., offres-finales) Julien : « l'offre gratuite… 10 € l'extension avec absolument tout… 20 € absolument tout ».
+  { id: 'offres-finales', date: '2026-12-21', titre: 'Trois offres : Gratuit, Extension, Tout VRM', phrase: 'Gratuit, 10 € l’extension, 20 € tout VRM avec Kops.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },
   // (21 déc., kops-tout) Julien : « on capte également les points relais, enfin, on capte absolument tout de Kops ».
   { id: 'kops-points-relais', date: '2026-12-21', titre: 'Kops : le point relais de chaque achat', phrase: 'Arrive à montre le point, le code et tout Kops.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-aa-source="outil"]' },
   // (21 déc., lbc-transactions-fond) Julien : « tout doit être capté, sans avoir à naviguer » — ventes, achats et bordereaux
@@ -67,6 +69,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'lbc-transactions-seules', date: '2026-12-21', titre: 'Leboncoin : ventes captées sans rien ouvrir', phrase: 'Ventes, achats et bordereaux relus seuls, onglet ouvert.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
   // (21 déc., repub-lbc-photos, ext. `repubretoucheslbc`) Julien a validé : les retouches de « Republier » valent aussi sur Leboncoin.
   { id: 'repub-photos-leboncoin', date: '2026-12-21', titre: 'Photos retouchées, aussi sur Leboncoin', phrase: 'Tourner, recadrer, retirer, réordonner avant de republier.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
+  // (21 déc., ext-offres, ext. 5.746) Julien : « les messages dans l'extension… c'est moche » ; « il faut qu'il annonce qu'il capte… pas de répétition ».
+  { id: 'ext-messages-robot', date: '2026-12-21', titre: 'Extension : messages en bulles, bordereaux annoncés', phrase: 'Le fil comme sur Vinted ; chaque bordereau capté dit une fois.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (21 déc., orion-connecte, ext. 5.739) Sur iPhone, le tout petit panneau dit « Connecté à VRM ✓ » et l’adresse, une fois.
   { id: 'orion-connecte', date: '2026-12-21', titre: 'iPhone : « Connecté à VRM ✓ »', phrase: 'Dit une fois, avec ton adresse e-mail.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (20 déc., entreprise-une-fois) Julien : « ça m'a encore proposé de renseigner mon entreprise ». Une invitation, une fois, pour de bon.

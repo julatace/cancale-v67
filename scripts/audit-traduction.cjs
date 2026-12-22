@@ -207,7 +207,7 @@ async function principal() {
   dit(!toDate.length, 'D14 en : jamais « to date » (hors « up to date ») — « à dater » se dit « no payment date »', toDate);
   try {
     const P = await import(pathToFileURL(path.join(R, 'api', '_lib', 'plan-regle.js')).href);
-    dit(fr['accueil.offre.solo.phrase'] === P.OFFRES.solo.phrase && fr['accueil.offre.pro.phrase'] === P.OFFRES.pro.phrase,
+    dit(fr['accueil.offre.extension.phrase'] === P.OFFRES.extension.phrase && fr['accueil.offre.pro.phrase'] === P.OFFRES.pro.phrase && !P.OFFRES.solo,   // (21 déc.) plus d'offre « Une plateforme »
       'D9 la phrase des offres en français est celle du serveur (OFFRES) : la copie ne peut pas diverger');
   } catch (e) { dit(false, 'D9 OFFRES se lit', e.message); }
 

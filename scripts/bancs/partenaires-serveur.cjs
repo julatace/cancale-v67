@@ -154,7 +154,7 @@ global.fetch = async (url, opts = {}) => {
     stripe.push({ m, chemin, corps });
     if (chemin === 'invoice_payments') { const f = corps.get('invoice'); return sansPaiementsStripe[f] === 'muet' ? rep({ error: { message: 'muet' } }, 500) : rep({ object: 'list', data: [{ object: 'invoice_payment', invoice: f, payment: { type: 'payment_intent', payment_intent: 'pi_lu_' + f } }] }); }
     if (chemin.startsWith('coupons/')) { const c = coupons[decodeURIComponent(chemin.split('/')[1])]; return c ? rep(c) : rep({ error: { message: 'No such coupon' } }, 404); }
-    if (chemin === 'prices') return rep({ data: [{ id: 'price_banc', unit_amount: PX.SOLO.centimes, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } }] });
+    if (chemin === 'prices') return rep({ data: [{ id: 'price_banc', unit_amount: PX.PRO.centimes, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } }] });
     if (chemin === 'checkout/sessions') return rep({ id: 'cs_banc', url: 'https://checkout.stripe.com/c/pay/cs_banc' });
     if (chemin === 'payment_methods') return rep({ object: 'list', data: [] });
     if (/^customers\/[^/]+\/balance_transactions$/.test(chemin)) return rep({ object: 'list', data: [] });
@@ -179,7 +179,7 @@ let nFac = 0;
 const facture = (client, o = {}) => {
   const id = o.id || 'in_banc' + (++nFac);
   const le = o.le || LE_OCT;
-  return { id, object: 'invoice', status: 'paid', currency: 'eur', customer: client, amount_paid: o.montant ?? PX.SOLO.centimes, total: o.montant ?? PX.SOLO.centimes,
+  return { id, object: 'invoice', status: 'paid', currency: 'eur', customer: client, amount_paid: o.montant ?? PX.PRO.centimes, total: o.montant ?? PX.PRO.centimes,
     billing_reason: o.motif || 'subscription_cycle', created: S(le), status_transitions: { paid_at: S(le), finalized_at: S(le) },
     parent: { type: 'subscription_details', subscription_details: { subscription: o.sub || 'sub_' + client.slice(4), metadata: {} } },
     ...(o.sansPaiements ? {} : { payments: { object: 'list', data: [{ object: 'invoice_payment', payment: { type: 'payment_intent', payment_intent: o.pi || 'pi_' + id.slice(3) } }] } }),
@@ -270,7 +270,7 @@ const facture = (client, o = {}) => {
     dit(essai.code === 200 && commissions().length === 0, "la facture à 0 € de l'essai : rien");
     const f1 = facture('cus_cl1', { id: 'in_cl1oct' });
     const w1 = await webhook('invoice.paid', f1);
-    dit(w1.code === 200 && commissions().length === 1 && commissions()[0].montant_centimes === 300, `un paiement réel (Solo ${PX.SOLO.virgule} €) : une commission de 300 centimes`, JSON.stringify(w1.corps));
+    dit(w1.code === 200 && commissions().length === 1 && commissions()[0].montant_centimes === 300, `un paiement réel (Solo ${PX.PRO.virgule} €) : une commission de 300 centimes`, JSON.stringify(w1.corps));
     dit(commissions()[0].partenaire === LEO.id && commissions()[0].filleul === CL[0] && commissions()[0].payment_intent === 'pi_cl1oct', 'rangée chez Leo, avec le paiement (pour un remboursement)');
     await webhook('invoice.paid', f1); await webhook('invoice.paid', f1);
     dit(commissions().length === 1, 'le même webhook rejoué deux fois : toujours une seule');
@@ -331,12 +331,12 @@ const facture = (client, o = {}) => {
     dit(r.code === 200 && c2.annulee_le && c2.annulee_raison === 'remboursement', 'charge.refunded : la commission est annulée (gardée, marquée)');
     await webhook('charge.dispute.created', { id: 'dp_cl7', object: 'dispute', charge: 'ch_cl7', payment_intent: 'pi_cl7oct' });
     dit(commissions((c) => c.facture === 'in_cl7oct')[0].annulee_raison === 'litige', 'charge.dispute.created : annulée (litige)');
-    await webhook('credit_note.created', { id: 'cn_cl8', object: 'credit_note', invoice: 'in_cl8oct', amount: PX.SOLO.centimes, status: 'issued' });
+    await webhook('credit_note.created', { id: 'cn_cl8', object: 'credit_note', invoice: 'in_cl8oct', amount: PX.PRO.centimes, status: 'issued' });
     dit(commissions((c) => c.facture === 'in_cl8oct')[0].annulee_raison === 'avoir', 'credit_note.created : annulée (avoir)');
     dit(commissions().length >= 23, "rien n'est effacé");
     // Remboursement reçu AVANT la facture payée (événements dans le désordre).
     const tardif = nouveauCompte(301); await rattacher(tardif, 'LEO'); vieillir(); abonne(tardif, 'cus_t301');
-    await webhook('charge.refunded', { id: 'ch_t301', object: 'charge', amount_refunded: PX.SOLO.centimes, payment_intent: 'pi_t301' });
+    await webhook('charge.refunded', { id: 'ch_t301', object: 'charge', amount_refunded: PX.PRO.centimes, payment_intent: 'pi_t301' });
     await webhook('invoice.paid', facture('cus_t301', { id: 'in_t301', pi: 'pi_t301' }));
     const t = commissions((c) => c.facture === 'in_t301')[0];
     dit(t && t.annulee_raison === 'remboursement', 'remboursé AVANT que la facture payée arrive : la commission naît annulée', JSON.stringify(t || null));
@@ -423,10 +423,10 @@ const facture = (client, o = {}) => {
     dit(mo && mo.nReduites === 1, 'la page de Julien dit « 1 réduite »', JSON.stringify(mo && { n: mo.nReduites }));
     const csv = await appel({ mode: 'partenaires', headers: session(JULIEN), query: { csv: LEO.id } });
     // la commission au prorata de ce qui reste payé (arrondi inférieur), sur la facture au prix Solo de la source.
-    const partiel = PX.virgule(Math.floor(300 * (PX.SOLO.centimes - 600) / PX.SOLO.centimes));
-    dit(new RegExp(`;${partiel};(due|attente);remboursement partiel 6,00`).test(csv.texte || ''), `le CSV : 3 € × (${PX.SOLO.virgule} − 6,00) / ${PX.SOLO.virgule} = ${partiel} € et « remboursement partiel 6,00 »`, ((csv.texte || '').split('\r\n').find((l) => /partiel/.test(l)) || '').slice(0, 140));
+    const partiel = PX.virgule(Math.floor(300 * (PX.PRO.centimes - 600) / PX.PRO.centimes));
+    dit(new RegExp(`;${partiel};(due|attente);remboursement partiel 6,00`).test(csv.texte || ''), `le CSV : 3 € × (${PX.PRO.virgule} − 6,00) / ${PX.PRO.virgule} = ${partiel} € et « remboursement partiel 6,00 »`, ((csv.texte || '').split('\r\n').find((l) => /partiel/.test(l)) || '').slice(0, 140));
     // Le reste rendu : toute la facture ⇒ annulée.
-    await webhook('charge.refunded', { id: 'ch_p401', object: 'charge', amount_refunded: PX.SOLO.centimes, payment_intent: 'pi_p401' });
+    await webhook('charge.refunded', { id: 'ch_p401', object: 'charge', amount_refunded: PX.PRO.centimes, payment_intent: 'pi_p401' });
     dit(lire().annulee_le && lire().annulee_raison === 'remboursement', 'puis toute la facture rendue ⇒ annulée (gardée, dite)');
     // Rendu partiel reçu AVANT la facture payée : elle naît réduite.
     const t2 = nouveauCompte(602); await rattacher(t2, 'LEO'); vieillir(); abonne(t2, 'cus_p402');

@@ -78,6 +78,9 @@
     k_prix: { fr: ['1 prix à vérifier', '{n} prix à vérifier'], en: ['1 price to check', '{n} prices to check'], es: ['1 precio por revisar', '{n} precios por revisar'], it: ['1 prezzo da verificare', '{n} prezzi da verificare'], de: ['1 Preis zu prüfen', '{n} Preise zu prüfen'] },
     outil_garde: { fr: 'Pas encore dans VRM.', en: 'Not in VRM yet.', es: 'Aún no en VRM.', it: 'Non ancora in VRM.', de: 'Noch nicht in VRM.' },
     sorte_ventes: { fr: 'Vente', en: 'Sale', es: 'Venta', it: 'Vendita', de: 'Verkauf' },
+    sorte_bordereaux: { fr: 'Bordereau', en: 'Label', es: 'Etiqueta', it: 'Etichetta', de: 'Etikett' },
+    bord_capte: { fr: 'Bordereau capté', en: 'Label captured', es: 'Etiqueta capturada', it: 'Etichetta acquisita', de: 'Etikett erfasst' },
+    bords_captes: { fr: '{n} bordereaux captés', en: '{n} labels captured', es: '{n} etiquetas capturadas', it: '{n} etichette acquisite', de: '{n} Etiketten erfasst' },
     sorte_achats: { fr: 'Achat', en: 'Purchase', es: 'Compra', it: 'Acquisto', de: 'Kauf' },
     bravo: { fr: 'Bravo, {x} !', en: 'Nice, {x}!', es: '¡Bien, {x}!', it: 'Ottimo, {x}!', de: 'Super, {x}!' },
     envoie: { fr: 'Je l’envoie à VRM…', en: 'Sending it to VRM…', es: 'Lo envío a VRM…', it: 'Lo invio a VRM…', de: 'Ich sende es an VRM…' },
@@ -491,7 +494,8 @@
     const nums = l && l.nums && typeof l.nums === 'object' ? l.nums : {};
     const numDe = (s) => { const ids = l && l.ids && Array.isArray(l.ids[s]) ? l.ids[s] : []; if (Number(n[s]) !== 1 || ids.length !== 1) return ''; const v = nums[String(ids[0])]; return /^[A-Za-z]{0,3}\d{1,7}$/.test(String(v || '')) ? String(v) : ''; };
     if (Number(n.ventes) > 0) { const num = numDe('ventes'); out.push(num ? T('vente_num', { num }) : T('ventes_lues', { n: Number(n.ventes) })); }
-    if (Number(n.bordereaux) > 0) { marquerBordsDits(); const num = numDe('bordereaux'); out.push(num ? T('bord_num', { num }) : T('bords', { n: Number(n.bordereaux) })); }
+    // 21 déc. : un bordereau RANGÉ est dit par le fond (`robotBordereauCapte`, une fois par identité, avec son titre) — plus ici.
+    if (Number(n.bordereaux) > 0) marquerBordsDits();
     return out;
   }
   // 5.619 (`robotrelie`) : LE LIEN AVEC VRM a trois états, ceux du fond (<robot-lien-regle>) : true · false (PROUVÉ : le
@@ -626,6 +630,21 @@
           // L'ancienne PROUVÉE encore en ligne : le bouton OUVRE son annonce (la supprimer reste SON clic, confirmé par Vinted).
           if (d.issue === 'ancienne' && anc) { coin.setAttribute('data-ancienne', anc); etapes.push({ texte: T('ancienne_en_ligne', { num }), humeur: 'souci', ms: 12000, fermable: true, actes: [bouton(T('ancienne_b'), () => { try { location.href = location.origin + '/items/' + anc; } catch (_) {} })] }); }
           dire(etapes);
+          continue;
+        }
+        // 21 déc. (<robot-bordereau-capte-regle> du fond) : « Bordereau capté · N° 214 · Air Max 90 · compte », ou regroupé
+        //   « 3 bordereaux captés » avec leurs fiches ; dit ici ⇒ retiré de la file (aucun autre onglet ne le redit) et la trace
+        //   des bordereaux avance (`marquerBordsDits` : jamais redit en « Lu, dans VRM »).
+        if (d.issue === 'ok' && Array.isArray(d.fiches) && d.fiches.length) {
+          try { chrome.storage.local.get('vrmRobotDits', (g) => { void chrome.runtime.lastError; const x = g && Array.isArray(g.vrmRobotDits) ? g.vrmRobotDits : []; chrome.storage.local.set({ vrmRobotDits: x.filter((y) => !(y && y.id === d.id)) }, () => { void chrome.runtime.lastError; }); }); } catch (_) {}
+          marquerBordsDits();
+          const n = Math.max(d.fiches.length, Number(d.n) || 0), f0 = d.fiches[0];
+          const num0 = /^[A-Za-z]{0,3}\d{1,7}$/.test(String(f0.numero || '')) ? String(f0.numero) : '';
+          const nom = String(d.nom || '').slice(0, 40);
+          const texte = n === 1 ? [T('bord_capte'), num0 ? 'N° ' + num0 : '', String(f0.titre || '').slice(0, 60), nom].filter(Boolean).join(' · ') : [T('bords_captes', { n }), nom].filter(Boolean).join(' · ');
+          coin.setAttribute('data-bord-capte', String(n) + ':' + d.fiches.map((f) => f.id).join(','));
+          const fichesB = n > 1 ? d.fiches.map((f) => ({ id: f.id, titre: f.titre || '', numero: f.numero || '', sorte: 'bordereaux' })) : null;
+          dire([Object.assign({ texte, humeur: 'content', ms: n > 1 ? 3600 : 2600 }, fichesB ? { fiches: fichesB, site: d.p, total: n } : {}), { texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1400, garderFiches: !!fichesB }]);
           continue;
         }
         if (d.issue === 'ok') dire([{ texte: num ? T('bord_num', { num }) : T('bords', { n: 1 }), humeur: 'content', ms: 1600 }, { texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 }]);

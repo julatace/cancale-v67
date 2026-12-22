@@ -108,6 +108,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Collega una vendita a un acquisto Kops', 'I tuoi acquisti Kops in «Collega un acquisto», segnati Kops.'],
     de: ['Verkauf mit Kops-Kauf verknüpfen', 'Deine Kops-Käufe in „Kauf verknüpfen“, als Kops markiert.'],
   },
+  'offres-finales': {
+    en: ['Three plans: Free, Extension, All of VRM', 'Free, €10 the extension, €20 all of VRM with Kops.'],
+    es: ['Tres planes: Gratis, Extensión, Todo VRM', 'Gratis, 10 € la extensión, 20 € todo VRM con Kops.'],
+    it: ['Tre piani: Gratis, Estensione, Tutto VRM', 'Gratis, 10 € l’estensione, 20 € tutto VRM con Kops.'],
+    de: ['Drei Tarife: Kostenlos, Erweiterung, VRM komplett', 'Kostenlos, 10 € die Erweiterung, 20 € VRM komplett mit Kops.'],
+  },
   'kops-points-relais': {
     en: ['Kops: the pickup point of each purchase', 'Arrives at shows the point, the code and all of Kops.'],
     es: ['Kops: el punto de recogida de cada compra', 'Llega a muestra el punto, el código y todo Kops.'],
@@ -137,6 +143,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Retoca cada foto antes de republicar', 'Girar, recortar, ampliar, reordenar: nada cambia sin ti.'],
     it: ['Ritocca ogni foto prima di ripubblicare', 'Ruotare, ritagliare, zoomare, riordinare: nulla cambia senza di te.'],
     de: ['Jedes Foto vor dem Neueinstellen bearbeiten', 'Drehen, zuschneiden, zoomen, ordnen: nichts ändert sich ohne dich.'],
+  },
+  'ext-messages-robot': {
+    en: ['Extension: messages in bubbles, labels announced', 'The thread like on Vinted; each captured label said once.'],
+    es: ['Extensión: mensajes en burbujas, etiquetas anunciadas', 'El hilo como en Vinted; cada etiqueta captada, dicha una vez.'],
+    it: ['Estensione: messaggi a fumetti, etichette annunciate', 'Il filo come su Vinted; ogni etichetta catturata detta una volta.'],
+    de: ['Erweiterung: Nachrichten in Blasen, Etiketten gemeldet', 'Der Verlauf wie auf Vinted; jedes erfasste Etikett einmal gesagt.'],
   },
   'orion-connecte': {
     en: ['iPhone: “Connected to VRM ✓”', 'Said once, with your e-mail address.'],

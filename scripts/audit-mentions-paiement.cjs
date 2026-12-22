@@ -70,7 +70,7 @@ global.fetch = async (url, o = {}) => {
     const chemin = u.slice('https://api.stripe.com/v1/'.length).split('?')[0];
     if ((chemin === 'checkout/sessions' || chemin === 'subscriptions') && String((o && o.method) || 'GET').toUpperCase() === 'GET') return rep({ object: 'list', data: [] });   // (16 nov., H19) listes relues avant d'ouvrir un paiement
     appelsStripe.push({ chemin, corps: decodeURIComponent(String(o.body || '')) });
-    if (chemin === 'prices') return rep({ data: [{ id: 'price_banc', unit_amount: 1500, currency: 'eur', recurring: { interval: 'month' } }] });
+    if (chemin === 'prices') { const k = decodeURIComponent((/lookup_keys(?:%5B%5D|\[\])=([^&]+)/.exec(u.split('?')[1] || '') || [])[1] || ''); return rep({ data: [{ id: 'price_banc', unit_amount: k === 'vrm_extension_mensuel' ? 1000 : 2000, currency: 'eur', recurring: { interval: 'month' }, lookup_key: k }] }); }   // (21 déc.) le prix sous SA clé (Tout VRM 20,00 €)
     if (chemin === 'checkout/sessions') return rep({ id: 'cs_banc', url: 'https://checkout.stripe.com/c/pay/cs_banc' });
   }
   return rep({}, 404);

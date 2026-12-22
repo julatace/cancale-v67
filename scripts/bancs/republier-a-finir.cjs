@@ -26,22 +26,24 @@ const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { ko++
 const MIN = 60000, T0 = Date.now();
 const img = (c) => `https://images1.vinted.net/banc/${c}.jpg`;
 const TITRES = ['Nike Air Max 90 blanches taille 42', 'Adidas Samba OG noires 40', 'New Balance 550 crème 41', 'Asics Gel-Kayano 14 argent 43', 'Puma Suede bleu 39'];
-const ANN = TITRES.map((titre, i) => ({ id: String(7000000 + i), titre, prix: 75 + i * 5, photo: img('a' + i), num: String(120 + i) }));
+const ANN = TITRES.map((titre, i) => ({ id: String(7000000 + i), titre, prix: 75 + i * 5, photo: img('a' + i), num: String(120 + i), statut: 'en_vente' }));
 const ATELIER = { v: 1, etat: 'arretee', uid: '111', ids: ['7000000', '7000001', '7000002', '7000003'], i: 1, espacement: { mode: 'fixe', min: 2, max: 2 }, prochain: T0,
   paires: { 7000000: { etape: 'fait', at: T0 - 20 * MIN, nouvelId: '7100000' }, 7000001: { etape: 'arret', at: T0 - 2 * MIN, code: 'tout-arrete', derniere: 'supprimee', cachee: true, raison: '« Tout arrêter » a été touché.' } } };
 const A_FINIR = [{ id: '7000004', titre: TITRES[4], num: '124', derniere: 'brouillon', enVol: 'suppression', cachee: false, geste: 'reprendre', maj: T0 - 30 * MIN },
-  { id: '7000009', titre: 'Converse Chuck 70 noires 44', num: '88', derniere: 'supprimee', enVol: '', cachee: true, geste: 'reprendre', maj: T0 - 90 * MIN }];
+  { id: '7000009', titre: 'Converse Chuck 70 noires 44', num: '88', derniere: 'supprimee', enVol: '', cachee: true, geste: 'reprendre', maj: T0 - 90 * MIN, photo: img('c9') },
+  // 21 déc. : « prouvée » à lire, mais l'article est lu EN VENTE dans le dressing ⇒ rien à montrer.
+  { id: '7000003', titre: TITRES[3], num: '123', derniere: 'supprimee', enVol: '', cachee: true, geste: 'reprendre', maj: T0 - 60 * MIN }];
 const listes = () => ({ ok: true, plateforme: 'vinted', compte: { id: '111', nom: 'shop_sophie' }, offres: [],
   annonces: { lu: T0 - 20 * MIN, aConfirmer: false, total: ANN.length, liste: ANN, toutes: ANN, nTous: ANN.length, statuts: { en_vente: 5, brouillon: 0, masque: 0, reserve: 0, vendu: 0, a_confirmer: 0 } },
   automatisations: { cadence: { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60 } }, notifications: { vu: T0, liste: [] }, ventes: { lu: T0 - 10 * MIN, total: 0, liste: [] }, messages: { lu: T0 - 5 * MIN, liste: [] }, autres: null,
-  atelier: ATELIER, repubAFinir: [A_FINIR[1], A_FINIR[0]] });
+  atelier: ATELIER, repubAFinir: [A_FINIR[1], A_FINIR[0], A_FINIR[2]] });
 const ETAT = { ok: true, plateforme: 'vinted', capte: true, version: '5.464.0', code: '5.464.0', vrm: { ok: true, connecte: true, email: 'sophie@exemple.fr', cloisonne: true },
   site: { id: '111', nom: 'shop_sophie', choix: 'oui', jauge: { h: 12, maxH: 50, j: 40, maxJ: 200, complet: true }, favoris: null }, secu: { niveau: 'ok', texte: '' }, toutArrete: false, flux: { okAt: T0 - 3 * MIN } };
 // L'action en cours (la paire 7000002 au brouillon) : ce que l'écran plein publie (`modif.preuves`).
 const ACTION = { v: 1, maj: T0, actif: true, enCours: true, sorte: 'republier', uid: '111', item: { id: '7000002' }, modif: { id: '7000002', sorte: 'republier', preuves: { coffre: T0 - MIN } } };
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN8sPfefwAHiQM0TP3mWgAAAABJRU5ErkJggg==', 'base64');
 
-async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mobile = false, orion = false, enCours = false, sansAtelier = false }) {
+async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mobile = false, orion = false, enCours = false, sansAtelier = false, aFinir = undefined }) {
   const ctx = await nav.newContext(Object.assign({ colorScheme: scheme, viewport: { width: largeur, height: hauteur } }, mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}, orion ? { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1 Orion/1.0' } : {}));
   const pg = await ctx.newPage();
   const erreurs = [];
@@ -53,7 +55,7 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
     return r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#fff"><main style="height:2000px">Annonce…</main></body></html>' });
   });
   await pg.goto('https://www.vinted.fr/items/7000000-nike-air-max-90');
-  const L = listes(); if (sansAtelier) L.atelier = null; if (enCours) { L.atelier = JSON.parse(JSON.stringify(ATELIER)); L.atelier.etat = 'cours'; L.atelier.paires['7000002'] = { etape: 'cours', at: T0 }; }
+  const L = listes(); if (sansAtelier) L.atelier = null; if (aFinir !== undefined) L.repubAFinir = aFinir; if (enCours) { L.atelier = JSON.parse(JSON.stringify(ATELIER)); L.atelier.etat = 'cours'; L.atelier.paires['7000002'] = { etape: 'cours', at: T0 }; }
   await pg.evaluate(({ e, js, ui, L, act }) => {
     window.__envoyes = [];
     const copie = (x) => JSON.parse(JSON.stringify(x));
@@ -138,26 +140,46 @@ const envoyes = (pg) => pg.evaluate(() => window.__envoyes.map((m) => ({ action:
         await clic(t.pg, '[data-onglet-b="annonces"]');
         await t.pg.waitForTimeout(400);
         const m = await mesure(t.pg, '[data-repub-afinir-liste]');
-        // 5.478 (Julien, 1er déc.) : UNE ligne compacte « N paires hors ligne · Remettre en ligne », UN bouton pour toutes ;
-        //    le détail de chaque paire (étape, cachée, réponse pas lue) se déplie, sans couleur.
-        // (16 déc.) La phrase dit « article » et « republication pas finie » depuis le 12 déc. (vrm-ui.js rs7_hors_1) : on juge
-        //    le compte (1 hors ligne, 1 à finir), pas l'orthographe du milieu.
-        const ligne7 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const z = r.querySelector('[data-repub-afinir-liste]'); if (!z) return null;
-          const b = z.querySelector('[data-repub-tout]'); return { phrase: (z.querySelector('[data-afin7-phrase]') || {}).textContent || '', bouton: b ? b.textContent.trim() : '', ordre: b ? b.getAttribute('data-repub-tout') : '', plein: z.querySelectorAll('button.vu-plein').length, ambre: z.querySelectorAll('[data-ton="ambre"]').length }; });
-        dit(m.la && ligne7 && /^1 article hors ligne\b.*· 1 à finir$/.test(ligne7.phrase) && ligne7.bouton === 'Remettre en ligne' && ligne7.ordre === '7000009,7000004' && ligne7.plein === 1 && ligne7.ambre === 0, `${T} : B : une ligne « 1 article hors ligne · … · 1 à finir » (rs7_hors_1, libellé du 12 déc.), UN bouton plein « Remettre en ligne » (la cachée d'abord), aucun ambre`, JSON.stringify(ligne7));
-        await t.pg.evaluate(() => { const d = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-afin7-detail]'); if (d) d.open = true; });
-        const l1 = await ligne(t.pg, '[data-repub-afinir="7000009"]'), l2 = await ligne(t.pg, '[data-repub-afinir="7000004"]');
-        dit(l1 && l1.cachee && /Arrêtée après : suppression/.test(l1.texte) && /Plus visible sur Vinted/.test(l1.texte) && l2 && /Arrêtée après : brouillon/.test(l2.texte) && /Réponse de Vinted pas lue/.test(l2.texte), `${T} : B : le détail (déplié) dit l'étape de chacune et « Réponse de Vinted pas lue »`, JSON.stringify([l1, l2]));
+        // 21 déc. (Julien : « on voit même pas l'annonce que c'est… on peut même pas marquer non… propose pas ça, sauf si c'est
+        //    vraiment vrai ») <repub-afinir-preuve> : UNE carte pour la seule republication PROUVÉE pas finie (7000009) ; ni la
+        //    paire dont l'ancienne est encore en ligne (7000004), ni celle lue EN VENTE (7000003). L'article nommé : photo, titre,
+        //    compte ; « Reprendre » et « Non, laisser ».
+        const c = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const z = r.querySelector('[data-repub-afinir-liste]'); if (!z) return null;
+          return { n: z.getAttribute('data-repub-afinir-liste'), ids: [...z.querySelectorAll('[data-repub-afinir]')].map((x) => x.getAttribute('data-repub-afinir')), titre: (z.querySelector('[data-afin7-phrase]') || {}).textContent || '',
+            article: (z.querySelector('[data-rs8-titre-article]') || {}).textContent || '', compte: (z.querySelector('[data-rs8-compte]') || {}).textContent || '', photo: !!z.querySelector('.rs8-ph img'),
+            boutons: [...z.querySelectorAll('button')].map((b) => b.textContent.trim()), plein: z.querySelectorAll('button.vu-plein').length, pleinEcran: [...r.querySelectorAll('button.vu-plein')].filter((b) => b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden').length, details: z.querySelectorAll('details').length }; });
+        dit(m.la && c && c.ids.join(',') === '7000009' && /^Cet article n’est plus en ligne$/.test(c.titre) && /Converse Chuck 70 noires 44/.test(c.article) && c.compte === 'shop_sophie' && c.photo && c.boutons.join('|') === 'Reprendre|Non, laisser' && c.pleinEcran === 1 && c.details === 0,
+          `${T} : B : seule la republication PROUVÉE est montrée, l'article nommé (photo, titre, compte), « Reprendre » + « Non, laisser »`, JSON.stringify(c));
         dit(!m.petits.length && !m.debords.length, `${T} : B : cibles ≥ 44 px, aucun débordement`, JSON.stringify([m.petits, m.debords]));
+        // 22 déc. : la carte de l'action en cours nomme l'article (l'état de l'action ne porte que SON identifiant) : N° + titre
+        //    des listes lues, par identité — jamais « — ».
+        const cours = await t.pg.evaluate(() => { const z = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-modif6-cours]'); return z ? { id: z.getAttribute('data-modif6-cours'), texte: z.innerText.replace(/\s+/g, ' ').trim(), img: !!z.querySelector('img') } : null; });
+        dit(cours && cours.id === '7000002' && /122/.test(cours.texte) && cours.texte.includes(TITRES[2]) && cours.img, `${T} : B : l'article en cours nommé (N° 122, « ${TITRES[2]} », sa photo), jamais « — »`, JSON.stringify(cours));
         await defiler(t.pg, '[data-repub-afinir-liste]'); await cap(t.pg, `${T}-a-finir`);
-        await clic(t.pg, '[data-repub-tout]');
-        await t.pg.waitForTimeout(800);
+        await clic(t.pg, '[data-repub-reprendre="7000009"]');
+        await t.pg.waitForTimeout(500);
         const e = (await envoyes(t.pg)).filter((x) => x.action === 'repubReprendre');
         const st = await mesure(t.pg, '[data-repub-afinir-etat]');
-        dit(e.length === 2 && e[0].id === '7000009' && e[1].id === '7000004' && /en ligne ✓/.test(st.texte), `${T} : B : « Remettre en ligne » reprend chacune par SA reprise, l'une après l'autre (la cachée d'abord), puis « en ligne ✓ »`, JSON.stringify({ e, st: st.texte }));
-        await defiler(t.pg, '[data-repub-afinir-etat]'); await cap(t.pg, `${T}-a-finir-repris`);
+        dit(e.length === 1 && e[0].id === '7000009' && st.la, `${T} : B : « Reprendre » reprend CET article, le retour est dit`, JSON.stringify({ e, st: st.texte }));
+        await clic(t.pg, '[data-repub-laisser="7000009"]');
+        await t.pg.waitForTimeout(400);
+        const e2 = (await envoyes(t.pg)).filter((x) => x.action === 'repubLaisser');
+        const reste = await t.pg.evaluate(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-repub-afinir="7000009"]'));
+        const conf = await t.pg.evaluate(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[role="alertdialog"], .confirm6, [data-confirmer]'));
+        dit(e2.length === 1 && e2[0].id === '7000009' && !reste && !conf, `${T} : B : « Non, laisser » écarte CET article pour de bon, sans confirmation`, JSON.stringify({ e2, reste, conf }));
         dit(!t.erreurs.length, `${T} · B : aucune erreur de page`, t.erreurs.join(' | '));
         await t.ctx.close();
+      });
+      await essaie(T + ' C', async () => {
+        for (const [nom, af] of [['pas su', null], ['rien de prouvé', [A_FINIR[0], A_FINIR[2]]]]) {
+          const t = await ouvrir(nav, { ...o, sansAtelier: true, aFinir: af });
+          await montrer(t.pg, o.mobile);
+          await clic(t.pg, '[data-onglet-b="annonces"]');
+          await t.pg.waitForTimeout(400);
+          const la = await t.pg.evaluate(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-repub-afinir-liste], [data-repub-afinir]'));
+          dit(!la && !t.erreurs.length, `${T} : C : ${nom} ⇒ aucune carte « pas finie »`, String(la));
+          await t.ctx.close();
+        }
       });
     }
   } finally { await nav.close(); }
