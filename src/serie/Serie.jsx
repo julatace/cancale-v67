@@ -64,6 +64,16 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   const refArts = React.useRef([]); refArts.current = articles;
   const refStop = React.useRef(false);
   React.useEffect(() => () => { refStop.current = true; }, []);
+  // Une autre vue repart de SON haut (la grille montre sa progression, l'article sa photo) ; revenir d'un article
+  // remet CET article sous les yeux dans la grille.
+  const refHaut = React.useRef(null); const refVue = React.useRef(vue);
+  React.useEffect(() => {
+    const avant = refVue.current; refVue.current = vue; if (avant === vue || !refHaut.current) return;
+    let el = refHaut.current.parentElement;
+    while (el && !(el.scrollHeight > el.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(el).overflowY))) el = el.parentElement;
+    const tuile = vue === 'grille' && avant === 'article' ? document.querySelector(`[data-se-art="${ici}"]`) : null;
+    if (tuile) tuile.scrollIntoView({ block: 'center' }); else if (el) el.scrollTop = 0;
+  }, [vue]); // eslint-disable-line react-hooks/exhaustive-deps
   const changerPhoto = (i, patch) => setPhotos((l) => l.map((p, k) => (k === i ? { ...p, ...patch } : p)));
   const changerArt = (i, f) => setArticles((l) => { const n = l.map((a, k) => (k === i ? (typeof f === 'function' ? f(a) : { ...a, ...f }) : a)); refArts.current = n; return n; });
 
@@ -194,6 +204,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={vue === 'article' && a ? tr('se.articleN', { n: ici + 1 }) : tr('se.titre')} detente="pleine" pied={pied}
       attrs={{ 'data-se': '', 'data-se-vue': vue, 'data-se-calme': calme ? '1' : undefined }}>
+      <span ref={refHaut} className="se-haut" aria-hidden="true"/>
       {vue === 'photos' ? (<div className="se-corps">
         <label className={'se-choisir' + (nPhotos ? ' is-petit' : '')} data-se-choisir="">
           <span className="se-choisir-ic" aria-hidden="true"><Glyphe nom="image" taille={nPhotos ? 18 : 28}/></span>

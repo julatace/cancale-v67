@@ -46,6 +46,7 @@ const MUTATIONS = {
   'originaux-perdus': ['src/serie/Serie.jsx', [['if (typeof M.garderOriginaux === \'function\') await M.garderOriginaux(r.numero, orig);', 'if (false) {}']]],
   'plus-tard-envoye-tout-de-suite': ['src/serie/Serie.jsx', [["attendre: mode === 'plustard' ? { vinted: true } : {}", 'attendre: {}']]],
   'sans-worker': ['src/serie/traitement.js', [["_w = new Worker(new URL('./pixels.worker.js', import.meta.url), { type: 'module' });", '_w = null;']]],
+  'grille-pas-en-haut': ['src/serie/Serie.jsx', [['if (tuile) tuile.scrollIntoView({ block: \'center\' }); else if (el) el.scrollTop = 0;', 'if (tuile) tuile.scrollIntoView({ block: \'center\' });']]],
 };
 
 function plug(mutation) {
@@ -183,7 +184,9 @@ async function parcours(browser, { nom, largeur, tactile, sombre }) {
     if (!VIDEO) { await toucher(page, tactile, '[data-se-lien="1"]'); await toucher(page, tactile, '[data-se-lien="2"]'); }
     const nArts = VIDEO ? N : N - 2;
     await toucher(page, tactile, '[data-se-lancer]');
-    await page.waitForSelector('[data-se-prog]');
+    await page.waitForSelector('[data-se-prog]'); await page.waitForTimeout(120);
+    const progVue = await page.evaluate(() => { const r = document.querySelector('[data-se-prog]').getBoundingClientRect(); return { haut: Math.round(r.top), bas: Math.round(r.bottom), h: innerHeight }; });
+    dit(progVue.haut >= 0 && progVue.bas <= progVue.h, `${nom} T : la grille s'ouvre EN HAUT, la progression sous les yeux`, progVue);
     // T. La progression photo par photo : on la voit avancer (au moins une valeur intermédiaire)
     const vues = new Set(); const t0 = Date.now();
     while (Date.now() - t0 < 240000) { const v = await page.getAttribute('[data-se-prog]', 'data-se-prog').catch(() => ''); vues.add(v); if ((await page.getAttribute('[data-se-prog]', 'data-se-prog-fini').catch(() => '0')) === '1') break; await page.waitForTimeout(VIDEO ? 120 : 60); }

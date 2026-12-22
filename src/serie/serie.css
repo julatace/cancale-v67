@@ -95,4 +95,5 @@
 @layer vrm-natif { [data-se-relu] [data-na-groupe="essentiel"] [data-na-champ="titre"] { display: none; }
   /* « Tout publier » : 44 px affichés dans tous ses états (chargement, éteint, après l'envoi) */
   [data-se] .se-publier.se-publier { min-height: 44px; box-sizing: border-box; }
+  .se-haut { display: block; height: 0; }
 }
