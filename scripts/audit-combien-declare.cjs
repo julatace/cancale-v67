@@ -284,7 +284,7 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
   const main = lire('src/main.jsx');
   ok(/import\('\.\/declare\/CombienDeclare\.jsx'\)/.test(main) && /if \(pageDeclare\(\)\) return/.test(main) && /\\\/combien-je-declare\\\/\?\$/.test(main), 'P1', 'src/main.jsx ne sert pas /combien-je-declare');
   let vercel = null; try { vercel = JSON.parse(lire('vercel.json')); } catch (_) {}
-  ok(!!vercel && (vercel.rewrites || []).some((x) => x.source === '/combien-je-declare' && x.destination === '/index.html'), 'P1', 'vercel.json ne réécrit pas /combien-je-declare');
+  ok(!!vercel && (vercel.rewrites || []).some((x) => x.source === '/combien-je-declare' && x.destination === '/combien-je-declare.html')  /* (21 déc., landing-seo) SA page : index.html bâti + sa tête */, 'P1', 'vercel.json ne réécrit pas /combien-je-declare');
   ok(/<loc>https:\/\/vrm\.center\/combien-je-declare<\/loc>/.test(lire('public/sitemap.xml')), 'P1', 'le plan du site n’a pas la page');
   const nApi = (() => { try { return fs.readdirSync(path.join(racine, 'api')).filter((f) => /\.js$/.test(f)).length; } catch (_) { return 99; } })();
   ok(nApi <= 12, 'P1', `${nApi} fonctions api/ (plafond 12)`);

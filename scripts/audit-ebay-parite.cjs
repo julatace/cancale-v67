@@ -136,10 +136,19 @@ async function controles(racine, mut) {
   ok(!/ligne && ligne\.capturedAt \? Date\.parse\(ligne\.capturedAt\) : NaN/.test(app) && !/Date\.parse\(\(ligne && ligne\.capturedAt\) \|\| ''\)/.test(app), 'W7b numérotage, étagères, « déjà en ligne sur eBay » : l’heure eBay lue en millisecondes d’abord');
   const pe = lire('src/ebayParite.js');
   ok(!/freeShipping|FREE_SHIPPING|acheterEtiquette|createShippingLabel|shipping_label/i.test(pe), 'W8 §2.8 : aucune étiquette, aucune livraison gratuite');
+  // (22 déc., ebay-niveau) « À envoyer » et « En route » : le montant de « Toutes » (le reçu), jamais `priceSubtotal` ;
+  // la fiche « Vendu » = les articles, « Pour toi » = le reçu. Le rendu : banc ebay-parite V3.
+  const cpt = lire('src/ecrans/Comptabilite.jsx'), vn = lire('src/natif/ecrans/Ventes.jsx');
+  ok(/const prixVenteEbay = \(o\) => argentEbayColis\(o\)\.recu;/.test(cpt) && /argentVenteEbayLigne\(o, \{ recu: montantRecuEbay \}\)/.test(cpt)
+    && !/const prixVenteEbay = [^\n]*priceSubtotal/.test(cpt), 'W10 À envoyer / En route : le reçu eBay (la règle de « Toutes »), jamais le prix brut');
+  ok(/return \{ vendu: m\.vendu, pourToi: m\.recu,/.test(cpt) && /pourToi: x\.site === 'vinted' \|\| \(x\.site === 'ebay' && !!prix\)/.test(cpt)
+    && /const pourToi = \(d\.pourToi \|\| \(route && r\.pourToi \? r\.prix : ''\)\) \|\| '';/.test(vn), 'W11 la fiche eBay : « Vendu » = articles, « Pour toi » = reçu, aussi sur « En route »');
   return rouges;
 }
 
 const MUTATIONS = [
+  { nom: 'À envoyer au prix brut', fichier: 'src/ecrans/Comptabilite.jsx', de: 'const prixVenteEbay = (o) => argentEbayColis(o).recu;', vers: "const prixVenteEbay = (o) => { const v = o && o.pricingSummary && o.pricingSummary.priceSubtotal; return v ? montant(Number(v.value)) : ''; };" },
+  { nom: 'fiche : le reçu deux fois', fichier: 'src/ecrans/Comptabilite.jsx', de: 'return { vendu: m.vendu, pourToi: m.recu,', vers: 'return { vendu: m.recu, pourToi: m.recu,' },
   { nom: 'tsCapture par Date.parse', fichier: 'src/ebayPariteVentes.js', de: "if (/^\\d{9,}$/.test(s)) { const n = Number(s); return n > 0 ? n : NaN; }", vers: '' },
   { nom: 'inactives redites', fichier: 'src/ebayParite.js', de: '    if (vus.has(k)) continue;\n    vus.add(k);\n    out.push({ ...x, _etat', vers: '    out.push({ ...x, _etat' },
   { nom: 'vendue sans engagement', fichier: 'src/ebayParite.js', de: "if (typeof engagee !== 'function' || !engagee(c)) continue;", vers: '' },

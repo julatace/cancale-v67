@@ -1,6 +1,6 @@
 # Chrome Web Store listing — texts to paste (English)
 
-> 15 Dec 2026 · extension **5.655.0** · package `public/VRM-extension-webstore.zip`.
+> 15 Dec 2026 (22 Dec: Vinted-only launch — Leboncoin, Vestiaire, eBay « coming soon ») · extension **5.655.0** · package `public/VRM-extension-webstore.zip`.
 > French texts and the step-by-step guide: `fiche-fr.md`, `LISEZMOI.md`.
 > ⚠️ The package has no `_locales` folder yet, so the Store shows ONE listing language (French, from the manifest).
 > These English texts are used for the **reviewer notes**, the **permission justifications** (English is fine there)
@@ -14,23 +14,23 @@
 
 **Name** (read from the package): VRM — outil du revendeur · for an English listing: *VRM — the reseller's toolkit*
 
-**Summary** (≤ 132 characters; 121 here):
+**Summary** (≤ 132 characters; 90 here):
 <!-- resume -->
-Connect your Vinted, Leboncoin, eBay and Vestiaire accounts to VRM: listings, sales, parcels and labels, from your browser.
+Connect your Vinted accounts to VRM: listings, sales, parcels and labels, from your browser.
 <!-- /resume -->
 
 **Description**:
 <!-- description -->
-VRM is the management tool for second-hand resellers (https://vrm.center). This extension connects the VRM app to your own Vinted, Leboncoin, eBay and Vestiaire Collective accounts, from your browser: nothing left to copy by hand.
+VRM is the management tool for second-hand resellers (https://vrm.center). This extension connects the VRM app to your own Vinted accounts, from your browser: nothing left to copy by hand. Leboncoin, Vestiaire Collective and eBay are coming soon.
 
-Who it is for: second-hand sellers who run one or more accounts on these sites and want their sales, parcels and figures in one place.
+Who it is for: second-hand sellers who run one or more Vinted accounts and want their sales, parcels and figures in one place.
 
 What it does for you
-• It files in your VRM space what these sites already show about your own activity when you open them: listings, sales, purchases, messages, offers, balances, shipping labels.
+• It files in your VRM space what Vinted already shows about your own activity when you open them: listings, sales, purchases, messages, offers, balances, shipping labels.
 • It fetches the shipping labels of your sales, ready to print with the item's storage number.
 • It reads the pickup codes of your parcels and their carrier status.
-• On your click in VRM: fill in or publish a listing on Leboncoin, eBay or Vestiaire Collective, repost or edit a Vinted listing, lower or restore a price, hide or show a listing, set holiday mode, reply to a message, accept, decline or make an offer, generate a shipping label.
-• Only if you switch them on in VRM (off by default): accept Vinted offers above the minimum price you set, answer offers step by step without ever going below your floor, lower a price by YOUR rule after a few days without a sale, hide on Vinted a listing whose sale is proven on another site, send your message to people who favourite your listing.
+• On your click in VRM: repost or edit a Vinted listing, lower or restore a price, hide or show a listing, set holiday mode, reply to a message, accept, decline or make an offer, generate a shipping label.
+• Only if you switch them on in VRM (off by default): accept Vinted offers above the minimum price you set, answer offers step by step without ever going below your floor, lower a price by YOUR rule after a few days without a sale, send your message to people who favourite your listing.
 • While it acts for you on the site, a screen says so, with "Stop everything".
 
 Its safeguards
@@ -39,7 +39,7 @@ Its safeguards
 • It never reads the password of your reseller accounts nor your browsing history.
 • What it reads goes only to YOUR VRM account. Nothing is sold, nothing is used for advertising.
 
-A VRM account is required (vrm.center). What the extension reads and sends: https://vrm.center/legal/extension.html
+A VRM account is required (vrm.center). A free plan lets you use the extension on one Vinted account; the paid plans, what they unlock and their prices are at https://vrm.center/tarifs. Leboncoin, Vestiaire Collective and eBay: coming soon, not open yet. What the extension reads and sends: https://vrm.center/legal/extension.html
 
 VRM is an independent tool, not affiliated with nor endorsed by Vinted, Leboncoin, eBay or Vestiaire Collective.
 <!-- /description -->
@@ -54,7 +54,7 @@ VRM is an independent tool, not affiliated with nor endorsed by Vinted, Leboncoi
 
 ### Single purpose
 <!-- objectif -->
-Connect the user's own reseller accounts (Vinted, Leboncoin, eBay, Vestiaire Collective) to their VRM space: file in VRM their selling activity read on these sites, and carry out on these accounts the selling actions they order from VRM.
+Connect the user's own reseller accounts (Vinted today; Leboncoin, eBay and Vestiaire Collective coming soon) to their VRM space: file in VRM their selling activity read on these sites, and carry out on these accounts the selling actions they order from VRM.
 <!-- /objectif -->
 
 ### Permission justifications
@@ -79,10 +79,10 @@ Connect the user's own reseller accounts (Vinted, Leboncoin, eBay, Vestiaire Col
 | `https://*.vinted.fr/*`, `https://*.vinted.com/*`, `https://*.vinted.it/*`, `https://*.vinted.de/*` | The user's Vinted accounts: read their activity, carry out their actions. |
 | `https://*.vinted.net/*` | The photos of their Vinted listings (Vinted image server), to attach them to the same listing on another site. |
 | `https://*.amazonaws.com/*` | Vinted and Vestiaire Collective serve shipping-label PDFs from Amazon S3 storage; the extension downloads them to file them with the sale. |
-| `https://*.leboncoin.fr/*` | The user's Leboncoin accounts. |
-| `https://*.ebay.fr/*`, `https://*.ebay.com/*` | The user's eBay accounts: prepare a listing from VRM, fetch the label of a sale. |
+| `https://*.leboncoin.fr/*` | The user's Leboncoin accounts (early access: coming soon for everyone; closed while the VRM account has no access, nothing is read then). |
+| `https://*.ebay.fr/*`, `https://*.ebay.com/*` | The user's eBay accounts (early access, coming soon for everyone): prepare a listing from VRM, fetch the label of a sale. |
 | `https://i.ebayimg.com/*` | Public photos of THEIR eBay listings: only a photo fingerprint (never the image, no cookie), to recognise the same photo as a Vinted listing. |
-| `https://*.vestiairecollective.com/*` | The user's Vestiaire Collective accounts: read their activity, publish or re-read the listing they post from VRM. |
+| `https://*.vestiairecollective.com/*` | The user's Vestiaire Collective accounts (early access, coming soon for everyone): read their activity, publish or re-read the listing they post from VRM. |
 | `https://www.mondialrelay.fr/*`, `https://www.mondialrelay.be/*`, `https://ws.chronopost.fr/*`, `https://carrier.vintedgo.com/*` | Read the public status of parcels the user is waiting for (tracking number) when the VRM server cannot; at most 12 reads per hour per carrier. |
 | `https://www.chronopost.fr/tracking-no-cms/*`, `https://vintedgo.com/*` (content scripts only) | On a tracking page the user opened, read only the page address (the tracking number), never its content. |
 | `https://lgonxzrzjcqthjtbdpzo.supabase.co/*` | VRM's database, where the user's space is stored (European Union). |

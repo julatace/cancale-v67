@@ -18873,8 +18873,26 @@ function sansRejet(p, nom) {
   try { if (p && typeof p.then === 'function') p.then(null, () => { try { noterDiag('promesse_' + String(nom || 'tache').slice(0, 30)); } catch (_) {} }); } catch (_) {}
   return p;
 }
+// (22 déc., Julien : « VRM se lance avec Vinted seul ») LES TÂCHES D'UN AUTRE SITE ne partent que si CE site est ouvert à
+// ce compte VRM (`plateformeDansOffre`, tranchée par le serveur : le propriétaire de l'installation, les quatre ; un client,
+// Vinted seul ; pas su ⇒ non). `*` : une tâche de plusieurs sites, lancée si l'un d'eux est ouvert (chaque geste redemande
+// ensuite le permis de SON site). Rien n'est lu ni écrit sinon — et rien d'autre ne change.
+const TACHES_SITE_FERMABLES = Object.freeze({ lbc: 'leboncoin', notelbc: 'leboncoin', vacanceslbc: 'leboncoin', apresventelbc: 'leboncoin', boitelbc: 'leboncoin',
+  txlbc: 'leboncoin', reglebaisselbc: 'leboncoin', lbcinteresses: 'leboncoin', lbcrecon: 'leboncoin', lbccatalogue: 'leboncoin',
+  reglebaissevc: 'vestiaire', vcaimes: 'vestiaire',
+  offresautosites: '*', veillesites: '*', santesites: '*', importsites: '*', retirerpartout: '*' });
+async function tacheSiteOuverte(nom) {
+  const site = TACHES_SITE_FERMABLES[nom];
+  if (!site) return true;
+  const sites = site === '*' ? ['leboncoin', 'vestiaire', 'ebay'] : [site];
+  for (const x of sites) { const d = await plateformeDansOffre(x).catch(() => null); if (d && d.ok) return true; }
+  return false;
+}
 function surAlarme(a) {
-  const lance = (nom, fn) => { try { sansRejet(fn(), nom); } catch (_) { try { noterDiag('promesse_' + nom); } catch (__) {} } };
+  const lance = (nom, fn) => {
+    if (TACHES_SITE_FERMABLES[nom]) { try { sansRejet(tacheSiteOuverte(nom).then((ok) => (ok ? fn() : null)), nom); } catch (_) { try { noterDiag('promesse_' + nom); } catch (__) {} } return; }
+    try { sansRejet(fn(), nom); } catch (_) { try { noterDiag('promesse_' + nom); } catch (__) {} }
+  };
   if (a.name === 'cancale-sync') lance('sync', () => captureAllAccounts());
   else if (a.name === 'cancale-active') lance('active', () => runActive());
   else if (a.name === 'vrm-session') lance('session', () => loadSession().then(s => { if (s) return authToken(); }));
@@ -41641,7 +41659,13 @@ async function accueilEtat() {
     reste = [...rv, ...rl, ...rc];
   }
   const retenues = Array.isArray(l[DIST_RETENUES]) ? l[DIST_RETENUES].length : 0;
-  return { ok: true, v: 1, t, code: CODE_VERSION, appareil: appareilExt(), lien, sites, depuis, reste, vrm: { enCours: !!_distEnCours, retenues } };
+  // (22 déc., lancement Vinted seul) L'Accueil ne montre que les sites OUVERTS à ce compte VRM (le serveur tranche,
+  // `plateformeDansOffre` ; pas su ⇒ Vinted seul) : ni rangée Leboncoin / Vestiaire / eBay, ni « reste à lire » pour eux.
+  const ouvertes = ['vinted'];
+  for (const x of ['leboncoin', 'vestiaire', 'ebay']) { const d = await avecDelai(plateformeDansOffre(x), 2500, null).catch(() => null); if (d && d.ok) ouvertes.push(x); }
+  const sitesO = sites.filter((x) => ouvertes.includes(x.site));
+  const resteO = Array.isArray(reste) ? reste.filter((x) => x && ouvertes.includes(x.site)) : reste;
+  return { ok: true, v: 1, t, code: CODE_VERSION, appareil: appareilExt(), lien, sites: sitesO, ouvertes, depuis, reste: resteO, vrm: { enCours: !!_distEnCours, retenues } };
 }
 // ══ 5.594 (10 déc., `captevol`) — « VRM EST ALLUMÉ ICI » ET LE VOL VERS VRM, SUR LES TROIS SITES ══════════════════════
 // Julien, 10 déc. : « Quand je connecte l'extension à Vestiaire Collective, ça me dit “l'extension est allumée sur Vestiaire
@@ -42705,6 +42729,8 @@ async function plateformeDansOffre(site) {
   if (s === 'vinted') return { ok: true };
   const pm = await permisGeste('plateforme', s, { verifier: true }).catch(() => null);
   if (pm && pm.ok) return { ok: true };
+  // (22 déc.) `bientot` : la plateforme n'est pas encore ouverte (lancement Vinted seul) — dit tel quel, sans bouton d'offre.
+  if (pm && pm.raison === 'bientot') return { ok: false, raison: 'bientot', error: PHRASES_PERMIS.bientot };
   const offre = !!pm && pm.raison === 'plateforme';
   // 5.761 (train ext 11) : aucune session VRM ⇒ `sansSession` (la question n'a pas pu être posée) — distinct d'un « non ».
   return { ok: false, raison: offre ? 'offre' : 'pas-su', ...(!offre && pm && pm.sansSession === true ? { sansSession: true } : {}), error: offre ? PHRASES_PERMIS.plateforme : PHRASES_PERMIS['pas-su'] };
@@ -46741,7 +46767,38 @@ const PHRASES_PERMIS = {
   // (décision 3 de Julien, 20 déc.) chaque refus « pas su » dit POURQUOI et QUOI FAIRE, en une ligne.
   'pas-connecte': 'L’extension n’est connectée à aucun compte VRM : rien n’est parti. Ouvre le panneau VRM et connecte-toi.',
   'compte-change': 'Le compte VRM a changé pendant la demande : rien n’est parti. Relance le geste.',
+  // (22 déc., lancement Vinted seul) Leboncoin, Vestiaire, eBay : bientôt (ouverts au seul propriétaire de l'installation).
+  bientot: 'Leboncoin, Vestiaire Collective et eBay arrivent bientôt dans VRM : pour l’instant, VRM sert Vinted. Rien n’est parti.',
 };
+// ── (22 déc., Julien : « VRM se lance avec Vinted seul ») LES PLATEFORMES OUVERTES. Recopie de api/_lib/plateformes-ouvertes.js
+// par `node scripts/audit-vinted-seul.cjs --recopie` — ne pas modifier à la main. Le serveur tranche (route `permis`,
+// raison 'bientot') ; cette copie ne sert qu'au REPLI, quand le serveur se tait : un client n'a alors que Vinted.
+// <plateformes-ouvertes-regle>
+const PLATEFORMES_TOUTES_PO = Object.freeze(['vinted', 'leboncoin', 'vestiaire', 'ebay']);
+const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted']);
+// Le nom d'une plateforme, quelle que soit l'écriture (« lbc », « vc », Kops et V-Tools lisent des comptes Vinted).
+function plateformePO(site) {
+  const s = String(site == null ? '' : site).trim().toLowerCase();
+  if (['vinted', 'kops', 'vtools', 'v-tools', 'outil'].includes(s)) return 'vinted';
+  if (s === 'leboncoin' || s === 'lbc') return 'leboncoin';
+  if (s === 'vestiaire' || s === 'vc' || s === 'vestiairecollective') return 'vestiaire';
+  if (s === 'ebay') return 'ebay';
+  return null;
+}
+function plateformesOuvertes(user) {
+  if (user && typeof user === 'object' && user.proprietaire === true) return PLATEFORMES_TOUTES_PO.slice();
+  return PLATEFORMES_TOUTES_PO.filter((p) => PLATEFORMES_POUR_TOUS.includes(p));
+}
+function plateformeOuverte(user, site) {
+  const p = plateformePO(site);
+  return !!p && plateformesOuvertes(user).includes(p);
+}
+// Les plateformes FERMÉES pour ce compte (« Bientôt »), dans l'ordre de l'écran.
+function plateformesBientot(user) {
+  const o = plateformesOuvertes(user);
+  return PLATEFORMES_TOUTES_PO.filter((p) => !o.includes(p));
+}
+// </plateformes-ouvertes-regle>
 async function permisGeste(sorte, site, opts = {}) {
   const s = await authToken().catch(() => null);
   if (!s || !s.user_id || !s.access_token) return { ok: false, raison: 'pas-su', sansSession: true, error: PHRASES_PERMIS['pas-connecte'] };
@@ -46765,14 +46822,17 @@ async function permisGeste(sorte, site, opts = {}) {
   const net = r && typeof r === 'object' && typeof r.ok === 'boolean' && (code === 200 || code === 403 || code === 429);
   if (!net) {
     // Serveur muet : la dernière réponse pour CETTE plateforme (oui ou non) ; seul un oui PAYANT récent laisse passer.
+    // (22 déc., lancement Vinted seul) Hors Vinted, seul un oui qui DIT la plateforme ouverte (`ouverte`, le serveur du
+    // 22 déc.) sert de repli ; sinon la base doit prouver le propriétaire de l'installation (`plateformeOuverte`).
     const der = Object.values(memo).filter((x) => x && x.owner === owner && x.pf === pf && String(x.compte || '') === compte && x.r).sort((a, b) => Number(b.at) - Number(a.at))[0];
-    if (der && der.r.ok === true && der.r.plan !== 'gratuit' && Date.now() - Number(der.at || 0) < PERMIS_REPLI_MS) return { ok: true, plan: der.r.plan || null, repli: true };
+    if (der && der.r.ok === true && der.r.plan !== 'gratuit' && (pf === 'vinted' || der.r.ouverte === true) && Date.now() - Number(der.at || 0) < PERMIS_REPLI_MS) return { ok: true, plan: der.r.plan || null, repli: true, ...(pf !== 'vinted' ? { ouverte: true } : {}) };
     // Sinon la base (autre hôte) : abonnement pas encore exigé, ou propriétaire de l'installation ⇒ rien n'est limité.
     const base = await accesBaseExt(s);
+    if (pf !== 'vinted' && !plateformeOuverte({ proprietaire: base ? base.proprietaire === true : undefined }, pf)) return { ok: false, raison: 'bientot', error: PHRASES_PERMIS.bientot };
     if (base && (base.obligatoire === false || base.proprietaire === true)) return { ok: true, plan: null, repli: 'base' };
     return { ok: false, raison: 'pas-su', error: (r && r.message) || PHRASES_PERMIS['pas-su'] };
   }
-  const out = r.ok ? { ok: true, plan: r.plan || null, quota: r.quota || null } : { ok: false, plan: r.plan || null, raison: r.raison || 'plan', quota: r.quota || null, error: r.message || PHRASES_PERMIS[r.raison] || PHRASES_PERMIS.plan };
+  const out = r.ok ? { ok: true, plan: r.plan || null, quota: r.quota || null, ...(r.ouverte === true ? { ouverte: true } : {}) } : { ok: false, plan: r.plan || null, raison: r.raison || 'plan', quota: r.quota || null, error: r.message || PHRASES_PERMIS[r.raison] || PHRASES_PERMIS.plan };
   if (String((await loadSession())?.user_id || '') !== owner) return { ok: false, raison: 'pas-su', error: PHRASES_PERMIS['compte-change'] };   // le compte VRM a changé pendant la demande
   memo[k] = { owner, pf, compte, at: Date.now(), r: out };
   if (!opts.verifier && out.quota) await oublierOffrePanneau();   // 5.746 (`offresplan`) : un geste compté ⇒ le panneau relit ce qui reste

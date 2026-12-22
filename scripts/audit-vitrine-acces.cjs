@@ -19,7 +19,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
 const R = process.env.AUDIT_RACINE || path.join(__dirname, '..');
-const FICHIERS = ['api/_lib/vitrine-acces.js', 'api/_lib/cle.js', 'api/_lib/fetch-delai.js', 'src/accueil-reglages.js', 'api/_lib/plan-offres.js', 'scripts/surveiller-prod.mjs', 'scripts/verifier-production.mjs', 'api/compte.js'];
+const FICHIERS = ['api/_lib/vitrine-acces.js', 'api/_lib/cle.js', 'api/_lib/fetch-delai.js', 'src/accueil-reglages.js', 'api/_lib/plan-offres.js', 'api/_lib/plan-regle.js', 'scripts/surveiller-prod.mjs', 'scripts/verifier-production.mjs', 'api/compte.js'];
 const lire = (rel) => { try { return fs.readFileSync(path.join(R, rel), 'utf8'); } catch (_) { return ''; } };
 const etat = () => Object.fromEntries(FICHIERS.map((f) => [f, lire(f)]));
 const sc = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
@@ -29,8 +29,9 @@ let n = 0;
 async function arbre(x) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), `vrm-vitrine-${n++}-`));
   fs.writeFileSync(path.join(d, 'package.json'), '{"type":"module"}');
-  // (21 déc.) les prix de l'accueil viennent d'api/_lib/plan-offres.js : copié aussi.
-  for (const f of ['api/_lib/vitrine-acces.js', 'api/_lib/cle.js', 'api/_lib/fetch-delai.js', 'src/accueil-reglages.js', 'api/_lib/plan-offres.js', 'scripts/surveiller-prod.mjs']) {
+  // (21 déc.) les prix de l'accueil viennent d'api/_lib/plan-offres.js : copié aussi ; (21 déc., landing-seo) et l'année
+  // (MOIS_PAYES_ANNUEL) d'api/_lib/plan-regle.js.
+  for (const f of ['api/_lib/vitrine-acces.js', 'api/_lib/cle.js', 'api/_lib/fetch-delai.js', 'src/accueil-reglages.js', 'api/_lib/plan-offres.js', 'api/_lib/plan-regle.js', 'scripts/surveiller-prod.mjs']) {
     fs.mkdirSync(path.join(d, path.dirname(f)), { recursive: true });
     fs.writeFileSync(path.join(d, f), x[f]);
   }
