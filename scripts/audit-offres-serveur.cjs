@@ -40,6 +40,9 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
 
 // ── --prouve : chaque mutation dans une COPIE de l'arbre doit rougir ─────────
 const MUTATIONS = [
+  // (22 déc.) La facture sous la forme actuelle de Stripe : lire seulement l'ancienne `subscription` ⇒ la remise ne se pose jamais.
+  ['remise : facture lue sous l’ancienne forme seule', 'api/_lib/offres-serveur.js', "const brutSub = (facture && facture.parent && facture.parent.subscription_details && facture.parent.subscription_details.subscription) || (facture && facture.subscription);", 'const brutSub = facture && facture.subscription;'],
+  ['20 € : eBay accepté pour un abonné Vinted', 'api/_lib/plan-regle.js', '  if (plan === PLAN_EXTENSION || plan === PLAN_PRO) return Object.freeze({ plan, plateforme: plateformeExtension(brut), bride: true });', '  if (plan === PLAN_EXTENSION) return Object.freeze({ plan, plateforme: plateformeExtension(brut), bride: true });'],
   ['quota ignoré au plafond', 'api/_lib/offres-serveur.js', '  if (n < 0) return { ok: false, status: 429,', '  if (false) return { ok: false, status: 429,'],
   ['compteur muet ⇒ permis', 'api/_lib/offres-serveur.js', "  if (n === null) return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };", "  if (n === null) return { ok: true, status: 200, plan: p.plan, quota: null };"],
   ['clé du geste oubliée', 'api/_lib/offres-serveur.js', "  const n = await prendreQuota(owner, d.quota, maintenant, cle && CLE_GESTE.test(String(cle)) ? String(cle) : null);", '  const n = await prendreQuota(owner, d.quota, maintenant, null);'],
@@ -53,7 +56,7 @@ const MUTATIONS = [
   ['lancement sur une facture à 0 €', 'api/_lib/offres-serveur.js', "!(montant > 0) || !subId) return { ok: true, rang: null };", "!subId) return { ok: true, rang: null };"],
   ['coupon jamais vérifié', 'api/_lib/offres-serveur.js', '    return !!(c && c.id === id && c.valid !== false && Number(c.percent_off) === REMISE_LANCEMENT_POURCENT && c.duration === duree);', '    return true;'],
   ['abonnement fini gardé', 'api/_lib/plan-regle.js', "  if (STATUTS_VIVANTS.includes(String(statut || ''))) return", "  if (statut) return"],
-  ['offresAutoVinted fermé à l’Extension', 'api/_lib/plan-regle.js', "automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null, plateformes: PLATEFORMES_EXTENSION", "automatismes: true, offresAutoVinted: false, reglagesAutomatismes: true, quotas: null, plateformes: PLATEFORMES_EXTENSION"],
+  ['offresAutoVinted fermé à l’Extension', 'api/_lib/plan-regle.js', "statistiques: tout, automatismes: true, offresAutoVinted: true,", "statistiques: tout, automatismes: true, offresAutoVinted: plan !== PLAN_EXTENSION,"],
   ['Gratuit : 3 offres acceptées par jour', 'api/_lib/plan-regle.js', "  offre: Object.freeze({ plafond: 2, periode: 'jour' }),", "  offre: Object.freeze({ plafond: 3, periode: 'jour' }),"],
   ['Gratuit : offres au mois', 'api/_lib/plan-regle.js', "  if (q.periode === 'jour') return", "  if (false) return"],
   ['Gratuit : toute offre sous quota (contre-offre comprise)', 'api/_lib/plan-regle.js', "      if (CLE_ACCEPTE.test(k) || (!k && verifier === true))", "      if (true)"],
@@ -259,10 +262,11 @@ const req = ({ mode, jwt, corps }) => {
   console.log('── P3 · l’abonnement expire pendant la session');
   await essaie('P3', async () => {
     remise();
-    base.abonnements[H] = { statut: 'active', fin_periode: '2027-01-20T00:00:00Z', plan: 'pro', comptes_vendeurs: null };
+    // (22 déc., grille) 25 € (`illimite`) : toutes les plateformes ; 20 € (`pro`) : SA plateforme seule (vérifié plus bas).
+    base.abonnements[H] = { statut: 'active', fin_periode: '2027-01-20T00:00:00Z', plan: 'illimite', comptes_vendeurs: null };
     const a1 = await permis('aa.bb.H', 'auto', 'ebay');
     const a2 = await permis('aa.bb.H', 'republier', 'vinted', { cle: 'repub:1' });
-    dit(a1.code === 200 && a2.code === 200 && a2.corps.quota === null, 'abonné 20 € : automatisme eBay et republication sans quota', JSON.stringify([a1.corps, a2.corps]));
+    dit(a1.code === 200 && a2.code === 200 && a2.corps.quota === null, 'abonné 25 € : automatisme eBay et republication Vinted, sans quota', JSON.stringify([a1.corps, a2.corps]));
     base.abonnements[H] = { ...base.abonnements[H], statut: 'canceled', fin_periode: '2026-12-19T00:00:00Z' };
     const b1 = await permis('aa.bb.H', 'auto', 'vinted');
     const b2 = await permis('aa.bb.H', 'republier', 'vinted', { cle: 'repub:2' });
@@ -271,7 +275,7 @@ const req = ({ mode, jwt, corps }) => {
     dit(b2.code === 200 && b2.corps.quota && b2.corps.quota.utilise === 1 && b3.code === 403, '… la republication retombe sous le quota du Gratuit (1/5), eBay n’est plus dans l’offre', JSON.stringify([b2.corps, b3.code]));
     base.abonnements[H] = { ...base.abonnements[H], statut: 'active', fin_periode: '2027-02-20T00:00:00Z' };
     const c1 = await permis('aa.bb.H', 'auto', 'ebay');
-    dit(c1.code === 200 && c1.corps.plan === 'pro', 'renouvelé : tout revient à l’instant');
+    dit(c1.code === 200 && c1.corps.plan === 'illimite', 'renouvelé : tout revient à l’instant');
     base.abonnements[H] = { ...base.abonnements[H], statut: 'past_due' };
     dit((await permis('aa.bb.H', 'auto', 'ebay')).code === 200, 'paiement en retard (Stripe réessaie) : rien n’est coupé avant la fin');
   });
@@ -287,7 +291,14 @@ const req = ({ mode, jwt, corps }) => {
     const so = await Promise.all([permis('aa.bb.S', 'auto', 'leboncoin'), permis('aa.bb.S', 'republier', 'vinted', { cle: 'r' }), permis('aa.bb.S', 'bordereau', 'vinted')]);
     dit(so[0].code === 200 && so[1].code === 403 && so[1].corps.raison === 'plateforme' && so[2].code === 200, '15 € Leboncoin : Leboncoin oui ; Vinted refusé (sauf un bordereau)', so.map((r) => r.code).join(','));
     const pr = await Promise.all([permis('aa.bb.P', 'auto', 'ebay'), permis('aa.bb.P', 'republier', 'vinted', { cle: 'r' })]);
-    dit(pr.every((r) => r.code === 200 && r.corps.plan === 'pro' && !r.corps.quota), 'le propriétaire de l’installation : tout, toujours, sans abonnement', JSON.stringify(pr.map((r) => r.corps)));
+    dit(pr.every((r) => r.code === 200 && r.corps.plan === 'illimite' && !r.corps.quota), 'le propriétaire de l’installation : tout, toujours, sans abonnement', JSON.stringify(pr.map((r) => r.corps)));
+    // (22 déc., grille) 20 € Vinted : eBay REFUSÉ par le serveur ; 20 € eBay : Vinted refusé.
+    base.abonnements[S] = { statut: 'active', fin_periode: null, plan: 'pro', comptes_vendeurs: { plateforme: 'vinted' } };
+    const v20 = await Promise.all([permis('aa.bb.S', 'auto', 'ebay'), permis('aa.bb.S', 'republier', 'vinted', { cle: 'r20' })]);
+    base.abonnements[S] = { statut: 'active', fin_periode: null, plan: 'pro', comptes_vendeurs: { plateforme: 'ebay' } };
+    const e20 = await Promise.all([permis('aa.bb.S', 'auto', 'ebay'), permis('aa.bb.S', 'republier', 'vinted', { cle: 'r21' })]);
+    dit(v20[0].code === 403 && v20[0].corps.raison === 'plateforme' && v20[1].code === 200 && e20[0].code === 200 && e20[1].code === 403,
+      '20 € Vinted : eBay refusé par le serveur ; 20 € eBay : Vinted refusé', [...v20, ...e20].map((r) => r.code).join(','));
     base.abonnements[O] = { statut: 'active', fin_periode: null, plan: null, comptes_vendeurs: null };
     const vi = await Promise.all([permis('aa.bb.O', 'auto', 'ebay'), permis('aa.bb.O', 'republier', 'leboncoin', { cle: 'r' })]);
     dit(vi.every((r) => r.code === 200 && r.corps.plan === null), 'abonné d’avant les CGV du 19 déc. (plan illisible) : jamais bridé', JSON.stringify(vi.map((r) => r.corps)));
@@ -300,15 +311,17 @@ const req = ({ mode, jwt, corps }) => {
   await essaie('E1', async () => {
     remise();
     const t0 = Date.now();
-    const r = await appel('essai-sans-carte', 'aa.bb.E', { plan: 'solo', plateforme: 'leboncoin' });
+    const r0 = await appel('essai-sans-carte', 'aa.bb.E', { plan: 'pro', plateforme: 'leboncoin' });
+    dit(r0.code === 400 && !base.essais[E], 'essai à 20 € sur une plateforme non proposée (Leboncoin) : refusé, rien rangé', JSON.stringify([r0.code, r0.corps]));
+    const r = await appel('essai-sans-carte', 'aa.bb.E', { plan: 'pro', plateforme: 'vinted' });
     const e = base.essais[E];
     const duree = e ? Date.parse(e.fin) - Date.parse(e.debut) : 0;
-    dit(r.code === 200 && r.corps.ok && e && e.plan === 'solo' && e.plateforme === 'leboncoin' && Math.abs(duree - 3 * 86400000) < 5000 && Date.parse(e.debut) >= t0 - 5000,
-      'essai « Une plateforme » Leboncoin : commence, 3 jours, début et fin rangés par le serveur', JSON.stringify([r.code, r.corps, e]));
+    dit(r.code === 200 && r.corps.ok && e && e.plan === 'pro' && e.plateforme === 'vinted' && Math.abs(duree - 3 * 86400000) < 5000 && Date.parse(e.debut) >= t0 - 5000,
+      'essai à 20 € sur Vinted : commence, 3 jours, début et fin rangés par le serveur', JSON.stringify([r.code, r.corps, e]));
     dit(base.marques.includes('email:e@exemple.test') && base.marques.includes('vinted:7001'), '… son e-mail vérifié et son compte Vinted sont marqués « essai utilisé »', base.marques.join(','));
-    const p1 = await permis('aa.bb.E', 'auto', 'leboncoin'), p2 = await permis('aa.bb.E', 'auto', 'vinted');
-    dit(p1.code === 200 && p1.corps.plan === 'solo' && p2.code === 403, 'pendant l’essai : sa plateforme oui, les autres non', JSON.stringify([p1.corps, p2.corps]));
-    const r2 = await appel('essai-sans-carte', 'aa.bb.E', { plan: 'pro' });
+    const p1 = await permis('aa.bb.E', 'auto', 'vinted'), p2 = await permis('aa.bb.E', 'auto', 'ebay');
+    dit(p1.code === 200 && p1.corps.plan === 'pro' && p2.code === 403, 'pendant l’essai : sa plateforme oui, les autres non', JSON.stringify([p1.corps, p2.corps]));
+    const r2 = await appel('essai-sans-carte', 'aa.bb.E', { plan: 'illimite' });
     dit(r2.code === 409 && r2.corps.raison === 'essai-utilise', 'un 2e essai sur le même compte : refusé', JSON.stringify([r2.code, r2.corps]));
     base.essais[E] = { ...base.essais[E], debut: '2026-12-01T00:00:00Z', fin: '2026-12-04T00:00:00Z' };
     const p3 = await permis('aa.bb.E', 'auto', 'leboncoin'), p4 = await permis('aa.bb.E', 'republier', 'vinted', { cle: 'r' });

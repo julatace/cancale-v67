@@ -171,7 +171,7 @@ const MUTATIONS = [
   ['Extension d’avant bridée', (s) => s.replace("  if (plan === PLAN_EXTENSION && !(String(m.cgv_version || '') >= CGV_EXTENSION_DEPUIS)) { plan = null; raison = 'cgv-anterieures'; }\n", '')],
   ['sans abonnement ⇒ Gratuit même pas obligatoire', (s) => s.replace("  return obligatoire === true ? PLAN_GRATUIT : null;", "  return PLAN_GRATUIT;")],
   ['date inconnue montrée nette', (s) => s.replace("  if (!Number.isFinite(t) || t <= 0) return true;", "  if (!Number.isFinite(t) || t <= 0) return false;")],
-  ['essai sur l’Extension', (s) => s.replace("export const PLANS_ESSAI = Object.freeze([PLAN_SOLO, PLAN_PRO]);", "export const PLANS_ESSAI = Object.freeze([PLAN_SOLO, PLAN_PRO, PLAN_EXTENSION]);")],
+  ['essai sur l’Extension', (s) => s.replace("export const PLANS_ESSAI = Object.freeze([PLAN_PRO, PLAN_ILLIMITE]);", "export const PLANS_ESSAI = Object.freeze([PLAN_PRO, PLAN_ILLIMITE, PLAN_EXTENSION]);")],
   ['30 jours oubliés', (s) => s.replace('return fin > maintenant ? new Date(fin).toISOString() : null;', 'return null;')],
 ];
 
@@ -215,8 +215,10 @@ const MUTATIONS = [
     dit(P.signaturePlan() === 'solo:vinted' && !P.venteHorsPlanUid('9') && !P.venteHorsPlanUid('7'), 'Solo Vinted : tous ses comptes Vinted comptent');
     E.publierAbonnement({ ok: true, proprietaire: true, plan: 'solo', plateformeSolo: { id: 'leboncoin' } });
     dit(P.signaturePlan() === 'libre' && !P.venteHorsPlanUid('9') && !mem['vrm_plan_regle_uid-banc'], 'propriétaire : libre, rien gardé');
-    E.publierAbonnement({ ok: true, plan: 'pro', plateformeSolo: null });
-    dit(P.signaturePlan() === 'libre', 'passer à Pro rend tout immédiatement (signature libre)');
+    E.publierAbonnement({ ok: true, plan: 'illimite', plateformeSolo: null });
+    dit(P.signaturePlan() === 'libre', 'passer à 25 € rend tout immédiatement (signature libre)');
+    E.publierAbonnement({ ok: true, plan: 'pro', plateformeSolo: { id: 'ebay' } });
+    dit(P.signaturePlan() === 'pro:ebay', '20 € eBay : signature de SA plateforme (l’app se remonte)', P.signaturePlan());
   });
 
   console.log('── 3. Le serveur : prix exacts, plateforme choisie par lui');
@@ -348,7 +350,7 @@ const MUTATIONS = [
       dit(r.code === 400 && sessions().length === n, 'une plateforme inconnue : refusée, aucune page de paiement', `HTTP ${r.code}`);
       r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, accesImmediat: true, plan: 'pro' } });
       const cp = sessions().pop();
-      dit(r.code === 200 && cp && cp.corps.get('line_items[0][price]') === 'price_pro' && !cp.corps.get('subscription_data[metadata][vrm_plateforme_solo]'), 'Pro payé : prix vrm_toutes_mensuel, aucune plateforme rangée', cp ? cp.corps.toString().slice(0, 240) : `HTTP ${r.code}`);
+      dit(r.code === 200 && cp && cp.corps.get('line_items[0][price]') === 'price_pro' && cp.corps.get('subscription_data[metadata][vrm_plateforme_solo]') === 'vinted', '20 € payé : prix vrm_toutes_mensuel, SA plateforme rangée côté serveur (Vinted, la seule proposée tant qu’eBay est fermé)', cp ? cp.corps.toString().slice(0, 240) : `HTTP ${r.code}`);
       } finally { restaurer(); }
     });
     await essaie('route plateforme', async () => {
@@ -400,8 +402,8 @@ const MUTATIONS = [
       let r = await envoyer({ ...sub, metadata: { ...sub.metadata, vrm_plateforme_solo: 'ebay', plan: 'pro' } }, 100);
       const l = abos[A] || {};
       dit(r.code === 200 && l.plan === 'solo' && l.comptes_vendeurs && l.comptes_vendeurs.plateforme === 'ebay', 'webhook : plan lu du PRIX (Solo), plateforme rangée dans `comptes_vendeurs` — un « plan: pro » glissé ne décide rien', JSON.stringify({ code: r.code, plan: l.plan, cv: l.comptes_vendeurs }));
-      r = await envoyer({ ...sub, items: { data: [{ id: 'si_A', quantity: 1, price: { ...prix.vrm_toutes_mensuel } }] }, metadata: { ...sub.metadata, vrm_plateforme_solo: 'ebay' } }, 200);
-      dit(abos[A].plan === 'pro', 'webhook : prix Pro ⇒ Pro', JSON.stringify(abos[A].plan));
+      r = await envoyer({ ...sub, items: { data: [{ id: 'si_A', quantity: 1, price: { ...prix.vrm_toutes_mensuel } }] }, metadata: { ...sub.metadata, cgv_version: '2026-12-22', vrm_plateforme_solo: 'ebay' } }, 200);
+      dit(abos[A].plan === 'pro' && abos[A].comptes_vendeurs && abos[A].comptes_vendeurs.plateforme === 'ebay', 'webhook : prix 20 € ⇒ `pro`, SA plateforme rangée', JSON.stringify(abos[A].plan));
     });
   }
 
