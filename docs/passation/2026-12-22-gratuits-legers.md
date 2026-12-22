@@ -67,3 +67,24 @@ Audits verts, avec mutations (`--prouve`) :
 - `audit-lancement`, `audit-ouverture-paiements`, `audit-offres-finales`, `audit-formule-annuelle`, `audit-acces-payeur`.
 
 Simulation des coûts : sections F à I de la simulation remise à la session qui a lancé la branche.
+
+## 22 déc. soir — l'offre à 9,99 € n'est plus floutée (grille du 22 déc.)
+
+Relevé par le chantier « regard revendeur » : à 9,99 €, VRM s'ouvrait flouté (9 gestes sur 12 fermés, carte « Dans l'offre
+Tout VRM »). La grille de Julien : **Gratuit · 9,99 € une plateforme, tout VRM illimité sans IA · 19,99 € une plateforme
+avec l'IA · 24,99 € Vinted + eBay**.
+
+- `api/_lib/plan-offres.js` `LIMITES_OFFRES.extension` : `app: 'complete'`, N° VRM, achats reliés, filigrane ; `kops`/`crm`
+  restent à 19,99 € (Julien : « 20 € … plus le CRM ») — **à confirmer par Julien** ; 5 comptes Vinted gardés (CGV).
+- `api/_lib/plan-regle.js` `OFFRE_MINIMALE` : stock, compta, achats reliés, N°, filigrane dès `extension` ; IA et CRM dès
+  `pro`. `decisionEbayPlan` : à 9,99 € toutes les actions eBay de SA plateforme (le CRM garde sa porte `crm*`).
+  `decisionGeste` : le bordereau d'une vente faite ailleurs permis comme à 19,99 €.
+- `src/abonnement/offresApp.js` : abonnement vivant à 9,99 € ⇒ aucun écran en aperçu ; `PLANS_APERCU = ['gratuit']`
+  (ses automatismes s'écrivent en direct).
+- `supabase/migrations/068-gratuits-legers.sql` (écrite, PAS appliquée) : `vrm_acces_pour` n'exclut plus l'offre à 9,99 €
+  ni son essai. ⚠️ Appliquer la 063 SANS la 068 laisserait un abonné à 9,99 € sans accès en base (lecture seule) : les deux
+  ensemble.
+- CGV version 3 (`CGV_VERSION` 2026-12-22.3) : l'article 9,99 € dit tout VRM sauf IA, CRM et Kops.
+- Audits : `audit-gratuits-legers` (mutations « 9,99 € : Ventes floutée », « compta fermée », « CRM ouvert », « eBay bridé »,
+  « la base fermée »), `audit-offres-serveur`, `audit-offres-finales`, banc `parcours-offres` (Ventes nette à 9,99 €,
+  390/1512).
