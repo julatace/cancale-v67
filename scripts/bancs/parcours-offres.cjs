@@ -441,6 +441,7 @@ async function partieRendu() {
     gratuit: { ...base, plan: 'gratuit', statut: null, actif: false, acces: false, lecture: true, lectureSeule: true, droits: PR.droitsDuPlan('gratuit'), quotas: qG(3), finAncien: null },
     extension: { ...base, plan: 'extension', statut: 'active', actif: true, peutGerer: true, acces: false, lecture: true, lectureSeule: true, finPeriode: iso(20), droits: PR.droitsDuPlan('extension'), quotas: null },
     pro: { ...base, plan: 'pro', statut: 'active', actif: true, peutGerer: true, acces: true, lecture: true, lectureSeule: false, finPeriode: iso(20), droits: PR.droitsDuPlan('pro'), quotas: null },
+    illimite: { ...base, plan: 'illimite', statut: 'active', actif: true, peutGerer: true, acces: true, lecture: true, lectureSeule: false, finPeriode: iso(20), droits: PR.droitsDuPlan('illimite'), quotas: null },   // (22 déc.) 25 €
     essai: { ...base, plan: 'pro', statut: null, actif: false, acces: true, lecture: true, lectureSeule: false, droits: PR.droitsDuPlan('pro'), quotas: null, essaiServeur: { plan: 'pro', plateforme: null, debut: iso(-1), fin: iso(2) } },
     resilie: { ...base, plan: 'gratuit', statut: 'canceled', actif: false, peutGerer: true, acces: false, lecture: true, lectureSeule: true, finPeriode: iso(-3), droits: PR.droitsDuPlan('gratuit'), quotas: qG(0), finAncien: iso(-3) },
   };
@@ -484,7 +485,7 @@ async function partieRendu() {
           const v = await lire(pg, 'ventes');
           await pg.screenshot({ path: path.join(SHOTS, `ventes-${nom}-${largeur}.png`) }).catch(() => {});
           const sansErreur = erreurs.length === 0 && !v.porte && v.ecran;
-          if (nom === 'pro' || nom === 'essai') dit(sansErreur && !v.apercu && !v.carte, `${nom} : Ventes nettes, aucune carte d’offre`, JSON.stringify({ v, erreurs: erreurs.slice(0, 2) }));
+          if (nom === 'pro' || nom === 'essai' || nom === 'illimite') dit(sansErreur && !v.apercu && !v.carte, `${nom} : Ventes nettes, aucune carte d’offre`, JSON.stringify({ v, erreurs: erreurs.slice(0, 2) }));
           if (nom === 'gratuit' || nom === 'resilie') dit(sansErreur && v.apercu && v.floutes > 0 && v.carte.length > 0 && ecritures.length === 0, `${nom} : Ventes en aperçu (extrait net, reste flouté), une carte d’offre, aucune écriture`, JSON.stringify({ v, ecritures: ecritures.slice(0, 2), erreurs: erreurs.slice(0, 2) }));
           if (nom === 'extension') {
             dit(sansErreur, 'extension : Ventes s’ouvre (ni porte, ni erreur)', JSON.stringify({ v, erreurs: erreurs.slice(0, 2) }));
@@ -494,6 +495,19 @@ async function partieRendu() {
           await ctx.close();
         });
       }
+    }
+    // (22 déc., grille 10 / 20 / 25 €) Paramètres → Abonnement pour chaque offre, aux deux largeurs : les QUATRE offres
+    // (Gratuit, 10, 20, 25 €) se montrent, SON offre est marquée, aucune erreur. Captures à REGARDER (§6.2).
+    console.log('\n── R · Paramètres → Abonnement, chaque offre, 390 et 1512');
+    for (const largeur of [390, 1512]) for (const nom of ['gratuit', 'extension', 'pro', 'illimite']) {
+      await essaie('R abonnement ' + nom + largeur, async () => {
+        const { ctx, pg, erreurs } = await ouvrir(ABO[nom], 'settings', largeur, '&reglage=abonnement');
+        await pg.waitForSelector('[data-abonnement]', { timeout: 10000 }).catch(() => {});
+        const v = await pg.evaluate(() => ({ offres: [...new Set([...document.querySelectorAll('[data-offre]')].map((e) => e.getAttribute('data-offre')))], large: document.documentElement.scrollWidth <= window.innerWidth + 1 }));
+        await pg.screenshot({ path: path.join(SHOTS, `abonnement-${nom}-${largeur}.png`), fullPage: true }).catch(() => {});
+        dit(erreurs.length === 0 && v.large && ['extension', 'pro', 'illimite'].every((o) => v.offres.includes(o)), `${nom} ${largeur} : Abonnement montre 10, 20 et 25 €, sans erreur ni défilement de côté`, JSON.stringify({ v, erreurs: erreurs.slice(0, 2) }));
+        await ctx.close();
+      });
     }
     console.log('\n── R · Paramètres → Abonnement : les compteurs du Gratuit (« 3/5 »), nets');
     await essaie('R quotas', async () => {
