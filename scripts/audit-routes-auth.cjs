@@ -59,12 +59,18 @@ const ANONYMES_PERMIS = [
 // ════════════════════════════════════════════════════════════════════════════
 // LE PARENT : un processus neuf par route et par identité (les mémoires d'instance ne débordent pas).
 // ════════════════════════════════════════════════════════════════════════════
-if (process.argv[2] !== '--enfant') {
+if (process.argv[2] === '--couts') { couts().then((n) => process.exit(n ? 1 : 0)); }
+else if (process.argv[2] !== '--enfant') {
   if (process.argv.includes('--prouve')) prouver();
   const detail = process.argv.includes('--detail');
   const seules = (process.env.ROUTES || '').split(',').filter(Boolean);
   let ko = 0, appels = 0, refus = 0;
   const parRoute = [];
+  if (!seules.length || seules.includes('couts')) {
+    const r = spawnSync(process.execPath, [__filename, '--couts'], { encoding: 'utf8', timeout: 60000, env: { ...process.env, AUDIT_RACINE: RACINE } });
+    const out = (r.stdout || '').trim(); console.log(out);
+    ko += (out.match(/❌/g) || []).length; if (r.status !== 0 && !/❌/.test(out)) { ko++; console.log('❌ les contrôles de coût n’ont pas fini ' + String(r.stderr).slice(-300)); }
+  }
   for (const route of ROUTES) {
     if (seules.length && !seules.includes(route)) continue;
     for (const qui of ['aucun', 'faux', 'AversB']) {
@@ -82,36 +88,38 @@ if (process.argv[2] !== '--enfant') {
   }
   for (const [route, qui, n, nr, nf, codes] of parRoute) console.log(`${nf ? '❌' : '✅'} ${route.padEnd(16)} ${qui.padEnd(6)} ${String(n).padStart(4)} appels · ${String(nr).padStart(4)} refusés (401/403/404/405/410/429/503) · codes ${codes}`);
   console.log(`\n${appels} appels exécutés · ${refus} refusés · ${ko} ❌`);
-  process.exit(ko || !appels ? 1 : 0);
+  process.exit(ko || (!appels && !(seules.length === 1 && seules[0] === 'couts')) ? 1 : 0);
 }
 
 function prouver() {
   const fs2 = require('fs');
+  // [nom, fichier, avant, après, routes à relancer]
   const MUTS = [
     ['la session croit le jeton sans le faire vérifier', 'api/_lib/session.js',
       "  if (!jeton || jeton.split('.').length !== 3 || jeton.length > 4096) return null;\n",
-      "  if (!jeton || jeton.split('.').length !== 3 || jeton.length > 4096) return null;\n  try { const p = JSON.parse(Buffer.from(jeton.split('.')[1], 'base64url').toString()); if (p.sub) return { id: p.sub, email: p.email || '', emailConfirme: true, created_at: '', langue: 'fr' }; } catch (_) {}\n"],
+      "  if (!jeton || jeton.split('.').length !== 3 || jeton.length > 4096) return null;\n  try { const p = JSON.parse(Buffer.from(jeton.split('.')[1], 'base64url').toString()); if (p.sub) return { id: p.sub, email: p.email || '', emailConfirme: true, created_at: '', langue: 'fr' }; } catch (_) {}\n", 'compte,push'],
     ['la route de cron sans clé', 'api/ship-reminders.js',
       "  if (!autorise) { res.status(401).json({error:'clé invalide'});return; }",
-      "  if (false) { res.status(401).json({error:'clé invalide'});return; }"],
+      "  if (false) { res.status(401).json({error:'clé invalide'});return; }", 'ship-reminders'],
     ['les e-mails entrants sans clé', 'api/email-inbound.js',
       "const key = String(req.headers?.['x-vrm-email-key'] || (req.query && req.query.key) || '');",
-      "const key = process.env.EMAIL_INBOUND_SECRET || '';"],
+      "const key = process.env.EMAIL_INBOUND_SECRET || '';", 'email-inbound'],
     ['le widget lit le premier main venu', 'api/widget.js',
-      '    if (deux.length === 1 && !deux[0].vrm_widget_token) return deux[0].owner || \'\';',
-      '    if (deux.length >= 1) return deux[0].owner || \'\';'],
-    ['le signalement sans plafond', 'api/_lib/signalement.js', null, null],
+      "    if (deux.length === 1 && !deux[0].vrm_widget_token) return deux[0].owner || '';",
+      "    if (deux.length >= 1) return deux[0].owner || '';", 'widget'],
+    ['le signalement sans plafond du jour', 'api/_lib/signalement.js',
+      'if (duJour.length >= SIGNALEMENTS_PAR_JOUR) {', 'if (false) {', 'couts'],
+    ['le signalement range sans avoir su compter', 'api/_lib/signalement.js',
+      "if (duJour === null) return { code: 503, corps: { ok: false, raison: 'base' } };", '', 'couts'],
   ];
   let rouges = 0, essais = 0;
-  for (const [nom, rel, avant, apres] of MUTS) {
-    if (avant === null) continue;
+  for (const [nom, rel, avant, apres, routes] of MUTS) {
     essais++;
     const f = path.join(RACINE, rel); const src = fs2.readFileSync(f, 'utf8');
     if (!src.includes(avant)) { console.log(`❌ mutation « ${nom} » : motif introuvable dans ${rel}`); continue; }
     try {
       fs2.writeFileSync(f, src.replace(avant, apres));
-      const route = rel.replace(/^api\//, '').replace(/\.js$/, '').replace(/^_lib\/session$/, 'compte');
-      const r = spawnSync(process.execPath, [__filename], { encoding: 'utf8', timeout: 900000, env: { ...process.env, AUDIT_RACINE: RACINE, ROUTES: route }, maxBuffer: 64 * 1024 * 1024 });
+      const r = spawnSync(process.execPath, [__filename], { encoding: 'utf8', timeout: 900000, env: { ...process.env, AUDIT_RACINE: RACINE, ROUTES: routes }, maxBuffer: 64 * 1024 * 1024 });
       const rouge = r.status !== 0;
       if (rouge) rouges++;
       console.log(`${rouge ? '✅' : '❌'} mutation « ${nom} » ⇒ ${rouge ? 'ROUGE' : 'encore vert'} ${rouge ? ((r.stdout || '').split('\n').find((l) => l.startsWith('❌')) || '').slice(0, 220) : ''}`);
@@ -122,8 +130,42 @@ function prouver() {
 }
 
 // ════════════════════════════════════════════════════════════════════════════
+// LES COÛTS : les plafonds qu'un compte connecté ne franchit pas (Q1-Q3, « Signaler un problème » : 10 par jour).
+// ════════════════════════════════════════════════════════════════════════════
+async function couts() {
+  let ko = 0;
+  const rep = (c, st = 200) => new Response(JSON.stringify(c), { status: st, headers: { 'content-type': 'application/json' } });
+  const dit = (c, m, d = '') => { if (!c) ko++; console.log((c ? '✅ ' : '❌ ') + m + (d ? ' — ' + d : '')); };
+  const { envoyerSignalement } = await import('file://' + path.join(RACINE, 'api/_lib/signalement.js'));
+  const env = { SUPABASE_URL: 'https://banc.supabase.co', SUPABASE_SERVICE_KEY: 'banc', VRM_OWNER_UID: P };
+  const maintenant = Date.parse('2026-12-22T15:20:00Z');
+  const uid12 = A.replace(/-/g, '').slice(0, 12);
+  // Une fausse base : `deja` signalements de A rangés aujourd'hui (heures passées), écriture d'une place libre.
+  const banc = (deja, lectureKo = false) => {
+    const ecrits = [];
+    const lignes = Array.from({ length: deja }, (_, i) => ({ id: `signalement_20261222${String(i % 15).padStart(2, '0')}_${uid12}_${1 + Math.floor(i / 15)}` }));
+    const fetcher = async (url, o = {}) => {
+      const u = new URL(url); const m = (o.method || 'GET').toUpperCase();
+      if (m === 'POST') { ecrits.push(o.body); const b = JSON.parse(o.body); return rep(b, 201); }
+      if (lectureKo) return rep({ message: 'panne' }, 522);
+      const like = (u.searchParams.get('id') || '').replace(/^like\./, '');
+      const re = new RegExp('^' + like.replace(/[.]/g, '\\.').replace(/\*/g, '.*') + '$');
+      const owner = (u.searchParams.get('owner') || '').replace(/^eq\./, '');
+      return rep(owner === P ? lignes.filter((l) => re.test(l.id)) : []);
+    };
+    return { fetcher, ecrits };
+  };
+  const envoyer = async (b) => envoyerSignalement({ utilisateur: { id: A, email: 'a@banc.test' }, corps: { texte: 'Le bouton ne marche pas', ecran: 'Ventes' }, env, fetcher: b.fetcher, maintenant });
+  { const b = banc(9); const r = await envoyer(b); dit(r.code === 200 && b.ecrits.length === 1, 'Q1 « Signaler » : le 10e du jour est rangé', `HTTP ${r.code} ${JSON.stringify(r.corps).slice(0, 120)}`); }
+  { const b = banc(10); const r = await envoyer(b); dit(r.code === 429 && b.ecrits.length === 0 && r.corps.raison === 'jour', 'Q2 « Signaler » : le 11e du jour est refusé (429), rien rangé, rien notifié', `HTTP ${r.code} · ${b.ecrits.length} écrit(s)`); }
+  { const b = banc(0, true); const r = await envoyer(b); dit(r.code === 503 && b.ecrits.length === 0, 'Q3 « Signaler » : le compte du jour pas su ⇒ rien rangé (503), jamais « permis »', `HTTP ${r.code} · ${b.ecrits.length} écrit(s)`); }
+  return ko;
+}
+
+// ════════════════════════════════════════════════════════════════════════════
 // L'ENFANT : une route, une identité.
 // ════════════════════════════════════════════════════════════════════════════
+if (process.argv[2] !== '--enfant') return;
 const ROUTE = process.argv[3];
 const QUI = process.argv[4];
 const sortie = (o) => process.stdout.write(JSON.stringify(o) + '\n');
