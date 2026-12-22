@@ -168,7 +168,9 @@ function boite(lueIlYa, convs) {
       let v = await pg.evaluate(LIRE).catch(() => null);
       await photo(pg, `favoris-${nom}`);
       const S = v ? v.seg : [];
-      dit(S.length === 2 && S.find((x) => x.v === 'favoris' && x.on === 'true') && S.every((x) => x.diode && x.rayon <= 14 && x.h >= 44), 'M1 segment : deux tuiles (rayon ≤ 14, 44 px), diode, « Favoris » choisi — aucune pilule', JSON.stringify(S));
+      // Au téléphone, Favoris est sa propre page (titre, retour) : le segment n'y est pas montré ; jamais une pilule nulle part.
+      if (mobile) dit(!S.some((x) => x.h > 0 && x.rayon > 14) && !(await pg.$('[data-msg-zone-tous] .vrm-seg-pilules, [data-msg-seg-tous][data-forme="pilules"]')), 'M1 téléphone : aucune pilule (Favoris est sa page)', JSON.stringify(S));
+      else dit(S.length === 2 && S.find((x) => x.v === 'favoris' && x.on === 'true') && S.every((x) => x.diode && x.rayon <= 14 && x.h >= 44), 'M1 segment : deux tuiles (rayon ≤ 14, 44 px), diode, « Favoris » choisi — aucune pilule', JSON.stringify(S));
       const N = v ? v.nouveaux.map((x) => x.id).sort().join() : '', E = v ? v.envoyes.map((x) => x.id).sort().join() : '';
       dit(N === 'n2,n3,n4,n6,n7,n8' && E === 'n1,n5', 'M2 « Nouveaux favoris » (à écrire, en file, pas parti) et « Message envoyé » (relu, déjà écrit)', JSON.stringify({ N, E }));
       const n1 = v && v.envoyes.find((x) => x.id === 'n1');
@@ -178,6 +180,8 @@ function boite(lueIlYa, convs) {
       await cocher(pg, 'n3'); await cocher(pg, 'n6'); await attendre(400);
       v = await pg.evaluate(LIRE).catch(() => null);
       await photo(pg, `choisis-${nom}`);
+      const barre = await pg.evaluate(() => [...document.querySelectorAll('[data-vmf-barre] .n-bouton')].map((b) => ({ h: Math.round(b.getBoundingClientRect().height), sw: b.scrollWidth, cw: b.clientWidth })));
+      dit(barre.length === 2 && barre.every((b) => b.h >= 44 && b.h <= 56 && b.sw <= b.cw + 1), 'M3 la barre du bas : deux boutons sur une ligne, 44 px, aucun libellé coupé', JSON.stringify(barre));
       dit(v && v.envoyer && v.envoyer.n === '2' && v.envoyer.permis === 'oui' && /2/.test(v.envoyer.txt) && v.pleins === 1, 'M3 deux choisis ⇒ « Envoyer à 2 personnes », le SEUL plein de l\'écran', JSON.stringify(v && { envoyer: v.envoyer, pleins: v.pleins }));
       await cliquer(pg, '[data-vmf-envoyer]');
       const F = await attendreQue(pg, () => document.querySelector('[data-fc-feuille-ecrire] [data-fc-envoyer]') ? true : null, null, 8000);

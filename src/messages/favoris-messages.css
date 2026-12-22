@@ -126,3 +126,14 @@
   .vmf-roue { animation-duration: 1400ms; }
   @keyframes vmf-fondu { from { opacity: 0; } }
 }
+
+/* Au téléphone : la barre tient sur UNE ligne — le nombre est dans les boutons, la phrase se tait ; aucun libellé coupé. */
+.vmf-barre .n-bouton-bloc { flex: none; }
+.vmf-barre .n-bouton { white-space: nowrap; }
+@media (max-width: 520px) {
+  .vmf-barre-sel { display: none; }
+  .vmf-barre { justify-content: flex-end; }
+  .vmf-barre .n-bouton { font-size: 15px; padding-inline: 16px; }
+  .vmf-barre .vmf-envoyer { flex: 1 1 auto; min-width: 0; }
+  .vmf-barre .vmf-envoyer .n-bouton-bloc, .vmf-barre .vmf-envoyer .n-bouton { width: 100%; }
+}
