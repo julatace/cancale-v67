@@ -163,6 +163,9 @@
 .po-feuille { padding: 4px 0 12px; }
 .po-feuille [data-offres-vtools][data-proposer-offre] { max-width: none; margin: 0; }
 .po-verrou-ic { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; color: var(--n-texte-2, currentColor); background: var(--n-fond-2, rgba(127,127,127,.12)); }
+/* (21 déc., premier lancement) « Ton offre actuelle » : une marque de texte (pas une capsule), le vert d'eau de la zone. */
+[data-offres-vtools] .vf-actuelle { display: flex; align-items: center; gap: 6px; margin: 2px 0 6px; font-size: 13px; font-weight: 600; color: #5EEAD4; }
+[data-offres-vtools] .vf-actuelle::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--vf-vert); }
 
 /* ═══ (21 déc. nuit, « encore mieux » — niveau Revolut Premium / Metal) ═══════════════════════════════════════════════
    Mouvement : entrée en ressort et en profondeur (cascade 15 ms), bascule 3D au changement d'offre (ChoixForfait.jsx, WAAPI),

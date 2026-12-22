@@ -20,6 +20,7 @@ import {
   droitsDuPlan, decisionCompte, uidValide,
 } from './plan-regle.js';
 import { ESSAI_JOURS } from './essai-regle.js';
+import { etatPlaces, COMPTE_VINTED, GEL_PLACE_JOURS } from './places-offre.js';   // (21 déc., premier lancement)
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -182,6 +183,39 @@ export async function comptesOffreDe(owner, plateforme = 'vinted') {
     if (!r.ok) return null;
     const j = await r.json();
     return Array.isArray(j) ? j.map((x) => String(x && x.compte)).filter(uidValide) : null;
+  } catch (_) { return null; }
+}
+
+// (21 déc., premier lancement) LES PLACES, POUR L'ÉCRAN « Comptes qui ont une place » : les places tenues (064) et les
+// places gelées après une libération (065). Une des deux lectures ratée (065 pas appliquée, base muette) ⇒ `null`
+// (« pas su » : rien n'est montré comme libre, aucun bouton ne libère sur une lecture ratée).
+export async function placesOffreDe(owner, plafond, plateforme = 'vinted', maintenant = Date.now()) {
+  const S = service();
+  if (!S || !UUID.test(String(owner || '')) || !(Number.isInteger(plafond) && plafond >= 1)) return null;
+  const lire = async (url) => {
+    try { const r = await fetchAvecDelai(url, { headers: sbCle(S) }); if (!r.ok) return null; const j = await r.json(); return Array.isArray(j) ? j : null; } catch (_) { return null; }
+  };
+  const o = encodeURIComponent(owner), p = encodeURIComponent(plateforme);
+  const [places, liberations] = await Promise.all([
+    lire(`${SUPABASE_URL}/rest/v1/comptes_offre?owner=eq.${o}&plateforme=eq.${p}&select=compte,rang,cree&order=rang.asc`),
+    lire(`${SUPABASE_URL}/rest/v1/comptes_offre_liberations?owner=eq.${o}&plateforme=eq.${p}&jusqua=gt.${encodeURIComponent(new Date(maintenant).toISOString())}&select=rang,compte,jusqua`),
+  ]);
+  return etatPlaces(places, liberations, plafond, maintenant);
+}
+// (21 déc., premier lancement) LIBÉRER la place d'UN compte Vinted de CE compte VRM (migration 065). Le propriétaire est
+// celui de la SESSION (la route le passe) : un vendeur ne libère jamais la place d'un autre. Rend le rang libéré, 0 (ce
+// compte n'avait pas de place) ou `null` (pas su : rien n'a changé — la base n'a pas confirmé).
+export async function libererPlace(owner, compte, plateforme = 'vinted') {
+  const S = service();
+  if (!S || !UUID.test(String(owner || '')) || !COMPTE_VINTED.test(String(compte || ''))) return null;
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/rpc/vrm_compte_offre_liberer`, {
+      method: 'POST', headers: { ...sbCle(S), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_owner: owner, p_plateforme: plateforme, p_compte: String(compte), p_jours: GEL_PLACE_JOURS }),
+    });
+    if (!r.ok) return null;
+    const v = await r.json();
+    return Number.isInteger(v) && v >= 0 ? v : null;
   } catch (_) { return null; }
 }
 

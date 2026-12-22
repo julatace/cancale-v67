@@ -4441,7 +4441,20 @@ const offreDe = (e, choix) => (choix === 'extension' && e && e.offres && e.offre
 // Les quotas du Gratuit (« 3/5 ce mois-ci »), tels que le serveur les a comptés ; « — » s'il n'a pas pu.
 // (21 déc., décision finale) Et les comptes Vinted de l'offre (« 1/1 »). Une limite ATTEINTE : une ligne courte et le
 // bouton (secondaire : le plein de l'écran reste le paiement) vers l'offre qui la lève (`onPasser(plan)`).
-function QuotasGratuit({ x, onPasser, contour = false }) {
+// (21 déc., premier lancement) Les comptes qui tiennent une place, et « Libérer cette place » (src/abonnement/PlacesComptes.jsx).
+const PlacesComptes = aLaDemande(() => import('../abonnement/PlacesComptes.jsx'));
+async function envoyerLiberation(compte) {
+  const r = await fetch('/api/compte?mode=liberer-place', { method: 'POST', headers: { ...enTeteSession(), 'Content-Type': 'application/json' }, body: JSON.stringify({ compte }) });
+  let corps = null; try { corps = await r.json(); } catch (_) {}
+  return { status: r.status, corps };
+}
+function PlacesIci({ x, onRelire }) {
+  const [comptes, setComptes] = React.useState(undefined);
+  React.useEffect(() => { let m = false; fetchVintedAccounts().then((l) => { if (!m) setComptes(Array.isArray(l) ? l : null); }).catch(() => { if (!m) setComptes(null); }); return () => { m = true; }; }, []);
+  return <React.Suspense fallback={null}><PlacesComptes x={x} comptes={comptes} Groupe={GroupeIos} Rangee={RangeeIos} Bouton={BoutonBase}
+    confirmer={askConfirm} envoyer={envoyerLiberation} dire={toast} onRelire={onRelire}/></React.Suspense>;
+}
+function QuotasGratuit({ x, onPasser, contour = false, onRelire = null }) {
   const l = lignesQuotas(x);
   const c = ligneComptes(x);
   if (!l.length && !c) return null;
@@ -4454,6 +4467,7 @@ function QuotasGratuit({ x, onPasser, contour = false }) {
       {l.map((q) => <RangeeIos key={q.action} titre={tr('offres20.quota.' + q.action)} data-quota={q.action} data-quota-utilise={q.utilise == null ? 'pas-su' : q.utilise} data-quota-plein={q.plein ? '' : undefined}
         valeur={q.utilise == null ? '—' : tr(q.periode === 'semaine' ? 'offres20.quota.semaine' : q.periode === 'jour' ? 'offres20.quota.jour' : 'offres20.quota.mois', { n: q.utilise, max: q.plafond })}/>)}
     </GroupeIos>
+    {c ? <PlacesIci x={x} onRelire={onRelire}/> : null}
     {plein && suivante ? (
       <ProposerOffre raison={plein} plan={x && x.plan} cible={suivante} contour={contour} attrs={{ 'data-limite-atteinte': plein }}
         action={typeof onPasser === 'function' ? { libelle: tr('offres.passer', { nom: tr('offres.nom.' + suivante) }), onClick: () => onPasser(suivante), attrs: { 'data-limite-passer': suivante } } : null}/>
@@ -4474,6 +4488,8 @@ function MonAbonnement() {
   const [fx, setFx] = React.useState(undefined);
   const [occupe, setOccupe] = React.useState('');
   const [msg, setMsg] = React.useState('');
+  // (21 déc., premier lancement) Après « Libérer cette place » : relire ce que le serveur dit (jamais supposer).
+  const relireAbo = () => { lireAbonnement({ frais: true }).then((x) => { if (x) setE(x); }).catch(() => {}); };
   React.useEffect(() => {
     let mort = false;
     (async () => {
@@ -4580,7 +4596,7 @@ function MonAbonnement() {
       {/* (21 déc., décision finale) Un abonné voit les deux offres payantes : la sienne (« Ton offre ») et l'autre (« Passer à … »). */}
       {e && (e.plan === 'pro' || e.plan === 'extension') && <OffresSoloPro x={e} occupe={occupe} onChanger={e.proprietaire ? null : changerOffre}/>}
       {e && !e.proprietaire && (e.plan === 'pro' || e.plan === 'extension') && e.offres && e.offres[e.plan === 'pro' ? 'extension' : 'pro'] && e.offres[e.plan === 'pro' ? 'extension' : 'pro'].ouvert && <CaseCgv cases={cases} onChange={setCases}/>}
-      {e && e.plan === 'extension' ? <QuotasGratuit x={e} onPasser={changerOffre}/> : null}
+      {e && e.plan === 'extension' ? <QuotasGratuit x={e} onPasser={changerOffre} onRelire={relireAbo}/> : null}
       {e && e.plan == null && e.planRaison === 'cgv-anterieures' && <div className="vrm-ios-groupe-pied" data-plan-raison="cgv-anterieures" style={{ margin: '8px 16px 0' }}>{tr('plans20.ancienne')}</div>}
     </div>
   );
@@ -4819,7 +4835,7 @@ function MonAbonnement() {
           {e.lancement && Number.isInteger(e.lancement.restantes) && e.lancement.restantes > 0 ? <p className="vf-note" data-places-lancement={e.lancement.restantes}>{tr('vitrine.lancement', { n: e.lancement.restantes })}</p> : null}
         </>}
         geste={geste}
-        apres={<div className="vf-apres"><QuotasGratuit x={e} contour onPasser={(p) => setOffreChoisie(p)}/>{erreur}{test}{pied}</div>}/>
+        apres={<div className="vf-apres"><QuotasGratuit x={e} contour onPasser={(p) => setOffreChoisie(p)} onRelire={relireAbo}/>{erreur}{test}{pied}</div>}/>
     </div>
     {listeFactures}
   </>);
