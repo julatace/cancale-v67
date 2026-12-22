@@ -27,7 +27,7 @@ import './achats-vitrine.css';
 import { jourParis } from '../../dateParis.js';   // (train 7) le jour du retour, heure de Paris
 import AchatsV3 from './AchatsV3.jsx';
 import { troisCases } from '../../achats/troisEtats.js';
-import { nouveauxAchats, noterVus } from '../../achats/achatsNouveaux.js';   // (21 déc.) les achats nouveaux, en surbrillance
+import { useNouveautes } from '../../vu/Nouveaute.jsx';   // (21 déc.) les achats nouveaux, en surbrillance
 
 // (17 déc., ci-vrai-design D7 — §5 « un colis caché est un colis perdu ») Les colis d'UN point pour la vitrine : comptés, puis TOUS les
 // « à vérifier » (raison dite sur la rangée), avec ou sans code. Les cartes et le comptoir (`colisDesCartes`, src/retraitsVue.js) gardent
@@ -149,25 +149,12 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
     return out;
   }, [lignes, aRelier, autresSites]);
 
-  // (21 déc., Julien : « je veux vraiment de la surbrillance ») LES ACHATS NOUVEAUX (src/achats/achatsNouveaux.js) : par SON n° de
-  // transaction ; allumés pour toute la visite (jamais éteints sous ses yeux), notés « vus » quand leur rangée passe à l'écran.
-  const [allumes, setAllumes] = React.useState(() => new Set());
-  const complet = !!(lecture && lecture.complet);
-  React.useEffect(() => {
-    if (!owner || !Array.isArray(lignes)) return;
-    let stock = null; try { stock = window.localStorage; } catch (_) { stock = null; }
-    if (!stock) return;
-    const n = nouveauxAchats(stock, owner, lignes.map((l) => ({ tx: l && l.cle, t: Number(l && l.t) || 0 })), { complet });
-    if (!n.size) return;
-    setAllumes((prev) => { let neuf = false; for (const tx of n) if (!prev.has(tx)) { neuf = true; break; } if (!neuf) return prev; const s2 = new Set(prev); n.forEach((tx) => s2.add(tx)); return s2; });
-  }, [owner, lignes, complet]);
-  React.useEffect(() => {
-    if (!owner || !allumes.size || typeof IntersectionObserver === 'undefined') return undefined;
-    let stock = null; try { stock = window.localStorage; } catch (_) { return undefined; }
-    const io = new IntersectionObserver((ents) => { const vus = ents.filter((e) => e.isIntersecting).map((e) => e.target.getAttribute('data-av-tuile')).filter(Boolean); if (vus.length) noterVus(stock, owner, vus); });
-    const t = setTimeout(() => { document.querySelectorAll('[data-av-nouveau="1"][data-av-tuile]').forEach((el) => io.observe(el)); }, 300);
-    return () => { clearTimeout(t); io.disconnect(); };
-  });
+  // (21 déc., Julien : « je veux vraiment de la surbrillance ») LES ACHATS NOUVEAUX — (22 déc.) le registre PARTAGÉ et synchronisé de
+  // tout ce qui est capté (src/vu/Nouveaute.jsx, `vrm_captes_vus`, genre « achats ») : vu sur l'iPhone, éteint sur l'ordinateur.
+  // L'identité est SON n° de transaction ; le temps est le moment où l'achat entre chez Vinted (sa date LUE, jamais `updated_at`) :
+  // un achat fait après l'amorce s'allume ; un vieil achat relu tard ne s'allume pas ; un achat sans date fiable ne s'allume pas.
+  const itemsNeufs = React.useMemo(() => tuiles.filter((t) => t.ligne).map((t) => ({ id: String(t.cle), t: Number(t.t) > 0 ? Number(t.t) : null })), [tuiles]);
+  const { nouveaux: allumes } = useNouveautes('achats', itemsNeufs);
   const tuilesVues = React.useMemo(() => (allumes.size ? tuiles.map((t) => (t.ligne && allumes.has(String(t.cle)) ? { ...t, nouveau: true } : t)) : tuiles), [tuiles, allumes]);
 
   // (21 déc., Julien : « il faut quand même voir que ceux qui viennent de Kops ») L'ORIGINE : tous, ou seulement les achats lus sur

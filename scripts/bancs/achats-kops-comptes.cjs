@@ -11,7 +11,7 @@ require('./_porte-banc.cjs');
 //    K2 « Seulement Kops » touché ⇒ la liste ne montre QUE les 3 achats lus sur Kops, chacun marqué (`data-av-outil`) ;
 //    K3 « Comptes » ⇒ Vinted d'abord, puis Kops, puis V-Tools, chacun avec sa photo ou son initiale ; un compte Kops choisi ⇒
 //       seulement SES achats ;
-//    K5 nouveaux achats en surbrillance (registre `vrm_achats_vus` posé avant) ; C1 aucune calculette (liste et « ⋯ ») ;
+//    K5 nouveaux achats en surbrillance (registre partagé `vrm_captes_vus` amorcé avant) ; C1 aucune calculette (liste et « ⋯ ») ;
 //    R1 « Relier achats et ventes » a le fond de l'app (`--n-fond`), jamais le gris de repli.
 //  `VUES=1470,390` `THEMES=sombre,clair`.
 //    K4 Messages : un groupe Kops, un groupe V-Tools, chacun avec ses comptes à choisir (plusieurs à la fois).
@@ -65,9 +65,11 @@ function baseApp() {
   return b;
 }
 async function monter(nav, W, b, url, sombre = true, nouveaux = false) {
+  // (22 déc.) le registre PARTAGÉ de « Nouveau » (src/vu/Nouveaute.jsx) vit dans la ligne `main` synchronisée : amorcé il y a 10 j,
+  // rien vu ⇒ les achats faits depuis s'allument.
+  if (nouveaux && b && b.main && b.main[0] && b.main[0].data) b.main[0].data.vrm_captes_vus = { v: 1, depuis: { achats: Date.now() - 10 * J }, vus: {} };
   const o = await ouvrir(nav, { W, sombre, b, url, dsf: W < 600 ? 2 : 1 });
   if (W >= 600 && W !== 1512) await o.pg.setViewportSize({ width: W, height: 950 });
-  if (nouveaux) await o.pg.addInitScript(([u, d]) => { try { localStorage.setItem('vrm_achats_vus', JSON.stringify({ v: 1, owner: u, depuis: d, vus: {} })); } catch (_) {} }, [UID, Date.now() - 10 * J]);
   await o.pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_filtres_achats'); localStorage.removeItem('vrm_achats_onglet'); } catch (_) {} });
   await o.pg.reload({ waitUntil: 'domcontentloaded' });
   await o.pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
