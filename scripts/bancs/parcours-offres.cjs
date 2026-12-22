@@ -434,7 +434,8 @@ async function partieRendu() {
     const pg = await ctx.newPage();
     const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
     await pg.addInitScript((s) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_mfa_plus_tard_' + s.user.id, String(Date.now())); localStorage.setItem('vinted_dark', 'true'); localStorage.setItem('vrm_configuration', JSON.stringify({ etat: 'fait', at: '2026-11-01T10:00:00.000Z', statut: null, version: 1 })); const t = new Date().toISOString(); localStorage.setItem('vrm_parcours_plus_tard', JSON.stringify({ extension: t, emails: t, vinted: t, premiere: t, configuration: t })); } catch (_) {} }, SESSION);
-    await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue()));
+    // Aucun hôte réel (garde réseau des bancs) : tout ce qui sort de localhost est coupé (géocodage, polices, images).
+    await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
     await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'jeton-de-banc', refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
     const ecritures = [];
     await pg.route('**/rest/v1/**', (r) => {
@@ -479,6 +480,9 @@ async function partieRendu() {
     console.log('\n── R · Paramètres → Abonnement : les compteurs du Gratuit (« 3/5 »), nets');
     await essaie('R quotas', async () => {
       const { ctx, pg, erreurs } = await ouvrir(ABO.gratuit, 'settings', 390, '&reglage=abonnement');
+      // Les compteurs vivent sous « Pourquoi ? » de la rangée Gratuit (src/abonnement/OffresVitrine.jsx) : SON toucher.
+      await pg.locator('[data-gratuit-pourquoi]').first().click({ timeout: 8000 }).catch(() => {});
+      await pg.waitForTimeout(600);
       const q = await pg.evaluate(() => ({ lignes: [...document.querySelectorAll('[data-quota]')].map((e) => [e.getAttribute('data-quota'), e.getAttribute('data-quota-utilise'), (e.innerText || '').replace(/\s+/g, ' ')]), apercu: !!document.querySelector('[data-attente-ecran="settings"][data-apercu]') }));
       await pg.screenshot({ path: path.join(SHOTS, 'parametres-gratuit-390.png') }).catch(() => {});
       const rep = q.lignes.find((l) => l[0] === 'republication');
