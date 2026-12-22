@@ -4755,4 +4755,7 @@ Ni la langue (choix caché le 18 déc.) ni « Supprimer mon compte » ; Réglage
 audits les exigent (`audit-vendeur-generaliste`, `audit-onglets-d`, tests `recherche-brouillons-reglages`) ; ce ne sont pas des
 doublons de la loupe. Le menu « Filtres » unique de `claude/niveau-revolut-21dec` (pas fusionné) touche les filtres de liste,
 pas la loupe : aucun conflit.
-Preuves : `scripts/audit-recherche-ecrans.cjs` (`--prouve` : 9 mutations rouges) ; banc `scripts/bancs/recherche-reglages.cjs`.
+**Trouvé au banc (390 px)** : au téléphone, Aujourd'hui n'a AUCUNE loupe dans sa tête (Scanner, Messages, Menu : 3 ronds au plus,
+banc onglets-v3) — la recherche n'y était joignable par aucun toucher. Ajouté : « Chercher dans VRM » en tête du Menu (le rond du
+Menu est sur chaque onglet), la même loupe que ⌘K (`vrm:recherche-ouvrir`).
+Preuves : `scripts/audit-recherche-ecrans.cjs` (`--prouve` : 10 mutations rouges) ; banc `scripts/bancs/recherche-reglages.cjs`.
