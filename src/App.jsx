@@ -212,7 +212,7 @@ import './styles-conseils.css'; // (8 nov.) style de ./RepubProgramme.jsx, gard�
 import './guide-demarrage.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './composants/aide-ecran.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './composants/info-pop.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import { posePrefsImpression } from './impression/uneFace.js'; // (22 déc.) une seule face, la règle unique
+import { posePrefsImpression, octetsUneFace } from './impression/uneFace.js'; // (22 déc.) une seule face, la règle unique
 import './styles-tampons.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './comptes-lies.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './centre-notifs.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -24593,7 +24593,8 @@ async function imprimerBordereauVc({ bordId, num, titre, venteId, original = fal
     const bytes=b64ToBytes(lu.b64);
     if(original){
       const PL=await import('pdf-lib');await PL.PDFDocument.load(bytes);verifier();
-      const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+      // (22 déc.) l'original part tel quel — mêmes pages, rien de tamponné —, mais il DEMANDE une seule face (src/impression/uneFace.js).
+      const url=URL.createObjectURL(new Blob([await octetsUneFace(PL,bytes)],{type:'application/pdf'}));
       const r={url,filename:'bordereau-vestiaire-original.pdf',ouvert:ouvrirPdfOnglet(url,'bordereau-vestiaire-original.pdf','Bordereau Vestiaire · original sans tampon')};
       return{etat:'ok',r};
     }

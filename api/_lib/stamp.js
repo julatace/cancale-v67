@@ -6,7 +6,10 @@
 // cloud). Géométrie identique à annotateAndDownloadBordereau (App.jsx).
 // ────────────────────────────────────────────────────────────────────────────
 
-import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
+import * as PL from 'pdf-lib';
+import { posePrefsImpression } from '../../src/impression/uneFace.js';   // (22 déc.) une seule face
+
+const { PDFDocument, rgb, StandardFonts } = PL;
 
 const formatKey = (w, h) => `${Math.round(w)}x${Math.round(h)}`;
 
@@ -40,6 +43,7 @@ export async function stampBordereau(pdfB64, numero, title, formats) {
     first.drawText(t.slice(0, Math.max(20, Math.floor((boxW - 16) / 6.5))), { x: x + 8, y: y + boxH / 2 - 6, size: 13, font: bold, color: rgb(0, 0, 0) });
   }
 
+  posePrefsImpression(PL, pdf);   // le bordereau rangé DEMANDE une seule face (src/impression/uneFace.js)
   const bytes = await pdf.save();
   return { b64: Buffer.from(bytes).toString('base64'), posKnown, key };
 }
