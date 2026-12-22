@@ -42,7 +42,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (22 déc.) Julien : « sur eBay, les prélèvements à la source à partir de janvier, pour l'URSSAF ; pour les comptes pro ».
-  { id: 'urssaf-precompte-ebay', date: '2026-12-22', titre: 'URSSAF : ce qu’eBay a déjà payé', phrase: 'Compte eBay pro : déjà payé, et reste à déclarer.', tab: 'argent_declarer', pour: 'pro', mode: 'tous', sites: ['ebay'] },
+  { id: 'urssaf-precompte-ebay', date: '2026-12-22', titre: 'URSSAF : déjà payé par tes plateformes', phrase: 'Comptes pro eBay et Vinted : déjà payé, reste à déclarer.', tab: 'argent_declarer', pour: 'pro', mode: 'tous', sites: ['ebay', 'vinted'] },
+  // (22 déc.) Le badge « Pro » sur l'avatar et les comptes pro reliés à son entreprise (src/vu/MomentPro.jsx).
+  { id: 'comptes-pro-relies', date: '2026-12-22', titre: 'Comptes pro reliés à ton entreprise', phrase: 'Un toucher relie chaque compte pro.', tab: 'argent_declarer', pour: 'pro', mode: 'tous', sites: ['vinted', 'ebay'] },
   // (22 déc.) Julien : « pourquoi ça me met achat à confirmer alors que ça fait 3 mois que j'ai reçu les chaussures ».
   { id: 'achats-sans-confirmer-vieux', date: '2026-12-22', titre: 'Achats : plus de vieux « à confirmer »', phrase: 'Reçus il y a longtemps : sûrement finalisés.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av4-groupe="probables"]' },
   // (21 déc., nouvel-article) Julien : « on n'est pas du tout accompagné », « prix d'achat, c'est débile ». Cinq étapes,

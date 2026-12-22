@@ -9,6 +9,7 @@
 import React, { useState } from 'react';
 import { C, Bouton, Pourquoi, save, load, fmt, useComptesEbay, useTypesVinted, useLigneSynchro, lireMontantSaisi } from './App.jsx';
 import { tr, localeCourante } from './i18n/index.js';
+import { CLE_COMPTES_PRO, caEntrepriseDuMois } from './comptesEntreprise.js';   // (22 déc.) les comptes pro reliés à SON entreprise
 import { CLE_RELEVE_PRECOMPTE, DEBUT_PRECOMPTE, PLATEFORMES_PRECOMPTE, typesEbayDuRegistre, lireReleve, poserReleve, retirerReleve, partageMois, statsPrecompte } from './urssafPrecompte.js';
 
 const lireBrut = () => { const v = load(CLE_RELEVE_PRECOMPTE, {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
@@ -59,6 +60,8 @@ export function CartePrecompte({ ligne, maintenant = new Date() }) {
         {P.dejaPayePartiel ? <div data-precompte-deja-manque="" style={{ fontSize: 13, color: C.muted }}>{tr('upc.dejaPartiel')}</div> : null}
         <div style={{ fontSize: 13, color: C.muted }}>{tr('upc.reste.sous')}</div>
         {reste && reste.aVerifierC > 0 ? <div data-precompte-averifier={reste.aVerifierC} style={{ fontSize: 13, color: C.text }}>{tr('upc.aVerifier', { x: eur(reste.aVerifierC) })}</div> : null}
+        {(() => { const E = entree ? caEntrepriseDuMois(entree, load(CLE_COMPTES_PRO, null)) : null;   // (22 déc.) les comptes RELIÉS seuls
+          return E ? <div style={sLigne} data-precompte-entreprise={E.caC} data-precompte-entreprise-partiel={E.partiel ? '1' : undefined}><span>{tr('upc.entreprise')}</span><b style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{E.partiel ? tr('upc.auMoins', { x: eur(E.caC) }) : eur(E.caC)}</b></div> : null; })()}
         {P.caDeclareParEbayC != null ? <div data-precompte-ca-ebay={P.caDeclareParEbayC} style={{ fontSize: 13, color: C.muted }}>{tr('upc.caEbay', { x: eur(P.caDeclareParEbayC) })}</div> : null}
       </>) : null}
       {S.parMois.length ? (

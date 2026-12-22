@@ -31,4 +31,5 @@ export default {
   "upc.decl.note": "Of which {reste} declared by you, {couvert} by the platforms.",
   "upc.champ.plateforme": "Platform",
   "upc.dejaPartiel": "One platform not copied yet",
+  "upc.entreprise": "Your business sales (linked accounts)",
 };

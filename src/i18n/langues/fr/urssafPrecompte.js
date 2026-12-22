@@ -31,4 +31,5 @@ export default {
   "upc.decl.note": "Dont {reste} déclarés toi-même, {couvert} par les plateformes.",
   "upc.champ.plateforme": "Plateforme",
   "upc.dejaPartiel": "Une plateforme pas encore recopiée",
+  "upc.entreprise": "Ventes de ton entreprise (comptes reliés)",
 };
