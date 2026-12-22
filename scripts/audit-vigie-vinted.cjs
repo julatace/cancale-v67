@@ -77,7 +77,7 @@ if (nomMut) {
   const fichier = cote === 'ext' ? SRC : SRV;
   const s = fs.readFileSync(fichier, 'utf8');
   if (s.split(de).length !== 2) { console.log(`❌ mutation ${nomMut} : ancre introuvable ou en double — mets la mutation à jour`); process.exit(3); }
-  if (cote === 'ext') { SRC = path.join(os.tmpdir(), `vrm-mut-vigie-${nomMut}-${process.pid}.js`); fs.writeFileSync(SRC, s.replace(de, vers)); }
+  if (cote === 'ext') { const f = SRC = path.join(os.tmpdir(), `vrm-mut-vigie-${nomMut}-${process.pid}.js`); fs.writeFileSync(f, s.replace(de, vers)); process.on('exit', () => { try { fs.unlinkSync(f); } catch (_) {} }); }
   else { SRV = path.join(RACINE, 'api', '_lib', `.mut-admin-vinted-${nomMut}-${process.pid}.mjs`); fs.writeFileSync(SRV, s.replace(de, vers)); process.on('exit', () => { try { fs.unlinkSync(SRV); } catch (_) {} }); }
 }
 console.log(`source : ${SRC}${nomMut ? ` (mutation « ${nomMut} »)` : ''}`);
