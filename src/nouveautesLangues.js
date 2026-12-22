@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'offre-acceptee-relance': {
+    en: ['Accepted offer not paid: a reminder', 'Delay, messages and conditions, set here.'],
+    es: ['Oferta aceptada sin pagar: un recordatorio', 'Plazo, mensajes y condiciones, aquí.'],
+    it: ['Offerta accettata non pagata: un promemoria', 'Termine, messaggi e condizioni, qui.'],
+    de: ['Angebot angenommen, nicht bezahlt: Erinnerung', 'Frist, Nachrichten und Bedingungen, hier.'],
+  },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
     es: ['Tu empresa: se pide una sola vez', '«No, gracias» basta; todo sigue en Facturas.'],

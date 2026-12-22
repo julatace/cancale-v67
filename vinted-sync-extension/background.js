@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.747.0';
+const CODE_VERSION = '5.755.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -50472,8 +50472,11 @@ function lrPlancher(mini, achat) {
 function lrReglageLot(o) { const x = o && typeof o === 'object' ? o : {}; return { actif: x.actif === true, taux: lrEnt(x.taux, LR_TAUX_LOT_MIN, LR_TAUX_LOT_MAX, LR_TAUX_LOT_DEFAUT) }; }
 // (5.438) `messages` : SES versions du message joint à la relance ({pseudo}, {prix}, {article}) — tirées au hasard, jamais
 // la même deux fois de suite ; aucune ⇒ la contre-offre part seule (comme avant).
+// (21 déc.) `acceptee` : aussi une CONTRE-OFFRE au prix accepté à l'offre acceptée pas payée (non par défaut). L'offre acceptée
+// a désormais SA règle, un simple message (la relance « offre » des acheteurs, src/relancesAcheteurs.js) ; ici, seulement les
+// offres RATÉES (refusées, expirées), sauf s'il coche ce choix.
 function lrReglageRelance(o) { const x = o && typeof o === 'object' ? o : {}; return { actif: x.actif === true, jours: lrEnt(x.jours, LR_JOURS_MIN, LR_JOURS_MAX, LR_JOURS_DEFAUT), taux: lrEnt(x.taux, 0, LR_TAUX_RELANCE_MAX, LR_TAUX_RELANCE_DEFAUT),
-  messages: (Array.isArray(x.messages) ? x.messages : []).map((t) => String(t == null ? '' : t).trim()).filter((t) => t && t.length <= 1000).slice(0, 5) }; }
+  messages: (Array.isArray(x.messages) ? x.messages : []).map((t) => String(t == null ? '' : t).trim()).filter((t) => t && t.length <= 1000).slice(0, 5), acceptee: x.acceptee === true }; }
 // L'OFFRE LOT. `articles` : [{ itemId, prix, mini, achat }] (euros) ; `taux` en %.
 // Rend { ok: true, n, somme, plancher, prix, remontee, base } (centimes) ou { ok: false, raison, items? }.
 //   prix = somme × (1 − taux), arrondi à l'euro INFÉRIEUR ; sous la somme des planchers ⇒ REMONTÉ à cette somme ;
@@ -50645,13 +50648,15 @@ function lrOffreSansAchat(conv) {
   if (offre == null) return null;
   const v = e.status_updated_at_ts != null ? e.status_updated_at_ts : e.accepted_at_ts;
   const tAcc = v != null && Number.isFinite(Number(v)) ? (Number(v) < 1e12 ? Number(v) * 1000 : Number(v)) : 0;
-  const at = tAcc || lrHeure(der), cap = Date.parse(c.cap || '') || (Number(c.cap) || 0);
+  // (21 déc.) depuis l'ACCEPTATION lue seulement : l'heure de l'offre (plus ancienne) ou de la lecture n'est jamais prise pour
+  // elle (`at` 0 ⇒ `date_inconnue`, rien ne part).
+  const at = tAcc;
   let relanceVue = false;
   for (let i = iDer + 1; i < c.messages.length; i++) {
     const m = c.messages[i]; if (!m) continue;
     if (m.entity_type === 'offer_message' || m.entity_type === 'offer_request_message') relanceVue = true;
   }
-  return { conv: String(c.conv || ''), acheteur: String(opp), pseudo: String(c.login || '').slice(0, 40), item: String(c.item || ''), tx: String(e.transaction_id != null ? e.transaction_id : c.tx || ''), offre, etat: 'acceptee', at: at || cap || 0, atSur: !!at, relanceVue };
+  return { conv: String(c.conv || ''), acheteur: String(opp), pseudo: String(c.login || '').slice(0, 40), item: String(c.item || ''), tx: String(e.transaction_id != null ? e.transaction_id : c.tx || ''), offre, etat: 'acceptee', at: at || 0, atSur: !!at, relanceVue };
 }
 // LE MESSAGE JOINT (varié) : une de SES versions, tirée par `hasard` (0 ≤ x < 1), jamais `dernier` s'il y en a une autre ;
 // {pseudo} {prix} {article} remplis — un trou (variable inconnue) ⇒ cette version est sautée ; aucune ⇒ ''.
@@ -51200,7 +51205,8 @@ async function relancesDe(uid) {
     const cid = String(r.cid || ''); if (!cid || vus.has(cid)) continue; vus.add(cid);
     const conv0 = { conv: cid, opp: r.opp, login: r.login, item: r.it, tx: r.tx, cap: r.cap, messages: r.msgs };
     // 5.438 (choix 5) : aussi l'offre ACCEPTÉE sans achat (la règle `lrOffreSansAchat`) — la même liste, la même garde.
-    const x = lrOffreRatee(conv0) || lrOffreSansAchat(conv0);
+    // (21 déc.) l'offre ACCEPTÉE a sa propre règle (un message, `relances` motif « offre ») : ici seulement s'il a coché la contre-offre.
+    const x = lrOffreRatee(conv0) || (R.acceptee ? lrOffreSansAchat(conv0) : null);
     if (x) { ratees.push(x); notesBrutes[cid] = { rep: r.rep, rc: r.rc, cap: r.cap }; }
   }
   const ind = {};
@@ -51804,7 +51810,7 @@ function bleamSection(nom, v) {
     // (`allumeLe`, posée ICI à SA confirmation : l'automatique n'écrit jamais pour ce qui est arrivé avant).
     const MOTIFS = ['livre', 'relais', 'offre', 'merci', 'avis', 'dispo'];
     const DEF = { livre: true, relais: true, offre: true, merci: false, avis: false, dispo: false };
-    const DEL = { offre: [1, 168, 24], merci: [0, 72, 1], avis: [0, 72, 2], dispo: [1, 240, 10] };
+    const DEL = { offre: [12, 168, 12], merci: [0, 72, 1], avis: [0, 72, 2], dispo: [1, 240, 10] };
     const modeles = {}; const m0 = o.modeles && typeof o.modeles === 'object' ? o.modeles : {};
     for (const motif of MOTIFS) { const mm = m0[motif] && typeof m0[motif] === 'object' ? m0[motif] : {}; const out = {};
       for (const lg of ['fr', 'en', 'es', 'it', 'de']) { const l = (Array.isArray(mm[lg]) ? mm[lg] : []).map((t) => (typeof t === 'string' && t.trim() && t.trim().length <= FP_TEXTE_MAX ? t.trim() : null)).filter(Boolean).slice(0, 5); if (l.length) out[lg] = l; }
@@ -51817,7 +51823,8 @@ function bleamSection(nom, v) {
       const n = Number(al0[m]); if (Number.isFinite(n) && n > 0) allumeLe[m] = n;
     }
     for (const m of Object.keys(DEL)) delais[m] = bleamEnt(d0[m], DEL[m][0], DEL[m][1], DEL[m][2]);
-    return { actif: MOTIFS.some((m) => regles[m] && auto[m]), livreJours: bleamEnt(o.livreJours, 1, 14, 2), relaisJours: bleamEnt(o.relaisJours, 1, 14, 3), deuxieme: o.deuxieme === true, regles, auto, delais, allumeLe, modeles };
+    // (21 déc.) les conditions de l'offre acceptée pas payée (= rlReglage) : note minimale en dixièmes d'étoile, « pas sur un compte précieux ».
+    return { actif: MOTIFS.some((m) => regles[m] && auto[m]), livreJours: bleamEnt(o.livreJours, 1, 14, 2), relaisJours: bleamEnt(o.relaisJours, 1, 14, 3), deuxieme: o.deuxieme === true, regles, auto, delais, allumeLe, modeles, offreNoteMin: bleamEnt(o.offreNoteMin, 0, 50, 0), offrePrecieux: o.offrePrecieux !== false };
   }
   if (nom === 'dressing') return { actif, tri: BLEAM_TRIS.includes(o.tri) ? o.tri : 'recentes', filtre: ['toutes', 'sauvegardees', 'non'].includes(o.filtre) ? o.filtre : 'toutes' };
   return { actif };   // sauvegarde
@@ -67352,7 +67359,9 @@ const RL_MOTIFS = ['livre', 'relais', 'offre', 'merci', 'avis', 'dispo'];
 const RL_UNIQUES = ['offre', 'merci', 'avis', 'dispo'];
 const RL_REGLES_DEFAUT = { livre: true, relais: true, offre: true, merci: false, avis: false, dispo: false };
 // Le délai de chaque règle unique : unité, bornes, défaut (l'offre : 24 h après l'offre ou son acceptation).
-const RL_DELAIS = { offre: { u: 'h', min: 1, max: 168, d: 24 }, merci: { u: 'h', min: 0, max: 72, d: 1 }, avis: { u: 'h', min: 0, max: 72, d: 2 }, dispo: { u: 'min', min: 1, max: 240, d: 10 } };
+// (21 déc., Julien : « une vente où on a accepté l'offre… quelques heures, au moins 12 heures ») : l'offre acceptée pas payée
+// part au plus tôt 12 h après l'acceptation (12 h par défaut, 7 jours au plus) ; un ancien réglage sous 12 h revient au défaut.
+const RL_DELAIS = { offre: { u: 'h', min: 12, max: 168, d: 12 }, merci: { u: 'h', min: 0, max: 72, d: 1 }, avis: { u: 'h', min: 0, max: 72, d: 2 }, dispo: { u: 'min', min: 1, max: 240, d: 10 } };
 const RL_UNITE_MS = { h: 3600000, min: 60000 };
 const RL_RECENT_MS = 30 * 864e5;    // une règle unique ne regarde jamais plus loin que 30 jours
 const RL_LANGUES = ['fr', 'en', 'es', 'it', 'de'];
@@ -67517,7 +67526,10 @@ function rlReglage(r) {
   }
   for (const m of RL_UNIQUES) delais[m] = ent(d0[m], RL_DELAIS[m].min, RL_DELAIS[m].max, RL_DELAIS[m].d);
   const actif = RL_MOTIFS.some((m) => regles[m] && auto[m]);
-  return { actif, livreJours: ent(o.livreJours, 1, 14, 2), relaisJours: ent(o.relaisJours, 1, 14, 3), deuxieme: o.deuxieme === true, regles, auto, delais, allumeLe, modeles: o.modeles && typeof o.modeles === 'object' ? o.modeles : {} };
+  // (21 déc.) les CONDITIONS de l'offre acceptée pas payée : la note minimale de l'acheteur (en dixièmes d'étoile, 0 = aucune ;
+  // une note pas lue avec une condition posée ⇒ jamais) et « pas sur un compte précieux » (oui par défaut).
+  return { actif, livreJours: ent(o.livreJours, 1, 14, 2), relaisJours: ent(o.relaisJours, 1, 14, 3), deuxieme: o.deuxieme === true, regles, auto, delais, allumeLe, modeles: o.modeles && typeof o.modeles === 'object' ? o.modeles : {},
+    offreNoteMin: ent(o.offreNoteMin, 0, 50, 0), offrePrecieux: o.offrePrecieux !== false };
 }
 // Le délai d'une règle, en millisecondes.
 function rlDelaiMs(R, motif) {
@@ -67553,6 +67565,8 @@ function rlEligible({ etat, reglage, envois, maintenant } = {}) {
     if (t - e.depuis < sMs) return res(false, 'trop-tot', { quand: e.depuis + sMs });
     // « Pas acheté », « toujours en ligne » : PROUVÉ par une lecture faite APRÈS le délai (jamais devinée).
     if (e.motif === 'offre' && !(Number(e.relu) >= e.depuis + sMs)) return res(false, 'relire');
+    // (21 déc.) SA note minimale : la note LUE de l'acheteur (0 à 5) ; pas lue ⇒ jamais (« pas su » ne vaut pas « oui »).
+    if (e.motif === 'offre' && R.offreNoteMin > 0) { const n = Number(e.note); if (e.note == null || e.note === '' || !Number.isFinite(n)) return res(false, 'note-pas-su'); if (n * 10 < R.offreNoteMin) return res(false, 'note-basse'); }
     if (e.motif === 'merci' && e.facture !== false) return res(false, e.facture === true ? 'facture' : 'facture-pas-su');
     return res(true, '', { rang: 1 });
   }
@@ -67576,7 +67590,8 @@ function rlEligible({ etat, reglage, envois, maintenant } = {}) {
 // (status 10 en attente · 20 acceptée · 30 refusée · 40 annulée, `current`) ; la transaction de la conversation est à 1
 // tant que rien n'est acheté (230 = payée, 500 = close).
 // `c` = { msgs, opp, moi, txStatus, cap (heure de la lecture du fil, ms), vendue (true | false | null), article
-// ('en_vente' | 'vendue' | 'reservee' | … | 'pas_su'), statut } → { motif: 'offre' | null, depuis, relu, cle, prix, sorte, raison }.
+// ('en_vente' | 'vendue' | 'reservee' | … | 'pas_su'), statut, vuAcc (21 déc. : 1re lecture du fil montrant l'offre acceptée, ms) }
+// → { motif: 'offre' | null, depuis, relu, cle, prix, sorte, raison }.
 function rlEtatOffre(c) {
   const x = c && typeof c === 'object' ? c : {};
   const out = { motif: null, depuis: null, relu: null, cle: '', prix: null, sorte: '', raison: '' };
@@ -67597,7 +67612,11 @@ function rlEtatOffre(c) {
     out.sorte = 'vendeur';
   } else return fin('pas-su');
   const tAcc = out.sorte === 'acceptee' ? rlTs(e.status_updated_at_ts != null ? e.status_updated_at_ts : e.accepted_at_ts) : null;
-  out.depuis = tAcc != null ? tAcc : rlQuand(m);
+  // (21 déc.) L'OFFRE ACCEPTÉE se compte depuis l'ACCEPTATION, jamais depuis l'offre (plus ancienne : la relance partirait trop
+  // tôt). L'heure lue de l'acceptation, sinon la PREMIÈRE lecture du fil qui la montre acceptée (`vuAcc` : l'acceptation est
+  // forcément d'avant, le délai compté de là n'est jamais trop court) ; ni l'une ni l'autre ⇒ on attend, rien ne part.
+  if (out.sorte === 'acceptee') { const va = rlTs(x.vuAcc); out.depuis = tAcc != null ? tAcc : va; out.preuveAcc = tAcc != null ? 'lue' : va != null ? 'vue' : ''; if (out.depuis == null) return fin('acceptation-pas-sure'); }
+  else out.depuis = rlQuand(m);
   if (out.depuis == null) return fin('depuis-pas-su');
   out.cle = /^[1-9]\d{0,19}$/.test(String(m.id == null ? '' : m.id)) ? 'm' + m.id : '';
   if (!out.cle) return fin('pas-su');
@@ -67704,14 +67723,14 @@ function rlTexte({ modeles, motif, langue, vars, derniere, hasard } = {}) {
   const { versions } = rlVersions(modeles, motif, L);
   const V = vars && typeof vars === 'object' ? vars : {};
   const su = (k) => typeof V[k] === 'string' && V[k].trim() !== '';
-  const possibles = versions.map((x, i) => ({ x, n: i + 1 })).filter(({ x }) => !/\{date_limite\}/.test(x) || su('date_limite')).filter(({ x }) => !/\{article\}/.test(x) || su('article'));
+  const possibles = versions.map((x, i) => ({ x, n: i + 1 })).filter(({ x }) => !/\{date_limite\}/.test(x) || su('date_limite')).filter(({ x }) => !/\{article\}/.test(x) || su('article')).filter(({ x }) => !/\{prix\}/.test(x) || su('prix'));
   if (!possibles.length) return { texte: null, raison: 'variable-pas-sue' };
   const h = typeof hasard === 'function' ? hasard : Math.random;
   const autres = possibles.length > 1 ? possibles.filter((p) => p.n !== Number(derniere)) : possibles;
   const p = autres[Math.min(autres.length - 1, Math.floor(h() * autres.length))];
   let s = p.x;
   s = s.replace(/\{pseudo\}/g, su('pseudo') ? V.pseudo.trim() : '').replace(/\{article\}/g, su('article') ? V.article.trim() : '')
-    .replace(/\{point\}/g, su('point') ? ' ' + V.point.trim() : '').replace(/\{date_limite\}/g, su('date_limite') ? V.date_limite.trim() : '');
+    .replace(/\{prix\}/g, su('prix') ? V.prix.trim() : '').replace(/\{point\}/g, su('point') ? ' ' + V.point.trim() : '').replace(/\{date_limite\}/g, su('date_limite') ? V.date_limite.trim() : '');
   s = s.replace(/\s+([,.])/g, '$1').replace(/^(Bonjour|Coucou|Hi|Hello|Hola|Ciao|Hallo)\s*,/i, '$1,').replace(/\s{2,}/g, ' ').trim().slice(0, RL_TEXTE_MAX);
   return s ? { texte: s, n: p.n, langue: L } : { texte: null, raison: 'vide' };
 }
@@ -67833,7 +67852,7 @@ async function relancesLire(uid, opts = {}) {
   if (plus === null) return null;
   for (const l of plus.lignes) lignes.push(l);
   litigesN += plus.litiges;
-  vuTout[u] = Object.fromEntries(Object.entries(vu).filter(([, x]) => Math.max(Number(x.livre) || 0, Number(x.relais) || 0, Number(x.fin) || 0) > t - 60 * 864e5));
+  vuTout[u] = Object.fromEntries(Object.entries(vu).filter(([, x]) => Math.max(Number(x.livre) || 0, Number(x.relais) || 0, Number(x.fin) || 0, Number(x.acc) || 0) > t - 60 * 864e5));
   try { await chrome.storage.local.set({ [RELANCES_VU]: vuTout }); } catch (_) {}
   lignes.sort((a, b) => (b.eligible.ok === true) - (a.eligible.ok === true) || (Number(a.depuis) || Infinity) - (Number(b.depuis) || Infinity));
   return { lignes, litiges: litigesN, reglage: R, memoOk: env !== null && R !== null, lu: r0 ? (Date.parse(r0.cap || '') || null) : null, heure: env ? relEnvoisHeure(env, t) : null, pro: plus.pro };
@@ -67907,7 +67926,7 @@ async function relancesUniquesLire(u, { cmds, env, R, vu, bmTx, t }) {
   // ── offre · dispo : les conversations lues depuis 30 jours (projection : jamais `select=data`).
   if (R.regles.offre || R.regles.dispo) {
     const depuis = new Date(t - RL_RECENT_MS).toISOString();
-    const rows = await sbGetTout(`app_data?id=like.harvest_${u}_conv_*&data->>capturedAt=gt.${depuis}&select=cap:data->>capturedAt,cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,it:data->payload->conversation->transaction->>item_id,tx:data->payload->conversation->transaction->>id,txs:data->payload->conversation->transaction->>status,ti:data->payload->conversation->transaction->>item_title,msgs:data->payload->conversation->messages`);
+    const rows = await sbGetTout(`app_data?id=like.harvest_${u}_conv_*&data->>capturedAt=gt.${depuis}&select=cap:data->>capturedAt,cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,it:data->payload->conversation->transaction->>item_id,tx:data->payload->conversation->transaction->>id,txs:data->payload->conversation->transaction->>status,ti:data->payload->conversation->transaction->>item_title,msgs:data->payload->conversation->messages,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count`);
     if (rows === null) return null;
     const annonces = await etatsAnnonces(u, t);
     if (annonces === null) return null;
@@ -67921,12 +67940,19 @@ async function relancesUniquesLire(u, { cmds, env, R, vu, bmTx, t }) {
       const article = annonces.de(it), vendue = preuves.tx.has(tx) ? true : false;
       const commun = { tx, conv: cid, titre: annonces.titre(it) || (typeof r.ti === 'string' ? r.ti.slice(0, 120) : ''), prix: annonces.prix(it), photo: annonces.photo(it), pseudo: typeof r.login === 'string' ? r.login.slice(0, 40) : '', item: it, limite: null, transporteur: '', filLu: !!msgs };
       if (R.regles.offre) {
-        const eo = rlEtatOffre({ msgs, opp: r.opp, moi: u, txStatus: r.txs == null ? null : Number(r.txs), cap: r.cap, vendue, article });
+        // (21 déc.) l'offre ACCEPTÉE se compte depuis l'acceptation : l'heure lue, sinon la 1re lecture du fil qui la montre
+        //    acceptée (`vu[tx].acc`, gardée dans ce Chrome : jamais plus tôt que la vraie acceptation).
+        const capMs = Date.parse(r.cap || '') || null;
+        const v0 = vu[tx] || {};
+        const eo = rlEtatOffre({ msgs, opp: r.opp, moi: u, txStatus: r.txs == null ? null : Number(r.txs), cap: r.cap, vendue, article, vuAcc: Number(v0.acc) > 0 ? Number(v0.acc) : capMs });
+        if (eo.sorte === 'acceptee' && eo.preuveAcc === 'vue' && !(Number(v0.acc) > 0) && capMs) vu[tx] = Object.assign({}, v0, { acc: capMs });
+        // La note LUE de l'acheteur (0 à 5) : réputation 0–1 sur des avis existants ; sinon pas sue (null).
+        { const rep = Number(r.rep), rc = Number(r.rc); eo.note = r.rep != null && r.rep !== '' && Number.isFinite(rep) && rep >= 0 && rep <= 1 && Number.isFinite(rc) && rc > 0 ? Math.round(rep * 50) / 10 : null; }
         if (eo.litige) litiges++;
         // Montrée seulement si une offre courante existe et qu'elle n'a pas été achetée (le reste ne regarde pas l'acheteur).
         if (eo.motif === 'offre') {
           const e = envois(tx, 'offre');
-          lignes.push(Object.assign({}, commun, { motif: 'offre', depuis: eo.depuis, preuve: eo.sorte, offrePrix: eo.prix, sorteOffre: eo.sorte, langue: rlLangue(msgs, r.opp), envois: e, eligible: rlEligible({ etat: eo, reglage: R, envois: e, maintenant: t }) }));
+          lignes.push(Object.assign({}, commun, { motif: 'offre', depuis: eo.depuis, preuve: eo.sorte, offrePrix: eo.prix, sorteOffre: eo.sorte, note: eo.note, preuveAcc: eo.preuveAcc || '', langue: rlLangue(msgs, r.opp), envois: e, eligible: rlEligible({ etat: eo, reglage: R, envois: e, maintenant: t }) }));
         }
       }
       if (R.regles.dispo) {
@@ -67943,7 +67969,7 @@ async function relancesUniquesLire(u, { cmds, env, R, vu, bmTx, t }) {
 // Le message prêt pour une ligne (la version tirée au hasard, jamais deux fois la même de suite).
 async function relanceTexte(uid, ligne, R, langueRepli) {
   const lg = ligne.langue || (RL_LANGUES.includes(langueRepli) ? langueRepli : 'fr');
-  return rlTexte({ modeles: R && R.modeles, motif: ligne.motif, langue: lg, vars: { pseudo: ligne.pseudo, article: ligne.titre, point: '', date_limite: ligne.limite && ligne.limite.estimee === false ? new Date(ligne.limite.at).toLocaleDateString('fr-FR') : '' }, derniere: await varianteDerniere(uid, 'rl_' + ligne.motif) });
+  return rlTexte({ modeles: R && R.modeles, motif: ligne.motif, langue: lg, vars: { pseudo: ligne.pseudo, article: ligne.titre, prix: Number(ligne.offrePrix) > 0 ? rrEuros(Number(ligne.offrePrix)) : '', point: '', date_limite: ligne.limite && ligne.limite.estimee === false ? new Date(ligne.limite.at).toLocaleDateString('fr-FR') : '' }, derniere: await varianteDerniere(uid, 'rl_' + ligne.motif) });
 }
 // Le registre : noter (AVANT le geste) / retirer (rien n'est parti). Le rang attendu est revérifié dans la même écriture.
 async function relanceNoter(uid, tx, motif, at, rangAttendu) {
@@ -68102,7 +68128,9 @@ async function relancesAutoTickUn() {
   const lu = await relancesLire(String(uid));
   if (!lu || !lu.memoOk) return { lu: false };
   // (19 déc.) une ligne seulement si SA règle et SON automatique sont allumés (et, pour une règle unique, arrivée APRÈS).
-  const a = lu.lignes.find((x) => rlAutoPermis(x, R));
+  // (21 déc.) l'offre acceptée pas payée : jamais sur un compte précieux s'il l'a choisi (oui par défaut).
+  const sansOffre = R.offrePrecieux !== false && !!(await precieuxBloque(String(uid), 'relance-auto'));
+  const a = lu.lignes.find((x) => rlAutoPermis(x, R) && !(sansOffre && x.motif === 'offre'));
   if (!a) return { lu: true, rien: true };
   if (!(await poserProchain(RELANCES_PROCHAIN, String(uid), t + tirerEntre(5 * 60000, 15 * 60000)))) return { saute: 'stockage' };
   return Object.assign({ lu: true, tx: a.tx, motif: a.motif }, await relanceUne(String(uid), { tx: a.tx, motif: a.motif }, { mode: 'auto' }));
