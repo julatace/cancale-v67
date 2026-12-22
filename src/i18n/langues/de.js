@@ -1,5 +1,6 @@
 // DEUTSCH — Übersetzung von fr.js (der Quelle). Gleiche Schlüssel, gleiche {Variablen}.
 import ecran_adminStats from './de/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
+import ecran_plateformesBientot from './de/plateformesBientot.js';   // (22 déc.) Leboncoin, Vestiaire et eBay « Bientôt »
 import ecran_captes_nouveaux from './de/captesNouveaux.js';   // (21 déc.) « Nouveau » : ce qui est capté et pas encore vu
 import ecran_vueEnsemble from './de/vueEnsemble.js';   // (20 déc.) Vue d'ensemble du propriétaire en tête de Pilotage (src/admin/VueEnsem
 import ecran_admin_vinted from './de/adminVinted.js';   // (22 déc.) « Vinted a changé ? » en tête de l'Administration
@@ -3035,6 +3036,7 @@ export default {
   ...ecran_automatismes_clairs,
   ...ecran_vueEnsemble,
   ...ecran_adminStats,
+  ...ecran_plateformesBientot,
   ...ecran_admin_vinted,
   ...ecran_premiersPasSites,
   ...ecran_demos,

@@ -53,5 +53,5 @@ export const LIMITES_OFFRES = Object.freeze({
 export const OFFRES = Object.freeze({
   gratuit: Object.freeze({ nom: 'Gratuit', phrase: '1 compte Vinted, 5 republications et 10 messages aux favoris par mois. VRM en aperçu.' }),
   extension: Object.freeze({ nom: 'Extension', phrase: 'L’extension sans limite, jusqu’à 5 comptes Vinted, Vinted seulement. Dans VRM : tes colis et tes bordereaux, à ton numéro ou au titre.' }),
-  pro: Object.freeze({ nom: 'Tout VRM', phrase: 'Absolument tout : comptes illimités, Leboncoin, Vestiaire et eBay, numéros VRM, compta, achats reliés, CRM et Kops.' }),
+  pro: Object.freeze({ nom: 'Tout VRM', phrase: 'Absolument tout : comptes illimités, numéros VRM, compta, achats reliés, CRM et Kops ; Leboncoin, Vestiaire et eBay bientôt.' }),   // (22 déc., Julien) « Bientôt » : api/_lib/plateformes-ouvertes.js
 });

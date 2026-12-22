@@ -1,5 +1,6 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
 import ecran_adminStats from './en/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
+import ecran_plateformesBientot from './en/plateformesBientot.js';   // (22 déc.) Leboncoin, Vestiaire et eBay « Bientôt »
 import ecran_captes_nouveaux from './en/captesNouveaux.js';   // (21 déc.) « Nouveau » : ce qui est capté et pas encore vu
 import ecran_vueEnsemble from './en/vueEnsemble.js';   // (20 déc.) Vue d'ensemble du propriétaire en tête de Pilotage (src/admin/VueEnsem
 import ecran_admin_vinted from './en/adminVinted.js';   // (22 déc.) « Vinted a changé ? » en tête de l'Administration
@@ -3035,6 +3036,7 @@ export default {
   ...ecran_automatismes_clairs,
   ...ecran_vueEnsemble,
   ...ecran_adminStats,
+  ...ecran_plateformesBientot,
   ...ecran_admin_vinted,
   ...ecran_premiersPasSites,
   ...ecran_demos,

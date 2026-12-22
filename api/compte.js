@@ -1,4 +1,5 @@
 import './_lib/sans-bruit.js';
+import { plateformesOuvertes, estProprietaireInstallation } from './_lib/plateformes-ouvertes.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
 import {routeProfilAvatar,routeAvatarPublic} from './_lib/profil-avatar.js';
 import { avatarPublicVerifie } from './_lib/avatar-discord.js';
 import {configurationAuthPublique} from './_lib/auth-public.js';
@@ -1006,6 +1007,9 @@ async function abonnement(req, res) {
       : (!acc.proprietaire && plan === PLAN_SOLO && ps.regle && ps.regle.plateforme ? { id: ps.regle.plateforme, le: null, prochainChangement: null } : null),
     // (20 déc., offres 10/15/20) Ce que l'offre ouvre (`droitsDuPlan`), les quotas du Gratuit (« 3/5 ce mois-ci »),
     // l'essai sans carte, la coupure d'un ancien abonné (ce qui date d'après est flouté), l'offre de lancement.
+    // (22 déc., Julien : Leboncoin, Vestiaire et eBay « Bientôt ») les plateformes OUVERTES à ce compte (api/_lib/plateformes-ouvertes.js) :
+    // le propriétaire de l'installation, les quatre ; tout autre compte, Vinted seul. Les autres s'affichent « Bientôt ».
+    ouvertes: plateformesOuvertes({ proprietaire: estProprietaireInstallation({ uid: u.id, acces: acc }) }),
     droits: droitsDuPlan(plan),
     plateformesExtension: PLATEFORMES_EXTENSION,
     // (21 déc. soir) Chaque plateforme dans l'offre ? `plateformeDansOffre` (plan-regle.js), la règle de l'extension et d'eBay.
