@@ -468,10 +468,10 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **22 déc. · Administration** : entrée « Administration » du Menu ⋯ (propriétaire, `?mode=proprietaire`), écran à onglets, Statistiques (coûts, simulateur) · `2026-12-22-admin-visible.md`, `2026-12-22-admin-stats.md` · geste : aucun.
 - **22 déc. · Recherche unique** : la loupe (⌘K, Menu au téléphone) trouve aussi les écrans et réglages, ouvre le panneau · `historique-interface-stock.md` · banc `recherche-reglages` · geste : aucun.
-- **22 déc. · Parrainage (Julien)** : code TAPÉ à l'inscription (prérempli par le lien, vérifié) ; plus d'IBAN (route 410), « Retirer mes gains » dès 50 € ⇒ « Julien te contacte » ; « Payé » jamais au-delà du dû (409 `deja-verse`/`depasse`), référence `VRM P-…-n` ; tuile « Dû aux parrains » (Administration) · `historique-compta-urssaf-abonnement.md` (fin) · geste : aucun.
 - **22 déc. · Parrainage « c'est juste les 20 % » (Julien)** : plus de semaine offerte ; le filleul garde 3 jours d'essai puis −10 % sur son 1er mois PAYÉ (coupon 1 mois) ; le parrain : cagnotte, courbe, prochains gains estimés, offres des filleuls, notifications sans e-mail (« a payé » une fois par facture, « disponible », hausse) ; classement · `historique-compta-urssaf-abonnement.md` (fin) · geste : aucun.
-- **22 déc. · Stock rapide (branche `claude/stock-rapide-22dec`, pas fusionnée)** : modèle mémorisé (`src/memoLu.js`), étagère dessinée près de l'écran, photos à la plus petite taille connue ; 3 000 articles : touche 8,9 s → 0,5 s · `2026-12-22-stock-rapide.md` · banc `stock-volume` · geste : aucun.
+- **22 déc. · Stock rapide** : modèle mémorisé (`src/memoLu.js`), étagère dessinée près de l'écran, photos à la plus petite taille connue ; 3 000 articles : touche 8,9 s → 0,5 s · `2026-12-22-stock-rapide.md` · banc `stock-volume` · geste : aucun.
 - **22 déc. · « À retirer » : en-tête « Ville · Commerce », « Jusqu'au ven. 26 »** · `2026-12-22-retraits-cartes.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
