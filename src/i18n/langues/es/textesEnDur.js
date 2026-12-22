@@ -507,7 +507,7 @@ export default {
   "td.choisirPhotoProfil": "Elegir una foto de perfil",
   "td.confirmerQ": "¿Confirmar?",
   "td.cfg.motsAdaptes": "Anotado: VRM adapta sus palabras.",
-  "td.cfg.choisirPlusTard": "Podrás elegir en Ajustes → Ventas y paquetes → Vendo.",
+  "td.cfg.choisirPlusTard": "Podrás elegir en Ajustes → Stock y números → Vendo.",
   "td.cfg.enregistree": "Tu configuración está guardada.",
   "td.cfg.choixGardes": "Tus elecciones se guardan. Puedes retomarlo en Ajustes → Ayuda → Volver a ver las guías → Mi configuración.",
   "td.stk.meubleDisparu": "«{meuble}» ya no existe: guarda el N°{num} a mano.",
@@ -691,7 +691,7 @@ export default {
   "td.t.bienPlacerTonN": "Colocar bien tu N°",
   "td.t.tesAnnoncesVestiaire": "Tus anuncios de Vestiaire",
   // (13 déc., fix-liens-13dec) src/ChoixPlateformes.jsx
-  "cp.note.ou": "Podrás añadir más en Ajustes → Plataformas → Sitios mostrados.",
+  "cp.note.ou": "Podrás añadir más en Ajustes → Conexiones → Sitios mostrados.",
   "cp.note.reste": "Conectar una cuenta con la extensión también la muestra automáticamente. Ocultar una plataforma no borra ningún dato ni cambia ningún total.",
   "aideF.aide": "Ayuda",
   "aideF.gestes": "En pocos gestos",

@@ -234,6 +234,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Studio: una vera fotocamera', 'Ciò che vedi = la foto, in piena qualità.'],
     de: ['Studio: eine echte Kamera', 'Was du siehst = das Foto, in voller Qualität.'],
   },
+  'parametres-clairs': {
+    en: ['Settings: ten clearer groups', 'Connections first: everything you can plug in.'],
+    es: ['Ajustes: diez grupos más claros', 'Conexiones primero: todo lo que se conecta.'],
+    it: ['Impostazioni: dieci gruppi più chiari', 'Connessioni in testa: tutto ciò che si collega.'],
+    de: ['Einstellungen: zehn klarere Gruppen', 'Verbindungen zuerst: alles, was sich anschließt.'],
+  },
   'lbc-transactions-seules': {
     en: ['Leboncoin: sales captured without opening anything', 'Sales, purchases and labels reread on their own, tab open.'],
     es: ['Leboncoin: ventas captadas sin abrir nada', 'Ventas, compras y etiquetas releídas solas, pestaña abierta.'],

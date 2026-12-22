@@ -507,7 +507,7 @@ export default {
   "td.choisirPhotoProfil": "Profilfoto wählen",
   "td.confirmerQ": "Bestätigen?",
   "td.cfg.motsAdaptes": "Notiert: VRM passt seine Wörter an.",
-  "td.cfg.choisirPlusTard": "Du kannst später in Einstellungen → Verkäufe und Pakete → Ich verkaufe wählen.",
+  "td.cfg.choisirPlusTard": "Du kannst später in Einstellungen → Lager und Nummern → Ich verkaufe wählen.",
   "td.cfg.enregistree": "Deine Einrichtung ist gespeichert.",
   "td.cfg.choixGardes": "Deine Auswahl bleibt. Du kannst unter Einstellungen → Hilfe → Anleitungen erneut ansehen → Meine Einrichtung weitermachen.",
   "td.stk.meubleDisparu": "„{meuble}“ gibt es nicht mehr: Lagere N°{num} von Hand ein.",
@@ -691,7 +691,7 @@ export default {
   "td.t.bienPlacerTonN": "Deine N° gut platzieren",
   "td.t.tesAnnoncesVestiaire": "Deine Vestiaire-Anzeigen",
   // (13 déc., fix-liens-13dec) src/ChoixPlateformes.jsx
-  "cp.note.ou": "Weitere kannst du unter Einstellungen → Plattformen → Angezeigte Seiten hinzufügen.",
+  "cp.note.ou": "Weitere kannst du unter Einstellungen → Verbindungen → Angezeigte Seiten hinzufügen.",
   "cp.note.reste": "Ein mit der Erweiterung verbundenes Konto wird auch automatisch angezeigt. Eine Plattform auszublenden löscht keine Daten und ändert keine Summe.",
   "aideF.aide": "Hilfe",
   "aideF.gestes": "In wenigen Schritten",
