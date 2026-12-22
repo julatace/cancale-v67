@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., retraits-cartes) Julien : « <la ville> c'est la ville, donc ça doit mettre la ville et le point relais » ; « Disponible jusq… »
+  // coupé. En-tête « Ville · Commerce », le commerce lu chez le transporteur du même n°, « Jusqu'au ven. 26 » avec l'anneau.
+  { id: 'retraits-ville-commerce', date: '2026-12-22', titre: 'À retirer : la ville et le commerce', phrase: 'Et « Jusqu’au ven. 26 », lisible en entier.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-ent]' },
   // (22 déc., recherche-unique) La loupe (⌘K / Ctrl+K, la loupe du téléphone) trouve aussi les écrans et les réglages.
   { id: 'recherche-reglages', date: '2026-12-22', titre: 'La recherche ouvre aussi les réglages', phrase: 'Tape « imprimante » ou « notifications » : ouvert.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'admin-statistiques', date: '2026-12-22', titre: 'Statistiques : dix onglets, coûts et simulateur', phrase: 'Utilisateurs, ventes, entonnoir, place, retours.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
@@ -65,6 +68,10 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'stock-rapide', date: '2026-12-22', titre: 'Stock rapide, même avec 5 000 articles', phrase: 'Recherche instantanée, photos légères, défilement fluide.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (22 déc.) Julien : « pourquoi ça me met achat à confirmer alors que ça fait 3 mois que j'ai reçu les chaussures ».
   { id: 'achats-sans-confirmer-vieux', date: '2026-12-22', titre: 'Achats : plus de vieux « à confirmer »', phrase: 'Reçus il y a longtemps : sûrement finalisés.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av4-groupe="probables"]' },
+  // (21 déc., scanner-introuvable) Julien (iPhone) : « Filigrane lu, article introuvable · Code k604622 » — l'article republié à la
+  // main, sans N° ou retiré est trouvé ; la lecture se voit (photo balayée, « Photo 2 sur 3 »).
+  // (21 déc., achats-design) Julien : « tu peux faire beaucoup mieux », l'anneau « comme dans Kops ».
+  { id: 'achats-cartes-retrait', date: '2026-12-21', titre: 'Retraits : grande photo, code, anneau', phrase: 'Le temps restant dans l’anneau, à côté du code.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-talon]' },
   // (21 déc., nouvel-article) Julien : « on n'est pas du tout accompagné », « prix d'achat, c'est débile ». Cinq étapes,
   // l'analyse des photos remplit la fiche (champs « à vérifier » soulignés), le prix d'achat vient de l'achat relié.
   { id: 'nouvel-article-pas-a-pas', date: '2026-12-21', titre: 'Nouvel article : guidé pas à pas', phrase: 'Tes photos remplissent la fiche, tu vérifies, tu publies.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-na-entree]' },

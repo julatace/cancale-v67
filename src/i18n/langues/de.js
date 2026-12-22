@@ -347,6 +347,7 @@ import ecran_rendus_sites from './de/rendusSites.js';   // (15 déc.) la marque 
 import ecran_coherence from './de/coherence.js';   // (11 déc.) la garde de cohérence des données
 import ecran_recap_pdf_entree from './de/recapPdfEntree.js';   // (17 déc.) la rangée « Récap comptable » d’Argent
 import ecran_indicateur_extension from './de/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
+import ecran_retraits22 from './de/retraits22.js';
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -3008,6 +3009,7 @@ export default {
   ...ecran_mentor,
   ...ecran_espace_carre,
   ...ecran_captes_nouveaux,
+  ...ecran_retraits22,
   ...ecran_colis_couverture,
   ...ecran_favoris_centre,
   ...ecran_ordreSites,

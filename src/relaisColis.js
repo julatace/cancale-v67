@@ -432,6 +432,35 @@ export function nommeParLeTransporteur(base, tr) {
   const v = ville || trVille;
   return { lieuNom: lisible(trNom), lieuAdresse: `${lisible(nom)}, ${[trCp, lisible(v)].filter(Boolean).join(' ')}`, lieuComplete: 'transporteur', lieuNommePar: String(tr.carrier || '') };
 }
+// (22 déc., capture de Julien : deux colis Chronopost sous « Point Chronopost », « ça devrait mettre … accueil Super U ») UN E-MAIL
+// QUI NE NOMME PAS LE COMMERCE. Mesuré (lecture seule) : l'e-mail Chronopost « arrivé en relais Pickup » rangé avec le lieu « DPD
+// Pickup » (le RÉSEAU, aucun nom), et le suivi Chronopost du MÊME n° qui dit le commerce, son code postal et sa ville ; l'e-mail Vinted
+// « … a été livré » écrit « <ADRESSE>, <VILLE>, <CP> » (un lieu-dit, jamais un nom) et le suivi du même n° nomme la consigne. Le nom
+// vient alors du transporteur de CE n° (une source du MÊME colis, règle du 11 nov.) — seulement si rien ne se contredit : même code
+// postal quand les deux en ont un, même ville, même rue. Jamais le nom d'un autre colis.
+const FORME_VINTED_ADRESSE = /^[^\d,]{2,60},\s*\d{5}$/;   // « St Meloir des Ondes, 35350 » : la ville PUIS le code postal (Vinted)
+export function nommeQuandSansNom(base, tr) {
+  if (!base || !tr || typeof tr !== 'object') return null;
+  const nom = String(base.lieuNom || '').trim(), adr = String(base.lieuAdresse || '').trim();
+  const sansNom = !nomRelaisPropre(nom);
+  const formeVinted = !!nom && FORME_VINTED_ADRESSE.test(adr) && !RUE.test(nom);
+  if (!sansNom && !formeVinted) return null;
+  const trNom = String(tr.lieuNom || '').trim();
+  const propre = nomRelaisPropre(trNom);
+  if (!propre || VOIE_SANS_NUMERO.test(propre) || RUE.test(trNom)) return null;
+  const trCp = /^\d{5}$/.test(String(tr.lieuCp || '')) ? String(tr.lieuCp) : '';
+  const trVille = String(tr.lieuVille || '').trim(), trRue = String(tr.lieuRue || '').trim();
+  const d = decouperAdresse(adr);
+  const cps = [...new Set(adr.match(/\b\d{5}\b/g) || [])];
+  if (cps.length > 1 || (cps.length && trCp && cps[0] !== trCp)) return null;
+  const villeE = formeVinted ? adr.replace(/,\s*\d{5}$/, '').trim() : String(d.ville || '').trim();
+  if (villeE && trVille && normNomRelais(villeE) !== normNomRelais(trVille)) return null;
+  const rueE = formeVinted ? nom : (RUE.test(String(d.rue || '')) || VOIE_SANS_NUMERO.test(String(d.rue || '')) ? String(d.rue).trim() : '');
+  if (rueE && trRue && normRue(rueE) !== normRue(trRue)) return null;
+  if (!cps.length && !trCp && !(villeE || trVille)) return null;   // ni code postal ni ville : pas un endroit
+  const rue = rueE || trRue, cp = cps[0] || trCp, ville = villeE || trVille;
+  return { lieuNom: lisible(trNom), lieuAdresse: [lisible(rue), [cp, lisible(ville)].filter(Boolean).join(' ')].filter(Boolean).join(', '), lieuComplete: 'transporteur', lieuNommePar: String(tr.carrier || '') };
+}
 export function lieuCompleteParTransporteur(lu, tr, emailMs = null) {
   const base = { lieuNom: String((lu && lu.lieuNom) || ''), lieuAdresse: String((lu && lu.lieuAdresse) || '') };
   if (!tr || typeof tr !== 'object' || !['disponible', 'retire'].includes(tr.etat)) return base;
@@ -440,6 +469,7 @@ export function lieuCompleteParTransporteur(lu, tr, emailMs = null) {
   const trCp = /^\d{5}$/.test(String(tr.lieuCp || '')) ? String(tr.lieuCp) : '';
   const trVille = String(tr.lieuVille || '').trim();
   { const n = nommeParLeTransporteur(base, tr); if (n) return n; }
+  { const n = nommeQuandSansNom(base, tr); if (n) return n; }
   if (!RUE.test(trRue) || (!trCp && trVille.length < 2)) return base;
   const e = decouperAdresse(base.lieuAdresse);
   const eRue = RUE.test(String(e.rue || '').trim()) ? String(e.rue).trim() : '';

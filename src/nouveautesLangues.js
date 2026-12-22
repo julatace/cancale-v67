@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'retraits-ville-commerce': {
+    en: ['To pick up: the town and the shop', 'And “Until Fri 26”, fully readable.'],
+    es: ['Por recoger: la ciudad y el comercio', 'Y «Hasta el vie. 26», legible entero.'],
+    it: ['Da ritirare: la città e il negozio', 'E «Fino a ven. 26», leggibile per intero.'],
+    de: ['Abzuholen: Stadt und Geschäft', 'Und „Bis Fr. 26“, ganz lesbar.'],
+  },
+  'achats-cartes-retrait': {
+    en: ['Pickups: big photo, code, ring', 'Time left inside the ring, next to the code.'],
+    es: ['Recogidas: foto grande, código, anillo', 'El tiempo restante en el anillo, junto al código.'],
+    it: ['Ritiri: foto grande, codice, anello', 'Il tempo rimasto nell’anello, accanto al codice.'],
+    de: ['Abholung: großes Foto, Code, Ring', 'Die Restzeit im Ring, neben dem Code.'],
+  },
   'recherche-reglages': {
     en: ['Search now opens settings too', 'Type “printer” or “notifications”: it opens.'],
     es: ['La búsqueda también abre los ajustes', 'Escribe «impresora» o «notificaciones»: se abre.'],
