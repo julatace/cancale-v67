@@ -266,8 +266,8 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
     if (!ordinateur) return undefined;
     let vivant = true;
     import('./iaFiche.js').then(async (m) => {
-      if (!m.iaProposable()) { if (vivant) setIa((o) => ({ ...o, etat: 'absente' })); return; }
-      const etat = await m.etatIA(); const image = etat === 'absente' ? false : await m.lectureImage();
+      // (22 déc. soir) la porte unique `etatIA` : l'IA de Chrome si elle est prête ici, sinon l'IA en ligne si le plan l'ouvre.
+      const etat = await m.etatIA(); const image = etat === 'absente' ? false : m.iaProposable() ? await m.lectureImage() : true;
       if (vivant) setIa((o) => ({ ...o, etat, image, guide: etat !== 'absente' && !lireLocal(CLE_IA_VUE) }));
     }, () => { if (vivant) setIa((o) => ({ ...o, etat: 'absente' })); });
     return () => { vivant = false; };

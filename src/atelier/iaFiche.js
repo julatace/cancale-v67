@@ -32,10 +32,11 @@ export function appareilMobile(n = (typeof navigator !== 'undefined' ? navigator
     return false;
   } catch (_) { return true; }
 }
-// (22 déc., annonce-complete, revue) L'appareil n'exclut plus RIEN : la seule porte est `choisirMoteur`
-// (src/publier/moteurIA.js) — un abonné payé a l'IA en ligne sur téléphone. `appareilMobile` reste pour les textes.
-// `iaProposable` : l'API de Chrome existe ici (sans préjuger de l'IA en ligne, que `etatIA` lit).
-export function iaProposable({ w } = {}) { return !!apiModele(w); }
+// (22 déc., annonce-complete, revue) L'appareil ne ferme pas l'IA EN LIGNE : sa porte est `choisirMoteur`
+// (src/publier/moteurIA.js) — un abonné payé (20 €, 25 €) l'a sur téléphone. L'IA de Chrome, elle, reste à l'ordinateur.
+// (22 déc. soir, décision du 22 déc. redite) L'IA de CHROME reste réservée à l'ordinateur : sur iPhone, iPad, Android,
+// jamais proposée même si l'API existe. L'IA EN LIGNE n'est pas fermée ici : `etatIA` (porte unique, le plan sur le serveur).
+export function iaProposable({ w, n } = {}) { return !appareilMobile(n === undefined ? (typeof navigator !== 'undefined' ? navigator : null) : n) && !!apiModele(w); }
 
 // L'état, PAR LA PORTE UNIQUE : 'disponible' (Chrome prêt ou IA en ligne active), 'telechargeable' / 'telechargement'
 // (Chrome à télécharger, pas d'IA en ligne), 'absente'.
@@ -86,7 +87,23 @@ const consigneAvec = (exemples) => {
 };
 
 const court = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
-// La sortie du modèle VALIDÉE : { champ: { valeur, sur } } — une taille hors 15–55 (pointure, demi comprise) ou un état hors liste
+// (22 déc. soir, banc qualité IA) Une TAILLE est gardée sous une forme LUE, jamais devinée : pointure 15–55 (demi comprise),
+// taille de vêtement S/M/L/XL (XXS à XXXL, 2XL…), ou jean W32/L34 (W24–W48, L26–L38). Une approximation (« environ », « ou »,
+// « probablement », un intervalle) ou un mot (« grande ») ⇒ vide, « pas sûr ».
+const TAILLES_LETTRES = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', '2XL', '3XL', '4XL'];
+export function tailleLue(brut) {
+  const v = String(brut == null ? '' : brut).trim();
+  if (!v) return '';   // chaque forme est ANCRÉE (^…$) : « environ 42 », « 42 ou 43 », « 42-43 », « L ? » ne passent pas
+  const jean = v.match(/^W\s?(\d{2})\s*(?:[\/ x]\s*L\s?(\d{2}))?$/i);
+  if (jean) { const w = Number(jean[1]), l = jean[2] ? Number(jean[2]) : null; return w >= 24 && w <= 48 && (l == null || (l >= 26 && l <= 38)) ? 'W' + w + (l != null ? '/L' + l : '') : ''; }
+  const lettre = v.toUpperCase().replace(/^TAILLE\s+|^SIZE\s+/, '');
+  if (TAILLES_LETTRES.includes(lettre)) return lettre;
+  const t = v.replace(',', '.').match(/^(?:EU\s?|FR\s?|taille\s+|pointure\s+)?(\d{2}(?:\.5)?)(?:\s?(?:EU|FR))?$/i);
+  const n = t ? Number(t[1]) : NaN;
+  return Number.isFinite(n) && n >= 15 && n <= 55 ? String(t[1]).replace('.', ',') : '';
+}
+
+// La sortie du modèle VALIDÉE : { champ: { valeur, sur } } — une taille qui n'est pas une forme LUE (`tailleLue`) ou un état hors liste
 // tombe en « vide, pas sûr » ; une valeur vide n'est jamais « sûre ».
 export function validerFiche(o, nPhotos = 1) {
   const out = {};
@@ -94,7 +111,7 @@ export function validerFiche(o, nPhotos = 1) {
     const x = o && typeof o[k] === 'object' && o[k] ? o[k] : {};
     let v = court(x.valeur, k === 'description' ? 600 : 60);
     let sur = x.sur === true && !!v;
-    if (k === 'taille') { const t = v.replace(',', '.').match(/\d{2}(?:\.5)?/); const n = t ? Number(t[0]) : NaN; v = Number.isFinite(n) && n >= 15 && n <= 55 ? String(t[0]).replace('.', ',') : ''; if (!v) sur = false; }
+    if (k === 'taille') { v = tailleLue(v); if (!v) sur = false; }
     if (k === 'etat') { const e = ETATS_DEPOT.find((s) => s.toLowerCase() === v.toLowerCase()); v = e || ''; if (!e) sur = false; }
     if (k === 'matiere') { const m = MATIERES_FICHE.find((s) => s.toLowerCase() === v.toLowerCase()); v = m || ''; if (!m) sur = false; }
     if (k === 'defauts') { v = court(x.valeur, 120); if (/^(aucun|rien|sans|none|n\/a)/i.test(v)) v = ''; sur = false; }   // (22 déc.) toujours « à vérifier »
