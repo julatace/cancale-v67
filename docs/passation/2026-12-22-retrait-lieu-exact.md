@@ -34,6 +34,6 @@ sur chaque carte de retrait : UNE exception, nommée (I1c), sur l'en-tête d'un 
 retirer la ligne `data-av-itineraire` de `LieuDuPoint` et le contrôle I1c.
 
 ## Preuves
-- `node scripts/audit-retrait-lieu-exact.cjs` : 23 contrôles (règle serveur et rappel EXÉCUTÉS) ; `--prouve` 7/7 mutations rouges.
+- `node scripts/audit-retrait-lieu-exact.cjs` : 24 contrôles (règle serveur et rappel EXÉCUTÉS) ; `--prouve` 8/8 mutations rouges.
 - `audit-point-verifie` 55/0, `audit-retraits-cartes` 15/0, `audit-traduction`, `audit-quoi-de-neuf` verts.
 - Banc `scripts/bancs/retraits-cartes.cjs` (390 et 1512), captures regardées.

@@ -25,7 +25,8 @@ export function sourceDuLieu(g) {
   let email = false, vinted = false;
   for (const x of colis) {
     const t = ligneDe(x);
-    if (t && (t.lieuSource === 'transporteur' || t.lieuDuTransporteur)) return 'transporteur';
+    // le colis lui-même : son lieu complété par le suivi du transporteur (`lieuComplete`, src/relaisColis.js, Comptabilite.jsx)
+    if ((x && x.lieuComplete === 'transporteur') || (t && (t.lieuSource === 'transporteur' || t.lieuDuTransporteur))) return 'transporteur';
     if (t && propre(t.lieu)) email = true;
     if (!t && x && x.src && x.src.o) vinted = true;
   }

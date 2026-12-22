@@ -22,7 +22,8 @@ const MUTATIONS = {
   'ecart-tu': ['api/_lib/suivi-colis.js', "out.lieuEcart = { email: String(l.lieu).slice(0, 200)", "({ email: String(l.lieu).slice(0, 200)"],
   'itineraire-nom-seul': ['src/colis/lieuExact.js', "const cible = r || (adresseLue ? [propre(p.nom), adresse].filter(Boolean).join(', ') : '');", "const cible = r || [propre(p.nom), adresse].filter(Boolean).join(', ');"],
   'pas-lu-muet': ['src/colis/lieuExact.js', "if (!rueAff && !cpVille) manque.push('adresse');", ''],
-  'source-perdue': ['src/colis/lieuExact.js', "if (t && (t.lieuSource === 'transporteur' || t.lieuDuTransporteur)) return 'transporteur';", ''],
+  'source-perdue': ['src/colis/lieuExact.js', "if ((x && x.lieuComplete === 'transporteur') || (t && (t.lieuSource === 'transporteur' || t.lieuDuTransporteur))) return 'transporteur';", ''],
+  'complete-ignore': ['src/colis/lieuExact.js', "(x && x.lieuComplete === 'transporteur') || ", ''],
   'limite-email-toujours': ['api/_lib/suivi-colis.js', 'if (trFrais) { out.limite = t.limite; out.limiteDuTransporteur = true; out.limiteAt = t.limiteAt || null; }', ''],
   'ecran-sans-lieu': ['src/natif/ecrans/AchatsV3.jsx', '      <LieuDuPoint gp={gp}/>\n', ''],
 };
@@ -65,6 +66,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(a.source === 'email', 'L1 la source : l’e-mail', a.source);
   const gTr = { p: { nom: 'CONSIGNE EXEMPLE', rue: '', cp: '13002', ville: 'Marseille' }, colis: [{ src: { t: { lieu: 'x', lieuSource: 'transporteur' } } }] };
   dit(L.lieuExactDuPoint(gTr).source === 'transporteur', 'L1 la source : le site du transporteur');
+  dit(L.lieuExactDuPoint({ p: { nom: 'X', cp: '59000' }, colis: [{ lieuComplete: 'transporteur', src: { t: { lieu: 'DPD Pickup' } } }] }).source === 'transporteur', 'L1 un nom complété par le suivi du transporteur (`lieuComplete`) se dit « transporteur », pas « e-mail »');
   dit(L.lieuExactDuPoint({ p: { nom: 'X', cp: '59000', ville: 'Lille' }, colis: [{ src: { o: { transaction_id: 1 } } }] }).source === 'vinted', 'L1 la source : Vinted');
   const b = L.lieuExactDuPoint({ p: { nom: 'Super U' }, colis: [] });
   dit(b.manque.includes('adresse') && b.manque.includes('horaires') && b.source === null, 'L1 rien de lu ⇒ « adresse pas lue », « horaires pas lus » NOMMÉS, source « aucune »', J(b));
