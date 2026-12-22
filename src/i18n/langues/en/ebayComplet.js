@@ -147,7 +147,7 @@ export default {
   "ecomp.catalogue.chercher": "Search the catalog",
   "ecomp.catalogue.manque": "Enter a model",
   "ecomp.catalogue.restreint": "eBay reserves the catalog for approved apps",
-  "ecomp.catalogue.restreintSous": "VRM has requested access. eBay’s suggested product can still be linked from the listing.",
+  "ecomp.catalogue.restreintSous": "Access is requested from eBay (developer program). Meanwhile, the product eBay suggests can be linked from the listing.",
   "ecomp.catalogue.aucun": "No product found",
   "ecomp.catalogue.pourquoi": "Products come from eBay’s catalog (ePID). Linking a listing goes through eBay’s suggestion, on your tap.",
   "ecomp.nouveaute": "eBay: stock, bulk, second chance",

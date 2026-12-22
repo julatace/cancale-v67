@@ -147,7 +147,7 @@ export default {
   "ecomp.catalogue.chercher": "Cerca nel catalogo",
   "ecomp.catalogue.manque": "Inserisci un modello",
   "ecomp.catalogue.restreint": "eBay riserva il catalogo alle app autorizzate",
-  "ecomp.catalogue.restreintSous": "VRM ha chiesto l’accesso. Il prodotto proposto da eBay si collega dall’annuncio.",
+  "ecomp.catalogue.restreintSous": "L’accesso si chiede a eBay (programma sviluppatori). Nel frattempo, la scheda proposta da eBay si collega dall’inserzione.",
   "ecomp.catalogue.aucun": "Nessun prodotto",
   "ecomp.catalogue.pourquoi": "I prodotti vengono dal catalogo eBay (ePID). Collegare un annuncio passa dalla proposta di eBay, con il tuo tocco.",
   "ecomp.nouveaute": "eBay: stock, massa, seconda possibilità",

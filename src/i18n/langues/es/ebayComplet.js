@@ -147,7 +147,7 @@ export default {
   "ecomp.catalogue.chercher": "Buscar en el catálogo",
   "ecomp.catalogue.manque": "Escribe un modelo",
   "ecomp.catalogue.restreint": "eBay reserva el catálogo a apps autorizadas",
-  "ecomp.catalogue.restreintSous": "VRM ha pedido acceso. El producto propuesto por eBay se puede vincular desde el anuncio.",
+  "ecomp.catalogue.restreintSous": "El acceso se pide a eBay (programa de desarrolladores). Mientras tanto, la ficha que propone eBay se vincula desde el anuncio.",
   "ecomp.catalogue.aucun": "Ningún producto",
   "ecomp.catalogue.pourquoi": "Los productos vienen del catálogo de eBay (ePID). Vincular un anuncio pasa por la propuesta de eBay, con tu toque.",
   "ecomp.nouveaute": "eBay: stock, masa, segunda oportunidad",

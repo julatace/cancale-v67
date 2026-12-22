@@ -153,7 +153,7 @@ function Niveau({ appel, corpsCompte }) {
 function Pub({ appel, corpsCompte, confirmer }) {
   const [b, setB] = React.useState(undefined);
   const [saisie, setSaisie] = React.useState('');
-  const [conseils, setConseils] = React.useState(null);
+  const [conseils, setConseils] = React.useState(false);
   const relire = React.useCallback(async () => { const { j } = await appel({ action: 'pubbudgetlire', ...corpsCompte() }); setB(j && j.ok ? j : null); }, [appel, corpsCompte]);
   React.useEffect(() => { relire(); }, [relire]);
   const poser = async () => {

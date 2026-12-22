@@ -147,7 +147,7 @@ export default {
   "ecomp.catalogue.chercher": "Im Katalog suchen",
   "ecomp.catalogue.manque": "Modell eingeben",
   "ecomp.catalogue.restreint": "eBay reserviert den Katalog für zugelassene Apps",
-  "ecomp.catalogue.restreintSous": "VRM hat Zugang beantragt. Das von eBay vorgeschlagene Produkt lässt sich im Angebot verknüpfen.",
+  "ecomp.catalogue.restreintSous": "Der Zugang wird bei eBay beantragt (Entwicklerprogramm). Bis dahin lässt sich das von eBay vorgeschlagene Produkt im Angebot verknüpfen.",
   "ecomp.catalogue.aucun": "Kein Produkt gefunden",
   "ecomp.catalogue.pourquoi": "Produkte stammen aus eBays Katalog (ePID). Ein Angebot wird über eBays Vorschlag verknüpft, auf deinen Tipp.",
   "ecomp.nouveaute": "eBay: Bestand, Masse, zweite Chance",

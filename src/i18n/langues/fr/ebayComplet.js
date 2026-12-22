@@ -147,7 +147,7 @@ export default {
   "ecomp.catalogue.chercher": "Chercher dans le catalogue",
   "ecomp.catalogue.manque": "Tape un modèle",
   "ecomp.catalogue.restreint": "eBay réserve le catalogue aux applis autorisées",
-  "ecomp.catalogue.restreintSous": "VRM a demandé l’accès. La fiche proposée par eBay reste reliable depuis l’annonce.",
+  "ecomp.catalogue.restreintSous": "L’accès se demande à eBay (programme développeurs). En attendant, la fiche proposée par eBay se relie depuis l’annonce.",
   "ecomp.catalogue.aucun": "Aucun produit trouvé",
   "ecomp.catalogue.pourquoi": "Les fiches viennent du catalogue d’eBay (ePID). Relier une annonce passe par la proposition d’eBay, sur ton toucher.",
   "ecomp.nouveaute": "eBay : stock, masse, seconde chance",
