@@ -2614,12 +2614,11 @@ async function handleApp(req, res) {
     // Ce qui protège ses VENTES déjà faites (`EBAY_HORS_OFFRE` : état, commandes, envoi, argent, retirer) reste ouvert.
     const actionPe = String((req.body && req.body.action) || '');
     const de = plan && plan !== PLAN_GRATUIT && !EBAY_HORS_OFFRE.has(actionPe) ? decisionEbayPlan(pe.regle, actionPe) : null;
-    const refus = de ? !de.ok : acces === false;
-    if (refus) {
-      const msg = de && de.raison === 'plateforme' ? "Ton offre couvre une autre plateforme : pour eBay, choisis eBay comme plateforme, ou passe à l'offre Vinted et eBay (25 €)."
-        : de && de.raison === 'plan' ? "Avec l'offre à 10 € sur eBay : tes annonces, leur remise en vente, les offres aux personnes qui les suivent, les bordereaux. Le reste est à 20 €."
-          : "Ton abonnement VRM n'est plus actif.";
-      res.status(402).json({ ok: false, reason: de ? (de.raison === 'plateforme' ? 'offre-plateforme' : 'offre') : 'abonnement', error: msg }); return;
+    if (!de && acces === false) { res.status(402).json({ ok: false, reason: 'abonnement', error: "Ton abonnement VRM n'est plus actif." }); return; }
+    if (de && !de.ok) {
+      const msg = de.raison === 'plateforme' ? "Ton offre couvre une autre plateforme : pour eBay, choisis eBay comme plateforme, ou passe à l'offre Vinted et eBay (24,99 €)."
+        : "Avec l'offre à 9,99 € sur eBay : tes annonces, leur remise en vente, les offres aux personnes qui les suivent, les bordereaux. Le reste est à 19,99 €.";
+      res.status(402).json({ ok: false, reason: de.raison === 'plateforme' ? 'offre-plateforme' : 'offre', error: msg }); return;
     }
   }
 

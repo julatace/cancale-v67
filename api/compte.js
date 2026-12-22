@@ -1201,8 +1201,8 @@ async function checkout(req, res) {
   const veutIll = corps.plan === PLAN_ILLIMITE;
   const veutExt = corps.plan === PLAN_EXTENSION;
   const veutPro = !veutExt && !veutIll;
-  if (veutExt && !(await offreExtension()).ouvert) return repondre(res, 503, { erreur: 'extension-ferme', message: "L'offre à 10 € n'est pas encore ouverte : rien n'a été prélevé." });
-  if (veutIll) { const o = await offreIllimite(); if (!o.ouvert && o.raison !== 'prix-different') return repondre(res, 503, { erreur: 'illimite-ferme', message: "L'offre à 25 € n'est pas encore ouverte : rien n'a été prélevé." }); }
+  if (veutExt && !(await offreExtension()).ouvert) return repondre(res, 503, { erreur: 'extension-ferme', message: "L'offre à 9,99 € n'est pas encore ouverte : rien n'a été prélevé." });
+  if (veutIll) { const o = await offreIllimite(); if (!o.ouvert && o.raison !== 'prix-different') return repondre(res, 503, { erreur: 'illimite-ferme', message: "L'offre à 24,99 € n'est pas encore ouverte : rien n'a été prélevé." }); }
   // (22 déc., grille) 10 € et 20 € : la PLATEFORME est choisie par LUI avant de payer, parmi celles OUVERTES aux clients
   // (`PLATEFORMES_EXTENSION`), rangée dans les métadonnées de SON abonnement (jamais devinée ; absente ⇒ Vinted, la seule
   // proposée tant qu'eBay est fermé). Ce premier choix est libre (aucune date posée). 25 € : rien à choisir.
@@ -1210,7 +1210,7 @@ async function checkout(req, res) {
   const plateformeSolo = unePf ? String(corps.plateforme || PLATEFORMES_EXTENSION[0]) : '';
   if (unePf && !PLATEFORMES_EXTENSION.includes(plateformeSolo)) return repondre(res, 400, { erreur: 'plateforme', message: 'Choisis ta plateforme parmi celles proposées avant de payer.' });
   // Un prix Stripe DIFFÉRENT des CGV n'est pas « fermé » : il va au refus `prix-cgv` plus bas, qui le journalise (le geste du propriétaire).
-  if (veutPro) { const o = await offrePro(); if (!o.ouvert && o.raison !== 'prix-different') return repondre(res, 503, { erreur: 'pro-ferme', message: "L'offre à 20 € n'est pas encore ouverte : rien n'a été prélevé." }); }
+  if (veutPro) { const o = await offrePro(); if (!o.ouvert && o.raison !== 'prix-different') return repondre(res, 503, { erreur: 'pro-ferme', message: "L'offre à 19,99 € n'est pas encore ouverte : rien n'a été prélevé." }); }
   // (1er déc., lot formule-annuelle) « À l'année, 2 mois offerts » : le prix annuel du plan, seulement s'il est OUVERT
   // (prix Stripe présent et = 10 × le mois). Sinon rien ne part — jamais un mensuel à la place de l'annuel demandé.
   const veutAnnuel = corps.intervalle === 'annuel';
@@ -1394,7 +1394,7 @@ async function compteVendeur(req, res) {
   // qu'eBay est fermé), sur SON toucher CONFIRMÉ (`confirme: true`), rangée dans la métadonnée de SON abonnement Stripe
   // (jamais par le navigateur), mêmes 30 jours entre deux changements.
   const unePf = PLANS_UNE_PLATEFORME.includes(lu.plan);
-  if (unePf && !PLATEFORMES_EXTENSION.includes(plateforme)) return repondre(res, 409, { erreur: 'extension', message: `Ton offre couvre une plateforme au choix parmi : ${PLATEFORMES_EXTENSION.map((x) => NOMS_PLATEFORMES_SOLO[x]).join(', ')}. ${RIEN_CHANGE}. Pour plusieurs plateformes : l'offre à 25 €.` });
+  if (unePf && !PLATEFORMES_EXTENSION.includes(plateforme)) return repondre(res, 409, { erreur: 'extension', message: `Ton offre couvre une plateforme au choix parmi : ${PLATEFORMES_EXTENSION.map((x) => NOMS_PLATEFORMES_SOLO[x]).join(', ')}. ${RIEN_CHANGE}. Pour plusieurs plateformes : l'offre à 24,99 €.` });
   if (unePf && corps.confirme !== true) return repondre(res, 400, { erreur: 'confirmation', message: `Confirme le passage à ${nomP} : ${RIEN_CHANGE}.` });
   if (lu.plan !== PLAN_SOLO && !unePf) return repondre(res, 409, { erreur: 'plan', message: `Ton abonnement a été souscrit avant cette offre : toutes tes plateformes vendent, ${RIEN_CHANGE}.` });
   if (lu.plateforme === plateforme) return repondre(res, 200, { ok: true, inchange: true, plateformeSolo: plateformeApp(lu) });
@@ -1439,7 +1439,7 @@ async function changerPlan(req, res) {
   } else if (cible === PLAN_ILLIMITE) {
     // (22 déc., grille) 25 € : Vinted et eBay.
     prix = await lirePrixIllimite();
-    if (!prix || !prixIllimiteConforme(prix)) return repondre(res, 503, { erreur: 'illimite-ferme', message: "L'offre à 25 € n'est pas encore ouverte : rien n'a changé, rien n'a été prélevé." });
+    if (!prix || !prixIllimiteConforme(prix)) return repondre(res, 503, { erreur: 'illimite-ferme', message: "L'offre à 24,99 € n'est pas encore ouverte : rien n'a changé, rien n'a été prélevé." });
   }
   const sub = await abonnementStripeDe(ligne);
   if (!sub) return repondre(res, 409, { erreur: 'aucun', message: "Je ne trouve pas ton abonnement chez Stripe : rien n'a changé." });
