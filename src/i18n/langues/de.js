@@ -2,6 +2,7 @@
 import ecran_vueEnsemble from './de/vueEnsemble.js';   // (20 déc.) Vue d'ensemble du propriétaire en tête de Pilotage (src/admin/VueEnsem
 import ecran_premiersPasSites from './de/premiersPasSites.js';   // Les premiers pas animés : la bienvenue du robot (4 sites), la visite des onglets
 import ecran_demos from './de/demos.js';   // Les démos « Voir comment ça marche » : le lecteur, ses écrans d'exemple, l'offre
+import ecran_captes_nouveaux from './de/captesNouveaux.js';   // (21 déc.) « Nouveau » : ce qui est capté et pas encore vu
 import ecran_favoris_centre from './de/favorisCentre.js';   // (17 déc., favoris-app-17dec) les favoris : tout voir, mieux choisir
 import ecran_fin17 from './de/fin17.js';   // (17 déc., traductions-17dec) derniers restes : Pourquoi, photo de profil, colis, annonces d’exemple
 import ecran_pages17 from './de/pages17.js';   // (17 déc., traductions-17dec) SMS de colis, N°, import, tes données, agenda, rappels
@@ -158,6 +159,7 @@ import ecran_envoi_doute from './de/envoiDoute.js';   // (8 déc.) ventes « à 
 import ecran_achats_suivi from './de/achatsSuivi.js';   // (29 nov.) Achats : transporteur, suivi, point et code de chaque achat
 import ecran_achats_suivi_complet from './de/achatsSuiviComplet.js';   // (1er déc.) transporteur de chaque achat, argent à revenir, points relais
 import ecran_achats_colis from './de/achatsColis.js';
+import ecran_retraits21 from './de/retraits21.js';
 import ecran_import_achats_csv from './de/importAchatsCsv.js';   // (3 déc.) importer les achats d'un autre outil (CSV)
 import ecran_achats_kops from './de/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
 import ecran_arrive_a from './de/arriveA.js';   // (19 déc.) la case « Arrive à » d'un achat
@@ -2906,6 +2908,7 @@ export default {
   ...ecran_achats_suivi,
   ...ecran_achats_suivi_complet,
   ...ecran_achats_colis,
+  ...ecran_retraits21,
   ...ecran_achats_kops,
   ...ecran_arrive_a,
   ...ecran_kops_capte,
@@ -2994,6 +2997,7 @@ export default {
   ...ecran_mentor,
   ...ecran_espace_carre,
   ...ecran_colis_couverture,
+  ...ecran_captes_nouveaux,
   ...ecran_favoris_centre,
   ...ecran_ordreSites,
   ...ecran_pilotage,
