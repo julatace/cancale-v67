@@ -24,7 +24,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { fetchAvecDelai } from './fetch-delai.js';
 import { proprietaireInstallation } from './signalement.js';
-import { lireTout, lireUsage, etiquetteVendeur } from './pilotage.js';
+import { lireTout, lireUsage, etiquetteVendeur, lireComptes } from './pilotage.js';
+import { blocFondateur } from '../../src/admin/fondateurRegles.js';   // (22 déc., « améliore tout ») le pilotage d'un coup d'œil
 import { resumerVisites, PREFIXE_VISITES } from './visites-accueil.js';
 import { stripeApi as stripeApiReel, stripePret } from './stripe.js';
 import { agregerVentes, compterRaisons, offreDuPlan, JOUR_MS } from '../../src/admin/statsRegles.js';
@@ -117,7 +118,7 @@ export async function calculerStats({ proprio, env = process.env, fetcher = fetc
   const depuis = Math.floor((maintenant - 30 * JOUR_MS) / 1000);
   const ym = moisParis(maintenant), periodeIa = 'M' + ym;
   const debutMois = Math.floor(Date.parse(ym + '-01T00:00:00+01:00') / 1000);
-  const [ventes, choix, retours, visites, place, clients, resilies, evenements, abos, parr, iaG, iaV, actifsStripe, rembs, lesNoms] = await Promise.all([
+  const [ventes, choix, retours, visites, place, clients, resilies, evenements, abos, parr, iaG, iaV, actifsStripe, rembs, lesNoms, tousStripe, comptes] = await Promise.all([
     lireTout(env, fetcher, q.ventes), lireTout(env, fetcher, q.choix), lireTout(env, fetcher, q.retours), lireTout(env, fetcher, q.visites),
     lireUsage(env, fetcher, exclus, 500).catch(() => null),
     stripeBranche ? lireTout(env, fetcher, q.clientsProprio) : Promise.resolve(null),
@@ -127,6 +128,10 @@ export async function calculerStats({ proprio, env = process.env, fetcher = fetc
     stripeBranche ? listerStripe(stripeApi, 'subscriptions', { status: 'active' }).catch(() => null) : Promise.resolve(null),
     stripeBranche ? listerStripe(stripeApi, 'refunds', { 'created[gte]': debutMois }).catch(() => null) : Promise.resolve(null),
     noms ? lireTout(env, fetcher, q.noms) : Promise.resolve(null),
+    // (22 déc., « améliore tout ») TOUS les abonnements, remises comprises (`expand` : le coupon lisible), pour le MRR par
+    // offre, la courbe sur 12 mois, le churn, la durée de vie ; et les comptes (date d'inscription) pour les cohortes.
+    stripeBranche ? listerStripe(stripeApi, 'subscriptions', { status: 'all', expand: ['data.discounts'] }).catch(() => null) : Promise.resolve(null),
+    lireComptes(env, fetcher).catch(() => null),
   ]);
   const raisons = {};
   const ventesBloc = ventesConsenties(ventes, choix, moisParis(maintenant));
@@ -153,7 +158,24 @@ export async function calculerStats({ proprio, env = process.env, fetcher = fetc
     if (!evenements) raisons.departsChangements = 'stripe-muet';
   }
   const bilan = assemblerBilan({ proprio, ym, abos, parr, iaG, iaV, place, actifsStripe, rembs, lesNoms, clientsProprio: clients, stripeBranche, raisons });
-  return { ok: true, at: new Date(maintenant).toISOString(), ventes: ventesBloc, retours: retoursBloc, visites: visitesBloc, place: placeBloc, departs, bilan, raisons };
+  // (22 déc.) LE PILOTAGE D'UN COUP D'ŒIL (src/admin/fondateurRegles.js) : Stripe lu EN ENTIER, sinon « pas su » (une liste
+  // coupée ferait un MRR trop bas présenté comme complet). Les cohortes : seulement si les comptes ET la table `abonnements`
+  // se lisent (sans elle on ne relie pas un compte à Stripe).
+  let fondateur = null;
+  if (!stripeBranche) raisons.fondateur = 'stripe-absent';
+  else if (!tousStripe || !tousStripe.complet || !clients) raisons.fondateur = 'stripe-muet';
+  else {
+    const exclusClients = new Set(clients.map((c) => c && c.client_stripe).filter(Boolean));
+    const vendeurs = Array.isArray(comptes) ? comptes.filter((c) => !exclus(c.id)) : null;
+    let lien = null;
+    if (Array.isArray(abos)) { lien = new Map(); for (const a of abos) { const o = String((a && a.owner) || '').toLowerCase(); if (!a || !a.client_stripe || exclus(o)) continue; const l = lien.get(o) || []; l.push(a.client_stripe); lien.set(o, l); } }
+    // En mode test de Stripe, tout est `livemode:false` : on ne l'écarte pas (sinon il ne resterait rien à regarder).
+    const modeTest = tousStripe.liste.length > 0 && tousStripe.liste.every((x) => x && x.livemode === false);
+    fondateur = blocFondateur({ subs: tousStripe.liste, exclusClients, comptes: vendeurs, clients: vendeurs ? lien : null, maintenant, testExclus: !modeTest });
+    fondateur.modeTest = modeTest;
+    if (!fondateur.cohortes) raisons.fondateurCohortes = !vendeurs ? 'comptes-illisibles' : 'base';
+  }
+  return { ok: true, at: new Date(maintenant).toISOString(), ventes: ventesBloc, retours: retoursBloc, visites: visitesBloc, place: placeBloc, departs, bilan, fondateur, raisons };
 }
 
 // « COÛTS ET RECETTES » : des agrégats et des lignes par CLÉ ANONYME (« V-3fa9c2 »), jamais un identifiant. Les pseudos ne

@@ -21,6 +21,7 @@ import { Segmente } from '../natif/index.js';
 import { ID_COUTS, ajouterTaille, alertesStats, prevoirPlace, PRIX_SERVICES } from './statsRegles.js';
 import { ajouterMois } from './bilanRegles.js';
 import { tailleMesuree } from './onglets/Donnees.jsx';
+import OngletVue from './onglets/Vue.jsx';
 import OngletUtilisateurs from './onglets/Utilisateurs.jsx';
 import OngletTemps from './onglets/Temps.jsx';
 import OngletUsage from './onglets/Usage.jsx';
@@ -34,8 +35,9 @@ import OngletCouts from './onglets/Couts.jsx';
 import OngletRetours from './onglets/Retours.jsx';
 import '../composants/admin-technique.css';
 
-export const ONGLETS_STATS = Object.freeze(['utilisateurs', 'temps', 'usage', 'ventes', 'extension', 'argent', 'bilan', 'entonnoir', 'donnees', 'couts', 'retours']);
-const COMPOSANTS = { utilisateurs: OngletUtilisateurs, temps: OngletTemps, usage: OngletUsage, ventes: OngletVentes, extension: OngletExtension, argent: OngletArgent, bilan: OngletBilan, entonnoir: OngletEntonnoir, donnees: OngletDonnees, couts: OngletCouts, retours: OngletRetours };
+// (22 déc., « améliore tout ») « Vue d'ensemble » en tête : piloter VRM d'un coup d'œil (src/admin/onglets/Vue.jsx).
+export const ONGLETS_STATS = Object.freeze(['vue', 'utilisateurs', 'temps', 'usage', 'ventes', 'extension', 'argent', 'bilan', 'entonnoir', 'donnees', 'couts', 'retours']);
+const COMPOSANTS = { vue: OngletVue, utilisateurs: OngletUtilisateurs, temps: OngletTemps, usage: OngletUsage, ventes: OngletVentes, extension: OngletExtension, argent: OngletArgent, bilan: OngletBilan, entonnoir: OngletEntonnoir, donnees: OngletDonnees, couts: OngletCouts, retours: OngletRetours };
 export const ROUTES_STATS = Object.freeze({
   p: '/api/compte?mode=pilotage',
   u: '/api/compte?mode=pilotage&quoi=usage',
@@ -43,7 +45,7 @@ export const ROUTES_STATS = Object.freeze({
   s: '/api/compte?mode=pilotage&quoi=stats',
 });
 const CLE_ONGLET = 'vrm_admin_stats_onglet';   // une commodité de CET appareil (l'onglet rouvert), jamais une donnée
-const ongletMemorise = () => { try { const v = localStorage.getItem(CLE_ONGLET); return ONGLETS_STATS.includes(v) ? v : 'utilisateurs'; } catch (_) { return 'utilisateurs'; } };
+const ongletMemorise = () => { try { const v = localStorage.getItem(CLE_ONGLET); return ONGLETS_STATS.includes(v) ? v : 'vue'; } catch (_) { return 'vue'; } };
 const jourParis = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
 
 // SA ligne `vrm_admin_couts` : lue (objet · null absente · undefined pas su) et réécrite APRÈS une relecture réussie.
@@ -151,7 +153,7 @@ export default function Statistiques({ entetes = () => ({}), lireMagasin = lireM
   const alertes = alertesStats({ ...src, place });
   const choisir = (k) => { poserOnglet(k); try { localStorage.setItem(CLE_ONGLET, k); } catch (_) {} };
   const refus = Object.values(src).some((v) => v && v.erreur === 'proprietaire');
-  const Onglet = COMPOSANTS[onglet] || OngletUtilisateurs;
+  const Onglet = COMPOSANTS[onglet] || OngletVue;
   const lecture = Object.values(src).some((v) => v === undefined);
   return (
     <div className="n-tec n-adst" data-admin-stats="" data-adst-etat={refus ? 'refus' : lecture ? 'lecture' : 'lu'}>

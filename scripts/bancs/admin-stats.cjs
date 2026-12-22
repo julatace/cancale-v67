@@ -29,7 +29,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
 const UID = '7a1e0c55-2b1d-4c3e-9f00-0000000000ee';
 const iso = (j) => new Date(Date.now() - j * 86400000).toISOString();
 const jour = (j) => iso(j).slice(0, 10);
-const ONGLETS = ['utilisateurs', 'temps', 'usage', 'ventes', 'extension', 'argent', 'bilan', 'entonnoir', 'donnees', 'couts', 'retours'];
+const ONGLETS = ['vue', 'utilisateurs', 'temps', 'usage', 'ventes', 'extension', 'argent', 'bilan', 'entonnoir', 'donnees', 'couts', 'retours'];
 
 let ko = 0, VUES = [];
 const dit = (bon, quoi, det) => { if (!bon) ko++; console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det ? ' — ' + String(det).slice(0, 400) : ''}`); };
@@ -40,6 +40,26 @@ const srv = http.createServer((q, r) => {
 });
 
 // ── LES FORMES SERVIES (agrégats INVENTÉS) ──
+// (22 déc., « améliore tout ») Le bloc `fondateur` est CALCULÉ par la vraie règle (src/admin/fondateurRegles.js) sur des
+// abonnements Stripe INVENTÉS : 14 mois de vie, trois offres, mensuel et annuel, une remise −30 %, des départs.
+let FONDATEUR = null;
+async function fabriquerFondateur() {
+  const R = await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'src', 'admin', 'fondateurRegles.js')).href);
+  const maintenant = Date.now(), M = 30.44 * 864e5, subs = [];
+  const prix = (cle, m, iv = 'month') => ({ lookup_key: cle, unit_amount: m, currency: 'eur', recurring: { interval: iv, interval_count: 1 } });
+  for (let k = 0; k < 120; k++) {
+    const debut = maintenant - ((k * 37) % 330 + 3) * 864e5;
+    const pr = k % 5 === 0 ? prix('vrm_toutes_annuel', 20000, 'year') : k % 3 === 0 ? prix('vrm_extension_mensuel', 1000) : prix('vrm_toutes_mensuel', 2000);
+    const part = k % 7 === 0 && debut < maintenant - 2 * M;
+    subs.push({ id: 'sub_' + k, customer: 'cus_' + k, livemode: true, status: part ? 'canceled' : 'active', start_date: Math.floor(debut / 1000),
+      ended_at: part ? Math.floor((debut + 1.5 * M) / 1000) : null, canceled_at: part ? Math.floor((debut + 1.5 * M) / 1000) : null,
+      discounts: k % 4 === 0 ? [{ id: 'di_' + k, end: null, coupon: { percent_off: 30, name: 'Premiers abonnés' } }] : [], items: { data: [{ quantity: 1, price: pr }] } });
+  }
+  for (let k = 0; k < 6; k++) subs.push({ id: 'sub_e' + k, customer: 'cus_e' + k, livemode: true, status: 'trialing', start_date: Math.floor((maintenant - 864e5) / 1000), trial_end: Math.floor((maintenant + 2 * 864e5) / 1000), items: { data: [{ quantity: 1, price: prix('vrm_toutes_mensuel', 2000) }] } });
+  const comptes = Array.from({ length: 300 }, (_, k) => ({ id: 'u' + k, cree: maintenant - ((k * 13) % 180) * 864e5 }));
+  const clients = new Map(Array.from({ length: 120 }, (_, k) => ['u' + (k * 2), ['cus_' + k]]));
+  FONDATEUR = R.blocFondateur({ subs, comptes, clients, maintenant });
+}
 const courbeInscrits = Array.from({ length: 30 }, (_, k) => ({ jour: jour(29 - k), n: 1190 + k * 3 + (k % 4 === 0 ? 2 : 0) }));
 const PILOTAGE = () => ({ ok: true, inscrits: { total: 1284, aujourdhui: 4, j7: 22, nouveaux30: 96, courbe: courbeInscrits }, actifs: { j7: 412, j30: 733 },
   essais: { enCours: 18, finis: 40, convertis: 12, taux: 30 },
@@ -62,11 +82,11 @@ const USAGE = (variante) => {
 const TECHNIQUE = () => ({ ok: true, raisons: {}, vendeursActifs: 120,
   base: { octets: 312 * 1024 ** 2, familles: [{ famille: 'harvest_txn', lignes: 9000, octets: 140 * 1024 ** 2 }, { famille: 'main', lignes: 1284, octets: 90 * 1024 ** 2 }, { famille: 'autres', lignes: 300, octets: 12 * 1024 ** 2 }] },
   extension: { versions: [{ version: '5.706.0', comptes: 40 }, { version: '5.684.0', comptes: 12 }] },
-  comptes: [...Array.from({ length: 30 }, (_, k) => ({ extension: { version: '5.706.0', vu: iso(k % 10) } })), ...Array.from({ length: 10 }, () => ({ extension: false }))],
+  comptes: [...Array.from({ length: 30 }, (_, k) => ({ cree: iso(k * 3), sites: { vinted: true, ebay: k % 3 === 0, lbc: k % 5 === 0, vc: k % 9 === 0 }, extension: { version: '5.706.0', vu: iso(k % 10) } })), ...Array.from({ length: 10 }, (_, k) => ({ cree: iso(40 + k), sites: { vinted: true, ebay: false, lbc: false, vc: false }, extension: false }))],
   plantages: [{ jour: jour(1), n: 3, ecranTombe: 1, sortes: {} }],
   produit: { entonnoir: { inscrits: 1284, extension: 612, compte_relie: 590, lecture: 540, action: 300, payant: 171 }, cohortes: { j1: { eligibles: 90, retenus: 61 }, j7: { eligibles: 80, retenus: 40 }, j30: { eligibles: 60, retenus: 21 } } },
   premiere: { cle: 'vercelFonctions', casseA: 900, sorte: 'quota' } });
-const STATS = () => ({ ok: true, at: iso(0), raisons: { departs: 'stripe-absent' }, departs: null,
+const STATS = () => ({ ok: true, at: iso(0), raisons: { departs: 'stripe-absent' }, departs: null, fondateur: FONDATEUR,
   ventes: { mois: jour(0).slice(0, 7), caMois: 48210, ventesMois: 812, vendeursMois: 96, venteMoyenne: 59.37, caTout: 913400, vendeursAvecVente: 402, perimes: 12, refus: 3, auMoins: true,
     parVendeur: [{ v: 'V-3fa9c2', ca: 6200, n: 88 }, { v: 'V-0b11e4', ca: 4100, n: 61 }, { v: 'V-a7c003', ca: 980, n: 14 }] },
   retours: { reponses: 14, refus: 6, aide: [{ mot: 'Les bordereaux en un geste, ça me fait gagner une heure par jour.', jour: jour(1) }], gene: [{ mot: 'Les favoris sont longs au début.', jour: jour(3) }] },
@@ -188,6 +208,17 @@ async function proprietaire(nav, W, theme) {
       dit(p.section === k && !p.cles && p.txt.length > 40, `${T} S1 onglet « ${k} » rendu, aucune clé brute`, `${p.section} ${p.cles} ${p.txt.slice(0, 80)}`);
       dit(!p.deborde.length && !p.pageDeborde, `${T} S1 onglet « ${k} » : rien ne déborde`, p.deborde.join(' | '));
       dit(!p.petits.length, `${T} S1 onglet « ${k} » : cibles ≥ 44 px`, p.petits.join(','));
+      if (k === 'vue') {
+        const v = await o.pg.evaluate(() => ({ heros: (document.querySelector('[data-adst-vue="mrr"]') || { getAttribute: () => null }).getAttribute('data-adst-heros'),
+          offres: document.querySelectorAll('[data-adst-liste="offres"] [data-adst-barre]').length, mois: document.querySelectorAll('[data-adst-mois-ligne]').length,
+          coh: document.querySelectorAll('[data-adst-cohorte]').length, etapes: document.querySelectorAll('[data-adst-vue="entonnoir"] [data-adst-etape]').length,
+          remise: !!document.querySelector('[data-adst-remise="pct:30"]'), part: !!document.querySelector('[data-adst-place="partenaires"]'),
+          plateformes: [...document.querySelectorAll('[data-adst-liste="plateformes"] [data-adst-barre]')].map((e) => e.getAttribute('data-n')).join() }));
+        dit(v.heros === String(FONDATEUR.revenus.mrrCentimes), `${T} S1 vue : le MRR affiché = celui de la règle (${FONDATEUR.revenus.mrrCentimes})`, v.heros);
+        dit(v.offres === 2 && v.mois === 6 && v.coh === 6 && v.etapes === 4 && v.remise && v.part, `${T} S1 vue : offres, 6 mois, 6 cohortes, entonnoir, remise −30 %, place « Partenaires »`, JSON.stringify(v));
+        dit(v.plateformes === '40,10,6,4', `${T} S1 vue : plateformes reliées (Vinted 40, eBay 10, LBC 6, VC 4)`, v.plateformes);
+        dit(/vs /.test(p.txt), `${T} S1 vue : comparaison au mois d’avant écrite`, p.txt.slice(0, 200));
+      }
       if (k === 'utilisateurs') dit(p.heros === '1284', `${T} S1 utilisateurs = inscrits servis (1 284)`, p.heros);
       if (k === 'ventes') dit(/au moins/i.test(p.txt) && /59,37/.test(p.txt), `${T} S1 ventes « au moins », vente moyenne 59,37 €`, p.txt.slice(0, 200));
       if (k === 'bilan') {
@@ -217,7 +248,7 @@ async function proprietaire(nav, W, theme) {
           dit(e && e.data.couts.some((c) => c.nom === 'Nom de domaine' && c.centimes === 1200) && Array.isArray(e.data.tailles), `${T} S1 un frais ajouté est rangé dans SA ligne (relevé de taille gardé)`, JSON.stringify(e && e.data).slice(0, 300));
         }
       }
-      if (['utilisateurs', 'bilan', 'entonnoir', 'couts', 'donnees', 'usage'].includes(k) || W === 390) await capture(o.pg, `adst-${W}-${theme}-${k}`, W === 1512);
+      if (['vue', 'utilisateurs', 'bilan', 'entonnoir', 'couts', 'donnees', 'usage'].includes(k) || W === 390) await capture(o.pg, `adst-${W}-${theme}-${k}`, W === 1512 || k === 'vue');
     }
     dit(o.journal.ecrits.some((e) => e.id === 'vrm_admin_couts' && Array.isArray(e.data.tailles) && e.data.tailles.length === 1), `${T} S1 un relevé de taille par jour rangé`);
     dit(!o.journal.erreurs.length, `${T} S1 aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
@@ -271,6 +302,7 @@ async function vendeur(nav, W, theme) {
 (async () => {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log('KO  dist/ absent : npm run build'); process.exit(1); }
   try { VUES = [...fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'nouveautes.js'), 'utf8').matchAll(/\bid:\s*'([^']+)'/g)].map((m) => m[1]); } catch (_) {}
+  await fabriquerFondateur();
   await new Promise((ok) => srv.listen(PORT, ok));
   const nav = await chromium.launch({ executablePath: process.env.BANC_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   try {

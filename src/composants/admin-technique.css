@@ -210,3 +210,7 @@
 :root:root body .n-adst-users > div { grid-template-columns: minmax(0, 1.75fr) minmax(0, .8fr) repeat(3, minmax(0, 1fr)) !important; }   /* (22 déc.) la clé « V-3fa9c2 » entière au téléphone, même avec le point « gros consommateur » */
 :root:root body .n-adst-users > div > b:first-child { display: flex !important; align-items: center !important; gap: 6px !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
 :root:root body .n-adst-gros { flex: none !important; width: 8px !important; height: 8px !important; border-radius: 50% !important; background: var(--n-v3-encre) !important; }
+
+/* (22 déc., « améliore tout ») Vue d'ensemble : les cohortes ont 4 colonnes ; « mois par mois », 5 (la règle de .n-adst-sim). */
+:root:root body .n-adst-coh > div { grid-template-columns: minmax(56px, .9fr) repeat(3, minmax(0, 1fr)) !important; }
+:root:root body [data-adst-place="partenaires"]:empty { display: none !important; }
