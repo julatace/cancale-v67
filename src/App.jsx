@@ -14571,6 +14571,19 @@ const memoriserSaisies = () => {
     }
   };
   diffCarte('vinted_annonce_numeros', CHAMPS_NUMERO_FICHE, out.fiches);
+  // (22 déc., filigrane-reconnu) UNE REPRISE PAR IDENTITÉ GAGNE SUR LA COPIE QUI PORTE L'ANCIEN N° NEUF. Mesuré sur le cas de Julien :
+  // la reprise (N° neuf → N° de l'ancienne) refusée par le nuage, « Recharger » rejouait ses traces (`recreeDe`, `numeroRendu`, `relie`)
+  // SANS son N° sur la fiche du nuage, qui portait encore le N° neuf : une fiche « reprise » bloquée sur le N° neuf (plus aucune règle
+  // ne la revoyait). Le N° de la reprise est gardé à part, et `rejouerSaisies` ne le pose QUE si le nuage porte exactement le N° neuf
+  // rendu ; sinon les traces de la reprise ne sont pas rejouées (jamais une fiche qui se contredit).
+  { const locF = load('vinted_annonce_numeros', {}) || {}, avF = (avant.vinted_annonce_numeros && typeof avant.vinted_annonce_numeros === 'object') ? avant.vinted_annonce_numeros : {};
+    for (const id in out.fiches) {
+      const e = locF[id], p = out.fiches[id];
+      const rendu = e && e.numeroRendu && typeof e.numeroRendu === 'object' ? String(e.numeroRendu.de || '') : '';
+      if (!e || !e.recreeDe || !rendu || !String(e.numero || '').trim() || cleNum(e.numero) === cleNum(rendu) || !('recreeAt' in p)) continue;
+      if (avF[id] && cleNum(avF[id].numero) === cleNum(e.numero)) continue;
+      p.__reprise = { numero: String(e.numero), numberedAt: e.numberedAt || null, de: rendu };
+    } }
   diffCarte('vinted_sale_overrides', CHAMPS_NUMERO_VENTE, out.ventes);
   // ⚠️ (relecture du 11 octobre) Les gestes se gardent en DIFFÉRENCE (ajouté,
   //    changé, retiré ICI), jamais la carte entière : rejouer toute la carte
@@ -14609,11 +14622,18 @@ const rejouerSaisies = () => {
     for (const id in (src || {})) {
       if (!cur[id]) {
         // Une fiche que la base ne connaît pas : on ne la recrée que SANS numéro.
-        const p = { ...src[id] }; delete p.numero;
+        const p = { ...src[id] }; delete p.numero; delete p.__reprise;
         if (cle === 'vinted_annonce_numeros' && Object.keys(p).length) { cur[id] = p; n++; if (p.buyPrice != null) prix++; } else nonRejoue++;
         continue;
       }
-      cur[id] = { ...cur[id], ...src[id] }; n++;
+      // (22 déc., filigrane-reconnu) La reprise par identité (`__reprise`, posé par `memoriserSaisies`) : le nuage porte exactement le N°
+      // neuf rendu ⇒ le N° de la reprise gagne ; un autre N° ⇒ les traces de la reprise ne sont pas rejouées.
+      const s2 = { ...src[id] }; const rp = s2.__reprise; delete s2.__reprise;
+      if (cle === 'vinted_annonce_numeros' && rp && typeof rp === 'object') {
+        if (cleNum(cur[id].numero) === cleNum(rp.de)) { s2.numero = String(rp.numero); if (rp.numberedAt) s2.numberedAt = rp.numberedAt; }
+        else if (cleNum(cur[id].numero) !== cleNum(rp.numero)) { delete s2.recreeDe; delete s2.recreeAt; delete s2.numeroRendu; delete s2.relie; }
+      }
+      cur[id] = { ...cur[id], ...s2 }; n++;
       if (src[id].buyPrice != null) prix++;
     }
     try { localStorage.setItem(cle, JSON.stringify(cur)); } catch (_) {}

@@ -75,7 +75,7 @@ import { souvenir, retenir } from '../memoireEcrans.js';
 import { TeteStudio, BoutonPlein, Rond, TuilesFiltres } from '../design/StudioVentes.jsx';
 import { statutRetourneExpediteur, cleReparti } from '../../api/_lib/colis-non-retire.js';
 import { sortiParSuivis, sortiParSuivi, suiviDeLigne, lienSuivi, codePostalLu, nouvelleVinted, transporteurDeForme, colisInternational, suiviValide, TRANSPORTEURS_SAISIE, normaliserCodePostal, idSuiviManuel, finDeCommandeAchat, txAchatsEnRetour, achatEnRetour, fusionTransporteur, ligneDuTransporteur, ligneDeSuiviTransporteur, leverGarde, incidentDeSuivis, incidentDeLigne, repartiAffichable, nomTransporteurSuivi } from '../../api/_lib/suivi-colis.js';
-import { repriseNumerosRecreation, tableRecrees, archivesAEcrire } from '../repriseNumero.js';
+import { repriseNumerosRecreation, tableRecrees, archivesAEcrire, reprisesRecouvertes } from '../repriseNumero.js';
 import { ecouterSauvegarde } from '../ecouteCles.js';
 import { etatAnnonceVinted, raisonPasSelectionnable, actionsPossibles, raisonCommune, ACTIONS_TUILES, ETATS_ANNONCE, liensRepubMain, fusionLiensRecrees, candidatsNouvelle, etatSuiviMain, minisSelection, ecritureMini } from '../annoncesActions.js';
 import { phraseJournee as phraseATrancher, photosJournee as photosATrancher, typesJournee as typesATrancher, sansSourcesDites as sansSourcesDitesTrancher, sourcesDitesPar as sourcesDitesParTrancher, attendSesCartes as attendSesCartesTrancher, JOB_SOURCE as JOB_SOURCE_TRANCHER } from '../aTrancher.js';
@@ -16712,6 +16712,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         }
       }
     }
+    // (22 déc., filigrane-reconnu — src/repriseNumero.js `reprisesRecouvertes`) <reprise-recouverte> Une fiche reprise par identité
+    // (`recreeDe`) qui porte de nouveau le N° neuf qu'elle avait rendu (`numeroRendu.de`) : une copie plus ancienne l'a recouvert ;
+    // la reprise gagne, le N° neuf brûlé ne revient jamais.
+    if (typeof reprisesRecouvertes === 'function') {
+      const rec = reprisesRecouvertes({ enLigneIds: items.map((x) => x.id), numeros: nextNum, reprenable: numeroReprenable, cle: cleNum,
+        numeroVente: (nid, n) => !!numVentesParIdentite.parItem[String(nid)] || Object.values(saleOv).some((o) => o && cleNum(o.numero) === cleNum(n)) });
+      for (const nid of Object.keys(rec)) { nextNum[nid] = rec[nid]; changed = true; }
+    }
+    // </reprise-recouverte>
     // Dans l'ORDRE DE MISE EN LIGNE (1, 2, 3… comme il les reposte), par la même
     // date que celle qui décide si l'annonce se numérote.
     const sorted = [...items].sort((a, b) => (dateMiseEnLigneMs(a, listingDates) || 0) - (dateMiseEnLigneMs(b, listingDates) || 0));

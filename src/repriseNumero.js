@@ -115,3 +115,32 @@ export function tableRecrees(brouillons, coffres) {
   }
   return t;
 }
+
+// ── (22 déc., filigrane-reconnu) UN N° NEUF BRÛLÉ NE REVIENT JAMAIS SUR UNE FICHE REPRISE ─────────────────────────────────
+// Mesuré sur le cas de Julien : la reprise avait remis le N° de l'ancienne (`recreeDe`, `numeroRendu.de` = le N° neuf rendu), puis
+// une copie plus ancienne (le rechargement « Recharger » qui rejoue les saisies d'un écran sans ses numéros) a reposé le N° neuf en
+// gardant les traces de la reprise. La fiche dit elle-même qu'elle est reprise de `recreeDe` et que `numeroRendu.de` a été rendu :
+// son N° revient à celui de l'ancienne. Gardes (les mêmes que la reprise) : posé à la main ⇒ rien ; l'ancienne encore en ligne, son
+// N° porté par une autre annonce en ligne ou par une vente, un N° d'archive (`reprenable`) ⇒ rien. Rend { id: fiche à poser }.
+export function reprisesRecouvertes({ enLigneIds, numeros, numeroVente, reprenable, cle }) {
+  const out = {};
+  const k = cle || cleNum;
+  const ok = reprenable || ((n) => !!String(n || '').trim());
+  const fiches = numeros && typeof numeros === 'object' ? numeros : {};
+  const enLigne = new Set((enLigneIds || []).map(String));
+  for (const id of Object.keys(fiches)) {
+    const f = fiches[id];
+    if (!f || typeof f !== 'object' || !String(f.numero || '').trim()) continue;
+    const a = String(f.recreeDe || ''); const rendu = f.numeroRendu && typeof f.numeroRendu === 'object' ? String(f.numeroRendu.de || '') : '';
+    if (!a || a === id || !rendu || k(f.numero) !== k(rendu)) continue;   // le N° porté n'est pas le N° neuf rendu
+    if (f.auto === false || f.manuelAt) continue;
+    const anc = fiches[a];
+    if (!anc || !ok(anc.numero) || k(anc.numero) === k(rendu)) continue;
+    if (enLigne.has(a)) continue;
+    let ailleurs = false;
+    for (const x of enLigne) { if (x === id || x === a) continue; const e = fiches[x]; if (e && String(e.numero || '').trim() && k(e.numero) === k(anc.numero)) { ailleurs = true; break; } }
+    if (ailleurs || (numeroVente && numeroVente(id, anc.numero))) continue;
+    out[id] = { ...f, numero: String(anc.numero), numberedAt: anc.numberedAt || f.numberedAt, recreeAt: new Date().toISOString() };
+  }
+  return out;
+}
