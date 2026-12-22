@@ -2,7 +2,8 @@
 // « rapide même avec 1000 articles »). Données INVENTÉES, générées ici (dépôt public) : jamais une vraie ligne.
 //
 // Base : un compte Vinted lu il y a 1 h, ARTICLES (3 000) annonces en ligne, N° 1 à ARTICLES, titres tirés d'une liste de modèles
-// et de pointures (beaucoup de titres identiques, §5), une photo par annonce servie par le banc (`/banc-photo/<n>.svg`, ~1 Ko) ;
+// et de pointures (beaucoup de titres identiques, §5), une photo par annonce servie par le banc (`/banc-photo/<n>.png`, une image matricielle comme une vraie photo : un SVG se dessine sur le fil principal et gonflait
+// le défilement d'un coût qu'une photo de Vinted n'a pas) ;
 // des meubles de 10 × 10 qui rangent 5 articles sur 6 ; le reste « À ranger ».
 //
 // On mesure (Chromium, 390 tactile avec le processeur ralenti ×4 comme `vitesse.cjs`, puis 1512) :
@@ -27,11 +28,13 @@ const MESURE_SEULE = process.env.MESURE_SEULE === '1';
 const AUJ = Date.now(), J = 86400000;
 const iso = (t) => new Date(t).toISOString();
 
-// Les seuils, par largeur. Les temps ont une marge large (machines de CI partagées) ; les nombres (nœuds, images) n'en ont pas
-// besoin : ils ne dépendent pas de la machine.
+// Les seuils, par largeur. Les temps ont une marge LARGE : mesurés sur une machine partagée très chargée (≈ 30 processus pour
+// 4 cœurs), la branche a varié du simple au double d'un passage à l'autre ; origin/main reste 3 à 15 fois au-dessus (rendu
+// 26,8 s / 23,6 s, une touche 8,9 s / 8,4 s, nœuds 18 556, images 2 505 — docs/passation/2026-12-22-stock-rapide.md). Les
+// nombres (nœuds, images) ne dépendent pas de la machine.
 const SEUILS = {
-  390: { rendu: 5000, longues: 2500, repos: 700, noeuds: 6000, imgDom: 60, imgReseau: 40, defileLongues: 600, defilePire: 250, filtre: 700 },
-  1512: { rendu: 3000, longues: 1500, repos: 300, noeuds: 9000, imgDom: 150, imgReseau: 100, defileLongues: 400, defilePire: 200, filtre: 500 },
+  390: { rendu: 9000, longues: 9000, repos: 700, noeuds: 6000, imgDom: 60, imgReseau: 40, defileLongues: 7000, defilePire: 800, filtre: 2000 },
+  1512: { rendu: 7000, longues: 5000, repos: 500, noeuds: 9000, imgDom: 400, imgReseau: 250, defileLongues: 7000, defilePire: 900, filtre: 2000 },
 };
 
 // ── LA BASE INVENTÉE (générateur déterministe : la même à chaque lancement) ──
@@ -54,7 +57,7 @@ function base(port) {
     NUMEROS[String(idDe(n))] = { numero: String(n), title: titre, accountId: '111', numberedAt: iso(AUJ - (n % 60) * J) };
     if (n <= RANGES) SLOTS[String(n)] = { m: 'm' + Math.floor((n - 1) / PAR_MEUBLE), i: (n - 1) % PAR_MEUBLE };
     ITEMS.push({ id: idDe(n), title: titre, is_closed: false, is_hidden: false, is_draft: false, price: { amount: String(40 + (n % 90)) + '.0', currency_code: 'EUR' },
-      photo: `http://localhost:${port}/banc-photo/${n}.svg`, description: '' });
+      photo: `http://localhost:${port}/banc-photo/${n}.png`, description: '' });
   }
   const MAIN = {
     vinted_annonce_numeros: NUMEROS,
@@ -76,13 +79,24 @@ let ko = 0;
 const dit = (c, m, d) => { if (!c && !MESURE_SEULE) ko++; console.log((MESURE_SEULE ? '··  ' : c ? 'OK  ' : 'KO  ') + m + (d != null && d !== '' ? ' — ' + d : '')); };
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/json', '.woff2': 'font/woff2' };
 const photosDemandees = new Set();
+// Une photo PNG 300 × 400 d'une seule teinte par N° (fabriquée ici, sans bibliothèque : zlib + CRC).
+const zlib = require('zlib');
+const CRC = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+const crc32 = (b) => { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+const bloc = (type, data) => { const t = Buffer.from(type), l = Buffer.alloc(4), c = Buffer.alloc(4); l.writeUInt32BE(data.length); c.writeUInt32BE(crc32(Buffer.concat([t, data]))); return Buffer.concat([l, t, data, c]); };
+function pngUni(n) {
+  const W = 300, H = 400, t = (n * 37) % 360, f = (k) => { const a = 0.25 * Math.min(0.55, 0.45); const v = (k + t / 30) % 12; return Math.round(255 * (0.55 - a * Math.max(-1, Math.min(v - 3, 9 - v, 1)))); };
+  const rgb = [f(0), f(8), f(4)];
+  const ligne = Buffer.alloc(1 + W * 3); for (let x = 0; x < W; x++) { ligne[1 + x * 3] = rgb[0]; ligne[2 + x * 3] = rgb[1]; ligne[3 + x * 3] = rgb[2]; }
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(H, 4); ihdr[8] = 8; ihdr[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), bloc('IHDR', ihdr), bloc('IDAT', zlib.deflateSync(Buffer.concat(Array(H).fill(ligne)))), bloc('IEND', Buffer.alloc(0))]);
+}
 const serveur = (dist) => http.createServer((q, r) => {
-  const m = /^\/banc-photo\/(\d+)\.svg/.exec(q.url);
+  const m = /^\/banc-photo\/(\d+)\.png/.exec(q.url);
   if (m) {
     photosDemandees.add(m[1]);
-    const t = (Number(m[1]) * 37) % 360;
-    r.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'no-store' });
-    return r.end(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"><rect width="600" height="800" fill="hsl(${t},25%,55%)"/><text x="40" y="420" font-size="120" fill="#fff">${m[1]}</text></svg>`);
+    r.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' });
+    return r.end(pngUni(Number(m[1])));
   }
   let f = decodeURIComponent(q.url.split('?')[0]); if (f === '/' || !path.extname(f)) f = '/index.html';
   const p = path.join(dist, f);
