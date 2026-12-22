@@ -61,7 +61,7 @@ function Stock({ appel, corpsCompte }) {
 function Masse({ appel, corpsCompte, confirmer }) {
   const [texte, setTexte] = React.useState('');
   const [suivi, setSuivi] = React.useState(null);     // null · { lot, lots, faits… } en cours · { fin, bilan, refus, exclues }
-  const [exp, setExp] = React.useState(null);
+  const [exp, setExp] = React.useState(false);   // false au repos · undefined en cours · null pas su · nombre exporté
   const stop = React.useRef(false);
   const csv = texte.trim() ? lireCsv(texte) : null;
   const lots = csv && csv.lignes ? enLots(csv.lignes) : [];

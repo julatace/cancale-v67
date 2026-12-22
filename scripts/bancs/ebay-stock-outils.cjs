@@ -103,7 +103,8 @@ async function appelerRoute(body) {
 // ── LE NAVIGATEUR ───────────────────────────────────────────────────────────────────────────────────────────────────────
 let ko = 0;
 const dit = (c, m, d) => { if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (c || d === undefined ? '' : ' — ' + String(d).slice(0, 300))); };
-const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { dit(false, quoi, 'a levé : ' + String((e && e.message) || e).split('\n')[0].slice(0, 200)); return null; } };
+let pgCourant = null;
+const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { try { if (pgCourant) { fs.mkdirSync(CAPT, { recursive: true }); await pgCourant.screenshot({ path: path.join(CAPT, 'ebay-stock-outils-echec-' + quoi + '.png'), fullPage: true }); } } catch (_) {} dit(false, quoi, 'a levé : ' + String((e && e.message) || e).split('\n')[0].slice(0, 200)); return null; } };
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/json', '.woff2': 'font/woff2', '.onnx': 'application/octet-stream' };
 const srv = http.createServer((q, r) => {
   let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
@@ -177,7 +178,17 @@ const attendre = (pg, sel, t = 25000) => pg.waitForSelector(sel, { timeout: t })
 async function ouvrirOutils(pg) {
   if (process.env.BANC_DEBUG) pg.on('console', (m) => console.log('   [page]', m.text().slice(0, 200)));
   try { await pg.goto(`http://localhost:${PORT}/?tab=ebay`, { waitUntil: 'domcontentloaded' }); } catch (_) { await pg.waitForTimeout(500); await pg.goto(`http://localhost:${PORT}/?tab=ebay`, { waitUntil: 'domcontentloaded' }); }
-  try { await attendre(pg, '[data-ebe-tuiles]'); const o = await pg.$('[data-ebe-plus-ordi]'); if (o && await o.isVisible()) await o.click(); else await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { detail: { tab: 'ebay' }, cancelable: true }))); } catch (_) {}
+  // La feuille du « ⋯ » : la ligne « Outils » (téléphone), le rond de la tête (ordinateur), sinon l'événement de la barre ; rejoué
+  // jusqu'à ce qu'elle s'ouvre (l'écouteur de l'écran peut se poser après le premier rendu).
+  for (let i = 0; i < 20 && !(await pg.$('[data-ebe-feuille]')); i++) {
+    const o = await pg.$('[data-ebe-plus-ordi]'), l = await pg.$('[data-ebe-reglages]');
+    try {
+      if (o && await o.isVisible()) await o.click({ timeout: 3000 });
+      else if (l) { await l.scrollIntoViewIfNeeded(); await l.click({ timeout: 3000 }); }
+      else await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { detail: { tab: 'ebay' }, cancelable: true })));
+    } catch (_) {}
+    await pg.waitForTimeout(700);
+  }
   await pg.click('[data-ebe-feuille] [data-ebe-rubrique="outils"]');
   await attendre(pg, '[data-ebay-complet]');
 }
@@ -199,14 +210,14 @@ const mesures = (pg) => pg.evaluate(() => {
   try {
     for (const [nom, vp, sombre] of [['390-clair', { width: 390, height: 844 }, false], ['390-sombre', { width: 390, height: 844 }, true], ['1512-clair', { width: 1512, height: 982 }, false], ['1512-sombre', { width: 1512, height: 982 }, true]]) {
       remettreServeur(); envois = [];
-      const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
+      const { ctx, pg, errs } = await ouvrir(b, vp, sombre); pgCourant = pg;
       await essaie(nom, async () => {
         await ouvrirOutils(pg);
         await attendre(pg, '[data-ecomp="stock"][data-ecomp-etat]:not([data-ecomp-etat="lecture"])');
         const etat = await pg.getAttribute('[data-ecomp="stock"]', 'data-ecomp-etat');
         const est = await pg.$$eval('[data-ecomp-article]', (l) => l.map((x) => x.getAttribute('data-ecomp-estime') + ':' + x.textContent));
         dit(Number(etat) === 6 && est.every((x) => /^oui:.*estimé/.test(x)), nom + ' · S1 stock : 6 articles vendus, chaque rupture marquée « estimé »', etat + ' ' + est.slice(0, 2).join(' | '));
-        await attendre(pg, '[data-ecomp="niveau"][data-ecomp-perte="true"]');
+        try { await attendre(pg, '[data-ecomp="niveau"][data-ecomp-perte="true"]', 15000); } catch (e) { console.log('   niveau : ' + await pg.$eval('[data-ecomp="niveau"]', (x) => x.getAttribute('data-ecomp-perte') + ' · ' + x.textContent.slice(0, 200))); throw e; }
         dit(true, nom + ' · N1 niveau : eBay prévoit une baisse ⇒ alerte');
         await attendre(pg, '[data-ecomp="pub"][data-ecomp-plafond="5000"]');
         dit(true, nom + ' · P1 SON plafond de pub lu (50 €)');
