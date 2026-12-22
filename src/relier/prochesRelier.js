@@ -34,7 +34,36 @@ export const POIDS_PROCHES = Object.freeze({
   photo: 6,         // la même photo (adresse identique)
   frais: 4,         // × e^(−jours / 7) : aujourd'hui = 4, une semaine ≈ 1,5, un mois ≈ 0,05
   fraisJours: 7,
+  // (22 déc., lot achats-ia — Julien : « la date de retrait, des défauts similaires, un prix cohérent ») :
+  chrono: 3,        // × e^(−jours / 10) : jours entre le RETRAIT (ou la réception) de l'achat et la MISE EN LIGNE de l'article
+  chronoJours: 10,
+  defaut: 1.5,      // un même défaut écrit des deux côtés (« tache », « semelle usée »)
+  prix: 0.5,        // vendu (ou affiché) au-dessus du prix payé
+  prixBas: -1,      // vendu sous 60 % du prix payé
 });
+// L'écart de score sous lequel deux suggestions sont « à égalité » (les règles HÉSITENT) : la feuille ne met alors aucune
+// proposition en avant et demande à la photo de départager (src/relier/departageAchat.js).
+export const ECART_PROCHES = 2;
+
+// ── (22 déc., lot achats-ia) LES DÉFAUTS ÉCRITS ────────────────────────────────
+// Un défaut décrit des deux côtés (« légère tache », « semelle usée ») rapproche ; un défaut n'est JAMAIS un mot du modèle
+// (« tache » en commun ne fait pas deux mêmes modèles). Familles, six langues, mots entiers sans accents.
+const DEFAUTS = {
+  tache: ['tache', 'taches', 'tachee', 'tachees', 'stain', 'stains', 'stained', 'fleck', 'flecken', 'macchia', 'macchie', 'mancha', 'manchas', 'vlek', 'vlekken'],
+  usure: ['use', 'usee', 'usees', 'uses', 'usure', 'usures', 'worn', 'wear', 'abgenutzt', 'getragen', 'usurata', 'usurate', 'gastada', 'gastadas', 'versleten'],
+  trou: ['trou', 'trous', 'troue', 'trouee', 'hole', 'holes', 'loch', 'buco', 'agujero', 'gat'],
+  rayure: ['rayure', 'rayures', 'raye', 'rayee', 'eraflure', 'eraflures', 'scratch', 'scratches', 'scuff', 'scuffs', 'kratzer', 'graffio', 'rasguno'],
+  decolle: ['decolle', 'decollee', 'decollees', 'decollement', 'unstuck', 'peeling', 'geloest', 'scollata', 'despegada'],
+  jauni: ['jauni', 'jaunie', 'jaunies', 'jaunissement', 'yellowed', 'yellowing', 'vergilbt', 'ingiallita', 'amarillenta'],
+  pli: ['pli', 'plis', 'crease', 'creases', 'creased', 'falten', 'pieghe', 'arrugas'],
+};
+const MOT_DEFAUT = new Map();
+for (const [f, mots] of Object.entries(DEFAUTS)) for (const m of mots) MOT_DEFAUT.set(m, f);
+export function defautsTexte(texte) {
+  const out = new Set();
+  for (const w of normMots(texte).split(' ')) { const f = MOT_DEFAUT.get(w); if (f) out.add(f); }
+  return out;
+}
 export const MAX_PROCHES = 5;
 
 const urlDe = (p) => (typeof p === 'string' ? p : p && typeof p === 'object' ? String(p.url || p.full_size_url || '') : '');
@@ -48,6 +77,8 @@ function marqueDe_(x, marqueDe) {
   return marqueAnnonce({ marque: (x && x.marque) || '', titre }, marqueDe) || normMots(marqueDe(titre) || '');
 }
 
+// (22 déc.) en plus : recuMs/recuSource (côté achat : retrait ou réception lus), enLigneMs (côté article : mise en ligne), prix,
+//   description (défauts écrits), role ('article' par défaut ; 'achat' quand la cible est l'achat), lot.
 // cible : { titre, marque?, taille?, couleur?, photo?, avantMs?, apresMs?, refuses?: Set de clés « Pas celui-ci » } — avantMs : un élément daté (t) au plus tard
 //   à ce moment n'est gardé que s'il est STRICTEMENT avant (un achat commandé avant la mise en ligne) ; apresMs : t ≥ apresMs.
 // elements : [{ cle, titre, marque?, taille?, couleur?, photo?, t?, tFrais?, relieAilleurs? }] — tFrais : la date de fraîcheur
@@ -77,7 +108,7 @@ export function prochesRelier({ cible, elements, marqueDe, couleursDe, modeleDe 
     const me = marqueDe_(el, marqueDe);
     if (me ? !memeMarque(me, marque) : !titrePorteMarque(titre, marque)) continue;
     const motsE = motsCles(titre, marque, couleursDe);
-    const communs = [...motsC].filter((w) => motsE.has(w) && !mq.has(w));
+    const communs = [...motsC].filter((w) => motsE.has(w) && !mq.has(w) && !MOT_DEFAUT.has(w));
     if (!communs.length) continue;
     const versE = versionsDe(motsE);
     let versionAutre = false;
@@ -88,7 +119,7 @@ export function prochesRelier({ cible, elements, marqueDe, couleursDe, modeleDe 
     if (tailleC && tailleE && tailleC !== tailleE) continue;
     const accord = couleursAccord(coulC, couleursTexte([el.couleur || '', titre].join(' '), couleursDe, true));
     if (accord === '') continue;
-    const nC = [...motsC].filter((w) => !mq.has(w)).length || 1, nE = [...motsE].filter((w) => !mq.has(w)).length || 1;
+    const nC = [...motsC].filter((w) => !mq.has(w) && !MOT_DEFAUT.has(w)).length || 1, nE = [...motsE].filter((w) => !mq.has(w) && !MOT_DEFAUT.has(w)).length || 1;
     const couv = (communs.length / nC + communs.length / nE) / 2;
     let score = POIDS_PROCHES.mots * couv + POIDS_PROCHES.motsN * Math.min(4, communs.length);
     const morceaux = [{ cle: 'marque', vars: {} }, { cle: 'modele', vars: { mots: communs.filter((w) => !w.includes(':')).slice(0, 3).join(' ') || communs[0].replace(':', ' ') } }];
@@ -96,6 +127,26 @@ export function prochesRelier({ cible, elements, marqueDe, couleursDe, modeleDe 
     if (accord) { score += POIDS_PROCHES.couleur; morceaux.push({ cle: 'couleur', vars: { couleur: accord } }); }
     const photoE = urlNorm(urlDe(el.photo));
     if (photoC && photoE && photoC === photoE) { score += POIDS_PROCHES.photo; morceaux.push({ cle: 'photo', vars: {} }); }
+    // (22 déc., lot achats-ia) LA DATE DE RETRAIT : un article mis en ligne PEU APRÈS le retrait (ou la réception) de l'achat
+    // est un bon candidat. Le retrait est porté par le côté ACHAT (`recuMs`), la mise en ligne par le côté ARTICLE (`enLigneMs`),
+    // quel que soit le sens de la feuille. Une mise en ligne AVANT le retrait (plus d'un jour) n'ajoute rien.
+    const recuMs = Number.isFinite(Number(cible.recuMs)) ? Number(cible.recuMs) : Number(el.recuMs);
+    const enLigneMs = Number.isFinite(Number(cible.enLigneMs)) ? Number(cible.enLigneMs) : Number(el.enLigneMs);
+    if (Number.isFinite(recuMs) && Number.isFinite(enLigneMs) && enLigneMs >= recuMs - J) {
+      const jr = Math.max(0, (enLigneMs - recuMs) / J);
+      score += POIDS_PROCHES.chrono * Math.exp(-jr / POIDS_PROCHES.chronoJours);
+      morceaux.unshift({ cle: 'chrono', vars: { recuMs, enLigneMs, source: (cible.recuSource || el.recuSource) === 'clic' ? 'retire' : 'arrive' } });
+    }
+    // Un même défaut écrit des deux côtés.
+    const defC = defautsTexte(titreC + ' ' + (cible.description || '')), defE = defautsTexte(titre + ' ' + (el.description || ''));
+    const defaut = [...defC].find((f) => defE.has(f));
+    if (defaut) { score += POIDS_PROCHES.defaut; morceaux.push({ cle: 'defaut', vars: { defaut } }); }
+    // Un prix cohérent : vendu (ou affiché) au-dessus du prix payé ; bien en dessous ⇒ moins probable (jamais écarté ; un lot ne compte pas).
+    const roleAchat = cible.role === 'achat';
+    const pVente = Number(roleAchat ? el.prix : cible.prix), pAchat = Number(roleAchat ? cible.prix : el.prix);
+    if (!(roleAchat ? cible.lot : el.lot) && pVente > 0 && pAchat > 0) {
+      if (pVente >= pAchat) { score += POIDS_PROCHES.prix; morceaux.push({ cle: 'prix', vars: {} }); } else if (pVente < 0.6 * pAchat) score += POIDS_PROCHES.prixBas;
+    }
     const tf = Number.isFinite(Number(el.tFrais)) ? Number(el.tFrais) : t;
     const jours = Number.isFinite(tf) ? Math.max(0, (maintenant - tf) / J) : null;
     if (jours != null) score += POIDS_PROCHES.frais * Math.exp(-jours / POIDS_PROCHES.fraisJours);
