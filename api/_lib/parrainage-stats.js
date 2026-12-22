@@ -143,7 +143,8 @@ export function evolutionOffre(avant, apres) {
   if (!!a.resilie !== !!apres.resilie && memeOffre) return { sens: apres.resilie ? 'resiliation' : 'reprise', de: { plan: a.plan, intervalle: intervallePropre(a.intervalle) }, vers: { plan: apres.plan, intervalle: intervallePropre(apres.intervalle) }, deltaMoisCentimes: 0 };
   if (memeOffre) return null;
   const pa = partParMois(a.plan, a.intervalle || 'mensuel') || 0, pb = partParMois(apres.plan, apres.intervalle || 'mensuel') || 0;
-  const sens = pb > pa ? 'hausse' : pb < pa ? (apres.plan === 'gratuit' ? 'resiliation' : 'baisse') : 'change';
+  // La même offre au mois ⇄ à l'année : un changement de rythme (ligne d'historique), ni hausse ni baisse.
+  const sens = a.plan === apres.plan ? 'change' : pb > pa ? 'hausse' : pb < pa ? (apres.plan === 'gratuit' ? 'resiliation' : 'baisse') : 'change';
   return { sens, de: { plan: a.plan, intervalle: intervallePropre(a.intervalle) }, vers: { plan: apres.plan, intervalle: intervallePropre(apres.intervalle) }, deltaMoisCentimes: pb - pa,
     // La part d'une facture de la nouvelle offre (« +2 €/mois », « +20 €/an ») : ce que l'historique écrit.
     deltaFactureCentimes: (gainDeFacture(prixOffre(apres.plan, apres.intervalle || 'mensuel') || 0)) - (gainDeFacture(prixOffre(a.plan, a.intervalle || 'mensuel') || 0)) };
