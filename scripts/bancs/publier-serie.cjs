@@ -304,7 +304,7 @@ async function lancer(mutation) {
   rouges = 0; verts = 0;
   await construire(mutation);
   const serveur = await servir();
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  const browser = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
     const tailles = (process.env.BANC_LARGEURS || (VIDEO ? '390-clair' : '390-clair,1512-sombre')).split(',');
     for (const t of tailles) {
