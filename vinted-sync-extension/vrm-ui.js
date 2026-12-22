@@ -3721,7 +3721,7 @@
     const B = (Array.isArray(bilan) ? bilan : []).filter((b) => b && b.id && ETAPES_MODIF[b.sorte]);
     if (!B.length) return '';
     const t = Number(opts.maintenant) || Date.now();
-    const dom = /^[\w.-]*vinted\.(fr|com|it|de)$/.test(String(opts.domaine || '')) ? String(opts.domaine) : 'www.vinted.fr';
+    const dom = /^[\w.-]*vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/.test(String(opts.domaine || '')) ? String(opts.domaine) : 'www.vinted.fr';
     const nOk = B.filter((b) => b.ok === true).length, nKo = B.length - nOk;
     const lien = (id) => (/^\d{4,15}$/.test(String(id || '')) ? `https://${dom}/items/${id}` : '');
     // Une rangée par annonce : le résumé (ce qui a changé, ou l'étape où elle s'est arrêtée, en ambre) ; dépliée, le

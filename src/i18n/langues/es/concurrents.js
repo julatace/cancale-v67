@@ -52,5 +52,13 @@ export default {
   "sheets.telecharger": "Descargar",
   "sheets.ouvrir": "Abrir una hoja de Google Sheets",
   "sheets.fait": "{nom} descargado.",
-  "sheets.rate": "No se pudo leer esta tabla. Inténtalo de nuevo."
+  "sheets.rate": "No se pudo leer esta tabla. Inténtalo de nuevo.",
+  "rrv.bouton": "Volver a poner en venta",
+  "rrv.titre": "¿Volver a poner este artículo en venta?",
+  "rrv.titreNum": "¿Volver a poner el n.º {num} en venta?",
+  "rrv.desc": "La extensión vuelve a publicar el anuncio guardado. El anuncio vendido no se toca.",
+  "rrv.ok": "Volver a poner en venta",
+  "rrv.annuler": "Cancelar",
+  "rrv.envoye": "Enviado a la extensión: vuelve a publicar el anuncio.",
+  "rrv.pasParti": "No se envió nada. Inténtalo en un momento."
 };

@@ -52,5 +52,13 @@ export default {
   "sheets.telecharger": "Télécharger",
   "sheets.ouvrir": "Ouvrir une feuille Google Sheets",
   "sheets.fait": "{nom} téléchargé.",
-  "sheets.rate": "Ce tableau n’a pas pu être lu. Réessaie."
+  "sheets.rate": "Ce tableau n’a pas pu être lu. Réessaie.",
+  "rrv.bouton": "Remettre en vente",
+  "rrv.titre": "Remettre cet article en vente ?",
+  "rrv.titreNum": "Remettre le N°{num} en vente ?",
+  "rrv.desc": "L’extension republie l’annonce enregistrée. L’annonce vendue reste intacte.",
+  "rrv.ok": "Remettre en vente",
+  "rrv.annuler": "Annuler",
+  "rrv.envoye": "Envoyé à l’extension : elle remet l’annonce en ligne.",
+  "rrv.pasParti": "Rien n’est parti. Réessaie dans un instant."
 };

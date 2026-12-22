@@ -52,5 +52,13 @@ export default {
   "sheets.telecharger": "Scarica",
   "sheets.ouvrir": "Apri un foglio Google Sheets",
   "sheets.fait": "{nom} scaricato.",
-  "sheets.rate": "Impossibile leggere questa tabella. Riprova."
+  "sheets.rate": "Impossibile leggere questa tabella. Riprova.",
+  "rrv.bouton": "Rimetti in vendita",
+  "rrv.titre": "Rimettere in vendita questo articolo?",
+  "rrv.titreNum": "Rimettere in vendita il n. {num}?",
+  "rrv.desc": "L’estensione ripubblica l’annuncio salvato. L’annuncio venduto resta intatto.",
+  "rrv.ok": "Rimetti in vendita",
+  "rrv.annuler": "Annulla",
+  "rrv.envoye": "Inviato all’estensione: rimette online l’annuncio.",
+  "rrv.pasParti": "Non è partito nulla. Riprova tra poco."
 };

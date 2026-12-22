@@ -52,5 +52,13 @@ export default {
   "sheets.telecharger": "Herunterladen",
   "sheets.ouvrir": "Ein Google-Sheets-Blatt öffnen",
   "sheets.fait": "{nom} heruntergeladen.",
-  "sheets.rate": "Diese Tabelle konnte nicht gelesen werden. Versuche es erneut."
+  "sheets.rate": "Diese Tabelle konnte nicht gelesen werden. Versuche es erneut.",
+  "rrv.bouton": "Wieder verkaufen",
+  "rrv.titre": "Diesen Artikel wieder verkaufen?",
+  "rrv.titreNum": "Nr. {num} wieder verkaufen?",
+  "rrv.desc": "Die Erweiterung stellt die gespeicherte Anzeige neu ein. Die verkaufte Anzeige bleibt unberührt.",
+  "rrv.ok": "Wieder verkaufen",
+  "rrv.annuler": "Abbrechen",
+  "rrv.envoye": "An die Erweiterung gesendet: Sie stellt die Anzeige wieder online.",
+  "rrv.pasParti": "Nichts wurde gesendet. Versuche es gleich noch einmal."
 };

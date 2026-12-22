@@ -87,6 +87,9 @@ export const GESTES_AGIR = Object.freeze({
     modifier: { cap: 'modifannonce', dist: 'modifier', distCap: 'modifannonce' },
     vacances: { cap: 'vacances', dist: 'vacances', distCap: 'agirtout' },
     creer: { cap: 'creervinted', dist: 'creer', distCap: 'agirtout' },
+    // 5.770 (`remettreretour`, 22 déc.) : remettre en vente un RETOUR depuis le coffre (le moteur en `dupliquer`, l'annonce vendue
+    //    jamais supprimée) ; une extension plus ancienne ne connaît pas la commande : jamais promis avant la 5.770.
+    remettre: { cap: 'remettreretour', dist: 'remettre', distCap: 'remettreretour' },
     publier: { cap: 'creervinted', dist: 'creer', distCap: 'agirtout' },
     bordereau: { cap: 'commande', dist: 'bordereau' },
     automatisations: { cap: 'panneaucomplet', dist: null },

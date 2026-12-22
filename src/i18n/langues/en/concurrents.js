@@ -52,5 +52,13 @@ export default {
   "sheets.telecharger": "Download",
   "sheets.ouvrir": "Open a Google Sheets file",
   "sheets.fait": "{nom} downloaded.",
-  "sheets.rate": "This table could not be read. Try again."
+  "sheets.rate": "This table could not be read. Try again.",
+  "rrv.bouton": "Put back on sale",
+  "rrv.titre": "Put this item back on sale?",
+  "rrv.titreNum": "Put No. {num} back on sale?",
+  "rrv.desc": "The extension reposts the saved listing. The sold listing stays untouched.",
+  "rrv.ok": "Put back on sale",
+  "rrv.annuler": "Cancel",
+  "rrv.envoye": "Sent to the extension: it puts the listing back online.",
+  "rrv.pasParti": "Nothing was sent. Try again in a moment."
 };

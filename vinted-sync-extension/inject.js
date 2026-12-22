@@ -145,7 +145,7 @@
   const adresseNotificationsVinted = (url) => {
     try {
       const u = new URL(url, location.origin);
-      if (u.protocol !== 'https:' || u.username || u.password || !/^(?:(?:www|api)\.)?vinted\.(?:fr|com|it|de)$/i.test(u.hostname)) return null;
+      if (u.protocol !== 'https:' || u.username || u.password || !/^(?:(?:www|api)\.)?vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i.test(u.hostname)) return null;
       return u;
     } catch (_) { return null; }
   };
@@ -205,7 +205,7 @@
   // Passive observation only; no navigation and no message is initiated here.
   const lienContexteFavori = v => {
     try { const u=new URL(v,location.origin);u.hash='';
-      return u.protocol==='https:'&&!u.username&&!u.password&&/^(?:www\.)?vinted\.(fr|com|it|de)$/.test(u.hostname)&&/^\/items\/[1-9]\d{0,19}\/[a-z_-]{1,40}\/new\/?$/.test(u.pathname)&&u.href.length<=2000?u.href:null;
+      return u.protocol==='https:'&&!u.username&&!u.password&&/^(?:www\.)?vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/.test(u.hostname)&&/^\/items\/[1-9]\d{0,19}\/[a-z_-]{1,40}\/new\/?$/.test(u.pathname)&&u.href.length<=2000?u.href:null;
     }catch{return null;}
   };
   let dernierFavoriClique=null;
@@ -958,7 +958,7 @@ function clocheFavorisNative(activer=false,origine){
   };
   const adresseBoitePage = (url) => {
     let u; try { u = new URL(url, location.origin); } catch (_) { return false; }
-    if (u.protocol !== 'https:' || u.username || u.password || !/^(?:www|api)\.vinted\.(?:fr|com|it|de)$/i.test(u.hostname)) return false;
+    if (u.protocol !== 'https:' || u.username || u.password || !/^(?:www|api)\.vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i.test(u.hostname)) return false;
     if (/^\/api\/v\d+\/(?:inbox|conversations)\/?$/.test(u.pathname)) return false;   // l'ancienne : déjà captée comme avant
     const segs = u.pathname.replace(/\/+$/, '').split('/').slice(1);
     return !!segs.length && segs.length <= 6 && segs.every((x) => RE_SEG_BOITE.test(x)) && segs.some((x) => /inbox|conversation|messag|thread/i.test(x)) && !segs.some((x) => /notification/i.test(x));
@@ -1031,7 +1031,7 @@ function clocheFavorisNative(activer=false,origine){
   const WRITE_METHODS = /^(POST|PUT|PATCH|DELETE)$/i;
   const WRITE_NOISE = /(track|metric|event|impression|visit|telemetr|analytic|log|pageview|consent)/i;
   const contexteCreation = (method,url) => {
-    try {const u=new URL(url,location.origin);if(String(method).toUpperCase()!=='POST'||u.pathname!=='/api/v2/conversations'||!/^(?:(?:www|api)\.)?vinted\.(fr|com|it|de)$/.test(u.hostname))return null;
+    try {const u=new URL(url,location.origin);if(String(method).toUpperCase()!=='POST'||u.pathname!=='/api/v2/conversations'||!/^(?:(?:www|api)\.)?vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/.test(u.hostname))return null;
       const lien=dernierFavoriClique&&Date.now()-dernierFavoriClique.at<=5000?dernierFavoriClique.url:lienContexteFavori(location.href);dernierFavoriClique=null;return lien;
     }catch{return null;}
   };
