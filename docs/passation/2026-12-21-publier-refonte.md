@@ -109,9 +109,21 @@ Décision : le **fond propre** est PERMIS dans ce parcours pour toutes les plate
 - **Un seul article** : la même carte « Fond propre » dans Nouvel article (Tout VRM), même réglage ; les originaux gardés.
 
 ## Preuves
-- `scripts/bancs/publier-serie.cjs` (390 tactile clair, 1512 sombre ; `--prouve` : 10 mutations) — photos SYNTHÉTIQUES ;
-  `ORT_DIST=<dist onnxruntime-web 1.22.0>` fait tourner le VRAI U²-Net (le banc sert le modèle et l'ORT localement).
+- `scripts/bancs/publier-serie.cjs` (390 tactile clair, 1512 sombre ; `--prouve` : 11 mutations) — photos SYNTHÉTIQUES ;
+  `ORT_DIST=<dist onnxruntime-web 1.22.0>` fait tourner le VRAI U²-Net (le banc sert le modèle et l'ORT localement) ;
+  sans lui, un masque de banc (sol relu par rangée, grandes taches) tient sa place. 22 déc. : 108 verts / 0 rouge ;
+  vrai U²-Net : parcours 33 / 0, vidéo 45 / 0 (écart de teinte 0°).
+- `nouvel-article` : « Fond propre » proposé avec Tout VRM, éteint par défaut, absent sinon.
+- `detourage-reglage` reste vert (25 / 0, sur un `dist/` construit) : la carte Photoroom n'est que sur l'écran Vestiaire.
 - `VIDEO=<dossier>` filme la démo à 390 px.
+- Trouvé en filmant (corrigé) : la grille s'ouvrait à la hauteur de défilement de l'écran des photos (la progression
+  hors de l'écran) ; une autre vue repart maintenant de son haut, et revenir d'un article remet CET article sous les yeux
+  (contrôle « la grille s'ouvre EN HAUT » + mutation `grille-pas-en-haut`).
+
+## Version de l'extension
+La branche porte le travail d'extension de la Phase 1 sous **5.750.0** (jamais servie). Le train ext 9 (ext-offres,
+renuméroté 5.754.0) doit atterrir sur `main` d'abord : alors `git merge origin/main` (un vrai), et le travail de cette
+branche prend le PREMIER numéro libre au-dessus de `main` (pas 5.750, pas 5.746) — zip régénéré à ce moment-là.
 
 ## La vue « pliée / portée » générée — pas faite, pourquoi
 Ce que montre Optisell (l'article plié, porté) est une IMAGE GÉNÉRÉE. Ce qu'il faudrait vraiment :
