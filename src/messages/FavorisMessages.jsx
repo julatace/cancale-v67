@@ -83,7 +83,9 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
   const cochables = S.nouveaux.filter((x) => x.cochable && !programmes.has(x.id));
   const toutCoche = cochables.length > 0 && cochables.slice(0, PROGRAMME_MAX).every((x) => choix && choix.has(x.cle));
   // ── « Envoyé » relu : le nombre d'envoyés relus monte pendant que l'écran est ouvert ⇒ l'avion part du bouton.
-  const nEnvoyes = S.envoyes.filter((x) => x.etat === 'envoye').length;
+  const nEnvoyes = S.envoyes.length;
+  // Les envois RELUS (`envoye` de la file) ; un identifiant qui y entre pendant que l'écran est ouvert ⇒ l'avion.
+  const relus = S.envoyes.filter((x) => x.etat === 'envoye').map((x) => x.id).sort().join(',');
   const avantN = React.useRef(null);
   const refBouton = React.useRef(null);
   const [vol, setVol] = React.useState(null);
@@ -91,19 +93,21 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
   React.useEffect(() => {
     // Le premier compte LU sert de base (jamais d'« Envoyé » à l'ouverture de l'écran) ; une lecture en cours ne compte pas.
     if (lecture) return undefined;
-    const a = avantN.current; avantN.current = nEnvoyes;
-    if (a == null || !(nEnvoyes > a)) return undefined;
+    const a = avantN.current; avantN.current = relus;
+    if (a == null) return undefined;
+    const vus = new Set(a ? a.split(',') : []);
+    if (!(relus ? relus.split(',') : []).some((id) => !vus.has(id))) return undefined;
     setEnvoyeIci(true);
     const t = setTimeout(() => setEnvoyeIci(false), 2400);
     if (!reduit() && refBouton.current) { const r = refBouton.current.getBoundingClientRect(); setVol({ x: r.left + r.width / 2, y: r.top, k: Date.now() }); }
     return () => clearTimeout(t);
-  }, [nEnvoyes, lecture]);
+  }, [relus, lecture]);
   const finVol = React.useCallback(() => setVol(null), []);
   const [progOuvert, setProgOuvert] = React.useState(false);
   const [texte, setTexte] = React.useState('');
   const [progEnCours, setProgEnCours] = React.useState(false);
   const enFile = !!(envoi && envoi.total > 0 && envoi.actif);
-  const etatBouton = envoi && envoi.depot ? 'depot' : envoyeIci ? 'envoye' : enFile ? 'file' : 'pret';
+  const etatBouton = envoyeIci ? 'envoye' : envoi && envoi.depot ? 'depot' : enFile ? 'file' : 'pret';
 
   const compteNoeud = comptes.length > 1 ? (
     <div className="vmf-comptes" role="radiogroup" aria-label={tr('fp.comptes')} data-vmf-comptes="">

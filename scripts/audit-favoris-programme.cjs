@@ -76,7 +76,7 @@ async function verifier(M, S, bgCtx) {
   dit(/trierProgramme\(programme,\s*conv,/.test(pf) && /const ids = t\.envoyer\.filter/.test(pf), 'D3 la commande ne part qu\'aux personnes que la règle laisse passer', '');
   dit(/if \(!vueMessages \|\| !programme \|\| p\.porte/.test(pf), 'D4 porte fermée ⇒ le programme attend (rien ne part)', '');
   dit(/indisponible=\{!porteOk \|\| !n/.test(fm) && /'data-vmf-permis': porteOk && n \? 'oui' : 'non'/.test(fm), 'D5 extension pas connectée ⇒ « Envoyer » visible, éteint, la raison dite', '');
-  dit(/x\.etat === 'envoye'/.test(fm) && /nEnvoyes > a/.test(fm) && /etatBouton === 'envoye'/.test(fm), 'D6 « Envoyé » et l\'avion seulement quand la file RELIT un envoi', '');
+  dit(/x\.etat === 'envoye'/.test(fm) && /some\(\(id\) => !vus\.has\(id\)\)/.test(fm) && /etatBouton === 'envoye'/.test(fm), 'D6 « Envoyé » et l\'avion seulement quand la file RELIT un envoi', '');
   dit(S.file.includes('export const RYTHMES_FAVORIS=Object.freeze({normal:Object.freeze([40000,90000]),prudent:Object.freeze([120000,240000])});') && S.file.includes('export const PLAGE_BORNES_MS=Object.freeze([20000,240000]);')
     && /pauseMin:\s*20\b/.test(S.cadence) && /pauseMax:\s*60\b/.test(S.cadence), 'D7 rythmes et bornes inchangés (file : 40–90 s / 2–4 min, plage 20 s–4 min ; cadence par défaut 20–60 s)', '');
   return res;
