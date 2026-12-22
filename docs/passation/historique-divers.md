@@ -4386,3 +4386,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Déplacé de CLAUDE.md §9 le 22 déc. (train ext 12), tel quel
 - **21 déc. · « Nouveau » : tout ce qui est capté (extension, e-mails) en surbrillance tant qu'il n'est pas VU** (≥ 1 s à l'écran ou ouvert ; registre synchronisé `vrm_captes_vus`, `src/vu/`) · `2026-12-21-nouveautes-surbrillance.md` · geste : aucun.
+
+### Extension servie — 5.761 (déplacé de CLAUDE.md §9 le 22 déc., train ext 12, tel quel)
+**Extension servie : 5.761.0** (22 déc., train ext 11 : 5.761 = 5.747 + publier suivi en direct (`publierfrise`), l'offre dans le panneau (`offresplan`), V-Tools et Souk (`soukcapte`, `tiersoffre`), relance d'offre acceptée (`relanceacceptee`), retours Kops (`kopsretours`), bordereau accepté pour toute offre, vigie « Vinted a changé ? », aucun choix de chemin de republication ; 5.748 à 5.760 jamais servies ; 5.747 et avant : `historique-divers.md`, « Extension servie — 5.760 »).
+
+### Installer l’extension — 5.761 (déplacé de CLAUDE.md §9 le 22 déc., train ext 12, tel quel)
+- Installer l’extension **5.761.0** (22 déc., train ext 11 : publier suivi en direct, l'offre dans le panneau, V-Tools et Souk avec Tout VRM, relance d'offre acceptée, retours Kops ; avant : `historique-divers.md`, « Installer l’extension — 5.743 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
