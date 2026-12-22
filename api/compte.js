@@ -90,6 +90,7 @@ import { routeCommunaute } from './_lib/communaute.js';
 import { pagePublique } from './_lib/formateur.js';
 import { debutDiscord, retourDiscord, attenteDiscord } from './_lib/discord.js';
 import { routeOperations } from './_lib/operations.js';
+import { routeCanal, canalMemo, etatsExtension } from './_lib/canal-test.js';   // (22 déc.) le canal test : testeurs et nouveautés en test
 import { routeConfigExtension } from './_lib/config-extension.js';   // (11 déc., ext. 5.613) la configuration distante SIGNÉE de l'extension
 import {routeFavoris} from './_lib/favoris.js';
 import { routeCommandes } from './_lib/commandes-leger.js';
@@ -120,7 +121,7 @@ import { recevoirRapportExt, listerRapportsExt } from './_lib/rapport-extension.
 import { routeAlertes } from './_lib/alertes-production.js';
 import { routePilotage, lireTout as lireToutPilotage } from './_lib/pilotage.js';
 import { recevoirUsage, routeUsageAdmin, effacerUsage } from './_lib/usage-pilotage.js';   // (18 déc., lot pilotage-admin) la mesure d'usage
-import { routeAdmin } from './_lib/admin-comptes.js';
+import { routeAdmin, lireUtilisateurs } from './_lib/admin-comptes.js';
 import { routeTableauAdmin, FONCTIONS_API } from './_lib/admin-tableau.js';   // (7 déc.) Administration lot 3 : « tout ce qui se passe »
 import { routeTechniqueAdmin } from './_lib/admin-technique.js';   // (19 déc.) « Technique et statistiques » : base, services, comptes, produit, limites
 import { recevoirVisite } from './_lib/visites-accueil.js';   // (5 déc.) Administration lot 2   // (5 déc.) Administration, lot 1
@@ -2637,7 +2638,17 @@ export default async function handler(req, res) {
     const resultat=await verifierConfidentialite({url:SUPABASE_URL,anon:ANON,jeton:jetonDe(req),uid:u.id});
     return repondre(res,resultat.ok?200:503,{...resultat,...(resultat.ok?{uid:u.id}:{})});
   }
-  if (mode === 'config-extension') return routeConfigExtension(req, res, repondre);   // (11 déc., ext. 5.613) public, des données signées
+  if (mode === 'config-extension') return routeConfigExtension(req, res, repondre, { lireCanal: () => canalMemo(), etatsExtension });   // (11 déc., ext. 5.613) public, des données signées ; (22 déc.) `&canal=1` : l'état des nouveautés en test (canal test)
+  // (22 déc., canal test — docs/passation/2026-12-22-canal-test.md) GET : le statut de testeur de LA session et l'état des
+  // nouveautés en test ; `&quoi=admin` et POST : le propriétaire seul (api/_lib/canal-test.js). La liste des testeurs vit
+  // dans une ligne du propriétaire NEUTRE, écrite ICI avec la clé de service — jamais par un navigateur.
+  if (mode === 'canal') {
+    const r = await routeCanal({ methode: m, quoi: req.query && req.query.quoi, corps: m === 'POST' ? await lireCorpsJson(req).catch(() => null) : null,
+      qui: async () => { const u = await utilisateurDe(req).catch(() => undefined); return u === undefined ? undefined : (u && u.id) || null; },
+      proprio: () => proprioAlertes().catch(() => null), lireUtilisateurs });
+    res.setHeader('Cache-Control', 'no-store');
+    return repondre(res, r.code, r.corps);
+  }
   if (mode === 'operations') return routeOperations(req, res);
   // (8 nov., extension 5.326) Les ventes/achats envoyés LÉGERS par l'extension :
   // la fenêtre lue en abrégé, fusionnée ici dans la ligne (api/_lib/commandes-leger.js).

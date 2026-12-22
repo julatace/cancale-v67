@@ -193,10 +193,61 @@ function paquetWebStore(source, sortieZip) {
   } finally { fs.rmSync(t, { recursive: true, force: true }); }
 }
 
+// ── LE PAQUET DU CANAL TEST (22 déc., Julien : « une version test et une version pour tout le monde ») ───────────────
+// `public/VRM-extension-test.zip` : le MÊME code que `public/VRM-extension.zip`, dans le MÊME dossier `VRM-extension/`
+// (il remplace la version publique au même endroit : jamais deux VRM à la fois dans un Chrome), avec QUATRE changements
+// seulement, tous de numéro ou de nom :
+//   · manifest.json : `version` X.Y.(900+Z), `name` suivi de « (test) » ;
+//   · background.js `CODE_VERSION`, lbc-inject.js `CAPTEUR_VERSION`, lbc-relay.js `relaisVersion` : le même numéro.
+// Le canal se lit dans ce numéro (`CANAL_EXT`, background.js : dernier chiffre ≥ 900 ⇒ test). Le contenu du paquet test
+// découle donc du contenu public, octet pour octet : un numéro de test ne désigne jamais deux contenus tant que le
+// numéro public n'en désigne qu'un (règle des versions publiées, §6). Un numéro PUBLIC n'atteint jamais 900 (l'audit le refuse).
+// Mode d'emploi : docs/passation/2026-12-22-canal-test.md ; vérifié par scripts/audit-canal-test.cjs et audit-extension-zip §10.
+const TEST_PUBLIC = path.join(racine, 'public', 'VRM-extension-test.zip');
+const TEST_DECALAGE = 900;
+function versionTest(v) {
+  const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(v || ''));
+  if (!m || Number(m[3]) >= TEST_DECALAGE) throw new Error('version publique invalide pour le canal test : ' + v);
+  return `${m[1]}.${m[2]}.${TEST_DECALAGE + Number(m[3])}`;
+}
+// Les quatre changements, appliqués à une COPIE du dossier (jamais à la source). Une ligne attendue absente ⇒ erreur.
+function versTest(dossier) {
+  const pm = path.join(dossier, 'manifest.json');
+  const m = JSON.parse(fs.readFileSync(pm, 'utf8'));
+  const vPub = m.version, vTest = versionTest(vPub);
+  const brutM = fs.readFileSync(pm, 'utf8');
+  const nM = brutM.replace(`"version": "${vPub}"`, `"version": "${vTest}"`).replace(`"name": "${m.name}"`, `"name": "${m.name} (test)"`);
+  if (nM === brutM || !nM.includes(`"version": "${vTest}"`) || !nM.includes('(test)"')) throw new Error('canal test : manifeste non modifiable');
+  fs.writeFileSync(pm, nM);
+  for (const [f, avant, apres] of [
+    ['background.js', `const CODE_VERSION = '${vPub}'`, `const CODE_VERSION = '${vTest}'`],
+    ['lbc-inject.js', `CAPTEUR_VERSION='${vPub}'`, `CAPTEUR_VERSION='${vTest}'`],
+    ['lbc-relay.js', `relaisVersion:'${vPub}'`, `relaisVersion:'${vTest}'`],
+  ]) {
+    const pf = path.join(dossier, f);
+    const t = fs.readFileSync(pf, 'utf8');
+    if (t.split(avant).length !== 2) throw new Error(`canal test : ${f} ne porte pas une fois « ${avant} »`);
+    fs.writeFileSync(pf, t.replace(avant, apres));
+  }
+  return vTest;
+}
+function paquetTest(source, sortieZip) {
+  const t = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-test-'));
+  try {
+    const d = path.join(t, 'VRM-extension');
+    fs.cpSync(source, d, { recursive: true });
+    const v = versTest(d);
+    preparerArchive(d);
+    fs.rmSync(sortieZip, { force: true });
+    execFileSync('zip', ['-qrX', sortieZip, 'VRM-extension'], { cwd: t });
+    return v;
+  } finally { fs.rmSync(t, { recursive: true, force: true }); }
+}
+
 // (8 nov.) Les fonctions de manifeste servent aussi `paquets-boutiques.cjs`
 // (paquets des boutiques, sans toucher public/) : on les exporte, et le zip
 // ne se fabrique que lorsque CE script est lancé.
-module.exports = { manifesteFirefox, manifesteSafari, compatDansPopup, preparerArchive, COMPAT, ID_FIREFOX, sourcesEnLigne, paquetWebStore, WEBSTORE_PUBLIC, WEBSTORE_HORS };
+module.exports = { manifesteFirefox, manifesteSafari, compatDansPopup, preparerArchive, COMPAT, ID_FIREFOX, sourcesEnLigne, paquetWebStore, WEBSTORE_PUBLIC, WEBSTORE_HORS, versionTest, versTest, paquetTest, TEST_PUBLIC, TEST_DECALAGE };
 if (require.main === module) {
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-zip-'));
 try {
@@ -220,6 +271,9 @@ try {
     // 15 déc. : le paquet du Chrome Web Store, même source, même version (manifest.json à la racine).
     paquetWebStore(src, WEBSTORE_PUBLIC);
     console.log('✓', path.relative(racine, WEBSTORE_PUBLIC), '(Chrome Web Store : manifest.json à la racine)');
+    // 22 déc. : le paquet du CANAL TEST, même source, numéro X.Y.(900+Z), même dossier VRM-extension/.
+    const vT = paquetTest(src, TEST_PUBLIC);
+    console.log('✓', path.relative(racine, TEST_PUBLIC), `(canal test : ${vT}, proposé aux testeurs seuls)`);
   }
   if (store) {
     // README : documentation interne, inutile à la boutique. (15 déc.) Le même paquet que public/VRM-extension-webstore.zip.
