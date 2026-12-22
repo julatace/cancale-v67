@@ -38,6 +38,9 @@ const R = process.env.AUDIT_RACINE || path.join(__dirname, '..');
 
 const MUTATIONS = {
   'la route prend tout « absent » pour l’ancien script': [['api/email-inbound.js', "const scriptAncien = verdict === 'absent' && typeof (corpsBrut && corpsBrut.authentification) !== 'string';", "const scriptAncien = verdict === 'absent';"]],
+  // (relecture sécurité, 22 déc.) Un e-mail NON signé ne va jamais chez un vendeur ; l'ancien script garde son 503.
+  'un e-mail sans signature suit la route ordinaire (chez le vendeur)': [['api/email-inbound.js', "      if (verdict !== 'ok') {", "      if (verdict !== 'ok' && verdict !== 'absent') {"]],
+  'l’ancien script perd son 503': [['api/email-inbound.js', "      if (scriptAncien) {", "      if (false) {"]],
   'un e-mail rangé ne départage plus': [['api/_lib/etat-public.js', 'const rangeDepuisSucces = Number.isFinite(dernierRange) && dernierRange > 0 && dernierRange > (tS || 0);', 'const rangeDepuisSucces = false;']],
   'un e-mail rangé AVANT le succès suffit': [['api/_lib/etat-public.js', 'dernierRange > 0 && dernierRange > (tS || 0);', 'dernierRange > 0;']],
   'la sonde dit « reessai » comme une panne': [['api/_lib/statut-sondes.js', "collecteur === 'panne' ? verdict('collecteur-arrete')", "collecteur === 'panne' || collecteur === 'reessai' ? verdict('collecteur-arrete')"]],
