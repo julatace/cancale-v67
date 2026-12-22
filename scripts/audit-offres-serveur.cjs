@@ -60,9 +60,14 @@ const MUTATIONS = [
   ['facture lue à l’ancienne seulement', 'api/_lib/offres-serveur.js', '  const brutSub = (facture && facture.parent && facture.parent.subscription_details && facture.parent.subscription_details.subscription) || (facture && facture.subscription);', '  const brutSub = facture && facture.subscription;'],
   // (22 déc., 17 h 53) L'essai sur TOUTES les offres payantes, UN par compte.
   ['10 € sans essai', 'api/_lib/plan-regle.js', 'export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_PRO, PLAN_ILLIMITE]);'],
-  ['second essai possible (autre offre, même compte)', 'api/_lib/offres-serveur.js', "  if (deja) return repondre(res, 409, { ok: false, raison: 'essai-utilise', message: 'Tu as déjà eu ton essai gratuit.' });", "  if (deja && deja.plan === plan) return repondre(res, 409, { ok: false, raison: 'essai-utilise', message: 'Tu as déjà eu ton essai gratuit.' });"],
+  // (17 h 53) UN essai par compte, toutes offres confondues : trois barrières (ligne du compte, e-mail / compte Vinted marqués,
+  // clé primaire `owner`). La mutation les rend TOUTES « par offre » : un second essai d'une autre offre doit être refusé.
+  ['second essai possible (autre offre, même compte)', 'api/_lib/offres-serveur.js',
+    "  if (deja) return repondre(res, 409, { ok: false, raison: 'essai-utilise', message: 'Tu as déjà eu ton essai gratuit.' });", "  if (deja && deja.plan === plan) return repondre(res, 409, { ok: false, raison: 'essai-utilise', message: 'Tu as déjà eu ton essai gratuit.' });",
+    "  if (utilise === true) return repondre(", "  if (utilise === true && !deja) return repondre(",
+    "    if (r.status === 409) return repondre(res, 409, { ok: false, raison: 'essai-utilise', message: 'Tu as déjà eu ton essai gratuit.' });\n    if (!r.ok) return", "    if (!r.ok && r.status !== 409) return"],
   ['abonnement fini gardé', 'api/_lib/plan-regle.js', "  if (STATUTS_VIVANTS.includes(String(statut || ''))) return", "  if (statut) return"],
-  ['offresAutoVinted fermé à l’Extension', 'api/_lib/plan-regle.js', "automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null, plateformes: PLATEFORMES_EXTENSION", "automatismes: true, offresAutoVinted: false, reglagesAutomatismes: true, quotas: null, plateformes: PLATEFORMES_EXTENSION"],
+  ['offresAutoVinted fermé à l’Extension', 'api/_lib/plan-regle.js', "statistiques: tout, automatismes: true, offresAutoVinted: true,", "statistiques: tout, automatismes: true, offresAutoVinted: tout,"],
   ['Gratuit : 3 offres acceptées par jour', 'api/_lib/plan-offres.js', "republications: 5, favoris: 10, offresJour: 2,", "republications: 5, favoris: 10, offresJour: 3,"],
   ['Gratuit : favoris par semaine', 'api/_lib/plan-regle.js', "  favori: Object.freeze({ plafond: LG.favoris, periode: 'mois' }),", "  favori: Object.freeze({ plafond: LG.favoris, periode: 'semaine' }),"],
   ['Extension : comptes illimités', 'api/_lib/plan-offres.js', "extension: Object.freeze({ comptesVinted: 5,", "extension: Object.freeze({ comptesVinted: null,"],
@@ -91,12 +96,14 @@ if (process.argv.includes('--prouve')) {
   copier(temoin);
   const t = lancer(temoin);
   console.log((t === 0 ? '✅' : '❌') + ' témoin : la copie non mutée est verte');
-  for (const [nom, fichier, avant, apres] of MUTATIONS) {
+  for (const [nom, fichier, ...paires] of MUTATIONS) {   // (22 déc.) une mutation peut viser plusieurs textes du même fichier
     const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'offres-mut-'));
     copier(dest);
-    const f = path.join(dest, fichier), src = fs.readFileSync(f, 'utf8');
-    if (!src.includes(avant)) { console.log(`❌ mutation « ${nom} » : texte visé introuvable`); continue; }
-    fs.writeFileSync(f, src.replace(avant, apres));
+    const f = path.join(dest, fichier);
+    let src = fs.readFileSync(f, 'utf8'), manque = false;
+    for (let i = 0; i < paires.length; i += 2) { if (!src.includes(paires[i])) { manque = true; break; } src = src.replace(paires[i], paires[i + 1]); }
+    if (manque) { console.log(`❌ mutation « ${nom} » : texte visé introuvable`); fs.rmSync(dest, { recursive: true, force: true }); continue; }
+    fs.writeFileSync(f, src);
     const r = lancer(dest);
     if (r !== 0) { attrapees++; console.log(`✅ mutation « ${nom} » → ${r.length} rouge(s)\n      ${r[0] || ''}`); }
     else console.log(`❌ mutation « ${nom} » : l'audit reste VERT`);
