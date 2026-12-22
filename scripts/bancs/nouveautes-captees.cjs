@@ -30,7 +30,9 @@ const cap = async (o, nom) => { if (process.env.SHOTS) await o.pg.screenshot({ p
 const HIER = Date.now() - 86400e3;
 // `garderEcritures` : la ligne `main` garde ce que l'app y écrit (comme la vraie base) — sinon N3 relit un registre périmé.
 const baseAvec = (registre) => { const b = J.base(); b.garderEcritures = true; if (registre) b.main[0].data.vrm_captes_vus = registre; return b; };
-const registreHier = () => ({ v: 1, depuis: { emails: HIER, messages: HIER, retraits: HIER, ventes: Date.now() - 30 * 86400e3, annonces: HIER, favoris: HIER, achats: Date.now() - 6 * 86400e3 }, vus: {} });
+// `achatsNeufs` : N7 amorce les achats il y a 6 jours (ses achats de démonstration sont nouveaux) ; ailleurs ils sont amorcés MAINTENANT,
+// pour que N5 (« À retirer ») compare le menu aux seules marques des retraits — le menu d'Achats compte aussi les achats neufs (22 déc.).
+const registreHier = (achatsNeufs = false) => ({ v: 1, depuis: { emails: HIER, messages: HIER, retraits: HIER, ventes: Date.now() - 30 * 86400e3, annonces: HIER, favoris: HIER, achats: achatsNeufs ? Date.now() - 6 * 86400e3 : Date.now() }, vus: {} });
 
 async function ouvrirSur(nav, W, b, tab) {
   const o = await J.ouvrir(P, nav, { W: W < 600 ? 390 : 1512, b });
@@ -102,7 +104,7 @@ const registre = (o) => o.pg.evaluate(() => { try { return JSON.parse(localStora
       // N7 : Achats « En route » — un achat d'après l'amorce porte « Nouveau » et se note vu (la mémoire des ventes).
       {
         const v = `${W} · achats en route`;
-        const o = await ouvrirSur(nav, W, baseAvec(registreHier()), 'achats');
+        const o = await ouvrirSur(nav, W, baseAvec(registreHier(true)), 'achats');
         await o.pg.waitForSelector('[data-av-pastille="route"]', { timeout: 20000 }).catch(() => {});
         await o.pg.locator('[data-av-pastille="route"]').first().click().catch(() => {});
         await o.pg.waitForSelector('[data-nouveau="achats"]', { timeout: 15000 }).catch(() => {});
