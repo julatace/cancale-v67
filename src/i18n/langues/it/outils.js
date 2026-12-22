@@ -31,6 +31,7 @@ export default {
   "outil.err.lecture": "VRM irraggiungibile: nuovo tentativo.",
   "outil.err.onglet": "Scheda rifiutata: riavvia «Leggi tutto».",
   "outil.err.chemins": "Menu non trovato: apri i suoi Acquisti su {o}.",
+  "outil.err.forme": "Pagine di {o} non riconosciute: niente salvato, VRM si adatterà.",
   "outil.err.refuse": "Consenti {o}: pannello VRM → Impostazioni.",
   "outil.aVerifier": { one: "{n} e-mail da verificare, niente collegato", other: "{n} e-mail da verificare, niente collegato" },
   "outil.ouvrir": "Apri {o}",

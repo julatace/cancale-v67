@@ -25,6 +25,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import { gardePrixRegle } from '../gardePrix.js';
 import { planchersDit, plancherEbay, VINTED_PCT } from './automatismes.js';
+import { prixSelonChoix, modeleDesFraisPublies } from './prixMemeNet.js';   // (22 déc., ebay-plus-22dec) SON choix de prix eBay, UN réglage
 
 export const VVE_PCT = VINTED_PCT;
 export const VVE_PAR_PASSAGE = 3;            // publications au plus par compte eBay et par passage
@@ -214,7 +215,11 @@ export function choisirVve({ comptes, fiches, masques = [], depuis, vve, vves = 
 
 // LE PRIX D'UN CANDIDAT. `planchers` : `vrm_planchers_ebay` publié par l'app. Rend { ok, prixC, vintedC, plancherC } ou
 // { ok: false, raison }. Le plancher n'est JAMAIS franchi : la garde commune juge le prix final (mode automatique).
-export function prixPourEbay({ prix, pct = 0, planchers, num, maintenant = Date.now() } = {}) {
+// (22 déc., ebay-plus-22dec) `choix` : SON choix de prix eBay (`choixPrixEbay` de `vrm_ebay_majoration`, le réglage de la
+// publication à la main — pas deux réglages). Posé ⇒ il gagne : 'meme' le prix Vinted, 'pct' + X %, 'net' le même net
+// (frais LUS publiés par l'app ; pas publiés ou trop vieux ⇒ rien ne part), 'choisir' ⇒ rien ne part seul (il choisit à
+// chaque fois). Pas encore posé ⇒ le + x % du moteur (`pct`, comme avant).
+export function prixPourEbay({ prix, pct = 0, planchers, num, maintenant = Date.now(), choix = null } = {}) {
   const pd = planchersDit(planchers, maintenant);
   if (pd) return { ok: false, raison: 'plancher-' + pd };
   const pv = prixVinted(prix);
@@ -222,7 +227,13 @@ export function prixPourEbay({ prix, pct = 0, planchers, num, maintenant = Date.
   if (pv.devise && pv.devise !== 'EUR') return { ok: false, raison: 'devise' };
   const pl = plancherEbay(planchers, num, 0);
   if (!pl) return { ok: false, raison: 'sans-plancher' };
-  const prixC = prixVve(pv.c, pct);
+  let prixC = prixVve(pv.c, pct);
+  if (choix && choix.pose) {
+    if (choix.mode === 'choisir') return { ok: false, raison: 'prix-a-choisir', plancherC: pl.c };
+    const r = prixSelonChoix({ choix, prixVinted: pv.c / 100, modele: modeleDesFraisPublies(choix, maintenant), plancher: { c: pl.c, de: pl.de }, relever: false });
+    if (r.etat !== 'ok') return { ok: false, raison: r.etat === 'pasLu' ? 'frais-pas-lus' : 'prix-pas-lu', plancherC: pl.c };
+    prixC = r.brutC;
+  }
   const g = gardePrixRegle({ prixC, actuelC: pv.c, plancher: { c: pl.c, de: pl.de }, plancherLu: true, mode: 'auto' });
   if (!g.ok) return { ok: false, raison: g.raisons.includes('plancher') ? 'sous-plancher' : 'garde-' + (g.raisons[0] || 'prix'), plancherC: pl.c, prixC };
   return { ok: true, prixC, vintedC: pv.c, plancherC: pl.c };

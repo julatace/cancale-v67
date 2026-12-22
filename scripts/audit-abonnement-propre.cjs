@@ -4,8 +4,10 @@ require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calm
 // VRAI src/abonnement/etatAbonnement.js, et lit la migration 027 :
 //   1. l'essai : la fin de l'essai est rendue (trialing), les jours restants et
 //      la ligne de la coque à J-3 et J-1, jamais à J-5 ;
-//   2. sans abonnement (Julien, 8 nov. : « un extrait de ses données, le reste
-//      flouté ») : la base laisse LIRE (027 : USING true, WITH CHECK et DELETE
+//   2. sans abonnement — ⚠️ 21 déc. (Julien : « tu peux aller sur VRM, mais en gros, tout sera flouté,
+//      quoi. Ça montrera pas les vraies informations », remplace l'extrait du 8 nov.) : la VRAIE règle
+//      src/abonnement/apercu.js, jouée sur un petit DOM inventé, ne laisse AUCUNE ligne nette (les 3
+//      premières non plus), aucun montant, aucun code de retrait, aucun nom en gras ; un titre sans chiffre reste net ; la base laisse LIRE (027 : USING true, WITH CHECK et DELETE
 //      gardés), le serveur dit `lectureSeule` (l'aperçu), l'app montre l'aperçu
 //      au lieu de la porte, la garde refuse les ÉCRITURES, l'export est fermé
 //      (le flou lui-même est jugé au banc abonnement-propre) ;
@@ -208,6 +210,53 @@ const evt = (type, objet, created) => JSON.stringify({ id: 'evt_' + created, typ
     dit(!/with check\s*\(\s*true\s*\)/i.test(sql) && !/alter policy abonnement_requis[^;]*with check/i.test(sql), '  … sans toucher au WITH CHECK (écrire exige toujours l’accès)');
     dit(/as restrictive for delete to authenticated[\s\S]*vrm_acces_ok\(\)/.test(sql), '  … et une restrictive DELETE (USING seul ne garderait plus l’effacement)');
     dit(/'lecture', true/.test(sql) && !/drop /i.test(sql), '  `vrm_acces()` dit `lecture: true` ; aucun DROP');
+  });
+  // (21 déc.) La règle de l'aperçu, EXÉCUTÉE : un DOM minimal (balises, classes, attributs, sélecteurs simples).
+  await essaie('aperçu tout flou', async () => {
+    const ap = await import('file://' + path.join(RACINE, 'src', 'abonnement', 'apercu.js'));
+    const unSel = (el, sel) => {
+      const m = /^([a-zA-Z0-9]*)((?:\.[\w-]+)*)((?:\[[^\]]+\])*)$/.exec(sel.trim());
+      if (!m) return false;
+      if (m[1] && el.tagName !== m[1].toUpperCase()) return false;
+      for (const c of (m[2].match(/\.[\w-]+/g) || [])) if (!el.classList.includes(c.slice(1))) return false;
+      for (const a of (m[3].match(/\[[^\]]+\]/g) || [])) { const [k, v] = a.slice(1, -1).split('='); if (!el.hasAttribute(k)) return false; if (v != null && el.getAttribute(k) !== v.replace(/^"|"$/g, '')) return false; }
+      return true;
+    };
+    const correspond = (el, sel) => sel.split(',').some((x) => unSel(el, x));
+    class El {
+      constructor(tag, attrs = {}, enfants = []) {
+        this.nodeType = 1; this.tagName = tag.toUpperCase(); this.attrs = { ...attrs }; this.parentElement = null; this.childNodes = [];
+        this.classList = String(attrs.class || '').split(/\s+/).filter(Boolean);
+        for (const e of enfants) { const n = typeof e === 'string' ? { nodeType: 3, nodeValue: e } : e; n.parentElement = this; this.childNodes.push(n); }
+      }
+      get className() { return this.attrs.class || ''; }
+      get children() { return this.childNodes.filter((n) => n.nodeType === 1); }
+      get textContent() { return this.childNodes.map((n) => n.nodeType === 3 ? n.nodeValue : n.textContent).join(''); }
+      getAttribute(k) { return k in this.attrs ? String(this.attrs[k]) : null; }
+      hasAttribute(k) { return k in this.attrs; }
+      setAttribute(k, v) { this.attrs[k] = String(v); }
+      removeAttribute(k) { delete this.attrs[k]; }
+      matches(sel) { return correspond(this, sel); }
+      closest(sel) { for (let e = this; e; e = e.parentElement) if (e.matches(sel)) return e; return null; }
+      contains(x) { for (let e = x; e; e = e.parentElement) if (e === this) return true; return false; }
+      querySelectorAll(sel) { const out = []; const m = (e) => { for (const c of e.children) { if (c.matches(sel)) out.push(c); m(c); } }; m(this); return out; }
+    }
+    const h = (t, a, ...e) => new El(t, a || {}, e);
+    const ligne = (i) => h('div', { class: 'n-v3-ligne', role: 'listitem' }, h('span', { class: 'n-v3-ligne-titre' }, 'Article inventé ' + 'ABC'[i % 3]), h('span', null, (40 + i) + ',00 €'));
+    const racine = h('div', { 'data-attente-ecran': 'ventes' },
+      h('h1', null, 'Ventes'),
+      h('p', { class: 'n-v4-lab-section' }, 'À envoyer · 2'),
+      h('div', { class: 'n-v3-liste' }, ligne(0), ligne(1)),
+      h('p', { class: 'n-v4-lab-section' }, 'En route'),
+      h('div', { class: 'n-v3-liste' }, ligne(2)),
+      h('div', { class: 'carte' }, h('b', null, 'Relais inventé'), h('div', null, 'Code K4829')),
+      h('div', { class: 'code' }, ...'582913'.split('').map((c) => h('span', { class: 'case' }, c))));
+    ap.marquerApercu(racine, () => 700);
+    const nets = []; const marche = (e) => { if (e.hasAttribute('data-apercu-floute')) return; for (const n of e.childNodes) { if (n.nodeType === 3) { if (n.nodeValue.trim()) nets.push(n.nodeValue.trim()); } else marche(n); } }; marche(racine);
+    const rangees = racine.querySelectorAll('[data-apercu-rang]');
+    const declarees = rangees.filter((e) => e.getAttribute('role') === 'listitem');
+    dit(ap.LIGNES_NETTES_APERCU === 0 && declarees.length === 3 && rangees.every((e) => e.closest('[data-apercu-floute]')), 'aperçu (21 déc.) : les 3 lignes d’une liste par groupes (et les cases du code) sont rangées ET floutées, la 1re aussi', JSON.stringify({ n: ap.LIGNES_NETTES_APERCU, declarees: declarees.length, rangees: rangees.length, nettes: rangees.filter((e) => !e.closest('[data-apercu-floute]')).length }));
+    dit(nets.length === 2 && nets.includes('Ventes') && nets.includes('En route'), '  seuls les titres sans chiffre restent nets : ni montant, ni « À envoyer · 2 », ni code de retrait, ni nom en gras', JSON.stringify(nets));
   });
   await essaie('porte', async () => {
     const app = lire('src/App.jsx');

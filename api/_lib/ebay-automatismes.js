@@ -34,6 +34,7 @@
 // ⚠️ NON MESURÉ : aucun appel réel à eBay d'ici — les formes viennent de la documentation d'eBay (Trading, Negotiation)
 //    et des modules déjà en place (ebay-relance, ebay-offre, ebay-gestion), servies par un faux eBay au banc.
 // ════════════════════════════════════════════════════════════════════════════
+import { choixPrixEbay } from '../../src/ebay/prixMemeNet.js';   // (22 déc., ebay-plus-22dec) SON choix de prix eBay, lu par la publication automatique
 import { lireItemRelance, jugerRelance, xmlRelance, numDeSkuRelance, centimes, ID_ANNONCE_EBAY } from './ebay-relance.js';
 import { jugerOffre, offreEnCours, noterOffre } from './ebay-offre.js';
 import { gardePrixRegle } from './garde-prix-regle.js';
@@ -698,7 +699,7 @@ async function passerUnCompteBrut(deps) {
     if (w === true && apres) { courant = apres; k.etat = courant; }
     return w;
   };
-  const k = { ref, client, marche, reglages: c.reglages, planchers: lv.planchers, maj: majorationDe(lv.majoration, ref), mk: lv.mk, reglesOffre: obj(reglesOffre) && obj(reglesOffre.items) ? reglesOffre.items : {},
+  const k = { ref, client, marche, reglages: c.reglages, planchers: lv.planchers, maj: majorationDe(lv.majoration, ref), choixPrix: choixPrixEbay(lv.majoration, ref), mk: lv.mk, reglesOffre: obj(reglesOffre) && obj(reglesOffre.items) ? reglesOffre.items : {},
     journalOffres, exclus: exclusLu === undefined ? null : exclusDuSite(exclusLu, 'ebay'), etat: courant, noterEtat, noterOffreJournal: (f) => modifierDonnee(JOURNAL_OFFRES + suffixe, owner, f), maintenant, horloge, finA: deps.finA || (horloge() + TEMPS_COMPTE_MS),
     // (4 déc.) E4 : la paire déjà sur eBay, TOUS ses comptes (sans registre lisible ⇒ pas su ⇒ aucune remise en vente).
     // (4 déc., R7 bug 3) Les ventes apprises par e-mail (api/_lib/ventes-serveur.js) : `undefined` pas su.

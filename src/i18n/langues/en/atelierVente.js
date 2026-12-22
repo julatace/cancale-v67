@@ -270,6 +270,7 @@ export default {
   "atvp.tropTard": "Already running: too late to cancel.",
   "atvp.g.voir": "View",
   "atvp.g.annuler": "Cancel",
+  "atvp.e.programmee": "Scheduled · goes out on time",   // (22 déc., publication-programmee)
   "atvp.e.plusTard": "Ready · waits for your OK",
   "atvp.e.plusTardSous": "The robot will ask you when it’s on",
   "atvp.e.envoye": "Sent to the extension",
@@ -424,6 +425,7 @@ export default {
   "fs.jamaisSous.leboncoin": "On leboncoin.fr, the “Post an ad” page, with the extension.",
   "fs.jamaisSous.vestiaire": "On vestiairecollective.com, the “Sell” page, with the extension.",
   "fs.jamaisSous.ebay": "eBay gives them to your connected account: one tap is enough.",
+  "fs.coupe": "list incomplete: reopen vinted.fr",
   "fs.illisible": "{site} categories can’t be read",
   "fs.illisibleSous": "The format changed: nothing is made up. Reopen {site}.",
   "fs.chargerEbay": "Load eBay categories",

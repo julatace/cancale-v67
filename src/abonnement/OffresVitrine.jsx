@@ -7,6 +7,7 @@ import React from 'react';
 import { MOIS_PAYES_ANNUEL } from '../../api/_lib/plan-regle.js';
 import { montantCourt, annuelDe } from './PlansSoloPro.jsx';
 import { OFFRES_VENDUES, PRIX_OFFRES_CENTIMES, inclusDe, cleNomOffre } from './offresInclus.js';
+import { LigneQuotas } from './LigneQuotas.jsx';   // (22 déc., D8, fusion de main) les compteurs du Gratuit sur SA rangée
 import './plans.css';
 import { tr } from '../i18n/index.js';
 import { BoutonBase } from '../composants/Bouton.jsx';
@@ -55,12 +56,13 @@ export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 
             {actuelle ? <span className="vrm-plan-actuelle" data-ton-offre={cle}>{tr('offres.tonOffre')}</span> : null}
           </div>
           {ok ? null : <div className="vrm-plan-offre-ligne">{tr('plans20.ferme')}</div>}
+          {cle === 'gratuit' && gratuitActuel ? <LigneQuotas x={x}/> : null}{/* (22 déc., D8) les compteurs sans « Pourquoi ? » */}
         </div>
         {prix(cle)}
         <ul className="vrm-plan-inclus" data-inclus={cle}>
           {inclusDe(cle).map(([k, p]) => <li key={k} data-inclus-ligne={k}><Coche/>{tr(k, p)}</li>)}
         </ul>
-        {(cle === 'gratuit' && quotas) || passer ? <div className="vrm-plan-offre-corps" onClick={(e) => e.stopPropagation()}>{cle === 'gratuit' ? quotas : null}{passer}</div> : null}
+        {(cle === 'gratuit' && quotas && !gratuitActuel) || passer ? <div className="vrm-plan-offre-corps" onClick={(e) => e.stopPropagation()}>{cle === 'gratuit' && !gratuitActuel ? quotas : null}{passer}</div> : null}{/* (22 déc., D8) déjà sur la rangée : le même nombre ne s'écrit pas deux fois */}
       </div>
     );
   };

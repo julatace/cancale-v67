@@ -169,10 +169,13 @@ async function sectionD() {
   for (const f of fichiersApi(path.join(RACINE, 'api'))) {
     const rel = path.relative(RACINE, f);
     if (rel === path.join('api', '_lib', 'fetch-delai.js')) continue;   // la liste des motifs interdits elle-même (et la garde)
+    // (22 déc., ebay-poli — Julien : achat permis SI le vendeur l'active) Le SEUL module qui peut acheter, sous permis, après SES gardes :
+    // prouvé par scripts/audit-ebay-etiquette-achat.cjs (éteint par défaut, confirmation, prix vu, jamais deux fois, mutations).
+    if (rel === path.join('api', '_lib', 'ebay-etiquette-achat.js')) continue;
     const t = sansCommentaires(fs.readFileSync(f, 'utf8'));
     for (const re of MOTIFS_ACHAT) if (re.test(t)) coupables.push(rel + ' ' + re);
   }
-  dit(!coupables.length, 'D3 aucune route ni règle d\'api/ n\'appelle l\'achat d\'une étiquette (createShippingLabel, shipping_quote…)', coupables.join(' ; '));
+  dit(!coupables.length, 'D3 aucune route ni règle d\'api/ n\'appelle l\'achat d\'une étiquette hors du module gardé (ebay-etiquette-achat.js)', coupables.join(' ; '));
   const src = sansCommentaires(fs.readFileSync(path.join(RACINE, 'src', 'ecrans', 'Comptabilite.jsx'), 'utf8'));
   dit(!MOTIFS_ACHAT.some((re) => re.test(src)), 'D4 l\'app non plus');
 }
@@ -200,6 +203,8 @@ async function sectionE() {
     if (u.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: PROPRIO, email: 'p@exemple.test' }), { status: 200 });
     if (u.includes('identity/v1/oauth2/token')) return new Response(JSON.stringify({ access_token: 'AT', refresh_token: 'RT', expires_in: 7200 }), { status: 200 });
     if (u.includes('/rest/v1/app_data')) { if (/select=owner/.test(u)) return new Response('{"message":"column app_data.owner does not exist"}', { status: 400 }); if (opts.method === 'POST' || opts.method === 'PATCH') return new Response('', { status: 201 }); if (/ebay_tokens/.test(u)) return new Response(JSON.stringify([{ refresh_token: 'RT' }]), { status: 200 }); return new Response('[]', { status: 200 }); }
+    // (22 déc., train ext 11) `vrm_acces` rend sa VRAIE forme (migration 027) : la porte de l'offre (ext-offres) lit `acces` booléen.
+    if (u.includes('/rest/v1/rpc/vrm_acces') && !u.includes('/rest/v1/rpc/vrm_acces_')) return new Response(JSON.stringify({ obligatoire: false, proprietaire: false, acces: true, lecture: true }), { status: 200 });
     if (u.includes('/rest/v1/rpc/')) return new Response('true', { status: 200 });
     if (u.includes('/ws/api.dll')) { const appel = h['X-EBAY-API-CALL-NAME'] || ''; if (/AddFixedPriceItem/.test(appel)) envois.push(String(opts.body || ''));
       if (appel === 'VerifyAddFixedPriceItem') return new Response('<?xml version="1.0"?><r xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack><Fees><Fee><Name>InsertionFee</Name><Fee currencyID="EUR">0.35</Fee></Fee></Fees></r>', { status: 200 });
@@ -247,7 +252,7 @@ const MUTATIONS = {
     const g = path.join(d, 'api', '_lib', 'ebay-gestion.js');
     fs.writeFileSync(g, fs.readFileSync(g, 'utf8') + "\nexport async function acheterEtiquette(t){return fetchAvecDelai('https://api.ebay.com/sell/logistics/v1_beta/shipment/create_from_shipping_quote',{method:'POST',headers:{Authorization:'Bearer '+t}});}\n");
     const f = path.join(d, 'api', '_lib', 'fetch-delai.js');
-    fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('if (estAchatEtiquette(url))', 'if (false && estAchatEtiquette(url))'));
+    fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('if (estAchatEtiquette(url) &&', 'if (false && estAchatEtiquette(url) &&'));
   },
   titre: (d) => {
     const f = path.join(d, 'api', '_lib', 'ebay-livraison.js');

@@ -57,7 +57,11 @@ const vendeurCourant = () => {
 };
 
 // La décision, pure (le banc la joue sans réseau). Rend { ok, raison?, reessayerS? } et COMPTE l'appel s'il passe.
-export function prendreAppelEbay(url, { maintenant = Date.now(), plafonds = PLAFONDS_APPELS_EBAY } = {}) {
+// Bancs seulement (jamais posé en production) : un banc qui joue des centaines de scénarios pour UN vendeur fictif dans le même
+// processus relève les fenêtres de l'heure et du jour (`VRM_EBAY_APPELS_BANC=1`) ; le plafond par passage, lui, reste.
+const plafondsDuBanc = (p) => (process.env.VRM_EBAY_APPELS_BANC === '1' ? { ...p, parHeure: 1e9, parJour: 1e9 } : p);
+export function prendreAppelEbay(url, { maintenant = Date.now(), plafonds: pl = PLAFONDS_APPELS_EBAY } = {}) {
+  const plafonds = pl === PLAFONDS_APPELS_EBAY ? plafondsDuBanc(pl) : pl;
   if (!estAppelEbayCompte(url)) return { ok: true, compte: false };
   const owner = vendeurCourant();
   if (!owner) return { ok: true, compte: false };   // jamais deviné : sans vendeur, rien n'est compté ni refusé
