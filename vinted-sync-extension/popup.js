@@ -201,11 +201,10 @@ function nomVinted(v) {
   if (!v || !v.uid) return T('v_vinted_aucun');
   return v.login ? v.login : T('v_vinted_sans_nom', { n: v.uid });
 }
-// Le site que l'extension lit pour tous (les logos de l'app, vrm-accueil.js). (22 déc., lancement Vinted seul) Vinted seul :
-// Leboncoin et Vestiaire ne sont pas encore ouverts aux clients — l'écran de connexion ne les promet plus.
+// Les trois sites que l'extension lit (les logos de l'app, vrm-accueil.js) ; eBay n'y est pas : il se relie dans VRM.
 function logosSites() {
   const A = globalThis.VRM_ACCUEIL; if (!A || !A.LOGOS) return '';
-  return `<div class="cx-sites" aria-hidden="true">${['vinted'].map((s) => `<span class="cx-site"><i class="ac-logo" data-site="${s}">${A.LOGOS[s]}</i><small>${esc(A.SITES[s] === 'Vestiaire Collective' ? 'Vestiaire' : A.SITES[s])}</small></span>`).join('')}</div>`;
+  return `<div class="cx-sites" aria-hidden="true">${['vinted', 'leboncoin', 'vestiaire'].map((s) => `<span class="cx-site"><i class="ac-logo" data-site="${s}">${A.LOGOS[s]}</i><small>${esc(A.SITES[s] === 'Vestiaire Collective' ? 'Vestiaire' : A.SITES[s])}</small></span>`).join('')}</div>`;
 }
 let etatAvant = '';
 function rendre(e) {

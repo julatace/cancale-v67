@@ -160,10 +160,8 @@
         <span class="ac-rg-m"><b>${esc(SITES[x.site])}</b><small><i class="ac-point ac-p-petit" data-ton="${ton}"></i><span${x.compte ? ' data-donnee' : ''}>${esc(x.deux ? T('deux_comptes') : sous)}</span></small></span>
         ${ouvert === false && !x.compte ? `<span class="ac-touche ac-petit" aria-hidden="true">${esc(T('ouvrir'))}</span>` : `<span class="ac-ch">${ICO.chevron}</span>`}</a>`;
     };
-    // (22 déc., lancement Vinted seul) La rangée eBay seulement si eBay est OUVERT à ce compte (`ouvertes`, dit par le fond).
-    const ebayOuvert = Array.isArray(e && e.ouvertes) && e.ouvertes.includes('ebay');
     return `<section class="ac-sec" data-ac-sites><h3>${esc(T('t_sites'))}</h3><div class="ac-groupe">${s.map(ligne).join('')}
-      ${ebayOuvert ? `<a class="ac-rg ac-discret" href="https://vrm.center/?tab=plat_ebay" target="_blank" rel="noopener" data-ac-ebay><span class="ac-av-site">${logo('ebay')}</span><span class="ac-rg-m"><small>${esc(T('ebay'))}</small></span><span class="ac-ch">${ICO.chevron}</span></a>` : ''}</div></section>`;
+      <a class="ac-rg ac-discret" href="https://vrm.center/?tab=plat_ebay" target="_blank" rel="noopener" data-ac-ebay><span class="ac-av-site">${logo('ebay')}</span><span class="ac-rg-m"><small>${esc(T('ebay'))}</small></span><span class="ac-ch">${ICO.chevron}</span></a></div></section>`;
   }
   // Noms au masculin (l'accord de « lus ») : achats, messages ; le reste (ventes, annonces) au féminin.
   const FAMILLE_M = ['achats', 'messages'];
