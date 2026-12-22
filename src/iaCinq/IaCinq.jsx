@@ -15,7 +15,7 @@ import { Groupe, Rangee, Segmente, Actions, Pourquoi, Bouton } from '../natif/in
 import { lireReglageFormat, reglageFormat, MODES_FORMAT } from './formatColis.js';
 import { verifierAnnonce, appliquerCorrection, peutPublier } from './verifierAnnonce.js';
 import { nomsDuGroupe } from './doublonsAnnonces.js';
-import { euros } from './lotsPossibles.js';
+import { euros, remiseLotApprise } from './lotsPossibles.js';
 import './ia-cinq.css';
 
 // ── 1. Le réglage du format de colis : UN choix, posé une fois (aucune question par annonce). ──
@@ -75,7 +75,15 @@ export function VerifierAvantPublier({ annonce, onChange = null, opts = {} }) {
 
 // ── 2. Relancer : `lignes` = [{ cle, jours, vues, raison, annonce, proposition (validée) | null, couverture | null }].
 //    `porte(ligne)` : { ok } ou { ok: false, raison } (src/agir/peutAgir.js) ; `onValider(ligne)` envoie la commande (SON toucher). ──
-export function RelancerAnnonces({ lignes = [], porte = null, onValider = null, onNonMerci = null }) {
+// Le diagnostic « prix ou photos ? » (`diagnosticAnnonce`) en une phrase : la cause DÉMONTRÉE, sinon « pas de cause claire ».
+export function texteDiagnostic(d) {
+  if (!d || !Array.isArray(d.causes)) return '';
+  const l = [];
+  if (d.causes.includes('prix') && d.prix) l.push(d.prix.n ? tr('ia5.dg.prix', { pct: d.prix.ecart, n: d.prix.n }) : tr('ia5.dg.prixDepart', { pct: d.prix.ecart }));
+  if (d.causes.includes('photos')) l.push(tr('ia5.dg.photos'));
+  return l.length ? l.join(' · ') : tr('ia5.dg.aucune');
+}
+export function RelancerAnnonces({ lignes = [], porte = null, onValider = null, onNonMerci = null, onAjusterPrix = null }) {
   useLangue();
   const L = Array.isArray(lignes) ? lignes : [];
   if (!L.length) return null;
@@ -91,9 +99,11 @@ export function RelancerAnnonces({ lignes = [], porte = null, onValider = null, 
                 attrs={{ 'data-ia5-relance-titre': l.proposition ? 'propose' : 'aucun' }}/>
               {l.proposition && l.proposition.motsCles.length ? <p className="ia5-doux" data-ia5-mots>{tr('ia5.rl.motsCles', { mots: l.proposition.motsCles.join(', ') })}</p> : null}
               {!l.proposition ? <p className="ia5-doux" data-ia5-relance-aucune>{tr('ia5.rl.aucune')}</p> : null}
+              {l.diagnostic ? <p className="ia5-doux" data-ia5-diagnostic={l.diagnostic.causes.join(',') || 'aucune'}>{texteDiagnostic(l.diagnostic)}</p> : null}
               {l.couverture ? <p className="ia5-doux" data-ia5-couverture={l.couverture.index}>{tr('ia5.rl.photo')}</p> : null}
               <Actions elements={[
                 l.proposition && { cle: 'valider', plein: false, icone: 'check', libelle: tr('ia5.rl.valider'), indisponible: !p.ok, raison: p.ok ? '' : p.raison || '', onClick: () => onValider && onValider(l), attrs: { 'data-ia5-valider': l.cle } },
+                l.diagnostic && l.diagnostic.geste === 'ajuster_prix' && onAjusterPrix && { cle: 'prix', icone: 'pencil', libelle: tr('ia5.dg.ajuster'), indisponible: !p.ok, raison: p.ok ? '' : p.raison || '', onClick: () => onAjusterPrix(l), attrs: { 'data-ia5-ajuster': l.cle } },
                 { cle: 'non', icone: 'close', libelle: tr('ia5.rl.non'), onClick: () => onNonMerci && onNonMerci(l), attrs: { 'data-ia5-non': l.cle } },
               ]}/>
             </div>
@@ -144,6 +154,23 @@ export function LotsProposes({ lots = [], porte = null, onProposer = null }) {
         );
       })}
       <Pourquoi attrs={{ 'data-ia5-lots-pourquoi': '' }}>{tr('ia5.lot.pourquoi')}</Pourquoi>
+    </div>
+  );
+}
+
+// ── La remise de lot qui s'ajuste (option éteinte par défaut) et SA preuve. `reglage` : la section `lotFavoris` ;
+//    `ecrire(reglage)` range SON toucher ; `historique` : les lots envoyés et leur résultat lu. ──
+export function ReglageRemiseApprise({ reglage = null, historique = [], ecrire = null }) {
+  useLangue();
+  const r = reglage && typeof reglage === 'object' ? reglage : {};
+  const a = remiseLotApprise(historique, r);
+  return (
+    <div className="ia5 ia5-remise" data-ia5-remise={a.de} data-ia5-remise-taux={String(a.taux)}>
+      <Groupe niveau={3}>
+        <Rangee titre={tr('ia5.lot.ajuster')} interrupteur={{ actif: r.ajuster === true, onChange: (v) => ecrire && ecrire({ ...r, ajuster: !!v }), attrs: { 'data-ia5-remise-ajuster': r.ajuster === true ? '1' : '0' } }}/>
+        {a.preuves.map((p) => <Rangee key={p.taux} titre={tr('ia5.lot.preuve', { taux: p.taux, v: p.vendus, n: p.n })} attrs={{ 'data-ia5-remise-preuve': p.taux }}/>)}
+        {r.ajuster === true ? <Rangee titre={a.de === 'appris' ? tr('ia5.lot.suffit', { taux: a.taux }) : tr('ia5.lot.pasAssez')} sousTitre={a.de === 'appris' ? '' : tr('ia5.lot.regle', { taux: a.taux })} attrs={{ 'data-ia5-remise-choix': a.de }}/> : null}
+      </Groupe>
     </div>
   );
 }

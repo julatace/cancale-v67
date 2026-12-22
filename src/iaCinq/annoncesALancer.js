@@ -142,3 +142,44 @@ export function commandeRelance(a, proposition) {
   if (Object.keys(args).length === 1) return null;
   return { site: 'vinted', compte: str(a.compte), geste: 'modifier', args, confirme: false };
 }
+
+// ── LE DIAGNOSTIC « PRIX OU PHOTOS ? » (22 déc., ajout validé par Julien) ────────────────────────────────────────────
+//  Pour une annonce relevée par `annoncesALancer` (beaucoup de vues sans favori si VRM lit les vues, sinon la durée) :
+//   · PRIX : SON prix comparé à la MÉDIANE de SES ventes comparables (même marque ET même famille de catégorie), seulement
+//     s'il y en a au moins `COMPARABLES_MIN` ; `prixDepart` (le prix conseillé de l'annonce, s'il existe) passe avant ;
+//     au moins `ECART_PRIX_PCT` % au-dessus ⇒ cause « prix » (« Ton prix est 25 % au-dessus de tes ventes comparables (5) ») ;
+//   · PHOTOS : le score de la MEILLEURE photo (netteté, lumière, cadrage, fond — 0 à 1, donné par la règle de la meilleure
+//     photo, `claude/ia-trois-idees-22dec`) sous `SEUIL_PHOTO_SCORE` ⇒ cause « photos » ; score absent ⇒ rien n'est dit ;
+//   · ni l'un ni l'autre DÉMONTRÉ ⇒ « pas de cause claire » — jamais une cause inventée. L'IA ne sert qu'à formuler.
+//  Le geste suit la cause : « photos » ⇒ la relance avec une autre couverture ; « prix » ⇒ l'ajustement sur SON toucher par
+//  la modification existante (`modifannonce`) — jamais une baisse seule (la baisse par règle existe ailleurs).
+export const COMPARABLES_MIN = 3;
+export const ECART_PRIX_PCT = 20;
+export const SEUIL_PHOTO_SCORE = 0.45;
+const euroN = (p) => { const v = p && typeof p === 'object' ? p.amount : p; if (v == null || String(v).trim() === '') return null; const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null; };
+const mediane = (l) => { const s = [...l].sort((a, b) => a - b); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const famille = (c) => plat(Array.isArray(c) ? c.join(' > ') : c).split('>').map((x) => x.trim()).filter(Boolean).pop() || '';
+// `article` : { prix, marque, categorie, prixDepart, scorePhoto (0…1 | { nettete, lumiere, cadrage, fond }) } ;
+// `ventes` : SES ventes [{ prix, marque, categorie }]. Rend { causes: ['prix'|'photos'], prix?: { ecart, n, mediane }, photo?: { score }, geste }.
+export function diagnosticAnnonce(article, ventes = []) {
+  const a = article && typeof article === 'object' ? article : {};
+  const causes = [], out = {};
+  const prix = euroN(a.prix);
+  const marque = plat(a.marque).trim(), fam = famille(a.categorie);
+  let reference = null, n = 0;
+  if (prix != null && marque && fam) {
+    const comp = (Array.isArray(ventes) ? ventes : []).filter((v) => v && plat(v.marque).trim() === marque && famille(v.categorie) === fam).map((v) => euroN(v.prix)).filter((x) => x != null);
+    if (comp.length >= COMPARABLES_MIN) { reference = mediane(comp); n = comp.length; }
+  }
+  const depart = euroN(a.prixDepart);
+  if (depart != null && prix != null && reference == null) { reference = depart; n = 0; }
+  if (reference != null && prix != null) {
+    const ecart = Math.round((prix - reference) / reference * 100);
+    if (ecart >= ECART_PRIX_PCT) { causes.push('prix'); out.prix = { ecart, n, reference: Math.round(reference * 100) / 100, de: n ? 'ventes' : 'prixDepart' }; }
+  }
+  const sp = a.scorePhoto;
+  const score = typeof sp === 'number' ? sp : sp && typeof sp === 'object' ? (() => { const l = ['nettete', 'lumiere', 'cadrage', 'fond'].map((k) => Number(sp[k])).filter((x) => Number.isFinite(x)); return l.length === 4 ? l.reduce((s, x) => s + x, 0) / 4 : null; })() : null;
+  if (Number.isFinite(score) && score >= 0 && score <= 1 && score < SEUIL_PHOTO_SCORE) { causes.push('photos'); out.photo = { score: Math.round(score * 100) / 100 }; }
+  const geste = causes.includes('photos') ? 'relancer_photo' : causes.includes('prix') ? 'ajuster_prix' : 'relancer_titre';
+  return { causes, ...out, geste };
+}

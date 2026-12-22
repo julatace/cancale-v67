@@ -21,8 +21,10 @@ export const MODELE_LOT = 'Bonjour {pseudo}, tu aimes {n} de mes articles : je t
 // `reglage` : la section `lotFavoris` ({ taux }) — absente ⇒ la remise par défaut de la règle.
 // Rend { lots: [{ cle, compte, receiver, pseudo, n, items, prix, somme, plancher, remontee }] (centimes),
 //        ecartes: [{ cle, compte, receiver, raison, items }] } — un lot seulement si CHAQUE article a son plancher.
-export function lotsPossibles(favoris, reglage = null) {
-  const taux = lrReglageLot(reglage).taux;
+export function lotsPossibles(favoris, reglage = null, { historique = null } = {}) {
+  // (22 déc.) « Ajuster ma remise de lot selon ce qui marche » (éteint par défaut) : la remise APPRISE remplace la réglée,
+  // dans SES bornes ; la somme des planchers reste le minimum (`lrOffreLot`).
+  const taux = remiseLotApprise(historique, reglage).taux;
   const par = new Map();
   for (const f of Array.isArray(favoris) ? favoris : []) {
     if (!f || f.enVente !== true) continue;
@@ -76,3 +78,37 @@ export function consigneLot(lot) {
 }
 // L'offre qui part avec le message : le MÊME montant (centimes ⇒ euros), jamais un autre.
 export const offreDuLot = (lot) => (lot && Number.isInteger(lot.prix) ? { compte: lot.compte, receiver: lot.receiver, items: lot.items.map((i) => i.itemId), prix: lot.prix / 100 } : null);
+
+// ── LA REMISE DE LOT QUI S'AJUSTE (22 déc., ajout validé par Julien) — OPTION ÉTEINTE PAR DÉFAUT ──────────────────────
+//  « Ajuster ma remise de lot selon ce qui marche » (`lotFavoris.ajuster === true`, SON toucher). À partir des offres de lot
+//  ENVOYÉES et de leur résultat LU (`vendu` = acceptée et payée, `refuse`, `sans_reponse` ; tout autre état = pas su, pas
+//  compté), le taux de réussite par tranche de remise (le % entier envoyé). La remise retenue : la PLUS PETITE tranche,
+//  dans SES bornes [min, max], qui a au moins `LOTS_MESURES_MIN` lots mesurés et un « bon taux » = au plus
+//  `ECART_BON_POINTS` points sous la meilleure tranche mesurée. Option éteinte, bornes illisibles ou pas assez de mesures
+//  ⇒ la remise RÉGLÉE. Le prix reste jamais sous la somme des planchers (`lrOffreLot` remonte au plancher).
+export const LOTS_MESURES_MIN = 10;
+export const ECART_BON_POINTS = 10;
+const RESULTATS_LUS = new Set(['vendu', 'refuse', 'sans_reponse']);
+export function remiseLotApprise(historique, reglage = null) {
+  const r = reglage && typeof reglage === 'object' ? reglage : {};
+  const regle = lrReglageLot(r).taux;
+  const base = { taux: regle, de: 'reglage', preuves: [] };
+  if (r.ajuster !== true) return base;
+  const min = Number(r.min), max = Number(r.max);
+  const bmin = Number.isInteger(min) && min >= 1 ? min : 1, bmax = Number.isInteger(max) && max <= 50 ? max : 50;
+  if (bmin > bmax) return base;
+  const par = new Map();
+  for (const h of Array.isArray(historique) ? historique : []) {
+    const t = Number(h && h.taux);
+    if (!Number.isInteger(t) || t < bmin || t > bmax || !RESULTATS_LUS.has(h.resultat)) continue;
+    const x = par.get(t) || { taux: t, n: 0, vendus: 0 };
+    x.n++; if (h.resultat === 'vendu') x.vendus++;
+    par.set(t, x);
+  }
+  const mesurees = [...par.values()].filter((x) => x.n >= LOTS_MESURES_MIN).sort((a, b) => a.taux - b.taux);
+  const preuves = mesurees.map((x) => ({ ...x, pct: Math.round(x.vendus / x.n * 100) }));
+  if (!preuves.length) return { ...base, preuves };
+  const meilleur = Math.max(...preuves.map((x) => x.pct));
+  const choisie = preuves.find((x) => x.pct >= meilleur - ECART_BON_POINTS);
+  return { taux: choisie.taux, de: 'appris', preuves };
+}
