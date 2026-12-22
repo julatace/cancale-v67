@@ -137,42 +137,42 @@ const lire = (pg) => pg.evaluate(() => {
           const { ctx, pg, errs, posts, lectures } = await page(b, T, { sombre });
           await pg.goto(`http://localhost:${PORT}/?tab=cloud`, { waitUntil: 'domcontentloaded' });
           await pg.waitForSelector('[data-cloud-ligne]', { timeout: 30000 }).catch(() => {});
-          await pg.waitForFunction(() => { const f = document.querySelector('[data-cloud]'); return f && f.getAttribute('data-cloud-presentes') === '1' && document.querySelector('[data-cloud-ligne="111:9002"][data-cloud-etat="revenue"]'); }, null, { timeout: 30000 }).catch(() => {});
+          await pg.waitForFunction(() => { const f = document.querySelector('[data-cloud]'); return f && f.getAttribute('data-cloud-presentes') === '1' && document.querySelector('[data-cloud-ligne="coffre_111_9002"][data-cloud-etat="revenue"]'); }, null, { timeout: 30000 }).catch(() => {});
           await pg.waitForTimeout(800);
           let r = await lire(pg);
           dit(r && r.n === '54', '?tab=cloud ouvre la feuille : 54 annonces gardées lues (projetées)', r && r.n);
           dit(lectures.length > 0 && lectures.every((u) => !/select=data(&|$)/.test(u)), 'la lecture du coffre est PROJETÉE (jamais select=data)', lectures[0] && lectures[0].slice(0, 160));
           const L = (c) => r && r.lignes.find((x) => x.cle === c);
-          dit(r && r.presentes === '1' && L('111:9002') && L('111:9002').etat === 'revenue' && L('111:9003') && L('111:9003').etat === 'vendue' && L('111:9004') && L('111:9004').etat === 'absente' && !L('111:9001'),
+          dit(r && r.presentes === '1' && L('coffre_111_9002') && L('coffre_111_9002').etat === 'revenue' && L('coffre_111_9003') && L('coffre_111_9003').etat === 'vendue' && L('coffre_111_9004') && L('coffre_111_9004').etat === 'absente' && !L('coffre_111_9001'),
             '« À remettre » : 9002 revenue (transaction annulée avant l’envoi), 9003 vendue, 9004 plus en ligne ; 9001 (en ligne) n’y est pas', r && JSON.stringify(r.lignes.slice(0, 4)));
-          dit(r && r.lignes[0] && r.lignes[0].cle === '111:9002', 'la revenue d’abord', r && r.lignes[0] && r.lignes[0].cle);
-          const memes = r ? r.lignes.filter((x) => /^111:91\d\d$/.test(x.cle)) : [];
+          dit(r && r.lignes[0] && r.lignes[0].cle === 'coffre_111_9002', 'la revenue d’abord', r && r.lignes[0] && r.lignes[0].cle);
+          const memes = r ? r.lignes.filter((x) => /^coffre_111_91\d\d$/.test(x.cle)) : [];
           dit(memes.length === 50 && new Set(memes.map((x) => x.cle)).size === 50 && memes.every((x) => x.etat === 'absente' && x.voie === 'main'),
             '50 annonces au même titre : 50 lignes, 50 identités, aucune rendue « vendue » par la vente sans identité', `${memes.length} · ${[...new Set(memes.map((x) => x.etat))].join(',')}`);
-          dit(L('111:9002') && L('111:9002').remettre && L('111:9002').eteint && L('111:9003') && L('111:9003').remettre && L('111:9003').eteint && L('111:9004') && L('111:9004').main && !L('111:9004').remettre,
-            '« Remettre en vente » ÉTEINT (l’extension ne porte pas encore `remiseenvente`) ; « À la main » pour la plus en ligne', r && JSON.stringify([L('111:9002'), L('111:9004')]));
+          dit(L('coffre_111_9002') && L('coffre_111_9002').remettre && L('coffre_111_9002').eteint && L('coffre_111_9003') && L('coffre_111_9003').remettre && L('coffre_111_9003').eteint && L('coffre_111_9004') && L('coffre_111_9004').main && !L('coffre_111_9004').remettre,
+            '« Remettre en vente » ÉTEINT (l’extension ne porte pas encore `remiseenvente`) ; « À la main » pour la plus en ligne', r && JSON.stringify([L('coffre_111_9002'), L('coffre_111_9004')]));
           dit(r && r.lignes.every((x) => x.h >= 44), 'chaque ligne fait 44 px ou plus', r && Math.min(...r.lignes.map((x) => x.h)));
           dit(r && r.deb <= 0, 'aucun défilement horizontal', r && r.deb);
           await capture(pg, `cloud-${suf}`);
-          await pg.locator('[data-cloud-remettre="111:9002"]').first().click({ force: true }).catch(() => {});
+          await pg.locator('[data-cloud-remettre="coffre_111_9002"]').first().click({ force: true }).catch(() => {});
           await pg.waitForTimeout(400);
           let cmds = await pg.evaluate(() => window.__cmds || []);
           dit(cmds.length === 0 && !posts.some((x) => /^cmd_|^vrm_cmd|relais/.test(x)), 'toucher le bouton éteint : rien ne part', JSON.stringify(cmds));
           // L'onglet « Tout » : l'en ligne y est, sans geste de remise.
           await pg.locator('[data-cloud] [role="radiogroup"] [role="radio"]').nth(1).click().catch(() => {});
           await pg.waitForTimeout(400); r = await lire(pg);
-          dit(r && L('111:9001') && L('111:9001').etat === 'en-ligne' && !L('111:9001').remettre && !L('111:9001').main && r.lignes.length === 54, '« Tout » : 54 lignes ; 9001 en ligne, aucun geste de remise', r && r.lignes.length);
+          dit(r && L('coffre_111_9001') && L('coffre_111_9001').etat === 'en-ligne' && !L('coffre_111_9001').remettre && !L('coffre_111_9001').main && r.lignes.length === 54, '« Tout » : 54 lignes ; 9001 en ligne, aucun geste de remise', r && r.lignes.length);
           // La fiche : un toucher sur la ligne.
-          await pg.locator('[data-cloud-ligne="111:9002"] .n-rangee-corps').first().click();
-          await pg.waitForSelector('[data-cloud-fiche="111:9002"] [data-cloud-desc="lue"]', { timeout: 8000 }).catch(() => {});
-          const fiche = await pg.evaluate(() => { const e = document.querySelector('[data-cloud-fiche="111:9002"]'); return e ? { desc: (e.querySelector('[data-cloud-desc]') || { getAttribute: () => null }).getAttribute('data-cloud-desc'), texte: e.innerText.slice(0, 400) } : null; });
+          await pg.locator('[data-cloud-ligne="coffre_111_9002"] .n-rangee-corps').first().click();
+          await pg.waitForSelector('[data-cloud-fiche="coffre_111_9002"] [data-cloud-desc="lue"]', { timeout: 8000 }).catch(() => {});
+          const fiche = await pg.evaluate(() => { const e = document.querySelector('[data-cloud-fiche="coffre_111_9002"]'); return e ? { desc: (e.querySelector('[data-cloud-desc]') || { getAttribute: () => null }).getAttribute('data-cloud-desc'), texte: e.innerText.slice(0, 400) } : null; });
           dit(fiche && fiche.desc === 'lue' && /boîte d’origine/.test(fiche.texte), 'la fiche lit la description de CETTE annonce à la demande', fiche && JSON.stringify(fiche).slice(0, 200));
           await capture(pg, `cloud-fiche-${suf}`);
           await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
           // « À la main » : ouvre « Republier à la main » (l'accompagnement), rien n'est envoyé.
           await pg.locator('[data-cloud] [role="radiogroup"] [role="radio"]').nth(0).click().catch(() => {});
           await pg.waitForTimeout(300);
-          await pg.locator('[data-cloud-main="111:9004"]').first().click().catch(() => {});
+          await pg.locator('[data-cloud-main="coffre_111_9004"]').first().click().catch(() => {});
           await pg.waitForTimeout(1200);
           const main = await pg.evaluate(() => ({ cloud: !!document.querySelector('[data-cloud]'), repub: !!document.querySelector('[data-main-bloc], [data-main-telecharger], [data-rg-garde]') }));
           dit(main.cloud === false && main.repub === true, '« À la main » ferme le Cloud et ouvre « Republier à la main »', JSON.stringify(main));

@@ -25,6 +25,7 @@ export default {
   "cloud.etat.revenue": "Back",
   "cloud.etat.vendue": "Sold",
   "cloud.etat.absente": "No longer online",
+  "cloud.extAVenir": "Coming with the next extension",
   "cloud.remettre": "Relist",
   "cloud.aLaMain": "By hand",
   "cloud.suivi.attente": "Queued",

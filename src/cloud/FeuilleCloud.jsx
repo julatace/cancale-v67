@@ -50,6 +50,10 @@ function EtatEnvoi({ cmd }) {
   return <span data-cloud-suivi={etat}>{tr('cloud.suivi.' + (['attente', 'pris', 'fait', 'refuse', 'incertain', 'perimee'].includes(etat) ? etat : 'passu'))}{raison ? ' · ' + raison : ''}</span>;
 }
 
+// La raison d'un bouton éteint. Une version « 9999.0.0 » veut dire : aucune extension servie ne sait encore le faire
+// (`capExigee`) — on le dit tel quel, jamais « installe la 9999.0.0 ».
+const raisonRemise = (v) => (v && v.raison === 'retard' && v.vars && v.vars.attendue === '9999.0.0' ? tr('cloud.extAVenir') : texteRaison(v));
+
 function BoutonRemise({ l, onRemettre, onMain, envoi }) {
   const j = useJugerCibles([{ site: 'vinted', compte: l.compte }], 'remettreEnVente');
   if (l.remise.voie === 'main') {
@@ -58,7 +62,7 @@ function BoutonRemise({ l, onRemettre, onMain, envoi }) {
   if (l.remise.voie !== 'auto') return null;
   const ok = j.ok && !envoi;
   return (
-    <Bouton variante="teinte" ajuste indisponible={!ok} raison={!j.ok ? texteRaison(j.verdict) : ''} onClick={ok ? () => onRemettre(l) : null}
+    <Bouton variante="teinte" ajuste indisponible={!ok} raison={!j.ok ? raisonRemise(j.verdict) : ''} onClick={ok ? () => onRemettre(l) : null}
       attrs={{ 'data-cloud-remettre': l.cle, ...(ok ? {} : { 'data-agir': 'lecture' }) }}>{tr('cloud.remettre')}</Bouton>
   );
 }
@@ -66,7 +70,7 @@ function BoutonRemise({ l, onRemettre, onMain, envoi }) {
 function LigneCloud({ l, euros, onRemettre, onMain, onOuvrir, envoi }) {
   const j = useJugerCibles([{ site: 'vinted', compte: l.compte }], 'remettreEnVente');
   const sous = [l.prix != null && euros ? euros(l.prix) : '', libelleEtat(l.etat)].filter(Boolean).join(' · ');
-  const note = envoi ? <EtatEnvoi cmd={envoi}/> : (l.remise.voie === 'auto' && !j.ok ? texteRaison(j.verdict) : '');
+  const note = envoi ? <EtatEnvoi cmd={envoi}/> : '';
   return (
     <Rangee titre={l.titre || tr('cloud.sansTitre')} lignes={2} sousTitre={sous} note={note}
       vignette={<Vignette src={l.photo} alt="" taille={44}/>} plaque={l.num ? <Plaque numero={l.num}/> : null}
@@ -165,7 +169,7 @@ export function FeuilleCloud({ ouverte = true, onFermer, lireTout, askConfirm, e
       </Pourquoi>
       {!(presentes instanceof Set) && Array.isArray(lignes) ? <p className="vrm-cloud-note" data-cloud-attente="">{tr('cloud.presentesPasSu')}</p> : null}
       <Segmente options={options} valeur={filtre} onChange={setFiltre} libelle={tr('cloud.filtre.libelle')}/>
-      <ChampRecherche valeur={cherche} onChange={setCherche} placeholder={tr('cloud.chercher')} libelle={tr('cloud.chercher')} micro={false}/>
+      <div className="vrm-cloud-cherche"><ChampRecherche valeur={cherche} onChange={setCherche} placeholder={tr('cloud.chercher')} libelle={tr('cloud.chercher')} micro={false}/></div>
       {Array.isArray(liste) && !liste.length ? <Vide phrase={cherche ? tr('cloud.vide.cherche') : tr('cloud.vide.' + filtre)}/> : null}
       {groupes.map((g) => (
         <Groupe key={g.compte} titre={<span className="vrm-cloud-compte"><LogoSite site="vinted" taille={16}/> {(typeof nomCompte === 'function' && nomCompte(g.compte)) || tr('cloud.compte')}</span>} attrs={{ 'data-cloud-groupe': g.compte }}>

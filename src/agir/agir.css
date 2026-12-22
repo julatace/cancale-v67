@@ -254,3 +254,4 @@ button[data-agir="lecture"]:active, [role="button"][data-agir="lecture"]:active 
 .vrm-cloud-photos > * { flex: 0 0 auto; }
 .vrm-cloud-desc { margin: 0; padding: 12px 14px; color: var(--n-encre); font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 .vrm-cloud-fiche-action { display: flex; justify-content: center; padding: 8px var(--n-marge) 16px; }
+.vrm-cloud-cherche { margin: 0 var(--n-marge) 8px; min-width: 0; }
