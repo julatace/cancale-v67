@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., detecteur-vinted) « Vinted a changé ? » : en tête de l'Administration, propriétaire seul ; aucun e-mail.
+  { id: 'vinted-a-change', date: '2026-12-22', titre: 'Administration : Vinted a changé ?', phrase: 'Un changement de Vinted, vu ici seulement.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
   // (21 déc., automatismes-perso-21dec) Julien : « une règle que la personne peut mettre dans VRM… beaucoup plus personnalisable ».
   { id: 'offre-acceptee-relance', date: '2026-12-21', titre: 'Offre acceptée pas payée : un rappel', phrase: 'Délai, messages et conditions, réglés ici.', tab: 'automatisations', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-auto-cle="offreAcceptee"]' },
   // (21 déc., ext. 5.753 `soukcapte` `tiersoffre`) docs/passation/2026-12-21-vtools-souk.md — « VTools et Souk… ça demande l'autorisation pour lire (abonnement à 20 €) ».
