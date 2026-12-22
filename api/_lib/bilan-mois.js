@@ -212,9 +212,9 @@ export function colisDuResume(main, maintenant = Date.now(), relecture = null) {
 // (7 déc., fix-mails-bilan-masse) La règle est demandée AU 1ER DU MOIS (le jour du bilan) : `rappelUrssaf` ne répond que
 // du 1er au 3 (ou 7 jours avant l'échéance) — un bilan parti en rattrapage le 4, 5, 6 ou 7 perdait la ligne sans un mot,
 // alors que la période échue n'était notée « déclarée » nulle part. Le registre et le montant restent ceux d'aujourd'hui.
-export function urssafDuResume(main, maintenant = Date.now()) {
+export function urssafDuResume(main, maintenant = Date.now(), comptesEbay) {
   if (main === undefined) return { etat: 'pas-su', code: 'reglages' };
-  const n = notificationUrssaf({ today: dateParis(maintenant).slice(0, 8) + '01', main: main === null ? null : main });
+  const n = notificationUrssaf({ today: dateParis(maintenant).slice(0, 8) + '01', main: main === null ? null : main, comptesEbay });   // (22 déc.) précompte eBay
   if (!n.envoyer) {
     if (/déjà notée/.test(String(n.raison || ''))) return { etat: 'declare' };
     if (/illisibles/.test(String(n.raison || ''))) return { etat: 'pas-su', code: 'reglages' };
@@ -223,7 +223,7 @@ export function urssafDuResume(main, maintenant = Date.now()) {
   if (n.montant == null || !Number.isFinite(Number(n.montant))) return { etat: 'pas-su', code: 'montant', label: n.label || '', dueIso: n.dueIso || '' };
   return { etat: n.partiel ? 'partiel' : 'su', eur: Number(n.montant), label: n.label || '', dueIso: n.dueIso || '' };
 }
-export function calculerBilanMois({ d, pub, mois, main = null, maintenant = Date.now(), relecture = null }) {
+export function calculerBilanMois({ d, pub, mois, main = null, maintenant = Date.now(), relecture = null, comptesEbay }) {
   const b = calculerBilan({ ...d, debut: mois.debut, fin: mois.fin, seuilCapture: mois.fin, maintenant });
   const benefice = beneficeDuMois(pub, mois);
   // La plus belle vente : la plus haute du mois (par la règle VENDU), et son
@@ -241,7 +241,7 @@ export function calculerBilanMois({ d, pub, mois, main = null, maintenant = Date
     meilleure = { eur: best.eur, plateforme: best.plateforme, titre };
   }
   return { mois: mois.ym, libelle: mois.libelle, vendu: b.vendu, recu: b.recu, benefice, meilleure, temps: tempsGagneMesure(b.vendu),
-    colis: colisDuResume(main, maintenant, relecture), urssaf: urssafDuResume(main, maintenant) };
+    colis: colisDuResume(main, maintenant, relecture), urssaf: urssafDuResume(main, maintenant, comptesEbay) };
 }
 // Un compte Vinted lu PENDANT le mois écoulé mais pas après sa fin (`comptesPasRelus`, la lecture de `calculerBilan`).
 export const lectureAvantLaFin = (b, mois) => !!(b && b.vendu && Array.isArray(b.vendu.comptesPasRelus)
@@ -360,7 +360,7 @@ export const lienBilan = (owner, service) => { const t = jetonBilan(owner, servi
 // ne reçoit plus rien », 4 oct., la règle de `sendPushToAll`) ; null (pas su) ne coupe pas (la même porte que `sendPushToAll`).
 // `reserver(ym, entree)` : la réservation du mois par comparer-et-échanger (true · false déjà pris · null pas su) ; absente
 // (un banc d'avant) ⇒ l'écriture simple d'avant.
-export async function bilanMoisVendeur({ owner, maintenant = Date.now(), lireChoix, lireEnvois, ecrireEnvois, reserver = null, lireDonnees, lirePub, lireMain = async () => undefined, relireRetraits = async () => null, colis = async () => null, adresse, envoyer, compteur, config, service, acces = async () => true, retenir = async () => false, lever = async () => false }) {
+export async function bilanMoisVendeur({ owner, maintenant = Date.now(), lireChoix, lireEnvois, ecrireEnvois, reserver = null, lireDonnees, lirePub, lireMain = async () => undefined, lireComptesEbay = async () => undefined, relireRetraits = async () => null, colis = async () => null, adresse, envoyer, compteur, config, service, acces = async () => true, retenir = async () => false, lever = async () => false }) {
   const mois = moisPasse(maintenant);
   if (mois.jour > JOUR_MAX) {
     // (7 déc.) Après le 7, seul un bilan RETENU par le garde-fou repart (dès qu'il est cohérent), jusqu'à la fin du mois.
@@ -391,7 +391,9 @@ export async function bilanMoisVendeur({ owner, maintenant = Date.now(), lireCho
   const pub = await lirePub();
   let main; try { main = await lireMain(); } catch (_) { main = undefined; }
   let relecture = null; try { relecture = main ? await relireRetraits(main) : null; } catch (_) { relecture = null; }
-  const b = calculerBilanMois({ d, pub: pub === undefined ? null : pub, mois, main, maintenant, relecture });
+  // (22 déc.) Le registre des comptes eBay (type pro / particulier LU) pour le précompte URSSAF ; pas lu ⇒ undefined (sans montant si concerné).
+  let comptesEbay; try { comptesEbay = await lireComptesEbay(); } catch (_) { comptesEbay = undefined; }
+  const b = calculerBilanMois({ d, pub: pub === undefined ? null : pub, mois, main, maintenant, relecture, comptesEbay });
   if (!bilanMoisAEnvoyer(b)) return 'données illisibles — réessai demain';
   // (7 déc., fix-mails-bilan-masse) Une lecture d'AVANT LA FIN DU MOIS (le 30 à 23 h) rendait tout « au moins » le 1er à
   // 6 h, et le mail partait ainsi pour le mois. Pendant la fenêtre, on attend qu'elle soit relue ; le partiel ne part

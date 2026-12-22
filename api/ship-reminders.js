@@ -323,6 +323,17 @@ async function fetchPaginatedBrut(path) {
 // ── LE BILAN DE LA SEMAINE (api/_lib/bilan-semaine.js) ───────────────────────
 // Une ligne de la base, projetée sur les seules clés voulues (§4.4 : `main`
 // pèse ~200 Ko). Trois états : objet · `null` (absente) · `undefined` (pas su).
+// (22 déc., précompte URSSAF eBay) Le registre `ebay_comptes`, PROJETÉ (`comptes` seulement : pseudo, clé, type LU, site —
+// aucun jeton). Trois états : { comptes } · null (aucune ligne) · undefined (pas lu ⇒ un mois concerné part sans montant).
+async function lireRegistreComptesEbay() {
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/${scoped('app_data?id=eq.ebay_comptes&select=comptes:data->comptes')}`, { headers: HEADERS });
+    if (!r.ok) return undefined;
+    const rows = await r.json();
+    if (!Array.isArray(rows)) return undefined;
+    return rows[0] ? { comptes: Array.isArray(rows[0].comptes) ? rows[0].comptes : [] } : null;
+  } catch (_) { return undefined; }
+}
 async function getRowProjete(id, cles) {
   try {
     const sel = cles.map((k) => `${k}:data->${k}`).join(',');
@@ -1021,6 +1032,7 @@ async function bilanDuMoisVendeur(maintenant = Date.now(), lireDonnees = lireDon
     lirePub: async () => { const m = await getRowProjete('main', ['vrm_benefice_jours']); return m === undefined ? undefined : (m && m.vrm_benefice_jours) || null; },
     // (22 nov., résumé du mois) Les colis à retirer publiés par l'app et les réglages URSSAF : `main` PROJETÉ (§4.4).
     lireMain: () => getRowProjete('main', MAIN_RESUME_MOIS),
+    lireComptesEbay: () => lireRegistreComptesEbay(),   // (22 déc.) précompte URSSAF : le type LU de chaque compte eBay
     relireRetraits: (m) => relectureRetraits(m),   // (7 déc.) la photo « à retirer » relue comme le widget
     // (7 déc.) Les colis à envoyer (la règle du widget et de Colis) : une preuve d'activité pour le garde-fou.
     colis: async () => { const d = await lireDonnees(); const n = colisAExpedier(d); return Number.isInteger(n) ? { n } : null; },
@@ -1282,7 +1294,7 @@ async function traiterVendeurApresRelecture() {
         const deja = await getRow('urssaf_reminder_dedup');
         if (deja === undefined) urssaf = 'mémo illisible — rien';
         else if ((deja || {}).mois !== mois && await pushCategorieActive('urssaf')) {
-          const n = notificationUrssaf({ today, main: await getRowProjete('main', MAIN_URSSAF) });
+          const n = notificationUrssaf({ today, main: await getRowProjete('main', MAIN_URSSAF), comptesEbay: await lireRegistreComptesEbay() });
           let res = { reserve: false, raison: '' };
           if (n.envoyer) {
             res = await reserverDedup('urssaf_reminder_dedup', (d) => !!d && d.mois === mois, (d) => ({ ...(d || {}), mois }));
@@ -1297,7 +1309,7 @@ async function traiterVendeurApresRelecture() {
         // carte « Déclarer » (où vit « Copier »). Une fois par échéance : son identité
         // (`veilleEcheance` dans le même mémo), réservée AVANT l'envoi. Famille
         // « Rappels » ; heures calmes ⇒ rangée dans la cloche, dite au réveil (`sendPushToAll`).
-        const n = rappelVeilleUrssaf({ today, main: await getRowProjete('main', MAIN_URSSAF) });
+        const n = rappelVeilleUrssaf({ today, main: await getRowProjete('main', MAIN_URSSAF), comptesEbay: await lireRegistreComptesEbay() });
         if (!n.envoyer) urssaf = n.raison;
         else {
           const deja = await getRow('urssaf_reminder_dedup');
