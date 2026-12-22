@@ -466,7 +466,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **22 déc. · Créateurs partenaires : 20 % du payé (réglable 1–50), accès offert + règle du premier mois, suivi « Abonné n° 7 », rentabilité à part, versement auto Stripe Connect (éteint), code gardé 60 j avec accord (bandeau)** · `2026-12-22-partenaires-createurs.md` · geste : appliquer la 069, activer Connect (`docs/lancement/stripe-connect.md`).
+- **22 déc. · Créateurs : 20 %, accès offert, suivi, code 60 j avec accord** · `2026-12-22-partenaires-createurs.md` · geste : 069, Connect.
 - **22 déc. · « Panne sur la réception » de 16 h 09 = UN e-mail sans signature Gmail rejoué chaque minute (503 « ancien script » à tort)** : quarantaine neutre « non authentifié » ; /statut dit « un e-mail à réessayer » au lieu de « panne » si d'autres sont rangés · `2026-12-22-collecteur-un-message.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
