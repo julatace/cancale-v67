@@ -3,7 +3,7 @@
 // 1512 px, clair et sombre ; captures dans BANC_CAPT (défaut scripts/bancs/captures/) — à REGARDER (§6.2).
 //   NODE_OPTIONS="--require=./scripts/bancs/_porte-banc.cjs --require=./scripts/bancs/_garde-reseau.cjs" BANC_PORT=… node scripts/bancs/ebay-stats.cjs
 // On exige :
-//   E. Ensemble : vendu = Σ (dû + frais) des commandes de la période, reçu = Σ (dû − frais), 6 commandes ; bénéfice « — » tant
+//   E. Ensemble : vendu = Σ dû au vendeur (frais compris, `ca` de ventesDeclarables), reçu = Σ (dû − frais), 6 commandes ; bénéfice « — » tant
 //      qu'aucun prix d'achat n'est relié (jamais 0) ; la phrase « 6 ventes sans prix d'achat » mène au geste ;
 //   T. Trafic : impressions 1 000, vues 50, clic 5 %, conversion 4 % (recalculés), « au moins » quand un compte manque ;
 //      sources en barres ; tableau par annonce ;
@@ -39,7 +39,7 @@ const ORDERS = CMD.map(([j, du, fr, pays, qui, offre], i) => ({
   paymentSummary: { totalDueSeller: e(du.toFixed(2)) }, totalMarketplaceFee: e(fr.toFixed(2)),
 }));
 const RECENTES = CMD.filter(([j]) => j < 30);
-const VENDU = RECENTES.reduce((s, c) => s + c[1] + c[2], 0), RECU = RECENTES.reduce((s, c) => s + c[1] - c[2], 0);
+const VENDU = RECENTES.reduce((s, c) => s + c[1], 0), RECU = RECENTES.reduce((s, c) => s + c[1] - c[2], 0);
 const FINANCES = Object.fromEntries(ORDERS.map((o, i) => [o.orderId, { net: 0, frais: 0, devise: 'EUR', versement: iso(Date.parse(o.creationDate) + 3 * JOUR), statut: 'SUCCEEDED', rembourse: false, sur: true, autresFrais: i === 1 ? 4.5 : 0 }]));
 const LISTINGS = [0, 1, 2, 3, 4].map((i) => ({ itemId: String(1300000000 + i), title: MODELES[i % 4] + ' bis', price: String(60 + i * 10), currency: 'EUR', qty: i === 4 ? '0' : '1', depuis: iso(MAINTENANT - (20 + i * 25) * JOUR), sku: 'VRM-' + (60 + i) }));
 // Le trafic (forme de lireRapportTrafic) : 30 jours, 1 000 impressions dont 800 en recherche, 40 vues de la recherche (5 %).
@@ -152,7 +152,7 @@ const prix = (t) => { const m = /(\d[\d\s\u202f\u00a0]*,\d{2})/.exec(t || ''); r
         await pg.waitForSelector('[data-ebst-tuile="ca"]', { timeout: 30000 });
         await pg.waitForTimeout(800);
         const ca = await tuile(pg, 'ca'), recu = await tuile(pg, 'recu'), ben = await tuile(pg, 'benefice'), n = await tuile(pg, 'commandes');
-        dit(ca && Math.abs(prix(ca.t) - VENDU) < 0.01, `E1. vendu = ${VENDU} € (dû + frais, 6 commandes de 30 j)`, ca && ca.t);
+        dit(ca && Math.abs(prix(ca.t) - VENDU) < 0.01, `E1. vendu = ${VENDU} € (dû au vendeur, frais compris, 6 commandes de 30 j)`, ca && ca.t);
         dit(recu && Math.abs(prix(recu.t) - RECU) < 0.01, `E2. reçu = ${RECU} € (dû − frais)`, recu && recu.t);
         dit(n && n.n === '6', 'E3. 6 commandes', n && n.t);
         dit(ben && ben.n === 'pas-su' && /—/.test(ben.t) && /sur 0/.test(ben.t), 'E4. bénéfice « — » sur 0 / 6 sans prix d’achat (jamais 0)', ben && ben.t);
