@@ -469,7 +469,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **22 déc. · « Mon mois avec VRM » partageable (Mes chiffres, sans pseudo, montants au choix) + « Tout en pause » (mode vacances, une ligne partout, eBay s'abstient) + import .json** · `2026-12-22-bilan-vacances.md` · geste : aucun.
+- **22 déc. · « Mon mois avec VRM » partageable (Mes chiffres, sans pseudo, montants au choix) + « Tout en pause » (mode vacances, une ligne partout, eBay s'abstient) + import .json ; départ = tout en pause + réponse d'absence Vinted une fois par conversation (ext. 5.751.0, `absencevacances`), retour seul au jour choisi, bilan du retour** · `2026-12-22-bilan-vacances.md` · geste : installer 5.751.0.
 - **21 déc. · Train ext 8 (ext. 5.747.0)** : #2386 onglet Achats + #2389 vente ↔ achat Kops, une version · geste : installer 5.747.0.
 - **21 déc. · Relier une vente à un achat Kops (ext. 5.747.0, `achatsliens`, train 8)** : achats Kops dans « Relier » (offre à 20 €, sinon cachés et dit), une rangée si reliés dans l'onglet Achats, prix = montant LU, saisie gardée, « Acheté via Kops » · `2026-12-21-vente-achat-kops.md` · geste : installer 5.745.
 

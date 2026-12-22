@@ -37,6 +37,32 @@ d'annonces depuis un autre outil (CSV/JSON) ; notifications utiles seulement, au
 - Preuves : `scripts/audit-pause-vacances.cjs` (exécute la règle ET le vrai passage eBay ; 5/5 mutations rouges) ;
   banc `bilan-partage.cjs` section V.
 
+## 2 bis. Le départ et le retour des vacances (précision de Julien relayée le 22 déc.) — **[ext] 5.751.0**
+Ce qui existait (9 déc., `2026-12-09-mode-vacances.md`) et reste : Vinted = mode vacances NATIF du compte (file,
+`mettreVacancesVinted`) ; Leboncoin = chaque annonce en pause et seules celles-là reprises (`vacancesLbcTick`) ; eBay =
+délai d'envoi allongé puis remis ; Vestiaire = à faire à la main (aucun chemin), dit. Rien n'est supprimé.
+Ajouté :
+- **Le départ pose « Tout en pause » (motif vacances)** : offres auto, baisses, favoris, publications programmées, agent
+  (l'IA ne négocie pas). Le retour ne lève QUE cette pause-là (un « Tout arrêter » posé à part reste).
+- **Réponse d'absence, Vinted, UNE fois par conversation** (`absenceTick`, extension 5.751.0, capacité `absencevacances`) :
+  sa case « Répondre une fois aux acheteurs » (allumée par défaut) ; le texte est RANGÉ par l'app au départ
+  (`texteAbsence` : SON message, sinon `vacp.absence.defaut` dans SA langue VRM — la langue de l'acheteur suivra le
+  réglage « S'adapter à la langue de l'acheteur » de `claude/ia-reponses-22dec` quand il existera ; non branché ici).
+  Premier passage du séjour : les conversations sont NOTÉES sans réponse ; ensuite un acheteur qui écrit reçoit le texte
+  tel quel, la mémoire « répondu » écrite AVANT l'envoi (jamais deux). Seule exception à l'arrêt, et seulement si l'arrêt
+  en cours EST celui des vacances (même heure que `vinted_discretion.vacances`) ; captcha, pause Vinted, compte de
+  l'onglet, plafonds inchangés. Leboncoin, eBay, Vestiaire : pas de chemin de réponse automatique ⇒ dit sous le groupe.
+- **Retour seul le jour choisi** (sa case, éteinte par défaut) : `PorteRetourVacances` (App.jsx) monte l'écran en
+  `auto`, invisible, le jour `au` à l'ouverture de VRM, et fait le MÊME retour que son toucher, une fois. Limite : il faut
+  que VRM soit ouvert (et l'extension pour Vinted) — rien ne tourne côté serveur.
+- **Bilan du retour** : « Annonces remises en ligne » (Leboncoin `reprises` + eBay `remis` ; « au moins » si un compte
+  n'est pas relu, « — » si rien), « Comptes Vinted rouverts », « Messages en attente » (non lus arrivés pendant
+  l'absence ; lecture ratée ⇒ « — »).
+- Preuves : `scripts/audit-absence-vacances.cjs` (vrai `absenceTick` dans le vm + règles de l'app) 28 verts, `--prouve`
+  12/12 ; rouge sur origin/main (fonction absente). Audits voisins verts : mode-vacances 54, agent-vrm 32, discrétion 83,
+  moteur-offres 39, coherence, extension-zip, actions-app, agir-si-connecte, traduction.
+- Version : 5.751.0 choisie pour ne pas croiser d'autres lots en vol (main sert 5.747.0) ; le train peut la renuméroter.
+
 ## 3. Import .json d'un autre outil
 - L'existant (Paramètres → Importer, CSV/XLSX, aperçu, correspondance des colonnes, identité, N° jamais
   réattribués, « Annuler cet import ») lit maintenant un `.json` : `lireJson` (src/importAchats.js) rend les mêmes
@@ -48,4 +74,4 @@ Déjà fait le 20 déc. (`2026-12-20-notifications-reglages.md`) : « Tes notifi
 Ventes, Offres, Colis arrivés (à retirer), chacun coupé ou gardé par le vendeur, aperçu et « Tester ». Rien ajouté.
 
 ## Geste de Julien
-Aucun.
+Installer l'extension 5.751.0 (réponse d'absence).
