@@ -56,6 +56,11 @@ const MUTATIONS = {
   nouvelles: ['vinted-sync-extension/background.js', "if (nouvelles) { if (!comptesN.has(String(p.uid)) || !photoNouvelle(p, plan, memo, t)) continue; cible = p; break; }", "if (nouvelles) continue;"],
   releve: ['vinted-sync-extension/background.js', "if (age < MARQUES_REPLAN_MIN_MS || !(await dressingReleveApres(Number(p.at) || 0))) return p;", "return p;"],
   rangee: ['src/ecrans/Comptabilite.jsx', "} else filigraneEtats[String(it.id)] = { etat: 'lecture' };", "}"],
+  // (22 déc., filigrane-reconnu) une extension qui ne sait pas lire comptée comme « lu » ; la question remplacée par la reprise seule.
+  lecturePasSue: ['src/republierMain.js', "return maintenant - t >= (lecturePossible ? 24 * 3600e3 : FENETRE_REPUB_MAIN_MS);", "return maintenant - t >= 24 * 3600e3;"],
+  repriseSeule: ['src/republierMain.js', "    if (porte && !prouve) { change = true; continue; }\n", ""],
+  questionTardive: ['src/republierMain.js', "  return { ancien: anc, numero: num, titre: str(s.titre) };\n}", "  return null;\n}"],
+  recreeBloque: ['src/repriseNumero.js', "(cur.recreeDe && String(cur.recreeDe) !== a)) continue;", "cur.recreeDe) continue;"],
   budget: ['vinted-sync-extension/background.js', "    const refus = await gardeImageCdn(cible.uid);\n", "    const refus = null;\n"],
   renfort: ['src/enAttente/filigraneCle.js', 'const amp = amplitude * renfortV2(rgba, w, h);', 'const amp = amplitude;'],
   source: ['src/republierMain.js', 'return n > 1 ? null : x;', 'return null;'],
@@ -321,7 +326,7 @@ const r2 = (x) => Math.round(x * 100) / 100;
     const recrees = AA.fusionLiensRecrees(recreesExt, AA.liensRepubMain(eff, { presentes: new Set(), dejaRecrees: recreesExt }));
     return { eff, recrees, liens: lM };
   };
-  const passage = ({ items, fiches = {}, pool = [], complets = { 111: true, 222: true }, dossiers = {}, marques = {}, sans = new Set(), suivis = {}, recreesExt = {}, reserves = {}, reponses = {}, maintenant = MAINTENANT }) => {
+  const passage = ({ items, fiches = {}, pool = [], complets = { 111: true, 222: true }, dossiers = {}, marques = {}, sans = new Set(), suivis = {}, recreesExt = {}, reserves = {}, reponses = {}, maintenant = MAINTENANT, lectureMarquesOk = true }) => {
     const { eff, recrees } = chaineApp({ suivis, marques, items, recreesExt, fichesEA: dossiers });
     const nextNum = JSON.parse(JSON.stringify(fiches));
     const nextUsed = new Set(pool), taken = new Set(pool), takenK = new Set(pool.map(String));
@@ -345,6 +350,11 @@ const r2 = (x) => Math.round(x * 100) / 100;
       decisionSansFiligrane: () => ({ action: 'neuf' }),
       ...(P ? { questionEchue: (t) => P.questionEchue(t, maintenant) } : {}),
       ...(RM.attenteRepubMain ? { attenteRepubMain: (o) => RM.attenteRepubMain({ ...o, maintenant }) } : {}),
+      // (22 déc., filigrane-reconnu) ce que l'écran pose avant le bloc : l'extension de CE navigateur sait-elle lire la marque ?
+      lectureMarquesOk, recreesNum: recreesExt,
+      ...(RM.attenteRepubEchue ? { attenteRepubEchue: (o) => RM.attenteRepubEchue({ ...o, maintenant }) } : {}),
+      ...(RM.marqueTardive ? { marqueTardiveRM: RM.marqueTardive } : {}),
+      ...(RM.reprisesSansToucher ? { reprisesSansToucher: RM.reprisesSansToucher } : {}),
       ...(RC ? { aDireRC: RC.aDire, idReconnuRC: RC.idReconnu, CLE_FICHES_EA: 'vrm_fiches_neuves' } : {}),
     };
     vm.createContext(ctx);
@@ -426,11 +436,49 @@ const r2 = (x) => Math.round(x * 100) / 100;
     const pr = r3.propositions.find((x) => x.id === '9202');
     dit(r3.fiches[9202] && r3.fiches[9202].numero === '281' && !pr,
       'B5 · aucune photo filigranée (lue en entier) ⇒ NOUVEL article : N° neuf 281, aucune question, jamais 213', JSON.stringify({ f: r3.fiches[9202], pr }));
-    // Après 24 h : la règle des questions (14 déc.) — un N° neuf, que la reprise remplace dès que la marque est lue.
+    // Après 24 h, la marque POUVANT être lue (extension à jour) : la règle des questions (14 déc.) — un N° neuf.
+    // (22 déc., filigrane-reconnu, demande de Julien) La marque lue ENSUITE ne change plus rien toute seule : « Cette annonce est la
+    // N° 213 republiée. Remettre le N° 213 ? » à SON toucher ; « Oui » ⇒ 213 (281 reste brûlé) ; « Non » ⇒ 281 gardé, plus demandé.
     const tard = passage({ items: [annonceN(9201, '111', { t: MAINTENANT - 30 * 3600e3 })], fiches, pool, marques: {}, suivis, maintenant: MAINTENANT });
-    const repris = passage({ items: [annonceN(9201, '111', { t: MAINTENANT - 30 * 3600e3 })], fiches: tard.fiches, pool: tard.pool, marques: { 9201: 'k500600' }, suivis });
-    dit(tard.fiches[9201] && tard.fiches[9201].numero === '281' && repris.fiches[9201] && repris.fiches[9201].numero === '213' && repris.pool.includes(281) && !repris.fiches[9202],
-      'B4 · pas lue après 24 h ⇒ N° neuf 281 ; marque lue ensuite ⇒ 213 repris, 281 reste brûlé (jamais redonné)', JSON.stringify({ tard: tard.fiches[9201], repris: repris.fiches[9201] }));
+    const lue = passage({ items: [annonceN(9201, '111', { t: MAINTENANT - 30 * 3600e3 })], fiches: tard.fiches, pool: tard.pool, marques: { 9201: 'k500600' }, suivis });
+    const prT = lue.propositions.find((x) => x.id === '9201');
+    dit(tard.fiches[9201] && tard.fiches[9201].numero === '281' && lue.fiches[9201] && lue.fiches[9201].numero === '281' && prT && prT.raison === 'marque-tardive' && prT.actuel === '281' && prT.candidats.length === 1 && prT.candidats[0].numero === '213' && prT.candidats[0].id === '8201',
+      'B4b · N° neuf 281 posé (lecture possible, 24 h passées) ; la marque lue ENSUITE ⇒ 281 INCHANGÉ et la question « Cette annonce est la N° 213 republiée ? » (son toucher)', JSON.stringify({ tard: tard.fiches[9201], lue: lue.fiches[9201], pr: prT, err: lue.erreur }));
+    const oui = passage({ items: [annonceN(9201, '111', { t: MAINTENANT - 30 * 3600e3 })], fiches: lue.fiches, pool: lue.pool, marques: { 9201: 'k500600' }, suivis: { 8201: { ...suivis[8201], nouvelId: '9201', lieAt: new Date(MAINTENANT).toISOString(), origine: 'marque' } } });
+    dit(oui.fiches[9201] && oui.fiches[9201].numero === '213' && oui.pool.includes(281) && !oui.propositions.some((x) => x.id === '9201'),
+      'B4b · SON « Oui » (le lien de « Republier à la main ») ⇒ 213 remis, 281 reste brûlé (jamais redonné), plus de question', JSON.stringify({ f: oui.fiches[9201], err: oui.erreur }));
+    const non = passage({ items: [annonceN(9201, '111', { t: MAINTENANT - 30 * 3600e3 })], fiches: lue.fiches, pool: lue.pool, marques: { 9201: 'k500600' }, suivis, reponses: { 9201: { choix: 'non', anciens: ['8201'], at: 'x' } } });
+    dit(non.fiches[9201] && non.fiches[9201].numero === '281' && !non.propositions.some((x) => x.id === '9201'), 'B4b · SON « Non » ⇒ 281 gardé, la question ne revient pas', JSON.stringify(non.fiches[9201]));
+  }
+  { // B9 · (22 déc., son cas réel) l'extension de ce navigateur NE SAIT PAS lire la marque d'une nouvelle annonce (5.720 < 5.735) :
+    // « pas su » ≠ « lue sans marque » ⇒ la nouvelle d'un suivi ATTEND au-delà de 24 h (72 h au plus), jamais un N° neuf entre-temps.
+    const h30 = new Date(MAINTENANT - 30 * 3600e3).toISOString();   // ses photos marquées AVANT la publication (sinon pas sa republication)
+    const suivis = { 8211: suivi('223', 500611, { at: h30, marqueesAt: h30, photosAt: h30 }) }, fiches = { 8211: { numero: '223', auto: true, accountId: '111' } };
+    const r27 = passage({ items: [annonceN(9211, '111', { t: MAINTENANT - 27 * 3600e3 })], fiches, pool, marques: {}, suivis, lectureMarquesOk: false });
+    dit(!(r27.fiches[9211] && String(r27.fiches[9211].numero || '').trim()) && r27.nouveaux.length === 0 && r27.etats && r27.etats['9211'] && r27.etats['9211'].etat === 'lecture',
+      'B9 · publiée il y a 27 h, extension sans la lecture des nouvelles annonces ⇒ AUCUN N° neuf, la rangée dit « Filigrane pas encore lu »', JSON.stringify({ f: r27.fiches[9211], e: r27.etats, err: r27.erreur }));
+    const lu27 = passage({ items: [annonceN(9211, '111', { t: MAINTENANT - 27 * 3600e3 })], fiches: r27.fiches, pool: r27.pool, marques: { 9211: 'k500611' }, suivis, lectureMarquesOk: true });
+    dit(lu27.fiches[9211] && lu27.fiches[9211].numero === '223' && lu27.nouveaux.length === 0, 'B9 · la marque lue ensuite (extension mise à jour) ⇒ 223, son N°, sans N° neuf brûlé', JSON.stringify(lu27.fiches[9211]));
+    const r80 = passage({ items: [annonceN(9212, '111', { t: MAINTENANT - 80 * 3600e3 })], fiches, pool, marques: {}, suivis, lectureMarquesOk: false });
+    dit(r80.fiches[9212] && r80.fiches[9212].numero === '281', 'B9 · au-delà de 72 h ⇒ un N° neuf (aucune annonce n’attend sans borne)', JSON.stringify(r80.fiches[9212]));
+  }
+  { // B10 · (22 déc., son cas réel) la fiche porte DÉJÀ la trace d'une reprise de CETTE ancienne (`recreeDe`, `numeroRendu`) mais son N° est
+    // revenu au N° neuf (une copie d'un autre appareil l'a recouvert) : ni la reprise ni le filet ne la revoyaient. La question revient.
+    const suivis = { 8221: suivi('224', 500622) };
+    const fiches = { 8221: { numero: '224', auto: true, accountId: '111' }, 9221: { numero: '281', auto: true, accountId: '111', numberedAt: 'x', recreeDe: '8221', recreeAt: 'y', numeroRendu: { de: '281', at: 'y' }, relie: { par: 'filigrane' } } };
+    const r = passage({ items: [annonceN(9221)], fiches, pool, marques: { 9221: 'k500622' }, suivis });
+    const pr = r.propositions.find((x) => x.id === '9221');
+    dit(r.fiches[9221].numero === '281' && pr && pr.candidats[0].numero === '224' && pr.actuel === '281', 'B10 · fiche « reprise » revenue au N° neuf ⇒ la question « N° 224 republiée ? » revient (rien ne change seul)', JSON.stringify({ f: r.fiches[9221], pr, err: r.erreur }));
+    const oui = passage({ items: [annonceN(9221)], fiches: r.fiches, pool: r.pool, marques: { 9221: 'k500622' }, suivis: { 8221: { ...suivis[8221], nouvelId: '9221' } } });
+    dit(oui.fiches[9221] && oui.fiches[9221].numero === '224', 'B10 · SON « Oui » ⇒ 224 remis', JSON.stringify(oui.fiches[9221]));
+    // Garde-fous : l'ancienne encore présente, le N° porté par une autre annonce présente, un N° posé à la main ⇒ aucune question.
+    const g1 = passage({ items: [annonceN(9221), annonceN(8221)], fiches, pool, marques: { 9221: 'k500622' }, suivis });
+    const g2 = passage({ items: [annonceN(9221), annonceN(9222)], fiches: { ...fiches, 9222: { numero: '224', auto: false, manuelAt: 'z', accountId: '111' } }, pool, marques: { 9221: 'k500622' }, suivis });
+    const g3 = passage({ items: [annonceN(9221)], fiches: { ...fiches, 9221: { ...fiches[9221], auto: false, manuelAt: 'z' } }, pool, marques: { 9221: 'k500622' }, suivis });
+    const g4 = passage({ items: [annonceN(9221)], fiches, pool, marques: { 9221: 'k500622' }, suivis: { ...suivis, 8222: suivi('225', 500622) } });
+    const aucune = (x) => !x.propositions.some((p) => p.id === '9221') && x.fiches[9221].numero !== '224' && x.fiches[9221].numero !== '225';
+    dit(aucune(g1) && aucune(g2) && aucune(g3) && aucune(g4), 'B10 · l’ancienne encore là, le N° sur une autre annonce présente, un N° posé à la main, deux suivis à la même marque ⇒ aucune question, rien changé',
+      JSON.stringify([g1, g2, g3, g4].map((x) => [x.fiches[9221].numero, x.propositions.length])));
   }
   { // B5 · la marque d'aucun suivi : jamais un N° deviné.
     const suivis = { 8301: suivi('214', 500700) }, fiches = { 8301: { numero: '214', auto: true, accountId: '111' } };
