@@ -115,6 +115,8 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   // (29 nov., en-attente-2) « Nouvel article » : « Où le publier » liste ses comptes Vinted et les trois autres sites ; le
   // choix part avec la fiche (site, compte) — la proposition ne regardera que ce compte / ce site.
   await page.click('[data-ea-nouveau]');
+  // (21 déc.) « Où le publier » est l'étape 4 du pas à pas : Continuer ×3 pour y arriver.
+  for (const e of ['photos', 'details', 'prix']) { await page.waitForSelector(`[data-na-continuer="${e}"]`, { timeout: 5000 }).catch(() => {}); await page.click(`[data-na-continuer="${e}"]`, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(250); }
   await page.waitForSelector('[data-ea-ou-ouvrir]', { timeout: 6000 });
   await page.waitForTimeout(300);
   await page.click('[data-ea-ou-ouvrir]');

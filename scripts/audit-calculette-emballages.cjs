@@ -107,8 +107,9 @@ const url = (f) => require('url').pathToFileURL(path.join(SRC, f)).href;
   const dest = act[0] ? AC.destinationAction(act[0]) : null;
   dit(act[0] && act[0].id === 'calculette' && dest && dest.feuille === 'calculette', '⌘K « calculette » OUVRE la calculette', JSON.stringify(dest));
   const A = sansCommentaires(lire('App.jsx'));
-  dit(/data-achats-calculette=""[^>]*onClick=\{\(\) => \{ try \{ window\.dispatchEvent\(new Event\('vrm:calculette'\)\)/.test(A) && /if \(d\.feuille === 'calculette'\) \{ setCalcOuverte\(true\); return; \}/.test(A)
-    && /\{calcOuverte && <GardeEcran nom="calculette"/.test(A), 'K13 ouverte depuis Achats (bouton) et ⌘K, sous son garde-fou');
+  // (21 déc., Julien : « enlève calculette… c'est de la grosse merde ») Plus aucune entrée dans Achats ; ⌘K l'ouvre encore.
+  dit(!/data-achats-calculette/.test(A) && /if \(d\.feuille === 'calculette'\) \{ setCalcOuverte\(true\); return; \}/.test(A)
+    && /\{calcOuverte && <GardeEcran nom="calculette"/.test(A), 'K13 retirée d’Achats (décision du 21 déc.), ⌘K l’ouvre encore sous son garde-fou');
 
   // ── P ────────────────────────────────────────────────────────────────────
   console.log('\n── P. L’historique de prix');

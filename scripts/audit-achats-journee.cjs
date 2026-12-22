@@ -132,7 +132,7 @@ async function main() {
   dit(/partsMarques\(src, F\.de, F\.a, mesure\)/.test(sec) && /<Donut /.test(sec) && /MARQUE_INCONNUE/.test(sec), 'A6 Par marque : LA règle (`partsMarques`) dans l’anneau partagé, la marque non renseignée nommée');
   dit(/closest\('\[data-v4-ind-p\]'\)/.test(sec) && /CLE_PERIODE_JOURNEE/.test(sec), 'A5 la période est celle du sélecteur du haut');
   dit(/proche\(Number\(y\.de\), b\.de\)/.test(sec) && /n-aj-v/.test(sec) && /n-aj-a/.test(sec), 'A5 deux barres par période : les ventes (le bâton du haut, même début) et les achats');
-  dit(/onClick=\{sp > 0 \? ouvrirAchats : ouvrirDetail\}/.test(sec) && /onNav\('cat_achats'\)/.test(sec) && /aj\.sansPrix/.test(sec), 'A5 « N sans prix › » ouvre Achats');
+  dit(/onClick=\{sp > 0( \|\| seul > 0)? \? ouvrirAchats : ouvrirDetail\}/.test(sec) && /onNav\('cat_achats'\)/.test(sec) && /aj\.sansPrix/.test(sec), 'A5 « N sans prix › » ouvre Achats');
   dit(/<AchatsJournee ind=\{indA\} series=\{seriesBatons\(\{ ind: indA/.test(jou) && /<AchatsJournee ind=\{indA\}[^>]*\bcote\/>/.test(jou), 'A5 montée au téléphone et à l’ordinateur, avec les ventes du haut');
   // ── B le remboursement ──
   const { rembFiche, coutFicheNet, entreeAchatNet, texteRembPose, lireRembPose, publierRemboursements } = R;

@@ -299,3 +299,24 @@
   html:root:root:root body .n-eg-prop[data-eg-prop-forme="cellule"] :is([data-eg-autre], [data-eg-propre]) { position: relative !important; }
   html:root:root:root body .n-eg-prop[data-eg-prop-forme="cellule"] :is([data-eg-autre], [data-eg-propre])::before { content: "" !important; position: absolute !important; top: -4px !important; bottom: -4px !important; left: 0 !important; right: 0 !important; }
 }
+
+/* 14 · LA TÊTE DE LA COLONNE SUR UNE SEULE LIGNE, À TOUTE HAUTEUR (21 déc., Julien à l'ordinateur : « à côté du bouton d'extension,
+   il y a Nouveau : totalement mangé par la marge quand ce n'est pas en plein écran ; en plein écran il se retrouve en dessous »).
+   Mesuré (banc entete-largeurs) : fenêtre ≤ 720 de haut, « Nouveau » passait sur la ligne de la marque et du voyant de l'extension
+   (arrivé le 20 déc.) — 1280 × 700 : « Nouve » coupé, « Réduire » poussé hors de la colonne ; plus haute, il tombait seul sur une
+   seconde ligne. Désormais UNE ligne partout : marque · voyant de l'extension · ⊕ « Nouveau » (un rond 40, son nom en bulle et pour le
+   lecteur d'écran, la même feuille) · « Réduire » (40). 4 + 73 + 6 + voyant + 4 + 40 + 4 + 40 tient dans les 216 px de la colonne ;
+   le voyant seul peut céder de la place (il rogne son contenu, jamais un bouton). */
+@layer vrm-v3 {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
+  html:root:root:root:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-tete { flex-wrap: nowrap !important; column-gap: 4px !important; row-gap: 0 !important; min-width: 0 !important; }
+  html:root:root:root:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-tete .n-marque-vrm { flex: none !important; margin: 0 0 0 4px !important; }
+  html:root:root:root:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-tete .n-ie-place { order: 0 !important; flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden !important; margin: 0 auto 0 6px !important; }
+  html:root:root:root:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus.n-laterale-plus { order: 1 !important; flex: none !important;
+    width: 40px !important; min-width: 40px !important; height: 40px !important; min-height: 40px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; justify-content: center !important; gap: 0 !important;
+    border-radius: 999px !important; background: var(--n-v3-surface) !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; }
+  html:root:root:root:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus .n-laterale-plus-disque { display: flex !important; flex: 0 0 26px !important; width: 26px !important; height: 26px !important; }
+  html:root:root:root:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus .n-laterale-plus-libelle { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important; }
+  html:root:root:root:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-reduire { order: 2 !important; flex: none !important; width: 40px !important; min-width: 40px !important; height: 40px !important; }
+}
+}

@@ -4,6 +4,7 @@
 //  démarrage (audit-francais-differe). Les règles restent celles de PlansSoloPro.jsx et d'api/_lib/plan-regle.js.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { LigneQuotas } from './LigneQuotas.jsx';
 import { OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_SOLO_CENTIMES, PRIX_PRO_CENTIMES, MOIS_PAYES_ANNUEL } from '../../api/_lib/plan-regle.js';
 import { Pastilles, plateformeChoisie, dateLongue, montant, montantCourt, annuelDe } from './PlansSoloPro.jsx';
 import './plans.css';
@@ -90,11 +91,12 @@ export function OffresSoloPro({ x, choix, onChoix, plateforme, onPlateforme, pri
                 <button type="button" className="vrm-plan-pourquoi" data-gratuit-pourquoi="" aria-expanded={pourquoiGratuit} onClick={() => setPourquoiGratuit((v) => !v)}>{tr('offres20.pourquoi')}</button>
               </div>
               <div className="vrm-plan-offre-ligne">{tr('vitrine.gratuit.ligne')}</div>
+              {gratuitActuel ? <LigneQuotas x={x}/> : null}{/* (22 déc., D8) les compteurs sans « Pourquoi ? » */}
             </div>
             <div className="vrm-plan-offre-prix" data-prix="gratuit" data-prix-centimes="0"><span className="vrm-plan-montant">{montantCourt(0)}</span></div>
             {pourquoiGratuit ? <div className="vrm-plan-offre-corps" data-gratuit-detail="">
               <div className="vrm-plan-phrase">{tr('offres20.gratuit.ligne')}</div>
-              {quotas}
+              {gratuitActuel ? null : quotas}{/* (22 déc., D8) déjà sur la rangée : le même nombre ne s'écrit pas deux fois */}
             </div> : null}
           </div>
         ) : null}
