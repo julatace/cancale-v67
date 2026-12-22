@@ -54,6 +54,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'a-envoyer-pas-su', date: '2026-12-21', titre: 'À envoyer : jamais 0 sans lecture', phrase: 'Un compte pas lu : « au moins », nommé.', tab: 'espace_vinted', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (21 déc., argent-pas-calcule) Bénéfice pas encore publié : Argent ne parle plus d'un « compte pas lu » d'un compte lu.
   { id: 'argent-pas-calcule', date: '2026-12-21', titre: 'Argent : « Pas encore calculé » ouvre Ma journée', phrase: 'Plus de « compte pas lu » quand le compte est lu.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (21 déc., vente-achat-kops) Julien : « relier une vente à un achat Kops » — docs/passation/2026-12-21-vente-achat-kops.md
+  { id: 'vente-achat-kops', date: '2026-12-21', titre: 'Relier une vente à un achat Kops', phrase: 'Tes achats Kops dans « Relier un achat », marqués Kops.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-fr-kops]' },
   // (21 déc., kops-tout) Julien : « on capte également les points relais, enfin, on capte absolument tout de Kops ».
   { id: 'kops-points-relais', date: '2026-12-21', titre: 'Kops : le point relais de chaque achat', phrase: 'Arrive à montre le point, le code et tout Kops.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-aa-source="outil"]' },
   // (21 déc., lbc-transactions-fond) Julien : « tout doit être capté, sans avoir à naviguer » — ventes, achats et bordereaux

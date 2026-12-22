@@ -4236,6 +4236,16 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **20 déc. · Communauté : « Créer un groupe » / « Entrer » seulement dans l'onglet Groupes** (la carte garde les puces du groupe affiché + « Gérer mes groupes › » et ses demandes à confirmer) · `src/communaute/Communaute.jsx`, banc `communaute` partie 020 · geste : aucun.
 - **20 déc. · « Tes notifications »** : chaque type envoyé, son aperçu, son interrupteur, « Tester » ; s'ouvre dès les notifications acceptées · `2026-12-20-notifications-reglages.md` · geste : aucun.
 
+### Lignes de §9 (déplacées telles quelles de CLAUDE.md le 21 déc. 2026, onglet Achats)
+- **20 déc. · Offres Gratuit / 10 / 15 / 20 €** (remplace 20/25 du 19 déc.) : règle `api/_lib/plan-regle.js`, permis serveur (route ; extension : PR #2365, 5.742.0 par l’intendant), migration 063, CGV 2026-12-20, lancement −10 %, seuil parrainage 50 € (sa décision) · `2026-12-20-offres-10-15-20.md` · geste : 063, 6 prix + 2 coupons Stripe.
+- **21 déc. · Trains 5 et 6 (ext. 5.733.0 puis 5.742.0)** : 21 lots (#2331 à #2365), une version par train, 5.725 à 5.741 jamais servies ; lignes de chaque lot : `historique-divers.md` (« train 5 », « train 6 ») · `2026-12-20-suite-trains.md` · geste : installer la 5.743.0.
+
+### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 21 déc. 2026, vente-achat-kops)
+- **21 déc. · Train 7 (ext. 5.743.0)** : #2369 accès, règle serveur unique (063 corrigée avant application), aperçu du rendu caché · `2026-12-20-offres-10-15-20.md` · geste : appliquer la 063 puis la requête de vérification ; #2371 Kops capté en entier (`kopstout`) ; #2375 Republier Leboncoin avec SES photos ; #2333 (suite) un n° de suivi = une carte, anneau du délai comme Kops ; #2370 codes hors ligne « dans tous les cas » ; lignes : `historique-divers.md` (« train 7 »).
+
+### Extension servie — 5.743 (déplacé tel quel de CLAUDE.md le 21 déc. 2026, train ext 8)
+**Extension servie : 5.743.0** (21 déc., train 7 : 5.743 = 5.742 + Kops capté en entier : point relais, code, QR, suivi, montants, articles, vendeur (`kopstout`) ; 5.742 et avant : `historique-divers.md`, « Extension servie — 5.742 »).
+
 ## Déplacé de CLAUDE.md §9 le 20 déc. 2026 (tel quel, claude/ebay-ecran-20dec)
 - **19 déc. · Stock « À ranger » = en ligne (Vinted, Leboncoin, eBay, Vestiaire, marque de chaque site) + fiches à poster — rien d'autre** (sa demande ; retours et « remises » ni en ligne ni préparés n'y sont plus, masquées et « à confirmer » restent à part ; annonces pas lues ⇒ « — ») : règle unique `src/stockARanger.js`, deux groupes téléphone et ordinateur · `docs/passation/2026-12-19-stock-a-ranger.md` · banc `stock-a-ranger` · geste : aucun.
 ### Lignes du §9 de CLAUDE.md déplacées le 21 déc. (telles quelles)
@@ -4275,3 +4285,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **21 déc. · Scanner un colis** : le scanner d'avant (pas de second), + Menu, « À envoyer » (« À retirer » avait déjà le sien) ; aucun ⇒ n° + Copier ; hors ligne daté ; code entier sur l'étiquette · `2026-12-21-scanner-colis.md` · geste : aucun.
 - **20 déc. · Offres Gratuit / 10 / 15 / 20 €** (remplace 20/25 du 19 déc.) : règle `api/_lib/plan-regle.js`, permis serveur (route ; extension : PR #2365, 5.742.0 par l’intendant), migration 063, CGV 2026-12-20, lancement −10 %, seuil parrainage 50 € (sa décision) · `2026-12-20-offres-10-15-20.md` · geste : 063, 6 prix + 2 coupons Stripe.
 - **21 déc. · Train 7 (ext. 5.743.0)** : #2369 accès, règle serveur unique (063 corrigée avant application), aperçu du rendu caché · `2026-12-20-offres-10-15-20.md` · geste : appliquer la 063 puis la requête de vérification ; #2371 Kops capté en entier (`kopstout`) ; #2375 Republier Leboncoin avec SES photos ; #2333 (suite) un n° de suivi = une carte, anneau du délai comme Kops ; #2370 codes hors ligne « dans tous les cas » ; lignes : `historique-divers.md` (« train 7 »).
+
+### Lignes du §9 de CLAUDE.md déplacées le 22 déc. (telles quelles, train app 3 après le train ext 8, taille < 60 000 octets)
+- **21 déc. · Scanner une photo : « k604622 introuvable » = marque posée par « Republier à la main » (`vrm_repub_main`, aucune fiche) ⇒ cherchée partout (fiches sans N°/retirées, suivis, annonces lues), nuage relu avant, lecture visible** · `2026-12-21-scanner-introuvable.md` · geste : aucun.
+- **21 déc. · « À envoyer » : rien lu ⇒ « — », un compte pas lu ⇒ le total connu + « <compte> pas lu · au moins » (jamais « 0 »)** : `vintedManque` sur `vrm_colis_aposter` (`src/colisCouverture.js`), lu par l'onglet Vinted, Aujourd'hui, la carte et « À distance » · banc `aposter-pas-su` · geste : aucun.
+- **21 déc. · Panneau : onglet « Achats » (ext. 5.747.0, `ongletachats`, train 8)** : achats de tous ses comptes comme Messages, lecture honnête, Kops à 20 € seul (`kopsDansOffre`) par identité ; bandeau « Autorise… » retiré · `2026-12-21-ext-onglet-achats.md` · geste : installer 5.744.

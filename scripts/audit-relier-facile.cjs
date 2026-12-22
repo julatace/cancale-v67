@@ -136,7 +136,7 @@ const achat = (tx, title, t, prix = '35.0', extra = {}) => ({ transaction_id: tx
   dit(/data-la-relier=\{tx\}[^\n]*onClick=\{\(\) => setChoisi\(/.test(G) && /data-la-relier=\{x\.key\}[^\n]*onClick=\{\(\) => setChoisi\(/.test(I), 'R3 « Relier » de la meilleure proposition CHOISIT (puis « Oui » relie)');
   const A = sansCommentaires(APP);
   const ra = A.slice(A.indexOf('  const relierAchat = async (a, opts = {}) => {'), A.indexOf('  const entreePicker = '));
-  dit(/const w = await ecritureRelierAchat\(a\); if \(!w\) return;[\s\S]*cible\._serie && serieRelRef\.current[\s\S]*ouvrirSerieA/.test(ra), 'R4 la série n’avance qu’APRÈS l’écriture d’avant (`ecritureRelierAchat`, `confirmerLiaison`)');
+  dit(/const w = await ecritureRelierAchat\(a(?:, entreeVuePicker\(cible\))?\); if \(!w\) return;[\s\S]*cible\._serie && serieRelRef\.current[\s\S]*ouvrirSerieA/.test(ra), 'R4 la série n’avance qu’APRÈS l’écriture d’avant (`ecritureRelierAchat`, `confirmerLiaison`)');
   dit(/serieRelier: [^\n]*lancerSerieRelier\('vente'\)/.test(A) && /data-vn-serie-relier/.test(fs.readFileSync(path.join(SRC, 'natif/ecrans/Ventes.jsx'), 'utf8')), 'R5 Ventes : « N sans achat · Relier en série »');
   dit(/onCompleter\('relier-serie'\)/.test(fs.readFileSync(path.join(SRC, 'natif/ecrans/Annonces.jsx'), 'utf8')) && /completer\.sujet === 'relier-serie'/.test(A), 'R6 Annonces : « Relier mes achats en série » (instance Compléter)');
   dit(/data-achat-relier=\{tid\}[^\n]*setRelierDepuis\(/.test(A) && /onRelier=\{\(l\) => setRelierDepuis\(/.test(A), 'R7 Achats (liste et tableau) : « Relier à une vente / annonce » ouvre la feuille inverse');

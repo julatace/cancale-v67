@@ -850,7 +850,10 @@ import { heritageAvant, liensAvecFiches, champsLien, ficheAvecSaisie } from '../
 import { statutAchatRelier, statutVenteRelier, statutAnnonceVinted, statutArticleRelier } from '../relierFiltres.js';
 import { poserPrixMiniLigne, cleMarqueVendeur } from '../App.jsx';
 import { pagesEnPng } from '../App.jsx';   // (9 déc., lot thermique-imprimante) images vers l'app de l'imprimante
-import { lireAchatsImportes, ecrireAchatsImportes } from '../App.jsx';   // (3 déc., lot import-achats-csv)
+import { lireAchatsImportes, ecrireAchatsImportes, lireLiensKops } from '../App.jsx';
+import { achatsSelonOffreKops, ecritureLienKops, estKops, kopsSeul, montantKops, acheteViaKops, prixSaisiMain } from '../venteAchatKops.js';   // (21 déc., lot vente-achat-kops)
+import { kopsDansOffreApp } from '../abonnement/kopsOffre.js';
+import { abonnementPublie, suivreAbonnement } from '../abonnement/etatAbonnement.js';   // (3 déc., lot import-achats-csv)
 import { fusionAchatsImportes, ventilationImport, relaisOutilDeAchat, relaisAvecOutil } from '../importAchatsCsv.js';
 // (20 déc., suite-trains) La feuille « Importer un fichier » ne s'ouvre que sur SON toucher : chargée à la demande (son français part
 // avec elle, hors du démarrage — audit-francais-differe).
@@ -8635,6 +8638,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // n'est pas la bonne il n'y avait que le défilement.
   const [pickerQ, setPickerQ] = useState('');
   const [purchasesPick, setPurchasesPick] = useState({ loading:false, items:[] });
+  // (21 déc., lot vente-achat-kops — Julien : « relier une vente à un achat Kops ») Kops n'existe que dans l'offre à 20 € : LA porte
+  // `kopsDansOffreApp` (src/abonnement/kopsOffre.js) sur la réponse du serveur ; hors offre ou pas lue, les achats seulement dans Kops
+  // quittent la feuille « Relier » et c'est dit (`achatsPick.caches`, sa raison).
+  const [aboKops, setAboKops] = useState(() => abonnementPublie());
+  useEffect(() => suivreAbonnement(setAboKops), []);
+  const offreKops = useMemo(() => kopsDansOffreApp(aboKops), [aboKops]);
+  const achatsPick = useMemo(() => achatsSelonOffreKops(purchasesPick.items, offreKops), [purchasesPick.items, offreKops]);
 
   // Numéros : édition depuis l'onglet Annonces.
   const updatePair = (item, patch) => {
@@ -18630,7 +18640,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         if (r.ok) for (const o of r.items) { const id = String(o.transaction_id); if (!vus.has(id)) { vus.add(id); out.push({ ...o, _acc: acc }); } }
       }
       // (3 déc., lot import-achats-csv) + les achats importés d'un autre outil (par identité, jamais en double).
-      { const imp = await lireAchatsImportes().catch(() => null); if (imp) { const f = fusionAchatsImportes(out, imp, { exclus: achatsMasques() }); out.length = 0; out.push(...f); } }
+      { const [imp, liensKops] = await Promise.all([lireAchatsImportes().catch(() => null), lireLiensKops().catch(() => null)]); if (imp) { const f = fusionAchatsImportes(out, imp, { exclus: achatsMasques(), liensKops }); out.length = 0; out.push(...f); } }
       setFillBuyAchats({ loading:false, items: out });
       achatsEnCours.current = null;
       return out;
@@ -19010,6 +19020,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   [chargerAchats, liensAchats, indexRecusAchat, numeros]);
   useEffect(() => { poserOutilsAchat(outilsAchatAvant); return () => poserOutilsAchat(null); }, [outilsAchatAvant]);   // (22 nov., achats-lot) un achat divisé est complet
   const prixPayeAchat = (a) => {
+    if (a && a._montantIncertain) return null;   // (21 déc., lot vente-achat-kops) un montant incertain (Kops, import) est montré, jamais compté
     if (lotDe(a).lot) { const v = Number(a && a.price && a.price.amount); return Number.isFinite(v) && v > 0 ? v : null; }
     const p = propositionPrixAchat({ identite: { achat: a, par: 'choix' }, ventilationDe: ventilationDeTx });
     if (p) return p.centimes / 100;
@@ -19033,7 +19044,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // le prix du lot ÷ nombre d'articles n'est qu'une indication).
   // (6 nov., vague 2) L'ÉCRITURE de « Relier » sortie du sélecteur : la même pour le sélecteur,
   // la file « Sans achat relié » et la saisie en série (§11). Rend l'écriture, ou null (rien relié).
-  const ecritureRelierAchat = async (a) => {
+  // (21 déc., lot vente-achat-kops) Un achat Kops : son identité + sa clé Kops (`buyFromKops`), le prix = le montant LU dans Kops
+  // seulement, jamais par-dessus un prix saisi à la main (`entree` : la fiche / vente LUE) — src/venteAchatKops.js `ecritureLienKops`.
+  const ecritureRelierAchat = async (a, entree = null) => ecritureLienKops(await ecritureRelierAchatBrute(a), a, entree);
+  const ecritureRelierAchatBrute = async (a) => {
     if (!a) return null;
     const accNom = accNameOf(a._acc) || '';
     if (lotDe(a).lot || estLotApp(a)) {
@@ -19110,7 +19124,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const relierAchat = async (a, opts = {}) => {
     const cible = pickerFor; if (!cible || !a) return;
     const autres = await detacherAvantRelier(a, cible, opts); if (autres == null) return;
-    const w = await ecritureRelierAchat(a); if (!w) return;
+    const w = await ecritureRelierAchat(a, entreeVuePicker(cible)); if (!w) return;
     // (16 nov.) Un geste annulable qui dit le bénéfice et offre le reçu (`confirmerLiaison`) ; « Déplacer ici » dans le même geste.
     const o = cible._saleTx ? (sales.items || []).find((x) => String(x.transaction_id) === String(cible._saleTx)) || null : null;
     const ok = confirmerLiaison(a, cible._saleTx ? { genre: 'vente', tx: String(cible._saleTx), o } : { genre: 'annonce', id: String(cible.id), item: cible }, w, autres);
@@ -19122,6 +19136,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   // « Délier » (la feuille, quand CET article a déjà son achat) : le lien part, le prix posé par lui aussi.
   const entreePicker = (cible) => (cible ? (cible._saleTx ? saleOv[String(cible._saleTx)] : numeros[cible.id]) : null);
+  // (21 déc., lot vente-achat-kops) L'entrée telle qu'elle est LUE pour protéger une saisie : la fiche de l'annonce, et le prix
+  // tapé sur SA vente (`vinted_sale_overrides`, qui gagne à l'écran — src/fichePaire.js `fusionEntreeVente`). Jamais écrasé.
+  const entreeVuePicker = (cible) => {
+    const e = entreePicker(cible);
+    if (!cible || cible._saleTx || prixSaisiMain(e)) return e;
+    const o = (sales.items || []).find((x) => x && x.item_id != null && String(x.item_id) === String(cible.id));
+    const ov = o ? saleOv[String(o.transaction_id)] : null;
+    return ov && prixSaisiMain(ov) ? { ...(e || {}), buyPrice: ov.buyPrice } : e;
+  };
   const delierAchatPicker = () => {
     const cible = pickerFor; const patch = patchDelier(entreePicker(cible)); if (!cible || !patch) return;
     if (cible._saleTx) setSaleOverride(cible._saleTx, patch); else updatePair(cible, patch);
@@ -19141,7 +19164,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // fraîcheur des suggestions (`tFrais`) : les retraits les plus récents d'abord.
     let rec = null; try { rec = receptionLiaison(a); } catch (_) { rec = null; }
     const recMs = rec && Number.isFinite(Number(rec.ms)) ? Number(rec.ms) : null;
-    return { cle: String(a.transaction_id), titre: (a && a.title) || '', photo: orderPhoto(a) || '', site, prix: prixPayeAchat(a), t: Number.isFinite(t) ? t : null,
+    // (21 déc., lot vente-achat-kops) « Kops » : un achat seulement dans Kops dit « Kops · son compte » ; un achat Vinted qui porte Kops
+    // (même n°, ou relié par lui dans l'onglet Achats) reste UNE rangée, « Vinted · compte · Kops ». Son prix = le montant LU dans
+    // Kops ; pas lu ⇒ « — » et la raison (jamais 0).
+    const kSeul = kopsSeul(a), kAussi = !kSeul && estKops(a);
+    const mk = kSeul ? montantKops(a) : null;
+    const siteK = kSeul ? ['Kops', (a && a._acc && a._acc.login) || ''].filter(Boolean).join(' · ') : kAussi ? site + ' · Kops' : site;
+    return { cle: String(a.transaction_id), titre: (a && a.title) || '', photo: orderPhoto(a) || '', site: siteK, prix: kSeul ? (mk.centimes ? mk.centimes / 100 : null) : prixPayeAchat(a), t: Number.isFinite(t) ? t : null,
+      kops: kSeul ? 'seul' : kAussi ? (a._kopsPar || 'identite') : '', prixRaison: kSeul && !mk.centimes ? tr('vak.prix.' + mk.pasSu) : '',
       quand: recMs != null ? (rec.source === 'clic' ? 'retire' : 'arrive') : 'commande', tQuand: recMs != null ? recMs : (Number.isFinite(t) ? t : null), tFrais: recMs != null ? recMs : (Number.isFinite(t) ? t : null),
       lot: e ? (e.n ? tr('la.lot.n', { k: String(e.relies), n: String(e.n) }) : tr('la.lot.sans', { k: String(e.relies) })) : '', a };
   };
@@ -19159,16 +19189,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (!pickerFor) return null;
     const ent = entreePicker(pickerFor); const actuel = achatRelie(ent); const cur = String((ent && ent.buyFromId) || '');
     const certains = actuel ? [elAchat(actuel)] : [];
-    if (purchasesPick.loading || !Array.isArray(purchasesPick.items)) return { elements: null, certains, propositions: null };
+    if (purchasesPick.loading || !Array.isArray(achatsPick.achats)) return { elements: null, certains, propositions: null };
     let libres = [];
-    try { libres = tousAchatsLibresDetail({ achats: purchasesPick.items, liens: liensAchats, curTx: cur, chezMoiDe }).liste.filter((a) => String(a.transaction_id) !== cur); } catch (_) { libres = []; }
+    try { libres = tousAchatsLibresDetail({ achats: achatsPick.achats, liens: liensAchats, curTx: cur, chezMoiDe }).liste.filter((a) => String(a.transaction_id) !== cur); } catch (_) { libres = []; }
     const montres = new Set(libres.map((a) => String(a.transaction_id)));
     let r = { meilleure: null, autres: [], egalite: false };
     try { r = rangerPropositions({ tres: propsPicker.tres || [], pistes: propsPicker.pistes || [], montrable: (a) => montres.has(String(a && a.transaction_id)), refus: liaisonRefus, key: cibleRelier ? cibleRelier.key : '' }); } catch (_) {}
     const conv = (p) => (p && p.achat ? { cle: String(p.achat.transaction_id), morceaux: raisonsProposition(p, { prixVente: pickerFor.price, prixAchat: prixPayeAchat(p.achat) }) } : null);
     return { elements: libres.map(elAchat), certains, propositions: { meilleure: conv(r.meilleure), autres: (r.autres || []).map(conv).filter(Boolean), egalite: !!r.egalite } };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pickerFor, numeros, saleOv, purchasesPick.loading, purchasesPick.items, liensAchats, propsPicker, liaisonRefus, cibleRelier, chezMoiParTx, accounts.length]);
+  }, [pickerFor, numeros, saleOv, purchasesPick.loading, achatsPick, liensAchats, propsPicker, liaisonRefus, cibleRelier, chezMoiParTx, accounts.length]);
   // « Délier » de la feuille : l'écriture de « Délier » de la fiche (`patchDelier`), en UN geste annulable — pas de question.
   const delierPickerGeste = () => {
     const cible = pickerFor; const e = entreePicker(cible); const patch = patchDelier(e); if (!cible || !e || !patch) return;
@@ -19186,7 +19216,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const bf = l.e.buyFrom && typeof l.e.buyFrom === 'object' ? l.e.buyFrom : {};
     const titre = String(bf.title || '').slice(0, 80) || '—';
     const px = Number(bf.price); const d = Date.parse(bf.date || '');
-    const desc = [titre, Number.isFinite(px) && px > 0 ? prixCourt(px) : '', Number.isFinite(d) ? new Date(d).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' }) : '', bf.account || ''].filter(Boolean).join(' · ');
+    const viaKops = bf.via === 'kops' || !!(l.e && l.e.buyFromKops);   // (21 déc., lot vente-achat-kops) l'achat relié est un achat Kops : dit, et son prix pas lu ⇒ « — »
+    const desc = [viaKops ? 'Kops' : '', titre, Number.isFinite(px) && px > 0 ? prixCourt(px) : (viaKops ? '—' : ''), Number.isFinite(d) ? new Date(d).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' }) : '', bf.account || ''].filter(Boolean).join(' · ');
     const choix = await askChoix({ title: tr('relie.titre'), desc, options: [['delier', tr('relie.delier')]], cancel: VERBES.annuler });
     if (choix !== 'delier') return;
     const ok = await askConfirm({ title: tr('fd.delier.titre'), desc: tr(l.num ? 'fd.delier.phrase' : 'fd.delier.phrase.art', { titre: titre.slice(0, 60), n: l.num || '—' }), ok: tr('fd.delier.ok'), cancel: VERBES.annuler });
@@ -23633,7 +23664,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       texte: tr('remb.calcul', { avant: montant(remb.avant), rembourse: montant(remb.montant), net: montant(remb.net) }),
       detail: montant(remb.avant) + ' − ' + montant(remb.montant),
     } : null;
-    return { relie, prix: pn != null ? montant(pn) : '', marge: pv != null && pv > 0 ? Math.round((pv - pn) * 100) / 100 : null, titre: (o && o.title) || '', saisir, remb: rembGeste,
+    // (21 déc., lot vente-achat-kops) « Acheté via Kops · 80 € · le 12/12 » — l'achat relié est un achat Kops (offre à 20 € seulement).
+    let kops = null; try { kops = relie && offreKops.etat === 'oui' ? acheteViaKops(e) : null; } catch (_) { kops = null; }
+    return { relie, kops: kops ? { ...kops, texte: tr(kops.date ? 'vak.acheteLe' : 'vak.achete', { prix: kops.prix, date: kops.date }), raisonTexte: kops.raison ? tr('vak.prix.' + kops.raison) : '' } : null, prix: pn != null ? montant(pn) : '', marge: pv != null && pv > 0 ? Math.round((pv - pn) * 100) / 100 : null, titre: (o && o.title) || '', saisir, remb: rembGeste,
       voir: relie ? () => voirRelie(lienDeVente(o)) : null,
       // (2 déc., lot ventes-relier-achat) « Relier un achat » ouvrait « Relier achats et ventes » (deux colonnes, puis « Oui »).
       // (12 déc., lot relier-simple) Il ouvre LA feuille unique sur CETTE vente (`choisirAchatVente` : la fiche de SON annonce par
@@ -34460,6 +34493,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 prix: pickerFor.price != null && Number.isFinite(Number(pickerFor.price)) ? eur(pickerFor.price) : null }}
               elements={feuillePicker.elements} certains={feuillePicker.certains} propositions={feuillePicker.propositions}
               onRelier={(el)=>relierAchat(el.a)} onDelier={delierPickerGeste} couleurDe={motCouleur} cibleLue={ciblePickerLue} lecture={lectureRelier}
+              note={achatsPick.caches ? { cle: 'kops-' + achatsPick.raison, texte: tr(achatsPick.raison === 'offre' ? 'vak.cache.offre' : 'vak.cache.pasSu', { n: String(achatsPick.caches) }) } : null}
               onEcarter={cibleRelier && cibleRelier.key && cibleRelier.key !== '_' ? (el)=>refuserLiaison(cibleRelier.key, el.cle) : null}
               serie={pickerFor._serie && serieRel ? { i: serieRel.i, n: serieRel.liste.length, onPasser: passerSerie } : null}
               plus={{ libelle: tr('rsf.plus'), faire: ()=>setPickerFor((p)=>(p ? { ...p, _plus: true } : p)) }}
@@ -34505,7 +34539,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               {/* (21 nov., ventes-lisibles) Depuis une vente (cellule « Achat » de Ventes) : la grille façon Bleam, tant que la vente n'a
                   pas d'achat relié ; « Plus de choix » rend la feuille d'avant (suggestions, déjà reliés, lots, tous les filtres). */}
               {/* (12 déc., relier-simple) la grille « façon Bleam » est remplacée par la feuille unique (au-dessus) ; ici, la feuille complète. */}
-              <RelierAchatCorps C={CV} cible={cibleRelier} achats={purchasesPick.loading ? null : purchasesPick.items} liens={liensAchats}
+              <RelierAchatCorps C={CV} cible={cibleRelier} achats={purchasesPick.loading ? null : achatsPick.achats} liens={liensAchats}
                 curTx={(entreePicker(pickerFor) || {}).buyFromId || ''} compteDe={(a)=>{ const st = siteDeAchat(a); return st === 'vinted' ? (accNameOf(a._acc)||'') : [NOM_SITE_ACHAT[st] || 'Vestiaire', a.compteSite || ''].filter(Boolean).join(' · '); }} prixDe={prixPayeAchat} onRelier={relierAchat}
                 autre={!!pickerFor._autre} actuel={achatRelie(entreePicker(pickerFor))} onDelier={delierAchatPicker}
                 dejaRelie={(a)=>detenteursAchat(a && a.transaction_id, { numeros, saleOv })}
