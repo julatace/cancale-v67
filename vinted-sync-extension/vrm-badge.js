@@ -5469,7 +5469,13 @@ function vrmVerifVisible(sel) {
     const bilan = (Array.isArray(a.bilan) ? a.bilan : []).filter((b) => b && b.sorte === a.sorte);
     if (sansRepublier && a.sorte === 'republier') return '';
     if (!enCours && (!bilan.length || modifFermeDebut === Number(a.modif.debut))) return '';
-    const it = a.item || {}, i = Math.min(Number(a.total) || 0, (Number(a.fait) || 0) + (enCours ? 1 : 0));
+    // 22 déc. : l'article en cours sans titre / photo / N° ⇒ celui des listes lues, par SON identifiant (annonces, puis coffres
+    //    « à finir ») ; rien de su ⇒ « — ».
+    const it0 = a.item || {}, idIt = String(it0.id || '');
+    const ann6 = idIt && listes && listes.annonces && Array.isArray(listes.annonces.toutes) ? listes.annonces.toutes.find((z) => String(z.id) === idIt) : null;
+    const cof6 = idIt && listes && Array.isArray(listes.repubAFinir) ? listes.repubAFinir.find((z) => String(z.id) === idIt) : null;
+    const it = Object.assign({}, it0, { titre: it0.titre || (ann6 && ann6.titre) || (cof6 && cof6.titre) || '', photo: it0.photo || (ann6 && ann6.photo) || (cof6 && cof6.photo) || '', num: it0.num || (ann6 && ann6.num) || (cof6 && cof6.num) || '' });
+    const i = Math.min(Number(a.total) || 0, (Number(a.fait) || 0) + (enCours ? 1 : 0));
     const tete = enCours ? TU('m3_suivi', { i: Math.max(1, i), n: Math.max(1, i, Number(a.total) || 1) }) : TU(a.sorte === 'republier' ? 'm3_suivi_fin_republier' : 'm3_suivi_fin');
     const cours = enCours ? `<div class="rg6 modif6-cours" data-modif6-cours="${esc(it.id || '')}">${/^https:\/\/[\w.-]*vinted\.net\//.test(String(it.photo || '')) ? `<img class="vu-aa-img" src="${esc(it.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="vu-aa-img" aria-hidden="true"></span>'}<span style="flex:1;min-width:0"><b>${it.num ? plaque(it.num) + ' ' : ''}${esc(it.titre || '—')}</b></span></div>${U.MODIF.friseHtml(a.modif)}<p class="note5" data-modif6-temps>${esc(tempsModif6(a))}</p>` : '';
     return `<section class="geste6 modif6" data-modif6="${esc(a.sorte)}" data-modif6-etat="${enCours ? 'cours' : 'fin'}"><h3>${esc(tete)}</h3>${cours}${U.MODIF.bilanHtml(bilan, { domaine: location.hostname })}${modifReprise ? `<p class="note5" role="status" data-modif6-reprise-ko>${esc(modifReprise)}</p>` : ''}<div class="pied6">${enCours ? `<button type="button" class="vu-btn vu-plein" data-modif6-arreter>${esc(TU('c_tout_arreter'))}</button>` : `<span></span><button type="button" class="vu-btn" data-modif6-fermer>${esc(TU('m3_fermer'))}</button>`}</div></section>`;

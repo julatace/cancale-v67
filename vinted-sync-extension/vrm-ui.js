@@ -3465,6 +3465,11 @@
     background-color: transparent !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-encre) 12%, transparent) !important; }
   .carte[data-grand].carte .vx6 .seg6 button[aria-pressed="true"] b, .carte[data-grand].carte .vx6 .seg6 button[aria-selected="true"] b, .carte[data-grand].carte .vx6 .vu-seg button[aria-selected="true"] b { opacity: .85; }
   .carte[data-grand].carte .compte6, .carte[data-grand].carte .tete6 .maj6, .carte[data-grand].carte .tete6 button:not(.fermer):not([aria-label]) { border-radius: 12px !important; }
+  /* 22 déc. (coordinateur, la règle de l'app : plus de capsule) Les étiquettes d'état (« En vente », « À expédier »…) : du
+     TEXTE et une diode de 6 px devant, sans fond ni rayon ; la diode prend la couleur du texte (encre pour un geste, gris sinon). */
+  .carte[data-grand].carte :is(.et6, .et5, .st5).et-diode, .carte[data-grand].carte .et6.et6, .carte[data-grand].carte .et5.et5, .carte[data-grand].carte .st5.st5, .et6.et6.et6, .et5.et5.et5, .st5.st5.st5 {
+    background-color: transparent !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 0 0 12px !important;
+    background-image: radial-gradient(circle at 3px 50%, currentColor 0 3px, transparent 3.6px) !important; background-repeat: no-repeat !important; }
   /* ══ fin v4 ══ */
   `;
   function couleursApp(racine) {

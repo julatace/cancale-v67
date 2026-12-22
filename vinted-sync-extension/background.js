@@ -33796,6 +33796,19 @@ async function avecActionPleinBrut(sorte, msg, fn) {
   const modifiable = !!(FRISES_MODIF[sorte] && /^\d{4,15}$/.test(item.id));
   const ap = modifiable ? await apercuModif(uid, item.id).catch(() => null) : null;
   if (ap) { if (ap.titre) item.titre = ap.titre; if (ap.photo) item.photo = ap.photo; }
+  // 22 déc. : l'aperçu muet (ou sans titre / photo / N°) ⇒ ce que SON coffre a gardé de CET article (par son identifiant),
+  //    pour que la carte « en cours » nomme l'article au lieu de « — ». Rien lu ⇒ rien d'inventé.
+  if (modifiable && sorte === 'republier' && (!item.titre || !item.photo || !item.num) && /^\d{1,20}$/.test(String(uid || ''))) {
+    try {
+      const r = await sbGet(`app_data?id=eq.${encodeURIComponent(`coffre_${uid}_${item.id}`)}&select=t:data->versBrouillon->>titre,num:data->versBrouillon->>num,ph:data->photos->>0&limit=1`);
+      const c = Array.isArray(r) && r[0] ? r[0] : null;
+      if (c) {
+        if (!item.titre && c.t) item.titre = String(c.t).slice(0, 100);
+        if (!item.num && /^[A-Za-z]{0,3}\d{1,7}$/.test(String(c.num || ''))) item.num = String(c.num);
+        if (!item.photo && /^https:\/\/[^\s"'<>]{1,500}$/.test(String(c.ph || ''))) item.photo = String(c.ph);
+      }
+    } catch (_) {}
+  }
   const bilan0 = suite && Array.isArray(a0.bilan) ? a0.bilan.slice(-BILAN_MODIF_MAX) : [];
   await poserAction({ actif: true, sorte, uid, debut: suite ? a0.debut : Date.now(), fait, total, nFini, enCours: true, prochain: null, quoi: '', item, ...(serie ? { serie } : {}),
     ...(modifiable ? { modif: { id: item.id, sorte, debut: Date.now(), estimeMs: ESTIME_MODIF_MS[sorte], preuves: {}, ...(msg && (msg.auto === true || msg.modifAuto === true) ? { auto: true } : {}) }, bilan: bilan0 } : bilan0.length ? { bilan: bilan0 } : {}) });

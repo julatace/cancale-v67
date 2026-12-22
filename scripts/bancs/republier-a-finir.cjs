@@ -151,6 +151,10 @@ const envoyes = (pg) => pg.evaluate(() => window.__envoyes.map((m) => ({ action:
         dit(m.la && c && c.ids.join(',') === '7000009' && /^Cet article n’est plus en ligne$/.test(c.titre) && /Converse Chuck 70 noires 44/.test(c.article) && c.compte === 'shop_sophie' && c.photo && c.boutons.join('|') === 'Reprendre|Non, laisser' && c.pleinEcran === 1 && c.details === 0,
           `${T} : B : seule la republication PROUVÉE est montrée, l'article nommé (photo, titre, compte), « Reprendre » + « Non, laisser »`, JSON.stringify(c));
         dit(!m.petits.length && !m.debords.length, `${T} : B : cibles ≥ 44 px, aucun débordement`, JSON.stringify([m.petits, m.debords]));
+        // 22 déc. : la carte de l'action en cours nomme l'article (l'état de l'action ne porte que SON identifiant) : N° + titre
+        //    des listes lues, par identité — jamais « — ».
+        const cours = await t.pg.evaluate(() => { const z = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-modif6-cours]'); return z ? { id: z.getAttribute('data-modif6-cours'), texte: z.innerText.replace(/\s+/g, ' ').trim(), img: !!z.querySelector('img') } : null; });
+        dit(cours && cours.id === '7000002' && /122/.test(cours.texte) && cours.texte.includes(TITRES[2]) && cours.img, `${T} : B : l'article en cours nommé (N° 122, « ${TITRES[2]} », sa photo), jamais « — »`, JSON.stringify(cours));
         await defiler(t.pg, '[data-repub-afinir-liste]'); await cap(t.pg, `${T}-a-finir`);
         await clic(t.pg, '[data-repub-reprendre="7000009"]');
         await t.pg.waitForTimeout(500);
