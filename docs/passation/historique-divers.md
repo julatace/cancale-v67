@@ -4293,3 +4293,16 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Ligne d'état déplacée de CLAUDE.md §9 le 22 déc. (taille sous 60 Ko)
 - **21 déc. · « 1 oui » : un compte Gratuit (et Extension) GARDE l'enregistrement de ses nouvelles ventes Vinted** — refusées par la base (abonnement exigé), la liste des ventes et le détail VENDEUR passent par la route `lignes-geste` ; achats, `main` toujours refusés · `api/_lib/lignes-geste.js`, `audit-lignes-geste` G6/G7 · geste : aucun.
+- **21 déc. · Train ext 8 (ext. 5.747.0)** : #2386 onglet Achats + #2389 vente ↔ achat Kops, une version · geste : installer 5.747.0.
+- **21 déc. · Relier une vente à un achat Kops (ext. 5.747.0, `achatsliens`, train 8)** : achats Kops dans « Relier » (offre à 20 €, sinon cachés et dit), une rangée si reliés dans l'onglet Achats, prix = montant LU, saisie gardée, « Acheté via Kops » · `2026-12-21-vente-achat-kops.md` · geste : installer 5.745.
+
+### Extension servie — 5.747 (déplacé tel quel de CLAUDE.md le 22 déc. 2026, train app 5)
+**Extension servie : 5.747.0** (21 déc., train ext 8 : 5.747 = 5.743 + onglet Achats du panneau (`ongletachats`) + vente reliée à un achat Kops (`achatsliens`), 5.744 à 5.746 jamais servies ; 5.743 et avant : `historique-divers.md`, « Extension servie — 5.743 »)
+
+### À lire en premier (déplacé le 22 déc.) — tel quel de CLAUDE.md §9, train app 5
+**À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin).
+
+### Lignes du §9 de CLAUDE.md déplacées le 22 déc. (telles quelles, train app 5 : les plus anciennes du jour)
+- **22 déc. · Lancement : mode secours** (Vinted bloque l'extension ⇒ pastille, une phrase, « Pourquoi ? », gestes Vinted coupés si la page a changé ; `src/secours/`), 20 questions du support, `docs/lancement/` · `2026-12-22-lancement-secours.md` · geste : `docs/lancement/checklist.md`.
+- **22 déc. · « Mon mois avec VRM » partageable (Mes chiffres, sans pseudo, montants au choix) + « Tout en pause » (mode vacances, une ligne partout, eBay s'abstient) + import .json** · `2026-12-22-bilan-vacances.md` · geste : aucun.
+- **22 déc. · Accessibilité : filet commun du mouvement réduit** (`src/design/accessibilite.css`, couche `vrm-mouvement`, la 1re) ; banc `accessibilite` R/T, E sur Stock, Messages, 1512 sombre · `2026-12-22-accessibilite.md` · geste : aucun.

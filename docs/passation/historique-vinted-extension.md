@@ -1765,3 +1765,6 @@ l'onglet, prudence ; 3 min entre deux et 4 moissons/h restent). `audit-orion-min
 `actions_compte_` que le décompte de CETTE lecture écrivait. `audit-dressing-jusqu-au-bout` : 114 contrôles, 10 sections
 (passif, pendant, relecture sans budget, import 15 pages, cookie 15 pages), 9/9 mutations rouges. Geste de Julien :
 installer 5.710.0 sur Orion (`VRM-Orion-dossier.zip`), ouvrir vinted.fr sur chaque compte une fois.
+
+### Ligne de la table §8 de CLAUDE.md déplacée le 22 déc. (telle quelle, train app 5, taille < 60 000 octets)
+| `bilanlecture` | `poserBilanLecture` | **5.584.0** (8 déc.) | « Ajouté à VRM » après chaque lecture (Kops, V-tools, vinted.fr) : chiffres de l'écriture, « pas su » = —, anomalies ; rangées lues animées sur la page — `2026-12-08-bilan-lecture.md` |
