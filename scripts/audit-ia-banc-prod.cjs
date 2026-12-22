@@ -362,7 +362,8 @@ async function juger(M) {
   }
 }
 
-(async () => {
+module.exports = { fausseBase, charger, PROPRIO, CLIENT, CLE };
+if (require.main === module) (async () => {
   console.log('audit-ia-banc-prod');
   const M = await charger(null);
   await juger(M);

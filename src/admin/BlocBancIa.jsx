@@ -21,10 +21,10 @@ const S = {
   mono: { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 12 },
 };
 const pct = (x) => (x == null ? '—' : new Intl.NumberFormat(localeCourante(), { maximumFractionDigits: 1 }).format(x) + '\u00a0%');
-const dollars = (x) => (x == null ? '—' : new Intl.NumberFormat(localeCourante(), { style: 'currency', currency: 'USD', minimumFractionDigits: x < 0.01 ? 4 : 2, maximumFractionDigits: x < 0.01 ? 4 : 2 }).format(x));
+const dollars = (x) => { if (x == null) return '—'; const n = x > 0 && x < 0.001 ? 5 : x < 0.1 ? 4 : 2; return new Intl.NumberFormat(localeCourante(), { style: 'currency', currency: 'USD', minimumFractionDigits: n, maximumFractionDigits: n }).format(x); };
 const quand = (iso) => { try { return new Date(iso).toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return '—'; } };
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
-const texte = (v) => (Array.isArray(v) ? v.join(' / ') : v === '' ? tr('bia.vide') : String(v == null ? '—' : v));
+const texte = (v) => (Array.isArray(v) ? v.map(texte).join(' / ') : v === '' ? tr('bia.vide') : String(v == null ? '—' : v));
 // La même règle que le serveur (api/_lib/ia-en-ligne.js `iaOuverteDe`) : seulement pour DIRE l'état, jamais pour l'ouvrir.
 const ouverte = (verdicts, modele, consignes) => { const v = verdicts && verdicts[modele]; return !!(v && v.pret === true && v.reel === true && v.complet === true && v.consignes === consignes); };
 
