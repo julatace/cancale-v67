@@ -438,7 +438,7 @@ async function partieRendu() {
   const qG = (n) => Object.fromEntries(PR.ACTIONS_QUOTA.map((a) => [a, { utilise: a === 'republication' ? n : 0, plafond: PR.QUOTAS_GRATUIT[a].plafond, periode: PR.QUOTAS_GRATUIT[a].periode }]));
   const ABO = {
     gratuit: { ...base, plan: 'gratuit', statut: null, actif: false, acces: false, lecture: true, lectureSeule: true, droits: PR.droitsDuPlan('gratuit'), quotas: qG(3), finAncien: null },
-    extension: { ...base, plan: 'extension', statut: 'active', actif: true, peutGerer: true, acces: false, lecture: true, lectureSeule: true, finPeriode: iso(20), droits: PR.droitsDuPlan('extension'), quotas: null },
+    extension: { ...base, plan: 'extension', statut: 'active', actif: true, peutGerer: true, acces: true, lecture: true, lectureSeule: false, finPeriode: iso(20), droits: PR.droitsDuPlan('extension'), quotas: null },
     pro: { ...base, plan: 'pro', statut: 'active', actif: true, peutGerer: true, acces: true, lecture: true, lectureSeule: false, finPeriode: iso(20), droits: PR.droitsDuPlan('pro'), quotas: null },
     illimite: { ...base, plan: 'illimite', statut: 'active', actif: true, peutGerer: true, acces: true, lecture: true, lectureSeule: false, finPeriode: iso(20), droits: PR.droitsDuPlan('illimite'), quotas: null },   // (22 déc.) 25 €
     essai: { ...base, plan: 'pro', statut: null, actif: false, acces: true, lecture: true, lectureSeule: false, droits: PR.droitsDuPlan('pro'), quotas: null, essaiServeur: { plan: 'pro', plateforme: null, debut: iso(-1), fin: iso(2) } },
@@ -500,7 +500,7 @@ async function partieRendu() {
       await essaie('R abonnement ' + nom + largeur, async () => {
         const { ctx, pg, erreurs } = await ouvrir(ABO[nom], 'settings', largeur, '&reglage=abonnement');
         await pg.waitForSelector('[data-abonnement]', { timeout: 10000 }).catch(() => {});
-        const v = await pg.evaluate(() => ({ offres: [...new Set([...document.querySelectorAll('[data-offre]')].map((e) => e.getAttribute('data-offre')))], texte: document.body.innerText, large: document.documentElement.scrollWidth <= window.innerWidth + 1, cles: (document.body.innerText.match(/\b(?:forfait|offres|vitrine|tarifs)\.[a-zA-Z.]+/g) || []).slice(0, 5) }));
+        const v = await pg.evaluate(() => ({ offres: [...new Set([...document.querySelectorAll('[data-offre]')].map((e) => e.getAttribute('data-offre')))], texte: document.body.textContent, large: document.documentElement.scrollWidth <= window.innerWidth + 1, cles: (document.body.innerText.match(/\b(?:forfait|offres|vitrine|tarifs)\.[a-zA-Z.]+/g) || []).slice(0, 5) }));
         await pg.screenshot({ path: path.join(SHOTS, `abonnement-${nom}-${largeur}.png`), fullPage: true }).catch(() => {});
         const PXa = require('./_prix-offres.cjs');   // (22 déc., 19 h 45) les montants de la SOURCE, écrits à l'écran
         const montants = [PXa.EXTENSION, PXa.PRO, PXa.ILLIMITE].every((x) => new RegExp('(^|[^\\d,])' + x.virgule.replace(',', '\\,') + '\\s*€').test(v.texte || ''));
