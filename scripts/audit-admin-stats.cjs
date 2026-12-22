@@ -268,11 +268,34 @@ async function charger(surcharges = {}) {
   return mods;
 }
 
+// H11 (22 déc., reprise) : l'écran Administration (menu ⋯) MONTE les statistiques — un onglet `stats`, chargé à la demande.
+const F_ADMIN = path.join(R, 'src/admin/EcranAdministration.jsx');
+function partieMontage(src) {
+  const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+  const liste = (code.match(/ONGLETS_ADMIN\s*=\s*Object\.freeze\(\[([^\]]*)\]/) || [])[1] || '';
+  dit(/'stats'/.test(liste), 'H11 Administration : un onglet « stats » dans ONGLETS_ADMIN', liste);
+  dit(/React\.lazy\(\s*\(\)\s*=>\s*import\(\s*'\.\/Statistiques\.jsx'\s*\)\s*\)/.test(code), 'H11 Administration : Statistiques chargé à la demande (React.lazy)');
+  dit(/onglet\s*===\s*'stats'\s*\?\s*<Statistiques\s+entetes=\{enTeteSession\}\s*\/>/.test(code), 'H11 Administration : l’onglet « stats » rend <Statistiques entetes={enTeteSession}/>');
+}
+const MUTATIONS_MONTAGE = {
+  'onglet stats retiré de la liste': ["'pilotage', 'stats', 'usage'", "'pilotage', 'usage'"],
+  'onglet stats qui ne rend rien': ["onglet === 'stats' ? <Statistiques entetes={enTeteSession}/> : null", "null"],
+};
+
 async function principal() {
   for (const f of Object.values(F)) if (!fs.existsSync(f)) { dit(false, 'fichier présent : ' + path.relative(R, f)); return; }
   await toutJuger(await charger());
+  if (!fs.existsSync(F_ADMIN)) dit(false, 'fichier présent : ' + path.relative(R, F_ADMIN)); else partieMontage(fs.readFileSync(F_ADMIN, 'utf8'));
   if (!process.argv.includes('--prouve')) return;
   console.log('\n— mutations —');
+  if (fs.existsSync(F_ADMIN)) for (const [nom, [de, vers]] of Object.entries(MUTATIONS_MONTAGE)) {
+    const src = fs.readFileSync(F_ADMIN, 'utf8');
+    if (!src.includes(de)) { dit(false, `mutation « ${nom} » : motif introuvable`); continue; }
+    const avant = echecs, log = console.log; console.log = () => {};
+    try { partieMontage(src.replace(de, vers)); } finally { console.log = log; }
+    const rougi = echecs > avant; echecs = avant;
+    dit(rougi, `mutation « ${nom} » rougit`);
+  }
   for (const [nom, [ou, de, vers]] of Object.entries(MUTATIONS)) {
     const src = fs.readFileSync(F[ou], 'utf8');
     if (!src.includes(de)) { dit(false, `mutation « ${nom} » : motif introuvable`); continue; }

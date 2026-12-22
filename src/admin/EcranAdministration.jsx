@@ -5,6 +5,7 @@
 // (ordinateur), `?tab=administration`. UN écran à onglets, les panneaux d'hier tels quels (aucun second chemin de lecture) :
 //   Pilotage  = src/composants/TableauProprietaire.jsx (comptes, activité, abonnés — AdminComptes et AdminActivite dedans)
 //   Usage     = src/admin/VueEnsemble.jsx + src/composants/PilotageUsage.jsx
+//   Stats     = src/admin/Statistiques.jsx (lot admin-stats : onze onglets, dont « Coûts et recettes »)
 //   Technique = src/composants/AdminTechnique.jsx
 //   Paiements = src/composants/OuvrirPaiements.jsx
 // « Autres outils » ouvre Paramètres › Aide › Administration (signalements, demandes, avis, démo, galerie des pop-ups).
@@ -22,10 +23,11 @@ import { EtatPanne } from '../composants/EtatPanne.jsx';
 const TableauProprietaire = React.lazy(() => import('../composants/TableauProprietaire.jsx').then((m) => ({ default: m.TableauProprietaire })));
 const VueEnsemble = React.lazy(() => import('./VueEnsemble.jsx'));
 const PilotageUsage = React.lazy(() => import('../composants/PilotageUsage.jsx'));
+const Statistiques = React.lazy(() => import('./Statistiques.jsx'));
 const AdminTechnique = React.lazy(() => import('../composants/AdminTechnique.jsx'));
 const OuvrirPaiements = React.lazy(() => import('../composants/OuvrirPaiements.jsx').then((m) => ({ default: m.OuvrirPaiements })));
 
-export const ONGLETS_ADMIN = Object.freeze(['pilotage', 'usage', 'technique', 'paiements']);
+export const ONGLETS_ADMIN = Object.freeze(['pilotage', 'stats', 'usage', 'technique', 'paiements']);
 const CLE_ONGLET = 'vrm_admin_onglet';   // une commodité de CET appareil (l'onglet rouvert), jamais une donnée
 const ongletMemorise = () => { try { const v = localStorage.getItem(CLE_ONGLET); return ONGLETS_ADMIN.includes(v) ? v : 'pilotage'; } catch (_) { return 'pilotage'; } };
 
@@ -54,6 +56,7 @@ export default function EcranAdministration() {
           <React.Suspense fallback={<Vide phrase={tr('adm.verif')}/>}>
             {onglet === 'pilotage' ? <TableauProprietaire entetes={enTeteSession} PanneEl={EtatPanne} sansTete/> : null}
             {onglet === 'usage' ? <><VueEnsemble entetes={enTeteSession}/><PilotageUsage entetes={enTeteSession}/></> : null}
+            {onglet === 'stats' ? <Statistiques entetes={enTeteSession}/> : null}
             {onglet === 'technique' ? <AdminTechnique entetes={enTeteSession} proprio/> : null}
             {onglet === 'paiements' ? <OuvrirPaiements entetes={enTeteSession}/> : null}
           </React.Suspense>

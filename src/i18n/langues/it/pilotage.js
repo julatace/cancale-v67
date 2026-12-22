@@ -117,6 +117,7 @@ export default {
   "adm.o.usage": "Uso",
   "adm.o.technique": "Tecnica",
   "adm.o.paiements": "Pagamenti",
+  "adm.o.stats": "Dati",
   "adm.autres": "Altri strumenti",
   "adm.autres.sous": "Segnalazioni, richieste, recensioni, demo",
   "adm.verif": "Verifico il tuo accesso…",
