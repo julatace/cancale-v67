@@ -16,12 +16,13 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), os = requi
 const argv = process.argv;
 const R = (() => { const i = argv.indexOf('--racine'); return i > 0 ? path.resolve(argv[i + 1]) : path.join(__dirname, '..'); })();
 const F_BG = path.join(R, 'vinted-sync-extension/background.js');
-const BLOCS = [['src/iaContexte.js', 'ia-contexte-regle'], ['src/iaMemoire.js', 'ia-memoire-regle']];
+// (22 déc., train ext 12) + <ia-memoire-motifs> : les motifs en 5 langues, rangés avec les données de langue (src/i18n/), avant la règle.
+const BLOCS = [['src/iaContexte.js', 'ia-contexte-regle'], ['src/i18n/reponsesAcheteurLangues.js', 'ia-memoire-motifs'], ['src/iaMemoire.js', 'ia-memoire-regle']];
 const bloc = (t, tag) => { const a = '// <' + tag + '>', b = '// </' + tag + '>'; const i = t.indexOf(a), j = t.indexOf(b); return i < 0 || j < 0 ? null : t.slice(i, j + b.length); };
 if (argv.includes('--recopie')) {
   let bg = fs.readFileSync(F_BG, 'utf8');
   for (const [f, tag] of BLOCS) { const b = bloc(fs.readFileSync(path.join(R, f), 'utf8'), tag), v = bloc(bg, tag); if (!b || !v) { console.log('❌ bloc ' + tag + ' introuvable'); process.exit(1); } bg = bg.replace(v, () => b); }
-  fs.writeFileSync(F_BG, bg); console.log('✅ blocs <ia-contexte-regle> <ia-memoire-regle> recopiés dans background.js'); process.exit(0);
+  fs.writeFileSync(F_BG, bg); console.log('✅ blocs <ia-contexte-regle> <ia-memoire-motifs> <ia-memoire-regle> recopiés dans background.js'); process.exit(0);
 }
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++; console.log('❌ ' + m + (d ? '  → ' + String(d).slice(0, 500) : '')); } };

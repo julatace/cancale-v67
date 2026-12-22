@@ -14,13 +14,15 @@ const IAC_FIL_MAX = 20;           // messages du fil gardés (les plus récents)
 const IAC_AUTRES_MAX = 8;
 const IAC_SOURCES = ['annonce', 'commande', 'offre', 'conversation', 'dressing', 'ventes', 'memoire', 'savoir'];
 // LE SAVOIR COMMUN : écrit et maintenu dans le dépôt, AUCUNE donnée d'un vendeur ou d'un acheteur.
+// (22 déc., train ext 12) En anglais, comme toutes les consignes à l'IA de Chrome (src/reponseAcheteur.js) ; elle répond dans la
+// langue de l'acheteur.
 const IAC_SAVOIR = [
-  'Tout se passe sur Vinted : paiement, envoi, messages. Jamais de paiement, de lien ou de contact hors de Vinted.',
-  'Une remise se fait par une offre Vinted, jamais seulement par écrit.',
-  'Ne jamais promettre un délai d’envoi, une date ou un état qui n’est pas écrit dans les faits.',
-  'Négocier par paliers : un effort à la fois, jamais directement le minimum, jamais en dessous du minimum.',
-  'Une relance reste courte et aimable ; une seule par offre.',
-  'Une question sans réponse dans les faits : dire qu’on vérifie, ne rien inventer.',
+  'Everything happens on Vinted: payment, shipping, messages. Never a payment, link or contact outside Vinted.',
+  'A discount is made through a Vinted offer, never only in writing.',
+  'Never promise a shipping time, a date or a condition that is not written in the facts.',
+  'Negotiate in steps: one concession at a time, never straight to the minimum, never below the minimum.',
+  'A reminder stays short and friendly; only one per offer.',
+  'A question the facts do not answer: say you will check, invent nothing.',
 ];
 const iacS = (v, n) => (typeof v === 'string' || typeof v === 'number' ? String(v).replace(/\s+/g, ' ').trim().slice(0, n) : '');
 function iacFait(cle, valeur, source, prive) {
@@ -50,38 +52,38 @@ function construireContexte(e) {
   const mes = iacMesures(a.description); if (mes.length) pose(iacFait('mesures', mes, 'annonce'));
   const mat = a.matiere ? [a.matiere] : iacMotsDe(a.description + ' ' + a.titre, IAC_MATIERES); if (mat.length) pose(iacFait('matiere', mat, 'annonce'));
   const coul = Array.isArray(a.couleurs) && a.couleurs.length ? a.couleurs : a.couleurs ? [a.couleurs] : iacMotsDe(a.description + ' ' + a.titre, IAC_COULEURS); if (coul.length) pose(iacFait('couleurs', coul, 'annonce'));
-  if (Number(a.photos) > 0) pose(iacFait('photos', Math.round(Number(a.photos)) + ' photo(s) sur l’annonce', 'annonce'));
+  if (Number(a.photos) > 0) pose(iacFait('photos', Math.round(Number(a.photos)) + ' photo(s) on the listing', 'annonce'));
   if (Number(a.prix) > 0) pose(iacFait('prix', (Math.round(Number(a.prix) * 100) / 100) + ' €', 'annonce'));
   if (Number(x.plancherC) > 0) pose(iacFait('plancher', Math.round(Number(x.plancherC)) / 100 + ' €', 'annonce', true));
   if (Number(x.prixMiniC) > 0) pose(iacFait('prix_mini', Math.round(Number(x.prixMiniC)) / 100 + ' €', 'annonce', true));
   const c = x.commande && typeof x.commande === 'object' ? x.commande : null;
   if (c) {
-    if (c.payee === true || c.payee === false) pose(iacFait('paiement', c.payee ? 'payée' : 'pas encore payée', 'commande'));
+    if (c.payee === true || c.payee === false) pose(iacFait('paiement', c.payee ? 'paid' : 'not paid yet', 'commande'));
     pose(iacFait('statut_commande', c.statut, 'commande'));
     if (c.limiteEnvoi) pose(iacFait('limite_envoi', c.limiteEnvoi, 'commande', true));   // pour la règle ; jamais promise à l'acheteur
   }
   const o = x.offre && typeof x.offre === 'object' ? x.offre : null;
-  if (o && Number(o.prixC) > 0) pose(iacFait('offre_en_cours', Math.round(Number(o.prixC)) / 100 + ' € (' + (iacS(o.etat, 30) || 'en cours') + ')', 'offre'));
+  if (o && Number(o.prixC) > 0) pose(iacFait('offre_en_cours', Math.round(Number(o.prixC)) / 100 + ' € (' + (iacS(o.etat, 30) || 'pending') + ')', 'offre'));
   const autres = (Array.isArray(x.autres) ? x.autres : []).filter((y) => y && iacS(y.titre, 80)).slice(0, IAC_AUTRES_MAX)
     .map((y) => [iacS(y.titre, 60), iacS(y.taille, 12), Number(y.prix) > 0 ? Math.round(Number(y.prix)) + ' €' : ''].filter(Boolean).join(' · '));
   if (autres.length) pose(iacFait('autres_articles', autres, 'dressing'));
   const env = x.envois && typeof x.envois === 'object' ? x.envois : null;
   if (env && Array.isArray(env.transporteurs) && env.transporteurs.length) pose(iacFait('transporteurs', env.transporteurs, 'ventes'));
-  if (env && Number(env.delaiMoyenJ) > 0) pose(iacFait('envoi_habituel', 'en moyenne ' + (Math.round(Number(env.delaiMoyenJ) * 10) / 10) + ' j après la vente (lu dans ses ventes, jamais une promesse)', 'ventes', true));
+  if (env && Number(env.delaiMoyenJ) > 0) pose(iacFait('envoi_habituel', 'on average ' + (Math.round(Number(env.delaiMoyenJ) * 10) / 10) + ' days after the sale (read from past sales, never a promise)', 'ventes', true));
   const fil = (Array.isArray(x.messages) ? x.messages : []).filter((m) => m && iacS(m.texte, 600)).slice(-IAC_FIL_MAX)
-    .map((m) => (m.deMoi ? 'Vendeur : ' : 'Acheteur : ') + iacS(m.texte, 400));
+    .map((m) => (m.deMoi ? 'Seller: ' : 'Buyer: ') + iacS(m.texte, 400));
   const connus = {}; for (const f of F) connus[f.cle] = true;
   const pub = F.filter((f) => !f.prive);
   const mem = iacS(x.memoire, 1400) ? String(x.memoire).slice(0, 1400) : '';
   // Bornage : faits publics, puis savoir, puis mémoire, puis le fil (le plus récent d'abord) — jamais plus de IAC_PROMPT_MAX.
-  const parts = ['Faits sûrs (n’utilise RIEN d’autre) :\n' + pub.map((f) => '- ' + f.cle + ' [' + f.source + '] : ' + f.valeur).join('\n'), 'Règles :\n' + IAC_SAVOIR.map((s) => '- ' + s).join('\n')];
+  const parts = ['Certain facts (use NOTHING else):\n' + pub.map((f) => '- ' + f.cle + ' [' + f.source + ']: ' + f.valeur).join('\n'), 'Rules:\n' + IAC_SAVOIR.map((s) => '- ' + s).join('\n')];
   if (mem) parts.push(mem);
   let texte = parts.join('\n');
   if (texte.length > IAC_PROMPT_MAX - 200) texte = texte.slice(0, IAC_PROMPT_MAX - 201) + '…';
   const garde = [];
   let reste = IAC_PROMPT_MAX - texte.length - 20;
   for (let i = fil.length - 1; i >= 0 && reste > 0; i--) { if (fil[i].length + 1 > reste) break; garde.unshift(fil[i]); reste -= fil[i].length + 1; }
-  if (garde.length) texte += '\nConversation :\n' + garde.join('\n');
+  if (garde.length) texte += '\nConversation:\n' + garde.join('\n');
   return { faits: F, connus, fil: garde, texte: texte.slice(0, IAC_PROMPT_MAX) };
 }
 // LES SUJETS DEMANDÉS QU'AUCUN FAIT NE COUVRE (rien d'inventé) : [{ sujet }]. Sujets reconnus : mesures, matiere, couleurs,

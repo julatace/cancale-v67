@@ -127,11 +127,13 @@ export function schemaAnnonce(catalogue = {}, nPhotos = 0) {
     required: ['titre', 'description', 'hashtags', 'motsCles'],
   };
 }
-export const CONSIGNE_ANNONCE = 'Tu rédiges l’annonce d’un article d’occasion à partir de ses photos et de ce qu’en dit le vendeur, en français. '
-  + 'Titre court et précis (marque, modèle, taille si sûre). Description honnête, 3 à 6 phrases, sans prix, sans délai, sans promesse d’authenticité ni d’état que tu ne vois pas. '
-  + 'Hashtags et mots-clés : 5 à 10 chacun, les mots que les acheteurs tapent vraiment (ex. « pull col rond »), JAMAIS une autre marque que celle de l’article. '
-  + 'Pour la catégorie, la marque, la taille, l’état, les couleurs et la matière : UNIQUEMENT une valeur des listes proposées, sinon une chaîne vide. '
-  + 'Retouches : pour chaque photo, une correction douce de luminosité, contraste, saturation (de -0.3 à 0.3) et la rotation qui la redresse ; jamais rien qui cache un défaut.';
+// (22 déc., train ext 12) La consigne en anglais, comme celles de Publier (src/publier/iaPublier.js, train ext 11) ; l'annonce, elle,
+// est écrite EN FRANÇAIS et les valeurs des listes sont copiées telles quelles (libellés de Vinted, en français).
+export const CONSIGNE_ANNONCE = 'You write the listing of a second-hand item for Vinted France from its photos and what the seller says about it. Write the title, description, hashtags and keywords in French. '
+  + 'Short, precise title (brand, model, size if certain). Honest description, 3 to 6 sentences, no price, no shipping time, no promise of authenticity or of a condition you cannot see. '
+  + 'Hashtags and keywords: 5 to 10 each, the words buyers really type (e.g. "pull col rond"), NEVER a brand other than the item\'s. '
+  + 'For category, brand, size, condition, colours and material: ONLY a value copied word for word from the given lists, otherwise an empty string. '
+  + 'Retouching: for each photo, a gentle correction of brightness, contrast, saturation (from -0.3 to 0.3) and the rotation that straightens it; never anything that hides a flaw.';
 
 const dansListe = (v, l) => { if (!Array.isArray(l) || !l.length) return ''; const k = norm(v); const t = l.find((x) => norm(x) === k); return t ? String(t) : ''; };
 const borne = (x) => { const n = Number(x); return Number.isFinite(n) ? Math.max(-0.3, Math.min(0.3, Math.round(n * 100) / 100)) : 0; };

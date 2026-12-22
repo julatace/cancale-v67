@@ -31,11 +31,11 @@ let verts = 0, rouges = 0;
 const dit = (ok, quoi, detail) => { if (ok) verts++; else rouges++; console.log(`${ok ? '✅' : '❌'} ${quoi}${detail !== undefined && !ok ? ' — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 700) : ''}`); };
 const UID = '3150000000';
 
-// Le FAUX modèle : il lit les faits du contexte (« - titre [annonce] : … ») et le montant demandé (« … 54 € … »), et écrit.
+// Le FAUX modèle : il lit les faits du contexte (« - titre [annonce]: … », consignes en anglais depuis le train ext 12) et le montant demandé (« … 54 € … »), et écrit.
 const FAUX_MODELE = () => {
   const ecrire = (t) => {
-    const champ = (k) => ((t.split('- ' + k + ' [annonce] : ')[1] || '').split('\n')[0]).trim();
-    const faire = (t.split('Ce que tu dois faire : ')[1] || '').split('\n')[0];
+    const champ = (k) => ((t.split('- ' + k + ' [annonce]: ')[1] || '').split('\n')[0]).trim();
+    const faire = (t.split('What you must do: ')[1] || '').split('\n')[0];
     const m = /(\d+(?:,\d+)?) €/.exec(faire);
     if (m) return { texte: `Bonjour, pour ta ${champ('titre')} je peux faire un effort à ${m[1]} €, ce sera presque mon minimum.` };
     return { texte: `Bonjour, oui, la ${champ('titre')} est bien disponible.` };

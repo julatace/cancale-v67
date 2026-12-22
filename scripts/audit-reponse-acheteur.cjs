@@ -23,10 +23,14 @@ const R = path.join(__dirname, '..');
 const F_SRC = path.join(R, 'src/reponseAcheteur.js'), F_BG = path.join(R, 'vinted-sync-extension/background.js');
 const DEB = '// <reponse-acheteur-regle>', FIN = '// </reponse-acheteur-regle>';
 const bloc = (t, a = DEB, b = FIN) => { const i = t.indexOf(a), j = t.indexOf(b); return i < 0 || j < 0 ? null : t.slice(i, j + b.length); };
+// (22 déc., train ext 12) Les mots et formulations en 5 langues : bloc <reponse-acheteur-langues> (src/i18n/), recopié lui aussi, avant la règle.
+const F_LANGUES = path.join(R, 'src/i18n/reponsesAcheteurLangues.js');
+const DEB_L = '// <reponse-acheteur-langues>', FIN_L = '// </reponse-acheteur-langues>';
 if (process.argv.includes('--recopie')) {
-  const b = bloc(fs.readFileSync(F_SRC, 'utf8')); const bg = fs.readFileSync(F_BG, 'utf8'); const vieux = bloc(bg);
-  if (!b || !vieux) { console.log('❌ bloc introuvable'); process.exit(1); }
-  fs.writeFileSync(F_BG, bg.replace(vieux, () => b)); console.log('✅ bloc <reponse-acheteur-regle> recopié dans background.js'); process.exit(0);
+  const b = bloc(fs.readFileSync(F_SRC, 'utf8')), bl = bloc(fs.readFileSync(F_LANGUES, 'utf8'), DEB_L, FIN_L); let bg = fs.readFileSync(F_BG, 'utf8'); const vieux = bloc(bg), vieuxL = bloc(bg, DEB_L, FIN_L);
+  if (!b || !vieux || !bl || !vieuxL) { console.log('❌ bloc introuvable'); process.exit(1); }
+  bg = bg.replace(vieuxL, () => bl); bg = bg.replace(bloc(bg), () => b);
+  fs.writeFileSync(F_BG, bg); console.log('✅ blocs <reponse-acheteur-langues> <reponse-acheteur-regle> recopiés dans background.js'); process.exit(0);
 }
 const argSrc = (() => { const i = process.argv.indexOf('--src'); return i > 0 ? path.resolve(process.argv[i + 1]) : F_BG; })();
 const BG = fs.readFileSync(argSrc, 'utf8');
@@ -34,11 +38,11 @@ let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++; console.log('❌ ' + m + (d ? '  → ' + String(d).slice(0, 500) : '')); } };
 const ctx0 = {};
 try {
-  vm.runInNewContext([bloc(BG, '// <reponses-rapides-regle>', '// </reponses-rapides-regle>'), bloc(BG, '// <lot-relance-regle>', '// </lot-relance-regle>'), bloc(BG, '// <agent-vrm-regle>', '// </agent-vrm-regle>'), bloc(BG),
+  vm.runInNewContext([bloc(BG, '// <reponses-rapides-regle>', '// </reponses-rapides-regle>'), bloc(BG, '// <lot-relance-regle>', '// </lot-relance-regle>'), bloc(BG, '// <agent-vrm-regle>', '// </agent-vrm-regle>'), bloc(BG, DEB_L, FIN_L), bloc(BG),
     ';globalThis.__f = { raReglage, raPlancher, raMarches, raNegocier, raLireMontant, raMontantRetenu, raFaits, raType, raDecider, raFiltre, raModele, raVariantes, raPrompt, raEuros };'].join('\n'), ctx0);
 } catch (e) { console.log('❌ R0 bloc absent ou cassé : ' + e.message); process.exit(1); }
 const F = ctx0.__f;
-dit(argSrc !== F_BG || bloc(fs.readFileSync(F_SRC, 'utf8')) === bloc(BG), 'R1 les deux copies du bloc sont identiques');
+dit(argSrc !== F_BG || (bloc(fs.readFileSync(F_SRC, 'utf8')) === bloc(BG) && bloc(fs.readFileSync(F_LANGUES, 'utf8'), DEB_L, FIN_L) === bloc(BG, DEB_L, FIN_L)), 'R1 les deux copies des blocs (règle, langues) sont identiques');
 
 // ── R2 : les marches ──
 const m4 = F.raMarches({ prixC: 6000, plancherC: 4500, tours: 4 });
@@ -197,8 +201,8 @@ dit(dec('Toujours dispo ?', { messages: [{ deMoi: false, texte: 'Toujours dispo 
   await tick(m, 3);
   dit(!m.gestes.length && (await J(m)).some((e) => e.geste === 'a_julien' && /^filtre_/.test(e.raison)), 'R8 un texte de l’IA qui invente (état, délai) est refusé : rien ne part, à Julien', JSON.stringify(await J(m)));
   // deux articles, deux acheteurs ⇒ deux réponses différentes, avec les vrais détails
-  // Le faux modèle lit le CONTEXTE (src/iaContexte.js) : « - titre [annonce] : … », « Pseudo acheteur : "…" ».
-  const echo = (t) => { const champ = (k) => ((t.split('- ' + k + ' [annonce] : ')[1] || '').split('\n')[0]); const p = JSON.parse(t.split('Pseudo acheteur : ')[1].split('\n')[0]); return JSON.stringify({ texte: `Bonjour ${p}, oui, ta ${champ('titre')} en taille ${champ('taille')} est bien disponible.` }); };
+  // Le faux modèle lit le CONTEXTE (src/iaContexte.js) : « - titre [annonce]: … », « Buyer username: "…" » (consignes en anglais depuis le train ext 12).
+  const echo = (t) => { const champ = (k) => ((t.split('- ' + k + ' [annonce]: ')[1] || '').split('\n')[0]); const p = JSON.parse(t.split('Buyer username: ')[1].split('\n')[0]); return JSON.stringify({ texte: `Bonjour ${p}, oui, ta ${champ('titre')} en taille ${champ('taille')} est bien disponible.` }); };
   m = monter(reel, { 87005: { item: 7001, login: 'lea_33', msgs: [msgA('Toujours dispo ?')] }, 87006: { item: 7002, login: 'tom.b', opp: 998, msgs: [msgA('Toujours dispo ?')] } }, { ia: echo });
   await tick(m, 6);
   const r5 = m.gestes.find((x) => x.conv === '87005'), r6 = m.gestes.find((x) => x.conv === '87006');
