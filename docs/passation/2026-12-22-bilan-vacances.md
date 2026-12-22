@@ -21,6 +21,17 @@ d'annonces depuis un autre outil (CSV/JSON) ; notifications utiles seulement, au
   mutations rouges ; rouge sur main : le module n'existe pas) ; banc `scripts/bancs/bilan-partage.cjs` (P : 390
   sombre/clair, 1512).
 
+### 1 bis. Une fois par mois, dans l'app (reprise du 22 déc., consigne : « une fois par mois, dans l'app »)
+- Du 1er au 10 du mois, Aujourd'hui montre UNE rangée « Ton mois de {mois} avec VRM » (`src/natif/RappelBilanMois.jsx`,
+  passée par la prop `suggestion` d'Aujourd'hui : tout en bas, son arrivée ne pousse rien ; chargée seulement du 1er au 10).
+  Règle pure `bilanAProposer` (src/bilanMoisPartage.js) : proposée tant qu'il ne l'a pas ouverte (`vrm_bilan_mois_vu` =
+  'AAAA-MM', sur CET appareil), plus rien après le 10 — jamais une carte qui insiste (§2.10).
+- Son toucher pose une demande (`vrm_bilan_mois_ouvrir`, valable 10 min : `demandeValide`) et mène à Statistiques
+  (`dashboard`) ; Stats.jsx ouvre Mes chiffres, qui se met sur « Mois » et ouvre la feuille sur le MOIS DERNIER
+  (`quelInitial`). Aucun chiffre neuf : ce sont ceux du §1 (temps = estimation dite, avec sa méthode sous « Pourquoi ? »).
+- Limite : à l'ordinateur, la prop `suggestion` ne s'affiche que dans la colonne du bas (avec l'avis / le parrainage).
+- Preuves : `audit-bilan-partage.cjs` 31 verts, `--prouve` 8/8 (dont `rappelInsiste`, `demandeVieille`) ; rouge sur origin/main.
+
 ## 2. Mode vacances « Tout en pause »
 - Un interrupteur en tête de Réglages → Mode vacances (`InterrupteurVacances`, src/vacances/PauseVacances.jsx) ;
   une ligne « Mode vacances : rien d'automatique ne part · Reprendre » en haut de chaque écran (sauf Aujourd'hui, où
@@ -77,7 +88,8 @@ Ajouté :
   les vacances n'est pas relancé (la règle « jamais deux fois » n'est pas levée sans sa décision) — la relance touche les
   favoris arrivés pendant l'absence (l'envoi auto des favoris était en pause). (2) « Acheteurs à éviter (litige, annulation,
   note < 4) » : aucune liste automatique n'existe dans VRM ; c'est SA liste d'exclusion qui s'applique. (3) Offre
-  facultative = celle de ses réglages favoris (aucune case « sans offre » : la file n'a pas ce mode sans changer l'extension).
+  facultative = celle de ses réglages favoris, où « aucune offre » existe (`offreMode: 'aucune'`) ; une offre est toujours
+  remontée au plancher (prix mini, sinon achat + 10 %) ; aucun réglage réécrit par la relance (pas de `taux` envoyé).
   (4) eBay : pas d'envoi groupé au retour ; son automatisme « offre aux observateurs » (s'il l'a allumé) reprend seul quand
   la pause se lève. Pendant l'absence, eBay n'a pas de mode « absent » dans l'API publique : VRM garde le délai d'envoi
   allongé (9 déc.). Vinted : mode vacances natif (le masquage de repli n'est pas branché : le natif existe chez Vinted).
@@ -89,6 +101,12 @@ Ajouté :
   réattribués, « Annuler cet import ») lit maintenant un `.json` : `lireJson` (src/importAchats.js) rend les mêmes
   lignes qu'un tableur (tableau d'objets, ou le premier tableau d'objets d'un objet ; imbriqué ⇒ « parent.clé »).
 - Preuves : `scripts/audit-import-json.cjs` (5/5 mutations rouges) ; les autres audits d'import restent verts.
+
+### 3 bis. Annonces ET ventes (reprise du 22 déc.)
+L'écran Importer a deux modes, « Mon stock » (annonces / articles) et « Mes ventes passées » : le même fichier .csv, .xlsx
+ou .json, l'aperçu AVANT d'écrire (nouveaux, déjà là, ignorés et pourquoi), l'identité seule (référence / N° du fichier —
+jamais par ressemblance de titre), aucun écrasement (une ligne déjà là n'est pas réécrite), et « Annuler cet import ».
+L'écriture ne part que sur SON toucher « Importer ». Rien n'a été ajouté à cette règle.
 
 ## 4. Notifications
 Déjà fait le 20 déc. (`2026-12-20-notifications-reglages.md`) : « Tes notifications », 15 types en 5 groupes dont
