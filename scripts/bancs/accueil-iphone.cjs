@@ -15,6 +15,7 @@ require('./_porte-banc.cjs');
 //      les boutons de l'accueil ont des coins ≤ 12 (plus de capsule) ;
 //   T4 les prix : 0 / 10 / 20 par mois, l'année 100 et 200, aucune trace de 15 € ; au téléphone, aucune valeur du tableau coupée.
 //  CAPTURES=dossier : affiche, scènes 1-2-3, fin, planches, /tarifs (390 et 1512) — à REGARDER (§6.2).
+//  MUT=carte,coches,capsule,immobile : la valeur d'avant remise (chacune doit rougir).
 //  BANC_DIST=chemin d'un autre build (preuve sur le code d'avant). BANC_PORT=… (défaut aléatoire).
 //  ⚠️ AUCUNE FIXTURE : une page publique ne lit aucune donnée ; le film est fait de données d'exemple écrites dans le code.
 // ════════════════════════════════════════════════════════════════════════════
@@ -61,6 +62,12 @@ async function ouvrir(nav, { largeur, hauteur, mobile = false, sombre = true, ur
   await pg.goto(`http://localhost:${PORT}${url}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await pg.waitForFunction(() => { const r = document.getElementById('root'); return r && r.innerText.trim().length > 40; }, null, { timeout: 45000 }).catch(() => {});
   await pg.waitForTimeout(700);
+  // MUT=carte,coches,capsule,immobile : remet la valeur d'AVANT (preuve par mutation, racine §6.1) — chaque mutation doit rougir.
+  const MUTS = { carte: '[data-offres-vtools].vt-offres,[data-offres-vtools].av-offres{background:#0B0D10!important;border-radius:24px!important;padding:16px!important}',
+    coches: '.vt-inclus svg,.av-inclus svg,.vt-inclus svg *,.av-inclus svg *{color:#2DD4BF!important;stroke:#2DD4BF!important}',
+    capsule: '.vt-btn.vt-btn-neutre{border:1px solid #fff!important;border-radius:999px!important}.av .av-btn{border-radius:999px!important}',
+    immobile: '.av[data-mouvement="non"] *{animation:none!important}' };
+  for (const m of (process.env.MUT || '').split(',').filter(Boolean)) if (MUTS[m]) await pg.addStyleTag({ content: MUTS[m] });
   return { ctx, pg, erreurs, lectures };
 }
 const capture = async (pg, nom, plein = false) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, nom + '.png'), fullPage: plein }); } catch (_) {} };
@@ -178,7 +185,7 @@ const etatFilm = (pg) => pg.evaluate(() => {
         dit(!!v.nav && v.nav.bord === 0 && v.nav.rayon <= 12 && v.nav.h >= 44, `${nom} T3 « Essayer gratuitement » : ni contour ni capsule, 44 px`, JSON.stringify(v.nav));
         dit(!!v.logo && v.logo.w >= 24 && v.logo.w === v.logo.h, `${nom} T3 le logo est carré, jamais écrasé en barre`, JSON.stringify(v.logo));
         const m = Object.fromEntries(v.montants);
-        dit(/^0\s?€$/.test(m.gratuit || '') && /^10\s?€$/.test(m.extension || '') && /^20\s?€$/.test(m.pro || '') && /100/.test(v.an) && /200/.test(v.an) && !v.quinze,
+        dit(/^0(,00)?\s?€$/.test(m.gratuit || '') && /^10(,00)?\s?€$/.test(m.extension || '') && /^20(,00)?\s?€$/.test(m.pro || '') && /100/.test(v.an) && /200/.test(v.an) && !v.quinze,
           `${nom} T4 prix : Gratuit 0 €, Extension 10 €, Tout VRM 20 € ; l'année 100 et 200 ; aucune trace de 15 €`, JSON.stringify({ m, an: v.an, quinze: v.quinze }));
         dit(v.coupees.length === 0 && !v.deborde, `${nom} T4 aucune valeur du tableau coupée, rien ne déborde`, JSON.stringify({ coupees: v.coupees, deborde: v.deborde }));
         await capture(pg, `tarifs-${nom}`);

@@ -445,7 +445,9 @@
 /* 2. AUCUN MOUVEMENT tant que MOUVEMENT_ACCUEIL est éteint (src/accueil-reglages.js pose data-mouvement="non") :
       ni animation, ni apparition, ni flottement, ni pivot au défilement, ni glissement du curseur, ni entrée du bouton
       de la barre ou du bouton collant. Restent : survol et appui des boutons (≤ 200 ms) et l'ouverture des repliés. */
-.av[data-mouvement="non"] *,.av[data-mouvement="non"] *:before,.av[data-mouvement="non"] *:after{animation:none!important}
+/* (22 déc., accueil-iphone) Sauf le film de 30 s une fois LANCÉ par le visiteur (`data-film-anim`, posé sur son toucher « Lire ») :
+   avant, rien n'y bouge non plus (l'affiche) ; le banc accueil `immobile` le vérifie sans toucher. */
+.av[data-mouvement="non"] :not([data-film-anim],[data-film-anim] *),.av[data-mouvement="non"] :not([data-film-anim],[data-film-anim] *):before,.av[data-mouvement="non"] :not([data-film-anim],[data-film-anim] *):after{animation:none!important}
 .av[data-mouvement="non"] .av-reveil{opacity:1!important;transform:none!important}
 .av[data-mouvement="non"] .av-etapes:before{transform:none!important;transition:none!important}
 .av[data-mouvement="non"] .av-offre,.av[data-mouvement="non"] .av-droite .av-btn,
