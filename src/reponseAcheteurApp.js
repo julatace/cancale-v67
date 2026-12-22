@@ -59,7 +59,7 @@ export async function proposerReponse(o) {
     iaEtat = r.etat;
     plan = raDecider(Object.assign({}, ctx, { montantIaC: raMontantIA(r.objet) }));
   }
-  if (plan.geste === 'a_julien' && plan.verifier) {
+  if (plan.geste === 'au_vendeur' && plan.verifier) {
     // Aucun fait sur ce sujet : « je vérifie » (modèle sûr), et la conversation reste à lui — le sujet nommé.
     const tv = raModele({ type: 'verifier', profil: R.profil, langue: plan.langue, faits, pseudo: c.pseudo, deja: c.deja, question: plan.question });
     return { plan, texte: tv, source: tv ? 'modele' : null, raison: 'info_absente', manque: plan.manque, iaEtat };

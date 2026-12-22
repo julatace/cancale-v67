@@ -78,7 +78,7 @@ dit(!viol, 'R2 2 000 tirages : marches strictement décroissantes, entre le prix
 dit(F.raMarches({ prixC: 6000, plancherC: 4500, tours: 3, style: 'ferme' })[0] > F.raMarches({ prixC: 6000, plancherC: 4500, tours: 3, style: 'souple' })[0], 'R2 Ferme descend moins vite que Souple au premier tour');
 
 // ── R3 : la négociation ──
-dit(F.raNegocier({ prixC: 6000, plancherC: null }).geste === 'a_julien' && F.raNegocier({ prixC: 6000, plancherC: null }).raison === 'sans_plancher', 'R3 sans plancher ⇒ rien d’automatique (à Julien)');
+dit(F.raNegocier({ prixC: 6000, plancherC: null }).geste === 'au_vendeur' && F.raNegocier({ prixC: 6000, plancherC: null }).raison === 'sans_plancher', 'R3 sans plancher ⇒ rien d’automatique (à Julien)');
 dit(F.raPlancher(null, 40, 10) === 4400 && F.raPlancher(48, 40, 10) === 4800 && F.raPlancher(null, null, 10) === null, 'R3 plancher = prix mini, sinon achat + X %, sinon aucun');
 const n52 = F.raNegocier({ prixC: 6000, plancherC: 4500, propositionC: 5200, dejaC: [5400], tours: 4 });
 dit(n52.geste === 'offre' && n52.prixC === 5200, 'R3 l’acheteur propose 52 quand le palier est 51 ⇒ on prend 52', JSON.stringify(n52));
@@ -99,7 +99,7 @@ for (let k = 0; k < 1000; k++) {
     } else fin = true;
     if (deja.length > N + 1) viol = 'plus de N tours + dernier ' + JSON.stringify({ N, deja });
   }
-  if (deja.length && deja[deja.length - 1] === f) { const r2 = F.raNegocier({ prixC: p, plancherC: f, propositionC: 1, dejaC: deja, tours: N }); if (r2.geste !== 'a_julien') viol = 'après le dernier prix ' + JSON.stringify(r2); }
+  if (deja.length && deja[deja.length - 1] === f) { const r2 = F.raNegocier({ prixC: p, plancherC: f, propositionC: 1, dejaC: deja, tours: N }); if (r2.geste !== 'au_vendeur') viol = 'après le dernier prix ' + JSON.stringify(r2); }
 }
 dit(!viol && tours > 500, `R3 1 000 négociations (${tours} propositions) avec un acheteur qui propose n’importe quoi : jamais sous le plancher, jamais sous sa proposition, strictement décroissante, au plus N tours + le dernier prix, puis à Julien`, viol);
 dit(refus === 0, 'R3 aucun refus sec par défaut (toujours une contre-offre au palier suivant)');
@@ -152,13 +152,13 @@ dit(toutes, 'R6 chaque profil et chaque langue ont leur « dernier prix », au b
 // ── R7 : ce qui va à Julien ──
 const dec = (texte, x = {}) => F.raDecider(Object.assign({ mode: 'auto', conv: '7', messages: [{ deMoi: false, texte }], faits: fx, plancherC: 4500, enLigne: true, reglage: F.raReglage({}) }, x));
 const JULIEN = ['Tu fais un lot avec l’autre paire ?', 'Je veux un remboursement', 'C’est une arnaque', 'Connard réponds', 'Tu as WhatsApp ?', 'Je paie par PayPal', 'Je veux faire un retour', 'Not received, refund please'];
-const passeJ = JULIEN.filter((t) => dec(t).geste !== 'a_julien');
+const passeJ = JULIEN.filter((t) => dec(t).geste !== 'au_vendeur');
 dit(!passeJ.length, `R7 ${JULIEN.length} messages (lot, litige, retour, agressif, hors Vinted) : à Julien`, passeJ.join(' · '));
-const passeM = JULIEN.filter((t) => dec(t, { mode: 'manuel' }).geste !== 'a_julien');
+const passeM = JULIEN.filter((t) => dec(t, { mode: 'manuel' }).geste !== 'au_vendeur');
 dit(!passeM.length, `R7 les mêmes, proposés à la main : jamais une réponse proposée, à Julien`, passeM.join(' · '));
-dit(dec('Toujours dispo ?', { enLigne: null }).geste === 'a_julien' && dec('Toujours dispo ?', { enLigne: true, vendue: true }).geste === 'a_julien' && dec('Toujours dispo ?').geste === 'repondre', 'R7 « toujours dispo ? » seulement prouvée en ligne (à confirmer, vendue ⇒ à Julien)');
-dit(dec('Elle mesure combien ?').geste === 'a_julien' && dec('Quelle taille ?').geste === 'repondre' && dec('Quelle taille ?').sansIA === false && dec('Toujours dispo ?').sansIA === true, 'R7 info absente ⇒ à Julien ; en automatique sans IA, seule « dispo » prouvée part (pas la taille)');
-dit(dec('Tu peux m’en dire plus sur l’histoire ?').geste === 'a_julien' && dec('Tu peux m’en dire plus sur l’histoire ?', { mode: 'manuel' }).geste === 'repondre', 'R7 une question libre : proposée à la main, jamais automatique');
+dit(dec('Toujours dispo ?', { enLigne: null }).geste === 'au_vendeur' && dec('Toujours dispo ?', { enLigne: true, vendue: true }).geste === 'au_vendeur' && dec('Toujours dispo ?').geste === 'repondre', 'R7 « toujours dispo ? » seulement prouvée en ligne (à confirmer, vendue ⇒ à Julien)');
+dit(dec('Elle mesure combien ?').geste === 'au_vendeur' && dec('Quelle taille ?').geste === 'repondre' && dec('Quelle taille ?').sansIA === false && dec('Toujours dispo ?').sansIA === true, 'R7 info absente ⇒ à Julien ; en automatique sans IA, seule « dispo » prouvée part (pas la taille)');
+dit(dec('Tu peux m’en dire plus sur l’histoire ?').geste === 'au_vendeur' && dec('Tu peux m’en dire plus sur l’histoire ?', { mode: 'manuel' }).geste === 'repondre', 'R7 une question libre : proposée à la main, jamais automatique');
 dit(dec('Toujours dispo ?', { messages: [{ deMoi: false, texte: 'Toujours dispo ?' }, { deMoi: true, texte: 'Oui' }] }).geste === 'rien', 'R7 dernier message de moi ⇒ rien');
 
 // ── R8 : le fond ──
@@ -204,7 +204,7 @@ dit(dec('Toujours dispo ?', { messages: [{ deMoi: false, texte: 'Toujours dispo 
   // sans plancher ⇒ rien
   m = monter(reel, { 87002: { item: 7001, msgs: [msgA('Dernier prix ?')] } }, { mins: {} });
   await tick(m, 3);
-  dit(!m.gestes.length && (await J(m)).some((e) => e.geste === 'a_julien' && e.raison === 'sans_plancher'), 'R8 sans prix mini ni achat ⇒ rien d’automatique, à Julien');
+  dit(!m.gestes.length && (await J(m)).some((e) => e.geste === 'au_vendeur' && e.raison === 'sans_plancher'), 'R8 sans prix mini ni achat ⇒ rien d’automatique, à Julien');
   // montant lu différemment par l'IA
   const iaMontant = (v) => (t, o) => (o && o.responseConstraint && o.responseConstraint.properties.montant ? JSON.stringify({ montant: v }) : JSON.stringify({ texte: /57 €/.test(t) ? 'Bonjour, je peux faire un effort à 57 €, presque mon minimum.' : 'Bonjour.' }));
   m = monter(reel, { 87003: { item: 7001, msgs: [msgA('Je vous en propose 50 €')] } }, { ia: iaMontant(48) });
@@ -213,10 +213,10 @@ dit(dec('Toujours dispo ?', { messages: [{ deMoi: false, texte: 'Toujours dispo 
   // taille sans IA ⇒ à Julien ; texte de l'IA qui invente ⇒ rien ne part
   m = monter(reel, { 87004: { item: 7001, msgs: [msgA('Quelle taille ?')] } });
   await tick(m, 3);
-  dit(!m.gestes.length && (await J(m)).some((e) => e.geste === 'a_julien' && e.raison === 'ia_absente'), 'R8 sans IA, « quelle taille ? » n’envoie rien de générique : à Julien');
+  dit(!m.gestes.length && (await J(m)).some((e) => e.geste === 'au_vendeur' && e.raison === 'ia_absente'), 'R8 sans IA, « quelle taille ? » n’envoie rien de générique : à Julien');
   m = monter(reel, { 87004: { item: 7001, msgs: [msgA('Quelle taille ?')] } }, { ia: () => JSON.stringify({ texte: 'C’est du 42, neuves jamais portées, envoi demain !' }) });
   await tick(m, 3);
-  dit(!m.gestes.length && (await J(m)).some((e) => e.geste === 'a_julien' && /^filtre_/.test(e.raison)), 'R8 un texte de l’IA qui invente (état, délai) est refusé : rien ne part, à Julien', JSON.stringify(await J(m)));
+  dit(!m.gestes.length && (await J(m)).some((e) => e.geste === 'au_vendeur' && /^filtre_/.test(e.raison)), 'R8 un texte de l’IA qui invente (état, délai) est refusé : rien ne part, à Julien', JSON.stringify(await J(m)));
   // deux articles, deux acheteurs ⇒ deux réponses différentes, avec les vrais détails
   // Le faux modèle lit le CONTEXTE (src/iaContexte.js) : « - titre [annonce]: … », « Buyer username: "…" » (consignes en anglais depuis le train ext 12).
   const echo = (t) => { const champ = (k) => ((t.split('- ' + k + ' [annonce]: ')[1] || '').split('\n')[0]); const p = JSON.parse(t.split('Buyer username: ')[1].split('\n')[0]); return JSON.stringify({ texte: `Bonjour ${p}, oui, ta ${champ('titre')} en taille ${champ('taille')} est bien disponible.` }); };
@@ -240,7 +240,7 @@ dit(dec('Toujours dispo ?', { messages: [{ deMoi: false, texte: 'Toujours dispo 
 
 function prouver() {
   const M = {
-    plancher: ["if (!(f > 0)) return { geste: 'a_julien', raison: 'sans_plancher' };", "if (!(f > 0)) return { geste: 'contre', prixC: Math.round(p * 0.5), raison: 'x' };"],
+    plancher: ["if (!(f > 0)) return { geste: 'au_vendeur', raison: 'sans_plancher' };", "if (!(f > 0)) return { geste: 'contre', prixC: Math.round(p * 0.5), raison: 'x' };"],
     sousPlancher: ["    if (!(v > f) || !(v < haut)) break;", "    if (!(v < haut)) break;"],
     saut: ["return next === f ? { geste: 'dernier', prixC: f, tour: i + 1, raison: 'plancher' }", "return true ? { geste: 'dernier', prixC: f, tour: i + 1, raison: 'plancher' }"],
     remonte: ["const i = suite.findIndex((v) => v < minDeja);", "const i = 0;"],

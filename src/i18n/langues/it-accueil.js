@@ -268,6 +268,7 @@ export default {
   "offres.court.gratuit": {"one": " · {n} account Vinted", "other": " · {n} account Vinted"},
   "offres.court.extension": " · l’estensione senza limiti, {n} account",
   "offres.court.pro": " · assolutamente tutto, account illimitati",
+  "offres.court.illimite": " · Tout VRM, più l’IA online",
   "offres.inclus.comptes": {"one": "{n} account Vinted", "other": "{n} account Vinted"},
   "offres.inclus.republications": {"one": "{n} ripubblicazione al mese", "other": "{n} ripubblicazioni al mese"},
   "offres.inclus.favoris": {"one": "{n} messaggio ai preferiti al mese", "other": "{n} messaggi ai preferiti al mese"},

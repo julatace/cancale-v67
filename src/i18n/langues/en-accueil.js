@@ -268,6 +268,7 @@ export default {
   "offres.court.gratuit": {"one": " · {n} Vinted account", "other": " · {n} Vinted accounts"},
   "offres.court.extension": " · the extension, unlimited, {n} accounts",
   "offres.court.pro": " · absolutely everything, unlimited accounts",
+  "offres.court.illimite": " · Tout VRM, plus online AI",
   "offres.inclus.comptes": {"one": "{n} Vinted account", "other": "{n} Vinted accounts"},
   "offres.inclus.republications": {"one": "{n} relisting per month", "other": "{n} relistings per month"},
   "offres.inclus.favoris": {"one": "{n} message to favourites per month", "other": "{n} messages to favourites per month"},
