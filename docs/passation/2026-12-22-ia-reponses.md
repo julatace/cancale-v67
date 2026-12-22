@@ -44,3 +44,26 @@ personne en face » ; « une conversation par utilisateur… qu'elle devienne de
 - **Pas commencés** (décisions de Julien relayées, à faire par une session suivante) : offre aux favoris en automatisme (sur la file des favoris 5.549+, jamais un second moteur) avec la variante « nouveaux abonnés » ; remise fidélité (identité exacte dans les ventes prouvées) ; remerciement après la vente ; mises à jour de CLAUDE.md §3 qui vont avec.
 - **Version d'extension** : `EXT_CAPACITES.reponsesia = '5.762.0'` (réserve) ; `audit-coherence` reste rouge tant que le train n'a pas monté le manifeste.
 - Contexte côté extension : l'annonce et le fil ; commande, autres articles, habitudes d'envoi = à brancher.
+
+## Suite du 22 déc. (soir) — reprise de l'agent arrêté
+
+- **Arbre d'origine** : aucun fichier non commité (vérifié fichier par fichier contre la branche).
+- **Moteur invisible** (Julien, relayé : « ça fait pas très vendeur ») : aucun texte des réponses ne nomme plus l'IA de Chrome
+  ni l'IA en ligne (app : `reponsesIA.js` `rac.src.ia`, `rac.ia.*`, `rac.pq.ia`, `ac.a.repondreAcheteurs.pq` ; panneau :
+  `vrm-ui.js` `rac_ia_*` ; Nouvel article : `na.prop.ia`, `na.an.lecture.ia`, `na.ia.absente` alignés mot pour mot sur
+  `claude/annonce-complete-22dec`). Le préparatif du modèle se dit « Réponses écrites : à préparer une fois ». Nouvel audit
+  `scripts/audit-ia-invisible.cjs` (rouge sur origin/main, `--prouve` 4/4). La source reste comptée côté serveur pour l'IA en
+  ligne seulement (crédits, coût, page du propriétaire).
+- **Merci après la vente** : il existait déjà (après-vente « comme Bleam », `msgFinalise` : commande finalisée = livraison
+  prouvée, éteint par défaut, une fois par transaction, jamais sur un litige, registre des relances). AJOUTÉ : jamais vers un
+  **acheteur à éviter** (`acheteurAEviter` : litige passé chez ce vendeur, note sous SON seuil ; identité exacte = l'id de
+  l'acheteur de CETTE conversation ; conversation illisible ⇒ rien ce passage). Vaut pour tous les messages d'après-vente.
+  `audit-ia-reponses-revue` 41 verts, `--prouve` 27/27 (dont `apresVenteEviter`).
+- ⚠️ **Extension modifiée** (`background.js`, `vrm-ui.js`) : version NON montée, à prendre dans le prochain train.
+
+### Toujours pas faits (dit franchement)
+- Offre automatique aux favoris dans les réponses : l'automatisme des favoris existe déjà (`src/favorisAuto.js`, 5.309,
+  éteint, une fois par personne et par article, plafonds) — pas de second moteur ajouté ; « merci à un nouvel abonné qui a
+  aussi mis un favori » et la **remise fidélité** (identité exacte dans les ventes prouvées, jamais sous le plancher) : pas
+  commencés.
+- Acheteurs à éviter : « annulation de son fait » et « impayé » — aucun champ prouvé lu aujourd'hui, pas branchés.

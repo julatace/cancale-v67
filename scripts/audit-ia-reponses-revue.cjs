@@ -236,6 +236,29 @@ const iaPrix = (t, o) => { if (o && o.responseConstraint && o.responseConstraint
     dit(!mm.gestes.some((g) => /31 cm/.test(g.texte || '')), 'MESURES : une mesure qui n’est pas dans les faits (31 cm) n’est jamais envoyée', JSON.stringify(mm.gestes));
   }
 
+  // ── APRÈS-VENTE (22 déc. soir) : le merci ne part JAMAIS vers un acheteur à éviter (note sous le seuil, litige passé) ──
+  {
+    const av = async (rep, rc, opts = {}) => {
+      const conv = { capturedAt: new Date(T).toISOString(), payload: { conversation: { id: 87060, opposite_user: { id: 999, login: 'lea_33', feedback_reputation: rep, review_count: rc }, transaction: { id: 15000000001 }, messages: [] } } };
+      const L = lignes(undefined, {}, { ['harvest_' + UID + '_conv_87060']: conv, ...(opts.litige ? { ['harvest_' + UID + '_litige_15000000001']: { payload: { transaction_id: 15000000001 } } } : {}) });
+      const mm = monter(L); const c = mm.c; let parti = 0, memo = null;
+      c.relaisSessionOwner = async () => true; c.compteOngletPourAuto = async () => UID; c.prochainPasse = async () => 0; c.poserProchain = async () => true; c.prudenceDe = async () => false;
+      c.bleamCompte = async () => ({ msgFinalise: { actif: true, textes: ['Merci {username} !'] } });
+      c.ventesApresVente = async () => ({ ventes: [{ tx: '15000000001', prouvee: true, conv: '87060', item: '7001', statut: 'Commande finalisée', code: '450', expedition: '' }], litiges: new Set() });
+      c.lireMemoBleam = async () => JSON.parse(JSON.stringify(memo || { [UID]: { init: 1, tx: {} } })); c.poserMemoBleam = async (x) => { memo = x; return true; };
+      c.relanceNoter = async () => true; c.relanceRetirer = async () => true; c.facturesEnvoyees = async () => new Set();
+      c.messageAcheteurGeste = async () => { parti++; return { ok: true }; };
+      const r = await c.apresVenteTickUn();
+      return { r, parti, etat: memo && memo[UID] && memo[UID].tx['15000000001'] && memo[UID].tx['15000000001'].finalise };
+    };
+    const bas = await av('0.5', 12);          // 2,5/5 sur 12 avis
+    dit(bas.parti === 0 && bas.r && bas.r.saute === 'eviter' && bas.etat === 'eviter', 'APRÈS-VENTE : le merci ne part pas vers un acheteur noté 2,5/5 (à éviter) — noté, jamais envoyé', JSON.stringify(bas));
+    const lit = await av('1', 40, { litige: true });
+    dit(lit.parti === 0 && lit.r && lit.r.raison === 'eviter_litige', 'APRÈS-VENTE : ni vers un acheteur avec un litige passé chez ce vendeur', JSON.stringify(lit));
+    const bon = await av('0.96', 40);         // 4,8/5
+    dit(bon.parti === 1, 'APRÈS-VENTE : un acheteur bien noté reçoit le merci (une fois)', JSON.stringify(bon));
+  }
+
   console.log(`\n${ko ? '❌' : '✅'} audit-ia-reponses-revue : ${ok} verts, ${ko} rouges`);
   if (process.argv.includes('--prouve')) prouver();
   process.exitCode = ko ? 1 : process.exitCode || 0;
@@ -268,6 +291,7 @@ function prouver() {
     eviterNote: ["Number(note.etoiles) < R.seuil) return", "Number(note.etoiles) < 0) return"],
     eviterIdentite: ["&data->payload->conversation->opposite_user->>id=eq.${opp}&select=", "&select="],
     eviterPardon: ["if (!R || !R.actif || !/^\\d{1,20}$/.test(String(opp || '')) || R.pardon[String(opp)]) return null;", "if (!R || !R.actif || !/^\\d{1,20}$/.test(String(opp || ''))) return null;"],
+    apresVenteEviter: ["    if (ev) { const m4 = (await lireMemoBleam()) || {};", "    if (false) { const m4 = (await lireMemoBleam()) || {};"],
     eviterChoke: ["  if (ev) return { ok: false, code: 'garde-prix', garde: 'acheteur-eviter',", "  if (false) return { ok: false, code: 'garde-prix', garde: 'acheteur-eviter',"],
   };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rar-mut-'));

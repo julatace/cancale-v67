@@ -68624,6 +68624,19 @@ async function apresVenteTickUn() {
   const a = plan.actions[0];
   if (!a) return { lu: true, rien: true };
   if (!(await poserProchain(BLEAM_PROCHAIN, uid + ':av', t + tirerEntre(3 * 60000, 9 * 60000)))) return { saute: 'stockage' };
+  // (22 déc. soir, ia-reponses) Un MESSAGE d'après-vente (le merci compris) ne part JAMAIS vers un acheteur à éviter (litige
+  // passé chez CE vendeur, note sous SON seuil — `acheteurAEviter`, la règle des réponses, identité exacte : l'id de
+  // l'acheteur de CETTE conversation). Conversation illisible ⇒ rien n'est envoyé ce passage (pas su ≠ sûr) ; à éviter ⇒ noté,
+  // jamais envoyé (comme un litige). L'évaluation et le stock auto ne sont pas des messages : inchangés.
+  if (a.sorte === 'vente' || a.sorte === 'finalise' || a.sorte === 'relais' || a.sorte === 'evaluation') {
+    const cv = await sbGet(`app_data?id=eq.harvest_${uid}_conv_${a.conv}&select=opp:data->payload->conversation->opposite_user->>id,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count`);
+    if (cv === null) return { saute: 'lecture' };
+    const c0 = (cv && cv[0]) || null;
+    const ev = c0 && /^\d{1,20}$/.test(String(c0.opp || '')) ? await acheteurAEviter(uid, c0.opp, naNote({ rep: c0.rep, review_count: c0.rc })).catch(() => undefined) : null;
+    if (ev === undefined) return { saute: 'lecture' };
+    if (ev) { const m4 = (await lireMemoBleam()) || {}; ((m4[uid] = m4[uid] || { init: t, tx: {} }).tx[a.tx] = Object.assign({}, (m4[uid].tx || {})[a.tx] || {}, { [a.sorte]: 'eviter' })); await poserMemoBleam(m4);
+      return { lu: true, sorte: a.sorte, tx: a.tx, saute: 'eviter', raison: ev.raison }; }
+  }
   // 5.425 (`relances`) : le rappel au point relais et la relance « au point relais » sont UN seul motif — noté dans le
   // registre des relances (`vrm_relances_{uid}`) AVANT de partir ; déjà relancée (autre navigateur, son toucher) ⇒ rien.
   if (a.sorte === 'relais') {
