@@ -470,6 +470,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **21 déc. · Automatismes réglables dans l'app** (délai, messages, conditions, « Ce qui partira ») ; offre acceptée non payée : 12 h min. depuis l'acceptation sûre ; bordereau tout seul · `2026-12-21-automatismes-perso.md` · geste : ext. 5.755
 - **21 déc. · V-Tools et Souk (souk.to) lus comme Kops ; Kops, V-Tools, Souk réservés à Tout VRM (ext. 5.753 `soukcapte` `tiersoffre`)** : droit Chrome PAR outil, Gratuit/Extension/Solo/pas su ⇒ rien lu, forme pas reconnue ⇒ rien écrit, dit une fois ; totaux du robot dits une fois · `2026-12-21-vtools-souk.md` · geste : installer 5.753, ouvrir Souk et V-Tools une fois et accepter la carte de l'icône.
 - **21 déc. · Publier en série (Tout VRM) : une photo = un article, fond propre local, « Tout publier » dans la file** · `2026-12-21-publier-refonte.md` · geste : aucun.
 - **21 déc. · Publier refait, guidé et suivi en direct (ext. 5.750.0, `publierfrise`)** : Nouvel article en 8 étapes, prix tiré de SES articles (⚠️ à confirmer, §3), Publier en 4 étapes, vraie catégorie · `docs/passation/2026-12-21-publier-refonte.md` · geste : extension.
@@ -479,7 +480,6 @@ sans la fonction.
 - **21 déc. · « Ton colis a été livré » (Vinted) n'est plus une arrivée** (sa décision : pas de transporteur, les vrais e-mails ont le code) : gardé « connu, sans action », aucune ligne de suivi ni carte · `historique-colis-retraits.md` (fin) · geste : aucun.
 - **21 déc. · Train ext 8 (ext. 5.747.0)** : #2386 onglet Achats + #2389 vente ↔ achat Kops, une version · geste : installer 5.747.0.
 - **21 déc. · Relier une vente à un achat Kops (ext. 5.747.0, `achatsliens`, train 8)** : achats Kops dans « Relier » (offre à 20 €, sinon cachés et dit), une rangée si reliés dans l'onglet Achats, prix = montant LU, saisie gardée, « Acheté via Kops » · `2026-12-21-vente-achat-kops.md` · geste : installer 5.745.
-- **21 déc. · « 1 oui » : un compte Gratuit (et Extension) GARDE l'enregistrement de ses nouvelles ventes Vinted** — refusées par la base (abonnement exigé), la liste des ventes et le détail VENDEUR passent par la route `lignes-geste` ; achats, `main` toujours refusés · `api/_lib/lignes-geste.js`, `audit-lignes-geste` G6/G7 · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
