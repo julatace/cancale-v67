@@ -36715,7 +36715,9 @@ function AppCoeur() {
                 // (21 déc., Julien : « enlève calculette ») La calculette n'est plus proposée dans Achats.
                 const calcA = null;
                 const relierA = vitrineAchatsCoque && ordi ? null : gesteA('relier', 'link', tr('glisser.entree'), () => { try { window.__vrmRelierCible = { at: Date.now(), cible: '', retour: '' }; window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, { 'data-glisser-ouvrir': 'menu' });
-                return <div className="v2-titre-ligne" data-ach-titre="" data-ach-titre-v3={vitrineAchatsCoque && !ordi ? '' : undefined} data-ach-titre-ordi-v3={vitrineAchatsCoque && ordi ? '' : undefined} style={{ paddingRight: 0 }}><h1>{TITRES_TACHE[t]}</h1>
+                /* (21 déc., coordinateur : « un écran ne redit jamais le même mot ») Au téléphone, la barre v3 porte le titre ET le « ⋯ »
+                   (`ouvrirPlusV4` touche [data-ach-plus]) : la ligne d'avant se tait AUSSI sous « Liste » (le tableau), sinon un second « ⋯ ». */
+                return <div className="v2-titre-ligne" data-ach-titre="" data-ach-titre-v3={!ordi ? '' : undefined} data-ach-titre-ordi-v3={vitrineAchatsCoque && ordi ? '' : undefined} style={{ paddingRight: 0 }}><h1>{TITRES_TACHE[t]}</h1>
                   {vitrineAchatsCoque && ordi ? <PucesAchats ordi/> : null}
                   {/* (4 déc. soir, A2) LA PLACE des actions d'Achats à l'ordinateur (Calculette, Relier achats et ventes), rendues par
                       l'écran par portail, à droite du titre avant le « ⋯ » : avant, une ligne à part qui débordait de la colonne. */}

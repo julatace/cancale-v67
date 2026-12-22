@@ -1,0 +1,115 @@
+/* ── ACHATS, LA PASSE DE DESSIN DU 21 DÉC. (achats-design — Julien : « tu peux faire beaucoup mieux », l'anneau « comme dans Kops ») ──
+   Chargée APRÈS achats-v3.css (src/natif/ecrans/AchatsV3.jsx). Rien d'autre que du dessin : aucune règle, aucun nombre.
+   · LA CARTE DE RETRAIT (`.av3-carte-retrait`) : au téléphone, la GRANDE photo de l'achat relié par identité (72 px) ou une case
+     calme, le titre sur deux lignes, la date qui passe à la ligne (jamais coupée) ; dessous, le TALON (`.av3-talon`) : le logo du
+     transporteur à gauche, l'anneau (36) et le code en grand à droite (chasse fixe). Toute la carte ouvre le comptoir (le code et le QR
+     en grand, « Retiré »). À l'ordinateur, une rangée : photo 64, titre et date, puis l'anneau, le code, le QR, « Retiré ».
+   · LA TÊTE (`.av3-tete-compacte`) : une rangée — « Le plus pressé », le point, le délai ; et le seul plein, « Codes ».
+   Couleurs : celles des cartes (aucune nouvelle) ; ni orange, ni vert, ni rouge. Cibles : la carte entière se touche. */
+@layer vrm-v3 {
+  /* ── La carte, au téléphone ── */
+  html:root:root:root:root:root:root body .av3 .n-v3-ligne.av3-carte-retrait > .n-v3-ligne-corps {
+    display: grid !important; grid-template-columns: 72px minmax(0, 1fr) !important; column-gap: 14px !important; row-gap: 0 !important;
+    align-items: center !important; padding: 14px 16px !important; min-height: 100px !important; text-align: left !important;
+  }
+  /* (au téléphone, la rangée porte déjà sa gouttière : la carte ne la double pas — le titre garde la largeur) */
+  html:root:root:root:root:root:root body .av3-tel .n-v3-ligne.av3-carte-retrait > .n-v3-ligne-corps { padding-left: 4px !important; padding-right: 4px !important; }
+  html:root:root:root:root:root:root body .av3-tel .n-v3-ligne.av3-carte-retrait .n-v3-vignette {
+    grid-column: 1 !important; grid-row: 1 !important; width: 72px !important; height: 72px !important; min-width: 72px !important; flex: none !important;
+    border-radius: 16px !important; overflow: hidden !important; align-self: center !important;
+  }
+  html:root:root:root:root:root:root body .av3 .n-v3-ligne.av3-carte-retrait .n-v3-ligne-textes {
+    grid-column: 2 !important; grid-row: 1 !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; gap: 4px !important;
+  }
+  html:root:root:root:root:root:root body .av3 .n-v3-ligne.av3-carte-retrait .n-v3-ligne-titre {
+    font-size: 16px !important; font-weight: 650 !important; line-height: 1.25 !important; letter-spacing: -0.01em !important;
+    white-space: normal !important; overflow: hidden !important; text-overflow: clip !important;
+    display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important;
+  }
+  /* La date : elle passe à la ligne plutôt que d'être coupée (« Date limite pas s… », capture du 21 déc.). */
+  html:root:root:root:root:root:root body .av3-carte-retrait .n-v3-ligne-sous,
+  html:root:root:root:root:root:root body .av3-carte-retrait .n-v3-ligne-sous .av3-sous-logo,
+  html:root:root:root:root:root:root body .av3-carte-retrait .av3-limite {
+    white-space: normal !important; overflow: visible !important; text-overflow: clip !important; height: auto !important; max-height: none !important; min-width: 0 !important;
+  }
+  html:root:root:root:root:root:root body .av3-carte-retrait .n-v3-ligne-sous { display: block !important; font-size: 13.5px !important; line-height: 18px !important; color: var(--n-v3-gris) !important; }
+  html:root:root:root:root:root:root body .av3-carte-retrait .n-v3-ligne-sous .av3-sous-logo { display: flex !important; align-items: flex-start !important; gap: 6px !important; }
+  html:root:root:root:root:root:root body .av3-carte-retrait .n-v3-ligne-sous .av3-sous-logo > :first-child { flex: none !important; margin-top: 1px !important; }
+  html:root:root:root:root:root:root body .av3-carte-retrait .av3-limite { display: inline !important; }
+  html:root:root:root:root:root:root body .av3-carte-retrait .n-v3-ligne-sous2 { white-space: normal !important; overflow: visible !important; font-size: 12.5px !important; line-height: 17px !important; }
+
+  /* Le talon : sur toute la largeur, sous un filet pointillé ; l'anneau et le code à droite. */
+  html:root:root:root:root:root:root body .av3 .n-v3-ligne.av3-carte-retrait .n-v3-ligne-valeur {
+    grid-column: 1 / -1 !important; grid-row: 2 !important; display: block !important; width: auto !important; min-width: 0 !important; margin: 12px 0 0 !important; padding: 12px 0 0 !important;
+    border-top: 1px dashed color-mix(in srgb, var(--n-v3-encre) 16%, transparent) !important; text-align: left !important; white-space: nowrap !important;
+  }
+  html:root:root:root:root:root:root body .av3-talon { display: flex !important; align-items: center !important; justify-content: flex-end !important; gap: 14px !important; min-height: 40px !important; }
+  html:root:root:root:root:root:root body .av3-talon-logo { margin-right: auto !important; display: inline-flex !important; align-items: center !important; }
+  html:root:root:root:root:root:root body .av3-talon > .n-delai.is-grand:first-child { margin-left: auto !important; }
+  html:root:root:root:root:root:root body .av3-tel .av3-carte-retrait .av3-talon .av3-plaque,
+  html:root:root:root:root:root:root body .av3-carte-retrait-ordi .av3-plaque {
+    font: 700 24px/28px ui-monospace, "SF Mono", Menlo, monospace !important; font-variant-numeric: tabular-nums !important; letter-spacing: 0.06em !important;
+    padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: var(--n-v3-encre) !important;
+  }
+
+  /* La photo prouvée : elle remplit sa case ; la case calme (aucun achat relié) : le colis au trait, à peine marqué. */
+  html:root:root:root:root:root:root body .av3-carte-retrait .av3-photo-achat { display: block !important; width: 100% !important; height: 100% !important; }
+  html:root:root:root:root:root:root body .av3-carte-retrait .av3-photo-achat img { width: 100% !important; height: 100% !important; object-fit: cover !important; display: block !important; }
+  html:root:root:root:root:root:root body .av3-carte-retrait .av3-sans-photo[data-av-colis-ic] {
+    background: color-mix(in srgb, var(--n-v3-encre) 5%, var(--n-v3-surface, transparent)) !important; color: color-mix(in srgb, var(--n-v3-encre) 38%, transparent) !important; border-radius: inherit !important;
+  }
+
+  /* ── La carte, à l'ordinateur : la même carte (la colonne de lecture n'a que ~500 px : une rangée coupait le titre) ; photo 64,
+     « Retiré » au bout du talon, à droite du code. ── */
+  html:root:root:root:root:root:root body .av3-ordi .n-v3-ligne.av3-carte-retrait > .n-v3-ligne-corps { grid-template-columns: 64px minmax(0, 1fr) !important; min-height: 92px !important; }
+  html:root:root:root:root:root:root body .av3-ordi .n-v3-ligne.av3-carte-retrait .n-v3-vignette {
+    grid-column: 1 !important; grid-row: 1 !important; width: 64px !important; height: 64px !important; min-width: 64px !important; border-radius: 14px !important; overflow: hidden !important; }
+  html:root:root:root:root:root:root body .av3-ordi .n-v3-ligne.av3-carte-retrait .n-v3-ligne-titre { font-size: 15px !important; }
+  html:root:root:root:root:root:root body .av3-ordi .n-v3-ligne.av3-carte-retrait.av3-avec-talon { position: relative !important; }
+  html:root:root:root:root:root:root body .av3-ordi .n-v3-ligne.av3-carte-retrait.av3-avec-talon .n-v3-ligne-valeur { padding-right: 112px !important; }
+  html:root:root:root:root:root:root body .av3-ordi .n-v3-ligne.av3-carte-retrait.av3-avec-talon > .av3-retire { position: absolute !important; right: 16px !important; bottom: 16px !important; margin: 0 !important; }
+  html:root:root:root:root:root:root body .av3-ordi .av3-carte-retrait .av3-code-bloc { gap: 14px !important; }
+  html:root:root:root:root:root:root body .av3-ordi .n-v3-ligne.av3-carte-retrait:not(.av3-avec-talon) > .n-v3-ligne-corps { grid-template-rows: auto !important; }
+
+  /* ── La tête : une rangée ── */
+  html:root:root:root:root:root:root body .av3-tete.av3-tete-compacte { margin: 2px 22px 18px !important; }
+  html:root:root:root:root:root:root body .av3-ordi .av3-tete.av3-tete-compacte { margin: 0 0 18px !important; }
+  html:root:root:root:root:root:root body .av3-tete-ligne { display: flex !important; align-items: center !important; gap: 14px !important; }
+  html:root:root:root:root:root:root body .av3-tete-presse { flex: 1 1 auto !important; min-width: 0 !important; margin: 0 !important; display: flex !important; flex-direction: column !important; gap: 2px !important; }
+  html:root:root:root:root:root:root body .av3-tete-lib { font-size: 12.5px !important; line-height: 16px !important; color: var(--n-v3-gris) !important; }
+  html:root:root:root:root:root:root body .av3-tete-point { font-size: 16px !important; line-height: 20px !important; font-weight: 650 !important; color: var(--n-v3-encre) !important; overflow-wrap: anywhere !important; }
+  html:root:root:root:root:root:root body .av3-tete-quand { font-size: 13.5px !important; line-height: 18px !important; font-weight: 600 !important; color: var(--n-v3-encre) !important; }
+  html:root:root:root:root:root:root body .av3-tete.av3-tete-compacte .av3-tete-codes { margin: 0 !important; flex: none !important; }
+}
+/* (21 déc., coordinateur — Julien ce jour) La rangée de statuts d'Achats reste UNE rangée de puces (19 déc. : jamais la grille de
+   tuiles), mais ni capsule blanche ni rond : rayon 10, surface unie ; la choisie = surface un cran plus claire + UNE diode de 6 px,
+   texte à l'encre ordinaire (jamais noir sur blanc). « Filtres » et « Chercher » au même rayon. Banc achats-design R1/R2. */
+@layer vrm-v3 {
+  html:root:root:root:root:root:root body .av3-tel :is([data-av3-onglets], .av3-frang) .stc-puce {
+    border-radius: 10px !important; background: var(--n-v3-puits) !important; background-clip: padding-box !important; box-shadow: none !important;
+    color: var(--n-v3-gris-2) !important; font-weight: 500 !important;
+  }
+  html:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce[aria-checked="true"],
+  html:root:root:root:root:root:root body .av3-tel .av3-frang .stc-puce[aria-pressed="true"] {
+    background: color-mix(in oklab, var(--n-v3-puits), var(--n-v3-encre) 10%) !important; background-clip: padding-box !important; color: var(--n-v3-encre) !important; font-weight: 600 !important;
+  }
+  html:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce[aria-checked="true"]::before {
+    content: '' !important; display: block !important; flex: none !important; width: 6px !important; height: 6px !important; border-radius: 50% !important;
+    background: var(--n-accent, var(--n-v3-encre)) !important; margin: 0 !important; position: static !important;
+  }
+  /* (21 déc., coordinateur : la règle vaut à toutes les largeurs) À l'ordinateur, les statuts (Compteurs « ligne ») : plus de creux
+     commun ni de case blanche — des tuiles séparées au rayon 10, surface unie ; la choisie un cran plus claire + UNE diode de 6 px,
+     texte à l'encre ordinaire. Banc achats-design R1/R2 à 1512. */
+  html:root:root:root:root:root:root body .av3-ordi .n-v3-compteurs.av3-compteurs { background: transparent !important; padding: 0 !important; gap: 4px !important; border-radius: 0 !important; }
+  html:root:root:root:root:root:root body .av3-ordi .av3-compteurs .n-v3-compteur { border-radius: 10px !important; padding: 0 12px !important; gap: 6px !important; background: var(--n-v3-puits) !important; box-shadow: none !important; color: var(--n-v3-gris-2) !important; }
+  html:root:root:root:root:root:root body .av3-ordi .av3-compteurs .n-v3-compteur[aria-checked="true"] { background: color-mix(in oklab, var(--n-v3-puits), var(--n-v3-encre) 10%) !important; color: var(--n-v3-encre) !important; }
+  html:root:root:root:root:root:root body .av3-ordi .av3-compteurs .n-v3-compteur[aria-checked="true"] .n-v3-compteur-n { color: var(--n-v3-encre) !important; }
+  html:root:root:root:root:root:root body .av3-ordi .av3-compteurs .n-v3-compteur[aria-checked="true"]::before {
+    content: '' !important; display: block !important; flex: none !important; width: 6px !important; height: 6px !important; border-radius: 50% !important;
+    background: var(--n-accent, var(--n-v3-encre)) !important; margin: 0 !important; position: static !important;
+  }
+  /* « Retiré » : le dessin reste compact (36), la zone touchée fait 44 (4 px de plus en haut et en bas). */
+  html:root:root:root:root:root:root body .av3-retire:not(.av3-ordi .av3-avec-talon > .av3-retire) { position: relative !important; }
+  html:root:root:root:root:root:root body .av3-retire::after { content: '' !important; position: absolute !important; inset: -4px 0 !important; border-radius: inherit !important; background: none !important; }
+}
+@media (prefers-reduced-motion: reduce) { .av3-carte-retrait { transition: none !important; } }

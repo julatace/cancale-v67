@@ -222,6 +222,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Vestiaire: persone interessate', 'Lette dalla campanella, anche se Vestiaire cambia.'],
     de: ['Vestiaire: interessierte Personen', 'Aus der Glocke gelesen, auch wenn Vestiaire sich ändert.'],
   },
+  'achats-cartes-retrait': {
+    en: ['Pickups: big photo, code, ring', 'Time left inside the ring, next to the code.'],
+    es: ['Recogidas: foto grande, código, anillo', 'El tiempo restante en el anillo, junto al código.'],
+    it: ['Ritiri: foto grande, codice, anello', 'Il tempo rimasto nell’anello, accanto al codice.'],
+    de: ['Abholung: großes Foto, Code, Ring', 'Die Restzeit im Ring, neben dem Code.'],
+  },
   'stock-copier-ordi': {
     en: ['Where in stock, Copy the code', 'The spot on “To send”, Copy at the counter.'],
     es: ['Dónde en el stock, Copiar el código', 'El sitio en «Por enviar», Copiar en el mostrador.'],
