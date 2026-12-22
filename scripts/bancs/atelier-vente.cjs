@@ -310,7 +310,19 @@ async function passeArticle(nav, { largeur, hauteur, tactile, theme }) {
   await toucher(p2, tactile, '[data-atv-continuer="fiche"]');
   await p2.waitForSelector('[data-atv-ecran="ou-vendre"]', { timeout: 6000 }).catch(() => {});
   await p2.waitForTimeout(350);
-  const fin = await p2.evaluate(() => ({ modif: window.__modifs.slice(-1)[0] || null, ouVendre: !!document.querySelector('[data-atv-ecran="ou-vendre"] [data-atvp-tuiles]'), publier: !!document.querySelector('[data-atvp-publier]'), enreg: !!document.querySelector('[data-atv-enregistrer]') }));
+  // (22 déc., train ext 11) « Où vendre » est guidé en 4 étapes (sites → détails → prix → vérifier, `ETAPES_PUBLIER`, publier-refonte) :
+  //    les tuiles (N°, case, prix) sont à l'étape « prix », « Publier sur N sites » et « Enregistrer dans la galerie » à « vérifier ».
+  //    Le banc passe les étapes par « Continuer » et relève chaque élément là où il doit être ; une étape qui refuse ⇒ rien vu ⇒ ROUGE.
+  const vu = { tuiles: false, publier: false, enreg: false };
+  for (let i = 0; i < 5; i++) {
+    const e = await p2.evaluate(() => ({ tuiles: !!document.querySelector('[data-atv-ecran="ou-vendre"] [data-atvp-tuiles]'), publier: !!document.querySelector('[data-atvp-publier]'), enreg: !!document.querySelector('[data-atv-enregistrer]'), suite: !!document.querySelector('[data-pg-continuer]') }));
+    vu.tuiles = vu.tuiles || e.tuiles; vu.publier = vu.publier || e.publier; vu.enreg = vu.enreg || e.enreg;
+    if (e.publier || !e.suite) break;
+    // à l'étape « prix », un article neuf n'a pas encore de prix : le banc tape le sien (le geste de l'utilisateur), rien d'autre
+    if (e.tuiles) { const champ = await p2.$('[data-atvp-tuiles] input.atvp-saisie'); if (champ && !(await champ.inputValue())) await champ.fill('45'); }
+    await toucher(p2, tactile, '[data-pg-continuer]'); await p2.waitForTimeout(300);
+  }
+  const fin = await p2.evaluate((v) => ({ modif: window.__modifs.slice(-1)[0] || null, ouVendre: !!document.querySelector('[data-atv-ecran="ou-vendre"]') && v.tuiles, publier: v.publier, enreg: v.enreg }), vu);
   dit(fin.modif && fin.modif.modele === 'Gel 1130' && fin.modif.marque && fin.modif.taille && fin.modif.etat && fin.ouVendre && fin.publier && fin.enreg,
     `${nom} M6. la fiche ENREGISTRÉE sur le dossier (modèle, marque, taille, état), puis « Où vendre » (tuiles, « Publier sur N sites », « Enregistrer dans la galerie »)`, fin);
   await shot2('M6-fin');
