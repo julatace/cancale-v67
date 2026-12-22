@@ -49,6 +49,9 @@ button.vrm-ios-rangee-zone:focus-visible { outline: 2px solid var(--vrm-accent, 
   flex: 0 0 auto; max-width: 46%; font-size: 15px; color: var(--vrm-muted, #6E6E73);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+/* (22 déc., lot accueil-iphone — Julien : « au téléphone, le compteur jamais tronqué ») Les compteurs de l'offre (« 3/5 ce mois-ci »,
+   « 2/2 aujourd'hui ») s'écrivent EN ENTIER : la valeur ne se coupe plus (ni 46 %, ni « … ») ; c'est le libellé qui passe à la ligne. */
+[data-quotas-gratuit] .vrm-ios-valeur { max-width: none; overflow: visible; text-overflow: clip; }
 .vrm-ios-valeur[data-ton="geste"] { color: var(--vrm-warn, var(--n-ambre)); font-weight: 600; }
 .vrm-ios-chevron { flex: 0 0 auto; color: var(--vrm-muted, #6E6E73); opacity: .55; display: grid; place-items: center; }
 
