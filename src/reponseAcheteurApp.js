@@ -1,0 +1,66 @@
+// ── src/reponseAcheteurApp.js — RÉPONDRE AUX ACHETEURS, CÔTÉ APP (22 déc., ia-reponses-22dec) ─────────────────────────────────
+// Julien (22 déc.) : « il faut que ça soit adaptable en fonction de l'article et de la personne en face ». La RÈGLE est
+// src/reponseAcheteur.js (la même que l'extension, recopiée) ; ici, ce que l'app en fait SANS RIEN ENVOYER :
+//   · `proposerReponse()` : la décision (raDecider, mode manuel ou auto), puis le texte — écrit par l'IA de Chrome quand elle est
+//     prête (src/iaNavigateur.js, sur l'appareil, aucune clé, §2.9), PASSÉ AU FILTRE (raFiltre) ; sinon le modèle par règles.
+//     Le montant d'une offre vient TOUJOURS de la règle (raNegocier), jamais de l'IA ; un montant écrit n'est retenu que lu
+//     IDENTIQUE par la règle et par l'IA (raMontantRetenu).
+//   · `plancherDe()` : prix mini posé à côté du N°, sinon achat + SON %, sinon rien (aucune négociation).
+// Rien ici n'écrit ni n'envoie : l'envoi passe par le chemin existant (porte `peutAgir`, l'extension, ses plafonds).
+import { raDecider, raFaits, raReglage, raPlancher, raConsigne, raPrompt, raTexteIA, raFiltre, raModele, raPromptMontant, raMontantIA,
+  RAC_SCHEMA_REPONSE, RAC_SCHEMA_MONTANT, raLireMontant } from './reponseAcheteur.js';
+import { etatModele, ouvrirSession, demanderJSON, fermerSession } from './iaNavigateur.js';
+
+const c100 = (v) => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
+
+// Le plancher d'un article (centimes) : prix mini de SA fiche, sinon achat + pct, sinon null.
+export function plancherDe(fiche, achatParNum, pct) {
+  const f = fiche && typeof fiche === 'object' ? fiche : {};
+  const num = f.numero != null ? String(f.numero).trim() : '';
+  const brut = f.buyPrice != null && String(f.buyPrice).trim() !== '' ? f.buyPrice : (num && achatParNum && typeof achatParNum === 'object' ? achatParNum[num] : null);
+  const achat = brut && typeof brut === 'object' ? brut.prix : brut;
+  return raPlancher(c100(f.min) != null ? c100(f.min) / 100 : null, c100(achat) != null ? c100(achat) / 100 : null, pct);
+}
+
+// Une session de l'IA, seulement si elle est DÉJÀ prête (jamais un téléchargement sans SON toucher). `ia` remplaçable (bancs).
+async function demanderIA(ia, systeme, texte, schema, langue) {
+  const I = ia || { etatModele, ouvrirSession, demanderJSON, fermerSession };
+  let etat = 'absente'; try { etat = await I.etatModele({ langue }); } catch (_) {}
+  if (etat !== 'disponible') return { etat, objet: null };
+  let s = null;
+  try { s = await I.ouvrirSession({ systeme, langue }); if (!s) return { etat, objet: null }; return { etat, objet: await I.demanderJSON(s, texte, schema) }; }
+  catch (_) { return { etat, objet: null }; }
+  finally { try { I.fermerSession(s); } catch (_) {} }
+}
+
+// LA PROPOSITION pour une conversation (rien n'est envoyé).
+//   o : { mode ('manuel'|'auto'), conv, messages [{deMoi, texte}], article { titre, marque, taille, etat, prix (€), description },
+//         pseudo, enLigne (true = PROUVÉE), vendue, plancherC, dejaC, reglage, signaux, deja (textes récents), ia (bancs) }
+//   → { plan, texte, source: 'ia'|'modele'|null, raison, iaEtat }
+export async function proposerReponse(o) {
+  const c = o && typeof o === 'object' ? o : {};
+  const R = c.reglage || raReglage({ actif: false });
+  const faits = raFaits(c.article || {});
+  const ctx = { mode: c.mode === 'auto' ? 'auto' : 'manuel', conv: c.conv || 'essai', messages: c.messages, faits, enLigne: c.enLigne === true, vendue: c.vendue === true,
+    plancherC: c.plancherC == null ? null : c.plancherC, dejaC: c.dejaC || [], reglage: R, signaux: c.signaux || {}, langueUi: c.langueUi };
+  let plan = raDecider(ctx);
+  let iaEtat = null;
+  // Un montant écrit par l'acheteur : l'IA le relit ; retenu seulement si elle lit LE MÊME (sinon : aucun montant retenu).
+  if (plan.geste === 'negocier' && plan.question && raLireMontant(plan.question).montantC) {
+    const r = await demanderIA(c.ia, 'Tu lis un montant dans un message. Réponds en JSON.', raPromptMontant(plan.question), RAC_SCHEMA_MONTANT, plan.langue);
+    iaEtat = r.etat;
+    plan = raDecider(Object.assign({}, ctx, { montantIaC: raMontantIA(r.objet) }));
+  }
+  if (plan.geste !== 'repondre' && plan.geste !== 'negocier') return { plan, texte: null, source: null, raison: plan.raison, iaEtat };
+  const r = await demanderIA(c.ia, raConsigne(R.profil, plan.langue), raPrompt({ plan, faits, messages: c.messages, pseudo: c.pseudo, profil: R.profil, deja: c.deja }), RAC_SCHEMA_REPONSE, plan.langue);
+  iaEtat = r.etat;
+  if (r.objet) {
+    const t = raTexteIA(r.objet);
+    const f = t ? raFiltre(t, { faits, plan, question: plan.question, pseudo: c.pseudo }) : { ok: false, raison: 'forme' };
+    if (f.ok) return { plan, texte: t, source: 'ia', raison: plan.raison, iaEtat };
+    // Le texte de l'IA refusé par le filtre : jamais montré tel quel ; le modèle prend le relais (en manuel), rien en auto.
+    if (ctx.mode === 'auto' && !plan.sansIA) return { plan, texte: null, source: null, raison: 'filtre_' + f.raison, iaEtat };
+  } else if (ctx.mode === 'auto' && !plan.sansIA) return { plan, texte: null, source: null, raison: 'ia_absente', iaEtat };
+  const t = raModele({ type: plan.type, action: plan.action, plan, profil: R.profil, langue: plan.langue, faits, pseudo: c.pseudo, deja: c.deja, question: plan.question });
+  return { plan, texte: t, source: t ? 'modele' : null, raison: t ? plan.raison : 'modele_absent', iaEtat };
+}

@@ -207,8 +207,13 @@ function raDecider(ctx) {
     if (n.geste === 'a_julien') return aJulien(n.raison);
     return Object.assign({ geste: 'negocier', action: n, sansIA: true, raison: n.raison, montantLu: T.lu && T.lu.montantC ? T.lu.montantC : null, montantRetenu: propositionC }, base);
   }
+  // (22 déc., contexte) Un sujet demandé qu'AUCUN fait ne couvre (`manques`, src/iaContexte.js) : rien d'inventé — « je vérifie »
+  // (un modèle sûr, sans chiffre) et la conversation passe au vendeur, le sujet nommé.
+  const verif = (sujet) => Object.assign({ geste: 'a_julien', raison: 'info_absente', verifier: true, manque: String(sujet || T.type), sansIA: true }, base);
+  const manques = (Array.isArray(c.manques) ? c.manques : []).filter((m) => m && m.sujet);
+  if (manques.length && T.type !== 'dispo' && T.type !== 'envoi') return verif(manques[0].sujet);
   if (['dispo', 'taille', 'mesures', 'etat'].includes(T.type)) {
-    if (!raSait(T.type, f, c)) return aJulien(T.type === 'dispo' ? 'dispo_pas_prouvee' : 'info_absente');
+    if (!raSait(T.type, f, c)) return T.type === 'dispo' ? aJulien('dispo_pas_prouvee') : verif(T.type);
     return Object.assign({ geste: 'repondre', sansIA: T.type === 'dispo' || !auto, raison: T.type }, base);
   }
   if (auto) return aJulien('hors_automatique_' + T.type);
@@ -250,7 +255,13 @@ function raConsigneAction(plan, faits) {
   if (a.geste === 'dernier') return 'Tu fais un dernier geste : propose ' + m + ' comme ton DERNIER prix (une offre Vinted à ce prix lui est envoyée). Argumente brièvement avec l’article (état, prix déjà bas…) seulement s’il est donné. Écris le montant EXACTEMENT « ' + m + ' ».';
   return 'Tu fais un effort : propose ' + m + ', présenté comme un geste et presque ta limite (une offre Vinted à ce prix lui est envoyée). Argumente brièvement avec l’article seulement s’il est donné. Écris le montant EXACTEMENT « ' + m + ' », aucun autre prix.';
 }
-function raPrompt({ plan, faits, messages, pseudo, profil, deja } = {}) {
+function raPrompt({ plan, faits, messages, pseudo, profil, deja, contexteTexte } = {}) {
+  // (22 déc.) LE CONTEXTE complet (src/iaContexte.js : faits avec leur source, fil, mémoire du vendeur, savoir commun, borné).
+  if (typeof contexteTexte === 'string' && contexteTexte.trim()) {
+    const ev = (Array.isArray(deja) ? deja : []).slice(-5).map((t) => String(t).slice(0, 160));
+    return contexteTexte.slice(0, 4000) + '\nPseudo acheteur : ' + JSON.stringify(String(pseudo || '').slice(0, 40)) + '\nCe que tu dois faire : ' + raConsigneAction(plan, faits || {})
+      + '\nProfil : ' + (RAC_TONS[profil] || RAC_TONS.gentil) + (ev.length ? '\nNe reprends PAS ces formulations déjà envoyées : ' + JSON.stringify(ev) : '');
+  }
   const f = faits || {};
   const art = {};
   for (const k of ['titre', 'marque', 'taille', 'etat', 'description']) if (f[k]) art[k] = f[k];
@@ -329,6 +340,7 @@ const RAC_CORPS = {
   contre: { fr: ['je peux faire un effort à {m}, ce sera difficile de faire mieux.', 'pour toi je descends à {m}, c’est presque mon minimum.', 'bon, je peux aller jusqu’à {m}, pas beaucoup plus bas.', 'je te propose {m}, c’est déjà un beau geste.'], en: ['I can make an effort at {m}, hard to do better.', 'for you I’ll go down to {m}, that’s almost my limit.', 'ok, I can go to {m}, not much lower.', 'I can offer {m}, that’s already a good deal.'], es: ['puedo hacer un esfuerzo a {m}, difícil hacerlo mejor.', 'para ti lo dejo en {m}, casi mi mínimo.', 'vale, puedo llegar a {m}, no mucho menos.', 'te propongo {m}, ya es un buen gesto.'], it: ['posso fare uno sforzo a {m}, difficile fare meglio.', 'per te scendo a {m}, è quasi il mio minimo.', 'ok, posso arrivare a {m}, non molto meno.', 'ti propongo {m}, è già un bel gesto.'], de: ['ich kann dir bei {m} entgegenkommen, besser wird schwer.', 'für dich gehe ich auf {m}, fast mein Minimum.', 'ok, ich kann auf {m} gehen, viel tiefer nicht.', 'ich biete dir {m} an, das ist schon ein gutes Angebot.'] },
   dernier: { fr: ['mon dernier prix, c’est {m}.', 'je peux aller à {m}, c’est vraiment mon minimum.', '{m}, c’est le plus bas que je puisse faire.'], en: ['my final price is {m}.', 'I can go to {m}, that’s really my minimum.', '{m} is the lowest I can do.'], es: ['mi último precio es {m}.', 'puedo llegar a {m}, es de verdad mi mínimo.', '{m} es lo más bajo que puedo hacer.'], it: ['il mio ultimo prezzo è {m}.', 'posso arrivare a {m}, è davvero il mio minimo.', '{m} è il minimo che posso fare.'], de: ['mein letzter Preis ist {m}.', 'ich kann auf {m} gehen, das ist wirklich mein Minimum.', '{m} ist das Niedrigste, was ich machen kann.'] },
   offre: { fr: ['ça marche pour {m}, je t’envoie l’offre.', 'ok pour {m}, l’offre arrive.', 'd’accord pour {m}, je te fais l’offre.'], en: ['deal at {m}, I’m sending you the offer.', 'ok for {m}, the offer is on its way.', 'fine for {m}, I’ll send the offer.'], es: ['de acuerdo por {m}, te envío la oferta.', 'vale por {m}, ahí va la oferta.', 'ok por {m}, te mando la oferta.'], it: ['va bene per {m}, ti mando l’offerta.', 'ok per {m}, l’offerta è in arrivo.', 'd’accordo per {m}, ti faccio l’offerta.'], de: ['passt für {m}, ich schicke dir das Angebot.', 'ok für {m}, das Angebot kommt.', 'einverstanden mit {m}, ich mache dir das Angebot.'] },
+  verifier: { fr: ['bonne question, je vérifie et je reviens vers toi.', 'je regarde ça pour être sûr et je te redis.', 'je vérifie et je te réponds dès que possible.'], en: ['good question, I’ll check and get back to you.', 'let me check to be sure and I’ll tell you.', 'I’ll check and reply as soon as I can.'], es: ['buena pregunta, lo compruebo y te digo.', 'lo miro para estar seguro y te cuento.', 'lo compruebo y te respondo en cuanto pueda.'], it: ['bella domanda, controllo e ti faccio sapere.', 'verifico per essere sicuro e ti dico.', 'controllo e ti rispondo appena posso.'], de: ['gute Frage, ich prüfe das und melde mich.', 'ich schaue nach, um sicher zu sein, und sage dir Bescheid.', 'ich prüfe es und antworte, sobald ich kann.'] },
   merci: { fr: ['merci pour ton offre, je l’ai acceptée.', 'offre acceptée, merci !', 'c’est accepté, merci pour ton offre.'], en: ['thanks for your offer, I accepted it.', 'offer accepted, thank you!', 'accepted, thanks for your offer.'], es: ['gracias por tu oferta, la he aceptado.', '¡oferta aceptada, gracias!', 'aceptada, gracias por tu oferta.'], it: ['grazie per l’offerta, l’ho accettata.', 'offerta accettata, grazie!', 'accettata, grazie per l’offerta.'], de: ['danke für dein Angebot, ich habe es angenommen.', 'Angebot angenommen, danke!', 'angenommen, danke für dein Angebot.'] },
 };
 const raMaj = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);

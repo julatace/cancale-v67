@@ -197,7 +197,8 @@ dit(dec('Toujours dispo ?', { messages: [{ deMoi: false, texte: 'Toujours dispo 
   await tick(m, 3);
   dit(!m.gestes.length && (await J(m)).some((e) => e.geste === 'a_julien' && /^filtre_/.test(e.raison)), 'R8 un texte de l’IA qui invente (état, délai) est refusé : rien ne part, à Julien', JSON.stringify(await J(m)));
   // deux articles, deux acheteurs ⇒ deux réponses différentes, avec les vrais détails
-  const echo = (t) => { const a = JSON.parse(t.split('Article (seules informations sûres) : ')[1].split('\n')[0]); const p = JSON.parse(t.split('Acheteur : ')[1].split('\n')[0]); return JSON.stringify({ texte: `Bonjour ${p}, oui, ta ${a.titre} en taille ${a.taille} est bien disponible.` }); };
+  // Le faux modèle lit le CONTEXTE (src/iaContexte.js) : « - titre [annonce] : … », « Pseudo acheteur : "…" ».
+  const echo = (t) => { const champ = (k) => ((t.split('- ' + k + ' [annonce] : ')[1] || '').split('\n')[0]); const p = JSON.parse(t.split('Pseudo acheteur : ')[1].split('\n')[0]); return JSON.stringify({ texte: `Bonjour ${p}, oui, ta ${champ('titre')} en taille ${champ('taille')} est bien disponible.` }); };
   m = monter(reel, { 87005: { item: 7001, login: 'lea_33', msgs: [msgA('Toujours dispo ?')] }, 87006: { item: 7002, login: 'tom.b', opp: 998, msgs: [msgA('Toujours dispo ?')] } }, { ia: echo });
   await tick(m, 6);
   const r5 = m.gestes.find((x) => x.conv === '87005'), r6 = m.gestes.find((x) => x.conv === '87006');
