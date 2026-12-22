@@ -236,6 +236,18 @@ const iaPrix = (t, o) => { if (o && o.responseConstraint && o.responseConstraint
     dit(!mm.gestes.some((g) => /31 cm/.test(g.texte || '')), 'MESURES : une mesure qui n’est pas dans les faits (31 cm) n’est jamais envoyée', JSON.stringify(mm.gestes));
   }
 
+  // ── MESURE / TAILLE ≠ NÉGOCIATION (22 déc. soir, banc qualité IA) — 5 langues ──
+  {
+    const mq = monter(lignes(undefined, {})); const ty = (q) => mq.c.raType(q).type;
+    const mesures = ['¿cuánto mide la plantilla interior?', 'Combien mesure la semelle intérieure ?', 'How long is the insole?', 'Quanto misura la soletta interna?', 'Wie lang ist die Innensohle?', 'Elle fait combien de cm de long ?'];
+    const tailles = ['Elle taille comment ?', 'What size is it, does it run small?', '¿Qué talla es?', 'Che taglia è?', 'Welche Größe hat sie?'];
+    const negos = ['Vous pouvez faire 40 € ?', 'Le prix est négociable ?', '¿cuánto cuesta?', 'Is the price negotiable?', 'Ultimo prezzo?', 'Letzter Preis?', 'Combien mesure la semelle, et tu fais un prix ?'];
+    const mal = [...mesures.filter((q) => ty(q) !== 'mesures'), ...tailles.filter((q) => ty(q) !== 'taille'), ...negos.filter((q) => ty(q) !== 'nego')];
+    dit(!mal.length, 'MESURE/TAILLE : une question de mesure ou de taille n’est JAMAIS une négociation (5 langues) ; un vrai prix le reste', mal.map((q) => q + ' ⇒ ' + ty(q)).join(' | '));
+    const d = mq.c.raDecider({ mode: 'auto', conv: '1', messages: [{ deMoi: false, texte: '¿cuánto mide la plantilla interior?' }], faits: mq.c.raFaits({ prixC: 6000 }), plancherC: 4000, reglage: mq.c.raReglage({ actif: true }), langueUi: 'fr' });
+    dit(d.geste !== 'negocier' && !d.action, 'MESURE : « ¿cuánto mide la plantilla interior? » ne déclenche aucune contre-offre', JSON.stringify(d));
+  }
+
   // ── APRÈS-VENTE (22 déc. soir) : le merci ne part JAMAIS vers un acheteur à éviter (note sous le seuil, litige passé) ──
   {
     const av = async (rep, rc, opts = {}) => {
@@ -291,6 +303,7 @@ function prouver() {
     eviterNote: ["Number(note.etoiles) < R.seuil) return", "Number(note.etoiles) < 0) return"],
     eviterIdentite: ["&data->payload->conversation->opposite_user->>id=eq.${opp}&select=", "&select="],
     eviterPardon: ["if (!R || !R.actif || !/^\\d{1,20}$/.test(String(opp || '')) || R.pardon[String(opp)]) return null;", "if (!R || !R.actif || !/^\\d{1,20}$/.test(String(opp || ''))) return null;"],
+    mesureNego: ["  if (raQuestionMesure(q, n, cats)) return", "  if (false) return"],
     apresVenteEviter: ["    if (ev) { const m4 = (await lireMemoBleam()) || {};", "    if (false) { const m4 = (await lireMemoBleam()) || {};"],
     eviterChoke: ["  if (ev) return { ok: false, code: 'garde-prix', garde: 'acheteur-eviter',", "  if (false) return { ok: false, code: 'garde-prix', garde: 'acheteur-eviter',"],
   };
