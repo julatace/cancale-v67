@@ -15,6 +15,9 @@ import { signauxArnaque, avecAvisIA, texteSignal, notificationArnaque } from './
 import { avisArnaqueChrome, departagerPhotosChrome } from './avisChrome.js';
 import { momentDansCreneau } from './meilleuresHeures.js';
 import { propositionCouverture, avecDepartage, posableSeul, mesurerCouverture } from './meilleurePhoto.js';
+import { estLitige, brouillonLitige } from './litige.js';
+import { MODES, ORDRES, planifierGroupe, lireReglages, poserReglages, reglagesValides } from './publierGroupe.js';
+import { langueCourante } from '../i18n/index.js';
 import '../design/arnaque.css';
 
 // ── LE DRAPEAU ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -168,5 +171,81 @@ export function CouvertureProposee({ liste, ordre, charger, onOrdre, autonome = 
         <button type="button" className="sb-lien" data-ia3-couv-non="" onClick={() => setNon(true)}>{tr('ia3.ph.non')}</button>
       </div>
     </div>
+  );
+}
+
+// ── LITIGE : LE BROUILLON CALME ────────────────────────────────────────────────────────────────────────────────────
+// Montré seulement si la conversation est en litige (`estLitige`). « Mettre dans ma réponse » pose le texte dans SON champ
+// (`onUtiliser`) : c'est SON « Envoyer » qui part, par le chemin existant. Rien n'est jamais envoyé d'ici.
+// `faits` : les faits PROUVÉS (./litige.js `brouillonLitige`) · `ton` : 'tu' | 'vous'.
+export function BrouillonLitige({ conversation, faits = {}, ton = 'vous', onUtiliser = null, style = null }) {
+  const litige = React.useMemo(() => estLitige(conversation), [conversation]);
+  const b = React.useMemo(() => (litige ? brouillonLitige(faits, { langue: langueCourante(), ton }) : null), [litige, faits, ton]);
+  const [pose, setPose] = React.useState(false);
+  if (!litige || !b) return null;
+  return (
+    <div className="vrm-ia3-drapeau vrm-ia3-litige" role="note" style={style || undefined} data-ia3-litige="" data-ia3-litige-faits={b.faits.join(',')}>
+      <span className="vrm-ia3-point" aria-hidden="true"/>
+      <div className="vrm-ia3-corps">
+        <p className="vrm-ia3-phrase"><b>{tr('ia3.lit.titre')}</b> {tr('ia3.lit.phrase')}</p>
+        <pre className="vrm-ia3-brouillon" data-ia3-brouillon="">{b.texte}</pre>
+        {b.preuves.length ? (
+          <div className="vrm-ia3-preuves" data-ia3-preuves={String(b.preuves.length)} aria-label={tr('ia3.lit.preuves')}>
+            {b.preuves.map((p, i) => <a key={i} href={p.u} target="_blank" rel="noreferrer" className="vrm-ia3-preuve" aria-label={tr('ia3.lit.preuve', { n: i + 1 })}><img src={p.u} alt="" referrerPolicy="no-referrer" width="40" height="50"/></a>)}
+          </div>) : null}
+        <Pourquoi attrs={{ 'data-ia3-litige-pourquoi': '' }}><p className="vrm-ia3-note">{tr('ia3.lit.pourquoi')}</p></Pourquoi>
+        {onUtiliser ? <button type="button" className="sb-touche" data-ia3-litige-utiliser="" onClick={() => { onUtiliser(b.texte); setPose(true); }}>{tr(pose ? 'ia3.lit.pose' : 'ia3.lit.utiliser')}</button> : null}
+      </div>
+    </div>
+  );
+}
+
+// ── PUBLIER UN GROUPE : CINQ FAÇONS, TOUT PERSONNALISABLE ─────────────────────────────────────────────────────────────
+// `compte` (défaut mémorisé par compte) · `articles` [{ id, prix }] · `creneaux` (sortie de `meilleuresHeures`) ·
+// `onLancer(plan, reglages)` : appelé SEULEMENT par SON toucher « Lancer » (jamais au montage, jamais seul).
+const JOURS_COURTS = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'];
+export function PublierGroupe({ compte = '', articles = [], creneaux = null, onLancer = null, maintenant = null }) {
+  const [R, setR] = React.useState(() => lireReglages(compte));
+  React.useEffect(() => { setR(lireReglages(compte)); }, [compte]);
+  const poser = (m) => { const n = reglagesValides({ ...R, ...m }); setR(n); poserReglages(compte, n); };
+  const plan = React.useMemo(() => planifierGroupe({ articles, reglages: R, creneaux, maintenant: maintenant || Date.now() }), [articles, R, creneaux, maintenant]);
+  const res = plan.ok ? plan.resume : null;
+  const jour = (t) => (t ? dateLoc(t, { weekday: 'short', day: 'numeric' }) : '');
+  const resume = !plan.ok ? tr('ia3.pg.refus.' + plan.raison, { tient: plan.tient ?? 0 })
+    : plan.mode === 'connexion' ? tr('ia3.pg.resumeConnexion', { n: res.n })
+    : tr('ia3.pg.resume', { n: res.n, du: jour(res.du), au: jour(res.au), parJour: res.parJour, debut: res.plage ? res.plage.debut : '', fin: res.plage ? res.plage.fin : '' });
+  const champ = (lib, attr, v, min, max, f) => (
+    <label className="vrm-ia3-champ"><span>{lib}</span><input type="number" inputMode="numeric" min={min} max={max} value={v} data-ia3-pg-champ={attr} onChange={(e) => f(e.target.value)}/></label>);
+  return (
+    <section className="vrm-ia3-pg" data-ia3-pg={R.mode} aria-label={tr('ia3.pg.titre', { n: articles.length })}>
+      <h4 className="vrm-ia3-pg-titre">{tr('ia3.pg.titre', { n: articles.length })}</h4>
+      <div className="vrm-ia3-creneaux" role="radiogroup" aria-label={tr('ia3.pg.facon')}>
+        {MODES.map((m) => <button key={m} type="button" role="radio" aria-checked={R.mode === m} className="sb-touche vrm-ia3-creneau" data-ia3-pg-mode={m} onClick={() => poser({ mode: m })}>{tr('ia3.pg.mode.' + m)}</button>)}
+      </div>
+      <div className="vrm-ia3-pg-reglages">
+        {R.mode === 'suite' || R.mode === 'date' ? <>{champ(tr('ia3.pg.ecartMin'), 'min', R.suite.min, 1, 120, (v) => poser({ suite: { ...R.suite, min: v } }))}{champ(tr('ia3.pg.ecartMax'), 'max', R.suite.max, 1, 240, (v) => poser({ suite: { ...R.suite, max: v } }))}</> : null}
+        {R.mode === 'etaler' ? <>{champ(tr('ia3.pg.jours'), 'jours', R.etaler.jours, 1, 30, (v) => poser({ etaler: { ...R.etaler, jours: v } }))}{champ(tr('ia3.pg.parJour'), 'parJour', R.etaler.parJour, 1, 50, (v) => poser({ etaler: { ...R.etaler, parJour: v } }))}</> : null}
+        {R.mode === 'date' ? <label className="vrm-ia3-champ"><span>{tr('ia3.pg.quand')}</span><input type="datetime-local" data-ia3-pg-champ="date" onChange={(e) => poser({ date: Date.parse(e.target.value) || 0 })}/></label> : null}
+      </div>
+      {R.mode !== 'connexion' ? (
+        <details className="n-pourquoi vrm-ia3-pg-plus" data-ia3-pg-plus="">
+          <summary>{tr('ia3.pg.plus')}</summary>
+          <div className="n-pourquoi-texte">
+            <p className="vrm-ia3-note">{tr('ia3.pg.exclus')}</p>
+            <div className="vrm-ia3-creneaux">
+              {JOURS_COURTS.map((j, i) => <button key={j} type="button" className="sb-touche vrm-ia3-jour" aria-pressed={R.joursExclus.includes(i)} data-ia3-pg-exclu={i}
+                onClick={() => poser({ joursExclus: R.joursExclus.includes(i) ? R.joursExclus.filter((x) => x !== i) : [...R.joursExclus, i] })}>{tr('ia3.pg.j.' + j)}</button>)}
+            </div>
+            <label className="vrm-ia3-champ vrm-ia3-champ-case"><input type="checkbox" checked={!!R.plage} data-ia3-pg-plage="" onChange={(e) => poser({ plage: e.target.checked ? { debut: 18, fin: 21 } : null })}/><span>{tr('ia3.pg.plage')}</span></label>
+            {R.plage ? <div className="vrm-ia3-pg-reglages">{champ(tr('ia3.pg.de'), 'debut', R.plage.debut, 0, 23, (v) => poser({ plage: { ...R.plage, debut: v } }))}{champ(tr('ia3.pg.a'), 'fin', R.plage.fin, 1, 24, (v) => poser({ plage: { ...R.plage, fin: v } }))}</div> : null}
+            <div className="vrm-ia3-creneaux" role="radiogroup" aria-label={tr('ia3.pg.ordre')}>
+              {ORDRES.map((o) => <button key={o} type="button" role="radio" aria-checked={R.ordre === o} className="sb-touche vrm-ia3-creneau" data-ia3-pg-ordre={o} onClick={() => poser({ ordre: o })}>{tr('ia3.pg.o.' + o)}</button>)}
+            </div>
+          </div>
+        </details>) : null}
+      <p className="vrm-ia3-phrase" data-ia3-pg-resume={plan.ok ? 'ok' : plan.raison}>{resume}</p>
+      <p className="vrm-ia3-note">{tr('ia3.pg.gardes')}</p>
+      <button type="button" className="sb-btn-plein" data-ia3-pg-lancer="" disabled={!plan.ok || !onLancer} onClick={() => { if (plan.ok && onLancer) onLancer(plan, R); }}>{tr('ia3.pg.lancer')}</button>
+    </section>
   );
 }
