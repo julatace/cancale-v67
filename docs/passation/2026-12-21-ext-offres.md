@@ -1,4 +1,4 @@
-# 21 déc. 2026 — L'extension pour toutes les offres (5.746.0, `offresplan`)
+# 21 déc. 2026 — L'extension pour toutes les offres (5.754.0, `offresplan` ; codée en 5.746, jamais servie)
 
 Julien : « fais tout, vite et bien, et je veux que tu améliores l'extension pour toutes les offres » ; « pareil l'extension
 marche pour Leboncoin, Vestiaire sur l'offre à 20 euros ».
@@ -76,7 +76,7 @@ Ventes à 390 : « Ton prix » de la carte d'offre se lit comme un bouton étein
 
 Captures (non versionnées) : `$BANC_CAPTURES/ext-offres-panneau/<offre>-<sombre|clair>-<1512|390>-<onglet>.png`.
 
-## Suite du 21 déc. (même branche, même 5.746.0)
+## Suite du 21 déc. (même branche)
 
 ### Le style des offres et des formes
 - Plus de capsule dans le panneau : plein et touches rayon 12, filtres rayon 10, choisi = tuile éclaircie + diode 6 px ;
@@ -133,5 +133,5 @@ Captures (non versionnées) : `$BANC_CAPTURES/ext-offres-panneau/<offre>-<sombre
 
 ## Geste de Julien
 
-Installer 5.746.0 quand le train extension 8 passe. Rien d'autre (les migrations des offres sont celles de
+**22 déc. : 5.747.0 est passée en production (train 8) ; 5.746 ne sera jamais servie. Cette branche part en 5.754.0 (train ext 9, 5.748–5.753 réservées).** Installer 5.754.0. Rien d'autre (les migrations des offres sont celles de
 `offres-finales`).

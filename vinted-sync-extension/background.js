@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.746.0';
+const CODE_VERSION = '5.754.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -46500,7 +46500,7 @@ async function permisGeste(sorte, site, opts = {}) {
 }
 // Le refus d'un permis, rendu comme les autres refus de la porte (`code`, `error`) : `plan` (offre) ou `quota`.
 const refusPermis = (pm) => ({ ok: false, code: pm.raison === 'quota' ? 'quota' : pm.raison === 'pas-su' ? 'permis-pas-su' : 'offre', quoi: 'offre', raison: pm.raison, quota: pm.quota || null, attendreMs: 0, error: pm.error });
-// ══ 5.746.0 (21 déc., `offresplan`) L'OFFRE DANS LE PANNEAU <offre-panneau-regle> ════════════════════════════════════
+// ══ 5.754.0 (21 déc., `offresplan`, codé en 5.746) L'OFFRE DANS LE PANNEAU <offre-panneau-regle> ════════════════════════════════════
 // Julien (21 déc.) : « améliore l'extension pour toutes les offres ». Le panneau dit SON offre et ce qui lui reste, là où ça
 // compte (« 3 republications restantes ce mois », « 7 messages aux favoris restants », « 1 offre auto restante aujourd'hui »,
 // « 4 comptes sur 5 »). TOUT vient du serveur (`/api/compte?mode=abonnement` : plan, quotas lus en base, places de comptes,

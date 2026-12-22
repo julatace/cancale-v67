@@ -139,7 +139,10 @@ const { extractBrand: marqueDe, extractColors: couleursDe, extractModel: modeleD
   dit(/fileSansAchat\(\{ annonces: listings\.items\.filter\(\(it\) => it && !acctOffOf\(it\)\), numeros, prixAchat: \(e\) => \{ const a = prixAchatDe\(e, buyByNum\);/.test(APP), 'S2 la file lit le prix d’achat par la règle de l’app (`prixAchatDe`), compte exclu écarté');
   const iR = APP.indexOf('const relierAchatAnnonce = async (it, a) => {');
   const rel = iR >= 0 ? APP.slice(iR, APP.indexOf('};', iR)) : '';
-  const iE = APP.indexOf('const ecritureRelierAchat = async (a) => {');
+  // (21 déc., vente-achat-kops) l'écriture est enveloppée par `ecritureLienKops` (achat Kops : sa clé, le montant LU, jamais par-dessus
+  // une saisie) : l'enveloppe appelle l'écriture d'avant, désormais `ecritureRelierAchatBrute`, jugée ici telle quelle.
+  const enveloppe = /const ecritureRelierAchat = async \(a, entree = null\) => ecritureLienKops\(await ecritureRelierAchatBrute\(a\), a, entree\);/.test(APP);
+  const iE = enveloppe ? APP.indexOf('const ecritureRelierAchatBrute = async (a) => {') : APP.indexOf('const ecritureRelierAchat = async (a) => {');
   const ecr = iE >= 0 ? APP.slice(iE, APP.indexOf('\n  };', iE)) : '';
   dit(/await ecritureRelierAchat\(a\)/.test(rel) && /updatePair\(it, w\)/.test(rel) && /propositionPrixAchat\(\{ identite: \{ achat: a, par: 'choix' \}, ventilationDe: ventilationDeTx \}\)/.test(ecr) && /ecritureLot\(a, saisi/.test(ecr), 'S3 « Relier » : l’écriture de « Relier un achat » (prix du reçu ; un lot demande le prix de l’article)');
   dit(/onPlusTard=\{poserAchatPlusTard\}/.test(APP) && /const poserAchatPlusTard = \(id\) => (?:setAchatPlusTard|gesteVrm\()/.test(APP) && !/poserAchatPlusTard[^\n]*buyPrice/.test(APP), 'S4 « Plus tard » ne pose aucun prix');

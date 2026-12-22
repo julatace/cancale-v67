@@ -373,7 +373,9 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
       <label className="atvp-tuile"><span className="atvp-euro"><input className="atvp-saisie atvp-gros" inputMode="decimal" value={mini} onChange={(e) => { setMini(e.target.value); setConfirmeC(null); }} placeholder="—" aria-label={tr('atvp.mini')} data-atvp-mini="" readOnly={vue === 'publication'} size={5}/><b className="atvp-gros">€</b></span><small>{tr('atvp.mini')}</small></label>
     </div>);
 
-  const listeChoix = comptes === undefined ? <div className="atv-carte atvp-liste" data-atvp-comptes="" aria-busy="true"><div className="atvp-ligne atvp-ligne-vide"/></div> : (
+  // (21 déc.) Tant que SON choix n'est pas posé (un rendu entre « comptes lus » et l'effet qui choisit), la liste reste « en cours » :
+  // jamais tous les interrupteurs éteints un instant, puis rallumés (un toucher dans ce rendu se perdait).
+  const listeChoix = comptes === undefined || choix === null ? <div className="atv-carte atvp-liste" data-atvp-comptes="" aria-busy="true"><div className="atvp-ligne atvp-ligne-vide"/></div> : (
     <div className="atv-carte atvp-liste" data-atvp-comptes={String(lignes.length)}>
       {!lignes.length ? <p className="atv-note atv-note-gauche">{tr('atvp.aucunCompte')}</p> : null}
       {ecartes.some((x) => x.raison === 'absent') ? <p className="atv-note atv-note-gauche" data-atvp-absent="">{tr('atvp.ecarteAbsent', { n: ecartes.filter((x) => x.raison === 'absent').length })}</p> : null}
