@@ -397,6 +397,7 @@ Vinted est un **objet** `{amount}` ; les données vivent sous `data.payload`).
    (`_porte-banc.cjs`) sur le playwright du chemin absolu ; un banc rouge en masse ⇒
    regarder d'abord la capture (écran de connexion ?) et `df -h /` (disque plein).
 
+⚠️ **Canal test (22 déc.)** : une nouveauté risquée part « en test » (`src/canal/enTest.js`, `enTest(id, compte)`, extension `enTestExt`), Julien la valide pour tous dans Administration ; sécurité, données et numéros partent directement à tous · `docs/passation/2026-12-22-canal-test.md`.
 ⚠️ **CI (24 nov.)** : les bancs d'une part tournent 3 à la fois (`BANCS_PARALLELE`, chacun son port et son navigateur) ; un banc long se coupe en morceaux de SA variable (`ventes-e2@SCENARIOS=jeu,exclu`, `accessibilite@BANC_LARGEUR=390`, `budget-vitesse@ECRANS=…`) ; avant de toucher un workflow, `python3 -I scripts/ci-controles.py --diff origin/main` doit dire « identiques » (rien de retiré, rien de rendu non bloquant). Récit : `docs/passation/2026-11-24-ci-rapide.md`.
 ⚠️⚠️ **Plusieurs sessions mergent sur `main` en même temps** : amener `main` par un
 **vrai `git merge origin/main`**, jamais `-s ours` ; après, `git diff origin/main --stat`
@@ -469,9 +470,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **22 déc. · Canal test** : nouveautés risquées « en test » (registre `src/canal/enTest.js`, porte `enTest`), testeurs côté serveur, « Valider pour tous » sans déploiement ; extension 5.748.0 + paquet test 5.748.900 · `2026-12-22-canal-test.md` · geste : retirer l'essai après l'avoir vu.
 - **22 déc. · Sécurité, les 3 failles des SaaS faits par IA** : base fermée (80 tables RLS, migrations rejouées), routes fermées (1 128 appels), « Signaler » 10/jour · `2026-12-22-securite-rls.md` · geste : appliquer la 066 (`066-droits-restants.sql`), Security Advisor.
-- **21 déc. · « Nouvel article » en 5 étapes : analyse des photos annoncée puis animée (IA de Chrome à l'ordinateur, règles sans le mot IA sur iPhone), « Rempli par VRM » / « À vérifier », tous les champs, sans prix d'achat (l'achat relié)** · `2026-12-21-nouvel-article.md` · banc `nouvel-article` · geste : aucun.
-- **21 déc. · À retirer = seulement les colis à NUMÉRO (suivi, ou code + transaction) ; fini, retiré, retourné ou délai passé ⇒ sorti ; plus de « à vérifier » (remplace §5 « colis douteux »)** ; bordereau capté : « moment 8 » dans À envoyer · `2026-12-21-retraits.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

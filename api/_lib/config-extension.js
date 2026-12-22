@@ -50,9 +50,30 @@ export function enveloppeConfig(config = CONFIG_EXTENSION, cle = clePriveeConfig
   return { format: 1, cle: CONFIG_CLE_ID, charge, sig };
 }
 
-export function routeConfigExtension(req, res, repondre) {
+// (22 déc., canal test — docs/passation/2026-12-22-canal-test.md) `&canal=1` : la MÊME configuration, plus `canal` = l'état
+// des nouveautés « en test » de l'extension ({ id: 'test'|'tous'|'retire' }, api/_lib/canal-test.js `etatsExtension`).
+// Seules les extensions qui la connaissent (5.748.0+) le demandent : une plus ancienne refuserait la clé `canal` ENTIÈRE
+// (`formeConfig`), elle reçoit donc toujours la configuration d'avant, octet pour octet. La version monte à chaque
+// « Valider » ou « Retirer » (`versionCanal`) — une extension refuse une version plus basse que celle déjà reçue.
+// Canal pas lu ⇒ 503 : l'extension garde ce qu'elle a (rien de neuf ne s'allume sur une lecture ratée).
+export const CANAL_FACTEUR = 1000;
+export function configAvecCanal(data, { config = CONFIG_EXTENSION, etats } = {}) {
+  const vc = data && Number.isSafeInteger(data.versionCanal) && data.versionCanal >= 0 ? data.versionCanal % CANAL_FACTEUR : 0;
+  return { ...config, version: config.version * CANAL_FACTEUR + vc, canal: etats || {} };
+}
+
+export function routeConfigExtension(req, res, repondre, { lireCanal = null, etatsExtension = null } = {}) {
   if (req.method !== 'GET') return repondre(res, 405, { ok: false, erreur: 'GET seulement' });
-  const env = enveloppeConfig();
-  if (!env) return repondre(res, 503, { ok: false, raison: 'cle_absente' });
-  return repondre(res, 200, env);
+  const veutCanal = !!(req.query && req.query.canal === '1');
+  if (!veutCanal || typeof lireCanal !== 'function') {
+    const env = enveloppeConfig();
+    if (!env) return repondre(res, 503, { ok: false, raison: 'cle_absente' });
+    return repondre(res, 200, env);
+  }
+  const cle = clePriveeConfig();
+  if (!cle) return repondre(res, 503, { ok: false, raison: 'cle_absente' });
+  return Promise.resolve(lireCanal()).then((d) => {
+    if (d === undefined) return repondre(res, 503, { ok: false, raison: 'canal_pas_lu' });
+    return repondre(res, 200, enveloppeConfig(configAvecCanal(d, { etats: etatsExtension ? etatsExtension(d) : {} }), cle));
+  }, () => repondre(res, 503, { ok: false, raison: 'canal_pas_lu' }));
 }

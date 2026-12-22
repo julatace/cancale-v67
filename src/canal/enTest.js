@@ -58,3 +58,18 @@ export function etatNouveaute(data, id) {
   const n = data && data.nouveautes && typeof data.nouveautes === 'object' ? data.nouveautes[id] : null;
   return n && (n.etat === 'tous' || n.etat === 'retire') ? n.etat : 'test';
 }
+
+// Le canal d'une extension, lu dans le numéro qu'elle annonce (background.js `CANAL_EXT`) : dernier chiffre ≥ 900 ⇒ 'test'.
+// null = pas su (pas de numéro, forme inconnue).
+export const canalDeVersion = (v) => { const m = /^\d+\.\d+\.(\d+)$/.exec(String(v || '')); return !m ? null : Number(m[1]) >= 900 ? 'test' : 'public'; };
+
+// UNE CAPACITÉ DE L'EXTENSION LIVRÉE « EN TEST » (src/App.jsx `EXT_CAPACITES_EN_TEST`, règle `EXT_CAPACITES` §8) : l'app ne
+// la promet que si l'extension l'a vraiment ALLUMÉE — validée pour tous (les deux paquets l'allument), ou en test pour un
+// TESTEUR dont l'extension installée est le paquet TEST (le paquet public la garde éteinte). Le reste ⇒ aucune promesse.
+export function promesseExtEnTest(id, compte, versionExt, registre = EN_TEST) {
+  const n = nouveauteEnTest(id, registre);
+  if (!n || n.extension !== true || !enTest(id, compte, registre)) return false;
+  const e = Object.prototype.hasOwnProperty.call(compte.etats, id) ? compte.etats[id] : 'test';
+  if (e === 'tous') return true;
+  return canalDeVersion(versionExt) === 'test';
+}

@@ -195,6 +195,9 @@ import { lecteurPdfBordereau, lireSauvegarde, zipSauvegarde } from '../sauvegard
 // ⟦← App.jsx #11⟧
 import { MesuresTerrain } from "../composants/MesuresTerrain.jsx";
 import { PlantagesTerrain } from "../composants/PlantagesTerrain.jsx";
+import { EnTestAdmin } from "../canal/EnTestAdmin.jsx";   // (22 déc.) canal test : Administration → « En test »
+import { CanalTesteur, EssaiCanal } from "../canal/CanalTesteur.jsx";
+import { useTesteur } from "../canal/etat.js";
 import { TableauProprietaire } from "../composants/TableauProprietaire.jsx";
 import { usageAutorise } from '../usage/collecte.js';   // (18 déc.) « Aider à améliorer VRM » (src/usage/)
 import { CLE_CHOIX_USAGE, CLE_LOT_USAGE } from '../usage/regle.js';
@@ -2392,6 +2395,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // (docs/emails/boite-collective.md). Le montrer à un autre, c'était un réglage
   // qui s'enregistre et ne fait rien : il n'est pas proposé.
   const proprioInst = useEstProprietaire();
+  const estTesteur = useTesteur(enTeteSession);   // (22 déc., canal test) lu côté serveur ; « pas su » ⇒ false
   // (18 déc.) « Aider à améliorer VRM » : allumé sans choix posé (mesure d'audience exemptée, src/usage/regle.js), coupé d'un toucher ;
   // couper efface aussi le lot pas encore envoyé de cet appareil.
   const [usageOn, setUsageOn] = React.useState(() => usageAutorise());
@@ -3051,6 +3055,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (le serveur refuse tout autre compte).
       // (9 nov.) Le tableau de bord du PROPRIÉTAIRE (src/composants/TableauProprietaire.jsx) : lui seul
       // voit l'entrée, et la route refuse tout autre compte (403).
+      // (22 déc., canal test) Administration → « En test » : nouveautés en test, testeurs, « Valider pour tous », « Retirer » — la route refuse tout autre compte (403).
+      proprioInst && { id:'canal-en-test', type:'panneau', nu:true, ic:'ampoule', lib:tr('canal.adm.lib'), desc:tr('canal.adm.desc'), data:{ 'data-reglage-canal-en-test':'' }, el:<div style={{padding:'8px 16px 12px'}}><EnTestAdmin entetes={enTeteSession} Bouton={Bouton} confirmer={askConfirm}/></div> },
+      // (22 déc., canal test) « Canal test » : aux TESTEURS seuls (le serveur l'a dit pour cette session) — le paquet de l'extension en test.
+      estTesteur && { id:'canal-testeur', type:'panneau', nu:true, ic:'spark', lib:tr('canal.t.lib'), desc:tr('canal.t.desc'), data:{ 'data-reglage-canal-testeur':'' }, el:<CanalTesteur entetes={enTeteSession} versionPublique={EXT_ATTENDUE} versionInstallee={vmrExtVersion() || ''}/> },
       proprioInst && { id:'pilotage', type:'panneau', nu:true, ic:'euro', lib:tr('reglages.pilotage.lib'), desc:tr('reglages.pilotage.desc'), data:{ 'data-reglage-pilotage':'' }, el:<TableauProprietaire entetes={enTeteSession} PanneEl={EtatPanne}/> },
       // (18 déc.) « Pilotage » : comment VRM est utilisé (src/composants/PilotageUsage.jsx) — la route refuse tout autre compte (403).
       proprioInst && { id:'pilotage-usage', type:'panneau', nu:true, ic:'usage', lib:tr('reglages.pilotageUsage.lib'), desc:tr('reglages.pilotageUsage.desc'), data:{ 'data-reglage-pilotage-usage':'' }, el:<React.Suspense fallback={null}><VueEnsemble entetes={enTeteSession}/><PilotageUsage entetes={enTeteSession}/></React.Suspense> },
@@ -3540,6 +3548,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         <div className="vrm-set-tete"><h2 className="vrm-set-h1" style={{color:C.text}} aria-hidden="true" data-titre-visuel="">{tr('ecran.settings')}</h2>{PHRASES_ECRAN.settings ? <span className="vrm-pf-set-aide" data-phrase-ecran="settings" title={phraseEcranLangue('settings', null, langueCourante(), tr)}><AideEcran cle="settings"/></span> : null}<StatutSauvegardeReglages/></div>
         <ChampRecherche valeur={rechercheReglage} onChange={setRechercheReglage} placeholder={designV2 ? tr('v2.pm.chercher') : tr('parametres.recherche.placeholder')} label={tr('reglages.recherche.label')} micro voix="brut" className="vrm-set-recherche" data-recherche-reglages=""/>
         <ReglagesPasLus/>
+        {/* (22 déc., canal test) la nouveauté d'ESSAI du canal : vue des testeurs seuls (src/canal/CanalTesteur.jsx). */}
+        <EssaiCanal entetes={enTeteSession}/>
       </>)}
 
 

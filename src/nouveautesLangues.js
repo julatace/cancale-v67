@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Preferiti in Messaggi, da spuntare', 'Invia o programma, salvo se scrivono prima.'],
     de: ['Favoriten in Nachrichten, zum Abhaken', 'Senden oder planen, außer sie schreiben vorher.'],
   },
+  'canal-test': {
+    en: ['Test channel: try before everyone', 'Your features in testing, then “Release to everyone”.'],
+    es: ['Canal de prueba: probar antes que nadie', 'Tus novedades en prueba, luego «Validar para todos».'],
+    it: ['Canale di test: prova prima di tutti', 'Le tue novità in prova, poi «Convalida per tutti».'],
+    de: ['Testkanal: vor allen ausprobieren', 'Deine Neuerungen im Test, dann „Für alle freigeben“.'],
+  },
   'retraits-numeros': {
     en: ['To pick up: only parcels with a number', 'Picked up or expired: they leave on their own.'],
     es: ['Por recoger: solo paquetes con número', 'Recogidos o vencidos: salen solos.'],
