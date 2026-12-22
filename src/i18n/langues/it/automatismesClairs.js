@@ -322,7 +322,7 @@ export default {
   "acr.partira.vers": "verso {quand}",
   "acr.partira.autres": {"one": "{nb} altra, scartata o non sicura", "other": "{nb} altre, scartate o non sicure"},
   "acr.ex.pseudo": "lea_75",
-  "acr.ex.article": "Air Max 90",
+  "acr.ex.article": "Giacca di jeans",
   "acr.pq": "Ogni impostazione vale per l’account scelto e si salva subito. L’estensione la rilegge prima di ogni invio. Attivare chiede sempre la tua conferma.",
   "acr.pq.offre": "«Cosa partirà» viene da conversazioni già lette; l’estensione ricontrolla tutto (vendita, pagamento, valutazione) prima di scrivere.",
   "acr.colissimo": "Colissimo: consegna",

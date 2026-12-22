@@ -42736,7 +42736,8 @@ async function plateformeDansOffre(site) {
   const pm = await permisGeste('plateforme', s, { verifier: true }).catch(() => null);
   if (pm && pm.ok) return { ok: true };
   const offre = !!pm && pm.raison === 'plateforme';
-  return { ok: false, raison: offre ? 'offre' : 'pas-su', error: offre ? PHRASES_PERMIS.plateforme : PHRASES_PERMIS['pas-su'] };
+  // 5.761 (train ext 11) : aucune session VRM ⇒ `sansSession` (la question n'a pas pu être posée) — distinct d'un « non ».
+  return { ok: false, raison: offre ? 'offre' : 'pas-su', ...(!offre && pm && pm.sansSession === true ? { sansSession: true } : {}), error: offre ? PHRASES_PERMIS.plateforme : PHRASES_PERMIS['pas-su'] };
 }
 // Les messages d'un onglet Leboncoin, Vestiaire ou eBay : hors offre (ou offre pas lue), rien n'est capté ni fait — une
 // réponse calme (`code: 'offre-plateforme'`), sans erreur ; seule la question « suis-je dans l'offre ? » passe.
@@ -42755,7 +42756,13 @@ function avecRetours(ecouteur) {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'etat') return brut(msg, sender, sendResponse);
     plateformeDansOffre(site).then((d) => {
       if (d && d.ok) { const r = brut(msg, sender, sendResponse); if (r !== true) { /* réponse déjà donnée, ou aucune */ } return; }
-      try { sendResponse({ ok: false, code: 'offre-plateforme', raison: d ? d.raison : 'pas-su', site, calme: true }); } catch (_) {}
+      // 5.761 (train ext 11) : PAS ENCORE CONNECTÉ à VRM (aucune session, donc aucune offre lisible) ⇒ rien n'est capté ni écrit,
+      // mais la réponse dit `sansSession` comme les écouteurs Leboncoin (« sans session VRM : rien n'est écrit ») : le relais de la
+      // page GARDE ce qu'il a vu (en mémoire de la page) et le REJOUE à la connexion — où la porte de l'offre est reposée. Avant,
+      // la capture faite avant la connexion était perdue (audit-lbc-clair A). Hors offre ou offre pas lue avec session : inchangé.
+      const sansSession = !!(d && d.sansSession === true);
+      if (sansSession && site === 'leboncoin') _lbcRejeuAttendu = true;
+      try { sendResponse({ ok: false, code: 'offre-plateforme', raison: d ? d.raison : 'pas-su', site, calme: true, ...(sansSession ? { sansSession: true } : {}) }); } catch (_) {}
     }, () => { try { sendResponse({ ok: false, code: 'offre-plateforme', raison: 'pas-su', site, calme: true }); } catch (_) {} });
     return true;
   };
@@ -46767,7 +46774,7 @@ const PHRASES_PERMIS = {
 };
 async function permisGeste(sorte, site, opts = {}) {
   const s = await authToken().catch(() => null);
-  if (!s || !s.user_id || !s.access_token) return { ok: false, raison: 'pas-su', error: PHRASES_PERMIS['pas-connecte'] };
+  if (!s || !s.user_id || !s.access_token) return { ok: false, raison: 'pas-su', sansSession: true, error: PHRASES_PERMIS['pas-connecte'] };
   const owner = String(s.user_id);
   const pf = SITES_PERMIS[String(site || 'vinted')] || 'vinted';
   // (21 déc., offres finales) Le COMPTE Vinted du geste : le serveur tient les places de l'offre (Gratuit 1, Extension 5,

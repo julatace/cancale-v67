@@ -14,10 +14,12 @@
 import { apiModele, etatModele, ouvrirSession, demanderJSON, fermerSession } from '../iaNavigateur.js';
 import { ETATS_DEPOT } from '../depot/regles.js';
 import { MATIERES_FICHE } from '../enAttente/remplirFiche.js';
+import { DETAILS_VUS } from '../publier/annonceVinted.js';
+import { TYPES_NETS, defautsProposes } from '../publier/defauts.js';
 
 // (21 déc., publier-refonte) + la CATÉGORIE (un chemin de Vinted, rapporté ensuite à un VRAI nœud de l'arbre lu —
 // src/publier/categorieIA.js : sinon rejetée) et la MATIÈRE (dans la liste de la fiche, sinon vide).
-export const CHAMPS_IA = Object.freeze(['marque', 'modele', 'taille', 'etat', 'couleur', 'matiere', 'categorie', 'description']);
+export const CHAMPS_IA = Object.freeze(['marque', 'modele', 'taille', 'etat', 'couleur', 'matiere', 'categorie', 'description', 'defauts', 'details']);
 
 // Un téléphone ou une tablette (iPhone, iPad — y compris l'iPad « ordinateur » —, Android) : jamais d'IA proposée.
 export function appareilMobile(n = (typeof navigator !== 'undefined' ? navigator : null)) {
@@ -30,12 +32,21 @@ export function appareilMobile(n = (typeof navigator !== 'undefined' ? navigator
     return false;
   } catch (_) { return true; }
 }
-// Chrome d'ordinateur avec l'API ⇒ proposable (le modèle peut encore manquer : `etatIA`).
-export function iaProposable({ w, n } = {}) { return !appareilMobile(n) && !!apiModele(w); }
+// (22 déc., annonce-complete, revue) L'appareil n'exclut plus RIEN : la seule porte est `choisirMoteur`
+// (src/publier/moteurIA.js) — un abonné payé a l'IA en ligne sur téléphone. `appareilMobile` reste pour les textes.
+// `iaProposable` : l'API de Chrome existe ici (sans préjuger de l'IA en ligne, que `etatIA` lit).
+export function iaProposable({ w } = {}) { return !!apiModele(w); }
 
-export async function etatIA({ w, n, langue = 'fr' } = {}) {
-  if (!iaProposable({ w, n })) return 'absente';
-  return etatModele({ langue, w });
+// L'état, PAR LA PORTE UNIQUE : 'disponible' (Chrome prêt ou IA en ligne active), 'telechargeable' / 'telechargement'
+// (Chrome à télécharger, pas d'IA en ligne), 'absente'.
+export async function etatIA({ w, langue = 'fr', fetcher } = {}) {
+  try {
+    const { moteurIA } = await import('../publier/moteurIA.js');
+    const m = await moteurIA({ w, langue, fetcher });
+    if (m.moteur === 'chrome' || m.moteur === 'en-ligne') return 'disponible';
+    if (m.moteur === 'telecharger') return m.etatChrome;
+    return 'absente';
+  } catch (_) { return 'absente'; }
 }
 
 // L'entrée image existe-t-elle ? true · false (« pas su » = false : jamais promis).
@@ -48,25 +59,36 @@ export async function lectureImage({ w } = {}) {
   } catch (_) { return false; }
 }
 
+// (22 déc.) Les défauts VUS, structurés : un type NET, la photo (index) où il se voit, sa zone, la confiance — filtrés ensuite par
+// src/publier/defauts.js (seuil, type, photo) ; le champ texte « defauts » n'est plus jamais posé seul.
 const SCHEMA = {
   type: 'object',
-  properties: Object.fromEntries(CHAMPS_IA.map((k) => [k, { type: 'object', properties: { valeur: { type: 'string' }, sur: { type: 'boolean' } }, required: ['valeur', 'sur'] }])),
+  properties: { ...Object.fromEntries(CHAMPS_IA.map((k) => [k, { type: 'object', properties: { valeur: { type: 'string' }, sur: { type: 'boolean' } }, required: ['valeur', 'sur'] }])),
+    defautsVus: { type: 'array', maxItems: 4, items: { type: 'object', properties: { type: { type: 'string', enum: [...TYPES_NETS] }, phrase: { type: 'string' }, confiance: { type: 'number' }, photo: { type: 'integer' },
+      zone: { type: 'object', properties: { x: { type: 'number' }, y: { type: 'number' }, w: { type: 'number' }, h: { type: 'number' } } } }, required: ['type', 'phrase', 'confiance', 'photo'] } } },
   required: CHAMPS_IA,
 };
-const CONSIGNE = 'Tu remplis la fiche de vente d’un article d’occasion, en français. '
-  + 'Pour chaque champ, donne la valeur et "sur": true seulement si elle est écrite ou visible sans doute possible ; sinon une valeur vide ou "sur": false. '
-  + 'N’invente jamais une taille ni une marque. État parmi : ' + ETATS_DEPOT.join(', ') + '. Matière parmi : ' + MATIERES_FICHE.join(', ') + '. '
-  + 'Catégorie : le chemin de Vinted, du plus général au plus précis, séparé par " > " (ex. "Hommes > Chaussures > Baskets"). Description : 2 phrases, sans prix.';
+// (22 déc., train ext 11) LA CONSIGNE EST EN ANGLAIS (langue d'entrée documentée de la Prompt API de Chrome) ; les listes
+// d'états et de matières restent des DONNÉES en français, recopiées telles quelles (revérifiées plus bas : hors liste ⇒ vide) ;
+// le texte pour le vendeur (description) est demandé EN FRANÇAIS.
+const CONSIGNE = 'You fill in the sale listing of a second-hand item for Vinted France. '
+  + 'For each field give the value and "sur": true only if it is written or visible beyond doubt; otherwise an empty value or "sur": false. '
+  + 'Never invent a size or a brand. "etat" must be exactly one of these French labels: ' + ETATS_DEPOT.join(', ') + '. "matiere" must be exactly one of these French labels: ' + MATIERES_FICHE.join(', ') + '. '
+  + '"categorie": the Vinted path in French, from general to precise, separated by " > ". "description": 2 sentences in French, no price.'
+  + ' Defects: leave the field "defauts" empty. In "defautsVus", ONLY a CLEAR and IMPORTANT defect (visible stain, hole, tear, very worn sole, strong discolouration, snag), never a small mark nor the normal wear of a second-hand item; for each one: the photo (index, the first = 0) where it shows, its zone (x, y, w, h between 0 and 1), a short sentence in French ("Petite tache sur la manche gauche") and your confidence from 0 to 1. No clear defect => empty list. '
+  + 'Brand: read it on the logo, the label, the lettering or the text; "sur": true only if it is readable there, otherwise "sur": false (never a brand guessed from the shape). '
+  + 'Details: only those clearly VISIBLE, separated by commas, among these French labels: ' + DETAILS_VUS.join(', ') + '; otherwise empty.';
+export const LANGUES_FICHE = Object.freeze({ texte: [{ type: 'text', languages: ['en'] }], sortie: [{ type: 'text', languages: ['en'] }] });
 // SON style : quelques descriptions de SES annonces (jamais celles d'un autre), pour écrire comme lui.
 const consigneAvec = (exemples) => {
   const l = (Array.isArray(exemples) ? exemples : []).map((x) => court(x, 280)).filter((x) => x.length > 20).slice(0, 3);
-  return l.length ? CONSIGNE + ' Écris la description dans le style de ces descriptions du vendeur : ' + l.map((x) => '« ' + x + ' »').join(' ; ') + '.' : CONSIGNE;
+  return l.length ? CONSIGNE + ' Write the description in the style of these descriptions by the seller: ' + l.map((x) => '"' + x + '"').join('; ') + '.' : CONSIGNE;
 };
 
 const court = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
 // La sortie du modèle VALIDÉE : { champ: { valeur, sur } } — une taille hors 15–55 (pointure, demi comprise) ou un état hors liste
 // tombe en « vide, pas sûr » ; une valeur vide n'est jamais « sûre ».
-export function validerFiche(o) {
+export function validerFiche(o, nPhotos = 1) {
   const out = {};
   for (const k of CHAMPS_IA) {
     const x = o && typeof o[k] === 'object' && o[k] ? o[k] : {};
@@ -75,35 +97,40 @@ export function validerFiche(o) {
     if (k === 'taille') { const t = v.replace(',', '.').match(/\d{2}(?:\.5)?/); const n = t ? Number(t[0]) : NaN; v = Number.isFinite(n) && n >= 15 && n <= 55 ? String(t[0]).replace('.', ',') : ''; if (!v) sur = false; }
     if (k === 'etat') { const e = ETATS_DEPOT.find((s) => s.toLowerCase() === v.toLowerCase()); v = e || ''; if (!e) sur = false; }
     if (k === 'matiere') { const m = MATIERES_FICHE.find((s) => s.toLowerCase() === v.toLowerCase()); v = m || ''; if (!m) sur = false; }
+    if (k === 'defauts') { v = court(x.valeur, 120); if (/^(aucun|rien|sans|none|n\/a)/i.test(v)) v = ''; sur = false; }   // (22 déc.) toujours « à vérifier »
+    if (k === 'details') { const l = String(x.valeur || '').split(/[,;]/).map((t) => t.trim().toLowerCase()).map((t) => DETAILS_VUS.find((d) => d === t)).filter((d, i, a) => d && a.indexOf(d) === i); v = l.slice(0, 6).join(', '); sur = false; }   // (22 déc.) liste fermée
     if (k === 'categorie') sur = false;   // jamais sûre ici : c'est l'arbre de Vinted qui tranche (src/publier/categorieIA.js)
     out[k] = { valeur: v, sur };
   }
+  out.defauts = { valeur: '', sur: false };   // (22 déc.) jamais un défaut en texte libre
+  out.defautsVus = defautsProposes(o && o.defautsVus, nPhotos);
   return out;
 }
 
 // Rend { ok: true, fiche, image: bool } ou { ok: false, raison }.
 // `texte` : ce qu'il a écrit ou dicté ; `images` : [Blob] (lues seulement si l'entrée image existe ici).
-export async function remplirFiche({ texte = '', images = [], surProgres = null, w, exemples = [] } = {}) {
+// `api`, `imageIci` : ceux du moteur choisi (src/publier/moteurIA.js) ; sans eux, l'IA de Chrome d'ici.
+export async function remplirFiche({ texte = '', images = [], surProgres = null, w, exemples = [], api: apiDonnee = null, imageIci = null } = {}) {
   const CONSIGNE = consigneAvec(exemples);
-  const image = images.length ? await lectureImage({ w }) : false;
-  const api = apiModele(w); if (!api) return { ok: false, raison: 'absente' };
+  const image = images.length ? (imageIci == null ? await lectureImage({ w }) : !!imageIci) : false;
+  const api = apiDonnee || apiModele(w); if (!api) return { ok: false, raison: 'absente' };
   let session = null;
   try {
     if (image) {
-      try { session = await api.create({ initialPrompts: [{ role: 'system', content: CONSIGNE }], expectedInputs: [{ type: 'text' }, { type: 'image' }] }); } catch (_) { session = null; }
+      try { session = await api.create({ initialPrompts: [{ role: 'system', content: CONSIGNE }], expectedInputs: [...LANGUES_FICHE.texte, { type: 'image' }], expectedOutputs: LANGUES_FICHE.sortie }); } catch (_) { session = null; }
     }
-    if (!session) session = await ouvrirSession({ systeme: CONSIGNE, surProgres, w });
+    if (!session) session = apiDonnee ? await apiDonnee.create({ initialPrompts: [{ role: 'system', content: CONSIGNE }] }).catch(() => null) : await ouvrirSession({ systeme: CONSIGNE, surProgres, w });
     if (!session) return { ok: false, raison: 'absente' };
     let r;
     if (image && session.prompt) {
-      const contenu = [{ type: 'text', value: 'Ce que le vendeur dit : ' + (court(texte, 800) || '(rien)') }, ...images.slice(0, 3).map((b) => ({ type: 'image', value: b }))];
+      const contenu = [{ type: 'text', value: 'Seller notes: ' + (court(texte, 800) || '(none)') }, ...images.slice(0, 3).map((b) => ({ type: 'image', value: b }))];
       try { const s = await session.prompt([{ role: 'user', content: contenu }], { responseConstraint: SCHEMA }); const { extraireJson } = await import('../iaNavigateur.js'); const ob = extraireJson(s); r = ob ? { ok: true, objet: ob } : { ok: false, raison: 'forme' }; }
-      catch (_) { r = await demanderJSON(session, 'Ce que le vendeur dit : ' + court(texte, 800), SCHEMA); }
+      catch (_) { r = await demanderJSON(session, 'Seller notes: ' + court(texte, 800), SCHEMA); }
     } else {
       if (!court(texte, 10)) return { ok: false, raison: 'texte' };
-      r = await demanderJSON(session, 'Ce que le vendeur dit : ' + court(texte, 800), SCHEMA);
+      r = await demanderJSON(session, 'Seller notes: ' + court(texte, 800), SCHEMA);
     }
     if (!r.ok) return { ok: false, raison: r.raison };
-    return { ok: true, fiche: validerFiche(r.objet), image };
+    return { ok: true, fiche: validerFiche(r.objet, image ? Math.min(3, images.length) : 0), image };
   } finally { fermerSession(session); }
 }

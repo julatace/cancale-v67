@@ -5,6 +5,7 @@
 // sans `other`. Clés : `<écran>.<élément>[.<précision>]`, jamais le texte lui-même.
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
 import ecran_vueEnsemble from './fr/vueEnsemble.js';   // (20 déc.) Vue d'ensemble du propriétaire en tête de Pilotage (src/admin/VueEnsem
+import ecran_admin_emails_ia from './fr/adminEmailsIa.js';   // (22 déc., lot emails-ia) « E-mails à mieux lire »
 import ecran_admin_vinted from './fr/adminVinted.js';   // (22 déc.) « Vinted a changé ? » en tête de l'Administration
 import ecran_premiersPasSites from './fr/premiersPasSites.js';   // Les premiers pas animés : la bienvenue du robot (4 sites), la visite des onglets
 import ecran_demos from './fr/demos.js';   // Les démos « Voir comment ça marche » : le lecteur, ses écrans d'exemple, l'offre
@@ -117,7 +118,8 @@ import ecran_ebayFicheTexte from './fr/ebayFicheTexte.js';   // (9 déc., lot eb
 import ecran_notifSites from './fr/notifSites.js';   // (17 déc.) « Notifications au choix »
 import ecran_notifChoix from './fr/notifChoix.js';   // (20 déc.) « Tes notifications »
 import ecran_publierGuide from './fr/publierGuide.js';   // (21 déc., lot publier-refonte)
-import ecran_serie from './fr/serie.js';   // (21 déc., lot publier-serie)
+import ecran_serie from './fr/serie.js';
+import ecran_annonce_vinted from './fr/annonceVinted.js';   // (22 déc., lot annonce-complete)   // (21 déc., lot publier-serie)
 import ecran_atelierVente from './fr/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
 import ecran_photoPreuve from './fr/photoPreuve.js';   // (9 déc., lot photo-preuve)
 import ecran_parcoursAttente from './fr/parcoursAttente.js';   // (3 déc., lot photos-parcours)
@@ -169,6 +171,7 @@ import ecran_envoi_doute from './fr/envoiDoute.js';   // (8 déc.) ventes « à 
 import ecran_achats_suivi from './fr/achatsSuivi.js';   // (29 nov.) Achats : transporteur, suivi, point et code de chaque achat
 import ecran_achats_suivi_complet from './fr/achatsSuiviComplet.js';   // (1er déc.) transporteur de chaque achat, argent à revenir, points relais
 import ecran_achats_colis from './fr/achatsColis.js';
+import ecran_retraits21 from './fr/retraits21.js';
 import ecran_import_achats_csv from './fr/importAchatsCsv.js';   // (3 déc.) importer les achats d'un autre outil (CSV)
 import ecran_achats_kops from './fr/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
 import ecran_arrive_a from './fr/arriveA.js';   // (19 déc.) la case « Arrive à » d'un achat
@@ -1595,7 +1598,7 @@ export default {
   "suivi.arreter.non": "Continuer",
   "suivi.arreter.oui": "Arrêter",
   "suivi.fermer": "Fermer",
-  "suivi.garde": "Le détail reste dans Paramètres → Données → « Journal : ce que VRM a fait ».",
+  "suivi.garde": "Le détail reste dans Paramètres → Sécurité des données → « Journal : ce que VRM a fait ».",
   "suivi.passes.titre": "Travaux suivis sur cet appareil",
   "suivi.reprise.sansEcran": "Rouvre l’écran du travail pour reprendre.",
   // (11 nov., lot sante-comptes) la santé de chaque compte Vinted (src/SanteComptes.jsx)
@@ -1987,7 +1990,7 @@ export default {
   "ebay.err.incertain": "Je ne sais pas si l'annonce est partie.",
   "ebay.err.incertain.geste": "Relis tes annonces eBay avant de recommencer.",
   "ebay.err.jeton": "L'autorisation de ce compte eBay a expiré.",
-  "ebay.err.jeton.geste": "Paramètres → Plateformes → Comptes eBay, puis « Reconnecter ».",
+  "ebay.err.jeton.geste": "Paramètres → Connexions → Comptes eBay, puis « Reconnecter ».",
   "ebay.err.droit": "Ce compte n'a pas donné ce droit à VRM.",
   "ebay.err.droit.geste": "Reconnecte-le : eBay redemandera l'accès.",
   "ebay.err.deja": "Déjà en vente ou programmée sur eBay.",
@@ -2773,6 +2776,7 @@ export default {
   ...ecran_atelierVente,
   ...ecran_publierGuide,
   ...ecran_serie,
+  ...ecran_annonce_vinted,
   ...ecran_notifSites,
   ...ecran_notifChoix,
   ...ecran_ebayRetourVideo,
@@ -2923,6 +2927,7 @@ export default {
   ...ecran_achats_suivi,
   ...ecran_achats_suivi_complet,
   ...ecran_achats_colis,
+  ...ecran_retraits21,
   ...ecran_achats_kops,
   ...ecran_arrive_a,
   ...ecran_kops_capte,
@@ -3030,6 +3035,7 @@ export default {
   ...reponses_ia,
   ...ecran_vueEnsemble,
   ...ecran_admin_vinted,
+  ...ecran_admin_emails_ia,
   ...ecran_premiersPasSites,
   ...ecran_demos,
   ...ecran_fete_vente,

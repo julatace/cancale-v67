@@ -322,7 +322,7 @@ export default {
   "acr.partira.vers": "hacia {quand}",
   "acr.partira.autres": {"one": "{nb} otra, descartada o no segura", "other": "{nb} otras, descartadas o no seguras"},
   "acr.ex.pseudo": "lea_75",
-  "acr.ex.article": "Air Max 90",
+  "acr.ex.article": "Chaqueta vaquera",
   "acr.pq": "Cada ajuste vale para la cuenta elegida y se guarda al instante. La extensión lo relee antes de cada envío. Activar siempre pide tu confirmación.",
   "acr.pq.offre": "«Lo que se enviará» viene de conversaciones ya leídas; la extensión lo vuelve a comprobar todo (venta, pago, valoración) antes de escribir.",
   "acr.colissimo": "Colissimo: entrega",

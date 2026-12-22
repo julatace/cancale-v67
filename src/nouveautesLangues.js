@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ia-reponses-prudence': {
+    en: ['Buyers to avoid, tone learned', 'No automatic offer to a risky buyer.'],
+    es: ['Compradores a evitar, tono aprendido', 'Ninguna oferta automática a un comprador de riesgo.'],
+    it: ['Acquirenti da evitare, tono appreso', 'Nessuna offerta automatica a un acquirente a rischio.'],
+    de: ['Käufer meiden, Ton gelernt', 'Kein automatisches Angebot an riskante Käufer.'],
+  },
+  'ia-reponses': {
+    en: ['AI replies to buyers', 'It replies on its own and only bothers you when blocked.'],
+    es: ['La IA responde a los compradores', 'Responde sola y solo te avisa si se bloquea.'],
+    it: ['L’IA risponde agli acquirenti', 'Risponde da sola e ti avvisa solo se si blocca.'],
+    de: ['Die KI antwortet Käufern', 'Sie antwortet selbst und meldet sich nur, wenn sie hängt.'],
+  },
   'vinted-a-change': {
     en: ['Admin: has Vinted changed?', 'A Vinted change, seen here only.'],
     es: ['Administración: ¿ha cambiado Vinted?', 'Un cambio de Vinted, visto solo aquí.'],
@@ -59,6 +71,54 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Nuevo artículo: guiado paso a paso', 'Tus fotos rellenan la ficha, revisas y publicas.'],
     it: ['Nuovo articolo: guidato passo passo', 'Le tue foto compilano la scheda, controlli e pubblichi.'],
     de: ['Neuer Artikel: Schritt für Schritt', 'Deine Fotos füllen das Inserat, du prüfst, du veröffentlichst.'],
+  },
+  'messages-favoris': {
+    en: ['Favourites in Messages, to tick', 'Send or schedule, unless they write first.'],
+    es: ['Favoritos en Mensajes, para marcar', 'Envía o programa, salvo si escriben antes.'],
+    it: ['Preferiti in Messaggi, da spuntare', 'Invia o programma, salvo se scrivono prima.'],
+    de: ['Favoriten in Nachrichten, zum Abhaken', 'Senden oder planen, außer sie schreiben vorher.'],
+  },
+  'emails-ia-secours': {
+    en: ['Email misread? The AI helps', 'What it finds is marked “to check”.'],
+    es: ['¿Correo mal leído? La IA ayuda', 'Lo que encuentra se marca «por verificar».'],
+    it: ['Email letta male? L’IA aiuta', 'Ciò che trova è segnato «da verificare».'],
+    de: ['E-Mail falsch gelesen? Die KI hilft', 'Was sie findet, ist „zu prüfen“ markiert.'],
+  },
+  'retraits-numeros': {
+    en: ['To pick up: only parcels with a number', 'Picked up or expired: they leave on their own.'],
+    es: ['Por recoger: solo paquetes con número', 'Recogidos o vencidos: salen solos.'],
+    it: ['Da ritirare: solo pacchi con numero', 'Ritirati o scaduti: escono da soli.'],
+    de: ['Abzuholen: nur Pakete mit Nummer', 'Abgeholt oder abgelaufen: sie verschwinden selbst.'],
+  },
+  'bordereaux-nouveaux': {
+    en: ['Label captured: it lands before your eyes', 'From the e-mail to “To ship”, highlighted.'],
+    es: ['Etiqueta captada: llega ante tus ojos', 'Del e-mail a «Por enviar», resaltada.'],
+    it: ['Etichetta acquisita: arriva sotto i tuoi occhi', 'Dall’e-mail a «Da spedire», evidenziata.'],
+    de: ['Etikett erfasst: es landet vor deinen Augen', 'Von der E-Mail zu „Zu versenden“, hervorgehoben.'],
+  },
+  'niveau-revolut': {
+    en: ['Clearer Listings filters', 'One Filters menu, sizes by system, “Up to date” visible.'],
+    es: ['Filtros de Anuncios más claros', 'Un solo menú Filtros, tallas por sistema, «Al día» visible.'],
+    it: ['Filtri degli Annunci più chiari', 'Un solo menu Filtri, taglie per sistema, «Aggiornato» visibile.'],
+    de: ['Klarere Filter bei Anzeigen', 'Ein Filter-Menü, Größen nach System, „Aktuell“ sichtbar.'],
+  },
+  'achats-sans-confirmer-vieux': {
+    en: ['Purchases: no more old “to confirm”', 'Received long ago: probably completed.'],
+    es: ['Compras: no más «por confirmar» antiguos', 'Recibidas hace tiempo: probablemente finalizadas.'],
+    it: ['Acquisti: niente più vecchi «da confermare»', 'Ricevuti da tempo: probabilmente completati.'],
+    de: ['Käufe: keine alten „zu bestätigen“ mehr', 'Längst erhalten: wahrscheinlich abgeschlossen.'],
+  },
+  'achats-kops-une-liste': {
+    en: ['Purchases: Kops in the Vinted list', 'Marked “via Kops”, with a filter for them alone.'],
+    es: ['Compras: Kops en la lista de Vinted', 'Marcadas «vía Kops», con un filtro solo para ellas.'],
+    it: ['Acquisti: Kops nella lista Vinted', 'Segnati «via Kops», con un filtro solo per loro.'],
+    de: ['Käufe: Kops in der Vinted-Liste', 'Mit „über Kops“ markiert, eigener Filter dafür.'],
+  },
+  'achats-nouveaux-surbrillance': {
+    en: ['Purchases: new ones highlighted', 'Marked “New” until you have seen them.'],
+    es: ['Compras: las nuevas resaltadas', 'Marcadas «Nuevo» hasta que las veas.'],
+    it: ['Acquisti: i nuovi in evidenza', 'Segnati «Nuovo» finché non li hai visti.'],
+    de: ['Käufe: neue hervorgehoben', 'Als „Neu“ markiert, bis du sie gesehen hast.'],
   },
   'offres-mieux': {
     en: ['Plans, clearer and livelier', 'Compare, questions, and one offer per screen.'],
@@ -162,29 +222,35 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pulsanti pieni: angoli netti, ovunque', 'Un solo raggio, niente più capsula arrotondata.'],
     de: ['Volle Knöpfe: klare Ecken, überall', 'Ein Radius, keine runde Kapsel mehr.'],
   },
+  'annonce-autonome': {
+    en: ['Listing ready on its own, price suggested', 'One question if VRM is unsure. You can dictate.'],
+    es: ['Anuncio listo solo, precio propuesto', 'Una pregunta si VRM duda. Puedes dictar.'],
+    it: ['Annuncio pronto da solo, prezzo proposto', 'Una domanda se VRM ha un dubbio. Puoi dettare.'],
+    de: ['Anzeige fertig von selbst, Preis vorgeschlagen', 'Eine Frage, wenn VRM unsicher ist. Du kannst diktieren.'],
+  },
+  'annonce-complete': {
+    en: ['Your photos become a complete listing', 'Title, description, straightened photos: you approve.'],
+    es: ['Tus fotos se vuelven un anuncio completo', 'Título, descripción, fotos enderezadas: tú validas.'],
+    it: ['Le tue foto diventano un annuncio completo', 'Titolo, descrizione, foto raddrizzate: tu convalidi.'],
+    de: ['Deine Fotos werden zur fertigen Anzeige', 'Titel, Beschreibung, gerade Fotos: du bestätigst.'],
+  },
   'vente-achat-kops': {
     en: ['Link a sale to a Kops purchase', 'Your Kops purchases in “Link a purchase”, marked Kops.'],
     es: ['Vincular una venta a una compra Kops', 'Tus compras Kops en «Vincular una compra», marcadas Kops.'],
     it: ['Collega una vendita a un acquisto Kops', 'I tuoi acquisti Kops in «Collega un acquisto», segnati Kops.'],
     de: ['Verkauf mit Kops-Kauf verknüpfen', 'Deine Kops-Käufe in „Kauf verknüpfen“, als Kops markiert.'],
   },
-  'ia-reponses': {
-    en: ['AI replies to buyers', 'It replies on its own and only bothers you when blocked.'],
-    es: ['La IA responde a los compradores', 'Responde sola y solo te avisa si se bloquea.'],
-    it: ['L’IA risponde agli acquirenti', 'Risponde da sola e ti avvisa solo se si blocca.'],
-    de: ['Die KI antwortet Käufern', 'Sie antwortet selbst und meldet sich nur, wenn sie hängt.'],
-  },
-  'messages-favoris': {
-    en: ['Favourites in Messages, to tick', 'Send or schedule, unless they write first.'],
-    es: ['Favoritos en Mensajes, para marcar', 'Envía o programa, salvo si escriben antes.'],
-    it: ['Preferiti in Messaggi, da spuntare', 'Invia o programma, salvo se scrivono prima.'],
-    de: ['Favoriten in Nachrichten, zum Abhaken', 'Senden oder planen, außer sie schreiben vorher.'],
-  },
   'captes-en-surbrillance': {
     en: ['New items highlighted', 'What arrives stays highlighted until you see it.'],
     es: ['Lo nuevo resaltado', 'Lo que llega queda resaltado hasta que lo veas.'],
     it: ['Le novità in evidenza', 'Ciò che arriva resta evidenziato finché non lo vedi.'],
     de: ['Neues hervorgehoben', 'Was ankommt, bleibt hervorgehoben, bis du es siehst.'],
+  },
+  'argent-marques-pays': {
+    en: ['Money: by brand and by country', 'Tap a slice to see its sales.'],
+    es: ['Dinero: por marca y por país', 'Toca una parte para ver sus ventas.'],
+    it: ['Soldi: per marca e per paese', 'Tocca una fetta per vederne le vendite.'],
+    de: ['Geld: nach Marke und Land', 'Tippe ein Stück an, um seine Verkäufe zu sehen.'],
   },
   'ia-en-ligne': {
     en: ['Online AI, on your phone too', 'All of VRM: 25 listings a month. Unlimited, €25: no limit.'],
@@ -329,6 +395,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Estudio: una cámara de verdad', 'Lo que ves = la foto, en calidad completa.'],
     it: ['Studio: una vera fotocamera', 'Ciò che vedi = la foto, in piena qualità.'],
     de: ['Studio: eine echte Kamera', 'Was du siehst = das Foto, in voller Qualität.'],
+  },
+  'parametres-clairs': {
+    en: ['Settings: ten clearer groups', 'Connections first: everything you can plug in.'],
+    es: ['Ajustes: diez grupos más claros', 'Conexiones primero: todo lo que se conecta.'],
+    it: ['Impostazioni: dieci gruppi più chiari', 'Connessioni in testa: tutto ciò che si collega.'],
+    de: ['Einstellungen: zehn klarere Gruppen', 'Verbindungen zuerst: alles, was sich anschließt.'],
   },
   'lbc-transactions-seules': {
     en: ['Leboncoin: sales captured without opening anything', 'Sales, purchases and labels reread on their own, tab open.'],
@@ -917,6 +989,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Empezar: quién numera', 'La elección vuelve en el paso 4.'],
     it: ['Per iniziare: chi numera', 'La scelta torna al passo 4.'],
     de: ['Loslegen: wer nummeriert', 'Die Wahl ist zurück bei Schritt 4.'],
+  },
+  'categorie-proposee': {
+    en: ['Category suggested on every site', 'Down to the subcategory; one tap to accept.'],
+    es: ['Categoría sugerida en cada sitio', 'Hasta la subcategoría; un toque para aceptar.'],
+    it: ['Categoria suggerita su ogni sito', 'Fino alla sottocategoria; un tocco per confermare.'],
+    de: ['Kategorie auf jeder Seite vorgeschlagen', 'Bis zur Unterkategorie; ein Tippen zum Übernehmen.'],
   },
   'scanner-colis': {
     en: ['Scan a parcel', 'Its item, its number and the next step, even offline.'],

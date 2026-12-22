@@ -2,10 +2,10 @@
 // Chaque compte Vinted qui tient une place de l'offre, avec « Libérer cette place » (confirmé : ce qui s'arrête pour lui),
 // et chaque place gelée avec la date où elle resservira. Règle : ./places.js ; serveur : api/compte.js `liberer-place`.
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, date as dateLangue } from '../i18n/index.js';
 import { lignesPlaces, issueLiberation } from './places.js';
 
-const dateCourte = (iso) => { try { return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }); } catch (_) { return ''; } };
+const dateCourte = (iso) => dateLangue(iso, { day: 'numeric', month: 'long' });   // (22 déc.) la langue de VRM, pas celle du navigateur
 
 // `Groupe` / `Rangee` : les rangées iOS de l'écran (GroupeIos, RangeeIos) ; `Bouton` : le bouton de l'app (secondaire) ;
 // `confirmer({ title, desc, ok, cancel })` ; `envoyer(compte)` ⇒ { status, corps } ; `dire(texte)` ; `onRelire()`.

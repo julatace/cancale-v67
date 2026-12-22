@@ -322,7 +322,7 @@ export default {
   "acr.partira.vers": "vers {quand}",
   "acr.partira.autres": {"one": "{nb} autre, écartée ou pas sûre", "other": "{nb} autres, écartées ou pas sûres"},
   "acr.ex.pseudo": "lea_75",
-  "acr.ex.article": "Air Max 90",
+  "acr.ex.article": "Veste en jean",
   "acr.pq": "Chaque réglage vaut pour le compte choisi et s’écrit tout de suite. L’extension le relit avant chaque envoi. Allumer demande toujours ta confirmation.",
   "acr.pq.offre": "« Ce qui partira » vient des conversations déjà lues ; l’extension revérifie tout (vente, paiement, note) avant d’écrire.",
   "acr.colissimo": "Colissimo : dépôt",

@@ -147,8 +147,9 @@ export const scannerRetrouverOuvert = () => { try { return document.documentElem
 // retirer, src/relierColis.js) s'ouvre sur CE n°. SON clic choisit l'achat ; le n° devient l'identité de cet achat.
 // Le premier écran qui sait relier prend la demande (`prendre`) : une seule feuille, jamais deux.
 export const EV_RELIER_COLIS = 'vrm:relier-colis';
-export function demanderRelierColis({ suivi, transporteur = '', nom = '' } = {}) {
-  const d = { suivi: String(suivi || ''), transporteur: String(transporteur || ''), nom: String(nom || ''), pris: false };
+// (21 déc.) `candidats` : les transactions qui portent ce n° (un colis à retirer ambigu) — la feuille ne propose qu'elles.
+export function demanderRelierColis({ suivi, transporteur = '', nom = '', candidats = null } = {}) {
+  const d = { suivi: String(suivi || ''), transporteur: String(transporteur || ''), nom: String(nom || ''), candidats: Array.isArray(candidats) ? candidats.map(String) : null, pris: false };
   if (!d.suivi) return false;
   try { window.dispatchEvent(new CustomEvent(EV_RELIER_COLIS, { detail: d })); } catch (_) {}
   return d.pris;

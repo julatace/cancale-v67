@@ -24,9 +24,9 @@ const MUTATIONS = {
   'coupe-tue': ['src/publier/arbres.js', "{ site, racines, n: compter(racines), ...(coupe ? { coupe: true } : {}) }", '{ site, racines, n: compter(racines) }'],
   'requis-ignore': ['src/publier/catalogueVinted.js', '    if (!c.requis) continue;\n    const a = ids.attributs', '    continue;\n    const a = ids.attributs'],
   'jamais-vide': ['src/publier/arbresLecture.js', "if (!l) return null; if (!l[0] || !l[0].c) return { jamais: true };\n    return { brut: l[0].c, at: String(l[0].at || '') };\n  }\n  if (site === 'leboncoin')", "if (!l) return null; if (!l[0] || !l[0].c) return { brut: '{\"catalogs\":[]}', at: '' };\n    return { brut: l[0].c, at: String(l[0].at || '') };\n  }\n  if (site === 'leboncoin')"],
-  'hors-liste-accepte': ['src/publier/iaPublier.js', 'if (i >= 0 && !out.includes(i)) out.push(i);', 'out.push(i >= 0 ? i : 0);'],
-  'sans-contrainte': ['src/publier/iaPublier.js', "sortie = await session.prompt(entree, { responseConstraint: schema, ...(signal ? { signal } : {}) });", 'sortie = await session.prompt(entree, { ...(signal ? { signal } : {}) });'],
-  'branche-rendue': ['src/publier/iaPublier.js', 'if (!nd.e) return { id: String(nd.id), ids, noms };', 'if (!nd.e || prof >= 2) return { id: String(nd.id), ids, noms };'],
+  'hors-liste-accepte': ['src/publier/categoriePropose.js', 'if (i >= 0 && !out.includes(i)) out.push(i);', 'out.push(i >= 0 ? i : 0);'],
+  'sans-contrainte': ['src/publier/categoriePropose.js', 'const opts = { responseConstraint: schema, ...(signal ? { signal } : {}) };', 'const opts = { ...(signal ? { signal } : {}) };'],
+  'branche-rendue': ['src/publier/categoriePropose.js', 'if (!nd.e) return detail ? { id: String(nd.id), ids, noms } : nd.id;', 'if (!nd.e || prof >= 2) return detail ? { id: String(nd.id), ids, noms } : nd.id;'],
   'saisi-reecrit': ['src/publier/iaPublier.js', 'if (cle && court(s[cle], 80)) continue;', ''],
   'fusion-reecrit': ['src/publier/iaPublier.js', "for (const k of ['taille', 'etat', 'couleur', 'matiere']) if (a[k] && libre(k))", "for (const k of ['taille', 'etat', 'couleur', 'matiere']) if (a[k])"],
   'marque-libre': ['src/publier/iaPublier.js', "  if (!cand.length) return null;\n", "  if (!cand.length) return { id: 0, t: lu };\n"],
@@ -146,9 +146,10 @@ async function lancer(B) {
       }, destroy() {} }; } };
     return { api, journal };
   };
+  // (22 déc., train ext 11) les questions sont en ANGLAIS (consigne de la Prompt API) ; les libellés de Vinted restent en français.
   const bon = (texte, liste) => {
-    if (/catégorie de Vinted|sous-catégorie/.test(texte)) { const n = cible.noms.find((x) => liste.includes(x)); return n || 'aucune'; }
-    if (/marque de la liste/.test(texte)) return liste.includes('Nike') ? 'Nike' : 'aucune';
+    if (/Which Vinted category|Vinted subcategory/.test(texte)) { const n = cible.noms.find((x) => liste.includes(x)); return n || 'aucune'; }
+    if (/brand from the Vinted list/.test(texte)) return liste.includes('Nike') ? 'Nike' : 'aucune';
     if (/Taille/.test(texte)) return '42,5';
     if (/État/.test(texte)) return 'Très bon état';
     if (/Couleur/.test(texte)) return 'Noir';
@@ -161,7 +162,7 @@ async function lancer(B) {
   const t1 = await iaPublier.iaToutRemplir({ api: f1.api, images: ['img'], image: true, fiche, saisi: {}, arbre: A, marques, champsDe, delaiMs: 5000 });
   dit(t1.categorie && t1.categorie.id === cible.id && t1.categorie.ids.length === 6, "D catégorie atteinte jusqu'à la FEUILLE (6e cran)", t1.categorie);
   const qs = f1.journal.filter((x) => x.schema);
-  const qCat = qs.filter((x) => /catégorie/.test(x.texte));
+  const qCat = qs.filter((x) => /Vinted (sub)?category/i.test(x.texte));
   let contraintes = qCat.length === 6;
   { let l = A.racines; for (let k = 0; k < qCat.length; k++) { const en = qCat[k].schema.properties.choix.enum; const attendu = [...l.map((x) => x.t), 'aucune']; if (JSON.stringify(en) !== JSON.stringify(attendu)) contraintes = false; const nd = l.find((x) => x.id === cible.ids[k]); l = nd && nd.e; } }
   dit(contraintes, 'D chaque cran : enum = EXACTEMENT les enfants + « aucune »', qCat.map((x) => x.schema && x.schema.properties.choix.enum.length));
@@ -172,10 +173,10 @@ async function lancer(B) {
   dit(qs.every((x) => x.schema && x.schema.properties.choix && (x.schema.properties.choix.enum || x.schema.properties.choix.items)), 'D chaque question porte un responseConstraint (enum)');
   dit(!f1.journal.some((x) => x.texte && /prix|price/i.test(x.texte)), 'D le prix n’est jamais demandé à l’IA');
   // Une réponse hors liste ⇒ vide (le modèle ignore la contrainte).
-  const f2 = faux((texte, liste) => (/catégorie de Vinted/.test(texte) ? 'Chaussures inventées' : /Taille/.test(texte) ? '44' : bon(texte, liste)));
+  const f2 = faux((texte, liste) => (/Which Vinted category/.test(texte) ? 'Chaussures inventées' : /Taille/.test(texte) ? '44' : bon(texte, liste)));
   const t2 = await iaPublier.iaToutRemplir({ api: f2.api, images: ['img'], image: true, fiche, saisi: { catalogId: cible.id }, arbre: A, marques, champsDe, delaiMs: 5000 });
   dit(t2.categorie === null && !(t2.attributs && t2.attributs.taille), 'D réponse hors liste (catégorie inventée, taille 44) ⇒ champ VIDE', t2);
-  const f2b = faux((texte, liste) => (/sous-catégorie/.test(texte) && /N2-/.test(liste.join()) ? 'aucune' : bon(texte, liste)));
+  const f2b = faux((texte, liste) => (/Vinted subcategory/.test(texte) && /N2-/.test(liste.join()) ? 'aucune' : bon(texte, liste)));
   const t2b = await iaPublier.iaToutRemplir({ api: f2b.api, fiche, arbre: A, marques, champsDe, delaiMs: 5000 });
   dit(t2b.categorie === null, 'D « aucune » à un cran ⇒ aucune catégorie (jamais une branche rendue)', t2b.categorie);
   // Marque absente de la liste ⇒ vide.
@@ -186,7 +187,7 @@ async function lancer(B) {
   const f4 = faux(bon);
   const saisi = { marque: 'Asics', taille: '41', catalogId: cible.id };
   const t4 = await iaPublier.iaToutRemplir({ api: f4.api, fiche, saisi, arbre: A, marques, champsDe, delaiMs: 5000 });
-  dit(!t4.marque && !(t4.attributs && t4.attributs.taille) && !t4.categorie && !f4.journal.some((x) => x.texte && /(Taille|marque de la liste|catégorie de Vinted)/.test(x.texte)), 'D champs tapés (marque, taille, catégorie) : jamais demandés', f4.journal.filter((x) => x.texte).map((x) => x.texte.slice(-60)));
+  dit(!t4.marque && !(t4.attributs && t4.attributs.taille) && !t4.categorie && !f4.journal.some((x) => x.texte && /(Taille|brand from the Vinted list|Vinted category)/.test(x.texte)), 'D champs tapés (marque, taille, catégorie) : jamais demandés', f4.journal.filter((x) => x.texte).map((x) => x.texte.slice(-60)));
   const props0 = { marque: { valeur: 'Nike', sur: true, par: 'ia' }, taille: { valeur: '42', sur: false, par: 'ia' } };
   const fu = iaPublier.fusionnerIA(props0, t1, { taille: '41', marque: 'Asics' });
   dit(fu.props.taille.valeur === '42' && fu.props.marque.valeur === 'Nike' && !fu.choixVinted.brand_id, 'D fusion : un champ tapé n’est jamais réécrit', fu);
@@ -199,7 +200,8 @@ async function lancer(B) {
   const fu5 = iaPublier.fusionnerIA({ couleur: { valeur: 'Noir', sur: false, par: 'regles' } }, null, {});
   dit(t5.raison === 'absente' && fu5.props.couleur.par === 'regles', 'D sans IA ⇒ « absente », les règles restent');
   const frA = fs.readFileSync(path.join(SRC, 'i18n', 'langues', 'fr', 'enAttente.js'), 'utf8');
-  dit(/"na\.ia\.absente": "Active l’IA de Chrome/.test(frA), 'D le message sans IA porte le geste (« Active l’IA de Chrome… »)');
+  // (22 déc., décision de Julien) Sans IA : UNE phrase, « L’IA marche sur Chrome pour ordinateur. » (jamais selon le nom du navigateur).
+  dit(/"na\.ia\.absente": "L’IA marche sur Chrome pour ordinateur\."/.test(frA), 'D le message sans IA : « L’IA marche sur Chrome pour ordinateur. »');
   // Temps borné : un modèle qui ne répond jamais ⇒ rendu dans le délai, rien d'inventé.
   const f6 = faux(bon, { lent: true }); const t0 = Date.now();
   const t6 = await Promise.race([iaPublier.iaToutRemplir({ api: f6.api, fiche, arbre: A, marques, champsDe, delaiMs: 300 }), new Promise((ok) => setTimeout(() => ok('bloque'), 3000))]);

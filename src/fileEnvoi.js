@@ -100,16 +100,37 @@ export const instantane = (stock, owner) => {
 // L'envoi est ACCEPTÉ (ou le nuage est déjà égal) : les entrées qui n'ont pas
 // bougé depuis l'instantané sortent. `cles` limite aux clés vérifiées. Rend le
 // nombre d'entrées sorties.
-export const acquitter = (stock, owner, inst, cles = null) => {
+// ⚠️ (21 déc., numeros-achats) `accepte` = ce que le NUAGE porte maintenant (la ligne écrite, ou relue égale). Une
+// entrée qui ne sort pas (un geste est venu pendant l'aller-retour : la clé est réécrite à chaque passage) prend
+// cette valeur pour BASE : c'est désormais ce que l'appareil et le nuage partagent. Avant, elle gardait la base de
+// son PREMIER geste, parfois vieille de plusieurs jours (une clé réécrite sans cesse n'était jamais acquittée) — au
+// chargement suivant, des numéros déjà envoyés et acceptés passaient pour « donnés des deux côtés » et le moindre
+// changement fait ailleurs (une reprise, une fiche) déclenchait « Des numéros donnés sans réseau… » (Julien, 21 déc.,
+// en ligne). Rend le nombre d'entrées sorties.
+export const acquitter = (stock, owner, inst, cles = null, accepte = null) => {
   if (!inst) return 0;
   const f = lireFile(stock, owner); if (!f || f.autre) return 0;
-  let n = 0;
+  let n = 0, rebase = 0;
   for (const k of Object.keys(f.cles)) {
     if (cles && !cles.includes(k)) continue;
-    if (k in inst && f.cles[k].seq === inst[k]) { delete f.cles[k]; n++; }
+    if (k in inst && f.cles[k].seq === inst[k]) { delete f.cles[k]; n++; continue; }
+    if (estObjet(accepte)) { f.cles[k] = avecBase(f.cles[k], accepte[k]); rebase++; }
   }
-  if (n) ecrireFile(stock, f);
+  if (n || rebase) ecrireFile(stock, f);
   return n;
+};
+const avecBase = (e, v) => {
+  const { base: _b, sans: _s, ...reste } = e || {};
+  return v === undefined ? { ...reste, sans: true } : { ...reste, base: v };
+};
+// (21 déc.) APRÈS LE CHARGEMENT : le nuage vient d'être lu et fusionné dans le navigateur ; ce que l'appareil et le
+// nuage partagent est désormais CE nuage. Les entrées restantes prennent sa valeur pour base (sinon la même vieille
+// base refaisait le même « conflit » à CHAQUE ouverture, la clé ne sortant jamais de la file).
+export const rebaserFile = (stock, owner, nuage) => {
+  const f = lireFile(stock, owner); if (!f || f.autre || !estObjet(nuage)) return 0;
+  const ks = Object.keys(f.cles); if (!ks.length) return 0;
+  for (const k of ks) f.cles[k] = avecBase(f.cles[k], nuage[k]);
+  return ecrireFile(stock, f) ? ks.length : 0;
 };
 export const viderFile = (stock) => { try { stock.removeItem(CLE_FILE); } catch (_) {} };
 export const oublierCle = (stock, owner, k) => {
@@ -193,10 +214,11 @@ export const baseAvecFile = (baseMemoire, file) => {
 //   options : `numerosOk` = l'appareil et le nuage sont dans la même version de
 //   numérotation (sinon les fiches et le pool gardent le nuage, §5 013) ;
 //   `sansFiches` = rechargement d'un écran périmé (ses fiches ne fusionnent pas).
-// Rend { vals: { k: valeur }, conflits: [k], ecartees: [k] }.
+// Rend { vals: { k: valeur }, conflits: [k], ecartees: [k], details: [{ cle, quoi, motif, local, nuage }] } —
+// `details` (21 déc.) : CE qui se croise (la fiche ou le N°), pour le NOMMER à l'écran (`decrireConflits`).
 export const fusionAuChargement = ({ file, local, nuage, majNuage, cleNum, numerosOk = true, sansFiches = false }) => {
-  const vals = {}, conflits = [], ecartees = [];
-  if (!file) return { vals, conflits, ecartees };
+  const vals = {}, conflits = [], ecartees = [], details = [];
+  if (!file) return { vals, conflits, ecartees, details };
   const L = estObjet(local) ? local : {}, N = estObjet(nuage) ? nuage : {};
   const recents = nuagePlusRecent(file, majNuage);
   for (const k of Object.keys(file.cles)) {
@@ -214,12 +236,30 @@ export const fusionAuChargement = ({ file, local, nuage, majNuage, cleNum, numer
       // décident des NUMÉROS ; les autres champs de la file (prix, notes) sont
       // rejoués fiche par fiche, à trois voies, sans aucun champ de numéro.
       conflits.push(k);
+      details.push(detailConflit(r.conflit, L, N, cleNum));
       vals[k] = rejouerSansNumeros(b, L[k], N[k], recents.includes(k));
       continue;
     }
     vals[k] = r.data[k];
   }
-  return { vals, conflits, ecartees };
+  return { vals, conflits, ecartees, details };
+};
+// Le motif de `fusionFichesNumeros` (« cle:id:deux-numeros », « cle:N:deux-paires », « cle:N:numero-neuf-… ») :
+// la fiche ou le N°, et qui le porte ici et dans le nuage — par IDENTIFIANT, jamais par titre (§5).
+const numFiche = (e, cleNum) => (estObjet(e) && e.numero != null && String(e.numero).trim() !== '' ? String(e.numero).trim() : '');
+export const detailConflit = (motif, local, nuage, cleNum) => {
+  const m = /^([^:]+):(.+):(deux-numeros|deux-paires|numero-neuf-des-deux-cotes)$/.exec(String(motif || ''));
+  if (!m) return { motif: String(motif || '') };
+  const [, cle, quoi, sorte] = m;
+  const lo = estObjet(local) && estObjet(local[cle]) ? local[cle] : {}, no = estObjet(nuage) && estObjet(nuage[cle]) ? nuage[cle] : {};
+  const titre = (id) => { const e = estObjet(no[id]) ? no[id] : lo[id]; return estObjet(e) && typeof e.title === 'string' && e.title.trim() ? e.title.trim() : ''; };
+  if (sorte === 'deux-numeros') {
+    return { cle, sorte, id: quoi, titre: titre(quoi), numeroIci: numFiche(lo[quoi], cleNum), numeroNuage: numFiche(no[quoi], cleNum) };
+  }
+  const porteurs = (carte) => Object.keys(carte).filter((id) => { const n = numFiche(carte[id], cleNum); return n && cleNum(n) === quoi; });
+  const ici = porteurs(lo), la = porteurs(no);
+  const num = (la.length ? numFiche(no[la[0]], cleNum) : ici.length ? numFiche(lo[ici[0]], cleNum) : quoi);
+  return { cle, sorte, numero: num, ici: ici.map((id) => ({ id, titre: titre(id) })), nuage: la.map((id) => ({ id, titre: titre(id) })) };
 };
 // Fiches (ou ventes) : chaque champ hors numéro, à trois voies ; une fiche que
 // le nuage n'a pas n'est PAS créée ici (elle porte un numéro : la règle du
@@ -241,4 +281,20 @@ export const rejouerSansNumeros = (b, l, n, nuageGagne = false) => {
     out[id] = f;
   }
   return out;
+};
+
+// (21 déc.) LE MESSAGE D'UN VRAI CROISEMENT, pour quelqu'un qui n'est pas développeur : QUEL article, QUEL N°, et quoi
+// regarder (le carton). Jamais une invitation à écrire un N° (§5, 11 déc.) : on dit lequel est gardé et quoi vérifier.
+// `details` vient de `fusionAuChargement` ; `tr` est passé (module pur). Rend '' si rien à dire (aucun toast).
+export const decrireConflits = (details, tr) => {
+  const lst = (Array.isArray(details) ? details : []).filter((d) => d && d.sorte);
+  if (!lst.length) return '';
+  const nom = (t) => t || tr('td.numCroise.article');
+  const noms = (a) => (a && a.length ? a.map((x) => nom(x.titre)).join(', ') : tr('td.numCroise.aucun'));
+  const phrase = (d) => d.sorte === 'deux-numeros'
+    ? tr('td.numCroise.deuxNumeros', { titre: nom(d.titre), nuage: d.numeroNuage || '—', ici: d.numeroIci || '—' })
+    : tr('td.numCroise.memeNumero', { numero: d.numero, ici: noms(d.ici), nuage: noms(d.nuage) });
+  const out = lst.slice(0, 2).map(phrase);
+  if (lst.length > 2) out.push(tr('td.numCroise.autres', { n: lst.length - 2 }));
+  return out.join(' ');
 };

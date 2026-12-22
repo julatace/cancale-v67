@@ -100,7 +100,7 @@ const fermerTout = async (pg) => { for (let i = 0; i < 4; i++) { if (!(await pg.
 const visibleClic = async (pg, sels) => { for (const s of sels) { const l = pg.locator(s).filter({ visible: true }).first(); if (await l.count()) { await l.tap({ timeout: 5000 }).catch(() => l.click({ timeout: 5000 })); await pg.waitForTimeout(700); return true; } } return false; };
 const FEUILLES_P4 = [
   { id: 'motdepasse', nom: 'Changer mon mot de passe', tab: 'settings', sel: FEUILLE, ouvrir: async (pg) => {
-    for (let i = 0; i < 4 && !(await pg.$('[data-reglage-id="motdepasse"]')); i++) { const c = pg.getByText(i % 2 === 0 ? 'Mon compte' : 'Connexion et sécurité', { exact: true }).last(); if (await c.count()) { await c.click().catch(() => {}); await pg.waitForTimeout(1200); } }
+    for (let i = 0; i < 4 && !(await pg.$('[data-reglage-id="motdepasse"]')); i++) { const c = i % 2 === 0 ? pg.locator('[data-categorie-ouvrir="compte"]:visible').first() : pg.getByText('Connexion et sécurité', { exact: true }).last(); if (await c.count()) { await c.click().catch(() => {}); await pg.waitForTimeout(1200); } }
     const r = await pg.$('[data-reglage-id="motdepasse"]'); if (!r) return false; await r.click(); await pg.waitForSelector(FEUILLE, { timeout: 6000 }).catch(() => {}); return !!(await pg.$(FEUILLE)); } },
   { id: 'vente', nom: 'Ventes ⋯', tab: 'ventes', sel: '[data-vn-v4-plus-feuille]', ouvrir: async (pg) => {
     await pg.waitForSelector('[data-vn-rang]', { timeout: 15000 }).catch(() => {});
@@ -191,8 +191,8 @@ const crochets = (pg) => pg.evaluate(() => [...document.querySelectorAll('button
         for (let i = 0; i < 4 && !(await pg.$('[data-reglage-id="motdepasse"]')); i++) {
           // la catégorie qui contient la rangée : « Mon compte » puis « Connexion et sécurité » — un libellé sert ici à
           // AVANCER comme le doigt du vendeur, jamais à juger
-          const pas = i % 2 === 0 ? 'Mon compte' : 'Connexion et sécurité';
-          const c = pg.getByText(pas, { exact: true }).last();
+          // (21 déc., parametres-clairs) la catégorie s'appelle « Compte et abonnement » : on la touche par son attribut.
+          const c = i % 2 === 0 ? pg.locator('[data-categorie-ouvrir="compte"]:visible').first() : pg.getByText('Connexion et sécurité', { exact: true }).last();
           if (await c.count()) { await c.click().catch(() => {}); await pg.waitForTimeout(1200); }
         }
         const rangee = await pg.$('[data-reglage-id="motdepasse"]');

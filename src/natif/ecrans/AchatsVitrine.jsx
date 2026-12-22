@@ -27,6 +27,7 @@ import './achats-vitrine.css';
 import { jourParis } from '../../dateParis.js';   // (train 7) le jour du retour, heure de Paris
 import AchatsV3 from './AchatsV3.jsx';
 import { troisCases } from '../../achats/troisEtats.js';
+import { useNouveautes } from '../../vu/Nouveaute.jsx';   // (21 déc.) les achats nouveaux, en surbrillance
 
 // (17 déc., ci-vrai-design D7 — §5 « un colis caché est un colis perdu ») Les colis d'UN point pour la vitrine : comptés, puis TOUS les
 // « à vérifier » (raison dite sur la rangée), avec ou sans code. Les cartes et le comptoir (`colisDesCartes`, src/retraitsVue.js) gardent
@@ -81,7 +82,10 @@ function etatLigne(l, cat) {
 // argent({ ordi }) : le bloc « Annulés et retours » (src/natif/ecrans/AnnulesRetours.jsx, 8 déc. : il remplace la carte « Argent à
 // revenir » et le lien des remboursés) — rendu par l'écran, posé ici à SA place ; txHors : les n° de ses achats (ni à retirer ni en route).
 export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, Icon, ordi = false, argent = null, rembourses = null, txHors = null, txRetours = null,
-  onRelier = null, onCalculette = null, onAjouter = null, onListe = null, onPoints = null, aucunAchat = false }) {
+  onRelier = null, onAjouter = null, onListe = null, onPoints = null, aucunAchat = false,
+  // (21 déc., Julien) `owner` : le compte VRM (registre des achats vus) ; `lecture` : { complet, enCours, nLus, comptesKo } —
+  // une liste pas finie se DIT (« en cours », ce qui est déjà lu), jamais montrée comme complète.
+  owner = '', lecture = null }) {
   // L'écran Achats attend sa « carte » (src/App.jsx `ESSENTIELS_ECRAN.achats`) : c'était la carte de chiffres ; en vitrine, c'est la
   // ligne du mois. Sans ce signal, l'attente gardait la copie de l'écran par-dessus le titre (vu au banc achats-vitrine).
   useEssentiel('carte', mois ? true : undefined);
@@ -139,18 +143,30 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
       const tx = String(l.cle);
       const cat = l.statut === 'route' ? 'route' : l.statut === 'retirer' ? 'confirmer' : aRelier && aRelier.has(tx) ? 'relier' : 'autre';
       out.push({ cle: tx, cat, titre: l.titre, taille: l.champs ? l.champs.taille : '', photo: l.photo, prix: l.prix, code: '', etat: etatLigne(l, cat), num: l.num || '', ligne: l, t: l.t || 0, prixN: l.prixNombre, estimee: l.estimee || null,
-        site: l.site || 'vinted', compte: l.compte || '', compteCle: l.compteCle || '' });   // (18 déc.) « kops » / « vtools » pour un achat lu sur l'outil
+        site: l.site || 'vinted', compte: l.compte || '', compteCle: l.compteCle || '', outil: l.outil || '' });   // (21 déc.) Kops : un achat Vinted, l'outil en marque   // (18 déc.) « kops » / « vtools » pour un achat lu sur l'outil
     }
     for (const t of autresSites || []) out.push({ ...t, ligne: null, taille: '' });
     return out;
   }, [lignes, aRelier, autresSites]);
 
-  const duSite = (t) => voitSite(sitesC, t.site || 'vinted') && voitCompte(comptesC, t);
+  // (21 déc., Julien : « je veux vraiment de la surbrillance ») LES ACHATS NOUVEAUX — (22 déc.) le registre PARTAGÉ et synchronisé de
+  // tout ce qui est capté (src/vu/Nouveaute.jsx, `vrm_captes_vus`, genre « achats ») : vu sur l'iPhone, éteint sur l'ordinateur.
+  // L'identité est SON n° de transaction ; le temps est le moment où l'achat entre chez Vinted (sa date LUE, jamais `updated_at`) :
+  // un achat fait après l'amorce s'allume ; un vieil achat relu tard ne s'allume pas ; un achat sans date fiable ne s'allume pas.
+  const itemsNeufs = React.useMemo(() => tuiles.filter((t) => t.ligne).map((t) => ({ id: String(t.cle), t: Number(t.t) > 0 ? Number(t.t) : null })), [tuiles]);
+  const { nouveaux: allumes } = useNouveautes('achats', itemsNeufs);
+  const tuilesVues = React.useMemo(() => (allumes.size ? tuiles.map((t) => (t.ligne && allumes.has(String(t.cle)) ? { ...t, nouveau: true } : t)) : tuiles), [tuiles, allumes]);
+
+  // (21 déc., Julien : « il faut quand même voir que ceux qui viennent de Kops ») L'ORIGINE : tous, ou seulement les achats lus sur
+  // Kops (la même liste Vinted, filtrée par la marque posée par SA lecture — jamais par ressemblance). Le choix vaut pour la visite.
+  const [origine, setOrigine] = React.useState('');
+  const nKops = React.useMemo(() => tuilesVues.filter((t) => t.outil === 'kops').length, [tuilesVues]);
+  const duSite = (t) => voitSite(sitesC, t.site || 'vinted') && voitCompte(comptesC, t) && (!origine || t.outil === origine);
   // (10 déc.) LES TROIS CASES, une règle (src/achats/troisEtats.js) : un colis d'un achat annulé (par SON n°) n'est jamais à retirer.
   const sigRetours = txRetours ? [...txRetours].sort().join(',') : '';
   const sigColis = aRetirer.map((c) => c.cle + '~' + c.code + '~' + (c.compte ? 1 : 0) + '~' + c.tx).join(',');
-  const P = React.useMemo(() => troisCases({ tuiles: tuiles.filter(duSite), colis: vintedVu && points ? aRetirer : [], annulesTx: txHors, retoursTx: txRetours }),
-    [tuiles, sigColis, txHors, sigRetours, (sitesC || []).join(','), (comptesC || []).join(','), vintedVu, !!points]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const P = React.useMemo(() => troisCases({ tuiles: tuilesVues.filter(duSite), colis: vintedVu && points ? aRetirer : [], annulesTx: txHors, retoursTx: txRetours }),
+    [tuilesVues, origine, sigColis, txHors, sigRetours, (sitesC || []).join(','), (comptesC || []).join(','), vintedVu, !!points]);   // eslint-disable-line react-hooks/exhaustive-deps
   const nRelier = P.cours.concat(P.finalises).filter((t) => t.cat === 'relier').length;
   // « à relier » ne compte jamais un annulé ni un retour (ils ne sont pas une paire à vendre tant qu'ils ne sont pas revenus).
   // Pas lus (Vinted vu, colis pas encore lus) : « En cours » ne se dit pas (« — ») ; la case ouverte, elle, ne change pas.
@@ -173,10 +189,11 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // sur les MÊMES nombres et les mêmes listes. La ligne « {Mois} · … » n'est plus sur Achats (elle vit dans Argent : jamais « 0 € »
   // pour une valeur inconnue) ; la grille de tuiles laisse la place aux rangées (le tableau reste derrière « Liste »).
   return (<>
-    <AchatsV3 P={P} nCours={nCours} nRelier={nRelier} gestes={{ onRelier, onCalculette, onAjouter, onListe, onPoints }} vintedVu={vintedVu} groupesPoints={groupesPoints}
+    <AchatsV3 P={P} nCours={nCours} nRelier={nRelier} gestes={{ onRelier, onAjouter, onListe, onPoints }} vintedVu={vintedVu} groupesPoints={groupesPoints}
       lignes={lignes} aucunAchat={aucunAchat} nomTransp={nomTransp} nomPoint={nomPoint} Logo={ret && ret.Logo} Photo={Photo} toucher={toucher} ouvrirGuichet={ouvrirGuichet}
       q={q} setQ={setQ} tri={tri} setTri={setTri} ordi={ordi} argent={argent} rembourses={rembourses} txBloc={txHors}
-      retirer={aides && aides.retirer ? (c) => { try { aides.retirer(c.x); } catch (_) { /* rien */ } } : null} attente={attendTout && !posee}/>
+      retirer={aides && aides.retirer ? (c) => { try { aides.retirer(c.x); } catch (_) { /* rien */ } } : null} attente={attendTout && !posee}
+      lecture={lecture} nNouveaux={allumes.size} origine={{ valeur: origine, nKops, choisir: setOrigine }}/>
     {feuilleGuichet}
   </>);
 }

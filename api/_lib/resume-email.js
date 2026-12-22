@@ -85,6 +85,11 @@ export function resumeClassement(code, corps, extra) {
     case 'ignoré': r = { t: 'incompris', av: 'incompris' }; break;
     default: r = { t: 'information' };
   }
+  // (22 déc., lot emails-ia) « Lu par l'IA » : la proposition compacte (`ia` : c, s, l, d, tx, mt), jamais une identité ;
+  // l'e-mail est alors « à vérifier » (`av: 'ia'`) s'il ne l'était pas déjà. `inc` : les incohérences NOUVELLES dites par
+  // cet e-mail (leurs sortes ; le détail vit dans `email_incoherences`).
+  if (x.ia && typeof x.ia === 'object') { const ia = {}; for (const k of ['c', 's', 'l', 'd', 'tx', 'mt']) if (x.ia[k]) ia[k] = court(x.ia[k], k === 'l' ? 60 : 30); if (Object.keys(ia).length) { r.ia = ia; if (!r.av) r.av = 'ia'; } }
+  if (Array.isArray(x.inc) && x.inc.length) r.inc = x.inc.filter((k) => typeof k === 'string' && /^[a-z0-9-]{2,12}$/.test(k)).slice(0, 7);
   return propre({ v: RESUME_VERSION, ...r });
 }
 

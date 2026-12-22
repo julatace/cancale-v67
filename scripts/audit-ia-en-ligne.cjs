@@ -310,14 +310,18 @@ async function juger(racine, bavard = true) {
         const v = [];
         for (const x of g) { const r = vu(await B.annonce(o, 'num:0125', x)); B.avance(); v.push([r.corps.credit, await cpt()]); }
         dit(JSON.stringify(v) === JSON.stringify([[true, 1], [false, 1], [false, 1], [true, 2]]), 'R7 même article : 3 générations = 1 crédit, la 4e en reprend un', JSON.stringify(v));
-        let r = null; for (let i = 0; i < 2; i++) { r = vu(await B.annonce(o, 'num:125', g[3], { sorte: 'categorie' })); B.avance(); }
-        dit(r.code === 200 && (await cpt()) === 2, 'R7 plusieurs demandes d’une même génération (catégorie cran par cran) : aucun crédit de plus', `${r.code} ${await cpt()}`);
+        let r = null; for (let i = 0; i < 1; i++) { r = vu(await B.annonce(o, 'num:125', g[3], { sorte: 'categorie' })); B.avance(); }
+        dit(r.code === 200 && (await cpt()) === 2, 'R7 une 2e demande d’une même génération : aucun crédit de plus', `${r.code} ${await cpt()}`);
         const autre = vu(await B.annonce(o, 'num:126', g[3])); B.avance();
         dit(autre.code === 403 && autre.corps.raison === 'generation', 'R7 une génération ne sert qu’à SON article', JSON.stringify(autre.corps));
         const g5 = B.gen(); let n = 0, fin = null;
         for (let i = 0; i < 9; i++) { const x = vu(await B.annonce(o, 'annonce:4455667788', g5)); B.avance(); if (x.code === 200) n++; else fin = x; }
-        dit(B.P.IA_DEMANDES_PAR_GENERATION.annonce === 8 && B.P.IA_DEMANDES_PAR_GENERATION.reponse === 4 && n === 8 && fin && fin.corps.raison === 'generation-finie',
-          'R7 8 demandes par génération d’annonce (constante), pas une de plus ; 4 par réponse', `${n} ${fin && JSON.stringify(fin.corps)} ${JSON.stringify(B.P.IA_DEMANDES_PAR_GENERATION)}`);
+        dit(B.P.IA_DEMANDES_PAR_GENERATION.annonce === 2 && B.P.IA_DEMANDES_PAR_GENERATION.reponse === 4 && n === 2 && fin && fin.corps.raison === 'generation-finie',
+          'R7 (22 déc., coût) 2 demandes par génération d’annonce (une, plus une sur SA demande), pas une de plus ; 4 par réponse', `${n} ${fin && JSON.stringify(fin.corps)} ${JSON.stringify(B.P.IA_DEMANDES_PAR_GENERATION)}`);
+        const g6 = B.gen(); let n6 = 0, fin6 = null;
+        for (let i = 0; i < 9; i++) { const x = vu(await B.annonce(o, 'annonce:4455667788', g6, { sorte: 'categorie' })); B.avance(); if (x.code === 200) n6++; else fin6 = x; }
+        dit(B.P.IA_DEMANDES_PAR_GENERATION.categorie === 6 && n6 === 6 && fin6 && fin6.corps.raison === 'generation-finie',
+          'R7 (22 déc.) la descente de catégorie d’un autre site garde 6 crans par génération, pas un de plus', `${n6} ${fin6 && JSON.stringify(fin6.corps)}`);
         const ro = uid(71); abos.set(ro, actif('pro'));
         const s1 = vu(await B.reponse(ro)); B.avance(); const s2 = vu(await B.reponse(ro)); B.avance();
         dit(s1.corps.credit === true && s2.corps.credit === true && (await base.compteurs(ro, pe)).reponse === 2, 'R7 une réponse proposée = une réponse comptée', ''); }
@@ -536,7 +540,8 @@ const MUTATIONS = [
   ['api/_lib/ia-en-ligne.js', "    if (v === undefined) return repondre(res, 503, PAS_SU);\n", "", 'vérification illisible ⇒ on appelle quand même'],
   ['api/_lib/ia-en-ligne.js', "const TYPES_PERMIS = { annonce: ['num', 'annonce'], categorie: ['num', 'annonce'], reponse: ['conv'] };", "const TYPES_PERMIS = { annonce: ['num', 'annonce', 'conv'], categorie: ['num', 'annonce', 'conv'], reponse: ['conv', 'num'] };", 'une conversation regroupe des annonces'],
   ['api/_lib/ia-en-ligne.js', "    if (!MOTS_SCHEMA.has(k)) return false;", "", 'le schéma peut porter une consigne (`description`)'],
-  ['api/_lib/plan-regle.js', "export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 8, reponse: 4 });", "export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 30, reponse: 4 });", '30 demandes par génération'],
+  ['api/_lib/plan-regle.js', "export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 2, categorie: 6, reponse: 4 });", "export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 8, categorie: 6, reponse: 4 });", '8 demandes par génération'],
+  ['api/_lib/ia-en-ligne.js', "p_demandes_max: IA_DEMANDES_PAR_GENERATION[d.consigne] || IA_DEMANDES_PAR_GENERATION[d.sorte],", "p_demandes_max: IA_DEMANDES_PAR_GENERATION[d.sorte],", 'la catégorie bridée à 2 crans (plafond de l’annonce)'],
   ['api/ai.js', "cleNumIa(x) === idt.valeur);", "String(x).length > 0);", 'n’importe quel N° du pool vaut celui demandé'],
   ['api/ai.js', "      return l === undefined ? undefined : l.length > 0;", "      return l === undefined ? false : l.length > 0;", 'conversation illisible = inconnue (pas « pas su »)'],
   ['src/iaNavigateur.js', "  if (etatChromeCourt(etatChrome) === 'pret') return 'chrome';", "  if (['pret', 'telechargeable', 'telechargement'].includes(etatChromeCourt(etatChrome))) return 'chrome';", 'Chrome choisi alors qu’il n’est que téléchargeable'],

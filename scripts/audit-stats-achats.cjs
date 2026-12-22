@@ -110,6 +110,24 @@ async function main() {
   dit(lirePubStatsAchats('moi', st(pub)) && lirePubStatsAchats('autre', st(pub)) === null && lirePubStatsAchats('', st(pub)) === null, 'S6 la publication d’un AUTRE compte VRM n’est jamais lue');
   dit(ligneStatsAchat({ t: ilYa(1), site: 'ailleurs', eur: 1 }) === null && ligneStatsAchat({ t: ilYa(1), site: 'vinted', eur: -4 })[3] === null && ligneStatsAchat({ t: 'x', site: 'vinted', eur: 1 }) === null, 'S6 site inconnu, date illisible refusés ; prix négatif ⇒ pas su');
 
+  // ── S8 (21 déc., Julien : « l'argent dépensé, peut-être pas forcément vrai ») un coût connu par le prix de l'ARTICLE SEUL
+  //    (ni reçu ni saisie : protection et port pas lus) est un MINIMUM : « au moins », compté et nommé ; un reçu, jamais.
+  {
+    const { achatsFenetre, indicateursAchats } = M;
+    const seul = L({ t: ilYa(0), site: 'vinted', eur: 40, articleSeul: true }), recu = L({ t: ilYa(0), site: 'vinted', eur: 50 });
+    dit(seul && seul[8] === 1 && recu && recu[8] === 0 && L({ t: ilYa(0), site: 'vinted', eur: null, articleSeul: true })[8] === 0, 'S8 la ligne porte « article seul » ([8] = 1) seulement avec un prix', [seul, recu]);
+    const d0 = new Date(MAINT); d0.setHours(0, 0, 0, 0);
+    const F = achatsFenetre && achatsFenetre({ depuis: DEPUIS, L: [seul, recu] }, d0.getTime(), d0.getTime() + 864e5);
+    dit(F && F.total === 90 && F.auMoins === true && F.articleSeul === 1, 'S8 un coût « article seul » ⇒ « au moins 90 € », 1 nommé', F);
+    const F2 = achatsFenetre && achatsFenetre({ depuis: DEPUIS, L: [recu] }, d0.getTime(), d0.getTime() + 864e5);
+    dit(F2 && F2.total === 50 && F2.auMoins === false && F2.articleSeul === 0, 'S8 que des reçus ⇒ total complet', F2);
+    const I = indicateursAchats && indicateursAchats({ depuis: DEPUIS, L: [seul, recu] }, { maintenant: MAINT });
+    dit(I && I.jour.depense && I.jour.depense.articleSeul === 1 && I.jour.depense.auMoins === true, 'S8 la case « Dépensé » de Ma journée le reçoit', I && I.jour.depense);
+    const src = lire('src/ecrans/Comptabilite.jsx');
+    dit(/articleSeul: dev === 'EUR' && sourceCoutLu\(o\) === 'article'/.test(src), 'S8 Achats publie l’origine du coût (montantAchat.source)');
+    dit(/exclus\('vestiaire', a\)/.test(src), 'S8 un compte Vestiaire écarté n’entre pas dans « Dépensé »');
+  }
+
   // ── S7 : les périodes de Ma journée ──
   {
     const jr = bornesPeriode('jour', MAINT), se = bornesPeriode('semaine', MAINT), mo = bornesPeriode('mois', MAINT);

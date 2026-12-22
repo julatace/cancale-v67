@@ -108,7 +108,7 @@ async function scenario(nav, ICI, vue, piege) {
         const t = res.totaux;
         J.dit(vue, 'K4 · totaux du mois : Ma journée, Argent, Ventes recoupés et égaux', !!t && t.n === 0, JSON.stringify(t || null));
         // K3 Réglages → Sécurité des données.
-        // Comme Julien : Paramètres → Données → Sécurité des données (des touchers sur ce qui est VU).
+        // Comme Julien : Paramètres → Sécurité des données → Sécurité des données (des touchers sur ce qui est VU).
         await B.aller(pg, 'settings', 3500);
         const toucher = async (txt) => {
           // L'élément touchable VU dont la première ligne de texte est exactement `txt` (la rangée entière se touche).
@@ -118,11 +118,15 @@ async function scenario(nav, ICI, vue, piege) {
         };
         // (12 déc.) Les rangées attendues VUES avant de toucher (sous charge, Paramètres se montait après le toucher : « 0 visible »).
         const attendreRangee = (txt) => pg.waitForFunction((txt) => [...document.querySelectorAll('button, a, [role="button"], [role="link"], [tabindex]')].some((e) => e.getClientRects().length && !e.closest('[hidden],[inert]') && (e.innerText || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] === txt), txt, { timeout: 15000, polling: 300 }).catch(() => {});
-        await attendreRangee('Données'); await toucher('Données');
+        // (21 déc., parametres-clairs) La catégorie s'appelle « Sécurité des données » (avant : « Données ») ; sa rangée du même nom
+        // se touche par SON attribut (à l'ordinateur, la catégorie reste visible dans la colonne : un texte seul la retoucherait).
         await attendreRangee('Sécurité des données'); await toucher('Sécurité des données');
+        const rangee = pg.locator('[data-reglage-securite-donnees]').filter({ visible: true }).first();
+        await rangee.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+        await rangee.click().catch(() => {}); await pg.waitForTimeout(1500);
         await pg.waitForSelector('[data-coherence-panneau]', { state: 'visible', timeout: 10000 }).catch(() => {});
         const vu = await pg.locator('[data-coherence-panneau]').filter({ visible: true }).count();
-        J.dit(vue, 'K3 · la liste se voit par Paramètres → Données → Sécurité des données', vu === 1, `${vu} visible`);
+        J.dit(vue, 'K3 · la liste se voit par Paramètres → Sécurité des données → Sécurité des données', vu === 1, `${vu} visible`);
         const pan = await pg.evaluate(() => [...document.querySelectorAll('[data-coherence-inv]')].map((e) => [e.getAttribute('data-coherence-inv'), e.getAttribute('data-coherence-etat')]));
         const etat = Object.fromEntries(pan);
         J.dit(vue, 'K3 · Réglages → Sécurité des données : la liste complète, les défauts dits', pan.length >= 16 && attendues.every((k) => etat[k] === 'defaut'), JSON.stringify(etat).slice(0, 300));

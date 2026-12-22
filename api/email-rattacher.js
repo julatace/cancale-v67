@@ -26,7 +26,9 @@ import { repondreSansCleService } from './_lib/cle-service.js';
 import { idIndexJeton } from './_lib/jeton-index.js';
 import { domaineReception, nouveauJeton, jetonValide, adresseDeJeton, ecrireIndexReception, marquerRemplacee, ID_ADRESSE, ID_VU, ID_CODE, ID_ESSAI, etatMiseEnService } from './_lib/adresse-reception.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
-import { langueMail } from './_lib/mail-textes.js';   // (7 déc., fix-mails-cycle) la langue du compte pour le lien de preuve
+import { langueMail } from './_lib/mail-textes.js';
+import { lireIncoherences, choisir as choisirIncoherenceRoute } from './_lib/incoherences-route.js';   // (22 déc., lot emails-ia) les incohérences d'e-mails
+import { modifierLigneCas } from './_lib/cas.js';   // (7 déc., fix-mails-cycle) la langue du compte pour le lien de preuve
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const ANON = process.env.SUPABASE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxnb254enJ6amNxdGhqdGJkcHpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk1ODIyMjYsImV4cCI6MjA5NTE1ODIyNn0.QJQSKILJLEpbDvBP4w7xD-olxoUjX1H2rxrYdo63GWQ';
@@ -533,6 +535,22 @@ export default async function handler(req, res) {
       res.status(200).json(await lireJournalEmail({owner,url:SUPABASE_URL,headers:HEADERS,page:q.page,etat:String(q.etat||''),type:String(q.type||''),adresse:String(q.adresse||''),boite:String(q.boite||''),cherche:String(q.cherche||''),compteSeul:String(q.compte||'')==='1',nonlus:String(q.nonlus||'')==='1',parPage:Number.parseInt(q.parPage,10)||undefined}));
     } catch (e) { if (e && (e.message === 'identifiant' || e.message === 'rubrique')) res.status(400).json({ok:false,error:e.message}); else indispo(res); }
     return;
+  }
+  // (22 déc., lot emails-ia) LES INCOHÉRENCES DE SES E-MAILS (api/_lib/incoherences-route.js) : les lire, SON choix.
+  if ((req.method === 'GET' && mode === 'incoherences') || (req.method === 'POST' && mode === 'incoherence')) {
+    const owner = await vendeurDuJeton(jetonDe(req));
+    if (owner === undefined) { connexionInjoignable(res); return; }
+    if (!owner) { res.status(401).json({ ok: false, error: 'connexion requise' }); return; }
+    if (await sondeCloisonnee() !== true) { indispo(res); return; }
+    if (req.method === 'GET') {
+      const lu = await lireIncoherences({ owner, lire: async (q) => { try { const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?${q}`, { headers: HEADERS }); if (!r.ok) return null; const j = await r.json(); return Array.isArray(j) ? j : null; } catch (_) { return null; } } });
+      if (!lu) { indispo(res); return; }
+      res.status(200).json(lu); return;
+    }
+    let corps = req.body; if (typeof corps === 'string') { try { corps = JSON.parse(corps); } catch (_) { corps = null; } }
+    const r = await choisirIncoherenceRoute({ owner, cle: corps && corps.cle, choix: corps && corps.choix,
+      modifier: ({ id, modifier }) => modifierLigneCas({ url: SUPABASE_URL, entetes: HEADERS, owner, id, modifier }) });
+    res.status(r.code).json(r.corps); return;
   }
   if (req.method === 'GET' && mode === 'liste') return lister(req, res);
   if (req.method === 'POST' && mode === 'reclasser') return reclasser(req, res);

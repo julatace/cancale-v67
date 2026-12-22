@@ -9,6 +9,7 @@ import { ICON_PATHS } from 'vrm-icones-app';
 import { ajouterSourceApp } from '../../src/i18n/index.js';
 import frNatif from '../../src/i18n/langues/fr/natif.js';
 import frEA from '../../src/i18n/langues/fr/enAttente.js';
+import frAV from '../../src/i18n/langues/fr/annonceVinted.js';   // (22 déc., annonce-complete)
 import frClarte from '../../src/i18n/langues/fr/styleClarte.js';
 import frAtv from '../../src/i18n/langues/fr/atelierVente.js';   // (21 déc., nouvel-article) les colis, les sites, la taille
 import { poserIcone, BarreOnglets } from '../../src/natif/index.js';
@@ -16,7 +17,7 @@ import { Creer, relierParMarques } from '../../src/enAttente/EnAttente.jsx';
 import { ouvrirPreparerPhotos, EVT_PREPARER, ouvrirNouveau, EVT_NOUVEAU } from '../../src/enAttente/preparer.js';
 import Nouveau from '../../src/enAttente/Nouveau.jsx';   // (1er déc., rafale-plus) le « + » ouvre la feuille d'actions
 
-ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frClarte); ajouterSourceApp(frAtv);
+ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frAV); ajouterSourceApp(frClarte); ajouterSourceApp(frAtv);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
 poserIcone(Icon);

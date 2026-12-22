@@ -40,7 +40,8 @@ export const SITES_EXTENSION = [
   { motif: /^lgonxzrzjcqthjtbdpzo\.supabase\.co$/, nom: 'ta base VRM' },
   // (3 déc., ext. 5.502 `formetiers`, #1635) droit FACULTATIF, demandé seulement s'il allume « Achats d'un autre outil » ;
   // jamais le nom d'un outil dans un texte visible (règle du 1er déc.).
-  { motif: /(^|\.)getkops\.com$|(^|\.)v-tools\.com$|(^|\.)kops\.gg$/, nom: 'l’outil d’achat que tu autorises (s’il est allumé)' },
+  // (22 déc., train ext 11) souk.to : le droit facultatif de vtools-souk, nommé ici comme les autres outils.
+  { motif: /(^|\.)getkops\.com$|(^|\.)v-tools\.com$|(^|\.)kops\.gg$|(^|\.)souk\.to$/, nom: 'l’outil d’achat que tu autorises (s’il est allumé)' },
   { motif: /^(vrm\.center|cancale-v67-ten\.vercel\.app)$/, nom: 'VRM' },
 ];
 
@@ -99,6 +100,9 @@ export const STOCKAGE = [
     preuve: [['vercel.json', '"dub1"']] },
   { id: 'appareil', titre: 'Ton navigateur', detail: 'L’extension garde sur ton ordinateur ses compteurs et les 15 derniers gestes.',
     preuve: [[EXT, 'vrmActivity: cur.slice(0, 15)']] },
+  // (22 déc., lot emails-ia) Le seul sous-traitant d'IA, pour les e-mails : seulement quand les règles n'ont pas su.
+  { id: 'ia', titre: 'L’IA de secours des e-mails', detail: 'Chez Google (API Gemini, payante), seulement si les règles n’ont pas su lire un e-mail utile : le texte réduit, sans adresse ni lien. Google ne le garde pas pour apprendre.',
+    preuve: [['api/_lib/email-ia-secours.js', 'export function texteReduit('], ['public/legal/confidentialite.html', 'lecture de secours des e-mails']] },
 ];
 export const ACCES = [
   { id: 'toi', titre: 'Toi', detail: 'Ta base ne rend tes lignes qu’à ta session.', preuve: [['supabase/migrations/001-multi-utilisateurs.sql', 'using (owner = auth.uid())']] },
