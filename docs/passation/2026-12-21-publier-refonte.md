@@ -133,3 +133,7 @@ Ce que montre Optisell (l'article plié, porté) est une IMAGE GÉNÉRÉE. Ce qu
 - côté serveur : 0,02 à 0,10 $ par image chez un fournisseur (ou un GPU loué), donc payant pour lui (§2.9 l'interdit) ;
 - et surtout : une photo d'un état qui n'existe pas (plié, porté) trompe l'acheteur sur l'article réel — refusé (CLAUDE.md §3).
 Ce qui est fait à la place : le fond, la lumière, le cadrage et l'ombre — l'article reste celui de SA photo.
+
+
+## Ligne de CLAUDE.md §9 d'avant l'allègement (22 déc., telle quelle)
+- **21 déc. · Publier refait, guidé et suivi en direct (ext. 5.750.0, `publierfrise`, trains app 4 / ext. 8)** : « Nouvel article » en 8 étapes (analyse animée : filigrane, robot, étiquettes ; description et titre proposés, acceptés ou non ; tailles en boutons ; prix tiré de SES articles, ⚠️ à confirmer, §3) ; Publier en 4 étapes, vraie catégorie Vinted, frise sur les preuves, « en ligne » seulement relue ; écran plein champ par champ · `docs/passation/2026-12-21-publier-refonte.md` · geste : extension 5.750.0.

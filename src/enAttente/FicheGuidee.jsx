@@ -67,7 +67,7 @@ function SEcrit({ texte }) {
   }, [t]);
   return <span data-na-ecrit={n >= t.length ? 'fini' : 'encours'}>{t.slice(0, n)}{n < t.length ? <i className="na-curseur" aria-hidden="true"/> : null}</span>;
 }
-export function Analyse({ photo, etat, mode, trouves = [], montres = 0, bilan = null, dit = '', grand = false, filigrane = false, numero = '' }) {
+export function Analyse({ photo, etat, mode, trouves = [], montres = 0, bilan = null, dit = '', grand = false, filigrane = false, numero = '', progres = null }) {
   const calme = mouvementReduit();
   const enCours = etat === 'encours';
   const libelle = enCours ? tr(mode === 'ia' ? 'na.an.lecture.ia' : 'na.an.lecture') : bilan && bilan.remplis
@@ -104,6 +104,7 @@ export function Analyse({ photo, etat, mode, trouves = [], montres = 0, bilan = 
         {/* La ligne « Touche les champs soulignés » garde sa place pendant la lecture (invisible) : rien ne saute à la fin. */}
         {enCours ? <p className="na-analyse-sous" aria-hidden="true" style={{ visibility: 'hidden' }}>{tr('na.an.toucher')}</p>
           : bilan && bilan.verifier ? <p className="na-analyse-sous">{tr('na.an.toucher')}</p> : null}
+        {enCours && progres && progres.k ? <p className="na-analyse-dit" role="status" data-na-ia-prog={progres.k}>{tr('na.ia.prog.' + progres.k, { c: progres.c || '…' })}</p> : null}
         {dit ? <p className="na-analyse-dit" data-na-sans-ia="">{dit}</p> : null}
       </div>
     </section>

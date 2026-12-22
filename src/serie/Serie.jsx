@@ -67,6 +67,13 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   // Une autre vue repart de SON haut (la grille montre sa progression, l'article sa photo) ; revenir d'un article
   // remet CET article sous les yeux dans la grille.
   const refHaut = React.useRef(null); const refVue = React.useRef(vue);
+  // (22 déc.) La hauteur RÉELLE de la barre du bas ⇒ --se-pied (la marge sous la grille) ; suivie quand la barre change.
+  React.useEffect(() => {
+    const f = refHaut.current && refHaut.current.closest('.n-feuille'); const p = f && f.querySelector('.n-feuille-pied');
+    if (!f || !p || typeof ResizeObserver === 'undefined') return undefined;
+    const poser = () => f.style.setProperty('--se-pied', Math.ceil(p.getBoundingClientRect().height) + 'px');
+    poser(); const ro = new ResizeObserver(poser); ro.observe(p); return () => ro.disconnect();
+  }, [vue, ouverte]);
   React.useEffect(() => {
     const avant = refVue.current; refVue.current = vue; if (avant === vue || !refHaut.current) return;
     let el = refHaut.current.parentElement;
@@ -110,6 +117,8 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     setArticles(arts); refArts.current = arts; setVue('grille'); setDit('');
     const total = photos.length; let fait = 0; setProg({ fait, total });
     const mode = await modeAnalyse();
+    // (22 déc.) Sans l'IA de Chrome sur un ORDINATEUR : dit UNE fois, avec le geste ; les règles remplissent. Téléphone : rien (aucune mention d'IA).
+    if (mode !== 'ia') { try { const m = await import('../atelier/iaFiche.js'); if (!m.appareilMobile()) setDit(tr('na.ia.absente')); } catch (_) {} }
     let fiches = []; try { fiches = Object.values((M.load && M.load('vrm_fiches_neuves', {})) || {}); } catch (_) { fiches = []; }
     let feuilles = null; try { const cv = await import('../publier/categoriesVinted.js'); feuilles = await cv.lireFeuillesVinted(); } catch (_) { feuilles = null; }
     for (let ia = 0; ia < arts.length; ia++) {
@@ -168,7 +177,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         const v = art.champs;
         const r = await M.creerArticleEnAttente({ titre: v.titre, marque: v.marque, description: v.description, prix: v.prix, site: 'vinted', compte, photos: imgs, marquer, photosDe: marquer ? async () => null : null });
         if (!r || !r.ok) { setDit(tr('ea.refus.' + ((r && r.raison) || 'numeros'))); break; }
-        const ch = { modele: v.modele || '', marque: v.marque || '', taille: v.taille || '', etat: v.etat || '', couleurs: [v.couleur, v.couleur2].filter(Boolean), matieres: v.matiere ? [v.matiere] : [], categorie: v.categorie || '', catalogId: v.catalogId || '', ...(['petit', 'moyen', 'grand'].includes(v.colis) ? { colis: v.colis } : {}), serie: { fond: reglage.fondPropre ? reglage.fond : '', preset: reglage.fondPropre ? reglage.preset : '' } };
+        const ch = { modele: v.modele || '', marque: v.marque || '', taille: v.taille || '', etat: v.etat || '', couleurs: [v.couleur, v.couleur2].filter(Boolean), matieres: v.matiere ? [v.matiere] : [], categorie: v.categorie || '', catalogId: v.catalogId || '', ...(['petit', 'moyen', 'grand'].includes(v.colis) ? { colis: v.colis } : {}), serie: { fond: reglage.fondPropre ? reglage.fond : '', preset: reglage.fondPropre ? reglage.preset : '' } , ...(v.choixVinted && typeof v.choixVinted === 'object' ? { choixVinted: v.choixVinted } : {}) };
         let fiche = r.fiche; try { if (fiche && fiche.id && typeof M.modifierArticleEnAttente === 'function' && M.modifierArticleEnAttente(fiche.id, ch)) fiche = { ...fiche, ...ch }; } catch (_) {}
         // Les ORIGINAUX gardés dans le dossier de l'article (jamais publiés : hors de `depot.photos`).
         try { const orig = art.photos.map((ip, k) => ({ id: fiche.id + '-orig-' + k, img: refPhotos.current[ip].src, at: fiche.creeAt })); if (typeof M.garderOriginaux === 'function') await M.garderOriginaux(r.numero, orig); else if (M.STUDIO_BASE) { const { ajouterPhotosDossier } = await import('../studioPhoto.js'); await ajouterPhotosDossier(M.STUDIO_BASE, cle(r.numero), r.numero, orig); } } catch (_) {}

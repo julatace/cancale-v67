@@ -46,6 +46,9 @@ const MUTATIONS = {
   'originaux-perdus': ['src/serie/Serie.jsx', [['if (typeof M.garderOriginaux === \'function\') await M.garderOriginaux(r.numero, orig);', 'if (false) {}']]],
   'plus-tard-envoye-tout-de-suite': ['src/serie/Serie.jsx', [["attendre: mode === 'plustard' ? { vinted: true } : {}", 'attendre: {}']]],
   'sans-worker': ['src/serie/traitement.js', [["_w = new Worker(new URL('./pixels.worker.js', import.meta.url), { type: 'module' });", '_w = null;']]],
+  'pret-vert': ['src/serie/serie.css', [['.se-etat.is-pret { background: transparent; color: var(--n-texte);', '.se-etat.is-pret { background: var(--n-vert-fond); color: var(--n-vert);']]],
+  'compte-cercle': ['src/serie/serie.css', [['border-radius: 12px; border: 0; background: var(--n-gris-fond);', 'border-radius: 22px; border: 1px solid var(--n-bord-controle); background: var(--n-gris-fond);']]],
+  'carte-sous-barre': ['src/serie/serie.css', [['[data-se] .se-grille { margin-bottom: var(--se-pied, 96px); }', '']]],
   'grille-pas-en-haut': ['src/serie/Serie.jsx', [['if (tuile) tuile.scrollIntoView({ block: \'center\' }); else if (el) el.scrollTop = 0;', 'if (tuile) tuile.scrollIntoView({ block: \'center\' });']]],
 };
 
@@ -256,6 +259,22 @@ async function publication(browser, { nom, largeur, tactile, sombre }) {
     dit(e1.filter((e) => e === 'pret').length === 3 && e1.filter((e) => e === 'verifier').length === N - 3, `${nom} G : 3 articles relus ⇒ 3 prêts, ${N - 3} à vérifier`, e1);
     dit(await page.getAttribute('[data-se-publier]', 'data-se-publier') === '3', `${nom} G : « Tout publier (3) »`);
     await page.screenshot({ path: path.join(SHOTS, `${nom}-5-prets.png`) });
+    // (22 déc., retours de Julien sur la vidéo) « Prêt » sans vert (encre + diode) ; comptes en TUILES (aucun contour) ; la dernière
+    // rangée de cartes jamais sous la barre du bas (fin de défilement : son bas au-dessus du haut de la barre).
+    const vis = await page.evaluate(() => {
+      const teinte = (c) => { const m = String(c).match(/\d+(\.\d+)?/g); if (!m) return null; const [r, g, b] = m.map(Number); const mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx - mn < 24) return 'neutre'; return g === mx && g - Math.max(r, b) > 20 ? 'vert' : 'autre'; };
+      const p = document.querySelector('[data-se-etat="pret"] .se-etat'); const cs = p && getComputedStyle(p);
+      const ch = [...document.querySelectorAll('.se-compte-choix')].map((b) => { const c = getComputedStyle(b); return { bord: parseFloat(c.borderTopWidth) || 0, ombre: c.boxShadow, rayon: parseFloat(c.borderTopLeftRadius) || 0 }; });
+      const corps = document.querySelector('[data-se] .n-feuille-corps'); if (corps) corps.scrollTop = corps.scrollHeight;
+      const arts = [...document.querySelectorAll('[data-se-art]')]; const dern = arts[arts.length - 1]; const pied = document.querySelector('[data-se] .n-feuille-pied');
+      return { pret: cs ? [teinte(cs.color), teinte(cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? 'rgb(0,0,0)' : cs.backgroundColor)] : null, ch,
+        bas: dern && pied ? Math.round(pied.getBoundingClientRect().top - dern.getBoundingClientRect().bottom) : null,
+        marge: (() => { const g = document.querySelector('[data-se] .se-grille'); return g && pied ? [Math.round(parseFloat(getComputedStyle(g).marginBottom) || 0), Math.ceil(pied.getBoundingClientRect().height)] : null; })() };
+    });
+    dit(vis.pret && !vis.pret.includes('vert'), `${nom} : « Prêt » sans vert (encre + diode)`, vis.pret);
+    dit(vis.ch.length >= 1 && vis.ch.every((x) => x.bord === 0 && !/inset/.test(x.ombre) && x.rayon >= 10 && x.rayon <= 12), `${nom} : comptes en tuiles (rayon 10–12, aucun contour)`, vis.ch);
+    dit(vis.bas != null && vis.bas >= 0 && vis.marge && Math.abs(vis.marge[0] - vis.marge[1]) <= 2, `${nom} : sous la grille, une marge = la hauteur de la barre ; la dernière carte finit au-dessus`, vis);
+    await page.evaluate(() => { const c = document.querySelector('[data-se] .n-feuille-corps'); if (c) c.scrollTop = 0; });
     await lent(800);
     await toucher(page, tactile, '[data-se-publier]');
     await att(page, () => window.__crees.length === 3 && [...document.querySelectorAll('[data-se-etat="envoye"]')].length === 3, 30000);

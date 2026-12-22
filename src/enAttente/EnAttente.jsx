@@ -424,7 +424,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const [etape, setEtape] = React.useState('photos');
   const [marques, setMarques] = React.useState({});
   const [edite, setEdite] = React.useState({});   // (21 déc.) « Modifier » touché sur la description ou le titre proposés
-  const AN0 = { etat: 'avant', mode: 'regles', trouves: [], montres: 0, bilan: null, dit: '' };
+  const AN0 = { etat: 'avant', mode: 'regles', trouves: [], montres: 0, bilan: null, dit: '', progres: null };
   const [an, setAn] = React.useState(AN0);
   const refAn = React.useRef(0);
   const refDefile = React.useRef(null);
@@ -521,7 +521,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // règles (la couleur lue sur la photo, SES habitudes — src/enAttente/remplirFiche.js). Ce qu'il a déjà écrit n'est jamais remplacé.
   const lancerAnalyse = async () => {
     const id = ++refAn.current;
-    let mode = 'regles', mobile = true, ia = null, dit = '';
+    let mode = 'regles', mobile = true, ia = null, dit = '', tout = null;
     try { const m = await import('../atelier/iaFiche.js'); mobile = m.appareilMobile(); if (!mobile && (await m.etatIA()) !== 'absente') mode = 'ia'; } catch (_) { mobile = true; }
     if (id !== refAn.current) return;
     // « L'IA de Chrome n'est pas là » se sait AVANT l'analyse : dit dès le départ, la carte ne grandit pas à la fin.
@@ -537,11 +537,20 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     if (id !== refAn.current) return;
     if (mode === 'ia') {
       try { const m = await import('../atelier/iaFiche.js'); const blob = couv ? await (await fetch(couv.img)).blob() : null;
-        const r = await m.remplirFiche({ images: blob ? [blob] : [], exemples }); if (r && r.ok && r.image) ia = r.fiche; else dit = tr('na.ia.pasLu'); } catch (_) { dit = tr('na.ia.pasLu'); }
+        const r = await m.remplirFiche({ images: blob ? [blob] : [], exemples }); if (r && r.ok && r.image) ia = r.fiche; else dit = tr('na.ia.pasLu');
+        // (22 déc., Julien : « c'est elle qui doit aussi faire toutes les catégories ») L'IA de Chrome CHOISIT ensuite dans les listes de
+        // Vinted : la catégorie jusqu'à la feuille, la marque, la taille, l'état, la couleur, chaque attribut obligatoire (src/publier/iaPublier.js).
+        if (ia && blob && id === refAn.current) { try { const L = await import('../publier/iaPublierLecture.js');
+          tout = await L.iaToutRemplirIci({ images: [blob], image: true, fiche: ia, saisi: { ...refV.current }, delaiMs: 45000,
+            surEtape: (k, x) => { if (id === refAn.current) setAn((o) => ({ ...o, progres: k === 'cran' ? { k: 'categorie', c: x.join(' › ') } : k === 'categorie' ? { k: 'categorie', c: '…' } : k === 'marque' ? { k: 'marque' } : k === 'attributs' || k === 'attribut' ? { k: 'attributs' } : o.progres })); } }); } catch (_) { tout = null; } }
+      } catch (_) { dit = tr('na.ia.pasLu'); }
     } else if (!mobile) dit = tr('na.ia.absente');   // déjà affichée depuis le départ (même texte)
     const { propositions, habitudes, ORDRE_ANALYSE, couleurDominante } = await import('./remplirFiche.js');
     const couleur = couv ? await lireCouleurPhoto(couv.img, couleurDominante) : null;
-    const props = propositions({ ia, couleur, hab: habitudes(fiches), feuilles });
+    let props = propositions({ ia, couleur, hab: habitudes(fiches), feuilles });
+    let choixVinted = null;
+    if (tout) { const { fusionnerIA } = await import('../publier/iaPublier.js'); const f = fusionnerIA(props, tout, refV.current, titreRegle); props = f.props; choixVinted = Object.keys(f.choixVinted).length ? f.choixVinted : null; }
+    if (choixVinted && id === refAn.current) setV((o) => ({ ...o, choixVinted: { ...(o.choixVinted || {}), ...choixVinted } }));
     const trouves = ORDRE_ANALYSE.filter((k) => props[k] && !String(refV.current[k] || '').trim()).map((k) => ({ cle: k, valeur: props[k].valeur, sur: props[k].sur }));
     const calme = mouvementReduit();
     const reste = calme ? 0 : Math.max(0, 900 - (Date.now() - t0));
@@ -584,7 +593,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     const t = (x) => String(x == null ? '' : x).trim();
     const couleurs = [v.couleur, v.couleur2].map(t).filter((c, i, l) => c && l.indexOf(c) === i).slice(0, 2);
     return { modele: t(v.modele), marque: t(v.marque), taille: t(v.taille), etat: t(v.etat), couleurs, matieres: t(v.matiere) ? [t(v.matiere)] : [], categorie: t(v.categorie),
-      catalogId: t(v.catalogId), ...(['petit', 'moyen', 'grand'].includes(v.colis) ? { colis: v.colis } : {}), sites: v.sites && typeof v.sites === 'object' ? v.sites : {},
+      catalogId: t(v.catalogId), ...(['petit', 'moyen', 'grand'].includes(v.colis) ? { colis: v.colis } : {}),
+      ...(v.choixVinted && typeof v.choixVinted === 'object' ? { choixVinted: v.choixVinted } : {}), sites: v.sites && typeof v.sites === 'object' ? v.sites : {},
       // (21 déc., publier-refonte) Ce que VRM a rempli (et qu'il n'a pas réécrit) : « Publier » le marque encore, champ par champ.
       remplisVRM: Object.fromEntries(Object.entries(marques).filter(([, m]) => m === 'sur' || m === 'verifier')), parIA: an.mode === 'ia' };
   };
@@ -808,7 +818,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         {filigraneIci().ok && total ? <FondPropre reglage={fondUn} onChange={setFondUn}/> : null}
         {total ? <p className="na-annonce" data-na-annonce=""><Glyphe nom="spark" taille={14}/><span>{tr('na.annonce')}</span></p> : null}
       </>) : null}
-      {etape === 'analyse' ? (an.etat !== 'avant' ? <Analyse grand filigrane={marquer} numero={fait && fait.numero ? fait.numero : ''} photo={nCouv ? (nCouv.img || nCouv.apercu) : null} etat={an.etat} mode={an.mode} trouves={an.trouves} montres={an.montres} bilan={an.bilan} dit={an.dit}/>
+      {etape === 'analyse' ? (an.etat !== 'avant' ? <Analyse grand filigrane={marquer} numero={fait && fait.numero ? fait.numero : ''} photo={nCouv ? (nCouv.img || nCouv.apercu) : null} etat={an.etat} mode={an.mode} trouves={an.trouves} montres={an.montres} bilan={an.bilan} dit={an.dit} progres={an.progres}/>
         : <p className="na-annonce" data-na-annonce="sans-photo"><Glyphe nom="info" taille={14}/><span>{tr('na.an.sansPhoto')}</span></p>) : null}
       {etape === 'description' || etape === 'titre' ? <Proposition cle={etape} long={etape === 'description'} propose={proposeDe(etape)} par={parDe(etape)} valeur={v[etape] || ''} edite={!!edite[etape]}
         onEditer={() => { const x = proposeDe(etape); setEdite((o) => ({ ...o, [etape]: true })); if (x && !String(v[etape] || '').trim()) setV((o) => ({ ...o, [etape]: x })); }}

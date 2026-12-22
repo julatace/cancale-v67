@@ -89,7 +89,7 @@ export function FeuilleArbre({ site, etat, choisi, onChoisir, onFermer, onReessa
       </div>
     </>;
   }
-  const sous = arbre ? tr('fs.luLe', { site: NOMS[site], d: dateCourte(etat.at) || '—', n: arbre.n }) : '';
+  const sous = arbre ? tr('fs.luLe', { site: NOMS[site], d: dateCourte(etat.at) || '—', n: arbre.n }) + (arbre.coupe ? ' · ' + tr('fs.coupe') : '') : '';
   return (
     <Couche quoi={'arbre:' + site} titre={titre} sous={sous} onFermer={onFermer}>
       {arbre ? <Cherche valeur={q} onChange={setQ} etiquette={tr('fs.chercher')}/> : null}

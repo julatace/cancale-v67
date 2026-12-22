@@ -18,15 +18,21 @@ async function couleurDe(src) {
 }
 
 // `couverture` : la data URL de la 1re photo (l'ORIGINALE : l'IA lit la vraie photo) ; `fiches` : SES fiches ; `feuilles` : l'arbre lu.
-export async function analyserArticle({ couverture, mode, fiches = [], feuilles = null, surChamp = null }) {
-  let ia = null, dit = '';
+export async function analyserArticle({ couverture, mode, fiches = [], feuilles = null, surChamp = null, surEtape = null }) {
+  let ia = null, dit = '', tout = null;
   const exemples = fiches.map((f) => f && f.description).filter((x) => typeof x === 'string' && x.trim().length > 20).slice(-3);
   if (mode === 'ia' && couverture) {
     try { const m = await import('../atelier/iaFiche.js'); const blob = await (await fetch(couverture)).blob();
-      const r = await m.remplirFiche({ images: [blob], exemples }); if (r && r.ok && r.image) ia = r.fiche; else dit = 'pas-lu'; } catch (_) { dit = 'pas-lu'; }
+      const r = await m.remplirFiche({ images: [blob], exemples }); if (r && r.ok && r.image) ia = r.fiche; else dit = 'pas-lu';
+      // (22 déc.) L'IA de Chrome CHOISIT dans les listes de Vinted (catégorie jusqu'à la feuille, marque, attributs) — 30 s au plus
+      // par article : la série n'attend jamais un article (src/publier/iaPublier.js).
+      if (ia) { try { const L = await import('../publier/iaPublierLecture.js'); tout = await L.iaToutRemplirIci({ images: [blob], image: true, fiche: ia, delaiMs: 30000, surEtape: surEtape || null }); } catch (_) { tout = null; } }
+    } catch (_) { dit = 'pas-lu'; }
   }
   const couleur = couverture ? await couleurDe(couverture) : null;
-  const props = propositions({ ia, couleur, hab: habitudes(fiches), feuilles });
+  let props = propositions({ ia, couleur, hab: habitudes(fiches), feuilles });
+  let choixVinted = null;
+  if (tout) { const { fusionnerIA } = await import('../publier/iaPublier.js'); const f = fusionnerIA(props, tout, {}, titreRegle); props = f.props; if (Object.keys(f.choixVinted).length) choixVinted = f.choixVinted; }
   const champs = {}, marques = {};
   for (const k of ORDRE_ANALYSE) {
     if (!props[k]) continue;
@@ -38,5 +44,6 @@ export async function analyserArticle({ couverture, mode, fiches = [], feuilles 
   { const pp = prixPropose(fiches, { marque: champs.marque, modele: champs.modele }); if (pp && pp.prix > 0) { champs.prix = String(pp.prix); marques.prix = 'verifier'; } }
   if (!champs.titre) { const t = titreRegle(champs); if (t) { champs.titre = t; marques.titre = 'verifier'; } }
   if (!champs.description) { const d = descriptionRegle(champs); if (d) { champs.description = d; marques.description = 'verifier'; } }
+  if (choixVinted) champs.choixVinted = choixVinted;
   return { mode: ia ? 'ia' : 'regles', champs, marques, dit };
 }
