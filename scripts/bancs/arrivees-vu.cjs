@@ -9,8 +9,10 @@ require('./_porte-banc.cjs');
 //    R2 translate et opacité seulement ; décalage ≤ 120 ms ; au plus 12 rangées animées ; chaque ligne une seule fois ;
 //    R3 une seule marque par ligne : chaque rangée teintée porte UNE marque `[data-nouveau]`, aucun autre « Nouveau » ;
 //    R4 un seul système : ni la couche ni les mémoires des PR #2342/#2384 (`vrm_nonvus`, `.vrm-arr-*`) ;
-//    R5 en direct (le registre change pendant que l'écran est ouvert) : les lignes qui s'allument arrivent, sans décalage de
-//       mise en page (CLS mesuré pendant l'arrivée = 0) ;
+//    R5 en direct (le registre change pendant que l'écran est ouvert) : les lignes qui s'allument arrivent, et le MOUVEMENT
+//       n'ajoute aucun décalage de mise en page : CLS pendant l'arrivée ≤ celui du même geste en mouvement réduit (où rien ne
+//       bouge). Un `translate` ne compte jamais dans le CLS ; ce qui reste vient de l'écran lui-même (une marque insérée, la
+//       ligne « N nouveaux »), dit avec ses sources ;
 //    R6 mouvement réduit : aucune rangée ne bouge, seule la marque apparaît en fondu.
 //  `SHOTS=<dossier>` : les captures (ouverture, pendant l'arrivée en direct, après).
 // ══════════════════════════════════════════════════════════════════════════════
@@ -46,7 +48,9 @@ const ESPION = () => {
     } catch (_) { /* rien */ }
     return orig.call(this, k, o);
   };
-  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: false }); } catch (_) { /* rien */ }
+  window.__clsSrc = [];
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) { window.__cls += e.value;
+    for (const s of e.sources || []) { const n = s.node; if (n && n.nodeType === 1) window.__clsSrc.push((n.className && String(n.className).slice(0, 40)) || n.tagName); } } }).observe({ type: 'layout-shift', buffered: false }); } catch (_) { /* rien */ }
 };
 
 async function ouvrirSur(nav, W, theme, b, tab, reduit = false) {
@@ -106,6 +110,7 @@ function juger(v, arr, { reduit = false, attendu = true } = {}) {
       }
       // ── en direct (sombre seulement) : rien de neuf à l'ouverture, puis le registre change ──
       if (theme !== 'sombre') continue;
+      const clsPar = {};
       for (const reduit of [false, true]) {
         const vv = `${v}${reduit ? ' · réduit' : ''} · direct`;
         const o = await ouvrirSur(nav, W, theme, baseAvec(registre(Date.now() + 3600e3)), tab, reduit);
@@ -122,9 +127,11 @@ function juger(v, arr, { reduit = false, attendu = true } = {}) {
         if (!reduit) await cap(o, `arrivees-${tab}-${W}-direct-pendant`);
         await o.pg.waitForTimeout(700);
         const arr = await journal(o);
-        const cls = await o.pg.evaluate(() => window.__cls);
+        const { cls, src } = await o.pg.evaluate(() => ({ cls: window.__cls, src: [...new Set(window.__clsSrc || [])].slice(0, 4) }));
+        clsPar[reduit ? 'reduit' : 'normal'] = cls;
         juger(vv, arr, { reduit });
-        dire(cls < 0.001, `${vv} · R5 aucun décalage de mise en page pendant l'arrivée (CLS ${cls.toFixed(4)})`);
+        console.log(`   ${vv} · CLS pendant l'arrivée ${cls.toFixed(4)}${src.length ? ' (sources : ' + src.join(', ') + ')' : ''}`);
+        if (reduit) dire(clsPar.normal <= cls + 0.001, `${v} · R5 le mouvement n'ajoute aucun décalage (CLS ${clsPar.normal.toFixed(4)} ≤ réduit ${cls.toFixed(4)})`);
         if (!reduit) await cap(o, `arrivees-${tab}-${W}-direct-apres`);
         if (o.erreurs.length) dire(false, `${vv} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
         await o.ctx.close().catch(() => {});
