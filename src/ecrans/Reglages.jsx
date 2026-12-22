@@ -3056,7 +3056,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (le serveur refuse tout autre compte).
       // (9 nov.) Le tableau de bord du PROPRIÉTAIRE (src/composants/TableauProprietaire.jsx) : lui seul
       // voit l'entrée, et la route refuse tout autre compte (403).
-      proprioInst && { id:'pilotage', type:'panneau', nu:true, ic:'euro', lib:tr('reglages.pilotage.lib'), desc:tr('reglages.pilotage.desc'), data:{ 'data-reglage-pilotage':'' }, el:<TableauProprietaire entetes={enTeteSession} PanneEl={EtatPanne}/> },
+      proprioInst && { id:'pilotage', type:'panneau', nu:true, ic:'euro', lib:tr('reglages.pilotage.lib'), desc:tr('reglages.pilotage.desc'), data:{ 'data-reglage-pilotage':'' }, el:<TableauProprietaire entetes={enTeteSession} PanneEl={EtatPanne} ouvrirReglage={(id)=>{ DEMANDE_REGLAGE_SOUS.id=id; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }}/> },
       // (18 déc.) « Pilotage » : comment VRM est utilisé (src/composants/PilotageUsage.jsx) — la route refuse tout autre compte (403).
       proprioInst && { id:'pilotage-usage', type:'panneau', nu:true, ic:'usage', lib:tr('reglages.pilotageUsage.lib'), desc:tr('reglages.pilotageUsage.desc'), data:{ 'data-reglage-pilotage-usage':'' }, el:<React.Suspense fallback={null}><VueEnsemble entetes={enTeteSession}/><PilotageUsage entetes={enTeteSession}/></React.Suspense> },
       // (19 déc.) « Technique et statistiques » : base, services, comptes, produit, limites (src/composants/AdminTechnique.jsx) — la route refuse tout autre compte (403), rien n'est lu.
@@ -4464,7 +4464,20 @@ const offreDe = (e, choix) => (choix === 'extension' && e && e.offres && e.offre
 // Les quotas du Gratuit (« 3/5 ce mois-ci »), tels que le serveur les a comptés ; « — » s'il n'a pas pu.
 // (21 déc., décision finale) Et les comptes Vinted de l'offre (« 1/1 »). Une limite ATTEINTE : une ligne courte et le
 // bouton (secondaire : le plein de l'écran reste le paiement) vers l'offre qui la lève (`onPasser(plan)`).
-function QuotasGratuit({ x, onPasser, contour = false }) {
+// (21 déc., premier lancement) Les comptes qui tiennent une place, et « Libérer cette place » (src/abonnement/PlacesComptes.jsx).
+const PlacesComptes = aLaDemande(() => import('../abonnement/PlacesComptes.jsx'));
+async function envoyerLiberation(compte) {
+  const r = await fetch('/api/compte?mode=liberer-place', { method: 'POST', headers: { ...enTeteSession(), 'Content-Type': 'application/json' }, body: JSON.stringify({ compte }) });
+  let corps = null; try { corps = await r.json(); } catch (_) {}
+  return { status: r.status, corps };
+}
+function PlacesIci({ x, onRelire }) {
+  const [comptes, setComptes] = React.useState(undefined);
+  React.useEffect(() => { let m = false; fetchVintedAccounts().then((l) => { if (!m) setComptes(Array.isArray(l) ? l : null); }).catch(() => { if (!m) setComptes(null); }); return () => { m = true; }; }, []);
+  return <React.Suspense fallback={null}><PlacesComptes x={x} comptes={comptes} Groupe={GroupeIos} Rangee={RangeeIos} Bouton={BoutonBase}
+    confirmer={askConfirm} envoyer={envoyerLiberation} dire={toast} onRelire={onRelire}/></React.Suspense>;
+}
+function QuotasGratuit({ x, onPasser, contour = false, onRelire = null }) {
   const l = lignesQuotas(x);
   const c = ligneComptes(x);
   if (!l.length && !c) return null;
@@ -4477,6 +4490,7 @@ function QuotasGratuit({ x, onPasser, contour = false }) {
       {l.map((q) => <RangeeIos key={q.action} titre={tr('offres20.quota.' + q.action)} data-quota={q.action} data-quota-utilise={q.utilise == null ? 'pas-su' : q.utilise} data-quota-plein={q.plein ? '' : undefined}
         valeur={q.utilise == null ? '—' : tr(q.periode === 'semaine' ? 'offres20.quota.semaine' : q.periode === 'jour' ? 'offres20.quota.jour' : 'offres20.quota.mois', { n: q.utilise, max: q.plafond })}/>)}
     </GroupeIos>
+    {c ? <PlacesIci x={x} onRelire={onRelire}/> : null}
     {plein && suivante ? (
       <ProposerOffre raison={plein} plan={x && x.plan} cible={suivante} contour={contour} attrs={{ 'data-limite-atteinte': plein }}
         action={typeof onPasser === 'function' ? { libelle: tr('offres.passer', { nom: tr('offres.nom.' + suivante) }), onClick: () => onPasser(suivante), attrs: { 'data-limite-passer': suivante } } : null}/>
@@ -4497,6 +4511,8 @@ function MonAbonnement() {
   const [fx, setFx] = React.useState(undefined);
   const [occupe, setOccupe] = React.useState('');
   const [msg, setMsg] = React.useState('');
+  // (21 déc., premier lancement) Après « Libérer cette place » : relire ce que le serveur dit (jamais supposer).
+  const relireAbo = () => { lireAbonnement({ frais: true }).then((x) => { if (x) setE(x); }).catch(() => {}); };
   React.useEffect(() => {
     let mort = false;
     (async () => {
@@ -4603,7 +4619,7 @@ function MonAbonnement() {
       {/* (21 déc., décision finale) Un abonné voit les deux offres payantes : la sienne (« Ton offre ») et l'autre (« Passer à … »). */}
       {e && (e.plan === 'pro' || e.plan === 'extension') && <OffresSoloPro x={e} occupe={occupe} onChanger={e.proprietaire ? null : changerOffre}/>}
       {e && !e.proprietaire && (e.plan === 'pro' || e.plan === 'extension') && e.offres && e.offres[e.plan === 'pro' ? 'extension' : 'pro'] && e.offres[e.plan === 'pro' ? 'extension' : 'pro'].ouvert && <CaseCgv cases={cases} onChange={setCases}/>}
-      {e && e.plan === 'extension' ? <QuotasGratuit x={e} onPasser={changerOffre}/> : null}
+      {e && e.plan === 'extension' ? <QuotasGratuit x={e} onPasser={changerOffre} onRelire={relireAbo}/> : null}
       {e && e.plan == null && e.planRaison === 'cgv-anterieures' && <div className="vrm-ios-groupe-pied" data-plan-raison="cgv-anterieures" style={{ margin: '8px 16px 0' }}>{tr('plans20.ancienne')}</div>}
     </div>
   );
@@ -4819,16 +4835,16 @@ function MonAbonnement() {
     if (m) { setMsg(m); setOccupe(''); }
   };
   const geste = (cle, choisie) => {
-    if (cle === 'gratuit') return <button type="button" className="vf-btn" disabled data-forfait-gratuit="">{gratuitActuel ? tr('forfait.actuelle') : tr('offres.nom.gratuit')}</button>;
-    if (!choisie) return <button type="button" className="vf-btn" data-forfait-choisir={cle} onClick={() => setOffreChoisie(cle)}>{tr('plans20.choisirOffre', { nom: tr('offres.nom.' + cle) })}</button>;
-    if (!offreOuverte(cle)) return <button type="button" className="vf-btn" disabled data-paiement-ferme="" data-forfait-ferme={cle}>{tr('forfait.ferme')}</button>;
+    if (cle === 'gratuit') return <Bouton className="vf-btn" disabled data-forfait-gratuit="">{gratuitActuel ? tr('forfait.actuelle') : tr('offres.nom.gratuit')}</Bouton>;
+    if (!choisie) return <Bouton className="vf-btn" data-forfait-choisir={cle} onClick={() => setOffreChoisie(cle)}>{tr('plans20.choisirOffre', { nom: tr('offres.nom.' + cle) })}</Bouton>;
+    if (!offreOuverte(cle)) return <Bouton className="vf-btn" disabled data-paiement-ferme="" data-forfait-ferme={cle}>{tr('forfait.ferme')}</Bouton>;
     const essai = cle === 'pro' && essaiPossible;
     return (<>
       {/* (21 déc. nuit) Le bouton PLEIN tout en bas, aligné sur ceux des autres cartes : l'essai (s'il est ouvert), sinon payer. */}
       <div className="vf-cgv"><CaseCgv cases={cases} onChange={setCases}/></div>
-      <button type="button" className="vf-btn" data-vf-plein={essai ? undefined : ''} disabled={!!occupe || !cgv} data-sabonner="" onClick={() => payer(cle)} title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe === 'checkout' ? 'Ouverture…' : tr('offres20.sabonner')}</button>
+      <Bouton className="vf-btn" data-vf-plein={essai ? undefined : ''} disabled={!!occupe || !cgv} data-sabonner="" onClick={() => payer(cle)} title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe === 'checkout' ? 'Ouverture…' : tr('offres20.sabonner')}</Bouton>
       {essai ? <p className="vf-petit" data-essai-fin="">{tr('offres20.essai.phrase')}</p> : null}
-      {essai ? <button type="button" className="vf-btn" data-vf-plein="" disabled={!!occupe} data-essai-sans-carte="" onClick={essayer}>{occupe === 'essai' ? tr('plans20.unInstant') : tr('vitrine.essai.bouton', { n: jours })}</button> : null}
+      {essai ? <Bouton className="vf-btn" data-vf-plein="" disabled={!!occupe} data-essai-sans-carte="" onClick={essayer}>{occupe === 'essai' ? tr('plans20.unInstant') : tr('vitrine.essai.bouton', { n: jours })}</Bouton> : null}
     </>);
   };
   return (<>
@@ -4842,7 +4858,7 @@ function MonAbonnement() {
           {e.lancement && Number.isInteger(e.lancement.restantes) && e.lancement.restantes > 0 ? <p className="vf-note" data-places-lancement={e.lancement.restantes}>{tr('vitrine.lancement', { n: e.lancement.restantes })}</p> : null}
         </>}
         geste={geste}
-        apres={<div className="vf-apres"><QuotasGratuit x={e} contour onPasser={(p) => setOffreChoisie(p)}/>{erreur}{test}{pied}</div>}/>
+        apres={<div className="vf-apres"><QuotasGratuit x={e} contour onPasser={(p) => setOffreChoisie(p)} onRelire={relireAbo}/>{erreur}{test}{pied}</div>}/>
     </div>
     {listeFactures}
   </>);

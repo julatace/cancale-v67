@@ -52,6 +52,7 @@
 //      dans la dernière heure ;
 //    · limites : des nombres lus, jamais un 0 inventé.
 // ════════════════════════════════════════════════════════════════════════════
+process.env.VRM_EBAY_APPELS_BANC = '1';   // (22 déc.) 559 scénarios pour le même vendeur fictif : les fenêtres heure/jour d'ebay-appels.js relevées (le plafond par requête reste)
 const path = require('path');
 const fs = require('fs');
 const vm = require('vm');

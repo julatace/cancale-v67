@@ -54,7 +54,7 @@ export default {
   "offres20.quota.offre": "Automatisch angenommene Angebote",
   "offres20.quota.favori": "Nachrichten an Favoriten",
   "offres20.apercu.extension.titre": "Im Tarif VRM komplett",
-  "offres20.apercu.extension.phrase": "Dein Tarif Erweiterung: die Erweiterung ohne Limit, deine Verkäufe, Käufe und Pakete. Der Rest ist in VRM komplett.",
+  "offres20.apercu.extension.phrase": "Dein Tarif Erweiterung: die Erweiterung ohne Limit und hier deine Pakete, Etiketten und Abholcodes. Der Rest ist in VRM komplett.",
   "offres20.apercu.voir": "Tarife ansehen",
   "offres20.apercu.ancien.pourquoi": "Deine Daten von vor dem Ende deines Abos bleiben lesbar. Später eingegangene oder undatierte Daten bleiben unscharf, bis du zurückkommst.",
   "offres20.pourquoi": "Warum?",

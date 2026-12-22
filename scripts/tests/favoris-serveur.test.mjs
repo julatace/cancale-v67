@@ -6,13 +6,18 @@ const U='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',V='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbb
 const json=(j,status=200)=>new Response(JSON.stringify(j),{status});
 test('route réelle : session, RLS, CAS sous concurrence, autorisation unique et refus inter-propriétaire',async()=>{
  const ancien=global.fetch,cle=process.env.SUPABASE_SERVICE_KEY;process.env.SUPABASE_SERVICE_KEY='sb_secret_fixture';
- let user=U,panne=false,autreCompte=false,archiveSeule=false,aucunePreuve=false,base=new Map(),appels=[];
+ let user=U,accesMuet=false,panne=false,autreCompte=false,archiveSeule=false,aucunePreuve=false,base=new Map(),appels=[];
  const ids=['harvest_123_notifications','harvest_123_wreq_api_v2_conversations','vrm_favoris_reglages_123'];
  const captures=[{uid:'123',type:'notifications',domain:'www.vinted.fr',payload:{notifications:[{id:'n1',user_id:201,body:'Camille a ajouté ton article à ses favoris.',link:'/items/101/conversation/new?from_notification=true'},{id:'n2',user_id:202,body:'Camille a ajouté ton article à ses favoris.',link:'/items/102/conversation/new?from_notification=true'}]}},{uid:'123',method:'POST',path:'/api/v2/conversations',body:JSON.stringify({initiator:'native-fixture',item_id:'101',opposite_user_id:'201'})},{version:1,envoisActifs:false,message:'Merci !',pourcentage:10,intervalleMinutes:1}];
  global.fetch=async(url,o={})=>{
   const u=new URL(url);appels.push({u,o});assert.ok(u.hostname.endsWith('supabase.co'),'aucun appel Vinted ou autre réseau');
   if(u.pathname.endsWith('/auth/v1/user'))return json({id:user});
   if(u.pathname.endsWith('/vinted_accounts'))return json(autreCompte?[]:[{owner:user,vinted_user_id:'123'}]);
+  // (22 déc.) La porte des gestes lit l'accès du vendeur (`vrm_acces`, migration 006, en production) : la vraie forme
+  // d'aujourd'hui — abonnement PAS obligatoire. Sans réponse lisible, la porte dit « pas su » (503) : servi plus bas.
+  if(u.pathname.endsWith('/rpc/vrm_acces'))return accesMuet?json({},503):json({proprietaire:false,obligatoire:false});
+  if(u.pathname.endsWith('/abonnements'))return json([]);
+  if(u.pathname.endsWith('/essais_sans_carte'))return json({code:'42P01'},404);
   assert.ok(u.pathname.endsWith('/app_data'));
   if(o.headers?.apikey==='sb_secret_fixture'){
    if(panne)return json({},503);
@@ -41,6 +46,7 @@ test('route réelle : session, RLS, CAS sous concurrence, autorisation unique et
  };
  try{
   assert.equal((await call(null,{},'')).code,401);
+  accesMuet=true;assert.equal((await call('lancer',{selection:['n1']})).code,503,'accès du vendeur pas lu : « pas su », rien ne part');assert.equal(base.size,0);accesMuet=false;
   autreCompte=true;assert.equal((await call('lancer',{selection:['n1']})).code,403);assert.equal(base.size,0);autreCompte=false;
   assert.equal((await call('lancer',{selection:['n1'],reglages:{...captures[2],message:'Autre message'}})).code,409,'réglages changés : aperçu périmé refusé');
   assert.equal(base.size,0);
