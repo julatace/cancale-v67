@@ -51,6 +51,7 @@ import { televerserPhotoEbay } from './_lib/ebay-photo.js';
 import { creerRemisesEbay } from './_lib/ebay-remises.js';
 import { creerAutomatismesEbay, clientEbay, lectureVendeur, numDeAnnonce, refDe as refCompteAuto } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
 import { creerVacancesEbay } from './_lib/ebay-vacances.js';   // (9 déc., lot mode-vacances) le délai d'envoi allongé pendant l'absence, puis remis
+import { creerReglagesCompte } from './_lib/ebay-compte-reglages.js';   // (22 déc., ebay-poli) tous les paramètres du compte, et rejoindre un programme
 import { creerReglagesVente } from './_lib/ebay-reglages-vente.js';   // (9 déc., lot ebay-reglages-vente) retours, exigences acheteurs, enchères, international
 // (9 déc., lot ebay-europe) Vendre en Europe (eBay.de/.it/.es), l'authenticité garantie, les soldes au plancher.
 import { creerEuropeEbay } from './_lib/ebay-europe.js';
@@ -2401,6 +2402,7 @@ const gestionEbay=creerGestionEbay({fetcher:fetchEbay,accessToken:jetonDe,ebayJs
 // d'annonce (`terminerAnnonce` + sortie des règles d'offre).
 // (22 déc., ebay-poli — Julien : « elle peut acheter, mais si le vendeur a renseigné qu'il voulait l'acheter ») L'étiquette achetée
 // chez eBay (API Logistics, son compte eBay débité), éteinte par défaut, sur SON toucher, prix vu = prix acheté, jamais deux fois.
+const reglagesCompte = creerReglagesCompte({ accessToken: (ctx) => accessToken(ctx.owner, (ctx.compte && ctx.compte.suffixe) || ''), fetcher: fetchEbay, marche: () => marcheCourant() });
 const achatEtiquette = creerAchatEtiquette({ lireDonnee, modifierDonnee, storeData, accessToken, fetcher: fetchEbay, marche: () => marcheCourant(),
   lireCommande: async (ctx, orderId, token) => { try { const r = await fetchEbay(`${EBAY_API}/sell/fulfillment/v1/order/${encodeURIComponent(orderId)}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'X-EBAY-C-MARKETPLACE-ID': marcheCourant().marketplace } }); if (!r.ok) return null; return await r.json(); } catch (_) { return null; } } });
 const automatismesEbay=creerAutomatismesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,lireComptes,comptesActifs,lireProjection,fetcher:fetchEbay,marche:()=>marcheCourant(),
@@ -2929,6 +2931,8 @@ async function handleApp(req, res) {
       codecreer: (ctx) => ebayPlus.codeCreer(b, ctx),
       codearreter: (ctx) => ebayPlus.codeArreter(b, ctx),
       // (9 déc., lot ebay-reglages-vente) Réglages → eBay → « Réglages de vente » (api/_lib/ebay-reglages-vente.js).
+      programmeslire: (ctx) => reglagesCompte.lire(b, ctx),
+      programmerejoindre: (ctx) => reglagesCompte.rejoindre(b, ctx),
       ventelire: (ctx) => reglagesVente.lire(b, ctx),
       venteexigences: (ctx) => reglagesVente.exigences(b, ctx),
       venteretour: (ctx) => reglagesVente.politiqueRetour(b, ctx),
@@ -2953,7 +2957,7 @@ async function handleApp(req, res) {
         :'Je n\'ai pas pu relire sur quel site eBay ton compte est inscrit — rien n\'a été envoyé. Réessaie dans un moment.'});
       return;
     }
-    const commerciales=new Set(['etiqacheter','etiqannuler','facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher','europepublier','reclamationsuivi','reclamationrembourser','retourrecu','annulervendeur','expeditionmodifier','expeditioncreer']);
+    const commerciales=new Set(['etiqacheter','etiqannuler','programmerejoindre','facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher','europepublier','reclamationsuivi','reclamationrembourser','retourrecu','annulervendeur','expeditionmodifier','expeditioncreer']);
     // (2 nov., audit « plateformes » P12) Publier et changer un prix ENGAGENT
     // (une annonce mise en vente, un prix qui vend) : comme `programmer`,
     // `retirer`, `regleoffre` et `modifierannonce`, le serveur exige la
