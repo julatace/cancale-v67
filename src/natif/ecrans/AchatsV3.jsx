@@ -226,7 +226,9 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
   const qr = c.qr && !qrKo ? <span className="av3-qr" data-av-qr=""><img src={c.qr} alt={tr('av3.qr')} decoding="async" onError={() => setQrKo(true)}/></span> : null;
   const plaque = code ? <span className="av3-plaque" data-av-code={c.code}>{code}</span> : null;
   // Au téléphone : la plaque du code (le QR est dans le comptoir, d'un toucher) ; sans code, le QR en petit. À l'ordinateur : les deux.
-  const valeur = ordi ? (plaque || qr || blocDate ? <span className="av3-code-bloc av3-talon" data-av-talon="">{blocDate}{plaque}{qr}</span> : null) : (plaque || qr);
+  // (22 déc.) le VRAI logo du transporteur aussi à l'ordinateur (src/transporteursVisuels.js), en tête du talon, comme au téléphone.
+  const logoO = transp && nomT ? <span className="av3-talon-logo" data-av-logo={transp} role="img" aria-label={nomT}><LogoTransporteur cle={transp} taille={22}/></span> : null;
+  const valeur = ordi ? (plaque || qr || blocDate ? <span className="av3-code-bloc av3-talon" data-av-talon="">{logoO}{blocDate}{plaque}{qr}</span> : null) : (plaque || qr);
   // Pas de photo prouvée (aucun achat relié par identité) : la case neutre à la chaussure (comme le Stock), jamais un logo vif.
   // (21 déc., achats-design) la GRANDE photo de l'achat relié par identité (72 px au téléphone, 64 à l'ordinateur) ; sinon une case
   // calme (le colis au trait, à peine marqué) — jamais la photo d'un achat au même titre.

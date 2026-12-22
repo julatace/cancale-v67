@@ -85,18 +85,23 @@ const lire = (pg) => pg.evaluate(() => {
     const titre = li.querySelector('[data-av-titre]');
     const tl = titre ? parseFloat(getComputedStyle(titre.closest('.n-v3-ligne-titre') || titre).lineHeight) || 20 : 20;
     // Un mot cassé en deux : un mot dont les boîtes de texte tiennent sur deux lignes.
-    let casse = [];
+    const sT = titre ? getComputedStyle(titre.closest('.n-v3-ligne-titre') || titre) : null;
+    const casseRegle = !!sT && (sT.overflowWrap === 'anywhere' || sT.wordBreak === 'break-all' || sT.wordBreak === 'break-word' || sT.hyphens === 'auto');
+    let casse = casseRegle ? ['(règle : ' + sT.overflowWrap + '/' + sT.wordBreak + '/' + sT.hyphens + ')'] : [];
     if (titre) { const w = document.createTreeWalker(titre, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const re = /\S+/g; let m; while ((m = re.exec(n.data))) { const rg = document.createRange(); rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const tops = new Set([...rg.getClientRects()].map((r) => Math.round(r.top))); if (tops.size > 1) casse.push(m[0]); } } }
     const coupes = [...li.querySelectorAll('*')].filter(vis).filter((e) => { const s = getComputedStyle(e); const t = (e.textContent || '').trim(); if (!t || e.classList.contains('vrm-sr')) return false;
       const rogne = (s.overflowX !== 'visible' || s.textOverflow === 'ellipsis') && e.scrollWidth > e.clientWidth + 1 && (e.children.length === 0 || s.textOverflow === 'ellipsis');
       const lignes = s.webkitLineClamp && s.webkitLineClamp !== 'none' && e.scrollHeight > e.clientHeight + 2;
+      // le TITRE peut s'arrêter à deux lignes (entre deux mots, T2) : c'est sa règle ; tout le reste doit être lu en entier.
+      if (e.closest('.n-v3-ligne-titre')) return false;
       return rogne || lignes || /…$/.test(t); }).map((e) => (e.textContent || '').trim().slice(0, 40));
     const bloc = li.querySelector('[data-av-date-bloc]');
     const pl = li.querySelector('[data-av-code], .av3-plaque');
     const imgs = [...li.querySelectorAll('img')].filter(vis).filter((i) => !i.closest('.av3-qr')).map((i) => i.getAttribute('src') || '');
     const logo = li.querySelector('[data-transporteur-logo][data-marque]');
     const txt = (li.innerText || '').replace(/\s+/g, ' ').trim();
-    return { code: li.getAttribute('data-av-rangee-code') || '', photo: li.getAttribute('data-av-photo') || '', imgs, carte: boite(li), titre: titre ? { ...boite(titre), lignes: Math.round(boite(titre).h / tl), texte: titre.textContent.trim() } : null, casse,
+    const boiteT = titre ? boite(titre.closest('.n-v3-ligne-titre') || titre) : null;
+    return { code: li.getAttribute('data-av-rangee-code') || '', photo: li.getAttribute('data-av-photo') || '', imgs, carte: boite(li), titre: titre ? { ...boite(titre), b: boiteT.b, r: boiteT.r, lignes: Math.round(boiteT.h / tl), texte: titre.textContent.trim() } : null, casse,
       coupes, bloc: bloc ? { etat: bloc.getAttribute('data-av-date-bloc'), texte: bloc.innerText.replace(/\s+/g, ' ').trim(), anneau: !!bloc.querySelector('[data-av-anneau], .av3-anneau-vide') } : null,
       pqDate: !!li.querySelector('[data-av-date-pourquoi]'), disponible: /Disponible jusq/i.test(txt), plaque: pl ? { ...boite(pl), texte: pl.textContent.trim(), sw: pl.scrollWidth, cw: pl.clientWidth } : null,
       logo: logo ? logo.getAttribute('data-marque') : '', texte: txt.slice(0, 200) };
@@ -119,7 +124,9 @@ const lire = (pg) => pg.evaluate(() => {
         await pg.waitForTimeout(2200);
         const m = await lire(pg);
         if (SHOTS) {
+          const vp = pg.viewportSize(); await pg.setViewportSize({ width: vp.width, height: 2400 }); await pg.waitForTimeout(500);
           await pg.screenshot({ path: path.join(SHOTS, `retraits-cartes-${vue}.png`), fullPage: true });
+          await pg.setViewportSize(vp); await pg.waitForTimeout(300);
         }
         // H1 / H2 — les en-têtes, par les colis qu'ils portent (l'identité du point, jamais son libellé)
         for (const a of ATTENDU) {

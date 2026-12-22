@@ -120,9 +120,20 @@
    · date pas lue : un anneau vide « — », « Jusqu'au — », et « Pourquoi ? » sous la carte, aligné sur le texte ;
    · l'en-tête d'un point (« Ville · Commerce ») passe à la ligne plutôt que d'être coupé. Aucune couleur neuve. */
 @layer vrm-v3 {
+  /* le titre : deux lignes au plus, coupé entre deux mots (jamais « anywhere », jamais de césure) */
   html:root:root:root:root:root:root body .av3 .n-v3-ligne.av3-carte-retrait .n-v3-ligne-titre {
-    display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; text-overflow: clip !important;
     overflow-wrap: normal !important; word-break: normal !important; hyphens: manual !important;
+  }
+  /* « Pourquoi ? » de la date : sous la carte, sur toute la largeur (la rangée est une flex : il ne prend jamais la place du titre) */
+  html:root:root:root:root:root:root body .n-v3-ligne.av3-carte-retrait { flex-wrap: wrap !important; }
+  html:root:root:root:root:root:root body .n-v3-ligne.av3-carte-retrait > .n-v3-ligne-corps { flex: 1 1 0 !important; min-width: 0 !important; }
+  html:root:root:root:root:root:root body .n-v3-ligne.av3-carte-retrait > .av3-date-pourquoi { flex: 0 0 100% !important; }
+  /* 320 px : la photo un peu plus petite, le titre garde sa place */
+  @media (max-width: 359px) {
+    html:root:root:root:root:root:root body .av3 .n-v3-ligne.av3-carte-retrait > .n-v3-ligne-corps { grid-template-columns: 60px minmax(0, 1fr) !important; column-gap: 12px !important; }
+    html:root:root:root:root:root:root body .av3-tel .n-v3-ligne.av3-carte-retrait .n-v3-vignette { width: 60px !important; height: 60px !important; min-width: 60px !important; border-radius: 14px !important; }
+    html:root:root:root:root:root:root body .av3 .n-v3-ligne.av3-carte-retrait .n-v3-ligne-titre { font-size: 15px !important; }
+    html:root:root:root:root:root:root body .av3-carte-retrait > .av3-date-pourquoi { padding-left: 76px !important; }
   }
   html:root:root:root:root:root:root body .av3-carte-retrait .av3-talon { flex-wrap: wrap !important; justify-content: flex-start !important; row-gap: 8px !important; column-gap: 12px !important; white-space: normal !important; }
   html:root:root:root:root:root:root body .av3-carte-retrait .av3-talon-logo { margin-right: 0 !important; }
