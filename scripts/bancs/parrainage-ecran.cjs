@@ -41,26 +41,41 @@ const HISTO = [
 const CHIFFRES = { filleulsPayants: 3, filleulsAyantPaye: 4, moisCentimes: 877, totalCentimes: 5145, attenteCentimes: 478, crediteCentimes: 4667, aCrediterCentimes: 0, verseCentimes: 0, aVerserCentimes: 0, tropVerseCentimes: 0, seuilCentimes: 5000, virementPret: false, parMois: PAR_MOIS, historique: HISTO };
 const pay = (le, paye, part, etat) => ({ payeLe: le, dueLe: le, payeCentimes: paye, partCentimes: part, etat, raison: null });
 const FILLEULS = [
-  { rang: 1, nom: null, etat: 'paie', plan: 'solo', inscritLe: '2026-09-02', depuis: mois(2), jusquau: null, le: null, moisPayes: 3, gagneCentimes: 1017, prochainCentimes: 339, pourraitCentimes: null,
+  { rang: 1, nom: null, etat: 'paie', plan: 'solo', offre: { plan: 'extension', intervalle: 'mensuel', partCentimes: 200 }, inscritLe: '2026-09-02', depuis: mois(2), jusquau: null, le: null, moisPayes: 3, gagneCentimes: 1017, prochainCentimes: 339, pourraitCentimes: null,
     paiements: [pay(mois(2) + '-05', 1699, 339, 'credite'), pay(mois(1) + '-05', 1699, 339, 'credite'), pay(mois(0) + '-05', 1699, 339, 'attente')] },
-  { rang: 2, nom: 'Léa', etat: 'paie', plan: 'pro', inscritLe: '2026-10-09', depuis: mois(1), jusquau: null, le: null, moisPayes: 2, gagneCentimes: 798, prochainCentimes: 399, pourraitCentimes: null,
+  { rang: 2, nom: 'Léa', etat: 'paie', plan: 'pro', offre: { plan: 'pro', intervalle: 'mensuel', partCentimes: 400 }, inscritLe: '2026-10-09', depuis: mois(1), jusquau: null, le: null, moisPayes: 2, gagneCentimes: 798, prochainCentimes: 399, pourraitCentimes: null,
     paiements: [pay(mois(1) + '-12', 1999, 399, 'credite'), pay(mois(0) + '-12', 1999, 399, 'attente')] },
   { rang: 3, nom: null, etat: 'essai', plan: 'pro', inscritLe: '2026-11-19', depuis: null, jusquau: new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10), le: null, moisPayes: 0, gagneCentimes: 0, prochainCentimes: null, pourraitCentimes: 399, paiements: [] },
   { rang: 4, nom: null, etat: 'inscrit', plan: null, inscritLe: '2026-11-20', depuis: null, jusquau: null, le: null, moisPayes: 0, gagneCentimes: 0, prochainCentimes: null, pourraitCentimes: 339, paiements: [] },
   { rang: 5, nom: null, etat: 'arrete', plan: 'solo', inscritLe: '2026-08-20', depuis: null, jusquau: null, le: '2026-10-28', moisPayes: 1, gagneCentimes: 339, prochainCentimes: null, pourraitCentimes: null, paiements: [pay('2026-09-28', 1699, 339, 'credite')] },
   { rang: 6, nom: null, etat: 'rembourse', plan: 'solo', inscritLe: '2026-10-01', depuis: null, jusquau: null, le: null, moisPayes: 0, gagneCentimes: 0, prochainCentimes: null, pourraitCentimes: null, paiements: [pay('2026-10-05', 0, 0, 'annule')] },
 ];
+// (22 déc.) Les statistiques du parrain (données fictives) : la cagnotte, sa courbe, les prochains gains, les offres.
+const COURBE = (() => { let c = 0; return PAR_MOIS.slice(6).map((x) => { c += x.centimes; return { mois: x.mois, centimes: x.centimes, cumul: c }; }); })();
+const CAGNOTTE = { totalCentimes: 5145, disponibleCentimes: 0, attenteCentimes: 478, deduitCentimes: 4667, verseCentimes: 0 };
+const dansJ = (j) => new Date(Date.now() + j * 864e5).toISOString().slice(0, 10);
+const PROCHAINS = { estimation: true, auMoinsCentimes: 200 + 400 + 360, nInconnus: 1, lignes: [
+  { rang: 1, nom: null, date: dansJ(4), centimes: 200, essai: false, plan: 'extension', intervalle: 'mensuel' },
+  { rang: 3, nom: null, date: dansJ(3), centimes: 360, essai: true, plan: 'pro', intervalle: 'mensuel' },
+  { rang: 2, nom: 'Léa', date: dansJ(11), centimes: 400, essai: false, plan: 'pro', intervalle: 'mensuel' },
+] };
+const EVENEMENTS = [
+  { rang: 2, le: mois(0) + '-02', sens: 'hausse', de: { plan: 'extension', intervalle: 'mensuel' }, vers: { plan: 'pro', intervalle: 'mensuel' }, deltaCentimes: 200 },
+  { rang: 5, le: '2026-10-28', sens: 'resiliation', de: { plan: 'solo', intervalle: 'mensuel' }, vers: { plan: 'gratuit', intervalle: null }, deltaCentimes: -300 },
+  { rang: 1, le: '2026-09-02', sens: 'debut', de: null, vers: { plan: 'extension', intervalle: 'mensuel' }, deltaCentimes: 0 },
+];
+const VERSEMENTS = [{ le: '2026-11-30', centimes: 5085, reference: 'VRM P-K7MQ4R-1' }];
 const POTENTIEL = { estimation: true, moisCentimes: 738, siTousCentimes: 738 + 399 + 339, nPayants: 2, nPossibles: 2 };
 const PARRAIN = {
   ok: true, installe: true, ouvert: true, code: CODE, modeTest: false, moisCentimes: 1699, regle: REGLE, nom: 'Julie',
   suivi: { inscrits: 4, payes: 3, moisOfferts: 1, enAttente: 0 },
   filleuls: [{ rang: 1, inscritLe: '2026-10-02', etat: 'offert' }, { rang: 2, inscritLe: '2026-10-09', etat: 'paye' }, { rang: 3, inscritLe: '2026-11-02', etat: 'paye' }, { rang: 4, inscritLe: '2026-11-20', etat: 'inscrit' }],
-  filleul: null, gains: { installe: true, mode: 'credit', iban: null, chiffres: CHIFFRES, filleuls: FILLEULS, potentiel: POTENTIEL },
+  filleul: null, gains: { installe: true, mode: 'credit', iban: null, chiffres: CHIFFRES, filleuls: FILLEULS, potentiel: POTENTIEL, cagnotte: CAGNOTTE, courbe: COURBE, prochains: PROCHAINS, evenements: EVENEMENTS, versements: VERSEMENTS },
 };
 const VIDE = { ...PARRAIN, nom: null, suivi: { inscrits: 0, payes: 0, moisOfferts: 0, enAttente: 0 }, filleuls: [], gains: { installe: true, mode: 'credit', iban: null, filleuls: [], potentiel: { estimation: true, moisCentimes: 0, siTousCentimes: 0, nPayants: 0, nPossibles: 0 }, chiffres: { ...CHIFFRES, filleulsPayants: 0, filleulsAyantPaye: 0, moisCentimes: 0, totalCentimes: 0, attenteCentimes: 0, crediteCentimes: 0, parMois: PAR_MOIS.map((x) => ({ ...x, centimes: 0, n: 0 })), historique: [] } } };
 const FILLEUL = { ...VIDE, filleul: { parraine: true, moisOffert: false, paye: false, offertPar: 'Marc', attendVinted: false }, montrer: { montrer: false, nom: null } };
 const ADMIN = { ok: true, installe: true, totalCentimes: 4268, duCentimes: 4946, nPrets: 2, seuilCentimes: 5000,
-  tous: [{ parrain: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'camille@exemple.test', nom: 'Camille', filleuls: 6, payants: 2, gagneCentimes: 2154 }, { parrain: 'aaaaaaaa-0000-4000-8000-000000000003', email: 'sam@exemple.test', nom: 'Sam', filleuls: 2, payants: 1, gagneCentimes: 678 }],
+  tous: [{ parrain: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'camille@exemple.test', nom: 'Camille', filleuls: 6, payants: 2, payantsActifs: 2, duCentimes: 2034, parOffre: { gratuit: 3, essai: 1, extension: 1, solo: 0, pro: 1 }, gagneCentimes: 2154 }, { parrain: 'aaaaaaaa-0000-4000-8000-000000000003', email: 'sam@exemple.test', nom: 'Sam', filleuls: 2, payants: 1, payantsActifs: null, duCentimes: 678, parOffre: null, gagneCentimes: 678 }],
   parrains: [
   { parrain: 'aaaaaaaa-0000-4000-8000-000000000001', centimes: 2034, pret: true, depuis: '2026-10-31', gains: 6, email: 'camille@exemple.test', nom: 'Camille', versements: 0, reference: 'VRM P-K7MQ4R-1', recentMemeMontant: null },
   { parrain: 'aaaaaaaa-0000-4000-8000-000000000002', centimes: 2234, pret: true, depuis: '2026-11-04', gains: 7, email: 'leo@exemple.test', nom: null, versements: 1, reference: 'VRM P-W3XN8T-2', recentMemeMontant: new Date(Date.now() - 12 * 864e5).toISOString() },
@@ -175,7 +190,8 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
           const g = document.querySelector('[data-parrainage="ouvert"]'); if (!g) return null;
           const t = (s) => { const e = g.querySelector(s); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; };
           return { heros: t('[data-parrainage-heros]'), lien: t('[data-lien-parrainage]'), barres: g.querySelectorAll('[data-n-barre]').length,
-            etapes: g.querySelectorAll('.vrm-pr-etape').length, tuiles: [...g.querySelectorAll('[data-tuile]')].map((x) => x.getAttribute('data-tuile')),
+            etapes: g.querySelectorAll('.vrm-pr-etape').length, cagnotte: [...g.querySelectorAll('[data-cagnotte]')].map((x) => x.getAttribute('data-cagnotte')),
+            repart: [...g.querySelectorAll('[data-repartition]')].map((x) => x.getAttribute('data-repartition') + ':' + x.getAttribute('data-n')),
             gains: [...g.querySelectorAll('[data-gain]')].map((x) => x.getAttribute('data-gain')), histo: t('.vrm-pr-historique'), texte: g.innerText,
             ronds: [...g.querySelectorAll('.n-action-ronde')].map((b) => Math.round(b.getBoundingClientRect().height)), choix: g.getAttribute('data-mode') };
         });
@@ -183,7 +199,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         dit(r && r.barres === 12, '  12 barres (un an), le mois en cours choisi', r && r.barres);
         dit(r && r.lien === 'vrm.center/r/' + CODE, '  le lien en grand', r && r.lien);
         dit(r && r.etapes === 3 && /Filleul 1/.test(r.histo) && r.gains.length === 5, '  3 étapes, l’historique par mois (« Filleul 1 »)', r && r.gains.join(','));
-        dit(r && r.tuiles.join(',') === 'payants,mois,attente,credite', '  4 tuiles : payants · ce mois · en attente · crédité', r && r.tuiles.join(','));
+        dit(r && r.cagnotte.join(',') === 'disponible,attente,deduit,verse' && r.repart.join(',') === 'inscrits:1,essai:1,abonnes:2,partis:2', '  (22 déc.) filleuls : inscrits 1 · en essai 1 · abonnés 2 · partis 2 ; cagnotte : disponible · en attente · déduit · versé', r && JSON.stringify([r.cagnotte, r.repart]));
         dit(r && !/@|[0-9a-f]{8}-[0-9a-f]{4}-/.test(r.texte), '  aucune adresse ni identifiant de filleul');
         dit(r && r.ronds.every((h) => h >= 44), '  WhatsApp, Messages, Copier, QR : cibles ≥ 44 px', r && r.ronds.join(','));
         dit((await deborde(pg)) <= 0, '  rien ne déborde');
@@ -223,8 +239,8 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
           return { lignes, pot: pot && { c: pot.getAttribute('data-centimes'), t: pot.innerText.replace(/\s+/g, ' ') }, tous: tous && { c: tous.getAttribute('data-centimes'), t: tous.innerText.replace(/\s+/g, ' ') }, total };
         });
         dit(r.lignes.map((x) => x.e).join(',') === 'paie,paie,essai,inscrit,arrete,rembourse', `(${s}) une ligne PAR filleul : paie · paie · en essai · inscrit · a arrêté · remboursé`, r.lignes.map((x) => x.e).join(','));
-        dit(/Filleul 1/.test(r.lignes[0].t) && /Paie depuis/.test(r.lignes[0].t) && /\+3,39 € le mois prochain/.test(r.lignes[0].t), '  « Filleul 1 · Paie depuis … · Solo · +3,39 € le mois prochain »', r.lignes[0].t);
-        dit(/^Léa/.test(r.lignes[1].t) && /Pro/.test(r.lignes[1].t) && /\+3,99 €/.test(r.lignes[1].t), '  le prénom QU’IL a choisi de montrer (Léa, Pro, +3,99 €)', r.lignes[1].t);
+        dit(/Filleul 1/.test(r.lignes[0].t) && /Paie depuis/.test(r.lignes[0].t) && /Extension · au mois/.test(r.lignes[0].t) && /\+3,39 € le mois prochain/.test(r.lignes[0].t), '  « Filleul 1 · Paie depuis … · Solo · +3,39 € le mois prochain »', r.lignes[0].t);
+        dit(/^Léa/.test(r.lignes[1].t) && /Toutes les plateformes · au mois/.test(r.lignes[1].t) && /\+3,99 €/.test(r.lignes[1].t), '  le prénom QU’IL a choisi de montrer (Léa, Toutes les plateformes au mois, +3,99 €)', r.lignes[1].t);
         dit(/En essai jusqu’au/.test(r.lignes[2].t) && /~3,99 €\/mois possible/.test(r.lignes[2].t) && /~3,39 €\/mois possible/.test(r.lignes[3].t) && /A arrêté le/.test(r.lignes[4].t), '  en essai jusqu’au … (~3,99 €/mois possible) · inscrit (~3,39 €) · a arrêté le …');
         dit(r.pot && r.pot.c === '738' && /estimé/.test(r.pot.t) && /~7,38/.test(r.pot.t) && r.tous && r.tous.c === '1476' && /estimé/.test(r.tous.t), '« Potentiel / mois ~7,38 € · estimé » et « Si tous payaient ~14,76 € · estimé »', JSON.stringify([r.pot, r.tous]));
         dit(r.total === '5145', '  le gagné (51,45 €) reste le gagné : l’estimation n’y est jamais ajoutée', r.total);
@@ -266,6 +282,10 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
     await essaie('admin : tous les parrains', async () => {
       const { ctx, pg } = await ouvrir(nav, { abo: { ...ABO, proprietaire: true } });
       await attendre(pg, '[data-parrains-tous]');
+      const cl = await pg.evaluate(() => [...document.querySelectorAll('[data-parrain-tous]')].map((x) => ({ p: x.getAttribute('data-parrain-payants'), du: x.getAttribute('data-parrain-du'), t: x.innerText.replace(/\s+/g, ' ') })));
+      dit(cl.length === 2 && cl[0].p === '2' && cl[0].du === '2034' && /6 filleuls · 2 payants · dû 20,34/.test(cl[0].t) && /1 en essai · 1 Extension · 1 Toutes les plateformes · 3 Gratuit/.test(cl[0].t) && /— payants/.test(cl[1].t), '(22 déc.) le classement : payants, dû, répartition par offre ; « — » quand pas su', JSON.stringify(cl.map((x) => x.t)));
+      await pg.locator('[data-parrains-tous]').scrollIntoViewIfNeeded();
+      await capture(pg, 'admin-classement-390-clair', false);
       await pg.click('[data-parrain-tous="aaaaaaaa-0000-4000-8000-000000000001"]');
       const vu = await attendre(pg, '[data-parrain-detail] [data-filleul-rang]', 6000);
       const t = vu ? await pg.innerText('[data-parrain-detail]') : '';
@@ -274,6 +294,49 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
       await capture(pg, 'admin-parrain-detail-390-clair', false);
       await ctx.close();
     });
+
+    console.log('\n── E12 (22 déc.) les statistiques : code, courbe, prochains gains, offres, virements');
+    for (const [largeur, sombre] of [[390, false], [390, true], [1512, false], [1512, true]]) {
+      const s = `${largeur}-${sombre ? 'sombre' : 'clair'}`;
+      await essaie('statistiques ' + s, async () => {
+        const { ctx, pg, erreurs } = await ouvrir(nav, { largeur, sombre });
+        await attendre(pg, '[data-parrainage-courbe]');
+        const r = await pg.evaluate(() => {
+          const t = (sel) => { const e = document.querySelector(sel); return e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; };
+          const pr = document.querySelector('[data-parrainage-prochains]');
+          return {
+            code: (document.querySelector('[data-parrainage-code]') || {}).getAttribute ? document.querySelector('[data-parrainage-code]').getAttribute('data-parrainage-code') : null,
+            courbe: document.querySelector('[data-parrainage-courbe]').getAttribute('data-parrainage-courbe'), cumul: document.querySelector('[data-parrainage-courbe]').getAttribute('data-cumul-final'),
+            ligne: !!document.querySelector('.vrm-pr-courbe-ligne'), table: document.querySelectorAll('.vrm-pr-courbe ~ * , .vrm-pr-courbe table tbody tr').length, detail: t('[data-courbe-mois]'),
+            prochains: pr && { n: pr.getAttribute('data-parrainage-prochains'), total: pr.getAttribute('data-au-moins-centimes'), t: pr.innerText.replace(/\s+/g, ' ') },
+            evol: [...document.querySelectorAll('[data-evolution]')].map((x) => x.getAttribute('data-evolution')), evolT: t('[data-parrainage-evolutions]'),
+            vir: t('[data-parrainage-virements]'), texte: document.body.innerText,
+            cibles: [...document.querySelectorAll('[data-copier-code]')].map((b) => Math.round(b.getBoundingClientRect().height)),
+          };
+        });
+        dit(r.code === 'K7MQ4RZP' && r.cibles.every((h) => h >= 44), `${s} : le code lisible, « Copier » ≥ 44 px`, JSON.stringify([r.code, r.cibles]));
+        dit(r.courbe === '6' && r.cumul === '4606' && r.ligne && /au total/.test(r.detail), '  la courbe : 6 mois cumulés, dernier point 46,06 €, lu dessous', JSON.stringify([r.courbe, r.cumul, r.detail]));
+        dit(r.prochains && r.prochains.n === '3' && r.prochains.total === '960' && /au moins 9,60/.test(r.prochains.t) && /Estimés/.test(r.prochains.t) && /~2,00/.test(r.prochains.t) && /après l’essai, −10 %/.test(r.prochains.t) && /1 sans date connue/.test(r.prochains.t), '  prochains gains : « au moins 9,60 € », estimés, l’essai à −10 %, l’inconnu dit', r.prochains && r.prochains.t.slice(0, 220));
+        dit(r.evol.join(',') === 'hausse,resiliation,debut' && /Passé à Toutes les plateformes · au mois : \+2,00 € par mois pour toi/.test(r.evolT) && /Revenu à l’offre gratuite/.test(r.evolT), '  les offres : « Passé à Toutes les plateformes · au mois : +2,00 € par mois pour toi », le retour au gratuit', r.evolT.slice(0, 200));
+        dit(/Référence VRM P-K7MQ4R-1/.test(r.vir) && /50,85/.test(r.vir), '  le virement reçu, avec sa référence', r.vir);
+        dit(!/@|[0-9a-f]{8}-[0-9a-f]{4}-/.test(r.texte) && !/\bpaire/i.test(r.texte), '  aucune adresse, aucun identifiant, jamais « paire »');
+        dit((await deborde(pg)) <= 0 && !erreurs.length, '  rien ne déborde, aucune erreur', erreurs.join('|'));
+        await pg.locator('[data-parrainage-courbe]').scrollIntoViewIfNeeded();
+        await capture(pg, `stats-courbe-${s}`, false);
+        await pg.locator('[data-parrainage-prochains]').scrollIntoViewIfNeeded();
+        await capture(pg, `stats-prochains-${s}`, false);
+        if (largeur === 390 && !sombre) {
+          const box = await pg.locator('.vrm-pr-courbe-svg').boundingBox();
+          await pg.mouse.click(box.x + 4, box.y + box.height / 2); await pg.waitForTimeout(150);
+          const d = await pg.evaluate(() => document.querySelector('[data-courbe-mois]').getAttribute('data-courbe-cumul'));
+          dit(d === '339', '  toucher le début de la courbe : le 1er mois (3,39 € cumulés)', d);
+          await pg.click('[data-copier-code]'); await pg.waitForTimeout(200);
+          const presse = await pg.evaluate(() => navigator.clipboard.readText().catch(() => null));
+          dit(presse === 'K7MQ4RZP', '  « Copier » le code : le presse-papiers reçoit LE code', presse);
+        }
+        await ctx.close();
+      });
+    }
 
     console.log('\n── E2 le choix : virement, plus d’IBAN, « Retirer mes gains »');
     const PRET = JSON.parse(JSON.stringify(PARRAIN));
@@ -285,7 +348,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         await pg.click('[data-choix="virement"]'); await pg.waitForTimeout(500);
         const post = appels.filter((a) => a.m === 'POST').map((a) => JSON.parse(a.corps));
         dit(post.length === 1 && post[0].action === 'choix' && post[0].mode === 'virement' && !('owner' in post[0]), 'un toucher « Virement » ⇒ POST { action:choix, mode:virement }', JSON.stringify(post));
-        const v = await pg.evaluate(() => ({ mode: document.querySelector('[data-parrainage-choix]') && document.querySelector('[data-parrainage-choix]').getAttribute('data-parrainage-choix'), tuile: !!document.querySelector('[data-tuile="verse"]'), iban: !!document.querySelector('[data-parrainage-iban]'), texte: document.body.innerText }));
+        const v = await pg.evaluate(() => ({ mode: document.querySelector('[data-parrainage-choix]') && document.querySelector('[data-parrainage-choix]').getAttribute('data-parrainage-choix'), tuile: !!document.querySelector('[data-cagnotte="verse"]'), iban: !!document.querySelector('[data-parrainage-iban]'), texte: document.body.innerText }));
         dit(v.mode === 'virement' && v.tuile && !v.iban && !/IBAN/.test(v.texte), '  la carte passe en virement : seuil, prêt, la tuile « Versé » ; AUCUN IBAN demandé', JSON.stringify({ m: v.mode, t: v.tuile, i: v.iban }));
         await pg.locator('[data-parrainage-retirer]').scrollIntoViewIfNeeded().catch(() => {});
         const bouton = await attendre(pg, '[data-parrainage-retirer]', 4000);

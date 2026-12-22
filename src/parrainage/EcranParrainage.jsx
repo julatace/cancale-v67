@@ -19,6 +19,7 @@ import { Page, Groupe, Rangee, Bouton, Segmente, Feuille, Heros, ActionsRondes, 
 import { Icon, enTeteSession, useEstProprietaire, load, toast } from '../App.jsx';
 import { lienParrainage } from '../abonnement/etatAbonnement.js';
 import { SqCarte, SqBarre, SqChiffre } from '../Squelette.jsx';
+import { CodeParrain, RepartitionFilleuls, TuilesCagnotte, CourbeCagnotte, ProchainsGains, EvenementsOffres, VirementsRecus, offreEtRythme, phraseParOffre } from './StatsParrain.jsx';   // (22 déc.) les statistiques du parrain
 import './parrainage.css';
 
 const eur = (c) => (Number.isFinite(c) ? monnaie(c / 100, 'EUR') : '—');
@@ -115,7 +116,8 @@ function RetirerGains({ centimes }) {
 // le mois prochain s'il paie, ce qu'il POURRAIT rapporter s'il ne paie pas encore (une estimation, dite).
 const moisCourt = (m) => (/^\d{4}-\d{2}$/.test(String(m || '')) ? dateLoc(new Date(m + '-15T12:00:00Z'), { month: 'short', year: 'numeric' }) : '');
 export function phraseFilleul(f) {
-  const plan = f.plan === 'pro' ? tr('parrain.plan.pro') : tr('parrain.plan.solo');
+  // (22 déc.) L'offre lue (Extension, Une plateforme, Toutes ; au mois ou à l'année), sinon l'ancien plan.
+  const plan = f.offre && f.offre.plan && f.offre.plan !== 'gratuit' ? offreEtRythme(f.offre) : f.plan === 'pro' ? tr('parrain.offre.pro') : tr('parrain.offre.solo');
   switch (f.etat) {
     case 'paie': return f.depuis ? tr('parrain.fl.etat.paie', { mois: moisCourt(f.depuis), plan }) : tr('parrain.fl.etat.paieSans', { plan });
     case 'essai': return f.jusquau ? tr('parrain.fl.etat.essai', { date: jour(f.jusquau) }) : tr('parrain.fl.etat.essaiSans');
@@ -146,6 +148,7 @@ export function FeuilleFilleul({ filleul: f, onFermer }) {
       {f ? <>
         <p className="vrm-pr-fl-etat">{phraseFilleul(f)}</p>
         <Groupe>
+          {f.offre && f.offre.plan ? <Rangee titre={tr('parrain.fl.detail.offre')} valeur={offreEtRythme(f.offre)} attrs={{ 'data-filleul-offre': f.offre.plan }}/> : null}
           <Rangee titre={tr('parrain.fl.detail.moisPayes')} valeur={String(f.moisPayes)}/>
           <Rangee titre={tr('parrain.fl.detail.gagne')} valeur={eur(f.gagneCentimes)} valeurForte/>
           {f.prochainCentimes != null ? <Rangee titre={tr('parrain.fl.detail.prochain')} valeur={eur(f.prochainCentimes)}/> : null}
@@ -267,10 +270,11 @@ export function ParrainsAVerser({ fetcher = fetch, onChange = null }) {
         ))}
       </Groupe>
       {Array.isArray(l.tous) && l.tous.length ? (
-        <Groupe titre={tr('parrain.admin.tous')} attrs={{ 'data-parrains-tous': l.tous.length }}>
+        <Groupe titre={tr('parrain.admin.classement')} pied={tr('parrain.admin.classementPied')} attrs={{ 'data-parrains-tous': l.tous.length }}>
           {l.tous.map((x) => (
-            <Rangee key={x.parrain} icone={<Icon name="users" size={22}/>} titre={x.nom || x.email || '—'} sousTitre={tr('parrain.admin.tousLigne', { f: x.filleuls, p: x.payants })}
-              valeur={eur(x.gagneCentimes)} fin="chevron" onClick={() => ouvrirParrain(x)} attrs={{ 'data-parrain-tous': x.parrain }}/>
+            <Rangee key={x.parrain} icone={<Icon name="users" size={22}/>} titre={x.nom || x.email || '—'} sousLignes={2}
+              sousTitre={[tr('parrain.admin.classementLigne', { f: x.filleuls, p: x.payantsActifs == null ? '—' : x.payantsActifs, du: eur(x.duCentimes) }), phraseParOffre(x.parOffre)].filter(Boolean).join(' · ')}
+              valeur={eur(x.gagneCentimes)} fin="chevron" onClick={() => ouvrirParrain(x)} attrs={{ 'data-parrain-tous': x.parrain, 'data-parrain-payants': x.payantsActifs == null ? '' : x.payantsActifs, 'data-parrain-du': x.duCentimes || 0 }}/>
           ))}
         </Groupe>
       ) : null}
@@ -406,6 +410,7 @@ export default function EcranParrainage({ fetcher = fetch }) {
           <p className="vrm-pr-lien" data-lien-parrainage="">
             <span className="vrm-pr-lien-texte">{lien.replace(/^https:\/\//, '')}</span>
           </p>
+          <CodeParrain code={p.code}/>
           {aucun ? <Bouton variante="plein" icone={<Icon name="send" size={18}/>} onClick={partager} attrs={{ 'data-partager-parrainage': '' }}>{tr('parrain.partager.bouton')}</Bouton> : null}
           <ActionsRondes libelle={tr('parrain.partager.libelle')} elements={[
             { cle: 'wa', libelle: tr('parrain.partager.whatsapp'), icone: <Icon name="chat" size={22}/>, onClick: () => ouvrirLien('https://wa.me/?text=' + encodeURIComponent(texte + ' ' + lien)), attrs: { 'data-partager-whatsapp': '' } },
@@ -428,17 +433,16 @@ export default function EcranParrainage({ fetcher = fetch }) {
           <Pourquoi>{tr('parrain.pourquoi', { pct: regle.pourcent, remise: regle.remise, j: regle.delaiJours })}</Pourquoi>
         </section>
 
-        {/* 4. Tes gains. */}
-        {c && !aucun ? (
+        {/* 4. Tes filleuls en un coup d'œil, la cagnotte, sa courbe, les prochains gains (22 déc.). */}
+        {g && !aucun ? <RepartitionFilleuls filleuls={g.filleuls}/> : null}
+        {g && !aucun && g.cagnotte ? <TuilesCagnotte cagnotte={g.cagnotte} delaiJours={regle.delaiJours}/> : c && !aucun ? (
           <Tuiles titre={tr('parrain.gains.titre')} attrs={{ 'data-parrainage-gains': '' }}>
-            <Tuile libelle={tr('parrain.tuile.payants')} valeur={c.filleulsPayants == null ? null : String(c.filleulsPayants)} detail={tr('parrain.tuile.payantsDetail', { n: c.filleulsAyantPaye })} attrs={{ 'data-tuile': 'payants' }}/>
-            <Tuile libelle={tr('parrain.tuile.mois')} valeur={eur(c.moisCentimes)} detail={tr('parrain.tuile.moisDetail')} attrs={{ 'data-tuile': 'mois' }}/>
             <Tuile libelle={tr('parrain.tuile.attente')} valeur={eur(c.attenteCentimes)} detail={tr('parrain.tuile.attenteDetail', { j: regle.delaiJours })} attrs={{ 'data-tuile': 'attente' }}/>
-            {mode === 'virement'
-              ? <Tuile libelle={tr('parrain.tuile.verse')} valeur={eur(c.verseCentimes)} detail={tr('parrain.tuile.aVerser', { m: eur(c.aVerserCentimes) })} attrs={{ 'data-tuile': 'verse' }}/>
-              : <Tuile libelle={tr('parrain.tuile.credite')} valeur={eur(c.crediteCentimes)} detail={tr('parrain.tuile.creditePhrase')} attrs={{ 'data-tuile': 'credite' }}/>}
+            <Tuile libelle={tr('parrain.tuile.verse')} valeur={eur(c.verseCentimes)} detail={tr('parrain.tuile.aVerser', { m: eur(c.aVerserCentimes) })} attrs={{ 'data-tuile': 'verse' }}/>
           </Tuiles>
         ) : null}
+        {g && !aucun ? <CourbeCagnotte courbe={g.courbe}/> : null}
+        {g && !aucun ? <ProchainsGains prochains={g.prochains} filleuls={g.filleuls}/> : null}
 
         {/* 5. Mon choix. */}
         {g ? (
@@ -487,6 +491,9 @@ export default function EcranParrainage({ fetcher = fetch }) {
               ))}
           </div>
         ) : null}
+
+        {g && !aucun ? <EvenementsOffres evenements={g.evenements} filleuls={g.filleuls}/> : null}
+        {g && !aucun ? <VirementsRecus versements={g.versements}/> : null}
 
         {proprio ? <ParrainsAVerser fetcher={fetcher}/> : null}
       </div>
