@@ -54,6 +54,7 @@ export default {
   "pg.ph.finRobot": "The robot will finish when you’re back",
   "pg.anneau": "{n} of {total} steps confirmed",
   "pg.enLigneSur": "Live on {site}",
+  "pg.enLigneCourt": "Live",
   "pg.voirAnnonce": "View listing",
   "pg.publierSur": "Publish on {site}",
   "pg.ph.suivi": "Follow the listing, site by site"

@@ -76,7 +76,7 @@ export function AnneauPublication({ frises, fini }) {
 export function CarteEnLigne({ site, nomSite, photo, titre, prix, lien }) {
   return (
     <a className="pg-carte-enligne" href={lien || undefined} target="_blank" rel="noopener noreferrer" data-pg-carte-enligne={site}>
-      <span className="pg-carte-ph">{photo ? <img src={photo} alt=""/> : <Glyphe nom="photo" taille={20}/>}<span className="pg-carte-badge"><i aria-hidden="true"/>{tr('pg.enLigneSur', { site: nomSite })}</span></span>
+      <span className="pg-carte-ph">{photo ? <img src={photo} alt=""/> : <Glyphe nom="photo" taille={20}/>}<span className="pg-carte-badge" title={tr('pg.enLigneSur', { site: nomSite })}><i aria-hidden="true"/>{tr('pg.enLigneCourt')}</span></span>
       <span className="pg-carte-txt"><b>{titre}</b>{Number.isFinite(prix) && prix > 0 ? <ChiffreRoule valeur={prix}/> : null}<small>{tr('pg.voirAnnonce')}</small></span>
     </a>);
 }

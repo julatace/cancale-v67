@@ -54,6 +54,7 @@ export default {
   "pg.ph.finRobot": "Il robot finirà al tuo ritorno",
   "pg.anneau": "{n} passaggi su {total} verificati",
   "pg.enLigneSur": "Online su {site}",
+  "pg.enLigneCourt": "Online",
   "pg.voirAnnonce": "Vedi l'annuncio",
   "pg.publierSur": "Pubblica su {site}",
   "pg.ph.suivi": "Segui la pubblicazione, sito per sito"
