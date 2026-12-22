@@ -41,6 +41,7 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['El robot propone un lote', 'Nunca por debajo de la suma de tus precios mínimos.'],
     it: ['Il robot propone un lotto', 'Mai sotto la somma dei tuoi prezzi minimi.'],
     de: ['Der Roboter schlägt ein Paket vor', 'Nie unter der Summe deiner Mindestpreise.'],
+  },
   'nouvel-article-pas-a-pas': {
     en: ['New item: guided step by step', 'Your photos fill in the listing, you check, you publish.'],
     es: ['Nuevo artículo: guiado paso a paso', 'Tus fotos rellenan la ficha, revisas y publicas.'],
