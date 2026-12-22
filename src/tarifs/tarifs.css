@@ -41,7 +41,7 @@
 .vt-pastille { flex: 0 0 auto; padding: 4px 10px; border-radius: 999px; background: var(--vt-teinte); color: var(--vt-lien); font-size: 13px; font-weight: 600; }
 
 .vt-offres { display: grid; grid-template-columns: 1fr; gap: 16px; }
-@media (min-width: 744px) { .vt-offres { grid-template-columns: 1fr 1fr; gap: 20px; } }
+@media (min-width: 744px) { .vt-offres { grid-template-columns: repeat(3, 1fr); gap: 20px; } }   /* (22 déc.) trois offres : 10 / 20 / 25 € */
 .vt-offre { position: relative; border-radius: 28px; padding: 28px 24px 26px; background: var(--vt-carte); box-shadow: none; display: flex; flex-direction: column; animation: vt-monte .5s cubic-bezier(.2,.8,.2,1) both; }
 .vt-offre-pro { background: var(--vt-encre-carte); color: #F5F5F7; --vt-gris: rgba(235,235,245,.68); --vt-filet: rgba(255,255,255,.14); overflow: hidden; }   /* (18 déc.) plus de décalage de 80 ms : les deux offres montent ENSEMBLE (src/CLAUDE.md : stagger ≤ 15 ms ; banc accueil-nouveaux T2 « côte à côte ») */
 .vt-offre-pro::after { content: ""; position: absolute; inset: auto -20% -40% auto; width: 70%; height: 70%; background: radial-gradient(circle, rgba(244, 244, 245,.35), transparent 70%); pointer-events: none; }
@@ -62,7 +62,7 @@
 .vt-h2 { margin: 0 0 18px; font-size: clamp(28px, 5vw, 40px); line-height: 1.08; font-weight: 700; letter-spacing: -.028em; }
 .vt-note { margin: 12px 0 0; font-size: 15px; color: var(--vt-gris); }
 .vt-tableau { background: var(--vt-carte); border-radius: 22px; box-shadow: none; padding: 4px 0; }
-.vt-rangee { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 14px 18px; position: relative; font-size: 15px; line-height: 1.35; align-items: center; }
+.vt-rangee { display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr)); gap: 10px; padding: 14px 18px; position: relative; font-size: 15px; line-height: 1.35; align-items: center; }
 .vt-rangee + .vt-rangee::before { content: ""; position: absolute; top: 0; left: 18px; right: 0; height: .5px; background: var(--vt-filet); }
 .vt-rangee-tete { font-size: 13px; font-weight: 600; color: var(--vt-gris); padding-top: 12px; padding-bottom: 8px; }
 .vt-rangee [role="rowheader"] { font-weight: 600; }
@@ -81,5 +81,5 @@
 .vt-pied a { color: var(--vt-gris); text-decoration: none; font-size: 13px; min-height: 44px; display: inline-flex; align-items: center; }
 .vt-langue { color: var(--vt-gris); font-size: 13px; }
 @keyframes vt-monte { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-@media (max-width: 420px) { .vt-rangee { grid-template-columns: minmax(0, 1fr) minmax(0, .9fr) minmax(0, .9fr); padding: 12px 14px; font-size: 13px; } .vt-rangee + .vt-rangee::before { left: 14px; } }
+@media (max-width: 420px) { .vt-rangee { grid-template-columns: minmax(0, 1fr) repeat(3, minmax(0, .8fr)); gap: 6px; padding: 12px 14px; font-size: 12.5px; } .vt-rangee + .vt-rangee::before { left: 14px; } }
 @media (prefers-reduced-motion: reduce) { .vt-offre { animation: none; } .vt-btn:active { transform: none; } }

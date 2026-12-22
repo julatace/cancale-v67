@@ -11,7 +11,10 @@
 // Les valeurs : src/accueil-reglages.js (ESSAI_JOURS = le serveur et les CGV, PRIX_MOIS = les CGV,
 // SANS_CARTE_BANCAIRE dérivée d'ACCES_OFFERT : « sans carte » disparaît le jour où l'essai passe
 // par Stripe). Juges : scripts/audit-offre-publique.cjs, bancs accueil et accueil-nouveaux.
-import { PRIX_MOIS, ESSAI_JOURS, SANS_CARTE_BANCAIRE } from './accueil-reglages.js';
+import { PRIX_MOIS, ESSAI_JOURS, SANS_CARTE_BANCAIRE, PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, PRIX_ILLIMITE_MOIS } from './accueil-reglages.js';
+// (22 déc., nouvelle grille) LES OFFRES PAYANTES montrées par les pages publiques (accueil, /tarifs), dans l'ordre : la clé
+// d'`OFFRES` (api/_lib/plan-offres.js) et son montant. UNE liste pour toutes les pages.
+export const OFFRES_PUBLIQUES = Object.freeze([['extension', PRIX_EXTENSION_MOIS], ['pro', PRIX_PRO_MOIS], ['illimite', PRIX_ILLIMITE_MOIS]]);
 
 export const CLE_PHRASE_ESSAI = SANS_CARTE_BANCAIRE ? 'accueil.offre.essaiPrixSansCarte' : 'accueil.offre.essaiPrix';
 

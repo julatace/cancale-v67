@@ -33,10 +33,10 @@ import { tr, listeDansLaLangue, monnaie } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import ChoixLangue from './i18n/ChoixLangue.jsx';
 import { contactEmail, CONTACT_A_VENIR } from './contact.js';
-import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL } from './accueil-reglages.js';
+import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL } from './accueil-reglages.js';
 // (9 nov.) Deux offres : Solo (un compte vendeur par plateforme + comptes d'achat) et Pro (les ventes de tous les comptes).
 import { OFFRES } from '../api/_lib/plan-offres.js';   // (16 nov.) le petit module des offres (plan-regle.js les ré-exporte)
-import { phraseEssaiPrix } from './offrePublique.js';   // (18 déc., B4) l'essai et le prix : UNE phrase pour toutes les pages publiques
+import { phraseEssaiPrix, OFFRES_PUBLIQUES } from './offrePublique.js';   // (18 déc., B4) l'essai et le prix : UNE phrase pour toutes les pages publiques
 import { useMoinsDeMouvement, useSansSouris } from './accueil-media.js';
 // (15 nov.) Les liens d'entrée portent la suite de l'adresse (code d'un partenaire, utm…) jusqu'au formulaire.
 import { lienEntree } from './accueil/lienEntree.js';
@@ -305,8 +305,8 @@ export default function Accueil({ onEntrer }) {
                 </ul>
                 {/* (revue du coordinateur) DEUX lignes courtes : « Solo 16,99 €/mois · un compte vendeur par site », « Pro … ». */}
                 <p className="av-prix-puis" data-prix-offres="">
-                  <span data-prix-ligne-offre="solo"><b>{tr('accueil.prix.soloNom', { prix: prixTexte(PRIX_MOIS) })}</b>{tr('accueil.prix.soloLigne')}</span>
-                  <span data-prix-ligne-offre="pro"><b>{tr('accueil.prix.proNom', { prix: prixTexte(PRIX_PRO_MOIS) })}</b>{tr('accueil.prix.proLigne')}</span>
+                  {/* (22 déc., grille 10 / 20 / 25 €) Une ligne par offre payante, la liste unique `OFFRES_PUBLIQUES`. */}
+                  {OFFRES_PUBLIQUES.map(([cle, prix]) => <span key={cle} data-prix-ligne-offre={cle}><b>{tr(`accueil.prix.${cle}Nom`, { prix: prixTexte(prix) })}</b>{tr(`accueil.prix.${cle}Ligne`)}</span>)}
                 </p>
               </div>
               {/* (1er déc., Julien : « mets les logos des plateformes ») « Marche avec » — usage nominatif : les marques telles
@@ -421,12 +421,12 @@ export default function Accueil({ onEntrer }) {
                   comparés aux CGV et au serveur par scripts/audit-plans-solo-pro.cjs et le banc accueil. */}
               {/* (18 déc., revue des experts, B4) Les offres fixées par Julien (CLAUDE.md §3 « Offres ») : ni « bientôt », ni supplément
                   par compte (Solo = un compte vendeur par plateforme, Pro = illimité) ; les comptes d'achat, illimités dans les deux. */}
-              {[['solo', PRIX_MOIS], ['pro', PRIX_PRO_MOIS]].map(([cle, prix]) => (
+              {OFFRES_PUBLIQUES.map(([cle, prix]) => (
                 <article key={cle} className={`av-offre av-offre-${cle}`} data-offre={cle} data-prix-offre={prix}>
                   <h3>{OFFRES[cle].nom}</h3>
                   <div className="av-montant"><b>{prixLu(prix)}</b><span>{tr('accueil.prix.parMois')}</span></div>
                   <p data-offre-phrase={cle}>{tr(`accueil.offre.${cle}.court`)}</p>
-                  <p className="av-supplement" data-offre-achats={cle}>{tr('accueil.offre.achatsIllimites')}</p>
+                  {cle !== 'extension' ? <p className="av-supplement" data-offre-achats={cle}>{tr('accueil.offre.achatsIllimites')}</p> : null}
                 </article>
               ))}
             </div>

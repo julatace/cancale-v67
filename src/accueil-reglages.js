@@ -33,9 +33,14 @@ export const VESTIAIRE_BRANCHE = true;
 // Toutes les plateformes (`pro`) 20,00 € / mois. Les mêmes montants que les CGV (public/legal/cgv.html) et que le serveur
 // (api/_lib/plan-offres.js `PRIX_*_CENTIMES`, api/compte.js `PRIX_CGV`/`PRIX_PRO_CGV`/`PRIX_EXTENSION_CGV`) —
 // scripts/audit-plans-solo-pro.cjs les compare. (Avant : 20 € / 25 € le 19 déc., 16,99 € / 19,99 € le 10 nov.)
+// ⚠️⚠️ 22 déc. 2026 (Julien, NOUVELLE GRILLE : « 20 € pour une seule plateforme, 25 € pour les deux ») : 10 € une plateforme
+// sans IA (`extension`) ; 20 € une plateforme, tout VRM (`pro`, `PRIX_PRO_MOIS`) ; 25 € Vinted et eBay (`illimite`).
+// `PRIX_MOIS` = le prix après l'essai dans la phrase publique (« 3 jours gratuits, puis 20,00 €/mois ») : l'offre à 20 €,
+// la moins chère qui a un essai. Mêmes montants que les CGV et le serveur (api/_lib/plan-offres.js).
 export const PRIX_EXTENSION_MOIS = '10,00';
-export const PRIX_MOIS = '15,00';
+export const PRIX_MOIS = '20,00';
 export const PRIX_PRO_MOIS = '20,00';
+export const PRIX_ILLIMITE_MOIS = '25,00';
 // `true` : Pro se paie comme Solo — son prix se cherche par la clé `vrm_toutes_mensuel` (STRIPE_PRIX_PRO facultatif) ;
 // tant que Stripe ne dit pas 20,00 € par mois, le paiement reste fermé pour LES DEUX de la même façon
 // (aucune offre n'est « bientôt » sur la page).
