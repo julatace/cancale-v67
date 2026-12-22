@@ -12,18 +12,6 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['L’IA risponde agli acquirenti', 'Prima la prova: vedi tutto, non parte nulla.'],
     de: ['Die KI antwortet Käufern', 'Erst Test: du siehst alles, nichts wird gesendet.'],
   },
-  'messages-favoris': {
-    en: ['Favourites in Messages, to tick', 'Send or schedule, unless they write first.'],
-    es: ['Favoritos en Mensajes, para marcar', 'Envía o programa, salvo si escriben antes.'],
-    it: ['Preferiti in Messaggi, da spuntare', 'Invia o programma, salvo se scrivono prima.'],
-    de: ['Favoriten in Nachrichten, zum Abhaken', 'Senden oder planen, außer sie schreiben vorher.'],
-  },
-  'captes-en-surbrillance': {
-    en: ['New items highlighted', 'What arrives stays highlighted until you see it.'],
-    es: ['Lo nuevo resaltado', 'Lo que llega queda resaltado hasta que lo veas.'],
-    it: ['Le novità in evidenza', 'Ciò che arriva resta evidenziato finché non lo vedi.'],
-    de: ['Neues hervorgehoben', 'Was ankommt, bleibt hervorgehoben, bis du es siehst.'],
-  },
   'cloud-annonces': {
     en: ['Cloud: your kept listings, relisted', 'A listing that came back goes again in one tap.'],
     es: ['Nube: tus anuncios guardados, de nuevo a la venta', 'Un anuncio que volvió sale de nuevo con un toque.'],
@@ -101,6 +89,48 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Kops: devolución pendiente, en la compra', 'Fecha límite leída, anillo y etiqueta de devolución.'],
     it: ['Kops: reso da fare, sull’acquisto', 'Scadenza letta, anello ed etichetta di reso.'],
     de: ['Kops: Rücksendung fällig, beim Kauf', 'Frist gelesen, Ring und Rücksendeetikett.'],
+  },
+  'messages-favoris': {
+    en: ['Favourites in Messages, to tick', 'Send or schedule, unless they write first.'],
+    es: ['Favoritos en Mensajes, para marcar', 'Envía o programa, salvo si escriben antes.'],
+    it: ['Preferiti in Messaggi, da spuntare', 'Invia o programma, salvo se scrivono prima.'],
+    de: ['Favoriten in Nachrichten, zum Abhaken', 'Senden oder planen, außer sie schreiben vorher.'],
+  },
+  'retraits-numeros': {
+    en: ['To pick up: only parcels with a number', 'Picked up or expired: they leave on their own.'],
+    es: ['Por recoger: solo paquetes con número', 'Recogidos o vencidos: salen solos.'],
+    it: ['Da ritirare: solo pacchi con numero', 'Ritirati o scaduti: escono da soli.'],
+    de: ['Abzuholen: nur Pakete mit Nummer', 'Abgeholt oder abgelaufen: sie verschwinden selbst.'],
+  },
+  'bordereaux-nouveaux': {
+    en: ['Label captured: it lands before your eyes', 'From the e-mail to “To ship”, highlighted.'],
+    es: ['Etiqueta captada: llega ante tus ojos', 'Del e-mail a «Por enviar», resaltada.'],
+    it: ['Etichetta acquisita: arriva sotto i tuoi occhi', 'Dall’e-mail a «Da spedire», evidenziata.'],
+    de: ['Etikett erfasst: es landet vor deinen Augen', 'Von der E-Mail zu „Zu versenden“, hervorgehoben.'],
+  },
+  'niveau-revolut': {
+    en: ['Clearer Listings filters', 'One Filters menu, sizes by system, “Up to date” visible.'],
+    es: ['Filtros de Anuncios más claros', 'Un solo menú Filtros, tallas por sistema, «Al día» visible.'],
+    it: ['Filtri degli Annunci più chiari', 'Un solo menu Filtri, taglie per sistema, «Aggiornato» visibile.'],
+    de: ['Klarere Filter bei Anzeigen', 'Ein Filter-Menü, Größen nach System, „Aktuell“ sichtbar.'],
+  },
+  'achats-sans-confirmer-vieux': {
+    en: ['Purchases: no more old “to confirm”', 'Received long ago: probably completed.'],
+    es: ['Compras: no más «por confirmar» antiguos', 'Recibidas hace tiempo: probablemente finalizadas.'],
+    it: ['Acquisti: niente più vecchi «da confermare»', 'Ricevuti da tempo: probabilmente completati.'],
+    de: ['Käufe: keine alten „zu bestätigen“ mehr', 'Längst erhalten: wahrscheinlich abgeschlossen.'],
+  },
+  'achats-kops-une-liste': {
+    en: ['Purchases: Kops in the Vinted list', 'Marked “via Kops”, with a filter for them alone.'],
+    es: ['Compras: Kops en la lista de Vinted', 'Marcadas «vía Kops», con un filtro solo para ellas.'],
+    it: ['Acquisti: Kops nella lista Vinted', 'Segnati «via Kops», con un filtro solo per loro.'],
+    de: ['Käufe: Kops in der Vinted-Liste', 'Mit „über Kops“ markiert, eigener Filter dafür.'],
+  },
+  'achats-nouveaux-surbrillance': {
+    en: ['Purchases: new ones highlighted', 'Marked “New” until you have seen them.'],
+    es: ['Compras: las nuevas resaltadas', 'Marcadas «Nuevo» hasta que las veas.'],
+    it: ['Acquisti: i nuovi in evidenza', 'Segnati «Nuovo» finché non li hai visti.'],
+    de: ['Käufe: neue hervorgehoben', 'Als „Neu“ markiert, bis du sie gesehen hast.'],
   },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
@@ -203,6 +233,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Tres planes: Gratis, Extensión, Todo VRM', 'Gratis, 10 € la extensión, 20 € todo VRM con Kops.'],
     it: ['Tre piani: Gratis, Estensione, Tutto VRM', 'Gratis, 10 € l’estensione, 20 € tutto VRM con Kops.'],
     de: ['Drei Tarife: Kostenlos, Erweiterung, VRM komplett', 'Kostenlos, 10 € die Erweiterung, 20 € VRM komplett mit Kops.'],
+  },
+  'captes-en-surbrillance': {
+    en: ['New items highlighted', 'What arrives stays highlighted until you see it.'],
+    es: ['Lo nuevo resaltado', 'Lo que llega queda resaltado hasta que lo veas.'],
+    it: ['Le novità in evidenza', 'Ciò che arriva resta evidenziato finché non lo vedi.'],
+    de: ['Neues hervorgehoben', 'Was ankommt, bleibt hervorgehoben, bis du es siehst.'],
+  },
+  'argent-marques-pays': {
+    en: ['Money: by brand and by country', 'Tap a slice to see its sales.'],
+    es: ['Dinero: por marca y por país', 'Toca una parte para ver sus ventas.'],
+    it: ['Soldi: per marca e per paese', 'Tocca una fetta per vederne le vendite.'],
+    de: ['Geld: nach Marke und Land', 'Tippe ein Stück an, um seine Verkäufe zu sehen.'],
   },
   'kops-points-relais': {
     en: ['Kops: the pickup point of each purchase', 'Arrives at shows the point, the code and all of Kops.'],
@@ -335,6 +377,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Estudio: una cámara de verdad', 'Lo que ves = la foto, en calidad completa.'],
     it: ['Studio: una vera fotocamera', 'Ciò che vedi = la foto, in piena qualità.'],
     de: ['Studio: eine echte Kamera', 'Was du siehst = das Foto, in voller Qualität.'],
+  },
+  'parametres-clairs': {
+    en: ['Settings: ten clearer groups', 'Connections first: everything you can plug in.'],
+    es: ['Ajustes: diez grupos más claros', 'Conexiones primero: todo lo que se conecta.'],
+    it: ['Impostazioni: dieci gruppi più chiari', 'Connessioni in testa: tutto ciò che si collega.'],
+    de: ['Einstellungen: zehn klarere Gruppen', 'Verbindungen zuerst: alles, was sich anschließt.'],
   },
   'lbc-transactions-seules': {
     en: ['Leboncoin: sales captured without opening anything', 'Sales, purchases and labels reread on their own, tab open.'],

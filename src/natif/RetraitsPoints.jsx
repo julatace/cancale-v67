@@ -42,8 +42,26 @@ import { Guichet, rechaufferQrs } from './Guichet.jsx';
 import { texteContenu, rangeeRetrait } from '../contenuColis.js';
 import './retraits.css';
 import './actions.css';
-import { grouperCode } from './grouperCode.js';
+import { grouperCode, grouperSuivi } from './grouperCode.js';
+import { AnneauRetrait } from '../colis/AnneauRetrait.jsx';
+import { demanderRelierColis } from '../retrouverColis.js';
 export { grouperCode };
+
+// (21 déc., décision de Julien — « tu me mets que les trucs où il y a des numéros ») Un colis sans article relié par identité :
+// « Article non relié » et SON n° de suivi en groupes de 4 (jamais « Colis {transporteur} » seul, jamais un titre deviné).
+// Un colis AMBIGU (plusieurs achats portent son n°, `x.relier`) : « Relier l'article », SON toucher tranche.
+const sansArticle = (x) => { const c = x && x.contenu; return !(c && (c.etat === 'relie' || c.etat === 'autre-site' || c.etat === 'retour')); };
+function NumeroSuivi({ suivi }) {
+  if (!suivi) return null;
+  return <span className="n-rp-suivi" data-rp-suivi={suivi} aria-label={tr('r21.numero', { n: suivi })}>{grouperSuivi(suivi).map((m, i, tous) => <span key={tous.slice(0, i).join('').length} className="n-rp-suivi-g">{m}</span>)}</span>;
+}
+function BoutonRelier({ x, Icon, nom = '' }) {
+  if (!x || !Array.isArray(x.relier) || x.relier.length < 2 || !x.suiviColis) return null;
+  return <button type="button" className="sb-touche n-rp-relier" data-rp-relier={x.relier.join(',')} aria-label={tr('r21.relier') + ' · ' + x.suiviColis} title={tr('r21.relierAide')}
+    onClick={(e) => { e.stopPropagation(); demanderRelierColis({ suivi: x.suiviColis, transporteur: x.transporteur || '', nom, candidats: x.relier }); }}>
+    {Icon ? <Icon name="link" size={16}/> : null}<span>{tr('r21.relier')}</span></button>;
+}
+
 
 // (20 nov., rétention) Tout colis que `pickupUnion` n'a pas FINI par une preuve reste dans la carte de son point :
 // les comptés, puis les « à vérifier » (date limite dépassée…), code et QR visibles (src/retraitsVue.js `colisDuPoint`).
@@ -190,7 +208,12 @@ function LigneColis({ x, aides, Photo, Icon, nouveaux, guichet = null, avecLimit
   return (
     <li className={'n-rp-colis n-rp-billet' + (neuf ? ' is-nouveau' : '')  + (mention ? ' is-verif' : '')} data-rp-colis={x.cle || x.id} data-rp-code={code} data-rp-sorte={x.sorte || ''} data-rp-verif={mention || undefined}
       data-v2-face={x.cle || x.id} data-v2-code={x.code || ''} data-v2-sorte={x.sorte || ''} data-v2-code-etat={rg.codeEtat} data-v2-qr-dispo={rg.qr ? '1' : '0'} data-v2-limite-jour={(rg.limite && rg.limite.jour) || ''} data-v2-limite-source={(rg.limite && rg.limite.source) || ''} data-v2-titre-de={rg.titreDe || ''} data-v2-transporteur={(rg.transporteur && rg.transporteur.cle) || ''}>
-      <Contenu x={x} c={contenu} rg={rg} photo={photo} aides={aides} prix={prix} neuf={neuf} Icon={Icon}/>
+      <div className="n-rp-billet-tete">
+        <Contenu x={x} c={contenu} rg={rg} photo={photo} aides={aides} prix={prix} neuf={neuf} Icon={Icon}/>
+        <AnneauRetrait limite={rg.limite && rg.limite.source !== 'inconnue' ? rg.limite : (x.limite || null)} arriveeMs={x.arriveeMs}/>
+      </div>
+      {sansArticle(x) && x.suiviColis ? <p className="n-rp-non-relie" data-rp-non-relie="1"><b>{tr('r21.nonRelie')}</b> <NumeroSuivi suivi={x.suiviColis}/></p> : null}
+      <BoutonRelier x={x} Icon={Icon}/>
       {/* (24 nov., retrait-parfait) Plusieurs colis au même point : CHAQUE rangée dit SA date limite LUE (jamais une estimation). */}
       {avecLimite && rg.limite && rg.limite.source === 'lue' && rg.limite.jour && !mention ? <p className="n-rp-limite-colis" data-rp-limite-colis={rg.limite.jour}>{texteJourLimite(rg.limite.jour, loc)}</p> : null}
       {mention ? <p className="n-rp-verif" data-rp-verif-mention={mention}><span className="n-rp-etiquette" data-n-ton="ambre">{tr(MENTION[mention] || MENTION.autre)}</span>{mention === 'autre' && x.raisonVerif ? <span className="n-rp-verif-raison">{x.raisonVerif}</span> : null}
@@ -238,7 +261,8 @@ function LigneLongue({ x, p, aides, Photo, Icon, Logo = null, nouveaux, guichet 
   // Le titre : celui de l'achat relié (ou de la vente retournée, ou de l'e-mail), comme la carte ; sans contenu lu, « Colis {transporteur} ».
   const c = x.contenu || null;
   const titreLu = c && (c.etat === 'relie' || c.etat === 'autre-site' || c.etat === 'retour') ? (c.titre || '') : (rg && rg.titreDe === 'email' ? rg.titre : '');
-  const titre = titreLu || (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : (aides.titre ? aides.titre(x) : ''));
+  const nonRelie = sansArticle(x) && !!x.suiviColis && !titreLu;
+  const titre = nonRelie ? tr('r21.nonRelie') : (titreLu || (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : (aides.titre ? aides.titre(x) : '')));
   // (14 déc., forme demandée) Colis sans code qui se retire au n° : le titre en 1re ligne, « Pas de code · n° … + pièce d'identité »
   // en petit sur la 2e — à la place du code, jamais à la place du titre.
   const numeroSous = !code && !conflit && x.numeroRetrait ? tr('retraits.v.sansCodeNumeroCourt', { n: x.numeroRetrait }) : '';
@@ -249,8 +273,11 @@ function LigneLongue({ x, p, aides, Photo, Icon, Logo = null, nouveaux, guichet 
         <MarqueNouveau genre="retraits" id={x.cle || x.id} t={dateRangeColis(x).ms} className="n-rp-longue-nouveau"/>{/* (21 déc.) « Nouveau », variante forte */}
         <span className="n-rp-longue-titre" data-rp-titre="" data-rp-pas-lu={pasLu ? '' : undefined} data-v2-contenu-raison={pasLu ? c0.raison : undefined}>{x.num ? <span className="n-rp-longue-num"><Plaque numero={x.num}/></span> : null}{titre}</span>
         <span className={'n-rp-longue-sous' + (numeroSous ? ' is-numero' : '')} data-rp-longue-lieu={enGroupe ? undefined : ''}>{lieu}{numeroSous ? <span className="n-rp-longue-numero" data-rp-sans-code="numero" data-rp-numero={x.numeroRetrait}>{(lieu ? ' · ' : '') + numeroSous}</span> : null}{echeance ? <span className="n-rp-longue-ech" data-rp-longue-echeance={rg.limite.jour}>{(lieu ? ' · ' : '') + echeance}</span> : null}{phrasePasLu ? <span className="n-rp-longue-pourquoi" data-rp-pas-lu-pourquoi=""><Pourquoi>{phrasePasLu}</Pourquoi></span> : null}</span>
+        {nonRelie || x.relier ? <span className="n-rp-longue-suivi" data-rp-non-relie={nonRelie ? '1' : undefined}><NumeroSuivi suivi={x.suiviColis}/></span> : null}
         {mention ? <span className="n-rp-etiquette n-rp-longue-mention" data-n-ton="ambre" data-rp-verif-mention={mention}>{tr(MENTION[mention] || MENTION.autre)}</span> : null}
+        <BoutonRelier x={x} Icon={Icon} nom={titre}/>
       </span>
+      <span className="n-rp-longue-anneau"><AnneauRetrait limite={rg.limite && rg.limite.source !== 'inconnue' ? rg.limite : (x.limite || null)} arriveeMs={x.arriveeMs}/></span>
       {code ? <button type="button" className="n-rp-longue-code" data-rp-longue-code="" onClick={voir || undefined} aria-label={tr('retraits.g.montrer1') + ' · ' + code}>{grouperCode(code).map((m, i) => <code key={i + ':' + m}>{m}</code>)}</button>
         : numeroSous ? <span className="n-rp-longue-sans-code" aria-hidden="true" data-rp-sans-code-place=""/>
         : <span className="n-rp-longue-sans-code" data-rp-sans-code={conflit ? 'conflit' : x.numeroRetrait ? 'numero' : 'pas-lu'}>{conflit ? tr('v2.passe.codesEnConflit') : sansCodeTexte(x)}</span>}
@@ -695,7 +722,19 @@ export function RienARetirer({ phrase = '' }) {
 // (3 déc. soir) « bandes » et « tuiles » (les propositions du 3 déc.) restent pour les captures de comparaison.
 // (4 déc., Julien) La présentation par défaut : les RANGÉES LONGUES (« liste ») ; les cartes par point (« c ») restent pour les bancs.
 const varianteRetrait = () => { try { const v = localStorage.getItem('vrm_banc_retrait_variante'); return v === 'a' || v === 'b' || v === 'c' || v === 'tuiles' || v === 'bandes' ? v : 'liste'; } catch (_) { return 'liste'; } };
-export function RetraitsPoints({ points = [], aides, Photo, Icon, Logo, enRouteSansPoint = [], extRelais = 'ok', titre = '', scanner = null, variante = varianteRetrait(), compact = false }) {
+// (21 déc., Julien : connecter l'adresse e-mail est « primordial ») Tant qu'aucune boîte n'est reliée : UNE phrase courte et UN
+// bouton « Connecter mon e-mail » en tête des retraits (les codes, les dates limites et les QR arrivent d'abord par l'e-mail).
+export function InviteEmail({ onConnecter, Icon = null }) {
+  if (typeof onConnecter !== 'function') return null;
+  return (
+    <div className="n-rp-invite" data-rp-invite-email="" role="region" aria-label={tr('r21.email.bouton')}>
+      <span className="n-rp-invite-ic" aria-hidden="true">{Icon ? <Icon name="mail" size={22}/> : null}</span>
+      <p className="n-rp-invite-txt">{tr('r21.email.titre')}</p>
+      <button type="button" className="sb-btn-plein n-rp-invite-btn" data-rp-invite-email-btn="" onClick={onConnecter}>{tr('r21.email.bouton')}</button>
+    </div>
+  );
+}
+export function RetraitsPoints({ points = [], aides, Photo, Icon, Logo, enRouteSansPoint = [], extRelais = 'ok', titre = '', scanner = null, variante = varianteRetrait(), compact = false, inviteEmail = null }) {
   const propres = points.map((p) => ({ ...p, arrives: (p.arrives || []).filter((x) => x && !x.redirige) }));
   const avec = trierPoints(propres.filter((p) => { const d = colisDuPoint(p); return d.comptes.length + d.verif.length > 0; }));
   // Les points où rien n'attend encore, mais où des achats ARRIVENT (prévision) : après, du plus chargé au moins chargé.
@@ -722,7 +761,8 @@ export function RetraitsPoints({ points = [], aides, Photo, Icon, Logo, enRouteS
     return <Guichet point={gp} colis={[...d.comptes, ...d.verif]} depart={guichet.depart} aides={aides} Photo={Photo} Icon={Icon} Logo={Logo}
       nomPoint={gp.nom || nomT || tr('retraits.p.pointRelais')} onFermer={() => setGuichet(null)}/>; })() : null;
   // Le dernier colis retiré au comptoir vide la liste : la feuille reste (« Retiré ✓ · Annuler ») jusqu'à ce qu'il la ferme.
-  if (!avec.length && !bientot.length && !enRouteSansPoint.length) return feuilleGuichet;
+  const invite = inviteEmail ? <InviteEmail onConnecter={inviteEmail} Icon={Icon}/> : null;
+  if (!avec.length && !bientot.length && !enRouteSansPoint.length) return invite || feuilleGuichet ? <>{invite}{feuilleGuichet}</> : null;
   const r = resumeRetraits(avec);
   const nRoute = [...avec, ...bientot].reduce((t, p) => t + (p.attendus || []).length, 0);
   // La carte : un repère par point à la position LUE (liste Vinted), son nombre à retirer, sinon en route.
@@ -742,7 +782,7 @@ export function RetraitsPoints({ points = [], aides, Photo, Icon, Logo, enRouteS
       <div className={'n-rp-resume' + (titre ? ' avec-titre' : '')} data-rp-resume="" aria-label={tr('retraits.v.resumeAria')}>
         {titre ? <h2 className="n-rp-titre" data-rp-titre-liste="">{titre}</h2> : null}
         <p className="n-rp-resume-ligne">
-          {avec.length ? <><b data-rp-resume-colis={r.colis}>{tr('retraits.v.nColis', { n: r.colis })}</b><span aria-hidden="true"> · </span><span data-rp-resume-points={r.points}>{tr('retraits.v.nPoints', { n: r.points })}</span></> : null}
+          {avec.length ? <><b key={'n' + r.colis} className="n-chiffre-bouge" data-rp-resume-colis={r.colis}>{tr('retraits.v.nColis', { n: r.colis })}</b><span aria-hidden="true"> · </span><span data-rp-resume-points={r.points}>{tr('retraits.v.nPoints', { n: r.points })}</span></> : null}
           {r.urgents ? <><span aria-hidden="true"> · </span><span className="n-rp-urgent" data-rp-resume-urgents={r.urgents}>{tr('retraits.v.nUrgents', { n: r.urgents })}</span></> : null}
           {nRoute ? <>{avec.length ? <span aria-hidden="true"> · </span> : null}<span data-rp-resume-route={nRoute}>{tr('retraits.p.nEnRoute', { n: nRoute })}</span></> : null}
         </p>
@@ -752,6 +792,7 @@ export function RetraitsPoints({ points = [], aides, Photo, Icon, Logo, enRouteS
           <Icon name="pin" size={18}/><span>{tr('retraits.p.carte')}</span>
         </button> : null}
       </div>
+      {invite}
       {feuilleGuichet}
       {carte && reperes.length ? <CartePoints reperes={reperes} onPoint={aller} label={tr('retraits.p.carteAria')}/> : null}
       {/* Rien à retirer ni à prévoir sous un point, mais des achats en route sans point lu : « Rien à retirer » d'abord (jamais une

@@ -165,6 +165,7 @@ import ecran_envoi_doute from './it/envoiDoute.js';   // (8 déc.) ventes « à 
 import ecran_achats_suivi from './it/achatsSuivi.js';   // (29 nov.) Achats : transporteur, suivi, point et code de chaque achat
 import ecran_achats_suivi_complet from './it/achatsSuiviComplet.js';   // (1er déc.) transporteur de chaque achat, argent à revenir, points relais
 import ecran_achats_colis from './it/achatsColis.js';
+import ecran_retraits21 from './it/retraits21.js';
 import ecran_import_achats_csv from './it/importAchatsCsv.js';   // (3 déc.) importer les achats d'un autre outil (CSV)
 import ecran_achats_kops from './it/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
 import ecran_arrive_a from './it/arriveA.js';   // (19 déc.) la case « Arrive à » d'un achat
@@ -1591,7 +1592,7 @@ export default {
   "suivi.arreter.non": "Continua",
   "suivi.arreter.oui": "Ferma",
   "suivi.fermer": "Chiudi",
-  "suivi.garde": "Il dettaglio resta in Impostazioni → Dati → «Registro: cosa ha fatto VRM».",
+  "suivi.garde": "Il dettaglio resta in Impostazioni → Sicurezza dei dati → «Registro: cosa ha fatto VRM».",
   "suivi.passes.titre": "Lavori seguiti su questo dispositivo",
   "suivi.reprise.sansEcran": "Riapri la schermata del lavoro per riprendere.",
   // (11 nov., lot sante-comptes) la santé de chaque compte Vinted (src/SanteComptes.jsx)
@@ -1983,7 +1984,7 @@ export default {
   "ebay.err.incertain": "Non so se l'annuncio è partito.",
   "ebay.err.incertain.geste": "Rileggi i tuoi annunci eBay prima di riprovare.",
   "ebay.err.jeton": "L'accesso di questo account eBay è scaduto.",
-  "ebay.err.jeton.geste": "Impostazioni → Piattaforme → Account eBay, poi «Ricollega».",
+  "ebay.err.jeton.geste": "Impostazioni → Connessioni → Account eBay, poi «Ricollega».",
   "ebay.err.droit": "Questo account non ha dato questo permesso a VRM.",
   "ebay.err.droit.geste": "Ricollegalo: eBay richiederà l'accesso.",
   "ebay.err.deja": "Questo articolo è già in vendita o programmato su eBay.",
@@ -2919,6 +2920,7 @@ export default {
   ...ecran_achats_suivi,
   ...ecran_achats_suivi_complet,
   ...ecran_achats_colis,
+  ...ecran_retraits21,
   ...ecran_achats_kops,
   ...ecran_arrive_a,
   ...ecran_kops_capte,

@@ -229,7 +229,7 @@ export default {
   "ebe.pasrelie.ventes": "Vendite ed etichette prepagate",
   "ebe.pasrelie.echanges": "Offerte e messaggi in un posto",
   "ebe.pasrelie.chiffres": "Soldi ricevuti, commissioni dedotte",
-  "ebe.pasrelie.pourquoi": "Accedi sul sito di eBay: VRM non vede mai la tua password. eBay fornisce l'etichetta prepagata, pagata dall'acquirente. Puoi scollegare il tuo account in qualsiasi momento in Impostazioni → Piattaforme → Account eBay.",
+  "ebe.pasrelie.pourquoi": "Accedi sul sito di eBay: VRM non vede mai la tua password. eBay fornisce l'etichetta prepagata, pagata dall'acquirente. Puoi scollegare il tuo account in qualsiasi momento in Impostazioni → Connessioni → Account eBay.",
   // (20 déc., refonte de l’onglet) la grille des parties, comme les autres sites
   "ebe.g.ventes": "Vendite",
   "ebe.g.offres": "Offerte",

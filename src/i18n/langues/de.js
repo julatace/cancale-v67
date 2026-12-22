@@ -165,6 +165,7 @@ import ecran_envoi_doute from './de/envoiDoute.js';   // (8 déc.) ventes « à 
 import ecran_achats_suivi from './de/achatsSuivi.js';   // (29 nov.) Achats : transporteur, suivi, point et code de chaque achat
 import ecran_achats_suivi_complet from './de/achatsSuiviComplet.js';   // (1er déc.) transporteur de chaque achat, argent à revenir, points relais
 import ecran_achats_colis from './de/achatsColis.js';
+import ecran_retraits21 from './de/retraits21.js';
 import ecran_import_achats_csv from './de/importAchatsCsv.js';   // (3 déc.) importer les achats d'un autre outil (CSV)
 import ecran_achats_kops from './de/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
 import ecran_arrive_a from './de/arriveA.js';   // (19 déc.) la case « Arrive à » d'un achat
@@ -1591,7 +1592,7 @@ export default {
   "suivi.arreter.non": "Weiter",
   "suivi.arreter.oui": "Stoppen",
   "suivi.fermer": "Schließen",
-  "suivi.garde": "Die Details bleiben in Einstellungen → Daten → „Protokoll: was VRM getan hat“.",
+  "suivi.garde": "Die Details bleiben in Einstellungen → Datensicherheit → „Protokoll: was VRM getan hat“.",
   "suivi.passes.titre": "Auf diesem Gerät verfolgte Aufgaben",
   "suivi.reprise.sansEcran": "Öffne den Bildschirm der Aufgabe erneut, um fortzusetzen.",
   // (11 nov., lot sante-comptes) la santé de chaque compte Vinted (src/SanteComptes.jsx)
@@ -1983,7 +1984,7 @@ export default {
   "ebay.err.incertain": "Ich weiß nicht, ob das Angebot raus ist.",
   "ebay.err.incertain.geste": "Lies deine eBay-Angebote neu, bevor du es erneut versuchst.",
   "ebay.err.jeton": "Der Zugriff dieses eBay-Kontos ist abgelaufen.",
-  "ebay.err.jeton.geste": "Einstellungen → Plattformen → eBay-Konten, dann „Neu verbinden“.",
+  "ebay.err.jeton.geste": "Einstellungen → Verbindungen → eBay-Konten, dann „Neu verbinden“.",
   "ebay.err.droit": "Dieses Konto gab VRM diese Berechtigung nicht.",
   "ebay.err.droit.geste": "Neu verbinden: eBay fragt erneut nach Zugriff.",
   "ebay.err.deja": "Dieser Artikel ist schon bei eBay oder geplant.",
@@ -2919,6 +2920,7 @@ export default {
   ...ecran_achats_suivi,
   ...ecran_achats_suivi_complet,
   ...ecran_achats_colis,
+  ...ecran_retraits21,
   ...ecran_achats_kops,
   ...ecran_arrive_a,
   ...ecran_kops_capte,

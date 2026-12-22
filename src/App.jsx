@@ -1288,7 +1288,8 @@ const ParcoursArrivee = aLaDemandeFeuille(() => import('./ParcoursArrivee.jsx').
 const CarteParcours = aLaDemandeDiscret(() => import('./ParcoursArrivee.jsx').then((m) => ({ default: m.CarteParcours })));
 // (14 nov.) L'accueil des nouveaux : bilan, premier colis, « Nouveau », langue, notifications (src/accueilNouveaux/).
 import { CLE_ECRANS_VUS, poserStockageEcransVus, ecranNouveau, badgeAvecNouveau, abonnerEcransVus } from "./ecransVus.js";
-import { CLE_CAPTES_VUS } from "./vu/nouveaute.js"; import { brancherNouveautes, DiodeNouveaux, MarqueNouveau } from "./vu/Nouveaute.jsx";   // (21 déc.) « Nouveau » : tout ce qui est capté, en surbrillance tant qu'il n'est pas vu
+import { CLE_CAPTES_VUS } from "./vu/nouveaute.js";
+import { brancherNouveautes, DiodeNouveaux, MarqueNouveau } from "./vu/Nouveaute.jsx";   // (21 déc.) « Nouveau » : tout ce qui est capté, en surbrillance tant qu'il n'est pas vu
 import { CLE_BILAN_MINUTE } from "./clesDemarrage.js";
 import { CLE_PREMIER_COLIS, EVT_BORDEREAU_IMPRIME, bordereauxDejaImprimes } from "./premierColis.js";
 import { CLE_PREMIERE_VENTE_EBAY, premiereVenteEbay, marqueurPremiereVente } from "./ebay/premiereVente.js";   // (9 déc.) la première vente eBay, fêtée UNE fois
@@ -2125,7 +2126,7 @@ import { CLE_PRIX_PARTOUT, reglagePrix, CLE_PARAMS_PARTOUT, reglageParams, ligne
 // ⟦→ ecrans/Feuilles.jsx #5⟧
 import { optionsSelecteur, nomCompteVente, identiteCompteVente, annuaireLbc, ongletSansDonnee, nomPlateforme, logoPlateforme } from "./plateformes.js";
 // ⟦→ ecrans/Comptabilite.jsx #104⟧
-import { lireFile, noterSaisie, instantane, acquitter, compterEnAttente, nuagePlusRecent, fusionAuChargement, oublierCle, CLE_FILE, HORS_FILE } from "./fileEnvoi.js";
+import { lireFile, noterSaisie, instantane, acquitter, compterEnAttente, nuagePlusRecent, fusionAuChargement, oublierCle, rebaserFile, decrireConflits, CLE_FILE, HORS_FILE } from "./fileEnvoi.js";
 import { changementParesseux, PAUSE_PARESSEUSE_MS } from "./envoiParesseux.js";
 import { fetchBorne, raisonStatut, raisonEstReseau, delaiEcriturePour, DELAI_ECRITURE_MS, DELAI_LECTURE_MS, NOM_DELAI } from "./reseauBorne.js";
 import { noterGestes, noterLigne, lireGestes, rejouer as rejouerRegistre, trancher as trancherRegistre, compter as compterGestes, attenteSur as attenteSurGestes, stockageIdbGestes, stockageMemoireGestes, REGLES_GESTES, poserA as poserGeste, valeurA as valeurGeste, CLE_FAITS as CLE_GESTES_FAITS } from "./gestesHorsLigne.js";   // (11 nov.) hors ligne : la file des gestes
@@ -4730,7 +4731,7 @@ const SYNC_KEYS = [
   // (22 déc., ia-reponses-22dec) LA MÉMOIRE DE L'IA de CE vendeur (src/iaMemoire.js : ses corrections, ses règles, 180 j) — sa ligne,
   // jamais lue pour un autre ; « Effacer » la vide.
   'vrm_ia_memoire',
-  // (21 déc., messages-favoris) Les envois aux favoris PROGRAMMÉS « pour la prochaine fois » : { [uid]: { at, texte, cibles } } — SON clic
+  // (21 déc., messages-favoris) Les envois aux favoris PROGRAMMÉS « pour la prochaine fois » : un objet par uid (at, texte, cibles) — SON clic
   // (src/messages/favorisMessages.js) ; parti, ou « a écrit entre-temps », il sort du programme. D'un appareil à l'autre.
   'vrm_favoris_programme',
   // (19 déc., app-intelligente) Le robot qui guide (src/robot/guide.js) : ce qu'il a dit, SES réponses (« Plus tard », « Non merci »,
@@ -5793,7 +5794,7 @@ const RAISONS_SYNC = [
   [/^lettre de numérotation refusée/, 'rt.sync.r.lettre'], [/^cet écran est plus ancien que tes données/, 'rt.sync.r.ancien'],
   [/^session à renouveler/, 'rt.sync.r.session'], [/^la ligne change sans cesse/, 'rt.sync.r.change'],
   [/^pas de connexion internet/, 'rt.sync.r.internet'], [/^le stockage de cet appareil a refusé/, 'rt.sync.r.stockage'],
-  [/^tes réglages n’ont pas pu être lus/, 'rt.sync.r.lus'],
+  [/^tes réglages n’ont pas pu être lus/, 'rt.sync.r.lus'], [/^la base a refusé l’enregistrement \(accès\)/, 'rt.sync.r.acces'],
 ];
 const raisonSyncTr = (r) => {
   const t = String(r || '').trim();
@@ -6496,7 +6497,7 @@ const cloudPush = () => {
       // quand le nuage ACCEPTE (« pas su » ≠ « envoyé »).
       const fileDepart = lireFile(localStorage, owner);
       const instFile = instantane(localStorage, owner);
-      const acquitterFile = () => { if (acquitter(localStorage, owner, instFile)) signalerFile(); };
+      const acquitterFile = (accepte) => { if (acquitter(localStorage, owner, instFile, null, accepte)) signalerFile(); };   // (21 déc.) `accepte` : ce que le nuage porte, base des entrées qui restent
       const premier = lireLocalSync();
       // verrou 2 : ne JAMAIS écraser le cloud avec un état vide.
       if (Object.keys(premier.L).length === 0) { _emitSync('error', 'rien à sauvegarder sur cet appareil (réglages pas encore chargés)'); return; }
@@ -6522,7 +6523,7 @@ const cloudPush = () => {
           const base = {}; for (const k of SYNC_KEYS) { const v = (k === 'vinted_accounts' || gardees.has(k)) ? L[k] : f.data[k]; if (v !== undefined) base[k] = v; }
           _baseNuage = base;
           if (changees.length) emettreClesRelues(changees);
-          acquitterFile();
+          acquitterFile(f.data);
           _settingsConfirmed = Math.max(_settingsConfirmed, revision); _repriseN = 0; _emitSync('synced');
           fini = true; break;
         }
@@ -6571,7 +6572,7 @@ const cloudPush = () => {
           _baseNuage = base; _snapNuage = { data: { ...data, ...(N.vrm_numerotation !== undefined ? { vrm_numerotation: N.vrm_numerotation } : {}) }, rev: data.rev, existe: true, maj: res.majBase || maj };
           if (changees.length) emettreClesRelues(changees);
           fini = true;
-          acquitterFile();
+          acquitterFile(f.data);
           _settingsConfirmed = Math.max(_settingsConfirmed, revision); _repriseN = 0; _emitSync('synced');
           break;
         }
@@ -6586,6 +6587,11 @@ const cloudPush = () => {
           //    erreur). Fusionner avec ce vide EFFAÇAIT les clés de l'appareil (le
           //    jeton du widget disparaissait). Pas su ⇒ rien n'est écrit ni effacé.
           if (ligneDisparue(c)) { _emitSync('error', 'ta ligne de réglages ne se relit pas — rien n’est touché, je réessaie'); planifierReprise(); return; }
+          // ⚠️ (21 déc., numeros-achats) La base rend « 0 ligne écrite » AUSSI quand elle REFUSE l'écriture (règle d'accès
+          // `vrm_acces_ok`, abonnement fini ou pas lu) : PostgREST ne dit rien, la ligne se relit à la MÊME révision. On le
+          // prenait pour « devancé » : six relectures, puis « la ligne change sans cesse », la file gardée sans fin — ses
+          // numéros et prix ne partaient plus, sans la vraie raison. Même révision relue ⇒ refus, dit tel quel.
+          if (_snapNuage.existe && c.existe && rev0 != null && c.rev === rev0) { _emitSync('error', 'la base a refusé l’enregistrement (accès)'); planifierReprise(); return; }
           _snapNuage = { data: c.data, rev: c.rev, existe: c.existe, maj: c.maj };
           await new Promise(ok => setTimeout(ok, 30 * (essai + 1)));
           continue;
@@ -6670,7 +6676,7 @@ const relireNuage = (opts = {}) => {
       // L'appareil avait du neuf que le nuage n'a pas : il part. Sinon le nuage
       // porte DÉJÀ tout ce que la file attendait (envoyé sans réponse) : elle se vide.
       if (SYNC_KEYS.some(k => k !== 'vinted_accounts' && k !== 'vrm_numerotation' && !egalStable(f.data[k], c.data[k]))) cloudPush();
-      else if (acquitter(localStorage, owner, instFile)) signalerFile();
+      else if (acquitter(localStorage, owner, instFile, null, c.data)) signalerFile();
       return true;
     } catch (_) { return false; }
     finally { _relireEnVol = null; }
@@ -16986,6 +16992,9 @@ const ICON_PATHS = {
   cart: <><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></>,
   pulse: <><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></>,
   // (4 déc., A4) « Automatisations · dans l'extension » : la boucle (ça tourne seul) et un petit éclair au centre.
+  // (21 déc., parametres-clairs) « Mes automatismes » (Paramètres → Automatismes) : Lucide sliders-horizontal.
+  colonnes: <><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18"/></>,   // (21 déc.) Lucide columns-3 : « un onglet par site »
+  curseurs: <><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></>,
   automatique: <><path d="M20.5 12a8.5 8.5 0 0 1-14.6 6"/><path d="M3.5 12a8.5 8.5 0 0 1 14.6-6"/><path d="M18.5 2.5V6H15M5.5 21.5V18H9"/><path d="m12.6 8.5-2.6 4h3.2l-1.6 3.5"/></>,
   shield: <><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></>,
   play: <><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></>,
@@ -21683,7 +21692,7 @@ function GuideDemarrageApp(props) {
   // (14 nov., n° 135) Sans Vinted : le parcours de SES plateformes (étapes prouvées, un
   // geste chacune) ; la liste « Relie tes comptes » ne reste que pour les sites qui restent
   // une fois ce parcours fini (eBay à côté de Leboncoin, par exemple).
-  const relierListe = sansVinted && aRelier.length > 0 ? <section className="vrm-choix-plateformes" data-guide-sites="" aria-label={tr('td.relierMesPlateformes')}><h2 style={{fontSize:17,margin:'0 0 8px'}}>Relie tes comptes</h2><p className="vrm-cp-note">Tes plateformes sont prêtes. Voici comment faire arriver tes données.</p><ul style={{fontSize:13,lineHeight:1.6,paddingLeft:18}}>{aRelier.map(id => <li key={id}><b>{nomPlateforme(id)}</b> : {id === 'ebay' ? 'Paramètres → Plateformes → Comptes eBay → Relier un compte.' : `ouvre ton compte sur ${id === 'leboncoin' ? 'leboncoin.fr' : 'vestiairecollective.com'} dans le navigateur avec l’extension VRM.`}</li>)}</ul><Bouton variante="secondaire" onClick={()=>props.onNav?.('settings')}>Ouvrir les paramètres</Bouton></section> : null;
+  const relierListe = sansVinted && aRelier.length > 0 ? <section className="vrm-choix-plateformes" data-guide-sites="" aria-label={tr('td.relierMesPlateformes')}><h2 style={{fontSize:17,margin:'0 0 8px'}}>Relie tes comptes</h2><p className="vrm-cp-note">Tes plateformes sont prêtes. Voici comment faire arriver tes données.</p><ul style={{fontSize:13,lineHeight:1.6,paddingLeft:18}}>{aRelier.map(id => <li key={id}><b>{nomPlateforme(id)}</b> : {id === 'ebay' ? 'Paramètres → Connexions → Comptes eBay → Relier un compte.' : `ouvre ton compte sur ${id === 'leboncoin' ? 'leboncoin.fr' : 'vestiairecollective.com'} dans le navigateur avec l’extension VRM.`}</li>)}</ul><Bouton variante="secondaire" onClick={()=>props.onNav?.('settings')}>Ouvrir les paramètres</Bouton></section> : null;
   return <><LangueDetecteeCarte save={save}/><AlerteDejaRelie lire={lireLitigesVinted} comptes={props.comptes} contact={contactEmail()} onChangerCompte={changerCompteVrm} ou="journee"/>
     <CarteParcoursApp comptes={props.comptes} plein={!!props.plein} sinon={relierListe}/></>;
 }
@@ -34820,7 +34829,9 @@ function AppCoeur() {
           // Une remise à zéro des numéros (013) ou un écran rechargé périmé : ces
           // clés gardent la règle d'avant (le nuage), la file les oublie.
           for (const k of repriseFile.ecartees) oublierCle(localStorage, ownerCh, k);
-          if (repriseFile.conflits.length) setTimeout(() => toast(tr('td.numerosDonnesSansReseau')), 900);
+          // (21 déc.) Un VRAI croisement seulement (la même fiche à deux N°, ou un N° sur deux articles), NOMMÉ : quel
+          // article, quel N° est gardé, quel carton regarder. Plus la phrase générique « donnés sans réseau ».
+          { const msg = decrireConflits(repriseFile.details, tr); if (msg) setTimeout(() => toast(msg), 900); }
         }
         SYNC_KEYS.forEach(k => {
           if (k === 'vinted_accounts') return;
@@ -34852,6 +34863,9 @@ function AppCoeur() {
           }
           try { localStorage.setItem(k, JSON.stringify(val)); } catch (_) {}
         });
+        // (21 déc.) Le nuage lu est désormais la base commune : les entrées restantes de la file la prennent (sinon leur
+        // vieille base refaisait le même « croisement » à chaque ouverture).
+        if (repriseFile) rebaserFile(localStorage, ownerCh, cloud);
         // Ce que l'appareil savait et que le nuage n'avait pas repart vers le
         // nuage dès qu'il est prêt (verrou 1 : la demande attend `markCloudReady`).
         if (ajoutsLocaux > 0) cloudPush();
@@ -36785,7 +36799,8 @@ function AppCoeur() {
                colis, Arrivée d'un colis), le choix du compte et l'aide — rien de perdu, deux touchers au plus. */
             ? (() => { const nCptA = site === 'vinted' ? (comptesChoisissables || []).length : 0;
                 const gesteA = (cle, icone, titre, faire, attrs) => <Natif.Rangee key={cle} icone={<Icon name={icone} size={22}/>} titre={titre} onClick={faire} fin={vitrineAchatsCoque && !ordi ? 'chevron' : null} attrs={{ 'data-ach-geste': cle, ...attrs }}/>;
-                const calcA = vitrineAchatsCoque && ordi ? null : gesteA('calculette', 'euro', tr('achats.calculette'), () => { try { window.dispatchEvent(new Event('vrm:calculette')); } catch (_) {} }, { 'data-achats-calculette': 'menu' });
+                // (21 déc., Julien : « enlève calculette ») La calculette n'est plus proposée dans Achats.
+                const calcA = null;
                 const relierA = vitrineAchatsCoque && ordi ? null : gesteA('relier', 'link', tr('glisser.entree'), () => { try { window.__vrmRelierCible = { at: Date.now(), cible: '', retour: '' }; window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, { 'data-glisser-ouvrir': 'menu' });
                 /* (21 déc., coordinateur : « un écran ne redit jamais le même mot ») Au téléphone, la barre v3 porte le titre ET le « ⋯ »
                    (`ouvrirPlusV4` touche [data-ach-plus]) : la ligne d'avant se tait AUSSI sous « Liste » (le tableau), sinon un second « ⋯ ». */
@@ -36823,7 +36838,9 @@ function AppCoeur() {
                       </Natif.Groupe> : null}
                       {/* (8 déc. soir, maquette v3) Au téléphone, ce qu'Achats avait sous la liste s'ouvre d'ici, en feuille (src/ecrans/Comptabilite.jsx `secV3`). */}
                       {vitrineAchatsCoque && !ordi ? <Natif.Groupe>
-                        {[['hors', 'box', tr('achats.achatsHorsPlateforme')], ['sources', 'chart', tr('av3.sources')], ['plus', 'journal', tr('av3.pourAcheter')], ['recus', 'mail', tr('emails.recusAchatE')]].map(([cle, ic, titre]) =>
+                        {/* (21 déc., Julien) « Achats hors plateforme » une seule fois (« Ajouter un achat » ci-dessus ; ses achats sont dans la liste) ;
+                            « Tes meilleures sources » (des statistiques) quitte Achats pour Argent. */}
+                        {[['plus', 'journal', tr('av3.pourAcheter')], ['recus', 'mail', tr('emails.recusAchatE')]].map(([cle, ic, titre]) =>
                           gesteA('sec-' + cle, ic, titre, () => { try { window.dispatchEvent(new CustomEvent('vrm:achats-section', { detail: cle })); } catch (_) {} }, { 'data-av3-section': cle }))}
                       </Natif.Groupe> : null}
                       {/* (9 déc., v4) ce qui était sur la rangée des outils d'Achats (Chercher, Récents ⌄, Liste) et le Menu (le « ⋯ » du haut ouvre cette feuille) */}

@@ -23,6 +23,12 @@ export default {
   "av3.donneesDu.pourquoi": "Why “data from {date}”?",
   "av3.toutVaBien": "Open “All good?”",
   "av3.chercher": "Purchase, No., code",
+  "av3.origineKops": "Kops only",
+  "av3.viaVtools": "via V-Tools",
+  "av3.nouveau": "New",
+  "av3.nouveauxN": {"one": "{n} new purchase", "other": "{n} new purchases"},
+  "av3.lecture.enCours": "Loading · {n} purchases read so far",
+  "av3.lecture.partielle": {"one": "Incomplete list · {lus} purchases read, {n} account not read yet", "other": "Incomplete list · {lus} purchases read, {n} accounts not read yet"},
   "av3.jusquau": "Until {date}",
   "av3.dispoJusquau": "Available until {date}",   // (20 déc. soir) un colis à retirer : SA date limite LUE (e-mail / transporteur), jamais estimée
   "av3.limitePasSue": "Deadline not known",   // aucune date limite lue : ni anneau ni date inventée
@@ -144,6 +150,9 @@ export default {
   "a3.o.termines": "Completed",
   "a3.o.auPoint": "At the point per Vinted · {n}",
   "a3.o.confirmerN": "Received, not yet confirmed · {n}",
+  "a3.o.probablesN": {"one": "Probably completed by Vinted · {n}", "other": "Probably completed by Vinted · {n}"},
+  "a3.o.probablesLu": "List read on {date} · open your purchases on Vinted to re-read",
+  "a3.o.probablesPasLu": "List not re-read yet · open your purchases on Vinted",
   "a3.o.aVerifierN": "To check · {n}",
   "a3.o.rienRetirer": "Nothing to collect.",
   "a3.o.rienRoute": "No parcel on the way.",

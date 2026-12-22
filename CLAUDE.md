@@ -323,8 +323,8 @@ VRM n'achète **jamais** une étiquette, ne pose **jamais** « livraison gratuit
   jamais 200 sur un email pas rangé.
 - Le classement d'un colis se lit **sur le SUJET d'abord** ; un retour se juge phrase
   par phrase (une condition « s'il n'est pas retiré… » ne constate rien).
-- **Un colis caché est un colis perdu** : on n'écarte jamais un colis en silence ; un
-  colis douteux va dans « à vérifier », visible avec son code, jamais « perdu ».
+- **Colis (21 déc.)** : à retirer = un n° de suivi (ou code + transaction) ; sans n°,
+  pas de carte ; n° à plusieurs achats : une carte, « Relier ».
 
 ### Colis et retraits (le résumé — tout le reste : historique colis)
 - « Prêt à imprimer » est porté par la ligne (`pret`) ; Colis se range sur ce qu'il PEUT faire (prêts · en attente · partis).

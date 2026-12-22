@@ -379,7 +379,7 @@ export function lignePartout(paire, ctx = {}) {
       // Une extension qui ne reçoit pas la catégorie et les critères laisserait Leboncoin les DEVINER
       // (sa prédiction d'après photo et titre) : rien ne part tant qu'elle n'est pas à jour.
       if (!ctx.lbcCriteres && (corr.valeurs.univers || corr.valeurs.type || (corr.valeurs.sousNom && str(ctx.categorieVoie) !== corr.valeurs.sousNom))) {
-        manques.push({ code: 'corr-extension', texte: 'Ton extension ne pose pas encore la catégorie et ses critères', geste: 'Mets-la à jour (Paramètres → Extension) : sinon Leboncoin les devinerait', bloque: true });
+        manques.push({ code: 'corr-extension', texte: 'Ton extension ne pose pas encore la catégorie et ses critères', geste: 'Mets-la à jour (Paramètres → Automatismes) : sinon Leboncoin les devinerait', bloque: true });
       }
     } else if (site === 'vestiaire') {
       if (!corr.hors) {

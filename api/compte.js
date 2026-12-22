@@ -2690,7 +2690,9 @@ export default async function handler(req, res) {
   }
   if(mode==='confidentialite'){
     if(m!=='GET')return repondre(res,405,{ok:false});
-    const u=await utilisateurDe(req);if(!u)return repondre(res,401,{ok:false,raison:'session'});
+    // (21 déc.) Le service de connexion qui ne répond pas (5xx, 429, délai : `undefined`) n'est PAS une session refusée : 503
+    // « pas su » (le navigateur réessaie). Avant : 401, et la porte effaçait le laissez-passer et bloquait l'app.
+    const u=await utilisateurDe(req);if(u===undefined)return repondre(res,503,{ok:false,raison:'verification-indisponible'});if(!u)return repondre(res,401,{ok:false,raison:'session'});
     const resultat=await verifierConfidentialite({url:SUPABASE_URL,anon:ANON,jeton:jetonDe(req),uid:u.id});
     return repondre(res,resultat.ok?200:503,{...resultat,...(resultat.ok?{uid:u.id}:{})});
   }
