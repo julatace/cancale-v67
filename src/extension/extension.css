@@ -28,11 +28,13 @@
   .n-br-tete > .n-bouton-bloc { grid-column: 1 / -1; }
   .n-br-num { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 999px;
     font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--n-encre); background: var(--n-gris-fond); border: 1px solid var(--n-gris-bord); }
-  .n-br-etiq { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1;
-    white-space: nowrap; background: var(--n-gris-fond); color: var(--n-gris); box-shadow: inset 0 0 0 1px var(--n-gris-bord); }
-  .n-br-etiq[data-br-etiq="fait"], .n-br-etiq[data-br-etiq="branche"] { background: var(--n-vert-fond); color: var(--n-vert); box-shadow: inset 0 0 0 1px var(--n-vert-bord); }
+  /* (21 déc., Julien : pas de capsule arrondie ; le vert est réservé à une hausse) Une étiquette d'état = une TUILE de rayon 10, sans
+     anneau ni vert : le gris de surface ; un geste à faire en gras d'encre. */
+  .n-br-etiq { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 10px; font-size: 12px; font-weight: 600; line-height: 1;
+    white-space: nowrap; background: var(--n-gris-fond); color: var(--n-encre-2); box-shadow: none; }
+  .n-br-etiq[data-br-etiq="fait"], .n-br-etiq[data-br-etiq="branche"] { background: var(--n-gris-fond); color: var(--n-encre); box-shadow: none; }
   .n-br-etiq[data-br-etiq="afaire"], .n-br-etiq[data-br-etiq="aouvrir"], .n-br-etiq[data-br-etiq="verif"], .n-br-etiq[data-br-etiq="delie"] {
-    background: var(--n-carte); color: var(--n-encre); font-weight: 700; box-shadow: inset 0 0 0 1px var(--n-bord-controle); }
+    background: var(--n-gris-fond); color: var(--n-encre); font-weight: 700; box-shadow: none; }
   .n-br-gestes { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0; }
   .n-rangee[data-br-etape] .n-rangee-pied { justify-content: flex-start; }
   .n-br-details { padding: 0 16px 4px var(--n-retrait, 52px); }
@@ -59,7 +61,7 @@
   .n-br-tete-icone { width: 64px; height: 64px; }
   .n-br-tete-texte { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
   .n-br-tete-titre { font-size: 22px; line-height: 28px; letter-spacing: -0.01em; }
-  .n-br-etiq[data-br-etiq="pret"] { background: var(--n-vert-fond); color: var(--n-vert); box-shadow: inset 0 0 0 1px var(--n-vert-bord); }
+  .n-br-etiq[data-br-etiq="pret"] { background: var(--n-gris-fond); color: var(--n-encre); box-shadow: none; }
   .n-br-progression { margin: 0 var(--n-marge, 16px) 24px; padding: 20px 8px 12px; background: var(--n-carte); border: 1px solid var(--n-bord);
     border-radius: var(--n-r-carte, 14px); box-shadow: var(--n-ombre-carte); }
   .n-br-pas { display: grid; grid-template-columns: repeat(4, 1fr); list-style: none; margin: 0; padding: 0; position: relative; }
@@ -82,13 +84,13 @@
   .n-br-pas-etat { font-size: 12px; line-height: 14px; color: var(--n-encre-2); }
   .n-br-pas-item[data-br-vue="ici"] .n-br-pas-etat { color: var(--n-encre); font-weight: 700; }
   .n-br-logos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; list-style: none; margin: 16px 0 0; padding: 12px 8px 0; border-top: 1px solid var(--n-trait); }
-  .n-br-logo { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px 0 8px; border-radius: 999px;
-    background: var(--n-gris-fond); box-shadow: inset 0 0 0 1px var(--n-gris-bord); font-size: 13px; font-weight: 600; color: var(--n-encre); max-width: 100%; }
+  .n-br-logo { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px 0 8px; border-radius: 10px;
+    background: var(--n-gris-fond); box-shadow: none; font-size: 13px; font-weight: 600; color: var(--n-encre); max-width: 100%; }
   .n-br-logo-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 120px; }
-  .n-br-logo[data-br-compte-etat="branche"] { background: var(--n-vert-fond); box-shadow: inset 0 0 0 1px var(--n-vert-bord); }
+  .n-br-logo[data-br-compte-etat="branche"] { background: var(--n-gris-fond); box-shadow: none; }   /* (21 déc.) neutre : tuile, marque, coche d'encre */
   .n-br-logo-coche { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 999px;
     border: 2px solid var(--n-bord-controle); box-sizing: border-box; }
-  .n-br-logo-coche[data-br-ok="1"] { background: var(--n-vert); border-color: var(--n-vert); color: var(--n-carte); }
+  .n-br-logo-coche[data-br-ok="1"] { background: var(--n-encre); border-color: var(--n-encre); color: var(--n-carte); }
   .n-br-progression .n-br-gestes { justify-content: center; padding-top: 8px; }
   .n-br-progression .n-br-details { padding: 4px 8px 0; }
   .n-br-pq-bloc + .n-br-pq-bloc { margin-top: 8px; }

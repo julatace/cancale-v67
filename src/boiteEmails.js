@@ -11,6 +11,7 @@
 //    5 nov.) ⇒ `null` et la phrase le dit ; `[]` seulement si on a lu « aucune ».
 import { lectureEmail, expediteurLisible, codeLisible, arriveeAchatVinted } from './journalEmail.js';
 import { tr, localeCourante, langueCourante } from './i18n/index.js';
+import { rubriqueEmail } from '../api/_lib/boite-email.js';
 
 export { expediteurLisible };
 
@@ -194,6 +195,35 @@ export function groupesParJour(emails, maintenant = Date.now()) {
   const sans = l.findIndex((g) => g.cle === 'sans-date');
   if (sans >= 0) l.push(l.splice(sans, 1)[0]);
   return l;
+}
+
+// ── RANGÉS PAR CE QUE VRM A COMPRIS (20 déc., Julien : « ça fait brouillon, autant aller regarder sa boîte mail ») ──
+// La vue « Tout » ne range plus par jour mais par NATURE comprise : d'abord « À vérifier » (ce que VRM n'a pas su lire, jamais
+// caché), puis ce qui demande un geste (codes de retrait, colis arrivés, bordereaux), puis ventes, achats, colis en route,
+// offres, et enfin « Gardés » (newsletters, formes inconnues : conservés, rien à faire). La nature vient du `type` posé au
+// classement et du résumé LU (`rubriqueEmail`, `resume.st`) — rien n'est deviné au texte. Chaque e-mail est dans UNE famille ;
+// aucune famille ne filtre : la somme des familles est la page lue.
+export const FAMILLES_EMAIL = ['averifier', 'codes', 'arrives', 'bordereaux', 'ventes', 'achats', 'colis', 'offres', 'gardes'];
+export function familleEmail(e, delies = {}) {
+  if (!e) return 'gardes';
+  const lec = ceQueVrmAFait(e, delies);
+  if (e.etat === 'a-verifier' || (lec && (lec.etat === 'verifier' || lec.etat === 'incompris'))) return 'averifier';
+  const r = rubriqueEmail(e);
+  const res = e.resume && typeof e.resume === 'object' ? e.resume : null;
+  if (r === 'codes') return 'codes';
+  if (String(e.type || '') === 'bordereau') return 'bordereaux';
+  if (r === 'ventes') return 'ventes';
+  if (r === 'achats') return 'achats';
+  if (r === 'colis') return res && (res.st === 'available' || res.st === 'delivered') && res.sens !== 'sortant' ? 'arrives' : 'colis';
+  if (r === 'offres') return 'offres';
+  return 'gardes';
+}
+// Les familles dans l'ordre, chacune avec ses e-mails (dans l'ordre reçu : du plus récent au plus ancien) ; une famille vide
+// n'est pas rendue. Rend [{ cle, emails }].
+export function groupesParFamille(emails, delies = {}) {
+  const m = new Map(FAMILLES_EMAIL.map((k) => [k, []]));
+  for (const e of Array.isArray(emails) ? emails : []) m.get(familleEmail(e, delies)).push(e);
+  return FAMILLES_EMAIL.filter((k) => m.get(k).length).map((k) => ({ cle: 'f:' + k, famille: k, emails: m.get(k) }));
 }
 
 // Le site d'un expéditeur, pour son logo (Vinted, Leboncoin, eBay, Vestiaire) ;

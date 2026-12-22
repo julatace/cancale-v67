@@ -3,12 +3,12 @@
 import { motsVendeur } from '../profilVendeur.js';
 import { motTaille } from '../vocabulaireVendeur.js';
 import { bordereauxDejaImprimes } from '../premierColis.js';
-import { resoudreTampon, familleDe, texteDuCartouche, contenuDuMode, repousserHorsInterdits, CIBLES as CIBLES_TAMPON } from '../impression/tampons.js';
+import { resoudreTampon, familleDe, texteDuCartouche, contenuDuMode, repousserHorsInterdits, etiquetageDe, CIBLES as CIBLES_TAMPON } from '../impression/tampons.js';
 import { motsTamponRetour } from '../impression/retoursLot.js';
 import { libererBoutonsImprime } from '../impression/occuper.js';
 import { papierThermique, placementEtiquette, carteEncre, boiteEncre, decouperFeuille, fusionnerProches, moduleDuCode, moduleImprimeMm, codeAssezGros, dpiRendu, seuillerNoir, zonesAdresse, CONTRASTES, BANDE_CONTINU_MM } from '../impression/thermique.js';
 import { tr } from '../i18n/index.js';
-import { CARTOUCHES, MENTION, MM_PT, NOM_RECU_ACHAT, NUMEROS_PERIMES_IMPRESSION, NUM_A_VERIFIER_ANNULE, TAMPON, TAMPON_ANNULE, TAMPON_STRICT, _apercuUn, _poserVisionneuse, askConfirm, assurerVersionNumerotation, confirmerNumerosAVerifier, avecSens, bilanThermique, cartoucheTampon, chargerPdfjs, chercherPlaceTampon, choisirTampon, choixTamponValide, cleNum, couperLignes, dateFr, ecrireCartouche, elargir, estTamponAnnule, extractBrand, extractSize, extrasImpression, ficheAVerifier, geoPageA4, imprMode, imprimanteChoisie, isCloudReady, libererOngletPdf, load, ouvrirPdfOnglet, placeLibreTampon, posePrefsImpression, reattribueAEcrire, reglageImpressionChoisi, reglageTamponsChoisi, rotationPage, sansNumTampon, signalerBordereauImprime, tailleAffichee, tamponDePage, texteEcrivable, textesDePage, trouverZoneBlanche, typeBordereau, vendActuel, versPdfAffiche, vmrPhoto, zoneEtiquette, zonesCodesTampon } from '../App.jsx';
+import { ligneGrande, CARTOUCHES, MENTION, MM_PT, NOM_RECU_ACHAT, NUMEROS_PERIMES_IMPRESSION, NUM_A_VERIFIER_ANNULE, TAMPON, TAMPON_ANNULE, TAMPON_STRICT, _apercuUn, _poserVisionneuse, askConfirm, assurerVersionNumerotation, confirmerNumerosAVerifier, avecSens, bilanThermique, cartoucheTampon, chargerPdfjs, chercherPlaceTampon, choisirTampon, choixTamponValide, cleNum, couperLignes, dateFr, ecrireCartouche, elargir, estTamponAnnule, extractBrand, extractSize, extrasImpression, ficheAVerifier, geoPageA4, imprMode, imprimanteChoisie, isCloudReady, libererOngletPdf, load, ouvrirPdfOnglet, placeLibreTampon, posePrefsImpression, reattribueAEcrire, reglageImpressionChoisi, reglageTamponsChoisi, rotationPage, sansNumTampon, signalerBordereauImprime, tailleAffichee, tamponDePage, texteEcrivable, textesDePage, trouverZoneBlanche, typeBordereau, vendActuel, versPdfAffiche, vmrPhoto, zoneEtiquette, zonesCodesTampon } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 import { TAMPONS as TAMPONS_IMPR } from '../impression/thermique.js';
@@ -405,7 +405,7 @@ const pageAvecBande = async (PL, pdf, bold, reg, numero, titre) => {
 const ajouterFicheColis = (PL, pdf, bold, reg, numero, titre, retour = false) => {
   const W = 100 * MM_PT, H = 150 * MM_PT, m = 8 * MM_PT;
   const p = pdf.insertPage(1, [W, H]);
-  const n = texteEcrivable(bold, numero), t = texteEcrivable(reg, titre);
+  const lg = ligneGrande(bold, retour && numero && typeof numero === 'object' ? '' : numero), n = lg.n, t = texteEcrivable(reg, titre);
   let y = H - m;
   if (retour) {
     // (16 nov.) La fiche d'un RETOUR : « RETOUR » en très grand, cerné, puis le N°, le titre, « pas une vente ».
@@ -419,8 +419,8 @@ const ajouterFicheColis = (PL, pdf, bold, reg, numero, titre, retour = false) =>
     p.drawText(texteEcrivable(reg, mr.pied), { x: m, y: m, size: 7.5, font: reg, color: PL.rgb(0.35, 0.35, 0.35) });
     return;
   }
-  if (n) {
-    const txt = `N° ${n}`; let tn = 64;
+  if (lg.grand) {
+    const txt = lg.grand; let tn = 64;
     while (tn > 12 && bold.widthOfTextAtSize(txt, tn) > W - 2 * m) tn--;
     y -= tn * 0.8; p.drawText(txt, { x: m, y, size: tn, font: bold, color: PL.rgb(0, 0, 0) }); y -= tn * 0.45;
   }
@@ -438,7 +438,7 @@ const ajouterFichePreparation = async (PL, pdf, bold, reg, { numero = '', titre 
   const tt = Math.max(6, Math.min(9, W / 32));
   if (retour) {
     // (16 nov.) La fiche d'un RETOUR dit RETOUR en premier, en très grand, cerné : jamais la fiche d'une vente.
-    const mr = motsTamponRetour({ num: numero }, tr), haut = texteEcrivable(bold, mr.haut) || 'RETOUR';
+    const mr = motsTamponRetour({ num: typeof numero === 'object' ? '' : numero }, tr), haut = texteEcrivable(bold, mr.haut) || 'RETOUR';
     let tg = Math.min(64, H * 0.16); while (tg > 10 && bold.widthOfTextAtSize(haut, tg) > L - 8) tg--;
     p.drawRectangle({ x: m, y: y - tg - 6, width: L, height: tg + 6, borderColor: noir, borderWidth: 2.5 });
     ligne(haut, bold, tg); y -= 4;
@@ -446,8 +446,8 @@ const ajouterFichePreparation = async (PL, pdf, bold, reg, { numero = '', titre 
   } else
   for (const l of couperLignes(bold, tt, texteEcrivable(bold, 'Fiche de préparation · à mettre DANS le colis, pas dessus'), L, 2)) ligne(l, bold, tt);
   p.drawLine({ start: { x: m, y: y - 1 }, end: { x: W - m, y: y - 1 }, thickness: 0.8, color: noir }); y -= 3;
-  const n = texteEcrivable(bold, numero);
-  if (n) { const txt = `N° ${n}`; let tn = Math.min(64, H * 0.16); while (tn > 10 && bold.widthOfTextAtSize(txt, tn) > L) tn--; ligne(txt, bold, tn); }
+  const lg = ligneGrande(bold, numero);
+  if (lg.grand) { const txt = lg.grand; let tn = Math.min(64, H * 0.16); while (tn > 10 && bold.widthOfTextAtSize(txt, tn) > L) tn--; ligne(txt, bold, tn); }
   if (typeof photo === 'function') { try { photo = await photo(); } catch (_) { photo = null; } }
   if (photo) {
     try {
@@ -481,8 +481,12 @@ const ajouterFichePreparation = async (PL, pdf, bold, reg, { numero = '', titre 
 // comprise) ou une adresse repérée — une place posée à la main qui chevauche est REPOUSSÉE à la place libre la
 // plus proche (`repousse: true`, l'écran le dit). Rend aussi `mentionBoite`, `interdits`, `codes` (l'éditeur
 // de Paramètres les dessine, le banc les juge).
-const tamponnerBordereau = async (PL, pdf, { numero, titre, thermique = false, choix = null, bloques = [], fiche = null, th = null, tampon = null, retour = false } = {}) => {
-  const n = String(numero == null ? '' : numero).trim(), t = String(titre == null ? '' : titre).trim();
+const tamponnerBordereau = async (PL, pdf, { numero, titre, grand = '', thermique = false, choix = null, bloques = [], fiche = null, th = null, tampon = null, retour = false } = {}) => {
+  const n0 = String(numero == null ? '' : numero).trim(), t = String(titre == null ? '' : titre).trim();
+  // (20 déc., lot etiquetage) `grand` : SA référence sur la grande ligne quand la case N° est éteinte (texteDuCartouche). Jamais
+  // avec un N° ni sur un retour ; portée jusqu'au dessin par `{ grand }` (ligneGrande : écrite telle quelle, sans « N° »).
+  const g = !n0 && !retour ? String(grand == null ? '' : grand).trim() : '';
+  const n = g ? { grand: g } : n0;
   // (17 nov., lot tampon-qr) « Créé par vrm.center » ne s'enlève plus (Julien) : posé à CHAQUE impression, quel que soit
   // le réglage rangé, à sa place de toujours (au-dessus du code) — jamais à la main, jamais une autre place rapide.
   const T = tampon || {}, veutMention = true;
@@ -650,7 +654,7 @@ const poserEtiquettesThermiques = async (PL, out, page, z, numero, bold, titre =
   const ts = (imp && imp.ts) || resoudreTampon(reglageTamponsChoisi(), { famille: (imp && imp.famille) || 'autre', thermique: true });
   for (const e of etiquettes) {
     // (16 nov.) Un RETOUR : son N° et son titre tels quels (le réglage du tampon de VENTE ne s'y applique pas).
-    const contenu = imp && imp.retour ? { numero: n, titre } : texteDuCartouche(ts.contenu, { numero: n, titre, taille: imp && imp.taille, sansNum: sansNumTampon(imp && imp.site, titre) });
+    const contenu = imp && imp.retour ? { numero: n, titre } : texteDuCartouche(ts.contenu, { numero: n, titre, taille: imp && imp.taille, sansNum: sansNumTampon(imp && imp.site, titre), sku: imp && imp.etiq });
     const bande = papier.continu && (contenu.numero || contenu.titre || (imp && imp.retour)) ? BANDE_CONTINU_MM * MM_PT : 0;
     let { d, pl } = await composerEtiquette(PL, page, e, e.sens, papier, bande);
     let rendu = null, noir = false;
@@ -673,7 +677,7 @@ const poserEtiquettesThermiques = async (PL, out, page, z, numero, bold, titre =
     // quart de tour que VRM lui a donné (pdf-lib tourne dans le sens trigonométrique : +90 ⇒ le texte MONTE, 270°).
     const sensPose = pl.angle === 90 ? 270 : pl.angle === -90 ? 90 : 0;
     const textesV = rendu && rendu.textes && rendu.textes.length ? rendu.textes : null;
-    const t = await tamponnerBordereau(PL, d, { numero: contenu.numero, titre: contenu.titre, thermique: true, choix, bloques, fiche, th: { boite: boiteAff, bloques, adresses, marge: papier.marge * MM_PT, sens: sensPose, textes: textesV }, tampon: td.tampon, retour: !!(imp && imp.retour) });
+    const t = await tamponnerBordereau(PL, d, { numero: contenu.numero, titre: contenu.titre, grand: contenu.grand, thermique: true, choix, bloques, fiche, th: { boite: boiteAff, bloques, adresses, marge: papier.marge * MM_PT, sens: sensPose, textes: textesV }, tampon: td.tampon, retour: !!(imp && imp.retour) });
     modes.push(t.mode);
     const mms = codes.map((c) => c.mm).filter((x) => x != null);
     details.push({ mode: t.mode, raison: t.raison || '', echelle: pl.s, tourne: pl.tourne, noir, W: pl.W, H: pl.H, codes: codes.length, retrouves,
@@ -728,6 +732,13 @@ const poserBordereau = async (PL, out, src, { numero, title, pos, thermique, cho
   { const c = imp.tampon ? contenuDuMode(imp.tampon) : null; if (c) imp.ts = { ...imp.ts, contenu: c }; }
   // Un RETOUR : le cartouche RETOUR (lot impression-retours), son N° et son titre écrits, quel que soit le réglage des ventes.
   if (imp.retour) imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, num: true, titre: true } };
+  // (20 déc., lot etiquetage) SA référence, lue par SA règle sur le titre et la description de CETTE annonce (`imp.description` :
+  // undefined = pas lue) — jamais un N° de rangement (src/impression/tampons.js `lireSku`). `etiquetage` est rendu : l'aperçu
+  // dit « Référence pas trouvée » quand la case est cochée et que rien n'a été lu.
+  imp.etiq = imp.retour ? null : etiquetageDe(imp.tampons, imp.ts.contenu, { titre: title, description: imp.description });
+  const etiquetage = imp.etiq ? { sku: imp.etiq.etat, texte: imp.etiq.sku || '', raison: imp.etiq.raison || '' } : null;
+  const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille, sansNum: sansNumTampon(imp.site, title), sku: imp.etiq });
+  const cartouche = imp.retour ? null : { numero: contenu.numero || '', titre: contenu.titre || '', grand: contenu.grand || '' };   // ce que l'aperçu montre = ce qui est imprimé
   let z = thermique ? zoneEtiquette(PL, first) : { ok: false };
   // Pas su, ou une zone qui ne fait qu'un QUART de la feuille (le cadre d'UNE des étiquettes
   // d'une A4 à 2 ou 4) : la feuille entière est découpée d'après l'encre et les codes.
@@ -743,9 +754,8 @@ const poserBordereau = async (PL, out, src, { numero, title, pos, thermique, cho
     const { k: n, modes, details, poses } = await poserEtiquettesThermiques(PL, out, first, z, numero, out.__vrmGras, title, choisir, imp);
     const reste = src.getPageIndices().slice(1);
     if (reste.length) (await out.copyPages(src, reste)).forEach((p) => out.addPage(p));
-    return { isole: true, etiquettes: n, raison: '', tampons: modes, details, poses, famille: imp.famille };
+    return { isole: true, etiquettes: n, raison: '', tampons: modes, details, poses, famille: imp.famille, etiquetage, cartouche };
   }
-  const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille, sansNum: sansNumTampon(imp.site, title) });
   // (2 déc., lot bordereau-format) IMPRIMANTE CLASSIQUE + une page au format étiquette : l'étiquette sur une feuille A4,
   // à sa taille réelle (`poserEtiquetteSurA4`), le N° lisible (12 mm) sur elle ou à côté d'elle.
   if (!thermique && estPageEtiquette(first)) {
@@ -754,7 +764,7 @@ const poserBordereau = async (PL, out, src, { numero, title, pos, thermique, cho
     let adresses = []; try { adresses = geoPageA4(PL, first).adresses.map((q) => ({ ...q, x: q.x + cadre.x, y: q.y + cadre.y })); } catch (_) { adresses = []; }
     const page0 = a4.getPages()[0], td = tamponDePage(imp, page0, false);
     const choix = imp.places && imp.places.n !== undefined ? td.libreN : choisir ? await choisir(a4, { isole: false, k: 0 }) : td.libreN;
-    const t = await tamponnerBordereau(PL, a4, { numero: contenu.numero, titre: contenu.titre, thermique: false, choix, tampon: { ...td.tampon, adresses, cadre, lisible: true, versCadre: true }, retour: !!imp.retour });
+    const t = await tamponnerBordereau(PL, a4, { numero: contenu.numero, titre: contenu.titre, grand: contenu.grand, thermique: false, choix, tampon: { ...td.tampon, adresses, cadre, lisible: true, versCadre: true }, retour: !!imp.retour });
     const pose = { page: out.getPageCount(), cle: td.cle, W: A4_PT.w, H: A4_PT.h, mode: t.mode, place: t.place || null, mentionBoite: t.mentionBoite || null, interdits: t.interdits || [], interditsMention: t.interditsMention || t.interdits || [], codes: t.codes || [], repousse: !!t.repousse, libre: !!choix, etiquette: cadre, zone: t.zone || '', format: 'a4', surA4: true };
     (await out.copyPages(a4, a4.getPageIndices())).forEach((p) => out.addPage(p));
     // Les pages suivantes : au format étiquette ⇒ leur feuille A4 (la même pose) ; plus grandes ⇒ telles quelles.
@@ -763,20 +773,20 @@ const poserBordereau = async (PL, out, src, { numero, title, pos, thermique, cho
       if (estPageEtiquette(p)) { const d = await PL.PDFDocument.create(); await poserEtiquetteSurA4(PL, d, p); (await out.copyPages(d, [0])).forEach((q) => out.addPage(q)); }
       else (await out.copyPages(src, [i])).forEach((q) => out.addPage(q));
     }
-    return { isole: false, etiquettes: 0, raison: '', tampons: [t.mode], details: [], poses: [pose], famille: imp.famille, surA4: true };
+    return { isole: false, etiquettes: 0, raison: '', tampons: [t.mode], details: [], poses: [pose], famille: imp.famille, surA4: true, etiquetage, cartouche };
   }
   // Page entière (A4 normale, ou thermique sans étiquette repérée) : le même
   // tampon ; ce qu'il écrit est SON choix (`tamponA4`, ou `tamponTh` en thermique).
   const td = tamponDePage(imp, first, false), geo = geoPageA4(PL, first);
   const choix = pos || (imp.places && imp.places.n !== undefined ? td.libreN : choisir ? await choisir(src, { isole: false, k: 0 }) : td.libreN);
   // (2 déc.) Imprimante classique : le N° à 12 mm au moins, et hors de l'étiquette le blanc le plus proche d'elle.
-  const t = await tamponnerBordereau(PL, src, { numero: contenu.numero, titre: contenu.titre, thermique, choix, tampon: { ...td.tampon, adresses: geo.adresses, cadre: geo.cadre, lisible: !thermique, versCadre: !thermique && !!geo.cadre }, retour: !!imp.retour });
+  const t = await tamponnerBordereau(PL, src, { numero: contenu.numero, titre: contenu.titre, grand: contenu.grand, thermique, choix, tampon: { ...td.tampon, adresses: geo.adresses, cadre: geo.cadre, lisible: !thermique, versCadre: !thermique && !!geo.cadre }, retour: !!imp.retour });
   const { w: Wa, h: Ha } = tailleAffichee(src.getPages()[0]);
   // (1er déc., lot apercu-bordereaux) `etiquette` : la partie utile de la page (points, page affichée) — l'aperçu la montre
   // en grand, les consignes du transporteur restent derrière (« Page entière »). `zone` : où le tampon a trouvé sa place.
   const pose = { page: out.getPageCount(), cle: td.cle, W: Wa, H: Ha, mode: t.mode, place: t.place || null, mentionBoite: t.mentionBoite || null, interdits: t.interdits || [], interditsMention: t.interditsMention || t.interdits || [], codes: t.codes || [], repousse: !!t.repousse, libre: !!choix, etiquette: t.etiquette || geo.cadre || null, zone: t.zone || '', format: thermique ? 'thermique' : 'a4' };
   (await out.copyPages(src, src.getPageIndices())).forEach((p) => out.addPage(p));
-  return { isole: false, etiquettes: 0, raison: thermique ? (z.raison || 'mise en page inconnue') : '', tampons: [t.mode], details: [], poses: [pose], famille: imp.famille };
+  return { isole: false, etiquettes: 0, raison: thermique ? (z.raison || 'mise en page inconnue') : '', tampons: [t.mode], details: [], poses: [pose], famille: imp.famille, etiquetage, cartouche };
 };
 // ⟦← App.jsx #12⟧
 // ⟦→ ecrans/Comptabilite.jsx #177⟧
@@ -809,7 +819,7 @@ const annotateAndDownloadBordereauBrut = async (numero, title, pdfArrayBuffer, p
     places = rep && rep.places ? rep.places : null;
     if (rep && rep.imprimante) thermique = rep.imprimante === 'thermique';   // (2 déc.) le papier montré dans l'aperçu
   } else choisir = choisirTampon({ PL, src, numero, titre: title, apercu: apercuVoulu, thermique, site: opts.site || '' });
-  const r0 = await poserBordereau(PL, pdf, src, { numero, title, pos, thermique, choisir, impression: { ...extrasImpression(numero, title, opts.extra || {}), site: opts.site || '', ...(places ? { places } : {}) } });
+  const r0 = await poserBordereau(PL, pdf, src, { numero, title, pos, thermique, choisir, impression: { ...extrasImpression(numero, title, opts.extra || {}), site: opts.site || '', ...(typeof (opts.extra || {}).description === 'string' ? { description: opts.extra.description } : {}), ...(places ? { places } : {}) } });
   const hasNum = numero != null && String(numero).trim() !== '';
   posePrefsImpression(PL, pdf);
   const bytes = await pdf.save();
@@ -863,6 +873,7 @@ const composerBordereaux = async (items, resolvePos, opts = {}) => {
       if (it.retour) { impIt.retour = true; impIt.emplacement = ''; }   // la paire part : aucune case de rangement
       else if (it.tampon && TAMPONS_IMPR.includes(it.tampon)) impIt.tampon = it.tampon;
       impIt.site = it.site || '';
+      if (typeof it.description === 'string') impIt.description = it.description;   // (20 déc.) pour SA référence (`lireSku`)
       if (it.places) impIt.places = it.places;   // (16 nov.) les places posées dans l'aperçu avant impression
       const r1 = await poserBordereau(PL, out, src, { numero: it.numero, title: it.title, pos, thermique, impression: impIt, choisir: it.retour ? null : it.tampon === 'rien' ? null : choisirTampon({ PL, src, numero: it.numero, titre: it.title, apercu: opts.apercu === undefined ? false : opts.apercu, deja: dejaLot, thermique, site: it.site || '' }) });
       for (const t of r1.tampons || []) { if (t === 'fiche') fiches++; else if (t === 'bande') bandes++; }
@@ -874,7 +885,7 @@ const composerBordereaux = async (items, resolvePos, opts = {}) => {
       if (it.invBytes) {
         try { const isrc = await PDFDocument.load(it.invBytes); (await out.copyPages(isrc, isrc.getPageIndices())).forEach(p => out.addPage(p)); nInv++; } catch (_) {}
       }
-      plages.push({ index, cle: it.cle != null ? String(it.cle) : String(index), debut, n: out.getPageCount() - debut, poses: r1.poses || [], famille: r1.famille || '', ...(it.retour ? { retour: true } : {}) });
+      plages.push({ index, cle: it.cle != null ? String(it.cle) : String(index), debut, n: out.getPageCount() - debut, poses: r1.poses || [], famille: r1.famille || '', etiquetage: r1.etiquetage || null, cartouche: r1.cartouche || null, ...(it.retour ? { retour: true } : {}) });
       // (1er déc., lot apercu-bordereaux) L'attente suit les étapes RÉELLES : ce bordereau est tamponné et posé.
       if (opts.etape) { try { opts.etape({ cle: it.cle != null ? String(it.cle) : String(index), ok: true, mode: (r1.tampons || [])[0] || '' }); } catch (_) {} }
     } catch (e) {

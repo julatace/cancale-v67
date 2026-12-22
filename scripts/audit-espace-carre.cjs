@@ -75,6 +75,7 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
   fs.mkdirSync(path.join(dir, 'design'));
   fs.mkdirSync(path.join(dir, 'ecrans'));
   fs.writeFileSync(path.join(dir, 'design', 'carteChiffres.js'), lignes.join('\n') + '\n');
+  fs.writeFileSync(path.join(dir, 'colisCouverture.js'), lire('src/colisCouverture.js') || '');   // (21 déc.) « au moins » : la vraie règle
   fs.writeFileSync(path.join(dir, 'ecrans', 'n.mjs'), src);
   // (19 déc.) la lecture de la publication d'Annonces : le VRAI module, recopié tel quel.
   fs.writeFileSync(path.join(dir, 'annoncesEnLignePub.js'), lire('src/annoncesEnLignePub.js') || '');

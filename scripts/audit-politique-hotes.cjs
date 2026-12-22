@@ -92,6 +92,9 @@ const COUPLES = {
   'src/parrainage/EcranParrainage.jsx|wa.me': ['lien', LIEN + ' — « WhatsApp » du parrainage : le lien de partage (25 nov.)'],
   // (14 déc., publier-article) « Voir » : l'annonce EN LIGNE (vue par identité), bâtie de SON identifiant (`lienAnnonce`), ouverte sur SON toucher.
   'src/atelier/publier.js|www.ebay.fr': ['lien', LIEN + ' — « Voir » l’annonce eBay publiée (14 déc., publier-article)'],
+  'src/premiersPas/accueilSites.js|www.vinted.fr': ['lien', LIEN + ' — premiers pas : « Ouvrir » le site choisi pour que l’extension voie le compte, sur SON toucher (20 déc., premiers-pas-sites)'],
+  'src/premiersPas/accueilSites.js|www.leboncoin.fr': ['lien', LIEN + ' — premiers pas : « Ouvrir » le site choisi pour que l’extension voie le compte, sur SON toucher (20 déc., premiers-pas-sites)'],
+  'src/premiersPas/accueilSites.js|www.vestiairecollective.com': ['lien', LIEN + ' — premiers pas : « Ouvrir » le site choisi pour que l’extension voie le compte, sur SON toucher (20 déc., premiers-pas-sites)'],
   'src/atelier/publier.js|www.vinted.fr': ['lien', LIEN + ' — « Voir » l’annonce Vinted publiée (14 déc., publier-article)'],
   'src/atelier/publier.js|www.leboncoin.fr': ['lien', LIEN + ' — « Voir » l’annonce Leboncoin publiée (14 déc., publier-article)'],
   'src/enAttente/PublierAussi.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Ouvrir Leboncoin » : la tâche en file part quand le site est ouvert (28 nov. ; 30 nov., 5.469.0)'],
@@ -110,6 +113,10 @@ const COUPLES = {
   'src/reconnu/supprimerAncienne.js|fr.vestiairecollective.com': ['lien', LIEN + ' — « Ouvrir l’annonce » (Vestiaire) : l’ancienne annonce à supprimer SOI-MÊME quand l’extension ne peut pas, sur SON toucher (20 déc., repub-reconnu)'],
   'src/reconnu/supprimerAncienne.js|www.ebay.fr': ['lien', LIEN + ' — « Ouvrir l’annonce » (eBay) : l’ancienne annonce à supprimer SOI-MÊME quand l’extension ne peut pas, sur SON toucher (20 déc., repub-reconnu)'],
   'src/reconnu/annoncer.js|www.vinted.fr': ['lien', LIEN + ' — « Voir l’ancienne » : l’ancienne annonce encore en ligne après une republication, ouverte sur SON toucher ; supprimer reste SON clic confirmé (16 déc., repub-reconnu)'],
+  // (20 déc., autre-site) « Ouvrir » sous « Vinted / Leboncoin / Vestiaire pas lu » du choix d'une annonce à mettre ailleurs, sur SON toucher.
+  'src/publier/ChoixAnnonce.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir » sous « Vinted pas lu » (20 déc., autre-site)'],
+  'src/publier/ChoixAnnonce.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Ouvrir » sous « Leboncoin pas lu » : Mes annonces (20 déc., autre-site)'],
+  'src/publier/ChoixAnnonce.jsx|fr.vestiairecollective.com': ['lien', LIEN + ' — « Ouvrir » sous « Vestiaire pas lu » (20 déc., autre-site)'],
   'src/EtatLecture.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir Vinted » sous « Pourquoi » d’une lecture pas faite (8 déc.)'],
   'src/natif/ecrans/Annonces.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir sur Vinted » : la page de SA transaction (n° lu dans l’e-mail), ouverte sur SON toucher depuis la fiche d’une vente vue par e-mail (18 déc., ventes-email-annonces)'],
   'src/natif/ecrans/Aujourdhui.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir mon porte-monnaie » quand rien n’est lu (8 déc.)'],

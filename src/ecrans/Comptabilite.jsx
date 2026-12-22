@@ -124,6 +124,7 @@ import { exempleActif } from '../modeExemple.js';
 import { AIDE_ECRANS } from '../aideEcrans.js';
 import * as photosVinted from '../photosVinted.js';
 import { MINERAL } from '../themeMineral.js';
+import { paletteV4 } from '../natif/paletteV4.js';   // (20 déc.) « Relier un achat » : la feuille sur les jetons v4
 import { motsInsecables } from '../motsInsecables.jsx';
 import { colisEbay, delaiEnvoiEbay, texteDelaiEbay } from '../../api/_lib/ebay-a-expedier.js';
 import { etatAnnonceVcBrut, stockVestiaire, retraitsVestiaire, etapeMotVc, vcVenteAnnulee, vcArgentVerse, numVcVente, montantRecuVc, dateVenteVc, dateVersementVc, colisVcAPoster, colisVcPartisLus, aExpedierVc, expeditionVc } from '../../api/_lib/vestiaire-regle.js';
@@ -139,7 +140,7 @@ import { ventesPasRelues, publierPasRelues } from '../ventes/ventesPasRelues.js'
 import NoteVentesPasRelues from '../ventes/NoteVentesPasRelues.jsx';
 import { avecVentesEmail, gesteVenteEmail, STATUT_VENTE_EMAIL, groupesVentesEmailEnTete, statutVentesEmail } from '../venteEmailFraiche.js';
 import { TAMPONS as TAMPONS_IMPR } from '../impression/thermique.js';
-import { TAILLES_TAMPON, avecChoix, aEcrire, resoudreTampon, avecPlace } from '../impression/tampons.js';
+import { TAILLES_TAMPON, avecChoix, aEcrire, resoudreTampon, avecPlace, skuVeutDescription, avecEtiquetage } from '../impression/tampons.js';
 import { lignesRetoursLot, estRetour } from '../impression/retoursLot.js';
 import { occuperPendant, libererBoutonsImprime } from '../impression/occuper.js';
 import { papierThermique, MODULE_MIN_MM } from '../impression/thermique.js';
@@ -712,16 +713,19 @@ import { FeuilleARepondreEbay, FeuilleEncoreSurEbay } from '../ebay/ApresVenteFe
 import { lireVenduDirect, appliquerVenduDirect } from '../ebay/venduDirect.js';   // (11 déc.) la vente eBay vue en secondes, lue par l'app
 import { LIGNE_VENDU_EMAIL, fusionnerVenduEmail } from '../../api/_lib/vendu-retirer.js';   // (18 déc.) la vente vue par E-MAIL, jointe à « Retirée partout »
 import { NUM_RETRAIT_LIEN, EBAY_ENCORE_LIEN } from '../retrait/lien.js';   // (22 nov., intégration finale ; 11 déc. : la notification eBay)
+import { preuveLbc, preuveEbay, preuveVinted, preuveVestiaire, listeAProposer } from '../retrait/aMontrer.js';   // (20 déc.) la rangée « Vendue sur X » : seulement une annonce PROUVÉE en ligne
 let _eavLienPris = false;   // le lien de la notification n'ouvre la liste qu'une fois par chargement
 // (9 déc.) « Retirée partout » (src/retrait/FeuilleRetrait.jsx) À LA DEMANDE : son morceau ne part que s'il y a une vente à
 // retirer (la liste publiée) ou le lien d'une notification — sinon Ma journée ne le charge pas (budget-vitesse).
 let _modRetrait = null;
 const chargerRetrait = () => import('../retrait/FeuilleRetrait.jsx').then((m) => { _modRetrait = m; return m; });
 const CarteRetraitsParesseuse = lazySur(chargerRetrait);
+// (20 déc., Julien : « ça fait que me proposer ça tout en haut […] alors que les annonces ne sont même plus en ligne ») La place
+// n'est réservée que pour une annonce PROUVÉE encore en ligne ailleurs (src/retrait/aMontrer.js) : une vente ancienne dont les
+// annonces sont parties, ou un site jamais relu, ne réserve plus rien (« pas su » ne vaut pas « oui »).
 const aDesRetraits = () => {
   if (NUM_RETRAIT_LIEN) return true;
-  const l = load(RETIRER_CLE, null);
-  return !!(l && ((Array.isArray(l.items) && l.items.length) || (Array.isArray(l.pasSurs) && l.pasSurs.length)));
+  return listeAProposer(load(RETIRER_CLE, null));
 };
 // (10 déc., chargement-rapide — vidéo de Julien, 15:28 : deux cartes « Retirée partout » arrivaient EN TÊTE après l'écran, tout
 // descendait de ~147 px) LA PLACE EST DÉCIDÉE À LA 1RE IMAGE : une liste rangée sur l'appareil ⇒ une rangée de 72 px réservée
@@ -881,6 +885,7 @@ import { fileDepuisIdentites } from '../reprise/feuilles.js';   // (15 déc., re
 import { useBoiteRecus } from '../mentor/useBoite.js';   // (15 déc., mentor) la boîte e-mail est-elle reliée ? (le reçu d'un achat)
 import { etatRecuAchat } from '../mentor/regle.js';
 import { useAnnulationsPub, annulerVente } from '../ventes/annulationsPub.js';   // (17 déc., lot-annule) « Vente annulée sur Vinted ? »
+import { couvertureVentesVinted, avecCouverture, aposterPartiel, nomsManqueVinted } from '../colisCouverture.js';   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
 // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement. (16 déc.) Chargé à la demande : les
 // phrases du conseiller (« Pourquoi ? » des reçus) quittent la part du démarrage (audit-francais-differe, 86 Ko).
 const MentorRecuFicheParesseux = lazySur(() => import('../mentor/RecuAchat.jsx').then((m) => ({ default: m.MentorRecuFiche })));
@@ -942,6 +947,11 @@ const PublierALaMain = aLaDemande(() => import('./Republier.jsx').then((m) => ({
 // ⟦← App.jsx #57⟧   // (16 nov.) les retours dans « Imprimer »
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : { ChoixPapier, FeuilleImpression } (était importé en statique)
 const ChoixPapier = aLaDemandeFeuille(() => import('../ImpressionSimple.jsx').then((m) => ({ default: m.ChoixPapier })));
+const EtiquetagePremiere = aLaDemande(() => import('../parametres/Etiquetage.jsx').then((m) => ({ default: m.EtiquetagePremiere })));   // (20 déc., lot etiquetage)
+// (20 déc., lot etiquetage) « Étiquetage » demandé UNE fois, à la PREMIÈRE impression : DANS la question du papier (jamais
+// choisi ⇒ jamais imprimé), si le réglage n'a jamais été posé (`etiquetage.vu`). Qui a déjà son papier (Julien) garde son
+// tampon tel quel, sans question ; le réglage se change dans Réglages → Imprimante. Pas su ⇒ rien demandé.
+const etiquetageAPoser = () => { try { return !reglageTamponsChoisi().etiquetage.vu; } catch (_) { return false; } };
 const FeuilleImpression = aLaDemandeFeuille(() => import('../ImpressionSimple.jsx').then((m) => ({ default: m.FeuilleImpression })));
 // ⟦← App.jsx #62⟧
 // (14 nov., refonte des listes) Sur la CARTE d'un colis, la date estimée dépassée se dit en trois mots ; « vérifie la
@@ -1552,19 +1562,8 @@ const fetchEmailSales = async () => {
 // et le code postal pour Mondial Relay quand il est LU — jamais deviné.
 const trackUrl = (carrier, suivi, codePostal = '') => { const l = lienSuivi(carrier, suivi, codePostal); return l ? l.url : ''; };
 // ⟦← App.jsx #148⟧
-// ── RATTRAPAGE AUTOMATIQUE DES EMAILS MIS DE CÔTÉ ───────────────────────────
-// Julien : « je ne veux pas qu'il y ait un bouton pour traiter les mails, dès
-// que ça arrive ça doit apparaître ». Les emails qui arrivent MAINTENANT sont
-// déjà traités tout seuls (§5.43) ; ce qui restait manuel, c'était le retard.
-// Il ne l'est plus : l'écran Achats le résorbe de lui-même, en silence.
-//
-// ⚠️ LES COLIS D'ABORD. 593 emails à la file, c'est plusieurs minutes ; ce qu'il
-//    attend (le QR, le code de retrait) doit apparaître en quelques secondes.
-//    On trie donc sur le SUJET — lu en scalaire, jamais le corps (§34).
-const SUJET_COLIS = /colis|pickup|relais|retir|disponible|chronopost|mondial|consigne|livrais|d[ée]p[ôo]t|suivi/i;
-// Une seule passe par chargement de page : sans ce garde-fou, revenir sur
-// l'onglet Achats relancerait la boucle.
-let _rattrapageLance = false;
+// (20 déc., décision de Julien) Plus de RATTRAPAGE AUTOMATIQUE des e-mails mis de côté : la réclamation n'existe
+// plus (api/email-rattacher.js la refuse, 410). Un e-mail appartient à l'adresse de transfert qui l'a reçu.
 
 const retraitMode = (t) => {
   const c = CARRIERS[carrierKey(t && t.carrier)] || {};
@@ -15840,57 +15839,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // La réponse de la route des emails mis de côté (la MÊME que Réglages lit,
   // §11) : Ma journée en tire la ligne « que personne ne peut récupérer ».
   const misDeCote = useMisDeCote();
-  // RATTRAPAGE AUTOMATIQUE (voir le commentaire au-dessus de `SUJET_COLIS`).
-  // Aucun bouton : on répare, on montre l'avancement, et les colis apparaissent
-  // au fur et à mesure. `silencieux` coupe les notifications — on rattrape de
-  // l'historique, pas des nouveautés.
-  // ⚠️ AUCUN INDICATEUR : Julien ne veut rien voir du rattrapage (« je ne veux
-  //    pas qu'il y ait marqué traité »). Il tourne en fond ; ce qui apparaît,
-  //    ce sont les colis eux-mêmes, au fur et à mesure.
-  useEffect(() => {
-    // Achats ET Ma journée : c'est là qu'il regarde en premier. Attendre qu'il
-    // ouvre précisément Achats retardait l'apparition d'un colis pour rien.
-    if (!(curSub === 'achats' || curSub === 'journee' || curSub === 'bordereaux') || _rattrapageLance) return;
-    _rattrapageLance = true;
-    let mort = false;
-    (async () => {
-      // ⚠️ Par la ROUTE, plus sous RLS : base cloisonnée, un email non attribué
-      //    vit sous le propriétaire NEUTRE, invisible à tout vendeur ; seul le
-      //    serveur sait lesquels sont à lui (`lireEmailsMisDeCote`). Les lignes
-      //    déjà rejouées (VIDÉES, `supprime`) n'y sont pas — sans ce filtre on
-      //    reprenait les 593 mêmes emails à chaque ouverture.
-      // ⚠️ Pas su ⇒ on réessaiera à la prochaine ouverture (« rien lu » ne vaut
-      //    pas « rien à rattraper »).
-      const lu = await lireEmailsMisDeCote();
-      if (lu === null) { _rattrapageLance = false; return; }
-      // (5 déc.) Un e-mail « pas signé par l'expéditeur » ne se rejoue JAMAIS seul : SON clic confirmé (Boîte).
-      const lignes = lu.filter(x => x && x.id && String(x.nonAuthentifie) !== 'true');
-      if (!lignes.length || mort) return;
-      // Les colis passent devant : c'est ce qu'on attend à l'écran.
-      lignes.sort((a, b) => (SUJET_COLIS.test(b.sujet || '') ? 1 : 0) - (SUJET_COLIS.test(a.sujet || '') ? 1 : 0));
-      const nColis = lignes.filter(x => SUJET_COLIS.test(x.sujet || '')).length;
-      let ratesDeSuite = 0;
-      for (let i = 0; i < lignes.length && !mort; i++) {
-        try {
-          const r = await fetch('/api/email-rattacher', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', ...(AUTH.session && AUTH.session.access_token ? { Authorization: `Bearer ${AUTH.session.access_token}` } : {}) },
-            body: JSON.stringify({ id: lignes[i].id, silencieux: true }),
-          });
-          const j = await r.json().catch(() => ({}));
-          ratesDeSuite = (j && j.ok) ? 0 : ratesDeSuite + 1;
-        } catch (_) { ratesDeSuite++; }
-        // Réseau coupé / serveur en panne : on s'arrête au lieu d'insister 600 fois.
-        if (ratesDeSuite >= 8) break;
-        // Dès que les colis sont passés, on rafraîchit : le QR et le code
-        // apparaissent sans attendre la fin du reste.
-        if (i + 1 === nColis || (i + 1) % 40 === 0) { try { const t = await fetchEmailTracking({ force: true }); if (!mort && t) setTracking(t); } catch (_) {} }
-      }
-      if (!mort) { try { const t = await fetchEmailTracking({ force: true }); if (!mort && t) setTracking(t); } catch (_) {} }
-    })();
-    return () => { mort = true; };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [curSub]);
+  // Lue une fois à l'ouverture de Ma journée (le rattrapage qui la lisait en passant est retiré le 20 déc.).
+  useEffect(() => { if (curSub === 'journee' && misDeCote === undefined) lireMisDeCote(); /* eslint-disable-next-line */ }, [curSub]);
   useEffect(() => { if (curSub==='achats' && achEmails===undefined) fetchEmailAchats().then(setAchEmails); /* eslint-disable-next-line */ }, [sub]);
   useEffect(() => { if (curSub==='ventes' && boostsDetected===null) fetchHarvestBoosts().then(setBoostsDetected); /* eslint-disable-next-line */ }, [sub]);
   useEffect(() => { if (curSub==='achats' && vintedPoints===null) fetchHarvestPickupPoints().then(setVintedPoints); /* eslint-disable-next-line */ }, [sub]);
@@ -18452,7 +18402,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const lb = colisAutres.leboncoin, vc = colisAutres.vestiaire;
       // `enRetard` : une limite LUE et dépassée (`retard`), jamais une date
       // estimée (revue du 22 oct.) — le même nombre que le widget (`overdue`).
-      const v = { total: toShip.length + (eb ? eb.length : 0) + (lb ? lb.length : 0) + (vc ? vc.length : 0),
+      let v = { total: toShip.length + (eb ? eb.length : 0) + (lb ? lb.length : 0) + (vc ? vc.length : 0),
         enRetard: toShip.filter(t => t.retard).length + (eb ? eb.filter(x => x.jours != null && x.jours < 0).length : 0) + (vc ? vc.filter(x => x.jours != null && x.jours < 0).length : 0),
         vinted: toShip.length, ebay: eb ? eb.length : null, leboncoin: lb ? lb.length : null, vestiaire: vc ? vc.length : null,
         nePasPoster: colisEb ? colisEb.nePasPoster.length : null, aVerifier: doutesEnvoi.size, at: Date.now() };
@@ -18467,16 +18417,20 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       v.sigListe = Array.isArray(v.liste) ? v.liste.map((x) => `${x.num}|${x.jour}|${x.heure}|${x.nom}`).join(';') : '';
       // (22 nov., à distance) Combien par compte Vinted (par IDENTITÉ : le compte de la vente) — « Mes comptes » le montre.
       try { const pc = {}; for (const t of toShip) { const u = String(((t.o || {})._acc || {}).vinted_user_id || ''); if (/^\d{1,20}$/.test(u)) pc[u] = (pc[u] || 0) + 1; } v.parCompte = pc; } catch (_) { v.parCompte = null; }
+      // (21 déc., aposter-pas-su) Ce que la publication a LU : comptes Vinted pas lus ⇒ « au moins » et leur nom ; aucun lu ⇒
+      // `total: null` (« — »), jamais « 0 à envoyer » (§5). Règle : src/colisCouverture.js.
+      v = avecCouverture(v, couvertureVentesVinted({ comptes: (accounts || []).map((a) => a && a.vinted_user_id), ko: sales.failedUids, ecarte: acctOff,
+        nomDe: (u) => { const a = (accounts || []).find((x) => String(x && x.vinted_user_id) === String(u)); return (a && (a.login || a.vinted_login)) || ''; } }));
       const avant = load('vrm_colis_aposter', null);
       // (6 nov., onglets A) Et une fois l'heure même sans changement : le badge et la carte ne croient
       // qu'une publication de moins de 12 h (`publicationColisFraiche`) — un nombre stable restait
       // daté de la veille alors que l'écran qui le compte était ouvert.
-      if (!avant || avant.total !== v.total || avant.enRetard !== v.enRetard || avant.ebay !== v.ebay || avant.leboncoin !== v.leboncoin || avant.vestiaire !== v.vestiaire || avant.nePasPoster !== v.nePasPoster || avant.aVerifier !== v.aVerifier || avant.sigListe !== v.sigListe || JSON.stringify(avant.parCompte || null) !== JSON.stringify(v.parCompte || null) || !(Date.now() - (Number(avant.at) || 0) < 3600000)) {
+      if (!avant || avant.total !== v.total || avant.vinted !== v.vinted || JSON.stringify(avant.vintedManque || []) !== JSON.stringify(v.vintedManque || []) || avant.enRetard !== v.enRetard || avant.ebay !== v.ebay || avant.leboncoin !== v.leboncoin || avant.vestiaire !== v.vestiaire || avant.nePasPoster !== v.nePasPoster || avant.aVerifier !== v.aVerifier || avant.sigListe !== v.sigListe || JSON.stringify(avant.parCompte || null) !== JSON.stringify(v.parCompte || null) || !(Date.now() - (Number(avant.at) || 0) < 3600000)) {
         save('vrm_colis_aposter', v);
         try { window.dispatchEvent(new CustomEvent('vrm:colis')); } catch (_) {}
       }
     } catch (_) {}
-  }, [toShip, sales.items, emailBords, colisEb, colisAutres, lotsTx, doutesEnvoi]);
+  }, [toShip, sales.items, sales.failedUids, accounts, emailBords, colisEb, colisAutres, lotsTx, doutesEnvoi]);
   // ── MA JOURNÉE HORS LIGNE : LA PHOTO, APRÈS UNE LECTURE COMPLÈTE (21 oct.) ──
   // Ce que Ma journée montre — colis à expédier, colis à retirer avec leurs
   // codes et QR — rangé SUR L'APPAREIL, au nom de CE vendeur
@@ -18696,6 +18650,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fillBuyAchats.items, accounts]);
   useEffect(() => { if (fillBuyOpen) chargerAchats(); }, [fillBuyOpen, chargerAchats]);
+  // (21 déc., revue de Relier au téléphone : la colonne des achats restait « … ») La feuille « Relier » ouverte charge SES achats dès
+  // que les comptes sont là — l'ouverture par l'événement `vrm:relier-ouvrir` pouvait partir avant eux (comptes vides ⇒ rien chargé).
+  useEffect(() => { if (glisserOuvert && accounts.length && !fillBuyAchats.items && !fillBuyAchats.loading) chargerAchats(); /* eslint-disable-next-line */ }, [!!glisserOuvert, accounts.length]);
   // (17 nov., lot relier-tout-achat) La feuille « Relier un achat » ouverte : la page derrière ne défile plus (le doigt qui
   // arrive au bout de la liste ne fait plus glisser l'écran du dessous).
   const pickerOuvert = !!pickerFor;
@@ -22891,10 +22848,24 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (24 nov., main-vert) La progression avance APRÈS la lecture de CHAQUE bordereau (dans la boucle de lecture) — depuis
     // le 22 nov. elle ne bougeait qu'une fois TOUT lu (0 sur 50, puis 50 d'un coup ; banc lot-preparation-reprise).
     const lues = await avecRafaleEtiquettes(async () => { const L = []; for (const l of lignes) { const o = await lireOctetsLigne(l); L.push(o); dire({ type: 'lu', cle: String(l.cle), ok: !!o.buf, raison: o.raison || '' }); if (pas) pas(L.length); } return L; });
+    // (20 déc., lot etiquetage) SA référence lue dans la DESCRIPTION (règle « dernier nombre de la description » ou « code
+    // après un préfixe ») : la fiche de CETTE annonce, par SON identité (`identiteAnnonce` : transaction → item_id, sinon la
+    // photo exacte — jamais le titre), lue dans `vinted_item_details` pour les seuls articles imprimés (§4.4). Pas lue ⇒
+    // undefined ⇒ « Référence pas trouvée » dite dans l'aperçu, rien d'écrit à sa place.
+    const descriptions = {};
+    // Une lecture ratée ne bloque jamais l'impression : rien lu ⇒ « pas trouvée », dit.
+    try {
+      if (skuVeutDescription(reglageTamponsChoisi())) {
+        const ids = {};
+        for (const l of lignes) { if (l.site !== 'vinted' || !l.e || !l.e.o) continue; let id = null; try { id = identiteAnnonce(l.e.o); } catch (_) { id = null; } if (id && /^\d+$/.test(String(id))) ids[l.cle] = String(id); }
+        const lu = Object.keys(ids).length ? await lireFichesPage(Object.values(ids)) : null;
+        if (lu) for (const [cle, id] of Object.entries(ids)) { const f = lu[id]; if (f && typeof f.description === 'string') descriptions[cle] = f.description; }
+      }
+    } catch (_) { /* rien lu : aucune description, la référence de la description sera « pas trouvée » */ }
     for (const [i, l] of lignes.entries()) {
       const o = lues[i];
       if (!o.buf) { raisons[l.cle] = o.raison; continue; }
-      items.push({ numero: l.num || '', title: l.titre || '', pdfBuf: o.buf, invBytes: o.invBytes, cle: l.cle, site: l.site, ligne: l, retour: estRetour(l), tampon: !estRetour(l) && TAMPONS_IMPR.includes((tampons || {})[l.cle]) ? tampons[l.cle] : null, places: places && places[l.cle] ? places[l.cle] : null });
+      items.push({ numero: l.num || '', title: l.titre || '', ...(typeof descriptions[l.cle] === 'string' ? { description: descriptions[l.cle] } : {}), pdfBuf: o.buf, invBytes: o.invBytes, cle: l.cle, site: l.site, ligne: l, retour: estRetour(l), tampon: !estRetour(l) && TAMPONS_IMPR.includes((tampons || {})[l.cle]) ? tampons[l.cle] : null, places: places && places[l.cle] ? places[l.cle] : null });
     }
     if (!items.length) return { vide: true, raisons, lignes };
     const r = await composerBordereaux(items, (w, h) => posForFormat(w, h, false), { imprimante: format, apercu, etape: (e) => dire({ type: 'pose', ...e }) });
@@ -22988,7 +22959,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (imprBusy) return;
     // Le papier, UNE fois : jamais choisi (ni ici, ni dans Réglages, ni sur un autre appareil) ⇒ la question ; le
     // toucher sur un papier imprime aussitôt (2 touchers la première fois, 1 ensuite).
-    if (isCloudReady() && !imprTouchee.current && formatRetenu(load('vrm_imprimante', null)) == null) { setChoixPapier({ puis: cles ? [...cles] : [], retours: opts.retours instanceof Set ? [...opts.retours] : null }); return; }
+    if (isCloudReady() && !imprTouchee.current && formatRetenu(load('vrm_imprimante', null)) == null) { setChoixPapier({ puis: cles ? [...cles] : [], retours: opts.retours instanceof Set ? [...opts.retours] : null, etiq: etiquetageAPoser() }); return; }
     lancerImpression(cles, formatLot, tamponsPerso, opts);
   };
   // (16 nov., lot tampons-parametres — Julien : « je sélectionne ce que je veux imprimer, et après ça m'ouvre une
@@ -23219,6 +23190,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (2 déc., lot bordereau-format) Le papier changé DEPUIS l'aperçu : la même sélection, recomposée sur le nouveau papier,
     // l'aperçu rouvert (il montre exactement la feuille qui sortira).
     if (c && c.apercu) { const ch = c.apercu.choisies || []; lancerImpression(new Set(ch.filter((l) => !String(l.cle).startsWith('r:')).map((l) => l.cle)), imprMode(f), c.apercu.tampons || tamponsPerso, { retours: new Set(ch.filter((l) => String(l.cle).startsWith('r:')).map((l) => l.cle)) }); return; }
+    // (20 déc., lot etiquetage) le papier choisi à la première impression range aussi « Étiquetage posé » (coché ou non).
+    if (c && c.etiq) { try { ecrireReglageTampons(avecEtiquetage(reglageTamponsChoisi(), { vu: true })); } catch (_) {} }
     if (c && c.puis) lancerImpression(c.puis.length ? new Set(c.puis) : null, imprMode(f), tamponsPerso, { retours: Array.isArray(c.retours) ? new Set(c.retours) : null });
   };
   imprimerLotRef.current = imprimerLot;
@@ -24907,6 +24880,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const nomL = (id) =>
       Object.values(comptesL).find((c) => String(c.id) === String(id))?.name ||
       String(id || "Compte Leboncoin");
+    // (20 déc., Julien : « les annonces ne sont même plus en ligne ») La preuve « en ligne » de chaque annonce (la lecture complète
+    // la plus récente de « Mes annonces », < 24 h — src/retrait/aMontrer.js) : seule une preuve fait monter « retirer » dans la rangée.
+    const lecturesL = Array.isArray(rows) ? rows.find((r) => r.id === "lbc_listings")?.lectures || null : null;
+    const maintenantP = Date.now();
     for (const ad of Object.values(items)) {
       if(!ad||ad.id==null)continue;
       const lien = lienAnnonceLeboncoin(ad);
@@ -24931,6 +24908,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             : null,
         lien: idDuLien===String(ad.id)?lien:null,
         onglet: "leboncoin",
+        preuve: preuveLbc(ad, { enVente: (x) => annonceLbcEnVente(x, venduesL), lectures: lecturesL, maintenant: maintenantP }),
       });
     }
     for (const v of Object.values(ventesL))
@@ -24977,6 +24955,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           String(a.listingStatus || a.status || ""),
         ),
         onglet: "ebay_annonces",
+        preuve: (() => { const lg = ea.lignes?.find((l) => l.compte.ref === (a._compte || "principal"))?.ligne; return preuveEbay({ active: !/(ended|sold|inactive|supprim)/i.test(String(a.listingStatus || a.status || "")), complet: lg?.complet, capturedAt: Number(lg?.capturedAt) || null, maintenant: maintenantP }); })(),
       });
     for (const o of ev?.items || [])
       if (commandeEbayEngagee(o))
@@ -25028,6 +25007,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             ? "https://www.vinted.fr/items/" + it.id
             : null,
           onglet: "cat_annonces",
+          preuve: preuveVinted(it, { complete: Array.isArray(listings.items) && !listings.incomplet, lu: Number(listings.lues?.[String(it._acc?.vinted_user_id)]) || null, maintenant: maintenantP }),
         });
     // (9 déc.) Le prix de la vente (lu sur SA commande, en euros ; sinon rien) : « Vendue sur Vinted · 58 € » du guide.
     const montantVinted = new Map();
@@ -25066,7 +25046,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (Array.isArray(rowsVc) && rowsVc.every((r) => r.owner === owner && ["vc_listings", "vc_ventes"].includes(r.id))) {
       const lst = rowsVc.find((r) => r.id === "vc_listings") || null;
       const rv = retraitsVestiaire({ lst: avecNumerosVc(lst), ventes: (rowsVc.find((r) => r.id === "vc_ventes") || {}).ventes || {}, mots: motsVendeur() });
-      annonces.push(...rv.annonces); ventes.push(...rv.ventes); manques.push(...rv.manques);
+      annonces.push(...rv.annonces.map((x) => ({ ...x, preuve: preuveVestiaire(x && x.active) }))); ventes.push(...rv.ventes); manques.push(...rv.manques);
     } else manques.push("Vestiaire non relu");
     for(const l of ea?.lignes||[])if(l.ligne?.complet===true&&Number(l.ligne.capturedAt)>0)completes.push({plateforme:'eBay',compte:String(l.compte.ref),at:Number(l.ligne.capturedAt)});
     if(Array.isArray(listings.items)&&!listings.incomplet)for(const a of accounts)if(!acctOff(a.vinted_user_id)&&Number(listings.lues?.[a.vinted_user_id])>0)completes.push({plateforme:'Vinted',compte:String(a.vinted_user_id),at:Number(listings.lues[a.vinted_user_id])});
@@ -32427,7 +32407,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // (12 nov., finitions) Un site choisi (Ventes · eBay…) : le nombre de CE site, de la même publication
           // (`vrm_colis_aposter.<site>`) — « À envoyer · 30 » (les colis Vinted) s'affichait sur eBay. Pas lu ⇒ rien.
           const nEnv = !pubEnv ? null : siteColis === 'toutes' ? (Number.isFinite(pubEnv.total) ? pubEnv.total : null) : (Number.isFinite(pubEnv[siteColis]) ? pubEnv[siteColis] : null);
-          const envPartiel = siteColis === 'toutes' && !!pubEnv && (pubEnv.ebay === null || pubEnv.leboncoin === null || pubEnv.vestiaire === null);
+          const envPartiel = aposterPartiel(pubEnv, siteColis);   // (21 déc.) + un compte Vinted pas lu (src/colisCouverture.js)
           const nRet = pubRet && Number.isFinite(pubRet.total) ? pubRet.total : null;
           // (19 nov., capture iPhone de Julien : Achats · Leboncoin disait « À retirer · 15 · 2 d'ici demain · 15 avec code
           // · 5 à vérifier » sur une liste VIDE — ses colis Vinted) Sous un site, les nombres de « À retirer » se comptent
@@ -32881,7 +32861,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               <button type="button" className="vrm-impr-lien" data-impr-format={formatLot} aria-label={tr('impr.formatAria', { format: nomFormatImpression(formatLot) })} disabled={!!imprBusy} onClick={() => setChoixPapier({ puis: null })}>{nomFormatImpression(formatLot)}<span aria-hidden="true"> ▾</span></button>
               <button type="button" className="vrm-impr-lien" data-lot-ouvrir="1" data-impr-autres={resLot.autres} disabled={!!imprBusy || batchBusy} onClick={ouvrirLot}>{resLot.autres > 0 ? tr('impr.choisirAutres', { n: resLot.autres }) : tr('impr.choisir')}</button>
             </div> : null}
-            {choixPapier ? <ChoixPapier Feuille={SheetShell} valeur={formatRetenu(load('vrm_imprimante', null)) ? formatLot : null} puisImprimer={!!choixPapier.puis} onChoisir={choisirPapier} onFermer={() => { const c = choixPapier; setChoixPapier(null); if (c && c.apercu) setApercuImpr(c.apercu); }}/> : null}
+            {choixPapier ? <ChoixPapier Feuille={SheetShell} valeur={formatRetenu(load('vrm_imprimante', null)) ? formatLot : null} puisImprimer={!!choixPapier.puis} enPlus={choixPapier.puis && choixPapier.etiq ? <EtiquetagePremiere/> : null} onChoisir={choisirPapier} onFermer={() => { const c = choixPapier; setChoixPapier(null); if (c && c.apercu) setApercuImpr(c.apercu); }}/> : null}
             {apercuImpr ? <ApercuAvantImpression onMonte={libererBoutonsImprime} Feuille={SheetShell} Bouton={Bouton} etat={apercuImpr} entree={prepsRef.current.get(apercuImpr.sig) || null} dessiner={dessinerPdf} occupe={!!imprBusy} progression={progresRef.current.get(apercuImpr.sig) || null}
               onPoser={poserApercu} onOrigine={origineApercu} onTous={(v) => setApercuImpr((x) => (x ? { ...x, tous: v } : x))} onImprimer={imprimerApercu} onFermer={() => setApercuImpr(null)}
               onPapier={() => { const a = apercuRef.current; if (!a || imprBusy) return; setApercuImpr(null); setChoixPapier({ puis: null, apercu: a }); }}/> : null}
@@ -34521,10 +34501,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           </div>
         </ModaleAccessible>, document.body)}
       {/* Modale : relier un achat — la feuille complète (« Filtres et lots ») */}
-      {pickerFor && pickerFor._plus && createPortal(
+      {/* (20 déc.) La palette d'avant (ardoise #22262B la nuit) cède aux jetons v4 : plus de fond gris au-dessus de l'app noire. */}
+      {pickerFor && pickerFor._plus && (() => { const CV = paletteV4(C); return createPortal(
         <ModaleAccessible onFermer={()=>setPickerFor(null)} data-relier-feuille data-relier-autre={pickerFor._autre ? String(pickerFor._autre) : undefined} onClick={()=>setPickerFor(null)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:18500,display:'flex',alignItems:'flex-end',justifyContent:'center'}}>
           <FermeAuRetour fermer={()=>setPickerFor(null)}/>
-          <div className="vrm-relier-feuille-boite" role="dialog" aria-modal="true" aria-label={tr('relierTout.titreFeuille')} onClick={e=>e.stopPropagation()} style={{background:C.bg,width:'100%',maxWidth:520,borderRadius:'14px 14px 0 0',display:'flex',flexDirection:'column',overflow:'hidden'}}>
+          <div className="vrm-relier-feuille-boite" role="dialog" aria-modal="true" aria-label={tr('relierTout.titreFeuille')} onClick={e=>e.stopPropagation()} style={{background:CV.bg,width:'100%',maxWidth:520,borderRadius:'14px 14px 0 0',display:'flex',flexDirection:'column',overflow:'hidden'}}>
             {/* ⚠️ ON MONTRE LA PAIRE QU'ON RELIE. La modale couvrait l'écran et
                 demandait « quel achat correspond à CETTE paire ? » sans jamais
                 dire laquelle : il fallait se souvenir de la carte sur laquelle
@@ -34534,31 +34515,31 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 « Glisser » et ×. Dessous, LA VENTE qu'on relie, en grand : sa photo (64), son titre ENTIER, « Marque · taille », son prix en
                 gras — on voit d'un coup d'œil laquelle (avec 35 Spezial, c'est là qu'on relie le mauvais achat). */}
             <div style={{padding:'6px 8px 0 16px',display:'flex',alignItems:'center',gap:8}}>
-              <span style={{flex:1,minWidth:0,fontSize:17,fontWeight:600,color:C.text}}>{tr('relierTout.titreFeuille')}</span>
-              <button type="button" data-glisser-ouvrir="feuille" onClick={()=>ouvrirGlisser()} style={{flexShrink:0,border:'none',background:'transparent',color:C.accent,fontSize:15,fontWeight:600,cursor:'pointer',minHeight:44,padding:'0 8px',fontFamily:'inherit'}}>{tr('glisser.entree')}</button>
-              <button type="button" data-relier-fermer onClick={()=>setPickerFor(null)} aria-label={tr('relierTout.fermer')} style={{flexShrink:0,border:'none',background:'transparent',fontSize:22,color:C.muted,cursor:'pointer',minWidth:44,minHeight:44,display:'flex',alignItems:'center',justifyContent:'center'}}>×</button>
+              <span style={{flex:1,minWidth:0,fontSize:17,fontWeight:600,color:CV.text}}>{tr('relierTout.titreFeuille')}</span>
+              <button type="button" data-glisser-ouvrir="feuille" onClick={()=>ouvrirGlisser()} style={{flexShrink:0,border:'none',background:'transparent',color:CV.accent,fontSize:15,fontWeight:600,cursor:'pointer',minHeight:44,padding:'0 8px',fontFamily:'inherit'}}>{tr('glisser.entree')}</button>
+              <button type="button" data-relier-fermer onClick={()=>setPickerFor(null)} aria-label={tr('relierTout.fermer')} style={{flexShrink:0,border:'none',background:'transparent',fontSize:22,color:CV.muted,cursor:'pointer',minWidth:44,minHeight:44,display:'flex',alignItems:'center',justifyContent:'center'}}>×</button>
             </div>
-            <div data-relier-cible="" style={{margin:'4px 16px 8px',padding:12,borderRadius:14,background:C.card,border:`1px solid ${C.border}`,display:'flex',alignItems:'center',gap:12}}>
-              <div data-relier-cible-photo="" style={{width:64,height:64,borderRadius:12,background:C.border,flexShrink:0,overflow:'hidden',display:'flex',alignItems:'center',justifyContent:'center'}}>
+            <div data-relier-cible="" style={{margin:'4px 16px 8px',padding:12,borderRadius:14,background:CV.card,border:`1px solid ${CV.border}`,display:'flex',alignItems:'center',gap:12}}>
+              <div data-relier-cible-photo="" style={{width:64,height:64,borderRadius:12,background:CV.border,flexShrink:0,overflow:'hidden',display:'flex',alignItems:'center',justifyContent:'center'}}>
                 {pickerFor.photo && !imgMortes.has(pickerFor.photo)
                   ? <PhotoVinted src={pickerFor.photo} alt="" onError={()=>noterImgMorte(pickerFor.photo)} style={{width:'100%',height:'100%',objectFit:'cover'}}/>
-                  : <span style={{fontSize:20}}><Icon name="image" size={22} style={{color:C.muted,opacity:.55}}/></span>}
+                  : <span style={{fontSize:20}}><Icon name="image" size={22} style={{color:CV.muted,opacity:.55}}/></span>}
               </div>
               <div style={{flex:1,minWidth:0}}>
-                <div data-relier-cible-titre style={{fontSize:17,fontWeight:600,color:C.text,overflowWrap:'anywhere',lineHeight:1.3,minWidth:0}}>{pickerFor.title}</div>
-                <div data-relier-cible-sous="" style={{fontSize:15,color:C.muted,marginTop:2,display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
+                <div data-relier-cible-titre style={{fontSize:17,fontWeight:600,color:CV.text,overflowWrap:'anywhere',lineHeight:1.3,minWidth:0}}>{pickerFor.title}</div>
+                <div data-relier-cible-sous="" style={{fontSize:15,color:CV.muted,marginTop:2,display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
                   {numeros[pickerFor.id]?.numero ? <Natif.Plaque numero={numeros[pickerFor.id].numero}/> : null}
                   <span>{[pickerFor.brand || extractBrand(String(pickerFor.title || '')) || '', pickerFor.size ? tr('vv.taille', { t: pickerFor.size }) : ''].filter(Boolean).join(' · ')}</span>
                 </div>
               </div>
-              {pickerFor.price!=null && Number.isFinite(Number(pickerFor.price)) ? <div data-relier-cible-prix="" style={{flexShrink:0,fontSize:17,fontWeight:700,color:C.text,whiteSpace:'nowrap'}}>{eur(pickerFor.price).toFixed(2).replace('.',',')}{'\u00a0€'}</div> : null}
+              {pickerFor.price!=null && Number.isFinite(Number(pickerFor.price)) ? <div data-relier-cible-prix="" style={{flexShrink:0,fontSize:17,fontWeight:700,color:CV.text,whiteSpace:'nowrap'}}>{eur(pickerFor.price).toFixed(2).replace('.',',')}{'\u00a0€'}</div> : null}
             </div>
             <div data-relier-achat-corps className="vrm-relier-feuille-corps" style={{flex:1,minHeight:0,overflow:'auto',padding:'4px 14px 14px'}}>
               <AccAvant geste="achat.relier"/>
               {/* (21 nov., ventes-lisibles) Depuis une vente (cellule « Achat » de Ventes) : la grille façon Bleam, tant que la vente n'a
                   pas d'achat relié ; « Plus de choix » rend la feuille d'avant (suggestions, déjà reliés, lots, tous les filtres). */}
               {/* (12 déc., relier-simple) la grille « façon Bleam » est remplacée par la feuille unique (au-dessus) ; ici, la feuille complète. */}
-              <RelierAchatCorps C={C} cible={cibleRelier} achats={purchasesPick.loading ? null : achatsPick.achats} liens={liensAchats}
+              <RelierAchatCorps C={CV} cible={cibleRelier} achats={purchasesPick.loading ? null : achatsPick.achats} liens={liensAchats}
                 curTx={(entreePicker(pickerFor) || {}).buyFromId || ''} compteDe={(a)=>{ const st = siteDeAchat(a); return st === 'vinted' ? (accNameOf(a._acc)||'') : [NOM_SITE_ACHAT[st] || 'Vestiaire', a.compteSite || ''].filter(Boolean).join(' · '); }} prixDe={prixPayeAchat} onRelier={relierAchat}
                 autre={!!pickerFor._autre} actuel={achatRelie(entreePicker(pickerFor))} onDelier={delierAchatPicker}
                 dejaRelie={(a)=>detenteursAchat(a && a.transaction_id, { numeros, saleOv })}
@@ -34566,7 +34547,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 details={detailsAchats} marqueDe={extractBrand} couleursDe={extractColors} declares={lotsDeclares} nArticlesTx={nArticlesTx} chezMoiDe={chezMoiDe} chezMoiCle={chezMoiParTx} onRetire={markPickupDone}/>
             </div>
           </div>
-        </ModaleAccessible>, document.body)}
+        </ModaleAccessible>, document.body); })()}
 
       {/* (21 nov., lot relier-code) LE GESTE INVERSE : depuis un achat, « Relier à une vente / une annonce » — la même feuille. */}
       {relierDepuis && feuilleDepuis && createPortal(
@@ -36496,7 +36477,6 @@ function LigneVerifCarton({ it, fiche, preuve, reserve = '', onConfirmer, onCorr
   );
 }
 // ⟦← App.jsx #262⟧
-async function lireEmailsMisDeCote() { const v = await lireMisDeCote(); return v ? v.emails : null; }
 // ⟦← App.jsx #263⟧
 function QuoiDeNeufJournee({ onNav }) {
   const q = useQuoiDeNeuf();

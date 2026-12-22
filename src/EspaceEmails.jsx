@@ -10,11 +10,11 @@ import { tr } from './i18n/index.js';
 // (5 nov., chantier G, revue 2.24) Ces rubriques vivent dans l'onglet « Relier ma boîte »
 // de l'écran E-mails : un onglet « E-mails » dans l'écran « E-mails » ne disait rien — il
 // s'appelle « Journal » (le nom accessible garde « E-mails »).
+// (20 déc., décision de Julien) L'onglet « À rattacher » est RETIRÉ : « C'est à moi » n'existe plus.
 const rubriques = [
   ["reception", "Aperçu", "Aperçu · Réception"],
   ["journal", "Journal", "Journal · E-mails"],
   ["adresses", "Adresses", "Adresses · Comptes et transfert"],
-  ["a-traiter", "À rattacher", "À rattacher"],
 ];
 export default function EspaceEmails({
   onglet,

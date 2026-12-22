@@ -4,9 +4,9 @@
 //  EXÉCUTÉ sur les vraies routes avec une fausse base À ÉTAT (filtres, projections
 //  `select=`, `data->>…=not.is.null`, `Range`) et un faux Stripe. Aucune donnée
 //  réelle, aucun appel réel.
-//   Q  une quarantaine garde les PIÈCES JOINTES (lignes sœurs `email_qpj_*`) et
-//      le rejeu (api/email-rattacher.js) les rend : le bordereau revient AVEC son
-//      PDF ; une pièce illisible ⇒ 503, rien n'est vidé ;
+//   Q  une quarantaine garde les PIÈCES JOINTES (lignes sœurs `email_qpj_*`) ;
+//      (20 déc.) plus aucune réclamation (api/email-rattacher.js, 410) : la
+//      quarantaine et sa pièce restent ENTIÈRES, rien n'est vidé ni rendu ;
 //   B  un 2e « Bordereau d'envoi » SANS pièce jointe n'efface jamais le PDF rangé ;
 //      la présence se lit par filtre (jamais le PDF) ; lecture ratée ⇒ 503 ;
 //   F  deux versements au texte identique ne se fondent plus (Message-ID, n° de
@@ -31,8 +31,8 @@ const R = arg('--src') ? path.resolve(arg('--src')) : (process.env.AUDIT_RACINE 
 
 const MUTATIONS = {
   'quarantaine sans les pièces': [['api/email-inbound.js', "      if (b64 && b64.length <= MAX_OCTETS_PJ_B64) {", "      if (false) {"]],
-  'rejeu sans les pièces': [['api/email-rattacher.js', 'html: ligne.html, attachments,', 'html: ligne.html, attachments: [],']],
-  'pièce illisible ⇒ rejeu quand même': [['api/email-rattacher.js', 'if (attachments === null) { indispo(res); return; }', 'if (attachments === null) { }']],
+  // (20 déc.) La réclamation est fermée : la rouvrir doit rougir (la quarantaine et sa pièce restent entières).
+  'réclamation rouverte': [['api/email-rattacher.js', "res.status(410).json({ ok: false, error: 'reclamation-fermee'", "res.status(200).json({ ok: true, error: 'reclamation-fermee'"]],
   'PDF écrasé par un e-mail sans pièce': [['api/email-inbound.js', 'const pdfDeja = pdf ? false : await bordereauADejaUnPdf(row.id);', 'const pdfDeja = false;']],
   'versements fondus': [['api/email-inbound.js', "  if (mid) return { cle: 'm' +", "  if (false) return { cle: 'm' +"]],
   'To lu malgré l’enveloppe': [['api/_lib/proprietaire-email.js', '  if (env.some((a) => !estAdresseCollectrice(a))) return env;', '']],
@@ -194,25 +194,24 @@ const ligne = (owner, id) => base.find((r) => r.owner === owner && r.id === id);
     dit(base.filter((r) => r.owner === NEUTRE && /^email_quarantaine_/.test(r.id)).length === 1, 'Q le même e-mail rejoué par le collecteur : pas de copie de plus (identité = Message-ID)');
     // (relecture) Le MÊME Message-ID livré à DEUX adresses inconnues (deux exemplaires) :
     // deux mises de côté, chacune avec SON adresse — sinon la 2e écrase la 1re et
-    // le propriétaire de la 1re adresse ne peut plus réclamer son e-mail.
+    // l'exemplaire de la 1re adresse est perdu.
     await envoyer(bordereau('c@vrm.center', '700000001', true, { messageId: '<q1@banc>', envelopeTo: 'c@vrm.center' }));
     const qs = base.filter((r) => r.owner === NEUTRE && /^email_quarantaine_/.test(r.id) && !(r.data && r.data.supprime));
     const adrs = qs.map((r) => JSON.stringify((r.data && r.data.adresses) || []));
     dit(qs.length === 2 && adrs.some((a) => a.includes('b@vrm.center')) && adrs.some((a) => a.includes('c@vrm.center')),
-      'Q le même Message-ID livré à une 2e adresse inconnue : sa propre mise de côté, la 1re adresse reste réclamable', `${qs.length} · ${adrs.join(' | ')}`);
+      'Q le même Message-ID livré à une 2e adresse inconnue : sa propre mise de côté, celle de la 1re adresse reste entière', `${qs.length} · ${adrs.join(' | ')}`);
     const ident = base.filter((r) => r.owner === NEUTRE && /^email_quarantaine_/.test(r.id) && JSON.stringify(r.data.adresses || []).includes('b@vrm.center'));
     if (ident.length !== 1) dit(false, 'Q (constat) la mise de côté de b@ est retrouvée', ident.length);
     base.push(registre(B, ['b@vrm.center']));
-    // Pièce illisible : 503, rien n'est vidé.
+    // (20 déc., décision de Julien) LA RÉCLAMATION N'EXISTE PLUS : même son adresse déclarée après coup,
+    // B ne récupère pas l'e-mail mis de côté ; la quarantaine ET sa pièce restent ENTIÈRES (rien n'est jeté).
     pannes = [(u, m) => m === 'GET' && u.includes('email_qpj_')];
     const r0 = faireRes(); await rattacher.default({ method: 'POST', query: {}, headers: { authorization: 'Bearer jeton-B' }, body: { id: q[0].id, silencieux: true } }, r0);
     pannes = [];
-    dit(r0.code === 503 && !ligne(B, 'email_bord_700000001') && !(ligne(NEUTRE, q[0].id).data || {}).supprime,
-      'Q pièce jointe illisible au rejeu ⇒ 503, la quarantaine n’est PAS vidée', `HTTP ${r0.code}`);
-    const r = faireRes(); await rattacher.default({ method: 'POST', query: {}, headers: { authorization: 'Bearer jeton-B' }, body: { id: q[0].id, silencieux: true } }, r);
-    const bord = ligne(B, 'email_bord_700000001');
-    dit(r.code === 200 && bord && bord.data.pdfB64 === PDF, 'Q B réclame l’e-mail : son bordereau est rangé AVEC son PDF', `HTTP ${r.code} · pdf ${bord ? String(bord.data.pdfB64).slice(0, 12) : 'pas de bordereau'}`);
-    dit(!!(ligne(NEUTRE, q[0].id).data || {}).supprime && base.filter((x) => /^email_qpj_/.test(x.id) && x.data && x.data.quarantaine === q[0].id).every((x) => x.data.supprime && !x.data.contentB64), 'Q après le rejeu réussi : quarantaine et pièce vidées (le PDF est chez B)');
+    const r = faireRes(); await rattacher.default({ method: 'POST', query: {}, headers: { authorization: 'Bearer jeton-B' }, body: { id: q[0].id, silencieux: true, confirmeNonAuthentifie: true } }, r);
+    dit(r0.code === 410 && r.code === 410 && !ligne(B, 'email_bord_700000001'), 'Q B ne réclame plus l’e-mail (410, décision du 20 déc.) : aucun bordereau rangé chez lui', `HTTP ${r0.code} · ${r.code}`);
+    const qd = (ligne(NEUTRE, q[0].id) || {}).data || {};
+    dit(!qd.supprime && base.some((x) => /^email_qpj_/.test(x.id) && x.data && x.data.quarantaine === q[0].id && x.data.contentB64 === PDF), 'Q la quarantaine et sa pièce restent ENTIÈRES (le PDF est gardé, jamais jeté)');
   });
 
   // ══ B : un 2e e-mail sans pièce n'efface pas le PDF ══════════════════════

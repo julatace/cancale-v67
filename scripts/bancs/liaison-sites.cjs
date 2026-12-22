@@ -117,7 +117,7 @@ function scenario(F, o = {}) {
   autresV.push([9234, 'P1v3', '234', 'adidas spezial vert taille 39,5', '39,5', 65]);
   const tous = [...vinted, ...autresV];
   const numeros = Object.fromEntries(tous.map(([id, p, n, t, s, px]) => [String(id), { numero: n, title: t, photo: p ? uV(p) : uV('P6'), accountId: '111', numberedAt: iso(500), size: s, price: String(px) }]));
-  const items = tous.map(([id, p, n, t, s, px]) => ({ id, title: t, photo: { url: p ? uV(p) : uV('P6') }, url: `https://www.vinted.fr/items/${id}-inventee`, price: { amount: String(px) + '.0', currency_code: 'EUR' }, size_title: s, brand_title: t.split(' ')[0], is_closed: false, is_hidden: false, is_draft: false, created_at_ts: iso(300), user_id: 111 }));
+  const items = tous.map(([id, p, n, t, s, px]) => ({ id, title: t, photo: { url: p ? uV(p) : uV('P6') }, url: `https://www.vinted.fr/items/${id}-inventee`, price: { amount: String(px) + '.0', currency_code: 'EUR' }, size_title: s, brand_title: require('./_marque-banc.cjs')(t), is_closed: false, is_hidden: false, is_draft: false, created_at_ts: iso(300), user_id: 111 }));
   const lbcAd = (id, subject, img, price) => ({ id, account: 'lbc-account:987', accountName: 'boutique-lbc', subject, status: 'active', price, images: [uL(img)], seenAt: iso(1), url: 'https://www.leboncoin.fr/ad/chaussures/' + id });
   const lbc = { 5001: lbcAd(5001, 'Basket blanche 42', 'P1cdn', 80), 5002: lbcAd(5002, 'Adidas Spezial vert taille 39,5', 'P2vig', 70), 5003: lbcAd(5003, 'Asics grise', 'P6', 70), 5004: lbcAd(5004, 'Nike Air Max 1 blanche taille 45', 'P3cdn', 85) };
   const LIGNES = [

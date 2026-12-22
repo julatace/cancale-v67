@@ -24,13 +24,13 @@
 //    (api/_lib/email-html.js) ne vit QUE dans le cadre isolé (src/CadreEmail.jsx), pas en mode stream.
 // ⚠️ §5 : un geste (« Voir le colis… ») ne part QUE d'une identité lue ; le N° n'est jamais retrouvé par titre.
 // ⚠️ On ne jette rien : « Ranger » est une marque (`vrm_emails_ranges`), les rangés restent en bas de leur vue ;
-//    les e-mails qu'aucune adresse de réception n'attribue restent « à rattacher » (« C'est à moi », SA session).
+//    les e-mails qu'aucune adresse de réception n'attribue restent conservés au propriétaire neutre (20 déc. : sans réclamation).
 // ⚠️ Au téléphone, la feuille de lecture est OPAQUE dès sa première image.
 import { MarqueSite } from './plateformes/MarqueSite.jsx';   // (15 déc., rendu-sites) la marque unique
 import React, { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RUBRIQUES_BOITE, rubriqueEmail } from '../api/_lib/boite-email.js';
-import { expediteurLisible, dateEmail, poidsLisible, ceQueVrmAFait, titreSimple, titreEnClair, groupesParJour, siteExpediteur, ligneEmail, gesteAmbre, monogramme, empiler, carteHeros, gestesEmail, lireCorps, lieuLisible, codeSurLigne, adresseLisible, enClair, titreEnClairLangue } from './boiteEmails.js';
+import { expediteurLisible, dateEmail, poidsLisible, ceQueVrmAFait, titreSimple, titreEnClair, groupesParJour, siteExpediteur, ligneEmail, gesteAmbre, monogramme, empiler, groupesParFamille, FAMILLES_EMAIL, carteHeros, gestesEmail, lireCorps, lieuLisible, codeSurLigne, adresseLisible, enClair, titreEnClairLangue } from './boiteEmails.js';
 import { requeteJsonBornee } from './requeteJsonBornee.js';
 import { LogoTransporteur } from './PastilleTransporteur.jsx';
 import { cleTransporteur, nomDuTransporteur } from './transporteursVisuels.js';
@@ -91,6 +91,8 @@ const Ic = {
 // (3 déc., lot emails-premium) La SORTE de l'e-mail (sa rubrique, celle du classement : rien n'est redéduit) en petit
 // badge d'icône au coin de la marque, comme une pastille d'app : une vente, un achat, un colis, un retrait, une offre.
 const ICONE_TYPE = { ventes: 'tag', achats: 'bag', colis: 'box', codes: 'pin', offres: 'euro' };
+// (20 déc., emails-utiles) L'icône de chaque famille (« Tout » rangé par ce que VRM a compris).
+const ICONE_FAMILLE = { averifier: 'alert', codes: 'pin', arrives: 'check', bordereaux: 'printer', ventes: 'tag', achats: 'bag', colis: 'truck', offres: 'euro', gardes: 'archive' };
 function Avatar({ from, grande = false, type = '' }) {
   const marque = <AvatarMarque from={from} grande={grande}/>;
   if (!ICONE_TYPE[type]) return marque;
@@ -316,7 +318,10 @@ function Lecture({ id, entetes, delies, onFermer, onAller, onNum, plein, FermeAu
 // faits courts, le geste en ambre s'il est proche). À droite, le code de retrait copiable ou la photo.
 // Au doigt : glisser à droite = lu / non lu, à gauche = Ranger (rien n'est jamais caché sans un mot).
 const SEUIL_GLISSE = 76;
-const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu, maintenant, attrsSerie = null, caseSerie = null, range = false, onRanger = null }) {
+const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu, maintenant, attrsSerie = null, caseSerie = null, range = false, onRanger = null, onAction = null }) {
+  // (20 déc., emails-utiles) Ce que l'e-mail CONCERNE, à droite de sa ligne : le geste qu'il permet vers l'article, la vente, l'achat
+  // ou le colis relié PAR IDENTITÉ (`gestesEmail`, §5 : rien de retrouvé par titre). Le toucher sur la ligne ouvre l'e-mail brut.
+  const action = onAction ? (gestesEmail(e, delies).find((x) => x.principal) || null) : null;
   const r = rubriqueEmail(e);
   const t = titreSimple(e, delies);
   const l = ligneEmail(e, delies, maintenant);
@@ -397,6 +402,11 @@ const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu
       {!code && photo ? <PhotoPaire className="n-mail-vignette" src={photo} data={{ 'data-boite-vignette': '' }}/> : null}
     </button>
     {code ? <PuceCode code={code}/> : null}
+    {!code && action ? <button type="button" className="n-mail-action" data-mail-ligne-action={action.k} data-mail-ident={action.ident || ''} aria-label={enClair(action.mot)}
+      title={action.ident ? tr('mail.relie', { ident: enClair(action.ident) }) : undefined}
+      onClick={(ev) => { ev.stopPropagation(); onAction(action); }}>
+      <span className="n-mail-action-mot">{enClair(action.mot)}</span><span className="n-mail-action-chevron" aria-hidden="true">›</span>
+    </button> : null}
   </li>;
 });
 
@@ -461,39 +471,11 @@ function ARelier({ comptes, onRelier }) {
   </>;
 }
 
-// ── LES E-MAILS À RATTACHER (17 nov.) ──────────────────────────────────────────────────────────────────
-// Ceux qu'aucune adresse de réception n'a pu attribuer (mis de côté, §5 : jamais donnés au hasard, jamais
-// jetés), lus par la route (`/api/email-rattacher?mode=liste`, la même lecture que Paramètres), et le MÊME
-// geste « C'est à moi » (le rejeu de la route, avec SA session).
-function Quarantaine({ q }) {
-  const [occupe, setOccupe] = useState('');
-  const [confirmer, setConfirmer] = useState('');
-  const [max, setMax] = useState(5);
-  if (q.emails === undefined) return null;
-  if (q.emails === null) return <section className="n-mail-quarantaine n-mail-etat" data-v2-mail-quarantaine="pas-su"><Vide phrase={tr('mail.passu.rattacher')} detail={tr('v2.mail.q.passu')} action={<Bouton onClick={q.relire}>{tr('commun.reessayer')}</Bouton>}/></section>;
-  if (!q.emails.length) return null;
-  return (
-    <section className="n-mail-quarantaine" data-v2-mail-quarantaine={q.emails.length} aria-label={tr('v2.mail.q.titre')}>
-      <Groupe titre={`${tr('v2.mail.q.titre')} · ${q.emails.length}`} pied={tr('v2.mail.q.phrase')}>
-        {q.emails.slice(0, max).map((x) => {
-          // (5 déc.) Pas signé par l'expéditeur (boîte collective) : l'avertissement d'abord, puis SON clic
-          // confirmé — la route refuse le rejeu sans cette confirmation (api/email-rattacher.js).
-          const nonSigne = String(x.nonAuthentifie) === 'true';
-          const aConfirmer = nonSigne && confirmer === x.id;
-          return <div key={x.id} className="n-mail-q-ligne" data-v2-mail-q={x.id} data-v2-mail-nonsigne={nonSigne ? '1' : undefined}>
-            <span className="n-mail-q-txt"><span className="n-mail-q-sujet">{x.sujet || tr('emails.eMailSans')}</span>{nonSigne ? <span className="n-mail-q-raison">{tr('v2.mail.q.nonsigne')}</span> : x.raison ? <span className="n-mail-q-raison">{x.raison}</span> : null}</span>
-            <Bouton variante="teinte" chargement={occupe === x.id} attrs={{ 'data-v2-mail-amoi': x.id, ...(aConfirmer ? { 'data-v2-mail-confirmer': x.id } : {}) }}
-              onClick={async () => { if (nonSigne && !aConfirmer) { setConfirmer(x.id); return; } setOccupe(x.id); try { await q.rattacher(x.id, nonSigne ? { confirme: true } : undefined); } finally { setOccupe(''); setConfirmer(''); } }}>{tr(aConfirmer ? 'v2.mail.q.confirmer' : 'v2.mail.q.amoi')}</Bouton>
-          </div>;
-        })}
-      </Groupe>
-      {q.emails.length > max ? <Bouton variante="texte" onClick={() => setMax((m) => m + 10)}>{tr('v2.mail.q.suite', { n: q.emails.length - max })}</Bouton> : null}
-    </section>
-  );
-}
+// (20 déc., décision de Julien) Plus d'« e-mails à rattacher » ni de « C'est à moi » : un e-mail appartient
+// au vendeur de l'ADRESSE DE TRANSFERT qui lui est attribuée ; ce qu'aucune n'attribue reste conservé, sans geste.
 
 // ── LA BOÎTE ───────────────────────────────────────────────────────────────────────────────────────────
-function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete = null, ecrireLus, photoDe, ranges = null, onRanger = null, quarantaine = null }) {
+function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete = null, ecrireLus, photoDe, ranges = null, onRanger = null }) {
   const [feuille, setFeuille] = useState(false);
   const [rubrique, setRubrique] = useState('');
   const [adresse, setAdresse] = useState('');
@@ -595,8 +577,11 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
   const groupes = useMemo(() => {
     if (!(pages && Array.isArray(pages.emails))) return [];
     const l = motLocal ? pages.emails.filter((e) => [e.subject, e.from, e.compte && e.compte.nom, JSON.stringify(e.resume || {})].join(' ').toLowerCase().includes(motLocal)) : pages.emails;
+    // (20 déc., emails-utiles) La vue « Tout » (aucun filtre, aucune recherche) se range par ce que VRM a compris ; un filtre
+    // ou une recherche garde l'ordre par jour (une seule nature : le jour est ce qui sert).
+    if (!rubrique && !aVerif && !nonLus && !cherche && !motLocal) return groupesParFamille(l, delies).map((g) => ({ ...g, mot: tr('mail.famille.' + g.famille), items: empiler(g.emails, delies, maintenant) }));
     return groupesParJour(l).map((g) => ({ ...g, items: empiler(g.emails, delies, maintenant) }));
-  }, [pages, delies, maintenant, motLocal]);
+  }, [pages, delies, maintenant, motLocal, rubrique, aVerif, nonLus, cherche]);
   // Rangés à part (mêmes e-mails, même ordre), repliés en bas de LEUR vue.
   const { groupesV, rangesV } = useMemo(() => {
     const tous = [];
@@ -672,9 +657,11 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
     if (ok.length) poserLu(ok, valeur, ok.map((e) => ({ k: valeur ? 'lu' : 'nonlu', id: e.id, at: e.at })));
     return resumeSerie({ faits: ok, pasFaits }, valeur ? { un: 'marqué lu', plusieurs: 'marqués lus' } : { un: 'marqué non lu', plusieurs: 'marqués non lus' });
   } }));
+  // Le geste d'une ligne : le N° ouvre sa fiche, le reste son écran (la même règle que la lecture, `aller`).
+  const actionLigne = useCallback((g) => (g.k === 'num' ? onNum && onNum(g.num) : onAller && onAller(g.url)), [onNum, onAller]);
   const rendreEmail = (e) => <Ligne key={e.id} e={e} delies={delies} ouvert={ouvert === e.id} lu={luDe(e)} photo={photoLigne(e)} onOuvrir={ouvrir} onLu={onLu} maintenant={maintenant}
     attrsSerie={serie.ligne(String(e.id))} caseSerie={serie.actif ? <CaseSerie serie={serie} cle={String(e.id)} etiquette={e.subject || tr('emails.eMailSans')}/> : null}
-    range={estRange(ranges, e.id)} onRanger={onRanger}/>;
+    range={estRange(ranges, e.id)} onRanger={onRanger} onAction={actionLigne}/>;
   const N = nombres.current || {};
   const segActif = nonLus ? '' : segmentDesFiltres({ rubrique, aVerif });
   const MOT_SEG = { atraiter: tr('v2.mail.atraiter'), colis: tr('v2.mail.colis'), ventes: tr('v2.mail.ventes'), achats: tr('v2.mail.achats'), tout: tr('v2.mail.tout') };
@@ -777,7 +764,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
       <div className="n-mail-corps" data-boite-corps-ecran="">
         <div className="n-mail-liste-col" data-boite-liste-col="">
           {pages === undefined ? <div className="n-mail-attente" data-boite-chargement="" role="status" aria-busy="true"><span className="n-mail-sr">{tr('emails.lectureBoite')}</span><Attente forme="rangees" n={7} vignette={44} titre/></div> : null}
-          {pages === null ? <div className="n-mail-etat" role="alert" data-boite-etat="panne" data-boite="pas-su"><Vide icone={<Glyphe nom="mail" taille={40}/>} phrase={tr('mail.passu.boite')} detail={`${panne || tr('mail.panne.lecture')} ${tr('mail.rienPerdu')}`} action={<Bouton onClick={() => { charger(0); if (quarantaine && quarantaine.emails === null && quarantaine.relire) quarantaine.relire(); }} chargement={lecture} attrs={{ 'data-boite-reessayer': '' }}>{tr('commun.reessayer')}</Bouton>}/></div> : null}
+          {pages === null ? <div className="n-mail-etat" role="alert" data-boite-etat="panne" data-boite="pas-su"><Vide icone={<Glyphe nom="mail" taille={40}/>} phrase={tr('mail.passu.boite')} detail={`${panne || tr('mail.panne.lecture')} ${tr('mail.rienPerdu')}`} action={<Bouton onClick={() => charger(0)} chargement={lecture} attrs={{ 'data-boite-reessayer': '' }}>{tr('commun.reessayer')}</Bouton>}/></div> : null}
           {vide ? <div className="n-mail-etat" data-boite-etat={cherche ? 'recherche-vide' : nonLus ? 'nonlus-vide' : aVerif ? 'rien-a-verifier' : adresse ? 'compte-vide' : rubrique ? 'rubrique-vide' : 'vide'} data-boite={cherche ? undefined : 'vide'}>
             {cherche ? <Vide icone={<Glyphe nom="search" taille={40}/>} phrase={tr('emails.aucunEMail', { cherche: String(cherche) })} detail={tr('mail.vide.rechercheDetail')} action={<Bouton onClick={() => { setSaisie(''); setCherche(''); }} attrs={{ 'data-boite-etat-geste': 'effacer' }}>{tr('mail.vide.effacer')}</Bouton>}/>
               : nonLus ? <Vide icone={Ic.lu} phrase={tr('emails.toutLu')} action={<Bouton onClick={() => setNonLus(false)} attrs={{ 'data-boite-etat-geste': 'tout' }}>{tr('mail.vide.voirTout')}</Bouton>}/>
@@ -787,8 +774,13 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
               : <Vide icone={<Glyphe nom="mail" taille={40}/>} phrase={tr('emails.boiteVrmVide')} detail={tr('mail.vide.relierDetail')} action={<Bouton variante="plein" onClick={onRelier} attrs={{ 'data-boite-etat-geste': 'relier' }}>{tr('v2.mail.relier')}</Bouton>}/>}
           </div> : null}
           {groupes.length > 0 ? <div key={segActif || rubrique || (nonLus ? 'nonlus' : 'tout')} className="n-mail-liste" data-boite-liste="" data-n-fondu="">
-            {groupesV.map((g) => (g.items.length ? <section key={g.cle} className="n-mail-jour" data-boite-jour={g.mot} aria-label={enClair(g.mot)}>
-              <h2 className="n-mail-jour-titre">{enClair(g.mot)}</h2>
+            {groupesV.map((g) => (g.items.length ? <section key={g.cle} className={'n-mail-jour' + (g.famille ? ' n-mail-famille' : '')} data-boite-jour={g.famille ? undefined : g.mot} data-mail-famille={g.famille || undefined}
+              data-mail-famille-n={g.famille ? String(g.emails.length) : undefined} aria-label={enClair(g.mot)}>
+              {g.famille ? <h2 className="n-mail-jour-titre n-mail-famille-titre" data-ambre={g.famille === 'averifier' ? '1' : undefined}>
+                <span className="n-mail-famille-ic" aria-hidden="true"><Glyphe nom={ICONE_FAMILLE[g.famille] || 'mail'} taille={15}/></span>
+                <span>{g.mot}</span><span className="n-mail-famille-n">{nombre(g.emails.length)}</span>
+                {g.famille === 'gardes' ? <span className="n-mail-famille-sous">{tr('mail.famille.gardesSous')}</span> : null}
+              </h2> : <h2 className="n-mail-jour-titre">{enClair(g.mot)}</h2>}
               <ul>
                 {g.items.map((it) => (it.k === 'pile'
                   ? <Pile key={it.cle} p={it} rendre={rendreEmail} lus={luDe} delies={delies} maintenant={maintenant} deplie={deplies.has(it.cle)} onDeplier={() => setDeplies((s) => { const n = new Set(s); if (n.has(it.cle)) n.delete(it.cle); else n.add(it.cle); return n; })}/>
@@ -800,10 +792,6 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
               <ul>{rangesV.map((it) => (it.k === 'pile' ? it.emails.map((x) => rendreEmail(x)) : rendreEmail(it.e)))}</ul>
             </details> : null}
           </div> : null}
-          {/* (11 déc., bugs-ordi) Les e-mails à rattacher se posent APRÈS la liste lue (ou pas sue) : posés pendant sa lecture, la liste
-              arrivait au-dessus et les poussait hors de l'écran (CLS 0,2 ; banc ordi-bugs-10dec X2). */}
-          {/* (15 déc., revue-parfaite-c) La boîte en panne ET les e-mails à rattacher pas lus : UNE carte, UN « Réessayer » (il relit les deux). */}
-          {quarantaine && pages !== undefined && !(pages === null && quarantaine.emails === null) ? <Quarantaine q={quarantaine}/> : null}
           {!large ? <div className="n-mail-v4-boite" data-mail-v4-boite={relieeV4 == null ? 'pas-su' : relieeV4 ? 'reliee' : 'a-relier'}>
             <Groupe><Rangee titre={tr('v4.em.boite')} icone={<Glyphe nom="link" taille={18}/>} valeur={relieeV4 == null ? '—' : relieeV4 ? tr('v4.em.reliee') : tr('v4.em.aRelier')} fin="chevron" onClick={onRelier} attrs={{ 'data-mail-v4-relier': '' }}/></Groupe>
           </div> : null}
@@ -827,7 +815,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
 // `ecrireLus(gestes)` : l'écriture des lus (src/emailsLusEcriture.js) ; `photoDe(e)` : la photo de la paire
 // reliée PAR IDENTITÉ (n° de transaction), ou `null`.
 const VUES = ['boite', 'relier'];
-export default function BoiteEmails({ headers, delies: deliesRecus = {}, onAller, onNum, onAdresses, FermeAuRetour, vueInitiale = 'boite', reglages = null, aRelier, boites = [], compteInitial = '', lireDernier, ecrireLus, photoDe, Photo = null, ranges = null, onRanger = null, quarantaine = null }) {
+export default function BoiteEmails({ headers, delies: deliesRecus = {}, onAller, onNum, onAdresses, FermeAuRetour, vueInitiale = 'boite', reglages = null, aRelier, boites = [], compteInitial = '', lireDernier, ecrireLus, photoDe, Photo = null, ranges = null, onRanger = null }) {
   // L'app repasse un objet neuf à chaque rendu : on le garde tant que son CONTENU ne change pas.
   const deliesCle = JSON.stringify(deliesRecus || {});
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -861,7 +849,7 @@ export default function BoiteEmails({ headers, delies: deliesRecus = {}, onAller
   return (
     <PhotoBoite.Provider value={Photo}>
     <section className="n-mail" data-boite-emails="" data-vue={vue}>
-      {vue === 'boite' ? <Boite headers={headers} delies={delies} onAller={onAller} onNum={onNum} FermeAuRetour={FermeAuRetour} onRelier={() => setVue('relier')} ecrireLus={ecrireLus} photoDe={photoDe} ranges={ranges} onRanger={onRanger} quarantaine={quarantaine}
+      {vue === 'boite' ? <Boite headers={headers} delies={delies} onAller={onAller} onNum={onNum} FermeAuRetour={FermeAuRetour} onRelier={() => setVue('relier')} ecrireLus={ecrireLus} photoDe={photoDe} ranges={ranges} onRanger={onRanger}
         tete={<ARelier comptes={bandeau} onRelier={relierCompte}/>}/> : null}
       {vue === 'relier' ? <div className="n-mail-relier" data-boite-relier="">
         <div className="n-mail-relier-retour"><Bouton variante="texte" onClick={() => setVue('boite')} attrs={{ 'data-v2-mail-retour': '' }}>{'‹ ' + tr('v2.mail.boite')}</Bouton></div>

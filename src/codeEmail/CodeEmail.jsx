@@ -2,7 +2,10 @@
 //  « VÉRIFIE TON E-MAIL » — L'ÉCRAN DU CODE (16 déc., onboarding)
 //  Julien : « le code de confirmation… c'est horrible ; appuie-toi sur Apple ».
 //  Une étape à part entière (plus une boîte dans le formulaire) : retour, l'enveloppe,
-//  le titre, « Code envoyé à <adresse> · Modifier », six cases (3 · 3), et c'est tout.
+//  le titre, « Code envoyé à <adresse> · Modifier », huit cases (4 · 4 — 20 déc.), et c'est tout.
+//  · (20 déc., codes-anti-robot) 5 codes faux de suite ⇒ le champ se verrouille, compte à
+//    rebours et geste dit (« ou demande un nouveau code ») — src/auth/verrouCode.js. Confort :
+//    la barrière contre un robot est chez Supabase (docs/passation/2026-12-20-codes-anti-robot.md).
 //  · UN vrai champ (caché sous les cases) : `autocomplete="one-time-code"` — l'iPhone
 //    propose le code de Mail au-dessus du clavier ; un collage remplit les six cases ;
 //    l'effacement recule d'une case.
@@ -17,7 +20,8 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
-import { saisie, nombreCases, complet, chiffresDe, minutesSecondes, LONGUEUR_CODE } from './regle.js';
+import { saisie, nombreCases, complet, validable, chiffresDe, minutesSecondes, LONGUEUR_CODE, LONGUEUR_MIN } from './regle.js';
+import { useVerrouCode } from '../auth/useVerrouCode.js';
 import './codeEmail.css';
 
 const Glyphe = ({ d, taille = 20, trait = 2 }) => (
@@ -38,25 +42,28 @@ export default function CodeEmail({ email, resteAttente = 0, onValider, onRenvoy
   const champ = React.useRef(null);
   const envoye = React.useRef('');
   const vivant = React.useRef(true);
+  const verrou = useVerrouCode('email:' + String(email || ''));
   React.useEffect(() => () => { vivant.current = false; }, []);
   React.useEffect(() => { const t = setTimeout(() => { try { champ.current && champ.current.focus({ preventScroll: true }); } catch (_) {} }, 250); return () => clearTimeout(t); }, []);
 
   // Le champ garde la main après un refus (la frappe suivante repart de la case 1) — la secousse remonte le bloc des cases.
   React.useEffect(() => { if (etat === 'refuse' || etat === 'saisie') { try { champ.current && document.activeElement !== champ.current && champ.current.focus({ preventScroll: true }); } catch (_) {} } }, [etat, secousse]);
   const valider = async (valeur) => {
-    if (envoye.current === valeur) return;
+    if (envoye.current === valeur || verrou.verrouille) return;
     envoye.current = valeur;
     setEtat('envoi'); setMessage(''); setNote('');
     let r = null;
     try { r = await onValider(valeur); } catch (_) { r = { ok: false, error: tr('auth.err.demande') }; }
     if (!vivant.current) return;
-    if (r && r.ok) { setEtat('bon'); return; }
+    if (r && r.ok) { verrou.reussite(); setEtat('bon'); return; }
     envoye.current = '';
+    // Le verrou compte les codes REFUSÉS (pas une coupure réseau ni l'anti-robot) ; « trop de demandes » verrouille aussi.
+    if (r && r.trop) verrou.trop(r.attente); else if (!(r && (r.reseau || r.captcha))) verrou.echec();
     setEtat('refuse'); setMessage((r && r.error) || tr('cx.lien.codeFaux')); setSecousse((n) => n + 1);
   };
 
   const changer = (brut) => {
-    if (etat === 'envoi' || etat === 'bon') return;
+    if (etat === 'envoi' || etat === 'bon' || verrou.verrouille) return;
     const v = saisie(code, brut, etat === 'refuse');
     if (etat === 'refuse' && v !== code) { setEtat('saisie'); setMessage(''); }
     setCode(v);
@@ -76,7 +83,7 @@ export default function CodeEmail({ email, resteAttente = 0, onValider, onRenvoy
   const renvoyer = async () => {
     if (resteAttente > 0 || etat === 'envoi' || !antiRobotPret) return;
     const r = await demande(onRenvoyer);
-    if (r && r.ok) { setNote(tr('code.nouveau')); setCode(''); setEtat('saisie'); setMessage(''); envoye.current = ''; try { champ.current && champ.current.focus({ preventScroll: true }); } catch (_) {} }
+    if (r && r.ok) { verrou.nouveauCode(); setNote(tr('code.nouveau')); setCode(''); setEtat('saisie'); setMessage(''); envoye.current = ''; try { champ.current && champ.current.focus({ preventScroll: true }); } catch (_) {} }
   };
   const lienConnexion = async () => { if (!antiRobotPret) return; const r = await demande(onLien); if (r && r.ok) setNote(tr('auth.info.lienEnvoye')); };
   const coller = async () => { await demande(() => onColler(lien)); };
@@ -87,9 +94,11 @@ export default function CodeEmail({ email, resteAttente = 0, onValider, onRenvoy
     const c = code[i] || '';
     const active = focus && etat !== 'envoi' && etat !== 'bon' && (i === Math.min(code.length, n - 1)) && !(etat === 'refuse');
     cases.push(<span key={`case-${i}`} className="vrm-code-case" data-code-case={i} data-pleine={c ? '1' : '0'} data-active={active ? '1' : '0'}>{c}{active && !c ? <i className="vrm-code-curseur" aria-hidden="true"/> : null}</span>);
-    if (n === LONGUEUR_CODE && i === 2) cases.push(<span key="tiret" className="vrm-code-tiret" aria-hidden="true"/>);
+    if (n === LONGUEUR_CODE && i === LONGUEUR_CODE / 2 - 1) cases.push(<span key="tiret" className="vrm-code-tiret" aria-hidden="true"/>);
   }
   const envoi = etat === 'envoi' || etat === 'bon';
+  // Un code plus court que LONGUEUR_CODE (l'ancien réglage de Supabase) : « Valider » ou Entrée.
+  const aValider = !envoi && !verrou.verrouille && validable(code) && !complet(code) && etat !== 'refuse';
 
   return (
     <div className="vrm-code" data-code-email="" data-code-etat={etat}>
@@ -103,13 +112,14 @@ export default function CodeEmail({ email, resteAttente = 0, onValider, onRenvoy
         <h1 className="vrm-code-titre">{tr('code.titre')}</h1>
         <p className="vrm-code-sous">{tr('code.envoye')} <b data-code-adresse="">{email}</b> · <button type="button" className="vrm-code-lien" onClick={onModifier} data-code-modifier="">{tr('code.modifier')}</button></p>
 
-        <label className="vrm-code-cases" data-code-cases="" data-erreur={etat === 'refuse' ? '1' : '0'} data-secousse={!secousse ? '0' : secousse % 2 ? 'a' : 'b'}>
+        <label className="vrm-code-cases" data-code-cases="" data-erreur={etat === 'refuse' ? '1' : '0'} data-verrou={verrou.verrouille ? '1' : '0'} data-secousse={!secousse ? '0' : secousse % 2 ? 'a' : 'b'}>
           <input ref={champ} className="vrm-code-champ" data-code-champ="" value={code} onChange={(e) => changer(e.target.value)}
-            onPaste={(e) => { const t = (e.clipboardData && e.clipboardData.getData('text')) || ''; if (chiffresDe(t).length >= LONGUEUR_CODE) { e.preventDefault(); changer(chiffresDe(t)); } }}
+            onPaste={(e) => { const t = (e.clipboardData && e.clipboardData.getData('text')) || ''; const v = chiffresDe(t); if (v.length >= LONGUEUR_MIN) { e.preventDefault(); changer(v); if (!complet(v) && !verrou.verrouille) valider(v); } }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && aValider) { e.preventDefault(); valider(chiffresDe(code)); } }}
             onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
             inputMode="numeric" pattern="[0-9]*" autoComplete="one-time-code" maxLength={16} enterKeyHint="done"
-            aria-label={tr('code.champ')} aria-invalid={etat === 'refuse' ? 'true' : undefined} aria-describedby={message ? 'vrm-code-message' : undefined}
-            readOnly={envoi} spellCheck={false} autoCorrect="off" autoCapitalize="off"/>
+            aria-label={tr('code.champ')} aria-invalid={etat === 'refuse' ? 'true' : undefined} aria-describedby={message || verrou.verrouille ? 'vrm-code-message' : undefined}
+            readOnly={envoi || verrou.verrouille} spellCheck={false} autoCorrect="off" autoCapitalize="off"/>
           {cases}
         </label>
         {/* (18 déc.) L'e-mail porte le code ET un bouton : le bouton touché (ici ou ailleurs) ouvre VRM ; cet écran se connecte seul au retour. */}
@@ -117,7 +127,10 @@ export default function CodeEmail({ email, resteAttente = 0, onValider, onRenvoy
 
         <div className="vrm-code-pied">
           {envoi ? <span className="vrm-code-roue" role="status" aria-label={tr('code.verification')} data-code-roue=""/> : null}
-          {!envoi && message ? <p id="vrm-code-message" className="vrm-code-message" role="alert" data-code-message="">{message}</p> : null}
+          {aValider ? <button type="button" className="vrm-code-lien" data-code-valider="" onClick={() => valider(chiffresDe(code))}>{tr('code.valider')}</button> : null}
+          {!envoi && verrou.verrouille
+            ? <p id="vrm-code-message" className="vrm-code-message" role="alert" data-code-message="" data-code-verrou={verrou.reste}>{tr('code.verrou', { t: minutesSecondes(verrou.reste) })}</p>
+            : !envoi && message ? <p id="vrm-code-message" className="vrm-code-message" role="alert" data-code-message="">{message}{etat === 'refuse' && verrou.restants <= 2 ? <span data-code-restants={verrou.restants}> {tr('code.restants', { n: verrou.restants })}</span> : null}</p> : null}
           {!envoi ? (
             <p className="vrm-code-renvoi" data-code-renvoi={resteAttente > 0 ? 'attente' : 'pret'}>
               {tr('code.rienRecu')}{' '}

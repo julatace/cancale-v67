@@ -25,7 +25,7 @@ const dateCourte = (ms) => { try { const d = new Date(ms); const o = { day: 'num
 export default function AnnoncesTableau({ articles, filtres = [], compte = '', majLe, onRafraichir = null, rafraichit = false, actions = [], onAction, onOuvrir,
   saisir, onNumero = null, onPrix = null, onRelier = null, onRelierAchat = null, onFiche = null, plein = null, haut = null, pied = '', euros = (n) => String(n) + ' €',
   depuisTexte = () => '', nomSite = (s) => s, Icon = null, sites = [], onAutomatisations = null, onPublier = null, onEcranSite = null, ecransRelies = [], liaison = null, site = 'tous', Logo = null, dortDe = null, plusVueDe = null, Photo = null,
-  recherche = undefined, onRecherche = null, triVue = undefined, onTriVue = null, actionsPlus = null, statutsVue = undefined, onStatutsVue = null, filtrer = null }) {
+  recherche = undefined, onRecherche = null, triVue = undefined, onTriVue = null, actionsPlus = null, grouperActions = null, statutsVue = undefined, onStatutsVue = null, filtrer = null }) {
   // (20 nov.) La colonne et le filtre « Liaison » : l'état du lien de chaque article (Reliée · À relier · Que sur ce site), lu
   // dans src/liaisonEtat.js par l'écran (`liaison.de`). Un article seulement sur Vinted n'a rien à relier : « — ».
   const [filtreLien, setFiltreLien] = React.useState('tous');
@@ -138,7 +138,7 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
   return (
     <TableauTravail id="annonces" apresOutils={filtrer && filtrer.actifs ? filtrer.actifs : null} titre={tr('egalite.titre')} compte={compte} majLe={majLe} onRafraichir={onRafraichir} rafraichit={rafraichit}
       lignes={lignes} statuts={statuts} statutsDefaut={[...STATUTS_EN_LIGNE, 'bloque']} carteGrille={carteGrille} carteCorps={96} filtres={filtresL} colonnes={colonnes}
-      actions={acts} actionsPlus={actionsPlus} onAction={(cle, ls) => onAction(cle, unParArticle(ls))} menuLigne={menuLigne} gestesLigne={GESTES_LIGNE} onOuvrir={(l) => onOuvrir(l.a)} groupe={(l) => l.groupe}
+      actions={acts} actionsPlus={actionsPlus} grouperActions={grouperActions} onAction={(cle, ls) => onAction(cle, unParArticle(ls))} menuLigne={menuLigne} gestesLigne={GESTES_LIGNE} onOuvrir={(l) => onOuvrir(l.a)} groupe={(l) => l.groupe}
       unite={(n) => tr('egalite.groupe.n', { n })} placeholder={tr('tableau.chercherArticle')} plein={plein} haut={haut} pied={pied}
       // (17 déc., annonces-filtres) « Filtrer » (Plateforme · Compte · Marque · Taille · Couleur) et, à côté, les filtres posés en puces.
       outilsPlus={onPublier || onAutomatisations || ecranSite || filtrer ? <>{filtrer ? <button type="button" data-n-famille="second" className="n-tt-bouton n-af-filtrer-ordi" aria-label={filtrer.n ? tr('v4a.filtrer') + ' · ' + tr('v4a.f.actifs', { n: filtrer.n }) : undefined} onClick={filtrer.onOuvrir} data-af-filtrer={String(filtrer.n || 0)} data-ad-v4-rond-filtres="">

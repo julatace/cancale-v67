@@ -63,6 +63,13 @@
 .vrm-code-curseur { width: 2px; height: 28px; border-radius: 1px; background: var(--vc-encre); animation: vrmCodeCurseur 1.06s steps(1, end) infinite; }
 @keyframes vrmCodeCurseur { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
 .vrm-code-tiret { width: 10px; height: 2px; border-radius: 1px; background: var(--vc-faible); flex: none; }
+/* (20 déc., codes-anti-robot) Huit cases : elles se resserrent sur un téléphone (390 px : ~37 px chacune), jamais de défilement. */
+.vrm-code-cases { gap: 6px; max-width: 100%; }
+.vrm-code-case { width: min(48px, calc((100vw - 32px - 7 * 6px - 22px) / 8)); flex: none; }
+/* Verrouillé (trop d'essais) : les cases s'éteignent, le compte à rebours se lit dessous. */
+.vrm-code-cases[data-verrou="1"] { cursor: default; }
+.vrm-code-cases[data-verrou="1"] .vrm-code-case { opacity: .45; }
+[data-code-valider] { margin: 0 auto 4px; font-weight: 600; }
 .vrm-code-cases[data-erreur="1"] .vrm-code-case { border-color: var(--vc-encre); border-width: 2px; }
 .vrm-code-cases[data-erreur="1"][data-secousse="a"] { animation: vrmCodeSecousseA 420ms var(--vc-ressort) both; }
 .vrm-code-cases[data-erreur="1"][data-secousse="b"] { animation: vrmCodeSecousseB 420ms var(--vc-ressort) both; }

@@ -253,13 +253,14 @@ if (require.main === module && !EXPLORE) (async () => {
         dit(r.onglet === 'reception' && r.reponse === 'oui', `${suf} : l'écran ouvre sur l'Aperçu, qui répond « oui, tes e-mails arrivent »`, `${r.onglet} · ${r.reponse}`);
         dit(/il y a 4 min/.test(r.texte), `${suf} : la dernière arrivée est dite (il y a 4 min)`);
         dit(r.ordre, `${suf} : ordre — la réponse, puis ce qu'il reste à faire, puis ce que VRM en a fait`);
-        dit(r.gestes.rattacher === 1 && r.gestes.verifier === 1 && Object.keys(r.gestes).length === 2, `${suf} : À faire — 1 e-mail mis de côté, 1 à vérifier, rien d'autre (adresses confirmées)`, JSON.stringify(r.gestes));
+        // (20 déc., décision de Julien) Même si la route (d'avant) rend 1 e-mail mis de côté : plus de geste « dis s'il est à toi ».
+        dit(!('rattacher' in r.gestes) && r.gestes.verifier === 1 && Object.keys(r.gestes).length === 1, `${suf} : À faire — 1 à vérifier, rien d'autre (ni « à rattacher » : la réclamation n'existe plus ; adresses confirmées)`, JSON.stringify(r.gestes));
         const ranges = JOURNAL.filter((e) => e.etat === 'integre').length;
         const somme = Object.entries(r.fait).filter(([k]) => k !== 'attente').reduce((s2, [, n]) => s2 + n, 0);
         dit(r.sur === JOURNAL.length && somme === ranges && r.fait.attente === 1 && r.fait.bordereau === 1 && r.fait.colis === 1 && r.fait.achat === 1 && r.fait.messages === 1 && r.fait.autre === 1,
           `${suf} : Ce que VRM en a fait — ${ranges} rangés par famille (somme = ${ranges}) + 1 en attente, sur ${JOURNAL.length}`, JSON.stringify(r.fait));
         dit(!('verifier' in r.fait) && !('rattacher' in r.fait), `${suf} : un nombre n'est écrit qu'une fois (« à vérifier » seulement dans À faire)`);
-        dit(r.nOnglets === 4 && !/\d/.test(r.navTexte) && r.ongletsH >= 44, `${suf} : 4 onglets nus — aucun nombre, 44 px au doigt`, `${r.nOnglets} · « ${r.navTexte.replace(/\n/g, ' | ')} » · ${r.ongletsH}px`);
+        dit(r.nOnglets === 3 && !/\d/.test(r.navTexte) && !/rattacher/i.test(r.navTexte) && r.ongletsH >= 44, `${suf} : 3 onglets nus (plus « À rattacher », 20 déc.) — aucun nombre, 44 px au doigt`, `${r.nOnglets} · « ${r.navTexte.replace(/\n/g, ' | ')} » · ${r.ongletsH}px`);
         dit(r.cibles >= 44, `${suf} : chaque bouton de l'Aperçu fait au moins 44 px`, r.cibles + 'px');
         dit(r.gesteCouleur && r.gesteCouleur !== r.texteCouleur, `${suf} : le geste à faire est en ambre, pas dans la couleur du texte`, `${r.gesteCouleur} / ${r.texteCouleur}`);
         dit(!/Collecteur|Intégré|suivis\b|quarantaine|pipeline|n\/d/i.test(r.texte), `${suf} : aucun mot technique sur l'Aperçu (collecteur, intégré, suivis, quarantaine)`);
@@ -273,9 +274,8 @@ if (require.main === module && !EXPLORE) (async () => {
         dit(typeJournal === 'bordereau' && await pg.locator('[data-email-onglet="journal"]').getAttribute('aria-pressed') === 'true' && appelJ >= 1, `${suf} : « 1 bordereau ajouté à Colis » ouvre les e-mails, filtrés sur les bordereaux`, typeJournal);
         await capture(pg, `emails-journal-${suf}`);
         await pg.locator('[data-email-onglet="reception"]').click();
-        await pg.locator('[data-apercu-geste="rattacher"] button').click();
         await pg.waitForTimeout(300);
-        dit(await pg.locator('[data-email-onglet="a-traiter"]').getAttribute('aria-pressed') === 'true', `${suf} : « Le voir » ouvre les e-mails à rattacher`);
+        dit(await pg.locator('[data-apercu-geste="rattacher"], [data-email-onglet="a-traiter"], [data-email-panneau="a-traiter"]').count() === 0, `${suf} : (20 déc.) ni geste ni onglet « à rattacher »`);
         await pg.locator('[data-email-onglet="adresses"]').click(); await pg.waitForTimeout(400);
         await capture(pg, `emails-adresses-${suf}`);
         dit(!(await lireApercu(pg)).deborde, `${suf} : aucun débordement horizontal`);
@@ -342,7 +342,7 @@ if (require.main === module && EXPLORE) (async () => {  await new Promise((r) =>
         if (EXPLORE) {
           await capture(pg, `emails-${suf}`);
           console.log('──── EMAILS ' + suf + '\n' + (await texte(pg, '[data-espace-emails]')));
-          for (const ong of ['Journal', 'Comptes', 'À rattacher']) {
+          for (const ong of ['Journal', 'Comptes']) {
             const bt = pg.getByRole('navigation', { name: /^Rubriques des e-?mails$/ }).getByRole('button', { name: new RegExp(ong) });
             if (await bt.count()) { await bt.first().click(); await pg.waitForTimeout(1200); await capture(pg, `emails-${ong.replace(/\W+/g, '')}-${suf}`); console.log('──── ' + ong + '\n' + (await texte(pg, '[data-espace-emails]'))); }
           }

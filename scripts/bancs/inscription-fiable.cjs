@@ -2,6 +2,8 @@ require('./_porte-banc.cjs');
 // Vraie app et faux service d'inscription : ni compte ni email de production.
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const dist=process.env.BANC_DIST||path.join(__dirname,'../../dist');
+// (20 déc., codes-anti-robot) Le nombre de cases vient de LA règle (src/codeEmail/regle.js), jamais un « 6 » en dur.
+const LONGUEUR_CODE=Number((fs.readFileSync(path.join(__dirname,'../../src/codeEmail/regle.js'),'utf8').match(/export const LONGUEUR_CODE = (\d+)/)||[])[1]);
 (async()=>{
  const serveur=http.createServer((req,res)=>{
   let fichier=new URL(req.url,'http://localhost').pathname;if(fichier==='/')fichier='/index.html';
@@ -50,7 +52,7 @@ const dist=process.env.BANC_DIST||path.join(__dirname,'../../dist');
     await p.locator('[data-code-email] [data-code-champ]').waitFor();
     assert.equal((await p.locator('[data-code-adresse]').innerText()).trim(),'client@exemple.test','L’étape du code dit l’adresse');
     assert.equal(await p.locator('[data-code-champ]').getAttribute('autocomplete'),'one-time-code');
-    assert.equal(await p.locator('[data-code-case]').count(),6);
+    assert.ok(LONGUEUR_CODE>=6);assert.equal(await p.locator('[data-code-case]').count(),LONGUEUR_CODE);
   }else{
     await p.getByRole('status').filter({hasText:'Je ne peux pas confirmer le résultat'}).waitFor();
     assert.equal(await p.getByRole('button',{name:'Se connecter',exact:true}).isEnabled(),true);

@@ -24,7 +24,7 @@ const PORT = Number(process.env.BANC_PORT) || 4341;
 
 const auj = new Date();
 const ACCS = [{ id: 1, vinted_user_id: '111', login: 'compte_test', domain: 'www.vinted.fr', updated_at: auj.toISOString() }];
-const annonce = (id, titre, prix, extra) => ({ id, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, brand_title: titre.split(' ')[0], size_title: (/taille (\d+)/.exec(titre) || [])[1] || '', is_closed: false, is_hidden: false, is_draft: false, photo: { url: 'https://img.test/v' + id + '.jpg' }, ...(extra || {}) });
+const annonce = (id, titre, prix, extra) => ({ id, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, brand_title: require('./_marque-banc.cjs')(titre), size_title: (/taille (\d+)/.exec(titre) || [])[1] || '', is_closed: false, is_hidden: false, is_draft: false, photo: { url: 'https://img.test/v' + id + '.jpg' }, ...(extra || {}) });
 const LISTINGS = { capturedAt: auj.toISOString(), payload: { items: [
   annonce(5001, 'Nike Air Max 1 olive taille 42', 80),
   annonce(5002, 'Salomon XT-6 blanc taille 40', 99),

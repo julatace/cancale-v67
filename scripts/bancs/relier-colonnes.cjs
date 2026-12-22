@@ -75,7 +75,7 @@ const cibles = [];
 for (let i = 0; i < 2460; i++) {
   const att = i < 4, ann = !att && i < 64; const genre = att ? 'attente' : ann ? 'annonce' : 'vente'; const [uid, nom] = COMPTES[i % 3];
   cibles.push({ key: (att ? 'ea:' : ann ? 'a:' : 'v:') + i, genre, statut: att ? 'attente' : ann ? 'enligne' : 'vendue', titre: MOD[(i + 1) % 6] + ' taille ' + (37 + (i % 8)), num: ann ? String(200 + i) : 'B' + (300 + i),
-    taille: String(37 + (i % 8)), site: 'vinted', marque: MOD[(i + 1) % 6].split(' ')[0], ts: NOW - (2 + (i % 500)) * J, prix: 30 + (i % 70), photo: VIGNETTE,
+    taille: String(37 + (i % 8)), site: 'vinted', marque: require(${JSON.stringify(path.join(__dirname, '_marque-banc.cjs'))})(MOD[(i + 1) % 6]), ts: NOW - (2 + (i % 500)) * J, prix: 30 + (i % 70), photo: VIGNETTE,
     // (8 déc., « c'est marqué relié alors que non ») La forme réelle de ciblesGlisser : une vente sur deux a SON annonce (idf),
     // AUCUNE n'a d'achat relié (toutes viennent d'une liste « sans achat relié »).
     ...(genre === 'vente' ? { tx: String(900000 + i), idf: i % 2 ? 'vinted:' + (700000 + i) : null, annonce: i % 2 ? 'reliee' : 'attente' } : {}),
@@ -233,7 +233,9 @@ const PETITES = () => {
       // D
       if (tel) {
         dit(M.vignettes > 0 && M.vignettes <= 40, `${nom} · D petites vignettes (≤ 40 px)`, M.vignettes);
-        dit(M.titres.length && M.titres.every((t) => t.l <= 2.05 && String(t.clamp) === '2' && t.ov === 'hidden'), `${nom} · D titres sur 2 lignes au plus, coupés proprement`, M.titres.slice(0, 4));
+        // (21 déc., relier-clair #2345, revue « les titres coupés à 390 ») au téléphone le titre passe à TROIS lignes au plus
+        // (src/styles-relier-glisser.css, `.vrm-rg[data-glisser-cote] .vrm-rg-titre`), toujours coupé proprement.
+        dit(M.titres.length && M.titres.every((t) => t.l <= 3.05 && String(t.clamp) === '3' && t.ov === 'hidden'), `${nom} · D titres sur 3 lignes au plus, coupés proprement`, M.titres.slice(0, 4));
         dit(M.metas.length && M.metas.every((l) => l <= 1.05), `${nom} · D une ligne de détails courte`, M.metas.slice(0, 6));
       }
       // E
