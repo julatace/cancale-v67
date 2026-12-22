@@ -52,8 +52,8 @@ function useBulleReduite(reduite) {
   React.useEffect(() => { poserBulle(null); }, [reduite]);
   const montrer = (e) => {
     const el = e.target && e.target.closest ? e.target.closest(CIBLES_BULLE) : null;
-    // Dépliée, seul le bouton « Réduire » (une icône sans mot) a sa bulle.
-    if (!el || !e.currentTarget.contains(el) || (!reduite && !el.classList.contains('n-laterale-reduire'))) { poserBulle(null); return; }
+    // Dépliée, seuls « Réduire » et « Nouveau » (deux icônes sans mot depuis le 21 déc.) ont leur bulle.
+    if (!el || !e.currentTarget.contains(el) || (!reduite && !el.classList.contains('n-laterale-reduire') && !el.classList.contains('n-laterale-plus'))) { poserBulle(null); return; }
     const texte = nomBulle(el); if (!texte) { poserBulle(null); return; }
     const r = el.getBoundingClientRect();
     poserBulle({ texte, top: Math.round(r.top + r.height / 2), left: Math.round(r.right + 10) });
@@ -104,6 +104,7 @@ export function BarreLaterale({ tete = null, groupes = [], actif = '', onChoisir
               >
                 {o.icone ? <span className="n-laterale-icone" aria-hidden="true">{o.icone}</span> : null}
                 <span className="n-laterale-libelle">{o.libelle}</span>
+                {o.nouveaux || null}
                 {o.pastille === true ? <span className="n-laterale-point" aria-hidden="true"/> : o.pastille ? <Pastille ton="ambre-plein" libelle={o.libellePastille || ''}>{o.pastille}</Pastille> : null}
               </button>
             ))}

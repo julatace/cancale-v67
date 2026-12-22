@@ -234,9 +234,9 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   const ordreImgs = await page.evaluate(() => [...document.querySelectorAll('[data-ea-grille] > .ea-tuile')].map((t) => { const i = t.querySelector('[data-ea-apres]'); return i ? i.src.length + ':' + i.src.slice(-60) : ''; }));
   dit(!(await page.evaluate(CIBLES, '[data-ea-grille]')).length, `${nom} O. ×, ☆ et chaque photo ≥ 44`, await page.evaluate(CIBLES, '[data-ea-grille]'));
   // M · la marque ratée sur la 3e photo (une fois)
-  await page.fill('input[data-ea-champ="titre"], [data-ea-champ="titre"] input', 'Nike Dunk Low T42').catch(() => {});
   const cible3 = ordreImgs[2];
   await page.evaluate((c) => { let une = true; window.__echecMarque = (img) => { if (une && img && (img.length + ':' + img.slice(-60)) === c) { une = false; return true; } return false; }; window.__tenirEnreg = () => new Promise((ok) => { window.__lacherEnreg = ok; }); }, cible3);
+  for (const e of ['photos', 'details', 'prix']) { await page.click(`[data-na-continuer="${e}"]`, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(250); }   // (21 déc.) pas à pas jusqu'à « Créer l'article »
   await toucher(page, tactile, '[data-ea-reserver]');
   await page.waitForSelector('[data-ea-erreur="erreur-marque"]', { timeout: 15000 }).catch(() => {});
   await page.waitForSelector('[data-ea-sans-marque]', { timeout: 20000 }).catch(() => {});   // les autres marquées, il attend SA réponse
@@ -270,6 +270,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
     await toucher(page, tactile, '[data-ea-suivant]'); await page.waitForTimeout(300);
     await page.setInputFiles('input[data-ea-fichiers]', [fichier(1), fichier(2)]);
     await page.waitForFunction(() => document.querySelector('[data-ea-compte-photos]').getAttribute('data-ea-prets') === '2', null, { timeout: 10000 }).catch(() => {});
+    for (const e of ['photos', 'details', 'prix']) { await page.click(`[data-na-continuer="${e}"]`, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(250); }   // (21 déc.) pas à pas jusqu'à « Créer l'article »
     await toucher(page, tactile, '[data-ea-reserver]');
     await page.waitForSelector('[data-ea-erreur="erreur-enreg"]', { timeout: 10000 }).catch(() => {});
     await page.waitForTimeout(200);

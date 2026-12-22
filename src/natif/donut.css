@@ -1,7 +1,8 @@
 /* (16 déc., lot achats-journee) L'anneau partagé : les marches de l'ardoise, du plus foncé (la plus grosse part) au plus clair ;
    « Autres » et « non renseignée » en gris neutre. Le trait entre deux parts est le fond de la carte (2 px). */
-:root { --n-donut-1: #2E3A47; --n-donut-2: #4F6072; --n-donut-3: #73859A; --n-donut-4: #9AAABB; --n-donut-5: #C3CEDA; --n-donut-n: #B9BBC0; --n-donut-fond: transparent; }
-:root[data-theme="dark"] { --n-donut-1: #E6ECF2; --n-donut-2: #B4C2D0; --n-donut-3: #8799AC; --n-donut-4: #607286; --n-donut-5: #445262; --n-donut-n: #5E6066; --n-donut-fond: transparent; }
+/* Clair : chaque ton >= 3:1 sur la carte blanche (validate_palette --mode light, 22 déc.) ; sombre inchangé. */
+:root { --n-donut-1: #0B1723; --n-donut-2: #1F2C39; --n-donut-3: #344250; --n-donut-4: #4B5968; --n-donut-5: #637281; --n-donut-6: #7C8B9B; --n-donut-n: #868A90; --n-donut-fond: transparent; }
+:root[data-theme="dark"] { --n-donut-1: #E6ECF2; --n-donut-2: #B4C2D0; --n-donut-3: #8799AC; --n-donut-4: #607286; --n-donut-5: #445262; --n-donut-6: #343F4C; --n-donut-n: #5E6066; --n-donut-fond: transparent; }
 .n-donut { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; min-width: 0; }
 .n-donut-anneau { position: relative; width: 168px; height: 168px; flex: none; }
 .n-donut-anneau svg { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -12,6 +13,10 @@
 .n-donut-part[data-donut-ton="3"], .n-donut-pastille[data-donut-ton="3"] { stroke: var(--n-donut-3); background: var(--n-donut-3); }
 .n-donut-part[data-donut-ton="4"], .n-donut-pastille[data-donut-ton="4"] { stroke: var(--n-donut-4); background: var(--n-donut-4); }
 .n-donut-part[data-donut-ton="5"], .n-donut-pastille[data-donut-ton="5"] { stroke: var(--n-donut-5); background: var(--n-donut-5); }
+.n-donut-part[data-donut-ton="6"], .n-donut-pastille[data-donut-ton="6"] { stroke: var(--n-donut-6); background: var(--n-donut-6); }
+/* (21 déc., lot porte-entete-argent) « nuit » : les marches les plus foncées de l'ardoise (les ventes par pays, Argent). */
+.n-donut[data-donut-gamme="nuit"] { --n-donut-1: #060F21; --n-donut-2: #192437; --n-donut-3: #2F3B50; --n-donut-4: #465369; --n-donut-5: #5F6C84; --n-donut-6: #79879F; }
+:root[data-theme="dark"] .n-donut[data-donut-gamme="nuit"] { --n-donut-1: #A9B7C6; --n-donut-2: #8797A9; --n-donut-3: #6B7B8E; --n-donut-4: #556476; --n-donut-5: #445162; --n-donut-6: #36414F; }
 .n-donut-part[data-donut-ton="n"], .n-donut-pastille[data-donut-ton="n"] { stroke: var(--n-donut-n); background: repeating-linear-gradient(45deg, var(--n-donut-n) 0 2px, transparent 2px 4px); }
 .n-donut-part[data-donut-eteinte], .n-donut-ligne[data-donut-eteinte] { opacity: .35; }
 .n-donut-centre { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; padding: 0 30px; }

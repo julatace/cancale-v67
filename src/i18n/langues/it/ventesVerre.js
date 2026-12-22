@@ -1,5 +1,10 @@
 // it · Vendite e Acquisti, «vetro smerigliato» (15 nov.) — src/ventes/VentesVerre.jsx, src/ventes/AchatsVerre.jsx.
 export default {
+  "vl.lue": "Vendita letta su {site}",
+  "vl.lueSeule": "Vendita letta",
+  "vl.lues": "{n} vendite lette",
+  "vl.rangee": "Riposta · N° {n}",
+  "vl.dansVentes": "Nelle tue vendite",
   "vv.seg.expedier": "Da spedire",
   "vv.seg.route": "In viaggio",
   "vv.seg.toutes": "Tutte",
