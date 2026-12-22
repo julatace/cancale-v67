@@ -97,7 +97,8 @@ async function verifier(cheminModule, fichiers, { silencieux = false } = {}) {
   ok(/\bCLE_CAPTES_VUS\b/.test(sync) && !/nonvus|arrivees/i.test(sansCommentaires(sync)), 'B10 SYNC_KEYS : le registre « vu » est le seul (CLE_CAPTES_VUS)');
 
   // ── C. une seule marque par ligne (Achats, Annonces, Ventes) ────────────────
-  for (const f of ['src/natif/ecrans/AchatsV3.jsx', 'src/natif/ecrans/AnnoncesCartes.jsx', 'src/natif/ecrans/Ventes.jsx', 'src/natif/ecrans/AchatsVitrine.jsx', 'src/natif/ecrans/Annonces.jsx']) {
+  ok(/avantTitre:\s*<MarqueNouveau genre="annonces" id=\{a\.cle\} t=\{a\.depuis\}\/>/.test(sansCommentaires(fichiers['src/natif/ecrans/AnnoncesTableau.jsx'] || '')), 'C4 Annonces à l’ordinateur (le tableau) porte la marque partagée, donc l’arrivée');
+  for (const f of ['src/natif/ecrans/AnnoncesTableau.jsx', 'src/natif/ecrans/AchatsV3.jsx', 'src/natif/ecrans/AnnoncesCartes.jsx', 'src/natif/ecrans/Ventes.jsx', 'src/natif/ecrans/AchatsVitrine.jsx', 'src/natif/ecrans/Annonces.jsx']) {
     const c = sansCommentaires(fichiers[f] || '');
     ok(c.length > 0, `C0 ${f} lu`);
     ok(!/tr\(\s*['"]vu\.nouveau['"]\s*\)/.test(c), `C1 ${f} : « Nouveau » n’est écrit que par MarqueNouveau`);
@@ -127,6 +128,7 @@ const MUTATIONS = [
   ['arrivée hors de MarqueNouveau', 'src/natif/ecrans/AchatsV3.jsx', "import { MarqueNouveau, useNouveautes }", "import { planArrivee } from '../../vu/arrivee.js';\nimport { MarqueNouveau, useNouveautes }"],
   ['arrivée rejouée (garde retirée)', 'src/vu/Nouveaute.jsx', '  const deja = arrivees.has(cle);', '  const deja = false;'],
   ['deux mouvements sous la scène du bordereau', 'src/vu/Nouveaute.jsx', '  if (retenus.has(cle)) return;', ''],
+  ['tableau des annonces sans marque (ordinateur)', 'src/natif/ecrans/AnnoncesTableau.jsx', '    avantTitre: <MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>,', ''],
   ['arrivée débranchée', 'src/vu/Nouveaute.jsx', "    if (phase === 'oui') arriver(h, el, genre, sid);", ''],
 ];
 

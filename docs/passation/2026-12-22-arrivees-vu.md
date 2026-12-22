@@ -21,6 +21,9 @@ Annonces et Ventes (rangées qui glissent à leur place, l'une après l'autre, �
   qu'**une fois par ouverture** (`arrivees`, en mémoire vive, jamais écrite : une liste fenêtrée qui remonte une
   rangée ne la rejoue pas). Aucune nouvelle clé de stockage. Une ligne portée par la scène du bordereau qui vole
   (`retenirVu`, `src/colis/ArriveeBordereau.jsx`) ne glisse pas en plus : la scène EST son arrivée.
+- Annonces à l'ordinateur (le tableau, `AnnoncesTableau.jsx`) n'avait PAS la marque « Nouveau » (le banc l'a vu à 1512 :
+  0 marque) : elle y est posée par `avantTitre`, comme Ventes à l'ordinateur (`VentesBureau.jsx`) — la même marque, donc la
+  même arrivée.
 - `translate` et `opacity` seulement : aucune propriété de mise en page, CLS nul mesuré.
 - Mouvement réduit : la rangée ne bouge pas ; la marque apparaît en fondu (160 ms).
 - Les deux animations d'arrivée à part sont remplacées par celle-ci : `vrm-nouveau-arrive` (variante forte,
@@ -36,7 +39,7 @@ Annonces et Ventes (rangées qui glissent à leur place, l'une après l'autre, �
 - `node scripts/audit-arrivees-vu.cjs --mutation` : A (la règle exécutée : propriétés, réduit, décalage,
   plafond, une fois, courbe), B (un seul système : ni `src/arrivees/`, ni `vrm_nonvus`, arrivée posée par
   `MarqueNouveau` seul, aucune animation CSS d'arrivée à part, SYNC_KEYS), C (une seule marque par ligne dans
-  Achats, Annonces, Ventes). 14 mutations, toutes rouges. Rouge sur `origin/main` (module absent).
+  Achats, Annonces, Ventes). 15 mutations, toutes rouges. Rouge sur `origin/main` (module absent).
 - Banc `scripts/bancs/arrivees-vu.cjs` (390 tactile et 1512, sombre et clair ; en direct ; mouvement réduit).
 
 ## Limites
