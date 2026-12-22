@@ -105,7 +105,8 @@ import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement
 // dans le texte de l'app (`_source-app.cjs`), l'import les déclarait deux fois.
 import { installerExtensionIci, boutiqueOrion } from '../navigateurExtension.js';
 // (19 déc., offres 20/25) Solo et Pro : deux cartes ; Solo = une plateforme, choisie en un toucher.
-import { ChoixFormule, annuelDe, choisirPlateforme, plateformeChoisie } from '../abonnement/PlansSoloPro.jsx';
+import { ChoixFormule, annuelDe, choisirPlateforme, plateformeChoisie, montantCourt } from '../abonnement/PlansSoloPro.jsx';
+import { recapPaiement } from '../abonnement/recapPaiement.js';
 import { OffresSoloPro, phraseEssai, joursEssai } from '../abonnement/OffresVitrine.jsx';
 import { ChoixForfait } from '../abonnement/ChoixForfait.jsx';   // (21 déc. soir) « Choisis ton offre »   // (21 déc.) les offres à l'écran, hors du démarrage
 import { lignesQuotas, ligneComptes, offreSuivante } from '../abonnement/offresApp.js';   // (20 déc.) « 3/5 ce mois-ci » du Gratuit ; (21 déc.) comptes Vinted, offre suivante
@@ -4447,6 +4448,12 @@ function LigneContact() {
 // L'en-tête de la page : l'état, le titre, la phrase de ce qui suit, les gestes.
 // (15 déc., essai de 3 jours) `sur` : la durée de CET essai (lue : 3, ou 7 pour un essai d'avant) — jamais un 7 écrit en dur ;
 // pas sue ⇒ aucune jauge (le titre dit déjà les jours restants).
+// (22 déc., audit-legal) Prix, durée, renouvellement : dits JUSTE AVANT le bouton qui ouvre le paiement (src/abonnement/recapPaiement.js).
+function RecapPaiement({ offre, annuel }) {
+  const r = recapPaiement(offre, annuel);
+  if (!r) return null;
+  return <p className="vf-petit" data-paiement-recap={offre} data-paiement-recap-formule={annuel ? 'annuel' : 'mensuel'} data-paiement-recap-centimes={r.centimes}>{tr(r.cle, { prix: montantCourt(r.centimes) })} {tr('paiement.recap.suite')}</p>;
+}
 function Tete({ etat, titre, phrase, children, jauge, sur }) {
   return (
     <div className="vrm-abo-tete">
@@ -4796,6 +4803,7 @@ function MonAbonnement() {
                   <FormuleEtRemise x={e} plan={offreDe(e, offreChoisie)} valeur={formule} onChange={setFormule} sansCarte compact/>
                   <OffresSoloPro x={{ ...e, plan: null }} choix={offreDe(e, offreChoisie)} onChoix={setOffreChoisie} formule={formule}/>
                   <CaseCgv cases={cases} onChange={setCases}/>
+                  <RecapPaiement offre={offreDe(e, offreChoisie)} annuel={formule === 'annuel' && !!annuelDe(e, offreDe(e, offreChoisie))}/>
                   <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe || !cgv} data-sabonner="" onClick={() => agir('checkout')}  title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe ? 'Ouverture…' : (et.ancien ? "Reprendre l'abonnement" : "S'abonner")}</Bouton></div>
                 </>}
         </Tete>
@@ -4842,6 +4850,7 @@ function MonAbonnement() {
     return (<>
       {/* (21 déc. nuit) Le bouton PLEIN tout en bas, aligné sur ceux des autres cartes : l'essai (s'il est ouvert), sinon payer. */}
       <div className="vf-cgv"><CaseCgv cases={cases} onChange={setCases}/></div>
+      <RecapPaiement offre={cle} annuel={formule === 'annuel' && !!annuelDe(e, cle)}/>
       <Bouton className="vf-btn" data-vf-plein={essai ? undefined : ''} disabled={!!occupe || !cgv} data-sabonner="" onClick={() => payer(cle)} title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe === 'checkout' ? 'Ouverture…' : tr('offres20.sabonner')}</Bouton>
       {essai ? <p className="vf-petit" data-essai-fin="">{tr('offres20.essai.phrase')}</p> : null}
       {essai ? <Bouton className="vf-btn" data-vf-plein="" disabled={!!occupe} data-essai-sans-carte="" onClick={essayer}>{occupe === 'essai' ? tr('plans20.unInstant') : tr('vitrine.essai.bouton', { n: jours })}</Bouton> : null}
