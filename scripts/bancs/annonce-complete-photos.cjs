@@ -53,7 +53,7 @@ async function paquet() {
 
 (async () => {
   const code = await paquet();
-  const nav = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? undefined : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  const nav = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'] });
   const page = await nav.newPage();
   await page.setContent('<!doctype html><html><body style="margin:0;background:#fff"></body></html>');
   await page.evaluate(() => { window.__vrmSerieSansWorker = true; });

@@ -104,7 +104,7 @@ const ETAT = () => {
     continuerOff: (() => { const b = box.querySelector('[data-na-continuer]'); return !!b && (b.disabled || b.getAttribute('aria-disabled') === 'true'); })(),
     analyse: box.querySelector('[data-na-analyse]') ? { etat: box.querySelector('[data-na-analyse]').getAttribute('data-na-analyse'), mode: box.querySelector('[data-na-analyse]').getAttribute('data-na-mode'),
       remplis: box.querySelector('[data-na-analyse]').getAttribute('data-na-remplis'), verifier: box.querySelector('[data-na-analyse]').getAttribute('data-na-averifier'),
-      balayage: !!box.querySelector('.na-balayage'), trouves: [...box.querySelectorAll('[data-na-trouve]')].map((x) => x.getAttribute('data-na-trouve')), sansIa: vis(box.querySelector('[data-na-sans-ia]')) } : null,
+      balayage: !!box.querySelector('.na-balayage'), trouves: [...box.querySelectorAll('[data-na-trouve]')].map((x) => x.getAttribute('data-na-trouve')), sansIa: vis(box.querySelector('[data-na-sans-ia]')) || !!document.querySelector('[data-na-pourquoi-ia="regles"]') } : null,   // (22 déc.) sans IA : la phrase de Julien sous « Pourquoi ? »
     badge: box.querySelector('[data-na-badge]') ? { k: box.querySelector('[data-na-badge]').getAttribute('data-na-badge'), t: box.querySelector('[data-na-badge]').textContent.trim() } : null,
     bulle: ((box.querySelector('.na-robot-bulle') || {}).textContent || '').trim(), robotTete: !!box.querySelector('.na-robot .vrm-robot'),
     tags: [...box.querySelectorAll('[data-na-trouve-verifier]')].map((x) => x.closest('[data-na-trouve]').getAttribute('data-na-trouve')),
@@ -245,12 +245,11 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
     `${nom} C/A. « Étape 6 sur 8 » : prix de vente, colis, « pas encore relié à un achat », aucun prix d'achat`, e);
   dit(e.remplis.includes('colis') && marques2.remplis.length + e.remplis.length === (an.trouves || []).filter((k) => k !== 'titre' && k !== 'description').length,
     `${nom} I. le bilan (${an.remplis} · ${an.verifier}) = les champs marqués des étapes 2 et 3 (${marques2.remplis.length + e.remplis.length} · ${marques2.verifier.length + e.verifier.length}), colis habituel compris`, { marques2, prix: e.remplis });
-  dit(ia ? e.prixPropose && e.prixPropose.p === '65' && e.prixPropose.n === '2' && e.prixPropose.pris === '0' : !e.prixPropose,
-    `${nom} P. ${ia ? 'le prix PROPOSÉ d’après SES 2 articles du même modèle (65 €), jamais posé seul' : 'modèle inconnu : aucun prix proposé (jamais inventé)'}`, e.prixPropose);
-  if (ia) { await toucher('[data-na-prix-prendre]').catch(() => {}); await page.waitForTimeout(250);
-    const pr = await page.evaluate(() => ({ v: (document.querySelector('[data-na-saisie="prix"]') || {}).value, pris: (document.querySelector('[data-na-prix-propose]') || { getAttribute: () => '' }).getAttribute('data-na-prix-pris') }));
-    dit(pr.v === '65' && pr.pris === '1', `${nom} P. « Prendre ce prix » : SON toucher le pose`, pr); }
-  else await page.fill('[data-na-saisie="prix"]', '65').catch(() => {});
+  // (22 déc., annonce-complete) Le PRIX reste le sien : aucun prix posé ni « Prendre ce prix » ; au plus une fourchette « vu sur
+  // VRM » tirée de SES VENTES du même modèle (ici ses fiches ne sont pas vendues ⇒ aucune fourchette, jamais inventée).
+  { const pr = await page.evaluate(() => ({ bouton: !!document.querySelector('[data-na-prix-prendre]'), v: (document.querySelector('[data-na-saisie="prix"]') || {}).value || '', vu: !!document.querySelector('[data-na-prix-vu]') }));
+    dit(!pr.bouton && pr.v === '' && !pr.vu && !e.prixPropose, `${nom} P. aucun prix posé ni proposé seul (pas de vente du même modèle ⇒ pas de fourchette)`, pr); }
+  await page.fill('[data-na-saisie="prix"]', '65').catch(() => {});
   if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `5-prix-${nom}.png`) });
   // ÉTAPE 4 · où
   await toucher('[data-na-continuer="prix"]').catch(() => {}); await page.waitForTimeout(500);
