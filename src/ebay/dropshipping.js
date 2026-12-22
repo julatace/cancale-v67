@@ -63,6 +63,7 @@ export function commandesFournisseur(commandes, { articles = {}, suivi = {}, fou
   if (!Array.isArray(commandes)) return null;
   const parId = new Map((Array.isArray(fournisseurs) ? fournisseurs : []).filter((f) => f && f.id).map((f) => [f.id, f]));
   const out = [];
+  const vues = new Set();   // UNE carte par ligne de commande, même si la commande est rangée deux fois
   for (const o of commandes) {
     if (!o || !o.orderId || !Array.isArray(o.lineItems)) continue;
     const etatEbay = typeof etatDe === 'function' ? etatDe(o) : null;
@@ -75,6 +76,8 @@ export function commandesFournisseur(commandes, { articles = {}, suivi = {}, fou
       const lineItemId = String((l && l.lineItemId) || '');
       if (!lineItemId) continue;
       const cle = cleLigne(o.orderId, lineItemId);
+      if (vues.has(cle)) continue;
+      vues.add(cle);
       const s = suivi && suivi[cle] ? suivi[cle] : null;
       const f = parId.get(a.f) || null;
       let etat;
