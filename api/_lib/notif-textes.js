@@ -62,6 +62,9 @@ export const FAMILLES = [
   // n'arrive plus, l'issue d'un geste à distance (catégorie `capture`). Elle était dans « Rappels » : couper les
   // rappels du soir coupait aussi l'arrêt de l'extension, sans que l'écran le dise. Sa propre ligne, allumée.
   { id: 'pannes', titre: 'Pannes et arrêts', def: true },
+  // (22 déc., Julien : « une notification quand son filleul paye ») Le parrainage : un filleul a payé (une fois par
+  // facture), un gain devient disponible, un filleul prend une offre au-dessus (api/_lib/parrainage-suivi.js). Sans e-mail.
+  { id: 'parrainage', titre: 'Parrainage', def: true },
 ];
 
 // Catégorie (le mot que chaque route passe à `pushCategorieActive` et à
@@ -85,7 +88,9 @@ export const FAMILLE_DE = {
   // (api/_lib/comptes-a-relire.js) : un rappel, une fois par jour au plus.
   relecture: 'rappels',
   // (8 nov.) Un compte qui n'arrive plus alors que l'extension travaille (api/_lib/garde-capture.js) : une fois par panne.
-  capture: 'pannes',   // (7 déc.) sa propre famille : couper « Rappels » ne coupe plus une panne
+  capture: 'pannes',
+  // (22 déc.) Le parrainage (api/_lib/parrainage-suivi.js) : « a payé », « disponible », « offre au-dessus ».
+  parrainage: 'parrainage', parrainagedispo: 'parrainage', parrainageoffre: 'parrainage',   // (7 déc.) sa propre famille : couper « Rappels » ne coupe plus une panne
   // (6 nov.) Leboncoin « Suppression de vos annonces » : ouvrir « Mes annonces »
   // (api/_lib/lbc-suppression.js), une fois par jour au plus.
   lbcsuppression: 'rappels',

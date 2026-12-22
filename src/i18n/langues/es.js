@@ -781,7 +781,7 @@ export default {
   "auth.lier.extension": "Inicia sesión aquí: la extensión de {navigateur} también se conecta, nada que escribir.",
   "auth.parrain.offertPar": "Un regalo de {nom}",
   "auth.parrain.offertVendeur": "Un regalo de un vendedor VRM",
-  "auth.parrain.texte": "−10 % en tu primer mes de VRM y 1 semana gratis con tu primer pago.",
+  "auth.parrain.texte": "3 días gratis y luego −10 % en tu primer mes.",
   "auth.parrain.texteConnexion": "¿Ya tienes cuenta? Inicia sesión: la invitación es solo para cuentas nuevas.",
   "auth.lier.pasOuverte": "El inicio de sesión con {nom} aún no está abierto en VRM. Inicia sesión aquí con tu e-mail y tu contraseña de VRM: la extensión se conectará a la vez.",
   "auth.lier.pasVerifie": "No pude verificar el inicio de sesión con {nom}. Vuelve a probar los métodos de abajo o inicia sesión con tu e-mail: la extensión se conectará a la vez.",

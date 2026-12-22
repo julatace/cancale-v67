@@ -33,6 +33,53 @@ const dateHeure = (iso) => { try { return new Date(iso).toLocaleString(localeCou
 const jourCourt = (j) => { try { return new Date(j + 'T12:00:00Z').toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }).replace('.', ''); } catch (_) { return j; } };
 const n = (v) => (v == null ? '—' : nombre(v));
 
+// ── (22 déc., Julien) « DÛ AUX PARRAINS » : ce que VRM doit par virement, en un coup d'œil ──
+// La même route que « Parrains à verser » (`mode=partenaires&vue=parrains`, Julien seul, 403 sinon).
+// À verser = les parrains au-dessus du seuil (50 €) ; dû au total = même sous le seuil. Pas su ⇒ « — »
+// avec la raison, jamais 0,00 €. La liste (référence, « Payé ») s'ouvre ICI, en plus de Réglages.
+const ParrainsAVerser = React.lazy(() => import('../parrainage/EcranParrainage.jsx').then((m) => ({ default: m.ParrainsAVerser })));
+const euros = (c) => (Number.isFinite(c) ? new Intl.NumberFormat(localeCourante(), { style: 'currency', currency: 'EUR' }).format(c / 100) : '—');
+export function resumeDuParrains(j) {   // j : la réponse de la route · null pas su
+  if (!j || j.ok !== true) return null;
+  if (!j.installe) return { installe: false };
+  const ps = Array.isArray(j.parrains) ? j.parrains : null;
+  if (!ps || !Number.isFinite(j.totalCentimes)) return null;
+  const du = Number.isFinite(j.duCentimes) ? j.duCentimes : ps.reduce((x, p) => x + (Number(p.centimes) || 0), 0);
+  return { installe: true, aVerserCentimes: j.totalCentimes, duCentimes: du, nParrains: ps.length, nPrets: ps.filter((p) => p.pret).length, seuilCentimes: j.seuilCentimes };
+}
+function DuAuxParrains({ entetes, fetcher }) {
+  const [r, setR] = React.useState(undefined);
+  const [raison, setRaison] = React.useState('');
+  const [ouvert, setOuvert] = React.useState(false);
+  const lire = React.useCallback(async () => {
+    try {
+      const x = await fetcher('/api/compte?mode=partenaires&vue=parrains', { headers: entetes ? entetes() : {}, cache: 'no-store' });
+      const j = await x.json().catch(() => null);
+      const v = x.ok ? resumeDuParrains(j) : null;
+      if (v) { setR(v); return; }
+      setRaison(tr(x.status === 403 ? 'tp.panne.proprio' : 'tp.panne.serveur'));
+    } catch (_) { setRaison(tr('tp.panne.reseau')); }
+    setR(null);
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { lire(); }, [lire]);
+  const lu = r && r.installe;
+  return (
+    <div style={{ ...S.carte, gridColumn: ouvert ? '1 / -1' : undefined }} data-admin-du-parrains={r === undefined ? 'lecture' : r === null ? 'pas-su' : !r.installe ? 'non-installe' : r.aVerserCentimes}>
+      <p style={{ ...S.muet, color: 'var(--vrm-ink)', fontWeight: 600 }}>{tr('adm.parrains.titre')}</p>
+      {r === undefined ? <p style={S.muet}>{tr('tp.lecture')}</p>
+        : r === null ? <p style={S.muet}>— {raison}</p>
+        : !r.installe ? <p style={S.muet}>— {tr('parrain.admin.nonInstalle')}</p>
+        : <>
+          <p style={{ margin: '2px 0', fontSize: 22, fontWeight: 700, color: 'var(--vrm-ink)', fontVariantNumeric: 'tabular-nums' }} data-admin-du-a-verser={r.aVerserCentimes}>{euros(r.aVerserCentimes)}</p>
+          <p style={S.ligne}>{tr('adm.parrains.aVerser', { seuil: euros(r.seuilCentimes), n: nombre(r.nPrets) })}</p>
+          <p style={S.ligne} data-admin-du-total={r.duCentimes}>{tr('adm.parrains.du', { m: euros(r.duCentimes), n: nombre(r.nParrains) })}</p>
+        </>}
+      {lu && r.nParrains > 0 ? <button type="button" className="sb-touche" data-admin-du-voir="" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)} style={{ marginTop: 8, minHeight: 44 }}>{tr(ouvert ? 'adm.parrains.masquer' : 'adm.parrains.voir')}</button> : null}
+      {ouvert ? <div style={{ marginTop: 10, minWidth: 0 }} data-admin-du-liste=""><React.Suspense fallback={<p style={S.muet}>{tr('tp.lecture')}</p>}><ParrainsAVerser fetcher={fetcher} onChange={lire}/></React.Suspense></div> : null}
+    </div>
+  );
+}
+
 const ETATS_ABO = ['active', 'trialing', 'past_due', 'canceled', 'incomplete', 'unpaid'];
 function ligneAbo(a) {
   if (a == null) return tr('adm.abo.pasSu');
@@ -259,6 +306,7 @@ export function AdminComptes({ entetes, fetcher = (typeof fetch === 'function' ?
           <p style={{ ...S.muet, color: 'var(--vrm-ink)', fontWeight: 600 }}>{tr('adm.sante.parrainage')}</p>
           <p style={{ ...S.ligne, color: 'var(--vrm-ink)', fontSize: 15 }}>{s.parrainage ? tr('adm.sante.parrainageLigne', { f: nombre(s.parrainage.filleuls), p: nombre(s.parrainage.payes), r: nombre(s.parrainage.parrains) }) : '— ' + pasSu(R, 'parrainage')}</p>
         </div>
+        <DuAuxParrains entetes={entetes} fetcher={fetcher}/>
         <div style={S.carte} data-admin-base={s.base && s.base.octets != null ? s.base.octets : ''}>
           <p style={{ ...S.muet, color: 'var(--vrm-ink)', fontWeight: 600 }}>{tr('adm.sante.base')}</p>
           <p style={{ ...S.ligne, color: 'var(--vrm-ink)', fontSize: 15 }}>{s.base ? tr('adm.sante.baseLigne', { l: n(s.base.lignes), t: taille(s.base.octets) }) : '— ' + pasSu(R, 'base')}</p>

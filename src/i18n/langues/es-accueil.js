@@ -197,7 +197,7 @@ export default {
   "accueil.b.achat": "Compra",
   "accueil.b.resultat": "Beneficio",
   "accueil.b.manque": "Precio de compra que falta: «al menos», dicho al lado.",
-  "accueil.parrain.ligne": "¿Te invitó un vendedor? −10 % en tu primer mes.",
+  "accueil.parrain.ligne": "¿Te invitó un vendedor? 3 días gratis y luego −10 % en tu primer mes.",
   "accueil.avis.titre": "Usan VRM",
   "accueil.video.titreDuree": "Ver VRM en {duree}",
   "accueil.video.chapo": "Un día de reventa, del primer paquete a las cuentas.",

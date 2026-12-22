@@ -48,6 +48,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Vacanze: tutto VRM in pausa', 'Un tocco per fermare, un tocco per riprendere.'],
     de: ['Urlaub: ganz VRM pausieren', 'Einmal tippen zum Stoppen, einmal zum Fortsetzen.'],
   },
+  'parrainage-stats': {
+    en: ['Referrals: your kitty and next earnings', 'A notification when your referral pays, the curve, their plans.'],
+    es: ['Apadrinamiento: tu hucha y próximas ganancias', 'Un aviso cuando tu ahijado paga, la curva, sus ofertas.'],
+    it: ['Inviti: il salvadanaio e i prossimi guadagni', 'Un avviso quando il tuo invitato paga, la curva, le offerte.'],
+    de: ['Empfehlungen: dein Topf und nächste Einnahmen', 'Eine Meldung, wenn dein Geworbener zahlt, Kurve, Angebote.'],
+  },
+  'parrainage-code-retrait': {
+    en: ['Referrals: code at sign-up, earnings withdrawn', 'From €50, “Withdraw my earnings”: we contact you.'],
+    es: ['Padrinazgo: código al registrarse, ganancias retiradas', 'Desde 50 €, «Retirar mis ganancias»: te contactamos.'],
+    it: ['Inviti: codice all’iscrizione, guadagni ritirati', 'Da 50 €, «Ritira i miei guadagni»: ti contattiamo.'],
+    de: ['Empfehlungen: Code bei Anmeldung, Einnahmen abheben', 'Ab 50 €: „Meine Einnahmen abheben“, wir melden uns.'],
+  },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
     es: ['Tu empresa: se pide una sola vez', '«No, gracias» basta; todo sigue en Facturas.'],

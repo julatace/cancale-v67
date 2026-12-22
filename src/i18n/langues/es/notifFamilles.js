@@ -53,5 +53,8 @@ export default {
   "notifFam.court.pannes": "Vinted bloquea la extensión: lo sabes.",
   "notifFam.court.capteVentes": "En cuanto la extensión ve la venta.",
   "notifFam.court.essouffle": "Como mucho una vez al día.",
-  "notifFam.court.baisse": "Una por anuncio y por periodo."
+  "notifFam.court.baisse": "Una por anuncio y por periodo.",
+  "notifFam.titre.parrainage": "Apadrinamiento",
+  "notifFam.quoi.parrainage": "Un ahijado ha pagado (una vez por factura), una ganancia está disponible, un ahijado sube de oferta. Nunca un e-mail.",
+  "notifFam.court.parrainage": "Tu ahijado ha pagado: tu hucha crece.",
 };

@@ -475,6 +475,9 @@ sans la fonction.
 - **22 déc. · Hors ligne : le badge dit l'heure (« Hors ligne · données de 14:32 ») ; borne du réchauffage du service worker 800 → 2 000 (830 morceaux : Aujourd'hui sans réseau tombait sur « Mettre à jour VRM »)** · `2026-12-22-hors-ligne.md` · banc `hors-ligne-ecrans` · geste : aucun.
 - **21 déc. · Train ext 8 (ext. 5.747.0)** : #2386 onglet Achats + #2389 vente ↔ achat Kops, une version · geste : installer 5.747.0.
 - **21 déc. · Relier une vente à un achat Kops (ext. 5.747.0, `achatsliens`, train 8)** : achats Kops dans « Relier » (offre à 20 €, sinon cachés et dit), une rangée si reliés dans l'onglet Achats, prix = montant LU, saisie gardée, « Acheté via Kops » · `2026-12-21-vente-achat-kops.md` · geste : installer 5.745.
+- **22 déc. · Parrainage (Julien)** : code TAPÉ à l'inscription (prérempli par le lien, vérifié) ; plus d'IBAN (route 410), « Retirer mes gains » dès 50 € ⇒ « Julien te contacte » ; « Payé » jamais au-delà du dû (409 `deja-verse`/`depasse`), référence `VRM P-…-n` ; tuile « Dû aux parrains » (Administration) · `historique-compta-urssaf-abonnement.md` (fin) · geste : aucun.
+- **22 déc. · Parrainage « c'est juste les 20 % » (Julien)** : plus de semaine offerte ; le filleul garde 3 jours d'essai puis −10 % sur son 1er mois PAYÉ (coupon 1 mois) ; le parrain : cagnotte, courbe, prochains gains estimés, offres des filleuls, notifications sans e-mail (« a payé » une fois par facture, « disponible », hausse) ; classement · `historique-compta-urssaf-abonnement.md` (fin) · geste : aucun.
+- **21 déc. · Train ext 8 (ext. 5.747.0)** : #2386 onglet Achats + #2389 vente ↔ achat Kops, une version · geste : installer 5.747.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

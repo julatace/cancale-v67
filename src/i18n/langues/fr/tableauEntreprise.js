@@ -172,4 +172,9 @@ export default {
   "adm.geste.remise-en-stock": "Remise en stock",
   "adm.geste.republier": "Republier",
   "adm.geste.suivre": "Suivre",
+  "adm.parrains.titre": "Dû aux parrains",
+  "adm.parrains.aVerser": "à verser · {n} prêts (dès {seuil})",
+  "adm.parrains.du": "{m} dus au total · {n} parrains",
+  "adm.parrains.voir": "Voir les parrains",
+  "adm.parrains.masquer": "Masquer",
 };

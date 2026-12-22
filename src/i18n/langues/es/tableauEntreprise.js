@@ -172,4 +172,9 @@ export default {
   "adm.geste.remise-en-stock": "Vuelta al stock",
   "adm.geste.republier": "Republicar",
   "adm.geste.suivre": "Seguir",
+  "adm.parrains.titre": "Debido a padrinos",
+  "adm.parrains.aVerser": "a pagar · {n} listos (desde {seuil})",
+  "adm.parrains.du": "{m} debidos en total · {n} padrinos",
+  "adm.parrains.voir": "Ver padrinos",
+  "adm.parrains.masquer": "Ocultar",
 };

@@ -15,18 +15,20 @@
 // Trois états partout : `undefined` en cours · `null` pas su · la valeur lue.
 // ════════════════════════════════════════════════════════════════════════════
 
-import { lienParrainage } from '../abonnement/etatAbonnement.js';
+import { lienParrainage, CODE_PARRAIN_RE } from '../abonnement/etatAbonnement.js';
 
 export const PHRASE_PARRAINAGE = 'Parraine un vendeur : −10 % pour lui, 20 % chaque mois pour toi';
-export const TEXTE_PARTAGE = 'Je t’offre −10 % sur ton 1er mois de VRM et une semaine offerte. Inscris-toi avec mon lien.';
+// (22 déc.) Plus de semaine offerte : 3 jours d'essai (comme tout le monde), puis −10 % sur le premier mois payé.
+export const TEXTE_PARTAGE = 'Je t’offre −10 % sur ton premier mois de VRM, après 3 jours d’essai gratuit. Inscris-toi avec mon lien.';
 
 // Les états rendus par la route (`etatsFilleuls`) : un mot court (à droite) et sa phrase (dessous).
 export const ETATS_FILLEUL = {
   inscrit: { court: 'Inscrit', detail: 'pas encore payé son 1er mois' },
-  paye: { court: 'A payé', detail: 'a payé son 1er mois · ton mois arrive' },
-  'attente-toi': { court: 'A payé', detail: 'a payé · ton mois t’attend (ton 1er paiement)' },
-  offert: { court: 'Offert', detail: 'a payé son 1er mois' },
-  plafond: { court: 'A payé', detail: 'a payé · plafond de 12 semaines atteint' },
+  paye: { court: 'A payé', detail: 'a payé son 1er mois · tes 20 % arrivent' },
+  // (22 déc.) Les états d'avant (« offert », « attente-toi », « plafond ») ne sont plus rendus : lus comme « a payé ».
+  'attente-toi': { court: 'A payé', detail: 'a payé son 1er mois · tes 20 % arrivent' },
+  offert: { court: 'A payé', detail: 'a payé son 1er mois · tes 20 % arrivent' },
+  plafond: { court: 'A payé', detail: 'a payé son 1er mois · tes 20 % arrivent' },
   refuse: { court: 'Pas retenu', detail: 'règle anti-abus' },
 };
 export function texteEtatFilleul(etat) {
@@ -84,6 +86,18 @@ export async function lireApercuParrain(code, fetcher = (typeof fetch === 'funct
     const j = await r.json();
     return j && j.ok ? { ouvert: j.ouvert === true, connu: j.connu === true, nom: offertPar(j.nom) || null } : null;
   } catch (_) { return null; }
+}
+
+// (22 déc.) Le code tapé à l'inscription : majuscules, sans espace ni tiret, 8 signes au plus.
+export const codeParrainSaisi = (brut) => String(brut == null ? '' : brut).toUpperCase().replace(/[\s-]/g, '').slice(0, 8);
+// Son état : '' rien · 'court' pas fini · 'verif' en cours · 'ok' · 'inconnu' · 'ferme' · 'pasSu' (le serveur tranchera).
+export function etatCodeSaisi(code, apercu) {
+  if (!code) return '';
+  if (!CODE_PARRAIN_RE.test(code)) return code.length >= 8 ? 'inconnu' : 'court';
+  if (apercu === undefined) return 'verif';
+  if (apercu === null) return 'pasSu';
+  if (!apercu.ouvert) return 'ferme';
+  return apercu.connu ? 'ok' : 'inconnu';
 }
 
 // ── ALLER AU PARRAINAGE (menu « Plus », `?tab=parrainage`) ───────────────────

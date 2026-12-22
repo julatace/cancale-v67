@@ -197,7 +197,7 @@ export default {
   "accueil.b.achat": "Achat",
   "accueil.b.resultat": "Bénéfice",
   "accueil.b.manque": "Prix d’achat manquant : « au moins », dit à côté.",
-  "accueil.parrain.ligne": "Invité par un vendeur ? −10 % sur ton premier mois.",
+  "accueil.parrain.ligne": "Invité par un vendeur ? 3 jours offerts, puis −10 % sur ton premier mois.",
   "accueil.avis.titre": "Ils utilisent VRM",
   "accueil.video.titreDuree": "Voir VRM en {duree}",
   "accueil.video.chapo": "Une journée de revente, du premier colis à la compta.",

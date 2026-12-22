@@ -172,4 +172,9 @@ export default {
   "adm.geste.remise-en-stock": "Di nuovo in magazzino",
   "adm.geste.republier": "Ripubblica",
   "adm.geste.suivre": "Segui",
+  "adm.parrains.titre": "Dovuto agli invitanti",
+  "adm.parrains.aVerser": "da pagare · {n} pronti (da {seuil})",
+  "adm.parrains.du": "{m} dovuti in totale · {n} invitanti",
+  "adm.parrains.voir": "Vedi invitanti",
+  "adm.parrains.masquer": "Nascondi",
 };
