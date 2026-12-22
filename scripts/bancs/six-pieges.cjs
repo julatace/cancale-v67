@@ -111,7 +111,7 @@ async function age(nav, L) {
 async function paiement(nav, L) {
   const o = await ouvrir(nav, L, { session: true, abo: ETATS.sans });
   await o.pg.goto(`http://localhost:${PORT}/?tab=settings&vue=abonnement`, { waitUntil: 'domcontentloaded' });
-  await o.pg.waitForSelector('[data-offres]', { timeout: 25000 }).catch(() => {});
+  await o.pg.waitForSelector('[data-offre-choisie] [data-paiement-recap]', { timeout: 60000 }).catch(() => {});   // machine chargée : jusqu’à 60 s
   await pause(1200);
   const lu = await o.pg.evaluate(() => {
     const carte = document.querySelector('[data-offre-choisie]');
