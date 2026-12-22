@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { numeroVendeurDe } from '../etiquetage/numeroVendeurApp.js';   // (22 déc., lot extension-etiquetage) SON N° tamponné
 import { achatHorsComptes, achatsRetenus, coutAchatRetenu } from '../achatsRetenus.js';   // (12 déc., lot chiffres-alignes) les achats qui comptent, leur coût
 import { PlaceRetenue } from '../PlaceRetenue.jsx';
 import { messageErreurPdf } from '../erreurLisible.js';   // (7 déc., revue n° 61) jamais l'anglais de pdf-lib dans un toast
@@ -22865,7 +22866,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     for (const [i, l] of lignes.entries()) {
       const o = lues[i];
       if (!o.buf) { raisons[l.cle] = o.raison; continue; }
-      items.push({ numero: l.num || '', title: l.titre || '', ...(typeof descriptions[l.cle] === 'string' ? { description: descriptions[l.cle] } : {}), pdfBuf: o.buf, invBytes: o.invBytes, cle: l.cle, site: l.site, ligne: l, retour: estRetour(l), tampon: !estRetour(l) && TAMPONS_IMPR.includes((tampons || {})[l.cle]) ? tampons[l.cle] : null, places: places && places[l.cle] ? places[l.cle] : null });
+      // (22 déc., lot extension-etiquetage) SON N° à lui, par l'IDENTITÉ de l'annonce vendue (jamais le titre) : `vrm_numeros_vendeur`.
+      let numeroVendeur = ''; try { if (l.site === 'vinted' && l.e && l.e.o) numeroVendeur = numeroVendeurDe('vinted', identiteAnnonce(l.e.o)); } catch (_) { numeroVendeur = ''; }
+      items.push({ numero: l.num || '', title: l.titre || '', ...(numeroVendeur ? { numeroVendeur } : {}), ...(typeof descriptions[l.cle] === 'string' ? { description: descriptions[l.cle] } : {}), pdfBuf: o.buf, invBytes: o.invBytes, cle: l.cle, site: l.site, ligne: l, retour: estRetour(l), tampon: !estRetour(l) && TAMPONS_IMPR.includes((tampons || {})[l.cle]) ? tampons[l.cle] : null, places: places && places[l.cle] ? places[l.cle] : null });
     }
     if (!items.length) return { vide: true, raisons, lignes };
     const r = await composerBordereaux(items, (w, h) => posForFormat(w, h, false), { imprimante: format, apercu, etape: (e) => dire({ type: 'pose', ...e }) });

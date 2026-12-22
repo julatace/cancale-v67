@@ -5,6 +5,8 @@ import { motTaille } from '../vocabulaireVendeur.js';
 import { bordereauxDejaImprimes } from '../premierColis.js';
 import { resoudreTampon, familleDe, texteDuCartouche, contenuDuMode, repousserHorsInterdits, etiquetageDe, CIBLES as CIBLES_TAMPON } from '../impression/tampons.js';
 import { motsTamponRetour } from '../impression/retoursLot.js';
+import { numeroImprime } from '../etiquetage/numeroVendeur.js';   // (22 déc., lot extension-etiquetage) SON N° sur le bordereau
+import { reglageNumeroVendeurChoisi, etiquetagePermisIci } from '../etiquetage/numeroVendeurApp.js';
 import { libererBoutonsImprime } from '../impression/occuper.js';
 import { papierThermique, placementEtiquette, carteEncre, boiteEncre, decouperFeuille, fusionnerProches, moduleDuCode, moduleImprimeMm, codeAssezGros, dpiRendu, seuillerNoir, zonesAdresse, CONTRASTES, BANDE_CONTINU_MM } from '../impression/thermique.js';
 import { tr } from '../i18n/index.js';
@@ -736,6 +738,13 @@ const poserBordereau = async (PL, out, src, { numero, title, pos, thermique, cho
   // undefined = pas lue) — jamais un N° de rangement (src/impression/tampons.js `lireSku`). `etiquetage` est rendu : l'aperçu
   // dit « Référence pas trouvée » quand la case est cochée et que rien n'a été lu.
   imp.etiq = imp.retour ? null : etiquetageDe(imp.tampons, imp.ts.contenu, { titre: title, description: imp.description });
+  // (22 déc., lot extension-etiquetage) SON N° à lui (src/etiquetage/numeroVendeur.js, `vrm_numeros_vendeur` par identité) :
+  // « Quel numéro imprimer » — le sien, sinon celui de VRM (ou l'inverse) ; toute offre payante, jamais le Gratuit
+  // (`etiquetagePermisIci`). Imprimé sur la GRANDE ligne, tel qu'il l'a écrit, à la place du N° de VRM — jamais un N° de VRM changé.
+  if (!imp.retour) {
+    const nv = numeroImprime({ choix: reglageNumeroVendeurChoisi().imprimer, numeroVrm: numero, numeroVendeur: imp.numeroVendeur, permis: etiquetagePermisIci() });
+    if (nv.quoi === 'vendeur') { imp.etiq = { etat: 'lu', sku: nv.valeur, ou: 'vendeur' }; imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, sku: true, num: false } }; imp.numeroImprime = nv; }
+  }
   const etiquetage = imp.etiq ? { sku: imp.etiq.etat, texte: imp.etiq.sku || '', raison: imp.etiq.raison || '' } : null;
   const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille, sansNum: sansNumTampon(imp.site, title), sku: imp.etiq });
   const cartouche = imp.retour ? null : { numero: contenu.numero || '', titre: contenu.titre || '', grand: contenu.grand || '' };   // ce que l'aperçu montre = ce qui est imprimé
@@ -874,6 +883,7 @@ const composerBordereaux = async (items, resolvePos, opts = {}) => {
       else if (it.tampon && TAMPONS_IMPR.includes(it.tampon)) impIt.tampon = it.tampon;
       impIt.site = it.site || '';
       if (typeof it.description === 'string') impIt.description = it.description;   // (20 déc.) pour SA référence (`lireSku`)
+      if (typeof it.numeroVendeur === 'string' && it.numeroVendeur) impIt.numeroVendeur = it.numeroVendeur;   // (22 déc.) SON N° (`numeroImprime`)
       if (it.places) impIt.places = it.places;   // (16 nov.) les places posées dans l'aperçu avant impression
       const r1 = await poserBordereau(PL, out, src, { numero: it.numero, title: it.title, pos, thermique, impression: impIt, choisir: it.retour ? null : it.tampon === 'rien' ? null : choisirTampon({ PL, src, numero: it.numero, titre: it.title, apercu: opts.apercu === undefined ? false : opts.apercu, deja: dejaLot, thermique, site: it.site || '' }) });
       for (const t of r1.tampons || []) { if (t === 'fiche') fiches++; else if (t === 'bande') bandes++; }

@@ -15,7 +15,7 @@
 //   · `lignesQuotas(x)` : « 3/5 ce mois-ci », « 1/2 aujourd’hui », par action, tel que le serveur l'a compté (« — » s'il n'a pas pu).
 // « Pas su » ne bride jamais : réponse illisible ⇒ aucun aperçu de plus que la règle du 8 nov.
 // ═══════════════════════════════════════════════════════════════════════════
-import { apresCoupure, QUOTAS_GRATUIT, ACTIONS_QUOTA } from '../../api/_lib/plan-regle.js';
+import { apresCoupure, QUOTAS_GRATUIT, ACTIONS_QUOTA, etiquetageVendeurPermis } from '../../api/_lib/plan-regle.js';
 import { etatAbonnement } from './etatAbonnement.js';
 
 // (21 déc., Julien : « tu peux aller sur VRM, mais en gros, tout sera flouté » ; « même 10 euros, il n'y a pas les
@@ -29,12 +29,18 @@ export const PLANS_APERCU = Object.freeze(['gratuit', 'extension']);
 // serveur (route `automatismes`, src/abonnement/automatismesServeur.js).
 export const ECRANS_AUTOMATISMES = Object.freeze(['automatisations']);
 
+// (22 déc., Julien : l'offre à 10 € « avec l'étiquetage » — SON N° reconnu, ses bordereaux imprimés à la suite avec SON N°)
+// L'écran Étiquetage (src/etiquetage/EcranEtiquetage.jsx) reste NET et utilisable pour toute offre payante
+// (`etiquetageVendeurPermis`) ; au Gratuit, il est en aperçu flouté comme le reste. Il ne montre aucun montant.
+export const ECRANS_ETIQUETAGE = Object.freeze(['etiquetage']);
+
 export function apercuDeLEcran(x, tab) {
   if (tab === 'settings') return { actif: false, raison: null };
   const e = etatAbonnement(x === null ? undefined : x);
   if (e.etat === 'proprietaire') return { actif: false, raison: null };
   const plan = x && typeof x === 'object' ? x.plan : null;
   if (PLANS_APERCU.includes(plan) && (ECRANS_SANS_DONNEES.includes(String(tab || '')) || ECRANS_AUTOMATISMES.includes(String(tab || '')))) return { actif: false, raison: null };
+  if (plan === 'extension' && ECRANS_ETIQUETAGE.includes(String(tab || '')) && etiquetageVendeurPermis(plan)) return { actif: false, raison: null };
   // L'offre Extension (abonnement vivant) : sa carte à elle, jamais « ton abonnement a pris fin ».
   if (plan === 'extension') return { actif: true, raison: 'extension' };
   if (e.lectureSeule || plan === 'gratuit') return { actif: true, raison: x && x.finAncien ? 'ancien' : 'fin' };

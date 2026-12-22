@@ -1412,7 +1412,7 @@ import { apercuDeLEcran, netParDate } from "./abonnement/offresApp.js";   // (20
 // (9 nov.) Solo / Pro : la règle des ventes par offre (api/_lib/plan-regle.js) et son état (src/abonnement/planVentes.js).
 import { CLE_ROLES_COMPTES, comptesPersonnels, comptesHorsTotaux, comptesHorsTotauxLus, CLES_HORS_TOTAUX } from './rolesComptes.js';   // (20 nov., lot bleam-suite) le rôle des comptes
 import { venteHorsPlanUid, demarrerPlan, signaturePlan, suivrePlan, reglePlanCourante } from "./abonnement/planVentes.js";
-import { venteHorsPlan, venteAutreHorsPlan } from "../api/_lib/plan-regle.js";
+import { venteHorsPlan, venteAutreHorsPlan, filigranePermis } from "../api/_lib/plan-regle.js";
 import { VentesHorsPlan, VentesAutresHorsPlan, BandeauCompteVendeur } from "./abonnement/PlansSoloPro.jsx";
 import { lectureSeuleActive, EXPORT_FERME } from "./abonnement/etatAbonnement.js";
 // ⟦→ ecrans/Comptabilite.jsx #68⟧   // (10 nov., lot H)
@@ -4796,6 +4796,9 @@ const SYNC_KEYS = [
   'vrm_numero_ecrit',
   // (19 nov., lot stock-etiquetage) L'étiquette choisie (écrite à la main ou imprimée, son format) : src/etiquetage/methode.js.
   'vrm_etiquetage',
+  // (22 déc., lot extension-etiquetage) SON N° à lui (src/etiquetage/numeroVendeur.js) : le réglage, et les N° reconnus par
+  // annonce (« site:id ») — un champ À PART, jamais le pool des N° de VRM.
+  'vrm_numero_vendeur','vrm_numeros_vendeur',
   // (11 nov.) Les alertes « vérifier avant de publier » qu'il a coupées (« Ne plus me le
   // dire », src/verifAnnonce.js) : { codes, at } — écrit sur SON clic, rallumé dans Paramètres.
   'vrm_verif_coupees',
@@ -17784,6 +17787,11 @@ function champsADupliquer(rn, extra) {
 // fois (le nuage déjà relu : `creerArticleEnAttente` l'exige) et rangés dans SA ligne (`vrm_cle_marque`, synchronisée, jamais
 // partagée ni lue pour un autre vendeur). Une clé posée ne change jamais (sinon ses photos déjà marquées ne se reliraient plus).
 function cleMarqueVendeur() {
+  // (22 déc., lot extension-etiquetage — Julien : « étiquetage, mais pas filigrane ») LE FILIGRANE VRM est réservé aux offres
+  // au-dessus de l'Extension (`filigranePermis`, api/_lib/plan-regle.js) : au Gratuit
+  // et à l'Extension, AUCUNE clé n'est rendue ni tirée — aucune photo n'est marquée (le N° vient de SA reconnaissance,
+  // src/etiquetage/). L'offre pas encore lue (`undefined`) ne retire rien à un abonné : seule une offre SUE ferme.
+  { const p = planFiligraneIci(); if (p !== undefined && !filigranePermis(p)) return null; }
   const lu = load('vrm_cle_marque', null);
   if (lu && typeof lu === 'object' && /^[0-9a-f]{64}$/.test(String(lu.cle || ''))) return lu.cle;
   if (!isCloudReady()) return null;
@@ -17792,6 +17800,8 @@ function cleMarqueVendeur() {
   save('vrm_cle_marque', { v: 1, cle, at: new Date().toISOString() }); emettreClesRelues(['vrm_cle_marque']);
   return cle;
 }
+// Le plan publié par le serveur (`undefined` pas su ; le propriétaire a tout) — la même lecture que src/etiquetage/numeroVendeurApp.js.
+function planFiligraneIci() { const x = abonnementPublie(); if (!x || typeof x !== 'object') return undefined; if (x.proprietaire === true) return 'pro'; return x.plan === undefined ? null : x.plan; }
 // (12 déc., republier-main) LA PHOTO QUI SORT DU STUDIO, marquée pour SON article (src/studioMarque.js) : la clé du vendeur,
 // l'identifiant de SA fiche (`vrm_fiches_neuves`, lu par la reconnaissance par la marque), marque relue sur le JPEG produit.
 async function marquerPhotoStudio(paire, img) {

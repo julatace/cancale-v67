@@ -11,6 +11,8 @@
 // Chaque geste = une opération sur le dossier RELU (src/studioPhoto.js `reecrireDossier`, gardée par src/enAttente/dossierPhotos.js) :
 // lecture ratée ⇒ rien écrit, et la bande revient à ce qui est enregistré. Le N° ne change jamais.
 // Chargé avec la fiche (lazySur dans src/enAttente/EnAttente.jsx), jamais au démarrage.
+import { planIci } from '../etiquetage/numeroVendeurApp.js';
+import { filigranePermis } from '../../api/_lib/plan-regle.js';
 import React from 'react';
 import { Feuille, Groupe, Bouton, Actions, Pourquoi, Glyphe, Segmente } from '../natif/index.js';
 import { mouvementReduit } from '../natif/outils.js';
@@ -124,7 +126,9 @@ export default function PhotosArticle({ M, f, onPremiere = null }) {
         un(a, r ? { etat: 'pret', img: r.img, original: r.original || null, empreinte: r.empreinte, auto: r.auto || null } : { etat: 'erreur' });
       }
       // 2. La marque du dossier, photo par photo, RELUE.
-      const marque = marqueAPoser(fiche(), (M.load('vrm_cle_marque', null) || {}).cle);
+      // (22 déc.) Le filigrane VRM fermé à l'offre sue Gratuit / Extension (`filigranePermis`) : aucune marque posée.
+      const pF = planIci();
+      const marque = pF !== undefined && !filigranePermis(pF) ? { type: 'aucune' } : marqueAPoser(fiche(), (M.load('vrm_cle_marque', null) || {}).cle);
       if (marque.type === 'aucune') setPrep((p) => ({ ...p, marque: 'sans' }));
       for (const k of refAjouts.current.map((x) => x.cle)) {
         const a = lu(k); if (!a || !a.img || a.marquees || marque.type === 'aucune') continue;
