@@ -112,7 +112,7 @@ async function juger(dir) {
   const avantOnglets = (j.ongletsCrees || []).length;
   const b1 = await envoyer({ from: 'vrm-badge', action: 'tiers', quoi: 'allumer' }, { id: 'x' });
   const ouvert = (j.ongletsCrees || []).slice(avantOnglets).map((t) => t.url);
-  ok(b1 && b1.on === false && ouvert.length === 1 && /^chrome-extension:\/\/x\/tiers\.html$/.test(ouvert[0]), 'B · « Allumer » doit ouvrir tiers.html et rien allumer : ' + JSON.stringify({ b1, ouvert }));
+  ok(b1 && b1.on === false && ouvert.length === 1 && /^chrome-extension:\/\/x\/tiers\.html(?:\?outil=kops)?$/.test(ouvert[0]), 'B · « Allumer » doit ouvrir tiers.html et rien allumer : ' + JSON.stringify({ b1, ouvert }));
   ok(enregistres.length === 0, 'B · scripts enregistrés sans droit accordé');
   const b2 = await envoyer({ from: 'vrm-badge', action: 'tiers', quoi: 'activer' }, { id: 'x' });
   ok(enregistres.length === 0 && !(b2 && b2.on), 'B · le panneau a pu ACTIVER sans la page de l’extension');

@@ -20,7 +20,7 @@
   };
   const $ = (id) => document.getElementById(id);
   let outil = 'kops', horsOffre = false;
-  try { const q = new URLSearchParams(location.search); const o = q.get('outil'); if (OUTILS[o]) outil = o; horsOffre = q.get('offre') === 'non' && outil !== 'kops'; } catch (_) {}
+  try { const q = new URLSearchParams(location.search); const o = q.get('outil'); if (OUTILS[o]) outil = o; horsOffre = q.get('offre') === 'non'; /* 5.753 (suite) : Kops aussi (Tout VRM seul) */ } catch (_) {}
   const NOM = OUTILS[outil].nom;
   const ORIGINES = OUTILS[outil].origines;
   document.body.setAttribute('data-tiers-outil', outil);

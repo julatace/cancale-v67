@@ -69438,8 +69438,26 @@ async function tiersPermis(code) {
 // le serveur dit « permis » sans plan (abonnement pas encore exigé, ou propriétaire de l'installation : sa règle
 // `planEffectif` laisse tout) ⇒ oui ; rien de lu ⇒ « pas su » ⇒ RIEN n'est lu (jamais un oui sur un doute).
 // Kops (t1, t3) garde sa règle d'avant (lecture non bridée ici).
-const TIERS_OFFRE_20 = ['t2', 't4'];
+// 5.753 (suite, coordinateur, grille du 21 déc. : Extension = « Sans … CRM ni Kops ») : KOPS AUSSI — les quatre outils.
+// La règle vient du SERVEUR quand il la connaît : la sorte `kops` (`decisionGeste`, api/_lib/plan-regle.js de la branche
+// des offres finales : `droitsDuPlan(plan).kops`, Tout VRM seul, plan `null` ⇒ permis). Un serveur qui ne la connaît pas
+// encore (400 ⇒ « pas su », ou un repli) ⇒ la règle du plan ci-dessous, la même grille. Jamais deux règles qui divergent :
+// toutes deux disent « Tout VRM (pro) seulement ».
+const TIERS_OFFRE_20 = ['t1', 't2', 't3', 't4'];
+let _tiersOffreMemo = null;   // { at, r } — un cache de 60 s (perdu avec le worker : on redemande, rien de plus)
 async function tiersDansOffre() {
+  if (_tiersOffreMemo && Date.now() - _tiersOffreMemo.at < 60000) return _tiersOffreMemo.r;
+  const r = await tiersDansOffreLu();
+  if (r.etat !== 'pas-su') _tiersOffreMemo = { at: Date.now(), r };
+  return r;
+}
+async function tiersDansOffreLu() {
+  let pk = null;
+  try { pk = await permisGeste('kops', 'vinted', { verifier: true }); } catch (_) { pk = null; }
+  if (pk && !pk.repli && pk.raison !== 'pas-su') {
+    if (pk.ok === true) return { etat: 'oui', plan: pk.plan || null, regle: 'kops' };
+    if (pk.raison === 'kops') return { etat: 'non', plan: pk.plan || null, regle: 'kops' };
+  }
   let pm = null;
   try { pm = await permisGeste('clic', 'vinted', { verifier: true }); } catch (_) { pm = null; }
   const plan = pm && typeof pm.plan === 'string' ? pm.plan : null;
@@ -69663,6 +69681,9 @@ async function tiersRecevoirForme(msg, sender) {
   const ecrire = neuf || !o.ecrit || Date.now() - o.ecrit > 10 * 60000;
   tout[outil.code] = o;
   try { await chrome.storage.local.set({ [TIERS_FORMES]: tout }); } catch (_) {}
+  // 5.753 (suite, `soukforme`) : la page a répondu sur 3 chemins ou plus et rien n'a été reconnu ⇒ « forme pas reconnue », une fois.
+  // (5 chemins ou plus, dont un qui parle d'achats, de commandes ou de comptes ; rien de reconnu ⇒ la forme n'est pas la bonne.)
+  if (TIERS_FORME_SUPPOSEE.includes(outil.code) && Object.keys(o.chemins).length >= 5 && Object.values(o.chemins).some((c) => /order|transaction|purchas|account|achat|commande|compte/i.test(String(c && c.chemin))) && !(await tiersDejaReconnu(outil.code))) tiersFormeInconnue(outil.code, sender.tab.id, { chemin: r.chemin, dire: true }).catch(() => {});
   if (!ecrire) return { ok: true, ecrit: false };
   const ok = await tiersRangerForme(outil.code, o);
   if (ok) { o.ecrit = Date.now(); tout[outil.code] = o; try { await chrome.storage.local.set({ [TIERS_FORMES]: tout }); } catch (_) {} }
@@ -69857,6 +69878,15 @@ async function tiersRecevoirAchats(msg, sender) {
   // range ce qu'elle lit (le tour `kops_lecteur`), l'autre se tait (et le dit dans sa fenêtre / son panneau).
   if (!(await tiersJeLis(outil.code))) return { ok: true, tais: true, code: 'autre-lit' };
   const pq = tiersPaquet(msg);
+  // 5.753 (suite, `soukforme`) : V-Tools et Souk ont des réponses SUPPOSÉES (jamais vues). Rien de reconnu sur cet outil,
+  // ni maintenant ni avant ⇒ RIEN n'est écrit (aucune ligne vide qui dirait « 0 achat » : « pas su » ≠ aucun), le chemin
+  // (sans valeur) et les écarts sont gardés ICI, et le robot dit UNE fois « Souk : forme pas reconnue ».
+  if (TIERS_FORME_SUPPOSEE.includes(outil.code) && !pq.achats.length && !pq.comptes.length && !pq.complements.length && !(await tiersDejaReconnu(outil.code))) {
+    // Seule une réponse d'ACHATS sans rien de sûr (`inconnue`) fait parler le robot ; des écarts (tentatives) ou un autre hôte
+    // appelé par la page sont seulement gardés (ses commandes peuvent encore venir).
+    await tiersFormeInconnue(outil.code, sender.tab.id, { chemin: pq.inconnue || '', ecartes: pq.ecartes, hote: pq.ailleurs, dire: !!pq.inconnue });
+    return { ok: true, ecrit: false, code: pq.inconnue ? 'forme-inconnue' : 'attente' };
+  }
   // Une capture d'achats ou de comptes : l'outil est connecté ⇒ la déconnexion notée est levée (elle sera redite si elle revient).
   if (pq.achats.length || pq.comptes.length) { try { await chrome.storage.local.remove(TIERS_DECO); } catch (_) {} }
   const p = _tiersAchatsFil.then(() => tiersRangerAchats(outil.code, pq));
@@ -69966,7 +69996,37 @@ async function tiersRangerDiscussions(code, l) {
 // 5.700 (18 déc., Julien : « qu'on VOIE que ça capte ») : après chaque écriture ACCEPTÉE, le robot de CET onglet dit les
 // TOTAUX de ce qui est dans VRM pour cet outil — « Lu dans Kops : 7 comptes · 54 conversations · 68 achats ». Un nombre jamais
 // lu ici, ou une écriture ratée, est « pas su » (null ⇒ « — »), jamais 0. Des nombres seulement (aucun pseudo, aucune valeur).
-const TIERS_TOTAUX_DITS = 'vrmTiersTotauxDits';   // { [code]: 'comptes/conversations/achats/pasSu/nouvelles' } — le dernier dit
+const TIERS_TOTAUX_DITS = 'vrmTiersTotauxDits';
+// 5.753 (suite, `soukforme`) LA FORME PAS RECONNUE : les outils dont VRM n'a jamais vu les réponses (V-Tools, Souk). Ce qui est
+// gardé, ICI seulement (`vrmTiersFormeInconnue`) : les CHEMINS d'API et le nombre d'écarts — aucune valeur ; les CLÉS des
+// réponses (nom:type) sont déjà gardées par `tiersRecevoirForme` (`vrmTiersFormes`). Une session suivante y ajuste le lecteur.
+const TIERS_FORME_SUPPOSEE = ['t2', 't4'];
+const TIERS_FORME_INCONNUE = 'vrmTiersFormeInconnue';
+async function tiersDejaReconnu(code) {
+  try { const o = ((await chrome.storage.local.get(TIERS_ACHATS))[TIERS_ACHATS] || {})[code]; return !!(o && ((o.achats && Object.keys(o.achats).length) || (o.comptes && Object.keys(o.comptes).length))); } catch (_) { return true; }
+}
+async function tiersFormeInconnue(code, tabId, { chemin = '', ecartes = {}, hote = '', dire = true } = {}) {
+  let g = {}; try { g = (await chrome.storage.local.get(TIERS_FORME_INCONNUE))[TIERS_FORME_INCONNUE] || {}; } catch (_) { return null; }
+  const o = g[code] && typeof g[code] === 'object' ? g[code] : { chemins: [], ecartes: {}, depuis: Date.now() };
+  if (typeof chemin === 'string' && /^\/[a-z0-9_:\/.?&=-]{0,300}$/i.test(chemin) && !o.chemins.includes(chemin)) o.chemins = [chemin, ...o.chemins].slice(0, 40);
+  for (const [k, v] of Object.entries(ecartes || {})) if (Number.isSafeInteger(v) && v > 0) o.ecartes[k] = Math.min(9999, (o.ecartes[k] || 0) + v);
+  o.hotes = Array.isArray(o.hotes) ? o.hotes : [];
+  if (typeof hote === 'string' && /^[a-z0-9.-]{3,80}$/.test(hote) && !o.hotes.includes(hote)) o.hotes = [hote, ...o.hotes].slice(0, 20);
+  o.vu = Date.now(); g[code] = o;
+  try { await chrome.storage.local.set({ [TIERS_FORME_INCONNUE]: g }); } catch (_) {}
+  if (!dire) return null;
+  noterDiag('tiers_forme_inconnue_' + tiersSiteDe(code));
+  tiersSuiviNoter(code, { pageLue: Date.now(), erreur: 'forme' }).catch(() => {});
+  if (!Number.isInteger(tabId)) return null;
+  try {
+    const dits = (await chrome.storage.local.get(TIERS_TOTAUX_DITS))[TIERS_TOTAUX_DITS] || {};
+    if (dits[code] === 'forme-inconnue') return null;
+    dits[code] = 'forme-inconnue'; await chrome.storage.local.set({ [TIERS_TOTAUX_DITS]: dits });
+  } catch (_) { return null; }
+  const totaux = { comptes: null, achats: null, conversations: null, formeInconnue: true };
+  try { chrome.tabs.sendMessage(tabId, { from: 'vrm-bilan-fond', action: 'totaux', source: code, totaux }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); } catch (_) {}
+  return totaux;
+}   // { [code]: 'comptes/conversations/achats/pasSu/nouvelles' } — le dernier dit
 async function tiersDireTotaux(code, tabId, rate = '', nouvelles = 0) {
   if (!Number.isInteger(tabId)) return null;
   let g = {}; try { g = await chrome.storage.local.get([TIERS_ACHATS, TIERS_MSGS]); } catch (_) { return null; }
@@ -70387,7 +70447,7 @@ async function tiersParcours(msg, sender) {
 // (aucune valeur de l'outil). Écrite aux vrais événements (autorisation, page lue, paquet rangé, étape, fin, erreur),
 // au plus une fois toutes les 3 s sauf un changement d'état. L'app la lit (projetée) et anime les étapes sur elle.
 const TIERS_SUIVI = 'vrmTiersSuivi';
-const TIERS_ERREURS = ['', 'session', 'lecture', 'onglet', 'chemins', 'refuse'];
+const TIERS_ERREURS = ['', 'session', 'lecture', 'onglet', 'chemins', 'refuse', 'forme'];   // 5.753 : + 'forme' (réponses pas reconnues)
 let _tiersSuiviFil = Promise.resolve(), _tiersSuiviEcrit = 0, _tiersSuiviT = 0;
 function tiersSuiviNoter(code, patch, fort = false) {
   const q = _tiersSuiviFil.then(async () => {
@@ -70598,6 +70658,16 @@ async function tiersJeLis(code = 't3') {
   const r = await tiersBattement(code);
   return !!(r && r.lis);
 }
+// 5.753 (suite) « Allumer » du panneau : la carte de l'outil de l'ONGLET ACTIF (V-Tools, Souk, Kops), hors offre dite comme
+// sur l'icône ; aucun outil à l'écran ⇒ celle de Kops, comme avant.
+async function tiersPageAutoriser() {
+  let hote = '';
+  try { const t = await chrome.tabs.query({ active: true, lastFocusedWindow: true }); hote = new URL(String((t && t[0] && t[0].url) || '')).hostname.toLowerCase(); } catch (_) {}
+  const o = tiersOutilDe(hote);
+  const site = o ? tiersSiteDe(o.code) : 'kops';
+  const horsOffre = o && TIERS_OFFRE_20.includes(o.code) ? (await tiersDansOffre()).etat === 'non' : false;
+  return 'tiers.html?outil=' + site + (horsOffre ? '&offre=non' : '');
+}
 // Le panneau (Paramètres) : l'état, allumer (ouvre tiers.html), éteindre.
 async function tiersCarte(msg) {
   const quoi = String((msg && msg.quoi) || 'etat');
@@ -70605,7 +70675,7 @@ async function tiersCarte(msg) {
   if (quoi === 'mode') { const r = await tiersPoserMode(String((msg && msg.mode) || '')); if (!r.ok) return r; }
   if (quoi === 'allumer') {
     if (!tiersSait()) return { ok: true, sait: false, on: false };
-    try { await chrome.tabs.create({ url: chrome.runtime.getURL('tiers.html'), active: true }); } catch (_) { return { ok: false }; }
+    try { await chrome.tabs.create({ url: chrome.runtime.getURL(await tiersPageAutoriser()), active: true }); } catch (_) { return { ok: false }; }
   }
   const on = (await tiersActif()) && (await tiersPermis());
   let tout = {}; try { tout = (await chrome.storage.local.get(TIERS_FORMES))[TIERS_FORMES] || {}; } catch (_) {}

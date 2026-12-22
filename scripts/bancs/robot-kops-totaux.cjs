@@ -103,21 +103,22 @@ async function passe(nav, { code, hote, url, nom, largeur, hauteur, mobile, rate
       await photo(pg, `carte-${outil}-${scheme}-ok`);
       await ctx.close();
     }
-    // T6 (21 déc., 5.753 `tiersoffre`) hors de l'offre 20 € : la carte de Souk dit l'offre, ouvre les offres de VRM, ne demande AUCUN droit.
-    {
+    // T6 (21 déc., 5.753 `tiersoffre`) hors de l'offre 20 € : la carte de Souk — et de Kops (Tout VRM seul, grille du 21 déc.) —
+    // dit l'offre, ouvre les offres de VRM, ne demande AUCUN droit.
+    for (const [outilH, nomH] of [['souk', 'Souk'], ['kops', 'Kops']]) {
       const ctx = await nav.newContext({ viewport: { width: 380, height: 560 }, colorScheme: 'dark' });
       const pg = await ctx.newPage();
       await pg.addInitScript(() => { window.__demandes = []; window.__onglets = []; window.chrome = { runtime: { id: 'ext-banc', lastError: null, getURL: (x) => x, sendMessage: (m, cb) => { if (cb) cb({ ok: true }); } },
         tabs: { create: (o) => { window.__onglets.push(o); } },
         permissions: { request: (o, cb) => { window.__demandes.push(o); if (cb) cb(true); return Promise.resolve(true); }, contains: (o, cb) => { if (cb) cb(false); return Promise.resolve(false); } }, i18n: { getUILanguage: () => 'fr' } }; });
-      await pg.goto('file://' + path.join(P.EXT || path.join(__dirname, '..', '..', 'vinted-sync-extension'), 'tiers.html') + '?outil=souk&offre=non');
+      await pg.goto('file://' + path.join(P.EXT || path.join(__dirname, '..', '..', 'vinted-sync-extension'), 'tiers.html') + '?outil=' + outilH + '&offre=non');
       await pg.waitForTimeout(400);
       const x = await pg.evaluate(() => ({ titre: (document.getElementById('titre') || {}).textContent || '', texte: (document.getElementById('texte') || {}).textContent || '', offre: document.body.getAttribute('data-tiers-offre') }));
-      dit(x.offre === 'non' && /Souk/.test(x.titre) && /20/.test(x.texte), 'T6 carte Souk hors offre : elle dit l’offre à 20 €', JSON.stringify(x));
-      await photo(pg, 'carte-souk-hors-offre');
+      dit(x.offre === 'non' && x.titre.includes(nomH) && /20/.test(x.texte), `T6 carte ${nomH} hors offre : elle dit l’offre à 20 €`, JSON.stringify(x));
+      await photo(pg, `carte-${outilH}-hors-offre`);
       await pg.click('#autoriser'); await pg.waitForTimeout(300);
       const y = await pg.evaluate(() => ({ d: window.__demandes, o: window.__onglets }));
-      dit(y.d.length === 0 && y.o.length === 1 && /vrm\.center\/\?tab=settings&section=abonnement/.test(y.o[0].url), 'T6 carte Souk hors offre : aucun droit demandé, les offres de VRM ouvertes', JSON.stringify(y));
+      dit(y.d.length === 0 && y.o.length === 1 && /vrm\.center\/\?tab=settings&section=abonnement/.test(y.o[0].url), `T6 carte ${nomH} hors offre : aucun droit demandé, les offres de VRM ouvertes`, JSON.stringify(y));
       await ctx.close();
     }
   } finally { await nav.close(); }

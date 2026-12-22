@@ -18,6 +18,11 @@
 //      « hors offre » sans demande de droit) ; offre pas sue ⇒ rien ; Pro ⇒ lu ; Kops n'est pas bridé
 //   D  le refus : droit Chrome refusé pour Souk ⇒ rien de Souk ; Kops seul accordé ⇒ Kops lit, Souk non
 //   E  le robot : les mêmes totaux ne sont dits qu'UNE fois ; un nombre qui change se redit
+//   (suite du 21 déc., coordinateur) KOPS aussi dans Tout VRM seul (grille du 21 déc.) ; la règle du SERVEUR (sorte `kops`,
+//      branche des offres finales) prime, un serveur qui ne la connaît pas (400) ⇒ la règle du plan, la même grille ;
+//   F  « Allumer » du panneau ouvre la carte de l'outil de l'onglet actif (Souk, V-Tools), « hors offre » dite ;
+//   G  une réponse de Souk pas reconnue ⇒ RIEN d'écrit (pas de ligne vide « 0 achat »), le chemin gardé ici, le robot dit
+//      UNE fois « Souk : forme pas reconnue » ; une forme reconnue ensuite est rangée normalement
 // `--mutations` : chaque garde réaffaiblie dans une copie ⇒ ROUGE.   `--src dossier` : un autre arbre (preuve sur main).
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -71,16 +76,26 @@ function pageOutil(dir, { hote = 'souk.to', chemin = '/app/transactions' } = {})
 }
 // Le fond : `plan` = ce que dit le serveur (`pro`, `solo`, `extension`, `gratuit`, null = permis sans plan, 'muet' = rien ne répond) ;
 // `permis(origine)` = le droit Chrome par origine.
-async function fond(dir, { plan = 'pro', permis = () => true, onglet = 'https://souk.to/app/transactions' } = {}) {
+async function fond(dir, { plan = 'pro', permis = () => true, onglet = 'https://souk.to/app/transactions', serveur = 'ancien', kopsServeur = null } = {}) {
   const store = { vrmSession: { access_token: 'jeton.vrm.banc', refresh_token: 'r', user_id: OWNER, email: 'vrm@banc.invalid', expires_at: Date.now() + 864e5 }, vrmAppareilId: '0123456789abcdef', vrmTiersMode: 'ouverture' };
   const vrm = (e) => {
     if (e.mode !== 'permis') return null;
     if (plan === 'muet') return { reseau: true };
+    // La sorte `kops` : un serveur d'avant les offres finales la refuse (400 « demande ») ; le nouveau la décide
+    // (`droitsDuPlan(plan).kops` : Tout VRM seul, plan null ⇒ permis), ou `kopsServeur` impose sa réponse.
+    if (e.corps && e.corps.sorte === 'kops') {
+      if (kopsServeur) return { status: kopsServeur.ok ? 200 : 403, body: kopsServeur };
+      if (serveur === 'ancien') return { status: 400, body: { ok: false, raison: 'demande' } };
+      const oui = plan === null || plan === 'pro';
+      return { status: oui ? 200 : 403, body: oui ? { ok: true, plan, quota: null } : { ok: false, plan, raison: 'kops', quota: null } };
+    }
     return { status: 200, body: { ok: true, plan, quota: null } };
   };
   const F = faireFond({ src: path.join(dir, 'background.js'), permis: (o) => !!permis(o), permisAccorde: (origins) => origins.every((o) => permis(o)), store, vrm,
     onglets: [{ id: 51, url: onglet, status: 'complete' }] });
-  const enr = [], dits = [], popups = [];
+  const enr = [], dits = [], popups = [], crees = [];
+  F.ctx.chrome.tabs.create = async (o) => { crees.push(o && o.url); return { id: 900 }; };
+  F.ctx.chrome.tabs.query = async () => [{ id: 51, url: onglet, active: true }];
   F.ctx.chrome.scripting.registerContentScripts = async (l) => { enr.length = 0; enr.push(...JSON.parse(JSON.stringify(l))); };
   F.ctx.chrome.scripting.getRegisteredContentScripts = async () => enr;
   F.ctx.chrome.scripting.unregisterContentScripts = async () => { enr.length = 0; };
@@ -88,7 +103,7 @@ async function fond(dir, { plan = 'pro', permis = () => true, onglet = 'https://
   F.ctx.chrome.tabs.sendMessage = (id, m, cb) => { if (m && m.action === 'totaux') dits.push({ id, source: m.source, totaux: JSON.parse(JSON.stringify(m.totaux)) }); return envoiAvant(id, m, cb); };
   F.ctx.chrome.action.setPopup = (o, cb) => { popups.push(o && o.popup); if (typeof cb === 'function') cb(); };
   const r = await F.envoyer({ from: 'vrm-tiers-page', action: 'activer' }, { id: 'x', url: 'chrome-extension://x/tiers.html', tab: { id: 3, url: 'chrome-extension://x/tiers.html' } });
-  return Object.assign(F, { allume: !!(r && r.ok), enr, dits, popups });
+  return Object.assign(F, { allume: !!(r && r.ok), enr, dits, popups, crees });
 }
 const senderDe = (url) => ({ id: 'x', tab: { id: 51, url }, frameId: 0, url });
 async function transmettre(F, P, url, depuis = 0) {
@@ -152,11 +167,19 @@ async function juger(ext, src) {
   ok(r && r.achats === 3 && r.comptes === 2, 'B · le résumé Souk mélange les outils : ' + JSON.stringify(r));
 
   // ── C : l'offre ─────────────────────────────────────────────────────────────────
-  for (const plan of ['gratuit', 'extension', 'solo', 'muet']) {
-    const G = await fond(ext, { plan });
+  for (const [plan, serveur] of [['gratuit', 'ancien'], ['extension', 'ancien'], ['solo', 'ancien'], ['muet', 'ancien'], ['gratuit', 'nouveau'], ['extension', 'nouveau'], ['solo', 'nouveau']]) {
+    const G = await fond(ext, { plan, serveur });
     const vis = await G.ctx.tiersVisite(51, 'https://souk.to/app/transactions');
-    ok(!motifsDe(G).some((m) => /souk\.to|v-tools\.com/.test(m)), `C · ${plan} : scripts posés sur Souk ou V-Tools : ` + JSON.stringify(motifsDe(G)));
-    ok(motifsDe(G).includes('https://kops.gg/*'), `C · ${plan} : Kops bridé par l’offre de V-Tools / Souk : ` + JSON.stringify(motifsDe(G)));
+    ok(!motifsDe(G).length, `C · ${plan} (serveur ${serveur}) : scripts posés sur un outil (Kops, V-Tools, Souk) hors de Tout VRM : ` + JSON.stringify(motifsDe(G)));
+    {
+      const PK = pageOutil(ext, { hote: 'kops.gg', chemin: '/purchases' });
+      await PK.win.fetch('https://kops.gg/api/buying/orders/scroll'); await attendre(30);
+      const repK = [];
+      for (const m of PK.envoisRelais) if (m.action === 'achats') repK.push(await G.envoyer(m, senderDe('https://kops.gg/purchases')));
+      ok(repK.length > 0 && !G.lignes[L_KOPS] && repK.every((x) => x && x.code === 'offre'), `C · ${plan} (serveur ${serveur}) : Kops lu hors de Tout VRM : ` + JSON.stringify(repK));
+      const visK = await G.ctx.tiersVisite(51, 'https://kops.gg/purchases');
+      ok(visK && /^offre/.test(String(visK.rien)), `C · ${plan} (serveur ${serveur}) : la visite de Kops ne dit pas « hors offre » : ` + JSON.stringify(visK));
+    }
     const { rep } = await lireSouk(G, ext);
     ok(!G.lignes[L_SOUK] && !Object.keys(G.lignes).some((k) => /_tiers_t4$/.test(k)), `C · ${plan} : Souk lu hors de l’offre 20 € : ` + JSON.stringify(Object.keys(G.lignes)));
     ok(rep.length && rep.every((x) => x && x.ok === false && x.code === 'offre'), `C · ${plan} : refus pas dit « offre » : ` + JSON.stringify(rep));
@@ -171,10 +194,17 @@ async function juger(ext, src) {
     for (const m of P2.envoisRelais) if (m.action === 'achats') repV.push(await G.envoyer(m, senderDe('https://v-tools.com/mes-commandes')));
     ok(repV.length > 0 && !G.lignes[L_VT] && repV.every((x) => x && x.code === 'offre'), `C · ${plan} : V-Tools lu hors de l’offre 20 € : ` + JSON.stringify(repV));
   }
-  for (const plan of ['pro', null]) {
-    const G = await fond(ext, { plan });
+  for (const [plan, serveur] of [['pro', 'ancien'], [null, 'ancien'], ['pro', 'nouveau'], [null, 'nouveau']]) {
+    const G = await fond(ext, { plan, serveur });
     await lireSouk(G, ext);
-    ok(!!G.lignes[L_SOUK], `C · offre ${plan === null ? 'libre (abonnement pas exigé / propriétaire)' : plan} : Souk pas lu`);
+    ok(!!G.lignes[L_SOUK] && motifsDe(G).includes('https://kops.gg/*'), `C · offre ${plan === null ? 'libre (abonnement pas exigé / propriétaire)' : plan} (serveur ${serveur}) : Souk pas lu ou Kops pas posé`);
+  }
+  // La règle du SERVEUR prime : il dit « pas Kops » (sa sorte `kops`) ⇒ rien, même si le plan s'appelle `pro`.
+  {
+    const G = await fond(ext, { plan: 'pro', kopsServeur: { ok: false, plan: 'pro', raison: 'kops', quota: null } });
+    await lireSouk(G, ext);
+    ok(!G.lignes[L_SOUK] && !motifsDe(G).length, 'C · le serveur refuse Kops (sorte kops) : lu quand même sur le nom du plan');
+    ok(G.j.vrmApi.some((x) => x.corps && x.corps.sorte === 'kops'), 'C · la sorte `kops` n’est pas demandée au serveur');
   }
 
   // ── D : le refus ────────────────────────────────────────────────────────────────
@@ -214,6 +244,33 @@ async function juger(ext, src) {
     const der = (F.dits.filter((d) => d.source === 't4').pop() || {}).totaux || {};
     ok(n3 === n2 + 1 && der.achats === 4, 'E · un achat de plus n’est pas dit (une fois) : ' + JSON.stringify(F.dits.map((d) => d.totaux)));
   }
+
+  // ── F : « Allumer » du panneau ───────────────────────────────────────────────────
+  for (const [onglet, attendu, plan] of [['https://souk.to/app/transactions', 'tiers.html?outil=souk', 'pro'], ['https://v-tools.com/mes-commandes', 'tiers.html?outil=vtools', 'pro'],
+    ['https://souk.to/app', 'tiers.html?outil=souk&offre=non', 'extension'], ['https://www.vinted.fr/', 'tiers.html?outil=kops', 'pro']]) {
+    const G = await fond(ext, { plan, onglet, permis: () => false });
+    await G.envoyer({ from: 'vrm-badge', action: 'tiers', quoi: 'allumer' }, { id: 'x', tab: { id: 51, url: onglet } });
+    ok(G.crees.length === 1 && String(G.crees[0]).endsWith(attendu), `F · « Allumer » sur ${onglet} (${plan}) n’ouvre pas ${attendu} : ` + JSON.stringify(G.crees));
+  }
+
+  // ── G : la forme pas reconnue ────────────────────────────────────────────────────
+  {
+    const G = await fond(ext, { plan: 'pro' });
+    const inconnu = { from: 'vrm-tiers', action: 'achats', achats: [], complements: [], comptes: [], ecartes: {}, ecartesIds: [], inconnue: '/api/transactions/orders' };
+    const s = senderDe('https://souk.to/app/transactions');
+    const r1 = await G.envoyer(inconnu, s); const r2 = await G.envoyer(inconnu, s);
+    ok(!Object.keys(G.lignes).some((k) => /_achats_tiers_t4$/.test(k)), 'G · une forme pas reconnue écrit une ligne (« 0 achat ») : ' + JSON.stringify(Object.keys(G.lignes)));
+    ok(r1 && r1.code === 'forme-inconnue' && r2 && r2.code === 'forme-inconnue', 'G · le refus ne dit pas « forme-inconnue » : ' + JSON.stringify([r1, r2]));
+    const ditsF = G.dits.filter((d) => d.source === 't4' && d.totaux.formeInconnue);
+    ok(ditsF.length === 1 && G.dits.filter((d) => d.source === 't4').length === 1, 'G · « Souk : forme pas reconnue » pas dit, ou dit deux fois : ' + JSON.stringify(G.dits));
+    const gi = (G.store.vrmTiersFormeInconnue || {}).t4 || {};
+    ok((gi.chemins || []).includes('/api/transactions/orders') && !JSON.stringify(gi).includes('9400000'), 'G · le chemin vu n’est pas gardé ici (ou une valeur l’est) : ' + JSON.stringify(gi));
+    await attendre(30);
+    const sv = Object.entries(G.lignes).find(([k]) => /_tiers_suivi_/.test(k));
+    ok(sv && JSON.stringify(sv[1]).includes('"erreur":"forme"'), 'G · le suivi ne dit pas « forme » : ' + JSON.stringify(sv && sv[1]).slice(0, 200));
+    await lireSouk(G, ext);
+    ok(G.lignes[L_SOUK] && Object.keys(G.lignes[L_SOUK].achats || {}).length === 3, 'G · la forme reconnue ensuite n’est pas rangée');
+  }
   return ko;
 }
 
@@ -223,6 +280,7 @@ function jugerRobotPage(ext) {
   const src = lire(ext, 'vrm-capte.js');
   ok2(ko, /NOM_SITE[^;]*souk:\s*'Souk'/.test(src), 'E · le robot ne sait pas nommer Souk');
   ok2(ko, !/totDit[^;\n]*Date\.now\(\)\s*-/.test(src), 'E · la page redit les mêmes totaux après un délai');
+  ok2(ko, /t\.formeInconnue \? T\('tot_forme'/.test(src) && /tot_forme: \{ fr: '\{o\} : forme pas reconnue'/.test(src), 'G · la page ne sait pas dire « forme pas reconnue »');
   return ko;
 }
 function ok2(ko, c, m) { if (!c) ko.push(m); }
@@ -234,7 +292,12 @@ const MUTATIONS = [
   ['« pas su » vaut oui', 'background.js', "  return { etat: 'pas-su', plan: null, raison: (pm && pm.raison) || 'pas-su' };", "  return { etat: 'oui', plan: null };"],
   ['Solo dans l’offre 20 €', 'background.js', "  if (plan === 'gratuit' || plan === 'extension' || plan === 'solo') return { etat: 'non', plan };", "  if (plan === 'solo') return { etat: 'oui', plan };\n  if (plan === 'gratuit' || plan === 'extension') return { etat: 'non', plan };"],
   ['un droit pour tous les outils', 'background.js', "  const l = code ? TIERS_OUTILS.filter((o) => o.code === code || (tiersSiteDe(o.code) === 'kops' && tiersSiteDe(code) === 'kops')) : TIERS_OUTILS;", '  const l = TIERS_OUTILS;'],
-  ['Kops bridé aussi', 'background.js', "const TIERS_OFFRE_20 = ['t2', 't4'];", "const TIERS_OFFRE_20 = ['t1', 't2', 't3', 't4'];"],
+  ['Kops pas bridé', 'background.js', "const TIERS_OFFRE_20 = ['t1', 't2', 't3', 't4'];", "const TIERS_OFFRE_20 = ['t2', 't4'];"],
+  ['règle kops du serveur ignorée', 'background.js', "    if (pk.raison === 'kops') return { etat: 'non', plan: pk.plan || null, regle: 'kops' };\n", ''],
+  ['« Allumer » toujours Kops', 'background.js', "    try { await chrome.tabs.create({ url: chrome.runtime.getURL(await tiersPageAutoriser()), active: true }); } catch (_) { return { ok: false }; }", "    try { await chrome.tabs.create({ url: chrome.runtime.getURL('tiers.html'), active: true }); } catch (_) { return { ok: false }; }"],
+  ['forme inconnue écrite', 'background.js', "  if (TIERS_FORME_SUPPOSEE.includes(outil.code) && !pq.achats.length && !pq.comptes.length && !pq.complements.length && !(await tiersDejaReconnu(outil.code))) {", "  if (false) {"],
+  ['forme inconnue redite', 'background.js', "    if (dits[code] === 'forme-inconnue') return null;\n", ''],
+  ['phrase « forme » absente', 'vrm-capte.js', "const texte = t.formeInconnue ? T('tot_forme', { o: nomO }) : ", 'const texte = '],
   ['totaux redits', 'background.js', '    if (dits[code] === sig) return null;\n', ''],
   ['Souk vu comme Kops (app)', 'src:kopsCapte.js', "/_achats_tiers_t4$/.test(String(id || '')) ? 'souk' : ", ''],
   ['photo du compte perdue (app)', 'src:kopsCapte.js', ", ...(ph ? { photo: ph } : {})", ''],
@@ -275,7 +338,7 @@ async function main() {
   let ko;
   try { ko = [...(await juger(ext, src)), ...jugerRobotPage(ext)]; } catch (e) { ko = ['exception : ' + (e && e.stack)]; }
   if (ko.length) { console.log('✗ audit-vtools-souk'); for (const k of ko) console.log('  · ' + k); process.exit(1); }
-  console.log('✓ audit-vtools-souk : Souk lu par identité (tentatives et flux jamais des achats, jumelles au même titre jamais reliées), comptes et photos, « via Souk » ; V-Tools et Souk réservés à l’offre 20 € (Gratuit, Extension, Solo, pas su ⇒ rien lu, rien posé) ; refus ⇒ rien ; Kops pas bridé ; le robot dit une fois');
+  console.log('✓ audit-vtools-souk : Souk lu par identité (tentatives et flux jamais des achats, jumelles au même titre jamais reliées), comptes et photos, « via Souk » ; Kops, V-Tools et Souk réservés à Tout VRM (Gratuit, Extension, Solo, pas su ⇒ rien lu, rien posé ; la sorte kops du serveur prime) ; refus ⇒ rien ; « Allumer » ouvre l’outil de l’onglet ; forme pas reconnue ⇒ rien écrit, dit une fois ; le robot dit une fois');
   process.exit(0);
 }
 main();

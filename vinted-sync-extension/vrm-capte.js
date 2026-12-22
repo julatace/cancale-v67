@@ -76,6 +76,7 @@
     k_total: { fr: 'En tout : {x}', en: 'In all: {x}', es: 'En total: {x}', it: 'In tutto: {x}', de: 'Insgesamt: {x}' },
     k_complets: { fr: ['1 achat complété', '{n} achats complétés'], en: ['1 purchase completed', '{n} purchases completed'], es: ['1 compra completada', '{n} compras completadas'], it: ['1 acquisto completato', '{n} acquisti completati'], de: ['1 Kauf ergänzt', '{n} Käufe ergänzt'] },
     k_prix: { fr: ['1 prix à vérifier', '{n} prix à vérifier'], en: ['1 price to check', '{n} prices to check'], es: ['1 precio por revisar', '{n} precios por revisar'], it: ['1 prezzo da verificare', '{n} prezzi da verificare'], de: ['1 Preis zu prüfen', '{n} Preise zu prüfen'] },
+    tot_forme: { fr: '{o} : forme pas reconnue', en: '{o}: format not recognised', es: '{o}: formato no reconocido', it: '{o}: formato non riconosciuto', de: '{o}: Format nicht erkannt' },
     outil_garde: { fr: 'Pas encore dans VRM.', en: 'Not in VRM yet.', es: 'Aún no en VRM.', it: 'Non ancora in VRM.', de: 'Noch nicht in VRM.' },
     sorte_ventes: { fr: 'Vente', en: 'Sale', es: 'Venta', it: 'Vendita', de: 'Verkauf' },
     sorte_achats: { fr: 'Achat', en: 'Purchase', es: 'Compra', it: 'Acquisto', de: 'Kauf' },
@@ -1155,7 +1156,9 @@
         if (!['t1', 't2', 't3', 't4'].includes(m.source) || reglage === 'non' || reglage === 'ventes') return;
         const t = m.totaux || {};
         const nb = (v) => (Number.isSafeInteger(v) && v >= 0 ? String(v) : '—');
-        const texte = T('tot_lu', { o: NOM_SITE[m.source === 't2' ? 'vtools' : m.source === 't4' ? 'souk' : 'kops'], c: nb(t.comptes), m: nb(t.conversations), a: nb(t.achats) });
+        const nomO = NOM_SITE[m.source === 't2' ? 'vtools' : m.source === 't4' ? 'souk' : 'kops'];
+        // 5.753 (suite, `soukforme`) : les réponses de l'outil pas reconnues ⇒ « Souk : forme pas reconnue », jamais « 0 achat ».
+        const texte = t.formeInconnue ? T('tot_forme', { o: nomO }) : T('tot_lu', { o: NOM_SITE[m.source === 't2' ? 'vtools' : m.source === 't4' ? 'souk' : 'kops'], c: nb(t.comptes), m: nb(t.conversations), a: nb(t.achats) });
         const maintenant = Date.now();
         // 5.753 (`vtoolssouk` — « une fois, sans répétition ») : la MÊME phrase n'est jamais redite sur cette page (le fond ne
         // renvoie déjà plus les mêmes totaux) ; une phrase NOUVELLE est toujours dite (le fond ne l'enverra plus).
@@ -1165,8 +1168,8 @@
         const etapes = [];
         const nm = Number.isSafeInteger(t.nouvellesConversations) && t.nouvellesConversations > 0 ? t.nouvellesConversations : 0;
         if (nm) etapes.push({ texte: T('tot_msgs', { n: nm }), humeur: 'content', ms: 2000 });
-        etapes.push({ texte, humeur: t.pasSu ? 'doute' : 'content', ms: 3200 });
-        etapes.push(t.pasSu ? { texte: T('outil_garde'), ms: 2400 } : { texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 });
+        etapes.push({ texte, humeur: t.pasSu || t.formeInconnue ? 'doute' : 'content', ms: 3200 });
+        etapes.push(t.pasSu || t.formeInconnue ? { texte: T('outil_garde'), ms: 2400 } : { texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 });
         dire(etapes);
       } catch (_) {}
     });

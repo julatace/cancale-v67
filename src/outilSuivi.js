@@ -15,7 +15,7 @@ export const OUTILS = [{ code: 't3', via: 'kops', nom: 'Kops', url: 'https://kop
   // (21 déc., ext. 5.753 `soukcapte`) Souk (souk.to, ex-Vintalert) : son tableau « Transactions » est sous /app.
   { code: 't4', via: 'souk', nom: 'Souk', url: 'https://souk.to/app' }];
 export const ETAPES = ['autorise', 'page', 'comptes', 'achats', 'emails', 'fini'];
-export const ERREURS = ['session', 'lecture', 'onglet', 'chemins', 'refuse'];
+export const ERREURS = ['session', 'lecture', 'onglet', 'chemins', 'refuse', 'forme'];   // (21 déc., ext. 5.753 `soukforme`) réponses pas reconnues
 
 const n0 = (v) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : 0; };
 const objet = (v) => { if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { return null; } } return v && typeof v === 'object' && !Array.isArray(v) ? v : null; };
