@@ -29,10 +29,27 @@ Demande (conversation B du 22 déc., par le coordinateur) : VRM utilisable SANS 
   `SONDE_HL=1` imprime les lectures sans réponse gardée et les copies de l'appareil. `BANC_ECRANS=ventes,retraits` pour un
   sous-ensemble.
 
-## Mesures (voir le rapport de la session pour l'état final)
+## Mesures (état final : « Reprise du 22 déc. soir », plus bas)
 - Sur le build d'origin/main (102877e1) : H2 ROUGE à chaque écran (« Hors ligne Recharger », heure absente) — la preuve §6.1.
 - Ventes et À retirer hors ligne : verts quand la coquille est rangée avant la coupure (le banc l'attend : sans elle, une
   ouverture sans réseau reste sur l'image d'attente — à surveiller sur un vrai téléphone).
 - La sonde de la veille (`src/tempsReel.js`, `requeteVeille` : borne horaire dans l'adresse) part encore hors ligne et ne
   trouve jamais de réponse gardée (adresse différente à chaque fois) : sans effet sur l'écran, seulement du bruit dans
   `__vrmLecturesManquees`.
+
+## Reprise du 22 déc. soir (état final de la branche)
+- `main` fusionnée (conflits de « Quoi de neuf » et du §9 seulement) ; `audit-quoi-de-neuf`, `audit-traduction`, `audit-tdz` verts.
+- Le banc trouvait « J'ai retiré » par le bouton de la carte d'avant (`[data-colis-retire]`) : après la fusion, Achats montre
+  le design servi. Le banc cherche maintenant aussi la rangée longue, la ligne d'Achats et le code en grand ouvert par le
+  billet (`[data-qr-plein-retirer]`).
+- Trois passages du banc sur le build de la branche (machine très chargée, une construction tuée faute de mémoire) :
+  H1 (chaque écran hors ligne), H2 (le badge dit l'heure), H3 (jamais « à jour ») verts aux deux tailles à chaque passage ;
+  H5 vert à 1512 (« Noté · en attente — envoyé au retour du réseau », puis rejoué par comparer-et-échanger).
+- **Reste** :
+  1. 390 : sur la carte d'Achats (vitrine du téléphone) d'un colis « code seul », le banc ne trouve AUCUN geste « Retiré »
+     hors ligne (ni bouton, ni code en grand qui s'ouvre au toucher du billet). À vérifier sur le téléphone : si le geste
+     manque aussi en ligne, c'est un écart du design servi, pas du hors ligne.
+  2. 1512 : au 3e passage, H4 a vu UNE écriture (PATCH `main`, comparer-et-échanger) partir pendant la coupure, juste après
+     « Retiré » — vert aux deux passages d'avant. Soupçon : la file rejouée sur un faux « en ligne » (course entre
+     `navigator.onLine` et la porte hors ligne) ; à reproduire hors charge avant toute correction.
+  3. « en ligne · ventes » rouge une fois à 1512 (écran pas prêt à temps sous la charge), vert aux autres passages.
