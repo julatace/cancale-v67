@@ -14,6 +14,7 @@ import { tr, localeCourante } from '../i18n/index.js';
 import { lazySur } from '../chargementSur.js';
 import { useLangue } from '../i18n/react.js';
 import { AdminComptes } from './AdminComptes.jsx';
+import { ErreursRecentes } from './ErreursRecentes.jsx';   // (22 déc.) le journal des erreurs, lu ici seulement (jamais par e-mail)
 // (7 déc., Administration lot 3) « Tout ce qui se passe » : chargé À LA DEMANDE (son propre morceau, rien au démarrage).
 const AdminActivite = lazySur(() => import('./AdminActivite.jsx'));
 // (1er déc., lot tableau-entreprise) Tout texte par tr() (cinq langues, src/i18n/langues/*/tableauEntreprise.js) ;
@@ -215,6 +216,7 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
         <Tuile cle="plantages" lib={tr('tp.plantages')} valeur={pl ? nombre(pl.n) : null} alerte={!!(pl && pl.tombes)}
           sous={pl ? (pl.n ? [tr('tp.sortes', { n: pl.types }), pl.tombes ? tr('tp.tombes', { n: pl.tombes }) : '', tr('tp.detailSecurite')].filter(Boolean).join(' · ') : tr('tp.aucunPlantage')) : pasSu(R, 'plantages')}/>
       </div>
+      <ErreursRecentes entetes={entetes} fetcher={fetcher}/>
 
       <h3 style={S.titre}>{tr('tp.g.usage')}</h3>
       {!d.usage ? <p style={S.muet} data-pilotage-usage="pas-su">— {pasSu(R, 'usage')}</p> : (

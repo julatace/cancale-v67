@@ -1,0 +1,23 @@
+// de · « Erreurs récentes » (Administration) et l’export RGPD (22 déc.)
+export default {
+  "er.titre": "Letzte Fehler",
+  "er.sous": "App und Erweiterung, ohne persönliche Daten · 14 Tage",
+  "er.pourquoi": "Nichts per E-Mail: die Liste steht nur hier.",
+  "er.lecture": "Wird geladen…",
+  "er.pasSu": "— Noch unbekannt. {raison}",
+  "er.reserve": "Nur für den Inhaber.",
+  "er.panne": "Der Server hat die Liste nicht geliefert.",
+  "er.reseau": "Keine Verbindung.",
+  "er.reessayer": "Erneut versuchen",
+  "er.aucune": "Keine Fehler in den letzten 14 Tagen.",
+  "er.fois": {"one": "{n}-mal", "other": "{n}-mal"},
+  "er.comptes": {"one": "{n} Konto", "other": "{n} Konten"},
+  "er.premiere": "zuerst {quand}",
+  "er.derniere": "zuletzt {quand}",
+  "er.version": "Version {v}",
+  "er.ecran": "Bildschirm {e}",
+  "er.ou": "Wo im Code",
+  "er.source.app": "App",
+  "er.source.extension-fond": "Erweiterung, Hintergrund",
+  "er.source.extension-page": "Erweiterung, auf einer Seite",
+};

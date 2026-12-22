@@ -70,7 +70,8 @@ import ecran_choix_compte from './es/choixCompte.js';   // (4 déc., lot selecte
 import ecran_cloture_simple from './es/clotureSimple.js';   // (1er déc.) « Clôturer l'année » simple
 import ecran_argent_simple from './es/argentSimple.js';   // (1er déc.) Argent simple   // (1er déc.) « Clôturer l'année » simple
 import ecran_tableau_entreprise from './es/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
-import ecran_admin_tout from './es/adminTout.js';   // (7 déc.) Administration lot 3
+import ecran_admin_tout from './es/adminTout.js';
+import ecran_erreurs_rgpd from './es/erreursRgpd.js';   // (22 déc.) Erreurs récentes, export RGPD   // (7 déc.) Administration lot 3
 import ecran_import_autre_outil from './es/importAutreOutil.js';   // (1er déc.) importer ses annonces d'un autre outil
 import ecran_notif_familles from './es/notifFamilles.js';   // (7 déc.) Paramètres → Notifications, les familles
 import ecran_installer from './es/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
@@ -2928,6 +2929,7 @@ export default {
   ...ecran_avis_recus,
   ...ecran_tableau_entreprise,
   ...ecran_admin_tout,
+  ...ecran_erreurs_rgpd,
   ...ecran_import_autre_outil,
   ...ecran_installer,
   ...ecran_notif_familles,

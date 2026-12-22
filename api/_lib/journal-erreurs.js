@@ -48,12 +48,12 @@ const echapperRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export function nettoyerMessage(texte, pseudos = []) {
   let s = String(texte == null ? '' : texte).slice(0, 2000);
   try { s = s.replace(/%[0-9a-f]{2}/gi, (m) => { try { return decodeURIComponent(m); } catch (_) { return m; } }); } catch (_) {}
+  s = s.replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '{email}');   // l'e-mail d'abord (son pseudo en fait partie)
   for (const p of pseudos) {
     const x = String(p || '').trim();
     if (x.length >= 3) s = s.replace(new RegExp(echapperRe(x), 'gi'), '{pseudo}');
   }
   s = s
-    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '{email}')
     .replace(/eyJ[\w-]{6,}\.[\w-]{6,}(\.[\w-]+)?/g, '{jeton}')
     .replace(/\b(Bearer|Basic)\s+\S+/gi, '$1 {jeton}')
     .replace(/((?:\w*_)?(?:token|apikey|api_key|key|csrf|secret|password|session|auth|code)\w*)(\s*[=:]\s*)[^\s'"&,;)]+/gi, '$1$2{jeton}')
@@ -71,9 +71,13 @@ export function nettoyerMessage(texte, pseudos = []) {
 }
 
 // LES cadres de pile : seulement NOTRE code, réduit à « fichier:ligne:colonne ».
-// App : /assets/*.js, /src/** (développement). Extension : chrome-extension://<id>/<fichier>.js.
+// App : /assets/*.js, /src/** (développement) sur NOS adresses seulement (vrm.center, localhost) ;
+// extension : chrome-extension://<id>/<fichier>.js, gardé seulement pour une erreur DE l'extension
+// (l'id d'une extension installée à la main change d'un ordinateur à l'autre : c'est l'extension
+// elle-même qui écarte les cadres d'une autre extension, `pileErreurExt`).
+export const ORIGINES_APP = /^https?:\/\/(vrm\.center|www\.vrm\.center|localhost(:\d+)?|127\.0\.0\.1(:\d+)?)$/i;
 const RE_CADRE = /(?:at\s+(?:([\w$.<>\[\] ]{1,60}?)\s+\()?|^([\w$.<>]{0,60})@)?((?:https?:\/\/[^/\s)]+|(?:chrome|moz|safari-web)-extension:\/\/[a-z0-9-]+)(\/[^\s):?#]*?))(?:\?[^\s):]*)?:(\d{1,7}):(\d{1,7})\)?\s*$/i;
-export function cadresAMoi(pile, { maxCadres = 6 } = {}) {
+export function cadresAMoi(pile, { maxCadres = 6, extension: deLExtension = false } = {}) {
   const out = [];
   for (const brut of String(pile == null ? '' : pile).split('\n').slice(0, 40)) {
     const l = brut.trim();
@@ -82,8 +86,8 @@ export function cadresAMoi(pile, { maxCadres = 6 } = {}) {
     if (!m) continue;
     const chemin = m[4] || '';
     const extension = /-extension:\/\//i.test(m[3]);
-    const app = /^\/(assets|src)\/[\w./-]+\.(m?js|jsx)$/i.test(chemin);
-    const ext = extension && /^\/[\w./-]+\.js$/i.test(chemin);
+    const app = !deLExtension && !extension && ORIGINES_APP.test(m[3].slice(0, m[3].length - chemin.length)) && /^\/(assets|src)\/[\w./-]+\.(m?js|jsx)$/i.test(chemin);
+    const ext = deLExtension && extension && /^\/[\w./-]+\.js$/i.test(chemin);
     if (!app && !ext) continue;                          // une page tierce, une autre extension : pas à nous
     const fichier = chemin.replace(/^\/assets\//, '').replace(/^\//, '').replace(/-[A-Za-z0-9_]{6,}(\.m?js)$/, '$1').slice(0, 60);
     if (!/^[\w./-]+$/.test(fichier)) continue;
@@ -122,7 +126,7 @@ export function normaliserErreur(e, { pseudos = [] } = {}) {
   const message = nettoyerMessage(e.message, pseudos);
   if (!message) return null;
   const pile = Array.isArray(e.pile) ? e.pile.join('\n') : e.pile;
-  const cadres = cadresAMoi(pile);
+  const cadres = cadresAMoi(pile, { extension: source !== 'app' });
   return { sig: signature(source, message, cadres), source, message, cadres, version: versionPropre(e.version), ecran: ecranPropre(e.ecran), navigateur: familleNavigateur(e.navigateur) };
 }
 

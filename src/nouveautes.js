@@ -41,6 +41,10 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., erreurs-rgpd) L'export « Exporter mes données » porte aussi les PDF en entier (bordereaux, factures, pièces jointes).
+  { id: 'export-pdf-entiers', date: '2026-12-22', titre: 'Mes données : les PDF aussi', phrase: 'Bordereaux, factures et pièces jointes, en entier.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (22 déc., erreurs-rgpd) Administration → « Erreurs récentes » : le propriétaire seul, jamais par e-mail.
+  { id: 'erreurs-recentes', date: '2026-12-22', titre: 'Administration : les erreurs récentes', phrase: 'App et extension, sans donnée personnelle.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'], cible: '[data-erreurs-recentes]' },
   // (21 déc., scanner-introuvable) Julien (iPhone) : « Filigrane lu, article introuvable · Code k604622 » — l'article republié à la
   // main, sans N° ou retiré est trouvé ; la lecture se voit (photo balayée, « Photo 2 sur 3 »).
   { id: 'scanner-trouve-tout', date: '2026-12-21', titre: 'Scanner : chaque article filigrané retrouvé', phrase: 'Même republié à la main, sans N° ou retiré.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fgs-menu]' },

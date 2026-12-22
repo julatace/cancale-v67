@@ -18745,12 +18745,15 @@ function nettoyerErreurExt(t) {
     .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '{email}')
     .replace(/eyJ[\w-]{6,}\.[\w-]{6,}(\.[\w-]+)?/g, '{jeton}')
     .replace(/\b(?:https?|wss?):\/\/[^\s'")]+/gi, '{adresse}')
+    .replace(/\b(Bearer|Basic)\s+\S+/gi, '$1 {jeton}')
+    .replace(/((?:\w*_)?(?:token|apikey|api_key|key|csrf|secret|password|session|auth|code)\w*)(\s*[=:]\s*)[^\s'"&,;)]+/gi, '$1$2{jeton}')
     .replace(/(['"`])([^'"`\n]{0,300})\1/g, (m, q, v) => (/^[A-Za-z_$][A-Za-z_$]{0,23}$/.test(v) ? m : q + '{valeur}' + q))
     .replace(/\d+/g, '#').slice(0, 240);
 }
 // La pile : seulement les cadres de l'extension (fichier:ligne:colonne), rien d'une page.
 function pileErreurExt(p) {
-  return String(p == null ? '' : p).split('\n').filter((l) => /(chrome|moz|safari-web)-extension:\/\/[a-z0-9-]+\/[\w./-]+\.js:\d+:\d+/i.test(l)).slice(0, 6).map((l) => l.trim().replace(/\?[^\s):]*(?=:\d+:\d+)/, '').slice(0, 200)).join('\n');
+  let nous = ''; try { nous = chrome.runtime.getURL(''); } catch (_) { nous = ''; }
+  return String(p == null ? '' : p).split('\n').map((l) => l.trim().replace(/\?[^\s):]*(?=:\d+:\d+)/, '')).filter((l) => !!nous && l.indexOf(nous) >= 0 && /(chrome|moz|safari-web)-extension:\/\/[a-z0-9-]+\/[\w./-]+\.js:\d+:\d+/i.test(l)).slice(0, 6).map((l) => l.slice(0, 200)).join('\n');
 }
 function familleNavExt() {
   try { const u = String(navigator.userAgent || ''); return (/Android/.test(u) ? 'Android ' : /Mac/.test(u) ? 'Mac ' : /Windows/.test(u) ? 'Windows ' : /Linux/.test(u) ? 'Linux ' : '') + (/Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Vivaldi/.test(u) ? 'Vivaldi' : /Firefox\//.test(u) ? 'Firefox' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Orion' : 'autre'); } catch (_) { return 'autre'; }
