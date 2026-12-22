@@ -15,7 +15,8 @@
     "downloads",
     "contextMenus",
     "power",
-    "notifications"
+    "notifications",
+    "offscreen"
   ],
   "host_permissions": [
     "https://*.vinted.fr/*",
