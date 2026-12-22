@@ -192,6 +192,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['URSSAF: quanto eBay ha già pagato', 'Account eBay professionale: già pagato, e da dichiarare.'],
     de: ['URSSAF: was eBay schon gezahlt hat', 'Gewerbliches eBay-Konto: schon gezahlt, und selbst zu melden.'],
   },
+  'arrivees-en-mouvement': {
+    en: ['New rows arrive smoothly', 'Purchases, Listings, Sales: what comes in slides into place.'],
+    es: ['Las filas nuevas llegan con suavidad', 'Compras, Anuncios, Ventas: lo que llega se desliza a su sitio.'],
+    it: ['Le nuove righe arrivano con dolcezza', 'Acquisti, Annunci, Vendite: ciò che arriva scivola al suo posto.'],
+    de: ['Neue Zeilen kommen sanft an', 'Käufe, Anzeigen, Verkäufe: Neues gleitet an seinen Platz.'],
+  },
   'achats-sans-confirmer-vieux': {
     en: ['Purchases: no more old “to confirm”', 'Received long ago: probably completed.'],
     es: ['Compras: no más «por confirmar» antiguos', 'Recibidas hace tiempo: probablemente finalizadas.'],
