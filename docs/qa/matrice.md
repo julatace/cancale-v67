@@ -147,7 +147,7 @@ Tenu par : `audit-actions-app` (§M), `audit-coherence`, `audit-offres-serveur`,
 | `scripts/bancs/parcours-offres.cjs` (S + A) | 44 verts, 0 rouge ; **10 écarts à la grille** (dits) |
 | `parcours-offres.cjs --prouve` | témoin vert, **8/8 mutations attrapées** (essai fini gardé, `unpaid` gardé, LBC permis, baisse au Gratuit, republication sans quota, plan lu de la demande, Gratuit voit tout, Automatismes floutés) |
 | `parcours-offres.cjs` sur `claude/offres-finales-21dec` (`BANC_RACINE`) | **1 rouge** (onglets fantômes) ; 5 écarts |
-| `parcours-offres.cjs PARTIES=R` (app rendue) | voir la passation de la session (captures dans le dossier `SHOTS`) |
+| `parcours-offres.cjs PARTIES=R` (app rendue, vrai `dist/` de main, 390 tactile et 1512, sombre) | Ventes : Gratuit et résilié en aperçu sans écriture ✔, Tout VRM et essai nets ✔ ; **Extension : Ventes floutées** (écart grille) et sa carte dit « Dans l’offre **Une plateforme** » (offre à 15 € que la grille retire) ; compteurs du Gratuit rangés sous « Pourquoi ? » de la rangée Gratuit (ni vus d’emblée, ni dans la carte d’aperçu) |
 | audits `audit-offres-serveur`, `audit-abonnement`, `audit-abonnement-propre`, `audit-abonnement-extension`, `audit-plans-solo-pro`, `audit-essai-trois-jours`, `audit-porte-ecriture`, `audit-offre-publique`, `audit-acces-serveur-sql`, `audit-offres-auto`, `audit-coherence` | tous verts |
 
 ## 7. Non couvert (aucun banc ne le rend aujourd'hui)
@@ -171,3 +171,16 @@ Tenu par : `audit-actions-app` (§M), `audit-coherence`, `audit-offres-serveur`,
 - **Q3** — Extension : les retraits (codes de retrait, onglet Achats) font-ils partie de « tes colis » ?
 - **Q4** — `past_due` (Stripe réessaie le prélèvement, jusqu'à ~3 semaines) : l'offre reste complète pendant ce temps
   (règle actuelle). Confirmé ?
+
+## 9. Défauts trouvés (21 déc.) — détail, preuve et branche propriétaire : rapport de la session qa-matrice
+
+| # | gravité | case | défaut | preuve | branche |
+|---|---|---|---|---|---|
+| D1 | action qui échoue | Extension × imprimer un bordereau (app) | `ECRANS_EXTENSION` nomme `colis`, `cat_bord`, `cat_expedition`, `retraits` : ces onglets sont **déplacés** (`ONGLETS_DEPLACES` ⇒ `ventes`/`achats`), jamais montés ; Ventes reste floutée, rien ne s'imprime dans l'app | `BANC_RACINE=<offres-finales> parcours-offres` : invariant A rouge | claude/offres-finales-21dec |
+| D2 | action qui échoue | Gratuit/Extension × bordereau capté | `harvest_{uid}_label_{tx}` n'est pas dans `FAMILLES_GESTE` (`api/_lib/lignes-geste.js`) : la base refuse le bordereau, l'app n'a rien à imprimer (« Bordereau lu, mais la base ne l'a pas enregistré ») | `parcours-offres` S7 (grille) | claude/offres-finales-21dec |
+| D3 | mauvaise porte | Gratuit × 2 comptes | une simple vérification (`verifier: true`) d'un 2e compte prend LA place du Gratuit, pour toujours ; aucune façon de libérer une place | S6 sur offres-finales | claude/offres-finales-21dec |
+| D4 | mauvaise porte | Gratuit × bordereau d'un 2e compte | refusé « comptes » : contredit « un bordereau n'est jamais refusé (obligation d'envoi) » | S6 sur offres-finales | claude/offres-finales-21dec |
+| D5 | fuite payante | main × Gratuit | 10 messages aux favoris par SEMAINE (grille : par mois) ; aucune limite de comptes (Gratuit 1, Extension 5) ; offre 15 € vendue et essayable | S3, S6 sur main | claude/offres-finales-21dec (corrigé là) |
+| D6 | fuite payante | main × accès illisible | `vrm_acces` muet ⇒ plan `null` ⇒ un compte Gratuit passe tout geste payant | S5 sur main | claude/offres-finales-21dec (corrigé là) |
+| D7 | message trompeur | main × Extension × carte d'aperçu | « Dans l’offre Une plateforme » (15 €) ; phrase publique du Gratuit « 5 achats reliés par mois, 10 messages aux favoris par semaine » | R (capture `ventes-extension-390.png`), `plan-offres.js` | claude/offres-finales-21dec |
+| D8 | message / cosmétique | Gratuit × Abonnement | « 3/5 republications » rangé sous « Pourquoi ? » : le vendeur ne voit pas où il en est | R | claude/parametres-clairs-21dec |
