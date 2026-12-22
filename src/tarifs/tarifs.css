@@ -96,3 +96,13 @@
 .vt-rassure { list-style: none; margin: 24px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 0; font-size: 15px; font-weight: 600; color: var(--vt-encre, inherit); }
 .vt-rassure li + li::before { content: "·"; margin: 0 10px; color: var(--vt-gris); font-weight: 400; }
 .vt-an { text-align: center; }
+
+/* (22 déc., lot accueil-iphone — Julien) Les fonctions IA et OÙ elles marchent (src/accueil/BlocIa.jsx, classe `.av-ia`), aux
+   couleurs de /tarifs : une carte au filet, l'icône ordinateur à côté de « Sur ordinateur, avec Chrome. Pas sur téléphone. » */
+.vt .av-ia{box-sizing:border-box;padding:24px;border:1px solid var(--vt-filet);border-radius:16px;background:var(--vt-carte);color:var(--vt-encre)}
+.vt .av-ia-titre{margin:0 0 12px;font-size:22px;line-height:1.25;font-weight:700}
+.vt .av-ia-liste{margin:0 0 16px;padding:0 0 0 20px;font-size:16px;line-height:1.5}
+.vt .av-ia-liste li+li{margin-top:6px}
+.vt .av-ia-ou{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-weight:600;font-size:15px}
+.vt .av-ia-photos{margin:0;color:var(--vt-gris);font-size:14px;line-height:1.45}
+.vt .av-ia-ordi{flex:none}

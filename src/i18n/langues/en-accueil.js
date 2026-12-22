@@ -326,6 +326,16 @@ export default {
   "offres.cmp.plateformes": "Leboncoin, Vestiaire, eBay",
   "pf.offre.ligne": "Leboncoin and Vestiaire: with All of VRM",
   "pf.offre.pasSu": "Plan not read: nothing is captured here for now.",
+  // (22 déc., accueil-iphone) Les fonctions IA et OÙ elles marchent (Julien) : ordinateur + Chrome ; les photos partout.
+  "accueil.ia.titre": "Chrome’s AI, no key, no cost",
+  "accueil.ia.annonce": "The full listing from your photos: title, description, category, brand, size, condition.",
+  "accueil.ia.reponses": "Replies to buyers, with step-by-step negotiation.",
+  "accueil.ia.ou": "On a computer, with Chrome. Not on a phone.",
+  "accueil.ia.photos": "Background removal and photo touch-ups: everywhere, phone included.",
+  "accueil.ia.ouCourt": "Computer, Chrome",
+  "offres.inclus.ia": "AI: listing and replies (computer, Chrome)",
+  "offres.cmp.ia": "AI: listing from photos, step-by-step replies",
+  "offres.cmp.court.ia": "Computer, Chrome",
   "offres.recommande": "Recommended",
   // (21 déc., landing-seo) Les questions factuelles (src/accueil/faq.js), l'année et le jour, la réassurance, la mesure consentie.
   "accueil.meta.description": "For Vinted, Leboncoin, eBay and Vestiaire resellers: parcels and shipping labels, storage numbers and bookkeeping in one place. Free to start.",

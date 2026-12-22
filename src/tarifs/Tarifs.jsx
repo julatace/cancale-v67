@@ -20,7 +20,8 @@ import { tr, monnaie, langueCourante, ajouterTextes } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import ChoixLangue from '../i18n/ChoixLangue.jsx';
 import { PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_AN, PRIX_PRO_AN, MOIS_OFFERTS_AN, ESSAI_JOURS, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, montantCourt } from '../accueil-reglages.js';
-import { OFFRES_VENDUES, LIMITES_OFFRES, inclusDe } from '../abonnement/offresInclus.js';   // (21 déc.) les trois offres, de la source
+import { OFFRES_VENDUES, LIMITES_OFFRES, inclusDe, IA_DANS_OFFRE } from '../abonnement/offresInclus.js';   // (21 déc.) les trois offres, de la source
+import BlocIa, { IconeOrdinateur } from '../accueil/BlocIa.jsx';   // (22 déc.) les fonctions IA et où elles marchent
 import { phraseEssaiPrix } from '../offrePublique.js';
 import fr from '../i18n/langues/fr/tarifs.js';
 import en from '../i18n/langues/en/tarifs.js';
@@ -86,6 +87,8 @@ export default function Tarifs() {
     ['plateformes', ...OFFRES_VENDUES.map((c) => (L[c].plateformes === 'toutes' ? oui : non))],
     ['crm', ...OFFRES_VENDUES.map((c) => (L[c].crm ? oui : non))],
     ['kops', ...OFFRES_VENDUES.map((c) => (L[c].kops ? oui : non))],
+    // (22 déc., Julien) Les fonctions IA : Extension et Tout VRM, sur ordinateur avec Chrome (IA_DANS_OFFRE).
+    ['ia', ...OFFRES_VENDUES.map((c) => (IA_DANS_OFFRE[c] ? tr('accueil.ia.ouCourt') : non))],
   ];
   const offre = (cle) => (
     <article key={cle} className={`vt-offre vt-offre-${cle}`} data-offre={cle} data-prix-offre={montantDe(cle)}>
@@ -95,7 +98,7 @@ export default function Tarifs() {
       </div>
       <p className="vt-montant"><b data-montant={cle}>{prix(montantDe(cle))}</b>{cle === 'gratuit' ? null : <span>{tr('accueil.prix.parMois')}</span>}</p>
       <ul className="vt-inclus" data-inclus={cle}>
-        {inclusDe(cle).map(([k, p]) => <li key={k} data-inclus-ligne={k}><Coche />{tr(k, p)}</li>)}
+        {inclusDe(cle).map(([k, p]) => <li key={k} data-inclus-ligne={k}>{k === 'offres.inclus.ia' ? <IconeOrdinateur /> : <Coche />}{tr(k, p)}</li>)}
       </ul>
     </article>
   );
@@ -129,6 +132,8 @@ export default function Tarifs() {
           <li data-rassure-ligne="resilier">{tr('accueil.risque.resiliable')}</li>
         </ul>
         <p className="vt-note vt-an" data-prix-an="">{tr('accueil.offres.an', { n: MOIS_OFFERTS_AN, nomExt: tr('offres.nom.extension'), ext: prix(PRIX_EXTENSION_AN), nomPro: tr('offres.nom.pro'), pro: prix(PRIX_PRO_AN) })}</p>
+
+        <BlocIa className="vt-section" />
 
         <section className="vt-section" aria-labelledby="vt-cmp">
           <h2 id="vt-cmp" className="vt-h2">{tr('tarifs.cmp.titre')}</h2>

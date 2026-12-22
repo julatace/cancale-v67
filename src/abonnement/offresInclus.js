@@ -8,6 +8,12 @@
 import { LIMITES_OFFRES, OFFRES_VENDUES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES } from '../../api/_lib/plan-offres.js';
 
 export { OFFRES_VENDUES, LIMITES_OFFRES };
+// (22 déc., accueil-iphone — Julien) Les fonctions IA de l'extension (l'annonce depuis les photos, les réponses aux acheteurs par
+// paliers) sont des AUTOMATISMES : l'offre qui les comprend est celle dont `droitsDuPlan(plan).automatismes` est vrai
+// (api/_lib/plan-regle.js : Extension et Tout VRM, pas Gratuit). Copie gardée par le banc accueil-iphone (I3) contre la règle.
+// Elles marchent sur ORDINATEUR, avec Chrome (l'IA intégrée au navigateur) ; le détourage et la retouche, partout.
+export const IA_DANS_OFFRE = Object.freeze({ gratuit: false, extension: true, pro: true });
+
 export const PRIX_OFFRES_CENTIMES = Object.freeze({ gratuit: 0, extension: PRIX_EXTENSION_CENTIMES, pro: PRIX_PRO_CENTIMES });
 
 // [clé tr, paramètres] pour chaque ligne « ce qui est compris ».
@@ -27,6 +33,7 @@ export function inclusDe(plan) {
     ['offres.inclus.vintedSeul', {}],
     ['offres.inclus.essentiel', {}],
     ['offres.inclus.sansCrmKops', {}],
+    ['offres.inclus.ia', {}],
   ];
   return [
     ['offres.inclus.toutVrm', {}],
@@ -35,6 +42,7 @@ export function inclusDe(plan) {
     ['offres.inclus.comptaSites', {}],
     ['offres.inclus.filigrane', {}],
     ['offres.inclus.kopsCrm', {}],
+    ['offres.inclus.ia', {}],
   ];
 }
 // Le nom affiché (traduit) d'une offre.
@@ -60,5 +68,6 @@ export function lignesComparaison(t, { court = false } = {}) {
     ['plateformes', ...OFFRES_VENDUES.map((c) => (L[c].plateformes === 'toutes' ? oui : non))],
     ['crm', ...OFFRES_VENDUES.map((c) => (L[c].crm ? oui : non))],
     ['kops', ...OFFRES_VENDUES.map((c) => (L[c].kops ? oui : non))],
+    ['ia', ...OFFRES_VENDUES.map((c) => (IA_DANS_OFFRE[c] ? t(court ? 'offres.cmp.court.ia' : 'accueil.ia.ouCourt') : non))],
   ];
 }

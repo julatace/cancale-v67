@@ -28,6 +28,10 @@ require('./_porte-banc.cjs');
 //   P8 l'écran de connexion : e-mail + mot de passe d'abord, un fournisseur (Google/Discord) n'est
 //      montré que s'il est ACTIVÉ chez Supabase, et SOUS le formulaire ; aucun « recevoir un code »
 //      mis en avant ; liens légaux présents ; 44 px ; rien ne déborde.
+//   P9 (22 déc., Julien) les fonctions IA et OÙ elles marchent, sur l'accueil ET /tarifs : le bloc (annonce depuis les photos,
+//      réponses par paliers), « Sur ordinateur, avec Chrome. Pas sur téléphone. » avec l'icône ordinateur, « les photos : partout,
+//      téléphone compris » ; la ligne IA (icône ordinateur) dans les offres qui les comprennent, et elles seules — celles dont
+//      `droitsDuPlan(plan).automatismes` est vrai (api/_lib/plan-regle.js, exécuté) ; la rangée « ia » du tableau.
 //  CAPTURES=dossier : premier écran et page entière (390 et 1512, clair et sombre) — à REGARDER (§6.2).
 //  BANC_DIST=chemin d'un autre build (preuve sur le code d'avant). BANC_PORT=… (défaut aléatoire).
 //  ⚠️ AUCUNE FIXTURE : une page publique ne lit aucune donnée.
@@ -292,6 +296,37 @@ async function connexion(nav, opt, nom) {
   } finally { await ctx.close(); }
 }
 
+async function fonctionsIa(nav, opt, nom, url) {
+  // La règle des offres, EXÉCUTÉE (plan-regle.js) : l'offre comprend l'IA ⇔ ses automatismes sont permis.
+  const R = await import('file://' + path.join(RACINE, 'api/_lib/plan-regle.js'));
+  const attendu = ['gratuit', 'extension', 'pro'].filter((c) => R.droitsDuPlan(c).automatismes);
+  const { ctx, pg } = await ouvrir(nav, { ...opt, url });
+  try {
+    await pg.waitForSelector('[data-ia-public]', { timeout: 20000 }).catch(() => {});
+    const v = await pg.evaluate(() => {
+      const b = document.querySelector('[data-ia-public]'); if (!b) return null;
+      b.scrollIntoView({ block: 'center' });
+      const r = b.getBoundingClientRect(), c = getComputedStyle(b);
+      const ou = b.querySelector('[data-ia-ou="ordinateur"]'), ph = b.querySelector('[data-ia-photos="partout"]');
+      const lignes = [...document.querySelectorAll('[data-offre]')].map((o) => ({ cle: o.getAttribute('data-offre'), ia: !!o.querySelector('[data-inclus-ligne="offres.inclus.ia"] svg.av-ia-ordi') }));
+      const cmp = document.querySelector('[data-cmp="ia"]');
+      return { vu: r.width > 100 && r.height > 40 && c.display !== 'none' && c.visibility !== 'hidden', fonctions: [...b.querySelectorAll('[data-ia-fonction]')].map((x) => x.getAttribute('data-ia-fonction')).join(','),
+        ou: ou ? ou.textContent.trim() : '', icone: !!(ou && ou.querySelector('svg.av-ia-ordi')), photos: ph ? ph.textContent.trim() : '', lignes, cmp: cmp ? cmp.textContent : null,
+        deb: document.documentElement.scrollWidth - innerWidth };
+    });
+    const esp = (x) => String(x || '').replace(/[\u00a0\u202f]/g, ' ').trim();
+    if (!dit(!!v && v.vu, `${nom} P9 le bloc des fonctions IA est rendu et visible`)) return;
+    dit(v.fonctions === 'annonce,reponses', `${nom} P9 les deux fonctions : l'annonce depuis les photos, les réponses par paliers`, v.fonctions);
+    dit(esp(v.ou) === esp(FR['accueil.ia.ou']) && /ordinateur/i.test(v.ou) && /Chrome/.test(v.ou) && /pas sur t[ée]l[ée]phone/i.test(v.ou) && v.icone, `${nom} P9 « ${FR['accueil.ia.ou']} » avec l'icône ordinateur`, v.ou);
+    dit(esp(v.photos) === esp(FR['accueil.ia.photos']) && /partout/i.test(v.photos) && /t[ée]l[ée]phone compris/i.test(v.photos), `${nom} P9 le détourage et la retouche : partout, téléphone compris`, v.photos);
+    const avecIa = v.lignes.filter((l) => l.ia).map((l) => l.cle);
+    dit(v.lignes.length === 3 && avecIa.join(',') === attendu.join(','), `${nom} P9 la ligne IA (icône ordinateur) dans les offres qui la comprennent, et elles seules (${attendu.join(', ')})`, avecIa.join(','));
+    dit(v.cmp != null && /Chrome/.test(v.cmp), `${nom} P9 la rangée « IA » du tableau des offres (ordinateur, Chrome)`, String(v.cmp));
+    dit(v.deb <= 1, `${nom} P9 aucun débordement horizontal`, `${v.deb} px`);
+    if (CAPT) { const el = await pg.$('[data-ia-public]'); if (el) await el.screenshot({ path: path.join(CAPT, `ia-${url === '/' ? 'accueil' : 'tarifs'}-${opt.largeur}.png`) }); }
+  } finally { await ctx.close(); }
+}
+
 (async () => {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log(`❌ ${DIST}/index.html absent — npm run build`); process.exit(1); }
   await new Promise((res, rej) => { srv.once('error', rej); srv.listen(PORT, res); });
@@ -321,6 +356,11 @@ async function connexion(nav, opt, nom) {
     if (veut('connexion')) for (const [nom, opt] of [['connexion 390 · clair', TEL], ['connexion 390 · sombre', { ...TEL, sombre: true }], ['connexion 1512 · clair', ORDI]]) {
       console.log(`\n── L’ÉCRAN DE CONNEXION — ${nom}`);
       await essaie(nom, () => connexion(nav, opt, nom));
+    }
+    if (veut('ia')) for (const url of ['/', '/tarifs']) for (const [n, opt] of [['390', TEL], ['1512', ORDI]]) {
+      const nom = `${url} ${n}`;
+      console.log(`\n── LES FONCTIONS IA, ET OÙ — ${nom}`);
+      await essaie(nom, () => fonctionsIa(nav, opt, nom, url));
     }
   } finally { await nav.close(); srv.close(); }
   console.log(ko ? `\n❌ site public : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ site public : ${ok} verts, 0 rouge`);

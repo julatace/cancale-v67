@@ -737,3 +737,15 @@
 }
 @media (max-width:360px){.fl-tel{width:244px}}
 .av-film-attente{min-height:720px}
+
+/* (22 déc., lot accueil-iphone — Julien) LES FONCTIONS IA, ET OÙ ELLES MARCHENT (src/accueil/BlocIa.jsx) : un bloc sobre, une
+   carte au filet, deux lignes ; « Sur ordinateur, avec Chrome. Pas sur téléphone. » avec l'icône ordinateur ; les photos partout. */
+.av-ia-section{padding:24px 0 8px}
+.av-ia{box-sizing:border-box;max-width:720px;margin:0 auto;padding:24px;border:1px solid var(--filet);border-radius:16px;background:var(--carte2)}
+.av-ia-titre{margin:0 0 12px;font-size:22px;line-height:1.25;font-weight:700;color:var(--encre)}
+.av-ia-liste{margin:0 0 16px;padding:0 0 0 20px;color:var(--encre);font-size:16px;line-height:1.5}
+.av-ia-liste li+li{margin-top:6px}
+.av-ia-ou{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-weight:600;color:var(--encre);font-size:15px}
+.av-ia-photos{margin:0;color:var(--gris);font-size:14px;line-height:1.45}
+.av-ia-ordi{flex:none}
+.av-inclus li .av-ia-ordi{color:var(--gris)}

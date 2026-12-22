@@ -51,6 +51,7 @@ const TempsGagne = lazySur(() => import('./accueil/TempsGagne.jsx'));
 // (5 nov.) Les navigateurs où l'extension SERVIE s'installe : une source, la même
 // que l'app — jamais « Chrome obligatoire ». Module léger.
 import { navigateursServis, NAVS_ORDINATEUR_TEXTE as NAVS_ORDI } from './navigateursServis.js';
+import BlocIa, { IconeOrdinateur } from './accueil/BlocIa.jsx';   // (22 déc.) les fonctions IA et où elles marchent
 // (14 nov., idée d'accueil 146 ; 1er déc. : la section vidéo) Un morceau à part, sous la ligne de flottaison :
 // il ne pèse rien dans le fichier d'entrée ; la vidéo elle-même n'est demandée qu'au toucher.
 const AccueilVideo = lazySur(() => import('./accueil/AccueilVideo.jsx'));
@@ -443,6 +444,9 @@ export default function Accueil({ onEntrer }) {
 
         {/* 6 · LES OFFRES (10 déc., revue du coordinateur) : le nom, le prix, ce que chacune comprend en UNE ligne. Le détail
             (comptes d'achat, aperçu sans abonnement, paiement) vit sur /tarifs et dans les CGV, à un toucher. */}
+        {/* (22 déc., Julien) Les fonctions IA et OÙ elles marchent : ordinateur + Chrome ; le détourage et la retouche, partout. */}
+        <section className="av-ia-section" id="ia" data-section="ia"><div className="av-in"><BlocIa /></div></section>
+
         <section className="av-prix" id="prix" data-section="prix">
           <div className="av-in">
             <div className="av-tete" data-reveil="">
@@ -460,7 +464,7 @@ export default function Accueil({ onEntrer }) {
                     <h3>{tr('offres.nom.' + cle)}</h3>
                     <div className="av-montant"><b>{prix ? prixLu(prix) : prixLu('0')}</b>{prix ? <span>{tr('accueil.prix.parMois')}</span> : null}</div>
                     <ul className="av-inclus" data-inclus={cle}>
-                      {inclusDe(cle).map(([k, p]) => <li key={k} data-inclus-ligne={k}><Coche />{tr(k, p)}</li>)}
+                      {inclusDe(cle).map(([k, p]) => <li key={k} data-inclus-ligne={k}>{k === 'offres.inclus.ia' ? <IconeOrdinateur /> : <Coche />}{tr(k, p)}</li>)}
                     </ul>
                   </article>
                 );
