@@ -4735,3 +4735,24 @@ ajoutées à sa portée, mutations « capsule 999 remise » et « Voir en 27 »)
 12 px) changent ensemble ; hauteurs (54 / 44) et encre (`--n-v3-actif`) inchangées. Le disque `.sb-btn-plein` (rond d'encre) et
 les styles au choix de l'appareil (`[data-style]`, `--g-r-bouton`) ne sont pas des boutons pleins de page : inchangés.
 Les autres sessions ne posent plus de rayon sur le bouton plein : il appartient à cette règle.
+
+## 22 déc. · Recherche unique : les écrans et les réglages (branche `claude/recherche-unique-22dec`)
+
+Demande (conversation B, 22 déc., « une seule recherche pour tout VRM »). **Mesuré avant de coder** : la recherche unique
+existait déjà presque entière — `src/rechercheUnique.js` (index en mémoire `indexMemo`, aucune lecture `select=data`) et la
+loupe `src/ecrans/PanneauRecherche.jsx` (chargée à la demande) : ⌘K / Ctrl+K et « / » à l'ordinateur, loupe du haut au
+téléphone, N° par `cleNum` (« Tout sur le N° »), titre/marque/taille (à une lettre près), ventes, achats, colis et retraits
+(n° de suivi, code de retrait), acheteurs (pseudo exact), messages, factures, e-mails, stock, retours, actions ; groupes par
+type, correspondance exacte en tête, flèches/Entrée/Échap ; jamais de lien par ressemblance (audits recherche-*).
+**Le trou** : un RÉGLAGE ne se trouvait pas (une seule action « Réglages » ouvrait Paramètres à la racine ; la recherche de
+Paramètres restait dans Paramètres).
+**Fait** : `src/rechercheEcransReglages.js` (pur) — 7 écrans (nav.*) et 34 rangées de Paramètres (`reglages.<id>.lib`, mots
+courants = ceux de `src/rechercheReglages.js`) ; chaque mot doit commencer un mot du nom ou des mots courants ; rien pour un
+N°, un montant, un suivi. Groupe « Écrans et réglages » dans la loupe (lignes `.vrm-recherche-ligne`, donc flèches et
+Entrée) : un réglage ouvre SON panneau (`DEMANDE_REGLAGE_SOUS` + `vrm:reglage-sous`), un écran `setTab` ; rien n'est écrit.
+Ni la langue (choix caché le 18 déc.) ni « Supprimer mon compte » ; Réglages, Achats, Aujourd'hui restent des actions.
+**Recherches par écran gardées** : elles filtrent la liste EN PLACE (Ventes, Annonces, Stock, Paramètres, E-mails…) et des
+audits les exigent (`audit-vendeur-generaliste`, `audit-onglets-d`, tests `recherche-brouillons-reglages`) ; ce ne sont pas des
+doublons de la loupe. Le menu « Filtres » unique de `claude/niveau-revolut-21dec` (pas fusionné) touche les filtres de liste,
+pas la loupe : aucun conflit.
+Preuves : `scripts/audit-recherche-ecrans.cjs` (`--prouve` : 9 mutations rouges) ; banc `scripts/bancs/recherche-reglages.cjs`.
