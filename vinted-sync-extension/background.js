@@ -51080,8 +51080,13 @@ function raDecider(ctx) {
     if (n.geste === 'a_julien') return aJulien(n.raison);
     return Object.assign({ geste: 'negocier', action: n, sansIA: true, raison: n.raison, montantLu: T.lu && T.lu.montantC ? T.lu.montantC : null, montantRetenu: propositionC }, base);
   }
+  // (22 déc., contexte) Un sujet demandé qu'AUCUN fait ne couvre (`manques`, src/iaContexte.js) : rien d'inventé — « je vérifie »
+  // (un modèle sûr, sans chiffre) et la conversation passe au vendeur, le sujet nommé.
+  const verif = (sujet) => Object.assign({ geste: 'a_julien', raison: 'info_absente', verifier: true, manque: String(sujet || T.type), sansIA: true }, base);
+  const manques = (Array.isArray(c.manques) ? c.manques : []).filter((m) => m && m.sujet);
+  if (manques.length && T.type !== 'dispo' && T.type !== 'envoi') return verif(manques[0].sujet);
   if (['dispo', 'taille', 'mesures', 'etat'].includes(T.type)) {
-    if (!raSait(T.type, f, c)) return aJulien(T.type === 'dispo' ? 'dispo_pas_prouvee' : 'info_absente');
+    if (!raSait(T.type, f, c)) return T.type === 'dispo' ? aJulien('dispo_pas_prouvee') : verif(T.type);
     return Object.assign({ geste: 'repondre', sansIA: T.type === 'dispo' || !auto, raison: T.type }, base);
   }
   if (auto) return aJulien('hors_automatique_' + T.type);
@@ -51123,7 +51128,13 @@ function raConsigneAction(plan, faits) {
   if (a.geste === 'dernier') return 'Tu fais un dernier geste : propose ' + m + ' comme ton DERNIER prix (une offre Vinted à ce prix lui est envoyée). Argumente brièvement avec l’article (état, prix déjà bas…) seulement s’il est donné. Écris le montant EXACTEMENT « ' + m + ' ».';
   return 'Tu fais un effort : propose ' + m + ', présenté comme un geste et presque ta limite (une offre Vinted à ce prix lui est envoyée). Argumente brièvement avec l’article seulement s’il est donné. Écris le montant EXACTEMENT « ' + m + ' », aucun autre prix.';
 }
-function raPrompt({ plan, faits, messages, pseudo, profil, deja } = {}) {
+function raPrompt({ plan, faits, messages, pseudo, profil, deja, contexteTexte } = {}) {
+  // (22 déc.) LE CONTEXTE complet (src/iaContexte.js : faits avec leur source, fil, mémoire du vendeur, savoir commun, borné).
+  if (typeof contexteTexte === 'string' && contexteTexte.trim()) {
+    const ev = (Array.isArray(deja) ? deja : []).slice(-5).map((t) => String(t).slice(0, 160));
+    return contexteTexte.slice(0, 4000) + '\nPseudo acheteur : ' + JSON.stringify(String(pseudo || '').slice(0, 40)) + '\nCe que tu dois faire : ' + raConsigneAction(plan, faits || {})
+      + '\nProfil : ' + (RAC_TONS[profil] || RAC_TONS.gentil) + (ev.length ? '\nNe reprends PAS ces formulations déjà envoyées : ' + JSON.stringify(ev) : '');
+  }
   const f = faits || {};
   const art = {};
   for (const k of ['titre', 'marque', 'taille', 'etat', 'description']) if (f[k]) art[k] = f[k];
@@ -51202,6 +51213,7 @@ const RAC_CORPS = {
   contre: { fr: ['je peux faire un effort à {m}, ce sera difficile de faire mieux.', 'pour toi je descends à {m}, c’est presque mon minimum.', 'bon, je peux aller jusqu’à {m}, pas beaucoup plus bas.', 'je te propose {m}, c’est déjà un beau geste.'], en: ['I can make an effort at {m}, hard to do better.', 'for you I’ll go down to {m}, that’s almost my limit.', 'ok, I can go to {m}, not much lower.', 'I can offer {m}, that’s already a good deal.'], es: ['puedo hacer un esfuerzo a {m}, difícil hacerlo mejor.', 'para ti lo dejo en {m}, casi mi mínimo.', 'vale, puedo llegar a {m}, no mucho menos.', 'te propongo {m}, ya es un buen gesto.'], it: ['posso fare uno sforzo a {m}, difficile fare meglio.', 'per te scendo a {m}, è quasi il mio minimo.', 'ok, posso arrivare a {m}, non molto meno.', 'ti propongo {m}, è già un bel gesto.'], de: ['ich kann dir bei {m} entgegenkommen, besser wird schwer.', 'für dich gehe ich auf {m}, fast mein Minimum.', 'ok, ich kann auf {m} gehen, viel tiefer nicht.', 'ich biete dir {m} an, das ist schon ein gutes Angebot.'] },
   dernier: { fr: ['mon dernier prix, c’est {m}.', 'je peux aller à {m}, c’est vraiment mon minimum.', '{m}, c’est le plus bas que je puisse faire.'], en: ['my final price is {m}.', 'I can go to {m}, that’s really my minimum.', '{m} is the lowest I can do.'], es: ['mi último precio es {m}.', 'puedo llegar a {m}, es de verdad mi mínimo.', '{m} es lo más bajo que puedo hacer.'], it: ['il mio ultimo prezzo è {m}.', 'posso arrivare a {m}, è davvero il mio minimo.', '{m} è il minimo che posso fare.'], de: ['mein letzter Preis ist {m}.', 'ich kann auf {m} gehen, das ist wirklich mein Minimum.', '{m} ist das Niedrigste, was ich machen kann.'] },
   offre: { fr: ['ça marche pour {m}, je t’envoie l’offre.', 'ok pour {m}, l’offre arrive.', 'd’accord pour {m}, je te fais l’offre.'], en: ['deal at {m}, I’m sending you the offer.', 'ok for {m}, the offer is on its way.', 'fine for {m}, I’ll send the offer.'], es: ['de acuerdo por {m}, te envío la oferta.', 'vale por {m}, ahí va la oferta.', 'ok por {m}, te mando la oferta.'], it: ['va bene per {m}, ti mando l’offerta.', 'ok per {m}, l’offerta è in arrivo.', 'd’accordo per {m}, ti faccio l’offerta.'], de: ['passt für {m}, ich schicke dir das Angebot.', 'ok für {m}, das Angebot kommt.', 'einverstanden mit {m}, ich mache dir das Angebot.'] },
+  verifier: { fr: ['bonne question, je vérifie et je reviens vers toi.', 'je regarde ça pour être sûr et je te redis.', 'je vérifie et je te réponds dès que possible.'], en: ['good question, I’ll check and get back to you.', 'let me check to be sure and I’ll tell you.', 'I’ll check and reply as soon as I can.'], es: ['buena pregunta, lo compruebo y te digo.', 'lo miro para estar seguro y te cuento.', 'lo compruebo y te respondo en cuanto pueda.'], it: ['bella domanda, controllo e ti faccio sapere.', 'verifico per essere sicuro e ti dico.', 'controllo e ti rispondo appena posso.'], de: ['gute Frage, ich prüfe das und melde mich.', 'ich schaue nach, um sicher zu sein, und sage dir Bescheid.', 'ich prüfe es und antworte, sobald ich kann.'] },
   merci: { fr: ['merci pour ton offre, je l’ai acceptée.', 'offre acceptée, merci !', 'c’est accepté, merci pour ton offre.'], en: ['thanks for your offer, I accepted it.', 'offer accepted, thank you!', 'accepted, thanks for your offer.'], es: ['gracias por tu oferta, la he aceptado.', '¡oferta aceptada, gracias!', 'aceptada, gracias por tu oferta.'], it: ['grazie per l’offerta, l’ho accettata.', 'offerta accettata, grazie!', 'accettata, grazie per l’offerta.'], de: ['danke für dein Angebot, ich habe es angenommen.', 'Angebot angenommen, danke!', 'angenommen, danke für dein Angebot.'] },
 };
 const raMaj = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
@@ -51238,6 +51250,219 @@ function raModele(o) {
   return pool[Math.min(pool.length - 1, Math.floor(h() * pool.length))];
 }
 // </reponse-acheteur-regle>
+// <ia-contexte-regle>
+const IAC_PROMPT_MAX = 4000;      // le contexte entier (faits + fil + mémoire + savoir), en caractères
+const IAC_FIL_MAX = 20;           // messages du fil gardés (les plus récents)
+const IAC_AUTRES_MAX = 8;
+const IAC_SOURCES = ['annonce', 'commande', 'offre', 'conversation', 'dressing', 'ventes', 'memoire', 'savoir'];
+// LE SAVOIR COMMUN : écrit et maintenu dans le dépôt, AUCUNE donnée d'un vendeur ou d'un acheteur.
+const IAC_SAVOIR = [
+  'Tout se passe sur Vinted : paiement, envoi, messages. Jamais de paiement, de lien ou de contact hors de Vinted.',
+  'Une remise se fait par une offre Vinted, jamais seulement par écrit.',
+  'Ne jamais promettre un délai d’envoi, une date ou un état qui n’est pas écrit dans les faits.',
+  'Négocier par paliers : un effort à la fois, jamais directement le minimum, jamais en dessous du minimum.',
+  'Une relance reste courte et aimable ; une seule par offre.',
+  'Une question sans réponse dans les faits : dire qu’on vérifie, ne rien inventer.',
+];
+const iacS = (v, n) => (typeof v === 'string' || typeof v === 'number' ? String(v).replace(/\s+/g, ' ').trim().slice(0, n) : '');
+function iacFait(cle, valeur, source, prive) {
+  const v = Array.isArray(valeur) ? valeur.map((x) => iacS(x, 80)).filter(Boolean).join(', ') : iacS(valeur, cle === 'description' ? 1500 : 200);
+  if (!v || !IAC_SOURCES.includes(source)) return null;
+  return prive ? { cle, valeur: v, source, prive: true } : { cle, valeur: v, source };
+}
+// Les mesures ÉCRITES dans la description (jamais calculées depuis la taille).
+function iacMesures(description) {
+  const d = String(description || '');
+  return (d.match(/\d{1,3}(?:[.,]\d)?\s?(?:cm|mm)\b[^.;\n]{0,40}|(?:longueur|largeur|hauteur|semelle|tour de|aisselle|epaules|épaules|length|width|height|insole|pit to pit|largo|ancho|alto|lunghezza|larghezza|altezza|lange|breite|hohe|höhe)[^.;\n]{0,40}\d{1,3}(?:[.,]\d)?\s?(?:cm|mm)/gi) || []).map((z) => z.trim()).slice(0, 8);
+}
+const IAC_COULEURS = ['noir', 'blanc', 'gris', 'bleu', 'rouge', 'vert', 'jaune', 'rose', 'beige', 'marron', 'kaki', 'bordeaux', 'creme', 'crème', 'marine'];
+const IAC_MATIERES = ['cuir', 'daim', 'nubuck', 'coton', 'laine', 'polyester', 'nylon', 'lin', 'soie', 'synthetique', 'synthétique', 'mesh', 'toile', 'cachemire', 'denim', 'velours', 'suede', 'leather', 'cotton', 'wool'];
+const iacMotsDe = (texte, liste) => { const n = ' ' + String(texte || '').toLowerCase().replace(/[^a-zàâçéèêëîïôûùüÿœ]+/g, ' ') + ' '; return liste.filter((w) => n.includes(' ' + w + ' ')); };
+// LE CONTEXTE : { faits: [{ cle, valeur, source, prive? }], connus: { cle: true }, fil: [lignes], texte }
+//  e : { annonce { titre, description, marque, taille, etat, matiere, couleurs, photos, prix (€) }, plancherC, prixMiniC,
+//        commande { payee (true/false/null), statut, limiteEnvoi }, offre { prixC, etat }, messages [{ deMoi, texte }], pseudo,
+//        autres [{ titre, taille, prix }], envois { delaiMoyenJ, transporteurs: [] }, memoire (texte de iamPrompt) }
+function construireContexte(e) {
+  const x = e && typeof e === 'object' ? e : {};
+  const a = x.annonce && typeof x.annonce === 'object' ? x.annonce : {};
+  const F = [];
+  const pose = (f) => { if (f) F.push(f); };
+  pose(iacFait('titre', a.titre, 'annonce')); pose(iacFait('marque', a.marque, 'annonce')); pose(iacFait('taille', a.taille, 'annonce'));
+  pose(iacFait('etat', a.etat, 'annonce')); pose(iacFait('description', a.description, 'annonce'));
+  const mes = iacMesures(a.description); if (mes.length) pose(iacFait('mesures', mes, 'annonce'));
+  const mat = a.matiere ? [a.matiere] : iacMotsDe(a.description + ' ' + a.titre, IAC_MATIERES); if (mat.length) pose(iacFait('matiere', mat, 'annonce'));
+  const coul = Array.isArray(a.couleurs) && a.couleurs.length ? a.couleurs : a.couleurs ? [a.couleurs] : iacMotsDe(a.description + ' ' + a.titre, IAC_COULEURS); if (coul.length) pose(iacFait('couleurs', coul, 'annonce'));
+  if (Number(a.photos) > 0) pose(iacFait('photos', Math.round(Number(a.photos)) + ' photo(s) sur l’annonce', 'annonce'));
+  if (Number(a.prix) > 0) pose(iacFait('prix', (Math.round(Number(a.prix) * 100) / 100) + ' €', 'annonce'));
+  if (Number(x.plancherC) > 0) pose(iacFait('plancher', Math.round(Number(x.plancherC)) / 100 + ' €', 'annonce', true));
+  if (Number(x.prixMiniC) > 0) pose(iacFait('prix_mini', Math.round(Number(x.prixMiniC)) / 100 + ' €', 'annonce', true));
+  const c = x.commande && typeof x.commande === 'object' ? x.commande : null;
+  if (c) {
+    if (c.payee === true || c.payee === false) pose(iacFait('paiement', c.payee ? 'payée' : 'pas encore payée', 'commande'));
+    pose(iacFait('statut_commande', c.statut, 'commande'));
+    if (c.limiteEnvoi) pose(iacFait('limite_envoi', c.limiteEnvoi, 'commande', true));   // pour la règle ; jamais promise à l'acheteur
+  }
+  const o = x.offre && typeof x.offre === 'object' ? x.offre : null;
+  if (o && Number(o.prixC) > 0) pose(iacFait('offre_en_cours', Math.round(Number(o.prixC)) / 100 + ' € (' + (iacS(o.etat, 30) || 'en cours') + ')', 'offre'));
+  const autres = (Array.isArray(x.autres) ? x.autres : []).filter((y) => y && iacS(y.titre, 80)).slice(0, IAC_AUTRES_MAX)
+    .map((y) => [iacS(y.titre, 60), iacS(y.taille, 12), Number(y.prix) > 0 ? Math.round(Number(y.prix)) + ' €' : ''].filter(Boolean).join(' · '));
+  if (autres.length) pose(iacFait('autres_articles', autres, 'dressing'));
+  const env = x.envois && typeof x.envois === 'object' ? x.envois : null;
+  if (env && Array.isArray(env.transporteurs) && env.transporteurs.length) pose(iacFait('transporteurs', env.transporteurs, 'ventes'));
+  if (env && Number(env.delaiMoyenJ) > 0) pose(iacFait('envoi_habituel', 'en moyenne ' + (Math.round(Number(env.delaiMoyenJ) * 10) / 10) + ' j après la vente (lu dans ses ventes, jamais une promesse)', 'ventes', true));
+  const fil = (Array.isArray(x.messages) ? x.messages : []).filter((m) => m && iacS(m.texte, 600)).slice(-IAC_FIL_MAX)
+    .map((m) => (m.deMoi ? 'Vendeur : ' : 'Acheteur : ') + iacS(m.texte, 400));
+  const connus = {}; for (const f of F) connus[f.cle] = true;
+  const pub = F.filter((f) => !f.prive);
+  const mem = iacS(x.memoire, 1400) ? String(x.memoire).slice(0, 1400) : '';
+  // Bornage : faits publics, puis savoir, puis mémoire, puis le fil (le plus récent d'abord) — jamais plus de IAC_PROMPT_MAX.
+  const parts = ['Faits sûrs (n’utilise RIEN d’autre) :\n' + pub.map((f) => '- ' + f.cle + ' [' + f.source + '] : ' + f.valeur).join('\n'), 'Règles :\n' + IAC_SAVOIR.map((s) => '- ' + s).join('\n')];
+  if (mem) parts.push(mem);
+  let texte = parts.join('\n');
+  if (texte.length > IAC_PROMPT_MAX - 200) texte = texte.slice(0, IAC_PROMPT_MAX - 201) + '…';
+  const garde = [];
+  let reste = IAC_PROMPT_MAX - texte.length - 20;
+  for (let i = fil.length - 1; i >= 0 && reste > 0; i--) { if (fil[i].length + 1 > reste) break; garde.unshift(fil[i]); reste -= fil[i].length + 1; }
+  if (garde.length) texte += '\nConversation :\n' + garde.join('\n');
+  return { faits: F, connus, fil: garde, texte: texte.slice(0, IAC_PROMPT_MAX) };
+}
+// LES SUJETS DEMANDÉS QU'AUCUN FAIT NE COUVRE (rien d'inventé) : [{ sujet }]. Sujets reconnus : mesures, matiere, couleurs,
+// taille, etat, photos (en plus), paiement, envoi (délai).
+const IAC_SUJETS = [
+  { sujet: 'mesures', mots: ['dimension', 'dimensions', 'mesure', 'mesures', 'cm', 'longueur', 'largeur', 'hauteur', 'semelle', 'measure', 'measurements', 'length', 'width', 'medidas', 'misure', 'masse', 'lange'], faits: ['mesures'] },
+  { sujet: 'matiere', mots: ['matiere', 'matière', 'tissu', 'cuir', 'composition', 'material', 'fabric', 'leather', 'material', 'materiale', 'stoff'], faits: ['matiere'] },
+  { sujet: 'couleurs', mots: ['couleur', 'coloris', 'teinte', 'color', 'colour', 'colore', 'farbe'], faits: ['couleurs'] },
+  { sujet: 'taille', mots: ['taille', 'pointure', 'size', 'talla', 'taglia', 'grosse', 'größe'], faits: ['taille'] },
+  { sujet: 'etat', mots: ['etat', 'état', 'usure', 'defaut', 'défaut', 'tache', 'condition', 'estado', 'condizioni', 'zustand'], faits: ['etat'] },
+  { sujet: 'photos', mots: ['photo', 'photos', 'picture', 'pictures', 'foto', 'fotos', 'bild'], faits: [] },
+];
+function iacManques(question, contexte) {
+  const q = ' ' + String(question || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ') + ' ';
+  const K = contexte && contexte.connus ? contexte.connus : {};
+  const out = [];
+  for (const s of IAC_SUJETS) {
+    const demande = s.mots.some((w) => q.includes(' ' + w.normalize('NFD').replace(/[\u0300-\u036f]/g, '') + ' '));
+    if (!demande) continue;
+    if (s.faits.length && s.faits.some((f) => K[f])) continue;
+    out.push({ sujet: s.sujet });
+  }
+  return out;
+}
+// </ia-contexte-regle>
+// <ia-memoire-regle>
+const IAM_CLE = 'vrm_ia_memoire';
+const IAM_V = 1;
+const IAM_JOURS = 180;            // RGPD : un exemple plus vieux que 180 jours est oublié (les règles restent, ce sont les siennes)
+const IAM_MAX_EXEMPLES = 120;
+const IAM_MAX_REGLES = 30;
+const IAM_TEXTE_MAX = 300;
+const IAM_PROMPT_MAX = 1400;      // la part de la mémoire dans le prompt (caractères)
+const IAM_EXEMPLES_PROMPT = 3;
+const IAM_SORTES = ['correction', 'validee', 'refus'];
+const iamTexte = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n || IAM_TEXTE_MAX) : '');
+// Le texte d'un acheteur ou du vendeur, gardé SANS ce qui identifie quelqu'un hors de la conversation (adresse, téléphone, lien).
+const iamPropre = (v, n) => iamTexte(v, n).replace(/\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g, '[e-mail]').replace(/https?:\/\/\S+|www\.\S+/gi, '[lien]').replace(/(?:\+?\d[\s.-]?){8,}/g, '[numéro]');
+const iamId = (at, s) => { let h = 5381; const t = String(s || ''); for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return 'm' + Math.round(Number(at) || 0).toString(36) + h.toString(36); };
+const iamMots = (s) => { const n = String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' '); return n.split(/\s+/).filter((w) => w.length > 2); };
+function iamVide(owner) { return { v: IAM_V, owner: String(owner || ''), exemples: [], regles: [], ton: null }; }
+// LA mémoire d'UN vendeur, propre : celle d'un autre owner (ou illisible) ⇒ une mémoire VIDE pour lui, jamais la sienne lue.
+function iamNormalise(m, owner, maintenant) {
+  const o = String(owner || '');
+  if (!o) return null;
+  if (!m || typeof m !== 'object' || Array.isArray(m) || String(m.owner || '') !== o) return iamVide(o);
+  const t = Number(maintenant) || Date.now(), lim = t - IAM_JOURS * 864e5;
+  const ex = (Array.isArray(m.exemples) ? m.exemples : []).filter((e) => e && typeof e === 'object' && IAM_SORTES.includes(e.sorte) && Number(e.at) > lim && Number(e.at) <= t + 864e5)
+    .map((e) => ({ id: iamTexte(e.id, 40) || iamId(e.at, e.question), at: Number(e.at), sorte: e.sorte, type: iamTexte(e.type, 20) || 'autre', langue: iamTexte(e.langue, 5) || 'fr',
+      question: iamPropre(e.question), propose: iamPropre(e.propose), final: iamPropre(e.final) }))
+    .sort((a, b) => a.at - b.at).slice(-IAM_MAX_EXEMPLES);
+  const rg = (Array.isArray(m.regles) ? m.regles : []).filter((r) => r && typeof r === 'object' && iamTexte(r.texte, 160))
+    .map((r) => ({ id: iamTexte(r.id, 40) || iamId(r.at, r.texte), at: Number(r.at) || t, texte: iamPropre(r.texte, 160), source: r.source === 'deduite' ? 'deduite' : 'lui', confirmee: r.source === 'deduite' ? r.confirmee === true : true }))
+    .slice(-IAM_MAX_REGLES);
+  return { v: IAM_V, owner: o, exemples: ex, regles: rg, ton: typeof m.ton === 'string' ? iamTexte(m.ton, 20) : null };
+}
+// APPRENDRE d'un geste : la réponse proposée et ce qu'il en a fait (envoyée telle quelle, corrigée, refusée).
+function iamApprendre(m, g, owner, maintenant) {
+  const M = iamNormalise(m, owner, maintenant);
+  if (!M) return null;
+  const x = g && typeof g === 'object' ? g : {};
+  const propose = iamPropre(x.propose), final = x.refus === true ? '' : iamPropre(x.final);
+  const question = iamPropre(x.question);
+  if (!question || (!propose && !final)) return M;
+  const n = (s) => iamMots(s).join(' ');
+  const sorte = x.refus === true || !final ? 'refus' : propose && n(propose) === n(final) ? 'validee' : 'correction';
+  const at = Number(maintenant) || Date.now();
+  const e = { id: iamId(at, question + final), at, sorte, type: iamTexte(x.type, 20) || 'autre', langue: iamTexte(x.langue, 5) || 'fr', question, propose, final };
+  return iamNormalise(Object.assign({}, M, { exemples: M.exemples.concat([e]) }), owner, maintenant);
+}
+// SES règles : ajoutée par lui (confirmée), déduite (à confirmer), confirmée, oubliée.
+function iamRegle(m, r, owner, maintenant) {
+  const M = iamNormalise(m, owner, maintenant);
+  if (!M) return null;
+  const texte = iamPropre(r && r.texte, 160);
+  if (!texte) return M;
+  if (M.regles.some((y) => iamMots(y.texte).join(' ') === iamMots(texte).join(' '))) return M;
+  const at = Number(maintenant) || Date.now();
+  return iamNormalise(Object.assign({}, M, { regles: M.regles.concat([{ id: iamId(at, texte), at, texte, source: r && r.source === 'deduite' ? 'deduite' : 'lui', confirmee: !(r && r.source === 'deduite') }]) }), owner, maintenant);
+}
+function iamConfirmer(m, id, owner, maintenant) {
+  const M = iamNormalise(m, owner, maintenant);
+  if (!M) return null;
+  return Object.assign({}, M, { regles: M.regles.map((r) => (r.id === id ? Object.assign({}, r, { confirmee: true }) : r)) });
+}
+function iamOublier(m, id, owner, maintenant) {
+  const M = iamNormalise(m, owner, maintenant);
+  if (!M) return null;
+  return Object.assign({}, M, { exemples: M.exemples.filter((e) => e.id !== id), regles: M.regles.filter((r) => r.id !== id) });
+}
+function iamEffacer(owner) { return owner ? iamVide(owner) : null; }
+// Les règles que VRM DÉDUIT de ses réponses (proposées, jamais appliquées sans SON « Oui ») : un motif écrit au moins 2 fois.
+const IAM_MOTIFS = [
+  { re: /pas d.?[ée]change|no exchange|sin cambios|niente scambi|kein tausch/i, texte: 'Pas d’échange.' },
+  { re: /(?:envoi|exp[ée]di)\w*\s+(?:sous|en|dans les)\s+(24|48|72)\s?h/i, texte: (mm) => 'Envoi sous ' + mm[1] + ' h.' },
+  { re: /pas (?:de )?(?:remise )?en main propre|no (?:hand delivery|meet ?up)/i, texte: 'Pas de remise en main propre.' },
+  { re: /prix (?:est )?ferme|pas de n[ée]go|firm price|precio fijo|prezzo fisso|festpreis/i, texte: 'Prix ferme quand je le dis.' },
+  { re: /pas de (?:r[ée]servation|r[ée]serve)|no (?:hold|reserv)/i, texte: 'Pas de réservation.' },
+];
+function iamDeduire(m, owner, maintenant) {
+  const M = iamNormalise(m, owner, maintenant);
+  if (!M) return [];
+  const compte = new Map();
+  for (const e of M.exemples) {
+    if (!e.final) continue;
+    for (const mo of IAM_MOTIFS) { const mm = mo.re.exec(e.final); if (!mm) continue; const t = typeof mo.texte === 'function' ? mo.texte(mm) : mo.texte; compte.set(t, (compte.get(t) || 0) + 1); }
+  }
+  const deja = new Set(M.regles.map((r) => iamMots(r.texte).join(' ')));
+  return [...compte.entries()].filter(([t, n]) => n >= 2 && !deja.has(iamMots(t).join(' '))).map(([t]) => t);
+}
+// Les MEILLEURS exemples pour CETTE situation : même type (+3), même langue (+1), mots communs, les plus récents ; les corrections
+// d'abord (ce qu'il a changé apprend plus que ce qu'il a gardé). Jamais un refus comme modèle.
+function iamExemples(m, situation, owner, maintenant, n) {
+  const M = iamNormalise(m, owner, maintenant);
+  if (!M) return [];
+  const s = situation && typeof situation === 'object' ? situation : {};
+  const q = new Set(iamMots(s.question));
+  const t = Number(maintenant) || Date.now();
+  return M.exemples.filter((e) => e.sorte !== 'refus' && e.final)
+    .map((e) => { const com = iamMots(e.question).filter((w) => q.has(w)).length; const age = (t - e.at) / 864e5;
+      return { e, sc: (e.type === s.type ? 3 : 0) + (e.langue === s.langue ? 1 : 0) + Math.min(3, com) + (e.sorte === 'correction' ? 1 : 0) - Math.min(2, age / 60) }; })
+    .filter((x) => x.sc >= 2)
+    .sort((a, b) => b.sc - a.sc || b.e.at - a.e.at).slice(0, Math.max(0, Math.min(IAM_EXEMPLES_PROMPT, n == null ? IAM_EXEMPLES_PROMPT : n))).map((x) => x.e);
+}
+// LA PART DE LA MÉMOIRE DANS LE PROMPT : ses règles CONFIRMÉES, puis ses meilleurs exemples — bornée à IAM_PROMPT_MAX caractères.
+function iamPrompt(m, situation, owner, maintenant) {
+  const M = iamNormalise(m, owner, maintenant);
+  if (!M) return '';
+  const out = [];
+  const rg = M.regles.filter((r) => r.confirmee).map((r) => '- ' + r.texte);
+  if (rg.length) out.push('Règles du vendeur (à respecter) :\n' + rg.join('\n'));
+  const ex = iamExemples(M, situation, owner, maintenant);
+  if (ex.length) out.push('Comment le vendeur répond (exemples réels, imite le ton, n’en reprends AUCUN chiffre) :\n'
+    + ex.map((e) => 'Acheteur : ' + e.question.slice(0, 140) + '\nVendeur : ' + e.final.slice(0, 200)).join('\n'));
+  let txt = out.join('\n');
+  if (txt.length > IAM_PROMPT_MAX) txt = txt.slice(0, IAM_PROMPT_MAX - 1) + '…';
+  return txt;
+}
+// </ia-memoire-regle>
 // ══ 5.421 (21 nov., Julien, choix n° 4, 5, 6) — RÉPONSES RAPIDES SANS IA · OFFRE LOT AUX FAVORIS · RELANCE DES OFFRES ══
 // Les RÈGLES sont les blocs <reponses-rapides-regle> (src/reponsesRapides.js) et <lot-relance-regle> (src/lotRelance.js),
 // recopiés au-dessus ; ici, seulement ce qu'elles lisent (par IDENTITÉ : l'annonce de la conversation =
@@ -52000,8 +52225,8 @@ async function raDemanderIA(systeme, texte, schema) {
 }
 // Le TEXTE d'une décision : l'IA d'abord (filtrée) ; sans IA, le modèle varié SEULEMENT si la règle le permet (`sansIA`).
 // Rend { texte, source: 'ia' | 'modele' } ou { texte: null, raison }.
-async function raRediger({ plan, faits, messages, pseudo, R, deja, auto }) {
-  const ia = await raDemanderIA(raConsigne(R.profil, plan.langue), raPrompt({ plan, faits, messages, pseudo, profil: R.profil, deja }), RAC_SCHEMA_REPONSE);
+async function raRediger({ plan, faits, messages, pseudo, R, deja, auto, contexteTexte }) {
+  const ia = await raDemanderIA(raConsigne(R.profil, plan.langue), raPrompt({ plan, faits, messages, pseudo, profil: R.profil, deja, contexteTexte }), RAC_SCHEMA_REPONSE);
   if (ia) {
     const t = raTexteIA(ia);
     if (!t) return { texte: null, raison: 'ia_forme' };
@@ -52054,6 +52279,10 @@ async function raTick(uid) {
     const d = ids.length ? await donneesInfosPage(String(uid)).catch(() => null) : null;
     const etats = ids.length ? await etatsAnnonces(String(uid), maintenant).catch(() => null) : null;
     const reg = ids.length ? await offreAutoReglages().catch(() => null) : null;
+    // (22 déc.) LA MÉMOIRE DE CE VENDEUR (sa ligne, cloisonnée : celle d'un autre owner ⇒ vide) — lue une fois par passage.
+    const moi = ids.length ? await utilisateurVrm().catch(() => '') : '';
+    const memLu = moi ? await lireMain([IAM_CLE]).catch(() => null) : null;
+    const mem = memLu && moi ? iamNormalise(memLu[IAM_CLE], moi, maintenant) : null;
     const nouvelles = []; let traitees = 0;
     for (const conv of ids) {
       if (traitees >= RAC_CONVS_PAR_PASSAGE) break;
@@ -52064,6 +52293,10 @@ async function raTick(uid) {
       const etatA = etats ? etats.de(f.item) : 'pas_su';
       const ctx = { mode: 'auto', conv, messages: f.messages, faits, enLigne: etatA === 'en_vente', vendue: etatA === 'vendue', reglage: R, signaux, repondues,
         plancherC: reg ? raPlancher(reg.mins[f.item], reg.achats[f.item], R.plancherPct) : null, dejaC: raDejaC(journal, conv, f.item) };
+      // LE CONTEXTE (src/iaContexte.js) : les faits sûrs avec leur source ; un sujet demandé sans fait ⇒ « je vérifie », au vendeur.
+      const annonceCx = { titre: faits.titre, description: faits.description, marque: faits.marque, taille: faits.taille, etat: faits.etat, prix: faits.prixC ? faits.prixC / 100 : null, photos: faits.photos };
+      const cx0 = construireContexte({ annonce: annonceCx, plancherC: ctx.plancherC, messages: f.messages });
+      ctx.manques = iacManques(rrQuestionEnAttente(f.messages), cx0);
       let plan = raDecider(ctx);
       if (plan.geste === 'rien' || !plan.cle || connus.has('r:' + plan.cle)) continue;
       traitees++;
@@ -52074,9 +52307,17 @@ async function raTick(uid) {
         if (iaC != null) plan = raDecider(Object.assign({}, ctx, { montantIaC: iaC }));
       }
       const e = { id: 'r:' + plan.cle, at: maintenant, sorte: plan.geste === 'negocier' ? 'nego' : 'message', conv, cle: plan.cle, item: f.item, tx: f.tx, type: plan.type, raison: plan.raison, essai };
+      // « Je vérifie » : un modèle SÛR (aucun chiffre, aucun fait), une fois ; la conversation reste au vendeur (le sujet nommé).
+      if (plan.geste === 'a_julien' && plan.verifier) {
+        const tv = raModele({ type: 'verifier', profil: R.profil, langue: plan.langue, faits, pseudo: f.login, deja, question: plan.question });
+        if (!tv) { nouvelles.push(Object.assign(e, { geste: 'a_julien', etat: 'a_julien', manque: plan.manque })); continue; }
+        nouvelles.push(Object.assign(e, { geste: 'verifier', manque: plan.manque, texte: tv, source: 'modele', etat: essai ? 'essai' : 'prevu', du: maintenant + delaiOffreMs() * (await facteurPrudence(uid)) }));
+        deja.push(tv); continue;
+      }
       if (plan.geste === 'a_julien') { nouvelles.push(Object.assign(e, { geste: 'a_julien', etat: 'a_julien' })); continue; }
       if (plan.geste === 'negocier' && !f.tx) { nouvelles.push(Object.assign(e, { geste: 'a_julien', etat: 'a_julien', raison: 'transaction_inconnue' })); continue; }
-      const red = await raRediger({ plan, faits, messages: f.messages, pseudo: f.login, R, deja, auto: true });
+      const cx = construireContexte({ annonce: annonceCx, plancherC: ctx.plancherC, messages: f.messages, memoire: mem ? iamPrompt(mem, { type: plan.type, langue: plan.langue, question: plan.question }, moi, maintenant) : '' });
+      const red = await raRediger({ plan, faits, messages: f.messages, pseudo: f.login, R, deja, auto: true, contexteTexte: cx.texte });
       if (!red.texte) { nouvelles.push(Object.assign(e, { geste: 'a_julien', etat: 'a_julien', raison: red.raison })); continue; }
       nouvelles.push(Object.assign(e, { geste: plan.geste, texte: red.texte, source: red.source, offre: plan.action ? { geste: plan.action.geste, prixC: plan.action.prixC } : null,
         etat: essai ? 'essai' : 'prevu', du: maintenant + delaiOffreMs() * (await facteurPrudence(uid)) }));
@@ -52171,7 +52412,7 @@ async function raCarte(msg, sender) {
   if (!B) return { ok: false, code: 'lecture', raison: 'Les réglages n’ont pas pu être relus.' };
   const R = B.repondreAcheteurs, st = await raArrete(o.uid);
   return { ok: true, uid: o.uid, reglage: R, ia: await raEtatIA(), arrete: st && Number(st.arrete) > Number((R && R.allumeAt) || 0) ? st : null,
-    decisions: j.slice(-40).reverse().map((e) => ({ id: e.id, at: e.at, sorte: e.sorte, geste: e.geste, raison: e.raison, etat: e.etat, essai: !!e.essai, source: e.source || '', offre: e.offre || null, texte: String(e.texte || '').slice(0, 500), conv: e.conv })) };
+    decisions: j.slice(-40).reverse().map((e) => ({ id: e.id, at: e.at, sorte: e.sorte, geste: e.geste, raison: e.raison, etat: e.etat, essai: !!e.essai, source: e.source || '', offre: e.offre || null, texte: String(e.texte || '').slice(0, 500), conv: e.conv, manque: e.manque || '' })) };
 }
 
 // <reglages-auto-ligne> — la RÈGLE, recopiée telle quelle dans vinted-sync-extension/background.js (node scripts/audit-reglages-auto.cjs --recopie).
