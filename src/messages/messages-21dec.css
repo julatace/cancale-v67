@@ -50,3 +50,9 @@
   @keyframes vmo-fondu { from { opacity: 0; } }
   .vms-tuile:active { transform: none; }
 }
+
+/* (21 déc., avec nouveautes-21dec) UN signal par rangée de conversation : non lu = la diode de « non lu » ; capté et pas encore vu =
+   la teinte de la rangée + le nom en gras. La diode « Nouveau » se tait là où la diode « non lu » est déjà posée. */
+.vrm-nouveau.vrm-nouveau-sans-diode { margin-right: 0; }
+.vrm-nouveau.vrm-nouveau-sans-diode .vrm-nouveau-diode { display: none; }
+[data-fils-tous] .vrm-kr[data-vrm-nouveau="1"] .vrm-kr-nom, [data-fils-tous] .vrm-kr[data-vrm-nouveau="fort"] .vrm-kr-nom { font-weight: 700; color: var(--n-encre); }

@@ -15,6 +15,7 @@ import { Etiquette } from './Signature.jsx';
 import { TuilePaire } from '../natif/index.js';   // (24 nov., visuel-argent) la paire comme une pièce d'inventaire
 import './design-v2.css';
 import './messages-v2.css';
+import { MarqueNouveau } from '../vu/Nouveaute.jsx';
 
 // `badge` (24 nov., lot agir-si-connecte) : « Lecture seule » du compte quand l'extension ne l'a dans aucun onglet.
 export function GroupeConversations({ titre, sous = '', badge = null, attrs = {}, children }) {
@@ -40,7 +41,7 @@ export function nomSecable(nom) {
 // sans photo, un médaillon), et l'AVATAR DU COMPTE (son initiale) posé sur son coin ; le non-lu = un point calme à
 // l'ardoise, fixe ; l'offre = une pastille visuelle (icône + prix). Les mêmes valeurs, les mêmes data-* qu'avant.
 const initiale = (t) => String(t || '').trim().replace(/^[^\p{L}\p{N}]+/u, '').charAt(0).toUpperCase() || '·';
-export function LigneConversation({ photo, Photo, Icon = null, nom, compte = '', heure, quandIso, extrait, toi = '', num = '', offre = '', etat = '', nonLu = false, lectureSeule = false, actif = false, label, onClick, attrs = {}, apres = null, revele = null }) {
+export function LigneConversation({ nouveau = null, photo, Photo, Icon = null, nom, compte = '', heure, quandIso, extrait, toi = '', num = '', offre = '', etat = '', nonLu = false, lectureSeule = false, actif = false, label, onClick, attrs = {}, apres = null, revele = null }) {
   return (
     <RangeeTouchable className={'v2m-ligne' + (nonLu ? ' is-nonlu' : '') + (lectureSeule ? ' is-ro' : '') + (actif ? ' is-actif' : '') + (revele ? ' ' + revele.className : '')} label={label} onClick={onClick}
       attrs={{ 'data-v2-conv': '', 'aria-current': actif ? 'true' : undefined, ...(revele ? { style: revele.style } : {}), ...attrs }}>
@@ -51,6 +52,7 @@ export function LigneConversation({ photo, Photo, Icon = null, nom, compte = '',
       </span>
       <span className="v2m-txt">
         <span className="v2m-l1">
+          {nouveau ? <MarqueNouveau {...nouveau}/> : null}{/* (21 déc.) « Nouveau » : { genre, id, t } */}
           <span className="v2m-nom vrm-sensible" data-stream-type="acheteur">{nomSecable(nom)}</span>
           <time className="v2m-heure" dateTime={quandIso || undefined}>{heure}</time>
         </span>
