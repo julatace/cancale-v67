@@ -10,7 +10,7 @@ function Mots({ liste, cle }) {
   if (!liste.length) return <p className="n-adst-vide">{tr('adst.r.aucun')}</p>;
   return (
     <ul className="n-adst-mots" data-adst-mots={cle}>
-      {liste.map((m, k) => <li key={k}><p>{m.mot}</p>{m.jour ? <small>{dateLoc(m.jour + 'T12:00:00Z', { day: 'numeric', month: 'short' })}</small> : null}</li>)}
+      {liste.map((m, rang) => <li key={`${m.jour || ''}:${m.mot}:${rang}`}><p>{m.mot}</p>{m.jour ? <small>{dateLoc(m.jour + 'T12:00:00Z', { day: 'numeric', month: 'short' })}</small> : null}</li>)}
     </ul>
   );
 }

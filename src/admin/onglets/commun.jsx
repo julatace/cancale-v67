@@ -17,7 +17,7 @@ export function PasSu({ raison, attrs = null }) {
   return <div className="n-tec-passu" data-adst-passu={String(raison || 'base')} {...(attrs || {})}><p><b>—</b>{texteRaison(raison)}</p></div>;
 }
 export function Squelette({ n = 3 }) {
-  return <div className="n-tec-squelette" aria-hidden="true">{Array.from({ length: n }, (_, k) => <span key={k}/>)}</div>;
+  return <div className="n-tec-squelette" aria-hidden="true">{Array.from({ length: n }, (_, rang) => <span key={`sq${rang}`}/>)}</div>;
 }
 export const euros = (centimes) => (centimes == null || !Number.isFinite(Number(centimes)) ? null : monnaie(Number(centimes) / 100, 'EUR', { maximumFractionDigits: Math.abs(Number(centimes)) >= 100000 ? 0 : 2 }));
 export const eurosEntiers = (e) => (e == null || !Number.isFinite(Number(e)) ? null : monnaie(Number(e), 'EUR', { maximumFractionDigits: 0 }));

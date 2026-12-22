@@ -21,7 +21,7 @@ import { CLE_CONFIGURATION, lireConfiguration, configurationAOuvrir, questionVen
 import { CLE_SOCIETE_TVA, cotisationsUrssaf, profilFiscal, rappelDac7Journee } from './profilFiscal.js';
 import { dac7ParPlateforme } from './seuilsAnnee.js';
 import { CLE_PLATEFORMES, lirePlateformes, plateformesAffichees } from './plateformesAffichage.js';
-import { poserProprioPlateformes, ouvertesPour, filtrerOuvertes, plateformePO } from './plateformesOuvertesApp.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
+import { poserProprioPlateformes, poserOuvertesServeur, usePlateformesOuvertes, ouvertesPour, filtrerOuvertes, plateformePO } from './plateformesOuvertesApp.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
 import PlateformeBientot from './natif/PlateformeBientot.jsx';
 
 import {lireBordereauVestiaire} from './bordereauVestiaire.js';
@@ -31754,6 +31754,7 @@ async function lireAbonnementServeur() {
     const r = await fetch('/api/compte?mode=abonnement', { headers: enTeteSession(), cache: 'no-store' });
     if (!r.ok) return null;
     const j = await r.json();
+    if (j && j.ok) poserOuvertesServeur(j.ouvertes);   // (22 déc.) les plateformes OUVERTES dites par le serveur (« Bientôt » sinon)
     return j && j.ok ? j : null;
   } catch (_) { return null; }
 }
@@ -34648,7 +34649,9 @@ function AppCoeur() {
   const proprioLuPf = useProprietaireLu();
   const proprioPf = !MULTI_USER || proprioLuPf === true ? true : proprioLuPf === false ? false : (proprietaireMemorise((authState.user && authState.user.id) || '') === true ? true : undefined);
   React.useEffect(() => { poserProprioPlateformes(proprioPf); }, [proprioPf]);
+  usePlateformesOuvertes();   // (22 déc.) la réponse du serveur (`ouvertes`) arrivée ⇒ la coque se refait
   const ouvertesPf = ouvertesPour(proprioPf);
+  const clePf = ouvertesPf.join('|');
   const lusOuverts = sitesLus ? { ...sitesLus, leboncoin: !!sitesLus.leboncoin && ouvertesPf.includes('leboncoin'), vestiaire: !!sitesLus.vestiaire && ouvertesPf.includes('vestiaire'), ebay: !!sitesLus.ebay && ouvertesPf.includes('ebay') } : sitesLus;
   useSitesBarre({ vinted: !accountsLoaded ? undefined : baseKO ? null : vintedAccounts, lus: lusOuverts, ebay: ouvertesPf.includes('ebay') || !Array.isArray(comptesEbay) ? comptesEbay : [] });   // (19 déc.) un site ⇒ aucun onglet de site
   const profilSites = useProfilVendeur();
@@ -34680,7 +34683,7 @@ function AppCoeur() {
     const o=filtrerOuvertes(s, proprioPf);
     if(!o.size) o.add('vinted');
     return o;
-  },[accountsLoaded,vintedAccounts,sitesLus,comptesEbay,sansVintedProfil,(profilSites.plateformes||[]).join('|'),proprioPf]);
+  },[accountsLoaded,vintedAccounts,sitesLus,comptesEbay,sansVintedProfil,(profilSites.plateformes||[]).join('|'),proprioPf,clePf]);
   SITES_COQUE.v = sitesPresents ? [...sitesPresents] : ['vinted'];
   // Les sites RELIÉS (un compte Vinted, une lecture Leboncoin / eBay / Vestiaire) — pas « présents » : Vinted et Vestiaire
   // sont toujours dans `sitesPresents`. Servent à « Plus » (une rangée par plateforme) et aux achats des autres sites.
@@ -34692,7 +34695,7 @@ function AppCoeur() {
     if (sitesLus && sitesLus.vestiaire) r.push('vestiaire');
     // SES plateformes (Paramètres, la même règle que les filtres d'hier : `siteMontre`) : un site qu'il a retiré n'est pas proposé.
     return filtrerOuvertes(r.filter((x) => siteMontre(x, { mode: profilSites.mode, relies: profilSites.relies, plateformes: profilSites.plateformes })), proprioPf);   // (22 déc.) « Bientôt » : pas une rangée de « Plus »
-  }, [vintedAccounts, sitesLus, comptesEbay, profilSites.mode, profilSites.relies, (profilSites.plateformes || []).join('|'), proprioPf]);
+  }, [vintedAccounts, sitesLus, comptesEbay, profilSites.mode, profilSites.relies, (profilSites.plateformes || []).join('|'), proprioPf, clePf]);
   SITES_RELIES_COQUE.v = sitesRelies;   // les plateformes de « Plus » (une rangée par site relié)
   // (22 déc.) L'écran d'une plateforme FERMÉE à ce compte (un lien, une notification, un ancien onglet) : « Bientôt », rien du site monté.
   const siteBientot = (() => { const m = /^espace_(\w+)$/.exec(tab); const p = plateformePO(m ? m[1] : siteCourant); return p && !ouvertesPf.includes(p) ? p : null; })();
