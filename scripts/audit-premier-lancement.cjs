@@ -189,7 +189,7 @@ const charger = async (f) => { try { return await import(pathToFileURL(path.join
   for (const l of langues) { const s = lire(`src/i18n/langues/${l}.js`); dit(/\.\.\.ecran_premier_lancement,/.test(s), `${l}.js charge les textes`); }
   const css = lire('src/parcoursNouveau/demarrage.css');
   dit(/prefers-reduced-motion: reduce\) \{ \.pl-pouls/.test(css), 'le point qui respire se tait sous mouvement réduit');
-  const regPlein = (css.match(/\.dm-pied \[data-pn-plein\] \{[\s\S]*?\}/) || [''])[0];
+  const regPlein = (css.match(/\.dm-pied \.n-bouton\[data-pn-plein\] \{[\s\S]*?\}/) || [''])[0];
   dit(/border-radius: 12px !important/.test(regPlein) && /background: var\(--n-plein\) !important; color: var\(--n-sur-plein\) !important/.test(regPlein) && !/v3-actif/.test(regPlein),
     'le plein du parcours = LE bouton plein de l’app (rayon 12, --n-plein / --n-sur-plein), plus la pilule blanche du v4');
   dit(!/border-radius: (?:1[3-9]|[2-9]\d|\d{3,})px/.test(css.replace(/[^{}]*\.(?:dm-num|dm-coche)\b[^{}]*\{[^}]*\}/g, '')), 'aucune pilule dans le parcours (aucun rayon au-delà de 12, ronds de coche exceptés)');

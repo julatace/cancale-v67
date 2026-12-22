@@ -66,11 +66,16 @@
    des boutons natifs (posées avec la même force). */
 :root:root body .dm { background: var(--n-v3-fond) !important; color: var(--n-v3-encre) !important; }
 :root:root body .dm .dm-pied { background: var(--n-v3-fond) !important; border-top: 0 !important; padding-top: 12px !important; }
-:root:root body .dm .dm-pied [data-pn-plein] {
+/* (21 déc.) Les règles globales du plein (ordi-sobre.css, v3/v4.css : `html` + 6 `:root` + `.vrm-main …`, dans `@layer vrm-v3`)
+   le passaient à 999 px : un `!important` en couche bat tout `!important` hors couche, quelle que soit la force. Ce plein vit
+   donc DANS la même couche, avec un sélecteur plus fort (8 `:root`) : il garde le rayon 12. */
+@layer vrm-v3 {
+html:root:root:root:root:root:root:root:root body .dm .dm-pied .n-bouton[data-pn-plein] {
   appearance: none !important; box-sizing: border-box !important; display: flex !important; align-items: center !important; justify-content: center !important;
   width: 100% !important; height: 54px !important; min-height: 54px !important; margin: 0 !important; padding: 0 20px !important;
   border: 0 !important; border-radius: 12px !important; box-shadow: none !important; text-decoration: none !important;
   background: var(--n-plein) !important; color: var(--n-sur-plein) !important; font: 600 16px/20px var(--n-police) !important; }
+}
 /* (21 déc., revue du coordinateur — décisions du 21 déc. : aucune pilule, rayon 12) Le plein du parcours n'est plus la pilule
    blanche du v4 : c'est LE bouton plein de l'app (jetons `--n-plein` / `--n-sur-plein` de .n-bouton[data-n-variante="plein"],
    encre le jour, ardoise la nuit), rayon 12 ; les groupes passent de 22 à 12 (la carte de NATIF.md). Banc premier-lancement. */
