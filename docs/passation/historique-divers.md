@@ -4290,3 +4290,5 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **21 déc. · Scanner une photo : « k604622 introuvable » = marque posée par « Republier à la main » (`vrm_repub_main`, aucune fiche) ⇒ cherchée partout (fiches sans N°/retirées, suivis, annonces lues), nuage relu avant, lecture visible** · `2026-12-21-scanner-introuvable.md` · geste : aucun.
 - **21 déc. · « À envoyer » : rien lu ⇒ « — », un compte pas lu ⇒ le total connu + « <compte> pas lu · au moins » (jamais « 0 »)** : `vintedManque` sur `vrm_colis_aposter` (`src/colisCouverture.js`), lu par l'onglet Vinted, Aujourd'hui, la carte et « À distance » · banc `aposter-pas-su` · geste : aucun.
 - **21 déc. · Panneau : onglet « Achats » (ext. 5.747.0, `ongletachats`, train 8)** : achats de tous ses comptes comme Messages, lecture honnête, Kops à 20 € seul (`kopsDansOffre`) par identité ; bandeau « Autorise… » retiré · `2026-12-21-ext-onglet-achats.md` · geste : installer 5.744.
+
+### Ligne de §9 déplacée telle quelle (21 déc., CLAUDE.md sous 60 Ko)
