@@ -226,7 +226,7 @@ const lirePage = (pg) => pg.evaluate(() => ({
         await r.pg.waitForTimeout(1200);
         await r.pg.screenshot({ path: path.join(SHOTS, `ventes-toutes-${suf}.png`) });
         const v = await r.pg.evaluate(() => {
-          const lignes = [...document.querySelectorAll('[data-tt-ligne], [data-toutes-ligne], .n-rangee, tr')].map((e) => e.innerText.replace(/\s+/g, ' ')).filter((x) => /Zeta Ebay/.test(x));
+          const lignes = [...document.querySelectorAll('[data-tt-ligne], [data-toutes-ligne], .n-rangee, tr, [data-vn-rang], [data-vn-route], [role="row"]')].map((e) => e.innerText.replace(/\s+/g, ' ')).filter((x) => /Zeta Ebay/.test(x));
           const de = (re) => lignes.filter((x) => re.test(x)).sort((a, b) => a.length - b.length)[0] || '';
           return { vendue: de(/Zeta Ebay Vendue/), sans: de(/Zeta Ebay Sansfrais/), sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth };
         });
@@ -234,7 +234,7 @@ const lirePage = (pg) => pg.evaluate(() => ({
         dit(/À envoyer|À expédier/.test(v.vendue), `V1 ${t} : la commande à poster dit « À envoyer »`, v.vendue);
         dit(/Expédiée/.test(v.sans) && !/150/.test(v.sans), `V1/V2 ${t} : l'autre « Expédiée », montant « — » (frais pas lus), jamais 150`, v.sans);
         // V3 — « À envoyer » puis « En route » : le montant de « Toutes », jamais le prix brut.
-        const rangee = (re) => r.pg.evaluate((src) => { const re2 = new RegExp(src); const l = [...document.querySelectorAll('[data-vn-rang]')].filter((e) => e.getBoundingClientRect().width > 0 && re2.test(e.innerText)); return l.length ? l[0].innerText.replace(/\s+/g, ' ') : ''; }, re.source);
+        const rangee = (re) => r.pg.evaluate((src) => { const re2 = new RegExp(src); const l = [...document.querySelectorAll('[data-vn-rang], [data-vn-route], tr, [role="row"]')].filter((e) => e.getBoundingClientRect().width > 0 && re2.test(e.innerText)).map((e) => e.innerText.replace(/\s+/g, ' ')).sort((x, y) => x.length - y.length); return l.length ? l[0] : ''; }, re.source);
         await r.pg.click('[data-colis-onglet-choix="envoyer"]').catch(() => {});
         await r.pg.waitForFunction(() => [...document.querySelectorAll('[data-vn-rang]')].some((e) => /Zeta Ebay Vendue/.test(e.innerText)), null, { timeout: 20000 }).catch(() => {});
         await r.pg.waitForTimeout(800);
@@ -251,7 +251,7 @@ const lirePage = (pg) => pg.evaluate(() => ({
           await r.pg.keyboard.press('Escape').catch(() => {}); await r.pg.waitForTimeout(400);
         }
         await r.pg.click('[data-colis-onglet-choix="envoyes"]').catch(() => {});
-        await r.pg.waitForFunction(() => [...document.querySelectorAll('[data-vn-rang]')].some((e) => /Zeta Ebay Sansfrais/.test(e.innerText)), null, { timeout: 20000 }).catch(() => {});
+        await r.pg.waitForFunction(() => [...document.querySelectorAll('[data-vn-rang], [data-vn-route], tr, [role="row"]')].some((e) => /Zeta Ebay Sansfrais/.test(e.innerText)), null, { timeout: 20000 }).catch(() => {});
         await r.pg.waitForTimeout(800);
         const route = await rangee(/Zeta Ebay Sansfrais/);
         await r.pg.screenshot({ path: path.join(SHOTS, `ventes-enroute-${suf}.png`) });
