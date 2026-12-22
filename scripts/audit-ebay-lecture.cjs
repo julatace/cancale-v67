@@ -196,6 +196,9 @@ async function sectionE() {
   await veille.passerCompte({ owner: 'o', compte });
   const n7 = pousses.length; cmdRaison = 'refresh-failed';
   await veille.passerCompte({ owner: 'o', compte });
+  dit(pousses.length === n7, 'E7d renouvellement raté (eBay ou réseau en panne) : AUCUNE carte « Reconnecte eBay » (rien à faire pour le vendeur, la veille d\'après réessaie)', String(pousses.length - n7));
+  cmdRaison = 'reconnecter';
+  await veille.passerCompte({ owner: 'o', compte });
   dit(pousses.length === n7 + 1, 'E7c eBay a répondu entre-temps : la panne suivante est redite une fois', String(pousses.length - n7));
   cmdRaison = null;
   // Aucun geste chez eBay : la veille ne fait que lire.
