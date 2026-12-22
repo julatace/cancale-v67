@@ -4,7 +4,7 @@
 //  `scripts/bancs/regard-revendeur.cjs` mesure dans l'app rendue (trois revendeurs inventés, 390 tactile et 1512).
 //   T1 la référence existe et se lit ; chaque revendeur a ses deux largeurs ;
 //   T2 les cinq gestes courants (`COURANTS` : voir ce qui s'est vendu, imprimer, quoi poster, trouver un N°,
-//      répondre à une offre) ont une référence pour Léa et Karim aux deux largeurs (Sophie : ceux qui la concernent) ;
+//      répondre à une offre) ont une référence pour Karim aux deux largeurs (Léa et Sophie : ceux qu'elles ont, `SANS`) ;
 //   T3 aucun geste courant ne dépasse `PLAFOND_COURANT` touchers ;
 //   T4 aucune référence ne MONTE par rapport à origin/main (un geste qui s'allonge se voit ici, même sans banc) ;
 //   T5 le banc juge bien avec CETTE référence (`juger` + `lireReference`) et joue chaque geste courant ;
@@ -20,7 +20,11 @@ const BANC = path.join(__dirname, 'bancs', 'regard-revendeur.cjs');
 const GESTES = path.join(__dirname, 'bancs', '_regard-revendeur-gestes.cjs');
 const PERSONAS = ['lea', 'karim', 'sophie'];
 const LARGEURS = ['390', '1512'];
-const SOPHIE_SANS = ['trouvernum', 'offre'];   // eBay seul : ni N° Vinted à retrouver par la loupe des fiches, ni offre Vinted
+// Les gestes courants qu'un revendeur n'a PAS dans l'app, et pourquoi (jamais pour cacher un geste qui s'allonge) :
+//   · Sophie, eBay seul : ni offre Vinted, ni N° (ses commandes eBay arrivent « N° à poser ») ;
+//   · Léa, offre Extension 10 € : VRM est en aperçu flouté (décision du 21 déc., src/abonnement/offresApp.js) — Annonces et
+//     Messages sont fermés, le N° et l'offre se font dans l'extension.
+const SANS = { sophie: ['trouvernum', 'offre'], lea: ['trouvernum', 'offre'] };
 
 function referenceMain() {
   try {
@@ -36,7 +40,7 @@ function controler({ ref, refMain, juge = JUGE.juger, banc, gestes }) {
   if (!ref) return r;
   for (const p of PERSONAS) for (const w of LARGEURS) ok(ref[p] && ref[p][w], `T1 ${p} ${w} : aucune référence`);
   for (const p of PERSONAS) for (const w of LARGEURS) for (const g of JUGE.COURANTS) {
-    if (p === 'sophie' && SOPHIE_SANS.includes(g)) continue;
+    if ((SANS[p] || []).includes(g)) continue;
     const v = ((ref[p] || {})[w] || {})[g];
     ok(Number.isInteger(v), `T2 ${p} ${w} ${g} : pas de référence`);
     if (Number.isInteger(v)) ok(v <= JUGE.PLAFOND_COURANT, `T3 ${p} ${w} ${g} : ${v} touchers (plafond ${JUGE.PLAFOND_COURANT})`);

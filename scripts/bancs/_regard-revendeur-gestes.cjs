@@ -37,6 +37,7 @@ module.exports = ({ vu }) => {
       chemins: [
         { nom: 'Loupe → N° → résultat', pas: [['t', `${loupe}, [data-n-tete-loupe]`], ['s', `${champ}, input[type="search"]`, EN_LIGNE], ['a', '[data-tout-parcours]'], ['t', `[data-tout-parcours="${EN_LIGNE}"]`]] },
         { nom: 'Annonces → chercher le N° → la fiche', pas: [['t', onglet('paires')], ['s', '[data-ad-v4-champ]', EN_LIGNE], ['t', '[data-n-famille="rangee"]']] },
+        { nom: 'Annonces (tableau) → chercher le N° → la ligne', largeur: 'ordi', pas: [['t', onglet('paires')], ['s', '[data-tt-champ]', EN_LIGNE], ['t', `[data-eg-numero="${EN_LIGNE}"] [data-n-famille], [data-eg-numero="${EN_LIGNE}"]`]] },
       ] },
     { id: 'publier', nom: 'Publier un nouvel article',
       // Le studio de publication ouvert (choisir ses photos, ou partir d'une annonce déjà en ligne) : le parcours commence.
