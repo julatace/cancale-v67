@@ -14,7 +14,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import Robot from '../robot/Robot.jsx';
-import { marquerOuvert } from '../vu/Nouveaute.jsx';
+import { marquerOuvert, retenirVu } from '../vu/Nouveaute.jsx';
 import './arrivee-bordereau.css';
 
 const CLE_JOUES = 'vrm_arrivees_jouees';   // commodité d'affichage (appareil) : une arrivée ne se rejoue pas
@@ -82,11 +82,14 @@ export default function ArriveeBordereau({ nouveaux = [] }) {
       const boite = (e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; };
       const cible = [...document.querySelectorAll(`[data-arrivee-id="${CSS.escape(String(scene.lot[0].id))}"]`)]
         .map((e) => (boite(e) ? e : [...e.children].find(boite) || null)).find(Boolean) || null;
+      const ids = scene.lot.map((x) => x.id);
+      retenirVu('expedier', ids);
+      const noterVus = () => { retenirVu('expedier', ids, false); for (const y of scene.lot) if (y.t) marquerOuvert('expedier', y.id, y.t); };
       try { window.dispatchEvent(new CustomEvent('vrm:arrivee', { detail: { espace: 'expedier', ids: scene.lot.map((x) => String(x.id)) } })); } catch (_) { /* rien */ }
       const robot = r && r.querySelector('.vrm-ab-robot');
       if (sansMouvement() || !r) {
         if (robot) robot.classList.add('is-pose');
-        setTimeout(() => { for (const y of scene.lot) if (y.t) marquerOuvert('expedier', y.id, y.t); }, 4000);
+        setTimeout(noterVus, 4000);
         await attendre(2600); return;
       }
       const ml = r.querySelector('.vrm-ab-mail'), rabat = r.querySelector('.vrm-ab-rabat'), lab = r.querySelector('.vrm-ab-lab'), lueur = r.querySelector('.vrm-ab-lueur');
@@ -113,7 +116,7 @@ export default function ArriveeBordereau({ nouveaux = [] }) {
       await anim(lab, [{ transform: 'none', opacity: 1 }, { transform: `translate(${dx * .25 + 30}px,${dy * .25 + 24}px) scale(.8) rotate(-2deg)`, opacity: 1, offset: .35 }, { transform: `translate(${dx}px,${dy}px) scale(.28)`, opacity: .9, offset: .85 }, { transform: `translate(${dx}px,${dy}px) scale(.24)`, opacity: 0 }], { duration: 820, easing: 'cubic-bezier(.65,0,.35,1)' });
       // La rangée se pose, allumée (« Nouveau ») ; elle reste allumée 4 s, puis la scène la note VUE (elle s'éteint en fondu).
       if (cible) { cible.removeAttribute('data-ab-attend'); cible.setAttribute('data-ab-pose', ''); setTimeout(() => cible.removeAttribute('data-ab-pose'), 1200); }
-      setTimeout(() => { for (const y of scene.lot) if (y.t) marquerOuvert('expedier', y.id, y.t); }, 4000);
+      setTimeout(noterVus, 4000);
       const n = document.querySelector('[data-colis-onglet-choix="envoyer"] .n-v3-compteur-n');
       if (n) { n.classList.remove('vrm-ab-roule'); void n.offsetWidth; n.classList.add('vrm-ab-roule'); }
       // 4. le robot le dit une fois
@@ -122,7 +125,7 @@ export default function ArriveeBordereau({ nouveaux = [] }) {
       if (robot) await anim(robot, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(16px) scale(.9)' }], { duration: 380, easing: 'ease-in' });
     };
     jouer().finally(() => { if (!fini) setScene(null); });
-    return () => { fini = true; const c = document.querySelector('[data-ab-attend]'); if (c) c.removeAttribute('data-ab-attend'); };
+    return () => { fini = true; retenirVu('expedier', scene.lot.map((x) => x.id), false); const c = document.querySelector('[data-ab-attend]'); if (c) c.removeAttribute('data-ab-attend'); };
   }, [scene]);
 
   if (!scene || typeof document === 'undefined') return null;

@@ -82,6 +82,11 @@ export function useNouveautes(genre, items) {
   return { nouveaux: ns, n, estNouveau: (id) => ns.has(String(id)) };
 }
 
+// (21 déc., moment 8) Une scène d'arrivée RETIENT la note « vu » de ses rangées : elles restent allumées pendant qu'elles
+// arrivent ; la scène les note vues elle-même après la pose (src/colis/ArriveeBordereau.jsx).
+const retenus = new Set();
+export function retenirVu(genre, ids, oui = true) { for (const id of ids || []) { const k = genre + ':' + String(id); if (oui) retenus.add(k); else retenus.delete(k); } }
+
 export function marquerOuvert(genre, id, t) {
   const tm = versMs(t);
   if (brut == null || tm == null || id == null) return;
@@ -123,13 +128,13 @@ export function MarqueNouveau({ genre, id, t, forte, hote, className = '' }) {
     return () => { h.removeEventListener('click', toucher); if (phase === 'vu') h.removeAttribute('data-vrm-nouveau'); };
   }, [phase, fort, hote, genre, sid, tm]);
   // Vue ≥ 1 s à l'écran (page visible) ⇒ notée ; puis le fondu. (21 déc.) Pas pendant l'arrivée d'un bordereau (« moment 8 »,
-  // src/colis/ArriveeBordereau.jsx) : la rangée attend, invisible, puis se pose ; c'est la scène qui la note vue après sa pose.
+  // src/colis/ArriveeBordereau.jsx, `retenirVu`) : c'est la scène qui la note vue après sa pose.
   React.useEffect(() => {
     const el = ref.current; if (!el || phase !== 'oui') return undefined;
     let minuteur = null;
     const arreter = observer(el, (visible) => {
       if (minuteur) { clearTimeout(minuteur); minuteur = null; }
-      if (visible && !(typeof document !== 'undefined' && document.hidden) && !el.closest('[data-ab-attend],[data-ab-pose]')) minuteur = setTimeout(() => { minuteur = null; if (brut != null) ecrire(marquerVus(brut, genre, [{ id: sid, t: tm }])); }, VU_APRES_MS);
+      if (visible && !(typeof document !== 'undefined' && document.hidden) ) minuteur = setTimeout(() => { minuteur = null; if (brut != null && !retenus.has(genre + ':' + sid)) ecrire(marquerVus(brut, genre, [{ id: sid, t: tm }])); }, VU_APRES_MS);
     });
     return () => { if (minuteur) clearTimeout(minuteur); arreter(); };
   }, [phase, genre, sid, tm]);
