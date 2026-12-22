@@ -168,14 +168,16 @@ export function FeuilleCompte({ ouverte, onFermer, comptes = [], valeur = '', on
 
 // ── 04 « ⋯ » ── `haut` et `bas` : [{ cle, ic, t, val, onClick, desactive, raison }] ; `outils` : le troisième groupe (Affichage,
 // Rafraîchir, Menu — ce que la barre du haut portait avant, gardé à deux touchers).
-export function FeuillePlus({ ouverte, onFermer, haut = [], bas = [], outils = [] }) {
+// (20 déc., Julien : « il y a beaucoup de choses […] tu pourrais le diviser, mieux le trier ») `groupes` : [{ cle, lab, items }] —
+// chaque groupe porte SON titre court (« Créer », « Plusieurs annonces », « À régler », « Plus ») ; un groupe vide se tait.
+// `haut`/`bas`/`outils` restent acceptés (trois groupes sans titre) pour qui les passe encore.
+export function FeuillePlus({ ouverte, onFermer, groupes = null, haut = [], bas = [], outils = [] }) {
   const rang = (x) => <RangV4 key={x.cle} ic={x.ic} t={x.t} val={x.val} fin={x.fin} desactive={!!x.desactive} raison={x.raison || ''}
     onClick={x.onClick ? () => { onFermer(); x.onClick(); } : null} attrs={{ 'data-ad-v4-plus': x.cle, ...(x.attrs || {}) }}/>;
+  const gs = Array.isArray(groupes) ? groupes : [{ cle: 'haut', items: haut }, { cle: 'bas', items: bas }, { cle: 'outils', items: outils }];
   return (
     <FeuilleV4 ouverte={ouverte} onFermer={onFermer} titre={tr('egalite.titre')} attrs={{ 'data-ad-v4-plus-feuille': '' }}>
-      <GroupeV4>{haut.map(rang)}</GroupeV4>
-      <GroupeV4>{bas.map(rang)}</GroupeV4>
-      <GroupeV4>{outils.map(rang)}</GroupeV4>
+      {gs.map((g) => <GroupeV4 key={g.cle} lab={g.lab || ''} attrs={{ 'data-ad-v4-plus-groupe': g.cle }}>{(g.items || []).filter(Boolean).map(rang)}</GroupeV4>)}
     </FeuilleV4>
   );
 }

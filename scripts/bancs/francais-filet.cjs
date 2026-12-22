@@ -40,7 +40,8 @@ const ECRANS = [
   try {
     for (const [tab, attendre] of ECRANS) {
       if (seuls && !seuls.includes(tab)) continue;
-      const r = await V.ouvrir(b, { width: 390, height: 844 }, tab, attendre, null, { cpu: 1, memoire: false });
+      // (21 déc.) `CAPTURES=dossier` : la capture de chaque écran, à regarder (§6.2)
+      const r = await V.ouvrir(b, { width: 390, height: 844 }, tab, attendre, null, { cpu: 1, memoire: false, capture: process.env.CAPTURES ? require('path').join(process.env.CAPTURES, tab + '.png') : undefined });
       if (!r || r.utile == null || (r.lu && r.lu.tombe)) { dit(false, `${tab} : l'écran ne s'est pas affiché — rien de jugé`); continue; }
       vus++;
       const cles = r.clesEnAttente;

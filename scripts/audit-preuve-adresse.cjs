@@ -287,7 +287,8 @@ const vente = (to) => { n++; return { method: 'POST', query: {}, headers: { 'x-v
     dit(chez(apres, B).length > 0 && !misDeCote(apres).length, 'APRÈS la preuve : ses emails lui arrivent', `B:${chez(apres, B).length}`);
     const l = await appeler('jeton-de-B', 'liste', 'GET');
     const id = (misDeCote(avant)[0] || {}).id;
-    dit(l.code === 200 && (l.corps.emails || []).some((x) => x.id === id), 'et l’email arrivé AVANT la preuve lui est proposé (l’arriéré se réclame)', JSON.stringify((l.corps.emails || []).map((x) => x.id)));
+    // (20 déc., décision de Julien) « C'est à moi » n'existe plus : l'arriéré n'est PAS proposé, il reste conservé au neutre.
+    dit(l.code === 200 && Array.isArray(l.corps.emails) && !l.corps.emails.length && !!id, 'et l’email arrivé AVANT la preuve ne lui est PAS proposé (plus aucune réclamation, il reste conservé)', JSON.stringify((l.corps.emails || []).map((x) => x.id)));
     const e3 = await appeler('jeton-de-B', 'preuves', 'GET');
     dit((e3.corps.adresses || {})['b@vendeur-b.test'].etat === 'prouvee', 'l’écran dit « confirmée »', JSON.stringify(e3.corps.adresses));
     // Le lien ne s'écrit jamais lisible : une confirmation transférée vers la boîte collective.

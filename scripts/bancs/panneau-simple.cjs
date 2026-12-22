@@ -3,7 +3,8 @@
 //
 //  « Pratique, pas chiant » (§2.10) appliqué au panneau de l'extension, mesuré sur le VRAI panneau relié au VRAI fond
 //  (scripts/bancs/_pont-panneau.cjs), en sombre, à 1512 px :
-//    N1. Vinted : cinq onglets — Accueil · Favoris · Annonces · Ventes · Messages (+ Paramètres) ; plus d'onglet
+//    N1. Vinted : six onglets — Accueil · Favoris · Annonces · Ventes · Achats · Messages (+ Paramètres ; « Achats » ajouté le
+//        21 déc., ext. 5.747 `ongletachats`, décision de Julien : « un onglet achat dédié ») ; plus d'onglet
 //        « Automatisations », « File d'actions » ni « Santé ».
 //    N2. Leboncoin / Vestiaire sans liste lue : aucun onglet Annonces / Ventes / Messages, et jamais « ci-dessous ».
 //    P1. au plus UN bouton plein par écran ;
@@ -120,9 +121,9 @@ const ECRANS = [
         const me = await sr(t, MESURE);
         if (CAPT) await t.pg.screenshot({ path: path.join(CAPT, `${LARG}-sombre-${c.nom}.png`) });
         if (c.nom === 'vinted-accueil') {
-          const att = ['accueil', 'favoris', 'annonces', 'ventes', 'messages'];
+          const att = ['accueil', 'favoris', 'annonces', 'ventes', 'achats', 'messages'];
           if (MOB) me.nav = me.navTout;
-          dit(att.every((k) => me.nav.includes(k)) && me.nav.filter((k) => k !== 'parametres').length === 5, 'N1 · Vinted : cinq onglets (+ Paramètres)', me.nav);
+          dit(att.every((k) => me.nav.includes(k)) && me.nav.filter((k) => k !== 'parametres').length === att.length, 'N1 · Vinted : six onglets, Achats compris (+ Paramètres)', me.nav);
           dit(!me.nav.some((k) => ['automatisations', 'file', 'sante'].includes(k)), 'N1 · ni « Automatisations », ni « File d’actions », ni « Santé » dans la barre', me.nav);
         }
         if (c.url) {

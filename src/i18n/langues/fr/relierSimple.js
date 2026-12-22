@@ -38,4 +38,14 @@ export default {
   "rsf.q.retireAuj": "retiré aujourd'hui",
   "rsf.q.commande": "commandé le {date}",
   "rsf.q.commandeAuj": "commandé aujourd'hui",
+  "rsf.phrase": "Relier compte ce prix d’achat dans ton bénéfice.",
+  "rsf.duelAria": "Proposition",
+  "rsf.lab.tonArticle": "Ton article",
+  "rsf.lab.tonAchat": "Ton achat",
+  "rsf.lab.achatPropose": "Achat proposé",
+  "rsf.lab.articlePropose": "Article proposé",
+  "rsf.pourquoi": "Pourquoi :",
+  "rsf.pasCa": "Ce n’est pas ça",
+  "rsf.autresSugg": "Autres suggestions",
+  // (20 déc., relier-clair) la proposition en tête, côte à côte
 };

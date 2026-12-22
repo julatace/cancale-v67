@@ -22,7 +22,7 @@ try { fs.mkdirSync(CAPT, { recursive: true }); } catch (_) {}
 const auj = new Date();
 const recent = (h) => new Date(Date.now() - h * 3600000).toISOString();
 const ACCS = [{ id: 1, vinted_user_id: '111', login: 'compte_test', domain: 'www.vinted.fr', updated_at: auj.toISOString() }];
-const annonce = (id, titre, prix) => ({ id, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, brand_title: titre.split(' ')[0], size_title: '', is_closed: false, is_hidden: false, is_draft: false, catalog_id: 1234, photo: { url: 'https://img.test/v' + id + '.jpg' } });
+const annonce = (id, titre, prix) => ({ id, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, brand_title: require('./_marque-banc.cjs')(titre), size_title: '', is_closed: false, is_hidden: false, is_draft: false, catalog_id: 1234, photo: { url: 'https://img.test/v' + id + '.jpg' } });
 const LISTINGS = { capturedAt: auj.toISOString(), payload: { items: [
   annonce(8031, 'Veste en jean bleue', 45),
   annonce(8032, 'Sac à main cuir noir', 60),

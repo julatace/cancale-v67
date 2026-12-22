@@ -146,6 +146,8 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   React.useEffect(() => { setApercu(undefined); setVue(undefined); setChoix(new Set()); setChoixC(new Set()); setLuLe(undefined); setRefus(null); relireFile(); relireApercu();
     setReponses(undefined); if (uid) { const pour = uid; lireReponses(pour).then((r) => { if (uidRef.current === pour) setReponses(r); }); } }, [uid, relireFile, relireApercu]);
   React.useEffect(() => { noterUsage('fav-ouvert'); }, []);   // (18 déc., pilotage-admin) parcours des favoris : ouvert
+  // (20 déc., demos-anim) la première ouverture propose sa démo une fois (src/demos/offrir.js, à la demande).
+  React.useEffect(() => { const t = setTimeout(() => { import('../demos/offrir.js').then((m) => m.offrirDemo('favoris')).catch(() => {}); }, 1200); return () => clearTimeout(t); }, []);
   React.useEffect(() => { let vivant = true; lireAutresSites().then((r) => { if (vivant) setAutresSites(r); }, () => { if (vivant) setAutresSites(null); }); return () => { vivant = false; }; }, []);
 
   const p = vuePilote({ apercu, vue, presences, uid, porte, choix, maintenant });

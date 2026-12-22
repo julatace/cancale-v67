@@ -884,7 +884,7 @@ html body .vrm-visite .vrm-visite-pied :is(button, .vrm-b) { min-height: 44px !i
 .vrm-pile-v [data-photo-vinted="attente"], .vrm-pile-v [data-photo-vinted="perdue"] { width: 100% !important; height: 100% !important; display: grid !important; place-items: center !important; }
 .vrm-pile.is-pile .vrm-pile-v { left: calc(var(--k) * 6px); top: calc(8px - var(--k) * 4px); border: 2px solid var(--fu-carte, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
 .vrm-pile-v.is-tuile { display: grid; place-items: center; color: var(--fu-gris2, #8e8e93); box-shadow: none; }
-.vrm-pile-plus { position: absolute; right: 0; bottom: -1px; z-index: 5; min-width: 22px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 12px;
+.vrm-pile-plus { position: absolute; right: 0; bottom: -1px; z-index: 5; min-width: 22px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 6px;
   background: var(--fu-carte, #fff); color: var(--fu-encre, #1d1d1f); font: 700 11px/20px var(--vrm-police, -apple-system, system-ui, sans-serif); text-align: center;
   font-variant-numeric: tabular-nums; letter-spacing: -.01em; box-shadow: 0 0 0 .5px rgba(0,0,0,.10), 0 1px 4px rgba(0,0,0,.16); }
 :root[data-theme="dark"] .vrm-pile-plus { box-shadow: 0 0 0 .5px rgba(255,255,255,.14), 0 1px 4px rgba(0,0,0,.5); }

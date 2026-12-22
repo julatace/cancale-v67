@@ -101,8 +101,8 @@ async function verifier(racine, { muet = false } = {}) {
   { const src = fs.readFileSync(path.join(racine, 'src/CompteProSiret.jsx'), 'utf8');
     const confirmer = (src.match(/const confirmer = async \(\) => \{[\s\S]*?\n {2}\};/) || [''])[0];
     const horsConfirmer = src.replace(confirmer, '');
-    dit(!!confirmer && /lireReglage\(ID_FICHE\)/.test(confirmer) && /frais === null \|\| frais === undefined/.test(confirmer) && !/ecrireReglage\(|save\('vinted_|save\(CLE_|poser\('vinted/.test(horsConfirmer.replace(/const vu = [^\n]*\n/, '')),
-      'S6 aucune écriture hors de « C’est bien moi » (et du « Plus tard » qui note le compte vu) ; fiche RELUE juste avant, lecture ratée ⇒ rien'); }
+    dit(!!confirmer && /lireReglage\(ID_FICHE\)/.test(confirmer) && /frais === null \|\| frais === undefined/.test(confirmer) && !/ecrireReglage\((?!CLE_BRAVO_LIGNE)|save\('vinted_|save\(CLE_|poser\('vinted/.test(horsConfirmer),
+      'S6 aucune écriture hors de « C’est bien moi » (et de la ligne `vrm_pro_bravo` : « Plus tard », « fait ») ; fiche RELUE juste avant, lecture ratée ⇒ rien'); }
 
   // ── R : régime jamais deviné, taux suggéré ──
   const wR0 = P.ecritureCestMoi(rvOk, { actuels: { fiche: {} } });
@@ -132,6 +132,40 @@ async function verifier(racine, { muet = false } = {}) {
   const f1 = P.comptesProAFeliciter(profils, typeCompte, null);
   dit(f1.length === 1 && f1[0].uid === '111', 'B1 seul le compte PROUVÉ Pro est félicité (particulier et « pas su » : rien)', f1);
   dit(P.comptesProAFeliciter(profils, typeCompte, P.marquerVu(null, '111')).length === 0, 'B2 une fois par compte (« vu » posé)');
+
+  // ── F (19 déc., bug de Julien : la feuille revenait à chaque ouverture) : tout se lit dans SON compte ──
+  if (typeof P.bravoAMontrer !== 'function') dit(false, 'F0 la règle « la feuille ne revient pas » existe (src/compteProSiret.js §9)');
+  else {
+    const now = Date.parse('2026-12-19T12:00:00Z');
+    dit(P.bravoAMontrer({ fiche: {}, etat: {}, uid: '111', maintenant: now }) === true, 'F1 rien rempli, rien reporté ⇒ la feuille se montre');
+    dit(P.bravoAMontrer({ fiche: { siret: SIRET }, etat: {}, uid: '111', maintenant: now }) === false
+      && P.bravoAMontrer({ fiche: { siret: SIRET.replace(/(\d{3})(\d{3})(\d{3})(\d{5})/, '$1 $2 $3 $4') }, etat: {}, uid: '111', maintenant: now }) === false,
+      'F2 Ma facture porte un SIRET valide ⇒ plus jamais (même écrit avec des espaces)');
+    dit(P.bravoAMontrer({ fiche: { siret: FAUX }, etat: {}, uid: '111', maintenant: now }) === false, 'F3 (20 déc.) même un SIRET à la clé fausse = fiche entamée : il la finit dans Ma facture, jamais redemandé ici');
+    dit(P.bravoAMontrer({ fiche: null, etat: {}, uid: '111', maintenant: now }) === false && P.bravoAMontrer({ fiche: {}, etat: null, uid: '111', maintenant: now }) === false,
+      'F4 une lecture ratée (fiche ou ligne `null`) ⇒ la feuille se tait (« pas su »)');
+    // (20 déc., Julien : « ça m'a encore proposé de renseigner mon entreprise ») UNE fois, pour de bon (remplace le « 7 jours »).
+    const fe = P.etatFerme({}, now);
+    dit(!!fe.fermee && P.bravoAMontrer({ fiche: {}, etat: fe, maintenant: now + 400 * 86400000 }) === false,
+      'F5 « Non merci » / la croix ⇒ plus JAMAIS (ni dans 7 jours, ni dans un an), pour aucun compte', fe);
+    dit(P.bravoAMontrer({ fiche: {}, etat: P.etatFait({}, '111', now), maintenant: now + 400 * 86400000 }) === false
+      && P.bravoAMontrer({ fiche: {}, etat: { reporte: { 111: '2026-12-20T00:00:00Z' } }, maintenant: now + 400 * 86400000 }) === false,
+      'F6 « C’est bien moi » réussi, ou un ancien « Plus tard » (19 déc.) ⇒ plus jamais');
+    dit(P.bravoAMontrer({ fiche: { nom: 'Atelier', prefixe: 'FA' }, etat: {} }) === false && P.bravoAMontrer({ fiche: { email: 'a@b.fr' }, etat: {} }) === false
+      && P.bravoAMontrer({ fiche: { tva_regime: 'franchise' }, etat: {} }) === false,
+      'F8 Ma facture ENTAMÉE (nom, e-mail ou régime de TVA, sans SIRET) ⇒ plus jamais');
+    dit(P.bravoAMontrer({ fiche: { prefixe: 'FA', couleur: '#000', envoiPar: 'vrm', copie: true, rev: 2 }, etat: {} }) === true,
+      'F9 les défauts de la fiche (préfixe, couleur, envoi) ne comptent pas pour « entamée »');
+    dit(P.bravoAMontrer({ fiche: {}, etat: {}, vuLocal: { uids: ['111'] } }) === false, 'F10 l’ancien drapeau du navigateur (avant le 19 déc.) dit « déjà vue » ⇒ plus jamais');
+    const src = fs.readFileSync(path.join(racine, 'src/CompteProSiret.jsx'), 'utf8').replace(/\/\/.*$/gm, '');
+    dit(!/save\(\s*(ANCIEN_DRAPEAU|CLE_BRAVO_VU|'vrm_pro_bravo_vu')|localStorage/.test(src) && /CLE_BRAVO_LIGNE/.test(src) && /ecrireReglage\(CLE_BRAVO_LIGNE/.test(src),
+      'F7 le choix est rangé dans SON compte (ligne vrm_pro_bravo par ecrireReglage), jamais écrit dans le navigateur');
+    dit(/pros\.slice\(0, 1\)/.test(src) && !/etatReporte/.test(src), 'F11 une seule invitation par vendeur (jamais un deuxième compte Pro après la première), plus de « 7 jours »');
+    const app = fs.readFileSync(path.join(racine, 'src/App.jsx'), 'utf8');
+    const er = (app.match(/const ecrireReglage = async \(id, data, avant\) => \{[\s\S]*?\n\};/) || [''])[0];
+    dit(/ok && id === 'vrm_pro_facture'[\s\S]{0,80}vrm:profil-fiscal/.test(er),
+      'F12 « vrm:profil-fiscal » (lu comme la fiche Ma facture) n’est annoncé que pour `vrm_pro_facture` : « Non merci » ne vide plus « Ton entreprise »');
+  }
 
   // ── A : l'app monte la feuille ──
   const app = fs.readFileSync(path.join(racine, 'src/App.jsx'), 'utf8');
@@ -164,6 +198,11 @@ const MUTATIONS = [
   ['src/compteProSiret.js', "revue.suggestion && r.taux === true", "revue.suggestion"],
   ['src/compteProSiret.js', "if (trouves.size !== 1) return null;", "if (!trouves.size) return null;"],
   ['src/entrepriseRecherche.js', "const cle = (12 + 3 * (Number(s) % 97)) % 97;", "const cle = (12 + 3 * (Number(s) % 97)) % 96;"],
+  ['src/compteProSiret.js', "if (ficheASiret(fiche)) return false;", ""],
+  ['src/compteProSiret.js', "if (!objet(fiche) || !objet(etat)) return false;", "if (!objet(fiche)) fiche = {}; if (!objet(etat)) etat = {};"],
+  ['src/compteProSiret.js', "if (Number.isFinite(r) && r > maintenant) return false;", ""],
+  ['src/compteProSiret.js', "new Date(maintenant + jours * 86400000)", "new Date(maintenant + 86400000)"],
+  ['src/compteProSiret.js', "if (objet(etat.fait) && etat.fait[u]) return false;", ""],
   ['api/_lib/entreprise.js', "return u.protocol === 'https:' && u.host === HOTE_REGISTRE ? u.toString() : null;", "return u.toString().replace('recherche-entreprises.api.gouv.fr', 'exemple.com');"],
 ];
 

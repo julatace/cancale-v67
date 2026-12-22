@@ -176,7 +176,12 @@ function tetesDeRobot(ajout = {}) {
   // invisible (« Reconnu par VRM »). Seuls ces fichiers le portent ; partout ailleurs (les conseils d'abord) il reste refusé.
   // (15 déc., premier-jour et mentor — Julien : « le petit robot de l'extension devient le conseiller et la mascotte de VRM »)
   // Le composant du conseiller (src/mentor/) et les Premiers pas le portent aussi.
-  const PERMIS = /^src\/(robot\/|reconnu\/|mentor\/|premiersPas\/|natif\/Ile\.jsx$|natif\/ile\.css$|atelier\/Studio\.jsx$|atelier\/Articles\.jsx$|atelier\/atelier-vente\.css$)/;
+  // (20 déc., demos-anim — Julien : « le robot qui va se mettre à parler, à se déplacer dans l'application ») Les démos animées
+  // (src/demos/) le portent : il y dit la légende et change de place.
+  // (21 déc., fête du robot — Julien : « Oui on garde la fête du robot, fait une belle animation, je le vois bien tourner en rond
+  // comme ça autour de l'écran. Et après exploser tu vois en confetti. ») Son « oui » au robot pour les VENTES : la fête d'une vente
+  // prouvée (src/ecrans/FeteVente.jsx) le porte aussi — ce fichier seul ; ses styles vivent sous src/robot/ (fete.css).
+  const PERMIS = /^src\/(robot\/|reconnu\/|mentor\/|premiersPas\/|demos\/|natif\/Ile\.jsx$|natif\/ile\.css$|atelier\/Studio\.jsx$|atelier\/Articles\.jsx$|atelier\/atelier-vente\.css$|ecrans\/FeteVente\.jsx$)/;
   for (const [f, t] of Object.entries(fichiers)) { if (PERMIS.test(f) && !(f in ajout)) continue; const sans = t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1'); if (RE.test(sans)) out.push(f); }
   return out;
 }

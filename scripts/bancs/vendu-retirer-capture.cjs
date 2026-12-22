@@ -3,7 +3,7 @@
 //  Vrai build, données INVENTÉES. 390 tactile, SOMBRE (et clair).
 //   C1 la notification : le texte est celui de la VRAIE règle (`notifVenduRetirer` + `rediger`, comme le serveur l'envoie),
 //      rendu dans un cadre de notification (le téléphone, lui, dessine le sien) ;
-//   C2 Ma journée : la carte de la vente N°125 (vendue sur Vinted, vue par e-mail seulement) en tête ;
+//   C2 Ma journée : AUCUNE carte pour la vente N°125 (vue par e-mail seulement, 20 déc.) ; la notification ouvre sa feuille ;
 //   C3 la feuille « Retirée partout » de la N°125 : ses annonces Leboncoin et eBay, chacune « Vente vue par e-mail » et la raison
 //      (« confirme la vente sur le site, puis retire-la ») ; AUCUN « Retirer pour moi » (rien d'automatique sur un « pas sûr ») ;
 //   C4 ≥ 44 px, rien ne déborde, aucune erreur.
@@ -61,15 +61,12 @@ const PHOTO = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http:
           localStorage.removeItem('vrm_retraits_main'); localStorage.removeItem('vrm_retrait_fini_vu');
         } catch (_) {}
       }, liste);
-      await B.demarrer(pg, ICI, 'journee');
-      const carte = pg.locator('[data-rpg-carte-num="125"]').first();
-      await carte.waitFor({ timeout: 15000 }).catch(() => {});
-      const c = await pg.evaluate(() => { const e = document.querySelector('[data-rpg-carte-num="125"]'); return e ? e.textContent : null; });
-      J.dit(vue, 'C2 la carte de la N°125 en tête de Ma journée (« Vendue sur Vinted »)', !!c && /Vinted/.test(c), c);
-      await carte.scrollIntoViewIfNeeded().catch(() => {});
-      await pg.screenshot({ path: path.join(SORTIE, `${vue}-2-carte.png`) });
-      await carte.click().catch(() => {});
-      await pg.waitForSelector('[data-rpg-feuille="125"]', { timeout: 8000 }).catch(() => {});
+      // (20 déc., Julien : « ça fait que me proposer ça tout en haut ») Une vente vue par e-mail seulement (pas prouvée) n'a PAS de
+      // carte en tête de Ma journée (« pas su » ne vaut pas « oui ») : la notification ouvre sa feuille (`cible=retirerpartout`).
+      await B.demarrer(pg, ICI, 'journee&cible=retirerpartout&num=125');
+      await pg.waitForSelector('[data-rpg-feuille="125"]', { timeout: 15000 }).catch(() => {});
+      const c = await pg.evaluate(() => document.querySelectorAll('[data-rpg-carte-num]').length);
+      J.dit(vue, 'C2 aucune carte en tête de Ma journée pour une vente vue par e-mail seulement ; la notification ouvre sa feuille', c === 0 && !!(await pg.$('[data-rpg-feuille="125"]')), String(c));
       await pg.waitForTimeout(700);
       const f = await pg.evaluate(() => {
         const l = [...document.querySelectorAll('[data-rpg-ligne]')].map((e) => ({ site: e.dataset.rpgLigne, etat: e.dataset.rpgEtat, pasSur: e.dataset.rpgPasSur || '', txt: e.textContent.slice(0, 200) }));

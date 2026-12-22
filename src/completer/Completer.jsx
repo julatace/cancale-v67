@@ -177,9 +177,15 @@ export default function Completer({ demande = null, entrees, achats, liens = nul
   // Jugé UNE fois, mais seulement sur des annonces LUES : une file encore vide (annonces pas encore là) donnait
   // nMini = 0 et la règle en lot ne s'ouvrait plus jamais (banc completer, 19 nov.).
   if (res && !lotJuge.current && res.etat && res.etat.annonces === 'lu') {
-    lotJuge.current = true;
     const nMini = filtrer(res, 'mini').length;
-    if (demande && !demande.serie && (demande.lot || (demande.sujet === 'mini' && !demande.num && nMini >= LOT_SEUIL)) && nMini > 0 && !lotOuvert) setLotOuvert(true);   // (8 déc.) « Un par un » : les cartes, pas le lot
+    const lotDemande = !!(demande && !demande.serie && demande.lot);
+    // (22 déc., banc prix-mini-en-ligne à 1512 en CI : « Liste » vide, la règle absente) Annonces « lues » n'est pas encore
+    // « ses articles sans prix mini connus » (les fiches arrivent après) : SON toucher « Liste » attend qu'ils soient là au lieu
+    // d'être jugé une fois sur 0 et de ne plus jamais ouvrir la règle. L'ouverture SEULE (le seuil) reste jugée une fois.
+    if (!(lotDemande && nMini === 0)) {
+      lotJuge.current = true;
+      if (demande && !demande.serie && (demande.lot || (demande.sujet === 'mini' && !demande.num && nMini >= LOT_SEUIL)) && nMini > 0 && !lotOuvert) setLotOuvert(true);   // (8 déc.) « Un par un » : les cartes, pas le lot
+    }
   }
   let idx = Math.min(dernierIdx.current, Math.max(0, liste.length - 1));
   if (dernierIdx.current >= liste.length) idx = 0;

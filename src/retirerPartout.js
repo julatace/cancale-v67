@@ -199,7 +199,9 @@ function enrichir(l, vente) {
   if (typeof l.lien === 'string' && /^https:\/\//.test(l.lien)) o.lien = l.lien.slice(0, 300);
   if (l.taille) o.taille = String(l.taille).slice(0, 12);
   const lu = typeof l.capture === 'string' ? Date.parse(l.capture) : Number(l.capture);
-  if (Number.isFinite(lu) && lu > 0) o.lu = lu;   // l'heure de la lecture du site (une marque « C'est fait » plus ancienne est démentie)
+  if (Number.isFinite(lu) && lu > 0) o.lu = lu;
+  // (20 déc.) La preuve « en ligne » posée par la lecture (src/retrait/aMontrer.js) : true · false ; absente = pas su.
+  if (l.preuve === true || l.preuve === false) o.prouve = l.preuve;   // l'heure de la lecture du site (une marque « C'est fait » plus ancienne est démentie)
   const pv = centimes(vente && vente.montant); if (pv != null) o.venteC = pv;
   return o;
 }

@@ -26,7 +26,10 @@ const NOM_SITE_VA = { vestiaire: 'Vestiaire Collective' };
 const DUREE_COMPTE = 800;
 
 // Une feuille ou une confirmation est déjà ouverte : on attend (jamais par-dessus un geste en cours).
-const autreFeuilleOuverte = () => { try { return !!document.querySelector('.n-feuille-couche[data-n-etat="ouverte"], .n-feuille-couche[data-n-etat="entree"], [role="dialog"][aria-modal="true"]'); } catch (_) { return false; } };
+// (21 déc.) Et la fête du robot (src/ecrans/FeteVente.jsx) : la fête d'abord, la feuille ensuite — jamais l'une sur l'autre ; tant que la
+// coque de la fête n'a pas décidé (`__vrmFeteDecidee`), la feuille patiente (au plus ~10 s, voir `essayer`).
+const autreFeuilleOuverte = () => { try { return !!document.querySelector('.n-feuille-couche[data-n-etat="ouverte"], .n-feuille-couche[data-n-etat="entree"], [role="dialog"][aria-modal="true"], [data-fete-vente]'); } catch (_) { return false; } };
+const feteIndecise = () => { try { return window.__vrmFeteDecidee !== true; } catch (_) { return false; } };
 
 // Le montant qui monte (requestAnimationFrame, ease-out) ; `actif` faux ⇒ la valeur tout de suite.
 function useCompte(fin, actif, delai = 0) {
@@ -106,8 +109,9 @@ export default function VenteArriveeCoque() {
     let vus = {}; try { vus = load(CLE_VENTES_MONTREES, {}) || {}; } catch (_) { vus = {}; }
     const l = ventesAMontrer(ventes, vus);
     if (!l.length) return undefined;
-    let t = 0, n = 0;
+    let t = 0, n = 0, attente = 0;
     const essayer = () => {
+      if (feteIndecise() && attente++ < 14) { t = setTimeout(essayer, 700); return; }
       if (autreFeuilleOuverte() && n++ < 40) { t = setTimeout(essayer, 1500); return; }
       setOuverte({ entree: l[0], autres: l.length - 1, animer: !animationDejaVue(vus) && !mouvementReduit(), cles: l.map((x) => x.cle) });
     };

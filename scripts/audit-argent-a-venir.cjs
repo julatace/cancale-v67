@@ -273,6 +273,7 @@ const charger = async (texte, nom) => {
     console.log('── La carte des chiffres lit la même règle');
     const carteTxt = CARTE.replace("from '../argentAVenir.js'", `from 'file://${tmpM}'`)
       // (11 nov.) la carte importe aussi src/formatsDate.js (un format créé une fois) : le vrai fichier
+      .replace("from '../colisCouverture.js'", `from 'file://${path.join(R, 'src', 'colisCouverture.js')}'`)   // (21 déc.) « à envoyer » : ce qui a été lu
       .replace("from '../formatsDate.js'", `from 'file://${path.join(R, 'src', 'formatsDate.js')}'`)
       .replace("from '../profilVendeur.js'", `from 'file://${path.join(R, 'src', 'profilVendeur.js')}'`)
       .replace("from '../i18n/index.js'", `from 'file://${path.join(R, 'src', 'i18n', 'index.js')}'`);   // (17 déc.) la langue de l'app (formats)

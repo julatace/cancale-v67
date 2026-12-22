@@ -116,7 +116,10 @@ export function VueArgentV4({ V, montant, avant = null }) {
   // Les prix manquants gardent leur pilule sur la ligne du grand chiffre (chiffres-coherents).
   // (17 déc., argent-fiche-achats — revue : « un — seul, puis un trou ») La raison est ÉCRITE sous le « — » (une ligne courte, jamais repliée
   // sous « Pourquoi ? ») : le grand chiffre inconnu dit toujours pourquoi.
-  const raisonEl = raison ? <span className="n-v4a-raison" data-arg-raison={pasLusH ? 'comptes' : H.raison || 'rien'} data-arg-pas-lus={pasLusH ? String(pasLusH) : undefined}>{raison.charAt(0).toUpperCase() + raison.slice(1)}
+  // (21 déc.) Pas encore calculé (publication absente, aucun compte pas lu) : la phrase OUVRE Ma journée, qui publie le bénéfice.
+  const versCalcul = raison && !pasLusH && H.raison === 'publication' && typeof H.onCalculer === 'function' ? H.onCalculer : null;
+  const raisonEl = versCalcul ? <button type="button" className="n-v4a-manque" onClick={versCalcul} data-arg-raison="publication" data-arg-calculer=""><span className="n-v4a-manque-pil">{raison.charAt(0).toUpperCase() + raison.slice(1)}<span className="n-v4a-manque-chev" aria-hidden="true">›</span></span></button>
+    : raison ? <span className="n-v4a-raison" data-arg-raison={pasLusH ? 'comptes' : H.raison || 'rien'} data-arg-pas-lus={pasLusH ? String(pasLusH) : undefined}>{raison.charAt(0).toUpperCase() + raison.slice(1)}
     {nomsH.length ? <Pourquoi attrs={{ 'data-arg-pas-lus-noms': nomsH.join(',') }}>{tr('v4g.pasLusNoms', { noms: nomsH.join(', ') })}</Pourquoi> : null}</span> : null;
   const pilEnHaut = lu && hv == null && !!pilManque;
   // (16 déc., revue-parfaite-c) Pas su avec la pilule en haut : la ligne du dessous GARDE sa place (la géométrie de l'attente,

@@ -63,10 +63,10 @@ function useLus(actif = true) {
 
 // UNE TUILE (le style de Mes chiffres, src/natif/chiffres.css `.svd-case` — même balisage que `Tuile` de src/natif/chiffres.jsx,
 // branche claude/style-mes-chiffres-19dec : à remplacer par elle quand elle est fusionnée). La tuile entière se touche.
-function TuileSite({ cle, lib, c, sous, onClick, aria }) {
+function TuileSite({ cle, lib, c, sous, onClick, aria, auMoins = false }) {
   return (
     <button type="button" className="svd-case vrm-esc-tuile" onClick={onClick} aria-label={aria}
-      data-espace-site-rubrique={cle} data-esc-etat={c.etat} data-esc-n={Number.isFinite(c.n) ? String(c.n) : ''} data-mc-tuile={cle}>
+      data-espace-site-rubrique={cle} data-esc-etat={c.etat} data-esc-n={Number.isFinite(c.n) ? String(c.n) : ''} data-esc-au-moins={auMoins ? '1' : undefined} data-mc-tuile={cle}>
       <span className="svd-case-lib" data-mc-tuile-lib="" aria-hidden="true">{lib}</span>
       <span data-mc-tuile-val="" className={'svd-case-val' + (c.etat === 'passu' ? ' is-inconnu' : '')} aria-hidden="true">
         {c.etat === 'lecture' ? <span className="svd-os"/> : c.texte}
@@ -83,7 +83,7 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
   const owner = (AUTH.user && AUTH.user.id) || '';
   const cases = CASES_SITE[site] || [];
   const n = nombresEspace(site, { ...pubs, owner, ...(vivants || {}) });
-  const infos = infosEspace(site, vivants || {});
+  const infos = infosEspace(site, { ...(vivants || {}), aposter: pubs.aposter });
   const comptes = vivants ? vivants.comptes : undefined;
   const lus = useLus(site === 'vinted');
   const ms = useMesSites({ comptesVinted: comptes });
@@ -109,7 +109,7 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
   const nomSite = tr('onglets.site.' + site);
   const sousDe = (cle, c) => {
     if (c.etat === 'passu') return tr('esc.i.pasLu');
-    if (cle === 'ventes' && infos.ventes) return tr(infos.ventes.cle, { n: infos.ventes.n });
+    if (cle === 'ventes' && infos.ventes) return tr(infos.ventes.cle, { n: infos.ventes.n, ...(infos.ventes.vars || {}) });
     if (cle === 'annonces' && Number.isFinite(n.aconfirmer) && n.aconfirmer > 0) return tr('esc.i.aConfirmer', { n: n.aconfirmer });
     // (20 déc.) « À expédier / 30 / à envoyer », « À retirer / 0 / à retirer » : la sous-ligne redisait l'étiquette. Elle ne reste
     // que si elle apporte une info (« sans réponse », « non lus », « 2 aujourd'hui ») ; banc espace-tuiles-uniques.
@@ -126,7 +126,7 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
     : [{ cle: 'reglages', icone: <IconeV3 nom="action" taille={18}/>, libelle: tr('esc2.g.reglages'), onClick: vers('automatisations') }];
   return (
     <Page titre={nomSite} attrs={{ 'data-espace-site': site, 'data-esc-identite': dir || undefined, 'data-esc-v': '3' }}>
-      {heros ? <IdentiteSite site={site} direction={dir} ligne={pc ? tr(pc.cle, pc.vars) : ''} enLigne={n.annonces} aConfirmer={n.aconfirmer}/> : null}
+      {heros ? <IdentiteSite site={site} direction={dir} ligne={pc ? tr(pc.cle, pc.vars) : ''} enLigne={n.annonces} aConfirmer={n.aconfirmer} comptes={site === 'vinted' && Array.isArray(comptes) ? comptes : null}/> : null}
 
       <Groupe titre={tr('esc2.attente', { site: nomSite })} attrs={{ 'data-esc-groupe': 'attente' }}>
         <div className="svd-cases mc-tuiles vrm-esc-tuiles" data-espace-site-rubriques={site} data-esc-cases={String(tuiles.length)}>
@@ -134,7 +134,7 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
             const c = chiffreCase(cle, n[cle]);
             const lib = tr('esc2.t.' + cle);
             const sous = sousDe(cle, c);
-            return <TuileSite key={cle} cle={cle} lib={lib} c={c} sous={sous} onClick={() => aller(OU[cle])}
+            return <TuileSite key={cle} cle={cle} lib={lib} c={c} sous={sous} auMoins={!!(cle === 'ventes' && infos.ventes && infos.ventes.auMoins)} onClick={() => aller(OU[cle])}
               aria={lib + ', ' + (c.etat === 'lu' ? c.texte + ' ' + sous : c.etat === 'passu' ? tr('esc.passu') + ', ' + sous : tr('esc.lecture'))}/>;
           })}
         </div>

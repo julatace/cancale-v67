@@ -32,7 +32,7 @@ const dit = (bon, quoi, detail) => { if (bon) { ok++; if (!process.env.SILENCE) 
 const T0 = Date.now(), MIN = 60000, J = 864e5;
 const img = (c) => `https://images1.vinted.net/banc/${c}.jpg`;
 const MODELES = ['Nike Air Max 90 blanches', 'Adidas Samba OG noires', 'New Balance 550 crème', 'Puma Suede bleues'];
-const TOUTES = MODELES.map((m, i) => ({ id: String(7000 + i), titre: `${m} ${40 + i}`, prix: 55 + i * 5, photo: img('a' + i), photos: [img('a' + i)], num: String(120 + i), jours: i * 4, favoris: i, depuis: T0 - (i * 4 + 2) * J, taille: String(40 + i), marque: m.split(' ')[0], etat: 'Très bon état', vues: 30 + i, statut: 'en_vente' }));
+const TOUTES = MODELES.map((m, i) => ({ id: String(7000 + i), titre: `${m} ${40 + i}`, prix: 55 + i * 5, photo: img('a' + i), photos: [img('a' + i)], num: String(120 + i), jours: i * 4, favoris: i, depuis: T0 - (i * 4 + 2) * J, taille: String(40 + i), marque: require('./_marque-banc.cjs')(m), etat: 'Très bon état', vues: 30 + i, statut: 'en_vente' }));
 const LISTES = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 'shop_sophie' }, offres: [],
   annonces: { lu: T0 - 20 * MIN, aConfirmer: false, total: TOUTES.length, liste: TOUTES, toutes: TOUTES, nTous: TOUTES.length, statuts: { en_vente: 4, brouillon: 0, masque: 0, reserve: 0, vendu: 0, a_confirmer: 0 } },
   ventes: { lu: T0, total: 0, liste: [] }, messages: { lu: T0, liste: [] }, autres: null, automatisations: null, notifications: { vu: T0, liste: [] } };

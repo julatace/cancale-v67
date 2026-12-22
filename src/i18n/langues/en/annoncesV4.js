@@ -86,4 +86,8 @@ export default {
   "v4a.f.vide": "No listing matches these filters.",
   "v4a.f.actifs": {"one": "{n} active filter", "other": "{n} active filters"},
   "v4a.f.aucunChamp": "No listing fills in this field.",
+  "v4a.g.creer": "Create",
+  "v4a.g.plusieurs": "Several listings",
+  "v4a.g.prix": "Price",
+  "v4a.g.plus": "More",
 };

@@ -29,11 +29,22 @@ export const PARALLELE = 4;
 export const normaliserCode = (s) => String(s == null ? '' : s).toUpperCase().replace(/[^A-Z0-9]/g, '');
 export const codeCherchable = (brut) => normaliserCode(brut).length >= CODE_MIN;
 
-// Le texte d'une étiquette porte-t-il CE code ? Égalité de suite exacte dans le texte « collé ».
+// Le texte d'une étiquette porte-t-il CE code ? (21 déc., scanner-colis — « jamais un contient », §5) Le code doit être ENTIER
+// dans le texte : il commence et finit sur une limite (un signe qui n'est ni lettre ni chiffre, ou le bord du texte). Le texte
+// en clair sous un code-barres est souvent imprimé par groupes (« H 100452 0249… ») : le code peut donc être une SUITE de
+// morceaux voisins (lettres et chiffres) mis bout à bout — jamais un bout de morceau. Avant, `includes` sur le texte collé :
+// un code pouvait être le milieu d'un n° plus long, ou finir au début du mot suivant (« …0249 » + « Mondial » collés).
+export const morceauxEtiquette = (texte) => String(texte == null ? '' : texte).toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
 export function etiquettePorte(texte, code) {
   const c = normaliserCode(code);
   if (c.length < CODE_MIN || texte == null) return false;
-  return normaliserCode(texte).includes(c);
+  const M = morceauxEtiquette(texte);
+  for (let i = 0; i < M.length; i++) {
+    if (!c.startsWith(M[i])) continue;
+    let s = '';
+    for (let j = i; j < M.length && s.length < c.length; j++) { s += M[j]; if (s === c) return true; if (!c.startsWith(s)) break; }
+  }
+  return false;
 }
 
 // (18 déc., lot scanner-colis) LES CODES-BARRES DE L'ÉTIQUETTE. Julien (18 déc.) : « j'ai scanné toutes mes ventes, Mondial

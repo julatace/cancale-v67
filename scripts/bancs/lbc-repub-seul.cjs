@@ -28,7 +28,7 @@ const auj = new Date();
 const ilYa = (j) => new Date(Date.now() - j * 864e5).toISOString();
 const MON = '8442aaaa-0000-4000-8000-000000000001';
 const ACCS = [];
-const annonce = (id, titre, prix, ferme) => ({ id, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, brand_title: titre.split(' ')[0], size_title: (/taille (\d+)/.exec(titre) || [])[1] || '', is_closed: !!ferme, is_hidden: false, is_draft: false, photo: { url: 'https://img.test/v' + id + '.jpg' } });
+const annonce = (id, titre, prix, ferme) => ({ id, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, brand_title: require('./_marque-banc.cjs')(titre), size_title: (/taille (\d+)/.exec(titre) || [])[1] || '', is_closed: !!ferme, is_hidden: false, is_draft: false, photo: { url: 'https://img.test/v' + id + '.jpg' } });
 const MAIN = {};
 const ITEMS = {
   '3290000101': { id: '3290000101', subject: 'Veste en jean brut taille M', price: 35, account: MON, lbcUser: MON, platform: 'leboncoin', status: 'active', seenAt: auj.toISOString(), url: 'https://www.leboncoin.fr/ad/vetements/3290000101', images: ['https://img.test/l101.jpg'] },

@@ -23,7 +23,8 @@ import './styles-impression.css';
 
 // LA QUESTION DU PAPIER — une fois. Toucher un papier = le choisir (et, la première
 // fois, imprimer aussitôt : `puisImprimer`, le même toucher).
-export function ChoixPapier({ Feuille, valeur = null, puisImprimer = false, onChoisir, onFermer }) {
+// (20 déc., lot etiquetage) `enPlus` : la question « Étiquetage » de la première impression, sous les papiers (aucune étape de plus).
+export function ChoixPapier({ Feuille, valeur = null, puisImprimer = false, enPlus = null, onChoisir, onFermer }) {
   return (
     <Feuille onClose={onFermer} maxWidth={460} z={9000} titre={tr('impr.papier.titre')} data-impr-papier-feuille={puisImprimer ? 'premiere' : 'changer'} data-noswipe="1">
       <p className="vrm-impr-phrase">{tr(puisImprimer ? 'impr.papier.phraseUneFois' : 'impr.papier.phrase')}</p>
@@ -39,6 +40,7 @@ export function ChoixPapier({ Feuille, valeur = null, puisImprimer = false, onCh
           </button>
         ))}
       </div>
+      {enPlus}
     </Feuille>
   );
 }

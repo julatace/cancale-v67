@@ -13,7 +13,7 @@ require('./_porte-banc.cjs');
 //      la fiche dit ce qu'il y a dedans : photo, titre, taille, état, prix payé, vendeur, « Ranger », « Signaler un
 //      problème » (la conversation de CET achat sur Vinted) ;
 //   B  un lot (3 articles dans la transaction) ⇒ la liste des 3 ;
-//   C  un n° inconnu ⇒ « Colis inconnu : n° …, aucun achat avec ce n° » + « Relier à un achat » ⇒ la feuille de
+//   C  un n° inconnu ⇒ « Aucun colis connu avec ce numéro » (le n° lu) + « Relier à un achat » ⇒ la feuille de
 //      choix ; SON toucher sur un achat ⇒ le n° est écrit comme identité (`colis_suivi_*`, tx de CET achat) ;
 //      le même n° rescanné ⇒ la fiche de cet achat ;
 //   D  la douchette : un code déjà lu ouvre le scanner sur sa fiche ;
@@ -210,7 +210,7 @@ const shot = async (pg, nom) => { if (SHOTS) await pg.screenshot({ path: path.jo
         // de retrait » — plus aucun lien achat ↔ colis posé à la main ; docs/passation/2026-11-19-colis-achat-auto.md).
         await taper(pg, INCONNU);
         e = await etat(pg);
-        dit(e.resultat === 'aucun' && e.inconnu === INCONNU && /Colis inconnu/.test(e.texte), `${T} C n° inconnu ⇒ « Colis inconnu : n° …, aucun achat avec ce n° »`, e);
+        dit(e.resultat === 'aucun' && e.inconnu === INCONNU && /Aucun colis connu/.test(e.texte), `${T} C n° inconnu ⇒ « Aucun colis connu avec ce numéro » (le n° lu)`, e);
         dit(!e.relier, `${T} C aucun « Relier à un achat » (décision du 19 nov.)`, e);
         dit(!ecritures.some((w) => /^colis_suivi_/.test(w.id)), `${T} C rien n'est écrit (aucun lien posé à la main)`);
         await shot(pg, `C-inconnu-${sombre ? 'sombre' : 'clair'}`);

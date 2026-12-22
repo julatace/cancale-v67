@@ -15,7 +15,7 @@ beaucoup plus personnalisable » ; puis « générer le bordereau automatiquemen
 - Le motif couvre aussi l'offre du VENDEUR restée sans achat.
 - « Relancer les offres ratées » (`relanceOffres`, `src/lotRelance.js`) : offres refusées ou expirées SEULEMENT ; la contre-offre au
   prix accepté est une case à part, `relanceOffres.acceptee`, ÉTEINTE par défaut (avant, elle partait toujours).
-- Extension 5.750.0, capacité `relanceacceptee` (`relancesUniquesLire`).
+- Extension 5.755.0, capacité `relanceacceptee` (`relancesUniquesLire`).
 - Audit `scripts/audit-relance-acceptee.cjs` : rouge sur origin/main, rouge sous `--mutation=min` et `--mutation=acc`.
 
 ## L'écran Automatismes : une feuille qui règle
@@ -34,4 +34,4 @@ beaucoup plus personnalisable » ; puis « générer le bordereau automatiquemen
 
 ## Preuves
 - Banc `scripts/bancs/automatismes-perso.cjs` (P1–P7, 390 et 1512, clair et sombre) ; `automatismes-clairs` reste vert.
-- Geste de Julien : installer l'extension 5.750.0 ; allumer ce qu'il veut (tout est éteint par défaut).
+- Geste de Julien : installer l'extension 5.755.0 ; allumer ce qu'il veut (tout est éteint par défaut).

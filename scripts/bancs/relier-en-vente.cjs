@@ -88,7 +88,7 @@ function scenario() {
   const vendu13 = art(9104, '13', TITRE, '42', 90, 'd', '111');
   const vendu15 = art(9106, '15', TITRE, '42', 75, 'e', '111');
   const beta = [art(9201, '20', TITRE, '42', 88, 'c', '222')];
-  const item = (a, ferme) => ({ id: a.id, title: a.t, photo: { url: uV(a.ph) }, url: `https://www.vinted.fr/items/${a.id}-inventee`, price: { amount: String(a.px) + '.0', currency_code: 'EUR' }, size_title: a.s, brand_title: a.t.split(' ')[0], is_closed: !!ferme, is_hidden: false, is_draft: false, created_at_ts: iso(300), user_id: Number(a.uid) });
+  const item = (a, ferme) => ({ id: a.id, title: a.t, photo: { url: uV(a.ph) }, url: `https://www.vinted.fr/items/${a.id}-inventee`, price: { amount: String(a.px) + '.0', currency_code: 'EUR' }, size_title: a.s, brand_title: require('./_marque-banc.cjs')(a.t), is_closed: !!ferme, is_hidden: false, is_draft: false, created_at_ts: iso(300), user_id: Number(a.uid) });
   const tous = [...alpha, vendu13, vendu15, ...beta];
   const numeros = Object.fromEntries(tous.map((a) => [String(a.id), { numero: a.n, title: a.t, photo: uV(a.ph), accountId: a.uid, numberedAt: iso(500), size: a.s, price: String(a.px) }]));
   const txn = (tx, itemId) => ({ id: `harvest_111_txn_${tx}`, data: { capturedAt: iso(0.5), payload: { transaction: { id: tx, item_id: itemId, status: 450, status_title: 'Commande finalisée', status_updated_at: iso(20), shipment: { status_title: 'Livré' } } } } });

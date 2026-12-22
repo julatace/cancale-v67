@@ -1,4 +1,7 @@
 // DEUTSCH — Übersetzung von fr.js (der Quelle). Gleiche Schlüssel, gleiche {Variablen}.
+import ecran_vueEnsemble from './de/vueEnsemble.js';   // (20 déc.) Vue d'ensemble du propriétaire en tête de Pilotage (src/admin/VueEnsem
+import ecran_premiersPasSites from './de/premiersPasSites.js';   // Les premiers pas animés : la bienvenue du robot (4 sites), la visite des onglets
+import ecran_demos from './de/demos.js';   // Les démos « Voir comment ça marche » : le lecteur, ses écrans d'exemple, l'offre
 import ecran_favoris_centre from './de/favorisCentre.js';   // (17 déc., favoris-app-17dec) les favoris : tout voir, mieux choisir
 import ecran_fin17 from './de/fin17.js';   // (17 déc., traductions-17dec) derniers restes : Pourquoi, photo de profil, colis, annonces d’exemple
 import ecran_pages17 from './de/pages17.js';   // (17 déc., traductions-17dec) SMS de colis, N°, import, tes données, agenda, rappels
@@ -18,6 +21,7 @@ import ecran_reprise_rechargement from './de/repriseRechargement.js';   // (14 d
 import ecran_telephone_ordinateur from './de/telephoneOrdinateur.js';   // (15 déc.) l’aide « Téléphone ou ordinateur ? »
 import ecran_ordinateur_allume from './de/ordinateurAllume.js';   // (20 déc.) die Hilfe „Ein Computer, der immer läuft“
 import ecran_espace_carre from './de/espaceCarre.js';   // (17 déc., onglet-vinted-carre) l'espace d'un site en cases
+import ecran_colis_couverture from './de/colisCouverture.js';   // (21 déc., aposter-pas-su) « au moins » : un compte Vinted pas lu
 import ecran_mes_sites from './de/mesSites.js';   // (17 déc., brancher-sites) « Mes sites »
 import ecran_etat_extension from './de/etatExtension.js';   // (19 déc., extension-etat-visible) le voyant de l'extension
 import ecran_mentor from './de/mentor.js';   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
@@ -25,6 +29,7 @@ import ecran_pilotage from './de/pilotage.js';   // (18 déc.) « Pilotage » : 
 import ecran_adminTechnique from './de/adminTechnique.js';   // (19 déc.) « Technique et statistiques » (src/composants/AdminTechnique.jsx)
 import ecran_stock_a_ranger from './de/stockARanger.js';   // (19 déc.) « À ranger » : en ligne, masquées, fiches à poster
 import ecran_scanner_filigrane from './de/scannerFiligrane.js';   // (20 déc.) « Scanner une photo » : le filigrane lu dans le navigateur
+import ecran_scanner_colis from './de/scannerColis.js';   // (21 déc.) « Scanner un colis » : le n° exact, hors ligne, Copier
 import ecran_ordreSites from './de/ordreSites.js';   // (17 déc.) « Accueil personnalisé »   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_comptes_mails from './de/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
 import ecran_compta_estimation from './de/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
@@ -34,6 +39,7 @@ import ecran_bilan_dimanche from './de/bilanDimanche.js';   // (15 déc.) « Bil
 import ecran_robot_favoris_15dec from './de/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
 import ecran_robot_journal from './de/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
 import ecran_automatismes_clairs from './de/automatismesClairs.js';   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
+import ecran_fete_vente from './de/feteVente.js';   // (21 déc., fête du robot)
 import ecran_sans_bordures from './de/sansBordures.js';   // (17 déc., sans-bordures-feuilles) le bloc des numéros périmés
 import ecran_une_verite from './de/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_lots_achetes from './de/lotsAchetes.js';   // (17 déc., lots-achetes) le suivi des lots achetés
@@ -234,7 +240,8 @@ import ecran_colisplus from './de/colisplus.js';   // (14 nov., lot colis-plus)
 import ecran_studioventes from './de/studioventes.js';   // (14 nov., Studio bleu clair) Ventes et Achats
 import ecran_impression from './de/impression.js';
 import ecran_thermique_imprimante from './de/thermiqueImprimante.js';   // (9 déc., lot thermique-imprimante)
-import ecran_tampons from './de/tampons.js';   // (16 nov., lot tampons-parametres)   // (14 nov., impression-simple)
+import ecran_tampons from './de/tampons.js';
+import ecran_etiquetage from './de/etiquetage.js';   // (20 déc., lot etiquetage)   // (16 nov., lot tampons-parametres)   // (14 nov., impression-simple)
 import ecran_accueilReste from './de/accueilReste.js';
 import ecran_fraiscarte from './de/fraiscarte.js';   // (14 nov., frais-carte)
 import ecran_atelier from './de/atelier.js';
@@ -252,6 +259,7 @@ import ecran_prix_sans_manuel from './de/prixSansManuel.js';   // (19 nov.) « C
 import ecran_memePhoto from './de/memePhoto.js';   // (15 nov., lot meme-photo)
 import ecran_relierFiltres from './de/relierFiltres.js';   // (1er déc.) Relier : filtres compte, statut, type
 import ecran_venteLiens from './de/venteLiens.js';   // (2 déc.) Ventes : « Relier un achat », annonce reliée seule
+import ecran_venteAchatKops from './de/venteAchatKops.js';   // (21 déc.) relier une vente à un achat Kops
 import ecran_liaisonSites from './de/liaisonSites.js';   // (19 nov.) « Relier mes annonces »
 import ecran_fiabilite from './de/fiabilite.js';   // (15 nov., lot fiabilite-auto)
 import ecran_deuxComptes from './de/deuxComptes.js';   // (15 nov., lot deux-comptes)
@@ -397,6 +405,7 @@ export default {
   ...ecran_impression,
   ...ecran_thermique_imprimante,
   ...ecran_tampons,
+  ...ecran_etiquetage,
   ...ecran_stats,
   ...ecran_emails,
   ...ecran_messages,
@@ -671,7 +680,7 @@ export default {
   "reglages.mdp.recevoirCode": "Code erhalten",
   "reglages.mdp.codeEnvoye": "Code an deine E-Mail-Adresse gesendet. Gib ihn hier ein.",
   "reglages.mdp.codeChamp": "Per E-Mail erhaltener Code",
-  "reglages.mdp.codeFormat": "Gib den 6-stelligen Code aus der E-Mail ein.",
+  "reglages.mdp.codeFormat": "Gib den Code aus der E-Mail ein (6 bis 10 Ziffern).",
   "reglages.mdp.codeFaux": "Falscher oder abgelaufener Code. Fordere einen neuen an.",
   "reglages.mdp.codeDemande": "Ein per E-Mail erhaltener Code ist nötig. Tippe auf „Code erhalten“.",
   "reglages.mdp.renvoyer": "Code erneut senden",
@@ -740,9 +749,14 @@ export default {
   "code.envoye": "Code gesendet an",
   "code.modifier": "Ändern",
   "code.retour": "Zurück",
-  "code.champ": "6-stelliger Code aus der E-Mail",
+  "code.champ": "Code aus der E-Mail",
   "code.rienRecu": "Nichts erhalten?",
   "code.renvoyerDans": "Erneut senden in {t}",
+  "code.trop": "Zu viele Versuche von hier. Warte kurz und versuch es dann erneut.",
+  "code.restants": {"one": "Noch {n} Versuch vor einer Pause.", "other": "Noch {n} Versuche vor einer Pause."},
+  "code.verrouMfa": "Zu viele Versuche. Versuch es in {t} erneut.",
+  "code.verrou": "Zu viele Versuche. Versuch es in {t} erneut oder fordere einen neuen Code an.",
+  "code.valider": "Bestätigen",
   "code.renvoyer": "Code erneut senden",
   "code.nouveau": "Neuer Code gesendet.",
   "code.verification": "Code wird geprüft",
@@ -756,8 +770,8 @@ export default {
   "salut.matin": "Guten Morgen",
   "salut.apresMidi": "Guten Tag",
   "salut.soir": "Guten Abend",
-  "auth.lienAide.label": "6-stelliger Code oder Link aus der E-Mail",
-  "auth.lienAide.placeholder": "6-stelliger Code oder E-Mail-Link",
+  "auth.lienAide.label": "Code oder Link aus der E-Mail",
+  "auth.lienAide.placeholder": "Code oder E-Mail-Link",
   "auth.lienAide.q": "Code aus der E-Mail eingeben",
   "auth.lienConnexion": "Anmeldelink erhalten",
   "auth.lier.extension": "Melde dich hier an: Die Erweiterung in {navigateur} meldet sich mit an, nichts zu tippen.",
@@ -2757,6 +2771,7 @@ export default {
   ...ecran_memePhoto,
   ...ecran_relierFiltres,
   ...ecran_venteLiens,
+  ...ecran_venteAchatKops,
   ...ecran_liaisonSites,
   ...ecran_fiabilite,
   ...ecran_deuxComptes,
@@ -2978,17 +2993,23 @@ export default {
   ...ecran_compte_pro_siret,
   ...ecran_mentor,
   ...ecran_espace_carre,
+  ...ecran_colis_couverture,
   ...ecran_favoris_centre,
   ...ecran_ordreSites,
   ...ecran_pilotage,
   ...ecran_adminTechnique,
   ...ecran_stock_a_ranger,
   ...ecran_scanner_filigrane,
+  ...ecran_scanner_colis,
   ...ecran_mes_sites,
   ...ecran_etat_extension,
   ...ecran_kops_messages,
   ...ecran_sans_bordures,
   ...ecran_parametresPropres,
   ...ecran_automatismes_clairs,
+  ...ecran_vueEnsemble,
+  ...ecran_premiersPasSites,
+  ...ecran_demos,
+  ...ecran_fete_vente,
   ...ecran_indicateur_extension,
 };

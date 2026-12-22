@@ -34,14 +34,14 @@ export const REGLAGES_SECURITE = {
   mailer_autoconfirm: false,                       // confirmation d'e-mail obligatoire (rend l'inscription muette sur les adresses déjà prises)
   password_min_length: 10,                         // = MDP_MIN
   password_required_characters: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ:0123456789', // lettres ET chiffres
-  mailer_otp_exp: 900,                             // code et lien de l'e-mail : 15 min (défaut 1 h)
-  mailer_otp_length: 6,                            // les 6 cases de l'écran du code
+  mailer_otp_exp: 600,                             // code et lien de l'e-mail : 10 min (défaut 1 h) — 20 déc., codes-anti-robot
+  mailer_otp_length: 8,                            // = LONGUEUR_CODE (src/codeEmail/regle.js) : 100 000 000 codes (20 déc., codes-anti-robot)
   mailer_secure_email_change_enabled: true,        // changer d'adresse : confirmer sur l'ancienne ET la nouvelle
   refresh_token_rotation_enabled: true,            // chaque renouvellement donne un nouveau jeton…
   security_refresh_token_reuse_interval: 10,       // …et un ancien rejoué après 10 s ferme toute la famille (vol)
   security_captcha_enabled: true,                  // anti-robot sur inscription, connexion, code, oubli
   security_captcha_provider: 'turnstile',
-  rate_limit_verify: 30,                           // vérifications de code / lien : 30 par 5 min et par adresse IP
+  rate_limit_verify: 10,                           // vérifications de code / lien : 10 par 5 min et par adresse IP (120/h ; 20 déc.)
   rate_limit_otp: 30,                              // envois de code / lien : 30 par heure et par adresse IP
   rate_limit_token_refresh: 150,                   // renouvellements : 150 par 5 min et par IP
   mfa_totp_enroll_enabled: true,                   // double vérification proposée (jamais imposée)
