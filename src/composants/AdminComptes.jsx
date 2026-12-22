@@ -11,6 +11,7 @@
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
+import { lazySur } from '../chargementSur.js';   // jamais un React.lazy nu (audit-ouverture)
 import { nomEcran } from '../../api/_lib/veille-plantages.js';
 import { resumeComptes, filtrerComptes, derniereActivite, nbComptesRelies } from '../admin/resumeComptes.js';
 
@@ -37,7 +38,7 @@ const n = (v) => (v == null ? '—' : nombre(v));
 // La même route que « Parrains à verser » (`mode=partenaires&vue=parrains`, Julien seul, 403 sinon).
 // À verser = les parrains au-dessus du seuil (50 €) ; dû au total = même sous le seuil. Pas su ⇒ « — »
 // avec la raison, jamais 0,00 €. La liste (référence, « Payé ») s'ouvre ICI, en plus de Réglages.
-const ParrainsAVerser = React.lazy(() => import('../parrainage/EcranParrainage.jsx').then((m) => ({ default: m.ParrainsAVerser })));
+const ParrainsAVerser = lazySur(() => import('../parrainage/EcranParrainage.jsx').then((m) => ({ default: m.ParrainsAVerser })));
 const euros = (c) => (Number.isFinite(c) ? new Intl.NumberFormat(localeCourante(), { style: 'currency', currency: 'EUR' }).format(c / 100) : '—');
 export function resumeDuParrains(j) {   // j : la réponse de la route · null pas su
   if (!j || j.ok !== true) return null;
