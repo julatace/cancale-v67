@@ -65,7 +65,7 @@ const T = Date.parse('2026-12-22T10:00:00Z');
   // M3 dans l'app : le modèle invente « 30 cm » ⇒ jamais montré ; « je vérifie », à Julien, sujet nommé
   const r3 = await App.proposerReponse({ mode: 'auto', conv: 'c1', messages: [{ deMoi: false, texte: 'Quelles sont les dimensions ?' }], article: { titre: 'Nike Dunk Low', taille: '42', prix: 60 },
     pseudo: 'lea', enLigne: true, plancherC: 4500, ia: fauxIA(() => 'Elle fait 30 cm de long.') });
-  dit(r3.plan.geste === 'a_julien' && r3.manque === 'mesures' && r3.texte && !/\d/.test(r3.texte) && !/30 cm/.test(r3.texte),
+  dit(r3.plan.geste === 'au_vendeur' && r3.manque === 'mesures' && r3.texte && !/\d/.test(r3.texte) && !/30 cm/.test(r3.texte),
     'M3 app : dimensions absentes, le modèle invente « 30 cm » ⇒ « je vérifie » sans chiffre, la conversation à Julien (sujet : mesures)', JSON.stringify(r3));
 
   const r3b = await App.proposerReponse({ mode: 'manuel', conv: 'c1b', messages: [{ deMoi: false, texte: 'C’est quelle matière ?' }], article: { titre: 'Nike Dunk Low', taille: '42', prix: 60 },

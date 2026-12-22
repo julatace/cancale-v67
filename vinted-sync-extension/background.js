@@ -51582,29 +51582,29 @@ function raMarches({ prixC, plancherC, style, tours, signaux } = {}) {
 //  { prixC, plancherC, propositionC (retenue, ou null), dejaC ([centimes déjà proposés à elle, pour cet article]), style,
 //    tours, signaux } → { geste: 'offre', prixC, raison } (sa proposition, au-dessus de la marche : on la prend)
 //    · { geste: 'contre', prixC, tour, raison } · { geste: 'dernier', prixC, raison } (le plancher, « dernier prix »)
-//    · { geste: 'a_julien', raison }. JAMAIS de refus sec ; jamais sous le plancher ; jamais au-dessus d'une proposition
+//    · { geste: 'au_vendeur', raison }. JAMAIS de refus sec ; jamais sous le plancher ; jamais au-dessus d'une proposition
 //    déjà faite ; jamais sous sa proposition.
 function raNegocier(ctx) {
   const c = ctx && typeof ctx === 'object' ? ctx : {};
   const p = Math.round(Number(c.prixC)), f = c.plancherC == null ? null : Math.round(Number(c.plancherC));
-  if (!(f > 0)) return { geste: 'a_julien', raison: 'sans_plancher' };
-  if (!(p > 0)) return { geste: 'a_julien', raison: 'prix_inconnu' };
-  if (!(f < p)) return { geste: 'a_julien', raison: 'plancher_au_prix' };
+  if (!(f > 0)) return { geste: 'au_vendeur', raison: 'sans_plancher' };
+  if (!(p > 0)) return { geste: 'au_vendeur', raison: 'prix_inconnu' };
+  if (!(f < p)) return { geste: 'au_vendeur', raison: 'plancher_au_prix' };
   const o = c.propositionC == null ? null : Math.round(Number(c.propositionC));
-  if (o != null && !(o > 0)) return { geste: 'a_julien', raison: 'proposition_illisible' };
-  if (o != null && o >= p) return { geste: 'a_julien', raison: 'proposition_au_prix' };
+  if (o != null && !(o > 0)) return { geste: 'au_vendeur', raison: 'proposition_illisible' };
+  if (o != null && o >= p) return { geste: 'au_vendeur', raison: 'proposition_au_prix' };
   const deja = (Array.isArray(c.dejaC) ? c.dejaC : []).map((x) => Math.round(Number(x))).filter((x) => x > 0);
   const minDeja = deja.length ? Math.min(...deja) : Infinity;
-  if (minDeja <= f) return { geste: 'a_julien', raison: 'dernier_prix_dit' };
+  if (minDeja <= f) return { geste: 'au_vendeur', raison: 'dernier_prix_dit' };
   const suite = raMarches({ prixC: p, plancherC: f, style: c.style, tours: c.tours, signaux: c.signaux }).concat([f]);
   const i = suite.findIndex((v) => v < minDeja);
-  if (i < 0) return { geste: 'a_julien', raison: 'paliers_epuises' };
+  if (i < 0) return { geste: 'au_vendeur', raison: 'paliers_epuises' };
   const next = suite[i];
   if (o != null && o >= next) {
-    if (!(o >= f) || !(o < minDeja)) return { geste: 'a_julien', raison: 'proposition_hors_bornes' };
+    if (!(o >= f) || !(o < minDeja)) return { geste: 'au_vendeur', raison: 'proposition_hors_bornes' };
     return { geste: 'offre', prixC: o, raison: 'proposition_prise' };
   }
-  if (!(next >= f) || !(next < p) || !(next < minDeja) || (o != null && !(next > o))) return { geste: 'a_julien', raison: 'palier_hors_bornes' };
+  if (!(next >= f) || !(next < p) || !(next < minDeja) || (o != null && !(next > o))) return { geste: 'au_vendeur', raison: 'palier_hors_bornes' };
   return next === f ? { geste: 'dernier', prixC: f, tour: i + 1, raison: 'plancher' } : { geste: 'contre', prixC: next, tour: i + 1, raison: 'palier' };
 }
 // LE MONTANT ÉCRIT PAR L'ACHETEUR, lu par la RÈGLE : { montantC } (un seul montant), { ambigu: true } (plusieurs, ou un nombre
@@ -51675,7 +51675,7 @@ function raSait(type, f, ctx) {
 //  ctx : { mode: 'manuel' | 'auto', conv, messages ([{ deMoi, texte }]), faits (raFaits), enLigne (true = PROUVÉE en ligne par
 //        <enligne-regle> ; false/null = vendue, à confirmer, pas su), vendue, plancherC, dejaC, reglage (raReglage), signaux,
 //        montantIaC (le montant lu par l'IA, s'il a été demandé), repondues (Set de clés), langueUi }
-//  → { geste: 'repondre' | 'negocier' | 'a_julien' | 'rien', type, cle, question, langue, action?, sansIA, raison }
+//  → { geste: 'repondre' | 'negocier' | 'au_vendeur' | 'rien', type, cle, question, langue, action?, sansIA, raison }
 //  `sansIA` : un texte du REPLI peut partir en automatique (seulement « dispo » prouvée et la négociation).
 function raDecider(ctx) {
   const c = ctx && typeof ctx === 'object' ? ctx : {};
@@ -51693,7 +51693,7 @@ function raDecider(ctx) {
   const langue = rrLangue(question) || (RAC_LANGUES.includes(c.langueUi) ? c.langueUi : 'fr');
   const T = raType(question);
   const base = { type: T.type, cle, question, langue };
-  const aJulien = (raison) => Object.assign({ geste: 'a_julien', raison, sansIA: false }, base);
+  const aJulien = (raison) => Object.assign({ geste: 'au_vendeur', raison, sansIA: false }, base);
   if (T.type === 'risque') return aJulien('risque_' + T.risque);
   if (T.type === 'lot') return aJulien('lot');
   const f = c.faits || raFaits({});
@@ -51701,12 +51701,12 @@ function raDecider(ctx) {
     const R = c.reglage || raReglage(null);
     const propositionC = raMontantRetenu(T.lu, c.montantIaC);
     const n = raNegocier({ prixC: f.prixC, plancherC: c.plancherC, propositionC, dejaC: c.dejaC, style: R.style, tours: R.tours, signaux: c.signaux });
-    if (n.geste === 'a_julien') return aJulien(n.raison);
+    if (n.geste === 'au_vendeur') return aJulien(n.raison);
     return Object.assign({ geste: 'negocier', action: n, sansIA: true, raison: n.raison, montantLu: T.lu && T.lu.montantC ? T.lu.montantC : null, montantRetenu: propositionC }, base);
   }
   // (22 déc., contexte) Un sujet demandé qu'AUCUN fait ne couvre (`manques`, src/iaContexte.js) : rien d'inventé — « je vérifie »
   // (un modèle sûr, sans chiffre) et la conversation passe au vendeur, le sujet nommé.
-  const verif = (sujet) => Object.assign({ geste: 'a_julien', raison: 'info_absente', verifier: true, manque: String(sujet || T.type), sansIA: true }, base);
+  const verif = (sujet) => Object.assign({ geste: 'au_vendeur', raison: 'info_absente', verifier: true, manque: String(sujet || T.type), sansIA: true }, base);
   const manques = (Array.isArray(c.manques) ? c.manques : []).filter((m) => m && m.sujet);
   if (manques.length && T.type !== 'dispo' && T.type !== 'envoi') return verif(manques[0].sujet);
   if (['dispo', 'taille', 'mesures', 'etat'].includes(T.type)) {
@@ -52962,17 +52962,17 @@ async function raTick(uid) {
       }
       const e = { id: 'r:' + plan.cle, at: maintenant, sorte: plan.geste === 'negocier' ? 'nego' : 'message', conv, cle: plan.cle, item: f.item, tx: f.tx, type: plan.type, raison: plan.raison, essai };
       // « Je vérifie » : un modèle SÛR (aucun chiffre, aucun fait), une fois ; la conversation reste au vendeur (le sujet nommé).
-      if (plan.geste === 'a_julien' && plan.verifier) {
+      if (plan.geste === 'au_vendeur' && plan.verifier) {
         const tv = raModele({ type: 'verifier', profil: R.profil, langue: plan.langue, faits, pseudo: f.login, deja, question: plan.question });
-        if (!tv) { nouvelles.push(Object.assign(e, { geste: 'a_julien', etat: 'a_julien', manque: plan.manque })); continue; }
+        if (!tv) { nouvelles.push(Object.assign(e, { geste: 'au_vendeur', etat: 'au_vendeur', manque: plan.manque })); continue; }
         nouvelles.push(Object.assign(e, { geste: 'verifier', manque: plan.manque, texte: tv, source: 'modele', etat: essai ? 'essai' : 'prevu', du: maintenant + delaiOffreMs() * (await facteurPrudence(uid)) }));
         deja.push(tv); continue;
       }
-      if (plan.geste === 'a_julien') { nouvelles.push(Object.assign(e, { geste: 'a_julien', etat: 'a_julien' })); continue; }
-      if (plan.geste === 'negocier' && !f.tx) { nouvelles.push(Object.assign(e, { geste: 'a_julien', etat: 'a_julien', raison: 'transaction_inconnue' })); continue; }
+      if (plan.geste === 'au_vendeur') { nouvelles.push(Object.assign(e, { geste: 'au_vendeur', etat: 'au_vendeur' })); continue; }
+      if (plan.geste === 'negocier' && !f.tx) { nouvelles.push(Object.assign(e, { geste: 'au_vendeur', etat: 'au_vendeur', raison: 'transaction_inconnue' })); continue; }
       const cx = construireContexte({ annonce: annonceCx, plancherC: ctx.plancherC, messages: f.messages, memoire: mem ? iamPrompt(mem, { type: plan.type, langue: plan.langue, question: plan.question }, moi, maintenant) : '' });
       const red = await raRediger({ plan, faits, messages: f.messages, pseudo: f.login, R, deja, auto: true, contexteTexte: cx.texte });
-      if (!red.texte) { nouvelles.push(Object.assign(e, { geste: 'a_julien', etat: 'a_julien', raison: red.raison })); continue; }
+      if (!red.texte) { nouvelles.push(Object.assign(e, { geste: 'au_vendeur', etat: 'au_vendeur', raison: red.raison })); continue; }
       nouvelles.push(Object.assign(e, { geste: plan.geste, texte: red.texte, source: red.source, offre: plan.action ? { geste: plan.action.geste, prixC: plan.action.prixC } : null,
         etat: essai ? 'essai' : 'prevu', du: maintenant + delaiOffreMs() * (await facteurPrudence(uid)) }));
       deja.push(red.texte);
@@ -52997,7 +52997,7 @@ async function raTick(uid) {
       // LE PLANCHER, relu AU GESTE : jamais une offre dessous, quoi qu'il soit arrivé depuis la décision.
       const reg2 = await offreAutoReglages().catch(() => null);
       const pl = reg2 ? raPlancher(reg2.mins[du.item], reg2.achats[du.item], R.plancherPct) : null;
-      if (!du.offre || !(pl > 0) || !(Number(du.offre.prixC) >= pl)) { await raNoter(uid, { id: du.id, geste: 'a_julien', etat: 'a_julien', fin: 'plancher_au_geste' }); return 0; }
+      if (!du.offre || !(pl > 0) || !(Number(du.offre.prixC) >= pl)) { await raNoter(uid, { id: du.id, geste: 'au_vendeur', etat: 'au_vendeur', fin: 'plancher_au_geste' }); return 0; }
       r = await contreOffreAuto({ uid, acc, o: { conv: du.conv, tx: du.tx, item: du.item }, prix: Number(du.offre.prixC) / 100, messages: [du.texte] });
     } else {
       const c2 = await compterAction(String(uid), ACTIONS_MAX_HEURE - RESERVE_GESTES);
