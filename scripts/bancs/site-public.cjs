@@ -315,7 +315,8 @@ async function fonctionsIa(nav, opt, nom, url) {
         deb: document.documentElement.scrollWidth - innerWidth };
     });
     const esp = (x) => String(x || '').replace(/[\u00a0\u202f]/g, ' ').trim();
-    if (!dit(!!v && v.vu, `${nom} P9 le bloc des fonctions IA est rendu et visible`)) return;
+    dit(!!v && v.vu, `${nom} P9 le bloc des fonctions IA est rendu et visible`);
+    if (!v || !v.vu) return;
     dit(v.fonctions === 'annonce,reponses', `${nom} P9 les deux fonctions : l'annonce depuis les photos, les réponses par paliers`, v.fonctions);
     dit(esp(v.ou) === esp(FR['accueil.ia.ou']) && /ordinateur/i.test(v.ou) && /Chrome/.test(v.ou) && /pas sur t[ée]l[ée]phone/i.test(v.ou) && v.icone, `${nom} P9 « ${FR['accueil.ia.ou']} » avec l'icône ordinateur`, v.ou);
     dit(esp(v.photos) === esp(FR['accueil.ia.photos']) && /partout/i.test(v.photos) && /t[ée]l[ée]phone compris/i.test(v.photos), `${nom} P9 le détourage et la retouche : partout, téléphone compris`, v.photos);
