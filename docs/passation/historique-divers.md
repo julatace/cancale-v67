@@ -4141,6 +4141,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, claude/demos-anim-20dec)
 - **19 déc. · VRM Apprentie 1.0.0 : extension À PART qui apprend à publier (Leboncoin, Vestiaire)** en regardant SA publication faite à la main (aucun clic, `isTrusted` seul, champs sensibles et texte de l’annonce jamais gardés, requêtes en forme) ; la page vrm.center écrit le geste dans `vrm_gestes_appris` · `2026-12-19-extension-apprentie.md` · geste : installer `VRM-Apprentie.zip`, publier une annonce sur chaque site avec « Apprendre ».
 
+### Lignes du §9 de CLAUDE.md déplacées le 21 déc. (telles quelles)
+- **20 déc. · Logo SVG, voyant de l'extension (allumée/éteinte/pas su), marques en boîte 1,5×, filtre plateforme puis comptes** · banc `logo-extension-sites` · geste : aucun.
+- **19 déc. · Offres 20 € / 25 €** : Solo = UNE plateforme choisie par lui (tous ses comptes, changement tous les 30 j), Pro = toutes ; annuel 200/250 € ; supplément par compte retiré ; règle `api/_lib/plan-regle.js`, CGV 2026-12-19 · `docs/passation/2026-12-19-offres-20-25.md` · geste : créer les 4 prix Stripe (pas à pas en fin de fichier).
 ### Déplacé de CLAUDE.md §9 le 20 déc. (tel quel)
 - **19 déc. · Stock « À ranger » = en ligne (Vinted, Leboncoin, eBay, Vestiaire, marque de chaque site) + fiches à poster — rien d'autre** (sa demande ; retours et « remises » ni en ligne ni préparés n'y sont plus, masquées et « à confirmer » restent à part ; annonces pas lues ⇒ « — ») : règle unique `src/stockARanger.js`, deux groupes téléphone et ordinateur · `docs/passation/2026-12-19-stock-a-ranger.md` · banc `stock-a-ranger` · geste : aucun.
 ## Déplacé de CLAUDE.md §9 le 20 déc. 2026 (tel quel, claude/train4-19dec, après #2303)
@@ -4324,3 +4327,22 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **21 déc. · Relier une vente à un achat Kops (ext. 5.747.0, `achatsliens`, train 8)** : achats Kops dans « Relier » (offre à 20 €, sinon cachés et dit), une rangée si reliés dans l'onglet Achats, prix = montant LU, saisie gardée, « Acheté via Kops » · `2026-12-21-vente-achat-kops.md` · geste : installer 5.745.
 - **21 déc. · Panneau : onglet « Achats » (ext. 5.747.0, `ongletachats`, train 8)** : achats de tous ses comptes comme Messages, lecture honnête, Kops à 20 € seul (`kopsDansOffre`) par identité ; bandeau « Autorise… » retiré · `2026-12-21-ext-onglet-achats.md` · geste : installer 5.744.
 - **21 déc. nuit · `ProposerOffre` = LA proposition d'offre (une par écran, sinon rangée au cadenas) ; écran des offres « encore mieux » (CSS + WAAPI, pas GSAP : CSP)** · `2026-12-21-offres-finales.md` · geste : aucun.
+### Lignes de §9 (déplacées telles quelles de CLAUDE.md le 21 déc. 2026, publier-refonte)
+- **21 déc. · « Nouvel article » en 5 étapes : analyse des photos annoncée puis animée (IA de Chrome à l'ordinateur, règles sans le mot IA sur iPhone), « Rempli par VRM » / « À vérifier », tous les champs, sans prix d'achat (l'achat relié)** · `2026-12-21-nouvel-article.md` · banc `nouvel-article` · geste : aucun.
+- **21 déc. · Relier une vente à un achat Kops (ext. 5.745.0, `achatsliens`, train 8)** : achats Kops dans « Relier » (offre à 20 €, sinon cachés et dit), une rangée si reliés dans l'onglet Achats, prix = montant LU, saisie gardée, « Acheté via Kops » · `2026-12-21-vente-achat-kops.md` · geste : installer 5.745.
+- **21 déc. · Codes de retrait hors ligne « dans tous les cas »** : dès la panne courte (avant : rien 1 h), à froid ; liste hors ligne 805 → 777, sous la borne 800 gardée ; banc `codes-hors-ligne` en CI · geste : aucun.
+- **20 déc. · « Tes notifications »** : chaque type envoyé, son aperçu, son interrupteur, « Tester » ; s'ouvre dès les notifications acceptées · `2026-12-20-notifications-reglages.md` · geste : aucun.
+- **20 déc. · Mode équipe « Bientôt »** (« on le fera plus tard ») : rangée Équipe + badge, inerte ; porte de l'aide fermée ; code gardé, rouvrir = `MODE_EQUIPE_OUVERT` (`src/modeEquipe.js`) ; 016 retirée des gestes · `audit-equipe-bientot`, banc `equipe-bientot` · geste : aucun.
+- **20 déc. · Communauté : « Créer un groupe » / « Entrer » seulement dans l'onglet Groupes** (la carte garde les puces du groupe affiché + « Gérer mes groupes › » et ses demandes à confirmer) · `src/communaute/Communaute.jsx`, banc `communaute` partie 020 · geste : aucun.
+- **20 déc. · « Où dans le stock » revient sur « À envoyer » (rangée, colonne), « Copier » au comptoir, aide « Un ordinateur toujours allumé »** · `2026-12-20-remettre-stock-copier.md` · geste : aucun.
+- **20 déc. · « Scanner une photo » (Plus › Outils, colonne › Outils)** : filigrane lu dans le navigateur (marque à clé puis ancienne, Worker, sans clé ni serveur) ⇒ trouvé · N° + article / introuvable + code / aucun lu / pas su · `2026-12-20-scanner-filigrane.md` · banc `scanner-filigrane` · geste : aucun.
+
+### Extension servie — 5.743 (déplacé tel quel le 21 déc. 2026, publier-refonte)
+**Extension servie : 5.743.0** (21 déc., train 7 : 5.743 = 5.742 + Kops capté en entier : point relais, code, QR, suivi, montants, articles, vendeur (`kopstout`) ; 5.742 et avant : `historique-divers.md`, « Extension servie — 5.742 »).
+
+### Installer l’extension — 5.743 (déplacé tel quel le 21 déc. 2026, publier-refonte)
+- Installer l’extension **5.743.0** (21 déc. : tout ce que Kops montre capté ; 5.742 et avant : `historique-divers.md`, « Installer l’extension — 5.742 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`) et garder un onglet vinted.fr ouvert (plus besoin d'ouvrir « Mes commandes ») ; migration 052 facultative, pas appliquée ; 3 e-mails iCloud en quarantaine à réclamer (« Vérifié, c’est à moi »).
+
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 21 déc. (publier-serie)
+- **21 déc. · L’extension pour toutes les offres (ext. 5.746.0, `offresplan`, train 8)** : le panneau dit SON offre (ce qui reste du mois/jour, lu du serveur, pas su ⇒ « — »), une série au-delà du quota refusée entière, Kops/N° en rangée verrouillée, Leboncoin/Vestiaire/eBay : une ligne calme hors Tout VRM · `2026-12-21-ext-offres.md` · geste : extension 5.746.

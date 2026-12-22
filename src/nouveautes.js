@@ -41,6 +41,16 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (21 déc., publier-refonte) Julien : « créer une publication c'est de la merde », « pas guidé », « pas les catégories comme sur
+  // Vinted », « pas fait par l'IA ». Publier en 4 étapes, la vraie catégorie Vinted, chaque site suivi en direct jusqu'à « en ligne » relue.
+  // (21 déc., publier-serie) Julien, après la vidéo d'Optisell : « je vais pouvoir faire ça sur VRM ». Beaucoup de photos, un article
+  // chacune, fond propre au choix, analyse, grille « prêt / à vérifier », « Tout publier » — tout sur son appareil, gratuit.
+  { id: 'ia-chrome-remplit', date: '2026-12-22', titre: 'L’IA de Chrome remplit tout', phrase: 'Catégorie, marque, taille : choisies dans les listes de Vinted.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-n-plus]' },
+  { id: 'publier-en-serie', date: '2026-12-21', titre: 'Publier en série, fond propre', phrase: 'Tes photos deviennent des articles prêts, gratuitement.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-n-plus]' },
+  { id: 'publier-guide-direct', date: '2026-12-21', titre: 'Publier : guidé, suivi en direct', phrase: 'Vraies catégories Vinted, chaque étape vue, en ligne relue.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-pg-continuer]' },
+  // (21 déc., nouvel-article) Julien : « on n'est pas du tout accompagné », « prix d'achat, c'est débile ». Cinq étapes,
+  // l'analyse des photos remplit la fiche (champs « à vérifier » soulignés), le prix d'achat vient de l'achat relié.
+  { id: 'nouvel-article-pas-a-pas', date: '2026-12-21', titre: 'Nouvel article : guidé pas à pas', phrase: 'Tes photos remplissent la fiche, tu vérifies, tu publies.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-na-entree]' },
   // (21 déc., offres-finales) Julien : « l'offre gratuite… 10 € l'extension avec absolument tout… 20 € absolument tout ».
   { id: 'offres-mieux', date: '2026-12-21', titre: 'Les offres, plus claires et vivantes', phrase: 'Comparer, questions, et une seule proposition par écran.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },
   // (21 déc., achats-design) Julien : « tu peux faire beaucoup mieux », l'anneau « comme dans Kops ».

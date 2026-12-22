@@ -153,4 +153,4 @@ function faAnnuler(ligne, cles, maintenant) {
   }
   return { ok: true, jobs: L.jobs };
 }
-export { faAnnuler, FA_ID, FA_SITES, FA_SITES_AUSSI, faOptions, faDepotIssue, FA_ETATS, FA_PASSAGERS, faCle, faLigne, faDemande, faProchaine, faVendue, faApres, faEntree };
+export { faAnnuler, FA_ID, FA_MAX, FA_SITES, FA_SITES_AUSSI, faOptions, faDepotIssue, FA_ETATS, FA_PASSAGERS, faCle, faLigne, faDemande, faProchaine, faVendue, faApres, faEntree };

@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'publier-en-serie': {
+    en: ['Bulk listing, clean background', 'Your photos become ready items, for free.'],
+    es: ['Publicar en serie, fondo limpio', 'Tus fotos se vuelven artículos listos, gratis.'],
+    it: ['Pubblica in serie, sfondo pulito', 'Le tue foto diventano articoli pronti, gratis.'],
+    de: ['Serien-Upload, sauberer Hintergrund', 'Deine Fotos werden fertige Artikel, kostenlos.'],
+  },
+  'publier-guide-direct': {
+    en: ['Publish: guided, followed live', 'Real Vinted categories, every step shown, live once read back.'],
+    es: ['Publicar: guiado y en directo', 'Categorías reales de Vinted, cada paso visible, en línea comprobado.'],
+    it: ['Pubblica: guidato, seguito dal vivo', 'Vere categorie Vinted, ogni passo visibile, online verificato.'],
+    de: ['Veröffentlichen: geführt, live verfolgt', 'Echte Vinted-Kategorien, jeder Schritt sichtbar, online geprüft.'],
+  },
+  'nouvel-article-pas-a-pas': {
+    en: ['New item: guided step by step', 'Your photos fill in the listing, you check, you publish.'],
+    es: ['Nuevo artículo: guiado paso a paso', 'Tus fotos rellenan la ficha, revisas y publicas.'],
+    it: ['Nuovo articolo: guidato passo passo', 'Le tue foto compilano la scheda, controlli e pubblichi.'],
+    de: ['Neuer Artikel: Schritt für Schritt', 'Deine Fotos füllen das Inserat, du prüfst, du veröffentlichst.'],
+  },
   'offres-mieux': {
     en: ['Plans, clearer and livelier', 'Compare, questions, and one offer per screen.'],
     es: ['Los planes, más claros y vivos', 'Comparar, preguntas y una sola oferta por pantalla.'],

@@ -25336,6 +25336,30 @@ function poserEtapeAction(id, etape, extra) {
   _chaineEtapeAction = suite.then(() => {}, () => {});
   return suite;
 }
+// 5.750 (`publierfrise`, 21 déc. — Julien : « créer une publication c'est de la merde », « pas du tout guidé ») : l'écran plein
+// du DÉPÔT d'une fiche dit, champ par champ, ce que VRM remplit dans le formulaire de Vinted : chaque champ « en cours » sur la
+// preuve posée juste avant de le remplir (`creerVintedFiche` → `preuve('champ')`), « fait » quand le suivant commence ou que le
+// brouillon est envoyé ; puis ce qui reste pour lui (`aFinir` rendu par Vinted : « la catégorie », « la 2e couleur »…), puis
+// « Valider » (en cours, fait, ou refusé avec SA raison). Posé seulement sur l'écran de CE dépôt (même sorte, même compte).
+const CHAMPS_DEPOT_ECRAN = Object.freeze(['photos', 'categorie', 'titre', 'description', 'marque', 'taille', 'couleurs', 'colis', 'etat', 'prix']);
+function poserDepotAction(uid, ficheId, k, d) {
+  const suite = _chaineEtapeAction.then(async () => {
+    const a = await lireActionEnCours();
+    if (!a || a.sorte !== 'deposer' || String(a.uid || '') !== String(uid || '')) return;
+    const p0 = a.depot && a.depot.id === String(ficheId) ? a.depot : { id: String(ficheId), champs: {}, reste: [], valider: '' };
+    const p = { id: p0.id, champs: Object.assign({}, p0.champs), reste: (p0.reste || []).slice(), valider: p0.valider || '', ...(p0.raison ? { raison: p0.raison } : {}) };
+    const finirCours = () => { for (const c of Object.keys(p.champs)) if (p.champs[c] === 'cours') p.champs[c] = 'fait'; };
+    if (k === 'photos') p.champs.photos = 'fait';
+    else if (k === 'champ' && d && CHAMPS_DEPOT_ECRAN.includes(d.champ)) { finirCours(); p.champs[d.champ] = 'cours'; }
+    else if (k === 'brouillon') { finirCours(); p.brouillon = true; }
+    else if (k === 'reste') { finirCours(); p.brouillon = true; p.reste = (Array.isArray(d && d.aFinir) ? d.aFinir : []).map((x) => String(x || '').slice(0, 60)).filter(Boolean).slice(0, 6); }
+    else if (k === 'valider') { p.valider = ['cours', 'fait', 'refus'].includes(d && d.etat) ? d.etat : ''; if (d && d.etat === 'refus') p.raison = String(d.raison || '').slice(0, 200); }
+    else return;
+    await poserAction({ ...a, depot: p });
+  });
+  _chaineEtapeAction = suite.then(() => {}, () => {});
+  return suite;
+}
 async function recreerVinted(msg) {
   const uid = String(msg.uid || ''), id = String(msg.id || '');
   if (!/^\d+$/.test(uid) || !/^\d{4,15}$/.test(id)) return { accepte: false, code: 'invalide', raison: 'annonce incomplète' };
@@ -28097,10 +28121,18 @@ async function depotTick(maintenant = Date.now()) {
     const ph = GARDES_APP.photosDepot(x.fiche, st);
     if (ph.erreur || !ph.photos.length) { await fin('arret', { raison: (ph.erreur || 'aucune photo au studio') + ' — rien n’est parti', manque: ['photos'] }); return { etat: 'suite' }; }
     const payload = GARDES_APP.payloadDepot(x.fiche, ph.photos);
+    const etapesEcrites = [];   // 5.750 : les preuves de la tâche partagée, ATTENDUES avant l'issue (sinon l'issue les écrase)
     const suivi = (k, d) => { modifierDepot((y) => { const fi = y.fiches[id] = y.fiches[id] || {}; const p = fi.preuves = fi.preuves || {}; const t = Date.now();
-      if (k === 'photos') p.photos = t; else if (k === 'champ' && d && d.champ === 'prix') p.formulaire = t; else if (k === 'brouillon') p.brouillon = t; else if (k === 'ordre') { p.ordre = t; fi.ordre = d && d.etat; } else if (k === 'ordre-pas-su') fi.ordre = 'pas-su'; else if (k === 'numero') p.numero = t; else if (k === 'enLigne') p.enLigne = t; }).catch(() => {}); };
+      if (k === 'photos') p.photos = t; else if (k === 'champ' && d && d.champ === 'prix') p.formulaire = t; else if (k === 'brouillon') p.brouillon = t; else if (k === 'ordre') { p.ordre = t; fi.ordre = d && d.etat; } else if (k === 'ordre-pas-su') fi.ordre = 'pas-su'; else if (k === 'numero') p.numero = t; else if (k === 'enLigne') p.enLigne = t; }).catch(() => {});
+      // 5.750 (`publierfrise`) : l'écran plein dit, champ par champ, ce que VRM remplit (posé sur SA preuve, jamais deviné)…
+      sansRejet(poserDepotAction(a.uid, id, k, d), 'depot_action');
+      // … et la tâche partagée (`vrm_aussi_file`) garde les preuves « photos envoyées » et « brouillon » : la frise de l'app
+      //    (src/atelier/publier.js `friseSite`) avance en direct. « En ligne » ne s'y écrit JAMAIS : l'app ne le dit que RELU.
+      if (a.aussi && (k === 'photos' || k === 'brouillon')) etapesEcrites.push(sansRejet(faEcrire(a.aussi, (y) => (y.etat === 'en-cours' ? Object.assign(y, { etapes: Object.assign({}, y.etapes || {}, { [k]: Date.now() }) }) : null)), 'depot_etapes')); };
     const r = await avecActionPlein('deposer', { uid: a.uid, id, num: x.numero, total: a.ids.length }, () => creerVintedFiche(Object.assign({ cmd: 'creerVintedFiche', uid: a.uid, confirme: true, serie: true, fiche: payload }, a.reponses && typeof a.reponses === 'object' ? { reponses: a.reponses } : {}), suivi));   // 5.589 : SES réponses (la file de l'atelier)
     try { await _depotChaine; } catch (_) {}
+    try { await Promise.all(etapesEcrites.map((p) => Promise.resolve(p).catch(() => null))); } catch (_) {}
+    if (r && r.accepte === true && r.etape === 'fait') sansRejet(poserDepotAction(a.uid, id, 'reste', { aFinir: r.aFinir || [] }), 'depot_action');
     if (!(r && r.accepte === true && r.etape === 'fait')) {
       const code = String((r && r.code) || (r && r.etape) || 'sans-reponse');
       const raison = String((r && r.raison) || 'l’extension n’a pas eu de réponse claire').slice(0, 240);
@@ -28119,7 +28151,13 @@ async function depotTick(maintenant = Date.now()) {
     if (r.lie !== true) bloque.push('le N° n’a pas pu être lié');
     if (bloque.length) { await fin('brouillon-arret', { ...base, raison: `brouillon rangé sur Vinted, PAS publié : ${[...new Set(bloque)].join(', ')}. Finis-le sur Vinted (Mes brouillons) ou corrige la fiche.` }); return { etat: 'brouillon-arret', id }; }
     await pauseFormulaire('champ', a.uid);
-    const rp = await avecActionPlein('deposer', { uid: a.uid, id, num: x.numero, total: a.ids.length }, () => publierBrouillon({ cmd: 'publierBrouillon', uid: a.uid, draftId: String(r.draftId), confirme: true, num: x.numero }));
+    const rp = await avecActionPlein('deposer', { uid: a.uid, id, num: x.numero, total: a.ids.length }, async () => {
+      sansRejet(poserDepotAction(a.uid, id, 'valider', { etat: 'cours' }), 'depot_action');
+      const v = await publierBrouillon({ cmd: 'publierBrouillon', uid: a.uid, draftId: String(r.draftId), confirme: true, num: x.numero });
+      // « Valider » refusé : SA raison est dite sur l'écran, puis le dépôt s'arrête proprement (rien ne reste coincé).
+      await poserDepotAction(a.uid, id, 'valider', v && v.accepte === true && v.etape === 'fait' ? { etat: 'fait' } : { etat: 'refus', raison: String((v && v.raison) || '').slice(0, 200) }).catch(() => {});
+      return v;
+    });
     if (rp && rp.accepte === true && rp.etape === 'fait') {
       suivi('enLigne', {}); try { await _depotChaine; } catch (_) {}
       try { await noterJournal(String(a.uid), 'mise_en_ligne', { a: String(rp.itemId || r.draftId) }); } catch (_) {}
@@ -33818,7 +33856,9 @@ async function avecActionPleinBrut(sorte, msg, fn) {
     } catch (_) {}
   }
   const bilan0 = suite && Array.isArray(a0.bilan) ? a0.bilan.slice(-BILAN_MODIF_MAX) : [];
-  await poserAction({ actif: true, sorte, uid, debut: suite ? a0.debut : Date.now(), fait, total, nFini, enCours: true, prochain: null, quoi: '', item, ...(serie ? { serie } : {}),
+  // 5.750 (`publierfrise`) : « Valider » du MÊME dépôt (même fiche, même compte, juste après) garde la liste des champs remplis.
+  const depot0 = sorte === 'deposer' && a0 && a0.sorte === sorte && a0.uid === uid && a0.depot && String(a0.depot.id || '') === item.id && Date.now() - Number(a0.maj || 0) < ACTION_FRAIS_MS ? a0.depot : null;
+  await poserAction({ actif: true, sorte, uid, debut: suite ? a0.debut : Date.now(), fait, total, nFini, enCours: true, prochain: null, quoi: '', item, ...(serie ? { serie } : {}), ...(depot0 ? { depot: depot0 } : {}),
     ...(modifiable ? { modif: { id: item.id, sorte, debut: Date.now(), estimeMs: ESTIME_MODIF_MS[sorte], preuves: {}, ...(msg && (msg.auto === true || msg.modifAuto === true) ? { auto: true } : {}) }, bilan: bilan0 } : bilan0.length ? { bilan: bilan0 } : {}) });
   let r;
   try { r = await fn(); }
@@ -35822,7 +35862,8 @@ async function prListe(msg, sender) {
     if (f.vinted && f.vinted.publieAt) continue;
     const n = f.depot && Array.isArray(f.depot.photos) ? f.depot.photos.length : 0;
     const taches = {};
-    for (const s of PR_SITES) { const j = jobs[faCle(s, f.numero, cleNum)]; if (j && j.etat !== 'annule') taches[s] = { cle: faCle(s, f.numero, cleNum), etat: j.etat, attendre: j.attendre === true, confirme: Number(j.confirme) > 0, raison: String(j.raison || '').slice(0, 200), lien: String(j.lien || '').slice(0, 300), questions: prQuestions(j) }; }
+    for (const s of PR_SITES) { const j = jobs[faCle(s, f.numero, cleNum)]; if (j && j.etat !== 'annule') taches[s] = { cle: faCle(s, f.numero, cleNum), etat: j.etat, attendre: j.attendre === true, confirme: Number(j.confirme) > 0, raison: String(j.raison || '').slice(0, 200), lien: String(j.lien || '').slice(0, 300), questions: prQuestions(j),
+      etapes: { photos: !!(j.etapes && Number(j.etapes.photos) > 0), brouillon: !!(j.etapes && Number(j.etapes.brouillon) > 0) } }; }
     if (Object.values(taches).some((t) => t.etat === 'fait')) continue;   // (une tâche « brouillon » reste ici : SON « Mettre en ligne »)
     const gr = await prGrillePour(f.categorie);   // la grille servie par Vinted pour SA catégorie (pas lue ⇒ null)
     out.push({ id: String(f.id), numero: String(f.numero).slice(0, 12), nPhotos: n, creeAt: String(f.creeAt || ''),
@@ -35830,7 +35871,11 @@ async function prListe(msg, sender) {
         etat: String(f.etat || ''), couleurs: Array.isArray(f.couleurs) ? f.couleurs.slice(0, 2) : [f.couleur, f.couleur2].filter(Boolean), matieres: Array.isArray(f.matieres) ? f.matieres.slice(0, 1) : [], colis: String(f.colis || ''),
         prix: Number(f.prix) > 0 ? Number(f.prix) : null, min: String(f.min || '') },
       manque: GARDES_APP.manquesDepot(f, n, 'publier', gr.grille).manque, etat: GARDES_APP.prEtat(f, n, gr.grille),
-      grille: { cat: gr.cat, etat: gr.cat ? GARDES_APP.grilleEtat(gr.grille) : 'categorie', tailles: gr.grille ? gr.grille.options.map((o) => o.t).slice(0, 300) : [] }, taches });
+      grille: { cat: gr.cat, etat: gr.cat ? GARDES_APP.grilleEtat(gr.grille) : 'categorie', tailles: gr.grille ? gr.grille.options.map((o) => o.t).slice(0, 300) : [] }, taches,
+      // 5.750 (`publierfrise`) : ce que VRM a rempli à la création (src/enAttente/EnAttente.jsx `remplisVRM`) — « Rempli par VRM » /
+      //    « À vérifier » dans le panneau aussi ; SA saisie (ici ou dans VRM) ôte la marque.
+      remplis: f.remplisVRM && typeof f.remplisVRM === 'object' ? Object.fromEntries(Object.entries(f.remplisVRM).filter(([k, v]) => /^[a-z]{2,20}$/.test(k) && (v === 'sur' || v === 'verifier')
+        && JSON.stringify(f[k]) === JSON.stringify(((m.vrm_fiches_neuves || {})[f.id] || {})[k]))) : {} });   // changé dans le panneau ⇒ à lui
   }
   out.sort((a, b) => String(b.creeAt).localeCompare(String(a.creeAt)));
   for (const x of out.slice(0, 12)) x.photo = await prVignette(x.numero);

@@ -424,6 +424,7 @@ export default {
   "fs.jamaisSous.leboncoin": "Sur leboncoin.fr, la page « Déposer une annonce », avec l’extension.",
   "fs.jamaisSous.vestiaire": "Sur vestiairecollective.com, la page « Vendre », avec l’extension.",
   "fs.jamaisSous.ebay": "eBay les donne à ton compte connecté : un toucher suffit.",
+  "fs.coupe": "liste incomplète : rouvre vinted.fr",
   "fs.illisible": "Catégories de {site} pas lisibles",
   "fs.illisibleSous": "La forme a changé : rien n’est inventé. Rouvre {site}.",
   "fs.chargerEbay": "Charger les catégories d’eBay",
