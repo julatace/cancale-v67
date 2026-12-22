@@ -162,6 +162,15 @@ recherche (« 🔎 {recherche} from Kops ») : noté, pas construit.
 Audit : `scripts/audit-vinted-flux.cjs` (65 verts, `--prouve` 15/15), données inventées pour chaque format, les trois
 formats de montant, un message en néerlandais, la longueur, ni « ! » ni emoji ajouté.
 
+### 6. Trouvé par le banc : la carte d'Aujourd'hui n'était jamais rendue
+
+La maquette v4 d'Aujourd'hui (téléphone, et ordinateur dès qu'un compte existe) ne rend PAS la colonne `bas`
+(`src/natif/ecrans/Aujourdhui.jsx`, commentaire du 14 déc.). La question à une semaine y était posée : elle n'apparaissait
+donc jamais. Elle passe maintenant par sa prop `question`, tout en bas, posée avec les cartes (`audit-question-semaine` Q7c).
+⚠️ **Même défaut, d'avant ce lot, non corrigé ici** : « Tu recommanderais VRM ? » (`QuestionAvisApp`) et la carte
+« Invite un vendeur » (`CarteParrainageApp`) sont encore dans `bas` : ils ne se montrent qu'à l'ordinateur SANS compte.
+À trancher (le commentaire du 14 déc. dit « reste absent (maquette v4) » : peut-être voulu pour le parrainage).
+
 ## Preuves
 - `node scripts/audit-balayage-ios.cjs` (32 verts) · `--prouve` 10/10 mutations rouges.
 - `node scripts/audit-notif-doublon.cjs` (17 verts) · `--prouve` 6/6.
