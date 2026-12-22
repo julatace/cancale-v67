@@ -43,6 +43,7 @@ Garde statique : `scripts/audit-six-pieges.cjs` (44 contrôles ; `--mutations` :
 `node scripts/audit-six-pieges.cjs` · `node scripts/audit-six-pieges.cjs --mutations` · `node scripts/bancs/six-pieges.cjs` (après `npm run build`).
 Les bancs qui inscrivent un compte cochent la case par `scripts/bancs/_case-majeur.cjs`.
 `audit-traduction`, `audit-quoi-de-neuf`, `audit-relances-essai`, `audit-bilan-mois`, `audit-mails-cycle-inscription` : verts.
+`scripts/bancs/frais-carte.cjs` touche maintenant « Afficher la carte » avant de mesurer ; il était déjà rouge sur `main` (24 rouges, données de banc : « Tout », une bulle par pays, lieux + sans lieu) et l'est autant ici (21), le fond OpenFreeMap dessiné après le toucher.
 `audit-avis-negatif` est rouge sur sa garde réseau (une requête Node vers `vinted_accounts`), sans lien avec ce lot.
 
 ## Note sur l'historique des commits
