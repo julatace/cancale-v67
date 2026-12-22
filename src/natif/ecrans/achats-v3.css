@@ -459,4 +459,16 @@ html:root:root:root:root:root:root:root:root:root body .av3-tr-tiret { color: va
 }
 /* Une seule diode par tuile de statut : le point de B22 ; le trait du bas des puces d'Achats (achats-boutons.css) n'a pas de place
    dans une tuile à deux lignes (il tombait sur le nombre). */
-html:root:root:root:root:root:root:root:root:root body .av3-tel > .stc-b .stc-defile.av3-onglets > .stc-puce::after { content: none !important; display: none !important; }
+
+/* (22 déc.) Le nom de l'article sur DEUX lignes au plus, sur chaque rangée d'achat (téléphone et ordinateur). La règle de base
+   (`.n-v3-ligne-titre` : une ligne, « … ») est dans la couche vrm-v3 avec !important : la couper ne marche que DANS cette couche
+   (hors couche, un !important perd toujours contre un !important en couche). */
+@layer vrm-v3 {
+  html:root:root:root body [data-av-tuile] .n-v3-ligne-titre {
+    white-space: normal !important; overflow: hidden !important; text-overflow: clip !important;
+    display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; line-clamp: 2 !important; overflow-wrap: anywhere !important; }
+  /* une seule diode par tuile de statut (le point de B22) ; le trait du bas des puces d'Achats (achats-boutons.css, même couche)
+     tombait sur le nombre d'une tuile à deux lignes, et en haut de « Seulement Kops ». */
+  html:root:root:root:root:root:root:root:root:root body .av3-tel > .stc-b .stc-defile.av3-onglets > .stc-puce::after,
+  html:root:root:root:root:root:root:root:root:root body .av3-tel > .av3-frang .stc-puce::after { content: none !important; display: none !important; }
+}
