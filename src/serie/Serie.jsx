@@ -22,6 +22,7 @@ import { filigraneIci } from '../abonnement/filigraneOffre.js';
 import { mouvementReduit } from '../natif/outils.js';
 import { ProgrammerVue, FileProgrammee } from './Programmer.jsx';   // (22 déc., publication-programmee)
 import { progDemande, tachesProgrammees } from './programme.js';
+import { cleNum } from '../ebay/skuLot.js';   // (22 déc., train ext 11) l'identité d'un N° (§5 : « 007 » = « 7 », B007 = B7)
 import '../enAttente/fiche-guidee.css';
 import './serie.css';
 
@@ -241,7 +242,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   const enCours = prog && !prog.fini;
   const nProg = fileT ? tachesProgrammees(fileT, horloge).filter((x) => ['programmee', 'attend', 'plage'].includes(x.etat)).length : 0;
   const nomCompte = ((comptes || []).find((x) => x.uid === compte) || {}).login || compte;
-  const titreTache = (j) => { const x = articles.find((y) => y.numero && String(y.numero) === String(j.numero)); return ((x && x.champs && x.champs.titre) || tr('se.prog.numero', { n: j.numero })) + (x ? ' · N° ' + j.numero : ''); };
+  const titreTache = (j) => { const x = articles.find((y) => y.numero && cleNum(y.numero) === cleNum(j.numero)); return ((x && x.champs && x.champs.titre) || tr('se.prog.numero', { n: j.numero })) + (x ? ' · N° ' + j.numero : ''); };
   let pied = null;
   if (vue === 'photos') pied = <Bouton variante="plein" large indisponible={!nPhotos || lecture > 0} raison={tr(lecture ? 'se.lecture' : 'se.choisirAvant')} icone={<Glyphe nom="check" taille={18}/>} onClick={lancer} attrs={{ 'data-se-lancer': String(nArts) }}>{tr('se.preparer', { n: nArts })}</Bouton>;
   else if (vue === 'grille') pied = <>

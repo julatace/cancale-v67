@@ -25,7 +25,7 @@ export default {
   "se.progLib": "Photo progress",
   "se.etats": "{pret} ready · {verifier} to check · {envoye} sent",
   "se.compteVinted": "Vinted account",
-  "se.articleN": "Item {n}",
+  "se.articleN": "Untitled ({n})",
   "se.etat.attente": "Waiting",
   "se.etat.traitement": "Photos…",
   "se.etat.analyse": "Analysing…",

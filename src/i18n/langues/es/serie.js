@@ -25,7 +25,7 @@ export default {
   "se.progLib": "Progreso de las fotos",
   "se.etats": "{pret} listos · {verifier} por revisar · {envoye} enviados",
   "se.compteVinted": "Cuenta de Vinted",
-  "se.articleN": "Artículo {n}",
+  "se.articleN": "Sin título ({n})",
   "se.etat.attente": "En espera",
   "se.etat.traitement": "Fotos…",
   "se.etat.analyse": "Analizando…",

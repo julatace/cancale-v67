@@ -25,7 +25,7 @@ export default {
   "se.progLib": "Avanzamento foto",
   "se.etats": "{pret} pronti · {verifier} da verificare · {envoye} inviati",
   "se.compteVinted": "Account Vinted",
-  "se.articleN": "Articolo {n}",
+  "se.articleN": "Senza titolo ({n})",
   "se.etat.attente": "In attesa",
   "se.etat.traitement": "Foto…",
   "se.etat.analyse": "Analisi…",

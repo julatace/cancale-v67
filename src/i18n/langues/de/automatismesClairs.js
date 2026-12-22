@@ -322,7 +322,7 @@ export default {
   "acr.partira.vers": "gegen {quand}",
   "acr.partira.autres": {"one": "{nb} weiteres, ausgeschlossen oder unsicher", "other": "{nb} weitere, ausgeschlossen oder unsicher"},
   "acr.ex.pseudo": "lea_75",
-  "acr.ex.article": "Air Max 90",
+  "acr.ex.article": "Jeansjacke",
   "acr.pq": "Jede Einstellung gilt für das gewählte Konto und wird sofort gespeichert. Die Erweiterung liest sie vor jedem Versand erneut. Einschalten fragt immer nach deiner Bestätigung.",
   "acr.pq.offre": "„Was gesendet wird“ stammt aus bereits gelesenen Unterhaltungen; die Erweiterung prüft vor dem Schreiben alles erneut (Verkauf, Zahlung, Bewertung).",
   "acr.colissimo": "Colissimo: Abgabe",

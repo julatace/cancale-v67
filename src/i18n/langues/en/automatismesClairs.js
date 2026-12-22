@@ -322,7 +322,7 @@ export default {
   "acr.partira.vers": "around {quand}",
   "acr.partira.autres": {"one": "{nb} other, set aside or not sure", "other": "{nb} others, set aside or not sure"},
   "acr.ex.pseudo": "lea_75",
-  "acr.ex.article": "Air Max 90",
+  "acr.ex.article": "Denim jacket",
   "acr.pq": "Each setting applies to the chosen account and is saved at once. The extension reads it again before each send. Turning on always asks for your confirmation.",
   "acr.pq.offre": "“What will be sent” comes from conversations already read; the extension checks everything again (sale, payment, rating) before writing.",
   "acr.colissimo": "Colissimo: drop-off",
