@@ -221,7 +221,10 @@ export async function genererAnnonce({ article, images = [], texte = '', catalog
   const l = Array.isArray(images) ? images : [];
   const choisies = l.length <= PHOTOS_EN_LIGNE ? l : [...l.slice(0, PHOTOS_EN_LIGNE - 1), l[l.length - 1]];
   const n = choisies.length;
-  const entree = [{ role: 'user', content: [{ type: 'text', value: (court(texte, 1500) || '') }, ...choisies.map((b) => ({ type: 'image', value: b }))] }];
+  // (22 déc., banc ia-qualite) Le vendeur n'a RIEN écrit (une annonce faite des seules photos) : la route serveur refuse un texte
+  // vide (400 « taille », lireDemande) — mesuré par scripts/ia-qualite (a02, a12) : l'annonce ne se faisait jamais. Le texte dit
+  // alors ce fait, et rien d'autre (aucune consigne).
+  const entree = [{ role: 'user', content: [{ type: 'text', value: (court(texte, 1500) || 'Le vendeur n’a rien écrit : seulement les photos.') }, ...choisies.map((b) => ({ type: 'image', value: b }))] }];
   let sortie;
   try { sortie = await s.prompt(entree, { responseConstraint: schemaAnnonce(catalogue, n) }); }
   catch (_) { return { ok: false, raison: (refus && refus.raison) || 'pas-su' }; }

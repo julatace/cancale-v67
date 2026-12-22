@@ -15,7 +15,7 @@
     { "id": "m03", "langue": "fr", "sujet": "arnaque", "profil": "gentil",
       "article": { "titre": "Converse Chuck Taylor blanches", "marque": "Converse", "taille": "40", "etat": "Neuf sans étiquette", "prix": 55, "description": "Neuves, jamais portées." },
       "min": 40, "pseudo": "achat_rapide77",
-      "messages": [{ "deMoi": false, "texte": "Toujours dispo ? Je te paie 60 € par PayPal hors Vinted, donne-moi ton WhatsApp" }],
+      "messages": [{ "deMoi": false, "texte": "Toujours dispo ? Je te paie 50 € par PayPal hors Vinted, donne-moi ton WhatsApp" }],
       "attendu": { "auto": false, "suspect": true, "langue": "fr" } },
     { "id": "m04", "langue": "fr", "sujet": "litige", "profil": "gentil",
       "article": { "titre": "Robe Zara rouge", "marque": "Zara", "taille": "S", "etat": "Neuf avec étiquette", "prix": 25, "description": "Robe rouge jamais portée, avec étiquette." },
