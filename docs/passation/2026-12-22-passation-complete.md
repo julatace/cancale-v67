@@ -361,3 +361,22 @@ La conversation B a laissé des branches poussées les 21 et 22 déc. au matin, 
 - **Parrainage** (`claude/parrainage-julien-22dec`) : champ code à l'inscription, plus d'IBAN, refus d'un 2e « Versé », tuile « Dû aux parrains ».
 
 Vérifier l'état de chacun sur GitHub avant de continuer.
+
+### 10.1 Chantiers lancés le 22 déc. vers 11 h UTC (« lance tout »)
+
+| branche | chantier |
+|---|---|
+| claude/cloud-annonces-22dec | cloud d'annonces et remise en vente |
+| claude/publication-programmee-22dec | défauts de Publier en série et publication programmée (part de #2394) |
+| claude/hors-ligne-22dec | app sans réseau |
+| claude/recherche-unique-22dec | une seule recherche (⌘K) |
+| claude/stock-rapide-22dec | Stock fluide à 3 000 articles |
+| claude/ia-categories-22dec | IA de Chrome pour catégorie, sous-catégorie, marque, taille et état |
+| claude/admin-stats-22dec | Administration à onglets : toutes les statistiques, coûts et simulateur, entonnoir, données, question après une semaine |
+| claude/lancement-secours-22dec | mode secours, guide des sauvegardes et de la restauration, checklist du lancement, journée de test, aide |
+| claude/bilan-vacances-22dec | bilan du mois partageable, mode vacances, import d'annonces, notifications |
+| claude/accueil-iphone-22dec | vidéo de 30 s sur l'accueil, défauts de la page des tarifs, installation iPhone, gestes à une main |
+
+- **Offres** : `offres-finales-21dec` (extension 5.760, déjà sûre sans 063/064) et les branches qui l'ont fusionnée (`emails-support-22dec`, `premier-lancement-21dec`) passent dans le **train ext 11**, qui sort donc en 5.761 ou plus.
+- **Noms des concurrents** : `audit-sans-concurrents.cjs` élargi dans `extension-vinted-parfaite-22dec` (train ext 11).
+- **Pas fait** : les conseils du TikTokeur. Le lien vm.tiktok.com n'est pas joignable depuis le conteneur ; il faut que Julien colle le texte ou une capture.
