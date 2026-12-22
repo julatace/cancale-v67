@@ -12,7 +12,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path'), fs = require('fs');
-const FICHIER_REFERENCE = path.join(__dirname, 'regard-revendeur-reference.json');
+const FICHIER_REFERENCE = path.join(__dirname, 'references', 'regard-revendeur-reference.json');
 const COURANTS = ['vendu', 'imprimer', 'poster', 'trouvernum', 'offre'];
 const PLAFOND_COURANT = 3;   // §2.10 vise 1 à 2 ; « trouver N° » compte la loupe + le résultat (la frappe n'est pas un toucher)
 

@@ -1,0 +1,67 @@
+{
+ "_lisezmoi": "Touchers mesurés par scripts/bancs/regard-revendeur.cjs (22 déc., build de la branche). Un geste absent = pas de chemin aujourd'hui (impasse), dit dans docs/passation/2026-12-22-regard-revendeur.md. On BAISSE un nombre quand un geste raccourcit ; on ne le monte jamais (audit-touchers-gestes T4).",
+ "lea": {
+  "390": {
+   "vendu": 1,
+   "imprimer": 1,
+   "poster": 1,
+   "publier": 2,
+   "achat": 1,
+   "connecter": 2
+  },
+  "1512": {
+   "vendu": 1,
+   "imprimer": 1,
+   "poster": 1,
+   "publier": 2,
+   "achat": 1,
+   "connecter": 3
+  }
+ },
+ "karim": {
+  "390": {
+   "vendu": 1,
+   "imprimer": 1,
+   "poster": 1,
+   "trouvernum": 2,
+   "publier": 2,
+   "offre": 3,
+   "favoris": 1,
+   "benefice": 0,
+   "dort": 5,
+   "achat": 1,
+   "urssaf": 1,
+   "connecter": 2
+  },
+  "1512": {
+   "vendu": 1,
+   "imprimer": 1,
+   "poster": 1,
+   "publier": 2,
+   "offre": 2,
+   "favoris": 1,
+   "benefice": 0,
+   "achat": 1,
+   "urssaf": 1,
+   "connecter": 3
+  }
+ },
+ "sophie": {
+  "390": {
+   "vendu": 1,
+   "poster": 1,
+   "publier": 2,
+   "benefice": 0,
+   "urssaf": 1,
+   "connecter": 2
+  },
+  "1512": {
+   "vendu": 1,
+   "poster": 1,
+   "publier": 2,
+   "benefice": 0,
+   "urssaf": 1,
+   "connecter": 3
+  }
+ }
+}

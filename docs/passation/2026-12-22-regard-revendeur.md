@@ -21,7 +21,7 @@ j'ai gagné ce mois · ce qui dort · retrouver un achat · quoi déclarer à l'
 
 - `scripts/bancs/regard-revendeur.cjs` compte touchers, écrans, défilés et mots lus ; il est **rouge** si l'un des
   5 gestes les plus courants (vendu, imprimer, poster, N°, offre) prend plus de touchers que
-  `scripts/bancs/regard-revendeur-reference.json` ou n'aboutit plus.
+  `scripts/bancs/references/regard-revendeur-reference.json` ou n'aboutit plus.
 - `scripts/audit-touchers-gestes.cjs` (sans navigateur) garde la référence : présente pour les 3 revendeurs × 2
   largeurs, ≤ 3 touchers par geste courant, jamais plus haute que celle d'`origin/main`, juge branché ;
   `--prouve` : chaque mutation rend l'audit rouge.
