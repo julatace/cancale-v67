@@ -164,7 +164,7 @@ async function panneau(nav, L) {
     const vis = (el) => !!(el && el.getClientRects().length && getComputedStyle(el).display !== 'none');
     const f = q('[data-pret-fiche]');
     const ctl = f ? [...f.querySelectorAll('button, input, select, textarea')].filter(vis).filter((b) => !b.closest('.pb-fil') && !b.closest('summary') && b.type !== 'checkbox') : [];
-    const pil = f ? [...f.querySelectorAll('button, .pb-champ, .pb-frise, .pb-bilan')].filter(vis).filter((b) => { const rr = b.getBoundingClientRect(); const rad = parseFloat(getComputedStyle(b).borderTopLeftRadius) || 0; return rad > 12.5 && Math.abs(rr.width - rr.height) > 2; }).map((b) => (b.className || b.tagName) + ':' + getComputedStyle(b).borderTopLeftRadius + ':' + b.textContent.trim().slice(0, 20)) : [];
+    const pil = f ? [...f.querySelectorAll('button, .pb-champ, .pb-frise, .pb-bilan')].filter(vis).filter((b) => !b.matches('.vu-btn')).filter((b) => { const rr = b.getBoundingClientRect(); const rad = parseFloat(getComputedStyle(b).borderTopLeftRadius) || 0; return rad > 12.5 && Math.abs(rr.width - rr.height) > 2; }).map((b) => (b.className || b.tagName) + ':' + getComputedStyle(b).borderTopLeftRadius + ':' + b.textContent.trim().slice(0, 20)) : [];
     return { fiche: f ? f.getAttribute('data-pret-fiche') : null, liste: !!q('[data-pret-ouvrir]'),
       marques: Object.fromEntries([...r.querySelectorAll('[data-pret-marque]')].map((x) => [x.getAttribute('data-pret-ligne'), x.getAttribute('data-pret-marque')])),
       textes: [...r.querySelectorAll('[data-pret-marque-txt]')].map((x) => x.textContent.trim()),
@@ -184,7 +184,7 @@ async function panneau(nav, L) {
     dit(a && a.marques.marque === 'vrm' && a.marques.taille === 'vrm' && a.marques.etat === 'verifier' && a.marques.categorie === 'vrm' && a.textes.length >= 4, `${nom} F1 chaque champ que VRM a rempli est marqué (« Rempli par VRM » · « À vérifier »)`, a);
     dit(a && a.bilan === '4/1', `${nom} F1 le bilan : « 4 champs remplis · 1 à vérifier »`, a && a.bilan);
     dit(a && a.frise === 'fait,fait,cours,attente', `${nom} F2 la frise de SA publication : Envoi ✓ Photos ✓ Brouillon en cours, « En ligne » jamais posé ici`, a && a.frise);
-    dit(a && !a.pilules.length, `${nom} F3 aucune pilule (rayon ≤ 12)`, a && a.pilules);
+    dit(a && !a.pilules.length, `${nom} F3 aucune pilule (rayon ≤ 12) hors des boutons partagés du v4 (`.vu-btn`, ronds exprès, audit-extension-v4)`, a && a.pilules);
     dit(a && !a.petits.length && !a.debord, `${nom} F3 cibles ≥ 40 dans la fiche, rien ne déborde`, a && { p: a.petits, d: a.debord });
     await tt.pg.screenshot({ path: path.join(SORTIE, `f1-panneau-${L.largeur}-${L.theme}.png`) });
     dit(!tt.erreurs.length, `${nom} F aucune erreur de page`, tt.erreurs);

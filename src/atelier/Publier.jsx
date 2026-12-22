@@ -603,7 +603,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
                 : <Rond etat={e.etat}/>}
             </div>
             <FriseSite site={s} frise={fr}/>
-            {e.etat === 'enligne' ? <CarteEnLigne site={s} nomSite={NOMS[s]} photo={photo} titre={titreArticle} prix={Number.isInteger(prixC) ? prixC / 100 : null} lien={e.lien}/> : null}
+            {e.etat === 'enligne' ? <CarteEnLigne site={s} nomSite={NOMS[s]} photo={photo} titre={titreArticle} prix={Number.isInteger(prixC) ? prixC / 100 : null} lien={e.lien || (gs && gs.lien) || ''}/> : null}
             {sous && e.lien ? <a className="pg-site-sous atvp-raison" href={e.lien} target="_blank" rel="noopener noreferrer" data-atvp-phrase="" data-atvp-relire={s}>{sous}</a>
               : <p className="pg-site-sous atvp-raison" data-atvp-phrase="">{sous}</p>}
             {precis ? <p className="pg-site-sous atvp-precis" data-atvp-precis="">{precis}</p> : null}

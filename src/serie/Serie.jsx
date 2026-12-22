@@ -188,7 +188,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   if (vue === 'photos') pied = <Bouton variante="plein" large indisponible={!nPhotos || lecture > 0} raison={tr(lecture ? 'se.lecture' : 'se.choisirAvant')} icone={<Glyphe nom="check" taille={18}/>} onClick={lancer} attrs={{ 'data-se-lancer': String(nArts) }}>{tr('se.preparer', { n: nArts })}</Bouton>;
   else if (vue === 'grille') pied = <>
     {dit ? <p className="se-dit" role="status" data-se-dit="">{dit}</p> : null}
-    <Bouton variante="plein" large chargement={envoi} indisponible={!c.pret || enCours} raison={tr(enCours ? 'se.attendre' : 'se.aucunPret')} icone={<Glyphe nom="send" taille={18}/>} onClick={toutPublier} attrs={{ 'data-se-publier': String(c.pret) }}>{tr('se.toutPublier', { n: c.pret })}</Bouton></>;
+    <Bouton variante="plein" large className="se-publier" chargement={envoi} indisponible={!c.pret || enCours} raison={tr(enCours ? 'se.attendre' : 'se.aucunPret')} icone={<Glyphe nom="send" taille={18}/>} onClick={toutPublier} attrs={{ 'data-se-publier': String(c.pret) }}>{tr('se.toutPublier', { n: c.pret })}</Bouton></>;
   else if (vue === 'article' && a) pied = <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={valider} attrs={{ 'data-se-valider': '' }}>{tr('se.valider')}</Bouton>;
 
   return (

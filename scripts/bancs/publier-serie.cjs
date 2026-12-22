@@ -221,7 +221,7 @@ async function parcours(browser, { nom, largeur, tactile, sombre }) {
     dit(await page.evaluate(() => getComputedStyle(document.querySelector('[data-se-avap]')).getPropertyValue('--se-x').trim() !== '50%'), `${nom} F : le curseur avant/après bouge`);
     await page.screenshot({ path: path.join(SHOTS, `${nom}-4-avap.png`) });
     await visuels(page, nom, 'article');
-    await page.goto('about:blank').catch(() => {});
+    { const n = erreurs.length; await page.goto('about:blank').catch(() => {}); erreurs.length = n; }   // about:blank n'est pas l'app (les scripts d'init du banc y lisent localStorage, refusé)
     // (le reste du parcours repart d'une page neuve pour les autres scénarios)
     return { page, ctx, erreurs, url };
   } catch (e) { dit(false, `${nom} : parcours interrompu`, String(e && e.message || e).slice(0, 400)); try { await page.screenshot({ path: path.join(SHOTS, `${nom}-echec.png`) }); } catch (_) {} return { page, ctx, erreurs, url, casse: true }; }
@@ -265,6 +265,7 @@ async function publication(browser, { nom, largeur, tactile, sombre }) {
     dit(e2.filter((e) => e === 'envoye').length === 3 && e2.filter((e) => e === 'verifier').length === N - 3, `${nom} G : les « à vérifier » ne sont pas partis`, e2);
     dit(await page.getAttribute('[data-se-publier]', 'data-se-publier') === '0', `${nom} G : plus rien à publier (jamais deux fois)`);
     await page.screenshot({ path: path.join(SHOTS, `${nom}-6-envoyes.png`) });
+    await page.waitForTimeout(400);   // la fin du « chargement » du bouton
     await visuels(page, nom, 'envoyés');
     if (VIDEO) { await lent(2500); return { ctx, erreurs }; }
 

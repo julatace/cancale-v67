@@ -307,7 +307,7 @@ async function passe(nav, L) {
     await visuels(page, nom, 'S1 vérifier');
     await page.waitForTimeout(700);
     const mv = await m6(page);
-    dit(mv.publier && /Vinted/.test(mv.publier) && !/^Publier$/.test(mv.publier), `${nom} M6. le bouton dit verbe + objet (« Publier sur Vinted »)`, mv.publier);
+    dit(mv.publier && /^Publier sur \S/.test(mv.publier), `${nom} M6. le bouton dit verbe + objet (« Publier sur Vinted », « Publier sur 3 sites »)`, mv.publier);
     dit(mv.roule && Number(mv.roule) > 0 && mv.rouleTxt && mv.rouleTxt.replace(/[^\d]/g, '') === String(Math.round(Number(mv.roule) * 100)), `${nom} M6. le prix défile et S'ARRÊTE sur SA valeur`, mv);
     // Retour : une étape en arrière, rien de perdu.
     await toucher(page, tactile, '[data-atv-fermer]'); await page.waitForTimeout(200);

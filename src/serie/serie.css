@@ -92,4 +92,7 @@
 @media (prefers-reduced-motion: reduce) { .se-art { animation: none; } .se-art-rond { animation: none; } .se-prog-barre span { transition: none; } }
 }
 /* Le titre se relit dans sa proposition (Accepter ou Modifier) : pas une seconde fois dans les champs. */
-@layer vrm-natif { [data-se-relu] [data-na-groupe="essentiel"] [data-na-champ="titre"] { display: none; } }
+@layer vrm-natif { [data-se-relu] [data-na-groupe="essentiel"] [data-na-champ="titre"] { display: none; }
+  /* « Tout publier » : 44 px affichés dans tous ses états (chargement, éteint, après l'envoi) */
+  [data-se] .se-publier.se-publier { min-height: 44px; box-sizing: border-box; }
+}
