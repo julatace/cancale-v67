@@ -72,12 +72,20 @@ Source des demandes : `docs/passation/2026-12-22-conversation-B-video.md` (§6 e
 - Banc `site-public` P9 (accueil et /tarifs, 390 et 1512) : le bloc, la mention exacte et l'icône, les photos partout, la ligne
   IA dans les offres qui la comprennent selon la règle EXÉCUTÉE, la rangée du tableau.
 
-## 5. Preuves
+## 5. Preuves (bancs sous `flock /tmp/claude-0/verrous/banc.lock`, builds sous `build.lock`)
 
-- Banc `scripts/bancs/accueil-iphone.cjs` (F1–F5 film, T1–T4 tarifs et boutons), 390 tactile et 1512, plus 320 réduit.
-  Doit échouer sur le code d'avant : voir le rapport de la session (BANC_DIST d'un build d'`origin/main`).
-- Audits verts : traduction, quoi-de-neuf, app-installable, offres-finales, landing-seo, boutons, icônes, couleurs,
-  article-pas-paire, accueil-video, style-vintex, accueil-nouveaux, sans-concurrents, sans-vintex.
+| banc | ce build | code d'avant / mutation |
+|---|---|---|
+| `accueil-iphone` (nouveau ; film F1–F5, tarifs T1–T4) | 32 ✅ · 0 ❌ | `origin/main` : 20 ❌ ; `MUT=carte` 2 ❌, `capsule` 4 ❌, `immobile` (l'ancienne règle « aucun mouvement ») 8 ❌, `coches` (turquoise remis en ligne) voir le rapport |
+| `site-public` (P9 ajouté : l'IA et où) | 62 ✅ puis P9 seul 28 ✅ | `origin/main` : P9 rouge |
+| `app-installable` (A2 à 3 étapes, A2b Chrome sur iPhone) | 51 ✅ · 3 ❌ | code d'avant (banc copié dans l'arbre d'`origin/main`) : A2 et A2b rouges. Les 3 ❌ (S1 « serveur lent » 3,1 s, A1 « Mettre à jour » refermée) sont les MÊMES sur `origin/main` : pas de ce lot |
+| `fiche-directe` | I4 « le plein et ⋯ visibles sans défiler, au-dessus de la barre » vert sur chaque appareil | ses autres rouges (I1, R11, Q4, F7/F8…) visent l'ancienne fiche du 19 nov., hors v4 : déjà là avant |
+| `accueil` | « rien ne bouge » et « réduire les animations » verts | 21 rouges déjà là (banc resté sur Solo/Pro, CGV, captures d'avant le 21 déc.) ; celui de `DETOURAGE_POUR_TOUS` est levé par ce lot |
+| `plans-solo-pro` | capture `quotas-gratuit-390` regardée : compteurs entiers | banc resté sur l'offre à 15 € (rouges anciens) |
+
+Audits verts : traduction, quoi-de-neuf, app-installable, offres-finales, landing-seo, boutons, icônes, couleurs,
+article-pas-paire, accueil-video, style-vintex, accueil-nouveaux, sans-concurrents, sans-vintex, photoroom-cle, ia-sans-cle,
+vitrine-acces. `npm run build` vert.
 
 ## 6. Gestes de Julien
 
