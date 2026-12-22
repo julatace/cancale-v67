@@ -1,6 +1,7 @@
 // ESPAÑOL — traducción de fr.js (la fuente). Mismas claves, mismas {variables}.
 import ecran_vueEnsemble from './es/vueEnsemble.js';   // (20 déc.) Vue d'ensemble du propriétaire en tête de Pilotage (src/admin/VueEnsem
-import ecran_admin_emails_ia from './es/adminEmailsIa.js';   // (22 déc., lot emails-ia) « E-mails à mieux lire »
+import ecran_admin_emails_ia from './es/adminEmailsIa.js';
+import ecran_admin_banc_ia from './es/adminBancIa.js';   // (22 déc., lot ia-banc-prod) « Tester l’IA »   // (22 déc., lot emails-ia) « E-mails à mieux lire »
 import ecran_admin_vinted from './es/adminVinted.js';   // (22 déc.) « Vinted a changé ? » en tête de l'Administration
 import ecran_premiersPasSites from './es/premiersPasSites.js';   // Les premiers pas animés : la bienvenue du robot (4 sites), la visite des onglets
 import ecran_demos from './es/demos.js';   // Les démos « Voir comment ça marche » : le lecteur, ses écrans d'exemple, l'offre
@@ -3031,6 +3032,7 @@ export default {
   ...ecran_vueEnsemble,
   ...ecran_admin_vinted,
   ...ecran_admin_emails_ia,
+  ...ecran_admin_banc_ia,
   ...ecran_premiersPasSites,
   ...ecran_demos,
   ...ecran_fete_vente,
