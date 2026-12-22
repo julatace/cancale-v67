@@ -460,6 +460,8 @@ export function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
         {/* (25 nov., ventes-rangee) Le prix d'achat qui manque : le champ, ici (il n'est plus posé sur chaque rangée de la liste). */}
         {r.achat && r.achat.saisir && !r.achat.relie && !r.achat.prix ? <Rangee icone={<Icon name="tag" size={22}/>} titre={tr('vt.prixAchatChamp')}
           fin={<GestesAchat a={{ ...r.achat, ouvrir: null, titre: r.achat.titre || r.titre }} Icon={Icon} court/>} attrs={{ 'data-vn-geste': 'prix-achat' }}/> : null}
+        {r.achat && r.achat.saisir && !r.achat.relie && !r.achat.prix && g && g.saisieSerie ? <Rangee icone={<Icon name="pencil" size={22}/>} titre={tr('vn.g.saisieSerie')} fin="chevron"
+          onClick={g.saisieSerie} attrs={{ 'data-vn-geste': 'saisie-serie', 'data-saisie-serie-ouvrir': 'fiche' }}/> : null}
         {r.achat && r.achat.remb ? <RembAchat remb={r.achat.remb}/> : null}
         {G.imprimer ? <Rangee icone={<Icon name="printer" size={22}/>} titre={tr(G.facture ? 'vn.g.imprimerFacture' : 'vn.g.imprimer')} onClick={(ev) => G.imprimer(ev)} attrs={{ 'data-vn-geste': 'imprimer' }}/> : null}
         {G.recupererEbay ? <Rangee icone={<Icon name="printer" size={22}/>} titre={tr('eb9.bouton')} onClick={(ev) => G.recupererEbay(ev)} attrs={{ 'data-vn-geste': 'recuperer-ebay' }}/> : null}
@@ -557,6 +559,7 @@ function DetailVentePlusV4({ r, g, Icon, Generer }) {
       {g && g.ebayGestes && r.ebayCommande ? <div className="vrm-vn-ebay-gestes n-v4-col" data-vn-ebay-gestes={r.cle}>{g.ebayGestes(r)}</div> : null}
       {gestes.length || prixAchat ? <ListeGroupee className="n-v4a-liste" plate attrs={{ 'data-vn-gestes': r.cle }}>
         {prixAchat ? <LigneListe icone={ic('tag')} titre={tr('vt.prixAchatChamp')} fin={<GestesAchat a={{ ...r.achat, ouvrir: null, titre: r.achat.titre || r.titre }} Icon={Icon} court/>} attrs={{ 'data-vn-geste': 'prix-achat' }}/> : null}
+        {prixAchat && g && g.saisieSerie ? <LigneListe icone={ic('pencil')} titre={tr('vn.g.saisieSerie')} fin="chevron" onClick={g.saisieSerie} attrs={{ 'data-vn-geste': 'saisie-serie', 'data-saisie-serie-ouvrir': 'fiche' }}/> : null}
         {gestes.map((x) => <LigneListe key={x.cle} icone={ic(x.icone)} titre={x.titre} fin={x.chevron ? 'chevron' : null} onClick={x.onClick} attrs={{ 'data-vn-geste': x.cle, ...(x.attrs || {}) }}/>)}
       </ListeGroupee> : null}
       {r.preuve ? <div className="n-v4-col" data-vn-preuve={r.cle}><Lab>{tr('ppc.titre')}</Lab><PhotosPreuve vente={{ ...r.preuve, num: r.num || '' }}/>
@@ -708,6 +711,13 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
     photo: r.photo, suivi: r.bordSuivi, limite: r.echeance && r.echeance.code === 'date' ? echeanceCourte(r.echeance) : '' })) : [];
   const fg = (f) => () => { setFeuilleGestes(false); if (f) f(); };
   const surEnvoyer = m.onglet === 'envoyer', surRoute = m.onglet === 'envoyes';
+  // (22 déc., saisie-serie-prix — CLAUDE.md §5 « le chiffre faux est la porte pour le corriger ») « Coût d'achat · N/M renseignés »
+  // ouvre la saisie en série des prix d'achat (`g.saisieSerie`, la feuille de src/ecrans/Comptabilite.jsx). Compté par la règle
+  // d'avant (`bandeauPrixAchat`, src/ventesEcran.js) ; tout connu ou pas su ⇒ pas de ligne. Jamais sur « À envoyer ».
+  const PA = m.prixAchat;
+  const notePrixAchat = PA && g && g.saisieSerie && !surEnvoyer ? <Groupe attrs={{ 'data-vn-prix-achat': `${PA.n}/${PA.m}` }}>
+    <Rangee icone={<Icon name="tag" size={22}/>} titre={tr('vn.prixAchat.titre', { n: PA.n, m: PA.m })} fin="chevron" onClick={g.saisieSerie} attrs={{ 'data-saisie-serie-ouvrir': 'ventes' }}/>
+  </Groupe> : null;
   const surListe = ['toutes', 'annulees', 'terminees', 'retours'].includes(m.onglet);   // (5 déc.) la liste de VentesToutes (Toutes, Annulées) · (10 déc.) + Terminées, Retours et litiges
   const NL = useNombresListeVentes();
   // (8 déc., onglets v3 — « que ça ne bouge pas au chargement ») Les nombres des pilules arrivent l'un après l'autre (En route, puis
@@ -962,7 +972,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           segmenté arrivaient APRÈS le tableau et le poussaient de 76 px. */}
       {/* (10 déc.) Le tableau arrive avec son morceau (./VentesBureau.jsx) : la même forme d'attente pendant ce temps (rien ne saute). */}
       {!comptesPrets ? attenteBureau
-      : <React.Suspense fallback={attenteBureau}><VentesBureau m={m} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} segment={<div className="n-vt-segment">{segment}</div>} avant={blocQr || avantA ? <>{blocQr}{avantA}</> : null} avantRoute={avantRoute} apresListe={apresListe} emailSites={emailSites}
+      : <React.Suspense fallback={attenteBureau}><VentesBureau m={m} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} segment={<div className="n-vt-segment">{segment}</div>} avant={notePrixAchat || blocQr || avantA ? <>{notePrixAchat}{blocQr}{avantA}</> : null} avantRoute={avantRoute} apresListe={apresListe} emailSites={emailSites}
         filtre={filtre} onOutils={() => setFeuilleGestes(true)} fp={fp}/>
         {/* (11 déc.) « Autres en cours » DANS le même chargement que le tableau : posé avant lui (forme d'attente plus courte), le groupe
             était repoussé hors de l'écran à l'arrivée du tableau (banc onglets-v3, 1512 : « Autres en cours · 12 » 897 → hors vue). */}
@@ -1048,7 +1058,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           {barre && !fusionSites ? <div className="n-fsc-colle" style={{ paddingLeft: 6, paddingRight: 6 }} data-fsc-haut="" data-vn-v3-barre="">{barre}</div> : null}
           {momentVente}
           <div className="vq-cases-tel" data-vn-colle="" aria-busy={comptesPrets ? undefined : 'true'}>{segTel}</div>
-          <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/><NoteAnnuleesParToi lieu="ventes"/>
+          <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/><NoteAnnuleesParToi lieu="ventes"/>{notePrixAchat}
           {surEnvoyer && boutonImprimerVu ? <div className="n-v4-col">
             {/* (9 déc.) Le bouton est là dès la 1re image (rien ne saute) ; ses nombres n'existent qu'une fois Ventes lu (« pas su » ≠ 0). */}
             <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={peutImprimer ? (fp.imprimer || g.imprimer) : null}
@@ -1173,7 +1183,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
         {/* (20 nov.) Le segmenté reste collé sous la barre de titre, sur un fond opaque : jamais caché, rien ne passe dessus. */}
         <div className="n-vn-colle" data-vn-colle="">{segment}</div>
         <DonneesDu flux={['ventes', 'commandes']}/>{momentVente}
-        <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/><NoteAnnuleesParToi lieu="ventes"/>
+        <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/><NoteAnnuleesParToi lieu="ventes"/>{notePrixAchat}
         {/* (21 nov., capture iPhone de Julien : « À RÉGLER · 2 », « RETOURS ET LITIGES · 10 », « RETOURS À IMPRIMER » en titres empilés)
             Au téléphone : UNE ligne d'accès discrète, qui ouvre une feuille avec « À régler » et « Retours et litiges » (les mêmes blocs,
             les mêmes gestes, ouverts). Les retours à IMPRIMER rejoignent la liste des colis (ils partent avec le même plein). */}

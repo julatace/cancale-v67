@@ -32850,8 +32850,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                         // (11 déc., ventes-vide) Les bordereaux sont-ils lus (ou leur lecture ratée) ? Tant que non, « rien à imprimer » n'est pas su :
                         // le bouton garde sa place (il ne pousse pas la liste en arrivant) ; une fois su et vide, il n'est plus posé (§7).
                         bordsLus: !voitSite('vinted') || Array.isArray(emailBords) || !!emailBordsKO },
-                      route: routeNatif(), pasRelues: voitSite('vinted') ? ventesPasReluesL : [] },   // (11 déc.) les listes de ventes en retard · (10 déc. après-midi) « En cours » montre aussi les ventes en route, sous celles à envoyer
+                      route: routeNatif(), pasRelues: voitSite('vinted') ? ventesPasReluesL : [],
+                      // (22 déc., saisie-serie-prix) « Coût d'achat · N/M renseignés » : la règle du bandeau d'avant (`bandeauPrixAchat`) ; pas su ⇒ null.
+                      prixAchat: Array.isArray(sales.items) && !sales.error ? bandeauPrixAchat(ventesAffichees, { annulee: (o) => classifyOrderStatus(o.status) === 'cancelled', masquee: isHidden,
+                        achatConnu: (o) => beneficeLigneVente(o.price?.amount, effEntry(o), { annulee: false }).achat != null }) : null },   // (11 déc.) les listes de ventes en retard · (10 déc. après-midi) « En cours » montre aussi les ventes en route, sous celles à envoyer
                     g: { onglet: (v) => onOngletColis && onOngletColis(v),
+                      saisieSerie: () => setFillBuyOpen(true),   // (22 déc.) la saisie en série des prix d'achat (feuille portée vers body)
                       basculer: (cle) => setCochesVentes((c) => basculerCoche(Ltous, c, cle)), basculerRetour: (cle) => setCochesRetours((c) => basculerCoche(Lret, c, cle)),
                       // LE PLEIN : rien touché ⇒ le lot d'office (le PDF préparé d'avance part dans CE toucher) ; une case changée ⇒ SA sélection.
                       imprimer: () => { if (nCochesV + nNR <= 0) return; if (defNV && defNR) { if (nLot + nRetLot > 0) imprimerLot(); else ouvrirLot(); } else imprimerLot(choixNV, { retours: choixNR }); },
@@ -35027,7 +35031,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           plus la compta tant que leur coût manque. */}
       {!fillBuyOpen && fillBuyN0.current ? ((fillBuyN0.current = 0), null) : null}
       {collerOuvert && <CollerPrixAchatFeuille Feuille={SheetShell} Bouton={Bouton} fichesDe={fichesCollage} lu={isCloudReady()} onEnregistrer={enregistrerCollage} onClose={()=>setCollerOuvert(false)}/>}
-      {fillBuyOpen && (
+      {/* (22 déc., saisie-serie-prix) PORTÉE VERS document.body : l'écran Annonces d'hier est monté CACHÉ derrière l'écran natif
+          (`CacheSiV2`, display:none) ; la feuille y naissait invisible — plus aucun écran n'ouvrait la saisie en série
+          (« Coût d'achat · N/M » n'était plus la porte, CLAUDE.md §5). `audit-saisie-serie-prix`. */}
+      {fillBuyOpen && createPortal(
         <ModaleAccessible onFermer={()=>setFillBuyOpen(false)} className="vrm-feuille-fond" onClick={()=>setFillBuyOpen(false)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:1000,display:'flex',alignItems:'flex-end',justifyContent:'center'}} data-noswipe="1" data-fillbuy-feuille="">
           <FermeAuRetour fermer={()=>setFillBuyOpen(false)}/>
           {/* (16 oct.) Sur téléphone une feuille du bas ; à partir de 768 px une
@@ -35143,7 +35150,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             </div>
           </div>
         </ModaleAccessible>
-      )}
+      , document.body)}
       {showReport && (
         <ModaleAccessible onFermer={()=>setShowReport(false)} onClick={()=>setShowReport(false)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:1000,display:'flex',alignItems:'flex-end',justifyContent:'center'}}>
           <FermeAuRetour fermer={()=>setShowReport(false)}/>
