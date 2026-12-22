@@ -56,7 +56,8 @@ export function conversionAnnonces({ items = null, vendus = null, modeleDe = () 
     const favoris = nombre(it.favourites);
     const a = { id: String(it.id), uid: it.uid == null ? '' : String(it.uid), titre: String(it.title || ''), modele: '', vues, favoris,
       vendue: V.has(String(it.id)), createdTs: nombre(it.createdTs), tauxFav: favoris != null && vues >= CONV_MIN_VUES ? pct1(favoris, vues) : null };
-    try { a.modele = String(modeleDe(it) || ''); } catch (_) { a.modele = ''; }
+    // `modeleSur` rend { cle, nom } : le NOM (une chaîne) ; un objet sans nom ⇒ '' (jamais « [object Object] » à l'écran).
+    try { const m = modeleDe(it); a.modele = typeof m === 'string' ? m : m && typeof m.nom === 'string' ? m.nom : ''; } catch (_) { a.modele = ''; }
     annonces.push(a);
   }
   // SA moyenne : favoris / vues sur ses annonces assez vues (favoris lus).

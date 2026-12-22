@@ -43,6 +43,9 @@ async function juger(fichier) {
   ok(a(3).conseil === 'offre', `conseil 3 : ${a(3).conseil} au lieu de offre`);
   ok(a(2).conseil === 'vendue', `conseil 2 : ${a(2).conseil}`);
   ok(a(4).conseil === 'visibilite', `conseil 4 : ${a(4).conseil} au lieu de visibilite`);
+  // (22 déc., banc concurrents-vinted) `modeleSur` rend { cle, nom } : le NOM s'affiche, jamais « [object Object] ».
+  const rO = M.conversionAnnonces({ items, vendus, modeleDe: (it) => (/air max 90/i.test(it.title) ? { cle: 'nike|air max 90', nom: 'Nike Air Max 90' } : null), maintenant: T0 });
+  ok(rO && rO.modeles.every((m) => typeof m.modele === 'string' && !/object/i.test(m.modele)) && rO.modeles.some((m) => m.modele === 'Nike Air Max 90'), 'modèle objet : « [object Object] » affiché');
   ok(a(5).conseil === '', `conseil 5 (annonce neuve) : ${a(5).conseil}`);
   const m = (k) => r.modeles.find((x) => x.modele === k);
   ok(m('Air Max 90') && m('Air Max 90').tauxVente === 33 && m('Air Max 90').tauxFav === 6, 'modèle Air Max 90 : taux faux');
@@ -69,6 +72,7 @@ function cablage() {
 }
 
 const MUTATIONS = [
+  ['modèle objet affiché tel quel', (t) => t.replace("a.modele = typeof m === 'string' ? m : m && typeof m.nom === 'string' ? m.nom : '';", 'a.modele = String(m || \'\');')],
   ['taux sans minimum de vues', (t) => t.replace('vues >= CONV_MIN_VUES ? pct1(favoris, vues) : null', 'true ? pct1(favoris, vues) : null')],
   ['vues 0 comptées', (t) => t.replace("if (vues == null || !(vues > 0)) continue;", 'if (false) continue;')],
   ['compte exclu gardé', (t) => t.replace('if (it.uid != null && ecarte(String(it.uid))) continue;', '')],

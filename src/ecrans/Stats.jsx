@@ -2101,7 +2101,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   const conversion = React.useMemo(() => {
     if (!extras || !extras.items) return null;
     const vendus = Array.isArray(ventesCoque) && extras.txn ? annoncesVendues(ventesCoque, extras.txn, { estAnnulee: (o) => classifyOrderStatus(o.status) === 'cancelled', ecarte: (o) => ecarteStats(o && o._acc && o._acc.vinted_user_id) }) : null;
-    return conversionAnnonces({ items: extras.items, vendus, modeleDe: (it) => modeleSur((it && it.brand) || '', (it && it.title) || ''), ecarte: (u) => ecarteStats(u), maintenant });
+    return conversionAnnonces({ items: extras.items, vendus, modeleDe: (it) => { const m = modeleSur((it && it.brand) || '', (it && it.title) || ''); return m && m.nom ? m.nom : ''; }, ecarte: (u) => ecarteStats(u), maintenant });
   }, [extras, ventesCoque, ecarteStats, maintenant]);
   // (21 nov., ext. 5.429) « Boosts du mois » : les comptes Vinted sélectionnés, les annonces lues (compte, prix), la date de
   // chaque vente PROUVÉE de l'annonce (par SA transaction), le « Boost payé » saisi. Le mois en cours.
