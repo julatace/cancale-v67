@@ -15,7 +15,7 @@
 //    ailleurs dans ce fichier.
 
 import './_lib/sans-bruit.js';
-import { routeIaEnLigne, fournisseurGemini, MODELE_DEFAUT, IA_EN_LIGNE } from './_lib/ia-en-ligne.js';
+import { routeIaEnLigne, fournisseurGemini, MODELE_DEFAUT, IA_EN_LIGNE, cleNumIa } from './_lib/ia-en-ligne.js';
 import { utilisateurDe } from './_lib/session.js';
 import { sbCle } from './_lib/cle.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';
@@ -60,6 +60,36 @@ export const depsIaEnLigne = () => ({
     const { annonces, reponses } = IA_EN_LIGNE.illimite;
     const l = await lireJson(`ia_compteurs?periode=eq.${encodeURIComponent(periode)}&or=(and(sorte.eq.annonce,n.gte.${annonces}),and(sorte.eq.reponse,n.gte.${reponses}))&select=owner`);
     return l === undefined ? undefined : new Set(l.map((x) => x && x.owner)).size;
+  },
+  // (22 déc., revue) L'identifiant d'article VÉRIFIÉ chez CE vendeur, par des lectures PROJETÉES (jamais `select=data` :
+  // `main` et les captures sont des lignes lourdes). true = trouvé · false = pas chez lui · undefined = pas su (⇒ 503).
+  //   num:<N°>     ⇒ le pool des N° réservés (`main.data->vinted_used_numeros`, seule cette clé), comparé par `cleNum` ;
+  //   annonce:<id> ⇒ une annonce Vinted lue (`harvest_*_enligne` `data->ids`, ou `harvest_*_listings` items) ;
+  //   conv:<id>    ⇒ une conversation lue (`harvest_*_conv_<id>`, la ligne existe).
+  async articleConnu(owner, idt) {
+    if (!UUID.test(owner) || !idt || typeof idt !== 'object') return undefined;
+    const o = encodeURIComponent(owner);
+    if (idt.type === 'num') {
+      const l = await lireJson(`app_data?owner=eq.${o}&id=eq.main&select=nums:data->vinted_used_numeros&limit=1`);
+      if (l === undefined) return undefined;
+      const nums = l[0] && Array.isArray(l[0].nums) ? l[0].nums : [];
+      return nums.some((x) => (typeof x === 'string' || typeof x === 'number') && cleNumIa(x) === idt.valeur);
+    }
+    if (!/^\d{1,15}$/.test(String(idt.valeur || ''))) return false;
+    if (idt.type === 'conv') {
+      const l = await lireJson(`app_data?owner=eq.${o}&id=like.harvest_*_conv_${idt.valeur}&select=id&limit=1`);
+      return l === undefined ? undefined : l.length > 0;
+    }
+    if (idt.type === 'annonce') {
+      const n = Number(idt.valeur);
+      const [a, b] = await Promise.all([
+        lireJson(`app_data?owner=eq.${o}&id=like.harvest_*_enligne&data->ids=cs.${encodeURIComponent(JSON.stringify([n]))}&select=id&limit=1`),
+        lireJson(`app_data?owner=eq.${o}&id=like.harvest_*_listings&data->payload->items=cs.${encodeURIComponent(JSON.stringify([{ id: n }]))}&select=id&limit=1`),
+      ]);
+      if ((a && a.length) || (b && b.length)) return true;
+      return a === undefined || b === undefined ? undefined : false;
+    }
+    return false;
   },
   async rpc(nom, params) {
     const S = process.env.SUPABASE_SERVICE_KEY || '';
