@@ -101,7 +101,7 @@ export function decisionLignesGeste({ acc, plan, lignes, fenetreJusqua, maintena
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-// La fenêtre de lecture du Gratuit, lue en base (`activite_gratuits`, migration 071). `undefined` = pas su (table absente,
+// La fenêtre de lecture du Gratuit, lue en base (`activite_gratuits`, migration 068). `undefined` = pas su (table absente,
 // base muette) ⇒ la règle laisse passer, comme avant ; `null` = jamais ouverte.
 export async function lireFenetreServeur(owner, S, fetcher = fetchAvecDelai) {
   if (!S || !UUID_RE.test(String(owner || ''))) return undefined;
@@ -115,7 +115,7 @@ export async function lireFenetreServeur(owner, S, fetcher = fetchAvecDelai) {
     return Number.isFinite(t) ? t : null;
   } catch (_) { return undefined; }
 }
-// Le compteur d'écritures par heure (`vrm_ecritures_prendre`, migration 071) : le nouveau total, -1 au plafond,
+// Le compteur d'écritures par heure (`vrm_ecritures_prendre`, migration 068) : le nouveau total, -1 au plafond,
 // `undefined` pas su (fonction absente ⇒ le débit en mémoire de la route reste la seule borne, comme avant).
 export async function compterEcrituresServeur(owner, n, plafond, S, fetcher = fetchAvecDelai) {
   if (!S || !UUID_RE.test(String(owner || ''))) return undefined;

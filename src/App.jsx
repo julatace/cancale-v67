@@ -1414,6 +1414,7 @@ import { apercuDeLEcran, netParDate } from "./abonnement/offresApp.js";   // (20
 // (9 nov.) Solo / Pro : la règle des ventes par offre (api/_lib/plan-regle.js) et son état (src/abonnement/planVentes.js).
 import { CLE_ROLES_COMPTES, comptesPersonnels, comptesHorsTotaux, comptesHorsTotauxLus, CLES_HORS_TOTAUX } from './rolesComptes.js';   // (20 nov., lot bleam-suite) le rôle des comptes
 import { venteHorsPlanUid, demarrerPlan, signaturePlan, suivrePlan, reglePlanCourante } from "./abonnement/planVentes.js";
+import { brancherLectureOuverture } from "./abonnement/lecturePonctuelle.js";
 import { venteHorsPlan, venteAutreHorsPlan } from "../api/_lib/plan-regle.js";
 import { VentesHorsPlan, VentesAutresHorsPlan, BandeauCompteVendeur } from "./abonnement/PlansSoloPro.jsx";
 import { lectureSeuleActive, EXPORT_FERME } from "./abonnement/etatAbonnement.js";
@@ -31873,6 +31874,8 @@ function PorteAbonnement({ uid, children }) {
   // coup, aucun mémo n'en garde l'ancienne version. Pas su ⇒ « libre ».
   const [sigPlan, setSigPlan] = React.useState(() => { demarrerPlan(uid); return signaturePlan(); });
   React.useEffect(() => suivrePlan(() => setSigPlan(signaturePlan())), []);
+  // (22 déc., gratuits légers) L'ouverture prévient le serveur : la fenêtre de lecture du Gratuit, sa dernière utilisation.
+  React.useEffect(() => brancherLectureOuverture(() => enTeteSession()), []);
   const [info, setInfo] = React.useState(null);
   React.useEffect(() => {
     let mort = false;

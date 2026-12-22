@@ -4,7 +4,7 @@
 // Julien (22 déc.) : le Gratuit est mis à jour UNIQUEMENT quand il ouvre l'app (ou le panneau de l'extension) : une
 // lecture ponctuelle, rien en tâche de fond. L'app (src/abonnement/lecturePonctuelle.js) appelle cette route à
 // l'ouverture et au retour sur l'onglet ; le serveur range la date (sa DERNIÈRE UTILISATION, qui compte aussi pour
-// l'effacement après 3 mois) et ouvre une FENÊTRE de 10 min (`vrm_ouverture_noter`, migration 071). Pendant la fenêtre,
+// l'effacement après 3 mois) et ouvre une FENÊTRE de 10 min (`vrm_ouverture_noter`, migration 068). Pendant la fenêtre,
 // la route `lignes-geste` range les lectures de l'extension ; hors fenêtre, elle les refuse (`hors-fenetre`).
 // Les autres plans n'ont pas de fenêtre : `{ ok: true, fenetre: null }` (rien n'est écrit).
 // Une ouverture ne rouvre la fenêtre qu'une fois par 5 min (`OUVERTURE_ESPACEMENT_MS`, tenu par la base).

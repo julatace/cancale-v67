@@ -14,7 +14,7 @@
 //
 // QUI LA LIT : la route `lignes-geste` (api/_lib/lignes-geste.js : ce qu'un Gratuit ou un 10 € range, par le serveur),
 // la route `lecture-ponctuelle` (api/_lib/lecture-ponctuelle.js : la fenêtre ouverte à l'ouverture), le cron du matin
-// (api/ship-reminders.js → api/_lib/effacement-gratuits.js), la migration 071 (mêmes nombres, recopiés et vérifiés par
+// (api/ship-reminders.js → api/_lib/effacement-gratuits.js), la migration 068 (mêmes nombres, recopiés et vérifiés par
 // scripts/audit-gratuits-legers.cjs). Pure : aucune lecture, aucune écriture.
 // ⚠️ « PAS SU » NE PERD RIEN ET N'EFFACE RIEN : une fenêtre pas lue (table absente) ⇒ la ligne passe comme avant ;
 //    un compte dont une seule lecture manque ⇒ jamais prévenu, jamais effacé.
@@ -56,7 +56,7 @@ export function famillePermise(plan, famille, data, maintenant = Date.now()) {
 
 // ── 2. LA LECTURE PONCTUELLE DU GRATUIT ───────────────────────────────────────────────────────────────────────────
 // Ouvrir l'app (ou le panneau de l'extension) ouvre une FENÊTRE de 10 min, rangée par le serveur
-// (`vrm_ouverture_noter`, migration 071). Une famille de LECTURE (annonces, favoris, conversations) n'est rangée que
+// (`vrm_ouverture_noter`, migration 068). Une famille de LECTURE (annonces, favoris, conversations) n'est rangée que
 // pendant la fenêtre : la même lecture faite en tâche de fond est refusée, dite (`hors-fenetre`), rien n'est perdu (les
 // lignes d'avant restent ; Vinted garde l'original). Les lignes d'un GESTE en cours (coffre, brouillon, trace, catégorie,
 // réglages, présence) passent toujours : une republication lancée ne reste jamais à moitié faite.
@@ -73,7 +73,7 @@ export function decisionFenetre({ plan, famille, fenetreJusqua, maintenant = Dat
 }
 
 // ── 3. LES PLAFONDS PAR PLAN ─────────────────────────────────────────────────────────────────────────────────────
-// `ecrituresHeure` : lignes rangées par heure glissante (compteur en base, `vrm_ecritures_prendre`, migration 071 ;
+// `ecrituresHeure` : lignes rangées par heure glissante (compteur en base, `vrm_ecritures_prendre`, migration 068 ;
 // sans elle, le débit en mémoire de la route reste). `octetsLigne` : taille d'UNE ligne (JSON). `lignesEnvoi`,
 // `octetsEnvoi` : un envoi. Mesuré le 22 déc. (lecture seule) : la plus grosse ligne d'annonces fait 354 Ko pour 425
 // annonces (~830 o par annonce) ⇒ 2 Mo ≈ 2 400 annonces au Gratuit, 4 Mo ≈ 4 800 à 10 €, 16 Mo ≈ 19 000 aux payants :
@@ -101,7 +101,7 @@ export const JOURS_INACTIVITE = 90;          // « 3 mois sans utilisation »
 export const JOURS_PREVENANCE = 14;          // l'e-mail part 14 jours avant
 export const MAX_PREVENUS_PASSAGE = 20;
 export const MAX_EFFACES_PASSAGE = 5;
-// Le réglage serveur (`vrm_reglages.effacement_gratuits`, migration 071 : '0' à la pose) : '1' ⇒ réel, 'simulation' ⇒
+// Le réglage serveur (`vrm_reglages.effacement_gratuits`, migration 068 : '0' à la pose) : '1' ⇒ réel, 'simulation' ⇒
 // compte seulement, tout le reste (absent, illisible) ⇒ éteint. La fonction SQL `vrm_effacer_gratuit` relit elle-même
 // le réglage : un appel en mode éteint ou simulation n'efface RIEN, même si ce code se trompait.
 export function modeEffacement(valeur) {
