@@ -4355,3 +4355,22 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Déplacé de CLAUDE.md §9 le 21 déc. nuit (premier lancement, taille), tel quel
 - **21 déc. soir · Offres : Leboncoin/Vestiaire/eBay et filigrane = Tout VRM seul, tampon à son N° ou au titre à 10 €, « Choisis ton offre » à la VTools** · `2026-12-21-offres-finales.md` · geste : décider 063/064 (rien d'appliqué).
+
+### Extension servie — 5.760 (déplacé tel quel de CLAUDE.md le 22 déc. 2026, train ext 11)
+**Extension servie : 5.760.0** (22 déc. : 5.760 = 5.747 + bordereau accepté pour toute offre, vérification sans place ; 21 déc., train ext 8 : 5.747 = 5.743 + onglet Achats du panneau (`ongletachats`) + vente reliée à un achat Kops (`achatsliens`), 5.744 à 5.746 jamais servies ; 5.743 et avant : `historique-divers.md`, « Extension servie — 5.743 »).
+
+### Installer l’extension — 5.750 (déplacé tel quel de CLAUDE.md le 22 déc. 2026, train ext 11)
+- Installer l’extension **5.750.0** (21 déc. : publier suivi en direct ; avant : `historique-divers.md`, « Installer l’extension — 5.743 »).
+
+### Lignes de §9 (déplacées telles quelles de CLAUDE.md le 22 déc. 2026, train ext 11)
+- **21 déc. · Premier lancement : « Bien démarrer » en 4 étapes (compte · offre par ChoixForfait, Gratuit sans carte, lue sur le serveur · extension · Vinted en direct) ; « Libérer » la place d'un compte Vinted, gelée 7 j** · `2026-12-21-premier-lancement.md` · geste : 065 après la 064.
+- **21 déc. · Automatismes réglables dans l'app** (délai, messages, conditions, « Ce qui partira ») ; offre acceptée non payée : 12 h min. depuis l'acceptation sûre ; bordereau tout seul · `2026-12-21-automatismes-perso.md` · geste : ext. 5.755
+- **21 déc. · V-Tools et Souk (souk.to) lus comme Kops ; Kops, V-Tools, Souk réservés à Tout VRM (ext. 5.753 `soukcapte` `tiersoffre`)** : droit Chrome PAR outil, Gratuit/Extension/Solo/pas su ⇒ rien lu, forme pas reconnue ⇒ rien écrit, dit une fois ; totaux du robot dits une fois · `2026-12-21-vtools-souk.md` · geste : installer 5.753, ouvrir Souk et V-Tools une fois et accepter la carte de l'icône.
+- **21 déc. · Publier en série (Tout VRM) : une photo = un article, fond propre local, « Tout publier » dans la file** · `2026-12-21-publier-refonte.md` · geste : aucun.
+- **21 déc. · Publier refait, guidé et suivi en direct (ext. 5.750.0, `publierfrise`)** : Nouvel article en 8 étapes, prix tiré de SES articles (⚠️ à confirmer, §3), Publier en 4 étapes, vraie catégorie · `docs/passation/2026-12-21-publier-refonte.md` · geste : extension.
+- **22 déc. · QA des offres (D1–D4, D7)** : Extension, colis/bordereaux/codes NETS dans Ventes et Achats (le reste flouté) ; bordereau accepté partout, sans place ; une vérification ne prend jamais de place (`placeLue`) ; banc `parcours-offres` en CI · `2026-12-21-offres-finales.md` · geste : extension 5.760.0 ; Q1 posée à Julien.
+- **21 déc. · Extension pour toutes les offres (5.754.0, `offresplan`, train ext 9)** : SON offre et ce qui reste (pas su ⇒ —), quota refusé entier, offres à la VTools ; « plus en ligne » seulement prouvée ; Messages en bulles ; robot : bordereau capté dit une fois · `2026-12-21-ext-offres.md` · geste : ext. 5.754.
+- **21 déc. · Aperçu tout flou** (§3) : rien de lisible sans l'app complète · `2026-12-21-apercu-tout-flou.md` · geste : aucun.
+- **21 déc. · « Ton colis a été livré » (Vinted) n'est plus une arrivée** (sa décision : pas de transporteur, les vrais e-mails ont le code) : gardé « connu, sans action », aucune ligne de suivi ni carte · `historique-colis-retraits.md` (fin) · geste : aucun.
+- **21 déc. · Train ext 8 (ext. 5.747.0)** : #2386 onglet Achats + #2389 vente ↔ achat Kops, une version · geste : installer 5.747.0.
+- **21 déc. · Relier une vente à un achat Kops (ext. 5.747.0, `achatsliens`, train 8)** : achats Kops dans « Relier » (offre à 20 €, sinon cachés et dit), une rangée si reliés dans l'onglet Achats, prix = montant LU, saisie gardée, « Acheté via Kops » · `2026-12-21-vente-achat-kops.md` · geste : installer 5.745.
