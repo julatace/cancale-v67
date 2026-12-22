@@ -293,6 +293,10 @@ async function apresCompte(pg, etq, base, journal, tel) {
   // 5. Le premier écran : la bienvenue (une fois), puis « Bien démarrer ».
   const bienvenue = await pg.waitForSelector('[data-pps-accueil], [data-parcours-nouveau]', { timeout: 40000 }).then(() => true).catch(() => false);
   dit(bienvenue, `${etq} 5 le premier écran accueille (bienvenue ou « Bien démarrer »)`);
+  if (!bienvenue) {
+    await pg.screenshot({ path: path.join(SHOTS, `${etq.replace(/\W+/g, '')}-05-RATE.png`) }).catch(() => {});
+    console.log('   · 05 vu : ' + JSON.stringify(await pg.evaluate(() => ({ url: location.href, session: !!localStorage.getItem('vrm_session'), texte: document.body.innerText.slice(0, 300), attrs: [...document.querySelectorAll('[data-parcours-nouveau],[data-pps-accueil],[data-bienvenue],[data-connexion],[data-code-email]')].map((e) => e.outerHTML.slice(0, 80)) }))).slice(0, 900));
+  }
   if (await pg.locator('[data-pps-accueil]').count()) {
     await ecran(pg, etq, '05-bienvenue', '[data-pps-accueil]', { attente: 900 });
     await pg.click('[data-pps-passer]').catch(() => {});
@@ -413,7 +417,7 @@ function semerVinted(base) {
   const nav = await lancer(PW, { executablePath: process.env.BANC_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   try {
     for (const W of LARGEURS) {
-      for (const parrain of [false, true]) { try { await avantCompte(nav, W, { parrain }); } catch (e) { dit(false, `[${W}] parcours (parrain=${parrain})`, e.message.slice(0, 300)); } }
+      for (const parrain of liste('PARRAIN', '0,1').map((x) => x === '1')) { try { await avantCompte(nav, W, { parrain }); } catch (e) { dit(false, `[${W}] parcours (parrain=${parrain})`, e.message.slice(0, 300)); } }
     }
   } finally { await nav.close(); srv.close(); }
   if (EXPLORER) fs.writeFileSync(path.join(SHOTS, 'releves.json'), JSON.stringify(releves, null, 1));

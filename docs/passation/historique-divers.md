@@ -4302,3 +4302,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Déplacé de CLAUDE.md §9 le 21 déc. nuit (premier lancement, taille), tel quel
 - **21 déc. soir · Offres : Leboncoin/Vestiaire/eBay et filigrane = Tout VRM seul, tampon à son N° ou au titre à 10 €, « Choisis ton offre » à la VTools** · `2026-12-21-offres-finales.md` · geste : décider 063/064 (rien d'appliqué).
+
+### Déplacé de CLAUDE.md §9 le 22 déc. (parcours-inconnu, taille), tel quel
+- **21 déc. nuit · `ProposerOffre` = LA proposition d'offre (une par écran, sinon rangée au cadenas) ; écran des offres « encore mieux » (CSS + WAAPI, pas GSAP : CSP)** · `2026-12-21-offres-finales.md` · geste : aucun.
