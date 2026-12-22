@@ -35,6 +35,11 @@ const dit = (c, m, d = '') => { if (c) { ok++; console.log('✅ ' + m); } else {
   // L'onglet eBay garde ses achats : EbayAchats lit et montre SES lignes (le composant existe toujours).
   const eb = fs.readFileSync(path.join(RACINE, 'src/ebayGestion.jsx'), 'utf8');
   dit(/function EbayAchats\b/.test(eb), 'S5 les achats eBay restent dans l’onglet eBay (EbayAchats)');
+  // (22 déc., banc achats-revendeur) L'écran Achats ne monte AUCUN morceau eBay sous les achats (il disait « Je n'ai pas pu lire tes
+  // achats eBay » sous « En route ») : la liste des sites reliés passe par la même règle `siteDansAchats`.
+  const appSrc = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
+  dit(/\(SITES_RELIES_COQUE\.v\|\|\[\]\)\.filter\(\(x\)=>x!=='vinted' && siteDansAchats\(x\)\)/.test(appSrc) && /import \{ siteDansAchats \} from "\.\/achats\/sitesAchats\.js"/.test(appSrc),
+    'S6 Achats ne monte aucun morceau eBay (siteDansAchats sur les sites reliés)');
   console.log(`\n${ok} ✅ · ${ko} ❌`);
   process.exit(ko ? 1 : 0);
 })();
