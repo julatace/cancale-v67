@@ -23,7 +23,7 @@ const lireMem = (load, owner) => { if (!owner) return null; let v; try { v = loa
 const TOURS = [2, 3, 4, 5];
 const PCTS = [5, 10, 15, 20, 30];
 // L'article des EXEMPLES (nommé « Exemple » à l'écran, jamais pris pour une vraie annonce).
-const EX = { titre: 'Nike Air Max 90', taille: '42', etat: 'Très bon état', prix: 60 };
+const EX = { titre: 'Veste en jean', taille: 'M', etat: 'Très bon état', prix: 60 };
 
 // L'IA DE CHROME : son état, le téléchargement sur SON toucher. « Pas su » ≠ « oui » (une exception vaut « absente »).
 export function DiagnosticIA({ api = null }) {
@@ -178,7 +178,7 @@ export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) =>
     { type: 'dispo', question: 'Toujours dispo ?' },
     { type: 'taille', question: 'Elle taille comment ?' },
     { type: 'nego', question: 'Vous faites un prix ?', action: { geste: 'contre', prixC: 5400 } },
-  ].map((e) => raModele({ type: e.type, action: e.action, plan: e.action ? { action: e.action } : null, profil: R.profil, langue: langueCourante() === 'fr' ? 'fr' : langueCourante(), faits, pseudo: 'lea', question: e.question, hasard: () => 0.37 }));
+  ].map((e) => ({ type: e.type, texte: raModele({ type: e.type, action: e.action, plan: e.action ? { action: e.action } : null, profil: R.profil, langue: langueCourante() === 'fr' ? 'fr' : langueCourante(), faits, pseudo: 'lea', question: e.question, hasard: () => 0.37 }) }));
   const marches = raMarches({ prixC: 6000, plancherC: 4500, style: R.style, tours: R.tours, signaux: {} });
   return (
     <div className="n-acr n-rac" data-rac="" data-rac-compte={uid} data-rac-essai={R.essai ? '1' : '0'} data-rac-profil={R.profil} data-rac-style={R.style} data-rac-tours={String(R.tours)}>
@@ -205,7 +205,7 @@ export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) =>
         <Segmente libelle={tr('rac.profil')} valeur={R.profil} onChange={(v) => ecrire({ profil: v })} options={RAC_PROFILS.map((p) => ({ cle: p, libelle: tr('rac.profil.' + p), attrs: { 'data-rac-profil-choix': p } }))}/>
       </Groupe>
       <Groupe titre={tr('rac.exemples')} attrs={{ 'data-rac-bloc': 'exemples' }}>
-        {exemples.map((t, i) => <Rangee key={i} titre={t ? '« ' + t + ' »' : '—'} lignes={3} attrs={{ 'data-rac-exemple': String(i) }}/>)}
+        {exemples.map(({ type, texte: t }, i) => <Rangee key={type} titre={t ? '« ' + t + ' »' : '—'} lignes={3} attrs={{ 'data-rac-exemple': String(i) }}/>)}
       </Groupe>
       <Groupe titre={tr('rac.nego')} nu attrs={{ 'data-rac-bloc': 'nego' }}>
         <Segmente libelle={tr('rac.style')} valeur={R.style} onChange={(v) => ecrire({ style: v })} options={RAC_STYLES.map((s) => ({ cle: s, libelle: tr('rac.style.' + s), attrs: { 'data-rac-style-choix': s } }))}/>
