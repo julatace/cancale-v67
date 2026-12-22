@@ -21,7 +21,11 @@ import React from 'react';
 import { PagePoussee, Groupe, Rangee, Plaque, Bouton, BoutonIcone, Feuille, Photos, Herite, Glyphe, useContenuLarge } from '../index.js';
 import { poserZoneMessages, retirerZoneMessages } from '../zoneMessages.js';
 import '../fiche.css';
-import { EtatSite, etatVisuelSite } from '../../plateformes/MarqueSite.jsx';   // (15 déc., rendu-sites) l'état d'un site dit par un mot et un point
+import { EtatSite, etatVisuelSite } from '../../plateformes/MarqueSite.jsx';
+// (22 déc., plateformes-visuel — architecture-multi-sites E3) l'intérêt de chaque site sous SON mot (favoris · observateurs · j'aime),
+// et « — ce site ne le donne pas » pour une donnée qu'un site ne fournit pas (jamais 0, jamais le cœur de Vinted pour eBay).
+import { CAPACITES_SITE, motInteret } from '../../plateformes/presence.js';
+import { tr as trPv } from '../../i18n/index.js';   // (15 déc., rendu-sites) l'état d'un site dit par un mot et un point
 import { GroupeV4, RangV4, FeuilleV4, LettreSite, IcoV4, useCssAnnoncesV4 } from './AnnoncesV4.jsx';   // (10 déc.) sa feuille v4 à l'ouverture (budget de vitesse)
 import { DuoCases, titreTaille, VignetteV4 } from '../v4.jsx';
 import { AvatarCompte } from '../CompteV4.jsx';
@@ -281,7 +285,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
               <div className="nf-site nf-site-tete" role="row">
                 <span role="columnheader" className="nf-c-site">{T.col.site}</span><span role="columnheader" className="nf-c-compte">{T.col.compte}</span>
                 <span role="columnheader" className="nf-c-num">{T.col.prix}</span><span role="columnheader" className="nf-c-num nf-c-vues">{T.col.vues}</span>
-                <span role="columnheader" className="nf-c-num">{T.col.favoris}</span><span role="columnheader" className="nf-c-date">{T.col.date}</span>
+                <span role="columnheader" className="nf-c-num" data-fd-col="interet">{trPv('pv.interet')}</span><span role="columnheader" className="nf-c-date">{T.col.date}</span>
                 <span role="columnheader" className="nf-c-etat">{T.col.etat}</span>
               </div>
               {rangees.map((s, i) => {
@@ -297,8 +301,12 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
                   <span role="cell" className="nf-c-site">{lien ? <a className="nf-site-lien" href={lien} target="_blank" rel="noreferrer" data-fiche-site-lien="" aria-label={T.site(s.site)}><span className="nf-logo">{rendre.logo(s.site)}</span><span className="nf-site-nom">{T.site(s.site)}</span></a> : <><span className="nf-logo">{rendre.logo(s.site)}</span><span className="nf-site-nom">{T.site(s.site)}</span></>}</span>
                   <span role="cell" className="nf-c-compte"><span className="nf-compte-site">{T.site(s.site) + (s.compte ? ' · ' : '')}</span>{s.compte || <span className="nf-compte-vide">—</span>}{vide ? <span className="nf-compte-etat">{T.etatSite(s)}</span> : null}</span>
                   <span role="cell" className="nf-c-num nf-c-prix" data-nf-vide={s.prix != null ? undefined : '1'}>{s.prix != null ? T.euros(s.prix) : '—'}</span>
-                  <span role="cell" className="nf-c-num nf-c-vues" data-nf-vide={Number.isFinite(s.vues) ? undefined : '1'}>{nb(s.vues)}</span>
-                  <span role="cell" className="nf-c-num nf-c-fav" data-nf-vide={Number.isFinite(s.favoris) ? undefined : '1'}><span className="nf-coeur" aria-hidden="true">♡</span>{nb(s.favoris)}</span>
+                  {(() => { const cap = CAPACITES_SITE[s.site] || null; const pasVues = !!cap && cap.vues === false; const mot = motInteret(s.site);
+                    return <>
+                      <span role="cell" className="nf-c-num nf-c-vues" data-nf-vide={Number.isFinite(s.vues) && !pasVues ? undefined : '1'} data-fd-pas-fourni={pasVues ? '1' : undefined}
+                        title={pasVues ? trPv('pv.pasFourni') : undefined} aria-label={pasVues ? trPv('pv.pasFourni') : undefined}>{pasVues ? '—' : nb(s.vues)}</span>
+                      <span role="cell" className="nf-c-num nf-c-fav" data-nf-vide={Number.isFinite(s.favoris) ? undefined : '1'} data-fd-mot={mot || undefined}>{nb(s.favoris)}{mot && Number.isFinite(s.favoris) ? <span className="nf-mot-site"> {trPv('pv.mot.' + mot)}</span> : null}</span>
+                    </>; })()}
                   <span role="cell" className="nf-c-date" data-nf-vide={s.date != null ? undefined : '1'} data-fiche-site-date={s.date != null ? s.dateSorte : undefined}>{s.date != null ? <><span className="nf-date-long">{T.dateSite(s)}</span><span className="nf-date-court">{T.date(s.date)}</span></> : '—'}</span>
                   <span role="cell" className="nf-c-etat"><span className="nf-etat-ligne"><span className="nf-etat-site" data-nf-ton={s.etat}>{etatVisuelSite(s.etat) ? <EtatSite site={s.site} etat={s.etat} mot={T.etatSite(s)} avecMarque={false}/> : T.etatSite(s)}</span>{s.etat === 'pas-su' ? <span className="nf-raison nf-etat-raison">{T.raisonSite(s)}</span> : null}</span>
                     {s.publier && publierSur && motFile(s.site) ? <span className="nf-geste nf-en-file" data-fiche-en-file={s.site}>{motFile(s.site)}</span>

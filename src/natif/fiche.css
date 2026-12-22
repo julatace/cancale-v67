@@ -318,3 +318,6 @@
   .nf-carte-achat-gestes .n-bouton { min-height: 44px; }
   .nf-en-file { font-size: 13px; line-height: 18px; color: var(--n-encre-2); }
 }
+
+/* (22 déc., plateformes-visuel — architecture E3) l'intérêt d'un site dit SON mot, en petit (favoris · observateurs · j'aime). */
+.nf-mot-site { font-size: 11px; color: var(--n-encre-3); }
