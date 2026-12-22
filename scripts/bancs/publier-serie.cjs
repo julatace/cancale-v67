@@ -183,8 +183,10 @@ async function parcours(browser, { nom, largeur, tactile, sombre }) {
     // Un regroupement pour la suite : les photos 2 et 3 avec la 1 (hors vidéo)
     if (!VIDEO) { await toucher(page, tactile, '[data-se-lien="1"]'); await toucher(page, tactile, '[data-se-lien="2"]'); }
     const nArts = VIDEO ? N : N - 2;
+    // Il a descendu la liste (préréglages en bas) avant de préparer : la grille doit quand même s'ouvrir EN HAUT.
+    await page.evaluate(() => { let el = document.querySelector('[data-se-reglage]'); while (el && !(el.scrollHeight > el.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(el).overflowY))) el = el.parentElement; if (el) el.scrollTop = el.scrollHeight; });
     await toucher(page, tactile, '[data-se-lancer]');
-    await page.waitForSelector('[data-se-prog]'); await page.waitForTimeout(120);
+    await page.waitForSelector('[data-se-prog]'); await att(page, () => document.querySelectorAll('[data-se-art] img').length > 0, 20000).catch(() => {}); await page.waitForTimeout(250);
     const progVue = await page.evaluate(() => { const r = document.querySelector('[data-se-prog]').getBoundingClientRect(); return { haut: Math.round(r.top), bas: Math.round(r.bottom), h: innerHeight }; });
     dit(progVue.haut >= 0 && progVue.bas <= progVue.h, `${nom} T : la grille s'ouvre EN HAUT, la progression sous les yeux`, progVue);
     // T. La progression photo par photo : on la voit avancer (au moins une valeur intermédiaire)
