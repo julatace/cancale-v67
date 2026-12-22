@@ -72,6 +72,7 @@ export function fixesMensuels(couts) {
 
 // LES FRAIS STRIPE d'UN paiement de `centimes` (arrondis au centime). `null` si le montant n'est pas su.
 export function fraisStripe(centimes, p = PRIX_SERVICES.stripe) {
+  if (centimes == null || centimes === '') return null;   // « pas su » reste « pas su » (Number(null) vaudrait 0)
   const m = Number(centimes);
   if (!Number.isFinite(m) || m < 0) return null;
   if (m === 0) return 0;
