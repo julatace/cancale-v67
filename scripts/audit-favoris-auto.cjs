@@ -69,6 +69,9 @@ function faireBase() {
     const u = new URL(url); etat.appels.push(u);
     if (!/supabase\.co$/.test(u.hostname)) throw new Error('réseau inattendu ' + u.hostname);
     if (u.pathname.endsWith('/auth/v1/user')) return json({ id: U });
+    // (22 déc., train ext 11) `vrm_acces` au nom du vendeur : sa VRAIE forme (migration 027, { obligatoire, proprietaire, acces, lecture }) — sans elle,
+    // la porte des gestes (offres finales) dit « pas su » et rien ne part. Abonnement pas obligatoire : la production aujourd'hui.
+    if (u.pathname.endsWith('/rpc/vrm_acces')) return json({ obligatoire: false, proprietaire: false, acces: true, lecture: true });
     if (u.pathname.endsWith('/vinted_accounts')) return json([{ owner: U, vinted_user_id: UID }]);
     const service = o.headers && (o.headers.apikey === 'sb_secret_banc');
     const m = o.method || 'GET';

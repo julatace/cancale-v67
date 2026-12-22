@@ -85,12 +85,12 @@ function ResumeJour({ jour, ouvrir }) {
 
 const uidsDe = (comptes) => [...new Set((Array.isArray(comptes) ? comptes : []).map((c) => String(c && c.vinted_user_id != null ? c.vinted_user_id : '')).filter((u) => /^\d{1,20}$/.test(u)))];
 
-const ICONES = { offres: 'offreAuto', refus: 'close', paliers: 'chart', relanceOffres: 'clock', baisse: 'chevronBas', masquer: 'eyeOff', retirerLbc: 'sleep',
+const ICONES = { offres: 'offreAuto', refus: 'close', paliers: 'chart', relanceOffres: 'clock', offreAcceptee: 'euro', baisse: 'chevronBas', masquer: 'eyeOff', retirerLbc: 'sleep',
   retirerVc: 'bell2', ebay: 'shop', favorisAuto: 'send', lotFavoris: 'heart', bordereau: 'printer', msgVente: 'chat', msgEvaluation: 'star', eval5: 'avisBulle' };
 // Le titre de chaque groupe : les mots du panneau de l'extension pour ses quatre groupes, « Vendu ailleurs » pour le reste.
 const TITRES = { favoris: 'auto.g.favoris', offres: 'auto.g.offres', prix: 'auto.g.baisse', apresvente: 'auto.g.apresvente', ailleurs: 'ac.g.ailleurs' };
 
-export function EcranAutomatismes({ load, save = null, comptes = [], labels = {}, lireJournal = null, lireDressing = null, lireFavorisAuto = null, eteindreFavorisAuto = null, lireTrace = null, Icon = null }) {
+export function EcranAutomatismes({ load, save = null, comptes = [], labels = {}, lireJournal = null, lireDressing = null, lireOffresAcceptees = null, lireFavorisAuto = null, eteindreFavorisAuto = null, lireTrace = null, Icon = null }) {
   const [, relu] = React.useState(0);
   React.useEffect(() => { const f = () => relu((n) => n + 1); window.addEventListener('vrm:nuage-relu', f); window.addEventListener('vrm:save', f);
     return () => { window.removeEventListener('vrm:nuage-relu', f); window.removeEventListener('vrm:save', f); }; }, []);
@@ -153,7 +153,7 @@ export function EcranAutomatismes({ load, save = null, comptes = [], labels = {}
     if (a.sorte === 'lien') return tr('ac.e.lien');
     if (a.sorte === 'suit') return tr('ac.e.suit');
     if (a.sorte === 'serveur' && e.actif === null) return tr('ac.a.' + a.cle + '.court');   // l'état pas lu : « — » à droite, la raison dans la feuille
-    if ((a.sorte === 'compte' || a.sorte === 'serveur') && e.sur > 1) return tr('ac.e.comptes', { on: nombre(e.on), sur: nombre(e.sur) });
+    if ((a.sorte === 'compte' || a.sorte === 'motif' || a.sorte === 'serveur') && e.sur > 1) return tr('ac.e.comptes', { on: nombre(e.on), sur: nombre(e.sur) });
     if (ef && ef.k === 'mini') return tr('ac.e.mini', { n: Number(ef.n) || 0, nb: nombre(ef.n) });
     if (ef && ef.k === 'plancher') return tr('ac.e.plancher', { n: Number(ef.n) || 0, nb: nombre(ef.n) });
     if (ef && ef.k === 'refus') return tr('ac.e.refus', { n: Number(ef.n) || 0, nb: nombre(ef.n) });
@@ -182,7 +182,7 @@ export function EcranAutomatismes({ load, save = null, comptes = [], labels = {}
             {AUTOMATISMES.filter((a) => a.groupe === g).map((a) => {
               const e = etats[a.cle];
               const t = traceDe(a);
-              const reglable = a.sorte === 'simple' || a.sorte === 'site' || ((a.sorte === 'compte' || a.sorte === 'serveur') && uids.length > 0 && (a.sorte !== 'serveur' || e.actif !== null));
+              const reglable = a.sorte === 'simple' || a.sorte === 'site' || ((a.sorte === 'compte' || a.sorte === 'motif' || a.sorte === 'serveur') && uids.length > 0 && (a.sorte !== 'serveur' || e.actif !== null));
               const ouvrir = a.sorte === 'lien' ? () => { try { window.dispatchEvent(new Event('vrm:ebay-automatismes')); } catch (_) {} } : () => setGuide({ cle: a.cle, allumer: false });
               return (
                 <Rangee key={a.cle} titre={tr('ac.a.' + a.cle + '.t')} sousTitre={effetTexte(a, e)}
@@ -217,7 +217,7 @@ export function EcranAutomatismes({ load, save = null, comptes = [], labels = {}
           <BoutonExtension action="automatisations" attrs={{ 'data-auto-regler': '' }}/>
         </div>
       </div>
-      {aGuide ? <FeuilleGuide a={aGuide} allumer={!!guide.allumer} etat={etats[aGuide.cle]} load={load} uids={uids} nomDe={nomDe} lireDressing={lireDressing} Icon={Icon}
+      {aGuide ? <FeuilleGuide a={aGuide} allumer={!!guide.allumer} etat={etats[aGuide.cle]} load={load} save={save} uids={uids} nomDe={nomDe} lireDressing={lireDressing} lireOffresAcceptees={lireOffresAcceptees} Icon={Icon}
         trace={traceDe(aGuide)} onJournal={(k) => setOuvert(k)}
         onFermer={() => setGuide(null)}
         onConfirmer={(opts) => { const ok = ecrire(aGuide, true, { ...opts, confirme: true }); if (ok && !opts.rester) setGuide(null); return ok; }}

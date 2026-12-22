@@ -3,8 +3,8 @@
 export default {
   "tarifs.titrePage": "Tarifs · VRM",
   "tarifs.surtitre": "Tarifs",
-  "tarifs.titre": "Deux offres. Aucune surprise.",
-  "tarifs.chapo": "Le même VRM complet dans les deux. Seul change le nombre de plateformes qui vendent.",
+  "tarifs.titre": "Trois offres. Aucune surprise.",
+  "tarifs.chapo": "Commence gratuitement. L’extension seule à 10 €, tout VRM à 20 €.",
   "tarifs.etat.ferme": "Le paiement n’est pas encore ouvert.",
   "tarifs.pro.pourQui": "Pour vendre sur plusieurs plateformes.",
   "tarifs.solo.pourQui": "Pour vendre sur une seule plateforme, avec tous tes comptes.",

@@ -34,7 +34,8 @@ const { execFileSync } = require('child_process');
 const DEPOT = path.resolve(__dirname, '..', '..');
 const RACINE = process.env.BANC_RACINE ? path.resolve(process.env.BANC_RACINE) : DEPOT;
 const PARTIES = String(process.env.PARTIES || 'S,A').split(',').map((s) => s.trim().toUpperCase());
-const GRILLE = process.env.GRILLE === '1';
+// (22 déc.) La grille du 21 déc. BLOQUE par défaut (D1–D7 corrigés) ; `GRILLE=0` la dit sans bloquer.
+const GRILLE = process.env.GRILLE !== '0';
 
 let ok = 0, ko = 0, ecarts = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d && !c ? ' — ' + String(d).slice(0, 400) : '')); };
@@ -46,12 +47,18 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
 const MUTATIONS = [
   ['essai fini gardé ouvert', 'api/_lib/plan-regle.js', '  return Number.isFinite(d) && Number.isFinite(f) && d <= maintenant && maintenant < f;', '  return Number.isFinite(d) && Number.isFinite(f) && d <= maintenant;'],
   ['impayé « unpaid » gardé ouvert', 'api/_lib/plan-regle.js', "const STATUTS_VIVANTS = Object.freeze(['active', 'trialing', 'past_due']);", "const STATUTS_VIVANTS = Object.freeze(['active', 'trialing', 'past_due', 'unpaid']);"],
-  ['Extension et Gratuit : Leboncoin permis', 'api/_lib/plan-regle.js', "    if (!p || !permises.includes(p)) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });", "    if (!p) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });"],
+  ['Extension et Gratuit : Leboncoin permis', 'api/_lib/plan-regle.js', "    if (!plateformeDansOffre(r.plan, p)) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });", "    if (!p) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });"],   // (22 déc.) la porte s'appelle `plateformeDansOffre` sur cette branche
   ['Gratuit : baisse par règle permise', 'api/_lib/plan-regle.js', "const SORTE_QUOTA = Object.freeze({ republier: 'republication', favori: 'favori', offre: 'offre' });", "const SORTE_QUOTA = Object.freeze({ republier: 'republication', favori: 'favori', offre: 'offre', baisse_prix: 'republication' });"],
   ['Gratuit : republications sans quota', 'api/_lib/plan-regle.js', "    return q ? Object.freeze({ ok: true, quota: q, raison: null }) : Object.freeze({ ok: false, quota: null, raison: 'plan' });", "    return q ? Object.freeze({ ok: true, quota: null, raison: null }) : Object.freeze({ ok: false, quota: null, raison: 'plan' });"],
   ['serveur : plan lu de la demande', 'api/_lib/offres-serveur.js', '  const sorte = String((corps && corps.sorte) || \'\');', "  if (corps && corps.plan === 'pro') return repondre(res, 200, { ok: true, plan: 'pro' });\n  const sorte = String((corps && corps.sorte) || '');"],
   ['app : Gratuit voit tout', 'src/abonnement/offresApp.js', "  if (e.lectureSeule || plan === 'gratuit') return", "  if (e.lectureSeule && plan !== 'gratuit') return"],
   ['app : Automatismes floutés au Gratuit', 'src/abonnement/offresApp.js', "export const ECRANS_AUTOMATISMES = Object.freeze(['automatisations']);", "export const ECRANS_AUTOMATISMES = Object.freeze([]);"],
+  // (22 déc., D1–D4 corrigés sur claude/offres-finales-21dec) Le 5ᵉ élément `true` : la mutation se juge GRILLE=1 (les écarts bloquent).
+  ['D1 : la zone colis de Ventes retirée (Extension)', 'src/abonnement/offresApp.js', "  if (plan === 'extension' && ZONES_EXTENSION[String(tab || '')]) return", "  if (false && ZONES_EXTENSION[String(tab || '')]) return", true],
+  ['D1 : un onglet déplacé renommé dans la règle', 'src/abonnement/offresApp.js', "export const ECRANS_EXTENSION = Object.freeze(['vintedaccounts']);", "export const ECRANS_EXTENSION = Object.freeze(['vintedaccounts', 'cat_bord']);"],
+  ['D2 : le bordereau hors des lignes de geste', 'api/_lib/lignes-geste.js', "  { nom: 'bordereau', re: new RegExp(`^harvest_${UID}_label_(?:${UID}|latest)$`) },", '', true],
+  ['D3 : une vérification prend une place', 'api/_lib/offres-serveur.js', '    const dc = verifier ? decisionPlaceLue(', '    const dc = false ? decisionPlaceLue(', true],
+  ['D4 : le bordereau soumis aux places', 'api/_lib/offres-serveur.js', "plateformeDe(site) === 'vinted' && sorte !== 'bordereau') {", "plateformeDe(site) === 'vinted') {", true],
 ];
 if (process.argv.includes('--prouve')) {
   const copier = (dest) => {
@@ -59,20 +66,20 @@ if (process.argv.includes('--prouve')) {
     fs.copyFileSync(path.join(RACINE, 'package.json'), path.join(dest, 'package.json'));
     try { fs.symlinkSync(fs.realpathSync(path.join(DEPOT, 'node_modules')), path.join(dest, 'node_modules')); } catch (_) {}
   };
-  const lancer = (dest) => { try { execFileSync(process.execPath, [__filename], { env: { ...process.env, BANC_RACINE: dest, GRILLE: '0' }, stdio: 'pipe', timeout: 180000 }); return []; } catch (e) { return String(e.stdout || '').split('\n').filter((l) => l.includes('❌')); } };
+  const lancer = (dest, grilleAussi = false) => { try { execFileSync(process.execPath, [__filename], { env: { ...process.env, BANC_RACINE: dest, GRILLE: grilleAussi ? '1' : '0', PARTIES: String(process.env.PARTIES || 'S,A').replace(/,?R/g, '') }, stdio: 'pipe', timeout: 180000 }); return []; } catch (e) { return String(e.stdout || '').split('\n').filter((l) => l.includes('❌')); } };
   const temoin = fs.mkdtempSync(path.join(os.tmpdir(), 'parcours-offres-'));
   copier(temoin);
-  const t = lancer(temoin);
+  const t = lancer(temoin).concat(MUTATIONS.some((m) => m[4]) ? lancer(temoin, true) : []);
   console.log((t.length === 0 ? '✅' : '❌') + ' témoin : la copie non mutée est verte' + (t.length ? ' — ' + t.slice(0, 3).join(' | ') : ''));
   fs.rmSync(temoin, { recursive: true, force: true });
   let attrapees = 0;
-  for (const [nom, fichier, avant, apres] of MUTATIONS) {
+  for (const [nom, fichier, avant, apres, grilleAussi] of MUTATIONS) {
     const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'parcours-offres-mut-'));
     copier(dest);
     const f = path.join(dest, fichier), src = fs.readFileSync(f, 'utf8');
     if (!src.includes(avant)) { console.log(`❌ mutation « ${nom} » : texte visé introuvable`); fs.rmSync(dest, { recursive: true, force: true }); continue; }
     fs.writeFileSync(f, src.replace(avant, apres));
-    const r = lancer(dest);
+    const r = lancer(dest, !!grilleAussi);
     if (r.length) { attrapees++; console.log(`✅ mutation « ${nom} » → ${r.length} rouge(s)\n      ${r[0].trim().slice(0, 200)}`); }
     else console.log(`❌ mutation « ${nom} » : le banc reste VERT`);
     fs.rmSync(dest, { recursive: true, force: true });
@@ -368,7 +375,10 @@ const categorie = (r) => (r.code === 200 && r.corps.ok === true ? (r.corps.quota
       const x = (plan, extra = {}) => ({ ok: true, configure: true, obligatoire: true, proprietaire: false, plan, statut: plan === 'gratuit' ? null : 'active', actif: plan !== 'gratuit', acces: plan !== 'gratuit', lecture: true, lectureSeule: plan === 'gratuit', ...extra });
       const SIT_APP = { gratuit: x('gratuit'), extension: x('extension'), pro: x('pro'), essaiFini: x('gratuit', { finAncien: iso(-2) }), resilie: x('gratuit', { statut: 'canceled', finAncien: iso(-3) }), pasOuvert: { ok: true, configure: true, obligatoire: false, proprietaire: false, plan: null, statut: null, acces: true, lecture: true, lectureSeule: false } };
       for (const [nomS, rep] of Object.entries(SIT_APP)) {
-        const vu = GESTES_APP.map(([geste, id]) => { const t = vers(id); return { geste, id, t, apercu: OA.apercuDeLEcran(rep, t).actif }; });
+        // (22 déc., D1) Un écran en aperçu peut garder une ZONE nette et touchable (`zoneNette` : les colis de l'Extension dans
+        // Ventes et Achats). Un geste de COLIS (bordereau, colis à envoyer, retraits) y est net ; voir « ses ventes » ne l'est pas.
+        const COLIS = /bordereau|colis|retraits/;
+        const vu = GESTES_APP.map(([geste, id]) => { const t = vers(id); const a = OA.apercuDeLEcran(rep, t); return { geste, id, t, apercu: a.actif && !(a.zoneNette && COLIS.test(geste)), zone: a.zoneNette || null }; });
         const net = (g) => vu.find((v) => v.geste === g).apercu === false;
         if (nomS === 'pro' || nomS === 'pasOuvert') dit(vu.every((v) => !v.apercu), `${nomS} : chaque écran est net`, JSON.stringify(vu.filter((v) => v.apercu)));
         if (nomS === 'gratuit' || nomS === 'essaiFini' || nomS === 'resilie') {
@@ -383,7 +393,8 @@ const categorie = (r) => (r.code === 200 && r.corps.ok === true ? (r.corps.quota
       }
       // Une règle qui nomme un onglet déplacé n'ouvre rien : chaque nom d'écran listé par la règle doit être un onglet RÉEL.
       const listes = ['ECRANS_SANS_DONNEES', 'ECRANS_AUTOMATISMES', 'ECRANS_EXTENSION'].filter((k) => Array.isArray(OA[k]));
-      const fantomes = listes.flatMap((k) => OA[k].filter((t) => vers(t) !== t).map((t) => `${k}:${t}⇒${vers(t)}`));
+      const fantomes = listes.flatMap((k) => OA[k].filter((t) => vers(t) !== t).map((t) => `${k}:${t}⇒${vers(t)}`))
+        .concat(Object.keys(OA.ZONES_EXTENSION || {}).filter((t) => vers(t) !== t).map((t) => `ZONES_EXTENSION:${t}⇒${vers(t)}`));
       dit(fantomes.length === 0, 'chaque écran nommé par la règle d’aperçu est un onglet réel (aucun onglet déplacé, jamais monté)', fantomes.join(' ; '));
     });
   }
@@ -456,7 +467,7 @@ async function partieRendu() {
     const r = document.querySelector(`[data-attente-ecran="${tab}"]`);
     const carte = document.querySelector('[data-carte-apercu]');
     const imprimer = [...document.querySelectorAll(`[data-attente-ecran="${tab}"] button`)].filter((x) => /Imprimer|bordereau/i.test(x.innerText || x.getAttribute('aria-label') || ''));
-    return { ecran: !!r, apercu: !!(r && r.hasAttribute('data-apercu')), floutes: r ? r.querySelectorAll('[data-apercu-floute]').length : 0, carte: carte ? (carte.innerText || '').replace(/\s+/g, ' ').slice(0, 160) : '', raison: carte ? (carte.getAttribute('data-apercu-raison') || '') : '', imprimer: imprimer.length, imprimerNet: imprimer.filter((x) => !x.closest('[data-apercu-floute]') && !x.closest('[inert]')).length, porte: !!document.querySelector('[data-abonnement-requis]') };
+    return { ecran: !!r, apercu: !!(r && r.hasAttribute('data-apercu')), floutes: r ? r.querySelectorAll('[data-apercu-floute]').length : 0, carte: carte ? (carte.innerText || '').replace(/\s+/g, ' ').slice(0, 160) : '', raison: carte ? (carte.getAttribute('data-apercu-raison') || '') : '', imprimer: imprimer.length, imprimerNet: imprimer.filter((x) => !x.closest('[data-apercu-floute]') && !x.closest('[inert]')).length, porte: !!document.querySelector('[data-abonnement-requis]'), zone: r ? r.querySelectorAll('[data-apercu-garde="zone"]').length : 0, zoneFloute: r ? r.querySelectorAll('[data-apercu-garde="zone"] [data-apercu-floute], [data-apercu-garde="zone"][data-apercu-floute]').length : 0, compact: !!document.querySelector('[data-carte-apercu][data-proposer-compact]') };
   }, tab);
   try {
     for (const largeur of [390, 1512]) {
@@ -471,7 +482,8 @@ async function partieRendu() {
           if (nom === 'gratuit' || nom === 'resilie') dit(sansErreur && v.apercu && v.floutes > 0 && v.carte.length > 0 && ecritures.length === 0, `${nom} : Ventes en aperçu (extrait net, reste flouté), une carte d’offre, aucune écriture`, JSON.stringify({ v, ecritures: ecritures.slice(0, 2), erreurs: erreurs.slice(0, 2) }));
           if (nom === 'extension') {
             dit(sansErreur, 'extension : Ventes s’ouvre (ni porte, ni erreur)', JSON.stringify({ v, erreurs: erreurs.slice(0, 2) }));
-            grille(!v.apercu, 'extension : Ventes (À envoyer, Imprimer) NETTES — « dans VRM, tes colis et tes bordereaux »', JSON.stringify(v));
+            // (22 déc., D1) Ventes reste en aperçu, mais SA zone colis (À envoyer, bordereaux) est NETTE et touchable, la carte compacte.
+            grille(!v.apercu || (v.zone > 0 && v.zoneFloute === 0 && v.imprimerNet === v.imprimer && v.floutes > 0 && v.compact), 'extension : Ventes (À envoyer, Imprimer) NETTES — « dans VRM, tes colis et tes bordereaux »', JSON.stringify(v));
           }
           await ctx.close();
         });

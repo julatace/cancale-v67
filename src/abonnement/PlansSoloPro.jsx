@@ -16,7 +16,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { comptesHorsPlan, venteHorsPlan, OFFRES, PLATEFORMES, NOMS_PLATEFORMES_SOLO, plateformeValide, PRIX_EXTENSION_CENTIMES, PRIX_SOLO_CENTIMES, PRIX_PRO_CENTIMES, MOIS_PAYES_ANNUEL } from '../../api/_lib/plan-regle.js';
+import { comptesHorsPlan, venteHorsPlan, OFFRES, PLATEFORMES, NOMS_PLATEFORMES_SOLO, plateformeValide, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, MOIS_PAYES_ANNUEL } from '../../api/_lib/plan-regle.js';
 import { abonnementPublie, publierAbonnement, suivreAbonnement } from './etatAbonnement.js';
 import { reglePlanCourante, suivrePlan } from './planVentes.js';
 import { APERCU_LIGNES, bloquerGestes } from './apercu.js';
@@ -219,13 +219,13 @@ export function VentesHorsPlan({ ventes, comptes, aEnvoyer, prix, onPro }) {
 // ── (1er déc., lot formule-annuelle — Julien : « 2 mois offerts ») MENSUEL / ANNUEL ─────────────────────────────────
 // L'option annuelle d'un plan, telle que le serveur l'a rendue (`offres.<plan>.annuel`) : ouverte ⇒ { texte, moisOfferts },
 // sinon null. Le serveur ne l'ouvre que si le prix Stripe existe et vaut 10 × le mois : sans lui, RIEN ne se montre.
-export function annuelDe(x, plan = 'solo') {
+export function annuelDe(x, plan = 'pro') {
   const a = x && x.offres && x.offres[plan] && x.offres[plan].annuel;
   return a && a.ouvert === true && typeof a.texte === 'string' && a.texte ? { texte: a.texte, moisOfferts: Number.isFinite(a.moisOfferts) ? a.moisOfferts : 2 } : null;
 }
 // Le choix Mensuel / Annuel avant de payer. Rien quand l'annuel n'est pas ouvert (jamais un bouton mort).
 // `remiseMensuel` : il a une remise de filleul (−10 % le 1er mois), qui ne vaut que pour le mensuel — dit, en une ligne.
-export function ChoixFormule({ x, plan = 'solo', valeur, onChange, remiseMensuel = false, compact = false }) {
+export function ChoixFormule({ x, plan = 'pro', valeur, onChange, remiseMensuel = false, compact = false }) {
   const a = annuelDe(x, plan);
   if (!a) return null;
   // (20 déc., vitrine) En tête de la liste : Mensuel | Annuel, « 2 mois offerts » sur l'annuel ; les prix des rangées suivent.

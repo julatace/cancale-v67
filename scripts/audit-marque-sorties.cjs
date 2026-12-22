@@ -39,6 +39,10 @@ async function juger(src) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marque-sorties-'));
   fs.cpSync(path.join(RAC, 'src'), path.join(dir, 'src'), { recursive: true, filter: (f) => !/\.(png|jpe?g|webp|svg|woff2?|css)$/i.test(f) });
   for (const [rel, txt] of Object.entries(src)) { const f = path.join(dir, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, txt); }
+  // (21 déc. soir) Le filigrane est de l'offre Tout VRM (src/abonnement/filigraneOffre.js) : la règle du plan voyage avec src/,
+  // et l'abonnement publié est Tout VRM (ce banc juge la MARQUE ; la porte de l'offre a son audit, audit-offres-finales F1–F2).
+  for (const f of ['api/_lib/plan-regle.js', 'api/_lib/plan-offres.js']) { fs.mkdirSync(path.join(dir, path.dirname(f)), { recursive: true }); fs.copyFileSync(path.join(RAC, f), path.join(dir, f)); }
+  try { const EAB = await import(pathToFileURL(path.join(dir, 'src/abonnement/etatAbonnement.js')).href); EAB.publierAbonnement({ ok: true, plan: 'pro', obligatoire: true }); } catch (_) {}
   const importer = async (rel) => import(pathToFileURL(path.join(dir, rel)).href + '?v=' + Math.random());
   const lireSrc = (rel) => String(src[rel] != null ? src[rel] : fs.readFileSync(path.join(RAC, rel), 'utf8'));
   let FC, SM, SD, EA;
