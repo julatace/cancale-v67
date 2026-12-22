@@ -27,6 +27,26 @@ j'ai gagné ce mois · ce qui dort · retrouver un achat · quoi déclarer à l'
   `--prouve` : chaque mutation rend l'audit rouge.
 - `scripts/bancs/regard-revendeur-cas.cjs` : les cas limites (voir le tableau).
 
+## Les touchers mesurés (build de la branche ; « — » = aucun chemin aujourd'hui)
+
+| geste | Léa 390 | Léa 1512 | Karim 390 | Karim 1512 | Sophie 390 | Sophie 1512 |
+|---|---|---|---|---|---|---|
+| voir ce qui s'est vendu | 1 (aperçu) | 1 (aperçu) | 1 | 1 | 1 | 1 |
+| imprimer les bordereaux | 1 | 1 | 1 (+ défiler) | 1 | — (banc) | — (banc) |
+| quoi poster | 1 (aperçu) | 1 (aperçu) | 1 | 1 | 1 | 1 |
+| retrouver un N° | — (aperçu) | — (aperçu) | voir le rapport | voir le rapport | sans objet | sans objet |
+| publier un nouvel article | 2 | 2 | 2 | 2 | 2 | 2 |
+| répondre à une offre | — (aperçu) | — (aperçu) | voir le rapport | voir le rapport | sans objet | sans objet |
+| écrire aux favoris | — (aperçu) | — (aperçu) | 1 | 1 | sans objet | sans objet |
+| gagné ce mois | — (aperçu) | — (aperçu) | 0 | 0 | 0 | 0 |
+| ce qui dort | — | — | 5 (Filtrer → Ancienneté) ou — | idem | — | — |
+| retrouver un achat | 1 (+ 2 défilés) | 1 | 1 (+ 2 défilés) | 1 | — (aucun achat) | — |
+| quoi déclarer (URSSAF) | — (aperçu) | — (aperçu) | 1 | 1 | 1 | 1 |
+| connecter un site | 2 | 3 | 2 | 3 | 2 | 3 |
+
+Les nombres sont les mêmes sur `origin/main` (les corrections de la branche ne changent pas le nombre de touchers,
+sauf « retrouver un N° » : le N° tapé passe maintenant en tête de la liste d'Annonces).
+
 ## Corrigé (sûr, local)
 
 1. **Ventes à 390** : l'en-tête « À envoyer · 31 » tenait sur 3 lignes et « Scanner » se coupait en « Scan/ner »
@@ -35,6 +55,9 @@ j'ai gagné ce mois · ce qui dort · retrouver un achat · quoi déclarer à l'
    (`alertesG.verifier`, 5 langues).
 3. **Argent à 390** : le chiffre « Reçu » se coupait (« au moins 1794,… ») ⇒ « au moins » passe sur sa ligne
    (`src/design/verre-ecrans.css`).
+4. **Annonces** : taper « 3 » sortait d'abord les tailles 36, 37… ; l'article N° 3 passe maintenant en tête
+   (`numeroEnTete`, `src/articles/modele.js` ; l'ordre seul, rien n'est retiré ; même identité `cle` que partout).
+   Pas encore dans le tableau de l'ordinateur (`TableauTravail`, rangé par compte) : à faire.
 
 ## Les frictions, de la plus grave à la plus légère, et la branche qui s'en charge
 

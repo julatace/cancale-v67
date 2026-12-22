@@ -21,10 +21,11 @@ const GESTES = path.join(__dirname, 'bancs', '_regard-revendeur-gestes.cjs');
 const PERSONAS = ['lea', 'karim', 'sophie'];
 const LARGEURS = ['390', '1512'];
 // Les gestes courants qu'un revendeur n'a PAS dans l'app, et pourquoi (jamais pour cacher un geste qui s'allonge) :
-//   · Sophie, eBay seul : ni offre Vinted, ni N° (ses commandes eBay arrivent « N° à poser ») ;
+//   · Sophie, eBay seul : ni offre Vinted, ni N° (ses commandes eBay arrivent « N° à poser ») ; « Imprimer » (l'étiquette
+//     prépayée d'eBay) n'apparaît pas encore dans la base du banc : c'est `ebay-seul-parcours.cjs` (P4, « Imprimer 1 ») qui le garde ;
 //   · Léa, offre Extension 10 € : VRM est en aperçu flouté (décision du 21 déc., src/abonnement/offresApp.js) — Annonces et
 //     Messages sont fermés, le N° et l'offre se font dans l'extension.
-const SANS = { sophie: ['trouvernum', 'offre'], lea: ['trouvernum', 'offre'] };
+const SANS = { sophie: ['trouvernum', 'offre', 'imprimer'], lea: ['trouvernum', 'offre'] };
 
 function referenceMain() {
   try {
@@ -45,7 +46,7 @@ function controler({ ref, refMain, juge = JUGE.juger, banc, gestes }) {
     ok(Number.isInteger(v), `T2 ${p} ${w} ${g} : pas de référence`);
     if (Number.isInteger(v)) ok(v <= JUGE.PLAFOND_COURANT, `T3 ${p} ${w} ${g} : ${v} touchers (plafond ${JUGE.PLAFOND_COURANT})`);
   }
-  if (refMain) for (const p of Object.keys(refMain)) for (const w of Object.keys(refMain[p] || {})) for (const [g, v] of Object.entries(refMain[p][w] || {})) {
+  if (refMain) for (const p of Object.keys(refMain).filter((k) => !k.startsWith("_"))) for (const w of Object.keys(refMain[p] || {})) for (const [g, v] of Object.entries(refMain[p][w] || {})) {
     if (!Number.isInteger(v)) continue;
     const n = ((ref[p] || {})[w] || {})[g];
     ok(n == null ? false : n <= v, `T4 ${p} ${w} ${g} : ${n == null ? 'référence retirée' : n + ' touchers'} (main : ${v})`);
