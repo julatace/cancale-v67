@@ -943,7 +943,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   if (ordinateur && !surListe) {
     const attenteBureau = <div className="n-vt-attente-bureau" aria-busy="true">{pilulesAttente('n-vt-segment n-v3-pilules-attente')}<Attente forme="rangees" n={8} vignette={56} titre/></div>;
     return <>
-      {barreHaut}
+      {barreHaut}{momentVente}
       {/* (8 déc.) Tant que les nombres ne sont pas tous sus, la forme d'attente : l'entrée « Commandes annulées » et les nombres du
           segmenté arrivaient APRÈS le tableau et le poussaient de 76 px. */}
       {/* (10 déc.) Le tableau arrive avec son morceau (./VentesBureau.jsx) : la même forme d'attente pendant ce temps (rien ne saute). */}

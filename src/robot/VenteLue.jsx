@@ -49,13 +49,13 @@ export default function VenteLue({ rangs }) {
     if (!h || !h.parentElement) return undefined;
     const place = document.createElement('span');
     place.className = 'vrm-vl-place';
-    const parent = h.parentElement;
-    if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
-    const rp = parent.getBoundingClientRect(), rh = h.getBoundingClientRect();
     // La place libre entre le titre et les boutons de la barre : assez (≥ 190 px) ⇒ juste après « Ventes » ; sinon (téléphone)
     // la bulle se cale à DROITE de la ligne du titre, par-dessus ses boutons le temps du moment (un toucher la ferme) —
-    // jamais sur une rangée de la liste.
+    // jamais sur une rangée de la liste. La place est posée dans la barre de titre entière (pas dans sa moitié gauche).
     const barre = h.closest('header'); const droite = barre && barre.querySelector('.n-barre-droite');
+    const parent = barre || h.parentElement;
+    if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
+    const rp = parent.getBoundingClientRect(), rh = h.getBoundingClientRect();
     const finLibre = droite && droite.getClientRects().length ? droite.getBoundingClientRect().left : rp.right;
     place.style.top = (rh.top - rp.top + rh.height / 2) + 'px';
     if (finLibre - rh.right - 28 >= 190) place.style.left = (rh.right - rp.left + 14) + 'px';
