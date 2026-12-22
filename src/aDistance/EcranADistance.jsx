@@ -762,7 +762,11 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     const nom = (c && (c.nom || c.id)) || r.nom || r.id || '—';
     const achats = r.site === 'vinted' && roleCompte(load(CLE_ROLES_COMPTES, {}), r.id) === 'achats';
     const sous = r.statut !== 'connecte' ? null : achats ? tr('v4.comptes.achats') : r.site === 'vinted' ? (c && c.luSu && c.lu ? tr('adist.miroir.lu', { age: ilYa(c.lu, maintenant) }) : '') : (NOMS_SITES[r.site] || 'eBay');
-    const rond = <span className="n-v4-compte-rond" data-compte-rond="" data-site={r.site}><AvatarCompte compte={{ uid: r.id, login: nom, site: r.site }} taille={28}/></span>;
+    // (22 déc., plateformes-visuel — Julien : « Mes comptes… c'est pas exceptionnel ») LA DIODE sur la photo : connecté (vert) ·
+    // à reconnecter (« À ouvrir », « À reprendre », « Délié », ou relu il y a longtemps : contour) · pas encore connecté (vide).
+    // Les ÉTATS sont ceux de toujours (`r.statut`, `etatDe`, `VIEUX_MS`) : rien n'est recalculé, seulement dit d'un coup d'œil.
+    const eDiode = r.statut !== 'connecte' ? 'jamais' : (c && (['aouvrir', 'verif', 'delie'].includes(etatDe(c.site, c.id)) || (c.luSu && (!c.lu || maintenant - c.lu > VIEUX_MS)))) ? 'reconnecter' : 'connecte';
+    const rond = <span className="n-v4-compte-rond" data-compte-rond="" data-site={r.site} data-mc-diode={eDiode}><AvatarCompte compte={{ uid: r.id, login: nom, site: r.site }} taille={28}/><i className="mc-diode" aria-hidden="true"/></span>;
     const ouvrir = () => (c ? setOuvert(c) : r.statut === 'connecte' ? setOuvert({ site: r.site, id: r.id, nom: r.nom, lu: null, luSu: false, aEnvoyer: null }) : setAConnecter(r));
     // (12 déc., une-verite) La liste unique garde ce que l'ancienne liste d'« À distance » savait : la coche quand l'extension
     // voit un compte ajouté (`fetes`, `data-aj-fete`).
@@ -774,6 +778,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     const nt = c && c.site === 'vinted' && notes ? notes[c.id] : null;
     const eBr = c ? etatDe(c.site, c.id) : null;
     const aj = { 'data-aj-cle': r.cle, 'data-aj-statut': r.statut, 'data-aj-fete': fete ? '1' : '0', 'data-adist-compte': `${r.site}:${r.id}`, 'data-v4-compte-rangee': '',
+      'data-mc-exclu': r.statut === 'connecte' && !dansTotaux(r.site, r.id) ? '1' : undefined, 'data-mc-etat': eDiode,
       ...(c ? { 'data-adist-etat-compte': eBr || '', 'data-adist-vieux': vieux ? '1' : '0', 'data-adist-ouvert': pOrdi && pOrdi.ouvert ? '1' : '0', 'data-adist-note-rangee': nt ? String(nt.n) : '' } : {}) };
     const sousE = r.statut === 'connecte' && ['aouvrir', 'verif', 'delie'].includes(eBr) ? <Etiquette etat={eBr}/> : null;
     const coche = fete ? <Coche joue taille={22} attrs={{ 'data-aj-coche': r.cle }}/> : null;
@@ -785,6 +790,12 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sousE || sous || ''} onClick={ouvrir} actions={[{ cle: 'ouvrir', libelle: tr('v4.comptes.ouvrir'), onClick: ouvrir }]}
       interrupteur={{ actif: dansTotaux(r.site, r.id), onChange: () => basculerTotaux(r.site, r.id), libelle: tr('uv.comptes.totaux', { nom }), attrs: { 'data-compte-totaux': `${r.site}:${r.id}` } }} attrs={aj}/>;
   };
+  // (22 déc., plateformes-visuel) UNE carte par site : son VRAI logo et son nom en tête, « Réglages » de ce site à droite
+  // (Paramètres → la page du site : eBay = `reglage=ebay` ; Vinted = prudence et cadence ; Leboncoin, Vestiaire = Mes plateformes).
+  const REGLAGE_SITE = { vinted: 'securite-comptes', ebay: 'ebay', leboncoin: 'mes-plateformes', vestiaire: 'mes-plateformes' };
+  const titreSite = (site, texte) => <span className="mc-tete" data-mc-tete={site}><LogoSite site={site} taille={18} serree/><span className="mc-tete-nom">{texte}</span></span>;
+  const reglagesSite = (site) => <button type="button" className="sb-lien mc-reglages" data-mc-reglages={site} aria-label={tr('mc.reglagesDe', { site: NOMS_SITES[site] || site })}
+    onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=settings&reglage=' + REGLAGE_SITE[site] })); } catch (_) {} }}>{tr('mc.reglages')}</button>;
   const groupesComptesV4 = () => {
     if (comptesVinted === undefined) return <Groupe titre={tr('v4.comptes.vinted')} attrs={{ 'data-v4-comptes': 'vinted' }}><Attente forme="rangees" n={3}/></Groupe>;
     const tousVinted = toutes.filter((r) => r.site === 'vinted'), autresS = toutes.filter((r) => r.site !== 'vinted');
@@ -798,7 +809,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     return <>
       {/* (16 déc., onboarding) AUCUN compte du tout : « Vinted · dans les totaux » ne veut rien dire à qui n'a rien relié —
           le vide parle seul, sans titre de groupe. */}
-      {sansVinted ? null : <Groupe titre={!toutes.length && ajoutes !== null ? undefined : tr('v4.comptes.vinted')} attrs={{ 'data-adist-groupe': 'comptes', 'data-v4-comptes': 'vinted' }}>
+      {sansVinted ? null : <Groupe titre={!toutes.length && ajoutes !== null ? undefined : titreSite('vinted', tr('v4.comptes.vinted'))} action={vinted.length ? reglagesSite('vinted') : null} className="mc-carte" attrs={{ 'data-adist-groupe': 'comptes', 'data-v4-comptes': 'vinted', 'data-mc-site': 'vinted' }}>
         {vinted.length ? vinted.map(ligneCompteV4) : !toutes.length && ajoutes !== null ? (
           <div className="n-aj-vide" data-adist-comptes-vide="" data-aj-vide="">
             <IllustrationVide/>
@@ -806,14 +817,15 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
           </div>) : <Rangee titre={tr('aj.vide.titre')}/>}
         {ajoutes === null ? <Rangee titre="—" sousTitre={tr('aj.passu')} attrs={{ 'data-aj-passu': '' }}/> : null}
         {/* (12 déc., une-verite) La légende des étiquettes, sous « Pourquoi ? », comme dans l'ancienne liste d'« À distance ». */}
-        {vinted.length ? <Pourquoi attrs={{ 'data-adist-legende': '' }}><p>{tr('br.comptes.entete')}</p><p>{tr('br.comptes.legende')}</p><p>{tr('aj.pourquoi.etats')}</p>{raisonsKs(vinted)}</Pourquoi> : null}
+        {vinted.length ? <Pourquoi attrs={{ 'data-adist-legende': '' }}><p>{tr('br.comptes.entete')}</p><p>{tr('br.comptes.legende')}</p><p>{tr('aj.pourquoi.etats')}</p>{vinted.some((r) => r.statut === 'connecte' && !dansTotaux(r.site, r.id)) ? <p data-mc-exclu-pourquoi="">{tr('mc.exclu')}</p> : null}{raisonsKs(vinted)}</Pourquoi> : null}
       </Groupe>}
       <GroupeVusParMails liste={mails.liste} lignes={mails.lignes} onOuvrir={setCompteMail}/>
       {achatOutil.length ? <Groupe titre={tr('kseul.groupe', { outil: outils.map(nomOutil).join(' · ') })} attrs={{ 'data-v4-comptes': 'achat-outil' }}>
         {achatOutil.map(ligneCompteV4)}
         {pourquoiKopsSeul(achatOutil)}
       </Groupe> : null}
-      {autresS.length ? <Groupe titre={tr('v4.comptes.autres')} attrs={{ 'data-v4-comptes': 'autres' }}>{autresS.map(ligneCompteV4)}</Groupe> : null}
+      {['leboncoin', 'vestiaire', 'ebay'].filter((x) => autresS.some((r) => r.site === x)).map((x) => <Groupe key={x} titre={titreSite(x, NOMS_SITES[x] || x)} action={reglagesSite(x)} className="mc-carte"
+        attrs={{ 'data-v4-comptes': 'autres', 'data-mc-site': x }}>{autresS.filter((r) => r.site === x).map(ligneCompteV4)}</Groupe>)}
       {/* (20 déc., premiers-pas-sites) Les sites que VRM gère et où aucun compte n'est vu — seulement quand TOUT est lu (pas su ⇒ rien). */}
       {toutLu ? <React.Suspense fallback={null}><GroupeSitesAAjouter onOuvrir={setSiteBrancher}
         sites={sitesAAjouter(Object.fromEntries(['vinted', 'leboncoin', 'vestiaire', 'ebay'].map((x) => [x, toutes.filter((r) => r.site === x).length])), (lirePlateformes(load(CLE_PLATEFORMES, null)) || {}).sites || null)}/></React.Suspense> : null}

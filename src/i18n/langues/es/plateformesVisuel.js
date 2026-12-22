@@ -38,5 +38,8 @@ export default {
   "pv.mot.jaime": "me gusta",
   "pv.interet": "Interés",
   "pv.pasFourni": "— este sitio no lo da",
-  "pv.couverture": "{connus}/{sur} sitios"
+  "pv.couverture": "{connus}/{sur} sitios",
+  "mc.reglages": "Ajustes",
+  "mc.reglagesDe": "Ajustes de {site}",
+  "mc.exclu": "Una cuenta en gris queda fuera de tus cifras: su interruptor está apagado."
 };

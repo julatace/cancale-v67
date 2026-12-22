@@ -38,5 +38,8 @@ export default {
   "pv.mot.jaime": "likes",
   "pv.interet": "Interest",
   "pv.pasFourni": "— not provided by this site",
-  "pv.couverture": "{connus}/{sur} sites"
+  "pv.couverture": "{connus}/{sur} sites",
+  "mc.reglages": "Settings",
+  "mc.reglagesDe": "{site} settings",
+  "mc.exclu": "A greyed account is left out of your figures: its switch is off."
 };

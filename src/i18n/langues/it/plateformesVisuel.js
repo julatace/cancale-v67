@@ -38,5 +38,8 @@ export default {
   "pv.mot.jaime": "mi piace",
   "pv.interet": "Interesse",
   "pv.pasFourni": "— questo sito non lo fornisce",
-  "pv.couverture": "{connus}/{sur} siti"
+  "pv.couverture": "{connus}/{sur} siti",
+  "mc.reglages": "Impostazioni",
+  "mc.reglagesDe": "Impostazioni di {site}",
+  "mc.exclu": "Un account in grigio è fuori dai tuoi numeri: il suo interruttore è spento."
 };

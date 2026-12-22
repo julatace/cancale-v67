@@ -38,5 +38,8 @@ export default {
   "pv.mot.jaime": "Likes",
   "pv.interet": "Interesse",
   "pv.pasFourni": "— diese Seite liefert das nicht",
-  "pv.couverture": "{connus}/{sur} Seiten"
+  "pv.couverture": "{connus}/{sur} Seiten",
+  "mc.reglages": "Einstellungen",
+  "mc.reglagesDe": "{site}-Einstellungen",
+  "mc.exclu": "Ein grau dargestelltes Konto zählt nicht zu deinen Zahlen: sein Schalter ist aus."
 };

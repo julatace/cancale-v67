@@ -216,3 +216,16 @@
 :root:root body [data-ecran-adistance] .n-groupe[data-v4-comptes] .n-interrupteur:checked { background: var(--n-v3-actif) !important; }
 :root:root body [data-ecran-adistance] .n-groupe[data-v4-comptes] .n-interrupteur:checked::after { transform: translate3d(20px, 0, 0) !important; background: var(--n-v3-fond) !important; }
 }
+
+/* ── (22 déc., plateformes-visuel — « Mes comptes… pas exceptionnel ») UNE carte par site : logo et nom en tête, « Réglages »
+   à droite ; la diode sur la photo (connecté · à reconnecter · jamais connecté) ; un compte hors des chiffres, grisé. ── */
+.mc-carte .mc-tete { display: inline-flex; align-items: center; gap: 8px; }
+.mc-carte .mc-tete-nom { font-weight: 700; color: var(--n-encre); }
+.mc-carte .mc-reglages { min-height: 44px; padding: 0 4px; font: inherit; font-size: 14px; font-weight: 600; color: var(--n-encre-2); background: none; border: 0; cursor: pointer; }
+.mc-carte .mc-reglages:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; border-radius: 6px; }
+.n-v4-compte-rond[data-mc-diode] { position: relative; }
+.n-v4-compte-rond .mc-diode { position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 2px var(--n-carte); background: transparent; }
+.n-v4-compte-rond[data-mc-diode="connecte"] .mc-diode { background: var(--n-vert); }
+.n-v4-compte-rond[data-mc-diode="reconnecter"] .mc-diode { background: var(--n-carte); box-shadow: 0 0 0 2px var(--n-carte), inset 0 0 0 2px var(--n-encre-2); }
+.n-v4-compte-rond[data-mc-diode="jamais"] .mc-diode { background: var(--n-carte); box-shadow: 0 0 0 2px var(--n-carte), inset 0 0 0 1.5px var(--n-encre-3); }
+[data-mc-exclu="1"] .n-rangee-titre, [data-mc-exclu="1"] .n-v4-compte-rond { opacity: .5; }

@@ -38,5 +38,8 @@ export default {
   "pv.mot.jaime": "j’aime",
   "pv.interet": "Intérêt",
   "pv.pasFourni": "— ce site ne le donne pas",
-  "pv.couverture": "{connus}/{sur} sites"
+  "pv.couverture": "{connus}/{sur} sites",
+  "mc.reglages": "Réglages",
+  "mc.reglagesDe": "Réglages de {site}",
+  "mc.exclu": "Un compte grisé est hors de tes chiffres : son interrupteur est éteint."
 };
