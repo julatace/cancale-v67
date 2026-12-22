@@ -86,6 +86,25 @@ async function jusquaRevue(o) {
   try {
     for (const W of LARGEURS) for (const theme of THEMES) {
       const sombre = theme === 'sombre'; const T = (s) => `[${W} ${theme} ${s}]`;
+      // (22 déc., finitions — train 5 : « Bravo » s'ouvrait PAR-DESSUS la Déclaration d'Argent) Une feuille est déjà ouverte quand la
+      // carte Pro est prête (lue après 4 s) : elle ATTEND (jamais deux feuilles), puis s'ouvre quand l'autre est fermée.
+      if (SCENARIOS.includes('empile')) try {
+        const b = base(); const o = await ouvrir(nav, W, sombre, b, false);
+        await o.pg.waitForTimeout(1200);
+        await o.pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:profil-ouvrir')));
+        await o.pg.waitForTimeout(9000);
+        const pile = await o.pg.evaluate(() => ({ n: window.__vrmFeuilles || 0, dialogues: [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().height > 0).length }));
+        const pro = await vis(o.pg, '[data-cps-etape="bravo"]');
+        await capture(o.pg, `cps-${W}-${theme}-empile`);
+        dit(pile.n >= 1 && !pro, `${T('empile')} E1 une feuille ouverte ⇒ « Bravo » attend (jamais deux feuilles)`, { pile, pro });
+        await o.pg.keyboard.press('Escape').catch(() => {}); await o.pg.waitForTimeout(600);
+        await o.pg.evaluate(() => { for (const b of document.querySelectorAll('[role="dialog"] [data-feuille-fermer], [role="dialog"] [aria-label="Fermer"]')) { b.click(); break; } }).catch(() => {});
+        await o.pg.waitForSelector('[data-cps-etape="bravo"]', { timeout: 8000 }).catch(() => {});
+        const apres = await o.pg.evaluate(() => window.__vrmFeuilles || 0);
+        dit(await vis(o.pg, '[data-cps-etape="bravo"]') && apres === 1, `${T('empile')} E2 l'autre fermée ⇒ « Bravo » s'ouvre, seule`, { apres });
+        await capture(o.pg, `cps-${W}-${theme}-empile-apres`);
+        await o.ctx.close();
+      } catch (e) { dit(false, `${T('empile')} déroulé`, e && e.message); }
       if (SCENARIOS.includes('remplir')) try {
         const b = base(); const o = await ouvrir(nav, W, sombre, b, false);
         await o.pg.waitForSelector('[data-cps-feuille]', { timeout: 20000 }).catch(() => {});
