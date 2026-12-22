@@ -326,3 +326,38 @@ Plus de « C'est à moi ». Une adresse de transfert par utilisateur, et c'est e
 8. Passer les dernières capsules blanches en tuiles + diode (§4 Design).
 9. Trier les vieilles PR (§2.4).
 10. Après chaque mise en ligne : `/api/sante`, puis donner à Julien les zips de l'extension avec un pas-à-pas court.
+
+---
+
+## 10. Reprise du 22 déc. (après la vidéo) : le travail laissé par la conversation B
+
+La conversation B a laissé des branches poussées les 21 et 22 déc. au matin, **sans PR**. Relevé du 22 déc. à 10 h 30 UTC, avec le nombre de commits en avance sur main :
+
+- **déjà dans `claude/train-app-4-22dec`** (39 commits, train commencé par B : main d'aujourd'hui, porte-entete-argent, qa-matrice, nouveautes, robot-unique, securite) ;
+- **pas encore dedans** :
+
+| branche | contenu |
+|---|---|
+| emails-support-22dec (28) | e-mails VRM, support |
+| design-final-22dec (106) | passage de design (badges de comptes, bouton plein 12 px…) |
+| detecteur-vinted-22dec (2) | vigie « Vinted a changé ? », touche l'extension |
+| abonnement-bout-en-bout-22dec (28) | banc du cycle Stripe, six défauts |
+| erreurs-rgpd-22dec (2) | Erreurs récentes (Administration), export RGPD |
+| niveau-revolut-21dec (16) | menu Filtres unique |
+| extension-vinted-parfaite-22dec (2) | republication, chemin formulaire retiré |
+| vinted-seul-22dec (26) | lancement Vinted seul (`plateformesOuvertes`) |
+| securite-rls-22dec (3) | sécurité RLS |
+| messages-favoris-21dec (28) | un seul signal par rangée |
+| parametres-clairs-21dec (11) | Paramètres clairs |
+| retraits-21dec (24) | retraits |
+| vtools-souk-21dec (6) | V-Tools / Souk (5.753) |
+| numeros-achats-21dec (27) | Achats, titres sur 2 lignes |
+| landing-seo-21dec (24) | site public, SEO |
+
+**Lancé le 22 déc. (conversation A, agents)** :
+- **Train app 4** : finir `claude/train-app-4-22dec` avec toutes les branches app ci-dessus et #2384, #2387, #2391, #2393, puis le mettre en ligne.
+- **Train ext 11** (`claude/train-ext-11-22dec`, version ≥ 5.756) : #2394, #2390, #2395, vtools-souk, extension-vinted-parfaite, detecteur-vinted et les branches du §2.1.
+- **Administration visible** (`claude/admin-visible-22dec`) : la base dit bien que son compte principal est propriétaire (`vrm_reglages.proprietaire`, vérifié en lecture). Il faut trouver pourquoi l'app ne l'affiche pas, ajouter des réessais, et mettre l'entrée « Administration » dans le menu des trois petits points.
+- **Parrainage** (`claude/parrainage-julien-22dec`) : champ code à l'inscription, plus d'IBAN, refus d'un 2e « Versé », tuile « Dû aux parrains ».
+
+Vérifier l'état de chacun sur GitHub avant de continuer.
