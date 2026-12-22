@@ -89,7 +89,8 @@ export async function choisirAttributs(session, champs, saisi, resume, { signal,
   return out;
 }
 
-// TOUT, pour UN article, dans UNE session (le modèle garde la photo d'une question à l'autre). `delaiMs` : le temps maximum
+// TOUT, pour UN article : une session pour la catégorie, une autre pour la marque et les attributs (chaque question part
+// dans un clone neuf quand l'API le permet — src/publier/categoriePropose.js `choisirDansListe`). `delaiMs` : le temps maximum
 // (en série, un article ne retient jamais la file) — au-delà, ce qui est choisi reste, le reste est vide.
 // `api` : l'API du modèle (src/iaNavigateur.js apiModele) ; `image` : l'entrée image existe ici ; `fiche` : ce que l'IA a déjà lu
 // (src/atelier/iaFiche.js validerFiche) ; `champsDe(id)` : le schéma de la catégorie (promesse) ; `saisi` : SES champs.
@@ -116,6 +117,10 @@ export async function iaToutRemplir({ api, images = [], image = false, fiche = n
       const c = await descendreArbre(session, arbre, resume, { signal, images: avecImage ? images : null, surCran: (noms) => etape('cran', noms) });
       if (c) { out.categorie = c; catId = c.id; etape('categorie-ok', c); }
     }
+    // (22 déc., revue) Une session NEUVE pour la marque et les attributs : l'IA en ligne compte au plus 8 demandes par session
+    // (une génération) ; la descente en a déjà pris jusqu'à PROF_MAX. Chrome : rien ne change (les questions sont déjà isolées).
+    try { const s2 = await api.create({ initialPrompts: [{ role: 'system', content: CONSIGNE }], ...(avecImage ? { expectedInputs: [{ type: 'text' }, { type: 'image' }] } : {}) });
+      if (s2) { try { session.destroy && session.destroy(); } catch (_) {} session = s2; } } catch (_) {}
     // 2. La marque (sauf s'il l'a tapée).
     if (!court(saisi && saisi.marque, 80)) {
       const lu = fiche && fiche.marque ? (typeof fiche.marque === 'object' ? fiche.marque.valeur : fiche.marque) : '';

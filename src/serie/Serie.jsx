@@ -150,7 +150,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     setArticles(arts); refArts.current = arts; setVue('grille'); setDit('');
     const total = photos.length; let fait = 0; setProg({ fait, total });
     // (22 déc., revue) LA porte unique : Chrome PRÊT, sinon l'IA en ligne de SON abonnement (téléphone compris), sinon les règles.
-    const mo = await moteurAnalyse('serie-' + Date.now());
+    const mo = await moteurAnalyse(null);
     const mode = mo.api ? 'ia' : 'regles';
     try { const MI = await import('../publier/moteurIA.js'); const memo = M.load ? M.load(CLE_SUGGESTION_CHROME, null) : null;
       if (MI.phraseSansIA({ moteur: mo.moteur, abonne: mo.abonne, memo }) === 'dire') { setDitIA(tr('na.ia.absente')); if (M.save) M.save(CLE_SUGGESTION_CHROME, MI.noterPhraseDite(memo)); } } catch (_) {}

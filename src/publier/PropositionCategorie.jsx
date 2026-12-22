@@ -15,7 +15,7 @@ import { choixFeuille } from './arbres.js';
 // (22 déc., revue) LA porte unique (src/publier/moteurIA.js) : Chrome PRÊT, ou l'IA en ligne de SON abonnement (téléphone
 // compris) ; sinon null : les règles. Jamais de téléchargement lancé sans lui.
 async function modelePret(article) {
-  try { const { moteurIA } = await import('./moteurIA.js'); const m = await moteurIA({ article: cleArticle(article).slice(0, 100) }); return m.api && !m.telecharger ? { api: m.api, image: m.image } : null; }
+  try { const { moteurIA } = await import('./moteurIA.js'); const m = await moteurIA({ sorte: 'categorie', numero: article && article.numero, annonce: article && article.annonce }); return m.api && !m.telecharger ? { api: m.api, image: m.image } : null; }
   catch (_) { return null; }
 }
 async function blobDe(url) { try { const r = await fetch(url); return r.ok ? await r.blob() : null; } catch (_) { return null; } }

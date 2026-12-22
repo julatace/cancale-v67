@@ -532,7 +532,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     // (22 déc., revue) LA porte unique (src/publier/moteurIA.js) : Chrome PRÊT, sinon l'IA en ligne de SON abonnement (téléphone
     // compris), sinon le modèle de Chrome à télécharger (SON « Continuer » est le geste), sinon les règles.
     let mo = { moteur: 'regles', api: null, image: false, abonne: false };
-    try { const A = await import('../serie/analyse.js'); mo = await A.moteurAnalyse('na-' + id + '-' + (refPhotos.current.length || 0)); } catch (_) {}
+    try { const A = await import('../serie/analyse.js'); mo = await A.moteurAnalyse(refV.current && refV.current.numero ? refV.current.numero : null); } catch (_) {}
     if (mo.api) mode = 'ia';
     // Sans IA ici et sans abonnement : « L'IA marche sur Chrome pour ordinateur. » dite UNE fois, clairement (puis sous « Pourquoi ? »).
     try { const MI = await import('../publier/moteurIA.js'); const memo = M.load(CLE_SUGGESTION_CHROME, null);

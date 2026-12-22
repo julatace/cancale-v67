@@ -13,7 +13,7 @@ export async function modeAnalyse() {
     return m.api ? 'ia' : 'regles'; } catch (_) { return 'regles'; }   // 'telecharger' : sous SON geste « Analyser »
 }
 export async function moteurAnalyse(article) {
-  try { const { moteurIA } = await import('../publier/moteurIA.js'); return await moteurIA({ article }); } catch (_) { return { moteur: 'regles', api: null, image: false, abonne: false }; }
+  try { const { moteurIA } = await import('../publier/moteurIA.js'); return await moteurIA({ numero: article || null }); } catch (_) { return { moteur: 'regles', api: null, image: false, abonne: false }; }
 }
 
 async function couleurDe(src) {
@@ -28,7 +28,7 @@ export async function analyserArticle({ couverture, mode, fiches = [], feuilles 
   const exemples = fiches.map((f) => f && f.description).filter((x) => typeof x === 'string' && x.trim().length > 20).slice(-3);
   if (mode === 'ia' && couverture) {
     try { const m = await import('../atelier/iaFiche.js'); const blob = await (await fetch(couverture)).blob();
-      const mo = await moteurAnalyse(article || couverture.slice(-40));
+      const mo = await moteurAnalyse(article || null);
       const r = mo.api ? await m.remplirFiche({ images: [blob], exemples, api: mo.api, imageIci: mo.image }) : { ok: false }; if (r && r.ok && r.image) ia = r.fiche; else dit = 'pas-lu';
       // (22 déc.) L'IA de Chrome CHOISIT dans les listes de Vinted (catégorie jusqu'à la feuille, marque, attributs) — 30 s au plus
       // par article : la série n'attend jamais un article (src/publier/iaPublier.js).

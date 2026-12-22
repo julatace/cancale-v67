@@ -23,6 +23,7 @@ export const ROUTE_EN_LIGNE = '/api/ai?mode=en-ligne';
 // (22 déc., annonce-complete, revue) La mise en forme et les filtres sont ceux de l'annonce Vinted (src/publier/annonceVinted.js) :
 // la voie en ligne ne fournit que des champs BRUTS ; le titre, la description et les mots-clés sortent de LÀ.
 import { titreVinted, problemesDescription, problemesMotsCles, MOTS_CLES_MIN as MIN_AV, MOTS_CLES_MAX as MAX_AV } from './publier/annonceVinted.js';
+import { filtrerDefauts } from './publier/defauts.js';
 const court = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
 const norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
@@ -186,7 +187,8 @@ export function validerAnnonce(o, catalogue = {}, { nPhotos = 0 } = {}) {
     couleurs: (Array.isArray(o.couleurs) ? o.couleurs : []).map((x) => dansListe(x, c.couleurs)).filter(Boolean).slice(0, 2), matiere: dansListe(o.matiere, c.matieres) };
   const fiche = { marque: champs.marque, categorie: champs.categorie, taille: champs.taille, etat: champs.etat, couleur: champs.couleurs[0] || '', couleur2: champs.couleurs[1] || '', matiere: champs.matiere };
   const ctxAv = { marques: Array.isArray(c.marques) ? Object.fromEntries(c.marques.map((m, i) => [i + 1, m])) : null };
-  const desc = sur(description) && !problemesDescription(description, fiche, ctxAv).length ? description : '';
+  const sansDefaut = filtrerDefauts(description, []);   // aucun défaut d'une IA n'entre sans SON toucher (src/publier/defauts.js)
+  const desc = sur(sansDefaut) && !problemesDescription(sansDefaut, fiche, ctxAv).length ? sansDefaut : '';
   const brutsMots = [...mots(o.motsCles, false), ...mots(o.hashtags, false)].map((m) => m.toLowerCase());
   const garde = []; for (const m of brutsMots) { if (garde.includes(m) || garde.length >= MAX_AV) continue; if (!problemesMotsCles([...garde, m], { fiche, marqueSure: !!marque, ctx: ctxAv }).length) garde.push(m); }
   const motsCles = garde.length >= MIN_AV ? garde : [];

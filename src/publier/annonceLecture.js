@@ -41,7 +41,7 @@ export async function annonceComplete({ M = null, props = {}, saisi = {}, feuill
   const fiche = () => { const o = {}; for (const k of CHAMPS_ANNONCE) o[k] = String((saisi && saisi[k]) || '').trim() || (premier[k] ? premier[k].valeur : ''); o.details = premier.details ? premier.details.valeur : ''; return o; };
   let descIA = null;
   if (ia && !String((saisi && saisi.description) || '').trim()) {
-    let api = moteur && moteur.api; if (!api) { try { api = (await moteurIA({ article })).api; } catch (_) { api = null; } }
+    let api = moteur && moteur.api; if (!api) { try { api = (await moteurIA({ numero: article || null })).api; } catch (_) { api = null; } }
     if (api) { try { descIA = await ecrireDescriptionIA({ api, v: fiche(), ctx }); } catch (_) { descIA = null; } }
   }
   return descIA ? proposerAnnonce({ props, saisi, ctx, gagnants, descriptionIA: descIA, motsIA: descIA.motsCles || null }) : premier;

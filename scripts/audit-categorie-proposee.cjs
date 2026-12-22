@@ -124,7 +124,7 @@ async function verifier(racine) {
   const fsx = sansCommentaires(lire(racine, 'src/publier/FicheSites.jsx'));
   const atl = sansCommentaires(lire(racine, 'src/atelier/Atelier.jsx'));
   t(reg && !/fetch\s*\(|\/api\/|apiKey|api_key|sk-ant|anthropic|openai/i.test(reg), 'D1 règle : aucun réseau, aucune clé');
-  t(comp && !/\/api\/ai|apiKey|sk-ant|anthropic|openai/i.test(comp) && /iaProposable\s*\(/.test(comp) && /etatIA\s*\(\s*\)\s*\)\s*!==\s*'disponible'/.test(comp), 'D2 modèle seulement s’il est prêt ici, jamais sur un téléphone, aucune clé');
+  t(comp && !/\/api\/ai|apiKey|sk-ant|anthropic|openai/i.test(comp) && /moteurIA\(\{\s*sorte:\s*'categorie'/.test(comp) && /m\.api && !m\.telecharger/.test(comp) && !/appareilMobile/.test(comp), 'D2 (22 déc., revue) la porte unique moteurIA : Chrome PRÊT ou l’IA en ligne de son abonnement (téléphone compris), jamais un téléchargement sans geste, aucune clé');
   const hooks = (comp.match(/export function use[\s\S]*?\n}\n/g) || []).join('\n');
   t(hooks && !/onChoisir|onChanger|onValider/.test(hooks), 'D3 les crochets ne choisissent jamais rien (aucun choix posé en silence)');
   t(/fs\.propose\.parIa/.test(comp) && /function Pourquoi[\s\S]*fs\.propose\.parIa/.test(comp), 'D4 « IA de Chrome » seulement sous « Pourquoi ? »');
