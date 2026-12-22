@@ -143,10 +143,11 @@ async function confirmer(page, tactile, i, prix) {
   await page.waitForSelector('[data-se-vue="grille"]');
 }
 
+const routerOrt = async (ctx) => { if (ORT) await ctx.route(/cdn\.jsdelivr\.net\/npm\/onnxruntime-web@1\.22\.0\/dist\/(.+)$/, (r) => { const f = path.join(ORT, r.request().url().split('/dist/')[1].split('?')[0]); if (!fs.existsSync(f)) return r.fulfill({ status: 404 }); r.fulfill({ status: 200, body: fs.readFileSync(f), contentType: TYPES[path.extname(f)] || 'application/octet-stream', headers: { 'access-control-allow-origin': '*' } }); }); };
 async function parcours(browser, { nom, largeur, tactile, sombre }) {
   const ctx = await browser.newContext({ viewport: { width: largeur, height: largeur < 700 ? 844 : 960 }, deviceScaleFactor: VIDEO ? 2 : 1, hasTouch: tactile, colorScheme: sombre ? 'dark' : 'light',
     ...(VIDEO ? { recordVideo: { dir: VIDEO, size: { width: largeur, height: 844 } } } : {}) });
-  if (ORT) await ctx.route(/cdn\.jsdelivr\.net\/npm\/onnxruntime-web@1\.22\.0\/dist\/(.+)$/, (r) => { const f = path.join(ORT, r.request().url().split('/dist/')[1].split('?')[0]); if (!fs.existsSync(f)) return r.fulfill({ status: 404 }); r.fulfill({ status: 200, body: fs.readFileSync(f), contentType: TYPES[path.extname(f)] || 'application/octet-stream', headers: { 'access-control-allow-origin': '*' } }); });
+  await routerOrt(ctx);
   const page = await ctx.newPage(); const erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message || e)));
   const url = (q) => `http://127.0.0.1:${PORT}/?plan=pro&ia=1&iams=${VIDEO ? 700 : 150}${ORT ? '' : '&masque=forme'}${sombre ? '&theme=dark' : ''}${q || ''}`;
   try {
@@ -230,8 +231,9 @@ async function parcours(browser, { nom, largeur, tactile, sombre }) {
 async function publication(browser, { nom, largeur, tactile, sombre }) {
   const ctx = await browser.newContext({ viewport: { width: largeur, height: largeur < 700 ? 844 : 960 }, deviceScaleFactor: VIDEO ? 2 : 1, hasTouch: tactile, colorScheme: sombre ? 'dark' : 'light',
     ...(VIDEO ? { recordVideo: { dir: VIDEO, size: { width: largeur, height: 844 } } } : {}) });
+  await routerOrt(ctx);
   const page = await ctx.newPage(); const erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message || e)));
-  const base = `http://127.0.0.1:${PORT}/?plan=pro&ia=1&iams=${VIDEO ? 600 : 100}&masque=forme${sombre ? '&theme=dark' : ''}`;
+  const base = `http://127.0.0.1:${PORT}/?plan=pro&ia=1&iams=${VIDEO ? 600 : 100}${ORT ? '' : '&masque=forme'}${sombre ? '&theme=dark' : ''}`;
   const preparer = async (q, n, reglage) => {
     await page.goto(base + (q || '')); await page.waitForSelector('[data-se-fichiers]');
     if (reglage) await page.evaluate((r) => { localStorage.setItem('vrm_serie_reglage', JSON.stringify(r)); }, reglage); else await page.evaluate(() => localStorage.removeItem('vrm_serie_reglage'));
