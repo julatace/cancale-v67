@@ -45,7 +45,7 @@ async function republierAgir(annonces, panneau, mode = '') {
 import { lienAnnonceLeboncoin, etatAnnonceLeboncoin } from '../etatAnnonceLeboncoin.js';
 import { planRetirerAilleurs } from '../retirerAilleurs.js';
 import { fusionPlan, aReprendre, alerteCouverte } from '../aRetirerAilleurs.js';
-import { MASQUER_CLE, listeMasquerAilleurs } from '../reglesAuto.js';
+import { MASQUER_CLE, listeMasquerAilleurs, autresComptesVinted } from '../reglesAuto.js';
 import { plancherGardeApp } from '../agir/gardeApp.js';   // (7 déc., revue n° 51) le plancher avec la table des achats par N°, comme l'extension
 import { publierSiNeuf as publierSiNeufPur } from '../publierSiNeuf.js';
 import { montantSeuil } from '../offresSures.js';
@@ -706,7 +706,7 @@ const ReponsesRapidesAppParesseuses = lazySur(() => import('../ReponsesRapidesAp
 const ReponsesRapidesAppP = (props) => <Suspense fallback={null}><ReponsesRapidesAppParesseuses {...props}/></Suspense>;
 import { manquesDepot } from '../depot/regles.js';
 import { useCategoriesVinted } from '../publier/categoriesVinted.js';   // (15 déc.) la taille jugée sur la grille servie par Vinted   // (22 nov., intégration finale)
-import { RETIRER_CLE, listeRetirerPartout } from '../retirerPartout.js';
+import { RETIRER_CLE, RETIRER_REGLAGE_CLE, listeRetirerPartout } from '../retirerPartout.js';
 import { aRepondreEbay, encoreSurEbay } from '../ebay/apresVente.js';   // (11 déc., lot ebay-apres-vente) « Ce matin » eBay
 import { journalEbayParId } from '../../api/_lib/retrait-guide.js';
 import { FeuilleARepondreEbay, FeuilleEncoreSurEbay } from '../ebay/ApresVenteFeuilles.jsx';
@@ -25097,7 +25097,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       let l;
       let rp;
       let dataRp = null;
-      try { const data = await chargerRetraitsMulti(); dataRp = data; l = listeMasquerAilleurs(data, articlesVendusAilleurs(data)); rp = listeRetirerPartout(data); }
+      // (22 déc., décision de Julien) Vendu sur un compte Vinted ⇒ masqué sur ses AUTRES comptes Vinted (par identité seulement,
+      // src/reglesAuto.js) — même réglage que « retirer partout », allumé par défaut (`vintedComptes`).
+      try { const data = await chargerRetraitsMulti(); dataRp = data; const vintedComptes = autresComptesVinted(load(RETIRER_REGLAGE_CLE, null)); l = listeMasquerAilleurs(data, articlesVendusAilleurs(data), Date.now(), { vintedComptes }); rp = listeRetirerPartout(data, Date.now(), { vintedComptes }); }
       catch (_) { l = listeMasquerAilleurs(null, null); rp = listeRetirerPartout(null); }
       // (11 déc., eBay sans extension) une vente eBay vue en SECONDES par le serveur (notification signée, commande relue) :
       // l'app la joint à ses deux listes (le chemin habituel fait le reste). (18 déc.) La ligne `ebay_tokens_vendu_direct` est
