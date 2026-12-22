@@ -44,6 +44,8 @@ délai d'envoi allongé puis remis ; Vestiaire = à faire à la main (aucun chem
 Ajouté :
 - **Le départ pose « Tout en pause » (motif vacances)** : offres auto, baisses, favoris, publications programmées, agent
   (l'IA ne négocie pas). Le retour ne lève QUE cette pause-là (un « Tout arrêter » posé à part reste).
+  La pause/reprise Leboncoin DES VACANCES (`vacancesLbcTickUn` → `retraitLbcAuto(…, { vacances: true })`) passe cet
+  arrêt-là (sinon le départ bloquait sa propre mise en pause) ; toute autre pause Leboncoin reste arrêtée.
 - **Réponse d'absence, Vinted, UNE fois par conversation** (`absenceTick`, extension 5.751.0, capacité `absencevacances`) :
   sa case « Répondre une fois aux acheteurs » (allumée par défaut) ; le texte est RANGÉ par l'app au départ
   (`texteAbsence` : SON message, sinon `vacp.absence.defaut` dans SA langue VRM — la langue de l'acheteur suivra le
