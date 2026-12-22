@@ -121,9 +121,11 @@
 /* ── MOUVEMENT RÉDUIT, FILET COMMUN (22 déc., lot accessibilite-22dec — WCAG 2.3.3) ───────────────────────────────────────
    Chaque composant coupe déjà son mouvement sous `prefers-reduced-motion: reduce` (mouvements.css, ile.css…) ; ce filet tient
    pour ceux qui l'oublieraient : toute animation et toute transition CSS durent un instant et ne tournent qu'une fois (une roue
-   reste dessinée, immobile ; `animationend` / `transitionend` arrivent toujours). Couche `vrm-v3` : la première nommée dans
-   index.html, son `!important` a le dernier mot. Aucun changement hors de ce réglage du système. Banc accessibilite partie R. */
-@layer vrm-v3 {
+   reste dessinée, immobile ; `animationend` / `transitionend` arrivent toujours). Couche `vrm-mouvement` : la première nommée
+   dans index.html — son `!important` a le dernier mot, quelle que soit la spécificité (mesuré : dans `vrm-v3`, la transition
+   `!important` de la colonne de l'ordinateur, v4-ordinateur.css, passait devant `*`). Aucun changement hors de ce réglage du
+   système. Banc accessibilite partie R. */
+@layer vrm-mouvement {
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
