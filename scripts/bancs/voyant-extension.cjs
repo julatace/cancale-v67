@@ -7,7 +7,7 @@
 //    V1 la tête (390) / la colonne (1512) portent LE voyant, à taille fixe, avec une diode par compte (A vert, B gris) ;
 //    V2 un toucher ouvre la feuille : A « tu peux agir » avec ses tuiles allumées, B « pas ouvert » avec SES tuiles
 //       éteintes + LE geste ; « Relu il y a … » ; aucun orange ;
-//    V3 Annonces : la ligne calme « Relu il y a … », hauteur 24 px ;
+//    V3 Annonces : (21 déc.) plus de ligne « Relu il y a … » sur la page ; l'heure de lecture est dans la feuille « Comptes » ;
 //    V5 (20 déc., 5.728) la relecture sans naviguer : « Relecture auto vers HH:MM » pour A, la raison pour B ;
 //    N1 (390 sombre) l'URL d'une notification d'offre (DESTINATIONS.offre) ouvre CETTE conversation de CE compte, l'offre
 //       visible, Accepter ALLUMÉ (la porte dit oui) ; la même pour B ⇒ ouverte, gestes éteints + LA ligne courte.
@@ -139,8 +139,13 @@ const FORMES = (process.env.FORMES || '390-sombre,390-clair,1512-sombre').split(
       await photo(pg, `voyant-${nom}`);
       dit(!!v && v.niveau === 'connecte' && v.a === 'vert' && v.b === 'gris', 'V1 le voyant : « connectée », boutique_a en vert, atelier_b en gris', JSON.stringify(v));
       dit(!!v && v.h >= 44 && (mobile ? v.w === 44 && v.forme === 'tete' : v.forme === 'pied'), `V1 taille fixe (${mobile ? 'tête : un rond 44 × 44' : 'pied de colonne'})`, JSON.stringify(v));
-      const relus = await pg.evaluate(() => { const l = document.querySelector('[data-voyant-relus]'); if (!l) return null; const r = l.getBoundingClientRect(); return { n: Number(l.getAttribute('data-voyant-relus')), h: Math.round(r.height), t: l.innerText.replace(/\s+/g, ' ').trim() }; }).catch(() => null);
-      dit(!!relus && relus.n >= 1 && relus.h === 24 && /Relu il y a/.test(relus.t), 'V3 Annonces : la ligne calme « Relu il y a … » (24 px)', JSON.stringify(relus));
+      // (21 déc., niveau Revolut — Julien : « mes comptes sont écrits de manière bizarre ») la ligne « Relu il y a … » a quitté la page :
+      // l'heure de lecture de chaque compte Vinted vit, discrète, dans la feuille « Comptes » (sous-titre de SA rangée).
+      const relus = await pg.evaluate(() => !!document.querySelector('[data-voyant-relus]'));
+      const bc = pg.locator('[data-fsc-ouvrir="comptes"]').filter({ visible: true }).first();
+      let dansComptes = null;
+      if (await bc.count()) { await bc.click().catch(() => {}); dansComptes = await attendreQue(pg, () => { const t = [...document.querySelectorAll('[role="dialog"], .n-feuille')].map((x) => x.innerText).join(' '); return /Relu il y a/.test(t) ? t.slice(0, 200) : null; }, undefined, 8000); await pg.keyboard.press('Escape').catch(() => {}); await attendre(600); }
+      dit(!relus && !!dansComptes, 'V3 Annonces : plus de ligne « Relu il y a … » sur la page ; l\'heure de lecture est dans « Comptes »', JSON.stringify({ relus, dansComptes }));
       await pg.evaluate(() => { const b = [...document.querySelectorAll('.n-voyant')].find((x) => x.getClientRects().length); if (b) b.click(); });
       const f = await attendreQue(pg, ({ A, B }) => {
         const fe = document.querySelector('[data-voyant-feuille]'); if (!fe) return null;
