@@ -24274,6 +24274,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 // sinon rien (rangé après) ; « Finalisés » : la commande dite finalisée par Vinted (`valide`) — aucune date devinée.
                 arriveLeMs: st.step >= 3 && tk && (tk.status === 'available' || tk.status === 'picked_up' || st.step === 4) ? (Date.parse(tk.emailAt || tk.receivedAt || '') || null) : null,
                 finalise: !!(st && st.valide),
+                // (22 déc.) la dernière lecture de la liste d'achats de SON compte : dite à côté d'un achat « sûrement finalisé ».
+                luListeMs: (() => { const u = o._acc && o._acc.vinted_user_id ? String(o._acc.vinted_user_id) : ''; const v = u ? Number(_harvestSeen[`${u}_orders_purchased`]) : NaN; return Number.isFinite(v) && v > 0 ? v : null; })(),
                 uid: o._acc && o._acc.vinted_user_id ? String(o._acc.vinted_user_id) : '', transpId: trLigne && trLigne.id ? String(trLigne.id) : '',
                 conv: lienConv(o) || '', vendeur: (d && d.vendeur) || o._vendeur || '', importe: !!o._importe, via: o._via || '',
                 // (21 déc., ext. `kopstout`) ce que l'outil d'achat dit en plus de CET achat (même enregistrement, par SON n°) — « Détails » d'« Arrive à ».

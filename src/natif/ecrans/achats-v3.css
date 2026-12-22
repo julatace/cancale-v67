@@ -430,3 +430,5 @@ html:root:root body .av3-tt .av3-tt-rangee { display: grid !important; grid-temp
 /* (22 déc., capture 390 : « achat_lea · via Kops · … » coupé) au téléphone, la ligne prix · compte · outil · date · n° de suivi passe à la
    ligne au lieu d'être coupée (chaque fait lisible en entier). */
 @media (max-width: 599px) { :root:root body [data-av-tuile] .av3-meta[data-tt-meta] { flex-wrap: wrap !important; white-space: normal !important; row-gap: 2px !important; overflow: visible !important; } }
+.av3-probables-pourquoi { margin: -4px 0 10px; padding-inline: 4px; font-size: 13px; color: var(--n-encre-2, #555555); }
+@media (max-width: 599px) { .av3-probables-pourquoi { padding-inline: 22px; } }

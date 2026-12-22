@@ -42,6 +42,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (21 déc., numeros-achats, refonte d'Achats) Julien : « Kops… ça vient exactement du même endroit », « il faut quand même voir ceux qui viennent de Kops ».
+  // (22 déc.) Julien : « pourquoi ça me met achat à confirmer alors que ça fait 3 mois que j'ai reçu les chaussures ».
+  { id: 'achats-sans-confirmer-vieux', date: '2026-12-22', titre: 'Achats : plus de vieux « à confirmer »', phrase: 'Reçus il y a longtemps : sûrement finalisés.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av4-groupe="probables"]' },
   { id: 'achats-kops-une-liste', date: '2026-12-21', titre: 'Achats : Kops dans la liste Vinted', phrase: 'Marqués « via Kops », un filtre pour eux seuls.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av-origine]' },
   // (21 déc., numeros-achats) Julien : « les nouveaux achats captés ne sont pas en surbrillance… sinon ça sert à rien ».
   { id: 'achats-nouveaux-surbrillance', date: '2026-12-21', titre: 'Achats : les nouveaux en surbrillance', phrase: 'Marqués « Nouveau » jusqu’à ce que tu les voies.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av-nouveau="1"]' },

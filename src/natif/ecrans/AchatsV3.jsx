@@ -418,6 +418,9 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const payes = trier((O.route || []).filter((t) => t.cat !== 'route' && trouve(t)));
   const aConfirmer = trier((O.confirmer || []).filter(trouve));
   const finalises = trier((O.termines || []).filter(trouve));
+  const probables = trier((O.probables || []).filter(trouve));   // (22 déc.) arrivés il y a longtemps, finalisation pas relue
+  // La lecture la PLUS ANCIENNE des listes d'achats de ces comptes (la date à dire : « lue le … »), jamais devinée.
+  const luProbables = probables.reduce((m, t) => { const v = Number(t.ligne && t.ligne.luListeMs); return v > 0 && (!m || v < m) ? v : m; }, 0);
   const horsBloc = trier((P.annules || []).filter((t) => !(t.ligne && txBloc && txBloc.has(String(t.cle)))).filter(trouve));
   const garderBloc = new Set((P.annules || []).filter((t) => t.ligne).map((t) => String(t.cle)));
   const garderRetours = new Set((P.retours || []).filter((t) => t.ligne).map((t) => String(t.cle)));
@@ -447,7 +450,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const libTri = { recent: tr('av.tri.achat'), finalise: tr('av.tri.finalise'), arrive: tr('av.tri.arrive'), ancien: tr('av.tri.ancien'), 'prix-haut': tr('av.tri.prixHaut'), 'prix-bas': tr('av.tri.prixBas') };
   const optionsTri = ['recent', 'finalise', 'arrive', 'ancien', 'prix-haut', 'prix-bas'].map((cle) => ({ cle, libelle: libTri[cle] }));
   // Les nombres des onglets : ceux du partage (la somme = le total) ; « À retirer » et « En route » attendent la lecture des colis.
-  const casesN = { retirer: nCours == null ? null : O.n.retirer, route: nCours == null ? null : O.n.route, confirmer: O.n.confirmer, termines: O.n.termines, annules: O.n.annules, retours: O.n.retours };
+  const casesN = { retirer: nCours == null ? null : O.n.retirer, route: nCours == null ? null : O.n.route, confirmer: O.n.confirmer, termines: O.n.termines + (O.n.probables || 0), annules: O.n.annules, retours: O.n.retours };
   const LIB = { retirer: tr('a3.o.retirer'), route: tr('a3.o.route'), confirmer: tr('a3.o.confirmer'), termines: tr('a3.o.termines'), annules: tr('a3.annules'), retours: tr('a3.retoursCourt') };
   const ONGLETS = ongletsMontres(O.n, vue);
   const attrsCase = (cle) => ({ 'data-av-pastille': cle, 'data-v3-achats': cle, 'data-av-n': casesN[cle] == null ? '' : String(casesN[cle]) });
@@ -507,6 +510,9 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   </>);
   const contenuFinalises = (<>
     {surTotal(finalises.length, O.n.termines, 'termines')}
+    {probables.length ? <>{lab(tr('a3.o.probablesN', { n: probables.length }), { 'data-av4-groupe': 'probables', 'data-av-groupe-n': String(probables.length) })}
+      <p className="av3-probables-pourquoi" data-av-probables-lu={luProbables ? String(luProbables) : ''}>{luProbables ? tr('a3.o.probablesLu', { date: jourMs(luProbables) }) : tr('a3.o.probablesPasLu')}</p>
+      {liste(probables, 'probables', !ordi)}{plus(probables.length)}</> : null}
     {finalises.length ? <>{lab(tr('a3.o.termines') + ' · ' + nb(finalises.length), { 'data-av4-groupe': 'finalises', 'data-av-groupe-n': String(finalises.length) })}{liste(finalises, 'finalises', !ordi)}{plus(finalises.length)}</> : vide('a3.rienFinalise')}
     {ligneRelier}
   </>);
