@@ -41,5 +41,16 @@ export default {
   "qa.p.description": "Describe condition and measurements: at least 80 characters.",
   "qa.p.marque": "Add the brand.",
   "qa.p.taille": "Add the size.",
-  "qa.p.etat": "Add the condition."
+  "qa.p.etat": "Add the condition.",
+  "sheets.lib": "Open in Google Sheets",
+  "sheets.desc": "One CSV per table, ready to import.",
+  "sheets.mode": "Download a table, then in Google Sheets: File → Import.",
+  "sheets.f.ventes": "Sales",
+  "sheets.f.stock": "Stock and numbers",
+  "sheets.f.achats": "Purchases",
+  "sheets.f.depenses": "Expenses",
+  "sheets.telecharger": "Download",
+  "sheets.ouvrir": "Open a Google Sheets file",
+  "sheets.fait": "{nom} downloaded.",
+  "sheets.rate": "This table could not be read. Try again."
 };

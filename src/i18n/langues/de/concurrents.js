@@ -41,5 +41,16 @@ export default {
   "qa.p.description": "Beschreibe Zustand und Maße: mindestens 80 Zeichen.",
   "qa.p.marque": "Gib die Marke an.",
   "qa.p.taille": "Gib die Größe an.",
-  "qa.p.etat": "Gib den Zustand an."
+  "qa.p.etat": "Gib den Zustand an.",
+  "sheets.lib": "In Google Sheets öffnen",
+  "sheets.desc": "Eine CSV pro Tabelle, bereit zum Import.",
+  "sheets.mode": "Lade eine Tabelle herunter, dann in Google Sheets: Datei → Importieren.",
+  "sheets.f.ventes": "Verkäufe",
+  "sheets.f.stock": "Bestand und Nr.",
+  "sheets.f.achats": "Einkäufe",
+  "sheets.f.depenses": "Ausgaben",
+  "sheets.telecharger": "Herunterladen",
+  "sheets.ouvrir": "Ein Google-Sheets-Blatt öffnen",
+  "sheets.fait": "{nom} heruntergeladen.",
+  "sheets.rate": "Diese Tabelle konnte nicht gelesen werden. Versuche es erneut."
 };

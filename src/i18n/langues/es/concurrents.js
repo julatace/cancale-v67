@@ -41,5 +41,16 @@ export default {
   "qa.p.description": "Describe el estado y las medidas: 80 caracteres como mínimo.",
   "qa.p.marque": "Indica la marca.",
   "qa.p.taille": "Indica la talla.",
-  "qa.p.etat": "Indica el estado."
+  "qa.p.etat": "Indica el estado.",
+  "sheets.lib": "Abrir en Google Sheets",
+  "sheets.desc": "Un CSV por tabla, listo para importar.",
+  "sheets.mode": "Descarga una tabla y en Google Sheets: Archivo → Importar.",
+  "sheets.f.ventes": "Ventas",
+  "sheets.f.stock": "Stock y n.º",
+  "sheets.f.achats": "Compras",
+  "sheets.f.depenses": "Gastos",
+  "sheets.telecharger": "Descargar",
+  "sheets.ouvrir": "Abrir una hoja de Google Sheets",
+  "sheets.fait": "{nom} descargado.",
+  "sheets.rate": "No se pudo leer esta tabla. Inténtalo de nuevo."
 };

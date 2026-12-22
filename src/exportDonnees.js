@@ -83,6 +83,21 @@ export function lireCsv(texte) {
   return out;
 }
 
+// ── « OUVRIR DANS GOOGLE SHEETS » (22 déc., concurrents-vinted) ─────────────
+// Google Sheets importe un CSV À LA FOIS, en virgule et point décimal (quel que soit le réglage de langue de la feuille) :
+// la MÊME feuille que l'export (aucun calcul ici, §5), réécrite au format qu'il lit sans question — séparateur « , », montant
+// « 12,50 » ⇒ « 12.50 » (seulement une cellule qui EST un montant écrit par `nb`, jamais un texte), « — » gardé tel quel.
+const MONTANT_FR = /^-?\d+,\d{2}$/;
+const celluleSheets = (v) => { let s = String(v == null ? '' : v); if (MONTANT_FR.test(s)) s = s.replace(',', '.'); return /[,"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+export const csvSheets = (lignes) => '\uFEFF' + (Array.isArray(lignes) ? lignes : []).map((l) => l.map(celluleSheets).join(',')).join('\r\n') + '\r\n';
+export const FEUILLES_SHEETS = ['ventes', 'stock', 'achats', 'depenses'];
+export const nomSheets = (nom, quand = new Date()) => `VRM-${nom}-${jourParis(quand)}.csv`;
+// La feuille choisie, prête pour Sheets : { nom, texte } — null si elle n'existe pas.
+export function fichierSheets(feuilles, nom) {
+  const f = (Array.isArray(feuilles) ? feuilles : []).find((x) => x && x.nom === nom);
+  return f ? { nom: nomSheets(nom), texte: csvSheets(f.lignes) } : null;
+}
+
 // ── Le zip (méthode « stored », sans compression) ───────────────────────────
 let TABLE = null;
 export function crc32(octets) {

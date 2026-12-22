@@ -41,5 +41,16 @@ export default {
   "qa.p.description": "Décris l’état et les mesures : 80 caractères au moins.",
   "qa.p.marque": "Indique la marque.",
   "qa.p.taille": "Indique la taille.",
-  "qa.p.etat": "Indique l’état."
+  "qa.p.etat": "Indique l’état.",
+  "sheets.lib": "Ouvrir dans Google Sheets",
+  "sheets.desc": "Un CSV par tableau, prêt à importer.",
+  "sheets.mode": "Télécharge un tableau, puis dans Google Sheets : Fichier → Importer.",
+  "sheets.f.ventes": "Ventes",
+  "sheets.f.stock": "Stock et N°",
+  "sheets.f.achats": "Achats",
+  "sheets.f.depenses": "Dépenses",
+  "sheets.telecharger": "Télécharger",
+  "sheets.ouvrir": "Ouvrir une feuille Google Sheets",
+  "sheets.fait": "{nom} téléchargé.",
+  "sheets.rate": "Ce tableau n’a pas pu être lu. Réessaie."
 };
