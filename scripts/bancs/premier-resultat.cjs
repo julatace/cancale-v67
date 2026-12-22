@@ -11,6 +11,8 @@
 //      n'est pas lu (porte-monnaie absent), jamais 0 inventé ; « VRM peut s'en occuper » avec SES nombres et le quota de
 //      Gratuit ; un plein, un seul ; pas d'offre ni de prix sur la page ; « Continuer » ⇒ l'offre (après, seulement).
 //   A  avant la lecture : « Passer » sur ses comptes ⇒ la page attend, « Continuer » ⇒ « Tout est prêt », jamais l'offre.
+//  K  un compte installé (30 j, plus « premier jour ») : ses chiffres d'abord ; « Ma configuration » (statut, régime) proposée
+//     dans Aujourd'hui en une rangée calme, jamais ouverte seule ; un toucher l'ouvre.
 //  Chaque écran : un plein au plus, rien ne déborde, 44 px au doigt (390), aucune clé de traduction, aucun « undefined ».
 //  `SHOTS=<dossier>` ; `LARGEURS=390` `THEMES=clair` `PARTIES=C,R,A` `TAILLES=0,3,200` ; `BANC_DIST=<dist>` pour un autre arbre.
 // ════════════════════════════════════════════════════════════════════════════
@@ -27,7 +29,7 @@ const SHOTS = process.env.SHOTS || path.join(__dirname, 'captures', 'premier-res
 fs.mkdirSync(SHOTS, { recursive: true });
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
-const PARTIES = liste('PARTIES', 'C,R,A');
+const PARTIES = liste('PARTIES', 'C,R,A,K');
 const THEMES = liste('THEMES', 'clair,sombre');
 const TAILLES = liste('TAILLES', '0,3,200').map(Number);
 const VERSION_EXT = JSON.parse(fs.readFileSync(path.join(RAC, 'vinted-sync-extension', 'manifest.json'), 'utf8')).version;
@@ -43,7 +45,7 @@ const EMAIL = 'nouveau.revendeur@exemple.invalid';
 const VINTED_UID = '876543210';
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 const jeton = (uid) => `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ sub: uid, role: 'authenticated', aud: 'authenticated' })}.banc`;
-const session = () => ({ access_token: jeton(UID), refresh_token: 'r', totp: [], expires_at: Date.now() + 864e5, user: { id: UID, email: EMAIL, totp: [], created_at: new Date(Date.now() - 60000).toISOString() } });
+const session = (ancien = false) => ({ access_token: jeton(UID), refresh_token: 'r', totp: [], expires_at: Date.now() + 864e5, user: { id: UID, email: EMAIL, totp: [], created_at: new Date(Date.now() - (ancien ? 30 * 864e5 : 60000)).toISOString() } });
 
 // ── La base inventée : N annonces, des ventes, un porte-monnaie (ou pas) ──
 const MAINTENANT = Date.now();
@@ -169,7 +171,7 @@ const PONT = ([email, uid, version]) => {
   });
 };
 
-async function ouvrir(nav, { W, base, sombre = false, avecSession = true, ext = 'connectee' }) {
+async function ouvrir(nav, { W, base, sombre = false, avecSession = true, ext = 'connectee', ancien = false }) {
   const tel = W < 600;
   const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1512, height: 945 } }), userAgent: tel ? UA_IPHONE : UA_CHROME, colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
   const pg = await ctx.newPage();
@@ -188,7 +190,7 @@ async function ouvrir(nav, { W, base, sombre = false, avecSession = true, ext = 
         sessionStorage.setItem('banc_init', '1');
       }
     } catch (_) {}
-  }, [session(), sombre, avecSession, ext]);
+  }, [session(ancien), sombre, avecSession, ext]);
   await pg.addInitScript(PONT, [EMAIL, UID, VERSION_EXT]);
   await brancherBase(pg, base);
   return { ctx, pg, journal, tel };
@@ -393,6 +395,34 @@ async function partieAvant(nav, W, sombre) {
   await ctx.close();
 }
 
+// ════════════════════════════════════════════════════════════════════════════
+// K · UN COMPTE QUI N'EST PLUS « PREMIER JOUR » : ses chiffres d'abord, « Ma configuration » proposée, jamais ouverte seule
+async function partieConfig(nav, W, sombre) {
+  const etq = `[K ${W}${sombre ? ' sombre' : ''}]`;
+  const base = nouvelleBase();
+  base.abo = { status: 200, corps: { ok: true, proprietaire: false, plan: 'pro', actif: true, statut: 'active' } };
+  base.comptes.push({ vinted_user_id: VINTED_UID, login: 'boutique_installee', owner: UID, created_at: new Date(Date.now() - 40 * JOUR).toISOString() });
+  base.lignes.push(...inventer(30).lignes);
+  base.lignes.push({ id: 'main', data: { vrm_bienvenue_vue: { at: new Date(Date.now() - 30 * JOUR).toISOString() }, vrm_visite_vue: { at: new Date(Date.now() - 30 * JOUR).toISOString() } } });
+  const { ctx, pg, journal } = await ouvrir(nav, { W, base, sombre, ancien: true });
+  await pg.goto(ORIGINE + '/?tab=journee', { waitUntil: 'domcontentloaded' });
+  const prop = await pg.waitForSelector('[data-reprendre-configuration] [data-configuration-ouvrir]', { timeout: 40000 }).then(() => true).catch(() => false);
+  await pg.waitForTimeout(3000);
+  dit(!(await pg.$('[data-configuration]')) && !(await pg.$('[data-parcours-nouveau]')), `${etq} rien ne s'ouvre seul par-dessus Aujourd'hui (ni « Ma configuration », ni Bien démarrer)`);
+  if (!prop && process.env.DEBUG) { await pg.evaluate(() => window.scrollTo(0, 99999)); await pg.waitForTimeout(500); await shot(pg, `k-${tagT(W, sombre)}-DEBUG-bas`); console.log(await pg.evaluate(() => JSON.stringify({ tb: [...document.querySelectorAll('[data-tb]')].map((e) => e.getAttribute('data-tb')), parrain: document.querySelectorAll('[data-parrainage], [data-carte-parrainage]').length, cles: Object.keys(localStorage).filter((k) => /plateforme|configuration/.test(k)).map((k) => k + '=' + String(localStorage.getItem(k)).slice(0, 80)) }))); }
+  dit(prop, `${etq} « Ma configuration » est proposée dans Aujourd'hui`);
+  const pos = await pg.evaluate(() => { const r = document.querySelector('[data-reprendre-configuration]'); const b = r && r.getBoundingClientRect(); const plein = r && r.querySelector('[data-n-variante="plein"]'); const vis = (e) => { const q = e.getBoundingClientRect(); return q.width > 1 && q.height > 1; }; const pleins = [...document.querySelectorAll('main [data-n-variante="plein"], .vrm-main [data-n-variante="plein"]')].filter(vis).length; return { haut: b ? Math.round(b.top + scrollY) : -1, plein: !!plein, pleins }; });
+  dit(pos.haut > 0 && !pos.plein, `${etq} une rangée calme, sans bouton plein`, JSON.stringify(pos));
+  await pg.evaluate(() => { const r = document.querySelector('[data-reprendre-configuration]'); if (r) r.scrollIntoView({ block: 'center' }); });
+  await pg.waitForTimeout(400);
+  await shot(pg, `k-${tagT(W, sombre)}-proposee`);
+  await pg.click('[data-reprendre-configuration] [data-configuration-ouvrir]').catch(() => {});
+  dit(await pg.waitForSelector('[data-configuration]', { timeout: 10000 }).then(() => true).catch(() => false), `${etq} un toucher l'ouvre`);
+  await shot(pg, `k-${tagT(W, sombre)}-ouverte`);
+  dit(journal.erreurs.length === 0, `${etq} aucune erreur JS`, journal.erreurs.join(' | '));
+  await ctx.close();
+}
+
 (async () => {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.error('dist absent : npm run build'); process.exit(2); }
   await new Promise((r) => srv.listen(PORT, r));
@@ -403,6 +433,7 @@ async function partieAvant(nav, W, sombre) {
       if (PARTIES.includes('C')) await partieCarte(nav, W, sombre);
       if (PARTIES.includes('R')) for (const N of TAILLES) await partieResultat(nav, W, sombre, N);
       if (PARTIES.includes('A')) await partieAvant(nav, W, sombre);
+      if (PARTIES.includes('K')) await partieConfig(nav, W, sombre);
     }
   } catch (e) { dit(false, 'le banc a planté', e && e.stack); }
   await nav.close(); srv.close();

@@ -40,6 +40,10 @@ const MUTATIONS = [
   ['la lecture prend la ligne entière', 'src/App.jsx', "&select=id,cap:data->>capturedAt,payload:data->payload`).then((l) => {\n      if (!Array.isArray(l) || !l.length) return null;   // aucune ligne de ventes", "&select=data`).then((l) => {\n      if (!Array.isArray(l) || !l.length) return null;   // aucune ligne de ventes"],
   ['aucune ligne de ventes ⇒ liste vide', 'src/App.jsx', "if (!Array.isArray(l) || !l.length) return null;   // aucune ligne de ventes", "if (!Array.isArray(l) || !l.length) return { liste: [], partiel: false };   // aucune ligne de ventes"],
   ['la page pose un bouton de paiement', 'src/parcoursNouveau/Demarrage.jsx', "      </Groupe> : null}\n    </>\n  );\n}\n\n// ── 5. Le premier import", "      </Groupe> : null}\n      <Bouton variante=\"secondaire\" onClick={() => onPayer && onPayer('pro')}>{tr('pl.offre.choisir')}</Bouton>\n    </>\n  );\n}\n\n// ── 5. Le premier import"],
+  ['« Ma configuration » se rouvre seule', 'src/App.jsx', "plateformes:load(CLE_PLATEFORMES,null) })) return;", "plateformes:load(CLE_PLATEFORMES,null) })) { configAuto.current=true; setConfigSeule(null); setConfigOuverte(true); }"],
+  ['la configuration passe avant ses chiffres', 'src/App.jsx', "if (mode === 'cachee') return <>{sinon}<ReprendreConfiguration/></>;", "if (mode === 'cachee') return <><ReprendreConfiguration/>{sinon}</>;"],
+  ['la proposition redevient un gros bouton', 'src/App.jsx', "sousLignes={2} fin=\"chevron\"\n      onClick={() => { try { window.dispatchEvent(new Event('vrm:configuration'));", "sousLignes={2} fin={<Bouton variante=\"primaire\">Commencer</Bouton>}\n      onClick={() => { try { window.dispatchEvent(new Event('vrm:configuration'));"],
+  ['plus de proposition pour un compte installé', 'src/ecrans/Comptabilite.jsx', "{!exempleActif() ? <ReprendreConfiguration/> : null}", ""],
 ];
 if (process.argv.includes('--prouve')) {
   let rates = 0;
@@ -152,6 +156,17 @@ const J = JSON.stringify;
   const lec = (app.match(/async function lirePremierResultat[\s\S]*?\n}\n/) || [''])[0];
   dit(lec.length > 200 && !/select=data[`&,]/.test(lec) && /lireDressings\(/.test(lec) && /lireLignesEnLigne\(/.test(lec) && /fetchWalletEscrow\(/.test(lec) && /ligneCommandes\(/.test(lec), 'la lecture : les règles de toujours (en ligne, ventes rebâties, porte-monnaie), projetée, jamais `select=data`');
   dit(/return \{ enLigne: null, commandes: null/.test(lec) && /if \(!Array\.isArray\(l\) \|\| !l\.length\) return null;/.test(lec), 'aucune ligne lue ⇒ `null` (« — »), jamais une liste vide qui ferait « 0 € »');
+
+  // ── K. « MA CONFIGURATION » APRÈS SES CHIFFRES (22 déc.) ────────────────
+  console.log('K · « Ma configuration » : proposée après ses chiffres, jamais ouverte seule');
+  const effet = (app.match(/if\(lireParcoursNouveau\(load\(CLE_PARCOURS_NOUVEAU,null\)\) \|\| parcoursNouveauAOuvrir[\s\S]*?\}\)\.catch\(\(\)=>\{\}\); \}\);/) || [''])[0];
+  dit(effet.length > 100 && /plateformes:load\(CLE_PLATEFORMES,null\) \}\)\) return;/.test(effet) && !/configurationAOuvrir\([^\n]*setConfigOuverte\(true\)/.test(effet), 'le premier lancement n’ouvre plus « Ma configuration » (statut, régime) en plein écran : rien ne bloque');
+  const rep = (app.match(/function ReprendreConfiguration\(\)[\s\S]*?\n}\n/) || [''])[0];
+  dit(/<Natif\.Rangee [^>]*fin="chevron"/.test(rep) && /data-configuration-ouvrir/.test(rep) && !/variante="(?:plein|primaire)"|<Bouton/.test(rep) && /tr\('pres\.cfg\./.test(rep), 'elle se propose en UNE rangée calme (chevron, un toucher), aucun bouton plein, textes traduits');
+  dit(/if \(mode === 'cachee'\) return <>\{sinon\}<ReprendreConfiguration\/><\/>;/.test(app), 'elle vient APRÈS le reste d’Aujourd’hui (ses chiffres d’abord)');
+  const cpt = sansCommentaires(lire('src/ecrans/Comptabilite.jsx'));
+  dit(/suggestion=\{!baseKO \? <><React\.Suspense fallback=\{null\}><SuggestionComptesMailsParesseuse onNav=\{onNav\}\/><\/React\.Suspense>\{!exempleActif\(\) \? <ReprendreConfiguration\/> : null\}<\/> : null\}/.test(cpt) && /export \{ ReprendreConfiguration \}/.test(app), 'un compte installé la voit EN BAS d’Aujourd’hui, sous ses chiffres (la place de la suggestion, rendue par les deux dessins)');
+  dit(/const reglages = |Reglages/.test(app) && /dispatchEvent\(new Event\('vrm:configuration'\)\)/.test(sansCommentaires(lire('src/ecrans/Reglages.jsx'))), 'elle reste rejouable de Réglages → « Ma configuration » (rien de supprimé)');
 
   // ── T. LES TEXTES ─────────────────────────────────────────────────────────
   console.log('T · Les textes');

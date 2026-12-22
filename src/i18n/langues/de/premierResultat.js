@@ -1,5 +1,8 @@
 // de · (22 déc. 2026) « Ton premier résultat » de Bien démarrer, avant l'offre — src/parcoursNouveau/Demarrage.jsx, src/premierResultat/regle.js.
 export default {
+  "pres.cfg.titre": "VRM einrichten",
+  "pres.cfg.reprendre": "Einrichtung abschließen",
+  "pres.cfg.sous": "Status, Steuerregelung, Nummern: wann du willst",
   "pn.court.resultat": "Ergebnis",
   "pres.titre": "Dein erstes Ergebnis",
   "pres.phrase": "Gerade eben von deinem Vinted gelesen.",

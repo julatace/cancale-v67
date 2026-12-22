@@ -21885,13 +21885,14 @@ function ReprendreConfiguration() {
   const conf = lireConfiguration(load(CLE_CONFIGURATION, null));
   const aReprendre = conf ? conf.etat === 'plusTard' : !lirePlateformes(load(CLE_PLATEFORMES, null));
   if (!aReprendre) return null;
-  return <section className="vrm-choix-plateformes" data-reprendre-configuration={conf ? 'plustard' : 'jamais'} aria-label={tr('reglages.configuration.lib')}>
-    <h2 style={{fontSize:20,letterSpacing:-0.4,margin:'0 0 5px'}}>{conf ? 'Termine ta configuration' : 'Configure VRM'}</h2>
-    {/* (9 nov., lot AI) Une ligne courte ; la phrase entière dans sa pop-up. */}
-    <InfoPop nom="configuration" titre={conf ? 'Termine ta configuration' : 'Configure VRM'} resume="Deux minutes, et VRM s’adapte à toi"><p className="vrm-cp-note">Ce que tu vends, tes plateformes, ton statut, ton numéro : deux minutes, et VRM s’adapte à toi.</p></InfoPop>
-    <Bouton variante="primaire" data-configuration-ouvrir="" onClick={() => { try { window.dispatchEvent(new Event('vrm:configuration')); } catch (_) {} }}>{conf ? 'Reprendre' : 'Commencer'}</Bouton>
-  </section>;
+  // (22 déc., premier résultat) Ses chiffres D'ABORD : « Ma configuration » (statut, régime, numéros) ne s'ouvre plus seule
+  // en plein écran ; elle se propose ici, UNE rangée calme sous Aujourd'hui, un toucher l'ouvre. Jamais un blocage (§2.10).
+  return <Natif.Groupe attrs={{ 'data-reprendre-configuration': conf ? 'plustard' : 'jamais' }}>
+    <Natif.Rangee titre={tr(conf ? 'pres.cfg.reprendre' : 'pres.cfg.titre')} sousTitre={tr('pres.cfg.sous')} sousLignes={2} fin="chevron"
+      onClick={() => { try { window.dispatchEvent(new Event('vrm:configuration')); } catch (_) {} }} attrs={{ 'data-configuration-ouvrir': '' }}/>
+  </Natif.Groupe>;
 }
+export { ReprendreConfiguration };   // (22 déc., premier résultat) proposée en bas d'Aujourd'hui (src/ecrans/Comptabilite.jsx)
 // « Plus tard » : { [cle]: iso }, synchronisé (le même choix sur tous ses appareils).
 function usePlusTardParcours() {
   const [m, setM] = React.useState(() => load(CLE_PLUS_TARD, {}) || {});
@@ -22088,7 +22089,7 @@ function CarteParcoursApp({ comptes, plein = false, sinon = null }) {
     return <>{manque ? <CarteParcoursNouveau pos={{ ...pn, etape: manque }}/> : null}{sinon}</>;
   }
   const mode = carteParcours(etat, parcoursBrut, { masque: masque && !plein, exemple: exempleActif(), comptes });
-  if (mode === 'cachee') return <><ReprendreConfiguration/>{sinon}</>;
+  if (mode === 'cachee') return <>{sinon}<ReprendreConfiguration/></>;
   const sansCompte = Array.isArray(comptes) && comptes.length === 0;
   const c = etat.etapes.find((x) => x.cle === etat.courante) || null;
   const continuer = () => ecrireParcoursIci({ etape: etapeAMontrer(etat, parcours && parcours.etape), ouvert: true });
@@ -34379,7 +34380,9 @@ function AppCoeur() {
       if(!vivant) return;
       // (15 nov., parcours nouveau) Un parcours commencé, ou qui va s'ouvrir, pose déjà « Où vends-tu ? » et « qui numérote ».
       if(lireParcoursNouveau(load(CLE_PARCOURS_NOUVEAU,null)) || parcoursNouveauAOuvrir({ pret:true, exemple:exempleActif(), proprietaire:proprio, premierJour, valeur:null, bienvenueVue:!!load('vrm_bienvenue_vue',null) })) return;
-      if(configurationAOuvrir({ pret:true, baseKO, exemple:exempleActif(), bienvenue, proprietaire:proprio, configuration:load(CLE_CONFIGURATION,null), plateformes:load(CLE_PLATEFORMES,null) })) { configAuto.current=true; setConfigSeule(null); setConfigOuverte(true); }
+      // (22 déc., premier résultat) Ses chiffres d'abord : plus d'ouverture SEULE en plein écran. Elle se propose dans
+      // Aujourd'hui (`ReprendreConfiguration`, une rangée, un toucher) ; la question « Tu vends quoi ? » ne s'empile pas.
+      if(configurationAOuvrir({ pret:true, baseKO, exemple:exempleActif(), bienvenue, proprietaire:proprio, configuration:load(CLE_CONFIGURATION,null), plateformes:load(CLE_PLATEFORMES,null) })) return;
       // (11 nov., lot DJ2) Un compte déjà installé (Julien compris) : « Tu vends quoi ? », seule, une fois.
       else if(questionVendsAOuvrir({ pret:true, baseKO, exemple:exempleActif(), bienvenue, proprietaire:proprio, configuration:load(CLE_CONFIGURATION,null), plateformes:load(CLE_PLATEFORMES,null), jeVends:load(CLE_JE_VENDS,null) })) { setConfigSeule('vends'); setConfigOuverte(true); }
     }).catch(()=>{}); });

@@ -47,8 +47,21 @@ loi l'exige (inscription/facture, non touché).
 
 ## Reste
 
-- Un compte qui n'est plus « premier jour » (pas de Bien démarrer) voit encore « Ma configuration » (statut, régime…)
-  avant tout chiffre : la repousser après une 1re lecture est un chantier à part (`configurationAOuvrir`).
 - Déjà rouges sur main (mesuré le 22 déc. sur un build de 624d507222, inchangés ici) : `demarrage-parcours`
   « le sommaire propose l'exemple » ; `premier-lancement` « le plein est LE bouton plein » à 1512 sombre (offre, comptes).
   Lancés à plusieurs en même temps, ces bancs ratent parfois leur ouverture (charge) : relancés seuls, verts.
+
+## Suite (22 déc., même branche) — « Ma configuration » après ses chiffres
+
+- Avant : un compte qui n'est plus « premier jour » (pas de Bien démarrer) voyait « Ma configuration » (statut, régime,
+  numéros…) s'ouvrir SEULE en plein écran au lancement, avant tout chiffre.
+- Après : elle ne s'ouvre plus jamais seule (`App.jsx`, l'effet garde `configurationAOuvrir` comme condition mais
+  `return`). Elle se propose en UNE rangée calme « Configure VRM · Statut, régime, numéros : quand tu veux › » :
+  en bas d'Aujourd'hui sous ses chiffres (la place de la suggestion, rendue par les deux dessins, `Comptabilite.jsx`),
+  et après le reste dans la carte du guide (`CarteParcoursApp`, mode `cachee`). Un toucher l'ouvre ; Réglages →
+  « Ma configuration » reste. Aucune question supprimée : le statut et le régime restent demandés là où ils servent
+  (Comptabilité / URSSAF, « régime pas choisi » dit).
+- Preuves : `audit-premier-resultat` K (56 verts, 20/20 mutations) ; banc `premier-resultat` K (compte de 30 jours,
+  390 + 1512, clair + sombre : rien ne s'ouvre seul, rangée sans plein, un toucher ouvre ; 20 OK) ;
+  `configuration-depart` C1/C2 suivent (rien de seul, la rangée ouvre) — ses 3 rouges (notifications, récap, C3)
+  sont les mêmes sur main (mesuré).
