@@ -86,7 +86,7 @@ const montres = (pg) => pg.evaluate((tous) => {
   return [...vus];
 }, [...KOPS, ...VT, '7300000001', '7300000002']);
 const titresMontres = (pg) => pg.evaluate((t) => { const s = (document.querySelector('.vrm-main') || document.body).innerText; return t.filter((x) => s.includes(x)); },
-  [...AK, ...AV].map((a) => a.titre));
+  [...AK, ...AV, ...AVI].map((a) => a.titre));   // (22 déc.) les achats Vinted aussi (sinon « une liste » ne pouvait pas les voir)
 
 (async () => {
   await new Promise((r) => srv.listen(PORT, r));

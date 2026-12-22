@@ -457,3 +457,6 @@ html:root:root:root:root:root:root:root:root:root body .av3-tr-tiret { color: va
 @media (max-width: 599px) {
   html:root:root body .av3-tel [data-av-nouveau="1"] { box-shadow: -16px 0 0 0 color-mix(in srgb, var(--n-accent, #3D4B5B) 9%, transparent), 16px 0 0 0 color-mix(in srgb, var(--n-accent, #3D4B5B) 9%, transparent) !important; }
 }
+/* Une seule diode par tuile de statut : le point de B22 ; le trait du bas des puces d'Achats (achats-boutons.css) n'a pas de place
+   dans une tuile à deux lignes (il tombait sur le nombre). */
+html:root:root:root:root:root:root:root:root:root body .av3-tel > .stc-b .stc-defile.av3-onglets > .stc-puce::after { content: none !important; display: none !important; }
