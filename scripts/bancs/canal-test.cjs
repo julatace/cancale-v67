@@ -65,10 +65,15 @@ async function ouvrir(nav, W, sc) {
   return o;
 }
 // Une rangée de Paramètres : visible tout de suite, ou derrière sa catégorie (téléphone).
-async function ouvrirRangee(pg, id, sel) {
+async function ouvrirRangee(pg, id, sel, sousPage = null) {
   await attendre(() => visible(pg, `[data-categorie-contient*=" ${id} "], ${sel}`), 15000);
   if (!(await visible(pg, sel))) await cliquer(pg, `[data-categorie-contient*=" ${id} "]`);
   await attendre(() => visible(pg, sel), 8000);
+  // (22 déc., reprise) Les rangées du propriétaire sont un cran plus bas : Aide → « Administration » → la rangée.
+  if (!(await visible(pg, sel)) && sousPage) {
+    const lien = pg.getByText(sousPage, { exact: true });
+    if (await lien.count()) { await lien.last().click().catch(() => {}); await attendre(() => visible(pg, sel), 8000); }
+  }
   const vu = await visible(pg, sel);
   if (vu) await cliquer(pg, sel);
   return vu;
@@ -92,7 +97,7 @@ async function scenario(nav, W, sc) {
     // Administration → « En test »
     await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
     await pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {});
-    const adm = await ouvrirRangee(pg, 'canal-en-test', '[data-reglage-canal-en-test]');
+    const adm = await ouvrirRangee(pg, 'canal-en-test', '[data-reglage-canal-en-test]', 'Administration');
     dit(adm, `${nom} : la rangée « En test » est là (propriétaire)`);
     const lu = await attendre(() => visible(pg, '[data-canal-admin="lu"] [data-canal-nouveaute="essai-canal"]'), 10000);
     dit(lu, `${nom} : « En test » liste la nouveauté « essai-canal »`);
