@@ -69,6 +69,15 @@ alter table public.partenaire_commissions add column if not exists taux_pourcent
 alter table public.partenaire_commissions add column if not exists intervalle text;
 alter table public.partenaire_commissions add column if not exists frais_centimes integer;
 alter table public.partenaire_commissions drop constraint if exists partenaire_commissions_montant_centimes_check;
+-- Les conditions partenaires (§5) : une commission « soi-même » (même compte, e-mail ou carte) est rangée ANNULÉE,
+-- avec sa raison, pour que le partenaire et Julien la voient — jamais due.
+alter table public.partenaire_commissions drop constraint if exists partenaire_commissions_annulee_raison_check;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'partenaire_commissions_raison_069') then
+    alter table public.partenaire_commissions add constraint partenaire_commissions_raison_069
+      check (annulee_raison is null or annulee_raison in ('remboursement', 'litige', 'avoir', 'soi-meme'));
+  end if;
+end $$;
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'partenaire_commissions_montant_borne') then
     alter table public.partenaire_commissions add constraint partenaire_commissions_montant_borne check (montant_centimes between 0 and 10000000);

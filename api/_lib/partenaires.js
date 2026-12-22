@@ -29,7 +29,8 @@ import crypto from 'crypto';
 import { sbCle } from './cle.js';
 import { stripeApi, stripePret } from './stripe.js';
 import { fetchAvecDelai } from './fetch-delai.js';
-import { emailCanon, verdictVinted, FILLEUL_MAX_JOURS } from './parrainage.js';
+import { emailCanon, verdictVinted, FILLEUL_MAX_JOURS, clientDe, memeCarte } from './parrainage.js';
+import { COUPON_FILLEUL } from './parrainage-regle.js';
 import {
   codePartenaire, decisionCommission, factureReelle, paiementsDeFacture, annulationDeLEvenement, remboursementDe,
   chiffresPartenaire, csvPartenaire, RE_MOIS, DELAI_DUE_JOURS, recompenseDe, CLE_RECOMPENSE,
@@ -37,7 +38,7 @@ import {
 } from './partenaires-regle.js';
 import {
   suiviPartenaire, rentabilitePartenaire, statsSources, csvSuivi, etatAcces, ajouterMois, moisAccesDe, seuilDe, versementAutoAllume,
-  CLE_ACCES_MOIS, CLE_SEUIL, CLE_VERSEMENT_AUTO, CONDITIONS_VERSION, ACCES_MOIS_MAX,
+  CLE_ACCES_MOIS, CLE_SEUIL, CLE_VERSEMENT_AUTO, CONDITIONS_VERSION, ACCES_MOIS_MAX, verdictSoiMeme,
 } from './partenaires-suivi.js';
 
 const SUPABASE_URL = () => process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -288,6 +289,13 @@ export async function commissionFacturePayee(owner, facture, maintenant = Date.n
   // naît annulée (toute la facture rendue, litige) ou réduite au prorata.
   const d = decisionCommission({ facture: fac, rattachement, partenaire: lp.p, existantes: ex.lignes, signaux: an.ok ? an.lignes : [], pourcentage: rec.pourcentage });
   if (!d.creer) return { ok: true, rien: d.rien };
+  // (22 déc.) PAS SOI-MÊME, revérifié au paiement (même compte, même e-mail, même carte) : la commission est rangée
+  // ANNULÉE avec la raison « soi-même » (le partenaire et Julien la voient), jamais due. Pas su ⇒ rien, Stripe rejoue.
+  if (typePartenaire(lp.p) !== 'interne') {
+    const sm = await soiMemeAuPaiement(owner, lp.p);
+    if (sm === 'pas-su') return { ok: false };
+    if (sm) { d.creer = { ...d.creer, annulee_le: new Date(maintenant).toISOString(), annulee_raison: 'soi-meme' }; }
+  }
   // (22 déc.) Les frais Stripe de CE paiement, lus sur la balance transaction (la rentabilité) : pas lus ⇒ null, la
   // commission n'attend jamais cette lecture.
   const ligne = { ...d.creer, frais_centimes: await fraisStripe(p) };
@@ -298,9 +306,35 @@ export async function commissionFacturePayee(owner, facture, maintenant = Date.n
     w = await ecrire('POST', 'partenaire_commissions?on_conflict=facture', [ancienne], 'resolution=ignore-duplicates,return=minimal');
   }
   if (w.ok) return { ok: true, cree: ligne };
+  // 069 pas appliquée : la raison « soi-même » n'existe pas encore en base ⇒ rien de rangé, rien de dû (dit ici).
+  if (ligne.annulee_raison === 'soi-meme' && w.status === 400 && /23514/.test(w.texte)) return { ok: true, rien: 'soi-meme' };
   // Deux webhooks du même mois en même temps : l'index unique a tranché (le second ne compte pas).
   if (w.status === 409 && /23505/.test(w.texte)) return { ok: true, rien: 'mois-deja' };
   return { ok: false };
+}
+
+// (22 déc.) Le verdict « soi-même » au paiement (règle pure : `verdictSoiMeme`). 'compte' · 'email' · 'carte' · null · 'pas-su'.
+async function soiMemeAuPaiement(owner, p) {
+  const comptes = [...new Set([p.compte, p.acces_compte].filter((x) => UUID.test(String(x || ''))))];
+  if (comptes.includes(String(owner))) return verdictSoiMeme({ filleul: owner, comptesPartenaire: comptes });
+  const [ef, ...eps] = await Promise.all([emailDe(owner), ...comptes.map((c) => emailDe(c))]);
+  const canon = (e) => (e === undefined ? undefined : e ? emailCanon(e) : '');
+  const emails = [...eps.map(canon), ...(p.contact && RE_EMAIL.test(String(p.contact).trim()) ? [emailCanon(p.contact)] : [])];
+  let carte = false;
+  if (comptes.length) {
+    const cf = await clientDe(owner);
+    if (cf === undefined) carte = null;
+    else if (cf) {
+      for (const c of comptes) {
+        const cp = await clientDe(c);
+        if (cp === undefined) { carte = null; break; }
+        const m = cp ? await memeCarte(cf, cp) : false;
+        if (m === null) { carte = null; break; }
+        if (m) { carte = true; break; }
+      }
+    }
+  }
+  return verdictSoiMeme({ filleul: owner, comptesPartenaire: comptes, emailFilleul: canon(ef), emailsPartenaire: emails, memeCarte: carte });
 }
 
 // (22 déc.) Les frais Stripe d'un paiement (centimes, en euros) · null (pas lus, autre devise, pas de clé).
@@ -711,6 +745,23 @@ export async function accesCreateurDe(owner, maintenant = Date.now()) {
 // ── LE PAIEMENT : L'AVANTAGE DU FILLEUL (éteint par défaut) ─────────────────
 // Le coupon du partenaire de ce compte, s'il en a un et n'est pas en pause.
 // '' aucun · undefined pas su. Table absente ⇒ ''.
+// (22 déc., décision de Julien) « Tout abonné venu par un code (interne, créateur, parrain) a −10 % le premier mois. »
+// Pour un compte rattaché à un code partenaire : le coupon −10 % sur 1 mois (`COUPON_FILLEUL`, le même que les
+// filleuls d'un parrain), vérifié chez Stripe (créé s'il manque, refusé s'il diffère). '' = pas rattaché · undefined = pas su.
+export async function remiseCodePartenaire(owner) {
+  if (!service() || !UUID.test(String(owner || '')) || !stripePret()) return '';
+  const r = await lireT(`partenaire_filleuls?filleul=eq.${enc(owner)}&select=partenaire&limit=1`);
+  if (!r.ok) return r.absent ? '' : undefined;
+  if (!r.lignes[0]) return '';
+  const lu = await stripeApi('GET', `coupons/${enc(COUPON_FILLEUL.id)}`);
+  if (lu.ok && lu.data && lu.data.id === COUPON_FILLEUL.id) {
+    const d = lu.data;
+    return Number(d.percent_off) === COUPON_FILLEUL.percent_off && d.duration === COUPON_FILLEUL.duration && Number(d.duration_in_months) === COUPON_FILLEUL.duration_in_months && d.valid !== false ? COUPON_FILLEUL.id : undefined;
+  }
+  if (lu.status !== 404) return undefined;
+  const cree = await stripeApi('POST', 'coupons', { ...COUPON_FILLEUL }, `vrm-coupon-${COUPON_FILLEUL.id}`);
+  return cree.ok && cree.data && cree.data.id === COUPON_FILLEUL.id ? COUPON_FILLEUL.id : undefined;
+}
 export async function couponDuFilleul(owner) {
   if (!service() || !UUID.test(String(owner || ''))) return '';
   const r = await lireT(`partenaire_filleuls?filleul=eq.${enc(owner)}&select=partenaire&limit=1`);

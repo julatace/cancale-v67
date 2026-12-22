@@ -150,7 +150,7 @@ import { codeDe, suiviDe, parrainageOuvert, rattacher, factureFilleulPayee, aper
 // (api/_lib/parrainage-gains.js, règle api/_lib/parrainage-regle.js, migration 049).
 import { gainFacturePayee, annulerGains, reglerGains, parrainDe, vueGains, regleAffichee, poserChoix, poserIban, listeAVerser, noterVerseParrain, remiseFilleul, lireMontrer, poserMontrer, vueParrainAdmin } from './_lib/parrainage-gains.js';
 import { creditSemaine, COUPON_FILLEUL } from './_lib/parrainage-regle.js';
-import { rattacherPartenaire, commissionFacturePayee, annulerCommissions, vuePartenaire, listeAdmin, csvAdmin, actionAdmin, couponDuFilleul, rattacheAUnPartenaire, enregistrerClic, ouvrirAccesCreateur, csvDuJeton } from './_lib/partenaires.js';
+import { rattacherPartenaire, commissionFacturePayee, annulerCommissions, vuePartenaire, listeAdmin, csvAdmin, actionAdmin, couponDuFilleul, remiseCodePartenaire, rattacheAUnPartenaire, enregistrerClic, ouvrirAccesCreateur, csvDuJeton } from './_lib/partenaires.js';
 import { lienConnectCreateur, lienConnectParrain, etatConnectParrain, reglerTransfertSuspens } from './_lib/partenaires-connect.js';   // (22 déc.) Stripe Connect
 import { meilleureRemise } from './_lib/partenaires-suivi.js';   // (22 déc.) une remise, la meilleure, jamais deux
 // (9 nov.) Solo et Pro : la règle (api/_lib/plan-regle.js, la même que l'app).
@@ -1179,6 +1179,10 @@ async function checkout(req, res) {
       if (c.ok && c.data && c.data.id === coupon && c.data.valid !== false && Number(c.data.percent_off) > 0) candidats.push({ coupon, pourcent: Number(c.data.percent_off), duree: c.data.duration, mois: c.data.duration_in_months, sorte: 'partenaire' });
     }
     if (remise) candidats.push({ coupon: remise, pourcent: COUPON_FILLEUL.percent_off, duree: COUPON_FILLEUL.duration, mois: COUPON_FILLEUL.duration_in_months, sorte: 'parrainage' });
+    // Venu par un code partenaire (interne ou créateur) : au moins −10 % le premier mois.
+    const remiseCode = await remiseCodePartenaire(u.id);
+    if (remiseCode === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu vérifier ton code. Réessaie dans un instant." });
+    if (remiseCode) candidats.push({ coupon: remiseCode, pourcent: COUPON_FILLEUL.percent_off, duree: COUPON_FILLEUL.duration, mois: COUPON_FILLEUL.duration_in_months, sorte: 'code' });
     const bienvenue = await couponBienvenue(stripeApi);
     if (bienvenue) candidats.push({ coupon: bienvenue, pourcent: REMISE_LANCEMENT_POURCENT, duree: 'once', mois: 1, sorte: 'lancement' });
     const choisi = meilleureRemise(candidats);
@@ -1186,6 +1190,7 @@ async function checkout(req, res) {
     if (gagnant) {
       params.discounts = [{ coupon: gagnant.coupon }];
       if (gagnant.sorte === 'partenaire') params.metadata.partenaire_coupon = gagnant.coupon;
+      else if (gagnant.sorte === 'code') { params.metadata.partenaire_remise = gagnant.coupon; params.subscription_data.metadata.partenaire_remise = gagnant.coupon; }
       else if (gagnant.sorte === 'parrainage') { params.metadata.parrainage_remise = gagnant.coupon; params.subscription_data.metadata.parrainage_remise = gagnant.coupon; }
       else { params.metadata.lancement_remise = gagnant.coupon; params.subscription_data.metadata.lancement_remise = gagnant.coupon; }
     }

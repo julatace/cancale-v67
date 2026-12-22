@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  UN FAUX POSTGREST EN MÉMOIRE (15 nov., banc partenaires) — pour EXÉCUTER les
 //  vraies routes serveur (api/*.js) sans base réelle. Il sert la FORME de PostgREST :
-//  filtres `col=op.val` (eq, neq, is, not.is, in, like, gt, gte, lt, lte), `select=`
+//  filtres `col=op.val` (eq, neq, is, not.is, in, like, gt, gte, lt, lte ; `or=(…)` depuis le 22 déc.), `select=`
 //  avec alias et `data->>champ`, `order`, `limit`, `offset`, `on_conflict`,
 //  `Prefer: resolution=ignore-duplicates|merge-duplicates, return=representation`,
 //  les clés uniques (409 + code 23505, comme Postgres), une table ABSENTE (404 +
@@ -24,6 +24,8 @@ function fauxPostgrest({ schemas = {}, absentes = new Set(), fermees = new Set()
   const egal = (a, b) => (a == null ? false : String(a) === String(b));
   const num = (x, v) => typeof x === 'number' && /^-?\d+(\.\d+)?$/.test(String(v));
   const filtre = (col, expr) => {
+    // (22 déc.) `or=(a.op.v,b.op.v)` : une des conditions suffit (sans parenthèses imbriquées).
+    if (col === 'or') { const parts = String(expr).replace(/^\(|\)$/g, '').split(',').map((x) => { const k = x.indexOf('.'); return filtre(x.slice(0, k), x.slice(k + 1)); }); return (l) => parts.some((f) => f(l)); }
     let neg = false, e = expr;
     if (e.startsWith('not.')) { neg = true; e = e.slice(4); }
     const i = e.indexOf('.'); const op = e.slice(0, i), v = e.slice(i + 1);

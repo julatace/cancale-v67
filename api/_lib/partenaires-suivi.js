@@ -159,7 +159,7 @@ export function etatDetaille(c, aff, maintenant = Date.now()) {
 //   'rembourse' (sa dernière facture rendue en entier) · 'litige'.
 export function etatAbonne({ ab, essai, coms = [], maintenant = Date.now() }) {
   const derniere = [...coms].filter(Boolean).sort((a, b) => String(b.paye_le).localeCompare(String(a.paye_le)))[0] || null;
-  if (derniere && derniere.annulee_le) return { etat: derniere.annulee_raison === 'litige' ? 'litige' : 'rembourse', joursEssai: null, fin: null };
+  if (derniere && derniere.annulee_le && derniere.annulee_raison !== 'soi-meme') return { etat: derniere.annulee_raison === 'litige' ? 'litige' : 'rembourse', joursEssai: null, fin: null };
   if (ab === undefined) return { etat: null, joursEssai: null, fin: null };
   const fin = ab && Number.isFinite(Date.parse(ab.fin_periode || '')) ? new Date(Date.parse(ab.fin_periode)).toISOString() : null;
   const st = ab ? String(ab.statut || '') : '';
@@ -462,4 +462,20 @@ export function meilleureRemise(candidats = []) {
     if (v > v0) { v0 = v; meilleur = c.coupon; }
   }
   return meilleur;
+}
+
+// ── PAS SOI-MÊME, AU MOMENT DE LA COMMISSION (22 déc., conditions partenaires §5) ─────────────────────────────
+// Julien : « se parrainer soi-même (même compte, même carte ou même e-mail) ⇒ aucune commission, et c'est dit ».
+// Le rattachement le refuse déjà ; ceci le revérifie quand la facture est payée (un créateur peut ouvrir son accès
+// APRÈS qu'un de ses comptes a pris son code). Les e-mails arrivent déjà ramenés à leur forme canonique (un point ou
+// un « + » près, `emailCanon`) ; `undefined` = pas lu. Rend 'compte' · 'email' · 'carte' (refus, la raison rangée) ·
+// null (rien à redire) · 'pas-su' (une lecture a manqué : rien n'est créé, Stripe rejoue).
+export function verdictSoiMeme({ filleul, comptesPartenaire = [], emailFilleul, emailsPartenaire = [], memeCarte = false } = {}) {
+  const f = String(filleul || '');
+  if (f && comptesPartenaire.some((x) => x && String(x) === f)) return 'compte';
+  if (emailFilleul === undefined || emailsPartenaire.some((x) => x === undefined)) return 'pas-su';
+  if (emailFilleul && emailsPartenaire.some((x) => x && x === emailFilleul)) return 'email';
+  if (memeCarte === null) return 'pas-su';
+  if (memeCarte === true) return 'carte';
+  return null;
 }

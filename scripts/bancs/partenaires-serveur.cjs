@@ -153,6 +153,7 @@ global.fetch = async (url, opts = {}) => {
     if ((chemin === 'checkout/sessions' || chemin === 'subscriptions') && m === 'GET') return rep({ object: 'list', data: [] });   // (16 nov., H19) listes relues avant d'ouvrir un paiement
     stripe.push({ m, chemin, corps });
     if (chemin === 'invoice_payments') { const f = corps.get('invoice'); return sansPaiementsStripe[f] === 'muet' ? rep({ error: { message: 'muet' } }, 500) : rep({ object: 'list', data: [{ object: 'invoice_payment', invoice: f, payment: { type: 'payment_intent', payment_intent: 'pi_lu_' + f } }] }); }
+    if (chemin === 'coupons' && m === 'POST') { const c = { id: corps.get('id'), valid: true, percent_off: Number(corps.get('percent_off')), duration: corps.get('duration'), duration_in_months: Number(corps.get('duration_in_months')) || null }; coupons[c.id] = c; return rep(c); }
     if (chemin.startsWith('coupons/')) { const c = coupons[decodeURIComponent(chemin.split('/')[1])]; return c ? rep(c) : rep({ error: { message: 'No such coupon' } }, 404); }
     if (chemin === 'prices') return rep({ data: [{ id: 'price_banc', active: true, lookup_key: corps.get('lookup_keys[]') || null, unit_amount: PX.PRO.centimes, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } }] });
     if (chemin === 'checkout/sessions') return rep({ id: 'cs_banc', url: 'https://checkout.stripe.com/c/pay/cs_banc' });
@@ -379,12 +380,12 @@ const facture = (client, o = {}) => {
     stripe = [];
     const c0 = await appel({ method: 'POST', mode: 'checkout', headers: session(neuf), corps: { cgv: true, accesImmediat: true } });
     const s0 = stripe.find((x) => x.chemin === 'checkout/sessions');
-    dit(c0.code === 200 && s0 && !s0.corps.get('discounts[0][coupon]'), 'avantage éteint : le paiement part sans remise', c0.code + ' ' + JSON.stringify(c0.corps));
+    dit(c0.code === 200 && s0 && s0.corps.get('discounts[0][coupon]') === 'VRM_PARRAINAGE_10' && !s0.corps.get('discounts[1][coupon]'), '(22 déc.) sans coupon du partenaire : venu par un code ⇒ −10 % le 1er mois (une remise)', c0.code + ' ' + JSON.stringify(c0.corps));
     dit((await admin({ action: 'coupon', id: LEO.id, coupon: 'LEO50' })).corps.ok, 'Julien pose le coupon LEO50 (vérifié chez Stripe)');
     stripe = [];
     const c1 = await appel({ method: 'POST', mode: 'checkout', headers: session(neuf), corps: { cgv: true, accesImmediat: true } });
     const s1 = stripe.find((x) => x.chemin === 'checkout/sessions');
-    dit(c1.code === 200 && s1 && s1.corps.get('discounts[0][coupon]') === 'LEO50', 'avantage posé : le premier abonnement du filleul porte le coupon LEO50');
+    dit(c1.code === 200 && s1 && s1.corps.get('discounts[0][coupon]') === 'LEO50' && !s1.corps.get('discounts[1][coupon]'), 'avantage posé : LEO50 (−50 %) l’emporte sur −10 %, jamais les deux');
     const horsCode = nouveauCompte(402); stripe = [];
     await appel({ method: 'POST', mode: 'checkout', headers: session(horsCode), corps: { cgv: true, accesImmediat: true } });
     const s2 = stripe.find((x) => x.chemin === 'checkout/sessions');

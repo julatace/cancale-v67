@@ -55,7 +55,7 @@ const MUTATIONS = {
   'essai-sans-jours': ['api/_lib/partenaires-suivi.js', "  if (st === 'trialing') return { etat: 'essai', joursEssai: jours(fin), fin };", "  if (st === 'trialing') return { etat: 'payant', joursEssai: null, fin };"],
   'echec-paie': ['api/_lib/partenaires-suivi.js', "  if (st === 'past_due' || st === 'unpaid') return { etat: 'echec', joursEssai: null, fin };", "  if (st === 'past_due' || st === 'unpaid') return { etat: 'payant', joursEssai: null, fin };"],
   'resiliation-ignoree': ['api/_lib/partenaires-suivi.js', "  if (st === 'active') return ab.annule_fin_periode ? { etat: 'resilie', joursEssai: null, fin } : { etat: 'payant', joursEssai: null, fin };", "  if (st === 'active') return { etat: 'payant', joursEssai: null, fin };"],
-  'litige-cache': ['api/_lib/partenaires-suivi.js', "  if (derniere && derniere.annulee_le) return { etat: derniere.annulee_raison === 'litige' ? 'litige' : 'rembourse', joursEssai: null, fin: null };", ''],
+  'litige-cache': ['api/_lib/partenaires-suivi.js', "  if (derniere && derniere.annulee_le && derniere.annulee_raison !== 'soi-meme') return { etat: derniere.annulee_raison === 'litige' ? 'litige' : 'rembourse', joursEssai: null, fin: null };", ''],
   'annuel-un-mois': ['api/_lib/partenaires-suivi.js', "    if (c.intervalle === 'year') n += 12; else", "    if (c.intervalle === 'year') n += 1; else"],
   'intervalle-devine': ['api/_lib/partenaires-suivi.js', "    if (c.intervalle === 'year') n += 12; else if (c.intervalle === 'month') n += 1; else return null;", "    if (c.intervalle === 'year') n += 12; else n += 1;"],
   'pas-su-zero': ['api/_lib/partenaires-suivi.js', '      payants: abonnements instanceof Map ? payants : null,', '      payants,'],
@@ -73,6 +73,11 @@ const MUTATIONS = {
   'seuil-ignore': ['api/_lib/partenaires-suivi.js', "  if (centimes < seuilCentimes) return { rien: 'sous-seuil', centimes };\n", ''],
   'interne-verse': ['api/_lib/partenaires-suivi.js', "  if (beneficiaire.type === 'interne') return { rien: 'interne' };\n", ''],
   'incertain-envoye': ['api/_lib/partenaires-suivi.js', "  return { etat: 'a-verifier', erreur: 'sans-reponse' };", "  return { etat: 'refuse', erreur: 'sans-reponse' };"],
+  'soi-meme-compte': ['api/_lib/partenaires-suivi.js', "  if (f && comptesPartenaire.some((x) => x && String(x) === f)) return 'compte';\n", ''],
+  'soi-meme-email': ['api/_lib/partenaires-suivi.js', "  if (emailFilleul && emailsPartenaire.some((x) => x && x === emailFilleul)) return 'email';\n", ''],
+  'soi-meme-carte': ['api/_lib/partenaires-suivi.js', "  if (memeCarte === true) return 'carte';\n", ''],
+  'soi-meme-pas-su-ok': ['api/_lib/partenaires-suivi.js', "  if (memeCarte === null) return 'pas-su';\n", ''],
+  'soi-meme-rembourse': ['api/_lib/partenaires-suivi.js', " && derniere.annulee_raison !== 'soi-meme') return", ") return"],
   'remise-cumulee': ['api/_lib/partenaires-suivi.js', '    if (v > v0) { v0 = v; meilleur = c.coupon; }', '    if (v > v0) { v0 = v; meilleur = meilleur ? meilleur + "," + c.coupon : c.coupon; }'],
   'remise-pire': ['api/_lib/partenaires-suivi.js', "    const mois = c.duree === 'forever' ? 120 : c.duree === 'repeating' ? Math.max(1, Number(c.mois) || 1) : 1;", '    const mois = 1;'],
 };
@@ -285,6 +290,17 @@ if (args.includes('--prouve')) {
   const m3 = S.meilleureRemise([{ coupon: 'VRM_PARRAINAGE_10', pourcent: 10, duree: 'repeating', mois: 1 }, { coupon: 'vrm_bienvenue_mois', pourcent: 10, duree: 'once' }]);
   dit(m3 === 'VRM_PARRAINAGE_10' && !/,/.test(String(m3)), 'M3 égalité ⇒ la première, jamais deux à la fois');
   dit(S.meilleureRemise([]) === null && S.meilleureRemise([{ coupon: 'X', pourcent: 0 }]) === null, 'M4 aucune remise valable ⇒ aucune');
+
+  // ── P. PAS SOI-MÊME, AU PAIEMENT ──
+  const moiU = '44444444-0000-4000-8000-000000000004';
+  dit(S.verdictSoiMeme({ filleul: moiU, comptesPartenaire: [moiU] }) === 'compte', 'P1 le compte du créateur paie avec son propre code ⇒ « soi-même » (compte)');
+  dit(S.verdictSoiMeme({ filleul: uid(1), comptesPartenaire: [moiU], emailFilleul: 'leo@gmail.com', emailsPartenaire: ['leo@gmail.com'] }) === 'email', 'P2 même e-mail ⇒ « soi-même » (e-mail)');
+  dit(S.verdictSoiMeme({ filleul: uid(1), comptesPartenaire: [moiU], emailFilleul: 'a@x.fr', emailsPartenaire: ['b@x.fr'], memeCarte: true }) === 'carte', 'P3 même carte ⇒ « soi-même » (carte)');
+  dit(S.verdictSoiMeme({ filleul: uid(1), comptesPartenaire: [moiU], emailFilleul: undefined, emailsPartenaire: ['b@x.fr'] }) === 'pas-su' && S.verdictSoiMeme({ filleul: uid(1), comptesPartenaire: [moiU], emailFilleul: 'a@x.fr', emailsPartenaire: ['b@x.fr'], memeCarte: null }) === 'pas-su', 'P4 une lecture manquée ⇒ « pas su » (rien créé, Stripe rejoue)');
+  dit(S.verdictSoiMeme({ filleul: uid(1), comptesPartenaire: [moiU], emailFilleul: 'a@x.fr', emailsPartenaire: ['b@x.fr', ''], memeCarte: false }) === null, 'P5 un vrai client ⇒ rien à redire');
+  const sm = S.suiviPartenaire({ partenaire: pA(), filleuls: [{ filleul: uid(1), inscrit: iso(NOW - 9 * J) }], commissions: [com({ filleul: uid(1), annulee: 'soi-meme' })], abonnements: new Map([[uid(1), { statut: 'active', plan: 'pro' }]]), essais: new Map(), maintenant: NOW });
+  dit(sm.abonnes[0].etat === 'payant' && sm.abonnes[0].commissions[0].etat === 'annulee' && sm.abonnes[0].commissions[0].raison === 'soi-meme' && sm.tete.totalCentimes === 0, 'P6 commission « soi-même » : dite annulée avec sa raison, jamais comptée ; l’abonné reste « payant »');
+  dit(S.etatAcces(pA({ ech: NOW - J }), [com({ le: NOW - 3 * J, annulee: 'soi-meme' })], NOW).etat === 'a-fermer', 'P7 un abonné « soi-même » ne confirme pas l’accès');
 
   // ── La version des conditions = celle de la page légale ──
   const page = fs.readFileSync(path.join(RACINE, 'public/legal/partenaires.html'), 'utf8');
