@@ -99,6 +99,13 @@ const IllustrationIphone = () => (
 
 const Coche = () => <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
+// (22 déc.) Le texte de chaque étape (Safari : « Tu es dans Safari » quand c'est fait, « Ouvre VRM dans Safari » sinon).
+const TEXTE_ETAPE = {
+  safari: (fait) => [<span key="f">{tr('installer.iphone.safariFait')}</span>, <span key="a">{tr('installer.iphone.ouvre')} <b>{tr('installer.iphone.safari')}</b></span>][fait ? 0 : 1],
+  partager: () => <span>{tr('installer.iphone.touche')} <Partager /> <b>{tr('installer.iphone.partager')}</b></span>,
+  ecranAccueil: () => <span>{tr('installer.iphone.puis')} <Ajouter /> <b>{tr('installer.iphone.ecranAccueil')}</b></span>,
+};
+
 // L'aide d'installation : iPhone (deux gestes, et le geste dessiné) ou Android (le bouton du navigateur).
 export function AideInstallation({ actif = true }) {
   useLangue();
@@ -153,9 +160,7 @@ export function AideInstallation({ actif = true }) {
             {etapesInstallation(plateforme).map((e) => (
               <li key={e.cle} data-inst-etape={e.cle} data-inst-fait={e.fait ? '' : undefined}>
                 <span className="vrm-inst-n" aria-hidden={e.fait ? 'true' : undefined}>{e.fait ? <Coche /> : e.n}</span>
-                {e.cle === 'safari' ? (e.fait ? <span>{tr('installer.iphone.safariFait')}</span> : <span>{tr('installer.iphone.ouvre')} <b>Safari</b></span>)
-                  : e.cle === 'partager' ? <span>{tr('installer.iphone.touche')} <Partager /> <b>{tr('installer.iphone.partager')}</b></span>
-                  : <span>{tr('installer.iphone.puis')} <Ajouter /> <b>{tr('installer.iphone.ecranAccueil')}</b></span>}
+                {(TEXTE_ETAPE[e.cle] || TEXTE_ETAPE.ecranAccueil)(e.fait)}
               </li>
             ))}
           </ol>

@@ -13,6 +13,7 @@ export default {
   "installer.iphone.ecranAccueil": "Zum Home-Bildschirm",
   "installer.iphone.safariFait": "Du bist in Safari",
   "installer.iphone.ouvre": "Öffne VRM in",
+  "installer.iphone.safari": "Safari",
   "installer.iphone.copier": "Link für Safari kopieren",
   "installer.iphone.copie": "Link kopiert: in Safari einfügen",
   "installer.android.texte": "Ein Symbol, und VRM öffnet sich im Vollbild.",

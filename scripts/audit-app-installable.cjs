@@ -82,7 +82,10 @@ const pub = (u) => path.join(R, 'public', u.replace(/^\//, ''));
   const CRIOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/130.0 Mobile/15E148 Safari/604.1';
   const IPAD = 'Mozilla/5.0 (iPad; CPU OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
   dit(A.plateformeInstallation({ ua: SAF }) === 'iphone' && A.plateformeInstallation({ ua: SAF, installee: true }) === null, 'iPhone Safari ⇒ aide ; installée ⇒ rien');
-  dit(A.plateformeInstallation({ ua: CRIOS }) === null && A.plateformeInstallation({ ua: IPAD }) === null, 'Chrome sur iPhone, iPad ⇒ rien (menus différents)');
+  // (22 déc., lot accueil-iphone) Chrome sur iPhone : l'aide en 3 étapes, la 1re (« Ouvre VRM dans Safari ») à faire ; iPad ⇒ rien.
+  dit(A.plateformeInstallation({ ua: CRIOS }) === 'iphone-autre' && A.plateformeInstallation({ ua: CRIOS, installee: true }) === null && A.plateformeInstallation({ ua: IPAD }) === null, 'Chrome sur iPhone ⇒ aide « ouvre dans Safari » ; installée ⇒ rien ; iPad ⇒ rien');
+  const et = (p) => A.etapesInstallation(p).map((e) => e.cle + (e.fait ? ':fait' : '')).join(',');
+  dit(et('iphone') === 'safari:fait,partager,ecranAccueil' && et('iphone-autre') === 'safari,partager,ecranAccueil' && et('android') === '' && et(null) === '', 'trois étapes : Safari (fait dans Safari) → Partager → Sur l\'écran d\'accueil');
   dit(A.plateformeInstallation({ ua: 'Android Chrome', invitePrete: true, tactile: true }) === 'android' && A.plateformeInstallation({ ua: 'Android Chrome', invitePrete: false, tactile: true }) === null && A.plateformeInstallation({ ua: 'X11 Chrome', invitePrete: true, tactile: false }) === null, 'Android : seulement si le navigateur offre l\'invite, au doigt');
   dit(!A.aideInstallationVisible({ plateforme: 'iphone', etat: { visites: 1 } }) && A.aideInstallationVisible({ plateforme: 'iphone', etat: { visites: 2 } }), 'pas à la 1re ouverture, oui à la 2e');
   dit(!A.aideInstallationVisible({ plateforme: 'iphone', etat: { visites: 5, vue: '2026-11-11' } }) && !A.aideInstallationVisible({ plateforme: 'iphone', etat: { visites: 5 }, guideFerme: true }), 'déjà vue, ou guide fermé ⇒ jamais');
