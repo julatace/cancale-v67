@@ -16,5 +16,7 @@ export default {
   "ab.mailDe": "Vinted",
   "ab.mail": "Ton bordereau d’envoi est prêt",
   "ab.mailN": "{n} bordereaux d’envoi prêts",
-  "ab.maintenant": "maintenant"
+  "ab.maintenant": "maintenant",
+  "r21.afficherCode": "Afficher le code",
+  "r21.codeCourt": "Code"
 };

@@ -16,5 +16,7 @@ export default {
   "ab.mailDe": "Vinted",
   "ab.mail": "Dein Versandetikett ist bereit",
   "ab.mailN": "{n} Versandetiketten bereit",
-  "ab.maintenant": "jetzt"
+  "ab.maintenant": "jetzt",
+  "r21.afficherCode": "Code anzeigen",
+  "r21.codeCourt": "Code"
 };

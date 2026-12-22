@@ -62,13 +62,17 @@
 /* Achats → À retirer au téléphone (là où Julien est au comptoir) : la ligne d'un colis AVEC QR passe sur deux étages —
    le colis en entier (titre, code, n°, délai), puis [▣ Afficher le QR] [J'ai retiré] : le QR est LE geste évident. */
 @media (max-width: 767px) {
-  :root:root:root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"] .vrm-rpf-ligne[data-rp-a-qr] > .vrm-rpf-rang { display: flex !important; flex-wrap: wrap !important; row-gap: 10px !important; column-gap: 8px !important; }
-  :root:root:root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"] .vrm-rpf-ligne[data-rp-a-qr] > .vrm-rpf-rang > .vrm-rpf-ouvrir { flex: 1 1 100% !important; min-width: 0 !important; }
-  :root:root:root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"] .vrm-rpf-ligne[data-rp-a-qr] > .vrm-rpf-rang > .vrm-rpf-qr { flex: 1 1 auto !important; order: 2 !important; font-size: 15px !important; padding: 0 16px !important; }
-  :root:root:root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"] .vrm-rpf-ligne[data-rp-a-qr] > .vrm-rpf-rang > .vrm-rpf-retire { flex: 0 0 auto !important; order: 3 !important; }
-  :root:root:root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"] .vrm-rpf-ligne[data-rp-a-qr] .vrm-rpf-qr .vrm-rpf-qr-long { display: inline !important; }
-  :root:root:root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"] .vrm-rpf-ligne[data-rp-a-qr] .vrm-rpf-qr .vrm-rpf-qr-court { display: none !important; }
+  /* (22 déc.) UNE forme pour TOUTES les lignes (avec QR, avec le code seul, reliée à un article ou non) : le colis en entier,
+     puis [geste du comptoir] [J'ai retiré] — jamais un geste collé au titre (le chevron sur le code, le titre coupé). */
+  :root:root:root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"] .vrm-rpf-ligne:not(.vrm-reparti-court) > .vrm-rpf-rang { display: flex !important; flex-wrap: wrap !important; row-gap: 10px !important; column-gap: 8px !important; }
+  :root:root:root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"] .vrm-rpf-ligne:not(.vrm-reparti-court) > .vrm-rpf-rang > .vrm-rpf-ouvrir { flex: 1 1 100% !important; min-width: 0 !important; }
+  :root:root:root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"] .vrm-rpf-ligne:not(.vrm-reparti-court) > .vrm-rpf-rang > .vrm-rpf-qr { flex: 1 1 auto !important; order: 2 !important; font-size: 15px !important; padding: 0 16px !important; margin-left: 0 !important; }
+  :root:root:root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"] .vrm-rpf-ligne:not(.vrm-reparti-court) > .vrm-rpf-rang > .vrm-rpf-retire { flex: 0 0 auto !important; order: 3 !important; margin-left: auto !important; }
+  :root:root:root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"] .vrm-rpf-ligne .vrm-rpf-qr .vrm-rpf-qr-long { display: inline !important; }
+  :root:root:root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"] .vrm-rpf-ligne .vrm-rpf-qr .vrm-rpf-qr-court { display: none !important; }
 }
+/* (22 déc.) Les gestes de la ligne : la touche de l'app (rayon 12), jamais une capsule. */
+:root:root:root:root:root:root:root:root:root:root:root body .vrm-app-shell .vrm-main .vrm-rpf-ligne :is(.vrm-rpf-qr, .vrm-rpf-retire) { border-radius: 12px !important; }
 /* Le n° de suivi : coupé à l'écran, copié en entier au toucher (le tiret du bas dit qu'il se touche). */
 :root:root:root body .vrm-app-shell .vrm-main .vrm-rpf-ligne .vrm-rpf-suivi-copie { cursor: copy; text-decoration: underline dotted; text-underline-offset: 3px; }
 :root:root:root body .vrm-app-shell .vrm-main .vrm-rpf-ligne .vrm-rpf-suivi-copie[data-rp-suivi-copie-etat="copie"] { text-decoration: none; color: var(--p-encre, currentColor); }

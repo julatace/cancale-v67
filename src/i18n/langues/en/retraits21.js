@@ -16,5 +16,7 @@ export default {
   "ab.mailDe": "Vinted",
   "ab.mail": "Your shipping label is ready",
   "ab.mailN": "{n} shipping labels ready",
-  "ab.maintenant": "now"
+  "ab.maintenant": "now",
+  "r21.afficherCode": "Show the code",
+  "r21.codeCourt": "Code"
 };

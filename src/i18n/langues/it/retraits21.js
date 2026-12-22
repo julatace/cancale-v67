@@ -16,5 +16,7 @@ export default {
   "ab.mailDe": "Vinted",
   "ab.mail": "La tua etichetta di spedizione è pronta",
   "ab.mailN": "{n} etichette di spedizione pronte",
-  "ab.maintenant": "adesso"
+  "ab.maintenant": "adesso",
+  "r21.afficherCode": "Mostra il codice",
+  "r21.codeCourt": "Codice"
 };

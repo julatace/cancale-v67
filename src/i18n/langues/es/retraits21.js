@@ -16,5 +16,7 @@ export default {
   "ab.mailDe": "Vinted",
   "ab.mail": "Tu etiqueta de envío está lista",
   "ab.mailN": "{n} etiquetas de envío listas",
-  "ab.maintenant": "ahora"
+  "ab.maintenant": "ahora",
+  "r21.afficherCode": "Mostrar el código",
+  "r21.codeCourt": "Código"
 };

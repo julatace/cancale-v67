@@ -200,27 +200,34 @@ const egalTous = (L, k) => new Set(L.map((l) => l[k])).size === 1 && L[0][k] != 
         // (14 nov., bancs au vert) Le QR se juge quand il a FINI de charger (l'app : « charge » ⇒ « ok » ou « QR pas
         // chargé ») — une condition, jamais un délai fixe : en 1512 sombre, la machine partagée dépassait les 10 s
         // de l'ancienne boucle et le banc lisait un QR encore « en chargement » (§6.5).
-        const finiCharger = (code) => pg.waitForFunction((code) => { const l = [...document.querySelectorAll('.vrm-rpf-ligne[data-cc-carte]')].find((x) => x.querySelector(`[data-code-retrait="${code}"]`)); if (!l) return true; const q = l.querySelector('[data-colis-qr]');
-          if (l.querySelector('[data-colis-qr-pas-charge]')) return true; const im = q && q.querySelector('img'); return !!q && q.getAttribute('data-colis-qr-etat') !== 'charge' && !!im && im.complete; }, code, { timeout: 45000 }).catch(() => {});
-        await pg.evaluate(() => { const l = [...document.querySelectorAll('.vrm-rpf-ligne[data-cc-carte]')].find((x) => x.querySelector('[data-code-retrait="723461"]')); if (!l) return;
-          l.querySelector('.vrm-rpf-ouvrir').click(); l.scrollIntoView({ block: 'start' }); window.scrollBy(0, -60); });
-        await finiCharger('723461');
-        const qr = await pg.evaluate(async () => {
-          const l = [...document.querySelectorAll('.vrm-rpf-ligne[data-cc-carte]')].find((x) => x.querySelector('[data-code-retrait="723461"]')); if (!l) return null;
-          const ko = l.querySelector('[data-colis-qr-pas-charge]'); const vide = [...l.querySelectorAll('[data-colis-qr] img')].filter((i) => i.getBoundingClientRect().height > 0 && !i.naturalWidth);
-          return { message: ko ? ko.textContent.trim() : null, h: ko ? Math.round(ko.getBoundingClientRect().height) : 0, vide: vide.length, code: (l.querySelector('.vrm-rpf-code-gros') || {}).textContent || '' };
-        });
-        await shot('qr-ko-depli');
+        // (22 déc.) Toucher la ligne ouvre LA FICHE du colis (`attrsFicheLigne` ⇒ `ouvrirLigne`) : le détail (QR, « Copier le code »,
+        // « Suivre », « Vérifié ») y est rendu (`DansFiche`), plus dans un dépli sous la ligne. Les mêmes jugés, lus dans la fiche OUVERTE.
+        const ligneDe = (code) => `[...document.querySelectorAll('.vrm-rpf-ligne[data-cc-carte]')].find((x) => x.querySelector('[data-code-retrait="${code}"]'))`;
+        const ficheVisible = `[...document.querySelectorAll('[data-rp-detail]')].find((d) => d.getBoundingClientRect().height > 0)`;
+        const fermerFiche = async () => { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
+          if (await pg.evaluate(`!!(${ficheVisible})`)) { await pg.goBack().catch(() => {}); await pg.waitForTimeout(600); } };
+        const ouvrirFiche = async (code) => {
+          await pg.evaluate((code) => { const l = [...document.querySelectorAll('.vrm-rpf-ligne[data-cc-carte]')].find((x) => x.querySelector(`[data-code-retrait="${code}"]`)); if (l) l.querySelector('.vrm-rpf-ouvrir').click(); }, code);
+          await pg.waitForFunction(`!!(${ficheVisible})`, null, { timeout: 15000 }).catch(() => {});
+          // Le QR se juge quand il a FINI de charger (« charge » ⇒ « ok » ou « QR pas chargé ») — une condition, jamais un délai fixe (§6.5).
+          await pg.waitForFunction(`(() => { const d = ${ficheVisible}; if (!d) return false; if (d.querySelector('[data-colis-qr-pas-charge]')) return true;
+            const q = d.querySelector('[data-colis-qr]'); const im = q && q.querySelector('img'); return !!q && q.getAttribute('data-colis-qr-etat') !== 'charge' && !!im && im.complete; })()`, null, { timeout: 45000 }).catch(() => {});
+        };
+        await ouvrirFiche('723461');
+        const qr = await pg.evaluate(`(() => { const l = ${ligneDe('723461')}; const d = ${ficheVisible}; if (!l || !d) return null;
+          const ko = d.querySelector('[data-colis-qr-pas-charge]'); const vide = [...d.querySelectorAll('[data-colis-qr] img')].filter((i) => i.getBoundingClientRect().height > 0 && !i.naturalWidth);
+          return { message: ko ? ko.textContent.trim() : null, h: ko ? Math.round(ko.getBoundingClientRect().height) : 0, vide: vide.length, code: (l.querySelector('.vrm-rpf-code-gros') || {}).textContent || '' }; })()`);
+        await shot('qr-ko-fiche');
         dit(!!qr && qr.message === 'QR pas chargé — Réessayer' && qr.h >= 44 && !qr.vide && /723461/.test(qr.code), `${nom} : un QR qui ne répond pas ⇒ « QR pas chargé — Réessayer » (44 px), le code reste en gros, aucun rond vide`, JSON.stringify(qr));
-        await pg.evaluate(() => { const l = [...document.querySelectorAll('.vrm-rpf-ligne[data-cc-carte]')].find((x) => x.querySelector('[data-code-retrait="620738"]')); if (!l) return;
-          l.querySelector('.vrm-rpf-ouvrir').click(); l.scrollIntoView({ block: 'start' }); window.scrollBy(0, -60); });
-        await finiCharger('620738');
-        const qrOk = await pg.evaluate(async () => {
-          const l = [...document.querySelectorAll('.vrm-rpf-ligne[data-cc-carte]')].find((x) => x.querySelector('[data-code-retrait="620738"]')); if (!l) return null;
-          const im = l.querySelector('[data-colis-qr] img'); const d = l.querySelector('[data-rp-detail]');
-          return { w: im ? im.naturalWidth : 0, etat: (l.querySelector('[data-colis-qr]') || { getAttribute: () => null }).getAttribute('data-colis-qr-etat'), gestes: d ? [...d.querySelectorAll('.vrm-rp-gestes :is(button, a)')].filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.innerText.trim()) : [], detail: d ? d.innerText : '' };
-        });
-        await shot('qr-ok-depli');
+        await fermerFiche();
+        await ouvrirFiche('620738');
+        const qrOk = await pg.evaluate(`(() => { const d = ${ficheVisible}; if (!d) return null;
+          const im = d.querySelector('[data-colis-qr] img');
+          const nomDe = (e) => (e.innerText || '').trim() || (e.getAttribute('aria-label') || '').trim();
+          return { w: im ? im.naturalWidth : 0, etat: (d.querySelector('[data-colis-qr]') || { getAttribute: () => null }).getAttribute('data-colis-qr-etat'),
+            gestes: [...d.querySelectorAll('.vrm-rp-gestes :is(button, a)')].filter((e) => e.getBoundingClientRect().height > 0).map(nomDe), detail: d.innerText }; })()`);
+        await shot('qr-ok-fiche');
+        await fermerFiche();
         dit(!!qrOk && qrOk.w > 16 && qrOk.etat === 'ok', `${nom} : le QR qui répond s'affiche (pixels lus)`, JSON.stringify(qrOk));
         // La fiche : rien de technique, le code pas redit, une rangée de gestes sans doublon.
         dit(!!qrOk && !/VRM le lit|pas encore lu/.test(qrOk.detail) && qrOk.gestes.includes('Copier le code') && qrOk.gestes.includes('QR en grand') && !qrOk.gestes.some((g) => /620738/.test(g)) && !qrOk.gestes.some((g) => /^(Code )?en grand$/i.test(g)) && /Vérifié\s+e-mail, hier \d\d:\d\d/.test(qrOk.detail), `${nom} : la fiche — « Copier le code » · « QR en grand » · « Suivre », le code pas redit, rien de technique, « Vérifié · e-mail, hier 11:19 »`, JSON.stringify({ g: qrOk && qrOk.gestes, d: qrOk && qrOk.detail.replace(/\n/g, ' | ').slice(0, 300) }));
