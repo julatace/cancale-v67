@@ -19,6 +19,7 @@ import { EnvoiDansFil, FilPasLu, FilIllisible } from '../composants/EnvoiDansFil
 import { REQ_BOITE_LBC, filsAvecBoiteLbc } from '../leboncoin/boiteLbc.js';
 import { Bouton, BulleConv, C, CadreFil, ComposeConv, EXT_CAPACITES, FicheConvVolet, Icon, LigneConv, PhotoVinted, PiedSansEnvoi, RapidesConv, SUPABASE_URL, TeteFil, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, comptesLbcProuves, comptesLbcSession, extSait, ilYaBr, lbcListingsSession, lireBaseRelue, load, cleNum, reponsesRapidesPartagees, useCompteLbcOuvert, useVueSession, vmrCmd } from '../App.jsx';
 import { tr, localeCourante } from '../i18n/index.js';
+import { nonLusLeboncoin } from '../nonLusSites.js';
 import { EtatSite } from '../sites/SiteSoigne.jsx';   // (28 nov.) les pages des sites soignées
 import { interessesParAnnonce } from '../interessesLbc.js';   // (20 nov., 5.410) les personnes qui ont écrit, par annonce
 // (4 déc., lot parite-app) Les réponses rapides de Vinted (src/ReponsesRapidesApp.jsx, la même règle, `site` passé) et
@@ -228,13 +229,13 @@ function ConversationsLeboncoin() {
   // (session privée, qui porte le NOM) sont UNE identité (5.212).
   const nu = (id) => String(id || '').replace(/^lbc-account:/, '');
   const accDe = (id) => { if (!d) return {}; const k = nu(id); return { ...(d.acc[k] || {}), ...(d.acc['lbc-account:' + k] || {}) }; };
-  const nomDe = (id) => { const c = (d && d.comptes[id]) || {}; const a = accDe(id); return c.name || a.name || 'Compte Leboncoin'; };
+  const nomDe = (id) => { const c = (d && d.comptes[id]) || {}; const a = accDe(id); return c.name || a.name || tr('msglbc.compte'); };
   const typeDe = (id) => (((d && d.comptes[id]) || {}).pro || accDe(id).type === 'pro') ? 'pro' : accDe(id).type === 'particulier' ? 'particulier' : '';
   const age = (iso) => { const t = Date.parse(iso || ''); if (!t) return null; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "à l'instant" : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
   // (5 nov., chantier G) Le geste principal de l'état « jamais relevé » : le bouton commun (`Bouton`), plus un aplat fait main.
   if (d === undefined) return <div role="status" data-messages-lbc="charge" style={{ fontSize: 13, color: C.muted, padding: '12px 0' }}>{PAS_SU.enCours}</div>;
   // (5 nov., chantier G, revue 1.10) La panne par `EtatPanne` : la raison, UN « Réessayer » ; le site reste à un lien.
-  if (d === null) return <div data-messages-lbc="pas-su"><EtatPanne quoi="Tes messages Leboncoin" raison="Rien n’est perdu : c’est la lecture qui a échoué." onReessayer={() => { setD(undefined); setTickLbc((t) => t + 1); }}/>
+  if (d === null) return <div data-messages-lbc="pas-su"><EtatPanne quoi={tr('msglbc.pannemsg')} raison={tr('msglbc.panneRaison')} onReessayer={() => { setD(undefined); setTickLbc((t) => t + 1); }}/>
     <a href="https://www.leboncoin.fr/messages" target="_blank" rel="noreferrer" data-ouvrir-messages-lbc="" className="vrm-pied-lien" data-pied-lien="ouvrir-lbc">{tr('messages.ouvrirLeboncoin')}</a></div>;
   // UNE ligne par compte : l'identifiant de messagerie et la session privée sont
   // le même compte (jamais deux lignes pour un compte).
@@ -255,19 +256,20 @@ function ConversationsLeboncoin() {
         attrs={{ 'data-messages-lbc': 'jamais' }}/>
     );
   }
-  const total = releves.reduce((a, l) => a + (Number(l.c.unread) || 0), 0);
+  // (22 déc., lbc-vc-niveau) LA règle des non lus Leboncoin (src/nonLusSites.js), la même que l'onglet Leboncoin.
+  const total = (nonLusLeboncoin(d.compteurs) || { n: 0 }).n;
   const filChoisi = fils.find((f) => f.conv === ouvertConv) || null;
   // (1er nov.) La présentation de Messages · Vinted (liste · fil · fiche). Ce que
   // Leboncoin donne ne change pas : un NOMBRE par compte, jamais le texte ni
   // l'annonce d'un message. Le fil le DIT et mène à Leboncoin ; la fiche dit
   // « Pas reliée » (aucune identité ne relie un message à une annonce).
   const choisi = lignes.find((l) => l.id === ouvert) || null;
-  const nonLus = (n) => (n > 0 ? `${n} message${n > 1 ? 's' : ''} non lu${n > 1 ? 's' : ''}` : 'Aucun message non lu');
+  const nonLus = (n) => (n > 0 ? tr('messages.messagesNonLus', { n }) : tr('messages.aucunMessageNon'));
   return (
     <div data-messages-lbc={String(total)} data-messagerie-site="leboncoin">
       <div data-messages-lbc-total="" style={{ fontSize: 13, color: C.text, fontWeight: 600, marginBottom: 6 }}>
         {total > 0 ? tr('messages.messagesNonLus', { n: String(total) }) : tr('messages.aucunMessageNon')}
-        {pasLus.length ? <span style={{ fontWeight: 400, color: C.muted }}>{` sur ${releves.length > 1 ? `${releves.length} comptes relevés` : 'le compte relevé'}`}</span> : null}
+        {pasLus.length ? <span style={{ fontWeight: 400, color: C.muted }}>{tr('msglbc.surComptes', { n: releves.length })}</span> : null}
       </div>
       <div className="vrm-message-workspace">
         <div className="vrm-inbox-column">
@@ -280,7 +282,7 @@ function ConversationsLeboncoin() {
               const flou = lbcFloute(lbcOuvert, l.id);
               return (
                 <div key={l.id} data-compte-lbc={l.id} data-flou={flou ? '1' : '0'} style={flou ? STYLE_FLOU : undefined}>
-                  <LigneConv actif={ouvert === l.id} onClick={() => { setOuvertConv(''); setOuvert(l.id); }} ariaLabel={`${l.nom} : ${l.c ? nonLus(Number(l.c.unread) || 0) : 'pas encore lu'}`}
+                  <LigneConv actif={ouvert === l.id} onClick={() => { setOuvertConv(''); setOuvert(l.id); }} ariaLabel={`${l.nom} : ${l.c ? nonLus(Number(l.c.unread) || 0) : tr('msglbc.pasEncoreLu')}`}
                     nom={l.nom} compte={l.type} quand={isFinite(t) ? t : null} couleurHeure={C.muted}
                     extrait={l.c ? nonLus(Number(l.c.unread) || 0) : '—'} couleurExtrait={l.c && l.c.unread > 0 ? C.text : C.muted}
                     apres={vieux ? <span className="vrm-msg-etat" title={tr('messages.ouvreLeboncoinFr')} style={{ color: C.muted, borderColor: C.border }}>{tr('messages.relire')}</span> : null}
@@ -360,7 +362,7 @@ function FavorisLeboncoin() {
     } catch (_) { if (!stop) setD(null); }
   })(); return () => { stop = true; }; }, [relu]);
   if (d === undefined) return <div role="status" data-favoris-lbc="charge" style={{ fontSize: 13, color: C.muted, padding: '12px 0' }}>{PAS_SU.enCours}</div>;
-  if (d === null) return <EtatPanne data-favoris-lbc="pas-su" quoi="Tes favoris Leboncoin" raison="Tes annonces n’ont pas pu être lues. Rien n’est perdu : c’est la lecture qui a échoué." onReessayer={() => { setD(undefined); setRelu((n) => n + 1); }}/>;
+  if (d === null) return <EtatPanne data-favoris-lbc="pas-su" quoi={tr('msglbc.pannefav')} raison={tr('msglbc.panneRaisonFav')} onReessayer={() => { setD(undefined); setRelu((n) => n + 1); }}/>;
   const prouves = new Set([...comptesLbcProuves(d.ventes, d.items), ...comptesLbcSession(d.acc)]);
   const vendues = annoncesLbcVendues(d.ventes);
   const ads = Object.values(d.items).filter((ad) => ad && ad.id != null && annonceLbcALui(ad, prouves) && annonceLbcEnVente(ad, vendues));

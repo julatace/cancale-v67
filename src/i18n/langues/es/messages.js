@@ -168,4 +168,11 @@ export default {
   "msg.siteLien": "Solo {site}",
   "msg.siteLienTout": "Ver todo",
   "msg.aucuneIci": "No hay ninguna conversación aquí.",
+  "msglbc.compte": "Cuenta de Leboncoin",
+  "msglbc.pasEncoreLu": "aún sin leer",
+  "msglbc.surComptes": {"one": " en la cuenta leída", "other": " en {n} cuentas leídas"},
+  "msglbc.pannemsg": "Tus mensajes de Leboncoin",
+  "msglbc.pannefav": "Tus favoritos de Leboncoin",
+  "msglbc.panneRaison": "No se ha perdido nada: solo falló la lectura.",
+  "msglbc.panneRaisonFav": "No se pudieron leer tus anuncios. No se ha perdido nada: solo falló la lectura.",
 };

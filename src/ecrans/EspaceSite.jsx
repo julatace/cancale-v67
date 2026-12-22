@@ -24,7 +24,8 @@ import { useLangue } from '../i18n/react.js';
 import { Page, Groupe, Rangee, Actions, Pourquoi } from '../natif/index.js';
 import { IconeV3 } from '../natif/v3.jsx';
 import { choisirPlateformeDe } from '../natif/FiltrePlateformes.jsx';
-import { load, onCloudReady, lireCapturesDetail, demanderVue, AUTH } from '../App.jsx';
+import { load, onCloudReady, lireCapturesDetail, demanderVue, AUTH, lireBaseRelue, SUPABASE_URL } from '../App.jsx';
+import { REQ_NONLUS_SITES, nonLusSitesDeLignes } from '../nonLusSites.js';   // (22 déc., lbc-vc-niveau) les non lus Leboncoin / Vestiaire
 import { useMesSites, ageCourt } from '../mesSites/MesSites.jsx';
 import { CLE_PUB_ENLIGNE, EVT_PUB_ENLIGNE, lirePubEnLigneBrute } from '../annoncesEnLignePub.js';
 import { CLE_PUB_OSR, EVT_OSR } from '../offresSansReponse.js';
@@ -61,6 +62,25 @@ function useLus(actif = true) {
   return lus;
 }
 
+// (22 déc., lbc-vc-niveau) Les non lus de Leboncoin et de Vestiaire : la règle de leurs écrans Messages (src/nonLusSites.js), relue
+// quand l'extension dit que ce site a bougé. { enLecture } on lit · null pas su (lecture ratée) · { leboncoin, vestiaire }.
+function useNonLusSites(actif) {
+  const [v, setV] = React.useState({ enLecture: true });
+  const [tick, setTick] = React.useState(0);
+  React.useEffect(() => {
+    if (!actif) return undefined;
+    let vivant = true;
+    Promise.resolve(lireBaseRelue(`${SUPABASE_URL}${REQ_NONLUS_SITES}`)).then((rows) => { if (vivant) setV(nonLusSitesDeLignes(rows)); }).catch(() => { if (vivant) setV(null); });
+    return () => { vivant = false; };
+  }, [actif, tick]);
+  React.useEffect(() => {
+    if (!actif) return undefined;
+    const f = (e) => { const x = e && e.detail; if (x && x.type === 'maj' && (x.quoi === 'lbc' || x.quoi === 'vestiaire')) setTick((t) => t + 1); };
+    window.addEventListener('vrm:ext', f); return () => window.removeEventListener('vrm:ext', f);
+  }, [actif]);
+  return actif ? v : undefined;
+}
+
 // UNE TUILE (le style de Mes chiffres, src/natif/chiffres.css `.svd-case` — même balisage que `Tuile` de src/natif/chiffres.jsx,
 // branche claude/style-mes-chiffres-19dec : à remplacer par elle quand elle est fusionnée). La tuile entière se touche.
 function TuileSite({ cle, lib, c, sous, onClick, aria, auMoins = false }) {
@@ -82,7 +102,8 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
   const pubs = usePublications();
   const owner = (AUTH.user && AUTH.user.id) || '';
   const cases = CASES_SITE[site] || [];
-  const n = nombresEspace(site, { ...pubs, owner, ...(vivants || {}) });
+  const nonLusSites = useNonLusSites(site === 'leboncoin' || site === 'vestiaire');
+  const n = nombresEspace(site, { ...pubs, owner, ...(vivants || {}), nonLusSites });
   const infos = infosEspace(site, { ...(vivants || {}), aposter: pubs.aposter });
   const comptes = vivants ? vivants.comptes : undefined;
   const lus = useLus(site === 'vinted');

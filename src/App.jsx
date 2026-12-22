@@ -18,6 +18,7 @@ import './styles-choix-plateformes.css'; // (8 nov.) style de ./ChoixPlateformes
 const SANS_REGLER_VITRINE = ['retrait-a-verifier', 'retrait-en-verification'];
 const ConfigurationDepart = aLaDemandeFeuille(() => import('./ConfigurationDepart.jsx'));
 import { CLE_CONFIGURATION, lireConfiguration, configurationAOuvrir, questionVendsAOuvrir, ecritureVendsVu } from './configurationDepart.js';
+import { nonLusVestiaire } from './nonLusSites.js';   // (22 déc., lbc-vc-niveau) les non lus Vestiaire : UNE règle
 import { CLE_SOCIETE_TVA, cotisationsUrssaf, profilFiscal, rappelDac7Journee } from './profilFiscal.js';
 import { dac7ParPlateforme } from './seuilsAnnee.js';
 import { CLE_PLATEFORMES, lirePlateformes, plateformesAffichees } from './plateformesAffichage.js';
@@ -24029,12 +24030,7 @@ function useCompteVcOuvert() {
 // page relit est celui du compte OUVERT : l'extension 5.299 le range par compte
 // (`vc_messages.compteurs`). On additionne ce qu'on sait de chacun, avec la date
 // du relevé le plus ancien ; avant la 5.299, le seul dernier relevé.
-function nonLusVestiaire(compteur, compteurs) {
-  const par = compteurs && typeof compteurs === 'object' ? Object.values(compteurs).filter((c) => c && typeof c.messages === 'number' && isFinite(c.messages) && c.messages >= 0) : [];
-  if (par.length) return { n: par.reduce((t, c) => t + c.messages, 0), comptes: par.length, at: par.map((c) => String(c.at || '')).filter(Boolean).sort()[0] || '' };
-  if (compteur && typeof compteur.messages === 'number' && isFinite(compteur.messages)) return { n: compteur.messages, comptes: 1, at: compteur.at || '' };
-  return null;
-}
+// (22 déc., lbc-vc-niveau) la règle vit dans src/nonLusSites.js (pure, partagée avec l'onglet du site) : importée en tête.
 const ageCourtVc = (iso) => { const t = Date.parse(iso || ''); if (!isFinite(t)) return ''; const h = Math.max(0, Math.round((Date.now() - t) / 3600000)); return h < 1 ? tr('autoT.moinsHeure') : h < 24 ? tr('autoT.h', { n: h }) : tr('autoT.j', { n: Math.round(h / 24) }); };   // (19 déc., clic-partout) traduit : « Read il y a 1 h » en anglais
 // (2 nov., soir) La photo Vestiaire ENTIÈRE : `contenue` (fond blanc, rien de
 // recadré) — Vestiaire détoure ses produits sur blanc, un recadrage « cover »

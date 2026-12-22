@@ -168,4 +168,11 @@ export default {
   "msg.siteLien": "Nur {site}",
   "msg.siteLienTout": "Alle zeigen",
   "msg.aucuneIci": "Hier gibt es keine Unterhaltung.",
+  "msglbc.compte": "Leboncoin-Konto",
+  "msglbc.pasEncoreLu": "noch nicht gelesen",
+  "msglbc.surComptes": {"one": " im gelesenen Konto", "other": " in {n} gelesenen Konten"},
+  "msglbc.pannemsg": "Deine Leboncoin-Nachrichten",
+  "msglbc.pannefav": "Deine Leboncoin-Favoriten",
+  "msglbc.panneRaison": "Nichts ist verloren: Nur das Lesen ist fehlgeschlagen.",
+  "msglbc.panneRaisonFav": "Deine Anzeigen konnten nicht gelesen werden. Nichts ist verloren: Nur das Lesen ist fehlgeschlagen.",
 };

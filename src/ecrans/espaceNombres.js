@@ -5,7 +5,9 @@
 //             du badge de Ventes ; pas de publication ⇒ on lit encore ; trop vieille ou site illisible (`null`) ⇒ pas su.
 //   achats    `vrm_colis_retirer.total` (Vinted) — la règle du badge d'Achats (`lireRetraitsBadge`, App.jsx : moins de 12 h).
 //             Achats · Vinted est l'écran qui montre TOUS les retraits (src/retirerSite.js, « sans filtre ») : même nombre.
-//   messages  Vinted : les non lues de la coque (`vivants.nonLus`).
+//   messages  Vinted : les non lues de la coque (`vivants.nonLus`). (22 déc., lbc-vc-niveau) Leboncoin, Vestiaire : les compteurs
+//             que l'extension relève (`nonLusSites`, src/nonLusSites.js — la règle de Messages · Leboncoin et de Vestiaire) ;
+//             `{ enLecture: true }` ⇒ on lit ; rien relevé ⇒ pas su (« — » et sa raison), jamais 0.
 //   annonces  ⚠️ (19 déc., « je ne vois que 2 annonces en ligne ») TOUS les sites : le nombre que l'écran Annonces PUBLIE
 //             (`vrm_annonces_enligne`, src/annoncesEnLignePub.js — son segment « En ligne » par site) et, à côté, ses articles
 //             « à confirmer » (`aconfirmer`). Avant : Vinted lisait `liveStats.online`, une autre addition (annonces, pas articles ;
@@ -31,7 +33,7 @@ const offresDuSite = (p, site, owner, absente, maintenant) => {
   const v = p.parSite && typeof p.parSite === 'object' ? p.parSite[site] : undefined;
   return v === undefined ? null : nb(v);
 };
-export function nombresEspace(site, { aposter, retirer, enligne, offres, owner = '', nonLus, favoris, republier, pret = false } = {}, maintenant = Date.now()) {
+export function nombresEspace(site, { aposter, retirer, enligne, offres, owner = '', nonLus, nonLusSites, favoris, republier, pret = false } = {}, maintenant = Date.now()) {
   const out = {};
   const absente = pret ? null : undefined;
   // À envoyer : la part de CE site dans la publication de Colis.
@@ -44,9 +46,11 @@ export function nombresEspace(site, { aposter, retirer, enligne, offres, owner =
     out.favoris = publie(favoris, absente, maintenant);
     out.republier = publie(republier, absente, maintenant);
   } else {
-    // Leboncoin, Vestiaire : aucun propriétaire ne publie encore leurs non lus pour cet écran ⇒ pas su (« — », dit sous
-    // « Pourquoi ? »), jamais une attente sans fin ni un 0.
-    out.messages = null;
+    // (22 déc., lbc-vc-niveau) Leboncoin, Vestiaire : les non lus relevés par l'extension (src/nonLusSites.js). Lecture en cours ⇒
+    // on lit ; pas fournie ⇒ comme une publication absente ; rien relevé pour CE site ⇒ pas su (« — », dit sous « Pourquoi ? »).
+    if (nonLusSites && nonLusSites.enLecture === true) out.messages = undefined;
+    else if (nonLusSites === undefined) out.messages = absente;
+    else out.messages = nonLusSites && typeof nonLusSites === 'object' ? nb(nonLusSites[site] === undefined ? null : nonLusSites[site]) : null;
   }
   // En ligne et à confirmer : la publication de l'écran Annonces (une règle, un propriétaire), pour CE site et CE compte VRM.
   const el = lirePubEnLigne(enligne, site, { owner, maintenant });
@@ -206,6 +210,7 @@ export function comptesARelire(comptes, lus, maintenant = Date.now(), max = 3) {
 // répondre aux offres, aux messages, puis les articles en ligne.
 export const CASES_SITE = Object.freeze({
   vinted: Object.freeze(['ventes', 'achats', 'offres', 'messages', 'annonces']),
-  leboncoin: Object.freeze(['ventes', 'annonces']),
-  vestiaire: Object.freeze(['ventes', 'offres', 'annonces']),
+  // (22 déc., lbc-vc-niveau, §2.11 « les mêmes informations ») + Messages : leurs non lus ont maintenant un propriétaire.
+  leboncoin: Object.freeze(['ventes', 'messages', 'annonces']),
+  vestiaire: Object.freeze(['ventes', 'offres', 'messages', 'annonces']),
 });

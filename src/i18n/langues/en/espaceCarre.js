@@ -28,7 +28,7 @@ export default {
   "esc.r.annonces": "Online: open Listings once to count them.",
   "esc.r.favoris": "Favourites: open Today to read them again.",
   "esc.r.republier": "Relist: open Today to read them again.",
-  "esc.r.messagesAutre": "Messages: VRM doesn't count this site's unread yet.",
+  "esc.r.messagesAutre": "Messages: this site's unread count hasn't been read yet. Open its inbox once and the extension will read it.",
   "esc.passu": "unknown",
   "esc.lecture": "loading",
   // (18 déc.) l’identité des espaces de site — src/ecrans/IdentiteSite.jsx

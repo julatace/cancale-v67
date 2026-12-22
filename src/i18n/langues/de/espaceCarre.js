@@ -28,7 +28,7 @@ export default {
   "esc.r.annonces": "Online: Öffne einmal Anzeigen, um sie zu zählen.",
   "esc.r.favoris": "Favoriten: Öffne Heute, um sie neu zu lesen.",
   "esc.r.republier": "Neu einstellen: Öffne Heute, um sie neu zu lesen.",
-  "esc.r.messagesAutre": "Nachrichten: VRM zählt die Ungelesenen dieser Seite noch nicht.",
+  "esc.r.messagesAutre": "Nachrichten: Die Ungelesenen dieser Seite wurden noch nicht gelesen. Öffne einmal ihr Postfach, die Erweiterung liest sie dann.",
   "esc.passu": "unbekannt",
   "esc.lecture": "wird gelesen",
   // (18 déc.) l’identité des espaces de site — src/ecrans/IdentiteSite.jsx

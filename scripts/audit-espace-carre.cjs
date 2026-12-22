@@ -17,7 +17,8 @@ const MUTATIONS = {
   'retirer-sans-age': ['maintenant - (Number(retirer.at) || 0) < RETIRER_MAX_MS', 'true'],
   'site-absent-zero': ['out.ventes = nb(aposter[site] === undefined ? null : aposter[site]);', 'out.ventes = nb(aposter[site] == null ? 0 : aposter[site]);'],
   'favoris-sans-age': ["Number.isFinite(p.n) && maintenant - (Number(p.at) || 0) < RETIRER_MAX_MS ? nb(p.n) : null", 'Number.isFinite(p.n) ? nb(p.n) : null'],
-  'messages-autre-attente': ['    out.messages = null;\n  }', '  }'],
+  'messages-autre-attente': ["    else if (nonLusSites === undefined) out.messages = absente;", "    else if (nonLusSites === undefined) out.messages = undefined;"],
+  'messages-autre-zero': ["nb(nonLusSites[site] === undefined ? null : nonLusSites[site]) : null;", "nb(nonLusSites[site] == null ? 0 : nonLusSites[site]) : null;"],
   'info-zero': ["if (Number.isFinite(ventesJour) && ventesJour > 0)", "if (Number.isFinite(ventesJour) && ventesJour >= 0)"],
   'action-passu': ["if (cles.includes(c) && Number.isFinite(n[c]) && n[c] > 0) return c;", "if (cles.includes(c) && n[c] !== 0) return c;"],
   'heure-inventee': ["if (lu == null || lu > maintenant + 60e3) return { cle: base, vars: qui };", ''],
@@ -115,7 +116,7 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
     const r = R.comptesARelire(cs, { 1: T3 - 27 * 3600e3, 2: T3 - 3 * 86400e3, 4: T3 - 3600e3 }, T3), p = R.comptesARelire(cs, null, T3), m = R.comptesARelire(cs, { 1: T3 - 27 * 3600e3, 2: T3 - 3 * 86400e3 }, T3, 1);
     dit(r && r.n === 3 && r.liste.map((x) => x.login).join(',') === 'neuf,petit,gros' && p === null && m.n === 4 && m.liste.length === 1,
       'E30 comptes à relire : jamais lus d’abord, puis du plus ancien ; plus de 24 h seulement ; lectures pas sues ⇒ rien dit', JSON.stringify({ r, p, m })); }
-  dit(JSON.stringify(R.CASES_SITE.leboncoin) === '["ventes","annonces"]' && !R.CASES_SITE.vinted.includes('favoris') && !R.CASES_SITE.vinted.includes('republier') && R.CASES_SITE.vinted.includes('offres'),
+  dit(JSON.stringify(R.CASES_SITE.leboncoin) === '["ventes","messages","annonces"]' && JSON.stringify(R.CASES_SITE.vestiaire) === '["ventes","offres","messages","annonces"]' && !R.CASES_SITE.vinted.includes('favoris') && !R.CASES_SITE.vinted.includes('republier') && R.CASES_SITE.vinted.includes('offres'),
     'E31 une tuile seulement pour ce qui a un propriétaire sur CE site ; Favoris et Republier sont des gestes, plus des nombres', JSON.stringify(R.CASES_SITE));
   dit(N('leboncoin', { aposter: frais, retirer: ret, pret: true }).achats === undefined, 'E10 Leboncoin n’a pas de case Achats (aucun nombre inventé)');
   { const c0 = R.chiffreCase('ventes', 0), cn = R.chiffreCase('ventes', null), cu = R.chiffreCase('ventes', undefined), cg = R.chiffreCase('annonces', 123456), cf = R.chiffreCase('favoris', 4);
@@ -129,7 +130,14 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
     const c = N('vinted', { pret: false }), d = N('vinted', { pret: true });
     dit(a.favoris === 4 && a.republier === 0 && b.favoris === null && b.republier === null && c.favoris === undefined && d.favoris === null && d.republier === null,
       'E18 Favoris / Republier : publication de Ma journée < 12 h, sinon « — » ; absente ⇒ on lit, puis « — » une fois la base lue', JSON.stringify({ a, b, c, d })); }
-  dit(N('leboncoin', { pret: false }).messages === null && N('vestiaire', { pret: true }).messages === null, 'E19 Leboncoin, Vestiaire : non lus pas comptés ⇒ « — », jamais une attente sans fin');
+  // (22 déc., lbc-vc-niveau) Leboncoin, Vestiaire : leurs non lus relevés (src/nonLusSites.js) ; rien relevé ⇒ « — », jamais 0.
+  dit(N('leboncoin', { pret: true }).messages === null && N('vestiaire', { pret: false }).messages === undefined
+    && N('leboncoin', { nonLusSites: { enLecture: true }, pret: true }).messages === undefined
+    && N('leboncoin', { nonLusSites: { leboncoin: 4, vestiaire: null }, pret: true }).messages === 4
+    && N('vestiaire', { nonLusSites: { leboncoin: 4, vestiaire: null }, pret: true }).messages === null
+    && N('vestiaire', { nonLusSites: { leboncoin: null, vestiaire: 0 } }).messages === 0
+    && N('leboncoin', { nonLusSites: null, pret: false }).messages === null,
+    'E19 Leboncoin, Vestiaire : non lus relevés ⇒ leur nombre ; en lecture ⇒ on lit ; rien relevé / lecture ratée ⇒ « — », jamais 0');
   dit(JSON.stringify(R.clesPasSu(['ventes', 'favoris', 'messages'], { ventes: null, favoris: 3, messages: undefined })) === '["ventes"]', 'E20 seules les cases « — » ont leur raison sous « Pourquoi ? »');
   // (17 déc. soir) La petite ligne utile, LA case à geste, la phrase du compte.
   { const i = R.infosEspace('vinted', { ventesJour: 3, aConfirmer: 2 }), z = R.infosEspace('vinted', { ventesJour: 0, aConfirmer: null }), lb = R.infosEspace('leboncoin', { ventesJour: 3 });

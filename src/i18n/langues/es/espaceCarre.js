@@ -28,7 +28,7 @@ export default {
   "esc.r.annonces": "En línea: abre Anuncios una vez para contarlos.",
   "esc.r.favoris": "Favoritos: abre Hoy para releerlos.",
   "esc.r.republier": "Republicar: abre Hoy para releerlos.",
-  "esc.r.messagesAutre": "Mensajes: VRM aún no cuenta los no leídos de este sitio.",
+  "esc.r.messagesAutre": "Mensajes: los no leídos de este sitio aún no se han leído. Abre su mensajería una vez y la extensión los leerá.",
   "esc.passu": "desconocido",
   "esc.lecture": "cargando",
   // (18 déc.) l’identité des espaces de site — src/ecrans/IdentiteSite.jsx
