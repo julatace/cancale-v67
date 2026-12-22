@@ -23,6 +23,12 @@ export default {
   "av3.donneesDu.pourquoi": "Warum „Daten vom {date}“?",
   "av3.toutVaBien": "„Alles in Ordnung?“ öffnen",
   "av3.chercher": "Kauf, Nr., Code",
+  "av3.origineKops": "Nur Kops",
+  "av3.viaVtools": "über V-Tools",
+  "av3.nouveau": "Neu",
+  "av3.nouveauxN": {"one": "{n} neuer Kauf", "other": "{n} neue Käufe"},
+  "av3.lecture.enCours": "Wird geladen · bisher {n} Käufe gelesen",
+  "av3.lecture.partielle": {"one": "Liste unvollständig · {lus} Käufe gelesen, {n} Konto noch nicht gelesen", "other": "Liste unvollständig · {lus} Käufe gelesen, {n} Konten noch nicht gelesen"},
   "av3.jusquau": "Bis {date}",
   "av3.dispoJusquau": "Abholbar bis {date}",   // (20 déc. soir) un colis à retirer : SA date limite LUE (e-mail / transporteur), jamais estimée
   "av3.limitePasSue": "Frist nicht bekannt",   // aucune date limite lue : ni anneau ni date inventée
@@ -144,6 +150,9 @@ export default {
   "a3.o.termines": "Abgeschlossen",
   "a3.o.auPoint": "Laut Vinted an der Stelle · {n}",
   "a3.o.confirmerN": "Erhalten, nicht bestätigt · {n}",
+  "a3.o.probablesN": {"one": "Wahrscheinlich von Vinted abgeschlossen · {n}", "other": "Wahrscheinlich von Vinted abgeschlossen · {n}"},
+  "a3.o.probablesLu": "Liste gelesen am {date} · öffne deine Käufe auf Vinted zum Neulesen",
+  "a3.o.probablesPasLu": "Liste noch nicht neu gelesen · öffne deine Käufe auf Vinted",
   "a3.o.aVerifierN": "Zu prüfen · {n}",
   "a3.o.rienRetirer": "Nichts abzuholen.",
   "a3.o.rienRoute": "Kein Paket unterwegs.",
@@ -194,6 +203,7 @@ export default {
   "av3.tete.titre": {"one": "{n} Paket abzuholen", "other": "{n} Pakete abzuholen"},
   "av3.tete.points": {"one": "{n} Abholpunkt", "other": "{n} Abholpunkte"},
   "av3.tete.presse": "Am dringendsten: {point}",
+  "av3.tete.presseLib": "Am dringendsten",   // (21 déc., achats-design) la tête d’Achats en une rangée : le libellé, puis le point
   "av3.tete.codes": "Codes",
   "av3.tete.agence": "In einer Chronopost-Filiale, nicht an deinem Abholpunkt",
   "av3.tete.jours": "in {n} T",

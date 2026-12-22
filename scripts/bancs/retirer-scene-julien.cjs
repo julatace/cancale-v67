@@ -10,6 +10,7 @@
 //  Exige, sur les boîtes rendues : une ligne par colis à retirer (9), chacune de la même forme ; jamais un n° en titre ;
 //  le bon logo (Chronopost / Mondial Relay) et le nom écrit ; les 3 « changé de plan » disent « Vérification chez
 //  Mondial Relay en cours », neutre ; le roulant et le retiré ne sont pas à retirer ; un QR qui ne répond pas dit
+//  (21 déc.) Les 2 achats Vinted sans n° n’ont plus de ligne (règle « que des numéros »).
 //  « QR pas chargé — Réessayer » (jamais un rond vide) ; le dépli est une fiche. 390 tactile et 1512, clair et sombre.
 //  `BANC_PORT`, `BANC_DIST`, `SHOTS=dossier` (les captures de la scène, à regarder).
 // ════════════════════════════════════════════════════════════════════════════
@@ -180,7 +181,9 @@ const egalTous = (L, k) => new Set(L.map((l) => l[k])).size === 1 && L[0][k] != 
         // §5 (retraitPreuves) : un achat Vinted SANS n° au même point qu'un colis du transporteur est « peut-être le même » —
         // jamais relié par ressemblance, jamais compté deux fois : il garde SA ligne, dans « Comptés avec un autre colis ».
         const tous = await pg.evaluate(() => [...document.querySelectorAll('.vrm-rpf .vrm-rpf-ligne[data-cc-carte]')].map((l) => ({ titre: (l.querySelector('.vrm-rpf-titre') || {}).textContent || '', ou: (l.querySelector('[data-rp-code-ou]') || { getAttribute: () => null }).getAttribute('data-rp-code-ou'), sansCode: (l.querySelector('[data-rp-code-a-venir]') || {}).textContent || '', vu: l.getBoundingClientRect().height > 0 })));
-        dit(L.length === 7 && tous.length === 9, `${nom} : 9 colis, une ligne chacun (7 comptés + 2 achats Vinted « peut-être le même »), ni le roulant ni le retiré`, L.map((l) => l.titre + ':' + l.code).join(' | ') + ' // ' + tous.length);
+        // (21 déc., Julien : « tu me mets que les trucs où il y a des numéros ») un achat Vinted SANS n° de suivi (ni code + transaction) n'a
+        // plus de ligne : 7 colis, 7 lignes (src/colis/retraitsNumeros.js).
+        dit(L.length === 7 && tous.length === 7, `${nom} : 7 colis à numéro, une ligne chacun — aucun achat sans n°, ni le roulant ni le retiré`, L.map((l) => l.titre + ':' + l.code).join(' | ') + ' // ' + tous.length);
         dit(!L.some((l) => /777666/.test(l.code)) && !L.some((l) => /81112222/.test(l.cle)), `${nom} : le colis retiré et le « Où vous livrer… » (il roule) ne sont pas à retirer`);
         dit(['vignette', 'logo', 'z2', 'z3', 'z4'].every((k) => egalTous(L, k)), `${nom} : chaque ligne a la même forme (vignette, un seul logo par vignette, code, n°, délai aux mêmes places)`, ['vignette', 'logo', 'z2', 'z3', 'z4'].map((k) => k + '=' + [...new Set(L.map((l) => l[k]))].join('/')).join(' · '));
         dit(L.every((l) => !/^(N°\d+ · )?n°/i.test(l.titre)), `${nom} : jamais un n° de suivi en titre`, L.map((l) => l.titre).join(' | '));
@@ -189,35 +192,42 @@ const egalTous = (L, k) => new Set(L.map((l) => l[k])).size === 1 && L[0][k] != 
         const v = L.filter((l) => l.verif);
         dit(v.length === 3 && v.every((l) => /^Vérification en cours$/.test(l.verif) && /Vérification chez Mondial Relay en cours/.test(l.verifNom) && l.verifAmbre === '0'), `${nom} : les 3 « changé de plan » : « Vérification en cours » (le transporteur nommé pour le lecteur d'écran), neutre`, JSON.stringify(v.map((l) => [l.code, l.verif, l.verifAmbre])));
         const vinted = tous.filter((l) => /Chemise|Pull marin|Baskets cuir/.test(l.titre));
-        dit(vinted.length === 3, `${nom} : les 3 achats Vinted sans n° gardent chacun leur ligne, au nom de l'article`, tous.map((l) => l.titre).join(' | '));
+        dit(vinted.length === 1 && /Chemise/.test(vinted[0].titre), `${nom} : des 3 achats Vinted, seul celui au code + transaction lus (la chemise) a sa ligne ; les 2 sans n° n'en ont plus`, tous.map((l) => l.titre).join(' | '));
         const vSans = vinted.filter((l) => l.sansCode);
-        dit(vSans.length === 2 && vSans.every((l) => l.ou === 'vinted' && /^Code sur Vinted$/.test(l.sansCode)), `${nom} : arrivé sans code ⇒ « Code sur Vinted » (où il est), jamais « Code à venir »`, JSON.stringify(vSans));
+        dit(vSans.length === 0, `${nom} : aucune ligne « sans code » (sans n°, pas de carte)`, JSON.stringify(vSans));
         dit(pts.some((p) => /SUPER U|Super U/i.test(p.nom) && p.n === 3 && /^3 colis/.test(p.tete)) && pts.some((p) => /^Intermarché$/.test(p.nom) && p.n === 3) && pts.some((p) => /^Super U\b/.test(p.nom)), `${nom} : Super U 3 colis comptés (2 Chronopost + l'achat au code lu), « Intermarché » (l'orthographe de l'enseigne) 3`, JSON.stringify(pts));
         // Le QR qui ne répond pas : dit, jamais un rond vide.
         // (14 nov., bancs au vert) Le QR se juge quand il a FINI de charger (l'app : « charge » ⇒ « ok » ou « QR pas
         // chargé ») — une condition, jamais un délai fixe : en 1512 sombre, la machine partagée dépassait les 10 s
         // de l'ancienne boucle et le banc lisait un QR encore « en chargement » (§6.5).
-        const finiCharger = (code) => pg.waitForFunction((code) => { const l = [...document.querySelectorAll('.vrm-rpf-ligne[data-cc-carte]')].find((x) => x.querySelector(`[data-code-retrait="${code}"]`)); if (!l) return true; const q = l.querySelector('[data-colis-qr]');
-          if (l.querySelector('[data-colis-qr-pas-charge]')) return true; const im = q && q.querySelector('img'); return !!q && q.getAttribute('data-colis-qr-etat') !== 'charge' && !!im && im.complete; }, code, { timeout: 45000 }).catch(() => {});
-        await pg.evaluate(() => { const l = [...document.querySelectorAll('.vrm-rpf-ligne[data-cc-carte]')].find((x) => x.querySelector('[data-code-retrait="723461"]')); if (!l) return;
-          l.querySelector('.vrm-rpf-ouvrir').click(); l.scrollIntoView({ block: 'start' }); window.scrollBy(0, -60); });
-        await finiCharger('723461');
-        const qr = await pg.evaluate(async () => {
-          const l = [...document.querySelectorAll('.vrm-rpf-ligne[data-cc-carte]')].find((x) => x.querySelector('[data-code-retrait="723461"]')); if (!l) return null;
-          const ko = l.querySelector('[data-colis-qr-pas-charge]'); const vide = [...l.querySelectorAll('[data-colis-qr] img')].filter((i) => i.getBoundingClientRect().height > 0 && !i.naturalWidth);
-          return { message: ko ? ko.textContent.trim() : null, h: ko ? Math.round(ko.getBoundingClientRect().height) : 0, vide: vide.length, code: (l.querySelector('.vrm-rpf-code-gros') || {}).textContent || '' };
-        });
-        await shot('qr-ko-depli');
+        // (22 déc.) Toucher la ligne ouvre LA FICHE du colis (`attrsFicheLigne` ⇒ `ouvrirLigne`) : le détail (QR, « Copier le code »,
+        // « Suivre », « Vérifié ») y est rendu (`DansFiche`), plus dans un dépli sous la ligne. Les mêmes jugés, lus dans la fiche OUVERTE.
+        const ligneDe = (code) => `[...document.querySelectorAll('.vrm-rpf-ligne[data-cc-carte]')].find((x) => x.querySelector('[data-code-retrait="${code}"]'))`;
+        const ficheVisible = `[...document.querySelectorAll('[data-rp-detail]')].find((d) => d.getBoundingClientRect().height > 0)`;
+        const fermerFiche = async () => { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
+          if (await pg.evaluate(`!!(${ficheVisible})`)) { await pg.goBack().catch(() => {}); await pg.waitForTimeout(600); } };
+        const ouvrirFiche = async (code) => {
+          await pg.evaluate((code) => { const l = [...document.querySelectorAll('.vrm-rpf-ligne[data-cc-carte]')].find((x) => x.querySelector(`[data-code-retrait="${code}"]`)); if (l) l.querySelector('.vrm-rpf-ouvrir').click(); }, code);
+          await pg.waitForFunction(`!!(${ficheVisible})`, null, { timeout: 15000 }).catch(() => {});
+          // Le QR se juge quand il a FINI de charger (« charge » ⇒ « ok » ou « QR pas chargé ») — une condition, jamais un délai fixe (§6.5).
+          await pg.waitForFunction(`(() => { const d = ${ficheVisible}; if (!d) return false; if (d.querySelector('[data-colis-qr-pas-charge]')) return true;
+            const q = d.querySelector('[data-colis-qr]'); const im = q && q.querySelector('img'); return !!q && q.getAttribute('data-colis-qr-etat') !== 'charge' && !!im && im.complete; })()`, null, { timeout: 45000 }).catch(() => {});
+        };
+        await ouvrirFiche('723461');
+        const qr = await pg.evaluate(`(() => { const l = ${ligneDe('723461')}; const d = ${ficheVisible}; if (!l || !d) return null;
+          const ko = d.querySelector('[data-colis-qr-pas-charge]'); const vide = [...d.querySelectorAll('[data-colis-qr] img')].filter((i) => i.getBoundingClientRect().height > 0 && !i.naturalWidth);
+          return { message: ko ? ko.textContent.trim() : null, h: ko ? Math.round(ko.getBoundingClientRect().height) : 0, vide: vide.length, code: (l.querySelector('.vrm-rpf-code-gros') || {}).textContent || '' }; })()`);
+        await shot('qr-ko-fiche');
         dit(!!qr && qr.message === 'QR pas chargé — Réessayer' && qr.h >= 44 && !qr.vide && /723461/.test(qr.code), `${nom} : un QR qui ne répond pas ⇒ « QR pas chargé — Réessayer » (44 px), le code reste en gros, aucun rond vide`, JSON.stringify(qr));
-        await pg.evaluate(() => { const l = [...document.querySelectorAll('.vrm-rpf-ligne[data-cc-carte]')].find((x) => x.querySelector('[data-code-retrait="620738"]')); if (!l) return;
-          l.querySelector('.vrm-rpf-ouvrir').click(); l.scrollIntoView({ block: 'start' }); window.scrollBy(0, -60); });
-        await finiCharger('620738');
-        const qrOk = await pg.evaluate(async () => {
-          const l = [...document.querySelectorAll('.vrm-rpf-ligne[data-cc-carte]')].find((x) => x.querySelector('[data-code-retrait="620738"]')); if (!l) return null;
-          const im = l.querySelector('[data-colis-qr] img'); const d = l.querySelector('[data-rp-detail]');
-          return { w: im ? im.naturalWidth : 0, etat: (l.querySelector('[data-colis-qr]') || { getAttribute: () => null }).getAttribute('data-colis-qr-etat'), gestes: d ? [...d.querySelectorAll('.vrm-rp-gestes :is(button, a)')].filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.innerText.trim()) : [], detail: d ? d.innerText : '' };
-        });
-        await shot('qr-ok-depli');
+        await fermerFiche();
+        await ouvrirFiche('620738');
+        const qrOk = await pg.evaluate(`(() => { const d = ${ficheVisible}; if (!d) return null;
+          const im = d.querySelector('[data-colis-qr] img');
+          const nomDe = (e) => (e.innerText || '').trim() || (e.getAttribute('aria-label') || '').trim();
+          return { w: im ? im.naturalWidth : 0, etat: (d.querySelector('[data-colis-qr]') || { getAttribute: () => null }).getAttribute('data-colis-qr-etat'),
+            gestes: [...d.querySelectorAll('.vrm-rp-gestes :is(button, a)')].filter((e) => e.getBoundingClientRect().height > 0).map(nomDe), detail: d.innerText }; })()`);
+        await shot('qr-ok-fiche');
+        await fermerFiche();
         dit(!!qrOk && qrOk.w > 16 && qrOk.etat === 'ok', `${nom} : le QR qui répond s'affiche (pixels lus)`, JSON.stringify(qrOk));
         // La fiche : rien de technique, le code pas redit, une rangée de gestes sans doublon.
         dit(!!qrOk && !/VRM le lit|pas encore lu/.test(qrOk.detail) && qrOk.gestes.includes('Copier le code') && qrOk.gestes.includes('QR en grand') && !qrOk.gestes.some((g) => /620738/.test(g)) && !qrOk.gestes.some((g) => /^(Code )?en grand$/i.test(g)) && /Vérifié\s+e-mail, hier \d\d:\d\d/.test(qrOk.detail), `${nom} : la fiche — « Copier le code » · « QR en grand » · « Suivre », le code pas redit, rien de technique, « Vérifié · e-mail, hier 11:19 »`, JSON.stringify({ g: qrOk && qrOk.gestes, d: qrOk && qrOk.detail.replace(/\n/g, ' | ').slice(0, 300) }));

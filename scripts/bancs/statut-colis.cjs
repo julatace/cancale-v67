@@ -9,7 +9,7 @@ require(require('path').join(__dirname, '..', '_horloge-notif.cjs'));   // heure
 // le point, le transporteur LU, le code, la date limite — jugés sur les data-* et les nombres
 // rendus (§6.4), jamais un libellé.
 //   C1  e-mail « disponible » 09 h 50 + lecture Mondial Relay « en route » faite à 08 h 07 ⇒ à retirer, lecture dite EN RETARD
-//   C2  e-mail « disponible » + « en route » daté APRÈS l'arrivée ⇒ à vérifier (contradiction, la raison dite)
+//   C2  e-mail « disponible » + « en route » daté APRÈS l'arrivée ⇒ écarté (contradiction), aucune carte (21 déc. : plus de « à vérifier »)
 //   C3  e-mail + SMS du même n° (casier), deux codes ⇒ une ligne, le code de l'e-mail, l'autre dit
 //   C4  retiré chez le transporteur, PUIS e-mail de relance « Le temps file » ⇒ fini (nulle part)
 //   C5  colis postal irlandais (S10 « …IE »), ligne `transp_chronopost_` abandonnée (introuvable, fini) ⇒ transporteur PAS lu ; sans code, au point
@@ -22,11 +22,11 @@ require(require('path').join(__dirname, '..', '_horloge-notif.cjs'));   // heure
 //   C13 moitié Vinted sans identité au point d'un colis Mondial Relay ⇒ AUCUNE carte à elle (21 déc., Julien : « on a l'impression
 //       qu'il y a 2 colis à retirer ») : le colis Mondial Relay (C1) reste UNE carte, avec son code
 //   C14 e-mail Vinted GARDÉ (avant le 3 nov.) dont le lien de suivi (base64) mène à un achat finalisé ⇒ fini
-//   C15 e-mail Vinted gardé relié à un achat « déposé », SANS code ⇒ UNE ligne « à vérifier », au titre de l'achat (14 nov.)
+//   C15 e-mail Vinted gardé relié à un achat « déposé », SANS code mais au n° de SA commande ⇒ UNE ligne à retirer, comptée (21 déc.)
 //   C16 SMS seul, sans date limite ⇒ « vers le … (estimé) », garde de Mondial Relay
 //   C17 transporteur inconnu (C5) ⇒ « Date limite inconnue », jamais une garde prêtée
 //   C18 vieux « t'attend » (à vérifier par la garde) dont l'achat porte un n° que Vinted Go dit retiré ⇒ fini
-//   C19 incident « a quitté le point relais » après l'arrivée ⇒ à vérifier
+//   C19 incident « a quitté le point relais » après l'arrivée ⇒ fini, sorti (21 déc.)
 //   C20 limite LUE dans l'e-mail (27/11) et limite déduite du transporteur (11/11) ⇒ l'e-mail fait foi
 // 390 tactile clair/sombre + 1512. BANC_PORT (12110-12149), SHOTS=<dossier>, DIST=<build> (mutations,
 // arbre d'avant), JR_VUES=390-clair,…
@@ -255,7 +255,10 @@ const detail = async (pg, sousCle) => {
         // C1
         { const x = une('81000001'); dit(!!x && x.section !== 'verifier' && x.section !== 'double' && !x.hors && x.code === '700001', 'C1 e-mail « disponible » + lecture « en route » plus vieille ⇒ à retirer, code 700001', J(L('81000001'))); }
         // C2
-        { const x = une('81000002'); dit(!!x && x.section === 'verifier' && x.hors, 'C2 « en route » daté APRÈS l’arrivée ⇒ à vérifier (jamais compté)', J(L('81000002'))); }
+        // ⚠️ (21 déc., décision de Julien — « tu me mets que les trucs où il y a des numéros », « si tu les as plus, tu les dégages » ;
+        // src/colis/retraitsNumeros.js, docs/passation/2026-12-21-retraits.md) plus de « à vérifier » : une contradiction du transporteur
+        // (« en route » APRÈS l'arrivée) écarte la ligne — aucune carte, jamais comptée.
+        { const x = L('81000002'); dit(x.length === 0 && !m.repartis.includes('81000002'), 'C2 « en route » daté APRÈS l’arrivée ⇒ écarté (contradiction) : aucune carte, jamais compté', J(x)); }
         // C3
         { const x = L('81000003'); dit(x.length === 1 && x[0].section !== 'verifier' && x[0].code === '700003' && /casier/.test(x[0].point), 'C3 e-mail + SMS du même n° ⇒ UNE ligne au casier, le code de l’e-mail (700003)', J(x)); }
         // C4
@@ -291,13 +294,17 @@ const detail = async (pg, sousCle) => {
         dit(!m.lignes.some((l) => /C14/.test(l.titre) || /c14|Phone Test/i.test(l.point)) && !m.lignes.some((l) => l.raison === 'trop_long' && /phonetest/.test(l.point)), 'C14 e-mail Vinted gardé (lien base64) d’un achat FINALISÉ ⇒ fini, ni « à vérifier » ni « en double »', J(m.lignes.filter((l) => /C14/.test(l.titre) || /phonetest/.test(l.point))));
         // C15
         // (24 nov., main-vert) Sans code lu (14 nov.) : UNE ligne, au titre de l'achat, dans « À vérifier » (jamais comptée).
-        { const x = m.lignes.filter((l) => /C15/.test(l.titre) || /terratest/.test(l.point)); dit(x.length === 1 && x[0].hors && x[0].section === 'verifier' && x[0].raison === 'sans_code' && /Achat déposé C15/.test(x[0].titre), 'C15 e-mail Vinted gardé relié à son achat « déposé », sans code ⇒ UNE ligne « à vérifier », au titre de l’achat', J(x)); }
+        // ⚠️ (21 déc., décision de Julien) Il a un NUMÉRO (81000015, le suivi de SA commande) : il est à retirer, compté, au titre de
+        // l'achat — retiré au n° tant que le code n'est pas lu (src/colis/retraitsNumeros.js `aUnNumero`). Une seule ligne.
+        { const x = m.lignes.filter((l) => /C15/.test(l.titre) || /terratest/.test(l.point)); dit(x.length === 1 && !x[0].hors && x[0].section !== 'verifier' && x[0].section !== 'double' && /Achat déposé C15/.test(x[0].titre), 'C15 e-mail Vinted gardé relié à son achat « déposé », sans code ⇒ UNE ligne « à vérifier », au titre de l’achat', J(x)); }
         // C18
         dit(!m.lignes.some((l) => /kusmitest/.test(l.point)), 'C18 vieux « t’attend » dont l’achat porte un n° retiré chez Vinted Go ⇒ fini (sort de « à vérifier »)', J(m.lignes.filter((l) => /kusmitest/.test(l.point))));
         // C19
-        { const x = une('81000019'); dit(!!x && x.section === 'verifier' && x.hors, 'C19 « a quitté le point relais » après l’arrivée ⇒ à vérifier', J(x)); }
-        // Les nombres : à retirer = C1 C3 C5 C6 C7 C8 C9 C10 C16 C20 = 10 (C15 attend son code : à vérifier, 14 nov. ; C5 irlandais au n°, 14 déc.).
-        dit(m.pub && m.pub.total === 10, 'vrm_colis_retirer.total = 10 (aucun fini, aucun doute, aucun « à vérifier » compté — ni un colis qui attend son code)', J(m.pub && { total: m.pub.total, aVerifier: m.pub.aVerifier }));
+        // ⚠️ (21 déc., décision de Julien) « a quitté le point relais » est une FIN (`FINS` : incident) ⇒ sorti de la liste.
+        { const x = L('81000019'); dit(x.length === 0, 'C19 « a quitté le point relais » après l’arrivée ⇒ fini (incident) : sorti, aucune carte', J(x)); }
+        // Les nombres : à retirer = C1 C3 C5 C6 C7 C8 C9 C10 C15 C16 C20 = 11 (21 déc. : C15 a un numéro, il compte ; C5 irlandais au n°, 14 déc.) ;
+        // plus aucun « à vérifier » (21 déc.).
+        dit(m.pub && m.pub.total === 11 && !m.pub.aVerifier, 'vrm_colis_retirer.total = 11 (les colis à NUMÉRO ; aucun fini, aucun écarté), aucun « à vérifier »', J(m.pub && { total: m.pub.total, aVerifier: m.pub.aVerifier }));
         dit(m.deb <= 1, 'rien ne déborde', `${m.deb}px`);
         if (SHOTS) { await pg.screenshot({ path: path.join(SHOTS, `statut-colis-${nom}.png`) }); await pg.screenshot({ path: path.join(SHOTS, `statut-colis-${nom}-long.png`), fullPage: true }); }
         // Les détails au toucher.
@@ -309,7 +316,7 @@ const detail = async (pg, sousCle) => {
         { const d = await detail(pg, '81000016'); dit(!!d && d.limite === 'estimee' && d.estimee === '2026-11-10' && /estimé/.test(d.limTexte), 'C16 SMS sans date limite ⇒ « vers le 10/11 (estimé) », la garde de Mondial Relay (5 j)', J(d && { limite: d.limite, est: d.estimee, t: d.limTexte }));
           if (SHOTS && d) await pg.screenshot({ path: path.join(SHOTS, `statut-colis-detail-c16-${nom}.png`) }); }
         { const d = await detail(pg, '81000020'); dit(!!d && d.limite === '2026-11-27', 'C20 la limite LUE dans l’e-mail (27/11) gagne sur celle que le transporteur déduit (11/11)', d && d.limite); }
-        { const d = await detail(pg, '81000002'); dit(!!d && /après/.test(d.texte) && /rien ne l’explique/.test(d.texte), 'C2 la raison de la contradiction est dite sur la ligne', d && d.texte.slice(0, 200)); }
+        { const n = await pg.evaluate(() => [...document.querySelectorAll('[data-colis-section]')].filter((e) => /81000002|81000019/.test(e.outerHTML)).length); dit(n === 0, 'C2 et C19 n’apparaissent dans aucune section (ni « à vérifier », ni ailleurs)', String(n)); }
       });
       dit(!errs.length, 'aucune erreur d’app', errs.join(' | ').slice(0, 300));
       await ctx.close();

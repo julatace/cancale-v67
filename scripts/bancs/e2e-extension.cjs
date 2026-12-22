@@ -214,9 +214,9 @@ async function ouvrirAnnoncesDorment(pg, { recharger = true } = {}) {
   if (recharger) await pg.goto('https://vrm.center/?tab=cat_annonces', { waitUntil: 'domcontentloaded' });
   await attendreQue(() => pg.evaluate(() => document.querySelectorAll('[data-eg-ecran] [data-eg-article]').length > 0), 40000, 300);
   // Le filtre est posé quand l'outil le DIT (`data-tt-filtre-valeur`) — l'écran peut se redessiner sous le premier toucher.
-  const pose = () => pg.evaluate(() => !!document.querySelector('[data-tt-filtre="dort"][data-tt-filtre-valeur="dorment"]')).catch(() => false);
+  const pose = () => pg.evaluate(() => !!document.querySelector('[data-tt-filtre="dort"][data-tt-filtre-valeur="dorment"], [data-tt-filtres-valeurs*="dort:dorment"]')).catch(() => false);
   for (let i = 0; i < 6 && !(await pose()); i++) {
-    await clicDom(pg, '[data-tt-ouvre="filtre:dort"]'); await attendre(300);
+    await clicDom(pg, '[data-tt-ouvre="filtre:dort"], [data-tt-ouvre="filtres"]'); await attendre(300);
     await clicDom(pg, '[data-tt-filtre-choix="dort:dorment"]'); await attendre(700);
   }
   await attendre(500);

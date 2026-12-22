@@ -62,6 +62,22 @@ export function animerEntree(blocs, { coupe = mouvementCoupe() } = {}) {
   return n;
 }
 
+// (21 déc., niveau Revolut) LES RANGÉES QUI SE POSENT : sur Ventes et Annonces, à l'entrée de l'écran, les premières rangées de la
+// liste (dans la fenêtre, 8 au plus) suivent leur bloc avec une montée de 6 px, 15 ms par rang (≤ 105 ms), 220 ms — mêmes règles
+// que les blocs : transform seul, jamais d'opacité de départ, rien si le mouvement est coupé, une rangée ne rejoue pas.
+export const ECRANS_RANGEES = Object.freeze(['ventes', 'annonces']);
+export const SEL_RANGEES = '.n-v3-liste > .n-v3-ligne, .n-ar-liste .n-ar';
+const RANGEE_IMAGES = [{ transform: 'translateY(6px)' }, { transform: 'none' }];
+export function animerRangees(rangees, { coupe = mouvementCoupe() } = {}) {
+  if (coupe || !Array.isArray(rangees)) return 0;
+  let n = 0;
+  rangees.slice(0, BLOCS_MAX).forEach((el, i) => {
+    if (!el || typeof el.animate !== 'function') return;
+    try { el.setAttribute('data-vrm-rangee', String(i)); el.animate(RANGEE_IMAGES, { duration: ENTREE_MS, delay: i * DECALAGE_MS, easing: COURBE, fill: 'backwards' }); n++; } catch (_) {}
+  });
+  return n;
+}
+
 // Le soulèvement au survol (ordinateur) : transform, 2 px — posé par la feuille de style, rien ici.
 
 // Le chiffre qui compte : la valeur intermédiaire à l'instant `t` (0..1), arrondie au centime, courbe douce.

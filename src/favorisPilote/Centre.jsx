@@ -13,6 +13,7 @@ import { Groupe, Rangee, Vignette, Segmente, Feuille, ChampRecherche, LogoSite, 
 import { FC_FILTRES_DEFAUT, FC_MAX, FC_SITES, filtrerPersonnes, filtrerArticles, articlesFavoris, basculerChoix, toutSelectionner, choisirArticle, gesteRaison } from './centre.js';
 import { heureCourte } from './pilote.js';
 import { allerOnglet } from '../guides/premiereFois.js';   // (22 déc.) un écran vide mène au geste
+import { MarqueNouveau } from '../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : un favori capté pas encore vu
 
 const PAGE = 40;
 const NOM_SITE = { vinted: 'Vinted', vestiaire: 'Vestiaire Collective', leboncoin: 'Leboncoin', ebay: 'eBay' };
@@ -187,7 +188,7 @@ export default function Centre({ personnes, autres, lecture = false, pasSu = fal
 
   const ligneP = (x) => {
     const m = etatMessage(x, maintenant); const c = choix.has(x.cle);
-    return <Rangee key={x.cle} vignette={<Vignette src={x.photo} taille={44} icone={<LogoSite site={x.site || 'vinted'} taille={20}/>}/>} titre={x.pseudo ? '@' + x.pseudo : (x.titre || '—')} sousTitre={[x.titre && x.pseudo ? x.titre : '', depuisTexte(x.recu, maintenant)].filter(Boolean).join(' · ')}
+    return <Rangee key={x.cle} vignette={<Vignette src={x.photo} taille={44} icone={<LogoSite site={x.site || 'vinted'} taille={20}/>}/>} titre={<><MarqueNouveau genre="favoris" id={x.cle} t={x.recu}/>{x.pseudo ? '@' + x.pseudo : (x.titre || '—')}</>} sousTitre={[x.titre && x.pseudo ? x.titre : '', depuisTexte(x.recu, maintenant)].filter(Boolean).join(' · ')}
       valeur={m.texte} detailValeur={euros(x.prix)} selectionnee={ouvert === x.cle} onClick={() => setOuvert(x.cle)}
       selection={x.cochable ? { cochee: c, onChange: () => coche(x), libelle: tr('fc.l.choisirPersonne', { qui: x.pseudo || x.id }), indisponible: !!porte } : null}
       attrs={{ 'data-fc-personne': x.cle, 'data-fc-etat': x.etat, 'data-fc-coche': x.cochable ? (c ? 'oui' : 'non') : undefined, 'data-fc-sans-case': x.cochable ? undefined : '', 'data-fc-ton': m.ton,

@@ -9,6 +9,8 @@
 // (src/ventes/modeleVentes.js range, scripts/audit-ventes-modele.cjs juge) ; `g` porte les gestes, les fonctions d'avant.
 // Aucun style en ligne, aucune classe de mise en page, aucune couleur : des composants de src/natif/.
 import React from 'react';
+import { MarqueNouveau, useNouveautes } from '../../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : une vente captée pas encore vue
+import ArriveeBordereau from '../../colis/ArriveeBordereau.jsx';   // (21 déc., moment 8) l'arrivée d'un bordereau capté
 import { AnneauDelai } from '../AnneauDelai.jsx';   // (17 déc.) le délai d'envoi en anneau
 import { DELAI_EXPEDITION_J } from '../../../api/_lib/limite-envoi.js';
 import { montant } from '../../format.js';
@@ -246,7 +248,7 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir, communEch = '', poi
   return (
     <Rangee
       vignette={vignette(r, Photo, 56)}
-      titre={r.titre} lignes={2} valeur={prixRangee(r)} valeurForte
+      titre={<>{marqueVente(r)}{r.titre}</>} lignes={2} valeur={prixRangee(r)} valeurForte
       plaque={<MetaVente site={r.site} logo={r.site ? <LogoSite site={r.site} taille={16}/> : null} num={r.num} numDouble={r.numDouble} enAttente={r.numPasSu} taille={tailleSeule(r)} morceaux={morceauxEnv} transporteur={transporteurDe(r)}/>}
       // (2 déc., lot ventes-relier-achat — Julien : « On ne doit pas avoir le bouton Relier à l'annonce : c'est plutôt RELIER UN ACHAT »)
       // Le geste de la rangée : « Relier un achat » (ouvre « Relier achats et ventes » sur CETTE vente), « ✓ Relié » en vert une fois
@@ -299,6 +301,11 @@ export function BoutonImprimerLigne({ r }) {
     attrs={{ 'data-imprime': '1', 'data-vn-imprimer-ligne': r.cle, 'data-vn-imprime-ligne': fait ? '1' : '0', 'data-impr-pret': r.gestes.imprimerPret ? '1' : '0',
       'aria-label': tr(fait ? 'vn.il.ariaImprime' : 'vn.il.aria', { titre }) }}>{tr(fait ? 'vn.il.imprime' : 'vn.il.imprimer')}</Bouton></span>;
 }
+// (21 déc., moment 8) « À envoyer » : une vente dont le BORDEREAU vient d'arriver porte le « Nouveau » du genre « expedier » (temps =
+// l'arrivée du bordereau, `bordLe`) ; sinon celui de la vente (genre « ventes »). Une marque par rangée, jamais deux.
+export const marqueVente = (r, route = false) => (!route && r.bordLe
+  ? <MarqueNouveau genre="expedier" id={r.cle} t={r.bordLe}/> : <MarqueNouveau genre="ventes" id={r.cle} t={r.vendueLe ?? r.t}/>);
+export const attrsArrivee = (r) => (r && r.bordLe ? { 'data-arrivee-id': r.cle } : {});
 function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierEnTete = false, plusieursComptes = false }) {
   // (10 déc., bugs iPhone) Sous l'en-tête « En route · N », le « En route · » répété sur CHAQUE rangée coupait la date
   // (« En route · vendue il y a … ») : la même phrase sur chaque ligne est UNE phrase, dans l'en-tête (CLAUDE.md §7).
@@ -347,20 +354,20 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
   // (12 déc., revue des captures) La limite passe AVANT la raison et ne se coupe jamais ; la raison suit, en un mot court (« En attente »).
   const etatChoix = cleMot && !sel.rond ? <span className="n-v4-choix-mot" data-vn-choix-mot={sel.raison}>{(ech || r.parEmail || (r.delai && r.delai.lu) ? ' · ' : '') + tr(cleMot)}</span> : null;
   return (
-    <LigneListe image={vignette(r, Photo, 50)} titre={titreV4(r)} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
+    <LigneListe image={vignette(r, Photo, 50)} titre={<>{marqueVente(r, route)}{titreV4(r)}</>} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
       debut={!route && g ? <RondChoix r={r} g={g}/> : null}
       fin={toucheImpr ? <BoutonImprimerLigne r={r}/> : null}
       // (8 déc., cases-fixes-2 repris pour la v3) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, invisible, à sa
       // place — « N° à poser » puis la plaque arrivaient l'un après l'autre et poussaient l'échéance sous le doigt.
       // (11 déc., banc vestiaire-messages-comptes B) Les ventes de TOUS les sites sont mélangées : la rangée porte le logo de SON
       // site avant la plaque (§2.11, LogoSite du 20 nov.), comme la colonne « Site » de l'ordinateur — nommé pour le lecteur d'écran.
-      sous={<span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{r.site ? <span className="n-vt-site-tel" data-vt-logo-site={r.site}><LogoSite site={r.site} taille={16} nom={NOMS_SITE_V3[r.site] || r.site}/></span> : null}{num}{imprimeMarque}<span className="n-v3-sous-texte" data-vn-transporteur={tC || undefined} data-vn-sans-bord={sansBordereau(r) ? '1' : undefined} data-vn-par-email={r.parEmail ? '' : undefined}>{!route && r.delai && r.delai.lu ? <span className="n-v4-ech" data-vn-echeance="" data-vt-delai-ebay={String(r.delai.ms)}>{r.delai.texte}</span> : ech ? (route ? ech : <span className="n-v4-ech" data-vn-echeance="">{r.echeance && r.echeance.jours != null ? <AnneauDelai sorte="envoi" jours={r.echeance.jours} fenetre={DELAI_EXPEDITION_J} finMs={r.echeance.finMs} debutMs={r.echeance.debutMs} estimee={r.echeance.sorte === 'estimee'} date={r.echeance.texte} attrs={{ 'data-vt-anneau': '' }}/> : ech}</span>) : ech}{motCache ? <span className="n-lu-seul" data-vn-a-verifier-cache="">{motCache}</span> : null}{r.parEmail ? <span className="n-v4-sous-reste">{(ech || (!route && r.delai && r.delai.lu)) ? ' · ' + tr('vem.recueCourt') : tr('vem.recue')}</span> : null}{etatChoix}</span></span>}
+      sous={<span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{r.site ? <span className="n-vt-site-tel" data-vt-logo-site={r.site}><LogoSite site={r.site} taille={16} nom={NOMS_SITE_V3[r.site] || r.site}/></span> : null}{num}{imprimeMarque}<span className="n-v3-sous-texte" data-vn-transporteur={tC || undefined} data-vn-sans-bord={sansBordereau(r) ? '1' : undefined} data-vn-par-email={r.parEmail ? '' : undefined}>{!route && r.delai && r.delai.lu ? <span className="n-v4-ech" data-vn-echeance="" data-vt-delai-ebay={String(r.delai.ms)}>{r.delai.texte}</span> : ech ? (route ? ech : <span className="n-v4-ech" data-vn-echeance="">{r.echeance && r.echeance.jours != null ? <AnneauDelai taille="grand" sorte="envoi" jours={r.echeance.jours} fenetre={DELAI_EXPEDITION_J} finMs={r.echeance.finMs} debutMs={r.echeance.debutMs} estimee={r.echeance.sorte === 'estimee'} date={r.echeance.texte} attrs={{ 'data-vt-anneau': '' }}/> : ech}</span>) : ech}{motCache ? <span className="n-lu-seul" data-vn-a-verifier-cache="">{motCache}</span> : null}{r.parEmail ? <span className="n-v4-sous-reste">{(ech || (!route && r.delai && r.delai.lu)) ? ' · ' + tr('vem.recueCourt') : tr('vem.recue')}</span> : null}{etatChoix}</span></span>}
       // (17 déc., lot-annule) Un e-mail d'annulation NON RELIÉ pourrait être celui de cette vente : UNE ligne discrète (une suggestion,
       // rien retiré) ; le geste « Vente annulée sur Vinted ? » est dans sa fiche.
       sous2={!route && r.annulEmail ? <>{transport}<span className="n-lan-indice" data-lan-indice={r.cle}>{tr('lan.indice')}</span></> : transport}
       className={toucheImpr ? 'n-vt-rang n-vt-rang-il' : 'n-vt-rang'}
       attrs={route ? { 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vt-statut': statutRangee(r) }
-        : { 'data-vn-rang': r.cle, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '',
+        : { ...attrsArrivee(r), 'data-vn-rang': r.cle, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '',
           'data-vn-num': r.num, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-coche-on': r.coche && r.coche.on ? '1' : '0', 'data-vn-prix': r.prix, ...G.attrs }}>{G.panneau}</LigneListe>
   );
 }
@@ -378,7 +385,7 @@ function RangeeRoute({ r, Icon, Photo, choisie, onOuvrir }) {
   return (
     <Rangee
       vignette={vignette(r, Photo, 56)}
-      titre={r.titre} lignes={2} valeur={prixRangee(r)} valeurForte
+      titre={<><MarqueNouveau genre="ventes" id={r.cle} t={r.vendueLe ?? r.t}/>{r.titre}</>} lignes={2} valeur={prixRangee(r)} valeurForte
       plaque={<MetaVente site={r.site} logo={r.site ? <LogoSite site={r.site} taille={16}/> : null} num={r.num} taille={tailleSeule(r)} etat={etat} morceaux={[relieMorceau(r)]} transporteur={transporteurDe(r)}/>}
       ton={r.etat.ambre ? 'ambre' : 'neutre'}
       pied={piedAchat(r, achat, Icon, true)}
@@ -653,6 +660,8 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
 // (10 déc., budget de vitesse) Le TABLEAU DE TRAVAIL de l'ordinateur (À envoyer · En route) vit dans ./VentesBureau.jsx, chargé à
 // la demande : le téléphone (et Aujourd'hui, qui monte Ventes) ne charge plus ses octets ni ceux de TableauTravail.
 
+// (21 déc., niveau Revolut — moment « vente lue », validé par Julien) chargé à la demande : le robot n'alourdit pas l'ouverture.
+const VenteLue = lazySur(() => import('../../robot/VenteLue.jsx'));
 export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Generer = null, plateforme = null, avantRoute = null, apresListe = null, avant = null, relances = null, nRetoursAvant = 0, retoursBloc = null, children = null, emailSites = null }) {
   // (10 déc., ventes-email-plateformes) `emailSites` : { n, noeud } — les ventes Leboncoin / eBay / Vestiaire connues par e-mail
   // seulement (src/ventes/VentesEmailSites.jsx), dites EN TÊTE d'« À envoyer » ; présentes, « rien à envoyer » ne se dit pas.
@@ -689,6 +698,15 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const nRegler = React.useMemo(() => { try { return pubRegler && pubRegler.groupes ? groupesDe('ventes', pubRegler.groupes, { completer: atelierCompleter() }).length : 0; } catch (_) { return 0; } }, [pubRegler]);
   const presseRegler = React.useMemo(() => { try { return !!(pubRegler && pubRegler.groupes && groupesDe('ventes', pubRegler.groupes, { completer: atelierCompleter() }).some((x) => x.ambre)); } catch (_) { return false; } }, [pubRegler]);
   const E = m.envoyer, R = m.route;
+  useNouveautes('ventes', [...((E && E.rangs) || []), ...((R && R.rangs) || [])].map((r) => ({ id: r.cle, t: r.vendueLe ?? r.t })));   // (21 déc.) le nombre pour le menu
+  // Les ventes connues de l'écran (À envoyer + En route) ; tant qu'aucune n'est lue, rien (le moment attend une vraie lecture).
+  const rangsLus = (E && Array.isArray(E.rangs)) || (R && Array.isArray(R.rangs)) ? [...((E && E.rangs) || []), ...((R && R.rangs) || [])] : null;
+  const momentVente = rangsLus ? <React.Suspense fallback={null}><VenteLue rangs={rangsLus}/></React.Suspense> : null;
+  // (21 déc., moment 8) Les bordereaux arrivés depuis la dernière fois qu'il a regardé « À envoyer » : leur arrivée se joue une fois.
+  const bordsE = React.useMemo(() => ((E && E.rangs) || []).filter((r) => r && r.bordLe), [E]);
+  const nvBords = useNouveautes('expedier', React.useMemo(() => bordsE.map((r) => ({ id: r.cle, t: r.bordLe })), [bordsE]));
+  const arrivees = m.onglet === 'envoyer' ? bordsE.filter((r) => nvBords.estNouveau(r.cle)).map((r) => ({ id: r.cle, t: r.bordLe, titre: r.titre, num: r.num, transporteur: r.transporteur,
+    photo: r.photo, suivi: r.bordSuivi, limite: r.echeance && r.echeance.code === 'date' ? echeanceCourte(r.echeance) : '' })) : [];
   const fg = (f) => () => { setFeuilleGestes(false); if (f) f(); };
   const surEnvoyer = m.onglet === 'envoyer', surRoute = m.onglet === 'envoyes';
   const surListe = ['toutes', 'annulees', 'terminees', 'retours'].includes(m.onglet);   // (5 déc.) la liste de VentesToutes (Toutes, Annulées) · (10 déc.) + Terminées, Retours et litiges
@@ -939,8 +957,8 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   </>;
   if (ordinateur && !surListe) {
     const attenteBureau = <div className="n-vt-attente-bureau" aria-busy="true">{pilulesAttente('n-vt-segment n-v3-pilules-attente')}<Attente forme="rangees" n={8} vignette={56} titre/></div>;
-    return <>
-      {barreHaut}
+    return <><ArriveeBordereau nouveaux={arrivees}/>
+      {barreHaut}{momentVente}
       {/* (8 déc.) Tant que les nombres ne sont pas tous sus, la forme d'attente : l'entrée « Commandes annulées » et les nombres du
           segmenté arrivaient APRÈS le tableau et le poussaient de 76 px. */}
       {/* (10 déc.) Le tableau arrive avec son morceau (./VentesBureau.jsx) : la même forme d'attente pendant ce temps (rien ne saute). */}
@@ -973,7 +991,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
         ...(formeL === 'b' ? [] : [{ cle: 'toutes', libelle: tr('vq.toutes'), n: comptesPrets && nToutesV != null && !auMoinsV ? nToutesV : undefined, attrs: { 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined } }])]}/>
     {formeL === 'b' ? toutesLigneV : null}
   </> : tuilesCases;
-  if (surListe) return <><div className="vv-tete">{fusionL ? null : barreHaut}<div className={ordinateur ? 'n-vt-segment n-vt-segment-seul' : 'n-vt-segment n-vt-segment-tel vq-cases-tel'} data-vn="ventes" data-vn-onglet={m.onglet}>{ordinateur ? segment : segListeTel}{ordinateur ? filtre : null}{ordinateur ? <BoutonIcone libelle={tr('vn.plus')} icone={<Icon name="more" size={22}/>} onClick={() => setFeuilleGestes(true)} attrs={{ 'data-vn-plus': '' }}/> : null}</div></div>{m.onglet === 'retours' && retoursBloc ? <div className="vq-retours-bloc" data-vq-retours-bloc="">{retoursBloc}</div> : null}<DonneesDu flux={['ventes', 'commandes']}/>{children}{feuilles}</>;
+  if (surListe) return <><div className="vv-tete">{fusionL ? null : barreHaut}<div className={ordinateur ? 'n-vt-segment n-vt-segment-seul' : 'n-vt-segment n-vt-segment-tel vq-cases-tel'} data-vn="ventes" data-vn-onglet={m.onglet}>{ordinateur ? segment : segListeTel}{ordinateur ? filtre : null}{ordinateur ? <BoutonIcone libelle={tr('vn.plus')} icone={<Icon name="more" size={22}/>} onClick={() => setFeuilleGestes(true)} attrs={{ 'data-vn-plus': '' }}/> : null}</div></div>{m.onglet === 'retours' && retoursBloc ? <div className="vq-retours-bloc" data-vq-retours-bloc="">{retoursBloc}</div> : null}<DonneesDu flux={['ventes', 'commandes']}/>{momentVente}{children}{feuilles}</>;
   // ── AU TÉLÉPHONE : LE DESSIN v3 VALIDÉ (8 déc.) ─────────────────────────────────────────────────────────────────────────────
   // « Pas relues… › » (la feuille dit tout), les pilules À envoyer · En route · Toutes · Annulées (+ « ⋯ » au bout de la rangée),
   // la carte « N avant demain » avec « Imprimer N bordereaux », la liste groupée, « À régler et retours › ». Ce que la v3 ne dessine
@@ -1023,12 +1041,13 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
     const plusieursComptes = new Set([...liste, ...((m.envoyer && m.envoyer.rangs) || []), ...((m.route && m.route.rangs) || [])].map((r) => r && r.compte).filter(Boolean)).size > 1;   // (18 déc.) le compte sur la rangée : plusieurs comptes seulement
     const rendreV = (r) => <RangeeV3Vente key={r.cle} r={r} g={g} Photo={Photo} onOuvrir={setChoisie} aVerifierEnTete={aVerifierEnTete} plusieursComptes={plusieursComptes}/>;
     return (
-      <>
+      <><ArriveeBordereau nouveaux={arrivees}/>
         <Page titre={tr('vn.titre')} attrs={{ 'data-vn': 'ventes', 'data-vn-onglet': m.onglet, 'data-vn-v3': '', 'data-vn-v4': '' }}
           recherche={cherche ? <ChampRecherche valeur={q} onChange={setQ} placeholder={tr('v2v.rechercher')} libelle={tr('v2v.rechercher')} onScanner={g.retrouver} attrs={{ 'data-vn-champ': '' }}/> : null}>
           {/* (14 déc.) 6 px de plus que la rangée (16) : la gouttière v4 de 22. (Julien : « on ne peut pas cliquer sur les onglets ») La rangée des sites en haut de la page, comme sous « Toutes »
               et à l'ordinateur (elle n'était que dans « ⋯ ») : elle filtre la liste, les nombres et le plein. */}
           {barre && !fusionSites ? <div className="n-fsc-colle" style={{ paddingLeft: 6, paddingRight: 6 }} data-fsc-haut="" data-vn-v3-barre="">{barre}</div> : null}
+          {momentVente}
           <div className="vq-cases-tel" data-vn-colle="" aria-busy={comptesPrets ? undefined : 'true'}>{segTel}</div>
           <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/><NoteAnnuleesParToi lieu="ventes"/>
           {surEnvoyer && boutonImprimerVu ? <div className="n-v4-col">
@@ -1149,12 +1168,12 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
     );
   }
   return (
-    <>
+    <><ArriveeBordereau nouveaux={arrivees}/>
       <Page titre={tr('vn.titre')} plein={plein} avantRecherche={barreHaut} attrs={{ 'data-vn': 'ventes', 'data-vn-onglet': m.onglet, 'data-vn-fsc': barreHaut ? '' : undefined }}
         recherche={!surListe ? <ChampRecherche valeur={q} onChange={setQ} placeholder={tr('v2v.rechercher')} libelle={tr('v2v.rechercher')} onScanner={g.retrouver} attrs={{ 'data-vn-champ': '' }}/> : null}>
         {/* (20 nov.) Le segmenté reste collé sous la barre de titre, sur un fond opaque : jamais caché, rien ne passe dessus. */}
         <div className="n-vn-colle" data-vn-colle="">{segment}</div>
-        <DonneesDu flux={['ventes', 'commandes']}/>
+        <DonneesDu flux={['ventes', 'commandes']}/>{momentVente}
         <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/><NoteAnnuleesParToi lieu="ventes"/>
         {/* (21 nov., capture iPhone de Julien : « À RÉGLER · 2 », « RETOURS ET LITIGES · 10 », « RETOURS À IMPRIMER » en titres empilés)
             Au téléphone : UNE ligne d'accès discrète, qui ouvre une feuille avec « À régler » et « Retours et litiges » (les mêmes blocs,

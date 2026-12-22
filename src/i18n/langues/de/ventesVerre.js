@@ -1,5 +1,10 @@
 // de · Verkäufe und Käufe, „Milchglas“ (15. Nov.) — src/ventes/VentesVerre.jsx, src/ventes/AchatsVerre.jsx.
 export default {
+  "vl.lue": "Verkauf auf {site} gelesen",
+  "vl.lueSeule": "Verkauf gelesen",
+  "vl.lues": "{n} Verkäufe gelesen",
+  "vl.rangee": "Abgelegt · Nr. {n}",
+  "vl.dansVentes": "In deinen Verkäufen",
   "vv.seg.expedier": "Zu versenden",
   "vv.seg.route": "Unterwegs",
   "vv.seg.toutes": "Alle",

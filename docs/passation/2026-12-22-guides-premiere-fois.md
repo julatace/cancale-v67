@@ -46,4 +46,4 @@ Aucun deuxième système de bulle : l'hôte pose `VisiteBulles`.
 ## Reste / à décider
 
 - Le banc n'est pas ajouté à la CI (`verifier.yml`, budget de temps des parts) : à placer au prochain rééquilibrage.
-- CLAUDE.md §9 : la ligne n'est pas ajoutée (le fichier est à 59,8 Ko) — à poser au moment du train.
+- CLAUDE.md §9 : ligne posée à la reprise du 22 déc. soir (les plus anciennes déplacées telles quelles dans `historique-divers.md`).

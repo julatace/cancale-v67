@@ -1,0 +1,27 @@
+/* (21 déc., lot porte-entete-argent) Argent · Répartitions et Achats (src/RepartitionsArgent.jsx) : les titres de section hors
+   de la carte (comme « Carte de tes ventes »), l'anneau sur une carte sans bordure, 24 px entre deux blocs. */
+.vrm-rep-pile { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
+.vrm-rep { container-type: inline-size; }
+.vrm-rep-carte { background: var(--d-carte, #fff); border-radius: var(--d-r-carte, 20px); box-shadow: var(--d-ombre-carte, 0 1px 3px rgba(0,0,0,.05)); padding: 20px; min-width: 0; container-type: inline-size; }
+.vrm-rep-achats-corps { padding: 16px 20px; }
+.vrm-rep-os { height: 240px; border-radius: 12px; background: var(--d-remplir, rgba(118,118,128,.12)); }
+@media (prefers-reduced-motion: no-preference) {
+  .vrm-rep-carte .n-donut-part { animation: vrm-rep-entree .5s cubic-bezier(.2, .8, .2, 1) both; }
+  @keyframes vrm-rep-entree { from { opacity: 0; } to { opacity: 1; } }
+}
+/* Squelette à la forme exacte (anneau + trois lignes de légende), montré seulement après 300 ms. */
+.vrm-rep-squelette { display: flex; flex-direction: column; align-items: center; gap: 16px; animation: vrm-rep-apparait .2s ease-out .3s both; }
+.vrm-rep-os-anneau { width: 168px; height: 168px; border-radius: 50%; box-sizing: border-box; border: 15px solid var(--d-remplir, rgba(118,118,128,.12)); }
+.vrm-rep-os-lignes { display: flex; flex-direction: column; gap: 14px; width: min(100%, 400px); }
+.vrm-rep-os-lignes i { display: block; height: 16px; border-radius: 6px; background: var(--d-remplir, rgba(118,118,128,.12)); }
+.vrm-rep-os-lignes i:nth-child(2) { width: 80%; } .vrm-rep-os-lignes i:nth-child(3) { width: 60%; }
+@container (min-width: 560px) { .vrm-rep-squelette { flex-direction: row; gap: 40px; } }
+@keyframes vrm-rep-apparait { from { opacity: 0; } to { opacity: 1; } }
+/* Les ventes d'une part : décalées de 30 ms à l'ouverture (ease-out), jamais au-delà de 10 lignes. */
+@media (prefers-reduced-motion: no-preference) {
+  .vrm-rep [data-rep-vente] { animation: vrm-rep-ligne .22s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+  @keyframes vrm-rep-ligne { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+}
+/* (22 déc.) Les liens de la section (« Comment c'est calculé », « Fermer », « Voir plus ») à l'encre : le teinté du verre sombre
+   (--sv-lien) se lisait vert, et le vert est réservé aux hausses. */
+:root:root:root:root body .vrm-rep-pile button:is(.vrm-fc-repli, .vrm-fc-fermer) { color: var(--n-v3-encre, var(--n-encre, #16181D)) !important; }

@@ -1,0 +1,61 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  (21 déc. 2026, décision finale de Julien) CE QUE CHAQUE OFFRE COMPREND, EN LIGNES COURTES
+// ════════════════════════════════════════════════════════════════════════════
+//  Une seule liste pour l'écran Abonnement, la page d'accueil et /tarifs. Les NOMBRES viennent de la source
+//  (api/_lib/plan-offres.js `LIMITES_OFFRES`, `PRIX_*_CENTIMES`), les MOTS de tr() (clés `offres.*`, 5 langues).
+//  Pur : aucun React, aucune lecture.
+// ════════════════════════════════════════════════════════════════════════════
+import { LIMITES_OFFRES, OFFRES_VENDUES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES } from '../../api/_lib/plan-offres.js';
+
+export { OFFRES_VENDUES, LIMITES_OFFRES };
+export const PRIX_OFFRES_CENTIMES = Object.freeze({ gratuit: 0, extension: PRIX_EXTENSION_CENTIMES, pro: PRIX_PRO_CENTIMES });
+
+// [clé tr, paramètres] pour chaque ligne « ce qui est compris ».
+export function inclusDe(plan) {
+  const L = LIMITES_OFFRES[plan];
+  if (!L) return [];
+  if (plan === 'gratuit') return [
+    ['offres.inclus.comptes', { n: L.comptesVinted }],
+    ['offres.inclus.republications', { n: L.republications }],
+    ['offres.inclus.favoris', { n: L.favoris }],
+    ['offres.inclus.offresJour', { n: L.offresJour }],
+    ['offres.inclus.apercu', {}],
+  ];
+  if (plan === 'extension') return [
+    ['offres.inclus.extensionTout', {}],
+    ['offres.inclus.comptesJusqua', { n: L.comptesVinted }],
+    ['offres.inclus.vintedSeul', {}],
+    ['offres.inclus.essentiel', {}],
+    ['offres.inclus.sansCrmKops', {}],
+  ];
+  return [
+    ['offres.inclus.toutVrm', {}],
+    ['offres.inclus.comptesIllimites', {}],
+    ['offres.inclus.toutesPlateformes', {}],
+    ['offres.inclus.comptaSites', {}],
+    ['offres.inclus.filigrane', {}],
+    ['offres.inclus.kopsCrm', {}],
+  ];
+}
+// Le nom affiché (traduit) d'une offre.
+export const cleNomOffre = (plan) => `offres.nom.${plan}`;
+
+// (21 déc. nuit) Le tableau « côte à côte » : [clé de ligne, valeur par offre]. Mêmes lignes que /tarifs (Tarifs.jsx garde
+// sa copie, épinglée par ses audits) ; `t` = tr.
+export function lignesComparaison(t) {
+  const L = LIMITES_OFFRES;
+  const oui = t('offres.cmp.oui'), non = t('offres.cmp.non'), ill = t('offres.cmp.illimite');
+  const par = (v, cle) => (v == null ? ill : t(cle, { n: v }));
+  return [
+    ['comptes', ...OFFRES_VENDUES.map((c) => (L[c].comptesVinted == null ? ill : String(L[c].comptesVinted)))],
+    ['republications', ...OFFRES_VENDUES.map((c) => par(L[c].republications, 'offres.cmp.parMois'))],
+    ['favoris', ...OFFRES_VENDUES.map((c) => par(L[c].favoris, 'offres.cmp.parMois'))],
+    ['offres', ...OFFRES_VENDUES.map((c) => par(L[c].offresJour, 'offres.cmp.parJour'))],
+    ['bordereaux', ...OFFRES_VENDUES.map((c) => (L[c].app === 'apercu' ? non : t(L[c].numerosVrm ? 'offres.cmp.bordereaux.pro' : 'offres.cmp.bordereaux.extension')))],
+    ['numeros', ...OFFRES_VENDUES.map((c) => (L[c].numerosVrm && L[c].achatsRelies ? oui : non))],
+    ['filigrane', ...OFFRES_VENDUES.map((c) => (L[c].filigrane ? oui : non))],
+    ['plateformes', ...OFFRES_VENDUES.map((c) => (L[c].plateformes === 'toutes' ? oui : non))],
+    ['crm', ...OFFRES_VENDUES.map((c) => (L[c].crm ? oui : non))],
+    ['kops', ...OFFRES_VENDUES.map((c) => (L[c].kops ? oui : non))],
+  ];
+}
