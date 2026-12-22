@@ -273,14 +273,15 @@ export async function routeFavoris(req,res){
   // (4 déc., R7 bug 4) Sans abonnement (CLAUDE.md §3 « aucune action ») : rien ne se remplit ni ne part. Seuls les gestes
   // qui ARRÊTENT ou rangent ce qui est déjà parti restent permis ; la lecture (GET) aussi. « Pas su » (null) ne coupe pas
   // (la même porte que le détourage et l'agenda) ; seul `false` bloque.
-  // (20 déc., offres 10/15/20) Sans abonnement, c'est le GRATUIT : 10 messages aux favoris par semaine, Vinted. La porte
+  // (20 déc., offres 10/15/20) Sans abonnement, c'est le GRATUIT : 10 messages aux favoris par mois, Vinted. La porte
   // est celle de tous les gestes (api/_lib/offres-serveur.js `decisionServeur`) : chaque message CONSOMMÉ (l'autorisation à
   // usage unique que l'extension demande juste avant d'écrire chez Vinted) décompte une place, sa clé = le jeton (un
   // message ne se compte qu'une fois) ; les autres actions vérifient sans décompter. Refus ⇒ rien ne part, la raison dite.
   if(req.method==='POST'&&!permisSansAbonnement(req.body)){
     const consommer=req.body&&req.body.action==='consommer';
-    const g=await decisionServeur(u.id,await accesDeRequete(req),'favori','vinted',{verifier:!consommer,cle:consommer&&typeof req.body.jeton==='string'?'fav:'+req.body.jeton:null});
-    if(!g.ok)return res.status(g.raison==='pas-su'?503:402).json({ok:false,reason:g.raison==='quota'?'quota':g.raison==='pas-su'?'pas-su':'abonnement',quota:g.quota||null,message:g.message});
+    // (21 déc.) Le compte Vinted de la file (`uid` de la demande) : dans les places de l'offre (Gratuit 1, Extension 5).
+    const g=await decisionServeur(u.id,await accesDeRequete(req),'favori','vinted',{verifier:!consommer,cle:consommer&&typeof req.body.jeton==='string'?'fav:'+req.body.jeton:null,compte:String(req.query?.uid||'')});
+    if(!g.ok)return res.status(g.raison==='pas-su'?503:402).json({ok:false,reason:g.raison==='quota'?'quota':g.raison==='pas-su'?'pas-su':g.raison==='comptes'?'comptes':'abonnement',quota:g.quota||null,message:g.message});
   }
   try{
     const uid=String(req.query?.uid||'');

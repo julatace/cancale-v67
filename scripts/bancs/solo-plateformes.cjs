@@ -34,11 +34,11 @@ const MUTATION = process.env.BANC_MUTATION || '';
 fs.mkdirSync(CAPTURES, { recursive: true });
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const J = 864e5;
-const PRIX = { montant: PX.SOLO.montant, devise: 'eur', intervalle: 'month' };
-const ABO = { montant: PX.SOLO.montant, devise: 'eur', intervalle: 'month', texte: PX.SOLO.texte };
+const PRIX = { montant: PX.PRO.montant, devise: 'eur', intervalle: 'month' };
+const ABO = { montant: PX.PRO.montant, devise: 'eur', intervalle: 'month', texte: PX.PRO.texte };
 const cv111 = { uid: '111', le: new Date(Date.now() - 2 * J).toISOString(), prochainChangement: new Date(Date.now() + 28 * J).toISOString() };
-const base = { ok: true, proprietaire: false, configure: true, modeTest: true, obligatoire: false, prix: PRIX, prixConforme: true, prixStripe: null, statut: 'active', finPeriode: new Date(Date.now() + 20 * J).toISOString(), annuleFinPeriode: false, peutGerer: true, actif: true, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: 7, prixAbonnement: ABO,
-  offres: { solo: { texte: PX.SOLO.texte, ouvert: true }, pro: { ouvert: false, texte: null } } };
+const base = { ok: true, proprietaire: false, configure: true, modeTest: true, obligatoire: false, prix: PRIX, prixConforme: true, prixStripe: null, statut: 'active', finPeriode: new Date(Date.now() + 20 * J).toISOString(), annuleFinPeriode: false, peutGerer: true, actif: true, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: require('./_prix-offres.cjs').ESSAI_JOURS, prixAbonnement: ABO,
+  offres: { solo: { texte: PX.PRO.texte, ouvert: true }, pro: { ouvert: false, texte: null } } };
 const ETATS = {
   pro: { ...base, plan: 'pro', compteVendeur: null, comptesVendeurs: {} },
   solo: { ...base, plan: 'solo', compteVendeur: cv111, comptesVendeurs: { leboncoin: { id: 'lbcA', le: cv111.le, prochainChangement: cv111.prochainChangement }, vestiaire: { id: 'vcA', le: null, prochainChangement: null } } },

@@ -140,10 +140,10 @@ const ARTICLES = [
       { capture: 'a-retirer.jpg', alt: 'L’écran À retirer de VRM sur iPhone, avec le code de retrait d’un point relais', legende: 'À retirer : une carte par point relais, le code à côté.', h: 844 },
       { liste: [
         '**Sans réseau** (au fond d’un magasin), Achats s’ouvre avec le dernier état connu : codes et QR compris.',
-        'La date limite et le lieu viennent de l’e-mail du transporteur ; sinon VRM compte la durée de garde du transporteur. Au-delà, le colis passe « à vérifier ».',
+        'La date limite et le lieu viennent de l’e-mail du transporteur ; sinon VRM compte la durée de garde du transporteur. Au-delà, le colis sort de la liste.',
         'Quand le transporteur dit que le colis est retiré, il sort de la liste tout seul, avec la raison (« Mondial Relay : retiré le 5 nov. »).',
       ] },
-      { note: 'Un colis douteux n’est jamais caché : il va dans « à vérifier », visible avec son code. Un colis caché est un colis perdu.', titreNote: 'Jamais caché.' },
+      { note: 'Seuls les colis qui ont un numéro (suivi, ou code de retrait de SA commande) sont listés. Un numéro porté par plusieurs achats se montre une fois, avec « Relier l’article ».', titreNote: 'Que des numéros.' },
     ],
     voir: ['boite-email', 'bordereau'],
   },
@@ -179,9 +179,9 @@ const ARTICLES = [
   },
   {
     slug: 'abonnement', titre: 'L’abonnement',
-    resume: 'Gratuit, Extension 10 €, une plateforme 15 €, toutes 20 € par mois ; 3 jours d’essai sans carte.',
+    resume: 'Gratuit, Extension 10 €, Tout VRM 20 € par mois (100 € et 200 € par an) ; 3 jours d’essai sans carte sur Tout VRM.',
     mots: 'abonnement prix payer carte stripe essai gratuit résilier facture sans engagement remboursement extension plateforme solo pro flou extrait quota',
-    chapo: '**Gratuit** : l’extension sur Vinted (5 republications par mois, 10 messages aux favoris par semaine, 2 offres acceptées seules par jour), l’écran Automatismes et un aperçu de VRM. **Extension : 10,00 € par mois** (l’extension sur Vinted, sans limite). **Une plateforme : 15,00 € par mois** (au choix, tout VRM, compta comprise). **Toutes les plateformes : 20,00 € par mois**. **3 jours d’essai gratuit, sans carte**, sur les deux dernières, une fois par compte. Sans engagement.',
+    chapo: '**Gratuit** : l’extension sur 1 compte Vinted (5 republications et 10 messages aux favoris par mois, 2 offres acceptées seules par jour), l’écran Automatismes et un aperçu de VRM. **Extension : 10,00 € par mois** (100 € par an) : l’extension sans limite sur 5 comptes Vinted, et dans VRM tes colis à envoyer, tes bordereaux et tes codes de retrait. **Tout VRM : 20,00 € par mois** (200 € par an) : comptes illimités, Leboncoin, Vestiaire et eBay, Kops, les numéros VRM, la compta et les achats reliés. **3 jours d’essai gratuit, sans carte**, sur Tout VRM, une fois par compte. Sans engagement.',
     blocs: [
       'Tant que VRM est offert sur ton installation, l’écran **Paramètres → Mon compte → Mon abonnement** le dit : rien à payer.',
       { liste: [
@@ -444,7 +444,7 @@ const ETAPES_ECRANS = {
     'Donne le N° de la paire : son prix devient son coût.',
   ],
   emails: [
-    'Paramètres → Plateformes → Mon adresse VRM : prends-la.',
+    'Paramètres → Connexions → Mon adresse VRM : prends-la.',
     'Dans ta messagerie, fais suivre les e-mails de tes plateformes.',
     'Ils arrivent ici rangés : codes, bordereaux, ventes.',
   ],

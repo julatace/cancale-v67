@@ -10,7 +10,7 @@
 //   T · une nouvelle vente apparaît sans ouvrir la page ; le robot la nomme (« 1 nouvelle vente Leboncoin · 45 € ») ;
 //   A · une transaction côté ACHETEUR ne devient jamais une vente ; l'article d'autrui n'est jamais appris ;
 //   F · une transaction finie : son détail lu UNE fois, jamais relu tant que sa ligne ne change pas ;
-//   B · le bordereau d'une vente à envoyer : relu, puis « Bordereau prêt » ;
+//   B · le bordereau d'une vente à envoyer : relu, puis « Bordereau capté » (une fois, robotBordereauCapte) ;
 //   C · la réponse doit être celle de SON compte (identifiant ET identité privée) ; forme inconnue ⇒ rien n'est écrit ;
 //   P · 403 ⇒ pause ; sans modèle appris ⇒ aucune requête ; seules les adresses apprises ; le portefeuille rangé tel quel.
 //  `--src chemin` : la preuve sur le code d'AVANT. `--prouve` : chaque mutation réaffaiblit la règle ⇒ rouge.
@@ -87,7 +87,9 @@ function monter({ modele = true, pageMoi = MOI, pageSession = null, store = {} }
   const porte = { r: { ok: true, available: 4500, incoming: 1200, moi: MOI } };
   f.ctx.lbcLecture = async (compte, quoi) => (quoi === 'portefeuille' ? porte.r : { ok: false, code: 'banc' });
   const faits = []; const noter0 = f.ctx.noterRobot; f.ctx.noterRobot = async (...a) => { faits.push(a); return noter0(...a); };
-  return { f, page, faits, porte, dits: () => (f.store.vrmRobotDits || []).filter((x) => x.quoi === 'txlbc') };
+  return { f, page, faits, porte, dits: () => (f.store.vrmRobotDits || []).filter((x) => x.quoi === 'txlbc' || (x.quoi === 'bordereau' && x.p === 'leboncoin')) };
+// (22 déc., train ext 11) un bordereau Leboncoin passe par la règle commune `robotBordereauCapte` (quoi 'bordereau', B3) :
+// la bulle de la page le garde sous ce nom, les ventes et achats restent 'txlbc'.
 }
 const ventes = (f) => (f.lignes.lbc_ventes && f.lignes.lbc_ventes.ventes) || {};
 const detailsDemandes = (page) => page.demandes.map((u) => (RE_DETAIL.exec(u) || [])[1]).filter(Boolean);
@@ -131,7 +133,7 @@ const detailsDemandes = (page) => page.demandes.map((u) => (RE_DETAIL.exec(u) ||
     await b.f.ctx.transactionsLbcTickUn('alarme', T0 + 3 * 60 * MIN);
     dit(JSON.stringify(detailsDemandes(b.page)) === JSON.stringify(['410000003']), 'B1 la vente à envoyer sans bordereau est relue (et rien d’autre)', JSON.stringify(b.page.demandes));
     dit(!!(ventes(b.f)['410000003'].label || {}).voucherUrl, 'B2 le bordereau est rangé');
-    dit(b.faits.some((x) => x[0] === 'nouveau' && x[1].s === 'bordereaux' && x[1].q === 1) && b.dits().some((x) => x.issue === 'bordereau' && x.titre === 'Nike Air Max 90'), 'B3 le robot dit « Bordereau prêt : Nike Air Max 90 »', JSON.stringify(b.faits));
+    dit(b.faits.some((x) => x[0] === 'nouveau' && x[1].s === 'bordereaux' && x[1].q === 1) && b.dits().some((x) => x.quoi === 'bordereau' && x.issue === 'ok' && Array.isArray(x.fiches) && x.fiches.some((y) => y.titre === 'Nike Air Max 90')) && !b.dits().some((x) => x.issue === 'bordereau'), 'B3 le robot dit « Bordereau capté · Nike Air Max 90 », une seule phrase (21 déc., robotBordereauCapte)', JSON.stringify(b.faits));
     dit(!b.faits.some((x) => x[0] === 'nouveau' && x[1].s === 'ventes'), 'B4 la même vente n’est pas redite « nouvelle »');
     // Tour 4 : plus rien de neuf ⇒ aucun détail, rien dit.
     b.page.demandes.length = 0; b.faits.length = 0;

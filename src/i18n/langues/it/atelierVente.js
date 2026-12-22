@@ -270,6 +270,7 @@ export default {
   "atvp.tropTard": "Già in corso: troppo tardi per annullare.",
   "atvp.g.voir": "Vedi",
   "atvp.g.annuler": "Annulla",
+  "atvp.e.programmee": "Programmata · parte alla sua ora",   // (22 déc., publication-programmee)
   "atvp.e.plusTard": "Pronto · aspetta il tuo ok",
   "atvp.e.plusTardSous": "Il robot te lo chiederà all’accensione",
   "atvp.e.envoye": "Inviato all’estensione",
@@ -424,6 +425,7 @@ export default {
   "fs.jamaisSous.leboncoin": "Su leboncoin.fr, la pagina «Pubblica un annuncio», con l’estensione.",
   "fs.jamaisSous.vestiaire": "Su vestiairecollective.com, la pagina «Vendi», con l’estensione.",
   "fs.jamaisSous.ebay": "eBay le dà al tuo account collegato: basta un tocco.",
+  "fs.coupe": "elenco incompleto: riapri vinted.fr",
   "fs.illisible": "Categorie di {site} illeggibili",
   "fs.illisibleSous": "Il formato è cambiato: niente è inventato. Riapri {site}.",
   "fs.chargerEbay": "Carica le categorie di eBay",

@@ -88,7 +88,8 @@ const REFUS = /^(plan|quota|plateforme|pas-su)$/;
 const coupe = (r) => !!(r && r.ok === false && r.quoi === 'offre' && REFUS.test(String(r.raison || '')));
 const raisonDite = (r) => coupe(r) && /rien n’est parti/.test(String(r.error || ''));
 const appelle = async (f, nom, ...a) => { try { return await f.ctx[nom](...a); } catch (e) { return { exception: String(e && e.message || e) }; } };
-const memo = (entrees) => ({ vrmPermisGeste: Object.fromEntries(entrees.map((e, i) => [`${e.owner || 'owner-banc'}|${e.sorte || 'offre'}|${e.pf}#${i}`, { owner: e.owner || 'owner-banc', pf: e.pf, at: Date.now() - e.il, r: e.r }])) });
+// (21 déc., offres finales) Une réponse est gardée PAR COMPTE VINTED (les places de l'offre) : `compte` = le compte du geste (111).
+const memo = (entrees) => ({ vrmPermisGeste: Object.fromEntries(entrees.map((e, i) => [`${e.owner || 'owner-banc'}|${e.sorte || 'offre'}|${e.pf}#${i}`, { owner: e.owner || 'owner-banc', pf: e.pf, compte: e.compte !== undefined ? e.compte : (e.pf === 'vinted' ? '111' : ''), at: Date.now() - e.il, r: e.r }])) });
 const PAYE = { ok: true, plan: 'solo', quota: null };
 
 // Les gestes jugés : [nom, sorte (auto | clic | lecture), appel]
@@ -133,6 +134,7 @@ const GESTES = [
     // Décision 3 (20 déc.) : le refus dit POURQUOI et QUOI FAIRE, en une ligne.
     const e = String(r.error || ''); dit(/ne répond pas/.test(e) && /(Vérifie|réessaie)/.test(e) && !/\n/.test(e), 'A5 … le refus dit pourquoi (VRM ne répond pas) et quoi faire, en une ligne', e); }
   { const f = fond(MUET, BASE_EXIGEE, memo([{ pf: 'vinted', il: 5 * 60000, r: PAYE }])); const r = await G(f); dit(!coupe(r), 'A5 oui payant de CETTE plateforme il y a 5 min : passe (un hoquet ne coupe pas un abonné)', JSON.stringify(r)); }
+  { const f = fond(MUET, BASE_EXIGEE, memo([{ pf: 'vinted', compte: '222', il: 5 * 60000, r: PAYE }])); const r = await G(f); dit(coupe(r), 'A5 (21 déc.) oui payant d’un AUTRE compte Vinted (222) : ne vaut pas pour 111, rien ne part', JSON.stringify(r)); }
   { const f = fond(MUET, BASE_EXIGEE, memo([{ pf: 'vinted', il: 20 * 60000, r: PAYE }])); const r = await G(f); dit(coupe(r), 'A5 oui payant il y a 20 min : trop vieux, rien ne part', JSON.stringify(r)); }
   { const f = fond(MUET, BASE_EXIGEE, memo([{ pf: 'leboncoin', il: 60000, r: PAYE }])); const r = await G(f); dit(coupe(r), 'A5 oui payant d’une AUTRE plateforme (Leboncoin) : rien ne part sur Vinted', JSON.stringify(r)); }
   { const f = fond(MUET, BASE_EXIGEE, memo([{ pf: 'vinted', il: 10 * 60000, r: PAYE }, { pf: 'vinted', il: 2 * 60000, r: { ok: false, plan: 'gratuit', raison: 'plan' } }])); const r = await G(f); dit(coupe(r), 'A5 oui il y a 10 min puis NON il y a 2 min (abonnement fini) : le non tient', JSON.stringify(r)); }

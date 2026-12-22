@@ -122,7 +122,7 @@ async function verifier(racine, { muet = false } = {}) {
   const frV4 = fs.readFileSync(path.join(racine, 'src', 'i18n', 'langues', 'fr', 'parametresV4.js'), 'utf8');
   const catApparence = (/"v4\.pm\.cat\.apparence":\s*"([^"]*)"/.exec(frV4) || [])[1];
   const dansApparence = /apparence:\s*\[[\s\S]*?'affichage-mode'[\s\S]*?\],\n\s*'securite-donnees'/.test(v4Txt);
-  dit(G.CHEMIN_REGLAGE_AFFICHAGE === 'Paramètres → ' + catApparence + ' → ' + libMode && catApparence === 'Apparence' && libMode === 'Affichage' && dansApparence && titreGroupe != null, 'A3 le chemin dit existe (Paramètres → Apparence → Affichage)');
+  dit(G.CHEMIN_REGLAGE_AFFICHAGE === 'Paramètres → ' + catApparence + ' → ' + libMode && catApparence === 'Apparence et langue' && libMode === 'Affichage' && dansApparence && titreGroupe != null, 'A3 le chemin dit existe (Paramètres → Apparence et langue → Affichage ; dix groupes du 21 déc., parametres-clairs)');
 
   // ── T : les textes ──
   const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => !/^\s*\/\//.test(l)).map((l) => l.replace(/\s\/\/\s.*$/, '')).join('\n');

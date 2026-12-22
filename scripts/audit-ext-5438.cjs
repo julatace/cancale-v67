@@ -120,9 +120,11 @@ try { const c = {}; vm.runInNewContext(bloc(BG, LR_A, LR_B) + '\n;globalThis.__f
   });
   if (LR) await essai('B', async () => {
     const acc = { conv: '7001', opp: '9001', login: 'acheteur_a', item: '50001', tx: '8001', cap: new Date(T0).toISOString(),
-      messages: [{ entity_type: 'offer_request_message', entity: { user_id: 9001, status: 20, price: { amount: '40.0' }, created_at_ts: (T0 - 30 * H) / 1000, transaction_id: 8001 } }] };
+      messages: [{ entity_type: 'offer_request_message', entity: { user_id: 9001, status: 20, price: { amount: '40.0' }, created_at_ts: (T0 - 31 * H) / 1000, status_updated_at_ts: (T0 - 30 * H) / 1000, transaction_id: 8001 } }] };
+    // (22 déc., train ext 11 — automatismes-perso, relance-acceptee) `at` est l'heure de l'ACCEPTATION lue (`status_updated_at_ts`),
+    // jamais celle de l'offre (plus ancienne) : la conversation porte les deux, l'offre faite une heure avant.
     const x = LR.lrOffreSansAchat(acc);
-    dit(x && x.etat === 'acceptee' && x.offre === 4000 && x.at === T0 - 30 * H && x.relanceVue === false, 'B1 offre ACCEPTÉE (statut 20) lue : 40 €, l’heure de l’offre', JSON.stringify(x));
+    dit(x && x.etat === 'acceptee' && x.offre === 4000 && x.at === T0 - 30 * H && x.relanceVue === false, 'B1 offre ACCEPTÉE (statut 20) lue : 40 €, l’heure de l’acceptation (jamais celle de l’offre)', JSON.stringify(x));
     dit(LR.lrOffreRatee(acc) === null, 'B1 une offre acceptée n’est pas une offre « ratée » (la règle d’avant ne change pas)');
     const apres = JSON.parse(JSON.stringify(acc)); apres.messages.push({ entity_type: 'offer_message', entity: { user_id: 1, price: { amount: '42' } } });
     dit(LR.lrOffreSansAchat(apres).relanceVue === true, 'B1 une offre du vendeur APRÈS ⇒ déjà relancée (jamais deux)');

@@ -372,6 +372,7 @@ const COUPLES = {
   'src/premiersPas/regle.js|www.vestiairecollective.com': ['lien', LIEN + ' — « Premiers pas » : le geste « Ouvrir Vestiaire » ouvre le site dans un onglet, sur SON toucher (window.open, jamais appelé par VRM ; 15 déc., premier-jour)'],
   'src/premiersPas/regle.js|kops.gg': ['lien', LIEN + ' — « Premiers pas » : le geste « Ouvrir Kops » ouvre le site dans un onglet, sur SON toucher (window.open, jamais appelé par VRM ; 15 déc., premier-jour)'],
   'src/outilSuivi.js|v-tools.com': ['lien', LIEN + ' — « Ouvrir VTools » du suivi de connexion (5.578, un onglet à lui, jamais appelé par VRM)'],
+  'src/outilSuivi.js|souk.to': ['lien', LIEN + ' — « Ouvrir Souk » du suivi de connexion (21 déc., ext. 5.753 `soukcapte`, un onglet à lui, jamais appelé par VRM)'],
   // (24 oct.) Le SERVEUR lit le statut public des colis (api/_lib/transporteurs-lecture.js).
   'api/_lib/transporteurs-lecture.js|ws.chronopost.fr': ['politique', 'transp'],
   'api/_lib/transporteurs-lecture.js|carrier.vintedgo.com': ['politique', 'transp'],

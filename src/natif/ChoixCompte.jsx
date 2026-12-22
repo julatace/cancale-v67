@@ -58,7 +58,7 @@ export function ListeChoixCompte({ comptes = [], nonRelies = [], valeur = '', on
           {g.comptes.map((c) => {
             const oui = c.valeur === v;
             const ke = c.site === 'vinted' ? etiquetteKopsSeulDe({ id: c.id, nom: c.titre }) : null, ks = ke ? ke.via : null;   // l'étiquette dit ce qui a été CAPTÉ
-            return <Rangee key={c.cle} titre={titreCompte(c)} sousTitre={[c.connecte ? tr('cc.onglet') : '', ks ? tr(ks === 'vtools' ? 'kseul.etiqVtools' : 'kseul.etiq') : '', c.sousTitre].filter(Boolean).join(' · ')}
+            return <Rangee key={c.cle} titre={titreCompte(c)} sousTitre={[c.connecte ? tr('cc.onglet') : '', ks ? tr(ks === 'vtools' ? 'kseul.etiqVtools' : ks === 'souk' ? 'kseul.etiqSouk' : 'kseul.etiq') : '', c.sousTitre].filter(Boolean).join(' · ')}
               valeur={c.n != null ? String(c.n) : null} fin={oui ? 'coche' : null} onClick={() => onChoisir && onChoisir(c.valeur)}
               attrs={{ 'aria-pressed': oui ? 'true' : 'false', 'data-cc-choix': c.cle, 'data-cc-site': c.site, 'data-cc-actif': c.actif ? '1' : '0', 'data-cc-connecte': c.connecte ? '1' : undefined, 'data-cc-titre': c.titre || '', 'data-kops-seul': ks || undefined, translate: 'no', ...((attrsChoix && attrsChoix(c)) || {}) }}/>;
           })}

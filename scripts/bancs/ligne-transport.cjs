@@ -67,7 +67,13 @@ const pilules = (pg, sel = '.n-cases4.vq-une-ligne') => pg.evaluate((s) => { con
       await o.pg.goto(`${base}/?tab=achats`, { waitUntil: 'domcontentloaded' }).catch(() => {});
       await P.pret(o.pg); await o.pg.waitForTimeout(2500);
       const pa = await pilules(o.pg, '.av3-onglets');
-      dire(!!pa && pa.length >= 4 && new Set(pa.map((x) => x.y)).size === 1 && pa.every((x) => x.h >= 44), `${vue} · T3 Achats : les statuts sur une ligne (${pa ? pa.map((x) => x.y + '/' + x.h).join(' ') : 'absente'})`);
+      // (22 déc., Achats au téléphone — capture de Julien : statuts « coupés des deux côtés ») une GRILLE de tuiles, toutes à l'écran :
+      // une ligne, ou des lignes alignées colonne par colonne (même haut par ligne, même hauteur partout), jamais une tuile coupée.
+      const ga = await o.pg.evaluate(() => { const l = document.querySelector('.av3-onglets'); if (!l) return null; const s = getComputedStyle(l);
+        return { cols: s.display === 'grid' ? s.gridTemplateColumns.split(' ').filter(Boolean).length : 0, W: innerWidth, bords: [...l.querySelectorAll('[role="radio"]')].map((c) => { const r = c.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }) }; });
+      const uneLigne = !!pa && new Set(pa.map((x) => x.y)).size === 1;
+      const grille = !!pa && !!ga && ga.cols > 1 && pa.every((x, k) => x.y === pa[k - (k % ga.cols)].y) && ga.bords.every(([l, r]) => l >= 0 && r <= ga.W);
+      dire(!!pa && pa.length >= 4 && (uneLigne || grille) && new Set(pa.map((x) => x.h)).size === 1 && pa.every((x) => x.h >= 44), `${vue} · T3 Achats : les statuts sur une ligne ou en grille alignée, tous à l’écran (${pa ? pa.map((x) => x.y + '/' + x.h).join(' ') : 'absente'})`);
       // Les achats EN ROUTE sont sous leur statut (la refonte ouvre sur « À retirer »).
       await o.pg.evaluate(() => { const b = [...document.querySelectorAll('.av3-onglets [role="radio"]')].find((x) => /^En route/.test((x.innerText || '').trim())); if (b && b.getAttribute('aria-checked') !== 'true') b.click(); });
       await o.pg.waitForTimeout(1500);

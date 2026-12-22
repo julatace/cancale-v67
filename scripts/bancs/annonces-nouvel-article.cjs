@@ -7,7 +7,7 @@
 //  écrire un N°) ; « Brouillons » vide = « Rien à publier. » sans geste ; le « ⋯ » d'une ligne du tableau avait deux entrées
 //  (« Ouvrir la fiche », « Toute la fiche ») qui ouvraient la MÊME fiche.
 //  On juge par attributs et par égalité de textes rendus (jamais un libellé écrit dans le banc) :
-//    N1 · 390 : « ⋯ » → la 1re rangée des gestes est la création (`data-eg-publier`) : 2 touchers pour ouvrir la feuille ;
+//    N1 · 390 : (21 déc.) « Nouvel article » en vue dans la tête (`data-v4-rond="nouvel"`), un toucher ; plus dans le « ⋯ » ;
 //    N2 · la feuille ouverte (`data-ea-creer`) porte le MÊME nom que l'entrée qui l'ouvre (390 : la rangée ; 1512 : le bouton) ;
 //    N3 · « Brouillons » vide : l'état vide porte un geste (`data-eg-vide-nouveau`) qui ouvre la même feuille ;
 //    N4 · 1512 : dans le « ⋯ » d'une ligne, une seule entrée ouvre la fiche de l'article.
@@ -55,17 +55,18 @@ const fermerFeuilles = async (pg) => { for (let i = 0; i < 3; i++) { await pg.ke
         // ── N1 / N2 : l'entrée de la création et la feuille qu'elle ouvre ──
         let entree = '';
         if (tel) {
+          // (21 déc., nouvel-article — Julien : « les trois petits points, j'aime pas ») N1 : « Nouvel article » EN VUE dans la tête
+          // (un toucher), et PLUS dans le « ⋯ ». Le code d'avant (la création dans le « ⋯ ») rougit ici.
+          const enVue = await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-v4-rond="nouvel"][data-eg-publier]')].find((e) => e.getClientRects().length);
+            return b ? { texte: (b.getAttribute('aria-label') || b.innerText || '').replace(/\s+/g, ' ').trim(), w: Math.round(b.getBoundingClientRect().width), h: Math.round(b.getBoundingClientRect().height) } : null; });
           await pg.locator('[data-v4-rond="menu"]').first().click({ timeout: 8000 });
           await pg.waitForTimeout(900);
-          const r = await pg.evaluate(() => {
-            const g = [...document.querySelectorAll('[data-ad-v4-geste], [data-eg-publier]')].filter((e) => e.getClientRects().length && e.closest('[role=dialog], .n-feuille, [data-n-feuille]'));
-            return { premier: g[0] ? (g[0].hasAttribute('data-eg-publier') ? 'publier' : g[0].getAttribute('data-ad-v4-geste')) : null, n: g.length,
-              texte: g.find((e) => e.hasAttribute('data-eg-publier')) ? (g.find((e) => e.hasAttribute('data-eg-publier')).innerText || '').replace(/\s+/g, ' ').trim() : null };
-          });
+          const dansPoints = await pg.evaluate(() => [...document.querySelectorAll('[data-eg-publier]')].filter((e) => e.getClientRects().length && e.closest('[role=dialog], .n-feuille, [data-n-feuille]')).length);
           await pg.screenshot({ path: path.join(CAPT, `annonces-nouvel-article-${vue}-plus.png`) });
-          dit(r.premier === 'publier', `${vue} N1 : « ⋯ » → la 1re rangée des gestes est la création (2 touchers)`, JSON.stringify(r));
-          entree = r.texte || '';
-          await pg.locator('[role=dialog] [data-eg-publier], .n-feuille [data-eg-publier]').first().click({ timeout: 8000 });
+          await fermerFeuilles(pg);
+          dit(!!enVue && dansPoints === 0, `${vue} N1 : « Nouvel article » en vue dans la tête (1 toucher), absent du « ⋯ »`, JSON.stringify({ enVue, dansPoints }));
+          entree = enVue ? enVue.texte : '';
+          await pg.locator('[data-v4-rond="nouvel"]').filter({ visible: true }).first().click({ timeout: 8000 });
         } else {
           entree = await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-eg-publier]')].find((e) => e.getClientRects().length); return b ? (b.innerText || '').replace(/\s+/g, ' ').trim() : null; });
           await pg.locator('[data-eg-publier]').filter({ visible: true }).first().click({ timeout: 8000 });

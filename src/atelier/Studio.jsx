@@ -225,7 +225,7 @@ export function Parcours({ numero = '', par = 'vrm', faites = 0, total = 0, quan
   return (
     <ol className="stu-parcours" aria-label={tr('stu.parcours')} data-stu-parcours={par}>
       {ligne(1, 'tag', numero ? tr('stu.numeroN', { n: numero }) : tr('stu.numero'), (par === 'moi' ? tr('stu.parToi') : tr('stu.parVrm')) + ' · ' + (heure || tr('stu.aEnregistrement')), 'numero')}
-      {ligne(2, 'shield', tr('stu.filigrane'), filigrane === 'eteint' ? tr('stu.filigraneEteint') : filigrane === 'rate' ? tr('stu.filigraneRate') : total ? tr('stu.filigraneN', { n: faites, t: total }) : tr('stu.filigraneSous'), 'filigrane',
+      {ligne(2, 'shield', tr('stu.filigrane'), filigrane === 'offre' ? tr('fil.offre.court') : filigrane === 'eteint' ? tr('stu.filigraneEteint') : filigrane === 'rate' ? tr('stu.filigraneRate') : total ? tr('stu.filigraneN', { n: faites, t: total }) : tr('stu.filigraneSous'), 'filigrane',
         { 'data-stu-filigrane': filigrane || (total && faites >= total ? 'fait' : total ? 'compte' : 'avant') })}
       {ligne(3, 'eye', tr('stu.reconnu'), tr('stu.reconnuSous'), 'reconnu')}
     </ol>);
