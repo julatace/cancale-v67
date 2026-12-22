@@ -115,7 +115,8 @@ import { envoyerSignalement, listerSignalements, marquerTraite, repondreSignalem
 import { routeParcoursComptes } from './_lib/parcours-comptes.js';   // (15 nov.) Réglages → Nouveaux comptes : où les inscrits s'arrêtent (anonyme)
 // (13 nov., lot 55) « Écrire au support » : la question, cinq faits techniques, rangée chez LUI (api/_lib/demande-aide.js).
 import { envoyerDemandeAide, listerDemandesAide, marquerDemandeTraitee, configAide } from './_lib/demande-aide.js';
-import { normaliserAvis, aDemander, debutPaye, lireAvis, ecrireAvis, lirePublies, ecrirePublies, tousLesAvis, avisPublics } from './_lib/avis-clients.js';   // (1er déc., lot avis-clients)
+import { normaliserAvis, aDemander, debutPaye, lireAvis, ecrireAvis, lirePublies, ecrirePublies, tousLesAvis, avisPublics } from './_lib/avis-clients.js';
+import { aDemander as aDemanderQuestion, apresGeste as apresGesteQuestion, lireQuestion, ecrireQuestion, toutesLesReponses, compteur as compteurQuestion, listeProprio as listeQuestion } from './_lib/question-semaine.js';   // (22 déc., finitions) la question à une semaine   // (1er déc., lot avis-clients)
 import { recevoirRapportExt, listerRapportsExt } from './_lib/rapport-extension.js';   // (12 nov., ext. 5.371) « Envoyer un rapport »
 import { routeAlertes } from './_lib/alertes-production.js';
 import { routePilotage, lireTout as lireToutPilotage } from './_lib/pilotage.js';
@@ -2556,6 +2557,37 @@ async function avisClients(req, res) {
   return repondre(res, 400, { ok: false, raison: 'action' });
 }
 
+// ── LA QUESTION À UNE SEMAINE (22 déc., finitions-22dec, api/_lib/question-semaine.js) ───────────────────────────
+// GET (session) : faut-il poser la question. GET `vue=tous` : la liste et le compteur, au PROPRIÉTAIRE seul (403 sinon).
+// POST (session) { action: 'repondre' | 'plus-tard' | 'non-merci' } — toujours SA ligne (l'owner vient de SA session,
+// jamais du corps). Une réponse close ne se réécrit jamais (409).
+async function questionSemaine(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const vue = String((req.query && req.query.vue) || '');
+  const u = await utilisateurDe(req);
+  if (u === undefined) return repondre(res, 503, { ok: false, raison: 'pas-su' });
+  if (!u) return repondre(res, 401, { erreur: 'session' });
+  if (!process.env.SUPABASE_SERVICE_KEY) return repondre(res, 503, { ok: false, raison: 'non-configure' });
+  const owner = String(u.id).toLowerCase();
+  const proprio = await proprioAlertes().catch(() => null);
+  const estProprio = !!proprio && proprio === owner;
+  if (req.method === 'GET' && vue === 'tous') {
+    if (!estProprio) return repondre(res, 403, { ok: false, raison: 'proprietaire' });
+    const toutes = await toutesLesReponses();
+    if (toutes === undefined) return repondre(res, 503, { ok: false });
+    return repondre(res, 200, { ok: true, compteur: compteurQuestion(toutes), reponses: listeQuestion(toutes) });
+  }
+  const [acc, d] = await Promise.all([accesDe(req), lireQuestion(owner)]);
+  if (acc === undefined || d === undefined) return repondre(res, 503, { ok: false, raison: 'pas-su' });
+  const etat = aDemanderQuestion({ proprietaire: (acc && acc.proprietaire) || estProprio, inscritMs: Date.parse(u.created_at || ''), d });
+  if (req.method === 'GET') return repondre(res, 200, { ok: true, demander: etat.demander, plusTardPossible: etat.plusTardPossible });
+  const corps = await lireCorpsJson(req);
+  if (!corps || typeof corps !== 'object') return repondre(res, 400, { ok: false, raison: 'corps' });
+  const g = apresGesteQuestion(String(corps.action || ''), corps, d, etat, new Date().toISOString());
+  if (g.erreur) return repondre(res, g.erreur, { ok: false, raison: g.raison });
+  return (await ecrireQuestion(owner, g.d)) ? repondre(res, 200, { ok: true }) : repondre(res, 503, { ok: false, raison: 'ecriture' });
+}
+
 // ── « ENVOYER UN RAPPORT » DE L'EXTENSION (12 nov., ext. 5.371, api/_lib/rapport-extension.js) ──
 // POST : la session de l'extension ; l'état technique seulement (liste blanche
 // rejouée ici). GET : le vendeur sa ligne ; le PROPRIÉTAIRE tous les vendeurs.
@@ -2748,6 +2780,7 @@ export default async function handler(req, res) {
   if (mode === 'signalement') return (m === 'GET' || m === 'POST') ? signalement(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'aide') return (m === 'GET' || m === 'POST') ? demandeAide(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'avis') return (m === 'GET' || m === 'POST') ? avisClients(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });   // (1er déc., lot avis-clients)
+  if (mode === 'question') return (m === 'GET' || m === 'POST') ? questionSemaine(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });   // (22 déc., finitions) la question à une semaine
   if (mode === 'rapport-extension') return (m === 'GET' || m === 'POST') ? rapportExtension(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   // (6 nov., v36) Les temps réels (anonymes, agrégés) : recevoir un lot, lire les agrégats (propriétaire).
   // (9 nov.) Le tableau de bord du PROPRIÉTAIRE de l'installation (api/_lib/pilotage.js) :
