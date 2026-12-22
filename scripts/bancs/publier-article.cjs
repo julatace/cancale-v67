@@ -254,11 +254,19 @@ async function passe(nav, L) {
     await page.waitForTimeout(150);
     await shot('A1-fiche');
     await visuels(page, nom, 'A1 fiche');
+    // (21 déc., train app 3) La liste des comptes ne se montre jamais « prête » (sans aria-busy) avant SON choix : sur la CI lente le banc
+    // lisait les interrupteurs dans le rendu intermédiaire (comptes lus, choix pas encore posé ⇒ tout éteint), ne touchait rien, puis le
+    // choix par défaut rallumait les 4 sites (« Publier sur 4 sites »). Chaque état rendu de la liste est relevé par un observateur.
+    await page.evaluate(() => { window.__etatsListe = []; const rel = () => { const l = document.querySelector('[data-atvp-comptes]'); if (!l) return;
+      window.__etatsListe.push({ busy: !!l.getAttribute('aria-busy'), n: l.querySelectorAll('[data-atvp-compte]').length, on: l.querySelectorAll('[data-atvp-on="1"]').length }); };
+      new MutationObserver(rel).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-busy', 'data-atvp-on', 'data-atvp-comptes'] }); });
     await toucher(page, tactile, '[data-atv-continuer="fiche"]');
     await page.waitForSelector('[data-atv-ecran="ou-vendre"]', { timeout: 6000 }).catch(() => {});
     await page.waitForFunction(() => { const e = document.querySelector('[data-atvp-comptes]'); return e && !e.getAttribute('aria-busy'); }, null, { timeout: 6000 }).catch(() => {});
     const f1 = await page.evaluate(() => { const f = window.__store.vrm_fiches_neuves.emj3k2abc12; return { m: f.matieres, c: f.couleurs, colis: f.colis, cat: f.categorie, titre: f.titre }; });
     dit(JSON.stringify(f1.m) === '["Cuir"]' && JSON.stringify(f1.c) === '["Blanc","Gris"]' && f1.colis === 'grand' && f1.cat && f1.titre, `${nom} A. la fiche est ENREGISTRÉE (matière, deux couleurs, colis) avant « Où vendre »`, f1);
+    const etats = await page.evaluate(() => window.__etatsListe.filter((e) => !e.busy && e.n));
+    dit(etats.length && etats.every((e) => e.on === etats[etats.length - 1].on), `${nom} A. la liste des comptes se montre d'emblée avec SON choix (jamais tout éteinte un instant)`, etats);
     await seulVinted(page);
     const b1 = await bouton(page);
     dit(b1 && b1.k === 'publier' && b1.n === '1' && !b1.off && !(await page.$('[data-atvp-eteinte]')), `${nom} A. extension connectée : « Publier sur 1 site », aucune alerte d'extension`, b1);
