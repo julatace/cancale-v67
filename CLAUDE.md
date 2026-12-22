@@ -466,6 +466,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **22 déc. · Audit légal « six pièges » : case « J’ai 18 ans ou plus » (inscription et Google/Discord), prix + renouvellement juste avant « S’abonner », phrase « obligation de paiement » chez Stripe ; rien d’un autre site ni cookie avant un clic (mesuré)** · `2026-12-22-audit-legal.md` · `audit-six-pieges`, banc `six-pieges` · geste : médiateur, adresse des CGV dans Stripe, décider « Résilier » en 3 touchers, relecture par un avocat.
 - **22 déc. · « Panne sur la réception » de 16 h 09 = UN e-mail sans signature Gmail rejoué chaque minute (503 « ancien script » à tort)** : quarantaine neutre « non authentifié » ; /statut dit « un e-mail à réessayer » au lieu de « panne » si d'autres sont rangés · `2026-12-22-collecteur-un-message.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
