@@ -239,6 +239,17 @@ const ecrituresMarketing = (j) => j.filter((x) => x.m === 'POST' && x.u.includes
     const r6 = await app({ action: 'promouvoir', listingId: B, taux: '5', confirme: true });
     dit(r5.code === 200 && r6.code === 409 && r6.j.reason === 'eteint', 'C5 éteindre ne demande rien ; éteinte ⇒ plus aucune promotion ne part', JSON.stringify([r5.j, r6.j]));
   });
+  await essaie('C bis. SON plafond de DÉPENSE du mois (22 déc., lot ebay-complet)', async () => {
+    reset(); await allumer('8');
+    lignes = lignes.filter((r) => r.id !== 'ebay_pub_budget');
+    const r = await app({ action: 'promouvoir', listingId: A, taux: '6', confirme: true });
+    dit(r.code === 409 && r.j.reason === 'plafond-absent' && /dépense/.test(r.j.error) && !ecrituresMarketing(r.journal).length, 'C6 sans SON plafond de dépense ⇒ 409, AUCUNE écriture chez eBay', JSON.stringify({ c: r.code, j: r.j }));
+    lignes.push({ owner: J, id: 'ebay_pub_budget', data: { plafondC: 900 } });   // 9 € ; dépensé ce mois : 6 € + 4 € = 10 €
+    const r2 = await app({ action: 'promouvoir', listingId: A, taux: '6', confirme: true });
+    dit(r2.code === 409 && r2.j.reason === 'plafond-atteint' && !ecrituresMarketing(r2.journal).length, 'C7 dépense du mois (10 €) ≥ SON plafond (9 €) ⇒ 409, rien envoyé', JSON.stringify({ c: r2.code, j: r2.j }));
+    const r3 = await app({ action: 'pubbudgetlire' });
+    dit(r3.code === 200 && r3.j.depenseC === 1000 && r3.j.plafondC === 900 && r3.j.refus === 'plafond-atteint', 'C8 la route rend la dépense lue et SON plafond', JSON.stringify(r3.j));
+  });
   await essaie('D. soldes : le plancher, jamais franchi', async () => {
     reset();
     const corps = { type: 'periode', listingIds: [A, B, C, D, E], debut: new Date(T0 + 120000).toISOString(), fin: new Date(T0 + 7 * 864e5).toISOString(), remise: 10 };
