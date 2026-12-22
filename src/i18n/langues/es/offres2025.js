@@ -103,7 +103,7 @@ export default {
   "po.av.ext.comptes": "Hasta 5 cuentas de Vinted",
   "po.av.ext.colis": "Tus paquetes y etiquetas en VRM",
   "po.av.pro.comptes": "Cuentas ilimitadas",
-  "po.av.pro.sites": "Leboncoin, Vestiaire y eBay",
+  "po.av.pro.sites": "Una plataforma a elegir: Vinted o eBay",
   "po.av.pro.compta": "Contabilidad, números VRM, compras vinculadas",
   "po.av.fil.marque": "Tu marca en cada foto",
   "po.av.fil.ancienne": "El anuncio anterior reconocido",

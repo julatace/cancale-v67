@@ -482,6 +482,8 @@ async function partieRendu() {
       for (const [nom, abo] of Object.entries(ABO)) {
         await essaie('R ' + nom + largeur, async () => {
           const { ctx, pg, erreurs, ecritures } = await ouvrir(abo, 'ventes', largeur);
+          // (22 déc.) La carte flottante se remonte (`key={signe}`, chargée à la demande) : attendre qu'elle ait son texte.
+          if (nom === 'gratuit' || nom === 'resilie') await pg.waitForFunction(() => { const k = document.querySelector('[data-carte-apercu]'); return !!(k && (k.innerText || '').trim()); }, null, { timeout: 8000 }).catch(() => {});
           const v = await lire(pg, 'ventes');
           await pg.screenshot({ path: path.join(SHOTS, `ventes-${nom}-${largeur}.png`) }).catch(() => {});
           const sansErreur = erreurs.length === 0 && !v.porte && v.ecran;
@@ -503,9 +505,12 @@ async function partieRendu() {
       await essaie('R abonnement ' + nom + largeur, async () => {
         const { ctx, pg, erreurs } = await ouvrir(ABO[nom], 'settings', largeur, '&reglage=abonnement');
         await pg.waitForSelector('[data-abonnement]', { timeout: 10000 }).catch(() => {});
-        const v = await pg.evaluate(() => ({ offres: [...new Set([...document.querySelectorAll('[data-offre]')].map((e) => e.getAttribute('data-offre')))], large: document.documentElement.scrollWidth <= window.innerWidth + 1, cles: (document.body.innerText.match(/\b(?:forfait|offres|vitrine|tarifs)\.[a-zA-Z.]+/g) || []).slice(0, 5) }));
+        const v = await pg.evaluate(() => ({ offres: [...new Set([...document.querySelectorAll('[data-offre]')].map((e) => e.getAttribute('data-offre')))], texte: document.body.innerText, large: document.documentElement.scrollWidth <= window.innerWidth + 1, cles: (document.body.innerText.match(/\b(?:forfait|offres|vitrine|tarifs)\.[a-zA-Z.]+/g) || []).slice(0, 5) }));
         await pg.screenshot({ path: path.join(SHOTS, `abonnement-${nom}-${largeur}.png`), fullPage: true }).catch(() => {});
-        dit(erreurs.length === 0 && v.large && v.cles.length === 0 && ['extension', 'pro', 'illimite'].every((o) => v.offres.includes(o)), `${nom} ${largeur} : Abonnement montre 10, 20 et 25 €, sans erreur, sans clé de traduction brute, sans défilement de côté`, JSON.stringify({ v, erreurs: erreurs.slice(0, 2) }));
+        const PXa = require('./_prix-offres.cjs');   // (22 déc., 19 h 45) les montants de la SOURCE, écrits à l'écran
+        const montants = [PXa.EXTENSION, PXa.PRO, PXa.ILLIMITE].every((x) => new RegExp('(^|[^\\d,])' + x.virgule.replace(',', '\\,') + '\\s*€').test(v.texte || ''));
+        v.texte = undefined;
+        dit(erreurs.length === 0 && v.large && v.cles.length === 0 && montants && ['extension', 'pro', 'illimite'].every((o) => v.offres.includes(o)), `${nom} ${largeur} : Abonnement montre ${PXa.EXTENSION.virgule}, ${PXa.PRO.virgule} et ${PXa.ILLIMITE.virgule} €, sans erreur, sans clé de traduction brute, sans défilement de côté`, JSON.stringify({ v, erreurs: erreurs.slice(0, 2) }));
         await ctx.close();
       });
     }
