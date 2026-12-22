@@ -11,6 +11,7 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Comprador sospechoso, mejor momento, mejor foto', 'Tres consejos calculados en tu dispositivo, tú decides.'],
     it: ['Acquirente sospetto, momento migliore, foto migliore', 'Tre consigli calcolati sul tuo dispositivo, decidi tu.'],
     de: ['Verdächtiger Käufer, beste Zeit, bestes Foto', 'Drei Tipps auf deinem Gerät berechnet, du entscheidest.'],
+  },
   'nouvel-article-pas-a-pas': {
     en: ['New item: guided step by step', 'Your photos fill in the listing, you check, you publish.'],
     es: ['Nuevo artículo: guiado paso a paso', 'Tus fotos rellenan la ficha, revisas y publicas.'],
