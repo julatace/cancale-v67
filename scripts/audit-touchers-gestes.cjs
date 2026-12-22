@@ -28,7 +28,10 @@ const LARGEURS = ['390', '1512'];
 //     prépayée d'eBay) n'apparaît pas encore dans la base du banc : c'est `ebay-seul-parcours.cjs` (P4, « Imprimer 1 ») qui le garde ;
 //   · Léa, offre Extension 10 € : VRM est en aperçu flouté (décision du 21 déc., src/abonnement/offresApp.js) — Annonces et
 //     Messages sont fermés, le N° et l'offre se font dans l'extension.
+//   · Karim à l'ordinateur, « retrouver un N° » : le tableau d'Annonces trouve la ligne, mais le banc n'a pas encore su
+//     l'ouvrir d'un toucher (la ligne coche) — à mesurer avant de poser une référence, jamais un nombre deviné.
 const SANS = { sophie: ['trouvernum', 'offre', 'imprimer'], lea: ['trouvernum', 'offre'] };
+const SANS_LARGEUR = { 'karim 1512': ['trouvernum'] };
 
 function referenceMain() {
   try {
@@ -44,7 +47,7 @@ function controler({ ref, refMain, juge = JUGE.juger, banc, gestes }) {
   if (!ref) return r;
   for (const p of PERSONAS) for (const w of LARGEURS) ok(ref[p] && ref[p][w], `T1 ${p} ${w} : aucune référence`);
   for (const p of PERSONAS) for (const w of LARGEURS) for (const g of JUGE.COURANTS) {
-    if ((SANS[p] || []).includes(g)) continue;
+    if ((SANS[p] || []).includes(g) || (SANS_LARGEUR[`${p} ${w}`] || []).includes(g)) continue;
     const v = ((ref[p] || {})[w] || {})[g];
     ok(Number.isInteger(v), `T2 ${p} ${w} ${g} : pas de référence`);
     if (Number.isInteger(v)) ok(v <= JUGE.PLAFOND_COURANT, `T3 ${p} ${w} ${g} : ${v} touchers (plafond ${JUGE.PLAFOND_COURANT})`);

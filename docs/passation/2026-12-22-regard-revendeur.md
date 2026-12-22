@@ -34,18 +34,21 @@ j'ai gagné ce mois · ce qui dort · retrouver un achat · quoi déclarer à l'
 | voir ce qui s'est vendu | 1 (aperçu) | 1 (aperçu) | 1 | 1 | 1 | 1 |
 | imprimer les bordereaux | 1 | 1 | 1 (+ défiler) | 1 | — (banc) | — (banc) |
 | quoi poster | 1 (aperçu) | 1 (aperçu) | 1 | 1 | 1 | 1 |
-| retrouver un N° | — (aperçu) | — (aperçu) | voir le rapport | voir le rapport | sans objet | sans objet |
+| retrouver un N° | — (aperçu) | — (aperçu) | 2 (Annonces → taper → la fiche) | à mesurer (la ligne du tableau coche au lieu d'ouvrir) | sans objet | sans objet |
 | publier un nouvel article | 2 | 2 | 2 | 2 | 2 | 2 |
-| répondre à une offre | — (aperçu) | — (aperçu) | voir le rapport | voir le rapport | sans objet | sans objet |
+| répondre à une offre | — (aperçu) | — (aperçu) | 3 (Messages → le fil) | 2 (Messages → le fil) | sans objet | sans objet |
 | écrire aux favoris | — (aperçu) | — (aperçu) | 1 | 1 | sans objet | sans objet |
 | gagné ce mois | — (aperçu) | — (aperçu) | 0 | 0 | 0 | 0 |
-| ce qui dort | — | — | 5 (Filtrer → Ancienneté) ou — | idem | — | — |
+| ce qui dort | — | — | 5 (Annonces → Filtrer → Ancienneté → Dorment → Voir) | — | — | — |
 | retrouver un achat | 1 (+ 2 défilés) | 1 | 1 (+ 2 défilés) | 1 | — (aucun achat) | — |
 | quoi déclarer (URSSAF) | — (aperçu) | — (aperçu) | 1 | 1 | 1 | 1 |
 | connecter un site | 2 | 3 | 2 | 3 | 2 | 3 |
 
 Les nombres sont les mêmes sur `origin/main` (les corrections de la branche ne changent pas le nombre de touchers,
 sauf « retrouver un N° » : le N° tapé passe maintenant en tête de la liste d'Annonces).
+
+Captures (base inventée) : `docs/design/avant-apres/regard-revendeur-*.png` (Argent « Reçu » avant/après, en-tête de
+Ventes après, Léa à 10 € en aperçu, l'offre de Karim ouverte).
 
 ## Corrigé (sûr, local)
 
