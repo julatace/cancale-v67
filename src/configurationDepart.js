@@ -127,7 +127,7 @@ export function affichageRecommande(contexte) {
   if (c.proprietaire !== false || typeof c.nComptesVinted !== 'number' || typeof c.nVentes30j !== 'number') return null;
   return affichageAuto(c);
 }
-export const CHEMIN_REGLAGE_AFFICHAGE = 'Paramètres → Apparence → Affichage';
+export const CHEMIN_REGLAGE_AFFICHAGE = 'Paramètres → Apparence et langue → Affichage';
 
 // ── LIRE CE QUI EST DÉJÀ ENREGISTRÉ ──────────────────────────────────────────
 export function lireConfiguration(brut) {

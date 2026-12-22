@@ -174,6 +174,7 @@ export default {
   "rt.sync.r.internet": "pas de connexion internet",
   "rt.sync.r.stockage": "le stockage de cet appareil a refusé la modification",
   "rt.sync.r.lus": "tes réglages n’ont pas pu être chargés, nouvel essai seul",
+  "rt.sync.r.acces": "la base a refusé l’enregistrement (accès à ton compte pas confirmé) : tes changements restent sur cet appareil, nouvel essai seul",
   "rt.corb.mis": "Mis à la corbeille",
   "rt.corb.conflit": "Le N°{n} est porté par une autre paire : rien n’est restauré.",
   "rt.corb.conflit.art": "Le N°{n} est porté par un autre article : rien n’est restauré.",

@@ -174,6 +174,7 @@ export default {
   "rt.sync.r.internet": "nessuna connessione internet",
   "rt.sync.r.stockage": "la memoria di questo dispositivo ha rifiutato la modifica",
   "rt.sync.r.lus": "non è stato possibile caricare le impostazioni, nuovo tentativo automatico",
+  "rt.sync.r.acces": "il database ha rifiutato il salvataggio (accesso all’account non confermato): le modifiche restano su questo dispositivo, nuovo tentativo automatico",
   "rt.corb.mis": "Spostato nel cestino",
   "rt.corb.conflit": "Il n. {n} è di un altro paio: niente viene ripristinato.",
   "rt.corb.conflit.art": "Il n. {n} è di un altro articolo: niente viene ripristinato.",

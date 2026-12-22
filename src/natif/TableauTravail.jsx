@@ -77,6 +77,18 @@ export { quandRelatif, CelluleQuand, quandOuRien, IconeCompte } from './RangeeAr
 
 // Le menu déroulant d'un bouton de la barre d'outils (à l'ordinateur) : posé sous le bouton, fermé par Échap, un clic
 // dehors ou un choix. Au téléphone, le même contenu passe dans une <Feuille>.
+// ↓ ↑ Début Fin dans le menu « Filtres » unique : chaque contrôle visible et actif, dans l'ordre du menu (un champ de texte garde ses flèches).
+function flechesUnis(e) {
+  if (e.altKey || e.ctrlKey || e.metaKey || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+  const t = e.target; if (t && t.matches && t.matches('input[type="text"], input[type="search"], textarea, select')) return;
+  const xs = [...e.currentTarget.querySelectorAll('input:not([type="hidden"]), button, [role^="menuitem"]')]
+    .filter((x, i, a) => a.indexOf(x) === i && x.getClientRects().length && !x.disabled && x.getAttribute('aria-disabled') !== 'true');
+  if (!xs.length) return;
+  e.preventDefault(); e.stopPropagation();
+  const i = xs.indexOf(document.activeElement);
+  const j = e.key === 'Home' ? 0 : e.key === 'End' ? xs.length - 1 : e.key === 'ArrowDown' ? (i + 1) % xs.length : (i <= 0 ? xs.length - 1 : i - 1);
+  try { xs[j].focus(); } catch (_) {}
+}
 function Deroulant({ ouvert, onFermer, libelle, droite = false, large = false, haut = false, children, attrs = null }) {
   const ref = React.useRef(null);
   React.useEffect(() => {
@@ -179,7 +191,11 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   vide = '', videRecherche = '', pasSu = '', grille = true, Icon = null, attrs = null, enfants = null, outilsPlus = null, groupe = null, avantOutils = null, ligneChoisie = '', cases = true, coches = null, onCocher = null, iconeVide = 'search', actionPasSu = null, carteGrille = null, carteCorps = 0,
   menusPlus = [], directesMax = 3, directesPossibles = false, videVisibles = false, menuTri = false, apresOutils = null, carteTel = null, menuStatut = true,
   recherche: rechercheVue = undefined, onRecherche = null, triVue = undefined, onTriVue = null, statutsVue = undefined, onStatutsVue = null,
-  actionsSurCoches = false, statutsPilules = false, actionsPlus = null, gestesLigne = null, grouperActions = null }) {
+  actionsSurCoches = false, statutsPilules = false, actionsPlus = null, gestesLigne = null, grouperActions = null, filtresUnis = null }) {
+  // (21 déc., niveau Revolut — Julien : « c'est quoi ces filtres », une barre d'outils sur deux lignes, coupée à droite) `filtresUnis`
+  // { n, libellePlus, onPlus } : à l'ordinateur, Statut et les `filtres` de l'écran vont dans UN menu « Filtres · N » (une section
+  // chacun, les MÊMES choix, les MÊMES data-tt-*), plus une entrée vers la feuille de l'écran (Plateforme · Comptes · Marque…).
+  // N = les statuts cochés + les filtres posés ici + `n` (ceux de la feuille). Le téléphone ne change pas.
   // (8 déc., prix mini à l'ordinateur) `actionsPlus({ fermer, Choix })` : un bloc posé EN TÊTE du menu « Choisir une action » (une chose à faire : vue sans défiler)
   // (l'écran en donne le contenu ; `Choix` = la même rangée de menu ; `fermer` referme le menu).
   // (7 déc., tableaux-de-bord, maquettes « style Vintex ») `statutsPilules` : à l'ordinateur, le filtre Statut est une rangée de PILULES
@@ -397,13 +413,28 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // (7 déc., tableaux-de-bord) « Mis à jour il y a N min » ⟳ : à l'ordinateur sans pastille de compte (l'écran pose sa barre Plateformes ·
   // Comptes), la fraîcheur vit au bout de la ligne « N articles » — plus de ligne entière pour elle seule (Vintex : titre, outils, nombre).
   const majDansNombre = !!(ordinateur && compte === null);
+  // (21 déc., niveau Revolut — moment « lecture de Vinted », validé par Julien) La relecture se VOIT : pendant, une ligne de
+  // progression à tête lumineuse sous la barre ; à la fin, le ⟳ devient une coche et « À jour » le dit 1,6 s. Rien d'inventé :
+  // la coche ne vient QUE d'une lecture qui finit (rafraichit vrai → faux) ET qui a rendu une date (`majLe` lue).
+  const [aJour, setAJour] = React.useState(false);
+  const etaitEnLecture = React.useRef(false);
+  React.useEffect(() => {
+    if (rafraichit) { etaitEnLecture.current = true; setAJour(false); return undefined; }
+    if (!etaitEnLecture.current) return undefined;
+    etaitEnLecture.current = false;
+    if (typeof majLe !== 'number') return undefined;
+    setAJour(true);
+    const t = setTimeout(() => setAJour(false), 1600);
+    return () => clearTimeout(t);
+  }, [rafraichit, majLe]);
   const majBloc = (
     <>
       {/* (14 déc., simplifier 2) Rien lu (`lignes === null`) : l'état vide le DIT déjà (« Favoris pas lus. ») — la fraîcheur se tait, une
           seule phrase ; « Colonnes » se tait aussi (aucun tableau à régler). Le ⟳ reste. */}
       {lignes === null ? null : <span className="n-tt-maj" data-copie-vide="" data-tt-maj={majLe === undefined ? 'lecture' : majLe == null ? 'passu' : 'lu'}>{depuisMaj(majLe, maintenant)}</span>}
       {onRafraichir ? <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" data-tt-rafraichir="" aria-label={tr('tableau.rafraichir')} title={tr('tableau.rafraichir')}
-        disabled={rafraichit} aria-busy={rafraichit ? 'true' : undefined} onClick={() => onRafraichir()}>{ic('sync', 18)}</button> : null}
+        disabled={rafraichit} aria-busy={rafraichit ? 'true' : undefined} data-tt-ajour={aJour ? '' : undefined} onClick={() => onRafraichir()}>{aJour ? <svg className="n-tt-coche" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M5 12.5l4.2 4.2L19 7"/></svg> : ic('sync', 18)}</button> : null}
+      {aJour ? <span className="n-tt-ajour" role="status">{tr('tableau.aJour')}</span> : null}
     </>
   );
   const tete = majDansNombre ? null : (
@@ -454,7 +485,8 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   );
   const corpsStatut = (
     <div className="n-tt-pop-liste" data-tt-statuts="">
-      {statuts.map((s) => <CaseMenu key={s.cle} coche={statutsSel.has(s.cle)} onChange={() => basculerStatut(s.cle)} libelle={s.libelle} n={comptes[s.cle] || 0} attrs={{ 'data-tt-statut': s.cle }}/>)}
+      {/* (21 déc., niveau Revolut) Dans le menu « Filtres » unique, un statut à 0 qui n'est pas coché n'est pas un choix : il se tait. */}
+      {statuts.filter((s) => !(filtresUnis && ordinateur) || (comptes[s.cle] || 0) > 0 || statutsSel.has(s.cle)).map((s) => <CaseMenu key={s.cle} coche={statutsSel.has(s.cle)} onChange={() => basculerStatut(s.cle)} libelle={s.libelle} n={comptes[s.cle] || 0} attrs={{ 'data-tt-statut': s.cle }}/>)}
       {nStatuts ? <button type="button" className="n-tt-lien" data-tt-statuts-tous="" onClick={() => setStatutsSel(new Set())}>{tr('tableau.statutTous')}</button> : null}
     </div>
   );
@@ -475,6 +507,22 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
     <div className="n-tt-pop-liste" role="menu" aria-label={f.libelle}>
       {f.options.map((o) => <ChoixMenu key={o.cle} choisi={f.valeur === o.cle} libelle={o.libelle} icone={o.icone || null} n={o.n != null ? o.n : null} onClick={() => { f.onChange(o.cle); setMenu(''); }} attrs={{ 'data-tt-filtre-choix': f.cle + ':' + o.cle }}/>)}
     </div>);
+  // (21 déc., niveau Revolut) LE menu « Filtres » de l'ordinateur (`filtresUnis`) : une section par filtre, rien d'autre de neuf.
+  const unis = !!(filtresUnis && ordinateur);
+  const avecStatut = statuts.length && menuStatut && !statutsPilules;
+  // (21 déc., niveau Revolut — coordinateur) les statuts cochés PAR DÉFAUT ne comptent pas : « Filtres » sans nombre tant que rien
+  // n'a changé ; sinon, le nombre de statuts cochés (le choix du vendeur).
+  const statutsAuDefaut = avecStatut && statutsDefaut && statutsSel.size === statutsDefaut.length && statutsDefaut.every((k) => statutsSel.has(k));
+  const nUnis = unis ? (avecStatut && !statutsAuDefaut ? nStatuts : 0) + filtres.filter((f) => f.options[0] && f.valeur !== f.options[0].cle).length + (Number(filtresUnis.n) || 0) : 0;
+  const corpsUnis = unis ? (
+    // (21 déc., accessibilité — banc accessibilite-contrat I) Le menu « Filtres » réunit des cases (statuts) et des menus (un par filtre) :
+    // ↓ ↑ Début Fin parcourent TOUT le menu, d'une section à l'autre (sinon le clavier restait sur la première case).
+    <div className="n-tt-unis" data-tt-unis="" onKeyDown={flechesUnis}>
+      {avecStatut ? <section className="n-tt-unis-section" data-tt-unis-section="statut"><p className="n-tt-unis-titre">{tr('tableau.statut')}</p>{corpsStatut}</section> : null}
+      {filtres.map((f) => <section key={f.cle} className="n-tt-unis-section" data-tt-unis-section={f.cle} data-tt-filtre={f.cle} data-tt-filtre-valeur={f.valeur}><p className="n-tt-unis-titre">{f.libelle}</p>{corpsFiltre(f)}</section>)}
+      {filtresUnis.onPlus ? <button type="button" data-n-famille="lien" className="n-tt-unis-plus" data-tt-unis-plus="" onClick={() => { setMenu(''); filtresUnis.onPlus(); }}>
+        <span>{filtresUnis.libellePlus || tr('tableau.filtresPlus')}</span>{filtresUnis.n ? <b className="n-tt-unis-n">{filtresUnis.n}</b> : null}<span className="n-tt-unis-chevron" aria-hidden="true">›</span></button> : null}
+    </div>) : null;
   const colsTri = colonnes.filter((c) => c.trierMenu);
   const corpsTri = (
     <div className="n-tt-pop-liste" role="menu" aria-label={tr('tableau.trier')} data-tt-tris="">
@@ -498,13 +546,14 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
 
   const recherche = <ChampRecherche valeur={q} onChange={setQ} placeholder={placeholder || tr('tableau.chercher')} libelle={placeholder || tr('tableau.chercher')} attrs={{ 'data-tt-champ': '' }}/>;
   const outils = (
-    <div className="n-tt-outils" data-tt-outils="">
+    <div className="n-tt-outils" data-tt-outils="" data-tt-lecture={rafraichit ? '' : undefined}>
       {/* (7 déc., tableaux-de-bord) « Choisir une action ▾ » en tête de la barre d'outils, à l'ordinateur aussi (comme Vintex) : la barre de
           sélection garde ses boutons directs. */}
       {actions.length ? outil('action', A && !surCoches ? A.libelle : tr('tableau.choisirAction'), corpsActions, { large: !!grouper && ordinateur, actif: !!A && !surCoches, attrs: { 'data-tt-action-choisie': A && !surCoches ? A.cle : '' } }) : null}
       <div className="n-tt-recherche" data-tt-recherche="" ref={refChamp}>{recherche}</div>
-      {statuts.length && menuStatut && !(ordinateur && statutsPilules) ? outil('statut', nStatuts ? tr('tableau.statutN', { n: nStatuts }) : tr('tableau.statut'), corpsStatut, { icone: ic('filter', 16), actif: nStatuts > 0 }) : null}
-      {filtres.map((f) => outil('filtre:' + f.cle, libFiltre(f), corpsFiltre(f), { icone: (f.options.find((x) => x.cle === f.valeur) || {}).icone || null, actif: f.options[0] && f.valeur !== f.options[0].cle, attrs: { 'data-tt-filtre': f.cle, 'data-tt-filtre-valeur': f.valeur } }))}
+      {unis ? outil('filtres', nUnis ? tr('tableau.filtresN', { n: nUnis }) : tr('tableau.filtres'), corpsUnis, { icone: ic('filter', 16), actif: nUnis > 0, large: true, attrs: { 'data-tt-filtres-unis': String(nUnis), 'data-tt-filtres-valeurs': filtres.map((f) => f.cle + ':' + f.valeur).join(','), ...(filtresUnis.attrs || {}) } }) : null}
+      {!unis && statuts.length && menuStatut && !(ordinateur && statutsPilules) ? outil('statut', nStatuts ? tr('tableau.statutN', { n: nStatuts }) : tr('tableau.statut'), corpsStatut, { icone: ic('filter', 16), actif: nStatuts > 0 }) : null}
+      {!unis && filtres.map((f) => outil('filtre:' + f.cle, libFiltre(f), corpsFiltre(f), { icone: (f.options.find((x) => x.cle === f.valeur) || {}).icone || null, actif: f.options[0] && f.valeur !== f.options[0].cle, attrs: { 'data-tt-filtre': f.cle, 'data-tt-filtre-valeur': f.valeur } }))}
       {menuTri && colsTri.length ? outil('tri', colTri ? tr('tableau.trierPar', { col: colTri.libelle }) : tr('tableau.trier'), corpsTri, { icone: ic('trier', 16), actif: !!colTri, attrs: { 'data-tt-trier-menu': colTri ? colTri.cle + ':' + tri.sens : '' } }) : null}
       {(menusPlus || []).filter(Boolean).map((m) => <React.Fragment key={m.cle}>{outil('plus:' + m.cle, m.libelle, m.corps, { icone: m.icone || null, actif: !!m.actif, large: true, droite: !!m.droite, attrs: { 'data-tt-menu-plus': m.cle, ...(m.attrs || {}) } })}</React.Fragment>)}
       {outilsPlus ? <><span className="n-tt-espace"/>{outilsPlus}</> : null}
@@ -577,7 +626,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
                   <span className="n-tt-article">
                     {l.icone ? <span className="n-tt-avatar" aria-hidden="true">{l.icone}</span> : <Vignette src={l.photo || ''} alt="" taille={48} image={l.image || null}/>}
                     <span className="n-tt-article-texte">
-                      <span className="n-tt-article-titre" title={l.titre || ''}>{l.titre || tr('tableau.sansTitre')}</span>
+                      <span className="n-tt-article-titre" title={l.titre || ''}>{l.avantTitre || null}{l.titre || tr('tableau.sansTitre')}</span>
                       {metaArticle(l)}
                     </span>
                   </span>

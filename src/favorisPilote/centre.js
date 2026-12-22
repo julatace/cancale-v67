@@ -105,7 +105,7 @@ export function personnesVinted({ p, apercu, vue, uid, compte = '', reponses = n
       titre: l.titre, photo: l.photo, prix: l.prix, pseudo: l.pseudo, taille: str(x.taille), recu: l.recu, etat, heure: l.heure, vers,
       raison: etat === 'pas' || etat === 'verifier' || etat === 'indispo' || (etat === 'deja' && !RAISONS_DEJA.includes(raisonDe(x, j))) ? raisonDe(x, j) : '',
       offre: l.offre, offreFaite: x.offreFaite === true || !!(j && j.offre), resultat: resultatDe(envois, l.itemId, acheteurId),
-      ecrit: etat === 'envoye' || etat === 'deja', cochable: l.cochable === true, num: fiche && fiche.numero != null ? str(fiche.numero) : '',
+      ecrit: etat === 'envoye' || etat === 'deja', cochable: l.cochable === true, acheteurId, num: fiche && fiche.numero != null ? str(fiche.numero) : '',
     };
   });
 }

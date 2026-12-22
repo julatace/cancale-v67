@@ -38,6 +38,7 @@ import RelierBoite from './RelierBoite.jsx';
 import RelierMaBoite from './RelierMaBoite.jsx';
 import { phraseARelier } from './relierCompte.js';
 import CadreEmail from './CadreEmail.jsx';
+import { MarqueNouveau, useNouveautes } from './vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : un e-mail capté pas encore vu (variante forte)
 import { streamAllume } from './modeStream.js';
 import { prendreDemande, DEMANDE_RECHERCHE } from './rechercheEcran.js';
 import { SEGMENTS_EMAILS, filtresDuSegment, segmentDesFiltres, numeroEmail, estRange, separerRanges } from './designV2/messagesV2.js';
@@ -383,7 +384,7 @@ const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu
       {/* (9 déc., v4 maquette 22) Au téléphone : une tuile d'icône par nature, le sujet, « expéditeur · heure ». */}
       <span className="n-mail-v4-ic" aria-hidden="true"><Glyphe nom={ICONE_TYPE[r] || 'mail'} taille={18}/></span>
       <span className="n-mail-txt">
-        <span className="n-mail-de" data-boite-de-ligne=""><span className="n-mail-sujet" data-boite-sujet-ligne="" data-mail-sujet="" data-boite-titre-article={article ? '1' : undefined}>{titreL}</span></span>
+        <span className="n-mail-de" data-boite-de-ligne=""><span className="n-mail-sujet" data-boite-sujet-ligne="" data-mail-sujet="" data-boite-titre-article={article ? '1' : undefined}><MarqueNouveau genre="emails" id={e.id} t={dateEmail(e)}/>{titreL}</span></span>
         <span className="n-mail-date">{e.pj > 0 ? <span className="n-mail-pj" data-boite-pj={e.pj} aria-label={tr('emails.piecesJointes')}>{Ic.trombone}</span> : null}<time dateTime={dateEmail(e) || ''}>{h}</time></span>
         <span className="n-mail-v4-2" data-mail-v4-2="">{[de, h].filter(Boolean).join(' · ')}</span>
         <span className="n-mail-milieu">
@@ -572,6 +573,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
     setAvis(filtreActif ? tr('mail.marquesLus', { n: charges.length }) : tr('mail.toutLu'));
   };
   const maintenant = useMemo(() => Date.now(), [pages]);
+  useNouveautes('emails', pages && Array.isArray(pages.emails) ? pages.emails.map((e) => ({ id: e.id, t: dateEmail(e) })) : null);   // (21 déc.) le nombre pour le menu
   // Comme Mail : pendant que la boîte cherche chez VRM, les e-mails DÉJÀ lus qui contiennent le mot se montrent.
   const motLocal = saisie.trim().length >= 2 && saisie.trim() !== cherche ? saisie.trim().toLowerCase() : '';
   const groupes = useMemo(() => {

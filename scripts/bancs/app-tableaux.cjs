@@ -103,7 +103,7 @@ async function comportements(pg, ctx, port, vue, ou, tel) {
   // T7 le nombre par défaut (Annonces) = le segment « En ligne » d'hier.
   if (vue === 'annonces') { const n = await lireNombre(pg); const att = await pg.evaluate(() => window.__banc.compteEnLigne); dit(n === att, `T7 ${ou} : ${n} articles par défaut = compterArticles « En ligne » (${att})`, [n, att]); }
   // T6 chaque compteur du filtre Statut = les lignes affichées quand il est coché seul.
-  await toucher('[data-tt-ouvre="statut"]'); await pg.waitForTimeout(250);
+  await toucher('[data-tt-ouvre="statut"], [data-tt-ouvre="filtres"]'); await pg.waitForTimeout(250);   // (21 déc.) Annonces à l'ordinateur : le statut vit dans « Filtres »
   const cases = await pg.evaluate(() => [...document.querySelectorAll('[data-tt-statut]')].filter((x) => x.getClientRects().length).map((x) => ({ cle: x.getAttribute('data-tt-statut'), n: Number(x.querySelector('[data-tt-n]').getAttribute('data-tt-n')), coche: x.getAttribute('data-tt-coche') === '1' })));
   await pg.screenshot({ path: path.join(SHOTS, `${vue}-statut-${tel ? 390 : 1512}.png`) });
   const mal = [];
