@@ -129,7 +129,10 @@ function RangeeAchat({ t, Photo, onToucher, v4 = false, fini = false, plusieursC
   const ou = ouVaAchat(t);
   const pointV = ou.point || point, lieuV = ou.lieu || pointLieu;
   const transport = !trNom && !pointV && !ou.enChemin ? null : <span className="n-v4-transport" data-av-transport={trCle || ''} data-av-dest-sorte={ou.cle}>
-    {trNom ? <span className="n-v4-transport-tr">{trCle ? <LogoTransporteur cle={trCle} taille={18}/> : null}<span className="n-v4-transport-nom">{trNom}</span></span> : null}
+    {trNom ? <span className="n-v4-transport-tr">{trCle ? <LogoTransporteur cle={trCle} taille={18}/> : null}<span className="n-v4-transport-nom">{trNom}</span></span>
+      // (22 déc., capture de Julien : « Super U Cancale » seul sur une rangée, « Mondial Relay … Intermarché » sur la voisine) le
+      // transporteur pas lu garde SA place : « — » en gris (jamais le mot « inconnu », sa demande du 20 déc.), le point au même endroit.
+      : pointV || ou.sorte === 'domicile' ? <span className="n-v4-transport-tr" data-av-tr-pas-lu=""><span className="n-v4-transport-nom av3-tr-tiret" aria-hidden="true">—</span></span> : null}
     {pointV ? <span className="n-v4-relais" data-av-relais="" aria-label={tr('av.arriveA', { point: [pointV, lieuV].filter(Boolean).join(', ') })}><PointRelaisIc/><span className="n-v4-relais-nom">{pointV + (ou.sorteTexte ? ' · ' + ou.sorteTexte : '')}</span></span>
       : ou.sorte === 'domicile' ? <span className="n-v4-relais" data-av-domicile=""><PointRelaisIc/><span className="n-v4-relais-nom">{ou.sorteTexte}</span></span> : null}
     {/* (21 déc., train 7) « — · raison » EST l'état « point pas encore connu » de la ligne du transport (16 déc., relais-photo-achat :
@@ -556,7 +559,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const origineTouche = !origine || !(origine.nKops > 0 || origine.valeur) ? null : ordi
     ? <Pilule actif={origine.valeur === 'kops'} presse={origine.valeur === 'kops'} n={origine.nKops} className="av3-origine"
         attrs={{ 'data-av-origine': origine.valeur || 'toutes' }} onClick={() => origine.choisir(origine.valeur === 'kops' ? '' : 'kops')}>{tr('av3.origineKops')}</Pilule>
-    : <button type="button" className="stc-puce av3-fpuce av3-origine" aria-pressed={origine.valeur === 'kops' ? 'true' : 'false'} data-av-origine={origine.valeur || 'toutes'}
+    : <button type="button" className="stc-puce av3-fpuce sb-touche av3-origine" aria-pressed={origine.valeur === 'kops' ? 'true' : 'false'} data-av-origine={origine.valeur || 'toutes'}
         onClick={() => origine.choisir(origine.valeur === 'kops' ? '' : 'kops')}><span className="stc-puce-lib">{tr('av3.origineKops')}</span><span className="av3-origine-n">{nb(origine.nKops)}</span></button>;
   if (ordi) {
     const enVue = (cle) => { choisir('retirer'); setTimeout(() => { try { const el = document.querySelector(`[data-av-point="${String(cle).replace(/["\\]/g, '')}"]`); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) { /* rien */ } }, 30); };
@@ -633,11 +636,11 @@ function AchatsV3Tel({ vue, choisir, casesN, LIB, ONGLETS, attrsCase, attrsSecti
           (`stc-b`, même dessin que ses « Site ▾ · Compte ▾ ») : « Filtres ▾ » ouvre LA feuille d'Achats (comptes, sites, trier,
           affichage) — le seul système de filtres ; « Chercher » ouvre le champ. */}
       <div className="stc stc-b av3-frang" data-av3-frang=""><div className="stc-defile" role="group" aria-label={tr('av3.filtres')}>
-        <button type="button" className="stc-puce av3-fpuce" aria-haspopup="dialog" onClick={plusDActions} data-achats-filtres-ouvrir="">
+        <button type="button" className="stc-puce av3-fpuce sb-touche" aria-haspopup="dialog" onClick={plusDActions} data-achats-filtres-ouvrir="">
           <IconeV3 nom="filtre" taille={16}/><span className="stc-puce-lib">{tr('av3.filtres')}</span>
           <svg className="av3-fpuce-chevron" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
-        <button type="button" className="stc-puce av3-fpuce" aria-pressed={filtre || q ? 'true' : 'false'} onClick={() => setFiltre((f) => !f)} data-av3-chercher="">
+        <button type="button" className="stc-puce av3-fpuce sb-touche" aria-pressed={filtre || q ? 'true' : 'false'} onClick={() => setFiltre((f) => !f)} data-av3-chercher="">
           <IconeV3 nom="loupe" taille={16}/><span className="stc-puce-lib">{tr('v4.chercher')}</span>
         </button>
         {origineTouche}

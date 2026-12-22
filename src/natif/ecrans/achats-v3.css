@@ -432,3 +432,31 @@ html:root:root body .av3-tt .av3-tt-rangee { display: grid !important; grid-temp
 @media (max-width: 599px) { :root:root body [data-av-tuile] .av3-meta[data-tt-meta] { flex-wrap: wrap !important; white-space: normal !important; row-gap: 2px !important; overflow: visible !important; } }
 .av3-probables-pourquoi { margin: -4px 0 10px; padding-inline: 4px; font-size: 13px; color: var(--n-encre-2, #555555); }
 @media (max-width: 599px) { .av3-probables-pourquoi { padding-inline: 22px; } }
+
+/* ── (22 déc., capture de Julien en production, iPhone sombre) ──────────────────────────────────────────────────────────────
+   (a) Les statuts d'Achats au téléphone : des capsules dans une rangée qui défile, coupées des deux côtés (« …te 38 », « Annu… »).
+       Maintenant des TUILES en grille, toutes visibles, jamais coupées : le nom en haut, le nombre dessous ; la tuile choisie
+       enfoncée avec SA diode (6 px). Seul l'écran Achats change (`.av3-onglets`, posé par AchatsV3Tel).
+   (b) « Filtres » et « Chercher » : la touche de l'app (`.sb-touche` : rayon 13, plaque), plus des capsules.
+   (c) Le transporteur pas lu garde sa place (« — »), le point au même endroit sur chaque rangée. */
+html:root:root:root:root:root:root:root:root:root body .av3-tel > .stc-b .stc-defile.av3-onglets {
+  display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important;
+  overflow: visible !important; padding: 0 22px !important; scroll-padding: 0 !important; }
+html:root:root:root:root:root:root:root:root:root body .av3-tel > .stc-b .stc-defile.av3-onglets > .stc-puce {
+  height: auto !important; min-height: 58px !important; min-width: 0 !important; width: 100% !important; padding: 9px 12px !important;
+  flex-direction: column !important; align-items: flex-start !important; justify-content: center !important; gap: 2px !important;
+  border: 0 !important; border-radius: 13px !important; background: var(--n-v3-plaque, var(--n-v3-puits)) !important;
+  color: var(--n-v3-gris-2) !important; font: 500 13px/16px var(--n-police) !important; white-space: nowrap !important; text-align: left !important; }
+html:root:root:root:root:root:root:root:root:root body .av3-tel > .stc-b .stc-defile.av3-onglets > .stc-puce .stc-puce-lib {
+  max-width: 100% !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+html:root:root:root:root:root:root:root:root:root body .av3-tel > .stc-b .stc-defile.av3-onglets > .stc-puce .stc-puce-n {
+  min-width: 0 !important; font: 600 17px/20px var(--n-police) !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre) !important; opacity: 1 !important; }
+html:root:root:root:root:root:root:root:root:root body .av3-tel > .stc-b .stc-defile.av3-onglets > .stc-puce[aria-checked="true"] {
+  background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
+html:root:root:root:root:root:root:root:root:root body .av3-tel > .stc-b .stc-defile.av3-onglets > .stc-puce[aria-checked="true"] .stc-puce-n { color: inherit !important; }
+html:root:root:root:root:root:root:root:root:root body .av3-tel > .stc-b .stc-defile.av3-onglets > .stc-puce[aria-checked="true"]::after {
+  content: '' !important; position: absolute !important; top: 10px !important; right: 10px !important; width: 6px !important; height: 6px !important;
+  border-radius: 50% !important; background: currentColor !important; }
+html:root:root:root:root:root:root:root:root:root body .av3-frang .av3-fpuce.sb-touche { border-radius: 13px !important; background: var(--n-v3-plaque, var(--n-v3-puits)) !important; }
+html:root:root:root:root:root:root:root:root:root body .av3-frang .av3-fpuce.sb-touche[aria-pressed="true"] { background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; }
+html:root:root:root:root:root:root:root:root:root body .av3-tr-tiret { color: var(--n-v3-gris-2, var(--n-encre-2)) !important; opacity: .7 !important; }
