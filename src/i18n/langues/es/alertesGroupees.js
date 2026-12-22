@@ -3,5 +3,6 @@ export default {
   "alertesG.rien": "Todo va bien",
   "alertesG.voir": "ver las alertas",
   "alertesG.titre": "Alertas",
+  "alertesG.verifier": "Comprobar que todo va bien",
   "alertesG.vide": "Ninguna alerta por ahora."
 };

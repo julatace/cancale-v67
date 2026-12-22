@@ -156,7 +156,7 @@ export function LigneAlertes({ Icon = null }) {
   if (!n && aucun) return null;
   if (pasSu && n === 0) return null;
   const versTvb = !n && !aucun && (ailleurs > 0 || inconnu);
-  const titre = n > 0 ? tr('alertesG.n', { n }) : aucun ? tr('tvb.resume.aucun') : ailleurs > 0 ? tr('tvb.resume.points', { n: ailleurs }) : inconnu ? tr('uv.aVerifier') : tr('alertesG.rien');
+  const titre = n > 0 ? tr('alertesG.n', { n }) : aucun ? tr('tvb.resume.aucun') : ailleurs > 0 ? tr('tvb.resume.points', { n: ailleurs }) : inconnu ? tr('alertesG.verifier') : tr('alertesG.rien');
   return (
     <Groupe attrs={{ 'data-alertes-ligne': String(n), 'data-v2-bloc': 'alertes', ...(aucun && !n ? { 'data-alertes-aucun': '' } : {}), ...(versTvb ? { 'data-alertes-tvb': inconnu && !ailleurs ? 'passu' : String(ailleurs) } : {}) }}>
       <Rangee icone={Icon ? <Icon name={n > 0 || ailleurs > 0 ? 'alert' : inconnu && !aucun ? 'help' : aucun ? 'link' : 'check'} size={22}/> : null} titre={titre} ton={n > 0 || ailleurs > 0 ? 'ambre' : 'neutre'} fin="chevron"
