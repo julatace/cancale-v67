@@ -40,7 +40,8 @@ export async function ligneServeur(owner) {
     return Array.isArray(j) ? { l: j[0] || null } : { ko: 0 };
   };
   try {
-    let x = await lire('statut,fin_periode,plan,comptes_vendeurs');
+    // (22 déc.) + `impaye_depuis` : la date du 1er échec (006), la borne des 14 jours d'un impayé (`planEffectif`).
+    let x = await lire('statut,fin_periode,plan,comptes_vendeurs,impaye_depuis');
     if (x.ko === 400) x = await lire('statut,fin_periode');
     return 'l' in x ? x.l : undefined;
   } catch (_) { return undefined; }
@@ -69,14 +70,17 @@ export async function planServeur(owner, { proprietaire = false, obligatoire = f
   // Ligne pas lue ⇒ `null` (pas su) ; aucune ligne ⇒ statut vide (Gratuit, sauf essai en cours).
   const statut = ligne === undefined ? undefined : (ligne ? String(ligne.statut || '') : '');
   // L'essai pas lu (063 absente) : on ne l'invente pas — un compte sans abonnement reste Gratuit.
-  const plan = planEffectif({ proprietaire, obligatoire, statut, planAbonnement, essai: essai || null, maintenant });
+  const plan = planEffectif({ proprietaire, obligatoire, statut, planAbonnement, essai: essai || null, impayeDepuis: ligne ? ligne.impaye_depuis : null, maintenant });
   // (21 déc.) « Une porte qu'on ne sait pas lire n'ouvre jamais » : abonnement obligatoire et SA ligne pas lue ⇒ `pasSu`
   // (la route `permis` refuse, 503) — jamais « libre » sur un hoquet de la base.
   const pasSu = obligatoire === true && statut === undefined;
   const pfEssai = essai && essaiEnCours(essai, maintenant) && plateformeValide(essai.plateforme) ? essai.plateforme : null;
   const cv = ligne && ligne.comptes_vendeurs && typeof ligne.comptes_vendeurs === 'object' ? ligne.comptes_vendeurs : null;
   const regle = regleVentes({ plan, plateformeSolo: plan === PLAN_SOLO ? (statut && ['active', 'trialing', 'past_due'].includes(statut) ? (cv && cv.plateforme) : pfEssai) : null });
-  return { plan, regle, essai, finAncien: plan === PLAN_GRATUIT ? finAncienDe(ligne, essai, maintenant) : null, ligne, pasSu };
+  // `planSouscrit` : l'offre de SON abonnement vivant (pour l'écran « ton offre »), même quand elle ne bride pas encore
+  // (abonnement pas obligatoire) ; jamais une porte.
+  const planSouscrit = statut && ['active', 'trialing', 'past_due'].includes(statut) && planValide(planAbonnement) ? planAbonnement : null;
+  return { plan, regle, essai, finAncien: plan === PLAN_GRATUIT ? finAncienDe(ligne, essai, maintenant) : null, ligne, pasSu, planSouscrit };
 }
 
 // LA COUPURE D'UN ANCIEN ABONNÉ : la fin de sa dernière période payée (ligne `abonnements` qui n'est plus vivante)
@@ -174,15 +178,34 @@ export async function placeLue(owner, plateforme, compte, plafond, { maintenant 
 // La décision d'une place LUE : 0 (une place libre l'attend) vaut « oui » pour une vérification.
 export const decisionPlaceLue = (plan, v) => (v === 0 ? 'ok' : decisionCompte(plan, v));
 // Les comptes Vinted qui ont une place (pour l'écran : « 1/1 compte Vinted »). `null` = pas su.
-export async function comptesOffreDe(owner, plateforme = 'vinted') {
+// (22 déc.) `plafond` : seulement les comptes qui ont une place DANS l'offre (rang ≤ plafond) — les comptes vus sous Tout VRM
+// au-delà gardent leur rang (pour remonter), sans place.
+export async function comptesOffreDe(owner, plateforme = 'vinted', plafond = null) {
   const S = service();
   if (!S || !UUID.test(String(owner || ''))) return null;
   try {
     const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/comptes_offre?owner=eq.${encodeURIComponent(owner)}&plateforme=eq.${encodeURIComponent(plateforme)}&select=compte,rang&order=rang.asc`, { headers: sbCle(S) });
     if (!r.ok) return null;
     const j = await r.json();
-    return Array.isArray(j) ? j.map((x) => String(x && x.compte)).filter(uidValide) : null;
+    return Array.isArray(j) ? j.filter((x) => x && (plafond == null || Number(x.rang) <= plafond)).map((x) => String(x && x.compte)).filter(uidValide) : null;
   } catch (_) { return null; }
+}
+
+// ⚠️⚠️ (22 déc., abonnement-bout-en-bout) LA BAISSE D'OFFRE EST DÉTERMINISTE. Avant, Tout VRM (sans limite) ne prenait
+// aucune place : après Tout VRM → Extension avec 7 comptes, les 5 PREMIERS À AGIR APRÈS la baisse prenaient les places
+// (n'importe lesquels, selon l'appareil le plus rapide). Désormais chaque compte Vinted qui fait un VRAI geste prend son
+// rang dans `comptes_offre` quelle que soit l'offre (sous Tout VRM aussi, sans plafond utile) : LA RÈGLE, dite au vendeur,
+// est « les N premiers comptes que VRM a vus agir gardent leur place » — l'ordre est fixé une fois, par le serveur, et
+// ne dépend jamais de qui agit le premier après la baisse. Rien n'est supprimé (un compte sans place garde ses lignes ;
+// remonter à Tout VRM les rend toutes actives). Sans limite, la place n'est qu'une NOTE : une base muette (064 absente)
+// ne refuse jamais rien à Tout VRM. Une note par compte et par instance (mémoire) : pas un appel par geste.
+export const PLAFOND_NOTE = 10000;
+const notes = new Set();
+export async function noterPlace(owner, compte, prendre) {
+  const k = `${owner}|${compte}`;
+  if (notes.has(k)) return;
+  notes.add(k);
+  try { const v = await (prendre || rangCompte)(owner, 'vinted', compte, PLAFOND_NOTE); if (!Number.isInteger(v)) notes.delete(k); } catch (_) { notes.delete(k); }
 }
 
 // Les phrases (le texte de l'écran passe par tr() dans l'app et l'extension, par `raison` ; celles-ci sont le repli).
@@ -194,7 +217,8 @@ const PHRASES = {
   quota: (a) => `Limite de l’offre Gratuit atteinte (${QUOTAS_GRATUIT[a].plafond} ${NOMS_ACTION[a]} ${MOTS_PERIODE[QUOTAS_GRATUIT[a].periode]}) : rien n’est parti. L’offre Extension (10 €) les ouvre sans limite.`,
   pasSu: 'Je n’ai pas pu compter ce geste : rien n’est parti. Réessaie dans un moment.',
   // (21 déc.) Les comptes Vinted de l'offre, Kops, et l'extension qui ne dit pas quel compte agit.
-  comptes: (max) => `Ton offre sert ${max} compte${max > 1 ? 's' : ''} Vinted : rien n’est parti pour celui-ci. Extension (10 €) : 5 comptes ; Tout VRM (20 €) : sans limite.`,
+  // (22 déc.) La règle des places, DITE : les premiers comptes vus agir gardent leur place ; rien n'est supprimé.
+  comptes: (max) => `Ton offre sert ${max} compte${max > 1 ? 's' : ''} Vinted : ${max > 1 ? `les ${max} premiers` : 'le premier'} que VRM a vu${max > 1 ? 's' : ''} agir ${max > 1 ? 'gardent leur' : 'garde sa'} place. Rien n’est parti pour celui-ci, rien n’est supprimé. Extension (10 €) : 5 comptes ; Tout VRM (20 €) : sans limite.`,
   kops: 'Kops est dans l’offre Tout VRM (20 €) : rien n’est lu. Change d’offre dans VRM (Paramètres → Abonnement).',
   filigrane: 'Avec Tout VRM : l’ancienne annonce reconnue et ton N° suivi. Change d’offre dans VRM (Paramètres → Abonnement).',
   compteInconnu: 'L’extension n’a pas dit quel compte Vinted agit : rien n’est parti. Mets l’extension à jour.',
@@ -225,6 +249,10 @@ export async function decisionServeur(owner, acc, sorte, site, { cle = null, ver
   // (22 déc., avant la 063/064) Tant que l'abonnement n'est PAS obligatoire (la production aujourd'hui), aucune porte de
   // comptes : exactement comme avant (la table et la fonction de la 064 peuvent manquer — jamais un geste refusé pour ça).
   // Obligatoire : une place pas lue reste « pas su » ⇒ refusé.
+  // (22 déc.) Sans limite (Tout VRM, essai) : le rang du compte est NOTÉ (jamais une porte), pour qu'une baisse d'offre garde
+  // les premiers comptes vus agir (`noterPlace`). Une vérification ne note rien.
+  const rangNote = acc.obligatoire === true && p.plan && max == null && !verifier && plateformeDe(site) === 'vinted' && sorte !== 'bordereau' && uidValide(compte) ? String(compte) : undefined;
+  if (rangNote !== undefined) await noterPlace(owner, rangNote, rangCompteDe);
   if (acc.obligatoire === true && p.plan && max != null && plateformeDe(site) === 'vinted' && sorte !== 'bordereau') {
     if (!uidValide(compte)) return { ok: false, status: 403, plan: p.plan, raison: 'compte-inconnu', message: PHRASES.compteInconnu };
     const dc = verifier ? decisionPlaceLue(p.plan, await (placeLueDe || placeLue)(owner, 'vinted', compte, max, { maintenant }))

@@ -365,11 +365,25 @@ export function decisionGeste(regle, site, sorte, { cle = null, verifier = false
 // ⚠️ `obligatoire` : le réglage de la BASE (`vrm_reglages.abonnement_obligatoire`, lu par `vrm_acces`). Tant que Julien
 //    ne l'a pas passé à '1' (paiements ouverts), un compte sans abonnement garde tout, comme avant (`null`) : le Gratuit
 //    et ses quotas ne s'appliquent qu'une fois l'abonnement obligatoire. Pas su ⇒ `false` (on ne bride pas sur un hoquet).
+// ⚠️ (22 déc., abonnement-bout-en-bout) DEUX BORNES QUE LA BASE TIENT DÉJÀ, ICI AUSSI (une seule règle, §5) :
+//    · L'IMPAYÉ (`past_due`) garde l'offre pendant `JOURS_IMPAYE` jours après le 1er échec (`impayeDepuis`, la colonne
+//      `impaye_depuis` rangée par le webhook) — exactement `vrm_regle_acces` (006). Au-delà, la base coupe l'app ; avant,
+//      la route `permis` laissait l'extension agir en Tout VRM pendant que l'app était en lecture seule. Date absente ⇒
+//      gardée (comme la base : `coalesce(impaye_depuis, now())`).
+//    · PAS OBLIGATOIRE (la production tant que Julien n'a pas ouvert) : personne n'est bridé. Un abonné Extension payé avant
+//      l'ouverture n'a pas MOINS qu'un compte sans abonnement (la base non plus ne bride l'Extension qu'une fois obligatoire,
+//      063 §5) : son plan effectif est `null` (libre). Tout VRM reste `pro` (il n'a aucune limite).
+export const JOURS_IMPAYE = 14;
+export const impayeRecent = (depuis, maintenant = Date.now()) => { const t = Date.parse(depuis || ''); return !Number.isFinite(t) || t > maintenant - JOURS_IMPAYE * JOUR_MS; };
 const STATUTS_VIVANTS = Object.freeze(['active', 'trialing', 'past_due']);
-export function planEffectif({ proprietaire = false, obligatoire = false, statut, planAbonnement = null, essai = null, maintenant = Date.now() } = {}) {
+export function planEffectif({ proprietaire = false, obligatoire = false, statut, planAbonnement = null, essai = null, impayeDepuis = null, maintenant = Date.now() } = {}) {
   if (proprietaire === true) return PLAN_PRO;
   if (statut === undefined) return null;
-  if (STATUTS_VIVANTS.includes(String(statut || ''))) return planValide(planAbonnement) && planAbonnement !== PLAN_GRATUIT ? planAbonnement : null;
+  if (statut === 'past_due' && !impayeRecent(impayeDepuis, maintenant)) return obligatoire === true ? PLAN_GRATUIT : null;
+  if (STATUTS_VIVANTS.includes(String(statut || ''))) {
+    if (obligatoire !== true) return planAbonnement === PLAN_PRO ? PLAN_PRO : null;
+    return planValide(planAbonnement) && planAbonnement !== PLAN_GRATUIT ? planAbonnement : null;
+  }
   if (essaiEnCours(essai, maintenant)) return essai.plan;
   return obligatoire === true ? PLAN_GRATUIT : null;
 }

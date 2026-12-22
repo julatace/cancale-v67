@@ -209,11 +209,17 @@ const repondre = (res, code, corps) => { res.status(code).json(corps); };
 // La ligne d'abonnement du vendeur. Lue avec SON jeton (RLS : il ne voit que la
 // sienne) — aucune clé de service n'est nécessaire pour ça. `undefined` = pas
 // su (lecture ratée), `null` = aucune ligne, sinon la ligne.
+// ⚠️ (22 déc., abonnement-bout-en-bout) + `plan`, `comptes_vendeurs`, `impaye_depuis` : la route `abonnement` (l'app) juge
+// l'offre sur CETTE ligne, exactement comme `permis` (l'extension) — une seule règle, une seule source (§5). Base d'avant
+// ces colonnes (400) ⇒ la lecture d'avant.
+const COLONNES_LIGNE = 'statut,client_stripe,abonnement_stripe,fin_periode,annule_fin_periode,mode_test';
 async function ligneDe(req) {
   try {
-    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/abonnements?select=statut,client_stripe,abonnement_stripe,fin_periode,annule_fin_periode,mode_test&limit=1`, {
+    const lire = (cols) => fetchAvecDelai(`${SUPABASE_URL}/rest/v1/abonnements?select=${cols}&limit=1`, {
       headers: { apikey: ANON, Authorization: `Bearer ${jetonDe(req)}` },
     });
+    let r = await lire(`${COLONNES_LIGNE},plan,comptes_vendeurs,impaye_depuis`);
+    if (r.status === 400) r = await lire(COLONNES_LIGNE);
     if (!r.ok) return undefined;
     const j = await r.json();
     if (!Array.isArray(j)) return undefined;
@@ -573,10 +579,15 @@ export async function ecrireStatut(owner, ligne, evenementTs, { essais = 5, prov
 //    panne rendait '' et le webhook répondait 200 « sans propriétaire » : Stripe
 //    ne rejouait plus, le statut n'était jamais écrit et le crédit de parrainage
 //    perdu. Pas su ⇒ 503, Stripe rejoue.
+// ⚠️⚠️ (22 déc., abonnement-bout-en-bout) UN CLIENT STRIPE N'OUVRE JAMAIS UN AUTRE COMPTE VRM. L'identifiant posé par VRM
+// (`metadata.owner`) fait foi — mais si CE client Stripe est déjà relié à la ligne d'UN AUTRE vendeur, l'événement est
+// acquitté sans rien écrire (avant, il recopiait le client de A dans la ligne de B et ouvrait l'offre de B sur la carte
+// de A). Jamais l'e-mail : seul l'identifiant VRM et le client déjà relié comptent. Lecture ratée ⇒ `undefined` (Stripe
+// rejoue).
 async function proprietaireDe(sub, client) {
   const m = sub && sub.metadata && sub.metadata.owner;
-  if (m && /^[0-9a-f-]{36}$/i.test(m)) return m;
-  if (!client) return '';
+  const mValide = !!(m && /^[0-9a-f-]{36}$/i.test(m));
+  if (!client) return mValide ? m : '';
   const SERVICE = process.env.SUPABASE_SERVICE_KEY || '';
   if (!SERVICE) return undefined;
   try {
@@ -584,8 +595,26 @@ async function proprietaireDe(sub, client) {
     if (!r.ok) return undefined;
     const j = await r.json();
     if (!Array.isArray(j)) return undefined;
-    return (j[0] && j[0].owner) || '';
+    const proprio = (j[0] && j[0].owner) || '';
+    if (mValide) {
+      if (proprio && proprio !== m) return '';
+      return m;
+    }
+    return proprio;
   } catch (_) { return undefined; }
+}
+
+// ⚠️ (22 déc., abonnement-bout-en-bout) L'ÉTAT D'UN ABONNEMENT SE RELIT CHEZ STRIPE. Stripe date ses événements à la
+// SECONDE et ne garantit aucun ordre : `created` (« incomplete ») et `updated` (« active ») de la même seconde, livrés à
+// l'envers, rangeaient « incomplete » sur un client qui paie (la garde `evenement_ts` ne départage pas deux égaux).
+// L'abonnement relu est toujours le plus récent : c'est lui qu'on range. Supprimé chez Stripe (404) ou Stripe pas
+// branché ⇒ la photo de l'événement ; Stripe injoignable ⇒ `reessayer` (503 : Stripe rejoue).
+async function abonnementVivant(obj) {
+  if (!obj || !obj.id || !stripePret()) return { sub: obj };
+  const r = await stripeApi('GET', `subscriptions/${encodeURIComponent(obj.id)}`);
+  if (r.ok && r.data && r.data.id === obj.id) return { sub: r.data };
+  if (r.status === 404) return { sub: obj };
+  return { reessayer: true };
 }
 
 // (7 déc., lot serveur) LE PROPRIÉTAIRE D'UNE FACTURE. La ligne `abonnements` (client Stripe → owner) d'abord ;
@@ -743,7 +772,7 @@ async function webhook(req, res) {
   const type = String(ev.type || ''), obj = (ev.data && ev.data.object) || {}, ts = Number(ev.created) || 0;
 
   let sub = null;
-  if (type.startsWith('customer.subscription.')) sub = obj;
+  if (type.startsWith('customer.subscription.')) { const lu = await abonnementVivant(obj); if (lu.reessayer) return repondre(res, 503, { erreur: 'abonnement illisible chez Stripe', reessayer: true }); sub = lu.sub; }
   else if (type === 'checkout.session.completed' && obj.mode === 'subscription' && obj.subscription) {
     // La session porte l'identifiant ; l'état complet vient de Stripe.
     const subId = typeof obj.subscription === 'string' ? obj.subscription : obj.subscription.id;
@@ -863,14 +892,21 @@ async function abonnement(req, res) {
   const lu = sub ? planDeLAbonnement(sub, optsPlan()) : null;
   // (20 déc., offres 10/15/20) LE PLAN EFFECTIF : abonnement vivant ⇒ son prix Stripe ; sinon l'essai sans carte en
   // cours ; sinon Gratuit (seulement quand l'abonnement est obligatoire — `vrm_acces`). Tout lu ICI, jamais du navigateur.
-  const ps = await planServeur(u.id, { proprietaire: acc.proprietaire, obligatoire: acc.obligatoire, planStripe: lu ? lu.plan : undefined, ligne });
+  // ⚠️⚠️ (22 déc., abonnement-bout-en-bout) LA MÊME RÉPONSE QUE L'EXTENSION : le plan est jugé sur la LIGNE rangée par le
+  // webhook (`planServeur`, comme `permis`), plus sur l'abonnement relu chez Stripe à l'instant. Avant, un webhook en
+  // retard (changement d'offre), un Stripe muet ou pas branché faisaient dire « Tout VRM » (ou « libre ») à l'app pendant
+  // que l'extension se voyait refuser ses gestes. `lu` (Stripe) ne sert plus qu'à l'affichage (prix, appel de bienvenue).
+  const ps = await planServeur(u.id, { proprietaire: acc.proprietaire, obligatoire: acc.obligatoire, ligne });
   const plan = acc.proprietaire ? PLAN_PRO : ps.plan;
   const quotas = await quotasDe(u.id, plan);
   // (21 déc., décision finale) Les comptes Vinted de l'offre (« 1/1 compte Vinted ») : places prises (064) et plafond ;
   // `utilises: null` = pas su (« — »). Sans limite (Tout VRM, pas su, paiements pas ouverts) ⇒ `null`.
   const maxComptes = plan ? droitsDuPlan(plan).comptesVinted : null;
-  const comptesPris = maxComptes != null ? await comptesOffreDe(u.id) : null;
-  const comptesVinted = maxComptes != null ? { plafond: maxComptes, utilises: Array.isArray(comptesPris) ? Math.min(comptesPris.length, maxComptes) : null } : null;
+  const comptesPris = maxComptes != null ? await comptesOffreDe(u.id, 'vinted', maxComptes) : null;
+  // (22 déc.) `actifs` : les comptes Vinted qui ont une place (les premiers que VRM a vus agir), pour que l'app les NOMME ;
+  // `null` = pas su.
+  const comptesActifs = Array.isArray(comptesPris) ? comptesPris.slice(0, maxComptes) : null;
+  const comptesVinted = maxComptes != null ? { plafond: maxComptes, utilises: comptesActifs ? comptesActifs.length : null, actifs: comptesActifs } : null;
   const lancement = stripePret() ? await placesLancement(stripeApi) : null;
   // Trois états : `true` le prix de Stripe est celui des CGV · `false` il en
   // diffère (le paiement est fermé) · `null` pas su (Stripe muet ou pas branché).
@@ -962,6 +998,9 @@ async function abonnement(req, res) {
     // (9 nov.) Solo / Pro. `plan` : 'solo' · 'pro' · null (pas su ⇒ rien bridé).
     // `planRaison` dit pourquoi `null` (prix inconnu, CGV d'avant Solo…).
     plan,
+    // (22 déc.) L'offre de SON abonnement vivant, même quand elle ne bride pas encore (abonnement pas obligatoire) :
+    // l'affichage « ton offre » seulement, jamais une porte.
+    planSouscrit: acc.proprietaire ? PLAN_PRO : (ps.planSouscrit || null),
     planRaison: plan ? null : (lu ? lu.raison : (sub === null && ligne && abonnementActif(ligne.statut) ? 'stripe-muet' : 'sans-abonnement')),
     // (19 déc., offres 20/25) La plateforme de SON Solo (choisie par LUI ; `null` = pas choisie ⇒ rien bridé).
     plateformeSolo: !acc.proprietaire && lu && lu.plan === PLAN_SOLO ? plateformeApp(lu)
