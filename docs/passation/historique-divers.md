@@ -4320,3 +4320,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 <!-- déplacé tel quel de CLAUDE.md §9 le 22 déc. (publication-programmee : CLAUDE.md sous 60 Ko) -->
 - **21 déc. · Publier refait, guidé et suivi en direct (ext. 5.750.0, `publierfrise`)** : Nouvel article en 8 étapes, prix tiré de SES articles (⚠️ à confirmer, §3), Publier en 4 étapes, vraie catégorie · `docs/passation/2026-12-21-publier-refonte.md` · geste : extension.
+
+### Déplacé de CLAUDE.md §9 le 22 déc. (tel quel)
+
