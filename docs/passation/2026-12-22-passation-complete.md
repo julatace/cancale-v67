@@ -380,3 +380,12 @@ Vérifier l'état de chacun sur GitHub avant de continuer.
 - **Offres** : `offres-finales-21dec` (extension 5.760, déjà sûre sans 063/064) et les branches qui l'ont fusionnée (`emails-support-22dec`, `premier-lancement-21dec`) passent dans le **train ext 11**, qui sort donc en 5.761 ou plus.
 - **Noms des concurrents** : `audit-sans-concurrents.cjs` élargi dans `extension-vinted-parfaite-22dec` (train ext 11).
 - **Pas fait** : les conseils du TikTokeur. Le lien vm.tiktok.com n'est pas joignable depuis le conteneur ; il faut que Julien colle le texte ou une capture.
+
+## 11. Décisions de Julien, 22 déc. après-midi
+
+- **Messages** : le point = « Nouveau » seulement ; non lu = gras (branche `nouveau-fin-22dec`, confiée au train app 5).
+- **Historique du dépôt** : Julien AUTORISE la réécriture de l'historique pour retirer définitivement le fichier d'image signalé par l'audit (A-section de `2026-12-22-audit-complet.md`). À faire **quand plus aucun train ni agent n'écrit** (après les trains du jour) : `git filter-repo --path <fichier> --invert-paths` sur TOUTES les branches, poussée forcée de chaque branche, puis demande à GitHub de purger les références des PR (seul le propriétaire du dépôt peut l'envoyer : préparer le texte pour Julien). Avant : retirer le fichier de `main` par un commit normal (fait dans le train app 4).
+- **Offre IA** : Tout VRM 20 € = 25 annonces + 500 réponses d'IA en ligne / mois ; Illimité 25 € (nouveau plan `illimite`, plafond caché 2 000 / 20 000) ; plus de packs ; rien pendant l'essai ; IA de Chrome gratuite partout (`pack-ia-22dec`, `2026-12-22-ia-en-ligne.md`).
+- **IA des messages** : négociation par paliers (jamais de refus sec par défaut, jamais sous le plancher, « ce sera mon minimum »), mémoire par vendeur, mode essai d'abord (`ia-reponses-22dec`).
+- **IA annoncée « sur ordinateur, avec Chrome, pas sur téléphone »** ; photos (détourage, retouche) partout.
+- **Bordereaux** : jamais de recto-verso (`sans-recto-verso-22dec`).
