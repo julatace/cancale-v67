@@ -12,7 +12,7 @@ const path = require('path'), fs = require('fs'), os = require('os');
 const { execFileSync } = require('child_process');
 let RACINE = path.join(__dirname, '..');
 const MUT = (process.argv.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
-const MUTATIONS = ['reglage', 'confirme', 'double', 'permis', 'prix', 'num-reclame', 'sans-bouton-ebay'];
+const MUTATIONS = ['reglage', 'confirme', 'double', 'permis', 'prix', 'num-reclame', 'sans-bouton-ebay', 'sans-bouton-ebay-bureau'];
 if (process.argv.includes('--prouve')) {
   let r = 0;
   for (const m of MUTATIONS) { let c = 0; try { execFileSync(process.execPath, [__filename, '--mutation=' + m], { stdio: 'ignore' }); } catch (e) { c = e.status || 1; } console.log((c === 1 ? '✅ rouge : ' : '❌ reste vert : ') + m); if (c === 1) r++; }
@@ -32,6 +32,7 @@ if (MUT) {
   if (MUT === 'prix') remplace(M, "if (t.prixC !== x.prixVuC) return", "if (false) return");
   if (MUT === 'num-reclame') remplace('src/ventes/modeleVentes.js', "numAttendu: !str(f.num) && f.numAttendu !== false,", "numAttendu: !str(f.num),");
   if (MUT === 'sans-bouton-ebay') remplace('src/natif/ecrans/Ventes.jsx', "{surEnvoyer && E.lu && !boutonImprimerVu && ebaySansEtiquette.length ?", "{false ?");
+  if (MUT === 'sans-bouton-ebay-bureau') remplace('src/natif/ecrans/VentesBureau.jsx', "{!(P.n > 0 || P.occupe) && ebaySansEtiquette.length ?", "{false ?");
   RACINE = tmp;
   process.on('exit', () => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) {} });
 }
@@ -174,8 +175,9 @@ const PDF = Buffer.from('%PDF-1.4\n% faux\n%%EOF');
   const vtx = fs.readFileSync(path.join(RACINE, 'src', 'natif', 'ecrans', 'Ventes.jsx'), 'utf8');
   dit(/numAttendu: numeroAttenduAutreSite\(\)/.test(comp) && /const numeroAttenduAutreSite = \(\) => \{ try \{ return attributionPermise\(/.test(comp),
     'E18 l’écran passe la règle des numéros aux ventes Leboncoin, Vestiaire, eBay', '');
-  dit(/\{surEnvoyer && E\.lu && !boutonImprimerVu && ebaySansEtiquette\.length \?/.test(vtx) && /sorte === 'etiquette-ebay'/.test(vtx) && /\/sh\/ord\/\?filter=status:AWAITING_SHIPMENT/.test(vtx),
-    'E19 À envoyer sans PDF à imprimer, des ventes eBay sans étiquette : « Étiquettes sur eBay · N » mène chez eBay (une : SA page, plusieurs : à expédier)', '');
+  dit(/\{surEnvoyer && E\.lu && !boutonImprimerVu && ebaySansEtiquette\.length \?/.test(vtx) && /sorte === 'etiquette-ebay'/.test(vtx) && /\/sh\/ord\/\?filter=status:AWAITING_SHIPMENT/.test(vtx)
+    && /!\(P\.n > 0 \|\| P\.occupe\) && ebaySansEtiquette\.length \?/.test(fs.readFileSync(path.join(RACINE, 'src', 'natif', 'ecrans', 'VentesBureau.jsx'), 'utf8')),
+    'E19 À envoyer (téléphone ET ordinateur) sans PDF à imprimer, des ventes eBay sans étiquette : « Étiquettes sur eBay · N » mène chez eBay (une : SA page, plusieurs : à expédier)', '');
 
   console.log(`\n${ok} ✅ · ${ko} ❌${MUT ? ' (mutation ' + MUT + ')' : ''}`);
   process.exit(ko ? 1 : 0);

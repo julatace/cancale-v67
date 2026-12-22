@@ -91,6 +91,16 @@ export const attenteNum = (r) => (r && r.site && r.site !== 'vinted'
 const numAPoser = (r) => <span key="num-a-poser" className="n-vr-attente n-vt-limite" data-vt-ambre="1" data-vn-num-a-poser={r.site || 'vinted'}
   {...(r.site && r.site !== 'vinted' ? { 'data-vl-sans-num': r.site } : { 'data-vl-attente-vinted': '' })}>{tr('vn.numAPoser')}</span>;
 
+// (22 déc. soir, regard revendeur — friction 3) Les ventes eBay à envoyer sans étiquette rangée (l'étiquette gérée par eBay se prend
+// chez eBay, §2.8) et le lien qui y mène : une seule ⇒ SA page d'expédition ; plusieurs ⇒ « à expédier » chez eBay (même domaine).
+export function ebaySansEtiquetteDe(rangs) {
+  const liste = (rangs || []).filter((r) => r && !r.bordExiste && r.gestes && r.gestes.lien && r.gestes.lien.sorte === 'etiquette-ebay' && r.gestes.lien.url);
+  if (!liste.length) return { liste, lien: '' };
+  if (liste.length === 1) return { liste, lien: liste[0].gestes.lien.url };
+  let h = 'www.ebay.fr'; try { h = new URL(liste[0].gestes.lien.url).host || h; } catch (_) { /* défaut */ }
+  return { liste, lien: `https://${h}/sh/ord/?filter=status:AWAITING_SHIPMENT` };
+}
+
 export function texteEcheance(e) {
   if (!e) return '';
   if (e.code !== 'date') return e.texte;
@@ -1027,9 +1037,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
     // dit qu'un état. Rien à imprimer, SU (ventes ET bordereaux lus) ⇒ pas de bouton. Tant que ce n'est pas su, il garde sa place (rien
     // ne saute à l'arrivée des bordereaux) ; « Bordereaux » reste dans « ⋯ ».
     const boutonImprimerVu = P.n > 0 || P.occupe || !E.lu || E.bordsLus === false;
-    const ebaySansEtiquette = liste.filter((r) => r && !r.bordExiste && r.gestes && r.gestes.lien && r.gestes.lien.sorte === 'etiquette-ebay' && r.gestes.lien.url);
-    const lienEbaySansEtiquette = ebaySansEtiquette.length === 1 ? ebaySansEtiquette[0].gestes.lien.url : ebaySansEtiquette.length
-      ? (() => { let h = 'www.ebay.fr'; try { h = new URL(ebaySansEtiquette[0].gestes.lien.url).host || h; } catch (_) { /* défaut */ } return `https://${h}/sh/ord/?filter=status:AWAITING_SHIPMENT`; })() : '';
+    const { liste: ebaySansEtiquette, lien: lienEbaySansEtiquette } = ebaySansEtiquetteDe(liste);
     const libImprimer = !E.lu || E.bordsLus === false ? tr('v4.imprimer') : P.n > 0 ? (filtreP ? tr('fsc.imprimer', { texte: tr('vt.imprimerN', { n: P.n }), filtre: texteP }) : tr('vt.imprimerN', { n: P.n })) : P.occupe ? tr('v2v.imprimer') : tr('v4.rienImprimer');
     // (12 déc., revue des captures) Une limite LUE et passée n'est pas « avant demain » : elle a son groupe « En retard ». Seule une
     // limite lue fait un retard (`echeanceRangee` : une estimée dépassée devient 'estimee-depassee', jamais 'retard', §5).
