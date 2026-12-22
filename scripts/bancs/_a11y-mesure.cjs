@@ -137,14 +137,23 @@ async function sequenceTab(pg, n = 45) {
       // (`:focus-within`, loupe comprise), jamais sur elle-même : un seul contour par arrêt. Le contour de la pilule compte
       // s'il est un contour (outline) ou s'il CHANGE son ombre au focus (lue focalisée, puis au repos, puis le focus rendu) —
       // une ombre de repos (le filet de la pilule) n'est pas un anneau. Deux anneaux (zone de saisie ET pilule) ⇒ pas de contour.
-      const pilule = e.matches('input') ? e.closest('.n-recherche, .vrm-champ-recherche, .vrm-ui-outils-champ') : null;
+      const pilule = e.matches('input') ? e.closest('.n-recherche, .vrm-champ-recherche, .vrm-ui-outils-champ, .av3-cherche') : null;   // (22 déc.) + la recherche d'Achats
       let contour, pil = null;
       if (pilule) {
         const pf = getComputedStyle(pilule), ombreFocus = pf.boxShadow, contourPil = pf.outlineStyle !== 'none' && parseFloat(pf.outlineWidth) >= 1;
         e.blur(); const ombreRepos = getComputedStyle(pilule).boxShadow; e.focus({ preventScroll: true });
         const anneauPil = contourPil || ombreFocus !== ombreRepos;
         contour = (propre ? 1 : 0) + (anneauPil ? 1 : 0) === 1; pil = { propre: !!propre, anneauPil };
-      } else contour = propre || !!(e.closest('label') && getComputedStyle(e.closest('label')).outlineStyle !== 'none');
+      } else {
+        contour = propre || !!(e.closest('label') && getComputedStyle(e.closest('label')).outlineStyle !== 'none');
+        // (22 déc.) Un bouton dont l'anneau est porté par SA pastille intérieure (Argent : « Pas encore calculé › », la zone de 44 px
+        // autour d'une pastille de 28) : compte un contour d'un ENFANT qui APPARAÎT au focus (lu focalisé, puis au repos).
+        if (!contour) {
+          const avecAnneau = (x) => { const c = getComputedStyle(x); return c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 1; };
+          const enfants = [...e.querySelectorAll('*')].filter(avecAnneau);
+          if (enfants.length) { e.blur(); const auRepos = enfants.filter(avecAnneau).length; e.focus({ preventScroll: true }); contour = auRepos < enfants.length; }
+        }
+      }
       return { pil, tag: e.tagName.toLowerCase(), cls: typeof e.className === 'string' ? e.className : '', nom: (e.getAttribute('aria-label') || e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 30),
         w: Math.round(r.width), h: Math.round(r.height), contour, rail: !!e.closest('.vrm-atelier-rail, .vrm-sidebar, [data-n-laterale]'), main: !!e.closest('main'), suggestion: !!e.closest('#vrm-recherche-resultats'), evitement: e.hasAttribute('data-aller-contenu') };
     }));
