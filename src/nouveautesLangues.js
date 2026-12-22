@@ -11,6 +11,7 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['eBay: todas tus estadísticas', 'Tráfico, ventas, beneficio real, anuncios, Vinted comparado.'],
     it: ['eBay: tutte le tue statistiche', 'Traffico, vendite, utile vero, pubblicità, Vinted a confronto.'],
     de: ['eBay: alle deine Statistiken', 'Traffic, Verkäufe, echter Gewinn, Werbung, Vinted im Vergleich.'],
+  },
   'ebay-prix-choix': {
     en: ['eBay: choose your price', 'Same price, same net as Vinted, or + X %.'],
     es: ['eBay: elige tu precio', 'Mismo precio, mismo neto que Vinted, o + X %.'],
