@@ -465,7 +465,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **22 déc. · Banc qualité de l’IA** : 60 cas inventés, vraies fonctions, juste/faux/dangereux, coût, 2 modèles, à blanc en CI ; page IA de Chrome · `2026-12-22-ia-qualite.md` · geste : lancer `lancer.cjs` avec la clé.
+- **22 déc. · Banc qualité de l’IA** : 60 cas inventés, juste/faux/dangereux, à blanc en CI ; en prod `/api/ai?mode=banc` ; IA en ligne fermée aux clients sans PRÊT · `2026-12-22-ia-banc-prod.md` · geste : Administration → « Tester l’IA ».
 - **22 déc. · Train ext 11 (ext. 5.761.0)** : Publier refait + en série, panneau des offres, offres finales (sûres sans 063/064), automatismes réglables, V-Tools/Souk, vigie Vinted, retours Kops, premier lancement, publication programmée ; aucune migration appliquée · PR #2398 · geste : installer 5.761.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
