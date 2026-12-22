@@ -43,4 +43,4 @@ export function ChoixFichier({ onTexte, libelle, attrs = null }) {
   );
 }
 
-const FAMILLES_NIV = ['defauts', 'cas', 'retard', 'suivi', 'ventes', 'montant', 'autre', 'prevu', 'nonRecu', 'nonConforme', 'retardColis', 'jourColis'];
+export const FAMILLES_NIV = ['defauts', 'cas', 'retard', 'suivi', 'ventes', 'montant', 'autre', 'prevu', 'nonRecu', 'nonConforme', 'retardColis', 'jourColis'];

@@ -25,7 +25,7 @@ import { aSurveiller, reponseOuEstColis, manqueGpsr, ficheDeLArticle } from './o
 import { FeuilleGpsr } from './FicheGpsr.jsx';
 import { etatCommandeEbay } from '../../api/_lib/ebay-etat-commande.js';
 import { limiteEnvoiEbay } from '../../api/_lib/ebay-a-expedier.js';
-import { useLu, ecrireEbay, LignePasSu, LigneEnCours, ChoixFichier, DS_VISIBLE, poserDsVisible } from './outilsCommun.jsx';
+import { FAMILLES_NIV, useLu, ecrireEbay, LignePasSu, LigneEnCours, ChoixFichier, DS_VISIBLE, poserDsVisible } from './outilsCommun.jsx';
 import { AvertissementDs } from './DropshippingEbay.jsx';
 import './espace-ebay.css';
 
