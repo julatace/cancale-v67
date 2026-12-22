@@ -170,7 +170,7 @@ export default {
   "msg.aucuneIci": "Aucune conversation ici.",
   "msglbc.compte": "Compte Leboncoin",
   "msglbc.pasEncoreLu": "pas encore lu",
-  "msglbc.surComptes": {"one": " sur le compte relevé", "other": " sur {n} comptes relevés"},
+  "msglbc.surComptes": {"one": " sur {n} compte relevé", "other": " sur {n} comptes relevés"},
   "msglbc.pannemsg": "Tes messages Leboncoin",
   "msglbc.pannefav": "Tes favoris Leboncoin",
   "msglbc.panneRaison": "Rien n’est perdu : c’est la lecture qui a échoué.",
