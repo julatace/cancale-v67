@@ -76,7 +76,7 @@ Source des demandes : `docs/passation/2026-12-22-conversation-B-video.md` (§6 e
 
 | banc | ce build | code d'avant / mutation |
 |---|---|---|
-| `accueil-iphone` (nouveau ; film F1–F5, tarifs T1–T4) | 32 ✅ · 0 ❌ | `origin/main` : 20 ❌ ; `MUT=carte` 2 ❌, `capsule` 4 ❌, `immobile` (l'ancienne règle « aucun mouvement ») 8 ❌, `coches` (turquoise remis en ligne) voir le rapport |
+| `accueil-iphone` (nouveau ; film F1–F5, tarifs T1–T4) | 32 ✅ · 0 ❌ | `origin/main` : 20 ❌ ; `MUT=carte` 2 ❌, `capsule` 4 ❌, `immobile` (l'ancienne règle « aucun mouvement ») 8 ❌, `coches` (turquoise remis en ligne) 2 ❌ |
 | `site-public` (P9 ajouté : l'IA et où) | 62 ✅ puis P9 seul 28 ✅ | `origin/main` : P9 rouge |
 | `app-installable` (A2 à 3 étapes, A2b Chrome sur iPhone) | 51 ✅ · 3 ❌ | code d'avant (banc copié dans l'arbre d'`origin/main`) : A2 et A2b rouges. Les 3 ❌ (S1 « serveur lent » 3,1 s, A1 « Mettre à jour » refermée) sont les MÊMES sur `origin/main` : pas de ce lot |
 | `fiche-directe` | I4 « le plein et ⋯ visibles sans défiler, au-dessus de la barre » vert sur chaque appareil | ses autres rouges (I1, R11, Q4, F7/F8…) visent l'ancienne fiche du 19 nov., hors v4 : déjà là avant |
