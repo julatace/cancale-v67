@@ -1,27 +1,43 @@
 /* Le petit robot VRM (src/robot/Robot.jsx) — « Reconnu par VRM » seulement (14 déc., filigrane-dossiers).
-   Transform et opacité seulement ; 200–400 ms ; courbes douces ; mouvement réduit ⇒ l'attitude finale, sans mouvement. */
+   Transform et opacité seulement ; 200–400 ms ; courbes douces ; mouvement réduit ⇒ l'attitude finale, sans mouvement.
+   21 déc. (robot-unique, Julien : « il est moins beau dans l'application que dans l'extension, ça doit être le même design ») :
+   le rendu est CELUI de l'extension (vinted-sync-extension/vrm-capte.js, `.bot`/`.tete`) — l'ombre portée douce
+   (drop-shadow 0 6px 14px), le liseré du crâne, les yeux qui clignent (5,2 s, après 1,4 s). Sur fond sombre, la tête noire se pose
+   sur une pastille claire (la page claire de Vinted, sous le robot de l'extension) au lieu de l'ancien contour flou
+   (drop-shadow 0,6 px blanc). Aucun redessin : les formes restent celles de ./dessin.js (recopiées de l'extension). */
 @layer vrm-natif {
-  .vrm-robot { display: inline-block; flex: none; line-height: 0; --rb-doux: cubic-bezier(.23, 1, .32, 1); }
-  .vrm-robot__tete { width: 100%; height: 100%; display: block; overflow: visible; }
+  .vrm-robot { position: relative; display: inline-block; flex: none; line-height: 0; isolation: isolate; --rb-doux: cubic-bezier(.23, 1, .32, 1); }
+  .vrm-robot__tete { position: relative; width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 6px 14px rgb(0 0 0 / .28)); }
   .vrm-robot .yeux, .vrm-robot .joie, .vrm-robot .antenne { transform-box: fill-box; transform-origin: 50% 50%; transition: opacity 200ms ease, transform 300ms var(--rb-doux); }
   .vrm-robot .joie { opacity: 0; }
+  /* Les yeux clignent, comme dans l'extension (`cligne` 5.2s 1.4s). */
+  .vrm-robot .oeil { transform-box: fill-box; transform-origin: 50% 50%; animation: vrm-rb-cligne 5.2s 1.4s infinite; }
+  @keyframes vrm-rb-cligne { 0%, 94%, 100% { transform: scaleY(1); } 96.5% { transform: scaleY(.1); } }
   /* pose : un hochement, comme un tampon (une fois) */
   .vrm-robot[data-robot-attitude="pose"] .vrm-robot__tete { animation: vrm-rb-tampon 380ms var(--rb-doux) 1 both; transform-origin: 50% 90%; }
   @keyframes vrm-rb-tampon { 0% { transform: translateY(-2px) scale(1); } 55% { transform: translateY(1.5px) scale(1.04, .94); } 100% { transform: none; } }
   /* lit : les yeux balaient de gauche à droite (une fois), puis reviennent au centre */
   .vrm-robot[data-robot-attitude="lit"] .yeux { animation: vrm-rb-lit 900ms cubic-bezier(.77, 0, .175, 1) 1 both; }
   @keyframes vrm-rb-lit { 0% { transform: translateX(-3px); } 50% { transform: translateX(3px); } 100% { transform: translateX(0); } }
-  /* bien / relie : le sourire */
+  /* bien / relie : le sourire (l'humeur « content » de l'extension) */
   .vrm-robot[data-robot-attitude="bien"] .yeux, .vrm-robot[data-robot-attitude="relie"] .yeux { opacity: 0; }
   .vrm-robot[data-robot-attitude="bien"] .joie, .vrm-robot[data-robot-attitude="relie"] .joie { opacity: 1; }
   .vrm-robot[data-robot-attitude="relie"] .antenne { animation: vrm-rb-antenne 360ms var(--rb-doux) 1 both; }
   @keyframes vrm-rb-antenne { 0% { transform: scale(.7); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
-  /* souci : les yeux plissés */
+  /* souci : les yeux plissés (l'humeur « souci » de l'extension, sans clignement) */
   .vrm-robot[data-robot-attitude="souci"] .yeux { transform: scaleY(.45); }
-  /* En sombre, le robot noir garde un contour lisible. */
-  :root[data-theme="dark"] .vrm-robot__tete, .vrm-robot.sur-sombre .vrm-robot__tete { filter: drop-shadow(0 0 .6px rgb(255 255 255 / .6)); }
+  .vrm-robot[data-robot-attitude="souci"] .oeil { animation: none; }
+  /* Sur fond sombre : la tête noire posée sur une pastille claire — le robot tel qu'on le voit sur la page claire de Vinted
+     (le fond qui le fait exister dans l'extension). La pastille est statique ; la tête garde son ombre portée. */
+  :root[data-theme="dark"] .vrm-robot__tete, :root.vrm-dark .vrm-robot__tete, .vrm-robot.sur-sombre .vrm-robot__tete { position: absolute; left: 14%; top: 14%; width: 72%; height: 72%; }
+  :root[data-theme="dark"] .vrm-robot::before, :root.vrm-dark .vrm-robot::before, .vrm-robot.sur-sombre::before {
+    content: ""; position: absolute; inset: 0; border-radius: 50%; z-index: -1; pointer-events: none;
+    background: radial-gradient(circle at 50% 30%, #FFFFFF 0%, #F1F2F4 55%, #DCDFE3 100%);
+    box-shadow: 0 8px 18px rgb(0 0 0 / .45), inset 0 -1px 0 rgb(0 0 0 / .08);
+  }
+  :root[data-theme="dark"] .vrm-robot__tete, :root.vrm-dark .vrm-robot__tete, .vrm-robot.sur-sombre .vrm-robot__tete { filter: drop-shadow(0 3px 6px rgb(0 0 0 / .25)); }
   @media (prefers-reduced-motion: reduce) {
-    .vrm-robot .vrm-robot__tete, .vrm-robot .yeux, .vrm-robot .antenne { animation: none !important; }
+    .vrm-robot .vrm-robot__tete, .vrm-robot .yeux, .vrm-robot .antenne, .vrm-robot .oeil { animation: none !important; }
     .vrm-robot .yeux, .vrm-robot .joie, .vrm-robot .antenne { transition: opacity 160ms ease; }
   }
 }
