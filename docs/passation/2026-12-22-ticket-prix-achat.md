@@ -74,3 +74,8 @@ prix ».
   À savoir : le traducteur intégré de Chrome (`Translator`, messages et eBay) n'est pas derrière cette porte ; ces écrans sont de
   toute façon en aperçu flouté pour l'offre Extension et le Gratuit (`src/abonnement/offresApp.js`).
 - Extension : pas touchée.
+
+### Banc de rendu après la fusion de main (22 déc., tard)
+- `scripts/bancs/ticket-prix-achat.cjs` : crée le dossier des captures ; si Ventes n'a plus le lien « Coût d'achat », passe par Paramètres → Prix d'achat.
+- **Banc ROUGE (20 rouges, 19 verts), pour une raison qui ne vient pas du ticket** : depuis le train app 4, Ventes (`src/natif/ecrans/Ventes.jsx`) et Annonces (`src/ecrans/AnnoncesEgalite.jsx`) sont natifs ; ni l'un ni l'autre n'ouvre plus la saisie en série des prix d'achat (`fillBuyOpen`, `src/ecrans/Comptabilite.jsx`), et Paramètres → Prix d'achat pose `DEMANDE_SAISIE_PRIX` que seul l'ancien écran Annonces consomme (`curSub === 'annonces'`). Captures : Ventes 390 sans lien, Annonces 1512 sans feuille.
+- Conséquence : « Photo du ticket », posé DANS cette feuille, n'est joignable par aucun écran tant que la saisie en série n'a pas de porte. **À brancher** (prochaine session) : une porte natif vers la saisie en série (ou « Photo du ticket » dans Achats), puis relancer le banc. Le code du ticket (lecture locale, propositions, lot jamais divisé, total qui ne colle pas) est vérifié par `audit-ticket-prix-achat` (vert, 13/13 mutations).
