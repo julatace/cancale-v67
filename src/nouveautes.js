@@ -50,6 +50,8 @@ export const NOUVEAUTES = Object.freeze([
   // (22 déc., detecteur-vinted) « Vinted a changé ? » : en tête de l'Administration, propriétaire seul ; aucun e-mail.
   { id: 'vinted-a-change', date: '2026-12-22', titre: 'Administration : Vinted a changé ?', phrase: 'Un changement de Vinted, vu ici seulement.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
   { id: 'ia-chrome-remplit', date: '2026-12-22', titre: 'L’IA de Chrome remplit tout', phrase: 'Catégorie, marque, taille : choisies dans les listes de Vinted.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-n-plus]' },
+  // (22 déc., achats-plateformes) Julien : « pouvoir relier les achats de chaque plateforme […] avec les filtres et cetera, bien faits ».
+  { id: 'achats-filtres-tuiles', date: '2026-12-22', titre: 'Achats : filtres période, montant, relié', phrase: 'Un achat Leboncoin ou Vestiaire se relie d’un toucher.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-achats-filtres-ouvrir], [data-afa-ouvrir]' },
   // (22 déc.) Julien : « pourquoi ça me met achat à confirmer alors que ça fait 3 mois que j'ai reçu les chaussures ».
   { id: 'achats-sans-confirmer-vieux', date: '2026-12-22', titre: 'Achats : plus de vieux « à confirmer »', phrase: 'Reçus il y a longtemps : sûrement finalisés.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av4-groupe="probables"]' },
   // (21 déc., premier lancement) Un nouveau n'est jamais perdu : compte, offre, extension, Vinted en direct ; et libérer une place.

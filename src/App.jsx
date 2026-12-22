@@ -2236,7 +2236,8 @@ import { useEntreeEcran, revelerLancement } from "./natif/useMouvement.js";   //
 import { FiltrePlateformes, useFiltrePlateforme, useFiltreCompte, filtreTableau, poserPasLus, usePasLus, poserSynchroFiltrePlateforme, useFiltreSites, useFiltreComptes, BarreSitesComptes, CachesParFiltre, texteFiltre } from "./natif/FiltrePlateformes.jsx";   // (25 nov.) le filtre par plateforme des onglets
 import { TOUTES as TOUTES_PLATEFORMES, nombresPlateformes, optionsPlateformes, choixEffectif as choixPlateformeEffectif, filtrerPlateforme, sitesPasLus, comptesDeLignes, choixCompteEffectif, filtrerCompte, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from "./filtrePlateforme.js";
 // ⟦→ ecrans/VentesToutes.jsx #5⟧   // (5 déc.) « Toutes » et « Annulées » : leurs nombres, pour le segmenté
-import { FiltreAchats, MorceauSite, useChoixAchats, poserVendeurAchats, ComptesAchatsRangee, SitesAchatsFeuille } from "./achats/FiltreAchats.jsx";   // (25 nov.) le filtre par plateforme d'Achats
+import { FiltreAchats, MorceauSite, useChoixAchats, poserVendeurAchats, ComptesAchatsRangee, SitesAchatsFeuille } from "./achats/FiltreAchats.jsx";
+import { FiltresTuilesAchats } from "./achats/FiltresTuilesAchats.jsx";   // (22 déc., achats-plateformes) période, montant, article relié — en tuiles   // (25 nov.) le filtre par plateforme d'Achats
 import PucesAchats from "./achats/PucesAchats.jsx";   // (8 déc., Achats v3) « ● À jour 13:52 » · « Données du … ? » sous le titre
 // (19 nov.) « VRM natif » : la coque (docs/design/NATIF.md)
 // (19 nov., « VRM natif ») `designV2/barre.jsx` n'est plus importé au démarrage (barre native) : seul Réglages le charge encore.
@@ -36814,6 +36815,8 @@ function AppCoeur() {
                         {gesteA('chercher', 'search', tr('v4.chercher'), () => { try { window.dispatchEvent(new Event('vrm:av4-chercher')); } catch (_) {} }, { 'data-av4-chercher': '' })}
                         {gesteA('trier', 'filter', tr('av.trierPar'), () => { try { window.dispatchEvent(new Event('vrm:av4-trier')); } catch (_) {} }, { 'data-av4-trier': '' })}
                       </Natif.Groupe> : null}
+                      {/* (22 déc., achats-plateformes) Les filtres en TUILES (période, montant, article relié), sous Chercher · Trier. */}
+                      {vitrineAchatsCoque && !ordi ? <div data-av4-filtres-tuiles=""><FiltresTuilesAchats/></div> : null}
                       <Natif.Groupe>
                         {gesteA('ajouter', 'plus', tr('ahp.ajouterCourt'), () => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }, { 'data-v2-principal': 'ajouter-achat' })}
                         {gesteA('retrouver', 'scan', tr('scan.r.bouton'), () => ouvrirRetrouver(t), { 'data-scan-retrouver-bouton': t })}

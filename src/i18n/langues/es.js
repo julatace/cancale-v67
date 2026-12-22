@@ -166,6 +166,7 @@ import ecran_achats_colis from './es/achatsColis.js';
 import ecran_retraits21 from './es/retraits21.js';
 import ecran_import_achats_csv from './es/importAchatsCsv.js';   // (3 déc.) importer les achats d'un autre outil (CSV)
 import ecran_achats_kops from './es/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
+import ecran_achats_plateformes from './es/achatsPlateformes.js';   // (22 déc.) Achats : filtres en tuiles, relier chaque plateforme
 import ecran_arrive_a from './es/arriveA.js';   // (19 déc.) la case « Arrive à » d'un achat
 import ecran_kops_messages from './es/kopsMessages.js';   // (18 déc.) Messages : Kops par compte
 import ecran_kops_retours from './es/kopsRetours.js';   // (21 déc.) Kops : litiges, retours, bordereaux de retour
@@ -2922,6 +2923,7 @@ export default {
   ...ecran_achats_colis,
   ...ecran_retraits21,
   ...ecran_achats_kops,
+  ...ecran_achats_plateformes,
   ...ecran_arrive_a,
   ...ecran_kops_capte,
   ...ecran_venteArrivee,

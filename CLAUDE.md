@@ -468,6 +468,7 @@ sans la fonction.
 ## 9. État actuel et décisions récentes
 - **22 déc. · Train ext 11 (ext. 5.761.0)** : Publier refait + en série, panneau des offres, offres finales (sûres sans 063/064), automatismes réglables, V-Tools/Souk, vigie Vinted, retours Kops, premier lancement, publication programmée ; aucune migration appliquée · PR #2398 · geste : installer 5.761.0.
 - **22 déc. · Sécurité, les 3 failles des SaaS faits par IA** : base fermée (80 tables RLS, migrations rejouées), routes fermées (1 128 appels), « Signaler » 10/jour · `2026-12-22-securite-rls.md` · geste : appliquer la 066 (`066-droits-restants.sql`), Security Advisor.
+- **22 déc. · Achats de chaque plateforme : filtres en tuiles (période, montant, relié), logo du site, relier depuis l’achat ; « Seulement Kops » retiré, Kops = tuile des sources** · `2026-12-22-achats-plateformes.md` · geste : trancher la porte d’offre demandée (contredit le 21 déc.).
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

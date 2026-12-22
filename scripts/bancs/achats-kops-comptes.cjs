@@ -7,8 +7,10 @@ require('./_porte-banc.cjs');
 //  conversations Kops et V-Tools. Mesures RENDUES (data-*), 390 sombre et 1512 sombre :
 //    ⚠️ (21 déc., Julien : « Kops… ça vient exactement du même endroit », puis « il faut quand même voir ceux qui viennent de
 //    Kops ») K1–K3 RÉÉCRITS : Kops n'est plus une plateforme, c'est une ORIGINE d'achat Vinted.
-//    K1 la rangée de sites n'offre plus « Kops » ni « V-Tools » ; la touche « Seulement Kops » dit 3 ;
-//    K2 « Seulement Kops » touché ⇒ la liste ne montre QUE les 3 achats lus sur Kops, chacun marqué (`data-av-outil`) ;
+//    ⚠️ (22 déc., Julien : « c'est marqué seulement Kops… ça me fait chier… mets ça dans le filtre, mieux ») K1–K2 RÉÉCRITS : plus
+//    de touche « Seulement Kops » ; Kops est UNE tuile de la rangée des sources, au rang des sites, avec son nombre (hors « Toutes »).
+//    K1 aucune touche « Seulement Kops » ; la rangée des sources offre « Kops » (3) ; « Toutes » ne recompte pas Kops ;
+//    K2 la tuile « Kops » touchée ⇒ la liste ne montre QUE les 3 achats lus sur Kops, chacun marqué (`data-av-outil`) ;
 //    K3 « Comptes » ⇒ Vinted d'abord, puis Kops, puis V-Tools, chacun avec sa photo ou son initiale ; un compte Kops choisi ⇒
 //       seulement SES achats ;
 //    K5 nouveaux achats en surbrillance (registre partagé `vrm_captes_vus` amorcé avant) ; C1 aucune calculette (liste et « ⋯ ») ;
@@ -98,14 +100,21 @@ const titresMontres = (pg) => pg.evaluate((t) => { const s = (document.querySele
       console.log(`\n── Achats · Kops dans la liste Vinted · ${W} · ${th}`);
       const b = baseApp();
       const { ctx, pg, erreurs } = await monter(nav, W, b, '/?tab=achats', sombre, true);
-      const vu = await attendre(pg, () => !!document.querySelector('[data-av-origine]') && !!document.querySelector('[data-av-tuile]'), 45000);
-      if (!vu) { dit(false, 'K1 la liste et la touche « Seulement Kops » arrivent'); await pg.screenshot({ path: path.join(SHOTS, `rate-achats-${W}-${th}.png`) }); await ctx.close(); continue; }
+      const vu = await attendre(pg, () => !!document.querySelector('[data-av-tuile]'), 45000);
+      if (!vu) { dit(false, 'K1 la liste arrive'); await pg.screenshot({ path: path.join(SHOTS, `rate-achats-${W}-${th}.png`) }); await ctx.close(); continue; }
       await pg.waitForTimeout(1200);
       const tel = W < 600;
       const ouvrirPlus = async () => { if (!tel) return; await pg.locator('[data-n-coque-plus]:visible').first().click(); await attendre(pg, () => !!document.querySelector('[data-ach-plus-feuille]'), 8000); await pg.waitForTimeout(500); };
       const fermer = async () => { for (let i = 0; i < 3; i++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(350); } };
-      const k1 = await pg.evaluate(() => ({ sites: [...document.querySelectorAll('[data-fsc-site]')].map((e) => e.getAttribute('data-fsc-site')), origine: (document.querySelector('[data-av-origine]') || {}).textContent || '' }));
-      dit(!k1.sites.includes('kops') && !k1.sites.includes('vtools') && /(?:\D|^)3$/.test(k1.origine.trim()), `K1 aucune plateforme « Kops »/« V-Tools » ; « ${k1.origine.trim()} »`, k1);
+      // (22 déc.) Les sources : à l'ordinateur la rangée du haut ; au téléphone la feuille du « ⋯ ».
+      await ouvrirPlus();
+      await attendre(pg, () => !!document.querySelector('[data-fsc-site="kops"]'), 10000);
+      const k1 = await pg.evaluate(() => { const vis = (e) => e && e.getClientRects().length; const s = [...document.querySelectorAll('[data-fsc-site]')].filter(vis);
+        const n = (c) => { const e = s.find((x) => x.getAttribute('data-fsc-site') === c); const v = e && (e.getAttribute('data-fsc-n') || (e.querySelector('.n-ad-puce-n') || {}).textContent); return v == null ? null : Number(String(v).replace(/\D/g, '')); };
+        return { sites: s.map((e) => e.getAttribute('data-fsc-site')), kops: n('kops'), toutes: n('toutes'), vinted: n('vinted'), origine: !!document.querySelector('[data-av-origine]') }; });
+      dit(!k1.origine && k1.sites.includes('kops') && k1.kops === 3 && (k1.toutes == null || k1.vinted == null || k1.toutes <= k1.vinted + 50), `K1 Kops est une tuile des sources (${k1.kops}) ; plus de « Seulement Kops »`, k1);
+      await pg.screenshot({ path: path.join(SHOTS, `achats-sources-${W}-${th}.png`) });
+      await fermer();
       // (22 déc.) les achats se rangent par statut (Salomon finalisé ⇒ « Terminés ») : UNE liste = chaque onglet de statut parcouru,
       // les titres réunis — un achat Vinted et un achat Kops du même statut sont dans le même onglet.
       const vus0 = new Set(await titresMontres(pg));
@@ -122,12 +131,15 @@ const titresMontres = (pg) => pg.evaluate((t) => { const s = (document.querySele
       dit(nNeuf >= 1, `K5 les nouveaux achats en surbrillance (${nNeuf})`);
       dit(!(await pg.$('[data-achats-calculette]')), 'C1 aucune calculette dans Achats');
       await pg.screenshot({ path: path.join(SHOTS, `achats-liste-${W}-${th}.png`) });
-      await pg.locator('[data-av-origine]:visible').first().click(); await pg.waitForTimeout(900);
-      const t1 = await titresMontres(pg);
-      const enfonce = await pg.evaluate(() => (document.querySelector('[data-av-origine]') || {}).getAttribute && document.querySelector('[data-av-origine]').getAttribute('aria-pressed'));
-      dit(enfonce === 'true' && t1.length === 3 && AK.every((a) => t1.includes(a.titre)), `K2 « Seulement Kops » ⇒ les 3 achats Kops seulement (${t1.join(' · ')})`, t1);
-      await pg.screenshot({ path: path.join(SHOTS, `achats-seulement-kops-${W}-${th}.png`) });
-      await pg.locator('[data-av-origine]:visible').first().click(); await pg.waitForTimeout(600);
+      await ouvrirPlus(); await pg.locator('[data-fsc-site="kops"]:visible').first().click(); await pg.waitForTimeout(700);
+      const enfonce = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-fsc-site="kops"]')].find((x) => x.getClientRects().length); return e ? (e.getAttribute('aria-pressed') || e.getAttribute('aria-checked')) : null; });
+      await fermer(); await pg.waitForTimeout(600);
+      const tk = new Set(await titresMontres(pg));
+      for (const o of [...new Set(ongl)]) { await pg.locator(`[data-av3-tuile="${o}"]:visible`).first().click().catch(() => {}); await pg.waitForTimeout(400); for (const x of await titresMontres(pg)) tk.add(x); }
+      const t1 = [...tk];
+      dit(enfonce === 'true' && t1.length === 3 && AK.every((a) => t1.includes(a.titre)), `K2 la tuile « Kops » ⇒ les 3 achats Kops seulement (${t1.join(' · ')})`, { enfonce, t1 });
+      await pg.screenshot({ path: path.join(SHOTS, `achats-source-kops-${W}-${th}.png`) });
+      await ouvrirPlus(); await pg.locator('[data-fsc-site="kops"]:visible').first().click(); await pg.waitForTimeout(500); await fermer(); await pg.waitForTimeout(500);
       await ouvrirPlus();
       if (tel) { dit(!(await pg.$('[data-achats-calculette]')) && !(await pg.$('[data-av3-section="sources"]')) && !(await pg.$('[data-av3-section="hors"]')), 'C1 la feuille « ⋯ » : ni calculette, ni sources, ni second « hors plateforme »'); await pg.screenshot({ path: path.join(SHOTS, `achats-plus-${W}-${th}.png`) }); }
       await pg.locator('[data-fsc-ouvrir="comptes"]:visible').first().click();
