@@ -205,6 +205,12 @@ export function anonymiser(texte, valeurs = {}) {
   }
   t = t.replace(RE_LIEN, '⟨LIEN⟩').replace(/\[lien\]/g, '⟨LIEN⟩').replace(RE_EMAIL, '⟨EMAIL⟩').replace(/\[e-mail\]/g, '⟨EMAIL⟩')
     .replace(/((?:bonjour|salut|hello|hi|coucou|cher|ch[èe]re)\s+)[^\s,!:;.]{2,40}/gi, '$1⟨NOM⟩')
+    // (22 déc.) Une personne n'apparaît jamais dans un gabarit : nom sous une étiquette (destinataire, acheteur…), rue,
+    // code postal et ville, téléphone. Le nom d'un COMMERCE (point relais) reste : il n'est pas une personne.
+    .replace(/((?:destinataire|acheteu(?:r|se)|exp[ée]diteu(?:r|se)|vendeu(?:r|se)|[àa]\s+l['’]attention\s+de|livr[ée]e?\s+[àa]|nom(?:\s+complet)?|pr[ée]nom)\s*:?\s*)[^\n]{2,80}/gi, '$1⟨NOM⟩')
+    .replace(/(?:\+33\s?|\b0)[1-9](?:[\s.-]?\d{2}){4}\b/g, '⟨TEL⟩')
+    .replace(/\b\d{1,4}\s*(?:bis|ter)?\s*,?\s*(?:rue|avenue|av\.|boulevard|bd|chemin|place|all[ée]e|impasse|quai|route|cours|square|r[ée]sidence|lotissement|lieu-dit)\b[^\n,]{0,60}/gi, '⟨RUE⟩')
+    .replace(/\b\d{5}\s+[A-Za-zÀ-ÿ'’ -]{2,40}/g, '⟨CP_VILLE⟩')
     .replace(/\d{1,6}(?:[.,]\d{2})?\s?(?:€|EUR\b)/gi, '⟨MONTANT⟩').replace(/€\s?\d{1,6}(?:[.,]\d{2})?/g, '⟨MONTANT⟩')
     .replace(/\b\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?\b/g, '⟨DATE⟩')
     .replace(new RegExp(`\\b\\d{1,2}(?:er)?\\s+${MOIS}(?:\\s+\\d{4})?`, 'gi'), '⟨DATE⟩')
