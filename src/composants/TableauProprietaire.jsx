@@ -17,6 +17,9 @@ import { AdminComptes } from './AdminComptes.jsx';
 import { BlocVinted } from '../admin/BlocVinted.jsx';   // (22 déc.) « Vinted a changé ? » : en tête, propriétaire seul (la route refuse tout autre compte)
 // (7 déc., Administration lot 3) « Tout ce qui se passe » : chargé À LA DEMANDE (son propre morceau, rien au démarrage).
 const AdminActivite = lazySur(() => import('./AdminActivite.jsx'));
+// (22 déc., finitions-22dec) « Qu'est-ce qui t'aide ? Qu'est-ce qui te gêne ? » : les réponses à la question d'une semaine,
+// un compteur et la liste (jamais un identifiant) — à la demande, propriétaire seul (la route refuse tout autre compte).
+const QuestionSemaineProprio = lazySur(() => import('../questionSemaine/QuestionSemaine.jsx').then((m) => ({ default: m.QuestionSemaineProprio })));
 // (1er déc., lot tableau-entreprise) Tout texte par tr() (cinq langues, src/i18n/langues/*/tableauEntreprise.js) ;
 // inscrits du jour / de la semaine / du mois, passages en payant et départs (refaits depuis Stripe),
 // taux de conversion essai → payant, revenu récurrent calculé sur la base quand Stripe ne se lit pas.
@@ -180,6 +183,10 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
       <AdminComptes entetes={entetes} fetcher={fetcher}/>
       <React.Suspense fallback={<p style={{ ...S.muet, marginTop: 24 }} data-adm3-etat="chargement">{tr('tp.lecture')}</p>}>
         <AdminActivite entetes={entetes} fetcher={fetcher}/>
+      </React.Suspense>
+      <h3 style={S.titre} data-qs-admin="">{tr('qs.proprio.titre')}</h3>
+      <React.Suspense fallback={<p style={S.muet}>{tr('tp.lecture')}</p>}>
+        <QuestionSemaineProprio enTete={entetes}/>
       </React.Suspense>
 
       <h3 style={S.titre}>{tr('tp.g.vendeurs')}</h3>
