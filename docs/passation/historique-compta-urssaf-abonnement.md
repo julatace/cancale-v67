@@ -2502,3 +2502,43 @@ Le banc `emails-envoyes` rend des cartes vides dans ce conteneur (`carte -1` pou
 ## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel)
 
 - **19 déc. · Offres 20 € / 25 €** : Solo = UNE plateforme choisie par lui (tous ses comptes, changement tous les 30 j), Pro = toutes ; annuel 200/250 € ; supplément par compte retiré ; règle `api/_lib/plan-regle.js`, CGV 2026-12-19 · `docs/passation/2026-12-19-offres-20-25.md` · geste : créer les 4 prix Stripe (pas à pas en fin de fichier).
+
+## Déplacé de CLAUDE.md §9 le 22 déc. 2026 (tel quel)
+
+- **21 déc. · « 1 oui » : un compte Gratuit (et Extension) GARDE l'enregistrement de ses nouvelles ventes Vinted** — refusées par la base (abonnement exigé), la liste des ventes et le détail VENDEUR passent par la route `lignes-geste` ; achats, `main` toujours refusés · `api/_lib/lignes-geste.js`, `audit-lignes-geste` G6/G7 · geste : aucun.
+
+## 22 déc. 2026 — Parrainage : code à l'inscription, plus d'IBAN, jamais deux fois le même virement
+
+Décisions de Julien (22 déc.) : 20 % de CHAQUE paiement du filleul ; le parrain choisit « déduire de mon
+abonnement » (crédit Stripe, sans minimum) ou « virement » (dès 50 €) ; VRM ne déplace jamais d'argent seul.
+Mot pour mot : « à la création du compte, il faut mettre un code de parrainage » ; « je demanderai à la
+personne de me contacter et on échangera » ; « pour éviter que je fasse 2 fois le même virement ».
+
+1. **Code tapé à l'inscription** (`src/ecrans/Connexion.jsx`, règles `codeParrainSaisi`/`etatCodeSaisi` dans
+   `src/parrainage/parrainage.js`) : champ facultatif en mode `up`, prérempli par le lien ; vérifié par
+   `lireApercuParrain` (route publique `?mode=parrainage&code=`) ; valide ou « pas su » ⇒ rangé dans
+   `CLE_PARRAIN` (part dans `user_metadata.parrain`, présenté par `BandeauAbonnement`) ; inconnu / fermé ⇒
+   dit, rien rangé, l'inscription reste possible. Auto-parrainage : refusé par `rattacher` (même compte,
+   même compte Vinted, même e-mail).
+2. **Plus d'IBAN** : `poserIban` répond 410 `retire` sans rien écrire ; `vueGains` et `listeAVerser` ne
+   lisent plus `parrainage_iban` ; l'écran n'a plus ni rangée ni feuille IBAN. En virement, dès le seuil,
+   « Retirer mes gains » ⇒ « Demande envoyée. Julien te contacte pour le virement. » — la demande EST
+   l'état « à verser » déjà calculé (aucune table, aucune écriture ; le navigateur retient seulement d'avoir
+   dit la phrase pour ce montant). L'export RGPD relit encore `parrainage_iban` (ce qu'on détiendrait serait
+   rendu, masqué) — la table reste (049), vide.
+3. **Jamais deux fois le même virement** : `noterVerseParrain` relit le reste dû de CE parrain
+   (`resteDu`, même règle que `listeAVerser` : `chiffresParrain(...).aVerserCentimes`) juste avant d'écrire ;
+   `decisionVersement` refuse 409 `deja-verse` (rien dû) ou `depasse` (plus que le dû). Côté Julien :
+   référence de virement `referenceVirement` = « VRM P- » + 6 signes du code + « - » + (versements + 1),
+   bouton « Payé » grisé pendant l'envoi et après le succès, question si un versement du même montant date
+   de moins de 30 jours (`versementRecent`). ⚠️ Limite connue : deux requêtes au même instant pourraient
+   passer toutes deux (pas de contrainte en base, aucune migration demandée) ; le bouton grisé et la relecture
+   serveur couvrent le 2e clic, l'autre appareil et l'onglet resté ouvert.
+4. **Administration** (`src/composants/AdminComptes.jsx`, `DuAuxParrains`) : tuile « Dû aux parrains » —
+   à verser (≥ 50 €), dû au total (même sous le seuil, `duCentimes`), nombre de parrains ; la liste
+   `ParrainsAVerser` s'ouvre depuis la tuile (chargée à la demande) ; pas su ⇒ « — » + raison.
+
+Preuves : `scripts/audit-parrainage-22dec.cjs` (21 verts ; sur `origin/main` : 13 rouges dont « double
+appel : 200, 200, 3 lignes ») ; `scripts/bancs/parrainage-20-serveur.cjs` (100 verts, `--prouve` 37/37
+mutations dont `gains:verse-sans-controle`, `regle:depasse-ignore`, `compte:iban-encore-pose`) ;
+`scripts/bancs/parrainage-ecran.cjs` (E2 « Retirer mes gains », E8 référence / grisé / question).
