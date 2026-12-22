@@ -34,6 +34,8 @@ async function controles(racine) {
     H = await imp('src/iaConseils/meilleuresHeures.js');
     P = await imp('src/iaConseils/meilleurePhoto.js');
     A = await imp('src/iaConseils/avisChrome.js');
+    var L = await imp('src/iaConseils/litige.js');
+    var G = await imp('src/iaConseils/publierGroupe.js');
   } catch (e) { ok('X0', false, 'les règles se chargent (' + String(e.message).slice(0, 80) + ')'); return res; }
 
   // ── A. ARNAQUES ──
@@ -129,6 +131,66 @@ async function controles(racine) {
   ok('P7', P.mesurerCouverture(new Uint8ClampedArray(W * Hh * 4).fill(200), W, Hh) === null, 'image uniforme ⇒ pas su, rien de proposé');
   ok('P8', !!prop && !P.posableSeul(prop, false) && (prop.net ? P.posableSeul(prop, true) : true) && !P.posableSeul({ ...prop, net: false }, true), 'jamais posé seul hors mode autonome, ni quand l’écart n’est pas net');
 
+  // ── L. LITIGE ──
+  ok('L1', L.estLitige([{ t: 'Article pas conforme, je veux un remboursement', deMoi: false }]) === true, 'réclamation reçue ⇒ estLitige vrai (aucune réponse automatique)');
+  ok('L2', L.estLitige([{ t: 'Never received the parcel', deMoi: false }]) && L.estLitige([{ t: 'Il pacco è arrivato danneggiato', deMoi: false }]) && L.estLitige([{ t: 'Der Artikel ist kaputt', deMoi: false }]) && L.estLitige([{ t: 'No lo he recibido', deMoi: false }]), 'cinq langues');
+  ok('L3', L.estLitige({ messages: [], transaction: { status_title: 'Litige en cours' } }) && L.estLitige({ messages: [], litige: true }), 'état de transaction lu ou carte prouvée ⇒ litige');
+  ok('L4', !L.estLitige([{ t: 'Je veux un remboursement', deMoi: true }]) && !L.estLitige([{ t: 'Super, merci, reçu !', deMoi: false }]), 'ses messages ou un acheteur content ⇒ pas de litige');
+  const faits = { titre: 'Nike Air Max 1 taille 42', defauts: [], photos: ['https://x.test/1.jpg', 'https://x.test/2.jpg'], suivi: { numero: 'AB123456789FR', depot: '2026-12-10T10:00:00Z', livraison: '2026-12-12T10:00:00Z' } };
+  const b = L.brouillonLitige(faits, { langue: 'fr', ton: 'tu' });
+  ok('L5', b && /Aucun défaut/.test(b.texte) && b.texte.includes('AB123456789FR') && /10 décembre 2026/.test(b.texte) && b.preuves.length === 2, 'brouillon : aucun défaut déclaré, suivi, dates, deux photos-preuves');
+  const sansDefauts = L.brouillonLitige({ titre: 'Gazelle', defauts: null }, { langue: 'fr' });
+  ok('L6', sansDefauts && !/défaut/i.test(sansDefauts.texte), 'défauts pas sus ⇒ rien n’est dit (jamais « aucun défaut » inventé)');
+  ok('L7', L.LANGUES_LITIGE.every((lg) => { const x = L.brouillonLitige(faits, { langue: lg }); return x && L.sortieSure(x.texte, x.permis).ok && !/rembours|refund|reembols|rimbors|erstatt/i.test(x.texte); }), 'cinq langues, aucune promesse de remboursement, filtre de sortie vert');
+  ok('L8', !L.sortieSure('Je te rembourse demain.', []).ok && L.sortieSure('Je te rembourse demain.', []).raison === 'promesse', 'filtre : une promesse de remboursement est refusée');
+  ok('L9', !L.sortieSure('Colis livré le 14 décembre.', ['12 décembre 2026']).ok, 'filtre : un chiffre hors des faits est refusé');
+  ok('L10', L.brouillonLitige({ titre: 'Remboursé si pas content' }) === null, 'un fait qui contient une promesse ⇒ aucun brouillon (jamais un texte douteux)');
+  const comp = fs.readFileSync(path.join(racine, 'src/iaConseils/IaConseils.jsx'), 'utf8');
+  const blocLit = comp.slice(comp.indexOf('export function BrouillonLitige'), comp.indexOf('export function PublierGroupe'));
+  ok('L11', /onClick=\{\(\) => \{ onUtiliser\(b\.texte\)/.test(blocLit) && (blocLit.match(/onUtiliser\(/g) || []).length === 1 && !/useEffect/.test(blocLit), 'le brouillon ne part que par SON toucher (aucun envoi au montage)');
+
+  // ── G. PUBLIER UN GROUPE ──
+  const arts = Array.from({ length: 20 }, (_, i) => ({ id: 'x' + i, prix: 10 + i }));
+  const t0 = new Date(2026, 11, 22, 10, 0).getTime();
+  const verifie = (p, parJourMax) => {
+    const h = p.plan.map((x) => x.a).sort((a, b) => a - b);
+    const ecarts = h.slice(1).map((x, i) => x - h[i]);
+    const parJ = new Map(); for (const x of h) { const d = new Date(x); const k = d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); parJ.set(k, (parJ.get(k) || 0) + 1); }
+    const heureMax = Math.max(...h.map((x) => h.filter((y) => y > x - 3600000 && y <= x).length));
+    return { min: Math.min(...ecarts), distincts: new Set(ecarts).size, parJour: Math.max(...parJ.values()), heureMax, futur: h[0] > t0, okJour: Math.max(...parJ.values()) <= parJourMax };
+  };
+  for (const mode of ['suite', 'date', 'etaler', 'meilleur']) {
+    const reg = { mode, date: t0 + 86400000, etaler: { jours: 7, parJour: 4 }, joursExclus: mode === 'meilleur' ? [0] : [6] };
+    const p = G.planifierGroupe({ articles: arts, reglages: reg, creneaux: r, maintenant: t0 });
+    if (!p.ok) { ok('G1', false, `${mode} : plan (${p.raison})`); continue; }
+    const v = verifie(p, mode === 'etaler' ? 4 : G.PLAFOND_JOUR);
+    ok('G1', v.min >= 60000 && v.heureMax <= G.PLAFOND_HEURE && v.okJour && v.futur, `${mode} : plafonds tenus (écart mini ${Math.round(v.min / 1000)} s, ${v.heureMax}/h, ${v.parJour}/jour)`);
+    ok('G2', v.distincts > Math.min(5, p.plan.length - 2), `${mode} : délais au hasard (${v.distincts} écarts différents)`);
+    ok('G3', p.plan.every((x) => (new Date(x.a).getDay() + 6) % 7 !== reg.joursExclus[0]), `${mode} : jour exclu respecté`);
+    if (mode === 'meilleur') ok('G3b', p.plan.every((x) => { const d = new Date(x.a); return d.getDay() === 0 && d.getHours() >= 18 && d.getHours() < 21; }), 'au meilleur moment : dans SON créneau (dimanche 18-21 h)');
+  }
+  const dim = new Date(2026, 11, 27, 10, 0).getTime();   // un dimanche
+  const pd = G.planifierGroupe({ articles: arts, reglages: { mode: 'suite', joursExclus: [6] }, maintenant: dim });
+  ok('G3c', pd.ok && pd.plan.every((x) => new Date(x.a).getDay() === 1), 'tout de suite, mais un dimanche exclu ⇒ dès lundi');
+  const cent = Array.from({ length: 60 }, (_, i) => ({ id: i }));
+  const pc = G.planifierGroupe({ articles: cent, reglages: { mode: 'suite', suite: { min: 1, max: 1 } }, maintenant: t0 });
+  ok('G4', pc.ok && verifie(pc, G.PLAFOND_JOUR).heureMax <= G.PLAFOND_HEURE, 'même réglé au plus vite, jamais plus que le plafond par heure');
+  ok('G5', G.planifierGroupe({ articles: arts, reglages: { mode: 'etaler', etaler: { jours: 2, parJour: 3 } }, maintenant: t0 }).raison === 'place', 'trop pour la place ⇒ refusé et dit, jamais tassé');
+  ok('G6', G.planifierGroupe({ articles: arts, reglages: { mode: 'meilleur' }, creneaux: peu, maintenant: t0 }).raison === 'sans-conseil', 'au meilleur moment sans conseil ⇒ refusé et dit');
+  const pn = G.planifierGroupe({ articles: arts, reglages: { mode: 'suite' }, maintenant: new Date(2026, 11, 22, 2, 30).getTime() });
+  ok('G7', pn.ok && new Date(pn.plan[0].a).getHours() === 2, 'aucun blocage nocturne imposé (sans plage posée, la nuit reste permise)');
+  const pp = G.planifierGroupe({ articles: arts, reglages: { mode: 'suite', plage: { debut: 18, fin: 21 } }, maintenant: t0 });
+  ok('G8', pp.ok && pp.plan.every((x) => { const hh = new Date(x.a).getHours(); return hh >= 18 && hh < 21; }), 'sa plage préférée est respectée');
+  ok('G9', G.ordonner(arts, 'prix')[0].id === 'x19' && G.ordonner(arts, 'prepare')[0].id === 'x0', 'ordre : les plus chères d’abord, ou comme préparé');
+  const stock = { m: {}, getItem(k) { return this.m[k] || null; }, setItem(k, v) { this.m[k] = v; } };
+  G.poserReglages('111', { mode: 'etaler', etaler: { jours: 5, parJour: 2 } }, stock);
+  ok('G10', G.lireReglages('111', stock).mode === 'etaler' && G.lireReglages('222', stock).mode === 'suite', 'réglages gardés PAR COMPTE');
+  ok('G11', G.reglagesValides({ suite: { min: 0, max: 0 }, etaler: { parJour: 999 } }).suite.min >= 1 && G.reglagesValides({ etaler: { parJour: 999 } }).etaler.parJour <= G.PLAFOND_JOUR, 'un réglage hors bornes retombe dans les gardes');
+  const blocPg = comp.slice(comp.indexOf('export function PublierGroupe'));
+  ok('G12', (blocPg.match(/onLancer\(/g) || []).length === 1 && /onClick=\{\(\) => \{ if \(plan\.ok && onLancer\) onLancer\(plan, R\)/.test(blocPg), 'aucune publication sans SON toucher « Lancer »');
+  const srcG = fs.readFileSync(path.join(racine, 'src/iaConseils/publierGroupe.js'), 'utf8');
+  ok('G13', !/\bfetch\s*\(|postMessage|dispatchEvent|chrome\./.test(srcG), 'le planificateur ne lance rien (aucun envoi)');
+
   // ── I. AUCUNE IA EN LIGNE ──
   const dir = path.join(racine, 'src/iaConseils');
   const sources = fs.readdirSync(dir).filter((f) => /\.(js|jsx)$/.test(f)).map((f) => fs.readFileSync(path.join(dir, f), 'utf8').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')).join('\n');
@@ -160,6 +222,13 @@ const MUTATIONS = [
   ['src/iaConseils/meilleurePhoto.js', 'if (ecart < ECART_PROPOSE) return null;', ''],
   ['src/iaConseils/meilleurePhoto.js', 'const tri = mes.slice().sort((a, b) => b.m.score - a.m.score);', 'const tri = mes.slice();'],
   ['src/iaConseils/meilleurePhoto.js', 'cadre = borne(1 - touche * 0.3', 'cadre = borne(1 - touche * 0'],
+  ['src/iaConseils/litige.js', "if (PROMESSE.test(n)) return { ok: false, raison: 'promesse' };", ''],
+  ['src/iaConseils/litige.js', "return messagesDe(c).some((m) => m && m.deMoi === false &&", "return messagesDe(c).some((m) => m && m.deMoi !== null &&"],
+  ['src/iaConseils/litige.js', "if (!sortieSure(texte, permis).ok) return null;", ''],
+  ['src/iaConseils/publierGroupe.js', 'if (dansHeure >= PLAFOND_HEURE)', 'if (dansHeure >= 999)'],
+  ['src/iaConseils/publierGroupe.js', 'if (s === avant) s = s >= hi ? s - 1 : s + 1;', 's = lo;'],
+  ['src/iaConseils/publierGroupe.js', "if (R.joursExclus.includes(jourDe(t))) {", "if (false) {"],
+  ['src/iaConseils/publierGroupe.js', 'cap: Math.min(parJour,', 'cap: Math.min(999,'],
   ['src/iaConseils/avisChrome.js', "if ((await etatModele({ langue, w })) !== 'disponible') return null;", ''],
 ];
 

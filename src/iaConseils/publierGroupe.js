@@ -146,14 +146,15 @@ export function planifierGroupe({ articles, reglages, creneaux = null, maintenan
       if (!f) continue;
       const a = Math.max(aHeure(j0, f.debut), maintenant + 60000), z = aHeure(j0, f.fin);
       if (z - a < 5 * 60000) continue;
-      jours.push({ a, z });
+      jours.push({ a, z, cap: Math.min(parJour, Math.max(1, Math.floor((z - a) / H)) * PLAFOND_HEURE) });   // jamais plus que l'heure n'en tient
     }
-    const tient = jours.length * parJour;
+    const tient = jours.reduce((n, j) => n + j.cap, 0);
     if (tient < l.length) return { ok: false, raison: 'place', tient };
     // Étaler : réparti régulièrement sur les jours (jamais plus de parJour) ; au meilleur moment : on remplit dans l'ordre.
     const parJ = jours.map(() => 0);
-    if (R.mode === 'etaler') { for (let i = 0; i < l.length; i++) parJ[Math.floor(i * jours.length / l.length)]++; }
-    else { let r = l.length; for (let k = 0; k < jours.length && r > 0; k++) { parJ[k] = Math.min(parJour, r); r -= parJ[k]; } }
+    if (R.mode === 'etaler') {
+      for (let i = 0; i < l.length; i++) { let k = Math.floor(i * jours.length / l.length), tours = 0; while (parJ[k] >= jours[k].cap && tours++ < jours.length) k = (k + 1) % jours.length; if (parJ[k] >= jours[k].cap) return { ok: false, raison: 'place', tient }; parJ[k]++; }
+    } else { let r = l.length; for (let k = 0; k < jours.length && r > 0; k++) { parJ[k] = Math.min(jours[k].cap, r); r -= parJ[k]; } }
     for (let k = 0; k < jours.length; k++) {
       const n = parJ[k]; if (!n) continue;
       const { a, z } = jours[k], pas = (z - a) / n;
