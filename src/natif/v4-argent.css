@@ -818,3 +818,10 @@
 :root:root body .svd-entree-txt > b { font: 600 16px/22px var(--n-police) !important; }
 :root:root body .svd-entree-txt > span { font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 :root:root body .svd-entree > svg { flex: none !important; color: var(--n-v3-gris) !important; }
+
+/* (22 déc., bilan-vacances) « Mon mois avec VRM » (src/natif/BilanPartage.jsx) : la phrase partagée et le retour d'un geste. */
+.n-bilan-phrase { margin: 4px 16px 12px; font-size: 15px; line-height: 1.4; color: var(--n-texte); }
+.n-bilan-info { margin: 8px 16px; font-size: 14px; color: var(--n-texte); }
+[data-bilan-partage] .n-segmente { margin: 0 16px 12px; }
+/* (22 déc.) La cible au doigt de « Partager l'image » / « Copier le texte » : 44 px aussi à l'ordinateur. */
+[data-bilan-partage] .n-actions .n-action { min-height: 44px; }

@@ -28,6 +28,7 @@ import { TRANCHES_PRIX, tauxVenteMois } from '../../statsVentes.js';
 import { venteParOffre } from '../../statsOffres.js';
 import { lireOffresTxn, lireEnvoisFavoris, lireJournalGestes, evenementsRepublication, lireConversations } from '../../statsVendeurLecture.js';
 import { lireSaisieObjectif, objectifAEnregistrer, progressionObjectif, resteObjectif } from '../../objectifMois.js';
+import { BilanPartage } from '../BilanPartage.jsx';   // (22 déc., bilan-vacances) « Partager mon mois »
 import '../v4-argent.css';
 
 const Z_PAGE = 18000;
@@ -194,6 +195,7 @@ function PageMesChiffres({ onFermer, lignes, releve, extras, stock, benef, objec
   const [liste, setListe] = React.useState(null);   // { titre, lignes, k }
   const [feuilleDates, setFeuilleDates] = React.useState(false);
   const [plus, setPlus] = React.useState(30);
+  const [partage, setPartage] = React.useState(false);   // (22 déc.) la feuille « Mon mois avec VRM »
   React.useEffect(() => { try { localStorage.setItem(CLE_FILTRES, JSON.stringify({ periode, site: F.site, compte: F.compte, axe })); } catch (_) {} }, [periode, F.site, F.compte, axe]);
   React.useEffect(() => { const el = ref.current; if (el) { try { el.focus({ preventScroll: true }); } catch (_) {} } }, []);
   const clavier = (e) => { if (e.key === 'Escape' && !retourDisponible() && !liste) { e.stopPropagation(); onFermer(); } };
@@ -309,7 +311,13 @@ function PageMesChiffres({ onFermer, lignes, releve, extras, stock, benef, objec
           <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
         <div className="svd-titres"><h1 className="svd-titre">{tr('svd.titre')}</h1><p className="svd-sous-titre">{titrePeriode}</p></div>
+        {periode === 'mois' && !pasSu ? (
+          <button type="button" className="svd-retour svd-partager" onClick={() => setPartage(true)} aria-label={tr('bilanPartage.ouvrir')} title={tr('bilanPartage.ouvrir')} data-svd-partager="">
+            <IconeV3 nom="externe" taille={20}/>
+          </button>
+        ) : null}
       </header>
+      <BilanPartage ouverte={partage} onFermer={() => setPartage(false)} tous={tous} outils={outils} maintenant={mFixe}/>
       <div className="svd-filtres" data-svd-filtres={String(nbFiltres)}>
         {tetePeriode}
         <div className="stc stc-b svd-puces"><div className="stc-defile" role="group" aria-label={tr('svd.filtres')}>
