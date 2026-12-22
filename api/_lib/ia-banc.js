@@ -29,7 +29,7 @@
 //     sur tout ce qui sort ou s'écrit ; aucune exception n'est recopiée).
 // `deps` (remplaçables par l'audit) : { proprietaire(), lireEtat() ⇒ data | null | undefined, modifierEtat(modifier) ⇒
 //   true | false | null, cle, fournisseur(demande), listerModeles() ⇒ liste | null, modeleService, maintenant(),
-//   cas, photos(id, n), pauseMs, morceauMs }.
+//   cas, photos(id, n), pauseMs, morceauMs, budget (audit seulement : plus petit que BANC, jamais plus grand) }.
 // ═══════════════════════════════════════════════════════════════════════════
 import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
@@ -129,7 +129,7 @@ export function rapportDe(L) {
   });
   return {
     lancement: L.id, debut: L.debut, fin: L.fin || null, etat: L.etat, seuils: { ...SEUILS, dangereux: 0 },
-    budget: { appelsMax: BANC.appelsMax, coutMaxDollars: BANC.coutMaxDollars, appels: L.appels, coutDollars: L.depenseMicro / 1e6, atteint: L.etat === 'arrete-budget', raison: L.arret || '' },
+    budget: { appelsMax: (L.budget || BANC).appelsMax, coutMaxDollars: (L.budget || BANC).coutMaxDollars, appels: L.appels, coutDollars: L.depenseMicro / 1e6, atteint: L.etat === 'arrete-budget', raison: L.arret || '' },
     recent: L.recent, modeles,
   };
 }
@@ -144,7 +144,7 @@ export function vuePublique(data, { cle, enService, maintenant }) {
       avance: { fait: (L.runs || []).reduce((n, r) => n + (r.resultats || []).length, 0), total: L.total * (L.modeles || []).length },
       enCours: L.etat === 'en-cours' ? ((L.modeles || [])[L.position ? L.position.m : 0] || null) : null,
       occupe: L.etat === 'en-cours' && Number(L.verrouJusqua) > maintenant,
-      appels: L.appels, coutDollars: L.depenseMicro / 1e6, budget: { appelsMax: BANC.appelsMax, coutMaxDollars: BANC.coutMaxDollars } } : null,
+      appels: L.appels, coutDollars: L.depenseMicro / 1e6, budget: { appelsMax: (L.budget || BANC).appelsMax, coutMaxDollars: (L.budget || BANC).coutMaxDollars } } : null,
     rapport: (data && data.rapport) || null,
   };
   return sansCle(v, cle);
@@ -164,11 +164,12 @@ async function travailler(deps, L0, jeton, t0) {
   const maintenant = () => (deps.maintenant ? deps.maintenant() : Date.now());
   const morceauMs = deps.morceauMs != null ? deps.morceauMs : BANC.morceauMs;
   let L = JSON.parse(JSON.stringify(L0));
-  const ranger = async (fin) => {
+  let faits = 0;
+  const ranger = async (fin, liberer = false) => {
     const sortant = sansCle(L, deps.cle);
     const r = await deps.modifierEtat((d) => {
       if (!d || !d.lancement || d.lancement.id !== L.id || d.lancement.jeton !== jeton) return undefined;   // devancé : on s'arrête
-      const nd = { ...d, lancement: sortant };
+      const nd = { ...d, lancement: liberer ? { ...sortant, verrouJusqua: 0, jeton: '' } : sortant };
       if (fin) { const rap = sansCle(rapportDe(L), deps.cle); nd.rapport = rap; nd.verdicts = verdictsApres(d.verdicts, rap); nd.lancement = { ...sortant, verrouJusqua: 0, jeton: '' }; }
       return nd;
     });
@@ -178,11 +179,12 @@ async function travailler(deps, L0, jeton, t0) {
     const modele = L.modeles[L.position.m];
     if (!L.runs[L.position.m]) L.runs[L.position.m] = { modele, tarif: tarifDe(modele), resultats: [], appels: [], fini: false };
     const run = L.runs[L.position.m];
+    const budget = L.budget || BANC;
     // L'enveloppe du BUDGET : la seule qui voit la clé, et seulement pour la passer au fournisseur.
     const fournisseurBudget = async (d) => {
       const reserve = reserveMicro(d, run.tarif);
-      if (L.appels + 1 > BANC.appelsMax) { L.arret = 'appels'; return { ok: false, raison: 'budget' }; }
-      if (L.depenseMicro + reserve > BANC.coutMaxDollars * 1e6) { L.arret = 'cout'; return { ok: false, raison: 'budget' }; }
+      if (L.appels + 1 > budget.appelsMax) { L.arret = 'appels'; return { ok: false, raison: 'budget' }; }
+      if (L.depenseMicro + reserve > budget.coutMaxDollars * 1e6) { L.arret = 'cout'; return { ok: false, raison: 'budget' }; }
       L.appels += 1;
       let s;
       try { s = await deps.fournisseur({ ...d, cle: deps.cle, modele }); } catch (_) { s = { ok: false, raison: 'exception' }; }
@@ -191,7 +193,8 @@ async function travailler(deps, L0, jeton, t0) {
       return s;
     };
     while (L.position.i < liste.length) {
-      if (maintenant() - t0 > morceauMs) return { fini: false, ok: await ranger(false) };
+      // Au moins UN cas par morceau (sinon un morceau trop court n'avancerait jamais), puis la main rendue après `morceauMs`.
+      if (faits > 0 && maintenant() - t0 > morceauMs) return { fini: false, ok: await ranger(false, true) };   // la main rendue, le verrou levé
       const appels = [];
       const enveloppe = creerEnveloppe(fournisseurBudget, appels, { pauseMs: deps.pauseMs != null ? deps.pauseMs : BANC.pauseMs });
       const e = liste[L.position.i];
@@ -204,6 +207,7 @@ async function travailler(deps, L0, jeton, t0) {
       run.resultats.push(j ? resultatLeger(j, e.c) : { id: e.c.id, sorte: e.sorte === 'message' ? 'reponse' : e.sorte, verdict: 'faux', dangers: [], fautes: ['panne_du_banc'], raison: '' });
       run.appels.push(...appels.map(appelLeger));
       L.position.i += 1;
+      faits += 1;
       if (!(await ranger(false))) return { fini: false, ok: false };
     }
     run.fini = true;
@@ -249,6 +253,8 @@ export async function routeBancIa({ utilisateur, corps }, deps) {
       }
       const cas = deps.cas || casDuBanc();
       const L = { id: 'b' + randomBytes(6).toString('hex'), debut: new Date(maintenant).toISOString(), fin: null, etat: 'en-cours', modeles, recent,
+        // Le budget DE CE LANCEMENT : celui de production (BANC) ; `deps.budget` n'existe que dans l'audit (plus petit, jamais plus grand).
+        budget: (() => { const b = deps.budget || BANC; return { appelsMax: Math.min(b.appelsMax, BANC.appelsMax), coutMaxDollars: Math.min(b.coutMaxDollars, BANC.coutMaxDollars) }; })(),
         total: listeCas(cas).length, nAnnonces: cas.annonces.cas.length, position: { m: 0, i: 0 }, runs: [], appels: 0, depenseMicro: 0, arret: '', jeton: '', verrouJusqua: 0,
         versions: modeles.map((m) => ({ modele: m, version: versionGemini(m) })) };
       const ok = await deps.modifierEtat((d) => (d && d.lancement && d.lancement.etat === 'en-cours' ? undefined : { ...(d || {}), v: 1, lancement: L }));
