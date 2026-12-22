@@ -32,7 +32,7 @@ export function ventesPourMots(load, cle, vendus = null) {
 }
 
 // Les propositions champ par champ, IA du navigateur comprise (`ia` : on peut lui demander la description). `saisi` : SES champs.
-export async function annonceComplete({ M = null, props = {}, saisi = {}, feuilles = null, ia = false, images = [], article = '', moteur = null, langue = null } = {}) {
+export async function annonceComplete({ M = null, props = {}, saisi = {}, feuilles = null, ia = false, images = [], article = '', moteur = null, langue = null, descriptionDonnee = null } = {}) {
   // (22 déc.) La langue de l'annonce : celle du vendeur par défaut, celle du site du compte si SON réglage est allumé.
   let lg = langue; if (!lg) { try { const LA = await import('./langueAnnonce.js'); const I = await import('../i18n/index.js'); lg = LA.langueAnnonce({ vendeur: I.langueCourante(), reglage: !!(M && M.load && M.load(LA.CLE_LANGUE_SITE, false) === true), domaine: (M && M.load && M.load('vrm_vinted_domaine', '')) || '' }); } catch (_) { lg = 'fr'; } }
   const catalogId = (saisi && saisi.catalogId) || (props.categorie && props.categorie.catalogId) || '';
@@ -41,8 +41,9 @@ export async function annonceComplete({ M = null, props = {}, saisi = {}, feuill
   try { if (M && typeof M.load === 'function') { const cleN = M.cleNum || ((x) => String(x == null ? '' : x).trim().toUpperCase()); const cat = (saisi && saisi.categorie) || (props.categorie && props.categorie.valeur) || ''; gagnants = motsQuiMarchent(ventesPourMots(M.load, cleN), cat); } } catch (_) { gagnants = []; }
   const premier = proposerAnnonce({ props, saisi, ctx, gagnants });
   const fiche = () => { const o = {}; for (const k of CHAMPS_ANNONCE) o[k] = String((saisi && saisi[k]) || '').trim() || (premier[k] ? premier[k].valeur : ''); o.details = premier.details ? premier.details.valeur : ''; return o; };
-  let descIA = null;
-  if (ia && !String((saisi && saisi.description) || '').trim()) {
+  // (22 déc., coût) L'IA en ligne a déjà rendu la description dans SA requête unique : aucune 2e requête, le même contrôle.
+  let descIA = descriptionDonnee && !String((saisi && saisi.description) || '').trim() ? descriptionDonnee : null;
+  if (!descIA && ia && !(moteur && moteur.moteur === 'en-ligne') && !String((saisi && saisi.description) || '').trim()) {
     let api = moteur && moteur.api; if (!api) { try { api = (await moteurIA({ numero: article || null })).api; } catch (_) { api = null; } }
     if (api) { try { descIA = await ecrireDescriptionIA({ api, v: fiche(), ctx, langue: lg }); } catch (_) { descIA = null; } }
   }

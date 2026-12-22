@@ -48,7 +48,7 @@ import { prixDepart } from '../publier/prixDepart.js';
 import { conseilPhoto, mesurerImage } from '../publier/guidePhoto.js';
 import { CLE_ACCOMPAGNEMENT, premiereFois as premiereFoisAcc, noterAccVu } from '../publier/publierMain.js';
 import { CLE_LANGUE_SITE } from '../publier/langueAnnonce.js';
-import { LBC_MARQUES_CHAUSSURES, VC_MARQUES_RELEVEES } from '../publier/listes.js';   // (22 déc.) « Tu publies beaucoup : passe sur Chrome », une fois
+import { MARQUES_CONNUES } from '../publier/listes.js';   // (22 déc.) toutes les marques connues (dictée, étiquette)
 import { CLE_SUGGESTION_CHROME, noterIA } from '../publier/suggestionChrome.js';
 import { FondPropre, lireReglageSerie } from '../serie/FondPropre.jsx';   // (21 déc., publier-serie) « Fond propre » pour un article   // (21 déc., publier-refonte) le prix proposé : SES articles du même modèle
 import LigneFiligraneOffre from '../abonnement/LigneFiligraneOffre.jsx';
@@ -528,7 +528,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     (async () => {
       const m = await mesurerImage(dernierePhoto);
       try { if (typeof window !== 'undefined' && 'TextDetector' in window && refEtiq.current !== true) { const LR = await import('../publier/lecturesRegles.js');
-        const b = await (await fetch(dernierePhoto)).blob(); const t = await LR.lireTexteLocal([b]); const r = LR.lecturesRegles({ texte: t, marques: [...LBC_MARQUES_CHAUSSURES, ...VC_MARQUES_RELEVEES] });
+        const b = await (await fetch(dernierePhoto)).blob(); const t = await LR.lireTexteLocal([b]); const r = LR.lecturesRegles({ texte: t, marques: [...MARQUES_CONNUES] });
         refEtiq.current = !!(r.marque || r.taille) ? true : false; } } catch (_) {}
       if (vivant) setGuide(conseilPhoto(m, { nPhotos: nPhotosGuide, etiquetteLue: refEtiq.current, categorie: refV.current && refV.current.categorie, vues: null }));
     })();
@@ -536,7 +536,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   }, [dernierePhoto, nPhotosGuide]);
   // (22 déc.) LA DICTÉE : ce qu'il dit vaut un champ sûr, sauf une marque contre l'étiquette lue nettement (une question).
   const dicter = (texte) => {
-    const lu = lireDictee(texte, { marques: [...new Set([...LBC_MARQUES_CHAUSSURES, ...VC_MARQUES_RELEVEES, ...Object.values(M.load(CLE_FICHES, {}) || {}).map((f) => f && f.marque).filter(Boolean)])] });
+    const lu = lireDictee(texte, { marques: [...new Set([...MARQUES_CONNUES, ...Object.values(M.load(CLE_FICHES, {}) || {}).map((f) => f && f.marque).filter(Boolean)])] });
     const saisis = Object.fromEntries(Object.entries(refV.current || {}).filter(([k, x]) => String(x || '').trim() && marques[k] !== 'sur' && marques[k] !== 'verifier'));
     const etiq = auto.plan && auto.plan.champs && auto.plan.champs.marque && auto.plan.champs.marque.par === 'deux' ? { valeur: auto.plan.champs.marque.valeur, sur: true } : null;
     const r = poserDictee(lu, { v: refV.current, saisis, etiquette: etiq });
@@ -586,7 +586,16 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     const exemples = fiches.map((f) => f && f.description).filter((x) => typeof x === 'string' && x.trim().length > 20).slice(-3);
     let feuilles = null; try { const cv = await import('../publier/categoriesVinted.js'); feuilles = await cv.lireFeuillesVinted(); } catch (_) { feuilles = null; }
     if (id !== refAn.current) return;
-    if (mode === 'ia') {
+    let descEnLigne = null;
+    if (mode === 'ia' && mo.moteur === 'en-ligne') {
+      // (22 déc., coût) L'IA EN LIGNE : UNE requête pour toute l'annonce (src/publier/annonceEnLigne.js) ; les règles vérifient ensuite.
+      try { const AE = await import('../publier/annonceEnLigne.js'); const MI = await import('../publier/moteurIA.js');
+        const blobs = []; for (const ph of refPhotos.current.filter((p) => p.img)) { try { blobs.push(await (await fetch(ph.img)).blob()); } catch (_) {} }
+        const r = await AE.annonceEnLigneIci({ images: blobs, texte: [refV.current.marque, refV.current.taille, refV.current.etat].filter(Boolean).join(', '), numero: refV.current && refV.current.numero, feuilles,
+          marquesSiennes: fiches.map((f) => f && f.marque).filter(Boolean), entetes: MI.entetesSession });
+        if (r) { ia = r.ia; descEnLigne = r.descriptionIA; } else dit = tr('na.ia.pasLu');
+      } catch (_) { dit = tr('na.ia.pasLu'); }
+    } else if (mode === 'ia') {
       try { const m = await import('../atelier/iaFiche.js'); const blob = couv ? await (await fetch(couv.img)).blob() : null;
         const r = await m.remplirFiche({ images: blob ? [blob] : [], exemples, api: mo.api, imageIci: mo.telecharger ? null : mo.image }); if (r && r.ok && r.image) ia = r.fiche; else dit = tr('na.ia.pasLu');
         // (22 déc., Julien : « c'est elle qui doit aussi faire toutes les catégories ») L'IA de Chrome CHOISIT ensuite dans les listes de
@@ -605,7 +614,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     if (tout) { const { fusionnerIA } = await import('../publier/iaPublier.js'); const f = fusionnerIA(props, tout, refV.current, titreRegle); props = f.props; choixVinted = Object.keys(f.choixVinted).length ? f.choixVinted : null; }
     // (22 déc., annonce-complete) L'ANNONCE COMPLÈTE : chaque valeur DANS le catalogue de Vinted (sinon retirée), le titre au format
     // Vinted, la description courte et fidèle (l'IA du navigateur la réécrit, gardée seulement si rien n'y est inventé) ; SA saisie d'abord.
-    try { const L = await import('../publier/annonceLecture.js'); const ann = await L.annonceComplete({ M, props, saisi: { ...refV.current }, feuilles, ia: !!ia, moteur: mo });
+    try { const L = await import('../publier/annonceLecture.js'); const ann = await L.annonceComplete({ M, props, saisi: { ...refV.current }, feuilles, ia: !!ia, moteur: mo, descriptionDonnee: descEnLigne });
       const garde = {}; for (const k of Object.keys(props)) if (!['marque', 'etat', 'couleur', 'couleur2', 'matiere', 'categorie', 'taille', 'titre', 'description', 'defauts', 'details', 'motsCles', 'marqueAConfirmer'].includes(k)) garde[k] = props[k];
       props = { ...garde, ...ann }; setMarqueAC(ann.marqueAConfirmer ? ann.marqueAConfirmer.valeur : ''); } catch (_) {}
     if (id !== refAn.current) return;
@@ -617,7 +626,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       const LR = await import('../publier/lecturesRegles.js');
       const blobs = []; for (const ph of refPhotos.current.filter((p) => p.img).slice(0, 4)) { try { blobs.push(await (await fetch(ph.img)).blob()); } catch (_) {} }
       const texteEt = await LR.lireTexteLocal(blobs);
-      const rr = LR.lecturesRegles({ texte: texteEt, marques: [...LBC_MARQUES_CHAUSSURES, ...VC_MARQUES_RELEVEES] });
+      const rr = LR.lecturesRegles({ texte: texteEt, marques: [...MARQUES_CONNUES] });
       if (texteEt) refEtiq.current = !!(rr.marque || rr.taille);
       const pr = propositions({ ia: null, couleur, hab: habitudes(fiches), feuilles });
       const val = (x) => (x && typeof x === 'object' ? String(x.valeur || '') : String(x || ''));

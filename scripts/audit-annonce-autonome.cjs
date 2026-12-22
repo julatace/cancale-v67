@@ -40,6 +40,8 @@ const MUTATIONS = {
   'dictee-contre-etiquette': ['src/publier/dictee.js', "    if (k === 'marque' && question) continue;", ''],
   'dictee-defaut-oublie': ['src/publier/dictee.js', "if (b && phraseDeDefaut(b)) out.defauts.push(", "if (false) out.defauts.push("],
   'langue-site-defaut': ['src/publier/langueAnnonce.js', '  if (reglage !== true) return lv;', ''],
+  'en-ligne-photos': ['src/iaEnLigne.js', 'export const PHOTOS_EN_LIGNE = 4;', 'export const PHOTOS_EN_LIGNE = 8;'],
+  'en-ligne-plafond': ['api/_lib/plan-regle.js', 'annonce: 2, reponse: 4', 'annonce: 8, reponse: 4'],
   'guide-flou': ['src/publier/guidePhoto.js', "    if (mesure.nettete < SEUILS_GUIDE.flou) return 'na.guide.flou';", ''],
   'guide-pas-su': ['src/publier/guidePhoto.js', "  if (n >= 2 && ensemble.etiquetteLue === false) return 'na.guide.etiquette';", "  if (n >= 2 && !ensemble.etiquetteLue) return 'na.guide.etiquette';"],
 };
@@ -49,7 +51,7 @@ async function charger(mutation) {
   const mod = (n, p) => `export * as ${n} from ${JSON.stringify(path.join(SRC, p))};`;
   fs.writeFileSync(entree, [mod('N', 'iaNavigateur.js'), mod('MI', 'publier/moteurIA.js'), mod('AU', 'publier/autonomie.js'), mod('PD', 'publier/prixDepart.js'),
     mod('DF', 'publier/defauts.js'), mod('DI', 'publier/dictee.js'), mod('LA', 'publier/langueAnnonce.js'), mod('GP', 'publier/guidePhoto.js'),
-    mod('AV', 'publier/annonceVinted.js'), mod('EL', 'iaEnLigne.js'), mod('IF', 'atelier/iaFiche.js')].join('\n'));
+    mod('AV', 'publier/annonceVinted.js'), mod('EL', 'iaEnLigne.js'), mod('IF', 'atelier/iaFiche.js'), mod('AE', 'publier/annonceEnLigne.js'), `export * as PR from ${JSON.stringify(path.join(R, 'api', '_lib', 'plan-regle.js'))};`].join('\n'));
   const out = path.join(dir, 'b.cjs'); const m = mutation ? MUTATIONS[mutation] : null;
   await esbuild.build({ entryPoints: [entree], bundle: true, platform: 'node', format: 'cjs', outfile: out, logLevel: 'silent', loader: { '.jsx': 'jsx' },
     plugins: [{ name: 'a', setup(b) {
@@ -70,7 +72,7 @@ const credit = { ok: true, actif: true, branche: true, illimite: true };
 const pasAbonne = { ok: true, actif: false };
 
 async function lancer(B) {
-  const { N, MI, AU, PD, DF, DI, LA, GP, AV, EL, IF } = B; const res = [];
+  const { N, MI, AU, PD, DF, DI, LA, GP, AV, EL, IF, AE, PR } = B; const res = [];
   const dit = (ok, quoi, d) => res.push({ ok: !!ok, quoi, d });
 
   // ── A. LA PORTE ──
@@ -172,6 +174,17 @@ async function lancer(B) {
   dit(GP.conseilPhoto(GP.mesurerPhoto(coupe), {}) === 'na.guide.coupe', 'G article coupé');
   dit(GP.conseilPhoto(GP.mesurerPhoto(net), { nPhotos: 3, etiquetteLue: false }) === 'na.guide.etiquette' && GP.conseilPhoto(GP.mesurerPhoto(net), { nPhotos: 3, etiquetteLue: null }) === null, 'G étiquette manquante seulement si lue « non », jamais sur « pas su »');
   dit(GP.conseilPhoto(GP.mesurerPhoto(net), { nPhotos: 3, categorie: 'Hommes > Chaussures > Baskets', vues: { semelle: false } }) === 'na.guide.semelle', 'G chaussures sans semelle ⇒ « Ajoute la semelle »');
+  // ── H. L'IA EN LIGNE EN UNE REQUÊTE (22 déc., coût) ──
+  const req = [];
+  const fetcher = async (u, init) => { const c = JSON.parse(init.body); req.push(c); return { json: async () => ({ ok: true, texte: JSON.stringify({ titre: 'x', description: 'Veste Carhartt marron, taille M. Petite tache au col, voir photos.', motsCles: ['veste carhartt', 'veste marron', 'veste homme', 'veste taille m', 'veste travail'],
+    categorie: 'Hommes > Vêtements > Vestes', marque: 'Carhartt', taille: 'M', etat: 'Bon état', couleurs: ['Marron'], matiere: '', defautsVus: [{ type: 'tache', phrase: 'Tache au col', confiance: 0.9, photo: 3 }, { type: 'tache', phrase: 'Trace', confiance: 0.3, photo: 0 }] }) }) }; };
+  const ae = await AE.annonceEnLigneIci({ images: ['a', 'b', 'c', 'd', 'e', 'f'], numero: '125', feuilles: [{ chemin: 'Hommes > Vêtements > Vestes' }], marquesSiennes: ['Carhartt'], fetcher });
+  dit(req.length === 1 && req[0].images.length === 4 && req[0].images[3] === 'f' && !req[0].systeme, 'H UNE requête, ≤ 4 photos (dont la dernière, l’étiquette), aucune consigne envoyée', req.map((x) => x.images));
+  dit(ae && ae.annonce.marque === 'Carhartt' && ae.annonce.etat === 'Bon état' && ae.annonce.taille === 'M' && ae.annonce.categorie === 'Hommes > Vêtements > Vestes', 'H tous les champs rendus et vérifiés par les règles (catégorie, marque, taille, état)', ae && ae.annonce);
+  dit(ae && !/tache|voir photos/i.test(ae.annonce.description) && ae.annonce.defautsVus.length === 1 && ae.annonce.defautsVus[0].statut === 'propose', 'H défaut : retiré du texte, proposé seulement s’il est net et sur sa photo', ae && ae.annonce);
+  dit(PR.IA_DEMANDES_PAR_GENERATION.annonce === 2, 'H le serveur : 2 demandes au plus par annonce (une, plus une sur SA demande)');
+  const ea = lire('src/enAttente/EnAttente.jsx'), an = lire('src/serie/analyse.js');
+  dit(/mo\.moteur === 'en-ligne'[\s\S]{0,900}annonceEnLigneIci/.test(ea) && /mo0\.moteur === 'en-ligne'[\s\S]{0,900}annonceEnLigneIci/.test(an), 'H Nouvel article et la série : l’IA en ligne passe par la requête unique');
   return res;
 }
 

@@ -23,12 +23,21 @@ async function couleurDe(src) {
 }
 
 // `couverture` : la data URL de la 1re photo (l'ORIGINALE : l'IA lit la vraie photo) ; `fiches` : SES fiches ; `feuilles` : l'arbre lu.
-export async function analyserArticle({ couverture, mode, fiches = [], feuilles = null, surChamp = null, surEtape = null, M = null, article = '' }) {
+export async function analyserArticle({ couverture, photos = null, mode, fiches = [], feuilles = null, surChamp = null, surEtape = null, M = null, article = '' }) {
   let ia = null, dit = '', tout = null;
   const exemples = fiches.map((f) => f && f.description).filter((x) => typeof x === 'string' && x.trim().length > 20).slice(-3);
-  if (mode === 'ia' && couverture) {
+  let descEnLigne = null;
+  const mo0 = mode === 'ia' && couverture ? await moteurAnalyse(article || null) : null;
+  if (mo0 && mo0.moteur === 'en-ligne') {
+    // (22 déc., coût) L'IA EN LIGNE : UNE requête par article (src/publier/annonceEnLigne.js) ; les règles vérifient ensuite.
+    try { const AE = await import('../publier/annonceEnLigne.js'); const MI = await import('../publier/moteurIA.js');
+      const blobs = []; for (const src of (Array.isArray(photos) && photos.length ? photos : [couverture])) { try { blobs.push(await (await fetch(src)).blob()); } catch (_) {} }
+      const r = await AE.annonceEnLigneIci({ images: blobs, numero: article || null, feuilles, marquesSiennes: fiches.map((f) => f && f.marque).filter(Boolean), entetes: MI.entetesSession });
+      if (r) { ia = r.ia; descEnLigne = r.descriptionIA; } else dit = 'pas-lu';
+    } catch (_) { dit = 'pas-lu'; }
+  } else if (mode === 'ia' && couverture) {
     try { const m = await import('../atelier/iaFiche.js'); const blob = await (await fetch(couverture)).blob();
-      const mo = await moteurAnalyse(article || null);
+      const mo = mo0 || await moteurAnalyse(article || null);
       const r = mo.api ? await m.remplirFiche({ images: [blob], exemples, api: mo.api, imageIci: mo.image }) : { ok: false }; if (r && r.ok && r.image) ia = r.fiche; else dit = 'pas-lu';
       // (22 déc.) L'IA de Chrome CHOISIT dans les listes de Vinted (catégorie jusqu'à la feuille, marque, attributs) — 30 s au plus
       // par article : la série n'attend jamais un article (src/publier/iaPublier.js).
@@ -41,7 +50,7 @@ export async function analyserArticle({ couverture, mode, fiches = [], feuilles 
   if (tout) { const { fusionnerIA } = await import('../publier/iaPublier.js'); const f = fusionnerIA(props, tout, {}, titreRegle); props = f.props; if (Object.keys(f.choixVinted).length) choixVinted = f.choixVinted; }
   // (22 déc., annonce-complete) L'ANNONCE COMPLÈTE : chaque valeur DANS le catalogue de Vinted (sinon retirée), le titre au format
   // Vinted, la description courte et fidèle (l'IA du navigateur la réécrit seulement si le contrôle n'y trouve rien d'inventé).
-  try { const L = await import('../publier/annonceLecture.js'); const ann = await L.annonceComplete({ M, props, saisi: {}, feuilles, ia: !!ia, article });
+  try { const L = await import('../publier/annonceLecture.js'); const ann = await L.annonceComplete({ M, props, saisi: {}, feuilles, ia: !!ia, article, moteur: mo0, descriptionDonnee: descEnLigne });
     const garde = {}; for (const k of Object.keys(props)) if (!['marque', 'etat', 'couleur', 'couleur2', 'matiere', 'categorie', 'taille', 'titre', 'description', 'defauts', 'details', 'motsCles', 'marqueAConfirmer'].includes(k)) garde[k] = props[k];
     props = { ...garde, ...ann }; } catch (_) {}
   // (22 déc.) LA DOUBLE LECTURE (src/publier/autonomie.js) : l'IA d'un côté, les règles de l'autre (texte de l'étiquette lu SUR
@@ -50,7 +59,7 @@ export async function analyserArticle({ couverture, mode, fiches = [], feuilles 
   try {
     const AU = await import('../publier/autonomie.js'); const LR = await import('../publier/lecturesRegles.js'); const LI = await import('../publier/listes.js');
     let texteEt = ''; if (couverture) { try { texteEt = await LR.lireTexteLocal([await (await fetch(couverture)).blob()]); } catch (_) { texteEt = ''; } }
-    const rr = LR.lecturesRegles({ texte: texteEt, marques: [...LI.LBC_MARQUES_CHAUSSURES, ...LI.VC_MARQUES_RELEVEES] });
+    const rr = LR.lecturesRegles({ texte: texteEt, marques: [...LI.MARQUES_CONNUES] });
     const pr = propositions({ ia: null, couleur, hab: habitudes(fiches), feuilles });
     const val = (x) => (x && typeof x === 'object' ? String(x.valeur || '') : String(x || ''));
     const iaDe = (k) => (k === 'categorie' && tout && tout.categorie && Array.isArray(tout.categorie.noms) ? tout.categorie.noms.join(' > ') : k === 'marque' && tout && tout.marque ? val(tout.marque) : ia ? val(ia[k]) : '');

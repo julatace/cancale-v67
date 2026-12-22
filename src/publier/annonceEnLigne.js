@@ -1,0 +1,33 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  L'ANNONCE PAR L'IA EN LIGNE, EN UNE REQUÊTE (22 déc. 2026, coût — demande de Julien)
+//  Avant : la lecture de la photo, la descente de catégorie cran par cran, la marque, les attributs, la description = jusqu'à 8
+//  requêtes (photo renvoyée à chacune). Maintenant : `genererAnnonce` (src/iaEnLigne.js) — UNE requête, ≤ 4 photos de 768 px, la
+//  consigne courte du serveur, tout en JSON strict. Les règles de VRM font ENSUITE toutes les vérifications, sans IA : catalogue,
+//  défaut inventé (filtre + carte « Garder »), marque (double lecture), prix (SES ventes). L'IA de Chrome garde son
+//  fonctionnement (gratuit, plusieurs questions). Rend { ia, descriptionIA, motsIA } au format de src/atelier/iaFiche.js, ou null.
+// ════════════════════════════════════════════════════════════════════════════
+import { genererAnnonce, identiteArticle } from '../iaEnLigne.js';
+import { ETATS_VINTED, COULEURS_VINTED } from './annonceVinted.js';
+import { MARQUES_CONNUES } from './listes.js';
+
+export function catalogueEnLigne({ feuilles = null, marquesSiennes = [], tailles = null } = {}) {
+  const categories = Array.isArray(feuilles) ? feuilles.map((f) => (f && (f.chemin || f.noms && f.noms.join(' > '))) || '').filter(Boolean) : [];
+  const marques = [...new Set([...marquesSiennes, ...MARQUES_CONNUES].map((m) => String(m || '').trim()).filter(Boolean))];
+  return { categories, marques, tailles: Array.isArray(tailles) && tailles.length ? tailles : null, etats: [...ETATS_VINTED], couleurs: [...COULEURS_VINTED], matieres: null };
+}
+
+// La sortie validée ⇒ la forme de `remplirFiche` (src/atelier/iaFiche.js `validerFiche`) : { champ: { valeur, sur } }.
+export function ficheDeAnnonce(a) {
+  if (!a) return null;
+  const v = (x) => ({ valeur: String(x || ''), sur: !!x });
+  return { marque: v(a.marque), categorie: v(a.categorie), taille: v(a.taille), etat: v(a.etat), couleur: v(a.couleurs && a.couleurs[0]), couleur2: v(a.couleurs && a.couleurs[1]),
+    matiere: v(a.matiere), modele: { valeur: '', sur: false }, description: v(a.description), defauts: { valeur: '', sur: false }, defautsVus: Array.isArray(a.defautsVus) ? a.defautsVus : [] };
+}
+
+export async function annonceEnLigneIci({ images = [], texte = '', numero = null, feuilles = null, marquesSiennes = [], fetcher, entetes } = {}) {
+  const catalogue = catalogueEnLigne({ feuilles, marquesSiennes });
+  const r = await genererAnnonce({ article: identiteArticle({ numero }), images, texte, catalogue, fetcher, entetes });
+  if (!r || !r.ok) return null;
+  const a = r.annonce;
+  return { ia: ficheDeAnnonce(a), descriptionIA: a.description ? { texte: a.description, par: 'ia', motsCles: a.motsCles || null } : null, motsIA: a.motsCles || null, annonce: a };
+}

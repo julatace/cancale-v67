@@ -174,7 +174,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       }
       changerArt(ia, { phase: 'analyse' });
       const couv = refPhotos.current[arts[ia].photos[0]];
-      let an = null; try { an = await analyserArticle({ couverture: couv && couv.src, mode, fiches, feuilles, M }); } catch (_) { an = null; }
+      let an = null; try { an = await analyserArticle({ couverture: couv && couv.src, photos: arts[ia].photos.map((ip) => refPhotos.current[ip] && refPhotos.current[ip].src).filter(Boolean), mode, fiches, feuilles, M }); } catch (_) { an = null; }
       plans.push({ id: ia, plan: an && an.plan ? an.plan : null });
       changerArt(ia, (a) => ({ ...a, phase: undefined, mode: an ? an.mode : 'regles', champs: { ...((an && an.champs) || {}) }, marques: { ...((an && an.marques) || {}) }, descPar: an && an.descPar ? an.descPar : '', marqueAC: an && an.marqueAConfirmer ? an.marqueAConfirmer : '' }));
       await rendre();

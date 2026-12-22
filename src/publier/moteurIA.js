@@ -14,6 +14,7 @@ import { apiEnLigne, etatEnLigne, identiteArticle } from '../iaEnLigne.js';
 let entetesIA = null;
 export function poserEntetesIA(fn) { entetesIA = typeof fn === 'function' ? fn : null; }
 const entetes = () => (entetesIA ? entetesIA() : {});
+export const entetesSession = entetes;
 
 // L'état de l'IA en ligne, relu au plus toutes les 5 minutes (une seule requête pour une série entière).
 let memo = { t: 0, etat: undefined };
