@@ -816,6 +816,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Scansiona un pacco', 'Il suo articolo, il suo N. e il gesto, anche offline.'],
     de: ['Paket scannen', 'Sein Artikel, seine Nr. und der nächste Schritt, auch offline.'],
   },
+  'hors-ligne-heure': {
+    en: ['Offline: when your data is from', 'The badge says how recent your figures are.'],
+    es: ['Sin conexión: la hora de tus datos', 'La insignia dice de cuándo son tus cifras.'],
+    it: ['Offline: l’ora dei tuoi dati', 'Il badge dice a quando risalgono i dati.'],
+    de: ['Offline: Stand deiner Daten', 'Das Abzeichen zeigt, wie aktuell sie sind.'],
+  },
   'scanner-trouve-tout': {
     en: ['Scanner: every watermarked item found', 'Even relisted by hand, without a number or removed.'],
     es: ['Escáner: cada artículo con marca encontrado', 'Incluso republicado a mano, sin N.º o retirado.'],

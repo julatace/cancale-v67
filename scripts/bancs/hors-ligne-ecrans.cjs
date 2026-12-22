@@ -154,7 +154,7 @@ async function main() {
         await brancher(ctx, etat);
         await ctx.addInitScript(([s, uid]) => { try { if (!localStorage.getItem('vrm_session')) localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_local_owner', uid); } catch (_) {} }, [SESSION, UID]);
         const pg = await ctx.newPage();
-        const erreurs = []; pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 140)));
+        const erreurs = []; pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 140))); pg.on('crash', () => console.log('  (la page a planté — mémoire de la machine ?)')); pg.on('close', () => console.log('  (page fermée)'));
         await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });
         await pg.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.ready).catch(() => {});
         if (!(await pg.evaluate(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller)))) await pg.reload({ waitUntil: 'domcontentloaded' });
@@ -174,6 +174,13 @@ async function main() {
         dit(!vides.length, `${T} en ligne : chaque écran montre des données du banc`, vides.join(', '));
         await aller(pg, '?tab=journee'); await pg.waitForTimeout(2500);
 
+        // La coquille de l'app rangée par le service worker (sa page ET chacun de ses fichiers) : sans elle, une ouverture sans
+        // réseau ne peut pas démarrer — l'état, jamais un délai fixe.
+        const coquille = async () => pg.evaluate(async () => { try { const c = await caches.open('vrm-shell-v6'); const r = await c.match('/'); if (!r) return false;
+          const h = await r.text(); const noms = h.match(/\/assets\/[A-Za-z0-9._-]+\.(?:js|css)/g) || []; if (!noms.length) return false;
+          for (const n of noms) if (!(await c.match(n))) return false; return true; } catch (_) { return false; } }).catch(() => false);
+        let pret = false; for (let i = 0; i < 60 && !(pret = await coquille()); i++) await pg.waitForTimeout(500);
+        if (!pret) console.log('  (coquille pas encore rangée par le service worker)');
         // HORS LIGNE : réseau coupé, jeton expiré, rechargement.
         await pg.evaluate(() => { const s = JSON.parse(localStorage.getItem('vrm_session')); s.expires_at = Date.now() - 3600e3; localStorage.setItem('vrm_session', JSON.stringify(s)); });
         etat.hors = true; await ctx.setOffline(true);
@@ -197,7 +204,8 @@ async function main() {
 
         // H5 — un geste hors ligne : « Retiré » sur le code 4321 (Achats → à retirer).
         await aller(pg, '?tab=retraits'); await pg.waitForTimeout(3500);
-        const bouton = pg.locator('[data-retrait-fait], button:has-text("Retiré"), button:has-text("J\'ai retiré")').first();
+        const bouton = pg.locator('[data-colis-retire]').first();
+        if (!(await bouton.count().catch(() => 0))) { await pg.locator('.vrm-main :text("4321")').first().click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(1500); }
         const aBouton = await bouton.count().catch(() => 0);
         let fait = false;
         if (aBouton) { await bouton.click({ timeout: 4000 }).then(() => { fait = true; }).catch(() => {}); await pg.waitForTimeout(800);
