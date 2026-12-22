@@ -12,12 +12,6 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Da ritirare: la città e il negozio', 'E «Fino a ven. 26», leggibile per intero.'],
     de: ['Abzuholen: Stadt und Geschäft', 'Und „Bis Fr. 26“, ganz lesbar.'],
   },
-  'achats-cartes-retrait': {
-    en: ['Pickups: big photo, code, ring', 'Time left inside the ring, next to the code.'],
-    es: ['Recogidas: foto grande, código, anillo', 'El tiempo restante en el anillo, junto al código.'],
-    it: ['Ritiri: foto grande, codice, anello', 'Il tempo rimasto nell’anello, accanto al codice.'],
-    de: ['Abholung: großes Foto, Code, Ring', 'Die Restzeit im Ring, neben dem Code.'],
-  },
   'recherche-reglages': {
     en: ['Search now opens settings too', 'Type “printer” or “notifications”: it opens.'],
     es: ['La búsqueda también abre los ajustes', 'Escribe «impresora» o «notificaciones»: se abre.'],
@@ -77,6 +71,7 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Stock rápido, incluso con 5000 artículos', 'Búsqueda instantánea, fotos ligeras, desplazamiento fluido.'],
     it: ['Stock veloce, anche con 5000 articoli', 'Ricerca istantanea, foto leggere, scorrimento fluido.'],
     de: ['Schneller Bestand, auch mit 5.000 Artikeln', 'Sofortige Suche, leichte Fotos, flüssiges Scrollen.'],
+  },
   'vinted-a-change': {
     en: ['Admin: has Vinted changed?', 'A Vinted change, seen here only.'],
     es: ['Administración: ¿ha cambiado Vinted?', 'Un cambio de Vinted, visto solo aquí.'],

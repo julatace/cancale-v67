@@ -18,11 +18,14 @@
 //    un fait ») : chacun « s'il paie », le total « au moins », un inconnu « — » et compté à part (`nInconnus`).
 // ═══════════════════════════════════════════════════════════════════════════
 import { gainDeFacture, gainNet, REMISE_FILLEUL_POURCENT } from './parrainage-regle.js';
-import { PRIX_EXTENSION_CENTIMES, PRIX_SOLO_CENTIMES, PRIX_PRO_CENTIMES } from './plan-offres.js';
+import { PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES } from './plan-offres.js';
+// (22 déc., fusion des offres finales du 21 déc.) `solo` n'est plus vendu ; un ANCIEN abonnement à 15,00 € garde son prix
+// (sa clé Stripe `vrm_solo_mensuel`, plan-regle.js) : le chiffre ici est celui de cette ancienne grille, jamais inventé.
+const PRIX_ANCIEN_SOLO_CENTIMES = 1500;
 
 export const PLANS_PARRAIN = ['gratuit', 'extension', 'solo', 'pro'];
 // Le prix MENSUEL de chaque offre (centimes) ; l'année = 10 × le mois (CGV du 20 déc.).
-export const PRIX_MOIS = Object.freeze({ gratuit: 0, extension: PRIX_EXTENSION_CENTIMES, solo: PRIX_SOLO_CENTIMES, pro: PRIX_PRO_CENTIMES });
+export const PRIX_MOIS = Object.freeze({ gratuit: 0, extension: PRIX_EXTENSION_CENTIMES, solo: PRIX_ANCIEN_SOLO_CENTIMES, pro: PRIX_PRO_CENTIMES });
 export const MOIS_PAYES_PAR_AN = 10;
 const VIVANTS = ['active', 'past_due'];
 const JOUR = 86400000;
