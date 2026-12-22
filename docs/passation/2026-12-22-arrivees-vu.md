@@ -40,9 +40,16 @@ Annonces et Ventes (rangées qui glissent à leur place, l'une après l'autre, �
   plafond, une fois, courbe), B (un seul système : ni `src/arrivees/`, ni `vrm_nonvus`, arrivée posée par
   `MarqueNouveau` seul, aucune animation CSS d'arrivée à part, SYNC_KEYS), C (une seule marque par ligne dans
   Achats, Annonces, Ventes). 15 mutations, toutes rouges. Rouge sur `origin/main` (module absent).
-- Banc `scripts/bancs/arrivees-vu.cjs` (390 tactile et 1512, sombre et clair ; en direct ; mouvement réduit).
+- Banc `scripts/bancs/arrivees-vu.cjs` (390 tactile et 1512, sombre et clair ; en direct ; mouvement réduit) : vert sur
+  les trois écrans aux deux largeurs (lancé par morceaux, `SEULS=` / `THEMES=`, la machine étant très chargée). Il
+  avait trouvé l'absence de « Nouveau » dans le tableau d'Annonces à 1512 (0 marque), corrigée. Le CLS mesuré pendant
+  l'arrivée est le même en mouvement réduit (où rien ne bouge) : il vient de l'écran (la ligne « N nouveaux achats »,
+  la marque insérée dans un titre), pas du mouvement. Captures regardées (390 et 1512, sombre et clair).
 
 ## Limites
 - Achats garde sa teinte propre `data-av-nouveau` (posée à partir du MÊME registre, `useNouveautes('achats')`)
   à côté de `data-vrm-nouveau` : même source, même élément, une seule marque visible — pas un second système,
   mais un doublon de style qu'une prochaine passe peut fondre.
+- Dans les tableaux de l'ordinateur (Annonces, Ventes), la teinte « Nouveau » s'arrête avant la colonne « ⋯ » collée
+  à droite (fond propre de la cellule) — déjà vrai avant, à reprendre avec le tableau.
+- Le banc n'est pas ajouté à la CI (aucun workflow touché) ; l'audit, lui, tourne par `lancer-audits.cjs`.
