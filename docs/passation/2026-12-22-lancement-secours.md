@@ -46,6 +46,6 @@ Branche `claude/lancement-secours-22dec` (pas de PR, pas fusionnée). Demandé d
 - `journee-test.md` : le parcours d'un inconnu, case par case, quoi noter.
 
 ## Reste ouvert
-- Le banc du mode secours et ses captures : voir le rapport de la session (lancé après le build).
+- Banc du mode secours : 156 verts sur le build (390/1512, clair/sombre, 6 scénarios), `--prouve` 3/3 rouges ; captures regardées. À l'ordinateur, le « Pourquoi ? » déplié couvre un moment la ligne d'envoi (comportement de `PastilleEtat`, refermé au toucher).
 - La vigie (`vc`) n'est lue que si la branche `claude/detecteur-vinted-22dec` est fusionnée (sinon `vc` est vide : seuls
   les arrêts de l'extension comptent).
