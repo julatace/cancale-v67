@@ -110,3 +110,40 @@ LU (jamais écrit). Le bouton dit « Non merci » et la feuille « Je ne te le r
 **Preuves** : audit `audit-compte-pro-siret` F3, F5, F6, F8–F12 (mutations : `ficheASiret` à la place de `ficheEntamee` ⇒ F3/F8
 rouges ; « fait » seul ⇒ F5/F6 rouges). Banc `entreprise-une-fois` (390 sombre) E1 entamée sans SIRET ⇒ rien ; E2 « Non merci »
 ⇒ ni rechargement, ni autre navigateur, ni 30 jours plus tard ; E3 deux comptes Pro ⇒ une seule invitation ; E4 témoin.
+
+## 22 déc. — « Dès que je me connecte sur mon ordi, ça me demande de renseigner mon entreprise. Au moins 10 fois. » (branche `claude/entreprise-une-fois-22dec`)
+
+**Où on le lui demande** (grep entreprise / SIRET / « Ma facture » / renseign, cartes d'Aujourd'hui, ouverture, robot, porte des
+factures, configuration, paiement) : toujours UN seul endroit qui s'ouvre seul, la feuille « Bravo, ton compte Vinted est un
+compte pro » (`src/CompteProSiret.jsx`, « Renseigner mon entreprise »). Les autres ne s'ouvrent pas seuls ou ne demandent rien :
+`ConfigurationDepart` (jamais pour le propriétaire, SIRET facultatif), le pop-up « Envoyer la facture ? » (seulement une vente Pro
+prouvée, et « Compléter ma facture » seulement si la fiche est incomplète), le robot (« Compte pro : tes factures se préparent
+dans Factures », une fois par événement, mémoire synchronisée), Ma facture (Argent → Factures).
+
+**Mesuré sur la vraie base (lecture seule, projections, rien recopié)** : sa fiche `vrm_pro_facture` est COMPLÈTE depuis le
+16 nov. (nom, EI, SIRET valide — clé de Luhn vérifiée en SQL —, adresse, code postal, ville, franchise, e-mail) et n'a plus été
+écrite depuis ; aucune ligne `vrm_pro_bravo` n'existe. Aucune ancienne clé (`vinted_invoice_settings`, `vinted_entreprises`)
+dans aucun `main`.
+
+**Cause** : la règle §9 (#2310 du 19 déc., #2321 du 20 déc.) n'est arrivée en production que le **22 déc. à 9 h 15 UTC**
+(train app 3, `102877e12e`). Jusque-là, la production gardait « vu » dans le localStorage de CHAQUE navigateur : Julien a un
+profil Chrome par compte Vinted (plusieurs `presence_*` dans le journal des écritures), la feuille revenait dans chacun et à
+chaque reconnexion — ses « 10 fois ». Avec sa fiche complète, la règle en production depuis ce matin ne l'ouvre plus.
+
+**Ce qui restait ouvert, fermé ici** (`src/compteProSiret.js` §10, `src/CompteProSiret.jsx`) :
+- rien n'est décidé avant le nuage (`isCloudReady`, passé dans `DEPS_COMPTE_PRO`) ;
+- une entreprise rangée sous une ANCIENNE clé (réglages de reçu de `main`, anciens noms de champs `companyName`,
+  `companyAddress`… dans la fiche) compte comme renseignée (`entrepriseConnue`) : aucune question, rien réécrit ; des anciennes
+  clés VIDES (pied « Merci pour votre achat ! ») ne comptent pas ;
+- « Non merci » / « C'est bien moi » dont l'écriture de `vrm_pro_bravo` échoue : 3 essais (0, 2 s, 8 s), puis le choix est gardé
+  EN ATTENTE sur l'appareil (`vrm_pro_bravo_attente`, clé hors synchro) ; la feuille se tait et l'ouverture suivante le renvoie
+  dans son compte (puis efface l'attente). L'ancien drapeau n'est toujours jamais écrit.
+- « Plus tard 30 jours » demandé par la coordination : NON appliqué, la décision de Julien du 20 déc. est plus stricte
+  (« Non merci » = plus jamais).
+
+**Preuves** : `audit-compte-pro-siret` E1–E6 (rouge sur `origin/main` : E3–E6 + F7 ; sur le code d'avant le 22 déc. : F0, S6) ;
+`--prouve` 15/15 mutations tuées (4 mutations périmées retirées : leur texte n'existait plus depuis le 20 déc.). Banc
+`entreprise-une-fois` E5 (nouveau navigateur, entreprise dans le nuage, lecture normale / lente / ratée ⇒ rien), E6 (ancienne
+clé ⇒ rien), E7 (« Non merci » refusé par le réseau ⇒ ne revient pas ; réseau revenu ⇒ écrit dans son compte ; autre navigateur ⇒
+rien), à 390 et 1512.
+**Geste de Julien** : aucun (recharger vrm.center une fois dans chaque profil Chrome pour prendre la version du jour).
