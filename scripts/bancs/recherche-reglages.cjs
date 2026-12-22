@@ -127,7 +127,8 @@ const lire = (pg) => pg.evaluate(() => {
   };
 });
 const ouvrirLoupe = async (pg, tel) => {
-  if (tel) await pg.locator('button[data-recherche-loupe]').first().tap();
+  // Au téléphone : la loupe de la tête (Aujourd'hui : `data-tete-chercher`, src/aujourdhui/TeteDroite.jsx ; ailleurs `data-recherche-loupe`).
+  if (tel) await pg.locator('button[data-recherche-loupe]:visible, [data-tete-chercher]:visible').first().tap();
   else { await pg.locator('body').click({ position: { x: 5, y: 5 } }).catch(() => {}); await pg.keyboard.press('Meta+k'); }
   for (let i = 0; i < 60; i++) { if (await pg.evaluate(() => { const p = document.querySelector('[data-recherche-panneau]'); return !!(p && p.getAttribute('data-recherche-pret') === '1'); })) break; await pg.waitForTimeout(250); }
 };
