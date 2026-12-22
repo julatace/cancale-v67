@@ -55,6 +55,8 @@ import { GuichetDepot } from '../GuichetDepot.jsx';   // statique exprès : la f
 import { BoutonBlanc, Lab, useGlisseAction, titreTailleColle, GrandChiffre } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
 import { rondSelection, motChoix } from '../../ventes/choixBordereaux.js';   // (11 déc.) le rond de sélection d'« À envoyer » au téléphone
 import { chargerCssArgentV4 } from '../cssArgentV4.js';   // (9 déc.) la feuille v4 à la demande (budget de vitesse)
+import { totauxPermis } from '../../abonnement/offresApp.js';   // (22 déc.) offre Extension : la vente, pas la somme ni le bénéfice
+import { abonnementPublie } from '../../abonnement/etatAbonnement.js';
 import RembAchat from '../RembAchat.jsx';   // (16 déc., lot litiges-cout) « 20 € − 5 € remboursés = 15 € »
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo   // (9 déc., v4 07/08) la fiche d'une vente et la feuille « ⋯ » au téléphone
 import { IconeCompte } from '../RangeeArticle.jsx';   // (18 déc., rangees-articles) la silhouette du compte, comme Kops
@@ -576,7 +578,7 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
   // unique des montants (src/format.js), « € » posé à part par `GrandChiffre`.
   const prixTxt = r.prix ? String(r.prix).replace(/\s*€\s*/g, '').trim() : null;
   const marge = r.achat && Number.isFinite(r.achat.marge) ? r.achat.marge : null;
-  const margeTxt = marge == null ? '' : (marge > 0 ? '+' : marge < 0 ? '−' : '') + montant(Math.abs(marge));
+  const margeTxt = marge == null || !totauxPermis(abonnementPublie()) ? '' : (marge > 0 ? '+' : marge < 0 ? '−' : '') + montant(Math.abs(marge));
   const suivi = r.lienSuivi || (typeof G.suivre === 'string' ? G.suivre : '');
   const site = r.site && Logo && Logo.nom ? Logo.nom(r.site) : '';
   const imprimer = G.imprimer || G.recupererEbay || null;

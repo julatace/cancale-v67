@@ -45,5 +45,5 @@ export default {
   "tarifs.stripe": "Zahlung über Stripe: VRM sieht nie deine Kartennummer.",
   "tarifs.accueil": "Startseite",
   // (22 déc.) L’offre Extension : étiquetage et création d’annonce, sans filigrane VRM ni IA en ligne
-  "tarifs.extension.note": "Erweiterung 10 €: die Erweiterung auf Vinted ohne Limit, Etikettierung und Anzeigenerstellung (Browser-KI). Ohne VRM-Wasserzeichen und Online-KI."
+  "tarifs.extension.note": "Erweiterung 10 €: die Erweiterung auf Vinted ohne Limit, Etikettierung, deine Verkäufe (ohne Summen), deine Anzeigen und der Etikettendruck. Ohne Lager, Buchhaltung, eBay und Vestiaire; ohne VRM-Wasserzeichen und Online-KI."
 };

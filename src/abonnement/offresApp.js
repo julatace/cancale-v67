@@ -33,6 +33,18 @@ export const ECRANS_AUTOMATISMES = Object.freeze(['automatisations']);
 // L'écran Étiquetage (src/etiquetage/EcranEtiquetage.jsx) reste NET et utilisable pour toute offre payante
 // (`etiquetageVendeurPermis`) ; au Gratuit, il est en aperçu flouté comme le reste. Il ne montre aucun montant.
 export const ECRANS_ETIQUETAGE = Object.freeze(['etiquetage']);
+// (22 déc., Julien : « l'offre à 10 € c'est vraiment que l'extension, et une toute petite partie de l'application : t'as
+// l'impression des bordereaux, tu vois tes ventes mais t'as pas la somme, tu vois tes annonces ; pas de stock, pas de CRM,
+// pas de Vestiaire, pas d'eBay ») LA BASE DE L'APP de l'offre Extension : Ventes (SANS total d'argent : `totauxPermis`),
+// Annonces, Bordereaux — nets ; tout le reste (Aujourd'hui, Argent, Stock, Achats, Messages…) reste en aperçu flouté.
+// Vinted seul : les ventes et annonces des autres sites sont hors de l'offre (`regleVentes`, api/_lib/plan-regle.js).
+export const ECRANS_BASE_EXTENSION = Object.freeze(['ventes', 'annonces', 'vinted_annonces', 'cat_bord']);
+// Les TOTAUX d'argent (la somme des ventes, le bénéfice d'une vente) : jamais à l'offre Extension. Pas su ⇒ comme avant (montrés).
+export function totauxPermis(x) {
+  if (!x || typeof x !== 'object') return true;
+  if (x.proprietaire === true) return true;
+  return x.plan !== 'extension';
+}
 
 export function apercuDeLEcran(x, tab) {
   if (tab === 'settings') return { actif: false, raison: null };
@@ -41,6 +53,7 @@ export function apercuDeLEcran(x, tab) {
   const plan = x && typeof x === 'object' ? x.plan : null;
   if (PLANS_APERCU.includes(plan) && (ECRANS_SANS_DONNEES.includes(String(tab || '')) || ECRANS_AUTOMATISMES.includes(String(tab || '')))) return { actif: false, raison: null };
   if (plan === 'extension' && ECRANS_ETIQUETAGE.includes(String(tab || '')) && etiquetageVendeurPermis(plan)) return { actif: false, raison: null };
+  if (plan === 'extension' && ECRANS_BASE_EXTENSION.includes(String(tab || ''))) return { actif: false, raison: null };
   // L'offre Extension (abonnement vivant) : sa carte à elle, jamais « ton abonnement a pris fin ».
   if (plan === 'extension') return { actif: true, raison: 'extension' };
   if (e.lectureSeule || plan === 'gratuit') return { actif: true, raison: x && x.finAncien ? 'ancien' : 'fin' };

@@ -397,9 +397,13 @@ const req = ({ mode, jwt, corps }) => {
     const SANS = ['settings', 'menu', 'premierspas', 'parrainage', 'extension', 'connexions', 'adistance'];
     dit(DONNEES.every((t) => ap(gratuit, t).actif) && SANS.every((t) => !ap(gratuit, t).actif),
       'Gratuit : tout VRM en aperçu (Aujourd’hui, Ventes, Achats, Compta, Annonces…), écrans sans donnée ouverts');
-    dit(DONNEES.every((t) => ap(ext, t).actif && ap(ext, t).raison === 'extension') && SANS.every((t) => !ap(ext, t).actif),
-      'Extension : tout VRM en aperçu avec SA carte (pas « abonnement fini »), écrans sans donnée ouverts');
-    dit(DONNEES.every((t) => ap({ ...ext, acces: false }, t).raison === 'extension'), 'Extension, la base dit « pas d’accès VRM » : toujours SA carte');
+    // (22 déc., Julien : « tu vois tes ventes mais t'as pas la somme, tu vois tes annonces, t'as l'impression des bordereaux ») L'offre
+    // Extension garde NETTE la base de l'app (Ventes, Annonces, Bordereaux) ; le reste de VRM reste en aperçu avec SA carte.
+    const BASE_EXT = ['ventes', 'annonces', 'vinted_annonces', 'cat_bord'];
+    const DONNEES_EXT = DONNEES.filter((t) => !BASE_EXT.includes(t));
+    dit(DONNEES_EXT.every((t) => ap(ext, t).actif && ap(ext, t).raison === 'extension') && SANS.every((t) => !ap(ext, t).actif) && BASE_EXT.every((t) => !ap(ext, t).actif),
+      'Extension : VRM en aperçu avec SA carte (pas « abonnement fini »), sauf Ventes, Annonces, Bordereaux et les écrans sans donnée');
+    dit(DONNEES_EXT.every((t) => ap({ ...ext, acces: false }, t).raison === 'extension'), 'Extension, la base dit « pas d’accès VRM » : toujours SA carte');
     dit(!ap(gratuit, 'automatisations').actif && !ap(ext, 'automatisations').actif && !ap({ ...ext, acces: false }, 'automatisations').actif,
       '(21 déc.) l’écran Automatismes reste NET au Gratuit et à l’Extension (modifiable, réglages par le serveur)');
     dit(['journee', 'ventes', 'compta', 'stats', 'annonces'].every((t) => !ap(toutes, t).actif && !ap(proprio, t).actif), 'Toutes les plateformes et le propriétaire : aucun aperçu');

@@ -45,5 +45,5 @@ export default {
   "tarifs.stripe": "Payment by Stripe: VRM never sees your card number.",
   "tarifs.accueil": "Home",
   // (22 déc.) L’offre Extension : étiquetage et création d’annonce, sans filigrane VRM ni IA en ligne
-  "tarifs.extension.note": "Extension €10: the extension on Vinted without limits, labelling and listing creation (browser AI). No VRM watermark, no online AI."
+  "tarifs.extension.note": "Extension €10: the extension on Vinted without limits, labelling, your sales (no totals), your listings and label printing. No stock, accounting, eBay or Vestiaire; no VRM watermark, no online AI."
 };

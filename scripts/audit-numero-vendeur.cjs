@@ -6,7 +6,9 @@
 //  Données INVENTÉES (dépôt public). EXÉCUTE la règle et LIT le code (commentaires retirés) :
 //    P · les portes de plan, une ligne chacune : `extension` ⇒ étiquetage oui, création d'annonce oui, filigrane NON,
 //        IA en ligne NON ; `gratuit` ⇒ rien ; offre pas sue ⇒ rien ; Tout VRM / Illimité ⇒ filigrane ;
-//    O · l'aperçu : à l'Extension SEUL l'écran « etiquetage » s'ouvre (Ventes, Compta… restent floutés), le Gratuit inchangé ;
+//    O · l'aperçu : à l'Extension, l'écran « etiquetage » et LA BASE de l'app (Ventes SANS total, Annonces, Bordereaux —
+//        22 déc., Julien : « tu vois tes ventes mais t'as pas la somme ») s'ouvrent ; Aujourd'hui, Argent, Stock, Achats… restent
+//        floutés ; le Gratuit inchangé ;
 //    R · la règle du N° (src/etiquetage/numeroVendeur.js) : « Veste #A45 » ⇒ A45 ; deux N° ⇒ question ; photo lue par un
 //        FAUX moteur d'image ⇒ SKU lu ; lecture douteuse ⇒ question ; N° saisi jamais écrasé ; doublon de SON N° ⇒ alerte ;
 //        photo-étiquette sûre ⇒ retirée, les autres intactes et dans l'ordre ; doute ⇒ question, rien retiré ; jamais la
@@ -26,7 +28,7 @@ const sansCommentaires = (t) => String(t || '').replace(/\/\*[\s\S]*?\*\//g, '')
 
 const FICHIERS = ['api/_lib/plan-regle.js', 'src/abonnement/offresApp.js', 'src/etiquetage/numeroVendeur.js', 'src/etiquetage/lirePhoto.js',
   'src/etiquetage/numeroVendeurApp.js', 'src/etiquetage/EcranEtiquetage.jsx', 'src/ecrans/Impression.js', 'src/App.jsx', 'src/enAttente/PhotosArticle.jsx',
-  'vinted-sync-extension/background.js', 'src/aDistance.js'];
+  'vinted-sync-extension/background.js', 'src/aDistance.js', 'src/natif/ecrans/Ventes.jsx', 'src/abonnement/etatAbonnement.js'];
 // Les clés des numéros de VRM (le pool append-only, les fiches) : le lot ne doit en écrire AUCUNE.
 const CLES_VRM = /annonce_numeros|num_pool|used_numeros|numeros_pool|vrm_slots|vinted_pairs_lost|vinted_nums_physiques/;
 
@@ -58,6 +60,23 @@ async function juger(racine) {
     && /if \(plan === 'extension' && ECRANS_ETIQUETAGE\.includes\(String\(tab \|\| ''\)\) && etiquetageVendeurPermis\(plan\)\) return \{ actif: false, raison: null \};/.test(oa),
     'O1 · à l’Extension SEUL l’écran « etiquetage » sort de l’aperçu (aucun autre écran ajouté)');
   dit(!/ECRANS_ETIQUETAGE = Object\.freeze\(\[[^\]]*,/.test(oa), 'O2 · la liste des écrans ouverts par l’étiquetage ne contient QUE « etiquetage »');
+  // O4-O6 (22 déc., reprise) : la BASE de l'app de l'offre Extension — exécutée (apercuDeLEcran, totauxPermis), Ventes lue.
+  let OA = null; try { OA = await charger(racine, 'src/abonnement/offresApp.js'); } catch (e) { dit(false, 'O0 · offresApp se charge', e.message); }
+  if (OA) {
+    const ext = { ok: true, obligatoire: true, proprietaire: false, acces: true, plan: 'extension', statut: 'active' };
+    const gra = { ok: true, obligatoire: true, proprietaire: false, acces: false, plan: 'gratuit' };
+    const BASE = ['ventes', 'annonces', 'vinted_annonces', 'cat_bord', 'etiquetage'];
+    const FERMES = ['journee', 'achats', 'compta', 'comptabilite', 'stats', 'dashboard', 'messages', 'inventory', 'stockvinted', 'garage', 'ebay', 'espace_ebay', 'espace_vestiaire', 'leboncoin', 'litiges', 'sales'];
+    dit(BASE.every((t) => !OA.apercuDeLEcran(ext, t).actif) && FERMES.every((t) => OA.apercuDeLEcran(ext, t).actif && OA.apercuDeLEcran(ext, t).raison === 'extension'),
+      'O4 · Extension : Ventes, Annonces, Bordereaux, Étiquetage NETS ; Aujourd’hui, Argent, Stock, Achats, Messages, eBay, Vestiaire… en aperçu',
+      { nets: BASE.filter((t) => OA.apercuDeLEcran(ext, t).actif), ouverts: FERMES.filter((t) => !OA.apercuDeLEcran(ext, t).actif) });
+    dit(BASE.every((t) => OA.apercuDeLEcran(gra, t).actif), 'O5 · Gratuit : Ventes, Annonces, Bordereaux restent en aperçu');
+    const tP = typeof OA.totauxPermis === 'function' ? OA.totauxPermis : () => 'absente';
+    dit(tP(ext) === false && tP({ ...ext, proprietaire: true }) === true && tP({ plan: 'pro' }) === true && tP({ plan: 'solo' }) === true && tP(null) === true && tP(undefined) === true,
+      'O6 · `totauxPermis` : jamais à l’Extension ; Une plateforme, Toutes, le propriétaire et « pas su » : comme avant');
+  }
+  const ven = sansCommentaires(lire('src/natif/ecrans/Ventes.jsx'));
+  dit(/const margeTxt = marge == null \|\| !totauxPermis\(abonnementPublie\(\)\) \? '' :/.test(ven), 'O7 · la fiche d’une vente ne montre pas le bénéfice à l’Extension (`totauxPermis`)');
   const ecr = lire('src/etiquetage/EcranEtiquetage.jsx'), ecrS = sansCommentaires(ecr);
   dit(ecr && !/prix\(|monnaie\(|€|montant|benefice|bénéfice/i.test(ecrS.replace(/prixAvant|prixDe|a\.prix/g, '')), 'O3 · l’écran Étiquetage ne montre aucun montant (ni €, ni bénéfice)');
 
@@ -174,6 +193,10 @@ const MUTATIONS = [
   ['M12 filigrane non gardé', 'src/App.jsx', "{ const p = planFiligraneIci(); if (p !== undefined && !filigranePermis(p)) return null; }", ''],
   ['M13 l’extension retire la première', 'vinted-sync-extension/background.js', "if (i === 0 || photos.length < 2) return { refus: 'photoProtegee' };", "if (photos.length < 2) return { refus: 'photoProtegee' };"],
   ['M14 doublon compté absent', 'src/etiquetage/numeroVendeur.js', 'l.id == null || l.presente === false ||', 'l.id == null ||'],
+  ['M16 l’Extension voit le Stock', 'src/abonnement/offresApp.js', "Object.freeze(['ventes', 'annonces', 'vinted_annonces', 'cat_bord'])", "Object.freeze(['ventes', 'annonces', 'vinted_annonces', 'cat_bord', 'inventory'])"],
+  ['M17 l’Extension voit les totaux', 'src/abonnement/offresApp.js', "return x.plan !== 'extension';", 'return true;'],
+  ['M18 le bénéfice montré à l’Extension', 'src/natif/ecrans/Ventes.jsx', "marge == null || !totauxPermis(abonnementPublie()) ? '' :", "marge == null ? '' :"],
+  ['M19 Ventes fermée à l’Extension', 'src/abonnement/offresApp.js', "  if (plan === 'extension' && ECRANS_BASE_EXTENSION.includes(String(tab || ''))) return { actif: false, raison: null };\n", ''],
   ['M15 le titre déborde', 'src/etiquetage/numeroVendeur.js', 'TITRE_MAX_VINTED = 100', 'TITRE_MAX_VINTED = 1000'],
 ];
 
@@ -191,6 +214,8 @@ const MUTATIONS = [
       for (const x of ['api/_lib/plan-offres.js', 'src/numeroEcrit.js', 'src/impression/tampons.js', 'src/depensesTicket.js', 'src/iaNavigateur.js', 'package.json']) {
         if (fs.existsSync(path.join(RACINE, x))) { fs.mkdirSync(path.dirname(path.join(tmp, x)), { recursive: true }); fs.copyFileSync(path.join(RACINE, x), path.join(tmp, x)); }
       }
+      // les traductions (src/abonnement/etatAbonnement.js lit la langue) : un lien, jamais muté
+      try { fs.symlinkSync(path.join(RACINE, 'src/i18n'), path.join(tmp, 'src/i18n'), 'dir'); } catch (_) { /* déjà là */ }
       const p = path.join(tmp, fic); const t = fs.readFileSync(p, 'utf8');
       if (!t.includes(de)) { console.log(`❌ ${nom} : le texte à muter n'existe plus`); rouges++; fs.rmSync(tmp, { recursive: true, force: true }); continue; }
       fs.writeFileSync(p, t.replace(de, vers));
