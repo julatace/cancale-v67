@@ -111,6 +111,7 @@ const SITUATIONS = {
   ancienSolo:   { n: 10, nom: 'Ancien abonné 15 € « une plateforme » (Leboncoin)', ligne: { statut: 'active', fin_periode: iso(20), plan: 'solo', comptes_vendeurs: { plateforme: 'leboncoin' } }, essai: null },
   pasOuvert:    { n: 11, nom: 'Paiements pas encore ouverts (obligatoire = 0)', ligne: null, essai: null, obligatoire: false },
   proprietaire: { n: 12, nom: 'Propriétaire de l’installation', ligne: null, essai: null, proprio: true },
+  illimite:     { n: 13, nom: 'Vinted + eBay 25 €', ligne: { statut: 'active', fin_periode: iso(20), plan: 'illimite', comptes_vendeurs: null }, essai: null },
 };
 for (const s of Object.values(SITUATIONS)) { s.id = s.proprio ? PROP : uuid(s.n); s.jwt = 'aa.bb.' + s.n; }
 const PAR_JWT = Object.fromEntries(Object.values(SITUATIONS).map((s) => [s.jwt, s]));
@@ -195,20 +196,25 @@ const GESTES = [
 const GRATUIT_ATT = { republier: 'quota', favori: 'quota', offreAuto: 'quota', refusAuto: 'ok', contreAuto: 'offre', baisse: 'offre', repubAuto: 'offre', relierAchat: 'offre', bordereau: 'ok', clic: 'offre', lbcRepub: 'offre', lbcBord: 'offre', vcFavori: 'offre', ebayClic: 'offre' };
 const VINTED_SEUL = Object.fromEntries(GESTES.map((g) => [g.k, g.site === 'vinted' ? 'ok' : 'offre']));
 const TOUT = Object.fromEntries(GESTES.map((g) => [g.k, 'ok']));
+// (22 déc.) 20 € : SA plateforme seule, mais le BORDEREAU d'une vente faite ailleurs reste permis (obligation d'envoi, la
+// règle de l'ancien 15 € « une plateforme » que le 20 € reprend).
+const UNE_PF = { ...VINTED_SEUL, lbcBord: 'ok' };
 // Le plan que l'app doit recevoir, et les gestes attendus, par situation (invariants : vrais au 20 ET au 21 déc.).
 const ATTENDU = {
   gratuit: { plan: 'gratuit', gestes: GRATUIT_ATT },
   extension: { plan: 'extension', gestes: VINTED_SEUL },
-  pro: { plan: 'pro', gestes: TOUT },
-  essai: { plan: 'pro', gestes: TOUT },
+  // (22 déc., grille 10 / 20 / 25 €) 20 € = UNE plateforme (Vinted sans choix posé), tout VRM ; 25 € = toutes.
+  pro: { plan: 'pro', gestes: UNE_PF },
+  essai: { plan: 'pro', gestes: UNE_PF },
   essaiFini: { plan: 'gratuit', gestes: GRATUIT_ATT, finAncien: true },
   resilie: { plan: 'gratuit', gestes: GRATUIT_ATT, finAncien: true },
-  resilieFin: { plan: 'pro', gestes: TOUT },
-  impaye: { plan: 'pro', gestes: TOUT },
+  resilieFin: { plan: 'pro', gestes: UNE_PF },
+  impaye: { plan: 'pro', gestes: UNE_PF },
   impayeFin: { plan: 'gratuit', gestes: GRATUIT_ATT, finAncien: true },
   ancienSolo: { plan: 'solo', gestes: null },   // règle propre (sa plateforme), jugée à part
   pasOuvert: { plan: null, gestes: TOUT },
-  proprietaire: { plan: 'pro', gestes: TOUT },
+  proprietaire: { plan: 'illimite', gestes: TOUT },
+  illimite: { plan: 'illimite', gestes: TOUT },
 };
 const categorie = (r) => (r.code === 200 && r.corps.ok === true ? (r.corps.quota ? 'quota' : 'ok') : r.code === 403 ? 'offre' : r.code === 429 ? 'plein' : r.code === 401 ? 'session' : r.code === 503 ? 'pas-su' : 'autre:' + r.code);
 
@@ -317,9 +323,9 @@ const categorie = (r) => (r.code === 200 && r.corps.ok === true ? (r.corps.quota
       const L = PO.LIMITES_OFFRES || null;
       grille(!!L && L.gratuit && L.gratuit.comptesVinted === 1 && L.extension && L.extension.comptesVinted === 5 && L.pro && L.pro.comptesVinted == null, 'limites : Gratuit 1 compte Vinted, Extension 5, Tout VRM sans limite', L ? JSON.stringify({ g: L.gratuit && L.gratuit.comptesVinted, x: L.extension && L.extension.comptesVinted }) : 'aucune `LIMITES_OFFRES` dans plan-offres.js');
       const vendues = PO.OFFRES_VENDUES || Object.keys(PO.OFFRES || {});
-      grille(JSON.stringify(vendues) === JSON.stringify(['gratuit', 'extension', 'pro']), 'trois offres vendues : Gratuit, Extension 10 €, Tout VRM 20 € (plus d’offre à 15 €)', 'lu ' + JSON.stringify(vendues) + (PO.PRIX_SOLO_CENTIMES ? `, PRIX_SOLO_CENTIMES = ${PO.PRIX_SOLO_CENTIMES}` : ''));
+      grille(JSON.stringify(vendues) === JSON.stringify(['gratuit', 'extension', 'pro', 'illimite']), '(22 déc.) quatre offres vendues : Gratuit, 10 €, 20 €, 25 € (plus d’offre à 15 €)', 'lu ' + JSON.stringify(vendues) + (PO.PRIX_SOLO_CENTIMES ? `, PRIX_SOLO_CENTIMES = ${PO.PRIX_SOLO_CENTIMES}` : ''));
       grille(PO.PRIX_EXTENSION_CENTIMES === 1000 && PO.PRIX_PRO_CENTIMES === 2000, 'prix : 10,00 € et 20,00 € par mois', JSON.stringify([PO.PRIX_EXTENSION_CENTIMES, PO.PRIX_PRO_CENTIMES]));
-      grille(JSON.stringify(PR.PLANS_ESSAI) === JSON.stringify(['pro']), 'essai de 3 jours sans carte : Tout VRM seul', 'lu ' + JSON.stringify(PR.PLANS_ESSAI));
+      grille(JSON.stringify(PR.PLANS_ESSAI) === JSON.stringify(['extension', 'pro', 'illimite']), '(22 déc., 17 h 53) essai de 3 jours sans carte sur chaque offre payante', 'lu ' + JSON.stringify(PR.PLANS_ESSAI));
       const g = SITUATIONS.gratuit, x = SITUATIONS.extension;
       const c1 = await permis(g, { sorte: 'republier', site: 'vinted', cle: 'repub:61' }, { compte: '70001' });
       const c2 = await permis(g, { sorte: 'republier', site: 'vinted', cle: 'repub:62' }, { compte: '70002' });
