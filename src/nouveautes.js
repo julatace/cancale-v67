@@ -41,7 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
-  // (22 déc., ia-reponses-22dec) Julien : « l'IA du navigateur doit pouvoir répondre aux acheteurs » — essai d'abord, rien ne part.
+  // (22 déc., ia-reponses-22dec) Julien : acheteurs à éviter (litige, note basse), mesures retenues, ton appris de ses messages.
+  { id: 'ia-reponses-prudence', date: '2026-12-22', titre: 'Acheteurs à éviter, ton appris', phrase: 'Aucune offre auto à un acheteur à risque.', tab: 'automatisations', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-auto-cle="repondreAcheteurs"]' },
+  // (22 déc., ia-reponses-22dec) Julien : « l'IA du navigateur doit pouvoir répondre aux acheteurs » — allumée, elle agit.
   { id: 'ia-reponses', date: '2026-12-22', titre: 'L’IA répond aux acheteurs', phrase: 'Elle répond seule et ne te dérange que si elle bloque.', tab: 'automatisations', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-auto-cle="repondreAcheteurs"]' },
   // (21 déc., publier-refonte) Julien : « créer une publication c'est de la merde », « pas guidé », « pas les catégories comme sur
   // Vinted », « pas fait par l'IA ». Publier en 4 étapes, la vraie catégorie Vinted, chaque site suivi en direct jusqu'à « en ligne » relue.

@@ -19,12 +19,28 @@ personne en face » ; « une conversation par utilisateur… qu'elle devienne de
 | relance | `src/relancesAcheteurs.js` (existant) | offre acceptée pas payée : un rappel, aucun après paiement |
 | RGPD | `public/legal/confidentialite.html` | ligne du tableau §2 + durée §5 |
 
+## Revue indépendante et décisions de Julien (22 déc., suite)
+- **Un historique d'offres par transaction, en base** (`vrm_offres_hist_{uid}`), partagé par `raTick`, `palierContreOffre` et l'agent : jamais une offre égale ou plus haute qu'une déjà faite ; une offre officielle de l'acheteur en attente ⇒ la conversation est sautée. Point de passage unique : `contreOffreAuto` (réserve, puis rend si rien n'est parti).
+- **Journal, verrou, arrêt en base avec CAS** (`vrm_ra_{uid}`, état prevu → envol) : deux Chrome ⇒ une seule réponse ; une notification par conversation bloquée (`prev`).
+- **Refus de la garde ⇒ à Julien au premier refus** ; un seul plancher (prix mini, sinon achat + 10 %).
+- **App** : « Envoyer avec l'offre de X € » (deux touchers, `peutAgir`, plancher et offres déjà faites). `enLigne` = `listings.items` (déjà la règle officielle : « à confirmer » et masquées sont à part).
+- **Relance IA seulement pour une offre VRAIMENT acceptée** (`sorteOffre === 'acceptee'`).
+- **Fil relu avant l'envoi** (capture plus récente que la décision, sinon relu depuis l'onglet, sinon rien) ; s'il a répondu lui-même ⇒ rien.
+- **IA de Chrome dans le service worker** : sondé sur le Chromium du banc (HeadlessChrome 158) — `LanguageModel` EXISTE dans le service worker d'une extension (absent d'about:blank). Repli : document hors écran (`ia-hors-ecran.html`, permission `offscreen`). Promesse « Télécharger » retirée.
+- **Pack IA fusionné** : `choisirMoteur` (Chrome prêt ⇒ Chrome ; sinon IA en ligne pour un abonné ; sinon règles). Pour une réponse : aucun `systeme` envoyé, `article = conv:<id>`, au plus 4 requêtes.
+- **Autonomie** : allumé = elle agit ; « Essayer sans envoyer » facultatif, éteint par défaut.
+- **Langue** : par défaut la langue VRM du vendeur ; réglage par compte « S'adapter à la langue de l'acheteur » (LanguageDetector ≥ 0,8, sinon la règle des mots ; pas sûr ⇒ la sienne). Ce qu'il voit est toujours dans sa langue.
+- **Acheteurs à éviter** (ALLUMÉ par défaut) : litige passé chez CE vendeur (lignes `harvest_{uid}_litige_*`, identité exacte = id Vinted) ou note sous le seuil (4,0/5, au moins 3 avis, `noteacheteur`) ⇒ aucune offre automatique (palier, agent, réponses), à Julien une fois (« acheteur à prudence : litige passé » / « note 3,2/5 ») ; note non lue ⇒ on ne bloque pas. Liste « Ne plus éviter » dans Automatismes → Répondre aux acheteurs (lue du journal en base, écrit `eviter.pardon`). **Pas fait** : annulation de son fait ou paiement jamais fait (aucun champ prouvé lu aujourd'hui).
+- **Mesures** : seules celles écrites dans l'annonce ou retenues sur la fiche (`vrm_mesures_{uid}`) ; sinon « Mesures demandées pour <article> : donne-les une fois, je les retiens » ; SA réponse dans la conversation (ses messages, fragments de mesure seulement) est retenue et resservie ; filtrée par raFiltre.
+- **Ton appris** de SES messages (`iamTon`, `src/iaMemoire.js`) : longueur, tu/vous, formules d'une liste fermée, émojis ; moins de 5 messages ⇒ neutre ; le profil choisi prime ; visible et effaçable dans « Ce que l'IA a appris ».
+- ⚠️ **Version** : `EXT_CAPACITES.reponsesia = '5.762.0'` est une RÉSERVE ; le train ext 12 pose le numéro final. Les commits `[ext]` ne montent pas la version.
+
 ## Preuves
+- `audit-ia-reponses-revue` 38 verts, `--prouve` 26/26 ; `audit-ia-memoire` 30 verts, 18/18 ; `audit-reponse-acheteur` 42 ; agent, moteur d'offres, garde-prix, paliers, contre-offre mini verts.
 - `audit-reponse-acheteur` 38 verts ; `audit-ia-memoire` 22 verts, `--prouve` 13/13 mutations rouges (copie témoin verte).
 - Banc `scripts/bancs/ia-reponses.cjs` (faux modèle Chrome, 390/1512, clair/sombre).
 
 ## Ce qui reste
-- **Version d'extension** : `EXT_CAPACITES.reponsesia = '5.756.0'` ; `audit-coherence` reste rouge tant que le train n'a pas monté le manifeste à ≥ 5.756.0.
-- L'IA dans le service worker : `LanguageModel` y est supposé (même profil que vrm.center) ; s'il manque, l'extension répond par les modèles sûrs seulement.
-- Description et mesures ne sont pas dans les données du dressing : ces questions partent en « je vérifie ».
+- **Pas commencés** (décisions de Julien relayées, à faire par une session suivante) : offre aux favoris en automatisme (sur la file des favoris 5.549+, jamais un second moteur) avec la variante « nouveaux abonnés » ; remise fidélité (identité exacte dans les ventes prouvées) ; remerciement après la vente ; mises à jour de CLAUDE.md §3 qui vont avec.
+- **Version d'extension** : `EXT_CAPACITES.reponsesia = '5.762.0'` (réserve) ; `audit-coherence` reste rouge tant que le train n'a pas monté le manifeste.
 - Contexte côté extension : l'annonce et le fil ; commande, autres articles, habitudes d'envoi = à brancher.
