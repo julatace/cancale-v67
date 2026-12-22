@@ -894,7 +894,8 @@ import { useBoiteRecus } from '../mentor/useBoite.js';   // (15 déc., mentor) l
 import { etatRecuAchat } from '../mentor/regle.js';
 import { useAnnulationsPub, annulerVente } from '../ventes/annulationsPub.js';   // (17 déc., lot-annule) « Vente annulée sur Vinted ? »
 import { couvertureVentesVinted, avecCouverture, aposterPartiel, nomsManqueVinted } from '../colisCouverture.js';
-import ReponseProposee from '../messages/ReponseProposee.jsx';   // (22 déc., ia-reponses-22dec) « Réponse proposée » au-dessus du champ   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
+import ReponseProposee from '../messages/ReponseProposee.jsx';
+import { plancherDe } from '../reponseAcheteurApp.js';   // (22 déc., ia-reponses-22dec) « Réponse proposée » au-dessus du champ   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
 // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement. (16 déc.) Chargé à la demande : les
 // phrases du conseiller (« Pourquoi ? » des reçus) quittent la part du démarrage (audit-francais-differe, 86 Ko).
 const MentorRecuFicheParesseux = lazySur(() => import('../mentor/RecuAchat.jsx').then((m) => ({ default: m.MentorRecuFiche })));
@@ -24915,12 +24916,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 {/* (22 déc., ia-reponses-22dec) La réponse proposée (IA de Chrome sinon modèle, filtrée ; l'envoi reste le champ ci-dessous). */}
                 {openConv.conversation?.allow_reply===false ? null : (()=>{ const itP = openConv.conversation?.transaction?.item_id; const annP = itP!=null ? annonceParId.get(String(itP)) : null;
                   const pP = annP && annP.price!=null && annP.price!=='' ? Number(annP.price && typeof annP.price==='object' ? annP.price.amount : annP.price) : null;
-                  const miniP = itP!=null ? Number(String((numeros[String(itP)]||{}).min ?? '').replace(',','.')) || null : null;
+                  // (revue du 22 déc.) UN plancher, celui de la garde : prix mini, sinon achat + 10 % (plancherDe) ; les offres DÉJÀ faites
+                  // au fil (les siennes, officielles) : jamais une offre plus haute ; le drapeau lot de la transaction.
+                  const plP = itP!=null ? plancherDe(numeros[String(itP)]||{}, buyByNum) : null;
+                  const dejaP = (openConv.messages||[]).filter((m)=>m && m.kind==='offer' && m.offre && m.offre.sens==='envoyee' && Number(m.offre.montant) > 0).map((m)=>Math.round(Number(m.offre.montant)*100));
                   const filP = (openConv.messages||[]).filter((m)=>m && m.kind!=='event' && m.kind!=='offer').map((m)=>({ deMoi: !!m.mine, texte: String(m.body||'') }));
                   return <ReponseProposee conv={String(openConv.convId||'')} uid={String(openConv.acc?.vinted_user_id||'')} messages={filP} pseudo={openConv.header?.login||''}
                     article={{ titre: (annP && annP.title) || openConv.conversation?.transaction?.item_title || '', taille: (annP && (annP.size || annP.size_title)) || '', etat: (annP && (typeof annP.status==='string' ? annP.status : '')) || '', description: (annP && typeof annP.description==='string' ? annP.description : '') || '', prix: isFinite(pP)&&pP>0 ? pP : null, photos: annP && Array.isArray(annP.photos) ? annP.photos.length : null }}
-                    enLigne={itP!=null && (listings.items||[]).some((x)=>x && String(x.id)===String(itP))} plancherC={miniP ? Math.round(miniP*100) : null}
-                    load={load} save={save} owner={(AUTH.user && AUTH.user.id) || ''}/>; })()}
+                    enLigne={itP!=null && (listings.items||[]).some((x)=>x && String(x.id)===String(itP))} plancherC={plP} dejaC={dejaP}
+                    tx={String(openConv.conversation?.transaction?.id||'')} item={itP!=null ? String(itP) : ''} lot={openConv.conversation?.transaction?.is_bundle===true}
+                    load={load} save={save} owner={(AUTH.user && AUTH.user.id) || ''} entetes={enTeteSession}/>; })()}
                 <div className="vrm-chat-foot-ext" data-vinted-repondre="app">{openConv.conversation?.allow_reply===false ? null : <ComposerReponse site="vinted" compte={String(openConv.acc?.vinted_user_id||'')} conv={String(openConv.convId||'')} decrit={idBandeau('vinted',openConv.convId)} lien={`https://www.vinted.fr/inbox/${openConv.convId}`} dejaDansFil={(t)=>(openConv.messages||[]).some((m)=>m&&m.mine&&String(m.body||'').trim()===String(t).trim())}
                   puces={(()=>{ const itR = openConv.conversation?.transaction?.item_id; const annR = itR!=null ? annonceParId.get(String(itR)) : null;
                   const pR = annR && annR.price!=null && annR.price!=='' ? Number(annR.price) : null;

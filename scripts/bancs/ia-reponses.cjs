@@ -12,7 +12,7 @@
 //   Q4 « Vous faites un prix ? » ⇒ une contre-offre entre le plancher et le prix, le message dit EXACTEMENT ce montant ;
 //   Q5 « Quelles sont les dimensions ? » (absentes) ⇒ « je vérifie », le sujet nommé, aucun chiffre inventé ;
 //   Q6 « Apprendre ma version » ⇒ rangée dans SA mémoire, « Ce que l'IA a appris » la montre ; « Effacer » la vide ;
-//   Q7 « Réel » demande SA confirmation (sinon rien n'est écrit) ; Q8 aucun débordement, aucune erreur. Captures : SHOTS.
+//   Q7 « Essayer sans envoyer » facultatif (son toucher l'écrit, rien d'allumé) ; Q8 aucun débordement, aucune erreur. Captures : SHOTS.
 //   node scripts/bancs/ia-reponses.cjs        (dist/ ; LARGEURS=390,1512 ; SHOTS=<dossier>)
 // Aucune donnée réelle : la démo v4 inventée (dépôt public).
 const path = require('path');
@@ -96,10 +96,11 @@ async function essayer(o, message, article) {
       const f = await attendre(o.pg, () => { const s = document.querySelector('[data-auto-feuille="repondreAcheteurs"] [data-rac]'); if (!s) return null;
         const ex = [...s.querySelectorAll('[data-rac-exemple]')].map((x) => x.textContent.trim());
         return { essai: s.getAttribute('data-rac-essai'), profils: s.querySelectorAll('[data-rac-profil-choix]').length, ex, marches: (s.querySelector('[data-rac-marches]') || { getAttribute: () => '' }).getAttribute('data-rac-marches'),
-          pq: !!s.querySelector('[data-rac-pourquoi] [data-rac-ia]'), mem: (s.querySelector('[data-rac-mem]') || { getAttribute: () => null }).getAttribute('data-rac-mem') }; });
+          pq: !!s.querySelector('[data-rac-pourquoi] [data-rac-ia]'), langue: (s.querySelector('[data-rac-langue-acheteur]') || { getAttribute: () => null }).getAttribute('data-rac-langue-acheteur'), eviter: (s.querySelector('[data-rac-eviter]') || { getAttribute: () => null }).getAttribute('data-rac-eviter'), ton: (s.querySelector('[data-rac-ton]') || { getAttribute: () => null }).getAttribute('data-rac-ton'), mem: (s.querySelector('[data-rac-mem]') || { getAttribute: () => null }).getAttribute('data-rac-mem') }; });
       await capt(o, `iar-feuille-${nom}`);
       const mc = f && f.marches ? f.marches.split(',').map(Number) : [];
-      dit(f && f.essai === '1' && f.profils === 5 && f.ex.length === 3 && f.ex.every((t) => t.length > 8 && t !== '—') && f.pq, `[${nom}] Q2 la feuille : essai par défaut, 5 profils, 3 exemples écrits, l’IA sous « Pourquoi ? »`, f);
+      dit(f && f.langue === '0' && f.eviter === '1' && f.ton != null, `[${nom}] Q2 langue de l’acheteur éteinte, acheteurs à éviter ALLUMÉ, ton (neutre ou appris) montré`, f);
+      dit(f && f.essai === '0' && f.profils === 5 && f.ex.length === 3 && f.ex.every((t) => t.length > 8 && t !== '—') && f.pq, `[${nom}] Q2 la feuille : allumée = elle agit (essai éteint par défaut), 5 profils, 3 exemples écrits, l’IA sous « Pourquoi ? »`, f);
       dit(mc[0] === 6000 && mc[mc.length - 1] === 4500 && mc.every((v, i) => i === 0 || v < mc[i - 1]), `[${nom}] Q2 les marches : 60 € → … → 45 €, strictement décroissantes`, mc);
       // l'état de l'IA (sous « Pourquoi ? »)
       await o.pg.evaluate(() => { const d = document.querySelector('[data-rac-pourquoi]'); if (d) d.open = true; }).catch(() => {});
@@ -135,18 +136,18 @@ async function essayer(o, message, article) {
       await o.pg.evaluate(() => { const b = document.querySelector('[data-rac-effacer]'); if (b) b.click(); }).catch(() => {});   // le 2e toucher du destructif
       const m6b = await attendre(o.pg, () => { const g = document.querySelector('[data-rac-mem]'); return g && g.getAttribute('data-rac-mem') === '0' ? true : null; }, null, 6000);
       dit(m6b === true, `[${nom}] Q6 « Effacer la mémoire de l’IA » (deux touchers) ⇒ vide`);
-      // Q7 réel = confirmation
+      // Q7 (22 déc., autonomie) « Essayer sans envoyer » est FACULTATIF : l'interrupteur l'écrit, rien n'est allumé pour autant
       await defiler(o, '[data-rac-bloc="mode"]');
-      await o.pg.evaluate(() => { const b = document.querySelector('[data-rac-mode="reel"]'); if (b) b.click(); }).catch(() => {});
-      await o.pg.waitForTimeout(500);
-      const b7 = await bleam(o.pg);
-      const conf = await o.pg.evaluate(() => !!document.querySelector('[data-rac-reel-oui]')).catch(() => false);
-      await capt(o, `iar-reel-${nom}`);
-      await o.pg.evaluate(() => { const b = document.querySelector('[data-rac-reel-oui]'); if (b) b.click(); }).catch(() => {});
+      await o.pg.evaluate(() => { const b = document.querySelector('[data-rac-essai-seul]'); if (b) b.click(); }).catch(() => {});
       await o.pg.waitForTimeout(600);
-      const b7b = await bleam(o.pg);
-      dit(conf && !(b7 && b7.repondreAcheteurs && b7.repondreAcheteurs.essai === false) && b7b && b7b.repondreAcheteurs && b7b.repondreAcheteurs.essai === false && b7b.repondreAcheteurs.actif !== true,
-        `[${nom}] Q7 « Réel » demande SA confirmation ; confirmé ⇒ réel écrit, rien d’allumé`, { conf, b7: b7 && b7.repondreAcheteurs, b7b: b7b && b7b.repondreAcheteurs });
+      const b7 = await bleam(o.pg);
+      await capt(o, `iar-reel-${nom}`);
+      await defiler(o, '[data-rac-bloc="eviter"]');
+      await capt(o, `iar-eviter-${nom}`);
+      dit(b7 && b7.repondreAcheteurs && b7.repondreAcheteurs.essai === true && b7.repondreAcheteurs.actif !== true,
+        `[${nom}] Q7 « Essayer sans envoyer » s’allume sur SON toucher, rien d’autre n’est allumé`, b7 && b7.repondreAcheteurs);
+      if (process.env.SONDE_STYLE) console.log('STYLE', nom, JSON.stringify(await o.pg.evaluate(() => ['[data-rac-essai-message]', '[data-rac-essai-article]', '[data-rac-apprendre]'].map((q) => { const e = document.querySelector(q); if (!e) return q + ' absent';
+        const c = getComputedStyle(e); return [q, e.className, c.borderRadius, c.borderTopWidth + ' ' + c.borderTopColor, c.backgroundColor, c.minHeight, c.height]; })).catch(() => null)));
       const deb = await o.pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth).catch(() => 99);
       dit(deb <= 0 && !erreurs.length, `[${nom}] Q8 aucun débordement, aucune erreur de page`, { deb, erreurs });
       await o.ctx.close();

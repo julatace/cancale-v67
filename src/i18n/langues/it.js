@@ -1,5 +1,6 @@
 // ITALIANO — traduzione di fr.js (la fonte). Stesse chiavi, stesse {variabili}.
 import ecran_vueEnsemble from './it/vueEnsemble.js';   // (20 déc.) Vue d'ensemble du propriétaire en tête de Pilotage (src/admin/VueEnsem
+import ecran_admin_emails_ia from './it/adminEmailsIa.js';   // (22 déc., lot emails-ia) « E-mails à mieux lire »
 import ecran_admin_vinted from './it/adminVinted.js';   // (22 déc.) « Vinted a changé ? » en tête de l'Administration
 import ecran_premiersPasSites from './it/premiersPasSites.js';   // Les premiers pas animés : la bienvenue du robot (4 sites), la visite des onglets
 import ecran_demos from './it/demos.js';   // Les démos « Voir comment ça marche » : le lecteur, ses écrans d'exemple, l'offre
@@ -113,7 +114,8 @@ import ecran_ebayFicheTexte from './it/ebayFicheTexte.js';   // (9 déc., lot eb
 import ecran_notifSites from './it/notifSites.js';   // (17 déc.) « Notifications au choix »
 import ecran_notifChoix from './it/notifChoix.js';   // (20 déc.) « Tes notifications »
 import ecran_publierGuide from './it/publierGuide.js';   // (21 déc., lot publier-refonte)
-import ecran_serie from './it/serie.js';   // (21 déc., lot publier-serie)
+import ecran_serie from './it/serie.js';
+import ecran_annonce_vinted from './it/annonceVinted.js';   // (22 déc., lot annonce-complete)   // (21 déc., lot publier-serie)
 import ecran_atelierVente from './it/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
 import ecran_photoPreuve from './it/photoPreuve.js';   // (9 déc., lot photo-preuve)
 import ecran_parcoursAttente from './it/parcoursAttente.js';   // (3 déc., lot photos-parcours)
@@ -2771,6 +2773,7 @@ export default {
   ...ecran_atelierVente,
   ...ecran_publierGuide,
   ...ecran_serie,
+  ...ecran_annonce_vinted,
   ...ecran_notifSites,
   ...ecran_notifChoix,
   ...ecran_ebayRetourVideo,
@@ -3031,6 +3034,7 @@ export default {
   ...reponses_ia,
   ...ecran_vueEnsemble,
   ...ecran_admin_vinted,
+  ...ecran_admin_emails_ia,
   ...ecran_premiersPasSites,
   ...ecran_demos,
   ...ecran_fete_vente,

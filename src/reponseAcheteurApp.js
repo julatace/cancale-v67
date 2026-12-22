@@ -9,31 +9,73 @@
 // Rien ici n'écrit ni n'envoie : l'envoi passe par le chemin existant (porte `peutAgir`, l'extension, ses plafonds).
 import { raDecider, raFaits, raReglage, raPlancher, raConsigne, raPrompt, raTexteIA, raFiltre, raModele, raPromptMontant, raMontantIA,
   RAC_SCHEMA_REPONSE, RAC_SCHEMA_MONTANT, raLireMontant } from './reponseAcheteur.js';
-import { etatModele, ouvrirSession, demanderJSON, fermerSession } from './iaNavigateur.js';
+import { etatModele, ouvrirSession, demanderJSON, fermerSession, choisirMoteur } from './iaNavigateur.js';
+import { apiEnLigne, etatEnLigne, identiteArticle } from './iaEnLigne.js';
+import { etatIaEnLigne } from './iaNavigateur.js';
 import { construireContexte, iacManques } from './iaContexte.js';
-import { iamPrompt } from './iaMemoire.js';
+import { iamPrompt, iamReglesConfirmees } from './iaMemoire.js';
 import { rrQuestionEnAttente } from './reponsesRapides.js';
 
 const c100 = (v) => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
 
-// Le plancher d'un article (centimes) : prix mini de SA fiche, sinon achat + pct, sinon null.
-export function plancherDe(fiche, achatParNum, pct) {
+// Le plancher d'un article (centimes) : prix mini de SA fiche, sinon achat + 10 % (celui de la garde du prix), sinon null.
+export function plancherDe(fiche, achatParNum) {
   const f = fiche && typeof fiche === 'object' ? fiche : {};
   const num = f.numero != null ? String(f.numero).trim() : '';
   const brut = f.buyPrice != null && String(f.buyPrice).trim() !== '' ? f.buyPrice : (num && achatParNum && typeof achatParNum === 'object' ? achatParNum[num] : null);
   const achat = brut && typeof brut === 'object' ? brut.prix : brut;
-  return raPlancher(c100(f.min) != null ? c100(f.min) / 100 : null, c100(achat) != null ? c100(achat) / 100 : null, pct);
+  return raPlancher(c100(f.min) != null ? c100(f.min) / 100 : null, c100(achat) != null ? c100(achat) / 100 : null);
 }
 
 // Une session de l'IA, seulement si elle est DÉJÀ prête (jamais un téléchargement sans SON toucher). `ia` remplaçable (bancs).
-async function demanderIA(ia, systeme, texte, schema, langue) {
+export const objetIA = (r) => (r && typeof r === 'object' && typeof r.ok === 'boolean' && ('objet' in r || 'raison' in r) ? (r.ok && r.objet && typeof r.objet === 'object' ? r.objet : null) : (r && typeof r === 'object' && !Array.isArray(r) ? r : null));
+// (22 déc., revue — branchement de l'IA en ligne, src/iaEnLigne.js) LE MOTEUR, par `choisirMoteur` : l'IA de Chrome PRÊTE ⇒
+// Chrome ; sinon l'IA en ligne si l'abonné l'a (active, branchée) ; sinon les règles. Chrome en panne pendant le tour ⇒ en ligne
+// (s'il l'a). Une Chrome « à télécharger » ne compte pas : jamais un téléchargement sans SON toucher. Les deux sorties passent
+// par les MÊMES contrôles (raTexteIA, raFiltre, montant de la règle). `iaEnLigne` : { actif, entetes, fetcher } (bancs : faux).
+const lireJson = (t) => { const x = String(t == null ? '' : t), a = x.indexOf('{'), b = x.lastIndexOf('}'); if (a < 0 || b <= a) return null; try { const o = JSON.parse(x.slice(a, b + 1)); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch (_) { return null; } };
+async function tourEnLigne(iaEnLigne, systeme, texte, schema, article) {
+  let s = null;
+  try {
+    // La CONSIGNE est celle du serveur (sorte « reponse ») : la nôtre (profil, ton, langue) part comme MÉMOIRE du vendeur, le
+    // texte (faits, fil, action fixée par la règle) comme données ; l'article = la conversation (`conv:<id>`, vérifiée chez lui).
+    const api = apiEnLigne({ sorte: 'reponse', article: identiteArticle({ conversation: article }), memoire: systeme, fetcher: iaEnLigne.fetcher, entetes: iaEnLigne.entetes });
+    s = await api.create();
+    return lireJson(await s.prompt(texte, { responseConstraint: schema }));
+  } catch (_) { return null; }
+  finally { try { if (s) s.destroy(); } catch (_) {} }
+}
+async function demanderIA(ia, systeme, texte, schema, langue, iaEnLigne = null, article = '') {
   const I = ia || { etatModele, ouvrirSession, demanderJSON, fermerSession };
   let etat = 'absente'; try { etat = await I.etatModele({ langue }); } catch (_) {}
-  if (etat !== 'disponible') return { etat, objet: null };
-  let s = null;
-  try { s = await I.ouvrirSession({ systeme, langue }); if (!s) return { etat, objet: null }; return { etat, objet: await I.demanderJSON(s, texte, schema) }; }
-  catch (_) { return { etat, objet: null }; }
-  finally { try { I.fermerSession(s); } catch (_) {} }
+  const enLigne = !!(iaEnLigne && iaEnLigne.actif === true);
+  const moteur = choisirMoteur({ etatChrome: etat === 'disponible' ? 'disponible' : 'absente', enLigne });
+  if (moteur === 'chrome') {
+    let s = null, objet = null;
+    // demanderJSON (src/iaNavigateur.js) rend { ok, objet } : l'objet seul ; un refus (« panne », « forme ») = null, jamais l'enveloppe.
+    try { s = await I.ouvrirSession({ systeme, langue }); if (s) objet = objetIA(await I.demanderJSON(s, texte, schema)); }
+    catch (_) { objet = null; }
+    finally { try { I.fermerSession(s); } catch (_) {} }
+    if (objet || !enLigne) return { etat, objet, moteur: objet ? 'chrome' : null };
+  }
+  if (enLigne) { const objet = await tourEnLigne(iaEnLigne, systeme, texte, schema, article); return { etat, objet, moteur: objet ? 'en-ligne' : null }; }
+  return { etat, objet: null, moteur: null };
+}
+// L'IA en ligne de CET abonné (lue une fois par écran) : { actif, entetes } ; pas su ⇒ inactive (les règles, jamais un faux « oui »).
+// La langue de l'acheteur par le détecteur de Chrome (`LanguageDetector`), retenue au-dessus de 80 % et parmi les 5 langues ;
+// sinon null (la règle des mots, puis la langue du vendeur). Seulement quand SON réglage « S'adapter » est allumé.
+export async function langueDetecteeDe(texte, w = (typeof window !== 'undefined' ? window : globalThis)) {
+  try {
+    const D = w && w.LanguageDetector; if (!D || typeof D.create !== 'function') return null;
+    if (typeof D.availability === 'function' && (await D.availability()) !== 'available') return null;
+    const d = await D.create(); const r = await d.detect(String(texte || '').slice(0, 600)); try { if (d.destroy) d.destroy(); } catch (_) {}
+    const b = Array.isArray(r) ? r[0] : null; const l = b ? String(b.detectedLanguage || '').slice(0, 2) : '';
+    return b && Number(b.confidence) >= 0.8 && ['fr', 'en', 'es', 'it', 'de'].includes(l) ? l : null;
+  } catch (_) { return null; }
+}
+export async function iaEnLigneDe(entetes, fetcher) {
+  const j = await etatEnLigne({ entetes, fetcher }).catch(() => null);
+  return { actif: etatIaEnLigne(j, 'reponse') === 'credit', entetes, fetcher };
 }
 
 // LA PROPOSITION pour une conversation (rien n'est envoyé).
@@ -46,7 +88,7 @@ export async function proposerReponse(o) {
   const R = c.reglage || raReglage({ actif: false });
   const faits = raFaits(c.article || {});
   const ctx = { mode: c.mode === 'auto' ? 'auto' : 'manuel', conv: c.conv || 'essai', messages: c.messages, faits, enLigne: c.enLigne === true, vendue: c.vendue === true,
-    plancherC: c.plancherC == null ? null : c.plancherC, dejaC: c.dejaC || [], reglage: R, signaux: c.signaux || {}, langueUi: c.langueUi };
+    plancherC: c.plancherC == null ? null : c.plancherC, dejaC: c.dejaC || [], lot: c.lot === true, reglage: R, signaux: c.signaux || {}, langueUi: c.langueUi, langueDetectee: c.langueDetectee || null };
   const a = c.article || {};
   const base = { annonce: { titre: a.titre, description: a.description, marque: a.marque, taille: a.taille, etat: a.etat, matiere: a.matiere, couleurs: a.couleurs, photos: a.photos, prix: a.prix },
     plancherC: ctx.plancherC, commande: c.commande, offre: c.offre, messages: c.messages, autres: c.autres, envois: c.envois };
@@ -55,7 +97,7 @@ export async function proposerReponse(o) {
   let iaEtat = null;
   // Un montant écrit par l'acheteur : l'IA le relit ; retenu seulement si elle lit LE MÊME (sinon : aucun montant retenu).
   if (plan.geste === 'negocier' && plan.question && raLireMontant(plan.question).montantC) {
-    const r = await demanderIA(c.ia, 'You read an amount in a message. Answer in JSON.', raPromptMontant(plan.question), RAC_SCHEMA_MONTANT, plan.langue);
+    const r = await demanderIA(c.ia, 'You read an amount in a message. Answer in JSON.', raPromptMontant(plan.question), RAC_SCHEMA_MONTANT, plan.langue, c.iaEnLigne, c.conv);
     iaEtat = r.etat;
     plan = raDecider(Object.assign({}, ctx, { montantIaC: raMontantIA(r.objet) }));
   }
@@ -67,12 +109,13 @@ export async function proposerReponse(o) {
   if (plan.geste !== 'repondre' && plan.geste !== 'negocier') return { plan, texte: null, source: null, raison: plan.raison, iaEtat };
   const mem = c.memoire && c.owner ? iamPrompt(c.memoire, { type: plan.type, langue: plan.langue, question: plan.question }, c.owner, Date.now()) : '';
   const cx = construireContexte(Object.assign({}, base, { memoire: mem }));
-  const r = await demanderIA(c.ia, raConsigne(R.profil, plan.langue), raPrompt({ plan, faits, messages: c.messages, pseudo: c.pseudo, profil: R.profil, deja: c.deja, contexteTexte: cx.texte }), RAC_SCHEMA_REPONSE, plan.langue);
+  const r = await demanderIA(c.ia, raConsigne(R.profil, plan.langue), raPrompt({ plan, faits, messages: c.messages, pseudo: c.pseudo, profil: R.profil, deja: c.deja, contexteTexte: cx.texte }), RAC_SCHEMA_REPONSE, plan.langue, c.iaEnLigne, c.conv);
   iaEtat = r.etat;
   if (r.objet) {
     const t = raTexteIA(r.objet);
-    const f = t ? raFiltre(t, { faits, plan, question: plan.question, pseudo: c.pseudo }) : { ok: false, raison: 'forme' };
-    if (f.ok) return { plan, texte: t, source: 'ia', raison: plan.raison, iaEtat };
+    const regles = c.memoire && c.owner ? iamReglesConfirmees(c.memoire, c.owner, Date.now()) : [];
+    const f = t ? raFiltre(t, { faits, plan, question: plan.question, pseudo: c.pseudo, regles }) : { ok: false, raison: 'forme' };
+    if (f.ok) return { plan, texte: t, source: 'ia', moteur: r.moteur, raison: plan.raison, iaEtat };
     // Le texte de l'IA refusé par le filtre : jamais montré tel quel ; le modèle prend le relais (en manuel), rien en auto.
     if (ctx.mode === 'auto' && !plan.sansIA) return { plan, texte: null, source: null, raison: 'filtre_' + f.raison, iaEtat };
   } else if (ctx.mode === 'auto' && !plan.sansIA) return { plan, texte: null, source: null, raison: 'ia_absente', iaEtat };

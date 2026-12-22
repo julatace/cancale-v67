@@ -13,7 +13,7 @@ export default {
   "pg.m.fixe": "Fest",
   "pg.aChoisir": "Auswählen",
   "pg.annonce": "VRM hat jede Seite vorbereitet",
-  "pg.annonce.ia": "Die KI deines Browsers hat jede Seite vorbereitet",
+  "pg.annonce.ia": "VRM hat jede Seite vorbereitet",
   "pg.annonce.encours": "Eintrag wird gelesen…",
   "pg.bilan": "{n} Felder ausgefüllt · {v} zu prüfen",
   "pg.friseDe": "Fortschritt",

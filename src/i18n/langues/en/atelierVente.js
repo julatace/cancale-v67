@@ -469,4 +469,11 @@ export default {
   "cv.surVinted": "To fill in on Vinted",
   "cv.champs.pasSu": "Vinted fields not read. Try again.",
   "cv.champs.jamais": "Open “Sell” on vinted.fr and pick this category once.",
+  "fs.propose.titre": "Suggested",
+  "fs.propose.titreN": "Suggested — pick one",
+  "fs.propose.valider": "Accept",
+  "fs.propose.choisirAria": "Accept: {chemin}",
+  "fs.propose.cherche": "Looking for the category…",
+  "fs.propose.parIa": "Suggested by VRM from the title, description and photo. Nothing is set until you tap.",
+  "fs.propose.parRegles": "Suggested from the words in the title and description, within the site’s categories. Nothing is set until you tap.",
 };

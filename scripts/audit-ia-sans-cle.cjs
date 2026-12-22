@@ -90,7 +90,12 @@ async function juger(racine, bavard = true) {
       if (/generativelanguage\.googleapis\.com|x-goog-api-key|api\.anthropic\.com|api\.openai\.com/.test(t)) appelants.push(rel);
       if (/process\.env\.(AI_API_KEY|ANTHROPIC_API_KEY|OPENAI_API_KEY|GEMINI_API_KEY|GOOGLE_API_KEY)|IA_PACK_CLE/.test(t)) autres.push(rel);
     }
-    dit(JSON.stringify(lecteurs) === JSON.stringify([path.join('api', 'ai.js')]), 'E la clé IA_EN_LIGNE_CLE n\'est lue QUE par api/ai.js', lecteurs.join(' · '));
+    // (22 déc., lot emails-ia) Trois lecteurs serveur EXACTS : la route de l'IA en ligne, la lecture de secours des e-mails
+    // (api/email-inbound.js, `depsIaEmail`) et l'Administration « E-mails à mieux lire » (présence seule, jamais la valeur).
+    const LECTEURS_PERMIS = [path.join('api', '_lib', 'admin-emails-ia.js'), path.join('api', 'ai.js'), path.join('api', 'email-inbound.js')];
+    dit(JSON.stringify(lecteurs.slice().sort()) === JSON.stringify(LECTEURS_PERMIS), 'E la clé IA_EN_LIGNE_CLE n\'est lue QUE par api/ai.js, api/email-inbound.js (secours des e-mails) et l\'Administration (présence)', lecteurs.join(' · '));
+    { const ad = sansCommentaires(fs.readFileSync(path.join(racine, 'api', '_lib', 'admin-emails-ia.js'), 'utf8'));
+      dit((ad.match(/IA_EN_LIGNE_CLE/g) || []).length === 1 && /branche:\s*!!String\(env\.IA_EN_LIGNE_CLE \|\| ''\)\.trim\(\)/.test(ad), 'E l\'Administration ne rend que la PRÉSENCE de la clé (un booléen), jamais sa valeur', ''); }
     dit(JSON.stringify(appelants) === JSON.stringify([path.join('api', '_lib', 'ia-en-ligne.js')]), 'E le fournisseur d\'IA n\'est appelé QUE par api/_lib/ia-en-ligne.js', appelants.join(' · '));
     dit(!autres.length, 'E aucune autre clé d\'IA n\'est lue nulle part (AI_API_KEY, ANTHROPIC, OPENAI, GEMINI…)', autres.join(' · '));
     const ie = sansCommentaires(fs.readFileSync(path.join(racine, 'api', '_lib', 'ia-en-ligne.js'), 'utf8'));

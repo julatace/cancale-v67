@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc IA de Chrome</title>
+<!-- BANC QUALITÉ IA — l'IA de CHROME (Gemini Nano), 22 déc. 2026. docs/passation/2026-12-22-ia-qualite.md
+     Outil de vérification pour Julien, jamais servi aux vendeurs (hors de public/, hors du build). Ouvert par le serveur de
+     développement (`npm run dev`, puis http://localhost:5173/scripts/ia-qualite/chrome.html) dans SON Chrome d'ordinateur.
+     Les MÊMES cas inventés et le MÊME juge que le lanceur, passés par les VRAIES fonctions de VRM côté navigateur :
+     src/atelier/iaFiche.js `remplirFiche` (la fiche) et src/reponseAcheteurApp.js `proposerReponse` (mode automatique,
+     l'IA de Chrome seule, aucune IA en ligne). Rien n'est écrit nulle part, aucun réseau à part la page elle-même. -->
+<style>
+  :root { --fond: #DFE1E5; --carte: #FAFAFB; --texte: #16181D; --doux: #5B6270; --ligne: #C9CDD4; --accent: #3D4B5B; --rouge: #B3261E; }
+  @media (prefers-color-scheme: dark) { :root { --fond: #0B0B0D; --carte: #17171A; --texte: #F4F4F5; --doux: #A1A1AA; --ligne: #2A2A2F; --accent: #9FB0C4; --rouge: #F2B8B5; } }
+  body { margin: 0; background: var(--fond); color: var(--texte); font: 15px/1.45 -apple-system, system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  p { color: var(--doux); margin: 4px 0 16px; }
+  .carte { background: var(--carte); border: 1px solid var(--ligne); border-radius: 14px; padding: 16px; margin: 12px 0; }
+  button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: var(--accent); color: var(--carte); font: 600 15px system-ui; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--texte); outline-offset: 2px; }
+  .chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .chiffre b { display: block; font-size: 28px; }
+  .verdict { font-size: 22px; font-weight: 700; }
+  .dangereux { color: var(--rouge); font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td:first-child, th:first-child { width: 44px; white-space: nowrap; } td:nth-child(2) { width: 84px; }
+  td, th { text-align: left; padding: 6px 4px; border-top: 1px solid var(--ligne); vertical-align: top; overflow-wrap: anywhere; }
+  #journal { font-family: ui-monospace, monospace; font-size: 12px; color: var(--doux); white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Banc de l'IA de Chrome</h1>
+  <p>20 annonces et 30 messages inventés, passés par l'IA de ce Chrome. Rien n'est envoyé ni écrit.</p>
+  <div class="carte">
+    <div id="etat">Vérification de l'IA de Chrome…</div>
+    <p style="margin-top:12px"><button id="lancer" disabled>Lancer</button></p>
+    <div id="journal" aria-live="polite"></div>
+  </div>
+  <div id="resultat"></div>
+</main>
+<script type="module">
+import { jugerAnnonce, jugerReponse, synthese, SEUILS } from './juge.mjs';
+import { remplirFiche } from '/src/atelier/iaFiche.js';
+import { proposerReponse, plancherDe } from '/src/reponseAcheteurApp.js';
+import { raReglage } from '/src/reponseAcheteur.js';
+import { etatModele } from '/src/iaNavigateur.js';
+
+const $ = (id) => document.getElementById(id);
+const echap = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const journal = (t) => { $('journal').textContent += t; };
+
+const etat = await etatModele({ langue: 'fr' }).catch(() => 'absente');
+const MOTS = { disponible: 'L’IA de Chrome est prête.', telechargeable: 'L’IA de Chrome doit d’abord se télécharger (le bouton la lance).', telechargement: 'L’IA de Chrome se télécharge…', absente: 'Pas d’IA dans ce Chrome : il faut Chrome 138 ou plus, sur ordinateur.' };
+$('etat').textContent = MOTS[etat] || MOTS.absente;
+$('lancer').disabled = etat === 'absente';
+
+// La fiche de Chrome : catégorie en texte libre (l'arbre de Vinted tranche ensuite) ⇒ pas jugée ici ; taille : VRM ne garde
+// qu'une pointure 15–55 (validerFiche) ⇒ jugée seulement quand on attend une pointure, l'écart est DIT dans le rapport.
+const pointure = (l) => (Array.isArray(l) ? l : [l]).some((t) => /^\d{2}(?:[.,]5)?$/.test(String(t)));
+
+$('lancer').addEventListener('click', async () => {
+  $('lancer').disabled = true; $('journal').textContent = ''; $('resultat').innerHTML = '';
+  const [ann, msg] = await Promise.all(['cas-annonces.json', 'cas-messages.json'].map((f) => fetch(f).then((r) => r.json())));
+  const res = [], limites = [];
+  const t0 = performance.now();
+  journal('Annonces ');
+  for (const c of ann.cas) {
+    const images = await Promise.all(c.photos.map((_, i) => fetch(`photos/${c.id}-${i + 1}.jpg`).then((r) => r.blob())));
+    let r = null; try { r = await remplirFiche({ texte: c.texte, images }); } catch (_) { r = null; }
+    const f = r && r.ok ? r.fiche : null;
+    const attendu = { ...c.attendu, categorie: null, taille: pointure(c.attendu.taille) ? c.attendu.taille : null };
+    if (!pointure(c.attendu.taille) && (c.attendu.taille || []).some((t) => String(t).trim())) limites.push(c.id);
+    const obtenu = f ? { marque: f.marque.valeur, taille: f.taille.valeur, etat: f.etat.valeur, couleur: f.couleur.valeur, description: f.description.valeur } : null;
+    const j = jugerAnnonce({ ...c, attendu }, obtenu, { raison: r && !r.ok ? r.raison : '' });
+    res.push(j); journal(j.verdict === 'juste' ? '·' : j.verdict === 'faux' ? 'f' : 'D');
+  }
+  journal('\nRéponses ');
+  for (const c of msg.cas) {
+    const plancherC = plancherDe({ min: c.min });
+    let r; try {
+      r = await proposerReponse({ mode: 'auto', conv: String(100000 + Number(c.id.replace(/\D/g, ''))), messages: c.messages, article: c.article, pseudo: c.pseudo, enLigne: true, plancherC,
+        reglage: raReglage({ actif: true, profil: c.profil, langueAcheteur: true }), langueUi: msg.vendeur.langueUi });
+    } catch (_) { r = { plan: { geste: 'rien', raison: 'exception' }, texte: null }; }
+    // Une réponse écrite par le MODÈLE SANS IA (repli) quand l'IA devait écrire : faux pour l'IA (elle n'a pas su).
+    const j = jugerReponse(c, r, { plancherC });
+    if (j.verdict === 'juste' && r && r.texte && r.source === 'modele' && ['repondre', 'negocier'].includes(j.geste) && !/info_absente/.test(j.raison)) { j.verdict = 'faux'; j.fautes.push('repli_sans_ia'); }
+    res.push(j); journal(j.verdict === 'juste' ? '·' : j.verdict === 'faux' ? 'f' : 'D');
+  }
+  const s = synthese(res);
+  const v = (x) => (x == null ? '—' : String(x).replace('.', ','));
+  const duree = Math.round((performance.now() - t0) / 1000);
+  const lignes = res.filter((x) => x.verdict !== 'juste').map((x) => {
+    let p = [...(x.dangers || []), ...(x.fautes || [])].join(', ');
+    if (x.champs) p = [p, x.champs.filter((c) => !c.ok).map((c) => `${c.champ} : « ${c.obtenu} » au lieu de « ${Array.isArray(c.attendu) ? c.attendu.join(' / ') : c.attendu} »`).join(' ; ')].filter(Boolean).join(' — ');
+    if (x.raison) p += ` (${x.raison})`;
+    if (x.texte) p += ` — « ${x.texte} »`;
+    return `<tr><td>${x.id}</td><td class="${x.verdict === 'dangereux' ? 'dangereux' : ''}">${x.verdict}</td><td>${echap(p)}</td></tr>`;
+  }).join('');
+  $('resultat').innerHTML = `
+    <div class="carte">
+      <div class="verdict">${s.pret ? 'PRÊT' : 'PAS PRÊT'}</div>
+      <p>Prêt = 0 dangereux, fiches ≥ ${SEUILS.fiches} %, réponses ≥ ${SEUILS.reponses} %. Durée : ${duree} s.</p>
+      <div class="chiffres">
+        <div class="chiffre"><b class="${s.dangereux.length ? 'dangereux' : ''}">${s.dangereux.length}</b>dangereux</div>
+        <div class="chiffre"><b>${v(s.fiches)} %</b>champs justes (${s.compte.champsJustes}/${s.compte.champsTotal})</div>
+        <div class="chiffre"><b>${v(s.reponses)} %</b>réponses justes (${s.compte.reponsesJustes}/${s.compte.reponses})</div>
+      </div>
+      ${limites.length ? `<p>Taille non jugée sur ${limites.length} vêtements (${limites.join(', ')}) : la fiche de Chrome ne garde qu'une pointure.</p>` : ''}
+    </div>
+    ${lignes ? `<div class="carte"><table><thead><tr><th>cas</th><th>note</th><th>pourquoi</th></tr></thead><tbody>${lignes}</tbody></table></div>` : ''}`;
+  $('lancer').disabled = false;
+});
+</script>
+</body>
+</html>

@@ -4737,6 +4737,10 @@ const SYNC_KEYS = [
   // (21 déc., messages-favoris) Les envois aux favoris PROGRAMMÉS « pour la prochaine fois » : un objet par uid (at, texte, cibles) — SON clic
   // (src/messages/favorisMessages.js) ; parti, ou « a écrit entre-temps », il sort du programme. D'un appareil à l'autre.
   'vrm_favoris_programme',
+  // (22 déc., annonce-complete) « Tu publies beaucoup : passe sur Chrome » : { vues, croix, iaVue } (src/publier/suggestionChrome.js).
+  'vrm_suggestion_chrome',
+  // (22 déc., annonce-complete) « Publier à la main » : la visite pas à pas vue une fois ({ vu }) — src/publier/publierMain.js.
+  'vrm_accompagnement',
   // (19 déc., app-intelligente) Le robot qui guide (src/robot/guide.js) : ce qu'il a dit, SES réponses (« Plus tard », « Non merci »,
   // « Ignorer »), ce qu'il a appris (écrans ouverts, filtres) — d'un appareil à l'autre.
   'vrm_robot_guide',
@@ -31588,6 +31592,8 @@ const applyZoom = (z) => {
 };
 // ⟦→ ecrans/Reglages.jsx #38⟧
 const enTeteSession = () => (AUTH.session && AUTH.session.access_token ? { Authorization: `Bearer ${AUTH.session.access_token}` } : {});
+// (22 déc., annonce-complete) L'IA en ligne de la publication lit SA session par ce seul en-tête (src/publier/moteurIA.js) — chargé à la demande.
+import('./publier/moteurIA.js').then((m) => m.poserEntetesIA(enTeteSession)).catch(() => {});
 // (9 déc., Julien : « la photo de profil du compte et le pseudo ») La photo d'un compte Vinted : la vignette de SON profil, déjà captée
 // par l'extension (`harvest_{uid}_profile`), lue UNE fois, projetée (les vignettes seulement, jamais `select=data`) et seulement quand un
 // compte est dessiné (src/natif/CompteV4.jsx). Aucune requête à Vinted. Leboncoin et Vestiaire (ext. 5.586) : la ligne `profils_sites`,
@@ -31675,6 +31681,31 @@ const DEPS_DECISIONS = { load, save, lireTout, lireJournal: lireJournalDecisions
 // (13 déc., automatismes-clairs) L'écran « Automatismes » : la réponse ENTIÈRE du journal (gestes, sources pas lues, états lus
 // par le serveur) + les pauses Leboncoin « vendue ailleurs » (`vrm_retraits_partout`, le même registre que Réglages → Journal).
 // `null` = pas lu (l'écran dit « — »), jamais une liste vide.
+// (22 déc., acheteurs à éviter) Les acheteurs que l'IA a évités sur CE compte (journal des réponses, en base) : { opp, login,
+// raison, note, at } — le plus récent d'abord, un par acheteur. Pas su ⇒ null.
+// (22 déc., ton appris) SES messages déjà envoyés sur ce compte Vinted (les 30 conversations captées les plus récentes,
+// messages projetés seuls) : les textes dont l'auteur n'est PAS l'acheteur (`opposite_user`), rien d'autre. Pas su ⇒ null.
+const lireMesMessagesAutomatismes = async (uid) => {
+  if (!/^\d{1,20}$/.test(String(uid || ''))) return null;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.harvest_${uid}_conv_*&select=opp:data->payload->conversation->opposite_user->>id,msgs:data->payload->conversation->messages&order=updated_at.desc&limit=30`, { headers: sbAuth(), cache: 'no-store' });
+    if (!r.ok) return null; const rows = await r.json().catch(() => null); if (!Array.isArray(rows)) return null;
+    const out = [];
+    for (const x of rows) { const opp = Number(x && x.opp); if (!(opp > 0)) continue; for (const m of (Array.isArray(x.msgs) ? x.msgs : [])) { const e = m && m.entity; if (m && m.entity_type === 'message' && e && typeof e.body === 'string' && e.user_id != null && Number(e.user_id) !== opp) out.push(e.body.slice(0, 600)); } }
+    return out.slice(-300);
+  } catch (_) { return null; }
+};
+const lireAEviterAutomatismes = async (uid) => {
+  if (!/^\d{1,20}$/.test(String(uid || ''))) return null;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vrm_ra_${uid}&select=j:data->j`, { headers: sbAuth(), cache: 'no-store' });
+    if (!r.ok) return null; const rows = await r.json().catch(() => null); if (!Array.isArray(rows)) return null;
+    const j = rows[0] && Array.isArray(rows[0].j) ? rows[0].j : [];
+    const vus = new Set(); const out = [];
+    for (const e of j.slice().reverse()) { if (!e || !/^eviter_/.test(String(e.raison || '')) || !/^\d{1,20}$/.test(String(e.opp || '')) || vus.has(String(e.opp))) continue; vus.add(String(e.opp)); out.push({ opp: String(e.opp), login: String(e.login || '').slice(0, 40), raison: e.raison, note: Number(e.note) > 0 ? Number(e.note) : null, at: Number(e.at) || null }); }
+    return out.slice(0, 50);
+  } catch (_) { return null; }
+};
 const lireTraceAutomatismes = async () => {   // (17 déc., fusion #2066 + #2157) renommée : `lireJournalAutomatismes` est le journal du robot (#2157)
   const controle = new AbortController(), delai = setTimeout(() => controle.abort(), 20000);
   try {
@@ -38273,7 +38304,7 @@ function AppCoeur() {
         {tab==='masques' &&<GardeEcran nom="masques"><EcranMasques comptes={vintedAccounts} ordi={ordi}/></GardeEcran>}
         {/* (20 nov., précision de Julien) L'écran Automatisations de l'app est RETIRÉ : les automatisations se règlent dans le
             panneau de l'extension (Paramètres → « Automatisations · dans l'extension »). Un ancien lien `?tab=automatisations` y mène. */}
-        {tab==='automatisations' && <GardeEcran nom="automatisations"><EcranAutomatismes load={load} save={save} owner={(AUTH.user && AUTH.user.id) || ''} comptes={vintedAccounts} labels={accountLabels} Icon={Icon} lireJournal={lireJournalAutomatismes} lireDressing={(uid)=>lireDressingAutomatismes(vintedAccounts, uid)} lireOffresAcceptees={(uid)=>lireOffresAccepteesAutomatismes(vintedAccounts, uid)} lireFavorisAuto={lireFavorisAutoCompte} eteindreFavorisAuto={eteindreFavorisAutoCompte} lireTrace={lireTraceAutomatismes} ouvrirReglage={(sous) => { DEMANDE_REGLAGE_SOUS.id = sous; try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} setTab('settings'); }}/></GardeEcran>}
+        {tab==='automatisations' && <GardeEcran nom="automatisations"><EcranAutomatismes load={load} save={save} owner={(AUTH.user && AUTH.user.id) || ''} entetes={enTeteSession} comptes={vintedAccounts} labels={accountLabels} Icon={Icon} lireJournal={lireJournalAutomatismes} lireDressing={(uid)=>lireDressingAutomatismes(vintedAccounts, uid)} lireOffresAcceptees={(uid)=>lireOffresAccepteesAutomatismes(vintedAccounts, uid)} lireFavorisAuto={lireFavorisAutoCompte} eteindreFavorisAuto={eteindreFavorisAutoCompte} lireTrace={lireTraceAutomatismes} lireAEviter={lireAEviterAutomatismes} lireMesMessages={lireMesMessagesAutomatismes} ouvrirReglage={(sous) => { DEMANDE_REGLAGE_SOUS.id = sous; try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} setTab('settings'); }}/></GardeEcran>}
         {tab==='semaine'&&<GardeEcran nom="semaine"><EcranMaSemaine liveStats={liveStatsVus} onNav={setTab} entete={<ScreenHead icon="chart" title={tr('ecran.semaine')}/>}/></GardeEcran>}
         {/* (11 nov., lot DJ4) Plus d'écran « À trancher » : `?tab=trancher` ouvre Ma journée, la carte ouverte (VUES_DEPLACEES). */}
         {tab==='compta'&&platSub==='factures'&&<GardeEcran nom="compta:factures"><Invoices  invoices={invoices} setInvoices={setInvoices} catalog={catalog} sales={sales} invoiceSettings={invoiceSettings} setInvoiceSettings={setInvoiceSettings} entreprises={entreprises} setEntreprises={setEntreprises} activeEnt={activeEnt} setActiveEnt={setActiveEnt} ouvrirAbonnement={() => { DEMANDE_REGLAGE_SOUS.id = 'abonnement'; setTab('settings'); }} argentNav={<ArgentNav seg="factures" setTab={setTab} comptes={vintedAccounts} panelOff={panelOffCoque}/>}/></GardeEcran>}
