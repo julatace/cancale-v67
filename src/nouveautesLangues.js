@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'publication-programmee': {
+    en: ['Bulk listing at your chosen time', 'A day, a window, a spacing: the extension posts.'],
+    es: ['Publicar en serie a tu hora', 'Un día, una franja, un intervalo: la extensión publica.'],
+    it: ['Pubblica in serie all’ora scelta', 'Un giorno, una fascia, un intervallo: l’estensione pubblica.'],
+    de: ['Serien-Upload zur gewählten Zeit', 'Ein Tag, ein Fenster, ein Abstand: die Erweiterung veröffentlicht.'],
+  },
   'publier-en-serie': {
     en: ['Bulk listing, clean background', 'Your photos become ready items, for free.'],
     es: ['Publicar en serie, fondo limpio', 'Tus fotos se vuelven artículos listos, gratis.'],

@@ -110,3 +110,52 @@
 
 /* (22 déc.) La dernière rangée de cartes ne passe jamais sous la barre du bas : une marge égale à SA hauteur (mesurée, --se-pied). */
 [data-se] .se-grille { margin-bottom: var(--se-pied, 96px); }
+
+/* (22 déc., publication-programmee) Programmer : jours et espacement en TUILES + diode (aucune pilule), saisies 44 px, aperçu
+   des heures en chiffres alignés, la file avec SON heure et SON état (texte + diode). Un seul plein : celui de la feuille. */
+@layer vrm-natif {
+.se-pied-duo { display: flex; gap: 10px; align-items: stretch; }
+.se-pied-duo > * { min-width: 0; }
+.se-pied-duo > :last-child { flex: 1 1 auto; }
+.se-carte-titre { font-size: 15px; font-weight: 650; color: var(--n-texte); }
+.se-flex { flex: 1; }
+.se-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.se-tuiles.is-deux { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.se-tuile { min-height: 44px; padding: 0 12px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; border: 0; background: var(--n-gris-fond); color: var(--n-encre-2);
+  font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color 160ms ease, color 160ms ease; }
+.se-tuile::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0; flex: 0 0 auto; transition: opacity 160ms ease; }
+.se-tuile.is-choisi { background: var(--n-carte); color: var(--n-texte); box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 0 0 1px var(--n-bord); }
+.se-tuile.is-choisi::before { opacity: 1; }
+.se-saisie { min-height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid var(--n-bord-controle); background: var(--n-carte); color: var(--n-texte); font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; }
+.se-saisie.is-court { width: 72px; text-align: center; }
+.se-heure .se-saisie { min-width: 112px; }
+.se-minutes { flex-wrap: wrap; gap: 8px; font-size: 15px; color: var(--n-texte); }
+.se-retirage, .se-action { min-height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 10px; border: 0; background: var(--n-gris-fond); color: var(--n-texte); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.se-action.is-fort { background: var(--n-carte); box-shadow: 0 0 0 1px var(--n-encre); }
+.se-action:disabled, .se-rond:disabled { opacity: .5; cursor: default; }
+.se-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.se-plan { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 40vh; overflow-y: auto; }
+.se-plan-l { display: flex; gap: 12px; align-items: baseline; min-height: 32px; padding: 6px 0; border-top: 1px solid var(--n-bord); font-size: 14px; }
+.se-plan-l:first-child { border-top: 0; }
+.se-plan-h, .se-file-h { flex: 0 0 auto; min-width: 64px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--n-texte); }
+.se-plan-t { min-width: 0; color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.se-raison { margin: 0; font-size: 14px; font-weight: 650; color: var(--n-texte); }
+.se-file { list-style: none; margin: 0 var(--n-marge); padding: 0; display: flex; flex-direction: column; border-radius: 14px; background: var(--n-carte); border: 1px solid var(--n-bord); overflow: hidden; }
+.se-file-l { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 8px 8px 14px; border-top: 1px solid var(--n-bord); }
+.se-file-l:first-child { border-top: 0; }
+.se-file-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.se-file-txt b { font-size: 14px; font-weight: 650; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.se-file-gestes { display: flex; gap: 4px; flex: 0 0 auto; }
+.se-rond { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 22px; border: 0; background: var(--n-gris-fond); color: var(--n-texte); cursor: pointer; }
+.se-file-l.is-annulee, .se-file-l.is-en-ligne { opacity: .72; }
+/* L'état d'une tâche programmée : diode d'encre = à venir ; creuse = attend (extension, onglet, plafond) ou plage passée ; grise = parti / fini. */
+.se-etat.is-p-programmee::before { background: var(--n-encre); }
+.se-etat.is-p-attend, .se-etat.is-p-plage, .se-etat.is-p-a-choisir { color: var(--n-texte); font-weight: 700; }
+.se-etat.is-p-attend::before, .se-etat.is-p-plage::before, .se-etat.is-p-a-choisir::before { background: transparent; border: 1.5px solid var(--n-encre); }
+.se-etat.is-p-en-cours::before, .se-etat.is-p-en-ligne::before, .se-etat.is-p-brouillon::before { background: var(--n-encre-2); }
+.se-vers-file { width: auto; text-align: left; font: inherit; }
+.se-vers-file .se-choisir-txt { flex: 1; }
+.se-tuile:focus-visible, .se-saisie:focus-visible, .se-retirage:focus-visible, .se-action:focus-visible, .se-rond:focus-visible, .se-vers-file:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .se-tuile, .se-tuile::before { transition: none; } }
+}
+@layer vrm-natif { .se-marge { margin: 0 var(--n-marge); } }

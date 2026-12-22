@@ -270,6 +270,7 @@ export default {
   "atvp.tropTard": "Already running: too late to cancel.",
   "atvp.g.voir": "View",
   "atvp.g.annuler": "Cancel",
+  "atvp.e.programmee": "Scheduled · goes out on time",   // (22 déc., publication-programmee)
   "atvp.e.plusTard": "Ready · waits for your OK",
   "atvp.e.plusTardSous": "The robot will ask you when it’s on",
   "atvp.e.envoye": "Sent to the extension",
