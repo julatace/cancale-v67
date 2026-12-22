@@ -226,7 +226,7 @@ const lirePage = (pg) => pg.evaluate(() => ({
         await r.pg.waitForTimeout(1200);
         await r.pg.screenshot({ path: path.join(SHOTS, `ventes-toutes-${suf}.png`) });
         const v = await r.pg.evaluate(() => {
-          const lignes = [...document.querySelectorAll('[data-tt-ligne], [data-toutes-ligne], .n-rangee, tr, [data-vn-rang], [data-vn-route], [role="row"]')].map((e) => e.innerText.replace(/\s+/g, ' ')).filter((x) => /Zeta Ebay/.test(x));
+          const lignes = [...document.querySelectorAll('[data-tt-ligne], [data-toutes-ligne], .n-rangee, tr, [data-vn-rang], [data-vn-route], [data-vt-rang], [data-toutes-vente], [role="row"]')].map((e) => e.innerText.replace(/\s+/g, ' ')).filter((x) => /Zeta Ebay/.test(x));
           const de = (re) => lignes.filter((x) => re.test(x)).sort((a, b) => a.length - b.length)[0] || '';
           return { vendue: de(/Zeta Ebay Vendue/), sans: de(/Zeta Ebay Sansfrais/), sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth };
         });
