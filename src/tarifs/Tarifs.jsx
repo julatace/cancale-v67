@@ -106,7 +106,7 @@ export default function Tarifs() {
         <a className="vt-marque" href="/"><img src="/vrm-logo-v5-96.png" srcSet="/vrm-logo-v5-96.png 1x, /vrm-logo-v5-192.png 2x" alt="" width="28" height="28" /><b>VRM</b></a>
         <nav className="vt-nav-droite" aria-label={tr('accueil.nav.sections')}>
           <a href="/?connexion" className="vt-lien" data-cta-nav="connexion">{tr('auth.titre.in')}</a>
-          <a href="/?inscription" className="vt-btn vt-btn-petit vt-btn-neutre" data-cta="inscription-nav">{tr('accueil.cta.essayer')}</a>
+          <a href="/?inscription" className="vt-btn vt-btn-petit vt-btn-neutre" data-cta="inscription-nav">{tr('accueil.cta.court')}</a>
         </nav>
       </header>
       <main className="vt-in">

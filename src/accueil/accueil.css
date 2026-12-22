@@ -508,7 +508,8 @@
 @media (min-width:760px) and (max-width:1023px){.av-idee-plateformes .av-idee-texte{padding:40px 40px 40px 8px}}
 
 /* Le temps gagné : « Estimation » dit sur la ligne repliée. */
-.av-temps-badge{margin-left:auto;padding:3px 10px;border-radius:999px;border:1px solid var(--bord-controle);font-size:13px;font-weight:600;color:var(--gris);white-space:nowrap}
+/* (21 déc.) « Estimation » : un mot gris discret, plus une pastille (ce n'est pas un bouton). */
+.av-temps-badge{margin-left:auto;font-size:13px;font-weight:500;color:var(--gris);white-space:nowrap}
 
 @media (max-width:759px){
   .av-fonctions,.av-etapes-section,.av-prix,.av-faq,.av-avis{padding-top:80px}
@@ -521,7 +522,7 @@
   .av-sites{gap:8px}
   .av-sites li{font-size:15px;padding:10px 12px;min-height:48px}
   .av-idee-plateformes .av-extension{font-size:15px}
-  .av-temps-badge{font-size:12px;padding:2px 8px}
+  .av-temps-badge{font-size:12px}
 }
 @media (max-width:359px){.av-sites{grid-template-columns:1fr}}
 
@@ -608,6 +609,19 @@
   .av-tableau{font-size:14px}
   .av-tableau th,.av-tableau td{padding:10px 6px}
   .av-rassure li{font-size:14px}
+}
+/* (21 déc.) Le tableau « Comparer » : valeur longue partout ; au téléphone (≤ 480 px), un bloc par ligne — l'intitulé
+   sur toute la largeur, les trois offres en ligne sous les trois noms — et la valeur COURTE (« Illimité », « 5/mois »,
+   ✓ / —). La longue reste dans la page, lue par les lecteurs d'écran ; rien n'est coupé (pas d'ellipse, retour permis). */
+.av-cmp-court{display:none}
+@media (max-width:480px){
+  .av-tableau thead tr,.av-tableau tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px}
+  .av-tableau thead td{display:none}
+  .av-tableau thead th{padding:4px 0 10px;white-space:normal}
+  .av-tableau tbody th{grid-column:1/-1;width:auto;padding:12px 0 2px;border-top:1px solid var(--filet)}
+  .av-tableau tbody td{border-top:0;padding:2px 0 12px;overflow-wrap:break-word}
+  .av-cmp-long{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .av-cmp-court{display:inline}
 }
 /* ── (21 déc., landing-seo) Le bandeau de consentement de la mesure (éteint tant qu'aucune mesure n'est configurée). */
 .av-mesure{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:40;max-width:560px;margin:0 auto;padding:16px 18px;border-radius:20px;background:var(--carte2);box-shadow:var(--ombre-douce);border:1px solid var(--filet);color:var(--texte);font-size:15px}

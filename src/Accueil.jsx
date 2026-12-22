@@ -470,9 +470,9 @@ export default function Accueil({ onEntrer }) {
                   <caption className="av-cache">{tr('accueil.offres.comparer')}</caption>
                   <thead><tr><td />{OFFRES_VENDUES.map((c) => <th key={c} scope="col" data-cmp-tete={c}>{tr('offres.nom.' + c)}</th>)}</tr></thead>
                   <tbody>
-                    {lignesComparaison(tr).map(([k, ...v]) => (
-                      <tr key={k} data-cmp={k}><th scope="row">{tr(`offres.cmp.${k}`)}</th>{v.map((x, i) => <td key={i} data-cmp-offre={OFFRES_VENDUES[i]}>{x}</td>)}</tr>
-                    ))}
+                    {(() => { const courtes = lignesComparaison(tr, { court: true }); return lignesComparaison(tr).map(([k, ...v], j) => (
+                      <tr key={k} data-cmp={k}><th scope="row">{tr(`offres.cmp.${k}`)}</th>{v.map((x, i) => <td key={i} data-cmp-offre={OFFRES_VENDUES[i]}><span className="av-cmp-long">{x}</span><span className="av-cmp-court" aria-hidden="true">{courtes[j][i + 1]}</span></td>)}</tr>
+                    )); })()}
                   </tbody>
                 </table>
               </div>

@@ -48,8 +48,13 @@ const fichierDe = (url) => {
   for (const r of REECRIT) { const m = new RegExp('^' + r.source + '$').exec(p); if (m) return r.destination.replace(/\$(\d)/g, (_, i) => m[Number(i)]); }
   return p;
 };
+// (21 déc.) Comme Vercel : le FICHIER du build d'abord, la réécriture seulement s'il n'existe pas. Sans ça, la réécriture
+// « /assets/(.*) → /api/compte?mode=asset-absent » (97943d4a03) envoyait chaque script et chaque feuille de style vers l'API
+// du banc : l'accueil ne se montait jamais et 11 contrôles tombaient sur une page vide.
+const existe = (rel) => { const p = path.join(DIST, rel); return p.startsWith(DIST) && fs.existsSync(p) && fs.statSync(p).isFile(); };
 const srv = http.createServer((q, r) => {
-  let f = fichierDe(q.url);
+  const brut = decodeURIComponent(q.url.split('?')[0].split('#')[0]);
+  let f = brut !== '/' && existe(brut) ? brut : fichierDe(q.url);
   if (f === '/' || !path.extname(f)) f = '/index.html';
   const p = path.join(DIST, f);
   if (!p.startsWith(DIST) || !fs.existsSync(p) || !fs.statSync(p).isFile()) { r.writeHead(404); return r.end('nope'); }
