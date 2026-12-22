@@ -19,14 +19,30 @@ personne en face » ; « une conversation par utilisateur… qu'elle devienne de
 | relance | `src/relancesAcheteurs.js` (existant) | offre acceptée pas payée : un rappel, aucun après paiement |
 | RGPD | `public/legal/confidentialite.html` | ligne du tableau §2 + durée §5 |
 
+## Revue indépendante et décisions de Julien (22 déc., suite)
+- **Un historique d'offres par transaction, en base** (`vrm_offres_hist_{uid}`), partagé par `raTick`, `palierContreOffre` et l'agent : jamais une offre égale ou plus haute qu'une déjà faite ; une offre officielle de l'acheteur en attente ⇒ la conversation est sautée. Point de passage unique : `contreOffreAuto` (réserve, puis rend si rien n'est parti).
+- **Journal, verrou, arrêt en base avec CAS** (`vrm_ra_{uid}`, état prevu → envol) : deux Chrome ⇒ une seule réponse ; une notification par conversation bloquée (`prev`).
+- **Refus de la garde ⇒ à Julien au premier refus** ; un seul plancher (prix mini, sinon achat + 10 %).
+- **App** : « Envoyer avec l'offre de X € » (deux touchers, `peutAgir`, plancher et offres déjà faites). `enLigne` = `listings.items` (déjà la règle officielle : « à confirmer » et masquées sont à part).
+- **Relance IA seulement pour une offre VRAIMENT acceptée** (`sorteOffre === 'acceptee'`).
+- **Fil relu avant l'envoi** (capture plus récente que la décision, sinon relu depuis l'onglet, sinon rien) ; s'il a répondu lui-même ⇒ rien.
+- **IA de Chrome dans le service worker** : sondé sur le Chromium du banc (HeadlessChrome 158) — `LanguageModel` EXISTE dans le service worker d'une extension (absent d'about:blank). Repli : document hors écran (`ia-hors-ecran.html`, permission `offscreen`). Promesse « Télécharger » retirée.
+- **Pack IA fusionné** : `choisirMoteur` (Chrome prêt ⇒ Chrome ; sinon IA en ligne pour un abonné ; sinon règles). Pour une réponse : aucun `systeme` envoyé, `article = conv:<id>`, au plus 4 requêtes.
+- **Autonomie** : allumé = elle agit ; « Essayer sans envoyer » facultatif, éteint par défaut.
+- **Langue** : par défaut la langue VRM du vendeur ; réglage par compte « S'adapter à la langue de l'acheteur » (LanguageDetector ≥ 0,8, sinon la règle des mots ; pas sûr ⇒ la sienne). Ce qu'il voit est toujours dans sa langue.
+- **Acheteurs à éviter** (ALLUMÉ par défaut) : litige passé chez CE vendeur (lignes `harvest_{uid}_litige_*`, identité exacte = id Vinted) ou note sous le seuil (4,0/5, au moins 3 avis, `noteacheteur`) ⇒ aucune offre automatique (palier, agent, réponses), à Julien une fois (« acheteur à prudence : litige passé » / « note 3,2/5 ») ; note non lue ⇒ on ne bloque pas. Liste « Ne plus éviter » dans Automatismes → Répondre aux acheteurs (lue du journal en base, écrit `eviter.pardon`). **Pas fait** : annulation de son fait ou paiement jamais fait (aucun champ prouvé lu aujourd'hui).
+- **Mesures** : seules celles écrites dans l'annonce ou retenues sur la fiche (`vrm_mesures_{uid}`) ; sinon « Mesures demandées pour <article> : donne-les une fois, je les retiens » ; SA réponse dans la conversation (ses messages, fragments de mesure seulement) est retenue et resservie ; filtrée par raFiltre.
+- **Ton appris** de SES messages (`iamTon`, `src/iaMemoire.js`) : longueur, tu/vous, formules d'une liste fermée, émojis ; moins de 5 messages ⇒ neutre ; le profil choisi prime ; visible et effaçable dans « Ce que l'IA a appris ».
+- ⚠️ **Version** : `EXT_CAPACITES.reponsesia = '5.762.0'` est une RÉSERVE ; le train ext 12 pose le numéro final. Les commits `[ext]` ne montent pas la version.
+
 ## Preuves
+- `audit-ia-reponses-revue` 38 verts, `--prouve` 26/26 ; `audit-ia-memoire` 30 verts, 18/18 ; `audit-reponse-acheteur` 42 ; agent, moteur d'offres, garde-prix, paliers, contre-offre mini verts.
 - `audit-reponse-acheteur` 38 verts ; `audit-ia-memoire` 22 verts, `--prouve` 13/13 mutations rouges (copie témoin verte).
 - Banc `scripts/bancs/ia-reponses.cjs` (faux modèle Chrome, 390/1512, clair/sombre).
 
 ## Ce qui reste
-- **Version d'extension** : `EXT_CAPACITES.reponsesia = '5.756.0'` ; `audit-coherence` reste rouge tant que le train n'a pas monté le manifeste à ≥ 5.756.0.
-- L'IA dans le service worker : `LanguageModel` y est supposé (même profil que vrm.center) ; s'il manque, l'extension répond par les modèles sûrs seulement.
-- Description et mesures ne sont pas dans les données du dressing : ces questions partent en « je vérifie ».
+- **Pas commencés** (décisions de Julien relayées, à faire par une session suivante) : offre aux favoris en automatisme (sur la file des favoris 5.549+, jamais un second moteur) avec la variante « nouveaux abonnés » ; remise fidélité (identité exacte dans les ventes prouvées) ; remerciement après la vente ; mises à jour de CLAUDE.md §3 qui vont avec.
+- **Version d'extension** : `EXT_CAPACITES.reponsesia = '5.762.0'` (réserve) ; `audit-coherence` reste rouge tant que le train n'a pas monté le manifeste.
 - Contexte côté extension : l'annonce et le fil ; commande, autres articles, habitudes d'envoi = à brancher.
 
 ## 22 déc. après-midi (train ext 12) — l'IA de l'extension suit l'offre
@@ -38,3 +54,26 @@ jamais le modèle : réponses aux acheteurs, merci, relances retombent sur les r
 `rac_ia_offre_passu` (5 langues). Audit : `scripts/audit-ia-offre-extension.cjs` (O1–O5, `--prouve` : 3 mutations).
 Côté app (remplissage de Publier par l'IA de Chrome, `src/publier/iaPublierLecture.js`, train ext 11) : la porte de plan
 de l'app est le lot `claude/gratuits-legers-22dec`.
+
+## Suite du 22 déc. (soir) — reprise de l'agent arrêté
+
+- **Arbre d'origine** : aucun fichier non commité (vérifié fichier par fichier contre la branche).
+- **Moteur invisible** (Julien, relayé : « ça fait pas très vendeur ») : aucun texte des réponses ne nomme plus l'IA de Chrome
+  ni l'IA en ligne (app : `reponsesIA.js` `rac.src.ia`, `rac.ia.*`, `rac.pq.ia`, `ac.a.repondreAcheteurs.pq` ; panneau :
+  `vrm-ui.js` `rac_ia_*` ; Nouvel article : `na.prop.ia`, `na.an.lecture.ia`, `na.ia.absente` alignés mot pour mot sur
+  `claude/annonce-complete-22dec`). Le préparatif du modèle se dit « Réponses écrites : à préparer une fois ». Nouvel audit
+  `scripts/audit-ia-invisible.cjs` (rouge sur origin/main, `--prouve` 4/4). La source reste comptée côté serveur pour l'IA en
+  ligne seulement (crédits, coût, page du propriétaire).
+- **Merci après la vente** : il existait déjà (après-vente « comme Bleam », `msgFinalise` : commande finalisée = livraison
+  prouvée, éteint par défaut, une fois par transaction, jamais sur un litige, registre des relances). AJOUTÉ : jamais vers un
+  **acheteur à éviter** (`acheteurAEviter` : litige passé chez ce vendeur, note sous SON seuil ; identité exacte = l'id de
+  l'acheteur de CETTE conversation ; conversation illisible ⇒ rien ce passage). Vaut pour tous les messages d'après-vente.
+  `audit-ia-reponses-revue` 41 verts, `--prouve` 27/27 (dont `apresVenteEviter`).
+- ⚠️ **Extension modifiée** (`background.js`, `vrm-ui.js`) : version NON montée, à prendre dans le prochain train.
+
+### Toujours pas faits (dit franchement)
+- Offre automatique aux favoris dans les réponses : l'automatisme des favoris existe déjà (`src/favorisAuto.js`, 5.309,
+  éteint, une fois par personne et par article, plafonds) — pas de second moteur ajouté ; « merci à un nouvel abonné qui a
+  aussi mis un favori » et la **remise fidélité** (identité exacte dans les ventes prouvées, jamais sous le plancher) : pas
+  commencés.
+- Acheteurs à éviter : « annulation de son fait » et « impayé » — aucun champ prouvé lu aujourd'hui, pas branchés.
