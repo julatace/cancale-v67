@@ -120,7 +120,7 @@ export function Courbe({ cle, titre, points, format = nombre, vide }) {
 
 const mo = (o) => `${(o / 1048576).toLocaleString(localeCourante(), { maximumFractionDigits: o < 10485760 ? 1 : 0 })} Mo`;
 
-export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'function' ? fetch : null), PanneEl = null }) {
+export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'function' ? fetch : null), PanneEl = null, sansTete = false }) {
   useLangue();
   const [d, setD] = React.useState(undefined);
   const [raison, setRaison] = React.useState('');
@@ -136,7 +136,8 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { lire(); }, [lire]);
 
-  const tete = (
+  // (22 déc., admin-visible) `sansTete` : dans l'écran Administration, le grand titre le dit déjà (rien deux fois, §7).
+  const tete = sansTete ? null : (
     <header style={{ marginBottom: 4 }}>
       <h2 style={{ fontSize: 20, fontWeight: 700, margin: '4px 0', color: 'var(--vrm-ink)' }}>{tr('tp.titre')}</h2>
       <p style={S.muet}>{tr('tp.sous')}</p>
