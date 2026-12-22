@@ -122,7 +122,7 @@ export function phraseBilan(bilan, { tr } = {}) {
 }
 
 // ── UNE FOIS PAR MOIS, DANS L'APP (22 déc., ajout de Julien relayé : « une fois par mois, dans l'app ») ─────────────────
-// Du 1er au 10 du mois, Aujourd'hui montre UNE rangée « Ton mois de {mois} avec VRM » (src/natif/RappelBilanMois.jsx), tant
+// Du 1er au 10 du mois, Aujourd'hui montre UNE rangée « Ton bilan de {mois} » (src/natif/RappelBilanMois.jsx), tant
 // qu'il ne l'a pas ouverte. Son toucher ouvre Statistiques → Mes chiffres → la feuille du MOIS DERNIER (aucun chiffre neuf :
 // `bilanMois` ci-dessus). Ouverte ⇒ plus rien jusqu'au mois suivant ; après le 10, plus rien (jamais une carte qui insiste).
 // `vu` : la clé 'AAAA-MM' du dernier mois ouvert (rangée sur CET appareil). Rend la clé du mois à proposer, ou null.

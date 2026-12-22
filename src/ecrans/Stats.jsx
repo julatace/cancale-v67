@@ -1973,7 +1973,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   const b = React.useMemo(() => bornesPeriode(periode, maintenant), [periode, maintenant]);
   const { releve, stock, benef, extras: extrasLu, lignes, autres } = useReleveStats();
   // (19 déc., lot stats-vendeur) « Mes chiffres » : la page s'ouvre par-dessus (téléphone : « Aller plus loin » ; ordinateur : la rangée du haut).
-  // (22 déc., bilan-vacances) La rangée « Ton mois de {mois} avec VRM » d'Aujourd'hui (src/natif/RappelBilanMois.jsx) a posé une
+  // (22 déc., bilan-vacances) La rangée « Ton bilan de {mois} » d'Aujourd'hui (src/natif/RappelBilanMois.jsx) a posé une
   // demande d'ouverture (valable 10 min) : Mes chiffres s'ouvre, puis la feuille du mois dernier (StatsVendeur.jsx la consomme).
   const [mesChiffres, setMesChiffres] = React.useState(() => { try { const d = JSON.parse(localStorage.getItem('vrm_bilan_mois_ouvrir') || 'null'); return !!(d && Number.isFinite(Number(d.t)) && Date.now() - Number(d.t) >= 0 && Date.now() - Number(d.t) <= 600000); } catch (_) { return false; } });
   const fermerMesChiffres = React.useCallback(() => setMesChiffres(false), []);

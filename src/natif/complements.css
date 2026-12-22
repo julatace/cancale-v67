@@ -374,3 +374,10 @@
   border-radius: 12px; background: var(--n-carte); border: 1px solid var(--n-bord); color: var(--n-texte); font-size: 14px; line-height: 1.3; }
 .vrm-pvac-texte { min-width: 0; font-weight: 600; }
 .vrm-pvac-ligne [data-pvac-reprendre], .vrm-app-shell .vrm-pvac-ligne button[data-pvac-reprendre] { flex: none; white-space: nowrap; min-height: 44px !important; }
+/* (22 déc., reprise) Les règles de coque à « !important » vivent dans la couche vrm-v3 (le bouton compact y est ramené à 32 px et
+   son texte coupé « Repren-dre ») : une déclaration « !important » hors couche perd contre elles. La cible et la ligne unique
+   sont donc posées DANS cette couche, plus précises (banc bilan-partage V : 44 px, une ligne, 390 et 1512). */
+@layer vrm-v3 {
+  :root:root:root body .vrm-pvac-ligne .n-bouton[data-pvac-reprendre][data-n-taille] { min-height: 44px !important; white-space: nowrap !important; flex: none !important; padding-inline: 14px !important; }
+  :root:root:root:root body [data-bilan-partage] .n-actions .n-bouton.n-action { min-height: 44px !important; }
+}

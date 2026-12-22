@@ -22,7 +22,7 @@ d'annonces depuis un autre outil (CSV/JSON) ; notifications utiles seulement, au
   sombre/clair, 1512).
 
 ### 1 bis. Une fois par mois, dans l'app (reprise du 22 déc., consigne : « une fois par mois, dans l'app »)
-- Du 1er au 10 du mois, Aujourd'hui montre UNE rangée « Ton mois de {mois} avec VRM » (`src/natif/RappelBilanMois.jsx`,
+- Du 1er au 10 du mois, Aujourd'hui montre UNE rangée « Ton bilan de {mois} » (`src/natif/RappelBilanMois.jsx`,
   passée par la prop `suggestion` d'Aujourd'hui : tout en bas, son arrivée ne pousse rien ; chargée seulement du 1er au 10).
   Règle pure `bilanAProposer` (src/bilanMoisPartage.js) : proposée tant qu'il ne l'a pas ouverte (`vrm_bilan_mois_vu` =
   'AAAA-MM', sur CET appareil), plus rien après le 10 — jamais une carte qui insiste (§2.10).

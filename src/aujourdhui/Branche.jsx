@@ -29,7 +29,7 @@ import { lirePriorite, rangeeAujourdhui, EVT_REPUB_PRIORITE } from '../republier
 // (9 déc., lot mode-vacances) le jour du retour : « Je suis rentré » — chargé seulement pendant un séjour parti.
 import RappelSiParti from '../vacances/RappelSiParti.jsx';
 import { lazySur } from '../chargementSur.js';
-// (22 déc., bilan-vacances) « Ton mois de {mois} avec VRM », une fois par mois : chargé SEULEMENT du 1er au 10 (budget de vitesse) ;
+// (22 déc., bilan-vacances) « Ton bilan de {mois} », une fois par mois : chargé SEULEMENT du 1er au 10 (budget de vitesse) ;
 // la règle (src/bilanMoisPartage.js `bilanAProposer`) décide ensuite.
 const RappelBilanMois = lazySur(() => import('../natif/RappelBilanMois.jsx'));
 const jourRappelBilan = () => new Date().getDate() <= 10;

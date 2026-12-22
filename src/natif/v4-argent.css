@@ -825,3 +825,5 @@
 [data-bilan-partage] .n-segmente { margin: 0 16px 12px; }
 /* (22 déc.) La cible au doigt de « Partager l'image » / « Copier le texte » : 44 px aussi à l'ordinateur. */
 [data-bilan-partage] .n-actions .n-action { min-height: 44px; }
+/* (22 déc., reprise) Une règle de coque à « !important » la ramenait à 40 px à 1512 (banc bilan-partage) : la cible gagne. */
+html:root:root:root body [data-bilan-partage] .n-actions .n-bouton.n-action { min-height: 44px !important; }
