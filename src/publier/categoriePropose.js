@@ -28,9 +28,10 @@ const court = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().s
 
 // ── LES MOTS ──────────────────────────────────────────────────────────────────────────────────────────────────────
 // Des mots qui ne disent rien de la catégorie (ils sont partout, ou décrivent l'état, la taille, le prix).
-const VIDES = new Set(('les des une pour avec sans par sur dans aux est son ses mes tes nos vos leur cette ces très tres bon bonne bien '
-  + 'etat neuf neuve neufs neuves porte portee portes portees jamais peu tres excellent parfait taille pointure couleur prix envoi '
-  + 'rapide vend vends vente lot vintage original originale authentique the and for with autre autres divers diverse divers').split(' '));
+const VIDES = new Set(['les', 'des', 'une', 'pour', 'avec', 'sans', 'par', 'sur', 'dans', 'aux', 'est', 'son', 'ses', 'mes', 'tes', 'nos', 'vos',
+  'leur', 'cette', 'ces', 'très', 'tres', 'bon', 'bonne', 'bien', 'etat', 'neuf', 'neuve', 'neufs', 'neuves', 'porte', 'portee', 'portes', 'portees',
+  'jamais', 'peu', 'excellent', 'parfait', 'taille', 'pointure', 'couleur', 'prix', 'envoi', 'rapide', 'vend', 'vends', 'vente', 'lot', 'vintage',
+  'original', 'originale', 'authentique', 'the', 'and', 'for', 'with', 'autre', 'autres', 'divers', 'diverse']);
 // Synonymes : le mot lu ⇒ des mots qu'un site emploie pour la même chose (jamais une catégorie voisine : la même chose).
 const SYNONYMES = {
   sneaker: ['basket'], basket: ['sneaker'], tennis: ['basket'], running: ['basket', 'course'],
