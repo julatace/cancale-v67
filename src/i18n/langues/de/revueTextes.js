@@ -174,6 +174,7 @@ export default {
   "rt.sync.r.internet": "keine Internetverbindung",
   "rt.sync.r.stockage": "der Speicher dieses Geräts hat die Änderung abgelehnt",
   "rt.sync.r.lus": "deine Einstellungen konnten nicht geladen werden, neuer Versuch von selbst",
+  "rt.sync.r.acces": "die Datenbank hat das Speichern abgelehnt (Kontozugang nicht bestätigt): deine Änderungen bleiben auf diesem Gerät, neuer Versuch von selbst",
   "rt.corb.mis": "In den Papierkorb gelegt",
   "rt.corb.conflit": "Nr. {n} gehört einem anderen Paar: Nichts wird wiederhergestellt.",
   "rt.corb.conflit.art": "Nr. {n} gehört einem anderen Artikel: Nichts wird wiederhergestellt.",

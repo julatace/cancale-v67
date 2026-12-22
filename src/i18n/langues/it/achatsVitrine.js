@@ -41,6 +41,10 @@ export default {
   "av.avantLe": "entro il {date}",
   "av.trierPar": "Ordina per",
   "av.tri.recent": "Priorità",
+  "av.tri.achat": "Data d’acquisto",
+  "av.tri.finalise": "Completati di recente",
+  "av.tri.arrive": "Arrivati di recente",
+  "av.tri.ancien": "Più vecchi",
   "av.tri.prixHaut": "Più cari",
   "av.tri.prixBas": "Meno cari",
 };

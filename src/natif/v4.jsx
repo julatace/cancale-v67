@@ -23,6 +23,20 @@ import { LogoSite } from './LogoSite.jsx';
 import { usePhotoNette } from '../photoNette.js';   // (19 déc., photos-nettes-ventes) la bonne taille connue du même fichier
 import './v4.css';
 
+// (21 déc., niveau Revolut — Julien : « c'est ça exactement… c'est carré ») LE CHIFFRE QUI ROULE : quand le texte d'un chiffre
+// CHANGE (une vente arrive, une lecture se termine), le nouveau monte depuis le bas de SA boîte (qui coupe : `overflow: hidden`),
+// transform seul, 340 ms — rien au premier rendu, rien d'un squelette ni vers « — » (mouvement.js M1 : seulement d'une VRAIE valeur
+// précédente). Le texte reste UN nœud : le masquage des montants (`masquerSuite`) le lit comme avant. Mouvement réduit : rien (revolut.css).
+const texteDeNoeud = (n) => (n == null || typeof n === 'boolean') ? '' : (typeof n === 'string' || typeof n === 'number') ? String(n)
+  : Array.isArray(n) ? n.map(texteDeNoeud).join('') : React.isValidElement(n) ? texteDeNoeud(n.props && n.props.children) : '';
+export function Roule({ children }) {
+  const texte = texteDeNoeud(children);
+  const prec = React.useRef(null);
+  const roule = prec.current != null && prec.current !== texte && /\d/.test(prec.current) && /\d/.test(texte);
+  React.useEffect(() => { prec.current = texte; }, [texte]);
+  return <span key={texte} className={cx('n-rv-roule', roule && 'is-roule')}>{children}</span>;
+}
+
 // LE GRAND CHIFFRE. `valeur` undefined = en lecture (squelette), null = pas su (« — »), sinon le texte du montant (sans l'unité).
 // (17 déc.) `coin` : un élément posé à DROITE de la rangée du chiffre, en position absolue (la pastille « Montants cachés ») — rien ne bouge.
 export function GrandChiffre({ libelle = '', valeur, unite = '', sous = '', ecart = null, attrs = null, coin = null }) {
@@ -31,7 +45,7 @@ export function GrandChiffre({ libelle = '', valeur, unite = '', sous = '', ecar
     <section className="n-v4-heros" aria-busy={lecture ? 'true' : undefined} {...(attrs || {})}>
       <p className="n-v4-lab">{libelle}</p>
       <div className="n-v4-gros" data-v4-gros="">
-        {lecture ? <span className="n-v4-os n-v4-os-gros" aria-hidden="true"/> : <>{valeur == null ? <span className="n-v4-inconnu" data-v4-inconnu="">—</span> : valeur}{valeur != null && unite ? <small>{unite}</small> : null}</>}
+        {lecture ? <span className="n-v4-os n-v4-os-gros" aria-hidden="true"/> : <>{valeur == null ? <span className="n-v4-inconnu" data-v4-inconnu="">—</span> : <Roule>{valeur}</Roule>}{valeur != null && unite ? <small>{unite}</small> : null}</>}
         {coin ? <span className="n-v4-heros-coin">{coin}</span> : null}
       </div>
       <div className="n-v4-sous">
@@ -108,8 +122,15 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null }) {
       {/* (17 déc., revue) Chaque jour a SA place, sous SON point : un repère par jour à x(i) ; un jour pas su (`null`, p. ex.
           aujourd'hui quand des comptes manquent) n'est jamais tracé à 0 (§5) — un petit trait sur la ligne de base dit « pas su »,
           sous sa lettre, au lieu d'une lettre seule au bout de la courbe. */}
-      {L.map((j, i) => <span key={'p' + (j ? j.de : i)} className={cx('n-v4-point', vals[i] == null && 'is-passu')} aria-hidden="true" data-v4-point={i} data-v4-point-etat={vals[i] == null ? 'passu' : 'lu'}
+      {L.map((j, i) => <span key={'p' + (j ? j.de : i)} className={cx('n-v4-point', vals[i] == null && 'is-passu')} aria-hidden="true" data-v4-point={i} data-v4-point-etat={vals[i] == null ? 'passu' : 'lu'} data-v4-point-dernier={vals[i] != null && vals.slice(i + 1).every((w) => w == null) ? '' : undefined}
         style={{ left: (L.length > 1 ? (x(i) / W) * 100 : 0) + '%', top: ((vals[i] == null ? bas : y(vals[i])) / H) * 90 + 'px' }}/>)}
+      {/* (22 déc., train app 4) Le point d'encre du dernier jour connu (niveau Revolut) est SON élément, à la clé de SON jour : quand la
+          valeur d'aujourd'hui arrive, le trait « pas su » s'efface et un point naît à sa place — rien de visible ne se déplace
+          (onglets-v3 V1 : le trait de 10 px devenait le point de 16 px, 7 px plus haut). */}
+      {L.map((j, i) => (vals[i] != null && vals.slice(i + 1).every((w) => w == null)
+        ? <span key={'d' + (j ? j.de : i)} className="n-v4-point-dernier" aria-hidden="true" data-v4-dernier={i}
+            style={{ left: (L.length > 1 ? (x(i) / W) * 100 : 0) + '%', top: (y(vals[i]) / H) * 90 + 'px' }}/>
+        : null))}
       <div className="n-v4-jours" aria-hidden="true">
         {(L.length ? L : Array.from({ length: 7 }, () => null)).map((j, i, T) => <span key={j ? 'j' + j.de : 'case' + i} className={i === T.length - 1 ? 'on' : undefined} data-v4-jour={i}
           style={{ left: (T.length > 1 ? (i / (T.length - 1)) * 100 : 0) + '%' }}>{j ? jourLettre(j) : ' '}</span>)}
@@ -196,7 +217,7 @@ export function DuoCases({ cases = [], attrs = null }) {
         const Tag = c.onClick ? 'button' : 'div';
         return (
           <Tag key={c.cle} type={c.onClick ? 'button' : undefined} className="n-v4-case" onClick={c.onClick || undefined} data-v4-case={c.cle || undefined} {...(c.attrs || {})}>
-            <span className="n-v4-case-v">{c.valeur === undefined ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : c.valeur == null ? '—' : c.valeur}</span>
+            <span className="n-v4-case-v">{c.valeur === undefined ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : c.valeur == null ? '—' : <Roule>{c.valeur}</Roule>}</span>
             <span className="n-v4-case-l">{c.libelle}</span>
             {/* (10 déc., onglet eBay) Une ligne de sens sous le libellé (« avant 17 h », « 12 observateurs »), place gardée quand `sous` vaut '' : rien ne bouge. */}
             {c.sous !== undefined ? <span className="n-v4-case-s">{c.sous || '\u00a0'}</span> : null}

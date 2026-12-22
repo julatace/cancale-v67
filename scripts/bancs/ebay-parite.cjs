@@ -148,7 +148,7 @@ async function rendre(b, { lignes, suppKO = false, tel = false, mobile, onglet =
 
 // « Statut » ⇒ « Tout afficher » : chaque rangée dit SON statut (`data-tt-statut-ligne`, la règle `statutTableau`).
 async function toutAfficher(pg) {
-  await pg.click('[data-tt-ouvre="statut"]').catch(() => {}); await pg.waitForTimeout(500);
+  await pg.click('[data-tt-ouvre="statut"], [data-tt-ouvre="filtres"]').catch(() => {}); await pg.waitForTimeout(500);
   const tous = await pg.$('[data-tt-statuts-tous]');
   if (tous) await tous.click(); else for (const c of await pg.$$('[data-tt-statut] input:not(:checked), [data-tt-statut][aria-checked="false"]')) await c.click().catch(() => {});
   await pg.waitForTimeout(500); await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500);

@@ -73,6 +73,7 @@ import { plancherOffreVc } from "../offresVestiairePlancher.js";   // (30 nov., 
 // ⟦→ ecrans/Compta.jsx #5⟧
 // (10 nov., lot S) La facture Pro : Vestiaire ne donne pas le prix payé par l'acheteur (src/FactureAutres.jsx).
 import { DEPS_FACTURE } from '../App.jsx';
+import { MarqueNouveau } from '../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : une annonce ou une conversation Vestiaire captée pas encore vue
 const FactureVcTeteParesseuse = lazySur(() => import('../FactureAutres.jsx').then((m) => ({ default: m.FactureVcTete })));
 const FactureVcTete = (props) => <React.Suspense fallback={null}><FactureVcTeteParesseuse {...props}/></React.Suspense>;
 // (11 nov., extension 5.340) La facture Pro d'UNE vente, quand l'extension a lu son prix de vente (`prixVente`).
@@ -271,7 +272,7 @@ function AnnoncesVestiaire() {
               <li key={id} {...flVc} {...avVc} className="vrm-vcx sb-rangee-site" data-vc-annonce={id} data-vc-annonce-num={num || ''} data-vc-annonce-etat={etat} data-vcx-ton={ton} data-vc-depuis={dVc ? (dVc.exacte ? 'exacte' : 'au-moins') : ''} data-flou={flou ? '1' : '0'} style={flou ? STYLE_FLOU : undefined}>
                 <span className="vrm-vcx-photo" data-vcx-photo="" aria-hidden="true"><PhotoVc src={it.photo}/></span>
                 <div className="vrm-vcx-corps">
-                  <strong className="vrm-vcx-titre" data-vcx-titre="" title={it.titre || undefined}>{it.titre || tr('vcx.sansTitre')}</strong>
+                  <strong className="vrm-vcx-titre" data-vcx-titre="" title={it.titre || undefined}><MarqueNouveau genre="vestiaire" id={id} t={dVc && dVc.exacte ? dVc.t : null}/>{it.titre || tr('vcx.sansTitre')}</strong>
                   <span className="vrm-vcx-ligne">
                     {num ? <Plaque numero={num}/> : <span className="vrm-vcx-num-attente" data-vcx-num-attente="">{etat === 'retiree' ? tr('vcx.numRetiree') : tr('vcx.numAttente')}</span>}
                     <span className="vrm-vcx-etat" data-vcx-etat={etat} data-vcx-ton={ton} data-vc-moderation={mod || undefined} data-vc-moderation-geste={corriger ? '1' : undefined} title={titreEtat}>{court}</span>
@@ -1053,7 +1054,7 @@ function MessagesVestiaire() {
                     <div data-vc-conv={v.id} data-vc-conv-compte-rang={rangCompteVc(v.compte)} data-vc-conv-num={v.num || ''} data-vc-conv-nonlu={v.nonLu === true ? 'oui' : v.nonLu === false ? 'non' : 'passu'} data-vc-conv-lu={v.lu ? 'oui' : 'non'} data-flou={vcFloute(vcOuvert, v.compte) ? '1' : '0'} style={vcFloute(vcOuvert, v.compte) && ouvert !== v.id ? STYLE_FLOU : undefined}>
                       {/* (5 nov., chantier G) La ligne porte le nom de l'ARTICLE (Vestiaire ne donne jamais celui de
                           l'acheteur) : « Vestiaire » trois fois de suite ne disait rien. Le N° vient de l'identité (référence VRM). */}
-                      <LigneConv actif={ouvert === v.id} onClick={() => setOuvert(v.id)} ariaLabel={`Ouvrir la conversation ${v.num ? 'du N°' + v.num : 'pas reliée à un article VRM'}`}
+                      <LigneConv nouveau={{ genre: 'vestiaire', id: 'conv:' + v.id, t: isFinite(t) ? t : null }} actif={ouvert === v.id} onClick={() => setOuvert(v.id)} ariaLabel={`Ouvrir la conversation ${v.num ? 'du N°' + v.num : 'pas reliée à un article VRM'}`}
                         photo={(fv && fv.photo) || v.photoArticle} nom={(fv && fv.titre) || v.titreArticle || 'Article Vestiaire'} quand={isFinite(t) ? t : null} couleurHeure={v.nonLu === true ? C.text : C.muted}
                         titre={v.num || v.titreArticle ? '' : 'Pas reliée à un article VRM'} num={v.num}
                         extrait={v.apercu || (v.lu ? '' : 'Texte pas encore lu')} toi={!!v.apercu && v.deMoi} couleurExtrait={v.nonLu === true ? C.text : C.muted}

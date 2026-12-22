@@ -285,7 +285,8 @@ function texteApp() {
   dit(/noterSaisie\(localStorage, owner, k,/.test(save), 'App.jsx : `save` note le geste dans la file');
   dit(/localStorage\.setItem\(k,txt\)[\s\S]*noterSaisie/.test(save), 'App.jsx : …après l\'avoir gardé dans le navigateur');
   const push = (/const cloudPush = \(\) => \{[\s\S]*?\n\};/.exec(app) || [''])[0];
-  const acq = push.split('acquitterFile()').length - 1;
+  // (21 déc.) `acquitterFile(f.data)` : ce que le nuage porte devient la base des entrées qui restent (audit-numeros-file-base).
+  const acq = push.split('acquitterFile(f.data)').length - 1;
   dit(acq === 2 && /const acquitterFile/.test(push), 'App.jsx : `cloudPush` n\'acquitte que sur ses deux chemins acceptés', String(acq));
   dit(!/planifierReprise\(\);[^\n]*acquitterFile\(\)/.test(push) && !/catch \(_\) \{[^\n]*acquitterFile/.test(push), 'App.jsx : jamais d\'acquittement sur un échec');
   dit(/nuageGagne: nuagePlusRecent\(/.test(push), 'App.jsx : `cloudPush` laisse gagner un nuage plus récent');
