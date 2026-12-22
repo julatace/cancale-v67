@@ -24,6 +24,20 @@ vocabulaire, fiche, listes, écarts E1–E7).
 | Mes comptes : une carte par site (logo, « Réglages » du site), diode sur la photo (connecté · à reconnecter · jamais), compte hors des chiffres grisé + « Pourquoi ? » | `src/aDistance/EcranADistance.jsx`, `aDistance.css` |
 | « Bientôt » : LA règle des plateformes ouvertes (`api/_lib/plateformes-ouvertes.js`, arrivée par `claude/ebay-fini-22dec`), importée telle quelle | `tuilesSelecteur` |
 
+## Frictions du « regard revendeur » confiées ici (`claude/regard-revendeur-22dec`)
+
+| n° | friction | fait |
+|---|---|---|
+| 3 | « Ce qui dort » : 5 touchers à 390 | « Dorment depuis N j » est une case de la rangée « Où sont mes articles » : 1 toucher (`raccourcis`, `AnnoncesEgalite.jsx` `nDormentRac`) |
+| 10 | deux portes pour connecter un site | Paramètres → « État des connexions » : connecter un site ouvre **Mes sites** (Menu → Mes sites, 2 touchers) ; les réglages d'un eBay relié restent dans Paramètres |
+| 11 | « eBay · Pas relié » avec des annonces eBay à l'écran | `etatSite('ebay', { donnees })` : données lues sans compte au registre ⇒ « connexion à refaire » ; l'onglet eBay montre ce qui est lu au lieu d'un écran vide |
+| 12 | tableau : N° tapé en tête, la ligne ouvre la fiche | `src/natif/numeroEnTete.js` (identité `cleNum`), branché dans `TableauTravail` ; la ligne ouvrait déjà la fiche à l'ordinateur — le banc le vérifie |
+| 13 | « 5 annonces à relier eBay · Vestiaire » | « 5 annonces sans leur N° · sur eBay, Vestiaire » (5 langues ; les noms des sites, jamais leurs clés) |
+| 15 | iPad 820 : bas de la colonne coupé | mesuré par le banc `regard-plateformes` (R15) — voir le compte rendu |
+
+Audit : `audit-architecture-sites` section R (8 règles, mutations `ebay-donnees-pasrelie`, `numero-pas-en-tete`,
+`numero-ressemblance`, `dorment-sans-case`, `jargon-relier`, `deux-portes`) ; banc `scripts/bancs/regard-plateformes.cjs`.
+
 ## Preuves
 
 - `node scripts/audit-architecture-sites.cjs` (23 règles exécutées) et `--prouve` (12 mutations : donnée absente à 0, prix
