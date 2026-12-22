@@ -7013,7 +7013,8 @@ function PointsRelaisAchats({ v3 = false } = {}) {
 // (18 déc., Julien : « dans les achats, je veux un endroit avec les comptes Kops, comme pour les comptes Vinted ») Un achat lu sur
 // Kops ou V-Tools (`_via`, posé par SA lecture) se range sous l'outil : son site dans le filtre est « kops » / « vtools », son
 // compte « kops:{identifiant} » — choisir Kops propose ses comptes à lui, et la liste ne montre que leurs achats.
-const siteAchatDe = (o) => (o && (o._via === 'kops' || o._via === 'vtools') ? o._via : 'vinted');
+// (22 déc., vtools-souk) Souk : un outil d'achat de plus, comme Kops et V-Tools (l'achat reste Vinted, l'outil en marque).
+const siteAchatDe = (o) => (o && (o._via === 'kops' || o._via === 'vtools' || o._via === 'souk') ? o._via : 'vinted');
 const cleCompteAchatV = (o) => { const id = identiteCompteVente('vinted', o || {}); return id ? siteAchatDe(o) + ':' + id : ''; };
 function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate, onStore, onNav, onFreeNum, liveStats, accountsReady, baseKO, premierJour: premierJourProp, compteSel = '', setCompteSel = null, compteConnecte = '', alertes = null, alertesLues = true, cycle = null, onCycle = null, panelOff = null, dansPlateforme = false, vueAchats, siteColisDemande = null, onColisLeboncoin = null, sitesPresents = null, siteLitiges = null, onSiteLitiges = null, ongletColis = null, onOngletColis = null, onOngletVu = null, retraitsOutils = false, aTrancher = null, onAllerTrancher = null, onTrancherAT = null, filTous = false, colisDans = null, completer = null, onCompleterFermer = null, sectionsAutres = null }) {
   // (20 nov., bugs-terrain) LES LECTURES ASYNCHRONES DU MOTEUR, RENDUES PAR VAGUES. Mesuré (12 comptes, processeur ×4) : ~40
