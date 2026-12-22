@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['L’IA di Chrome compila tutto', 'Categoria, marca, taglia: scelte negli elenchi di Vinted.'],
     de: ['Chromes KI füllt alles aus', 'Kategorie, Marke, Größe: aus den Vinted-Listen gewählt.'],
   },
+  'notifs-vinted': {
+    en: ['Vinted notifications, on VRM', 'Favourites, followers, reviews: type by type, to turn on.'],
+    es: ['Las notificaciones de Vinted, en VRM', 'Favoritos, seguidores, valoraciones: tipo por tipo, para activar.'],
+    it: ['Le notifiche di Vinted, su VRM', 'Preferiti, follower, valutazioni: tipo per tipo, da attivare.'],
+    de: ['Vinted-Benachrichtigungen in VRM', 'Favoriten, Follower, Bewertungen: einzeln einschalten.'],
+  },
   'article-dort': {
     en: ['Notification: an item is stuck', 'The suggested move, once per item. Turn it on.'],
     es: ['Notificación: un artículo no se mueve', 'El gesto aconsejado, una vez por artículo. Actívala.'],

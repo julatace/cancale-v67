@@ -46,6 +46,7 @@ export const NOUVEAUTES = Object.freeze([
   // (21 déc., publier-serie) Julien, après la vidéo d'Optisell : « je vais pouvoir faire ça sur VRM ». Beaucoup de photos, un article
   // chacune, fond propre au choix, analyse, grille « prêt / à vérifier », « Tout publier » — tout sur son appareil, gratuit.
   // (22 déc., publication-programmee) Julien : « à intervalle de 1 à 2 minutes, toutes les annonces publiées » ; un jour, une plage.
+  { id: 'notifs-vinted', date: '2026-12-22', titre: 'Les notifications de Vinted, sur VRM', phrase: 'Favoris, abonnés, évaluations : type par type, à allumer.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'article-dort', date: '2026-12-22', titre: 'Notification : un article dort', phrase: 'Le geste conseillé, une fois par article. À allumer.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },
   { id: 'glisser-sur-le-site', date: '2026-12-22', titre: 'Glisser une annonce : ouvrir sur Vinted', phrase: 'D’un pouce, vers la gauche, sans quitter la liste.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'publication-programmee', date: '2026-12-22', titre: 'Publier en série à l’heure choisie', phrase: 'Un jour, une plage, un espacement : l’extension publie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-n-plus]' },

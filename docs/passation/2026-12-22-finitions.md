@@ -98,6 +98,70 @@ factures Pro à SES acheteurs (`factures-auto.js`, `facture-pro.js`), suppressio
   - Quand : Vinted, à l'ouverture d'Annonces une fois les ventes comparables lues (un appel par jour et par appareil) ;
     eBay, à la lecture de « Qui dorment » d'eBay. Rien ne tourne la nuit sans l'app (limite assumée, dite).
 
+### 5. L'extension source, l'e-mail en secours, « les mêmes notifs que Vinted » (décision de Julien, 19 h)
+
+Julien : « tout ce qui arrive dans Vinted et qui est capté par l'extension doit être notifié ; on se base sur les mails si
+l'extension est éteinte » ; « pas besoin d'être identique, mais sobres, claires ».
+
+**L'e-mail n'est que le secours** (`api/_lib/extension-allumee.js`, règle existante du 19 déc. ÉTENDUE aux ventes) :
+présence de l'extension fraîche (< 4 min) qui porte CE compte et SON réglage « ventes » allumé ⇒ l'e-mail de vente se tait
+(il est rangé quand même) ; éteinte ou « pas su » ⇒ il sonne. Les deux voies réservent la MÊME clé (`sale-tx{tx}`) dans
+`push_dedup` avant d'envoyer : e-mail puis extension, ou l'inverse ⇒ une seule notification. **Sans n° de transaction**
+(identité inconnue — mesuré : 25 e-mails de vente sur 108 en 60 jours) : l'e-mail ne sonne que si l'extension est
+PROUVÉE éteinte (rien d'autre ne pourrait sonner) ; allumée ou pas su ⇒ rien. Offres et messages : déjà ainsi depuis le
+19 déc. Le résumé du soir compte les colis par identité (`aDireCeSoir`, `colisVintedDuSoir` par tx) : une vente n'y
+apparaît pas deux fois (vérifié dans le code, inchangé).
+
+**Le flux de notifications de Vinted** (`harvest_{uid}_notifications`, déjà capté par l'extension, aucune version
+d'extension à monter) : mesuré sur la vraie base (lecture seule, formes et comptes seulement) — `entry_type` 20, 30, 40, 50,
+200, 290, 295, 300. Ventes, offres, messages, colis et argent ne passent PAS par ce flux : ils ont leurs voies (table).
+`api/_lib/vinted-flux.js` (règle pure) + `api/_lib/vinted-flux-notif.js` (lecture, réservation, envoi) au passage horaire
+du cron (`traiterVendeurSoirHeure`). Un interrupteur par type (Réglages → Notifications, « Les notifications de Vinted »),
+**tous éteints par défaut**. Une notification par identité (son `id` ; un favori : article + membre) ; la 1re lecture d'un
+compte ne sonne jamais ; favoris : un résumé par heure au plus ; « laisser une évaluation » (290/295) **jamais** (refusé le
+11 oct.).
+
+**Écriture sobre** : titre = le nom du type (jamais « Vinted »), corps = la phrase de l'événement (le texte de Vinted,
+nettoyé, sans son « ! » final), suffixe « · compte X » seulement s'il a plusieurs comptes, « · N°12 » si le N° de SON
+article est connu (par l'identifiant d'annonce) ; ≤ 90 caractères (coupé à un mot, jamais le suffixe) ; aucun emoji ni
+« ! » ajouté (ceux de l'acheteur restent). Un message qui porte un lien hors des domaines connus (Vinted, transporteurs)
+commence par « ⚠️ Lien suspect, n'ouvre pas » (veille et e-mail ; ce n'est pas la détection d'arnaques du lot
+`ia-trois-idees-22dec`, qui n'est pas recalculée ici). `lireMontant` lit le NOMBRE (« 28.00 € », « 65,00 € », « € 30,00 »).
+
+| format Vinted | type VRM | champ machine déclencheur | état |
+|---|---|---|---|
+| 1 Message | message | conversation : dernier message | existait (push-capte) + lien suspect |
+| 2 Offre reçue | offre | offer_request_id + montant | existait (push-capte) |
+| 3 Article vendu | vente | transaction (status_title, tx) | existait ; e-mail = secours |
+| 4 Bordereau prêt | poster | bordereau / e-mail du bordereau | existait |
+| 5 Colis en route | envoi | frise prouvée (départ lu) | existait (suivi-envoi) |
+| 6 Au point relais (acheteur doit retirer) | envoi | ligne transporteur « disponible » | existait |
+| 7 Reçu par l'acheteur | envoi | « retiré » / « Commande livrée » | existait |
+| 8 Argent dans le porte-monnaie | argent | transaction finalisée (450) | existait |
+| 9 Suivi dès l'expédition | achat ou vente | côté + statut de la transaction | à faire |
+| 10 Merci de ton achat | — | commande achetée | refusé (aucune action) |
+| 11 Commande en route (achat) | achat | suivi transporteur de l'achat | à faire |
+| 12 Achat au point relais | arrivés | preuve d'arrivée + code (identité) | existait |
+| 13 Confirmer / signaler avant {date} | achat | date limite de la transaction | à faire |
+| 14 Commande retournée | retour | suivi du retour | existait |
+| 15 Remboursement | achat | transaction remboursée | à faire |
+| 16 Ton offre déclinée | offre | offre envoyée : refusée | à faire |
+| 17 Favori vendu | favoriVendu | flux entry_type 300 | **ajouté** |
+| 18 Favori a baissé | baisseFavori | flux entry_type 50 | **ajouté** |
+| — Ajouté à ses favoris | favoriRecu | flux entry_type 20 | **ajouté** (résumé horaire) |
+| — Évaluation reçue | evaluation | flux entry_type 200 | **ajouté** |
+| — Nouvel abonné | abonne | flux entry_type 30 | **ajouté** |
+| — Membre suivi met en ligne | suiviEnLigne | flux entry_type 40 | **ajouté** |
+| — Laisser une évaluation | — | flux entry_type 290/295 | refusé (11 oct.) |
+
+Restent à faire (le catalogue `CATALOGUE` les tient) : 9, 11, 13, 15, 16. Les textes d'e-mail d'avant
+(`api/_lib/notif-apercus.js` : « Prépare le colis… », « Accepte, refuse ou contre-propose ») portent encore un conseil :
+à sobrer dans un lot à part (141 contrôles de `audit-notifs-redaction` les tiennent). Kops envoie aussi des alertes de
+recherche (« 🔎 {recherche} from Kops ») : noté, pas construit.
+
+Audit : `scripts/audit-vinted-flux.cjs` (65 verts, `--prouve` 15/15), données inventées pour chaque format, les trois
+formats de montant, un message en néerlandais, la longueur, ni « ! » ni emoji ajouté.
+
 ## Preuves
 - `node scripts/audit-balayage-ios.cjs` (32 verts) · `--prouve` 10/10 mutations rouges.
 - `node scripts/audit-notif-doublon.cjs` (17 verts) · `--prouve` 6/6.
