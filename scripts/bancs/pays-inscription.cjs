@@ -1,3 +1,4 @@
+process.env.BANC_LANGUE_LANCEMENT = '1';   // le verrou du lancement (français seul), pas les cinq langues ouvertes des bancs de traduction
 require('./_porte-banc.cjs');
 // ════════════════════════════════════════════════════════════════════════════
 //  BANC « LE PAYS À L'INSCRIPTION » (22 déc., international-22dec)
