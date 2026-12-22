@@ -303,7 +303,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         // L'offre Extension garde NETS Ventes, Annonces, Bordereaux et Étiquetage ; Aujourd'hui reste en aperçu avec SA carte.
         for (const tab of ['ventes', 'annonces', 'cat_bord', 'etiquetage']) {
           const v = await ouvrir(nav, { abo: ETATS.extension, tab, largeur, sombre });
-          await v.pg.waitForSelector(`[data-attente-ecran="${tab}"]`, { timeout: 15000 }).catch(() => {}); await v.pg.waitForTimeout(2500);
+          await v.pg.waitForSelector(`[data-attente-ecran="${tab}"]`, { timeout: 40000 }).catch(() => {}); await v.pg.waitForTimeout(2500);   // (machine chargée : l’écran Bordereaux se charge à la demande)
           const a = await apercu(v.pg);
           const racine = await v.pg.evaluate((t) => { const e = document.querySelector(`[data-attente-ecran="${t}"]`); return e ? (e.hasAttribute('data-apercu') ? 'apercu' : 'net') : 'absent'; }, tab);
           dit(!a.carte && a.floutees === 0 && racine === 'net' && a.deborde <= 0, `Extension ${suf} : ${tab} NET (aucune carte, rien de flouté)`, JSON.stringify({ c: a.carte, f: a.floutees, racine }));
