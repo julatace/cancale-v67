@@ -6,6 +6,30 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'niveau-revolut': {
+    en: ['Clearer Listings filters', 'One Filters menu, sizes by system, “Up to date” visible.'],
+    es: ['Filtros de Anuncios más claros', 'Un solo menú Filtros, tallas por sistema, «Al día» visible.'],
+    it: ['Filtri degli Annunci più chiari', 'Un solo menu Filtri, taglie per sistema, «Aggiornato» visibile.'],
+    de: ['Klarere Filter bei Anzeigen', 'Ein Filter-Menü, Größen nach System, „Aktuell“ sichtbar.'],
+  },
+  'achats-sans-confirmer-vieux': {
+    en: ['Purchases: no more old “to confirm”', 'Received long ago: probably completed.'],
+    es: ['Compras: no más «por confirmar» antiguos', 'Recibidas hace tiempo: probablemente finalizadas.'],
+    it: ['Acquisti: niente più vecchi «da confermare»', 'Ricevuti da tempo: probabilmente completati.'],
+    de: ['Käufe: keine alten „zu bestätigen“ mehr', 'Längst erhalten: wahrscheinlich abgeschlossen.'],
+  },
+  'achats-kops-une-liste': {
+    en: ['Purchases: Kops in the Vinted list', 'Marked “via Kops”, with a filter for them alone.'],
+    es: ['Compras: Kops en la lista de Vinted', 'Marcadas «vía Kops», con un filtro solo para ellas.'],
+    it: ['Acquisti: Kops nella lista Vinted', 'Segnati «via Kops», con un filtro solo per loro.'],
+    de: ['Käufe: Kops in der Vinted-Liste', 'Mit „über Kops“ markiert, eigener Filter dafür.'],
+  },
+  'achats-nouveaux-surbrillance': {
+    en: ['Purchases: new ones highlighted', 'Marked “New” until you have seen them.'],
+    es: ['Compras: las nuevas resaltadas', 'Marcadas «Nuevo» hasta que las veas.'],
+    it: ['Acquisti: i nuovi in evidenza', 'Segnati «Nuovo» finché non li hai visti.'],
+    de: ['Käufe: neue hervorgehoben', 'Als „Neu“ markiert, bis du sie gesehen hast.'],
+  },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
     es: ['Tu empresa: se pide una sola vez', '«No, gracias» basta; todo sigue en Facturas.'],
