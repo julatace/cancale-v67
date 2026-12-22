@@ -18,7 +18,7 @@ export default {
   "upc.refus": "Unreadable amount: nothing saved.",
   "upc.enregistrer": "Save",
   "upc.annuler": "Cancel",
-  "upc.pourquoi": "Since January 2027, eBay and Vinted withhold contributions from their payouts for micro-entrepreneurs designated by URSSAF (pro accounts). This turnover is already declared by the platform: do not declare it again. The amount withheld comes from your autoentrepreneur.urssaf.fr space: VRM never calculates it. Private accounts, other sites and cash sales are still yours to declare. A platform calculates on its own figure (eBay: excluding VAT, fees included): it is not VRM’s.",
+  "upc.pourquoi": "Since January 2027, eBay and Vinted withhold contributions from the money they pay you, for micro-entrepreneurs designated by URSSAF (pro accounts). This turnover is already declared by the platform: do not declare it again. The amount withheld comes from your autoentrepreneur.urssaf.fr space: VRM never calculates it. Private accounts, other sites and cash sales are still yours to declare. A platform calculates on its own figure (eBay: excluding VAT, fees included): it is not VRM’s.",
   "upc.horsPrecompte": "Without the sales already declared by the platforms.",
   "upc.horsPrecompteAuMoins": "Without pro account sales: at least this amount.",
   "upc.dejaEbay": "Already declared by the platform",

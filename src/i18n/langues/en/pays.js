@@ -26,7 +26,7 @@ export default {
   "pays.st.gb": "sole trader",
   "pays.d.es.1": "No “micro” scheme: an autónomo pays contributions on real income.",
   "pays.d.es.2": "No VAT exemption threshold: 21%, or margin VAT (REBU) for second-hand goods.",
-  "pays.d.es.3": "Income tax (IRPF) is dated at the sale, not the payout.",
+  "pays.d.es.3": "Income tax (IRPF) is dated at the sale, not when the money arrives.",
   "pays.d.it.1": "Forfettario: up to €85,000 of income a year.",
   "pays.d.it.2": "15% tax (5% for the first 5 years) on a share of your income.",
   "pays.d.it.3": "INPS contributions 2026: 24.48% above the minimum income.",

@@ -24,7 +24,6 @@ import { vcVenteAnnulee, montantRecuVc, caBrutVc, dateVersementVc, dateVenteVc, 
 // (`regleDuVendeur`) et passée en 4e argument ; absente ou « pas su » ⇒ le choix seul.
 import { venteHorsPlan } from './plan-regle.js';
 import { statutFr } from '../../src/statutVinted.js';
-import { identiteCompteVente } from '../../src/identiteCompteVente.js';   // (22 déc.) l'identité du compte d'une vente, importée telle quelle (pas une recopie)   // (11 déc.) la règle des statuts en toute langue, importée telle quelle (pas une recopie)
 
 export const classifyOrderStatus = (status) => {
   // (12 nov., vitesse-volume) Mémoire par chaîne : la même règle, appelée des centaines de milliers de fois par rendu à 20 000 ventes (profil). Pure : même entrée, même sortie.
@@ -289,7 +288,7 @@ export const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, m
     const titre = (Array.isArray(e.lineItems) && e.lineItems[0] && e.lineItems[0].title) || '';
     // (22 déc., précompte eBay) `compteEbay` : la réf. du compte (son identité, 'principal' ou sa clé) — le précompte
     // ne couvre que les comptes PRO (src/urssafPrecompte.js), le CA du mois est donc aussi publié par compte.
-    const l = { id, plateforme: 'eBay', ts: t, ym: ymDeTs(t), eur, ca: caE, frais, titre, masquee: false, dateeAu: 'commande', tsVente: tsVenteE, compteEbay: identiteCompteVente('ebay', e) || null };
+    const l = { id, plateforme: 'eBay', ts: t, ym: ymDeTs(t), eur, ca: caE, frais, titre, masquee: false, dateeAu: 'commande', tsVente: tsVenteE, compteEbay: (e._compte ? String(e._compte) : (e.orderId || e.id ? 'principal' : '')) || null /* = identiteCompteVente('ebay', e) (src/identiteCompteVente.js), écrit ici pour que la règle recopiée côté serveur reste autonome */ };
     if (garde(l)) lignes.push(place(l));
   }
   // (1er nov., audit A2) VESTIAIRE : une vente compte si son montant REÇU est

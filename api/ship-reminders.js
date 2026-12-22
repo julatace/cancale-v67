@@ -20,8 +20,8 @@
 //   Supabase et envoie une notification. Déclenché par le cron Vercel (vercel.json).
 // ────────────────────────────────────────────────────────────────────────────
 
-import { SELECT_PROFILS } from '../src/lectureProfils.js';   // (22 déc.) précompte : les comptes Vinted PRO (type LU)
 import './_lib/sans-bruit.js';
+import { SELECT_PROFILS } from '../src/lectureProfils.js';   // (22 déc.) précompte : les comptes Vinted PRO (type LU)
 import crypto from 'node:crypto';
 import { commandesStatutFr } from '../src/statutVinted.js';   // (11 déc., urgence ventes) statut Vinted dans n'importe quelle langue
 import { sendPushToAll, pushCategorieActive, prefsDuVendeur, vidangerResume, instantNotif, instantCalme, langueDuVendeur } from './_lib/push.js';

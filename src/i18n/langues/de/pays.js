@@ -26,7 +26,7 @@ export default {
   "pays.st.gb": "sole trader",
   "pays.d.es.1": "Kein „Mikro“-Status: Ein autónomo zahlt Beiträge auf das echte Einkommen.",
   "pays.d.es.2": "Keine Kleinunternehmerregelung: 21 %, oder Differenzbesteuerung (REBU) für Gebrauchtwaren.",
-  "pays.d.es.3": "Die Einkommensteuer (IRPF) zählt ab dem Verkauf, nicht ab der Auszahlung.",
+  "pays.d.es.3": "Die Einkommensteuer (IRPF) zählt ab dem Verkauf, nicht ab dem Geldeingang.",
   "pays.d.it.1": "Forfettario: bis 85.000 € Einnahmen pro Jahr.",
   "pays.d.it.2": "15 % Steuer (5 % in den ersten 5 Jahren) auf einen Teil der Einnahmen.",
   "pays.d.it.3": "INPS-Beiträge 2026: 24,48 % über dem Mindesteinkommen.",

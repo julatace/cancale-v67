@@ -26,7 +26,7 @@ export default {
   "pays.st.gb": "sole trader",
   "pays.d.es.1": "Pas de régime « micro » : un autónomo cotise selon son revenu réel.",
   "pays.d.es.2": "Pas de franchise de TVA : 21 %, ou TVA sur la marge (REBU) pour l’occasion.",
-  "pays.d.es.3": "L’impôt (IRPF) se date à la vente, pas au versement.",
+  "pays.d.es.3": "L’impôt (IRPF) se date à la vente, pas à l’arrivée de l’argent.",
   "pays.d.it.1": "Forfettario : jusqu’à 85 000 € de recettes par an.",
   "pays.d.it.2": "Impôt de 15 % (5 % les 5 premières années) sur une part des recettes.",
   "pays.d.it.3": "Cotisations INPS 2026 : 24,48 % au-delà du revenu minimal.",

@@ -11442,7 +11442,7 @@ const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee,
     const titre = (Array.isArray(e.lineItems) && e.lineItems[0] && e.lineItems[0].title) || '';
     // (22 déc., précompte eBay) `compteEbay` : la réf. du compte (son identité, 'principal' ou sa clé) — le précompte
     // ne couvre que les comptes PRO (src/urssafPrecompte.js), le CA du mois est donc aussi publié par compte.
-    const l = { id, plateforme: 'eBay', ts: t, ym: ymDeTs(t), eur, ca: caE, frais, titre, masquee: false, dateeAu: 'commande', tsVente: tsVenteE, compteEbay: identiteCompteVente('ebay', e) || null };
+    const l = { id, plateforme: 'eBay', ts: t, ym: ymDeTs(t), eur, ca: caE, frais, titre, masquee: false, dateeAu: 'commande', tsVente: tsVenteE, compteEbay: (e._compte ? String(e._compte) : (e.orderId || e.id ? 'principal' : '')) || null /* = identiteCompteVente('ebay', e) (src/identiteCompteVente.js), écrit ici pour que la règle recopiée côté serveur reste autonome */ };
     if (garde(l)) lignes.push(place(l));
   }
   // (1er nov., audit A2) VESTIAIRE : une vente compte si son montant REÇU est

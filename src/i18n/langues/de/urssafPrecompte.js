@@ -18,7 +18,7 @@ export default {
   "upc.refus": "Betrag unlesbar: nichts gespeichert.",
   "upc.enregistrer": "Speichern",
   "upc.annuler": "Abbrechen",
-  "upc.pourquoi": "Seit Januar 2027 behalten eBay und Vinted die Beiträge von ihren Auszahlungen für die von der URSSAF benannten Kleinunternehmer ein (Pro-Konten). Dieser Umsatz ist bereits von der Plattform gemeldet: melde ihn nicht noch einmal. Der einbehaltene Betrag stammt aus deinem Bereich autoentrepreneur.urssaf.fr: VRM berechnet ihn nie. Privatkonten, andere Seiten und Barverkäufe meldest du weiterhin selbst. Jede Plattform rechnet mit ihrer eigenen Zahl (eBay: ohne MwSt., Gebühren inklusive): sie ist nicht die von VRM.",
+  "upc.pourquoi": "Seit Januar 2027 behalten eBay und Vinted bei den von der URSSAF benannten Kleinunternehmern (Pro-Konten) die Beiträge direkt von dem Geld ein, das sie ihnen überweisen. Dieser Umsatz ist bereits von der Plattform gemeldet: melde ihn nicht noch einmal. Der einbehaltene Betrag stammt aus deinem Bereich autoentrepreneur.urssaf.fr: VRM berechnet ihn nie. Privatkonten, andere Seiten und Barverkäufe meldest du weiterhin selbst. Jede Plattform rechnet mit ihrer eigenen Zahl (eBay: ohne MwSt., Gebühren inklusive): sie ist nicht die von VRM.",
   "upc.horsPrecompte": "Ohne die bereits von den Plattformen gemeldeten Verkäufe.",
   "upc.horsPrecompteAuMoins": "Ohne die Verkäufe der Pro-Konten: mindestens dieser Betrag.",
   "upc.dejaEbay": "Bereits von der Plattform gemeldet",
