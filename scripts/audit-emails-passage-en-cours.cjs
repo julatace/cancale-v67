@@ -38,7 +38,7 @@ const { spawnSync, execFileSync } = require('child_process');
 const R = process.env.AUDIT_RACINE || path.join(__dirname, '..');
 
 const MUTATIONS = {
-  'un passage en cours blanchit les échecs': [['api/_lib/etat-public.js', "if (passage && passage.etat === 'debut' && tP && tS && tS < tP && maintenant - tS > ERREUR_TOLEREE_MS) return 'panne';", '']],
+  'un passage en cours blanchit les échecs': [['api/_lib/etat-public.js', "if (passage && passage.etat === 'debut' && tP && tS && tS < tP && maintenant - tS > ERREUR_TOLEREE_MS) return rangeDepuisSucces ? 'reessai' : 'panne';", '']],
   'le script reprend getHeader': [['scripts/gmail-forwarder.gs', "for(const l of lignes){const m=/^authentication-results[ \\t]*:[ \\t]*(.*)$/i.exec(l);if(m)return m[1].trim();}", '']],
   'le script prend le DERNIER en-tête': [['scripts/gmail-forwarder.gs', "for(const l of lignes){", 'for(const l of lignes.reverse()){']],
   'le transfert ordinaire envoie getHeader': [['scripts/gmail-forwarder.gs', "html:msg.getBody(),deliveredTo:header('Delivered-To'),authentification:authentificationGmailVRM(msg)", "html:msg.getBody(),deliveredTo:header('Delivered-To'),authentification:header('Authentication-Results')"]],
@@ -128,7 +128,11 @@ const MN = 60e3;
     const passage = reprise ? { at: iso(s - 40e3), etat: 'debut' } : enCours ? { at: iso(s - 20e3), etat: 'debut' } : { at: iso(s - 30e3), etat: 'erreur' };
     const succes = reprise ? { at: iso(s - 35e3) } : { at: iso(succesFige) };
     lu = L(passage, succes).map((x) => ({ id: x.id, at: x.at, etat: x.etat }));
-    lu.__dernierEmail = s - 5 * MN;          // les autres e-mails, eux, arrivent (mesuré : < 1 min)
+    // (22 déc.) Plus AUCUN e-mail rangé depuis le dernier succès (le dernier, 5 min avant) : c'est ce cas que
+    // le collecteur « arrêté » désigne. Le 4 déc., les autres e-mails arrivaient : depuis le 22 déc. c'est
+    // « un message à réessayer » (P4, audit-collecteur-un-message.cjs) — le geste « Recolle le script » était
+    // dit à part (alertes de production), une fois.
+    lu.__dernierEmail = reprise ? s - 5 * MN : succesFige - 5 * MN;
     const resultats = await S.sonder({ env, fetcher, pushPret: true, etat: precedent || {}, maintenant: s });
     const { etat, aNotifier } = S.etatApres(precedent, resultats, s);
     if (aNotifier.includes('emails')) ouverts++;
