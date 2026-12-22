@@ -216,7 +216,7 @@ async function parcours(browser, { nom, largeur, tactile, sombre }) {
     dit(dh < 8, `${nom} F : la couleur de l'article ne bouge pas (écart de teinte ${Math.round(dh)}°)`, teinte);
     // le curseur avant/après
     await page.locator('[data-se-avap-curseur]').scrollIntoViewIfNeeded();
-    if (VIDEO) { for (const v of [50, 30, 12, 30, 70, 88, 60, 50]) { await page.locator('[data-se-avap-curseur]').fill(String(v)); await lent(260); } }
+    if (VIDEO) { for (const v of [50, 30, 12, 30, 70, 88, 60, 38]) { await page.locator('[data-se-avap-curseur]').fill(String(v)); await lent(260); } }
     else await page.locator('[data-se-avap-curseur]').fill('20');
     dit(await page.evaluate(() => getComputedStyle(document.querySelector('[data-se-avap]')).getPropertyValue('--se-x').trim() !== '50%'), `${nom} F : le curseur avant/après bouge`);
     await page.screenshot({ path: path.join(SHOTS, `${nom}-4-avap.png`) });
