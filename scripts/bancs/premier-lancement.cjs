@@ -166,8 +166,18 @@ const MESURE = (pg) => pg.evaluate(() => {
     // La piste des offres défile de côté (une carte à la fois au téléphone) : ses cartes se coupent DANS elle ; elle, jamais hors de l'écran.
     || [...R.querySelectorAll('[data-forfait-piste]')].some((p) => { const r = p.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1; });
   const petits = [...R.querySelectorAll('button, a[href], [role="switch"]')].filter(vis).map((e) => { const r = e.getBoundingClientRect(); return [e.textContent.trim().slice(0, 24) || e.getAttribute('aria-label') || '?', Math.round(r.width), Math.round(r.height)]; }).filter(([, w, h]) => Math.min(w, h) < 43.5);
+  // (21 déc., revue du coordinateur) LE plein du bas est le bouton plein de l'app : `.n-bouton[data-n-variante="plein"]`, rayon ≤ 12,
+  // ses couleurs = les jetons --n-plein / --n-sur-plein (lus par une sonde dans la même page), jamais la pilule blanche du v4.
+  const pl = R.querySelector('[data-pn-plein]'); let plein = null;
+  if (pl) {
+    const cs = getComputedStyle(pl); const r = pl.getBoundingClientRect();
+    const sonde = document.createElement('span'); sonde.style.cssText = 'position:absolute;background:var(--n-plein);color:var(--n-sur-plein)'; R.appendChild(sonde);
+    const sc = getComputedStyle(sonde); const attendu = { fond: sc.backgroundColor, encre: sc.color }; sonde.remove();
+    plein = { classe: pl.classList.contains('n-bouton'), variante: pl.getAttribute('data-n-variante'), rayon: parseFloat(cs.borderTopLeftRadius) || 0, h: Math.round(r.height),
+      fond: cs.backgroundColor, encre: cs.color, attendu };
+  }
   const txt = R.innerText;
-  return { pleins, deborde, petits, cles: /\b(dm|pn|tvb|ext|etq)\.[a-z][a-zA-Z.]+/.test(txt) || /undefined|NaN|\[object/.test(txt), texte: txt.slice(0, 200) };
+  return { plein, pleins, deborde, petits, cles: /\b(dm|pn|tvb|ext|etq)\.[a-z][a-zA-Z.]+/.test(txt) || /undefined|NaN|\[object/.test(txt), texte: txt.slice(0, 200) };
 });
 const etape = (pg) => pg.getAttribute('[data-parcours-nouveau]', 'data-pn-etape').catch(() => null);
 const attendre = async (pg, fn, ms = 20000, pas = 250) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await fn()) return true; } catch (_) {} await pg.waitForTimeout(pas); } return false; };
@@ -178,6 +188,9 @@ async function juger(pg, etq, nom, tel) {
   dit(me && !me.deborde, `${etq} ${nom} : rien ne déborde`);
   if (tel) dit(me && me.petits.length === 0, `${etq} ${nom} : chaque cible fait 44 px`, me && JSON.stringify(me.petits));
   dit(me && !me.cles, `${etq} ${nom} : aucune clé de traduction, aucun « undefined »`, me && me.texte);
+  const p = me && me.plein;
+  dit(!!p && p.classe && p.variante === 'plein' && p.rayon <= 12 && p.h >= 44 && p.fond === p.attendu.fond && p.encre === p.attendu.encre && p.fond !== 'rgb(255, 255, 255)' && p.fond !== 'rgb(245, 245, 247)',
+    `${etq} ${nom} : le plein est LE bouton plein de l'app (rayon ≤ 12, --n-plein / --n-sur-plein, jamais une pilule blanche)`, p && JSON.stringify(p));
 }
 const shot = (pg, nom) => pg.screenshot({ path: path.join(SHOTS, nom + '.png') });
 

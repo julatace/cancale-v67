@@ -43,6 +43,7 @@ const MUTATIONS = [
   ['l’étape offre redessine sa propre liste', 'src/parcoursNouveau/Demarrage.jsx', "      <ChoixForfait x={abo && typeof abo === 'object' ? abo : null} choix={choix} onChoix={setChoix} actuelle={actuelle} geste={geste}", "      <Groupe>{['gratuit', 'extension', 'pro'].map((o) => <Rangee key={o} titre={o} onClick={() => setChoix(o)}/>)}</Groupe><ChoixForfait x={null} choix={choix} onChoix={setChoix} actuelle={actuelle} geste={geste}"],
   ['« pas su » marqué comme offre actuelle', 'src/parcoursNouveau/Demarrage.jsx', "const actuelle = offre.etat === 'fait' || offre.etat === 'afaire' || offre.etat === 'attente' ? (offre.actuelle || null) : null;", "const actuelle = offre.actuelle || 'gratuit';"],
   ['étiquetage du parcours : « qui » sans geste', 'src/etiquetage/EtiquetageReglage.jsx', "onClick={() => appliquer({ qui: 'vrm' })}", "onClick={onNumeros}"],
+  ['le plein redevient la pilule blanche', 'src/parcoursNouveau/demarrage.css', "border-radius: 12px !important; box-shadow: none !important; text-decoration: none !important;\n  background: var(--n-plein) !important; color: var(--n-sur-plein) !important;", "border-radius: 27px !important; box-shadow: none !important; text-decoration: none !important;\n  background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important;"],
   ['libérer sans confirmation', 'src/abonnement/PlacesComptes.jsx', "    if (!ok) return;\n    setOccupe(p.compte);", "    setOccupe(p.compte);"],
 ];
 if (process.argv.includes('--prouve')) {
@@ -188,6 +189,10 @@ const charger = async (f) => { try { return await import(pathToFileURL(path.join
   for (const l of langues) { const s = lire(`src/i18n/langues/${l}.js`); dit(/\.\.\.ecran_premier_lancement,/.test(s), `${l}.js charge les textes`); }
   const css = lire('src/parcoursNouveau/demarrage.css');
   dit(/prefers-reduced-motion: reduce\) \{ \.pl-pouls/.test(css), 'le point qui respire se tait sous mouvement réduit');
+  const regPlein = (css.match(/\.dm-pied \[data-pn-plein\] \{[\s\S]*?\}/) || [''])[0];
+  dit(/border-radius: 12px !important/.test(regPlein) && /background: var\(--n-plein\) !important; color: var\(--n-sur-plein\) !important/.test(regPlein) && !/v3-actif/.test(regPlein),
+    'le plein du parcours = LE bouton plein de l’app (rayon 12, --n-plein / --n-sur-plein), plus la pilule blanche du v4');
+  dit(!/border-radius: (?:1[3-9]|[2-9]\d|\d{3,})px/.test(css.replace(/[^{}]*\.(?:dm-num|dm-coche)\b[^{}]*\{[^}]*\}/g, '')), 'aucune pilule dans le parcours (aucun rayon au-delà de 12, ronds de coche exceptés)');
   dit(!/#(?:ff|f5|e5|d9)[0-9a-f]{4}\b|orange|#c0392b/i.test((css.split('premier lancement')[1] || '')), 'ni orange ni rouge ajouté');
 
   console.log(`\n${verts} verts, ${rouges} rouges`);

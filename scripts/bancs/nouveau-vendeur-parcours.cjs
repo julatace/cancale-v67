@@ -191,9 +191,9 @@ const MESURE = (pg) => pg.evaluate(() => {
   const pleins = [...Rr.querySelectorAll('[data-n-variante="plein"]')].filter(vis).length;
   const deborde = document.documentElement.scrollWidth > innerWidth + 1;
   const petits = [...Rr.querySelectorAll('button, a[href], [role="switch"]')].filter(vis).map((e) => { const r = e.getBoundingClientRect(); return [e.textContent.trim().slice(0, 24) || e.getAttribute('aria-label') || '?', Math.round(r.width), Math.round(r.height)]; }).filter(([, w, h]) => Math.min(w, h) < 43.5);
-  // (v4) LE plein de la page : une pilule de 54 px (rayon ≥ 26), le fond le plus clair de la page en sombre (blanc v4).
+  // LE plein de la page : 54 px ; (21 déc., décisions du 21 déc.) rayon 12, jamais une pilule ni le blanc v4 (le bouton plein de l'app).
   const pl = Rr.querySelector('[data-pn-plein]'); const ps = pl ? getComputedStyle(pl) : null; const pr = pl ? pl.getBoundingClientRect() : null;
-  const plein = pl ? { h: Math.round(pr.height), rayon: parseFloat(ps.borderTopLeftRadius) || 0, fond: ps.backgroundColor } : null;
+  const plein = pl ? { h: Math.round(pr.height), rayon: parseFloat(ps.borderTopLeftRadius) || 0, fond: ps.backgroundColor, variante: pl.getAttribute('data-n-variante') } : null;
   // (10 déc., revue du coordinateur — « trop d'écriture ») Les blocs de texte VISIBLES de plus de 12 mots (une feuille « ? » ouverte exceptée).
   const longs = [...Rr.querySelectorAll('p, li, h1, h2, h3, span, div, label')].filter((e) => vis(e) && ![...e.children].some((c) => /^(P|DIV|LI|UL|OL)$/.test(c.tagName)) && !e.closest('[data-feuille-aide], [role="dialog"]'))
     .map((e) => e.innerText.replace(/\s+/g, ' ').trim()).filter((t) => t.split(' ').filter((m) => /[\p{L}\p{N}]/u.test(m)).length > 12);
@@ -208,7 +208,7 @@ async function juger(pg, etq, nom, tel) {
   dit(me && !me.deborde, `${etq} ${nom} : rien ne déborde`);
   if (tel) dit(me && me.petits.length === 0, `${etq} ${nom} : chaque cible fait 44 px`, me && JSON.stringify(me.petits));
   dit(me && !RAW.test(me.texte), `${etq} ${nom} : aucune clé de traduction ni « undefined »`, me && (me.texte.match(RAW) || [''])[0]);
-  dit(me && me.plein && Math.abs(me.plein.h - 54) <= 1 && me.plein.rayon >= 26, `${etq} ${nom} : le plein est la pilule v4 de 54 px`, me && JSON.stringify(me.plein));
+  dit(me && me.plein && Math.abs(me.plein.h - 54) <= 1 && me.plein.rayon <= 12 && me.plein.variante === 'plein' && me.plein.fond !== 'rgb(255, 255, 255)' && me.plein.fond !== 'rgb(245, 245, 247)', `${etq} ${nom} : le plein est LE bouton plein de l'app (54 px, rayon ≤ 12, jamais une pilule blanche)`, me && JSON.stringify(me.plein));
   dit(me && me.longs.length === 0, `${etq} ${nom} : aucun texte visible de plus de 12 mots`, me && me.longs.slice(0, 3).join(' | '));
   return me;
 }
