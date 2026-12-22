@@ -72,8 +72,8 @@ function Hero({ cle }) {
   const liens = [[0, 1], [1, 2], [2, 3], [2, 4], [2, 5], [0, 5]];
   return <svg className="vf-hero" viewBox="0 0 120 88" aria-hidden="true">{defs}
     <circle className="vf-hero-halo" cx="72" cy="52" r="34" fill={g('b')} opacity=".16"/>
-    {liens.map(([a, b], i) => <line key={i} className="vf-lien-trait" x1={pts[a][0]} y1={pts[a][1]} x2={pts[b][0]} y2={pts[b][1]} stroke={g('l')} strokeWidth="1.4" opacity=".7"/>)}
-    {pts.map(([x, y, r], i) => <circle key={i} className={'vf-orbe' + (i % 2 ? ' vf-orbe-2' : '')} cx={x} cy={y} r={r} fill={g(i % 2 ? 'b' : 'a')} style={{ animationDelay: `${i * 0.4}s` }}/>)}
+    {liens.map(([a, b]) => <line key={a + '-' + b} className="vf-lien-trait" x1={pts[a][0]} y1={pts[a][1]} x2={pts[b][0]} y2={pts[b][1]} stroke={g('l')} strokeWidth="1.4" opacity=".7"/>)}
+    {pts.map(([x, y, r], i) => <circle key={x + ',' + y} className={'vf-orbe' + (i % 2 ? ' vf-orbe-2' : '')} cx={x} cy={y} r={r} fill={g(i % 2 ? 'b' : 'a')} style={{ animationDelay: `${i * 0.4}s` }}/>)}
   </svg>;
 }
 
@@ -115,7 +115,7 @@ function Dessous() {
         <div className="vf-depli-in">
           <div className="vf-table" role="table" aria-label={tr('forfait.comparer')} data-forfait-table="">
             <div className="vf-table-rangee vf-table-tete" role="row"><span role="columnheader"/>{OFFRES_VENDUES.map((c) => <span key={c} role="columnheader">{tr(cleNomOffre(c))}</span>)}</div>
-            {lignes.map(([k, ...v]) => <div key={k} className="vf-table-rangee" role="row" data-cmp={k}><span role="rowheader">{tr('offres.cmp.' + k)}</span>{v.map((x, i) => <span key={i} role="cell" data-cmp-offre={OFFRES_VENDUES[i]} data-oui={x === tr('offres.cmp.oui') ? '' : undefined}>{x === tr('offres.cmp.oui') ? <Coche/> : x}</span>)}</div>)}
+            {lignes.map(([k, ...v]) => <div key={k} className="vf-table-rangee" role="row" data-cmp={k}><span role="rowheader">{tr('offres.cmp.' + k)}</span>{v.map((x, i) => <span key={OFFRES_VENDUES[i]} role="cell" data-cmp-offre={OFFRES_VENDUES[i]} data-oui={x === tr('offres.cmp.oui') ? '' : undefined}>{x === tr('offres.cmp.oui') ? <Coche/> : x}</span>)}</div>)}
           </div>
         </div>
       </div>
@@ -137,7 +137,9 @@ function Dessous() {
 
 // `x` : la réponse du serveur ; `choix` / `onChoix` : l'offre montrée ; `formule` ('mensuel' | 'annuel') et `formuleEl` (la
 // bascule, rendue par l'appelant) ; `geste(cle, choisie)` : le pied de chaque carte ; `avant` / `apres` : lignes de l'appelant.
-export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl = null, geste, avant = null, apres = null }) {
+// (21 déc., premier lancement) `actuelle` : l'offre que le SERVEUR montre aujourd'hui (jamais devinée ; null = pas su) — une
+// marque discrète « Ton offre actuelle » sur sa carte et sa tuile, au lieu d'une ligne à part qui redisait le nom.
+export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl = null, geste, avant = null, apres = null, actuelle = null }) {
   const piste = React.useRef(null);
   const depuisDefil = React.useRef(false);
   const ouverte = (cle) => cle === 'gratuit' || !!(x && x.offres && x.offres[cle] && x.offres[cle].ouvert);
@@ -180,13 +182,13 @@ export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl
     return () => { clearTimeout(t); p.removeEventListener('scroll', surDefil); };
   }, [choix, onChoix]);
   const tuile = (cle) => {
-    const choisie = choix === cle; const px = prixDe(cle);
+    const choisie = choix === cle;
+    // (21 déc. nuit) Le nom et la diode seulement : le prix est dit UNE fois, sur la carte (« un nombre jamais deux fois »).
     return (
-      <button key={cle} type="button" role="radio" aria-checked={choisie} className="vf-tuile" data-tuile={cle} data-choisie={choisie ? '' : undefined} onClick={() => onChoix && onChoix(cle)}
+      <button key={cle} type="button" role="radio" aria-checked={choisie} className="vf-tuile" data-tuile={cle} data-choisie={choisie ? '' : undefined} data-actuelle={actuelle === cle ? '' : undefined} onClick={() => onChoix && onChoix(cle)}
         aria-label={tr('plans20.choisirOffre', { nom: tr(cleNomOffre(cle)) })}>
         <span className="vf-diode" aria-hidden="true"/>
         <span className="vf-tuile-nom">{tr(cleNomOffre(cle))}</span>
-        <span className="vf-tuile-prix"><b>{px.texte}</b><span>{px.par}</span></span>
       </button>
     );
   };
@@ -201,6 +203,7 @@ export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl
         {reco ? <span className="vf-reco" data-plus-choisi="">{tr('forfait.recommande')}</span> : null}
         <span className={`vf-ic vf-ic-${cle}`} aria-hidden="true">{ICONES[cle]}</span>
         <h3 className="vf-nom">{tr(cleNomOffre(cle))}</h3>
+        {actuelle === cle ? <p className="vf-actuelle" data-offre-actuelle="">{tr('forfait.actuelle')}</p> : null}
         <p className="vf-prix" data-prix={cle} data-prix-centimes={px.centimes} data-prix-formule={px.formule}><PrixRoule texte={px.texte} cle={cle}/><span>{px.par}</span></p>
         <p className="vf-an" data-prix-an={px.an ? '' : undefined}>{px.an || '\u00a0'}</p>
         <p className="vf-gain" data-forfait-gain={cle}>{tr('forfait.gain.' + cle)}</p>

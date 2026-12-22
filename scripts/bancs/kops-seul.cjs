@@ -56,16 +56,19 @@ async function contexte(nav, { mobile, sombre, reduit = false, video = '', avecC
   return ctx;
 }
 let M;
-const LEA = '7101', VIDE = '7102';
+const LEA = '7101', VIDE = '7102', SOUK = '7103';   // (21 déc., ext. 5.753) SOUK : un compte vu seulement par Souk (t4)
 function semer() {
   const t = Date.now();
   M.st.tables.app_data = M.st.tables.app_data.filter((r) => !/^(actions_compte_|ext_appareil_|presence_|harvest_|vrm_comptes_ajoutes|vrm_comptes_relies)/.test(r.id));
   M.st.tables.app_data.push({ id: 'vrm_comptes_relies', owner: U.id, updated_at: new Date(t).toISOString(), data: { v: 1, rev: 3, bases: { vinted: t - 30 * 864e5, leboncoin: t - 30 * 864e5, vestiaire: t - 30 * 864e5, ebay: t - 30 * 864e5 },
-    connus: Object.fromEntries([A, B, LEA, VIDE].map((u) => ['vinted:' + u, { at: t - 30 * 864e5, base: true }])) } });
+    connus: Object.fromEntries([A, B, LEA, VIDE, SOUK].map((u) => ['vinted:' + u, { at: t - 30 * 864e5, base: true }])) } });
   for (const uid of [A, B]) M.st.tables.app_data.push({ id: `harvest_${uid}_listings`, owner: U.id, updated_at: new Date(t - 60000).toISOString(), data: { capturedAt: new Date(t - 60000).toISOString(), nItems: 0, payload: { items: [] } } });
   M.st.tables.app_data.push({ id: `harvest_${U.id}_achats_tiers_t3`, owner: U.id, updated_at: new Date(t).toISOString(), data: { type: 'achats_tiers', outil: 't3', v: 1, capturedAt: new Date(t).toISOString(), n: 1, nComptes: 3,
     achats: { 'tx:6100001': { tx: '6100001', items: ['61001'], cle: 'tx:6100001', compte: 'achat_lea', compteId: LEA, prixC: 1500, totalC: 1700, devise: 'EUR' } },
     comptes: { ['id:' + LEA]: { pseudo: 'achat_lea', id: LEA, etat: '' }, ['id:' + VIDE]: { pseudo: 'rien_capte', id: VIDE, etat: '' }, ['id:' + A]: { pseudo: 'boutique_a', id: A, etat: '' }, 'p:atelier_b': { pseudo: 'atelier_b', id: '', etat: '' } }, ecartes: {} } });
+  M.st.tables.app_data.push({ id: `harvest_${U.id}_achats_tiers_t4`, owner: U.id, updated_at: new Date(t).toISOString(), data: { type: 'achats_tiers', outil: 't4', v: 1, capturedAt: new Date(t).toISOString(), n: 1, nComptes: 1,
+    achats: { 'tx:6400001': { tx: '6400001', items: ['64001'], cle: 'tx:6400001', compte: 'achat_souk', compteId: SOUK, prixC: 2500, devise: 'EUR' } },
+    comptes: { ['id:' + SOUK]: { pseudo: 'achat_souk', id: SOUK, etat: '', photo: 'https://images.banc.invalid/souk.jpg' } }, ecartes: {} } });
   M.st.tables.vinted_accounts = [{ vinted_user_id: A, login: 'boutique_a', domain: 'www.vinted.fr', owner: U.id }, { vinted_user_id: B, login: 'atelier_b', domain: 'www.vinted.fr', owner: U.id }];
 }
 const lire = (pg) => pg.evaluate(() => {
@@ -113,6 +116,9 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
       const lea = e && e.rangs.find((r) => r.cle === `vinted:id:${LEA}`);
       dit(!!lea && lea.ks === 'kops' && /Kops · achats/.test(lea.txt) && /1 achat · Lu/.test(lea.txt) && !/Kops seul/.test(lea.txt), `${passe} : achat_lea (Kops seulement) ⇒ « Kops · achats » une fois, la rangée dit « 1 achat · Lu … »`, JSON.stringify(lea));
       dit(!!lea && lea.groupe === 'achat-outil' && !lea.totaux && e.titreGroupes.some((t) => /Vus seulement par Kops/.test(t)), `${passe} : achat_lea dans SON groupe « Vus seulement par Kops », hors « dans les totaux », sans interrupteur de totaux`, JSON.stringify({ lea, g: e && e.titreGroupes }));
+      // (21 déc., ext. 5.753 `soukcapte`) le compte vu SEULEMENT par Souk : « Souk · achats », dans le même groupe, jamais « Kops ».
+      const sk = e && e.rangs.find((r) => r.cle === `vinted:id:${SOUK}`);
+      dit(!!sk && sk.ks === 'souk' && /Souk · achats/.test(sk.txt) && !/Kops · achats/.test(sk.txt) && sk.groupe === 'achat-outil' && !sk.totaux, `${passe} : achat_souk (Souk seulement) ⇒ « Souk · achats », dans le groupe des comptes d’achat, hors totaux`, JSON.stringify(sk));
       const vide = e && e.rangs.find((r) => r.cle === `vinted:id:${VIDE}`);
       dit(!!vide && vide.groupe === 'achat-outil' && !/Kops · /.test(vide.txt) && !/achat/.test(vide.txt), `${passe} : un compte vu seulement par Kops SANS rien de capté ⇒ dans le groupe, AUCUNE étiquette, aucun nombre (Julien : Kops peut aussi vendre)`, JSON.stringify(vide));
       dit(!!e && e.titreGroupes.some((t) => /^Vus seulement par Kops/.test(t)), `${passe} : le groupe s’appelle « Vus seulement par Kops »`, JSON.stringify(e && e.titreGroupes));

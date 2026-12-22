@@ -5,10 +5,11 @@ require('./_porte-banc.cjs');
 //    · essai J-5 : la page dit « Encore 5 jours », la coque se tait ;
 //    · essai J-3 et J-1 : une ligne discrète dans la coque (« dans 3 jours »,
 //      « demain »), qui ouvre l'abonnement et se ferme pour la journée ;
-//    · sans abonnement (Julien, 8 nov. : « un extrait de ses données, le reste
-//      flouté ») : sur Ventes, Colis, Annonces… (données du mode exemple), les
-//      3 premières lignes de chaque liste NETTES, la 4e et la suite FLOUTÉES,
-//      `inert` et `aria-hidden`, ni sélectionnables ; une carte nette « Ton
+//    · sans abonnement — ⚠️ 21 déc. (Julien : « tout sera flouté, quoi. Ça montrera
+//      pas les vraies informations », remplace l'extrait du 8 nov.) : sur Ventes,
+//      Achats, Annonces, Argent (données du mode exemple), AUCUNE ligne nette (les
+//      3 premières non plus), aucun chiffre ni donnée de l'exemple lisible (titre,
+//      pseudo, code de retrait, point relais), le flou `inert` et `aria-hidden`, ni sélectionnable ; une carte nette « Ton
 //      abonnement a pris fin » ; tout clic dans l'écran est arrêté ; AUCUNE
 //      écriture n’atteint la base ; la sauvegarde complète est fermée (l’export de ses données reste ouvert) ;
 //    · expiré sans la 027 : l'ancienne porte (jamais une app vide) ;
@@ -21,7 +22,7 @@ require('./_porte-banc.cjs');
 const PX = require('./_prix-offres.cjs');   // (20 déc.) les prix des offres, lus de la source unique (api/_lib/plan-offres.js)
 const path = require('path'), http = require('http'), fs = require('fs'), os = require('os');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
-const DIST = path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 4541;
 const CAPTURES = process.env.BANC_CAPTURES || path.join(os.tmpdir(), 'banc-abonnement-propre');
 fs.mkdirSync(CAPTURES, { recursive: true });
@@ -40,6 +41,9 @@ const ETATS = {
   impaye: { ...base, statut: 'past_due', peutGerer: true, actif: true },
   expire: { ...base, statut: 'canceled', peutGerer: true, acces: false, lecture: true, lectureSeule: true },
   expireSans027: { ...base, statut: 'canceled', peutGerer: true, acces: false, lecture: false },
+  // (21 déc., Julien : « tu peux aller sur VRM, mais en gros, tout sera flouté ») Le Gratuit et l'offre Extension : le même aperçu.
+  gratuit: { ...base, acces: false, lecture: true, statut: null, plan: 'gratuit', essaiDispo: true, finAncien: null },
+  extension: { ...base, acces: false, lecture: true, plan: 'extension', statut: 'active', peutGerer: true, prixAbonnement: ABO },
   stripeAbsent: { ...base, configure: false, modeTest: null, prix: null, prixConforme: null, obligatoire: false },
 };
 const FACTURES = { ok: true, carte: { marque: 'visa', fin: '4242', mois: 12, annee: 2027 }, factures: [{ id: 'in_1', numero: 'VRM-0001', date: '2026-10-04T10:00:00.000Z', montant: PX.PRO.montant, devise: 'eur', statut: 'paid', pdf: 'https://pay.stripe.com/invoice/x/in_1/pdf', page: null }] };
@@ -134,6 +138,24 @@ async function ouvrir(nav, { abo, tab = 'settings', largeur = 1512, sombre = fal
   if (tab === 'settings' && vue === 'abonnement') await pg.waitForFunction(() => { const w = document.querySelector('[data-abonnement]'); return !w || [...w.querySelectorAll('button')].some((b) => (b.innerText || '').trim().length > 2); }, null, { timeout: 10000 }).catch(() => {});
   return { ctx, pg, erreurs, appels, rest };
 }
+// (21 déc.) Les données inventées de l'exemple qui ne doivent JAMAIS se lire en aperçu : titres d'articles (et leur début,
+// avant la taille : « Nike Air Max »), pseudos, codes de retrait, n° de suivi, points relais, messages.
+const CLES_SECRETES = new Set(['title', 'login', 'code', 'lieu', 'description', 'suivi', 'modele', 'name', 'account']);
+function secretsDe(ex) {
+  const out = new Set();
+  const ajoute = (v) => { const t = String(v || '').trim(); if (t.length >= 5 && !/^(France|Vinted|vinted)$/.test(t)) out.add(t); };
+  const marche = (o, cle) => {
+    if (o == null) return;
+    if (Array.isArray(o)) { o.forEach((x) => marche(x, cle)); return; }
+    if (typeof o === 'object') { for (const [k, v] of Object.entries(o)) marche(v, k); return; }
+    if (typeof o !== 'string' || !CLES_SECRETES.has(cle)) return;
+    ajoute(o);
+    if (cle === 'title') ajoute(o.split(/\d/)[0].replace(/\s+(taille)?\s*$/, ''));
+    if (cle === 'lieu') o.split(/[\n,]/).forEach(ajoute);
+  };
+  for (const l of ex.base.lignes) marche(l.data, '');
+  return [...out];
+}
 const lirePage = (pg) => pg.evaluate(() => {
   const w = document.querySelector('[data-abonnement]');
   const b = document.querySelector('[data-bandeau-abonnement]');
@@ -165,7 +187,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         const cartes = [...z.querySelectorAll('[data-offre]')].map((c) => ({ k: c.getAttribute('data-offre'), r: c.getBoundingClientRect(), ch: c.hasAttribute('data-offre-choisie') }));
         const pleins = [...document.querySelectorAll('[data-vf-plein]')].filter((b) => b.getClientRects().length);
         const vus = (s) => [...z.querySelectorAll(s)].filter((b) => b.getClientRects().length).length;
-        return { tuiles: z.querySelectorAll('[data-tuile]').length, choisie: (z.querySelector('[data-tuile][data-choisie]') || {}).dataset?.tuile || null,
+        return { tuilesPrix: [...z.querySelectorAll('[data-tuile]')].filter((t) => /€|\d/.test(t.innerText)).length, tuiles: z.querySelectorAll('[data-tuile]').length, choisie: (z.querySelector('[data-tuile][data-choisie]') || {}).dataset?.tuile || null,
           cartes: cartes.map((c) => ({ k: c.k, ch: c.ch, x: Math.round(c.r.left), w: Math.round(c.r.width), top: Math.round(c.r.top) })),
           pleins: pleins.length, plein: pleins[0] ? pleins[0].closest('[data-offre]')?.getAttribute('data-offre') : null,
           essai: (z.querySelector('[data-essai-sans-carte]') || {}).innerText || '', ferme: vus('[data-forfait-ferme]'),
@@ -179,6 +201,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
           const o = await lire(pg);
           const nom = `1512${sombre ? ' sombre' : ' clair'}`;
           if (process.env.DEBUG_ANC) console.log(await pg.evaluate(() => { const r = []; let e = document.querySelector('[data-offres-vtools]'); while (e && e !== document.body) { const cs = getComputedStyle(e); r.push(`${e.tagName}.${String(e.className).slice(0,40)} w=${Math.round(e.getBoundingClientRect().width)} d=${cs.display} mw=${cs.maxWidth} wd=${cs.width}`); e = e.parentElement; } return r.join('\n'); }));
+          dit(o && o.tuilesPrix === 0, `${nom} : les tuiles disent le nom seul (le prix une fois, sur la carte)`, JSON.stringify(o && o.tuilesPrix));
           dit(o && o.tuiles === 3 && o.cartes.length === 3 && erreurs.length === 0, `${nom} : trois tuiles, trois cartes`, JSON.stringify(o && { t: o.tuiles, c: o.cartes.length, e: erreurs.join('|') }));
           dit(o && new Set(o.cartes.map((c) => c.top)).size === 1 && o.cartes.every((c) => c.w >= 260) && o.cartes[0].x < o.cartes[1].x && o.cartes[1].x < o.cartes[2].x, `${nom} : les trois cartes côte à côte (≥ 260 px chacune)`, JSON.stringify(o && o.cartes));
           dit(o && o.pleins === 1 && o.plein === 'pro' && o.choisie === 'pro' && o.reco === 'pro', `${nom} : UN bouton plein, celui de Tout VRM choisi (recommandé)`, JSON.stringify(o && { p: o.pleins, pl: o.plein, c: o.choisie, r: o.reco }));
@@ -270,6 +293,40 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
           await ctx.close();
         });
       }
+      // La même carte à deux autres endroits : la limite atteinte (Gratuit, 5/5 republications : vers Extension, bouton en
+      // contour sur l'écran des offres) et le filigrane (scanner, offre Extension : vers Tout VRM).
+      for (const sombre of [false, true]) await essaie(`proposer limite ${sombre}`, async () => {
+        const abo = { ...ouvertes, plan: 'gratuit', quotas: { republication: { utilise: 5, plafond: 5, periode: 'mois' }, offre: { utilise: 1, plafond: 2, periode: 'jour' }, favori: { utilise: 3, plafond: 10, periode: 'mois' } } };
+        const { ctx, pg } = await ouvrir(nav, { abo, largeur: 390, sombre });
+        await pg.waitForSelector('[data-proposer-offre="quota"]', { timeout: 12000 }).catch(() => {});
+        const q = await pg.evaluate(() => { const k = document.querySelector('[data-proposer-offre="quota"]'); return k ? { cible: k.getAttribute('data-proposer-cible'), plein: k.querySelectorAll('[data-po-plein]').length, pleinsEcran: [...document.querySelectorAll('[data-vf-plein], [data-po-plein]')].filter((b) => b.getClientRects().length).length } : null; });
+        dit(q && q.cible === 'extension' && q.plein === 0 && q.pleinsEcran === 1, `limite atteinte${sombre ? ' sombre' : ''} : la carte vise Extension, bouton en contour (un seul plein à l’écran)`, JSON.stringify(q));
+        await pg.locator('[data-proposer-offre="quota"]').scrollIntoViewIfNeeded().catch(() => {});
+        await pg.waitForTimeout(500);
+        await capture(pg, `proposer-limite-390-${sombre ? 'sombre' : 'clair'}`);
+        await ctx.close();
+      });
+      for (const [largeur, sombre] of [[390, true], [1512, false]]) await essaie(`proposer filigrane ${largeur}`, async () => {
+        const { ctx, pg } = await ouvrir(nav, { abo: { ...ouvertes, plan: 'extension', actif: true, statut: 'active' }, largeur, sombre });
+        await pg.waitForSelector('[data-offres-vtools], [data-abonnement]', { timeout: 12000 }).catch(() => {});
+        await pg.waitForTimeout(800);
+        await pg.evaluate(() => { try { window.dispatchEvent(new Event('vrm:scanner-filigrane')); } catch (_) {} });
+        await pg.waitForSelector('[data-proposer-offre="filigrane"]', { timeout: 12000 }).catch(() => {});
+        await pg.waitForTimeout(700);
+        const q = await pg.evaluate(() => { const k = document.querySelector('[data-proposer-offre="filigrane"]'); return k ? { cible: k.getAttribute('data-proposer-cible'), av: k.querySelectorAll('[data-proposer-avantages] li').length } : null; });
+        dit(q && q.cible === 'pro' && q.av === 3, `filigrane ${largeur} : la carte « Ton filigrane sur chaque photo » vise Tout VRM`, JSON.stringify(q));
+        await capture(pg, `proposer-filigrane-${largeur}-${sombre ? 'sombre' : 'clair'}`);
+        await ctx.close();
+      });
+      // Ventes en aperçu : le geste du vide est une touche, la proposition porte le seul plein.
+      await essaie('aperçu ventes, un seul plein', async () => {
+        const { ctx, pg } = await ouvrir(nav, { abo: { ...ouvertes, plan: 'extension', actif: true, statut: 'active' }, tab: 'ventes', largeur: 390, sombre: true });
+        await pg.waitForSelector('[data-proposer-offre]', { timeout: 12000 }).catch(() => {});
+        await pg.waitForTimeout(800);
+        const q = await pg.evaluate(() => ({ plein: document.querySelectorAll('.n-v4-plein').length, touche: !!document.querySelector('[data-vide-apercu] .sb-touche'), vide: !!document.querySelector('[data-ux-vide-ecran="ventes"]') }));
+        dit(!q.vide || (q.plein === 0 && q.touche), 'Ventes en aperçu : « Relier un compte » en touche, aucun plein à côté de la proposition', JSON.stringify(q));
+        await ctx.close();
+      });
       if (process.env.BANC_VIDEO) await essaie('forfait vidéo', async () => {
         const dir = process.env.BANC_VIDEO;
         const { ctx: c2, pg } = await ouvrir(nav, { abo: ouvertes, largeur: 390, sombre: true, video: { dir, w: 430, h: 900 } });
@@ -341,27 +398,37 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
     });
 
     }
-    console.log('\n── L’expiration : un aperçu net, le reste flouté, aucune action');
-    const lireApercu = (pg, tab) => pg.evaluate((tab) => {
+    console.log('\n── L’expiration : un aperçu où rien de réel ne se lit (21 déc.), aucune action');
+    const lireApercu = (pg, tab, secrets) => pg.evaluate(({ tab, secrets }) => {
       const r = document.querySelector('[data-attente-ecran="' + tab + '"]');
       if (!r) return null;
       const fl = [...r.querySelectorAll('[data-apercu-floute]')];
-      // Une liste « extrait » : ses 3 premières lignes nettes, la 4e floutée.
-      // (21 déc.) Les lignes d'une liste sont celles que la règle a RANGÉES (`data-apercu-liste` + `data-apercu-rang`,
-      // src/abonnement/apercu.js) : une liste rangée par groupes (« À envoyer · 3 », « En route · 1 ») n'a pas 4 enfants
-      // sous un même parent, et l'ancienne mesure (le 4e enfant d'un parent) prenait les cellules d'une ligne de tableau pour
-      // une liste. Une ligne « nette » : ni elle ni un parent flouté, et du texte lisible (un squelette de chargement n'en a pas).
+      // ⚠️ (21 déc., Julien : « tout sera flouté, quoi. Ça montrera pas les vraies informations ») Plus d'extrait : AUCUNE
+      // ligne nette, les 3 premières non plus. Les lignes sont celles que la règle a RANGÉES (`data-apercu-liste` +
+      // `data-apercu-rang`, src/abonnement/apercu.js) — une liste par groupes, un tableau compris.
       const net = (e) => !e.closest('[data-apercu-floute]');
-      const parListe = new Map();
-      for (const e of r.querySelectorAll('[data-apercu-liste][data-apercu-rang]')) {
-        const k = e.getAttribute('data-apercu-liste'); if (!parListe.has(k)) parListe.set(k, []);
-        parListe.get(k)[Number(e.getAttribute('data-apercu-rang'))] = e;
+      const rangees = [...r.querySelectorAll('[data-apercu-liste][data-apercu-rang]')];
+      const lignesNettes = rangees.filter(net).map((e) => e.getAttribute('data-apercu-rang') + ':' + (e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 40));
+      // Tout texte LISIBLE de l'écran (ni flouté, ni gardé, ni style/script) : aucun chiffre (montant, nombre, code de
+      // retrait, date), aucune donnée inventée de l'exemple (titre d'article, pseudo, point relais, code).
+      const lisibles = [];
+      const marche = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
+      for (let n = marche.nextNode(); n; n = marche.nextNode()) {
+        const t = (n.nodeValue || '').trim(); const el = n.parentElement;
+        if (!t || !el || el.closest('[data-apercu-floute], [data-apercu-garde], style, script, template, noscript')) continue;
+        lisibles.push(t);
       }
-      const listes = [...parListe.values()].filter((l) => l[3] && l[3].hasAttribute('data-apercu-floute'));
-      const extrait = listes.filter((l) => [0, 1, 2].every((i) => l[i] && net(l[i]) && (l[i].innerText || '').trim().length > 0));
-      extrait.sort((x, y) => y.slice(0, 3).reduce((n, e) => n + (e.innerText || '').length, 0) - x.slice(0, 3).reduce((n, e) => n + (e.innerText || '').length, 0));
+      const texteLisible = lisibles.join(' | ');
+      const chiffres = lisibles.filter((t) => /\d/.test(t));
+      const donnees = secrets.filter((x) => texteLisible.includes(x));
+      // Les nombres seuls de TOUTE la page, hors de l'écran compris (barres de navigation « Ventes 3 », pastille « 2 » des messages dans l'en-tête) : des
+      // données, cachés en aperçu. Un nombre seul, visible, hors de la carte. Seule exception : le voyant de l'extension
+      // (`data-ie-etat`, « 0 » navigateur allumé, src/extension/IndicateurExtension.jsx) dit l'état de l'OUTIL, aucune donnée de vente.
+      const vu = (e) => { if (!e.getClientRects().length) return false; for (let x = e; x && x.nodeType === 1; x = x.parentElement) { const c = getComputedStyle(x); if (c.visibility === 'hidden' || c.display === 'none' || Number(c.opacity) < 0.05) return false; } return true; };
+      const pastilles = [...document.body.querySelectorAll('*')]
+        .filter((e) => e.children.length === 0 && /^\d+\+?$/.test((e.textContent || '').trim()) && !e.closest('[data-carte-apercu], [data-apercu-floute], [data-ie-etat], style, script') && vu(e))
+        .map((e) => (e.className && typeof e.className === 'string' ? e.className.split(/\s+/)[0] : e.tagName) + ':' + (e.textContent || '').trim());
       const echantillon = fl.map((e) => (e.innerText || '').trim()).find((t) => t.length > 6) || '';
-      const nettes = extrait[0] ? [0, 1, 2].map((i) => (extrait[0][i].innerText || '').trim().slice(0, 40)) : [];
       const s = fl[0] ? getComputedStyle(fl[0]) : null;
       document.getSelection().removeAllRanges();
       const plage = document.createRange(); plage.selectNodeContents(r); document.getSelection().addRange(plage);
@@ -371,35 +438,40 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       const pasFlous = fl.filter((e) => !/blur/.test(getComputedStyle(e).filter)).map((e) => (e.className && typeof e.className === 'string' ? e.className.split(/\s+/)[0] : e.tagName) + ':' + (e.innerText || '').trim().slice(0, 16));
       return {
         pasFlous: pasFlous.slice(0, 6), nPasFlous: pasFlous.length,
-        apercu: r.hasAttribute('data-apercu'), floutes: fl.length, listes: listes.length, extraits: extrait.length, nettes,
+        apercu: r.hasAttribute('data-apercu'), floutes: fl.length, rangees: rangees.length, lignesNettes, pastilles, chiffres: chiffres.slice(0, 8), nChiffres: chiffres.length, donnees, lisibles: lisibles.slice(0, 12),
         inertes: fl.every((e) => e.hasAttribute('inert') && e.getAttribute('aria-hidden') === 'true'),
         flou: s ? s.filter : '', selection: s ? (s.userSelect || s.webkitUserSelect) : '',
         echantillon: echantillon.slice(0, 30), copiable: !!echantillon && choisi.includes(echantillon.slice(0, 12)),
-        carte: (document.querySelector('[data-carte-apercu]') || {}).innerText || '',
+        carte: (document.querySelector('[data-carte-apercu]') || {}).innerText || '', carteBouton: !!document.querySelector('[data-carte-apercu] [data-apercu-reprendre]'),
         porte: !!document.querySelector('[data-abonnement-requis]'), coque: !!document.querySelector('.vrm-app-shell'),
         deborde: document.documentElement.scrollWidth - window.innerWidth,
       };
-    }, tab);
-    for (const [tab, largeur, sombre] of [['ventes', 1512, false], ['achats', 1512, false], ['annonces', 390, true], ['ventes', 390, false], ['dashboard', 1512, true]]) {
+    }, { tab, secrets });
+    for (const [tab, largeur, sombre, plan = 'expire'] of [['ventes', 1512, false], ['achats', 1512, false], ['annonces', 390, true], ['ventes', 390, false], ['dashboard', 1512, true], ['journee', 390, false, 'gratuit'], ['ventes', 1512, false, 'extension']]) {
       if (SEUL && !SEUL.split(',').includes(tab)) continue;
-      await essaie(`aperçu ${tab} ${largeur}`, async () => {
-        const { ctx, pg, rest, erreurs } = await ouvrir(nav, { abo: ETATS.expire, tab, vue: 'reglages', largeur, sombre, donnees: tab === 'ventes' && largeur > 600 ? 'plus' : true });
+      await essaie(`aperçu ${tab} ${largeur} ${plan}`, async () => {
+        const { ctx, pg, rest, erreurs } = await ouvrir(nav, { abo: ETATS[plan], tab, vue: 'reglages', largeur, sombre, donnees: tab === 'ventes' && largeur > 600 ? 'plus' : true });
         await pg.waitForTimeout(1500);
         // (21 déc.) Machine lente : à 1512 px, Ventes peut encore montrer son squelette (`aria-busy`) à 5 s — on attend que
         // l'écran ait FINI de lire (15 s au plus), jamais un délai de plus à l'aveugle ; un squelette jugé n'a aucun texte.
         await pg.waitForFunction((tab) => { const r = document.querySelector('[data-attente-ecran="' + tab + '"]'); return !!r && r.getAttribute('data-attente') === 'pret' && !r.querySelector('[aria-busy="true"]'); }, tab, { timeout: 15000 }).catch(() => {});
         await pg.waitForTimeout(300);
-        const a = await lireApercu(pg, tab);
-        const nom = `${tab} ${largeur}${sombre ? ' sombre' : ''}`;
+        const a = await lireApercu(pg, tab, secretsDe(await exemple(tab === 'ventes' && largeur > 600)));
+        const nom = `${tab} ${largeur}${sombre ? ' sombre' : ''}${plan !== 'expire' ? ' · ' + plan : ''}`;
         dit(a && !a.porte && a.coque && a.apercu && erreurs.length === 0, `${nom} : l’app s’ouvre en APERÇU (pas la porte), sur des données lues`, JSON.stringify(a && { porte: a.porte, coque: a.coque, apercu: a.apercu, lectures: rest.lectures }) + ' ' + erreurs.join('|'));
         // Une liste de 4 lignes ou plus (Ventes, Annonces, Ma journée dans l'exemple) : l'extrait.
-        if (tab !== 'achats') dit(a && a.extraits >= 1 && a.nettes.every((t) => t.length > 0), '  un EXTRAIT net : les 3 premières lignes d’une liste, la 4e floutée', JSON.stringify(a && { listes: a.listes, extraits: a.extraits, nettes: a.nettes }));
+        // (21 déc., Julien : « tout sera flouté ») : des lignes rangées, et AUCUNE nette (les 3 premières non plus).
+        dit(a && a.rangees >= 1 && a.lignesNettes.length === 0, '  AUCUNE ligne nette : chaque ligne de chaque liste floutée, les 3 premières aussi', JSON.stringify(a && { rangees: a.rangees, nettes: a.lignesNettes.slice(0, 4) }));
+        dit(a && a.nChiffres === 0, '  aucun chiffre lisible (montant, nombre d’un onglet, code de retrait, date)', JSON.stringify(a && a.chiffres));
+        dit(a && a.pastilles.length === 0, '  aucun nombre seul lisible dans toute la page (barres de navigation, pastille de l’en-tête, écran)', JSON.stringify(a && a.pastilles));
+        dit(a && a.donnees.length === 0, '  aucune donnée lisible (titre d’article, pseudo, point relais, code)', JSON.stringify(a && { donnees: a.donnees.slice(0, 6), lisibles: a.lisibles }));
         dit(a && a.floutes > 0 && a.inertes && /blur/.test(a.flou) && a.nPasFlous === 0 && a.selection === 'none', '  le reste flouté fort (chaque partie), `inert` + `aria-hidden`, non sélectionnable', JSON.stringify(a && { n: a.floutes, inertes: a.inertes, flou: a.flou, pasFlous: a.nPasFlous, ex: a.pasFlous, sel: a.selection }));
         const copie = await pg.evaluate((tab) => { const f = document.querySelector('[data-attente-ecran="' + tab + '"] [data-apercu-floute]'); if (!f) return null; const ev = new Event('copy', { bubbles: true, cancelable: true }); f.dispatchEvent(ev); return ev.defaultPrevented; }, tab);
         dit(copie === true, '  copier dans l’écran est refusé', String(copie));
-        dit(a && /Ton abonnement a pris fin/.test(a.carte) && /rien n'est supprimé/.test(a.carte) && /Reprendre l'abonnement/.test(a.carte), '  la carte nette : « a pris fin · rien n’est supprimé · Reprendre l’abonnement »', a && a.carte.replace(/\n/g, ' · '));
+        if (plan === 'expire') dit(a && /Ton abonnement a pris fin/.test(a.carte) && /rien n'est supprimé/.test(a.carte) && /Reprendre l'abonnement/.test(a.carte), '  la carte nette : « a pris fin · rien n’est supprimé · Reprendre l’abonnement »', a && a.carte.replace(/\n/g, ' · '));
+        else dit(a && a.carte.length > 0 && a.carteBouton, `  la carte nette de l’offre (${plan}) et son bouton`, a && a.carte.replace(/\n/g, ' · '));
         dit(a && a.deborde <= 0, '  rien ne déborde', String(a && a.deborde));
-        await capture(pg, `apercu-${tab}-${largeur}${sombre ? '-sombre' : ''}`);
+        await capture(pg, `apercu-${tab}-${largeur}${sombre ? '-sombre' : ''}${plan !== 'expire' ? '-' + plan : ''}`);
         // Aucune action : un clic sur un bouton NET de l'écran est arrêté.
         const avant = { ecr: rest.ecritures, url: pg.url() };
         // Un bouton NET (ni flouté ni dans un bloc flouté) ; s'il n'y en a aucun (tout bouton flouté, 20 déc.), un élément net
@@ -408,10 +480,17 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         let b = pg.locator(`[data-attente-ecran="${tab}"] button${PAS_FLOU}:visible`).first();
         if (!(await b.count())) b = pg.locator(`[data-attente-ecran="${tab}"] :is(h1, h2, h3, tr, li, [role="row"])${PAS_FLOU}:visible`).first();
         const nb = await b.count();
-        if (nb) await b.click({ timeout: 3000 }).catch(() => {});
+        // (21 déc.) Tout flouté : un écran peut n'avoir AUCUN bouton net. On touche alors, au doigt, la première ligne
+        // rangée (floutée, `inert`) : le geste tombe sur l'écran, qui doit l'arrêter et montrer la carte.
+        let cible = '';
+        if (nb) { await b.click({ timeout: 3000 }).catch(() => {}); cible = 'bouton net'; }
+        else {
+          const pt = await pg.evaluate((tab) => { const e = [...document.querySelectorAll('[data-attente-ecran="' + tab + '"] [data-apercu-rang]')].find((x) => { const q = x.getBoundingClientRect(); return q.width > 20 && q.height > 10 && q.top > 0 && q.bottom < innerHeight - 200; }); if (!e) return null; const q = e.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; }, tab);
+          if (pt) { await pg.mouse.click(pt.x, pt.y); cible = 'ligne floutée'; }
+        }
         await pg.waitForTimeout(700);
         const apres = await pg.evaluate(() => ({ signe: (document.querySelector('[data-carte-apercu]') || {}).getAttribute ? document.querySelector('[data-carte-apercu]').getAttribute('data-signe') : null, feuille: !!document.querySelector('[role="dialog"]:not([data-carte-apercu])') }));
-        dit(nb > 0 && apres.signe && !apres.feuille && pg.url() === avant.url, '  aucune action : un bouton net de l’écran ne fait rien d’autre que montrer la carte', JSON.stringify({ boutons: nb, ...apres }));
+        dit(!!cible && apres.signe && !apres.feuille && pg.url() === avant.url, '  aucune action : un toucher dans l’écran (bouton net, sinon une ligne floutée) ne fait rien d’autre que montrer la carte', JSON.stringify({ boutons: nb, cible, ...apres }));
         // Les actions de la ligne de titre (« Tout imprimer », « Publier »…), où qu'elles soient rendues.
         const actions = pg.locator('.vrm-main button:visible', { hasText: /imprimer|publier|répondre|exporter|scanner|générer/i });
         const na = await actions.count();

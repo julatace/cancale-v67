@@ -25,6 +25,9 @@ const PERMIS = [
   //   n'envoie PAS aux favoris (fond gelé par iOS) : son seul lien est l'écran de VRM qui dépose la commande `cmd_dist_*`
   //   pour l'ordinateur. Seulement dans `favorisTelHtml` (jamais à l'ordinateur, où le geste reste dans le panneau).
   /const tete = ordiHtml10\('https:\/\/vrm\.center\/\?tab=favoris'\);/,
+  // (22 déc., train ext 11 — `offresplan`, 5.746) la page des OFFRES pour s'abonner : un paiement ne se fait jamais dans le
+  //   panneau (Stripe, sur vrm.center). Ce n'est le lien d'aucun geste de vente ; il n'ouvre que la page publique des tarifs.
+  /const OFFRE_TARIFS = 'https:\/\/vrm\.center\/tarifs';/,
 ];
 const INTERDITS = [/vue=republier/, /vue=favoris/, /vue=offres/, /section=discretion/, /data-auto-modifier/];
 function verifier(src) {

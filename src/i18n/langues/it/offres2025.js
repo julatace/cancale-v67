@@ -54,7 +54,7 @@ export default {
   "offres20.quota.offre": "Offerte accettate da sole",
   "offres20.quota.favori": "Messaggi ai preferiti",
   "offres20.apercu.extension.titre": "Nel piano Tutto VRM",
-  "offres20.apercu.extension.phrase": "Il tuo piano Estensione: l’estensione senza limiti, vendite, acquisti e pacchi. Il resto è in Tutto VRM.",
+  "offres20.apercu.extension.phrase": "Il tuo piano Estensione: l’estensione senza limiti e, qui, pacchi, etichette e codici di ritiro. Il resto è in Tutto VRM.",
   "offres20.apercu.voir": "Vedi i piani",
   "offres20.apercu.ancien.pourquoi": "I tuoi dati di prima della fine dell’abbonamento restano leggibili. Quelli arrivati dopo, o senza data nota, sono sfocati finché non torni.",
   "offres20.pourquoi": "Perché?",

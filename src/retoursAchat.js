@@ -153,7 +153,8 @@ export function retoursAchat({ bords, demandes = [], achats, remb, transp, track
   for (const o of (Array.isArray(achats) ? achats : [])) if (o && o.transaction_id != null) A.set(str(o.transaction_id), o);
   const dep = deposes && typeof deposes === 'object' ? deposes : {};
   const vus = new Set(), cartes = [], anciennes = [];
-  const tries = [...(Array.isArray(bords) ? bords : [])].filter(Boolean).sort((a, b) => ((a.garde ? 1 : 0) - (b.garde ? 1 : 0)) || str(b.at || b.receivedAt).localeCompare(str(a.at || a.receivedAt)));
+  // (21 déc., `kopsretours`) un retour lu sur l'outil (`via`) passe APRÈS l'e-mail du même n° (l'e-mail porte le PDF et l'heure).
+  const tries = [...(Array.isArray(bords) ? bords : [])].filter(Boolean).sort((a, b) => ((a.garde ? 1 : 0) - (b.garde ? 1 : 0)) || ((a.via ? 1 : 0) - (b.via ? 1 : 0)) || str(b.at || b.receivedAt).localeCompare(str(a.at || a.receivedAt)));
   const etatSuivi = (suivi) => {
     if (!suivi) return { etat: 'aucun' };
     if (transp === undefined) return { etat: 'encours', n: suivi };
@@ -200,6 +201,7 @@ export function retoursAchat({ bords, demandes = [], achats, remb, transp, track
     c.contredit = !!(c.tx && ventesTx && typeof ventesTx.has === 'function' && ventesTx.has(c.tx) && !A.has(c.tx));
     if (c.contredit) c.pdf = false;
     c.sansPdf = c.pdf ? null : c.contredit ? { raison: 'contredit' }
+      : c.via ? { raison: 'outil-pas-recupere', lien: c.lienOutil || '', pasSu: !!c.pdfPasSu }
       : c.source === 'bordereau' ? { raison: 'pdf-absent', emailLe: str(recuLe) }
       : { raison: 'pas-recu' };
     c.vinted = c.tx ? `https://www.vinted.fr/member/transactions/${encodeURIComponent(c.tx)}` : c.conv ? `https://www.vinted.fr/inbox/${encodeURIComponent(c.conv)}` : 'https://www.vinted.fr/inbox';
@@ -223,7 +225,9 @@ export function retoursAchat({ bords, demandes = [], achats, remb, transp, track
       suivi, statut: etatSuivi(suivi), rembourse: remboursement(tx, o), uid: str(b.uid || (o && o._acc && o._acc.vinted_user_id) || ''), compte: str(b.account || ''),
       pdf: b.pdf !== false, pdfGarde: b.pdfGarde || '', garde: !!b.garde, emailId: str(b.emailId || ''), relie: !!o, avis: null,
       transporteur: str(b.transporteurPdf || '').trim() || transporteurDeLaForme(suivi),
-      transporteurSource: str(b.transporteurPdf || '').trim() ? 'etiquette' : transporteurDeLaForme(suivi) ? 'forme' : '',
+      transporteurSource: str(b.transporteurPdf || '').trim() ? (b.via ? 'outil' : 'etiquette') : transporteurDeLaForme(suivi) ? 'forme' : '',
+      // (21 déc., `kopsretours`) lu sur l'outil : la ligne de SON PDF (sinon rien), le lien pour l'ouvrir dans l'outil, le point, le litige.
+      ...(b.via ? { via: str(b.via), ligne: str(b.ligne || ''), lienOutil: str(b.lienOutil || ''), point: str(b.point || ''), litige: !!b.litige, statutOutil: str(b.statutOutil || ''), pdfPasSu: !!b.pdfPasSu } : {}),
     }, b.at || b.receivedAt));
   }
   // 2. Les achats « à renvoyer » sans bordereau (identité : le n°).

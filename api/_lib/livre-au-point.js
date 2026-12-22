@@ -32,6 +32,11 @@
 //     n°, sinon aucun) ; la conversation, dans le lien de Vinted (une seule) ;
 //   · rien n'est deviné : sans code ⇒ code null ; sans lieu ⇒ lieu '' ; deux codes
 //     différents ⇒ aucun (« mieux vaut un blanc qu'un faux »).
+// ⚠️⚠️ (21 déc., DÉCISION DE JULIEN — remplace « à retirer » du 14 déc.) : « les articles comme ça, évite de les marquer
+// comme arrivés, parce qu'on a déjà les vrais mails avec les codes de retrait » (l'e-mail ne nomme pas le transporteur ;
+// mesuré le 21 déc., il avait réécrit le sujet de vraies lignes Chronopost du même n°). La lecture ci-dessous sert
+// désormais à RECONNAÎTRE la forme : la route la garde « connu, sans action » (`traiterLivreSansPreuve`) — aucune
+// ligne de suivi, aucun « À retirer », aucun n° ni article tiré de ses liens. Ne pas la reconvertir en arrivée.
 // Exécuté par scripts/audit-vinted-livre-code.cjs.
 // ────────────────────────────────────────────────────────────────────────────
 import { estFormeCodeRetrait, normaliserCode } from './forme-code-retrait.js';

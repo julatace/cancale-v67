@@ -32,6 +32,9 @@ const VERIFIEES = new Set([
   // (src/automatisations/EcranAutomatismes.jsx:157-159, FeuilleGuide.jsx:20, 38, 40, 78, 82) — `nb` est le MÊME nombre, écrit à la locale.
   'ac.e.mini', 'ac.e.plancher', 'ac.e.refus', 'ac.f.baisse.prevues', 'ac.f.baisse.maintenant', 'ac.f.offres.acceptent', 'ac.f.refus.n',
   'ac.f.effet.mini', 'ac.f.effet.plancher', 'ac.f.effet.refus', 'ac.f.effet.liste',
+  // (22 déc., train ext 11 — automatismes-perso) vérifiée à la main : les deux appels passent { n: x, nb: nombre(x) } du MÊME x
+  // (src/automatisations/ReglagesRegle.jsx:46 et :60).
+  'acr.partira.autres',
 ]);
 const VERIFIEES_PREFIXE = /^nc\.lib\./;   // {site} : un nom de site (« Vinted sale(s) »), pas un nombre
 const fs = require('fs'), path = require('path');
