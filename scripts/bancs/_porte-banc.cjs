@@ -54,6 +54,9 @@ const SCRIPT = `(() => {
   // neuf — ce que simulent la plupart des bancs. Elle recouvrirait l'écran qu'ils
   // jugent : on la marque vue, sauf pour un banc qui la juge (vrm_banc_bienvenue).
   try { if (ls.getItem('vrm_banc_bienvenue') !== '1' && !ls.getItem('vrm_bienvenue_vue')) Storage.prototype.setItem.call(ls, 'vrm_bienvenue_vue', JSON.stringify({ at: 'banc' })); } catch (_) {}
+  // (22 déc.) De même la carte « une seule face » (src/impression/AideRecto.jsx), au 1er « Imprimer » : vue, sauf pour un
+  // banc qui la juge (vrm_banc_aide_recto — aide-recto-une-fois.cjs). Sinon chaque banc d'impression la verrait d'abord.
+  try { if (ls.getItem('vrm_banc_aide_recto') !== '1' && !ls.getItem('vrm_aide_recto_vue')) Storage.prototype.setItem.call(ls, 'vrm_aide_recto_vue', 'banc'); } catch (_) {}
   // (2 nov.) De même la visite en bulles (src/VisiteBulles.jsx), qui suit Bienvenue
   // pour un compte neuf : vue, sauf pour un banc qui la juge (vrm_banc_visite).
   // (Le script de la porte passe AVANT ceux du banc : demo-bulles.cjs retire

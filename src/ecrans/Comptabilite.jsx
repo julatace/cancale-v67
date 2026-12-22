@@ -418,6 +418,7 @@ import {colisLbcAPoster,lbcColisAPoster,totalColis,colisLbcVendeur} from '../../
 import { pagesDe, formatRetenu, signatureLot, voieOuverture, absentsDuLot } from '../impression/lotSimple.js';
 // ⟦← App.jsx #58⟧
 import BordereauPret from '../impression/BordereauPret.jsx';
+import { avantImpression, aideRectoDue } from '../impression/aideRecto.js';   // (22 déc.) le geste « Recto verso », au premier « Imprimer »
 // ⟦← App.jsx #59⟧
 import { ventesDuBordereauSeul, decisionNumeroVenteEmail, numeroEcritDansArticle, colisVentesEmail, MENTION_SANS_NUM, CLE_IMPRIMES_SANS_NUM, phraseImprimeSansNumero } from '../bordereauVenteEmail.js';
 // ⟦← App.jsx #60⟧
@@ -2712,6 +2713,11 @@ const ouvrirPdfLot = (pret, { geste = true, titre = '' } = {}) => {
   const f = ios || android ? fichierPdf(pret) : null;
   const voie = voieOuverture({ ios, android, partageFichiers: partagePdfPossible(f), pret: true, geste });
   try {
+    // (22 déc.) Le premier « Imprimer » de l'appareil montre d'abord le geste « Recto verso » (une fois) ; son bouton ouvre
+    // le partage / l'onglet DANS son propre toucher. L'ordinateur : la visionneuse le montre avant sa fenêtre d'impression.
+    if ((voie === 'partage' && typeof navigator.share === 'function') || voie === 'onglet') {
+      if (aideRectoDue()) { avantImpression(() => { try { if (voie === 'onglet') window.open(pret.url, '_blank'); else { const p = navigator.share({ files: [f], title: titre || pret.filename }); if (p && p.catch) p.catch(() => {}); } } catch (_) {} }); return voie; }
+    }
     if (voie === 'partage' && typeof navigator.share === 'function') { const p = navigator.share({ files: [f], title: titre || pret.filename }); if (p && p.catch) p.catch(() => {}); return 'partage'; }
     if (voie === 'onglet') { const w = window.open(pret.url, '_blank'); return w ? 'onglet' : 'bouton'; }
     if (voie === 'visionneuse') { _poserVisionneuse({ url: pret.url, nom: pret.filename || 'bordereaux.pdf', titre: titre || '', auto: true, at: Date.now() }); return 'visionneuse'; }

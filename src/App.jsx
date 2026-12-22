@@ -212,6 +212,9 @@ import './styles-conseils.css'; // (8 nov.) style de ./RepubProgramme.jsx, gard�
 import './guide-demarrage.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './composants/aide-ecran.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './composants/info-pop.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
+import { posePrefsImpression, octetsUneFace } from './impression/uneFace.js'; // (22 déc.) une seule face, la règle unique
+import AideRecto from './impression/AideRecto.jsx'; // (22 déc.) le geste « Recto verso », au premier « Imprimer » seulement
+import { avantImpression, aideRectoOuverte } from './impression/aideRecto.js';
 import './styles-tampons.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './comptes-lies.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './centre-notifs.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -15444,18 +15447,8 @@ const zoneEtiquette = (PL, page) => {
   } catch (_) { return { ok: false, raison: 'ce bordereau n’a pas pu être analysé' }; }
 };
 
-// ⚠️ « ÇA IMPRIME DES FOIS EN RECTO VERSO » — un PDF peut le DIRE.
-// `/Duplex /Simplex` dans les préférences du document : macOS (Aperçu, la file
-// d'impression) et Acrobat le lisent et décochent le recto-verso. On ne PROMET
-// rien pour autant — un pilote qui force le recto-verso gagne toujours, et l'app
-// n'a aucun moyen de le vérifier. Elle le pose, et rappelle où est la case.
-const posePrefsImpression = (PL, doc) => {
-  try {
-    const p = doc.catalog.getOrCreateViewerPreferences();
-    p.setDuplex(PL.Duplex.Simplex);      // une feuille par bordereau
-    p.setPickTrayByPDFSize(false);
-  } catch (_) { /* vieux lecteur : rien de perdu, la page part quand même */ }
-};
+// ⚠️ « ÇA IMPRIME DES FOIS EN RECTO VERSO » — un PDF peut le DIRE : `/Duplex /Simplex`, posé par la règle unique
+// `posePrefsImpression` (src/impression/uneFace.js, importée en tête ; ce qu'en fait Chrome y est mesuré).
 
 // ── L'IMPRESSION THERMIQUE AU POINT (17 octobre) ───────────────────────────
 // Avant, la page « thermique » gardait les dimensions de la ZONE découpée
@@ -15789,7 +15782,7 @@ function VisionneusePdf() {
   const kRef = React.useRef(null);
   React.useEffect(() => {
     if (!v) return;
-    const k = (e) => { if (e.key !== 'Escape') return; e.preventDefault(); e.stopImmediatePropagation(); _poserVisionneuse(null); };
+    const k = (e) => { if (e.key !== 'Escape' || aideRectoOuverte()) return; e.preventDefault(); e.stopImmediatePropagation(); _poserVisionneuse(null); };   // (22 déc.) la carte « une seule face » ouverte par-dessus se ferme seule
     kRef.current = k;
     window.addEventListener('keydown', k, true);
     return () => { window.removeEventListener('keydown', k, true); kRef.current = null; };
@@ -15830,7 +15823,8 @@ function VisionneusePdf() {
   }, [v && v.url, v && v.prep]);
   if (!v || typeof document === 'undefined') return null;
   const fermer = () => _poserVisionneuse(null);
-  const imprimer = () => { try { const w = cadre.current && cadre.current.contentWindow; w.focus(); w.print(); } catch (_) { try { window.open(v.url, '_blank'); } catch (_) {} } };
+  // (22 déc.) Le premier « Imprimer » de l'appareil montre d'abord le geste « Recto verso » (une fois, jamais une question).
+  const imprimer = () => avantImpression(() => { try { const w = cadre.current && cadre.current.contentWindow; w.focus(); w.print(); } catch (_) { try { window.open(v.url, '_blank'); } catch (_) {} } });
   imprimerCadreRef.current = imprimer;
   const btn = { minHeight:44, padding:'0 16px', borderRadius:12, border:`1px solid ${C.border}`, background:'transparent', color:C.text, fontSize:15, fontWeight:600, cursor:'pointer', fontFamily:'inherit', textDecoration:'none', display:'inline-flex', alignItems:'center' };
   return createPortal(
@@ -24701,7 +24695,8 @@ async function imprimerBordereauVc({ bordId, num, titre, venteId, original = fal
     const bytes=b64ToBytes(lu.b64);
     if(original){
       const PL=await import('pdf-lib');await PL.PDFDocument.load(bytes);verifier();
-      const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+      // (22 déc.) l'original part tel quel — mêmes pages, rien de tamponné —, mais il DEMANDE une seule face (src/impression/uneFace.js).
+      const url=URL.createObjectURL(new Blob([await octetsUneFace(PL,bytes)],{type:'application/pdf'}));
       const r={url,filename:'bordereau-vestiaire-original.pdf',ouvert:ouvrirPdfOnglet(url,'bordereau-vestiaire-original.pdf','Bordereau Vestiaire · original sans tampon')};
       return{etat:'ok',r};
     }
@@ -32511,7 +32506,7 @@ export default function App() {
   // vendeur que la base vérifie). Sans invitation acceptée, rien ne change.
   return <>{(MULTI_USER && authState.user)
     ? <PorteConfidentialite key={authState.user.id} session={authState.session} theme={C} onDeconnexion={authSignOut} onRafraichir={()=>authRefresh()} onVerifier={uid=>{_confidentialiteUid=uid; prechargerMagasinApresPorte(uid);}}><PorteEquipe key={authState.user.id} uid={authState.user.id}><PorteAbonnement uid={authState.user.id}>{coeur}</PorteAbonnement></PorteEquipe></PorteConfidentialite>
-    : coeur}<VisionneusePdf/><PlaceurTampon/><ApercuUnCoque/>{authState.user && authState.user.id ? <ConfortCoque uid={authState.user.id} entetes={enTeteSession} onDeconnexion={authSignOut} ticketQr={QR_A_APPROUVER}/> : null}{authState.user && authState.user.id ? <CapteNotif feuilleOuverte={uneFeuilleOuverte} abonnerFeuilles={abonnerFeuilles} lireCopie={lireCopieArrivee}/> : null}{authState.user && authState.user.id ? <HoteFicheAcheteur headers={enTeteSession} confirm={askConfirm}/> : null}{authState.user && authState.user.id ? <FeuilleArrivee pret lire={(q)=>(MULTI_USER&&(!AUTH.user||_confidentialiteUid!==AUTH.user.id))?Promise.resolve(null):lireTout(q,{strict:true})} load={load} save={save} onCloudReady={onCloudReady} nomCompte={(p,c)=>p==='vinted'?String((load('vinted_account_labels',{})||{})[c]||''):''} exclu={(p,c)=>p==='vinted'&&!!lireComptesExclus()[c]} lireCopie={lireCopieArrivee} feuilleOuverte={uneFeuilleOuverte} abonnerFeuilles={abonnerFeuilles}/> : null}</>;
+    : coeur}<VisionneusePdf/><AideRecto/><PlaceurTampon/><ApercuUnCoque/>{authState.user && authState.user.id ? <ConfortCoque uid={authState.user.id} entetes={enTeteSession} onDeconnexion={authSignOut} ticketQr={QR_A_APPROUVER}/> : null}{authState.user && authState.user.id ? <CapteNotif feuilleOuverte={uneFeuilleOuverte} abonnerFeuilles={abonnerFeuilles} lireCopie={lireCopieArrivee}/> : null}{authState.user && authState.user.id ? <HoteFicheAcheteur headers={enTeteSession} confirm={askConfirm}/> : null}{authState.user && authState.user.id ? <FeuilleArrivee pret lire={(q)=>(MULTI_USER&&(!AUTH.user||_confidentialiteUid!==AUTH.user.id))?Promise.resolve(null):lireTout(q,{strict:true})} load={load} save={save} onCloudReady={onCloudReady} nomCompte={(p,c)=>p==='vinted'?String((load('vinted_account_labels',{})||{})[c]||''):''} exclu={(p,c)=>p==='vinted'&&!!lireComptesExclus()[c]} lireCopie={lireCopieArrivee} feuilleOuverte={uneFeuilleOuverte} abonnerFeuilles={abonnerFeuilles}/> : null}</>;
 }
 
 // ── Le code Discord (revue de sécurité du 21 octobre) ─────────────────────────

@@ -6113,7 +6113,7 @@ function vrmVerifVisible(sel) {
       // Les bordereaux qui ne sont PAS dans le fichier unique : illisibles, ou tous si le fichier n'a pas pu être fait.
       const seuls = un ? new Set((un.illisibles || []).map(String)) : null;
       if (un && un.ok) {
-        const o = ouvrir(new Blob([un.octets], { type: 'application/pdf' }), `bordereaux-${un.inclus.length}.pdf`);
+        const o = ouvrir(new Blob([un.octets], { type: 'application/pdf' }), un.inclus.length === 1 ? nomDe(String(un.inclus[0].tx)) : `bordereaux-${un.inclus.length}.pdf`);
         if (o) { dansUn = un.inclus.length; pages = un.pages; unOuvert = o === 'ouvert'; }
       }
       for (const p of pdfs) {
@@ -6125,7 +6125,9 @@ function vrmVerifVisible(sel) {
       if (fen && !premierPris) { try { fen.close(); } catch (_) {} }
       const manque = (r.manque || []).length, passu = (r.passu || []).length, illisibles = un && dansUn ? seuls.size : 0;
       const parts = [];
-      if (dansUn) parts.push(TU(unOuvert ? 'imp_un_pdf' : 'imp_un_pdf_telecharge', { n: dansUn, p: pages }));
+      // 22 déc. : UN bordereau passe aussi par l'assembleur (le fichier demande une seule face) ; il se dit comme avant.
+      if (dansUn === 1 && unOuvert) ouverts++; else if (dansUn === 1) telecharges++;
+      if (dansUn > 1) parts.push(TU(unOuvert ? 'imp_un_pdf' : 'imp_un_pdf_telecharge', { n: dansUn, p: pages }));
       else if (ouverts) parts.push(TU('imp_ouvert'));
       if (telecharges) parts.push(TU('imp_telecharges', { n: telecharges }));
       if (illisibles) parts.push(TU('imp_illisibles', { n: illisibles }));
@@ -6137,10 +6139,13 @@ function vrmVerifVisible(sel) {
       rendre();
     };
     try {
-      chrome.runtime.sendMessage({ from: 'vrm-badge', action: ids.length > 1 ? 'bordereauxUnPdf' : 'bordereauCarte', txs: ids }, (r) => {
+      // 22 déc. (Julien : « je veux pas de recto verso ») : même UN bordereau passe par l'assembleur (`vrm-pdf.js`), qui
+      //    copie ses pages telles quelles et pose `/Duplex /Simplex` — le PDF brut de Vinted ne demande rien. Bibliothèque
+      //    refusée ⇒ le PDF brut, comme avant.
+      chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'bordereauxUnPdf', txs: ids }, (r) => {
         try { void chrome.runtime.lastError; } catch (_) {}
         if (!r || !r.ok) { impEnVol = false; try { if (fen) fen.close(); } catch (_) {} impEtat = { ton: 'ambre', texte: TU('imp_passu') }; rendre(); return; }
-        if (ids.length > 1 && (r.pdfs || []).length > 1) unSeulPdf(r).then((un) => fini(r, un), () => fini(r, null));
+        if ((r.pdfs || []).length >= 1) unSeulPdf(r).then((un) => fini(r, un), () => fini(r, null));
         else fini(r, null);
       });
     } catch (_) { impEnVol = false; impEtat = { ton: 'ambre', texte: TU('imp_passu') }; rendre(); }

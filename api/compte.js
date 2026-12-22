@@ -78,6 +78,7 @@ import { configurationRappel } from './_lib/rappel-prelevement.js';   // (16 nov
 import { lireMentions, mentionsManquantes } from './_lib/mentions-legales.js';
 import { etatOuverture, lireWebhooksStripe, EVENEMENTS_ANNULATION } from './_lib/ouverture-paiements.js';   // (12 nov.) « Ouvrir les paiements »
 import { sbCle } from './_lib/cle.js';
+import { octetsUneFace } from '../src/impression/uneFace.js';   // (22 déc.) le bordereau du lien d'aide : une seule face
 import { concordanceVitrineMemo } from './_lib/vitrine-acces.js';   // (18 déc.) la vitrine (ACCES_OFFERT) = la base (abonnement_obligatoire)
 import { lirePhoto } from './_lib/photos.js';
 import { routeSuperPdp } from './_lib/superpdp.js';
@@ -1905,7 +1906,11 @@ async function lienAide(req, res) {
     res.statusCode = 200;
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', 'inline; filename="bordereau.pdf"');
-    return res.end(Buffer.from(r.pdf, 'base64'));
+    // (22 déc.) Le bordereau servi à l'aide DEMANDE une seule face, comme tout PDF que VRM fait imprimer
+    // (src/impression/uneFace.js) ; illisible ⇒ les octets d'origine, inchangés. pdf-lib chargé ici seulement.
+    let octets = Buffer.from(r.pdf, 'base64');
+    try { const PL = await import('pdf-lib'); octets = Buffer.from(await octetsUneFace(PL, octets)); } catch (_) { /* le PDF part tel quel */ }
+    return res.end(octets);
   }
   return repondre(res, r.status, r.body);
 }

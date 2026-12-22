@@ -41,6 +41,10 @@ const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { dit(
 const morceau = (re, quoi) => { const m = re.exec(APP); if (!m) { dit(false, `${quoi} introuvable dans App.jsx`); return null; } return m[0]; };
 const bloc = (nom) => morceau(new RegExp(`const ${nom} = (?:async )?\\([\\s\\S]*?\\n\\};`), '`' + nom + '`');
 const ligne = (nom) => morceau(new RegExp(`const ${nom} = [^\\n]*\\n`), '`' + nom + '`');
+// (22 déc.) la règle « une seule face » vit dans src/impression/uneFace.js (importée par App.jsx) ; avant, dans App.jsx.
+const UNE_FACE = (() => { let t = ''; try { t = fs.readFileSync(path.join(racine, 'src', 'impression', 'uneFace.js'), 'utf8'); } catch (_) {}
+  const m = /export const posePrefsImpression = \([\s\S]*?\n\};/.exec(t); if (m) return m[0].replace(/^export /, '');
+  return /const posePrefsImpression = \(/.test(APP) ? '' : null; })();
 const parts = [
   morceau(/const IMPR_MODES = \[[^\n]*\n/, '`IMPR_MODES`'),
   morceau(/const imprMode = \([^\n]*\n/, '`imprMode`'),
@@ -50,7 +54,7 @@ const parts = [
   ligne('MM_PT'), ligne('ETIQ_TH'), ligne('TAILLES_ETIQUETTE'), ligne('TH_MARGE'),
   morceau(/const TYPES_BORDEREAU = \[[\s\S]*?\n\];/, '`TYPES_BORDEREAU`'),
   bloc('relevePage'), bloc('_couperSelon'), bloc('estTailleEtiquette'), bloc('avecSens'), bloc('zoneEtiquette'),
-  bloc('posePrefsImpression'), bloc('placementThermique'), bloc('poserEtiquettesThermiques'),
+  UNE_FACE, bloc('placementThermique'), bloc('poserEtiquettesThermiques'),
   bloc('poserBordereau'), bloc('typeBordereau'),
   // `espaceBlancBordereau` (28 oct.) cherche une zone BLANCHE en dessinant la page
   // avec pdf.js dans un canvas : rien de ça n'existe hors d'un navigateur. Cet
@@ -72,7 +76,7 @@ const parts = [
     parts.length = 0;
     // (16 nov., lot tampons-parametres) `typeBordereau` est désormais DANS le morceau extrait (le réglage des tampons
     // s'en sert) ; le tampon lui-même reste neutre ici (les bancs tampon-bordereau / tampons-reglages le rendent).
-    parts.push(CI.regles(), imp, /const typeBordereau = /.test(imp) ? '' : bloc('typeBordereau'),
+    parts.push(CI.regles(), UNE_FACE, imp, /const typeBordereau = /.test(imp) ? '' : bloc('typeBordereau'),
       'const reglageTamponsChoisi = () => reglageTampons(null);',
       'const formeTampon = (t) => ({ cle: String(t) + "·x", nom: "" });',
       'const choixTamponValide = () => false;',
@@ -88,7 +92,7 @@ const parts = [
   }
 }
 let R = null;
-if (parts.every(Boolean)) {
+if (parts.every((x) => x !== null && x !== undefined)) {   // (22 déc.) un morceau VIDE (« typeBordereau » déjà dans le bloc) n’est pas un morceau absent : l’audit se taisait (R nul, « 0 au rouge »)
   let src = parts.join('\n');
   if (PROUVE) {
     // RÉAFFAIBLISSEMENTS : chacun doit faire virer au rouge au moins un contrôle.
@@ -152,7 +156,7 @@ const faire = async (quoi) => {
 const airePage = (p) => { const s = p.getSize(); return s.width * s.height; };
 
 (async () => {
-  if (!R) { console.log(`\n${ko} contrôle(s) au rouge.`); process.exit(ko ? 1 : 0); }
+  if (!R) { ko++; console.log("❌ le code d’impression n’a pas été chargé"); console.log(`\n${ko} contrôle(s) au rouge.`); process.exit(ko ? 1 : 0); }
 
   // ── 1. « Un seul bordereau par feuille » : le PDF DEMANDE le recto simple ──
   await essaie('le PDF produit demande le recto simple', async () => {
