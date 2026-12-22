@@ -130,9 +130,16 @@ const ouvrirSaisie = async (pg, vp) => {
     if (b) { b.setAttribute('data-banc-cout', ''); return '[data-banc-cout]'; }
     return null;
   });
-  if (!sel) return false;
-  await touche(pg, sel, vp);
-  await pg.waitForSelector('[data-fillbuy-feuille]', { timeout: 15000 }).catch(() => {});
+  if (sel) await touche(pg, sel, vp);
+  else {
+    // (22 déc., reprise) Ventes au format natif n'a plus de lien « Coût d'achat » vers la saisie en série : l'entrée qui reste
+    // pour tous est Paramètres → « Prix d'achat » (src/ecrans/Reglages.jsx, `prixachat` : DEMANDE_SAISIE_PRIX puis Annonces).
+    await pg.goto(`http://localhost:${PORT}/?tab=settings&reglage=prixachat`, { waitUntil: 'domcontentloaded' });
+    await pg.waitForSelector('[data-reglage-id="prixachat"]', { timeout: 30000 }).catch(() => {});
+    if (!(await pg.$('[data-reglage-id="prixachat"]'))) return false;
+    await touche(pg, '[data-reglage-id="prixachat"]', vp);
+  }
+  await pg.waitForSelector('[data-fillbuy-feuille]', { timeout: 20000 }).catch(() => {});
   return !!(await pg.$('[data-fillbuy-feuille]'));
 };
 
@@ -156,7 +163,7 @@ const ouvrirSaisie = async (pg, vp) => {
 
       await essaie('A. ouvrir', async () => {
         const o = await ouvrirSaisie(pg, vp);
-        dit(o, 'la saisie en série s’ouvre depuis « Coût d’achat »');
+        dit(o, 'la saisie en série s’ouvre (« Coût d’achat », sinon Paramètres → Prix d’achat)');
         dit(!!(await pg.$('[data-ticket-ouvrir]')), '« Photo du ticket » est dans la saisie en série');
         await page('saisie');
         await touche(pg, '[data-ticket-ouvrir]', vp);
