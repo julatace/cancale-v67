@@ -4864,6 +4864,184 @@ async function formeBloque(uid, type, brut) {
   return true;
 }
 
+// ══ « VINTED A CHANGÉ ? » — LA VIGIE DES ADRESSES DE VINTED (22 déc., `vigievinted`) ══════════════════════════════════════
+//  Julien : savoir, dans SON Administration et nulle part ailleurs (aucun e-mail, aucune notification — il avait reçu la même
+//  alerte 4 ou 5 fois), qu'une adresse de Vinted dont VRM dépend a changé, en quelques heures, avant que les vendeurs le voient.
+//  Pour chaque adresse de la table `VIGIE_POINTS` (les lectures que VRM fait ou que SA page reçoit), la réponse est comparée à
+//  la FORME attendue — seulement les champs que VRM lit : leur présence et leur genre (`GENRES_FORME`), jamais une valeur.
+//  Un écart ⇒ un ÉVÉNEMENT anonyme : l'adresse en gabarit (`:id`, écrit dans la table, jamais tiré de la réponse), le code de
+//  ce qui a changé (`statut:404`, `pas-json`, `cle-disparue:items[].price`, `type-change:items[].price:prix>nombre`), les NOMS
+//  des clés vues (en tête et dans le 1er élément, filtrés), la version, l'heure. Jamais un id, un pseudo, un montant, un texte.
+//  · Rien n'est demandé à Vinted pour ça : la vigie regarde les réponses qui passent déjà (la file `requeteVinted`, la capture
+//    de SA page `storeHarvest`) — le budget de lecture ne bouge pas.
+//  · Une adresse avec un n° dans le chemin (une conversation, une transaction) peut répondre 404 pour un objet disparu : il en
+//    faut 3 de suite, sans réponse normale entre, pour un événement. Une liste : dès le premier.
+//  · Dédoublonné par (adresse, changement) ; la fiche de CE navigateur (`ext_appareil_{id}`, champ `vc`, jamais la ligne
+//    `main`) n'est publiée exprès qu'UNE fois par jour et par (adresse, changement), puis au retour à la normale.
+//  · La forme attendue revue sur cette adresse ⇒ l'événement est marqué « revenu » (un genre/une clé : il faut la forme
+//    complète revue ; un 404 / pas-json : une réponse JSON normale suffit). Il s'efface 7 jours après, 14 sans être revu.
+//  Le serveur additionne les navigateurs (api/_lib/admin-vinted.js) ; l'écran : Administration → « Vinted » (propriétaire seul).
+const VIGIE_STORE = 'vrmVigie';
+const VIGIE_SEUIL_OBJET = 3, VIGIE_MAX = 30, VIGIE_REVENU_MS = 7 * 864e5, VIGIE_OUBLI_MS = 14 * 864e5;
+// [noms acceptés (le premier nomme le chemin), genre]. `liste` : la clé de la liste (noms acceptés) ; `objet` : la clé de
+// l'objet (`racine` : l'objet peut aussi être la réponse elle-même).
+const VIGIE_POINTS = Object.freeze([
+  { p: 'boite', c: '/api/v2/inbox', re: /^\/api\/v2\/inbox$/, liste: ['conversations'], champs: [[['id'], 'id']] },
+  { p: 'conversation', c: '/api/v2/conversations/:id', re: /^\/api\/v2\/conversations\/:(?:n|uuid)$/, objet: 'conversation', racine: true, parObjet: true, champs: [[['messages'], 'liste']] },
+  { p: 'transaction', c: '/api/v2/transactions/:id', re: /^\/api\/v2\/transactions\/:n$/, objet: 'transaction', parObjet: true, champs: [[['status'], 'nombre']] },
+  { p: 'commandes', c: '/api/v2/my_orders', re: /^\/api\/v2\/my_orders$/, liste: ['my_orders'], champs: [[['transaction_id'], 'id']] },
+  { p: 'commandes_escrow', c: '/escrow-orders/api/v2/current-user/escrow-orders', re: /^\/escrow-orders\/api\/v2\/current-user\/escrow-orders$/, liste: ['my_orders', 'orders', 'escrow_orders'], champs: [[['transaction_id', 'transactionId', 'id'], 'id']] },
+  { p: 'annonces', c: '/api/v2/wardrobe/:id/items', re: /^\/api\/v2\/wardrobe\/:n\/items$/, liste: ['items'], champs: [[['id'], 'id'], [['price'], 'prix'], [['title'], 'texte']] },
+  { p: 'annonce', c: '/api/v2/items/:id', re: /^\/api\/v2\/items\/:n$/, objet: 'item', racine: true, parObjet: true, champs: [[['id'], 'id'], [['photos'], 'liste']] },
+  { p: 'profil', c: '/api/v2/users/current', re: /^\/api\/v2\/users\/current$/, objet: 'user', champs: [[['id'], 'id']] },
+  { p: 'favoris', c: '/inbox-notifications/v1/notifications', re: /^\/inbox-notifications\/v1\/notifications$/, liste: ['notifications'], champs: [[['id'], 'id']] },
+  { p: 'avis', c: '/api/v2/user_feedbacks', re: /^\/api\/v2\/user_feedbacks$/, liste: ['user_feedbacks'], champs: [[['id'], 'id']] },
+]);
+const VIGIE_STATUTS = Object.freeze([400, 404, 410]);   // 401/403/429/5xx : une session ou un frein, pas une adresse changée
+const RE_VIGIE_CLE = /^[a-z_][a-z0-9_]{0,39}$/i;
+// Le gabarit d'une adresse (`formeRequete` : n° ⇒ `:n`, uuid ⇒ `:uuid`, sans paramètres) ⇒ le point surveillé, ou null.
+function vigiePoint(chemin) {
+  const c = String(chemin || '').split('?')[0];
+  return VIGIE_POINTS.find((x) => x.re.test(c)) || null;
+}
+// Les NOMS des clés (en tête, puis du 1er élément de la liste ou de l'objet) — filtrés : un nom qui n'est pas un mot simple
+// (un n°, un pseudo à tiret, un texte) n'est pas gardé. Jamais une valeur.
+function vigieCles(j, pt) {
+  const noms = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.keys(o).filter((k) => RE_VIGIE_CLE.test(k) && !/\d{3,}/.test(k)).slice(0, 20) : []);
+  const tete = Array.isArray(j) ? ['(liste)'] : noms(j);
+  let dedans = null;
+  try {
+    if (pt && pt.liste) { const k = pt.liste.find((n) => j && Array.isArray(j[n])); const l = k ? j[k] : (Array.isArray(j) ? j : null); dedans = l && l.length ? l[0] : null; }
+    else if (pt && pt.objet) dedans = j && j[pt.objet] && typeof j[pt.objet] === 'object' ? j[pt.objet] : null;
+  } catch (_) {}
+  return { tete, dedans: noms(dedans) };
+}
+// Le verdict : 'ok' (la forme attendue, entière) · 'pas-juge' (rien à juger : liste vide, objet maigre) · { ch } (l'écart).
+function vigieJuger(pt, j) {
+  try {
+    if (!pt || !j || typeof j !== 'object') return 'pas-juge';
+    const champOk = (o, noms, g) => { for (const n of noms) { const v = o[n]; if (v !== undefined && v !== null) return GENRES_FORME[g](v) ? 'ok' : genreVu(v); } return 'absent'; };
+    if (pt.liste) {
+      const nom0 = pt.liste[0];
+      const k = Array.isArray(j) ? null : pt.liste.find((n) => j[n] !== undefined && j[n] !== null);
+      if (!k) {
+        const ailleurs = Array.isArray(j) ? j.length > 0 : Object.keys(j).some((x) => Array.isArray(j[x]) && j[x].length > 0);
+        return ailleurs ? { ch: `cle-disparue:${nom0}` } : 'pas-juge';   // aucune liste ailleurs : une réponse vide, pas un changement
+      }
+      const l = j[k];
+      if (!Array.isArray(l)) return { ch: `type-change:${nom0}:liste>${genreVu(l)}` };
+      const items = l.filter((it) => it && typeof it === 'object' && !Array.isArray(it));
+      if (!items.length) return 'pas-juge';
+      for (const [noms, g] of pt.champs) {
+        const chemin = `${nom0}[].${noms[0]}`;
+        const vus = items.map((it) => champOk(it, noms, g));
+        if (vus.includes('ok')) continue;                        // un élément au moins la porte bien : Vinted varie d'un élément à l'autre
+        const autre = vus.find((v) => v !== 'absent');
+        return autre ? { ch: `type-change:${chemin}:${g}>${autre}` } : { ch: `cle-disparue:${chemin}` };
+      }
+      return 'ok';
+    }
+    if (Array.isArray(j)) return 'pas-juge';
+    let o = j[pt.objet], pre = pt.objet + '.';
+    if ((o === undefined || o === null) && pt.racine) { o = j; pre = ''; }
+    if (o === undefined || o === null) return Object.keys(j).length >= 3 ? { ch: `cle-disparue:${pt.objet}` } : 'pas-juge';
+    if (typeof o !== 'object' || Array.isArray(o)) return { ch: `type-change:${pt.objet}:objet>${genreVu(o)}` };
+    if (Object.keys(o).length < 3) return 'pas-juge';           // objet maigre : pas un jugement de forme
+    for (const [noms, g] of pt.champs) {
+      const v = champOk(o, noms, g);
+      if (v === 'ok') continue;
+      return v === 'absent' ? { ch: `cle-disparue:${pre}${noms[0]}` } : { ch: `type-change:${pre}${noms[0]}:${g}>${v}` };
+    }
+    return 'ok';
+  } catch (_) { return 'pas-juge'; }   // une vigie ne casse jamais une lecture
+}
+// Une réponse vue : `json` = l'objet lu · `null` (pas un corps à juger : une erreur de Vinted) · VIGIE_PAS_JSON (pas du JSON).
+const VIGIE_PAS_JSON = Object.freeze({ pasJson: true });
+let _vigieChaine = Promise.resolve();
+function vigieObserver(chemin, statut, json) {
+  const pt = vigiePoint(chemin);
+  if (!pt) return Promise.resolve(null);
+  const st = Number(statut) || 0;
+  let verdict = null;
+  if (VIGIE_STATUTS.includes(st)) verdict = { ch: `statut:${st}`, statut: true };
+  else if (st >= 200 && st < 300 && st !== 204) {
+    if (json === VIGIE_PAS_JSON || (st === 200 && json === undefined)) verdict = { ch: 'pas-json', statut: true };
+    else if (json && typeof json === 'object') verdict = vigieJuger(pt, json);
+    else return Promise.resolve(null);
+  } else return Promise.resolve(null);   // 0, 3xx, 401, 403, 429, 5xx : rien à dire sur la forme
+  const cles = verdict && typeof verdict === 'object' && !verdict.statut && json && typeof json === 'object' ? vigieCles(json, pt) : null;
+  _vigieChaine = _vigieChaine.then(() => vigieNoter(pt, verdict, cles)).catch(() => null);
+  return _vigieChaine;
+}
+async function vigieNoter(pt, verdict, cles) {
+  const t = Date.now();
+  let st = {}; try { st = (await chrome.storage.local.get(VIGIE_STORE))[VIGIE_STORE] || {}; } catch (_) { return null; }
+  const e = st.e && typeof st.e === 'object' ? st.e : {};
+  let publier = false, fait = null;
+  if (verdict === 'ok' || verdict === 'pas-juge') {
+    // Une réponse JSON normale : les 404 / pas-json de CE point reviennent ; une clé ou un genre seulement sur la forme ENTIÈRE.
+    for (const [k, x] of Object.entries(e)) {
+      if (!x || x.p !== pt.p || x.rev) continue;
+      const deStatut = /^(?:statut:|pas-json$)/.test(String(x.ch));
+      if (!deStatut && verdict !== 'ok') continue;
+      if (!(Number(x.n) >= Number(x.seuil || 1))) { delete e[k]; continue; }   // jamais arrivé au seuil : oublié, rien n'avait été dit
+      x.rev = t; publier = true; fait = 'revenu';
+    }
+  } else if (verdict && typeof verdict === 'object' && typeof verdict.ch === 'string') {
+    const cle = `${pt.p}|${verdict.ch}`;
+    const seuil = verdict.statut && pt.parObjet ? VIGIE_SEUIL_OBJET : 1;
+    let x = e[cle];
+    if (!x || x.rev) x = { p: pt.p, c: pt.c, ch: verdict.ch, prem: t, n: 0, seuil };   // neuf, ou revenu puis reparti : un nouvel incident
+    x.dern = t; x.n = Math.min(1e6, (Number(x.n) || 0) + 1); x.ver = CODE_VERSION; x.rev = null; x.seuil = seuil;
+    if (cles) x.cles = cles;
+    const jour = jourParis(t);
+    if (x.n >= seuil && x.dit !== jour) { x.dit = jour; publier = true; fait = 'neuf'; }   // UNE publication par jour et par (adresse, changement)
+    e[cle] = x;
+    if (x.n >= seuil) noterDiag('vigie_' + pt.p);
+  } else return null;
+  // Le ménage : revenu depuis 7 jours, ou plus revu depuis 14 ; au plus 30, les plus récents.
+  for (const [k, x] of Object.entries(e)) if (!x || (x.rev && t - x.rev > VIGIE_REVENU_MS) || t - Number(x.dern || 0) > VIGIE_OUBLI_MS) delete e[k];
+  const gardes = Object.entries(e).sort((a, b) => Number(b[1].dern || 0) - Number(a[1].dern || 0)).slice(0, VIGIE_MAX);
+  try { await chrome.storage.local.set({ [VIGIE_STORE]: { v: 1, e: Object.fromEntries(gardes) } }); } catch (_) { return null; }
+  if (publier) publierAppareil(true).catch(() => {});
+  return fait;
+}
+// Ce qui part dans la fiche du navigateur : les événements arrivés au seuil, sans aucune valeur.
+const RE_VIGIE_CH = /^(?:statut:(?:400|404|410)|pas-json|cle-disparue:[a-z_]+(?:\[\])?(?:\.[a-z_]+)?|type-change:[a-z_]+(?:\[\])?(?:\.[a-z_]+)?:[a-z]{2,10}>[a-z]{2,10})$/;
+function vigiePourFiche(m, t = Date.now()) {
+  const e = m && typeof m === 'object' && m.e && typeof m.e === 'object' ? m.e : {};
+  return Object.values(e).filter((x) => x && VIGIE_POINTS.some((pt) => pt.p === x.p) && RE_VIGIE_CH.test(String(x.ch || '')) && Number(x.n) >= Number(x.seuil || 1) && t - Number(x.dern || 0) <= VIGIE_OUBLI_MS)
+    .sort((a, b) => Number(b.dern || 0) - Number(a.dern || 0)).slice(0, 12)
+    .map((x) => {
+      const pt = VIGIE_POINTS.find((y) => y.p === x.p);
+      const cl = (l) => (Array.isArray(l) ? l.filter((k) => typeof k === 'string' && (k === '(liste)' || RE_VIGIE_CLE.test(k))).slice(0, 20) : []);
+      return { p: pt.p, c: pt.c, ch: String(x.ch), prem: Number(x.prem) || 0, dern: Number(x.dern) || 0, n: Number(x.n) || 1, ver: String(x.ver || '').replace(/[^\d.]/g, '').slice(0, 16), rev: x.rev ? Number(x.rev) : null,
+        ...(x.cles ? { cles: { tete: cl(x.cles.tete), dedans: cl(x.cles.dedans) } } : {}) };
+    });
+}
+// La file des requêtes (`requeteVinted`) : seulement une LECTURE (GET) d'un hôte de Vinted, une réponse venue de Vinted.
+function vigieRequete(quoi, req, r) {
+  try {
+    if (!req || !r || r.pause || r.delai || r.rienParti) return null;
+    if (req.m !== 'GET' || !['www', 'api'].includes(req.h) || !['api', 'cookie'].includes(quoi)) return null;
+    const st = Number(r.status) || 0;
+    const j = r.json === undefined || r.json === null ? (st === 200 ? VIGIE_PAS_JSON : null) : (estErreurVinted(r.json) ? null : r.json);
+    if (j === null && !VIGIE_STATUTS.includes(st)) return null;
+    return vigieObserver(req.c, st, j);
+  } catch (_) { return null; }
+}
+// La réponse que SA page a reçue (capture passive) : `corps` = l'objet lu, ou VIGIE_PAS_JSON.
+function vigiePage(sourceUrl, httpStatus, corps) {
+  try {
+    if (!sourceUrl) return null;
+    const f = formeRequete('GET', sourceUrl);
+    if (!f || !['www', 'api'].includes(f.h) || !/(^|\.)vinted\.(?:fr|com|it|de|es|be|nl|lu|at|pt|pl|cz|lt|co\.uk)$/i.test(new URL(String(sourceUrl), 'https://www.vinted.fr/').hostname)) return null;
+    const st = Number(httpStatus) || 200;   // une capture sans statut est une réponse que la page a lue : 200
+    if (corps && corps !== VIGIE_PAS_JSON && estErreurVinted(corps)) return VIGIE_STATUTS.includes(st) ? vigieObserver(f.c, st, null) : null;
+    return vigieObserver(f.c, st, corps);
+  } catch (_) { return null; }
+}
+
 // ⚠️⚠️ 19 octobre (5.193) — UN REFUS DE VINTED N'EST PAS UNE CAPTURE. Mesuré chez
 //    Julien : `forme_inconnue_champ_conversation` ×246 avec
 //    `cles=[code,message,message_code]` — le corps d'une réponse d'ERREUR de
@@ -5461,6 +5639,7 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
   let parsed = null;
   try { parsed = JSON.parse(body); } catch (_) {
     noterDiag(`abandon_json_${type || 'inconnu'}`);
+    vigiePage(sourceUrl, httpStatus, VIGIE_PAS_JSON);   // 22 déc. (`vigievinted`) : une page HTML à la place du JSON attendu
     // ⚠️ MESURER AVANT DE SUPPOSER. Le compteur a localisé la fuite des fiches
     // article (13 reçues, 13 rejetées, 0 rangée) mais pas sa CAUSE : corps vide,
     // HTML au lieu de JSON, flux déjà consommé… on ne peut pas trancher sans
@@ -5470,6 +5649,7 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
     echantillonRate(type, id, body);
     return;
   }
+  vigiePage(sourceUrl, httpStatus, parsed);   // 22 déc. (`vigievinted`) : la forme comparée à l'attendue (rien n'est demandé à Vinted)
   if (estErreurVinted(parsed)) { noterDiag(`ignore_erreur_vinted_${type || 'inconnu'}`); return; }
   // 5.477 : la nouvelle liste des commandes de la page (forme gardée, rangée seulement si certaine).
   if (type === 'escrow_orders') { await rangerEscrowOrders(uid, domain, parsed, sourceUrl); return; }
@@ -10096,6 +10276,7 @@ function requeteVinted(quoi, fn, qui, req) {
     const rb = await robotDeLaRequete(qui);
     if (rb) { noterDiag('vinted_robot_refus_file'); return { status: 0, ok: false, json: null, text: '', pause: true, robot: true, raison: rb }; }
     const r = await delaiFile(fn(), quoi === 'page' ? FILE_VINTED.maxMoissonMs : FILE_VINTED.maxMs);
+    if (r) vigieRequete(quoi, req, r);   // 22 déc. (`vigievinted`) : la forme de la réponse comparée à l'attendue, sans attendre, sans valeur
     if (r && r.delai) noterDiag(`file_vinted_delai_${String(quoi || '').replace(/[^a-z]/g, '').slice(0, 12)}`);
     if (r && freinVinted(r.status)) await poserPauseVinted(r.status, quoi, secuRetryAfterMs(r.retryAfter, Date.now()), req || null);
     if (r && freinVinted(r.status)) noterRefusVinted(quoi, req || null, r, qui);   // 5.568 : la forme du refus, pour en prouver la cause
@@ -37731,7 +37912,7 @@ async function publierAppareilUn(force) {
   const s = await loadSession();
   if (!s || s.mort || !(s.access_token || s.refresh_token)) return false;   // AUCUN réseau sans session
   let local = {};
-  try { local = await chrome.storage.local.get(['vrmFlux', APPAREIL_PUB_STORE, COMPTES_VUS_STORE, DIAG_NAV, PANNES_LECTURE, ROUTES_DERIVES]); } catch (_) { return false; }
+  try { local = await chrome.storage.local.get(['vrmFlux', APPAREIL_PUB_STORE, COMPTES_VUS_STORE, DIAG_NAV, PANNES_LECTURE, ROUTES_DERIVES, VIGIE_STORE]); } catch (_) { return false; }
   const flux = local.vrmFlux || {}, pub = local[APPAREIL_PUB_STORE] || {};
   const t = Date.now();
   const dernierKo = Math.max(0, ...PLATEFORMES_APPAREIL.map((p) => Number((flux[p] || {}).koAt) || 0));
@@ -37753,6 +37934,9 @@ async function publierAppareilUn(force) {
   // (rien vu ⇒ la ligne reste octet pour octet celle d'avant : audit-orion-mini T5).
   const derives = derivesPourFiche(local[ROUTES_DERIVES], t);
   if (derives.length) data.derives = derives;
+  // 22 déc. (`vigievinted`) : ce que Vinted a changé (adresse en gabarit, code du changement, noms de clés) — posé seulement s'il y en a.
+  const vigie = vigiePourFiche(local[VIGIE_STORE], t);
+  if (vigie.length) data.vc = vigie;
   // Son propre échec ne doit pas devenir « le dernier refus » d'une capture.
   const garde = [_statutDernierRefus, _familleDernierRefus, _octetsDernierRefus];
   let ok = false;
