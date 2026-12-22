@@ -314,7 +314,7 @@ VRM n'achète **jamais** une étiquette, ne pose **jamais** « livraison gratuit
 - Base cloisonnée : une adresse ne vaut que **PROUVÉE** (lien envoyé à l'adresse,
   cliqué depuis la session du vendeur, `api/_lib/preuve-adresse.js`) ; le
   propriétaire de l'installation garde ses adresses déclarées. Non attribuable ⇒
-  **quarantaine au propriétaire NEUTRE** (`00000000-…`), réclamable ensuite — jamais
+  **quarantaine au propriétaire NEUTRE** (`00000000-…`), plus réclamable (20 déc.) — jamais
   donné au hasard.
 - **On ne jette aucun email** : ce qu'aucune règle ne reconnaît est conservé.
 - Une écriture ratée ⇒ la route répond **503** (le service de réception rejoue) —
@@ -482,6 +482,7 @@ vérifier par `curl https://vrm.center/api/sante`.
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
 - Installer l’extension **5.743.0** (21 déc. : tout ce que Kops montre capté ; 5.742 et avant : `historique-divers.md`, « Installer l’extension — 5.742 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`) et garder un onglet vinted.fr ouvert (plus besoin d'ouvrir « Mes commandes ») ; migration 052 facultative, pas appliquée ; 3 e-mails iCloud en quarantaine à réclamer (« Vérifié, c’est à moi »).
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
+- VRM Apprentie (19 déc.) : installer `VRM-Apprentie.zip`, publier une annonce par site avec « Apprendre » (`historique-divers.md`, fin).
 - Supabase → Authentication → Emails : recoller les **12** modèles du kit VRM.center ET leurs sujets (`docs/emails/supabase/LISEZMOI.md`, 18 déc.).
 - Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le
   script, puis poser `EMAIL_INBOUND_SECRET` sur Vercel (l'ancien script lit encore la

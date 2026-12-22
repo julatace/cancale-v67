@@ -49,5 +49,22 @@ export default {
   "version.desc": "{date} · {code}",
   "version.inconnue": "Version not verified",
   "version.phrase": "Compare this code with your other device: if different, reload.",
-  "version.recharger": "Reload the latest version"
+  "version.recharger": "Reload the latest version",
+  "demo.galerie.groupe.nouveau": "Guiding a newcomer",
+  "demo.galerie.groupe.films": "The “See how it works” films",
+  "demo.galerie.groupe.arrivees": "Arrivals in the island",
+  "demo.galerie.pps-accueil.lib": "The robot’s welcome",
+  "demo.galerie.pps-accueil.desc": "The robot presents the 4 sites, the first time.",
+  "demo.galerie.pps-visite.lib": "The tab tour",
+  "demo.galerie.pps-visite.desc": "The robot moves from one tab to the next.",
+  "demo.galerie.pps-brancher.lib": "“Add Leboncoin”",
+  "demo.galerie.pps-brancher.desc": "The sheet of a site not connected yet.",
+  "demo.galerie.film.desc": "The film, replayed without saving anything.",
+  "demo.galerie.arrivee.desc": "One island, nothing else.",
+  "demo.galerie.arrivee.vente.lib": "Sale arrived",
+  "demo.galerie.arrivee.bordereau.lib": "Label ready",
+  "demo.galerie.arrivee.achats.lib": "Purchases captured",
+  "demo.galerie.arrivee.envoye.lib": "Message sent",
+  "demo.galerie.voir": "Watch",
+  "demo.galerie.prenom": "Camille"
 };

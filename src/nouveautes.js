@@ -44,6 +44,19 @@ export const NOUVEAUTES = Object.freeze([
   // (21 déc., offres-finales) Julien : « l'offre gratuite… 10 € l'extension avec absolument tout… 20 € absolument tout ».
   { id: 'offres-mieux', date: '2026-12-21', titre: 'Les offres, plus claires et vivantes', phrase: 'Comparer, questions, et une seule proposition par écran.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },
   { id: 'offres-finales', date: '2026-12-21', titre: 'Trois offres : Gratuit, Extension, Tout VRM', phrase: 'Gratuit, 10 € l’extension, 20 € tout VRM avec Kops.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },
+  // (21 déc., scanner-introuvable) Julien (iPhone) : « Filigrane lu, article introuvable · Code k604622 » — l'article republié à la
+  // main, sans N° ou retiré est trouvé ; la lecture se voit (photo balayée, « Photo 2 sur 3 »).
+  { id: 'scanner-trouve-tout', date: '2026-12-21', titre: 'Scanner : chaque article filigrané retrouvé', phrase: 'Même republié à la main, sans N° ou retiré.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fgs-menu]' },
+  // (21 déc., bouton-plein-12) Julien : « les boutons arrondis comme ça, j'aime pas trop » — le bouton plein en rayon 12, partout.
+  { id: 'bouton-plein-12', date: '2026-12-21', titre: 'Boutons pleins : coins nets, partout', phrase: 'Un seul rayon, plus de capsule arrondie.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (21 déc., scanner-colis) Julien : « je vise le code-barres d'un colis, VRM me montre l'article ». Le n° EXACT, même hors ligne.
+  { id: 'scanner-colis', date: '2026-12-21', titre: 'Scanner un colis', phrase: 'Son article, son N° et le geste, même hors ligne.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-scc-menu]' },
+  // (21 déc., fete-robot) Julien : « on garde la fête du robot […] tourner en rond autour de l'écran. Et après exploser en confetti. »
+  { id: 'fete-robot-ventes', date: '2026-12-21', titre: 'Le robot fête chaque vente', phrase: 'Un tour de l’écran, puis des confettis.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted', 'vestiaire'] },
+  // (21 déc., aposter-pas-su) La base refusait les ventes : « 0 à envoyer » s'affichait. Rien lu ⇒ « — » ; un compte pas lu ⇒ « au moins ».
+  { id: 'a-envoyer-pas-su', date: '2026-12-21', titre: 'À envoyer : jamais 0 sans lecture', phrase: 'Un compte pas lu : « au moins », nommé.', tab: 'espace_vinted', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (21 déc., argent-pas-calcule) Bénéfice pas encore publié : Argent ne parle plus d'un « compte pas lu » d'un compte lu.
+  { id: 'argent-pas-calcule', date: '2026-12-21', titre: 'Argent : « Pas encore calculé » ouvre Ma journée', phrase: 'Plus de « compte pas lu » quand le compte est lu.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (21 déc., vente-achat-kops) Julien : « relier une vente à un achat Kops » — docs/passation/2026-12-21-vente-achat-kops.md
   { id: 'vente-achat-kops', date: '2026-12-21', titre: 'Relier une vente à un achat Kops', phrase: 'Tes achats Kops dans « Relier un achat », marqués Kops.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-fr-kops]' },
   // (21 déc., kops-tout) Julien : « on capte également les points relais, enfin, on capte absolument tout de Kops ».
@@ -55,6 +68,34 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'repub-photos-leboncoin', date: '2026-12-21', titre: 'Photos retouchées, aussi sur Leboncoin', phrase: 'Tourner, recadrer, retirer, réordonner avant de republier.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
   // (21 déc., orion-connecte, ext. 5.739) Sur iPhone, le tout petit panneau dit « Connecté à VRM ✓ » et l’adresse, une fois.
   { id: 'orion-connecte', date: '2026-12-21', titre: 'iPhone : « Connecté à VRM ✓ »', phrase: 'Dit une fois, avec ton adresse e-mail.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (20 déc., entreprise-une-fois) Julien : « ça m'a encore proposé de renseigner mon entreprise ». Une invitation, une fois, pour de bon.
+  { id: 'entreprise-une-fois', date: '2026-12-20', titre: 'Ton entreprise : demandée une seule fois', phrase: '« Non merci » suffit, tout reste dans Factures.', tab: 'invoices', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (20 déc., codes-anti-robot) Julien : « empêche le spamming dans l'endroit où on remplit le code ». 8 chiffres, verrou après 5 faux.
+  { id: 'codes-anti-robot', date: '2026-12-20', titre: 'Code de connexion mieux protégé', phrase: 'Cinq codes faux : le champ fait une pause.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (20 déc., vendue-bandeau) Julien : « ça fait que me proposer ça tout en haut […] les annonces ne sont même plus en ligne ».
+  { id: 'vendue-retirer-utile', date: '2026-12-20', titre: 'Vendu ailleurs : seulement ce qui reste', phrase: 'Une annonce encore en ligne ailleurs, un bouton.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'ebay', 'vestiaire', 'vinted'] },
+  // (20 déc., refonte de l'onglet eBay) Julien : « c'est un peu bizarre, c'est mal foutu ». La grille des autres sites, des tuiles.
+  { id: 'ebay-onglet-refait', date: '2026-12-20', titre: 'L’onglet eBay refait', phrase: 'Ventes, offres, messages, chiffres : une case chacun.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-ebe-accueil]' },
+  // (20 déc., photo-compte-vinted) Julien : « j'ai pas ma photo de profil sur mon compte Vinted » : la photo captée part sans référent.
+  { id: 'photo-compte-vinted', date: '2026-12-20', titre: 'Ta photo de profil Vinted revient', phrase: 'Sur chaque compte Vinted, partout dans VRM.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (20 déc., relier-clair) Julien : « relier, beaucoup plus simple, beaucoup plus explicatif » ; « un fond gris qui n'est plus raccord ».
+  { id: 'relier-cote-a-cote', date: '2026-12-20', titre: 'Relier : les deux côte à côte', phrase: 'La proposition dit pourquoi ; un toucher relie.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-glisser-ouvrir]' },
+  // (20 déc., emails-utiles) Julien : « ça fait brouillon, autant aller regarder sa boîte mail ». « Tout » rangé par ce que VRM a compris, chaque ligne vers ce qu'elle concerne.
+  { id: 'emails-ranges-par-nature', date: '2026-12-20', titre: 'E-mails rangés par ce que VRM comprend', phrase: 'Chaque e-mail mène à sa vente, son achat, son colis.', tab: 'emails', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-mail-famille]' },
+  // (20 déc., etiquetage-parcours-qui) « Bien démarrer » : « Qui numérote ? » se choisit de nouveau à l'étape 4 (la rangée ne menait nulle part).
+  { id: 'parcours-qui-numerote', date: '2026-12-20', titre: 'Bien démarrer : qui numérote', phrase: 'Le choix est de retour à l’étape 4.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (20 déc., autre-site) Nouveau → Publier → « Une annonce déjà en ligne » : SES annonces de chaque site, la recherche.
+  { id: 'autre-site-liste', date: '2026-12-20', titre: 'Une annonce déjà en ligne, tous sites', phrase: 'Cherche-la par titre, marque ou N°, la fiche suit.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (20 déc., lot etiquetage) Julien : « demander s'il veut imprimer le titre, ou le dernier numéro de son annonce… un système de SKU ».
+  { id: 'etiquetage-sku', date: '2026-12-20', titre: 'Étiquetage : ta référence sur le bordereau', phrase: 'N° VRM, ta référence, le titre : à toi de choisir.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-etiq-section]' },
+  // (20 déc., emails-sans-reclamer) Julien : « le "c'est à moi", c'est plus possible » — l'adresse de transfert attribuée décide.
+  { id: 'emails-sans-reclamer', date: '2026-12-20', titre: 'E-mails : ton adresse de transfert décide', phrase: 'Plus de « C’est à moi » : chaque adresse a son vendeur.', tab: 'emails', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (20 déc., admin-animations) Pilotage : la vue d'ensemble (routes déjà réservées au propriétaire) ; Espace démo : la galerie.
+  { id: 'pilotage-ensemble-galerie', date: '2026-12-20', titre: 'Pilotage : vue d’ensemble et galerie', phrase: 'Utilisateurs, usage, revenus ; chaque animation rejouable.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
+  // (20 déc., premiers-pas-sites) Julien : « la personne ne saura peut-être même pas que VRM propose ces 4 sites ».
+  { id: 'robot-quatre-sites', date: '2026-12-20', titre: 'Le robot présente tes 4 sites', phrase: 'Et « Ajouter Leboncoin » dans Mes comptes, en un toucher.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-pps-ajouter]' },
+  // (20 déc., demos-anim) Julien : « une souris qui va cliquer, le robot qui va parler, se déplacer ». Huit démos, sur des exemples.
+  { id: 'demos-animees', date: '2026-12-20', titre: 'Voir comment ça marche, en 20 s', phrase: 'Une démo animée pour chaque geste, sur des exemples.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-demos]' },
   // (20 déc., offres 10/15/20 — remplace « Solo 20 €, Pro 25 € » du 19 déc.) Julien : « le gratuit c'est bien ; 15 € une
   // plateforme au choix ; 20 € toutes les plateformes » ; l'Extension 10 € sur Vinted ; 3 jours gratuits sans carte.
   { id: 'offres-10-15-20', date: '2026-12-20', titre: 'Gratuit, puis 10, 15 ou 20 €', phrase: 'Essai de 3 jours, sans carte bancaire.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres]' },
@@ -1785,7 +1826,7 @@ export const NOUVEAUTES = Object.freeze([
   // (17 nov., lot design-v2) docs/passation/2026-11-17-design-v2.md — l'essai, éteint par défaut
   { id: 'design-v2-essai', date: '2026-11-17', titre: 'Essaie le nouveau design', phrase: 'Paramètres → Apparence : Aujourd’hui, passes de retrait, un menu par plateforme.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (17 nov., lot design-v2-messages) docs/passation/2026-11-17-design-v2-messages.md — le nouveau design
-  { id: 'design-v2-messages', date: '2026-11-17', titre: 'Messages et e-mails, nouveau design', phrase: 'Un compte par groupe, À traiter · Colis · Ventes · Achats, « C’est à moi ».', tab: 'messages', pour: 'tous', mode: 'tous' },
+  { id: 'design-v2-messages', date: '2026-11-17', titre: 'Messages et e-mails, nouveau design', phrase: 'Un compte par groupe, À traiter · Colis · Ventes · Achats.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (17 nov., lot tampon-qr) docs/passation/2026-11-17-tampon-qr.md
   { id: 'mention-juste-au-dessus', date: '2026-11-17', titre: '« Créé par vrm.center » collé au QR', phrase: 'Juste au-dessus du code, dans le sens de l’étiquette, chaque transporteur.', tab: 'cat_bord', pour: 'tous', mode: 'tous' },
   // (17 nov., Julien : « Améliore les emails aussi ») docs/passation/2026-11-17-emails-beaux.md

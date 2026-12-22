@@ -219,7 +219,7 @@ const etat = (pg) => pg.evaluate(() => {
   const a = (q, k) => { const e = document.querySelector(q); return e ? e.getAttribute(k) : null; };
   return { ouvert: !!s, camera: s ? s.getAttribute('data-scan-r-camera') : null, resultat: a('[data-scan-r-resultat]', 'data-scan-r-resultat') || '',
     fiche: a('[data-scan-r-fiche]', 'data-scan-r-fiche'), num: a('[data-scan-r-fiche]', 'data-scan-r-num'), auto: a('[data-scan-u-auto]', 'data-scan-u-auto'),
-    par: a('[data-scan-u-par]', 'data-scan-u-par'), lu: a('[data-scan-u-lu]', 'data-scan-u-lu'), genre: (document.querySelector('[data-scan-u-genre]') || {}).textContent || '',
+    par: a('[data-scan-u-par]', 'data-scan-u-par'), lu: a('[data-scan-u-lu]', 'data-scan-u-lu') || a('[data-scc-code-brut]', 'data-scc-code-brut'), genre: (document.querySelector('[data-scan-u-genre]') || {}).textContent || (/\(([^)]+)\)/.exec((document.querySelector('[data-scc-code-brut]') || {}).textContent || '') || [])[1] || '',   // (21 déc.) le code brut : sous « Pourquoi ? » une fois la fiche là
     choix: [...document.querySelectorAll('[data-scan-r-choix]')].map((e) => e.getAttribute('data-scan-r-choix')).sort(),
     ean: a('[data-scan-u-ean]', 'data-scan-u-ean'), chercher: a('[data-scan-u-chercher]', 'data-scan-u-chercher'), ouvrir: [...document.querySelectorAll('[data-scan-r-ouvrir]')].length,
     rafale: [...document.querySelectorAll('[data-scan-u-ligne]')].map((e) => e.getAttribute('data-scan-u-ligne') + '|' + e.getAttribute('data-scan-u-ligne-etat')),

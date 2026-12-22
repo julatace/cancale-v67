@@ -80,7 +80,11 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
     for (const W of [390, 1512]) for (const th of ['clair', 'sombre']) {
       const nom = `${W}-${th}`;
       console.log(`\n▶ ${nom}`);
-      const b = baseCapture(); vieillir(b, T5);
+      // (21 déc., CI) La base GARDE ce que l'app écrit dans `main` (`garderEcritures`, design-passe.cjs), comme la vraie base. Sans
+      // lui, la relecture du nuage (fusion à trois voies) voyait `vrm_benefice_jours` « retiré ailleurs » et l'EFFAÇAIT (mesuré :
+      // removeItem par la fusion vers 12 s, republiée ~1 s plus tard par Ma journée) ; quand le banc quittait Ma journée dans ce
+      // trou, Argent restait sans bénéfice (« porte absente », 1512 sombre en CI). Une base qui oublie était la fiction.
+      const b = baseCapture(); b.garderEcritures = true; vieillir(b, T5);
       const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: th === 'sombre', style: '', b });
       await pg.waitForFunction(() => !!document.querySelector('[data-lecture-ancienne]'), null, { timeout: 30000 }).catch(() => {});
       // (19 déc., train) 30 s, comme la lecture ancienne juste au-dessus : sous une CI chargée l'état « éteint » arrivait après 15 s.
@@ -118,6 +122,13 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
       const tel = W < 760;
       let q = r.prix, porteOk = !!(r.prix && r.prix.porte), hDoigt = r.prix ? r.prix.hPorte : 0;
       if (tel || v4ordi) {
+        // (21 déc., CI) Le bénéfice d'Argent CONSOMME la publication `vrm_benefice_jours` dont Ma journée (Ventes) est le
+        // propriétaire (§11) ; un écran quitté est GELÉ et ne publie plus (src/ecransGardes.jsx). La publication attend ses lectures
+        // (eBay, Leboncoin, versements, lots) : sous une CI chargée elle arrivait après que le banc eut quitté Ma journée (le texte
+        // « stable » n'en dit rien) — Argent restait sans bénéfice, la porte absente (rouge un passage sur quelques-uns, à 1512).
+        // On attend le FAIT (la publication posée), 30 s au plus, comme les autres attentes du banc ; la règle jugée est la même.
+        const publie = await pg.waitForFunction(() => { try { const v = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return !!(v && v.jours); } catch (_) { return false; } }, null, { timeout: 30000 }).then(() => true, () => false);
+        if (!publie) console.log(`  … ${nom} : Ma journée n'a pas publié le bénéfice en 30 s (vrm_benefice_jours absent)`);
         await fermerAlertes(pg);
         // (9 déc., v4) Le bénéfice n'est plus sur Aujourd'hui (maquette 01) : la porte « N prix manquants » est cherchée dans Argent
         // (la ligne « Bénéfice » du mois, maquette 12), la même règle et les mêmes data-*.

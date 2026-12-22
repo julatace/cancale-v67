@@ -141,6 +141,7 @@ jobs:
           # (12 déc., ventes-ligne-etat) + ventes-ligne-etat (part 2) : la ligne d'état de Ventes se referme quand elle n'a rien à dire (plus de trou sous « Imprimer »).
           # (12 déc., notifs-iphone) + notifs-iphone (part 3) : les pop-up comme une notification d'iPhone (icône VRM, « VRM · maintenant »,
           # titre, une ligne ; part seule, glisser, toucher), aucune tête de robot, aucune place réservée — rouge sur le code d'avant.
+          # (20 déc., etiquetage) + etiquetage-ecrans (part 2) : Julien (déjà imprimé) sans question et cartouche d'avant ; vendeur neuf questionné avant l'aperçu ; « 1047 · titre » et « Référence pas trouvée » dits ; Réglages : aperçu sur SES 3 annonces.
           # (12 déc., apercu-net) + apercu-net (part 2) : l'aperçu avant impression net hors stream ; en stream il le dit et « Montrer » le rend net ; pastille Stream au téléphone ; Menu sans interrupteur Stream non choisi.
           # (21 déc., accès serveur) + apercu-cache-cache (part 2) : sans abonnement, un ancien rendu monté mais caché est flouté en entier, comme le reste de l'aperçu.
           # (12 déc., studio-qualite) + studio-qualite (part 2) : le studio sur le modèle de Julien — aucun micro ni enregistreur, la photo = le viseur (3:4, pleine définition, couleurs de la mire), caméra arrêtée, aucun mot de chaussure, « Pas encore en ligne ».
@@ -161,7 +162,13 @@ jobs:
           # arrivent (colonne N° réservée ; rouge sur le main d'avant : 9 à 23 px de glissement).
           # (18 déc., scanner-colis) + scanner-lecture (part 1, ~3 min) : le scanner d'Aujourd'hui lit l'étiquette (plusieurs codes, QR en
           # négatif, image noire évitée), ouvre la caméra UNE fois, la rend au résultat, en arrière-plan et à la fermeture (0 piste vivante).
+          # (21 déc., scanner-colis) + scanner-colis-identite (part 1, ~4 min) : le n° EXACT parmi 50 ventes identiques, un chiffre de
+          # différence ⇒ « aucun » + Copier, caméra refusée ⇒ saisie, hors ligne ⇒ l'index daté (390 et 1512 sombre ; rouge sur main).
           # (17 déc., traductions-17dec) + traduction-rendue, une langue par morceau (~7 min chacun) : le texte français compté à l'écran.
+          # (19 déc., compte-pro-persiste) + compte-pro-siret@SCENARIOS=recharge,dejaremplie,ratee (part 1, ~4 min ; la part 3 frôlait ses 45 min) : la feuille « Bravo » ne revient plus.
+          # (20 déc., entreprise-une-fois) + entreprise-une-fois (~1 min, 390 sombre) : son entreprise demandée UNE fois, jamais redemandée.
+          # (20 déc., etiquetage) + etiquetage-sku (part 1, ~1 min) : ce que l'étiquette porte (N° VRM, sa référence lue par SA règle, titre),
+          # « Référence pas trouvée » quand rien n'est lu, son réglage d'aujourd'hui inchangé — lu sur le PDF produit (rouge sur main).
           # (19 déc., apprentie) + apprentie-enregistre (VRM Apprentie : la vraie extension apprend, rien de privé gardé), publier-geste-appris
           # (le geste appris rejoué par « Publier aussi », gardes inchangées) et publier-lbc-progression (la feuille pas à pas) — part 1, ~8 min.
           - part: 1
@@ -169,8 +176,11 @@ jobs:
           # (rien ne part seul, SON « Publier » au robot, jamais deux), refus, annuler ; 390 sombre/clair et 1512, `--prouve` 9/9.
           # (22 déc., qa-matrice) + parcours-offres (part 1, ~20 s, aucun navigateur) : chaque offre × chaque geste, serveur exécuté et
           # écran que le geste ouvre vraiment ; la grille du 21 déc. bloque, `--prouve` 13/13 (docs/qa/matrice.md).
-            lot: parcours-offres publier-article apprentie-enregistre publier-geste-appris publier-lbc-progression scanner-lecture annonces-colonnes-fixes journee-indicateurs accessibilite-contrat@BANC_SEUL=J studio-photo cloture-portes facture-numero budget-vitesse@ECRANS=journee,ventes,annonces,achats budget-vitesse@ECRANS=garage,messages,compta,emails accessibilite@BANC_LARGEUR=390 defilement-navigation imprimer-compte-exact annonces-actions barre-achats journee-coherence retraits-suivi ecran-pret-une-fois declare-urssaf dac7-comptes urssaf export-donnees aujourdhui-portes-27nov statut-fiscal vestiaire-messages-comptes pannes-balayage@MODES=p500,p503 lbc-interface traduction-rendue@LANGUES=en traduction-rendue@LANGUES=de coherence-donnees
+          # (21 déc., train app 3) + vrai-benefice, nouveau-vendeur, onglets-v3 venus de la part 3 (~5 min) : la part 3 dépassait ses 45 min avec les bancs de main.
+            lot: etiquetage-sku scanner-lecture annonces-colonnes-fixes journee-indicateurs accessibilite-contrat@BANC_SEUL=J studio-photo cloture-portes facture-numero budget-vitesse@ECRANS=journee,ventes,annonces,achats budget-vitesse@ECRANS=garage,messages,compta,emails accessibilite@BANC_LARGEUR=390 defilement-navigation imprimer-compte-exact annonces-actions barre-achats journee-coherence retraits-suivi ecran-pret-une-fois declare-urssaf dac7-comptes urssaf export-donnees aujourdhui-portes-27nov statut-fiscal vestiaire-messages-comptes pannes-balayage@MODES=p500,p503 lbc-interface traduction-rendue@LANGUES=en traduction-rendue@LANGUES=de coherence-donnees publier-article compte-pro-siret@SCENARIOS=recharge,dejaremplie,ratee entreprise-une-fois vendue-bandeau scanner-colis-identite apprentie-enregistre publier-geste-appris publier-lbc-progression vrai-benefice nouveau-vendeur onglets-v3 parcours-offres
           - part: 2
+          # (21 déc., argent-pas-calcule) + argent-pas-calcule (part 2, ~2 min) : bénéfice pas encore publié et comptes LUS ⇒ « Pas encore
+          # calculé » (porte vers Ma journée), jamais « 1 compte pas lu » ; un compte vraiment pas lu ⇒ le message reste (rouge sur main).
           # (18 déc., ventes-email-annonces) + ventes-email-annonces (part 2, ~2 min) : une vente vue par e-mail est dans Annonces comme dans
           # Ventes — reliée (dressing « à confirmer », photo exacte) ou seule (aucune annonce lue), un toucher ouvre SA fiche (rouge sur main).
           # (12 déc., panneau-simple) + panneau-simple et panneau-reglages-conserves (part 3) : le panneau de l'extension (5 onglets, un plein,
@@ -188,7 +198,10 @@ jobs:
           # (21 déc., notifications-reglages) + notif-choix (part 2, ~6 min) : « Tes notifications » s'ouvre dès les notifications acceptées,
           # une rangée par type envoyé (aperçu d'écran verrouillé, interrupteur écrit et relu, écriture refusée qui revient), « Tester »
           # dans sa langue, un seul état sous l'aperçu, l'ancien panneau sans interrupteur en double.
-            lot: notif-choix atelier-vente photos-nettes ventes-email-annonces ligne-transport rangees-articles charge-navigateur@SCENARIOS=prouve francais-filet@ECRANS=journee,ventes,messages,achats ventes-une-voix ventes-ligne-etat apercu-net studio-qualite attente-levee espace-demo messages-etat-frais accessibilite@BANC_LARGEUR=1512 lectures-locales rendus-moteur ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire morceau-rate-message choix-compte seuils-prevision iphone-reprise prix-mini-en-ligne pannes-balayage@MODES=p401,p429 pannes-balayage@MODES=api,coupe argent-ecrans traduction-rendue@LANGUES=es fiche-mini-auto apercu-cache-cache
+          # (21 déc., bancs-publier) + atelier-vente (part 2, ~7 min) : le studio — « Photo » = viseur natif au téléphone (aucun flux), dossier
+          # enregistré sur SON toucher, marquage n sur N, vrac trié en paquets, IA ordinateur seul ; 390 et 1512, `--prouve` 6/6.
+          # (21 déc., train app 3) + barre-sites-prouves, puces-egales, imprimer-ligne venus de la part 3 (~3 min).
+            lot: argent-pas-calcule ventes-email-annonces ligne-transport rangees-articles charge-navigateur@SCENARIOS=prouve francais-filet@ECRANS=journee,ventes,messages,achats ventes-une-voix ventes-ligne-etat apercu-net etiquetage-ecrans studio-qualite attente-levee espace-demo messages-etat-frais accessibilite@BANC_LARGEUR=1512 lectures-locales rendus-moteur ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire morceau-rate-message choix-compte seuils-prevision iphone-reprise prix-mini-en-ligne pannes-balayage@MODES=p401,p429 pannes-balayage@MODES=api,coupe argent-ecrans traduction-rendue@LANGUES=es atelier-vente notif-choix fete-vente relier-colonnes compte-pro-siret@LARGEURS=1512 photos-nettes fiche-mini-auto apercu-cache-cache barre-sites-prouves puces-egales imprimer-ligne
           # (13 déc., annulation-email) + annulation-email (part 3, ~2 min) : la vente annulée par e-mail sort d'« à envoyer ».
           # (16 déc., vente-mail-direct) + vente-mail-annonce-direct (part 3, ~3 min) : l'e-mail de vente rangé APP OUVERTE sort SON annonce
           # (la photo exacte, 1 sur 50 identiques) d'« En ligne » sans recharger ; sans identité rien ne sort (rouge sur main : jamais).
@@ -202,11 +215,15 @@ jobs:
           # autre onglet, verrou du code), l'état VISIBLE une fois connecté (tout petit panneau, question d'accord) et la feuille d'accord
           # LISIBLE (contrastes ≥ 4,5:1, rouge sur 5.706 : titre 1,04:1, « Refuser » 1,24:1) — il pourrissait hors CI (15 rouges sur main).
           - part: 3
+          # (21 déc., train app 3) part 3 annulée à 45 min (≈ 46 min de bancs) : fete-vente, relier-colonnes et compte-pro-siret@LARGEURS=1512
+          # passent en part 2 (31 min).
+          # (21 déc., fete-robot) + fete-vente (part 2, ~3 min) : la fête du robot jouée UNE fois sur deux ventes PROUVÉES neuves (« +2 ventes »),
+          # jamais au rechargement ni sur un autre appareil, jamais sans preuve, mouvement réduit immobile ; règles sous 7 mutations à chaque passage.
           # (12 déc., iphone ; fusionné le 16 déc.) + iphone-natif (part 3) : barre d'état = fond peint de la page, aucun champ sous 16 px, rien ne déborde, zone sûre du bas, manifeste.
           # (20 déc., robot-differences) + robot-differences-page (le VRAI vrm-capte.js et le VRAI fond : la même lecture relue ⇒ rien redit,
           # « 1 annonce passée en pause : … », « 1 nouvelle vente : …, 45 € », fr et en) et robot-differences-app (« Maintenant » et l'île disent
           # les mêmes phrases) — part 3, ~4 min (docs/passation/2026-12-20-robot-differences.md).
-            lot: carte-orion-sans-onglet robot-guide robot-differences-page robot-differences-app extension-sobre iphone-natif annonces-gestes-ligne tuto-boite sans-filigrane scanner-filigrane annulation-email vente-mail-annonce-direct lbc-boite liens-ecrans lbc-vendeur-seul lbc-demarrage lbc-identite-privee accessibilite-contrat@BANC_SEUL=G accessibilite-contrat@BANC_SEUL=H accessibilite-contrat@BANC_SEUL=I charge-navigateur@SCENARIOS=coupe sans-feuille-seule navigation-tache rendus-coque ventes-e2@SCENARIOS=jeu,exclu argent-mois nouveau-vendeur titre-sous-icones morceau-perime statut-colis colis-retirer-propre achats-annules ce-matin retrait-contenu-code registres tout-va-bien-sondes vrai-benefice compta-finitions onglets-v3 relier-colonnes feuille-intacte@LARGEURS=390 feuille-intacte@LARGEURS=1512 mode-clair@ECRANS=annonces.vinted,messages.vinted,stock annonces-nouvel-article notifs-iphone panneau-simple panneau-reglages-conserves pannes-balayage@MODES=quota,lent compte-pro-siret@LARGEURS=390 compte-pro-siret@LARGEURS=1512 feuille-mot-de-passe traduction-rendue@LANGUES=it chiffres-croises barre-sites-prouves puces-egales espace-tuiles-uniques imprimer-ligne
+            lot: extension-sobre iphone-natif annonces-gestes-ligne tuto-boite sans-filigrane scanner-filigrane annulation-email vente-mail-annonce-direct lbc-boite liens-ecrans lbc-vendeur-seul lbc-demarrage lbc-identite-privee accessibilite-contrat@BANC_SEUL=G accessibilite-contrat@BANC_SEUL=H accessibilite-contrat@BANC_SEUL=I charge-navigateur@SCENARIOS=coupe sans-feuille-seule navigation-tache rendus-coque ventes-e2@SCENARIOS=jeu,exclu argent-mois titre-sous-icones morceau-perime statut-colis colis-retirer-propre achats-annules ce-matin retrait-contenu-code registres tout-va-bien-sondes compta-finitions feuille-intacte@LARGEURS=390 feuille-intacte@LARGEURS=1512 mode-clair@ECRANS=annonces.vinted,messages.vinted,stock annonces-nouvel-article notifs-iphone panneau-simple panneau-reglages-conserves pannes-balayage@MODES=quota,lent compte-pro-siret@LARGEURS=390 feuille-mot-de-passe traduction-rendue@LANGUES=it chiffres-croises carte-orion-sans-onglet robot-guide robot-differences-page robot-differences-app espace-tuiles-uniques
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

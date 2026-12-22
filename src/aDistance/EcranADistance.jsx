@@ -15,6 +15,7 @@
 // Instantané : la veille temps réel de l'app relaie chaque ligne changée (`vrm:ligne`, src/VeilleTempsReel.jsx) ;
 // sans elle, l'écran relit toutes les 2 s pendant qu'un geste est en vol — et le DIT.
 // ═══════════════════════════════════════════════════════════════════════════
+import { manqueVinted } from '../colisCouverture.js';
 import React from 'react';
 import { tr, heure as heureLoc, date as dateLoc, dateRelative, monnaie } from '../i18n/index.js';
 import { Page, Groupe, Rangee, Vignette, Bouton, Attente, Segmente, Feuille, Toast, PagePoussee, Champ, LogoSite, poserIcone, iconePosee, AvatarCompte } from '../natif/index.js';
@@ -58,6 +59,12 @@ import { venteHorsPlan, venteAutreHorsPlan } from '../../api/_lib/plan-regle.js'
 import { CLE_ROLES_COMPTES, roleCompte } from '../rolesComptes.js';
 import { sourcesComptes, kopsSeul, infosOutil, etiquetteOutil, lignesOutilPosees } from '../comptesKopsSeul.js';   // (11 déc., ext. 5.619) « Kops · achats »
 import { NoteVentesVieilles } from '../ventes/AnnulationNotes.jsx';   // (17 déc., lot-annule)
+// (20 déc., premiers-pas-sites) « Ajouter Leboncoin » : une rangée calme par site dont on SAIT qu'aucun compte n'est vu.
+import { sitesAAjouter } from '../premiersPas/accueilSites.js';
+import { CLE_PLATEFORMES, lirePlateformes } from '../plateformesAffichage.js';
+import { LIEN_RELIER_EBAY } from '../liensEcrans.js';
+const GroupeSitesAAjouter = lazySur(() => import('../premiersPas/AccueilSites.jsx').then((m) => ({ default: m.GroupeSitesAAjouter })));
+const FeuilleBrancherSite = lazySur(() => import('../premiersPas/AccueilSites.jsx').then((m) => ({ default: m.FeuilleBrancherSite })));
 import { CLE_COMPTES_EXCLUS, estExclu, basculerExclu } from '../../api/_lib/comptes-exclus.js';   // (9 déc., v4 30) « dans les totaux » des autres sites
 
 const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion' };
@@ -544,7 +551,8 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   const comptes = [
     ...(Array.isArray(comptesVinted) ? comptesVinted : []).filter((a) => a && a.vinted_user_id != null && garderVinted(String(a.vinted_user_id)))
       .map((a) => ({ site: 'vinted', id: String(a.vinted_user_id), nom: String(a.login || ''), lu: Math.max(lus ? Number(lus[String(a.vinted_user_id)]) || 0 : 0, Number((br.etat.comptes.find((k) => k.site === 'vinted' && k.id === String(a.vinted_user_id)) || {}).lu) || 0) || null, luSu: !!lus || br.etat.comptes.some((k) => k.site === 'vinted' && k.id === String(a.vinted_user_id) && k.lu),
-        aEnvoyer: parCompte ? Number(parCompte[String(a.vinted_user_id)] || 0) : null })),
+        // (21 déc., aposter-pas-su) un compte dont les ventes n'ont pas été lues : « — », jamais 0.
+        aEnvoyer: parCompte && !manqueVinted(colis).some((m) => m.uid === String(a.vinted_user_id)) ? Number(parCompte[String(a.vinted_user_id)] || 0) : null })),
     ...(Array.isArray(autres && autres.leboncoin) ? autres.leboncoin : []).map((c) => ({ site: 'leboncoin', id: String(c.id), nom: nomCompteLie(c), lu: Number(c.lu) || Date.parse(c.lu) || null, luSu: true, aEnvoyer: null })),
     ...(Array.isArray(autres && autres.vestiaire) ? autres.vestiaire : []).filter((c) => !c.nonIdentifie).map((c) => ({ site: 'vestiaire', id: String(c.id), nom: nomCompteLie(c), lu: Number(c.lu) || Date.parse(c.lu) || null, luSu: true, aEnvoyer: null })),
     ...(Array.isArray(autres && autres.ebay) ? autres.ebay : []).map((c) => ({ site: 'ebay', id: String(c.ref), nom: nomCompteLie(c), lu: Number(c.lu) || Date.parse(c.lu) || null, luSu: true, aEnvoyer: null })),
@@ -641,6 +649,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   const horsOffreDe = (r) => horsOffreCompte(r, { venteHorsPlan, venteAutreHorsPlan, regle: reglePlanCourante(), role: (uid) => roleCompte(roles, uid) });
   const [segComptes, setSegComptes] = React.useState('tous');
   const [ajoutOuvert, setAjoutOuvert] = React.useState(false);
+  const [siteBrancher, setSiteBrancher] = React.useState(null);   // (20 déc.) la feuille « Brancher Leboncoin »
   const [aConnecter, setAConnecter] = React.useState(null);
   // La réussite : un compte vu « Pas encore connecté » (ici, ou à une visite d'avant : mémoire de CET appareil, une
   // commodité, `vrm_aj_en_attente`) qui passe « Connecté » ⇒ la coche se dessine, la rangée glisse vers « Connectés ».
@@ -805,6 +814,12 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
         {pourquoiKopsSeul(achatOutil)}
       </Groupe> : null}
       {autresS.length ? <Groupe titre={tr('v4.comptes.autres')} attrs={{ 'data-v4-comptes': 'autres' }}>{autresS.map(ligneCompteV4)}</Groupe> : null}
+      {/* (20 déc., premiers-pas-sites) Les sites que VRM gère et où aucun compte n'est vu — seulement quand TOUT est lu (pas su ⇒ rien). */}
+      {toutLu ? <React.Suspense fallback={null}><GroupeSitesAAjouter onOuvrir={setSiteBrancher}
+        sites={sitesAAjouter(Object.fromEntries(['vinted', 'leboncoin', 'vestiaire', 'ebay'].map((x) => [x, toutes.filter((r) => r.site === x).length])), (lirePlateformes(load(CLE_PLATEFORMES, null)) || {}).sites || null)}/></React.Suspense> : null}
+      {siteBrancher ? <React.Suspense fallback={null}><FeuilleBrancherSite site={siteBrancher} onFermer={() => setSiteBrancher(null)}
+        onEbay={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: LIEN_RELIER_EBAY })); } catch (_) {} }}
+        onExtension={() => { if (onNav) onNav('extension'); }}/></React.Suspense> : null}
     </>;
   };
   const liste = g[seg] || [];

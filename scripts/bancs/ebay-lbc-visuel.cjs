@@ -51,7 +51,7 @@ const VENTES = [
   vente(7001, 'Adidas Handball Spezial bleu marine gomme taille 42 2/3', 65, 'Le paiement a été validé', il(0, 11), { transaction_user_status: 'needs_action' }),
   vente(7002, 'Nike Air Max 90 blanche taille 41', 72, 'Le paiement a été validé', il(1, 9), { transaction_user_status: 'needs_action' }),
 ];
-const ann = (id, titre, prix, o = {}) => Object.assign({ id, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, brand_title: titre.split(' ')[0], size_title: '', status: 'Très bon état', is_closed: false, is_hidden: false, is_draft: false, photo: ph(id), nPhotos: 6, view_count: 40, favourite_count: 3 }, o);
+const ann = (id, titre, prix, o = {}) => Object.assign({ id, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, brand_title: require('./_marque-banc.cjs')(titre), size_title: '', status: 'Très bon état', is_closed: false, is_hidden: false, is_draft: false, photo: ph(id), nPhotos: 6, view_count: 40, favourite_count: 3 }, o);
 const ITEMS = [ann(9101, 'Autry Reelwind gris taille 37', 84), ann(9102, 'Nike Air Max 1 Travis Scott Cactus Jack Saturn Gold taille 49,5', 145), ann(9103, 'Nike Air Max 1 Athletic Department noir jaune taille 42,5', 68)];
 const MAIN = {
   vinted_annonce_numeros: { '9101': { numero: '61', title: ITEMS[0].title }, '9102': { numero: '78', title: ITEMS[1].title }, '9103': { numero: '53', title: ITEMS[2].title } },

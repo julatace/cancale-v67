@@ -205,6 +205,7 @@ import { usageAutorise } from '../usage/collecte.js';   // (18 déc.) « Aider �
 import { CLE_CHOIX_USAGE, CLE_LOT_USAGE } from '../usage/regle.js';
 const ReglagesRobot = lazySur(() => import('../robot/ReglagesRobot.jsx'));   // (19 déc., app intelligente) « Le robot »
 const PilotageUsage = lazySur(() => import('../composants/PilotageUsage.jsx'));   // (18 déc.) « Pilotage » : propriétaire seul
+const VueEnsemble = lazySur(() => import('../admin/VueEnsemble.jsx'));   // (20 déc.) « Vue d'ensemble » en tête de Pilotage : propriétaire seul
 const AdminTechnique = lazySur(() => import('../composants/AdminTechnique.jsx'));   // (19 déc.) « Technique et statistiques » : propriétaire seul
 import { SimulationCompte } from "../SimulationCompte.jsx";
 import { OuvrirPaiements } from "../composants/OuvrirPaiements.jsx";   // (12 nov.) propriétaire seul
@@ -221,6 +222,7 @@ import NavigateursExtension from '../NavigateursExtension.jsx';   // (23 nov.) l
 import { deconnecterPartout, deconnecterAutres, cleConfirmationPartout, ligneJournal, filtrerJournal, comptesDuJournal, FILTRES_TYPE } from '../securiteCompte.js';
 import { evenementsFactures, evenementsNumeros, evenementsEmails, fusionnerJournal, filtrerPeriode, PERIODES_JOURNAL, depuisSeptJours, evenementsColisPartis, evenementsRetraitsPartout } from '../journalVrmPlus.js';
 import { departsConstates } from '../colisPartis/regle.js';   // (11 déc., decisions-expliquees) les colis vus partir, publiés par Colis
+import { CLE_FETE_REGLAGE, feteActive } from '../feteVente.js';   // (21 déc.) « Fête du robot » à chaque vente prouvée
 import { CLE_REGLAGE_DECISIONS, reglageDecisions } from '../decisions/regle.js';   // (11 déc.) « Me dire ce que VRM décide »   // (11 déc.) factures, N° réattribués, e-mails rangés
 import { CLE_JOURNAL_NUMEROS as CLE_JOURNAL_NUMEROS_VU } from '../historiqueNumero.js';
 // ⟦← App.jsx #14⟧
@@ -271,6 +273,7 @@ import { STYLES as STYLES_CHOIX, styleLu, choisirStyle } from '../natif/styleCho
 import { prefixeLike } from '../motifLike.js';
 import CoherencePanneau from '../coherence/CoherencePanneau.jsx';   // (11 déc., lot coherence-donnees) la liste des invariants
 import { useFeuilleEtat } from '../reprise/useReprise.js';   // (15 déc., reprise-partout)
+import { IDS_DEMOS as IDS_DEMOS_R } from '../demos/regle.js';   // (20 déc., demos-anim) Réglages → Aide : les démos
 // (21 nov., ux-reglages) « Comme l'iPhone » sur un iPhone, « Comme l'appareil » ailleurs (le même mode `auto`).
 const surIphone = () => { try { return /iP(hone|od)/.test(navigator.userAgent); } catch (_) { return false; } };
 const libelleApparence = (m) => (m === 'auto' ? tr(surIphone() ? 'uxr.apparence.autoIphone' : 'uxr.apparence.auto') : tr('uxr.apparence.' + m));
@@ -2551,6 +2554,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const capte = useReglageCapte();   // (14 nov., ext. 5.377)
   // (11 déc., lot decisions-expliquees) « Me dire ce que VRM décide » : allumé par défaut, seul SON « éteint » est rangé (SYNC_KEYS).
   const [decisionsOn, setDecisionsOn] = React.useState(() => reglageDecisions(load(CLE_REGLAGE_DECISIONS, null)).actif);
+  // (21 déc., Julien : « on garde la fête du robot ») La fête d'une vente prouvée (src/ecrans/FeteVente.jsx) : allumée par défaut, synchronisée.
+  const [feteOn, setFeteOn] = React.useState(() => feteActive(load(CLE_FETE_REGLAGE, null)));
+  const basculerFete = () => { const n = !feteOn; save(CLE_FETE_REGLAGE, { actif: n }); setFeteOn(n); };
   const basculerDecisions = () => { const v = reglageDecisions(load(CLE_REGLAGE_DECISIONS, null)); const n = { actif: !decisionsOn, familles: v.familles }; save(CLE_REGLAGE_DECISIONS, n); setDecisionsOn(n.actif); };
   const [rechercheReglage, setRechercheReglage] = React.useState('');
   // (5 nov., chantier G, revue 2.24) Les e-mails ne sont plus un sous-écran d'ici : la demande
@@ -2932,6 +2938,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // haut : un réglage), et son programme dans un sous-écran à son nom — le titre
       // « Mode stream » n'est plus écrit deux fois dans le sous-écran.
       // (23 nov., Julien présente VRM) Le mode présentation (src/modeStream.js) : programme fixe, propre à l'appareil.
+      { id:'fete-ventes', type:'switch', ic:'fete', lib:tr('fete.reglage.lib'), desc:tr('fete.reglage.desc'), on:feteOn, onClick:basculerFete, data:{ 'data-reglage-fete': feteOn ? 'on' : 'off' } },
       { id:'presentation', type:'switch', ic:'presentation', lib:tr('presentation.lib'), desc:tr('presentation.desc'), on:!!presentationOn, onClick:()=>poserPresentation(!presentationOn), data:{ 'data-reglage-presentation': presentationOn ? 'on' : 'off' } },
       { id:'stream-on', type:'switch', ic:'stream', lib:tr('reglages.stream-on.lib'), desc:tr('reglages.stream-on.desc'), on:!!streamOn, onClick:()=>poserStream(!streamOn), data:{ 'data-reglage-stream-on': streamOn ? 'on' : 'off' } },
       { id:'stream', type:'panneau', nu:true, ic:'filter', lib:tr('reglages.stream.lib'), desc:tr('reglages.stream.desc'), data:{ 'data-reglage-stream': streamOn ? 'on' : 'off' }, el:<ReglagesStream/> },
@@ -2997,6 +3004,17 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'quoi-de-neuf', type:'panneau', nu:true, ic:'vitrine', lib:tr('reglages.quoi-de-neuf.lib'), desc:tr('reglages.quoi-de-neuf.desc'), data:{ 'data-reglage-quoi-de-neuf':'' }, el:<QuoiDeNeufParametres onNav={setTab}/> },
       // (8 nov.) Le centre d'aide (vrm.center/aide, public/aide/) : des articles courts, une recherche.
       { id:'telephone-ordinateur', type:'panneau', ic:'telOrdi', lib:tr('reglages.telephone-ordinateur.lib'), desc:tr('reglages.telephone-ordinateur.desc'), data:{ 'data-reglage-telephone-ordinateur':'' }, el:<TelephoneOuOrdinateur/> },
+      // (20 déc., premiers-pas-sites) Revoir la bienvenue du robot (les 4 sites) et sa visite des onglets.
+      { id:'premiers-pas-anim', type:'panneau', nu:true, ic:'premiersPas', lib:tr('pps.revoir.lib'), desc:tr('pps.revoir.desc'), data:{ 'data-reglage-premiers-pas-anim':'' },
+        el:<div style={{display:'flex',flexWrap:'wrap',gap:8,padding:'8px 16px 12px'}}>
+          <Bouton variante="secondaire" onClick={()=>{ try { window.dispatchEvent(new CustomEvent('vrm:parcours-nouveau', { detail: 'accueil' })); } catch (_) {} }} data-pps-revoir="accueil">{tr('pps.revoir.accueil')}</Bouton>
+          <Bouton variante="secondaire" onClick={()=>{ setTab('journee'); setTimeout(()=>{ try { window.dispatchEvent(new Event('vrm:visite-robot')); } catch (_) {} }, 400); }} data-pps-revoir="visite">{tr('pps.revoir.visite')}</Bouton>
+        </div> },
+      // (20 déc., demos-anim) Les démos « Voir comment ça marche » : chacune rejouable ici (src/demos/), sur SON toucher.
+      { id:'demos', type:'panneau', nu:true, ic:'film', lib:tr('demo.reglages.lib'), desc:tr('demo.reglages.desc'), data:{ 'data-reglage-demos':'' },
+        el:<div style={{display:'flex',flexWrap:'wrap',gap:8,padding:'8px 16px 12px'}}>
+          {IDS_DEMOS_R.map((id)=><Bouton key={id} variante="secondaire" onClick={()=>{ try { window.dispatchEvent(new CustomEvent('vrm:demo', { detail: id })); } catch (_) {} }} data-demo-revoir={id}>{tr('demo.titre.'+id)}</Bouton>)}
+        </div> },
       // (20 déc., Julien) « Un ordinateur toujours allumé » : les cinq étapes pour que l'extension travaille quand il est loin.
       { id:'ordinateur-allume', type:'panneau', ic:'ordiAllume', lib:tr('reglages.ordinateur-allume.lib'), desc:tr('reglages.ordinateur-allume.desc'), data:{ 'data-reglage-ordinateur-allume':'' }, el:<OrdinateurAllume/> },
       { id:'centre-aide', type:'action', ic:'search', lib:tr('reglages.centre-aide.lib'), desc:tr('reglages.centre-aide.desc'), onClick:()=>{ try { window.open('/aide', '_blank', 'noopener'); } catch (_) {} }, data:{ 'data-reglage-centre-aide':'' } },
@@ -3018,7 +3036,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // voit l'entrée, et la route refuse tout autre compte (403).
       proprioInst && { id:'pilotage', type:'panneau', nu:true, ic:'euro', lib:tr('reglages.pilotage.lib'), desc:tr('reglages.pilotage.desc'), data:{ 'data-reglage-pilotage':'' }, el:<TableauProprietaire entetes={enTeteSession} PanneEl={EtatPanne}/> },
       // (18 déc.) « Pilotage » : comment VRM est utilisé (src/composants/PilotageUsage.jsx) — la route refuse tout autre compte (403).
-      proprioInst && { id:'pilotage-usage', type:'panneau', nu:true, ic:'usage', lib:tr('reglages.pilotageUsage.lib'), desc:tr('reglages.pilotageUsage.desc'), data:{ 'data-reglage-pilotage-usage':'' }, el:<React.Suspense fallback={null}><PilotageUsage entetes={enTeteSession}/></React.Suspense> },
+      proprioInst && { id:'pilotage-usage', type:'panneau', nu:true, ic:'usage', lib:tr('reglages.pilotageUsage.lib'), desc:tr('reglages.pilotageUsage.desc'), data:{ 'data-reglage-pilotage-usage':'' }, el:<React.Suspense fallback={null}><VueEnsemble entetes={enTeteSession}/><PilotageUsage entetes={enTeteSession}/></React.Suspense> },
       // (19 déc.) « Technique et statistiques » : base, services, comptes, produit, limites (src/composants/AdminTechnique.jsx) — la route refuse tout autre compte (403), rien n'est lu.
       proprioInst && { id:'admin-technique', type:'panneau', nu:true, ic:'serveur', lib:tr('reglages.technique.lib'), desc:tr('reglages.technique.desc'), data:{ 'data-reglage-technique':'' }, el:<React.Suspense fallback={null}><AdminTechnique entetes={enTeteSession} proprio={proprioInst}/></React.Suspense> },
       // (12 nov.) « Ouvrir les paiements » : chaque prérequis LU (src/ouverturePaiements.js), propriétaire seul.
@@ -6463,7 +6481,8 @@ function EmailsSetting({onComptes}) {
   //    une mesure qui n'a pas eu lieu.
   const [reg, setReg] = useState(undefined);     // { adresse: {owner,label} }
   // Même trois états : `undefined` en cours · `null` pas su · objet lu (la
-  // réponse de la route : `emails`, et `installation` pour le seul propriétaire).
+  // réponse de la route : `installation` pour le seul propriétaire ; `emails` est
+  // toujours vide depuis le 20 déc. — « C'est à moi » n'existe plus).
   const misDeCote = useMisDeCote();
   const quarantaine = misDeCote ? misDeCote.emails : misDeCote;
   // Les adresses où arrivent déjà SES emails (suggestions) : `null` = pas lu.
@@ -6483,7 +6502,6 @@ function EmailsSetting({onComptes}) {
   const espaceId=React.useId();
   const [adresseGuide,setAdresseGuide]=useState(''),[guideOuvert,setGuideOuvert]=useState(false);
   const configurerAdresse=adr=>{setAdresseGuide(adr);setGuideOuvert(true);requestAnimationFrame(()=>racine.current?.querySelector('.vrm-reception-parcours')?.scrollIntoView({block:'start',behavior:'smooth'}));};
-  const [rechercheRattachement,setRechercheRattachement]=useState(''),[limiteRattachement,setLimiteRattachement]=useState(10);
   useEffect(()=>{const ouvrir=()=>{const v=DEMANDE_ADRESSES.vers;setRubriqueEmail(v||'adresses');if(v==='journal')setJournalFiltre(DEMANDE_ADRESSES.filtre||'');};window.addEventListener('vrm:ouvrir-adresses',ouvrir);return()=>window.removeEventListener('vrm:ouvrir-adresses',ouvrir);},[]);
   const [suiviAdresses,setSuiviAdresses]=useState(null);
   const [preuves, setPreuves] = useState(undefined);
@@ -6593,59 +6611,12 @@ function EmailsSetting({onComptes}) {
     await ajouterAdresses(adresses);
   };
   const retirer = async (adr) => {
-    const ok = await askConfirm({ title: `Retirer ${adr} ?`, desc: "Les e-mails qui arriveront ensuite sur cette adresse ne te seront plus attribués : ils seront mis de côté en attendant que tu les réclames. Rien de déjà reçu n'est supprimé.", ok: 'Retirer', danger: true });
+    const ok = await askConfirm({ title: `Retirer ${adr} ?`, desc: "Les e-mails qui arriveront ensuite sur cette adresse ne te seront plus attribués : ils seront conservés, sans vendeur. Rien de déjà reçu n'est supprimé.", ok: 'Retirer', danger: true });
     if (!ok) return;
     const u = { ...(reg || {}) }; delete u[adr]; await ecrire(u);
   };
-  const rejouerUn = async (id, silencieux) => {
-    const r = await fetch('/api/email-rattacher', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(AUTH.session && AUTH.session.access_token ? { Authorization: `Bearer ${AUTH.session.access_token}` } : {}) },
-      body: JSON.stringify({ id, silencieux: !!silencieux }),
-    });
-    const j = await r.json().catch(() => ({}));
-    return !!(j && j.ok);
-  };
-  const rattacher = async (id) => {
-    setBusy(id);
-    try {
-      const ok = await rejouerUn(id, false);
-      toast(ok ? tr('td.mail.rattache') : tr('td.mail.pasRattache'));
-    } catch (_) { toast(tr('td.reseauIndisponibleReessaie')); }
-    setBusy(''); charger();
-  };
-  // ── TOUT REJOUER ────────────────────────────────────────────────────────────
-  // Après l'incident du 16→22 août (§5.43), 593 emails s'étaient accumulés ici
-  // alors qu'ils auraient dû être traités : les colis à retirer, leurs QR et
-  // leurs codes n'apparaissaient nulle part. Ce bouton les repasse dans le même
-  // traitement que s'ils venaient d'arriver.
-  // ⚠️ UN PAR UN, en attendant la réponse : on ne lâche pas 600 requêtes d'un
-  //    coup sur la fonction serveur. Et `silencieux` coupe les notifications —
-  //    sinon c'est 600 alertes pour des choses déjà faites.
-  const [lot, setLot] = useState(null);   // { fait, total, ok } pendant le rejeu
-  const toutRejouer = async () => {
-    const ids = (quarantaine || []).map(q => q.id);
-    if (!ids.length) return;
-    const go = await askConfirm({
-      title: `Rejouer ${ids.length} e-mail${ids.length > 1 ? 's' : ''} ?`,
-      desc: "Ils repassent dans le traitement normal : colis à retirer avec leur QR et leur code, bordereaux, ventes, offres.\n\nAucune notification ne sera envoyée, et rien n'est supprimé tant que le traitement n'a pas abouti.",
-      ok: 'Tout rejouer',
-    });
-    if (!go) return;
-    let ok = 0;
-    setLot({ fait: 0, total: ids.length, ok: 0 });
-    for (let i = 0; i < ids.length; i++) {
-      try { if (await rejouerUn(ids[i], true)) ok++; } catch (_) {}
-      setLot({ fait: i + 1, total: ids.length, ok });
-    }
-    setLot(null);
-    toast(tr('td.mail.traites', { n: ok, total: ids.length }));
-    charger();
-  };
+  // (20 déc., décision de Julien) « C'est à moi », « Réessayer les N e-mails » : RETIRÉS — la réclamation n'existe plus.
   const liste = Object.keys(reg || {});
-  const enAttente = Array.isArray(quarantaine) ? quarantaine : [];
-  const motsRattachement=rechercheRattachement.trim().toLocaleLowerCase('fr-FR');
-  const rattachementsVisibles=enAttente.filter(q=>!motsRattachement||[q.sujet,q.raison].join(' ').toLocaleLowerCase('fr-FR').includes(motsRattachement));
   // ── CE QUE LA ROUTE DIT AU SEUL PROPRIÉTAIRE DE L'INSTALLATION ─────────────
   const inst = (misDeCote && misDeCote.installation) || null;
   const pers = inst ? phrasePersonne(inst.personne) : null;
@@ -6694,7 +6665,7 @@ function EmailsSetting({onComptes}) {
   const toutesSugg = async () => {
     const ok = await askConfirm({
       title: `Ajouter ${sugg.length} adresses ?`,
-      desc: `${promesse === 'confirmation' ? "Un lien de confirmation part à chacune : une fois confirmée, les e-mails qui arrivent dessus te sont attribués, et ceux déjà mis de côté te sont proposés." : promesse === 'directe' ? 'Les e-mails qui arrivent dessus te seront attribués, et ceux déjà mis de côté te seront proposés.' : "Les e-mails qui arrivent dessus sont gardés entiers — rien n'est perdu."}\n\n${sugg.map((v) => v.adresse).join('\n')}`,
+      desc: `${promesse === 'confirmation' ? "Un lien de confirmation part à chacune : une fois confirmée, les e-mails qui arrivent dessus te sont attribués." : promesse === 'directe' ? 'Les e-mails qui arrivent dessus te seront attribués.' : "Les e-mails qui arrivent dessus sont gardés entiers — rien n'est perdu."}\n\n${sugg.map((v) => v.adresse).join('\n')}`,
       ok: 'Les ajouter',
     });
     if (ok) await ajouterAdresses(sugg.map((v) => v.adresse));
@@ -6824,10 +6795,8 @@ function EmailsSetting({onComptes}) {
           <span><span style={{color:C.muted}}>{tr('mcy.adr.exemple1')}</span>{tr('mcy.adr.exemple2')}<b style={{whiteSpace:'nowrap'}}>tonnom@exemple.fr</b>{tr('mcy.adr.exemple3')}</span>
           <span aria-hidden="true" style={{color:C.muted,marginTop:2}}><Icon name="clock" size={14}/></span>
           <span data-adresses-promesse={promesse}>{promesse === 'confirmation'
-            ? "Adresse absente ou pas confirmée ? E-mails gardés, proposés une fois confirmée."
-            : promesse === 'directe'
-              ? "Adresse absente ? E-mails gardés, proposés dès que tu l'ajoutes."
-              : "Adresse absente ? E-mails gardés, rien n'est perdu."}</span>
+            ? tr('mail.adr.promesseConfirmation')
+            : "Adresse absente ? E-mails gardés, rien n'est perdu."}</span>
         </div>
         <div data-adresse-transfert-vrm="" style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:8,marginTop:10,fontSize:12}}><span>Adresse de transfert : <b style={{overflowWrap:'anywhere'}}>{ADRESSE_COLLECTRICE}</b></span><Bouton variante="secondaire" taille="petit" onClick={async()=>{try{await navigator.clipboard.writeText(ADRESSE_COLLECTRICE);toast(tr('td.adresseTransfertCopiee'));}catch(_){toast(tr('td.selectionneAdresseAfficheeCopier'));}}}>Copier l’adresse</Bouton></div>
         <details style={{marginTop:8}}>
@@ -6856,46 +6825,8 @@ function EmailsSetting({onComptes}) {
         onNav={(t)=>{try{window.dispatchEvent(new CustomEvent('vrm:aller',{detail:t}));}catch(_){}}}
         onNum={(n)=>{try{window.dispatchEvent(new CustomEvent('vrm:fiche-article',{detail:String(n)}));}catch(_){}}}/>}
     </div>
-    <div id={espaceId+'-reception'} data-email-panneau="reception" hidden={rubriqueEmail==='a-traiter'||rubriqueEmail==='journal'}>
-      <SuiviReceptionEmails onAdresseGuide={setAdresseGuide} adresseGuide={adresseGuide} guideOuvert={guideOuvert} onFermerGuide={()=>setGuideOuvert(false)} onVoirReception={()=>setRubriqueEmail('reception')} onJournal={ouvrirJournal} onOnglet={setRubriqueEmail} section={rubriqueEmail==='adresses'?'configuration':'reception'} key={uid} owner={uid} headers={sbAuth} theme={C} version={versionReception} onAdresses={setSuiviAdresses} onComptes={onComptes} onDeclarer={ajouterAdresses} preuves={preuves} onConfirmer={adr=>confirmerAdresse(adr,false)} quarantaine={quarantaine} onVerifier={()=>{setRubriqueEmail('a-traiter');requestAnimationFrame(()=>racine.current?.querySelector('[data-emails-mis-de-cote]')?.scrollIntoView({block:'center',behavior:'smooth'}));}}/>
-    </div>
-    <div id={espaceId+'-a-traiter'} data-email-panneau="a-traiter" hidden={rubriqueEmail!=='a-traiter'} className="vrm-email-rattachement">
-      <h3>E-mails à rattacher</h3><p>Adresse pas reliée : touche « C’est à moi » sur les tiens.</p>
-      {quarantaine===undefined&&<p role="status">Lecture des e-mails mis de côté…</p>}
-      {Array.isArray(quarantaine)&&quarantaine.length===0&&<div className="vrm-email-vide">Aucun e-mail à rattacher pour le moment.</div>}
-      {/* Pas su ≠ aucun. Une seule phrase, et seulement si le registre, lui, a
-          été lu (sinon la pastille du dessus et le bloc de Réglages le disent). */}
-      {quarantaine === null && (
-        <EtatPanne data-mis-de-cote="pas-su" quoi="Les e-mails mis de côté" raison="Je n’ai pas pu vérifier s’il y en a pour toi. Rien n’est perdu." onReessayer={charger}/>
-      )}
-      {enAttente.length > 0 && (
-        <div data-emails-mis-de-cote="" style={{marginTop:12,borderTop:`1px solid ${C.border}`,paddingTop:10}}>
-          <div style={{fontSize:13,fontWeight:600,color:C.text,marginBottom:6}}>{enAttente.length} email{enAttente.length>1?'s':''} conservé{enAttente.length>1?'s':''}</div>
-          <ChampRecherche className="vrm-email-recherche-champ" valeur={rechercheRattachement} onChange={v=>{setRechercheRattachement(v);setLimiteRattachement(10);}} label={tr('td.rechercherEMailsRattacher')} placeholder={tr('td.sujetOuMotif')} micro voix="brut"/>
-          {motsRattachement&&<p className="vrm-email-resultats">{rattachementsVisibles.length} sur {enAttente.length} · recherche appliquée</p>}
-          {/* (30 oct.) Un parcours : où j'en suis, une barre, combien. */}
-          {lot ? <Avancement titre={`Email ${Math.min(lot.fait + 1, lot.total)} sur ${lot.total}`} part={lot.total ? lot.fait / lot.total : 0}
-              phrase={tr('ta17.d.emailsRetraites')}
-              compte={compteAvancement({ faites: lot.ok, ratees: lot.fait - lot.ok, restent: lot.total - lot.fait, motFait: 'traité' })}
-              data={{ 'data-rejeu-lot': `${lot.fait}/${lot.total}` }}/>
-            : <Bouton variante="primaire" plein onClick={toutRejouer}  style={{marginBottom:10}}>
-              {enAttente.length>1?`Réessayer les ${enAttente.length} e-mails`:'Réessayer cet e-mail'}
-            </Bouton>}
-          {rattachementsVisibles.slice(0,limiteRattachement).map(q => (
-            <div key={q.id} style={{display:'flex',alignItems:'center',gap:8,padding:'7px 0',borderTop:`1px solid ${C.border}`}}>
-              <span style={{flex:'1 1 130px',minWidth:0,fontSize:12,color:C.text,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>
-                {q.sujet || '(sans sujet)'} <span style={{color:C.muted}}>· {q.raison || ''}</span>
-              </span>
-              <Bouton variante="secondaire" taille="petit" disabled={busy===q.id || !!lot} onClick={()=>rattacher(q.id)}
-                 style={{flexShrink:0}}>
-                {busy===q.id ? '…' : "C'est à moi"}
-              </Bouton>
-            </div>
-          ))}
-          {rattachementsVisibles.length===0&&<div className="vrm-email-vide">Aucun e-mail ne correspond à cette recherche.</div>}
-          {rattachementsVisibles.length>limiteRattachement&&<button type="button" className="vrm-email-suivants" onClick={()=>setLimiteRattachement(n=>n+10)}>Afficher les suivants ({rattachementsVisibles.length-limiteRattachement})</button>}
-        </div>
-      )}
+    <div id={espaceId+'-reception'} data-email-panneau="reception" hidden={rubriqueEmail==='journal'}>
+      <SuiviReceptionEmails onAdresseGuide={setAdresseGuide} adresseGuide={adresseGuide} guideOuvert={guideOuvert} onFermerGuide={()=>setGuideOuvert(false)} onVoirReception={()=>setRubriqueEmail('reception')} onJournal={ouvrirJournal} onOnglet={setRubriqueEmail} section={rubriqueEmail==='adresses'?'configuration':'reception'} key={uid} owner={uid} headers={sbAuth} theme={C} version={versionReception} onAdresses={setSuiviAdresses} onComptes={onComptes} onDeclarer={ajouterAdresses} preuves={preuves} onConfirmer={adr=>confirmerAdresse(adr,false)} quarantaine={quarantaine}/>
     </div>
     </EspaceEmails>
     </div>

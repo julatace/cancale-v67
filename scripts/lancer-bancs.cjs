@@ -128,6 +128,7 @@ Object.assign(DUREES_CI, {
   'photos-nettes': 180,   // (19 déc., photos-nettes-ventes) Achats (2), Annonces, Ventes 390 (rangées, Terminées, fiche) + 1512
   'apprentie-enregistre': 150, 'publier-geste-appris': 240, 'publier-lbc-progression': 90,   // (19 déc., apprentie) l'enregistreur, le geste rejoué, la progression
   'scanner-lecture': 200,   // (18 déc., scanner-colis) 6 scènes, caméra simulée
+  'scanner-colis-identite': 260,   // (21 déc., scanner-colis) 5 scènes, caméra simulée, une page rechargée hors ligne
   'annulation-email': 120,   // (13 déc., annulation-email) 390 sombre × 3 variantes
   'vente-mail-annonce-direct': 200,   // (16 déc.) tel + ordi × (photo, sans photo), l'e-mail rangé app ouverte
   'sans-filigrane': 300,   // (13 déc., sans-filigrane) 4 combinaisons × 2 parcours
@@ -144,7 +145,7 @@ Object.assign(DUREES_CI, {
   'parcours-iphone': 420,
   'barre-sites-prouves': 240,   // (19 déc., onglets-sites) 7 profils × 390 et 1512 sombre (estimé, pas encore mesuré en CI)   // (18 déc., B5) la journée au doigt, 390, un thème (~7 min ici, machine chargée)
   'sans-feuille-seule': 486, 'accessibilite': 909, 'accessibilite-clavier': 437, 'imprimer-compte-exact': 433, 'navigation-tache': 429,
-  'aujourdhui-portes-27nov': 348, 'onglets-v3': 303, 'vrai-benefice': 287, 'iphone-reprise': 268, 'charge-navigateur': 431,
+  'aujourdhui-portes-27nov': 348, 'argent-pas-calcule': 150, 'onglets-v3': 303, 'vrai-benefice': 287, 'iphone-reprise': 268, 'charge-navigateur': 431,
   'statut-fiscal': 221, 'barre-achats': 218, 'declare-urssaf': 217, 'budget-vitesse': 414, 'nouveau-vendeur': 200, 'defilement-navigation': 162,
   'choix-compte': 161, 'ventes-e2': 391, 'annonces-actions': 150, 'apercu-net': 140, 'prix-mini-en-ligne': 134, 'espace-demo': 131,
   'statut-colis': 130, 'compta-finitions': 128, 'suivi-urssaf': 125, 'retraits-suivi': 124, 'chiffres-coherents': 123, 'achats-export': 121,

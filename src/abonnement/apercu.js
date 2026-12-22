@@ -40,7 +40,14 @@ const signature = (el) => el.tagName + '|' + (typeof el.className === 'string'
 
 // Les lignes d'une liste : au moins 4 enfants de même forme (balise + classes).
 export function lignesDeListe(el) {
+  // (20 déc.) Les cellules d'une rangée de tableau sont des COLONNES, pas des lignes.
+  if (el.tagName === 'TR') return null;
   const enfants = Array.from(el.children || []);
+  // (20 déc.) Le corps d'un tableau est une liste de données quelle que soit sa longueur : 3 ventes à envoyer
+  // restaient toutes floutées (aucune liste de 4), contre « les 3 premières lignes nettes ».
+  // Pareil pour la liste groupée de l'app (`ListeGroupee`, src/natif/v3.jsx : une rangée par article), au téléphone.
+  if (el.tagName === 'TBODY') { const tr = enfants.filter((c) => c.tagName === 'TR'); return tr.length ? tr : null; }
+  if (el.classList && el.classList.contains('n-v3-liste')) return enfants.length ? enfants : null;
   if (enfants.length < 4) return null;
   const n = new Map();
   for (const c of enfants) { const s = signature(c); n.set(s, (n.get(s) || 0) + 1); }
@@ -80,6 +87,20 @@ export function effacerApercu(racine) {
   racine.removeAttribute('data-apercu');
 }
 
+// (20 déc.) Une « liste » dont une ligne porte elle-même un tableau ou une liste de
+// blocs est une MISE EN PAGE (les sections d'un écran), pas une liste de données :
+// sinon la 4e section, celle du tableau des ventes, était floutée tout entière.
+function listesDeDonnees(racine) {
+  const listes = new Map();
+  for (const el of racine.querySelectorAll('*')) { const l = lignesDeListe(el); if (l) listes.set(el, l); }
+  const porte = new Set();
+  const monter = (el) => { for (let p = el.parentElement; p && p !== racine && !porte.has(p); p = p.parentElement) porte.add(p); };
+  racine.querySelectorAll('table').forEach((t) => { porte.add(t); monter(t); });
+  for (const [el, l] of listes) if (l.some((r) => r.children.length > 0 && !EN_LIGNE.has(r.tagName))) monter(el);
+  for (const [el, l] of listes) if (l.some((r) => porte.has(r))) listes.delete(el);
+  return listes;
+}
+
 // Marque l'écran. `style(el)` rend le poids de police (injecté : testable hors
 // navigateur). Rend { nettes, floutees } (nombre de lignes de liste).
 // (20 déc.) `netLigne(el)` (facultatif) : une ligne au-delà des 3 premières reste NETTE si elle le rend vrai — pour un
@@ -92,6 +113,8 @@ export function marquerApercu(racine, style = (el) => { try { return getComputed
   // Le rang de chaque ligne déclarée dans SA liste (groupes frères de même forme réunis), dans l'ordre du document.
   const rang = new Map();
   const listes = new Map();
+  // (20 déc.) Les listes de DONNÉES non déclarées (une mise en page de sections n'en est pas une, voir `listesDeDonnees`).
+  const listesAuto = listesDeDonnees(racine);
   let nListe = 0;
   const declarees = Array.from(racine.querySelectorAll(LIGNES_DECLAREES))
     .filter((e) => !(e.closest && e.closest(CACHE_JAMAIS_MONTRE)) && !(e.parentElement && e.parentElement.closest(LIGNES_DECLAREES)));
@@ -116,7 +139,7 @@ export function marquerApercu(racine, style = (el) => { try { return getComputed
     if (el.matches && el.matches(CACHE_JAMAIS_MONTRE)) { flouter(el); return; }
     if (!dejaRangee && rang.has(el)) { const x = rang.get(el); ligne(el, x.i, x.id); return; }
     // Une ligne de tableau n'est jamais une liste de cellules.
-    const lignes = el.tagName === 'TR' ? null : lignesDeListe(el);
+    const lignes = el.tagName === 'TR' ? null : (listesAuto.get(el) || null);
     if (lignes) {
       const id = 'a' + (++nAuto);
       lignes.forEach((r, i) => { if (rang.has(r)) visiter(r, net); else ligne(r, i, id); });

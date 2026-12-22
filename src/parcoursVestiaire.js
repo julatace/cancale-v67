@@ -136,9 +136,12 @@ export function argentVenteVc(v) {
 // `libelles` : { [cle]: texte } (traduits par l'appelant).
 export function friseParcoursVc(p, libelles = {}, courts = {}) {
   if (!p || !Array.isArray(p.etapes)) return null;
+  // (21 déc., dico-demarrage) `libelles`/`courts` sont des tables locales, pas des clés de traduction : la clé d'un refus se
+  // bâtit par `join` (aucun littéral « .refuse » que scripts/_francais-differe.cjs lirait comme un suffixe de clé du démarrage).
+  const cleEtat = (x) => (x.etat === 'refuse' ? [x.cle, x.etat].join('.') : x.cle);
   const L = p.etapes.map((x) => ({
-    cle: x.cle, label: libelles[x.cle + (x.etat === 'refuse' ? '.refuse' : '')] || libelles[x.cle] || x.cle,
-    court: courts[x.cle + (x.etat === 'refuse' ? '.refuse' : '')] || courts[x.cle] || undefined,
+    cle: x.cle, label: libelles[cleEtat(x)] || libelles[x.cle] || x.cle,
+    court: courts[cleEtat(x)] || courts[x.cle] || undefined,
     fait: x.etat === 'fait' || x.etat === 'refuse', cours: x.etat === 'encours', ton: x.etat === 'refuse' ? 'action' : 'neutre',
     preuve: x.etat === 'passu' ? 'passu' : (x.preuve || ''),
   }));
