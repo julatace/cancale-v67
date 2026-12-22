@@ -221,8 +221,15 @@ async function main() {
 
         // H5 — un geste hors ligne : « Retiré » sur le code 4321 (Achats → à retirer).
         await aller(pg, '?tab=retraits'); await pg.waitForTimeout(3500);
-        const bouton = pg.locator('[data-colis-retire]').first();
-        if (!(await bouton.count().catch(() => 0))) { await pg.locator('[data-rp-comptoir]').first().click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(1500); }
+        // (reprise du 22 déc. soir) Le geste « Retiré » selon le design servi : le bouton de la carte d'avant, la rangée longue, la
+        // ligne d'Achats, ou le guichet ouvert par le billet (le code) — toujours SON toucher, jamais un geste simulé.
+        const SEL_RETIRE = '[data-colis-retire]:visible, [data-rp-longue-retire]:visible, [data-av-retire]:visible, [data-rp-verif-geste="retire"]:visible, [data-qr-plein-retirer]:visible, [role="dialog"] button:has-text("Retiré"), [role="dialog"] button:has-text("retiré")';
+        const bouton = pg.locator(SEL_RETIRE).first();
+        // Sans bouton sur la carte : le comptoir (design d'avant), puis le billet du code (il ouvre le code en grand, qui porte « Retiré »).
+        for (const ouvre of ['[data-rp-comptoir]:visible', '[data-rp-billet]:visible']) {
+          if (await bouton.count().catch(() => 0)) break;
+          await pg.locator(ouvre).first().click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(1500);
+        }
         const aBouton = await bouton.count().catch(() => 0);
         let fait = false;
         if (aBouton) { await bouton.click({ timeout: 4000 }).then(() => { fait = true; }).catch(() => {}); await pg.waitForTimeout(800);
