@@ -55,6 +55,7 @@ import { creerAuthenticiteEbay } from './_lib/ebay-authenticite.js';
 // (15 nov., eBay complet 2) L'argent réel (Finances, signé), le trafic, la santé du compte, les litiges.
 import { creerTableauEbay } from './_lib/ebay-tableau.js';
 import { creerImpayesFraisEbay } from './_lib/ebay-impayes-frais.js';   // (9 déc., ebay-impayes-frais) l'acheteur qui ne paie pas · les frais par vente
+import { creerLotsEbay } from './_lib/ebay-lots.js';   // (22 déc., dropshipping-22dec) stock en lot, coûts par article, section Dropshipping, journal des n° de suivi
 import { creerPubEbay } from './_lib/ebay-pub.js';   // (9 déc., lot ebay-instantane) la pub eBay rapporte-t-elle ?
 import { creerDormantesEbay } from './_lib/ebay-dormantes.js';   // (9 déc., lot ebay-dormantes-groupe)
 import { creerMarketingEbay } from './_lib/ebay-marketing.js';   // (9 déc., lot ebay-marketing) promotion gardée (éteinte, plafond), « rentable ? »
@@ -2462,6 +2463,7 @@ const apresVenteEbay=creerApresVenteEbay({fetcher:fetchEbay,accessToken:jetonDe,
 const expeditionEbay=creerExpeditionEbay({fetcher:fetchEbay,accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,estProprio:(ctx)=>!!proprioEbay()&&ctx&&ctx.owner===proprioEbay()});
 const toutEbay=creerToutEbay({fetcher:fetchEbay,accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
   marquerCommandeAnnulee:async(orderId,ctx)=>{let vu=false;const r=await modifierDonnee(ligneDe('ebay_orders',ctx),ctx.owner,(d)=>{const n=annulerCommandeRangee(d,orderId);vu=!!n;return n;});return r===true?vu:(r===null?null:false);}});
+const lotsEbay=creerLotsEbay({jetonDe,tradingCall:(t,n,x)=>tradingCall(t,n,x),lireDonnee,modifierDonnee,ligneDe});
 const impayesFraisEbay=creerImpayesFraisEbay({fetcher:fetchEbay,accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
   marquerCommandeAnnulee:async(orderId,ctx)=>{let vu=false;const r=await modifierDonnee(ligneDe('ebay_orders',ctx),ctx.owner,(d)=>{const n=annulerCommandeRangee(d,orderId);vu=!!n;return n;});return r===true?vu:(r===null?null:false);}});
 
@@ -2733,7 +2735,15 @@ async function handleApp(req, res) {
       taches:(ctx)=>tachesEbay(ctx),
       commande:(ctx)=>gestionEbay.commande(b,ctx),
       transporteurs:(ctx)=>gestionEbay.transporteurs(b,ctx),
-      expedier:(ctx)=>gestionEbay.expedier(b,ctx),
+      // (22 déc., dropshipping-22dec) Un n° de suivi déjà envoyé pour UNE AUTRE commande est refusé (journal
+      // `ebay_suivis_envoyes`), puis rangé après l'envoi accepté — le suivi en lot passe par ici, une commande à la fois.
+      expedier:async(ctx)=>{const g=await lotsEbay.gardeSuivi(b,ctx);if(g)return g;const r=await gestionEbay.expedier(b,ctx);if(r&&r.body&&r.body.ok&&!r.body.deja)r.body.journal=await lotsEbay.noterSuivi(b,ctx);return r;},
+      suivispris:(ctx)=>lotsEbay.suivispris(b,ctx),
+      stocklot:(ctx)=>lotsEbay.stocklot(b,ctx),
+      coutslire:(ctx)=>lotsEbay.coutslire(b,ctx),
+      coutsecrire:(ctx)=>lotsEbay.coutsecrire(b,ctx),
+      dslire:(ctx)=>lotsEbay.dslire(b,ctx),
+      dsecrire:(ctx)=>lotsEbay.dsecrire(b,ctx),
       messageacheteur:(ctx)=>gestionEbay.contacterAcheteur(b,ctx),
       messages:async(ctx)=>{const r=await gestionEbay.messages(b,ctx);if(b.page==null||Number(b.page)===1)await rangerResumeMessages(ctx,r);return r;},
       message:(ctx)=>gestionEbay.message(b,ctx),
@@ -2923,7 +2933,7 @@ async function handleApp(req, res) {
         :'Je n\'ai pas pu relire sur quel site eBay ton compte est inscrit — rien n\'a été envoyé. Réessaie dans un moment.'});
       return;
     }
-    const commerciales=new Set(['facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher','europepublier','reclamationsuivi','reclamationrembourser','retourrecu','annulervendeur','expeditionmodifier','expeditioncreer']);
+    const commerciales=new Set(['stocklot','facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher','europepublier','reclamationsuivi','reclamationrembourser','retourrecu','annulervendeur','expeditionmodifier','expeditioncreer']);
     // (2 nov., audit « plateformes » P12) Publier et changer un prix ENGAGENT
     // (une annonce mise en vente, un prix qui vend) : comme `programmer`,
     // `retirer`, `regleoffre` et `modifierannonce`, le serveur exige la
