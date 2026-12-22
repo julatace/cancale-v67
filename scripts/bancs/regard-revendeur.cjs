@@ -69,10 +69,12 @@ const motsALEcran = (pg) => pg.evaluate(() => {
 });
 // L'écran où l'on est : l'onglet (adresse) et la feuille du dessus — un changement = un écran de plus.
 const ecranIci = (pg) => pg.evaluate(() => {
-  const q = new URLSearchParams(location.search);
-  const feuilles = [...document.querySelectorAll('[role="dialog"], .vrm-feuille, .vrm-confirmation, [data-feuille]')].filter((e) => e.getClientRects().length && (!e.checkVisibility || e.checkVisibility()));
+  const vis = (e) => e.getClientRects().length && (!e.checkVisibility || e.checkVisibility());
+  // L'écran monté et montré (chaque écran a sa racine `data-attente-ecran`), puis la feuille du dessus.
+  const ecr = [...document.querySelectorAll('[data-attente-ecran]')].filter(vis).map((e) => e.getAttribute('data-attente-ecran')).join('+');
+  const feuilles = [...document.querySelectorAll('[role="dialog"], [role="menu"], .vrm-feuille, .vrm-confirmation, [data-feuille]')].filter(vis);
   const f = feuilles[feuilles.length - 1];
-  return `${q.get('tab') || 'journee'}|${q.get('site') || ''}|${f ? (f.getAttribute('aria-label') || f.className || 'feuille').slice(0, 40) : ''}`;
+  return `${ecr || location.search}|${f ? (f.getAttribute('aria-label') || f.getAttribute('data-feuille') || f.className || 'feuille').slice(0, 40) : ''}`;
 }).catch(() => '?');
 async function sondeCibles(pg) {
   return pg.evaluate(() => [...document.querySelectorAll('button, a, [role=button], [role=menuitem], [role=tab], summary, input')].filter((e) => e.getClientRects().length && (!e.checkVisibility || e.checkVisibility())).slice(0, 120).map((e) => {

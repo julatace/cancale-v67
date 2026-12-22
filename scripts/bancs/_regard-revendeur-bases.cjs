@@ -59,6 +59,9 @@ const BASES = {
       { id: 'ebay_orders', data: { orders: S.COMMANDES, capturedAt: now - 10 * 60e3, complet: true, lues: S.COMMANDES.length, total: S.COMMANDES.length } },
       { id: 'ebay_messages', data: { nonLus: 2, ids: S.MESSAGES.map((x) => x.id), complet: true, capturedAt: now - 10 * 60e3 } },
       { id: 'ebay_finances', data: { ok: true, dispo: '96.40', enAttente: '193.80', retenu: null, total: '290.20', devise: 'EUR', capturedAt: now - 10 * 60e3 } });
+    // L'étiquette PRÉPAYÉE d'eBay, reçue par e-mail, pour chaque commande à expédier (forme d'ebay-seul-parcours, P4) :
+    // c'est elle que Sophie imprime (§2.8 : VRM n'achète jamais d'étiquette).
+    S.COMMANDES.filter((c) => c.orderFulfillmentStatus === 'NOT_STARTED').forEach((c, i) => b.rows.push({ id: 'email_bordebay_' + c.orderId, data: { _pdf: true, pdf: 'JVBERi0xLjQK', suiviPdf: '6A1234567890' + i, transporteurPdf: 'Colissimo' } }));
     b.abonnement = { ok: true, acces: true, statut: 'active', plan: 'pro', configure: true };
     b.__ebaySeul = S;
     return b;
