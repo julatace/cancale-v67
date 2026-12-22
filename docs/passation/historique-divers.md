@@ -4380,3 +4380,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 22 déc. 2026, train ext 11)
 - **22 déc. · Publication programmée** (série → « Programmer » : jour, plage, espacement au hasard ou fixe ; file : annuler, maintenant, continuer) ; ext. 5.761 `publierprog` · `2026-12-22-publication-programmee.md` · geste : extension du train.
+
+### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 22 déc. 2026, ia-en-ligne : CLAUDE.md sous 60 Ko)
+- **22 déc. · Train ext 11 (ext. 5.761.0)** : #2394 Publier refait + en série, #2390 panneau des offres, #2388 offres finales (sûres sans 063/064), #2395 automatismes réglables, V-Tools/Souk, vigie Vinted, republication sans choix de chemin (relecture `encoursprofonds` écartée : son audit rouge), e-mail « livré » sans effet, #2381 retours Kops + dessin, cartes « À retirer », aperçu tout flou, #2391 premier lancement, publication programmée (`publierprog`) ; aucune migration appliquée · détail : `historique-divers.md` (« train ext 11 ») · geste : installer 5.761.0.

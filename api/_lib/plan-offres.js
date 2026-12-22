@@ -17,13 +17,16 @@
 // src/accueil-reglages.js, les CGV, les bancs (scripts/bancs/_prix-offres.cjs) et audit-offres-finales les vérifient).
 export const PRIX_EXTENSION_CENTIMES = 1000;
 export const PRIX_PRO_CENTIMES = 2000;
+// (22 déc., Julien, décision finale de l'offre IA) « Illimité » (id `illimite`, 25,00 €) : Tout VRM + l'IA en ligne
+// affichée ILLIMITÉE (plafond de sécurité caché, `IA_EN_LIGNE`). Un NOUVEAU plan : Tout VRM (20 €) garde son id `pro`.
+export const PRIX_ILLIMITE_CENTIMES = 2500;
 
 // (21 déc., premier lancement) Une place de compte Vinted LIBÉRÉE (Paramètres → Abonnement, migration 065) reste gelée ce
 // nombre de jours pour tout AUTRE compte : une place sert au plus un nouveau compte par 7 jours (pas de rotation).
 export const GEL_PLACE_JOURS = 7;
 
 // LES OFFRES VENDUES, dans l'ordre de l'écran. Il n'y en a pas d'autre.
-export const OFFRES_VENDUES = Object.freeze(['gratuit', 'extension', 'pro']);
+export const OFFRES_VENDUES = Object.freeze(['gratuit', 'extension', 'pro', 'illimite']);
 
 // LES LIMITES DE CHAQUE OFFRE (21 déc.) — lues par la règle (plan-regle.js : `QUOTAS_GRATUIT`, `droitsDuPlan`), le
 // serveur (route `permis` : comptes et quotas), les écrans et les bancs. `null` = sans limite.
@@ -46,6 +49,8 @@ export const LIMITES_OFFRES = Object.freeze({
   gratuit: Object.freeze({ comptesVinted: 1, republications: 5, favoris: 10, offresJour: 2, kops: false, crm: false, app: 'apercu', numerosVrm: false, achatsRelies: false, filigrane: false, plateformes: 'vinted' }),
   extension: Object.freeze({ comptesVinted: 5, republications: null, favoris: null, offresJour: null, kops: false, crm: false, app: 'essentiel', numerosVrm: false, achatsRelies: false, filigrane: false, plateformes: 'vinted' }),
   pro: Object.freeze({ comptesVinted: null, republications: null, favoris: null, offresJour: null, kops: true, crm: true, app: 'complete', numerosVrm: true, achatsRelies: true, filigrane: true, plateformes: 'toutes' }),
+  // (22 déc.) Illimité : exactement Tout VRM ; seule l'IA en ligne change (`IA_EN_LIGNE`).
+  illimite: Object.freeze({ comptesVinted: null, republications: null, favoris: null, offresJour: null, kops: true, crm: true, app: 'complete', numerosVrm: true, achatsRelies: true, filigrane: true, plateformes: 'toutes' }),
 });
 
 // Les offres, en clair : une phrase par offre, la même dans l'app, la page d'accueil et (en substance) les CGV.
@@ -53,5 +58,25 @@ export const LIMITES_OFFRES = Object.freeze({
 export const OFFRES = Object.freeze({
   gratuit: Object.freeze({ nom: 'Gratuit', phrase: '1 compte Vinted, 5 republications et 10 messages aux favoris par mois. VRM en aperçu.' }),
   extension: Object.freeze({ nom: 'Extension', phrase: 'L’extension sans limite, jusqu’à 5 comptes Vinted, Vinted seulement. Dans VRM : tes colis et tes bordereaux, à ton numéro ou au titre.' }),
-  pro: Object.freeze({ nom: 'Tout VRM', phrase: 'Absolument tout : comptes illimités, Leboncoin, Vestiaire et eBay, numéros VRM, compta, achats reliés, CRM et Kops.' }),
+  pro: Object.freeze({ nom: 'Tout VRM', phrase: 'Absolument tout : comptes illimités, Leboncoin, Vestiaire et eBay, numéros VRM, compta, achats reliés, CRM et Kops. IA en ligne : 25 annonces et 500 réponses par mois.' }),
+  illimite: Object.freeze({ nom: 'Illimité', phrase: 'Tout VRM, sur toutes les plateformes, sans aucune limite — l’IA en ligne comprise, sur téléphone et sur tout navigateur.' }),
 });
+
+// ════════════════════════════════════════════════════════════════════════════
+//  L'IA EN LIGNE (22 déc. 2026, lot ia-en-ligne — DÉCISION FINALE de Julien, remplace les « packs IA ») :
+//  l'IA de Chrome reste GRATUITE et illimitée partout ; l'IA EN LIGNE (une IA plus forte, sur téléphone et sur tout
+//  navigateur) n'est donnée qu'à un abonné PAYÉ (jamais pendant l'essai de 3 jours), par mois civil, sans report :
+//    · Tout VRM (`pro`, 20 €) : 25 annonces et 500 réponses par mois, compteur visible ;
+//    · Illimité (`illimite`, 25 €) : affichée ILLIMITÉE, aucun compteur ; un PLAFOND DE SÉCURITÉ CACHÉ, 2 000 annonces et
+//      20 000 réponses par mois : au-delà « Usage inhabituel, contacte-nous », aucun frais en plus, l'Administration le
+//      signale (CGV : « usage raisonnable ») ;
+//    · tout autre plan (Gratuit, Extension, ancien Solo) : 0 — l'IA de Chrome seulement.
+//  `budgetCentimes` : la dépense IA maximale d'UN compte sur un mois (au-delà, « usage inhabituel » : un usage anormal
+//  ne coûte jamais plus que ce que l'abonné paie). Calcul et sources : docs/passation/2026-12-22-ia-en-ligne.md.
+//  ⚠️ PRIX ET QUANTITÉS PROPOSÉS, À CONFIRMER PAR JULIEN pour les budgets (les quantités sont les siennes).
+// ════════════════════════════════════════════════════════════════════════════
+export const IA_EN_LIGNE = Object.freeze({
+  pro: Object.freeze({ annonces: 25, reponses: 500, illimiteAffiche: false, budgetCentimes: 150 }),
+  illimite: Object.freeze({ annonces: 2000, reponses: 20000, illimiteAffiche: true, budgetCentimes: 2000 }),
+});
+

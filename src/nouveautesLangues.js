@@ -168,6 +168,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Collega una vendita a un acquisto Kops', 'I tuoi acquisti Kops in «Collega un acquisto», segnati Kops.'],
     de: ['Verkauf mit Kops-Kauf verknüpfen', 'Deine Kops-Käufe in „Kauf verknüpfen“, als Kops markiert.'],
   },
+  'ia-en-ligne': {
+    en: ['Online AI, on your phone too', 'All of VRM: 25 listings a month. Unlimited, €25: no limit.'],
+    es: ['La IA en línea, también en el móvil', 'Todo VRM: 25 anuncios al mes. Ilimitado, 25 €: sin límite.'],
+    it: ['L’IA online, anche sul telefono', 'Tutto VRM: 25 annunci al mese. Illimitato, 25 €: senza limiti.'],
+    de: ['Online-KI, auch am Handy', 'VRM komplett: 25 Anzeigen pro Monat. Unbegrenzt, 25 €: ohne Limit.'],
+  },
   'offres-finales': {
     en: ['Three plans: Free, Extension, All of VRM', 'Free, €10 the extension, €20 all of VRM with Kops.'],
     es: ['Tres planes: Gratis, Extensión, Todo VRM', 'Gratis, 10 € la extensión, 20 € todo VRM con Kops.'],
