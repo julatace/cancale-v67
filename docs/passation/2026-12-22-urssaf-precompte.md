@@ -25,7 +25,7 @@ session qui a ces hôtes autorisés doit les relire une fois (surtout l'API Fina
 | Le CA déclaré par la plateforme ne se redéclare pas. | **confirmé** | autoentrepreneur.urssaf.fr, questions fréquentes |
 | Où le vendeur voit le prélèvement : **son espace autoentrepreneur.urssaf.fr** (détail des déclarations mensuelles de chaque plateforme : CA et cotisations prélevées). | **confirmé** | autoentrepreneur.urssaf.fr ; ebay.fr id=5199 (renvoie à cet espace) |
 | La déclaration du vendeur devient mensuelle | **pas confirmé** (dit par des cabinets et blogs, pas lu sur une page officielle) | — |
-| **Vinted Pro** prélève dès le 1er janvier 2027 | **pas confirmé** (seul un forum non officiel l'affirme ; aucune page Vinted ni URSSAF trouvée) | — |
+| **Vinted Pro** prélève | ⚠️ **revu le 22 déc. (reprise)** : les **Conditions Pro de Vinted** (vinted.fr/pro-terms-and-conditions, version datée du 01-01-2027, lue par EXTRAIT du moteur de recherche, l'hôte vinted.fr étant refusé par le réseau) disent : « If you are a French micro-entrepreneur, Article L. 613-6-1 of the French Social Security Code requires us to deduct the social security contributions […] owed to URSSAF », déclaration mensuelle du CA à l'URSSAF, litiges gérés par l'URSSAF. **Confirmé par Vinted lui-même, mais pas encore construit** (voir §5) | vinted.fr/pro-terms-and-conditions (extrait) ; entreprendre.service-public.gouv.fr A18550 (calendrier, extrait) |
 | Leboncoin, Vestiaire Collective | **pas confirmé** (aucune source) | — |
 | Où le prélèvement apparaît chez eBay : rapport de paiement, **nom exact du champ de l'API Finances** (`getTransactions` / `getPayouts`, `feeType`…) | **pas confirmé** : aucune note de version 2026 de l'API Finances n'ajoute un type pour les cotisations françaises. Les seuls types de retenue documentés sont `INCOME_TAX_WITHHOLDING`, `TAX_DEDUCTION_AT_SOURCE`, `VAT_WITHHOLDING` (v1.11.0, exemples mexicains). | developer.ebay.com, FeeTypeEnum, notes de version (v1.18.0 → v1.19.1) |
 
@@ -80,3 +80,18 @@ cumul de l'année, et « Recopier depuis mon espace URSSAF ». Un compte particu
   `getTransactions`) : c'est ce qui permettra de lire le prélèvement tout seul.
 - Autoriser `www.urssaf.fr`, `www.ebay.fr` et `developer.ebay.com` dans le réseau de la session pour relire les
   pages en entier.
+
+## 5. Reprise du 22 déc. (après l'arrêt de l'agent)
+
+- **Faits relus** (extraits des moteurs restreints à urssaf.fr, autoentrepreneur.urssaf.fr, ebay.fr,
+  entreprendre.service-public.gouv.fr ; ces hôtes et vinted.fr restent refusés en lecture directe) : rien ne change pour eBay
+  (1er janvier 2027, à chaque versement, CA HT frais eBay compris, ce qui reste à déclarer = hors plateforme / plateforme
+  sans précompte / mois d'arrivée, déclaration à zéro si rien).
+- **Vinted Pro : désormais CONFIRMÉ par ses Conditions Pro** (tableau §1). Pas construit dans ce lot : la règle (§2) partage
+  le CA eBay PAR COMPTE grâce au détail `ebay` de `vinted_urssaf_mois` et au type lu du registre ; pour Vinted il faudrait
+  le même détail par compte Vinted (la ligne ne porte que `par.Vinted`) et le type Pro lu du profil (`payload.user.business`,
+  `typeCompteVinted`). Tant que ce n'est pas fait, les ventes Vinted Pro restent « à déclarer toi-même » — ce qui, à partir
+  de janvier 2027, peut **sur-estimer** le reste pour un compte Vinted Pro : à faire avant la première échéance de février 2027.
+- **Preuves** : `audit-urssaf-precompte` 35/35, rouge sur `origin/main` (module absent), 6 mutations tuées
+  (`--mutation=double-compte|particulier|passu-zero|type-devine|avant-2027|periode-sans-averifier`) ; banc
+  `urssaf-precompte` P1–P4 à 390 et 1512.

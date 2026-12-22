@@ -10,7 +10,9 @@
 //   · le CA ainsi déclaré par eBay ne se redéclare pas ; tout le reste (autres sites, hors plateforme) se déclare
 //     toujours soi-même ;
 //   · le vendeur voit le prélèvement dans SON espace autoentrepreneur.urssaf.fr.
-// PAS CONFIRMÉ, donc RIEN ici : Vinted Pro, Leboncoin, Vestiaire ; le nom du champ de l'API Finances d'eBay.
+// PAS CONFIRMÉ, donc RIEN ici : Leboncoin, Vestiaire ; le nom du champ de l'API Finances d'eBay.
+// Vinted Pro : CONFIRMÉ par ses Conditions Pro (22 déc., reprise) mais PAS ENCORE construit (passation §5 : il faut le CA par
+// compte Vinted dans la ligne publiée et le type Pro lu du profil).
 //
 // Module PUR, sans import : l'app (src/UrssafPrecompte.jsx, src/ecrans/Compta.jsx), le serveur
 // (api/_lib/rappel-urssaf.js l'importe TEL QUEL, comme src/previsionUrssaf.js) et
