@@ -4304,3 +4304,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **21 déc. · Relier une vente à un achat Kops (ext. 5.747.0, `achatsliens`, train 8)** : achats Kops dans « Relier » (offre à 20 €, sinon cachés et dit), une rangée si reliés dans l'onglet Achats, prix = montant LU, saisie gardée, « Acheté via Kops » · `2026-12-21-vente-achat-kops.md` · geste : installer 5.745.
 - **21 déc. · Panneau : onglet « Achats » (ext. 5.747.0, `ongletachats`, train 8)** : achats de tous ses comptes comme Messages, lecture honnête, Kops à 20 € seul (`kopsDansOffre`) par identité ; bandeau « Autorise… » retiré · `2026-12-21-ext-onglet-achats.md` · geste : installer 5.744.
 - **21 déc. nuit · `ProposerOffre` = LA proposition d'offre (une par écran, sinon rangée au cadenas) ; écran des offres « encore mieux » (CSS + WAAPI, pas GSAP : CSP)** · `2026-12-21-offres-finales.md` · geste : aucun.
+<!-- déplacé tel quel de CLAUDE.md §9 le 21 déc. (landing-seo), budget de 60 Ko -->
+- **21 déc. soir · Offres : Leboncoin/Vestiaire/eBay et filigrane = Tout VRM seul, tampon à son N° ou au titre à 10 €, « Choisis ton offre » à la VTools** · `2026-12-21-offres-finales.md` · geste : décider 063/064 (rien d'appliqué).
+
+### Déplacé tel quel de CLAUDE.md §9 le 22 déc. (accueil-iphone, budget de 60 Ko)
+- **21 déc. · Page publique SEO/GEO (@matteocourquin) : titres 50–60, JSON-LD des 3 offres + FAQ refaits par `scripts/seo-pages-publiques.mjs`, /tarifs et /combien-je-declare avec LEUR tête, sitemap, robots, llms.txt, FAQ factuelle, réassurance (jamais « 3 clics »), mesure Clarity/PostHog préparée ÉTEINTE** · `2026-12-21-landing-seo.md` · geste : Search Console.

@@ -39,7 +39,7 @@ Its safeguards
 • It never reads the password of your reseller accounts nor your browsing history.
 • What it reads goes only to YOUR VRM account. Nothing is sold, nothing is used for advertising.
 
-A VRM account is required (vrm.center). What the extension reads and sends: https://vrm.center/legal/extension.html
+A VRM account is required (vrm.center). A free plan lets you use the extension on one Vinted account; the paid plans, what they unlock (Leboncoin, eBay and Vestiaire Collective included) and their prices are at https://vrm.center/tarifs. What the extension reads and sends: https://vrm.center/legal/extension.html
 
 VRM is an independent tool, not affiliated with nor endorsed by Vinted, Leboncoin, eBay or Vestiaire Collective.
 <!-- /description -->
