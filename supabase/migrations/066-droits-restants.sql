@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- 064 — SÉCURITÉ DE LA BASE : LES DERNIERS DROITS EN TROP (22 décembre 2026)
+-- 066 — SÉCURITÉ DE LA BASE : LES DERNIERS DROITS EN TROP (22 décembre 2026)
 --       PAS ENCORE APPLIQUÉE (geste de Julien). Récit : docs/passation/2026-12-22-securite-rls.md.
 -- ════════════════════════════════════════════════════════════════════════════
 -- EN CLAIR : toutes les migrations ont été rejouées, dans l'ordre, sur une base vide qui imite Supabase (droits par

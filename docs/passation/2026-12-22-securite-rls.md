@@ -31,7 +31,7 @@ Puis le catalogue final est relu (13 contrôles B1–B13, détail en tête du sc
   l'exposer par erreur dans les réglages de l'API n'ouvrirait rien.
 - `realtime.messages` : le canal `vrm-lignes:<uid>` de SON compte seulement.
 
-**Ce qui restait (bas — la RLS les bloquait déjà) : migration `064-droits-restants.sql`, À APPLIQUER par Julien.**
+**Ce qui restait (bas — la RLS les bloquait déjà) : migration `066-droits-restants.sql`, À APPLIQUER par Julien.**
 1. `subscriptions` (table de mai 2026, plus lue par personne) gardait TOUS les droits par défaut pour `anon` et
    `authenticated`, y compris TRUNCATE, que la RLS ne filtre pas (inatteignable par l'API REST, mais rien ne doit
    pouvoir vider une table). Ne reste que la lecture de SA ligne.
@@ -44,8 +44,8 @@ Puis le catalogue final est relu (13 contrôles B1–B13, détail en tête du sc
 Preuve : sur `origin/main` (arbre extrait par `git archive`, audit copié dedans) **5 rouges** (B4 subscriptions,
 B5 abonnements/subscriptions, B6 trois fonctions, B10 séquence, B11 droits par défaut) ; sur la branche **18/18 vert** ;
 `--prouve` **12/12 mutations rouges** (table sans RLS, `using (true)` pour anon, vue sans `security_invoker`, fonction
-SECURITY DEFINER sans `search_path`, fonction ouverte à anon, seau public, 064 annulée, TRUNCATE rendu, schéma interne
-ouvert, droits par défaut rendus, tâche cron qui lit tout, politique sans `auth.uid()`). La 064 passe deux fois de suite
+SECURITY DEFINER sans `search_path`, fonction ouverte à anon, seau public, 066 annulée, TRUNCATE rendu, schéma interne
+ouvert, droits par défaut rendus, tâche cron qui lit tout, politique sans `auth.uid()`). La 066 passe deux fois de suite
 sans rien changer la seconde (rejouable).
 
 **Limite honnête.** L'audit juge l'état que les migrations FABRIQUENT. La vraie base a reçu des gestes à la main avant
@@ -107,7 +107,7 @@ quel pour ne pas casser une republication de 50 articles.
 1. **Advisors → Security Advisor** → « Refresh ». Attendu : AUCUNE alerte rouge « RLS Disabled in Public »,
    « Policy Exists RLS Disabled », « Security Definer View », « Function Search Path Mutable ». Une alerte « RLS Enabled No Policy » (orange, « info ») est NORMALE : ce sont les tables que seul le
    serveur lit.
-2. **SQL Editor** → coller `supabase/migrations/064-droits-restants.sql` en entier → Run. Attendu : un petit tableau
+2. **SQL Editor** → coller `supabase/migrations/066-droits-restants.sql` en entier → Run. Attendu : un petit tableau
    (abonnements/subscriptions : SELECT ; trois lignes « search_path … pg_temp »).
 3. **Storage** : chaque seau (`detourage`, et celui des sauvegardes) doit montrer **Private** (pas de badge « Public »).
 4. **Table Editor** : en haut de la liste, aucune table marquée « Unrestricted » (badge rouge).
@@ -120,7 +120,7 @@ quel pour ne pas casser une republication de 50 articles.
 
 ## 5. Fichiers
 
-- `supabase/migrations/064-droits-restants.sql` (pas appliquée)
+- `supabase/migrations/066-droits-restants.sql` (pas appliquée)
 - `scripts/audit-rls-base.cjs` (B1–B13, `--prouve`)
 - `scripts/audit-routes-auth.cjs` (R1–R5, Q1–Q3, `--prouve`, `--detail`, `ROUTES=compte,push`)
 - `api/_lib/signalement.js` (`SIGNALEMENTS_PAR_JOUR`, phrase « 10 signalements par jour au plus »)

@@ -56,7 +56,7 @@ const MUTATIONS = [
   ['une fonction SECURITY DEFINER sans search_path', "create function public.zz_def() returns int language sql security definer as $$ select 1 $$;"],
   ['une fonction SECURITY DEFINER ouverte à anon', "create function public.zz_lire(p uuid) returns jsonb language sql security definer set search_path = '' as $$ select data from public.app_data where owner = p limit 1 $$; grant execute on function public.zz_lire(uuid) to anon;"],
   ['un seau de stockage public', "update storage.buckets set public = true where id = 'detourage';"],
-  ['anon peut écrire subscriptions (064 annulée)', 'grant insert, truncate on public.subscriptions to anon;'],
+  ['anon peut écrire subscriptions (066 annulée)', 'grant insert, truncate on public.subscriptions to anon;'],
   ['authenticated peut vider une table', 'grant truncate on public.ventes to authenticated;'],
   ['un schéma interne ouvert', 'grant usage on schema sauvegarde to anon;'],
   ['les droits par défaut rendus à anon', 'alter default privileges in schema public grant all on tables to anon;'],
