@@ -96,6 +96,30 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Collega una vendita a un acquisto Kops', 'I tuoi acquisti Kops in «Collega un acquisto», segnati Kops.'],
     de: ['Verkauf mit Kops-Kauf verknüpfen', 'Deine Kops-Käufe in „Kauf verknüpfen“, als Kops markiert.'],
   },
+  'achats-sans-confirmer-vieux': {
+    en: ['Purchases: no more old “to confirm”', 'Received long ago: probably completed.'],
+    es: ['Compras: no más «por confirmar» antiguos', 'Recibidas hace tiempo: probablemente finalizadas.'],
+    it: ['Acquisti: niente più vecchi «da confermare»', 'Ricevuti da tempo: probabilmente completati.'],
+    de: ['Käufe: keine alten „zu bestätigen“ mehr', 'Längst erhalten: wahrscheinlich abgeschlossen.'],
+  },
+  'achats-kops-une-liste': {
+    en: ['Purchases: Kops in the Vinted list', 'Marked “via Kops”, with a filter for them alone.'],
+    es: ['Compras: Kops en la lista de Vinted', 'Marcadas «vía Kops», con un filtro solo para ellas.'],
+    it: ['Acquisti: Kops nella lista Vinted', 'Segnati «via Kops», con un filtro solo per loro.'],
+    de: ['Käufe: Kops in der Vinted-Liste', 'Mit „über Kops“ markiert, eigener Filter dafür.'],
+  },
+  'achats-nouveaux-surbrillance': {
+    en: ['Purchases: new ones highlighted', 'Marked “New” until you have seen them.'],
+    es: ['Compras: las nuevas resaltadas', 'Marcadas «Nuevo» hasta que las veas.'],
+    it: ['Acquisti: i nuovi in evidenza', 'Segnati «Nuovo» finché non li hai visti.'],
+    de: ['Käufe: neue hervorgehoben', 'Als „Neu“ markiert, bis du sie gesehen hast.'],
+  },
+  'captes-en-surbrillance': {
+    en: ['New items highlighted', 'What arrives stays highlighted until you see it.'],
+    es: ['Lo nuevo resaltado', 'Lo que llega queda resaltado hasta que lo veas.'],
+    it: ['Le novità in evidenza', 'Ciò che arriva resta evidenziato finché non lo vedi.'],
+    de: ['Neues hervorgehoben', 'Was ankommt, bleibt hervorgehoben, bis du es siehst.'],
+  },
   'kops-points-relais': {
     en: ['Kops: the pickup point of each purchase', 'Arrives at shows the point, the code and all of Kops.'],
     es: ['Kops: el punto de recogida de cada compra', 'Llega a muestra el punto, el código y todo Kops.'],

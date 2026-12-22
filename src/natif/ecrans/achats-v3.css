@@ -385,3 +385,90 @@ html:root:root body .av3-tt .av3-tt-rangee { display: grid !important; grid-temp
   }
   html:root:root:root:root:root:root body .av3-retire:active { background: var(--av-btn-choisi, color-mix(in oklab, var(--n-carte), var(--n-encre) 13%)) !important; }
 }
+
+/* (21 déc., Julien : « je veux vraiment de la surbrillance ») UN ACHAT NOUVEAU : la tuile teintée de l'accent (discrète), UNE diode
+   de 6 px et « Nouveau » en petites lettres de l'accent — ni orange, ni pastille. src/achats/achatsNouveaux.js */
+/* (22 déc., capture au téléphone : une carte dans la carte) la teinte seule, sans arrondi ni décalage : une rangée surlignée, comme iOS. */
+[data-av-nouveau="1"] { background: color-mix(in srgb, var(--n-accent, #3D4B5B) 9%, transparent) !important; border-radius: 0; }
+.av3-nouveau { display: inline-flex; align-items: center; gap: 5px; margin-right: 6px; font-size: 11px; font-weight: 650; letter-spacing: .02em;
+  color: var(--n-accent, #3D4B5B); vertical-align: 1px; white-space: nowrap; }
+.av3-nouveau-diode, .av3-lecture-diode { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--n-accent, #3D4B5B); flex: none; }
+.av3-nouveaux-n, .av3-lecture { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; font-size: 13px; color: var(--n-encre-2, #555555); }
+.av3-lecture-diode { animation: av3-lecture-pulse 1.4s ease-in-out infinite; }
+@keyframes av3-lecture-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .av3-lecture-diode { animation: none; } }
+.av3-suivi-n { font-variant-numeric: tabular-nums; color: var(--n-encre-2, #555555); }
+/* (21 déc.) « via Kops » : une marque de texte grise (ni pastille ni fond) — l'achat reste un achat Vinted. */
+.av3-outil { font-size: 12px; color: var(--n-encre-2, #555555); white-space: nowrap; }
+/* (21 déc., refonte d'Achats — « comme Revolut ») montants en chiffres tabulaires ; le petit rond du compte ; la place de l'anneau. */
+.av3-ligne-transport .n-tt-article-prix, [data-av-tuile] .n-tt-article-prix { font-variant-numeric: tabular-nums; }
+.n-tt-article-qui .n-v4-av { flex: none; }
+.av3-anneau-place { display: inline-flex; flex: none; min-width: 0; align-items: center; justify-content: center; }
+.av3-anneau-place:empty { display: none; }
+/* (21 déc., conseils de design — partie 1, [APP]) Titres d'article sur 2 lignes au plus ; chiffres tabulaires à droite (ordinateur) ;
+   appui en scale(.97), 150 ms ease-out ; rangées qui arrivent décalées de 30 ms la PREMIÈRE fois seulement (mouvement réduit respecté). */
+:root:root body [data-av-tuile] .n-v3-ligne-titre, :root:root body .av3-ligne-transport[data-av-tuile] .n-v3-ligne-titre { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden !important; white-space: normal !important; text-overflow: clip !important; }
+[data-av-tuile] .n-v3-ligne-valeur { font-variant-numeric: tabular-nums; text-align: right; }
+.av3-suivi-n { font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+.av3-origine { transition: transform 150ms cubic-bezier(.23, 1, .32, 1); }
+.av3-origine:active { transform: scale(.97); }
+.av3-origine[aria-pressed="true"]::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--n-accent, currentColor); vertical-align: middle; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-av-nouveau="1"] { animation: av3-arrive 220ms cubic-bezier(.23, 1, .32, 1) both; }
+  @keyframes av3-arrive { from { opacity: 0; } to { opacity: 1; } }
+}
+/* (22 déc., captures) au téléphone, « N nouveaux achats » et la lecture gardent la marge de la page ; le nombre de « Seulement Kops ». */
+@media (max-width: 599px) { .av3-nouveaux-n, .av3-lecture { padding-inline: 22px; } }
+.av3-origine-n { margin-left: 6px; font-variant-numeric: tabular-nums; color: var(--n-encre-2, #555555); }
+.av3-origine.n-v3-pilule { white-space: nowrap; flex: none; }
+/* (22 déc., capture 1470 : la recherche réduite à un rond vide quand « Seulement Kops » s'ajoute) la barre passe à la ligne à toute
+   largeur ; la recherche garde 200 px au moins. */
+:root body .av3-outils.av3-outils-ordi { flex-wrap: wrap !important; }
+:root body .av3-outils-ordi .av3-cherche { flex: 1 1 220px !important; min-width: 200px !important; }
+/* (22 déc., capture des comptes : l'initiale flottait seule, son rond avait la couleur de la rangée) le rond du compte se voit. */
+:root:root body [data-fsc-compte] .n-v4-av, :root:root body .n-tt-article-qui .n-v4-av { background: color-mix(in srgb, var(--n-encre, #000) 10%, transparent) !important; }
+/* (22 déc., capture 390 : « achat_lea · via Kops · … » coupé) au téléphone, la ligne prix · compte · outil · date · n° de suivi passe à la
+   ligne au lieu d'être coupée (chaque fait lisible en entier). */
+@media (max-width: 599px) { :root:root body [data-av-tuile] .av3-meta[data-tt-meta] { flex-wrap: wrap !important; white-space: normal !important; row-gap: 2px !important; overflow: visible !important; } }
+.av3-probables-pourquoi { margin: -4px 0 10px; padding-inline: 4px; font-size: 13px; color: var(--n-encre-2, #555555); }
+@media (max-width: 599px) { .av3-probables-pourquoi { padding-inline: 22px; } }
+
+/* ── (22 déc., capture de Julien en production, iPhone sombre) ──────────────────────────────────────────────────────────────
+   (a) Les statuts d'Achats au téléphone : des capsules dans une rangée qui défile, coupées des deux côtés (« …te 38 », « Annu… »).
+       Maintenant des TUILES en grille, toutes visibles, jamais coupées : le nom en haut, le nombre dessous. Le dessin (filet calme,
+       choisie éclaircie + diode de 6 px) reste celui de B22 (boutons-parfaits.css) : seule la DISPOSITION change ici.
+   (b) « Filtres », « Chercher », « Seulement Kops » : les mêmes tuiles calmes, plus des capsules ; la rangée passe à la ligne,
+       rien n'est coupé au bord.
+   (c) Le transporteur pas lu garde sa place (« — »), le point au même endroit sur chaque rangée. */
+html:root:root:root:root:root:root:root:root:root body .av3-tel > .stc-b .stc-defile.av3-onglets {
+  display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important;
+  overflow: visible !important; padding: 0 22px !important; scroll-padding: 0 !important; }
+html:root:root:root:root:root:root:root:root:root body .av3-tel > .stc-b .stc-defile.av3-onglets > .stc-puce {
+  height: auto !important; min-height: 58px !important; min-width: 0 !important; width: 100% !important; border-width: 0 !important;
+  flex-direction: column !important; align-items: flex-start !important; justify-content: center !important; gap: 2px !important;
+  padding-top: 8px !important; padding-bottom: 8px !important; padding-right: 10px !important; font-size: 13px !important; line-height: 16px !important; text-align: left !important; }
+html:root:root:root:root:root:root:root:root:root body .av3-tel > .stc-b .stc-defile.av3-onglets > .stc-puce .stc-puce-lib {
+  max-width: 100% !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+html:root:root:root:root:root:root:root:root:root body .av3-tel > .stc-b .stc-defile.av3-onglets > .stc-puce .stc-puce-n {
+  min-width: 0 !important; font-size: 17px !important; line-height: 20px !important; font-weight: 600 !important; font-variant-numeric: tabular-nums !important; }
+html:root:root:root:root:root:root:root:root:root body .av3-tel > .av3-frang .stc-defile { flex-wrap: wrap !important; overflow: visible !important; row-gap: 8px !important; }
+html:root:root:root:root:root:root:root:root:root body .av3-tr-tiret { color: var(--n-v3-gris-2, var(--n-encre-2)) !important; opacity: .7 !important; }
+/* La surbrillance d'un achat nouveau couvre toute la rangée, jusqu'aux bords de sa carte (au téléphone la rangée est en retrait de 16 px). */
+@media (max-width: 599px) {
+  html:root:root body .av3-tel [data-av-nouveau="1"] { box-shadow: -16px 0 0 0 color-mix(in srgb, var(--n-accent, #3D4B5B) 9%, transparent), 16px 0 0 0 color-mix(in srgb, var(--n-accent, #3D4B5B) 9%, transparent) !important; }
+}
+/* Une seule diode par tuile de statut : le point de B22 ; le trait du bas des puces d'Achats (achats-boutons.css) n'a pas de place
+   dans une tuile à deux lignes (il tombait sur le nombre). */
+
+/* (22 déc.) Le nom de l'article sur DEUX lignes au plus, sur chaque rangée d'achat (téléphone et ordinateur). La règle de base
+   (`.n-v3-ligne-titre` : une ligne, « … ») est dans la couche vrm-v3 avec !important : la couper ne marche que DANS cette couche
+   (hors couche, un !important perd toujours contre un !important en couche). */
+@layer vrm-v3 {
+  html:root:root:root body [data-av-tuile] .n-v3-ligne-titre {
+    white-space: normal !important; overflow: hidden !important; text-overflow: clip !important;
+    display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; line-clamp: 2 !important; overflow-wrap: anywhere !important; }
+  /* une seule diode par tuile de statut (le point de B22) ; le trait du bas des puces d'Achats (achats-boutons.css, même couche)
+     tombait sur le nombre d'une tuile à deux lignes, et en haut de « Seulement Kops ». */
+  html:root:root:root:root:root:root:root:root:root body .av3-tel > .stc-b .stc-defile.av3-onglets > .stc-puce::after,
+  html:root:root:root:root:root:root:root:root:root body .av3-tel > .av3-frang .stc-puce::after { content: none !important; display: none !important; }
+}

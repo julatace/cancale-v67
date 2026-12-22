@@ -300,7 +300,7 @@ function ConversationsLeboncoin() {
                 const t = Date.parse(f.da || ''); const flou = lbcFloute(lbcOuvert, f.compte);
                 return (
                   <div key={f.conv} data-lbc-conv={f.conv} data-flou={flou ? '1' : '0'} style={flou && ouvertConv !== f.conv ? STYLE_FLOU : undefined}>
-                    <LigneConv actif={ouvertConv === f.conv} onClick={() => { setOuvert(''); setOuvertConv(f.conv); }} ariaLabel={`Ouvrir la conversation Leboncoin de ${nomDe(f.compte)}`}
+                    <LigneConv nouveau={{ genre: 'leboncoin', id: 'conv:' + f.conv, t: isFinite(t) ? t : null }} actif={ouvertConv === f.conv} onClick={() => { setOuvert(''); setOuvertConv(f.conv); }} ariaLabel={`Ouvrir la conversation Leboncoin de ${nomDe(f.compte)}`}
                       nom={nomDe(f.compte)} compte={typeDe(f.compte)} quand={isFinite(t) ? t : null} couleurHeure={C.muted}
                       titre={f.titre || ''} extrait={f.ap || ''} toi={!!f.ap && f.dm === 'true'} couleurExtrait={f.nonLu === true ? C.text : C.muted} apres={<PastilleArnaque motif={motifDeLApercu(f.ap, deMoiMeta(f.dm))}/>}
                       point={f.nonLu === true ? C.accent : null}/>
