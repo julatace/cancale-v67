@@ -66,7 +66,15 @@ Julien est le propriétaire de VRM (https://vrm.center, dépôt **PUBLIC** `jula
   - côté Julien : l'onglet Administration (voir plus haut), avec le total dû en haut ;
   - le solde est calculé à partir des paiements Stripe réellement encaissés (webhook), jamais saisi à la main ni deviné ; chaque gain garde le paiement d'origine (identité) ; un remboursement l'annule ;
   - tests qui échouent avant : pas d'auto-parrainage, un paiement compté une seule fois, remboursement, seuil de 50 €, aucun mouvement d'argent par VRM ;
-  - design VRM (tuiles, une diode, un seul bouton plein, aucun vert sauf hausse), captures à montrer à Julien avant mise en ligne. À confirmer avec lui : rien d'autre. **Versement : par virement bancaire** (Julien, 22 déc.). Quand le parrain touche « Retirer mes gains », la demande arrive chez Julien ; **le parrain le contacte et ils échangent** les coordonnées bancaires entre eux. **VRM ne demande ni ne garde aucun IBAN** ; il note seulement la demande, puis « J'ai versé » sur le clic de Julien. L'écran du parrain dit simplement : « Demande envoyée. Julien te contacte pour le virement. » Le code de parrainage de la conversation B (« un mois offert ») est à corriger.
+  - design VRM (tuiles, une diode, un seul bouton plein, aucun vert sauf hausse), captures à montrer à Julien avant mise en ligne. À confirmer avec lui : rien d'autre. **Versement : par virement bancaire** (Julien, 22 déc.). Quand le parrain touche « Retirer mes gains », la demande arrive chez Julien ; **le parrain le contacte et ils échangent** les coordonnées bancaires entre eux. **VRM ne demande ni ne garde aucun IBAN** ; il note seulement la demande, puis « J'ai versé » sur le clic de Julien. L'écran du parrain dit simplement : « Demande envoyée. Julien te contacte pour le virement. »
+  - **Ne jamais payer deux fois** (Julien, 22 déc. : « pour éviter que je fasse 2 fois le même virement ») :
+    - chaque demande de retrait est une **ligne unique** avec un numéro (ex. `RET-0042`) et un **montant figé** au moment de la demande ; tant qu'elle est ouverte, le parrain ne peut pas en créer une autre ;
+    - VRM propose le **libellé du virement** à copier (« VRM RET-0042 ») : sur son relevé bancaire, Julien retrouve chaque virement par ce numéro ;
+    - « J'ai versé » s'applique à CETTE demande seulement : date, montant (pré-rempli, modifiable), et en option une **capture ou un PDF du virement**, rangé en privé côté serveur (jamais dans le dépôt, jamais visible par un autre utilisateur) ;
+    - une demande marquée « Versée » ne se marque plus jamais une seconde fois (le bouton disparaît, et le serveur refuse — comparer-et-échanger, testé) ; l'annuler passe par une confirmation explicite ;
+    - le solde = gains − versés, recalculé à partir de ces lignes, jamais saisi ; alerte si un versement dépasse le solde dû ou ressemble à un précédent (même parrain, même montant, moins de 30 jours) — l'alerte demande, elle ne bloque pas en silence ;
+    - le parrain voit la demande passer à « Versée le … » : s'il n'a rien reçu, il le signale.
+  - Tests qui échouent avant : double clic sur « J'ai versé », deux onglets en même temps, demande en double, montant supérieur au solde. Le code de parrainage de la conversation B (« un mois offert ») est à corriger.
 
 > « je veux dans les stat admin l'argent que je dois a mes parrains »
 
