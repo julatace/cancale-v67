@@ -138,3 +138,7 @@ html body .vps-anim-texte { margin: 0; font-size: 13px; line-height: 18px; color
   html body .vps .vps-tuile, html body .vps .vps-diode { transition: none; }
   html body .vps .vps-tuile:active { transform: none; }
 }
+/* (22 déc.) « Pourquoi ? » sur la ligne du titre « Où sont mes articles » ; ouvert, son texte prend toute la largeur. */
+html body .vps .vps-ou-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; min-width: 0; }
+html body .vps .vps-ou-tete .vps-pourquoi > summary { min-height: 44px; display: flex; align-items: center; font-size: 13px; }
+html body .vps .vps-ou-tete .vps-pourquoi[open] { flex-basis: 100%; }

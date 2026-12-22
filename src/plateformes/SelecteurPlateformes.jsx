@@ -84,28 +84,32 @@ export function SelecteurPlateformes({ ecran, tuiles = [], total, choix = 'tous'
           <span>{tr('pv.filtres')}</span>{nFiltres ? <b className="vps-filtres-n" aria-hidden="true">{nombre(nFiltres)}</b> : null}
         </button> : null}
       </div> : null}
-      {repartition}
-      {pourquoi ? <details className="n-pourquoi vps-pourquoi" data-n-pourquoi="" data-vps-pourquoi=""><summary>{tr('natif.pourquoi')}</summary><div className="n-pourquoi-texte">{pourquoi}</div></details> : null}
+      {repartition && pourquoi ? React.cloneElement(repartition, { pourquoi }) : repartition}
+      {pourquoi && !repartition ? <details className="n-pourquoi vps-pourquoi" data-n-pourquoi="" data-vps-pourquoi=""><summary>{tr('natif.pourquoi')}</summary><div className="n-pourquoi-texte">{pourquoi}</div></details> : null}
     </section>
   );
 }
 
 // ── « OÙ SONT MES ARTICLES » ── les cases de `repartitionSites` (src/plateformes/presence.js). `rep` : son résultat ;
 // `choisi` : la case ouverte ('' aucune) ; `onCase(cle)` : la liste filtrée (le même toucher la referme).
-export function RepartitionSites({ rep, choisi = '', onCase }) {
-  if (!rep) return null;
+// `pourquoi` : le texte de « Pourquoi ? », posé sur la ligne du titre (une rangée de moins avant la liste, 22 déc.).
+const titreOu = (pourquoi) => <div className="vps-ou-tete"><span className="vps-ou-titre">{tr('pv.ou.titre')}</span>
+  {pourquoi ? <details className="n-pourquoi vps-pourquoi" data-n-pourquoi="" data-vps-pourquoi=""><summary>{tr('natif.pourquoi')}</summary><div className="n-pourquoi-texte">{pourquoi}</div></details> : null}</div>;
+export function RepartitionSites({ rep, choisi = '', onCase, pourquoi = null }) {
+  const seulPourquoi = pourquoi ? <details className="n-pourquoi vps-pourquoi" data-n-pourquoi="" data-vps-pourquoi=""><summary>{tr('natif.pourquoi')}</summary><div className="n-pourquoi-texte">{pourquoi}</div></details> : null;
+  if (!rep) return seulPourquoi;
   if (rep.pasSu) {
-    if (rep.raison !== 'pas-lu') return null;
+    if (rep.raison !== 'pas-lu') return seulPourquoi;
     return <div className="vps-ou" role="group" aria-label={tr('pv.ou.titre')} data-vps-ou="pas-su" data-vps-ou-manque={rep.sites.join(',')}>
-      <span className="vps-ou-titre">{tr('pv.ou.titre')}</span>
+      {titreOu(pourquoi)}
       <span className="vps-ou-passu">{tr('pv.ou.pasLu', { sites: rep.sites.map(nomSitePresence).join(', ') })}</span>
     </div>;
   }
   const cases = rep.cases.filter((c) => c.n > 0 || c.seul);
-  if (cases.length < 2) return null;
+  if (cases.length < 2) return seulPourquoi;
   return (
     <div className="vps-ou" role="group" aria-label={tr('pv.ou.titre')} data-vps-ou="lu" data-vps-ou-total={String(rep.total)}>
-      <span className="vps-ou-titre">{tr('pv.ou.titre')}</span>
+      {titreOu(pourquoi)}
       <div className="vps-ou-cases">
         {cases.map((c) => {
           const on = choisi === c.cle;
