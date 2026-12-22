@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., ebay-stats) Julien : « des statistiques de ouf sur eBay », « pareil, mais en mieux ». src/ebay/stats/StatsEbay.jsx
+  { id: 'ebay-stats', date: '2026-12-22', titre: 'eBay : toutes tes statistiques', phrase: 'Trafic, ventes, vrai bénéfice, pub, Vinted comparé.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (22 déc., ebay-niveau) La même vente eBay disait 150 € dans « À envoyer » et 130,50 € dans « Toutes » : un seul montant, le reçu.
   { id: 'ebay-montant-unique', date: '2026-12-22', titre: 'eBay : un seul montant par vente', phrase: 'Ce que tu reçois, sur chaque onglet de Ventes.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (21 déc., offres-finales) Julien : « l'offre gratuite… 10 € l'extension avec absolument tout… 20 € absolument tout ».

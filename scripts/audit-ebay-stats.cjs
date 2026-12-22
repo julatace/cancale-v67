@@ -162,11 +162,11 @@ function cablage() {
   const ecran = lire('src/ebay/stats/StatsEbay.jsx');
   voir(/lignesStats\(/.test(ecran) && /ventesDeclarables/.test(ecran) && /appelerEbay\('stats'|'stats'/.test(ecran), 'écran : consomme ventesDeclarables et la route stats');
   voir(/sec===['"]stats['"]/.test(lire('src/App.jsx')) && /cle: 'stats'/.test(lire('src/ebay/espace.js')), 'App : la rubrique Statistiques est rendue');
-  const cles = [...new Set([...ecran.matchAll(/tr\('(ebst\.[\w.]+)'/g)].map((x) => x[1]))];
+  const cles = [...new Set([...ecran.matchAll(/tr\('(ebst\.[\w.]+)'/g)].map((x) => x[1]).filter((k) => !k.endsWith('.')))];   // une clé fabriquée (« ebst.motif. + … ») se juge par ses valeurs, ci-dessous
   voir(cles.length > 20, `écran : textes par tr() (${cles.length} clés)`);
   for (const lg of ['fr', 'en', 'es', 'it', 'de']) {
     const t = lire(`src/i18n/langues/${lg}/ebaystats.js`);
-    const manq = cles.filter((k) => !t.includes(`'${k}'`));
+    const manq = cles.filter((k) => !t.includes(`'${k}'`) && !t.includes(`"${k}"`));
     voir(t && !manq.length, `${lg} : toutes les clés ebst.* (${manq.slice(0, 3).join(', ')})`);
   }
   const app = [ecran, lire('src/ebay/stats/regles.js'), lire('src/i18n/langues/fr/ebaystats.js'), lire('src/i18n/langues/en/ebaystats.js')].join('\n').toLowerCase();

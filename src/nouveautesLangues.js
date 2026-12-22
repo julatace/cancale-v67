@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ebay-stats': {
+    en: ['eBay: all your statistics', 'Traffic, sales, true profit, ads, Vinted compared.'],
+    es: ['eBay: todas tus estadísticas', 'Tráfico, ventas, beneficio real, anuncios, Vinted comparado.'],
+    it: ['eBay: tutte le tue statistiche', 'Traffico, vendite, utile vero, pubblicità, Vinted a confronto.'],
+    de: ['eBay: alle deine Statistiken', 'Traffic, Verkäufe, echter Gewinn, Werbung, Vinted im Vergleich.'],
+  },
   'ebay-montant-unique': {
     en: ['eBay: one amount per sale', 'What you receive, on every Sales tab.'],
     es: ['eBay: un solo importe por venta', 'Lo que recibes, en cada pestaña de Ventas.'],

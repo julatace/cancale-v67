@@ -282,6 +282,9 @@ function extraireItem(blk) {
     depuis: g('StartTime'),
     fin: g('EndTime'),
     url: g('ViewItemURL'),
+    // (22 déc., ebay-stats) La catégorie, quand eBay la rend dans la liste : le filtre « catégorie » des Statistiques. Absente ⇒ '' (le filtre se tait).
+    categorie: (/<PrimaryCategory>[\s\S]*?<CategoryID>(\d{1,10})<\/CategoryID>/.exec(sansVariantes) || [])[1] || '',
+    categorieNom: ((/<PrimaryCategory>[\s\S]*?<CategoryName>([\s\S]*?)<\/CategoryName>/.exec(sansVariantes) || [])[1] || '').trim().slice(0, 120),
   };
 }
 // Le contenu d'un conteneur (<ActiveList>…</ActiveList>), ou null s'il est absent.

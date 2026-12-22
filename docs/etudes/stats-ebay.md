@@ -73,3 +73,26 @@ eBay qui restent **cloisonnés** à eBay (un autre site = un autre outil).
 - Rapports asynchrones de la Marketing API (`ad_report_task`) : la sponsorisation est lue dans les frais réels des
   versements (`pubrapport`, `api/_lib/ebay-pub.js`), comme déjà décidé le 9 déc.
 - Conversion d'une autre devise : jamais (une commande en GBP/USD est écartée et comptée à part).
+
+## 4. Les API officielles d'eBay utilisées (liens de la doc)
+
+Vérification demandée le 22 déc. (developer.ebay.com ouvert au réseau de la session) : la page de doc a répondu par une
+redirection vers `developer.ebay.com/develop/api/sell/analytics_api` puis **403** au client de la session ; elle n'a donc
+**pas pu être relue en entier**. Les noms ci-dessous sont ceux déjà utilisés en production par `api/_lib/ebay-analyse.js`
+et `api/_lib/ebay-tableau.js` (routes `trafic`, `entonnoir`, `sante`), que VRM appelle sans erreur ; le code les lit
+**par clé** (`header.metrics[i].key`), jamais par position, et une métrique absente vaut « — ».
+
+| besoin | appel | doc |
+|---|---|---|
+| impressions, vues, sources, ventes (jour, annonce) | Analytics `GET /sell/analytics/v1/traffic_report` (`dimension=DAY` ou `LISTING`, `filter=marketplace_ids:{…},date_range:[AAAAMMJJ..AAAAMMJJ]`, 90 j au plus) | https://developer.ebay.com/api-docs/sell/analytics/resources/traffic_report/methods/getTrafficReport |
+| niveau vendeur et critères | Analytics `GET /sell/analytics/v1/seller_standards_profile` | https://developer.ebay.com/api-docs/sell/analytics/resources/seller_standards_profile/methods/findSellerStandardsProfiles |
+| réclamations (pas reçu, pas conforme) | Analytics `GET /sell/analytics/v1/customer_service_metric/…` | https://developer.ebay.com/api-docs/sell/analytics/resources/customer_service_metric/methods/getCustomerServiceMetric |
+| frais, versements, frais hors vente, pub débitée | Finances `GET /sell/finances/v1/transaction`, `/payout` (lus par la route `argent`, rangés dans `ebay_versements`) | https://developer.ebay.com/api-docs/sell/finances/resources/transaction/methods/getTransactions |
+| commandes, pays, acheteur, offre, « vendu par la pub » | Fulfillment `GET /sell/fulfillment/v1/order` (déjà rangées) | https://developer.ebay.com/api-docs/sell/fulfillment/resources/order/methods/getOrders |
+| sponsorisation par annonce | frais `AD_FEE` réels des versements (`pubrapport`) ; Marketing `ad_report_task` NON utilisé (§3) | https://developer.ebay.com/api-docs/sell/marketing/resources/ad_report_task/methods/createReportTask |
+| offres reçues | Trading `GetBestOffers` (`BestOfferStatus=All`, 2 pages de 100) | https://developer.ebay.com/devzone/xml/docs/reference/ebay/GetBestOffers.html |
+| retours | Post-Order `GET /post-order/v2/return/search` (route `retours`) | https://developer.ebay.com/devzone/post-order/post-order_v2_return_search__get.html |
+
+Taux recalculés par VRM (jamais lus tout faits) : taux de clic = vues venues de la recherche ÷ impressions dans la
+recherche ; conversion = ventes ÷ vues ; ROAS = ventes générées ÷ coût de la pub (définition d'eBay).
+À refaire par une session dont le client lit la doc : comparer cette table aux pages citées.
