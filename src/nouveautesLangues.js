@@ -6,6 +6,30 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ebay-prix-choix': {
+    en: ['eBay: choose your price', 'Same price, same net as Vinted, or + X %.'],
+    es: ['eBay: elige tu precio', 'Mismo precio, mismo neto que Vinted, o + X %.'],
+    it: ['eBay: scegli il tuo prezzo', 'Stesso prezzo, stesso netto di Vinted, o + X %.'],
+    de: ['eBay: wähle deinen Preis', 'Gleicher Preis, gleicher Erlös wie Vinted, oder + X %.'],
+  },
+  'ebay-retour-etiquette': {
+    en: ['eBay returns: label and deadline', 'Give your return label without leaving VRM.'],
+    es: ['Devoluciones eBay: etiqueta y plazo', 'Da tu etiqueta de devolución sin salir de VRM.'],
+    it: ['Resi eBay: etichetta e scadenza', 'Dai la tua etichetta di reso senza lasciare VRM.'],
+    de: ['eBay-Rücksendungen: Etikett und Frist', 'Gib dein Rücksendeetikett an, ohne VRM zu verlassen.'],
+  },
+  'marge-site-detail': {
+    en: ['Each site: received, cost, fees', 'The detail under the margin by platform.'],
+    es: ['Cada sitio: recibido, compra, comisiones', 'El detalle bajo el margen por plataforma.'],
+    it: ['Ogni sito: ricevuto, acquisto, commissioni', 'Il dettaglio sotto il margine per piattaforma.'],
+    de: ['Jede Seite: erhalten, Einkauf, Gebühren', 'Das Detail unter der Marge pro Plattform.'],
+  },
+  'ebay-montant-unique': {
+    en: ['eBay: one amount per sale', 'What you receive, on every Sales tab.'],
+    es: ['eBay: un solo importe por venta', 'Lo que recibes, en cada pestaña de Ventas.'],
+    it: ['eBay: un solo importo per vendita', 'Quello che ricevi, in ogni scheda Vendite.'],
+    de: ['eBay: ein Betrag pro Verkauf', 'Was du erhältst, auf jedem Verkäufe-Tab.'],
+  },
   'vinted-a-change': {
     en: ['Admin: has Vinted changed?', 'A Vinted change, seen here only.'],
     es: ['Administración: ¿ha cambiado Vinted?', 'Un cambio de Vinted, visto solo aquí.'],
@@ -65,6 +89,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Los planes, más claros y vivos', 'Comparar, preguntas y una sola oferta por pantalla.'],
     it: ['Le offerte, più chiare e vive', 'Confronta, domande e una sola proposta per schermata.'],
     de: ['Die Tarife, klarer und lebendiger', 'Vergleichen, Fragen und ein Angebot pro Bildschirm.'],
+  },
+  'offres-finales': {
+    en: ['Three plans: Free, Extension, All of VRM', 'Free, €10 the extension, €20 all of VRM with Kops.'],
+    es: ['Tres planes: Gratis, Extensión, Todo VRM', 'Gratis, 10 € la extensión, 20 € todo VRM con Kops.'],
+    it: ['Tre piani: Gratis, Estensione, Tutto VRM', 'Gratis, 10 € l’estensione, 20 € tutto VRM con Kops.'],
+    de: ['Drei Tarife: Kostenlos, Erweiterung, VRM komplett', 'Kostenlos, 10 € die Erweiterung, 20 € VRM komplett mit Kops.'],
   },
   'achats-cartes-retrait': {
     en: ['Pickups: big photo, code, ring', 'Time left inside the ring, next to the code.'],

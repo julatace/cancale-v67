@@ -57,6 +57,9 @@ if (MUT) {
   if (MUT === 'seuilretrait') remplace(L, 'export const aTravail = (c) => !!c && (unAllume(c.reglages) || seuilsARetirer(c));', 'export const aTravail = (c) => !!c && unAllume(c.reglages);');
   if (MUT === 'seuilconfirme') remplace('src/ebay/automatismes.js', "export const MOTEURS = Object.freeze(['baisse', 'offres', 'paliers', 'relance', 'seuil']);", "export const MOTEURS = Object.freeze(['baisse', 'offres', 'paliers', 'relance']);");
   // (14 déc.) Une baisse « en-cours » coupée : jamais tranchée (bloquée à vie) · tranchée sans relire · tue sans le dire.
+  if (MUT === 'ialitige') remplace('src/ebay/iaEbay.js', "if (estLitigeEbay(q)) return { action: 'julien', raison: 'litige', type: 'litige' };", '');
+  if (MUT === 'iadefaut') remplace('src/ebay/automatismes.js', "ia: { actif: ia.actif === true,", "ia: { actif: ia.actif !== false,");
+  if (MUT === 'iaplancher') remplace('src/ebay/iaEbay.js', '&& contreC >= plancherC)) return', ')) return');
   if (MUT === 'encours') remplace(L, "if (!(t - (Number(der.at) || 0) > EN_COURS_COUPE_MS)) { await saute('baisse', a.itemId, num, 'en-cours'); continue; }", 'continue;');
   if (MUT === 'encoursrelu') remplace(L, "const etat = luC != null && luC === der.a ? 'fait'", "const etat = true ? 'fait'");
   if (MUT === 'encoursmuet') remplace(L, "{ await saute('baisse', a.itemId, num, 'en-cours'); continue; }", '{ continue; }');
@@ -106,6 +109,7 @@ const remettreBase = (main = {}) => {
 };
 
 // ── le faux eBay ──
+let messagesRecus = [];   // (22 déc., lot ebay-poli) les questions d'acheteurs servies par GetMemberMessages
 let items = {}, eligibles = [], offresRecues = [], journal = [], frais = '0.00', compteurNeuf = 900;
 const debut = (jours) => new Date(T0 - jours * JOUR).toISOString();
 const remettreEbay = () => {
@@ -117,7 +121,7 @@ const remettreEbay = () => {
     '120000000005': { sku: 'VRM-52', prix: '70.00', statut: 'Completed', debut: debut(70), obs: 0, invendu: true },   // présente : relancée
     '120000000006': { sku: 'VRM-77', prix: '70.00', statut: 'Completed', debut: debut(70), obs: 0, invendu: true },   // pas prouvée chez lui
   };
-  eligibles = []; offresRecues = []; journal = []; frais = '0.00'; compteurNeuf = 900;
+  eligibles = []; offresRecues = []; messagesRecus = []; journal = []; frais = '0.00'; compteurNeuf = 900;
 };
 const XML_OK = (appel, inner) => `<?xml version="1.0" encoding="UTF-8"?><${appel}Response xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack>${inner || ''}</${appel}Response>`;
 const ITEM = (id, a, plein = true) => `<Item><ItemID>${id}</ItemID><Title>Paire inventée ${id.slice(-2)}</Title>${a.sku ? `<SKU>${a.sku}</SKU>` : ''}<Currency>EUR</Currency><StartPrice currencyID="EUR">${a.prix}</StartPrice>`
@@ -125,6 +129,7 @@ const ITEM = (id, a, plein = true) => `<Item><ItemID>${id}</ItemID><Title>Paire 
   + `${plein ? `<PrimaryCategory><CategoryID>15709</CategoryID><CategoryName>Baskets</CategoryName></PrimaryCategory><ConditionID>3000</ConditionID><Description>Une paire inventée pour le banc.</Description><PictureDetails><PictureURL>https://i.ebayimg.com/images/g/x/s-l1600.jpg</PictureURL></PictureDetails><ItemSpecifics><NameValueList><Name>Marque</Name><Value>Nike</Value></NameValueList><NameValueList><Name>Pointure</Name><Value>42</Value></NameValueList></ItemSpecifics>` : ''}`
   + `<SellingStatus><CurrentPrice currencyID="EUR">${a.prix}</CurrentPrice><QuantitySold>0</QuantitySold><ListingStatus>${a.statut}</ListingStatus></SellingStatus>`
   + `<ListingDetails><StartTime>${a.debut}</StartTime>${a.accepte ? `<BestOfferAutoAcceptPrice currencyID="EUR">${a.accepte}</BestOfferAutoAcceptPrice>` : ''}${a.refuse ? `<MinimumBestOfferPrice currencyID="EUR">${a.refuse}</MinimumBestOfferPrice>` : ''}</ListingDetails>`
+  + `${a.specs ? `<ItemSpecifics>${Object.entries(a.specs).map(([n, v]) => `<NameValueList><Name>${n}</Name><Value>${v}</Value></NameValueList>`).join('')}</ItemSpecifics><ConditionDisplayName>Occasion</ConditionDisplayName><DispatchTimeMax>2</DispatchTimeMax>` : ''}`
   + `${a.offresOn ? '<BestOfferDetails><BestOfferEnabled>true</BestOfferEnabled></BestOfferDetails>' : ''}${a.obs != null ? `<WatchCount>${a.obs}</WatchCount>` : ''}</Item>`;
 const rep = (corps, status = 200) => new Response(corps == null ? null : (typeof corps === 'string' ? corps : JSON.stringify(corps)), { status, headers: { 'content-type': 'application/json' } });
 const xmlRep = (s) => new Response(s, { status: 200, headers: { 'content-type': 'text/xml' } });
@@ -162,6 +167,9 @@ global.fetch = async (url, opts = {}) => {
       return xmlRep(XML_OK('GetBestOffers', `<ItemBestOffersArray>${g}</ItemBestOffersArray>`));
     }
     if (appel === 'RespondToBestOffer') return xmlRep(XML_OK('RespondToBestOffer', ''));
+    // (22 déc., lot ebay-poli) LA MESSAGERIE (forme de la documentation Trading : MemberMessage › MemberMessageExchange).
+    if (appel === 'GetMemberMessages') return xmlRep(XML_OK('GetMemberMessages', `<MemberMessage>${messagesRecus.map((q) => `<MemberMessageExchange><Item><ItemID>${q.itemId}</ItemID><Title>Paire inventée</Title></Item><Question><MessageType>AskSellerQuestion</MessageType><MessageID>${q.id}</MessageID><SenderID>${q.de}</SenderID><Subject>Question</Subject><Body>${q.texte}</Body></Question><MessageStatus>Unanswered</MessageStatus><CreationDate>${new Date(T0).toISOString()}</CreationDate></MemberMessageExchange>`).join('')}</MemberMessage>`));
+    if (appel === 'AddMemberMessageRTQ') return xmlRep(XML_OK('AddMemberMessageRTQ', ''));
     if (appel === 'EndFixedPriceItem') { if (items[id]) items[id].statut = 'Completed'; return xmlRep(XML_OK('EndFixedPriceItem', '<EndTime>2026-11-28T10:00:00Z</EndTime>')); }
     return xmlRep(XML_OK(appel, ''));
   }
@@ -470,6 +478,42 @@ const tousLesCorps = [];
     poser(mod.ID_AUTO, { v: 1, actif: true, comptes: { principal: { reglages: { baisse: { actif: true, pct: 10, jours: 14 } } } }, journal: [] });
     const p = await passer(T0);
     dit(!ecritures().length && etatAuto().comptes.principal.dernier && etatAuto().comptes.principal.dernier.raison === 'devise', 'compte eBay.co.uk (livres) : AUCUN geste automatique (le plancher est en euros), dit « devise »', JSON.stringify(etatAuto().comptes.principal.dernier));
+  });
+  // (22 déc., lot ebay-poli) L. L'IA eBay : réponses (règles sûres), message de l'offre, phrase de la contre-offre.
+  await essaie('L. IA eBay', async () => {
+    remettreBase(); remettreEbay();
+    items['120000000001'].specs = { Marque: 'Marque Test', 'Pointure EU': '42' };
+    messagesRecus = [{ id: 'm1', itemId: '120000000001', de: 'acheteur_a', texte: 'Bonjour, quelle pointure ?' }, { id: 'm2', itemId: '120000000001', de: 'acheteur_b', texte: 'Je veux un remboursement, colis pas reçu' },
+      { id: 'm3', itemId: '120000000001', de: 'acheteur_c', texte: 'Payez-moi par PayPal ou whatsapp 0612345678' }, { id: 'm4', itemId: '120000000001', de: 'acheteur_d', texte: 'Quelle est la longueur de la semelle en cm ?' }];
+    await allumer({ baisse: { actif: true, pct: 5, jours: 14 } });
+    const p0 = await passer(T0);
+    dit(!p0.journal.some((x) => x.appel === 'GetMemberMessages' || x.appel === 'AddMemberMessageRTQ'), 'L1 IA éteinte par défaut : aucun message lu ni envoyé', '');
+    await allumer({ ia: { actif: true, profil: 'cordial' } });
+    const p1 = await passer(T0 + 3600000);
+    const env = p1.journal.filter((x) => x.appel === 'AddMemberMessageRTQ');
+    dit(env.length === 1 && /<ParentMessageID>m1<\/ParentMessageID>/.test(env[0].corps) && /42/.test(env[0].corps), 'L2 la pointure ÉCRITE chez eBay (42) est répondue, une fois', env.map((x) => balise(x.corps, 'Body')).join(' | '));
+    const jr = etatAuto().journal.filter((e) => e.moteur === 'ia');
+    dit(jr.some((e) => e.etat === 'julien' && e.raison === 'litige') && jr.some((e) => e.etat === 'julien' && e.raison === 'suspect') && jr.some((e) => e.etat === 'julien' && e.raison === 'mesure-pas-dans-la-fiche'),
+      'L3 litige, conversation suspecte, mesure inconnue ⇒ AUCUNE réponse, passés à Julien (dit au journal)', JSON.stringify(jr.map((e) => e.raison)));
+    const p2 = await passer(T0 + 2 * 3600000);
+    dit(!p2.journal.some((x) => x.appel === 'AddMemberMessageRTQ'), 'L4 une réponse par message, jamais deux', '');
+    // L5 : la phrase de la contre-offre (SellerResponse) ne dit QUE le montant de la contre-offre ; jamais Accept/Decline.
+    remettreBase(); remettreEbay();
+    offresRecues = [{ id: '5101', itemId: '120000000001', buyer: 'acheteur_banc', prix: '60.00' }];
+    await allumer({ paliers: { actif: true, preset: 'direct' }, ia: { actif: true, profil: 'cordial' } });
+    const p3 = await passer(T0);
+    const rs = p3.journal.filter((x) => x.appel === 'RespondToBestOffer');
+    const sr = rs.length ? balise(rs[0].corps, 'SellerResponse') : '';
+    dit(rs.length === 1 && /<Action>Counter<\/Action>/.test(rs[0].corps) && /80,00 €|80 €/.test(sr) && /minimum/.test(sr) && (sr.match(/\d+/g) || []).every((n) => ['80', '00'].includes(n)),
+      'L5 contre-offre finale = plancher 80 € et SA phrase « ce sera mon minimum », aucun autre montant', sr);
+    // L6 : l'offre aux observateurs porte un message sans montant quand l'IA est allumée, aucun sinon.
+    remettreBase(); remettreEbay();
+    eligibles = ['120000000001'];
+    await allumer({ offres: { actif: true, pct: 10, heures: 24, periode: 7 }, ia: { actif: true, profil: 'chaleureux' } });
+    await passer(T0);
+    const p4 = await passer(T0 + 25 * 3600000);
+    const of = p4.journal.filter((x) => /send_offer/.test(x.u)).map((x) => JSON.parse(x.corps));
+    dit(of.length === 1 && typeof of[0].message === 'string' && of[0].message.length > 10 && !/€|\d+,\d|90|100/.test(of[0].message) && of[0].offeredItems[0].discountPercentage === '10', 'L6 l’offre aux observateurs : le montant de la RÈGLE (−10 %), le message dans son ton, sans montant', JSON.stringify(of[0] && of[0].message));
   });
   // §2.8 et §3 sur TOUT ce qui est parti chez eBay pendant ce banc.
   dit(tousLesCorps.length > 20 && !tousLesCorps.some((c) => /FreeShipping|ShippingServiceCost|ShippingDetails|shippingCost|"shipping/i.test(String(c))), '§2.8 : aucun corps envoyé à eBay ne porte un champ de livraison', String(tousLesCorps.length) + ' corps');

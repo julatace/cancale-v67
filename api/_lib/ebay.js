@@ -65,10 +65,20 @@ const basicAuth  = () => 'Basic ' + Buffer.from(`${appId()}:${certId()}`).toStri
 // déjà ouvert dans ce navigateur — sans lui, eBay reconnecterait EN SILENCE le
 // compte déjà ouvert (⚠️ NON MESURÉ ici : la doc OAuth d'eBay le décrit, aucun
 // appel réel n'a été fait ; le premier essai se fera chez Julien).
+// (22 déc., Julien : « se reconnecter, c'est pas ce que je t'ai demandé ») Chaque droit AJOUTÉ plus tard oblige à refaire
+// l'autorisation : tous les droits utiles se demandent donc DÈS la première. Mais un droit que la clé de l'application n'a
+// pas obtenu chez eBay fait refuser TOUTE l'autorisation (`invalid_scope`) : les droits réservés (Logistics pour acheter une
+// étiquette, boutique, notifications) ne s'ajoutent que lorsqu'eBay les a accordés à la clé de VRM, par la variable
+// `EBAY_SCOPES_EN_PLUS` (adresses complètes séparées par des espaces, chacune vérifiée), jamais en dur.
+const SCOPE_EBAY = /^https:\/\/api\.ebay\.com\/oauth\/api_scope(\/[a-z.]+)?$/;
+function scopesConsentement() {
+  const plus = String(process.env.EBAY_SCOPES_EN_PLUS || '').split(/\s+/).filter((x) => SCOPE_EBAY.test(x));
+  return [...new Set([...SCOPES.split(' '), ...plus])].join(' ');
+}
 function authUrl(state, opts) {
   return `${EBAY_AUTH_URL}?client_id=${encodeURIComponent(appId())}`
     + `&redirect_uri=${encodeURIComponent(ruName())}`
-    + `&response_type=code&scope=${encodeURIComponent(SCOPES)}`
+    + `&response_type=code&scope=${encodeURIComponent(scopesConsentement())}`
     + (opts && opts.ajout ? '&prompt=login' : '')
     + (state ? `&state=${encodeURIComponent(String(state).slice(0, 140))}` : '');
 }
@@ -812,6 +822,6 @@ function seuilTropBas(accepte, prix) {
   return 2 * Math.round(accepte * 100) < Math.round(prix * 100);
 }
 
-export { lireProjection, lireEtatJeton, oublierAcces, SCOPES, appId, certId, ruName, keysReady, canConsent, authUrl, appToken, jetonApplication, jetonApplicationScope, oublierJetonApplication, exchangeCode, hasRefresh, readRefresh, lireRefresh, accessToken, storeData, portee, lireReglageVendeur, lireDonnee, lireResumeCommandes, modifierDonnee,
+export { lireProjection, lireEtatJeton, oublierAcces, SCOPES, scopesConsentement, appId, certId, ruName, keysReady, canConsent, authUrl, appToken, jetonApplication, jetonApplicationScope, oublierJetonApplication, exchangeCode, hasRefresh, readRefresh, lireRefresh, accessToken, storeData, portee, lireReglageVendeur, lireDonnee, lireResumeCommandes, modifierDonnee,
   COMPTES_ID, CLE_COMPTE, suffixeCompte, cleCompteDe, identiteEbay, lireComptes, normaliserRegistre, modifierComptes, comptesActifs, rangerConnexion, apprendrePrincipal, apprendreTypes, resoudreCompte, deconnecterCompte,
   MONTANT_MAX, montantOk, valideRegleOffre, seuilTropBas };

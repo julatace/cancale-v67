@@ -67,11 +67,22 @@ export const DELAI_FILET_MS = 60000;
 // (28 nov., ebay-livraison — §2.8) AUCUN ACHAT D'ÉTIQUETTE : l'API Logistics d'eBay (devis, achat, téléchargement
 // d'une étiquette achetée) n'est JAMAIS appelée — l'acheteur a payé le port à eBay, l'étiquette se prend dans eBay.
 // Refusé ICI, au seul `fetch` du serveur : aucune route, même écrite plus tard, ne peut passer (audit-ebay-livraison).
+// (22 déc., ebay-poli) Le compteur des appels eBay par vendeur, BRANCHÉ par api/_lib/ebay-appels.js (ce module est aussi chargé
+// dans le navigateur : aucun `node:` ici). Rend `null` (l'appel part) ou la réponse 429 d'un vendeur au-delà de son plafond.
+let gardeAppels = null;
+let permisAchat = null;
+export function brancherPermisAchat(f) { permisAchat = typeof f === 'function' ? f : null; }
+export function brancherAppelsEbay(f) { gardeAppels = typeof f === 'function' ? f : null; }
 export function fetchAvecDelai(url, options = {}, ms) {
   // (7 déc., banc des milliers) Une ÉCRITURE faite pendant le passage d'un vendeur oublie les lectures mises en commun
   // pour ce passage (`lectureCommune`, api/ship-reminders.js) : rien n'est relu d'avant une écriture.
   { const m = String((options && options.method) || 'GET').toUpperCase(); if (m !== 'GET' && m !== 'HEAD') oublierLecturesCommunes(url, options); }
-  if (estAchatEtiquette(url)) { const e = new Error('achat d’étiquette interdit (§2.8) : rien n’a été envoyé'); e.name = 'AchatEtiquetteInterdit'; return Promise.reject(e); }
+  // (22 déc., ebay-poli — Julien : « elle peut acheter, mais si le vendeur a renseigné qu'il voulait l'acheter ») L'API Logistics ne
+  // passe QU'AVEC le permis posé par api/_lib/ebay-etiquette-achat.js après SES gardes (réglage allumé, prix vu, confirmation,
+  // aucun achat déjà fait pour la commande) : une étape, un appel. Sans permis : refusée, comme avant.
+  if (estAchatEtiquette(url) && !(permisAchat && (() => { try { return permisAchat(url) === true; } catch (_) { return false; } })())) { const e = new Error('achat d’étiquette interdit (§2.8) : rien n’a été envoyé'); e.name = 'AchatEtiquetteInterdit'; return Promise.reject(e); }
+  // (22 déc., ebay-poli) Les appels eBay COMPTÉS PAR VENDEUR (api/_lib/ebay-appels.js) : au-delà de SON plafond, l'appel ne part pas.
+  if (gardeAppels) { let refus = null; try { refus = gardeAppels(url); } catch (_) { refus = null; } if (refus) return Promise.resolve(refus); }
   const opts = options && typeof options === 'object' ? options : {};
   const duree = plafond(Number(ms) > 0 ? Number(ms) : opts.signal ? DELAI_FILET_MS : delaiPour(url));
   // AbortController + minuterie `unref` : le délai couvre AUSSI la lecture du

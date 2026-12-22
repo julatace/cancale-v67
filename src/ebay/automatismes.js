@@ -44,7 +44,10 @@ export const MAJORATION_CLE = 'vrm_ebay_majoration';
 export const PLANCHERS_CLE = 'vrm_planchers_ebay';
 // (9 déc., lot vinted-vers-ebay) E8 · `vinted` : chaque NOUVELLE annonce Vinted publiée aussi sur eBay (src/ebay/vintedVersEbay.js).
 export const VINTED_PCT = Object.freeze([0, 5, 10, 15, 20]);
-export const MOTEURS = Object.freeze(['baisse', 'offres', 'paliers', 'relance', 'seuil', 'vinted']);
+export const MOTEURS = Object.freeze(['baisse', 'offres', 'paliers', 'relance', 'seuil', 'vinted', 'ia']);
+// (22 déc., lot ebay-poli) `ia` : les réponses aux questions des acheteurs, le message des offres aux observateurs et la
+// phrase des contre-offres (src/ebay/iaEbay.js) — ÉTEINT par défaut, un ton par compte.
+export const IA_PROFILS = Object.freeze(['cordial', 'bref', 'chaleureux']);
 
 export const DEFAUT = Object.freeze({
   baisse: Object.freeze({ actif: false, pct: 5, jours: 14 }),
@@ -55,6 +58,7 @@ export const DEFAUT = Object.freeze({
   // `depuis` : l'heure de l'allumage, posée par le SERVEUR seulement (jamais lue d'un navigateur) ; seules les annonces
   // Vinted mises en ligne après comptent.
   vinted: Object.freeze({ actif: false, pct: 0, gratuitSeul: true, depuis: null }),
+  ia: Object.freeze({ actif: false, profil: 'cordial' }),
 });
 
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
@@ -63,7 +67,7 @@ const dans = (liste, v, d) => (liste.includes(Number(v)) ? Number(v) : d);
 // Les réglages d'UN compte, toujours complets (éteints par défaut ; une valeur hors des choix ⇒ le défaut).
 export function reglagesCompte(brut) {
   const b = obj(brut) || {};
-  const ba = obj(b.baisse) || {}, of = obj(b.offres) || {}, pa = obj(b.paliers) || {}, re = obj(b.relance) || {}, se = obj(b.seuil) || {}, vi = obj(b.vinted) || {};
+  const ba = obj(b.baisse) || {}, of = obj(b.offres) || {}, pa = obj(b.paliers) || {}, re = obj(b.relance) || {}, se = obj(b.seuil) || {}, vi = obj(b.vinted) || {}, ia = obj(b.ia) || {};
   return {
     baisse: { actif: ba.actif === true, pct: dans(BAISSE_PCT, ba.pct, DEFAUT.baisse.pct), jours: dans(BAISSE_JOURS, ba.jours, DEFAUT.baisse.jours) },
     offres: { actif: of.actif === true, pct: dans(OFFRE_PCT, of.pct, DEFAUT.offres.pct), heures: dans(OFFRE_HEURES, of.heures, DEFAUT.offres.heures), periode: dans(OFFRE_PERIODE_JOURS, of.periode, DEFAUT.offres.periode) },
@@ -72,6 +76,7 @@ export function reglagesCompte(brut) {
     seuil: { actif: se.actif === true },
     vinted: { actif: vi.actif === true, pct: dans(VINTED_PCT, vi.pct, DEFAUT.vinted.pct), gratuitSeul: vi.gratuitSeul !== false,
       depuis: vi.actif === true && Number.isFinite(Number(vi.depuis)) && Number(vi.depuis) > 0 ? Number(vi.depuis) : null },
+    ia: { actif: ia.actif === true, profil: IA_PROFILS.includes(ia.profil) ? ia.profil : DEFAUT.ia.profil },
   };
 }
 // Les réglages après SON geste (`maj` : { moteur: { champ: valeur } }) : seules les clés connues passent.
@@ -98,12 +103,17 @@ export const reglagesPaliersPour = (r) => { const p = reglagesCompte(r).paliers;
 // `vrm_ebay_majoration` = { v: 1, comptes: { [ref]: pct } } (ref : 'principal' ou la clé du compte).
 export function majorationDe(v, ref) {
   const c = obj(obj(v) && v.comptes);
+  // (22 déc., lot ebay-plus-22dec) SON choix de prix (src/ebay/prixMemeNet.js `choixPrixEbay`) : un autre choix que
+  // « Prix Vinted + X % » ⇒ aucune majoration (le + x % rangé reste, pour le jour où il y revient).
+  const m = obj(obj(v) && v.modes);
+  if (m && typeof m[String(ref || 'principal')] === 'string' && m[String(ref || 'principal')] !== 'pct') return 0;
   return c ? dans(MAJORATION_PCT, c[String(ref || 'principal')], 0) : 0;
 }
 export function avecMajoration(v, ref, pct) {
   const c = { ...((obj(obj(v) && v.comptes)) || {}) };
   c[String(ref || 'principal')] = dans(MAJORATION_PCT, pct, 0);
-  return { v: 1, comptes: c };
+  // (22 déc.) Les autres champs (son choix de prix `modes`, les frais publiés `frais`) sont gardés.
+  return { ...(obj(v) || {}), v: 1, comptes: c };
 }
 // Le prix proposé pour eBay : le prix + x %, à l'euro SUPÉRIEUR (le prix ne descend jamais sous celui qu'il a choisi).
 // Rend des euros, ou null (prix illisible).

@@ -2044,3 +2044,14 @@ Décision : allumé PAR DÉFAUT pour chaque compte eBay relié, sans toucher, et
   rouges ; rouge sur `origin/main` d'avant : 18 contrôles) ; banc `scripts/bancs/ebay-direct.cjs` (3 états ajoutés).
 - ⚠️ Toujours NON MESURÉ : la forme réelle d'une notification reçue (ebay-vente-direct.js). Le premier allumage en
   production le permettra.
+
+## 22 déc. 2026 — eBay au niveau de Vinted : la grille, un seul montant par vente (`claude/ebay-niveau-22dec`)
+
+Grille Vinted ⇒ eBay (fait / partiel / absent / impossible, avec les fichiers) : `docs/passation/2026-12-22-grille-ebay.md`.
+Corrigé : « À envoyer » et « En route » disaient le prix BRUT (`priceSubtotal`, 150 €) d'une vente eBay que « Toutes »
+disait à 130,50 € (le reçu, `montantRecuEbay`) ; la fiche disait « Vendu » = « Pour toi » = le reçu, et « Pour toi — »
+sur « En route ». Maintenant : la rangée = le reçu partout (frais pas lus ⇒ rien, jamais le brut), « Vendu » = articles,
+« Pour toi » = reçu (`argentEbayColis`, `src/ecrans/Comptabilite.jsx` ; `src/natif/ecrans/Ventes.jsx`). Serveur : le
+propriétaire prouvé par `VRM_OWNER_UID` garde eBay quand `vrm_acces` ne répond pas (`api/ebay.js`, même règle que
+`decisionServeur`). Audits eBay recalés sur la vraie forme de `vrm_acces` (un objet). Preuves : `audit-ebay-parite`
+W10-W11 (13/13 mutations rouges), banc `ebay-parite` V3. Geste de Julien : aucun.
