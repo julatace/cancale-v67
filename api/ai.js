@@ -20,6 +20,7 @@ import { utilisateurDe } from './_lib/session.js';
 import { sbCle } from './_lib/cle.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';
 import { proprietaireInstallation } from './_lib/signalement.js';
+import { corsExtension } from './_lib/cors-extension.js';   // (22 déc., 5.764) l'IA en ligne appelée par l'extension (Orion : préalable CORS)
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -113,6 +114,7 @@ async function lireCorps(req) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');   // (11 nov., B116) la réponse ne se met jamais en cache
   if (req.query && req.query.mode === 'en-ligne') {
+    if (corsExtension(req, res)) return;   // origines d'extension seulement ; le jeton du vendeur reste exigé par la route
     if (req.method !== 'POST') return res.status(405).json({ ok: false, raison: 'POST seulement' });
     return routeIaEnLigne(req, res, await lireCorps(req), depsIaEnLigne());
   }
