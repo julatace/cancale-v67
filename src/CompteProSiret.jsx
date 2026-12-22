@@ -21,6 +21,7 @@ import {
 } from './compteProSiret.js';
 import { natureEnMots } from './entrepriseRecherche.js';
 import { REGIMES_TVA } from './facturePro/regle.js';
+import { CLE_PAYS, horsFrance } from './pays.js';
 
 const ID_FICHE = 'vrm_pro_facture';
 import { lireProfilsComptes } from './lectureProfils.js';   // (20 déc.) LA lecture partagée avec le robot
@@ -46,6 +47,8 @@ export default function CompteProSiretHote({ deps, retenu = false }) {
   React.useEffect(() => {
     let mort = false;
     const t = setTimeout(() => {
+      // (22 déc., international-22dec) Hors de France, pas de SIRET : ses numéros se remplissent dans « Ma facture » (une seule fiche).
+      try { if (horsFrance(typeof deps.pays === 'function' ? deps.pays() : deps.load ? deps.load(CLE_PAYS, null) : 'FR')) { setListe([]); return; } } catch (_) {}
       // Les profils d'abord : aucun compte PROUVÉ Pro ⇒ rien d'autre n'est lu (ni Ma facture, ni la ligne du « Plus tard »).
       lireProfilsComptes(deps.lireTout).then(async (rows) => {
         if (mort || !Array.isArray(rows)) return;

@@ -1,4 +1,5 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
+import ecran_pays_22dec from './en/pays.js';   // (22 déc., international-22dec) le pays du vendeur
 import ecran_captes_nouveaux from './en/captesNouveaux.js';   // (21 déc.) « Nouveau » : ce qui est capté et pas encore vu
 import ecran_vueEnsemble from './en/vueEnsemble.js';   // (20 déc.) Vue d'ensemble du propriétaire en tête de Pilotage (src/admin/VueEnsem
 import ecran_premiersPasSites from './en/premiersPasSites.js';   // Les premiers pas animés : la bienvenue du robot (4 sites), la visite des onglets
@@ -3005,6 +3006,7 @@ export default {
   ...ecran_pilotage,
   ...ecran_adminTechnique,
   ...ecran_stock_a_ranger,
+  ...ecran_pays_22dec,
   ...ecran_scanner_filigrane,
   ...ecran_scanner_colis,
   ...ecran_mes_sites,

@@ -9,7 +9,8 @@ import { lireApercuParrain } from '../parrainage/parrainage.js';
 import { codePartenaireGarde } from '../partenaires/lien.js';
 import { langueNavigateur, LANGUES_COMPTE } from '../langueCompte.js';
 import { lazySur } from '../chargementSur.js';
-import { tr, langueCourante } from '../i18n/index.js';
+import { tr, langueCourante, localeCourante } from '../i18n/index.js';
+import { CLE_PAYS, paysDevine, paysLu, paysOrdonnes, nomPays, valeurPays } from '../pays.js';   // (22 déc., international-22dec)
 import { noterLienDemande } from '../lienEmail.js';
 // (16 déc., securite-connexion) UNE règle du mot de passe (10 signes, lettres et chiffres, pas un des plus courants).
 import { MDP_MIN, raisonMotDePasse, CLE_RAISON, REGLES_AFFICHEES } from '../auth/regleMotDePasse.js';
@@ -133,7 +134,7 @@ const authMagicLink = async (email) => {
 // (7 déc., fix-premiere-connexion) La langue des e-mails de compte = celle que l'écran AFFICHE (choisie dans le
 // sélecteur, ou celle du téléphone parmi les cinq) ; `langueNavigateur` ne rendait que 'fr'/'en'.
 const langueInscription = () => { let l = ''; try { l = langueCourante(); } catch (_) { l = ''; } return LANGUES_COMPTE.includes(l) ? l : langueNavigateur(); };
-const authSignUp  = async (email, password, prenom) => {
+const authSignUp  = async (email, password, prenom, pays = null) => {
   // (8 nov.) `data.langue` : la langue des e-mails de compte (modèles Supabase).
   // (11 nov., sécurité) Le lien de confirmation ne s'ouvrira QUE dans ce navigateur (src/lienEmail.js).
   noterLienDemande(localStorage);
@@ -146,7 +147,7 @@ const authSignUp  = async (email, password, prenom) => {
   // (7 déc.) Le prénom tapé à l'inscription suit aussi le COMPTE (`user_metadata.prenom`) : le lien de confirmation
   // ouvert ailleurs, ou la première session qui repart propre, ne le perdent plus (repris par `adopterPrenomDuCompte`).
   const p = String(prenom || '').trim().slice(0, 24);
-  const r = await authCall(avecRetour('signup'), { email: String(email).trim().toLowerCase(), password, data: { langue: langueInscription(), ...(p ? { prenom: p } : {}), ...(parrain ? { parrain } : {}), ...(montrerParrain ? { parrain_montrer: true } : {}), ...(partenaire ? { partenaire } : {}) } });
+  const r = await authCall(avecRetour('signup'), { email: String(email).trim().toLowerCase(), password, data: { langue: langueInscription(), ...(paysLu(pays) ? { pays: paysLu(pays) } : {}), ...(p ? { prenom: p } : {}), ...(parrain ? { parrain } : {}), ...(montrerParrain ? { parrain_montrer: true } : {}), ...(partenaire ? { partenaire } : {}) } });
   if (!r.ok) {
     if(r.captcha)return {ok:false,error:r.error};
     // On traduit les erreurs techniques de Supabase : « email rate limit
@@ -431,6 +432,8 @@ function AuthScreen() {
   // d'autre. Rangé dans le même réglage synchronisé que le champ de Réglages
   // (§11) — un seul propriétaire, `vrm_prenom`.
   const [prenom, setPrenom] = React.useState('');
+  // (22 déc., international-22dec) Le pays : deviné du navigateur pour PRÉ-REMPLIR, toujours montré, confirmé par l'envoi du formulaire.
+  const [paysInscr, setPaysInscr] = React.useState(() => paysDevine());
   const [pw, setPw] = React.useState('');
   const [motDePasseVisible, setMotDePasseVisible] = React.useState(false);
   React.useEffect(()=>setMotDePasseVisible(false),[mode]);
@@ -609,7 +612,10 @@ function AuthScreen() {
         // on n'invente pas un prénom vide (§5 : mieux vaut un blanc qu'un faux).
         // (7 déc.) Rangé TOUT DE SUITE (la sauvegarde différée de `save` est annulée quand la session arrive).
         try { if (prenom.trim()) { localStorage.setItem('vrm_prenom', JSON.stringify(prenom.trim())); save('vrm_prenom', prenom.trim()); } } catch (_) {}
-        const r = await authSignUp(email, pw, prenom);
+        // (22 déc., international-22dec) Le pays CONFIRMÉ sur le formulaire : rangé tout de suite ici, et sur le compte
+        // (`user_metadata.pays`, repris par `adopterPaysDuCompte` si le lien de confirmation s'ouvre ailleurs).
+        try { const v = valeurPays(paysInscr, 'inscription'); if (v) { localStorage.setItem(CLE_PAYS, JSON.stringify(v)); save(CLE_PAYS, v); } } catch (_) {}
+        const r = await authSignUp(email, pw, prenom, paysInscr);
         if (!r.ok) { if(attendreEmail(r)){} else if(r.incertain){setMode('in');setInfo(r.error);}else setErr(r.error); }
         else if (r.needsConfirm) { setNeedConfirm(true); setVientDeCreer(true); setMode('in'); setInfo(''); setFinRenvoi(Date.now() + 60 * 1000); }
         else location.reload();
@@ -842,6 +848,14 @@ function AuthScreen() {
             <label className="vrm-cx-champ"><span>{tr('auth.champ.prenom')} <span style={{fontWeight:400,color:C.muted}}>{tr('auth.champ.facultatif')}</span></span>
               <input type="text" autoComplete="given-name" placeholder={tr('auth.champ.prenomPlaceholder')}
                 disabled={busy} value={prenom} onChange={e=>setPrenom(e.target.value.slice(0,24))} style={field}/>
+            </label>
+          )}
+          {mode==='up' && (
+            <label className="vrm-cx-champ" data-inscription-pays={paysInscr}><span>{tr('pays.lib')}</span>
+              <select autoComplete="country" disabled={busy} value={paysInscr} onChange={e=>setPaysInscr(e.target.value)} style={field} aria-describedby="vrm-cx-pays-aide">
+                {paysOrdonnes(localeCourante()).map((p) => <option key={p} value={p}>{nomPays(p, localeCourante())}</option>)}
+              </select>
+              <small id="vrm-cx-pays-aide" style={{color:C.muted}}>{tr('pays.inscription.aide')}</small>
             </label>
           )}
           {mode!=='newpw' && (

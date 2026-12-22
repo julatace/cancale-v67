@@ -62,7 +62,9 @@ import { prochainNumeroFacture, noterNumeroPris } from '../factureNumero.js';   
 import { reserverNumeroFacture, accesCompteurFactures } from '../factureNumeroCas.js';   // (12 nov.) réservé en base, deux appareils
 import { achatVenteManuelle, beneficeVenteManuelle, totauxVentesManuelles } from '../venteManuelle.js';   // (11 nov.) achat inconnu = pas su, jamais 0
 // (9 nov.) Le profil fiscal (src/profilFiscal.js) : le statut, l'activité du micro, la TVA d'une société.
-import { useProfilFiscal, vendActuel, exemplesActuels, useProfilVendeur } from '../App.jsx';   // (11 nov., lot DJ2) l'exemple suit ce qu'il vend
+import { useProfilFiscal, vendActuel, exemplesActuels, useProfilVendeur, usePaysFiscal } from '../App.jsx';
+import { horsFrance } from '../pays.js';   // (22 déc., international-22dec) hors de France : aucun écran URSSAF
+import { DeclarerPays, FicheEntreprisePays } from '../PaysVendeur.jsx';   // (11 nov., lot DJ2) l'exemple suit ce qu'il vend
 import { gesteCorbeille, lireVentesImportees, importeesVendu, useVentesEmailSites, ventesCoqueLues, lireAchatsImportes, achatsMasques } from '../App.jsx';   // (10 nov., lot Y) la corbeille 30 jours
 import { LiveStatsCarte, REGLES_CARTE, useSourcesCarte, ArgentAVenirCarte, useNumAVenir } from '../App.jsx';
 // (11 nov., lot rapport-mois) « Rapport du mois » : le PDF (src/rapportMois.js), les lectures de catégories partagées.
@@ -1841,6 +1843,7 @@ function EntrepriseSection({ liveStats, onNav }) {
   </>);
 }
 function ProfilFiscalCarte({ onNav }) {
+  const paysCarte = usePaysFiscal();
   const [cfg, setCfg] = React.useState(undefined);          // undefined = en cours · null = pas su · objet = lu
   const [statut, setStatut] = React.useState('');
   const minuteur = React.useRef(null);
@@ -1897,6 +1900,13 @@ function ProfilFiscalCarte({ onNav }) {
     return () => { mort = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chiffres, siren.etat, pret]);
+  // (22 déc., international-22dec) Hors de France : la MÊME fiche (`vrm_pro_facture`, écrite par `ecrire` ci-dessus — une seule
+  // source avec Ma facture), avec les numéros de SON pays à la place du SIRET (src/PaysVendeur.jsx).
+  if (paysCarte && horsFrance(paysCarte)) {
+    if (cfg === undefined) return null;
+    if (cfg === null) return <div className="vrm-compta-carte"><p className="vrm-compta-phrase" style={{ margin: 0 }}>{tr('pays.pasEnregistre')}</p></div>;
+    return <Card style={{ padding: 16 }}><FicheEntreprisePays pays={paysCarte} cfg={cfg} upd={(k, v) => ecrire({ ...cfg, [k]: v })}/>{statut ? <small role="status" style={{ color: C.muted }}>{statut}</small> : null}</Card>;
+  }
   const inp = { border: `1px solid ${C.border}`, background: C.bg, color: C.text, borderRadius: 12, padding: '9px 11px', fontSize: 15, fontFamily: 'inherit', minWidth: 0, outline: 'none', boxSizing: 'border-box' };
   return (
     <Card style={{ padding: 0, overflow: 'hidden' }}>
@@ -5305,6 +5315,10 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
   // (9 déc., maquettes v4 14 et 15) Au téléphone, Déclarer et Factures suivent la maquette ; leur détail d'hier est dans une feuille.
   const ordiV4 = useOrdinateur(), largeV4 = useArgentLarge();
   const telV4 = !ordiV4 && !largeV4;
+  // (22 déc., international-22dec) Le pays : hors de France, « Déclarer » montre SON pays (vendu, reçu, DAC7, l'explication),
+  // jamais l'URSSAF, la micro-entreprise, la clôture française ni le livre de police (obligation française).
+  const paysC = usePaysFiscal();
+  const etranger = horsFrance(paysC);
   const [detailDecl, setDetailDecl] = React.useState(false);
   const [detailFac, setDetailFac] = React.useState(false);
   // (10 déc., suivi-urssaf 390 : « Noter ma déclaration » ouvrait le formulaire dans Ventes SOUS la feuille restée ouverte) Une
@@ -5898,7 +5912,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
       <div className="vrm-argent-partie" data-argent-vue="declarer" hidden={vue !== 'declarer'}>
       {telV4 ? <section className="n-arg-v4dec" data-arg-v4dec="">
         <PilulesArgentV4 valeur="declarer" onChange={(k) => { if (k !== 'declarer') { poserVueArgentV4(k); if (allerVue) allerVue('resume'); else if (onNav) onNav('argent'); } }}/>
-        <DeclarerV4Compta onNav={onNav} montant={(x) => fmt(x)} ouvrirDetail={() => setDetailDecl(true)}/>
+        {etranger ? <DeclarerPays pays={paysC}/> : <DeclarerV4Compta onNav={onNav} montant={(x) => fmt(x)} ouvrirDetail={() => setDetailDecl(true)}/>}
       </section> : null}
       {(() => { const avant = (<>
       <section id="compta-urssaf" className="vrm-compta-q" data-compta-q="declarer" data-cible="urssaf" style={{ scrollMarginTop: 72 }}>
@@ -5906,21 +5920,21 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           <h2 className="vrm-compta-question" data-compta-question="declarer">{tr('compta.combienJeDois')}</h2>
         </div>
         {/* (11 nov.) « Clôturer l'année » : de décembre à mai, la liste guidée (src/clotureAnnee.js, lecture et liens). */}
-        <ClotureAnnee portes={portesCloture({ onNav })} />
-        <PrevisionUrssafCarte onNav={onNav} />
+        {etranger ? (telV4 ? null : <DeclarerPays pays={paysC}/>) : <><ClotureAnnee portes={portesCloture({ onNav })} />
+        <PrevisionUrssafCarte onNav={onNav} /></>}
         {/* (10 nov., lot BK) « Mois bouclé » : ce qui manque avant de déclarer le mois choisi (src/moisBoucle.js). */}
         <MoisBoucle portes={portesMoisBoucle({ onNav, ouvrirRepli: ouvrirRepliCompta })} />
         {/* (14 nov., lot argent-prix — 116) La révision du mois : chaque vente à compléter, une liste à vider (src/revisionMois.js). */}
         <RevisionMoisCompta onNav={onNav} ouvrirRepli={ouvrirRepliCompta} />
-        <StatutFiscal partie="declarer" liveStats={liveStats} onNav={onNav} />
+        {etranger ? null : <StatutFiscal partie="declarer" liveStats={liveStats} onNav={onNav} />}
         {/* (27 nov., lot compta-export) « Pour l'URSSAF » : la déclaration de la période, à recopier (PDF + tableur). */}
-        <ExportUrssafCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />
+        {etranger ? null : <ExportUrssafCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />}
         {exportDevant ?<div data-compta-export-devant="" style={{ display: 'flex', flexDirection: 'column', gap: 16, marginTop: 16 }}>
           <ExportComptableCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />
           <RegistresCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />
         </div> : null}
       </section>
-          <DeclarationAnnuelleCarte />
+          {etranger ? null : <DeclarationAnnuelleCarte />}
           <StatutFiscal partie="suivi" liveStats={liveStats} onNav={onNav} />
           {/* (5 nov.) DAC7 compte par compte : ventes N/30, montant / 2 000 €, le rapport de la plateforme, l'export (src/dac7Comptes.js). */}
           <ComptaRepli id="compta-dac7" titre={tr('compta.dac7')} resume={tr('d7.resume')}>
@@ -5933,7 +5947,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           {!exportDevant && <RegistresCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />}
           <RecapComptableMensuel liveStats={liveStats} compta={data} panelOff={panelOff} accounts={accounts} onNav={onNav} />
           {/* (10 nov., lot R) Le livre de police : un bloc isolé, statut pro seulement (src/livrePolice.js). */}
-          <LivrePoliceCarte lireAchats={lireAchatsRegistre} registreDe={registreAchatsDe} panelOff={panelOff} />
+          {etranger ? null : <LivrePoliceCarte lireAchats={lireAchatsRegistre} registreDe={registreAchatsDe} panelOff={panelOff} />}
           {/* ── HÉRO : LE RÉSULTAT ─────────────────────────────────────────────────
               Recettes déclarées (ligne publiée par Ventes, §11) − charges. Le seul
               endroit où l'accent est permis (§7 : rare) : le filet du haut. */}

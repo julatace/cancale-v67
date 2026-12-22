@@ -15,12 +15,13 @@
 //   · « pas su » (la ligne `main` n'a pas répondu) ⇒ le rappel d'aujourd'hui,
 //     SANS montant : un rappel de trop coûte moins qu'une déclaration oubliée.
 // Fonction PURE (aucune lecture, aucun envoi) : exécutée par l'audit.
+import { CLE_PAYS_MAIN, mainHorsFrance, paysDuMain } from './pays-regle.js';
 import { rappelUrssaf, tauxDe, nextUrssafDeadline, moisPeriodeUrssaf, moisDeclare, montantPeriodeUrssaf, _startOfDay } from './urssaf-regle.js';
 import { DESTINATIONS } from './lien-notif.js';
 import { previsionUrssaf, RYTHMES } from '../../src/previsionUrssaf.js';
 
 // Les seules clés de `main` qu'elle lit (§4.4 : `main` pèse ~200 Ko).
-export const MAIN_URSSAF = ['vinted_regime', 'vinted_urssaf_freq', 'vinted_urssaf_taux', 'vrm_urssaf_declare', 'vinted_urssaf_mois'];
+export const MAIN_URSSAF = ['vinted_regime', 'vinted_urssaf_freq', 'vinted_urssaf_taux', 'vrm_urssaf_declare', 'vinted_urssaf_mois', CLE_PAYS_MAIN];   // (22 déc.) + le pays
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 export const TITRE_URSSAF = '🧾 Déclaration URSSAF';
 export const RAPPEL_SANS_MONTANT = 'Nouveau mois : pense à déclarer ton chiffre d\'affaires sur autoentrepreneur.urssaf.fr.';
@@ -40,6 +41,8 @@ export function notificationUrssaf({ today, main }) {
   // déclarer à l'URSSAF (règle de l'app : `urssafConcerne`). Réglages illisibles
   // ⇒ on ne sait pas s'il est concerné : rien (Ma journée le rappelle, elle).
   if (main === undefined) return { envoyer: false, raison: 'réglages illisibles — statut pas su' };
+  // (22 déc., international-22dec) Hors de France : l'URSSAF ne le concerne pas (api/_lib/pays-regle.js).
+  if (main && mainHorsFrance(main)) return { envoyer: false, raison: 'hors de France (pays : ' + paysDuMain(main) + ')' };
   if (!main || main.vinted_regime !== 'micro') return { envoyer: false, raison: 'pas micro-entrepreneur (statut : ' + ((main && main.vinted_regime) || 'pas choisi') + ')' };
   const [y, m, d] = String(today || '').split('-').map(Number);
   const now = new Date(y, (m || 1) - 1, d || 1, 12);

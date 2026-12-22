@@ -19,6 +19,7 @@ const SANS_REGLER_VITRINE = ['retrait-a-verifier', 'retrait-en-verification'];
 const ConfigurationDepart = aLaDemandeFeuille(() => import('./ConfigurationDepart.jsx'));
 import { CLE_CONFIGURATION, lireConfiguration, configurationAOuvrir, questionVendsAOuvrir, ecritureVendsVu } from './configurationDepart.js';
 import { CLE_SOCIETE_TVA, cotisationsUrssaf, profilFiscal, rappelDac7Journee } from './profilFiscal.js';
+import { CLE_PAYS, paysLu, paysEffectif, horsFrance, valeurPays, paysDevine } from './pays.js';   // (22 déc., international-22dec) le pays du vendeur
 import { dac7ParPlateforme } from './seuilsAnnee.js';
 import { CLE_PLATEFORMES, lirePlateformes, plateformesAffichees } from './plateformesAffichage.js';
 
@@ -4002,7 +4003,7 @@ const KEEP_ON_SWITCH = ['vinted_dark', 'vrm_apparence', SESSION_KEY, 'schema_clo
 // le code de parrainage ou de partenaire du lien (/r/CODE, /p/CODE), « montrer mon prénom à mon parrain ».
 // Gardées SEULEMENT à la toute première session de ce navigateur (aucun propriétaire noté : rien d'un autre
 // vendeur à cacher) ; quand un AUTRE vendeur était là, elles partent comme le reste (cloisonnement).
-const CLES_AVANT_COMPTE = ['vrm_langue', 'vrm_langue_detectee', 'vrm_prenom', 'vrm_parrain_code', 'vrm_parrain_montrer', 'vrm_partenaire_code', 'vrm_partenaire_clic'];
+const CLES_AVANT_COMPTE = ['vrm_langue', 'vrm_langue_detectee', 'vrm_pays', 'vrm_prenom', 'vrm_parrain_code', 'vrm_parrain_montrer', 'vrm_partenaire_code', 'vrm_partenaire_clic'];
 // (12 déc., lot isolation) LES CLÉS DU COMPTE SANS PRÉFIXE : `reprise_masquee` (ce qu'il a masqué) et `reprise_appareil`
 // (l'identifiant d'appareil écrit dans SA ligne `vrm_reprise`, src/reprise.js) survivaient au changement de compte.
 // Toute nouvelle clé du localStorage sans `vinted_`/`vrm_`/`cancale` doit être ici ou dans KEEP_ON_SWITCH
@@ -4772,6 +4773,8 @@ const SYNC_KEYS = [
   'vrm_apparence',
   // (11 nov., lot traduction) La langue choisie (Paramètres → Langue, src/i18n/) : la même partout.
   'vrm_langue',
+  // (22 déc., international-22dec) Le pays où il déclare (src/pays.js) : SA réponse, la même partout (ligne `main`).
+  CLE_PAYS,
   // (11 nov.) « Publier partout » : l'écart de prix par site (égal par défaut, src/publierPartout.js).
   'vrm_partout_prix',
   // (14 nov., lot argent-prix — 114) Les soldes temporaires : le prix d'origine par identité (src/soldes.js).
@@ -5826,6 +5829,17 @@ const adopterPrenomDuCompte = () => {
   } catch (_) {}
 };
 onCloudReady(adopterPrenomDuCompte);
+// (22 déc., international-22dec) LE PAYS CHOISI À L'INSCRIPTION (`user_metadata.pays`, src/ecrans/Connexion.jsx) : repris UNE
+// fois le nuage lu, seulement si son compte n'a AUCUN pays rangé — c'est SA réponse (montrée et confirmée sur le formulaire),
+// jamais une devinette ; jamais par-dessus un pays déjà rangé.
+const adopterPaysDuCompte = () => {
+  try {
+    const u = AUTH.user;
+    const p = paysLu(u && u.user_metadata && u.user_metadata.pays);
+    if (p && !paysLu(load(CLE_PAYS, null))) save(CLE_PAYS, valeurPays(p, 'inscription'));
+  } catch (_) {}
+};
+onCloudReady(adopterPaysDuCompte);
 // (7 déc.) L'e-mail de chaque compte d'achat lu sur l'outil : relié par identité (`relierAdressesKops`, plus haut).
 onCloudReady(() => { relierAdressesKops().catch(() => {}); });
 try { window.addEventListener('vrm:save', (e) => { if (e && e.detail && e.detail.k === CLE_FORFAIT_EMBALLAGE) reposerForfaitEmballage(); }); window.addEventListener('storage', (e) => { if (e && e.key === CLE_FORFAIT_EMBALLAGE) reposerForfaitEmballage(); }); } catch (_) {}
@@ -10810,10 +10824,15 @@ const REGIMES_FISCAUX = [
   ['marge', 'Régime de la marge', 'Société, TVA sur la marge', 'VRM calcule la TVA sur ta marge.'],
 ];
 const regimeValide = (r) => REGIMES_FISCAUX.some((x) => x[0] === r) ? r : null;
-const regimeFiscal = () => regimeValide(load('vinted_regime', null));
+// (22 déc., international-22dec) Le PAYS (src/pays.js) : sa réponse rangée, sinon celle de l'inscription, sinon la France.
+// Hors de France, les statuts français (micro, URSSAF, société française) ne valent RIEN : `regimeFiscal()` rend null et
+// chaque écran qui teste « micro » se tait ; le profil dit `etranger` (src/profilFiscal.js). `typeof` : un audit qui
+// exécute ce bloc seul (vm) n'a pas `paysFiscal` — il garde la règle d'avant (la France).
+function paysFiscal() { try { return paysEffectif(load(CLE_PAYS, null), AUTH && AUTH.user && AUTH.user.user_metadata && AUTH.user.user_metadata.pays); } catch (_) { return 'FR'; } }
+const regimeFiscal = () => ((typeof paysFiscal === 'function' && horsFrance(paysFiscal())) ? null : regimeValide(load('vinted_regime', null)));
 // (9 nov.) LA règle vit dans src/profilFiscal.js (`cotisationsUrssaf`) : Comptabilité,
 // Ma journée, Statistiques et la configuration de départ lisent la même.
-const urssafConcerne = (r = regimeFiscal()) => cotisationsUrssaf(r);
+const urssafConcerne = (r = regimeFiscal()) => cotisationsUrssaf(r, typeof paysFiscal === 'function' ? paysFiscal() : 'FR');
 // (7 déc., revue textes/boutons) Les mots du statut dans la langue affichée — la table reste la donnée (les `id`
 // ne changent jamais) ; un audit qui exécute ces lignes sans `tr` garde le français.
 const CLES_REGIMES = [
@@ -10830,6 +10849,7 @@ function useRegimeFiscal() {
   const [r, setR] = useState(() => isCloudReady() ? regimeFiscal() : undefined);
   useEffect(() => onCloudReady(() => setR(regimeFiscal())), []);
   useEffect(() => ecouterSauvegarde('vinted_regime', () => setR(regimeFiscal())), []);   // (30 nov., S2a) par clé (src/ecouteCles.js)
+  useEffect(() => ecouterSauvegarde(CLE_PAYS, () => setR(regimeFiscal())), []);   // (22 déc.) le pays change ce qui vaut
   return r;
 }
 // À payer à l'URSSAF, arrondi UNE fois au centime (en centimes entiers), et le
@@ -21746,6 +21766,7 @@ function ConfigurationDepartApp({ onFin, seule = null }) {
   const p = useProfilVendeur();
   const lus = React.useMemo(() => ({
     jeVends: load(CLE_JE_VENDS, null), plateformes: load(CLE_PLATEFORMES, null), regime: load('vinted_regime', null),
+    pays: load(CLE_PAYS, null), paysMeta: (AUTH.user && AUTH.user.user_metadata && AUTH.user.user_metadata.pays) || null, paysDevine: paysDevine(),   // (22 déc.)
     microOptions: load('vrm_micro_options', null), rythme: load('vinted_urssaf_freq', null), tauxBrut: load('vinted_urssaf_taux', null),
     societeTva: load(CLE_SOCIETE_TVA, null), numeroEcrit: load(CLE_NUMERO_ECRIT, null),
     affichage: load(CLE_AFFICHAGE, null), configuration: load(CLE_CONFIGURATION, null),
@@ -31572,7 +31593,7 @@ const ecrireReglage = async (id, data, avant) => {
 // (16 déc., lot compte-pro-siret) « Bravo, ton compte Vinted est un compte pro » (src/CompteProSiret.jsx) : les outils de l'app,
 // jamais une copie — la règle Pro (`typeCompteVinted`), la recherche au registre (`chercherEntreprise`, route serveur), la fiche
 // « Ma facture » par lire-fusionner-réécrire (`lireReglage` / `ecrireReglage`), les réglages URSSAF par `save`.
-const DEPS_COMPTE_PRO = { lireTout, lireReglage, lireReglageMontage, ecrireReglage, chercherEntreprise, typeCompteVinted, load, save, z: Z_CONFIRMATION };
+const DEPS_COMPTE_PRO = { pays: () => paysFiscal(), lireTout, lireReglage, lireReglageMontage, ecrireReglage, chercherEntreprise, typeCompteVinted, load, save, z: Z_CONFIRMATION };
 // (14 nov.) L'ACCUEIL DES NOUVEAUX (src/accueilNouveaux/AccueilNouveaux.jsx) : ce qu'il lit et écrit
 // passe par ici — les règles de l'app (VENDU `bilanLignes`, `aExpedierPourCarte`), jamais une copie.
 const DEPS_ACCUEIL_NOUVEAUX = { load, save, isCloudReady, onCloudReady, exempleActif: () => exempleActif(), enTeteSession, FermeAuRetour,
@@ -31620,6 +31641,8 @@ const lireTraceAutomatismes = async () => {   // (17 déc., fusion #2066 + #2157
 const DEPS_FACTURE = { lireReglage, lireReglageMontage, ecrireReglage, lireTout, enTeteSession, askConfirm, toast: (m) => toast(m), chercherEntreprise, ouvrirPdfOnglet, FermeAuRetour, typeCompteVinted, lireProprietaire: () => lireProprietaire(), useVentesCoque, classifyOrderStatus, vendActuel: () => vendActuel(), exemples: () => exemplesActuels(),
   // (29 nov., lot factures-acheteur-2) La table des capacités de l'extension (la clé `factureconv` n'y est pas encore : « ne sait pas encore »).
   extCapacites: EXT_CAPACITES, extSait: (q) => extSait(q),
+  // (22 déc., international-22dec) Le pays où il déclare : hors de France, « Ma facture » montre les numéros de SON pays (src/pays.js).
+  pays: () => paysFiscal(), load,
   // (30 nov., lot facture-acheteur-pro-bouton) Le N° posé sur l'ANNONCE (identité : l'item_id de la transaction, §5) — '' sinon.
   numeroDeItem: (it) => { try { const e = (load('vinted_annonce_numeros', {}) || {})[String(it)]; return e && e.numero != null && String(e.numero).trim() ? String(e.numero).trim() : ''; } catch (_) { return ''; } } };
 // Trois états : `undefined` en cours · `null` pas su · l'objet du serveur.
@@ -31762,11 +31785,20 @@ function JourneePersoSetting() {
 // (9 nov.) LE PROFIL FISCAL (src/profilFiscal.js) : ce que son statut permet de montrer
 // et de calculer, pour Comptabilité, Ma journée, Statistiques et la configuration.
 // (Rangé hors du bloc de la règle URSSAF, que audit-urssaf exécute seul.) Trois états comme `useRegimeFiscal` ; suit les écritures des clés qu'il lit.
-const CLES_PROFIL_FISCAL = ['vinted_regime', 'vrm_micro_options', 'vinted_urssaf_freq', 'vinted_urssaf_taux', CLE_SOCIETE_TVA, CLE_CONFIGURATION];
+const CLES_PROFIL_FISCAL = ['vinted_regime', 'vrm_micro_options', 'vinted_urssaf_freq', 'vinted_urssaf_taux', CLE_SOCIETE_TVA, CLE_CONFIGURATION, CLE_PAYS];
 const profilFiscalLu = () => profilFiscal({
   regime: regimeFiscal(), inconnu: (lireConfiguration(load(CLE_CONFIGURATION, null)) || {}).statut === 'inconnu',
   options: load('vrm_micro_options', null), rythme: load('vinted_urssaf_freq', null), tauxBrut: load('vinted_urssaf_taux', null), tvaSociete: load(CLE_SOCIETE_TVA, null),
+  pays: paysFiscal(),
 });
+// (22 déc.) Le pays, en hook : suit SA réponse (Paramètres, configuration) et la lecture du nuage.
+function usePaysFiscal() {
+  const [p, setP] = useState(() => paysFiscal());
+  useEffect(() => onCloudReady(() => setP(paysFiscal())), []);
+  useEffect(() => ecouterSauvegarde(CLE_PAYS, () => setP(paysFiscal())), []);
+  return p;
+}
+export { paysFiscal, usePaysFiscal };
 function useProfilFiscal() {
   const [p, setP] = useState(() => isCloudReady() ? profilFiscalLu() : profilFiscal({ regime: undefined }));
   useEffect(() => onCloudReady(() => setP(profilFiscalLu())), []);

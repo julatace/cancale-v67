@@ -24,6 +24,7 @@
 //
 // JS pur, sans React ni lecture : `scripts/audit-configuration-depart.cjs` l'exécute.
 
+import { CLE_PAYS, paysLu, valeurPays } from './pays.js';   // (22 déc., international-22dec)
 import { IDS_PLATEFORMES } from './plateformes.js';
 import { CLE_PLATEFORMES, lirePlateformes, plateformesAffichees } from './plateformesAffichage.js';
 import { CLE_AFFICHAGE, CLE_JE_VENDS, lireReglageAffichage, lireReglageJeVends, CATEGORIES_VENDS, categoriesAPreCocher, reglageJeVendsDe, nomsCategories, affichageAuto } from './profilVendeur.js';
@@ -164,6 +165,10 @@ export function choixInitiaux(lus = {}) {
     plateformes: plateformesAffichees(rp ? { sites: rp.sites } : null, lus.relies || {}),
     plateformesChoisies: !!rp,
     statut,
+    // (22 déc., international-22dec) Le pays : SA réponse rangée, sinon celle de l'inscription, sinon la devinette du navigateur
+    // (pré-remplie, montrée, jamais écrite sans « Continuer »). `paysRange` : déjà rangé dans son compte.
+    pays: paysLu(lus.pays) || paysLu(lus.paysMeta) || paysLu(lus.paysDevine) || 'FR',
+    paysRange: !!paysLu(lus.pays),
     rythme: lus.rythme === 'mensuel' || lus.rythme === 'trimestriel' ? lus.rythme : null,
     liberatoire: mo.liberatoire === 'oui' || mo.liberatoire === 'non' ? mo.liberatoire : null,
     acre: mo.acre === 'apres' ? 'apres' : (mo.acre === true || mo.acre === 'avant') ? 'avant' : (mo.at ? 'non' : null),
@@ -214,6 +219,10 @@ export function ecrituresEtape(cle, choix, initial, lus = {}, at = new Date().to
     const avant = IDS_PLATEFORMES.filter((id) => (i.plateformes || []).includes(id));
     if (sites.length && (!i.plateformesChoisies || sites.join('|') !== avant.join('|'))) out.push({ cle: CLE_PLATEFORMES, valeur: { sites, at } });
   } else if (cle === 'statut') {
+    // (22 déc.) Le pays d'abord (même étape) : écrit s'il a changé, ou s'il n'était pas encore rangé (sa réponse à cette étape).
+    if (paysLu(c.pays) && (c.pays !== i.pays || !i.paysRange)) out.push({ cle: CLE_PAYS, valeur: valeurPays(c.pays, 'configuration', at) });
+    // Hors de France : aucun statut français écrit (src/pays.js).
+    if (paysLu(c.pays) && c.pays !== 'FR') return out;
     if (!c.statut || c.statut === i.statut) return out;
     const regimeAvant = regimeLu(lus.regime);
     if (c.statut === 'inconnu') {
@@ -371,7 +380,7 @@ const CHAMP_DE = {
   [CLE_JE_VENDS]: 'jeVends', [CLE_PLATEFORMES]: 'plateformes', [CLE_REGIME]: 'regime', [CLE_MICRO_OPTIONS]: 'microOptions',
   [CLE_RYTHME]: 'rythme', [CLE_TAUX]: 'tauxBrut', [CLE_SOCIETE_TVA]: 'societeTva', [CLE_NUMERO_ECRIT]: 'numeroEcrit',
   [CLE_AFFICHAGE]: 'affichage', push_prefs: 'pushPrefs', [CLE_CONFIGURATION]: 'configuration',
-  [CLE_PREFIXE]: 'prefixe', [CLE_ETIQUETAGE]: 'etiquetage',
+  [CLE_PREFIXE]: 'prefixe', [CLE_ETIQUETAGE]: 'etiquetage', [CLE_PAYS]: 'pays',
 };
 export function appliquerEcritures(lus, ecritures) {
   const out = { ...(lus || {}) };
