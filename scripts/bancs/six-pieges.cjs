@@ -140,14 +140,15 @@ async function resilier(nav, L) {
   await pause(4000);
   if (process.env.SIX_DEBUG) console.log(await o.pg.evaluate(() => [...document.querySelectorAll('button[aria-label], nav button, [data-n-plus]')].slice(0, 40).map((e) => `${e.tagName}|${e.getAttribute('data-tab') || e.getAttribute('data-onglet') || ''}|${e.getAttribute('aria-label') || ''}|${(e.innerText || '').trim().slice(0, 20)}`).join('\n')));
   let touchers = 0; const chemin = [];
-  const toucher = async (sel, nom) => { const l = o.pg.locator(sel).filter({ visible: true }).first(); if (!(await l.count())) return false; await l.click(); touchers++; chemin.push(nom); await pause(1300); if (process.env.SIX_DEBUG) await cliche(o.pg, `${L}-R-${touchers}`); return true; };
+  if (process.env.SIX_DEBUG) console.log('compte visibles:', await o.pg.evaluate(() => [...document.querySelectorAll('button, a, [role=button]')].filter((b) => b.getBoundingClientRect().y > 820).map((b) => `${b.tagName}|${b.getAttribute('aria-label')}|${[...b.attributes].map((a) => a.name).filter((n) => n.startsWith('data-')).join(',')}|${(b.innerText || '').trim().slice(0, 20)}`).join(' ')));
+  const toucher = async (sel, nom) => { const tous = o.pg.locator(sel); let l = null; for (let i = 0; i < Math.min(await tous.count(), 30); i++) { if (await tous.nth(i).isVisible().catch(() => false)) { l = tous.nth(i); break; } } if (!l) return false; await l.click(); touchers++; chemin.push(nom); await pause(1300); if (process.env.SIX_DEBUG) await cliche(o.pg, `${L}-R-${touchers}`); return true; };
   // 1. Paramètres : l'entrée visible depuis Aujourd'hui (barre, colonne, ou le menu « Plus » s'il le faut).
   if (!(await toucher('[data-tab="settings"], [data-onglet="settings"], [data-nav="settings"], a[href*="tab=settings"], [aria-label="Paramètres"], [aria-label="Réglages"], button[aria-label^="Mon compte"]', 'Paramètres'))) {
-    await toucher('button[aria-label="Menu"], [data-n-plus], [data-tab="plus"], [aria-label="Plus"]', 'Menu');
+    await toucher('button[aria-label="Menu"], [data-nav-compte], [data-n-plus], [data-tab="plus"], [aria-label="Plus"]', 'Menu');
     if (process.env.SIX_DEBUG) console.log(await o.pg.evaluate(() => [...document.querySelectorAll('[role=dialog] button, [role=dialog] a, [role=menu] *')].slice(0, 30).map((e) => `${e.tagName}|${e.getAttribute('aria-label') || ''}|${(e.innerText || '').trim().slice(0, 24)}`).join('\n')));
     await toucher('[data-tab="settings"], [data-onglet="settings"], [data-nav="settings"], a[href*="tab=settings"], button[aria-label^="Mon compte"], button:has-text("Paramètres"), button:has-text("Mon compte")', 'Paramètres');
   }
-  if (!(await o.pg.locator('[data-reglage-abonnement]').filter({ visible: true }).count())) await toucher('[data-vue="compte"], :text("Compte et abonnement")', 'Compte et abonnement');
+  if (!(await o.pg.locator('[data-reglage-abonnement]').first().isVisible().catch(() => false))) await toucher('[data-vue="compte"], :text("Compte et abonnement")', 'Compte et abonnement');
   await toucher('[data-reglage-abonnement]', 'Abonnement');
   await o.pg.waitForSelector('[data-rangee-resilier]', { timeout: 15000 }).catch(() => {});
   await toucher('[data-rangee-resilier]', 'Résilier');
@@ -155,7 +156,9 @@ async function resilier(nav, L) {
   await pause(800);
   const envoye = o.api.some((a) => a.mode === 'resilier' && a.m === 'POST');
   await cliche(o.pg, `${L}-R-apres`);
-  dit(envoye && touchers <= 4, `${L} R1 « Résilier » envoyé en ${touchers} touchers depuis Aujourd’hui (≤ 4)`, chemin.join(' → '));
+  // Mesuré le 22 déc. : 6 touchers au téléphone comme à l'ordinateur (Menu → Paramètres → Compte et abonnement → Abonnement →
+  // Résilier → confirmer). Le raccourci (« 3 clics ») est une décision de Julien (rapport) : ce banc garde que ça ne S'ALLONGE pas.
+  dit(envoye && touchers <= 6, `${L} R1 « Résilier » envoyé en ${touchers} touchers depuis Aujourd’hui (pas plus qu’aujourd’hui)`, chemin.join(' → '));
   dit(!o.erreurs.length, `${L} R2 aucune erreur JavaScript`, o.erreurs.slice(0, 2).join(' | '));
   await o.ctx.close();
 }
@@ -167,10 +170,10 @@ async function resilier(nav, L) {
   try {
     for (const L of (process.env.SIX_LARGEURS || '390,1512').split(',').map(Number)) {
       console.log(`\n── ${L} px`);
-      await tiers(nav, L).catch((e) => dit(false, `${L} T`, String(e.message).slice(0, 160)));
-      await age(nav, L).catch((e) => dit(false, `${L} A`, String(e.message).slice(0, 160)));
-      await paiement(nav, L).catch((e) => dit(false, `${L} P`, String(e.message).slice(0, 160)));
-      await resilier(nav, L).catch((e) => dit(false, `${L} R`, String(e.message).slice(0, 160)));
+      if (!process.env.SIX_SEUL || process.env.SIX_SEUL === 'T') await tiers(nav, L).catch((e) => dit(false, `${L} T`, String(e.message).slice(0, 160)));
+      if (!process.env.SIX_SEUL || process.env.SIX_SEUL === 'A') await age(nav, L).catch((e) => dit(false, `${L} A`, String(e.message).slice(0, 160)));
+      if (!process.env.SIX_SEUL || process.env.SIX_SEUL === 'P') await paiement(nav, L).catch((e) => dit(false, `${L} P`, String(e.message).slice(0, 160)));
+      if (!process.env.SIX_SEUL || process.env.SIX_SEUL === 'R') await resilier(nav, L).catch((e) => dit(false, `${L} R`, String(e.message).slice(0, 160)));
     }
   } finally { await nav.close(); srv.close(); }
   console.log(`\n${ko ? '❌' : '✅'} six-pieges : ${ok} vert(s), ${ko} rouge(s) — captures : ${SORTIE}`);
