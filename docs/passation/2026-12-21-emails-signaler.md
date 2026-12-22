@@ -105,7 +105,8 @@ Preuves :
   - cochée : la capture est prise et montrée, puis le corps posté porte la capture montrée, sans jeton ni cookie ;
   - la case fait 44 px ;
   - aucune violation de CSP ni erreur JS.
-  - Résultat : **7/7 verts aux 4 combinaisons** (390 et 1512, clair et sombre).
+  - Résultat (case décochée par défaut, 22 déc.) : **8/8 verts aux 4 combinaisons** (390 et 1512, clair et sombre),
+    lancés un par un par le répartiteur à 3 places de la machine partagée.
   - Plusieurs essais ont été nécessaires : le conteneur était saturé par les builds d'autres sessions, et l'OOM du
     groupe de mémoire tuait Chromium (`dmesg` : « Memory cgroup out of memory »). Une fois, la capture est restée
     « pas prise » au-delà de 8 s : la feuille le dit, et le signalement part sans image.
