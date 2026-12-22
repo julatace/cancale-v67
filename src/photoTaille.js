@@ -110,6 +110,17 @@ export function photoPour(url, besoin) {
 }
 export const pleineTaille = (url) => photoPour(url, Infinity);
 
+// (22 déc., stock-rapide — Julien : « rapide même avec 1000 articles ») LA PLUS PETITE QUI SUFFIT, même plus petite que celle reçue :
+// une vignette de 50 pt d'une liste de 3 000 articles n'a pas à télécharger une f800 (800 px) quand Vinted a déjà donné la 310x430
+// du MÊME fichier (adresse lue, jamais fabriquée — la règle d'en haut). Rien de connu d'assez grand et plus petit : l'adresse reçue.
+export function photoAssez(url, besoin) {
+  const u = String(url || '');
+  const w0 = largeurPhoto(u);
+  if (!u || !w0 || !(besoin > 0) || w0 <= besoin) return u;
+  const assez = taillesConnues(u).find((t) => t.largeur >= besoin && t.largeur < w0);
+  return assez ? assez.url : u;
+}
+
 // Le besoin en px réels (largeur de l'image) d'une image affichée `cssL` × `cssH` points, dont
 // l'image chargée fait `nl` × `nh` px, en `cover` (rognée) ou `contain`.
 export function besoinAffiche(cssL, cssH, nl, nh, ajustement = 'cover', facteur = FACTEUR_RETINA) {
