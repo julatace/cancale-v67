@@ -375,7 +375,7 @@ function TeteRetraits({ retirer, points, ouvrirGuichet, nb }) {
 
 export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, vintedVu, groupesPoints, lignes, aucunAchat = false, nomTransp, nomPoint, Logo,
   Photo, toucher, ouvrirGuichet, q, setQ, tri, setTri, ordi = false, argent = null, rembourses = null, txBloc = null, retirer = null, attente = false,
-  lecture = null, nNouveaux = 0, origine = null }) {
+  lecture = null, nNouveaux = 0, sourceVide = '' }) {
   // (19 déc. soir, Julien : « un onglet à retirer, à confirmer… terminés, annulés ») LES ONGLETS (src/achats/ongletsAchats.js) :
   // À retirer · En route · À confirmer · Terminés · Annulés (· Retours s'il y en a). Chaque achat dans UN onglet, par son état prouvé ;
   // « À retirer » s'ouvre d'abord dès que quelque chose attend. Le choix vaut pour la visite (jamais gardé : il rouvrirait un onglet
@@ -561,7 +561,10 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     </p>) : null;
   const nouveauxLigne = nNouveaux > 0 ? <p className="av3-nouveaux-n" data-av-nouveaux={String(nNouveaux)}><span className="av3-nouveau-diode" aria-hidden="true"/>{tr('av3.nouveauxN', { n: nNouveaux })}</p> : null;
   const contenu0 = vue === 'retirer' ? contenuRetirer : vue === 'confirmer' ? contenuConfirmer : vue === 'termines' ? contenuFinalises : vue === 'annules' ? contenuAnnules : vue === 'retours' ? contenuRetours : contenuCours;
-  const contenu = <>{bandeau}{nouveauxLigne}{contenu0}</>;
+  // (22 déc.) Une source choisie sans aucun achat : une ligne le dit, avec le geste à faire (src/natif/ecrans/AchatsVitrine.jsx `sourceVide`).
+  const GESTE_SOURCE = { vinted: 'av3.sourceVide.vinted', leboncoin: 'achats.site.gesteLbc', vestiaire: 'achats.site.gesteVc', kops: 'av3.sourceVide.kops', vtools: 'av3.sourceVide.vtools' };
+  const ligneSourceVide = sourceVide ? <p className="av3-vide" role="status" data-av-source-vide={sourceVide}>{tr('av3.sourceVide.titre', { site: sourceVide === 'kops' ? 'Kops' : sourceVide === 'vtools' ? 'V-Tools' : nomPlateforme(sourceVide) })} {GESTE_SOURCE[sourceVide] ? tr(GESTE_SOURCE[sourceVide]) : ''}</p> : null;
+  const contenu = <>{bandeau}{nouveauxLigne}{ligneSourceVide}{ligneSourceVide ? null : contenu0}</>;
   const attrsSection = { 'data-av3': vue, 'data-av': '', 'data-av3-page': vue, 'data-av-cours': nCours == null ? '' : String(nCours), 'data-av-finalises': String(O.n.termines), 'data-av-confirmer': String(O.n.confirmer), 'data-av-route': nCours == null ? '' : String(O.n.route), 'data-av-annules': String(P.n.annules), 'data-av-retours': String(P.n.retours),
     'data-av-total': nCours == null ? '' : String(P.total), 'data-av-retirer': nCours == null ? '' : String(nRetirerVu), 'data-av-relier': String(nRelier), 'data-av-a-verifier': nCours == null ? '' : String(O.n.aVerifier) };
 
@@ -574,11 +577,8 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
 
   // (21 déc.) « Seulement Kops » : le filtre d'ORIGINE (une touche choisie = tuile + diode, son nombre) — seulement s'il y en a.
   // À l'ordinateur, la MÊME pilule que les onglets (« En route 124 ») : texte + nombre, enfoncée + diode quand elle est choisie.
-  const origineTouche = !origine || !(origine.nKops > 0 || origine.valeur) ? null : ordi
-    ? <Pilule actif={origine.valeur === 'kops'} presse={origine.valeur === 'kops'} n={origine.nKops} className="av3-origine"
-        attrs={{ 'data-av-origine': origine.valeur || 'toutes' }} onClick={() => origine.choisir(origine.valeur === 'kops' ? '' : 'kops')}>{tr('av3.origineKops')}</Pilule>
-    : <button type="button" className="stc-puce av3-fpuce sb-touche av3-origine" aria-pressed={origine.valeur === 'kops' ? 'true' : 'false'} data-av-origine={origine.valeur || 'toutes'}
-        onClick={() => origine.choisir(origine.valeur === 'kops' ? '' : 'kops')}><span className="stc-puce-lib">{tr('av3.origineKops')}</span><span className="av3-origine-n">{nb(origine.nKops)}</span></button>;
+  // (22 déc., Julien) Plus de touche « Seulement Kops » : Kops est une tuile de la rangée des sources (src/achats/FiltreAchats.jsx).
+  const origineTouche = null;
   if (ordi) {
     const enVue = (cle) => { choisir('retirer'); setTimeout(() => { try { const el = document.querySelector(`[data-av-point="${String(cle).replace(/["\\]/g, '')}"]`); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) { /* rien */ } }, 30); };
     const avecColis = points.filter((p) => p.n > 0);

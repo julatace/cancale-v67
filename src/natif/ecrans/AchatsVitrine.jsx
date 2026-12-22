@@ -21,7 +21,8 @@ import { rangeeRetrait } from '../../contenuColis.js';
 import { Guichet } from '../Guichet.jsx';
 import { lireRetraitsVitrine, abonnerRetraitsVitrine, poserVitrineMontee } from '../../achats/vitrineRetraits.js';
 import { useTuilesSites } from '../../achats/tuilesAchatsSites.js';
-import { useChoixAchats, voitSite, voitCompte } from '../../achats/FiltreAchats.jsx';
+import { useChoixAchats, voitSite, voitSource, voitCompte } from '../../achats/FiltreAchats.jsx';
+import { publierAchatsSite } from '../../achats/nombresAchatsSites.js';   // (22 déc.) le nombre de la tuile Kops
 import { useEssentiel, useLectureEcran } from '../../AttenteEcran.jsx';
 import './achats-vitrine.css';
 import { jourParis } from '../../dateParis.js';   // (train 7) le jour du retour, heure de Paris
@@ -165,9 +166,16 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
 
   // (21 déc., Julien : « il faut quand même voir que ceux qui viennent de Kops ») L'ORIGINE : tous, ou seulement les achats lus sur
   // Kops (la même liste Vinted, filtrée par la marque posée par SA lecture — jamais par ressemblance). Le choix vaut pour la visite.
-  const [origine, setOrigine] = React.useState('');
+  // (22 déc., Julien : « c'est marqué seulement Kops… ça me fait chier… mets ça dans le filtre, mieux ») Plus de touche « Seulement
+  // Kops » à part : Kops est UNE tuile de la rangée des sources (Vinted · Leboncoin · Vestiaire · Kops), au même rang que les sites.
+  // Ses achats SONT des achats Vinted (21 déc.) : sous « Vinted » ils restent, sous « Kops » seuls eux (la marque posée par SA
+  // lecture, jamais une ressemblance). Le nombre Kops est publié ici (la vitrine connaît la marque de chaque achat) ; il n'entre pas
+  // dans « Toutes » (src/achats/nombresAchatsSites.js : un outil n'ajoute aucun achat, il en lit).
+  const origine = '';
   const nKops = React.useMemo(() => tuilesVues.filter((t) => t.outil === 'kops').length, [tuilesVues]);
-  const duSite = (t) => voitSite(sitesC, t.site || 'vinted') && voitCompte(comptesC, t) && (!origine || t.outil === origine);
+  const duSite = (t) => voitSource(sitesC, t) && voitCompte(comptesC, t);
+  React.useEffect(() => { publierAchatsSite('kops', 'vitrine', nKops > 0 ? nKops : null); }, [nKops]);
+  React.useEffect(() => () => publierAchatsSite('kops', 'vitrine', null), []);
   // (22 déc.) LES FILTRES EN TUILES (src/achats/filtresAchats.js) : période, montant, article relié — appliqués AVANT le partage en
   // onglets (leurs nombres suivent). Les colis à retirer ne sont pas des tuiles : ils restent (un colis au point n'attend pas un filtre).
   // L'état « relié » de chaque tuile est posé ici (par identité), lu par la rangée (marque « Relié », geste « Relier »).
@@ -182,6 +190,9 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   const P = React.useMemo(() => troisCases({ tuiles: filtre.tuiles.filter(duSite), colis: vintedVu && points ? aRetirer : [], annulesTx: txHors, retoursTx: txRetours }),
     [filtre, origine, sigColis, txHors, sigRetours, (sitesC || []).join(','), (comptesC || []).join(','), vintedVu, !!points]);   // eslint-disable-line react-hooks/exhaustive-deps
   const nRelier = P.cours.concat(P.finalises).filter((t) => t.cat === 'relier').length;
+  // (22 déc.) UNE source choisie et aucun achat d'elle : une ligne le dit, avec le geste (jamais un écran muet).
+  // Jugé AVANT les filtres de période / montant / relié (un filtre qui vide la liste n'est pas « aucun achat de cette source »).
+  const sourceVide = (sitesC || []).length === 1 && P.total === 0 && !(P.retirer || []).length && !tuilesVues.some((t) => voitSource(sitesC, t)) ? sitesC[0] : '';
   // « à relier » ne compte jamais un annulé ni un retour (ils ne sont pas une paire à vendre tant qu'ils ne sont pas revenus).
   // Pas lus (Vinted vu, colis pas encore lus) : « En cours » ne se dit pas (« — ») ; la case ouverte, elle, ne change pas.
   const nCours = vintedVu && !points ? null : P.n.cours;
@@ -208,7 +219,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
       lignes={lignes} aucunAchat={aucunAchat} nomTransp={nomTransp} nomPoint={nomPoint} Logo={ret && ret.Logo} Photo={Photo} toucher={toucher} ouvrirGuichet={ouvrirGuichet}
       q={q} setQ={setQ} tri={tri} setTri={setTri} ordi={ordi} argent={argent} rembourses={rembourses} txBloc={txHors}
       retirer={aides && aides.retirer ? (c) => { try { aides.retirer(c.x); } catch (_) { /* rien */ } } : null} attente={attendTout && !posee}
-      lecture={lecture} nNouveaux={allumes.size} origine={{ valeur: origine, nKops, choisir: setOrigine }}/>
+      lecture={lecture} nNouveaux={allumes.size} sourceVide={sourceVide}/>
     {feuilleGuichet}
   </>);
 }

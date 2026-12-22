@@ -27,5 +27,5 @@ export default {
   "afa.ecartes.id": "{n} pas reconnus, pas montrés",
   "afa.relierAchat": "Relier à un article",
   "afa.relie": "Relié",
-  "afa.site": "Acheté sur {site}"
+  "afa.site": "Acheté sur {site}",
 };

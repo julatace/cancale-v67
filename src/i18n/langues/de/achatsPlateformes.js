@@ -27,5 +27,5 @@ export default {
   "afa.ecartes.id": "{n} nicht erkannt, nicht gezeigt",
   "afa.relierAchat": "Mit einem Artikel verknüpfen",
   "afa.relie": "Verknüpft",
-  "afa.site": "Gekauft auf {site}"
+  "afa.site": "Gekauft auf {site}",
 };
