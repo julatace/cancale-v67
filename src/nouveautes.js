@@ -48,7 +48,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'argent-marques-pays', date: '2026-12-21', titre: 'Argent : par marque et par pays', phrase: 'Touche une part pour voir ses ventes.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'], cible: '[data-rep-marques]' },
   // (21 déc., kops-tout) Julien : « on capte également les points relais, enfin, on capte absolument tout de Kops ».
   // (21 déc., nouveautes-21dec) Julien : « chaque nouvelle chose captée […] mise en surbrillance, tant qu'on ne l'a pas vue » (src/vu/).
-  { id: 'captes-en-surbrillance', date: '2026-12-21', titre: 'Le nouveau en surbrillance', phrase: 'Ce qui arrive reste allumé jusqu’à ce que tu le voies.', tab: 'emails', pour: 'tous', mode: 'tous' },
+  { id: 'captes-en-surbrillance', date: '2026-12-21', titre: 'Le nouveau en surbrillance', phrase: 'Ce qui arrive reste allumé jusqu’à ce que tu le voies.', tab: 'emails', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'kops-points-relais', date: '2026-12-21', titre: 'Kops : le point relais de chaque achat', phrase: 'Arrive à montre le point, le code et tout Kops.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-aa-source="outil"]' },
   // (21 déc., lbc-transactions-fond) Julien : « tout doit être capté, sans avoir à naviguer » — ventes, achats et bordereaux
   // Leboncoin relus seuls toutes les 20 à 35 min par SA page ouverte (<lbc-tx-fond-regle> du fond).
