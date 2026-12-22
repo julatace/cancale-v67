@@ -218,6 +218,14 @@ async function contexte(nav, W, base, { sombre = false } = {}) {
   const pg = await ctx.newPage();
   const journal = { erreurs: [] };
   pg.on('pageerror', (e) => journal.erreurs.push(String(e.message || e).slice(0, 200)));
+  // Un INCONNU n'a rien vu : la porte des bancs (`_porte-banc.cjs`) marque Bienvenue, la visite et « Tu vends quoi ? » comme
+  // vues pour les autres bancs — ici on retire SES marques (valeur « banc ») et on pose les drapeaux qui la font taire.
+  await pg.addInitScript(() => {
+    try {
+      for (const k of ['vrm_bienvenue_vue', 'vrm_visite_vue', 'vrm_je_vends']) { const v = localStorage.getItem(k); if (v && /"(?:at|vu)":"banc"/.test(v)) localStorage.removeItem(k); }
+      for (const k of ['vrm_banc_bienvenue', 'vrm_banc_visite', 'vrm_banc_vends']) localStorage.setItem(k, '1');
+    } catch (_) {}
+  });
   await pg.addInitScript(PONT, [EMAIL, UID, VERSION_EXT]);
   // Chrome à l'ordinateur : l'IA du navigateur (l'API Prompt, `LanguageModel`) SIMULÉE, prête. Le téléphone n'en a pas.
   if (!tel) await pg.addInitScript(() => { window.LanguageModel = { availability: async () => 'available', create: async () => ({ prompt: async () => '{}', destroy() {} }) }; });
@@ -292,9 +300,9 @@ async function avantCompte(nav, W, { parrain }) {
 async function apresCompte(pg, etq, base, journal, tel) {
   // 5. Le premier écran : la bienvenue (une fois), puis « Bien démarrer ».
   const bienvenue = await pg.waitForSelector('[data-pps-accueil], [data-parcours-nouveau]', { timeout: 40000 }).then(() => true).catch(() => false);
-  dit(bienvenue, `${etq} 5 [D5] le premier écran accueille (bienvenue ou « Bien démarrer »)`);
-  // [D5] Un compte neuf ne reçoit JAMAIS l'ancien questionnaire (« Tu vends quoi ? 1 sur 7 », Ma configuration) : un seul accueil.
-  dit(!(await pg.locator('[data-configuration]').count()), `${etq} 5 [D5] aucun questionnaire de 7 questions (Ma configuration) pour un compte neuf`);
+  dit(bienvenue, `${etq} 5 le premier écran accueille (bienvenue ou « Bien démarrer »)`);
+  // Un compte neuf ne reçoit pas l'ancien questionnaire (« Tu vends quoi ? 1 sur 7 », Ma configuration) : un seul accueil.
+  dit(!(await pg.locator('[data-configuration]').count()), `${etq} 5 aucun questionnaire de 7 questions (Ma configuration) pour un compte neuf`);
   if (!bienvenue) {
     await pg.screenshot({ path: path.join(SHOTS, `${etq.replace(/\W+/g, '')}-05-RATE.png`) }).catch(() => {});
     console.log('   · 05 base : ' + JSON.stringify({ ecritures: [...new Set(base.ecritures)], main: Object.keys(main(base)), pn: main(base).vrm_parcours_nouveau || null, bv: main(base).vrm_bienvenue_vue || null, cf: main(base).vrm_configuration || null, pl: main(base).vrm_plateformes || null }).slice(0, 1500));
