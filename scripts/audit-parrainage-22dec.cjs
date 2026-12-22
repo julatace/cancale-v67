@@ -98,7 +98,8 @@ const imp = (f) => import(pathToFileURL(path.join(RACINE, f)).href);
   dit(/data-parrainage-retirer/.test(ecran) && /parrain\.retrait\.envoye/.test(ecran) && /virementPret/.test(ecran), 'D2 « Retirer mes gains » (dès le seuil) ⇒ « Demande envoyée »');
   dit(/data-parrain-reference/.test(ecran) && /indisponible/.test(ecran) && /recentMemeMontant/.test(ecran) && !/data-parrain-iban/.test(ecran), 'D1 côté Julien : référence à copier, « Payé » grisé, alerte < 30 j, aucun IBAN');
   const fr = fs.readFileSync(path.join(RACINE, 'src/i18n/langues/fr/parrainage.js'), 'utf8');
-  dit(/"parrain\.retrait\.envoye": "Demande envoyée\. Julien te contacte pour le virement\."/.test(fr), 'D2 la phrase mot pour mot');
+  // (22 déc., fusion) « Julien » ne s'affiche jamais chez un autre vendeur (audit-vendeur-neutre) : c'est VRM qui contacte.
+  dit(/"parrain\.retrait\.envoye": "Demande envoyée\. VRM te contacte pour le virement\."/.test(fr) && !/Julien/.test(fr), 'D2 la phrase mot pour mot (« VRM te contacte », jamais un prénom)');
 
   // ── D3 le code tapé à l'inscription ─────────────────────────────────────
   let Pa = {};

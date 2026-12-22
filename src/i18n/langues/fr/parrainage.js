@@ -143,7 +143,7 @@ export default {
   "parrain.admin.tousLigne": "{f} filleuls · {p} payants",
   "auth.parrain.montrer": "Montrer mon prénom à mon parrain",
   "parrain.retrait.bouton": "Retirer mes gains",
-  "parrain.retrait.envoye": "Demande envoyée. Julien te contacte pour le virement.",
+  "parrain.retrait.envoye": "Demande envoyée. VRM te contacte pour le virement.",
   "parrain.admin.ref": "Référence du virement",
   "parrain.admin.refCopiee": "Référence copiée",
   "parrain.admin.recent": "Tu as déjà noté {m} payés à ce parrain le {date}. Noter encore ce paiement ?",

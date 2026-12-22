@@ -10,6 +10,7 @@
 //     jamais le propriétaire de la ligne, et masque une adresse, un lien ou un numéro (`motSansIdentite`).
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import { nettoyerMot, motSansIdentite } from '../satisfaction.js';
+import { jourParis } from '../dateParis.js';   // (22 déc.) le jour à l'heure de Paris (audit-dates-paris)
 
 export const ID_RETOUR_SEMAINE = 'vrm_retour_semaine';
 export const JOURS_AVANT = 7;
@@ -62,7 +63,7 @@ export function agregerRetours(lignes, max = 30) {
     const t = ms(l.at);
     if (a || g) {
       reponses++;
-      const jour = t != null ? new Date(t).toISOString().slice(0, 10) : null;
+      const jour = t != null ? jourParis(t) : null;
       if (a) aide.push({ mot: a, jour, t: t || 0 });
       if (g) gene.push({ mot: g, jour, t: t || 0 });
     } else if (ms(l.jamais) != null) refus++;

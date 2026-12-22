@@ -143,7 +143,7 @@ export default {
   "parrain.admin.tousLigne": "{f} Geworbene · {p} zahlend",
   "auth.parrain.montrer": "Meinen Vornamen dem Werber zeigen",
   "parrain.retrait.bouton": "Meine Einnahmen abheben",
-  "parrain.retrait.envoye": "Anfrage gesendet. Julien meldet sich wegen der Überweisung.",
+  "parrain.retrait.envoye": "Anfrage gesendet. VRM meldet sich wegen der Überweisung.",
   "parrain.admin.ref": "Verwendungszweck",
   "parrain.admin.refCopiee": "Verwendungszweck kopiert",
   "parrain.admin.recent": "Du hast am {date} schon {m} an diese Person als bezahlt vermerkt. Diese Zahlung erneut vermerken?",

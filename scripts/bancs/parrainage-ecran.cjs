@@ -6,7 +6,7 @@ require('./_porte-banc.cjs');
 //       Partager (partage natif, ou copie), Copier (presse-papiers = LE lien), le QR
 //       (dessiné ici), les 3 étapes, 4 tuiles, l'historique par mois SANS identité ;
 //    E2 le choix : « Virement » ⇒ POST { action:'choix', mode:'virement' } ; (22 déc.) plus d'IBAN :
-//       aucune rangée ni feuille ; dès 50 €, « Retirer mes gains » ⇒ « Demande envoyée. Julien te contacte… » ;
+//       aucune rangée ni feuille ; dès 50 €, « Retirer mes gains » ⇒ « Demande envoyée. VRM te contacte… » ;
 //    E3 aucun filleul : l'état vide et le bouton Partager ;
 //    E4 programme fermé : « Bientôt disponible » ; E5 lecture : squelette ; E6 panne : « — » + raison ;
 //    E7 filleul : « Offert par Marc : −10 % … » sur l'écran, et la remise AVANT de payer ;
@@ -356,7 +356,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         if (bouton) await pg.click('[data-parrainage-retirer]');
         const phrase = await attendre(pg, '[data-parrainage-retrait="demande"]', 3000);
         const t = phrase ? await pg.innerText('[data-parrainage-retrait="demande"]') : '';
-        dit(t === 'Demande envoyée. Julien te contacte pour le virement.' && appels.filter((a) => a.m === 'POST').length === 1, '  toucher ⇒ « Demande envoyée. Julien te contacte pour le virement. » (rien d’autre n’est envoyé)', t);
+        dit(t === 'Demande envoyée. VRM te contacte pour le virement.' && appels.filter((a) => a.m === 'POST').length === 1, '  toucher ⇒ « Demande envoyée. VRM te contacte pour le virement. » (rien d’autre n’est envoyé)', t);
         dit((await deborde(pg)) <= 0 && !erreurs.length, '  rien ne déborde, aucune erreur', erreurs.join('|'));
         await capture(pg, `parrain-virement-390-${sombre ? 'sombre' : 'clair'}`);
         await ctx.close();

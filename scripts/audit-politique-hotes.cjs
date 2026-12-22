@@ -95,6 +95,7 @@ const COUPLES = {
   'src/premiersPas/accueilSites.js|www.vinted.fr': ['lien', LIEN + ' — premiers pas : « Ouvrir » le site choisi pour que l’extension voie le compte, sur SON toucher (20 déc., premiers-pas-sites)'],
   'src/premiersPas/accueilSites.js|www.leboncoin.fr': ['lien', LIEN + ' — premiers pas : « Ouvrir » le site choisi pour que l’extension voie le compte, sur SON toucher (20 déc., premiers-pas-sites)'],
   'src/premiersPas/accueilSites.js|www.vestiairecollective.com': ['lien', LIEN + ' — premiers pas : « Ouvrir » le site choisi pour que l’extension voie le compte, sur SON toucher (20 déc., premiers-pas-sites)'],
+  'src/secours/BandeauSecours.jsx|www.vinted.fr': ['lien', LIEN + ' — mode secours : « Ouvrir Vinted » sur SON toucher (22 déc., lancement-secours)'],
   'src/atelier/publier.js|www.vinted.fr': ['lien', LIEN + ' — « Voir » l’annonce Vinted publiée (14 déc., publier-article)'],
   'src/atelier/publier.js|www.leboncoin.fr': ['lien', LIEN + ' — « Voir » l’annonce Leboncoin publiée (14 déc., publier-article)'],
   'src/enAttente/PublierAussi.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Ouvrir Leboncoin » : la tâche en file part quand le site est ouvert (28 nov. ; 30 nov., 5.469.0)'],

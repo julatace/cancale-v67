@@ -73,6 +73,7 @@ export function fixesMensuels(couts) {
 }
 
 // LES FRAIS STRIPE d'UN paiement de `centimes` (arrondis au centime). `null` si le montant n'est pas su.
+import { jourParis } from '../dateParis.js';   // (22 déc.) le jour à l'heure de Paris (audit-dates-paris)
 export function fraisStripe(centimes, p = PRIX_SERVICES.stripe) {
   if (centimes == null || centimes === '') return null;   // « pas su » reste « pas su » (Number(null) vaudrait 0)
   const m = Number(centimes);
@@ -152,12 +153,12 @@ export function prevoirPlace(points, limite, maintenant = Date.now()) {
   for (const p of L) { num += (p.x - mx) * (p.y - my); den += (p.x - mx) ** 2; }
   const pente = den > 0 ? num / den : 0;
   const dernier = L[L.length - 1].y;
-  if (dernier >= lim) return { pente, dernier, date: new Date(maintenant).toISOString().slice(0, 10), raison: 'atteinte' };
+  if (dernier >= lim) return { pente, dernier, date: jourParis(maintenant), raison: 'atteinte' };
   if (!(pente > 0)) return { pente, dernier, date: null, raison: 'ne-grandit-pas' };
   // Depuis le DERNIER relevé (pas depuis la droite) : le chiffre vu aujourd'hui est la vérité, la pente la vitesse.
   const jours = (lim - dernier) / pente;
-  const t = Date.parse(new Date(L[L.length - 1].x * JOUR_MS).toISOString().slice(0, 10) + 'T12:00:00Z') + Math.ceil(jours) * JOUR_MS;
-  return { pente, dernier, date: new Date(t).toISOString().slice(0, 10), raison: null };
+  const t = Date.parse(jourParis(L[L.length - 1].x * JOUR_MS) + 'T12:00:00Z') + Math.ceil(jours) * JOUR_MS;
+  return { pente, dernier, date: jourParis(t), raison: null };
 }
 
 // L'ENTONNOIR : des étapes [{ cle, n }] dans l'ordre (visiteur → inscription → extension → 1re vente → paiement).

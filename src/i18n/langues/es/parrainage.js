@@ -143,7 +143,7 @@ export default {
   "parrain.admin.tousLigne": "{f} ahijados · {p} pagan",
   "auth.parrain.montrer": "Mostrar mi nombre a mi padrino",
   "parrain.retrait.bouton": "Retirar mis ganancias",
-  "parrain.retrait.envoye": "Solicitud enviada. Julien te contactará para la transferencia.",
+  "parrain.retrait.envoye": "Solicitud enviada. VRM te contactará para la transferencia.",
   "parrain.admin.ref": "Referencia de la transferencia",
   "parrain.admin.refCopiee": "Referencia copiada",
   "parrain.admin.recent": "Ya anotaste {m} pagados a este padrino el {date}. ¿Anotar este pago otra vez?",

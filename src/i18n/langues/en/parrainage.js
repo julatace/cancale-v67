@@ -143,7 +143,7 @@ export default {
   "parrain.admin.tousLigne": "{f} referrals · {p} paying",
   "auth.parrain.montrer": "Show my first name to my referrer",
   "parrain.retrait.bouton": "Withdraw my earnings",
-  "parrain.retrait.envoye": "Request sent. Julien will contact you about the transfer.",
+  "parrain.retrait.envoye": "Request sent. VRM will contact you about the transfer.",
   "parrain.admin.ref": "Transfer reference",
   "parrain.admin.refCopiee": "Reference copied",
   "parrain.admin.recent": "You already recorded {m} paid to this referrer on {date}. Record this payment again?",

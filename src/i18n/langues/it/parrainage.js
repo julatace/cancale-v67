@@ -143,7 +143,7 @@ export default {
   "parrain.admin.tousLigne": "{f} invitati · {p} paganti",
   "auth.parrain.montrer": "Mostra il mio nome a chi mi ha invitato",
   "parrain.retrait.bouton": "Ritira i miei guadagni",
-  "parrain.retrait.envoye": "Richiesta inviata. Julien ti contatterà per il bonifico.",
+  "parrain.retrait.envoye": "Richiesta inviata. VRM ti contatterà per il bonifico.",
   "parrain.admin.ref": "Causale del bonifico",
   "parrain.admin.refCopiee": "Causale copiata",
   "parrain.admin.recent": "Hai già segnato {m} pagati a questo invitante il {date}. Segnare di nuovo questo pagamento?",

@@ -458,7 +458,7 @@ export async function poserChoix(owner, mode, maintenant = Date.now()) {
 }
 // (22 déc.) L'IBAN n'est plus demandé : la route répond « retiré » (410), rien n'est écrit.
 export async function poserIban() {
-  return { ok: false, http: 410, raison: 'retire', message: 'Plus besoin d’IBAN : Julien te contacte pour le virement.' };
+  return { ok: false, http: 410, raison: 'retire', message: 'Plus besoin d’IBAN : VRM te contacte pour le virement.' };
 }
 
 // ── L'ADMINISTRATION (Julien seul) : « Parrains à verser » et « Versé » ──────
