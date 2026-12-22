@@ -248,7 +248,7 @@ async function partieParcours(nav, W, theme) {
     await pg.goto(ORIGINE + '/', { waitUntil: 'domcontentloaded' });
     await pg.waitForTimeout(1500);
     await pg.screenshot({ path: path.join(SHOTS, `p-${W}-${theme}-00-vitrine.png`) });
-    const essai = pg.getByRole('button', { name: /Essayer gratuitement/i }).or(pg.getByRole('link', { name: /Essayer gratuitement/i })).first();
+    const essai = pg.getByRole('button', { name: /Essayer (VRM )?gratuitement/i }).or(pg.getByRole('link', { name: /Essayer (VRM )?gratuitement/i })).first();
     const aEssai = await essai.count();
     dit(aEssai > 0, `${etq} vitrine : « Essayer gratuitement » est là`);
     if (aEssai) { await essai.click().catch(() => {}); await pg.waitForSelector('input[type="email"]', { timeout: 20000 }).catch(() => {}); await pg.waitForTimeout(800); }
@@ -380,7 +380,7 @@ async function partieAdmin(nav, W, theme) {
     const fe = await attendreCadre(sel);
     const etape = await pg.getAttribute('[data-nc-etape]', 'data-nc-etape');
     dit(!!fe && etape === `${n}/10`, `${etq} aperçu : « ${e} » (${n}/10)`, etape);
-    if (fe && e === 'vitrine') { const t = await fe.evaluate(() => document.body.innerText); dit(/Essayer gratuitement/i.test(t), `${etq} aperçu : la vitrine publique, telle quelle`); }
+    if (fe && e === 'vitrine') { const t = await fe.evaluate(() => document.body.innerText); dit(/Essayer (VRM )?gratuitement/i.test(t), `${etq} aperçu : la vitrine publique, telle quelle`); }
     await pause(e === 'vitrine' ? 1500 : 600);
     await pg.screenshot({ path: path.join(SHOTS, `a-${W}-${theme}-${String(n).padStart(2, '0')}-${e}.png`) });
   }
