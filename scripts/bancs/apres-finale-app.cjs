@@ -38,7 +38,7 @@ const ITEMS = [
   { id: 7100000003, title: 'New Balance 550 taille 43', v: 12 },       // dernier relevé il y a 4 j
 ];
 const listings = { id: 'harvest_9001_listings', data: { uid: 9001, type: 'listings', domain: 'www.vinted.fr', capturedAt: iso(0), nItems: ITEMS.length, payload: { code: 0, pagination: { total_entries: ITEMS.length },
-  items: ITEMS.map((x, i) => ({ id: x.id, title: x.title, brand_title: x.title.split(' ')[0], size_title: x.title.slice(-2), status: 'Très bon état', price: { amount: String(60 + i * 5) + '.0', currency_code: 'EUR' },
+  items: ITEMS.map((x, i) => ({ id: x.id, title: x.title, brand_title: require('./_marque-banc.cjs')(x.title), size_title: x.title.slice(-2), status: 'Très bon état', price: { amount: String(60 + i * 5) + '.0', currency_code: 'EUR' },
     is_closed: false, is_hidden: false, is_draft: false, favourite_count: 2, view_count: x.v, created_at_ts: Math.floor((Date.now() - (i === 0 ? 40 : 20 + i) * JOUR) / 1000), user: { id: 9001 }, photo: { url: `https://images1.vinted.net/t/${x.id}/f800/v.jpeg` } })) } } };
 const suivi = { id: 'vinted_suivi_9001', data: { v: 1, majAt: iso(0), boostes: {}, items: {
   i7100000001: releve([[9, 20], [7, 30], [6, 40], [4, 40], [2, 40], [0, 40]]),

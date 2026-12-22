@@ -28,7 +28,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const J = 86400e3, U = sc.UID[0], T1_TX = '7100001';
 const MODELES = ['Adidas Spezial noir 42', 'Nike Air Force 1 blanc 43', 'Asics Gel Kayano 14 argent 44', 'New Balance 550 blanc vert 41', 'Salomon XT-6 noir 42', 'Puma Suede bleu 40',
   'Nike Dunk Low panda 39', 'Adidas Samba OG 38', 'Vans Old Skool noir 41', 'Converse Chuck 70 beige 42', 'Reebok Club C 43', 'Onitsuka Tiger Mexico 66 jaune 40', 'Asics Gel 1130 blanc 42', 'Nike Air Max 90 gris 44'];
-const annonces = MODELES.map((t, i) => ({ ...sc.annonce({ id: 'pa' + i, titre: t, prix: 70 + i, taille: 42, marque: t.split(' ')[0] }), created_at_ts: Math.floor((sc.NOW - (20 + i) * J) / 1000) }));
+const annonces = MODELES.map((t, i) => ({ ...sc.annonce({ id: 'pa' + i, titre: t, prix: 70 + i, taille: 42, marque: require('./_marque-banc.cjs')(t) }), created_at_ts: Math.floor((sc.NOW - (20 + i) * J) / 1000) }));
 const fiches = Object.fromEntries(annonces.map((a, i) => ['pa' + i, { numero: String(i + 1), title: a.title, price: 70 + i }]));
 const achat = (i, titre, prix = 40) => sc.ordre({ tx: String(7100001 + i), conv: 'c' + i, titre, prix, statut: sc.STATUT_FINAL, dateMs: sc.NOW - (40 + i) * J });
 const ACHATS = ['Nike Air Force 1 blanche 43', 'Converse basse', 'Paire running', 'Lot chaussures', 'Baskets cuir', 'Chaussures ville', 'Sneakers montantes', 'Tennis toile',

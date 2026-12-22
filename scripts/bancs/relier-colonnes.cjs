@@ -50,6 +50,7 @@ import { ajouterSourceApp } from ${JSON.stringify(path.join(R, 'src/i18n/index.j
 import FR from ${JSON.stringify(path.join(R, 'src/i18n/langues/fr.js'))};
 ajouterSourceApp(FR);
 import RelierGlisser from ${JSON.stringify(path.join(R, 'src/RelierGlisser.jsx'))};
+import marqueBanc from ${JSON.stringify(path.join(__dirname, '_marque-banc.cjs'))};   // (21 déc.) la marque d'un titre inventé, jamais coupée au premier mot
 const sombre = new URLSearchParams(location.search).get('theme') === 'sombre';
 document.documentElement.setAttribute('data-theme', sombre ? 'dark' : 'light');
 const C = sombre ? { bg: '#22262B', card: '#2E3339', text: '#FFFFFF', muted: '#A8B1AC', border: '#474E56', accent: '#C9D6E3', onAccent: '#16181D' }
@@ -75,7 +76,7 @@ const cibles = [];
 for (let i = 0; i < 2460; i++) {
   const att = i < 4, ann = !att && i < 64; const genre = att ? 'attente' : ann ? 'annonce' : 'vente'; const [uid, nom] = COMPTES[i % 3];
   cibles.push({ key: (att ? 'ea:' : ann ? 'a:' : 'v:') + i, genre, statut: att ? 'attente' : ann ? 'enligne' : 'vendue', titre: MOD[(i + 1) % 6] + ' taille ' + (37 + (i % 8)), num: ann ? String(200 + i) : 'B' + (300 + i),
-    taille: String(37 + (i % 8)), site: 'vinted', marque: MOD[(i + 1) % 6].split(' ')[0], ts: NOW - (2 + (i % 500)) * J, prix: 30 + (i % 70), photo: VIGNETTE,
+    taille: String(37 + (i % 8)), site: 'vinted', marque: marqueBanc(MOD[(i + 1) % 6]), ts: NOW - (2 + (i % 500)) * J, prix: 30 + (i % 70), photo: VIGNETTE,
     // (8 déc., « c'est marqué relié alors que non ») La forme réelle de ciblesGlisser : une vente sur deux a SON annonce (idf),
     // AUCUNE n'a d'achat relié (toutes viennent d'une liste « sans achat relié »).
     ...(genre === 'vente' ? { tx: String(900000 + i), idf: i % 2 ? 'vinted:' + (700000 + i) : null, annonce: i % 2 ? 'reliee' : 'attente' } : {}),

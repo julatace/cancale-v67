@@ -60,7 +60,7 @@ const EN_LIGNE={ '111':[ {id:700001,title:'Nike Cortez taille 41',price:{amount:
   {id:700003,title:'Asics Gel taille 43',price:{amount:'60',currency_code:'EUR'},created_at_ts:sec(ilya(5))} ],
   '222':[ {id:700004,title:'Vans Old Skool taille 40',price:{amount:'40',currency_code:'EUR'},created_at_ts:sec(ilya(2))} ] };
 // Les annonces VENDUES (fermées) restent dans le dressing lu, avec leur date de mise en ligne.
-const vendues=(uid)=>VENTES.filter(v=>v[0]===uid&&v[6]).map(v=>({ id:Number(v[1])+500000, title:v[5], brand:v[5].split(' ')[0], price:{amount:String(v[2]),currency_code:'EUR'}, created_at_ts:sec(v[6]), is_closed:true, promoted:false }));
+const vendues=(uid)=>VENTES.filter(v=>v[0]===uid&&v[6]).map(v=>({ id:Number(v[1])+500000, title:v[5], brand:require('./_marque-banc.cjs')(v[5]), price:{amount:String(v[2]),currency_code:'EUR'}, created_at_ts:sec(v[6]), is_closed:true, promoted:false }));
 const vente=(v)=>({ transaction_id:Number(v[1]), id:Number(v[1]), title:v[5], price:{amount:String(v[2]),currency_code:'EUR'}, status:v[3], date:iso(v[4]) });
 const rows=[];
 for(const a of accounts){
