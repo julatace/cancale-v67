@@ -108,6 +108,8 @@ async function ouvrir(b, port, jeu, tel) {
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   const entieres = [];
+  // Seules comptent les lectures faites APRÈS l'ouverture du Stock (le prélude — Ventes, la facturation — n'est pas ce banc).
+  const ctxEcoute = { stock: false };
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
   await pg.route('**/rest/v1/**', (route) => {
     const req = route.request();
@@ -118,7 +120,7 @@ async function ouvrir(b, port, jeu, tel) {
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j([{ id: 1, vinted_user_id: '111', login: 'compte_banc', domain: 'www.vinted.fr', created_at: iso(AUJ), updated_at: iso(AUJ) }]);
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
     // §4.4 : une lecture de ligne ENTIÈRE (`select=data`) d'une ligne lourde est notée (le dressing : ses annonces seules suffisent).
-    if (sel && /^(id,)?data$/.test(sel) && /harvest_|main/.test(u) && !/listings/.test(u)) entieres.push(u.slice(u.indexOf('/rest/v1/'), 160));
+    if (sel && /^(id,)?data$/.test(sel) && /harvest_|main/.test(u) && !/listings/.test(u)) { if (ctxEcoute.stock) entieres.push(u.slice(u.indexOf('/rest/v1/'), 160)); }
     const forme = (r) => (sel && !/^id,data$|^data$/.test(sel) ? projette(r, sel) : { ...r, updated_at: iso(AUJ) });
     const inn = /[?&]id=in\.\(([^)]*)\)/.exec(u);
     if (inn) { const ids = inn[1].split(',').map((x) => x.replace(/^"|"$/g, '')); return j(jeu.rows.filter((r) => ids.includes(r.id)).map(forme)); }
@@ -139,7 +141,7 @@ async function ouvrir(b, port, jeu, tel) {
     localStorage.setItem('vrm_stock_bulles_vues', '1'); localStorage.setItem('vrm_stock_installation_vue', '1');
   } catch (_) {} }, { m: jeu.main });
   if (tel) { const cdp = await ctx.newCDPSession(pg); await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.VITESSE_CPU || 4) }); }
-  return { ctx, pg, errs, entieres };
+  return { ctx, pg, errs, entieres, ctxEcoute };
 }
 
 const PRET_TEL = '[data-v4st-vue="ensemble"] [data-v4st-a-ranger]:not([data-v4st-a-ranger=""])';
@@ -149,7 +151,7 @@ const somme = (a) => Math.round(a.reduce((x, y) => x + y, 0));
 async function mesurer(b, port, jeu, tel) {
   const L = tel ? 390 : 1512; const S = SEUILS[L];
   const T = `${L}${tel ? ' (CPU ×4)' : ''} · ${N} articles`;
-  const { ctx, pg, errs, entieres } = await ouvrir(b, port, jeu, tel);
+  const { ctx, pg, errs, entieres, ctxEcoute } = await ouvrir(b, port, jeu, tel);
   const res = { largeur: L };
   try {
     // L'app montée d'abord sur une AUTRE page (Ventes) ; le Stock s'ouvre ensuite : on mesure l'écran, pas le démarrage.
@@ -158,6 +160,7 @@ async function mesurer(b, port, jeu, tel) {
     await pg.waitForTimeout(4000);   // les captures du dressing lues (la base inventée est servie en mémoire)
     photosDemandees.clear();
     // Le chemin d'un toucher sur l'onglet Stock : l'évènement `vrm:aller` (src/App.jsx).
+    ctxEcoute.stock = true;
     const t0 = await pg.evaluate(() => { window.__lt = []; const t = performance.now(); window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=garage' })); return t; });
     let pret = await pg.waitForSelector(tel ? PRET_TEL : PRET_BUREAU, { timeout: 60000 }).then(() => true).catch(() => false);
     if (!pret) { // l'évènement n'a pas mené au Stock : on recharge directement sur l'onglet (la mesure inclut alors le démarrage, dit)
