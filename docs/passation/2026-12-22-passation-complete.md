@@ -6,7 +6,8 @@
 2. Ce fichier.
 3. `docs/passation/2026-12-21-passation-generale.md` : décisions du 21 déc., méthode des trains, état des trains.
 4. `docs/passation/2026-12-20-suite-trains.md` : pièges des trains.
-5. Annexes mot pour mot (à chercher avec `grep`, pas forcément à lire en entier) :
+5. **`docs/passation/2026-12-22-conversation-B-video.md`** : relevé complet de la conversation B (l'autre agent), lu sur la vidéo de Julien. **Indispensable** : prix, lancement Vinted seul, Administration, Publier en série, cloud, etc.
+6. Annexes mot pour mot (à chercher avec `grep`, pas forcément à lire en entier) :
    - `docs/passation/2026-12-22-messages-julien.md` : les 100 messages de Julien du 17 au 22 déc. ;
    - `docs/passation/2026-12-22-reponses-claude.md` : tout ce qui lui a été répondu.
 
@@ -15,6 +16,8 @@ Julien est le propriétaire de VRM (https://vrm.center, dépôt **PUBLIC** `jula
 ---
 
 ## 0. Il y a eu DEUX conversations en parallèle
+
+**Lancement : Vinted seul** (décision de Julien, vue dans la vidéo) ; Leboncoin, Vestiaire et eBay en « Bientôt » pour les clients, gardés pour lui.
 
 - **Conversation A (principale, celle qui écrit ce fichier)**, commencée le 17 déc. Elle pilotait une vingtaine d'agents locaux par « trains » de PR. Ses agents se sont **tous arrêtés le 22 déc. : limite hebdomadaire atteinte, remise à zéro le 27 déc. à 21 h UTC**. Leur travail est poussé sur GitHub ; rien n'est perdu.
 - **Conversation B (« l'autre agent »)**, du 20 au 22 déc. Elle a construit et fusionné les trains extension 8 (5.747) et suivants, et a parlé avec Julien de plusieurs sujets. Elle a atteint sa limite de 5 h le 22 déc. Son dernier message à Julien, recopié par lui dans la conversation A, est résumé au §0.1. **Son historique n'est pas lisible d'ici** : c'est une session de Julien que la conversation A ne voit pas. Si l'agent suivant y a accès, il doit relire les 20, 21 et 22 déc. de cette conversation : Julien a demandé « regarde surtout avant-hier, hier et aujourd'hui ce dont j'ai parlé avec l'autre agent et lance tout ce dont on a parlé ».
@@ -131,7 +134,9 @@ Pour chacune, comparer avec `main` (`gh api repos/julatace/cancale-v67/compare/m
 
 ---
 
-## 3. Les offres et les prix : DEUX versions en circulation, à trancher avec Julien
+## 3. Les offres et les prix
+
+> ✅ **Réglé par la vidéo de la conversation B (22 déc.)** : la dernière grille validée par Julien est **Gratuit 0 € · Extension 10 €/mois (100 €/an) · Tout VRM 20 €/mois (200 €/an)**, soit 4 prix Stripe. La formule à 15 € a disparu (une carte qui en parle encore est un défaut à corriger). Kops, V-Tools et Souk sont réservés à Tout VRM 20 €. Les migrations 062 (stats), 063 et 064 (offres) attendent l'accord de Julien. Détail : `2026-12-22-conversation-B-video.md` §1 et §9. Ce qui suit est l'historique.
 
 - **Conversation A, 20–21 déc.** (mot pour mot dans l'annexe : « C'est après, à partir de 15 euros, quand on a ça ») :
 
@@ -215,7 +220,7 @@ Plus de « C'est à moi ». Une adresse de transfert par utilisateur, et c'est e
 
 ## 5. Questions ouvertes à Julien (lui poser une à une, avec boutons)
 
-1. **Prix** : 10/15/20, 10/20, ou 20/25 ? (§3)
+1. ~~Prix~~ : réglé, 10 / 20 (§3).
 2. **Parrainage** : récompense en mois offerts ou en argent ? Combien ? (§0.2)
 3. L'autre e-mail Vinted, « Commande mise à jour… Ton colis a été livré dans le Point Relais » (`api/_lib/achat-arrive-relais.js`, relié par la conversation), compte encore comme une arrivée. Même décision que pour « Ton colis a été livré » ?
 4. Le colis Vinted Go du 18 déc. n'a que l'e-mail « livré » comme preuve et compte encore dans « À retirer ». Le retirer demande une écriture SQL ponctuelle, **avec son accord**.
@@ -290,7 +295,7 @@ Plus de « C'est à moi ». Une adresse de transfert par utilisateur, et c'est e
 
 1. Lire `CLAUDE.md`, puis ce fichier.
 2. Vérifier la production : `curl -s https://vrm.center/api/sante` et `extension-version.json`.
-3. Poser à Julien les questions 1 et 2 du §5 (prix, parrainage) : elles bloquent l'abonnement et le parrainage.
+3. Poser à Julien la question 2 du §5 (parrainage : mois offert ou argent). **Vérifier d'abord que l'Administration s'ouvre sur son compte principal** : il ne la voyait pas (conversation B, §2 du relevé vidéo).
 4. Bâtir le **train extension suivant** dans l'ordre des versions : les PR de B (#2390 5.754, #2394 5.750, #2395) puis les branches du §2.1. Une seule version, la plus haute.
 5. Bâtir le **train app suivant** : #2384, puis #2379 + #2348 après les 3 retouches, puis #2387, puis #2391 et #2393 si approuvées.
 6. Ajouter **« Dû aux parrains »** dans les statistiques de l'Administration (§0.2).
