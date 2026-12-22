@@ -31,7 +31,17 @@ const NEUTRE = '00000000-0000-0000-0000-000000000000';
 const ms = (v) => { const t = Date.parse(String(v || '')); return Number.isFinite(t) ? t : null; };
 
 // La règle des e-mails, pure : `lignes` = ce que la base a rendu (null = pas lu).
-export function etatEmails({ secret, lignes, maintenant = Date.now() }) {
+// `dernierRange` (22 déc.) : la date (ms) du dernier e-mail RANGÉ (intégré ou « à vérifier ») —
+// undefined/null = pas lu ou aucun. Rend 'ok' · 'panne' · 'inconnu' · 'reessai'.
+//   'reessai' : les passages finissent « erreur » MAIS un e-mail a été rangé APRÈS le dernier passage
+//   réussi — le collecteur passe et la réception range : c'est UN (ou quelques) message(s) refusé(s) à
+//   chaque passage, gardé(s) dans Gmail et rejoué(s), pas « le collecteur est arrêté ». Incident du
+//   22 déc. : un seul e-mail sans signature Gmail, refusé à chaque passage depuis 16 h 09 (Paris),
+//   faisait dire « panne sur la réception » alors que les autres e-mails étaient rangés. La vraie panne
+//   reste dite : plus aucun passage (30 min), ou aucun e-mail rangé depuis le dernier succès (15 min),
+//   et le silence anormal (api/_lib/statut-sondes.js `jugerSilence`) juge toujours « aucun e-mail rangé
+//   depuis N heures ». Sans `dernierRange`, la règle d'avant, inchangée.
+export function etatEmails({ secret, lignes, maintenant = Date.now(), dernierRange }) {
   // Sans la clé de réception, la route refuse TOUT e-mail (api/email-inbound.js,
   // `cleValide` ⇒ 503) : c'est une panne sûre, pas une supposition.
   if (!secret) return 'panne';
@@ -44,14 +54,15 @@ export function etatEmails({ secret, lignes, maintenant = Date.now() }) {
   const age = maintenant - dernier;
   if (age > COLLECTEUR_RETIRE_MS) return 'inconnu';
   if (age > COLLECTEUR_ARRETE_MS) return 'panne';
-  if (passage && passage.etat === 'erreur' && tP && (!tS || tS < tP) && maintenant - (tS || 0) > ERREUR_TOLEREE_MS) return 'panne';
+  const rangeDepuisSucces = Number.isFinite(dernierRange) && dernierRange > 0 && dernierRange > (tS || 0);
+  if (passage && passage.etat === 'erreur' && tP && (!tS || tS < tP) && maintenant - (tS || 0) > ERREUR_TOLEREE_MS) return rangeDepuisSucces ? 'reessai' : 'panne';
   // (7 déc., incident des 4-5 déc.) UN PASSAGE EN COURS NE BLANCHIT PAS CEUX QUI ÉCHOUENT. Chaque passage
   // écrit « debut » en partant, puis « succes » ou « erreur » en finissant. Du 4 déc. 18 h 27 au 5 déc.
   // 18 h 30 (UTC), trois e-mails refusés (503) à chaque passage : chaque passage finissait « erreur », mais une
   // sonde tombée PENDANT un passage lisait « debut » et disait « ok » — l'incident se fermait et se rouvrait
   // (5 incidents de 149 à 464 min pour UNE panne de 24 h). Le collecteur passe chaque minute : passages qui
   // continuent ET aucun succès depuis 15 min ⇒ panne, quel que soit le mot du passage en cours.
-  if (passage && passage.etat === 'debut' && tP && tS && tS < tP && maintenant - tS > ERREUR_TOLEREE_MS) return 'panne';
+  if (passage && passage.etat === 'debut' && tP && tS && tS < tP && maintenant - tS > ERREUR_TOLEREE_MS) return rangeDepuisSucces ? 'reessai' : 'panne';
   return 'ok';
 }
 
@@ -71,7 +82,19 @@ export async function sonderEtat({ env = process.env, fetcher = fetchAvecDelai, 
     base = r.ok && Array.isArray(j) ? 'ok' : 'panne';
     if (service && Array.isArray(j)) lignes = j;
   } catch (_) { base = 'panne'; }
-  const emails = base === 'ok' ? etatEmails({ secret: !!env.EMAIL_INBOUND_SECRET, lignes: service ? lignes : null, maintenant }) : (env.EMAIL_INBOUND_SECRET ? 'inconnu' : 'panne');
+  let emails = base === 'ok' ? etatEmails({ secret: !!env.EMAIL_INBOUND_SECRET, lignes: service ? lignes : null, maintenant }) : (env.EMAIL_INBOUND_SECRET ? 'inconnu' : 'panne');
+  // (22 déc.) Les passages finissent « erreur » : un e-mail rangé depuis le dernier succès dit « un message
+  // à réessayer », pas « panne » (même règle que /statut). Une requête de plus, SEULEMENT dans ce cas
+  // (un scalaire projeté, une ligne) ; pas lue ⇒ la règle d'avant (« panne »).
+  if (emails === 'panne' && service && Array.isArray(lignes) && lignes.length) {
+    try {
+      const depuis = new Date(maintenant - 30 * 864e5).toISOString();
+      const r = await fetcher(`${url}/rest/v1/app_data?id=like.email_reception_*&meta->>etat=in.(integre,a-verifier)&meta->>at=gte.${encodeURIComponent(depuis)}&select=at:meta->>at&order=meta->>at.desc&limit=1`, { headers: sbCle(service), signal: AbortSignal.timeout(SONDE_MS) });
+      const j = r.ok ? await r.json().catch(() => null) : null;
+      const t = Array.isArray(j) && j[0] ? ms(j[0].at) : null;
+      if (t && etatEmails({ secret: !!env.EMAIL_INBOUND_SECRET, lignes, maintenant, dernierRange: t }) === 'reessai') emails = 'ok';
+    } catch (_) { /* pas lu : la règle d'avant */ }
+  }
   // Les notifications : la clé privée (VAPID) posée ET lisible, et la clé de
   // service (sans elle, la liste des appareils ne se lit pas : rien ne part).
   const notifications = pushPret && service ? 'ok' : 'panne';
