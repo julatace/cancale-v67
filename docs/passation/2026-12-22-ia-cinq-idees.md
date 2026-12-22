@@ -71,3 +71,19 @@ règle qui la refuse si elle invente quelque chose.
 - Un N° seul n'est pas une identité entre deux comptes Vinted (deux articles sous un N° existent) : c'est une ligne « pas sûr ».
 - Quatre lignes de « Quoi de neuf » (vérifier, relancer, publié deux fois, lot) annoncent des pièces que le robot et la
   publication doivent encore monter : à garder avec leur branchement.
+
+## Reprise du 22 déc. au soir (agent arrêté par erreur, chantier repris)
+
+- `origin/main` fusionné (vraie fusion ; Quoi de neuf et ses traductions : les deux côtés gardés).
+- **Aucune IA à l'offre Extension (10 €) ni au Gratuit** (Julien : « simulation 10 balles, il y a pas d'IA ») : une seule porte,
+  `apiModele` (`src/iaNavigateur.js`, `PLANS_SANS_IA`, `poserPlanIA`, `iaPermiseParOffre`), posée par le plan que le SERVEUR publie
+  (`publierAbonnement`, `src/abonnement/etatAbonnement.js`). Le propriétaire et « pas su » ne sont jamais bridés. Toute fonction qui
+  parle à l'IA de Chrome passe par elle (les réponses rapides aussi). `node scripts/audit-ia-offre-extension.cjs --mutations` :
+  7/7 mutations tuées, rouge sur origin/main. La même porte est posée, à l'identique, dans les quatre lots du 22 déc.
+  (achats-ia, ia-trois-idees, ia-cinq-idees, ticket-achat) : leurs fusions ne se gênent pas.
+  À savoir : le traducteur intégré de Chrome (`Translator`, messages et eBay) n'est pas derrière cette porte ; ces écrans sont de
+  toute façon en aperçu flouté pour l'offre Extension et le Gratuit (`src/abonnement/offresApp.js`).
+- Extension : pas touchée.
+- Fusion de `main` : le réglage « Format de colis » reste dans « Colis et bordereaux » (la catégorie `ventes` coupée en deux le 21 déc.).
+- Les pièces « À BRANCHER » (tableau en tête) restent à monter par leurs branches (`annonce-complete`, le robot, `ia-reponses`) :
+  elles réécrivent `src/enAttente/` et la file des favoris ; les monter ici ferait des conflits.
