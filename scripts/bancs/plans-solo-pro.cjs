@@ -299,18 +299,23 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         await ctx.close();
       });
       await essaie(`extension ${suf}`, async () => {
-        const v = await ouvrir(nav, { abo: ETATS.extension, tab: 'ventes', largeur, sombre });
-        await v.pg.waitForSelector('[data-carte-apercu]', { timeout: 10000 }).catch(() => {}); await v.pg.waitForTimeout(800);
-        const a = await apercu(v.pg);
-        dit(a.carte && a.raison === 'extension' && a.floutees > 0, `Extension ${suf} : Ventes en aperçu, la carte dit ce que l’Extension ouvre`, JSON.stringify({ c: a.carte, r: a.raison, f: a.floutees }));
-        await capture(v.pg, `extension-ventes-${suf}`);
-        await v.ctx.close();
-        for (const tab of ['journee', 'annonces']) {
-          const n = await ouvrir(nav, { abo: ETATS.extension, tab, largeur, sombre });
+        // (22 déc., Julien : « tu vois tes ventes mais t'as pas la somme, tu vois tes annonces, t'as l'impression des bordereaux »)
+        // L'offre Extension garde NETS Ventes, Annonces, Bordereaux et Étiquetage ; Aujourd'hui reste en aperçu avec SA carte.
+        for (const tab of ['ventes', 'annonces', 'cat_bord', 'etiquetage']) {
+          const v = await ouvrir(nav, { abo: ETATS.extension, tab, largeur, sombre });
+          await v.pg.waitForSelector(`[data-attente-ecran="${tab}"]`, { timeout: 15000 }).catch(() => {}); await v.pg.waitForTimeout(2500);
+          const a = await apercu(v.pg);
+          const racine = await v.pg.evaluate((t) => { const e = document.querySelector(`[data-attente-ecran="${t}"]`); return e ? (e.hasAttribute('data-apercu') ? 'apercu' : 'net') : 'absent'; }, tab);
+          dit(!a.carte && a.floutees === 0 && racine === 'net' && a.deborde <= 0, `Extension ${suf} : ${tab} NET (aucune carte, rien de flouté)`, JSON.stringify({ c: a.carte, f: a.floutees, racine }));
+          await capture(v.pg, `extension-${tab}-${suf}`);
+          await v.ctx.close();
+        }
+        {
+          const n = await ouvrir(nav, { abo: ETATS.extension, tab: 'journee', largeur, sombre });
           await n.pg.waitForSelector('[data-carte-apercu]', { timeout: 10000 }).catch(() => {}); await n.pg.waitForTimeout(1200);
           const b = await apercu(n.pg);
-          dit(b.carte && b.raison === 'extension' && b.floutees > 0, `Extension ${suf} : ${tab === 'journee' ? 'Aujourd’hui' : 'Annonces'} en aperçu, SA carte`, JSON.stringify({ c: b.carte, r: b.raison, f: b.floutees }));
-          await capture(n.pg, `extension-${tab}-${suf}`);
+          dit(b.carte && b.raison === 'extension' && b.floutees > 0, `Extension ${suf} : Aujourd’hui en aperçu, SA carte`, JSON.stringify({ c: b.carte, r: b.raison, f: b.floutees }));
+          await capture(n.pg, `extension-journee-${suf}`);
           await n.ctx.close();
         }
         const r = await ouvrir(nav, { abo: ETATS.extension, tab: 'settings', largeur, sombre });

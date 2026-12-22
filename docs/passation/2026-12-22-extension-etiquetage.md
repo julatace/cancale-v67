@@ -25,8 +25,8 @@ a été arrêté avec un fichier non commité, `src/etiquetage/EcranEtiquetage.j
 ## Preuves
 - `node scripts/audit-numero-vendeur.cjs --mutation` : 44 contrôles, 20 mutations rougissent ; `audit-offres-serveur` suit
   (Ventes, Annonces, Bordereaux nets à l'Extension, le reste en aperçu).
-- Banc `scripts/bancs/etiquetage-offre.cjs` (390/1512) : l'offre Extension ouvre Étiquetage, Ventes, Annonces, Bordereaux ;
-  Aujourd'hui reste en aperçu.
+- Banc `scripts/bancs/plans-solo-pro.cjs` (390/1512, mis à la règle) : l'offre Extension ouvre Ventes, Annonces, Bordereaux,
+  Étiquetage ; Aujourd'hui reste en aperçu avec SA carte.
 
 ## À faire au train (geste d'une session, pas de Julien)
 - **L'extension a changé** (`background.js` : retirer SEULEMENT la photo-étiquette) **sans monter la version** : au train,
