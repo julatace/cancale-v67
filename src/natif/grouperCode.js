@@ -12,3 +12,12 @@ export function grouperCode(code) {
   if (out.length > 1 && out[out.length - 1].length === 1) { const d = out.pop(); out[out.length - 1] += d; }
   return out;
 }
+
+// (21 déc., conseils de design : « découper les longs numéros en groupes de 4 ») Un n° de suivi en groupes de 4, de gauche à
+// droite. Affichage seulement (le n° entier reste dans le DOM, `data-*`).
+export function grouperSuivi(suivi) {
+  const c = String(suivi || '').replace(/\s+/g, '');
+  const out = [];
+  for (let i = 0; i < c.length; i += 4) out.push(c.slice(i, i + 4));
+  return out;
+}

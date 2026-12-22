@@ -121,6 +121,9 @@ async function contexte(nav, { mobile, sombre }) {
   const s = M.ouvrir(M.USERS.get(U.email));
   await ctx.addInitScript(({ s, uid, sombre, fiches }) => {
     if (location.origin !== 'https://vrm.center') return;
+    // (21 déc., messages-favoris-21dec) `?tab=favoris` ouvre désormais « Nouveaux favoris · Message envoyé » ; le centre d'hier
+    // reste joignable par « Filtres et autres sites » (vrm_fav_tout_voir, la session) : ce banc le juge, lui.
+    try { sessionStorage.setItem('vrm_fav_tout_voir', '1'); } catch (_) {}
     try { localStorage.setItem('schema_cloisonne', '1'); localStorage.setItem('vrm_ext_separee_' + uid, '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1');
       localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); localStorage.setItem('vrm_apparence', JSON.stringify(sombre ? 'sombre' : 'clair'));
       if (!localStorage.getItem('__banc_pose')) { localStorage.setItem('__banc_pose', '1'); localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vinted_annonce_numeros', JSON.stringify(fiches)); } } catch (_) {}

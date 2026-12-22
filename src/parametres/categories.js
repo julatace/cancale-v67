@@ -46,11 +46,16 @@ export const CATEGORIES = [
   ] },
   { id: 'extension', ic: 'spark', groupes: [
     { id: 'extension', titre: 'parametres.g.extension', items: ['connexionsext', 'adistance', 'capte'] },
-    { id: 'auto', titre: 'parametres.g.auto', items: ['automatisations-ext', 'ebay-automatismes', 'ebay-vente', 'offres-auto-sites', 'ebay-recherches'] },
+    { id: 'auto', titre: 'parametres.g.auto', items: ['automatismes-ecran', 'automatisations-ext', 'ebay-automatismes', 'ebay-vente', 'offres-auto-sites', 'ebay-recherches'] },
     { id: 'prudence', titre: 'parametres.g.prudence', items: ['securite-comptes', 'discretion', 'vacances', 'santecomptes'] },
   ] },
+  // (21 déc., parametres-clairs — Julien : « dans les paramètres c'est assez brouillon, on comprend pas trop ») « Ventes et colis »
+  // mélangeait l'imprimante, les numéros et la mise en ligne : DEUX catégories, « Colis et bordereaux » (id `ventes` gardé : liens,
+  // bancs) et « Stock et numéros » (`rangement`). Les mêmes rangées, les mêmes panneaux — rien n'est retiré.
   { id: 'ventes', ic: 'truck', groupes: [
     { id: 'colis', titre: 'parametres.g.colis', items: ['imprimante', 'format-colis', 'carte-merci'] },
+  ] },
+  { id: 'rangement', ic: 'box', groupes: [
     // « Stock et rangement » : le titre d'avant, et le lien « Organisation » dessous (CLAUDE.md §3).
     { id: 'stock', titre: 'reglages.groupe.stock', items: ['numeros', 'etiquetage', 'je-vends'], pied: 'stock' },
     { id: 'annonces', titre: 'reglages.groupe.annonces-reglages', items: ['publier-reglages', 'modeles'] },
@@ -87,7 +92,7 @@ export const CATEGORIES = [
 // Le groupe d'AVANT ⇒ sa catégorie (le filet des réglages ajoutés sans être nommés ci-dessus).
 export const CATEGORIE_DU_GROUPE = {
   comptes: 'plateformes', 'emails-reglages': 'plateformes', notifications: 'notifications', 'abonnement-lien': 'compte',
-  stock: 'ventes', 'annonces-reglages': 'ventes', impression: 'ventes', compta: 'argent', affichage: 'apparence',
+  stock: 'rangement', 'annonces-reglages': 'rangement', impression: 'ventes', compta: 'argent', affichage: 'apparence',
   sauvegarde: 'donnees', confort: 'compte', aide: 'aide',
   profil: 'compte', 'connexions-rapides': 'compte', boutique: 'compte', connexion: 'compte', sortir: 'compte', supprimer: 'compte', donnees: 'donnees',
   abonnement: 'compte',
@@ -165,7 +170,7 @@ export const rangeeDeSection = (section) => { const k = String(section || ''); i
 // (6 déc., Paramètres 3/4) Le premier écran : trois rubriques, dans l'ordre — ce qui sert chaque jour, l'affichage,
 // ce qu'on ouvre rarement (« Mon compte » est la carte du haut, hors rubrique). Banc parametres-haut.
 export const SECTIONS_PARAMETRES = [
-  ['quotidien', ['plateformes', 'extension', 'ventes', 'argent', 'notifications']],
+  ['quotidien', ['plateformes', 'extension', 'ventes', 'rangement', 'argent', 'notifications']],
   ['affichage', ['apparence']],
   ['rarement', ['securite-donnees', 'aide']],
 ];

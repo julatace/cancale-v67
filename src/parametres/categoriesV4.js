@@ -9,7 +9,7 @@
 // de rangées, comme « Connexion et sécurité » dans « Mon compte »). Une rangée de la catégorie qu'aucune page v4 ne nomme
 // n'est JAMAIS perdue : elle part dans un dernier groupe de sa catégorie (`dispositionV4`). Rendu : src/ecrans/Reglages.jsx.
 // La catégorie `securite-donnees` est la fusion « Sécurité des données » + données (Reglages.jsx, `catsV2`).
-export const ORDRE_V4 = ['plateformes', 'extension', 'ventes', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide'];
+export const ORDRE_V4 = ['plateformes', 'extension', 'ventes', 'rangement', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide'];
 // La valeur dite à droite d'une catégorie sur le premier écran v4 (maquette 25) : celle d'UNE rangée, telle qu'elle est dite sur sa ligne.
 export const VALEUR_V4 = { extension: 'automatisations-ext', apparence: 'apparence' };
 // (14 déc., simplifier-reglages — Julien : « vraiment tout le nécessaire ») Plus de rangée SEULE dans sa carte en bas de page
@@ -28,15 +28,19 @@ export const PAGES_V4 = {
     { items: ['liens', 'ebay', 'mes-plateformes', 'historique'] },
     { titre: 'v4.pm.g.lit', items: ['adresse-vrm', 'adresses', 'ventes-email', 'sms-colis', 'import'] },
   ],
+  // (21 déc., parametres-clairs) « Automatismes » d'abord (l'écran des automatismes en tête), puis l'extension qui les fait, puis la prudence.
   extension: [
-    { items: ['connexionsext', 'adistance', 'capte'] },
-    { titre: 'v4.pm.g.auto', items: ['automatisations-ext', 'offres-auto-sites', 'ebay-automatismes', 'ebay-vente', 'ebay-recherches'] },
+    { items: ['automatismes-ecran', 'automatisations-ext', 'offres-auto-sites', 'ebay-automatismes', 'ebay-vente', 'ebay-recherches'] },
+    { titre: 'pmc.g.extension', items: ['connexionsext', 'adistance', 'capte'] },
     { items: ['@prudence'] },
   ],
+  // (21 déc., parametres-clairs) « Ventes et colis » coupé en deux pages : « Colis et bordereaux » et « Stock et numéros ».
   ventes: [
-    { titre: 'v4.pm.g.colis', items: ['imprimante', 'format-colis', 'carte-merci'] },
+    { items: ['imprimante', 'format-colis', 'carte-merci'] },
+  ],
+  rangement: [
     { titre: 'v4.pm.g.stock', items: ['numeros', 'etiquetage', 'je-vends', 'organisation-v4'] },
-    { titre: 'v4.pm.g.annonces', items: ['modeles'] },
+    { titre: 'v4.pm.g.annonces', items: ['publier-reglages', 'modeles'] },
   ],
   argent: [{ items: ['regime', 'objectif-mois', 'prixachat', 'masques'] }],
   notifications: [{ items: ['push', 'alertes', 'decisions', 'centre-notifs', 'rappels', 'agenda'] }],
