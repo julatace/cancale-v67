@@ -108,5 +108,19 @@ export default {
   "reglages.usageAide.desc": "Schermate e pulsanti usati, mai i tuoi dati",
   "reglages.usageAide.off": "Disattivato: nulla è misurato",
   "reglages.pilotageUsage.lib": "Pannello d’uso",
-  "reglages.pilotageUsage.desc": "Come si usa VRM"
+  "reglages.pilotageUsage.desc": "Come si usa VRM",
+  // (22 déc., admin-visible) l’écran « Administration » (src/admin/EcranAdministration.jsx), menu « ⋯ » du propriétaire
+  "adm.titre": "Amministrazione",
+  "adm.onglets": "Sezioni dell’amministrazione",
+  "adm.o.pilotage": "Panoramica",
+  "adm.o.usage": "Uso",
+  "adm.o.technique": "Tecnica",
+  "adm.o.paiements": "Pagamenti",
+  "adm.autres": "Altri strumenti",
+  "adm.autres.sous": "Segnalazioni, richieste, recensioni, demo",
+  "adm.verif": "Verifico il tuo accesso…",
+  "adm.pasSu": "Accesso non verificato.",
+  "adm.reessayer": "Riprova",
+  "adm.reserve": "Solo per il proprietario.",
+  "adm.pourquoi": "Solo l’account proprietario di VRM vede questa schermata. La base lo conferma ogni volta: niente è indovinato."
 };

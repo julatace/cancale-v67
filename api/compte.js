@@ -850,6 +850,17 @@ function annuelApp(o, mensuelOuvert, proprietaire) {
     raison: proprietaire ? (o && !o.ouvert ? o.raison : (!mensuelOuvert ? 'mensuel-ferme' : null)) : undefined,
     texteStripe: proprietaire ? ((o && o.texteStripe) || null) : undefined };
 }
+// (22 déc., admin-visible) « EST-CE LE PROPRIÉTAIRE ? » SEUL : la MÊME source que `abonnement` (`vrm_acces`, lue avec le jeton du
+// vendeur), sans Stripe, ni quotas, ni mentions, ni offres. L'app la lit d'abord (src/App.jsx `lireProprietaire`) : l'entrée
+// « Administration » ne dépend plus de la route la plus lourde de l'installation (celle du propriétaire fait le plus d'appels).
+// Pas su ⇒ 503 (jamais `false` deviné), sans session ⇒ 401.
+async function proprietaireSeul(req, res) {
+  const u = await utilisateurDe(req);
+  if (!u) return repondre(res, 401, { erreur: 'session' });
+  const acc = await accesDe(req);
+  if (acc === undefined) return repondre(res, 503, { erreur: 'base-injoignable' });
+  return repondre(res, 200, { ok: true, proprietaire: acc.proprietaire === true });
+}
 async function abonnement(req, res) {
   const u = await utilisateurDe(req);
   if (!u) return repondre(res, 401, { erreur: 'session' });
@@ -2657,6 +2668,7 @@ export default async function handler(req, res) {
   if (mode === 'vinted-pris') return m === 'GET' ? vintedPris(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   if (mode === 'webhook') return m === 'POST' ? webhook(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'abonnement') return m === 'GET' ? abonnement(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
+  if (mode === 'proprietaire') return m === 'GET' ? proprietaireSeul(req, res) : repondre(res, 405, { erreur: 'GET seulement' });   // (22 déc., admin-visible)
   if (mode === 'checkout') return m === 'POST' ? checkout(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'portail') return m === 'POST' ? portail(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'compte-vendeur') return m === 'POST' ? compteVendeur(req, res) : repondre(res, 405, { erreur: 'POST seulement' });

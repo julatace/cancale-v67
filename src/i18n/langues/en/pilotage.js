@@ -108,5 +108,19 @@ export default {
   "reglages.usageAide.desc": "Screens and buttons used, never your data",
   "reglages.usageAide.off": "Off: nothing is measured",
   "reglages.pilotageUsage.lib": "Usage dashboard",
-  "reglages.pilotageUsage.desc": "How VRM is used"
+  "reglages.pilotageUsage.desc": "How VRM is used",
+  // (22 déc., admin-visible) l’écran « Administration » (src/admin/EcranAdministration.jsx), menu « ⋯ » du propriétaire
+  "adm.titre": "Administration",
+  "adm.onglets": "Administration sections",
+  "adm.o.pilotage": "Overview",
+  "adm.o.usage": "Usage",
+  "adm.o.technique": "Technical",
+  "adm.o.paiements": "Payments",
+  "adm.autres": "Other tools",
+  "adm.autres.sous": "Reports, requests, reviews, demo",
+  "adm.verif": "Checking your access…",
+  "adm.pasSu": "Access not checked.",
+  "adm.reessayer": "Try again",
+  "adm.reserve": "For the owner only.",
+  "adm.pourquoi": "Only the VRM owner account sees this screen. The database confirms it each time: nothing is guessed."
 };
