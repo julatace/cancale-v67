@@ -339,6 +339,7 @@ import ecran_statsQuestions from './es/statsQuestions.js';
 import ecran_ongletsChoix from './es/ongletsChoix.js';   // (9 déc.) la barre d'onglets au choix
 import ecran_ebayConnexion from './es/ebayConnexion.js';
 import ecran_urssafPrecompte from './es/urssafPrecompte.js';
+import ecran_comptePro from './es/comptePro.js';
 import ecran_fluide from './es/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
 import ecran_rendus_sites from './es/rendusSites.js';   // (15 déc.) la marque unique d'un site, ses états, l'aperçu
 import ecran_coherence from './es/coherence.js';   // (11 déc.) la garde de cohérence des données
@@ -2960,6 +2961,7 @@ export default {
   ...ecran_ongletsChoix,
   ...ecran_ebayConnexion,
   ...ecran_urssafPrecompte,
+  ...ecran_comptePro,
   ...ecran_fluide,
   ...ecran_rendus_sites,
   ...ecran_coherence,

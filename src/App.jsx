@@ -31560,6 +31560,12 @@ const enTeteSession = () => (AUTH.session && AUTH.session.access_token ? { Autho
 // par l'extension (`harvest_{uid}_profile`), lue UNE fois, projetée (les vignettes seulement, jamais `select=data`) et seulement quand un
 // compte est dessiné (src/natif/CompteV4.jsx). Aucune requête à Vinted. Leboncoin et Vestiaire (ext. 5.586) : la ligne `profils_sites`,
 // projetée sur ses deux cartes ; une lecture ratée de cette ligne ⇒ l'initiale pour ces sites, Vinted reste servi.
+// (22 déc.) Le badge « Pro » sur l'avatar d'un compte (src/natif/CompteV4.jsx) : le type LU de chaque compte — Vinted par son
+// profil (src/comptePro.js), eBay par le registre (type de l'API officielle). Lu une fois, au premier compte dessiné.
+Natif.poserLecteurTypesPro(async () => {
+  const [v, e] = await Promise.all([lireTypesVinted(false), lireComptesEbay(false).catch(() => null)]);
+  return { vinted: v && typeof v === 'object' ? v : {}, ebay: (e ? typesEbayDuRegistre(e) : null) || {} };
+});
 Natif.poserLecteurAvatars(async () => {
   const [l, s] = await Promise.all([
     lireTout('id=like.harvest_*_profile&select=id,th:data->payload->user->photo->thumbnails').catch(() => null),
