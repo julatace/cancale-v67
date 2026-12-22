@@ -5,7 +5,9 @@
 //  (même titre, prix, date, photo) sur Leboncoin et 50 sur Vinted : aucune règle n'en désigne un autrement que par SON identité.
 //  Puis lit les branchements (vitrine, rangées, feuille « Relier » depuis un achat d'un autre site, traductions).
 //  `--racine <arbre>` : un autre arbre (origin/main : rouge, le module n'existe pas).
-//  `--mutation <M>` : affaiblit UNE règle (dans l'arbre, restaurée à la fin) ⇒ rouge attendu. `--prouve` : lance chaque mutation.
+//  `--mutation <M>` : affaiblit UNE règle ⇒ rouge attendu. `--prouve` : lance chaque mutation. ⚠️ Une mutation n'écrit JAMAIS dans
+//  l'arbre (22 déc. : un disque plein a laissé des fichiers vides après une restauration ratée) : la règle mutée est copiée dans un
+//  dossier temporaire et importée de là ; les branchements mutés sont lus en mémoire.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -48,22 +50,27 @@ if (process.argv.includes('--prouve')) {
 
 let ok = 0, ko = 0;
 const dit = (c, m, d = '') => { if (c) { ok++; console.log('✅ ' + m); } else { ko++; console.log('❌ ' + m + (d ? ' — ' + d : '')); } };
-const lire = (r) => { try { return fs.readFileSync(path.join(RACINE, r), 'utf8'); } catch (_) { return ''; } };
+const MUT_DEF = MUT ? MUTATIONS[MUT] : null;
+const lire = (r) => { let s = ''; try { s = fs.readFileSync(path.join(RACINE, r), 'utf8'); } catch (_) { return ''; } return MUT_DEF && MUT_DEF[0] === r ? MUT_DEF[1](s) : s; };
 const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map((l) => l.replace(/(^|[^:'"\\])\/\/.*$/, '$1')).join('\n');
 
 (async () => {
-  let restaurer = null;
+  let urlRegle = pathToFileURL(path.join(RACINE, F_REGLE)).href;
   if (MUT) {
-    const [f, mut] = MUTATIONS[MUT] || [];
+    const [f, mut] = MUT_DEF || [];
     const p = f ? path.join(RACINE, f) : '';
     if (!p || !fs.existsSync(p)) { console.log('❌ mutation inconnue ou fichier absent : ' + MUT); process.exit(1); }
-    const avant = fs.readFileSync(p, 'utf8'); const apres = mut(avant);
-    if (apres === avant) { console.log('❌ la mutation ne s’applique pas (texte changé ?) : ' + MUT); process.exit(1); }
-    fs.writeFileSync(p, apres); restaurer = () => fs.writeFileSync(p, avant);
-    process.on('exit', () => { try { restaurer(); } catch (_) {} });
+    const avant = fs.readFileSync(p, 'utf8');
+    if (mut(avant) === avant) { console.log('❌ la mutation ne s’applique pas (texte changé ?) : ' + MUT); process.exit(1); }
+    if (f === F_REGLE) {   // la règle est pure (aucun import) : sa copie mutée s'importe seule, hors de l'arbre
+      const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'audit-achats-plateformes-'));
+      const cible = path.join(dir, 'filtresAchats.mjs'); fs.writeFileSync(cible, mut(avant));
+      urlRegle = pathToFileURL(cible).href;
+      process.on('exit', () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {} });
+    }
   }
   try {
-    const R = await import(pathToFileURL(path.join(RACINE, F_REGLE)).href + (MUT ? '?m=' + MUT : ''));
+    const R = await import(urlRegle);
     const MAINT = Date.parse('2026-12-22T12:00:00Z'), J = 86400000;
     const lbc = (i, o = {}) => ({ cle: 'leboncoin:TX' + i, site: 'leboncoin', titre: 'Nike Dunk Low Panda 42', photo: 'https://img/x.jpg', prix: '80,00 €', prixN: 80, t: MAINT - 3 * J, etat3: 'finalises', relierId: 'lbc:TX' + i, ...o });
     const vin = (i, o = {}) => ({ cle: String(4000000000 + i), site: 'vinted', titre: 'Nike Dunk Low Panda 42', photo: 'https://img/x.jpg', prixN: 80, t: MAINT - 3 * J, cat: 'relier', ligne: { statut: 'arrive' }, ...o });
