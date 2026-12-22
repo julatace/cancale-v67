@@ -9,6 +9,7 @@ import frNatif from '../../src/i18n/langues/fr/natif.js';
 import frEA from '../../src/i18n/langues/fr/enAttente.js';
 import frAV from '../../src/i18n/langues/fr/atelierVente.js';
 import frClarte from '../../src/i18n/langues/fr/styleClarte.js';
+import frAnn from '../../src/i18n/langues/fr/annonceVinted.js';
 import { poserIcone } from '../../src/natif/index.js';
 import ReglagesPublier from '../../src/publier/ReglagesPublier.jsx';
 import FinPublication from '../../src/publier/FinPublication.jsx';
@@ -18,7 +19,7 @@ import '../../src/enAttente/fiche-guidee.css';
 import '../../src/natif/jetons.css';
 import '../../src/natif/complements.css';
 
-ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frAV); ajouterSourceApp(frClarte);
+ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frAV); ajouterSourceApp(frClarte); ajouterSourceApp(frAnn);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
 poserIcone(Icon);

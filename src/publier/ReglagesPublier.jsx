@@ -47,7 +47,7 @@ export default function ReglagesPublier({ valeur, onChange, comptes = [], abonne
             interrupteur={offreSeul.ok ? { actif: on, onChange: (v) => poser('seul', { site: c.site, compte: String(c.uid), actif: !!v }), libelle: tr('pubr.seulLib', { compte: c.login || c.uid }), attrs: { 'data-pubr-seul': c.site + ':' + c.uid, 'data-pubr-seul-actif': on ? '1' : '0' } } : undefined}
             attrs={offreSeul.ok ? undefined : { 'data-pubr-seul-ferme': c.site + ':' + c.uid }}/>;
         }) : <Rangee titre={tr('pubr.aucunCompte')} indisponible/>}
-        <Rangee titre={tr('pubr.marge')} sousTitre={tr('pubr.margeSous', { x: String(R.marge).replace('.', ',') })}
+        <Rangee titre={tr('pubr.marge')} sousTitre={tr('pubr.margeSous', { x: String(R.marge).replace('.', ',') })} sousLignes={2}
           fin={<span className="pubr-marge">
             <button type="button" className="sb-rond" aria-label={tr('pubr.margeMoins')} disabled={R.marge <= 1.1} onClick={() => poser('marge', Math.max(1.1, Math.round((R.marge - 0.1) * 10) / 10))} data-pubr-marge-moins="">−</button>
             <b data-pubr-marge={String(R.marge)}>×{String(R.marge).replace('.', ',')}</b>
