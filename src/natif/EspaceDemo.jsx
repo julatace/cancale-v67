@@ -31,6 +31,7 @@ import { Feuille } from './Feuille.jsx';
 import { Bouton } from './Bouton.jsx';
 import { annoncerArrivee, SORTES_ARRIVEE } from './ileArrivees.js';
 import { IDS_DEMOS } from '../demos/regle.js';
+import { entrerDemo } from '../demos/enCours.js';   // (22 déc.) page démo ouverte ⇒ l'app ne range rien d'elle-même
 import { AccueilSites, FeuilleBrancherSite } from '../premiersPas/AccueilSites.jsx';
 import VisiteRobot from '../premiersPas/VisiteRobot.jsx';
 
@@ -87,6 +88,7 @@ export function EspaceDemo({ autorise = false, confirmer = null }) {
     try { window.dispatchEvent(new Event('vrm:evenements-vider')); } catch (_) {}
   }, []);
   React.useEffect(() => () => toutFermer(), [toutFermer]);
+  React.useEffect(() => (autorise ? entrerDemo() : undefined), [autorise]);
   if (!autorise) return null;
 
   const titre = tr('demo.article');

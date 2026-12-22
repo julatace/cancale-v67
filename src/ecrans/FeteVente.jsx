@@ -20,6 +20,7 @@ import { venteVcProuvee } from '../../api/_lib/vestiaire-regle.js';
 import { instantVenteVc, CLE_VENTES_MONTREES } from '../venteArrivee.js';
 import { CLE_VENTES_FETEES, CLE_FETE_REGLAGE, feteActive, memoNe, amorcerMemo, candidatsVinted, ventesAFeter, marquerFetees, pointDuTour } from '../feteVente.js';
 import { AUTH, isCloudReady, load, onCloudReady, save, useVentesVestiaireBrut, ventesVcDeMemo } from '../App.jsx';
+import { demoOuverte, surFinDemo } from '../demos/enCours.js';
 import '../robot/fete.css';
 
 const DISQUE_TEL = 64, DISQUE_ORDI = 80, ROBOT_TEL = 46, ROBOT_ORDI = 58;
@@ -158,8 +159,11 @@ export default function FeteVenteCoque({ preuves, ventes }) {
   const [fete, setFete] = React.useState(null);   // { n, cles, reduit }
   const owner = AUTH.user && AUTH.user.id;
   const preuvesLues = preuves !== undefined || patience;
+  // (22 déc.) Pendant l'espace démo, rien ne se décide ni ne s'écrit (« aucune écriture ») : la fête attend la fermeture.
+  const [finDemo, setFinDemo] = React.useState(0);
+  React.useEffect(() => surFinDemo(() => setFinDemo((n) => n + 1)), []);
   React.useEffect(() => {
-    if (!pret || !owner || (fete && !fete.fini) || !preuvesLues) return;
+    if (!pret || !owner || (fete && !fete.fini) || !preuvesLues || demoOuverte()) return;
     let memo = null; try { memo = load(CLE_VENTES_FETEES, null); } catch (_) { memo = null; }
     const maintenant = Date.now();
     // Premier lancement : le mémo naît, rien d'ancien n'est fêté.
@@ -175,7 +179,7 @@ export default function FeteVenteCoque({ preuves, ventes }) {
     let actif = true; try { actif = feteActive(load(CLE_FETE_REGLAGE, null)); } catch (_) {}
     if (!actif) return;
     setFete({ n: cles.length, cles, reduit: mouvementReduit(), at: maintenant });
-  }, [pret, owner, preuvesLues, preuves, ventes, vc, fete]);
+  }, [pret, owner, preuvesLues, preuves, ventes, vc, fete, finDemo]);
   if (!fete || fete.fini) return null;
   return <FeteRobot key={fete.at} n={fete.n} cles={fete.cles} reduit={fete.reduit} onFin={() => setFete((f) => (f ? { ...f, fini: true } : f))}/>;
 }
