@@ -217,10 +217,27 @@ const categorie = (r) => (r.code === 200 && r.corps.ok === true ? (r.corps.quota
   Object.assign(process.env, { SUPABASE_SERVICE_KEY: SERVICE, VRM_OWNER_UID: PROP, STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '' });
   console.log(`Arbre jugé : ${RACINE}${GRILLE ? ' (grille du 21 déc. bloquante)' : ''}`);
   let compte, PR, PO = null;
+  // (22 déc. soir, train eBay) « VRM se lance avec Vinted seul » (api/_lib/plateformes-ouvertes.js) ferme Leboncoin, Vestiaire
+  // et eBay aux clients AVANT l'offre. La grille des offres ci-dessous juge le jour où Julien les ouvre : elle tourne sur une
+  // COPIE où l'interrupteur vaut les quatre plateformes (rien d'autre ne change). La porte est jugée à part, sur l'arbre réel.
+  const VS_AVANT = "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted']);";
+  let RACINE_PLANS = RACINE;
+  {
+    const f = path.join(RACINE, 'api', '_lib', 'plateformes-ouvertes.js');
+    const t = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+    if (t.includes(VS_AVANT)) {
+      RACINE_PLANS = fs.mkdtempSync(path.join(os.tmpdir(), 'parcours-offres-ouvertes-'));
+      for (const d of ['api', 'src']) fs.cpSync(path.join(RACINE, d), path.join(RACINE_PLANS, d), { recursive: true });
+      fs.copyFileSync(path.join(RACINE, 'package.json'), path.join(RACINE_PLANS, 'package.json'));
+      try { fs.symlinkSync(fs.realpathSync(path.join(DEPOT, 'node_modules')), path.join(RACINE_PLANS, 'node_modules')); } catch (_) { /* facultatif */ }
+      fs.writeFileSync(path.join(RACINE_PLANS, 'api', '_lib', 'plateformes-ouvertes.js'), t.replace(VS_AVANT, "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted', 'leboncoin', 'vestiaire', 'ebay']);"));
+      process.on('exit', () => { try { fs.rmSync(RACINE_PLANS, { recursive: true, force: true }); } catch (_) { /* rien */ } });
+    }
+  }
   try {
-    compte = (await import('file://' + path.join(RACINE, 'api', 'compte.js'))).default;
-    PR = await import('file://' + path.join(RACINE, 'api', '_lib', 'plan-regle.js'));
-    PO = await import('file://' + path.join(RACINE, 'api', '_lib', 'plan-offres.js'));
+    compte = (await import('file://' + path.join(RACINE_PLANS, 'api', 'compte.js'))).default;
+    PR = await import('file://' + path.join(RACINE_PLANS, 'api', '_lib', 'plan-regle.js'));
+    PO = await import('file://' + path.join(RACINE_PLANS, 'api', '_lib', 'plan-offres.js'));
   } catch (e) { dit(false, 'api/compte.js et la règle des offres se chargent', e.message); console.log(`\n${ko} rouge(s)`); process.exit(1); }
   const appel = async (mode, jwt, corps, methode) => { const r = faireRes(); await compte(requete({ mode, jwt, corps, methode }), r); return r; };
   // Chaque demande porte un champ INVENTÉ (« plan: pro ») : le navigateur ne choisit jamais son offre (le serveur la lit).
@@ -402,6 +419,12 @@ const categorie = (r) => (r.code === 200 && r.corps.ok === true ? (r.corps.quota
   if (PARTIES.includes('R')) await partieRendu();
 
   console.log(`\n${ok} vert(s), ${ko} rouge(s)${ecarts ? `, ${ecarts} écart(s) à la grille du 21 déc.${GRILLE ? '' : ' (dits, non bloquants : GRILLE=1 pour bloquer)'}` : ''}`);
+  if (RACINE_PLANS !== RACINE) {
+    const OSr = await import('file://' + path.join(RACINE, 'api', '_lib', 'offres-serveur.js'));
+    const cli = [];
+    for (const site of ['leboncoin', 'vestiaire', 'ebay']) cli.push(await OSr.decisionServeur('aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', { proprietaire: false, obligatoire: true }, 'republier', site, {}));
+    dit(cli.every((d) => d && d.ok === false && d.raison === 'bientot'), 'Vinted seul (arbre réel) : un client ⇒ « bientot » sur Leboncoin, Vestiaire, eBay, quel que soit son plan', JSON.stringify(cli.map((d) => d && d.raison)));
+  }
   process.exit(ko ? 1 : 0);
 })();
 
