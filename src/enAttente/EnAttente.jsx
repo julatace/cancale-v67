@@ -38,8 +38,17 @@ import { Etapes, Analyse, ChampsDetails, ChampsPrix, Proposition } from './Fiche
 import { fourchetteVue, texteAPublier, motsDeLigne } from '../publier/annonceVinted.js';
 import PublierMain from '../publier/PublierMain.jsx';
 import FinPublication from '../publier/FinPublication.jsx';   // (22 déc.) « dès que mon ordinateur est connecté », programmer, à la main
-import { numerosVendus } from '../publier/annonceLecture.js';
-import SuggestionChrome from '../publier/SuggestionChrome.jsx';   // (22 déc.) « Tu publies beaucoup : passe sur Chrome », une fois
+import { numerosVendus, ventesPourPrix } from '../publier/annonceLecture.js';
+import SuggestionChrome from '../publier/SuggestionChrome.jsx';
+import { BoutonDictee, CarteDefauts, PrixPropose, PretAPublier } from '../publier/AnnonceAutonome.jsx';   // (22 déc.) l'annonce autonome
+import { lireDictee, poserDictee } from '../publier/dictee.js';
+import { deciderDefaut, incoherenceEtat, defautsEnAttente, phrasesGardees } from '../publier/defauts.js';
+import { planAnnonce, vueApresAnalyse } from '../publier/autonomie.js';
+import { prixDepart } from '../publier/prixDepart.js';
+import { conseilPhoto, mesurerImage } from '../publier/guidePhoto.js';
+import { CLE_ACCOMPAGNEMENT, premiereFois as premiereFoisAcc, noterAccVu } from '../publier/publierMain.js';
+import { CLE_LANGUE_SITE } from '../publier/langueAnnonce.js';
+import { LBC_MARQUES_CHAUSSURES, VC_MARQUES_RELEVEES } from '../publier/listes.js';   // (22 déc.) « Tu publies beaucoup : passe sur Chrome », une fois
 import { CLE_SUGGESTION_CHROME, noterIA } from '../publier/suggestionChrome.js';
 import { FondPropre, lireReglageSerie } from '../serie/FondPropre.jsx';   // (21 déc., publier-serie) « Fond propre » pour un article   // (21 déc., publier-refonte) le prix proposé : SES articles du même modèle
 import LigneFiligraneOffre from '../abonnement/LigneFiligraneOffre.jsx';
@@ -436,6 +445,12 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // (29 nov., en-attente-2) « Où le publier ? » : un compte Vinted, ou Leboncoin / Vestiaire / eBay — rien = pas encore choisi.
   // La proposition « C'est celle-ci ? » ne regarde alors que CE compte / CE site (src/enAttente.js `candidatsEnAttente`).
   const [ou, setOu] = React.useState({ site: '', compte: '' });
+  // (22 déc., Julien : « l'IA fait TOUT seule et ne demande que quand elle bute ») L'ANNONCE AUTONOME : le plan (double lecture),
+  // les défauts VUS (jamais écrits sans « Garder »), la vue (« Prêt à publier » sauf la 1re fois ou sur demande), le guide photo.
+  const [auto, setAuto] = React.useState({ plan: null, defauts: [], vue: 'pas-a-pas', question: null });
+  const [guide, setGuide] = React.useState(null);
+  const refDit = React.useRef({});            // ce qu'il a DIT (src/publier/dictee.js) : vaut sa saisie
+  const refEtiq = React.useRef(null);         // l'étiquette lue sur l'appareil (null = pas su : jamais « il manque »)
   const [marqueAC, setMarqueAC] = React.useState('');   // (22 déc.) « Marque à confirmer ? » (jamais posée seule)
   const [main, setMain] = React.useState(null);        // (22 déc.) « Publier à la main » : { photos } ouverte
   const [fait, setFait] = React.useState(null);      // (global) l'article réservé : { numero, fiche, photosOk }
@@ -506,6 +521,29 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     refFile.current.push(...neuves.map((p) => ({ cle: p.cle, essai: 1 })));
     traiter();
   };
+  // (22 déc.) LE GUIDE PHOTO EN DIRECT : la DERNIÈRE photo mesurée sur l'appareil, au plus une phrase, jamais bloquante.
+  const nPhotosGuide = photos.length; const dernierePhoto = photos.length ? (photos[photos.length - 1].apercu || photos[photos.length - 1].img) : null;
+  React.useEffect(() => {
+    let vivant = true; if (!dernierePhoto) { setGuide(null); return undefined; }
+    (async () => {
+      const m = await mesurerImage(dernierePhoto);
+      try { if (typeof window !== 'undefined' && 'TextDetector' in window && refEtiq.current !== true) { const LR = await import('../publier/lecturesRegles.js');
+        const b = await (await fetch(dernierePhoto)).blob(); const t = await LR.lireTexteLocal([b]); const r = LR.lecturesRegles({ texte: t, marques: [...LBC_MARQUES_CHAUSSURES, ...VC_MARQUES_RELEVEES] });
+        refEtiq.current = !!(r.marque || r.taille) ? true : false; } } catch (_) {}
+      if (vivant) setGuide(conseilPhoto(m, { nPhotos: nPhotosGuide, etiquetteLue: refEtiq.current, categorie: refV.current && refV.current.categorie, vues: null }));
+    })();
+    return () => { vivant = false; };
+  }, [dernierePhoto, nPhotosGuide]);
+  // (22 déc.) LA DICTÉE : ce qu'il dit vaut un champ sûr, sauf une marque contre l'étiquette lue nettement (une question).
+  const dicter = (texte) => {
+    const lu = lireDictee(texte, { marques: [...new Set([...LBC_MARQUES_CHAUSSURES, ...VC_MARQUES_RELEVEES, ...Object.values(M.load(CLE_FICHES, {}) || {}).map((f) => f && f.marque).filter(Boolean)])] });
+    const saisis = Object.fromEntries(Object.entries(refV.current || {}).filter(([k, x]) => String(x || '').trim() && marques[k] !== 'sur' && marques[k] !== 'verifier'));
+    const etiq = auto.plan && auto.plan.champs && auto.plan.champs.marque && auto.plan.champs.marque.par === 'deux' ? { valeur: auto.plan.champs.marque.valeur, sur: true } : null;
+    const r = poserDictee(lu, { v: refV.current, saisis, etiquette: etiq });
+    for (const k of Object.keys(r.champs)) if (k !== 'defauts') refDit.current[k] = r.champs[k];
+    refV.current = { ...refV.current, ...r.champs }; setV((o) => ({ ...o, ...r.champs })); setMarques((o) => ({ ...o, ...r.marques }));
+    if (r.question) setAuto((o) => ({ ...o, question: { type: 'marque-dite', champ: 'marque', propositions: r.question.choix } }));
+  };
   const choisir = (e) => { const l = [...((e.target && e.target.files) || [])]; e.target.value = ''; ajouter(l); };
   const prendre = () => { if (cameraPossible()) { setCam(true); return ''; } if (refPrise.current) refPrise.current.click(); return ''; };
   const reessayer = (cle) => {
@@ -572,6 +610,27 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       props = { ...garde, ...ann }; setMarqueAC(ann.marqueAConfirmer ? ann.marqueAConfirmer.valeur : ''); } catch (_) {}
     if (id !== refAn.current) return;
     if (choixVinted && id === refAn.current) setV((o) => ({ ...o, choixVinted: { ...(o.choixVinted || {}), ...choixVinted } }));
+    // (22 déc.) LA DOUBLE LECTURE : l'IA (photos) d'un côté, les RÈGLES de l'autre (texte de l'étiquette lu SUR l'appareil, catalogue,
+    // ses habitudes) ; concordantes ⇒ sûr sans toucher ; divergentes ou une vide ⇒ UNE question, jamais une valeur devinée.
+    let plan = null; let defautsVus = [];
+    try {
+      const LR = await import('../publier/lecturesRegles.js');
+      const blobs = []; for (const ph of refPhotos.current.filter((p) => p.img).slice(0, 4)) { try { blobs.push(await (await fetch(ph.img)).blob()); } catch (_) {} }
+      const texteEt = await LR.lireTexteLocal(blobs);
+      const rr = LR.lecturesRegles({ texte: texteEt, marques: [...LBC_MARQUES_CHAUSSURES, ...VC_MARQUES_RELEVEES] });
+      if (texteEt) refEtiq.current = !!(rr.marque || rr.taille);
+      const pr = propositions({ ia: null, couleur, hab: habitudes(fiches), feuilles });
+      const val = (x) => (x && typeof x === 'object' ? String(x.valeur || '') : String(x || ''));
+      const iaDe = (k) => (k === 'categorie' && tout && tout.categorie && Array.isArray(tout.categorie.noms) ? tout.categorie.noms.join(' > ') : k === 'marque' && tout && tout.marque ? val(tout.marque) : ia ? val(ia[k]) : '');
+      const saisiDe = (k) => String((refDit.current[k]) || (marques[k] ? '' : refV.current[k]) || '').trim();
+      const lectures = {
+        categorie: { ia: iaDe('categorie'), regles: [...new Set([val(pr.categorie), ...rr.categorie].filter(Boolean))].slice(0, 1), saisi: saisiDe('categorie') },
+        marque: { ia: iaDe('marque'), regles: rr.marque, saisi: saisiDe('marque') },
+        taille: { ia: iaDe('taille'), regles: rr.taille, saisi: saisiDe('taille') },
+      };
+      defautsVus = ia && Array.isArray(ia.defautsVus) ? ia.defautsVus : [];
+      plan = planAnnonce({ lectures, defauts: defautsVus });
+    } catch (_) { plan = null; }
     const trouves = ORDRE_ANALYSE.filter((k) => props[k] && !String(refV.current[k] || '').trim()).map((k) => ({ cle: k, valeur: props[k].valeur, sur: props[k].sur }));
     const calme = mouvementReduit();
     const reste = calme ? 0 : Math.max(0, 900 - (Date.now() - t0));
@@ -584,15 +643,40 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       if (id !== refAn.current) return;
       const x = trouves[k];
       if (String(refV.current[x.cle] || '').trim()) { setAn((o) => ({ ...o, montres: k + 1 })); continue; }   // il l'a écrit entre-temps
+      if (plan && plan.doutes.includes(x.cle)) { setAn((o) => ({ ...o, montres: k + 1 })); continue; }   // (22 déc.) un doute n'est JAMAIS posé : la question le demande
       const extra = x.cle === 'categorie' && props.categorie.catalogId ? { catalogId: props.categorie.catalogId } : {};
       refV.current = { ...refV.current, [x.cle]: x.valeur, ...extra };
       setV((o) => (String(o[x.cle] || '').trim() ? o : { ...o, [x.cle]: x.valeur, ...extra }));
-      setMarques((o) => ({ ...o, [x.cle]: x.sur ? 'sur' : 'verifier' }));
+      setMarques((o) => ({ ...o, [x.cle]: x.sur || (plan && plan.champs[x.cle] && plan.champs[x.cle].sur) ? 'sur' : 'verifier' }));
       poses.push(x);
       setAn((o) => ({ ...o, montres: k + 1 }));
     }
     setAn((o) => ({ ...o, etat: 'fini', bilan: { remplis: poses.length, verifier: poses.filter((x) => !x.sur).length }, dit }));
+    // (22 déc.) La vue : la 1re fois, le pas à pas complet ; ensuite « Prêt à publier » (ou LA question) directement.
+    const memoAcc = M.load(CLE_ACCOMPAGNEMENT, null);
+    const vue = plan ? vueApresAnalyse({ plan, premiereFois: premiereFoisAcc(memoAcc) }) : 'pas-a-pas';
+    setAuto({ plan, defauts: defautsVus, vue, question: plan ? plan.question : null });
+    if (premiereFoisAcc(memoAcc)) { try { M.save(CLE_ACCOMPAGNEMENT, noterAccVu(memoAcc)); } catch (_) {} }
+    if (vue !== 'pas-a-pas') {
+      for (const k of ['description', 'titre']) if (!String(refV.current[k] || '').trim()) accepter(k);
+      const pd = prixPour(refV.current); if (pd && pd.prix != null && !String(refV.current.prix || '').trim()) { refV.current = { ...refV.current, prix: String(pd.prix) }; setV((o) => (String(o.prix || '').trim() ? o : { ...o, prix: String(pd.prix) })); setMarques((o) => ({ ...o, prix: 'sur' })); }
+      allerA('ou');
+    }
   };
+  // (22 déc., décision de Julien — remplace le refus du 11 oct.) LE PRIX DE DÉPART : la RÈGLE sur SES ventes comparables
+  // (src/publier/prixDepart.js), jamais une IA ; moins de 3 comparables ⇒ aucun prix ; jamais sous l'achat + 10 %.
+  const prixPour = (vv) => { try { const cleN0 = M.cleNum || ((x) => String(x == null ? '' : x).trim().toUpperCase()); return prixDepart({ marque: vv.marque, categorie: vv.categorie, taille: vv.taille, etat: vv.etat, modele: vv.modele }, ventesPourPrix(M.load, cleN0), { prixAchat: Number(vv.prixAchat) > 0 ? Number(vv.prixAchat) : null }); } catch (_) { return null; } };
+  // SON toucher sur un défaut : « Garder » l'ajoute aux défauts (la description le dira), « Retirer » l'écarte.
+  const deciderUnDefaut = (idD, statut) => {
+    setAuto((o) => {
+      const d = (o.defauts || []).find((x) => x.id === idD); const defauts = deciderDefaut(o.defauts, idD, statut);
+      if (d && statut === 'garde') { const deja = String(refV.current.defauts || '').trim(); const t = deja ? deja.replace(/[.\s]+$/, '') + '. ' + d.phrase : d.phrase;
+        refV.current = { ...refV.current, defauts: t, description: '' }; setV((x) => ({ ...x, defauts: t, description: '' })); setMarques((x) => ({ ...x, defauts: 'sur', description: undefined })); }
+      const question = o.question && o.question.type === 'defaut' ? (defautsEnAttente(defauts)[0] ? { type: 'defaut', defaut: defautsEnAttente(defauts)[0] } : null) : o.question;
+      return { ...o, defauts, question };
+    });
+  };
+  const repondre1 = (champ, x) => { refV.current = { ...refV.current, [champ]: x }; setV((o) => ({ ...o, [champ]: x })); setMarques((o) => ({ ...o, [champ]: 'sur' })); setAuto((o) => ({ ...o, question: null })); };
   const allerA = (e) => { setEtape(e); setRaison(''); try { const d = refDefile.current && refDefile.current.closest('.n-feuille-corps'); if (d) d.scrollTop = 0; } catch (_) {} };
   // (21 déc., publier-refonte) LE PARCOURS QUE JULIEN DÉCRIT : photos → analyse → description → titre → champs → prix → où.
   // Rien de proposé n'est posé sans lui : « Accepter » pose la proposition (marquée « Rempli par VRM »), « Modifier » ouvre la saisie.
@@ -821,7 +905,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
           : etape === 'prix' ? tr('na.phrase.prix') : tr('na.phrase.ou');
   const prop = (etape === 'description' || etape === 'titre') && proposeDe(etape) && !edite[etape];
   const cleN = M.cleNum || ((x) => String(x == null ? '' : x).trim().toUpperCase());
-  const prixProp = etape === 'prix' ? fourchetteVue(M.load(CLE_FICHES, {}), { marque: v.marque, modele: v.modele }, numerosVendus(M.load, cleN), cleN) : null;   // (22 déc.) au plus une fourchette, jamais posée
+  const prixProp = etape === 'prix' || etape === 'ou' ? prixPour(v) : null;   // (22 déc.) la règle sur SES ventes comparables, « proposé »
   const boutonSuite = etape === 'ou'
     ? <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={reserver} attrs={{ 'data-ea-reserver': '', 'data-na-continuer': 'reserver' }}>{tr('na.creer')}</Bouton>
     : prop ? <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={continuer} attrs={{ 'data-na-continuer': etape, 'data-na-accepter': etape }}>{tr('na.prop.accepter')}</Bouton>
@@ -849,18 +933,31 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         {filigraneIci().ok ? <Groupe><Rangee titre={tr('ea.marquer')} sousTitre={tr('ea.marquerSous')} interrupteur={{ actif: marquer, onChange: basculerMarque }} attrs={{ 'data-ea-marquer': marquer ? 'oui' : 'non', 'data-na-filigrane': 'auto' }}/></Groupe>
           : <div className="na-filigrane-offre" data-na-filigrane-offre=""><LigneFiligraneOffre raison={filigraneIci().raison}/></div>}
         {filigraneIci().ok && total ? <FondPropre reglage={fondUn} onChange={setFondUn}/> : null}
+        {guide ? <p className="na-guide" role="status" aria-live="polite" data-na-guide={guide}><Glyphe nom="camera" taille={14}/><span>{tr(guide)}</span></p> : null}
+        <BoutonDictee onTexte={dicter}/>
         {total ? <p className="na-annonce" data-na-annonce=""><Glyphe nom="spark" taille={14}/><span>{tr('na.annonce')}</span></p> : null}
       </>) : null}
       {etape === 'analyse' ? (an.etat !== 'avant' ? <Analyse grand filigrane={marquer} numero={fait && fait.numero ? fait.numero : ''} photo={nCouv ? (nCouv.img || nCouv.apercu) : null} etat={an.etat} mode={an.mode} trouves={an.trouves} montres={an.montres} bilan={an.bilan} dit={an.dit} progres={an.progres}/>
         : <p className="na-annonce" data-na-annonce="sans-photo"><Glyphe nom="info" taille={14}/><span>{tr('na.an.sansPhoto')}</span></p>) : null}
+      {etape === 'description' ? <CarteDefauts defauts={auto.defauts} photos={photos.map((p) => p.apercu || p.img)} onDecider={deciderUnDefaut} incoherence={incoherenceEtat(v.etat, auto.defauts, '')}/> : null}
       {etape === 'description' || etape === 'titre' ? <Proposition cle={etape} long={etape === 'description'} propose={proposeDe(etape)} par={parDe(etape)} valeur={v[etape] || ''} edite={!!edite[etape]}
         onEditer={() => { const x = proposeDe(etape); setEdite((o) => ({ ...o, [etape]: true })); if (x && !String(v[etape] || '').trim()) setV((o) => ({ ...o, [etape]: x })); }}
         onChange={(x) => poserChamp(etape, x)}/> : null}
       {etape === 'details' ? (<>
         <ChampsDetails M={M} v={v} poser={poserChamp} poserPlusieurs={poserPlusieurs} marques={marques} vu={vu} actif={ouverte} marqueAConfirmer={marqueAC}/>
       </>) : null}
-      {etape === 'prix' ? <ChampsPrix v={v} poser={poserChamp} marques={marques} vu={vu} propose={prixProp}/> : null}
+      {etape === 'prix' ? <><PrixPropose p={prixProp} tape={!!String(v.prix || '').trim()} onPrendre={(x) => { poserChamp('prix', String(x)); setMarques((o) => ({ ...o, prix: 'sur' })); }}/><ChampsPrix v={v} poser={poserChamp} marques={marques} vu={vu} propose={null}/></> : null}
       {etape === 'ou' ? (<>
+        {auto.vue !== 'pas-a-pas' ? (<>
+          <PretAPublier question={auto.question} onModifier={() => { setAuto((o) => ({ ...o, vue: 'pas-a-pas' })); allerA('description'); }}
+            onRepondre={repondre1} onEtiquette={() => { allerA('photos'); prendre(); }}
+            resume={[['titre', tr('na.etape.titre')], ['marque', tr('atvp.champ.marque')], ['taille', tr('atvp.champ.taille')], ['etat', tr('atvp.champ.etat')], ['categorie', tr('atvp.champ.categorie')]].map(([k, l]) => ({ cle: k, libelle: l, valeur: v[k] }))
+              .concat(String(v.prix || '').trim() ? [{ cle: 'prix', libelle: tr('na.champ.prix'), valeur: v.prix + ' €' + (marques.prix === 'sur' && prixProp && String(prixProp.prix) === String(v.prix) ? ' · ' + tr('na.prix.proposeCourt') : '') }] : [])}/>
+          <CarteDefauts defauts={auto.defauts} photos={photos.map((p) => p.apercu || p.img)} onDecider={deciderUnDefaut} incoherence={incoherenceEtat(v.etat, auto.defauts, '')}/>
+          {prixProp ? <PrixPropose p={prixProp} tape/> : null}
+          <BoutonDictee onTexte={dicter}/>
+        </>) : null}
+        <Groupe><Rangee titre={tr('na.langueSite')} sousTitre={tr('na.langueSiteSous')} interrupteur={{ actif: M.load(CLE_LANGUE_SITE, false) === true, onChange: (x) => { M.save(CLE_LANGUE_SITE, !!x); setAuto((o) => ({ ...o })); } }} attrs={{ 'data-na-langue-site': M.load(CLE_LANGUE_SITE, false) === true ? 'oui' : 'non' }}/></Groupe>
         <ChoixOu M={M} ou={ou} onChange={setOu} actif={ouverte}/>
         <div className="na-carte na-sites" data-na-groupe="sites" data-na-manque={manqueOu.join(',')}>
           <SectionSites M={M} sites={v.sites} onSites={(site, part) => setV((o) => ({ ...o, sites: { ...(o.sites || {}), [site]: part } }))}

@@ -204,14 +204,17 @@ export function faitsPourIA(v) {
 }
 // `api` : l'API du modèle (src/iaNavigateur.js apiModele), ou null. Rend { texte, par: 'ia' } si la sortie passe le contrôle,
 // sinon null (l'appelant prend `descriptionVinted`).
-export async function ecrireDescriptionIA({ api, v, ctx = null, delaiMs = 20000 } = {}) {
-  const faits = faitsPourIA(v);
+export async function ecrireDescriptionIA({ api, v, ctx = null, delaiMs = 20000, langue = 'fr' } = {}) {
+  // (22 déc.) La langue de l'ANNONCE (src/publier/langueAnnonce.js) : celle du vendeur par défaut ; dite dans la consigne (Chrome)
+  // ET dans les faits (l'IA en ligne a la consigne du serveur).
+  const NL = { fr: 'français', en: 'anglais', es: 'espagnol', it: 'italien', de: 'allemand' }[langue] || 'français';
+  const faits = faitsPourIA(v) + (faitsPourIA(v) && NL !== 'français' ? '\nLangue de l’annonce : ' + NL : '');
   if (!api || typeof api.create !== 'function' || !faits) return null;
   let session = null;
   const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const minuteur = ctl && delaiMs > 0 ? setTimeout(() => { try { ctl.abort(); } catch (_) {} }, delaiMs) : null;
   try {
-    try { session = await api.create({ initialPrompts: [{ role: 'system', content: CONSIGNE_DESC }] }); } catch (_) { session = null; }
+    try { session = await api.create({ initialPrompts: [{ role: 'system', content: NL === 'français' ? CONSIGNE_DESC : CONSIGNE_DESC.replace('en français naturel', 'en ' + NL + ' naturel').replace('mots-clés en minuscules', 'mots-clés en ' + NL + ', en minuscules') }] }); } catch (_) { session = null; }
     if (!session || typeof session.prompt !== 'function') return null;
     const schema = { type: 'object', properties: { description: { type: 'string', maxLength: DESCRIPTION_MAX }, motsCles: { type: 'array', items: { type: 'string', maxLength: 40 }, maxItems: MOTS_CLES_MAX } }, required: ['description'] };
     let sortie; try { sortie = await session.prompt('Informations :\n' + faits, { responseConstraint: schema, ...(ctl ? { signal: ctl.signal } : {}) }); } catch (_) { return null; }

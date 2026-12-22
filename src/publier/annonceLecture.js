@@ -32,7 +32,9 @@ export function ventesPourMots(load, cle, vendus = null) {
 }
 
 // Les propositions champ par champ, IA du navigateur comprise (`ia` : on peut lui demander la description). `saisi` : SES champs.
-export async function annonceComplete({ M = null, props = {}, saisi = {}, feuilles = null, ia = false, images = [], article = '', moteur = null } = {}) {
+export async function annonceComplete({ M = null, props = {}, saisi = {}, feuilles = null, ia = false, images = [], article = '', moteur = null, langue = null } = {}) {
+  // (22 déc.) La langue de l'annonce : celle du vendeur par défaut, celle du site du compte si SON réglage est allumé.
+  let lg = langue; if (!lg) { try { const LA = await import('./langueAnnonce.js'); const I = await import('../i18n/index.js'); lg = LA.langueAnnonce({ vendeur: I.langueCourante(), reglage: !!(M && M.load && M.load(LA.CLE_LANGUE_SITE, false) === true), domaine: (M && M.load && M.load('vrm_vinted_domaine', '')) || '' }); } catch (_) { lg = 'fr'; } }
   const catalogId = (saisi && saisi.catalogId) || (props.categorie && props.categorie.catalogId) || '';
   let ctx = null; try { ctx = await contexteAnnonce(M, { catalogId, feuilles }); } catch (_) { ctx = null; }
   let gagnants = [];
@@ -42,7 +44,7 @@ export async function annonceComplete({ M = null, props = {}, saisi = {}, feuill
   let descIA = null;
   if (ia && !String((saisi && saisi.description) || '').trim()) {
     let api = moteur && moteur.api; if (!api) { try { api = (await moteurIA({ numero: article || null })).api; } catch (_) { api = null; } }
-    if (api) { try { descIA = await ecrireDescriptionIA({ api, v: fiche(), ctx }); } catch (_) { descIA = null; } }
+    if (api) { try { descIA = await ecrireDescriptionIA({ api, v: fiche(), ctx, langue: lg }); } catch (_) { descIA = null; } }
   }
   return descIA ? proposerAnnonce({ props, saisi, ctx, gagnants, descriptionIA: descIA, motsIA: descIA.motsCles || null }) : premier;
 }
@@ -51,5 +53,29 @@ export async function annonceComplete({ M = null, props = {}, saisi = {}, feuill
 export function numerosVendus(load, cle) {
   const out = new Set();
   try { for (const e of Object.values(load('vinted_sale_overrides', {}) || {})) if (e && e.numero) out.add(cle(e.numero)); } catch (_) {}
+  return out;
+}
+
+// (22 déc.) LES VENTES pour le prix de départ (src/publier/prixDepart.js) : SES ventes (le relevé `vrm_stats_ventes`, lignes
+// [plateforme, compte, tx, ts, vente €, achat €, frais, titre, N°, …]) jointes à SES fiches PAR LE N° (identité, jamais le titre) —
+// marque, catégorie, taille, état, modèle, photo, date de mise en ligne viennent de la fiche. Sans fiche ou sans prix : ne compte pas.
+export function ventesPourPrix(load, cle = (x) => String(x == null ? '' : x).trim().toUpperCase()) {
+  let rel = null, fiches = {};
+  try { rel = load('vrm_stats_ventes', null); } catch (_) { rel = null; }
+  try { fiches = load('vrm_fiches_neuves', {}) || {}; } catch (_) { fiches = {}; }
+  const l = Array.isArray(rel) ? rel : rel && Array.isArray(rel.l) ? rel.l : [];
+  const parNum = new Map(); for (const f of Object.values(fiches)) if (f && f.numero != null) parNum.set(cle(f.numero), f);
+  const out = [];
+  for (const r of l) {
+    if (!Array.isArray(r)) continue;
+    const prix = Number(r[4]); const num = r[8]; const ts = Number(r[3]);
+    if (!(prix > 0) || num == null || num === '') continue;
+    const f = parNum.get(cle(num)); if (!f) continue;
+    const t0 = Date.parse(f.publieAt || f.creeAt || f.at || '');
+    const tsMs = ts > 1e12 ? ts : ts * 1000;
+    const jours = Number.isFinite(t0) && Number.isFinite(tsMs) && tsMs >= t0 ? Math.round((tsMs - t0) / 86400000) : null;
+    out.push({ prix, marque: f.marque || '', categorie: f.categorie || '', taille: f.taille || '', etat: f.etat || '', modele: f.modele || '', titre: String(r[7] || f.titre || ''),
+      photo: (Array.isArray(f.photos) && typeof f.photos[0] === 'string' && f.photos[0]) || (typeof f.photo === 'string' ? f.photo : ''), numero: String(num), jours });
+  }
   return out;
 }
