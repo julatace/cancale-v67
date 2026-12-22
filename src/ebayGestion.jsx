@@ -32,6 +32,8 @@ import { retourAControler } from './ebay/retourControle.js';   // (9 déc., lot 
 import { lazySur } from './chargementSur.js';
 // (11 déc., lot ebay-tout-dans-vrm) « rien à faire sur eBay » : objet non reçu, retour reçu, annulation par le vendeur.
 import { ReclamationsEbay, RetourRecuEbay, AnnulerCommandeEbay, etatRetourMots, retourARecevoir } from './ebay/GestesApresVenteEbay.jsx';
+import EtiquetteRetourEbay from './ebay/EtiquetteRetourEbay.jsx';   // (22 déc., ebay-plus-22dec) SON étiquette de retour (transporteur + suivi), jamais achetée
+import { limiteRetourTexte } from './ebay/retoursLimite.js';
 const ControleRetourEbay=lazySur(()=>import('./ebay/ControleRetourEbay.jsx'));
 import { publierAchatsSite } from './achats/nombresAchatsSites.js';
 import { publierTuilesSite } from './achats/tuilesAchatsSites.js';
@@ -389,7 +391,7 @@ export function EbayRetours({compte='principal',headers,confirm,theme:C,onComman
   </Groupe>}
   {(ouverts||[]).length>0 && <Groupe titre={trEbt('ss.ret.retours')} action={(aDecider||[]).length?null:actualiser} attrs={{'data-ss-retours-liste':String(ouverts.length)}}>
    {ouverts.map(r=>{const k='r:'+r.returnId,f=faits[k],attend=String(r.etat).toUpperCase()==='RETURN_REQUESTED';return <Rangee key={k} titre={trEbt('ss.ret.retour.titre',{titre:r.titre || trEbt('ss.ret.retour.annonce',{id:String(r.itemId)})})} lignes={2}
-    sousTitre={[r.rembourse?'':etatRetourMots(r.etat),r.acheteur?trEbt('ss.ret.acheteur',{nom:r.acheteur}):'',r.motif?(MOTIFS_RETOUR[r.motif] || r.motif):'',r.remboursementPrevu?trEbt('ss.ret.aRembourser',{montant:euros(r.remboursementPrevu)}):''].filter(Boolean).join(' · ')} sousLignes={2}
+    sousTitre={[r.rembourse?'':etatRetourMots(r.etat),r.acheteur?trEbt('ss.ret.acheteur',{nom:r.acheteur}):'',r.motif?(MOTIFS_RETOUR[r.motif] || r.motif):'',r.remboursementPrevu?trEbt('ss.ret.aRembourser',{montant:euros(r.remboursementPrevu)}):'',limiteRetourTexte(r)].filter(Boolean).join(' · ')} sousLignes={2}
     note={r.commentaire?`« ${r.commentaire} »`:''}
     attrs={{'data-ebay-retour':r.returnId}}
     pied={issueTexte(f,C) || <>{(attend ? <span className="ss-ret-gestes ss-ret-gestes-motif">
@@ -402,6 +404,7 @@ export function EbayRetours({compte='principal',headers,confirm,theme:C,onComman
      <Bouton variante="teinte" indisponible={busy} attrs={{'data-geste':'retour-rembourser'}} onClick={()=>agir(k,'rembourserretour',{returnId:r.returnId,montantVu:r.remboursementPrevu.value,devise:r.remboursementPrevu.currency},{title:`Rembourser ${euros(r.remboursementPrevu)} ?`,desc:`${r.titre || r.itemId}${r.acheteur?' · '+r.acheteur:''}\n\n${euros(r.remboursementPrevu)} partent vers l’acheteur. Un remboursement ne se reprend pas.`,ok:`Rembourser ${euros(r.remboursementPrevu)}`,cancel:'Annuler'})}>{trEbt('ss.ret.rembourser',{montant:euros(r.remboursementPrevu)})}</Bouton>
      <RetourRecuEbay compte={compte} retour={r} headers={headers} confirm={confirm}/>
     </span> : <span className="ss-ret-gestes">{r.rembourse?<span className="ss-ret-etat">{trEbt('ss.ret.rembourse',{montant:euros(r.rembourse)})}</span>:null}<RetourRecuEbay compte={compte} retour={r} headers={headers} confirm={confirm}/></span>)}
+    <EtiquetteRetourEbay compte={compte} retour={r} headers={headers} confirm={confirm}/>
     {/* (11 déc., lot ebay-tout-dans-vrm) UN geste principal par retour : quand « Article reçu » est proposé, « Contrôler à
         l'arrivée » est un lien, après lui. */}
     {controle && retourAControler(r) && <span className="ss-ret-gestes">
