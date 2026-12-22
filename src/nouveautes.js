@@ -47,6 +47,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'question-semaine', date: '2026-12-22', titre: 'Une question après ta première semaine', phrase: 'Ce qui t’aide, ce qui te gêne ; une fois.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (22 déc., admin-visible) Julien : « plutôt dans les 3 petits points pour moi » — l'Administration en tête des Outils du Menu.
   { id: 'administration-menu', date: '2026-12-22', titre: 'Administration dans le menu ⋯', phrase: 'Pilotage, usage, technique et paiements, en onglets.', tab: 'menu', pour: 'proprietaire', mode: 'tous', sites: ['tous'], cible: '[data-admin-menu]' },
+  // (22 déc., lancement-secours) Vinted bloque ou casse l'extension : une pastille, une phrase, lecture claire (src/secours/).
+  { id: 'mode-secours', date: '2026-12-22', titre: 'Mode secours si Vinted bloque', phrase: 'Une phrase dit quoi faire ; tout reste lisible.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (21 déc., scanner-introuvable) Julien (iPhone) : « Filigrane lu, article introuvable · Code k604622 » — l'article republié à la
   // main, sans N° ou retiré est trouvé ; la lecture se voit (photo balayée, « Photo 2 sur 3 »).
   { id: 'scanner-trouve-tout', date: '2026-12-21', titre: 'Scanner : chaque article filigrané retrouvé', phrase: 'Même republié à la main, sans N° ou retiré.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fgs-menu]' },

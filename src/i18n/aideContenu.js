@@ -133,7 +133,8 @@ export const AIDE_TRADUITE = {
   "Même photo qu’un article Vinted : relier": "Same photo as a Vinted item: link",
   "Republier, pas à pas": "Relist, step by step",
   "Retours : « À renvoyer »": "Returns: « To send back »",
-  "L’argent à venir": "Money to come"
+  "L’argent à venir": "Money to come",
+  "Les 20 questions les plus posées": "The 20 most asked questions"
  },
  "es": {
   "Commence par le haut : c’est le plus pressé.": "Empieza por arriba: es lo más urgente.",
@@ -266,7 +267,8 @@ export const AIDE_TRADUITE = {
   "Même photo qu’un article Vinted : relier": "Misma foto que un artículo de Vinted: vincular",
   "Republier, pas à pas": "Volver a publicar, paso a paso",
   "Retours : « À renvoyer »": "Devoluciones: « Por devolver »",
-  "L’argent à venir": "El dinero por venir"
+  "L’argent à venir": "El dinero por venir",
+  "Les 20 questions les plus posées": "Las 20 preguntas más frecuentes"
  },
  "it": {
   "Commence par le haut : c’est le plus pressé.": "Comincia dall'alto: è la cosa più urgente.",
@@ -399,7 +401,8 @@ export const AIDE_TRADUITE = {
   "Même photo qu’un article Vinted : relier": "Stessa foto di un articolo Vinted: collegare",
   "Republier, pas à pas": "Ripubblicare, passo dopo passo",
   "Retours : « À renvoyer »": "Resi: « Da rispedire »",
-  "L’argent à venir": "Il denaro in arrivo"
+  "L’argent à venir": "Il denaro in arrivo",
+  "Les 20 questions les plus posées": "Le 20 domande più frequenti"
  },
  "de": {
   "Commence par le haut : c’est le plus pressé.": "Fang oben an: Das ist am dringendsten.",
@@ -532,6 +535,7 @@ export const AIDE_TRADUITE = {
   "Même photo qu’un article Vinted : relier": "Gleiches Foto wie ein Vinted-Artikel: verknüpfen",
   "Republier, pas à pas": "Neu einstellen, Schritt für Schritt",
   "Retours : « À renvoyer »": "Rücksendungen: « Zurückzuschicken »",
-  "L’argent à venir": "Das kommende Geld"
+  "L’argent à venir": "Das kommende Geld",
+  "Les 20 questions les plus posées": "Die 20 häufigsten Fragen"
  }
 };

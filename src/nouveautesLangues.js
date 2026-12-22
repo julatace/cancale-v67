@@ -30,6 +30,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Amministrazione nel menu ⋯', 'Panoramica, uso, tecnica e pagamenti, in schede.'],
     de: ['Verwaltung im Menü ⋯', 'Übersicht, Nutzung, Technik und Zahlungen, in Tabs.'],
   },
+  'mode-secours': {
+    en: ['Safe mode if Vinted blocks', 'One sentence says what to do; everything stays readable.'],
+    es: ['Modo de rescate si Vinted bloquea', 'Una frase dice qué hacer; todo sigue legible.'],
+    it: ['Modalità soccorso se Vinted blocca', 'Una frase dice cosa fare; tutto resta leggibile.'],
+    de: ['Notfallmodus, wenn Vinted blockiert', 'Ein Satz sagt, was zu tun ist; alles bleibt lesbar.'],
+  },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
     es: ['Tu empresa: se pide una sola vez', '«No, gracias» basta; todo sigue en Facturas.'],

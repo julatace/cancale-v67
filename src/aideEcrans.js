@@ -34,6 +34,8 @@ export const ARTICLES_AIDE = {
   republier: 'Republier, pas à pas',
   retours: 'Retours : « À renvoyer »',
   'argent-a-venir': 'L’argent à venir',
+  // (22 déc., lancement-secours) les 20 questions du support (src/aideFiches.js `questionsSupport`)
+  questions: 'Les 20 questions les plus posées',
 };
 
 export const AIDE_ECRANS = {

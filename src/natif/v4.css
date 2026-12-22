@@ -855,3 +855,7 @@ html body .n-segmente[data-n-seg-aucun] .n-segmente-curseur { display: none !imp
 @layer vrm-v3 {
   html:root:root:root body .vrm-main .n-groupe[data-alertes-ligne] > .n-groupe-carte { border-radius: 12px !important; border: 0 !important; box-shadow: none !important; outline: 0 !important; background: var(--n-v3-surface-2) !important; }
 }
+/* (22 déc., mode secours — src/secours/BandeauSecours.jsx) Deux pastilles à la fois (« 3 changements en attente » et le mode
+   secours) : la seconde posée dans <body> monte d'une rangée, jamais l'une sur l'autre (sans :has sur la racine, §7). */
+:root:root body .n-v4-pastille ~ .n-v4-pastille, :root:root body .vrm-maj ~ .n-v4-pastille[data-secours] { bottom: calc(156px + env(safe-area-inset-bottom, 0px)) !important; }
+@media (min-width: 1024px) { :root:root body .n-v4-pastille ~ .n-v4-pastille, :root:root body .vrm-maj ~ .n-v4-pastille[data-secours] { bottom: 88px !important; } }

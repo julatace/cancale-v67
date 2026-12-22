@@ -37,6 +37,7 @@
 import { etatNavigateur, cmpVersion } from '../extension/peutFaire.js';
 import { ADIST_GESTES, ADIST_ALLUME_MS } from '../aDistance.js';
 import { crGesteAppInterdit } from '../compteRestreint.js';
+import { etatSecours, secoursCoupeGestes } from '../secours/regle.js';
 
 export const SITES_AGIR = ['vinted', 'leboncoin', 'vestiaire', 'ebay'];
 export const ARRET_RECENT_MS = 30 * 60000;
@@ -216,6 +217,10 @@ export function peutAgir(f, { site, compte, geste, par = '' } = {}) {
   if (!joker && !compteValide(s, compte)) return non('compte', base, 'ouvrir-comptes');
   const id = joker ? '*' : idCompte(s, compte);
   if (F.toutArrete && F.toutArrete.on === true) return non('tout-arrete', base, 'reprendre');
+  // (22 déc., mode secours — src/secours/regle.js) Vinted a changé une page OÙ l'extension agit (elle a refusé un geste faute de
+  // trouver ce qu'elle attendait, il y a moins de 30 min) : AUCUN geste Vinted ne part, sur aucun compte — lecture claire. Ça
+  // reprend seul quand l'arrêt vieillit ; rien n'est contourné.
+  if (s === 'vinted' && secoursCoupeGestes(etatSecours({ rows: F.appareils, maintenant }))) return non('page-vinted', base, null);
   // (5 déc., ext. 5.553) Vinted a RESTREINT, suspendu ou bloqué CE compte (`panel_comptes_etat`, src/compteRestreint.js) :
   // ce que Vinted interdit (vendre, publier, modifier…) est éteint, avec la raison et la date ; répondre reste permis.
   // `F.restrictions` : { [uid]: { sorte, jusqua, date } } — absent ou pas su ⇒ rien n'est refusé sur un doute.
