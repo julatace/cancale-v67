@@ -437,6 +437,19 @@ export function fusionTransporteur(l, t, maintenant = Date.now()) {
     const out = { ...l, transp: t };
     // (12 nov.) « Lieu à confirmer » avec un n° de suivi : le point vient du transporteur quand l'e-mail ne le dit pas.
     if (!l.lieu && lieuTransp(t)) { out.lieu = lieuTransp(t); out.lieuDuTransporteur = true; }
+    // (22 déc., retrait-lieu-exact) DEUX POINTS QUI DIFFÈRENT (codes postaux différents : l'e-mail et le site du transporteur, même n°
+    // = même colis) : la lecture du transporteur FAITE APRÈS le dernier e-mail de ce n° gagne ; sinon l'e-mail garde le sien. L'écart
+    // est GARDÉ (`lieuEcart`) pour que l'écran le dise. Sans code postal des deux côtés : aucun écart n'est deviné sur le nom.
+    else if (l.lieu && lieuTransp(t) && /^\d{5}$/.test(String(t.lieuCp || ''))) {
+      const ce = codesPostauxDe(String(l.lieu));
+      if (ce.length && !ce.includes(String(t.lieuCp))) {
+        const trFraisL = luMs != null && (em == null || luMs > em);
+        out.lieuEcart = { email: String(l.lieu).slice(0, 200), transporteur: lieuTransp(t).slice(0, 200), carrier: t.carrier || '', gagne: trFraisL ? 'transporteur' : 'email' };
+        if (trFraisL) { out.lieu = lieuTransp(t); out.lieuDuTransporteur = true; }
+      }
+    }
+    // (22 déc.) D'où vient le point montré : 'transporteur' · 'email' · null (pas lu).
+    out.lieuSource = out.lieu ? (out.lieuDuTransporteur ? 'transporteur' : 'email') : null;
     if (!l.limite && t.limite && t.limiteSure) { out.limite = t.limite; out.limiteDuTransporteur = true; }
     // (22 déc., Julien : « prends les informations VRAIES sur les sites des transporteurs : le vrai point de retrait, la vraie date
     // limite ») DEUX DATES LIMITES SÛRES QUI DIFFÈRENT (l'e-mail et le site du transporteur, même n° = même colis) : la lecture du
@@ -462,7 +475,7 @@ export function fusionTransporteur(l, t, maintenant = Date.now()) {
     // point (Mondial Relay : `lieuNom` vide, mesuré) ne l'efface plus — sans lui, la carte disait « point
     // pas encore connu » pour un colis dont l'e-mail donnait l'adresse.
     const lieuF = lieuTransp(t) || (l.relaisChange && l.lieu ? l.lieu : null);
-    return avecHorairesDuTransporteur({ ...l, status: 'available', statusLabel: 'Disponible (lu chez le transporteur)', lieu: lieuF, relaisChange: false, ...(l.relaisChange ? { redirige: true } : {}),
+    return avecHorairesDuTransporteur({ ...l, status: 'available', statusLabel: 'Disponible (lu chez le transporteur)', lieu: lieuF, lieuSource: lieuTransp(t) ? 'transporteur' : (lieuF ? 'email' : null), relaisChange: false, ...(l.relaisChange ? { redirige: true } : {}),
       limite: (t.limiteSure && t.limite) || null, limiteVers: (!t.limiteSure && t.limite) || null, limiteDuTransporteur: !!(t.limiteSure && t.limite), limiteSource: (t.limiteSure && t.limite) ? 'transporteur' : null,
       limiteAt: (t.limiteSure && t.limite && t.limiteAt) || null,
       arriveLe: t.etatAt, viaTransporteur: true, transp: t, ...(recent != null ? { transpDispoLu: recent } : {}) }, t, maintenant);
@@ -477,7 +490,7 @@ export function ligneDuTransporteur(t, maintenant = Date.now()) {
   if (!t || t.etat !== 'disponible') return null;
   const luMs = msDe(t.lu);
   return { id: `transp:${t.carrier}:${t.suivi}`, suivi: t.suivi, carrier: t.carrier, status: 'available', statusLabel: 'Disponible (lu chez le transporteur)',
-    subject: '', receivedAt: t.etatAt || t.lu || null, arriveLe: t.etatAt || null, lieu: lieuTransp(t) || null, sens: 'entrant',
+    subject: '', receivedAt: t.etatAt || t.lu || null, arriveLe: t.etatAt || null, lieu: lieuTransp(t) || null, lieuSource: lieuTransp(t) ? 'transporteur' : null, sens: 'entrant',
     limite: (t.limiteSure && t.limite) || null, limiteVers: (!t.limiteSure && t.limite) || null, limiteDuTransporteur: !!(t.limiteSure && t.limite), limiteSource: (t.limiteSure && t.limite) ? 'transporteur' : null,
     limiteAt: (t.limiteSure && t.limite && t.limiteAt) || null,
     viaTransporteur: true, synthetique: true, transp: t, ...(luMs != null && maintenant - luMs < DISPO_LEVE_GARDE_MS ? { transpDispoLu: luMs } : {}) };
