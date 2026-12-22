@@ -1,5 +1,10 @@
 // fr · Ventes et Achats « Verre dépoli » (15 nov., maquettes validées) — src/ventes/VentesVerre.jsx, src/ventes/AchatsVerre.jsx.
 export default {
+  "vl.lue": "Vente lue sur {site}",
+  "vl.lueSeule": "Vente lue",
+  "vl.lues": "{n} ventes lues",
+  "vl.rangee": "Rangée · N° {n}",
+  "vl.dansVentes": "Dans tes ventes",
   "vv.seg.expedier": "À envoyer",
   "vv.seg.route": "En route",
   "vv.seg.toutes": "Toutes",

@@ -140,10 +140,10 @@ const ARTICLES = [
       { capture: 'a-retirer.jpg', alt: 'L’écran À retirer de VRM sur iPhone, avec le code de retrait d’un point relais', legende: 'À retirer : une carte par point relais, le code à côté.', h: 844 },
       { liste: [
         '**Sans réseau** (au fond d’un magasin), Achats s’ouvre avec le dernier état connu : codes et QR compris.',
-        'La date limite et le lieu viennent de l’e-mail du transporteur ; sinon VRM compte la durée de garde du transporteur. Au-delà, le colis passe « à vérifier ».',
+        'La date limite et le lieu viennent de l’e-mail du transporteur ; sinon VRM compte la durée de garde du transporteur. Au-delà, le colis sort de la liste.',
         'Quand le transporteur dit que le colis est retiré, il sort de la liste tout seul, avec la raison (« Mondial Relay : retiré le 5 nov. »).',
       ] },
-      { note: 'Un colis douteux n’est jamais caché : il va dans « à vérifier », visible avec son code. Un colis caché est un colis perdu.', titreNote: 'Jamais caché.' },
+      { note: 'Seuls les colis qui ont un numéro (suivi, ou code de retrait de SA commande) sont listés. Un numéro porté par plusieurs achats se montre une fois, avec « Relier l’article ».', titreNote: 'Que des numéros.' },
     ],
     voir: ['boite-email', 'bordereau'],
   },
@@ -444,7 +444,7 @@ const ETAPES_ECRANS = {
     'Donne le N° de la paire : son prix devient son coût.',
   ],
   emails: [
-    'Paramètres → Plateformes → Mon adresse VRM : prends-la.',
+    'Paramètres → Connexions → Mon adresse VRM : prends-la.',
     'Dans ta messagerie, fais suivre les e-mails de tes plateformes.',
     'Ils arrivent ici rangés : codes, bordereaux, ventes.',
   ],

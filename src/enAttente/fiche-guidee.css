@@ -110,7 +110,7 @@
 .na-pied-deux { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 8px; }
 .na-pied-deux > * { white-space: nowrap; min-width: 0; }
 
-/* L'ordinateur : la photo de l'analyse plus grande. (22 déc., train ext 11) la règle de coque MOT POUR MOT (src/coque.js MQ_ORDINATEUR). */
+/* L'ordinateur : la photo de l'analyse plus grande (la coque d'ordinateur, MQ_ORDINATEUR de src/coque.js, mot pour mot). */
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   .na-analyse { grid-template-columns: 168px minmax(0, 1fr); padding: 16px; gap: 18px; }
   .na-analyse-photo { width: 168px; }

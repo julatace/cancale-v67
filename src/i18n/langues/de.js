@@ -1,4 +1,5 @@
 // DEUTSCH — Übersetzung von fr.js (der Quelle). Gleiche Schlüssel, gleiche {Variablen}.
+import ecran_captes_nouveaux from './de/captesNouveaux.js';   // (21 déc.) « Nouveau » : ce qui est capté et pas encore vu
 import ecran_vueEnsemble from './de/vueEnsemble.js';   // (20 déc.) Vue d'ensemble du propriétaire en tête de Pilotage (src/admin/VueEnsem
 import ecran_admin_vinted from './de/adminVinted.js';   // (22 déc.) « Vinted a changé ? » en tête de l'Administration
 import ecran_premiersPasSites from './de/premiersPasSites.js';   // Les premiers pas animés : la bienvenue du robot (4 sites), la visite des onglets
@@ -132,6 +133,7 @@ import ecran_etat_comptes from './de/etatComptes.js';   // (5 déc., sante-compt
 import ecran_premiersPas from './de/premiersPas.js';   // (15 déc.) « Premiers pas » : le premier jour guidé
 import ecran_brancher from './de/brancher.js';   // (1er déc.) « Brancher VRM » : un parcours, un état   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './de/agir.js';
+import ecran_messages_favoris from './de/messagesFavoris.js';   // (21 déc.) Messages et favoris dans Messages
 import ecran_favoris_pilote from './de/favorisPilote.js';   // (5 déc., ext. 5.560) les favoris pilotés depuis VRM
 import ecran_contre_offre from './de/contreOffre.js';   // (30 nov., ext. 5.472) contre-offres par la page, trois sites
 import ecran_offres_partout from './de/offresPartout.js';   // (1er déc., ext. 5.474) « Faire une offre » à l’acheteur, contre-offre eBay gardée
@@ -161,6 +163,7 @@ import ecran_envoi_doute from './de/envoiDoute.js';   // (8 déc.) ventes « à 
 import ecran_achats_suivi from './de/achatsSuivi.js';   // (29 nov.) Achats : transporteur, suivi, point et code de chaque achat
 import ecran_achats_suivi_complet from './de/achatsSuiviComplet.js';   // (1er déc.) transporteur de chaque achat, argent à revenir, points relais
 import ecran_achats_colis from './de/achatsColis.js';
+import ecran_retraits21 from './de/retraits21.js';
 import ecran_import_achats_csv from './de/importAchatsCsv.js';   // (3 déc.) importer les achats d'un autre outil (CSV)
 import ecran_achats_kops from './de/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
 import ecran_arrive_a from './de/arriveA.js';   // (19 déc.) la case « Arrive à » d'un achat
@@ -1587,7 +1590,7 @@ export default {
   "suivi.arreter.non": "Weiter",
   "suivi.arreter.oui": "Stoppen",
   "suivi.fermer": "Schließen",
-  "suivi.garde": "Die Details bleiben in Einstellungen → Daten → „Protokoll: was VRM getan hat“.",
+  "suivi.garde": "Die Details bleiben in Einstellungen → Datensicherheit → „Protokoll: was VRM getan hat“.",
   "suivi.passes.titre": "Auf diesem Gerät verfolgte Aufgaben",
   "suivi.reprise.sansEcran": "Öffne den Bildschirm der Aufgabe erneut, um fortzusetzen.",
   // (11 nov., lot sante-comptes) la santé de chaque compte Vinted (src/SanteComptes.jsx)
@@ -1979,7 +1982,7 @@ export default {
   "ebay.err.incertain": "Ich weiß nicht, ob das Angebot raus ist.",
   "ebay.err.incertain.geste": "Lies deine eBay-Angebote neu, bevor du es erneut versuchst.",
   "ebay.err.jeton": "Der Zugriff dieses eBay-Kontos ist abgelaufen.",
-  "ebay.err.jeton.geste": "Einstellungen → Plattformen → eBay-Konten, dann „Neu verbinden“.",
+  "ebay.err.jeton.geste": "Einstellungen → Verbindungen → eBay-Konten, dann „Neu verbinden“.",
   "ebay.err.droit": "Dieses Konto gab VRM diese Berechtigung nicht.",
   "ebay.err.droit.geste": "Neu verbinden: eBay fragt erneut nach Zugriff.",
   "ebay.err.deja": "Dieser Artikel ist schon bei eBay oder geplant.",
@@ -2849,6 +2852,7 @@ export default {
   ...tout_supprimer,
   ...ecran_agir,
   ...ecran_favoris_pilote,
+  ...ecran_messages_favoris,
   ...ecran_messagesPro,
   ...ecran_apresFinale,
   ...ecran_styleClarte,
@@ -2914,6 +2918,7 @@ export default {
   ...ecran_achats_suivi,
   ...ecran_achats_suivi_complet,
   ...ecran_achats_colis,
+  ...ecran_retraits21,
   ...ecran_achats_kops,
   ...ecran_arrive_a,
   ...ecran_kops_capte,
@@ -3001,6 +3006,7 @@ export default {
   ...ecran_compte_pro_siret,
   ...ecran_mentor,
   ...ecran_espace_carre,
+  ...ecran_captes_nouveaux,
   ...ecran_colis_couverture,
   ...ecran_favoris_centre,
   ...ecran_ordreSites,

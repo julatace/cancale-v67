@@ -23,6 +23,12 @@ export default {
   "av3.donneesDu.pourquoi": "Perché «dati del {date}»?",
   "av3.toutVaBien": "Apri «Tutto bene?»",
   "av3.chercher": "Acquisto, N°, codice",
+  "av3.origineKops": "Solo Kops",
+  "av3.viaVtools": "via V-Tools",
+  "av3.nouveau": "Nuovo",
+  "av3.nouveauxN": {"one": "{n} nuovo acquisto", "other": "{n} nuovi acquisti"},
+  "av3.lecture.enCours": "Caricamento · {n} acquisti letti finora",
+  "av3.lecture.partielle": {"one": "Lista incompleta · {lus} acquisti letti, {n} account non ancora letto", "other": "Lista incompleta · {lus} acquisti letti, {n} account non ancora letti"},
   "av3.jusquau": "Fino al {date}",
   "av3.dispoJusquau": "Disponibile fino al {date}",   // (20 déc. soir) un colis à retirer : SA date limite LUE (e-mail / transporteur), jamais estimée
   "av3.limitePasSue": "Scadenza non nota",   // aucune date limite lue : ni anneau ni date inventée
@@ -144,6 +150,9 @@ export default {
   "a3.o.termines": "Conclusi",
   "a3.o.auPoint": "Al punto secondo Vinted · {n}",
   "a3.o.confirmerN": "Ricevuti, non ancora confermati · {n}",
+  "a3.o.probablesN": {"one": "Probabilmente completato da Vinted · {n}", "other": "Probabilmente completati da Vinted · {n}"},
+  "a3.o.probablesLu": "Lista letta il {date} · apri i tuoi acquisti su Vinted per rileggere",
+  "a3.o.probablesPasLu": "Lista non ancora riletta · apri i tuoi acquisti su Vinted",
   "a3.o.aVerifierN": "Da verificare · {n}",
   "a3.o.rienRetirer": "Niente da ritirare.",
   "a3.o.rienRoute": "Nessun pacco in arrivo.",

@@ -1,5 +1,10 @@
 // es · Ventas y Compras, «vidrio esmerilado» (15 nov.) — src/ventes/VentesVerre.jsx, src/ventes/AchatsVerre.jsx.
 export default {
+  "vl.lue": "Venta leída en {site}",
+  "vl.lueSeule": "Venta leída",
+  "vl.lues": "{n} ventas leídas",
+  "vl.rangee": "Guardada · N.º {n}",
+  "vl.dansVentes": "En tus ventas",
   "vv.seg.expedier": "Por enviar",
   "vv.seg.route": "En camino",
   "vv.seg.toutes": "Todas",

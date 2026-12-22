@@ -42,7 +42,7 @@ import '../styles-mois-boucle.css';
 import { PrevisionMoisCarte, CoutPlateformes } from '../ArgentPlus.jsx';
 import {fraisParPlateforme,texteCouverture} from '../fraisPlateformes.js';
 import FraisPlateformes from '../FraisPlateformes.jsx';   // (14 nov., frais-carte) les frais de l'année
-import CarteVentes from '../CarteVentes.jsx';   // (14 nov., frais-carte) où partent tes paires
+import RepartitionsArgent from '../RepartitionsArgent.jsx';   // (14 nov., frais-carte) où partent tes paires
 // (14 nov., lot argent-prix — 113 offres payées, 121 écarts de prix, 122 prix à afficher)
 import { TauxOffresCarte, PrixVouluCarte, EcartsPrixPorte } from '../ArgentPrix.jsx';
 import { tauxOffresComptes } from '../tauxOffres.js';
@@ -773,6 +773,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
           (14 nov., lot argent-choix) Remonté sous les tuiles de la vitrine (trouvable sans défiler). */}
       <StatsVitrine liveStats={liveStats} panelOff={panelOff} periode={periodeVue} onSaisirPrix={versSaisiePrix} onGo={onGo} autresAnnul={autresAnnul} sansPanorama={!!pilotage}
         apresTuiles={designV2 ? null : <div className="vrm-objectif-argent" data-objectif-argent=""><Card><ObjectifDuMois liveStats={liveStats}/></Card></div>}/>
+      <RepartitionsArgentBranche liveStats={liveStats} ebayCommandes={ebayCommandes} periode={periodeVue}/>
       {/* (11 nov., agent2-argent-parrainage) « Fin de novembre, à ce rythme » : le vendu prouvé du mois prolongé (src/previsionMois.js). */}
       <PrevisionMoisCarte liveStats={liveStats} onSaisirPrix={versSaisiePrix}/>
       {/* (5 déc., stats sans doublon) « Vendu par semaine » façon Santé est retiré : ses semaines, ses ventes, l'écart à la
@@ -784,7 +785,6 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
       <CoutSitesCarte periode={periodeVue} ebayCommandes={ebayCommandes} parPeriode={<FraisParSiteCarte periode={periodeVue} ebayCommandes={ebayCommandes} ventesVc={ventesVc}/>}/>
       {/* (14 nov., frais-carte) « Frais de l'année » et « Carte de tes ventes » (src/FraisPlateformes.jsx, src/CarteVentes.jsx). */}
       <FraisAnneeArgent ebayCommandes={ebayCommandes} ventesVc={ventesVc}/>
-      <CarteVentesArgent liveStats={liveStats} ebayCommandes={ebayCommandes}/>
       {/* (14 nov., lot argent-prix — 122, 121) Le prix à afficher pour toucher X € ; la même paire à deux prix. */}
       <PrixVouluArgent ebayCommandes={ebayCommandes} ventesVc={ventesVc}/>
       <EcartsPrixPorte onOuvrir={() => { try { window.dispatchEvent(new CustomEvent('vrm:ecarts-prix')); } catch (_) {} }}/>
@@ -1236,6 +1236,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
       <StatsVitrine liveStats={liveStats} panelOff={panelOff} periode={fenV4} onGo={onGo}
         v4={{ periode: fenV4, setPeriode: setFenV4, tout: () => setDetailSt('comptes'), boost: () => setDetailSt('boost'), prix: versPrix, semaine: onGo ? () => onGo('semaine') : null,
           onBenefice: onGo ? () => onGo(fenV4 === 'semaine' ? 'semaine' : 'compta') : null }}/>
+      <RepartitionsArgentBranche liveStats={liveStats} ebayCommandes={ebayCommandes} periode={fenV4}/>
       <NFeuilleSt ouverte={!!detailSt} onFermer={() => setDetailSt('')} titre={tr('v4.ar.stats')} detente="pleine" attrs={{ 'data-stats-v4-detail': detailSt }}>{pageAvant}</NFeuilleSt>
     </div>
   );
@@ -2756,12 +2757,15 @@ function PrixVouluArgent({ ebayCommandes, ventesVc }) {
     ebay: Array.isArray(ebayCommandes) ? ebayCommandes.filter((o) => !(excluAutre && excluAutre('ebay', o))) : null, vestiaire: Array.isArray(ventesVc) ? ventesVc : null, R })), [releve, ebayCommandes, ventesVc, excluAutre, R]);
   return <PrixVouluCarte taux={taux}/>;
 }
-function CarteVentesArgent({ liveStats, ebayCommandes }) {
+// (21 déc., lot porte-entete-argent) « Par marque », la carte + « Ventes par pays », « Achats » : remontés sous le haut d'Argent,
+// sur la période de SON sélecteur (`bornesPeriode`, la même que la tuile « Vendu ») — src/RepartitionsArgent.jsx.
+function RepartitionsArgentBranche({ liveStats, ebayCommandes, periode }) {
   const lignes = !liveStats ? undefined : liveStats.venduPasSu ? null : liveStats.venduLignes;
-  const [pays, setPays] = React.useState(undefined);
-  React.useEffect(() => { let mort = false; lireExtrasRepartition().then((x) => { if (!mort) setPays(x && x.txn ? x.txn : null); }).catch(() => { if (!mort) setPays(null); }); return () => { mort = true; }; }, []);
+  const [extras, setExtras] = React.useState(undefined);
+  React.useEffect(() => { let mort = false; lireExtrasRepartition().then((x) => { if (!mort) setExtras(x || null); }).catch(() => { if (!mort) setExtras(null); }); return () => { mort = true; }; }, []);
   const [releve] = useLigneSynchro('vrm_stats_ventes', lireReleveFrais);
-  return <CarteVentes lignes={lignes} paysVinted={pays} ebay={Array.isArray(ebayCommandes) ? ebayCommandes : null} releve={releve ? releve.l : null}/>;
+  const b = React.useMemo(() => bornesPeriode(periode, Date.now()), [periode]);
+  return <RepartitionsArgent lignes={lignes} extras={extras} releve={releve ? releve.l : null} ebay={Array.isArray(ebayCommandes) ? ebayCommandes : null} b={b} periode={periode} owner={(AUTH.user && AUTH.user.id) || ''}/>;
 }
 // ⟦← App.jsx #18⟧
 

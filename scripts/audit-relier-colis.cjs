@@ -83,8 +83,11 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(/\{ouvrirQr \? <button[^>]*data-rp-afficher-qr=/.test(CR) && !/vrm-rpf-qr-mini/.test(CR), 'R5 · « Afficher le QR » : un vrai bouton, seulement quand un QR existe (plus l’icône grise)');
   // (19 nov., décision de Julien) Avant : « Relier » quand aucune identité ne reliait le colis. Désormais : aucun geste « Relier »
   // sur un colis à retirer ; la feuille n'a plus qu'une entrée, le scanner (un colis qu'il tient en main).
-  const ouvertures = (APP.match(/setRelierColis\(\{/g) || []).length, parScan = (APP.match(/setRelierColis\(\{[^}]*depuis: 'scan' \}\)/g) || []).length;
-  dit(!/relierRetrait/.test(APP) && !/relierDe\b/.test(APP) && !/relierDe\b|data-rp-relier-ouvrir|achats\.relier\.pasRelie/.test(CR) && ouvertures > 0 && ouvertures === parScan, 'R5 · plus de « Relier » sur un colis à retirer : la feuille ne s’ouvre que depuis le scanner (décision du 19 nov.)', `${parScan}/${ouvertures} ouverture(s) par le scanner`);
+  // (21 déc., retraits — Julien : « si les numéros tu arrives à les relier avec un article, là tu relies ») Une seconde entrée,
+  // ÉTROITE : un colis porté par PLUSIEURS achats (par son n°) ouvre la feuille avec CES achats seulement (`candidats`) ; SON
+  // toucher tranche (audit-colis-achat-auto G11, audit-retraits-numeros 7). Sans candidats, c'est le scanner.
+  const ouvertures = (APP.match(/setRelierColis\(\{/g) || []).length, parScan = (APP.match(/setRelierColis\(\{[^}]*depuis: (?:'scan'|d\.candidats \? 'retrait' : 'scan', candidats: d\.candidats \|\| null) \}\)/g) || []).length;
+  dit(!/relierRetrait/.test(APP) && !/relierDe\b/.test(APP) && !/relierDe\b|data-rp-relier-ouvrir|achats\.relier\.pasRelie/.test(CR) && ouvertures > 0 && ouvertures === parScan, 'R5 · « Relier » sur un colis à retirer : depuis le scanner (19 nov.), ou un colis à plusieurs achats avec CES achats seulement (21 déc.)', `${parScan}/${ouvertures} ouverture(s) par le scanner`);
   dit(/const w = ecritureRelierColis\(relierColis, o\); if \(!w\) return;[\s\S]{0,200}await ecrireSuiviManuel\(w\.id, w\.patch\)/.test(APP), 'R5 · le clic écrit par `ecritureRelierColis` (le tx de LA ligne touchée)');
 
   console.log(`\n${ok} ✅ · ${ko} ❌`);

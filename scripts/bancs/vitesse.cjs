@@ -185,7 +185,12 @@ async function ouvrir(b, vp, tab, attendre, frappe, opts = {}) {
     if (rq.method() !== 'GET') {
       noter({ m: rq.method(), url, debut, fin: debut + RTT, octets: 0, pdf: 0 });
       await new Promise((r) => setTimeout(r, RTT));
-      return route.fulfill({ status: 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' });
+      // (22 déc., train app 4) Un PATCH « return=representation » réussi rend SA ligne (forme réelle de PostgREST) ; « [] » voulait dire
+      // « aucune ligne ne correspond » : un comparer-et-échanger (`data->>rev=eq.N`) y voyait un conflit inventé et RELISAIT la
+      // ligne (vrm_robot_conseils lue deux fois au démarrage de Ma journée). Les autres écritures gardent leur réponse.
+      const rep1 = rq.method() === 'PATCH' && /[?&]select=id(?:&|$)/.test(url) && /return=representation/.test((await rq.allHeaders()).prefer || '');   // ne demande que `id` : [{ id }] EST la représentation entière
+      const idm = rep1 ? /[?&]id=eq\.([^&]+)/.exec(url) : null;
+      return route.fulfill({ status: rep1 ? 200 : 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: idm ? JSON.stringify([{ id: decodeURIComponent(idm[1]) }]) : '[]' });
     }
     const h = await rq.allHeaders();
     // `couperFamille` : la lecture de TOUTES les commandes en une fois (le
