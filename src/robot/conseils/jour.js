@@ -33,7 +33,8 @@ const entier = (x) => (x !== null && x !== '' && Number.isFinite(Number(x)) ? Ma
 const frais = (p, ms, t) => !!p && typeof p === 'object' && Number.isFinite(Number(p.at)) && t - Number(p.at) < ms && t - Number(p.at) > -ms;
 
 // ── LE CATALOGUE : { id, geste (tab), juger(donnees, maintenant) → null | { ev, v } } ───────────────────────────────
-//   donnees = { colis: vrm_colis_aposter, republier: vrm_republier_proposees, stock: vrm_stats_stock, saison: saisonDe(…) }
+//   donnees = { colis: vrm_colis_aposter, republier: vrm_republier_proposees, stock: vrm_stats_stock, saison: saisonDe(…),
+//               prixBas: partentTropVite(…) }
 export const CONSEILS_JOUR = Object.freeze([
   // Des colis à déposer avant demain : la date limite LUE (l'e-mail du bordereau), jamais une estimation (§5).
   { id: 'colis-demain', geste: 'cat_bord', juger: (d, t) => {
@@ -48,6 +49,13 @@ export const CONSEILS_JOUR = Object.freeze([
     const s = d.saison;
     if (!s || typeof s.famille !== 'string' || !(Number(s.ratio) >= 1.6) || !Number.isInteger(s.mois)) return null;
     return { ev: `${s.famille}:${s.mois}`, v: { famille: s.famille, mois: s.mois, ratio: s.ratio } };
+  } },
+  // Ce qui part trop vite (./prixBas.js) : le geste est un RÉGLAGE pour les PROCHAINES annonces ('prix-prochaines'),
+  // jamais une hausse d'une annonce en ligne.
+  { id: 'prix-bas', geste: 'prix-prochaines', juger: (d) => {
+    const g = d.prixBas;
+    if (!g || !g.marque || !g.famille || !(Number(g.n) >= 5) || !Number.isFinite(Number(g.mediane))) return null;
+    return { ev: `${g.cle}:${g.taille || ''}`, v: { marque: g.marque, famille: g.famille, taille: g.taille || '', n: g.n, mediane: g.mediane, medianeVendeur: g.medianeVendeur, hausse: g.hausse } };
   } },
   // Des articles que la règle « à republier » propose (Annonces, `quoiRepublier`, publiée `vrm_republier_proposees`).
   { id: 'republier', geste: 'republier', juger: (d, t) => {
@@ -70,7 +78,7 @@ export const IDS_CONSEILS = Object.freeze(CONSEILS_JOUR.map((c) => c.id));
 const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 export function normaliserMemoire(m) {
   const x = obj(m);
-  return { v: 1, jour: obj(x.jour), m: obj(x.m), lundi: obj(x.lundi), reglages: obj(x.reglages) };
+  return { v: 1, jour: obj(x.jour), m: obj(x.m), lundi: obj(x.lundi), reglages: obj(x.reglages), prixDepart: obj(x.prixDepart) };
 }
 const barre = (m, id, t) => {
   const e = m.m[id];
