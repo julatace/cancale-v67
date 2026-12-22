@@ -60,6 +60,7 @@ async function juger(racine) {
     && /if \(plan === 'extension' && ECRANS_ETIQUETAGE\.includes\(String\(tab \|\| ''\)\) && etiquetageVendeurPermis\(plan\)\) return \{ actif: false, raison: null \};/.test(oa),
     'O1 · à l’Extension SEUL l’écran « etiquetage » sort de l’aperçu (aucun autre écran ajouté)');
   dit(!/ECRANS_ETIQUETAGE = Object\.freeze\(\[[^\]]*,/.test(oa), 'O2 · la liste des écrans ouverts par l’étiquetage ne contient QUE « etiquetage »');
+  const ecrS0 = sansCommentaires(lire('src/etiquetage/EcranEtiquetage.jsx'));
   // O4-O6 (22 déc., reprise) : la BASE de l'app de l'offre Extension — exécutée (apercuDeLEcran, totauxPermis), Ventes lue.
   let OA = null; try { OA = await charger(racine, 'src/abonnement/offresApp.js'); } catch (e) { dit(false, 'O0 · offresApp se charge', e.message); }
   if (OA) {
@@ -75,6 +76,9 @@ async function juger(racine) {
     dit(tP(ext) === false && tP({ ...ext, proprietaire: true }) === true && tP({ plan: 'pro' }) === true && tP({ plan: 'solo' }) === true && tP(null) === true && tP(undefined) === true,
       'O6 · `totauxPermis` : jamais à l’Extension ; Une plateforme, Toutes, le propriétaire et « pas su » : comme avant');
   }
+  // O8 (22 déc., reprise) : la photo-étiquette ne part que si l'extension SAIT la retirer (capacité présente dans EXT_CAPACITES).
+  dit(/hasOwnProperty\.call\(EXT_CAPACITES \|\| \{\}, 'retirerphotoetiquette'\) && extSait\('retirerphotoetiquette'\) === 'ok'/.test(ecrS0)
+    && /!\(deja\[k\] && deja\[k\]\.photoRetiree\) && retraitPhotoSu\(\)\) \{/.test(ecrS0), 'O8 · photo-étiquette : rien ne part tant que l’extension ne sait pas la retirer (capacité absente ⇒ rien)');
   const ven = sansCommentaires(lire('src/natif/ecrans/Ventes.jsx'));
   dit(/const margeTxt = marge == null \|\| !totauxPermis\(abonnementPublie\(\)\) \? '' :/.test(ven), 'O7 · la fiche d’une vente ne montre pas le bénéfice à l’Extension (`totauxPermis`)');
   const ecr = lire('src/etiquetage/EcranEtiquetage.jsx'), ecrS = sansCommentaires(ecr);
@@ -197,6 +201,7 @@ const MUTATIONS = [
   ['M17 l’Extension voit les totaux', 'src/abonnement/offresApp.js', "return x.plan !== 'extension';", 'return true;'],
   ['M18 le bénéfice montré à l’Extension', 'src/natif/ecrans/Ventes.jsx', "marge == null || !totauxPermis(abonnementPublie()) ? '' :", "marge == null ? '' :"],
   ['M19 Ventes fermée à l’Extension', 'src/abonnement/offresApp.js', "  if (plan === 'extension' && ECRANS_BASE_EXTENSION.includes(String(tab || ''))) return { actif: false, raison: null };\n", ''],
+  ['M20 photo retirée sans la capacité', 'src/etiquetage/EcranEtiquetage.jsx', "!(deja[k] && deja[k].photoRetiree) && retraitPhotoSu()) {", "!(deja[k] && deja[k].photoRetiree)) {"],
   ['M15 le titre déborde', 'src/etiquetage/numeroVendeur.js', 'TITRE_MAX_VINTED = 100', 'TITRE_MAX_VINTED = 1000'],
 ];
 

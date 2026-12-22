@@ -13,7 +13,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Page, Groupe, Rangee, Segmente, Bouton, Feuille, Champ } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
-import { load, save, toast, askText, poserPendingBordPrint, fetchVintedListings, vmrPhoto } from '../App.jsx';
+import { load, save, toast, askText, poserPendingBordPrint, fetchVintedListings, vmrPhoto, extSait, EXT_CAPACITES } from '../App.jsx';
 import { lireFichesModif } from '../modifierAnnonces.js';
 import { agirMaintenant, envoyerGeste } from '../agir/porte.js';
 import {
@@ -26,6 +26,10 @@ import './etiquetage.css';
 
 // Bornes d'une visite : des photos lues localement (lent) et des modifications envoyées (dans les plafonds de l'extension).
 const PHOTOS_PAR_VISITE = 24, MODIFS_PAR_VISITE = 5;
+// (22 déc., reprise) Retirer la photo-étiquette demande une extension qui SAIT le faire (`retirerphotoetiquette`, background.js) :
+// tant que la capacité n'a pas SA version dans EXT_CAPACITES (montée au train), rien ne part — `extSait` d'une capacité inconnue
+// se compare à la version attendue et dirait « ok » à une extension qui l'ignore (« pas su » ne vaut pas « oui »).
+export const retraitPhotoSu = () => Object.prototype.hasOwnProperty.call(EXT_CAPACITES || {}, 'retirerphotoetiquette') && extSait('retirerphotoetiquette') === 'ok';
 const prixDe = (it) => { const p = it && it.price; const n = Number(p && typeof p === 'object' ? p.amount : p); return Number.isFinite(n) && n > 0 ? n : null; };
 const photosDe = (it) => (Array.isArray(it && it.photos) ? it.photos : []).filter((p) => p && p.id != null);
 const urlPhoto = (p) => String((p && (p.full_size_url || p.url)) || '');
@@ -94,7 +98,7 @@ export default function EcranEtiquetage({ comptesVinted = undefined, onNav = nul
         if (d.action === 'question') qs.push({ k, a, choix: d.choix, raison: d.raison });
         const valeur = d.action === 'poser' ? d.valeur : (deja[k] && deja[k].valeur) || '';
         // La photo-étiquette : SÛRE ⇒ retirée (la 1re fois, SA confirmation) ; doute ⇒ gardée, on lui demande.
-        if (valeur && photoLue && !(deja[k] && deja[k].photoRetiree)) {
+        if (valeur && photoLue && !(deja[k] && deja[k].photoRetiree) && retraitPhotoSu()) {
           const dp = decisionPhotoEtiquette({ photos: a.photos.map((p) => String(p.id)), id: photoLue.id, lecturePhoto: photoLue.photo, reglage, permis });
           if (dp.action === 'question') doutes.push({ k, a, valeur });
           if (dp.action === 'confirmer' && !stop) { setConfirmer((c) => c || { a, k, valeur, photoId: photoLue.id }); }
