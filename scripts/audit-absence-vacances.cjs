@@ -108,6 +108,23 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '
     const a = await x.c.compterActionUn(UID, 45, 1, true, { absence: true });
     dit(a && a.ok === false, 'B5 un « Tout arrêter » posé à part (pas les vacances) arrête aussi la réponse d’absence', JSON.stringify(a)); }
 
+  // Leboncoin : la pause / reprise des vacances passe l'arrêt des vacances (le départ le pose), et seulement elle.
+  const lbcEssai = async (o, opts) => {
+    const x = monter({}, o); const c = x.c; const sg = c.sbGet;
+    c.sbGet = async (q) => (/lbc_listings/.test(q) ? [{ a: { account: 'aaaaaaaa-1111', title: 'x' } }] : sg(q));
+    c.ongletLbcDuCompte = async () => ({ ok: true }); c.secuRobotDit = async () => null; c.pauseLbcMsg = async () => false; c.uiLbc = async () => null;
+    return c.retraitLbcAuto('1234567', 'pause', opts);
+  };
+  { const a = await lbcEssai({}, { vacances: true }), b = await lbcEssai({}, undefined), d = await lbcEssai({ store: { vrmToutArrete: { on: true, at: T } } }, { vacances: true });
+    dit(a.code === 'pas-appris' && b.code === 'tout-arrete' && d.code === 'tout-arrete', 'B5 Leboncoin : la pause des vacances passe l’arrêt des vacances ; une autre pause, ou un arrêt plus récent, non', JSON.stringify({ a, b, d })); }
+
+  { const x = monter({}); const c = x.c; let vu = null;
+    x.Fd.lignes.vacances_lbc = { demandes: { 'aaaaaaaa-1111': { voulu: 'reprise', at: T - 1000, confirme: true } }, etats: { 'aaaaaaaa-1111': { demandeAt: T - 1000, voulu: 'reprise', pausees: ['1234567'], reprises: [], incertaines: [], refusees: [] } } };
+    x.Fd.lignes.lbc_listings = { items: {} };
+    c.relaisSessionOwner = async () => 'owner-banc'; c.retraitLbcAuto = async (id, q, o) => { vu = { id, q, o: o || null }; return { accepte: false, code: 'banc' }; };
+    await c.vacancesLbcTickUn();
+    dit(vu && vu.id === '1234567' && vu.o && vu.o.vacances === true, 'B5 Leboncoin : le passage des vacances demande la pause/reprise « des vacances »', JSON.stringify(vu)); }
+
   console.log('── B6 : les règles de l’app');
   const A = await import('file://' + F_APP + '?t=' + Date.now());
   dit(A.texteAbsence({ message: '  Mon texte ', defaut: 'Phrase VRM' }) === 'Mon texte' && A.texteAbsence({ message: '', defaut: 'Phrase VRM' }) === 'Phrase VRM' && A.texteAbsence({ message: '', defaut: '' }) === '', 'B6 texte : SON message, sinon la phrase de VRM, sinon rien');
@@ -146,6 +163,8 @@ function prouver() {
     case: ["if (s.repondre === false) return null;", ''],
     memoAvant: ["    await chrome.storage.local.set({ [ABSENCE_MEMO]: tout });\n    const r = await interfaceVinted(", "    const r = await interfaceVinted("],
     arretVacances: ["    return ta === v;", "    return true;"],
+    lbcVacances: ["opts && opts.vacances === true && await arretEstVacances(null)) && (await", "opts && opts.vacances === true) && (await"],
+    lbcAppel: ["retraitLbcAuto(id, plan.quoi, { vacances: true })", "retraitLbcAuto(id, plan.quoi)"],
   };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'abs-mut-'));
   let rouges = 0;

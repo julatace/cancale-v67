@@ -46178,7 +46178,7 @@ async function retirerPartoutTickUn() {
 }
 // Pause / réactivation AUTOMATIQUE d'UNE annonce Leboncoin (le chemin de `pauseLbcDepuisApp`, mais : onglet leboncoin.fr
 // OUVERT sur le compte de l'annonce exigé, sécurité du compte en mode « auto », « Tout arrêter », réserve de 5 gestes).
-async function retraitLbcAuto(id, quoi) {
+async function retraitLbcAuto(id, quoi, opts = {}) {
   if (!/^\d{6,12}$/.test(String(id || '')) || !['pause', 'reprise'].includes(quoi)) return { accepte: false, code: 'invalide' };
   if (PAUSE_LBC_EN_VOL) return { accepte: false, code: 'en-cours' };
   PAUSE_LBC_EN_VOL = true;
@@ -46192,7 +46192,8 @@ async function retraitLbcAuto(id, quoi) {
     if (quoi === 'pause' && ad.pauseAt && Date.now() - Date.parse(ad.pauseAt) < 600000) return { accepte: false, code: 'deja' };
     const o = await ongletLbcDuCompte(compte);
     if (!o.ok) return { accepte: false, code: o.code || (o.autres && o.autres.length ? 'autre-compte' : 'onglet') };
-    try { if ((await toutArreteDepuis(null)) > 0) return { accepte: false, code: 'tout-arrete' }; } catch (_) { return { accepte: false, code: 'stockage' }; }
+    // 5.751 : la pause / reprise DES VACANCES (et elle seule) passe l'arrêt quand c'est CELUI des vacances (le départ le pose).
+    try { if (!(opts && opts.vacances === true && await arretEstVacances(null)) && (await toutArreteDepuis(null)) > 0) return { accepte: false, code: 'tout-arrete' }; } catch (_) { return { accepte: false, code: 'stockage' }; }
     { const rb = await secuRobotDit('leboncoin', compte); if (rb) return { accepte: false, code: rb.code }; }
     if (await pauseLbcMsg()) return { accepte: false, code: 'lbc-pause' };
     const ui = await uiLbc(quoi);
@@ -69057,7 +69058,7 @@ async function vacancesLbcTickUn() {
     const p = await prochainPasse(PARITE_PROCHAIN, 'vac:' + compte, t); if (p === null) return { saute: 'stockage' }; if (p > t) return { saute: 'espace' };
     await poserProchain(PARITE_PROCHAIN, 'vac:' + compte, t + tirerEntre(40000, 120000));
     const id = plan.ids[0];
-    const r = await retraitLbcAuto(id, plan.quoi);
+    const r = await retraitLbcAuto(id, plan.quoi, { vacances: true });
     const etape = r && r.accepte === true ? String(r.etape || '') : '';
     const code = String((r && (r.code || r.etape)) || 'sans-reponse').slice(0, 40);
     await noter((e2) => {
