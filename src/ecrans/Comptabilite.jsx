@@ -22,6 +22,7 @@ import { CarteOffre } from '../agir/CarteOffre.jsx';   // (24 nov., lot messages
 // (14 déc., republier-main-cote) UN bouton « Republier », puis le choix extension / à la main. (16 déc.) Chargé à la demande :
 // ses phrases (trois chemins, « Pourquoi ? ») quittent la part du démarrage (audit-francais-differe, 86 Ko).
 const ChoixRepublierParesseux = lazySur(() => import('../agir/ChoixRepublier.jsx'));
+const FeuilleCloudParesseuse = lazySur(() => import('../cloud/FeuilleCloud.jsx'));   // (22 déc., cloud-annonces) « Cloud » : les annonces gardées, « Remettre en vente »
 const ChoixRepublier = (props) => <Suspense fallback={null}><ChoixRepublierParesseux {...props}/></Suspense>;
 import { republierDansApp, envoyerSerie, SuitPorte as SuitPorteC, jugerCibles as jugerCiblesC, usePeutAgir as usePeutAgirC, agirOuPanneau as agirOuPanneauC, agirMaintenant as agirMaintenantC, envoyerGeste as envoyerGesteC } from '../agir/porte.js';
 // (24 nov., lot agir-tout) — (29 nov., aujourdhui-leger) la feuille de baisse en série se charge quand elle s'ouvre.
@@ -325,6 +326,7 @@ import { annulationsParCompte } from '../annulationsCompte.js';
 import { etatAncienne } from "../republierGuide.js";   // (15 nov.) « Republier à la main » guidé : l'ancienne encore en ligne ?
 // ⟦→ ecrans/Republier.jsx #1⟧
 // (6 nov., vague 2) Remettre en vente une vente annulée avant l'envoi ; relier l'achat des annonces numérotées.
+import { ventesParAnnonce as ventesParAnnonceCloud } from '../cloud/cloud.js';   // (22 déc., cloud-annonces) ventes et revenues par IDENTITÉ
 import { annuleesChezToi, paireARemettre, fichesAnciennesAnnulees, ligneJournee as ligneAnnuleesJournee, etatRemise, VERDICT_MOTEUR as VERDICT_REMISE } from "../annuleesChezToi.js";
 import { serieSursDabord } from '../relier/serieSurs.js';   // (18 déc., n°8) la série des achats : les sûrs d'abord
 import { fileSansAchat, sansAchatRelie, aRelierJournee, meilleureSuggestion, texteSuggestion, cibleAnnonce } from "../achatsARelier.js";
@@ -7744,6 +7746,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [actionsSelOpen, setActionsSelOpen] = useState(false);
   const [repubDepart, setRepubDepart] = useState(false);
   const [repubMainOuvert, setRepubMainOuvert] = useState(null);
+  // (22 déc., cloud-annonces) La feuille « Cloud » (src/cloud/FeuilleCloud.jsx) : ouverte par `?tab=cloud` / la ligne du menu (vue « cloud »).
+  const [cloudOuvert, setCloudOuvert] = useState(false);
   // (14 déc., republier-main-cote) Les annonces dont « Republier » a été touché : la feuille du choix (extension / à la main).
   const [choixRepub, setChoixRepub] = useState(null);
   // (6 nov.) Plusieurs annonces « à la main » : traitées une par une ({ liste, i }, « paire 2/5 »).
@@ -24404,6 +24408,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const appliquer=()=>{
       // (9 nov., lot AL) « Republier » est une vue d'Annonces : tout chemin vers elle (ancienne entrée du menu, lien, `?tab=republier`) l'ouvre.
       if(only==='annonces' && prendreVue('republier')) setAnnSort('republier');
+      if(only==='annonces' && prendreVue('cloud')) setCloudOuvert(true);   // (22 déc., cloud-annonces)
       if(only==='annonces' && prendreVue('dorment')) { setModeDort('dort'); setAnnSort('sleeping'); }
       // (11 nov., lot quoi-republier) Ma journée « N annonces anciennes et peu vues » ⇒ la vue Republier (la carte en tête).
       if(only==='annonces' && prendreVue('quoirepublier')) setAnnSort('republier');
@@ -36037,6 +36042,21 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           envoyer={(mode, plans, options)=>republierDansApp(ch.filter(x=>x.etat==='en-ligne').map(x=>({ compte:String(x.uid), id:String(x.id), num:numDeAnnonceAgir(x.id) })), null, mode==='vite' || mode==='horsligne' ? mode : '', plans || null, options || null)}   /* (18 déc., republier-choix) tout de suite · brouillon puis en ligne · laisser en brouillon */
           onRefus={(r)=>{ setChoixRepub(null); toast(texteRaisonAgir(r && r.verdict) || tr('rs.raison.pasParti')); }}
           onMain={()=>{ setChoixRepub(null); lancerActionSel('main', ch); }}/>;
+      })()}
+      {/* (22 déc., cloud-annonces) « Cloud » : les faits de CET écran par IDENTITÉ (src/cloud/cloud.js) — présentes = la lecture
+         complète d'Annonces (`annoncesPresentes` : en ligne, masquées, à confirmer ; pas lue en entier ⇒ null, « — »), ventes prouvées
+         (`identiteAnnonce`), revenues prouvées (annulée avant l'envoi, retour revenu). « À la main » = « Republier à la main » depuis le coffre. */}
+      {only==='annonces' && cloudOuvert && (()=>{
+        const lu = Array.isArray(listings.items) && !listings.loading && !listings.incomplet && !listings.error;
+        const revenus = new Set(((retoursSuivis && Array.isArray(retoursSuivis.remises)) ? retoursSuivis.remises : []).filter((l)=>l && l.plateforme==='vinted' && l.itemId).map((l)=>String(l.itemId)));
+        const ventesC = Array.isArray(sales.items) ? ventesParAnnonceCloud(sales.items, { identite: identiteAnnonce,
+          vendue: (o) => String(o.status || '').trim() !== '' && classifyOrderStatus(o.status) !== 'cancelled' && String(o.transaction_user_status || '') !== 'failed',
+          revenue: (o) => o.transaction_id != null && txnAnnuleeAvantEnvoi(o.transaction_id) === true, revenus }) : new Map();
+        return <Suspense fallback={null}><FeuilleCloudParesseuse ouverte onFermer={()=>setCloudOuvert(false)} lireTout={lireTout} askConfirm={askConfirm} euros={fmt}
+          nomCompte={(uid)=>{ const a=(accounts||[]).find(x=>String(x.vinted_user_id)===String(uid)); return a ? accNameOf(a) : ''; }}
+          presentes={lu && Array.isArray(sales.items) ? presentesAnnonceIds : null} ventes={ventesC} numeroDe={(id)=>((numeros[id]||{}).numero||'')}
+          ecarte={(uid)=>!!acctOff(uid)}
+          onMain={(l)=>{ setCloudOuvert(false); const p = paireARemettre({ item:String(l.id), uid:String(l.compte), num:String(l.num||''), titre:l.titre||'', prix:l.prix, photo:l.photo||'', domain:'www.vinted.fr', tx:'', archive: !!l.num && !numeroReprenable(l.num), sansNum: !l.num }, { reprenable: numeroReprenable }); if (p) setRepubMainOuvert(p); }}/></Suspense>;
       })()}
       {repubMainOuvert && (()=>{
         const p = repubMainOuvert; const s = repubMainEff[String(p.ancienId||p.id)] || null;

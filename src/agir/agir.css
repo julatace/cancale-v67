@@ -244,3 +244,13 @@ button[data-agir="lecture"]:active, [role="button"][data-agir="lecture"]:active 
 .vrm-ag-apercu { margin: 0 var(--n-marge, 16px) 12px; }
 .vrm-ag-resume-s { margin: 4px 0 0; font-size: 13px; color: var(--n-encre-2, #555); }
 @media (min-width: 900px) { .vrm-ag-barre { left: var(--n-laterale-l, 0px); } }
+
+/* (22 déc., cloud-annonces) « Cloud » — src/cloud/FeuilleCloud.jsx : la phrase, la note d'attente, le nom du compte avec le logo,
+   la bande de photos de l'article (défile seule, jamais la page), sa description, son bouton. Jetons du VRM natif seulement. */
+.vrm-cloud-phrase, .vrm-cloud-note { margin: 0 var(--n-marge) 8px; color: var(--n-encre-2); font-size: 15px; line-height: 1.4; }
+.vrm-cloud-note { font-size: 13px; }
+.vrm-cloud-compte { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.vrm-cloud-photos { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; padding: 10px 12px; scrollbar-width: thin; }
+.vrm-cloud-photos > * { flex: 0 0 auto; }
+.vrm-cloud-desc { margin: 0; padding: 12px 14px; color: var(--n-encre); font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.vrm-cloud-fiche-action { display: flex; justify-content: center; padding: 8px var(--n-marge) 16px; }
