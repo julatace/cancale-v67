@@ -114,7 +114,7 @@ async function audit() {
 
 // ── --prouve : rouge sur origin/main et sur chaque mutation ──
 const MUTATIONS = [
-  ['Gratuit écrit la liste des ventes', 'api/_lib/gratuits-legers.js', "'presence', 'vente']),", "'presence', 'vente', 'ventes']),"],
+  ['Gratuit écrit la liste des ventes', 'api/_lib/gratuits-legers.js', "'presence', 'vente', 'bordereau']),", "'presence', 'vente', 'bordereau', 'ventes']),"],
   ['vente ancienne permise', 'api/_lib/gratuits-legers.js', 'maintenant - d <= JOURS_VENTE_RECENTE * JOUR_MS', 'maintenant - d <= 9999 * JOUR_MS'],
   ['capture de fond au Gratuit', 'api/_lib/gratuits-legers.js', "return Number.isFinite(f) && f > maintenant ? { ok: true, raison: null } : { ok: false, raison: 'hors-fenetre' };", "return { ok: true, raison: null };"],
   ['effacement allumé par défaut', 'api/_lib/gratuits-legers.js', "return v === '1' ? 'reel'", "return v !== 'simulation' ? 'reel'"],
