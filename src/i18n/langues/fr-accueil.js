@@ -342,7 +342,7 @@ export default {
   "accueil.faq.sites.r2": "{nomGratuit} et {nomExt} (jusqu’à {n} comptes) : Vinted seulement. {nomPro} : les quatre sites, comptes illimités.",
   "accueil.faq.urssaf.q": "VRM calcule-t-il ce que je déclare à l’URSSAF ?",
   "accueil.faq.urssaf.r1": "Oui, avec {nomPro} : ton chiffre d’affaires est daté au jour où l’argent est reçu, mois par mois, et ta cotisation est estimée à ton taux.",
-  "accueil.faq.urssaf.r2": "Une vente sans date de versement est signalée, jamais devinée.",
+  "accueil.faq.urssaf.r2": "Une vente dont l'argent n'est pas encore arrivé est signalée, jamais devinée.",
   "accueil.faq.urssaf.lien": "Calculer gratuitement, sans compte",
   "accueil.offres.an": { one: "Ou à l’année, {n} mois offert : {nomExt} {ext}, {nomPro} {pro}.", other: "Ou à l’année, {n} mois offerts : {nomExt} {ext}, {nomPro} {pro}." },
   "accueil.offres.jour": "{nom} revient à {prix} par jour.",

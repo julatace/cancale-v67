@@ -16929,6 +16929,7 @@ const ICON_PATHS = {
   avisListe: <><path d="M6.00 3.80L6.82 5.87L9.04 6.01L7.33 7.43L7.88 9.59L6.00 8.40L4.12 9.59L4.67 7.43L2.96 6.01L5.18 5.87Z"/><path d="M12 7h9"/><path d="M6.00 13.80L6.82 15.87L9.04 16.01L7.33 17.43L7.88 19.59L6.00 18.40L4.12 19.59L4.67 17.43L2.96 16.01L5.18 15.87Z"/><path d="M12 17h9"/></>,
   scan: <><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7v10"/><path d="M12 7v10"/><path d="M17 7v10"/></>,
   printer: <><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></>,
+  etiquetteColis: <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6"/><path d="M7 13h10"/><path d="M15 9h2"/></>,   // (22 déc. soir) l'étiquette d'envoi eBay (Paramètres → eBay → Étiquettes)
   camera: <><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></>,
   calendar: <><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></>,
   filter: <><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></>,

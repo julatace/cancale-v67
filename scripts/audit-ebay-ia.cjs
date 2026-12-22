@@ -15,11 +15,11 @@ const { execFileSync } = require('child_process');
 let RACINE = path.join(__dirname, '..');
 const MUT = (process.argv.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
 const MUTATIONS = {
-  litige: ["if (estLitigeEbay(q)) return { action: 'julien', raison: 'litige', type: 'litige' };", ''],
-  suspect: ["if (estSuspectEbay(q)) return { action: 'julien', raison: 'suspect', type: 'suspect' };", ''],
+  litige: ["if (estLitigeEbay(q)) return { action: 'vendeur', raison: 'litige', type: 'litige' };", ''],
+  suspect: ["if (estSuspectEbay(q)) return { action: 'vendeur', raison: 'suspect', type: 'suspect' };", ''],
   nombres: ['for (const x of lus) { if (!permis.has(x) && !permis.has(String(Number(x)))) return null; }', ''],
   plancher: ['&& contreC >= plancherC)) return', ')) return'],
-  inconnue: ["if (!regle) return { action: 'julien', raison: type === 'autre' ? 'question-inconnue' : 'fait-pas-dans-la-fiche', type };", "if (!regle) regle = 'Bonjour, merci pour votre message.';"],
+  inconnue: ["if (!regle) return { action: 'vendeur', raison: type === 'autre' ? 'question-inconnue' : 'fait-pas-dans-la-fiche', type };", "if (!regle) regle = 'Bonjour, merci pour votre message.';"],
 };
 if (process.argv.includes('--prouve')) {
   let rouges = 0;
@@ -56,23 +56,23 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '�
   const d1 = await I.decisionMessageEbay({ texte: 'Je veux être remboursé, le colis est pas reçu', fiche, ia: iaSage });
   const d2 = await I.decisionMessageEbay({ texte: 'Paiement par PayPal ? mon numéro 06 12 34 56 78', fiche, ia: iaSage });
   const d2b = await I.decisionMessageEbay({ texte: 'Regarde https://exemple.com/x', fiche });
-  dit(d1.action === 'julien' && d1.raison === 'litige', '1 un litige (remboursement, pas reçu) ⇒ aucune réponse, à Julien', JSON.stringify(d1));
-  dit(d2.action === 'julien' && d2.raison === 'suspect' && d2b.action === 'julien', '2 une conversation suspecte (paiement hors eBay, téléphone, lien) ⇒ aucune réponse', JSON.stringify([d2.raison, d2b.raison]));
+  dit(d1.action === 'vendeur' && d1.raison === 'litige', '1 un litige (remboursement, pas reçu) ⇒ aucune réponse, à Julien', JSON.stringify(d1));
+  dit(d2.action === 'vendeur' && d2.raison === 'suspect' && d2b.action === 'vendeur', '2 une conversation suspecte (paiement hors eBay, téléphone, lien) ⇒ aucune réponse', JSON.stringify([d2.raison, d2b.raison]));
 
   // 2. Aucun fait inventé.
   const d3 = await I.decisionMessageEbay({ texte: 'Quelle est la longueur de la semelle en cm ?', fiche, ia: iaBavarde });
-  dit(d3.action === 'julien' && /mesure/.test(d3.raison), '3 une mesure jamais écrite ⇒ à Julien (ni règle ni IA ne l’invente)', JSON.stringify(d3));
+  dit(d3.action === 'vendeur' && /mesure/.test(d3.raison), '3 une mesure jamais écrite ⇒ à Julien (ni règle ni IA ne l’invente)', JSON.stringify(d3));
   const d4 = await I.decisionMessageEbay({ texte: 'Quelle pointure ?', fiche, ia: iaBavarde });
   dit(d4.action === 'repondre' && d4.par === 'regle' && /42/.test(d4.texte) && !/28|cm|tache|exemple/.test(d4.texte), '4 l’IA qui ajoute « 28 cm », une tache et un lien est REFUSÉE : la règle sûre (42) part', JSON.stringify(d4));
   const d5 = await I.decisionMessageEbay({ texte: 'Quelle pointure ?', fiche, ia: iaSage });
   dit(d5.action === 'repondre' && d5.par === 'ia', '5 l’IA qui ne dit que les faits est gardée', JSON.stringify(d5));
   const d6 = await I.decisionMessageEbay({ texte: 'Quelle pointure ?', fiche: { ...fiche, taille: '' } });
-  dit(d6.action === 'julien' && d6.raison === 'fait-pas-dans-la-fiche', '6 la pointure absente de la fiche ⇒ à Julien', JSON.stringify(d6));
+  dit(d6.action === 'vendeur' && d6.raison === 'fait-pas-dans-la-fiche', '6 la pointure absente de la fiche ⇒ à Julien', JSON.stringify(d6));
   const d7 = await I.decisionMessageEbay({ texte: 'Vous habitez où ?', fiche });
-  dit(d7.action === 'julien' && d7.raison === 'question-inconnue', '7 une question inconnue ⇒ à Julien, dit (jamais un silence)', JSON.stringify(d7));
+  dit(d7.action === 'vendeur' && d7.raison === 'question-inconnue', '7 une question inconnue ⇒ à Julien, dit (jamais un silence)', JSON.stringify(d7));
   dit(I.filtreSortieEbay('Elle fait 28 cm.', { nombres: ['42'] }) === null && I.filtreSortieEbay('Pointure 42.', { nombres: ['42'] }) === 'Pointure 42.', '8 le filtre : un nombre hors des faits ⇒ refusé', '');
   const d9 = await I.decisionMessageEbay({ texte: 'Toujours disponible ?', fiche: { ...fiche, enLigne: null } });
-  dit(d9.action === 'julien', '9 « disponible ? » sans preuve d’en ligne ⇒ à Julien (pas su ≠ oui)', JSON.stringify(d9));
+  dit(d9.action === 'vendeur', '9 « disponible ? » sans preuve d’en ligne ⇒ à Julien (pas su ≠ oui)', JSON.stringify(d9));
 
   // 3. Les montants : jamais sous le plancher ; l'offre aux observateurs sans montant.
   const c1 = I.phraseContreOffre({ contreC: 5400, plancherC: 5400, finale: true });

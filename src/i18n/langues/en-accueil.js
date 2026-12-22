@@ -342,7 +342,7 @@ export default {
   "accueil.faq.sites.r2": "{nomGratuit} and {nomExt} (up to {n} accounts): Vinted only. {nomPro}: all four sites, unlimited accounts.",
   "accueil.faq.urssaf.q": "Does VRM calculate what I declare to URSSAF?",
   "accueil.faq.urssaf.r1": "Yes, with {nomPro}: your turnover is dated on the day the money is received, month by month, and your contribution is estimated at your rate.",
-  "accueil.faq.urssaf.r2": "A sale without a payout date is flagged, never guessed.",
+  "accueil.faq.urssaf.r2": "A sale whose money hasn't arrived yet is flagged, never guessed.",
   "accueil.faq.urssaf.lien": "Calculate for free, no account",
   "accueil.offres.an": { one: "Or yearly, {n} month free: {nomExt} {ext}, {nomPro} {pro}.", other: "Or yearly, {n} months free: {nomExt} {ext}, {nomPro} {pro}." },
   "accueil.offres.jour": "{nom} comes to {prix} a day.",

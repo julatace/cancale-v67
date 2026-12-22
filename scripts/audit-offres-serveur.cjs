@@ -216,9 +216,27 @@ const req = ({ mode, jwt, corps }) => {
 (async () => {
   Object.assign(process.env, { SUPABASE_SERVICE_KEY: SERVICE, VRM_OWNER_UID: PROP, STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '' });
   let compte, OS;
+  // (22 déc. soir, train eBay) « VRM se lance avec Vinted seul » (api/_lib/plateformes-ouvertes.js) ferme Leboncoin,
+  // Vestiaire et eBay aux clients AVANT toute règle d'offre. Les règles d'offre ci-dessous jugent le jour où Julien les
+  // ouvre : elles tournent sur une COPIE de l'arbre où l'interrupteur vaut les quatre plateformes (rien d'autre ne change).
+  // La porte elle-même est jugée à part (« Vinted seul ») sur l'arbre réel, et par scripts/audit-vinted-seul.cjs.
+  const VS_AVANT = "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted']);";
+  let RACINE_PLANS = RACINE;
+  {
+    const f = path.join(RACINE, 'api', '_lib', 'plateformes-ouvertes.js');
+    const t = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+    if (t.includes(VS_AVANT)) {
+      RACINE_PLANS = fs.mkdtempSync(path.join(require('os').tmpdir(), 'offres-ouvertes-'));
+      for (const d of ['api', 'src']) fs.cpSync(path.join(RACINE, d), path.join(RACINE_PLANS, d), { recursive: true });
+      fs.copyFileSync(path.join(RACINE, 'package.json'), path.join(RACINE_PLANS, 'package.json'));
+      try { fs.symlinkSync(fs.realpathSync(path.join(RACINE_DEPOT, 'node_modules')), path.join(RACINE_PLANS, 'node_modules')); } catch (_) { /* facultatif */ }
+      fs.writeFileSync(path.join(RACINE_PLANS, 'api', '_lib', 'plateformes-ouvertes.js'), t.replace(VS_AVANT, "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted', 'leboncoin', 'vestiaire', 'ebay']);"));
+      process.on('exit', () => { try { fs.rmSync(RACINE_PLANS, { recursive: true, force: true }); } catch (_) { /* rien */ } });
+    }
+  }
   try {
-    compte = (await import('file://' + path.join(RACINE, 'api', 'compte.js'))).default;
-    OS = await import('file://' + path.join(RACINE, 'api', '_lib', 'offres-serveur.js'));
+    compte = (await import('file://' + path.join(RACINE_PLANS, 'api', 'compte.js'))).default;
+    OS = await import('file://' + path.join(RACINE_PLANS, 'api', '_lib', 'offres-serveur.js'));
   } catch (e) { dit(false, 'api/compte.js et api/_lib/offres-serveur.js se chargent', e.message); console.log(`\n${ko} rouge(s)`); process.exit(1); }
   const appel = async (mode, jwt, corps) => { const r = faireRes(); await compte(req({ mode, jwt, corps }), r); return r; };
   // (21 déc.) L'extension dit QUEL compte Vinted agit (`compte`) ; 7001 par défaut, `compte: null` pour ne rien dire.
@@ -479,5 +497,12 @@ const req = ({ mode, jwt, corps }) => {
   });
 
   console.log(`\n${ko ? '❌' : '✅'} audit-offres-serveur : ${ok} vert(s), ${ko} rouge(s)`);
+  // « Vinted seul », sur l'arbre RÉEL : un client n'a aucun geste Leboncoin / Vestiaire / eBay ; le propriétaire garde tout.
+  if (RACINE_PLANS !== RACINE) {
+    const OSr = await import('file://' + path.join(RACINE, 'api', '_lib', 'offres-serveur.js'));
+    const cli = [];
+    for (const site of ['leboncoin', 'vestiaire', 'ebay']) cli.push(await OSr.decisionServeur('aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', { proprietaire: false, obligatoire: false }, 'clic', site, {}));
+    dit(cli.every((d) => d && d.ok === false && d.raison === 'bientot'), 'Vinted seul (arbre réel) : un client ⇒ « bientot » sur Leboncoin, Vestiaire, eBay', JSON.stringify(cli.map((d) => d && d.raison)));
+  }
   process.exit(ko ? 1 : 0);
 })();

@@ -57,7 +57,7 @@ if (MUT) {
   if (MUT === 'seuilretrait') remplace(L, 'export const aTravail = (c) => !!c && (unAllume(c.reglages) || seuilsARetirer(c));', 'export const aTravail = (c) => !!c && unAllume(c.reglages);');
   if (MUT === 'seuilconfirme') remplace('src/ebay/automatismes.js', "export const MOTEURS = Object.freeze(['baisse', 'offres', 'paliers', 'relance', 'seuil']);", "export const MOTEURS = Object.freeze(['baisse', 'offres', 'paliers', 'relance']);");
   // (14 déc.) Une baisse « en-cours » coupée : jamais tranchée (bloquée à vie) · tranchée sans relire · tue sans le dire.
-  if (MUT === 'ialitige') remplace('src/ebay/iaEbay.js', "if (estLitigeEbay(q)) return { action: 'julien', raison: 'litige', type: 'litige' };", '');
+  if (MUT === 'ialitige') remplace('src/ebay/iaEbay.js', "if (estLitigeEbay(q)) return { action: 'vendeur', raison: 'litige', type: 'litige' };", '');
   if (MUT === 'iadefaut') remplace('src/ebay/automatismes.js', "ia: { actif: ia.actif === true,", "ia: { actif: ia.actif !== false,");
   if (MUT === 'iaplancher') remplace('src/ebay/iaEbay.js', '&& contreC >= plancherC)) return', ')) return');
   if (MUT === 'encours') remplace(L, "if (!(t - (Number(der.at) || 0) > EN_COURS_COUPE_MS)) { await saute('baisse', a.itemId, num, 'en-cours'); continue; }", 'continue;');
@@ -493,7 +493,7 @@ const tousLesCorps = [];
     const env = p1.journal.filter((x) => x.appel === 'AddMemberMessageRTQ');
     dit(env.length === 1 && /<ParentMessageID>m1<\/ParentMessageID>/.test(env[0].corps) && /42/.test(env[0].corps), 'L2 la pointure ÉCRITE chez eBay (42) est répondue, une fois', env.map((x) => balise(x.corps, 'Body')).join(' | '));
     const jr = etatAuto().journal.filter((e) => e.moteur === 'ia');
-    dit(jr.some((e) => e.etat === 'julien' && e.raison === 'litige') && jr.some((e) => e.etat === 'julien' && e.raison === 'suspect') && jr.some((e) => e.etat === 'julien' && e.raison === 'mesure-pas-dans-la-fiche'),
+    dit(jr.some((e) => e.etat === 'vendeur' && e.raison === 'litige') && jr.some((e) => e.etat === 'vendeur' && e.raison === 'suspect') && jr.some((e) => e.etat === 'vendeur' && e.raison === 'mesure-pas-dans-la-fiche'),
       'L3 litige, conversation suspecte, mesure inconnue ⇒ AUCUNE réponse, passés à Julien (dit au journal)', JSON.stringify(jr.map((e) => e.raison)));
     const p2 = await passer(T0 + 2 * 3600000);
     dit(!p2.journal.some((x) => x.appel === 'AddMemberMessageRTQ'), 'L4 une réponse par message, jamais deux', '');

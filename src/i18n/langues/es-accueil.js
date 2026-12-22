@@ -342,7 +342,7 @@ export default {
   "accueil.faq.sites.r2": "{nomGratuit} y {nomExt} (hasta {n} cuentas): solo Vinted. {nomPro}: los cuatro sitios, cuentas ilimitadas.",
   "accueil.faq.urssaf.q": "¿VRM calcula lo que declaro a la URSSAF?",
   "accueil.faq.urssaf.r1": "Sí, con {nomPro}: tu volumen de negocio se fecha el día en que recibes el dinero, mes a mes, y tu cotización se estima a tu tipo.",
-  "accueil.faq.urssaf.r2": "Una venta sin fecha de pago se señala, nunca se adivina.",
+  "accueil.faq.urssaf.r2": "Una venta cuyo dinero aún no ha llegado se señala, nunca se adivina.",
   "accueil.faq.urssaf.lien": "Calcular gratis, sin cuenta",
   "accueil.offres.an": { one: "O al año, {n} mes gratis: {nomExt} {ext}, {nomPro} {pro}.", other: "O al año, {n} meses gratis: {nomExt} {ext}, {nomPro} {pro}." },
   "accueil.offres.jour": "{nom} sale a {prix} al día.",

@@ -342,7 +342,7 @@ export default {
   "accueil.faq.sites.r2": "{nomGratuit} ed {nomExt} (fino a {n} account): solo Vinted. {nomPro}: tutti e quattro i siti, account illimitati.",
   "accueil.faq.urssaf.q": "VRM calcola quanto dichiaro all’URSSAF?",
   "accueil.faq.urssaf.r1": "Sì, con {nomPro}: il tuo fatturato è datato al giorno in cui ricevi il denaro, mese per mese, e il contributo è stimato alla tua aliquota.",
-  "accueil.faq.urssaf.r2": "Una vendita senza data di pagamento viene segnalata, mai indovinata.",
+  "accueil.faq.urssaf.r2": "Una vendita il cui denaro non è ancora arrivato viene segnalata, mai indovinata.",
   "accueil.faq.urssaf.lien": "Calcola gratis, senza account",
   "accueil.offres.an": { one: "O all’anno, {n} mese in omaggio: {nomExt} {ext}, {nomPro} {pro}.", other: "O all’anno, {n} mesi in omaggio: {nomExt} {ext}, {nomPro} {pro}." },
   "accueil.offres.jour": "{nom} costa {prix} al giorno.",

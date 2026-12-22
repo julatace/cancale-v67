@@ -476,7 +476,7 @@ export async function passageCompte(k) {
       if (deja) continue;                                    // une réponse (ou un « à toi ») par message, jamais deux
       const a = parId.get(m.itemId);
       const num = a ? identite(a) : '';
-      const aJulien = async (raison) => noter((c, j) => { c.reponses[m.id] = { at: t, etat: 'julien', raison }; j({ at: t, moteur: 'ia', itemId: m.itemId, num, etat: 'julien', raison }); });
+      const aJulien = async (raison) => noter((c, j) => { c.reponses[m.id] = { at: t, etat: 'vendeur', raison }; j({ at: t, moteur: 'ia', itemId: m.itemId, num, etat: 'vendeur', raison }); });
       if (k.exclus === null || k.exclus === undefined) { await saute('ia', m.itemId, num, 'exclusion-pas-sue'); break; }
       if (k.exclus.has(cleAcheteur(m.sender))) { if (!(await aJulien('exclu'))) break; continue; }
       if (!a) { if (!(await aJulien('annonce-pas-en-ligne'))) break; continue; }

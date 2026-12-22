@@ -2845,8 +2845,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       ebayCompte && { id:'ebay-vente', type:'nav', ic:'trier', lib:tr('evente.titre'), desc:tr('evente.reglages.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-vente')); } catch (_) {} }, data:{ 'data-reglage-ebay-vente':'' } },
       // (22 déc. soir, lot ebay-fini) eBay › Étiquettes (achat sur SON réglage, éteint par défaut : src/ebay/EtiquettesEbay.jsx) et
       // « Paramètres du compte » : identité, paiements, mot de passe n'ont aucune route officielle — la rangée ouvre LA page d'eBay.
-      ebayCompte && { id:'ebay-etiquettes', type:'nav', ic:'printer', lib:tr('efi.etq.titre'), desc:tr('efi.etq.lib'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-etiquettes')); } catch (_) {} }, data:{ 'data-reglage-ebay-etiquettes':'' } },
-      ebayCompte && { id:'ebay-compte-ebay', type:'nav', ic:'compte', lib:tr('efi.cpt.lib'), desc:tr('efi.cpt.sous'), onClick:()=>{ try { window.open('https://www.ebay.fr/mye/myebay/settings', '_blank', 'noopener'); } catch (_) {} }, data:{ 'data-reglage-ebay-compte':'' } },
+      ebayCompte && { id:'ebay-etiquettes', type:'nav', ic:'etiquetteColis', lib:tr('efi.etq.titre'), desc:tr('efi.etq.lib'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-etiquettes')); } catch (_) {} }, data:{ 'data-reglage-ebay-etiquettes':'' } },
+      ebayCompte && { id:'ebay-compte-ebay', type:'nav', ic:'sortir', lib:tr('efi.cpt.lib'), desc:tr('efi.cpt.sous'), onClick:()=>{ try { window.open('https://www.ebay.fr/mye/myebay/settings', '_blank', 'noopener'); } catch (_) {} }, data:{ 'data-reglage-ebay-compte':'' } },
       ebayCompte && { id:'ebay-recherches', type:'nav', ic:'jumelles', lib:tr('ebay.recherches.titre'), desc:'', onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-recherches')); } catch (_) {} }, data:{ 'data-reglage-ebay-recherches':'' } },
     ]},
     { id:'emails-reglages', titre:tr('reglages.groupe.emails-reglages'), items:[

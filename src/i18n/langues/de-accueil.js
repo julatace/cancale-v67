@@ -342,7 +342,7 @@ export default {
   "accueil.faq.sites.r2": "{nomGratuit} und {nomExt} (bis zu {n} Konten): nur Vinted. {nomPro}: alle vier Seiten, unbegrenzte Konten.",
   "accueil.faq.urssaf.q": "Berechnet VRM, was ich der URSSAF melde?",
   "accueil.faq.urssaf.r1": "Ja, mit {nomPro}: dein Umsatz wird auf den Tag datiert, an dem das Geld eingeht, Monat für Monat, und dein Beitrag wird zu deinem Satz geschätzt.",
-  "accueil.faq.urssaf.r2": "Ein Verkauf ohne Auszahlungsdatum wird gemeldet, nie geraten.",
+  "accueil.faq.urssaf.r2": "Ein Verkauf, dessen Geld noch nicht angekommen ist, wird gemeldet, nie geraten.",
   "accueil.faq.urssaf.lien": "Kostenlos berechnen, ohne Konto",
   "accueil.offres.an": { one: "Oder jährlich, {n} Monat geschenkt: {nomExt} {ext}, {nomPro} {pro}.", other: "Oder jährlich, {n} Monate geschenkt: {nomExt} {ext}, {nomPro} {pro}." },
   "accueil.offres.jour": "{nom} kostet {prix} pro Tag.",

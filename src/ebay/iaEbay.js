@@ -124,19 +124,19 @@ export function filtreSortieEbay(texte, { nombres = [], max = REPONSE_MAX } = {}
 }
 
 // ── LA DÉCISION POUR UN MESSAGE D'ACHETEUR ─────────────────────────────────
-// Rend { action: 'repondre', texte, type, par: 'regle' | 'ia' } ou { action: 'julien', raison, type }.
+// Rend { action: 'repondre', texte, type, par: 'regle' | 'ia' } ou { action: 'vendeur', raison, type }.
 // `ia` (facultatif) : async ({ consigne, faits, question, langue, profil }) => texte — le moteur de la branche
 // `claude/ia-reponses-22dec` (Chrome côté app, IA en ligne côté serveur). Absent ⇒ règles sûres seules.
 export async function decisionMessageEbay({ texte, fiche, langue = 'fr', profil = 'cordial', ia = null } = {}) {
   const q = str(texte);
-  if (!q) return { action: 'julien', raison: 'vide', type: 'autre' };
-  if (estLitigeEbay(q)) return { action: 'julien', raison: 'litige', type: 'litige' };
-  if (estSuspectEbay(q)) return { action: 'julien', raison: 'suspect', type: 'suspect' };
+  if (!q) return { action: 'vendeur', raison: 'vide', type: 'autre' };
+  if (estLitigeEbay(q)) return { action: 'vendeur', raison: 'litige', type: 'litige' };
+  if (estSuspectEbay(q)) return { action: 'vendeur', raison: 'suspect', type: 'suspect' };
   const f = faitsEbay(fiche);
   const type = typeQuestionEbay(q);
   // Ce qu'aucune fiche ne dit jamais seule : mesures, prix (la négociation passe par l'offre d'eBay) ⇒ à Julien.
-  if (type === 'mesure') return { action: 'julien', raison: 'mesure-pas-dans-la-fiche', type };
-  if (type === 'prix') return { action: 'julien', raison: 'prix', type };
+  if (type === 'mesure') return { action: 'vendeur', raison: 'mesure-pas-dans-la-fiche', type };
+  if (type === 'prix') return { action: 'vendeur', raison: 'prix', type };
   let regle = null, nombres = [];
   if (type === 'dispo' && f.enLigne === true) regle = phrase('dispo', langue, profil);
   if (type === 'taille' && f.taille) { regle = phrase('taille', langue, profil, f.taille); nombres = [f.taille]; }
@@ -150,9 +150,9 @@ export async function decisionMessageEbay({ texte, fiche, langue = 'fr', profil 
       if (g && regle) return { action: 'repondre', texte: g, type, par: 'ia' };
     } catch (_) { /* l'IA muette : la règle sûre, sinon Julien */ }
   }
-  if (!regle) return { action: 'julien', raison: type === 'autre' ? 'question-inconnue' : 'fait-pas-dans-la-fiche', type };
+  if (!regle) return { action: 'vendeur', raison: type === 'autre' ? 'question-inconnue' : 'fait-pas-dans-la-fiche', type };
   const g = filtreSortieEbay(regle, { nombres });
-  return g ? { action: 'repondre', texte: g, type, par: 'regle' } : { action: 'julien', raison: 'filtre', type };
+  return g ? { action: 'repondre', texte: g, type, par: 'regle' } : { action: 'vendeur', raison: 'filtre', type };
 }
 
 // ── LA PHRASE D'UNE CONTRE-OFFRE (SellerResponse) ──────────────────────────

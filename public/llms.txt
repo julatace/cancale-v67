@@ -44,7 +44,7 @@ Oui, une fois : l’extension s’installe sur ton ordinateur et lit tes compte
 
 ### VRM calcule-t-il ce que je déclare à l’URSSAF ?
 
-Oui, avec Tout VRM : ton chiffre d’affaires est daté au jour où l’argent est reçu, mois par mois, et ta cotisation est estimée à ton taux. Une vente sans date de versement est signalée, jamais devinée.
+Oui, avec Tout VRM : ton chiffre d’affaires est daté au jour où l’argent est reçu, mois par mois, et ta cotisation est estimée à ton taux. Une vente dont l'argent n'est pas encore arrivé est signalée, jamais devinée.
 
 ### Comment j’arrête ?
 
