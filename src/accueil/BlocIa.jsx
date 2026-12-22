@@ -6,6 +6,7 @@
 // (`accueil.ia.*`, 5 langues, src/i18n/langues/*-accueil.js). Aucun style en ligne : accueil.css (`.av-ia`) et tarifs.css.
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { DETOURAGE_POUR_TOUS } from '../accueil-reglages.js';   // la page ne parle du détourage que s'il vaut `true`
 
 // L'icône ordinateur (un écran et son pied), à côté de la ligne « où » et de la ligne IA des offres.
 export const IconeOrdinateur = () => (
@@ -23,7 +24,7 @@ export default function BlocIa({ className = '' }) {
         <li data-ia-fonction="reponses">{tr('accueil.ia.reponses')}</li>
       </ul>
       <p className="av-ia-ou" data-ia-ou="ordinateur"><IconeOrdinateur />{tr('accueil.ia.ou')}</p>
-      <p className="av-ia-photos" data-ia-photos="partout">{tr('accueil.ia.photos')}</p>
+      {DETOURAGE_POUR_TOUS ? <p className="av-ia-photos" data-ia-photos="partout">{tr('accueil.ia.photos')}</p> : null}
     </div>
   );
 }

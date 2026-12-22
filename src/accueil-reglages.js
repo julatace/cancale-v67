@@ -18,7 +18,10 @@ export const EXTENSION_SUR_LE_STORE = false;
 
 // `true` quand la page d'accueil parle du détourage du Studio photo (18 déc. : il se fait dans le navigateur, sans
 // clé, pour tous). Tant qu'il vaut `false`, la page n'en dit RIEN (Julien n'a pas demandé d'en parler).
-export const DETOURAGE_POUR_TOUS = false;
+// (22 déc., lot accueil-iphone) Julien le demande : à côté des fonctions IA (« sur ordinateur, avec Chrome »), dire que le
+// détourage et la retouche des photos marchent PARTOUT, téléphone compris (src/accueil/BlocIa.jsx), pour ne pas laisser croire
+// le contraire. Aucun service tiers ni clé (CLAUDE.md §3 « Détourage »).
+export const DETOURAGE_POUR_TOUS = true;
 
 // `true` quand VRM compte vraiment les ventes Vestiaire Collective. Tant qu'il
 // vaut `false`, Vestiaire n'apparaît que dans la FAQ (« pas encore »).
