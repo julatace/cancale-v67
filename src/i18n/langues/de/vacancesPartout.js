@@ -73,5 +73,5 @@ export default {
   "vacp.bilan.messages": "Wartende Nachrichten",
   "vacp.bilan.aumoins": "mindestens {n}",
   "vacp.bilan.pourquoi": "Anzeigen: Leboncoin (die VRM pausiert hatte) und eBay (Bearbeitungszeiten zurückgesetzt). Vinted öffnet das ganze Konto. Nachrichten: ungelesene Unterhaltungen aus der Abwesenheit.",
-  "vacp.bilan.manque": "{n} Konto/Konten noch nicht gelesen: die Summe kann steigen."
+  "vacp.bilan.manque": { "one": "{n} Konto noch nicht gelesen: die Summe kann steigen.", "other": "{n} Konten noch nicht gelesen: die Summe kann steigen." }
 };

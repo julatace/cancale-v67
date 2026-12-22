@@ -73,5 +73,5 @@ export default {
   "vacp.bilan.messages": "Messages waiting",
   "vacp.bilan.aumoins": "at least {n}",
   "vacp.bilan.pourquoi": "Listings: Leboncoin (the ones VRM paused) and eBay (handling times restored). Vinted reopens the whole account. Messages: unread conversations that arrived while you were away.",
-  "vacp.bilan.manque": "{n} account(s) not read yet: the total may go up."
+  "vacp.bilan.manque": { "one": "{n} account not read yet: the total may go up.", "other": "{n} accounts not read yet: the total may go up." }
 };
