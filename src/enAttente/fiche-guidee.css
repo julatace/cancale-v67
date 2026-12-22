@@ -208,3 +208,7 @@
 .pm-long { white-space: pre-line; }
 .pm-etape[data-pm-vide] .pm-valeur { color: var(--n-encre-2); }
 .pm-pq { margin: 0; font-size: 13px; line-height: 1.4; color: var(--n-encre-2); }
+.fp-etat { padding: 8px 16px 0; }
+.fp-prog { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 16px; }
+.fp-heure { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--n-separateur, rgba(127,127,127,.3)); background: var(--n-carte, transparent); color: var(--n-texte); font: 15px var(--n-police, system-ui); }
+.fp-heure:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }

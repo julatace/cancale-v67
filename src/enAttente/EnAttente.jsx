@@ -37,6 +37,7 @@ import './en-attente.css';
 import { Etapes, Analyse, ChampsDetails, ChampsPrix, Proposition } from './FicheGuidee.jsx';
 import { fourchetteVue, texteAPublier, motsDeLigne } from '../publier/annonceVinted.js';
 import PublierMain from '../publier/PublierMain.jsx';
+import FinPublication from '../publier/FinPublication.jsx';   // (22 déc.) « dès que mon ordinateur est connecté », programmer, à la main
 import { numerosVendus } from '../publier/annonceLecture.js';
 import SuggestionChrome from '../publier/SuggestionChrome.jsx';   // (22 déc.) « Tu publies beaucoup : passe sur Chrome », une fois
 import { CLE_SUGGESTION_CHROME, noterIA } from '../publier/suggestionChrome.js';
@@ -766,9 +767,10 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
           <EnteteArticle photo={premiere ? <img src={premiere.img} alt=""/> : null} plaque={<Plaque numero={fait.numero} grand/>} titre={ficheVue.titre || tr('ea.sansTitre')}
             etat={manque.length ? tr('ea.pret.manque', { l: manque.map((k) => tr('ea.pret.champ.' + k)).join(', ') }) : tr('ea.pret.prete')} ton={manque.length ? 'ambre' : 'vert'} className="ea-tete" attrs={{ 'data-ea-numero': fait.numero, 'data-na-manque': manque.join(',') }}/>
         </div>
+        {/* (22 déc.) Préparé ici, publié dès que l'extension est connectée, ou programmé, ou à la main — la file EXISTANTE. */}
+        {ou && ou.site === 'vinted' ? <FinPublication M={M} fiche={{ ...ff, numero: ff.numero || fait.numero }} compte={ou.compte} onMain={ouvrirMain}/> : null}
         <Groupe titre={tr('na.ensuite')} attrs={{ 'data-na-ensuite': '' }}>
           <Rangee icone={<Glyphe nom="link" taille={20}/>} titre={tr('na.achat.relier')} sousTitre={tr('na.achat.pasRelie')} fin="chevron" onClick={() => ouvrirRelier(ff)} attrs={{ 'data-na-relier': '', 'data-na-achat': 'pas-relie' }}/>
-          <Rangee icone={<Glyphe nom="send" taille={20}/>} titre={tr('pm.ouvrir')} sousTitre={tr('pm.ouvrirSous')} fin="chevron" onClick={ouvrirMain} attrs={{ 'data-pm-ouvrir': fait.numero }}/>
           <Rangee icone={<Glyphe nom="save" taille={20}/>} titre={tr('na.photos.enregistrer')} sousTitre={sortie || tr('na.photos.sous')} fin="chevron" onClick={enregistrer} attrs={{ 'data-ea-enregistrer': '' }}/>
           <Pourquoi>{[fait.photosOk ? (ff.marquees ? tr('ea.pq.photosMarquees') : tr('ea.pq.photos')) : tr('ea.creeSansPhotos', { n: fait.numero }), tr('na.pq.achat'), tr('ea.prep.pied')].join(' ')}</Pourquoi>
         </Groupe>
