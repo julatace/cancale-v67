@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., stock-rapide) « Stock refait : rapide même avec 1000 articles » — modèle calculé une fois, étagère dessinée près de l'écran.
+  { id: 'stock-rapide', date: '2026-12-22', titre: 'Stock rapide, même avec 5 000 articles', phrase: 'Recherche instantanée, photos légères, défilement fluide.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (21 déc., scanner-introuvable) Julien (iPhone) : « Filigrane lu, article introuvable · Code k604622 » — l'article republié à la
   // main, sans N° ou retiré est trouvé ; la lecture se voit (photo balayée, « Photo 2 sur 3 »).
   { id: 'scanner-trouve-tout', date: '2026-12-21', titre: 'Scanner : chaque article filigrané retrouvé', phrase: 'Même republié à la main, sans N° ou retiré.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fgs-menu]' },

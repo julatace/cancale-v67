@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'stock-rapide': {
+    en: ['Fast Stock, even with 5,000 items', 'Instant search, light photos, smooth scrolling.'],
+    es: ['Stock rápido, incluso con 5000 artículos', 'Búsqueda instantánea, fotos ligeras, desplazamiento fluido.'],
+    it: ['Stock veloce, anche con 5000 articoli', 'Ricerca istantanea, foto leggere, scorrimento fluido.'],
+    de: ['Schneller Bestand, auch mit 5.000 Artikeln', 'Sofortige Suche, leichte Fotos, flüssiges Scrollen.'],
+  },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
     es: ['Tu empresa: se pide una sola vez', '«No, gracias» basta; todo sigue en Facturas.'],

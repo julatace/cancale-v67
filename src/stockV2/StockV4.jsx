@@ -214,7 +214,7 @@ function CartePaire({ s, a, sous, plaque = '', doublon = false, onClick = null, 
   const brut = (f && f.title) || (a && a.titre) || ''; const titre = brut ? titreTaille(brut, (a && a.taille) || null) : '—';   // (9 déc.) « Modèle · taille », affichage seul
   const photo = (f && f.photo) || (a && a.photo) || '';
   return (
-    <LigneListe image={<VignetteV4 src={photo} alt=""/>}
+    <LigneListe image={<VignetteV4 src={photo} alt="" reduire/>}
       titre={titre} sous={sous}
       fin={plaque ? <span className={cx('v4st-plaque', doublon && 'is-doublon')} data-v4st-plaque={plaque}>{plaque}</span> : null} onClick={onClick} attrs={attrs}/>
   );

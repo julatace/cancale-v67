@@ -43,6 +43,7 @@ import { AFFICHAGES, COULEURS_MEUBLE, reglagesDe, couleurMeuble } from '../etage
 import { ouvrirLigne, fermerLigne, attrsFicheLigne } from '../ficheLigne.js';   // (19 nov., fiche directe) la fiche d'un article est LA fiche de la paire
 import DansFiche from '../DansFiche.jsx';
 import AssistantRangement from '../rangement/AssistantRangement.jsx';   // (28 nov., lot agent-rangement) l'assistant : une conversation, puis le plan
+import { photoAssez, facteurEcran } from '../photoTaille.js';   // (22 déc., stock-rapide) la plus petite photo connue qui suffit
 import './stock-v2.css';
 const RES_PAR_PAGE_V2 = 30;   // (12 déc.) la recherche de l'ordinateur : les résultats montrés par page
 import './meubles.css';
@@ -586,7 +587,7 @@ function ContenuMeuble({ s, m, onArticle }) {
   return (
     <Groupe titre={tr('stp.contenu', { n: nombre(lignes.length) })} attrs={{ 'data-stp-contenu': lignes.length }}>
       {lignes.map(({ a, i, rang }) => { const f = a.cle ? s.ficheDe(a.cle) : null; const vendue = a.etat === 'vendue';
-        return <Rangee key={a.cle + ':' + i} vignette={<Vignette src={(f && f.photo) || ''} alt=""/>} titre={(f && f.title) || tr('stp.sansFiche')} lignes={2} plaque={<Plaque numero={a.num} doublon={!!a.double}/>}
+        return <Rangee key={a.cle + ':' + i} vignette={<Vignette src={(f && f.photo) || ''} alt="" reduire/>} titre={(f && f.title) || tr('stp.sansFiche')} lignes={2} plaque={<Plaque numero={a.num} doublon={!!a.double}/>}
           sousTitre={[vendue ? tr('stp.aSortirMaj') : '', placeEnMotsLongue(placeDe(m, i, rang), { avecPiece: false })].filter(Boolean).join(' · ')} fin="chevron"
           onClick={() => onArticle(i, a.cle)} attrs={{ 'data-stp-article': a.cle, 'data-stp-vendue': vendue ? '' : undefined }}/>; })}
     </Groupe>
@@ -746,7 +747,7 @@ const EtagereMeuble = React.memo(function EtagereMeuble({ s, m, statut, tot }) {
           return (
             <button type="button" className="et-place is-prise" {...attrs} {...cintre(o)} data-case-num={o.cle || undefined} data-et-statut={st || 'aucun'} data-et-estompe={estompe ? '' : undefined}
               aria-label={[tr('natif.plaque.numero', { numero: String(o.num) }), o.titre, mot, label].filter(Boolean).join(' · ')} onClick={onClick}>
-              <span className="et-photo" aria-hidden="true">{o.photo ? <img src={o.photo} alt="" loading="lazy" decoding="async" draggable="false"/> : <span className="et-sans">{Icon ? <Icon name="box" size={22}/> : null}</span>}</span>
+              <span className="et-photo" aria-hidden="true">{o.photo ? <img src={photoAssez(o.photo, Math.ceil(facteurEcran() * 76))} alt="" loading="lazy" decoding="async" draggable="false"/> : <span className="et-sans">{Icon ? <Icon name="box" size={22}/> : null}</span>}</span>
               {mot ? <span className="et-mot" aria-hidden="true" data-et-mot={st}>{mot}</span> : null}
               <span className="et-plaque" aria-hidden="true"><Plaque numero={o.num} doublon={!!o.double}/></span>
             </button>);
@@ -927,7 +928,7 @@ export default function StockV2({ s }) {
   // « À RANGER » : la rangée entière range CET article (Julien : plus de « toucher l'article, puis à droite »).
   const ligneARanger = (l) => {
     const peut = s.peutRanger(l.cle);
-    return <Rangee key={l.key} vignette={<Vignette src={l.photo || ''} alt=""/>} titre={l.titre || '—'} lignes={2} plaque={<Plaque numero={l.numero} doublon={!!l.double}/>} selection={coche(l)} pastilleSous={<SitesARanger sites={l.scSites}/>}
+    return <Rangee key={l.key} vignette={<Vignette src={l.photo || ''} alt="" reduire/>} titre={l.titre || '—'} lignes={2} plaque={<Plaque numero={l.numero} doublon={!!l.double}/>} selection={coche(l)} pastilleSous={<SitesARanger sites={l.scSites}/>}
       sousTitre={[l.groupe ? '' : motStatut(l), l.taille ? tr('v2.l.taille', { t: l.taille }) : ''].filter(Boolean).join(' · ')} fin={peut ? <span className="sm-ranger-fin">{tr('sm.ranger')}</span> : 'chevron'}
       onClick={() => (peut ? rangerA(l.cle) : ouvrirFiche(l))}
       actions={[{ cle: 'fiche', libelle: tr('sm.fiche'), ton: 'neutre', onClick: () => ouvrirFiche(l) }]}
@@ -935,14 +936,14 @@ export default function StockV2({ s }) {
   };
   const ligneRangee = (l) => {
     const place = l.ou ? s.placeEnMots(l.ou) : '';
-    return <Rangee key={l.key} vignette={<Vignette src={l.photo || ''} alt=""/>} titre={l.titre || '—'} lignes={2} plaque={l.cle ? <Plaque numero={l.numero} doublon={!!l.double}/> : null} selection={coche(l)}
+    return <Rangee key={l.key} vignette={<Vignette src={l.photo || ''} alt="" reduire/>} titre={l.titre || '—'} lignes={2} plaque={l.cle ? <Plaque numero={l.numero} doublon={!!l.double}/> : null} selection={coche(l)}
       sousTitre={l.cle ? [motStatut(l), l.taille ? tr('v2.l.taille', { t: l.taille }) : '', place].filter(Boolean).join(' · ') : tr('sr.ligne.sansNum')} fin={l.cle ? 'chevron' : null}
       onClick={l.cle ? () => ouvrirFiche(l) : null}
       actions={l.cle && l.ou ? [{ cle: 'deplacer', libelle: tr('sr.glisse.deplacer'), onClick: () => lancer([l.cle], true) }] : null}
       attrs={{ ...(l.cle ? attrsFicheLigne({ contexte: 'stock', site: 'stock', cle: 's' + l.cle, nums: [String(l.numero)], photo: l.photo || '', titre: l.titre || '' }) : {}), 'data-sr-ligne': l.cle || 'sans', 'data-sr-sites': l.scSites || undefined, 'data-sr-comptes': l.scComptes || undefined, 'data-et-ligne-statut': l.statut || 'aucun', 'data-sr-ligne-place': l.ou ? `${l.ou.meuble.name}|${l.ou.rangee}|${l.ou.colonne}` : (l.cle ? 'non-range' : 'sans-numero') }}/>;
   };
   // (4 déc.) Une vendue SANS case : « Où ? On ne sait pas » ; le toucher ouvre sa feuille (jamais une case devinée).
-  const ligneVendueSansCase = (l) => <Rangee key={l.key} vignette={<Vignette src={l.photo || ''} alt=""/>} titre={l.titre || '—'} lignes={2} plaque={<Plaque numero={l.numero} doublon={!!l.double}/>}
+  const ligneVendueSansCase = (l) => <Rangee key={l.key} vignette={<Vignette src={l.photo || ''} alt="" reduire/>} titre={l.titre || '—'} lignes={2} plaque={<Plaque numero={l.numero} doublon={!!l.double}/>}
     sousTitre={[motStatut(l), tr('vsc.sous')].filter(Boolean).join(' · ')} fin="chevron" onClick={() => setVendueSansCase(l)}
     attrs={{ 'data-sr-ligne': l.cle, 'data-sr-sites': l.scSites || undefined, 'data-sr-comptes': l.scComptes || undefined, 'data-et-ligne-statut': l.statut || 'aucun', 'data-sr-ligne-place': 'inconnue', 'aria-label': [tr('vsc.titre'), String(l.numero), l.titre].filter(Boolean).join(' · ') }}/>;
   const groupesP = React.useMemo(() => groupesPointures(lignes), [lignes]);
@@ -1023,7 +1024,7 @@ export default function StockV2({ s }) {
           {!un && s.resultats.length > 1 ? (
             <Groupe titre={tr('v4st.resultats', { n: nombre(s.resultats.length) })} attrs={{ 'data-stock-res-total': String(s.resultats.length) }}>
               {s.resultats.slice(0, nResV2).map((f) => { const ou = s.ouEst(f); const k = s.cleDe(f); const dbl = s.estDouble(k); return (
-                <Rangee key={f.id} vignette={<Vignette src={f.photo || ''} alt=""/>} titre={f.title || '—'} lignes={2} plaque={<Plaque numero={f.numero} doublon={dbl}/>}
+                <Rangee key={f.id} vignette={<Vignette src={f.photo || ''} alt="" reduire/>} titre={f.title || '—'} lignes={2} plaque={<Plaque numero={f.numero} doublon={dbl}/>}
                   sousTitre={(dbl ? tr('sm.case.double') + ' · ' : '') + (ou ? s.placeEnMots(ou) : tr('sr.reponse.pasRangee'))} fin="chevron" onClick={() => setChoisi(k)} attrs={{ 'data-stock-res': k, 'data-stock-res-doublon': dbl ? '' : undefined }}/>); })}
             </Groupe>) : null}
           {!un && s.resultats.length > nResV2 ? <Bouton variante="texte" attrs={{ 'data-stock-res-plus': String(s.resultats.length - nResV2) }} onClick={() => setNResV2((n) => n + RES_PAR_PAGE_V2)}>{tr('sr.liste.plus', { n: nombre(Math.min(RES_PAR_PAGE_V2, s.resultats.length - nResV2)) })}</Bouton> : null}
@@ -1032,7 +1033,7 @@ export default function StockV2({ s }) {
       {chercheVide && s.cibles.length ? (
         <Groupe titre={tr('stock.allerChercher')} action={<Bouton variante="texte" onClick={() => s.setCibles([])}>{tr('creerVinted.fermer')}</Bouton>} attrs={{ 'data-stock-cibles': s.cibles.length }}>
           {s.cibles.map((k) => { const f = s.ficheDe(k); const ou = f && s.ouEst(f); return (
-            <Rangee key={k} vignette={<Vignette src={(f && f.photo) || ''} alt=""/>} titre={(f && f.title) || ''} plaque={<Plaque numero={f ? f.numero : k}/>}
+            <Rangee key={k} vignette={<Vignette src={(f && f.photo) || ''} alt="" reduire/>} titre={(f && f.title) || ''} plaque={<Plaque numero={f ? f.numero : k}/>}
               sousTitre={ou ? s.placeEnMots(ou) : tr('sr.reponse.pasRangee')} onClick={() => { if (f && ou) voir(f); }} attrs={{ 'data-aller-chercher': k }}/>); })}
         </Groupe>) : null}
 
