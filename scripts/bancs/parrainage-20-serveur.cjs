@@ -22,7 +22,8 @@
 //       filleul pas encore vérifié ⇒ rien ne part ;
 //    Q6 choix « virement » ⇒ rien chez Stripe, « à verser » chez Julien dès 20 €,
 //       « Versé » ⇒ soldé ; le choix ne touche que les gains dus APRÈS lui ;
-//    Q7 IBAN : faux ⇒ 400 ; vrai ⇒ masqué partout sauf chez Julien ; jamais un filleul nommé ;
+//    Q7 (22 déc.) plus d'IBAN : route retirée (410), rien lu à l'affichage ; « Versé » jamais au-delà
+//       du reste dû (2e clic ⇒ 409 deja-verse, montant > dû ⇒ 409 depasse) ; référence de virement ;
 //    Q8 coupon −10 % au paiement du filleul, créé une fois chez Stripe ; jamais cumulé avec
 //       un code partenaire ; un compte sans parrain n'en a pas ;
 //    Q9 049 pas passée : le webhook acquitte, l'écran dit « pas installé » ; une écriture
@@ -61,7 +62,12 @@ const MUTATIONS = {
   // (29 nov.) 049 pas passée, programme ouvert, client filleul : la facture ne doit pas être acquittée (perdue).
   'gains:sans049-acquitte': ['api/_lib/parrainage-gains.js', "  if (!ex.ok) return ex.absent ? { ok: false, raison: 'non-installe' } : { ok: false };", "  if (!ex.ok) return ex.absent ? { ok: true, rien: 'non-installe' } : { ok: false };"],
   'gains:sans049-remboursement-acquitte': ['api/_lib/parrainage-gains.js', "    return { ok: false, raison: 'non-installe' };\n  }", "    return { ok: true, rien: 'non-installe' };\n  }"],
-  'gains:iban-en-clair': ['api/_lib/parrainage-gains.js', "abonne: ab, iban: i && i.iban ? ibanMasque(i.iban) : null,", "abonne: ab, iban: i && i.iban ? i.iban : null,"],
+  // (22 déc.) Jamais deux fois le même virement ; plus d'IBAN.
+  'gains:verse-sans-controle': ['api/_lib/parrainage-gains.js', "  if (!d.ok) return { http: 409, corps: { ok: false, raison: d.refus, resteCentimes: reste.centimes } };", ''],
+  'regle:depasse-ignore': ['api/_lib/parrainage-regle.js', "  if (c > reste) return { refus: 'depasse', resteCentimes: reste };", ''],
+  'regle:recent-sans-delai': ['api/_lib/parrainage-regle.js', '    if (Number.isFinite(t) && maintenant - t < jours * 86400000 && (!le || t > Date.parse(le))) le = new Date(t).toISOString();', '    if (Number.isFinite(t) && (!le || t > Date.parse(le))) le = new Date(t).toISOString();'],
+  'regle:reference-fixe': ['api/_lib/parrainage-regle.js', '  const n = Math.max(0, Math.floor(Number(nVersements) || 0)) + 1;', '  const n = 1;'],
+  'compte:iban-encore-pose': ['api/compte.js', "      const r = await poserIban();\n      return repondre(res, r.http, { ok: false, raison: r.raison, message: r.message });", "      return repondre(res, 200, { ok: true, iban: 'FR76 •••• 0189' });"],
   'compte:sans-remise': ['api/compte.js', "      if (remise) { params.discounts = [{ coupon: remise }];", "      if (false) { params.discounts = [{ coupon: remise }];"],
   'compte:remise-cumulee': ['api/compte.js', "    // (25 nov.) LE FILLEUL : −10 % sur son 1er mois payé (jamais cumulé avec un code partenaire).\n    else {", "    // (25 nov.) LE FILLEUL : −10 % sur son 1er mois payé (jamais cumulé avec un code partenaire).\n    {"],
   'compte:mois-au-lieu-semaine': ['api/compte.js', 'const p = await factureFilleulPayee(owner, client, obj, creditSemaine(PRIX_CGV.centimes));', 'const p = await factureFilleulPayee(owner, client, obj, PRIX_CGV.centimes);'],
@@ -336,17 +342,30 @@ const facture = (client, o = {}) => {
     const l = (await appel({ mode: 'partenaires', headers: session(JULIEN), query: { vue: 'parrains' } })).corps;
     const ligne = l.parrains && l.parrains.find((x) => x.parrain === E.p);
     dit(l.ok && ligne && ligne.centimes === 5085 && ligne.pret && l.totalCentimes >= 5085, 'Julien voit « 50,85 € à verser »', JSON.stringify(l).slice(0, 200));
+    // (22 déc., Julien) Plus d'IBAN : la route est retirée, rien n'est écrit, rien n'est rendu.
     const ib = await appel({ method: 'POST', mode: 'parrainage', headers: session(E.p), corps: { action: 'iban', iban: 'FR76 3000 6000 0112 3456 7890 189', titulaire: 'Camille Martin' } });
-    dit(ib.code === 200 && ib.corps.iban === 'FR76 •••• 0189', 'IBAN posé : rendu MASQUÉ au parrain');
-    const faux = await appel({ method: 'POST', mode: 'parrainage', headers: session(E.p), corps: { action: 'iban', iban: 'FR76 3000 6000 0112 3456 7890 188', titulaire: 'Camille Martin' } });
-    dit(faux.code === 400 && faux.corps.raison === 'iban', 'un IBAN faux (clé) : refusé');
+    dit(ib.code === 410 && ib.corps.raison === 'retire' && !db.t.parrainage_iban.length, 'IBAN : la route répond « retirée » (410), rien n’est écrit', JSON.stringify([ib.code, ib.corps, db.t.parrainage_iban.length]));
+    db.t.parrainage_iban.push({ parrain: E.p, iban: 'FR7630006000011234567890189', titulaire: 'Camille Martin', le: iso(NOW) });
     const ve = await vue(E.p);
-    dit(!JSON.stringify(ve).includes('30006000011234567890') && ve.gains.iban === 'FR76 •••• 0189', 'le parrain ne relit jamais son IBAN en clair');
     const l2 = (await appel({ mode: 'partenaires', headers: session(JULIEN), query: { vue: 'parrains' } })).corps.parrains.find((x) => x.parrain === E.p);
-    dit(l2.iban === 'FR7630006000011234567890189' && l2.titulaire === 'Camille Martin', 'Julien, lui, le lit (pour verser)');
+    dit(!JSON.stringify(ve).includes('0189') && !('iban' in ve.gains) && !JSON.stringify(l2).includes('0189'), 'un IBAN resté en base n’est plus lu à l’affichage (ni parrain, ni Julien)', JSON.stringify(l2).slice(0, 200));
+    db.t.parrainage_iban.length = 0;
+    // (22 déc., Julien : « éviter que je fasse 2 fois le même virement ») La référence, puis les refus.
+    const codeE = (db.t.parrainage_codes.find((x) => x.owner === E.p) || {}).code || '';
+    const lr = (await appel({ mode: 'partenaires', headers: session(JULIEN), query: { vue: 'parrains' } })).corps;
+    const lrE = lr.parrains.find((x) => x.parrain === E.p);
+    dit(codeE && lrE && lrE.reference === `VRM P-${codeE.slice(0, 6)}-1` && lrE.versements === 0 && lrE.recentMemeMontant === null, 'référence du virement : « VRM P- » + 6 signes de SON code + « -1 » (1er versement)', JSON.stringify(lrE && [lrE.reference, lrE.versements]));
+    dit(lr.duCentimes >= 5085 && lr.nPrets >= 1, 'la vue rend le total dû (même sous le seuil) et le nombre de prêts', JSON.stringify([lr.duCentimes, lr.nPrets]));
+    const trop = await appel({ method: 'POST', mode: 'partenaires', headers: session(JULIEN), corps: { action: 'verse-parrain', parrain: E.p, centimes: 5086, le: iso(NOW).slice(0, 10) } });
+    dit(trop.code === 409 && trop.corps.raison === 'depasse' && !db.t.parrainage_versements.some((x) => x.parrain === E.p), '« Versé » plus grand que le dû (50,86 € pour 50,85 €) : refusé 409 « depasse », rien d’écrit', JSON.stringify(trop.corps));
     const v1 = await appel({ method: 'POST', mode: 'partenaires', headers: session(JULIEN), corps: { action: 'verse-parrain', parrain: E.p, centimes: 5085, le: iso(NOW).slice(0, 10) } });
     const l3 = (await appel({ mode: 'partenaires', headers: session(JULIEN), query: { vue: 'parrains' } })).corps.parrains.find((x) => x.parrain === E.p);
     dit(v1.code === 200 && !l3, '« Versé » noté ⇒ plus rien à verser');
+    const v2 = await appel({ method: 'POST', mode: 'partenaires', headers: session(JULIEN), corps: { action: 'verse-parrain', parrain: E.p, centimes: 5085, le: iso(NOW).slice(0, 10) } });
+    dit(v2.code === 409 && v2.corps.raison === 'deja-verse' && db.t.parrainage_versements.filter((x) => x.parrain === E.p).length === 1, '2e clic sur « Versé » (même montant) : refusé 409 « deja-verse », UN seul versement', JSON.stringify([v2.code, v2.corps, db.t.parrainage_versements.filter((x) => x.parrain === E.p).length]));
+    dit(R.referenceVirement('ABCDEFGH', 1) === 'VRM P-ABCDEF-2' && R.referenceVirement('', 0, 'aaaaaaaa-1111') === 'VRM P-AAAAAA-1', 'la règle : 2e versement ⇒ « -2 » ; sans code ⇒ l’identifiant');
+    dit(R.versementRecent([{ montant_centimes: 5085, cree: iso(NOW - 10 * J) }], 5085, NOW) && !R.versementRecent([{ montant_centimes: 5085, cree: iso(NOW - 31 * J) }], 5085, NOW) && !R.versementRecent([{ montant_centimes: 5000, cree: iso(NOW - J) }], 5085, NOW), 'la règle : même montant < 30 j ⇒ alerte ; > 30 j ou autre montant ⇒ rien');
+    dit(R.decisionVersement({ resteCentimes: 0, centimes: 5085 }).refus === 'deja-verse' && R.decisionVersement({ resteCentimes: 5000, centimes: 5085 }).refus === 'depasse' && R.decisionVersement({ resteCentimes: 5085, centimes: 5085 }).ok, 'la règle : rien dû ⇒ deja-verse ; plus que dû ⇒ depasse ; le dû exact ⇒ accepté');
     const ve2 = await vue(E.p);
     dit(ve2.gains.chiffres.verseCentimes === 5085 && ve2.gains.chiffres.historique.filter((x) => x.etat === 'verse').length === 15, 'le parrain voit « versé » sur chaque gain');
     // Il repasse en « crédit » : seuls les gains dus APRÈS ce choix vont sur son solde.

@@ -236,6 +236,37 @@ export function aVerserAdmin(parrains = [], maintenant = Date.now()) {   // p.ab
 }
 export { RE_MOIS };
 
+// ── (22 déc., Julien) « éviter que je fasse 2 fois le même virement » ────────
+// Un « Versé » ne peut dépasser le reste dû de CE parrain (même règle que la liste :
+// `chiffresParrain(...).aVerserCentimes`). Rien à verser ⇒ 'deja-verse' ; plus que le
+// reste ⇒ 'depasse'. Pur : l'appelant relit gains, choix, versements juste avant.
+export function decisionVersement({ resteCentimes, centimes }) {
+  const reste = Number(resteCentimes), c = Number(centimes);
+  if (!Number.isInteger(c) || c <= 0) return { refus: 'montant' };
+  if (!Number.isFinite(reste) || reste <= 0) return { refus: 'deja-verse', resteCentimes: Math.max(0, reste || 0) };
+  if (c > reste) return { refus: 'depasse', resteCentimes: reste };
+  return { ok: true, resteCentimes: reste };
+}
+// La référence à copier dans le libellé du virement : stable tant que rien n'est noté,
+// change au versement suivant (« VRM P-ABCDEF-2 » = 2e versement de ce parrain).
+export function referenceVirement(code, nVersements, parrain = '') {
+  const base = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
+    || String(parrain || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || 'XXXXXX';
+  const n = Math.max(0, Math.floor(Number(nVersements) || 0)) + 1;
+  return `VRM P-${base}-${n}`;
+}
+// Un versement du MÊME montant à ce parrain il y a moins de `jours` jours (⇒ l'écran demande).
+export const JOURS_VERSEMENT_RECENT = 30;
+export function versementRecent(versements = [], centimes, maintenant = Date.now(), jours = JOURS_VERSEMENT_RECENT) {
+  let le = null;
+  for (const v of Array.isArray(versements) ? versements : []) {
+    if (!v || Number(v.montant_centimes) !== Number(centimes)) continue;
+    const t = Date.parse(v.cree || '') || Date.parse(String(v.verse_le || '') + 'T12:00:00Z');
+    if (Number.isFinite(t) && maintenant - t < jours * 86400000 && (!le || t > Date.parse(le))) le = new Date(t).toISOString();
+  }
+  return le;
+}
+
 // ════════════════════════════════════════════════════════════════════════════
 // (25 nov., Julien) « que le parrain puisse voir TOUS ses filleuls et tous les paiements qu'il serait
 // possible qu'il ait si jamais la personne paye ». Une ligne PAR filleul, numérotée dans l'ordre

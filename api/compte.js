@@ -1327,7 +1327,7 @@ async function parrainage(req, res) {
       const r = await poserNom(u.id, corps.nom);
       return repondre(res, r.http || (r.ok ? 200 : 400), { ok: r.ok, nom: r.ok ? r.nom : undefined, raison: r.raison, message: r.message });
     }
-    // (25 nov.) Le choix du parrain (crédit sur l'abonnement / virement) et l'IBAN du virement.
+    // (25 nov.) Le choix du parrain (crédit sur l'abonnement / virement).
     if (corps && corps.action === 'choix') {
       const r = await poserChoix(u.id, String(corps.mode || ''));
       return repondre(res, r.http, { ok: r.ok, mode: r.mode, raison: r.raison });
@@ -1338,10 +1338,11 @@ async function parrainage(req, res) {
       const r = await poserMontrer(u.id, corps.montrer, corps.nom);
       return repondre(res, r.http, { ok: r.ok, montrer: r.montrer, nom: r.ok ? r.nom : undefined, raison: r.raison, message: r.message });
     }
+    // (22 déc., Julien : « je demanderai à la personne de me contacter et on échangera ») Plus d'IBAN :
+    // la route répond « retiré » (410) sans rien lire ni écrire.
     if (corps && corps.action === 'iban') {
-      if (typeof corps.iban !== 'string' || corps.iban.length > 60 || (corps.titulaire != null && (typeof corps.titulaire !== 'string' || corps.titulaire.length > 120))) return repondre(res, 400, { ok: false, raison: 'iban' });
-      const r = await poserIban(u.id, corps.iban, corps.titulaire);
-      return repondre(res, r.http, { ok: r.ok, iban: r.iban, raison: r.raison, message: r.message });
+      const r = await poserIban();
+      return repondre(res, r.http, { ok: false, raison: r.raison, message: r.message });
     }
     if (!corps || corps.action !== 'rattacher') return repondre(res, 400, { ok: false, raison: 'action' });
     const [ligne, idsVinted] = await Promise.all([ligneDe(req), lireVintedIds(u.id)]);

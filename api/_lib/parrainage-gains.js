@@ -9,13 +9,15 @@
 //   · webhook `invoice.created` (une heure avant la facture d'un abonné), la route
 //     `mode=parrainage` (à l'ouverture de l'écran) ⇒ les gains DUS d'un parrain en
 //     mode crédit partent sur son solde Stripe (`reglerGains`) ;
-//   · `mode=parrainage` POST `choix` / `iban` ; `mode=partenaires` (Julien seul) :
-//     « Parrains à verser » et « Versé ».
+//   · `mode=parrainage` POST `choix` ; `mode=partenaires` (Julien seul) :
+//     « Parrains à verser » et « Versé » (jamais au-delà du reste dû : `noterVerseParrain`).
 // Tables absentes (049 pas passée) ⇒ « pas installé » : le webhook acquitte sans
 // rien écrire, l'écran le dit, le reste de VRM ne change pas.
 // « Pas su » ne vaut jamais « oui » : une lecture ratée ⇒ { ok:false } (503, Stripe rejoue).
-// ⚠️ L'IBAN : lu et écrit par la clé de service SEULE ; rendu au parrain MASQUÉ
-//    (FR76 •••• 1234), en clair seulement à Julien (pour verser) — jamais ailleurs.
+// ⚠️ (22 déc., Julien : « je demanderai à la personne de me contacter et on échangera »)
+//    PLUS D'IBAN : VRM ne le demande plus, ne l'écrit plus, ne le lit plus à l'affichage.
+//    La table `parrainage_iban` (049) reste, vide ; seul l'export RGPD la relit (ce qu'on
+//    détiendrait encore serait rendu, masqué).
 // ═══════════════════════════════════════════════════════════════════════════
 import { sbCle } from './cle.js';
 import { stripeApi, stripePret } from './stripe.js';
@@ -24,7 +26,7 @@ import { parrainageOuvert, crediter, clientDe, emailDe, nomDe, nomAffichable, ps
 import { paiementsDeFacture, annulationDeLEvenement, remboursementDe } from './partenaires-regle.js';
 import {
   decisionGain, chiffresParrain, vueFilleuls, rangsInscription, gainsACrediter, gainsAAnnulerAntiAbus, modeActuel, aVerserAdmin,
-  gainNet as gainNetDe, facturesReglees, basculeVirement, estAbonne, ibanPropre, ibanMasque, titulairePropre, MODES_REGLEMENT, COUPON_FILLEUL, POURCENT_PARRAIN,
+  gainNet as gainNetDe, facturesReglees, basculeVirement, estAbonne, decisionVersement, referenceVirement, versementRecent, MODES_REGLEMENT, COUPON_FILLEUL, POURCENT_PARRAIN,
   REMISE_FILLEUL_POURCENT, JOURS_OFFERTS, SEUIL_VIREMENT_CENTIMES, DELAI_DUE_JOURS,
 } from './parrainage-regle.js';
 
@@ -310,32 +312,30 @@ export async function poserMontrer(owner, montrer, brut, maintenant = Date.now()
   return w.ok ? { ok: true, http: 200, montrer: montrer === true, nom } : { ok: false, http: 503, raison: 'ecriture', message: 'Pas enregistré. Réessaie dans un instant.' };
 }
 
-// { installe:false } · { installe:true, mode, iban, chiffres, filleuls, potentiel } · undefined pas su.
+// { installe:false } · { installe:true, mode, chiffres, filleuls, potentiel } · undefined pas su.
 // `prix` = { solo, pro } en centimes : les prix des CGV (passés par la route, jamais en dur ici).
 // `identites` (Julien seul) : Map filleul → libellé (son e-mail) à la place du prénom consenti.
 export async function vueGains(owner, maintenant = Date.now(), prix = {}, identites = null) {
   if (!service() || !UUID.test(String(owner || ''))) return undefined;
-  const [g, c, ve, ib, v, lignes, abonne] = await Promise.all([
+  const [g, c, ve, v, lignes, abonne] = await Promise.all([
     lireT(`parrainage_gains?parrain=eq.${enc(owner)}&select=${CHAMPS_GAIN}&limit=2000`),
     lireT(`parrainage_choix?parrain=eq.${enc(owner)}&select=mode,le&order=le.asc&limit=1000`),
     lireT(`parrainage_versements?parrain=eq.${enc(owner)}&select=montant_centimes,verse_le&limit=1000`),
-    lireT(`parrainage_iban?parrain=eq.${enc(owner)}&select=iban,titulaire&limit=1`),
     verificationsDe(owner),
     lignesParrain(owner),
     abonneDe(owner),
   ]);
-  if ([g, c, ve, ib].some((x) => !x.ok && x.absent)) return { installe: false };
-  if (!g.ok || !c.ok || !ve.ok || !ib.ok || !v || !lignes) return undefined;
+  if ([g, c, ve].some((x) => !x.ok && x.absent)) return { installe: false };
+  if (!g.ok || !c.ok || !ve.ok || !v || !lignes) return undefined;
   const owners = [...new Set([...g.lignes.map((x) => x.filleul), ...lignes.map((x) => x.filleul)].filter((x) => UUID.test(String(x || ''))).map(String))];
   const abos = owners.length ? await abonnementsDe(owners) : new Map();
   const actifs = abos ? new Set([...abos].filter(([, a]) => ['active', 'past_due'].includes(String(a.statut))).map(([o]) => o)) : null;
   const noms = identites instanceof Map ? identites : await nomsMontres(lignes.map((x) => x.filleul));
-  const i = ib.lignes[0];
   const ab = abonne === undefined ? null : abonne;
   const vf = vueFilleuls({ lignes, abonnements: abos, gains: g.lignes, choix: c.lignes, verifies: v.verifies, versements: ve.lignes, prix, noms, maintenant, abonne: ab });
   return {
     // (29 nov.) `abonne` : false ⇒ « plus abonné : tes gains passent en virement » (dit par l'écran).
-    installe: true, mode: ab === false ? 'virement' : modeActuel(c.lignes, maintenant), abonne: ab, iban: i && i.iban ? ibanMasque(i.iban) : null,
+    installe: true, mode: ab === false ? 'virement' : modeActuel(c.lignes, maintenant), abonne: ab,
     chiffres: chiffresParrain({ gains: g.lignes, choix: c.lignes, verifies: v.verifies, versements: ve.lignes, actifs, maintenant, rangs: rangsInscription(lignes), abonne: ab }),
     filleuls: vf.filleuls,
     // ⚠️ DES ESTIMATIONS, jamais additionnées au gagné (§5) : l'écran les dit « estimé ».
@@ -354,7 +354,7 @@ export async function vueParrainAdmin(parrain, prix = {}, maintenant = Date.now(
   return { http: 200, corps: { ok: true, parrain, email: email || null, nom: nom || null, vue } };
 }
 
-// ── LE CHOIX DU PARRAIN (crédit / virement) ET SON IBAN ─────────────────────
+// ── LE CHOIX DU PARRAIN (crédit / virement) ─────────────────────────────────
 // Le choix est AJOUTÉ (jamais réécrit) : l'historique dit le mode de chaque gain à son échéance.
 export async function poserChoix(owner, mode, maintenant = Date.now()) {
   if (!MODES_REGLEMENT.includes(mode)) return { ok: false, http: 400, raison: 'mode' };
@@ -371,29 +371,21 @@ export async function poserChoix(owner, mode, maintenant = Date.now()) {
   const w = await ecrire('POST', 'parrainage_choix', [{ parrain: owner, mode, le: new Date(maintenant).toISOString() }]);
   return w.ok ? { ok: true, http: 200, mode } : { ok: false, http: w.absent ? 409 : 503, raison: w.absent ? 'non-installe' : 'ecriture' };
 }
-export async function poserIban(owner, brutIban, brutTitulaire, maintenant = Date.now()) {
-  if (!service() || !UUID.test(String(owner || ''))) return { ok: false, http: 503, raison: 'pas-su' };
-  const iban = ibanPropre(brutIban);
-  if (!iban) return { ok: false, http: 400, raison: 'iban', message: 'IBAN incomplet ou faux.' };
-  const titulaire = titulairePropre(brutTitulaire);
-  if (!titulaire) return { ok: false, http: 400, raison: 'titulaire', message: 'Le nom du titulaire du compte.' };
-  const at = new Date(maintenant).toISOString();
-  const w = await ecrire('POST', 'parrainage_iban?on_conflict=parrain', [{ parrain: owner, iban, titulaire, le: at }], 'resolution=merge-duplicates,return=minimal');
-  if (!w.ok) return { ok: false, http: w.absent ? 409 : 503, raison: w.absent ? 'non-installe' : 'ecriture', message: 'Pas enregistré. Réessaie dans un instant.' };
-  return { ok: true, http: 200, iban: ibanMasque(iban) };
+// (22 déc.) L'IBAN n'est plus demandé : la route répond « retiré » (410), rien n'est écrit.
+export async function poserIban() {
+  return { ok: false, http: 410, raison: 'retire', message: 'Plus besoin d’IBAN : Julien te contacte pour le virement.' };
 }
 
 // ── L'ADMINISTRATION (Julien seul) : « Parrains à verser » et « Versé » ──────
 export async function listeAVerser(maintenant = Date.now()) {
-  const [g, c, ve, ib, pr] = await Promise.all([
+  const [g, c, ve, pr] = await Promise.all([
     lireTout(`parrainage_gains?facture=not.is.null&select=${CHAMPS_GAIN}`, 'facture.asc'),
     lireTout('parrainage_choix?parrain=not.is.null&select=parrain,mode,le', 'le.asc'),
-    lireTout('parrainage_versements?parrain=not.is.null&select=parrain,montant_centimes,verse_le', 'verse_le.asc'),
-    lireTout('parrainage_iban?parrain=not.is.null&select=parrain,iban,titulaire', 'parrain.asc'),
+    lireTout('parrainage_versements?parrain=not.is.null&select=parrain,montant_centimes,verse_le,cree', 'verse_le.asc'),
     lireTout('parrainages?filleul=not.is.null&select=filleul,parrain,credit_filleul_le,refus', 'filleul.asc'),
   ]);
-  if ([g, c, ve, ib].some((x) => !x.ok && x.absent)) return { http: 200, corps: { ok: true, installe: false } };
-  if (!g.ok || !c.ok || !ve.ok || !ib.ok || !pr.ok) return { http: 503, corps: { ok: false, raison: 'pas-su' } };
+  if ([g, c, ve].some((x) => !x.ok && x.absent)) return { http: 200, corps: { ok: true, installe: false } };
+  if (!g.ok || !c.ok || !ve.ok || !pr.ok) return { http: 503, corps: { ok: false, raison: 'pas-su' } };
   const par = new Map();
   const de = (p) => { const k = String(p); if (!par.has(k)) par.set(k, { parrain: k, gains: [], choix: [], versements: [], verifies: new Set() }); return par.get(k); };
   for (const x of g.lignes) de(x.parrain).gains.push(x);
@@ -405,13 +397,19 @@ export async function listeAVerser(maintenant = Date.now()) {
   if (!abos) return { http: 503, corps: { ok: false, raison: 'pas-su' } };
   for (const [k, p] of par) p.abonne = estAbonne(abos.has(k) ? abos.get(k).statut : null);
   const a = aVerserAdmin([...par.values()], maintenant);
-  const ibans = new Map(ib.lignes.map((x) => [String(x.parrain), x]));
+  // (22 déc.) Chaque parrain à verser porte la RÉFÉRENCE du virement (à copier dans son libellé),
+  // le nombre de versements déjà notés et la date d'un versement du MÊME montant il y a < 30 jours.
+  const codes = a.parrains.length ? await codesDe(a.parrains.map((x) => x.parrain)) : new Map();
   const lignes = [];
   for (const x of a.parrains) {
     const [email, nom] = await Promise.all([emailDe(x.parrain), nomDe(x.parrain)]);
-    const i = ibans.get(String(x.parrain));
-    lignes.push({ ...x, email: email || null, nom: nom || null, iban: i ? i.iban : null, titulaire: i ? i.titulaire : null });
+    const vs = (par.get(String(x.parrain)) || { versements: [] }).versements;
+    lignes.push({ ...x, email: email || null, nom: nom || null, versements: vs.length,
+      reference: referenceVirement(codes ? codes.get(String(x.parrain)) : '', vs.length, x.parrain),
+      recentMemeMontant: versementRecent(vs, x.centimes, maintenant) });
   }
+  // (22 déc.) Tout ce qui est dû par virement, même sous le seuil (la tuile « Dû aux parrains »).
+  const duCentimes = a.parrains.reduce((s, x) => s + x.centimes, 0);
   // (25 nov.) TOUS les parrains (Julien voit tout) : filleuls, payants, gagné — le détail par `vueParrainAdmin`.
   const tous = [];
   const parP = new Map();
@@ -423,7 +421,7 @@ export async function listeAVerser(maintenant = Date.now()) {
     tous.push({ parrain: k, email: email || null, nom: nom || null, filleuls: fs.length, payants: new Set(gs.map((y) => String(y.filleul))).size, gagneCentimes: gs.reduce((s, y) => s + gainNetDe(y), 0) });
   }
   tous.sort((a, b) => b.gagneCentimes - a.gagneCentimes || b.filleuls - a.filleuls);
-  return { http: 200, corps: { ok: true, installe: true, totalCentimes: a.totalCentimes, seuilCentimes: a.seuilCentimes, parrains: lignes, tous } };
+  return { http: 200, corps: { ok: true, installe: true, totalCentimes: a.totalCentimes, duCentimes, nPrets: lignes.filter((x) => x.pret).length, seuilCentimes: a.seuilCentimes, parrains: lignes, tous } };
 }
 const jourValide = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) && Number.isFinite(Date.parse(d + 'T12:00:00Z')) ? String(d) : '');
 export async function noterVerseParrain(corps, maintenant = Date.now()) {
@@ -431,8 +429,37 @@ export async function noterVerseParrain(corps, maintenant = Date.now()) {
   if (!UUID.test(parrain)) return { http: 400, corps: { ok: false, raison: 'parrain' } };
   if (!le || Date.parse(le + 'T00:00:00Z') > maintenant + 86400000) return { http: 400, corps: { ok: false, raison: 'date' } };
   if (!Number.isInteger(cts) || cts <= 0 || cts > 10000000) return { http: 400, corps: { ok: false, raison: 'montant' } };
+  // (22 déc., Julien : « pour éviter que je fasse 2 fois le même virement ») Le reste dû de CE parrain,
+  // relu JUSTE AVANT d'écrire, par la même règle que la liste : un « Versé » rejoué (2e clic, autre
+  // appareil, onglet resté ouvert) ou plus grand que le dû est REFUSÉ (409). Pas su ⇒ rien n'est écrit.
+  const reste = await resteDu(parrain, maintenant);
+  if (reste === null) return { http: 503, corps: { ok: false, raison: 'pas-su' } };
+  if (reste.absent) return { http: 409, corps: { ok: false, raison: 'non-installe' } };
+  const d = decisionVersement({ resteCentimes: reste.centimes, centimes: cts });
+  if (!d.ok) return { http: 409, corps: { ok: false, raison: d.refus, resteCentimes: reste.centimes } };
   const w = await ecrire('POST', 'parrainage_versements', [{ parrain, montant_centimes: cts, verse_le: le, cree: new Date(maintenant).toISOString() }]);
   return w.ok ? { http: 200, corps: { ok: true } } : { http: w.absent ? 409 : 503, corps: { ok: false, raison: w.absent ? 'non-installe' : 'ecriture' } };
+}
+
+// Le reste dû par virement à UN parrain (la règle de `listeAVerser`, pour lui seul) · null pas su.
+async function resteDu(parrain, maintenant = Date.now()) {
+  const [g, c, ve, pr, ab] = await Promise.all([
+    lireT(`parrainage_gains?parrain=eq.${enc(parrain)}&select=${CHAMPS_GAIN}&limit=5000`),
+    lireT(`parrainage_choix?parrain=eq.${enc(parrain)}&select=mode,le&order=le.asc&limit=1000`),
+    lireT(`parrainage_versements?parrain=eq.${enc(parrain)}&select=montant_centimes,verse_le&limit=1000`),
+    verificationsDe(parrain), abonneDe(parrain),
+  ]);
+  if ([g, c, ve].some((x) => !x.ok && x.absent)) return { absent: true };
+  if (!g.ok || !c.ok || !ve.ok || !pr || ab === undefined) return null;
+  const ch = chiffresParrain({ gains: g.lignes, choix: c.lignes, verifies: pr.verifies, versements: ve.lignes, maintenant, abonne: ab });
+  return { centimes: ch.aVerserCentimes };
+}
+// Les codes de parrainage (pour la référence du virement) · null pas su (la référence prend alors l'identifiant).
+async function codesDe(owners) {
+  const ids = owners.filter((x) => UUID.test(String(x || ''))).map(String);
+  if (!ids.length) return new Map();
+  const r = await lireT(`parrainage_codes?owner=in.(${ids.map(enc).join(',')})&select=owner,code&limit=${ids.length}`);
+  return r.ok ? new Map(r.lignes.map((x) => [String(x.owner), String(x.code || '')])) : null;
 }
 
 // ── LE PAIEMENT : −10 % SUR LE 1er MOIS DU FILLEUL ──────────────────────────
@@ -467,5 +494,5 @@ export async function donneesRgpd(owner) {
   if (v === undefined) return { lu: false };
   if (!v.installe) return { lu: true, installe: false };
   const c = v.chiffres;
-  return { lu: true, installe: true, mode: v.mode, iban: v.iban, totalCentimes: c.totalCentimes, attenteCentimes: c.attenteCentimes, crediteCentimes: c.crediteCentimes, verseCentimes: c.verseCentimes, aVerserCentimes: c.aVerserCentimes, gains: c.historique };
+  return { lu: true, installe: true, mode: v.mode, totalCentimes: c.totalCentimes, attenteCentimes: c.attenteCentimes, crediteCentimes: c.crediteCentimes, verseCentimes: c.verseCentimes, aVerserCentimes: c.aVerserCentimes, gains: c.historique };
 }
