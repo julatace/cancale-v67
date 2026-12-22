@@ -34,6 +34,7 @@
 .vmo-prix { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; font-variant-numeric: tabular-nums; }
 .vmo-prix b { font-size: 24px; font-weight: 700; letter-spacing: -.01em; line-height: 1.1; }
 .vmo-avant { font-size: 14px; color: var(--n-encre-2); }
+.vmo-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .vmo-ecart { font-size: 13px; font-weight: 600; color: var(--n-encre-2); }
 .vmo[data-vmo-etat="refusee"] .vmo-prix b, .vmo[data-vmo-etat="expiree"] .vmo-prix b, .vmo[data-vmo-etat="remplacee"] .vmo-prix b { color: var(--n-encre-2); }
 .vmo-gestes { margin-top: 10px; }

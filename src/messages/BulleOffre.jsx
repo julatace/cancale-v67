@@ -23,15 +23,17 @@ export function BulleOffre({ offre, quand = null, tranchee = null, close = false
   const h = heure(quand);
   const qui = cote === 'moi' ? tr('mo.taOffre') : cote === 'eux' ? tr('mo.sonOffre') : tr('mo.offre');
   return (
-    <div className={'vmo vmo-' + cote} data-vmo-etat={etat} data-vmo-cote={cote} data-offer-status={etat} data-offer-side={offre.sens} {...(attrs || {})}>
+    // `vrm-chat-offer-event` et `data-offer-status` (acceptee · refusee · close · autre) : la forme d'hier, lue par les bancs du fil.
+    <div className={'vmo vmo-' + cote + ' vrm-chat-offer-event'} data-vmo-etat={etat} data-vmo-cote={cote}
+      data-offer-status={close && !tranchee ? 'close' : etat === 'acceptee' || etat === 'refusee' ? etat : 'autre'} data-offer-side={offre.sens} {...(attrs || {})}>
       <div className="vmo-carte">
         <div className="vmo-haut">
           <span className="vmo-qui">{qui}</span>
-          <span className={'vmo-tag vmo-ton-' + TON_OFFRE[etat]} data-vmo-tag={etat}>{tr('mo.etat.' + etat)}</span>
+          <span className={'vmo-tag vmo-ton-' + TON_OFFRE[etat]} data-vmo-tag={etat}>{tr(close && !tranchee ? 'mo.etat.close' : 'mo.etat.' + etat)}</span>
         </div>
         <div className="vmo-prix">
           <b data-montant="" data-vmo-montant={String(offre.montant)}>{montant(offre.montant, { devise: dev })}</b>
-          {barre ? <s className="vmo-avant" data-vmo-avant={String(avant)}>{montant(avant, { devise: dev })}</s> : null}
+          {barre ? <s className="vmo-avant" data-vmo-avant={String(avant)}><span className="vmo-cache">{tr('mo.auLieuDe') + ' '}</span>{montant(avant, { devise: dev })}</s> : null}
           {ecart != null ? <span className="vmo-ecart">−{ecart} %</span> : null}
         </div>
         {enfants}

@@ -52,5 +52,7 @@ export default {
   "mo.etat.refusee": "Declined",
   "mo.etat.expiree": "Expired",
   "mo.etat.remplacee": "Replaced",
+  "mo.etat.close": "No longer acceptable",
+  "mo.auLieuDe": "instead of",
   "mo.etat.averifier": "To check",
 };
