@@ -1,6 +1,7 @@
 // it · Kops / VTools : suivi de connexion, e-mails reliés, reçu d’achat (7 déc., ext. 5.578) — docs/passation/2026-12-07-vtools-mails-recus.md
 export default {
   "vtools.pastille": "via VTools",
+  "souk.pastille": "via Souk",
   "outil.tete.passu": "{o}: non noto",
   "outil.tete.lecture": "{o}: lettura…",
   "outil.tete.marche": "VRM legge {o} · passo {e}/{n}",
@@ -30,6 +31,7 @@ export default {
   "outil.err.lecture": "VRM irraggiungibile: nuovo tentativo.",
   "outil.err.onglet": "Scheda rifiutata: riavvia «Leggi tutto».",
   "outil.err.chemins": "Menu non trovato: apri i suoi Acquisti su {o}.",
+  "outil.err.forme": "Pagine di {o} non riconosciute: niente salvato, VRM si adatterà.",
   "outil.err.refuse": "Consenti {o}: pannello VRM → Impostazioni.",
   "outil.aVerifier": { one: "{n} e-mail da verificare, niente collegato", other: "{n} e-mail da verificare, niente collegato" },
   "outil.ouvrir": "Apri {o}",

@@ -85,6 +85,8 @@ const essai = async (nom, reponses, attenduOk, attenduEssais) => {
         annoncerCapte: async () => null,
         // (11 déc.) 5.619 : un bordereau PAS rangé est dit au robot de la page (`robotBordereauPasRange`, hors de ce bloc) — servi ici.
         robotBordereauPasRange: async () => false,
+        // (22 déc., train ext 11) 21 déc. : un bordereau RANGÉ est dit au robot (`robotBordereauCapte`, hors de ce bloc) — servi ici.
+        robotBordereauCapte: async () => false,
         // ⚠️ `_label_*` est un balayage de famille NON BORNÉ : le code le lit
         //    désormais en PAGINÉ (`sbGetTout`, §4.5). Le vm doit donc le fournir,
         //    sinon l'appel lève et le cas « un seul colis » tombe — artefact de

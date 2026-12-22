@@ -84,6 +84,8 @@ nommément (un autre ajout reste refusé) :
   · 5.743.0 (20–21 déc., train 7, visite de l'extension) : `vrm-visite.js` (la visite du robot dans la fenêtre de
     l'extension, dessin seul, ne lit que son repère `vrmVisiteExt`) — fichier SEULEMENT, chargé À LA DEMANDE par popup.js
     (`chrome.runtime.getURL`) ; aucun bloc de content_scripts, aucun droit — rien d'autre.
+  · 5.754.0 (21–22 déc., train ext 9, offresplan) : `vrm-offre-site.js` (Leboncoin, Vestiaire, eBay hors offre : UNE ligne
+    calme, aucune lecture de la page, aucune requête) À LA FIN des blocs Leboncoin, Vestiaire et eBay ; aucun droit — rien d'autre.
 """
 from pathlib import Path
 import zipfile
@@ -97,7 +99,7 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
         ['vrm-regles-achat.js', 'vinted-infos.js'],
         ['lbc-ecrire.js', 'vrm-depot-aussi.js'],  # 5.418 / 5.424 (24 nov., main-rouges-24nov)
     ]
-    membres_attendus = set(ancien.namelist()) | {'oauth-retour.js'} | {n for b in AJOUTS_COMMUNS for n in b} | {'vrm-mots.js'} | {'vrm-ui.js', 'vrm-action.js'} | {'vrm-dressing.js', 'vrm-formulaire.js'} | {'pdf-lib.min.js', 'pdf-lib.LICENSE.txt', 'vrm-pdf.js'} | {'vc-ecrire.js', 'vrm-depot.js', 'vrm-appris.js', 'vrm-trouver.js'} | {'inter-vrm.woff2', 'LICENCE-Inter-OFL.txt'} | {'vc-favoris-panneau.js'} | {'vc-offre-ui.js'} | {'ebay-etiquette.js'} | {'vc-suppr-ui.js'} | {'vrm-restriction.js'} | {'tiers.html', 'tiers.js', 'tiers-forme.js', 'tiers-relais.js'} | {'tiers-parcours.js'} | {'vrm-bilan.js'} | {'vrm-accueil.js', 'vrm-capte.js'} | {'vc-infos.js'} | {'vrm-publier.js'} | {'vrm-visite.js'}
+    membres_attendus = set(ancien.namelist()) | {'oauth-retour.js'} | {n for b in AJOUTS_COMMUNS for n in b} | {'vrm-mots.js'} | {'vrm-ui.js', 'vrm-action.js'} | {'vrm-dressing.js', 'vrm-formulaire.js'} | {'pdf-lib.min.js', 'pdf-lib.LICENSE.txt', 'vrm-pdf.js'} | {'vc-ecrire.js', 'vrm-depot.js', 'vrm-appris.js', 'vrm-trouver.js'} | {'inter-vrm.woff2', 'LICENCE-Inter-OFL.txt'} | {'vc-favoris-panneau.js'} | {'vc-offre-ui.js'} | {'ebay-etiquette.js'} | {'vc-suppr-ui.js'} | {'vrm-restriction.js'} | {'tiers.html', 'tiers.js', 'tiers-forme.js', 'tiers-relais.js'} | {'tiers-parcours.js'} | {'vrm-bilan.js'} | {'vrm-accueil.js', 'vrm-capte.js'} | {'vc-infos.js'} | {'vrm-publier.js'} | {'vrm-visite.js'} | {'vrm-offre-site.js'}
     assert membres_attendus == noms, f'Membres ajoutés ou retirés : {sorted(membres_attendus ^ noms)}'
     version = json.loads(nouveau.read('manifest.json'))['version']
     attendue = json.loads((ext/'manifest.json').read_text('utf8'))['version']
@@ -159,6 +161,19 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
     assert sorted(orion_mots) == avec_mots, f'{MOTS} : blocs Orion {sorted(orion_mots)} ≠ blocs communs {avec_mots}'
     for c in commun['content_scripts']:
         c['js'] = sans_mots(c['js'])
+    # 5.754 (offresplan) : `vrm-offre-site.js` À LA FIN des blocs Leboncoin, Vestiaire et eBay — les mêmes blocs dans la base
+    # commune et le paquet Orion, toujours le dernier ; retiré ici avant les autres comparaisons.
+    OFFRE_SITE = 'vrm-offre-site.js'
+    def sans_offre_site(blocs, pre):
+        vus = []
+        for c in blocs:
+            if OFFRE_SITE in c['js']:
+                assert c['js'][-1] == OFFRE_SITE and c['js'].count(OFFRE_SITE) == 1, f'{OFFRE_SITE} doit fermer le bloc : {c["js"]}'
+                c['js'] = c['js'][:-1]
+                vus.append(json.dumps([x for x in c['js'] if x not in pre]))
+        return sorted(vus)
+    o_commun, o_orion = sans_offre_site(commun['content_scripts'], []), sans_offre_site(m_nouveau['content_scripts'], ['compat-orion.js'])
+    assert len(o_commun) == 4 and o_commun == o_orion, f'{OFFRE_SITE} : blocs communs {o_commun} ≠ blocs Orion {o_orion}'
     # 5.412–5.429, 5.459 (vc-favoris-panneau.js) : fichiers insérés dans un bloc EXISTANT de la base commune — le même bloc, à la même place, dans
     # la base commune et dans le paquet Orion (une fois chacun), retirés ici avant la comparaison à la référence.
     for avant, ajout, apres in ((['vc-depot.js'], ['vc-ecrire.js', 'vrm-appris.js', 'vc-offre-ui.js', 'vc-suppr-ui.js', 'vrm-depot-aussi.js', 'vc-favoris-panneau.js', 'vc-infos.js'], []),

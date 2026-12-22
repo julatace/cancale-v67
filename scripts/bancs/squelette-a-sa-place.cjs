@@ -38,6 +38,8 @@ const TOL = 4;
 
 // Le bloc vrai de chaque nom (390, vrai design). Un nom absent d'ici n'est pas jugé.
 const VRAI = {
+  // (21 déc., niveau Revolut) Ventes au téléphone : UNE ligne (la puce des sites « Tous ⌄ » en tête des statuts, StatutsChoix « b »).
+  statuts: '.stc-b .stc-defile', spuce: '.stc-b .stc-defile > .n-fsc-fusion, .stc-b .stc-puce',
   puce: '.n-fsc .n-ad-puce:not(.n-fsc-b)', comptes: '.n-fsc .n-fsc-b', tuile: '.n-v3-tuiles > .n-v3-tuile', filtre: '.vq-toutes-ligne',
   plein: '.n-v4-plein', lab: '.n-v4-lab', liste: '.n-v3-liste, .n-v4a-liste', recherche: '.n-eg-recherche', segment: '.n-v3-pilules .n-segmente',
   rangee: '.n-v3-liste > .n-v3-ligne, .n-v4a-liste .n-inv-case', vignette: '.n-v3-ligne .n-v3-vignette, .n-inv-case .n-ar-photo',
@@ -48,9 +50,9 @@ const VRAI = {
 const TEXTE = new Set(['lab', 'gros', 'sous', 'filtre', 'rtitre', 'rsous']);
 // Une rangée de pilules dont la longueur suit des NOMBRES lus (les sites et leur compte, les états et leur compte) : même bord
 // gauche, même haut, même bas ; la largeur est libre.
-const LIGNE = new Set(['puce', 'segment']);
+const LIGNE = new Set(['puce', 'segment', 'statuts']);
 const REQUIS = {
-  ventes: ['puce', 'comptes', 'tuile', 'plein', 'rangee', 'vignette'],
+  ventes: ['statuts', 'plein', 'rangee', 'vignette'],   // (21 déc.) une ligne : sites + statuts (StatutsChoix « b »)
   annonces: ['recherche', 'puce', 'comptes', 'segment', 'rangee', 'vignette'],
   achats: ['tuile', 'lab', 'rangee', 'vignette'],
   journee: ['lab', 'gros', 'graphe', 'plein', 'case', 'photo'],

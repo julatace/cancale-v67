@@ -121,7 +121,7 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
         dit(n === '10' && /Combien coûte VRM/.test(q[0]) && q.some((t) => /Supprimer mon compte/.test(t)) && !erreurs.length, `${largeur} · « Les questions les plus posées » : 10, du prix à « J’ai un problème »`, q.map((t) => t.trim()).join(' | ').slice(0, 220));
         await pg.locator('[data-aide-faq] [data-aide-fiche="faq-prix"] summary').click();
         const t = await pg.locator('[data-aide-faq] [data-aide-fiche="faq-prix"]').innerText();
-        dit(/16,99 €/.test(t) && /19,99 €/.test(t), '  « Combien coûte VRM ? » : Solo 16,99 €, Pro 19,99 €');
+        dit(/10,00 €/.test(t) && /20,00 €/.test(t) && /Tout VRM/.test(t), '  « Combien coûte VRM ? » : Extension 10,00 €, Tout VRM 20,00 € (21 déc.)');
         await pg.locator('[data-aide-faq]').scrollIntoViewIfNeeded();
         await capture(pg, `faq-${largeur}${sombre ? '-sombre' : ''}`);
         await ctx.close();

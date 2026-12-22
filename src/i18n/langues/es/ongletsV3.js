@@ -23,6 +23,12 @@ export default {
   "av3.donneesDu.pourquoi": "¿Por qué «datos del {date}»?",
   "av3.toutVaBien": "Abrir «¿Todo bien?»",
   "av3.chercher": "Compra, N.º, código",
+  "av3.origineKops": "Solo Kops",
+  "av3.viaVtools": "vía V-Tools",
+  "av3.nouveau": "Nuevo",
+  "av3.nouveauxN": {"one": "{n} compra nueva", "other": "{n} compras nuevas"},
+  "av3.lecture.enCours": "Cargando · {n} compras leídas por ahora",
+  "av3.lecture.partielle": {"one": "Lista incompleta · {lus} compras leídas, {n} cuenta sin leer", "other": "Lista incompleta · {lus} compras leídas, {n} cuentas sin leer"},
   "av3.jusquau": "Hasta el {date}",
   "av3.dispoJusquau": "Disponible hasta el {date}",   // (20 déc. soir) un colis à retirer : SA date limite LUE (e-mail / transporteur), jamais estimée
   "av3.limitePasSue": "Fecha límite desconocida",   // aucune date limite lue : ni anneau ni date inventée
@@ -144,6 +150,9 @@ export default {
   "a3.o.termines": "Terminados",
   "a3.o.auPoint": "En el punto según Vinted · {n}",
   "a3.o.confirmerN": "Recibidos, sin validar · {n}",
+  "a3.o.probablesN": {"one": "Probablemente finalizado por Vinted · {n}", "other": "Probablemente finalizados por Vinted · {n}"},
+  "a3.o.probablesLu": "Lista leída el {date} · abre tus compras en Vinted para releer",
+  "a3.o.probablesPasLu": "Lista aún no releída · abre tus compras en Vinted",
   "a3.o.aVerifierN": "Por comprobar · {n}",
   "a3.o.rienRetirer": "Nada que recoger.",
   "a3.o.rienRoute": "Ningún paquete en camino.",
@@ -194,6 +203,7 @@ export default {
   "av3.tete.titre": {"one": "{n} paquete por recoger", "other": "{n} paquetes por recoger"},
   "av3.tete.points": {"one": "{n} punto", "other": "{n} puntos"},
   "av3.tete.presse": "Lo más urgente: {point}",
+  "av3.tete.presseLib": "Lo más urgente",   // (21 déc., achats-design) la tête d’Achats en une rangée : le libellé, puis le point
   "av3.tete.codes": "Códigos",
   "av3.tete.agence": "Retenido en una agencia Chronopost, no en tu punto de recogida",
   "av3.tete.jours": "en {n} d",

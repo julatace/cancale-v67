@@ -3414,3 +3414,36 @@ Données inventées.
 
 **Geste de Julien** : installer l'extension 5.714.0 et garder un onglet vinted.fr ouvert (les points se remplissent seuls à la
 visite suivante).
+
+## 21 déc. — « Ton colis a été livré » (Vinted) : gardé, jamais une preuve d'arrivée
+
+**Décision de Julien (21 déc., sur une capture d'un e-mail sans code ni n°)** : « tu faisais des erreurs avec ça… ça ne
+donne même pas le nom du transporteur. Donc, les articles comme ça, évite de les marquer comme arrivés, parce qu'on a déjà
+les vrais mails avec les codes de retrait. » Remplace la règle du 14 déc. (`vinted-go-codes` : cette forme devenait
+« À retirer »).
+
+**Mesuré (lecture seule, sa base, 21 déc., projections seulement — aucun texte recopié)** :
+- 6 lignes `email_track_*` au sujet « <titre> a été livré » : 4 « disponible » (n° pris dans le lien de suivi, code
+  après « utilise ce code »), 2 « info » (`email_track_autre_<empreinte>`, ni n° ni code : la forme de sa capture) ;
+  lieu et titre rangés sur les 6 ; **aucune ne garde la conversation** (`conv` absent), aucune clé `…_conv-…`.
+- 2 des 4 « disponible » sont des lignes **Chronopost** dont l'arrivée (`arriveLe`), les horaires et le QR précèdent cet
+  e-mail : il avait RÉÉCRIT le sujet de la vraie ligne du transporteur (même n°). Aucune autre ligne ne porte le même n°.
+- Les e-mails gardés (`email_reception_*`, 11) n'ont que le résumé (ni corps, ni lien) ; le seul corps brut gardé est
+  celui du 14 déc. (`email_inconnu_*`), où le lien de la conversation n'est que dans un lien de mesure
+  `links.vinted.com/…/t/<base64>` (jamais en clair).
+
+**Fait** : `api/email-inbound.js` — `traiterLivreSansPreuve` (avant le suivi de colis) garde l'e-mail « connu, sans
+action » (famille « colis livré (Vinted) — pas une preuve d’arrivée ») et répond 200 ; écriture ratée ⇒ 503.
+`detecterTransporteur` ne le prend plus pour un colis ; `parseCarrierEmail` ne le passe plus « disponible » ni ne prend
+le n° de son lien. Aucune ligne de suivi, aucun « À retirer », aucun anneau, aucun article relié ; une vraie ligne du
+transporteur du même n° n'est plus jamais réécrite. `etatColisDepuisTexte` est inchangé (une ligne déjà rangée au sujet
+« … a été livré » + « Arrivé au point de retrait » ne devient pas « retirée »).
+
+**Preuve** : `scripts/audit-vinted-livre-code.cjs` réécrit (54 verts ; sur l'arbre du train 7 : 44 rouges ; `--prouve` :
+4/4 mutations attrapées — ancienne règle, garde retirée, transporteur remis, e-mail jeté). Cas : forme de sa capture,
+forme du 14 déc., HTML, MIME, 4 langues, deux achats au même titre (rien relié), Vinted Go dans les deux ordres.
+
+**Pas fait (à décider)** : les 4 lignes déjà rangées « disponible » restent telles quelles (aucune écriture en base) —
+2 sont de vraies arrivées Chronopost (sujet réécrit), la ligne Vinted Go du 18 déc. n'a pas d'autre preuve ;
+l'e-mail « Commande mise à jour pour … — Ton colis a été livré dans le Point Relais … » (`achat-arrive-relais.js`,
+relié par la conversation) est une AUTRE forme, toujours une arrivée : à Julien de dire s'il suit la même décision.

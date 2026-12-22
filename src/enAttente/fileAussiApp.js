@@ -51,6 +51,22 @@ export async function annulerFileAussi(M, cles) {
   return { ok: true };
 }
 
+// (22 déc., publication-programmee) SES gestes sur des tâches PROGRAMMÉES encore en attente (src/serie/programme.js `reprogrammer`) :
+// 'maintenant' (elle part dès que l'extension la voit) · 'continuer' (plage passée : la suite repart au même rythme).
+// Comparer-et-échanger : une lecture ratée n'écrit rien ; une tâche déjà prise ⇒ « trop tard », rien n'est écrit.
+export async function reprogrammerFileAussi(M, quoi, cles) {
+  if (M && typeof M.reprogrammerFileAussi === 'function') return M.reprogrammerFileAussi(quoi, cles);   // le banc (base inventée)
+  if (!M || !M.SUPABASE_URL || typeof M.sbAuth !== 'function' || !proprio(M)) return { ok: false, raison: 'session' };
+  const { modifierLigneCas } = await import('../ligneCas.js');
+  const { reprogrammer } = await import('../serie/programme.js');
+  let refus = '';
+  const r = await modifierLigneCas({ base: M.SUPABASE_URL, id: FA_ID, filtre: filtreDe(M), entetes: (x) => M.sbAuth(x), estampille: (o) => (typeof M.withOwner === 'function' ? M.withOwner(o) : o),
+    modifier: (actuel) => { const x = reprogrammer(faLigne(actuel).jobs, quoi, cles, Date.now()); refus = x.ok ? '' : x.code; return x.ok ? { ...(actuel || {}), v: 1, jobs: x.jobs, at: Date.now() } : undefined; } });
+  if (refus) return { ok: false, raison: refus };
+  if (!r || !r.ok) return { ok: false, raison: (r && r.raison) || 'ecriture' };
+  return { ok: true };
+}
+
 // (15 déc., publier-prepare-robot) SON « Mettre en ligne » d'un brouillon rangé par la file (« Brouillon d'abord ») : l'heure de son
 // toucher (`enLigne`) sur la tâche « brouillon » ; l'extension la met en ligne quand CE compte est ouvert dans un onglet vinted.fr
 // (requêtes de la page, ses plafonds), « en ligne » seulement VU. Une tâche qui n'est plus « brouillon » ⇒ refus, rien n'est écrit.

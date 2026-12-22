@@ -6,7 +6,7 @@
 export const MOTIF_MESSAGES_TIERS = 'harvest_*_messages_tiers_*';
 // Projeté : la seule colonne utile (jamais `select=data`, §4.4).
 export const SELECT_MESSAGES_TIERS = 'id,conversations:data->conversations,capturedAt:data->>capturedAt';
-const viaDe = (id) => (/_messages_tiers_t2$/.test(String(id || '')) ? 'vtools' : /_messages_tiers_t[13]$/.test(String(id || '')) ? 'kops' : '');
+const viaDe = (id) => (/_messages_tiers_t2$/.test(String(id || '')) ? 'vtools' : /_messages_tiers_t4$/.test(String(id || '')) ? 'souk' : /_messages_tiers_t[13]$/.test(String(id || '')) ? 'kops' : '');   // (21 déc., 5.753) + Souk (t4)
 const txt = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
 const RE_PSEUDO = /^[\w.\-]{1,40}$/;
 
@@ -22,6 +22,8 @@ export function conversationNette(id, c, via) {
   const ms = Date.parse(String(c.maj || '')); if (Number.isFinite(ms)) o.maj = new Date(ms).toISOString();
   if (typeof c.photo === 'string' && /^https:\/\/[^\s"'<>]{4,600}$/i.test(c.photo)) o.photo = c.photo;
   const e = txt(c.etape, 30); if (/^[a-z_]{2,30}$/.test(e)) o.etape = e;
+  if (c.masquee === true) o.masquee = true;   // (21 déc., `kopsretours`) masquée dans l'outil : à part, jamais perdue
+  if (/^\d{5,20}$/.test(String(c.tx || ''))) o.tx = String(c.tx);
   return o;
 }
 
