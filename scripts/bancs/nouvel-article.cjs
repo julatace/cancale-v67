@@ -272,7 +272,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
 
 (async () => {
   const serveur = await servir();
-  const nav = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  const nav = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'], slowMo: Number(process.env.LENT) || 0 });   // LENT=ms : la vidéo à un rythme regardable
   const passes = [{ largeur: 390, hauteur: 844, tactile: true, theme: 'light' }, { largeur: 390, hauteur: 844, tactile: true, theme: 'dark' },
     { largeur: 1512, hauteur: 900, tactile: false, theme: 'light', ia: true }, { largeur: 1512, hauteur: 900, tactile: false, theme: 'dark' },
     { largeur: 390, hauteur: 844, tactile: true, theme: 'light', reduit: true }];

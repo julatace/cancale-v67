@@ -461,7 +461,7 @@ async function passe(nav, L) {
 
 (async () => {
   const liste = PROUVE ? Object.keys(MUTATIONS) : [process.env.BANC_MUTATION || null];
-  const nav = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  const nav = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'], slowMo: Number(process.env.LENT) || 0 });   // LENT=ms : la vidéo à un rythme regardable
   const srv = await servir();
   const res = [];
   try {
