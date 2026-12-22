@@ -12,11 +12,11 @@
 //         API Fulfillment, frais de vente finale + frais fixe par commande compris), rapportés au dû au vendeur,
 //         sur les commandes de CE compte eBay (donc de SON marché : EBAY_FR, EBAY_DE…) — la règle de
 //         « Le prix qu'il veut toucher » (`tauxDesSites`). « environ, d'après tes N ventes ».
-//      2. ESTIMÉS — une table DATÉE, avec sa SOURCE officielle (`TABLE_FRAIS_EBAY`). ⚠️ VIDE AUJOURD'HUI : les pages
-//         officielles d'eBay (ebay.fr « Frais pour les vendeurs professionnels », developer.ebay.com) ne sont pas
-//         joignables depuis la session qui a écrit ce module ; les chiffres trouvés ailleurs (sites tiers) se
-//         contredisent. Aucun chiffre n'est inventé : une session qui PEUT lire la page officielle ajoute une ligne
-//         { marketplace, depuis, source, taux, fixeC, categorie } et elle sera marquée « estimé ».
+//      2. ESTIMÉS — une table DATÉE, avec sa SOURCE officielle (`TABLE_FRAIS_EBAY`). Remplie le 22 déc. 2026 (lot
+//         ebay-fini) depuis les pages officielles d'ebay.fr, LUES ce jour-là : une ligne par STATUT du compte (pro /
+//         particulier, `SellerBusinessType` lu par GetUser) ; statut pas su ⇒ aucune ligne (jamais « particulier »
+//         par défaut). Ventes en zone euro et Suède seulement (hors zone : frais à l'international en plus, non
+//         comptés ⇒ la ligne ne s'applique pas à un autre marché). Marquée « estimé », la source et la date dites.
 //      3. Sinon « — » : aucun prix proposé, la raison dite. JAMAIS 0 (zéro frais n'est pas « pas su »).
 //    Pas d'API d'eBay qui dise À L'AVANCE les frais de vente finale d'une annonce : `getListingFees` (Inventory) et
 //    `VerifyAddFixedPriceItem` (Trading) ne rendent que les frais de MISE EN LIGNE (le frais final se calcule à la
@@ -30,10 +30,21 @@
 import { tauxDesSites, prixPourNet, netDe } from '../prixVoulu.js';
 import { gardePlancher } from '../gardePrix.js';
 
-// La table des frais ESTIMÉS (source 2). Chaque ligne : { marketplace: 'EBAY_FR', depuis: 'AAAA-MM-JJ', source: 'https://…'
-// (page OFFICIELLE d'eBay), taux: pour-dix-mille (900 = 9 %), fixeC: centimes par commande, categorie: '' (toutes) }.
-// VIDE : rien n'a pu être vérifié à la source (voir l'en-tête). Une ligne sans source officielle est ignorée.
-export const TABLE_FRAIS_EBAY = Object.freeze([]);
+// La table des frais ESTIMÉS (source 2). Chaque ligne : { marketplace: 'EBAY_FR', statut: 'pro'|'particulier',
+// depuis: 'AAAA-MM-JJ' (date de la page, sinon date de lecture), lu: 'AAAA-MM-JJ', source: 'https://…' (page OFFICIELLE
+// d'eBay), taux: pour-dix-mille (1235 = 12,35 %), fixeC: centimes par commande, categories: [ids] ([] = toutes), ht }.
+// Une ligne sans source officielle, sans statut ou hors de ses catégories est ignorée.
+//  · PARTICULIER (adresse dans l'EEE), ebay.fr, page « Frais de vente » mise à jour le 1er sept. 2026 : « vous ne paierez
+//    pas de frais de transaction (commission sur le prix final et frais d'exploitation réglementaires) » ; 150 annonces
+//    gratuites par mois ; frais TTC. ⇒ 0 % + 0 €.
+//  · PROFESSIONNEL, ebay.fr, page « Frais pour les vendeurs professionnels » (lue le 22 déc. 2026, frais HORS TVA) :
+//    « Mode — Vêtements, accessoires (11450) : commission sur le prix final 12 % » + « frais fixes de 0,35 EUR par
+//    commande » + « frais d'exploitation réglementaires de 0,35 % » ⇒ 12,35 % + 0,35 €, pour les baskets
+//    (15709, 95672, 155202, sous 11450) seulement. HT : un vendeur en franchise de TVA paie la TVA en plus (dit).
+export const TABLE_FRAIS_EBAY = Object.freeze([
+  Object.freeze({ marketplace: 'EBAY_FR', statut: 'particulier', depuis: '2026-09-01', lu: '2026-12-22', source: 'https://www.ebay.fr/help/selling/fees-credits-invoices/selling-fees?id=4822', taux: 0, fixeC: 0, categories: Object.freeze([]), ht: false }),
+  Object.freeze({ marketplace: 'EBAY_FR', statut: 'pro', depuis: '2026-12-22', lu: '2026-12-22', source: 'https://www.ebay.fr/help/selling/fees-credits-invoices/shop-selling-fees?id=4809', taux: 1235, fixeC: 35, categories: Object.freeze(['15709', '95672', '155202']), ht: true }),
+]);
 const SOURCE_OFFICIELLE = /^https:\/\/(www\.)?ebay\.(fr|de|it|es|co\.uk|com)\//;
 
 // Des euros (nombre, « 45,50 », { amount }) en centimes, sinon null.
@@ -49,15 +60,20 @@ export function centimesDe(v) {
 // Le modèle de frais d'un compte eBay. `commandes` : les commandes rangées de CE compte (ou null = pas lues) ;
 // `R.commandeEbayEngagee` : la règle de Ventes ; `table` : la table estimée (défaut : la constante).
 // Rend { etat: 'lu', taux, n, source: 'lu' } · { etat: 'estime', taux, fixeC, depuis, source } · { etat: 'pasLu', raison }.
-export function modeleFraisEbay({ commandes = null, marketplace = 'EBAY_FR', R = null, table = TABLE_FRAIS_EBAY } = {}) {
+// `statut` : 'pro' | 'particulier' | '' (pas su ⇒ aucune ligne estimée) ; `categorieId` : la catégorie eBay de l'annonce
+// ('' ⇒ seules les lignes « toutes catégories » s'appliquent).
+export function modeleFraisEbay({ commandes = null, marketplace = 'EBAY_FR', R = null, table = TABLE_FRAIS_EBAY, statut = '', categorieId = '' } = {}) {
   if (Array.isArray(commandes) && commandes.length) {
     const t = tauxDesSites({ ebay: commandes, R: R || undefined }).eBay;
     if (t && t.etat === 'taux' && Number.isInteger(t.taux) && t.taux >= 0 && t.taux < 10000 && t.n > 0) return { etat: 'lu', taux: t.taux, n: t.n, source: 'lu', marketplace };
   }
+  const st = statut === 'pro' || statut === 'particulier' ? statut : '';
+  const cat = String(categorieId || '');
   const ligne = (Array.isArray(table) ? table : []).filter((x) => x && x.marketplace === marketplace && SOURCE_OFFICIELLE.test(String(x.source || ''))
+    && st && x.statut === st && (!Array.isArray(x.categories) || x.categories.length === 0 || (cat && x.categories.includes(cat)))
     && /^\d{4}-\d{2}-\d{2}$/.test(String(x.depuis || '')) && Number.isInteger(x.taux) && x.taux >= 0 && x.taux < 10000 && Number.isInteger(x.fixeC) && x.fixeC >= 0)
     .sort((a, b) => String(b.depuis).localeCompare(String(a.depuis)))[0];
-  if (ligne) return { etat: 'estime', taux: ligne.taux, fixeC: ligne.fixeC, depuis: ligne.depuis, source: ligne.source, marketplace };
+  if (ligne) return { etat: 'estime', taux: ligne.taux, fixeC: ligne.fixeC, depuis: ligne.depuis, lu: ligne.lu || ligne.depuis, source: ligne.source, statut: ligne.statut, ht: !!ligne.ht, marketplace };
   return { etat: 'pasLu', raison: !Array.isArray(commandes) ? 'commandesPasLues' : 'aucuneVenteLue', marketplace };
 }
 
@@ -83,7 +99,7 @@ export function prixMemeNet({ prixVinted, modele, mini = null, achat = null, pla
   const sousPlancher = !!(pl && arrondiC < pl.c);
   const proposeC = sousPlancher ? pl.c : arrondiC;
   return {
-    etat: 'ok', source: modele.etat, netC, taux: modele.taux, fixeC, n: modele.n || 0, depuis: modele.depuis || null, lien: modele.etat === 'estime' ? modele.source : null,
+    etat: 'ok', source: modele.etat, netC, taux: modele.taux, fixeC, n: modele.n || 0, depuis: modele.depuis || null, lien: modele.etat === 'estime' ? modele.source : null, ht: modele.etat === 'estime' ? !!modele.ht : false, statut: modele.statut || '',
     exactC, arrondiC, proposeC, netProposeC: netAvecFixe(proposeC, modele.taux, fixeC), fraisC: proposeC - netAvecFixe(proposeC, modele.taux, fixeC),
     plancherC: pl ? pl.c : null, plancherDe: pl ? pl.de : null, sousPlancher, marketplace: modele.marketplace || 'EBAY_FR',
   };

@@ -74,10 +74,20 @@ const imp = (rel) => import(require('url').pathToFileURL(fichier(rel)).href);
   dit(m0.etat === 'pasLu' && mV.etat === 'pasLu' && mFrais.etat === 'pasLu' && m0.taux === undefined, 'P2 commandes pas lues / aucune / frais pas lus ⇒ « pas su », jamais un taux 0', [m0.raison, mV.raison, mFrais.raison].join(','));
   const pn0 = P.prixMemeNet({ prixVinted: 80, modele: m0 });
   dit(pn0.etat === 'pasLu' && pn0.proposeC === undefined, 'P2 « pas su » ⇒ aucun prix proposé', pn0.etat);
-  dit(Array.isArray(P.TABLE_FRAIS_EBAY) && P.TABLE_FRAIS_EBAY.length === 0, 'P2 la table estimée est VIDE (rien de vérifiable à la source d’ici : aucun chiffre inventé)', String(P.TABLE_FRAIS_EBAY.length));
-  const tSans = P.modeleFraisEbay({ commandes: [], table: [{ marketplace: 'EBAY_FR', depuis: '2026-09-01', source: 'https://un-blog.example/frais', taux: 900, fixeC: 35 }] });
-  const tOff = P.modeleFraisEbay({ commandes: [], table: [{ marketplace: 'EBAY_FR', depuis: '2026-09-01', source: 'https://www.ebay.fr/help/x', taux: 900, fixeC: 35 }] });
+  // (22 déc., lot ebay-fini) La table est remplie depuis les pages OFFICIELLES d'ebay.fr lues ce jour : chaque ligne a sa
+  // source ebay.fr, sa date, son statut ; aucune ligne ne s'applique sans statut connu (jamais « particulier » par défaut).
+  const T = P.TABLE_FRAIS_EBAY;
+  dit(Array.isArray(T) && T.length >= 2 && T.every((x) => /^https:\/\/www\.ebay\.fr\/help\//.test(x.source) && /^\d{4}-\d{2}-\d{2}$/.test(x.depuis) && /^\d{4}-\d{2}-\d{2}$/.test(x.lu) && (x.statut === 'pro' || x.statut === 'particulier')),
+    'P2 table estimée : chaque ligne a sa source ebay.fr, sa date et son statut', String(T.length));
+  const sansStatut = P.modeleFraisEbay({ commandes: [], statut: '' }), proSansCat = P.modeleFraisEbay({ commandes: [], statut: 'pro' });
+  const proBasket = P.modeleFraisEbay({ commandes: [], statut: 'pro', categorieId: '15709' }), part = P.modeleFraisEbay({ commandes: [], statut: 'particulier' });
+  dit(sansStatut.etat === 'pasLu' && proSansCat.etat === 'pasLu' && proBasket.etat === 'estime' && proBasket.taux === 1235 && proBasket.fixeC === 35 && proBasket.ht === true && part.etat === 'estime' && part.taux === 0 && part.fixeC === 0,
+    'P2 statut pas su ⇒ « pas su » ; pro hors baskets ⇒ « pas su » ; pro baskets 12,35 % + 0,35 € HT ; particulier 0', [sansStatut.etat, proSansCat.etat, proBasket.taux, part.taux].join('/'));
+  const tSans = P.modeleFraisEbay({ commandes: [], statut: 'pro', table: [{ marketplace: 'EBAY_FR', statut: 'pro', depuis: '2026-09-01', source: 'https://un-blog.example/frais', taux: 900, fixeC: 35 }] });
+  const tOff = P.modeleFraisEbay({ commandes: [], statut: 'pro', table: [{ marketplace: 'EBAY_FR', statut: 'pro', depuis: '2026-09-01', source: 'https://www.ebay.fr/help/x', taux: 900, fixeC: 35 }] });
   dit(tSans.etat === 'pasLu' && tOff.etat === 'estime' && tOff.fixeC === 35, 'P2 une ligne sans source officielle est ignorée ; une ligne officielle est « estimé »', tSans.etat + '/' + tOff.etat);
+  const lu = P.modeleFraisEbay({ commandes: [cmd('9', '100.00', '12.00')], statut: 'particulier' });
+  dit(lu.etat === 'lu', 'P2 des frais LUS sur ses ventes passent avant la table', lu.etat);
 
   // ── P3 ──
   let pire = null;
@@ -150,7 +160,7 @@ const imp = (rel) => import(require('url').pathToFileURL(fichier(rel)).href);
   etat = 'RETURN_ACCEPTED'; journal.length = 0;
   r = await route.etiquetteRetour(corps, {});
   const post = journal.find((j) => j.method === 'POST');
-  dit(r.body.ok && r.body.fait === true && post && /\/post-order\/v2\/return\/5001\/add_shipping_label$/.test(post.url) && post.body.carrierEnum === 'COLISSIMO' && post.body.trackingNumber === '6A123456789' && post.mk === 'EBAY_IT',
+  dit(r.body.ok && r.body.fait === true && post && /\/post-order\/v2\/return\/5001\/add_shipping_label$/.test(post.url) && post.body.carrierEnum === 'COLISSIMO' && post.body.labelAction === 'PURCHASE_LABEL' && post.body.trackingNumber === '6A123456789' && post.mk === 'EBAY_IT',
     'R4 le bon envoi (add_shipping_label, transporteur, suivi sans espaces, marché du compte) puis « fait » RELU', post ? post.url : 'aucun POST');
   journal.length = 0;
   r = await route.etiquetteRetour(corps, {});
@@ -165,6 +175,12 @@ const imp = (rel) => import(require('url').pathToFileURL(fichier(rel)).href);
   const app = fs.readFileSync(path.join(RACINE, 'src/ebay/EtiquetteRetourEbay.jsx'), 'utf8');
   const listeApp = JSON.parse((app.match(/TRANSPORTEURS_RETOUR_APP = Object\.freeze\((\[[^\]]+\])/) || [])[1].replace(/'/g, '"'));
   dit(JSON.stringify(listeApp) === JSON.stringify(E.TRANSPORTEURS_RETOUR), 'R7 listes de transporteurs identiques app = serveur', listeApp.length + '/' + E.TRANSPORTEURS_RETOUR.length);
+  // (22 déc., lot ebay-fini) ShippingCarrierEnum officiel : Chronopost, DPD, GLS n'y sont pas ⇒ OTHER + leur nom.
+  const cChrono = E.corpsEtiquetteRetour({ transporteur: 'CHRONOPOST', suivi: 'XY123456', commentaire: '' });
+  const cColis = E.corpsEtiquetteRetour({ transporteur: 'COLISSIMO', suivi: 'XY123456', commentaire: '' });
+  dit(cChrono.carrierEnum === 'OTHER' && cChrono.carrierName === 'Chronopost' && cColis.carrierEnum === 'COLISSIMO' && !('carrierName' in cColis)
+    && E.TRANSPORTEURS_RETOUR.every((t) => E.CARRIER_ENUM_DOC.includes(E.corpsEtiquetteRetour({ transporteur: t, suivi: 'XY123456' }).carrierEnum)) && cColis.labelAction === 'PURCHASE_LABEL',
+    'R8 corps conforme à la doc : labelAction obligatoire, transporteur hors liste eBay ⇒ OTHER + nom', JSON.stringify(cChrono));
 
   // ── L ── (module de l'app : i18n chargé, tr rendu en français)
   const L = await import(require('url').pathToFileURL(path.join(RACINE, 'src/ebay/retoursLimite.js')).href);

@@ -68,7 +68,7 @@ export function LignePrixChoix({ r, prix = '', onUtiliser = null, C = null }) {
       {r.releve ? <> · <strong data-epn-releve="">{tr('epn.ligne.releve', { plancher: eurC(r.plancherC) })}</strong></> : null}
       {r.mode === 'net' ? <> <Pourquoi>{[
         tr('epn.pq.vinted', { vinted: eurC(r.vintedC) }),
-        n.source === 'lu' ? tr('epn.pq.lu', { pct: pctTexte(n.taux), n: String(n.n) }) : tr('epn.pq.estime', { pct: pctTexte(n.taux), fixe: eurC(n.fixeC), depuis: n.depuis || '—', lien: n.lien || '—' }),
+        n.source === 'lu' ? tr('epn.pq.lu', { pct: pctTexte(n.taux), n: String(n.n) }) : [tr('epn.pq.estime', { pct: pctTexte(n.taux), fixe: eurC(n.fixeC), depuis: n.depuis || '—', lien: n.lien || '—' }), n.statut === 'pro' || n.statut === 'particulier' ? tr('efi.frais.statut.' + n.statut) : '', n.ht ? tr('efi.frais.ht') : ''].filter(Boolean).join(' '),
         tr('epn.pq.exact', { exact: eurC(n.exactC), arrondi: eurC(n.arrondiC) }),
         r.plancherC != null ? tr('epn.pq.plancher', { plancher: eurC(r.plancherC) }) : tr('epn.pq.sansPlancher'),
         tr('epn.pq.resultat', { prix: eurC(r.prixC), frais: eurC(n.fraisC), net: eurC(n.netProposeC) }),

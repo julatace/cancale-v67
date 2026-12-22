@@ -16,9 +16,14 @@
 //   · « fait » seulement RELU chez eBay après l'envoi (le suivi de retour lu = celui envoyé) ; envoyé mais pas encore
 //     relu ⇒ `fait:false, envoye:true` ; pas de réponse ⇒ « incertain » (jamais « fait » ni « refusé ») ;
 //   · le pays est un paramètre (`marketplace`, l'en-tête X-EBAY-C-MARKETPLACE-ID du compte).
-// ⚠️ NON MESURÉ : le chemin `add_shipping_label` et son corps (`carrierEnum`, `trackingNumber`, `comments`) viennent de la
-//    documentation Post-Order v2 telle que je la connais — developer.ebay.com n'est pas joignable depuis la session,
-//    aucune réponse réelle vue. eBay qui refuse (400, transporteur inconnu de sa liste) ⇒ « refusé », dit tel quel.
+// (22 déc., lot ebay-fini) RELU SUR LA DOC OFFICIELLE (Post-Order v2.10.1, lue le 22 déc. 2026) :
+//   https://developer.ebay.com/devzone/post-order/post-order_v2_return-returnid_add_shipping_label__post.html
+//   · `labelAction` est OBLIGATOIRE (LabelActionEnum) — il manquait. Une étiquette que le vendeur s'est procurée LUI-MÊME
+//     (hors eBay) = `PURCHASE_LABEL` (« the seller has purchased their own (non-eBay) shipping label ») ;
+//   · `carrierEnum` ne connaît que ShippingCarrierEnum (https://developer.ebay.com/devzone/post-order/types/ShippingCarrierEnum.html) :
+//     ni CHRONOPOST, ni DPD, ni GLS ⇒ ceux-là partent en `OTHER` + `carrierName` (« used to show the name of the carrier ») ;
+//   · « This method is not supported in the Sandbox environment » : aucun essai possible hors production.
+// ⚠️ Toujours NON MESURÉ contre un vrai retour. eBay qui refuse (400) ⇒ « refusé », dit tel quel.
 import { fetchAvecDelai } from './fetch-delai.js';
 import { refusSignature } from './ebay-signature.js';
 import { retoursEbay, RETOUR_FERME } from './ebay-apres-vente.js';
@@ -30,6 +35,20 @@ export const SUIVI_RETOUR = /^[A-Za-z0-9]{6,40}$/;
 export const TRANSPORTEURS_RETOUR = Object.freeze(['COLISSIMO', 'CHRONOPOST', 'LA_POSTE', 'MONDIAL_RELAY', 'DHL', 'UPS', 'DPD', 'GLS', 'FEDEX', 'OTHER']);
 // Les états où eBay attend l'étiquette du vendeur : le retour est ACCEPTÉ et l'article pas encore parti.
 export const ATTEND_ETIQUETTE = /^(RETURN_ACCEPTED|AWAITING_ITEM|RETURN_LABEL_REQUESTED|RETURN_LABEL_PENDING|READY_FOR_SHIPPING|ITEM_READY_TO_SHIP)$/;
+// Les valeurs que ShippingCarrierEnum connaît (doc officielle) ; les autres choix partent en OTHER + leur nom.
+export const CARRIER_ENUM_DOC = Object.freeze(['AUSTRALIA_POST', 'BARTOLINI', 'CANADA_POST', 'COLISSIMO', 'COLLECT_PLUS', 'CORREOS', 'DEUTSCHE_POST', 'DHL', 'FEDEX', 'HERMES', 'LA_POSTE', 'MONDIAL_RELAY', 'MRW', 'NEXIVE', 'OTHER', 'PARCEL_FORCE', 'POSTE', 'ROYAL_MAIL', 'SEUR', 'UNKNOWN', 'UPS', 'USPS']);
+const NOM_HORS_ENUM = Object.freeze({ CHRONOPOST: 'Chronopost', DPD: 'DPD', GLS: 'GLS' });
+// Le corps envoyé à `add_shipping_label` (pur, exporté pour l'audit).
+export function corpsEtiquetteRetour(j) {
+  const dansEnum = CARRIER_ENUM_DOC.includes(j.transporteur);
+  return {
+    labelAction: 'PURCHASE_LABEL',
+    carrierEnum: dansEnum ? j.transporteur : 'OTHER',
+    ...(dansEnum ? {} : { carrierName: NOM_HORS_ENUM[j.transporteur] || j.transporteur }),
+    trackingNumber: j.suivi,
+    ...(j.commentaire ? { comments: { content: j.commentaire } } : {}),
+  };
+}
 // La route qui ACHÈTE une étiquette chez eBay : interdite (§2.8). Exportée pour l'audit.
 export const ROUTE_ACHAT_INTERDITE = /initiate_shipping_label/i;
 
@@ -91,7 +110,7 @@ export function creerEtiquetteRetourEbay({ accessToken, apiOrigin = 'https://api
       const dits = { 'pas-relu': 'Ce retour n’a pas pu être relu chez eBay — rien n’a été envoyé.', close: 'Ce retour est déjà clos chez eBay.', etat: 'eBay n’attend pas d’étiquette pour ce retour (accepte-le d’abord, ou il est déjà parti).' };
       return echec(dits[v.raison], 409, v.raison);
     }
-    const w = await json(`${PO}/return/${encodeURIComponent(b.returnId)}/add_shipping_label`, a.token, { method: 'POST', body: { carrierEnum: j.transporteur, trackingNumber: j.suivi, ...(j.commentaire ? { comments: { content: j.commentaire } } : {}) } });
+    const w = await json(`${PO}/return/${encodeURIComponent(b.returnId)}/add_shipping_label`, a.token, { method: 'POST', body: corpsEtiquetteRetour(j) });
     if (!w.ok) {
       if (w.coupure || w.status >= 500) return echec('eBay n’a pas répondu — je ne sais pas si l’étiquette est partie. Actualise dans un moment : VRM relit chez eBay avant de recommencer.', 504, 'incertain');
       if (refusSignature(w)) return echec('eBay exige une signature que VRM n’a pas posée — rien n’a changé.', 200, 'signature');

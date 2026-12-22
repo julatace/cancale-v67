@@ -1042,7 +1042,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   const pairSel = paires.find(p => p.id === pairId) || null;
   // (22 déc., ebay-plus-22dec) SON CHOIX DE PRIX eBAY (src/ebay/prixMemeNet.js) : la part des frais LUE sur les commandes
   // de CE compte (donc de SON marché), publiée pour la publication automatique ; le plancher de SA fiche (planchers publiés).
-  const modeleFrais = React.useMemo(() => modeleFraisEbay({ commandes: commandesDuCompte(commandes, comptePub), marketplace: marcheEbayDeRef(comptePub).marketplace, R: { commandeEbayEngagee: commandeEbayEngageeRegle } }), [commandes, comptePub]);
+  const modeleFrais = React.useMemo(() => modeleFraisEbay({ commandes: commandesDuCompte(commandes, comptePub), marketplace: marcheEbayDeRef(comptePub).marketplace, R: { commandeEbayEngagee: commandeEbayEngageeRegle }, statut: typeComptePub, categorieId: cat && cat.categoryId ? String(cat.categoryId) : '' }), [commandes, comptePub, typeComptePub, cat]);
   React.useEffect(() => { if (modeleFrais.etat !== 'lu') return; try { const avant = load(MAJORATION_CLE, null); const apres = avecFraisPublies(avant, comptePub, modeleFrais); if (apres !== avant) save(MAJORATION_CLE, apres); } catch (_) {} }, [modeleFrais, comptePub]);
   const [choixPrix, setChoixPrix] = React.useState(() => choixPrixEbay(load(MAJORATION_CLE, null), comptePub));
   React.useEffect(() => { setChoixPrix(choixPrixEbay(load(MAJORATION_CLE, null), comptePub)); }, [comptePub]);
@@ -5143,7 +5143,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
     // (22 déc., ebay-plus-22dec) Le prix du brouillon suit SON choix de prix eBay (même prix · même net · + X %) ; « à chaque
     // fois » ou frais pas lus ⇒ le prix Vinted (un brouillon se relit et se change avant « Publier ») ; plancher : `prixImport`.
     const choixImp = choixPrixEbay(load(MAJORATION_CLE, null), compteDefautPub);
-    const modeleImp = modeleFraisEbay({ commandes: commandesDuCompte(commandes, compteDefautPub), marketplace: marcheEbayDeRef(compteDefautPub).marketplace, R: { commandeEbayEngagee: commandeEbayEngageeRegle } });
+    const modeleImp = modeleFraisEbay({ commandes: commandesDuCompte(commandes, compteDefautPub), marketplace: marcheEbayDeRef(compteDefautPub).marketplace, R: { commandeEbayEngagee: commandeEbayEngageeRegle }, statut: ((comptesPub || []).find((c) => c.ref === compteDefautPub) || {}).type || '' });
     const majorer = (px) => { const r = prixSelonChoix({ choix: choixImp, prixVinted: px, modele: modeleImp, relever: false }); return r.etat === 'ok' ? r.brutC / 100 : px; };
     return annoncesAImporter({
       paires: pairesPretes ? paires : undefined, enLigne, doubles: doublesVinted, ventes: ventesConnues, dejaSurEbay, ebayLu,
