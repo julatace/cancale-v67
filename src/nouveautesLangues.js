@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'recherche-reglages': {
+    en: ['Search now opens settings too', 'Type “printer” or “notifications”: it opens.'],
+    es: ['La búsqueda también abre los ajustes', 'Escribe «impresora» o «notificaciones»: se abre.'],
+    it: ['La ricerca apre anche le impostazioni', 'Scrivi «stampante» o «notifiche»: si apre.'],
+    de: ['Die Suche öffnet auch Einstellungen', 'Tippe „Drucker“ oder „Benachrichtigungen“: offen.'],
+  },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
     es: ['Tu empresa: se pide una sola vez', '«No, gracias» basta; todo sigue en Facturas.'],

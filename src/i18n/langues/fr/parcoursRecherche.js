@@ -31,5 +31,8 @@ export default {
     "one": "{n} cas sans date",
     "other": "{n} cas sans date"
   },
-  "prr.pasLu": "pas lu : {quoi}"
+  "prr.pasLu": "pas lu : {quoi}",
+  "rechu.groupe": "Écrans et réglages",
+  "rechu.sous.reglage": "Réglage · l’ouvrir",
+  "rechu.sous.ecran": "Écran · l’ouvrir"
 };

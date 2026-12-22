@@ -31,5 +31,8 @@ export default {
     "one": "{n} caso senza data",
     "other": "{n} casi senza data"
   },
-  "prr.pasLu": "non letto: {quoi}"
+  "prr.pasLu": "non letto: {quoi}",
+  "rechu.groupe": "Schermate e impostazioni",
+  "rechu.sous.reglage": "Impostazione · aprila",
+  "rechu.sous.ecran": "Schermata · aprila"
 };

@@ -31,5 +31,8 @@ export default {
     "one": "{n} case without a date",
     "other": "{n} cases without a date"
   },
-  "prr.pasLu": "not read: {quoi}"
+  "prr.pasLu": "not read: {quoi}",
+  "rechu.groupe": "Screens and settings",
+  "rechu.sous.reglage": "Setting · open it",
+  "rechu.sous.ecran": "Screen · open it"
 };

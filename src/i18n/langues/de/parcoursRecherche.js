@@ -31,5 +31,8 @@ export default {
     "one": "{n} Fall ohne Datum",
     "other": "{n} Fälle ohne Datum"
   },
-  "prr.pasLu": "nicht gelesen: {quoi}"
+  "prr.pasLu": "nicht gelesen: {quoi}",
+  "rechu.groupe": "Seiten und Einstellungen",
+  "rechu.sous.reglage": "Einstellung · öffnen",
+  "rechu.sous.ecran": "Seite · öffnen"
 };

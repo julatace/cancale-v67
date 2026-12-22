@@ -31,5 +31,8 @@ export default {
     "one": "{n} caso sin fecha",
     "other": "{n} casos sin fecha"
   },
-  "prr.pasLu": "sin leer: {quoi}"
+  "prr.pasLu": "sin leer: {quoi}",
+  "rechu.groupe": "Pantallas y ajustes",
+  "rechu.sous.reglage": "Ajuste · abrirlo",
+  "rechu.sous.ecran": "Pantalla · abrirla"
 };
