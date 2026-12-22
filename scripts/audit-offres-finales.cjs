@@ -55,7 +55,10 @@ const MUTATIONS = [
   ['tampon : N° VRM pour tous', 'src/abonnement/numerosOffre.js', "  if (numerosVrmPermis(plan)) return { numero: n, sansNumVrm: false };", "  return { numero: n, sansNumVrm: false };"],
   ['attribution des N° sans garde de l’offre', 'src/App.jsx', "  if (!attributionPermise((reglePlanCourante() || {}).plan, { moi: numeroEcritActif() })) return false;", ''],
   ['impression : N° VRM toujours tamponné', 'src/ecrans/Impression.js', '  const numero = nt.numero;', '  const numero = numeroVrm;'],
-  ['Extension : Ventes nettes', 'src/abonnement/offresApp.js', "export const ECRANS_EXTENSION = Object.freeze(['colis',", "export const ECRANS_EXTENSION = Object.freeze(['ventes', 'colis',"],
+  ['Extension : Ventes nettes', 'src/abonnement/offresApp.js', "export const ECRANS_EXTENSION = Object.freeze(['vintedaccounts']);", "export const ECRANS_EXTENSION = Object.freeze(['vintedaccounts', 'ventes']);"],
+  ['Extension : zone colis de Ventes perdue', 'src/abonnement/offresApp.js', "  ventes: '[data-colis-hote=\"ventes\"]:not([data-vv-toutes])',", ''],
+  ['Extension : la liste « Toutes » des ventes nette', 'src/abonnement/offresApp.js', "  ventes: '[data-colis-hote=\"ventes\"]:not([data-vv-toutes])',", "  ventes: '[data-colis-hote=\"ventes\"]',"],
+  ['app : zones de l’Extension jamais gardées', 'src/App.jsx', "      if (zoneNette) racine.querySelectorAll(zoneNette).forEach(", "      if (false) racine.querySelectorAll(zoneNette).forEach("],
   ['tarifs : plus de ligne « offres acceptées »', 'src/tarifs/Tarifs.jsx', "    ['offres', ...OFFRES_VENDUES.map(", "    ['offresX', ...OFFRES_VENDUES.map("],
   ['tarifs : l’essai redit dans le haut', 'src/tarifs/Tarifs.jsx', '          <p className="vt-surtitre">', '          <p data-offre-essai="">{phraseEssaiPrix(tr, prix)}</p><p className="vt-surtitre">'],
   // (21 déc. soir) Leboncoin, Vestiaire, eBay : Tout VRM seul ; le filigrane ; l'essai d'une source ; le dégradé à sa place.
@@ -251,8 +254,15 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   let OA = {};
   try { OA = await imp('src/abonnement/offresApp.js'); } catch (e) { dit(false, 'N5 offresApp se charge', e.message); }
   const EE = OA.ECRANS_EXTENSION || [];
-  dit(['colis', 'cat_bord', 'retraits'].every((t) => EE.includes(t)) && !['ventes', 'sales', 'achats', 'annonces', 'compta', 'dashboard', 'journee'].some((t) => EE.includes(t)),
-    'N5 Extension : Colis et bordereaux nets ; Ventes, Achats, Annonces, compta, stats floutés', JSON.stringify(EE));
+  const ZE = OA.ZONES_EXTENSION || {};
+  // (22 déc., QA D1) colis / cat_bord / retraits ne sont jamais montés (ONGLETS_DEPLACES) : les colis sont des ZONES de Ventes et Achats.
+  const zv = typeof OA.apercuDeLEcran === 'function' ? OA.apercuDeLEcran({ ok: true, obligatoire: true, plan: 'extension', statut: 'active', acces: false, lecture: true, lectureSeule: true }, 'ventes') : {};
+  dit(!['colis', 'cat_bord', 'cat_expedition', 'retraits', 'ventes', 'sales', 'achats', 'annonces', 'compta', 'dashboard', 'journee'].some((t) => EE.includes(t))
+    && /data-colis-hote="ventes"/.test(ZE.ventes || '') && /:not\(\[data-vv-toutes\]\)/.test(ZE.ventes || '') && /data-av3-liste="retirer"/.test(ZE.achats || '') && /data-achats-section-retirer/.test(ZE.achats || '')
+    && zv.actif === true && zv.zoneNette === ZE.ventes,
+    'N5 Extension : colis à envoyer (bordereaux) et à retirer (codes) NETS dans Ventes et Achats, le reste flouté', JSON.stringify({ EE, ZE, zv }));
+  const appZ = lire('src/App.jsx');
+  dit(/if \(zoneNette\) racine\.querySelectorAll\(zoneNette\)\.forEach\(\(z\) => \{ if \(!z\.hasAttribute\('data-apercu-garde'\)\) z\.setAttribute\('data-apercu-garde', 'zone'\)/.test(appZ), 'N5b l’aperçu garde la zone colis de l’Extension (nette et touchable)');
   const tf = sansCommentaires(lire('src/tarifs/Tarifs.jsx'));
   dit(/\['offres', \.\.\.OFFRES_VENDUES/.test(tf) && /\['bordereaux', \.\.\.OFFRES_VENDUES/.test(tf) && /\['numeros', \.\.\.OFFRES_VENDUES/.test(tf),
     'N6 /tarifs « Côte à côte » : offres acceptées, bordereaux (ton numéro ou titre / N° VRM), numéros VRM + compta + achats reliés');

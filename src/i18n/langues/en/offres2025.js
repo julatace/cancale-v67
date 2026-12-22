@@ -54,7 +54,7 @@ export default {
   "offres20.quota.offre": "Offers accepted automatically",
   "offres20.quota.favori": "Messages to likes",
   "offres20.apercu.extension.titre": "In the All of VRM plan",
-  "offres20.apercu.extension.phrase": "Your Extension plan: the extension, unlimited, plus your sales, purchases and parcels. The rest is in All of VRM.",
+  "offres20.apercu.extension.phrase": "Your Extension plan: the extension, unlimited, and here your parcels, labels and pickup codes. The rest is in All of VRM.",
   "offres20.apercu.voir": "See plans",
   "offres20.apercu.ancien.pourquoi": "Your data from before your subscription ended stays readable. Data that arrived later, or with no known date, is blurred until you come back.",
   "offres20.pourquoi": "Why?",

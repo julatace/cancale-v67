@@ -1391,7 +1391,7 @@ import { lireApercuParrain, lireParrainageOuvert, parrainageOuvertConnu, suivreP
 import { garderCodePartenaire, codePartenaireGarde } from "./partenaires/lien.js";
 import { presenterCodePartenaire } from "./partenaires/presenter.js";
 import { marquerApercu, effacerApercu, bloquerGestes } from "./abonnement/apercu.js";
-import { apercuDeLEcran, netParDate } from "./abonnement/offresApp.js";   // (20 déc.) offres 10/15/20 : Extension hors pilotage, ancien abonné
+import { apercuDeLEcran, netParDate, NAV_ZONES } from "./abonnement/offresApp.js";   // (20 déc.) offres 10/15/20 : Extension hors pilotage, ancien abonné
 // (9 nov.) Solo / Pro : la règle des ventes par offre (api/_lib/plan-regle.js) et son état (src/abonnement/planVentes.js).
 import { CLE_ROLES_COMPTES, comptesPersonnels, comptesHorsTotaux, comptesHorsTotauxLus, CLES_HORS_TOTAUX } from './rolesComptes.js';   // (20 nov., lot bleam-suite) le rôle des comptes
 import { venteHorsPlanUid, demarrerPlan, signaturePlan, suivrePlan, reglePlanCourante } from "./abonnement/planVentes.js";
@@ -2286,7 +2286,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.743.0';
+const EXT_ATTENDUE = '5.760.0';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -20078,11 +20078,19 @@ function ApercuSansAbonnement({ tab, setTab }) {
     if (!actif) return undefined;
     let racine = null, obs = null, rendu = 0, defaire = null, mort = false;
     const netLigne = finAncien ? netParDate(finAncien) : null;
+    const zoneNette = ap.zoneNette || '';
     // (20 déc.) Un ANCIEN abonné doit pouvoir RELIRE ses anciennes ventes : les onglets de la liste (« Toutes », « Terminées »…,
     // `data-colis-onglet-choix`, un choix de vue, aucune écriture) restent nets et touchables ; tout autre geste montre la carte.
-    const NAV_ANCIEN = '[data-colis-onglet-choix]';
-    const garderNav = () => { if (netLigne && racine) racine.querySelectorAll(NAV_ANCIEN).forEach((b) => { if (!b.hasAttribute('data-apercu-garde')) b.setAttribute('data-apercu-garde', 'nav'); }); };
-    const marquer = () => { rendu = 0; if (racine && racine.isConnected) { garderNav(); marquerApercu(racine, undefined, netLigne); } };
+    const NAV_ANCIEN = NAV_ZONES;
+    const garderNav = () => { if ((netLigne || zoneNette) && racine) racine.querySelectorAll(NAV_ANCIEN).forEach((b) => { if (!b.hasAttribute('data-apercu-garde')) b.setAttribute('data-apercu-garde', 'nav'); }); };
+    // (22 déc., QA D1) L'Extension : ses colis (Ventes « À envoyer », Achats « À retirer » et leurs codes) restent NETS et
+    // touchables (imprimer, voir un code) ; le reste de l'écran en aperçu. Reposées à chaque rendu (la liste « Toutes » en sort).
+    const garderZones = () => {
+      if (!racine) return;
+      racine.querySelectorAll('[data-apercu-garde="zone"]').forEach((z) => { if (!zoneNette || !z.matches(zoneNette)) z.removeAttribute('data-apercu-garde'); });
+      if (zoneNette) racine.querySelectorAll(zoneNette).forEach((z) => { if (!z.hasAttribute('data-apercu-garde')) z.setAttribute('data-apercu-garde', 'zone'); });
+    };
+    const marquer = () => { rendu = 0; if (racine && racine.isConnected) { garderNav(); garderZones(); marquerApercu(racine, undefined, netLigne); } };
     const prevoir = () => { if (!rendu) rendu = requestAnimationFrame(marquer); };
     const brancher = () => {
       if (mort) return;
@@ -20091,11 +20099,11 @@ function ApercuSansAbonnement({ tab, setTab }) {
       racine = r; marquer();
       defaire = bloquerGestes(r, () => setSigne((n) => n + 1));
       obs = new MutationObserver(prevoir);
-      obs.observe(r, { childList: true, subtree: true, characterData: true });
+      obs.observe(r, { childList: true, subtree: true, characterData: true, attributes: !!ap.zoneNette, attributeFilter: ap.zoneNette ? ['data-vv-toutes'] : undefined });
     };
     brancher();
-    return () => { mort = true; if (obs) obs.disconnect(); if (rendu) cancelAnimationFrame(rendu); if (defaire) defaire(); if (racine) { racine.querySelectorAll('[data-apercu-garde="nav"]').forEach((b) => b.removeAttribute('data-apercu-garde')); effacerApercu(racine); } };
-  }, [actif, tab, finAncien]);
+    return () => { mort = true; if (obs) obs.disconnect(); if (rendu) cancelAnimationFrame(rendu); if (defaire) defaire(); if (racine) { racine.querySelectorAll('[data-apercu-garde="nav"], [data-apercu-garde="zone"]').forEach((b) => b.removeAttribute('data-apercu-garde')); effacerApercu(racine); } };
+  }, [actif, tab, finAncien, ap.zoneNette]);
   if (!actif) return null;
   // (21 déc. nuit, Julien : « c'est moche ») LA proposition de l'app (`ProposerOffre`), flottante en bas : Tout VRM visé, ses
   // avantages, un seul bouton. Mêmes mots qu'avant pour une fin d'abonnement, un impayé, une nouvelle cliente.
