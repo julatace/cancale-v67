@@ -11,7 +11,7 @@
 //  Refusé : une vue « pliée » ou « portée » générée ; tout serveur, toute clé, toute IA payante.
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { Feuille, Bouton, Glyphe, Interrupteur, Pastille } from '../natif/index.js';
+import { Feuille, Bouton, Glyphe, Interrupteur } from '../natif/index.js';
 import { tr } from '../i18n/index.js';
 import { articlesDepuisPhotos, basculerLien, lierAPrecedente, etatArticle, compter, lotPublication } from './serie.js';
 import { traiterPhoto, vignette, lireFichier } from './traitement.js';
@@ -261,7 +261,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
             const corps = <>
               <span className="se-art-photo">{img ? <img src={img} alt="" loading="lazy" decoding="async"/> : null}{x.phase ? <span className="se-art-rond" aria-hidden="true"/> : null}{x.photos.length > 1 ? <span className="se-art-n">{x.photos.length}</span> : null}</span>
               <span className="se-art-txt"><b>{titre}</b>
-                <Pastille className={'se-etat is-' + e}>{tr('se.etat.' + e)}{x.envoye && x.numero ? ' · N° ' + x.numero : ''}</Pastille></span></>;
+                <span className={'se-etat is-' + e} data-se-etat-txt={e}>{tr('se.etat.' + e)}{x.envoye && x.numero ? ' · N° ' + x.numero : ''}</span></span></>;
             return (
               <li key={x.cle} className={'se-art is-' + e} data-se-art={i} data-se-etat={e} style={calme ? undefined : { '--i': Math.min(i, 8) }}>
                 {ouvrable ? <button type="button" className="se-art-btn" onClick={() => { setIci(i); setVue('article'); }} data-se-ouvrir={i}>{corps}</button> : <div className="se-art-btn is-fixe">{corps}</div>}
