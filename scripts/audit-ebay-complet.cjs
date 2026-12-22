@@ -31,7 +31,11 @@ const MUTATIONS = {
   estime: [F, 'ruptureLe, estime: true,', 'ruptureLe, estime: false,'],
   gratuit: [F, "<CombinedPaymentOption>${groupe ? 'DiscountSpecified' : 'NoCombinedPayment'}</CombinedPaymentOption>", "<CombinedPaymentOption>${groupe ? 'DiscountSpecified' : 'NoCombinedPayment'}</CombinedPaymentOption><ShippingServiceCost>0.00</ShippingServiceCost>"],
   niveau: [F, 'perte: projete != null && RANG[projete] < RANG[cur.standardsLevel]', 'perte: false'],
+  formule: ['src/ebay/complet.js', "if (/^[=+\\-@\\t\\r]/.test(s)) s = \"'\" + s;", ''],
+  lotecran: ['src/ebay/complet.js', 'export const LOT = 80;', 'export const LOT = 800;'],
+  ecartees: ['src/ebay/complet.js', "if (l.ecart) { ecartees++; continue; }", ''],
 };
+const FE = 'src/ebay/complet.js';
 
 if (!MUT) {
   // Le passage normal, puis chaque mutation dans un processus à part (rouge attendu).
@@ -49,14 +53,15 @@ if (!MUT) {
   process.exit(tout ? 0 : 1);
 }
 
-let fichier = path.join(RACINE, F);
+let fichier = path.join(RACINE, F), fichierEcran = path.join(RACINE, FE);
 if (MUT !== 'aucune') {
   const m = MUTATIONS[MUT];
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ecomplet-'));
   const s = fs.readFileSync(path.join(RACINE, m[0]), 'utf8');
   if (!s.includes(m[1])) { console.log('mutation introuvable : ' + m[1]); process.exit(0); }
-  fichier = path.join(tmp, 'ebay-complet.mjs');
-  fs.writeFileSync(fichier, s.replace(m[1], m[2]));
+  const cible = path.join(tmp, m[0] === F ? 'ebay-complet.mjs' : 'complet.mjs');
+  fs.writeFileSync(cible, s.replace(m[1], m[2]));
+  if (m[0] === F) fichier = cible; else fichierEcran = cible;
 }
 
 let ok = 0, ko = 0;
@@ -241,6 +246,24 @@ const XML = (appel, inner, ack = 'Success') => `<?xml version="1.0" encoding="UT
     const nc = await act({ plafond: '30' }).pubbudgetregler(ctx);
     const okk = await act({ plafond: '30', confirme: true }).pubbudgetregler(ctx);
     dit(nc.body.reason === 'confirmation' && okk.body.plafondC === 3000 && budget.plafondC === 3000, 'G7 SON plafond posé sur SA confirmation', JSON.stringify(okk.body));
+  });
+
+  await essaie('I. écran : CSV, lots, pages, frais', async () => {
+    const E = await import('file://' + fichierEcran);
+    const c = E.lireCsv('\ufeffItem ID;Prix;Quantité\n120000000001;89,90;12\n120000000002;;50000\nabc;1;1\n120000000003;12,345;\n"120000000004";"1 299,00 €";\n');
+    dit(c.lignes.length === 3 && c.lignes[0].prix === '89.90' && c.lignes[1].quantite === 50000 && c.lignes[2].prix === '1299.00' && JSON.stringify(c.illisibles) === '[4,5]', 'I1 import : en-têtes reconnus, prix à virgule, 50 000 accepté, lignes illisibles DITES (jamais devinées)', JSON.stringify(c));
+    dit(E.lireCsv('a;b\n1;2').erreur === 'colonnes' && E.lireCsv('x').erreur === 'vide', 'I2 sans colonne itemId ⇒ refusé, dit', '');
+    const csv = E.versCsv([{ itemId: '1', titre: '=HYPERLINK("x")', prix: '10.00', sku: 'VRM-1' }, { itemId: '2', titre: 'Nike "Air"; 42' }]);
+    dit(/'=HYPERLINK/.test(csv) && /"Nike ""Air""; 42"/.test(csv) && csv.startsWith('\ufeff'), 'I3 export : aucune formule exécutée par le tableur, guillemets et ; échappés', csv);
+    const lots = E.enLots(Array.from({ length: 10001 }, (_, i) => i));
+    dit(lots.length === 126 && lots.every((l) => l.length <= 80) && E.LOT === 80, 'I4 10 001 lignes ⇒ 126 lots de 80 au plus (la borne de la route)', lots.length);
+    const b = E.bilanLots([{ fait: true }, { fait: false, raison: 'quota' }, { fait: false, erreur: 'x' }, { fait: null }], 10);
+    dit(b.faits === 1 && b.refuses === 1 && b.incertains === 1 && b.pasEnvoyes === 7, 'I5 bilan : un quota n’est pas un refus, le reste « pas envoyé », jamais « fait »', JSON.stringify(b));
+    const pg = E.page(Array.from({ length: 1000 }, (_, i) => i), 99);
+    dit(pg.items.length === 50 && pg.page === 19 && pg.pages === 20, 'I6 1 000 lignes ⇒ pages de 50 (jamais 1 000 rangées dans l’écran)', JSON.stringify({ n: pg.items.length, p: pg.page }));
+    const f = E.fraisParSorte([{ fvf: 11.65, fixe: 0.35, pub: 6, autres: 0, ecart: '' }, { fvf: 99, ecart: 'frais-inconnus' }]);
+    dit(f.total === 1800 && f.ecartees === 1 && f.complet === false, 'I7 frais du mois : 18 € comptés, la ligne écartée à part ⇒ « au moins »', JSON.stringify(f));
+    dit(JSON.stringify(E.moisRecents(Date.parse('2026-01-10T12:00:00Z'), 3)) === '["2026-01","2025-12","2025-11"]', 'I8 mois de Paris, l’année passée comprise', '');
   });
 
   await essaie('H. route', async () => {
