@@ -29,7 +29,7 @@ donne pas l'information, ou règle §3). ★ = comblé par cette branche. [ext] 
 | **Messages : non lus** dans l'onglet du site | fait | ★ **fait** (avant : aucune tuile) — `src/nonLusSites.js` `nonLusLeboncoin`, tuile Messages de `src/ecrans/EspaceSite.jsx` | ★ **fait** (avant : aucune tuile) — `nonLusVestiaire` (déplacée d'App.jsx telle quelle) |
 | Messages : lire les fils | fait | fait (boîte 5.643, fils `lbc_fil_*`) | fait (5.317, Stream) |
 | Messages : textes de l'écran | fait (tr) | ★ **fait** (avant : « N messages non lus », « sur N comptes relevés », « pas encore lu », « Compte Leboncoin », les deux pannes écrits en dur en français) — `src/ecrans/MessagesLeboncoin.jsx` | fait |
-| **Offres reçues** (lire) | fait | **partiel** [ext] : captées par l'extension (`lbcoffres` 5.436) et tranchées dans le panneau, mais **jamais rangées en base** ⇒ ni « Offres sans réponse » ni tuile Offres dans l'onglet (`src/offresSansReponse.js` : `nonLus: ['ebay','leboncoin']`) | fait (`offresVestiaire`, tuile Offres) |
+| **Offres reçues** (lire, « Offres sans réponse », tuile Offres) | fait | ★ **fait** (avant : **partiel** — captées dans les fils `lbc_fil_*.offres` (5.435) et tranchées dans le panneau, mais l'app ne les comptait pas : `nonLus: ['ebay','leboncoin']`) — `src/offresSansReponse.js` (règle du fil `offreLbcEnAttente`, src/offreLbc.js), lecture dans `src/ecrans/Comptabilite.jsx`, tuile Offres de l'onglet ; **partiel** reste : la ligne n'a ni titre ni photo de l'annonce (« Leboncoin » à la place) | fait (`offresVestiaire`, tuile Offres) |
 | **Favoris** : qui | fait | **impossible** : Leboncoin donne le nombre, jamais qui ⇒ remplacé par les intéressés (`interessesBoiteLbc`) | fait (cloche, `lireClocheVcFav`, `AimesVestiaire.jsx`) |
 | Achats « à retirer » dans l'onglet du site | fait (tuile Achats) | **absent** : `vrm_colis_retirer` ne compte que Vinted par site ; les retraits LBC/VC viennent des e-mails transporteur | **absent** : idem |
 | Prix d'achat, bénéfice, N° par identité | fait | fait (`autresBenefice`, id `lbc:`, réf. `VRM-{n°}` / lien posé à la main) | fait (id `vestiaire:`, `vrm_vc_numeros`) |
@@ -64,12 +64,18 @@ donne pas l'information, ou règle §3). ★ = comblé par cette branche. [ext] 
    l'importe), lue par Messages · Leboncoin ET l'onglet. Une requête projetée (`id=in.(lbc_messages,vc_messages)`, scalaires,
    jamais `select=data`). Trois états : on lit · « — » (rien relevé, lecture ratée ; sa raison sous « Pourquoi ? » avec le
    geste : ouvrir sa messagerie une fois) · le nombre. Jamais 0 pour « pas su ».
-2. **Messages · Leboncoin parle la langue choisie** : six textes écrits en dur passent par `tr()` (`msglbc.*`, 5 langues).
-3. `src/nouveautesLangues.js` était cassé par la fusion de `claude/vinted-seul-22dec` (une accolade perdue après
+2. **Les offres Leboncoin dans « Offres sans réponse »** (Aujourd'hui, Messages → Offres) et la **tuile Offres** de l'onglet
+   Leboncoin : la DERNIÈRE offre de chaque fil, de l'acheteur, en attente, montant lu (`offreLbcEnAttente`, la règle déjà
+   partagée avec Messages · Leboncoin et le panneau) ; identité = la conversation + l'offre (50 offres identiques sur la même
+   annonce = 50 lignes) ; lecture ratée ⇒ Leboncoin nommé « pas su », jamais 0 ; le toucher ouvre le panneau Leboncoin sur
+   « offres » (porte `peutAgir` leboncoin/offre, comme Vestiaire). Rien n'est accepté ni refusé depuis la liste (§3).
+3. **Messages · Leboncoin parle la langue choisie** : six textes écrits en dur passent par `tr()` (`msglbc.*`, 5 langues).
+4. `src/nouveautesLangues.js` était cassé par la fusion de `claude/vinted-seul-22dec` (une accolade perdue après
    `offres-finales` : « Unexpected token ) » — l'app ne compilait plus). Réparé ici ; **à reporter sur `vinted-seul-22dec`**
    si elle est fusionnée seule.
 
-Preuves : `node scripts/audit-lbc-vc-niveau.cjs` (13 verts ; 6 rouges sur l'arbre d'avant ; `--prouve` 6/6 mutations),
+Preuves : `node scripts/audit-lbc-vc-niveau.cjs` (16 verts ; 9 rouges sur l'arbre d'avant ; `--prouve` 8/8 mutations),
+`node scripts/audit-offres-sans-reponse.cjs` (18 verts, 7/7),
 `node scripts/audit-espace-carre.cjs` (E19, E31 mis à la nouvelle règle ; `--prouve` 26/26), banc
 `scripts/bancs/lbc-vc-niveau.cjs` (onglets Leboncoin et Vestiaire rendus, 390 et 1512, clair et sombre).
 
@@ -81,15 +87,15 @@ Preuves : `node scripts/audit-lbc-vc-niveau.cjs` (13 verts ; 6 rouges sur l'arbr
   (une demande de vue) vers ces sous-écrans.
 - **Temps pour vendre Leboncoin** : `publieeLe` est rangé ; relier la vente à SON annonce par `itemId` (identité).
 - **Frise complète** Leboncoin / Vestiaire : relier les étapes prouvées à `friseVente`.
+- **Titre et photo** des offres Leboncoin dans « Offres sans réponse » : lire l'annonce (`lbc_listings.items[annonce]`) par
+  son identifiant, comme le panneau de l'extension.
 
 **[ext] — demande l'extension (train extension, aucune version changée ici)** :
-- **Offres Leboncoin rangées en base** (`lbcoffres` les capte pour le panneau seulement) : sans ligne, ni tuile Offres ni
-  « Offres sans réponse » ne peuvent les compter. Adresse déjà apprise par l'extension ; aucune nouvelle adresse.
 - **Republier Vestiaire** et **pause Vestiaire** : forme jamais mesurée — Julien fait UNE fois le geste à la main pendant
   que l'observateur des recettes (5.650) tourne ; rien d'inventé avant.
 - **Faire une offre (Leboncoin)** : même chose.
 - **Modifier le texte** par requêtes (Leboncoin, Vestiaire) comme Vinted (`ECRITURES_MODIF`) : forme d'écriture à apprendre.
-- Aucun commit [ext] dans cette branche : les quatre écarts ci-dessus demandent une forme pas encore vue (interdit
+- Aucun commit [ext] dans cette branche : les trois écarts ci-dessus demandent une forme pas encore vue (interdit
   d'inventer une adresse) ou une écriture en base nouvelle côté extension à concevoir avec le train.
 
 **Impossible (le site ne le donne pas)** : qui a mis en favori (Leboncoin) ; date de versement et date limite d'envoi

@@ -6,6 +6,7 @@ require('./_porte-banc.cjs');
 //       un compte vu sous ses deux identifiants (`{id}` et `lbc-account:{id}`) compte une fois (3 + 2 = 5, jamais 8) ;
 //    V1 l'onglet Vestiaire a la tuile Messages : 2 + 1 = 3 (`vc_messages.compteurs`) ;
 //    P1 rien relevé ⇒ la tuile dit « — » (jamais 0) et sa raison sous « Pourquoi ? » ;
+//    O1 l'onglet Leboncoin a la tuile Offres : l'offre en attente du fil (`lbc_fil_*.offres`), comptée par Aujourd'hui ;
 //    T1 la tuile se touche : elle ouvre Messages ; X aucune erreur de page.
 //  Base INVENTÉE (`design-passe.cjs`, rien ne sort). 390 clair, 390 sombre, 1512 sombre. `SHOTS=dossier` garde les captures ;
 //  `BANC_DIST=<dist d'avant>` : L1, V1 rouges (aucune tuile Messages hors Vinted).
@@ -29,6 +30,7 @@ function profil(b0, { releves = true } = {}) {
   b.rows.push({ id: 'vc_session', data: { capturedAt: iso(3600e3) } });
   if (releves) {
     b.rows.push({ id: 'lbc_messages', data: { comptes: {}, compteurs: { '8442c3e8': { unread: 3, at: iso(600e3) }, 'lbc-account:8442c3e8': { unread: 3, at: iso(600e3) }, 'lbc-account:77aa01': { unread: 2, at: iso(900e3) } } } });
+    b.rows.push({ id: 'lbc_fil_conv-essai-1', meta: { compte: 'lbc-account:8442c3e8', n: '1' }, data: { compte: 'lbc-account:8442c3e8', annonce: '2712345678', messages: [], offres: [{ id: 'off-1', c: 4500, at: iso(1800e3), deMoi: false, s: '' }] } });
     b.rows.push({ id: 'vc_messages', data: { compteurs: { a1: { messages: 2, at: iso(600e3) }, b2: { messages: 1, at: iso(700e3) } } } });
   }
   return b;
@@ -48,12 +50,17 @@ async function un(nav, b0, W, sombre) {
   const t = `[${W} ${sombre ? 'sombre' : 'clair'}]`;
   const nom = `${W}-${sombre ? 'sombre' : 'clair'}`;
   {
-    const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre, b: profil(b0), url: '/?tab=espace_leboncoin' });
+    // Aujourd'hui d'abord (le propriétaire qui compte les offres sans réponse), puis l'onglet Leboncoin.
+    const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre, b: profil(b0), url: '/?tab=journee' });
+    await pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {}); await pg.waitForTimeout(6000);
+    await aller(pg, 'espace_leboncoin');
     await pg.waitForSelector('[data-esc-v]', { timeout: 40000 }).catch(() => {}); await pg.waitForTimeout(3500);
     const l = await lireOnglet(pg);
     await pg.screenshot({ path: path.join(SHOTS, `leboncoin-${nom}.png`), fullPage: W < 600 });
     const m = l && l.tuiles.find((x) => x.cle === 'messages');
     dit(!!m && m.etat === 'lu' && m.n === '5' && m.h >= 44 && /5/.test(m.aria), `L1 ${t} Leboncoin : tuile Messages = 5 non lus (un compte sous deux identifiants compte une fois)`, l);
+    const o = l && l.tuiles.find((x) => x.cle === 'offres');
+    dit(!!o && o.etat === 'lu' && o.n === '1', `O1 ${t} Leboncoin : tuile Offres = 1 (l'offre en attente du fil)`, l);
     await aller(pg, 'espace_vestiaire'); await pg.waitForTimeout(2000);
     const v = await lireOnglet(pg);
     await pg.screenshot({ path: path.join(SHOTS, `vestiaire-${nom}.png`), fullPage: W < 600 });
