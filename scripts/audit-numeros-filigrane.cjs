@@ -358,6 +358,7 @@ const r2 = (x) => Math.round(x * 100) / 100;
       ...(RM.attenteRepubEchue ? { attenteRepubEchue: (o) => RM.attenteRepubEchue({ ...o, maintenant }) } : {}),
       ...(RM.marqueTardive ? { marqueTardiveRM: RM.marqueTardive } : {}),
       ...(RM.reprisesSansToucher ? { reprisesSansToucher: RM.reprisesSansToucher } : {}),
+      ...(R.reprisesRecouvertes ? { reprisesRecouvertes: R.reprisesRecouvertes } : {}),
       ...(RC ? { aDireRC: RC.aDire, idReconnuRC: RC.idReconnu, CLE_FICHES_EA: 'vrm_fiches_neuves' } : {}),
     };
     vm.createContext(ctx);
@@ -471,7 +472,7 @@ const r2 = (x) => Math.round(x * 100) / 100;
     const suivis = { 8221: suivi('224', 500622) };
     const fiches = { 8221: { numero: '224', auto: true, accountId: '111' }, 9221: { numero: '281', auto: true, accountId: '111', numberedAt: 'x', recreeDe: '8221', recreeAt: 'y', numeroRendu: { de: '281', at: 'y' }, relie: { par: 'filigrane' } } };
     const r = passage({ items: [annonceN(9221)], fiches, pool, marques: { 9221: 'k500622' }, suivis });
-    dit(r.fiches[9221].numero === '224' && r.nouveaux.length === 0 && r.pool.includes(281), 'B10 · fiche « reprise » revenue au N° neuf 281 ⇒ 224 revient tout seul (la reprise par identité gagne), 281 reste brûlé', JSON.stringify({ f: r.fiches[9221], err: r.erreur }));
+    dit(r.fiches[9221].numero === '224' && r.nouveaux.length === 0 && !Object.values(r.fiches).some((f) => f && f.numero === '281'), 'B10 · fiche « reprise » revenue au N° neuf 281 ⇒ 224 revient tout seul (la reprise par identité gagne), 281 ne revient sur aucune fiche', JSON.stringify({ f: r.fiches[9221], err: r.erreur }));
     // Garde-fous : l'ancienne encore présente, le N° porté par une autre annonce présente, un N° posé à la main ⇒ rien ne change.
     const g1 = passage({ items: [annonceN(9221), annonceN(8221)], fiches, pool, marques: { 9221: 'k500622' }, suivis });
     const g2 = passage({ items: [annonceN(9221), annonceN(9222)], fiches: { ...fiches, 9222: { numero: '224', auto: false, manuelAt: 'z', accountId: '111' } }, pool, marques: { 9221: 'k500622' }, suivis });
