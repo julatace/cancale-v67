@@ -24,7 +24,7 @@ Julien : « des statistiques de ouf sur eBay … regarde tout ce que les concurr
 
 ## Preuves
 - `node scripts/audit-ebay-stats.cjs --mutation` : 49 vérifications sur un jeu INVENTÉ recalculé à la main, 12 mutations rouges.
-- Banc `scripts/bancs/ebay-stats.cjs` (390/1512, clair/sombre, porte de plan, panne) — voir le rapport de la session.
+- Banc `scripts/bancs/ebay-stats.cjs` (390/1512, clair/sombre, porte de plan 402, panne 502) : **62 verts, 0 rouge** (22 déc.), captures regardées. Il ouvre l’onglet eBay puis « Statistiques » dans la feuille du « ⋯ » (pas de lien direct `?section=stats` : la section vit dans l’espace eBay).
 
 ## Pas fait / à savoir
 - La doc developer.ebay.com a répondu 403 au client de la session : les noms de métriques sont ceux déjà en production
