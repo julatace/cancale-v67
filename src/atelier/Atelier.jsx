@@ -35,7 +35,9 @@ import { motsNavigateur } from '../navigateurExtension.js';
 import { lazySur } from '../chargementSur.js';
 import { regrouper, signatureCouleurs, heureExif, deplacerPhoto, separerPhoto, retirerPhoto, fusionner, accepter, aRevoir } from './paquets.js';
 import PublierAtelier from './Publier.jsx';
-import { useFeuilleReprise } from '../reprise/useReprise.js';   // (15 déc.) l'article en préparation revient après un rechargement
+import { useFeuilleReprise } from '../reprise/useReprise.js';
+import { iaAnnonceDansOffre } from '../abonnement/iaAnnonceOffre.js';   // (22 déc.) 9,99 € = sans IA, l'IA du navigateur comprise
+import { abonnementPublie } from '../abonnement/etatAbonnement.js';   // (15 déc.) l'article en préparation revient après un rechargement
 // (11 déc., studio-photo-11dec) LE STUDIO : le viseur, l'enregistrement du dossier, la gravure du filigrane, le choix d'un dossier.
 import { Viseur, FeuilleEnregistrer, Gravure, Parcours, ChoixDossier, cameraPossible } from './Studio.jsx';
 const MesArticles = lazySur(() => import('./Articles.jsx'));   // (14 déc.) « Mes articles », chargé à la demande
@@ -265,6 +267,9 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
     if (!ordinateur) return undefined;
     let vivant = true;
     import('./iaFiche.js').then(async (m) => {
+      // (22 déc., décision de Julien) Hors de SON offre (Extension, une plateforme, Gratuit, pas su) : l'aide se tait, la fiche
+      // se remplit à la main comme avant — rien d'autre ne change.
+      if (!iaAnnonceDansOffre(abonnementPublie())) { if (vivant) setIa((o) => ({ ...o, etat: 'absente' })); return; }
       if (!m.iaProposable()) { if (vivant) setIa((o) => ({ ...o, etat: 'absente' })); return; }
       const etat = await m.etatIA(); const image = etat === 'absente' ? false : await m.lectureImage();
       if (vivant) setIa((o) => ({ ...o, etat, image, guide: etat !== 'absente' && !lireLocal(CLE_IA_VUE) }));

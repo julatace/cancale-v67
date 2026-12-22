@@ -20,7 +20,7 @@ a été arrêté avec un fichier non commité, `src/etiquetage/EcranEtiquetage.j
 | Bordereaux | `src/ecrans/Impression.js`, écran Étiquetage « Imprimer N bordereaux » | imprimés À LA SUITE avec SON N° tamponné (ou celui de VRM, au choix) |
 | Filigrane VRM | `filigranePermis` (`api/_lib/plan-regle.js`) | offres au-dessus de 10 € seulement |
 | Offre 10 € dans l'app | `src/abonnement/offresApp.js` `ECRANS_BASE_EXTENSION`, `totauxPermis` | NETS : Ventes (sans total ni bénéfice), Annonces, Bordereaux, Étiquetage, Automatismes ; le reste en aperçu flouté ; Vinted seul (`regleVentes`) |
-| IA | `iaEnLignePermis` | jamais à 10 € ; la création d'annonce passe par l'IA du NAVIGATEUR (gratuite) ou les règles |
+| IA | `iaEnLignePermis` · `iaAnnoncePermis` | jamais à 10 € ni à 9,99 (une plateforme) : AUCUNE IA, celle du navigateur comprise (décision de Julien, 22 déc.) ; l'IA du navigateur dans la création d'annonce = `toutes` / `illimite` seuls (`src/abonnement/iaAnnonceOffre.js`, porte de l'Atelier) ; la création manuelle reste entière |
 
 ## Preuves
 - `node scripts/audit-numero-vendeur.cjs --mutation` : 44 contrôles, 20 mutations rougissent ; `audit-offres-serveur` suit
@@ -35,5 +35,4 @@ a été arrêté avec un fichier non commité, `src/etiquetage/EcranEtiquetage.j
 - Les CGV (paragraphe de l'offre Extension) ont changé de texte : vérifier s'il faut une nouvelle date de CGV.
 
 ## Geste de Julien
-- Décider si la création d'annonce par l'IA du navigateur reste dans l'offre à 10 € (« pas d'IA » ⇒ on peut la fermer :
-  `creationAnnoncePermis`).
+- ✅ Décidé (22 déc.) : 9,99 € = sans IA, l'IA du navigateur comprise — fait (`iaAnnoncePermis`, audit P7–P10, mutations M21–M23).

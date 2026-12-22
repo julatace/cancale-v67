@@ -28,7 +28,7 @@ const sansCommentaires = (t) => String(t || '').replace(/\/\*[\s\S]*?\*\//g, '')
 
 const FICHIERS = ['api/_lib/plan-regle.js', 'src/abonnement/offresApp.js', 'src/etiquetage/numeroVendeur.js', 'src/etiquetage/lirePhoto.js',
   'src/etiquetage/numeroVendeurApp.js', 'src/etiquetage/EcranEtiquetage.jsx', 'src/ecrans/Impression.js', 'src/App.jsx', 'src/enAttente/PhotosArticle.jsx',
-  'vinted-sync-extension/background.js', 'src/aDistance.js', 'src/natif/ecrans/Ventes.jsx', 'src/abonnement/etatAbonnement.js'];
+  'vinted-sync-extension/background.js', 'src/aDistance.js', 'src/natif/ecrans/Ventes.jsx', 'src/abonnement/etatAbonnement.js', 'src/abonnement/iaAnnonceOffre.js', 'src/atelier/Atelier.jsx'];
 // Les clés des numéros de VRM (le pool append-only, les fiches) : le lot ne doit en écrire AUCUNE.
 const CLES_VRM = /annonce_numeros|num_pool|used_numeros|numeros_pool|vrm_slots|vinted_pairs_lost|vinted_nums_physiques/;
 
@@ -53,6 +53,23 @@ async function juger(racine) {
   dit(dx && dx.etiquetage === true && dx.filigrane === false && dx.creationAnnonce === true && dx.iaEnLigne === false && dg && dg.etiquetage === false && dg.filigrane === false,
     'P5 · `droitsDuPlan` dit les mêmes droits (extension / gratuit)', { dx, dg });
   dit(P && P.decisionGeste && P.decisionGeste('gratuit', 'bordereau', {}) && P.decisionGeste('gratuit', 'bordereau', {}).permis !== false, 'P6 · le bordereau n’est jamais refusé (Gratuit compris) — rien de neuf fermé');
+
+  // P7 (22 déc., décision de Julien : « 9,99 € = une plateforme, illimitée, SANS IA », l'IA du navigateur comprise) : l'IA
+  // du navigateur dans la création d'annonce est réservée à `toutes` (id `pro`) et `illimite` ; la création manuelle reste.
+  const iN = f('iaAnnoncePermis');
+  dit(iN('pro') === true && iN('toutes') === true && iN('illimite') === true && ['gratuit', 'extension', 'solo', null, undefined].every((p) => iN(p) === false)
+    && ['extension', 'solo'].every((p) => cA(p) === true),
+    'P7 · IA du navigateur (création d’annonce) : `toutes`/`illimite` seuls ; 9,99 (`solo`), Extension, Gratuit, pas su ⇒ non ; la création manuelle reste ouverte');
+  const dsolo = P && P.droitsDuPlan ? P.droitsDuPlan('solo') : null, dpro = P && P.droitsDuPlan ? P.droitsDuPlan('pro') : null;
+  dit(dx && dx.iaAnnonce === false && dsolo && dsolo.iaAnnonce === false && dpro && dpro.iaAnnonce === true, 'P8 · `droitsDuPlan` dit la même chose (iaAnnonce)', { dx: dx && dx.iaAnnonce, dsolo: dsolo && dsolo.iaAnnonce, dpro: dpro && dpro.iaAnnonce });
+  let IO = null; try { IO = await charger(racine, 'src/abonnement/iaAnnonceOffre.js'); } catch (e) { dit(false, 'P9 · iaAnnonceOffre se charge', e.message); }
+  const io = IO && IO.iaAnnonceDansOffre ? IO.iaAnnonceDansOffre : () => 'absente';
+  dit(io({ plan: 'solo', statut: 'active' }) === false && io({ plan: 'extension', statut: 'active' }) === false && io({ plan: 'pro', statut: 'active' }) === true
+    && io({ plan: 'illimite', statut: 'active' }) === true && io(null) === false && io(undefined) === false && io({ plan: 'pro', droits: { iaAnnonce: false }, statut: 'active' }) === false,
+    'P9 · côté app : 9,99 / Extension / pas su ⇒ aide IA muette ; Tout VRM / Illimité ⇒ ouverte ; les droits du serveur décident');
+  const at = lire('src/atelier/Atelier.jsx').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');   // (lignes de commentaire retirées ; le retrait des blocs /* */ mange ce fichier)
+  dit(/if \(!iaAnnonceDansOffre\(abonnementPublie\(\)\)\) \{ if \(vivant\) setIa\(\(o\) => \(\{ \.\.\.o, etat: 'absente' \}\)\); return; \}/.test(at),
+    'P10 · l’Atelier tait l’IA du navigateur hors de l’offre (avant même de la sonder)');
 
   // ── O · l'aperçu de l'écran ────────────────────────────────────────────────
   const oa = sansCommentaires(lire('src/abonnement/offresApp.js'));
@@ -202,6 +219,9 @@ const MUTATIONS = [
   ['M18 le bénéfice montré à l’Extension', 'src/natif/ecrans/Ventes.jsx', "marge == null || !totauxPermis(abonnementPublie()) ? '' :", "marge == null ? '' :"],
   ['M19 Ventes fermée à l’Extension', 'src/abonnement/offresApp.js', "  if (plan === 'extension' && ECRANS_BASE_EXTENSION.includes(String(tab || ''))) return { actif: false, raison: null };\n", ''],
   ['M20 photo retirée sans la capacité', 'src/etiquetage/EcranEtiquetage.jsx', "!(deja[k] && deja[k].photoRetiree) && retraitPhotoSu()) {", "!(deja[k] && deja[k].photoRetiree)) {"],
+  ['M21 9,99 ⇒ IA ouverte', 'api/_lib/plan-regle.js', "export const iaAnnoncePermis = (plan) => plan === PLAN_PRO || plan === 'toutes' || plan === 'illimite';", "export const iaAnnoncePermis = (plan) => plan === PLAN_PRO || plan === 'toutes' || plan === 'illimite' || plan === PLAN_SOLO;"],
+  ['M22 app : 9,99 ⇒ IA ouverte', 'src/abonnement/iaAnnonceOffre.js', "Object.freeze(['pro', 'toutes', 'illimite'])", "Object.freeze(['pro', 'toutes', 'illimite', 'solo'])"],
+  ['M23 Atelier sans la porte', 'src/atelier/Atelier.jsx', "if (!iaAnnonceDansOffre(abonnementPublie())) {", "if (false) {"],
   ['M15 le titre déborde', 'src/etiquetage/numeroVendeur.js', 'TITRE_MAX_VINTED = 100', 'TITRE_MAX_VINTED = 1000'],
 ];
 

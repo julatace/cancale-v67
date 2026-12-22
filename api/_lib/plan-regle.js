@@ -242,9 +242,9 @@ export const ACTIONS_QUOTA = Object.freeze(Object.keys(QUOTAS_GRATUIT));
 // quota `offre` (2 par jour). Côté geste, c'est la sorte `offre` de `decisionGeste` (une offre acceptée par le moteur).
 // `reglagesAutomatismes` : l'écran Automatismes reste lisible et modifiable (route `automatismes`, api/_lib/automatismes.js).
 export function droitsDuPlan(plan) {
-  if (plan === PLAN_GRATUIT) return Object.freeze({ app: 'apercu', compta: false, export: false, statistiques: false, automatismes: false, offresAutoVinted: true, reglagesAutomatismes: true, quotas: QUOTAS_GRATUIT, plateformes: PLATEFORMES_GRATUIT, etiquetage: false, filigrane: false, creationAnnonce: false, iaEnLigne: false });
-  if (plan === PLAN_EXTENSION) return Object.freeze({ app: 'apercu', compta: false, export: false, statistiques: false, automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null, plateformes: PLATEFORMES_EXTENSION, etiquetage: true, filigrane: false, creationAnnonce: true, iaEnLigne: false });
-  return Object.freeze({ app: 'complete', compta: true, export: true, statistiques: true, automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null, plateformes: null, etiquetage: true, filigrane: true, creationAnnonce: true, iaEnLigne: iaEnLignePermis(plan) });
+  if (plan === PLAN_GRATUIT) return Object.freeze({ app: 'apercu', compta: false, export: false, statistiques: false, automatismes: false, offresAutoVinted: true, reglagesAutomatismes: true, quotas: QUOTAS_GRATUIT, plateformes: PLATEFORMES_GRATUIT, etiquetage: false, filigrane: false, creationAnnonce: false, iaAnnonce: false, iaEnLigne: false });
+  if (plan === PLAN_EXTENSION) return Object.freeze({ app: 'apercu', compta: false, export: false, statistiques: false, automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null, plateformes: PLATEFORMES_EXTENSION, etiquetage: true, filigrane: false, creationAnnonce: true, iaAnnonce: false, iaEnLigne: false });
+  return Object.freeze({ app: 'complete', compta: true, export: true, statistiques: true, automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null, plateformes: null, etiquetage: true, filigrane: true, creationAnnonce: true, iaAnnonce: iaAnnoncePermis(plan), iaEnLigne: iaEnLignePermis(plan) });
 }
 
 // (22 déc., Julien : « il faut que ce soit le cas pour tous les abonnements, à part l'abonnement gratuit ») L'ÉTIQUETAGE DU
@@ -260,6 +260,11 @@ export const filigranePermis = (plan) => plan !== undefined && plan !== PLAN_GRA
 // filigrane ») LA CRÉATION D'ANNONCE (l'accompagnement depuis les photos, l'IA de Chrome gratuite et les règles) : toutes les
 // offres payantes, comme l'étiquetage ; jamais le Gratuit ; pas su ⇒ non. Le N° vient alors de SA reconnaissance, pas du filigrane.
 export const creationAnnoncePermis = (plan) => etiquetageVendeurPermis(plan);
+// (22 déc., décision de Julien : « 9,99 € = une plateforme, illimitée, SANS IA », l'IA du navigateur comprise) L'IA DU
+// NAVIGATEUR DANS LA CRÉATION D'ANNONCE (remplir la fiche depuis les photos, src/atelier/iaFiche.js) : `toutes` (Tout VRM,
+// id `pro`) et `illimite` SEULS ; ni l'Extension, ni une plateforme (`solo`), ni le Gratuit, ni « pas su ». La création
+// d'annonce MANUELLE reste entière partout où `creationAnnoncePermis` l'ouvre. Pendant côté app : src/abonnement/iaAnnonceOffre.js.
+export const iaAnnoncePermis = (plan) => plan === PLAN_PRO || plan === 'toutes' || plan === 'illimite';
 // L'IA EN LIGNE (payante pour Julien, pack IA) : Tout VRM (`pro`) et Illimité (`illimite`) SEULS — jamais l'Extension à 10 €
 // (coût nul), jamais le Gratuit, ni une ancienne Solo, ni « pas su ».
 export const iaEnLignePermis = (plan) => plan === PLAN_PRO || plan === 'illimite';

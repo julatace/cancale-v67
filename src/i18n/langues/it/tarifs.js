@@ -45,5 +45,5 @@ export default {
   "tarifs.stripe": "Pagamento con Stripe: VRM non vede mai il numero della tua carta.",
   "tarifs.accueil": "Home",
   // (22 déc.) L’offre Extension : étiquetage et création d’annonce, sans filigrane VRM ni IA en ligne
-  "tarifs.extension.note": "Estensione 10 €: l’estensione su Vinted senza limiti, l’etichettatura, le tue vendite (senza totali), i tuoi annunci e la stampa delle etichette di spedizione. Senza magazzino, contabilità, eBay né Vestiaire; senza filigrana VRM né IA online."
+  "tarifs.extension.note": "Estensione 10 €: l’estensione su Vinted senza limiti, l’etichettatura, le tue vendite (senza totali), i tuoi annunci e la stampa delle etichette di spedizione. Senza magazzino, contabilità, eBay né Vestiaire; senza filigrana VRM né IA (nessuna, nemmeno quella del browser)."
 };
