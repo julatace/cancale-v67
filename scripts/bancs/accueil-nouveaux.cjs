@@ -321,15 +321,15 @@ async function scenarioT(nav, W, theme) {
     return { extension: t('[data-montant="extension"]'), gratuit: t('[data-montant="gratuit"]'), pro: t('[data-montant="pro"]'), offert: !!document.querySelector('[data-acces-offert]'), ferme: !!document.querySelector('[data-paiement-ferme]'), offre: t('[data-offre-essai]').replace(/\s+/g, ' ').trim(),
       contredit: /pour l.instant|bient[oô]t|par compte de plus/i.test(document.body.innerText),
       cgv: !!document.querySelector('a[href="/legal/cgv.html"]'), conf: !!document.querySelector('a[href="/legal/confidentialite.html"]'), essai: (document.querySelector('[data-essai]') || { getAttribute: () => '' }).getAttribute('data-essai'),
-      cote: offres.length === 3 && Math.abs(offres[0].top - offres[2].top) < 2, empile: offres.length === 3 && offres[1].top > offres[0].bottom - 1 && offres[2].top > offres[1].bottom - 1, bientot: !!document.querySelector('[data-offre="pro"] [data-offre-bientot]'),
+      cote: offres.length === 4 && Math.abs(offres[0].top - offres[3].top) < 2, empile: offres.length === 4 && offres.every((r, i) => i === 0 || r.top > offres[i - 1].bottom - 1), illimite: (document.querySelector('[data-montant="illimite"]') || {}).textContent || '', bientot: !!document.querySelector('[data-offre="pro"] [data-offre-bientot]'),
       titre: document.title, rangees: document.querySelectorAll('[data-cmp]').length, essaiFois: (document.body.innerText.match(/\d+ jours (?:gratuits|d.essai)/gi) || []).length,
       offresJour: !!document.querySelector('[data-offre="gratuit"] [data-inclus-ligne="offres.inclus.offresJour"]') && /2/.test((document.querySelector('[data-cmp="offres"] [data-cmp-offre="gratuit"]') || {}).textContent || '') };
   });
-  dit(/0/.test(v.gratuit) && new RegExp(String.raw`${PX.EXTENSION.motif}`).test(v.extension) && new RegExp(String.raw`${PX.PRO.motif}`).test(v.pro), `${T} T2 (21 déc.) Gratuit ${v.gratuit} · Extension ${v.extension} · Tout VRM ${v.pro} (les prix de la source)`, JSON.stringify(v));
-  dit(o.tel ? v.empile : v.cote, `${T} T2 ${o.tel ? 'l’une sous l’autre au téléphone' : 'côte à côte'}`, JSON.stringify(v));
+  dit(/0/.test(v.gratuit) && new RegExp(String.raw`${PX.EXTENSION.motif}`).test(v.extension) && new RegExp(String.raw`${PX.PRO.motif}`).test(v.pro) && /25,00/.test(v.illimite), `${T} T2 (22 déc.) Gratuit ${v.gratuit} · 10 € ${v.extension} · 20 € ${v.pro} · 25 € ${v.illimite} (les prix de la source)`, JSON.stringify(v));
+  dit(o.tel ? v.empile : v.cote, `${T} T2 ${o.tel ? 'les quatre l’une sous l’autre au téléphone' : 'les quatre côte à côte'}`, JSON.stringify(v));
   // (18 déc., revue des experts, B4) UNE phrase pour l'offre (src/offrePublique.js) ; ni « Gratuit pour l'instant », ni « bientôt », ni supplément.
-  dit(!v.offert && !v.bientot && !v.contredit && new RegExp(String.raw`^3 jours gratuits sur Tout VRM, (sans carte, )?puis ${PX.PRO.motif}\s*€\/mois$`).test(v.offre), `${T} T3 une seule phrase : « ${v.offre} », sans « bientôt » ni « pour l'instant »`, JSON.stringify(v));
-  dit(v.cgv && v.conf && v.essai === '3' && v.rangees === 10 && v.essaiFois === 1 && v.offresJour, `${T} T4 CGV, confidentialité, l'essai de 3 jours (dit UNE fois), la comparaison (9 lignes, filigrane compris, 2 offres acceptées par jour au Gratuit)`, JSON.stringify(v));
+  dit(!v.offert && !v.bientot && !v.contredit && new RegExp(String.raw`^3 jours gratuits, (sans carte, )?puis ${PX.PRO.motif}\s*€\/mois$`).test(v.offre), `${T} T3 une seule phrase : « ${v.offre} », sans « bientôt » ni « pour l'instant »`, JSON.stringify(v));
+  dit(v.cgv && v.conf && v.essai === '3' && v.rangees === 11 && v.essaiFois === 1 && v.offresJour, `${T} T4 CGV, confidentialité, l'essai de 3 jours (dit UNE fois), la comparaison (10 lignes, IA et filigrane compris, 2 offres acceptées par jour au Gratuit)`, JSON.stringify(v));
   dit(o.journal.base === 0, `${T} T5 aucune lecture de la base (page publique)`, String(o.journal.base));
   dit(!(await deborde(o.pg)), `${T} T5 rien ne déborde`);
   const barre = await o.pg.evaluate(() => [...document.querySelectorAll('.vt-nav a')].map((a) => Math.round(a.getBoundingClientRect().height)));
