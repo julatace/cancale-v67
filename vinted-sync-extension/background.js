@@ -52836,7 +52836,24 @@ function raApiIA() {
   } catch (_) {}
   return null;
 }
+// <ia-offre> (22 déc., décision de Julien : « l'offre Extension à 10 € n'a AUCUNE IA, ni Chrome ni en ligne ; l'IA commence à
+//   Tout VRM ») LA porte de l'IA dans l'extension : le plan LU au serveur (`permisGeste` en VÉRIFICATION, rien n'est décompté).
+//   Tout VRM ou Illimité (`planTout`) ⇒ oui ; abonnement pas encore exigé / propriétaire (ok sans plan) ⇒ oui ; Gratuit,
+//   Extension, Solo ⇒ non ; rien de lu ⇒ « pas su », qui ne vaut pas oui (l'IA se tait, les règles sûres restent).
+async function iaDansOffre() {
+  let pm = null;
+  try { pm = await permisGeste('clic', 'vinted', { verifier: true }); } catch (_) { pm = null; }
+  const plan = pm && typeof pm.plan === 'string' ? pm.plan : null;
+  if (planTout(plan)) return 'oui';
+  if (pm && pm.ok === true && plan === null) return 'oui';
+  if (plan) return 'non';
+  return 'pas-su';
+}
+// </ia-offre>
 async function raEtatIA() {
+  const offre = await iaDansOffre().catch(() => 'pas-su');
+  if (offre === 'non') return 'horsoffre';
+  if (offre !== 'oui') return 'offrepassu';
   const api = raApiIA();
   if (!api) return 'absente';
   try {

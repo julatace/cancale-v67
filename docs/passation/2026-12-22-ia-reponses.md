@@ -28,3 +28,13 @@ personne en face » ; « une conversation par utilisateur… qu'elle devienne de
 - L'IA dans le service worker : `LanguageModel` y est supposé (même profil que vrm.center) ; s'il manque, l'extension répond par les modèles sûrs seulement.
 - Description et mesures ne sont pas dans les données du dressing : ces questions partent en « je vérifie ».
 - Contexte côté extension : l'annonce et le fil ; commande, autres articles, habitudes d'envoi = à brancher.
+
+## 22 déc. après-midi (train ext 12) — l'IA de l'extension suit l'offre
+Décision de Julien : « l'offre Extension à 10 € n'a AUCUNE IA, ni Chrome ni en ligne ; l'IA commence à Tout VRM ».
+Dans l'extension, LA porte est `iaDansOffre()` (`<ia-offre>`, background.js) : plan lu au serveur (`permisGeste` en
+vérification), Tout VRM / Illimité (`planTout`) ou abonnement pas encore exigé ⇒ oui ; Gratuit, Extension, Solo ⇒ non ;
+rien de lu ⇒ « pas su » (l'IA se tait). `raEtatIA` rend alors « horsoffre » / « offrepassu » et `raDemanderIA` n'appelle
+jamais le modèle : réponses aux acheteurs, merci, relances retombent sur les règles sûres. Panneau : `rac_ia_offre`,
+`rac_ia_offre_passu` (5 langues). Audit : `scripts/audit-ia-offre-extension.cjs` (O1–O5, `--prouve` : 3 mutations).
+Côté app (remplissage de Publier par l'IA de Chrome, `src/publier/iaPublierLecture.js`, train ext 11) : la porte de plan
+de l'app est le lot `claude/gratuits-legers-22dec`.

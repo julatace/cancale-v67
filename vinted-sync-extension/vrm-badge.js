@@ -7380,7 +7380,7 @@ function vrmVerifVisible(sel) {
     raData = { charge: true };
     try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'lire' }, (r) => { void chrome.runtime.lastError; raData = r && r.ok ? { data: r } : { raison: (r && r.raison) || TU('rac_pas_su'), ia: r && r.ia }; rendre(); }); } catch (_) { raData = { raison: TU('rac_pas_su') }; }
   }
-  const RAC_IA = { disponible: 'rac_ia_ok', telechargeable: 'rac_ia_tel', telechargement: 'rac_ia_cours', absente: 'rac_ia_absente' };
+  const RAC_IA = { disponible: 'rac_ia_ok', telechargeable: 'rac_ia_tel', telechargement: 'rac_ia_cours', absente: 'rac_ia_absente', horsoffre: 'rac_ia_offre', offrepassu: 'rac_ia_offre_passu' };
   function raPanneauHtml() {
     if (!raData) raCharger();
     if (!raData || raData.charge) return `<section class="sec6" data-rac="charge"><h3>${esc(TU('rac_titre'))}</h3><p class="note5" role="status">${esc(TU('ag_lecture'))}</p></section>`;
