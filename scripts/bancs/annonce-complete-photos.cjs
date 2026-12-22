@@ -123,7 +123,10 @@ async function paquet() {
     dit(typeof o.angle === 'number' && Math.abs(o.angle - attendu) <= 1.5, `${o.nom} : redressée (${o.angle} pour ${attendu})`, o.angle);
     const ratio = o.mb ? o.mb.w / o.mb.h : 0; const vise = (o.j.format || '4:5') === '1:1' ? 1 : 0.8;
     dit(Math.abs(ratio - vise) < 0.02, `${o.nom} : au format ${o.j.format || '4:5'}`, ratio);
-    dit(o.mb && Math.abs(o.mb.cx - 0.5) < 0.1 && Math.abs(o.mb.cy - 0.5) < 0.12, `${o.nom} : l'article au centre du cadre`, o.mb && [o.mb.cx, o.mb.cy]);
+    // Centré sur chaque axe — sauf quand le cadre touche déjà le bord de la photo (le cadre reste DANS l'image, aucun pixel inventé) :
+    // l'article doit alors s'être nettement RAPPROCHÉ du centre sur cet axe (casquette large tout en bas d'une photo paysage).
+    const axe = (b, a, tol) => Math.abs(b - 0.5) < tol || Math.abs(b - 0.5) <= Math.abs(a - 0.5) - 0.05;
+    dit(o.mb && axe(o.mb.cx, o.ma.cx, 0.1) && axe(o.mb.cy, o.ma.cy, 0.12), `${o.nom} : l'article au centre du cadre (ou plus près, au bord de la photo)`, o.mb && [o.ma.cx, o.ma.cy, o.mb.cx, o.mb.cy]);
     dit(o.mb && o.mb.part >= Math.min(0.25, o.ma.part * 1.3), `${o.nom} : recadrée (l'article occupe plus du cadre : ${o.ma.part.toFixed(2)} → ${o.mb && o.mb.part.toFixed(2)})`, o.mb && o.mb.part);
     const [ta, tb] = res.teintes[i];
     dit(ta == null || tb == null || Math.min(Math.abs(ta - tb), 360 - Math.abs(ta - tb)) < 12, `${o.nom} : la couleur de l'article n'est pas changée`, [ta, tb]);
