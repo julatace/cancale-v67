@@ -255,7 +255,11 @@ process.on('exit', (c) => { if (!fini) { console.log('❌ audit-revue-fin : arr�
   //    (api/_lib/detourage.js n'existe plus : le détourage se fait dans le navigateur, sans clé). Ce qui reste à tenir :
   //    elle n'existe plus, et /api/ai ne lit plus aucune session (scripts/audit-photoroom-cle.cjs l'exécute).
   await essaie('B113', async () => {
-    dit(!fs.existsSync(path.join(R, 'api', '_lib', 'detourage.js')) && !/utilisateurDe|handleDetourage/.test(sansCommentaires(lire('api/ai.js'))), 'B113 plus de route de détourage serveur (rien à mettre en panne)');
+    // (22 déc., pack-ia) La seule session lue par /api/ai est celle de l'IA EN LIGNE (Tout VRM, `mode=en-ligne`) : ses
+    //    dépendances (`depsIaEnLigne`) et son import sont retirés avant de chercher — hors d'elles, aucune session, aucun détourage.
+    const ai = sansCommentaires(lire('api/ai.js')).replace(/^import \{ utilisateurDe \} from '\.\/_lib\/session\.js';$/m, '')
+      .replace(/export const depsIaEnLigne = \(\) => \(\{[\s\S]*?\n\}\);/, '');
+    dit(!fs.existsSync(path.join(R, 'api', '_lib', 'detourage.js')) && !/utilisateurDe|handleDetourage/.test(ai) && /depsIaEnLigne\(\)/.test(ai), 'B113 plus de route de détourage serveur (rien à mettre en panne)');
   });
 
   // ── S-B137 : la sonde du cloisonnement ────────────────────────────────────

@@ -52991,8 +52991,10 @@ async function iaDansOffre() {
   return 'pas-su';
 }
 // </ia-offre>
-async function raEtatIA() {
-  const offre = await iaDansOffre().catch(() => 'pas-su');
+async function raEtatIA({ offre: lireOffre = true } = {}) {
+  // `offre: false` : l'état de l'APPAREIL seul, pour l'afficher là où aucun compte Vinted n'est dans l'onglet (rien ne part au
+  // serveur depuis un onglet étranger) — `raDemanderIA` passe TOUJOURS par l'offre.
+  const offre = lireOffre ? await iaDansOffre().catch(() => 'pas-su') : 'oui';
   if (offre === 'non') return 'horsoffre';
   if (offre !== 'oui') return 'offrepassu';
   const api = raApiIA();
@@ -53194,8 +53196,8 @@ async function raTexteRelance(uid, ligne, langue) {
 async function raCarte(msg, sender) {
   const o = await compteVintedDeLOnglet(sender);
   const quoi = String((msg && msg.quoi) || 'lire');
-  if (quoi === 'ia') return { ok: true, ia: await raEtatIA() };
-  if (!o) return { ok: false, code: 'site', raison: 'Ouvre Vinted, connecté sur ton compte.', ia: await raEtatIA() };
+  if (quoi === 'ia') return { ok: true, ia: await raEtatIA({ offre: !!o }) };
+  if (!o) return { ok: false, code: 'site', raison: 'Ouvre Vinted, connecté sur ton compte.', ia: await raEtatIA({ offre: false }) };
   const j = await raJournal(o.uid);
   if (j === null) return { ok: false, code: 'stockage', raison: 'Le journal n’a pas pu être lu.' };
   if (quoi === 'annuler') {

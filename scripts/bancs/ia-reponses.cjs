@@ -110,7 +110,7 @@ async function essayer(o, message, article) {
       const a1 = await essayer(o, 'Bonjour, toujours dispo ?', 'ex');
       const a2 = await essayer(o, 'Bonjour, toujours dispo ?', 'fiche');
       await capt(o, `iar-essai-${nom}`);
-      dit(a1 && a2 && a1.source === 'ia' && a2.source === 'ia' && a1.texte !== a2.texte && /Nike Air Max 90/.test(a1.texte),
+      dit(a1 && a2 && a1.source === 'ia' && a2.source === 'ia' && a1.texte !== a2.texte && /Veste en jean/.test(a1.texte),
         `[${nom}] Q3 deux articles ⇒ deux réponses différentes, écrites par l’IA avec SON article ; rien n’est envoyé`, { a1, a2 });
       // Q4 négociation
       const a4 = await essayer(o, 'Vous faites un prix ?', 'ex');
