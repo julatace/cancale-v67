@@ -80,13 +80,32 @@ factures Pro à SES acheteurs (`factures-auto.js`, `facture-pro.js`), suppressio
   « Plus tard » (la croix) puis « Non merci ». Administration (`TableauProprietaire`) : compteur (réponses, « aide »,
   « gêne », non merci, plus tard en attente) et la liste (date + textes, jamais un identifiant ni un e-mail).
 
+### 4. « Un article dort » (choix de Julien, transmis en cours de lot : « alerte sur les articles qui stagnent »)
+- Déjà là : la baisse intelligente (`src/baisseConseillee.js`, 15 nov.), la vue « Qui dorment » d'Annonces, « Qui dorment »
+  d'eBay (`dormantesDe`), et deux notifications voisines : « N annonces s'essoufflent » (éteinte) et « Personne n'a vu cette
+  annonce depuis N jours » (allumée, `baisse-notif`).
+- Ajouté : le type **« Un article dort »** (Paramètres → Notifications, à côté de « s'essouffle »), **éteint par défaut**.
+  Règle `src/articleDort.js`, serveur `api/_lib/dort-notif.js` (route `/api/push`, action `dort`, pas de 13ᵉ fonction),
+  catégorie `dort` (famille « Rappels »).
+  - Le verdict est REPRIS, jamais recalculé : Vinted = `baisseConseillee` déjà rendue par l'écran (« Baisser à 36 €
+    (plancher 30 €) », « Une offre aux favoris d'abord », « Le republier d'abord ») ; eBay = `dormantesDe` (0 vente LUE,
+    en euros) ⇒ « Le remettre en vente d'abord ». Le reste (offre en cours, pas en retard, au plancher, achat pas saisi) : rien.
+  - Une par article (mémo serveur `vrm_dort_dit`, écrit AVANT d'envoyer), redite seulement si l'article dort encore à
+    un prix plus bas (après une baisse) ; au plus une par jour, qui regroupe (« 2 articles dorment ») ; un article déjà
+    dit par « Personne n'a vu cette annonce » (30 j) ne resonne pas ici.
+  - Le toucher : Annonces → « Qui dorment » (`vue=dorment`), ou « Qui dorment » d'eBay (`vue=ebaydormantes`).
+  - Aucun titre envoyé (identité, prix lu, N°) ; aucun prix à la mise en ligne (les deux règles parlent après 30 j).
+  - Quand : Vinted, à l'ouverture d'Annonces une fois les ventes comparables lues (un appel par jour et par appareil) ;
+    eBay, à la lecture de « Qui dorment » d'eBay. Rien ne tourne la nuit sans l'app (limite assumée, dite).
+
 ## Preuves
 - `node scripts/audit-balayage-ios.cjs` (32 verts) · `--prouve` 10/10 mutations rouges.
 - `node scripts/audit-notif-doublon.cjs` (17 verts) · `--prouve` 6/6.
+- `node scripts/audit-article-dort.cjs` (29 verts, jours qui passent sur une fausse base) · `--prouve` 8/8.
 - `node scripts/audit-question-semaine.cjs` (31 verts, api/compte.js exécuté sur une fausse base) · `--prouve` 12/12.
 - `audit-avis-clients` adapté (la carte de la semaine se pose avant celle de l'avis). Audits notifications, traduction,
   quoi-de-neuf : verts. Banc `scripts/bancs/finitions-22dec.cjs` (390 tactile et 1512, clair et sombre).
 
 ## Geste de Julien
-Aucun. Décider s'il veut des défauts de notifications plus sobres (aujourd'hui : tout allumé sauf messages de l'extension
+Allumer « Un article dort » s'il le veut (Paramètres → Notifications). Décider s'il veut des défauts de notifications plus sobres (aujourd'hui : tout allumé sauf messages de l'extension
 et essoufflement).

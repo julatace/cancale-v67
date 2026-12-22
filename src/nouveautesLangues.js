@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['L’IA di Chrome compila tutto', 'Categoria, marca, taglia: scelte negli elenchi di Vinted.'],
     de: ['Chromes KI füllt alles aus', 'Kategorie, Marke, Größe: aus den Vinted-Listen gewählt.'],
   },
+  'article-dort': {
+    en: ['Notification: an item is stuck', 'The suggested move, once per item. Turn it on.'],
+    es: ['Notificación: un artículo no se mueve', 'El gesto aconsejado, una vez por artículo. Actívala.'],
+    it: ['Notifica: un articolo è fermo', 'Il gesto consigliato, una volta per articolo. Attivala.'],
+    de: ['Benachrichtigung: Artikel liegt still', 'Der empfohlene Schritt, einmal pro Artikel. Einschalten.'],
+  },
   'glisser-sur-le-site': {
     en: ['Swipe a listing: open on Vinted', 'One thumb, to the left, without leaving the list.'],
     es: ['Desliza un anuncio: abrir en Vinted', 'Con el pulgar, a la izquierda, sin salir de la lista.'],
