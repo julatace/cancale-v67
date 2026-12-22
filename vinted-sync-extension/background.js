@@ -53213,7 +53213,7 @@ async function acheteurAEviter(uid, opp, note) {
   const litiges = new Set((Array.isArray(lit) ? lit : []).flatMap((r) => [r.tx, r.tx2, (/_litige_(\d+)$/.exec(String(r.id || '')) || [])[1]]).filter((x) => /^\d{1,20}$/.test(String(x || ''))).map(String));
   let litige = false;
   if (litiges.size) {
-    const cv = await sbGet(`app_data?id=like.harvest_${uid}_conv_*&data->payload->conversation->opposite_user->>id=eq.${opp}&select=tx:data->payload->conversation->transaction->>id`);
+    const cv = await sbGetTout(`app_data?id=like.harvest_${uid}_conv_*&data->payload->conversation->opposite_user->>id=eq.${opp}&select=tx:data->payload->conversation->transaction->>id`);   // (train ext 14) toutes les pages : jamais coupé à 1 000 lignes en silence
     litige = (Array.isArray(cv) ? cv : []).some((r) => litiges.has(String(r.tx || '')));
   }
   const d = eviterDecision({ opp, note, litige, R });

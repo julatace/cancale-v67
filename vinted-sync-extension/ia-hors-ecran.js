@@ -5,7 +5,8 @@
 'use strict';
 chrome.runtime.onMessage.addListener((msg, sender, repondre) => {
   if (!msg || msg.cible !== 'vrm-ia-hors-ecran' || !sender || sender.id !== chrome.runtime.id) return false;
-  const api = typeof LanguageModel !== 'undefined' && LanguageModel && typeof LanguageModel.create === 'function' ? LanguageModel : null;
+  const LM = globalThis.LanguageModel;   // (train ext 14) lu sur globalThis, comme le fond (audit-portee-modules)
+  const api = LM && typeof LM.create === 'function' ? LM : null;
   (async () => {
     if (!api) return msg.quoi === 'etat' ? { etat: 'unavailable' } : { ok: false };
     const options = msg.options && typeof msg.options === 'object' ? msg.options : {};
