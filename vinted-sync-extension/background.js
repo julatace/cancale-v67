@@ -18877,7 +18877,7 @@ function sansRejet(p, nom) {
 function surAlarme(a) {
   const lance = (nom, fn) => { try { sansRejet(fn(), nom); } catch (_) { try { noterDiag('promesse_' + nom); } catch (__) {} } };
   if (a.name === 'cancale-sync') lance('sync', () => captureAllAccounts());
-  else if (a.name === 'cancale-active') lance('active', () => runActive());
+  else if (a.name === 'cancale-active') lance('active', () => moissonParAlarme());   // 5.764 (<declencheurs>) : le filet, tant que la veille de la boîte répond
   else if (a.name === 'vrm-session') lance('session', () => loadSession().then(s => { if (s) return authToken(); }));
   else if (a.name === 'vrm-reseau') lance('reseau', () => viderFilesEnAttente());   // 5.376 : et les captures en attente   // 5.371 : la file « en attente de réseau »
   else if (a.name === 'vrm-photos') lance('photos', () => tickPhotos());
@@ -18886,7 +18886,7 @@ function surAlarme(a) {
   else if (a.name === TIERS_ALARME_VT) lance('tiersrelecturevt', () => tiersRelectureVtTick());   // 7 déc. : le tour entre la grande et la petite   // 5.577 : la relecture de fond de l'outil de ses comptes d'achat
   else if (a.name === OBS_ALARME) lance('observation', () => arreterObservation('delai'));   // 5.440.3 : « Observer Vinted », 10 min passées
   else if (String(a.name || '').startsWith(ATELIER_PROG_ALARME)) lance('atelierprog', () => atelierProgDepart(String(a.name).slice(ATELIER_PROG_ALARME.length)));   // 5.422 : la republication qu'IL a programmée
-  else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('commandesboite', () => commandesBoiteTick('alarme')); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('offresautosites', () => offresAutoSitesTick('alarme')); lance('veillesites', () => veilleSitesTick('alarme')); lance('notelbc', () => noteLbcTick()); lance('santesites', () => santeSitesTick()); lance('vacanceslbc', () => vacancesLbcTick()); lance('apresventelbc', () => apresVenteLbcTick()); lance('boitelbc', () => boiteLbcTick('alarme')); lance('txlbc', () => transactionsLbcTick('alarme')); lance('relecturefond', () => relectureFondTick('alarme')); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
+  else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('commandesboite', () => commandesBoiteTick('alarme')); lance('declencheurs', () => declencheursTick()); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('offresautosites', () => offresAutoSitesTick('alarme')); lance('veillesites', () => veilleSitesTick('alarme')); lance('notelbc', () => noteLbcTick()); lance('santesites', () => santeSitesTick()); lance('vacanceslbc', () => vacancesLbcTick()); lance('apresventelbc', () => apresVenteLbcTick()); lance('boitelbc', () => boiteLbcTick('alarme')); lance('txlbc', () => transactionsLbcTick('alarme')); lance('relecturefond', () => relectureFondTick('alarme')); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
   else if (a.name === 'vrm-lbc') lance('lbc', () => relireLbcEnFond());
   else if (a.name === 'vrm-offres') { lance('battement', () => noterBattement()); lance('offres', () => offresTick()); lance('baisses', () => baissesTick()); lance('favoriattente', () => reprendreMessagesFavoris()); lance('vcaimes', () => reprendreOffresAimesVc()); lance('lbcinteresses', () => reprendreInteressesLbc()); lance('photosvrm', () => rangerPhotosVrm()); }   // 5.372 : un message au favori qui attendait après l'offre   // 5.370 : les baisses programmées
   // 5.290 : le statut des colis chez le transporteur (voir `transpTick`).
@@ -48950,11 +48950,12 @@ async function commandesBoiteUn() {
       if (!e.fondFini && convs.length >= CMD_BOITE_PAR_PAGE && plusVieux >= e.depuis && p < CMD_BOITE_PAGES_FOND && !(Number.isFinite(tp) && tp > 0 && p >= tp)) e.page = p + 1;
       else { e.fondFini = true; e.page = 1; }
       noterDiag('lecture_commandes_boite_lue');
+      await noterVeilleOk(uid);   // 5.764 (<declencheurs>) : la veille de la boîte a répondu (le filet de la moisson s'y fie)
     }
     // 2. Les détails, un par un (la conversation d'abord si son n° de transaction n'est pas connu).
     // Les commandes lues dont l'écriture a échoué (liste rangée illisible, base qui refuse) : écrites d'abord, sans rien relire.
     const neuves = { orders_sold: [], orders_purchased: [] };
-    for (const x of e.attente) neuves[x.type].push({ o: x.o, it: x.it, s: x.s, etat: typeof x.etat === 'string' ? x.etat : null });
+    for (const x of e.attente) neuves[x.type].push({ o: x.o, it: x.it, s: x.s, ss: x.ss || '', etat: typeof x.etat === 'string' ? x.etat : null });
     e.attente = [];
     while (e.file.length && lus < CMD_BOITE_LECTURES_PASSAGE) {
       const it = e.file[0];
@@ -48977,15 +48978,20 @@ async function commandesBoiteUn() {
       const data = { type: 'transaction', uid: String(uid), domain: acc.domain || 'www.vinted.fr', capturedAt: new Date().toISOString(), payload: alleger('transaction', j) };
       if ((await supabaseUpsert('app_data', [{ id: `harvest_${uid}_txn_${it.tx}`, data }], 'id')) === false) { noterDiag('cmd_boite_detail_ecriture_ratee'); break; }
       e.file.shift();
+      // 5.764 (<declencheurs>) : le détail est RANGÉ ⇒ ce que son changement d'état demande de relire (champs machine seuls).
+      const ssT = t.shipment && typeof t.shipment === 'object' && t.shipment.status != null ? String(t.shipment.status) : '';
+      { const av = e.conv[it.id] || e.base[it.id] || null;
+        const quoi = declencheursTransition(av ? { s: av.s, ss: av.ss } : null, t, Date.parse(String(it.u || '')), Date.now());
+        if (quoi.length) await poserDeclencheurs(uid, quoi, String(it.tx)); }
       const c = commandeDeLaTransaction(t, it.cid != null ? it.cid : Number(it.id));
-      if (c.refus) { noterDiag(c.refus === 'etat' ? `cmd_boite_etat_inconnu_${c.s == null ? 'x' : c.s}_${c.ss == null ? 'x' : c.ss}` : `cmd_boite_ecartee_${c.refus}`); e.conv[it.id] = { u: it.u, tx: String(it.tx), s: String(t.status), at: Date.now() }; continue; }
-      neuves[c.cote].push({ o: c.o, it, s: String(t.status), etat: c.etat });
+      if (c.refus) { noterDiag(c.refus === 'etat' ? `cmd_boite_etat_inconnu_${c.s == null ? 'x' : c.s}_${c.ss == null ? 'x' : c.ss}` : `cmd_boite_ecartee_${c.refus}`); e.conv[it.id] = { u: it.u, tx: String(it.tx), s: String(t.status), ss: ssT, at: Date.now() }; continue; }
+      neuves[c.cote].push({ o: c.o, it, s: String(t.status), ss: ssT, etat: c.etat });
     }
     // 3. Les listes : FUSIONNÉES par n° de transaction (jamais « complètes », loi 2), ce qui est rangé gardé.
     for (const type of ['orders_sold', 'orders_purchased']) {
       const l = neuves[type];
       if (!l.length) continue;
-      const remettre = () => { for (const x of l) e.attente.push({ type, o: x.o, it: x.it, s: x.s, etat: x.etat }); e.attente = e.attente.slice(0, 100); };
+      const remettre = () => { for (const x of l) e.attente.push({ type, o: x.o, it: x.it, s: x.s, ss: x.ss || '', etat: x.etat }); e.attente = e.attente.slice(0, 100); };
       const rows = await sbGet(`app_data?id=eq.harvest_${uid}_${type}&select=v:data->payload->my_orders`);
       if (rows === null) { noterDiag('cmd_boite_liste_pas_lue'); remettre(); continue; }
       const rangees = new Map();
@@ -48994,7 +49000,7 @@ async function commandesBoiteUn() {
       for (const x of l) { const f = commandeAvecRangee(rangees.get(String(x.o.transaction_id)), x.o, x.etat); if (f) a.push(f); }
       const res = a.length ? await storeHarvestRow(uid, type, { my_orders: a, pagination: { current_page: 1, per_page: a.length } }, acc.domain || 'www.vinted.fr') : 'inchange';
       if (res === 'ecrit' || res === 'inchange') {
-        for (const x of l) e.conv[x.it.id] = { u: x.it.u, tx: String(x.it.tx), s: x.s, at: Date.now() };
+        for (const x of l) e.conv[x.it.id] = { u: x.it.u, tx: String(x.it.tx), s: x.s, ss: x.ss || '', at: Date.now() };
         if (a.length) noterDiag(`lecture_commandes_boite_${type === 'orders_sold' ? 'sold' : 'purchased'}`);
       } else { noterDiag(`cmd_boite_ecriture_${String(res || '').replace(/[^a-z-]/g, '').slice(0, 20)}`); remettre(); }
     }
@@ -49002,6 +49008,141 @@ async function commandesBoiteUn() {
     await ecrireEtatCmdBoite(uid, e);
     return lus;
   } catch (_) { try { noterDiag('cmd_boite_erreur'); } catch (__) {} return 0; }
+}
+// ══ 5.764 (22 déc., `declencheurs`) — LA LECTURE DÉCLENCHÉE PAR L'ÉVÉNEMENT <declencheurs> ═══════════════════════════════
+// Julien (22 déc., 19 h) : « une fois que tout est capté, tu regardes juste les messages, c'est de là que viennent les ventes…
+// tu vois de l'argent arriver, hop tu regardes le porte-monnaie ; tu vois une vente, hop tu actualises les ventes ; pareil pour
+// un achat arrivé ». MESURÉ dans le code (5.763) : la boîte est DÉJÀ relue toutes les 4 à 5 min (`commandesBoiteUn`, la page 1,
+// puis le détail de chaque commande qui a bougé : la vente est vue là) ; mais le porte-monnaie n'était relu que par la moisson
+// complète (20 min, une trentaine de GET), le code de retrait d'un achat arrivé et le PDF d'un bordereau seulement à la visite
+// suivante. ⇒
+//   · LES DÉCLENCHEURS, lus sur les CHAMPS MACHINE du détail RANGÉ (`transaction.status`, `shipment.status`, `user_side`),
+//     jamais sur un texte : vente passée à 450 (finalisée) ⇒ « argent » (le porte-monnaie, puis les dates de versement) ;
+//     vente à 230·230 (bordereau envoyé) ⇒ « bordereau » (le PDF, lecture seule) ; achat à 230·310 (au point relais) ⇒
+//     « retrait » (le code). Seulement un CHANGEMENT d'état (l'état d'avant connu différent, ou jamais vu) d'une conversation
+//     qui a bougé il y a moins de 48 h (le rattrapage de 45 jours ne déclenche rien). Rangés dans `chrome.storage.local`
+//     (§4.9), une sorte par compte (jamais une rafale), effacés seulement quand la lecture a RÉUSSI ; un refus (budget, pause,
+//     autre compte, onglet absent) les garde pour plus tard (2 min au moins entre deux essais, 6 h au plus) : « pas su » ne vaut
+//     jamais « fait ». Chaque lecture garde TOUTES ses gardes (`gardeLecture` : compte de l'onglet, budget de LECTURE, pause
+//     403/429, vérification anti-robot, prudence ; la file Vinted, une requête à la fois).
+//   · LE FILET : la moisson complète de l'alarme (20 min) ne part plus que toutes les 2 à 3 h (tiré au hasard, rangé) TANT QUE la
+//     veille de la boîte de CE compte a répondu il y a moins de 15 min ; sinon (veille muette, en file, stockage illisible) elle
+//     part comme avant. Le retour sur vinted.fr et la visite relisent tout, comme avant (la lecture COMPLÈTE la plus récente fait
+//     foi, §5 ; un événement manqué est rattrapé là). Rien d'autre ne change : aucun plafond, aucun défaut, aucune pause.
+// </declencheurs>
+const DECLENCHEURS = 'vrmDeclencheurs';           // { [uid]: { [sorte]: { at, tx, essai } } }
+const VEILLE_OK = 'vrmVeilleBoiteOk';             // { [uid]: ms } — la dernière lecture réussie de la boîte par la veille
+const FILET_MOISSON = 'vrmFiletMoisson';          // { [uid]: { prochain } } — la prochaine moisson de l'alarme quand la veille répond
+const DECL_SORTES = ['argent', 'bordereau', 'retrait'];
+const DECL_RECENT_MS = 48 * 3600000, DECL_ESSAI_MS = 2 * 60000, DECL_VIE_MS = 6 * 3600000;
+const VEILLE_OK_MS = 15 * 60000;
+const FILET_MS = [2 * 3600000, 3 * 3600000];
+// <declencheurs-regle> `avant` = { s, ss } (l'état connu : chaînes) ou null ; `t` = le détail relu (`transaction`) ;
+// `majConv` = l'heure du dernier mouvement de la conversation (ms) ; rend les sortes à relire.
+function declencheursTransition(avant, t, majConv, maintenant) {
+  if (!t || typeof t !== 'object') return [];
+  const s = /^\d{1,4}$/.test(String(t.status)) ? String(t.status) : '';
+  const sh = t.shipment && typeof t.shipment === 'object' && !Array.isArray(t.shipment) ? t.shipment : null;
+  const ss = sh && /^\d{1,4}$/.test(String(sh.status)) ? String(sh.status) : '';
+  const cote = String(t.user_side || '');
+  if (!s || (cote !== 'seller' && cote !== 'buyer')) return [];
+  if (!(Number(majConv) > 0) || Number(maintenant) - Number(majConv) > DECL_RECENT_MS) return [];
+  const a = avant && typeof avant === 'object' ? { s: String(avant.s == null ? '' : avant.s), ss: String(avant.ss == null ? '' : avant.ss) } : null;
+  const out = [];
+  if (cote === 'seller' && s === '450' && (!a || a.s !== '450')) out.push('argent');
+  if (cote === 'seller' && s === '230' && ss === '230' && (!a || !(a.s === '230' && a.ss === '230'))) out.push('bordereau');
+  if (cote === 'buyer' && s === '230' && ss === '310' && (!a || !(a.s === '230' && a.ss === '310'))) out.push('retrait');
+  return out;
+}
+// La moisson de l'alarme est-elle due ? `veilleAt` : la dernière lecture réussie de la boîte (ms, 0 = jamais) ; `filet` :
+// { prochain } ou null. Rend { due, poser } — `poser` = le prochain filet à ranger (ms) quand la moisson part.
+function moissonDueFilet(veilleAt, filet, maintenant, alea) {
+  const t = Number(maintenant) || 0;
+  const tirer = () => t + FILET_MS[0] + Math.floor((Number.isFinite(Number(alea)) && alea >= 0 && alea < 1 ? alea : 0.5) * (FILET_MS[1] - FILET_MS[0]));
+  const veille = Number(veilleAt) > 0 && t - Number(veilleAt) < VEILLE_OK_MS && Number(veilleAt) <= t + 60000;
+  if (!veille) return { due: true, poser: tirer(), raison: 'veille-muette' };
+  const p = filet && Number(filet.prochain) > 0 ? Number(filet.prochain) : 0;
+  if (p && p > t && p - t <= FILET_MS[1]) return { due: false, raison: 'filet' };
+  return { due: true, poser: tirer(), raison: 'filet-du' };
+}
+// </declencheurs-regle>
+async function noterVeilleOk(uid) {
+  try { const m = (await chrome.storage.local.get(VEILLE_OK))[VEILLE_OK] || {}; m[String(uid)] = Date.now(); await chrome.storage.local.set({ [VEILLE_OK]: bornerRegistre(m, 86400000, 50) }); } catch (_) {}
+}
+async function poserDeclencheurs(uid, sortes, tx) {
+  try {
+    const m = (await chrome.storage.local.get(DECLENCHEURS))[DECLENCHEURS] || {};
+    const u = String(uid), e = m[u] && typeof m[u] === 'object' ? m[u] : {};
+    for (const k of sortes) if (DECL_SORTES.includes(k)) { e[k] = { at: Date.now(), tx: String(tx || ''), essai: 0 }; noterDiag('declencheur_' + k); }
+    m[u] = e;
+    await chrome.storage.local.set({ [DECLENCHEURS]: m });
+  } catch (_) {}
+}
+let _declEnCours = null;
+function declencheursTick() {
+  if (_declEnCours) return Promise.resolve(null);
+  _declEnCours = declencheursTickUn().finally(() => { _declEnCours = null; });
+  return _declEnCours;
+}
+async function declencheursTickUn() {
+  let m;
+  try { m = (await chrome.storage.local.get(DECLENCHEURS))[DECLENCHEURS] || {}; } catch (_) { return { saute: 'stockage' }; }
+  if (!Object.keys(m).length) return { saute: 'rien' };
+  const tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*'] }).catch(() => null);
+  if (!tabs || !tabs.length) return { saute: 'onglet' };
+  const domain = await domaineVintedOuvert();
+  const uid = await activeUidForDomain(domain);
+  if (!uid || !m[String(uid)]) return { saute: uid ? 'rien' : 'compte' };
+  if (await pauseVinted()) return { saute: 'pause' };
+  if (await sansSessionPourEcrire()) return { saute: 'session' };
+  if (await reculBase()) return { saute: 'base' };
+  if (await compteNonCapte(uid)) return { saute: 'compte' };
+  const u = String(uid), t0 = Date.now(), e = m[u];
+  // La sorte la plus ancienne dont l'essai est dû ; périmées (6 h) : oubliées, et dit.
+  for (const k of Object.keys(e)) if (!DECL_SORTES.includes(k) || !e[k] || t0 - Number(e[k].at || 0) > DECL_VIE_MS) { if (DECL_SORTES.includes(k)) noterDiag('declencheur_perime_' + k); delete e[k]; }
+  const k = Object.keys(e).filter((x) => t0 - Number(e[x].essai || 0) >= DECL_ESSAI_MS).sort((a, b) => Number(e[a].at) - Number(e[b].at))[0];
+  const ecrire = async () => { try { const m2 = (await chrome.storage.local.get(DECLENCHEURS))[DECLENCHEURS] || {}; const cur = m2[u] || {};
+    for (const x of DECL_SORTES) { if (!e[x]) { if (cur[x] && Number(cur[x].at) > t0) continue; delete cur[x]; } else if (!cur[x] || Number(cur[x].at) <= Number(e[x].at)) cur[x] = e[x]; }
+    if (Object.keys(cur).length) m2[u] = cur; else delete m2[u];
+    await chrome.storage.local.set({ [DECLENCHEURS]: m2 }); } catch (_) {} };
+  if (!k) { await ecrire(); return { saute: 'espace' }; }
+  e[k].essai = t0;
+  await ecrire();                                            // l'essai daté AVANT de lire (un fond tué ne relit pas en rafale)
+  const accts = await getStoredAccounts();
+  const acc = (accts || []).find((a) => String(a.vinted_user_id) === u);
+  if (!acc) return { saute: 'compte' };
+  let fait = false;
+  if (k === 'argent') {
+    const refus = await gardeLecture(u, acc, 'argent');
+    if (!refus) {
+      const r = await lireParPage(acc, '/api/v2/wallet/invoices/current');
+      if (r && r.ok && r.json && typeof r.json === 'object') {
+        const res = await storeHarvestRow(u, 'billing', r.json, acc.domain || domain || 'www.vinted.fr', { source: '/api/v2/wallet/invoices/current' });
+        fait = res === 'ecrit' || res === 'inchange' || res === 'hors-sujet';
+        if (fait) { try { await capterDatesVersement(u, { fond: true }); } catch (_) {} }
+      } else noterDiag('declencheur_argent_refuse_' + (Number(r && r.status) || 0));
+    }
+  } else if (k === 'retrait') {
+    const avant = await sbGet(`app_data?id=eq.harvest_${u}_orders_purchased&select=cap:data->>capturedAt`);
+    if (avant !== null) { await capterRetraits(u); fait = true; }
+  } else if (k === 'bordereau') {
+    const n = await avecVinted(() => genererBordereauxEnAttente(u, { lectureSeule: true })).catch(() => null);
+    fait = n !== null && n !== undefined;
+  }
+  if (fait) { delete e[k]; noterDiag('declencheur_lu_' + k); await ecrire(); }
+  return { sorte: k, fait };
+}
+// La moisson de l'alarme `cancale-active`, retenue par le filet tant que la veille de la boîte répond (voir <declencheurs>).
+async function moissonParAlarme() {
+  let uid = null, st = null;
+  try { uid = await activeUidForDomain(await domaineVintedOuvert()); } catch (_) { uid = null; }
+  if (uid) { try { st = await chrome.storage.local.get([VEILLE_OK, FILET_MOISSON]); } catch (_) { st = null; } }
+  if (!uid || !st) return runActive();                       // pas su ⇒ comme avant
+  const u = String(uid), f = st[FILET_MOISSON] || {};
+  const d = moissonDueFilet((st[VEILLE_OK] || {})[u], f[u] || null, Date.now(), Math.random());
+  if (!d.due) { noterDiag('moisson_filet_attend'); return 'filet'; }
+  try { f[u] = { prochain: d.poser, at: Date.now() }; await chrome.storage.local.set({ [FILET_MOISSON]: bornerRegistre(f, 86400000, 50) }); } catch (_) {}
+  return runActive();
 }
 // 5.376 : LES BORDEREAUX QUI MANQUENT, REPRIS EN FOND (onglet vinted.fr ouvert
 // sur CE compte). Ne lit la base que si la dernière passe a NOTÉ un bordereau
