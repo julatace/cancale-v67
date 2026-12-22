@@ -42,6 +42,7 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (22 déc.) Julien : « pourquoi ça me met achat à confirmer alors que ça fait 3 mois que j'ai reçu les chaussures ».
+  { id: 'arrivees-en-mouvement', date: '2026-12-22', titre: 'Les nouvelles lignes arrivent en douceur', phrase: 'Achats, Annonces, Ventes : ce qui arrive glisse à sa place.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-vrm-nouveau]' },
   { id: 'achats-sans-confirmer-vieux', date: '2026-12-22', titre: 'Achats : plus de vieux « à confirmer »', phrase: 'Reçus il y a longtemps : sûrement finalisés.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av4-groupe="probables"]' },
   // (21 déc., nouvel-article) Julien : « on n'est pas du tout accompagné », « prix d'achat, c'est débile ». Cinq étapes,
   // l'analyse des photos remplit la fiche (champs « à vérifier » soulignés), le prix d'achat vient de l'achat relié.
