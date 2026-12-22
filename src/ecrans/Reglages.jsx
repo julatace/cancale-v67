@@ -211,6 +211,7 @@ const AdminTechnique = lazySur(() => import('../composants/AdminTechnique.jsx'))
 import { SimulationCompte } from "../SimulationCompte.jsx";
 import { OuvrirPaiements } from "../composants/OuvrirPaiements.jsx";   // (12 nov.) propriétaire seul
 import { GroupeIos, RangeeIos } from '../composants/Ios.jsx';
+import { IaEnLigneCompteur } from '../abonnement/IaEnLigneCompteur.jsx';   // (22 déc., lot ia-en-ligne)
 import Partenaires from '../partenaires/Partenaires.jsx';
 import { ParrainsAVerser, CarteFilleul, useFilleulParraine } from '../parrainage/EcranParrainage.jsx';   // (25 nov.) le parrainage à 20 % : son écran, la vue de Julien   // (15 nov.) le programme partenaire, Julien seul
 import { etatAbonnement, lienParrainage, lectureSeuleActive, EXPORT_FERME } from '../abonnement/etatAbonnement.js';
@@ -4654,6 +4655,7 @@ function MonAbonnement() {
     return (<>
       <div data-abonnement="proprietaire" data-abonnement-etat="proprietaire">
         <Tete etat={tr('ta17.d.abo.ton')} titre={tr('td.t.compteProprietaire')} phrase={tr('ta17.d.abo.proprio')}/>
+        <IaEnLigneCompteur entetes={enTeteSession}/>
       </div>
       {etapes.length ? (
         <div className="vrm-pf-proprio" data-proprio-paiement={etapes.length}>
@@ -4744,6 +4746,7 @@ function MonAbonnement() {
       <div data-abonnement="actif" data-abonnement-etat={et.etat} data-resilie={annule ? '' : undefined} data-essai-jours={enEssai && Number.isInteger(et.jours) ? et.jours : undefined}>
         {tete}
         {groupeOffres}
+        <IaEnLigneCompteur entetes={enTeteSession}/>
         {annule && (
           <div className="vrm-abo-actions" style={{ padding: '0 0' }}>
             <Bouton variante="primaire" plein disabled={!!occupe} onClick={() => resilierOuReprendre(true)}  style={{ marginTop: 12 }}>{occupe === 'reprendre' ? 'Un instant…' : 'Reprendre mon abonnement'}</Bouton>
@@ -4850,7 +4853,7 @@ function MonAbonnement() {
   return (<>
     <div data-abonnement="sans" data-abonnement-etat="sans" className="vrm-vitrine">
       <ChoixForfait x={e} choix={vue} onChoix={setOffreChoisie} formule={formule}
-        formuleEl={<FormuleEtRemise x={e} plan={vue === 'extension' ? 'extension' : 'pro'} valeur={formule} onChange={setFormule} compact/>}
+        formuleEl={<FormuleEtRemise x={e} plan={vue === 'extension' ? 'extension' : vue === 'illimite' ? 'illimite' : 'pro'} valeur={formule} onChange={setFormule} compact/>}
         avant={<>
           {phrase && phrase.cle === 'libre' ? <p className="vf-note" data-essai-phrase="libre">{phrase.texte}</p> : null}
           {RETOUR_ABONNEMENT === 'merci' ? <p className="vf-note">Paiement reçu : ton abonnement arrive ici dans quelques secondes.</p> : null}

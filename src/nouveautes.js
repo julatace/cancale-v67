@@ -41,10 +41,16 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., ia-reponses-22dec) Julien : acheteurs à éviter (litige, note basse), mesures retenues, ton appris de ses messages.
+  { id: 'ia-reponses-prudence', date: '2026-12-22', titre: 'Acheteurs à éviter, ton appris', phrase: 'Aucune offre auto à un acheteur à risque.', tab: 'automatisations', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-auto-cle="repondreAcheteurs"]' },
+  // (22 déc., ia-reponses-22dec) Julien : « l'IA du navigateur doit pouvoir répondre aux acheteurs » — allumée, elle agit.
+  { id: 'ia-reponses', date: '2026-12-22', titre: 'L’IA répond aux acheteurs', phrase: 'Elle répond seule et ne te dérange que si elle bloque.', tab: 'automatisations', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-auto-cle="repondreAcheteurs"]' },
   // (21 déc., publier-refonte) Julien : « créer une publication c'est de la merde », « pas guidé », « pas les catégories comme sur
   // Vinted », « pas fait par l'IA ». Publier en 4 étapes, la vraie catégorie Vinted, chaque site suivi en direct jusqu'à « en ligne » relue.
   // (21 déc., publier-serie) Julien, après la vidéo d'Optisell : « je vais pouvoir faire ça sur VRM ». Beaucoup de photos, un article
   // chacune, fond propre au choix, analyse, grille « prêt / à vérifier », « Tout publier » — tout sur son appareil, gratuit.
+  // (22 déc., ia-en-ligne) Julien : l'IA en ligne (téléphone, tout navigateur) dans Tout VRM (25 annonces, 500 réponses) ; Illimité 25 €.
+  { id: 'ia-en-ligne', date: '2026-12-22', titre: 'L’IA en ligne, aussi sur téléphone', phrase: 'Tout VRM : 25 annonces par mois. Illimité, 25 € : sans limite.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ia-en-ligne]' },
   // (22 déc., publication-programmee) Julien : « à intervalle de 1 à 2 minutes, toutes les annonces publiées » ; un jour, une plage.
   { id: 'publication-programmee', date: '2026-12-22', titre: 'Publier en série à l’heure choisie', phrase: 'Un jour, une plage, un espacement : l’extension publie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-n-plus]' },
   // (22 déc., detecteur-vinted) « Vinted a changé ? » : en tête de l'Administration, propriétaire seul ; aucun e-mail.

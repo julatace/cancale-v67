@@ -1,0 +1,46 @@
+# 22 déc. — L'IA de Chrome répond aux acheteurs (branche `claude/ia-reponses-22dec`)
+
+Julien (22 déc.) : « il faudrait que l'intelligence artificielle du navigateur puisse répondre aux acheteurs sur Vinted » ;
+« c'est une automatisation… elle regarde le prix, si le prix est supérieur à notre plancher, ça accepte » ; « des négociations
+en palier… “je peux peut-être descendre jusqu'à là, ce sera mon minimum” » ; « adaptable en fonction de l'article et de la
+personne en face » ; « une conversation par utilisateur… qu'elle devienne de plus en plus intelligente ».
+
+## Ce qui est livré
+
+| pièce | fichier | quoi |
+|---|---|---|
+| règle | `src/reponseAcheteur.js` `<reponse-acheteur-regle>` (copie dans `background.js`) | type de question, plan (répondre / contre-offre à la marche / dernier prix / à Julien / « je vérifie »), marches strictement décroissantes du prix au plancher, jamais sous le plancher ni sous la proposition, montant écrit retenu seulement si l'IA et la règle lisent le même, 5 profils, prompt, filtre de sortie (aucun lien, téléphone, paiement hors Vinted, montant autre que celui du plan), modèles de secours 5 langues |
+| contexte | `src/iaContexte.js` `<ia-contexte-regle>` | `construireContexte()` : faits AVEC leur source (annonce, commande, offre, fil, dressing, ventes, mémoire, savoir commun) ; plancher / prix mini / date limite = privés, jamais dans le prompt ; prompt borné à 4 000 caractères ; `iacManques()` : une question sans fait connu ⇒ « je vérifie », à Julien, sujet nommé |
+| mémoire | `src/iaMemoire.js` `<ia-memoire-regle>` | `vrm_ia_memoire` dans la ligne `main` du vendeur (SYNC_KEYS) ; cloisonnée par owner (une mémoire d'un autre owner se lit VIDE) ; corrections, réponses gardées, refus, règles (les siennes, ou déduites et confirmées), ton ; 180 j, 120 exemples, 30 règles ; e-mails/liens/téléphones retirés ; `iamPrompt()` injecte les règles + 3 meilleurs exemples, borné à 1 400 ; `memoireVendeur()` exposé |
+| app | `src/reponseAcheteurApp.js` `proposerReponse()` | même chemin pour l'essai, la réponse proposée et les bancs (IA injectable) |
+| réglages | `src/automatisations/ReglagesReponses.jsx` dans la feuille « Répondre aux acheteurs » (Automatismes, groupe Offres) | par compte : Essai (défaut) / Réel (SA confirmation), profil + 3 exemples, style, paliers, plancher %, l'exemple des marches, refus, « Essayer sur un message », « Ce que l'IA a appris » (voir, confirmer, oublier, ajouter, « Effacer la mémoire de l'IA »), diagnostic de l'IA de Chrome sous « Pourquoi ? » (prête / Télécharger sur son toucher / en cours / « L'IA marche sur Chrome pour ordinateur. ») |
+| Messages | `src/messages/ReponseProposee.jsx` + Comptabilité (conversation Vinted) + `FilsTous.jsx` | « Réponse proposée » au-dessus du champ (Utiliser / Pas comme ça) ; l'envoi reste `ComposerReponse` ; ce qui part après « Utiliser » est appris (`vrm:agir-envoye`) ; pilule « À répondre (N) » |
+| extension | `background.js` `raTick` (commits `[ext]`, version NON montée) | éteint par défaut, par compte ; essai ⇒ journal « J'aurais envoyé : … (offre X €) » ; réel ⇒ plafonds, pause au hasard, arrêt captcha, une réponse par message ; offres formelles par `autoAccepterOffres` ; lots, litiges, retours, messages agressifs ⇒ à Julien ; journal annulable dans le panneau (`vrm-badge.js`) |
+| relance | `src/relancesAcheteurs.js` (existant) | offre acceptée pas payée : un rappel, aucun après paiement |
+| RGPD | `public/legal/confidentialite.html` | ligne du tableau §2 + durée §5 |
+
+## Revue indépendante et décisions de Julien (22 déc., suite)
+- **Un historique d'offres par transaction, en base** (`vrm_offres_hist_{uid}`), partagé par `raTick`, `palierContreOffre` et l'agent : jamais une offre égale ou plus haute qu'une déjà faite ; une offre officielle de l'acheteur en attente ⇒ la conversation est sautée. Point de passage unique : `contreOffreAuto` (réserve, puis rend si rien n'est parti).
+- **Journal, verrou, arrêt en base avec CAS** (`vrm_ra_{uid}`, état prevu → envol) : deux Chrome ⇒ une seule réponse ; une notification par conversation bloquée (`prev`).
+- **Refus de la garde ⇒ à Julien au premier refus** ; un seul plancher (prix mini, sinon achat + 10 %).
+- **App** : « Envoyer avec l'offre de X € » (deux touchers, `peutAgir`, plancher et offres déjà faites). `enLigne` = `listings.items` (déjà la règle officielle : « à confirmer » et masquées sont à part).
+- **Relance IA seulement pour une offre VRAIMENT acceptée** (`sorteOffre === 'acceptee'`).
+- **Fil relu avant l'envoi** (capture plus récente que la décision, sinon relu depuis l'onglet, sinon rien) ; s'il a répondu lui-même ⇒ rien.
+- **IA de Chrome dans le service worker** : sondé sur le Chromium du banc (HeadlessChrome 158) — `LanguageModel` EXISTE dans le service worker d'une extension (absent d'about:blank). Repli : document hors écran (`ia-hors-ecran.html`, permission `offscreen`). Promesse « Télécharger » retirée.
+- **Pack IA fusionné** : `choisirMoteur` (Chrome prêt ⇒ Chrome ; sinon IA en ligne pour un abonné ; sinon règles). Pour une réponse : aucun `systeme` envoyé, `article = conv:<id>`, au plus 4 requêtes.
+- **Autonomie** : allumé = elle agit ; « Essayer sans envoyer » facultatif, éteint par défaut.
+- **Langue** : par défaut la langue VRM du vendeur ; réglage par compte « S'adapter à la langue de l'acheteur » (LanguageDetector ≥ 0,8, sinon la règle des mots ; pas sûr ⇒ la sienne). Ce qu'il voit est toujours dans sa langue.
+- **Acheteurs à éviter** (ALLUMÉ par défaut) : litige passé chez CE vendeur (lignes `harvest_{uid}_litige_*`, identité exacte = id Vinted) ou note sous le seuil (4,0/5, au moins 3 avis, `noteacheteur`) ⇒ aucune offre automatique (palier, agent, réponses), à Julien une fois (« acheteur à prudence : litige passé » / « note 3,2/5 ») ; note non lue ⇒ on ne bloque pas. Liste « Ne plus éviter » dans Automatismes → Répondre aux acheteurs (lue du journal en base, écrit `eviter.pardon`). **Pas fait** : annulation de son fait ou paiement jamais fait (aucun champ prouvé lu aujourd'hui).
+- **Mesures** : seules celles écrites dans l'annonce ou retenues sur la fiche (`vrm_mesures_{uid}`) ; sinon « Mesures demandées pour <article> : donne-les une fois, je les retiens » ; SA réponse dans la conversation (ses messages, fragments de mesure seulement) est retenue et resservie ; filtrée par raFiltre.
+- **Ton appris** de SES messages (`iamTon`, `src/iaMemoire.js`) : longueur, tu/vous, formules d'une liste fermée, émojis ; moins de 5 messages ⇒ neutre ; le profil choisi prime ; visible et effaçable dans « Ce que l'IA a appris ».
+- ⚠️ **Version** : `EXT_CAPACITES.reponsesia = '5.762.0'` est une RÉSERVE ; le train ext 12 pose le numéro final. Les commits `[ext]` ne montent pas la version.
+
+## Preuves
+- `audit-ia-reponses-revue` 38 verts, `--prouve` 26/26 ; `audit-ia-memoire` 30 verts, 18/18 ; `audit-reponse-acheteur` 42 ; agent, moteur d'offres, garde-prix, paliers, contre-offre mini verts.
+- `audit-reponse-acheteur` 38 verts ; `audit-ia-memoire` 22 verts, `--prouve` 13/13 mutations rouges (copie témoin verte).
+- Banc `scripts/bancs/ia-reponses.cjs` (faux modèle Chrome, 390/1512, clair/sombre).
+
+## Ce qui reste
+- **Pas commencés** (décisions de Julien relayées, à faire par une session suivante) : offre aux favoris en automatisme (sur la file des favoris 5.549+, jamais un second moteur) avec la variante « nouveaux abonnés » ; remise fidélité (identité exacte dans les ventes prouvées) ; remerciement après la vente ; mises à jour de CLAUDE.md §3 qui vont avec.
+- **Version d'extension** : `EXT_CAPACITES.reponsesia = '5.762.0'` (réserve) ; `audit-coherence` reste rouge tant que le train n'a pas monté le manifeste.
+- Contexte côté extension : l'annonce et le fil ; commande, autres articles, habitudes d'envoi = à brancher.

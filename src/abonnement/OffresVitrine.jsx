@@ -22,7 +22,7 @@ import { ESSAI_JOURS as ESSAI_JOURS_PUBLIC } from '../accueil-reglages.js';
 // choisir (`choix`, `onChoix`). Abonné : sa rangée porte « Ton offre » ; l'autre, `onChanger(plan)`.
 // `quotas` : les compteurs du Gratuit (« 3/5 ce mois-ci »), posés sous sa rangée.
 export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 'mensuel', quotas = null }) {
-  const plan = x && (x.plan === 'pro' || x.plan === 'extension') ? x.plan : null;
+  const plan = x && (x.plan === 'pro' || x.plan === 'extension' || x.plan === 'illimite') ? x.plan : null;   // (22 déc.) + Illimité
   const ouverte = (cle) => cle === 'gratuit' || !!(x && x.offres && x.offres[cle] && x.offres[cle].ouvert);
   const choisir = !plan && typeof onChoix === 'function';
   const gratuitActuel = !!(x && x.plan === 'gratuit');

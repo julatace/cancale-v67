@@ -332,4 +332,12 @@ export default {
   "acr.bord.aucune": "Nessuna vendita senza etichetta",
   "acr.bord.avant": "spedire prima di {jour}",
   "acr.pq.bord": "«Cosa partirà»: le vendite Vinted di questo account da spedire di cui VRM non ha ancora ricevuto l’etichetta. L’estensione, aperta su Vinted, la genera appena letta la vendita, una volta per vendita.",
+  // (22 déc., ia-reponses-22dec) répondre aux acheteurs
+  "ac.a.repondreAcheteurs.t": "Rispondere agli acquirenti",
+  "ac.a.repondreAcheteurs.court": "L’IA risponde in base all’articolo",
+  "ac.a.repondreAcheteurs.fait": "Un messaggio? Una risposta su misura, senza inventare.",
+  "ac.a.repondreAcheteurs.pq": "L’IA di Chrome scrive in base all’articolo (titolo, taglia, condizioni, descrizione) e alla persona (messaggio, lingua). La regola decide: un prezzo passa da un’offerta Vinted, mai sotto il tuo minimo, a scaglioni; una controversia, un reso, un lotto o un messaggio aggressivo resta a te. Ogni testo è filtrato (niente link, numeri, pagamenti fuori Vinted, tempi promessi). Vinted può limitare gli account che inviano troppi messaggi automatici: i limiti e la pausa casuale, stop alla prima verifica.",
+  "ac.a.repondreAcheteurs.g1": "Ti avvisa solo se si blocca",
+  "ac.a.repondreAcheteurs.g2": "Mai sotto il tuo minimo",
+  "ac.a.repondreAcheteurs.g3": "Controversia, reso, lotto: a te",
 };
