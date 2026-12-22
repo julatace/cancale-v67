@@ -8642,7 +8642,7 @@ function vrmVerifVisible(sel) {
   //  Leboncoin, Vestiaire, eBay hors de SON offre (ou offre pas lue) : la page entière est UNE ligne calme et le bouton.
   // </offre-panneau-dessin>
   const OFFRE_TARIFS = 'https://vrm.center/tarifs';
-  const NOM_OFFRE = { gratuit: 'of_gratuit', extension: 'of_extension', pro: 'of_pro', solo: 'of_pro' };
+  const NOM_OFFRE = { gratuit: 'of_gratuit', extension: 'of_extension', pro: 'of_pro', solo: 'of_pro', illimite: 'of_pro' };   // (22 déc.) 25 € : nom de la plus haute offre en attendant sa clé
   const ICO_VERROU = '<svg class="of6-i" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
   function offreE() { return etat && etat.offre && typeof etat.offre === 'object' ? etat.offre : null; }
   function offreLue() { const o = offreE(); return o && o.etat === 'lu' && NOM_OFFRE[o.plan] ? o : null; }
@@ -8727,7 +8727,7 @@ function vrmVerifVisible(sel) {
   // Une fonction de Tout VRM : UNE rangée, ce qu'elle donne, un lien. Seulement si l'offre est LUE et ne l'a pas.
   function verrouOffreHtml(quoi) {
     const o = offreLue();
-    if (!o || o.plan === 'pro' || !o.droits || o.droits[quoi] === true) return '';
+    if (!o || o.plan === 'pro' || o.plan === 'illimite' || !o.droits || o.droits[quoi] === true) return '';
     return upsellRangeeHtml(quoi, quoi);
   }
   // L'Accueil : SON offre, ce qui reste (Gratuit), les comptes (Gratuit, Extension), ce que Tout VRM ajoute. `libre` : rien.
@@ -8752,7 +8752,7 @@ function vrmVerifVisible(sel) {
       <div class="of6-h"><b data-offre-nom>${esc(TU(NOM_OFFRE[o.plan]))}</b><span class="of6-badge">${esc(TU('of_titre'))}</span></div>
       ${o.ancien ? `<p class="of6-dit">${esc(TU('of_pas_relu'))}</p>` : ''}
       ${o.quotas || comptes ? `<div class="of6-ms">${o.quotas ? OFFRE_ACTIONS6.map(quota).join('') : ''}${comptes}</div>` : ''}
-      </section>${o.plan === 'pro' ? '' : (() => {
+      </section>${(o.plan === 'pro' || o.plan === 'illimite') ? '' : (() => {
         // UNE proposition : un quota épuisé ⇒ SA carte (le jour où ça repart) ; sinon la rangée vers l'offre au-dessus.
         const z = o.quotas ? OFFRE_ACTIONS6.find((a) => o.quotas[a] && o.quotas[a].reste === 0) : null;
         if (z) return upsellCarteHtml(z, { titre: TU('of_0_' + z) });   // le jour où ça repart est déjà sous SA jauge
