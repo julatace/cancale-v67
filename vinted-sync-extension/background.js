@@ -17491,7 +17491,12 @@ async function noterCommandesConnues(uid, type, lot, finNaturelle, opts) {
     // prochain tour dans CMD_TOUR_MS) ; un rattrapage en cours garde sa page de reprise.
     const tourAt = tourFini ? maintenant : (Number(e.tourAt) || (complet ? maintenant : 0));
     const reprise = tourFini ? null : (opts && Number.isInteger(opts.reprise) && opts.reprise > 1 ? opts.reprise : (Number.isInteger(e.reprise) ? e.reprise : null));
-    m[cle] = { complet, etats: garde, at: maintenant, ...(tourAt ? { tourAt } : {}), ...(reprise ? { reprise } : {}) };
+    // 5.756 (`encoursprofonds`, 22 déc.) : les ventes/achats EN COURS connus que la tête n'a pas trouvés dans ses
+    //   `NOUV_TETE_ENCOURS` pages ne la retiennent plus ; le tour de la semaine les relit. Une transaction relue en sort.
+    const lus = new Set(l0.map((o) => cleTxCommande(o)).filter(Boolean));
+    const prof0 = (Array.isArray(e.profonds) ? e.profonds : []).concat(opts && Array.isArray(opts.profonds) ? opts.profonds : []);
+    const profonds = [...new Set(prof0.map(String).filter((k) => /^\d{1,20}$/.test(k) && !lus.has(k) && garde[k] != null && !commandeFinie(garde[k])))].slice(0, 300);
+    m[cle] = { complet, etats: garde, at: maintenant, ...(tourAt ? { tourAt } : {}), ...(reprise ? { reprise } : {}), ...(profonds.length ? { profonds } : {}) };
     await chrome.storage.local.set({ [CMD_CONNUS]: bornerRegistre(m, 60 * 864e5, 40) });
   } catch (_) {}
 }
@@ -17531,7 +17536,8 @@ async function incCommandesNouvelle(uid, type) {
     try { const rows = await sbGet(`app_data?id=eq.harvest_${encodeURIComponent(String(uid))}_${type}&select=n:data->>nItems`); if (Array.isArray(rows)) nBase = rows.length ? (Number(rows[0] && rows[0].n) || 0) : 0; } catch (_) { nBase = null; }
     const etats = e && e.etats && typeof e.etats === 'object' && Object.keys(e.etats).length ? e.etats : null;
     const tourAt = Number(e && e.tourAt) || 0;
-    return { complet, etats, nBase, reprise: e && Number.isInteger(e.reprise) && e.reprise > 1 ? e.reprise : null, tourDu: !!(complet && tourAt && Date.now() - tourAt > CMD_TOUR_MS) };
+    const profonds = e && Array.isArray(e.profonds) ? e.profonds.filter((k) => /^\d{1,20}$/.test(String(k))).slice(0, 300) : [];
+    return { complet, etats, nBase, reprise: e && Number.isInteger(e.reprise) && e.reprise > 1 ? e.reprise : null, tourDu: !!(complet && tourAt && Date.now() - tourAt > CMD_TOUR_MS), profonds };
   } catch (_) { return null; }
 }
 // Ce que la dernière lecture des commandes a été : 'rattrapage' (1re lecture ou pages anciennes) · 'nouveau' (la tête seule).
@@ -18060,7 +18066,7 @@ async function pageActiveFetch() {
         // appris par `apprendreParametresNouvelleListe` : chemin et tous les paramètres, seule `page` change). Aucun modèle
         // pour ce côté ⇒ rien ne part (`modele: 'absent'`). 25 pages au plus par modèle, `NOUV_MAX_REQ` en tout.
         const nouv = {};
-        let nouvReq = 0; const NOUV_MAX_REQ = 50, NOUV_MAX_PAGES = 25, NOUV_RATTRAPAGE = 10;   // 5.719 : 10 pages anciennes au plus par visite
+        let nouvReq = 0; const NOUV_MAX_REQ = 50, NOUV_MAX_PAGES = 25, NOUV_RATTRAPAGE = 10, NOUV_TETE_ENCOURS = 10;   // 5.756 : la tête cherche les en cours connus sur 10 pages au plus   // 5.719 : 10 pages anciennes au plus par visite
         const etatN = (o) => String((o && o.transaction_user_status) || '') + '|' + String((o && o.status) || '');
         const nouvelleListe = async (type, inc) => {
           const cfg = (incArg && incArg.nouvelle) || {};
@@ -18153,7 +18159,14 @@ async function pageActiveFetch() {
               // même règle que `assez` (20 transactions connues dans le même état d'affilée, et chaque vente en cours connue revue)
               if (phase === 1 && etatsC) {
                 for (const o of lot) { const t = o && o.transaction_id; if (t == null || String(t).trim() === '') continue; const k = String(t); vus.add(k); suite = etatsC[k] === etatN(o) ? suite + 1 : 0; }
-                if (suite >= 20 && !Object.keys(etatsC).some((k) => !/^(completed|failed)\|/.test(String(etatsC[k] || '')) && !vus.has(k))) {
+                // 5.756 (`encoursprofonds`) : un en cours connu introuvable dans les `NOUV_TETE_ENCOURS` premières pages (un achat
+                //   « livrée » depuis des mois, enfoncé sous les nouveaux) ne retient plus la tête : avant, elle relisait 25 pages
+                //   à CHAQUE visite sans jamais l'atteindre, et le tour de la semaine (phase 2) ne partait plus. Noté `profonds` :
+                //   la tête ne l'attend plus, le tour le relit (son nouvel état rangé).
+                const profC = new Set(Array.isArray(ni && ni.profonds) ? ni.profonds.map(String) : []);
+                const manquent = suite >= 20 ? Object.keys(etatsC).filter((k) => !/^(completed|failed)\|/.test(String(etatsC[k] || '')) && !vus.has(k) && !profC.has(k)) : [];
+                if (suite >= 20 && manquent.length && pg >= NOUV_TETE_ENCOURS) e.profonds = manquent.slice(0, 300);
+                if (suite >= 20 && (!manquent.length || pg >= NOUV_TETE_ENCOURS)) {
                   e.connu = pg;
                   const completBase = !!(ni && Number.isFinite(ni.nBase) && Number.isFinite(e.total) && e.total > 0 && ni.nBase >= e.total);
                   if (completBase) e.completBase = true;
@@ -18270,7 +18283,7 @@ async function pageActiveFetch() {
     if (r === 'ecrit' || r === 'inchange' || r === 'hors-sujet') stored = true; else if (r !== 'erreur-vinted' && r !== 'plus-pauvre' && r !== 'forme-inconnue') ratees++;
     // 5.719 : la liste de « Mes commandes » dit sa tête, sa reprise et sa fin (<lecture-nouveau-regle>).
     const e = brutNouv[cle] && out.nouv && out.nouv[cle] ? out.nouv[cle] : null;
-    const opts = e ? { recents: Number.isInteger(e.tete) ? e.tete : undefined, reprise: Number.isInteger(e.reprise) ? e.reprise : undefined, tourFini: e.fin === true, completBase: e.completBase === true } : undefined;
+    const opts = e ? { recents: Number.isInteger(e.tete) ? e.tete : undefined, reprise: Number.isInteger(e.reprise) ? e.reprise : undefined, tourFini: e.fin === true, completBase: e.completBase === true, profonds: Array.isArray(e.profonds) ? e.profonds.map(String).filter((k) => /^\d{1,20}$/.test(k)).slice(0, 300) : undefined } : undefined;
     if (r === 'ecrit' || r === 'inchange') await noterCommandesConnues(String(uid), type, o.my_orders, !!(out.fin && out.fin[cle] === 'fin'), opts);
   };
   // 5.510 : la nouvelle liste (lue quand `my_orders` est absente) ramenée à la forme de `my_orders` ; rien de certain ⇒ rien.
@@ -26568,9 +26581,16 @@ const ECRITURES_REPUB = [
 function ecritureRepubPermise(adresse) { const a = String(adresse || ''); return ECRITURES_REPUB.some((re) => re.test(a)); }
 const CHEMIN_REPUB = 'vrmRepubChemin';
 // « requetes » (défaut, sa décision du 7 déc.) ; « formulaire » (les clics de la 5.410.3, gardés en réserve).
+// ⚠️ 5.756 (22 déc., décision de Julien : « je ne veux pas laisser le choix à l'utilisateur, il faut un truc par défaut ») :
+//    AUCUN choix de chemin. Le réglage du panneau est retiré ; une valeur « formulaire » rangée par une version d'avant est
+//    EFFACÉE à la mise à jour (`oublierCheminRepub` : sans écran pour la changer, elle tiendrait le vendeur sur l'autre
+//    chemin sans qu'il le sache) et plus rien ne peut l'écrire. Le formulaire reste en code (les bancs le jugent en posant
+//    eux-mêmes la valeur), joignable seulement par un appel interne qui le demande (`methode: 'formulaire'`, aucun appelant).
 async function cheminRepub() { try { const v = (await chrome.storage.local.get(CHEMIN_REPUB))[CHEMIN_REPUB]; return v === 'formulaire' ? 'formulaire' : 'requetes'; } catch (_) { return 'requetes'; } }
+async function oublierCheminRepub() { try { await chrome.storage.local.remove(CHEMIN_REPUB); return true; } catch (_) { return false; } }
+try { chrome.runtime.onInstalled.addListener(() => { oublierCheminRepub(); }); } catch (_) {}
 async function poserCheminRepub(v) {
-  if (v !== 'requetes' && v !== 'formulaire') return { ok: false, raison: 'chemin inconnu' };
+  if (v !== 'requetes') return { ok: false, raison: 'la republication passe par la page de Vinted (aucun autre chemin à choisir)' };
   try { await chrome.storage.local.set({ [CHEMIN_REPUB]: v }); } catch (_) { return { ok: false, raison: 'pas pu enregistrer' }; }
   return { ok: true, chemin: v };
 }

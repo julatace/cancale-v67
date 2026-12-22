@@ -7705,13 +7705,10 @@ function vrmVerifVisible(sel) {
     const g = cbEtat.reglages || {};
     const lot = cbLot != null ? cbLot : (g.messageLot || '');
     const oA = cbOffre ? cbOffre.offreMin : (Number(g.offreMin) || 11), oB = cbOffre ? cbOffre.offreMax : (Number(g.offreMax) || 18);
-    const desc = g.description === 'taper' ? 'taper' : 'coller';
     return `<section class="grp5" data-comme-bleam="formulaire"><h3>${esc(TU('pr7_titre'))}</h3>
       <p class="note5 un7" data-cb-ligne>${esc(TU('pr7_ligne'))}</p>
-      <div class="rg6" data-cb-repub="${g.repub === 'formulaire' ? 'formulaire' : 'requetes'}"><span><b>${esc(TU('cb_repub'))}</b></span><div class="vu-seg vue5" role="group" aria-label="${esc(TU('cb_repub'))}">${['requetes', 'formulaire'].map((k) => `<button type="button" data-cb-repub-choix="${k}" aria-pressed="${(g.repub === 'formulaire' ? 'formulaire' : 'requetes') === k}">${esc(TU('cb_repub_' + k))}</button>`).join('')}</div></div>
-      <div class="rg6" data-cb-description="${desc}"><span><b>${esc(TU('cb_desc'))}</b></span><div class="vu-seg vue5" role="group" aria-label="${esc(TU('cb_desc'))}">${['coller', 'taper'].map((k) => `<button type="button" data-cb-desc="${k}" aria-pressed="${desc === k}">${esc(TU('cb_desc_' + k))}</button>`).join('')}</div></div>
       ${inter7('data-cb-eveil', g.eveil !== false, TU('cb_eveil'), '')}
-      ${pq7(`<p>${esc(TU('cb_formulaire_note'))}</p><p>${esc(TU('cb_seule'))}</p><p>${esc(TU(desc === 'taper' ? 'cb_desc_taper_note' : 'cb_desc_coller_note'))}</p><p data-cb-ordre>${esc(TU('cb_ordre_note'))}</p><p>${esc(TU('cb_eveil_note'))}</p>${g.methodeAvant === 'directe' ? `<p data-cb-directe-ignoree>${esc(TU('cb_directe_ignoree'))}</p>` : ''}`, ' data-cb-pourquoi')}
+      ${pq7(`<p>${esc(TU('cb_eveil_note'))}</p>`, ' data-cb-pourquoi')}
     </section>
     <section class="grp5" data-comme-bleam-favoris><h3>${esc(TU('cb_favoris_titre'))}</h3>
       ${inter7('data-cb-favoris', g.favoris !== false, TU('cb_sequence'), '')}
@@ -8888,7 +8885,7 @@ function vrmVerifVisible(sel) {
     const auR = racine.querySelector('[data-auto-retour]'); if (auR) auR.addEventListener('click', () => { autoDetail = false; rendre(); });
     // 5.410.3 : la méthode de republication (un toucher l'écrit), la séquence des favoris, le message « lot », le délai de l'offre.
     racine.querySelectorAll('[data-cb-desc]').forEach((b) => b.addEventListener('click', () => poserCommeBleam({ description: b.getAttribute('data-cb-desc') })));   // 5.437
-    racine.querySelectorAll('[data-cb-repub-choix]').forEach((b) => b.addEventListener('click', () => poserCommeBleam({ repub: b.getAttribute('data-cb-repub-choix') })));   // 5.571 (`repubrequetes`)
+    // 5.756 : le choix du chemin de republication (« par la page » / « formulaire ») est RETIRÉ (décision du 22 déc.).
     { const ev = racine.querySelector('[data-cb-eveil]'); if (ev) ev.addEventListener('change', () => poserCommeBleam({ eveil: !!ev.checked })); }   // 5.437
     racine.querySelectorAll('[data-cb-methode]').forEach((c) => c.addEventListener('change', () => { if (c.checked) poserCommeBleam({ methode: c.getAttribute('data-cb-methode') }); }));
     { const l = racine.querySelector('[data-cb-lot]'); if (l) l.addEventListener('input', () => { cbLot = l.value; cbMsg = null; }); }
