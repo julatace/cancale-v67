@@ -27,7 +27,7 @@ const J = 864e5;
 const PRIX = { montant: PX.PRO.montant, devise: 'eur', intervalle: 'month' };
 const ABO = { montant: PX.PRO.montant, devise: 'eur', intervalle: 'month', texte: PX.PRO.texte };
 const cv111 = { uid: '111', le: new Date(Date.now() - 2 * J).toISOString(), prochainChangement: new Date(Date.now() + 28 * J).toISOString() };
-const base = { ok: true, proprietaire: false, configure: true, modeTest: true, obligatoire: false, prix: PRIX, prixConforme: true, prixStripe: null, statut: 'active', finPeriode: new Date(Date.now() + 20 * J).toISOString(), annuleFinPeriode: false, peutGerer: true, actif: true, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: 7, prixAbonnement: ABO,
+const base = { ok: true, proprietaire: false, configure: true, modeTest: true, obligatoire: false, prix: PRIX, prixConforme: true, prixStripe: null, statut: 'active', finPeriode: new Date(Date.now() + 20 * J).toISOString(), annuleFinPeriode: false, peutGerer: true, actif: true, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: require('./_prix-offres.cjs').ESSAI_JOURS, prixAbonnement: ABO,
   offres: { extension: { texte: PX.EXTENSION.texte, ouvert: true }, pro: { texte: PX.PRO.texte, ouvert: true } } };
 const DIX = ['vinted:111', 'vinted:222', 'leboncoin:lbcA', 'leboncoin:lbcC', 'leboncoin:lbcD', 'leboncoin:lbcE', 'ebay:principal', 'ebay:0123456789abcdef', 'vestiaire:vcA', 'vestiaire:vcB'];
 const liste = (l) => l.map((k) => ({ plateforme: k.split(':')[0], id: k.split(':').slice(1).join(':') }));

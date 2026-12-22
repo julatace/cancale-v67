@@ -24,8 +24,8 @@
 import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { prendreDebit, refuserTropVite } from './debit-vendeur.js';
-import { PLAN_GRATUIT, PLAN_EXTENSION, droitsDuPlan, decisionCompte } from './plan-regle.js';
-import { rangCompte } from './offres-serveur.js';
+import { PLAN_GRATUIT, PLAN_EXTENSION, droitsDuPlan } from './plan-regle.js';
+import { placeLue, decisionPlaceLue } from './offres-serveur.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const UID = '[1-9]\\d{0,19}';
@@ -47,7 +47,12 @@ export const FAMILLES_GESTE = Object.freeze([
   { nom: 'presence', re: new RegExp(`^presence_${NAV}$`) },
   // (21 déc., « 1 oui ») Les ventes Vinted captées : la liste des ventes du compte.
   { nom: 'ventes', re: new RegExp(`^harvest_${UID}_orders_sold$`) },
+  // (22 déc., QA D2) Le BORDEREAU capté (background.js : `harvest_{uid}_label_{tx}` et `harvest_{uid}_label_latest`) : une
+  // obligation d'envoi (l'acheteur a payé, le colis doit partir). Accepté pour TOUTES les offres, sans place de compte (D4).
+  { nom: 'bordereau', re: new RegExp(`^harvest_${UID}_label_(?:${UID}|latest)$`) },
 ]);
+// (22 déc., QA D4) Un bordereau n'est JAMAIS refusé : ni par l'offre, ni par les places de comptes Vinted.
+export const estLigneBordereau = (id) => /^harvest_[1-9]\d{0,19}_label_(?:[1-9]\d{0,19}|latest)$/.test(String(id || ''));
 // (21 déc.) Le détail d'une transaction n'est une VENTE que si Vinted le dit (`user_side` = 'seller') pour CE n°.
 export const TXN_VENTE_RE = new RegExp(`^harvest_${UID}_txn_(${UID})$`);
 export const estDetailVente = (id, data) => {
@@ -124,12 +129,15 @@ export async function routeLignesGeste(req, res, corps, deps) {
   // (21 déc.) Les comptes Vinted des lignes : dans les places de l'offre (rang pas lu ⇒ la ligne est refusée, jamais écrite).
   const max = droitsDuPlan(p.plan).comptesVinted;
   if (max != null) {
-    const rang = deps.rangCompte || rangCompte;
+    // (22 déc., QA D3) Une ligne captée LIT la place, sans jamais la prendre : seul un vrai geste (porte `permis`) en prend une.
+    const lirePlace = deps.placeLue || placeLue;
     const verdict = new Map();
-    for (const id of d.acceptees) { const c = compteDeLigne(id); if (c && !verdict.has(c)) verdict.set(c, decisionCompte(p.plan, await rang(u.id, 'vinted', c, max))); }
+    // (22 déc., QA D3/D4) Un bordereau ne prend ni ne demande de place : il passe toujours.
+    const aJuger = d.acceptees.filter((id) => !estLigneBordereau(id));
+    for (const id of aJuger) { const c = compteDeLigne(id); if (c && !verdict.has(c)) verdict.set(c, decisionPlaceLue(p.plan, await lirePlace(u.id, 'vinted', c, max))); }
     // Un rang PAS LU (064 absente, base muette) : 503, rien d'écrit — l'extension réessaiera ; jamais « ok » par défaut.
     if ([...verdict.values()].includes('pas-su')) return repondre(503, { ok: false, raison: 'pas-su' });
-    const horsOffre = d.acceptees.filter((id) => { const c = compteDeLigne(id); return c && verdict.get(c) !== 'ok'; });
+    const horsOffre = aJuger.filter((id) => { const c = compteDeLigne(id); return c && verdict.get(c) !== 'ok'; });
     if (horsOffre.length) { d.acceptees = d.acceptees.filter((id) => !horsOffre.includes(id)); d.refusees.push(...horsOffre); }
     if (!d.acceptees.length) return repondre(200, { ok: true, acceptees: [], refusees: d.refusees, comptes: { plafond: max } });
   }

@@ -15,7 +15,8 @@
 //     une ligne + le bouton ; Kops et N° suivi : UNE rangée verrouillée hors Tout VRM ; Leboncoin hors offre : une ligne calme
 //     et le bouton, rien d'autre ; au plus un bouton plein ; aucune phrase d'offre deux fois ; rien ne déborde ; aucune erreur.
 //  Captures : $BANC_CAPTURES/ext-offres-panneau. `BANC_EXT=<dossier>` juge une autre copie (preuve sur le code d'avant).
-//  `--prouve` : chaque mutation (compteur deviné, lot lancé malgré le quota, verrou absent, site ouvert hors offre) ⇒ rouge.
+//  `--prouve` : chaque mutation (compteur deviné, lot lancé malgré le quota, verrou absent, site ouvert hors offre, capsule,
+//  diode, jauge, source des offres, « Ton prix », aide coupée, deux offres, dégradé hors écrin) ⇒ rouge.
 // ════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os'), { spawnSync } = require('child_process');
@@ -147,7 +148,7 @@ async function panneau(nav, { offre, plan, site, scheme, largeur, hauteur, mobil
   Object.keys(ETAT).forEach((k) => delete ETAT[k]); Object.assign(ETAT, JSON.parse(JSON.stringify(ETAT0)));
   if (offre) ETAT.offre = JSON.parse(JSON.stringify(offre)); else delete ETAT.offre;
   if (site) { ETAT.plateforme = site; ETAT.site = { id: 'lbc-account:77', nom: 'Sophie Pro', choix: 'oui' }; }
-  const t = await ouvrir(nav, { scheme, largeur, hauteur, mobile, L: LISTES, url: site === 'leboncoin' ? 'https://www.leboncoin.fr/compte/mes-annonces' : 'https://www.vinted.fr/catalog' });
+  const t = await ouvrir(nav, { scheme, largeur, hauteur, mobile, L: LISTES, apparence: scheme === 'light' ? 'clair' : 'sombre', url: site === 'leboncoin' ? 'https://www.leboncoin.fr/compte/mes-annonces' : 'https://www.vinted.fr/catalog' });
   const achats = { ok: true, connecte: true, groupes: [{ id: '111', nom: 'shop_sophie', ici: true, lecture: { etat: 'lu', at: Date.now() - 600000 }, achats: [], total: 0 }], kops: { etat: plan === 'pro' ? 'oui' : (offre && offre.etat === 'lu' ? 'non' : 'pas-su'), lu: 'jamais', aDesDonnees: false } };
   await t.pg.evaluate((achats) => { const avant = window.chrome.runtime.sendMessage; window.chrome.runtime.sendMessage = (msg, cb) => { if (msg && msg.action === 'carteAchats') { setTimeout(() => cb && cb(JSON.parse(JSON.stringify(achats))), 0); return; } return avant(msg, cb); }; }, achats);
   const R = (fn, arg) => t.pg.evaluate(fn, arg);
@@ -174,17 +175,43 @@ async function panneau(nav, { offre, plan, site, scheme, largeur, hauteur, mobil
         comptes: q('[data-offre-comptes]').map((e) => [e.getAttribute('data-offre-comptes'), e.textContent.trim()]),
         offre: q('[data-offre]').map((e) => e.getAttribute('data-offre')), nomOffre: (r.querySelector('[data-offre-nom]') || { textContent: '' }).textContent.trim(),
         verrous: q('[data-verrou]').filter(vis).map((e) => e.getAttribute('data-verrou')), passer: q('[data-offre-passer]').filter(vis).map((e) => [e.getAttribute('data-offre-passer'), e.getAttribute('href')]),
-        site: q('[data-offre-site]').map((e) => [e.getAttribute('data-offre-site'), e.getAttribute('data-offre-raison'), e.textContent.trim()]), listes: q('[data-listes]').length, finPasser: q('.of6-fin [data-offre-passer]').filter(vis).map((e) => e.getAttribute('data-offre-passer')),
+        site: q('[data-offre-site]').map((e) => [e.getAttribute('data-offre-site'), e.getAttribute('data-offre-raison'), e.textContent.trim()]), listes: q('[data-listes]').length, finPasser: q('[data-upsell][data-offre-quota] [data-offre-passer]').filter(vis).map((e) => e.getAttribute('data-offre-passer')),
         pleins: q('.vu-plein, .sb-btn-plein').filter(vis).length, kopsErreur: q('[data-achats-erreur]').length, kopsVieux: q('[data-kops="offre"]').length,
         phrasesOffre: lignes.filter((l) => /restante?s? (ce mois|aujourd’hui)|Plus de (republications|messages)|Plus d’offres/.test(l)),
+        // 21 déc. : plus de capsule — un contrôle plus large que haut dont le rayon atteint la moitié de sa hauteur est une capsule.
+        capsules: q('button, a, summary, [role="tab"], .filtre5, .pu6, .fl-puce, .compte6, .cherche5, .et6, .et5, .st5').filter(vis).filter((e) => !e.matches('[role="switch"], .sw7, [aria-checked]')).filter((e) => { const x = e.getBoundingClientRect(); const rr = parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0; return x.height >= 24 && x.width > x.height * 1.4 && rr >= x.height / 2 - 2; }).map((e) => (e.textContent || e.getAttribute('aria-label') || e.className).trim().slice(0, 30)),
+        choisisSansDiode: q('.filtre5[aria-pressed="true"], .pu6[aria-pressed="true"], .fl-puce[aria-pressed="true"], .seg6 button[aria-pressed="true"], .seg6 button[aria-selected="true"], .vu-seg button[aria-selected="true"], .vu-seg button[aria-pressed="true"]').filter(vis).filter((e) => !/radial-gradient/.test(getComputedStyle(e).backgroundImage)).map((e) => e.textContent.trim().slice(0, 30)),
+        carte: q('.of6-carte [data-offre-quota]').map((e) => { const b = e.querySelector('[data-offre-barre]'); return [e.getAttribute('data-offre-quota'), e.getAttribute('data-reste'), b ? b.getAttribute('data-offre-barre') : null, b ? Math.round(b.getBoundingClientRect().width / b.parentElement.getBoundingClientRect().width * 100) : null, e.textContent.trim()]; }),
+        cartePasser: q('.of6-carte [data-offre-passer]').filter(vis).length, cartePlein: q('.of6-carte .vu-plein').length,
+        upsells: q('[data-upsell]').filter(vis).filter((e) => !e.closest('[data-upsell-feuille]')).map((e) => [e.getAttribute('data-upsell'), e.hasAttribute('data-upsell-rangee') ? 'rangee' : 'carte', e.getAttribute('data-upsell-cible') || '']),
+        ctas: q('[data-vf-plein]').filter(vis).filter((e) => !e.closest('[data-upsell-feuille]')).length,
+        // Le dégradé et le liseré VTools : SEULEMENT sous [data-offres-vtools] (rendu, pas le texte du code).
+        vtHors: q('*').filter((e) => !e.closest('[data-offres-vtools]')).filter((e) => { const st = getComputedStyle(e); return /rgba?\((34, 211, 238|52, 211, 153|45, 212, 191)/.test(st.backgroundImage + st.backgroundColor + st.boxShadow + st.color + st.borderColor); }).map((e) => e.className || e.tagName).slice(0, 5),
+        // Un texte d'aide de champ se lit en entier (mesuré dans la police du champ).
+        aidesCoupees: q('input[placeholder], textarea[placeholder]').filter(vis).filter((e) => { const st = getComputedStyle(e); const c = document.createElement('canvas').getContext('2d'); c.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`; e.__m = [Math.round(c.measureText(e.placeholder).width), e.clientWidth, st.paddingLeft, st.paddingRight, st.width]; return c.measureText(e.placeholder).width > e.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) + 1; }).map((e) => e.placeholder + ' ' + JSON.stringify(e.__m)),
+        offresTete: q('[data-offres]').filter(vis).filter((e) => !e.closest('[data-volet-conv]')).length,
+        filtreOffres: (() => { const b = r.querySelector('[data-msg-f="offre"] b'); return b ? b.getAttribute('data-n') : null; })(),
+        contre: q('.geste6 [data-offre-contre-prix]').filter(vis).map((e) => { const st = getComputedStyle(e); let p = e.parentElement, bg = 'rgba(0, 0, 0, 0)'; while (p && /rgba\(0, 0, 0, 0\)|transparent/.test(bg = getComputedStyle(p).backgroundColor)) p = p.parentElement || (p.getRootNode() && p.getRootNode().host);
+          const g = e.closest('.contre6'); return { groupe: !!(g && g.querySelector('[data-offre-quoi="contre"]')), trait: /inset/.test(st.boxShadow) && !/0px 0px 0px 0px/.test(st.boxShadow), fondDiff: st.backgroundColor !== bg }; }),
+        fond: (() => { const c = r.querySelector('.carte'); return c ? getComputedStyle(c).backgroundColor : null; })(),
         debord: corps ? corps.scrollWidth - corps.clientWidth : null, coupes, pasSu: texte.includes('Offre pas lue'), tirets: q('[data-reste="pas-su"]').length,
       };
     });
     pages[k] = lu;
     await t.pg.screenshot({ path: path.join(SORTIE, `${nom}-${k}.png`) });
   }
+  // LA FEUILLE : le chevron d'une rangée verrouillée ouvre LA carte (dégradé, prix, bienfaits), × la ferme.
+  let feuille = null;
+  if (pages.accueil && pages.accueil.upsells.some((u) => u[1] === 'rangee') && await clic('[data-onglet-b="accueil"]')) {
+    await clic('[data-upsell-ouvrir]'); await t.pg.waitForTimeout(400);
+    feuille = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; const f = r.querySelector('[data-upsell-feuille]'); if (!f) return null; const c = f.querySelector('[data-vf-plein]'); const x = c && c.getBoundingClientRect();
+      return { raison: f.getAttribute('data-upsell-feuille'), cta: c ? c.getAttribute('data-offre-passer') : null, degrade: c ? /gradient/.test(getComputedStyle(c).backgroundImage) : false, prix: (f.querySelector('.vt6-n span') || {}).textContent || '', bienfaits: f.querySelectorAll('.vt6-b li').length, voir: !!f.querySelector('[data-upsell-voir]'), dedans: x ? x.left >= 0 && x.right <= innerWidth && x.bottom <= innerHeight : false }; });
+    await t.pg.screenshot({ path: path.join(SORTIE, `${nom}-feuille.png`) });
+    await clic('[data-upsell-fermer]'); await t.pg.waitForTimeout(250);
+    if (feuille) feuille.fermee = await R(() => !document.getElementById('vrm-badge').shadowRoot.querySelector('[data-upsell-feuille]'));
+  }
   await t.ctx.close();
-  return { pages, erreurs: t.erreurs };
+  return { pages, erreurs: t.erreurs, feuille };
 }
 
 function jugerPanneau(nomS, sc, offre, p, tag) {
@@ -196,7 +223,22 @@ function jugerPanneau(nomS, sc, offre, p, tag) {
     dit(!l.coupes.length, `${tag} ${k} : aucun texte d’offre coupé`, l.coupes);
     const vus = l.phrasesOffre; dit(new Set(vus).size === vus.length, `${tag} ${k} : aucune phrase d’offre deux fois`, vus);
     dit(l.kopsErreur === 0, `${tag} ${k} : aucune erreur montrée`, l.kopsErreur);
+    dit(!l.aidesCoupees.length, `${tag} ${k} : chaque texte d’aide de champ se lit en entier`, l.aidesCoupees);
+    dit(l.upsells.length <= 1, `${tag} ${k} : au plus UNE proposition d’offre au-dessus`, l.upsells);
+    dit(!l.vtHors.length, `${tag} ${k} : le dégradé VTools ne vit que sous [data-offres-vtools]`, l.vtHors);
+    dit(!l.capsules.length, `${tag} ${k} : aucune capsule (rayon 12 / 10)`, l.capsules);
+    dit(!l.choisisSansDiode.length, `${tag} ${k} : un filtre choisi = tuile + diode, jamais un aplat`, l.choisisSansDiode);
+    { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(l.fond || ''); const lum = m ? (+m[1] + +m[2] + +m[3]) / 3 : null; const clair = /-light-/.test(tag + '-');
+      dit(lum !== null && (clair ? lum > 200 : lum < 60), `${tag} ${k} : ${clair ? 'clair = vraiment clair' : 'sombre = sombre'} (fond ${l.fond})`, l.fond); }
   }
+  // Ventes : « Ton prix » est un vrai champ (filet, fond distinct de la carte), collé à « Contre-offre ».
+  if (pg.ventes && pg.ventes.contre.length) dit(pg.ventes.contre.every((c) => c.groupe && c.trait && c.fondDiff), `${tag} ventes : « Ton prix » se lit comme un champ, avec SON geste`, pg.ventes.contre);
+  // La feuille de l'offre au-dessus (ouverte du chevron de la rangée de l'Accueil).
+  if (p.feuille !== undefined && plan && plan !== 'pro' && offre.etat === 'lu' && !(a.republication === 0)) { const f = p.feuille, cible = plan === 'gratuit' ? 'extension' : 'pro';
+    dit(f && f.cta === cible && f.degrade && f.prix.includes(cible === 'pro' ? '20' : '10') && f.bienfaits >= 2 && f.bienfaits <= 3 && f.voir && f.dedans && f.fermee, `${tag} : le chevron ouvre LA carte (${cible}, prix, 2–3 bienfaits, dégradé, « Voir les offres »), × la ferme`, f); }
+  // Messages : « Offres » a UNE source (les offres en attente lues) : le filtre dit leur nombre, aucune carte en tête ne le redit.
+  if (pg.messages) { const n = String(new Set((LISTES.offres || []).map((o) => String(o.conv))).size);
+    dit(pg.messages.offresTete === 0 && pg.messages.filtreOffres === n, `${tag} messages : « Offres ${n} » une fois, aucune carte en tête qui le redit`, { tete: pg.messages.offresTete, filtre: pg.messages.filtreOffres }); }
   // Ce qui reste : là où ça compte, le nombre du FOND, jamais le plafond quand rien n'est lu.
   const ou = { favoris: 'favori', annonces: 'republication', automatisations: 'favori' };   // Automatismes s'ouvre sur « Messages aux favoris » : c'est son compteur
   for (const [page, action] of Object.entries(ou)) {
@@ -206,7 +248,7 @@ function jugerPanneau(nomS, sc, offre, p, tag) {
       const att = a[action];
       dit(vu.length === 1 && vu[0][1] === (att === null ? 'pas-su' : String(att)), `${tag} ${page} : « ${action} » montre ${att === null ? '—' : att} (le fond)`, vu);
       if (att === null) dit(vu[0] && /—/.test(vu[0][2]) && !/\d+ (republications|messages)/.test(vu[0][2]), `${tag} ${page} : pas lu ⇒ « — », aucun nombre`, vu);
-      if (att === 0) dit(vu[0] && /Repart le/.test(vu[0][2]) && pg[page].finPasser.join() === 'extension', `${tag} ${page} : à zéro ⇒ une ligne, le jour où ça repart, « Passer à Extension » DANS la ligne`, { vu, fin: pg[page].finPasser });
+      if (att === 0) dit(vu[0] && /Repart le/.test(vu[0][2]) && pg[page].finPasser.join() === 'extension' && pg[page].upsells.length === 1 && pg[page].upsells[0][1] === 'carte', `${tag} ${page} : à zéro ⇒ LA carte de l’offre au-dessus, le jour où ça repart, « Passer à Extension »`, { vu, fin: pg[page].finPasser });
       if (att > 0) dit(vu[0] && vu[0][2].includes(String(att)) && !vu[0][2].includes(String(SCENARIOS[nomS].body.quotas[action].plafond) + ' '), `${tag} ${page} : « ${vu[0] && vu[0][2]} »`, vu);
     } else dit(vu.length === 0, `${tag} ${page} : aucun compteur (${plan || offre && offre.etat || 'rien'})`, vu);
   }
@@ -218,13 +260,23 @@ function jugerPanneau(nomS, sc, offre, p, tag) {
     else {
       dit(acc.offre.join() === plan && acc.nomOffre === { gratuit: 'Gratuit', extension: 'Extension', pro: 'Tout VRM' }[plan], `${tag} accueil : « ${acc.nomOffre} »`, acc.offre);
       if ('comptes' in a) dit(acc.comptes.length === 1 && acc.comptes[0][0] === (a.comptes === null ? 'pas-su' : String(a.comptes)), `${tag} accueil : comptes ${acc.comptes[0] && acc.comptes[0][1]}`, acc.comptes);
-      dit((plan === 'pro') === !acc.verrous.includes('tout'), `${tag} accueil : « Avec Tout VRM » ${plan === 'pro' ? 'absent' : 'une rangée'}`, acc.verrous);
+      // La carte : une jauge par quota (« 3 restantes sur 5 », barre = ce qui reste), vide à zéro avec le jour, « — » sans barre si pas lu.
+      if (plan === 'gratuit') for (const k of ['republication', 'favori', 'offre']) {
+        const qq = SCENARIOS[nomS].body.quotas[k], g = acc.carte.find((x) => x[0] === k), att = a[k];
+        if (att === null) dit(g && g[1] === 'pas-su' && g[2] === null && /—/.test(g[4]) && !/\d+ restant/.test(g[4]), `${tag} accueil : jauge ${k} pas lue ⇒ « — », aucune barre`, g);
+        else { const pct = Math.round(att / qq.plafond * 100);
+          dit(g && g[2] === String(pct) && Math.abs(g[3] - pct) <= 2 && g[4].includes(`${att} restant`) && g[4].includes(`sur ${qq.plafond}`), `${tag} accueil : jauge ${k} « ${att} … sur ${qq.plafond} », barre ${pct} %`, g);
+          if (att === 0) dit(/Repart le/.test(g[4]), `${tag} accueil : jauge ${k} vide ⇒ le jour où ça repart`, g); }
+      }
+      const zeroA = a.republication === 0 || a.favori === 0 || a.offre === 0;
+      dit(acc.cartePasser === 0 && acc.cartePlein === 0 && acc.upsells.length === (plan === 'pro' ? 0 : 1) && (plan === 'pro' || acc.upsells[0][1] === (zeroA ? 'carte' : 'rangee')), `${tag} accueil : ${plan === 'pro' ? 'aucune proposition' : zeroA ? 'UNE proposition : la carte du quota épuisé' : 'UNE proposition : la rangée vers l’offre au-dessus'}`, { p: acc.cartePasser, u: acc.upsells });
+      dit((plan === 'pro' || zeroA) === !acc.verrous.includes('tout'), `${tag} accueil : la rangée « Avec … » ${plan === 'pro' ? 'absente' : zeroA ? 'cède la place à la carte' : 'une rangée'}`, acc.verrous);
     }
     for (const k of Object.keys(pg)) if (k !== 'accueil') dit(!pg[k].pasSu, `${tag} ${k} : « offre pas lue » n’est dit que sur l’Accueil`, k);
   }
   // Les fonctions de Tout VRM : UNE rangée verrouillée, jamais une erreur ni l'ancienne phrase.
   if (pg.achats) dit(plan && plan !== 'pro' && offre.etat === 'lu' ? pg.achats.verrous.join() === 'kops' && pg.achats.kopsVieux === 0 : !pg.achats.verrous.includes('kops'), `${tag} achats : Kops ${plan && plan !== 'pro' ? '= UNE rangée verrouillée' : 'sans verrou'}`, pg.achats.verrous);
-  if (pg.annonces) dit(plan && plan !== 'pro' ? pg.annonces.verrous.filter((v) => v === 'filigrane').length === 1 : !pg.annonces.verrous.includes('filigrane'), `${tag} annonces : « N° suivi » ${plan && plan !== 'pro' ? 'verrouillé (une rangée)' : 'sans verrou'}`, pg.annonces.verrous);
+  if (pg.annonces) dit(plan && plan !== 'pro' ? pg.annonces.verrous.filter((v) => v === 'filigrane').length === (a.republication === 0 ? 0 : 1) : !pg.annonces.verrous.includes('filigrane'), `${tag} annonces : « N° suivi » ${plan && plan !== 'pro' ? 'verrouillé (une rangée)' : 'sans verrou'}`, pg.annonces.verrous);
 }
 
 (async () => {
@@ -247,7 +299,7 @@ function jugerPanneau(nomS, sc, offre, p, tag) {
           const s = await panneau(nav, { offre, plan: offre && offre.plan, site: 'leboncoin', scheme, largeur, hauteur, mobile, nom: tag + '-lbc' });
           const fermee = !offre || offre.etat === 'pas-su' || (offre.etat === 'lu' && offre.plan !== 'pro');
           const l = s.pages.accueil;
-          if (fermee) dit(l.site.length === 1 && /Leboncoin et Vestiaire : avec Tout VRM/.test(l.site[0][2]) && l.site[0][1] === (offre && offre.etat === 'lu' ? 'plan' : 'pas-su') && l.listes === 0 && l.passer.length === 1 && l.passer[0][0] === 'pro' && l.pleins === 1 && (!s.pages.annonces || s.pages.annonces.site.length === 1), `${tag} leboncoin : UNE ligne calme + « Passer à Tout VRM », rien d’autre`, l);
+          if (fermee) dit(l.site.length === 1 && /Leboncoin et Vestiaire : avec Tout VRM/.test(l.site[0][2]) && l.site[0][1] === (offre && offre.etat === 'lu' ? 'plan' : 'pas-su') && l.listes === 0 && l.passer.length === (offre && offre.etat === 'lu' ? 1 : 0) && (!l.passer.length || l.passer[0][0] === 'pro') && l.ctas === (offre && offre.etat === 'lu' ? 1 : 0) && l.pleins === 0 && (!s.pages.annonces || s.pages.annonces.site.length === 1), `${tag} leboncoin : UNE ligne calme + « Passer à Tout VRM », rien d’autre`, l);
           else dit(l.site.length === 0, `${tag} leboncoin : ouvert (${offre.plan || offre.etat})`, l.site);
           dit(!s.erreurs.length && l.debord === 0, `${tag} leboncoin : aucune erreur, rien ne déborde`, { e: s.erreurs, d: l.debord });
         }
@@ -272,7 +324,16 @@ function prouver() {
     ['état du panneau refusé sur Leboncoin (panneau vide)', 'background.js', "if (msg && msg.from === 'vrm-badge' && msg.action === 'etat') return brut(msg, sender, sendResponse);", '', true],
     ['Kops sans rangée verrouillée (rien, ou l’erreur d’avant)', 'vrm-badge.js', "return verrouOffreHtml('kops') || (", 'return (', false],
     ['site hors offre montré comme ouvert', 'vrm-badge.js', "return o && o.etat === 'lu' ? 'plan' : 'pas-su';", 'return null;', false],
-    ['quota à zéro sans le bouton', 'vrm-badge.js', "${quand ? `<small>${esc(quand)}</small>` : ''}</p>${passerOffre('extension')}</div>", "${quand ? `<small>${esc(quand)}</small>` : ''}</p></div>", false],
+    ['quota à zéro sans la carte d’offre', 'vrm-badge.js', "return upsellCarteHtml(action, { titre: TU('of_0_' + action), petit: quand, attrs: ` data-offre-quota=\"${action}\" data-reste=\"0\" role=\"status\"` }) || ", 'return ', false],
+    ['l’étiquette d’état redevient une pilule', 'vrm-ui.js', 'background-color: transparent !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 0 0 12px !important;', 'background-color: transparent !important; box-shadow: none !important; padding: 0 0 0 12px !important;', false],
+    ['le plein redevient une capsule', 'vrm-ui.js', 'border-radius: 12px !important; font-weight: 600 !important;', 'border-radius: 999px !important; font-weight: 600 !important;', false],
+    ['le filtre choisi perd sa diode', 'vrm-ui.js', 'background-image: radial-gradient(circle at 11px 50%, var(--n-encre) 0 3px, transparent 3.6px) !important;', 'background-image: none !important;', false],
+    ['la jauge compte ce qui est utilisé', 'vrm-badge.js', 'Math.round(n / max * 100)', 'Math.round((max - n) / max * 100)', false],
+    ['le filtre « Offres » compte une autre source', 'vrm-badge.js', 'offre: offresConvs6() ? offresConvs6().size : lu ?', 'offre: lu ?', false],
+    ['« Ton prix » sans contour (bouton éteint)', 'vrm-badge.js', 'background-color: var(--n-fond) !important; box-shadow: inset 0 0 0 1px var(--n-trait) !important; border-radius: 12px !important; color: var(--n-encre) !important; }', 'background-color: transparent !important; box-shadow: none !important; border-radius: 12px !important; color: var(--n-encre) !important; }', false],
+    ['texte d’aide trop long à 390', 'vrm-ui.js', "f6_chercher: { fr: 'Article ou acheteur',", "f6_chercher: { fr: 'Chercher un article, un acheteur, un numéro ou une marque',", false],
+    ['deux offres sur un écran', 'vrm-badge.js', "const u = UPSELL6[raison]; if (!u || upsell6Vu) return ''; upsell6Vu = true;", "const u = UPSELL6[raison]; if (!u) return '';", false],
+    ['le dégradé VTools hors de son écrin', 'vrm-badge.js', '  .vt6-voile .vt6 { max-width: none !important; }', '  .vt6-voile .vt6 { max-width: none !important; }\n  .carte .vu-plein { background-image: linear-gradient(90deg, #22D3EE, #34D399) !important; }', false],
   ];
   for (const [nom, fichier, avant, apres, fondSeul] of MUT) {
     const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'ext-offres-mut-'));

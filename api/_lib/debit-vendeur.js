@@ -33,6 +33,8 @@ export const DEBITS = {
   'push-test': { parMinute: 3, parHeure: 20 },
   // le renouvellement des jetons Vinted de SES comptes (appelé une fois à l'ouverture de l'app).
   'vinted-refresh': { parMinute: 6, parHeure: 30 },
+  // (22 déc., ia-en-ligne) les questions au modèle de l'IA en ligne (payante pour Julien) : un frein de plus que le débit tenu en base.
+  'ia-en-ligne': { parMinute: 20, parHeure: 400 },
 };
 const MAX_CLES = 5000;   // mémoire bornée : au-delà, les plus anciennes clés partent
 const fenetres = new Map();

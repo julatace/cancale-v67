@@ -32,7 +32,7 @@ export const RJ_VIE_MS = 48 * 3600000;
 export const RJ_CODES = ['pause', 'prudence', 'verification', 'moderation', 'deconnecte', 'verif_passee', 'arret', 'reprise', 'restreint',
   'plafond', 'plafond_jour', 'action', 'envoi', 'dressing', 'marque',
   'envoi_ko', 'saute', 'rien', 'commandes', 'forme', 'auto', 'change', 'nouveau'];
-export const RJ_SITES = ['vinted', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'vtools'];
+export const RJ_SITES = ['vinted', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'vtools', 'souk'];   // (21 déc., ext. 5.753) + Souk
 export const RJ_SORTES = ['republier', 'baisse', 'masquer', 'supprimer', 'publier', 'favori', 'lot', 'message', 'offre', 'reponse', 'agent', 'relance',
   'bordereau', 'vacances', 'evaluation', 'apresvente', 'pause', 'retrait', 'prix', 'autre'];
 export const RJ_LUS = ['ventes', 'achats', 'bordereaux', 'codes', 'versements', 'messages', 'offres', 'annonces', 'numerotes', 'aimes',

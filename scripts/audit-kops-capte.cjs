@@ -466,7 +466,7 @@ const MUTATIONS = [
   ['requêtes : un parcours encore lancé', 'ext', 'background.js', "  void o; await tiersPilotageArreter(); noterDiag('tiers_pilotage_refuse');\n  return { ok: false, code: 'requetes' };", "  return tiersLancerAvant(o);", false],
   ['requêtes : relecture de fond par onglet', 'ext', 'background.js', 'const TIERS_SANS_PILOTAGE = true;', 'const TIERS_SANS_PILOTAGE = false;', false],
   ['requêtes : vieux parcours pas arrêté', 'ext', 'background.js', "  if (!p || typeof p !== 'object' || p.etat !== 'marche' && p.etat !== 'pause') return;", '  return;', false],
-  ['requêtes : pas de badge sur l’icône', 'ext', 'background.js', "  tiersBadge(tabId, true, (tiersOutilDe(hote) || {}).code === 't2' ? 'vtools' : 'kops');", '', false],
+  ['requêtes : pas de badge sur l’icône', 'ext', 'background.js', "  tiersBadge(tabId, true, siteV);", '', false],
   ['requêtes : robot pas injecté sans recharger', 'ext', 'background.js', "      await chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['tiers-relais.js', 'vrm-bilan.js', 'vrm-ui.js', 'vrm-accueil.js', 'vrm-capte.js'] });", '', false],
   ['requêtes : page suivante jamais demandée', 'ext', 'tiers-forme.js', '      suivre(url, d);   //', '      void 0;   //', true],
   ['requêtes : un 401 ne stoppe pas', 'ext', 'tiers-forme.js', "        if (!rep || !rep.ok) { lecture.arret = 'refus-' + (rep ? rep.status : 0); break; }", "        if (!rep) { lecture.arret = 'reseau'; break; }", true],

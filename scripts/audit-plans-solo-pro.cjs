@@ -87,8 +87,8 @@ async function controlesRegle(R, dire) {
     'changer de plateforme : premier choix libre, puis une fois tous les 30 jours');
   // Les prix : une seule source (api/_lib/plan-offres.js) — 20 déc. : Extension 10 €, Une plateforme 15 €, Toutes 20 €.
   // (21 déc., décision finale) Extension 10 €, Tout VRM 20 € ; plus aucune offre à 15 € (ni son prix).
-  dire(R.PRIX_EXTENSION_CENTIMES === 1000 && R.PRIX_PRO_CENTIMES === 2000 && !('PRIX_SOLO_CENTIMES' in R) && R.MOIS_PAYES_ANNUEL === 10 && JSON.stringify(R.OFFRES_VENDUES) === '["gratuit","extension","pro"]' && JSON.stringify(R.PLANS_PAYANTS) === '["extension","pro"]',
-    '(21 déc.) Extension 1000 c, Tout VRM 2000 c, plus de prix Solo ; vendues : gratuit, extension, pro ; annuel = 10 mois', `${R.PRIX_EXTENSION_CENTIMES} · ${R.PRIX_PRO_CENTIMES} · ${R.PRIX_SOLO_CENTIMES} · ${JSON.stringify(R.OFFRES_VENDUES)}`);
+  dire(R.PRIX_EXTENSION_CENTIMES === 1000 && R.PRIX_PRO_CENTIMES === 2000 && !('PRIX_SOLO_CENTIMES' in R) && R.MOIS_PAYES_ANNUEL === 10 && JSON.stringify(R.OFFRES_VENDUES) === '["gratuit","extension","pro","illimite"]' && JSON.stringify(R.PLANS_PAYANTS) === '["extension","pro","illimite"]' && R.PRIX_ILLIMITE_CENTIMES === 2500,
+    '(21 déc. ; 22 déc. : + Illimité 2500 c) Extension 1000 c, Tout VRM 2000 c, plus de prix Solo ; vendues : gratuit, extension, pro, illimite ; annuel = 10 mois', `${R.PRIX_EXTENSION_CENTIMES} · ${R.PRIX_PRO_CENTIMES} · ${R.PRIX_SOLO_CENTIMES} · ${JSON.stringify(R.OFFRES_VENDUES)}`);
   const rest = ['PRIX_COMPTE_SUP_CENTIMES', 'listeComptesSup', 'compteDefaut', 'compteDefautAutre', 'META_VENDEUR'].filter((k) => k in R);
   dire(rest.length === 0, 'plus aucun supplément par compte ni « compte vendeur » dans la règle', rest.join(', '));
   dire(R.OFFRES && !R.OFFRES.solo && /5 comptes Vinted/.test(R.OFFRES.extension.phrase) && /Kops/.test(R.OFFRES.pro.phrase) && /comptes illimités/.test(R.OFFRES.pro.phrase) && /1 compte Vinted/.test(R.OFFRES.gratuit.phrase),

@@ -20,6 +20,7 @@ import {
   droitsDuPlan, decisionCompte, uidValide,
 } from './plan-regle.js';
 import { ESSAI_JOURS } from './essai-regle.js';
+import { etatPlaces, COMPTE_VINTED, GEL_PLACE_JOURS } from './places-offre.js';   // (21 déc., premier lancement)
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -145,6 +146,34 @@ export async function rangCompte(owner, plateforme, compte, plafond) {
     return Number.isInteger(v) ? v : null;
   } catch (_) { return null; }
 }
+// (22 déc., QA D3) LA PLACE D'UN COMPTE, LUE SANS RIEN PRENDRE : une vérification (`verifier: true`, un moteur qui regarde
+// s'il peut agir) ou une ligne captée ne doit JAMAIS prendre de place — sinon le 2e compte vérifié en premier verrouille
+// pour toujours le compte principal d'un Gratuit. Seul un VRAI geste (`rangCompte`, à la porte des gestes) en prend une.
+// Rend le rang (≥ 1) si le compte a une place ; 0 s'il n'en a pas mais qu'une place est libre (il la prendra à son premier
+// geste) ; -1 s'il n'y en a plus ; `null` pas su. Lit la 064 (`comptes_offre`) et, si elle existe, la 065 (places
+// libérées gelées 7 jours pour un AUTRE compte, `comptes_offre_liberations`) — la même règle que `vrm_compte_offre_prendre`.
+export async function placeLue(owner, plateforme, compte, plafond, { maintenant = Date.now() } = {}) {
+  const S = service();
+  if (!S || !UUID.test(String(owner || '')) || !uidValide(compte) || !(Number.isInteger(plafond) && plafond >= 1)) return null;
+  try {
+    const o = encodeURIComponent(owner), pf = encodeURIComponent(plateforme);
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/comptes_offre?owner=eq.${o}&plateforme=eq.${pf}&select=compte,rang`, { headers: sbCle(S) });
+    if (!r.ok) return null;
+    const lignes = await r.json();
+    if (!Array.isArray(lignes)) return null;
+    const moi = lignes.find((x) => x && String(x.compte) === String(compte));
+    if (moi) { const v = Number(moi.rang); return Number.isInteger(v) && v >= 1 ? (v <= plafond ? v : -1) : null; }
+    const prises = new Set(lignes.map((x) => Number(x && x.rang)));
+    let gelees = new Set();
+    const g = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/comptes_offre_liberations?owner=eq.${o}&plateforme=eq.${pf}&jusqua=gt.${encodeURIComponent(new Date(maintenant).toISOString())}&select=rang,compte`, { headers: sbCle(S) });
+    if (g.ok) { const j = await g.json(); if (!Array.isArray(j)) return null; gelees = new Set(j.filter((x) => x && String(x.compte) !== String(compte)).map((x) => Number(x.rang))); }
+    else if (g.status !== 404) return null;   // 404 : la 065 n'est pas appliquée, aucune place gelée
+    for (let k = 1; k <= plafond; k++) if (!prises.has(k) && !gelees.has(k)) return 0;
+    return -1;
+  } catch (_) { return null; }
+}
+// La décision d'une place LUE : 0 (une place libre l'attend) vaut « oui » pour une vérification.
+export const decisionPlaceLue = (plan, v) => (v === 0 ? 'ok' : decisionCompte(plan, v));
 // Les comptes Vinted qui ont une place (pour l'écran : « 1/1 compte Vinted »). `null` = pas su.
 export async function comptesOffreDe(owner, plateforme = 'vinted') {
   const S = service();
@@ -154,6 +183,39 @@ export async function comptesOffreDe(owner, plateforme = 'vinted') {
     if (!r.ok) return null;
     const j = await r.json();
     return Array.isArray(j) ? j.map((x) => String(x && x.compte)).filter(uidValide) : null;
+  } catch (_) { return null; }
+}
+
+// (21 déc., premier lancement) LES PLACES, POUR L'ÉCRAN « Comptes qui ont une place » : les places tenues (064) et les
+// places gelées après une libération (065). Une des deux lectures ratée (065 pas appliquée, base muette) ⇒ `null`
+// (« pas su » : rien n'est montré comme libre, aucun bouton ne libère sur une lecture ratée).
+export async function placesOffreDe(owner, plafond, plateforme = 'vinted', maintenant = Date.now()) {
+  const S = service();
+  if (!S || !UUID.test(String(owner || '')) || !(Number.isInteger(plafond) && plafond >= 1)) return null;
+  const lire = async (url) => {
+    try { const r = await fetchAvecDelai(url, { headers: sbCle(S) }); if (!r.ok) return null; const j = await r.json(); return Array.isArray(j) ? j : null; } catch (_) { return null; }
+  };
+  const o = encodeURIComponent(owner), p = encodeURIComponent(plateforme);
+  const [places, liberations] = await Promise.all([
+    lire(`${SUPABASE_URL}/rest/v1/comptes_offre?owner=eq.${o}&plateforme=eq.${p}&select=compte,rang,cree&order=rang.asc`),
+    lire(`${SUPABASE_URL}/rest/v1/comptes_offre_liberations?owner=eq.${o}&plateforme=eq.${p}&jusqua=gt.${encodeURIComponent(new Date(maintenant).toISOString())}&select=rang,compte,jusqua`),
+  ]);
+  return etatPlaces(places, liberations, plafond, maintenant);
+}
+// (21 déc., premier lancement) LIBÉRER la place d'UN compte Vinted de CE compte VRM (migration 065). Le propriétaire est
+// celui de la SESSION (la route le passe) : un vendeur ne libère jamais la place d'un autre. Rend le rang libéré, 0 (ce
+// compte n'avait pas de place) ou `null` (pas su : rien n'a changé — la base n'a pas confirmé).
+export async function libererPlace(owner, compte, plateforme = 'vinted') {
+  const S = service();
+  if (!S || !UUID.test(String(owner || '')) || !COMPTE_VINTED.test(String(compte || ''))) return null;
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/rpc/vrm_compte_offre_liberer`, {
+      method: 'POST', headers: { ...sbCle(S), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_owner: owner, p_plateforme: plateforme, p_compte: String(compte), p_jours: GEL_PLACE_JOURS }),
+    });
+    if (!r.ok) return null;
+    const v = await r.json();
+    return Number.isInteger(v) && v >= 0 ? v : null;
   } catch (_) { return null; }
 }
 
@@ -182,7 +244,7 @@ const PHRASES = {
 const CLE_GESTE = /^[\w:.-]{1,120}$/;
 // LA DÉCISION, utilisable par toute route serveur (permis, file des favoris…). `acc` : { proprietaire, obligatoire } lu
 // de la base (`vrm_acces`, au nom du vendeur). Rend { ok, status, plan, raison, message, action, quota }.
-export async function decisionServeur(owner, acc, sorte, site, { cle = null, verifier = false, compte = null, maintenant = Date.now() } = {}) {
+export async function decisionServeur(owner, acc, sorte, site, { cle = null, verifier = false, compte = null, maintenant = Date.now(), rangCompteDe = null, placeLueDe = null } = {}) {
   // (21 déc.) L'accès pas lu (`acc` absent) : pas su ⇒ rien ne part (avant, il valait « libre »).
   if (!acc || typeof acc !== 'object') return { ok: false, status: 503, plan: null, raison: 'pas-su', message: PHRASES.pasSu };
   const p = await planServeur(owner, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, maintenant });
@@ -192,10 +254,15 @@ export async function decisionServeur(owner, acc, sorte, site, { cle = null, ver
   // (21 déc.) LE COMPTE VINTED du geste : dans les places de l'offre (Gratuit 1, Extension 5). Une offre qui limite et un
   // compte pas dit (extension d'avant) ou pas lu ⇒ refusé ; au-delà ⇒ refusé, avec la phrase et le bouton d'offre.
   const max = droitsDuPlan(p.plan).comptesVinted;
-  if (p.plan && max != null && plateformeDe(site) === 'vinted') {
+  // (22 déc., QA D4) Un BORDEREAU n'est jamais refusé pour un compte : c'est une obligation d'envoi (l'acheteur a payé).
+  // (22 déc., QA D3) Une VÉRIFICATION lit la place sans la prendre ; seul le vrai geste en prend une.
+  // (22 déc., avant la 063/064) Tant que l'abonnement n'est PAS obligatoire (la production aujourd'hui), aucune porte de
+  // comptes : exactement comme avant (la table et la fonction de la 064 peuvent manquer — jamais un geste refusé pour ça).
+  // Obligatoire : une place pas lue reste « pas su » ⇒ refusé.
+  if (acc.obligatoire === true && p.plan && max != null && plateformeDe(site) === 'vinted' && sorte !== 'bordereau') {
     if (!uidValide(compte)) return { ok: false, status: 403, plan: p.plan, raison: 'compte-inconnu', message: PHRASES.compteInconnu };
-    const rang = await rangCompte(owner, 'vinted', compte, max);
-    const dc = decisionCompte(p.plan, rang);
+    const dc = verifier ? decisionPlaceLue(p.plan, await (placeLueDe || placeLue)(owner, 'vinted', compte, max, { maintenant }))
+      : decisionCompte(p.plan, await (rangCompteDe || rangCompte)(owner, 'vinted', compte, max));
     if (dc === 'pas-su') return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };
     if (dc !== 'ok') return { ok: false, status: 403, plan: p.plan, raison: 'comptes', comptes: { plafond: max }, message: PHRASES.comptes(max) };
   }

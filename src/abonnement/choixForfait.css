@@ -1,0 +1,260 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   « Choisis ton offre » (21 déc. soir) — l'EXCEPTION de palette de l'écran des offres, décision de Julien :
+   fond sombre, liseré lumineux vert d'eau, dégradé cyan→vert sur le bouton choisi et le mot clé du titre.
+   Tout est rangé sous [data-offres-vtools] : rien ici ne touche un autre écran (audit-offres-finales, V1–V4).
+   La zone est TOUJOURS sombre (en clair aussi : un panneau sombre posé sur la page).
+   ═══════════════════════════════════════════════════════════════════════════ */
+[data-offres-vtools] {
+  --vf-fond: #0B0D10; --vf-carte: #14171C; --vf-carte-choisie: #1A1F25; --vf-filet: rgba(255,255,255,.08);
+  --vf-encre: #F4F5F7; --vf-gris: #A3A9B3; --vf-vert: #2DD4BF; --vf-vert-doux: rgba(45,212,191,.14);
+  --vf-degrade: linear-gradient(90deg, #22D3EE 0%, #34D399 100%);
+  --vf-c0: rgba(8,51,68,.0); --vf-c1: #22D3EE; --vf-c2: #34D399; --vf-c3: #ECFEFF;
+  position: relative; isolation: isolate; container-type: inline-size; width: 100%;
+  margin: 4px 0 16px; padding: 36px 20px 28px; border-radius: 24px; overflow: hidden;
+  background: var(--vf-fond); color: var(--vf-encre); color-scheme: dark;
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased;
+}
+[data-offres-vtools] *, [data-offres-vtools] *::before, [data-offres-vtools] *::after { box-sizing: border-box; }
+[data-offres-vtools] .vf-halo { position: absolute; z-index: -1; inset: -120px 10% auto; height: 360px; background: radial-gradient(50% 50% at 50% 50%, rgba(45,212,191,.16), transparent 70%); pointer-events: none; }
+[data-offres-vtools] .vf-titre { margin: 0 auto; max-width: 16em; text-align: center; font-size: clamp(30px, 7cqi, 44px); line-height: 1.08; font-weight: 750; letter-spacing: -.03em; color: var(--vf-encre); text-wrap: balance; }
+[data-offres-vtools] .vf-mot { background: var(--vf-degrade); -webkit-background-clip: text; background-clip: text; color: transparent; }
+[data-offres-vtools] .vf-sous { margin: 10px auto 0; max-width: 30em; text-align: center; font-size: 16px; color: var(--vf-gris); }
+[data-offres-vtools] .vf-note { margin: 12px auto 0; max-width: 34em; text-align: center; font-size: 14px; color: var(--vf-gris); }
+
+/* Les trois tuiles */
+[data-offres-vtools] .vf-tuiles { margin: 24px auto 0; max-width: 720px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+[data-offres-vtools] .vf-tuile { all: unset; box-sizing: border-box; cursor: pointer; position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 64px; padding: 12px 12px 10px 14px; border-radius: 14px; background: var(--vf-carte); box-shadow: inset 0 0 0 1px var(--vf-filet); color: var(--vf-encre); }
+[data-offres-vtools] .vf-tuile[data-choisie] { background: var(--vf-carte-choisie); box-shadow: inset 0 0 0 1px rgba(45,212,191,.75), 0 0 18px rgba(45,212,191,.18); }
+[data-offres-vtools] .vf-tuile:focus-visible { outline: 2px solid var(--vf-vert); outline-offset: 2px; }
+[data-offres-vtools] .vf-diode { position: absolute; top: 12px; right: 12px; width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.18); }
+[data-offres-vtools] .vf-tuile[data-choisie] .vf-diode { background: var(--vf-vert); box-shadow: 0 0 8px rgba(45,212,191,.9); }
+[data-offres-vtools] .vf-tuile-nom { font-size: 14px; font-weight: 650; padding-right: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+[data-offres-vtools] .vf-tuile-prix { font-size: 13px; color: var(--vf-gris); white-space: nowrap; }
+[data-offres-vtools] .vf-tuile-prix b { color: var(--vf-encre); font-size: 16px; font-weight: 700; margin-right: 2px; font-variant-numeric: tabular-nums; }
+[data-offres-vtools] .vf-formule { margin: 14px auto 0; display: flex; justify-content: center; }
+
+/* Les cartes : une piste qui glisse (téléphone), trois colonnes (ordinateur) */
+[data-offres-vtools] .vf-piste { margin: 18px -20px 0; padding: 14px 20px 6px; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+[data-offres-vtools] .vf-piste::-webkit-scrollbar { display: none; }
+[data-offres-vtools] .vf-carte { position: relative; flex: 0 0 86%; scroll-snap-align: center; display: flex; flex-direction: column; min-width: 0; padding: 24px 20px 20px; border-radius: 20px; background: var(--vf-carte); box-shadow: inset 0 0 0 1px var(--vf-filet); }
+[data-offres-vtools] .vf-carte[data-offre-choisie] { background: var(--vf-carte-choisie); box-shadow: inset 0 0 0 1px rgba(45,212,191,.7), 0 0 0 1px rgba(45,212,191,.12), 0 10px 40px rgba(45,212,191,.10); }
+[data-offres-vtools] .vf-carte[data-recommandee]::before { content: ""; position: absolute; z-index: -1; inset: 10% 6% -4%; border-radius: 30px; background: radial-gradient(60% 60% at 50% 40%, rgba(34,211,238,.22), rgba(52,211,153,.12) 50%, transparent 75%); filter: blur(18px); pointer-events: none; }
+[data-offres-vtools] .vf-reco { position: absolute; top: 18px; right: 18px; padding: 4px 10px; border-radius: 999px; background: var(--vf-vert-doux); color: #5EEAD4; font-size: 12px; font-weight: 650; box-shadow: inset 0 0 0 1px rgba(45,212,191,.35); }
+[data-offres-vtools] .vf-ic { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; color: #5EEAD4; background: var(--vf-vert-doux); box-shadow: inset 0 0 0 1px rgba(45,212,191,.25); }
+[data-offres-vtools] .vf-ic-gratuit { color: #67E8F9; background: rgba(34,211,238,.12); box-shadow: inset 0 0 0 1px rgba(34,211,238,.25); }
+[data-offres-vtools] .vf-ic-pro { background: linear-gradient(140deg, rgba(34,211,238,.20), rgba(52,211,153,.20)); }
+[data-offres-vtools] .vf-ic img { border-radius: 7px; display: block; }
+[data-offres-vtools] .vf-nom { margin: 16px 0 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; color: var(--vf-encre); }
+[data-offres-vtools] .vf-prix { margin: 6px 0 0; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+[data-offres-vtools] .vf-prix b { font-size: clamp(44px, 12cqi, 56px); line-height: 1; font-weight: 750; letter-spacing: -.04em; font-variant-numeric: tabular-nums; color: var(--vf-encre); }
+[data-offres-vtools] .vf-prix > span { font-size: 16px; color: var(--vf-gris); }
+[data-offres-vtools] .vf-tag { margin: 10px 0 0; font-size: 15px; color: var(--vf-gris); }
+[data-offres-vtools] .vf-inclus { list-style: none; margin: 18px 0 0; padding: 18px 0 0; border-top: 1px solid var(--vf-filet); display: grid; gap: 11px; }
+[data-offres-vtools] .vf-inclus li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.35; color: var(--vf-encre); }
+[data-offres-vtools] .vf-coche { flex: 0 0 auto; margin-top: 2px; color: var(--vf-vert); }
+[data-offres-vtools] .vf-pied { margin-top: auto; padding-top: 22px; display: grid; gap: 10px; }
+
+/* Les gestes du pied (rendus par l'appelant) */
+[data-offres-vtools] .vf-btn { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 18px; border-radius: 14px; font-size: 16px; font-weight: 650; text-align: center; color: var(--vf-encre); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+[data-offres-vtools] .vf-btn[data-vf-plein] { background: var(--vf-degrade); color: #04231C; box-shadow: 0 6px 22px rgba(45,212,191,.28); }
+[data-offres-vtools] .vf-btn:disabled, [data-offres-vtools] .vf-btn[aria-disabled="true"] { cursor: default; opacity: .55; }
+[data-offres-vtools] .vf-btn[data-vf-plein]:disabled { opacity: .5; }
+[data-offres-vtools] .vf-btn:focus-visible { outline: 2px solid var(--vf-vert); outline-offset: 2px; }
+[data-offres-vtools] .vf-btn:not(:disabled):active { transform: scale(.98); }
+[data-offres-vtools] .vf-petit { margin: 0; font-size: 13px; line-height: 1.4; color: var(--vf-gris); text-align: center; }
+[data-offres-vtools] .vf-ferme { margin: 0; font-size: 14px; font-weight: 600; text-align: center; color: var(--vf-encre); }
+[data-offres-vtools] .vf-cgv { display: grid; gap: 8px; font-size: 13px; color: var(--vf-gris); }
+[data-offres-vtools] .vf-cgv a { color: var(--vf-encre); }
+[data-offres-vtools] .vf-cgv input { accent-color: #2DD4BF; }
+[data-offres-vtools] .vf-apres { margin-top: 18px; }
+[data-offres-vtools] .vf-apres .vrm-ios-groupe, [data-offres-vtools] .vf-apres [data-quotas-gratuit] { color: var(--vf-encre); }
+
+/* L'ordinateur : trois cartes côte à côte */
+@container (min-width: 760px) {
+  [data-offres-vtools] .vf-piste { margin: 22px 0 0; padding: 14px 0 6px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; overflow: visible; scroll-snap-type: none; }
+  [data-offres-vtools] .vf-carte { flex: none; }
+}
+@container (min-width: 1000px) { [data-offres-vtools] { padding: 48px 36px 36px; } }
+@media (prefers-reduced-motion: reduce) { [data-offres-vtools] * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+/* Paramètres à l'ordinateur : l'abonnement prend toute la largeur (le sommaire s'efface le temps de choisir). */
+@media (min-width: 1024px) {
+  :root:root:root:root:root:root:root:root:root body .vrm-attente:has(> .vrm-attente-pret > .vrm-set[data-sous-ecran-ouvert="abonnement"][data-reglages-disposition="ordinateur"]) { max-width: 1160px !important; }
+  :root:root:root:root:root:root:root:root:root body .vrm-set[data-reglages-disposition="ordinateur"][data-sous-ecran-ouvert="abonnement"] { max-width: 1160px !important; width: 100% !important; }
+  :root:root:root:root:root:root:root:root:root body .vrm-set[data-reglages-disposition="ordinateur"] > .vrm-pm-bureau[data-pm-bureau-panneau="abonnement"] { display: block !important; flex: 1 1 100% !important; width: 100% !important; max-width: 1120px !important; margin: 0 auto !important; }
+  :root:root:root:root:root:root:root:root:root body .vrm-set[data-reglages-disposition="ordinateur"] > .vrm-pm-bureau[data-pm-bureau-panneau="abonnement"] > .vrm-pm-sommaire { display: none !important; }
+  :root:root:root:root:root:root:root:root:root body .vrm-set[data-reglages-disposition="ordinateur"] > .vrm-pm-bureau[data-pm-bureau-panneau="abonnement"] > .vrm-pm-contenu { max-width: none !important; width: 100% !important; }
+}
+/* La case des CGV (App.jsx) écrit ses couleurs en ligne : ici, sur le fond sombre, le gris de la zone. */
+[data-offres-vtools] .vf-cgv label, [data-offres-vtools] .vf-cgv a { color: var(--vf-gris) !important; margin-top: 0 !important; }
+[data-offres-vtools] .vf-cgv a { color: var(--vf-encre) !important; }
+/* L'enveloppe de l'écran « sans abonnement » : toute la largeur que la page donne (la vitrine d'avant s'arrêtait à 560 px). */
+.vrm-vitrine:has(> [data-offres-vtools]) { max-width: none; width: 100%; }
+/* Mensuel | Annuel (PlansSoloPro.jsx), en sombre ici. */
+[data-offres-vtools] .vrm-plan-bascule { background: var(--vf-carte) !important; box-shadow: inset 0 0 0 1px var(--vf-filet) !important; border: 0 !important; }
+[data-offres-vtools] .vrm-plan-bascule-choix { color: var(--vf-gris) !important; background: transparent !important; }
+[data-offres-vtools] .vrm-plan-bascule-choix[aria-checked="true"] { color: var(--vf-encre) !important; background: var(--vf-carte-choisie) !important; box-shadow: inset 0 0 0 1px rgba(45,212,191,.6) !important; }
+[data-offres-vtools] .vrm-plan-bascule-tag { color: #5EEAD4 !important; background: transparent !important; }
+[data-offres-vtools] .vrm-plan-bascule-choix:focus-visible { outline: 2px solid var(--vf-vert) !important; outline-offset: 2px; }
+
+/* ── Les cartes d'offres PUBLIQUES (/tarifs `.vt-offre`, page d'accueil `.av-offre`), même exception, même portée ── */
+[data-offres-vtools].vt-offres, [data-offres-vtools].av-offres { padding: 28px 20px; gap: 16px; align-items: stretch; }
+
+[data-offres-vtools] :is(.vt-offre, .av-offre) { position: relative; background: var(--vf-carte) !important; color: var(--vf-encre) !important; border: 0 !important; box-shadow: inset 0 0 0 1px var(--vf-filet) !important; border-radius: 20px !important; overflow: visible !important; }
+[data-offres-vtools] :is(.vt-offre, .av-offre)::after { content: none !important; }
+[data-offres-vtools] :is(.vt-offre-pro, .av-offre-pro) { background: var(--vf-carte-choisie) !important; box-shadow: inset 0 0 0 1px rgba(45,212,191,.7), 0 10px 40px rgba(45,212,191,.12) !important; }
+[data-offres-vtools] :is(.vt-offre-pro, .av-offre-pro)::before { content: ""; position: absolute; z-index: -1; inset: 10% 6% -4%; border-radius: 30px; background: radial-gradient(60% 60% at 50% 40%, rgba(34,211,238,.22), rgba(52,211,153,.12) 50%, transparent 75%); filter: blur(18px); pointer-events: none; }
+[data-offres-vtools] :is(.vt-offre, .av-offre) :is(h2, h3) { color: var(--vf-encre) !important; }
+[data-offres-vtools] :is(.vt-montant, .av-montant) b { color: var(--vf-encre) !important; }
+[data-offres-vtools] :is(.vt-montant, .av-montant) span { color: var(--vf-gris) !important; }
+[data-offres-vtools] :is(.vt-inclus, .av-inclus) { border-top: 1px solid var(--vf-filet) !important; padding-top: 16px !important; }
+[data-offres-vtools] :is(.vt-inclus, .av-inclus) li { color: var(--vf-encre) !important; align-items: flex-start !important; }
+[data-offres-vtools] :is(.vt-inclus, .av-inclus) svg { color: var(--vf-vert) !important; flex: 0 0 auto; margin-top: 2px; }
+[data-offres-vtools] .vf-reco { top: 22px; right: 20px; }
+[data-offres-vtools] .vf-ic-public { margin-bottom: 14px; }
+/* Téléphone : le nom entier dans sa tuile (« Tout VRM », jamais « Tout V… »). */
+@container (max-width: 480px) {
+  [data-offres-vtools] .vf-tuile { padding: 10px 10px 9px 11px; }
+  [data-offres-vtools] .vf-tuile-nom { font-size: 13px; white-space: normal; line-height: 1.2; overflow: visible; padding-right: 8px; }
+  [data-offres-vtools] .vf-tuile-prix b { font-size: 15px; }
+}
+
+/* ═══ (21 déc. nuit) PROPOSER UNE OFFRE — la carte compacte de chaque proposition de l'app (ProposerOffre.jsx) ═══
+   Même palette que l'écran des offres, sous [data-offres-vtools] seulement ; toujours sombre. Le contenu est là tout de
+   suite : l'entrée ne déplace que la carte (aucun fondu qui cache), le reflet passe UNE fois, le liseré respire lentement. */
+[data-offres-vtools][data-proposer-offre] {
+  container-type: normal; width: auto; max-width: 560px; margin: 12px 0; padding: 18px 18px 16px; border-radius: 20px; overflow: hidden;
+  background: radial-gradient(120% 90% at 0% 0%, rgba(34,211,238,.10), transparent 55%), radial-gradient(120% 90% at 100% 100%, rgba(52,211,153,.08), transparent 55%), var(--vf-carte);
+  box-shadow: inset 0 0 0 1px rgba(45,212,191,.55), 0 0 0 1px rgba(45,212,191,.08), 0 12px 36px rgba(45,212,191,.12), 0 2px 6px rgba(0,0,0,.35);
+  text-align: left; animation: po-entree 420ms cubic-bezier(.22,1.2,.36,1) both, po-respire 5.5s ease-in-out 600ms infinite;
+}
+[data-offres-vtools][data-proposer-offre] .po-tete { display: flex; align-items: center; gap: 12px; }
+[data-offres-vtools][data-proposer-offre] .po-ic { flex: 0 0 auto; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; color: #5EEAD4; background: linear-gradient(140deg, rgba(34,211,238,.20), rgba(52,211,153,.18)); box-shadow: inset 0 0 0 1px rgba(45,212,191,.30), 0 0 18px rgba(45,212,191,.18); }
+[data-offres-vtools][data-proposer-offre] .po-ic-extension { color: #67E8F9; background: rgba(34,211,238,.13); box-shadow: inset 0 0 0 1px rgba(34,211,238,.30); }
+[data-offres-vtools][data-proposer-offre] .po-tete-texte { min-width: 0; }
+[data-offres-vtools][data-proposer-offre] .po-titre { font-size: 17px; line-height: 1.25; font-weight: 700; letter-spacing: -.01em; color: var(--vf-encre); text-wrap: balance; }
+[data-offres-vtools][data-proposer-offre] .po-offre { margin-top: 3px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px; font-size: 13px; color: var(--vf-gris); }
+[data-offres-vtools][data-proposer-offre] .po-offre-nom { background: var(--vf-degrade); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 650; }
+[data-offres-vtools][data-proposer-offre] .po-offre b { color: var(--vf-encre); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+[data-offres-vtools][data-proposer-offre] .po-phrase { margin: 10px 0 0; font-size: 14px; line-height: 1.45; color: var(--vf-gris); }
+[data-offres-vtools][data-proposer-offre] .po-liste { list-style: none; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--vf-filet); display: grid; gap: 8px; }
+[data-offres-vtools][data-proposer-offre] .po-liste li { display: flex; align-items: flex-start; gap: 9px; font-size: 14px; line-height: 1.4; color: var(--vf-encre); }
+[data-offres-vtools][data-proposer-offre] .po-coche { flex: 0 0 auto; margin-top: 2px; color: #2DD4BF; filter: drop-shadow(0 0 4px rgba(45,212,191,.55)); }
+[data-offres-vtools][data-proposer-offre] .po-btn { all: unset; box-sizing: border-box; cursor: pointer; position: relative; overflow: hidden; margin-top: 16px; width: 100%; min-height: 48px; padding: 0 18px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 14px; font-size: 16px; font-weight: 650; color: var(--vf-encre); box-shadow: inset 0 0 0 1px rgba(255,255,255,.20); transition: transform 120ms ease-out, box-shadow 160ms ease-out; }
+[data-offres-vtools][data-proposer-offre] .po-btn[data-po-plein] { background: var(--vf-degrade); color: #04231C; box-shadow: 0 6px 22px rgba(45,212,191,.30); }
+[data-offres-vtools][data-proposer-offre] .po-btn[data-po-plein]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); transform: translateX(-120%); animation: po-reflet 1100ms cubic-bezier(.4,0,.2,1) 650ms 1 both; pointer-events: none; }
+[data-offres-vtools][data-proposer-offre] .po-btn:hover { box-shadow: 0 8px 28px rgba(45,212,191,.40); }
+[data-offres-vtools][data-proposer-offre] .po-btn:not(:disabled):active { transform: scale(.97); }
+[data-offres-vtools][data-proposer-offre] .po-btn:focus-visible { outline: 2px solid var(--vf-vert); outline-offset: 3px; }
+[data-offres-vtools][data-proposer-offre] .po-btn:disabled { cursor: default; opacity: .55; }
+[data-offres-vtools][data-proposer-offre] .po-pied { display: block; margin-top: 10px; font-size: 13px; color: var(--vf-gris); text-align: center; }
+[data-offres-vtools][data-proposer-offre] .po-lien { all: unset; box-sizing: border-box; cursor: pointer; display: block; width: 100%; min-height: 44px; line-height: 44px; text-align: center; font-size: 14px; color: #5EEAD4; }
+[data-offres-vtools][data-proposer-offre] .po-lien:focus-visible { outline: 2px solid var(--vf-vert); outline-offset: 2px; }
+@keyframes po-entree { from { transform: translateY(10px) scale(.985); } to { transform: none; } }
+@keyframes po-respire { 0%, 100% { box-shadow: inset 0 0 0 1px rgba(45,212,191,.55), 0 0 0 1px rgba(45,212,191,.08), 0 12px 36px rgba(45,212,191,.12), 0 2px 6px rgba(0,0,0,.35); } 50% { box-shadow: inset 0 0 0 1px rgba(94,234,212,.85), 0 0 0 1px rgba(45,212,191,.16), 0 14px 44px rgba(45,212,191,.22), 0 2px 6px rgba(0,0,0,.35); } }
+@keyframes po-reflet { to { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) {
+  [data-offres-vtools][data-proposer-offre], [data-offres-vtools][data-proposer-offre] .po-btn[data-po-plein]::after { animation: none; }
+  [data-offres-vtools][data-proposer-offre] .po-btn { transition: none; }
+}
+[data-offres-vtools][data-proposer-offre].po-flottante { position: fixed; z-index: 900; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); width: min(440px, calc(100vw - 32px)); margin: 0; translate: -50% 0; box-shadow: inset 0 0 0 1px rgba(45,212,191,.6), 0 18px 60px rgba(0,0,0,.55), 0 0 40px rgba(45,212,191,.18); animation: po-entree 420ms cubic-bezier(.22,1.2,.36,1) both; }
+@media (max-width: 767px) { [data-offres-vtools][data-proposer-offre].po-flottante { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); } }
+@media (min-width: 1100px) { [data-offres-vtools][data-proposer-offre].po-flottante { left: calc(50% + 118px); } }
+.po-feuille { padding: 4px 0 12px; }
+.po-feuille [data-offres-vtools][data-proposer-offre] { max-width: none; margin: 0; }
+.po-verrou-ic { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; color: var(--n-texte-2, currentColor); background: var(--n-fond-2, rgba(127,127,127,.12)); }
+/* (21 déc., premier lancement) « Ton offre actuelle » : une marque de texte (pas une capsule), le vert d'eau de la zone. */
+[data-offres-vtools] .vf-actuelle { display: flex; align-items: center; gap: 6px; margin: 2px 0 6px; font-size: 13px; font-weight: 600; color: #5EEAD4; }
+[data-offres-vtools] .vf-actuelle::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--vf-vert); }
+
+/* ═══ (21 déc. nuit, « encore mieux » — niveau Revolut Premium / Metal) ═══════════════════════════════════════════════
+   Mouvement : entrée en ressort et en profondeur (cascade 15 ms), bascule 3D au changement d'offre (ChoixForfait.jsx, WAAPI),
+   prix qui roulent, reflet lent sur la recommandée, liseré en dégradé qui tourne autour de la choisie, reflet du bouton.
+   Tout s'éteint sous « mouvement réduit » (règle plus haut). */
+@property --vf-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+[data-offres-vtools] .vf-piste { perspective: 1200px; }
+[data-offres-vtools] .vf-carte { overflow: visible; transform-style: preserve-3d; animation: vf-entre 640ms cubic-bezier(.2,1.25,.35,1) both; }
+[data-offres-vtools] .vf-carte:nth-child(2) { animation-delay: 15ms; }
+[data-offres-vtools] .vf-carte:nth-child(3) { animation-delay: 30ms; }
+@keyframes vf-entre { from { transform: translateY(26px) rotateX(9deg) scale(.96); opacity: .35; } to { transform: none; opacity: 1; } }
+[data-offres-vtools] .vf-carte > :is(.vf-ic, .vf-nom, .vf-prix, .vf-an, .vf-gain, .vf-tag, .vf-inclus, .vf-pied) { position: relative; z-index: 1; }
+[data-offres-vtools] .vf-reco { z-index: 2; }
+[data-offres-vtools] .vf-lisere { position: absolute !important; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; opacity: 0; transition: opacity 260ms ease-out;
+  background: conic-gradient(from var(--vf-angle), transparent 0deg 200deg, #22D3EE 260deg, #34D399 310deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+[data-offres-vtools] .vf-carte[data-offre-choisie] .vf-lisere { opacity: 1; animation: vf-tourne 5s linear infinite; }
+@keyframes vf-tourne { to { --vf-angle: 360deg; } }
+[data-offres-vtools] .vf-reflet { position: absolute !important; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+[data-offres-vtools] .vf-reflet::after { content: ""; position: absolute; top: -20%; bottom: -20%; width: 45%; left: -60%; background: linear-gradient(105deg, transparent, rgba(236,254,255,.07) 40%, rgba(94,234,212,.13) 50%, rgba(236,254,255,.07) 60%, transparent); transform: skewX(-12deg); animation: vf-reflet 7s cubic-bezier(.4,0,.2,1) 1.2s infinite; }
+@keyframes vf-reflet { 0% { left: -60%; } 22%, 100% { left: 130%; } }
+[data-offres-vtools] .vf-hero { position: absolute !important; top: 8px; right: 6px; width: 132px; height: 96px; pointer-events: none; opacity: .95; filter: drop-shadow(0 0 14px rgba(45,212,191,.25)); }
+[data-offres-vtools] .vf-carte[data-recommandee] .vf-hero { top: 40px; }
+[data-offres-vtools] .vf-orbe { transform-box: fill-box; transform-origin: center; animation: vf-flotte 6s ease-in-out infinite; }
+[data-offres-vtools] .vf-orbe-2 { animation-duration: 7.5s; animation-direction: reverse; }
+[data-offres-vtools] .vf-hero-halo { transform-box: fill-box; transform-origin: center; animation: vf-pulse 5s ease-in-out infinite; }
+[data-offres-vtools] .vf-lien-trait { stroke-dasharray: 4 5; animation: vf-trait 3.2s linear infinite; }
+@keyframes vf-flotte { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px) scale(1.04); } }
+@keyframes vf-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@keyframes vf-trait { to { stroke-dashoffset: -18; } }
+/* Typographie : nom petit et gras, prix énorme, gain en gras, phrase grise. */
+[data-offres-vtools] .vf-nom { margin-top: 18px; font-size: 15px; font-weight: 650; letter-spacing: .01em; color: var(--vf-gris); text-transform: none; }
+[data-offres-vtools] .vf-prix { margin-top: 4px; }
+[data-offres-vtools] .vf-roule { display: inline-flex; overflow: hidden; line-height: 1.05; padding-bottom: .04em; }
+[data-offres-vtools] .vf-car { display: inline-block; white-space: pre; }
+[data-offres-vtools] .vf-car-neuf { animation: vf-roule 520ms cubic-bezier(.2,1.3,.4,1) both; }
+@keyframes vf-roule { from { transform: translateY(70%); opacity: 0; filter: blur(2px); } to { transform: none; opacity: 1; filter: none; } }
+[data-offres-vtools] .vf-an { margin: 4px 0 0; min-height: 1.3em; font-size: 13px; color: var(--vf-gris); font-variant-numeric: tabular-nums; }
+[data-offres-vtools] .vf-gain { margin: 12px 0 0; font-size: 17px; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; color: var(--vf-encre); text-wrap: balance; }
+[data-offres-vtools] .vf-carte[data-recommandee] .vf-gain { background: var(--vf-degrade); -webkit-background-clip: text; background-clip: text; color: transparent; }
+[data-offres-vtools] .vf-tag { margin-top: 6px; font-size: 14px; }
+[data-offres-vtools] .vf-inclus { gap: 10px; }
+[data-offres-vtools] .vf-inclus li { align-items: center; font-size: 14.5px; }
+[data-offres-vtools] .vf-mini { flex: 0 0 auto; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; color: #5EEAD4; background: rgba(45,212,191,.12); box-shadow: inset 0 0 0 1px rgba(45,212,191,.22); }
+[data-offres-vtools] .vf-mini-sans { color: var(--vf-gris); background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+/* Le bouton plein : enfoncé au toucher, un reflet toutes les quelques secondes. */
+[data-offres-vtools] .vf-btn { transition: transform 140ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms ease-out; }
+[data-offres-vtools] .vf-btn[data-vf-plein] { position: relative; overflow: hidden; }
+[data-offres-vtools] .vf-btn[data-vf-plein]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.5) 50%, transparent 70%); transform: translateX(-130%); animation: vf-brille 4.8s cubic-bezier(.4,0,.2,1) 1.4s infinite; pointer-events: none; }
+@keyframes vf-brille { 0% { transform: translateX(-130%); } 26%, 100% { transform: translateX(130%); } }
+[data-offres-vtools] .vf-btn[data-vf-plein]:hover { box-shadow: 0 10px 32px rgba(45,212,191,.42); }
+[data-offres-vtools] .vf-btn:not(:disabled):active { transform: scale(.96); }
+/* Sous les cartes */
+[data-offres-vtools] .vf-dessous { margin: 26px auto 0; max-width: 860px; }
+[data-offres-vtools] .vf-comparer { all: unset; box-sizing: border-box; cursor: pointer; margin: 0 auto; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; font-size: 15px; font-weight: 600; color: var(--vf-encre); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); width: fit-content; }
+[data-offres-vtools] .vf-comparer:focus-visible, [data-offres-vtools] .vf-faq-q button:focus-visible { outline: 2px solid var(--vf-vert); outline-offset: 2px; }
+[data-offres-vtools] .vf-chevron { transition: transform 300ms cubic-bezier(.2,.8,.2,1); }
+[data-offres-vtools] .vf-comparer[aria-expanded="true"] .vf-chevron { transform: rotate(180deg); }
+[data-offres-vtools] .vf-depli { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 420ms cubic-bezier(.2,.8,.2,1), opacity 300ms ease-out; }
+[data-offres-vtools] .vf-depli[data-ouvert] { grid-template-rows: 1fr; opacity: 1; }
+[data-offres-vtools] .vf-depli-in { min-height: 0; overflow: hidden; }
+[data-offres-vtools] .vf-table { margin-top: 14px; border-radius: 16px; background: var(--vf-carte); box-shadow: inset 0 0 0 1px var(--vf-filet); overflow: hidden; }
+[data-offres-vtools] .vf-table-rangee { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); gap: 8px; align-items: center; padding: 11px 14px; font-size: 13.5px; border-top: 1px solid var(--vf-filet); }
+[data-offres-vtools] .vf-table-rangee > span:not(:first-child) { text-align: center; color: var(--vf-gris); }
+[data-offres-vtools] .vf-table-rangee > span[data-oui] { color: #2DD4BF; display: flex; justify-content: center; }
+[data-offres-vtools] .vf-table-tete { border-top: 0; font-weight: 650; font-size: 13px; }
+[data-offres-vtools] .vf-table-tete > span:not(:first-child) { color: var(--vf-encre); }
+[data-offres-vtools] .vf-table-tete > span:last-child { background: var(--vf-degrade); -webkit-background-clip: text; background-clip: text; color: transparent; }
+[data-offres-vtools] .vf-rassure { list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 22px; font-size: 13.5px; color: var(--vf-gris); }
+[data-offres-vtools] .vf-rassure li { display: flex; align-items: center; gap: 7px; }
+[data-offres-vtools] .vf-rassure svg { color: #5EEAD4; }
+[data-offres-vtools] .vf-faq { margin-top: 26px; border-top: 1px solid var(--vf-filet); }
+[data-offres-vtools] .vf-faq-titre { margin: 20px 0 6px; font-size: 18px; font-weight: 700; color: var(--vf-encre); }
+[data-offres-vtools] .vf-faq-q { border-bottom: 1px solid var(--vf-filet); }
+[data-offres-vtools] .vf-faq-q button { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 600; color: var(--vf-encre); }
+[data-offres-vtools] .vf-plus { position: relative; flex: 0 0 auto; width: 14px; height: 14px; }
+[data-offres-vtools] .vf-plus::before, [data-offres-vtools] .vf-plus::after { content: ""; position: absolute; left: 0; top: 6px; width: 14px; height: 2px; border-radius: 2px; background: #5EEAD4; transition: transform 300ms cubic-bezier(.2,.8,.2,1); }
+[data-offres-vtools] .vf-plus::after { transform: rotate(90deg); }
+[data-offres-vtools] .vf-faq-q[data-ouvert] .vf-plus::after { transform: rotate(0deg); }
+[data-offres-vtools] .vf-faq-q p { margin: 0; padding: 0 0 16px; font-size: 14.5px; line-height: 1.5; color: var(--vf-gris); }
+@container (max-width: 480px) {
+  [data-offres-vtools] .vf-hero { width: 108px; height: 80px; }
+  [data-offres-vtools] .vf-table-rangee { grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr)); padding: 10px; font-size: 12.5px; gap: 6px; }
+}
+/* La page d'accueil et /tarifs : les coches vert d'eau (elles prenaient l'accent de la page, blanc). */
+[data-offres-vtools] :is(.vt-inclus, .av-inclus) svg, [data-offres-vtools] :is(.vt-inclus, .av-inclus) svg path { stroke: #2DD4BF !important; }
+
+/* (21 déc. nuit) Tuiles : le nom et la diode seulement (le prix est sur la carte), centrées. */
+[data-offres-vtools] .vf-tuile { min-height: 48px; justify-content: center; }
+
+/* (22 déc.) Dans la feuille « Scanner une photo » (corps sans marge) : la carte garde la marge de la feuille, jamais bord à bord. */
+[data-fgs] [data-offres-vtools][data-proposer-offre] { margin: 4px 16px 14px; }
