@@ -26,7 +26,6 @@
 import { ChoixCompte } from '../ChoixCompte.jsx';   // (4 déc., lot selecteur-comptes)
 import { StatutsChoix, formeStatuts } from '../StatutsChoix.jsx';   // (18 déc.) maquettes « statuts » à choisir
 import React from 'react';
-import { LigneRelusComptes } from '../../etatExtension/VoyantExtension.jsx';   // (19 déc., extension-etat-visible) « Relu il y a 12 min »
 import { createPortal } from 'react-dom';
 import { lazySur } from '../../chargementSur.js';
 import { ouvrirCompleter, useCompteursCompleter } from '../../completer/porte.js';   // (8 déc.) « Prix mini · N à poser » : le compteur de l'atelier (src/prixMiniManquants.js, en ligne et invendues)
@@ -588,14 +587,17 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
         <AnnoncesTableau site={travail.site || 'tous'} Logo={Logo} dortDe={dortDe} plusVueDe={plusVueDe} Photo={Photo} liaison={liaison} articles={listeTableau} filtres={travail.filtres || []} compte={travail.compte === null ? null : (travail.compte || '')} majLe={travail.majLe} onRafraichir={travail.onRafraichir} rafraichit={!!travail.rafraichit}
           actions={actionsTableau} actionsPlus={miniTableau} grouperActions={grouperTableau} onAction={onAction} onOuvrir={(a) => { if (onFiche && a.numero) onFiche(a); else setOuvert(a.cle); }} saisir={saisir} onNumero={onNumero} onPrix={onPrix} onRelier={onRelier} onRelierAchat={onRelierAchat} onFiche={onFiche}
           onPublier={slotTete ? null : (onPublier || null)} onEcranSite={onEcranSite} ecransRelies={ecransRelies}
-          haut={<>{!A ? <LigneRelusComptes site={travail.site || filtre.site}/> : null}{parMailHaut}{aReglerHaut}{aReglerV2 && !A ? aReglerV2 : null}{enAttente && !A ? enAttente : null}{dorment && dorment.entree && !A ? dorment.entree : null}</>} pied={manque || ''} onAutomatisations={travail.onAutomatisations || null} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} Icon={Icon} sites={sites}
+          haut={<>{/* (21 déc., niveau Revolut — Julien : « écrit de manière bizarre ») plus la ligne des comptes : l'heure de lecture est dans « Comptes » */}{parMailHaut}{aReglerHaut}{aReglerV2 && !A ? aReglerV2 : null}{enAttente && !A ? enAttente : null}{dorment && dorment.entree && !A ? dorment.entree : null}</>} pied={manque || ''} onAutomatisations={travail.onAutomatisations || null} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} Icon={Icon} sites={sites}
           recherche={onRecherche ? recherche : undefined} onRecherche={onRecherche || null} triVue={triTableau} onTriVue={onTriTableau}
           statutsVue={travail.statuts} onStatutsVue={travail.onStatuts || null}
           filtrer={facettes ? { n: nFiltres, onOuvrir: () => setFiltresOrdi(true), actifs: nFacettes ? <BarreActifs facettes={facettes} attrs={{ 'data-af-barre-ordi': '' }}/> : null } : null}/>
         {/* (17 déc., annonces-filtres) À l'ordinateur, la MÊME feuille « Filtrer » (une carte centrée), chargée à son ouverture. Le pied
             ne redit pas de nombre : le tableau dit déjà « N annonces » (une rangée par compte), un second nombre le contredirait. */}
         {facettes && filtresOrdi ? <Feuille ouverte onFermer={() => setFiltresOrdi(false)} titre={tr('v4a.filtrer')} className="n-af-feuille-ordi" attrs={{ 'data-af-feuille-ordi': '' }}
-          pied={<Bouton variante="plein" large onClick={() => setFiltresOrdi(false)} attrs={{ 'data-af-voir-ordi': '' }}>{tr('v4a.voirAttente')}</Bouton>}>
+          pied={<div className="n-af-pied" data-af-pied-ordi="">
+            {/* (21 déc., niveau Revolut) « Effacer » (texte) à côté de LA seule action pleine ; il ne se montre que s'il y a quelque chose à effacer. */}
+            {nFiltres ? <Bouton variante="texte" onClick={() => { if (sc) { sc.onSites([]); sc.onComptes([]); } facettes.onChoix({}); }} attrs={{ 'data-af-effacer-ordi': '' }}>{tr('v4a.effacer')}</Bouton> : null}
+            <Bouton variante="plein" large onClick={() => setFiltresOrdi(false)} attrs={{ 'data-af-voir-ordi': '' }}>{tr('v4a.voirAttente')}</Bouton></div>}>
           <React.Suspense fallback={<div className="n-af-attente" aria-busy="true"/>}><SectionsFiltres choix={facettes.choix} onChoix={facettes.onChoix} options={facettes.options}
             sites={facettes.sites} choixSites={sc ? sc.choixSites || [] : []} onSites={sc ? sc.onSites : () => {}} comptes={facettes.comptes} choixComptes={sc ? sc.choixComptes || [] : []} onComptes={sc ? sc.onComptes : () => {}}/></React.Suspense>
         </Feuille> : null}
@@ -856,7 +858,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
               d'un état vide, « Récentes » triait du vide. */}
           {/* (17 déc., annonces-filtres) La rangée des filtres posés (« Nike × », « Tout effacer ») et du tri, hauteur fixe : posée au-dessus
               de la liste, de sa forme d'attente, ET de l'état vide d'un filtre (on doit pouvoir le retirer). */}
-          {articles === undefined || (Array.isArray(articles) && ((liste.length && listeVue.length) || nFacettes)) ? <BarreActifs facettes={facettes} tri={tri} onTri={() => setMenuTri(true)} gauche={!A ? <LigneRelusComptes site={filtre.site}/> : null}/> : null}
+          {articles === undefined || (Array.isArray(articles) && ((liste.length && listeVue.length) || nFacettes)) ? <BarreActifs facettes={facettes} tri={tri} onTri={() => setMenuTri(true)} gauche={null}/> : null}
           {articles === undefined ? <div className="n-v4a-liste" data-ad-attente="" role="group" aria-busy="true" aria-label={tr('inv.chargement')}>
               <GrilleInventaire items={undefined} attente={8} ligne={LIGNE_ANNONCE} gap={0} squelette={() => <span className="n-ar-os" aria-hidden="true"><span className="n-os n-ar-os-photo"/><span className="n-ar-os-texte"><span className="n-os"/><span className="n-os" data-court=""/></span></span>}/></div>
             : articles === null ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')} detail={manque}/>
