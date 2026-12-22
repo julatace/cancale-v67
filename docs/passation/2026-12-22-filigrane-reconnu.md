@@ -86,8 +86,14 @@ aucun N° neuf à 27 h, puis le bon N° ; N° neuf au-delà de 72 h), B10 (fiche
 Rouge sur origin/main (5 rouges) ; 4 mutations nouvelles attrapées (`lecturePasSue`, `repriseSeule`,
 `questionTardive`, `recreeBloque`). Reprise du 22 déc. : B11 (« Recharger » après une reprise refusée), B12 (deux appareils),
 B13 (deux suivis à la même marque ⇒ collision — la mutation `collision` passait inaperçue avant B13) ; mutations
-`rejouerReprise`, `recouverte`, `nuageGagne`. Audit complet : voir le rapport de la session (verts, `--mutation=toutes`).
-Feuille « marque tardive » : banc `accompagnement` (`numero.marque-tardive`), 390 et 1512, clair et sombre.
+`rejouerReprise`, `recouverte`, `nuageGagne`.
+`--mutation=toutes` : 19/21 au premier passage — `source` et `renfort` passaient. Cause : **B5 à B8 avaient disparu de l'audit**
+dans la découpe de la session d'avant (dont B6, qui exécutait `marqueDeLaSource`) ; ils sont rétablis tels quels, plus B14
+(l'identifiant suit l'article, disputé ⇒ null) et un contrôle L (marque VERSION 2 sur fond noir pur lue après Vinted 800 px
+JPEG 70 : 4/4 ; sans `renfortV2`, 3/4). Les deux rougissent maintenant ⇒ 21/21. (Sur origin/main, `renfort` n'était
+attrapé que par la copie app ≠ extension, pas par une lecture.)
+Feuille « marque tardive » : banc `accompagnement` (`numero.marque-tardive`, `numero.republie`), 390 et 1512, clair et
+sombre : vert, 7 moments, captures regardées (avant/maintenant, « Remettre le N°892 », « Plus tard », « Non, garder N°903 »).
 
 ## Geste de Julien
 
