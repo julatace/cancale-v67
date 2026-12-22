@@ -99,11 +99,13 @@ async function brancher(ctx, etat) {
     return json(route, r.body, { 'content-range': r.range });
   });
   await ctx.route(/supabase\.co\/auth\/v1\//, (route) => {
+    if (etat.retour) etat.retour.push('auth ' + (etat.hors ? 'coupé' : 'servi'));
     if (etat.hors) return route.abort('internetdisconnected');
     return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ access_token: JETON, refresh_token: 'r', expires_in: 3600, user: SESSION.user }) });
   });
   await ctx.route(/\/api\//, (route) => {
     const u = route.request().url();
+    if (etat.retour) etat.retour.push(u.replace(/^https?:\/\/[^/]+/, '').slice(0, 50) + ' ' + (etat.hors ? 'coupé' : 'servi'));
     if (etat.hors) return route.abort('internetdisconnected');
     return route.fulfill({ status: 200, contentType: 'application/json',
       body: /mode=abonnement/.test(u) ? JSON.stringify({ ok: true, acces: true, statut: 'active', configure: true }) : /mode=confidentialite/.test(u) ? JSON.stringify({ ok: true, uid: UID }) : '{}' }).catch(() => {});
@@ -226,7 +228,7 @@ async function main() {
         dit(fait && attente >= 1, `${T} H5 « Retiré » hors ligne : le geste attend sur l'appareil`, JSON.stringify({ bouton: aBouton, fait, attente }));
         // Retour du réseau : le geste repart, une fois, comparer-et-échanger sur `rev`.
         const avant = (etat.ecrits || []).length;
-        etat.hors = false; await ctx.setOffline(false);
+        etat.retour = []; etat.hors = false; await ctx.setOffline(false);
         await pg.evaluate(() => { window.dispatchEvent(new Event('online')); window.dispatchEvent(new Event('vrm:sonde-reseau')); });
         let parti = false;
         for (let i = 0; i < 80 && !parti; i++) { await pg.waitForTimeout(500); parti = await pg.evaluate(() => !document.querySelector('[data-hors-ligne-badge]')).catch(() => false); }
@@ -234,7 +236,7 @@ async function main() {
         const apres = (etat.ecrits || []).slice(avant).filter((w) => /app_data/.test(w.u) && /main/.test(w.u + w.corps));
         const avecRetrait = apres.filter((w) => /MR999000111|4321|vrm_colis_collected|vinted_pickup_done/.test(w.corps));
         const cas = avecRetrait.filter((w) => /rev=eq\.|data->>rev|"rev"/.test(w.u + w.corps));
-        dit(parti, `${T} le réseau revient : le badge part`);
+        dit(parti, `${T} le réseau revient : le badge part`, parti ? '' : JSON.stringify({ requetes: (etat.retour || []).slice(0, 12), onLine: await pg.evaluate(() => navigator.onLine).catch(() => null) }));
         dit(avecRetrait.length >= 1 && cas.length === avecRetrait.length, `${T} H5 au retour, le geste repart par comparer-et-échanger (rev)`, JSON.stringify(apres.map((w) => w.m + ' ' + w.u.slice(0, 110))).slice(0, 400));
         dit(erreurs.length === 0, `${T} aucune erreur d'app`, erreurs.join(' | '));
       } catch (e) { dit(false, `${T} le banc a pu s'exécuter`, String(e && e.message).split('\n')[0].slice(0, 200)); }
