@@ -4420,3 +4420,10 @@ Une ligne par chantier.
 
 ## Déplacé de CLAUDE.md §9 le 22 déc. soir (train eBay), tel quel
 - **22 déc. · « Panne sur la réception » de 16 h 09 = UN e-mail sans signature Gmail rejoué chaque minute (503 « ancien script » à tort)** : quarantaine neutre « non authentifié » ; /statut dit « un e-mail à réessayer » au lieu de « panne » si d'autres sont rangés · `2026-12-22-collecteur-un-message.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 22 déc. soir (train eBay, lignes réunies), tel quel
+- **22 déc. · eBay fini** : frais ebay.fr officiels, doc relue (Logistics fermée), comptes sources → eBay (éteints) · `2026-12-22-ebay-fini.md` · geste : aucun.
+- **22 déc. · eBay › Statistiques : 9 vues (trafic, ventes, vrai bénéfice avec pub et retours, stock, acheteurs, service, offres, Vinted/eBay), filtres, CSV, route `stats` rangée 3 h, porte 20 €** · `2026-12-22-ebay-stats.md` · geste : aucun.
+
+## À lire en premier — 22 déc. (déplacé de CLAUDE.md §9 tel quel)
+**À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin).
