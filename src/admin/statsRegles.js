@@ -235,3 +235,35 @@ export function octetsLisibles(o, nombre = (x) => String(x)) {
   for (const [nom, d] of u) if (v >= d) return nombre(Math.round((v / d) * 10) / 10) + ' ' + nom;
   return nombre(Math.round(v)) + ' o';
 }
+
+// LES ÉTAPES DE L'ENTONNOIR, lues des réponses des routes (corps : `undefined` en lecture, `{ erreur }`, ou la réponse).
+// visiteur (vues de l'accueil, depuis le premier jour compté) → inscription → extension installée → 1re vente (au moins :
+// les vendeurs dont l'app a publié) → paiement (abonnés payés). Une étape pas sue vaut `null` (le calcul s'y coupe).
+const bloc = (c, k) => (c && !c.erreur && c[k] != null ? c[k] : null);
+export function etapesEntonnoir({ p, t, s }) {
+  const vis = bloc(s, 'visites'), ins = bloc(p, 'inscrits'), en = bloc(t, 'produit') && t.produit.entonnoir, ve = bloc(s, 'ventes'), ab = bloc(p, 'abonnes');
+  return [
+    { cle: 'visiteur', n: vis ? vis.vues : null },
+    { cle: 'inscription', n: ins ? ins.total : null },
+    { cle: 'extension', n: en && en.extension != null ? en.extension : null },
+    { cle: 'vente', n: ve ? ve.vendeursAvecVente : null, auMoins: true },
+    { cle: 'paiement', n: ab ? ab.total : null },
+  ];
+}
+
+// LES ALERTES (Julien : « recevoir 4 ou 5 fois la même alerte c'est débile ») : elles vivent ICI, jamais par e-mail.
+// Chacune une fois, triée par gravité. → [{ cle, n?, date? }]
+export function alertesStats({ p, u, t, s, place = null, maintenant = Date.now() }) {
+  const A = [];
+  const ab = bloc(p, 'abonnes');
+  if (ab && ab.impayes > 0) A.push({ cle: 'impayes', n: ab.impayes });
+  if (place && place.date && place.raison !== 'atteinte') { const j = Math.round((Date.parse(place.date + 'T12:00:00Z') - maintenant) / JOUR_MS); if (j <= 60) A.push({ cle: 'place', n: Math.max(0, j), date: place.date }); }
+  if (place && place.raison === 'atteinte') A.push({ cle: 'placeAtteinte' });
+  const pl = bloc(t, 'plantages');
+  if (Array.isArray(pl)) { const n = pl.slice(-7).reduce((x, j) => x + (Number(j.ecranTombe) || 0), 0); if (n > 0) A.push({ cle: 'ecranTombe', n }); }
+  const pr = bloc(t, 'premiere');
+  if (pr && pr.sorte !== 'contrat' && Number.isFinite(pr.casseA)) { const actifs = bloc(t, 'vendeursActifs'); if (Number.isFinite(actifs) && pr.casseA <= actifs * 2) A.push({ cle: 'limite', n: pr.casseA }); }
+  if (u && !u.erreur && u.raisons && u.raisons.usage === 'migration-062') A.push({ cle: 'migration062' });
+  if (s && !s.erreur && s.raisons && s.raisons.departs === 'stripe-absent') A.push({ cle: 'stripeAbsent' });
+  return A;
+}
