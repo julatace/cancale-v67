@@ -53,8 +53,25 @@ if (P.get('masque') === 'forme') {
     const im = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
     const w = Math.min(largeur, im.naturalWidth), h = Math.round(w * im.naturalHeight / im.naturalWidth);
     const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h);
-    const d = x.getImageData(0, 0, w, h).data; const r0 = d[0], g0 = d[1], b0 = d[2]; const m = new Float32Array(w * h);
-    for (let i = 0; i < w * h; i++) { const e = Math.abs(d[i * 4] - r0) + Math.abs(d[i * 4 + 1] - g0) + Math.abs(d[i * 4 + 2] - b0); m[i] = e > 90 ? 1 : e > 60 ? (e - 60) / 30 : 0; }
+    // Le masque du BANC (le vrai est U²-Net, ORT_DIST) : le sol de CHAQUE rangée lu sur les bords (médiane gauche/droite),
+    // l'écart à ce sol, puis les grandes taches seulement (les traces du sol et les objets coupés au bord tombent).
+    const d = x.getImageData(0, 0, w, h).data; const m = new Float32Array(w * h); const bord = Math.max(4, Math.round(w * 0.04));
+    const med = (l) => l.sort((p, q) => p - q)[l.length >> 1];
+    for (let y = 0; y < h; y++) {
+      const R = [], G = [], B = [];
+      for (let k = 0; k < bord; k++) for (const xx of [k, w - 1 - k]) { const i = (y * w + xx) * 4; R.push(d[i]); G.push(d[i + 1]); B.push(d[i + 2]); }
+      const r0 = med(R), g0 = med(G), b0 = med(B);
+      for (let xx = 0; xx < w; xx++) { const i = (y * w + xx) * 4; const e = Math.abs(d[i] - r0) + Math.abs(d[i + 1] - g0) + Math.abs(d[i + 2] - b0); m[y * w + xx] = e > 110 ? 1 : e > 70 ? (e - 70) / 40 : 0; }
+    }
+    const tache = new Int32Array(w * h); let n = 0, taille = 0; const pile = []; const tailles = [0];
+    for (let i0 = 0; i0 < w * h; i0++) { if (m[i0] < 0.5 || tache[i0]) continue; n++; let t = 0; pile.push(i0); tache[i0] = n;
+      while (pile.length) { const i = pile.pop(); t++; const xx = i % w, yy = (i / w) | 0;
+        for (const j of [xx > 0 ? i - 1 : -1, xx < w - 1 ? i + 1 : -1, yy > 0 ? i - w : -1, yy < h - 1 ? i + w : -1]) if (j >= 0 && !tache[j] && m[j] >= 0.5) { tache[j] = n; pile.push(j); } }
+      tailles.push(t); if (t > taille) taille = t; }
+    const garde = (k) => k > 0 && tailles[k] >= taille * 0.2;   // les grandes taches (le dessus ET la semelle), pas les traces
+    // les grandes taches, pleines (les trous fermés rangée par rangée), le reste effacé
+    for (let y = 0; y < h; y++) { let a = -1, z = -1; for (let xx = 0; xx < w; xx++) if (garde(tache[y * w + xx])) { if (a < 0) a = xx; z = xx; }
+      for (let xx = 0; xx < w; xx++) { const i = y * w + xx; m[i] = a >= 0 && xx >= a && xx <= z ? 1 : 0; } }
     window.__masques = (window.__masques || 0) + 1;
     return { ok: true, im, masque: m, w, h, modele: 'banc' };
   };
