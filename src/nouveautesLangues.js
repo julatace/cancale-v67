@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ebay-montant-unique': {
+    en: ['eBay: one amount per sale', 'What you receive, on every Sales tab.'],
+    es: ['eBay: un solo importe por venta', 'Lo que recibes, en cada pestaña de Ventas.'],
+    it: ['eBay: un solo importo per vendita', 'Quello che ricevi, in ogni scheda Vendite.'],
+    de: ['eBay: ein Betrag pro Verkauf', 'Was du erhältst, auf jedem Verkäufe-Tab.'],
+  },
   'offres-mieux': {
     en: ['Plans, clearer and livelier', 'Compare, questions, and one offer per screen.'],
     es: ['Los planes, más claros y vivos', 'Comparar, preguntas y una sola oferta por pantalla.'],
@@ -17,6 +23,7 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Tres planes: Gratis, Extensión, Todo VRM', 'Gratis, 10 € la extensión, 20 € todo VRM con Kops.'],
     it: ['Tre piani: Gratis, Estensione, Tutto VRM', 'Gratis, 10 € l’estensione, 20 € tutto VRM con Kops.'],
     de: ['Drei Tarife: Kostenlos, Erweiterung, VRM komplett', 'Kostenlos, 10 € die Erweiterung, 20 € VRM komplett mit Kops.'],
+  },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
     es: ['Tu empresa: se pide una sola vez', '«No, gracias» basta; todo sigue en Facturas.'],
