@@ -61,6 +61,7 @@ const fauxEbay = async (url, opts = {}) => {
     if (!id || !(id in SRV)) return json([]);
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || 'data';
     if (/^rev:/.test(sel)) return json([{ rev: SRV[id].rev != null ? String(SRV[id].rev) : null }]);
+    if (/->>/.test(sel)) { const o = {}; for (const p of decodeURIComponent(sel).split(',')) { const m = /^(?:([^:]+):)?data->>(\w+)$/.exec(p); if (m) o[m[1] || m[2]] = SRV[id][m[2]] == null ? null : String(SRV[id][m[2]]); } return json([o]); }
     return json([{ data: SRV[id] }]);
   }
   if (u.includes('/ws/api.dll')) {
