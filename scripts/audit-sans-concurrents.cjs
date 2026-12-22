@@ -16,8 +16,14 @@
 const fs = require('fs'), path = require('path');
 const { parse } = require('@babel/parser');
 const RACINE = process.env.RACINE ? path.resolve(process.env.RACINE) : path.join(__dirname, '..');
-const NOMS = ['Bleam', 'Vintex', 'Vintalyze', 'Vinbot', 'Vintmate', 'Upvint', 'Dotb'];
-const RE = new RegExp(`(^|[^A-Za-z0-9_$-])(${NOMS.join('|')})(?![A-Za-z0-9_$-])`, 'i');
+// 22 déc. (5.756, décision de Julien transmise : « tu caches toutes les choses qui font référence aux concurrents ») : + Optisell,
+//   et V-Tools pris COMME UN STYLE (« comme V-Tools », « façon VTools », « like V-Tools »). V-Tools, Kops et Souk restent
+//   permis seuls : ce sont des outils que VRM relie et lit (des fonctions). Lus en plus : api/ (e-mails, réponses), les
+//   modèles d'e-mail (docs/emails), la fiche du Web Store (docs/web-store/fiche-*.md), les scripts de public/.
+const NOMS = ['Bleam', 'Vintex', 'Vintalyze', 'Vinbot', 'Vintmate', 'Upvint', 'Dotb', 'Optisell'];
+const RE_NOM = new RegExp(`(^|[^A-Za-z0-9_$-])(${NOMS.join('|')})(?![A-Za-z0-9_$-])`, 'i');
+const RE_STYLE = /(^|[^A-Za-z0-9_$-])(comme|façon|facon|style|à la|a la|like|como|wie|alla)\s+(l['’]extension\s+)?v[\s-]?tools(?![A-Za-z0-9_$-])/i;
+const RE = { test: (t) => RE_NOM.test(t) || RE_STYLE.test(t) };
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++; console.log('❌ ' + m + (d ? '\n   → ' + String(d).slice(0, 20000) : '')); } };
 
@@ -55,7 +61,9 @@ function textesJs(src, loader) {
 }
 function trouverDans(p, src) {
   const t = [];
-  if (/\.html?$/.test(p)) {
+  if (/\.md$/.test(p)) {
+    t.push(src.replace(/<!--[\s\S]*?-->/g, ''));
+  } else if (/\.html?$/.test(p)) {
     const html = src.replace(/<!--[\s\S]*?-->/g, '');
     const scripts = [];
     const reste = html.replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gi, (m, js) => { scripts.push(js); return ''; });
@@ -80,7 +88,18 @@ if (process.argv.includes('--mutation')) {
     ['commentaire', "// comme Bleam\nconst a = 'Message';", false],
     ['identifiant', 'function sequenceFavoriBleam() { return bleam.comptes; }', false],
     ['clé technique', "x.push(['bleam:luReponse', 1]); const o = { bleam: true }; const d = `<i data-bleam-x>ok</i>`;", false],
+    ['Optisell (22 déc.)', "const a = { en: 'Relist like Optisell' };", true],
+    ['V-Tools comme un style (22 déc.)', "const a = { fr: 'Favoris façon V-Tools' };", true],
+    ['V-Tools outil relié (permis)', "const a = { fr: 'Tes achats lus sur V-Tools et Kops' };", false],
   ];
+  // une vraie copie de la fiche du Web Store avec un nom ⇒ vue (le lecteur .md est le même que celui de l'audit)
+  { const r = trouverDans('fiche-fr.md', '# VRM\n\nRepublie comme Vintex.\n'); dit(!!(r.trouves && r.trouves.length), 'mutation · fiche du Web Store : vu (rouge)', JSON.stringify(r)); }
+  // une vraie copie d'un texte du panneau (vrm-ui.js) avec « comme Vintex » ⇒ vue
+  { const src = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'vrm-ui.js'), 'utf8');
+    const a = 'pr7_ligne: { fr: "Tout passe par la page de Vinted."';
+    dit(src.includes(a), 'mutation · l’ancre du panneau existe', a);
+    const r = trouverDans('vrm-ui.js', src.replace(a, 'pr7_ligne: { fr: "Tout passe par la page de Vinted, comme Vintex."'));
+    dit(!!(r.trouves && r.trouves.some((x) => /comme Vintex/.test(x))), 'mutation · le vrai panneau avec « comme Vintex » : vu (rouge)', JSON.stringify(r).slice(0, 300)); }
   for (const [nom, src, attendu] of cas) {
     const r = trouverDans(nom === 'texte JSX' ? 'x.jsx' : 'x.js', src);
     dit(!!(r.trouves && r.trouves.length) === attendu, `mutation · ${nom} : ${attendu ? 'vu (rouge)' : 'ignoré (vert)'}`, JSON.stringify(r));
@@ -92,17 +111,21 @@ if (process.argv.includes('--mutation')) {
 const cibles = [
   ...fichiers(path.join(RACINE, 'src'), ['.js', '.jsx']),
   ...fichiers(path.join(RACINE, 'vinted-sync-extension'), ['.js', '.html', '.json']),
-  ...fichiers(path.join(RACINE, 'public'), ['.html']),
+  ...fichiers(path.join(RACINE, 'public'), ['.html', '.js']),
+  ...fichiers(path.join(RACINE, 'api'), ['.js']),
+  ...fichiers(path.join(RACINE, 'docs', 'emails'), ['.html']),
+  ...fichiers(path.join(RACINE, 'docs', 'web-store'), ['.md']).filter((f) => /fiche-[a-z]{2}\.md$/.test(f)),
 ];
 const trouves = [], illisibles = [];
 for (const p of cibles) {
   const src = fs.readFileSync(p, 'utf8');
-  if (!new RegExp(NOMS.join('|'), 'i').test(src)) continue;
+  if (!new RegExp(NOMS.join('|') + '|v[\\s-]?tools', 'i').test(src)) continue;
   const r = trouverDans(p, src);
   if (r.erreur) { illisibles.push(`${path.relative(RACINE, p)} : ${r.erreur.slice(0, 100)}`); continue; }
   for (const x of r.trouves) trouves.push(`${path.relative(RACINE, p)} : « ${x.replace(/\s+/g, ' ').trim().slice(0, 140)} »`);
 }
-dit(cibles.length > 50, `${cibles.length} fichiers lus (src/, l'extension, public/)`);
+dit(cibles.length > 50, `${cibles.length} fichiers lus (src/ et ses 5 langues, l'extension, public/, api/, e-mails, fiche du Web Store)`);
+dit(cibles.filter((f) => /fiche-[a-z]{2}\.md$/.test(f)).length >= 2 && ['fr', 'en', 'es', 'it', 'de'].every((l) => cibles.some((f) => f.endsWith(path.join('i18n', 'langues', l + '.js')))), 'la fiche du Web Store (fr, en) et les traductions des 5 langues sont lues');
 dit(illisibles.length === 0, 'chaque fichier qui contient un nom se lit (sinon pas de mesure)', illisibles.join('\n   '));
 dit(trouves.length === 0, `aucun texte de l’app ni de l’extension ne nomme un concurrent (${NOMS.join(', ')})`, trouves.join('\n   '));
 console.log(`\n${ok} ✅ · ${ko} ❌`);
