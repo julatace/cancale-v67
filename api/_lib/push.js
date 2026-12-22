@@ -448,7 +448,7 @@ export async function sendPushToAll(payload) {
   const notif = { ...brut, ...embellir(red ? { title: red.title, body: red.body } : { title: brut.title, body: brut.body }, cat) };
   const ligne = red && red.ligne ? red.ligne : '';
   const duVendeur = !!familleDe(cat);
-  const cleIdem = duVendeur && !maj ? cleDuJour({ cle: cleBrute, tag: brut.tag, title: notif.title }, t) : null;
+  const cleIdem = duVendeur && !maj ? cleDuJour({ cle: cleBrute, tag: brut.tag, title: notif.title, cat }, t) : null;   // (22 déc.) un événement n'a pas de jour (notif-groupe.js `estEvenement`)
   // `VRM_NOTIF_FENETRE` : posée par les bancs seulement (scripts/_horloge-notif.cjs), jamais en production.
   const fenBanc = typeof process !== 'undefined' && process.env ? process.env.VRM_NOTIF_FENETRE : undefined;
   const fenetre = !duVendeur ? 0 : (fenBanc !== undefined && fenBanc !== '' && Number.isFinite(Number(fenBanc)) ? Math.min(Number(fenBanc), fenetreGroupe(prefs)) : fenetreGroupe(prefs));

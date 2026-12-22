@@ -50,7 +50,7 @@ export default {
   "notifFam.court.communaute": "Un saludo de tu grupo.",
   "notifFam.court.colisdanger": "Un paquete Vinted Go sin recoger.",
   "notifFam.court.envois": "Tu paquete llegó y fue recogido.",
-  "notifFam.court.pannes": "Vinted bloquea la extensión: lo sabes.",
+  "notifFam.court.pannes": "Vinted bloquea, o extensión por actualizar.",
   "notifFam.court.capteVentes": "En cuanto la extensión ve la venta.",
   "notifFam.court.essouffle": "Como mucho una vez al día.",
   "notifFam.court.baisse": "Una por anuncio y por periodo."
