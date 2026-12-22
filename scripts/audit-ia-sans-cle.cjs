@@ -66,7 +66,10 @@ async function juger(racine, bavard = true) {
       if (/sk-ant/.test(t)) fautes.push(rel + ' : sk-ant');
       if (/['"`]\/api\/ai(\?usage=[a-z]+)?['"`]/.test(t)) fautes.push(rel + ' : appel /api/ai (hors détourage)');
       // (22 déc.) L'IA en ligne : UN seul chemin, src/iaEnLigne.js — jamais un autre écran, jamais une autre forme.
-      if (/\/api\/ai\?/.test(t) && !(rel === path.join('src', 'iaEnLigne.js') && /ROUTE_EN_LIGNE = '\/api\/ai\?mode=en-ligne'/.test(t))) fautes.push(rel + ' : appel /api/ai? hors src/iaEnLigne.js');
+      // (22 déc., lot ia-banc-prod) Seule autre adresse permise : le banc qualité du PROPRIÉTAIRE (Administration), qui n'appelle
+      // l'IA que côté serveur sous budget — et rien d'autre que `?mode=banc` dans ce fichier.
+      const banc = rel === path.join('src', 'admin', 'BlocBancIa.jsx') && /const ROUTE = '\/api\/ai\?mode=banc';/.test(t) && (t.match(/\/api\/ai\?/g) || []).length === 1;
+      if (/\/api\/ai\?/.test(t) && !banc && !(rel === path.join('src', 'iaEnLigne.js') && /ROUTE_EN_LIGNE = '\/api\/ai\?mode=en-ligne'/.test(t))) fautes.push(rel + ' : appel /api/ai? hors src/iaEnLigne.js');
     }
     dit(!fautes.length, 'A aucun écran ne lit, ne demande ni n\'envoie une clé IA, aucun appel à l\'IA du serveur', fautes.join(' · '));
     const i18n = fichiers(path.join(racine, 'src', 'i18n', 'langues'), ['.js']);
