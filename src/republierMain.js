@@ -185,3 +185,61 @@ export function attenteRepubMain({ itemId, uid, creeMs, code, sans = false, suiv
   if (sans) return null;
   return 'attendre';
 }
+
+// ── (22 déc., filigrane-reconnu) LE N° NEUF POSÉ AVANT LA LECTURE DU FILIGRANE ─────────────────────────────────────────
+// Julien (22 déc.) : « elle reconnaît bien les filigranes, mais j'ai posté une annonce sur Vinted et elle n'a pas dit "c'est
+// l'annonce que tu as republiée" : elle a attribué d'office un nouveau numéro. » Mesuré sur son cas (lecture seule) : publiée
+// avec les photos filigranées, l'extension installée ne savait pas encore lire la marque d'une NOUVELLE annonce sans onglet
+// (`marquesrelevees`, 5.735) ; 24 h plus tard l'attente a pris fin et un N° neuf a été posé ; la marque a été lue 3 h après.
+//
+// 1. L'ATTENTE NE FINIT PAS TANT QUE LA LECTURE EST IMPOSSIBLE. `lecturePossible` : l'extension de CE navigateur sait lire la
+//    marque d'une nouvelle annonce (`extSait('marquesrelevees') === 'ok'`). Possible ⇒ 24 h au plus (la règle des questions,
+//    src/numeroPartout.js) ; impossible ou pas su (téléphone, extension en retard) ⇒ jusqu'à la fenêtre du suivi (72 h) : « pas su »
+//    ne vaut pas « lu sans marque ». Sans date de mise en ligne ⇒ échue (la règle d'avant : aucune annonce n'attend sans borne).
+export function attenteRepubEchue({ creeMs, lecturePossible = true, maintenant = Date.now() } = {}) {
+  const t = msDe(creeMs);
+  if (t == null) return true;
+  return maintenant - t >= (lecturePossible ? 24 * 3600e3 : FENETRE_REPUB_MAIN_MS);
+}
+// 2. LA MARQUE LUE APRÈS UN N° NEUF : VRM LE DIT, SON TOUCHER DÉCIDE. Une annonce qui porte déjà un N° posé TOUT SEUL (jamais à la
+//    main, pas pris d'une vente) et dont la marque lue est celle d'UN suivi ouvert de CE compte, au N° différent : « Cette annonce
+//    est la N° X republiée. Remettre le N° X ? » — rien ne change tout seul. Rend { ancien, numero, titre } ou null.
+//    Garde-fous : jamais deux annonces présentes sous un N° (l'ancienne encore là, ou le N° porté par une autre annonce présente ⇒
+//    rien) ; deux suivis à la même marque ⇒ rien ; SON « Non » (vrm_republie_reponses) est gardé ; `cle` = cleNum.
+//    Vaut aussi pour une fiche déjà marquée « reprise » (`recreeDe` = l'ancienne) dont le N° n'est plus celui de l'ancienne.
+export function marqueTardive({ itemId, uid, cur, code, suivis, numeros = {}, reponse = null, presente = () => false, numeroPresentAilleurs = () => false, vendu = () => false, reprenable = (n) => !!str(n), cle = (v) => str(v).toUpperCase() } = {}) {
+  const id = str(itemId), u = str(uid);
+  if (!cur || typeof cur !== 'object' || !str(cur.numero)) return null;
+  if (cur.auto === false || str(cur.manuelAt) || cur.enAttente) return null;
+  if (vendu(cle(cur.numero))) return null;
+  const k = /^k(\d{1,7})$/.exec(str(code)); if (!k) return null;
+  const m = Number(k[1]);
+  const memes = Object.entries(suivis && typeof suivis === 'object' ? suivis : {})
+    .filter(([anc, s]) => s && anc !== id && marqueDe(s) === m && s.marquees && !s.annulee && (!str(s.nouvelId) || str(s.nouvelId) === id));
+  if (memes.length !== 1) return null;
+  const [anc, s] = memes[0];
+  if (!uidOk(u) || compteDestination(s, s.uid) !== u) return null;
+  const num = str(s.num) || str(numeros[anc] && numeros[anc].numero);
+  if (!num || !reprenable(num) || cle(num) === cle(cur.numero)) return null;
+  if (str(cur.recreeDe) && str(cur.recreeDe) !== anc) return null;      // reprise d'une AUTRE annonce : jamais
+  if (presente(anc) || numeroPresentAilleurs(cle(num))) return null;
+  if (reponse && reponse.choix === 'non' && Array.isArray(reponse.anciens) && reponse.anciens.map(String).includes(anc)) return null;
+  return { ancien: anc, numero: num, titre: str(s.titre) };
+}
+// 3. LA REPRISE AUTOMATIQUE NE TOUCHE PLUS UN N° DÉJÀ POSÉ PAR LA SEULE MARQUE. La table de reprise mêle les identités prouvées
+//    (l'extension : brouillon `ancienId`, coffre `recreeDe` ; SON clic : `nouvelId` rangé dans le suivi) et les liens DÉRIVÉS de la
+//    marque (`suivisAvecMarques`). Une nouvelle qui porte DÉJÀ un N° et dont le lien n'est que dérivé sort de la table : c'est la
+//    question du point 2 qui la reprend, sur SON toucher. Une nouvelle sans N° garde la reprise automatique (le cas normal).
+export function reprisesSansToucher(recrees, { suivisBruts = {}, recreesExt = {}, numeros = {} } = {}) {
+  if (!recrees || typeof recrees !== 'object') return recrees;
+  const ext = recreesExt && typeof recreesExt === 'object' ? recreesExt : {};
+  const out = {}; let change = false;
+  for (const [nid, anc] of Object.entries(recrees)) {
+    const f = numeros && numeros[nid];
+    const porte = !!(f && str(f.numero));
+    const prouve = str(ext[nid]) === str(anc) || str(suivisBruts && suivisBruts[str(anc)] && suivisBruts[str(anc)].nouvelId) === str(nid);
+    if (porte && !prouve) { change = true; continue; }
+    out[nid] = anc;
+  }
+  return change ? out : recrees;
+}

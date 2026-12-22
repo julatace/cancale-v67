@@ -23,4 +23,10 @@ export default {
   "acc.numero.donne.apres": {"one": "{mot} · {numeros}", "other": "{mot} · {numeros}"},
   "acc.numero.demande.apres": {"one": "{n} número guardado", "other": "{n} números guardados"},
   "acc.numero.reconnu.apres": "{mot} · republicado en la app de Vinted, la caja no cambia",
+  "rt.marque.titre": "Este anuncio es el N°{numero} republicado",
+  "rt.marque.detail": "Su marca de agua es la del N°{numero}",
+  "rt.marque.oui": "Volver al N°{numero}",
+  "rt.marque.non": "No, mantener N°{actuel}",
+  "rt.marque.consequence": "Sí: recupera el N°{numero}. No: mantiene el N°{actuel}.",
+  "rt.marque.nonFait": "Anotado: mantiene el N°{actuel}",
 };

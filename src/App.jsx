@@ -5626,16 +5626,21 @@ function RepublieeHost() {
   const cadre = { position: 'relative', aspectRatio: '3 / 4', borderRadius: 'var(--sb-r-plateau, 16px)', overflow: 'hidden', background: 'var(--sb-porcelaine, ' + C.card2 + ')', boxShadow: 'var(--sb-ombre-pose, 0 1px 2px rgba(0,0,0,.08))' };
   const legende = { fontSize: 13, fontWeight: 600, color: 'var(--sb-encre-2, ' + C.muted + ')', marginBottom: 6 };
   const plusieurs = pr.candidats.length > 1;
+  // (22 déc., filigrane-reconnu — src/republierMain.js `marqueTardive`) Le filigrane lu APRÈS un N° neuf : « Cette annonce est la
+  // N° X republiée », « Remettre le N° X » ; SON toucher décide, rien ne change tout seul.
+  const tardive = pr.raison === 'marque-tardive';
+  const n0 = String((pr.candidats[0] || {}).numero || '');
+  const titreF = tardive ? tr('rt.marque.titre', { numero: n0 }) : tr('rt.feuille.titre');
   return createPortal(
-    <SheetShell onClose={fermer} z={Z_CONFIRMATION} className="vrm-confirmation vrm-rt-feuille" aria-label={tr('rt.feuille.titre')}>
-      <div data-rt-feuille={pr.id} data-rt-n={l.length}>
+    <SheetShell onClose={fermer} z={Z_CONFIRMATION} className="vrm-confirmation vrm-rt-feuille" aria-label={titreF}>
+      <div data-rt-feuille={pr.id} data-rt-n={l.length} data-rt-raison={pr.raison || ''}>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
-          <div style={{ fontSize: 19, fontWeight: 600, color: C.text, letterSpacing: '-0.02em', lineHeight: 1.3 }}>{tr('rt.feuille.titre')}</div>
+          <div style={{ fontSize: 19, fontWeight: 600, color: C.text, letterSpacing: '-0.02em', lineHeight: 1.3 }}>{titreF}</div>
           {l.length > 1 ? <span data-rt-rang="" style={{ fontSize: 13, color: C.muted, flexShrink: 0 }}>{tr('rt.rang', { i: k + 1, n: l.length })}</span> : null}
         </div>
         <div data-rt-bandeau="" style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 12, padding: '12px 14px', borderRadius: 'var(--sb-r-plateau, 16px)', background: 'var(--n-ambre-fond)', border: '1px solid var(--n-ambre-bord)', color: 'var(--n-ambre)' }}>
           <span aria-hidden="true" style={{ display: 'flex', flexShrink: 0, marginTop: 1 }}><Icon name="box" size={20}/></span>
-          <span style={{ fontSize: 15, lineHeight: 1.4, fontWeight: 600 }}>{tr('rt.job.detail')}</span>
+          <span style={{ fontSize: 15, lineHeight: 1.4, fontWeight: 600 }}>{tardive ? tr('rt.marque.detail', { numero: n0, actuel: String(pr.actuel || '') }) : tr('rt.job.detail')}</span>
         </div>
         {pr.candidats.map((c) => (
           <div key={c.id + ':' + c.numero} data-rt-candidat={c.numero} style={{ marginTop: 16 }}>
@@ -5657,14 +5662,14 @@ function RepublieeHost() {
             <div style={{ fontSize: 13, color: C.text, marginTop: 8, overflowWrap: 'anywhere', lineHeight: 1.4 }}>{pr.titre || c.title || ''}</div>
             {c.enLigne
               ? <div data-rt-en-ligne={c.numero} style={{ fontSize: 13, color: C.muted, marginTop: 8 }}>{tr('rt.enLigne', { numero: c.numero })}</div>
-              : <Bouton variante={plusieurs ? 'secondaire' : 'primaire'} plein icone="check" data-rt-oui={c.numero} onClick={() => repondre(c)} style={{ marginTop: 14, minHeight: 56, fontSize: 17 }}>{tr('rt.oui', { numero: c.numero })}</Bouton>}
+              : <Bouton variante={plusieurs ? 'secondaire' : 'primaire'} plein icone="check" data-rt-oui={c.numero} onClick={() => repondre(c)} style={{ marginTop: 14, minHeight: 56, fontSize: 17 }}>{tr(tardive ? 'rt.marque.oui' : 'rt.oui', { numero: c.numero })}</Bouton>}
           </div>
         ))}
         <div style={{ display: 'flex', gap: 9, marginTop: 12 }}>
           <Bouton variante="discret" onClick={fermer} style={{ flex: 1, minHeight: 44 }}>{tr('rt.plusTard')}</Bouton>
-          <button type="button" className="sb-touche" data-rt-non={pr.id} onClick={() => repondre(null)} style={{ flex: 2, minHeight: 44 }}>{tr(plusieurs ? 'rt.nonPlusieurs' : 'rt.non')}</button>
+          <button type="button" className="sb-touche" data-rt-non={pr.id} onClick={() => repondre(null)} style={{ flex: 2, minHeight: 44 }}>{tardive ? tr('rt.marque.non', { actuel: String(pr.actuel || '') }) : tr(plusieurs ? 'rt.nonPlusieurs' : 'rt.non')}</button>
         </div>
-        <div data-rt-consequence="" style={{ fontSize: 13, color: 'var(--sb-encre-2, ' + C.muted + ')', textAlign: 'center', marginTop: 12, lineHeight: 1.5 }}>{tr('rt.consequence', { numero: String((pr.candidats[0] || {}).numero || '') })}</div>
+        <div data-rt-consequence="" style={{ fontSize: 13, color: 'var(--sb-encre-2, ' + C.muted + ')', textAlign: 'center', marginTop: 12, lineHeight: 1.5 }}>{tardive ? tr('rt.marque.consequence', { numero: n0, actuel: String(pr.actuel || '') }) : tr('rt.consequence', { numero: n0 })}</div>
       </div>
     </SheetShell>, document.body
   );

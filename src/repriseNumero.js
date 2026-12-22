@@ -45,7 +45,10 @@ export function repriseNumerosRecreation({ enLigneIds, numeros, recrees, numeroV
     const cur = numeros[nid];
     if (cur && k(cur.numero) === k(ancienne.numero)) continue;          // déjà repris
     if (cur && String(cur.numero || '').trim()) {
-      if (!cur.auto || cur.manuelAt || cur.recreeDe) continue;           // posé à la main : on garde
+      // (22 déc., filigrane-reconnu) Une fiche déjà marquée reprise de CETTE ancienne (`recreeDe` = a) dont le N° n'est plus le sien
+      // (une copie d'un autre appareil l'a recouvert) se reprend quand le lien est prouvé (son « Oui », l'extension) ; reprise d'une
+      // AUTRE ancienne, ou posé à la main : on garde.
+      if (!cur.auto || cur.manuelAt || (cur.recreeDe && String(cur.recreeDe) !== a)) continue;
       if (numeroVente && numeroVente(nid)) continue;                     // une vente porte son numéro
     }
     if (numerosEnLigne(nid).has(k(ancienne.numero))) continue;           // déjà sur une autre paire en ligne

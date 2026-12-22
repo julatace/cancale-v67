@@ -863,7 +863,7 @@ const ImportAchatsCsvFeuille = (props) => <Suspense fallback={null}><ImportAchat
 import { republiables as republiablesRC, reprenableParMarque as reprenableParMarqueRC, refuseePour as refuseePourRC, CLE_REFUS as CLE_REFUS_RC } from '../reconnu/regle.js';   // (14 déc., filigrane-dossiers) la marque suit la paire d'un compte à l'autre
 import { noterDebut as noterDebutRC, noterFin as noterFinRC, tempsDeLaFile as tempsDeLaFileRC, compteurSerie as compteurSerieRC } from '../republierCompteur.js';   // (15 déc., repub-main-photos) le compteur de la série
 import { poserEtatsFiligrane, abonnerEtatsFiligrane, nbEnLecture } from '../filigraneAttente.js';
-import { idsMarquePris, peutSupprimer, demandeSuppression, liensParMarque, suivisAvecMarques, compteDestination, attenteRepubMain, marqueDeLaSource, cloreSuiviPrecedent } from '../republierMain.js';
+import { idsMarquePris, peutSupprimer, demandeSuppression, liensParMarque, suivisAvecMarques, compteDestination, attenteRepubMain, marqueDeLaSource, cloreSuiviPrecedent, attenteRepubEchue, marqueTardive as marqueTardiveRM, reprisesSansToucher } from '../republierMain.js';
 // (16 déc., repub-reconnu) « N° 12 reconnu » et « l'ancienne annonce est encore en ligne » — une règle pure, la même que l'extension.
 import { aDire as aDireRC, idReconnu as idReconnuRC } from '../reconnu/ancienne.js';
 import { trace as traceRC, publierLues as publierLuesRC } from '../reconnu/pourquoiTrace.js';   // (16 déc.) « N° 117 · relié par … » : la raison écrite où le N° est posé
@@ -16599,6 +16599,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const eaEnDouble = clesLuesEnDouble(items.map((x) => lectureEcriteVinted(x)));
     const eaPrises = new Set(Object.values(nextNum).map((e) => e && e.enAttente && e.enAttente.fiche).filter(Boolean).map(String));
     for (const e of Object.values(saleOv || {})) if (e && e.enAttente && e.enAttente.fiche) eaPrises.add(String(e.enAttente.fiche));
+    // (22 déc., filigrane-reconnu — src/republierMain.js `attenteRepubEchue`) L'extension de CE navigateur sait-elle lire la marque
+    // d'une NOUVELLE annonce (5.735 `marquesrelevees`) ? Non ou pas su ⇒ la nouvelle d'un suivi attend jusqu'à 72 h, pas 24.
+    const lectureMarquesOk = typeof extSait === 'function' && extSait('marquesrelevees') === 'ok';
     // (14 déc., filigrane-dossiers) SES « Ce n'est pas la même paire » et les N° déjà vus sur une annonce (src/reconnu/regle.js).
     const reconnuRefus = lireObjet(CLE_REFUS_RC);
     const eaDejaVus = new Set(Object.values(nextNum).map((e) => e && cleNum(e.numero)).filter(Boolean));
@@ -16629,6 +16632,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (14 déc., src/numeroPartout.js) UNE QUESTION D'IDENTITÉ GARDE 24 h, PAS PLUS : passé 24 h depuis la mise en ligne (ou
     // sans date), l'annonce qui attendait SA réponse ou une lecture reçoit son N° neuf — aucune annonce n'attend sans N°.
     const echuQ = (it) => typeof questionEchue === 'function' && questionEchue(dateMiseEnLigneMs(it, listingDates));
+    // (22 déc., filigrane-reconnu) La nouvelle d'une republication à la main : 24 h si la marque PEUT être lue, sinon 72 h (pas su).
+    const echuRM = (it) => (typeof attenteRepubEchue === 'function'
+      ? attenteRepubEchue({ creeMs: dateMiseEnLigneMs(it, listingDates), lecturePossible: typeof lectureMarquesOk === 'undefined' ? true : !!lectureMarquesOk })
+      : echuQ(it));
     // (15 nov., src/republieTelephone.js) <republie-telephone> LE DERNIER RECOURS AVANT UN N° NEUF : une annonce
     // du MÊME compte a disparu récemment (vue en ligne, absente de la lecture complète, ni vendue, ni remplacée,
     // ni sortie) ⇒ la nouvelle attend la comparaison des photos (24 h au plus) ; même photo ⇒ PROPOSÉE (son clic) ;
@@ -16681,7 +16688,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // sur la VENTE (aucune fiche sous l'annonce fermée) : la reprise lit l'ancienne
         // fiche par `numeros[ancienId]` — elle lui est prêtée ici, en lecture seulement
         // (src/annuleesChezToi.js ; un N° d'archive jamais).
-        enLigneIds: items.map((x) => x.id), numeros: { ...fichesAnciennesAnnulees(repubMain, nextNum, { reprenable: numeroReprenable }), ...nextNum }, recrees: recreesEff, reprenable: numeroReprenable, cle: cleNum,
+        // (22 déc., filigrane-reconnu) Un N° déjà posé n'est plus changé par un lien que la seule MARQUE dérive : SON toucher décide
+        // (<marque-tardive> plus bas) ; l'extension et SON clic restent des identités prouvées.
+        enLigneIds: items.map((x) => x.id), numeros: { ...fichesAnciennesAnnulees(repubMain, nextNum, { reprenable: numeroReprenable }), ...nextNum },
+        recrees: typeof reprisesSansToucher === 'function' ? reprisesSansToucher(recreesEff, { suivisBruts: repubMain || {}, recreesExt: (typeof recreesNum !== 'undefined' && recreesNum) || {}, numeros: nextNum }) : recreesEff,
+        reprenable: numeroReprenable, cle: cleNum,
         numeroVente: (nid) => { const n = nextNum[nid] && nextNum[nid].numero; return !!numVentesParIdentite.parItem[String(nid)] || (n != null && Object.values(saleOv).some((o) => o && cleNum(o.numero) === cleNum(n))); },
       });
       for (const nid of Object.keys(reprises)) {
@@ -16760,6 +16771,19 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           }
         }
         // </reprise-par-marque>
+        // (22 déc., filigrane-reconnu — src/republierMain.js `marqueTardive`) <marque-tardive> LA MARQUE LUE APRÈS UN N° NEUF : « Cette
+        // annonce est la N° X republiée. Remettre le N° X ? » — Ma journée, la feuille des republiées ; SON « Oui » relie (le lien de
+        // « Republier à la main ») et la reprise remet le N° ; SON « Non » est gardé. Rien ne change tout seul.
+        if (typeof marqueTardiveRM === 'function' && typeof eaMarques !== 'undefined' && eaMarques && eaMarques[String(it.id)]) {
+          const c3 = nextNum[it.id];
+          const mt = marqueTardiveRM({ itemId: it.id, uid: String(it._acc?.vinted_user_id ?? ''), cur: c3, code: eaMarques[String(it.id)], suivis: repubMain || {}, numeros: nextNum,
+            reponse: reponsesRep[String(it.id)], presente: (id) => presentsRep.has(String(id)),
+            numeroPresentAilleurs: (k) => [...presentsRep].some((pid) => pid !== String(it.id) && nextNum[pid] && cleNum(nextNum[pid].numero) === k),
+            vendu: numVenduRep, reprenable: (n) => !!numeroReprenable(n), cle: cleNum });
+          if (mt) republiePropositions.push({ id: String(it.id), titre: it.title || '', photo: it.photo || null, uid: String(it._acc?.vinted_user_id ?? ''), actuel: String(c3.numero),
+            candidats: [{ id: mt.ancien, numero: mt.numero, title: mt.titre || ((nextNum[mt.ancien] || {}).title) || '', photo: ((nextNum[mt.ancien] || {}).photo) || null }], raison: 'marque-tardive' });
+        }
+        // </marque-tardive>
         continue;
       }
       // ⚠️ D'ABORD le numéro déjà écrit sur le carton par une VENTE de cette même
@@ -16820,7 +16844,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // LA MAIN : sa marque est celle d'un suivi ouvert (l'ancienne encore là), ou ses photos pas encore lues alors qu'un suivi de CE
       // compte attend sa nouvelle ⇒ ni N° neuf, ni question (24 h au plus) : la reprise lui remet SON N° dès que le lien est fait.
       // Lue en entier SANS marque ⇒ « N° 212 republiée ? » à SON toucher (la question d'une republiée), jamais un N° deviné.
-      if (!num && typeof attenteRepubMain === 'function' && typeof repubMainEff !== 'undefined' && !echuQ(it)) {
+      if (!num && typeof attenteRepubMain === 'function' && typeof repubMainEff !== 'undefined' && !echuRM(it)) {
         const rmA = attenteRepubMain({ itemId: it.id, uid: String(it._acc?.vinted_user_id ?? ''), creeMs: dateMiseEnLigneMs(it, listingDates), code: (eaMarques && eaMarques[String(it.id)]) || '', sans: !!(eaMarquesSans && eaMarquesSans.has(String(it.id))), suivis: repubMainEff, reponse: (typeof reponsesRep !== 'undefined' && reponsesRep) ? reponsesRep[String(it.id)] : null });
         if (rmA === 'attendre') {
           // (16 déc., repub-reconnu — src/reconnu/ancienne.js <ancienne-regle>) Sa MARQUE désigne UN suivi : « N° 12 reconnu », dit une
@@ -17005,14 +17029,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const now = new Date().toISOString();
     if (cand && cand.id && !cand.enLigne) {
       const avant = (repubMain || {})[String(cand.id)];
-      const apres = { ...(avant || {}), uid: String(pr.uid || ''), num: String(cand.numero || ''), titre: String(cand.title || ''), nouvelId: String(pr.id), nouveauTitre: String(pr.titre || ''), lieAt: now, at: (avant && avant.at) || now, origine: 'photo' };
+      const apres = { ...(avant || {}), uid: String(pr.uid || ''), num: String(cand.numero || ''), titre: String(cand.title || ''), nouvelId: String(pr.id), nouveauTitre: String(pr.titre || ''), lieAt: now, at: (avant && avant.at) || now, origine: pr.raison === 'marque-tardive' ? 'marque' : 'photo' };
       gesteVrm(tr('acc.numero.republie.apres', { numero: String(cand.numero) }), [{ k: 'vrm_repub_main', type: 'cle', id: String(cand.id), apres, avant }], { vrm_repub_main: setRepubMain }, () => setReponsesRepubTick((n) => n + 1), 'numero.republie');
       return;
     }
     const reps = lireObjet(CLE_REPUB_REPONSES);
     const avant = reps[String(pr.id)];
     const apres = { choix: 'non', anciens: (pr.candidats || []).map((c) => String(c.id)).filter(Boolean), at: now };
-    gesteVrm(tr('acc.numero.autre.apres'), [{ k: CLE_REPUB_REPONSES, type: 'cle', id: String(pr.id), apres, avant }], {}, () => setReponsesRepubTick((n) => n + 1), 'numero.autre');
+    gesteVrm(pr.raison === 'marque-tardive' ? tr('rt.marque.nonFait', { actuel: String(pr.actuel || '') }) : tr('acc.numero.autre.apres'), [{ k: CLE_REPUB_REPONSES, type: 'cle', id: String(pr.id), apres, avant }], {}, () => setReponsesRepubTick((n) => n + 1), 'numero.autre');
   };
   const ouvrirPropositionsRepub = () => ouvrirRepubliee({
     propositions: propositionsRepub.map((pr) => ({ ...pr, candidats: (pr.candidats || []).map((c) => ({ ...c, enLigne: (listings.items || []).some((x) => String(x.id) === String(c.id)) })) })),
@@ -25730,7 +25754,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // numérotation) : la ligne des nouvelles annonces le dit déjà, à jour — jamais deux fois (§7).
           if (a.job === 'sans-numero' && modeNum === 'moi') continue;
           // (15 nov.) … ni quand ce sont les annonces de « N°x republiée ? » (elles attendent SA réponse : dit une fois).
-          if (a.job === 'sans-numero' && propositionsRepub.length > 0 && Number(a.n) <= propositionsRepub.length) continue;
+          if (a.job === 'sans-numero' && propositionsRepub.filter((p) => p.raison !== 'marque-tardive').length > 0 && Number(a.n) <= propositionsRepub.filter((p) => p.raison !== 'marque-tardive').length) continue;
           // ⚠️ (26 nov., banc journee-coherence E5) … ni quand l'entrée « N infos à compléter » est là : depuis le 19 nov. (Julien :
           // « l'outil doit être pratique, pas chiant ») les annonces sans numéro sont UN des trois manques de cette entrée
           // (src/designV2/aRegler.js `SUJETS_COMPLETER`) — la carte de la cloche la redisait juste au-dessus (§7, jamais deux fois).

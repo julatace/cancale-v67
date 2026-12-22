@@ -23,4 +23,10 @@ export default {
   "acc.numero.donne.apres": {"one": "{mot} · {numeros}", "other": "{mot} · {numeros}"},
   "acc.numero.demande.apres": {"one": "{n} Nummer gespeichert", "other": "{n} Nummern gespeichert"},
   "acc.numero.reconnu.apres": "{mot} · in der Vinted-App neu eingestellt, der Karton bleibt gleich",
+  "rt.marque.titre": "Diese Anzeige ist Nr. {numero}, neu eingestellt",
+  "rt.marque.detail": "Ihr Wasserzeichen ist das von Nr. {numero}",
+  "rt.marque.oui": "Nr. {numero} zurücksetzen",
+  "rt.marque.non": "Nein, Nr. {actuel} behalten",
+  "rt.marque.consequence": "Ja: sie bekommt Nr. {numero} zurück. Nein: sie behält Nr. {actuel}.",
+  "rt.marque.nonFait": "Notiert: behält Nr. {actuel}",
 };
