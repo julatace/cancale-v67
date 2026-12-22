@@ -32,7 +32,7 @@ export default {
     "one": "{n} compte",
     "other": "{n} comptes"
   },
-  "pv.pourquoi": "Un article = une paire. Il peut être en ligne sur plusieurs sites : une seule ligne, un logo par site. Vendu sur un site, il est retiré des autres.",
+  "pv.pourquoi": "Un article peut être en ligne sur plusieurs sites : une seule ligne, un logo par site. Vendu sur un site, il est retiré des autres.",
   "pv.mot.favoris": "favoris",
   "pv.mot.observateurs": "observateurs",
   "pv.mot.jaime": "j’aime",

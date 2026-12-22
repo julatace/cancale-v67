@@ -32,7 +32,7 @@ export default {
     "one": "{n} account",
     "other": "{n} accounts"
   },
-  "pv.pourquoi": "One item = one pair. It can be online on several sites: one row, one logo per site. Sold on one site, it is removed from the others.",
+  "pv.pourquoi": "An item can be online on several sites: one row, one logo per site. Sold on one site, it is removed from the others.",
   "pv.mot.favoris": "favourites",
   "pv.mot.observateurs": "watchers",
   "pv.mot.jaime": "likes",

@@ -59,6 +59,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'vinted-a-change', date: '2026-12-22', titre: 'Administration : Vinted a changé ?', phrase: 'Un changement de Vinted, vu ici seulement.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
   { id: 'ia-chrome-remplit', date: '2026-12-22', titre: 'L’IA de Chrome remplit tout', phrase: 'Catégorie, marque, taille : choisies dans les listes de Vinted.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-n-plus]' },
   // (22 déc., achats-plateformes) Julien : « pouvoir relier les achats de chaque plateforme […] avec les filtres et cetera, bien faits ».
+  // (22 déc., plateformes-visuel) Julien : « très visuel », « on ne sait pas ce qui est posté uniquement sur eBay ».
+  { id: 'plateformes-tuiles', date: '2026-12-22', titre: 'Chaque site en tuile, ses logos par article', phrase: 'Seulement Vinted, Vinted + eBay : d’un toucher.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-vps="annonces"]' },
   { id: 'achats-filtres-tuiles', date: '2026-12-22', titre: 'Achats : filtres période, montant, relié', phrase: 'Un achat Leboncoin ou Vestiaire se relie d’un toucher.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-achats-filtres-ouvrir], [data-afa-ouvrir]' },
   // (22 déc.) Julien : « pourquoi ça me met achat à confirmer alors que ça fait 3 mois que j'ai reçu les chaussures ».
   { id: 'achats-sans-confirmer-vieux', date: '2026-12-22', titre: 'Achats : plus de vieux « à confirmer »', phrase: 'Reçus il y a longtemps : sûrement finalisés.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av4-groupe="probables"]' },
@@ -90,7 +92,7 @@ export const NOUVEAUTES = Object.freeze([
   // (21 déc.) Julien : « chaque nouvelle chose captée … en surbrillance, tant qu'on voit pas »
   { id: 'bordereaux-nouveaux', date: '2026-12-21', titre: 'Bordereau capté : il arrive sous tes yeux', phrase: 'De l’e-mail à « À envoyer », en surbrillance.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-arrivee-id]' },
   // (21 déc., numeros-achats, refonte d'Achats) Julien : « Kops… ça vient exactement du même endroit », « il faut quand même voir ceux qui viennent de Kops ».
-  { id: 'achats-kops-une-liste', date: '2026-12-21', titre: 'Achats : Kops dans la liste Vinted', phrase: 'Marqués « via Kops », un filtre pour eux seuls.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av-origine]' },
+  { id: 'achats-kops-une-liste', date: '2026-12-21', titre: 'Achats : Kops dans la liste Vinted', phrase: 'Marqués « via Kops », un filtre pour eux seuls.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-fsc-site="kops"]' },   // (22 déc.) la pilule « via Kops » est devenue la tuile Kops des sources
   // (21 déc., numeros-achats) Julien : « les nouveaux achats captés ne sont pas en surbrillance… sinon ça sert à rien ».
   { id: 'achats-nouveaux-surbrillance', date: '2026-12-21', titre: 'Achats : les nouveaux en surbrillance', phrase: 'Marqués « Nouveau » jusqu’à ce que tu les voies.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av-nouveau="1"]' },
   // (21 déc., parametres-clairs) Julien : « dans les paramètres c'est assez brouillon, on comprend pas trop ». Dix groupes nommés

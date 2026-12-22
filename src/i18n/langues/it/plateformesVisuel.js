@@ -32,7 +32,7 @@ export default {
     "one": "{n} account",
     "other": "{n} account"
   },
-  "pv.pourquoi": "Un articolo = un paio. Può essere su più siti: una sola riga, un logo per sito. Venduto su un sito, viene ritirato dagli altri.",
+  "pv.pourquoi": "Un articolo può essere su più siti: una sola riga, un logo per sito. Venduto su un sito, viene ritirato dagli altri.",
   "pv.mot.favoris": "preferiti",
   "pv.mot.observateurs": "osservatori",
   "pv.mot.jaime": "mi piace",

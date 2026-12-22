@@ -78,6 +78,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pubblica: guidato, seguito dal vivo', 'Vere categorie Vinted, ogni passo visibile, online verificato.'],
     de: ['Veröffentlichen: geführt, live verfolgt', 'Echte Vinted-Kategorien, jeder Schritt sichtbar, online geprüft.'],
   },
+  'plateformes-tuiles': {
+    en: ['Each site as a tile, logos per item', 'Only Vinted, Vinted + eBay: one tap.'],
+    es: ['Cada sitio en mosaico, logos por artículo', 'Solo Vinted, Vinted + eBay: con un toque.'],
+    it: ['Ogni sito in riquadro, loghi per articolo', 'Solo Vinted, Vinted + eBay: con un tocco.'],
+    de: ['Jede Seite als Kachel, Logos pro Artikel', 'Nur Vinted, Vinted + eBay: ein Tipp.'],
+  },
   'achats-filtres-tuiles': {
     en: ['Purchases: period, amount, linked filters', 'A Leboncoin or Vestiaire purchase links in one tap.'],
     es: ['Compras: filtros periodo, importe, vinculado', 'Una compra de Leboncoin o Vestiaire se vincula con un toque.'],

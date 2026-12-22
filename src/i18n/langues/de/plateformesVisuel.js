@@ -32,7 +32,7 @@ export default {
     "one": "{n} Konto",
     "other": "{n} Konten"
   },
-  "pv.pourquoi": "Ein Artikel = ein Paar. Er kann auf mehreren Seiten online sein: eine Zeile, ein Logo pro Seite. Auf einer verkauft, wird er von den anderen entfernt.",
+  "pv.pourquoi": "Ein Artikel kann auf mehreren Seiten online sein: eine Zeile, ein Logo pro Seite. Auf einer verkauft, wird er von den anderen entfernt.",
   "pv.mot.favoris": "Favoriten",
   "pv.mot.observateurs": "Beobachter",
   "pv.mot.jaime": "Likes",
