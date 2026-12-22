@@ -4795,7 +4795,7 @@ function MonAbonnement() {
               : <>
                   <FormuleEtRemise x={e} plan={offreDe(e, offreChoisie)} valeur={formule} onChange={setFormule} sansCarte compact/>
                   <OffresSoloPro x={{ ...e, plan: null }} choix={offreDe(e, offreChoisie)} onChoix={setOffreChoisie} formule={formule}/>
-                  <CaseCgv cases={cases} onChange={setCases}/>
+                  <CaseCgv cases={cases} onChange={setCases} avecCode/>
                   <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe || !cgv} data-sabonner="" onClick={() => agir('checkout')}  title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe ? 'Ouverture…' : (et.ancien ? "Reprendre l'abonnement" : "S'abonner")}</Bouton></div>
                 </>}
         </Tete>
@@ -4841,7 +4841,7 @@ function MonAbonnement() {
     const essai = cle === 'pro' && essaiPossible;
     return (<>
       {/* (21 déc. nuit) Le bouton PLEIN tout en bas, aligné sur ceux des autres cartes : l'essai (s'il est ouvert), sinon payer. */}
-      <div className="vf-cgv"><CaseCgv cases={cases} onChange={setCases}/></div>
+      <div className="vf-cgv"><CaseCgv cases={cases} onChange={setCases} avecCode/></div>
       <Bouton className="vf-btn" data-vf-plein={essai ? undefined : ''} disabled={!!occupe || !cgv} data-sabonner="" onClick={() => payer(cle)} title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe === 'checkout' ? 'Ouverture…' : tr('offres20.sabonner')}</Bouton>
       {essai ? <p className="vf-petit" data-essai-fin="">{tr('offres20.essai.phrase')}</p> : null}
       {essai ? <Bouton className="vf-btn" data-vf-plein="" disabled={!!occupe} data-essai-sans-carte="" onClick={essayer}>{occupe === 'essai' ? tr('plans20.unInstant') : tr('vitrine.essai.bouton', { n: jours })}</Bouton> : null}

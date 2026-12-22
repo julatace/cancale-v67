@@ -114,7 +114,7 @@ export default function Suivi({ suivi, tauxPourcent, onCsv, montrerAcces = true 
       <div className="vrm-ps-grille">
         <Chiffre data="clics" v={t.clics ? nb(t.clics.total) : '—'} l={tr('partenaires.suivi.clics')}/>
         <Chiffre data="essais" v={nb(t.essais)} l={tr('partenaires.suivi.essais')}/>
-        <Chiffre data="taux-essai" v={Number.isFinite(t.tauxEssaiPayant) ? `${Math.round(t.tauxEssaiPayant * 100)} %` : '—'} l={tr('partenaires.suivi.essaisPayants', { n: nb(t.essaisPayants) })}/>
+        <Chiffre data="taux-essai" v={Number.isFinite(t.tauxEssaiPayant) ? `${String(t.tauxEssaiPayant).replace('.', ',')} %` : '—'} l={tr('partenaires.suivi.essaisPayants', { n: nb(t.essaisPayants) })}/>
         <Chiffre data="payants" v={nb(t.payants)} l={tr('partenaires.suivi.payants')}/>
         <Chiffre data="resilies" v={nb(t.resilies)} l={tr('partenaires.suivi.resilies')}/>
         <Chiffre data="inscrits" v={nb(t.inscrits)} l={tr('partenaires.suivi.inscrits')}/>
@@ -123,7 +123,7 @@ export default function Suivi({ suivi, tauxPourcent, onCsv, montrerAcces = true 
         <div className="vrm-ps-argent" data-argent="">
           <Chiffre data="mois" v={eur(t.moisCentimes)} l={tr('partenaires.suivi.ceMois')}/>
           <Chiffre data="total" v={eur(t.totalCentimes)} l={tr('partenaires.suivi.total')}/>
-          <Chiffre data="du" v={eur(Math.max(0, t.duCentimes))} l={tr('partenaires.suivi.du')}/>
+          <Chiffre data="du" v={eur(t.duCentimes)} l={tr('partenaires.suivi.du')}/>
           <Chiffre data="avenir" v={eur(t.avenirCentimes)} l={tr('partenaires.suivi.avenir')}/>
           <Chiffre data="verse" v={eur(t.verseCentimes)} l={tr('partenaires.suivi.verse')}/>
         </div>

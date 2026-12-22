@@ -319,4 +319,10 @@ export default {
   "pf.offre.ligne": "Leboncoin und Vestiaire: mit VRM komplett",
   "pf.offre.pasSu": "Tarif nicht gelesen: hier wird vorerst nichts erfasst.",
   "offres.recommande": "Empfohlen",
+  // ── (22 déc.) bandeau du code partenaire
+  "partenaires.bandeau.question": "Den Code {code} behalten, um ihm dein Abo zuzuschreiben?",
+  "partenaires.bandeau.detail": "60 Tage auf diesem Gerät gespeichert, sonst nichts. Sonst gib ihn bei der Anmeldung ein.",
+  "partenaires.bandeau.accepter": "Akzeptieren",
+  "partenaires.bandeau.refuser": "Ablehnen",
+  "partenaires.bandeau.savoir": "Mehr erfahren",
 };

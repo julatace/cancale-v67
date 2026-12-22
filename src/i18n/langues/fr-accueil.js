@@ -319,4 +319,10 @@ export default {
   "pf.offre.ligne": "Leboncoin et Vestiaire : avec Tout VRM",
   "pf.offre.pasSu": "Offre pas lue : rien n’est capté ici pour l’instant.",
   "offres.recommande": "Recommandé",
+  // ── (22 déc.) le bandeau du code partenaire (accord avant de garder un code)
+  "partenaires.bandeau.question": "Garder le code {code} pour lui attribuer ton abonnement ?",
+  "partenaires.bandeau.detail": "Rangé 60 jours sur cet appareil, rien d’autre. Sinon, tape-le à l’inscription.",
+  "partenaires.bandeau.accepter": "Accepter",
+  "partenaires.bandeau.refuser": "Refuser",
+  "partenaires.bandeau.savoir": "En savoir plus",
 };

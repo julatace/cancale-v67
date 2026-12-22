@@ -133,14 +133,17 @@ const authMagicLink = async (email) => {
 // (7 déc., fix-premiere-connexion) La langue des e-mails de compte = celle que l'écran AFFICHE (choisie dans le
 // sélecteur, ou celle du téléphone parmi les cinq) ; `langueNavigateur` ne rendait que 'fr'/'en'.
 const langueInscription = () => { let l = ''; try { l = langueCourante(); } catch (_) { l = ''; } return LANGUES_COMPTE.includes(l) ? l : langueNavigateur(); };
-const authSignUp  = async (email, password, prenom) => {
+const authSignUp  = async (email, password, prenom, codeTape) => {
   // (8 nov.) `data.langue` : la langue des e-mails de compte (modèles Supabase).
   // (11 nov., sécurité) Le lien de confirmation ne s'ouvrira QUE dans ce navigateur (src/lienEmail.js).
   noterLienDemande(localStorage);
   // (13 nov., lot 54) Le code de parrainage suit le COMPTE (`user_metadata.parrain`) : le lien de
   // confirmation ouvert sur un autre appareil ne le perd plus. Le serveur décide toujours tout.
   const parrain = codeParrainGarde();
-  const partenaire = codePartenaireGarde(localStorage);   // (15 nov.) le code partenaire suit aussi le compte
+  // (15 nov.) le code partenaire suit aussi le compte. (22 déc.) Le code TAPÉ (« Code créateur », la voie sans traceur)
+  // passe avant celui gardé par le bandeau ; le serveur décide toujours tout.
+  const tape = String(codeTape || '').trim().toUpperCase();
+  const partenaire = (/^[A-Z0-9]{3,16}$/.test(tape) ? tape : '') || codePartenaireGarde(localStorage);
   // (25 nov.) « Montrer mon prénom à mon parrain », coché à l'inscription (décoché par défaut) : suit le compte.
   let montrerParrain = false; try { montrerParrain = !!parrain && localStorage.getItem('vrm_parrain_montrer') === '1'; } catch (_) {}
   // (7 déc.) Le prénom tapé à l'inscription suit aussi le COMPTE (`user_metadata.prenom`) : le lien de confirmation
@@ -431,6 +434,9 @@ function AuthScreen() {
   // d'autre. Rangé dans le même réglage synchronisé que le champ de Réglages
   // (§11) — un seul propriétaire, `vrm_prenom`.
   const [prenom, setPrenom] = React.useState('');
+  // (22 déc.) « Code créateur » : facultatif, tapé à la main (marche sans aucun traceur).
+  const [codeCreateur, setCodeCreateur] = React.useState(() => { try { return codePartenaireGarde(localStorage); } catch (_) { return ''; } });
+  const [voirCode, setVoirCode] = React.useState(() => !!codeCreateur);
   const [pw, setPw] = React.useState('');
   const [motDePasseVisible, setMotDePasseVisible] = React.useState(false);
   React.useEffect(()=>setMotDePasseVisible(false),[mode]);
@@ -609,7 +615,7 @@ function AuthScreen() {
         // on n'invente pas un prénom vide (§5 : mieux vaut un blanc qu'un faux).
         // (7 déc.) Rangé TOUT DE SUITE (la sauvegarde différée de `save` est annulée quand la session arrive).
         try { if (prenom.trim()) { localStorage.setItem('vrm_prenom', JSON.stringify(prenom.trim())); save('vrm_prenom', prenom.trim()); } } catch (_) {}
-        const r = await authSignUp(email, pw, prenom);
+        const r = await authSignUp(email, pw, prenom, codeCreateur);
         if (!r.ok) { if(attendreEmail(r)){} else if(r.incertain){setMode('in');setInfo(r.error);}else setErr(r.error); }
         else if (r.needsConfirm) { setNeedConfirm(true); setVientDeCreer(true); setMode('in'); setInfo(''); setFinRenvoi(Date.now() + 60 * 1000); }
         else location.reload();
@@ -844,6 +850,14 @@ function AuthScreen() {
                 disabled={busy} value={prenom} onChange={e=>setPrenom(e.target.value.slice(0,24))} style={field}/>
             </label>
           )}
+          {mode==='up' && (voirCode ? (
+            <label className="vrm-cx-champ" data-code-createur=""><span>{tr('partenaires.codeCreateur.champ')} <span style={{fontWeight:400,color:C.muted}}>{tr('auth.champ.facultatif')}</span></span>
+              <input type="text" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={16} placeholder={tr('partenaires.codeCreateur.exemple')}
+                disabled={busy} value={codeCreateur} onChange={e=>setCodeCreateur(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16))} style={field}/>
+            </label>
+          ) : (
+            <button type="button" className="sb-lien" style={{alignSelf:'flex-start',minHeight:44}} onClick={()=>setVoirCode(true)} data-code-createur-ouvrir="">{tr('partenaires.codeCreateur.ouvrir')}</button>
+          ))}
           {mode!=='newpw' && (
             <label className="vrm-cx-champ"><span>{tr('auth.champ.email')}</span>
               <input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder={tr('auth.champ.emailPlaceholder')} required

@@ -196,11 +196,21 @@ async function compteDeLEmail(email) {
 //   { u: {id,email,created_at}, ligne (sa ligne d'abonnement), idsVinted, essaiDeja, proprio }.
 const pasSu = { ok: false, http: 503, raison: 'pas-su', message: 'Pas vérifié. Réessaie dans un instant.' };
 const soiMeme = { ok: false, http: 400, raison: 'soi-meme', message: 'Ce code est le tien : il sert à tes abonnés, pas à ton compte.' };
+// (22 déc.) La durée d'attribution d'un lien (la même que src/partenaires/lien.js `ATTRIBUTION_JOURS`, audit).
+export const ATTRIBUTION_JOURS = 60;
+export function arriveeValide(arriveLe, maintenant = Date.now()) {
+  if (arriveLe === undefined || arriveLe === null || arriveLe === '') return true;
+  const t = Date.parse(String(arriveLe));
+  return Number.isFinite(t) && t <= maintenant + 86400000 && maintenant - t <= ATTRIBUTION_JOURS * 86400000;
+}
 export async function rattacherPartenaire(brut, ctx, maintenant = Date.now()) {
   const code = codePartenaire(brut);
   if (!code) return { ok: false, http: 400, raison: 'code', message: 'Ce code partenaire est incomplet.' };
   const u = ctx && ctx.u;
   if (!u || !UUID.test(String(u.id || ''))) return { ok: false, http: 401, raison: 'session' };
+  // (22 déc.) Un code GARDÉ par l'appareil (bandeau accepté) arrive avec sa date : plus de 60 jours ⇒ oublié.
+  // Un code tapé à la main n'a pas de date (la voie sans traceur) : il vaut toujours.
+  if (!arriveeValide(ctx.arriveLe, maintenant)) return { ok: false, http: 409, raison: 'expire', message: 'Ce lien partenaire date de plus de 60 jours.' };
   if (!service()) return pasSu;
   const lu = await partenaireDeCode(code);
   if (!lu.ok) return lu.absent ? { ok: false, http: 409, raison: 'ferme', message: "Le programme partenaire n'est pas encore ouvert." } : pasSu;

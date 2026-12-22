@@ -1453,7 +1453,8 @@ async function partenaire(req, res) {
   const [ligne, idsVinted, proprio] = await Promise.all([ligneDe(req), lireVintedIds(u.id), proprioAlertes()]);
   if (idsVinted === null) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'Pas vérifié. Réessaie dans un instant.' });
   const essaiDeja = await essaiDejaUtilise(u.email, idsVinted);
-  const r = await rattacherPartenaire(corps.code, { u, ligne, idsVinted, essaiDeja, proprio });
+  const arriveLe = typeof corps.arrive_le === 'string' && corps.arrive_le.length <= 40 ? corps.arrive_le : (corps.arrive_le == null ? undefined : 'illisible');
+  const r = await rattacherPartenaire(corps.code, { u, ligne, idsVinted, essaiDeja, proprio, arriveLe });
   return repondre(res, r.http || (r.ok ? 200 : 400), { ok: r.ok, raison: r.raison, message: r.message, code: r.code });
 }
 // `mode=partenaires` : JULIEN SEUL (le propriétaire de l'installation). GET la liste et les
