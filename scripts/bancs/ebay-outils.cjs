@@ -39,7 +39,7 @@ const adresse = { fullName: 'Client Test', contactAddress: { addressLine1: '1 ru
 const commande = (id, jours, sku, titre, statut, maxEst, prix) => ({ orderId: id, legacyOrderId: id, creationDate: iso(MAINTENANT - jours * JOUR), orderPaymentStatus: 'PAID', orderFulfillmentStatus: statut,
   buyer: { username: 'acheteur_' + id.slice(-1) }, pricingSummary: { total: { value: String(prix.toFixed(2)), currency: 'EUR' } },
   fulfillmentStartInstructions: [{ maxEstimatedDeliveryDate: iso(maxEst), shippingStep: { shipTo: adresse } }],
-  lineItems: [{ lineItemId: 'L' + id.slice(-1), title: titre, sku, legacyItemId: '1100000000' + id.slice(-2), quantity: 1, lineItemCost: { value: String(prix.toFixed(2)), currency: 'EUR' }, lineItemFulfillmentStatus: statut }] });
+  lineItems: [{ lineItemId: 'L' + id.slice(-1), title: titre, sku, legacyItemId: '1100000000' + id.slice(-2), quantity: 1, lineItemFulfillmentInstructions: { shipByDate: iso(MAINTENANT - jours * JOUR + 3 * JOUR), maxEstimatedDeliveryDate: iso(maxEst) }, lineItemCost: { value: String(prix.toFixed(2)), currency: 'EUR' }, lineItemFulfillmentStatus: statut }] });
 const COMMANDES = [
   commande(O_PASSER, 1, SKU(31), 'Gourde isotherme 1 L', 'NOT_STARTED', MAINTENANT + 4 * JOUR, 24),
   commande(O_RETARD, 9, SKU(32), 'Lampe de chevet en laiton', 'FULFILLED', MAINTENANT - 2 * JOUR, 58),
@@ -212,13 +212,13 @@ const capt = async (pg, nom, plein) => { try { await pg.waitForTimeout(600); fs.
 const attendre = (pg, sel, t = 25000) => pg.waitForSelector(sel, { timeout: t });
 async function ouvrirRubrique(pg, cle, racine) {
   try { await pg.goto(`http://localhost:${PORT}/?tab=ebay`, { waitUntil: 'domcontentloaded' }); } catch (_) { await pg.waitForTimeout(500); await pg.goto(`http://localhost:${PORT}/?tab=ebay`, { waitUntil: 'domcontentloaded' }); }
-  await attendre(pg, '[data-ebe-tuiles]');
+  try { await attendre(pg, '[data-espace-ebay]'); await pg.waitForTimeout(800); } catch (e) { await capt(pg, 'echec-onglet'); console.log('   url', pg.url(), (await pg.evaluate(() => document.body.innerText.slice(0, 300))).replace(/\n/g, ' | ')); throw e; }
   const o = await pg.$('[data-ebe-plus-ordi]'); if (o && await o.isVisible()) await o.click(); else await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { detail: { tab: 'ebay' }, cancelable: true })));
-  await attendre(pg, '[data-ebe-feuille] [data-ebe-rubriques]');
+  try { await attendre(pg, '[data-ebe-feuille] [data-ebe-rubriques]'); } catch (e) { await capt(pg, 'echec-feuille'); throw e; }
   const la = await pg.$(`[data-ebe-feuille] [data-ebe-rubrique="${cle}"]`);
   if (!la) return false;
   await la.click();
-  if (racine) await attendre(pg, racine);
+  if (racine) { try { await attendre(pg, racine); } catch (e) { await capt(pg, 'echec-' + cle); console.log('   ', (await pg.evaluate(() => document.body.innerText.slice(0, 400))).replace(/\n/g, ' | ')); throw e; } }
   return true;
 }
 const rubriqueVue = (pg, cle) => pg.evaluate(async (cle) => {
@@ -244,16 +244,19 @@ const ecritures = () => envois.filter((e) => /ecrire$|^expedier$|^stocklot$|^mes
   srv.listen(PORT);
   const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
+    const VUES = (process.env.VUES || '').split(',').filter(Boolean);
     for (const [vp, sombre, nom] of [[{ width: 390, height: 844 }, false, '390-clair'], [{ width: 1512, height: 982 }, true, '1512-sombre'], [{ width: 390, height: 844 }, true, '390-sombre'], [{ width: 1512, height: 982 }, false, '1512-clair']]) {
+      if (VUES.length && !VUES.includes(nom)) continue;
       const complet = nom === '390-clair';
       // ── Outils, Dropshipping éteint
       remettreServeur(); envois = [];
       let { ctx, pg, errs } = await ouvrir(b, vp, sombre, false);
       await essaie(nom + ' · outils', async () => {
         dit(await ouvrirRubrique(pg, 'outils', '[data-edso="outils"]'), `O1 ${nom}. la rubrique « Outils » s'ouvre`);
-        for (const bl of ['niveau', 'surveiller', 'benefice']) await attendre(pg, `[data-edso-bloc="${bl}"]:not([data-n="en-cours"])`);
-        await attendre(pg, '[data-edso-bloc="gpsr"]:not([data-etat="en-cours"])');
-        await attendre(pg, '[data-edso-bloc="dropshipping"]:not([data-actif="pas-su"])');
+        const attendreBloc = async (sel) => { try { await attendre(pg, sel, 15000); } catch (e) { await capt(pg, nom + '-echec-bloc'); const v = await pg.evaluate(() => [...document.querySelectorAll('[data-edso-bloc]')].map((x) => x.getAttribute('data-edso-bloc') + ':' + (x.getAttribute('data-n') || x.getAttribute('data-etat') || x.getAttribute('data-actif')))); throw new Error('bloc ' + sel + ' — ' + v.join(' ')); } };
+        for (const bl of ['niveau', 'surveiller', 'benefice']) await attendreBloc(`[data-edso-bloc="${bl}"]:not([data-n="en-cours"])`);
+        await attendreBloc('[data-edso-bloc="gpsr"]:not([data-etat="en-cours"])');
+        await attendreBloc('[data-edso-bloc="dropshipping"]:not([data-actif="pas-su"])');
         await pg.waitForTimeout(600);
         const etat = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-edso-bloc]')].map((x) => [x.getAttribute('data-edso-bloc'), x.getAttribute('data-n') || x.getAttribute('data-etat') || x.getAttribute('data-actif') || ''])));
         dit(etat.niveau !== 'pas-su' && etat.surveiller !== 'pas-su' && etat.benefice !== 'pas-su', `O2 ${nom}. niveau, à surveiller, bénéfice : LUS`, JSON.stringify(etat));
@@ -318,8 +321,9 @@ const ecritures = () => envois.filter((e) => /ecrire$|^expedier$|^stocklot$|^mes
         dit(rup.join() === 's:VRM-33', `S4 ${nom}. rupture chez le fournisseur : VRM-33`, rup.join());
         const ret = await pg.$$eval('[data-edso-retour]', (l) => l.map((x) => x.getAttribute('data-edso-retour') + '=' + (x.getAttribute('data-a-charge') || '')));
         dit(ret.length === 1 && /=—$/.test(ret[0]), `S5 ${nom}. le retour du casque est relié à sa commande ; à sa charge « — » tant que le port du retour n'est pas saisi`, ret.join());
-        const t = await pg.$eval('[data-edso-bloc="tresorerie"] [data-edso-avance]', (x) => ({ a: x.getAttribute('data-edso-avance'), c: x.getAttribute('data-edso-chez-ebay'), e: x.getAttribute('data-edso-ecart') })).catch(() => null);
-        dit(t && t.c === '95.2' && t.e === '—', `S6 ${nom}. trésorerie : chez eBay 95,20 (solde total), écart tu tant que partielle`, JSON.stringify(t));
+        const t = await pg.evaluate(() => { const g = (a) => { const x = document.querySelector('[data-edso-bloc="tresorerie"] [' + a + ']'); return x ? x.getAttribute(a) : null; }; return { a: g('data-edso-avance'), c: g('data-edso-chez-ebay'), e: g('data-edso-ecart'), n: g('data-connues'), sur: g('data-sur') }; });
+        const attenduE = t && t.n !== t.sur ? '—' : t ? String(Math.round((95.2 - Number(t.a)) * 100) / 100) : '';
+        dit(t && t.a === '35' && t.c === '95.2' && t.e === attenduE, `S6 ${nom}. trésorerie : avancé 35 (le casque expédié, pas encore versé), chez eBay 95,20, écart dit seulement si complet`, JSON.stringify(t));
         dit(!ecritures().length && !envois.some((x) => /publish|achat|order/i.test(String(x.action))), `S7 ${nom}. rien d'écrit, aucune publication, aucun achat`, JSON.stringify(ecritures()));
         const m = await mesures(pg, '[data-edso="dropshipping"]');
         dit(m.horiz <= 0 && !m.hors.length && !m.petits.length && m.pleins <= 1, `V3 ${nom}. dropshipping : rien ne déborde, cibles ≥ 44 px, un plein au plus`, JSON.stringify(m));

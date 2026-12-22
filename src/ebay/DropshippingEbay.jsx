@@ -228,12 +228,12 @@ export default function DropshippingEbay({ compte = 'principal', headers, comman
       </Groupe>
       <Groupe titre={tr('edso.ds.rup.titre')} attrs={{ 'data-edso-bloc': 'ruptures', 'data-n': ruptures ? ruptures.length : 'pas-su' }}>
         {ruptures === null ? (couts === undefined ? <LigneEnCours/> : <LignePasSu onReessayer={relireC}/>) : !ruptures.length ? <Rangee titre={tr('edso.ds.rup.rien')}/>
-          : ruptures.slice(0, 30).map((x) => <Rangee key={x.article} titre={x.article.slice(2)} sousTitre={((ds.fournisseurs || []).find((f) => f.id === x.fournisseur) || {}).nom || ''} valeur={x.stockLe ? jour(x.stockLe) : '—'} attrs={{ 'data-edso-rupture-art': x.article }}/>)}
+          : ruptures.slice(0, 30).map((x) => <Rangee key={x.article} titre={x.article.slice(2)} sousTitre={((ds.fournisseurs || []).find((f) => f.id === x.fournisseur) || {}).nom || ''} valeur={x.stockLe ? jour(x.stockLe) : undefined} attrs={{ 'data-edso-rupture-art': x.article }}/>)}
       </Groupe>
       <Groupe titre={tr('edso.ds.f.titre')} attrs={{ 'data-edso-bloc': 'fournisseurs', 'data-n': (ds.fournisseurs || []).length }}>
         {(notes || []).map((x) => {
           const f = ds.fournisseurs.find((y) => y.id === x.id);
-          return <Rangee key={x.id} titre={x.nom} sousTitre={tr('edso.ds.f.note', { v: x.ventes, r: x.retards, ru: x.ruptures, d: x.delaiMoyen == null ? '—' : nombre(x.delaiMoyen) })} valeur={x.connues ? eur(x.benefice) : '—'} fin="chevron" onClick={() => setFeuille({ sorte: 'fournisseur', fiche: f })} attrs={{ 'data-edso-fournisseur': x.id }}/>;
+          return <Rangee key={x.id} titre={x.nom} sousTitre={tr('edso.ds.f.note', { v: x.ventes, r: x.retards, ru: x.ruptures, d: x.delaiMoyen == null ? '—' : tr('edso.ds.f.jours', { n: nombre(x.delaiMoyen) }) })} valeur={x.connues ? eur(x.benefice) : '—'} fin="chevron" onClick={() => setFeuille({ sorte: 'fournisseur', fiche: f })} attrs={{ 'data-edso-fournisseur': x.id }}/>;
         })}
         <Rangee titre={tr('edso.ds.f.ajouter')} fin="chevron" onClick={ajouterFournisseur} attrs={{ 'data-edso-ajouter-f': '' }}/>
       </Groupe>
