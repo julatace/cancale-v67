@@ -431,7 +431,7 @@ export default {
   "na.ph.marque": "Sa marque",
   "na.ph.modele": "Le nom du modèle",
   "na.ph.taille": "Sa taille",
-  "na.ph.tailleAutre": "Autre pointure (ex. 42,5)",
+  "na.ph.tailleAutre": "Autre taille (ex. 42,5)",
   "na.ph.description": "Ce que l’acheteur doit savoir",
   "na.achat.titre": "Achat",
   "na.achat.pasRelie": "Pas encore relié à un achat",

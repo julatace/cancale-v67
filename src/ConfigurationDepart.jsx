@@ -247,7 +247,7 @@ function corpsEtape(cle, { choix: c, poser, poserEtSuivre = poser, lus, aller, c
         ? 'VRM vérifiera la taille et la marque avant de publier.'
         : mot === 'article'
           ? 'VRM dira « article » ; la taille et la marque sont facultatives.'
-          : 'Plusieurs choix possibles. Tu pourras changer dans Paramètres → Ventes et colis → Je vends.'}</p>
+          : 'Plusieurs choix possibles. Tu pourras changer dans Paramètres → Stock et numéros → Je vends.'}</p>
     </>);
   }
   if (cle === 'plateformes') {

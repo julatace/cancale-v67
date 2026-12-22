@@ -56,7 +56,7 @@ function SansBordereau({ uid, load }) {
   return (
     <Groupe titre={tr('acr.partira')} attrs={{ 'data-acr-bord': String(r.length) }}>
       {!r.length ? <Rangee titre={tr('acr.bord.aucune')}/> : null}
-      {r.slice(0, 5).map((x, i) => <Rangee key={i} titre={x.nom || tr('acr.partira.article')} sousTitre={[x.num ? 'N°' + x.num : '', x.jour ? tr('acr.bord.avant', { jour: x.jour }) : ''].filter(Boolean).join(' · ')} lignes={2} attrs={{ 'data-acr-bord-ligne': String(i) }}/>)}
+      {r.slice(0, 5).map((x, i) => <Rangee key={`${x.num}|${x.jour}|${x.heure}|${x.nom}`} titre={x.nom || tr('acr.partira.article')} sousTitre={[x.num ? 'N°' + x.num : '', x.jour ? tr('acr.bord.avant', { jour: x.jour }) : ''].filter(Boolean).join(' · ')} lignes={2} attrs={{ 'data-acr-bord-ligne': String(i) }}/>)}
       {r.length > 5 ? <Rangee titre={tr('acr.partira.autres', { n: r.length - 5, nb: nombre(r.length - 5) })}/> : null}
     </Groupe>
   );
@@ -95,7 +95,7 @@ function Messages({ ed, sec, ecrire, exemple }) {
         </div>
       ) : null}
       {brouillon.map((t, i) => (
-        <div key={i} className="n-acr-version" data-acr-version={String(i + 1)} data-acr-active={i === active ? '1' : '0'}>
+        <div key={'version-' + String(i + 1)} className="n-acr-version" data-acr-version={String(i + 1)} data-acr-active={i === active ? '1' : '0'}>
           <textarea ref={(el) => { refs.current[i] = el; }} className="n-acr-texte" rows={3} maxLength={1000} value={t} aria-label={tr('acr.version', { n: i + 1 })}
             onFocus={() => setActive(i)} onChange={(e) => { const n = brouillon.slice(); n[i] = e.target.value; setBrouillon(n); }} onBlur={() => enregistrer(brouillon)}/>
           <Bouton variante="texte" taille="compact" onClick={() => { const n = brouillon.filter((_, j) => j !== i); setBrouillon(n); setActive(0); enregistrer(n); }}

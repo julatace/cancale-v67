@@ -13,9 +13,10 @@ import { BoutonExtension } from '../BoutonExtension.jsx';
 import { regleDuCompte, PALIERS_PCT, PALIERS_JOURS, REGLE_CLE } from '../reglesAuto.js';
 import { apercuOffres, baissesPrevues, resumeBaisse, effetAutomatisme, actifDuCompte, EDITION } from './regle.js';
 import ReglagesRegle from './ReglagesRegle.jsx';
+import ReglagesReponses from './ReglagesReponses.jsx';   // (22 déc.) répondre aux acheteurs : essai, profils, négociation, ce que l'IA a appris
 
 const euros = (c) => (Number.isInteger(c) ? `${(c / 100).toLocaleString(localeCourante(), { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })} €` : '—');
-const GARDES = { favorisAuto: 3, offres: 3, refus: 2, paliers: 3, relanceOffres: 2, offreAcceptee: 3, baisse: 3, masquer: 3, retirerLbc: 3, retirerVc: 2, lotFavoris: 3, bordereau: 2, msgVente: 2, msgEvaluation: 2, eval5: 2 };
+const GARDES = { favorisAuto: 3, offres: 3, refus: 2, paliers: 3, relanceOffres: 2, offreAcceptee: 3, repondreAcheteurs: 3, baisse: 3, masquer: 3, retirerLbc: 3, retirerVc: 2, lotFavoris: 3, bordereau: 2, msgVente: 2, msgEvaluation: 2, eval5: 2 };
 
 const effetPhrase = (ef) => { const v = { n: Number(ef.n) || 0, nb: nombre(ef.n) }; if (ef.pasSu) return tr('ac.f.effet.pasSu'); return ef.k === 'mini' ? tr('ac.f.effet.mini', v) : ef.k === 'plancher' ? tr('ac.f.effet.plancher', v) : ef.k === 'refus' ? tr('ac.f.effet.refus', v) : tr('ac.f.effet.liste', v); };
 
@@ -45,7 +46,7 @@ function ApercuBaisse({ uids, regle, load, lireDressing }) {
   );
 }
 
-export default function FeuilleGuide({ a, allumer = false, etat, load, save = null, uids = [], nomDe = (u) => u, lireDressing = null, lireOffresAcceptees = null, Icon = null, trace = null, onJournal = null, onFermer, onConfirmer, onEteindre }) {
+export default function FeuilleGuide({ a, allumer = false, etat, load, save = null, uids = [], nomDe = (u) => u, owner = '', entetes = null, lireAEviter = null, lireMesMessages = null, lireDressing = null, lireOffresAcceptees = null, Icon = null, trace = null, onJournal = null, onFermer, onConfirmer, onEteindre }) {
   const parCompte = a.sorte === 'compte' || a.sorte === 'motif';
   const [choisis, setChoisis] = React.useState(() => new Set(uids));
   const regle0 = a.reglage === REGLE_CLE ? regleDuCompte(load(REGLE_CLE, null), uids[0] || '') : null;
@@ -111,6 +112,7 @@ export default function FeuilleGuide({ a, allumer = false, etat, load, save = nu
         </Groupe>
       ) : null}
       {/* (21 déc.) SES réglages, ici, compte par compte : délai, messages, conditions, « Ce qui partira ». */}
+      {a.cle === 'repondreAcheteurs' && uids.length && typeof save === 'function' ? <ReglagesReponses entetes={entetes} lireAEviter={lireAEviter} lireMesMessages={lireMesMessages} load={load} save={save} uids={uids} nomDe={nomDe} owner={owner}/> : null}
       {EDITION[a.cle] && uids.length && typeof save === 'function' ? <ReglagesRegle a={a} load={load} save={save} uids={uids} nomDe={nomDe} lireOffresAcceptees={lireOffresAcceptees}/> : null}
       {serveur && !on ? <p className="n-auto-fait" data-auto-serveur-ext="">{tr('ac.f.serveur.allumer')}</p> : null}
       {(reglable || serveur) && on ? (

@@ -322,7 +322,7 @@ export default {
   "acr.partira.vers": "gegen {quand}",
   "acr.partira.autres": {"one": "{nb} weiteres, ausgeschlossen oder unsicher", "other": "{nb} weitere, ausgeschlossen oder unsicher"},
   "acr.ex.pseudo": "lea_75",
-  "acr.ex.article": "Air Max 90",
+  "acr.ex.article": "Jeansjacke",
   "acr.pq": "Jede Einstellung gilt für das gewählte Konto und wird sofort gespeichert. Die Erweiterung liest sie vor jedem Versand erneut. Einschalten fragt immer nach deiner Bestätigung.",
   "acr.pq.offre": "„Was gesendet wird“ stammt aus bereits gelesenen Unterhaltungen; die Erweiterung prüft vor dem Schreiben alles erneut (Verkauf, Zahlung, Bewertung).",
   "acr.colissimo": "Colissimo: Abgabe",
@@ -332,4 +332,12 @@ export default {
   "acr.bord.aucune": "Kein Verkauf ohne Etikett",
   "acr.bord.avant": "versenden vor {jour}",
   "acr.pq.bord": "„Was gesendet wird“: die zu versendenden Vinted-Verkäufe dieses Kontos, deren Etikett VRM noch nicht erhalten hat. Die Erweiterung, auf Vinted geöffnet, erstellt es, sobald der Verkauf gelesen ist, einmal pro Verkauf.",
+  // (22 déc., ia-reponses-22dec) répondre aux acheteurs
+  "ac.a.repondreAcheteurs.t": "Käufern antworten",
+  "ac.a.repondreAcheteurs.court": "Die KI antwortet passend zum Artikel",
+  "ac.a.repondreAcheteurs.fait": "Eine Käufernachricht? Eine passende Antwort, nichts erfunden.",
+  "ac.a.repondreAcheteurs.pq": "Die Chrome-KI schreibt nach dem Artikel (Titel, Größe, Zustand, Beschreibung) und der Person (Nachricht, Sprache). Die Regel entscheidet: ein Preis läuft über ein Vinted-Angebot, nie unter deiner Untergrenze, in Stufen; Streit, Rückgabe, Bündel oder aggressive Nachricht bleiben bei dir. Jeder Text wird gefiltert (kein Link, keine Nummer, keine Zahlung außerhalb von Vinted, keine versprochene Frist). Vinted kann Konten einschränken, die zu viele automatische Nachrichten senden: die Limits und die zufällige Pause, Stopp bei der ersten Prüfung.",
+  "ac.a.repondreAcheteurs.g1": "Meldet sich nur, wenn sie hängt",
+  "ac.a.repondreAcheteurs.g2": "Nie unter deiner Untergrenze",
+  "ac.a.repondreAcheteurs.g3": "Streit, Rückgabe, Bündel: bei dir",
 };

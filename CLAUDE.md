@@ -322,8 +322,8 @@ VRM n'achète **jamais** une étiquette, ne pose **jamais** « livraison gratuit
   jamais 200 sur un email pas rangé.
 - Le classement d'un colis se lit **sur le SUJET d'abord** ; un retour se juge phrase
   par phrase (une condition « s'il n'est pas retiré… » ne constate rien).
-- **Un colis caché est un colis perdu** : on n'écarte jamais un colis en silence ; un
-  colis douteux va dans « à vérifier », visible avec son code, jamais « perdu ».
+- **Colis (21 déc.)** : à retirer = un n° de suivi (ou code + transaction) ; sans n°,
+  pas de carte ; n° à plusieurs achats : une carte, « Relier ».
 
 ### Colis et retraits (le résumé — tout le reste : historique colis)
 - « Prêt à imprimer » est porté par la ligne (`pret`) ; Colis se range sur ce qu'il PEUT faire (prêts · en attente · partis).
@@ -465,8 +465,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **22 déc. · Annonce autonome** (une porte IA, double lecture, défauts « Garder », dictée) ; **prix de départ proposé par la règle sur ventes comparables, jamais inventé** · `2026-12-22-annonce-complete.md` · geste : aucun.
-- **22 déc. · IA en ligne** : Tout VRM 25 annonces + 500 réponses/mois, **Illimité 25 €** (nouveau plan `illimite`, plafond caché 2 000/20 000) ; route `api/ai.js?mode=en-ligne`, migration 067 PAS appliquée · `2026-12-22-ia-en-ligne.md` · geste : clé Google, 067, prix Stripe (train ext 11 : `historique-divers.md`, fin).
+- **22 déc. · Banc qualité de l’IA** : 60 cas inventés, vraies fonctions, juste/faux/dangereux, coût, 2 modèles, à blanc en CI ; page IA de Chrome · `2026-12-22-ia-qualite.md` · geste : lancer `lancer.cjs` avec la clé.
+- **22 déc. · Train ext 11 (ext. 5.761.0)** : Publier refait + en série, panneau des offres, offres finales (sûres sans 063/064), automatismes réglables, V-Tools/Souk, vigie Vinted, retours Kops, premier lancement, publication programmée ; aucune migration appliquée · PR #2398 · geste : installer 5.761.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

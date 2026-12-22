@@ -433,7 +433,10 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; if (!c || DETAIL) console.log
         // la requête de B : la route travaille DANS le compte de A — même si
         // rien ne sort, c'est la porte d'un trou. Chez O : seulement ce qui
         // sert à le PRÉVENIR (ses abonnements de notification).
-        const portee = ev.filter((e) => e.genre === 'lecture-autrui' && (e.cible === 'A' || !/^eq\.push_(subs|prefs|journal)$|^like\.signalement_\*$/.test(e.id)));
+        // (22 déc., securite-rls-22dec) + le compte des signalements DU JOUR de B (10 par jour) : seulement les ids qui portent
+        // l'uid de B lui-même (`signalement_AAAAMMJJ*_<uid de B>_*`), jamais ceux d'un autre vendeur.
+        const sigJourB = new RegExp('^like\\.signalement_\\d{8}\\*_' + B.replace(/-/g, '').slice(0, 12) + '_\\*$');
+        const portee = ev.filter((e) => e.genre === 'lecture-autrui' && (e.cible === 'A' || !(/^eq\.push_(subs|prefs|journal)$|^like\.signalement_\*$/.test(e.id) || sigJourB.test(e.id))));
         dit(!portee.length, `${nomAppel} : la route ne lit rien DANS le compte d'un autre`, portee.map((e) => `${e.table} owner=${e.cible} ${e.id}`).join(' ; '));
         const partage = PARTAGE.has(`${FICHIER}:${mode}`);
         if (DETAIL) console.log(`· ${nomAppel} → HTTP ${res.code}${erreur ? ' (levée : ' + erreur.message + ')' : ''} · ${ev.length} évts · ${res.morceaux.join('').slice(0, 160)}`);

@@ -233,7 +233,11 @@ async function passe(nav, L) {
     await page.waitForTimeout(300);
   };
   const lignes = (page) => page.evaluate(() => [...document.querySelectorAll('[data-atvp-compte]')].map((e) => ({ c: e.getAttribute('data-atvp-compte'), on: e.getAttribute('data-atvp-on'), mode: e.getAttribute('data-atvp-mode'), off: e.disabled })));
-  const seulVinted = async (page) => { for (const l of await lignes(page)) if (l.on === '1' && !l.c.startsWith('vinted')) await toucher(page, tactile, `[data-atvp-compte="${l.c}"]`); await page.waitForTimeout(150); };
+  // (22 déc., train ext 11) « Publier » est guidé en 4 étapes (sites → détails → prix → vérifier, `ETAPES_PUBLIER`, publier-refonte) :
+  //    le bouton qui publie n'existe qu'à « vérifier ». Le banc passe les étapes par « Continuer » (le geste de l'utilisateur), sans rien
+  //    remplir de plus : une étape qui refuse (prix illisible, aucun site) laisse le bouton absent et le contrôle qui suit ROUGIT.
+  const versVerifier = async (page) => { for (let i = 0; i < 4; i++) { if (await page.$('[data-atvp-publier]')) return; const c = await page.$('[data-pg-continuer]'); if (!c) return; await toucher(page, tactile, '[data-pg-continuer]'); await page.waitForTimeout(260); } };
+  const seulVinted = async (page) => { for (const l of await lignes(page)) if (l.on === '1' && !l.c.startsWith('vinted')) await toucher(page, tactile, `[data-atvp-compte="${l.c}"]`); await page.waitForTimeout(150); await versVerifier(page); };
   const suivi = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-atvp-site]')].map((e) => [e.getAttribute('data-atvp-site'), { etat: e.getAttribute('data-atvp-etat'), geste: e.getAttribute('data-atvp-geste'), code: e.getAttribute('data-atvp-code'),
     annuler: !!e.querySelector('[data-atvp-annuler]'), voir: (e.querySelector('[data-atvp-voir]') || {}).href || '', precis: !!e.querySelector('[data-atvp-precis]'), faire: !!e.querySelector('[data-atvp-faire]') }])));
   const bouton = (page) => page.evaluate(() => { const b = document.querySelector('[data-atvp-publier]'); return b ? { n: b.getAttribute('data-atvp-publier'), k: b.getAttribute('data-atvp-bouton'), off: b.disabled } : null; });

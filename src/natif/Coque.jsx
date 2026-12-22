@@ -134,7 +134,7 @@ export function FeuillePlus({ ouverte = false, onFermer, groupes = [], actif = '
               titre={o.libelle}
               icone={o.iconeLaterale || o.icone}
               valeur={o.valeur}
-              pastille={o.pastille ? (o.pastille === true ? <Pastille ton="ambre">{tr('natif.plus.nouveau')}</Pastille> : <Pastille ton="ambre-plein" libelle={o.libellePastille || ''}>{o.pastille}</Pastille>) : null}
+              pastille={<>{o.nouveaux || null}{o.pastille ? (o.pastille === true ? <Pastille ton="ambre">{tr('natif.plus.nouveau')}</Pastille> : <Pastille ton="ambre-plein" libelle={o.libellePastille || ''}>{o.pastille}</Pastille>) : null}</>}
               fin={o.interrupteur ? null : (o.cle === actif ? 'coche' : 'chevron')}
               interrupteur={o.interrupteur || null}
               onClick={o.interrupteur ? null : () => { if (onFermer) onFermer(); if (o.onChoisir) o.onChoisir(o.cle); else if (onChoisir) onChoisir(o.cle); }}
@@ -273,7 +273,7 @@ export function Coque({ onglets = [], plus = [], actif = '', onChoisir, titre = 
                 titre={o.libelle}
                 icone={o.iconeLaterale || o.icone}
                 valeur={o.valeur}
-                pastille={o.pastille ? <Pastille ton="ambre-plein" libelle={o.libellePastille || ''}>{o.pastille}</Pastille> : null}
+                pastille={<>{o.nouveaux || null}{o.pastille ? <Pastille ton="ambre-plein" libelle={o.libellePastille || ''}>{o.pastille}</Pastille> : null}</>}
                 fin={o.cle === actif ? 'coche' : 'chevron'}
                 onClick={() => choisirPlus(o)}
                 attrs={{ 'data-n-plus-entree': o.cle }}

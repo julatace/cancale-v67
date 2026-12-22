@@ -54,7 +54,7 @@ export async function choisirMarque(session, marques, lu, resume, { signal } = {
   const cand = (exactes.length > 1 ? exactes : l.filter((x) => norm(x.t).includes(c) || c.includes(norm(x.t)) && norm(x.t).length >= 3))
     .sort((a, b) => a.t.length - b.t.length).slice(0, MARQUES_CHOIX);
   if (!cand.length) return null;
-  const [i] = await choisirDansListe(session, resume + '\nQuelle marque de la liste de Vinted ?', cand.map((x) => x.t), { signal });
+  const [i] = await choisirDansListe(session, resume + '\nWhich brand from the Vinted list?', cand.map((x) => x.t), { signal });
   return i == null ? null : { id: cand[i].id, t: cand[i].t };
 }
 
@@ -108,7 +108,7 @@ export async function iaToutRemplir({ api, images = [], image = false, fiche = n
     const avecImage = !!(image && images && images.length);
     try { session = await api.create({ initialPrompts: [{ role: 'system', content: CONSIGNE }], ...(avecImage ? { expectedInputs: [{ type: 'text' }, { type: 'image' }] } : {}) }); } catch (_) { session = null; }
     if (!session) return { ...vide, raison: 'absente' };
-    const resume = resumeCommun(articleDeFiche(fiche, saisi)) || 'Article : voir la photo.';
+    const resume = resumeCommun(articleDeFiche(fiche, saisi)) || 'Item: see the photo.';
     const out = { ...vide };
     // 1. La catégorie (sauf s'il l'a choisie) — c'est elle qui dit quels attributs Vinted demande.
     let catId = court(saisi && saisi.catalogId, 12);

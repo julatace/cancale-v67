@@ -81,7 +81,7 @@ export function ProgrammerVue({ n, titres = [], compte = '', maintenant, onPlan 
         <div className="se-ligne"><b id="se-prog-apercu" className="se-carte-titre se-flex">{tr('se.prog.apercu')}</b>
           {plan.ok && esp.mode === 'hasard' ? <button type="button" className="se-retirage" onClick={() => setGraine((g) => g + 1)} data-se-prog-retirer=""><Glyphe nom="sync" taille={16}/><span>{tr('se.prog.retirer')}</span></button> : null}</div>
         {plan.ok ? <ol className="se-plan" data-se-prog-heures={plan.heures.length}>
-          {plan.heures.map((h, i) => <li key={i} className="se-plan-l" data-se-prog-h={h}><span className="se-plan-h">{heureCourte(h, maintenant)}</span><span className="se-plan-t">{titres[i] || tr('se.articleN', { n: i + 1 })}</span></li>)}
+          {plan.heures.map((h, i) => <li key={h} className="se-plan-l" data-se-prog-h={h}><span className="se-plan-h">{heureCourte(h, maintenant)}</span><span className="se-plan-t">{titres[i] || tr('se.articleN', { n: i + 1 })}</span></li>)}
         </ol> : <p className="se-raison" role="status" data-se-prog-raison={plan.raison}>{tr('se.prog.raison.' + plan.raison, { n: plan.tient || 0 })}</p>}
         <p className="se-note">{tr('se.prog.note')}</p>
       </section>

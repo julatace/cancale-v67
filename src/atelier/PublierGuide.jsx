@@ -8,6 +8,7 @@
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { montant } from '../format.js';
 import { Glyphe } from '../natif/icones.jsx';
 import { ETAPES_PUBLIER, PAS_FRISE } from './publier.js';
 
@@ -40,7 +41,7 @@ export function BandeArticle({ photo, titre, numero, prix = null }) {
 // (21 déc., le « moment 6 » validé par Julien) UN CHIFFRE QUI DÉFILE jusqu'à sa valeur (500 ms, ease-out, chiffres tabulaires,
 // largeur réservée : rien ne bouge autour). Mouvement réduit : la valeur tout de suite. La valeur finale est TOUJOURS celle donnée.
 export function ChiffreRoule({ valeur, duree = 520 }) {
-  const fmt = (v) => (Math.round(v * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  const fmt = (v) => montant(Math.round(v * 100) / 100);   // (22 déc.) le montant dans la langue de VRM (src/format.js)
   const [v, setV] = React.useState(() => (mouvementReduit() ? valeur : 0));
   const de = React.useRef(mouvementReduit() ? valeur : 0);
   React.useEffect(() => {
@@ -66,7 +67,7 @@ export function AnneauPublication({ frises, fini }) {
         <circle cx="32" cy="32" r={R} className="pg-anneau-fond"/>
         <circle cx="32" cy="32" r={R} className="pg-anneau-plein" strokeDasharray={C} strokeDashoffset={C * (1 - k)}/>
         {Array.from({ length: total }, (_, i) => { const a = (i / total) * 2 * Math.PI - Math.PI / 2;
-          return <line key={i} className={'pg-anneau-cran' + (i < faits ? ' is-fait' : '')} x1={32 + Math.cos(a) * 21} y1={32 + Math.sin(a) * 21} x2={32 + Math.cos(a) * 18} y2={32 + Math.sin(a) * 18}/>; })}
+          return <line key={'cran-' + String(i)} className={'pg-anneau-cran' + (i < faits ? ' is-fait' : '')} x1={32 + Math.cos(a) * 21} y1={32 + Math.sin(a) * 21} x2={32 + Math.cos(a) * 18} y2={32 + Math.sin(a) * 18}/>; })}
       </svg>
       <span className="pg-anneau-coeur">{fini ? <Glyphe nom="check" taille={20}/> : <small>{Math.round((faits / total) * 100)}%</small>}</span>
     </div>);

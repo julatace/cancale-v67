@@ -120,7 +120,7 @@ export async function choisirDansListe(session, question, options, { multi = fal
   const schema = multi
     ? { type: 'object', properties: { choix: { type: 'array', items: { type: 'string', enum: valeurs }, maxItems: n } }, required: ['choix'] }
     : { type: 'object', properties: { choix: { type: 'string', enum: valeurs } }, required: ['choix'] };
-  const texte = String(question || '') + '\nRéponds par une valeur du schéma, mot pour mot, ou "' + AUCUNE + '".';
+  const texte = String(question || '') + '\nAnswer with one value of the schema (a French label), copied word for word, or "' + AUCUNE + '".';
   const entree = images && images.length ? [{ role: 'user', content: [{ type: 'text', value: texte }, ...images.slice(0, 3).map((b) => ({ type: 'image', value: b }))] }] : texte;
   const opts = { responseConstraint: schema, ...(signal ? { signal } : {}) };
   let q = session, neuve = false;
@@ -144,15 +144,16 @@ export async function choisirUn(session, question, options, { images = null, sig
   const [i] = await choisirDansListe(session, question, options, { images, signal });
   return i == null ? -1 : i;
 }
-export const consigne = (site) => 'Tu aides un vendeur à publier un article d’occasion sur ' + (NOMS_SITE[site] || 'un site de vente')
-  + '. Tu choisis UNIQUEMENT parmi les valeurs proposées, mot pour mot. Si aucune ne convient avec certitude, réponds "' + AUCUNE + '".';
+// (22 déc., fusion ia-qualite) consigne en ANGLAIS comme le train ext 11 (langue d'entrée documentée de la Prompt API) ; les libellés restent en français.
+export const consigne = (site) => 'You help a seller list a second-hand item on ' + (NOMS_SITE[site] || 'a selling site')
+  + '. Answer ONLY with one of the given French labels, copied word for word, never translated. If none fits with certainty, answer "' + AUCUNE + '".';
 // LE résumé de l'article (le seul : iaPublier.js l'emprunte) — titre, marque, modèle, couleur, matière, description, ce qu'il a dit.
 export function resumeArticle(article) {
   const a = article || {};
-  const parts = [['Titre', court(a.titre, 160)], ['Marque', court(a.marque, 60)], ['Modèle', court(a.modele, 80)], ['Couleur', court(a.couleur, 60)], ['Matière', court(a.matiere, 60)],
-    ['Description', court(a.description, 300)], ['Ce que dit le vendeur', court(a.texte, 300)]]
-    .filter(([, x]) => x).map(([k, x]) => k + ' : ' + x);
-  return parts.length ? 'Article — ' + parts.join(' · ') + '.' : '';
+  const parts = [['Title', court(a.titre, 160)], ['Brand', court(a.marque, 60)], ['Model', court(a.modele, 80)], ['Colour', court(a.couleur, 60)], ['Material', court(a.matiere, 60)],
+    ['Description', court(a.description, 300)], ['Seller notes', court(a.texte, 300)]]
+    .filter(([, x]) => x).map(([k, x]) => k + ': ' + x);
+  return parts.length ? 'Item: ' + parts.join(' | ') + '.' : '';
 }
 // LA descente dans l'arbre — la SEULE de VRM (22 déc., annonce-complete : src/publier/iaPublier.js l'emprunte pour Vinted).
 // Rend l'identifiant de la FEUILLE (ou null) ; `detail: true` ⇒ { id, ids, noms } ; `surCran(noms)` : chaque cran choisi.
@@ -161,7 +162,7 @@ export async function descendreArbre(session, arbre, site, resume, { images = nu
   let l = arbre.racines; const noms = [], ids = [];
   for (let prof = 0; prof < PROF_MAX; prof++) {
     const choix = l.filter((nd) => nd && (nd.e || !nd.vide));
-    const q = resume + '\n' + (prof ? 'Dans « ' + noms.join(' > ') + ' », quelle sous-catégorie de ' + (NOMS_SITE[site] || '') + ' ?' : 'Quelle catégorie de ' + (NOMS_SITE[site] || '') + ' ?');
+    const q = resume + '\n' + (prof ? 'Inside "' + noms.join(' > ') + '", which ' + (NOMS_SITE[site] || '') + ' subcategory?' : 'Which ' + (NOMS_SITE[site] || '') + ' category?');
     const i = await choisirUn(session, q, choix.map((nd) => nd.t), { images: prof === 0 ? images : null, signal });
     if (i < 0) return null;
     const nd = choix[i]; noms.push(nd.t); ids.push(String(nd.id));
@@ -197,7 +198,7 @@ export async function proposerCategorie({ site, arbre, at = '', article = {}, ap
       if (signal) { if (signal.aborted) suivre(); else try { signal.addEventListener('abort', suivre, { once: true }); } catch (_) {} }
       try {
         if (signal && signal.aborted) return vide;
-        const id = await descendreArbre(session, arbre, site, resume || 'Article : voir la photo.', { images: avecImage ? images : null, signal: ctl ? ctl.signal : undefined });
+        const id = await descendreArbre(session, arbre, site, resume || 'Item: see the photo.', { images: avecImage ? images : null, signal: ctl ? ctl.signal : undefined });
         const c = id ? choixFeuille(arbre, id, at) : null;     // revérifié : une FEUILLE de CET arbre, sinon rien
         if (c) return { par: 'ia', candidates: [c] };
       } finally { if (minuteur) clearTimeout(minuteur); try { signal && signal.removeEventListener('abort', suivre); } catch (_) {} fermer(session); }

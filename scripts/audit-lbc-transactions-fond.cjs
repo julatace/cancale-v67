@@ -87,7 +87,9 @@ function monter({ modele = true, pageMoi = MOI, pageSession = null, store = {} }
   const porte = { r: { ok: true, available: 4500, incoming: 1200, moi: MOI } };
   f.ctx.lbcLecture = async (compte, quoi) => (quoi === 'portefeuille' ? porte.r : { ok: false, code: 'banc' });
   const faits = []; const noter0 = f.ctx.noterRobot; f.ctx.noterRobot = async (...a) => { faits.push(a); return noter0(...a); };
-  return { f, page, faits, porte, dits: () => (f.store.vrmRobotDits || []).filter((x) => x.quoi === 'txlbc') };
+  return { f, page, faits, porte, dits: () => (f.store.vrmRobotDits || []).filter((x) => x.quoi === 'txlbc' || (x.quoi === 'bordereau' && x.p === 'leboncoin')) };
+// (22 déc., train ext 11) un bordereau Leboncoin passe par la règle commune `robotBordereauCapte` (quoi 'bordereau', B3) :
+// la bulle de la page le garde sous ce nom, les ventes et achats restent 'txlbc'.
 }
 const ventes = (f) => (f.lignes.lbc_ventes && f.lignes.lbc_ventes.ventes) || {};
 const detailsDemandes = (page) => page.demandes.map((u) => (RE_DETAIL.exec(u) || [])[1]).filter(Boolean);

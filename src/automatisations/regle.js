@@ -44,6 +44,9 @@ export const AUTOMATISMES = Object.freeze([
   // VRM ») L'OFFRE ACCEPTÉE PAS PAYÉE : la règle « offre » des relances (`vinted_bleam.comptes[uid].relances`, motif `offre`,
   // src/relancesAcheteurs.js) — sorte 'motif' : allumée = SA case ET son automatique, par compte.
   { cle: 'offreAcceptee', groupe: 'offres', sorte: 'motif', reglage: 'vinted_bleam', section: 'relances', motif: 'offre', journal: [] },
+  // (22 déc., ia-reponses-22dec) RÉPONDRE AUX ACHETEURS : l'IA de Chrome écrit, la règle décide (src/reponseAcheteur.js) ; éteint,
+  // puis en ESSAI (rien ne part) jusqu'à SON « Passer en réel » ; journal sorte 'reponse'.
+  { cle: 'repondreAcheteurs', groupe: 'offres', sorte: 'compte', reglage: 'vinted_bleam', section: 'repondreAcheteurs', journal: ['reponse'] },
   { cle: 'baisse', groupe: 'prix', sorte: 'compte', reglage: REGLE_CLE, journal: ['baisse', 'prix'] },
   { cle: 'masquer', groupe: 'ailleurs', sorte: 'fixe', journal: ['masquer'] },
   { cle: 'retirerLbc', groupe: 'ailleurs', sorte: 'site', reglage: 'vrm_retirer_partout_reglage', site: 'leboncoin', journal: ['retrait'] },
@@ -60,7 +63,7 @@ export const automatisme = (cle) => AUTOMATISMES.find((a) => a.cle === cle) || n
 // (17 déc., fusion avec #2066) LA TRACE : chaque automatisme d'ici et SA clé dans la liste fermée (src/automatisations/cles.js),
 // celle que portent les gestes du journal tracé par le serveur (`cleAuto`). `null` : aucune clé de la liste ne le désigne seul
 // (« Refuser » vit dans la clé des offres ; Vestiaire, eBay ont leur propre écran) — jamais une clé voisine prêtée.
-export const TRACE = Object.freeze({ offres: 'offres_accepter', refus: null, paliers: 'offres_paliers', relanceOffres: 'offres_relance', offreAcceptee: null, baisse: 'prix_baisse',
+export const TRACE = Object.freeze({ offres: 'offres_accepter', refus: null, paliers: 'offres_paliers', relanceOffres: 'offres_relance', offreAcceptee: null, repondreAcheteurs: null, baisse: 'prix_baisse',
   masquer: 'masquer_ailleurs', retirerLbc: 'retirer_partout', retirerVc: null, ebay: null, favorisAuto: 'favoris_messages', lotFavoris: 'favoris_lot',
   bordereau: 'av_bordereau', msgVente: 'av_msg_vente', msgEvaluation: 'av_msg_evaluation', eval5: 'av_eval5' });
 

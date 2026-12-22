@@ -12,6 +12,7 @@ import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { Glyphe, Pourquoi } from '../natif/index.js';
 import { comparaisonMinimum } from '../actionsClaires.js';
+import '../messages/messages-21dec.css';   // (21 déc., messages-favoris) la carte d'offre comme Vinted : à gauche, l'état « Proposée »
 
 const heure = (ts) => { const d = ts ? new Date(ts) : null; return d && Number.isFinite(d.getTime()) ? d.toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) : ''; };
 const ok = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
@@ -30,8 +31,9 @@ export function CarteOffre({ qui = '', offre, affiche = null, mini = null, fmt, 
   const aide = [ecart != null ? tr('agir.offre.ecart', { n: ecart }) : null,
     cmp.etat === 'minimum-atteint' ? tr('beau.offre.miniOk') : cmp.etat === 'sous-minimum' ? tr('mpro.offre.sousMini', { m: fmt(cmp.ecart) }) : null].filter(Boolean).join(' · ');
   return (
-    <section className="vrm-mp-offre" data-mp-offre="" aria-label={tr('mpro.offre.titre', { m: fmt(offre) })} {...(attrs || {})}>
-      {qui || h ? <p className="vrm-mp-offre-qui"><span className="vrm-sensible" data-stream-type="acheteur">{qui}</span>{qui && h ? ' · ' : ''}{h ? <time dateTime={new Date(quand).toISOString()}>{h}</time> : null}</p> : null}
+    <section className="vrm-mp-offre vmo-actionnable" data-mp-offre="" data-vmo-etat="proposee" aria-label={tr('mpro.offre.titre', { m: fmt(offre) })} {...(attrs || {})}>
+      <p className="vrm-mp-offre-qui"><span className="vrm-mp-offre-qui-t">{qui ? <span className="vrm-sensible" data-stream-type="acheteur">{qui}</span> : null}{qui && h ? ' · ' : ''}{h ? <time dateTime={new Date(quand).toISOString()}>{h}</time> : null}</span>
+        <span className="vmo-tag vmo-ton-ambre" data-vmo-tag="proposee">{tr('mo.etat.proposee')}</span></p>
       <p className="vrm-mp-offre-prix">
         <span className="vrm-mp-offre-de">{tr('mpro.offre.de')}</span>{' '}<b data-montant="" data-mp-montant={String(offre)}>{fmt(offre)}</b>
         {barre ? <s className="vrm-mp-offre-affiche" data-mp-affiche={String(affiche)} aria-label={tr('mpro.offre.affiche', { m: fmt(affiche) })}>{fmt(affiche)}</s> : null}
