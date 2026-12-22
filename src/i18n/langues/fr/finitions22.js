@@ -42,4 +42,6 @@ export default {
   "flux.baisseFavori.court": "Un article que tu aimes baisse.",
   "flux.favoriVendu": "Favori vendu",
   "flux.favoriVendu.court": "Un article que tu aimes est parti.",
+  "fin22.colis.anciens": {"one": "{n} colis vendu il y a plus de 7 j", "other": "{n} colis vendus il y a plus de 7 j"},
+  "fin22.colis.anciensGeste": "Pas encore partis · voir les colis",
 };

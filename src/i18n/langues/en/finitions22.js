@@ -42,4 +42,6 @@ export default {
   "flux.baisseFavori.court": "An item you like is cheaper.",
   "flux.favoriVendu": "Favourite sold",
   "flux.favoriVendu.court": "An item you like is gone.",
+  "fin22.colis.anciens": {"one": "{n} parcel sold over 7 days ago", "other": "{n} parcels sold over 7 days ago"},
+  "fin22.colis.anciensGeste": "Not sent yet · see parcels",
 };

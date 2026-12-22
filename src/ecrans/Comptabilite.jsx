@@ -25608,8 +25608,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // forme courte (le nombre ; la limite du plus pressé en trois mots, `limiteCourte`), la phrase entière reste dans
             // l'infobulle et le nom du bouton (`plein`). Même source, aucun mot inventé.
             // (14 déc., audit #23) « 63 colis pressés · Date limite inconnue » se contredisait : sans date LUE, ils sont « à vérifier », pas pressés.
-            const courtL = presses.length===1 ? tr('fin17.colis.un') : verif && !luSansDepot && !fraisV ? tr('fin17.colis.verifier', { n: presses.length }) : tr('fin17.colis.presses', { n: presses.length });
-            const quandC = luSansDepot ? tr('journee.pasDeposeCourt') : fraisV ? tr('envois.aConfirmerCourt') : verif ? tr('journee.limiteInconnueCourt') : limiteCourte(quand);
+            // (22 déc., finitions — regard revendeur n° 8 : « 27 colis à vérifier · Date limite inconnue », héros vague, sans geste) Sans date
+            // LUE et vente + 7 j dépassé : on dit ce qui est SU (vendus il y a plus de 7 j, pas encore partis) et le geste (la ligne ouvre Colis).
+            const sansDateLue = !!(verif && !luSansDepot && !fraisV);
+            const courtL = presses.length===1 && !sansDateLue ? tr('fin17.colis.un') : sansDateLue ? tr('fin22.colis.anciens', { n: presses.length }) : tr('fin17.colis.presses', { n: presses.length });
+            const quandC = luSansDepot ? tr('journee.pasDeposeCourt') : fraisV ? tr('envois.aConfirmerCourt') : verif ? tr('fin22.colis.anciensGeste') : limiteCourte(quand);
             jobs.push({ id:'colis-limite', n:presses.length, icon:'truck', color:C.warn, urgent:!!p.depasse,
               title: titreL, sub: subL, court: courtL, detail: quandC ? quandC.charAt(0).toUpperCase() + quandC.slice(1) : '', plein: `${titreL} — ${subL}`,
               tab:'cat_bord', prio:p.depasse?0.15:0.6, limiteHeure:p.heure||'',
@@ -27705,7 +27708,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               // ── PRIX À BAISSER (les conseils de prix, la liste d'Annonces).
               const xP = Tc('prix');
               // (9 déc., ebay-seul) « Prix à baisser » lit les annonces VINTED : sans Vinted, la case se tait (jamais une brique qui attend).
-              if (xP && visT('prix').montree && !sansAchatsVinted) {
+              // (22 déc., finitions — regard revendeur n° 11 : « Prix à baisser · 0 », une tuile sans geste, un ovale vide à 2560) Rien à baisser
+              // (lu, 0) ⇒ la tuile se tait ; « pas su » reste dit (—). La liste complète reste dans Annonces.
+              if (xP && visT('prix').montree && !sansAchatsVinted && (xP.pasSu || nDe(xP) > 0)) {
                 const n = nDe(xP);
                 out.simples.push({ id: 'prix', lib: tr('sj.l.prixBaisser'), aria: tr('sj.aria.prixBaisser', { n: xP.pasSu ? '—' : n }), attrs: attrsCase(xP), vide: !xP.pasSu && n === 0,
                   tasse: { n: xP.pasSu ? '—' : String(n), l: tr('sj.t.prixBaisser') },

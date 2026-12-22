@@ -42,4 +42,6 @@ export default {
   "flux.baisseFavori.court": "Un articolo che ti piace costa meno.",
   "flux.favoriVendu": "Preferito venduto",
   "flux.favoriVendu.court": "Un articolo che ti piace è venduto.",
+  "fin22.colis.anciens": {"one": "{n} pacco venduto più di 7 giorni fa", "other": "{n} pacchi venduti più di 7 giorni fa"},
+  "fin22.colis.anciensGeste": "Non ancora partiti · vedi i pacchi",
 };

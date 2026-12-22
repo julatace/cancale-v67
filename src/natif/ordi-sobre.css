@@ -320,3 +320,8 @@
   html:root:root:root:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-reduire { order: 2 !important; flex: none !important; width: 40px !important; min-width: 40px !important; height: 40px !important; }
 }
 }
+/* (22 déc., finitions — regard revendeur n° 13 : à 2560 px la ligne d'alerte d'Aujourd'hui s'étirait sur toute la largeur) Elle garde
+   la largeur d'une ligne qu'on lit : 760 px au plus, alignée à gauche comme le titre. */
+@media (min-width: 1280px) {
+  html:root:root:root body .n-v4-journee > [data-tb="alertes"] { max-width: 760px !important; }
+}
