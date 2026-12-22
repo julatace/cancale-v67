@@ -222,7 +222,7 @@ export function marqueTardive({ itemId, uid, cur, code, suivis, numeros = {}, re
   const num = str(s.num) || str(numeros[anc] && numeros[anc].numero);
   if (!num || !reprenable(num) || cle(num) === cle(cur.numero)) return null;
   if (str(cur.recreeDe) && str(cur.recreeDe) !== anc) return null;      // reprise d'une AUTRE annonce : jamais
-  if (presente(anc) || numeroPresentAilleurs(cle(num))) return null;
+  if (presente(anc) || numeroPresentAilleurs(cle(num)) || vendu(cle(num))) return null;   // son N° pris par une vente : jamais
   if (reponse && reponse.choix === 'non' && Array.isArray(reponse.anciens) && reponse.anciens.map(String).includes(anc)) return null;
   return { ancien: anc, numero: num, titre: str(s.titre) };
 }
