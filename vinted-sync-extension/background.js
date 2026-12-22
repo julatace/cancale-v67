@@ -22723,6 +22723,7 @@ const NOTIF_FOND = {
   toucher: { fr: 'Touche pour ouvrir le panneau.', en: 'Tap to open the panel.', es: 'Toca para abrir el panel.', it: 'Tocca per aprire il pannello.', de: 'Tippe, um das Panel zu öffnen.' },
   num: { fr: 'N° {n}', en: 'No. {n}', es: 'N.º {n}', it: 'N. {n}', de: 'Nr. {n}' },
   annonce: { fr: 'annonce {id}', en: 'listing {id}', es: 'anuncio {id}', it: 'annuncio {id}', de: 'Anzeige {id}' },
+  ra_titre: { fr: 'L’IA te passe la main · {qui}', en: 'The AI hands over to you · {qui}', es: 'La IA te pasa el control · {qui}', it: 'L’IA ti passa la mano · {qui}', de: 'Die KI übergibt an dich · {qui}' },
   ag_titre: { fr: 'Agent VRM arrêté · {qui}', en: 'VRM agent stopped · {qui}', es: 'Agente VRM detenido · {qui}', it: 'Agente VRM fermato · {qui}', de: 'VRM-Agent gestoppt · {qui}' },
   ag_robot: { fr: 'Vinted demande une vérification sur ce compte.', en: 'Vinted asks for a check on this account.', es: 'Vinted pide una verificación en esta cuenta.', it: 'Vinted chiede una verifica su questo account.', de: 'Vinted verlangt eine Prüfung für dieses Konto.' },
   ag_pause: { fr: 'Vinted a demandé de ralentir sur ce compte.', en: 'Vinted asked to slow down on this account.', es: 'Vinted pidió ir más despacio en esta cuenta.', it: 'Vinted ha chiesto di rallentare su questo account.', de: 'Vinted hat für dieses Konto um Verlangsamung gebeten.' },
@@ -51465,6 +51466,9 @@ function raReglage(o) {
     // (22 déc., décision de Julien : « elle doit tout faire toute seule ») : allumé = il agit pour de vrai ; « Essayer sans
     // envoyer » est un interrupteur FACULTATIF, éteint par défaut.
     essai: x.essai === true,
+    // (22 déc., Julien) LA LANGUE : par défaut celle de VRM du VENDEUR ; « S'adapter à la langue de l'acheteur » (éteint par
+    // défaut) ⇒ celle détectée SÛREMENT sur son message, sinon celle du vendeur.
+    langueAcheteur: x.langueAcheteur === true,
     profil: RAC_PROFILS.includes(x.profil) ? x.profil : 'gentil',
     style: RAC_STYLES.includes(x.style) ? x.style : 'equilibre',
     tours: raEnt(x.tours, RAC_TOURS_MIN, RAC_TOURS_MAX, RAC_TOURS_DEFAUT),
@@ -51617,9 +51621,13 @@ function raDecider(ctx) {
   const cle = String(c.conv || '') + ':' + agEmpreinte(question);
   const rep = c.repondues && typeof c.repondues.has === 'function' ? c.repondues : new Set(Array.isArray(c.repondues) ? c.repondues : []);
   if (rep.has(cle)) return { geste: 'rien', raison: 'deja_repondu', cle };
-  const langue = rrLangue(question) || (RAC_LANGUES.includes(c.langueUi) ? c.langueUi : 'fr');
+  const langueVendeur = RAC_LANGUES.includes(c.langueUi) ? c.langueUi : 'fr';
+  const R0 = raReglage(c.reglage);
+  // La langue de l'acheteur : celle du détecteur de Chrome (`langueDetectee`, déjà jugée sûre par l'appelant), sinon la règle.
+  const lgA = RAC_LANGUES.includes(c.langueDetectee) ? c.langueDetectee : rrLangue(question);
+  const langue = R0.langueAcheteur && RAC_LANGUES.includes(lgA) ? lgA : langueVendeur;
   const T = raType(question);
-  const base = { type: T.type, cle, question, langue };
+  const base = { type: T.type, cle, question, langue, langueVendeur };
   const aJulien = (raison) => Object.assign({ geste: 'a_julien', raison, sansIA: false }, base);
   if (T.type === 'risque') return aJulien('risque_' + T.risque);
   if (T.type === 'lot') return aJulien('lot');
@@ -52839,7 +52847,7 @@ async function raArrete(uid) { const l = await raLigne(uid); return l ? l.arret 
 // LE VENDEUR N'EST PRÉVENU QUE QUAND ELLE BLOQUE (décision de Julien, 22 déc.) : question sans fait, lot, litige, refus de la
 // garde, dernier prix refusé… UNE notification par conversation (marquée en base AVANT : deux Chrome, une seule), avec le
 // résumé d'une ligne (`raResume`). Rend true si elle part.
-async function raPrevenir(uid, e, resume) {
+async function raPrevenir(uid, e, resume, langueV = null) {
   const conv = String((e && e.conv) || '');
   if (!/^[1-9]\d{0,19}$/.test(conv)) return false;
   let deja = false;
@@ -52853,7 +52861,7 @@ async function raPrevenir(uid, e, resume) {
   if (deja || r !== true) return false;
   try {
     if (chrome.notifications && chrome.notifications.create) {
-      const l = langueFond();
+      const l = RAC_LANGUES.includes(langueV) ? langueV : langueFond();   // ce que voit le VENDEUR : SA langue VRM
       let qui = ''; try { qui = String(await loginDe(String(uid), { attendreMs: 800 }) || ''); } catch (_) { qui = ''; }
       chrome.notifications.create('vrm-ra-' + conv, { type: 'basic', iconUrl: 'icon-128.png', title: tFond('ra_titre', { qui: qui || 'Vinted' }, l), message: [String(resume || ''), tFond('toucher', null, l)].filter(Boolean).join(' ') }, () => { void chrome.runtime.lastError; });
     }
@@ -52863,7 +52871,8 @@ async function raPrevenir(uid, e, resume) {
 // Une conversation qui REVIENT au vendeur : notée « à toi » et, si c'est un blocage, signalée une fois.
 async function raAJulien(uid, e, ctxRes) {
   const ok = await raNoter(uid, Object.assign({}, e, { geste: 'a_julien', etat: 'a_julien' }), e.etatAvant || null);
-  if (ok) await raPrevenir(uid, e, raResume(Object.assign({ raison: e.raison, manque: e.manque || '' }, ctxRes || {})));
+  const lv = (ctxRes && ctxRes.langue) || e.langueVendeur || null;
+  if (ok) await raPrevenir(uid, e, raResume(Object.assign({ raison: e.raison, manque: e.manque || '' }, ctxRes || {}, { langue: lv || 'fr' })), lv);
   return ok;
 }
 
@@ -53037,6 +53046,22 @@ async function raFilFrais(uid, acc, conv, apres) {
   if (!c || String(c.id) !== String(conv)) return null;
   return filDeConversation(c, conv, new Date().toISOString());
 }
+// LA LANGUE DE L'ACHETEUR, seulement si SON réglage « S'adapter à la langue de l'acheteur » est allumé : le détecteur de
+// Chrome (`LanguageDetector`), retenu au-dessus de 80 % de confiance et parmi les 5 langues ; sinon null (la règle des mots,
+// puis la langue du vendeur, décident dans raDecider). Jamais un téléchargement.
+async function raDetecterLangue(texte) {
+  try {
+    const g = typeof globalThis !== 'undefined' ? globalThis : self;
+    const D = g.LanguageDetector;
+    if (!D || typeof D.create !== 'function') return null;
+    if (typeof D.availability === 'function' && (await D.availability()) !== 'available') return null;
+    const d = await D.create();
+    const r = await d.detect(String(texte || '').slice(0, 600));
+    try { if (d.destroy) d.destroy(); } catch (_) {}
+    const b = Array.isArray(r) ? r[0] : null;
+    return b && Number(b.confidence) >= 0.8 && RAC_LANGUES.includes(String(b.detectedLanguage).slice(0, 2)) ? String(b.detectedLanguage).slice(0, 2) : null;
+  } catch (_) { return null; }
+}
 // UN passage sur le compte de l'onglet : décide (journal, en base), puis fait AU PLUS UN geste dû.
 async function raTick(uid) {
   const verrou = await prendreVerrouStock(OFFRES_VERROU, OFFRES_VERROU_MS);
@@ -53070,7 +53095,9 @@ async function raTick(uid) {
     if (hist === null) return 0;                                                           // historique des offres illisible ⇒ rien
     // LA MÉMOIRE DE CE VENDEUR (sa ligne, cloisonnée : celle d'un autre owner ⇒ vide) — lue une fois par passage.
     const moi = ids.length ? await utilisateurVrm().catch(() => '') : '';
-    const memLu = moi ? await lireMain([IAM_CLE]).catch(() => null) : null;
+    const memLu = moi ? await lireMain([IAM_CLE, 'vrm_langue']).catch(() => null) : null;
+    // LA LANGUE DU VENDEUR (sa langue VRM, `vrm_langue`) : ce qu'il voit, et ce qu'elle écrit par défaut.
+    const langueV = memLu && RAC_LANGUES.includes(memLu.vrm_langue) ? memLu.vrm_langue : langueFond();
     const mem = memLu && moi ? iamNormalise(memLu[IAM_CLE], moi, maintenant) : null;
     const regles = mem ? iamReglesConfirmees(mem, moi, maintenant) : [];
     const nouvelles = []; const aJulien = []; let traitees = 0;
@@ -53084,7 +53111,8 @@ async function raTick(uid) {
       const { faits, signaux } = raFaitsDe(it);
       const etatA = etats ? etats.de(f.item) : 'pas_su';
       const dejaC = offresDejaC(hist, f.tx, f.brut, f.opp);
-      const ctx = { mode: 'auto', conv, messages: f.messages, faits, enLigne: etatA === 'en_vente', vendue: etatA === 'vendue', reglage: R, signaux, repondues, lot: f.lot === true,
+      const qA = R.langueAcheteur === true ? rrQuestionEnAttente(f.messages) : '';
+      const ctx = { langueUi: langueV, langueDetectee: qA ? await raDetecterLangue(qA) : null, mode: 'auto', conv, messages: f.messages, faits, enLigne: etatA === 'en_vente', vendue: etatA === 'vendue', reglage: R, signaux, repondues, lot: f.lot === true,
         plancherC: reg ? raPlancher(reg.mins[f.item], reg.achats[f.item]) : null, dejaC };
       // LE CONTEXTE (src/iaContexte.js) : les faits sûrs avec leur source ; un sujet demandé sans fait ⇒ « je vérifie », au vendeur.
       const annonceCx = { titre: faits.titre, description: faits.description, marque: faits.marque, taille: faits.taille, etat: faits.etat, prix: faits.prixC ? faits.prixC / 100 : null, photos: faits.photos };
@@ -53098,8 +53126,8 @@ async function raTick(uid) {
         const iaC = raMontantIA(lu);
         if (iaC != null) plan = raDecider(Object.assign({}, ctx, { montantIaC: iaC }));
       }
-      const e = { id: 'r:' + plan.cle, at: maintenant, sorte: plan.geste === 'negocier' ? 'nego' : 'message', conv, cle: plan.cle, item: f.item, tx: f.tx, type: plan.type, raison: plan.raison, essai, langue: plan.langue };
-      const res = { offresC: dejaC, dernierC: dejaC.length ? Math.min(...dejaC) : null, langue: plan.langue };
+      const e = { id: 'r:' + plan.cle, at: maintenant, sorte: plan.geste === 'negocier' ? 'nego' : 'message', conv, cle: plan.cle, item: f.item, tx: f.tx, type: plan.type, raison: plan.raison, essai, langue: plan.langue, langueVendeur: langueV };
+      const res = { offresC: dejaC, dernierC: dejaC.length ? Math.min(...dejaC) : null, langue: langueV };
       if (plan.geste === 'a_julien' && plan.verifier) {
         const tv = raModele({ type: 'verifier', profil: R.profil, langue: plan.langue, faits, pseudo: f.login, deja, question: plan.question });
         if (!tv) { aJulien.push([Object.assign(e, { manque: plan.manque }), res]); continue; }
@@ -53120,15 +53148,15 @@ async function raTick(uid) {
     // Écrit AVANT tout geste ; une décision déjà notée ailleurs (autre Chrome) n'est pas réécrite.
     for (const e of nouvelles) { const ok = await raNoter(uid, Object.assign({ nouveau: true }, e)); if (ok === null) return 0; }
     for (const [e, res] of aJulien) {
-      if (e) { const ok = await raNoter(uid, Object.assign({ nouveau: true }, e, { geste: 'a_julien', etat: 'a_julien' })); if (ok === true) await raPrevenir(uid, e, raResume(Object.assign({ raison: e.raison, manque: e.manque || '' }, res))); }
-      else await raPrevenir(uid, { conv: res.conv }, raResume(res));
+      if (e) { const ok = await raNoter(uid, Object.assign({ nouveau: true }, e, { geste: 'a_julien', etat: 'a_julien' })); if (ok === true) await raPrevenir(uid, e, raResume(Object.assign({ raison: e.raison, manque: e.manque || '' }, res)), langueV); }
+      else await raPrevenir(uid, { conv: res.conv }, raResume(res), langueV);
     }
     if (essai) return 0;                                                                    // « Essayer sans envoyer » : rien ne part
     const tous = (await raJournal(uid)) || [];
     const du = tous.find((e) => e && e.etat === 'prevu' && !e.essai && Number(e.du) <= Date.now());
     if (!du) return 0;
     await prolongerVerrouStock(OFFRES_VERROU, verrou, OFFRES_VERROU_MS);
-    const plusTard = async (fin) => { const n = Number(du.essais || 0) + 1; if (n >= RAC_ESSAIS_MAX) await raAJulien(uid, Object.assign({}, du, { raison: fin, etatAvant: 'prevu' }), { langue: du.langue }); else await raNoter(uid, { id: du.id, etat: 'prevu', essais: n, du: Date.now() + 5 * 60000 }, 'prevu'); return 0; };
+    const plusTard = async (fin) => { const n = Number(du.essais || 0) + 1; if (n >= RAC_ESSAIS_MAX) await raAJulien(uid, Object.assign({}, du, { raison: fin, etatAvant: 'prevu' }), { langue: du.langueVendeur }); else await raNoter(uid, { id: du.id, etat: 'prevu', essais: n, du: Date.now() + 5 * 60000 }, 'prevu'); return 0; };
     const stop = await garde(uid, acc, { compter: false, sorte: du.sorte === 'nego' ? 'offre' : 'message', rythme: true });
     if (stop) { const f1 = freinArret(stop); if (f1) { await raArreter(uid, f1); return 0; } return plusTard('garde'); }
     { const sc = await secuGeste('vinted', uid, du.sorte === 'nego' ? 'offre' : 'message', 'auto'); if (sc) { const f3 = freinArret(sc) || (sc.secu === 'robot' ? 'robot' : ''); if (f3) await raArreter(uid, f3); return 0; } }
@@ -53145,10 +53173,10 @@ async function raTick(uid) {
       // LE PLANCHER, relu AU GESTE (celui de la garde) : jamais une offre dessous, quoi qu'il soit arrivé depuis la décision.
       const reg2 = await offreAutoReglages().catch(() => null);
       const pl = reg2 ? raPlancher(reg2.mins[du.item], reg2.achats[du.item]) : null;
-      if (!du.offre || !(pl > 0) || !(Number(du.offre.prixC) >= pl)) { await raAJulien(uid, Object.assign({}, du, { raison: 'plancher_au_geste', etatAvant: 'envol' }), { langue: du.langue }); return 0; }
+      if (!du.offre || !(pl > 0) || !(Number(du.offre.prixC) >= pl)) { await raAJulien(uid, Object.assign({}, du, { raison: 'plancher_au_geste', etatAvant: 'envol' }), { langue: du.langueVendeur }); return 0; }
       r = await contreOffreAuto({ uid, acc, o: { conv: du.conv, tx: du.tx, item: du.item, par: 'ia' }, prix: Number(du.offre.prixC) / 100, messages: [du.texte] });
       // Refusée par la GARDE (prix, offre déjà plus basse) : au PREMIER refus, la conversation est à lui — jamais un nouvel essai.
-      if (r && r.code === 'garde-prix') { await raAJulien(uid, Object.assign({}, du, { raison: 'garde', etatAvant: 'envol' }), { langue: du.langue, offresC: r.dejaC || [] }); return 0; }
+      if (r && r.code === 'garde-prix') { await raAJulien(uid, Object.assign({}, du, { raison: 'garde', etatAvant: 'envol' }), { langue: du.langueVendeur, offresC: r.dejaC || [] }); return 0; }
     } else {
       const c2 = await compterAction(String(uid), ACTIONS_MAX_HEURE - RESERVE_GESTES);
       if (!c2.ok) { await raNoter(uid, { id: du.id, etat: 'prevu', du: Date.now() + 15 * 60000 }, 'envol'); return 0; }
@@ -53157,7 +53185,7 @@ async function raTick(uid) {
     if (r && (r.rienParti || r.sansPage || refusDeGardeOffre(r))) {
       { const f2 = freinArret(r); if (f2) await raArreter(uid, f2); }
       const n = Number(du.essais || 0) + 1;
-      if (n >= RAC_ESSAIS_MAX) await raAJulien(uid, Object.assign({}, du, { raison: 'rien_parti', etatAvant: 'envol' }), { langue: du.langue });
+      if (n >= RAC_ESSAIS_MAX) await raAJulien(uid, Object.assign({}, du, { raison: 'rien_parti', etatAvant: 'envol' }), { langue: du.langueVendeur });
       else await raNoter(uid, { id: du.id, etat: 'prevu', essais: n, du: Date.now() + Math.max(Number(r.attendreMs) || 0, 5 * 60000) }, 'envol');
       return 0;
     }

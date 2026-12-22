@@ -99,4 +99,6 @@ export default {
   "rac.prop.offreConfirmer": "Confirmer : offre de {m} + message",
   "rac.prop.offreOk": "Offre et message en file",
   "rac.prop.offreRefus": "Rien n’est parti : vois le bandeau",
+  "rac.langueAcheteur": "S’adapter à la langue de l’acheteur",
+  "rac.langueAcheteur.pq": "Sinon, elle écrit dans ta langue.",
 };

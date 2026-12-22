@@ -62,6 +62,17 @@ async function demanderIA(ia, systeme, texte, schema, langue, iaEnLigne = null, 
   return { etat, objet: null, moteur: null };
 }
 // L'IA en ligne de CET abonné (lue une fois par écran) : { actif, entetes } ; pas su ⇒ inactive (les règles, jamais un faux « oui »).
+// La langue de l'acheteur par le détecteur de Chrome (`LanguageDetector`), retenue au-dessus de 80 % et parmi les 5 langues ;
+// sinon null (la règle des mots, puis la langue du vendeur). Seulement quand SON réglage « S'adapter » est allumé.
+export async function langueDetecteeDe(texte, w = (typeof window !== 'undefined' ? window : globalThis)) {
+  try {
+    const D = w && w.LanguageDetector; if (!D || typeof D.create !== 'function') return null;
+    if (typeof D.availability === 'function' && (await D.availability()) !== 'available') return null;
+    const d = await D.create(); const r = await d.detect(String(texte || '').slice(0, 600)); try { if (d.destroy) d.destroy(); } catch (_) {}
+    const b = Array.isArray(r) ? r[0] : null; const l = b ? String(b.detectedLanguage || '').slice(0, 2) : '';
+    return b && Number(b.confidence) >= 0.8 && ['fr', 'en', 'es', 'it', 'de'].includes(l) ? l : null;
+  } catch (_) { return null; }
+}
 export async function iaEnLigneDe(entetes, fetcher) {
   const j = await etatEnLigne({ entetes, fetcher }).catch(() => null);
   return { actif: etatIaEnLigne(j, 'reponse') === 'credit', entetes, fetcher };
@@ -77,7 +88,7 @@ export async function proposerReponse(o) {
   const R = c.reglage || raReglage({ actif: false });
   const faits = raFaits(c.article || {});
   const ctx = { mode: c.mode === 'auto' ? 'auto' : 'manuel', conv: c.conv || 'essai', messages: c.messages, faits, enLigne: c.enLigne === true, vendue: c.vendue === true,
-    plancherC: c.plancherC == null ? null : c.plancherC, dejaC: c.dejaC || [], lot: c.lot === true, reglage: R, signaux: c.signaux || {}, langueUi: c.langueUi };
+    plancherC: c.plancherC == null ? null : c.plancherC, dejaC: c.dejaC || [], lot: c.lot === true, reglage: R, signaux: c.signaux || {}, langueUi: c.langueUi, langueDetectee: c.langueDetectee || null };
   const a = c.article || {};
   const base = { annonce: { titre: a.titre, description: a.description, marque: a.marque, taille: a.taille, etat: a.etat, matiere: a.matiere, couleurs: a.couleurs, photos: a.photos, prix: a.prix },
     plancherC: ctx.plancherC, commande: c.commande, offre: c.offre, messages: c.messages, autres: c.autres, envois: c.envois };

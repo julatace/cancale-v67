@@ -99,4 +99,6 @@ export default {
   "rac.prop.offreConfirmer": "Bestätigen: Angebot {m} + Nachricht",
   "rac.prop.offreOk": "Angebot und Nachricht in der Warteschlange",
   "rac.prop.offreRefus": "Nichts gesendet: siehe Hinweis",
+  "rac.langueAcheteur": "An die Sprache des Käufers anpassen",
+  "rac.langueAcheteur.pq": "Sonst schreibt sie in deiner Sprache.",
 };

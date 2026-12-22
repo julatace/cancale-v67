@@ -10,7 +10,7 @@
 import React from 'react';
 import { tr, langueCourante } from '../i18n/index.js';
 import { Bouton, Pourquoi } from '../natif/index.js';
-import { proposerReponse, iaEnLigneDe } from '../reponseAcheteurApp.js';
+import { proposerReponse, iaEnLigneDe, langueDetecteeDe } from '../reponseAcheteurApp.js';
 import { envoyerGeste } from '../agir/porte.js';
 import { raEuros, raReglage } from '../reponseAcheteur.js';
 import { IAM_CLE, iamNormalise, iamApprendre } from '../iaMemoire.js';
@@ -33,7 +33,7 @@ export default function ReponseProposee({ conv, uid = '', messages = [], article
     const R = raReglage(Object.assign({}, bleamDe(bleam, uid).repondreAcheteurs || {}, { actif: true }));
     // (revue du 22 déc.) le moteur : Chrome prêt, sinon l'IA en ligne de l'abonné, sinon les règles (src/reponseAcheteurApp.js).
     (entetes ? iaEnLigneDe(entetes) : Promise.resolve(null))
-      .then((iaEnLigne) => proposerReponse({ mode: 'manuel', conv, messages, article, pseudo, enLigne, plancherC, dejaC, lot, reglage: R, langueUi: langueCourante(), memoire: mem, owner, ia, iaEnLigne }))
+      .then(async (iaEnLigne) => proposerReponse({ mode: 'manuel', conv, messages, article, pseudo, enLigne, plancherC, dejaC, lot, reglage: R, langueUi: langueCourante(), langueDetectee: R.langueAcheteur ? await langueDetecteeDe(der.texte) : null, memoire: mem, owner, ia, iaEnLigne }))
       .then((r) => { if (vif) setRes(r); }, () => { if (vif) setRes(null); });
     return () => { vif = false; };
   }, [cleFil]);   // eslint-disable-line react-hooks/exhaustive-deps

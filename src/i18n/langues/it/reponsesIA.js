@@ -99,4 +99,6 @@ export default {
   "rac.prop.offreConfirmer": "Conferma: offerta di {m} + messaggio",
   "rac.prop.offreOk": "Offerta e messaggio in coda",
   "rac.prop.offreRefus": "Non è partito nulla: vedi l’avviso",
+  "rac.langueAcheteur": "Adattarsi alla lingua dell’acquirente",
+  "rac.langueAcheteur.pq": "Altrimenti scrive nella tua lingua.",
 };

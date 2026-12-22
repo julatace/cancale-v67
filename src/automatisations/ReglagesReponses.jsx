@@ -190,6 +190,9 @@ export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) =>
       <Groupe attrs={{ 'data-rac-bloc': 'mode' }}>
         <Rangee titre={tr('rac.essaiSeul')} sousTitre={R.essai ? tr('rac.mode.essaiTexte') : tr('rac.mode.reelTexte')} lignes={2}
           interrupteur={{ actif: R.essai === true, onChange: (v) => ecrire({ essai: !!v }), libelle: tr('rac.essaiSeul'), attrs: { 'data-rac-essai-seul': R.essai ? '1' : '0' } }} attrs={{ 'data-rac-mode-texte': '' }}/>
+        {/* (22 déc., Julien) Par défaut, elle écrit dans TA langue VRM ; allumé : dans celle de l'acheteur, si elle est sûre. */}
+        <Rangee titre={tr('rac.langueAcheteur')} sousTitre={tr('rac.langueAcheteur.pq')} lignes={2}
+          interrupteur={{ actif: R.langueAcheteur === true, onChange: (v) => ecrire({ langueAcheteur: !!v }), libelle: tr('rac.langueAcheteur'), attrs: { 'data-rac-langue-acheteur': R.langueAcheteur ? '1' : '0' } }}/>
       </Groupe>
       <Groupe titre={tr('rac.profil')} nu attrs={{ 'data-rac-bloc': 'profil' }}>
         <Segmente libelle={tr('rac.profil')} valeur={R.profil} onChange={(v) => ecrire({ profil: v })} options={RAC_PROFILS.map((p) => ({ cle: p, libelle: tr('rac.profil.' + p), attrs: { 'data-rac-profil-choix': p } }))}/>

@@ -146,6 +146,35 @@ const iaPrix = (t, o) => { if (o && o.responseConstraint && o.responseConstraint
   const dem = m.c.appelsEnLigne.find((x) => x.action === 'demande');
   dit(m.gestes.some((g) => g.conv === '87013' && /Nike Dunk Low Panda/.test(g.texte)) && dem && dem.article === 'conv:87013' && !('systeme' in dem), 'V7 abonné sans Chrome ⇒ la réponse par l’IA en ligne (article conv:<id>, aucune consigne envoyée)', JSON.stringify({ g: m.gestes, dem }));
 
+  // ── LANGUE (Julien, 22 déc.) : par défaut celle du VENDEUR ; « S'adapter à la langue de l'acheteur » ⇒ la sienne ──
+  {
+    const it = 'Ciao, è ancora disponibile? Grazie mille';
+    const iaL = (lg) => () => JSON.stringify({ texte: lg === 'it' ? 'Ciao lea_33, sì, la Nike Dunk Low Panda è ancora disponibile.' : lg === 'en' ? 'Hi lea_33, yes, the Nike Dunk Low Panda is still available.' : 'Bonjour lea_33, oui, la Nike Dunk Low Panda est toujours disponible.' });
+    const mainL = (lg) => ({ main: { vinted_annonce_numeros: { '7001': { min: '45' } }, vrm_langue: lg } });
+    let mm = monter(lignes(reel, { 87030: { msgs: [msgA(it)] } }, mainL('fr')), { ia: iaL('fr') });
+    await tick(mm, 3);
+    const jA = (await J(mm)).find((e) => e.conv === '87030');
+    dit(jA && jA.langue === 'fr', 'LANGUE par défaut : un acheteur italien ⇒ la réponse dans la langue du VENDEUR (fr)', JSON.stringify(jA));
+    mm = monter(lignes(Object.assign({}, reel, { langueAcheteur: true }), { 87031: { msgs: [msgA(it)] } }, mainL('fr')), { ia: iaL('it') });
+    await tick(mm, 3);
+    const jB = (await J(mm)).find((e) => e.conv === '87031');
+    dit(jB && jB.langue === 'it' && mm.gestes.some((g) => g.conv === '87031' && /disponibile/.test(g.texte)), '« S’adapter à la langue de l’acheteur » allumé ⇒ réponse en italien', JSON.stringify({ jB, g: mm.gestes }));
+    mm = monter(lignes(Object.assign({}, reel, { langueAcheteur: true }), { 87032: { msgs: [msgA('Disponible ?')] } }, mainL('en')), { ia: iaL('en') });
+    mm.c.LanguageDetector = { availability: async () => 'available', create: async () => ({ detect: async () => [{ detectedLanguage: 'it', confidence: 0.4 }] }) };
+    await tick(mm, 3);
+    const jC = (await J(mm)).find((e) => e.conv === '87032');
+    dit(jC && jC.langue === 'en', 'allumé, détection douteuse (confiance 40 %) ⇒ langue du vendeur (en)', JSON.stringify(jC));
+    mm = monter(lignes(Object.assign({}, reel, { langueAcheteur: true }), { 87034: { msgs: [msgA('Dispo ?')] } }, mainL('en')), { ia: iaL('it') });
+    mm.c.LanguageDetector = { availability: async () => 'available', create: async () => ({ detect: async () => [{ detectedLanguage: 'it', confidence: 0.95 }] }) };
+    await tick(mm, 3);
+    const jD = (await J(mm)).find((e) => e.conv === '87034');
+    dit(jD && jD.langue === 'it', 'allumé, détecteur de Chrome sûr (95 %, italien) ⇒ italien', JSON.stringify(jD));
+    mm = monter(lignes(reel, { 87033: { tx: 63, msgs: [msgA('Toujours dispo ?')], lot: true } }, mainL('en')));
+    await tick(mm, 3);
+    const nE = mm.Fd.j.notifs.find((x) => /87033/.test(x.id));
+    dit(nE && /hands over/.test(nE.titre) && /Topic: a bundle/.test(nE.message), 'un vendeur « en » voit la notification en anglais (titre et résumé)', JSON.stringify(mm.Fd.j.notifs));
+  }
+
   console.log(`\n${ko ? '❌' : '✅'} audit-ia-reponses-revue : ${ok} verts, ${ko} rouges`);
   if (process.argv.includes('--prouve')) prouver();
   process.exitCode = ko ? 1 : process.exitCode || 0;
@@ -168,6 +197,9 @@ function prouver() {
     enLigne: ["  if (await raEnLigneActive()) return await raTourEnLigne(systeme, texte, schema, article);", ''],
     autonomie: ['    essai: x.essai === true,', '    essai: x.essai !== false,'],
     lotDrapeau: ["lot: r.lot === true || r.lot === 'true',", 'lot: false,'],
+    langueDefaut: ["  const langue = R0.langueAcheteur && RAC_LANGUES.includes(lgA) ? lgA : langueVendeur;", "  const langue = RAC_LANGUES.includes(lgA) ? lgA : langueVendeur;"],
+    langueVendeur: ["    const langueV = memLu && RAC_LANGUES.includes(memLu.vrm_langue) ? memLu.vrm_langue : langueFond();", "    const langueV = 'fr';"],
+    detectionSure: ["return b && Number(b.confidence) >= 0.8 &&", "return b &&"],
   };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rar-mut-'));
   let rouges = 0;
