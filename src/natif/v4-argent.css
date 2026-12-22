@@ -818,3 +818,10 @@
 :root:root body .svd-entree-txt > b { font: 600 16px/22px var(--n-police) !important; }
 :root:root body .svd-entree-txt > span { font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 :root:root body .svd-entree > svg { flex: none !important; color: var(--n-v3-gris) !important; }
+
+/* (22 déc., concurrents-vinted) « Vues → favoris → vente » (src/composants/ConversionAnnonces.jsx), en bas de Statistiques. */
+.vrm-conv { margin: 24px 0 8px; }
+.vrm-conv-phrase { margin: 0; padding: 12px 16px 4px; font-size: 14px; line-height: 1.4; color: var(--n-texte); font-weight: 600; }
+.vrm-conv-choix { padding: 8px 16px; }
+.vrm-conv-vide { margin: 0; padding: 12px 16px; font-size: 14px; color: var(--n-gris); }
+.vrm-conv-tout { display: block; min-height: 44px; padding: 0 16px; }

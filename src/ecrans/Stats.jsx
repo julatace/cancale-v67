@@ -111,7 +111,9 @@ import { tr, nombre as nombreI18n, localeCourante } from '../i18n/index.js';
 import { useLectureBornee } from '../attenteBornee.js';
 import { trj } from '../i18n/react.js';
 import ObjectifDuMois from './ObjectifDuMois.jsx';
-import { StatsQuestions } from '../natif/ecrans/StatsQuestions.jsx';   // (18 déc., stats-comme-journee) Statistiques au téléphone, comme Ma journée
+import { StatsQuestions } from '../natif/ecrans/StatsQuestions.jsx';
+import { conversionAnnonces, annoncesVendues } from '../conversionAnnonces.js';   // (22 déc., concurrents-vinted) vues → favoris → vente
+import ConversionAnnonces from '../composants/ConversionAnnonces.jsx';   // (18 déc., stats-comme-journee) Statistiques au téléphone, comme Ma journée
 import { ListeGroupee as ListeV3, LigneListe as LigneV3 } from '../natif/v3.jsx';   // (13 déc., lot stats-achats) l'entrée « Statistiques d'achats »
 import { useArgentLarge } from '../natif/ecrans/argentQuestion.js';
 import { useOrdinateur, Feuille as NFeuilleSt } from '../natif/index.js';   // (5 déc.) rendu dans Argent · Mois ; ici seulement l'écran d'avant le natif
@@ -2093,6 +2095,14 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
     });
   }, [ventesCoque, extras, nuage, ecarteStats, b]);
 
+  // (22 déc., concurrents-vinted) VUES → FAVORIS → VENTE, par annonce et par modèle (src/conversionAnnonces.js) : les annonces lues
+  // (`extras.items`), les ventes PROUVÉES par leur transaction (`extras.txn`), le modèle de Statistiques (`modeleSur`) ; le conseil
+  // compare à SA moyenne seulement.
+  const conversion = React.useMemo(() => {
+    if (!extras || !extras.items) return null;
+    const vendus = Array.isArray(ventesCoque) && extras.txn ? annoncesVendues(ventesCoque, extras.txn, { estAnnulee: (o) => classifyOrderStatus(o.status) === 'cancelled', ecarte: (o) => ecarteStats(o && o._acc && o._acc.vinted_user_id) }) : null;
+    return conversionAnnonces({ items: extras.items, vendus, modeleDe: (it) => modeleSur((it && it.brand) || '', (it && it.title) || ''), ecarte: (u) => ecarteStats(u), maintenant });
+  }, [extras, ventesCoque, ecarteStats, maintenant]);
   // (21 nov., ext. 5.429) « Boosts du mois » : les comptes Vinted sélectionnés, les annonces lues (compte, prix), la date de
   // chaque vente PROUVÉE de l'annonce (par SA transaction), le « Boost payé » saisi. Le mois en cours.
   const boostsMois = React.useMemo(() => {
@@ -2314,7 +2324,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       : { liste: comptes.map((c) => ({ k: c.k, nom: c.nom, site: c.site || '', n: c.n, eur: c.eur })), meilleur: meilleurCompte };
     return <>{porteMesChiffres}<StatsQuestions S={{ ...v4, mesChiffres: () => setMesChiffres(true), periode: b.type, eur: (x) => (Math.abs(x) >= 100 ? fmt(Math.round(x)).replace(/[,.]00(?=\D*$)/, '') : fmt(x)),
       vendu: vendu4, batons: batons4, benefice: benef4, marge: marge4, delai: delai4, rapides: rapides4, rapidesTout: C4tout ? (C4tout.classes || []).map(versRapide) : null,
-      sites: repartition, comptes: comptes4 }}/></>;
+      sites: repartition, comptes: comptes4 }}/><ConversionAnnonces res={conversion}/></>;
   }
   return (
     <div className="vrm-stats-vitrine" data-sv-periode={b.type} data-sv-de={b.de} data-sv-a={b.a}>
@@ -2486,6 +2496,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       </div>
       {/* (21 nov., ext. 5.429) « Boosts du mois » : chaque boost relevé par l'extension, pendant contre la même durée avant. */}
       {boostsMois ? <BoostsDuMois base={STUDIO_BASE} {...boostsMois}/> : null}
+      <ConversionAnnonces res={conversion}/>
       <AnnulationsEtNotes b={b} panelOff={panelOff} autres={autresAnnul} sansNotes={sansVintedStats}/>
       <div className="vrm-sv-note vrm-sv-pied">
         {/* (3 nov., critique #4) Plus la phrase de définitions (« Vendu : toutes tes plateformes… ») : restent les seuls MANQUES nommés (§5). */}
