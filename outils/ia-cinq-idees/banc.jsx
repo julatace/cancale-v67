@@ -18,7 +18,8 @@ const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) retu
 poserIcone(Icon);
 const P = new URLSearchParams(location.search);
 document.documentElement.setAttribute('data-theme', P.get('theme') === 'dark' ? 'dark' : 'light');
-const porte = P.get('porte') === 'non' ? { ok: false, raison: 'Extension pas connectée' } : { ok: true };
+const porteEtat = P.get('porte') === 'non' ? { ok: false, raison: 'Extension pas connectée' } : { ok: true };
+const porte = () => porteEtat;   // la porte de l'app (src/agir/peutAgir.js) : une fonction par ligne
 window.__gestes = [];
 const geste = (k) => (x) => window.__gestes.push({ k, x: x && (x.cle || x.id || '') });
 const J = 864e5, NOW = Date.now();
