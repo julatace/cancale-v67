@@ -659,3 +659,21 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
 @layer vrm-v3 { html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case .vrm-esc-unite, html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case .vrm-esc-info { white-space: normal !important; height: auto !important; min-height: 17px !important; text-overflow: clip !important; overflow: visible !important; overflow-wrap: anywhere !important; } }
 /* (20 déc.) …et la case grandit avec son texte au lieu de le rogner (le carré reste le minimum : avec `aspect-ratio`, `overflow: visible` laisse la hauteur suivre le contenu). */
 @media (max-width: 699px) { @layer vrm-v3 { html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case { overflow: visible !important; min-height: auto !important; } } }
+
+/* ── (22 déc., dropshipping-ecrans) LES OUTILS eBAY ET LA SECTION DROPSHIPPING (src/ebay/OutilsEbay.jsx, DropshippingEbay.jsx,
+   FicheGpsr.jsx) : des groupes natifs (`Groupe`, `Rangee`) ; ici seulement l'air entre les groupes, les champs en grille, la zone
+   de texte d'un message, la rangée des boutons (les quatre formes du natif, aucune autre). Une colonne au téléphone, deux à l'ordinateur. */
+.edso { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); max-width: 1100px; }
+@media (min-width: 1000px) { .edso { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+.edso > .n-pourquoi { grid-column: 1 / -1; }
+.edso-phrase { margin: 0 0 12px; color: var(--n-encre-2); font: 400 14px/1.45 var(--n-police); }
+.edso-issue { margin: 8px 0 0; color: var(--n-encre-2); font: 400 13px/1.4 var(--n-police); }
+.edso-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.edso-champs { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); margin: 0 0 12px; }
+@media (min-width: 700px) { .edso-champs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.edso-segment { padding: 8px 12px; }
+.edso-texte { display: grid; gap: 6px; margin: 12px 0; }
+.edso-texte textarea { width: 100%; box-sizing: border-box; min-height: 120px; padding: 12px; border-radius: 10px; border: 1px solid var(--n-bord);
+  background: var(--n-carte-2); color: var(--n-encre); font: 400 16px/1.45 var(--n-police); resize: vertical; }
+.edso-texte textarea:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+.edso-bon { margin: 0; padding: 12px 16px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--n-encre); font: 400 14px/1.5 var(--n-police); user-select: text; }

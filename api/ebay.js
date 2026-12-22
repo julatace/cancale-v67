@@ -2625,11 +2625,12 @@ async function handleApp(req, res) {
   if ((await accesVendeur(owner)) === false) {
     let pe = null; try { pe = await planServeur(owner, {}); } catch (_) { pe = null; }
     const de = pe && pe.plan === PLAN_EXTENSION ? decisionEbayPlan(pe.regle, String((req.body && req.body.action) || '')) : null;
-    if (!de || !de.ok) {
+    if (!de) { res.status(402).json({ ok: false, reason: 'abonnement', error: "Ton abonnement VRM n'est plus actif." }); return; }
+    if (!de.ok) {
       const msg = de && de.raison === 'plateforme' ? "Ton offre à 10 € est sur une autre plateforme : eBay demande « Tout VRM » (ou choisis eBay pour ton offre à 10 €)."
         : de && de.raison === 'plan' ? "Avec l'offre à 10 € sur eBay : tes annonces, leur remise en vente et les offres aux personnes qui les suivent. Le reste est dans « Tout VRM »."
           : "Ton abonnement VRM n'est plus actif.";
-      res.status(402).json({ ok: false, reason: de ? (de.raison === 'plateforme' ? 'offre-plateforme' : 'offre') : 'abonnement', error: msg }); return;
+      res.status(402).json({ ok: false, reason: de.raison === 'plateforme' ? 'offre-plateforme' : 'offre', error: msg }); return;
     }
   }
   // (11 nov., lot vocabulaire-article) « paire » / « article » dans les erreurs rendues à l'app.

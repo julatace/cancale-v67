@@ -27,6 +27,10 @@ export const RUBRIQUES = Object.freeze([
   Object.freeze({ cle: 'sante', sec: 'sante', icone: 'pulse' }),
   Object.freeze({ cle: 'trafic', sec: 'trafic', icone: 'chart' }),
   Object.freeze({ cle: 'promo', sec: 'promo', icone: 'cadeau' }),
+  // (22 déc., dropshipping-ecrans) Les outils pour TOUS les vendeurs (niveau, en lot, bénéfice, GPSR…) : src/ebay/OutilsEbay.jsx ;
+  // la section Dropshipping, montrée seulement quand SON réglage est allumé (`DS_VISIBLE`) : src/ebay/DropshippingEbay.jsx.
+  Object.freeze({ cle: 'outils', sec: 'outils', icone: 'gear' }),
+  Object.freeze({ cle: 'dropshipping', sec: 'dropshipping', icone: 'box', reglage: true }),
 ]);
 const PAR_CLE = new Map(RUBRIQUES.map((r) => [r.cle, r]));
 const PAR_SEC = new Map(RUBRIQUES.map((r) => [r.sec, r]));

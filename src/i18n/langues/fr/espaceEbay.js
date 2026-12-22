@@ -261,4 +261,6 @@ export default {
   "ebx.pasLue": {"one": "{n} pas encore lue", "other": "{n} pas encore lues"},
   "ebx.ouvrirVinted": "Ouvrir sur Vinted",
   "ebx.fraisPromo": "Des frais prélevés par eBay UNIQUEMENT si l’article se vend par la promotion : ce pourcentage du prix de vente, en plus des frais habituels.",
+  "ebe.r.outils": "Outils",
+  "ebe.r.dropshipping": "Dropshipping",
 };

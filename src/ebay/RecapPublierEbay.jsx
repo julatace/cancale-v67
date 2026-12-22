@@ -10,6 +10,9 @@ import React from 'react';
 import { tr, monnaie } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, Bouton, Vignette, Pourquoi } from '../natif/index.js';
 import { texteAcheteur } from './ChoixLivraisonEbay.jsx';
+import { alerteGpsr } from './outilsPlus.js';   // (22 déc., dropshipping-ecrans) GPSR
+import { useLu } from './outilsCommun.jsx';
+import { FeuilleGpsr } from './FicheGpsr.jsx';
 
 const eur = (n) => (n == null ? '—' : monnaie(n, 'EUR'));
 
@@ -49,7 +52,25 @@ function phraseBlocage(b) {
 
 // recap : `recapPublication(...)` ; livraison : `choixLivraison(...)` ; revoir : [{ texte, geste }] (la vérification de VRM) ;
 // onAller(bloc) : ferme et amène au bloc du formulaire ; onPublier() ; onReessayer() : relance la vérification d'eBay.
-export default function RecapPublierEbay({ ouverte, onFermer, recap, livraison, revoir = [], reglages = [], photo = '', titre = '', colisTexte = '', occupe = false, onAller, onPublier, onReessayer }) {
+// (22 déc., dropshipping-ecrans) GPSR : la fiche du fabricant / de la personne responsable de CET article (sinon celle par défaut),
+// lue chez le serveur (`gpsrlire`) à l'ouverture. Absente ou incomplète ⇒ UNE rangée qui le dit et ouvre la fiche ; elle ne bloque
+// rien (la publication part ; le bloc <Regulatory> n'est envoyé que d'une fiche COMPLÈTE, côté serveur). Pas lue ⇒ « — », rien.
+function AlerteGpsr({ compte, headers, sku }) {
+  const [lu, , poser] = useLu('gpsrlire', compte, headers);
+  const [ouverte, setOuverte] = React.useState(false);
+  const cle = sku && String(sku).trim() ? 's:' + String(sku).trim() : '';
+  const a = lu === undefined ? null : lu && lu.ok !== false ? alerteGpsr(lu, cle) : { etat: 'pas-su', manque: [] };
+  if (!a || a.etat === 'complete') return null;
+  return (
+    <Groupe titre={tr('edso.gpsr.titre')} attrs={{ 'data-ebay-recap-groupe': 'gpsr', 'data-ebay-recap-gpsr': a.etat }}>
+      <Rangee titre={tr('edso.gpsr.recap.' + a.etat)} sousTitre={a.etat === 'incomplete' ? tr('edso.gpsr.manqueN', { n: a.manque.length }) : ''} valeur={a.etat === 'pas-su' ? '—' : null}
+        fin={a.etat === 'pas-su' ? null : 'chevron'} onClick={a.etat === 'pas-su' ? null : () => setOuverte(true)} lignes={2}/>
+      {ouverte ? <FeuilleGpsr compte={compte} headers={headers} fiche={a.fiche || null} onRangee={poser} onFermer={() => setOuverte(false)}/> : null}
+    </Groupe>
+  );
+}
+
+export default function RecapPublierEbay({ ouverte, onFermer, recap, livraison, revoir = [], reglages = [], photo = '', titre = '', colisTexte = '', occupe = false, onAller, onPublier, onReessayer, compte = null, headers = null, sku = '' }) {
   if (!recap) return null;
   const nb = recap.blocages.length;
   const premier = nb ? phraseBlocage(recap.blocages[0]) : null;
@@ -72,6 +93,7 @@ export default function RecapPublierEbay({ ouverte, onFermer, recap, livraison, 
           <span data-ebay-recap-etat={nb ? 'bloque' : 'pret'}>{nb ? tr('epubl.recap.bloque', { n: nb }) : tr('epubl.recap.pret')}</span>
         </div>
       </div>
+      {ouverte && compte ? <AlerteGpsr compte={compte} headers={headers} sku={sku}/> : null}
       {nb ? (
         <Groupe titre={tr('epubl.recap.bloque', { n: nb })} attrs={{ 'data-ebay-recap-groupe': 'blocages' }}>
           {recap.blocages.map((b, i) => {

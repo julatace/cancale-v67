@@ -56,7 +56,8 @@ async function juger(racine) {
   const RUB = E && Array.isArray(E.RUBRIQUES) ? E.RUBRIQUES : [];
   dit(A.reglagesLus({}).mode === 'simple' && A.reglagesLus({ mode: 'bizarre' }).mode === 'simple' && A.reglagesLus(null).mode === 'simple', 'M1 sans choix posé (ou illisible) : le mode SIMPLE');
   const simples = A.rubriquesVisibles(RUB, 'simple').map((r) => r.cle).sort().join(',');
-  dit(simples === 'argent,commandes,messages,offres', 'M2 simple : à expédier (Commandes), offres, messages, argent — rien d’autre', simples);
+  // (22 déc., dropshipping-ecrans) + les Outils (pour TOUS les vendeurs) et la section Dropshipping (montrée seulement si SON réglage est allumé).
+  dit(simples === 'argent,commandes,dropshipping,messages,offres,outils', 'M2 simple : à expédier (Commandes), offres, messages, argent, outils (et Dropshipping s’il l’a allumé) — rien d’autre', simples);
   const expert = A.rubriquesVisibles(RUB, 'expert').map((r) => r.cle);
   dit(RUB.length >= 8 && RUB.every((r) => expert.includes(r.cle)) && ['annonces', 'acheteurs', 'auto', 'promo', 'trafic', 'sante'].every((k) => expert.includes(k)), 'M3 expert : toutes les rubriques (analyse, automatismes, acheteurs, promotion…)', expert);
   dit(A.groupeTableauVisible('trafic', 'simple') === false && A.groupeTableauVisible('sante', 'simple') === false && A.groupeTableauVisible('argent', 'simple') === true && A.groupeTableauVisible('trafic', 'expert') === true, 'M4 tableau du jour en simple : l’argent reste, trafic et santé attendent le mode expert');

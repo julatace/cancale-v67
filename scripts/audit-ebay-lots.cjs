@@ -23,7 +23,7 @@ const R = process.env.AUDIT_RACINE || path.join(__dirname, '..');
 const F = {
   niveau: path.join(R, 'src/ebay/protegerNiveau.js'), suivis: path.join(R, 'src/ebay/suivisLot.js'), stock: path.join(R, 'src/ebay/stockLot.js'),
   benef: path.join(R, 'src/ebay/beneficeVente.js'), ds: path.join(R, 'src/ebay/dropshipping.js'), lots: path.join(R, 'api/_lib/ebay-lots.js'),
-  plan: path.join(R, 'api/_lib/plan-regle.js'),
+  plan: path.join(R, 'api/_lib/plan-regle.js'), plus: path.join(R, 'src/ebay/outilsPlus.js'),
 };
 const MUTATIONS = {
   'marge-urgent': ['marge <= MARGE_URGENT ?', 'marge <= -1 ?', 'niveau'],
@@ -46,6 +46,16 @@ const MUTATIONS = {
   'lots-journal-pas-su': ["if (d === undefined) return echec(503, 'journal-pas-su'", "if (false) return echec(503, 'journal-pas-su'", 'lots'],
   'lots-commandee-deux': ["commandes[cle] = avant && avant.etat === 'passee' ? avant : {", 'commandes[cle] = {', 'lots'],
   'lots-avertissement': ["if (b.actif === true && b.avertiVu !== true)", 'if (false)', 'lots'],
+  // (22 déc., dropshipping-ecrans) les fonctions qui manquaient (src/ebay/outilsPlus.js) et leurs gestes serveur.
+  'lots-quantite-comparee': ['if (r.ok && v) faits.push(v.quantite == null ? { ...l, nonRelu: true } : l);', 'if (r.ok && v && v.quantite === l.quantite) faits.push(l);', 'lots'],
+  'lots-brouillon-ecrase': ['if (!br[k]) br[k] = v;', 'br[k] = v;', 'lots'],
+  'gpsr-hors-ue': ['const horsUe = !f.pays || !PAYS_UE_GPSR.includes(f.pays);', 'const horsUe = false;', 'plus'],
+  'gpsr-incomplete-envoyee': ["if (!fiche || manqueGpsr(fiche).filter((m) => m !== 'securite').length) return '';", "if (!fiche) return '';", 'plus'],
+  'surveiller-non-payee': ["if (etat !== 'a-expedier' && etat !== 'expediee') continue;", '', 'plus'],
+  'retour-frais-devine': ["if (!fini(fraisRetour)) return { ...base, raison: 'frais' };", '', 'plus'],
+  'tresorerie-ecart-partiel': ['ecart: chezEbay != null && connues === total &&', 'ecart: chezEbay != null &&', 'plus'],
+  'catalogue-doublon': ["if (n.get(sku) > 1) { refuses.push({ _ligne: l._ligne, sku, raison: 'doublon-fichier' }); continue; }", '', 'plus'],
+  'reponse-pas-sienne': ['const essais = [...siens.map((t) => [t, true]), ...(defaut ? [[defaut, false]] : [])];', 'const essais = [...(defaut ? [[defaut, false]] : []), ...siens.map((t) => [t, true])];', 'plus'],
 };
 const argMut = (() => { const a = process.argv.find((x) => x.startsWith('--mutation=')); return a ? a.slice(11) : ''; })();
 if (process.argv.includes('--prouve')) {
@@ -237,6 +247,66 @@ const imp = (p) => import(pathToFileURL(p).href);
   ok(r.body.ok && rangs.ebay_couts.articles['s:A'].stock === 0 && rangs.ebay_couts.articles['s:A'].stockLe === 5000, 'L15 · coûts et stock rangés');
   r = await lotsApi.coutsecrire({ modifs: { 'titre: Nike': { cout: 1 } } }, ctx);
   ok(r.status === 400, 'L16 · une clé qui n\'est ni un SKU ni un n° d\'annonce ⇒ refus');
+  // (22 déc., dropshipping-ecrans) La doc officielle de ReviseInventoryStatus : la quantité n'est plus rendue (et valait
+  // disponible + vendu) ⇒ un appel accepté qui rend l'annonce sans <Quantity> (ou avec une autre) est FAIT, jamais refusé.
+  appels.length = 0;
+  reponse = (inner) => ({ ok: true, ack: 'Success', status: 200, xml: [...inner.matchAll(/<ItemID>(\d+)<\/ItemID>/g)].map((x) => `<InventoryStatus><ItemID>${x[1]}</ItemID></InventoryStatus>`).join('') });
+  r = await lotsApi.stocklot({ confirme: true, lignes: dix.slice(0, 4) }, ctx);
+  ok(r.body.ok && r.body.faits.length === 4 && r.body.faits.every((x) => x.nonRelu) && !r.body.refuses.length, 'L17 · réponse sans <Quantity> (doc eBay) ⇒ faites, « pas relue », jamais refusées');
+  reponse = (inner) => ({ ok: true, ack: 'Success', status: 200, xml: [...inner.matchAll(/<ItemID>(\d+)<\/ItemID>/g)].map((x) => `<InventoryStatus><ItemID>${x[1]}</ItemID><Quantity>99</Quantity></InventoryStatus>`).join('') });
+  r = await lotsApi.stocklot({ confirme: true, lignes: dix.slice(0, 2) }, ctx);
+  ok(r.body.ok && r.body.faits.length === 2 && !r.body.refuses.length, 'L18 · quantité rendue différente (disponible + vendu) ⇒ faite quand même');
+  reponse = null;
+  ok(Lb.PAR_APPEL === 4 || /PAR_APPEL = 4\b/.test(lots), 'L19 · 4 annonces par appel (doc officielle)');
+  // GPSR : la fiche rangée ; le bloc <Regulatory> seulement pour une fiche complète.
+  r = await lotsApi.gpsrecrire({ op: 'fiche', fiche: { id: 'gabcdef12', nom: 'Usine', fabricant: { societe: 'Acme Inc', rue1: '1 Main St', ville: 'Austin', cp: '73301', pays: 'US', email: 'a@acme.com' }, aucunAvertissement: true } }, ctx);
+  ok(r.body.ok && r.body.parDefaut === 'gabcdef12', 'L20 · une fiche GPSR rangée devient la fiche par défaut');
+  ok((await lotsApi.regulatoryDe('VRM-12', ctx)) === '', 'L21 · fabricant hors UE sans personne responsable ⇒ rien n\'est envoyé à eBay');
+  await lotsApi.gpsrecrire({ op: 'fiche', fiche: { id: 'gabcdef12', nom: 'Usine', fabricant: { societe: 'Acme Inc', rue1: '1 Main St', ville: 'Austin', cp: '73301', pays: 'US', email: 'a@acme.com' }, responsable: { societe: 'EU Rep BV', rue1: 'Damrak 1', ville: 'Amsterdam', cp: '1012', pays: 'NL', email: 'r@eurep.nl' }, aucunAvertissement: true } }, ctx);
+  const reg = await lotsApi.regulatoryDe('VRM-12', ctx);
+  ok(/^<Regulatory><Manufacturer><CompanyName>Acme Inc<\/CompanyName>/.test(reg) && /<Type>EUResponsiblePerson<\/Type>/.test(reg) && /<Country>NL<\/Country>/.test(reg), 'L22 · fiche complète ⇒ <Regulatory> avec le fabricant et la personne responsable (EUResponsiblePerson)');
+  r = await lotsApi.gpsrecrire({ op: 'lier', articles: { 'titre: x': 'gabcdef12' } }, ctx);
+  ok(r.status === 400, 'L23 · relier une fiche à autre chose qu\'un SKU ou un n° d\'annonce ⇒ refus');
+  // Brouillons du catalogue : rangés, jamais publiés, jamais écrasés.
+  appels.length = 0;
+  r = await lotsApi.dsecrire({ op: 'brouillons', ajouter: { 's:G-1': { titre: 'Gourde 1 L', cout: 4.2 } } }, ctx);
+  await lotsApi.dsecrire({ op: 'brouillons', ajouter: { 's:G-1': { titre: 'Autre', cout: 9 } } }, ctx);
+  ok(rangs.ebay_dropship && rangs.ebay_dropship.brouillons['s:G-1'].titre === 'Gourde 1 L' && appels.length === 0, 'L24 · un brouillon rangé n\'est ni publié (aucun appel eBay) ni écrasé par un second import');
+  r = await lotsApi.dsecrire({ op: 'retour', cle: 'P1|10', rembourseF: 12 }, ctx);
+  ok(r.body.ok && rangs.ebay_dropship.retours['P1|10'].rembourseF === 12 && rangs.ebay_dropship.retours['P1|10'].fraisRetour === null, 'L25 · retour fournisseur : ce qui est saisi, le reste « pas dit » (null), jamais 0');
+
+  // ── O : les fonctions qui manquaient (src/ebay/outilsPlus.js) ─────────────
+  const O = await imp(F.plus);
+  const usine = { nom: 'U', fabricant: { societe: 'Acme', rue1: '1 Main St', ville: 'Austin', cp: '73301', pays: 'US', email: 'a@acme.com' }, aucunAvertissement: true };
+  ok(O.manqueGpsr(usine).includes('responsable') && O.xmlRegulatory(usine) === '', 'O1 · GPSR : fabricant hors UE ⇒ personne responsable exigée ; fiche incomplète jamais envoyée');
+  ok(O.manqueGpsr({ ...usine, fabricant: { ...usine.fabricant, pays: 'DE' } }).length === 0, 'O2 · fabricant dans l\'UE ⇒ complète sans personne responsable');
+  ok(O.alerteGpsr(undefined, '').etat === 'pas-su' && O.alerteGpsr({ fiches: [] }, 's:A').etat === 'absente', 'O3 · alerte : pas lue ⇒ « pas su », aucune fiche ⇒ « absente »');
+  const T0 = Date.parse('2026-12-20T12:00:00Z');
+  const cmdS = [
+    { orderId: 'S1', orderFulfillmentStatus: 'FULFILLED', fulfillmentStartInstructions: [{ maxEstimatedDeliveryDate: '2026-12-18T00:00:00Z' }] },
+    { orderId: 'S2', orderFulfillmentStatus: 'NOT_STARTED', fulfillmentStartInstructions: [{ maxEstimatedDeliveryDate: '2026-12-20T20:00:00Z' }] },
+    { orderId: 'S3', fulfillmentStartInstructions: [{ maxEstimatedDeliveryDate: '2026-12-10T00:00:00Z' }] },
+    { orderId: 'S4', orderFulfillmentStatus: 'FULFILLED', fulfillmentStartInstructions: [{ maxEstimatedDeliveryDate: '2026-12-28T00:00:00Z' }] },
+  ];
+  const sv = O.aSurveiller(cmdS, { etatDe: (o) => (o.orderId === 'S3' ? 'non-payee' : o.orderId === 'S2' ? 'a-expedier' : 'expediee'), maintenant: T0 });
+  ok(sv.map((x) => x.orderId + ':' + x.etat).join(',') === 'S1:depassee,S2:pas-envoyee', 'O4 · date promise : dépassée et pas envoyée remontent ; non payée et en route non', sv.map((x) => x.orderId + ':' + x.etat));
+  ok(O.aSurveiller(null, {}) === null, 'O5 · commandes pas lues ⇒ null (jamais « rien en retard »)');
+  const bm = O.bilanRetour({ remboursementAcheteur: 40, cout: 18, port: 3, regle: { paye: 'moi', rembourse: 'tout' } });
+  const bf = O.bilanRetour({ remboursementAcheteur: 40, cout: 18, port: 3, regle: { paye: 'fournisseur', rembourse: 'tout' } });
+  ok(bm.aCharge === null && bm.raison === 'frais' && bf.aCharge === 19 && bf.provisoire === true, 'O6 · retour : port du retour à sa charge pas saisi ⇒ « — » ; règle fournisseur ⇒ 40 − 21 = 19 (provisoire)');
+  ok(O.bilanRetour({ remboursementAcheteur: 40, cout: 18, port: 3, regle: { paye: 'fournisseur', rembourse: 'tout' }, rembourseF: 10 }).aCharge === 30, 'O7 · ce que le fournisseur a VRAIMENT remboursé passe avant sa règle');
+  const lignesT = [{ etat: 'passee', orderId: 'A', article: 's:A', quantite: 1 }, { etat: 'expediee', orderId: 'B', article: 's:B', quantite: 2 }, { etat: 'a-passer', orderId: 'C', article: 's:A', quantite: 1 }];
+  const tp = O.tresorerie({ lignes: lignesT, couts: { 's:A': { cout: 10, port: 2 } }, versees: new Set(), solde: { dispo: { v: '50', c: 'EUR' } } });
+  ok(tp.avance === 12 && tp.connues === 1 && tp.total === 2 && tp.partiel && tp.ecart === null && tp.chezEbay === 50, 'O8 · trésorerie : avancé au moins 12 sur 2 lignes, écart tu tant que c\'est partiel');
+  const tc = O.tresorerie({ lignes: lignesT, couts: { 's:A': { cout: 10, port: 2 }, 's:B': { cout: 5, port: 1 } }, versees: new Set(['B']), solde: { dispo: { v: '50', c: 'EUR' } } });
+  ok(tc.avance === 12 && tc.total === 1 && tc.ecart === 38, 'O9 · une commande déjà versée sort de l\'avancé ; complet ⇒ écart dit');
+  ok(O.tresorerie({ lignes: [], solde: { dispo: { v: '5', c: 'USD' } } }).raisonEbay === 'devise', 'O10 · une autre devise n\'est jamais additionnée');
+  const cat = O.brouillonsDuCatalogue('sku;titre;prix;stock\nG-1;Gourde;4,20;10\nG-2;Tasse;3;0\nG-2;Tasse bis;3;1\n;Sans;1;1\nG-3;Vendue;2;1', { enLigne: new Set(['G-3']) });
+  ok(cat.brouillons.length === 1 && cat.brouillons[0].cout === 4.2 && cat.refuses.map((x) => x.raison).sort().join(',') === 'doublon-fichier,doublon-fichier,en-ligne,sku', 'O11 · catalogue : un brouillon par SKU sûr ; doublons, sans SKU et déjà en ligne écartés', cat.refuses);
+  ok(!cat.brouillons.some((b) => 'prix' in b || 'price' in b), 'O12 · un brouillon ne porte aucun prix de vente (jamais proposé)');
+  const rr = O.reponseOuEstColis({ reglage: { modeles: { envoi: ['Salut {pseudo}, c\'est parti !'] } }, vars: { pseudo: 'bob' }, defaut: 'Bonjour {pseudo}.', ligneSuivi: 'Suivi : X' });
+  ok(rr && rr.sienne === true && rr.texte === 'Salut bob, c\'est parti !\nSuivi : X', 'O13 · « où est mon colis ? » : SON modèle « envoi » d\'abord, le n° LU ajouté', rr);
+  ok(O.reponseOuEstColis({ vars: {}, defaut: 'Bonjour {pseudo}.' }) === null, 'O14 · une variable absente ⇒ rien d\'inventé (null)');
 
   // ── P ───────────────────────────────────────────────────────────────────
   const P = await imp(F.plan);

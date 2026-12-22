@@ -228,7 +228,7 @@ export function creerLotsEbay({ jetonDe, tradingCall, lireDonnee, modifierDonnee
       // (22 déc.) LE RETOUR CÔTÉ FOURNISSEUR d'une ligne vendue : ce qu'il a VRAIMENT remboursé, le port du retour (saisis).
       const cle = String(b.cle || ''); const [o, li] = cle.split('|');
       if (!ID_COMMANDE.test(o || '') || !/^\d{1,24}$/.test(li || '')) return echec(400, 'cle', 'Commande mal désignée.');
-      const rf = montant(b.rembourseF === '' ? null : b.rembourseF), fr = montant(b.fraisRetour === '' ? null : b.fraisRetour);
+      const rf = montant(b.rembourseF == null || b.rembourseF === '' ? null : b.rembourseF), fr = montant(b.fraisRetour == null || b.fraisRetour === '' ? null : b.fraisRetour);
       if (rf === undefined || fr === undefined) return echec(400, 'valeur', "Un montant est illisible : rien n'a été rangé.");
       modif = (d) => ({ ...d, retours: { ...(d.retours || {}), [cle]: { rembourseF: rf, fraisRetour: fr, le: maintenant() } } });
     } else return echec(400, 'op', 'Geste inconnu.');

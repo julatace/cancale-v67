@@ -2033,7 +2033,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
         onProgrammer={titre.trim() ? async () => { setFeuilleReglages(false); await enregistrerBrouillon(); setBrouillonMsg(tr('ebay.param.programmation.fait')); } : null}/>}
       <RecapPublierEbay ouverte={recapOuvert} onFermer={() => setRecapOuvert(false)} recap={recap} livraison={choixLiv} revoir={revoirRecap} reglages={recapOuvert ? lignesReglagesConfirmation().filter(Boolean) : []} photo={urls[0] || ''} titre={titre}
         colisTexte={(() => { const b = itemRecap && itemRecap.item; if (!b || b.livraison === 'politique') return ''; const L = livraisonPublication({ ebayGere: b.ebayGere !== false, colis: (b.parametres && b.parametres.colis) || null }); return tr(L.cle, L.vars); })()}
-        occupe={busy} onAller={allerAuBloc} onPublier={publierDepuisRecap} onReessayer={() => { if (itemRecap && itemRecap.item) verifierRecap(itemRecap.item, cleRecap); }}/>
+        occupe={busy} compte={comptePub || 'principal'} headers={enTeteSession} sku={(itemRecap && itemRecap.item && itemRecap.item.sku) || ''} onAller={allerAuBloc} onPublier={publierDepuisRecap} onReessayer={() => { if (itemRecap && itemRecap.item) verifierRecap(itemRecap.item, cleRecap); }}/>
       {questionsPub && <QuestionsEbay questions={questionsPub} Feuille={SheetShell} C={C} titre={titre} onClose={fermerQuestions} onRepondre={repondreQuestion} onChercherCategorie={chercherCategorie}/>}
       {guidePremiere && <FenetreGuideeEbay id="premiere" Feuille={SheetShell} C={C} onClose={() => guidePremiere(false)} action={<Bouton variante="primaire" data-ebay-guide-continuer="" onClick={() => guidePremiere(true)}>{tr('ebay.guide.continuer')}</Bouton>}/>}
     </div>

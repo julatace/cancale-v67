@@ -21,7 +21,8 @@ export const SUB_PUBLIER = 'espace:publier';
 export const MODES = Object.freeze(['simple', 'expert']);
 export const MODE_DEFAUT = 'simple';
 // Les rubriques du mode simple : à expédier (Commandes), offres, messages, argent — « Publier » est la rangée du haut.
-export const RUBRIQUES_SIMPLES = Object.freeze(['commandes', 'offres', 'messages', 'argent']);
+// (22 déc., dropshipping-ecrans) + les Outils : ils servent TOUS les vendeurs (niveau, en lot, bénéfice, GPSR).
+export const RUBRIQUES_SIMPLES = Object.freeze(['commandes', 'offres', 'messages', 'argent', 'outils', 'dropshipping']);
 // Ce que SES réglages rangent ⇒ { mode, vues } ; toute forme inattendue retombe sur le défaut (jamais une valeur inventée).
 export function reglagesLus(v) {
   const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
@@ -55,7 +56,9 @@ export const AIDES = Object.freeze({
   sante: [{ cible: '[data-ebe-corps]', cle: 'eba.aide.sante' }],
   trafic: [{ cible: '[data-ebe-corps]', cle: 'eba.aide.trafic' }],
   promo: [{ cible: '[data-ebe-corps]', cle: 'eba.aide.promo' }],
-  analyse: [{ cible: '[data-ebe-corps]', cle: 'eba.aide.analyse' }],   // (10 déc., fusion de ebay-analyse) la rubrique Analyse
+  analyse: [{ cible: '[data-ebe-corps]', cle: 'eba.aide.analyse' }],
+  outils: [{ cible: '[data-edso-bloc="niveau"]', cle: 'eba.aide.outils' }],   // (22 déc., dropshipping-ecrans)
+  dropshipping: [{ cible: '[data-edso-bloc="commandes"]', cle: 'eba.aide.dropshipping' }],   // (10 déc., fusion de ebay-analyse) la rubrique Analyse
 });
 export const ECRANS = Object.freeze(Object.keys(AIDES));
 // Les bulles à montrer : celles d'un écran pas encore vu, une fois SES réglages LUS (`pret`) — avant, rien (un autre appareil

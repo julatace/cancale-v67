@@ -126,4 +126,6 @@ export default {
   "eba.reussi.annonces": "Meine eBay-Angebote",
   "ebay.apercu.ouvrir": "Käufervorschau",
   "ebay.apercu.titre": "So sieht es der Käufer",
+  "eba.aide.outils": "Stufe, Stapelversand, Gewinn, Herstellerblatt.",
+  "eba.aide.dropshipping": "Deine Lieferantenbestellungen, dringende zuerst.",
 };

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ebay-outils': {
+    en: ['eBay: your tools on one screen', 'Level, bulk shipping, profit, manufacturer sheet.'],
+    es: ['eBay: tus herramientas en una pantalla', 'Nivel, envíos en lote, beneficio, ficha del fabricante.'],
+    it: ['eBay: i tuoi strumenti in una schermata', 'Livello, invii in blocco, profitto, scheda produttore.'],
+    de: ['eBay: deine Werkzeuge auf einem Bildschirm', 'Stufe, Stapelversand, Gewinn, Herstellerblatt.'],
+  },
   'ebay-prix-choix': {
     en: ['eBay: choose your price', 'Same price, same net as Vinted, or + X %.'],
     es: ['eBay: elige tu precio', 'Mismo precio, mismo neto que Vinted, o + X %.'],

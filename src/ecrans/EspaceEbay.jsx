@@ -32,6 +32,7 @@ import { Pourquoi } from '../natif/Actions.jsx';
 import '../natif/v4.css';
 import { RUBRIQUES, rubriqueDe, subDeSection } from '../ebay/espace.js';
 // (9 déc., lot ebay-accompagnement) le mode simple / expert, les bulles de la première fois, l'assistant « premier article »
+import { DS_VISIBLE, EVT_DS_VISIBLE } from '../ebay/dsVisible.js';
 import { CLE_ACCOMPAGNEMENT, SUB_PUBLIER, reglagesLus, rubriquesVisibles, aideAMontrer, marquerVue, revoirAide, avecMode } from '../ebay/accompagnement.js';
 import { BullesAide, AssistantPremierArticle } from '../ebay/Accompagnement.jsx';
 import '../ebay/espace-ebay.css';   // (src/CLAUDE.md) la feuille de l'espace eBay, étendue
@@ -45,7 +46,10 @@ function Rubriques({ onOuvrir, mode = 'simple', onMode = null, onPublier = null,
   const ligne = (r) => (
     <LigneListe key={r.cle} icone={icone(r)} titre={tr('ebe.r.' + r.cle)} fin="chevron" onClick={() => onOuvrir(r.cle)} attrsCorps={{ 'data-ebe-rubrique': r.cle }}/>
   );
-  const vues = rubriquesVisibles(RUBRIQUES, mode).filter((r) => !sauf || !sauf.includes(r.cle));
+  // (22 déc., dropshipping-ecrans) La rubrique Dropshipping n'apparaît que quand SON réglage est allumé (drapeau posé à la lecture).
+  const [dsVu, setDsVu] = React.useState(DS_VISIBLE);
+  React.useEffect(() => { const f = (e) => setDsVu(!!(e && e.detail && e.detail.visible)); window.addEventListener(EVT_DS_VISIBLE, f); return () => window.removeEventListener(EVT_DS_VISIBLE, f); }, []);
+  const vues = rubriquesVisibles(RUBRIQUES, mode).filter((r) => (!sauf || !sauf.includes(r.cle)) && (!r.reglage || dsVu));
   return (
     <>
       {onPublier ? <ListeGroupee attrs={{ 'data-ebe-rubriques': 'publier' }}>

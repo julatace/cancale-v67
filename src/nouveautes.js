@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., dropshipping-ecrans) eBay → Outils : niveau vendeur, suivis et stock en lot, bénéfice par vente, fiche GPSR ; Dropshipping à part.
+  { id: 'ebay-outils', date: '2026-12-22', titre: 'eBay : tes outils en un écran', phrase: 'Niveau, envois en lot, bénéfice, fiche fabricant.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (22 déc., ebay-plus-22dec) Julien : « c'est un choix du vendeur » — même prix, même net, + X %, ou à chaque fois.
   { id: 'ebay-prix-choix', date: '2026-12-22', titre: 'eBay : choisis ton prix', phrase: 'Même prix, même net que Vinted, ou + X %.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (22 déc., ebay-plus-22dec) Retours eBay : la date limite dite, l'étiquette de retour donnée depuis VRM.

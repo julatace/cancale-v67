@@ -126,4 +126,6 @@ export default {
   "eba.reussi.annonces": "My eBay listings",
   "ebay.apercu.ouvrir": "Buyer preview",
   "ebay.apercu.titre": "As the buyer will see it",
+  "eba.aide.outils": "Level, bulk shipping, profit, manufacturer sheet.",
+  "eba.aide.dropshipping": "Your supplier orders, most urgent first.",
 };

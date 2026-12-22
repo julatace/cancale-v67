@@ -126,4 +126,6 @@ export default {
   "eba.reussi.annonces": "I miei annunci eBay",
   "ebay.apercu.ouvrir": "Anteprima acquirente",
   "ebay.apercu.titre": "Come lo vedrà l’acquirente",
+  "eba.aide.outils": "Livello, invii in blocco, profitto, scheda produttore.",
+  "eba.aide.dropshipping": "I tuoi ordini fornitore, i più urgenti prima.",
 };
