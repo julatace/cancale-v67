@@ -13,6 +13,7 @@ import { Bouton } from '../natif/Bouton.jsx';
 import { Vignette } from '../natif/Rangee.jsx';
 import { Feuille } from '../natif/Feuille.jsx';
 import { QuandRelatif } from './QuandRelatif.jsx';
+import { MarqueNouveau } from '../vu/Nouveaute.jsx';   // (21 déc., nouveautes-21dec) un favori capté pas encore vu : teinte + diode
 import { sectionsFavoris, PROGRAMME_MAX } from './favorisMessages.js';
 import './favoris-messages.css';
 
@@ -59,7 +60,7 @@ function Rangee({ x, coche, onBasculer, porteOk, programme, reserve = false }) {
   const corps = <>
     <Vignette src={x.photo} taille={48} alt=""/>
     <span className="vmf-texte">
-      <span className="vmf-l1"><b className="vmf-pseudo vrm-sensible" data-stream-type="acheteur">{x.pseudo || tr('mf.quelquun')}</b>{x.recu ? <span className="vmf-quand"><QuandRelatif at={x.recu}/></span> : null}</span>
+      <span className="vmf-l1">{x.etat === 'choisir' ? <MarqueNouveau genre="favoris" id={x.cle} t={x.recu}/> : null}<b className="vmf-pseudo vrm-sensible" data-stream-type="acheteur">{x.pseudo || tr('mf.quelquun')}</b>{x.recu ? <span className="vmf-quand"><QuandRelatif at={x.recu}/></span> : null}</span>
       <span className="vmf-l2"><span className="vmf-titre">{x.titre || '—'}</span>{x.prix != null ? <span className="vmf-prix">{euros(x.prix)}</span> : null}{x.num ? <span className="vmf-num">N°{x.num}</span> : null}</span>
     </span>
     {tag ? <span className={'vmf-tag vmf-ton-' + ton} data-vmf-tag={etatTag}>{tag}</span> : null}
