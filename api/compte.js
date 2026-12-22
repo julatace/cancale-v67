@@ -2191,6 +2191,7 @@ async function annulerCompteOAuthNeuf(req, res) {
 async function photo(req, res) {
   const vendeur = await vendeurExige(req,res);
   if (!vendeur) return;
+  { const d = prendreDebit('photo', vendeur.id); if (!d.ok) return refuserTropVite(res, d); }
   const corps = await lireCorpsJson(req);
   const r = await lirePhoto(corps && corps.url);
   if (r.status!==200) return repondre(res,r.status,{erreur:'photo indisponible'});
