@@ -187,3 +187,15 @@ Paiement Stripe », trois questions. Mouvement réduit ⇒ rien ne bouge.
 ⚠️ **GSAP depuis cdnjs n'est PAS utilisé** : la CSP de production (`vercel.json`, `script-src`) n'autorise pas cdnjs ; ajouter
 une origine de script tiers en production est une décision de sécurité. Tout est en CSS + Web Animations API, sans dépendance.
 Ouvert : /tarifs garde sa propre copie des lignes du tableau (épinglée par ses audits).
+
+## 22 déc. · revue du coordinateur (prix en double, capsule blanche)
+
+- **Tuiles du sélecteur : le nom et la diode seulement.** Le prix (« 20 € /mois ») était écrit sur la tuile ET sur la carte :
+  « le même nombre ne s'écrit jamais deux fois sur un écran ». Les tuiles restent le sélecteur (radio, clavier, la carte
+  choisie s'y accroche), le prix vit sur la carte. Banc `abonnement-propre` (forfait) : « les tuiles disent le nom seul ».
+- **Ventes en aperçu flouté** : « Relier un compte » était le plein blanc v4 (`BoutonBlanc`) juste au-dessus du dégradé de
+  `ProposerOffre` (deux pleins, une capsule blanche). Quand l'écran est en aperçu (`ecranEnApercu('ventes')`,
+  `src/abonnement/offresApp.js`, lu sur l'abonnement publié), le geste devient une `.sb-touche` ; hors aperçu rien ne change.
+  Banc : « Ventes en aperçu : … en touche, aucun plein à côté ».
+- **La carte à deux autres endroits**, capturées : limite atteinte (Gratuit 5/5 republications, vers Extension, bouton en
+  contour : un seul plein à l'écran) et filigrane (scanner, offre Extension, vers Tout VRM).
