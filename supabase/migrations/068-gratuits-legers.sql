@@ -20,6 +20,8 @@
 --      « jamais payé » (aucune ligne `abonnements`, aucun essai, aucune place de lancement, ni propriétaire, ni membre ou
 --      vendeur d'une équipe) : un appel en mode éteint ou simulation, ou pour un compte qui a payé un jour, n'efface RIEN.
 --      Avant d'effacer : ses numéros de rangement copiés dans `numeros_gardes` (jamais réattribués, CLAUDE.md §5).
+--   5. (22 déc., nouvelle grille 10 / 20 / 25 €) Le plan `illimite` (25 €) accepté dans `abonnements` et dans l'essai sans
+--      carte (même contrainte que la 067 de la branche ia-en-ligne : rejouer les deux ne change rien).
 -- RLS activée SANS politique sur chaque table neuve ⇒ aucun navigateur n'y lit ni n'écrit ; les fonctions sont
 -- exécutables par `service_role` seul (sauf le déclencheur, appelé par la base).
 -- Additif : aucune donnée existante n'est touchée à la pose. Rejouable.
@@ -193,3 +195,13 @@ begin
 end $$;
 revoke all on function public.vrm_effacer_gratuit(uuid) from public, anon, authenticated;
 grant execute on function public.vrm_effacer_gratuit(uuid) to service_role;
+
+-- ── 5. La grille 10 / 20 / 25 € : le plan `illimite` ─────────────────────────
+alter table public.abonnements drop constraint if exists abonnements_plan_valide;
+alter table public.abonnements add constraint abonnements_plan_valide check (plan is null or plan in ('extension', 'solo', 'pro', 'illimite'));
+do $$ begin
+  if to_regclass('public.essais_sans_carte') is not null then
+    alter table public.essais_sans_carte drop constraint if exists essais_sans_carte_plan_check;
+    alter table public.essais_sans_carte add constraint essais_sans_carte_plan_check check (plan in ('solo', 'pro', 'illimite'));
+  end if;
+end $$;

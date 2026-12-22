@@ -345,7 +345,9 @@ const req = ({ mode, jwt, corps }) => {
       if (m === 'POST' && chemin.startsWith('subscriptions/')) { poses.push({ sub: chemin.split('/')[1], corps }); return { ok: true, data: {} }; }
       return { ok: false, status: 404 };
     };
-    const facture = (i, montant = 1350) => ({ amount_paid: montant, subscription: 'sub_' + i });
+    // (22 déc.) La facture sous la forme ACTUELLE de l'API Stripe : l'abonnement est dans `parent.subscription_details`
+    // (plus de `subscription` au premier niveau). L'ancienne forme est vérifiée à part, plus bas.
+    const facture = (i, montant = 1350) => ({ amount_paid: montant, parent: { type: 'subscription_details', subscription_details: { subscription: 'sub_' + i } } });
     const rangs = [];
     for (let i = 1; i <= 100; i++) rangs.push((await OS.remiseLancement(uid(1000 + i), facture(i), stripeApi)).rang);
     dit(rangs.every((r, i) => r === i + 1) && poses.length === 100 && poses.every((p) => p.corps && p.corps.discounts && p.corps.discounts[0].coupon === 'vrm_lancement_vie'),
@@ -367,6 +369,9 @@ const req = ({ mode, jwt, corps }) => {
     delete coupons.vrm_lancement_vie;
     const absent = await OS.remiseLancement(uid(2003), facture(3), stripeApi);
     dit(absent.rang === null && poses.length === 0, 'coupon absent : rien');
+    coupons.vrm_lancement_vie = { id: 'vrm_lancement_vie', valid: true, percent_off: 10, duration: 'forever' };
+    const ancienne = await OS.remiseLancement(uid(2004), { amount_paid: 1350, subscription: 'sub_ancienne' }, stripeApi);
+    dit(ancienne.rang != null && poses.some((p) => p.sub === 'sub_ancienne'), 'une facture sous l’ANCIENNE forme (`subscription` au premier niveau) : la place et le coupon aussi', JSON.stringify(ancienne));
   });
 
   console.log('\n── `offresAutoVinted` : l’acceptation automatique au-dessus du prix mini (offre à 10 €)');

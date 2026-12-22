@@ -16,13 +16,16 @@
 export const PRIX_EXTENSION_CENTIMES = 1000;
 export const PRIX_SOLO_CENTIMES = 1500;
 export const PRIX_PRO_CENTIMES = 2000;
+// (22 déc., nouvelle grille) Vinted ET eBay (puis Leboncoin, Vestiaire) : 25 € / mois (`vrm_illimite_*`).
+export const PRIX_ILLIMITE_CENTIMES = 2500;
 
 // Les offres, en clair : une phrase par offre, la même dans l'app, la page
 // d'accueil et (en substance) les CGV. Les ids `solo` et `pro` restent ceux de la base
 // (colonne `abonnements.plan`, migration 028) : seuls les noms affichés changent.
 export const OFFRES = Object.freeze({
-  gratuit: Object.freeze({ nom: 'Gratuit', phrase: 'L’extension sur Vinted : 5 republications et 5 achats reliés par mois, 10 messages aux favoris par semaine. Un aperçu de VRM.' }),
-  extension: Object.freeze({ nom: 'Extension', phrase: 'Sur Vinted, tous les gestes de l’extension sans limite : republications, messages aux favoris, automatismes.' }),
-  solo: Object.freeze({ nom: 'Une plateforme', phrase: 'Une plateforme au choix (Vinted, Leboncoin, eBay ou Vestiaire Collective), tous tes comptes : tout VRM, sans limite, compta comprise.' }),
-  pro: Object.freeze({ nom: 'Toutes les plateformes', phrase: 'Toutes les plateformes, tous tes comptes : tout VRM, sans limite, compta comprise.' }),
+  gratuit: Object.freeze({ nom: 'Gratuit', phrase: 'L’extension sur Vinted : 5 republications et 10 messages aux favoris par mois, 2 offres acceptées par jour. Tes annonces actuelles, lues quand tu ouvres VRM.' }),
+  extension: Object.freeze({ nom: 'Une plateforme, l’essentiel', phrase: 'Une plateforme au choix (Vinted ou eBay), sans limite : republications, offres aux favoris, bordereaux. Sans IA.' }),
+  solo: Object.freeze({ nom: 'Une plateforme', phrase: 'Une plateforme au choix, tous tes comptes : tout VRM, sans limite, compta comprise.' }),
+  pro: Object.freeze({ nom: 'Tout VRM, une plateforme', phrase: 'Une plateforme au choix (Vinted ou eBay) : tout VRM, IA, stock, compta, acheteurs, sans limite.' }),
+  illimite: Object.freeze({ nom: 'Tout VRM, toutes les plateformes', phrase: 'Vinted et eBay ensemble (puis Leboncoin et Vestiaire) : tout VRM, IA comprise, sans limite.' }),
 });

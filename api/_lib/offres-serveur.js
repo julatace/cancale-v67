@@ -15,7 +15,7 @@ import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { entetesVendeur } from './session.js';
 import {
-  PLAN_GRATUIT, PLAN_SOLO, PLAN_PRO, PLAN_EXTENSION, PLANS_ESSAI, QUOTAS_GRATUIT, ACTIONS_QUOTA, SORTES_GESTE,
+  PLAN_GRATUIT, PLAN_SOLO, PLAN_PRO, PLAN_EXTENSION, PLAN_ILLIMITE, PLATEFORMES_EXTENSION, PLANS_ESSAI, QUOTAS_GRATUIT, ACTIONS_QUOTA, SORTES_GESTE,
   planEffectif, planValide, regleVentes, decisionGeste, periodeQuota, plateformeValide, plateformeDe, essaiEnCours,
 } from './plan-regle.js';
 import { ESSAI_JOURS } from './essai-regle.js';
@@ -59,7 +59,7 @@ export async function lireEssaiSansCarte(owner) {
 // LE PLAN EFFECTIF d'un compte, tout lu côté serveur. `{ plan, regle, essai, finAncien }`.
 // `plan` : 'gratuit' · 'extension' · 'solo' · 'pro' · `null` (pas su ⇒ libre).
 export async function planServeur(owner, { proprietaire = false, obligatoire = false, planStripe, ligne: ligneLue, maintenant = Date.now() } = {}) {
-  if (proprietaire === true) return { plan: PLAN_PRO, regle: regleVentes({ proprietaire: true }), essai: null, finAncien: null };
+  if (proprietaire === true) return { plan: PLAN_ILLIMITE, regle: regleVentes({ proprietaire: true }), essai: null, finAncien: null };
   // `ligne` : la ligne `abonnements` déjà lue par l'appelant (mode=abonnement la lit avec la session) — pas relue.
   const [ligne, essai] = await Promise.all([ligneLue && typeof ligneLue === 'object' ? ligneLue : ligneServeur(owner), lireEssaiSansCarte(owner)]);
   // Le plan d'un abonnement vivant : celui lu chez Stripe à l'instant si l'appelant l'a (mode=abonnement), sinon celui
@@ -71,8 +71,10 @@ export async function planServeur(owner, { proprietaire = false, obligatoire = f
   const plan = planEffectif({ proprietaire, obligatoire, statut, planAbonnement, essai: essai || null, maintenant });
   const pfEssai = essai && essaiEnCours(essai, maintenant) && plateformeValide(essai.plateforme) ? essai.plateforme : null;
   const cv = ligne && ligne.comptes_vendeurs && typeof ligne.comptes_vendeurs === 'object' ? ligne.comptes_vendeurs : null;
-  // (22 déc.) L'offre Extension porte aussi SA plateforme choisie (Vinted ou eBay), rangée par le webhook dans la ligne.
-  const regle = regleVentes({ plan, plateformeSolo: plan === PLAN_SOLO ? (statut && ['active', 'trialing', 'past_due'].includes(statut) ? (cv && cv.plateforme) : pfEssai) : plan === PLAN_EXTENSION ? (cv && cv.plateforme) : null });
+  // (22 déc., grille) 10 € et 20 € portent aussi SA plateforme choisie (Vinted ou eBay), rangée par le webhook dans la
+  // ligne (abonnement) ou dans l'essai sans carte.
+  const vivant = statut && ['active', 'trialing', 'past_due'].includes(statut);
+  const regle = regleVentes({ plan, plateformeSolo: (plan === PLAN_SOLO || plan === PLAN_PRO) ? (vivant ? (cv && cv.plateforme) : pfEssai) : plan === PLAN_EXTENSION ? (cv && cv.plateforme) : null });
   return { plan, regle, essai, finAncien: plan === PLAN_GRATUIT ? finAncienDe(ligne, essai, maintenant) : null, ligne };
 }
 
@@ -195,9 +197,10 @@ export async function routeEssaiSansCarte(req, res, corps, deps) {
   if (u === undefined) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'Je n’ai pas pu lire ton compte. Réessaie dans un instant.' });
   if (!u) return repondre(res, 401, { ok: false, raison: 'session' });
   const plan = String((corps && corps.plan) || '');
-  if (!PLANS_ESSAI.includes(plan)) return repondre(res, 400, { ok: false, raison: 'plan', message: 'L’essai gratuit existe pour « Une plateforme » et « Toutes les plateformes ».' });
-  const plateforme = plan === PLAN_SOLO ? String((corps && corps.plateforme) || '') : '';
-  if (plan === PLAN_SOLO && !plateformeValide(plateforme)) return repondre(res, 400, { ok: false, raison: 'plateforme', message: 'Choisis ta plateforme (Vinted, Leboncoin, eBay ou Vestiaire Collective).' });
+  if (!PLANS_ESSAI.includes(plan)) return repondre(res, 400, { ok: false, raison: 'plan', message: 'L’essai gratuit existe pour les offres à 20 € et à 25 €.' });
+  // (22 déc., grille) 20 € : UNE plateforme choisie parmi celles ouvertes aux clients (`PLATEFORMES_EXTENSION`).
+  const plateforme = plan === PLAN_PRO ? String((corps && corps.plateforme) || 'vinted') : '';
+  if (plan === PLAN_PRO && !PLATEFORMES_EXTENSION.includes(plateforme)) return repondre(res, 400, { ok: false, raison: 'plateforme', message: 'Choisis ta plateforme parmi celles proposées.' });
   if (!u.emailConfirme) return repondre(res, 403, { ok: false, raison: 'email', message: 'Confirme ton adresse e-mail (le lien reçu à l’inscription) pour commencer l’essai.' });
   const S = service();
   if (!S) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'L’essai n’est pas encore ouvert. Réessaie plus tard.' });
@@ -264,7 +267,10 @@ export async function placesLancement(stripeApi) {
 export async function remiseLancement(owner, facture, stripeApi) {
   const S = service();
   const montant = Number(facture && facture.amount_paid);
-  const subId = facture && (typeof facture.subscription === 'string' ? facture.subscription : (facture.subscription && facture.subscription.id));
+  // L'abonnement de la facture, sous les DEUX formes de l'API Stripe : `parent.subscription_details.subscription` (versions
+  // récentes) ou `subscription` (anciennes) — chaîne ou objet développé.
+  const brutSub = (facture && facture.parent && facture.parent.subscription_details && facture.parent.subscription_details.subscription) || (facture && facture.subscription);
+  const subId = typeof brutSub === 'string' ? brutSub : (brutSub && brutSub.id);
   if (!S || !UUID.test(String(owner || '')) || !(montant > 0) || !subId) return { ok: true, rang: null };
   if (!(await couponConforme(stripeApi, COUPON_LANCEMENT_VIE, 'forever'))) return { ok: true, rang: null };
   let rang;

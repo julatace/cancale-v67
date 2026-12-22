@@ -34,7 +34,7 @@ import {creerApresVenteEbay,annulerCommandeRangee} from './_lib/ebay-apres-vente
 import { vendeurExige, baseCloisonnee } from './_lib/session.js';
 import { accesVendeur } from './_lib/abonnement.js';
 import { planServeur } from './_lib/offres-serveur.js';   // (22 déc.) l'offre à 10 € sur eBay
-import { PLAN_EXTENSION, decisionEbayPlan } from './_lib/plan-regle.js';
+import { PLAN_GRATUIT, decisionEbayPlan } from './_lib/plan-regle.js';
 import { MAIN_MOTS, poserMotsRequete, motsCourants as MV } from './_lib/mots-vendeur.js';
 import { creerRechercheEbay } from './_lib/ebay-recherche.js';
 import { creerRouteAlertes, lectureProjetee } from './_lib/ebay-alertes.js';
@@ -2601,20 +2601,24 @@ async function handleApp(req, res) {
   // MÊME règle que la base (`vrm_acces_pour`) et que les autres routes. « Pas
   // su » ne coupe pas (couper un vendeur qui paie sur un hoquet lui ferait
   // rater une vente) ; ses DONNÉES, elles, sont tenues par la base.
-  // (22 déc., Julien : « 10 €, une seule plateforme au choix, Vinted ou eBay ») L'offre Extension n'ouvre pas VRM (la base
-  // la tient hors de `vrm_acces_pour`) : sur eBay, seules les actions de `ACTIONS_EBAY_EXTENSION` (capter, remettre en
-  // vente, offre aux personnes qui suivent, leurs automatismes) passent, et seulement si SA plateforme choisie est eBay
-  // (`decisionEbayPlan`, la règle unique, plan-regle.js). Plan pas su ⇒ comme avant (402).
-  if ((await accesVendeur(owner)) === false) {
+  // (22 déc., Julien : « 10 € et 20 €, une seule plateforme au choix, Vinted ou eBay ; 25 € les deux ») La porte de plan
+  // unique (`decisionEbayPlan`, plan-regle.js) : à 10 € et 20 €, eBay doit être SA plateforme choisie (rangée côté
+  // serveur) ; à 10 €, seules les actions de `ACTIONS_EBAY_EXTENSION` (capter, remettre en vente, offre aux personnes
+  // qui suivent, leurs automatismes) passent. Gratuit : eBay fermé. Plan PAS SU ⇒ comme avant (l'accès décide).
+  {
+    const acces = await accesVendeur(owner);
     let pe = null; try { pe = await planServeur(owner, {}); } catch (_) { pe = null; }
-    const de = pe && pe.plan === PLAN_EXTENSION ? decisionEbayPlan(pe.regle, String((req.body && req.body.action) || '')) : null;
-    if (!de || !de.ok) {
-      const msg = de && de.raison === 'plateforme' ? "Ton offre à 10 € est sur une autre plateforme : eBay demande « Tout VRM » (ou choisis eBay pour ton offre à 10 €)."
-        : de && de.raison === 'plan' ? "Avec l'offre à 10 € sur eBay : tes annonces, leur remise en vente et les offres aux personnes qui les suivent. Le reste est dans « Tout VRM »."
+    const plan = pe && pe.plan;
+    const de = plan && plan !== PLAN_GRATUIT ? decisionEbayPlan(pe.regle, String((req.body && req.body.action) || '')) : null;
+    const refus = de ? !de.ok : acces === false;
+    if (refus) {
+      const msg = de && de.raison === 'plateforme' ? "Ton offre couvre une autre plateforme : pour eBay, choisis eBay comme plateforme, ou passe à l'offre Vinted et eBay (25 €)."
+        : de && de.raison === 'plan' ? "Avec l'offre à 10 € sur eBay : tes annonces, leur remise en vente, les offres aux personnes qui les suivent, les bordereaux. Le reste est à 20 €."
           : "Ton abonnement VRM n'est plus actif.";
       res.status(402).json({ ok: false, reason: de ? (de.raison === 'plateforme' ? 'offre-plateforme' : 'offre') : 'abonnement', error: msg }); return;
     }
   }
+
   // (11 nov., lot vocabulaire-article) « paire » / « article » dans les erreurs rendues à l'app.
   poserMotsRequete(await lireReglageVendeur(MAIN_MOTS, owner), owner);
   const b = req.body || {};
