@@ -9925,6 +9925,44 @@ const fetchWalletEscrow = async (uidsVivants) => {
     return { total, dispo, accounts, avecSolde, parCompte, autreDevise, plusVieuxJours: accounts ? Math.round(plusVieux) : null };
   } catch (_) { return { total: 0, dispo: 0, accounts: 0, avecSolde: new Set(), parCompte: [], plusVieuxJours: null }; }
 };
+// (22 déc., premier résultat — src/premierResultat/regle.js) CE QUE LA PREMIÈRE LECTURE A RAMENÉ, pour « Ton premier
+// résultat » de Bien démarrer : SES comptes seulement (`uids`), par les lectures et les règles de toujours (§11) —
+// la règle « en ligne » (`lireDressings` + `lireLignesEnLigne`), ses ventes projetées (`my_orders`, jamais `select=data`),
+// le porte-monnaie (`fetchWalletEscrow`). Chaque morceau : `null` = pas su (« — »), jamais `[]` ni 0 inventés.
+async function lirePremierResultat(uids) {
+  const u = [...new Set((uids || []).map(String))].filter((x) => /^\d+$/.test(x));
+  if (!u.length) return { enLigne: null, commandes: null, commandesPartiel: false, wallet: null, nComptes: 0 };
+  const sb = async (q) => { try { const r = await fetch(`${SUPABASE_URL}/rest/v1/${q}`, { headers: sbAuth() }); return r.ok ? await r.json() : null; } catch (_) { return null; } };
+  const uidDe = (id, suf) => { const m = new RegExp(`^harvest_(\\d+)_${suf}$`).exec(String(id || '')); return m ? m[1] : null; };
+  const [enLigne, ventes, wallet] = await Promise.all([
+    (async () => {
+      const d = await lireDressings(sb, { uids: u });
+      if (!Array.isArray(d)) return null;
+      const siennes = d.filter((r) => u.includes(uidDe(r && r.id, 'listings')));
+      if (!siennes.length) return null;
+      const res = await lireLignesEnLigne(siennes);
+      const items = []; let partiel = false, vu = false;
+      for (const x of u) {
+        const c = res && res.parCompte ? res.parCompte.get(x) : null;
+        if (!c) { partiel = true; continue; }
+        if (Number.isFinite(c.lu)) vu = true;
+        items.push(...(c.enLigne || []));
+        if ((c.aConfirmer || []).length) partiel = true;
+      }
+      return vu ? { items, partiel } : null;
+    })().catch(() => null),
+    // Projetée (§4.4), rebâtie par `ligneCommandes` : les statuts ramenés au français et l'annulation vue par e-mail, comme Ventes.
+    sb(`app_data?id=in.(${u.map((x) => `harvest_${x}_orders_sold`).join(',')})&select=id,cap:data->>capturedAt,payload:data->payload`).then((l) => {
+      if (!Array.isArray(l) || !l.length) return null;   // aucune ligne de ventes : pas encore lu, jamais « 0 € »
+      const vus = new Set(), out = [];
+      for (const r0 of l) { const r = ligneCommandes(r0); const x = uidDe(r && r.id, 'orders_sold'); const mo = r && r.data && r.data.payload && r.data.payload.my_orders; if (!x || !Array.isArray(mo)) continue; vus.add(x); for (const o of mo) if (o) out.push({ ...o, _acc: { vinted_user_id: x } }); }
+      return vus.size ? { liste: out, partiel: vus.size < u.length } : null;
+    }).catch(() => null),
+    fetchWalletEscrow(new Set(u)).catch(() => null),
+  ]);
+  return { enLigne, commandes: ventes ? ventes.liste : null, commandesPartiel: !!(ventes && ventes.partiel), wallet, nComptes: u.length };
+}
+export { lirePremierResultat };
 // ⟦→ ecrans/Comptabilite.jsx #145⟧
 // Factures Pro préparées par le serveur (lignes email_invoice_*) :
 // { number, status: draft|queued|sent, designation, prix, buyerName,

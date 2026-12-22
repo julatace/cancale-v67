@@ -11,11 +11,12 @@
 // Tout texte passe par tr() (src/i18n/langues/*/demarrage.js, cinq langues).
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, nombre, monnaie } from '../i18n/index.js';   // (22 déc.) nombre, monnaie : les chiffres du premier résultat
 import { useLangue } from '../i18n/react.js';
-import { Groupe, Rangee, Bouton, Pastille, Progression } from '../natif/index.js';
+import { Groupe, Rangee, Bouton, Pastille, Progression, Tuiles, Tuile } from '../natif/index.js';
 import { MarqueSite } from '../plateformes/MarqueSite.jsx';   // (15 déc.) la marque unique
-import { SITES_PARCOURS, LIENS_EXTENSION, etapesMontrees, etapesPourSites, suivanteMontree } from './regle.js';
+import { SITES_PARCOURS, LIENS_EXTENSION, etapesMontrees, etapesPourSites, suivanteMontree, avantOffre } from './regle.js';
+import { texteChiffre } from '../premierResultat/regle.js';   // (22 déc.) « Ton premier résultat » : « pas su » ⇒ « — »
 import { cleNomOffre } from '../abonnement/offresInclus.js';   // (21 déc.) la source des offres
 import { ChoixForfait } from '../abonnement/ChoixForfait.jsx';   // (21 déc.) le MÊME composant que Paramètres → Abonnement
 import './demarrage.css';
@@ -208,6 +209,42 @@ function PageComptes({ sites, captes, ouOuvrir, onEbay, donnees = null }) {
   </>);
 }
 
+// ── (22 déc., premier résultat) TON PREMIER RÉSULTAT ──────────────────────────────────────────────────────────
+// Julien : « donner un premier résultat avant de demander quoi que ce soit ». Ce que la première lecture a ramené, LU
+// (src/premierResultat/regle.js) : « pas su » ⇒ « — », jamais un chiffre inventé ; puis ce que VRM peut en faire, avec SES
+// nombres et ce que l'offre Gratuit en fait déjà. Aucun prix, aucun bouton de paiement ici : le seul geste est le plein du bas.
+const CHIFFRES_PAGE = [['enLigne', 'prr.c.enLigne', false], ['vendu', 'prr.c.vendu', true], ['dorment', 'prr.c.dorment', false], ['favoris', 'prr.c.favoris', false], ['attente', 'prr.c.attente', true]];
+function PageResultat({ r, lecture = 'attend' }) {
+  if (lecture !== 'lu') {
+    return (
+      <Groupe attrs={{ 'data-prr-attend': lecture }}>
+        <Rangee titre={tr(lecture === 'passu' ? 'dm.etat.passu' : 'prr.attend')} sousTitre={lecture === 'passu' ? '' : tr('prr.attendSous')} sousLignes={2}
+          icone={lecture === 'passu' ? null : <span className="pl-pouls is-actif" aria-hidden="true"/>} attrs={{ role: 'status' }}/>
+      </Groupe>
+    );
+  }
+  const c = (r && r.chiffres) || {};   // r absent : la lecture de SES chiffres est en route (des squelettes, jamais 0)
+  const fmt = { fmtNombre: (n) => nombre(n), fmtMontant: (e) => monnaie(e), tr };
+  return (
+    <>
+      <Tuiles attrs={{ 'data-prr-chiffres': '', 'aria-live': 'polite' }}>
+        {CHIFFRES_PAGE.map(([cle, lib, montant]) => {
+          const t = texteChiffre(c[cle], { ...fmt, montant });
+          return <Tuile key={cle} libelle={tr(lib)} valeur={t.etat === 'lu' ? t.texte : null} enCours={t.etat === 'lecture' ? true : null}
+            detail={t.etat === 'passu' ? tr('prr.passu') : ''} attrs={{ 'data-prr-chiffre': cle, 'data-prr-etat': t.etat, 'data-valeur': c[cle] ? String(montant ? c[cle].eur : c[cle].n) : '', 'data-au-moins': c[cle] && c[cle].auMoins ? '1' : undefined }}/>;
+        })}
+      </Tuiles>
+      {r ? <Groupe titre={tr('prr.peut.groupe')} attrs={{ 'data-prr-actions': (r.actions || []).length }}>
+        {(r.actions || []).length ? r.actions.map((a) => (
+          <Rangee key={a.cle} titre={tr('prr.a.' + a.cle, { n: a.n })} sousLignes={2}
+            sousTitre={tr('prr.offres.' + a.cle + (a.n <= a.quota ? 'Tout' : ''), { q: a.quota, n: a.n, nom: tr(cleNomOffre('extension')) })}
+            attrs={{ 'data-prr-action': a.cle, 'data-n': a.n, 'data-gratuit': a.gratuit }}/>
+        )) : <Rangee titre={tr('prr.rien')} sousTitre={tr('prr.rienSous')} sousLignes={2} attrs={{ 'data-prr-action': 'rien' }}/>}
+      </Groupe> : null}
+    </>
+  );
+}
+
 // ── 5. Le premier import ───────────────────────────────────────────────────────────────────
 function PageHistorique({ h }) {
   const pct = h.etat === 'fait' ? 100 : h.n != null && h.N ? Math.max(0, Math.min(100, Math.round((h.n / h.N) * 100))) : null;
@@ -268,7 +305,7 @@ function PagePret({ etats, aFaire, onAller, onImporter }) {
 // installationIci ; `captes` : comptesCaptes ; `etiquetage` : le réglage (EtiquetageReglage) déjà branché.
 export default function Demarrage({
   etape = null, etats, ext, navExt = null, inst, pageExt = '', captes = {}, sites = ['vinted'], telephone = false,
-  plateformesDepart = [], etiquetage = null, prenom = '', accueil = false, accueilForce = false, onAccueil = null, email = '', donnees = null, abo = null,
+  plateformesDepart = [], etiquetage = null, prenom = '', accueil = false, accueilForce = false, onAccueil = null, email = '', donnees = null, abo = null, resultat = null,
   onAller, onPlusTard, onFin, onChoisirPlateformes, onChoisirOffre = null, onPayer = null, onBrancher, onExemple, onEbay, onDetailsExtension, onImporter = null,
 }) {
   useLangue();
@@ -296,7 +333,19 @@ export default function Demarrage({
   const i = etape ? A_FAIRE.indexOf(etape) : -1;
   const suivante = etape ? (etape === 'pret' ? null : suivanteMontree(etape, etats)) : null;
   const aller = (e) => { if (onAller) onAller(e); };
-  const premiere = A_FAIRE.find((e) => !fait(etats[e])) || 'pret';
+  // (22 déc., premier résultat) « Commencer » / « Reprendre » n'ouvrent jamais l'offre avant le premier résultat LU (`avantOffre`).
+  const premiere = avantOffre(A_FAIRE.find((e) => !fait(etats[e])) || 'pret', etats);
+  const lectureResultat = etats.resultat ? (etats.resultat.etat === 'fait' ? 'lu' : etats.resultat.etat === 'passu' ? 'passu' : etats.resultat.etat === 'inutile' ? 'inutile' : 'attend') : 'attend';
+  // Dès que la première lecture ABOUTIT pendant qu'il regarde ses comptes, le premier résultat s'ouvre seul (une fois).
+  const vuSansLecture = React.useRef(false);
+  React.useEffect(() => {
+    if (etape !== 'comptes') { vuSansLecture.current = false; return undefined; }
+    if (lectureResultat !== 'lu') { vuSansLecture.current = true; return undefined; }
+    if (!vuSansLecture.current) return undefined;
+    vuSansLecture.current = false;
+    const t = setTimeout(() => aller('resultat'), 1200);
+    return () => clearTimeout(t);
+  }, [etape, lectureResultat]); // eslint-disable-line react-hooks/exhaustive-deps
   // Sur un téléphone sans extension (Safari, Chrome d'Android), ouvrir un site d'ici ne capte rien : la rangée ne mène nulle part.
   const ouOuvrir = !telephone || ext.etat === 'fait';
 
@@ -332,7 +381,9 @@ export default function Demarrage({
     else if (inst.mode === 'orion') plein = { libelle: tr('dm.ext.fichierOrion'), href: inst.lien };
     else if (inst.mode === 'orion-app') plein = { libelle: tr('dm.ext.installerOrion'), href: inst.lien, nouvel: true };
   }
-  if (etape === 'comptes' && ouOuvrir) {
+  // (22 déc.) Sa première lecture a abouti : LE geste de la page est de voir ce qu'elle a ramené.
+  if (etape === 'comptes' && lectureResultat === 'lu' && sites.includes('vinted')) plein = { libelle: tr('prr.voir'), faire: () => aller('resultat'), attrs: { 'data-prr-voir': '' } };
+  else if (etape === 'comptes' && ouOuvrir) {
     const manque = sites.find((s) => s !== 'ebay' && captes[s] && captes[s].etat === 'afaire');
     if (manque) plein = { libelle: tr('dm.comptes.ouvrir', { domaine: DOMAINE[manque] }), href: LIEN_SITE[manque], nouvel: true };
   }
@@ -340,13 +391,14 @@ export default function Demarrage({
   if (etape === 'comptes' && !plein.href && onEbay && sites.includes('ebay') && captes.ebay && captes.ebay.etat === 'afaire') {
     plein = { libelle: tr('dm.comptes.relierEbay'), faire: onEbay, geste: true };
   }
+  if (etape === 'resultat') plein = { libelle: tr('dm.continuer'), faire: () => aller(suivanteMontree('resultat', etats)), attrs: { 'data-prr-suite': suivanteMontree('resultat', etats) } };
   if (etape === 'pret') plein = { libelle: tr('dm.pret.ouvrir'), faire: () => onFin && onFin() };
 
   const titre = !etape ? (prenom ? tr('dm.titrePrenom', { prenom }) : tr('dm.titre'))
     : etape === 'pret' ? tr(A_FAIRE.every((e) => fait(etats[e])) ? 'dm.pret.titre' : 'dm.pret.titrePresque')
-      : etape === 'comptes' && ebaySeul ? tr('dm.comptes.titreEbay') : etape === 'offre' ? tr('pl.offre.titre') : tr('dm.' + etape + '.titre');
+      : etape === 'comptes' && ebaySeul ? tr('dm.comptes.titreEbay') : etape === 'offre' ? tr('pl.offre.titre') : etape === 'resultat' ? tr('prr.titre') : tr('dm.' + etape + '.titre');
   const phrase = !etape ? tr('dm.phrase', { n: A_FAIRE.length }) : etape === 'pret' ? ''
-    : etape === 'comptes' && ebaySeul ? tr('dm.comptes.phraseEbay') : etape === 'offre' ? '' : tr('dm.' + etape + '.phrase');
+    : etape === 'comptes' && ebaySeul ? tr('dm.comptes.phraseEbay') : etape === 'offre' ? '' : etape === 'resultat' ? (lectureResultat === 'lu' ? tr('prr.phrase') : '') : tr('dm.' + etape + '.phrase');
   // « Passer » : toujours là sur une étape (jamais bloquant), sauf quand le plein fait déjà la même chose (« Continuer »).
   const passer = etape && etape !== 'pret' && (plein.href || plein.geste || (etape === 'extension' && navExt && navExt.geste === 'brancher') || (etape === 'plateformes'))
     ? <Bouton variante="texte" onClick={() => aller(suivante)} attrs={{ 'data-pn-continuer': '', 'data-dm-passer': '' }}>{etape === 'plateformes' ? tr('dm.passer') : fait(etats[etape]) || (etape === 'extension' && fait(ext)) ? tr('dm.continuer') : etape === 'extension' && sites.some((x) => x === 'leboncoin' || x === 'vestiaire') ? tr('dm.plusTard') : tr('dm.passer')}</Bouton>
@@ -357,7 +409,7 @@ export default function Demarrage({
   if (accueil && (accueilForce || (accueilIci && !etape))) return <AccueilSites prenom={prenom} onChoisir={() => { if (onAccueil) onAccueil('choisir'); aller('plateformes'); }} onPasser={() => { if (onAccueil) onAccueil('passer'); }}/>;
   return (
     <div className="dm" role="dialog" aria-modal="true" aria-labelledby="dm-titre" data-parcours-nouveau="" data-demarrage="" data-pn-etape={etape || 'sommaire'}
-      data-pn-rang={i >= 0 ? `${i + 1}/${A_FAIRE.length}` : etape === 'pret' ? 'pret' : 'sommaire'}>
+      data-pn-rang={i >= 0 ? `${i + 1}/${A_FAIRE.length}` : etape === 'pret' ? 'pret' : etape === 'resultat' ? 'resultat' : 'sommaire'}>
       <header className="dm-barre">
         <span className="dm-barre-gauche">
           {etape ? <button type="button" className="dm-retour" data-dm-retour="" onClick={() => aller(null)}><span className="dm-chevron" aria-hidden="true"/>{tr('dm.court.sommaire')}</button> : null}
@@ -381,6 +433,7 @@ export default function Demarrage({
           {etape === 'offre' && erreur ? <p className="dm-erreur" role="alert">{erreur}</p> : null}
           {etape === 'extension' ? <PageExtension sites={sites} ext={ext} navExt={navExt} inst={inst} pageExt={pageExt} onBrancher={onBrancher} onDetails={onDetailsExtension} onEbay={onEbay} onImporter={onImporter}/> : null}
           {etape === 'comptes' ? <PageComptes sites={sites} captes={captes} ouOuvrir={ouOuvrir} onEbay={onEbay} donnees={donnees}/> : null}
+          {etape === 'resultat' ? <PageResultat r={resultat} lecture={lectureResultat}/> : null}
           {etape === 'etiquetage' ? <div className="dm-etiquetage" data-dm-etiquetage={etats.etiquetage ? etats.etiquetage.etat : ''}>{etiquetage}</div> : null}
           {etape === 'historique' ? <PageHistorique h={etats.historique}/> : null}
           {etape === 'pret' ? <PagePret etats={{ ...etats, extension: ext }} aFaire={A_FAIRE} onAller={aller} onImporter={onImporter}/> : null}
