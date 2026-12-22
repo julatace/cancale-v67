@@ -6,6 +6,11 @@
 //          lecture ratée ⇒ null ; 50 comptes au même nom restent 50 comptes (l'identité, jamais le nom).
 //   T1-T3  l'onglet d'un site : la tuile Messages existe pour Leboncoin ET Vestiaire, lue par `nombresEspace` (vrai module).
 //   S1-S3  une seule règle : App.jsx ne la redéfinit plus ; Messages · Leboncoin la lit ; ses textes passent par tr().
+//   (2e lot, 22 déc.) G1-G4  les gestes de l'onglet (src/gestesSite.js) : Leboncoin « Republier », Vestiaire « J'aime », par la
+//          porte `peutAgir` (voie panneau) — porte fermée ou muette ⇒ éteint avec la raison ; le geste jugé = celui d'ouvrirPanneau.
+//   O4-O5  titre, photo, prix d'une offre Leboncoin : l'annonce DU FIL (son id exact), lecture projetée ; jamais une ressemblance.
+//   F1-F5  la frise complète Leboncoin / Vestiaire (src/friseSites.js) : chaque étape LUE seulement, aucune déduction.
+//   R1-R3  les retraits Leboncoin / Vestiaire de l'onglet (src/retirerSite.js `retirerDesSites` + case Achats) ; pas su ⇒ —.
 //  `--prouve` : chaque mutation doit rendre l'audit rouge. `--arbre=<dossier>` : juger un autre arbre (le code d'avant).
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -21,7 +26,15 @@ const MUTATIONS = {
   'vc-rien-zero': ["  return { leboncoin: lbc ? lbc.n : null, vestiaire: vc ? vc.n : null };", "  return { leboncoin: lbc ? lbc.n : null, vestiaire: vc ? vc.n : 0 };"],
   'offres-lbc-oubliees': ["  if (leboncoin && leboncoin.etat === 'lu') {", "  if (false) {"],
   'offres-lbc-de-moi': ["  if (der.deMoi !== false) return null;\n  if (etatOffreLbc(der.s) !== 'attente') return null;", "  if (etatOffreLbc(der.s) !== 'attente') return null;"],
-  'tuile-absente': ["  leboncoin: Object.freeze(['ventes', 'offres', 'messages', 'annonces']),", "  leboncoin: Object.freeze(['ventes', 'annonces']),"],
+  'tuile-absente': ["  leboncoin: Object.freeze(['ventes', 'achats', 'offres', 'messages', 'annonces']),", "  leboncoin: Object.freeze(['ventes', 'annonces']),"],
+  'geste-porte-ignoree': ["    const ok = !!(v && v.ok === true);", "    const ok = true;"],
+  'geste-lbc-absent': ["    Object.freeze({ cle: 'republier', icone: 'repub', libelle: 'esc2.g.republier', panneau: { page: 'annonces', action: 'republier' }, geste: 'republier' }),\n", ""],
+  'offre-titre-ressemblance': ["      const src = an && typeof an === 'object' ? an : f;", "      const src = an && typeof an === 'object' ? an : (Object.values(leboncoin.annonces || {})[0] || f);"],
+  'offre-select-data': ["  return 'id=eq.lbc_listings&select=' + l.map(", "  return 'id=eq.lbc_listings&select=data,' + l.map("],
+  'frise-deduite': ["  p.enroute = !avant && RE_LBC_ROUTE.test(t) ? lueP(null, 'transaction') : NON;", "  p.enroute = !avant && (RE_LBC_ROUTE.test(t) || RE_LBC_LIVRE.test(t)) ? lueP(null, 'transaction') : NON;"],
+  'frise-vc-paiement-pending': ["  p.versee = verse ? lueP(verse, 'versement') : s('sellerPayment') === 'done'", "  p.versee = verse ? lueP(verse, 'versement') : s('sellerPayment') !== ''"],
+  'retrait-zero-pas-lu': ["    if (!suiviLu || !lus || lus[site] !== true || !Array.isArray(cartes) || typeof colonnesDe !== 'function') { out[site] = null; continue; }", "    if (!Array.isArray(cartes) || typeof colonnesDe !== 'function') { out[site] = 0; continue; }"],
+  'retrait-total-vinted': ["    else out.achats = nb(retirer.parSite[site] === undefined ? null : retirer.parSite[site]);", "    else out.achats = nb(retirer.total);"],
 };
 const arg = process.argv.slice(2);
 const mut = (arg.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
@@ -49,6 +62,16 @@ const sansCommentaires = (t) => String(t || '').replace(/\/\*[\s\S]*?\*\//g, '')
     let t = lire(rel); if (t == null) return false;
     for (const [m, [a, b]] of Object.entries(MUTATIONS)) if (m === mut) { if (!t.includes(a)) continue; t = t.replace(a, b); }
     fs.mkdirSync(path.dirname(path.join(tmp, dest)), { recursive: true }); fs.writeFileSync(path.join(tmp, dest), t); return true;
+  };
+  // Copie un module ET ses imports relatifs (récursivement), chacun avec la mutation appliquée.
+  const vus = new Set();
+  const copierArbre = (rel) => {
+    const r0 = rel.replace(/\\/g, '/');
+    if (vus.has(r0)) return true; vus.add(r0);
+    if (!copier(r0, r0)) return false;
+    const t = lire(r0) || '';
+    for (const m of t.matchAll(/^\s*(?:import|export)\s[^'"\n]*?from\s*['"](\.{1,2}\/[^'"]+)['"]/gm)) copierArbre(path.posix.normalize(path.posix.join(path.posix.dirname(r0), m[1])));
+    return true;
   };
   let R = null, E = null;
   if (copier('src/nonLusSites.js', 'src/nonLusSites.js')) { try { R = await import(pathToFileURL(path.join(tmp, 'src/nonLusSites.js')).href); } catch (e) { dit(false, 'N0 src/nonLusSites.js se charge', e.message); } }
@@ -109,6 +132,103 @@ const sansCommentaires = (t) => String(t || '').replace(/\/\*[\s\S]*?\*\//g, '')
     const z = O.offresSansReponse({ vinted: new Map(), leboncoin: { etat: 'lu', fils: cin }, maintenant: T });
     dit(z.lignes.length === 50 && new Set(z.lignes.map((l) => l.cle)).size === 50, 'O3 50 offres identiques sur la même annonce : 50 lignes, chacune SA conversation (identité, jamais ressemblance)', z.lignes.length);
   }
+
+  // ── 2e lot (22 déc.) ──────────────────────────────────────────────────────────────────────────────────────────
+  // G : les gestes de l'onglet du site (vrai src/gestesSite.js) avec une porte simulée.
+  let G = null;
+  if (copierArbre('src/gestesSite.js')) { try { G = await import(pathToFileURL(path.join(tmp, 'src/gestesSite.js')).href); } catch (e) { dit(false, 'G0 src/gestesSite.js se charge', e.message); } }
+  dit(!!G, 'G0 la règle des gestes de l’onglet d’un site existe (src/gestesSite.js)');
+  if (G) {
+    const appels = [];
+    const ouvre = (site, compte, geste, par) => { appels.push([site, compte, geste, par].join('|')); return { ok: true }; };
+    const ferme = () => ({ ok: false, raison: 'onglet', cle: 'agir.raison.onglet', vars: {} });
+    const lo = G.gestesSite('leboncoin', ouvre), lf = G.gestesSite('leboncoin', ferme), lm = G.gestesSite('leboncoin', null), vo = G.gestesSite('vestiaire', ouvre), vf = G.gestesSite('vestiaire', ferme);
+    const rep = (l, c) => l.find((g) => g.cle === c) || null;
+    dit(!!rep(lo, 'republier') && rep(lo, 'republier').ok === true && !!rep(vo, 'aimes') && rep(vo, 'aimes').ok === true,
+      'G1 Leboncoin a « Republier », Vestiaire « J’aime » dans l’onglet du site (porte ouverte ⇒ allumés)', JSON.stringify({ lo, vo }));
+    dit(rep(lf, 'republier').ok === false && rep(lf, 'republier').verdict.cle === 'agir.raison.onglet' && rep(vf, 'aimes').ok === false && rep(lm, 'republier').ok === false && rep(lm, 'republier').verdict.cle === 'agir.raison.lecture' && rep(lf, 'reglages').ok === true,
+      'G2 porte fermée ⇒ le bouton reste, éteint, avec SA raison ; porte muette ⇒ éteint (« pas su » ≠ oui) ; Réglages reste allumé', JSON.stringify({ lf, lm }));
+    dit(appels.includes('leboncoin|*|republier|panneau') && appels.includes('vestiaire|*|favoris|panneau'), 'G3 le geste jugé est celui de la porte du panneau (republier, favoris), voie « panneau »', appels.join(' ; '));
+    // G4 le geste jugé = celui que juge ouvrirPanneau pour ce lien (gesteDuPanneau, lu dans src/ouvrirPanneau.js — même table).
+    const op = lire('src/ouvrirPanneau.js') || '';
+    const gdp = /export function gesteDuPanneau[\s\S]*?\n}/.exec(op);
+    let ok4 = false, det4 = '';
+    if (gdp) { try { const f = new Function(gdp[0].replace(/^export /, '') + '\nreturn gesteDuPanneau;')(); ok4 = ['leboncoin', 'vestiaire'].every((s2) => G.GESTES_SITE[s2].filter((g) => g.panneau).every((g) => f(g.panneau.page, g.panneau.action) === g.geste)); det4 = JSON.stringify(G.GESTES_SITE); } catch (e) { det4 = e.message; } }
+    dit(ok4, 'G4 chaque geste du panneau est jugé sous le nom qu’ouvrirPanneau lui donne (aucune porte contournée)', det4);
+  }
+  if (O) {
+    // O4 titre / photo / prix PAR L'ID de l'annonce du fil ; annonce d'un autre id jamais prise ; pas lue ⇒ vide.
+    const T = Date.UTC(2026, 11, 22, 10);
+    const att = { id: 'm1', c: 4500, at: '2026-12-22T08:00:00Z', deMoi: false, s: '' };
+    const fils = [{ conv: 'cv1', compte: 'a', annonce: '2712345678', offres: [att] }, { conv: 'cv2', compte: 'a', annonce: '2799999999', offres: [{ ...att, id: 'm2' }] }];
+    const annonces = { 2712345678: { titre: 'Samba noire', photo: 'https://img.example/1.jpg', prix: 60 }, 2711111111: { titre: 'Autre', photo: 'https://img.example/2.jpg', prix: 80 } };
+    const r = O.offresSansReponse({ vinted: new Map(), leboncoin: { etat: 'lu', fils, annonces }, maintenant: T });
+    const l1 = r.lignes.find((l) => l.conv === 'cv1'), l2 = r.lignes.find((l) => l.conv === 'cv2');
+    dit(!!l1 && l1.titre === 'Samba noire' && l1.photo === 'https://img.example/1.jpg' && l1.prix === 60 && !!l2 && l2.titre === '' && l2.photo === null && l2.prix === null,
+      'O4 l’offre Leboncoin porte le titre, la photo et le prix de SON annonce (id exact) ; une annonce pas lue ⇒ rien (jamais une autre)', JSON.stringify({ l1, l2 }));
+    const aLes3 = ['idsAnnoncesLbc', 'requeteAnnoncesLbc', 'annoncesLbcDeLigne'].every((k) => typeof O[k] === 'function');
+    if (!aLes3) dit(false, 'O5 la lecture projetée des annonces des fils existe (idsAnnoncesLbc, requeteAnnoncesLbc, annoncesLbcDeLigne)');
+    else {
+    const ids = O.idsAnnoncesLbc([...fils, { annonce: 'x' }, { annonce: '2712345678' }]), q = O.requeteAnnoncesLbc(ids);
+    const lu = O.annoncesLbcDeLigne([{ t0: ' Samba ', f0: 'https://img.example/1.jpg', p0: [55], t1: null, f1: 'javascript:x', p1: null }], ids), rate = O.annoncesLbcDeLigne(null, ids);
+    dit(ids.join(',') === '2712345678,2799999999' && /^id=eq\.lbc_listings&select=t0:data->items->"2712345678"->>subject,f0:data->items->"2712345678"->>photo,p0:data->items->"2712345678"->price,t1:/.test(q) && !/select=data(,|$)|->items(,|$)/.test(q)
+      && lu && lu['2712345678'] && lu['2712345678'].titre === 'Samba' && lu['2712345678'].prix === 55 && !('2799999999' in lu) && rate === null,
+      'O5 lecture PROJETÉE des seules annonces des fils (jamais `select=data`) ; photo non https refusée ; lecture ratée ⇒ null', JSON.stringify({ ids, q, lu, rate }));
+    }
+  }
+  // F : la frise complète (vrai src/friseSites.js et ses règles partagées).
+  let F = null;
+  if (copierArbre('src/friseSites.js')) { try { F = await import(pathToFileURL(path.join(tmp, 'src/friseSites.js')).href); } catch (e) { dit(false, 'F0 src/friseSites.js se charge', e.message); } }
+  dit(!!F && typeof F.preuvesFriseCompleteLbc === 'function' && typeof F.preuvesFriseCompleteVc === 'function', 'F0 la frise complète Leboncoin / Vestiaire existe (src/friseSites.js)');
+  if (F && typeof F.preuvesFriseCompleteLbc === 'function') {
+    const etats = (r) => r ? Object.fromEntries(Object.entries(r.preuves).map(([k, v]) => [k, v.lu ? 1 : 0])) : null;
+    // F1 livrée + finalisée + payée lues ; déposée / en route / bordereau PAS lus ⇒ jamais cochés par déduction.
+    const a = etats(F.preuvesFriseCompleteLbc({ txId: '9', isSeller: true, dateVente: '2026-12-01T10:00:00Z', parcelStatus: 'delivered', parcelColor: 'finished', stepLabel: 'Paiement effectué' }));
+    dit(!!a && a.vendue === 1 && a.bordereau === 0 && a.deposee === 0 && a.enroute === 0 && a.livree === 1 && a.finalisee === 1 && a.versee === 1,
+      'F1 Leboncoin : livrée, finalisée, payée LUES ; déposée, en route, bordereau pas lus ⇒ « pas lu » (aucune déduction)', JSON.stringify(a));
+    // F2 « en cours de livraison » n'est pas livrée ; « à envoyer » ne prouve rien ; Colis fait (ms) prouve déposée, datée.
+    const b = F.preuvesFriseCompleteLbc({ txId: '9', isSeller: true, parcelStatus: 'out_for_delivery' }), c = etats(F.preuvesFriseCompleteLbc({ txId: '9', isSeller: true, stepLabel: 'À envoyer' })), d = F.preuvesFriseCompleteLbc({ txId: '9', isSeller: true, stepLabel: 'À envoyer' }, { colisFait: 1766400000000 });
+    dit(b.preuves.enroute.lu && !b.preuves.livree.lu && c.deposee === 0 && c.enroute === 0 && c.livree === 0 && d.preuves.deposee.lu && d.preuves.deposee.t === 1766400000000,
+      'F2 « en cours de livraison » : en route, pas livrée ; « à envoyer » ne prouve rien ; « Colis fait » prouve déposée, à SA date', JSON.stringify({ b: b.preuves, c, d: d.preuves.deposee }));
+    // F3 annulée ⇒ pas de frise ; un achat (isSeller false) ⇒ pas de frise de vente.
+    dit(F.preuvesFriseCompleteLbc({ txId: '9', isSeller: true, stepStatus: 'cancelled' }) === null && F.preuvesFriseCompleteLbc({ txId: '9', isSeller: false }) === null, 'F3 Leboncoin annulée ou achat ⇒ pas de frise de vente');
+    // F4 Vestiaire : envoyé (done), contrôle EN COURS (pas coché, étape montrée), le reste « upcoming » ⇒ pas lu.
+    const e = F.preuvesFriseCompleteVc({ date: '2026-12-01', etapesVc: { sellerSale: 'done', sellerShipment: 'done', sellerConformity: 'pending', sellerDelivery: 'upcoming', sellerPayment: 'upcoming' }, etat: 'IN_PROGRESS' });
+    const ev = etats(e);
+    dit(!!e && e.verification === true && ev.vendue === 1 && ev.deposee === 1 && ev.centre === 0 && ev.enroute === 0 && ev.livree === 0 && ev.finalisee === 0 && ev.versee === 0,
+      'F4 Vestiaire : envoyé lu, contrôle en cours montré sans coche, livraison / paiement « upcoming » ⇒ pas lus', JSON.stringify(e));
+    // F5 Vestiaire : paiement « done » sans date ⇒ versée lue, sans date ; date de versement lue ⇒ sa date ; sans contrôle écrit ⇒ pas d'étape centre.
+    const f = F.preuvesFriseCompleteVc({ date: '2026-12-01', etapesVc: { sellerSale: 'done', sellerShipment: 'done', sellerDelivery: 'done', sellerPayment: 'done' } });
+    const g = F.preuvesFriseCompleteVc({ date: '2026-12-01', etapesVc: { sellerSale: 'done', sellerPayment: 'pending' } });
+    dit(!!f && f.verification === false && !('centre' in f.preuves) && f.preuves.livree.lu && f.preuves.versee.lu && f.preuves.versee.t === null && !!g && !g.preuves.versee.lu,
+      'F5 Vestiaire : paiement « done » ⇒ versée (sans date inventée) ; « pending » ⇒ pas versée ; pas de contrôle écrit ⇒ pas d’étape contrôle', JSON.stringify({ f, g }));
+  }
+  // R : les retraits Leboncoin / Vestiaire (vrai src/retirerSite.js + vrai src/colisColonnes.js) et la case Achats.
+  let RS = null, CC = null;
+  if (copierArbre('src/retirerSite.js') && copierArbre('src/colisColonnes.js')) { try { RS = await import(pathToFileURL(path.join(tmp, 'src/retirerSite.js')).href); CC = await import(pathToFileURL(path.join(tmp, 'src/colisColonnes.js')).href); } catch (e) { dit(false, 'R0 retirerSite.js / colisColonnes.js se chargent', e.message); } }
+  if (RS && CC) {
+    const carte = (cle, site, x = {}) => ({ cle, site, groupe: 'retirer', ...x });
+    const cartes = [carte('a', 'leboncoin'), carte('b', 'leboncoin', { horsCompte: true }), carte('c', 'vinted'), carte('d', 'vinted'), carte('e', 'vestiaire', { groupe: 'partis' })];
+    const r = typeof RS.retirerDesSites === 'function' ? RS.retirerDesSites({ cartes, colonnesDe: CC.colonnesColis, lus: { leboncoin: true, vestiaire: true }, suiviLu: true }) : null;
+    const ref = RS.chiffresRetirer({ site: 'leboncoin', colRet: CC.colonnesColis(cartes, 'leboncoin').colonnes.find((c) => c.cle === 'retirer'), lu: true }).n;
+    dit(!!r && r.leboncoin === 1 && r.leboncoin === ref && r.vestiaire === 0, 'R1 retraits par site = le nombre d’Achats sous ce site (une carte « à vérifier » visible, pas comptée ; un colis parti hors du compte)', JSON.stringify({ r, ref }));
+    const p = typeof RS.retirerDesSites === 'function' ? RS.retirerDesSites({ cartes, colonnesDe: CC.colonnesColis, lus: { leboncoin: false, vestiaire: true }, suiviLu: true }) : null;
+    const q = typeof RS.retirerDesSites === 'function' ? RS.retirerDesSites({ cartes, colonnesDe: CC.colonnesColis, lus: { leboncoin: true, vestiaire: true }, suiviLu: false }) : null;
+    dit(!!p && p.leboncoin === null && p.vestiaire === 0 && !!q && q.leboncoin === null && q.vestiaire === null, 'R2 achats du site pas lus, ou suivis pas lus ⇒ null (« — »), jamais 0', JSON.stringify({ p, q }));
+  }
+  if (E) {
+    const ret = { total: 7, at: Date.now() - 60e3, parSite: { leboncoin: 2, vestiaire: null } };
+    const a = E.nombresEspace('leboncoin', { retirer: ret, pret: true }), b = E.nombresEspace('vestiaire', { retirer: ret, pret: true }), c = E.nombresEspace('leboncoin', { retirer: { total: 7, at: Date.now() }, pret: true });
+    dit(E.CASES_SITE.leboncoin.includes('achats') && E.CASES_SITE.vestiaire.includes('achats') && a.achats === 2 && b.achats === null && c.achats === null,
+      'R3 l’onglet Leboncoin / Vestiaire a la case Achats : SA part (2) ; pas comptée ⇒ « — » ; jamais le total de tous les sites (7)', JSON.stringify({ a: a.achats, b: b.achats, c: c.achats }));
+  }
+  const esp2 = sansCommentaires(lire('src/ecrans/EspaceSite.jsx')), pla = sansCommentaires(lire('src/ecrans/Plateformes.jsx')), vcx = sansCommentaires(lire('src/ecrans/Vestiaire.jsx')), cpt = sansCommentaires(lire('src/ecrans/Comptabilite.jsx'));
+  dit(/gestesSite\(site, agirMaintenant\)/.test(esp2) && /indisponible: !g\.ok/.test(esp2) && /ouvrirPanneau\(\{ site, compte: '\*', page: g\.panneau\.page/.test(esp2),
+    'S4 l’onglet du site branche ses gestes sur LA porte et le lien EXISTANT du panneau ; éteint ⇒ `indisponible` + raison');
+  dit(/preuvesFriseCompleteLbc\(o/.test(pla) && /<FriseVente frise=\{frComplete\}/.test(pla) && /preuvesFriseCompleteVc\(v, fait\)/.test(vcx) && /<FriseVente frise=\{frComplete\}/.test(vcx),
+    'S5 la frise complète est montrée sur une vente Leboncoin (détail) et Vestiaire (récapitulatif)');
+  dit(/requeteAnnoncesLbc\(ids\)/.test(cpt) && /retirerDesSites\(\{ cartes: cartesColis\(\)/.test(cpt) && /JSON\.stringify\(avant\.parSite \|\| null\) === JSON\.stringify\(parSite\)/.test(cpt),
+    'S6 Aujourd’hui lit l’annonce de chaque fil ; Colis publie les retraits par site (et republie quand ils changent)');
   // S : une seule règle, des textes traduits.
   const app = sansCommentaires(lire('src/App.jsx')), mlbc = sansCommentaires(lire('src/ecrans/MessagesLeboncoin.jsx')), esp = sansCommentaires(lire('src/ecrans/EspaceSite.jsx'));
   dit(!/function nonLusVestiaire\s*\(/.test(app) && /from '\.\/nonLusSites\.js'/.test(app), 'S1 App.jsx ne redéfinit plus les non lus Vestiaire : il importe LA règle');

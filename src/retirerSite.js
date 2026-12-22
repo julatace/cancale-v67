@@ -44,3 +44,23 @@ export function siteDuColisSorti(x, { achatsAutres = null, suiviDe = null } = {}
   const aa = su && achatsAutres && typeof achatsAutres.get === 'function' ? achatsAutres.get(su) : null;
   return aa && aa.site ? aa.site : 'vinted';
 }
+
+// (22 déc., lot lbc-vc-niveau) LES RETRAITS DE LEBONCOIN ET VESTIAIRE POUR L'ONGLET DU SITE — le MÊME nombre qu'Achats ·
+// Leboncoin / Achats · Vestiaire (`chiffresRetirer` sous ce site, sur la colonne « À retirer » de CE site). L'écran qui
+// publie `vrm_colis_retirer` (Colis) le range dans `parSite` ; l'onglet du site le lit (src/ecrans/espaceNombres.js).
+// Le site d'un colis vient de `cartesColis` (l'achat Leboncoin / Vestiaire relié par SON n° de suivi — jamais un titre
+// ni un lieu) ; un colis n'est « à retirer » que par la règle des preuves (src/retraitPreuves.js, `pickupUnion`).
+// ⚠️ « Pas su » : les achats de CE site pas lus (`lus[site]` faux) ou les e-mails de suivi pas lus ⇒ `null` — un colis
+//    Leboncoin dont l'achat n'est pas lu serait rangé sous Vinted : compter 0 serait un faux.
+//   cartes : `cartesColis()` ; colonnesDe(cartes, site) : `colonnesColis` (src/colisColonnes.js) ; lus : { leboncoin, vestiaire }.
+export const SITES_RETRAIT_AUTRES = Object.freeze(['leboncoin', 'vestiaire']);
+export function retirerDesSites({ cartes = null, colonnesDe = null, lus = {}, suiviLu = false } = {}) {
+  const out = {};
+  for (const site of SITES_RETRAIT_AUTRES) {
+    if (!suiviLu || !lus || lus[site] !== true || !Array.isArray(cartes) || typeof colonnesDe !== 'function') { out[site] = null; continue; }
+    let colRet = null;
+    try { colRet = (colonnesDe(cartes, site).colonnes || []).find((c) => c && c.cle === 'retirer') || null; } catch (_) { colRet = null; }
+    out[site] = colRet ? chiffresRetirer({ site, colRet, lu: true }).n : null;
+  }
+  return out;
+}

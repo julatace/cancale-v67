@@ -29,6 +29,7 @@ export default {
   "esc.r.favoris": "Favourites: open Today to read them again.",
   "esc.r.republier": "Relist: open Today to read them again.",
   "esc.r.messagesAutre": "Messages: this site's unread count hasn't been read yet. Open its inbox once and the extension will read it.",
+  "esc.r.achatsAutre": "Purchases: pick-ups for this site are not counted yet. Open Purchases once.",
   "esc.passu": "unknown",
   "esc.lecture": "loading",
   // (18 déc.) l’identité des espaces de site — src/ecrans/IdentiteSite.jsx
@@ -64,5 +65,6 @@ export default {
   "esc2.g.republier": "Relist",
   "esc2.g.favoris": "Favourites",
   "esc2.g.reglages": "Settings",
+  "esc2.g.aimes": "Likes",
   "ids.aconfirmer": {"one": "+{n} to confirm", "other": "+{n} to confirm"}
 };

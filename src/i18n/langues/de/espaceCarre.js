@@ -29,6 +29,7 @@ export default {
   "esc.r.favoris": "Favoriten: Öffne Heute, um sie neu zu lesen.",
   "esc.r.republier": "Neu einstellen: Öffne Heute, um sie neu zu lesen.",
   "esc.r.messagesAutre": "Nachrichten: Die Ungelesenen dieser Seite wurden noch nicht gelesen. Öffne einmal ihr Postfach, die Erweiterung liest sie dann.",
+  "esc.r.achatsAutre": "Käufe: Abholungen dieser Seite sind noch nicht gezählt. Öffne Käufe einmal.",
   "esc.passu": "unbekannt",
   "esc.lecture": "wird gelesen",
   // (18 déc.) l’identité des espaces de site — src/ecrans/IdentiteSite.jsx
@@ -64,5 +65,6 @@ export default {
   "esc2.g.republier": "Neu einstellen",
   "esc2.g.favoris": "Favoriten",
   "esc2.g.reglages": "Einstellungen",
+  "esc2.g.aimes": "Likes",
   "ids.aconfirmer": {"one": "+{n} zu bestätigen", "other": "+{n} zu bestätigen"}
 };

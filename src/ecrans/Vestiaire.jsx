@@ -50,7 +50,9 @@ import { champsFacultatifs, motsVendeur } from '../profilVendeur.js';
 import { achatDuNumeroLu, modifierCle, SheetShell, InfoPop, AUTH, BlocBarrerVc, Bouton, BoutonImprimerVc, BulleConv, C, CadreFil, Card, ComposeConv, CoutAchatVente, DEMANDE_VC_PAIRE, EXT_CAPACITES, FicheConvVolet, Icon, LigneConv, LigneVenteCompacte, MULTI_USER, NAV, PhotoVc, PhotoVinted, PiedSansEnvoi, Pourquoi, RapidesConv, RecapFrise, SUPABASE_URL, TeteFil, __vmrJobs, __vmrNotifier, aLaDemande, ageCourtVc, askConfirm, cleNum, clePhotoLbc, dateCourteVc, defaireVc, emettreClesRelues, enTeteSession, extSait, familleArticle, ficheUniqueDuNumero, fmt, gesteVrm, limiteVcTexte, lireBaseRelue, load, nonLusVestiaire, normTitle, onCloudReady, prixAchatDe, raisonExtGlobale, rangementDuNum, reponsesRapidesPartagees, save, sbAuth, signalerVc, urlPhotoVc, useCompteVcOuvert, useEbayPaires, useExtVivante, useNumerotationVestiaire, useSansSouris, useStateCle, useVcLocal, vcCarte, vcSetter, verifierAvantPublication, vmrCmd, vendActuel, optsNumeroVerif, FermeAuRetour } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
-import { preuvesFriseVc, preuvesFriseEbay } from "../friseSites.js";
+import { preuvesFriseVc, preuvesFriseEbay, preuvesFriseCompleteVc } from "../friseSites.js";
+import { friseProuvee } from "../friseProuvee.js";   // (22 déc., lbc-vc-niveau) la frise complète, comme Vinted
+import FriseVente from "../FriseVente.jsx";
 import ParcoursVestiaire, { LigneArgentVc, etapeEnCoursVc } from "../ParcoursVestiaire.jsx";
 import PhotosVestiaire, { textePhotosManquantes } from "../PhotosVestiaire.jsx";
 // (15 nov., lot favoris-sites, 5.392) « Ont aimé tes articles » : une offre aux personnes qui ont aimé, sur son clic.
@@ -640,6 +642,8 @@ function LigneVenteVc({ v, fait, enV, flou, i = 0 }) {
   const preuvesVc = preuvesFriseVc(v, fait);
   const etapesVc = preuvesVc ? friseVente(preuvesVc) : null;
   const fuVc = etapesVc ? friseVenteFusion(etapesVc, { geste: ton === 'action' }) : null;
+  const pcVc = preuvesFriseCompleteVc(v, fait);
+  const frComplete = pcVc ? friseProuvee({ preuves: pcVc.preuves, verification: pcVc.verification, geste: v.aExpedier && !fait ? (v.bordereau ? { cle: 'deposee', libelle: tr('ventes.frise.deposer') } : { cle: 'bordereau', libelle: tr('ventes.frise.generer') }) : null }) : null;
   const recap = ({ titreId, fermerRef, fermer }) => {
     const mot = etapeMotVc(v);
     // (3 nov.) Les MÊMES étapes prouvées que la ligne (src/friseSites.js : `etapesVc` de Vestiaire « done », Colis fait, le mot lu).
@@ -669,7 +673,9 @@ function LigneVenteVc({ v, fait, enV, flou, i = 0 }) {
         {/* (3 nov., critique #6) UNE frise : la même que la ligne (4 segments, mêmes mots, src/design/Frise.jsx),
             projetée des MÊMES étapes prouvées (`friseVente`) ; le bordereau n'est plus une étape mais
             une ligne de détail sous la frise, datée quand elle l'est. */}
-        {etapes ? <RecapFrise etapes={etapes} cle={String(v.id || v.tx || '')}/> : null}
+        {/* (22 déc., lbc-vc-niveau) La frise COMPLÈTE de Vinted (Vendue → … → Versée), chaque étape LUE seulement
+            (src/friseSites.js `preuvesFriseCompleteVc`) ; une étape pas lue le dit. Annulée ⇒ l'ancienne (aucune). */}
+        {frComplete ? <FriseVente frise={frComplete} cle={'vc' + String(v.id || v.tx || '')}/> : etapes ? <RecapFrise etapes={etapes} cle={String(v.id || v.tx || '')}/> : null}
       </section>
       {/* (11 nov., lot vestiaire-plus) Le parcours CHEZ VESTIAIRE, étape par étape (envoyé → arrivé →
           authentification → validé/refusé → payé), chaque étape lue (src/parcoursVestiaire.js), et le

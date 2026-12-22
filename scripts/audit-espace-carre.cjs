@@ -116,9 +116,14 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
     const r = R.comptesARelire(cs, { 1: T3 - 27 * 3600e3, 2: T3 - 3 * 86400e3, 4: T3 - 3600e3 }, T3), p = R.comptesARelire(cs, null, T3), m = R.comptesARelire(cs, { 1: T3 - 27 * 3600e3, 2: T3 - 3 * 86400e3 }, T3, 1);
     dit(r && r.n === 3 && r.liste.map((x) => x.login).join(',') === 'neuf,petit,gros' && p === null && m.n === 4 && m.liste.length === 1,
       'E30 comptes à relire : jamais lus d’abord, puis du plus ancien ; plus de 24 h seulement ; lectures pas sues ⇒ rien dit', JSON.stringify({ r, p, m })); }
-  dit(JSON.stringify(R.CASES_SITE.leboncoin) === '["ventes","offres","messages","annonces"]' && JSON.stringify(R.CASES_SITE.vestiaire) === '["ventes","offres","messages","annonces"]' && !R.CASES_SITE.vinted.includes('favoris') && !R.CASES_SITE.vinted.includes('republier') && R.CASES_SITE.vinted.includes('offres'),
+  dit(JSON.stringify(R.CASES_SITE.leboncoin) === '["ventes","achats","offres","messages","annonces"]' && JSON.stringify(R.CASES_SITE.vestiaire) === '["ventes","achats","offres","messages","annonces"]' && !R.CASES_SITE.vinted.includes('favoris') && !R.CASES_SITE.vinted.includes('republier') && R.CASES_SITE.vinted.includes('offres'),
     'E31 une tuile seulement pour ce qui a un propriétaire sur CE site ; Favoris et Republier sont des gestes, plus des nombres', JSON.stringify(R.CASES_SITE));
-  dit(N('leboncoin', { aposter: frais, retirer: ret, pret: true }).achats === undefined, 'E10 Leboncoin n’a pas de case Achats (aucun nombre inventé)');
+  // (22 déc., lbc-vc-niveau) Leboncoin a sa case Achats : SA part de la publication (`parSite`), jamais le total de tous les sites.
+  { const sans = N('leboncoin', { aposter: frais, retirer: ret, pret: true }).achats;
+    const avec = N('leboncoin', { aposter: frais, retirer: { ...ret, parSite: { leboncoin: 2, vestiaire: null } }, pret: true });
+    const vcNul = N('vestiaire', { aposter: frais, retirer: { ...ret, parSite: { leboncoin: 2, vestiaire: null } }, pret: true }).achats;
+    const vieux = N('leboncoin', { aposter: frais, retirer: { ...ret, at: T - 13 * 3600e3, parSite: { leboncoin: 2 } }, pret: true }).achats;
+    dit(sans === null && avec.achats === 2 && vcNul === null && vieux === null, 'E10 Leboncoin : la case Achats = SA part (`parSite`) ; sans elle, pas lue ou périmée ⇒ « — » (jamais le total de Vinted)', JSON.stringify({ sans, a: avec.achats, vcNul, vieux })); }
   { const c0 = R.chiffreCase('ventes', 0), cn = R.chiffreCase('ventes', null), cu = R.chiffreCase('ventes', undefined), cg = R.chiffreCase('annonces', 123456), cf = R.chiffreCase('favoris', 4);
     dit(c0.etat === 'lu' && c0.texte === '0', 'E11 0 SU s’écrit 0 (rien à envoyer)', JSON.stringify(c0));
     dit(cn.etat === 'passu' && cn.texte === '—', 'E12 pas su s’écrit « — »', JSON.stringify(cn));

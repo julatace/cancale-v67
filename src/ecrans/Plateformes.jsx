@@ -10,6 +10,9 @@ import { photoArticle } from '../photosArticles.js';
 import { ordreRecent, quandLeboncoin } from '../ordreRecent.js';
 import Frise from '../design/Frise.jsx';
 import { friseVenteLue } from '../design/friseFusion.js';
+import { preuvesFriseCompleteLbc } from '../friseSites.js';   // (22 déc., lbc-vc-niveau) la frise complète, comme Vinted
+import { friseProuvee } from '../friseProuvee.js';
+import FriseVente from '../FriseVente.jsx';
 import { nomCompteVente } from '../plateformes.js';
 import { colisLbcVendeur } from '../../api/_lib/colis-sites.js';
 import { AUTH, BulleConv, C, CadreFil, ComposeConv, DEPS_FACTURE, EbayAchats, EbayActionCompte, EbayMessages, FicheConvVolet, FiltresVentes, LigneConv, LigneVente, Operations, PiedSansEnvoi, REPERE_MIN, RapidesConv, SEL_EBAY_ANNONCES, ScreenHead, THEMES, TeteFil, URL_ITEM_EBAY, aLaDemande, authRefresh, authValid, compteEcarte, compteVenteLbc, exemplesActuels, extractModel, ficheUniqueDuNumero, fmt, idCompteLbcApp, lbcAnnoncesSession, lbcAnnulee, lbcExpediee, lbcFinalisee, lireDatesLbc, lireEbayTous, load, moyennesParModele, nomCompteEbay, numEbayLu, numeroLbcIdentite, prixAchatDe, rangementDuNum, reponsesRapidesPartagees, useAnnuaireLbc, useCompteLbcOuvert, useVentesCoque, useVueSession, vendActuel } from '../App.jsx';
@@ -106,7 +109,13 @@ function CarteLbc({ o, num = '', benef = null, floute = false, compte = undefine
   // (3 nov., critique #3) La frise de Vinted, sur ce que l'extension a LU de la transaction :
   // « Postée » = expédiée, « Livrée » et « Payée » = finalisée (Leboncoin verse à la finalisation).
   const friseLbc = lbcAnnulee(o) ? null : <Frise etapes={friseVenteLue({ vendue: true, postee: lbcExpediee(o) || lbcFinalisee(o), livree: lbcFinalisee(o), payee: lbcFinalisee(o) }, { geste: ton === 'action' })} cle={'lbc' + o.txId} className="vrm-fu-ligne-frise" label={tr('ventes.vente3')}/>;
-  return <LigneVente frise={friseLbc} numerosArticle={num?[num]:[]} plateforme="leboncoin" data={{ 'data-lbc-vente': String(o.txId), 'data-lbc-etat': etatCourt, 'data-flou': floute ? '1' : '0' }} floute={floute} photo={photoArticle(o)} titre={titre} sous={sous} compte={compte} ton={ton} montant={montant(o.price != null && String(o.price).trim() !== '' ? Number(o.price) / 100 : null)} etat={motEtatVente(etatCourt)}
+  // (22 déc., lbc-vc-niveau) Dans le détail d'une VENTE : la frise COMPLÈTE de Vinted (Vendue → … → Versée), chaque étape
+  // LUE seulement (src/friseSites.js `preuvesFriseCompleteLbc`) ; une étape que Leboncoin n'écrit pas dit « pas lu ».
+  const fait = o.isSeller === true ? ((load('vrm_lbc_colis_done', {}) || {})[o.txId] || null) : null;
+  const pcLbc = o.isSeller === true ? preuvesFriseCompleteLbc(o, { colisFait: fait }) : null;
+  const frComplete = pcLbc ? friseProuvee({ preuves: pcLbc.preuves }) : null;
+  const detailsLbc = frComplete ? <div className="vrm-lbc-frise-complete" data-lbc-frise-complete={String(o.txId)}><FriseVente frise={frComplete} cle={'lbc' + String(o.txId)}/></div> : null;
+  return <LigneVente frise={friseLbc} details={detailsLbc} numerosArticle={num?[num]:[]} plateforme="leboncoin" data={{ 'data-lbc-vente': String(o.txId), 'data-lbc-etat': etatCourt, 'data-flou': floute ? '1' : '0' }} floute={floute} photo={photoArticle(o)} titre={titre} sous={sous} compte={compte} ton={ton} montant={montant(o.price != null && String(o.price).trim() !== '' ? Number(o.price) / 100 : null)} etat={motEtatVente(etatCourt)}
     suite={o.isSeller === true ? <><RemiseMainPropre o={o} num={num} eligible={!lbcAnnulee(o) && !lbcExpediee(o) && (!lbcFinalisee(o) || /main propre/i.test(String(o.deliveryLabel || '')))}/><FactureAutreVente plateforme="leboncoin" vente={o} deps={DEPS_FACTURE}/></> : null}
     meta={<>{o.stepLabel || o.stepStatus || ''}{o.deliveryLabel ? ` · ${o.deliveryLabel}` : ''}{benef != null ? <span data-lbc-benef={benef.toFixed(2)} style={{ color: benef >= 0 ? C.text : C.warn, fontWeight: 600 }}> · marge avant frais {fmt(benef)}</span> : null}</>}/>;
 }

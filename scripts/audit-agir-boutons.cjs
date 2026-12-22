@@ -25,6 +25,9 @@ const SRC = process.env.AGIR_SRC || path.join(RACINE, 'src');
 
 // [nom, fichier, porte (texte exact qui éteint le bouton), remplacement qui RETIRE la porte (la mutation)]
 const BOUTONS = [
+  // (22 déc., lbc-vc-niveau) Les gestes de l'onglet d'un site (Leboncoin « Republier », Vestiaire « J'aime ») : éteints d'avance par la porte.
+  ['Onglet du site : « Republier » / « J’aime »', 'ecrans/EspaceSite.jsx', "onClick: g.vue ? vers(g.vue) : () => { if (g.ok) ouvrirPanneau(", "onClick: g.vue ? vers(g.vue) : () => { if (true) ouvrirPanneau("],
+  ['Onglet du site : la porte décide', 'gestesSite.js', 'const ok = !!(v && v.ok === true);', 'const ok = true;'],
   // (9 déc., retirer-partout-auto) « Retirer pour moi » de la feuille « Retirée partout » : seulement les annonces que la porte permet.
   ['FeuilleRetrait : « Retirer pour moi »', 'retrait/FeuilleRetrait.jsx', 'return !!agirMaintenant(l.site, l.compte, p.geste, p.par).ok;', 'return true;'],
   ['BoutonAgir (Répondre, offres, contre-offre, faire une offre, Vestiaire, eBay…)', 'agir/Agir.jsx', "onClick={v.ok && !bloque ? onClick : undefined}", 'onClick={onClick}'],
@@ -118,6 +121,7 @@ const DEPARTS = {
   'AimesVestiaire.jsx': 1, 'App.jsx': 4, 'GestesPartout.jsx': 5, 'BoutonExtension.jsx': 2, 'OffresVestiaire.jsx': 2, 'PrixPartout.jsx': 3, 'agir/Agir.jsx': 13, 'agir/BaisseSerie.jsx': 1, 'agir/ModifierAnnonces.jsx': 1, 'agir/BrouillonsAValider.jsx': 1,
   'ecrans/AnnoncesEgalite.jsx': 7,   /* (17 déc.) la série « Baisser N » des articles qui dorment */ 'ecrans/GestesDifferes.js': 1,   /* (17 déc., demarrage-leger) « Retirer partout » (retirerUnSiteRA) déplacé d'App.jsx tel quel */ 'ecrans/Comptabilite.jsx': 12,   /* (14 déc.) « Republier » : le choix (src/agir/ChoixRepublier.jsx) ; (17 déc.) + `envoyer` de la feuille (republierDansApp, la porte) */ 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1, 'retrait/FeuilleRetrait.jsx': 1,
   'facturePro/EnvoiConversation.jsx': 1, 'agir/ActionsGroupees.jsx': 2, 'favorisPilote/PiloteFavoris.jsx': 1, 'sneakers/FeuilleSneakers.jsx': 1,
+  'ecrans/EspaceSite.jsx': 1,   /* (22 déc., lbc-vc-niveau) « Republier » Leboncoin, « J'aime » Vestiaire : le lien du panneau, après la porte */
   'vacances/VacancesPartout.jsx': 3, 'retourAction/RetoursAction.jsx': 1, 'decisions/DecisionsPorte.jsx': 1,
 };
 const RE_DEPART = /\b(ouvrirPanneau|envoyerGeste|envoyerSerie|republierDansApp|agirOuPanneau)[A-Z]?\(/g;   // un alias d'import (`envoyerGesteC`) compte aussi

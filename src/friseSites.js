@@ -72,3 +72,74 @@ export function preuvesFriseEbay(o) {
     argent: argentLibereEbay(o),
   };
 }
+
+// ════════════════════════════════════════════════════════════════════════════
+//  (22 déc., lot lbc-vc-niveau) LA FRISE COMPLÈTE DE LEBONCOIN ET VESTIAIRE — la même que Vinted
+//  (Vendue → Bordereau → Déposée → En route → [Contrôle] → Livrée → Finalisée → Versée, `friseProuvee`,
+//  src/friseProuvee.js) : CHAQUE étape n'est cochée que si SA PROPRE donnée est lue. AUCUNE déduction (la
+//  différence avec les 4 segments de la ligne ci-dessus) : une étape pas lue dit « pas lu » (« — »), jamais
+//  « faite parce qu'une étape plus loin l'est », jamais devinée d'une date ou d'un délai.
+//  `source` : un mot de la liste muette de src/FriseVente.jsx (transaction, extension, versement) ou '' — rien d'inventé
+//  dans la bulle.
+//  Rend { preuves, verification } pour `friseProuvee`, ou null (vente annulée, ou pas une vente).
+// ════════════════════════════════════════════════════════════════════════════
+import { lbcAnnulee } from '../api/_lib/ventes-regle.js';
+import { ETAPE_CENTRE } from './verificationArticle.js';
+
+const NON = Object.freeze({ lu: false });
+const lueP = (t, source) => ({ lu: true, t: t == null || t === '' ? null : t, source });
+const sans = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const motEtape = (e, k) => { const o = objet(e); return o && o[k] != null ? String(o[k]).trim().toLowerCase() : ''; };
+const enCours = (x) => x === 'pending' || x === 'ongoing';
+// La date du « Colis fait » (ms ou ISO) ; un simple drapeau (true, 1) prouve le dépôt sans date.
+const dateFait = (c) => (typeof c === 'number' && c > 1e11) || (typeof c === 'string' && Number.isFinite(Date.parse(c))) ? c : null;
+
+// LEBONCOIN — `o` : une transaction de `lbc_ventes.ventes` (vendeur) ; `colisFait` : la date (ou le drapeau) du
+// « Colis fait » posé par LUI (`vrm_lbc_colis_done`) ; `bordereau` : SON bordereau relié par le n° de transaction
+// ({ at }) ou rien — la transaction Leboncoin ne le dit pas : sans lui, « pas lu ».
+//   Ce que Leboncoin ÉCRIT (mesuré, `lbcFinalisee` / `lbcExpediee` d'api/_lib/ventes-regle.js) : le statut du colis
+//   (`parcelStatus` : in_transit, out_for_delivery, delivered…, `parcelColor` finished), le palier (`stepStatus`
+//   done / cancelled) et son libellé (`stepLabel` : « Colis déposé », « Paiement effectué »…).
+const RE_LBC_DEPOSE = /colis (?:depose|remis)|pris en charge|collecte|collected|dispatched|deposited/;
+const RE_LBC_ROUTE = /in[_ -]?transit|out[_ -]?for[_ -]?delivery|shipped|en cours de livraison|expedie(?:e|s)?\b|en route/;
+const RE_LBC_AVANT = /(?:a|avant) (?:envoyer|expedier)|attente (?:de |du )?(?:depot|expedition|prise en charge)/;
+const RE_LBC_LIVRE = /\bdelivered\b|\blivre(?:e|s)?\b|colis recu/;
+const RE_LBC_FIN = /termin|finalis|clotur|\bclos\b/;
+const RE_LBC_PAYE = /paiement effectu|paiement verse|argent verse/;
+export function preuvesFriseCompleteLbc(o, { colisFait = null, bordereau = null } = {}) {
+  if (!objet(o) || o.isSeller === false || lbcAnnulee(o)) return null;
+  const t = sans([o.parcelStatus, o.stepStatus, o.stepLabel].filter(Boolean).join(' '));
+  const avant = RE_LBC_AVANT.test(t);
+  const p = {};
+  p.vendue = o.txId != null && String(o.txId) !== '' ? lueP(o.dateVente || o.date || null, 'transaction') : NON;
+  p.bordereau = bordereau && objet(bordereau) ? lueP(bordereau.at || null, 'extension') : NON;
+  p.deposee = colisFait ? lueP(dateFait(colisFait), '') : !avant && RE_LBC_DEPOSE.test(t) ? lueP(null, 'transaction') : NON;
+  p.enroute = !avant && RE_LBC_ROUTE.test(t) ? lueP(null, 'transaction') : NON;
+  p.livree = !avant && !/en cours de livraison|out[_ -]?for[_ -]?delivery/.test(t) && RE_LBC_LIVRE.test(t) ? lueP(null, 'transaction') : NON;
+  p.finalisee = o.parcelColor === 'finished' || o.stepStatus === 'done' || RE_LBC_FIN.test(t) ? lueP(null, 'transaction') : NON;
+  p.versee = RE_LBC_PAYE.test(t) ? lueP(null, 'transaction') : NON;
+  return { preuves: p, verification: false };
+}
+
+// VESTIAIRE — `v` : une vente de `vc_ventes.ventes` ; `colisFait` : la date du « Colis fait » posé par LUI.
+//   La frise du vendeur telle que Vestiaire l'écrit (`etapesVc` : sellerSale, sellerShipment, sellerConformity,
+//   sellerDelivery, sellerPayment — « done » prouve, « pending » / « ongoing » dit « en cours »), son mot (`etapeMotVc`),
+//   la date de versement LUE (`dateVersementVc`). Le contrôle de Vestiaire est l'étape « Au centre de vérification »
+//   (comme une vente Vinted vérifiée), montrée seulement si Vestiaire l'écrit (frise ou mot).
+export function preuvesFriseCompleteVc(v, colisFait = null) {
+  if (!objet(v) || vcVenteAnnulee(v)) return null;
+  const e = objet(v.etapesVc), mot = etapeMotVc(v);
+  const s = (k) => motEtape(e, k);
+  const p = {};
+  p.vendue = s('sellerSale') === 'done' || v.date ? lueP(v.date || null, 'transaction') : NON;
+  p.bordereau = v.bordereau && v.bordereau.id ? lueP(v.bordereau.at || null, 'extension') : NON;
+  p.deposee = colisFait ? lueP(dateFait(colisFait), '') : s('sellerShipment') === 'done' ? lueP(null, 'transaction') : NON;
+  p.enroute = enCours(s('sellerDelivery')) || /^deliveryInProgress$/i.test(String(v.statutVc || '').trim()) || mot === 'en-route' ? lueP(null, 'transaction') : NON;
+  const verification = ['done', 'pending', 'ongoing'].includes(s('sellerConformity')) || mot === 'controle';
+  if (verification) p[ETAPE_CENTRE.cle] = s('sellerConformity') === 'done' ? lueP(null, 'transaction') : NON;
+  p.livree = s('sellerDelivery') === 'done' || mot === 'livree' ? lueP(null, 'transaction') : NON;
+  p.finalisee = mot === 'terminee' ? lueP(null, 'transaction') : NON;
+  const verse = verseIsoVc(v);
+  p.versee = verse ? lueP(verse, 'versement') : s('sellerPayment') === 'done' || mot === 'versee' ? lueP(null, 'transaction') : NON;
+  return { preuves: p, verification };
+}

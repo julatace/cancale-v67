@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'lbc-vc-gestes': {
+    en: ['Leboncoin and Vestiaire like Vinted', 'Relist, Likes, pick-ups and the full timeline.'],
+    es: ['Leboncoin y Vestiaire como Vinted', 'Volver a publicar, Me gusta, recogidas y la línea completa.'],
+    it: ['Leboncoin e Vestiaire come Vinted', 'Ripubblica, Mi piace, ritiri e la cronologia completa.'],
+    de: ['Leboncoin und Vestiaire wie Vinted', 'Neu einstellen, Likes, Abholungen und der ganze Verlauf.'],
+  },
   'lbc-vc-messages': {
     en: ['Leboncoin and Vestiaire: your unread', 'The Messages tile, just like Vinted.'],
     es: ['Leboncoin y Vestiaire: tus no leídos', 'La casilla Mensajes, como en Vinted.'],

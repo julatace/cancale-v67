@@ -12,7 +12,7 @@ import { ACTIONS_EXTENSION, PANNEAU_DE_SELECTION } from '../actionsExtension.js'
 import { ouvrirPanneau } from '../ouvrirPanneau.js';
 import { avatarPersonne } from '../messages/avatarPersonne.js';   // (28 nov., messages-parfaits) la photo de profil de l'en-tête du fil (jamais la photo de l'article)
 // (22 nov., choix n° 33 et 35 de Julien) Les offres reçues restées sans réponse, la même photo sur deux annonces en ligne.
-import { offresSansReponse, publierOffresSansReponse } from '../offresSansReponse.js';
+import { offresSansReponse, publierOffresSansReponse, idsAnnoncesLbc, requeteAnnoncesLbc, annoncesLbcDeLigne } from '../offresSansReponse.js';
 import { joursBenefice, jourVente } from '../ventesJours.js';   // (30 nov., lot benefices-jours) le bénéfice jour par jour, au jour de Paris
 import { photosEnDouble, numerosEnExemplaires, CLE_PHOTO_DOUBLE_NON } from '../photoEnDouble.js';
 import OffresSansReponseListe from '../natif/ecrans/OffresSansReponse.jsx';
@@ -534,7 +534,7 @@ import { PileVignettes } from "../design/PileVignettes.jsx";
 import { etapesTournee, arretsTournee, gestesDepuis } from "../tournee.js";
 // ⟦← App.jsx #80⟧   // (5 nov., chantier C) Annonces : barre, carte, feuille Actions
 import { colonnesColis, SITES_COLIS } from "../colisColonnes.js";
-import { chiffresRetirer, siteDuColisSorti } from "../retirerSite.js";
+import { chiffresRetirer, siteDuColisSorti, retirerDesSites } from "../retirerSite.js";
 import { fusionEntreeVente, parcoursPaire } from "../fichePaire.js";
 // ⟦← App.jsx #81⟧
 import { PaireAvantHote, clicAvant, ouvrirFicheDe } from '../paires/PaireAvant.jsx';
@@ -10591,12 +10591,21 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // (29 oct.) + `enVerification` : les achats « au point relais » qu'aucune
       // identité ne relie (peut-être le même colis qu'un e-mail) — comptés nulle
       // part, le widget dit alors « au moins ».
-      const v = { total: pickupUnion.total, prets: pickupUnion.prets, sansCode: pickupUnion.sansCode, aVerifier: pickupUnion.aVerifier.length, urgents: pickupUnion.urgents, enVerification: (pickupUnion.aConfirmer || []).length, colis, verif, vus, vusTx, finis, at: Date.now() };
+      // (22 déc., lot lbc-vc-niveau) + `parSite` : les retraits Leboncoin et Vestiaire, le MÊME nombre qu'Achats sous ce site
+      // (src/retirerSite.js `retirerDesSites`) — l'onglet du site le lit. Achats du site pas lus ⇒ null (jamais un 0 inventé).
+      let parSite = { leboncoin: null, vestiaire: null };
+      try {
+        const vcA = (vcEtat || vcBrut) && (vcEtat || vcBrut).achats;
+        parSite = retirerDesSites({ cartes: cartesColis(), colonnesDe: colonnesColis, suiviLu: Array.isArray(tracking),
+          lus: { leboncoin: !!(lbcVentes && Array.isArray(lbcVentes.achats)), vestiaire: vcA != null && typeof vcA === 'object' } });
+      } catch (_) { parSite = { leboncoin: null, vestiaire: null }; }
+      const v = { total: pickupUnion.total, prets: pickupUnion.prets, sansCode: pickupUnion.sansCode, aVerifier: pickupUnion.aVerifier.length, urgents: pickupUnion.urgents, enVerification: (pickupUnion.aConfirmer || []).length, colis, verif, vus, vusTx, finis, parSite, at: Date.now() };
       const avant = load('vrm_colis_retirer', null);
       const memeChose = avant && avant.total === v.total && avant.prets === v.prets && avant.sansCode === v.sansCode
         && avant.aVerifier === v.aVerifier && avant.urgents === v.urgents && avant.enVerification === v.enVerification && JSON.stringify(avant.colis || null) === JSON.stringify(colis) && JSON.stringify(avant.verif || null) === JSON.stringify(verif)
         && JSON.stringify(avant.vus || null) === JSON.stringify(vus) && JSON.stringify(avant.vusTx || null) === JSON.stringify(vusTx)
-        && JSON.stringify(avant.finis === undefined ? null : avant.finis) === JSON.stringify(finis);
+        && JSON.stringify(avant.finis === undefined ? null : avant.finis) === JSON.stringify(finis)
+        && JSON.stringify(avant.parSite || null) === JSON.stringify(parSite);
       if (!memeChose) {
         save('vrm_colis_retirer', v);
         // ⚠️ ET ON PRÉVIENT. Le centre de notifications lit cette ligne UNE
@@ -10651,7 +10660,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         }
       } catch (_) {}
     } catch (_) {}
-  }, [pickupUnion, tracking, buys.items, colisRelaisLu, suivisVinted, suivisManuels, transpMap, litRetraits]);
+  }, [pickupUnion, tracking, buys.items, colisRelaisLu, suivisVinted, suivisManuels, transpMap, litRetraits, lbcVentes, vcEtat, vcBrut]);   // (22 déc.) + les achats Leboncoin / Vestiaire (`parSite`)
 
   // Même règle que `toShip` : un compte masqué ne fait pas disparaître un colis
   // à poster (seule une vente masquée à la main sort de la liste).
@@ -11525,7 +11534,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     let vivant = true;
     Promise.resolve(lireTout('id=like.lbc_fil_*&select=id,compte:meta->>compte,annonce:data->>annonce,offres:data->offres')).then((rows) => {
       if (!vivant) return;
-      setLbcOffresFils(Array.isArray(rows) ? { etat: 'lu', fils: rows.map((r) => ({ conv: String((r && r.id) || '').replace(/^lbc_fil_/, ''), compte: r && r.compte, annonce: r && r.annonce, offres: r && r.offres })) } : null);
+      if (!Array.isArray(rows)) { setLbcOffresFils(null); return; }
+      const fils = rows.map((r) => ({ conv: String((r && r.id) || '').replace(/^lbc_fil_/, ''), compte: r && r.compte, annonce: r && r.annonce, offres: r && r.offres }));
+      setLbcOffresFils({ etat: 'lu', fils, annonces: null });
+      // (22 déc.) Titre et photo : l'annonce de CHAQUE fil, par son id (lecture projetée) ; ratée ⇒ les lignes restent sans titre.
+      const ids = idsAnnoncesLbc(fils), q = requeteAnnoncesLbc(ids);
+      if (q) Promise.resolve(lireTout(q)).then((li) => { const an = annoncesLbcDeLigne(li, ids); if (vivant && an) setLbcOffresFils({ etat: 'lu', fils, annonces: an }); }).catch(() => {});
     }).catch(() => { if (vivant) setLbcOffresFils(null); });
     return () => { vivant = false; };
   }, []);

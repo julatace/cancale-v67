@@ -29,6 +29,7 @@ export default {
   "esc.r.favoris": "Favoritos: abre Hoy para releerlos.",
   "esc.r.republier": "Republicar: abre Hoy para releerlos.",
   "esc.r.messagesAutre": "Mensajes: los no leídos de este sitio aún no se han leído. Abre su mensajería una vez y la extensión los leerá.",
+  "esc.r.achatsAutre": "Compras: las recogidas de este sitio aún no están contadas. Abre Compras una vez.",
   "esc.passu": "desconocido",
   "esc.lecture": "cargando",
   // (18 déc.) l’identité des espaces de site — src/ecrans/IdentiteSite.jsx
@@ -64,5 +65,6 @@ export default {
   "esc2.g.republier": "Volver a publicar",
   "esc2.g.favoris": "Favoritos",
   "esc2.g.reglages": "Ajustes",
+  "esc2.g.aimes": "Me gusta",
   "ids.aconfirmer": {"one": "+{n} por confirmar", "other": "+{n} por confirmar"}
 };

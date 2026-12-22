@@ -25,7 +25,10 @@ import { Page, Groupe, Rangee, Actions, Pourquoi } from '../natif/index.js';
 import { IconeV3 } from '../natif/v3.jsx';
 import { choisirPlateformeDe } from '../natif/FiltrePlateformes.jsx';
 import { load, onCloudReady, lireCapturesDetail, demanderVue, AUTH, lireBaseRelue, SUPABASE_URL } from '../App.jsx';
-import { REQ_NONLUS_SITES, nonLusSitesDeLignes } from '../nonLusSites.js';   // (22 déc., lbc-vc-niveau) les non lus Leboncoin / Vestiaire
+import { REQ_NONLUS_SITES, nonLusSitesDeLignes } from '../nonLusSites.js';
+import { gestesSite } from '../gestesSite.js';   // (22 déc., lbc-vc-niveau) les mêmes gestes sur chaque site
+import { agirMaintenant, useFaitsAgir } from '../agir/porte.js';
+import { ouvrirPanneau } from '../ouvrirPanneau.js';   // (22 déc., lbc-vc-niveau) les non lus Leboncoin / Vestiaire
 import { useMesSites, ageCourt } from '../mesSites/MesSites.jsx';
 import { CLE_PUB_ENLIGNE, EVT_PUB_ENLIGNE, lirePubEnLigneBrute } from '../annoncesEnLignePub.js';
 import { CLE_PUB_OSR, EVT_OSR } from '../offresSansReponse.js';
@@ -140,11 +143,15 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
   const arelire = site === 'vinted' && lus !== undefined ? comptesARelire(comptes, lus) : null;
   const ext = ms.ext;
   const pasSu = clesPasSu(cases, n);
-  const gestes = site === 'vinted'
-    ? [{ cle: 'republier', icone: <IconeV3 nom="repub" taille={18}/>, libelle: tr('esc2.g.republier'), onClick: vers('republier') },
-      { cle: 'favoris', icone: <IconeV3 nom="coeur" taille={18}/>, libelle: tr('esc2.g.favoris'), onClick: vers('favoris') },
-      { cle: 'reglages', icone: <IconeV3 nom="action" taille={18}/>, libelle: tr('esc2.g.reglages'), onClick: vers('automatisations') }]
-    : [{ cle: 'reglages', icone: <IconeV3 nom="action" taille={18}/>, libelle: tr('esc2.g.reglages'), onClick: vers('automatisations') }];
+  // (22 déc., lbc-vc-niveau) Les gestes du site : LA règle src/gestesSite.js ; ceux du panneau passent la porte (`peutAgir`) —
+  // porte fermée ⇒ le bouton reste, éteint, avec la raison (rien n'est envoyé).
+  useFaitsAgir();
+  const gestes = gestesSite(site, agirMaintenant).map((g) => ({
+    cle: g.cle, icone: <IconeV3 nom={g.icone} taille={18}/>, libelle: tr(g.libelle),
+    onClick: g.vue ? vers(g.vue) : () => { if (g.ok) ouvrirPanneau({ site, compte: '*', page: g.panneau.page, action: g.panneau.action || '' }); },
+    indisponible: !g.ok, raison: g.ok ? '' : tr(g.verdict.cle || 'agir.raison.lecture', g.verdict.vars || {}),
+    attrs: { 'data-esc-geste': g.cle, 'data-esc-geste-ok': g.ok ? '1' : '0', 'data-esc-geste-raison': g.ok ? '' : String(g.verdict.raison || '') },
+  }));
   return (
     <Page titre={nomSite} attrs={{ 'data-espace-site': site, 'data-esc-identite': dir || undefined, 'data-esc-v': '3' }}>
       {heros ? <IdentiteSite site={site} direction={dir} ligne={pc ? tr(pc.cle, pc.vars) : ''} enLigne={n.annonces} aConfirmer={n.aconfirmer} comptes={site === 'vinted' && Array.isArray(comptes) ? comptes : null}/> : null}
@@ -178,7 +185,7 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
 
       {/* « — » dit sa raison, repliée sous « Pourquoi ? » (sous tout : rien ne bouge quand elle apparaît). */}
       {pasSu.length ? (
-        <div className="vrm-esc-pourquoi"><Pourquoi attrs={{ 'data-esc-pourquoi': pasSu.join(',') }}>{pasSu.map((cle) => <p key={cle}>{tr('esc.r.' + (cle === 'messages' && site !== 'vinted' ? 'messagesAutre' : cle))}</p>)}</Pourquoi></div>
+        <div className="vrm-esc-pourquoi"><Pourquoi attrs={{ 'data-esc-pourquoi': pasSu.join(',') }}>{pasSu.map((cle) => <p key={cle}>{tr('esc.r.' + ((cle === 'messages' || cle === 'achats') && site !== 'vinted' ? cle + 'Autre' : cle))}</p>)}</Pourquoi></div>
       ) : null}
     </Page>
   );

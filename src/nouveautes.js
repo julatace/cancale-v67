@@ -42,6 +42,7 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (22 déc., lbc-vc-niveau) §2.11 « les mêmes informations » : l'onglet Leboncoin / Vestiaire a sa tuile Messages (non lus relevés).
+  { id: 'lbc-vc-gestes', date: '2026-12-22', titre: 'Leboncoin et Vestiaire comme Vinted', phrase: 'Republier, J’aime, retraits et la frise complète.', tab: 'espace_leboncoin', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'vestiaire'], cible: '[data-esc-gestes]' },
   { id: 'lbc-vc-messages', date: '2026-12-22', titre: 'Leboncoin et Vestiaire : tes non lus', phrase: 'La tuile Messages, comme pour Vinted.', tab: 'espace_leboncoin', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'vestiaire'], cible: '[data-espace-site-rubrique="messages"]' },
   // (21 déc., offres-finales) Julien : « l'offre gratuite… 10 € l'extension avec absolument tout… 20 € absolument tout ».
   { id: 'offres-mieux', date: '2026-12-21', titre: 'Les offres, plus claires et vivantes', phrase: 'Comparer, questions, et une seule proposition par écran.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },

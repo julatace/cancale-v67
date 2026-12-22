@@ -3,7 +3,8 @@
 // `undefined` (on lit) · `null` (pas su : « — ») · un nombre. Jamais 0 pour « pas su ».
 //   ventes    `vrm_colis_aposter[site]` (Colis, src/ecrans/Comptabilite.jsx) — frais selon `publicationColisFraiche`, la règle
 //             du badge de Ventes ; pas de publication ⇒ on lit encore ; trop vieille ou site illisible (`null`) ⇒ pas su.
-//   achats    `vrm_colis_retirer.total` (Vinted) — la règle du badge d'Achats (`lireRetraitsBadge`, App.jsx : moins de 12 h).
+//   achats    `vrm_colis_retirer.total` (Vinted) — la règle du badge d'Achats (`lireRetraitsBadge`, App.jsx : moins de 12 h) ;
+//             Leboncoin / Vestiaire : `vrm_colis_retirer.parSite[site]` (22 déc., le nombre d'Achats sous ce site).
 //             Achats · Vinted est l'écran qui montre TOUS les retraits (src/retirerSite.js, « sans filtre ») : même nombre.
 //   messages  Vinted : les non lues de la coque (`vivants.nonLus`). (22 déc., lbc-vc-niveau) Leboncoin, Vestiaire : les compteurs
 //             que l'extension relève (`nonLusSites`, src/nonLusSites.js — la règle de Messages · Leboncoin et de Vestiaire) ;
@@ -46,6 +47,11 @@ export function nombresEspace(site, { aposter, retirer, enligne, offres, owner =
     out.favoris = publie(favoris, absente, maintenant);
     out.republier = publie(republier, absente, maintenant);
   } else {
+    // (22 déc., lbc-vc-niveau) Leboncoin, Vestiaire : les retraits de CE site, rangés par Colis dans la même publication
+    // (`parSite`, src/retirerSite.js `retirerDesSites`) — périmée ou absente ⇒ pas su ; achats du site pas lus ⇒ null (« — »).
+    if (retirer == null) out.achats = absente;
+    else if (!(maintenant - (Number(retirer.at) || 0) < RETIRER_MAX_MS) || !retirer.parSite || typeof retirer.parSite !== 'object') out.achats = null;
+    else out.achats = nb(retirer.parSite[site] === undefined ? null : retirer.parSite[site]);
     // (22 déc., lbc-vc-niveau) Leboncoin, Vestiaire : les non lus relevés par l'extension (src/nonLusSites.js). Lecture en cours ⇒
     // on lit ; pas fournie ⇒ comme une publication absente ; rien relevé pour CE site ⇒ pas su (« — », dit sous « Pourquoi ? »).
     if (nonLusSites && nonLusSites.enLecture === true) out.messages = undefined;
@@ -212,6 +218,7 @@ export const CASES_SITE = Object.freeze({
   vinted: Object.freeze(['ventes', 'achats', 'offres', 'messages', 'annonces']),
   // (22 déc., lbc-vc-niveau, §2.11 « les mêmes informations ») + Messages : leurs non lus ont maintenant un propriétaire.
   //   + Offres (Leboncoin) : les offres des fils comptées par Aujourd'hui (`vrm_offres_sans_reponse.parSite.leboncoin`).
-  leboncoin: Object.freeze(['ventes', 'offres', 'messages', 'annonces']),
-  vestiaire: Object.freeze(['ventes', 'offres', 'messages', 'annonces']),
+  //   + Achats (22 déc.) : les retraits de CE site, le nombre d'Achats sous ce site (`vrm_colis_retirer.parSite`, src/retirerSite.js).
+  leboncoin: Object.freeze(['ventes', 'achats', 'offres', 'messages', 'annonces']),
+  vestiaire: Object.freeze(['ventes', 'achats', 'offres', 'messages', 'annonces']),
 });

@@ -132,8 +132,11 @@ export function offresSansReponse({ vinted, confirmees = null, ouverte = (o) => 
       const t = Date.parse(a.at);
       const ts = Number.isFinite(t) ? t : null;
       const annonce = /^\d{6,12}$/.test(String(f.annonce || '')) ? String(f.annonce) : '';
+      // Titre, photo, prix : l'annonce DU FIL (son id exact, `leboncoin.annonces[id]`), jamais une ressemblance ; pas lue ⇒ vide.
+      const an = annonce && leboncoin.annonces && typeof leboncoin.annonces === 'object' && Object.prototype.hasOwnProperty.call(leboncoin.annonces, annonce) ? leboncoin.annonces[annonce] : null;
+      const src = an && typeof an === 'object' ? an : f;
       lignes.push({ site: 'leboncoin', cle: `lbc:${conv}:${a.id}`, uid: String(f.compte || ''), conv, id: conv, tx: '', oid: a.id,
-        offre: a.c / 100, titre: String(f.titre || ''), item: annonce, prix: Number.isFinite(f.prix) ? f.prix : null, mini: null, plancher: null, numero: '', photo: f.photo || null,
+        offre: a.c / 100, titre: String(src.titre || ''), item: annonce, prix: Number.isFinite(src.prix) ? src.prix : null, mini: null, plancher: null, numero: '', photo: src.photo || null,
         ts, note: null, age: ageOffre(ts, maintenant) });
     }
   } else if (leboncoin === null) pasSu = true;
@@ -167,4 +170,34 @@ export function publierOffresSansReponse(res, { owner = '', maintenant = Date.no
   } catch (_) { return false; }
   try { window.dispatchEvent(new CustomEvent(EVT_OSR, { detail: p })); } catch (_) {}
   return true;
+}
+
+// (22 déc., lbc-vc-niveau) L'annonce de chaque fil Leboncoin, PAR SON ID (jamais par ressemblance) : une lecture PROJETÉE de
+// `lbc_listings` (§4.4 — titre, photo, prix de ces seules annonces, jamais tout `data`). 40 annonces au plus par lecture.
+const ID_LBC = /^\d{6,12}$/;
+export function idsAnnoncesLbc(fils) {
+  const out = [];
+  for (const f of Array.isArray(fils) ? fils : []) { const id = String((f && f.annonce) || ''); if (ID_LBC.test(id) && !out.includes(id)) out.push(id); if (out.length >= 40) break; }
+  return out;
+}
+export function requeteAnnoncesLbc(ids) {
+  const l = (Array.isArray(ids) ? ids : []).filter((id) => ID_LBC.test(String(id))).slice(0, 40);
+  if (!l.length) return '';
+  return 'id=eq.lbc_listings&select=' + l.map((id, i) => `t${i}:data->items->"${id}"->>subject,f${i}:data->items->"${id}"->>photo,p${i}:data->items->"${id}"->price`).join(',');
+}
+// Ligne lue (ou rien) ⇒ { id: { titre, photo, prix } } pour les annonces trouvées ; lecture ratée (non tableau) ⇒ null.
+export function annoncesLbcDeLigne(rows, ids) {
+  if (!Array.isArray(rows)) return null;
+  const r = rows[0] && typeof rows[0] === 'object' ? rows[0] : {};
+  const l = (Array.isArray(ids) ? ids : []).filter((id) => ID_LBC.test(String(id))).slice(0, 40);
+  const out = {};
+  l.forEach((id, i) => {
+    const titre = typeof r['t' + i] === 'string' ? r['t' + i].trim().slice(0, 200) : '';
+    const photo = typeof r['f' + i] === 'string' && /^https:\/\//.test(r['f' + i]) ? r['f' + i] : null;
+    const p0 = Array.isArray(r['p' + i]) ? r['p' + i][0] : r['p' + i];
+    const pn = Number(p0);
+    const prix = p0 != null && p0 !== '' && Number.isFinite(pn) && pn > 0 ? pn : null;
+    if (titre || photo || prix != null) out[id] = { titre, photo, prix };
+  });
+  return out;
 }

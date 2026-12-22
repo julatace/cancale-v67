@@ -248,4 +248,6 @@ export default {
   "ventes.puceAchat": "Purchase price?",
   "ventes.puceRelier": "Link a purchase",
   "ventes.gestesVinted": "Its actions in Sales · Vinted",
+  "ventes.frise.deposer": "to drop off",
+  "ventes.frise.generer": "to create",
 };

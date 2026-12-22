@@ -29,6 +29,7 @@ export default {
   "esc.r.favoris": "Preferiti: apri Oggi per rileggerli.",
   "esc.r.republier": "Ripubblica: apri Oggi per rileggerli.",
   "esc.r.messagesAutre": "Messaggi: i non letti di questo sito non sono ancora stati letti. Apri una volta la sua messaggistica, l’estensione li leggerà.",
+  "esc.r.achatsAutre": "Acquisti: i ritiri di questo sito non sono ancora contati. Apri Acquisti una volta.",
   "esc.passu": "non noto",
   "esc.lecture": "lettura in corso",
   // (18 déc.) l’identité des espaces de site — src/ecrans/IdentiteSite.jsx
@@ -64,5 +65,6 @@ export default {
   "esc2.g.republier": "Ripubblica",
   "esc2.g.favoris": "Preferiti",
   "esc2.g.reglages": "Impostazioni",
+  "esc2.g.aimes": "Mi piace",
   "ids.aconfirmer": {"one": "+{n} da confermare", "other": "+{n} da confermare"}
 };

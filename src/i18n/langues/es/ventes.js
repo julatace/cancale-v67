@@ -248,4 +248,6 @@ export default {
   "ventes.puceAchat": "¿Precio de compra?",
   "ventes.puceRelier": "Vincular una compra",
   "ventes.gestesVinted": "Sus acciones en Ventas · Vinted",
+  "ventes.frise.deposer": "por depositar",
+  "ventes.frise.generer": "por generar",
 };
