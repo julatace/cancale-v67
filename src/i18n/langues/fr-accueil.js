@@ -334,7 +334,7 @@ export default {
   "accueil.ia.photos": "Détourage et retouche des photos : partout, téléphone compris.",
   "accueil.ia.ouCourt": "Ordinateur, Chrome",
   "offres.inclus.ia": "IA : annonce et réponses (ordinateur, Chrome)",
-  "offres.cmp.ia": "IA : annonce depuis les photos, réponses par paliers",
+  "offres.cmp.ia": "IA : annonce et réponses",
   "offres.cmp.court.ia": "Ordi, Chrome",
   "offres.recommande": "Recommandé",
   // (21 déc., landing-seo) Les questions factuelles (src/accueil/faq.js), l'année et le jour, la réassurance, la mesure consentie.

@@ -334,7 +334,7 @@ export default {
   "accueil.ia.photos": "Background removal and photo touch-ups: everywhere, phone included.",
   "accueil.ia.ouCourt": "Computer, Chrome",
   "offres.inclus.ia": "AI: listing and replies (computer, Chrome)",
-  "offres.cmp.ia": "AI: listing from photos, step-by-step replies",
+  "offres.cmp.ia": "AI: listing and replies",
   "offres.cmp.court.ia": "Computer, Chrome",
   "offres.recommande": "Recommended",
   // (21 déc., landing-seo) Les questions factuelles (src/accueil/faq.js), l'année et le jour, la réassurance, la mesure consentie.

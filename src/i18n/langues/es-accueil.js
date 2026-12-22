@@ -334,7 +334,7 @@ export default {
   "accueil.ia.photos": "Recorte y retoque de fotos: en todas partes, móvil incluido.",
   "accueil.ia.ouCourt": "Ordenador, Chrome",
   "offres.inclus.ia": "IA: anuncio y respuestas (ordenador, Chrome)",
-  "offres.cmp.ia": "IA: anuncio desde las fotos, respuestas por escalones",
+  "offres.cmp.ia": "IA: anuncio y respuestas",
   "offres.cmp.court.ia": "Ordenador, Chrome",
   "offres.recommande": "Recomendado",
   // (21 déc., landing-seo) Les questions factuelles (src/accueil/faq.js), l'année et le jour, la réassurance, la mesure consentie.

@@ -334,7 +334,7 @@ export default {
   "accueil.ia.photos": "Freistellen und Fotobearbeitung: überall, auch auf dem Handy.",
   "accueil.ia.ouCourt": "Computer, Chrome",
   "offres.inclus.ia": "KI: Anzeige und Antworten (Computer, Chrome)",
-  "offres.cmp.ia": "KI: Anzeige aus Fotos, Antworten in Stufen",
+  "offres.cmp.ia": "KI: Anzeige und Antworten",
   "offres.cmp.court.ia": "Computer, Chrome",
   "offres.recommande": "Empfohlen",
   // (21 déc., landing-seo) Les questions factuelles (src/accueil/faq.js), l'année et le jour, la réassurance, la mesure consentie.
