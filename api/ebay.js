@@ -2502,7 +2502,10 @@ async function passerCrmBorne(ctx){let t;try{return await Promise.race([crmEbay.
 const ebayComplet=creerEbayComplet({fetcher:fetchEbay,accessToken:jetonDe,tradingCall,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,lireDonnee,modifierDonnee,ligneDe,
   lirePlanchers:planchersEnLigne,lireCommandes:lireCommandesCrm,fraisMois:(b,ctx)=>impayesFraisEbay.fraisVentes(b,ctx),
   lireRestant:async(orderId,token)=>{const id=encodeURIComponent(orderId);const [o,f]=await Promise.all([ebayJson(`${EBAY_API}/sell/fulfillment/v1/order/${id}`,token),ebayJson(`${EBAY_API}/sell/fulfillment/v1/order/${id}/shipping_fulfillment`,token)]);
-    if(!o.ok||!f.ok||!f.data)return undefined;return lignesRestantAExpedier(o.data,f.data.fulfillments||[])||undefined;}});
+    if(!o.ok||!f.ok||!f.data||!o.data)return undefined;
+    // comme `expedier` : une commande pas payée ou annulée ne s'expédie pas.
+    if(o.data.orderPaymentStatus!=='PAID'||(o.data.cancelStatus?.cancelState&&!['NONE_REQUESTED','CANCEL_REJECTED'].includes(o.data.cancelStatus.cancelState)))return {refus:'paiement'};
+    return lignesRestantAExpedier(o.data,f.data.fulfillments||[])||undefined;}});
 
 const rechercheEbay = creerRechercheEbay({ jetonApplication, oublierJetonApplication, modifierDonnee });
 // (11 nov., lot alertes-ebay) La liste « Nouvelles annonces pour tes recherches » : lecture projetée, « écarter ».

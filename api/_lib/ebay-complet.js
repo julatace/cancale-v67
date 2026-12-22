@@ -380,6 +380,7 @@ export function creerEbayComplet({ fetcher, accessToken, tradingCall, apiOrigin,
     if (b.confirme !== true) return echec('Envoi non confirmé — rien n\'a été envoyé.', 400, 'confirmation');
     const a = await jeton(ctx); if (a.ko) return a.ko;
     const restant = await lireRestant(orderId, a.token).catch(() => undefined);
+    if (restant && restant.refus === 'paiement') return echec("Le paiement de cette commande n'est pas confirmé, ou elle est annulée — rien n'a été envoyé.", 409, 'paiement');
     const j = jugerColis(b.colis, restant);
     if (!j.ok) return echec({ 'un-colis': 'Au moins deux colis.', 'restant-pas-su': "Je n'ai pas pu relire ce qui reste à expédier — rien n'a été envoyé.", suivi: 'Numéro de suivi illisible.', transporteur: 'Transporteur illisible.', ligne: 'Ligne de commande illisible.', trop: 'Plus de pièces que ce qui reste à expédier — rien n\'a été envoyé.' }[j.raison], j.raison === 'restant-pas-su' ? 503 : 400, j.raison);
     const faits = [];
