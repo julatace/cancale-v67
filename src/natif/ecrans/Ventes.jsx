@@ -13,6 +13,7 @@ import { AnneauDelai } from '../AnneauDelai.jsx';   // (17 déc.) le délai d'en
 import { DELAI_EXPEDITION_J } from '../../../api/_lib/limite-envoi.js';
 import { montant } from '../../format.js';
 import { tr, localeCourante, date as dateLangue } from '../../i18n/index.js';
+import { allerOnglet } from '../../guides/premiereFois.js';   // (22 déc.) un écran vide mène au geste
 import { nomFormatImpression } from '../../impression/nomFormat.js';   // (9 déc., lot thermique-imprimante) le VRAI papier
 import { AlerteFeuille, ListeGroupee, LigneListe, IconeV3, Tuiles, Tuile } from '../v3.jsx';
 import { Page, PagePoussee, ChampRecherche, Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Segmente, Vide, Attente, Faits, Fait, Feuille, ContexteCoque, poserIcone, iconePosee } from '../index.js';
@@ -1043,7 +1044,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
             {!E.lu && !E.rangs.length ? <Attente forme="rangees" n={5} vignette={50} titre/>
               : E.erreur && !E.rangs.length ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
                   action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>
-              : !E.rangs.length ? (nEmailSites ? null : <Vide icone={<Icon name="box" size={40}/>} phrase={tr('v2v.vide.envoyer')}/>)
+              : !E.rangs.length ? (nEmailSites ? null : <Vide icone={<Icon name="box" size={40}/>} phrase={tr('v2v.vide.envoyer')} action={<Bouton variante="teinte" onClick={() => allerOnglet('annonces')} attrs={{ 'data-vide-geste': 'annonces' }}>{tr('gpf.vide.annonces')}</Bouton>}/>)
               : <>
                 {/* (9 déc., envois sans impression) « À présenter au dépôt · QR » : arrive AVEC la liste (même lecture), au-dessus d'elle ;
                     le bouton blanc n'en compte aucun (`resumeLot`). Le toucher ouvre le QR en grand (src/natif/GuichetDepot.jsx). */}
@@ -1083,7 +1084,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           {surRoute ? <>
             {avantRoute}
             {!R || !R.lu ? (R && R.erreur ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}/> : <Attente forme="rangees" n={5} vignette={50} titre/>)
-              : !R.rangs.length ? <Vide icone={<Icon name="truck" size={40}/>} phrase={tr('v2v.vide.route')}/>
+              : !R.rangs.length ? <Vide icone={<Icon name="truck" size={40}/>} phrase={tr('v2v.vide.route')} action={<Bouton variante="teinte" onClick={() => allerOnglet('annonces')} attrs={{ 'data-vide-geste': 'annonces' }}>{tr('gpf.vide.annonces')}</Bouton>}/>
               : <ListeGroupee attrs={{ 'data-vn-liste': 'route', 'data-vn-n': String(rRangsP ? rRangsP.length : R.rangs.length), 'data-fp-filtre': filtreP ? effP : undefined }}>
                   <ParPaquets items={rangs} rendre={(r) => <RangeeV3Vente key={r.cle} r={r} Photo={Photo} onOuvrir={setChoisie} route plusieursComptes={plusieursComptes}/>}/>
                   {!rangs.length ? <Vide phrase={tr('v2v.vide.recherche', { q: q.trim() })}/> : null}
@@ -1173,7 +1174,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           {!E.lu && !E.rangs.length ? <Attente forme="rangees" n={5} vignette={56} titre/>
             : E.erreur && !E.rangs.length ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
                 action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>
-            : !E.rangs.length ? <Vide icone={<Icon name="box" size={40}/>} phrase={tr('v2v.vide.envoyer')}/>
+            : !E.rangs.length ? <Vide icone={<Icon name="box" size={40}/>} phrase={tr('v2v.vide.envoyer')} action={<Bouton variante="teinte" onClick={() => allerOnglet('annonces')} attrs={{ 'data-vide-geste': 'annonces' }}>{tr('gpf.vide.annonces')}</Bouton>}/>
             : <>
               {blocQr}
               <NoteAConfirmer rangs={rangs}/>
@@ -1191,7 +1192,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
         {surRoute ? <>
           {avantRoute}
           {!R || !R.lu ? (R && R.erreur ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}/> : <Attente forme="rangees" n={5} vignette={56} titre/>)
-            : !R.rangs.length ? <Vide icone={<Icon name="truck" size={40}/>} phrase={tr('v2v.vide.route')}/>
+            : !R.rangs.length ? <Vide icone={<Icon name="truck" size={40}/>} phrase={tr('v2v.vide.route')} action={<Bouton variante="teinte" onClick={() => allerOnglet('annonces')} attrs={{ 'data-vide-geste': 'annonces' }}>{tr('gpf.vide.annonces')}</Bouton>}/>
             : <Groupe titre={joint(tr('vv.seg.route'), phraseP)} action={actionPlateforme} attrs={{ 'data-vn-liste': 'route', 'data-vn-n': String(rRangsP ? rRangsP.length : R.rangs.length), 'data-fp-filtre': filtreP ? effP : undefined }}>
                 <ParPaquets items={rangs} rendre={(r) => <RangeeRoute key={r.cle} r={r} Icon={Icon} Photo={Photo} choisie={!!ouverte && ouverte.cle === r.cle} onOuvrir={setChoisie}/>}/>
                 {!rangs.length ? <Vide phrase={tr('v2v.vide.recherche', { q: q.trim() })}/> : null}

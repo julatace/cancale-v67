@@ -1225,6 +1225,8 @@ import { poserOutilsAccueil } from "./accueilReste/deps.js";
 // (24 nov., francais-demarrage) La visite des écrans (bulles, 2,2 s après l'arrivée sur un écran) : à la demande, hors
 // du démarrage avec son français (≈ 6 Ko compressés). Elle ne rend rien avant de partir : aucune place à réserver.
 const VisiteEcranHote = aLaDemandeDiscret(() => import("./accueilReste/AccueilReste.jsx").then((m) => ({ default: m.VisiteEcranHote })));
+// (22 déc.) Les guides « la première fois » (src/guides/) : la bulle de la visite sur le VRAI bouton, une fois chacun.
+const GuidesPremiereFois = aLaDemandeDiscret(() => import("./guides/GuidesPremiereFois.jsx"));
 // ⟦→ ecrans/Comptabilite.jsx #51⟧
 import { ajouterAuRegistre, decisionRepublie, disparuesDuCompte, empreintesDe, majEmpreintesFiches, majAttente as majAttenteRepub, CLE_PHOTOS_VRM, CLE_EMPREINTES_FICHES, CLE_REPUB_REPONSES, CLE_REPUB_ATTENTE } from "./republieTelephone.js";
 import { numeroNeufPermis, lectureCompleteAnnonce, annoncesANumeroter, reserveEnDesaccord, marquerNouveau, marquerEcrit, listeNumeros, demandesNumero, modeNumerotation } from "./numerosNouvelles.js";
@@ -4821,6 +4823,7 @@ const SYNC_KEYS = [
   'vrm_visite_vue',
   // (20 déc., premiers-pas-sites) La bienvenue du robot et sa visite des onglets, vues (src/premiersPas/accueilSites.js).
   'vrm_premiers_pas_anim',
+  'vrm_guides_vus',   // (22 déc.) les guides « la première fois » vus (« J'ai compris »), sur tous ses appareils (src/guides/premiereFois.js)
   'vrm_demos_vues',   // (20 déc., demos-anim) les démos proposées / vues (src/demos/regle.js)
   // (14 nov., accueil, le reste) Les aides des premiers jours, PAR COMPTE (src/accueilReste/aides.js) :
   // visite des écrans vue, mots expliqués, conseil du jour — coupées ou non, sur tous ses appareils.
@@ -38235,6 +38238,8 @@ function AppCoeur() {
       {/* (14 nov., idée 136) La visite d'un écran : la première ouverture de Ma journée, Annonces, Ventes,
           Achats par un compte neuf, ou sur SON geste (« Revoir la visite »). Jamais avec la visite d'arrivée. */}
       {!bienvenue && !pnOuvert && !configOuverte && !parcoursOuvert && !visite ? <GardeEcran nom="visite-ecran"><VisiteEcranHote tab={tab} z={Z_CONFIRMATION}/></GardeEcran> : null}
+      {/* (22 déc.) Les guides « la première fois » : une bulle qui ne bloque rien, jamais pendant une autre visite. */}
+      {nuagePret && !baseKO ? <GardeEcran nom="guides-premiere-fois"><GuidesPremiereFois z={Z_CONFIRMATION} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite||visiteRobot)}/></GardeEcran> : null}
       {nuagePret && !baseKO && accountsLoaded && !exempleActif() ? <GardeEcran nom="compte-pro"><CompteProSiretHote deps={{ ...DEPS_COMPTE_PRO, ouvrirFactures: () => setTab('invoices') }} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite)}/></GardeEcran> : null}
       {nuagePret && !baseKO && <GardeEcran nom="accueil-nouveaux"><AccueilNouveauxCoque tab={tab} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite)} deps={DEPS_ACCUEIL_NOUVEAUX}
         donnees={{ vendu: liveStatsVus ? { lignes: liveStatsVus.venduPasSu ? null : liveStatsVus.venduLignes, pasSu: !!liveStatsVus.venduPasSu, enAttente: !!liveStatsVus.venduEnAttente, manque: liveStatsVus.venduManque || [], nonCompteesAnnee: nonCompteesDe(liveStatsVus.venduNonComptees, new Date(new Date().getFullYear(), 0, 1).getTime()).length } : undefined,

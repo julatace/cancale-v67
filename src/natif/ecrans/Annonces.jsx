@@ -26,6 +26,7 @@
 import { ChoixCompte } from '../ChoixCompte.jsx';   // (4 déc., lot selecteur-comptes)
 import { StatutsChoix, formeStatuts } from '../StatutsChoix.jsx';   // (18 déc.) maquettes « statuts » à choisir
 import React from 'react';
+import { ouvrirNouveau } from '../../enAttente/preparer.js';   // (22 déc.) l'écran vide mène au « + »
 import { LigneRelusComptes } from '../../etatExtension/VoyantExtension.jsx';   // (19 déc., extension-etat-visible) « Relu il y a 12 min »
 import { createPortal } from 'react-dom';
 import { lazySur } from '../../chargementSur.js';
@@ -741,8 +742,11 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   // l'affichage, la relecture et le Menu. « En attente de publication » vit sous « Brouillons ».
   // (12 déc., lot annonces) « Brouillons » vide : « Rien à publier. » sans geste laissait le vendeur devant un mur. Le geste
   // qui remplit cette liste est là, sous le même nom que partout (« Nouvel article ») ; l'état vide d'un compte à relier garde le sien.
+  // (22 déc., guides « la première fois ») Un écran vide dit quoi faire : « En ligne » / « Toutes » vides ⇒ « Publier un article » (le « + »).
   const videGeste = videAction || (filtre.etat === 'apublier' && onPublier && !A
-    ? <Bouton variante="teinte" onClick={onPublier} attrs={{ 'data-eg-vide-nouveau': '' }}>{tr('egalite.publier')}</Bouton> : null);
+    ? <Bouton variante="teinte" onClick={onPublier} attrs={{ 'data-eg-vide-nouveau': '', 'data-vide-geste': 'publier' }}>{tr('egalite.publier')}</Bouton>
+    : !A && (filtre.etat === 'enligne' || filtre.etat === 'toutes')
+      ? <Bouton variante="teinte" onClick={onPublier || ouvrirNouveau} attrs={{ 'data-eg-vide-nouveau': '', 'data-vide-geste': 'publier' }}>{tr('gpf.vide.publier')}</Bouton> : null);
   const PILULES_V4 = ['enligne', 'apublier', 'toutes'];
   // (14 déc., capture iPhone de Julien : « Brouillons » démesuré, sans nombre ; « Toutes » sans nombre) Chaque pilule porte SON
   // nombre — celui de la liste qu'elle ouvre (`compterArticles`, « toutes » compris). Il n'est SU que sur une liste lue : non vide,

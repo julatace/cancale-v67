@@ -72,7 +72,7 @@ export const SOUS_PAGES_V4 = {
   raccourcis: { cat: 'apparence', ic: 'spark', titre: 'v4.pm.l.raccourcis', groupes: [{ items: ['widget', 'raccourcis-siri', 'raccourcis-clavier'] }] },
   // (12 déc., parametres-propres) « Revoir la visite » doublait « Revoir les visites » (dans « Aides des débuts ») et « Revoir les
   // conseils » l'interrupteur « Conseils » (le rallumer les fait revenir) : rangées retirées de la liste (HORS_LISTE_V4).
-  'aide-revoir': { cat: 'aide', ic: 'revoir', titre: 'v4.pm.l.aide-revoir', groupes: [{ items: ['configuration', 'bien-demarrer', 'bilan-minute', 'premier-colis', 'aides-accueil', 'conseils'] }] },
+  'aide-revoir': { cat: 'aide', ic: 'revoir', titre: 'v4.pm.l.aide-revoir', groupes: [{ items: ['configuration', 'bien-demarrer', 'guides-revoir', 'bilan-minute', 'premier-colis', 'aides-accueil', 'conseils'] }] },
   'equipe-aide': { cat: 'compte', ic: 'users', titre: 'pp.l.equipe-aide', groupes: [{ items: ['equipe', 'lien-aide', 'aidant'] }] },
   'obtenir-aide': { cat: 'aide', ic: 'chat', titre: 'pp.l.obtenir-aide', groupes: [{ items: ['depannage', 'telephone-ordinateur', 'ordinateur-allume', 'centre-aide', 'support', 'signaler', 'mes-signalements'] }] },
   'aide-admin': { cat: 'aide', ic: 'key', titre: 'v4.pm.l.aide-admin', groupes: [{ items: ['pilotage', 'nouveaux-comptes', 'paiements', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops', 'demo'] }] },

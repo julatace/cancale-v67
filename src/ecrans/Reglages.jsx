@@ -9,6 +9,7 @@ import { lazySur, versionChargee } from '../chargementSur.js';
 const ToutSupprimerCompte = lazySur(() => import('../ToutSupprimerCompte.jsx'), { raison: 'fond' });
 const regleToutSupprimer = () => import('../compteToutSupprimer.js');
 import { CLE_SUPPRIMES } from '../comptesSupprimes.js';
+import { CLE_GUIDES, revoirGuides } from '../guides/premiereFois.js';   // (22 déc.) « Revoir les guides »
 import { jourParis } from '../dateParis.js';
 // (5 déc.) La version de CET appareil : date de compilation · code court du fichier principal (`/assets/index-<code>.js`).
 // (17 déc., traductions) la date du build dans la langue de l'app (BUILD_ID d'App.jsx est figé au chargement) ; le français inchangé.
@@ -2982,6 +2983,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'aides-accueil', type:'panneau', nu:true, ic:'spark', lib:tr('pp.aidesAccueil.lib'), desc:tr('reglages.aidesAccueil.desc'), data:{ 'data-reglage-aides-accueil':'' }, el:<ReglagesAidesAccueil proprietaire={proprioInst === true}/> },
       // (14 nov., accueil des nouveaux) Rejouer le bilan en une minute et le premier colis accompagné.
       { id:'bilan-minute', type:'action', ic:'revoir', lib:tr('nouveaux.reglage.bilan.lib'), desc:tr('nouveaux.reglage.bilan.desc'), onClick:()=>{ try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=journee' })); setTimeout(() => window.dispatchEvent(new Event('vrm:bilan-minute')), 50); } catch (_) {} }, data:{ 'data-reglage-bilan':'' } },
+      // (22 déc.) Les guides « la première fois » (src/guides/) : la liste des vus vidée — chacun revient UNE fois, au moment du geste.
+      { id:'guides-revoir', type:'action', ic:'revoir', lib:tr('gpf.revoir.lib'), desc:tr('gpf.revoir.desc'), onClick:()=>{ try { save(CLE_GUIDES, revoirGuides(load(CLE_GUIDES, null))); toast(tr('gpf.revoir.fait')); } catch (_) { toast(tr('commun.pasPuEnregistrer')); } }, data:{ 'data-reglage-guides-revoir':'' } },
       { id:'premier-colis', type:'action', ic:'nav', lib:tr('nouveaux.reglage.colis.lib'), desc:tr('nouveaux.reglage.colis.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:premier-colis')); } catch (_) {} }, data:{ 'data-reglage-premier-colis':'' } },
       // (6 nov.) L'accompagnement : une bulle sur le bon bouton, deux par jour au plus (src/accompagnement.js).
       // « Pas su » (ligne pas lue) : l'interrupteur ne ment pas, la phrase le dit.

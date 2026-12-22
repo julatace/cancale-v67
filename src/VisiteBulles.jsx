@@ -17,7 +17,13 @@ const telephoneMaintenant = () => { try { return !window.matchMedia(MQ_ORDINATEU
 
 // (14 nov., idée d'accueil 136) `etapes` : la visite d'un ÉCRAN (src/accueilReste/visiteEcrans.js),
 // la même bulle ; sans elles, la visite d'arrivée de toujours.
-export default function VisiteBulles({ onTerminer, z = 20000, etapes: etapesDonnees = null, ecran = '' }) {
+// (22 déc.) `mode="guide"` : les guides « la première fois » (src/guides/premiereFois.js), LA MÊME bulle, qui ne
+// bloque rien : aucun voile ne prend les touchers (toucher ailleurs ou le bouton montré la range, sans être avalé),
+// le bouton est entouré d'un anneau, une étape porte son « Pourquoi ? » replié, la dernière dit « J'ai compris ».
+export default function VisiteBulles({ onTerminer, z = 20000, etapes: etapesDonnees = null, ecran = '', mode = 'visite', guide = '' }) {
+  const enGuide = mode === 'guide';
+  const [pourquoi, setPourquoi] = useState(false);
+  const cibleEl = useRef(null);
   const [etapes] = useState(() => (Array.isArray(etapesDonnees) && etapesDonnees.length ? etapesDonnees : etapesPour(telephoneMaintenant())));
   const [i, setI] = useState(() => etapeMontrable(etapes, 0, 1));
   const [pos, setPos] = useState(null);       // { cote, x, y, flecheX, flecheY, trou }
@@ -40,28 +46,44 @@ export default function VisiteBulles({ onTerminer, z = 20000, etapes: etapesDonn
     if (!etape || !bulle.current) return;
     const el = elementVisible(etape.cible);
     if (!el) { const k = etapeMontrable(etapes, i + 1, 1); setI(k); return; }   // la cible a disparu : on saute
+    cibleEl.current = el;
     const r = el.getBoundingClientRect();
     const b = bulle.current.getBoundingClientRect();
     const p = placerBulle(r, window.innerWidth, window.innerHeight, b.width, b.height);
     setPos({ ...p, trou: { x: r.left - 4, y: r.top - 4, w: r.width + 8, h: r.height + 8 } });
   }, [etape, etapes, i]);
-  useLayoutEffect(() => { setPos(null); }, [i]);
+  useLayoutEffect(() => { setPos(null); setPourquoi(false); }, [i]);
+  useLayoutEffect(() => { if (pos) setPos(null); }, [pourquoi]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => { if (!pos) placer(); }, [pos, placer]);
   useEffect(() => {
     const re = () => setPos(null);
     window.addEventListener('resize', re);
     window.addEventListener('orientationchange', re);
-    return () => { window.removeEventListener('resize', re); window.removeEventListener('orientationchange', re); };
-  }, []);
+    // (22 déc.) Un guide laisse défiler l'écran : la bulle suit son bouton.
+    if (enGuide) window.addEventListener('scroll', re, true);
+    return () => { window.removeEventListener('resize', re); window.removeEventListener('orientationchange', re); window.removeEventListener('scroll', re, true); };
+  }, [enGuide]);
+  // (22 déc.) Guide : un toucher hors de la bulle la range SANS être avalé — sur le bouton montré, le geste part aussi.
+  useEffect(() => {
+    if (!enGuide) return undefined;
+    const t = (e) => {
+      const c = e && e.target;
+      if (!c || (bulle.current && bulle.current.contains(c))) return;
+      fermer(cibleEl.current && cibleEl.current.contains(c) ? 'geste' : 'dehors');
+    };
+    document.addEventListener('pointerdown', t, true);
+    return () => document.removeEventListener('pointerdown', t, true);
+  }, [enGuide, fermer]);
 
   // Le focus va au geste principal de la bulle à chaque étape.
-  useEffect(() => { if (!pos || !bulle.current) return; const b = bulle.current.querySelector('[data-visite-suivant]'); try { b && b.focus({ preventScroll: true }); } catch (_) {} }, [pos && pos.x, pos && pos.y, i]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (22 déc.) Un guide ne prend pas le focus : il ne bloque rien, la saisie en cours continue.
+  useEffect(() => { if (enGuide || !pos || !bulle.current) return; const b = bulle.current.querySelector('[data-visite-suivant]'); try { b && b.focus({ preventScroll: true }); } catch (_) {} }, [pos && pos.x, pos && pos.y, i]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Échap ferme ; Tab reste dans la bulle.
   useEffect(() => {
     const k = (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermer('echap'); return; }
-      if (e.key !== 'Tab' || !bulle.current) return;
+      if (e.key !== 'Tab' || !bulle.current || enGuide) return;
       const bs = [...bulle.current.querySelectorAll('button')];
       if (!bs.length) return;
       const premier = bs[0], dernier = bs[bs.length - 1];
@@ -71,29 +93,37 @@ export default function VisiteBulles({ onTerminer, z = 20000, etapes: etapesDonn
     };
     document.addEventListener('keydown', k, true);
     return () => document.removeEventListener('keydown', k, true);
-  }, [fermer]);
+  }, [fermer, enGuide]);
 
   if (!etape) return null;
-  const suivant = () => { if (derniere) fermer('fin'); else setI(suivanteI); };
+  const suivant = () => { if (derniere) fermer(enGuide ? 'compris' : 'fin'); else setI(suivanteI); };
+  const libelleFin = enGuide ? tr('gpf.compris') : tr('visite.terminer');
 
   return createPortal(
-    <div className="vrm-visite" data-visite={etape.cle} data-visite-cible={etape.cible} data-visite-ecran={ecran || undefined} style={{ zIndex: z }}>
+    <div className="vrm-visite" data-visite={etape.cle} data-visite-cible={etape.cible} data-visite-ecran={ecran || undefined}
+      data-visite-mode={enGuide ? 'guide' : undefined} data-guide={enGuide ? guide : undefined} style={{ zIndex: z }}>
       {/* Le voile : un toucher en dehors de la bulle la ferme. Le trou laisse
-          voir l'onglet montré (un simple découpage, aucune lueur). */}
-      <div className="vrm-visite-voile" data-visite-dehors="" onClick={() => fermer('dehors')} aria-hidden="true"/>
-      {pos && <div className="vrm-visite-trou" aria-hidden="true" style={{ left: pos.trou.x, top: pos.trou.y, width: pos.trou.w, height: pos.trou.h }}/>}
+          voir l'onglet montré (un simple découpage, aucune lueur). Un guide n'en a pas :
+          il ne bloque rien (son toucher dehors est écouté sur le document). */}
+      {enGuide ? null : <div className="vrm-visite-voile" data-visite-dehors="" onClick={() => fermer('dehors')} aria-hidden="true"/>}
+      {pos && <div className="vrm-visite-trou" aria-hidden="true" data-guide-lumiere={enGuide ? '' : undefined} style={{ left: pos.trou.x, top: pos.trou.y, width: pos.trou.w, height: pos.trou.h }}/>}
       <div ref={bulle} className="vrm-visite-bulle" role="dialog" aria-modal="false" aria-labelledby="vrm-visite-titre" aria-describedby="vrm-visite-texte"
         data-cote={pos ? pos.cote : 'mesure'} key={etape.cle}
         style={pos ? { left: pos.x, top: pos.y, '--fleche-x': pos.flecheX + 'px', '--fleche-y': pos.flecheY + 'px' } : { left: 0, top: 0, visibility: 'hidden' }}>
         <span className="vrm-visite-fleche" aria-hidden="true"/>
         <h2 id="vrm-visite-titre" className="vrm-visite-titre">{etape.titre}</h2>
         <p id="vrm-visite-texte" className="vrm-visite-texte" aria-live="polite" data-visite-texte="">{etape.texte}</p>
+        {enGuide && etape.pourquoi && pourquoi ? <p className="vrm-visite-pourquoi" data-guide-pourquoi-texte="">{etape.pourquoi}</p> : null}
         <div className="vrm-visite-pied">
-          <div className="vrm-visite-points" role="img" aria-label={tr('visite.etape', { i: rang + 1, n: montrables.length })} data-visite-rang={rang + 1} data-visite-total={montrables.length}>
-            {montrables.map((k) => <span key={k} data-fait={k === i ? 'ici' : k < i ? '1' : '0'}/>)}
-          </div>
-          <button type="button" className="vrm-visite-passer" data-visite-passer="" onClick={() => fermer('passer')}>{tr('visite.passer')}</button>
-          <button type="button" className="vrm-visite-suivant" data-visite-suivant="" onClick={suivant}>{derniere ? tr('visite.terminer') : tr('visite.suivant')}</button>
+          {montrables.length > 1 || !enGuide ? (
+            <div className="vrm-visite-points" role="img" aria-label={tr('visite.etape', { i: rang + 1, n: montrables.length })} data-visite-rang={rang + 1} data-visite-total={montrables.length}>
+              {montrables.map((k) => <span key={k} data-fait={k === i ? 'ici' : k < i ? '1' : '0'}/>)}
+            </div>
+          ) : <div className="vrm-visite-points" data-visite-rang="1" data-visite-total="1"/>}
+          {enGuide
+            ? (etape.pourquoi ? <button type="button" className="vrm-visite-passer" data-guide-pourquoi="" aria-expanded={pourquoi ? 'true' : 'false'} onClick={() => setPourquoi((v) => !v)}>{tr('gpf.pourquoi')}</button> : null)
+            : <button type="button" className="vrm-visite-passer" data-visite-passer="" onClick={() => fermer('passer')}>{tr('visite.passer')}</button>}
+          <button type="button" className="vrm-visite-suivant" data-visite-suivant="" data-guide-compris={enGuide && derniere ? '' : undefined} onClick={suivant}>{derniere ? libelleFin : tr('visite.suivant')}</button>
         </div>
       </div>
     </div>,
