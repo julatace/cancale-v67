@@ -111,6 +111,13 @@ async function audit() {
   dit(P.decisionEbayPlan({ plan: 'illimite' }, 'chercher').ok === true && P.decisionEbayPlan({ plan: 'illimite' }, 'offre').ok === true, 'G8 25 € : eBay accepté');
   dit(P.decisionEbayPlan(rv('extension', 'ebay'), 'offre').ok === true && P.decisionEbayPlan(rv('extension', 'ebay'), 'facturemessage').ok === true && P.decisionEbayPlan(rv('extension', 'ebay'), 'commandes').ok === true && P.decisionEbayPlan(rv('extension', 'vinted'), 'offre').ok === false && P.decisionEbayPlan({ plan: 'gratuit' }, 'offre').ok === false,
     'G8 9,99 € eBay : tous ses gestes eBay ; 9,99 € Vinted et Gratuit : rien sur eBay');
+  // (22 déc. soir, coordinateur) Les statistiques eBay (`stats`) : toute offre payante qui comprend eBay (9,99 et 19,99 € eBay
+  //    choisi, 24,99 €) ; refusées au Gratuit et à une offre sans eBay. La porte de la route (`decisionEbayPlan`) et celle des
+  //    gestes (`mode=permis`, `decisionGeste` … 'ebay').
+  const stOk = (r) => P.decisionEbayPlan(r, 'stats').ok === true && P.decisionGeste(r, 'ebay', 'clic', { verifier: true }).ok === true;
+  const stNon = (r) => P.decisionEbayPlan(r, 'stats').ok === false && P.decisionGeste(r, 'ebay', 'clic', { verifier: true }).ok === false;
+  dit(stOk(rv('extension', 'ebay')) && stOk(rv('pro', 'ebay')) && stOk({ plan: 'illimite' }) && stNon(rv('extension', 'vinted')) && stNon(rv('pro', 'vinted')) && stNon({ plan: 'gratuit' }),
+    'G8 statistiques eBay : 9,99 € et 19,99 € avec eBay choisi, 24,99 € ; refusées au Gratuit et sans eBay');
   dit(P.offreOuvre('pro', 'crm') && P.offreOuvre('extension', 'stock') && P.offreOuvre('extension', 'compta') && P.offreOuvre('extension', 'numerosVrm') && !P.offreOuvre('extension', 'crm') && !P.offreOuvre('extension', 'ia') && !P.offreOuvre('pro', 'plusieursPlateformes') && P.offreOuvre('illimite', 'plusieursPlateformes'),
     'G8 la table fonction → offre : stock, compta, N° dès 9,99 € ; IA et CRM dès 19,99 € ; plusieurs plateformes à 24,99 €');
 }
@@ -126,6 +133,8 @@ const MUTATIONS = [
   ['porte IA de Chrome ignorée', 'src/iaNavigateur.js', '    if (!porte()) return null;\n', ''],
   ['9,99 € : Ventes floutée', 'src/abonnement/offresApp.js', "  if (plan === 'extension' && !e.lectureSeule) return { actif: false, raison: null };", "  if (plan === 'extension' && !e.lectureSeule) return { actif: true, raison: 'extension' };"],
   ['9,99 € : la base fermée', 'supabase/migrations/068-gratuits-legers.sql', "        where e.owner = u and e.debut <= now()", "        where e.owner = u and e.plan <> 'extension' and e.debut <= now()"],
+  ['9,99 € : statistiques eBay sous 19,99 €', 'api/_lib/plan-regle.js', "(gardée pour mémoire).\n  return Object.freeze({ ok: true, raison: null });", "(gardée pour mémoire).\n  if (r.plan === PLAN_EXTENSION && action === 'stats') return Object.freeze({ ok: false, raison: 'plan' });\n  return Object.freeze({ ok: true, raison: null });"],
+  ['statistiques eBay au Gratuit', 'api/_lib/plan-regle.js', "  if (r.plan === PLAN_GRATUIT) return Object.freeze({ ok: false, raison: 'plateforme' });", "  if (r.plan === PLAN_GRATUIT && action !== 'stats') return Object.freeze({ ok: false, raison: 'plateforme' });"],
   ['9,99 € : compta fermée', 'api/_lib/plan-regle.js', "  compta: PLAN_EXTENSION,", "  compta: PLAN_PRO,"],
   ['9,99 € : CRM ouvert', 'api/_lib/plan-offres.js', "kops: false, crm: false, app: 'complete', numerosVrm: true", "kops: false, crm: true, app: 'complete', numerosVrm: true"],
   ['9,99 € eBay bridé', 'api/_lib/plan-regle.js', "(gardée pour mémoire).\n  return Object.freeze({ ok: true, raison: null });", "(gardée pour mémoire).\n  return r.plan === PLAN_EXTENSION ? Object.freeze({ ok: false, raison: 'plan' }) : Object.freeze({ ok: true, raison: null });"],
