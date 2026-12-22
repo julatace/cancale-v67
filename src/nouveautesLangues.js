@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ia-trois-conseils': {
+    en: ['Shady buyer, best time, best photo', 'Three tips computed on your device, you decide.'],
+    es: ['Comprador sospechoso, mejor momento, mejor foto', 'Tres consejos calculados en tu dispositivo, tú decides.'],
+    it: ['Acquirente sospetto, momento migliore, foto migliore', 'Tre consigli calcolati sul tuo dispositivo, decidi tu.'],
+    de: ['Verdächtiger Käufer, beste Zeit, bestes Foto', 'Drei Tipps auf deinem Gerät berechnet, du entscheidest.'],
+  },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
     es: ['Tu empresa: se pide una sola vez', '«No, gracias» basta; todo sigue en Facturas.'],

@@ -27,7 +27,9 @@ import { Glyphe } from '../natif/icones.jsx';
 import '../natif/ecrans/messages-visuel.css';   // (24 nov., visuel-argent) la paire en tuile, l'avatar du compte sur son coin
 import { LogoSite } from '../SelecteurSites.jsx';
 import { AlerteArnaque, CompteurArnaque, PastilleArnaque } from '../AlerteArnaque.jsx';
-import { motifDeLApercu } from '../antiArnaque.js';
+import { motifDeLApercu, alerteArnaque } from '../antiArnaque.js';
+import { DrapeauPrudence, notifierArnaque } from '../iaConseils/IaConseils.jsx';   // (22 déc., ia-trois-idees) acheteurs louches : drapeau discret, une notification par conversation
+import { signauxArnaque } from '../iaConseils/signauxArnaque.js';
 import { FilLeboncoin } from './MessagesLeboncoin.jsx';
 import { REQ_BOITE_LBC, filsAvecBoiteLbc } from '../leboncoin/boiteLbc.js';
 import { BadgeLectureSeule, BoutonAgir } from '../agir/Agir.jsx';   // (24 nov., lot agir-si-connecte)
@@ -196,6 +198,9 @@ function FilFusionne({ fil, vintedDe, lireVinted, ebayDe, onRepondre, onDelier, 
       <TeteFil onFermer={onFermer} nom={nomDe(fil)} titre={fil.num ? `N°${fil.num}` : ''} compte={fil.plateformes.map((p) => NOM_SITE[p]).join(' · ')}/>
       <div className="vrm-chat-history" style={{ flex: 1, overflow: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
         {parConv ? <AlerteArnaque site={fil.plateformes.length === 1 ? fil.plateformes[0] : ''} messages={messages}/> : null}
+        {/* (22 déc., ia-trois-idees) Les signaux que la bannière ne dit pas (faux problème de livraison, envoi hors étiquette, pression,
+            compte neuf, lien externe) : un drapeau discret. Jamais deux bandeaux : il se tait quand la bannière parle. */}
+        {parConv ? <DrapeauPrudence cle={fil.cle} messages={messages} sauf={!!alerteArnaque(messages)}/> : null}
         {parConv === undefined ? <div data-fil-etat="charge" style={style}><Attente forme="texte" n={3}/></div>
           : !messages.length ? <div data-fil-etat="vide" style={style}>—</div>
           : messages.map((m, i) => (
@@ -371,6 +376,21 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   // (28 nov.) Les nombres des vues suivent le filtre Site + Compte (un total partiel ne se présente pas comme complet, §5).
   const nOffresDe = (l) => l.filter((f) => offreDe(f)).length;
   const nNonLuesDe = (l) => l.filter((f) => f.nonLu === true).length;
+  // (22 déc., ia-trois-idees) UNE notification par conversation dont le dernier message, PROUVÉ de l'autre personne, porte un
+  // signal de prudence (src/iaConseils/signauxArnaque.js) — signée par le robot si `robotDit` existe, sinon l'île de l'app.
+  // Aucune action sur la conversation ni sur l'acheteur.
+  React.useEffect(() => {
+    // Seulement les messages des 3 derniers jours (une vieille conversation ne sonne pas au premier chargement), 3 au plus par passage.
+    let dites = 0;
+    for (const f of fils) {
+      if (dites >= 3) break;
+      const d = f.dernier || f.convs[f.convs.length - 1];
+      const at = d ? Number(d.at) || Date.parse(d.at) : NaN;
+      if (!d || d.deMoi !== false || !d.apercu || !(Date.now() - at < 3 * 86400000)) continue;
+      const r = signauxArnaque([{ t: d.apercu, deMoi: false }]);
+      if (r.niveau === 'prudence' && notifierArnaque(f.cle, r, { ouvrir: () => ouvrir(f) })) dites++;
+    }
+  }, [fils]);   // eslint-disable-line react-hooks/exhaustive-deps
   const motCherche = cherche.trim().toLowerCase().replace(/^n°\s*/, '');
   const filsVus = motCherche ? fils.filter((f) => {
     const d = f.dernier || f.convs[f.convs.length - 1];

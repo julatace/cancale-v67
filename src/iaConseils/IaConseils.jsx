@@ -22,23 +22,26 @@ import '../design/arnaque.css';
 // `acheteur` : { inscritLe, avis } si VRM l'a lu · `sauf` : un signal déjà dit par un autre bandeau (src/AlerteArnaque.jsx)
 // ⇒ le drapeau se tait pour ne jamais dire deux fois la même chose.
 export function useSignauxArnaque(cle, messages, acheteur = null) {
-  const base = React.useMemo(() => signauxArnaque({ messages: messages || [], acheteur }), [messages, acheteur]);
+  // La signature des messages REÇUS : un nouveau tableau aux mêmes messages ne relance ni la règle ni le second avis.
+  const sig = (Array.isArray(messages) ? messages : []).map((m) => (m && m.deMoi === false ? String(m.t || '') : m && m.deMoi === true ? '·' : '?')).join('\u0001');
+  const sigA = acheteur ? `${acheteur.inscritLe || ''}|${acheteur.avis ?? ''}` : '';
+  const base = React.useMemo(() => signauxArnaque({ messages: messages || [], acheteur }), [sig, sigA]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [avis, setAvis] = React.useState(null);
   React.useEffect(() => {
     let vivant = true; setAvis(null);
     if (base.niveau === 'douteux') avisArnaqueChrome(cle, messages).then((v) => { if (vivant) setAvis(v); }, () => {});
     return () => { vivant = false; };
-  }, [cle, base.niveau, messages]);
+  }, [cle, base]);   // eslint-disable-line react-hooks/exhaustive-deps
   return React.useMemo(() => avecAvisIA(base, avis), [base, avis]);
 }
 
-export function DrapeauPrudence({ cle = '', messages, acheteur = null, sauf = false }) {
+export function DrapeauPrudence({ cle = '', messages, acheteur = null, sauf = false, style = null }) {
   const r = useSignauxArnaque(cle, messages, acheteur);
   if (!r || r.niveau === 'aucun' || sauf) return null;
   const t = texteSignal(r.principal);
   const prudence = r.niveau === 'prudence';
   return (
-    <div className="vrm-ia3-drapeau" role="note" data-ia3-drapeau={r.niveau} data-ia3-signal={r.principal} data-ia3-signaux={r.signaux.join(',')} data-ia3-ia={r.ia || undefined}>
+    <div className="vrm-ia3-drapeau" role="note" style={style || undefined} data-ia3-drapeau={r.niveau} data-ia3-signal={r.principal} data-ia3-signaux={r.signaux.join(',')} data-ia3-ia={r.ia || undefined}>
       <span className="vrm-ia3-point" aria-hidden="true"/>
       <div className="vrm-ia3-corps">
         <p className="vrm-ia3-phrase"><b>{tr(prudence ? 'ia3.arn.prudence' : 'ia3.arn.averifier')}</b> {tr(t.phrase)}</p>

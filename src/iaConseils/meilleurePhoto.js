@@ -28,7 +28,7 @@ export function mesurerCouverture(rgba, w, h) {
   const g = luminance(rgba, w, h);
   const m = mesurerGris(g, w, h);
   if (!m || m.etendue < 6) return null;   // image uniforme : pas su
-  const nettete = borne(Math.log10(1 + m.nettete) / Math.log10(1 + 120));
+  const nettete = borne(Math.log10(1 + m.nettete) / Math.log10(1 + 2000));
   let ecrete = 0; for (let i = 0; i < g.length; i++) if (g[i] > 250 || g[i] < 5) ecrete++;
   const partEcrete = ecrete / g.length;
   const exposition = borne(1 - Math.abs(m.lum - 150) / 150 - Math.max(0, partEcrete - 0.35));

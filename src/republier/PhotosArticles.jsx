@@ -12,7 +12,9 @@ import React from 'react';
 import { lazySur } from '../chargementSur.js';
 import { tr } from '../i18n/index.js';
 import { Plaque } from '../natif/index.js';
-import { VignetteRetouche } from './EditeurRetouche.jsx';
+import { VignetteRetouche, chargerSource } from './EditeurRetouche.jsx';
+import { CouvertureProposee } from '../iaConseils/IaConseils.jsx';   // (22 déc., ia-trois-idees) « Mettre celle-ci en premier ? »
+import { ordreAvecEnPremier } from '../iaConseils/meilleurePhoto.js';
 import { reconcilier, resumeEtat, cleArticle } from './photosRepub.js';
 import './retouche.css';
 
@@ -20,8 +22,10 @@ const EditeurParesseux = lazySur(() => import('./EditeurRetouche.jsx'));   // (2
 
 // `articles` : [{ compte, id, titre, numero }] · `listes` : { cle: [{k,u}] | null (pas lues) | undefined (en cours) } ·
 // `etats` : { cle: etat } · `onEtat(cle, etat|null)` · `lirePixels(u)` · `retoucheOk` : l'extension sait l'envoyer (5.740).
-export function PhotosArticles({ articles = [], listes = {}, etats = {}, onEtat, lirePixels = null, retoucheOk = true }) {
+export function PhotosArticles({ articles = [], listes = {}, etats = {}, onEtat, lirePixels = null, retoucheOk = true, autonome = false }) {
   const [ouvert, setOuvert] = React.useState(null);   // { cle, k }
+  // (22 déc., ia-trois-idees) Les pixels LISIBLES (la boîte de l'app) : sans eux, rien n'est mesuré, rien n'est proposé (pas su).
+  const charger = React.useCallback((u) => (lirePixels && u ? chargerSource(u, lirePixels, 256) : Promise.resolve(null)), [lirePixels]);
   const l = (Array.isArray(articles) ? articles : []).filter(Boolean);
   if (!l.length) return null;
   const art = ouvert ? l.find((a) => cleArticle(a) === ouvert.cle) : null;
@@ -57,6 +61,9 @@ export function PhotosArticles({ articles = [], listes = {}, etats = {}, onEtat,
                     </li>);
                 })}
               </ol>) : null}
+            {liste && liste.length > 1 && retoucheOk && lirePixels ? (
+              <CouvertureProposee liste={liste} ordre={gardees} charger={charger} autonome={autonome}
+                onOrdre={(k) => onEtat && onEtat(cle, { ...(etats[cle] || {}), ordre: ordreAvecEnPremier(e.ordre, k), retirees: e.retirees, r: e.r })}/>) : null}
             {liste && liste.length ? (
               <div className="vrm-rq-pied">
                 <span className="vrm-rq-ligne" data-rt-resume={touche ? 'retouche' : 'intact'}>{!retoucheOk ? tr('rt.majExt') : touche ? morceaux.join(' · ') : tr('rt.intactes', { n: gardees.length })}</span>
