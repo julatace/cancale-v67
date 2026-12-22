@@ -1406,6 +1406,24 @@ function vrmVerifVisible(sel) {
   .au6-t h2 { margin: 0; font: 600 17px/22px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); }
   .au6-t p { margin: 2px 0 0; color: var(--n-encre-2); font-size: 14px; }
   .sec6 { padding: 12px 24px 4px; }
+  /* 5.746 (offresplan) : SON offre — une ligne de ce qui reste, la fin d'un quota, la rangée verrouillée, le site hors offre. */
+  .of6-tete { padding: 12px 16px 0; } .of6-tete.of6-bas { padding: 16px 16px 8px; } .of6-tete > :last-child { margin-bottom: 0; }
+  .of6-q { margin: 0 0 10px; font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .of6-fin, .of6-v, .of6-site { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin: 0 0 12px; border-radius: 12px; background: var(--n-carte-2); box-shadow: inset 0 0 0 .5px var(--n-trait); }
+  .of6-fin p, .of6-v p, .of6-site p { flex: 1 1 auto; min-width: 0; margin: 0; }
+  .of6-fin b, .of6-v b, .of6-site b { display: block; font: 600 14px/19px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); }
+  .of6-fin small, .of6-v small, .of6-site small { display: block; font: 400 12px/16px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
+  .of6-fin .of6-b { flex: 0 0 auto; min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 10px; text-decoration: none; white-space: nowrap; }
+  .of6-i { flex: 0 0 auto; color: var(--n-encre-2); }
+  .of6-v .of6-l { text-decoration: none !important; flex: 0 0 auto; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: 20px; color: var(--n-encre-2); }
+  .of6 .of6-v { margin-top: 10px; }
+  .of6 .of6-t .vu-lien { min-height: 44px; display: inline-flex; align-items: center; }
+  .of6-pied { padding: 10px 0 2px; }
+  .of6-pied .of6-b { min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 10px; text-decoration: none; }
+  .of6-site { flex-wrap: wrap; margin: 16px; padding: 16px; }
+  .of6-site p { flex: 1 1 200px; }
+  .of6-site .of6-b { flex: 0 0 auto; min-height: 44px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 10px; text-decoration: none; }
+  @media (max-width: 560px) { .of6-fin { flex-wrap: wrap; } .of6-fin .of6-b, .of6-site .of6-b { flex: 1 1 100%; justify-content: center; } }
   .cb10-t { margin: 0 0 6px; }
   .cb10-t figcaption { display: flex; justify-content: space-between; font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
   .cb10-t figcaption b { color: var(--n-encre); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -8233,7 +8251,7 @@ function vrmVerifVisible(sel) {
     void nomCompte; void v;
     // 10 déc. soir — L'ACCUEIL DE L'IPHONE : le lien avec VRM, « Ici, je peux », les sites, depuis la dernière visite, ce qui reste
     //    à capter, puis les chiffres du jour et les retraits. Rien qui lance une série (republier, publier ailleurs, la file).
-    if (tel10()) return `<div class="acc6" data-accueil-page data-tel10-accueil>${accueilEtatHtml(e)}
+    if (tel10()) return `<div class="acc6" data-accueil-page data-tel10-accueil>${accueilEtatHtml(e)}${offreAccueilHtml()}
       <section class="sec6"><h3>${esc(TU('v6_aujourdhui'))}</h3><div class="tuiles6">
         ${tuile('v6_ventes_jour', ventesJour, 'ventes')}${tuile('v6_a_expedier', aExpedier, 'ventes', aExpedier ? 'ambre' : '')}${tuile('v6_non_lus', nonLus, 'messages')}${tuile('v6_en_vente', enVente, 'annonces')}
       </div></section>
@@ -8248,11 +8266,12 @@ function vrmVerifVisible(sel) {
     return `<div class="acc6" data-accueil-page>${restrictionsAccueilHtml()}${aussiIciHtml6()}${miniIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}
       ${geste6}
       ${accueilEtatHtml(e)}
+      ${offreAccueilHtml()}
       ${e && e.plateforme === 'vinted' ? `<section class="sec6" data-accueil-sante>${noteAccueilHtml()}${j ? `<p class="note5" data-accueil-jauge>${esc(TU(j.complet ? 'c_heure' : 'c_heure_min', { n: nbFr(j.h), max: nbFr(j.maxH) }))} · ${esc(TU('c_jour', { n: nbFr(j.j), max: j.maxJ ? nbFr(j.maxJ) : '—' }))}</p>` : ''}</section>` : ''}
       ${l.retraits && l.retraits.lu && (l.retraits.lignes || []).length ? `<section class="sec6" data-accueil-retraits><h3>${esc(TU('rp_tableau'))}</h3>${retraitsTableHtml(l.retraits, 8)}</section>` : ''}
       ${capte === null || (!capte.length && !impEtat) ? '' : `<section class="sec6" data-accueil-capte-sec><h3>${esc(TU('v6_capte'))}</h3>${impEtat ? `<p class="note5 imp-etat6" role="status" data-imp-etat${impEtat.ton ? ` data-ton="${impEtat.ton}"` : ''}>${esc(impEtat.texte)}</p>` : ''}${capte === null ? `<p class="note5">—</p>` : capte.length ? capte.map((x) => { const vt = (x.s === 'ventes' || x.s === 'bordereaux') && l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.find((y) => y.tx === String(x.id || '').split(':')[0]) : null;
         // 5.410.2 : une vente captée dit son livreur, son n° de suivi, sa date limite et s'imprime d'ici.
-        return vt ? `<div class="rg6 vte6" data-accueil-capte="${esc(x.s)}" data-accueil-vente="${esc(vt.tx)}"><span><b>${esc(TU('ns_' + x.s))} · <span data-donnee>${esc(vt.titre || '')}</span></b><small>${esc(depuis(x.t) || '')}${vt.limite ? ' · ' + esc(TU('v_avant', { d: limiteCourte6(vt.limite) })) : ''}</small><span class="env6">${transpHtml6(vt, 16)}</span></span><span class="v6">${boutonImp6(vt)}</span></div>`
+        return vt ? `<div class="rg6 vte6" data-accueil-capte="${esc(x.s)}" data-accueil-vente="${esc(vt.tx)}"><span><b>${esc(TU('ns_' + x.s))} · <span data-donnee>${esc(vt.titre || '')}</span></b><small>${esc(depuis(x.t) || '')}${vt.limite ? ' · ' + esc(TU('v_avant', { d: limiteCourte6(vt.limite) })) : ''}</small><span class="env6">${transpHtml6(vt, 16)}</span></span>${prets6.slice(0, 10).some((p) => p.tx === vt.tx) ? '' : `<span class="v6">${boutonImp6(vt)}</span>`}</div>`   /* 5.746 : déjà dans « Imprimer » en tête ⇒ pas un second bouton pour la même vente */
           : x.s === 'refus' ? `<div class="rg6" data-accueil-capte="refus" data-refus="${esc(x.q || '')}"><span><b>${esc(TU(['pause', 'prudence', 'captcha', 'moderation', 'deconnecte'].includes(x.q) ? 'nq_' + x.q : 'ns_refus'))}</b><small>${esc(depuis(x.t) || '')}${['pause', 'prudence', 'captcha', 'moderation', 'deconnecte'].includes(x.q) ? ' · ' + esc(TU('nq_' + x.q + '_quoi')) : ''}</small></span></div>`
           : `<div class="rg6" data-accueil-capte="${esc(x.s)}"><span><b>${esc(TU('ns_' + x.s))}</b><small>${esc(depuis(x.t) || '')}</small></span></div>`; }).join('') : `<p class="note5">${esc(TU('v6_rien_capte'))}</p>`}</section>`}
     </div>`;
@@ -8360,7 +8379,8 @@ function vrmVerifVisible(sel) {
   function groupeAc9(g, kops) {
     const l = lectureAc9(g.lecture);
     const n = Array.isArray(g.achats) ? g.achats.length : 0;
-    const compte = g.lecture && (g.lecture.etat === 'lu' || (g.lecture.etat === 'en-cours' && g.lecture.avant === 'lu')) ? (g.total != null && g.total > n ? TU('ac9_n_sur', { n, t: g.total }) : TU(n === 1 ? 'ac9_n_1' : 'ac9_n', { n })) : '';
+    // 5.746 : « 0 achats » à côté de « Aucun achat lu sur ce compte » disait deux fois la même chose ⇒ le nombre seulement s'il y en a.
+    const compte = n && g.lecture && (g.lecture.etat === 'lu' || (g.lecture.etat === 'en-cours' && g.lecture.avant === 'lu')) ? (g.total != null && g.total > n ? TU('ac9_n_sur', { n, t: g.total }) : TU(n === 1 ? 'ac9_n_1' : 'ac9_n', { n })) : '';
     // Un autre compte jamais lu (ou lu il y a plus d'un jour) : UNE ligne, avec le geste. Le compte de l'onglet se relit seul.
     const vieux = g.lecture && g.lecture.etat === 'lu' && !(Date.now() - (g.lecture.at || 0) < 86400000);
     const geste = !g.ici && (g.lecture.etat === 'jamais' || vieux) ? `<p class="ac9-g" data-achats-geste="ouvrir"><span>${esc(TU('ac9_ouvrir'))}</span><a class="vu-btn" href="https://www.vinted.fr/my_orders/purchased" target="_blank" rel="noopener">${esc(TU('ac9_ouvrir_b'))}</a></p>` : '';
@@ -8371,7 +8391,8 @@ function vrmVerifVisible(sel) {
   function kopsAc9(k) {
     if (!k) return '';
     if (k.etat === 'pas-su') return `<p class="note5 ac9-kn" data-kops="pas-su">— ${esc(TU('ac9_kops_pas_su'))}</p>`;
-    if (k.etat !== 'oui') return k.aDesDonnees ? `<p class="note5 ac9-kn" data-kops="offre">${esc(TU('ac9_kops_offre'))}</p>` : '';
+    // 5.746 (`offresplan`) : hors Tout VRM, UNE rangée verrouillée qui dit ce que Kops donne (plus une phrase seulement s'il en avait).
+    if (k.etat !== 'oui') return verrouOffreHtml('kops') || (k.aDesDonnees ? `<p class="note5 ac9-kn" data-kops="offre">${esc(TU('ac9_kops_offre'))}</p>` : '');
     const tete = k.permis === false ? `<p class="ac9-g" data-kops="droit"><span>${esc(TU('ac9_kops_droit'))}</span><button type="button" class="vu-btn" data-tt-autoriser>${esc(TU('tt_p_autoriser'))}</button></p>`
       : k.lu === 'jamais' ? `<p class="ac9-g" data-kops="jamais"><span>${esc(TU('ac9_kops_jamais'))}</span><a class="vu-btn" href="https://kops.gg/" target="_blank" rel="noopener">${esc(TU('ac9_ouvrir_b'))}</a></p>`
       : k.lu === 'pas-su' ? `<p class="note5 ac9-kn" data-kops="lecture-pas-su">— ${esc(TU('ac9_pas_su', { raison: TU('ac9_r_stockage') }))}</p>`
@@ -8390,6 +8411,73 @@ function vrmVerifVisible(sel) {
       try { chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'achatsLier', kops, tx, decision }, () => { void chrome.runtime.lastError; chargerAchats(true); }); } catch (_) { chargerAchats(true); }
     }));
   }
+  // ══ 5.746 (21 déc., `offresplan`) SON OFFRE DANS LE PANNEAU <offre-panneau-dessin> ══════════════════════════════════
+  //  Julien : « améliore l'extension pour toutes les offres ». `etat.offre` vient du fond (`offrePanneau`, lu du serveur) :
+  //  `lu` · `libre` (aucune offre exigée : rien n'est dit) · `pas-su` (« — », dit une fois, sur l'Accueil). Ce qui reste se dit là
+  //  où ça compte (Favoris, Annonces, Automatismes) en UNE ligne ; à zéro : une ligne, le jour où ça repart, « Passer à Extension ».
+  //  Une fonction de Tout VRM (Kops, N° suivi) : UNE rangée verrouillée, discrète, qui dit ce qu'elle donne — jamais une erreur.
+  //  Leboncoin, Vestiaire, eBay hors de SON offre (ou offre pas lue) : la page entière est UNE ligne calme et le bouton.
+  // </offre-panneau-dessin>
+  const OFFRE_TARIFS = 'https://vrm.center/tarifs';
+  const NOM_OFFRE = { gratuit: 'of_gratuit', extension: 'of_extension', pro: 'of_pro', solo: 'of_pro' };
+  const ICO_VERROU = '<svg class="of6-i" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
+  function offreE() { return etat && etat.offre && typeof etat.offre === 'object' ? etat.offre : null; }
+  function offreLue() { const o = offreE(); return o && o.etat === 'lu' && NOM_OFFRE[o.plan] ? o : null; }
+  function dateRepart(iso) {
+    const d = new Date(String(iso || '') + 'T12:00:00Z');
+    if (!Number.isFinite(d.getTime())) return '';
+    try { return d.toLocaleDateString(U.langue ? U.langue() : 'fr', { day: 'numeric', month: 'short', timeZone: 'UTC' }); } catch (_) { return iso; }
+  }
+  const passerOffre = (cible, plein) => `<a class="vu-btn${plein ? ' vu-plein' : ''} of6-b" href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-offre-passer="${cible}">${esc(TU(cible === 'pro' ? 'of_passer_pro' : 'of_passer_ext'))}</a>`;
+  // Ce qui reste d'un quota du Gratuit : une ligne ; à zéro, la ligne, le jour où ça repart et le bouton. Hors Gratuit : rien.
+  function quotaOffreHtml(action) {
+    const o = offreLue();
+    if (!o || o.plan !== 'gratuit' || !o.quotas || !o.quotas[action]) return '';
+    const q = o.quotas[action];
+    if (q.reste === null || q.reste === undefined) return `<p class="note5 of6-q" data-offre-quota="${action}" data-reste="pas-su">${esc(TU('of_l_' + action))}</p>`;
+    const quand = q.repart ? TU('of_repart', { d: dateRepart(q.repart) }) : '';
+    if (q.reste > 0) return `<p class="note5 of6-q" data-offre-quota="${action}" data-reste="${Number(q.reste)}">${esc(TU(q.reste === 1 ? 'of_r_' + action + '_1' : 'of_r_' + action, { n: q.reste }))}</p>`;
+    return `<div class="of6-fin" data-offre-quota="${action}" data-reste="0" role="status"><p><b>${esc(TU('of_0_' + action))}</b>${quand ? `<small>${esc(quand)}</small>` : ''}</p>${passerOffre('extension')}</div>`;
+  }
+  // Une fonction de Tout VRM : UNE rangée, ce qu'elle donne, un lien. Seulement si l'offre est LUE et ne l'a pas.
+  function verrouOffreHtml(quoi) {
+    const o = offreLue();
+    if (!o || o.plan === 'pro' || !o.droits || o.droits[quoi] === true) return '';
+    return `<div class="of6-v" data-verrou="${quoi}">${ICO_VERROU}<p><b>${esc(TU('of_v_' + quoi))}</b><small>${esc(TU('of_v_' + quoi + '_quoi'))}</small></p><a class="vu-lien of6-l" href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-offre-passer="pro" aria-label="${esc(TU('of_passer_pro'))}">›</a></div>`;
+  }
+  // L'Accueil : SON offre, ce qui reste (Gratuit), les comptes (Gratuit, Extension), ce que Tout VRM ajoute. `libre` : rien.
+  function offreAccueilHtml() {
+    const o = offreE();
+    if (!o || o.etat === 'libre') return '';
+    if (o.etat !== 'lu' || !NOM_OFFRE[o.plan]) return `<section class="sec6 of6" data-offre="pas-su"><h3>${esc(TU('of_titre'))}</h3><div class="rg6"><span><b>—</b><small>${esc(TU('of_pas_su'))}</small></span></div></section>`;
+    const quota = (a) => { const q = o.quotas && o.quotas[a]; if (!q) return ''; const quand = q.repart ? TU('of_repart', { d: dateRepart(q.repart) }) : '';
+      return `<div class="rg6" data-offre-quota="${a}" data-reste="${q.reste == null ? 'pas-su' : Number(q.reste)}"><span><b>${esc(q.reste == null ? TU('of_l_' + a) : q.reste === 0 ? TU('of_0_' + a) : TU(q.reste === 1 ? 'of_r_' + a + '_1' : 'of_r_' + a, { n: q.reste }))}</b>${q.reste === 0 && quand ? `<small>${esc(quand)}</small>` : ''}</span></div>`; };
+    const c = o.comptes;
+    const comptes = c ? `<div class="rg6" data-offre-comptes="${c.utilises == null ? 'pas-su' : Number(c.utilises)}" data-offre-comptes-max="${Number(c.plafond)}"><span><b>${esc(c.utilises == null ? TU('of_comptes_l', { max: c.plafond }) : TU(c.utilises === 1 ? 'of_comptes_1' : 'of_comptes', { n: c.utilises, max: c.plafond }))}</b></span></div>` : '';
+    const zero = o.quotas && OFFRE_ACTIONS6.some((a) => o.quotas[a] && o.quotas[a].reste === 0);
+    const plein = c && c.utilises != null && c.utilises >= c.plafond;
+    const cible = o.plan === 'gratuit' ? 'extension' : 'pro';
+    return `<section class="sec6 of6" data-offre="${esc(o.plan)}"><h3>${esc(TU('of_titre'))}</h3>
+      <div class="rg6 of6-t"><span><b data-offre-nom>${esc(TU(NOM_OFFRE[o.plan]))}</b>${o.ancien ? `<small>${esc(TU('of_pas_relu'))}</small>` : ''}</span>${o.plan === 'pro' || zero || plein ? '' : `<a class="vu-lien" href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-offre-changer>${esc(TU('of_changer'))}</a>`}</div>
+      ${o.quotas ? OFFRE_ACTIONS6.map(quota).join('') : ''}${comptes}
+      ${zero || plein ? `<div class="of6-pied">${passerOffre(cible)}</div>` : ''}
+      ${o.plan !== 'pro' ? `<div class="of6-v" data-verrou="tout">${ICO_VERROU}<p><b>${esc(TU('of_v_tout'))}</b><small>${esc(TU('of_v_tout_quoi'))}</small></p></div>` : ''}</section>`;
+  }
+  const OFFRE_ACTIONS6 = ['republication', 'favori', 'offre'];
+  // Leboncoin, Vestiaire, eBay : dans SON offre ? `libre` oui ; `pas-su` (ou rien reçu) NON ; `lu` selon ses plateformes.
+  function siteHorsOffre(e) {
+    if (!e || !['leboncoin', 'vestiaire', 'ebay'].includes(e.plateforme)) return null;
+    if (e.vrm && e.vrm.connecte === false) return null;   // pas connecté : la connexion d'abord (le panneau flouté)
+    const o = e.offre && typeof e.offre === 'object' ? e.offre : null;
+    if (o && o.etat === 'libre') return null;
+    if (o && o.etat === 'lu' && (!o.droits || !Array.isArray(o.droits.plateformes) || o.droits.plateformes.includes(e.plateforme))) return null;
+    return o && o.etat === 'lu' ? 'plan' : 'pas-su';
+  }
+  function siteHorsOffreHtml(e, raison) {
+    // UNE ligne calme : le panneau ouvert la dit, la petite ligne de la page (vrm-offre-site.js) se retire et ne revient pas.
+    try { document.documentElement.setAttribute('data-vrm-offre-panneau', '1'); const n = document.getElementById('vrm-offre-site'); if (n) n.remove(); } catch (_) {}
+    return `<section class="sec6 of6-site" data-offre-site="${esc(e.plateforme)}" data-offre-raison="${raison}" role="status">${ICO_VERROU}<p><b>${esc(TU(e.plateforme === 'ebay' ? 'of_site_ebay' : 'of_site'))}</b><small>${esc(TU(raison === 'pas-su' ? 'of_site_pas_su' : 'of_site_quoi'))}</small></p>${passerOffre('pro', true)}</section>`;
+  }
   function achatsHtml() {
     if (achatsV === undefined) chargerAchats(false);
     const v = achatsV;
@@ -8406,6 +8494,7 @@ function vrmVerifVisible(sel) {
     const nav = (k, cl) => `<button type="button" class="nav6${cl ? ' ' + cl : ''}" data-onglet-b="${k}" aria-current="${ongletListe === k || (k === 'parametres' && ongletListe === 'automatisations') ? 'page' : 'false'}" title="${esc(nomPage6(k))}">${ico6(k)}<span>${esc(nomPage6(k))}</span>${badge8(k)}</button>`;
     const nom = (listes && listes.compte && listes.compte.nom) || (e && e.site && e.site.nom) || '';
     const lu = luDeLaPage(e);
+    const hors6 = !!siteHorsOffre(e);   // 5.746 : site hors de SON offre — ni compte à choisir, ni « Mis à jour » (rien n'est capté ici)
     return `<div class="vx6"${vxReduit ? ' data-reduit' : ''}${vxPlus ? ' data-plus' : ''}${tel10() ? ' data-tel10' : ''} data-vx data-page="${cle}">
       <nav class="side6" aria-label="VRM">
         <div class="marque6"><img src="${esc(chrome.runtime.getURL('logo-vrm-96.png'))}" alt="" width="24" height="24"><b>VRM</b></div>
@@ -8413,8 +8502,8 @@ function vrmVerifVisible(sel) {
         ${['favoris', 'annonces', 'ventes', 'messages'].some((k) => pageMontree6(k, e)) ? `<div class="grp6" data-grp6-site>${esc(NOM_SITE[e.plateforme] || TU('v6_plateforme'))}</div>` : ''}${pageMontree6('favoris', e) ? nav('favoris') : ''}${pageMontree6('annonces', e) ? nav('annonces', 'ordi7') : ''}${pageMontree6('ventes', e) ? nav('ventes') : ''}${pageMontree6('achats', e) ? nav('achats', 'ordi7') : ''}${pageMontree6('messages', e) ? nav('messages') : ''}${barreTelephone6(cle, nav, e)}
       <div class="main6">
         <header class="tete6"><button type="button" class="rond6" data-vx-reduire aria-label="${esc(TU('v6_reduire'))}" title="${esc(TU('v6_reduire'))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
-          <h1 data-vx-titre>${esc(cle === 'automatisations' && AUTO_GROUPES6[autoGroupe] ? TU('ag6_' + autoGroupe) : nomPage6(cle))}</h1>${puce8()}${nom || compteVu ? `<button type="button" class="compte6 compte7" data-vx-compte data-vx-comptes aria-haspopup="listbox" aria-expanded="${comptesOuvert ? 'true' : 'false'}" aria-label="${esc(TU('cpt7_titre'))}"><i aria-hidden="true">${esc(((compteVu && compteVu.nom) || nom).charAt(0).toUpperCase())}</i><span>${esc((compteVu && compteVu.nom) || nom)}</span>${compteVu ? `<small class="lect7-p">${esc(TU('cpt7_lecture_court'))}</small>` : ''}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></button>` : ''}${comptesMenuHtml(e, nom)}
-          <span class="esp6"></span><button type="button" class="maj6" data-vx-maj data-lu="${lu || ''}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg><span>${esc(lu ? TU('v6_mis_a_jour', { quand: depuis(lu) || '' }) : TU('v6_mettre_a_jour'))}</span></button>
+          <h1 data-vx-titre>${esc(cle === 'automatisations' && AUTO_GROUPES6[autoGroupe] ? TU('ag6_' + autoGroupe) : nomPage6(cle))}</h1>${puce8()}${!hors6 && (nom || compteVu) ? `<button type="button" class="compte6 compte7" data-vx-compte data-vx-comptes aria-haspopup="listbox" aria-expanded="${comptesOuvert ? 'true' : 'false'}" aria-label="${esc(TU('cpt7_titre'))}"><i aria-hidden="true">${esc(((compteVu && compteVu.nom) || nom).charAt(0).toUpperCase())}</i><span>${esc((compteVu && compteVu.nom) || nom)}</span>${compteVu ? `<small class="lect7-p">${esc(TU('cpt7_lecture_court'))}</small>` : ''}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></button>` : ''}${comptesMenuHtml(e, nom)}
+          <span class="esp6"></span>${hors6 ? '' : `<button type="button" class="maj6" data-vx-maj data-lu="${lu || ''}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg><span>${esc(lu ? TU('v6_mis_a_jour', { quand: depuis(lu) || '' }) : TU('v6_mettre_a_jour'))}</span></button>`}
           <button class="fermer rond6" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button></header>
         <div class="corps6" data-defil="corps6">${compteVu ? compteVuHtml(e) : (extras || '') + corps}</div>
       </div>
@@ -8446,6 +8535,8 @@ function vrmVerifVisible(sel) {
     else if (ongletListe === 'automatisations') panneau = !vinted ? `<div class="val gris">${esc(TU('m_site', { site: nomSite }))}</div>` : (fileVue6(e), automatisationsHtml());
     else if (ongletListe === 'messages') panneau = !vinted && !(carte.hasAttribute('data-grand') && listes && listes.plateforme === e.plateforme && listes.messages) ? `<div class="val gris" data-liste-site="${esc(e.plateforme)}">${esc(TU('m_site', { site: nomSite }))}</div>` : messagesHtml();
     else panneau = ongletListe === 'annonces' ? annoncesHtml(e) : ventesHtml(e);
+    // 5.746 (`offresplan`) : ce qui reste à l'offre Gratuit, en tête de la page où ça compte ; « N° suivi » verrouillé sous les annonces.
+    if (vinted && !LISTES && carte.hasAttribute('data-grand')) { const qa = ongletListe === 'automatisations' ? { favoris: 'favori', offres: 'offre', baisse: 'republication' }[autoGroupe] : { favoris: 'favori', annonces: 'republication' }[ongletListe]; const tq = qa ? quotaOffreHtml(qa) : ''; if (tq) panneau = `<div class="of6-tete">${tq}</div>` + panneau; const vf = ongletListe === 'annonces' ? verrouOffreHtml('filigrane') : ''; if (vf) panneau += `<div class="of6-tete of6-bas">${vf}</div>`; }
     const tab = (k, t) => `<button role="tab" data-onglet-b="${k}" aria-selected="${ongletListe === k ? 'true' : 'false'}"${ongletListe === k ? ' data-actif' : ''}>${t}${badge8(k)}</button>`;
     const nom = listes && listes.compte && listes.compte.nom ? listes.compte.nom : (e && e.site && e.site.nom) || '';
     return `<section class="listes listes5" data-listes data-onglet="${ongletListe}" data-portee="${porteeTous ? 'tous' : 'ce'}">
@@ -9183,9 +9274,13 @@ function vrmVerifVisible(sel) {
       if (e.plateforme === 'vinted') lireCommeBleam(false);   // 5.410.3 : l'onglet qui travaille, nommé en haut du panneau
       const extras = [(ongletListe === 'favoris' || ongletListe === 'ventes') && e.plateforme === 'vinted' ? '' : principal,   /* 5.583 : jamais le bandeau des favoris sur Commandes (capture de Julien, 8 déc.) */ e.plateforme === 'vinted' && cbEtat && cbEtat.onglet && cbEtat.onglet.travaille ? ongletTravailHtml() : '', majHtml(e.maj), Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? reparerCarteHtml(e.aReparer) : '', repHtml(), progression, historique, lignePerime, ligneDeCote, aRetirerLbc, diagnosticLbc, bascule].filter(Boolean).map((h) => `<div class="ext6">${h}</div>`).join('');
       const extrasFile6 = fileBandeHtml();   // 5.622 : la file d'actions, une bande en tête de page, seulement pendant qu'elle travaille
-      const liste = listesHtml(e, parametres5);
-      poserHtml(contenu, vxHtml(e, `<div class="gestes">${liste}</div>`, (extrasFile6 ? `<div class="ext6">${extrasFile6}</div>` : '') + extras));
-    } else poserHtml(contenu, `<button class="fermer" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button>${lbcVisible ? `<div class="t5"><b class="nom">VRM</b></div>` : tete5}
+      // 5.746 (`offresplan`) : Leboncoin / Vestiaire hors de SON offre (ou offre pas lue) — la page est UNE ligne calme et le bouton.
+      const horsOffre6 = siteHorsOffre(e);
+      if (horsOffre6) poserHtml(contenu, vxHtml(e, siteHorsOffreHtml(e, horsOffre6), ''));
+      else { const liste = listesHtml(e, parametres5);
+      poserHtml(contenu, vxHtml(e, `<div class="gestes">${liste}</div>`, (extrasFile6 ? `<div class="ext6">${extrasFile6}</div>` : '') + extras)); }
+    } else if (siteHorsOffre(e)) poserHtml(contenu, `<button class="fermer" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button>${siteHorsOffreHtml(e, siteHorsOffre(e))}`);
+    else poserHtml(contenu, `<button class="fermer" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button>${lbcVisible ? `<div class="t5"><b class="nom">VRM</b></div>` : tete5}
       ${lbcVisible ? `<div class="lbc5"><div class="ligne lbc-tete"><div class="lib">Compte ${esc(nomSite)}</div>${compteSite}</div>${lbcLignes}${ligneCapture(e)}</div>` : ''}
       ${principal}
       ${sous5}

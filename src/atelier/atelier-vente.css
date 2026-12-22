@@ -528,10 +528,168 @@
   .fs-fil-cran:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -2px; border-radius: 8px; }
   .fs-fil-sep { flex: none; color: var(--n-encre-3); font-size: 13px; }
   .fs-liste { margin-top: 10px; }
+  .fs-grille { margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+  .fs-case { min-height: 44px; padding: 0 6px; border-radius: 10px; border: 1px solid var(--n-bord); background: var(--n-carte); color: var(--n-encre); font: 500 15px/1 var(--n-police); font-variant-numeric: tabular-nums; cursor: pointer; transition: transform 90ms ease-out; }
+  .fs-case:active { transform: scale(.97); }
+  .fs-case.is-choisie { border-color: var(--n-encre); background: color-mix(in srgb, var(--n-encre) 8%, var(--n-carte)); font-weight: 650; }
+  .fs-case:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
   .fs-ligne .atv-ligne-txt b { white-space: normal; }
   .fs-vide { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 26px 8px 10px; }
   .fs-vide-txt { margin: 0; font-size: 15px; color: var(--n-encre); max-width: 32ch; }
   .fs-note { margin-top: 10px; }
   .fs-note .atvp-lien { margin-left: 6px; }
   .fs-vide-txt small { display: block; margin-top: 4px; font-size: 13px; color: var(--n-encre-2); }
+}
+/* (21 déc., publier-refonte) « PUBLIER CET ARTICLE », GUIDÉ — src/atelier/Publier.jsx, src/atelier/PublierGuide.jsx. La même langue que
+   « Nouvel article » (src/enAttente/fiche-guidee.css) : « Étape N sur 4 », une frise, UNE phrase, UN bouton plein ; aucune pilule
+   (rayon 12, cases 10), ni orange ni rouge ; « À vérifier » = l'accent ardoise ; vert seulement pour « en ligne », RELU. */
+@layer vrm-natif {
+  .pg .pg-corps { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .pg .atv-pilule { border-radius: 12px; }
+  .pg .atvp-geste { border-radius: 10px; }
+  .pg .atv-carte, .pg .atvp-tuile { border-radius: 12px; }
+  .pg .atvp-liste { padding: 0 16px; }
+  .pg-etapes { display: flex; flex-direction: column; gap: 8px; }
+  .pg-etapes-titre { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); }
+  .pg-etapes-n { font-variant-numeric: tabular-nums; }
+  .pg-etapes-nom { font-weight: 650; color: var(--n-encre); }
+  .pg-frise-etapes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .pg-frise-pas { height: 4px; border-radius: 2px; background: var(--n-bord); transition: background-color 320ms cubic-bezier(.23, 1, .32, 1); }
+  .pg-frise-pas.is-fait { background: var(--n-encre); }
+  .pg-frise-pas.is-ici { background: linear-gradient(90deg, var(--n-encre) 0 55%, var(--n-bord) 55% 100%); }
+  .pg-phrase { margin: 2px 0 0; font: 650 17px/1.3 var(--n-police); color: var(--n-encre); letter-spacing: -0.01em; }
+  .pg-article { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .pg-article-ph { flex: none; width: 48px; height: 48px; border-radius: 10px; overflow: hidden; background: var(--n-carte-2); display: grid; place-items: center; color: var(--n-encre-3); }
+  .pg-article-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pg-article-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .pg-article-txt b { font: 600 15px/1.3 var(--n-police); color: var(--n-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pg-article-txt small { font: var(--n-t-second); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+
+  /* Où vendre : un compte verrouillé par l'offre, la rangée « Avec Tout VRM ». */
+  .pg-cadenas, .pg-verrou-ic { flex: none; width: 30px; height: 30px; display: grid; place-items: center; color: var(--n-encre-3); }
+  .pg-verrou-ic { width: 44px; height: 44px; border-radius: 12px; background: var(--n-carte-2); }
+  .pg-verrou .atvp-site small { color: var(--n-encre-2); }
+  .pg-verrou .atvp-site b { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; }
+
+  /* Détails par site : l'annonce, puis une carte par site, champ par champ, marqué. */
+  .pg-sites { display: flex; flex-direction: column; gap: 14px; }
+  .pg-annonce { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--n-carte-2); color: var(--n-encre); }
+  .pg-annonce-ic { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--n-carte); color: var(--n-accent); }
+  .pg-annonce.is-encours .pg-annonce-ic { animation: pg-respire 1100ms ease-in-out infinite alternate; }
+  .pg-annonce-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .pg-annonce-txt b { font: 600 15px/1.3 var(--n-police); }
+  .pg-annonce-txt small { font: var(--n-t-second); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .pg-annonce.is-fini .pg-annonce-txt small { color: var(--n-encre); animation: pg-entre 220ms cubic-bezier(.23, 1, .32, 1) both; }
+  .pg-geste-ligne { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--n-bord); background: var(--n-carte); color: var(--n-encre); }
+  .pg-geste-ligne > .n-glyphe { flex: none; color: var(--n-accent); }
+  .pg-geste-ligne > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .pg-geste-ligne b { font: 600 15px/1.3 var(--n-police); }
+  .pg-geste-ligne small { font: var(--n-t-second); color: var(--n-encre-2); }
+  .pg-site-bloc { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .pg-site-titre { margin: 4px 2px 0; display: flex; align-items: center; gap: 8px; font: 650 15px/1.3 var(--n-police); color: var(--n-encre); }
+  .pg-carte { background: var(--n-carte); border: 1px solid var(--n-bord); border-radius: 12px; overflow: hidden; }
+  .pg-champ { position: relative; width: 100%; min-height: 56px; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 0; background: transparent; color: var(--n-encre); text-align: left; font: inherit; box-sizing: border-box;
+    animation: pg-entre 240ms cubic-bezier(.23, 1, .32, 1) both; animation-delay: calc(var(--pg-i, 0) * 15ms); }
+  .pg-carte > * + * { border-top: 1px solid var(--n-bord); }
+  .pg-champ-bouton { cursor: pointer; transition: background-color 120ms ease-out; }
+  .pg-champ-bouton:active { background: var(--n-carte-2); }
+  .pg-champ-bouton:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -2px; border-radius: 12px; }
+  .pg-champ.is-verifier { background: color-mix(in srgb, var(--n-accent) 7%, var(--n-carte)); }
+  .pg-champ.is-verifier::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 2px 2px 0; background: var(--n-accent); }
+  .pg-champ-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .pg-champ-txt small { font: 500 12px/1.2 var(--n-police); color: var(--n-encre-2); }
+  .pg-champ-txt b { font: 500 15px/1.35 var(--n-police); overflow-wrap: anywhere; }
+  .pg-champ-txt b.is-vide { color: var(--n-encre-3); font-weight: 500; }
+  .pg-champ.is-manque .pg-champ-txt b { color: var(--n-encre); font-weight: 650; }
+  .pg-champ > .n-glyphe { flex: none; color: var(--n-encre-3); }
+  .pg-marque { flex: none; display: flex; align-items: center; gap: 4px; font: 600 11px/1 var(--n-police); color: var(--n-encre-2); padding: 4px 6px; border-radius: 6px; background: var(--n-carte-2); white-space: nowrap; }
+  .pg-marque::before { content: ''; width: 6px; height: 6px; border-radius: 3px; background: var(--n-encre-3); }
+  .pg-marque.is-vrm::before { background: var(--n-encre); }
+  .pg-marque.is-verifier { color: var(--n-encre); background: color-mix(in srgb, var(--n-accent) 14%, var(--n-carte)); }
+  .pg-marque.is-verifier::before { background: var(--n-accent); }
+  .pg-marque.is-manque { color: var(--n-encre); }
+  .pg-marque.is-manque::before { background: transparent; border: 1.5px solid var(--n-encre); width: 4px; height: 4px; }
+  .pg-colis { padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .pg-colis-lib { font: 500 12px/1.2 var(--n-police); color: var(--n-encre-2); }
+  .pg-colis-cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .pg-case { min-height: 44px; border-radius: 10px; border: 1px solid var(--n-bord); background: var(--n-carte); color: var(--n-encre); font: 500 14px/1.2 var(--n-police); cursor: pointer; padding: 0 6px; }
+  .pg-case.is-choisie { border-color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-encre); font-weight: 650; }
+  .pg-case:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+
+  /* La ligne de ce qu'il y a à savoir, juste au-dessus du bouton. */
+  .pg-pied-ligne { margin: 0; font: var(--n-t-second); color: var(--n-encre); text-align: center; }
+
+  /* LE SUIVI : une carte par site, sa frise Envoi → Photos → Brouillon → En ligne. */
+  .pg-suivi { display: flex; flex-direction: column; gap: 10px; }
+  .pg-site { background: var(--n-carte); border: 1px solid var(--n-bord); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .pg-site-tete { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .pg-site-tete .atvp-site { flex: 1; min-width: 0; }
+  .pg-site-sous { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); overflow-wrap: anywhere; }
+  a.pg-site-sous { color: var(--n-encre); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; display: flex; align-items: center; }
+  .pg-site.is-arret .pg-site-sous[data-atvp-phrase], .pg-site.is-geste .pg-site-sous[data-atvp-phrase] { color: var(--n-encre); font-weight: 600; }
+  .pg-frise { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .pg-pas { display: flex; flex-direction: column; gap: 6px; min-width: 0; font: 500 12px/1.2 var(--n-police); color: var(--n-encre-3); }
+  .pg-pas > i { position: relative; height: 4px; border-radius: 2px; background: var(--n-bord); display: block; }
+  .pg-pas > i > .n-glyphe { display: none; }
+  .pg-pas > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pg-pas.is-fait { color: var(--n-encre); }
+  .pg-pas.is-fait > i { background: var(--n-encre); }
+  .pg-pas.is-fait[data-pg-pas="enligne"] { color: var(--n-vert); font-weight: 650; }
+  .pg-pas.is-fait[data-pg-pas="enligne"] > i { background: var(--n-vert); }
+  .pg-pas.is-cours { color: var(--n-encre); font-weight: 600; }
+  .pg-pas.is-cours > i { background: linear-gradient(90deg, var(--n-encre) 0 40%, var(--n-bord) 40% 100%); background-size: 250% 100%; animation: pg-avance 1400ms cubic-bezier(.65, 0, .35, 1) infinite alternate; }
+  .pg-pas.is-erreur { color: var(--n-encre); font-weight: 650; }
+  .pg-pas.is-erreur > i { background: repeating-linear-gradient(90deg, var(--n-encre) 0 4px, transparent 4px 7px); }
+
+  @keyframes pg-entre { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @keyframes pg-respire { from { transform: scale(1); } to { transform: scale(1.06); } }
+  @keyframes pg-avance { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .pg-champ, .pg-annonce.is-fini .pg-annonce-txt small { animation: none; }
+    .pg-annonce.is-encours .pg-annonce-ic, .pg-pas.is-cours > i { animation: none; }
+    .pg-pas.is-cours > i { background: linear-gradient(90deg, var(--n-encre) 0 50%, var(--n-bord) 50% 100%); }
+  }
+
+  /* (21 déc.) LE « MOMENT 6 » (validé par Julien) : la frise des étapes à tête lumineuse, le prix qui défile, « Publier » qui
+     devient un anneau, l'anneau gradué de la publication, la carte de l'annonce qui se retourne quand elle est RELUE en ligne.
+     Accent de VRM seulement (encre ; vert = en ligne) ; transform/opacité ; aucune place qui change ; mouvement réduit = rien ne bouge. */
+  .pg-frise-pas.is-ici { position: relative; }
+  .pg-frise-pas.is-ici::after { content: ''; position: absolute; top: 50%; left: 55%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%;
+    background: var(--n-encre); box-shadow: 0 0 0 3px color-mix(in srgb, var(--n-encre) 18%, transparent), 0 0 10px 2px color-mix(in srgb, var(--n-encre) 35%, transparent);
+    animation: pg-tete 1600ms ease-in-out infinite alternate; }
+  @keyframes pg-tete { to { box-shadow: 0 0 0 5px color-mix(in srgb, var(--n-encre) 10%, transparent), 0 0 14px 4px color-mix(in srgb, var(--n-encre) 22%, transparent); } }
+  .pg-article-prix { margin-left: auto; flex: none; }
+  .pg-roule { position: relative; display: inline-grid; font: 700 17px/1.2 var(--n-police); color: var(--n-encre); font-variant-numeric: tabular-nums; }
+  .pg-roule > span { grid-area: 1 / 1; text-align: right; }
+  .pg-roule-fond { visibility: hidden; }
+  .pg-bouton-anneau { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: pg-tourne 800ms linear infinite; flex: none; }
+  @keyframes pg-tourne { to { transform: rotate(360deg); } }
+  .pg-anneau { position: relative; width: 64px; height: 64px; margin: 4px auto 0; color: var(--n-encre); }
+  .pg-anneau svg { display: block; transform: rotate(-90deg); }
+  .pg-anneau-fond { fill: none; stroke: var(--n-bord); stroke-width: 4; }
+  .pg-anneau-plein { fill: none; stroke: var(--n-encre); stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset 600ms cubic-bezier(.23, 1, .32, 1), stroke 300ms ease-out; }
+  .pg-anneau.is-fini .pg-anneau-plein { stroke: var(--n-vert); }
+  .pg-anneau-cran { stroke: var(--n-bord); stroke-width: 1.5; stroke-linecap: round; transition: stroke 300ms ease-out; }
+  .pg-anneau-cran.is-fait { stroke: var(--n-encre-2); }
+  .pg-anneau-coeur { position: absolute; inset: 0; display: grid; place-items: center; font: 700 13px/1 var(--n-police); font-variant-numeric: tabular-nums; }
+  .pg-anneau.is-fini .pg-anneau-coeur { color: var(--n-vert); animation: pg-coche 420ms cubic-bezier(.23, 1, .32, 1) both; }
+  @keyframes pg-coche { from { transform: scale(.6); opacity: 0; } }
+  .pg-anneau.is-cours svg { animation: pg-lueur 1800ms ease-in-out infinite alternate; }
+  @keyframes pg-lueur { to { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--n-encre) 30%, transparent)); } }
+  .pg-carte-enligne { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; margin-top: 10px; padding: 10px; border-radius: 12px; background: var(--n-carte-2);
+    border: 1px solid var(--n-bord); color: var(--n-encre); text-decoration: none; min-height: 44px; transform-origin: 50% 0; perspective: 800px;
+    animation: pg-retourne 620ms cubic-bezier(.23, 1, .32, 1) both; }
+  .pg-carte-enligne:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  @keyframes pg-retourne { from { transform: perspective(800px) rotateX(-70deg); opacity: 0; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
+  .pg-carte-ph { position: relative; width: 96px; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--n-carte); display: grid; place-items: center; }
+  .pg-carte-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pg-carte-badge { position: absolute; left: 6px; top: 6px; display: flex; align-items: center; gap: 5px; padding: 3px 7px; border-radius: 8px; background: rgb(0 0 0 / .62); color: #fff; font: 600 11px/1.2 var(--n-police); max-width: calc(100% - 12px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pg-carte-badge > i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--n-vert); }
+  .pg-carte-txt { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+  .pg-carte-txt > b { font: 600 15px/1.3 var(--n-police); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .pg-carte-txt small { font: var(--n-t-second); color: var(--n-encre-2); text-decoration: underline; text-underline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) {
+    .pg-frise-pas.is-ici::after, .pg-bouton-anneau, .pg-anneau.is-cours svg, .pg-anneau.is-fini .pg-anneau-coeur, .pg-carte-enligne { animation: none; }
+    .pg-anneau-plein { transition: none; }
+  }
 }

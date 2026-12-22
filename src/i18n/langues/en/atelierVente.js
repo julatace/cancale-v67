@@ -424,6 +424,7 @@ export default {
   "fs.jamaisSous.leboncoin": "On leboncoin.fr, the “Post an ad” page, with the extension.",
   "fs.jamaisSous.vestiaire": "On vestiairecollective.com, the “Sell” page, with the extension.",
   "fs.jamaisSous.ebay": "eBay gives them to your connected account: one tap is enough.",
+  "fs.coupe": "list incomplete: reopen vinted.fr",
   "fs.illisible": "{site} categories can’t be read",
   "fs.illisibleSous": "The format changed: nothing is made up. Reopen {site}.",
   "fs.chargerEbay": "Load eBay categories",

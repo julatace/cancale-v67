@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.747.0';
+const CODE_VERSION = '5.750.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -2030,12 +2030,14 @@ function noterLignesEcrites(owner, emp) {
 //    passent par le serveur, qui décide seul lesquelles il range (`api/_lib/lignes-geste.js`, `FAMILLES_GESTE`) ; cette
 //    liste-ci n'évite que d'envoyer pour rien ce qu'il refuserait (ventes, achats…). Une réponse « écris toi-même »
 //    (offre complète) se retient 10 min. Rend true seulement si TOUTES les lignes ont été rangées.
-const LIGNES_GESTE_RE = /^(coffre_[1-9]\d{0,19}_[1-9]\d{0,19}|vinted_brouillon_[1-9]\d{0,19}|repub_trace_[1-9]\d{0,19}_[A-Za-z0-9_-]{1,64}|vinted_(tailles|champs)_[1-9]\d{0,9}|harvest_[1-9]\d{0,19}_(notifications|favoris_archive|wreq_api_v2_conversations|inbox|listings|orders_sold)|harvest_[1-9]\d{0,19}_conv_[1-9]\d{0,19}|vrm_favoris_reglages_[1-9]\d{0,19}|presence_[A-Za-z0-9_-]{1,64})$/;
+const LIGNES_GESTE_RE = /^(coffre_[1-9]\d{0,19}_[1-9]\d{0,19}|vinted_brouillon_[1-9]\d{0,19}|repub_trace_[1-9]\d{0,19}_[A-Za-z0-9_-]{1,64}|vinted_(tailles|champs)_[1-9]\d{0,9}|harvest_[1-9]\d{0,19}_(notifications|favoris_archive|wreq_api_v2_conversations|inbox|listings|orders_sold|orders_purchased)|harvest_[1-9]\d{0,19}_conv_[1-9]\d{0,19}|vrm_favoris_reglages_[1-9]\d{0,19}|presence_[A-Za-z0-9_-]{1,64})$/;
 // (21 déc., décision de Julien, « 1 oui ») Un compte Gratuit GARDE l'enregistrement de ses nouvelles ventes Vinted : la liste
 // des ventes (ci-dessus, `orders_sold`) et le détail d'une transaction dont Vinted dit que le compte est le VENDEUR (même n°) ;
 // le même jugement que le serveur (api/_lib/lignes-geste.js `estDetailVente`). Un achat, un côté absent ⇒ rien.
 const TXN_VENTE_RE = /^harvest_[1-9]\d{0,19}_txn_([1-9]\d{0,19})$/;
-const detailVenteGeste = (r) => { const m = TXN_VENTE_RE.exec(String((r && r.id) || '')); const t = m && r.data && r.data.payload && typeof r.data.payload === 'object' ? r.data.payload.transaction : null; return !!(t && typeof t === 'object' && t.user_side === 'seller' && String(t.id) === m[1]); };
+// (21 déc., décision finale) L'offre Extension (10 €) a aussi SES ACHATS dans VRM : la liste des achats (`orders_purchased`,
+// ci-dessus) et le détail où Vinted dit que le compte est l'ACHETEUR partent aussi ; le serveur les refuse au Gratuit.
+const detailVenteGeste = (r) => { const m = TXN_VENTE_RE.exec(String((r && r.id) || '')); const t = m && r.data && r.data.payload && typeof r.data.payload === 'object' ? r.data.payload.transaction : null; return !!(t && typeof t === 'object' && (t.user_side === 'seller' || t.user_side === 'buyer') && String(t.id) === m[1]); };
 let _lignesGesteDirecteJusqua = 0;
 async function lignesGesteParServeur(list) {
   if (Date.now() < _lignesGesteDirecteJusqua) return false;
@@ -6090,7 +6092,8 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     // LA PETITE CARTE (vrm-badge.js) : son état, et « ouvrir VRM ». Le site est
     // celui de l'ONGLET qui demande (sender.tab), jamais ce que dit le message.
     if (msg && msg.from === 'vrm-badge' && msg.action === 'etat') {
-      etatSite(sender && sender.tab && sender.tab.url,sender?.tab?.id).then(sendResponse, () => sendResponse({ ok: false }));
+      // 5.746 (`offresplan`) : SON offre et ce qui lui reste, lus du serveur (`offrePanneau`), avec l'état du site.
+      Promise.all([etatSite(sender && sender.tab && sender.tab.url,sender?.tab?.id), offrePanneau().catch(() => ({ etat: 'pas-su', plan: null }))]).then(([e, o]) => sendResponse(e && typeof e === 'object' ? Object.assign({}, e, { offre: o }) : e), () => sendResponse({ ok: false }));
       return true;
     }
     // 5.191 : « Oui, capter ce compte » / « Non, ignorer ce compte ». Seulement
@@ -14244,6 +14247,7 @@ async function marquesUnTour({ nouvelles = false } = {}) {
   const t = Date.now();
   const depuis = t - Number(st[nouvelles ? MARQUES_NOUV_DERNIERE : MARQUES_DERNIERE] || 0);
   if (depuis >= 0 && depuis < (nouvelles ? MARQUES_NOUVELLES_ECART_MS : EMPREINTES_ECART_MS)) return 0;
+  if (!(await filigraneDansOffre())) return 0;   // (21 déc. soir) le filigrane de VRM : Tout VRM seul
   await rangerMarques();
   const plan = await planMarques();
   if (!plan || !plan.photos.length) return 0;
@@ -25306,6 +25310,30 @@ function poserEtapeAction(id, etape, extra) {
   _chaineEtapeAction = suite.then(() => {}, () => {});
   return suite;
 }
+// 5.750 (`publierfrise`, 21 déc. — Julien : « créer une publication c'est de la merde », « pas du tout guidé ») : l'écran plein
+// du DÉPÔT d'une fiche dit, champ par champ, ce que VRM remplit dans le formulaire de Vinted : chaque champ « en cours » sur la
+// preuve posée juste avant de le remplir (`creerVintedFiche` → `preuve('champ')`), « fait » quand le suivant commence ou que le
+// brouillon est envoyé ; puis ce qui reste pour lui (`aFinir` rendu par Vinted : « la catégorie », « la 2e couleur »…), puis
+// « Valider » (en cours, fait, ou refusé avec SA raison). Posé seulement sur l'écran de CE dépôt (même sorte, même compte).
+const CHAMPS_DEPOT_ECRAN = Object.freeze(['photos', 'categorie', 'titre', 'description', 'marque', 'taille', 'couleurs', 'colis', 'etat', 'prix']);
+function poserDepotAction(uid, ficheId, k, d) {
+  const suite = _chaineEtapeAction.then(async () => {
+    const a = await lireActionEnCours();
+    if (!a || a.sorte !== 'deposer' || String(a.uid || '') !== String(uid || '')) return;
+    const p0 = a.depot && a.depot.id === String(ficheId) ? a.depot : { id: String(ficheId), champs: {}, reste: [], valider: '' };
+    const p = { id: p0.id, champs: Object.assign({}, p0.champs), reste: (p0.reste || []).slice(), valider: p0.valider || '', ...(p0.raison ? { raison: p0.raison } : {}) };
+    const finirCours = () => { for (const c of Object.keys(p.champs)) if (p.champs[c] === 'cours') p.champs[c] = 'fait'; };
+    if (k === 'photos') p.champs.photos = 'fait';
+    else if (k === 'champ' && d && CHAMPS_DEPOT_ECRAN.includes(d.champ)) { finirCours(); p.champs[d.champ] = 'cours'; }
+    else if (k === 'brouillon') { finirCours(); p.brouillon = true; }
+    else if (k === 'reste') { finirCours(); p.brouillon = true; p.reste = (Array.isArray(d && d.aFinir) ? d.aFinir : []).map((x) => String(x || '').slice(0, 60)).filter(Boolean).slice(0, 6); }
+    else if (k === 'valider') { p.valider = ['cours', 'fait', 'refus'].includes(d && d.etat) ? d.etat : ''; if (d && d.etat === 'refus') p.raison = String(d.raison || '').slice(0, 200); }
+    else return;
+    await poserAction({ ...a, depot: p });
+  });
+  _chaineEtapeAction = suite.then(() => {}, () => {});
+  return suite;
+}
 async function recreerVinted(msg) {
   const uid = String(msg.uid || ''), id = String(msg.id || '');
   if (!/^\d+$/.test(uid) || !/^\d{4,15}$/.test(id)) return { accepte: false, code: 'invalide', raison: 'annonce incomplète' };
@@ -28067,10 +28095,18 @@ async function depotTick(maintenant = Date.now()) {
     const ph = GARDES_APP.photosDepot(x.fiche, st);
     if (ph.erreur || !ph.photos.length) { await fin('arret', { raison: (ph.erreur || 'aucune photo au studio') + ' — rien n’est parti', manque: ['photos'] }); return { etat: 'suite' }; }
     const payload = GARDES_APP.payloadDepot(x.fiche, ph.photos);
+    const etapesEcrites = [];   // 5.750 : les preuves de la tâche partagée, ATTENDUES avant l'issue (sinon l'issue les écrase)
     const suivi = (k, d) => { modifierDepot((y) => { const fi = y.fiches[id] = y.fiches[id] || {}; const p = fi.preuves = fi.preuves || {}; const t = Date.now();
-      if (k === 'photos') p.photos = t; else if (k === 'champ' && d && d.champ === 'prix') p.formulaire = t; else if (k === 'brouillon') p.brouillon = t; else if (k === 'ordre') { p.ordre = t; fi.ordre = d && d.etat; } else if (k === 'ordre-pas-su') fi.ordre = 'pas-su'; else if (k === 'numero') p.numero = t; else if (k === 'enLigne') p.enLigne = t; }).catch(() => {}); };
+      if (k === 'photos') p.photos = t; else if (k === 'champ' && d && d.champ === 'prix') p.formulaire = t; else if (k === 'brouillon') p.brouillon = t; else if (k === 'ordre') { p.ordre = t; fi.ordre = d && d.etat; } else if (k === 'ordre-pas-su') fi.ordre = 'pas-su'; else if (k === 'numero') p.numero = t; else if (k === 'enLigne') p.enLigne = t; }).catch(() => {});
+      // 5.750 (`publierfrise`) : l'écran plein dit, champ par champ, ce que VRM remplit (posé sur SA preuve, jamais deviné)…
+      sansRejet(poserDepotAction(a.uid, id, k, d), 'depot_action');
+      // … et la tâche partagée (`vrm_aussi_file`) garde les preuves « photos envoyées » et « brouillon » : la frise de l'app
+      //    (src/atelier/publier.js `friseSite`) avance en direct. « En ligne » ne s'y écrit JAMAIS : l'app ne le dit que RELU.
+      if (a.aussi && (k === 'photos' || k === 'brouillon')) etapesEcrites.push(sansRejet(faEcrire(a.aussi, (y) => (y.etat === 'en-cours' ? Object.assign(y, { etapes: Object.assign({}, y.etapes || {}, { [k]: Date.now() }) }) : null)), 'depot_etapes')); };
     const r = await avecActionPlein('deposer', { uid: a.uid, id, num: x.numero, total: a.ids.length }, () => creerVintedFiche(Object.assign({ cmd: 'creerVintedFiche', uid: a.uid, confirme: true, serie: true, fiche: payload }, a.reponses && typeof a.reponses === 'object' ? { reponses: a.reponses } : {}), suivi));   // 5.589 : SES réponses (la file de l'atelier)
     try { await _depotChaine; } catch (_) {}
+    try { await Promise.all(etapesEcrites.map((p) => Promise.resolve(p).catch(() => null))); } catch (_) {}
+    if (r && r.accepte === true && r.etape === 'fait') sansRejet(poserDepotAction(a.uid, id, 'reste', { aFinir: r.aFinir || [] }), 'depot_action');
     if (!(r && r.accepte === true && r.etape === 'fait')) {
       const code = String((r && r.code) || (r && r.etape) || 'sans-reponse');
       const raison = String((r && r.raison) || 'l’extension n’a pas eu de réponse claire').slice(0, 240);
@@ -28089,7 +28125,13 @@ async function depotTick(maintenant = Date.now()) {
     if (r.lie !== true) bloque.push('le N° n’a pas pu être lié');
     if (bloque.length) { await fin('brouillon-arret', { ...base, raison: `brouillon rangé sur Vinted, PAS publié : ${[...new Set(bloque)].join(', ')}. Finis-le sur Vinted (Mes brouillons) ou corrige la fiche.` }); return { etat: 'brouillon-arret', id }; }
     await pauseFormulaire('champ', a.uid);
-    const rp = await avecActionPlein('deposer', { uid: a.uid, id, num: x.numero, total: a.ids.length }, () => publierBrouillon({ cmd: 'publierBrouillon', uid: a.uid, draftId: String(r.draftId), confirme: true, num: x.numero }));
+    const rp = await avecActionPlein('deposer', { uid: a.uid, id, num: x.numero, total: a.ids.length }, async () => {
+      sansRejet(poserDepotAction(a.uid, id, 'valider', { etat: 'cours' }), 'depot_action');
+      const v = await publierBrouillon({ cmd: 'publierBrouillon', uid: a.uid, draftId: String(r.draftId), confirme: true, num: x.numero });
+      // « Valider » refusé : SA raison est dite sur l'écran, puis le dépôt s'arrête proprement (rien ne reste coincé).
+      await poserDepotAction(a.uid, id, 'valider', v && v.accepte === true && v.etape === 'fait' ? { etat: 'fait' } : { etat: 'refus', raison: String((v && v.raison) || '').slice(0, 200) }).catch(() => {});
+      return v;
+    });
     if (rp && rp.accepte === true && rp.etape === 'fait') {
       suivi('enLigne', {}); try { await _depotChaine; } catch (_) {}
       try { await noterJournal(String(a.uid), 'mise_en_ligne', { a: String(rp.itemId || r.draftId) }); } catch (_) {}
@@ -30409,7 +30451,7 @@ async function porteDiscretion(uid, sorte, opts = {}) {
   // (5.742, offres 10/15/20) Le SERVEUR décide : plan, plateforme de l'offre, quota du Gratuit (décompté seulement quand
   // le geste part : `sansPrendre` ⇒ vérifié sans décompte). Refusé ⇒ rendu comme un arrêt (`tout-arrete`, `quoi: 'offre'`)
   // pour que les moteurs (offres, baisses, favoris) s'arrêtent aussi, sans réessayer seuls.
-  { const pm = await permisGeste(sorte, siteDiscretion(uid), { verifier: !!opts.sansPrendre, cle: opts.cle });
+  { const pm = await permisGeste(sorte, siteDiscretion(uid), { verifier: !!opts.sansPrendre, cle: opts.cle, compte: uid });
     if (!pm.ok) return { ...refusPermis(pm), code: 'tout-arrete', depuis: Date.now() }; }
   const u = String(uid || '');
   if (!cleDiscretionOk(u)) return null;                   // un compte de site inconnu : pas cette porte (Vestiaire `vc:{id}` 5.392, Leboncoin `lbc:{id}` 5.410)
@@ -30731,7 +30773,7 @@ async function gardeStricte(uid, acc, opts = {}) {
   // (12 déc., lot abonnement) abonnement fini ⇒ aucune action, même un clic (§3 « Sans abonnement ») ; une LECTURE passe
   // (ce sont SES données, la base les lui laisse lire, migration 027).
   // (5.742) Le SERVEUR décide chaque geste (`permisGeste`) : son clic ici, une série (`opts.sorte`) dans `porteDiscretion`.
-  if (!opts.lecture && !opts.sorte) { const pm = await permisGeste('clic', 'vinted', {}); if (!pm.ok) return refusPermis(pm); }
+  if (!opts.lecture && !opts.sorte) { const pm = await permisGeste('clic', 'vinted', { compte: uid }); if (!pm.ok) return refusPermis(pm); }
   // (5.366) Vinted a demandé une vérification anti-robot sur CE compte : plus rien ne part,
   // pas même une lecture, jusqu'à une lecture normale de sa page (`secuLectureNormale`).
   { const rb = await secuRobotDit('vinted', uid); if (rb) return rb; }
@@ -33033,6 +33075,9 @@ async function favorisCarte(msg, sender) {
   if (quoi === 'lancer') {
     if (msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien ne part sans ton clic sur « Lancer ».' };
     const sel = Array.isArray(msg.selection) ? [...new Set(msg.selection.filter((x) => typeof x === 'string' && x && x.length <= 160))] : [];
+    // 5.746 (`offresplan`) : un lot plus grand que ce qui reste à l'offre Gratuit n'est pas lancé à moitié — refusé entier,
+    //    AVANT l'onglet de travail et tout envoi (ce qui reste, le jour où ça repart, l'offre qui l'ouvre).
+    { const rq = sel.length ? await refusSerieOffre('favori', sel.length) : null; if (rq) return Object.assign(rq, { ids: sel.slice(0, FAVORIS_CARTE_TOUS) }); }
     // 5.410.7 (Julien, 21 nov. : « fais en sorte que ça ouvre un autre onglet pour travailler ») : l'onglet de travail
     //    s'ouvre AVANT tout le reste (son toucher « Confirmer l'envoi ») ; un refus qui suit y est DIT (bandeau) et
     //    rendu avec les favoris concernés (`ids`) pour que la carte le dise sur leurs rangées. Il n'envoie rien.
@@ -33772,7 +33817,9 @@ async function avecActionPleinBrut(sorte, msg, fn) {
   const ap = modifiable ? await apercuModif(uid, item.id).catch(() => null) : null;
   if (ap) { if (ap.titre) item.titre = ap.titre; if (ap.photo) item.photo = ap.photo; }
   const bilan0 = suite && Array.isArray(a0.bilan) ? a0.bilan.slice(-BILAN_MODIF_MAX) : [];
-  await poserAction({ actif: true, sorte, uid, debut: suite ? a0.debut : Date.now(), fait, total, nFini, enCours: true, prochain: null, quoi: '', item, ...(serie ? { serie } : {}),
+  // 5.750 (`publierfrise`) : « Valider » du MÊME dépôt (même fiche, même compte, juste après) garde la liste des champs remplis.
+  const depot0 = sorte === 'deposer' && a0 && a0.sorte === sorte && a0.uid === uid && a0.depot && String(a0.depot.id || '') === item.id && Date.now() - Number(a0.maj || 0) < ACTION_FRAIS_MS ? a0.depot : null;
+  await poserAction({ actif: true, sorte, uid, debut: suite ? a0.debut : Date.now(), fait, total, nFini, enCours: true, prochain: null, quoi: '', item, ...(serie ? { serie } : {}), ...(depot0 ? { depot: depot0 } : {}),
     ...(modifiable ? { modif: { id: item.id, sorte, debut: Date.now(), estimeMs: ESTIME_MODIF_MS[sorte], preuves: {}, ...(msg && (msg.auto === true || msg.modifAuto === true) ? { auto: true } : {}) }, bilan: bilan0 } : bilan0.length ? { bilan: bilan0 } : {}) });
   let r;
   try { r = await fn(); }
@@ -34185,6 +34232,8 @@ async function atelierLancer(msg, sender) {
 async function atelierPreparer(msg, uid) {
   let ids = [...new Set((Array.isArray(msg.ids) ? msg.ids : []).map(String).filter((x) => /^\d{4,15}$/.test(x)))].slice(0, REPUB_PAR_JOUR);
   if (!ids.length) return { ok: false, code: 'vide', raison: 'Aucune annonce choisie.' };
+  // 5.746 (`offresplan`) : plus de republications choisies qu'il n'en reste à l'offre Gratuit ⇒ rien ne part (pas une moitié).
+  { const rq = await refusSerieOffre('republication', ids.length); if (rq) return rq; }
   // 5.438 (`precieux`) : « compte précieux » ⇒ jamais une série — UNE paire à la fois, sur SON toucher.
   if (ids.length > 1) { const pb = await precieuxBloque(uid, 'repub-serie'); if (pb) return pb; }
   // Le contrôle avant de lancer (la règle de l'app) : rien ne part tant qu'il reste une annonce à corriger.
@@ -35774,7 +35823,8 @@ async function prListe(msg, sender) {
     if (f.vinted && f.vinted.publieAt) continue;
     const n = f.depot && Array.isArray(f.depot.photos) ? f.depot.photos.length : 0;
     const taches = {};
-    for (const s of PR_SITES) { const j = jobs[faCle(s, f.numero, cleNum)]; if (j && j.etat !== 'annule') taches[s] = { cle: faCle(s, f.numero, cleNum), etat: j.etat, attendre: j.attendre === true, confirme: Number(j.confirme) > 0, raison: String(j.raison || '').slice(0, 200), lien: String(j.lien || '').slice(0, 300), questions: prQuestions(j) }; }
+    for (const s of PR_SITES) { const j = jobs[faCle(s, f.numero, cleNum)]; if (j && j.etat !== 'annule') taches[s] = { cle: faCle(s, f.numero, cleNum), etat: j.etat, attendre: j.attendre === true, confirme: Number(j.confirme) > 0, raison: String(j.raison || '').slice(0, 200), lien: String(j.lien || '').slice(0, 300), questions: prQuestions(j),
+      etapes: { photos: !!(j.etapes && Number(j.etapes.photos) > 0), brouillon: !!(j.etapes && Number(j.etapes.brouillon) > 0) } }; }
     if (Object.values(taches).some((t) => t.etat === 'fait')) continue;   // (une tâche « brouillon » reste ici : SON « Mettre en ligne »)
     const gr = await prGrillePour(f.categorie);   // la grille servie par Vinted pour SA catégorie (pas lue ⇒ null)
     out.push({ id: String(f.id), numero: String(f.numero).slice(0, 12), nPhotos: n, creeAt: String(f.creeAt || ''),
@@ -35782,7 +35832,11 @@ async function prListe(msg, sender) {
         etat: String(f.etat || ''), couleurs: Array.isArray(f.couleurs) ? f.couleurs.slice(0, 2) : [f.couleur, f.couleur2].filter(Boolean), matieres: Array.isArray(f.matieres) ? f.matieres.slice(0, 1) : [], colis: String(f.colis || ''),
         prix: Number(f.prix) > 0 ? Number(f.prix) : null, min: String(f.min || '') },
       manque: GARDES_APP.manquesDepot(f, n, 'publier', gr.grille).manque, etat: GARDES_APP.prEtat(f, n, gr.grille),
-      grille: { cat: gr.cat, etat: gr.cat ? GARDES_APP.grilleEtat(gr.grille) : 'categorie', tailles: gr.grille ? gr.grille.options.map((o) => o.t).slice(0, 300) : [] }, taches });
+      grille: { cat: gr.cat, etat: gr.cat ? GARDES_APP.grilleEtat(gr.grille) : 'categorie', tailles: gr.grille ? gr.grille.options.map((o) => o.t).slice(0, 300) : [] }, taches,
+      // 5.750 (`publierfrise`) : ce que VRM a rempli à la création (src/enAttente/EnAttente.jsx `remplisVRM`) — « Rempli par VRM » /
+      //    « À vérifier » dans le panneau aussi ; SA saisie (ici ou dans VRM) ôte la marque.
+      remplis: f.remplisVRM && typeof f.remplisVRM === 'object' ? Object.fromEntries(Object.entries(f.remplisVRM).filter(([k, v]) => /^[a-z]{2,20}$/.test(k) && (v === 'sur' || v === 'verifier')
+        && JSON.stringify(f[k]) === JSON.stringify(((m.vrm_fiches_neuves || {})[f.id] || {})[k]))) : {} });   // changé dans le panneau ⇒ à lui
   }
   out.sort((a, b) => String(b.creeAt).localeCompare(String(a.creeAt)));
   for (const x of out.slice(0, 12)) x.photo = await prVignette(x.numero);
@@ -42312,7 +42366,48 @@ async function retourDeReponse(nom, msg, r, sender) {
 // L'ENVELOPPE DE L'ÉCOUTEUR : une action du panneau qui reçoit un retour garde son canal ouvert ; sa réponse part AVEC le retour
 //   (`retour`, la forme rangée) et le retour est rangé pour la page (pop-up) et l'app. Une erreur ici ne retient JAMAIS la
 //   réponse : elle part telle quelle. Rien d'autre ne change (mêmes fonctions, mêmes gardes).
+// ── (21 déc. soir, Julien : « l'extension marche pour Leboncoin, Vestiaire sur l'offre à 20 euros » ; « oui eBay aussi à
+// 20 € ») LA PLATEFORME DANS L'OFFRE. Le même nom que la règle (api/_lib/plan-regle.js `plateformeDansOffre(plan, site)`) :
+// ici, le SERVEUR la tranche (route `permis`, sorte 'plateforme', sans quota ; mémoire 60 s). Vinted : toujours. Pas su ⇒ non.
+// Rend { ok } ou { ok: false, raison: 'offre' | 'pas-su', error }.
+const SITE_DE_HOTE = [[/(^|\.)leboncoin\.fr$/, 'leboncoin'], [/(^|\.)vestiairecollective\.com$/, 'vestiaire'], [/(^|\.)ebay\.[a-z.]{2,6}$/, 'ebay']];
+function siteDeHote(url) {
+  let h = ''; try { h = new URL(String(url || '')).hostname.toLowerCase(); } catch (_) { return null; }
+  for (const [re, s] of SITE_DE_HOTE) if (re.test(h)) return s;
+  return null;
+}
+async function plateformeDansOffre(site) {
+  const s = SITES_PERMIS[String(site || '')] || null;
+  if (!s) return { ok: false, raison: 'pas-su', error: PHRASES_PERMIS['pas-su'] };
+  if (s === 'vinted') return { ok: true };
+  const pm = await permisGeste('plateforme', s, { verifier: true }).catch(() => null);
+  if (pm && pm.ok) return { ok: true };
+  const offre = !!pm && pm.raison === 'plateforme';
+  return { ok: false, raison: offre ? 'offre' : 'pas-su', error: offre ? PHRASES_PERMIS.plateforme : PHRASES_PERMIS['pas-su'] };
+}
+// Les messages d'un onglet Leboncoin, Vestiaire ou eBay : hors offre (ou offre pas lue), rien n'est capté ni fait — une
+// réponse calme (`code: 'offre-plateforme'`), sans erreur ; seule la question « suis-je dans l'offre ? » passe.
 function avecRetours(ecouteur) {
+  const brut = avecRetoursBrut(ecouteur);
+  return (msg, sender, sendResponse) => {
+    const site = sender && sender.id === chrome.runtime.id && sender.tab ? siteDeHote(sender.tab.url || sender.url) : null;
+    if (msg && msg.from === 'vrm-offre-site' && msg.action === 'plateformeDansOffre') {
+      if (!site) { sendResponse({ ok: true }); return true; }
+      plateformeDansOffre(site).then(sendResponse, () => sendResponse({ ok: false, raison: 'pas-su' }));
+      return true;
+    }
+    if (!site) return brut(msg, sender, sendResponse);
+    // 5.746 (offresplan) : l'état du PANNEAU passe (lecture de l'extension, rien de la page) — il porte l'offre lue
+    // (`offrePanneau`) et le panneau montre SA ligne calme à la place des listes (vrm-badge.js `siteHorsOffre`).
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'etat') return brut(msg, sender, sendResponse);
+    plateformeDansOffre(site).then((d) => {
+      if (d && d.ok) { const r = brut(msg, sender, sendResponse); if (r !== true) { /* réponse déjà donnée, ou aucune */ } return; }
+      try { sendResponse({ ok: false, code: 'offre-plateforme', raison: d ? d.raison : 'pas-su', site, calme: true }); } catch (_) {}
+    }, () => { try { sendResponse({ ok: false, code: 'offre-plateforme', raison: 'pas-su', site, calme: true }); } catch (_) {} });
+    return true;
+  };
+}
+function avecRetoursBrut(ecouteur) {
   return (msg, sender, sendResponse) => {
     // La page (vrm-capte.js) : « vu », et le geste du pop-up (SON toucher) — seulement depuis un onglet de CETTE extension.
     if (msg && msg.from === 'vrm-capte' && (msg.action === 'retourVu' || msg.action === 'retourGeste') && sender && sender.id === chrome.runtime.id && sender.tab) {
@@ -46306,7 +46401,12 @@ const SITES_PERMIS = { vinted: 'vinted', lbc: 'leboncoin', vc: 'vestiaire', lebo
 const PHRASES_PERMIS = {
   plateforme: 'Cette plateforme n’est pas dans ton offre VRM : rien n’est parti. Change d’offre dans VRM (Paramètres → Abonnement).',
   plan: 'Ce geste fait partie des offres payantes de VRM : rien n’est parti. L’offre Extension (10 €) l’ouvre sans limite.',
-  quota: 'Tu as utilisé tes gestes gratuits de la période : rien n’est parti. L’offre Extension (10 €) les ouvre sans limite.',
+  quota: 'Tu as utilisé tes gestes gratuits du mois : rien n’est parti. L’offre Extension (10 €) les ouvre sans limite.',
+  // (21 déc., offres finales) Les comptes Vinted de l'offre (Gratuit 1, Extension 5) et Kops (Tout VRM seul).
+  comptes: 'Ce compte Vinted dépasse ceux de ton offre : rien n’est parti. Extension (10 €) : 5 comptes ; Tout VRM (20 €) : sans limite.',
+  kops: 'Kops est dans l’offre Tout VRM (20 €) : rien n’est lu. Change d’offre dans VRM (Paramètres → Abonnement).',
+  filigrane: 'Avec Tout VRM : l’ancienne annonce reconnue et ton N° suivi. Change d’offre dans VRM (Paramètres → Abonnement).',
+  'compte-inconnu': 'Je ne sais pas quel compte Vinted agit : rien n’est parti. Ouvre Vinted sur ce compte, puis réessaie.',
   'pas-su': 'VRM ne répond pas (réseau ou serveur), je ne sais pas si ton offre le permet : rien n’est parti. Vérifie ta connexion, puis réessaie dans une minute.',
   // (décision 3 de Julien, 20 déc.) chaque refus « pas su » dit POURQUOI et QUOI FAIRE, en une ligne.
   'pas-connecte': 'L’extension n’est connectée à aucun compte VRM : rien n’est parti. Ouvre le panneau VRM et connecte-toi.',
@@ -46317,7 +46417,10 @@ async function permisGeste(sorte, site, opts = {}) {
   if (!s || !s.user_id || !s.access_token) return { ok: false, raison: 'pas-su', error: PHRASES_PERMIS['pas-connecte'] };
   const owner = String(s.user_id);
   const pf = SITES_PERMIS[String(site || 'vinted')] || 'vinted';
-  const k = `${owner}|${sorte}|${pf}`;
+  // (21 déc., offres finales) Le COMPTE Vinted du geste : le serveur tient les places de l'offre (Gratuit 1, Extension 5,
+  // Tout VRM sans limite). Seul un identifiant Vinted (chiffres) part ; un compte Leboncoin / Vestiaire n'en a pas besoin.
+  const compte = pf === 'vinted' && /^[1-9]\d{0,19}$/.test(String(opts.compte || '')) ? String(opts.compte) : '';
+  const k = `${owner}|${sorte}|${pf}|${compte}`;
   let memo = {};
   try { memo = (await chrome.storage.local.get(PERMIS_CLE))[PERMIS_CLE] || {}; } catch (_) { memo = {}; }
   const vu = memo[k];
@@ -46325,14 +46428,14 @@ async function permisGeste(sorte, site, opts = {}) {
   let r = null, code = 0;
   try {
     const rep = await fetch('https://vrm.center/api/compte?mode=permis', { method: 'POST', headers: { Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sorte, site: pf, ...(opts.cle ? { cle: String(opts.cle).slice(0, 120) } : {}), ...(opts.verifier ? { verifier: true } : {}) }), signal: signalDelai(SB_DELAI_LECTURE_MS) });
+      body: JSON.stringify({ sorte, site: pf, ...(compte ? { compte } : {}), ...(opts.cle ? { cle: String(opts.cle).slice(0, 120) } : {}), ...(opts.verifier ? { verifier: true } : {}) }), signal: signalDelai(SB_DELAI_LECTURE_MS) });
     code = rep ? rep.status : 0;
     r = rep ? await rep.json().catch(() => null) : null;
   } catch (_) { r = null; }
   const net = r && typeof r === 'object' && typeof r.ok === 'boolean' && (code === 200 || code === 403 || code === 429);
   if (!net) {
     // Serveur muet : la dernière réponse pour CETTE plateforme (oui ou non) ; seul un oui PAYANT récent laisse passer.
-    const der = Object.values(memo).filter((x) => x && x.owner === owner && x.pf === pf && x.r).sort((a, b) => Number(b.at) - Number(a.at))[0];
+    const der = Object.values(memo).filter((x) => x && x.owner === owner && x.pf === pf && String(x.compte || '') === compte && x.r).sort((a, b) => Number(b.at) - Number(a.at))[0];
     if (der && der.r.ok === true && der.r.plan !== 'gratuit' && Date.now() - Number(der.at || 0) < PERMIS_REPLI_MS) return { ok: true, plan: der.r.plan || null, repli: true };
     // Sinon la base (autre hôte) : abonnement pas encore exigé, ou propriétaire de l'installation ⇒ rien n'est limité.
     const base = await accesBaseExt(s);
@@ -46341,16 +46444,120 @@ async function permisGeste(sorte, site, opts = {}) {
   }
   const out = r.ok ? { ok: true, plan: r.plan || null, quota: r.quota || null } : { ok: false, plan: r.plan || null, raison: r.raison || 'plan', quota: r.quota || null, error: r.message || PHRASES_PERMIS[r.raison] || PHRASES_PERMIS.plan };
   if (String((await loadSession())?.user_id || '') !== owner) return { ok: false, raison: 'pas-su', error: PHRASES_PERMIS['compte-change'] };   // le compte VRM a changé pendant la demande
-  memo[k] = { owner, pf, at: Date.now(), r: out };
+  memo[k] = { owner, pf, compte, at: Date.now(), r: out };
+  if (!opts.verifier && out.quota) await oublierOffrePanneau();   // 5.746 (`offresplan`) : un geste compté ⇒ le panneau relit ce qui reste
   for (const [kk, v] of Object.entries(memo)) if (!v || Date.now() - Number(v.at || 0) > PERMIS_REPLI_MS) delete memo[kk];
   try { await chrome.storage.local.set({ [PERMIS_CLE]: memo }); } catch (_) {}
   return out;
 }
 // Le refus d'un permis, rendu comme les autres refus de la porte (`code`, `error`) : `plan` (offre) ou `quota`.
 const refusPermis = (pm) => ({ ok: false, code: pm.raison === 'quota' ? 'quota' : pm.raison === 'pas-su' ? 'permis-pas-su' : 'offre', quoi: 'offre', raison: pm.raison, quota: pm.quota || null, attendreMs: 0, error: pm.error });
+// ══ 5.746.0 (21 déc., `offresplan`) L'OFFRE DANS LE PANNEAU <offre-panneau-regle> ════════════════════════════════════
+// Julien (21 déc.) : « améliore l'extension pour toutes les offres ». Le panneau dit SON offre et ce qui lui reste, là où ça
+// compte (« 3 republications restantes ce mois », « 7 messages aux favoris restants », « 1 offre auto restante aujourd'hui »,
+// « 4 comptes sur 5 »). TOUT vient du serveur (`/api/compte?mode=abonnement` : plan, quotas lus en base, places de comptes,
+// droits de l'offre) ; rien n'est compté ici. Trois états, jamais un nombre deviné :
+//   · `lu`     : la réponse du serveur, il y a moins de OFFRE_TTL_MS ;
+//   · `libre`  : le serveur dit qu'aucune offre n'est encore exigée (`obligatoire: false`, plan `null`) : rien n'est limité ;
+//   · `pas-su` : rien lu (réseau, session, réponse d'une autre forme). Le panneau dit « — », une fois.
+// Un compteur que le serveur n'a pas lu (`utilise: null`) reste `reste: null` (« — »), jamais le plafond. La réponse LUE garde
+// son plan et ses droits OFFRE_GARDE_MS (24 h) pour la porte des sites (« pas su » au-delà) ; ses COMPTEURS ne valent que
+// OFFRE_TTL_MS : plus vieux ⇒ « — ». Le jour où un compteur repart est celui de SA période (la clé du serveur `M2026-12`,
+// `D2026-12-21`), pas une estimation. Le serveur décide toujours chaque geste (`permisGeste`) : ceci n'est qu'un DESSIN et
+// une porte en amont des séries (rien n'en part quand la série dépasse ce qui reste).
+// </offre-panneau-regle>
+const OFFRE_CLE = 'vrmOffrePanneau';
+const OFFRE_TTL_MS = 2 * 60000, OFFRE_GARDE_MS = 24 * 3600000;
+const OFFRE_PLANS = ['gratuit', 'extension', 'pro', 'solo'];
+const OFFRE_ACTIONS = ['republication', 'favori', 'offre'];
+const OFFRE_TARIFS = 'https://vrm.center/tarifs';
+// Le premier jour de la période SUIVANTE (heure de Paris), lu de la clé de période du serveur. Illisible ⇒ null.
+function offreRepart(cle) {
+  const s = String(cle || '');
+  let m = /^D(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (m) { const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + 1)); return d.toISOString().slice(0, 10); }
+  m = /^M(\d{4})-(\d{2})$/.exec(s);
+  if (m) { const d = new Date(Date.UTC(+m[1], +m[2], 1)); return d.toISOString().slice(0, 10); }
+  m = /^S(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (m) { const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + 7)); return d.toISOString().slice(0, 10); }
+  return null;
+}
+const entierOuNull = (x) => (Number.isInteger(x) && x >= 0 ? x : null);
+// La réponse du serveur, mise à la forme du panneau. Une forme inattendue ⇒ null (pas su), jamais un défaut inventé.
+function offreDeReponse(j, at) {
+  if (!j || typeof j !== 'object' || j.ok !== true) return null;
+  const plan = OFFRE_PLANS.includes(j.plan) ? j.plan : null;
+  if (!plan) return j.obligatoire === false ? { etat: 'libre', plan: null, quotas: null, comptes: null, droits: null, at } : null;
+  const dr = j.droits && typeof j.droits === 'object' ? j.droits : null;
+  if (!dr) return null;
+  const droits = { plateformes: Array.isArray(dr.plateformes) ? dr.plateformes.map(String) : null, kops: dr.kops === true, filigrane: plan === 'pro' ? dr.filigrane !== false : dr.filigrane === true, numerosVrm: plan === 'pro' ? dr.numerosVrm !== false : dr.numerosVrm === true, achatsRelies: plan === 'pro' ? dr.achatsRelies !== false : dr.achatsRelies === true };
+  let quotas = null;
+  if (plan === 'gratuit') {
+    quotas = {};
+    for (const a of OFFRE_ACTIONS) {
+      const q = j.quotas && j.quotas[a];
+      const plafond = q ? entierOuNull(q.plafond) : null;
+      const utilise = q ? entierOuNull(q.utilise) : null;
+      quotas[a] = { plafond, utilise, reste: plafond != null && utilise != null ? Math.max(0, plafond - utilise) : null, periode: q && ['jour', 'mois', 'semaine'].includes(q.periode) ? q.periode : null, repart: q ? offreRepart(q.cle) : null };
+    }
+  }
+  const cv = j.comptesVinted && typeof j.comptesVinted === 'object' ? j.comptesVinted : null;
+  const comptes = cv && entierOuNull(cv.plafond) ? { plafond: cv.plafond, utilises: entierOuNull(cv.utilises) } : null;
+  return { etat: 'lu', plan, quotas, comptes, droits, at };
+}
+let _offreEnVol = null;
+async function offrePanneau(opts = {}) {
+  const s = await loadSession().catch(() => null);
+  const owner = String((s && s.user_id) || '');
+  if (!owner || !s.access_token) return { etat: 'pas-su', raison: 'pas-connecte', plan: null };
+  let memo = null;
+  try { memo = (await chrome.storage.local.get(OFFRE_CLE))[OFFRE_CLE] || null; } catch (_) { memo = null; }
+  if (memo && memo.owner !== owner) memo = null;
+  const age = memo ? Date.now() - Number(memo.at || 0) : Infinity;
+  if (!opts.frais && memo && memo.o && age >= 0 && age < OFFRE_TTL_MS) return memo.o;
+  if (!_offreEnVol) _offreEnVol = (async () => {
+    try {
+      const r = await fetch(ABONNEMENT_API, { headers: { Authorization: `Bearer ${s.access_token}` }, cache: 'no-store', signal: signalDelai(SB_DELAI_LECTURE_MS) });
+      const j = r && r.ok ? await r.json().catch(() => null) : null;
+      return offreDeReponse(j, Date.now());
+    } catch (_) { return null; }
+  })().finally(() => { _offreEnVol = null; });
+  const o = await _offreEnVol;
+  if (String((await loadSession().catch(() => null))?.user_id || '') !== owner) return { etat: 'pas-su', raison: 'compte-change', plan: null };
+  if (o) { try { await chrome.storage.local.set({ [OFFRE_CLE]: { owner, at: o.at, o } }); } catch (_) {} return o; }
+  // Rien lu : la dernière réponse lue garde son plan et ses droits 24 h (la porte des sites), ses compteurs deviennent « — ».
+  if (memo && memo.o && memo.o.etat !== 'pas-su' && age >= 0 && age < OFFRE_GARDE_MS) {
+    const v = JSON.parse(JSON.stringify(memo.o));
+    if (v.quotas) for (const a of Object.keys(v.quotas)) { v.quotas[a].reste = null; v.quotas[a].utilise = null; }
+    if (v.comptes) v.comptes.utilises = null;
+    v.ancien = true;
+    return v;
+  }
+  return { etat: 'pas-su', raison: 'serveur', plan: null };
+}
+// Un geste décompté par le serveur : la copie du panneau est oubliée (le prochain affichage relit le compteur).
+async function oublierOffrePanneau() { try { await chrome.storage.local.remove(OFFRE_CLE); } catch (_) {} }
+// LE SITE dans l'offre (Leboncoin, Vestiaire, eBay : Tout VRM seul) : UNE porte, `plateformeDansOffre` (enveloppe `avecRetours`,
+// tranchée par le serveur) ; le panneau lit la même chose dans `offrePanneau().droits.plateformes` pour dire SA ligne calme.
+// UNE SÉRIE (atelier « Republier », lot de messages aux favoris) qui dépasse ce qui reste n'est PAS lancée à moitié : refusée
+// entière, avec ce qui reste et le jour où ça repart. Gratuit seul (les autres offres n'ont pas de compteur). Offre pas lue ⇒ la
+// série part et le serveur décide chaque geste (`permisGeste`, ses propres replis) : jamais un refus sur une supposition.
+async function refusSerieOffre(action, n) {
+  const o = await offrePanneau({ frais: true });
+  if (!o || o.etat !== 'lu' || o.plan !== 'gratuit' || !o.quotas || !o.quotas[action]) return null;
+  const q = o.quotas[action];
+  const noms = { republication: ['republication', 'republications'], favori: ['message aux favoris', 'messages aux favoris'], offre: ['offre acceptée', 'offres acceptées'] };
+  const nom = (k) => noms[action][k === 1 ? 0 : 1];
+  const quand = q.repart ? ` Ça repart le ${new Date(q.repart + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' })}.` : '';
+  if (q.reste === null) return { ok: false, code: 'quota-pas-su', quota: q, raison: `Je n’ai pas pu lire ce qui te reste ce mois-ci : rien n’est parti. Réessaie dans un moment.` };
+  if (q.reste >= n) return null;
+  return { ok: false, code: 'quota', quota: q, tarifs: OFFRE_TARIFS,
+    raison: q.reste === 0 ? `Plus de ${nom(2)} dans l’offre Gratuit : rien n’est parti.${quand} L’offre Extension (10 €) les ouvre sans limite.`
+      : `Il te reste ${q.reste} ${nom(q.reste)} : tu en as choisi ${n}, rien n’est parti. Choisis-en ${q.reste} au plus.${quand}` };
+}
 async function garde(uid, acc, opts = {}) {
   // (5.742) Un geste SANS sorte (son clic) : le serveur le permet-il ? Avec une sorte : `porteDiscretion` plus bas le demande.
-  if (!opts.sorte) { const pm = await permisGeste('clic', 'vinted', {}); if (!pm.ok) return refusPermis(pm); }
+  if (!opts.sorte) { const pm = await permisGeste('clic', 'vinted', { compte: uid }); if (!pm.ok) return refusPermis(pm); }
   { const rb = await secuRobotDit('vinted', uid); if (rb) return rb; }   // (5.366) vérification anti-robot en cours : rien
   { const cb = await pauseCompteBloqueDit(uid); if (cb) return cb; }     // (5.409) compte bloqué, annonces en pause : rien d'automatique
   const pause = await pauseVinted();
@@ -69808,12 +70015,31 @@ function tiersReleveNet(msg) {
   const statut = Number.isInteger(msg.statut) && msg.statut >= 100 && msg.statut < 600 ? msg.statut : 0;
   return { hoteApi, chemin, methode, op, statut, forme };
 }
+// ══ (21 déc., offres finales) KOPS : L'OFFRE TOUT VRM (20 €) SEULE ═════════════════════════════════════════════════════
+// Julien (21 déc.) : « pour Kops, c'est que dans la version à 20 € ». Avant de RANGER ce que la page Kops a lu, le SERVEUR
+// dit si l'offre le permet (`permisGeste('kops')`, vérifié sans rien décompter, gardé 60 s). Refusé ⇒ rien n'est rangé, la
+// raison est rendue (« Kops est dans l'offre Tout VRM ») ; V-Tools n'est pas concerné. « Pas su » ⇒ rien n'est rangé non plus
+// (la base refuse de toute façon une écriture au Gratuit et à l'Extension : 063 §5).
+async function tiersKopsPermis(outil) {
+  if (!outil || outil.nom !== 'kops') return null;
+  const pm = await permisGeste('kops', 'vinted', { verifier: true });
+  return pm && pm.ok ? null : { ok: false, code: pm && pm.raison === 'kops' ? 'offre-kops' : 'permis', raison: pm ? pm.raison : 'pas-su', error: (pm && pm.error) || PHRASES_PERMIS.kops };
+}
+// ══ (21 déc. soir, offres finales) LE FILIGRANE DE VRM : L'OFFRE TOUT VRM (20 €) SEULE ═══════════════════════════════════
+// LA porte de l'extension, du même nom que celle de l'app (src/abonnement/filigraneOffre.js) : le SERVEUR dit si l'offre
+// permet la marque (`permisGeste('filigrane')`, vérifié sans rien décompter, gardé 60 s). Refusé ou « pas su » ⇒ l'extension
+// ne relit aucune marque (ancienne annonce reconnue, N° suivi) ; « Republier à la main » reste, sans marque.
+async function filigraneDansOffre() {
+  const pm = await permisGeste('filigrane', 'vinted', { verifier: true });
+  return !!(pm && pm.ok);
+}
 async function tiersRecevoirForme(msg, sender) {
   if (!sender || sender.id !== chrome.runtime.id || !sender.tab || (sender.frameId || 0) !== 0) return { ok: false, code: 'origine' };
   let hote = ''; try { hote = new URL(String(sender.tab.url || sender.url || '')).hostname.toLowerCase(); } catch (_) {}
   const outil = tiersOutilDe(hote);
   if (!outil) return { ok: false, code: 'hote' };
   if (!(await tiersEnService())) return { ok: false, code: 'eteint' };
+  { const kp = await tiersKopsPermis(outil); if (kp) return kp; }   // (21 déc.) Kops : l'offre Tout VRM seule
   const r = tiersReleveNet(msg);
   // L'API relevée doit être du MÊME outil que l'onglet.
   if (!r || tiersOutilDe(r.hoteApi) !== outil) return { ok: false, code: 'forme' };
@@ -70017,6 +70243,7 @@ async function tiersRecevoirAchats(msg, sender) {
   const outil = tiersOutilDe(hote);
   if (!outil) return { ok: false, code: 'hote' };
   if (!(await tiersEnService())) return { ok: false, code: 'eteint' };
+  { const kp = await tiersKopsPermis(outil); if (kp) return kp; }   // (21 déc.) Kops : l'offre Tout VRM seule
   // 7 déc. (« fait une intermediaire ») : la grande et la petite (« VRM Kops ») peuvent être là toutes les deux — UNE seule
   // range ce qu'elle lit (le tour `kops_lecteur`), l'autre se tait (et le dit dans sa fenêtre / son panneau).
   if (!(await tiersJeLis(outil.code))) return { ok: true, tais: true, code: 'autre-lit' };
@@ -70076,6 +70303,7 @@ async function tiersRecevoirDiscussions(msg, sender) {
   const outil = tiersOutilDe(hote);
   if (!outil) return { ok: false, code: 'hote' };
   if (!(await tiersEnService())) return { ok: false, code: 'eteint' };
+  { const kp = await tiersKopsPermis(outil); if (kp) return kp; }   // (21 déc.) Kops : l'offre Tout VRM seule
   if (!(await tiersJeLis(outil.code))) return { ok: true, tais: true, code: 'autre-lit' };
   const l = (Array.isArray(msg && msg.discussions) ? msg.discussions.slice(0, 100) : []).map(tiersDiscussionNette).filter(Boolean);
   if (!l.length) return { ok: false, code: 'vide' };

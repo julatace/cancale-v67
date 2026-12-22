@@ -90,11 +90,35 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pulsanti pieni: angoli netti, ovunque', 'Un solo raggio, niente più capsula arrotondata.'],
     de: ['Volle Knöpfe: klare Ecken, überall', 'Ein Radius, keine runde Kapsel mehr.'],
   },
+  'publier-en-serie': {
+    en: ['Bulk listing, clean background', 'Your photos become ready items, for free.'],
+    es: ['Publicar en serie, fondo limpio', 'Tus fotos se vuelven artículos listos, gratis.'],
+    it: ['Pubblica in serie, sfondo pulito', 'Le tue foto diventano articoli pronti, gratis.'],
+    de: ['Serien-Upload, sauberer Hintergrund', 'Deine Fotos werden fertige Artikel, kostenlos.'],
+  },
+  'publier-guide-direct': {
+    en: ['Publish: guided, followed live', 'Real Vinted categories, every step shown, live once read back.'],
+    es: ['Publicar: guiado y en directo', 'Categorías reales de Vinted, cada paso visible, en línea comprobado.'],
+    it: ['Pubblica: guidato, seguito dal vivo', 'Vere categorie Vinted, ogni passo visibile, online verificato.'],
+    de: ['Veröffentlichen: geführt, live verfolgt', 'Echte Vinted-Kategorien, jeder Schritt sichtbar, online geprüft.'],
+  },
+  'nouvel-article-pas-a-pas': {
+    en: ['New item: guided step by step', 'Your photos fill in the listing, you check, you publish.'],
+    es: ['Nuevo artículo: guiado paso a paso', 'Tus fotos rellenan la ficha, revisas y publicas.'],
+    it: ['Nuovo articolo: guidato passo passo', 'Le tue foto compilano la scheda, controlli e pubblichi.'],
+    de: ['Neuer Artikel: Schritt für Schritt', 'Deine Fotos füllen das Inserat, du prüfst, du veröffentlichst.'],
+  },
   'vente-achat-kops': {
     en: ['Link a sale to a Kops purchase', 'Your Kops purchases in “Link a purchase”, marked Kops.'],
     es: ['Vincular una venta a una compra Kops', 'Tus compras Kops en «Vincular una compra», marcadas Kops.'],
     it: ['Collega una vendita a un acquisto Kops', 'I tuoi acquisti Kops in «Collega un acquisto», segnati Kops.'],
     de: ['Verkauf mit Kops-Kauf verknüpfen', 'Deine Kops-Käufe in „Kauf verknüpfen“, als Kops markiert.'],
+  },
+  'offres-finales': {
+    en: ['Three plans: Free, Extension, All of VRM', 'Free, €10 the extension, €20 all of VRM with Kops.'],
+    es: ['Tres planes: Gratis, Extensión, Todo VRM', 'Gratis, 10 € la extensión, 20 € todo VRM con Kops.'],
+    it: ['Tre piani: Gratis, Estensione, Tutto VRM', 'Gratis, 10 € l’estensione, 20 € tutto VRM con Kops.'],
+    de: ['Drei Tarife: Kostenlos, Erweiterung, VRM komplett', 'Kostenlos, 10 € die Erweiterung, 20 € VRM komplett mit Kops.'],
   },
   'kops-points-relais': {
     en: ['Kops: the pickup point of each purchase', 'Arrives at shows the point, the code and all of Kops.'],
