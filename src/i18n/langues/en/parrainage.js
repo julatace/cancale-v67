@@ -66,7 +66,7 @@ export default {
   "parrain.choix.libelle": "How to receive your earnings",
   "parrain.choix.credit": "My subscription",
   "parrain.choix.virement": "Bank transfer",
-  "parrain.choix.creditPhrase": "Taken off your next invoice.",
+  "parrain.choix.creditPhrase": "Pays your subscription: deducted, no minimum.",
   "parrain.choix.virementPhrase": "Next transfer: from {seuil}.",
   "parrain.choix.plusAbonne": "No active subscription: your earnings go by bank transfer, from {seuil}.",
   "parrain.choix.plusAbonneRefus": "Without an active subscription, your earnings go by bank transfer.",

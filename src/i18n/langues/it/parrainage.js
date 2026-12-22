@@ -66,7 +66,7 @@ export default {
   "parrain.choix.libelle": "Come ricevere i guadagni",
   "parrain.choix.credit": "Abbonamento",
   "parrain.choix.virement": "Bonifico",
-  "parrain.choix.creditPhrase": "Scalato dalla prossima fattura.",
+  "parrain.choix.creditPhrase": "Paga il tuo abbonamento: scalato, senza minimo.",
   "parrain.choix.virementPhrase": "Prossimo bonifico: da {seuil}.",
   "parrain.choix.plusAbonne": "Nessun abbonamento attivo: i tuoi guadagni arrivano con bonifico, da {seuil}.",
   "parrain.choix.plusAbonneRefus": "Senza abbonamento attivo, i tuoi guadagni arrivano con bonifico.",

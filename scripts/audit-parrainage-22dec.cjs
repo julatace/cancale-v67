@@ -64,7 +64,14 @@ const imp = (f) => import(pathToFileURL(path.join(RACINE, f)).href);
       for (const [k, v] of u.searchParams) { const e = /^eq\.(.*)$/.exec(v); if (e) l = l.filter((x) => String(x[k]) === e[1]); }
       return rep(l);
     }
-    if (m === 'POST') { const b = JSON.parse(o.body); for (const x of b) { T[table].push(x); ecrits.push([table, x]); } return rep(null, 201); }
+    if (m === 'POST') {
+      const b = JSON.parse(o.body);
+      // La clé primaire `id` de parrainage_versements (049) : un doublon est refusé comme Postgres (23505).
+      await new Promise((r) => setTimeout(r, 5));   // les deux requêtes concurrentes ont lu AVANT d'écrire
+      for (const x of b) { if (x.id && T[table].some((y) => y.id === x.id)) return rep({ code: '23505', message: 'duplicate key value violates unique constraint' }, 409); }
+      for (const x of b) { T[table].push({ id: x.id || 'auto-' + Math.random(), ...x }); ecrits.push([table, x]); }
+      return rep(null, 201);
+    }
     return rep({}, 405);
   };
   let G = {};
@@ -73,9 +80,11 @@ const imp = (f) => import(pathToFileURL(path.join(RACINE, f)).href);
     const le = '2026-12-22';
     const trop = await G.noterVerseParrain({ parrain: P, centimes: 5086, le }, NOW);
     dit(trop.http === 409 && trop.corps.raison === 'depasse' && !T.parrainage_versements.length, 'D1 « Payé » 50,86 € pour 50,85 € dus : 409 depasse, rien écrit', JSON.stringify(trop));
-    const un = await G.noterVerseParrain({ parrain: P, centimes: 5085, le }, NOW);
+    const [a, b] = await Promise.all([G.noterVerseParrain({ parrain: P, centimes: 5085, le }, NOW), G.noterVerseParrain({ parrain: P, centimes: 5085, le }, NOW)]);
+    dit([a.http, b.http].sort().join() === '200,409' && [a, b].some((x) => x.corps.raison === 'deja-verse') && T.parrainage_versements.length === 1, 'D1 deux appels SIMULTANÉS : un noté, l’autre refusé 409 deja-verse, UNE ligne', JSON.stringify([a, b, T.parrainage_versements.length]));
     const deux = await G.noterVerseParrain({ parrain: P, centimes: 5085, le }, NOW);
-    dit(un.http === 200 && deux.http === 409 && deux.corps.raison === 'deja-verse' && T.parrainage_versements.length === 1, 'D1 double appel : le 1er noté, le 2e refusé 409 deja-verse, UNE ligne', JSON.stringify([un, deux, T.parrainage_versements.length]));
+    dit(deux.http === 409 && deux.corps.raison === 'deja-verse' && T.parrainage_versements.length === 1, 'D1 un 3e appel ensuite : refusé 409 deja-verse, toujours UNE ligne', JSON.stringify([deux, T.parrainage_versements.length]));
+    if (typeof G.idVersement === 'function') dit(G.idVersement(P, 1) === G.idVersement(P, 1) && G.idVersement(P, 1) !== G.idVersement(P, 2) && /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(G.idVersement(P, 1)), 'D1 l’id du versement est déterminé (parrain, n°) : un uuid valide pour la clé primaire');
     if (typeof G.poserIban === 'function') {
       const n = ecrits.length;
       const ib = await G.poserIban(P, 'FR7630006000011234567890189', 'Camille Martin', NOW);
@@ -105,6 +114,18 @@ const imp = (f) => import(pathToFileURL(path.join(RACINE, f)).href);
   dit(/\['inconnu', 'ferme'\]\.includes\(etatCodeParrain\)/.test(cx), 'D3 un code inconnu ou fermé ne part pas avec le compte (l’inscription reste possible)');
   const pr = lire('api/_lib/parrainage.js');
   dit(/String\(parrain\) === String\(u\.id\)\) return \{ ok: false, http: 400, raison: 'soi-meme'/.test(pr), 'D3 pas d’auto-parrainage : refusé côté serveur');
+
+  // ── D5 « Payer mon abonnement avec » (crédit, sans minimum) OU virement (dès 50 €) : l'un exclut l'autre ──
+  if (typeof R.etatsGains === 'function' && typeof R.chiffresParrain === 'function') {
+    const g = [{ facture: 'in_x', filleul: 'f1', montant_centimes: 339, facture_centimes: 1699, paye_le: new Date(NOW - 20 * J).toISOString(), due_le: new Date(NOW - 6 * J).toISOString() }];
+    const v = new Set(['f1']);
+    const cr = R.etatsGains({ gains: g, choix: [{ mode: 'credit', le: new Date(NOW - 30 * J).toISOString() }], verifies: v, maintenant: NOW, abonne: true })[0];
+    const vi = R.etatsGains({ gains: g, choix: [{ mode: 'virement', le: new Date(NOW - 30 * J).toISOString() }], verifies: v, maintenant: NOW, abonne: true })[0];
+    const cc = R.chiffresParrain({ gains: g, choix: [{ mode: 'credit', le: new Date(NOW - 30 * J).toISOString() }], verifies: v, maintenant: NOW, abonne: true });
+    dit(cr.etat === 'a-crediter' && vi.etat === 'a-verser' && cc.aVerserCentimes === 0 && cc.aCrediterCentimes === 339, 'D5 le même gain de 3,39 € : déduit de l’abonnement (sans minimum) OU à verser, jamais les deux', JSON.stringify([cr.etat, vi.etat, cc.aVerserCentimes, cc.aCrediterCentimes]));
+  }
+  dit(/cle: 'credit'[^\n]*cle: 'virement'/.test(ecran) && /<Segmente /.test(ecran), 'D5 l’écran propose les deux choix (« Mon abonnement » / « Virement »), un seul actif');
+  dit(/"parrain\.choix\.creditPhrase": "[^"]*sans minimum/.test(fr), 'D5 « déduit, sans minimum » est dit');
 
   // ── D4 l'Administration ─────────────────────────────────────────────────
   const adm = lire('src/composants/AdminComptes.jsx');

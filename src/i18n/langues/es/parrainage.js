@@ -66,7 +66,7 @@ export default {
   "parrain.choix.libelle": "Cómo recibir tus ganancias",
   "parrain.choix.credit": "Mi suscripción",
   "parrain.choix.virement": "Transferencia",
-  "parrain.choix.creditPhrase": "Descontado de tu próxima factura.",
+  "parrain.choix.creditPhrase": "Paga tu suscripción: descontado, sin mínimo.",
   "parrain.choix.virementPhrase": "Próxima transferencia: desde {seuil}.",
   "parrain.choix.plusAbonne": "Sin suscripción activa: tus ganancias van por transferencia, desde {seuil}.",
   "parrain.choix.plusAbonneRefus": "Sin suscripción activa, tus ganancias van por transferencia.",

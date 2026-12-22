@@ -2531,14 +2531,19 @@ personne de me contacter et on échangera » ; « pour éviter que je fasse 2 fo
    `decisionVersement` refuse 409 `deja-verse` (rien dû) ou `depasse` (plus que le dû). Côté Julien :
    référence de virement `referenceVirement` = « VRM P- » + 6 signes du code + « - » + (versements + 1),
    bouton « Payé » grisé pendant l'envoi et après le succès, question si un versement du même montant date
-   de moins de 30 jours (`versementRecent`). ⚠️ Limite connue : deux requêtes au même instant pourraient
-   passer toutes deux (pas de contrainte en base, aucune migration demandée) ; le bouton grisé et la relecture
-   serveur couvrent le 2e clic, l'autre appareil et l'onglet resté ouvert.
+   de moins de 30 jours (`versementRecent`). **Atomique sans migration** : l'`id` du versement (clé primaire
+   de la 049) est déterminé par (parrain, n° = versements notés + 1) — `idVersement` (uuid tiré d'un sha256) ;
+   deux « Payé » simultanés calculent le même id, la base refuse le second (23505 ⇒ 409 `deja-verse`).
+   Insertion simple, jamais `on_conflict`. Testé « deux appels simultanés » (audit D1, banc Q6) : sur le code
+   d'avant, `[200, 200, 2 lignes]`.
+5. **« Payer mon abonnement avec »** : le choix `credit` (« Mon abonnement », « Paie ton abonnement : déduit,
+   sans minimum. ») et « Virement » sont un `Segmente` (un seul actif) ; un même gain est soit à créditer soit
+   à verser (`etatsGains`, mode à l'échéance), jamais les deux (audit D5).
 4. **Administration** (`src/composants/AdminComptes.jsx`, `DuAuxParrains`) : tuile « Dû aux parrains » —
    à verser (≥ 50 €), dû au total (même sous le seuil, `duCentimes`), nombre de parrains ; la liste
    `ParrainsAVerser` s'ouvre depuis la tuile (chargée à la demande) ; pas su ⇒ « — » + raison.
 
-Preuves : `scripts/audit-parrainage-22dec.cjs` (21 verts ; sur `origin/main` : 13 rouges dont « double
-appel : 200, 200, 3 lignes ») ; `scripts/bancs/parrainage-20-serveur.cjs` (100 verts, `--prouve` 37/37
-mutations dont `gains:verse-sans-controle`, `regle:depasse-ignore`, `compte:iban-encore-pose`) ;
+Preuves : `scripts/audit-parrainage-22dec.cjs` (26 verts ; sur `origin/main` : 13 rouges dont « double
+appel : 200, 200, 3 lignes ») ; `scripts/bancs/parrainage-20-serveur.cjs` (101 verts, `--prouve` 38/38
+mutations dont `gains:id-aleatoire`, `gains:verse-sans-controle`, `regle:depasse-ignore`, `compte:iban-encore-pose`) ;
 `scripts/bancs/parrainage-ecran.cjs` (E2 « Retirer mes gains », E8 référence / grisé / question).

@@ -66,7 +66,7 @@ export default {
   "parrain.choix.libelle": "So bekommst du dein Geld",
   "parrain.choix.credit": "Mein Abo",
   "parrain.choix.virement": "Überweisung",
-  "parrain.choix.creditPhrase": "Von deiner nächsten Rechnung abgezogen.",
+  "parrain.choix.creditPhrase": "Zahlt dein Abo: abgezogen, ohne Mindestbetrag.",
   "parrain.choix.virementPhrase": "Nächste Überweisung: ab {seuil}.",
   "parrain.choix.plusAbonne": "Kein laufendes Abo: deine Einnahmen kommen per Überweisung, ab {seuil}.",
   "parrain.choix.plusAbonneRefus": "Ohne laufendes Abo kommen deine Einnahmen per Überweisung.",

@@ -66,7 +66,7 @@ export default {
   "parrain.choix.libelle": "Comment recevoir tes gains",
   "parrain.choix.credit": "Mon abonnement",
   "parrain.choix.virement": "Virement",
-  "parrain.choix.creditPhrase": "Déduit de ta prochaine facture.",
+  "parrain.choix.creditPhrase": "Paie ton abonnement : déduit, sans minimum.",
   "parrain.choix.virementPhrase": "Prochain virement : dès {seuil}.",
   "parrain.choix.plusAbonne": "Plus d’abonnement en cours : tes gains partent par virement, dès {seuil}.",
   "parrain.choix.plusAbonneRefus": "Sans abonnement en cours, tes gains partent par virement.",

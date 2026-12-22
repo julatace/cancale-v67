@@ -65,6 +65,7 @@ const MUTATIONS = {
   // (22 déc.) Jamais deux fois le même virement ; plus d'IBAN.
   'gains:verse-sans-controle': ['api/_lib/parrainage-gains.js', "  if (!d.ok) return { http: 409, corps: { ok: false, raison: d.refus, resteCentimes: reste.centimes } };", ''],
   'regle:depasse-ignore': ['api/_lib/parrainage-regle.js', "  if (c > reste) return { refus: 'depasse', resteCentimes: reste };", ''],
+  'gains:id-aleatoire': ['api/_lib/parrainage-gains.js', "[{ id: idVersement(parrain, n), parrain,", "[{ id: crypto.randomUUID(), parrain,"],
   'regle:recent-sans-delai': ['api/_lib/parrainage-regle.js', '    if (Number.isFinite(t) && maintenant - t < jours * 86400000 && (!le || t > Date.parse(le))) le = new Date(t).toISOString();', '    if (Number.isFinite(t) && (!le || t > Date.parse(le))) le = new Date(t).toISOString();'],
   'regle:reference-fixe': ['api/_lib/parrainage-regle.js', '  const n = Math.max(0, Math.floor(Number(nVersements) || 0)) + 1;', '  const n = 1;'],
   'compte:iban-encore-pose': ['api/compte.js', "      const r = await poserIban();\n      return repondre(res, r.http, { ok: false, raison: r.raison, message: r.message });", "      return repondre(res, 200, { ok: true, iban: 'FR76 •••• 0189' });"],
@@ -135,7 +136,7 @@ const SCH = {
   parrainage_annulations: { uniques: [['cle', 'signal']] },
   parrainage_choix: { defauts: { id: () => crypto.randomUUID() } },
   parrainage_iban: { uniques: [['parrain']] },
-  parrainage_versements: { defauts: { id: () => crypto.randomUUID() } },
+  parrainage_versements: { uniques: [['id']], defauts: { id: () => crypto.randomUUID() } },   // id = clé primaire (049)
 };
 const T049 = ['parrainage_gains', 'parrainage_annulations', 'parrainage_choix', 'parrainage_iban', 'parrainage_versements'];
 let db, stripe, soldes, coupons, cartes, idem, absentes;
@@ -358,9 +359,12 @@ const facture = (client, o = {}) => {
     dit(lr.duCentimes >= 5085 && lr.nPrets >= 1, 'la vue rend le total dû (même sous le seuil) et le nombre de prêts', JSON.stringify([lr.duCentimes, lr.nPrets]));
     const trop = await appel({ method: 'POST', mode: 'partenaires', headers: session(JULIEN), corps: { action: 'verse-parrain', parrain: E.p, centimes: 5086, le: iso(NOW).slice(0, 10) } });
     dit(trop.code === 409 && trop.corps.raison === 'depasse' && !db.t.parrainage_versements.some((x) => x.parrain === E.p), '« Versé » plus grand que le dû (50,86 € pour 50,85 €) : refusé 409 « depasse », rien d’écrit', JSON.stringify(trop.corps));
-    const v1 = await appel({ method: 'POST', mode: 'partenaires', headers: session(JULIEN), corps: { action: 'verse-parrain', parrain: E.p, centimes: 5085, le: iso(NOW).slice(0, 10) } });
+    // Deux « Payé » SIMULTANÉS (deux appareils, double toucher) : un seul est noté.
+    const [v1, v1b] = await Promise.all([1, 2].map(() => appel({ method: 'POST', mode: 'partenaires', headers: session(JULIEN), corps: { action: 'verse-parrain', parrain: E.p, centimes: 5085, le: iso(NOW).slice(0, 10) } })));
+    const nv = db.t.parrainage_versements.filter((x) => x.parrain === E.p).length;
+    dit([v1.code, v1b.code].sort().join() === '200,409' && nv === 1 && [v1, v1b].some((x) => x.corps.raison === 'deja-verse'), 'deux « Payé » simultanés : un noté (200), l’autre refusé 409 deja-verse, UNE ligne', JSON.stringify([v1.code, v1b.code, nv]));
     const l3 = (await appel({ mode: 'partenaires', headers: session(JULIEN), query: { vue: 'parrains' } })).corps.parrains.find((x) => x.parrain === E.p);
-    dit(v1.code === 200 && !l3, '« Versé » noté ⇒ plus rien à verser');
+    dit(!l3, '« Versé » noté ⇒ plus rien à verser');
     const v2 = await appel({ method: 'POST', mode: 'partenaires', headers: session(JULIEN), corps: { action: 'verse-parrain', parrain: E.p, centimes: 5085, le: iso(NOW).slice(0, 10) } });
     dit(v2.code === 409 && v2.corps.raison === 'deja-verse' && db.t.parrainage_versements.filter((x) => x.parrain === E.p).length === 1, '2e clic sur « Versé » (même montant) : refusé 409 « deja-verse », UN seul versement', JSON.stringify([v2.code, v2.corps, db.t.parrainage_versements.filter((x) => x.parrain === E.p).length]));
     dit(R.referenceVirement('ABCDEFGH', 1) === 'VRM P-ABCDEF-2' && R.referenceVirement('', 0, 'aaaaaaaa-1111') === 'VRM P-AAAAAA-1', 'la règle : 2e versement ⇒ « -2 » ; sans code ⇒ l’identifiant');

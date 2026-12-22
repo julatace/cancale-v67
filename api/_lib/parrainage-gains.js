@@ -19,6 +19,7 @@
 //    La table `parrainage_iban` (049) reste, vide ; seul l'export RGPD la relit (ce qu'on
 //    détiendrait encore serait rendu, masqué).
 // ═══════════════════════════════════════════════════════════════════════════
+import { createHash } from 'node:crypto';
 import { sbCle } from './cle.js';
 import { stripeApi, stripePret } from './stripe.js';
 import { fetchAvecDelai } from './fetch-delai.js';
@@ -437,8 +438,14 @@ export async function noterVerseParrain(corps, maintenant = Date.now()) {
   if (reste.absent) return { http: 409, corps: { ok: false, raison: 'non-installe' } };
   const d = decisionVersement({ resteCentimes: reste.centimes, centimes: cts });
   if (!d.ok) return { http: 409, corps: { ok: false, raison: d.refus, resteCentimes: reste.centimes } };
-  const w = await ecrire('POST', 'parrainage_versements', [{ parrain, montant_centimes: cts, verse_le: le, cree: new Date(maintenant).toISOString() }]);
-  return w.ok ? { http: 200, corps: { ok: true } } : { http: w.absent ? 409 : 503, corps: { ok: false, raison: w.absent ? 'non-installe' : 'ecriture' } };
+  // ATOMIQUE sans migration : l'`id` (clé primaire de la 049) est DÉTERMINÉ par (parrain, n° du versement =
+  // versements déjà notés + 1). Deux « Payé » simultanés calculent le même id : la base garde le premier et
+  // refuse le second (23505 ⇒ 409 deja-verse). Insertion simple, jamais `on_conflict` (rien n'est fusionné).
+  const n = reste.nVersements + 1;
+  const w = await ecrire('POST', 'parrainage_versements', [{ id: idVersement(parrain, n), parrain, montant_centimes: cts, verse_le: le, cree: new Date(maintenant).toISOString() }]);
+  if (w.ok) return { http: 200, corps: { ok: true, numero: n } };
+  if (w.status === 409 || /23505|duplicate key/i.test(w.texte || '')) return { http: 409, corps: { ok: false, raison: 'deja-verse' } };
+  return { http: w.absent ? 409 : 503, corps: { ok: false, raison: w.absent ? 'non-installe' : 'ecriture' } };
 }
 
 // Le reste dû par virement à UN parrain (la règle de `listeAVerser`, pour lui seul) · null pas su.
@@ -452,7 +459,12 @@ async function resteDu(parrain, maintenant = Date.now()) {
   if ([g, c, ve].some((x) => !x.ok && x.absent)) return { absent: true };
   if (!g.ok || !c.ok || !ve.ok || !pr || ab === undefined) return null;
   const ch = chiffresParrain({ gains: g.lignes, choix: c.lignes, verifies: pr.verifies, versements: ve.lignes, maintenant, abonne: ab });
-  return { centimes: ch.aVerserCentimes };
+  return { centimes: ch.aVerserCentimes, nVersements: ve.lignes.length };
+}
+// L'identifiant (uuid) du n-ième versement d'un parrain : le même pour deux requêtes concurrentes.
+export function idVersement(parrain, n) {
+  const h = createHash('sha256').update(`vrm-parrainage-versement:${String(parrain).toLowerCase()}:${Number(n)}`).digest('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-${((parseInt(h[16], 16) & 3) | 8).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 // Les codes de parrainage (pour la référence du virement) · null pas su (la référence prend alors l'identifiant).
 async function codesDe(owners) {
