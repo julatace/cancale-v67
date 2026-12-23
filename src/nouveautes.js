@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (23 déc., Julien : « il vaut mieux les garder fermés… On laisse le bouton, mais on met Arrive bientôt. »)
+  { id: 'sites-arrive-bientot', date: '2026-12-23', titre: 'Leboncoin et Vestiaire : arrive bientôt', phrase: 'Leur bouton reste dans le Menu, marqué « Arrive bientôt ».', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., ext-pilotage) Interrupteurs par fonction, version d'abord pour lui, retour en un clic, pannes anonymes.
   { id: 'extension-pilotage', date: '2026-12-23', titre: 'Administration : piloter l’extension des clients', phrase: 'Couper une fonction, choisir la version, voir les pannes.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
   // (23 déc., 14 h 27) Julien : « c'est à partir de 19,99 la compta » ; « tu peux voir tes achats et tes ventes, mais pas la somme », « ni les analyses ».

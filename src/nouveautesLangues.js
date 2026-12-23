@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'sites-arrive-bientot': {
+    en: ['Leboncoin and Vestiaire: coming soon', 'Their button stays in the Menu, marked “Coming soon”.'],
+    es: ['Leboncoin y Vestiaire: llegan pronto', 'Su botón sigue en el Menú, marcado «Llega pronto».'],
+    it: ['Leboncoin e Vestiaire: in arrivo', 'Il loro pulsante resta nel Menu, con «In arrivo».'],
+    de: ['Leboncoin und Vestiaire: kommen bald', 'Ihr Knopf bleibt im Menü, mit „Kommt bald“.'],
+  },
   'extension-pilotage': {
     en: ['Admin: steer your customers’ extension', 'Switch a feature off, choose the version, see failures.'],
     es: ['Administración: pilotar la extensión de clientes', 'Corta una función, elige la versión, mira los fallos.'],

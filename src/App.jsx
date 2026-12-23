@@ -22,7 +22,7 @@ import { CLE_SOCIETE_TVA, cotisationsUrssaf, profilFiscal, rappelDac7Journee } f
 import { CLE_PAYS, paysLu, paysEffectif, horsFrance, valeurPays, paysDevine, urssafPour as urssafPourPays } from './pays.js';   // (22 déc., international-22dec) le pays du vendeur
 import { dac7ParPlateforme } from './seuilsAnnee.js';
 import { CLE_PLATEFORMES, lirePlateformes, plateformesAffichees } from './plateformesAffichage.js';
-import { poserProprioPlateformes, poserOuvertesServeur, poserCleSessionPO, usePlateformesOuvertes, ouvertesPour, filtrerOuvertes, plateformePO } from './plateformesOuvertesApp.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
+import { poserProprioPlateformes, poserOuvertesServeur, poserCleSessionPO, usePlateformesOuvertes, ouvertesPour, filtrerOuvertes, plateformePO, estBientotIci } from './plateformesOuvertesApp.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
 import PlateformeBientot from './natif/PlateformeBientot.jsx';
 
 import {lireBordereauVestiaire} from './bordereauVestiaire.js';
@@ -2093,7 +2093,7 @@ import { CLE_NUMERO_ECRIT, lireReglageNumeroEcrit, lireNumeroTexte, lireNumeroEc
 // ⟦→ ecrans/Comptabilite.jsx #99⟧
 // (6 nov., vitesse 2) PrixPartout : à la demande (sa feuille de style est déjà plus haut).
 import SelecteurSites, { LogoSite } from "./SelecteurSites.jsx";
-import { MarqueSite, SITES_MARQUE } from "./plateformes/MarqueSite.jsx";   // (15 déc., rendu-sites) la marque unique d'un site
+import { MarqueSite, SITES_MARQUE, nomMarqueSite } from "./plateformes/MarqueSite.jsx";   // (15 déc., rendu-sites) la marque unique d'un site
 import EtatComptes from "./EtatComptes.jsx";
 // ⟦→ ecrans/PanneauRecherche.jsx #3⟧
 import './natif/logo-site.css'; // (8 nov.) style de ./natif/LogoSite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -19350,7 +19350,7 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   const actif = actifEcran === 'messages' && zoneMsg === 'favoris' ? 'favoris-ext' : actifEcran;
   const visibles = new Set(groupesVisibles(sites, () => true, true).flatMap((g) => g.items.map((t) => t.id)));
   const proprioLat = useEstProprietaire();   // (22 déc., admin-visible) « Administration » dans les Outils de la colonne
-  const groupes = groupesMenu({ tab, setTab, badges, sites, taille: 20, ordi: true, choixOnglets: choixOnglets.brut, proprio: proprioLat }).map((g) => ({ titre: g.titre, rangee: g.cle === 'sites', entrees: g.tuiles.map((t) => ({ ...t, icone: t.icone, pastille: t.pastille || (t.valeur ? undefined : t.point) })) }));
+  const groupes = groupesMenu({ tab, setTab, badges, sites, taille: 20, ordi: true, choixOnglets: choixOnglets.brut, proprio: proprioLat }).map((g) => ({ titre: g.titre, rangee: g.cle === 'sites' || g.cle === 'bientot', entrees: g.tuiles.map((t) => ({ ...t, icone: t.icone, pastille: t.pastille || (t.valeur ? undefined : t.point) })) }));
   // ⚠️ (14 déc., barre-laterale — plan validé par Julien) LA CARTE DU COMPTE OUVRE UN MENU (avant : Paramètres directement, et
   // quatre icônes muettes dessous). Le menu porte, NOMMÉS : Mes comptes · Brancher VRM · Paramètres · Communauté (· Parrainage) ·
   // Aide, puis les outils (Scanner, Mode stream / Cacher les montants, Mode présentation). Deux clics au plus pour chacun.
@@ -19679,6 +19679,8 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
 // Une pastille n'est qu'un NOMBRE CONNU publié par l'écran propriétaire (`badges`), jamais un 0 deviné.
 const ouvrirCentreNotifs = () => { try { window.dispatchEvent(new Event('vrm:centre-notifs')); } catch (_) {} };
 const ONGLETS_RETOUCHE = new Set(['journee', 'annonces', 'ventes', 'achats', 'compta']);
+// (23 déc.) Les sites dont le bouton reste visible « Arrive bientôt » quand ils sont fermés à ce compte (décision de Julien).
+const SITES_BIENTOT_MENU = Object.freeze(['leboncoin', 'vestiaire']);
 function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, choixOnglets = null, proprio = false }) {
   const vus = new Set(groupesVisibles(sites, () => true, ordi).flatMap((g) => g.items.map((t) => t.id)));
   const actif = (cle) => cle === tab || (cle === 'compta' && tab === 'dashboard');
@@ -19709,6 +19711,15 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
   // (Argent y reste, audit de design §1.4). Téléphone : en tête du Menu (« Plus ») ; ordinateur : sous la tête de la colonne.
   // L'icône : la tuile de logo partagée (src/natif/LogoSite.jsx), 18 px.
   const groupeSites = (() => { const t = sitesEspaces().map((id) => { const x = tuileOnglet(id); return x ? { ...x, icone: <Natif.LogoSite site={id} taille={18}/>, attrs: { ...x.attrs, 'data-groupe-sites': id } } : null; }).filter(Boolean); return t.length ? [{ titre: tr('onglets.sites.groupe'), cle: 'sites', tuiles: t }] : []; })();
+  // ⚠️ (23 déc., Julien, mot pour mot : « il vaut mieux les garder fermés… On laisse le bouton, mais on met Arrive bientôt. »)
+  // LE GROUPE « ARRIVE BIENTÔT » : pour un compte à qui Leboncoin et Vestiaire Collective sont FERMÉS (fermeture du 22 déc.,
+  // src/plateformesOuvertesApp.js), leur bouton d'entrée reste VISIBLE, sous le titre « Arrive bientôt », jamais caché ; le
+  // toucher ouvre l'écran PlateformeBientot (« Arrive bientôt », aucun geste du site). Le propriétaire (sites ouverts) ne le voit
+  // pas. La barre fixe du bas n'en porte jamais (§3 « Onglets de site »). Audit : scripts/audit-sites-bientot.cjs.
+  const groupeBientot = (() => { const t = SITES_BIENTOT_MENU.filter((id) => estBientotIci(id)).map((id) => { const nom = nomMarqueSite(id) || id; const cible = 'espace_' + id;
+    return { cle: 'bientot-' + id, libelle: nom, icone: <Natif.LogoSite site={id} taille={18}/>, actif: tab === cible, onChoisir: () => { revenirSurOnglet(); setTab(cible); },
+      attrs: { 'aria-label': nom + ' · ' + tr('pf.bientot'), 'data-n-plus-entree': 'bientot-' + id, 'data-plateforme-bientot': id, 'data-menu-bientot': id } }; });
+    return t.length ? [{ titre: tr('pf.bientot'), cle: 'bientot', tuiles: t }] : []; })();
   // ⚠️ (1er déc., nav-favoris — Julien : « enlève les notifications, ça sert à rien, ça doit être favoris ») L'entrée
   // « Notifications » est RETIRÉE du menu et de la barre latérale ; « Favoris » prend SA place, dans Gestion (téléphone et
   // ordinateur), et ouvre ce qu'ouvrait « Messages aux favoris » (le panneau de l'extension, page favoris) — une seule entrée,
@@ -19768,7 +19779,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
         vus.has('communaute') || tab === 'communaute' ? tuile('communaute') : null].filter(Boolean) },
     ].map((g) => (sansExtension ? { ...g, tuiles: g.tuiles.filter((t) => t && t.cle !== 'favoris-ext' && t.cle !== 'automatisations-ext') } : g));
     const deja = new Set(v4.flatMap((g) => g.tuiles.filter(Boolean).map((t) => t.cle)));
-    return [...groupePlus(deja), ...groupeSites, ...v4].filter((g) => g.tuiles.length || g.action);
+    return [...groupePlus(deja), ...groupeSites, ...v4, ...groupeBientot].filter((g) => g.tuiles.length || g.action);
   }
   // ⚠️ (14 déc., barre-laterale — Julien : « même la barre en onglet à gauche sur ordinateur, améliore-la », plan validé) LA
   // COLONNE DE L'ORDINATEUR : les onglets, puis « Gestion » (Stock, Messages, Favoris, E-mails) et « Outils » (Automatismes,
@@ -19789,7 +19800,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
   ].map((g) => (sansExtension ? { ...g, tuiles: g.tuiles.filter((t) => t && t.cle !== 'favoris-ext' && t.cle !== 'automatisations-ext') } : g));
   // Rien en double : à l'ordinateur, un écran mis dans la tête de la colonne quitte son groupe.
   const groupes = reste.map((g) => ({ ...g, tuiles: g.tuiles.filter((t) => !(t && tete[0] && tete[0].tuiles.some((x) => x.cle === t.cle))) }));
-  return [...tete, ...groupeSites, ...groupes].filter((g) => g.tuiles.length);
+  return [...tete, ...groupeSites, ...groupes, ...groupeBientot].filter((g) => g.tuiles.length);
 }
 // ⚠️⚠️ (21 nov., onglets-menu) L'ÉCRAN « MENU » (téléphone : ouvert par la photo du compte en haut à droite — il remplace le menu du profil) : la carte du
 // compte (⇒ Paramètres), puis Gestion · Dans l'extension · Aide en tuiles de deux colonnes, puis les deux interrupteurs

@@ -4485,3 +4485,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
   base avec l'ancienne clé : aucune facture Pro ni lien de preuve d'adresse ne part).
 - Supabase : Site URL `https://vrm.center` et Redirect URLs, SMTP personnalisé,
   confirmation d'email obligatoire ; (pour Discord) activer le fournisseur Discord et « Allow manual linking » (lot DJ6).
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 7, fusion de sites-bientot, taille)
+- **23 déc. · Plus jamais de carte « Recto verso » à l'impression (Julien : « Je veux jamais que ça me demande ça ; il faut jamais que ce soit recto verso »)** : « Imprimer » imprime ; PDF une face gardé ; remplace la carte du 22 déc. · `audit-impression-une-face` R · geste : aucun.

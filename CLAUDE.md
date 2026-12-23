@@ -134,6 +134,7 @@ Chaque refus a une raison technique ou une décision de Julien. Détail complet 
 | **Agir depuis l'app** | ⚠️ 24 nov. : « tout faire si l’extension est connectée, sinon on voit sans agir ». Porte `peutAgir` (`src/agir/`) : extension connectée à CE compte VRM, CE compte vendeur dans un onglet (ici ou son ordinateur allumé), à jour, ni dépassée ni arrêtée ; « pas su » ⇒ lecture seule. Bouton éteint visible + raison, rien n'envoyé. 28 nov. : accepter (confirmé), contre-offre (plancher sauf SA case + confirmation), envoyer — `src/agir/Agir.jsx` ; sinon le panneau sur CETTE conversation (`audit-actions-app` §M). |
 | **Organisation** | Retirée du menu le 29 oct. (inutilisée) ; l'écran reste joignable par Réglages → Stock et rangement → Organisation. |
 | **Onglets de site** | 19 déc. (« pour les personnes qui ont que Vinted, faire un truc global ; plusieurs plateformes, des onglets de plateforme ») + audit design §1.4 : la barre est FIXE (Aujourd'hui · Annonces · Ventes · Achats · Argent), un site n'y entre JAMAIS (un site posé est retiré, Argent revient) ; 2 sites PROUVÉS ou plus ⇒ un groupe « Sites » en tête de Plus et de la colonne (`sitesEspaces`, `src/sitesUtilises.js`) ; l'écran d'un site ne recopie aucune liste, il ouvre l'écran commun filtré ; « en ligne » lu chez Annonces (`audit-onglets-sites`). |
+| **Leboncoin, Vestiaire** | 23 déc. (« il vaut mieux les garder fermés… On laisse le bouton, mais on met Arrive bientôt ») : fermés aux clients (22 déc.) ; bouton gardé au Menu et dans la colonne, « Arrive bientôt », ouvre l'écran Bientôt ; jamais payables (checkout refusé) ; anciens abonnés jamais bridés (`audit-sites-bientot`). |
 
 | **Évaluer l'acheteur, relances prédéfinies** | ⚠️ 19 déc. (Julien : « quand il y a une vente finalisée, peut-être faire une évaluation ») : le refus du 11 oct. visait une CARTE DE RAPPEL ; VRM laisse maintenant l'évaluation lui-même — règle « avis », éteinte par défaut, vente PROUVÉE finalisée, une par vente, sur SON toucher ou automatique. Même écran : offre sans achat, merci après l'argent reçu (jamais si SA facture est partie), « toujours disponible ? » (`2026-12-19-relances-offres.md`). |
 
@@ -466,9 +467,9 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **23 déc. · Leboncoin et Vestiaire « Arrive bientôt », bouton gardé** · §3 · geste : aucun.
 - **23 déc. · Une question qui s'ouvre d'elle-même : UNE fois par sujet, quelle que soit la réponse, rangée dans le nuage (`src/questionsPosees.js`) ; « Compte pro détecté » relu dans le nuage, texte selon le pays lu du compte, relier dans Paramètres du compte ; Orion : 12 pays en euros hors de son manifeste** · `2026-12-23-questions-une-fois-orion.md` · geste : Orion, supprimer l'ancienne VRM puis installer la prochaine ; sinon les paquets de diagnostic.
 - **23 déc. · Piloter l'extension chez les clients** : couper une fonction pour tous (liste signée lue par l'ext. 5.774), nouvelle version d'abord pour toi puis « Proposer à tous » (ou seule après 24 h sans panne), « Revenir à la X » (zips gardés `public/versions/`), pannes anonymes · `2026-12-23-ext-pilotage.md` · geste : appliquer la 070.
-- **23 déc. · Plus jamais de carte « Recto verso » à l'impression (Julien : « Je veux jamais que ça me demande ça ; il faut jamais que ce soit recto verso »)** : « Imprimer » imprime ; PDF une face gardé ; remplace la carte du 22 déc. · `audit-impression-une-face` R · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

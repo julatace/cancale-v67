@@ -1,7 +1,7 @@
-// de · (22 déc., Julien) Leboncoin, Vestiaire Collective et eBay « Bientôt » pour les clients (src/plateformesOuvertesApp.js).
+// de · (22 déc., Julien) Leboncoin, Vestiaire Collective et eBay « Bientôt » pour les clients (src/plateformesOuvertesApp.js). (23 déc., Julien : « On laisse le bouton, mais on met Arrive bientôt. »)
 export default {
-  "pf.bientot": "Demnächst",
-  "pf.bientot.titre": "{site} kommt bald",
+  "pf.bientot": "Kommt bald",
+  "pf.bientot.titre": "{site}",
   "pf.bientot.phrase": "Im Moment arbeitet VRM mit Vinted. {site} kommt bald: Du musst nichts tun.",
   "pf.bientot.groupe": "Demnächst in VRM",
 };
