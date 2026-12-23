@@ -1,0 +1,14 @@
+/* (23 déc., ext-qualite) « Tes photos » avant de publier — jetons --n-* seulement, ambre = un geste possible, jamais rouge. */
+.vrm-pap { display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; background: var(--n-carte, rgba(127,127,127,.08)); color: var(--n-encre, inherit); }
+.vrm-pap[hidden] { display: none; }
+.vrm-pap-tete, .vrm-pap-ligne { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.vrm-pap-txt { display: grid; min-width: 0; }
+.vrm-pap-txt b { font-weight: 600; font-size: 15px; }
+.vrm-pap-txt small { font-size: 13px; color: var(--n-encre-2, inherit); opacity: .85; }
+.vrm-pap-rond { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--n-encre-3, #8a8a8e); }
+.vrm-pap-rond.is-ok { background: var(--n-vert, #2f9e5b); }
+.vrm-pap-rond.is-revoir { background: var(--n-ambre, #c98a12); }
+.vrm-pap-vig { width: 36px; height: 48px; border-radius: 8px; object-fit: cover; flex: none; background: var(--n-carte-2, rgba(127,127,127,.15)); }
+.vrm-pap-ligne .vrm-pap-txt small { color: var(--n-encre, inherit); opacity: 1; font-weight: 600; }
+.vrm-pap-pq summary { cursor: pointer; font-size: 13px; min-height: 32px; display: flex; align-items: center; color: var(--n-encre-2, inherit); }
+.vrm-pap-pq p { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: var(--n-encre-2, inherit); }

@@ -1,0 +1,22 @@
+// en · La qualité de ses annonces (23 déc., ext-qualite) — src/qualite/.
+export default {
+  "qual.ph.titre": "Your photos",
+  "qual.ph.calcul": "Checking your photos…",
+  "qual.ph.ok": "Sharp, bright, good size.",
+  "qual.ph.revoir1": "1 photo to check, if you like.",
+  "qual.ph.revoirN": "{n} photos to check, if you like.",
+  "qual.ph.photo": "Photo {n}",
+  "qual.ph.sombre": "too dark",
+  "qual.ph.floue": "blurry",
+  "qual.ph.petite": "small · {w} × {h} px",
+  "qual.ph.pourquoi": "Measured on your device, without AI: light, sharpness, size in pixels (under 600 px a side = small). Advice only: nothing is blocked.",
+  "qual.ph.pasSu": "{n} photo(s) not read: not judged.",
+  "qual.fr.titre": "Not getting likes",
+  "qual.fr.conseil": "Change the first photo or review the price.",
+  "qual.fr.ligne0": "{v} views · no favourites · {j} d",
+  "qual.fr.ligne1": "{v} views · 1 favourite · {j} d",
+  "qual.fr.pourquoi": "Flagged when it has at least {v} views, at most {f} favourite, and has been online for {j} days. Views, favourites or date not read: nothing is flagged.",
+  "qual.fr.pasSu": "{n} listing(s) not judged.",
+  "qual.df.garder": "Keep this one",
+  "qual.df.panneau": "Confirm deleting the other one in the panel.",
+};

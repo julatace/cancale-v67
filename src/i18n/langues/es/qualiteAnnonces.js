@@ -1,0 +1,22 @@
+// es · La qualité de ses annonces (23 déc., ext-qualite) — src/qualite/.
+export default {
+  "qual.ph.titre": "Tus fotos",
+  "qual.ph.calcul": "Revisando tus fotos…",
+  "qual.ph.ok": "Nítidas, claras, buen tamaño.",
+  "qual.ph.revoir1": "1 foto por revisar, si quieres.",
+  "qual.ph.revoirN": "{n} fotos por revisar, si quieres.",
+  "qual.ph.photo": "Foto {n}",
+  "qual.ph.sombre": "demasiado oscura",
+  "qual.ph.floue": "borrosa",
+  "qual.ph.petite": "pequeña · {w} × {h} px",
+  "qual.ph.pourquoi": "Medido en tu dispositivo, sin IA: luz, nitidez, tamaño en píxeles (menos de 600 px de lado = pequeña). Solo un consejo: nada se bloquea.",
+  "qual.ph.pasSu": "{n} foto(s) sin leer: sin juzgar.",
+  "qual.fr.titre": "No gustan",
+  "qual.fr.conseil": "Cambia la 1.ª foto o revisa el precio.",
+  "qual.fr.ligne0": "{v} vistas · ningún favorito · {j} d",
+  "qual.fr.ligne1": "{v} vistas · 1 favorito · {j} d",
+  "qual.fr.pourquoi": "Se señala con al menos {v} vistas, como mucho {f} favorito y {j} días en línea. Vistas, favoritos o fecha sin leer: no se señala nada.",
+  "qual.fr.pasSu": "{n} anuncio(s) sin juzgar.",
+  "qual.df.garder": "Quedarme esta",
+  "qual.df.panneau": "Confirma la eliminación de la otra en el panel.",
+};
