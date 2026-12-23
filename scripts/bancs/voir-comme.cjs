@@ -15,7 +15,7 @@ require('./_porte-banc.cjs');
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os');
 const P = require('./design-passe.cjs');
-const { ouvrir, base, srv, chromium, UID } = P;
+const { ouvrir, base, srv, chromium, UID, PORT } = P;
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-voir-comme');
 fs.mkdirSync(SHOTS, { recursive: true });
 const W = Number(process.env.BANC_LARGEUR || 390);
@@ -40,6 +40,7 @@ const formes = (c) => { const n = Number(c); if (!Number.isFinite(n) || n <= 0) 
     return { ok: true, proprietaire: false, acces: true, lecture: true, configure: true, plan, statut: ligne ? ligne.statut : null, finPeriode: ligne ? ligne.fin_periode : null, droits: pr.droitsDuPlan(plan), voirComme: r.vue };
   };
   const laBase = () => { const b = base({ comptes: 1, formeReelle: true }); b.abonnement = leServeur; return b; };
+  await new Promise((r) => srv.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   const ouvrirEcran = async (tab, { vue = null, expire = false } = {}) => {
     const o = await ouvrir(nav, { W, sombre: true, b: laBase(), url: '/?tab=journee', dsf: process.env.SHOTS ? 2 : 1 });
