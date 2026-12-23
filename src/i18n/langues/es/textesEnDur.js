@@ -706,6 +706,8 @@ export default {
   "aideF.autreMot": "Prueba otra palabra: « etiqueta », « URSSAF », « vacaciones ».",
   "aideF.plusPosees": "Las preguntas más hechas",
   "aideF.centre": "Todo el centro de ayuda",
+  "aideF.vingt": "Ver las 20 preguntas",
+  "aideF.vingtPublic": "Las 20 preguntas, página para compartir",
   "aideF.marchePas": "¿Algo no funciona como debería?",
   "aideF.signaler": "Informar de un problema",
   "aideF.ecran.journee": "Mi día",

@@ -1,9 +1,12 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
+import ecran_adminStats from './en/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
+import ecran_plateformesBientot from './en/plateformesBientot.js';   // (22 déc.) Leboncoin, Vestiaire et eBay « Bientôt »
+import ecran_pays_22dec from './en/pays.js';   // (22 déc., international-22dec) le pays du vendeur
+import ecran_captes_nouveaux from './en/captesNouveaux.js';   // (21 déc.) « Nouveau » : ce qui est capté et pas encore vu
 import ecran_vueEnsemble from './en/vueEnsemble.js';   // (20 déc.) Vue d'ensemble du propriétaire en tête de Pilotage (src/admin/VueEnsem
 import ecran_admin_vinted from './en/adminVinted.js';   // (22 déc.) « Vinted a changé ? » en tête de l'Administration
 import ecran_premiersPasSites from './en/premiersPasSites.js';   // Les premiers pas animés : la bienvenue du robot (4 sites), la visite des onglets
 import ecran_demos from './en/demos.js';   // Les démos « Voir comment ça marche » : le lecteur, ses écrans d'exemple, l'offre
-import ecran_captes_nouveaux from './en/captesNouveaux.js';   // (21 déc.) « Nouveau » : ce qui est capté et pas encore vu
 import ecran_favoris_centre from './en/favorisCentre.js';   // (17 déc., favoris-app-17dec) les favoris : tout voir, mieux choisir
 import ecran_fin17 from './en/fin17.js';   // (17 déc., traductions-17dec) derniers restes : Pourquoi, photo de profil, colis, annonces d’exemple
 import ecran_pages17 from './en/pages17.js';   // (17 déc., traductions-17dec) SMS de colis, N°, import, tes données, agenda, rappels
@@ -113,10 +116,10 @@ import ecran_ebayAccompagnement from './en/ebayAccompagnement.js';   // (9 déc.
 import ecran_ebayFicheTexte from './en/ebayFicheTexte.js';   // (9 déc., lot ebay-fiche-texte)
 import ecran_notifSites from './en/notifSites.js';   // (17 déc.) « Notifications au choix »
 import ecran_notifChoix from './en/notifChoix.js';   // (20 déc.) « Tes notifications »
-import ecran_publierGuide from './en/publierGuide.js';   // (21 déc., lot publier-refonte)
-import ecran_serie from './en/serie.js';   // (21 déc., lot publier-serie)
 import ecran_bilanPartage from './en/bilanPartage.js';   // (22 déc.) « Mon mois avec VRM »
 import ecran_pauseVacances from './en/pauseVacances.js';   // (22 déc.) « Tout en pause »
+import ecran_publierGuide from './en/publierGuide.js';   // (21 déc., lot publier-refonte)
+import ecran_serie from './en/serie.js';   // (21 déc., lot publier-serie)
 import ecran_atelierVente from './en/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
 import ecran_photoPreuve from './en/photoPreuve.js';   // (9 déc., lot photo-preuve)
 import ecran_parcoursAttente from './en/parcoursAttente.js';   // (3 déc., lot photos-parcours)
@@ -138,6 +141,7 @@ import ecran_etat_comptes from './en/etatComptes.js';   // (5 déc., sante-compt
 import ecran_premiersPas from './en/premiersPas.js';   // (15 déc.) « Premiers pas » : le premier jour guidé
 import ecran_brancher from './en/brancher.js';   // (1er déc.) « Brancher VRM » : un parcours, un état   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './en/agir.js';
+import ecran_secours from './en/secours.js';   // (22 déc.) le mode secours
 import ecran_messages_favoris from './en/messagesFavoris.js';   // (21 déc.) Messages et favoris dans Messages
 import ecran_favoris_pilote from './en/favorisPilote.js';   // (5 déc., ext. 5.560) les favoris pilotés depuis VRM
 import ecran_contre_offre from './en/contreOffre.js';   // (30 nov., ext. 5.472) contre-offres par la page, trois sites
@@ -349,11 +353,14 @@ import ecran_v4Argent from './en/v4Argent.js';
 import ecran_statsQuestions from './en/statsQuestions.js';
 import ecran_ongletsChoix from './en/ongletsChoix.js';   // (9 déc.) la barre d'onglets au choix
 import ecran_ebayConnexion from './en/ebayConnexion.js';
+import ecran_urssafPrecompte from './en/urssafPrecompte.js';
+import ecran_comptePro from './en/comptePro.js';
 import ecran_fluide from './en/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
 import ecran_rendus_sites from './en/rendusSites.js';   // (15 déc.) la marque unique d'un site, ses états, l'aperçu
 import ecran_coherence from './en/coherence.js';   // (11 déc.) la garde de cohérence des données
 import ecran_recap_pdf_entree from './en/recapPdfEntree.js';   // (17 déc.) la rangée « Récap comptable » d’Argent
 import ecran_indicateur_extension from './en/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
+import ecran_retraits22 from './en/retraits22.js';
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -791,7 +798,7 @@ export default {
   "auth.lier.extension": "Sign in here: the {navigateur} extension signs in too, nothing to type.",
   "auth.parrain.offertPar": "A gift from {nom}",
   "auth.parrain.offertVendeur": "A gift from a VRM seller",
-  "auth.parrain.texte": "10 % off your first month of VRM and 1 free week at your first payment.",
+  "auth.parrain.texte": "3 free days, then 10 % off your first month.",
   "auth.parrain.texteConnexion": "Already have an account? Sign in: referrals are for new accounts only.",
   "auth.lier.pasOuverte": "Sign-in with {nom} isn’t open on VRM yet. Sign in here with your VRM email and password: the extension will be connected at the same time.",
   "auth.lier.pasVerifie": "I couldn’t verify the sign-in with {nom}. Try the sign-in options below again, or sign in with your email: the extension will be connected at the same time.",
@@ -2181,6 +2188,8 @@ export default {
   "delai.aria.envoiEstime": {"one": "About {n} day left to send it (estimated), around {date}", "other": "About {n} days left to send it (estimated), around {date}"},
   "horsligne.badge": "Offline",
   "horsligne.badge.vuA": "Latest information captured at {heure}",
+  "horsligne.badge.donnees": "data from {heure}",
+  "horsligne.badge.donneesJour": "data from {jour} at {heure}",
   "horsligne.coque.vuInconnu": "Offline · last state kept on this device",
   "horsligne.coque.envoi": { one: "Sending {n} action…", other: "Sending {n} actions…" },
   "horsligne.coque.envoyes": "Sent ✓",
@@ -2859,6 +2868,7 @@ export default {
   ...ecran_connexions_ext,
   ...tout_supprimer,
   ...ecran_agir,
+  ...ecran_secours,
   ...ecran_favoris_pilote,
   ...ecran_messages_favoris,
   ...ecran_messagesPro,
@@ -2974,6 +2984,8 @@ export default {
   ...ecran_statsQuestions,
   ...ecran_ongletsChoix,
   ...ecran_ebayConnexion,
+  ...ecran_urssafPrecompte,
+  ...ecran_comptePro,
   ...ecran_fluide,
   ...ecran_rendus_sites,
   ...ecran_coherence,
@@ -3017,13 +3029,15 @@ export default {
   ...ecran_compte_pro_siret,
   ...ecran_mentor,
   ...ecran_espace_carre,
-  ...ecran_colis_couverture,
   ...ecran_captes_nouveaux,
+  ...ecran_retraits22,
+  ...ecran_colis_couverture,
   ...ecran_favoris_centre,
   ...ecran_ordreSites,
   ...ecran_pilotage,
   ...ecran_adminTechnique,
   ...ecran_stock_a_ranger,
+  ...ecran_pays_22dec,
   ...ecran_scanner_filigrane,
   ...ecran_scanner_colis,
   ...ecran_mes_sites,
@@ -3035,6 +3049,8 @@ export default {
   ...ecran_automatismes_clairs,
   ...reponses_ia,
   ...ecran_vueEnsemble,
+  ...ecran_adminStats,
+  ...ecran_plateformesBientot,
   ...ecran_admin_vinted,
   ...ecran_premiersPasSites,
   ...ecran_demos,

@@ -23,7 +23,7 @@ export default {
   "tarifs.cmp.tout": "Ventas, paquetes, contabilidad",
   "tarifs.cmp.oui": "Sí",
   "tarifs.cmp.sites": "Plataformas",
-  "tarifs.cmp.sites.valeur": "Vinted, Leboncoin, eBay, Vestiaire",
+  "tarifs.cmp.sites.valeur": "Vinted · Leboncoin, eBay, Vestiaire: pronto",
   "tarifs.essai.titre": "{n} días de prueba gratis",
   "tarifs.essai.j1": "Día 1",
   "tarifs.essai.debut.titre": "Empiezas",

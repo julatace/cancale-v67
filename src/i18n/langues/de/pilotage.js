@@ -108,5 +108,20 @@ export default {
   "reglages.usageAide.desc": "Genutzte Seiten und Tasten, nie deine Daten",
   "reglages.usageAide.off": "Aus: nichts wird gemessen",
   "reglages.pilotageUsage.lib": "Nutzungsübersicht",
-  "reglages.pilotageUsage.desc": "Wie VRM genutzt wird"
+  "reglages.pilotageUsage.desc": "Wie VRM genutzt wird",
+  // (22 déc., admin-visible) l’écran « Administration » (src/admin/EcranAdministration.jsx), menu « ⋯ » du propriétaire
+  "adm.menu": "Admin",
+  "adm.titre": "Verwaltung",
+  "adm.onglets": "Bereiche der Verwaltung",
+  "adm.o.pilotage": "Übersicht",
+  "adm.o.usage": "Nutzung",
+  "adm.o.technique": "Technik",
+  "adm.o.paiements": "Zahlungen",
+  "adm.autres": "Weitere Werkzeuge",
+  "adm.autres.sous": "Meldungen, Anfragen, Bewertungen, Demo",
+  "adm.verif": "Ich prüfe deinen Zugang…",
+  "adm.pasSu": "Zugang nicht geprüft.",
+  "adm.reessayer": "Erneut versuchen",
+  "adm.reserve": "Nur für den Eigentümer.",
+  "adm.pourquoi": "Nur das Eigentümerkonto von VRM sieht diesen Bildschirm. Die Datenbank bestätigt es jedes Mal: nichts wird geraten."
 };

@@ -58,6 +58,7 @@
 // `BANC_PORT` (défaut 8940), `CAPTURES=<dossier>` pour garder les captures,
 // `BANC_TAILLE=390|1512` pour une seule taille.
 'use strict';
+process.env.BANC_PROPRIETAIRE = process.env.BANC_PROPRIETAIRE || '1';   // (22 déc.) Leboncoin, Vestiaire, eBay « Bientôt » pour un client : ce banc juge ces sites, il joue le propriétaire (_porte-banc.cjs)
 require('./_porte-banc.cjs');
 const path = require('path');
 let chromium;

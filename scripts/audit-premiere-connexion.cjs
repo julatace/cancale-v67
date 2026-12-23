@@ -121,7 +121,7 @@ const TEMOIN = (k) => '⟦' + k + '⟧';
     let corps = null;
     const ls = stockage(stock || {});
     const ctx = vm.createContext({
-      localStorage: ls, noterLienDemande: () => {}, avecRetour: (p) => p,
+      paysLu: () => null, localStorage: ls, noterLienDemande: () => {}, avecRetour: (p) => p,
       codeParrainGarde: () => { const c = String(ls.getItem('vrm_parrain_code') || ''); return /^[A-HJ-NP-Z2-9]{8}$/.test(c) ? c : ''; },
       codePartenaireGarde: () => '', LANGUES_COMPTE, langueCourante: () => langueAffichee,
       // Un navigateur réglé en italien : l'ancienne règle n'en tirait que 'fr'.
@@ -217,7 +217,7 @@ const TEMOIN = (k) => '⟦' + k + '⟧';
         ['incomplète', { ok: true, status: 200, json: {} }],
       ]) {
         await essaie('T up ' + quoi, async () => {
-          const ctx = vm.createContext({ localStorage: stockage({}), noterLienDemande: () => {}, avecRetour: (p) => p, codeParrainGarde: () => '', codePartenaireGarde: () => '',
+          const ctx = vm.createContext({ paysLu: () => null /* (22 déc.) aucun pays confirmé : jugé par inscription-parcours et pays-inscription */, localStorage: stockage({}), noterLienDemande: () => {}, avecRetour: (p) => p, codeParrainGarde: () => '', codePartenaireGarde: () => '',
             LANGUES_COMPTE, langueCourante: () => 'fr', langueNavigateur: () => 'fr', tr: TEMOIN, erreurAuthLisible: () => TEMOIN('cx.inconnu'), delaiDemandeEmail: () => 0, texteDelaiEmail: String, MAIL_QUOTA: '⟦quota⟧',
             writeSession: () => {}, sessionFrom: (j) => j, String, JSON, authCall: async () => rep });
           vm.runInContext(signup + ';globalThis.__f = authSignUp;', ctx);

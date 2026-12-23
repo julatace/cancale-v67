@@ -129,7 +129,7 @@ export default {
   "ap.vc.ca": "Fatturato dichiarato",
   "ap.vc.declare": "Dichiarato",
   "ap.vc.oui": "sì",
-  "ap.vc.recettes": "Registro degli incassi · {n}",
+  "ap.vc.recettes": "Registro delle entrate · {n}",
   "ap.vc.total": "Importo ricevuto: {m}",
   "ap.vc.dateVente": "Vendita",
   "ap.vc.dateVersement": "Soldi ricevuti il",
