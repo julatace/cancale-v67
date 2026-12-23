@@ -45,6 +45,7 @@ import React from 'react';
 import { SELECT_JOURNAL_CAPTE, CLE_VU_NUAGE, CLE_VU_ICI, fusionner, marqueur, depuis, vuJusqua } from './arrivee.js';
 import { capteCoupe, SORTES_CAPTE } from './regle.js';
 import { localeCourante } from '../i18n/index.js';
+import { poserJournalCapte } from '../vu/Nouveaute.jsx';   // (23 déc.) le nombre « Nouveau » du menu compte aussi ce que l'extension a rangé
 
 const DIRECT_APRES_MS = 3000;   // le toast de l'extension (même navigateur) pose « vu » 2 s après son lot : il passe d'abord
 // L'heure du marqueur, dans la langue de l'app : « 09:12 » le jour même, « 2 déc. » avant.
@@ -93,6 +94,9 @@ export default function FeuilleArrivee({ pret = false, lire, load, save, onCloud
   // Les fonctions de l'app changent à chaque rendu de la coque : lues par référence (l'effet ne repart pas).
   const ref = React.useRef({});
   ref.current = { lire, load, save, onCloudReady, exclu, nomCompte };
+  // (23 déc.) Le journal lu (comptes retirés écartés) nourrit le nombre « Nouveau » du menu (src/vu/Nouveaute.jsx) — y compris ce
+  // qui est arrivé pendant que VRM était fermé ou ouvert ailleurs. Lecture ratée ⇒ rien n'est donné (rien ne s'éteint ni ne s'allume).
+  const donnerAuMenu = React.useCallback((toutes) => { const ex = ref.current.exclu || (() => false); try { poserJournalCapte(toutes.filter((e) => !ex(e.p, e.c))); } catch (_) {} }, []);
   const vuLu = React.useCallback(() => { const l = ref.current.load; return marqueur(lireIci(), l ? l(CLE_VU_NUAGE, null) : null); }, []);
   const poserVu = React.useCallback((t) => {
     if (!(t > 0)) return;
@@ -112,22 +116,25 @@ export default function FeuilleArrivee({ pret = false, lire, load, save, onCloud
       let rows = null; try { rows = await lireF(SELECT_JOURNAL_CAPTE); } catch (_) { rows = null; }
       const toutes = fusionner(rows);
       if (!toutes) return;
+      donnerAuMenu(toutes);
       poserVu(vuJusqua(toutes, Date.now()));
     } finally { enCours.current = false; }
-  }, [pret, poserVu]);
+  }, [pret, poserVu, donnerAuMenu]);
 
   // EN DIRECT, VRM visible : le journal vient de changer (`vrm:neuf`, famille `capte`). Ce qui est né depuis le marqueur
   // et que le toast sait dire est dit par lui, par compte ; le marqueur avance. Lecture ratée, rien de neuf, marqueur
   // inconnu, réglage coupé ⇒ rien. VRM caché ⇒ rien (au retour : en silence).
   const verifierDirect = React.useCallback(async () => {
     const lireF = ref.current.lire;
-    if (!pret || !lireF || enCours.current || capteCoupe()) return;
+    if (!pret || !lireF || enCours.current) return;
     try { if (document.visibilityState === 'hidden') { neufCache.current = true; return; } } catch (_) {}
     enCours.current = true;
     try {
       let rows = null; try { rows = await lireF(SELECT_JOURNAL_CAPTE); } catch (_) { rows = null; }
       const toutes = fusionner(rows);
       if (!toutes) return;
+      donnerAuMenu(toutes);
+      if (capteCoupe()) return;   // le réglage coupe le toast, jamais la surbrillance
       const vu = vuLu();
       if (!vu) { poserVu(vuJusqua(toutes, Date.now())); return; }
       const ex = ref.current.exclu || (() => false);
@@ -142,7 +149,7 @@ export default function FeuilleArrivee({ pret = false, lire, load, save, onCloud
       }
       poserVu(vuJusqua(neuves, 0));
     } finally { enCours.current = false; }
-  }, [pret, vuLu, poserVu]);
+  }, [pret, vuLu, poserVu, donnerAuMenu]);
 
   React.useEffect(() => {
     if (!pret) return undefined;

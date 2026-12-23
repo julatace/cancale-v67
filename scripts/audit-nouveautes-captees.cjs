@@ -90,15 +90,44 @@ async function verifier(cheminModule, { silencieux = false } = {}) {
   const app = fs.readFileSync(path.join(RACINE, 'src/App.jsx'), 'utf8');
   const sync = app.slice(app.indexOf('const SYNC_KEYS = ['), app.indexOf('];', app.indexOf('const SYNC_KEYS = [')));
   ok(/\bCLE_CAPTES_VUS\b/.test(sync), 'G1 la clé du registre est dans SYNC_KEYS (vu sur un appareil, éteint partout)');
-  ok(/brancherNouveautes\(\{\s*load,\s*save,\s*onCloudReady\s*\}\)/.test(app), 'G2 la coque branche le registre après la lecture du nuage');
+  ok(/brancherNouveautes\(\{\s*load,\s*save,\s*onCloudReady\b/.test(app), 'G2 la coque branche le registre après la lecture du nuage');
   const marques = {
     'src/natif/ecrans/Ventes.jsx': 'genre="ventes"', 'src/natif/ecrans/AnnoncesCartes.jsx': 'genre="annonces"', 'src/BoiteEmails.jsx': 'genre="emails"',
     'src/ecrans/Comptabilite.jsx': "genre:'messages'", 'src/favorisPilote/Centre.jsx': 'genre="favoris"', 'src/natif/RetraitsPoints.jsx': 'genre="retraits"',
     'src/ecrans/Leboncoin.jsx': 'genre="leboncoin"', 'src/ecrans/Vestiaire.jsx': 'genre="vestiaire"', 'src/ecrans/Ebay.jsx': 'genre="ebay"',
     'src/ecrans/FilsTous.jsx': 'genre="messages"', 'src/natif/ecrans/AchatsV3.jsx': 'genre="retraits"',
+    'src/natif/ecrans/OffresSansReponse.jsx': 'genre="offres"', 'src/messages/FavorisMessages.jsx': 'genre="favenvois"',
   };
   for (const [f2, m] of Object.entries(marques)) ok(fs.readFileSync(path.join(RACINE, f2), 'utf8').includes(m), `G3 ${f2} porte la marque ${m}`);
   ok(M.GENRES_FORTS.includes('emails') && M.GENRES_FORTS.includes('retraits'), 'G4 e-mails et retraits ont la variante forte (Julien : « mets l’accent sur ça »)');
+
+  // H. (23 déc.) le nombre du menu se calcule sur le registre du NUAGE (jamais un nombre gardé par l'appareil)
+  {
+    const R0 = { v: 1, depuis: { messages: H, ventes: H, annonces: H }, vus: {} };
+    const L = M.listeACacher(R0, 'messages', [{ id: 'c1', t: H + min }, { id: 'c2', t: H + 2 * min }, { id: 'vieux', t: H - min }], H + 3 * min);
+    ok(L && L.items.length === 2 && !L.items.some((x) => x[0] === 'vieux'), 'H1 la liste gardée ne contient que ce qui peut encore être nouveau (après l’amorce)');
+    ok(M.compteGenre(R0, 'messages', L, null) === 2, 'H2 deux conversations nouvelles ⇒ 2');
+    const Rvu = M.marquerVus(R0, 'messages', [{ id: 'c1', t: H + min }], H + 4 * min);
+    ok(M.compteGenre(Rvu, 'messages', L, null) === 1, 'H3 vue sur l’AUTRE appareil (registre du nuage) ⇒ le nombre gardé ici tombe à 1');
+    ok(M.compteGenre(null, 'messages', L, null) === null && M.compteGenre(undefined, 'messages', L, []) === null, 'H4 registre pas lu ⇒ pas su (aucune diode)');
+    ok(M.compteGenre(R0, 'messages', null, null) === null, 'H5 ni liste ni journal ⇒ pas su');
+    const J = M.journalVersGenres([
+      { p: 'vinted', c: '1', s: 'ventes', id: '9001', t: H + 10 * min },
+      { p: 'vinted', c: '1', s: 'messages', id: '77@1', t: H + 11 * min }, { p: 'vinted', c: '1', s: 'messages', id: '77@2', t: H + 12 * min },
+      { p: 'vinted', c: '1', s: 'refus', id: 'x', t: H + 13 * min }, { p: 'leboncoin', c: 'a', s: 'ventes', id: 'L1', t: H + 13 * min },
+    ]);
+    ok(J.filter((e) => e.genre === 'messages').length === 1, 'H6 trois messages d’une conversation = UNE ligne (par identité)');
+    ok(!J.some((e) => e.id.includes('|x')) && J.some((e) => e.genre === 'leboncoin'), 'H7 un refus n’allume rien ; une vente Leboncoin va à Leboncoin');
+    ok(M.compteGenre(R0, 'ventes', null, J) === 1, 'H8 vente captée pendant l’absence, jamais calculée ici ⇒ comptée par le journal');
+    ok(M.compteGenre(R0, 'ventes', { at: H + 20 * min, items: [] }, J) === 0, 'H9 une liste calculée APRÈS la capture la contient déjà : pas comptée deux fois');
+    const Rv2 = M.marquerVus(R0, 'ventes', [{ id: 'autre', t: H + 15 * min }], H + 30 * min);
+    ok(M.compteGenre(Rv2, 'ventes', null, J) === 0, 'H10 regardé ailleurs APRÈS la capture ⇒ éteint (jamais allumé sur un doute)');
+    ok(M.compteGenre(R0, 'messages', L, J) === 3, 'H11 liste gardée + journal plus récent s’additionnent (2 + 1)');
+    ok(M.compteEcran({ annonces: 4 }, 'paires') === 4, 'H12 l’onglet « Annonces » de la barre (identifiant « paires ») porte le nombre des annonces');
+    ok(M.ECRAN_DU_GENRE.offres === 'messages' && M.ECRAN_DU_GENRE.favenvois === 'messages', 'H13 offres reçues et messages aux favoris envoyés comptent dans Messages');
+    const NJ = fs.readFileSync(path.join(RACINE, 'src/vu/Nouveaute.jsx'), 'utf8').replace(/\/\/.*$/gm, '');
+    ok(!/localStorage\.(get|set)Item\(\s*['"]vrm_captes_n['"]/.test(NJ) && /comptesGenres\(/.test(NJ), 'H14 le menu ne lit plus un nombre gardé par l’appareil (vrm_captes_n) : il recalcule sur le registre');
+  }
 
   if (!silencieux) {
     if (echecs.length) { console.log('✗ audit-nouveautes-captees : ' + echecs.length + ' échec(s)'); for (const e of echecs) console.log('  · ' + e); }
@@ -116,6 +145,12 @@ const MUTATIONS = [
   ['élagage sans relever l’amorce', 'const depuis = Math.max(Number(r.depuis[genre]) || 0, plafond);', 'const depuis = Number(r.depuis[genre]) || 0;'],
   ['pas d’élagage', 'if (ids.length <= max) return r;', 'return r;'],
   ['avenir accepté', 'if (ms < PLANCHER_MS || ms > maintenant + AVENIR_TOLERE_MS) return null;', ''],
+  ['nombre du menu sans le registre', 'if (aListe) for (const [id, t] of liste.items) if (estNouveau(r, genre, id, t)) n++;', 'if (aListe) n += liste.items.length;'],
+  ['registre pas lu ⇒ zéro au lieu de pas su', "const r = lireRegistre(brut); if (!r || !Number.isFinite(r.depuis[genre])) return null;\n  const aListe", "const r = lireRegistre(brut) || { v: 1, depuis: { [genre]: 0 }, vus: {} };\n  const aListe"],
+  ['journal sans plancher', 'for (const e of journal) if (e.genre === genre && e.t > plancher) n++;', 'for (const e of journal) if (e.genre === genre) n++;'],
+  ['journal sans le dernier regard', 'aListe ? Number(liste.at) || 0 : 0, dernierVu(r, genre));', 'aListe ? Number(liste.at) || 0 : 0);'],
+  ['alias « paires » retiré', 'const cible = ALIAS_ECRAN[ecran] || ecran;', 'const cible = ecran;'],
+  ['messages comptés un par un', "const k = g + '|' + e.p + '|' + e.c + '|' + ident;", "const k = g + '|' + e.p + '|' + e.c + '|' + id;"],
 ];
 
 (async () => {
