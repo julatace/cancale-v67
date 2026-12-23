@@ -19311,7 +19311,11 @@ function MenuCompteLateral({ ouvert, ancre, reduite, onFermer, libelle, children
       {children}
     </div>, document.body);
 }
-function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null, etat = null, reduite = false, onReduire = null, nComptes = null, espSite = '', espOnglet = '', idsBarre = '' }) {
+function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null, etat = null, reduite = false, onReduire = null, nComptes = null, espSite = '', espOnglet = '', idsBarre = '', attente = false }) {
+  // (23 déc.) Comme la barre du bas : au premier chargement, les entrées du niveau 1 attendent les sites prouvés (12 s au plus).
+  const [attenteFinie, setAttenteFinie] = React.useState(false);
+  React.useEffect(() => { if (!attente) return undefined; const t = setTimeout(() => setAttenteFinie(true), 12000); return () => clearTimeout(t); }, [attente]);
+  const latAttente = !!attente && !attenteFinie && !espSite;
   useProfilVendeur(); useEcransVusTick();
   const abo = useAbonnementLu();
   // (22 nov. soir, maquettes de Julien) Sous le nom : « 3 comptes Vinted · Pro » — le nombre LU de comptes Vinted, l'offre lue ; pas su ⇒ « Paramètres ».
@@ -19388,7 +19392,7 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   // logo VRM) ; le nom du vendeur ne s'écrit qu'UNE fois, dans la carte du compte en pied (banc coque-ordi). Ne pas remettre
   // `NomEntrepriseCoque` dans la tête.
   return (
-    <Natif.BarreLaterale groupes={groupesEsp || groupes} actif={espSite ? 'esp-' + espOnglet : actif} libelle={espSite ? tr('esp.barre', { site: tr('onglets.site.' + espSite) }) : tr('coque.navigationPrincipale')} attrs={{ 'data-rail-natif': '', 'data-lat-espace': espSite || undefined, 'data-lat-n1': espSite ? undefined : '' }} reduite={reduite} onReduire={onReduire} icone={<Icon name="volet" size={20}/>}
+    <Natif.BarreLaterale groupes={groupesEsp || groupes} actif={espSite ? 'esp-' + espOnglet : actif} libelle={espSite ? tr('esp.barre', { site: tr('onglets.site.' + espSite) }) : tr('coque.navigationPrincipale')} attrs={{ 'data-rail-natif': '', 'data-lat-attente': latAttente ? '' : undefined, 'data-lat-espace': espSite || undefined, 'data-lat-n1': espSite ? undefined : '' }} reduite={reduite} onReduire={onReduire} icone={<Icon name="volet" size={20}/>}
       tete={espSite ? <div className="vrm-esp-lat-tete" data-esp-lat-tete="">{retourEsp}<button type="button" className="n-laterale-plus vrm-esp-lat-plus" data-nav-plus="" data-nv-ouvrir="" data-esp-nouveau={espSite} aria-haspopup="dialog" aria-label={tr('nv.nouveau')} data-bulle={tr('nv.nouveau')} onClick={ouvrirNouveau}><span className="n-laterale-plus-disque" aria-hidden="true"><Icon name="plus" size={18}/></span></button></div> : <><div className="n-coque-marque" data-n-marque="">{/* (1er déc., coque-logo-nom — Julien : « le logo VRM est en carré, j'aime pas du tout ») La marque est le MOT-SYMBOLE
         « VRM. » (le symbole de public/vrm-marque.svg, tracé en currentColor : l'encre du thème) : plus l'icône carrée (elle reste l'icône d'application).
         Un <svg><use>, pas une <img> (audit-photos-vinted : toute <img> passe par PhotoVinted ou sa liste fermée).
@@ -38296,7 +38300,7 @@ function AppCoeur() {
       <SourceAgir comptesVinted={accountsLoaded && !baseKO ? vintedAccounts : []}/>
       {/* (17 nov., accessibilité WCAG 2.4.1) Le lien d'évitement : invisible tant qu'on ne tabule pas, il mène au contenu. */}
       <a href="#vrm-contenu" className="vrm-aller-contenu" data-aller-contenu="" onClick={(e)=>{ e.preventDefault(); const m=document.getElementById('vrm-contenu'); if(m){ m.setAttribute('tabindex','-1'); try{ m.focus({preventScroll:true}); }catch(_){} } }}>{tr('a11y.allerContenu')}</a>
-      {ordi ? <LateraleNative espSite={espace ? espace.site : ''} espOnglet={espace ? espace.onglet : ''} idsBarre={idsBarreCourante.join(',')} nComptes={Array.isArray(vintedAccounts) && accountsLoaded && !baseKO ? vintedAccounts.length : null} reduite={lateraleReduite} onReduire={poserLateraleReduite} tab={tab} setTab={setTab} entreprise={entreprise} sites={sitesPresents} badges={badgesStables}
+      {ordi ? <LateraleNative attente={!Array.isArray(sitesN1)} espSite={espace ? espace.site : ''} espOnglet={espace ? espace.onglet : ''} idsBarre={idsBarreCourante.join(',')} nComptes={Array.isArray(vintedAccounts) && accountsLoaded && !baseKO ? vintedAccounts.length : null} reduite={lateraleReduite} onReduire={poserLateraleReduite} tab={tab} setTab={setTab} entreprise={entreprise} sites={sitesPresents} badges={badgesStables}
         etat={<>{voyantApp('pied')}<span className="vrm-hdr-sync" style={{position:'relative',display:'inline-flex'}}><BoutonSync ouvert={syncOuvert} onBasculer={()=>setSyncOuvert(v=>!v)}/>{syncOuvert && <GardeEcran nom="sync" feuille onFermer={()=>setSyncOuvert(false)}><PanneauSync onFermer={()=>setSyncOuvert(false)} onReglages={()=>{ setSyncOuvert(false); setTab('settings'); }}/></GardeEcran>}</span></>}
         outils={<>
           {/* (24 nov., lot scanner-universel) Le scanner universel, à l'ordinateur aussi (webcam ou douchette) : sur chaque écran.

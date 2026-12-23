@@ -71,3 +71,7 @@
      ne se montrent qu'une fois connus — rien ne saute de 3 à 5 places sous le doigt. */
   [data-barre-attente] > .n-onglet { visibility: hidden !important; }
 }
+@layer vrm-natif {
+  /* (23 déc.) La colonne du niveau 1 en attente des sites prouvés : les entrées (tête et groupes) se montrent une fois, à leur place. */
+  [data-lat-attente] .n-laterale-entree, [data-lat-attente] .n-laterale-groupe { visibility: hidden !important; }
+}
