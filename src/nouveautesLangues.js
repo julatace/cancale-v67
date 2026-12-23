@@ -78,6 +78,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pubblica: guidato, seguito dal vivo', 'Vere categorie Vinted, ogni passo visibile, online verificato.'],
     de: ['Veröffentlichen: geführt, live verfolgt', 'Echte Vinted-Kategorien, jeder Schritt sichtbar, online geprüft.'],
   },
+  'sites-tuiles-partout': {
+    en: ['Purchases, Stock, Messages: sites as tiles', 'Kops has its tile, outside “All”.'],
+    es: ['Compras, Stock, Mensajes: sitios en mosaico', 'Kops tiene su mosaico, fuera de «Todo».'],
+    it: ['Acquisti, Stock, Messaggi: siti in riquadri', 'Kops ha il suo riquadro, fuori da «Tutto».'],
+    de: ['Käufe, Lager, Nachrichten: Seiten als Kacheln', 'Kops hat seine Kachel, außerhalb von „Alle“.'],
+  },
   'plateformes-tuiles': {
     en: ['Each site as a tile, logos per item', 'Only Vinted, Vinted + eBay: one tap.'],
     es: ['Cada sitio en mosaico, logos por artículo', 'Solo Vinted, Vinted + eBay: con un toque.'],

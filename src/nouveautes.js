@@ -42,6 +42,7 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (22 déc., ebay-plus-22dec) Julien : « c'est un choix du vendeur » — même prix, même net, + X %, ou à chaque fois.
+  { id: 'sites-tuiles-partout', date: '2026-12-23', titre: 'Achats, Stock, Messages : les sites en tuiles', phrase: 'Kops a sa tuile, hors de « Tout ».', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-vps="achats"]' },
   { id: 'ebay-prix-choix', date: '2026-12-22', titre: 'eBay : choisis ton prix', phrase: 'Même prix, même net que Vinted, ou + X %.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (22 déc., ebay-plus-22dec) Retours eBay : la date limite dite, l'étiquette de retour donnée depuis VRM.
   { id: 'ebay-retour-etiquette', date: '2026-12-22', titre: 'Retours eBay : étiquette et délai', phrase: 'Donne ton étiquette de retour sans quitter VRM.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
