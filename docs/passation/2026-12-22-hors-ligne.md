@@ -69,7 +69,8 @@ Demande (conversation B du 22 déc., par le coordinateur) : VRM utilisable SANS 
   `vrm_colis_collected` / `vinted_pickup_done`.
 - **Point 2 (1512, un PATCH de `main` pendant la coupure)** : la garde de `fetch` ne refusait les écritures que lorsque la porte
   avait POSÉ le mode hors ligne ; entre la coupure et ce moment (ou pendant une revérification, ou sur l'écran « indisponible »),
-  une écriture (l'envoi de `cloudPush` juste après « Retiré », avant que la file des gestes ait fini de noter le geste) partait.
+  une écriture partait (probablement l'envoi de `cloudPush` juste après « Retiré », avant que la file des gestes ait fini de noter
+  le geste — non reproduit hors charge ; la garde ferme la porte quelle que soit l'origine).
   Désormais : `navigator.onLine === false` ⇒ aucune écriture vers la base ni `/api/` (refusée comme une coupure, la file garde
   tout) ; lectures, renouvellement du jeton, vérification de la porte inchangés (src/porteHorsLigne.js, `reseauCoupe`).
   `scripts/audit-hors-ligne-ecriture.cjs` (exécuté) : 3 rouges sur le code d'avant et par mutation (`--prouve`).
