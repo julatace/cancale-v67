@@ -198,6 +198,7 @@ export function planDuPrix(prix, { prixPro = '', cleSolo = CLE_PRIX_SOLO } = {})
 // quantité 1. `{ plan, plateforme, plateformeLe, raison, prixId, articleId }` ;
 // `plan` vaut `null` quand ce n'est pas sûr (plusieurs articles, prix inconnu,
 // Solo aux CGV d'avant le 19 déc.).
+const PLANS_META = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);
 export function planDeLAbonnement(sub, opts = {}) {
   const vide = { plan: null, plateforme: null, plateformeLe: null, raison: 'illisible' };
   if (!sub || typeof sub !== 'object') return vide;
@@ -207,6 +208,10 @@ export function planDeLAbonnement(sub, opts = {}) {
   if (!p || (a.quantity != null && a.quantity !== 1)) return { ...vide, raison: 'article' };
   const m = sub.metadata && typeof sub.metadata === 'object' ? sub.metadata : {};
   let plan = planDuPrix(p, opts);
+  // (23 déc., prix gelé : « ton prix est gelé tant que tu restes abonné ») Un prix qui a perdu sa clé de recherche (Julien l'a
+  // transférée à un NOUVEAU prix de la même offre) : l'abonnement garde son prix chez Stripe, et son offre se relit de
+  // `vrm_plan`, rangé par le serveur à la souscription et au changement d'offre (jamais par le client).
+  if (!plan && !String(p.lookup_key || '') && PLANS_META.includes(String(m.vrm_plan || ''))) plan = String(m.vrm_plan);
   let raison = plan ? null : 'prix-inconnu';
   // Solo souscrit sous des CGV qui promettaient autre chose : jamais bridé.
   if (plan === PLAN_SOLO && !(String(m.cgv_version || '') >= CGV_PLANS_DEPUIS)) { plan = null; raison = 'cgv-anterieures'; }

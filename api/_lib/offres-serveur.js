@@ -352,7 +352,8 @@ export async function routeEssaiSansCarte(req, res, corps, deps) {
   const [acc, ligne] = await Promise.all([deps.accesDe(req), deps.ligneDe(req)]);
   if (acc === undefined || ligne === undefined) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'Je n’ai pas pu lire ton abonnement. Réessaie dans un instant.' });
   if (acc && acc.proprietaire) return repondre(res, 409, { ok: false, raison: 'proprietaire', message: 'Ton compte a déjà tout : rien à essayer.' });
-  if (ligne && ['active', 'trialing', 'past_due'].includes(String(ligne.statut || ''))) return repondre(res, 409, { ok: false, raison: 'deja', message: 'Tu es déjà abonné.' });
+  // (23 déc.) `en_pause` : toujours abonné (une pause de son abonnement), pas d'essai gratuit pour la combler.
+  if (ligne && ['active', 'trialing', 'past_due', 'en_pause'].includes(String(ligne.statut || ''))) return repondre(res, 409, { ok: false, raison: 'deja', message: 'Tu es déjà abonné.' });
   const deja = await lireEssaiSansCarte(u.id);
   if (deja === undefined) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'L’essai n’est pas encore ouvert. Réessaie plus tard.' });
   if (deja) return repondre(res, 409, { ok: false, raison: 'essai-utilise', message: 'Tu as déjà eu ton essai gratuit.' });

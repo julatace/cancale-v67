@@ -1158,8 +1158,8 @@ async function abonnement(req, res) {
     // (21 déc.) Les offres vendues et leurs limites, de la source (api/_lib/plan-offres.js) : l'écran n'en recopie aucune.
     limites: LIMITES_OFFRES,
     essaiServeur: ps.essai ? { plan: ps.essai.plan, plateforme: ps.essai.plateforme || null, debut: ps.essai.debut, fin: ps.essai.fin } : null,
-    // (23 déc.) En pause : la coupure est le DÉBUT de la pause (la fin du mois payé), lue de SON abonnement chez Stripe.
-    finAncien: ligne && ligne.statut === STATUT_EN_PAUSE && sub && pauseDe(sub) ? pauseDe(sub).debut : ps.finAncien,
+    // (23 déc.) En pause : la coupure est le DÉBUT de la pause (api/_lib/offres-serveur.js `finAncienDe`).
+    finAncien: ps.finAncien,
     // (23 déc., Julien : « Oui, 1 à 3 mois ») LA PAUSE : prévue ou en cours ({ debut, reprise, prelevement, mois, enCours }),
     // le montant qui sera prélevé à la reprise (SON prix, sa remise à vie comprise ; `null` = pas su), et — à un abonnement
     // actif — si une pause est possible et ses trois propositions. Tout lu de SON abonnement chez Stripe.
@@ -1331,7 +1331,11 @@ async function checkout(req, res) {
     client_reference_id: u.id,
     metadata: { owner: u.id, app: 'vrm', cgv_version: CGV_VERSION, cgv_acceptees_le: accepteLe, acces_immediat_demande_le: accepteLe },
     subscription_data: {
+      // (23 déc., prix gelé) `vrm_plan` : l'offre achetée, rangée sur l'abonnement. Si Julien change un jour le prix d'une offre
+      // (clé de recherche transférée au nouveau prix), l'ancien prix perd sa clé : le plan se relit d'ici
+      // (planDeLAbonnement), l'abonné garde SON prix ET son offre (audit-pause-abonnement, Z).
       metadata: { owner: u.id, app: 'vrm', cgv_version: CGV_VERSION, cgv_acceptees_le: accepteLe, acces_immediat_demande_le: accepteLe,
+        vrm_plan: veutExt ? PLAN_EXTENSION : (veutIll ? PLAN_ILLIMITE : PLAN_PRO),
         ...(plateformeSolo ? { [META_PLATEFORME]: plateformeSolo } : {}),
         ...(avecEssai ? { essai: ESSAI_METADONNEE, essai_email: normEmail(u.email), essai_vinted: idsVinted.join(',') } : {}) },
       ...(avecEssai ? { trial_period_days: ESSAI_JOURS } : {}),

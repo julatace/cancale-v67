@@ -78,6 +78,9 @@ export async function routeReprendrePause(req, res, deps) {
   const { enCours, params } = parametresReprise(l.sub, t);
   const r = await stripeApi('POST', `subscriptions/${encodeURIComponent(l.sub.id)}`, params, `vrm-reprise-${u.id}-${l.sub.id}-${Math.floor(t / 60000)}`);
   if (!r || !r.ok || !r.data || !r.data.id) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas pu reprendre ton abonnement. Rien n'a changé ; réessaie dans un instant." });
+  // Une pause qui n'avait pas commencé ne compte pas dans les 6 mois : sa date est retirée du CLIENT aussi (une pause
+  // plus ancienne y était forcément à plus de 183 jours, sinon celle-ci aurait été refusée). Jamais bloquant.
+  if (!enCours) { try { await stripeApi('POST', `customers/${encodeURIComponent(ligne.client_stripe)}`, { metadata: { vrm_pause_derniere: '' } }, `vrm-pause-client-annule-${u.id}-${Math.floor(t / 60000)}`); } catch (_) {} }
   await ecrireStatut(u.id, ligneDeLAbonnement(r.data, !!r.data.livemode), Math.floor(t / 1000), { provisoire: true }).catch(() => {});
   return repondre(res, 200, { ok: true, enCours, statut: r.data.status });
 }
