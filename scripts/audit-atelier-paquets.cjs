@@ -49,6 +49,8 @@ async function charger(mutation) {
   fs.mkdirSync(path.join(tmp, 'enAttente'), { recursive: true });
   fs.writeFileSync(path.join(tmp, 'enAttente', 'remplirFiche.js'), (/^export const MATIERES_FICHE = .*$/m.exec(fs.readFileSync(path.join(R, 'src', 'enAttente', 'remplirFiche.js'), 'utf8')) || ['export const MATIERES_FICHE = [];'])[0] + '\n');
   fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
+  // (23 déc.) un plan AVEC IA (19,99 €) : la porte du plan (« pas su » fermé) est jugée par audit-ia-offre-extension.
+  try { (await import(pathToFileURL(path.join(tmp, 'iaNavigateur.js')).href)).poserPorteIA(() => true); } catch (_) {}
   const P = await import(pathToFileURL(path.join(tmp, 'atelier', 'paquets.js')).href);
   const I = await import(pathToFileURL(path.join(tmp, 'atelier', 'iaFiche.js')).href);
   const N = await import(pathToFileURL(path.join(tmp, 'atelier', 'reconnue.js')).href);

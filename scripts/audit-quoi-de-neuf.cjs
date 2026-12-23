@@ -87,7 +87,9 @@ async function verifier(racine, { muet = false } = {}) {
   dit(comp.length > 0 && N.nouveautesDuCompte({ ...base, mode: 'simple' }).every((n) => n.mode !== 'complet'), 'Simple : rien qui vise un écran de Complet');
   dit(comp.every((n) => N.pourLui(n, { ...base, mode: 'complet' })), 'Complet : elles reviennent');
   const pro = L.filter((n) => n.pour === 'pro');
-  dit(pro.length > 0 && pro.every((n) => !N.pourLui(n, { ...base, pro: null }) && !N.pourLui(n, { ...base, pro: false }) && N.pourLui(n, base)), 'pro : seulement un statut pro SU');
+  // (22 déc.) une nouveauté « pro » peut viser des sites (précompte eBay) : le vendeur du test a ces sites-là.
+  const avecSites = (n, c) => ({ ...c, plateformes: Array.isArray(n.sites) ? n.sites.filter((x) => x !== 'tous') : c.plateformes });
+  dit(pro.length > 0 && pro.every((n) => !N.pourLui(n, avecSites(n, { ...base, pro: null })) && !N.pourLui(n, avecSites(n, { ...base, pro: false })) && N.pourLui(n, avecSites(n, base))), 'pro : seulement un statut pro SU');
   // (16 nov.) « pour le propriétaire » : Julien seul ; pas su (null) ou un vendeur ⇒ cachée.
   const prop = L.filter((n) => n.pour === 'proprietaire');
   dit(prop.length > 0 && prop.every((n) => !N.pourLui(n, { ...base, proprietaire: null }) && !N.pourLui(n, { ...base, proprietaire: false }) && N.pourLui(n, { ...base, proprietaire: true })), 'propriétaire : seulement le propriétaire SU (jamais un vendeur, jamais un « pas su »)');

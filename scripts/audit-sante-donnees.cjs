@@ -193,7 +193,7 @@ if (process.argv.includes('--mutations')) {
   dit(/publierSanteApp\('annonces-a-confirmer', annAConfirmer\.length\)/.test(APP), '8 · annonces à confirmer = le nombre de `FraicheurAnnonces` (annAConfirmer)');
   dit(/aConfirmer\.etat === 'lu'\) publierSanteApp\('colis-a-confirmer', aConfirmer\.liste\.length\)/.test(APP), '8 · colis à confirmer = `aConfirmerVisibles`, publié seulement LU');
   dit(/id:'sante', type:'panneau'[^\n]*el:<SanteDonnees\/>/.test(REG), '8 · Paramètres → « Santé de tes données »');
-  dit(/addEventListener\('vrm:sante-aller'/.test(APP) && /DEMANDE_SAISIE_PRIX\.on=true/.test(APP) && /allerTrancherRef\.current=allerTrancher/.test(APP), '8 · la coque ouvre les gestes par le chemin d’À trancher');
+  dit(/addEventListener\('vrm:sante-aller'/.test(APP) && /DEMANDE_SAISIE_PRIX\.(on=true|ouvrir\(\))/.test(APP) && /allerTrancherRef\.current=allerTrancher/.test(APP), '8 · la coque ouvre les gestes par le chemin d’À trancher');
   const iE = APP.indexOf("addEventListener('vrm:sante-aller'"), iC = APP.indexOf('function AppCoeur()'), iR = APP.indexOf('if (MULTI_USER && !authState.ready) return', iC);
   dit(iE > iC && iE < iR, '8 · l’effet de la coque est posé AVANT ses retours anticipés (règle des hooks)');
   // (13 déc., fix-liens-13dec) Les sections de Paramètres passent par UNE règle (`rangeeDeSection`, src/parametres/categories.js) :

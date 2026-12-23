@@ -113,9 +113,9 @@ export default function ChoixPhotosVrm({ numero = null, cleNum, base, places = 0
     etat = 'recents';
     corps = (
       <>
-        <div className="ephv-groupes" role="list">
+        <div className="ephv-groupes" role="group">
           {dossiers.map((d) => (
-            <button key={d.cle} type="button" role="listitem" className="ephv-groupe" aria-expanded={ouvert === d.cle} data-ephv-groupe={d.cle} onClick={() => ouvrirGroupe(d.cle)}>
+            <button key={d.cle} type="button" className="ephv-groupe" aria-expanded={ouvert === d.cle} data-ephv-groupe={d.cle} onClick={() => ouvrirGroupe(d.cle)}>
               {couv[d.cle] ? <img src={couv[d.cle]} alt="" loading="lazy" decoding="async" width="64" height="64"/> : <span className="ephv-vide" aria-hidden="true"/>}
               <span className="ephv-num">{tr('ephv.num', { num: d.numero })}</span>
             </button>

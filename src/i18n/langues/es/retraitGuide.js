@@ -22,6 +22,7 @@ export default {
   "rpg.etat.verifier": "Enviado · en comprobación",
   "rpg.etat.aToi": "Te toca",
   "rpg.etat.pasSur": "No es seguro que sea esta",
+  "rpg.etat.vintedCompte": "Mismo N.º, foto no probada: revisa",
   "rpg.etat.email": "Venta vista por e-mail",
   "rpg.raison.encore": "Sigue publicada tras tu «Hecho».",
   "rpg.raison.refuse": "El sitio lo rechazó. Retírala a mano.",

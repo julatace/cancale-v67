@@ -780,6 +780,9 @@
   color: var(--n-v3-encre) !important; font: 600 14px/44px var(--n-police) !important; text-decoration: underline !important; text-underline-offset: 3px !important; cursor: pointer !important; }
 :root:root body .svd-plus { display: flex !important; margin: 6px auto 0 !important; }
 :root:root body .svd-liste-n { margin: 0 0 4px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+/* (22 déc., reprise) Le corps d'une feuille n'a pas de marge sur les côtés (les Groupe la portent) : les listes de Mes chiffres et
+   de Mes automatismes collaient au bord gauche et « 60 € » sortait à droite (390, banc stats-automatismes). */
+html:root:root body .n-feuille[data-svd-liste] .n-feuille-corps, html:root:root body .n-feuille[data-sva-liste] .n-feuille-corps { padding-inline: 16px !important; box-sizing: border-box !important; }
 
 /* Les feuilles « Dates » et « Objectif ». */
 :root:root body .svd-form { display: flex !important; flex-direction: column !important; gap: 14px !important; padding: 4px 0 8px !important; }
@@ -818,3 +821,23 @@
 :root:root body .svd-entree-txt > b { font: 600 16px/22px var(--n-police) !important; }
 :root:root body .svd-entree-txt > span { font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 :root:root body .svd-entree > svg { flex: none !important; color: var(--n-v3-gris) !important; }
+
+/* (22 déc., bilan-vacances) « Mon mois avec VRM » (src/natif/BilanPartage.jsx) : la phrase partagée et le retour d'un geste. */
+.n-bilan-phrase { margin: 4px 16px 12px; font-size: 15px; line-height: 1.4; color: var(--n-texte); }
+.n-bilan-info { margin: 8px 16px; font-size: 14px; color: var(--n-texte); }
+[data-bilan-partage] .n-segmente { margin: 0 16px 12px; }
+/* (22 déc.) La cible au doigt de « Partager l'image » / « Copier le texte » : 44 px aussi à l'ordinateur. */
+[data-bilan-partage] .n-actions .n-action { min-height: 44px; }
+/* (22 déc.) « Mes automatismes » : la période (7 · 30 · 90 j) et le compte en tête, puis les sections (une colonne au téléphone,
+   deux à l'ordinateur) ; les cases et les rangs sont ceux de « Mes chiffres » (aucune forme nouvelle). */
+:root:root body .sva-tete { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px 12px !important; margin: 0 0 14px !important; }
+:root:root body .sva-tete .n-v4-ind-seg.sva-seg { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; flex: 1 1 220px !important; max-width: 320px !important; margin: 0 !important; }
+:root:root body .sva-puce { flex: 0 1 auto !important; min-width: 0 !important; margin: 0 !important; }
+:root:root body .sva-sections { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 0 28px !important; }
+:root:root body .sva-sections > .svd-geste { min-width: 0 !important; margin: 0 !important; padding: 14px 0 16px !important; border-top: 1px solid var(--n-v3-trait) !important; }
+:root:root body .sva-sections > .svd-geste:first-child { border-top: 0 !important; padding-top: 0 !important; }
+:root:root body .sva-comptes { margin: 6px 0 0 !important; padding: 14px 0 0 !important; border-top: 1px solid var(--n-v3-trait) !important; }
+@media (min-width: 1024px) {
+  :root:root body .sva-sections { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  :root:root body .sva-sections > .svd-geste:nth-child(2) { border-top: 0 !important; padding-top: 0 !important; }
+}

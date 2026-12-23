@@ -7,4 +7,11 @@
     font: var(--n-t-corps-fort); text-align: center; text-transform: none; outline: none; }
   .etq-entree:focus-visible { box-shadow: 0 0 0 3px var(--n-teinte); }
   .etq-refus { margin: 0; font: var(--n-t-second); color: var(--n-ambre); }
+  /* (22 déc., lot extension-etiquetage) L'écran Étiquetage : le plein « Imprimer », les choix d'une question, le doublon de SON N°
+     (le rouge, permis : deux annonces présentes sous un N° — pour lui le même risque que deux paires sous un N° de VRM). */
+  .etqv-plein { display: grid; gap: 8px; margin: 0 16px 20px; }
+  .etqv-choix { display: flex; flex-wrap: wrap; gap: 8px; }
+  .etqv-champ { padding: 8px 16px; border-top: 1px solid var(--n-trait); }
+  .etqv-doublon { color: var(--n-doublon); font-weight: 700; }
+  .etqv-phrase { margin: 0 0 12px; font: var(--n-t-corps); color: var(--n-encre); }
 }

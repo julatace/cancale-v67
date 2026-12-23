@@ -116,7 +116,7 @@ export default function MoisBoucle({ portes = {} }) {
 export const portesMoisBoucle = ({ onNav, ouvrirRepli }) => ({
   // (15 nov., extension 5.390) Plus de porte « à dater » : Julien ne date rien lui-même, l’extension
   // récupère les dates de versement (la ligne reste dite, inerte : le mois n’est pas « prêt » d’ici là).
-  prix: () => { DEMANDE_SAISIE_PRIX.on = true; if (onNav) onNav('vinted_annonces'); },
+  prix: () => { DEMANDE_SAISIE_PRIX.ouvrir(); },
   comptes: () => onNav && onNav('vintedaccounts'),
   frais: () => onNav && onNav('cat_ventes'),
   montant: () => onNav && onNav('cat_ventes'),

@@ -36,3 +36,9 @@
 
 /* (17 déc., revue) « Pourquoi ? » sous « il manque 2 comptes » : aligné sur le texte du grand chiffre (sans le retrait de 14 px). */
 .n-v4-journee .n-pourquoi[data-v4-manque-pourquoi] { padding: 0 0 4px; margin: -6px 0 0; }
+
+/* (22 déc., premier résultat) « Configure VRM » sous ses chiffres : la gouttière de la page (pas une seconde marge), l'écart d'un
+   bloc à l'autre — une rangée calme, jamais collée à la carte d'avant. Banc premier-resultat K. */
+@layer vrm-v3 {
+  :root:root body .vrm-main .n-v4-journee .n-groupe[data-reprendre-configuration] { margin: 34px 0 0 !important; grid-column: 1 / -1; }
+}

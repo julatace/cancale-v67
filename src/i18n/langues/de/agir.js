@@ -10,6 +10,7 @@ export default {
   "agir.raison.retard": "Erweiterung {version} zu alt: installiere {attendue}",
   "agir.raison.depassee": "Erweiterung veraltet: aktualisiere sie",
   "agir.raison.captcha": "{site} verlangt eine Prüfung: öffne {site}",
+  "agir.raison.page-vinted": "Vinted hat die Seite geändert: nichts geht raus",
   "agir.raison.pause": "{site} hat eine Pause verlangt: es geht von selbst weiter",
   "agir.raison.session": "{site}-Sitzung abgelaufen: melde {compte} auf {site} neu an",
   "agir.raison.lecture": "Erweiterung wird geprüft…",

@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { estBientotIci } from '../plateformesOuvertesApp.js';   // (23 déc.) eBay « Bientôt » au démarrage
 import { CLE_PLATEFORMES, lirePlateformes } from '../plateformesAffichage.js';
 import { refusPanneau } from '../actionsExtension.js';
 import { champsFacultatifs } from '../profilVendeur.js';
@@ -24,7 +25,8 @@ import { tr } from '../i18n/index.js';
 import { CLE_PARCOURS_NOUVEAU, lireParcoursNouveau, positionApres as positionParcoursNouveau, etatsEtapes as etatsParcoursNouveau, donneesArrivees, reglagePlateformes, ETAPES_NOUVEAU, installationIci, etatExtensionDirect, comptesCaptes } from '../parcoursNouveau/regle.js';
 import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE, noterEtape as noterEtapeDemarrage, tempsDejaPasse as tempsDejaPasseDemarrage, mesureCoupee as mesureDemarrageCoupee } from "../mesureDemarrage.js";   // (16 nov., satisfaction-clients) les 10 premières minutes, anonymes et coupables
 import { bacASableEtape } from '../modeExemple.js';
-import { lireAbonnement, voirAbonnement } from '../App.jsx';   // (21 déc., premier lancement) l'étape « offre »
+import { lireAbonnement, voirAbonnement, lirePremierResultat } from '../App.jsx';   // (21 déc., premier lancement) l'étape « offre » ; (22 déc.) le premier résultat
+import { etatResultat, premierResultat } from '../premierResultat/regle.js';   // (22 déc.) « Ton premier résultat », avant l'offre
 import { AUTH, Bouton, C, CARTOUCHES, EXT_CAPACITES, FURN_TYPES, FermeAuRetour, Icon, LBC_ETATS, NAV, PhotoVc, PhotoVinted, SUPABASE_URL, SheetShell, Z_CONFIRMATION, __prixSuivis, __relais, __vmrJobs, _gestesHL, aLaDemande, aLaDemandeFeuille, appelEbay, archiveNumeros, askConfirm, brancherExtensionApp, cartoucheLibre, categorieLbcDe, chercherPlaceTampon, choixTamponValide, cleNum, cmpVersion, corpsCompteEbay, depPrixAttente, descriptionDeFaits, descriptionLbcDe, dessinerPdf, ebayTitre, echelleMiniTampon, ecrireCartouche, ecrireCopieLocale, extSait, extractBrand, extractColors, extractModel, faitsExtensionApp, familleArticle, fetchVintedAccounts, fmt, groupesGestesHL, isCloudReady, lbcListingsSession, lbcTitre, lireBaseRelue, lireRelais, lireTout, load, mpChoisi, numsCase, onCloudReady, oublierLbcSession, ouvrirPageExtension, placeLibreTampon, poserLocalHL, prixAchatDe, rafraichirGestesHL, raisonExtGlobale, rechercheParNumero, rejouerGestesBientot, relaisVivant, rendrePremierePage, resultatReviseEbay, save, sbAuth, sitesPrixDe, stockGestes, tailleAffichee, toast, useComptesAutresSites, useEbayPaires, useExtVivante, useParcoursArrivee, useSansSouris, useVcLocal, vcCarte, vcPoser, vendActuel, vmrCmd, vmrExtPresent, zonesCodesTampon } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
@@ -392,7 +394,7 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
   React.useEffect(() => { if (etapeForcee) setIci(forcee); }, [etapeForcee]); // eslint-disable-line react-hooks/exhaustive-deps
   // Relire pendant qu'une page attend une preuve (extension, comptes, import) : toutes les 5 s, page visible.
   const [tour, setTour] = React.useState(0);
-  const attend = ici === 'extension' || ici === 'comptes' || ici === 'historique' || ici === null || ici === 'pret' || ici === 'offre';
+  const attend = ici === 'extension' || ici === 'comptes' || ici === 'historique' || ici === null || ici === 'pret' || ici === 'offre' || ici === 'resultat';
   React.useEffect(() => {
     if (!attend) return undefined;
     const pousse = () => { if (document.visibilityState === 'visible') setTour((t) => t + 1); };
@@ -428,8 +430,22 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
   }, [ici === 'offre' ? tour : 0]); // eslint-disable-line react-hooks/exhaustive-deps
   const plateformes = pret ? lirePlateformes(load(CLE_PLATEFORMES, null)) : undefined;
   const numerotation = pret ? load(CLE_NUMERO_ECRIT, null) : undefined;
+  // (22 déc., premier résultat) La première lecture de Vinted a-t-elle ABOUTI ? (`donneesArrivees`, les compteurs LUS.)
+  const sitesChoisis = plateformes && plateformes.sites && plateformes.sites.length ? plateformes.sites : ['vinted'];
+  const resultatEtat = etatResultat(donneesArrivees(arrivee), sitesChoisis);
   const etats = etatsParcoursNouveau({ session: !!(AUTH.user && AUTH.user.id), plateformes, arrivee, numerotation, imports, etiquetage: pret ? lireEtiquetagePN() : undefined,
-    offreServeur, offre: pos ? pos.offre : null });
+    offreServeur, offre: pos ? pos.offre : null, resultat: resultatEtat });
+  // Ce qu'elle a ramené, lu sur SES comptes (`lirePremierResultat`, App.jsx), dès qu'elle a abouti, puis relu toutes les 5 s
+  // pendant qu'il regarde la page (la lecture continue de remplir). `undefined` on lit · `null` pas su (chaque chiffre « — »).
+  const [luResultat, setLuResultat] = React.useState(undefined);
+  React.useEffect(() => {
+    if (resultatEtat !== 'lu' || (ici !== 'resultat' && ici !== 'comptes')) return undefined;
+    let mort = false;
+    lirePremierResultat(uids ? uids.split(',') : []).then((r) => { if (!mort) setLuResultat(r && typeof r === 'object' ? r : null); }).catch(() => { if (!mort) setLuResultat(null); });
+    return () => { mort = true; };
+  }, [resultatEtat, ici, uids, ici === 'resultat' ? tour : 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  const resultat = resultatEtat === 'lu' && luResultat !== undefined
+    ? premierResultat({ lu: luResultat || { enLigne: null, commandes: null, wallet: null }, importEnCours: !!(etats.historique && etats.historique.etat === 'encours') }) : null;
   const navExt = (() => { try { return etatNavigateurPN(faitsExtensionApp(sansSouris)); } catch (_) { return null; } })();
   const ext = etatExtensionDirect(navExt, etats.extension);
   const sites = plateformes && plateformes.sites && plateformes.sites.length ? plateformes.sites : ['vinted'];
@@ -466,7 +482,7 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
   return <><FermeAuRetour fermer={() => { if (ici) setIci(null); else fermerPlusTard(); }}/>
     <Suspense fallback={null}><Demarrage etape={ici} etats={etatsVus} ext={ext} navExt={navExt} inst={installationIci({ liens: LIENS_BOUTIQUES })} pageExt={NAV.pageExt || ''}
       captes={captes} sites={sites} telephone={!!sansSouris} prenom={prenom} accueil={!!accueil} accueilForce={!!accueilForce} onAccueil={finAccueil}
-      email={String((AUTH.user && AUTH.user.email) || '')} abo={offreServeur} donnees={donneesArrivees(arrivee)}
+      email={String((AUTH.user && AUTH.user.email) || '')} abo={offreServeur} donnees={donneesArrivees(arrivee)} resultat={resultat}
       onChoisirOffre={(o) => ecrire(CLE_PARCOURS_NOUVEAU, positionParcoursNouveau(load(CLE_PARCOURS_NOUVEAU, null), 'offre', { offre: o }))}
       onPayer={(o) => {
         // Le paiement (CGV, rétractation) se fait sur l'écran Abonnement, l'offre présélectionnée ; le parcours se ferme SANS être
@@ -482,7 +498,7 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
       onChoisirPlateformes={(s) => { const v = reglagePlateformes(s); return v ? ecrire(CLE_PLATEFORMES, v) : Promise.resolve(false); }}
       onBrancher={navExt && navExt.geste === 'brancher' ? () => { brancherExtensionApp(); setTimeout(() => setTour((t) => t + 1), 1500); } : null}
       onExemple={bacASableEtape() ? null : () => entrerModeExemple()}
-      onEbay={() => allerAilleurs('?tab=plat_ebay&section=compte')}
+      onEbay={estBientotIci('ebay') ? null : () => allerAilleurs('?tab=plat_ebay&section=compte')}   // (23 déc., train 6) eBay « Bientôt » : pas proposé
       onImporter={bacASableEtape() ? null : () => allerAilleurs('?tab=settings&section=importer')}
       onDetailsExtension={() => { ranger('aller', ici || 'extension'); if (onFermer) onFermer('plusTard'); setTimeout(ouvrirPageExtension, 0); }}
     /></Suspense></>;

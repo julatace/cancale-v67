@@ -15,10 +15,13 @@ import './admin-technique.css';
 
 const ROUTE = '/api/compte?mode=pilotage&quoi=technique';
 const ONGLETS = ['limites', 'fiabilite', 'base', 'services', 'comptes', 'produit'];
-const RAISONS = ['migration-069', 'pat-absent', 'pat-refus', 'supabase-muet', 'supabase-journaux', 'jeton-absent', 'jeton-refus', 'vercel-muet', 'vercel-facturation', 'journal-absent', 'stats-absentes', 'cron-absent', 'comptes-illisibles', 'proprietaire', 'session', 'fiabilite-absente'];
+const RAISONS = ['forme', 'migration-069', 'pat-absent', 'pat-refus', 'supabase-muet', 'supabase-journaux', 'jeton-absent', 'jeton-refus', 'vercel-muet', 'vercel-facturation', 'journal-absent', 'stats-absentes', 'cron-absent', 'comptes-illisibles', 'proprietaire', 'session', 'fiabilite-absente'];
 // Les gestes d'administrateur (Supabase, Vercel) : seulement pour le propriétaire (l'écran ne s'ouvre que pour lui, et la consigne ne s'écrit que sous `proprio`).
 const gestesPour = (proprio) => (proprio ? { 'migration-069': 'tec.geste.069', 'pat-absent': 'tec.geste.pat', 'pat-refus': 'tec.geste.pat', 'jeton-absent': 'tec.geste.vercel', 'jeton-refus': 'tec.geste.vercel' } : {});
 const Gestes = React.createContext({});
+// (22 déc.) Une réponse « ok » qui n'a pas la forme de la route (vide, tronquée, autre version) n'est JAMAIS rendue :
+// elle plantait l'écran (`d.limites.length`). Elle devient « — » avec la raison `forme`.
+export const formeTechnique = (j) => !!(j && j.ok && Array.isArray(j.limites));
 const txtRaison = (r) => tr(RAISONS.includes(r) ? 'tec.raison.' + r : 'tec.raison.base');
 const jourCourt = (j) => dateLoc(j + 'T12:00:00Z', { day: 'numeric', month: 'short' });
 const pct = (a, b) => (b > 0 && a != null ? Math.round((a / b) * 100) : null);
@@ -210,7 +213,7 @@ export default function AdminTechnique({ entetes = () => ({}), proprio = false }
     try {
       const r = await fetch(ROUTE + (frais ? '&frais=1' : ''), { headers: entetes(), cache: 'no-store' });
       const j = await r.json().catch(() => null);
-      setD(r.ok && j && j.ok ? j : { erreur: (j && j.raison) || 'base' });
+      setD(r.ok && formeTechnique(j) ? j : { erreur: r.ok && j && j.ok ? 'forme' : (j && j.raison) || 'base' });
     } catch (_) { setD({ erreur: 'base' }); }
   }, [entetes]);
   React.useEffect(() => { lire(false); }, [lire]);

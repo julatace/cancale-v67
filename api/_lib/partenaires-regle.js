@@ -9,9 +9,21 @@
 // (une seule règle, un seul propriétaire). Les lectures et écritures vivent dans
 // api/_lib/partenaires.js ; les tables dans supabase/migrations/043-partenaires.sql.
 //
+// ⚠️⚠️ (22 déc., décision ÉCRITE de Julien — REMPLACE la règle du 15 nov. « le montant ne dépend JAMAIS du
+//    prix ») : « c'est pas fixe, c'est en fonction de l'abonnement que la personne prend », puis « c'est 20 % de ce
+//    que l'auteur ramène. Pour un abonnement à 10 €, je vais pas repasser 4 € à un mec, c'est pas possible ».
 // LA COMMISSION :
-//   · la RÉCOMPENSE posée par Julien (`recompenseDe`, 3 € décidés le 15 nov.), Solo comme Pro (le montant
-//     ne dépend JAMAIS du prix) ; pas posée ⇒ programme fermé ;
+//   · un POURCENTAGE (`pourcentageDe`, réglage du propriétaire `partenaire_pourcentage`, entier 1 à 50 ; ABSENT ⇒
+//     20, la valeur décidée par Julien le 22 déc. ; posé vide ou illisible ⇒ programme FERMÉ) de ce que le client a
+//     VRAIMENT payé sur CETTE facture (`amount_paid` : après remise, TTC — VRM est en franchise de TVA), arrondi au
+//     centime INFÉRIEUR (`commissionDe`) : 9,99 € ⇒ 1,99 € ; 19,99 € ⇒ 3,99 € ; 24,99 € ⇒ 4,99 € ; un plan annuel ⇒
+//     20 % de la facture annuelle payée, due 14 jours après comme le reste ;
+//   · la commission rangée garde le TAUX et le MONTANT du jour du paiement (`taux_pourcent`, `montant_centimes`) :
+//     changer le taux ne réécrit jamais le passé. Une commission rangée avant le 22 déc. (montant fixe) n'a pas de
+//     taux (`taux_pourcent` vide) et garde son montant ;
+//   · l'ancien réglage en euros fixes (`partenaire_recompense`) n'ouvre plus rien pour les nouvelles factures ;
+//   · un partenaire INTERNE (22 déc. : les codes de Julien, un par réseau ou par langue) : le suivi est le même, la
+//     commission vaut 0 (taux 0), rien n'est versé, aucun accès gratuit, aucune règle du premier mois ;
 //   · seulement sur une facture d'abonnement PAYÉE pour de vrai : statut « paid »,
 //     `amount_paid` > 0, en euros, motif `subscription_create` ou
 //     `subscription_cycle` (jamais la facture à 0 € de l'essai, jamais une facture
@@ -32,7 +44,9 @@
 //     est déjà gagné reste (rien de rétroactif dans l'autre sens non plus) ;
 //   · partenaire en pause : son code n'attache plus personne ; les clients déjà
 //     venus par lui comptent toujours (« à vie »).
-// VRM NE VERSE RIEN : « Versé » est noté sur le clic de Julien (date, montant).
+// « Versé » est noté sur le clic de Julien (date, montant). (22 déc.) Ou versé par Stripe Connect, seulement si
+// Julien a ALLUMÉ `partenaire_versement_auto` et que le compte Express du créateur est prêt : la décision est
+// `decisionVersementAuto` (api/_lib/partenaires-suivi.js), jamais ailleurs.
 // Ce qui sort vers le partenaire : des NOMBRES, jamais un nom, un e-mail, un pseudo.
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -57,6 +71,44 @@ export function centimesSaisis(brut) {
   const c = Math.round(Number(t) * 100);
   return c >= 1 && c <= RECOMPENSE_MAX ? c : null;
 }
+// (22 déc.) LE POURCENTAGE — réglage du propriétaire. `valeur` = ce que la ligne `vrm_reglages` contient ;
+// `undefined` = aucune ligne (⇒ 20, décision écrite de Julien du 22 déc.) ; '' ou illisible ⇒ null (FERMÉ).
+export const CLE_POURCENTAGE = 'partenaire_pourcentage';
+export const POURCENTAGE_DECIDE = 20;
+export const POURCENTAGE_MAX = 50;
+export function pourcentageDe(valeur) {
+  if (valeur === undefined) return POURCENTAGE_DECIDE;
+  const t = String(valeur == null ? '' : valeur).trim();
+  if (!/^\d{1,2}$/.test(t)) return null;
+  const n = Number(t);
+  return n >= 1 && n <= POURCENTAGE_MAX ? n : null;
+}
+// La commission d'une facture : `pourcent` % de ce qui a été PAYÉ, au centime INFÉRIEUR (entiers seulement).
+export function commissionDe(payeCentimes, pourcent) {
+  const p = Number(payeCentimes), t = Number(pourcent);
+  if (!Number.isInteger(p) || p <= 0 || !Number.isInteger(t) || t < 0 || t > POURCENTAGE_MAX) return 0;
+  return Math.floor((p * t) / 100);
+}
+// (22 déc.) Un taux PAR OFFRE, pour plus tard (Julien n'en a décidé aucun) : NON BRANCHÉ. `decisionCommission` ne le
+// lit pas ; le jour où il l'est, une décision écrite de Julien le dit ici.
+export const TAUX_PAR_OFFRE = Object.freeze({});
+// L'intervalle d'une facture d'abonnement : 'month' · 'year' · null (pas su). Lu sur la ligne (prix récurrent,
+// anciennes et nouvelles formes), sinon déduit de la durée de la période facturée (> 300 jours ⇒ année ; 25 à 35 ⇒ mois).
+export function intervalleDeFacture(f) {
+  const lignes = f && f.lines && Array.isArray(f.lines.data) ? f.lines.data : [];
+  for (const l of lignes) {
+    const iv = (l && l.price && l.price.recurring && l.price.recurring.interval)
+      || (l && l.plan && l.plan.interval)
+      || (l && l.pricing && l.pricing.price_details && l.pricing.price_details.recurring && l.pricing.price_details.recurring.interval);
+    if (iv === 'month' || iv === 'year') return iv;
+  }
+  for (const l of lignes) {
+    const a = Number(l && l.period && l.period.start), b = Number(l && l.period && l.period.end);
+    if (a > 0 && b > a) { const j = (b - a) / 86400; if (j > 300 && j < 400) return 'year'; if (j >= 25 && j <= 35) return 'month'; }
+  }
+  return null;
+}
+export const typePartenaire = (p) => (p && p.type === 'interne' ? 'interne' : 'createur');
 export const DELAI_DUE_JOURS = 14;
 export const MOTIFS_ABONNEMENT = ['subscription_create', 'subscription_cycle'];
 export const RAISONS_ANNULATION = ['remboursement', 'litige', 'avoir'];
@@ -128,9 +180,12 @@ export function factureReelle(f) {
 //   existantes     les commissions DÉJÀ rangées de ce filleul : [{ facture, mois, annulee_le }] ;
 //   annulee        une annulation déjà reçue pour cette facture ou son paiement (raison) ou null.
 // Rend { creer: ligne } ou { rien: raison }.
-export function decisionCommission({ facture, rattachement, partenaire, existantes = [], annulee = null, signaux = [], montant = null }) {
-  // (1er déc.) Programme fermé (récompense pas posée) ⇒ rien. Jamais un montant inventé.
-  if (recompenseDe(montant) == null) return { rien: 'ferme' };
+export function decisionCommission({ facture, rattachement, partenaire, existantes = [], annulee = null, signaux = [], pourcentage = null }) {
+  // (22 déc.) Un partenaire INTERNE : suivi seul, taux 0. Un créateur : le pourcentage posé (absent ⇒ 20, décision de
+  // Julien) ; posé vide ou illisible ⇒ programme fermé ⇒ rien. Jamais un taux inventé.
+  const interne = typePartenaire(partenaire) === 'interne';
+  const taux = interne ? 0 : pourcentage;
+  if (!interne && !(Number.isInteger(taux) && taux >= 1 && taux <= POURCENTAGE_MAX)) return { rien: 'ferme' };
   const r = factureReelle(facture);
   if (!r.ok) return { rien: r.raison };
   if (!rattachement || !rattachement.filleul) return { rien: 'pas-rattache' };
@@ -141,12 +196,16 @@ export function decisionCommission({ facture, rattachement, partenaire, existant
   if (existantes.some((c) => c && c.facture === facture.id)) return { rien: 'deja' };
   const mois = moisParis(paye);
   if (existantes.some((c) => c && c.mois === mois && !c.annulee_le)) return { rien: 'mois-deja' };
+  const montantCommission = commissionDe(Number(facture.amount_paid), taux);
+  if (!interne && montantCommission < 1) return { rien: 'zero' };
   const p = paiementsDeFacture(facture);
   const ligne = {
     facture: facture.id,
     partenaire: rattachement.partenaire,
     filleul: rattachement.filleul,
-    montant_centimes: recompenseDe(montant),
+    montant_centimes: montantCommission,
+    taux_pourcent: taux,
+    intervalle: intervalleDeFacture(facture),
     facture_centimes: Number(facture.amount_paid),
     paye_le: new Date(paye).toISOString(),
     mois,

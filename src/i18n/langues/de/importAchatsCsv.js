@@ -6,6 +6,7 @@ export default {
   "aic.glisser": "Datei hierher ziehen",
   "aic.choisir": "Datei wählen",
   "aic.erreur.lourd": "Datei zu groß (max. 20 MB).",
+  "aic.erreur.json": "JSON-Datei unlesbar: Es muss eine Liste von Objekten sein (eine Anzeige pro Objekt).",
   "aic.erreur.format": "Als „Roh-CSV“ exportieren und erneut versuchen.",
   "aic.erreur.vide": "Keine Zeile in dieser Datei gelesen.",
   "aic.erreur.illisible": "Datei nicht lesbar.",

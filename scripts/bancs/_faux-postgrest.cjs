@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  UN FAUX POSTGREST EN MÉMOIRE (15 nov., banc partenaires) — pour EXÉCUTER les
 //  vraies routes serveur (api/*.js) sans base réelle. Il sert la FORME de PostgREST :
-//  filtres `col=op.val` (eq, neq, is, not.is, in, like, gt, gte, lt, lte), `select=`
+//  filtres `col=op.val` (eq, neq, is, not.is, in, like, gt, gte, lt, lte ; `or=(…)` depuis le 22 déc.), `select=`
 //  avec alias et `data->>champ`, `order`, `limit`, `offset`, `on_conflict`,
 //  `Prefer: resolution=ignore-duplicates|merge-duplicates, return=representation`,
 //  les clés uniques (409 + code 23505, comme Postgres), une table ABSENTE (404 +
@@ -11,7 +11,9 @@
 'use strict';
 const crypto = require('crypto');
 
-function fauxPostgrest({ schemas = {}, absentes = new Set(), fermees = new Set(), estService = () => true, rlsVendeur = {} } = {}) {
+// (23 déc.) `colonnesAbsentes` : { table: ['col', …] } — une migration PAS appliquée : nommer une de ces colonnes (select,
+// filtre, corps écrit) répond comme PostgREST, 400 « column … does not exist » (42703).
+function fauxPostgrest({ schemas = {}, absentes = new Set(), fermees = new Set(), estService = () => true, rlsVendeur = {}, colonnesAbsentes = {} } = {}) {
   const t = {};
   for (const nom of Object.keys(schemas)) t[nom] = [];
   const pannes = new Map();   // `${table}:${methode}` → nombre d'échecs à servir
@@ -24,6 +26,8 @@ function fauxPostgrest({ schemas = {}, absentes = new Set(), fermees = new Set()
   const egal = (a, b) => (a == null ? false : String(a) === String(b));
   const num = (x, v) => typeof x === 'number' && /^-?\d+(\.\d+)?$/.test(String(v));
   const filtre = (col, expr) => {
+    // (22 déc.) `or=(a.op.v,b.op.v)` : une des conditions suffit (sans parenthèses imbriquées).
+    if (col === 'or') { const parts = String(expr).replace(/^\(|\)$/g, '').split(',').map((x) => { const k = x.indexOf('.'); return filtre(x.slice(0, k), x.slice(k + 1)); }); return (l) => parts.some((f) => f(l)); }
     let neg = false, e = expr;
     if (e.startsWith('not.')) { neg = true; e = e.slice(4); }
     const i = e.indexOf('.'); const op = e.slice(0, i), v = e.slice(i + 1);
@@ -81,6 +85,17 @@ function fauxPostgrest({ schemas = {}, absentes = new Set(), fermees = new Set()
     const service = estService(h);
     if (!service && fermees.has(nom)) return rep({ code: '42501', message: `permission denied for table ${nom}` }, 401);
     if (!t[nom]) return rep({ code: 'PGRST205', message: 'table inconnue du faux PostgREST : ' + nom }, 404);
+    if (colonnesAbsentes[nom] && colonnesAbsentes[nom].length) {
+      const nommees = new Set();
+      for (const [k, v] of new URL(url).searchParams.entries()) {
+        if (k === 'select') String(v).split(',').forEach((x) => nommees.add(x.split(':').pop().split('->')[0].trim()));
+        else if (k === 'on_conflict' || k === 'order') String(v).split(',').forEach((x) => nommees.add(x.split('.')[0].trim()));
+        else if (k !== 'limit' && k !== 'offset') nommees.add(k);
+      }
+      if (opts.body) { try { const b = JSON.parse(opts.body); (Array.isArray(b) ? b : [b]).forEach((o) => o && typeof o === 'object' && Object.keys(o).forEach((k) => nommees.add(k))); } catch (_) {} }
+      const manque = colonnesAbsentes[nom].find((c) => nommees.has(c));
+      if (manque) return rep({ code: '42703', message: `column ${nom}.${manque} does not exist` }, 400);
+    }
     const cle = `${nom}:${m}`;
     if (pannes.get(cle) > 0) { pannes.set(cle, pannes.get(cle) - 1); return rep({ message: 'panne simulée' }, 503); }
     const params = [...u.searchParams.entries()];

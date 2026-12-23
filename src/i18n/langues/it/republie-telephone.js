@@ -23,4 +23,10 @@ export default {
   "acc.numero.donne.apres": {"one": "{mot} · {numeros}", "other": "{mot} · {numeros}"},
   "acc.numero.demande.apres": {"one": "{n} numero salvato", "other": "{n} numeri salvati"},
   "acc.numero.reconnu.apres": "{mot} · ripubblicato nell’app Vinted, la scatola non cambia",
+  "rt.marque.titre": "Questo annuncio è il N°{numero} ripubblicato",
+  "rt.marque.detail": "La sua filigrana è quella del N°{numero}",
+  "rt.marque.oui": "Rimetti il N°{numero}",
+  "rt.marque.non": "No, tieni N°{actuel}",
+  "rt.marque.consequence": "Sì: riprende il N°{numero}. No: tiene il N°{actuel}.",
+  "rt.marque.nonFait": "Annotato: tiene il N°{actuel}",
 };

@@ -10,6 +10,7 @@ export default {
   "agir.raison.retard": "Extension {version} too old: install {attendue}",
   "agir.raison.depassee": "Extension outdated: update it",
   "agir.raison.captcha": "{site} asks for a check: open {site}",
+  "agir.raison.page-vinted": "Vinted changed its page: nothing is sent",
   "agir.raison.pause": "{site} asked for a pause: it will resume",
   "agir.raison.session": "{site} session expired: sign {compte} back in on {site}",
   "agir.raison.lecture": "Checking the extension…",

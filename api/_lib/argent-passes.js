@@ -22,6 +22,7 @@
 // Un mémo illisible ⇒ RIEN n'est envoyé (« pas su » ne vaut jamais « jamais envoyé »).
 // La réponse du cron ne porte AUCUN montant : des états seulement.
 // ════════════════════════════════════════════════════════════════════════════
+import { CLE_PAYS_MAIN, mainHorsFrance } from './pays-regle.js';
 import { calculerBilanMois, moisPasse } from './bilan-mois.js';
 import { dormentDe, dateParis } from './bilan-semaine.js';
 import { montantPeriodeUrssaf, tauxDe } from './urssaf-regle.js';
@@ -35,11 +36,12 @@ export const ID_SEUILS = 'seuils_alertes_dedup';
 export const JOUR_MAX_PUSH = 7;
 export const SEUILS_PAR_PASSAGE = 3;
 // Les seules clés de `main` lues (§4.4 : `main` est lourde).
-export const MAIN_ARGENT = ['vinted_regime', 'vinted_urssaf_taux', 'vinted_urssaf_mois', 'vrm_paires_dorment', 'vrm_micro_options'];
+export const MAIN_ARGENT = ['vinted_regime', 'vinted_urssaf_taux', 'vinted_urssaf_mois', 'vrm_paires_dorment', 'vrm_micro_options', CLE_PAYS_MAIN];   // (22 déc.) + le pays
 const REGIMES = ['particulier', 'micro', 'societe', 'marge'];
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 // `main` : objet · null (aucune ligne) · undefined (pas su). Le régime : choisi, null, ou pas su.
-export const regimeDe = (main) => (main === undefined ? undefined : REGIMES.includes(objet(main).vinted_regime) ? objet(main).vinted_regime : null);
+// (22 déc., international-22dec) Hors de France : aucun régime français ⇒ aucune ligne URSSAF (api/_lib/pays-regle.js).
+export const regimeDe = (main) => (main === undefined ? undefined : mainHorsFrance(main) ? null : REGIMES.includes(objet(main).vinted_regime) ? objet(main).vinted_regime : null);
 const ligneDe = (main) => { const l = objet(main).vinted_urssaf_mois; return l && Array.isArray(l.mois) ? l : null; };
 
 // ── 1. LE BILAN DE FIN DE MOIS (pur) ───────────────────────────────────────

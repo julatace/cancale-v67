@@ -22,6 +22,7 @@ export default {
   "rpg.etat.verifier": "Gesendet · wird geprüft",
   "rpg.etat.aToi": "Du bist dran",
   "rpg.etat.pasSur": "Nicht sicher, dass sie es ist",
+  "rpg.etat.vintedCompte": "Gleiche Nr., Foto nicht belegt: prüfen",
   "rpg.etat.email": "Verkauf per E-Mail gesehen",
   "rpg.raison.encore": "Nach deinem „Erledigt“ noch online gesehen.",
   "rpg.raison.refuse": "Die Seite hat abgelehnt. Entferne sie von Hand.",

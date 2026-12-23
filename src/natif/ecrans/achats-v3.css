@@ -413,10 +413,7 @@ html:root:root body .av3-tt .av3-tt-rangee { display: grid !important; grid-temp
 .av3-origine { transition: transform 150ms cubic-bezier(.23, 1, .32, 1); }
 .av3-origine:active { transform: scale(.97); }
 .av3-origine[aria-pressed="true"]::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--n-accent, currentColor); vertical-align: middle; }
-@media (prefers-reduced-motion: no-preference) {
-  [data-av-nouveau="1"] { animation: av3-arrive 220ms cubic-bezier(.23, 1, .32, 1) both; }
-  @keyframes av3-arrive { from { opacity: 0; } to { opacity: 1; } }
-}
+/* (22 déc.) L'arrivée d'un achat nouveau : le mouvement partagé de « Nouveau » (src/vu/arrivee.js), plus une animation à part. */
 /* (22 déc., captures) au téléphone, « N nouveaux achats » et la lecture gardent la marge de la page ; le nombre de « Seulement Kops ». */
 @media (max-width: 599px) { .av3-nouveaux-n, .av3-lecture { padding-inline: 22px; } }
 .av3-origine-n { margin-left: 6px; font-variant-numeric: tabular-nums; color: var(--n-encre-2, #555555); }

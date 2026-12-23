@@ -9,13 +9,15 @@
 import { calendrierFiscal, veilleFiscale } from '../../src/calendrierFiscal.js';
 import { optionsMicro } from '../../src/microEntreprise.js';
 import { DESTINATIONS } from './lien-notif.js';
+import { CLE_PAYS_MAIN, mainHorsFrance } from './pays-regle.js';
 
-export const MAIN_FISCAL = ['vinted_regime', 'vinted_urssaf_freq', 'vrm_urssaf_declare', 'vrm_micro_options', 'vrm_debut_activite'];
+export const MAIN_FISCAL = ['vinted_regime', 'vinted_urssaf_freq', 'vrm_urssaf_declare', 'vrm_micro_options', 'vrm_debut_activite', CLE_PAYS_MAIN];   // (22 déc.) + le pays
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
 export function rappelVeilleFiscal({ today, main }) {
   if (main === undefined || main === null) return { envoyer: false, raison: 'réglages illisibles — rien' };
   const m = objet(main);
+  if (mainHorsFrance(m)) return { envoyer: false, raison: 'hors de France' };   // (22 déc., international-22dec)
   if (m.vinted_regime !== 'micro') return { envoyer: false, raison: 'pas micro-entrepreneur (statut : ' + (m.vinted_regime || 'pas choisi') + ')' };
   const annee = Number(String(today || '').slice(0, 4));
   if (!annee) return { envoyer: false, raison: 'date illisible' };

@@ -11,6 +11,8 @@ export default {
   "rsf.delier": "Lösen",
   "rsf.suggestions": "Vorschläge",
   "rsf.egalite": "Gleichstand: Foto prüfen.",
+  "rsf.dep.image": "Ähnlichstes Foto",
+  "rsf.dep.iaChrome": "Ähnlichstes Foto (Chrome-KI)",
   "rsf.pasCelui": "Nicht dieser",
   "rsf.tousAchats": "Alle meine Käufe",
   "rsf.tousArticles": "Alle meine Artikel",

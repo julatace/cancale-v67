@@ -28,9 +28,14 @@
 //      E5 la fiche « Tout sur le N° » (390 et 1512) : le focus y ENTRE, 30 Tab restent DEDANS, Échap
 //         la ferme et le focus REVIENT.
 //     BANC_MUTATION=contraste|focus|cibles|noms|fiche sabote après l'ouverture : E doit sortir ROUGE.
+//  R. (22 déc.) mouvement réduit PARTOUT : pendant l'ouverture d'un écran, d'une feuille et d'un message de l'île, aucune
+//     animation ni transition > 100 ms (`BANC_MUTATION=mouvement`). T. un message de l'île est dit (zone annoncée, arbre de
+//     Chrome ; `BANC_MUTATION=annonce`). E couvre aussi Stock et Messages, 1512 en sombre, et le DESIGN SERVI (✨, axe compris) :
+//     la garde des bancs pose sinon le DOM d'avant le 17 nov. ; R et T jugent le design servi. BANC_DESIGN=ancien|servi.
 //  Le zoom 200 % et le clavier seul : `accessibilite-clavier.cjs`.
-//  BANC_PORT, BANC_DIST, BANC_CAPTURES, BANC_LARGEUR=390|1512, BANC_ECRANS=a,b, BANC_SEUL=A|C|E, BANC_DUMP=1, BANC_MUTATION. (mutations E : contraste, focus, cibles, noms, pilule, double)
+//  BANC_PORT, BANC_DIST, BANC_CAPTURES, BANC_LARGEUR=390|1512, BANC_ECRANS=a,b, BANC_SEUL=A|C|E|R|T, BANC_DUMP=1, BANC_MUTATION. (mutations E : contraste, focus, cibles, noms, pilule, double ; R : mouvement ; T : annonce)
 // ════════════════════════════════════════════════════════════════════════════
+const DESIGN_V2_ENV = process.env.BANC_DESIGN_V2 === 'defaut';   // (22 déc.) posé par l'appelant : tout est jugé sur le design servi
 const A = require('./_a11y.cjs');
 const M = require('./_a11y-mesure.cjs');
 const { dit, essaie } = A;
@@ -156,19 +161,31 @@ async function main() {
       if (css) await pg.addStyleTag({ content: css });
       if (MUT === 'noms') await pg.evaluate(() => { for (const b of document.querySelectorAll('.vrm-toutes-ligne')) { b.removeAttribute('aria-label'); b.style.contentVisibility = 'hidden'; } });
     };
-    const ECRANS_E = [['journee', 'Ma journée'], ['ventes', 'Ventes'], ['achats', 'Achats'], ['cat_bord', 'Colis'], ['annonces', 'Annonces'], ['compta', 'Argent'], ['settings', 'Paramètres']];
-    for (const [largeur, sombre] of [[390, false], [390, true], [1512, false]]) {
+    // (22 déc., lot accessibilite-22dec) + Stock et Messages, et l'ordinateur en SOMBRE aussi (les 4 combinaisons).
+    const ECRANS_E = [['journee', 'Ma journée'], ['ventes', 'Ventes'], ['achats', 'Achats'], ['cat_bord', 'Colis'], ['annonces', 'Annonces'], ['compta', 'Argent'], ['settings', 'Paramètres'], ['garage', 'Stock'], ['messages', 'Messages']];
+    // (22 déc.) LE DESIGN SERVI AUSSI. La garde réseau des bancs (`_garde-reseau.cjs`) pose par défaut le DOM d'avant le 17 nov.
+    // (`vrm_banc_dom_ancien`), celui que les sélecteurs d'hier connaissent — PAS celui que voit un vendeur. E passe maintenant sur
+    // les DEUX : ✨ = le design servi (`BANC_DESIGN_V2=defaut` pour ce contexte), et axe y est jugé aussi (A ne voit que l'ancien).
+    // BANC_DESIGN=ancien|servi n'en garde qu'un. Mesuré sur `main` 102877e1 : le design servi avait 9 constats que l'ancien n'a pas.
+    const DESIGNS = [false, true].filter((x) => !process.env.BANC_DESIGN || process.env.BANC_DESIGN === (x ? 'servi' : 'ancien'));
+    const designDe = (servi) => { if (servi) process.env.BANC_DESIGN_V2 = 'defaut'; else if (process.env.BANC_DESIGN_V2 === 'defaut' && !DESIGN_V2_ENV) delete process.env.BANC_DESIGN_V2; };
+    const combosE = [];
+    for (const servi of DESIGNS) for (const ls of [[390, false], [390, true], [1512, false], [1512, true]]) combosE.push([...ls, servi]);
+    for (const [largeur, sombre, servi] of combosE) {
       if (SEUL && SEUL !== 'E') break;
       if (process.env.BANC_LARGEUR && String(largeur) !== process.env.BANC_LARGEUR) continue;
-      const T = `${largeur < 700 ? '📱' : '🖥️'}${sombre ? '🌙' : '☀️'}`;
+      const T = `${largeur < 700 ? '📱' : '🖥️'}${sombre ? '🌙' : '☀️'}${servi ? '✨' : ''}`;
       for (const [tab, nom] of ECRANS_E) {
         if (ECR.length && !ECR.includes(tab)) continue;
         await essaie(`${T} E ${nom}`, async () => {
+          designDe(servi);
           const { pg, ctx } = await A.ouvrir(b, { largeur, sombre, tab });
+          designDe(false);
           const pret = await M.attendreDemarrage(pg); await pg.waitForTimeout(800);
           dit(pret, `${T} E ${nom} · l'écran de démarrage s'est retiré`);
           await saboter(pg); await A.finirAnimations(pg);
-          await A.capture(pg, `e-${tab}-${largeur}-${sombre ? 'sombre' : 'clair'}`);
+          await A.capture(pg, `e-${tab}-${largeur}-${sombre ? 'sombre' : 'clair'}${servi ? '-servi' : ''}`);
+          if (servi) { await pg.waitForTimeout(1500); A.juger(T, `${nom} (design servi)`, await A.axe(pg)); }
           const c = await M.contrastePixels(pg);
           dit(c.length === 0, `${T} E1 ${nom} · aucun texte sous 4,5:1 (3:1 en grand), mesuré sur les pixels`, `${c.length} : ` + c.slice(0, 5).map((x) => `${x.ratio}:1 « ${x.texte} » ${x.sel} ${x.fg} sur ${x.bg}`).join(' ║ '));
           if (largeur < 700 && !sombre) { const p = await M.cibles(pg); dit(p.length === 0, `${T} E2 ${nom} · chaque contrôle offre 44 × 44 px au doigt`, `${p.length} : ` + p.slice(0, 5).join(' ║ ')); }
@@ -192,26 +209,110 @@ async function main() {
         });
       }
     }
-    for (const largeur of [390, 1512]) {
+    for (const [largeur, servi] of DESIGNS.flatMap((sv) => [[390, sv], [1512, sv]])) {
       if ((SEUL && SEUL !== 'E') || ECR.length) break;
       if (process.env.BANC_LARGEUR && String(largeur) !== process.env.BANC_LARGEUR) continue;
-      await essaie(`E5 fiche ${largeur}`, async () => {
+      await essaie(`E5 fiche ${largeur}${servi ? ' ✨' : ''}`, async () => {
+        designDe(servi);
         const { pg, ctx } = await A.ouvrir(b, { largeur, tab: 'annonces' });
+        designDe(false);
         await M.attendreDemarrage(pg); await pg.waitForTimeout(600);
         await pg.evaluate(() => { const c = [...document.querySelectorAll('main button:not([disabled])')].find((e) => e.getClientRects().length); if (c) { c.setAttribute('data-banc-avant', '1'); c.focus(); } });
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: '12' })));
-        await pg.waitForTimeout(1500);
+        // (22 déc.) La fiche du design servi attend sa feuille de style (src/natif/ecrans/Fiche.jsx, `useCssAnnoncesV4`) : on attend
+        // la fiche elle-même, pas un délai fixe (à 1,5 s elle n'était pas encore là ⇒ « null »).
+        await pg.waitForSelector('[data-fiche-paire]', { timeout: 15000 }).catch(() => {});
+        await pg.waitForTimeout(800);
         if (MUT === 'fiche') await pg.evaluate(() => { const d = document.querySelector('[data-fiche-paire]'); if (d) d.setAttribute('aria-modal', 'false'); document.body.focus(); try { document.activeElement.blur(); } catch (_) {} });
-        const T = `${largeur < 700 ? '📱' : '🖥️'}`;
+        const T = `${largeur < 700 ? '📱' : '🖥️'}${servi ? '✨' : ''}`;
         const d0 = await pg.evaluate(() => { const d = document.querySelector('[data-fiche-paire]'); return d ? { dedans: d.contains(document.activeElement) } : null; });
         dit(!!d0 && d0.dedans, `${T} E5 la fiche s'ouvre et le focus y ENTRE`, JSON.stringify(d0));
         let sorties = 0;
         for (let i = 0; i < 30; i++) { await pg.keyboard.press(i % 7 === 6 ? 'Shift+Tab' : 'Tab'); if (!(await pg.evaluate(() => { const d = document.querySelector('[data-fiche-paire]'); return !!d && d.contains(document.activeElement); }))) sorties++; }
         dit(sorties === 0, `${T} E5 30 Tab / Maj+Tab restent DANS la fiche`, `${sorties} sorties`);
-        await A.capture(pg, `e-fiche-${largeur}`);
+        await A.capture(pg, `e-fiche-${largeur}${servi ? '-servi' : ''}`);
         await pg.keyboard.press('Escape'); await pg.waitForTimeout(700);
         const fin = await pg.evaluate(() => ({ fermee: !document.querySelector('[data-fiche-paire]'), retour: !!(document.activeElement && document.activeElement.hasAttribute('data-banc-avant')) }));
         dit(fin.fermee && fin.retour, `${T} E5 Échap ferme la fiche et rend le focus`, JSON.stringify(fin));
+        await ctx.close();
+      });
+    }
+    // ── R. Mouvement réduit PARTOUT (22 déc.) : en `prefers-reduced-motion: reduce`, PENDANT l'ouverture de l'écran puis d'une
+    //    feuille (la fiche « Tout sur le N° ») et d'un message de l'île (les 9 écrans de E, chacun ouvert par son lien), aucune animation ni transition de plus de 100 ms ne tourne
+    //    sur un élément visible (un échantillon toutes les 40 ms, `document.getAnimations()`). Une roue reste dessinée, immobile.
+    //    BANC_MUTATION=mouvement : une animation de 2 s posée sur la carte de l'écran ⇒ R rouge.
+    for (const largeur of largeurs) {
+      if ((SEUL && SEUL !== 'R') || ECR.length) break;
+      const T = largeur < 700 ? '📱' : '🖥️';
+      await essaie(`${T} R mouvement réduit`, async () => {
+        designDe(true);   // le design servi (celui que voit un vendeur)
+        const { pg, ctx } = await A.ouvrir(b, { largeur, sombre: true, tab: 'annonces', attente: 200 });
+        designDe(false);
+        await pg.emulateMedia({ reducedMotion: 'reduce' });
+        await pg.addInitScript(() => {
+          window.__vrmMvt = new Set();
+          const lire = () => { try { for (const a of document.getAnimations()) {
+            if (a.playState !== 'running') continue;
+            const t = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null; const el = a.effect && a.effect.target;
+            if (!t || !el || !el.getClientRects || !el.getClientRects().length) continue;
+            const d = t.activeDuration === Infinity ? Infinity : Number(t.activeDuration) || 0;
+            if (d > 100) window.__vrmMvt.add(`${a.animationName || a.transitionProperty || 'waapi'} ${d === Infinity ? '∞' : Math.round(d) + 'ms'} @${String((el.className && (el.className.baseVal ?? el.className)) || el.tagName).slice(0, 40)}`);
+          } } catch (_) {} };
+          setInterval(lire, 40);
+        });
+        const vus = [];
+        for (const [tab] of ECRANS_E) {   // chaque écran principal, ouvert par son lien (le moniteur repart à chaque page)
+          await pg.goto(`http://localhost:${A.PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
+          await M.attendreDemarrage(pg); await pg.waitForTimeout(1200);
+          vus.push(...(await pg.evaluate((t) => [...(window.__vrmMvt || [])].map((x) => t + ' · ' + x), tab)));
+        }
+        await pg.goto(`http://localhost:${A.PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
+        await M.attendreDemarrage(pg); await pg.waitForTimeout(1200);
+        // (par l'API d'animation : le filet CSS de src/design/accessibilite.css ne la touche pas — c'est le geste d'un composant qui oublie)
+        if (MUT === 'mouvement') await pg.evaluate(() => { const m = document.querySelector('.vrm-main, main'); if (m) m.animate([{ transform: 'translateY(8px)' }, { transform: 'none' }], { duration: 2000 }); });
+        await pg.waitForTimeout(400);
+        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: '12' })));
+        await pg.waitForTimeout(1500);
+        await pg.keyboard.press('Escape'); await pg.waitForTimeout(800);
+        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:toast', { detail: { texte: 'Message du banc' } })));
+        await pg.waitForTimeout(1500);
+        const vu = [...new Set([...vus, ...(await pg.evaluate(() => [...(window.__vrmMvt || [])].map((x) => 'annonces+fiche+île · ' + x)))])];
+        // R2 le FILET : un composant qui oublie le mouvement réduit (une feuille de style sans garde : animation de 2 s sans fin,
+        //    transition de 1 s) ne bouge pas plus de 100 ms — rouge sur le code d'avant le 22 déc. (aucun filet commun).
+        const filet = await pg.evaluate(async () => {
+          const st = document.createElement('style');
+          st.textContent = '@keyframes banc-sonde{from{transform:translateX(0)}to{transform:translateX(20px)}} .banc-sonde-mvt{width:20px;height:20px;background:currentColor;animation:banc-sonde 2s linear infinite;transition:opacity 1s linear} .banc-sonde-mvt.b{opacity:.5}';
+          document.head.appendChild(st);
+          const d = document.createElement('div'); d.className = 'banc-sonde-mvt'; d.setAttribute('aria-hidden', 'true');
+          (document.querySelector('main') || document.body).prepend(d);
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          d.classList.add('b'); await new Promise((r) => setTimeout(r, 60));
+          const longs = d.getAnimations().map((a) => a.effect.getComputedTiming()).map((t) => (t.activeDuration === Infinity ? Infinity : Math.round(t.activeDuration)));
+          d.remove(); st.remove();
+          return longs.filter((x) => x > 100);
+        });
+        dit(filet.length === 0, `${T} R2 un composant sans garde ne bouge pas en mouvement réduit (filet commun)`, `durées : ${filet.join(', ')}`);
+        dit(vu.length === 0, `${T} R aucune animation ni transition de plus de 100 ms en mouvement réduit (9 écrans, fiche, île)`, `${vu.length} : ` + vu.slice(0, 6).join(' ║ '));
+        await ctx.close();
+      });
+    }
+    // ── T. Un message de l'île est DIT (4.1.3) : hors de toute feuille, le texte d'un `vrm:toast` arrive dans une zone
+    //    `role="status"` / `aria-live` polie de l'arbre d'accessibilité de Chrome. BANC_MUTATION=annonce : la zone tue ⇒ rouge.
+    for (const largeur of largeurs) {
+      if ((SEUL && SEUL !== 'T') || ECR.length) break;
+      const T = largeur < 700 ? '📱' : '🖥️';
+      await essaie(`${T} T message dit`, async () => {
+        designDe(true);
+        const { pg, ctx } = await A.ouvrir(b, { largeur, tab: 'ventes' });
+        designDe(false);
+        await M.attendreDemarrage(pg); await pg.waitForTimeout(800);
+        if (MUT === 'annonce') await pg.evaluate(() => { for (const z of document.querySelectorAll('[aria-live],[role="status"]')) { z.setAttribute('aria-live', 'off'); z.removeAttribute('role'); } });
+        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:toast', { detail: { texte: 'Message du banc 4242' } })));
+        await pg.waitForTimeout(1200);
+        const z = await pg.evaluate(() => { const zs = [...document.querySelectorAll('[aria-live]:not([aria-live="off"]),[role="status"]:not([aria-live="off"]),[role="alert"]')]; return zs.some((x) => /Message du banc 4242/.test(x.textContent || '')); });
+        const cdp = await ctx.newCDPSession(pg); const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+        const dansArbre = nodes.some((n) => !n.ignored && /Message du banc 4242/.test(JSON.stringify(n.name || '')) );
+        dit(z && dansArbre, `${T} T le message de l'île est dans une zone annoncée (status / aria-live) et dans l'arbre de Chrome`, JSON.stringify({ z, dansArbre }));
         await ctx.close();
       });
     }

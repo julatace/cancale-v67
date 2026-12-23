@@ -22,13 +22,18 @@
 //   · un mois de la période déjà noté « déclaré » (trimestre à moitié noté)
 //     n'est PAS recompté : il est retiré de la ligne avant le calcul ;
 //   · « au moins » + le nombre de ventes « à dater » (sans date de versement)
-//     quand il en manque.
+//     quand il en manque ;
+//   · (22 déc., précompte eBay) option `precompte(yms)` (src/urssafPrecompte.js,
+//     `precomptePour`) : le CA déjà déclaré par eBay pour un compte PRO (prélèvement
+//     recopié) n'est pas à redéclarer ⇒ le montant devient le RESTE ; un CA eBay
+//     « à vérifier » le sort aussi, et le montant devient « au moins ». Sans
+//     l'option, ou rien de concerné : rien ne change.
 export const RYTHMES = ['mensuel', 'trimestriel'];
 
 const ligneSansMois = (ligne, retires) => (!ligne || !retires.length) ? ligne
   : { ...ligne, mois: (ligne.mois || []).filter((m) => !(m && retires.includes(m.ym))) };
 
-export const previsionUrssaf = ({ regime, rythme, now = new Date(), ligne = null, declare, taux, regle } = {}) => {
+export const previsionUrssaf = ({ regime, rythme, now = new Date(), ligne = null, declare, taux, regle, precompte = null } = {}) => {
   if (regime === undefined) return { etat: 'encours' };
   if (regime === null) return { etat: 'statut' };          // statut pas choisi : la question est posée
   if (regime !== 'micro') return { etat: 'horsMicro' };
@@ -49,12 +54,24 @@ export const previsionUrssaf = ({ regime, rythme, now = new Date(), ligne = null
   if (!due) return { etat: 'aucune', rythme };
   const yms = moisPeriodeUrssaf(due);
   const declares = yms.filter((ym) => moisDeclare(declare, ym));
-  const { ca, apayer, partiel } = montantPeriodeUrssaf(due, ligneSansMois(ligne, declares), taux);
+  let { ca, apayer, partiel } = montantPeriodeUrssaf(due, ligneSansMois(ligne, declares), taux);
+  // (22 déc.) LE PRÉCOMPTE : sur les MÊMES mois (ceux pas encore notés « déclarés »), de la MÊME ligne.
+  const pc = typeof precompte === 'function' ? precompte(yms.filter((ym) => !declares.includes(ym))) : null;
+  const pcIci = pc && pc.concerne ? pc : null;
+  if (pcIci && ca != null) {
+    if (pcIci.etat === 'encours' || pcIci.etat === 'incoherent' || typeof regle.aPayerUrssaf !== 'function') { ca = null; apayer = null; partiel = false; }
+    else {
+      const resteC = Math.round(ca * 100) - pcIci.couvertC - pcIci.aVerifierC;
+      ca = Math.max(0, resteC) / 100;
+      apayer = regle.aPayerUrssaf(ca, taux);
+      partiel = partiel || pcIci.aVerifierC > 0;
+    }
+  }
   const fin = new Date(due.periodEnd); fin.setHours(0, 0, 0, 0);
   const auj = new Date(now); auj.setHours(0, 0, 0, 0);
   const enCours = auj <= fin;
   const aDater = ligne && ligne.aDater && Number(ligne.aDater.n) > 0 ? Number(ligne.aDater.n) : 0;
-  const base = { rythme, label: due.label, dueDate: due.dueDate, daysLeft: due.daysLeft, periodStart: due.periodStart, periodEnd: due.periodEnd, mois: yms, declares, sautees, enCours };
+  const base = { precompte: pcIci, rythme, label: due.label, dueDate: due.dueDate, daysLeft: due.daysLeft, periodStart: due.periodStart, periodEnd: due.periodEnd, mois: yms, declares, sautees, enCours };
   if (ca == null) return { etat: 'passu', ...base, ca: null, apayer: null, partiel: false, aDater };
   return { etat: 'lu', ...base, ca, apayer, partiel, aDater: partiel ? aDater : 0 };
 };

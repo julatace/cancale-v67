@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- 062 (BROUILLON, PROPOSÉE) — ANTI-ABUS DANS LA BASE (18 décembre 2026, lot anti-abus)
+-- 071 (BROUILLON, PROPOSÉE ; numérotée 062 jusqu'au 22 déc.) — ANTI-ABUS DANS LA BASE (18 décembre 2026, lot anti-abus)
 -- ════════════════════════════════════════════════════════════════════════════
 -- ⛔ NON APPLIQUÉE. Rangée dans supabase/brouillons/ : c'est Julien qui l'applique (SQL Editor de Supabase,
 -- tout coller, « Run »), quand il le décide. Pas à pas : docs/passation/2026-12-18-anti-abus.md, « Ce que Julien fait ».
