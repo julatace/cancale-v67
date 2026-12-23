@@ -1054,6 +1054,16 @@ const CASE_CGV_STRIPE = {
   it: (u) => `Accetto le [condizioni generali di vendita di VRM](${u}).`,
   de: (u) => `Ich akzeptiere die [Allgemeinen Verkaufsbedingungen von VRM](${u}).`,
 };
+// (22 déc., audit-legal — art. L221-14 C. conso) Le bouton qui ENGAGE à payer est celui de Stripe (« S'abonner ») : juste
+// au-dessus, la phrase qui le rend sans ambiguïté — commande avec obligation de paiement, durée, renouvellement automatique,
+// résiliation, rétractation. `an` : la formule annuelle. Gardée même quand la case CGV de Stripe ne peut pas s'afficher.
+export const MESSAGE_PAIEMENT_STRIPE = {
+  fr: (an) => `En cliquant sur « S'abonner », tu passes une commande avec obligation de paiement. L'abonnement est prélevé aujourd'hui, puis renouvelé automatiquement ${an ? 'chaque année' : 'chaque mois'} au même prix jusqu'à ce que tu le résilies (VRM → Paramètres → Abonnement → Résilier, à tout moment, effet à la fin de la période payée). Droit de rétractation de 14 jours : voir les CGV.`,
+  en: (an) => `By clicking “Subscribe”, you place an order with an obligation to pay. The subscription is charged today, then renewed automatically ${an ? 'every year' : 'every month'} at the same price until you cancel it (VRM → Settings → Subscription → Cancel, at any time, effective at the end of the paid period). 14-day right of withdrawal: see the terms of sale.`,
+  es: (an) => `Al hacer clic en «Suscribirse», realizas un pedido con obligación de pago. La suscripción se cobra hoy y se renueva automáticamente ${an ? 'cada año' : 'cada mes'} al mismo precio hasta que la canceles (VRM → Ajustes → Suscripción → Cancelar, en cualquier momento, con efecto al final del período pagado). Derecho de desistimiento de 14 días: ver las condiciones de venta.`,
+  it: (an) => `Cliccando su «Abbonati», effettui un ordine con obbligo di pagamento. L'abbonamento viene addebitato oggi e poi rinnovato automaticamente ${an ? 'ogni anno' : 'ogni mese'} allo stesso prezzo finché non lo disdici (VRM → Impostazioni → Abbonamento → Disdici, in qualsiasi momento, con effetto alla fine del periodo pagato). Diritto di recesso di 14 giorni: vedi le condizioni di vendita.`,
+  de: (an) => `Mit einem Klick auf „Abonnieren“ gibst du eine zahlungspflichtige Bestellung auf. Das Abo wird heute abgebucht und danach automatisch ${an ? 'jedes Jahr' : 'jeden Monat'} zum gleichen Preis verlängert, bis du es kündigst (VRM → Einstellungen → Abo → Kündigen, jederzeit, wirksam zum Ende des bezahlten Zeitraums). 14-tägiges Widerrufsrecht: siehe AGB.`,
+};
 async function checkout(req, res) {
   const u = await utilisateurDe(req);
   if (!u) return repondre(res, 401, { erreur: 'session' });
@@ -1172,7 +1182,8 @@ async function checkout(req, res) {
     //    (Paramètres → Détails publics). Tant qu'elle manque, il refuse d'ouvrir
     //    le paiement — c'est dit plus bas, jamais contourné en retirant la case.
     consent_collection: { terms_of_service: 'required' },
-    custom_text: { terms_of_service_acceptance: { message: (CASE_CGV_STRIPE[langueStripe] || CASE_CGV_STRIPE.fr)(`${APP_URL}/legal/cgv.html`) } },
+    custom_text: { terms_of_service_acceptance: { message: (CASE_CGV_STRIPE[langueStripe] || CASE_CGV_STRIPE.fr)(`${APP_URL}/legal/cgv.html`) },
+      submit: { message: (MESSAGE_PAIEMENT_STRIPE[langueStripe] || MESSAGE_PAIEMENT_STRIPE.fr)(!!annuel) } },
   };
   if (ligne && ligne.client_stripe) params.customer = ligne.client_stripe;
   else if (u.email) params.customer_email = u.email;
@@ -1218,7 +1229,7 @@ async function checkout(req, res) {
     console.warn('[stripe] case CGV de Stripe indisponible (adresse absente : Stripe → Paramètres → Détails publics → Conditions =', `${APP_URL}/legal/cgv.html) — CGV acceptées dans VRM, paiement ouvert sans la case de Stripe`);
     const sansCase = { ...params };
     delete sansCase.consent_collection;
-    delete sansCase.custom_text;
+    sansCase.custom_text = { submit: params.custom_text.submit };   // (22 déc.) la phrase « obligation de paiement » reste
     r = await stripeApi('POST', 'checkout/sessions', sansCase, cle + '-vrm');
   }
   if (!r.ok || !r.data.url) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas pu ouvrir le paiement. Réessaie dans un instant." });

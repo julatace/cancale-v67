@@ -4261,3 +4261,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Ligne de CLAUDE.md §9 déplacée telle quelle le 22 déc. (train app 5, arrivees-vu, taille)
 - **22 déc. · Administration** : entrée « Administration » du Menu ⋯ (propriétaire, `?mode=proprietaire`), écran à onglets, Statistiques (coûts, simulateur) · `2026-12-22-admin-visible.md`, `2026-12-22-admin-stats.md` · geste : aucun.
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 6, audit légal, taille)
+- **22 déc. · Son entreprise : plus redemandée** (cause : la règle « une fois » n'était en production que depuis le 22 déc. 9 h 15 UTC, avant = drapeau par navigateur ; en plus : rien avant le nuage, ancienne clé reprise, « Non merci » retenté puis gardé en attente et renvoyé) · `2026-12-16-compte-pro-siret.md` § 22 déc. · banc `entreprise-une-fois` · geste : aucun.

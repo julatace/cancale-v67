@@ -134,7 +134,7 @@ const authMagicLink = async (email) => {
 // (7 déc., fix-premiere-connexion) La langue des e-mails de compte = celle que l'écran AFFICHE (choisie dans le
 // sélecteur, ou celle du téléphone parmi les cinq) ; `langueNavigateur` ne rendait que 'fr'/'en'.
 const langueInscription = () => { let l = ''; try { l = langueCourante(); } catch (_) { l = ''; } return LANGUES_COMPTE.includes(l) ? l : langueNavigateur(); };
-const authSignUp  = async (email, password, prenom, pays = null) => {
+const authSignUp  = async (email, password, prenom, pays = null, majeur = false) => {
   // (8 nov.) `data.langue` : la langue des e-mails de compte (modèles Supabase).
   // (11 nov., sécurité) Le lien de confirmation ne s'ouvrira QUE dans ce navigateur (src/lienEmail.js).
   noterLienDemande(localStorage);
@@ -147,7 +147,7 @@ const authSignUp  = async (email, password, prenom, pays = null) => {
   // (7 déc.) Le prénom tapé à l'inscription suit aussi le COMPTE (`user_metadata.prenom`) : le lien de confirmation
   // ouvert ailleurs, ou la première session qui repart propre, ne le perdent plus (repris par `adopterPrenomDuCompte`).
   const p = String(prenom || '').trim().slice(0, 24);
-  const r = await authCall(avecRetour('signup'), { email: String(email).trim().toLowerCase(), password, data: { langue: langueInscription(), ...(paysLu(pays) ? { pays: paysLu(pays) } : {}), ...(p ? { prenom: p } : {}), ...(parrain ? { parrain } : {}), ...(montrerParrain ? { parrain_montrer: true } : {}), ...(partenaire ? { partenaire } : {}) } });
+  const r = await authCall(avecRetour('signup'), { email: String(email).trim().toLowerCase(), password, data: { langue: langueInscription(), ...(majeur === true ? { majeur_declare: new Date().toISOString() } : {}), ...(paysLu(pays) ? { pays: paysLu(pays) } : {}), ...(p ? { prenom: p } : {}), ...(parrain ? { parrain } : {}), ...(montrerParrain ? { parrain_montrer: true } : {}), ...(partenaire ? { partenaire } : {}) } });
   if (!r.ok) {
     if(r.captcha)return {ok:false,error:r.error};
     // On traduit les erreurs techniques de Supabase : « email rate limit
@@ -178,6 +178,17 @@ const onAuthSettingsChange=fn=>{AUTH_SETTINGS_ABONNES.add(fn);return()=>AUTH_SET
 // dit AVANT que la personne tape son mot de passe.
 const confirmRequired = () => !!(AUTH_SETTINGS && AUTH_SETTINGS.mailer_autoconfirm === false);
 // ⟦← App.jsx #7⟧
+// (22 déc., audit-legal — « les six pièges ») LA DÉCLARATION D'ÂGE, une seule forme : à l'inscription par e-mail ET
+// avant d'ouvrir un compte neuf créé par Google / Discord (`PorteNouveauOAuth`). CGU art. 2 : réservé aux majeurs.
+// Ce n'est pas une preuve : VRM ne demande ni date de naissance ni pièce (minimisation, RGPD art. 5).
+function CaseMajeur({ coche, onChange, disabled }) {
+  return (
+    <label data-case-majeur={coche ? 'cochee' : 'vide'} style={{display:'flex',gap:10,alignItems:'center',minHeight:44,fontSize:14,color:C.text,margin:'2px 0 10px',cursor:disabled?'default':'pointer'}}>
+      <input type="checkbox" checked={!!coche} disabled={disabled} onChange={(e)=>onChange(e.target.checked)} style={{width:20,height:20,flex:'0 0 auto',margin:0}}/>
+      <span>{tr('auth.majeur.case')}</span>
+    </label>
+  );
+}
 function LiensLegaux() {
   return (
     <nav aria-label={tr('legal.documents')} style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:'4px 14px',marginTop:16,fontSize:12}}>
@@ -200,6 +211,7 @@ function LiensLegaux() {
 function PorteNouveauOAuth({ fournisseur, email, onContinuer }) {
   const nom = nomFournisseurOAuth(fournisseur);
   const [etape, setEtape] = React.useState('choix');
+  const [majeur, setMajeur] = React.useState(false);   // (22 déc.) un compte neuf par Google / Discord déclare aussi ses 18 ans
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState('');
   // Ce Discord est-il celui déjà affiché (vérifié) sur un AUTRE compte VRM ?
@@ -238,7 +250,8 @@ function PorteNouveauOAuth({ fournisseur, email, onContinuer }) {
           : <p style={{ fontSize: 15, lineHeight: 1.5, margin: '0 0 18px', color: C.muted }}>{tr('oanv.nouveau', { nom })}</p>}
         <div style={{ display: 'grid', gap: 10 }}>
           {deja && <Bouton variante="primaire" plein  data-nouveau-oauth="existant" onClick={() => setEtape('confirmer')}>{tr('oanv.revenir')}</Bouton>}
-          <button type="button" className={`vrm-b ${deja ? 'vrm-b-discret' : 'vrm-b-primaire'} vrm-b-plein`} data-nouveau-oauth="continuer" onClick={onContinuer}>{tr('oanv.oui')}</button>
+          <CaseMajeur coche={majeur} onChange={setMajeur}/>
+          <button type="button" className={`vrm-b ${deja ? 'vrm-b-discret' : 'vrm-b-primaire'} vrm-b-plein`} data-nouveau-oauth="continuer" disabled={!majeur} aria-disabled={!majeur} onClick={() => { if (majeur) onContinuer(); }}>{tr('oanv.oui')}</button>
           {!deja && <Bouton variante="secondaire" plein  data-nouveau-oauth="existant" onClick={() => setEtape('confirmer')}>{tr('oanv.deja')}</Bouton>}
         </div>
       </>}
@@ -434,6 +447,9 @@ function AuthScreen() {
   const [prenom, setPrenom] = React.useState('');
   // (22 déc., international-22dec) Le pays : deviné du navigateur pour PRÉ-REMPLIR, toujours montré, confirmé par l'envoi du formulaire.
   const [paysInscr, setPaysInscr] = React.useState(() => paysDevine());
+  // (22 déc., audit-legal) « J'ai 18 ans ou plus » : une DÉCLARATION exigée pour créer un compte (CGU art. 2 : service
+  // réservé aux majeurs). Pas une preuve d'âge ; décochée à chaque ouverture de l'écran.
+  const [majeur, setMajeur] = React.useState(false);
   const [pw, setPw] = React.useState('');
   const [motDePasseVisible, setMotDePasseVisible] = React.useState(false);
   React.useEffect(()=>setMotDePasseVisible(false),[mode]);
@@ -604,6 +620,7 @@ function AuthScreen() {
     if (mode !== 'newpw' && !email.trim()) { setErr(tr('auth.err.email')); return; }
     if (mode !== 'reset' && !pw) {setErr(tr('auth.err.motDePasse'));return;}
     // Un mot de passe qui protège une comptabilité mérite mieux que « 12345678 » (16 déc. : 10 signes, src/auth/regleMotDePasse.js).
+    if (mode === 'up' && !majeur) { setErr(tr('auth.majeur.requis')); return; }
     if (mode === 'up' || mode === 'newpw') { const raison = raisonMotDePasse(pw, mode === 'up' ? email : ((AUTH.user && AUTH.user.email) || '')); if (raison) { setErr(tr(CLE_RAISON[raison], { n: MDP_MIN })); return; } }
     demandeEnCours.current=true;setBusy(true);
     try {
@@ -634,7 +651,7 @@ function AuthScreen() {
         // (22 déc., international-22dec) Le pays CONFIRMÉ sur le formulaire : rangé tout de suite ici, et sur le compte
         // (`user_metadata.pays`, repris par `adopterPaysDuCompte` si le lien de confirmation s'ouvre ailleurs).
         try { const v = valeurPays(paysInscr, 'inscription'); if (v) { localStorage.setItem(CLE_PAYS, JSON.stringify(v)); save(CLE_PAYS, v); } } catch (_) {}
-        const r = await authSignUp(email, pw, prenom, paysInscr);
+        const r = await authSignUp(email, pw, prenom, paysInscr, majeur);
         if (!r.ok) { if(attendreEmail(r)){} else if(r.incertain){setMode('in');setInfo(r.error);}else setErr(r.error); }
         else if (r.needsConfirm) { setNeedConfirm(true); setVientDeCreer(true); setMode('in'); setInfo(''); setFinRenvoi(Date.now() + 60 * 1000); }
         else location.reload();
@@ -913,6 +930,7 @@ function AuthScreen() {
               {etatCodeParrain && etatCodeParrain !== 'court' && <span id="vrm-cx-code-parrain" role="status" aria-live="polite" data-cx-code-parrain-phrase={etatCodeParrain} style={{display:'block',fontWeight:etatCodeParrain==='ok'?600:400,color:C.muted,marginTop:6,lineHeight:1.4,overflowWrap:'anywhere'}}>{tr('auth.parrain.code.' + etatCodeParrain)}</span>}
             </label>
           )}
+          {mode==='up' && <CaseMajeur coche={majeur} onChange={(v)=>{setMajeur(v);setErr('');}} disabled={busy}/>}
           {mode!=='newpw' && <CaptchaConnexion etat={captcha}/>}
           {err  && <div role="alert" id="vrm-cx-erreur" style={{fontSize:13,color:C.danger,background:`${C.danger}12`,border:`1px solid ${C.danger}44`,borderRadius:12,padding:'9px 11px',marginBottom:10,lineHeight:1.4}}>{err}</div>}
           {/* Le décompte vit sur le bouton qui envoie (inscription, mot de passe
@@ -962,6 +980,8 @@ function AuthScreen() {
             <div style={{fontSize:12,color:C.muted,lineHeight:1.5,marginTop:10,textAlign:'center'}}>
               {tr('auth.cgu.1')}<a href="/legal/cgu.html" target="_blank" rel="noopener" style={{color:C.accentTexte}}>{tr('auth.cgu.2')}</a>{tr('auth.cgu.3')}
               <a href="/legal/confidentialite.html" target="_blank" rel="noopener" style={{color:C.accentTexte}}>{tr('auth.cgu.4')}</a>.
+              {/* (22 déc., audit-legal) Le droit de s'opposer aux e-mails de conseils, dit AU MOMENT de la collecte (art. L34-5 CPCE). */}
+              <span data-cx-mails-info=""> {tr('auth.cgu.mails')}</span>
             </div>
           )}
 

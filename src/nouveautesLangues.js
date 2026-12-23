@@ -78,6 +78,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Stock veloce, anche con 5000 articoli', 'Ricerca istantanea, foto leggere, scorrimento fluido.'],
     de: ['Schneller Bestand, auch mit 5.000 Artikeln', 'Sofortige Suche, leichte Fotos, flüssiges Scrollen.'],
   },
+  'inscription-paiement-clairs': {
+    en: ['Clearer sign-up and payment', '18+ box, price and renewal before you pay.'],
+    es: ['Registro y pago más claros', 'Casilla de 18 años, precio y renovación antes de pagar.'],
+    it: ['Iscrizione e pagamento più chiari', 'Casella 18 anni, prezzo e rinnovo prima di pagare.'],
+    de: ['Klarere Anmeldung und Zahlung', 'Ab-18-Häkchen, Preis und Verlängerung vor dem Bezahlen.'],
+  },
   'vinted-a-change': {
     en: ['Admin: has Vinted changed?', 'A Vinted change, seen here only.'],
     es: ['Administración: ¿ha cambiado Vinted?', 'Un cambio de Vinted, visto solo aquí.'],

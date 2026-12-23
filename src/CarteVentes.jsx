@@ -271,6 +271,10 @@ function FondVentes({ bulles, max, vue, choisi, onChoisir }) {
   const choisiRef = React.useRef(choisi); choisiRef.current = choisi;
   const [etat, setEtat] = React.useState('attente');   // attente · charge · bulles · pret · ko
   const [visible, setVisible] = React.useState(false);
+  // ⚠️ (22 déc., audit légal) Le fond (tuiles OpenFreeMap) ne part qu'après SON toucher, « Afficher la carte », comme la carte
+  // des points relais : aucune adresse IP n'est donnée à un autre site sans un geste (garde : audit-six-pieges P2g). La liste
+  // et le donut restent lisibles sans la carte. MapLibre lui-même est servi par VRM (rien d'externe avant le toucher).
+  const [demande, setDemande] = React.useState(false);
   const tVisible = React.useRef(null);
   const [msBulles, setMsBulles] = React.useState(null);   // le temps entre l'entrée à l'écran et les bulles posées (lu par le banc)
   const rappel = React.useRef(onChoisir); rappel.current = onChoisir;
@@ -295,7 +299,7 @@ function FondVentes({ bulles, max, vue, choisi, onChoisir }) {
     return () => { fini = true; window.removeEventListener('scroll', voir, true); if (io) io.disconnect(); };
   }, []);
   React.useEffect(() => {
-    if (!visible) return undefined;
+    if (!visible || !demande) return undefined;
     let vivant = true, carte = null;
     setEtat('charge');
     import('./fondCarte.js').then((f) => {
@@ -323,7 +327,7 @@ function FondVentes({ bulles, max, vue, choisi, onChoisir }) {
       });
     }).catch(() => { if (vivant) setEtat('ko'); });
     return () => { vivant = false; carteRef.current = null; for (const v of marqueurs.current.values()) { try { v.m.remove(); } catch (_) {} } marqueurs.current = new Map(); if (carte) { try { carte.remove(); } catch (_) {} } };
-  }, [visible]);
+  }, [visible, demande]);
   // Les bulles : refaites quand les lieux changent ; posées dès que la carte vide est chargée.
   const cleBulles = bulles.map((x) => `${x.cle}:${x.n}:${x.lat}:${x.lon}`).join('|');
   const pose = etat === 'bulles' || etat === 'pret';
@@ -379,8 +383,14 @@ function FondVentes({ bulles, max, vue, choisi, onChoisir }) {
   }, [choisi]);
   const ko = etat === 'ko';
   return (
-    <div className="vrm-cv-cadre" data-cv-fond={etat} data-cv-ms={msBulles == null ? undefined : String(msBulles)}>
+    <div className="vrm-cv-cadre" data-cv-fond={etat} data-cv-demande={demande ? '1' : '0'} data-cv-ms={msBulles == null ? undefined : String(msBulles)}>
       <div ref={boite} className={'vrm-cv-carte' + (ko ? ' is-ko' : '')} role="region" aria-label={tr('fc.carteNom')}/>
+      {demande ? null : (
+        <div className="vrm-cv-afficher" data-cv-afficher-cadre="">
+          <button type="button" className="sb-touche" data-cv-afficher="" onClick={() => { tVisible.current = performance.now(); setVisible(true); setDemande(true); }}>{tr('cv.afficherCarte')}</button>
+          <p className="vrm-fc-nom-s">{tr('cv.afficherCarte.pourquoi')}</p>
+        </div>
+      )}
       {ko ? <p className="vrm-fc-nom-s vrm-cv-ko" data-cv-ko="">{tr('fc.carteKo')}</p> : null}
     </div>
   );
