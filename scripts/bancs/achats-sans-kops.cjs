@@ -73,7 +73,7 @@ async function ecran(nav, { W, sombre, plan, tab, reseau = null }) {
       const refA = await lireCase(o.pg, 'depense');
       const botsP = await o.pg.evaluate(() => document.querySelectorAll('[data-bot-verrou]').length);
       await o.ctx.close();
-      o = await ecran(nav, { W, sombre, plan: 'proprietaire', tab: 'ventes' });
+      o = await ecran(nav, { W, sombre, plan: 'proprietaire', tab: 'journee' });
       await attendre(o.pg, () => { const e = document.querySelector('[data-carte-chiffre="vendu"]'); return e && /\d/.test(e.getAttribute('data-carte-valeur') || ''); }, 20000);
       const refV = await lireCase(o.pg, 'vendu');
       await o.ctx.close();
@@ -83,6 +83,7 @@ async function ecran(nav, { W, sombre, plan, tab, reseau = null }) {
 
       for (const plan of ['gratuit', 'extension']) {
         const nom = plan === 'gratuit' ? 'gratuit' : '9,99 €';
+        try {
         const reseau = [];
         o = await ecran(nav, { W, sombre, plan, tab: 'achats', reseau });
         await attendre(o.pg, (p) => p.every((x) => document.body.innerText.replace(/[\s\u00a0\u202f]/g, '').includes(x)), 20000, PRIX.map((p) => p.replace('.', ',')));
@@ -98,17 +99,24 @@ async function ecran(nav, { W, sombre, plan, tab, reseau = null }) {
         dit(['kops', 'vtools', 'souk'].every((k) => bots.some((x) => x.b === k && x.cible === OFFRE_CIBLE)), `B ${nom} : Kops, V-Tools, Souk visibles, chacun étiqueté vers l'offre`, bots);
         await o.pg.screenshot({ path: path.join(SHOTS, `achats-${plan}-${vue}.png`), fullPage: false });
         const k = o.pg.locator('[data-bot-verrou="kops"]').first();
-        await k.scrollIntoViewIfNeeded().catch(() => {}); await k.click({ timeout: 4000 }).catch(() => {});
+        await k.scrollIntoViewIfNeeded().catch(() => {});
+        await o.pg.evaluate(() => { const r = document.querySelector('[data-bot-verrou="kops"]'); const b = r && (r.matches('button, a, [role="button"]') ? r : r.querySelector('button, a, [role="button"]') || r); if (b) b.click(); });
         const offres = await attendre(o.pg, (c) => !!document.querySelector(`[data-offre="${c}"][data-offre-choisie], [data-tuile="${c}"][data-choisie]`), 15000, OFFRE_CIBLE);
         const bouton = await o.pg.evaluate(() => { const b = [...document.querySelectorAll('[data-offres-vtools] button, .vf-carte button')].filter((x) => x.getClientRects().length && !x.disabled && /\S/.test(x.textContent)); return b.length; });
         dit(offres && bouton > 0, `B ${nom} : toucher Kops ouvre l'écran des offres sur « ${OFFRE_CIBLE} », un bouton actif pour s'abonner`, { offres, bouton, url: o.pg.url() });
         await o.ctx.close();
-        o = await ecran(nav, { W, sombre, plan, tab: 'ventes' });
+        o = await ecran(nav, { W, sombre, plan, tab: 'journee' });
         await attendre(o.pg, () => !!document.querySelector('[data-carte-chiffre="vendu"]'), 15000);
         const caseV = await lireCase(o.pg, 'vendu');
+        const platJ = await o.pg.evaluate(pageAplatie);
+        await o.pg.screenshot({ path: path.join(SHOTS, `journee-${plan}-${vue}.png`) });
+        await o.ctx.close();
+        o = await ecran(nav, { W, sombre, plan, tab: 'ventes' });
+        await attendre(o.pg, () => /\d,\d\d/.test(document.body.innerText), 15000);
         const platV = await o.pg.evaluate(pageAplatie);
-        const fuitesV = interditsV.filter((x) => platV.includes(x));
-        dit(caseV && caseV.ferme && fuitesV.length === 0, `V ${nom} · Ventes : « Vendu » au gabarit, la vraie somme nulle part`, { caseV, fuitesV });
+        const unV = await o.pg.evaluate(() => (document.body.innerText.match(/\d+,\d\d\s?€/g) || []).length);
+        const fuitesV = interditsV.filter((x) => platV.includes(x) || platJ.includes(x));
+        dit(caseV && caseV.ferme && fuitesV.length === 0 && unV > 0, `V ${nom} · Aujourd'hui et Ventes : « Vendu » au gabarit, la vraie somme nulle part, chaque vente avec son montant`, { caseV, fuitesV, unV });
         await o.pg.screenshot({ path: path.join(SHOTS, `ventes-${plan}-${vue}.png`) });
         await o.ctx.close();
         o = await ecran(nav, { W, sombre, plan, tab: 'argent' });
@@ -120,6 +128,7 @@ async function ecran(nav, { W, sombre, plan, tab, reseau = null }) {
         const l = await o.pg.evaluate(() => ({ flou: document.querySelectorAll('[data-apercu-floute]').length, main: !!document.querySelector('.vrm-main') }));
         dit(l.main && l.flou === 0, `L ${nom} · Litiges et retours : nets`, l);
         await o.ctx.close();
+        } catch (e) { dit(false, `${nom} : le scénario a rencontré une erreur`, String(e && e.message || e)); try { await o.ctx.close(); } catch (_) {} }
       }
       // T — abonné 19,99 €.
       o = await ecran(nav, { W, sombre, plan: 'pro', tab: 'achats' });

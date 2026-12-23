@@ -6,6 +6,5 @@ export default {
   "calculs.ecran.bouton": "Voir {offre}",
   "calculs.ecran.stats": "Statistiques",
   "calculs.ecran.argent": "Argent",
-  "calculs.bots.titre": "{bot} : inclus dans {offre}",
-  "calculs.bots.sous": "Tes achats Vinted restent visibles ici"
+  "calculs.bots.groupe": "Bots d’achat"
 };

@@ -10,10 +10,10 @@ import React from 'react';
 import { BOTS_ACHAT, NOMS_BOTS, OFFRE_CIBLE_BOTS } from './calculsOffre.js';
 import { kopsDansOffreApp } from './kopsOffre.js';
 import { abonnementPublie, suivreAbonnement } from './etatAbonnement.js';
-import { RangeeVerrou } from './ProposerOffre.jsx';
+import { IconeOffre } from './ProposerOffre.jsx';
 import { ouvrirOffres } from './ouvrirOffres.js';
 import { cleNomOffre } from './offresInclus.js';
-import { Groupe } from '../natif/index.js';
+import { Groupe, Rangee } from '../natif/index.js';
 import { tr } from '../i18n/index.js';
 
 export function useBotsDansOffre() {
@@ -27,10 +27,11 @@ export function BotsHorsOffre({ ecran = 'achats' }) {
   if (etat !== 'non') return null;
   const offre = tr(cleNomOffre(OFFRE_CIBLE_BOTS));
   return (
-    <Groupe attrs={{ 'data-bots-hors-offre': ecran }}>
+    <Groupe titre={tr('calculs.bots.groupe')} attrs={{ 'data-bots-hors-offre': ecran }}>
       {BOTS_ACHAT.map((b) => (
-        <RangeeVerrou key={b} raison="kops" cible={OFFRE_CIBLE_BOTS} titre={tr('calculs.bots.titre', { bot: NOMS_BOTS[b] || b, offre })}
-          sousTitre={tr('calculs.bots.sous')} onOuvrir={() => ouvrirOffres(OFFRE_CIBLE_BOTS)} attrs={{ 'data-bot-verrou': b }}/>
+        <Rangee key={b} titre={NOMS_BOTS[b] || b} sousTitre={tr('calculs.inclusCourt', { offre })} fin="chevron"
+          icone={<span className="po-verrou-ic" aria-hidden="true"><IconeOffre nom="cadenas" taille={18}/></span>}
+          onClick={() => ouvrirOffres(OFFRE_CIBLE_BOTS)} attrs={{ 'data-bot-verrou': b, 'data-proposer-cible': OFFRE_CIBLE_BOTS }}/>
       ))}
     </Groupe>
   );
