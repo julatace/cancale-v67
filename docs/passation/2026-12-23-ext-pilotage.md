@@ -116,7 +116,9 @@ reçoit la dernière).
 - `node scripts/audit-ext-versions-gardees.cjs --prouve` : zips figés (empreinte, un dossier, version, servis par
   `main`, la version d'aujourd'hui gardée) ; 3/3 mutations rouges.
 - `node scripts/audit-ext-retour-donnees.cjs` : retour 5.761 → 5.747 sur les mêmes données locales.
-- Banc `scripts/bancs/admin-extension.cjs` (390/1512, clair/sombre) : A1-A6, C1-C3.
+- Banc `scripts/bancs/admin-extension.cjs` (390/1512, clair/sombre, 88 contrôles verts, captures regardées) : A1-A6
+  (Administration), C1-C4 à l'ordinateur (retour, aucune boucle, échelonné), C0 au téléphone (aucune invitation, comme
+  avant : le conseil de l'extension n'est qu'à l'ordinateur). Sur un `dist` d'avant (`BANC_DIST`) : rouge (A1).
 - `audit-rls-base` vert avec la 070 (RLS, droits).
 
 ## Gestes de Julien

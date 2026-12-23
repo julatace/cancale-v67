@@ -466,8 +466,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **23 déc. · Piloter l'extension chez les clients** : couper une fonction pour tous (liste signée lue par l'ext. 5.774), nouvelle version d'abord pour toi puis « Proposer à tous » (ou seule après 24 h sans panne), « Revenir à la X » (zips gardés `public/versions/`), pannes anonymes · `2026-12-23-ext-pilotage.md` · geste : appliquer la 070.
 - **22 déc. · Médiateur non bloquant (Julien)** : « en cours de désignation » · `editeur.js` · geste : le désigner.
-- **22 déc. · « Panne sur la réception » de 16 h 09 = UN e-mail sans signature Gmail rejoué chaque minute (503 « ancien script » à tort)** : quarantaine neutre « non authentifié » ; /statut dit « un e-mail à réessayer » au lieu de « panne » si d'autres sont rangés · `2026-12-22-collecteur-un-message.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

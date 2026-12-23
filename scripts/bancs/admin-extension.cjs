@@ -12,6 +12,7 @@
 //  A4  « Revenir à la 5.747 » DEMANDE confirmation (rien n'est envoyé avant) ⇒ « Oui » ⇒ retour en cours ; « Fin du retour » ;
 //  A5  migration 070 pas appliquée : « — la migration 070… », le reste lu ;
 //  A6  route refusée (403) : « — », rien d'autre ;
+//  C0  téléphone : aucune invitation (comme avant). C4 client 5.740, nouvelle pour le propriétaire seul ⇒ invité à 5.747.
 //  C1  client, extension 5.761, retour à la 5.747 : « Reviens à la 5.747 », le zip GARDÉ (/versions/…-5.747.0.zip) ;
 //  C2  client, extension 5.747 pendant le retour : RIEN n'est proposé (aucune boucle) ;
 //  C3  client, extension 5.747, nouvelle version pour le propriétaire seul : RIEN (elle n'est pas proposée à tous).
@@ -84,7 +85,7 @@ async function ouvrir(nav, { W, sombre, tab, proprio, etat, extension = null, pa
   const PANNES = [
     { heure: iso(0.1), vendeur: 'a'.repeat(32), fonction: 'favoris', version: plusUn(BUILD), type: 'champ-manquant', champ: 'conversation.offer_request.price', n: 6 },
     { heure: iso(0.2), vendeur: 'b'.repeat(32), fonction: 'favoris', version: plusUn(BUILD), type: 'champ-manquant', champ: 'conversation.offer_request.price', n: 2 },
-    { heure: iso(1.5), vendeur: 'c'.repeat(32), fonction: 'republication', version: BUILD, type: 'selecteur-absent', champ: '', n: 1 },
+    { heure: iso(1.5), vendeur: 'c'.repeat(32), fonction: 'republier', version: BUILD, type: 'selecteur-absent', champ: '', n: 1 },
   ];
   await pg.route('**/api/**', async (r) => {
     const req = r.request(), u = req.url();
@@ -216,6 +217,15 @@ async function admin(nav, W, theme) {
 const dialogue = (pg) => pg.evaluate(() => { const f = [...document.querySelectorAll('[data-majext]')].find((x) => x.getClientRects().length); return f ? { sorte: f.getAttribute('data-majext'), a: f.getAttribute('data-majext-a'), titre: (f.querySelector('[data-v4d-titre]') || {}).textContent || '', lien: (f.querySelector('[data-majext-telecharger]') || { getAttribute: () => '' }).getAttribute('data-majext-telecharger'), brute: ((f.innerText || '').match(/\bmajext\.[a-zA-Z.]+/) || [''])[0] } : null; });
 async function client(nav, W, theme) {
   const sombre = theme === 'sombre', T = `[client ${W}px ${theme}]`;
+  if (W < 600) {
+    // Sur téléphone, la coque ne porte pas le conseil de l'extension (celui de l'iPhone à la place, comme avant) : rien n'est proposé.
+    const o = await ouvrir(nav, { W, sombre, tab: 'journee', proprio: false, extension: BUILD, etat: { v: { rev: 2, coupures: {}, deploiement: { tous: BUILD, retour: '5.747.0' }, journal: [] } } });
+    const vu = await attendre(o.pg, async () => !!(await dialogue(o.pg)), 9000);
+    dit(!vu, `${T} C0 téléphone : aucune invitation (l'extension se règle à l'ordinateur, comme avant)`, JSON.stringify(await dialogue(o.pg)));
+    dit(!o.journal.erreurs.length, `${T} C0 aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
+    await o.ctx.close();
+    return;
+  }
   // C1 : retour à la 5.747 ; l'extension ici est celle de l'app.
   let o = await ouvrir(nav, { W, sombre, tab: 'journee', proprio: false, extension: BUILD, etat: { v: { rev: 2, coupures: {}, deploiement: { tous: BUILD, retour: '5.747.0' }, journal: [] } } });
   const vu = await attendre(o.pg, async () => !!(await dialogue(o.pg)), 16000);
@@ -241,6 +251,16 @@ async function client(nav, W, theme) {
   o = await ouvrir(nav, { W, sombre, tab: 'journee', proprio: false, extension: '5.747.0', etat: { v: { rev: 2, coupures: {}, deploiement: { tous: '5.747.0', nouvelle: BUILD }, journal: [] } } });
   const c3 = await attendre(o.pg, async () => !!(await dialogue(o.pg)), 11000);
   dit(!c3, `${T} C3 nouvelle version pas encore proposée à tous : un client n'est pas invité`, JSON.stringify(await dialogue(o.pg)));
+  await o.ctx.close();
+  // C4 : un client plus ancien (5.740) pendant que la nouvelle est pour le propriétaire seul ⇒ invité à la version de TOUS (5.747),
+  // avec son zip GARDÉ — jamais à celle de l'app.
+  o = await ouvrir(nav, { W, sombre, tab: 'journee', proprio: false, extension: '5.740.0', etat: { v: { rev: 2, coupures: {}, deploiement: { tous: '5.747.0', nouvelle: BUILD }, journal: [] } } });
+  const c4 = await attendre(o.pg, async () => !!(await dialogue(o.pg)), 16000);
+  d = await dialogue(o.pg);
+  let lien4 = null;
+  if (c4) { await o.pg.locator('[data-majext] [data-v4d-principal]').click(); await o.pg.waitForTimeout(600); lien4 = ((await dialogue(o.pg)) || {}).lien; }
+  dit(c4 && d && d.sorte !== 'revenir' && d.a === '5.747' && lien4 === '/versions/VRM-extension-5.747.0.zip', `${T} C4 un client plus ancien est invité à la version de TOUS (5.747, zip gardé), pas à ${BUILD}`, JSON.stringify({ d, lien4 }));
+  dit(!o.journal.erreurs.length, `${T} C4 aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
   await o.ctx.close();
 }
 
