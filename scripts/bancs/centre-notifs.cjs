@@ -57,6 +57,27 @@ const CLOCHE = ':is([data-centre-notifs-cloche], [data-tete-cloche])';
 const PASTILLE = CLOCHE + ' :is(.vrm-cn-pastille, .n-tb-rond-n)';
 const lireCloche = (pg) => pg.evaluate((sel) => { const c = [...document.querySelectorAll(sel)].find((e) => e.getClientRects().length) || document.querySelector(sel); if (!c) return null; return c.hasAttribute('data-non-lues') ? c.getAttribute('data-non-lues') : c.getAttribute('data-tete-cloche'); }, CLOCHE).catch(() => null);
 const clocheVisible = (pg) => pg.locator(CLOCHE).filter({ visible: true }).first();
+// (23 déc.) Le CHEMIN RÉEL vers le centre : la cloche quand l'écran en pose une (ordinateur, barre du haut des écrans autres
+// qu'Aujourd'hui) ; au téléphone (maquette v4 : ni cloche ni entrée dans le Menu) Menu → Paramètres → Notifications →
+// « Notifications envoyées » (`data-np-voir-centre`). Rend le chemin pris et la taille de la dernière cible touchée.
+async function ouvrirCentre(pg, { parParametres = false } = {}) {
+  const c = clocheVisible(pg);
+  if (!parParametres && await c.count()) { const bb = await c.boundingBox().catch(() => null); await c.click(); return { par: 'cloche', bb }; }
+  // chaque marche se montre après une feuille qui s'ouvre (le Menu charge son style à la demande) : on l'attend, jusqu'à 4 s
+  const vis = async (sel, attendre = 4000) => { const l = pg.locator(sel).filter({ visible: true }).first(); if (attendre) await l.waitFor({ state: 'visible', timeout: attendre }).catch(() => {}); return (await l.count()) ? l : null; };
+  let voir = await vis('[data-np-voir-centre]', 0);
+  if (!voir) {
+    const menu = await vis(':is([data-v4-rond="menu"], [data-v4-grille-menu])');   // le rond « grille » de la maquette v4 if (menu) { await menu.click(); await pg.waitForTimeout(700); }
+    const reg = await vis('[data-n-plus-entree="settings"]'); if (reg) { await reg.click(); await pg.waitForTimeout(900); }
+    const cat = await vis('[data-categorie-ouvrir="notifications"]'); if (cat) { await cat.click(); await pg.waitForTimeout(800); }
+    voir = await vis('[data-np-voir-centre]');
+  }
+  if (!voir) return { par: null, bb: null };
+  await voir.scrollIntoViewIfNeeded().catch(() => {});
+  const bb = await voir.boundingBox().catch(() => null);
+  await voir.click();
+  return { par: 'parametres', bb };
+}
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d ? ' — ' + d : '')); };
 const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e && e.message || e).slice(0, 240)); } };
@@ -68,12 +89,17 @@ const srv = http.createServer((q, r) => {
   r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); r.end(fs.readFileSync(p));
 });
 
-async function ouvrir(nav, vp, { sombre = false, chemin = '/?tab=journee', journalKO = false, journal = JOURNAL, lu = LU } = {}) {
+async function ouvrir(nav, vp, { sombre = false, chemin = null, journalKO = false, journal = JOURNAL, lu = LU } = {}) {
   const mobile = vp.width < 600;
+  // (23 déc.) À l'ordinateur la cloche vit dans la barre du haut des écrans autres qu'Aujourd'hui : le banc part d'Annonces.
+  if (!chemin) chemin = mobile ? '/?tab=journee' : '/?tab=annonces';
   const ctx = await nav.newContext({ viewport: vp, locale: 'fr-FR', timezoneId: 'Europe/Paris', ...(mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}) });
   const pg = await ctx.newPage();
   const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
   const ecrits = [];
+  // (23 déc.) La ligne `push_prefs` a un ÉTAT : ce qui a été écrit est ce qui se relit (l'app pose chaque réglage sur la ligne RELUE,
+  // `ecrireDifference`) — servir toujours la ligne d'origine effaçait le réglage d'avant (F11 rouge à tort : « actif » revenait).
+  let prefsLigne = JSON.parse(JSON.stringify(PREFS));
   await pg.addInitScript(([s, d]) => { try { localStorage.setItem('vrm_design_v2', '1'); /* (22 déc.) l'écran SERVI (natif), jamais le DOM d'avant */ localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vinted_dark', JSON.stringify(d)); localStorage.setItem('vinted_last_backup', String(Date.now())); } catch (_) {} }, [SESSION, sombre]);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
   await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'jeton-de-banc', refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
@@ -84,11 +110,11 @@ async function ouvrir(nav, vp, { sombre = false, chemin = '/?tab=journee', journ
     if (req.method() === 'PATCH') {
       // (5 nov.) « lu » s'écrit en comparer-et-échanger : PATCH filtré sur la ligne.
       const id = (/[?&]id=eq\.([^&]+)/.exec(u) || [])[1];
-      try { const b = JSON.parse(req.postData() || '{}'); ecrits.push({ id, data: b.data }); } catch (_) {}
+      try { const b = JSON.parse(req.postData() || '{}'); ecrits.push({ id, data: b.data }); if (id === 'push_prefs' && b.data) prefsLigne = b.data; } catch (_) {}
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ id }]) });
     }
     if (req.method() !== 'GET') {
-      try { for (const l of JSON.parse(req.postData() || '[]')) ecrits.push(l); } catch (_) {}
+      try { const c = JSON.parse(req.postData() || '[]'); for (const l of (Array.isArray(c) ? c : [c])) { ecrits.push(l); if (l && l.id === 'push_prefs' && l.data) prefsLigne = l.data; } } catch (_) {}
       return r.fulfill({ status: 201, contentType: 'application/json', body: '[]' });
     }
     if (/select=owner/.test(u)) return j([]);
@@ -100,7 +126,7 @@ async function ouvrir(nav, vp, { sombre = false, chemin = '/?tab=journee', journ
       if (/select=n:data->n/.test(u)) return j([{ n: journal.n, ...(/depuis:data->depuis/.test(u) ? { depuis: journal.depuis } : {}) }]);
       return j([{ data: journal }]);
     }
-    if (u.includes('id=eq.push_prefs')) return j([{ data: PREFS }]);
+    if (u.includes('id=eq.push_prefs')) return j([{ data: prefsLigne }]);
     return j([]);
   });
   await pg.route('**/api/**', (r) => {
@@ -147,16 +173,17 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
         await essaie(T, async () => {
           const { ctx, pg, erreurs, ecrits } = await ouvrir(nav, vp, { sombre });
           // A — la cloche
-          const cloche = clocheVisible(pg);
           await pg.waitForFunction((sel) => { const c = document.querySelector(sel); return c && (c.getAttribute('data-non-lues') || c.getAttribute('data-tete-cloche') || '') !== '' && (c.getAttribute('data-tete-cloche') || 'x') !== '0'; }, CLOCHE, { timeout: 8000 }).catch(() => {});
           const nl = await lireCloche(pg);
           const pastille = await pg.locator(PASTILLE).filter({ visible: true }).first().innerText().catch(() => '');
-          dit(nl === '3' && pastille.trim() === '3', `${T} · A1 la cloche dit 3 non lues (n=6, lu jusqu’au 2, et le 4)`, `data=${nl} pastille=${pastille}`);
-          const bc = await cloche.first().boundingBox().catch(() => null);
-          if (mobile) dit(!!bc && bc.width >= 43.5 && bc.height >= 43.5, `${T} · A2 la cloche fait au moins 44 px au doigt`, bc ? `${Math.round(bc.width)}×${Math.round(bc.height)}` : 'absente');
+          // (23 déc.) Au téléphone l'écran servi ne montre le nombre NULLE PART (ni cloche, ni Menu, ni Paramètres) : A1 le dit, rouge,
+          // tant que ce défaut réel n'est pas tranché — il ne se tait pas.
+          dit(nl === '3' && pastille.trim() === '3', `${T} · A1 la cloche dit 3 non lues (n=6, lu jusqu’au 2, et le 4)`, nl === null ? 'DÉFAUT RÉEL : aucun nombre de non-lues visible sur cet écran (ni cloche, ni Menu, ni Paramètres)' : `data=${nl} pastille=${pastille}`);
           if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `centre-${vp.width}-${sombre ? 'sombre' : 'clair'}-entete.png`) });
-          // B — la feuille
-          await cloche.first().click();
+          // B — la feuille, par le chemin réel
+          const voie = await ouvrirCentre(pg);
+          const bc = voie.bb;
+          if (mobile) dit(!!bc && bc.width >= 43.5 && bc.height >= 43.5, `${T} · A2 l’entrée du centre (${voie.par || 'aucune'}) fait au moins 44 px au doigt`, bc ? `${Math.round(bc.width)}×${Math.round(bc.height)}` : 'absente');
           await pg.waitForSelector('[data-centre-notifs][data-centre-etat="lu"]', { timeout: 6000 }).catch(() => {});
           const f = await pg.evaluate(() => {
             const s = document.querySelector('[data-centre-notifs]');
@@ -179,6 +206,9 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
           dit(f && f.jours >= 2, `${T} · B3 rangées par jour`, String(f && f.jours));
           dit(f && f.calme && f.sansApp && f.envoyeeSansPuce, `${T} · B4 l’état de celles qui n’ont pas sonné est dit (heures calmes, aucun appareil), rien pour une envoyée`);
           dit(f && f.filtres.includes('ventes') && f.filtres.includes('arrives') && f.filtres.includes('doublevente') && !f.filtres.includes('messages'), `${T} · B5 filtres par type présent`, JSON.stringify(f && f.filtres));
+          // (23 déc.) le panneau de droite (ordinateur) GLISSE en entrant : mesurer une fois l'entrée finie, pas pendant
+          await pg.waitForFunction(() => { const s = document.querySelector('[data-centre-notifs]'); return !!s && s.getAnimations({ subtree: true }).every((a) => a.playState !== 'running'); }, null, { timeout: 4000 }).catch(() => {});
+          await pg.waitForTimeout(250);
           const m = await mesurer(pg, mobile, '[data-centre-notifs]');
           dit(m.deb <= 1 && m.sortie.length === 0, `${T} · B6 aucun débordement`, `${m.deb} px · dehors : ${m.sortie.slice(0, 4).join(', ')}`);
           if (mobile) dit(m.petites.length === 0, `${T} · B7 aucune cible de moins de 44 px`, m.petites.slice(0, 6).join(' · '));
@@ -199,7 +229,7 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
           dit(!apres.ouverte && /ventes/.test(String(apres.ecran)), `${T} · C1 toucher la vente ferme la feuille et ouvre Ventes`, JSON.stringify(apres));
           dit(!!luEcrit && (luEcrit.data.luJusqua >= 6 || (luEcrit.data.lus || []).includes(6)), `${T} · C2 … et la marque lue (push_journal_lu écrit par l’app)`, JSON.stringify(luEcrit && luEcrit.data));
           // Tout marquer lu
-          await cloche.first().click();
+          await ouvrirCentre(pg);
           await pg.waitForSelector('[data-centre-tout-lu]', { timeout: 5000 }).catch(() => {});
           ecrits.length = 0;
           await pg.locator('[data-centre-tout-lu]').click().catch(() => {});
@@ -216,9 +246,10 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
         await essaie(`${T} · réglages`, async () => {
           const { ctx, pg, erreurs, ecrits } = await ouvrir(nav, vp, { sombre, chemin: '/?tab=settings' });
           // (22 déc.) Paramètres actuel : la tuile (ou la rangée) « Notifications » d'abord, puis la rangée qui ouvre ses réglages.
-          const cat = pg.locator('[data-categorie-ouvrir="notifications"]');
+          // (23 déc.) seulement ce qui SE VOIT : au téléphone la tuile peut être là sans être montrée (clic tenu 30 s, réglages 390 rouges).
+          const cat = pg.locator('[data-categorie-ouvrir="notifications"]').filter({ visible: true });
           if (await cat.count()) { await cat.first().click(); await pg.waitForTimeout(700); }
-          const sous = pg.locator('[data-sous-ouvrir="push"]');
+          const sous = pg.locator('[data-sous-ouvrir="push"]').filter({ visible: true });
           if (await sous.count()) { await sous.first().click(); await pg.waitForTimeout(800); }
           await pg.locator('[data-notif-choix-ouvrir]').first().waitFor({ state: 'attached', timeout: 6000 }).catch(() => {});   // (21 déc.) la rangée qui ouvre « Tes notifications »
           // (14 déc., simplifier-reglages) « Heures calmes et rythme » est replié sous UNE rangée : le banc l'ouvre, comme le doigt.
@@ -318,9 +349,12 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
           }
           // « Voir les notifications envoyées » ouvre la feuille.
           await pg.setViewportSize(vp);
-          await pg.locator('[data-np-voir-centre]').first().click().catch(() => {});
-          await pg.waitForTimeout(800);
-          dit(await pg.locator('[data-centre-notifs]').count() === 1, `${T} · F9 « Voir les notifications envoyées » ouvre le centre`);
+          // (23 déc.) la rangée vit dans la liste de la catégorie, pas dans la sous-page : le chemin réel (ouvrirCentre) la retrouve.
+          const v9 = await ouvrirCentre(pg, { parParametres: true }).catch((e) => ({ par: 'erreur ' + String(e && e.message).slice(0, 80) }));
+          await pg.waitForSelector('[data-centre-notifs]', { timeout: 5000 }).catch(() => {});
+          const n9 = await pg.locator('[data-centre-notifs]').count();
+          dit(n9 >= 1 && v9.par === 'parametres', `${T} · F9 « Notifications envoyées » ouvre le centre`, `par=${v9.par} centres=${n9}`);
+          await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
           // (21 nov., ext. 5.422, `pushcapte`) « Ce que l'extension capte » : trois interrupteurs, vente et offre allumées
           // par défaut, message éteint ; un toucher pose `push_prefs.capte` en gardant le reste de la ligne.
           const capte = await pg.locator('[data-np-capte]').evaluateAll((l) => l.map((e) => e.getAttribute('data-np-capte') + ':' + e.getAttribute('data-np-capte-etat')));
@@ -363,10 +397,11 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
         const { ctx, pg } = await ouvrir(nav, vp, { journal: PURGE, lu: {} });
         await pg.waitForFunction((sel) => { const c = document.querySelector(sel); return c && (c.getAttribute('data-non-lues') || c.getAttribute('data-tete-cloche') || '') !== '' && (c.getAttribute('data-tete-cloche') || 'x') !== '0'; }, CLOCHE, { timeout: 8000 }).catch(() => {});
         const nl = await lireCloche(pg);
-        await clocheVisible(pg).click().catch(() => {});
+        await ouvrirCentre(pg).catch(() => {});
         await pg.waitForSelector('[data-centre-notifs][data-centre-etat="lu"]', { timeout: 6000 }).catch(() => {});
         const liste = await pg.locator('[data-centre-entree][data-non-lue="1"]').count();
-        dit(nl === '4' && liste === 4, `${T} · G1 33 anciennes purgées par le serveur : la cloche dit 4, comme la liste (jamais 40)`, `cloche=${nl} liste=${liste}`);
+        // sans cloche (téléphone) : aucun nombre affiché ne peut dire 40 ; la liste, elle, doit dire 4
+        dit((nl === '4' || (nl === null && vp.width < 600)) && liste === 4, `${T} · G1 33 anciennes purgées par le serveur : la cloche dit 4, comme la liste (jamais 40)`, `cloche=${nl} liste=${liste}`);
         await ctx.close();
       });
       await essaie(`${T} · pas su`, async () => {
@@ -374,8 +409,8 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
         const nl = await lireCloche(pg);
         const past = await pg.locator(PASTILLE).filter({ visible: true }).count();
         // le rond de la barre du haut porte « 0 » en interne pour « rien à montrer » : ce qui compte est qu'AUCUNE pastille ne se voie
-        dit((nl === '' || nl === '0') && past === 0, `${T} · E1 liste illisible : aucune pastille (jamais « 0 » inventé)`, `data=${nl} pastilles=${past}`);
-        await clocheVisible(pg).click().catch(() => {});
+        dit((nl === '' || nl === '0' || (nl === null && vp.width < 600)) && past === 0, `${T} · E1 liste illisible : aucune pastille (jamais « 0 » inventé)`, `data=${nl} pastilles=${past}`);
+        await ouvrirCentre(pg).catch(() => {});
         await pg.waitForTimeout(800);
         const etat = await pg.locator('[data-centre-notifs]').first().getAttribute('data-centre-etat').catch(() => null);
         dit(etat === 'passu' && await pg.locator('[data-centre-passu]').count() === 1, `${T} · E2 la feuille dit « — », pas « aucune notification »`, String(etat));
