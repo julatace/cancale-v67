@@ -123,7 +123,7 @@ Chaque refus a une raison technique ou une décision de Julien. Détail complet 
 | **Ventes masquées** | ⚠️ 29 oct. : **on ne peut plus masquer une vente** (« on ne doit plus pouvoir les masquer ») ; `vinted_sales_hidden` n'est plus lu nulle part. Les ACHATS masqués restent. |
 | **Saisie « N° + Entrée »** | Retirée de Ventes, Colis, Annonces, Leboncoin, eBay (29 oct.) ; la loupe « Tout sur le N° » et la saisie du Stock restent. |
 | **Bloc « offres à trancher » des emails dans Messages** | Retiré le 24 oct. sur sa demande (moyennes par modèle et liens génériques compris). Ne pas le rétablir. Les offres dans les conversations restent. |
-| **Offres** | ⚠️⚠️ **21 déc., DÉCISION FINALE** (Julien) : **Gratuit** 1 compte Vinted, 5 republications + 10 favoris/MOIS, 2 offres acceptées/jour, app en aperçu · **Extension 10 €** 5 comptes, Vinted SEUL, extension sans quota, dans VRM colis + bordereaux à SON N° ou au titre ; ni N° VRM, filigrane, compta, CRM, Kops · **Tout VRM 20 €** (`pro`) tout, comptes illimités, Leboncoin/Vestiaire/eBay (`plateformeDansOffre`), Kops, N° VRM, filigrane (`filigraneDansOffre`) ; an 100/200 € ; essai 3 j sur Tout VRM ; source `api/_lib/plan-offres.js`, le SERVEUR décide (`mode=permis`) ; ni 15 € ni `solo` — `2026-12-21-offres-finales.md`. |
+| **Offres** | ⚠️⚠️ **22 déc. (Julien)** : **Gratuit** 1 compte Vinted, 5 republications + 10 favoris/MOIS, 2 offres/jour, annonces actuelles lues à l'ouverture, ni historique ni IA · **9,99 €** (`extension`) UNE plateforme (Vinted OU eBay, serveur), 5 comptes, TOUT VRM net et illimité SANS IA, ni CRM ni Kops · **19,99 €** (`pro`) une plateforme AVEC l'IA, CRM, Kops · **24,99 €** (`illimite`) Vinted ET eBay ; an 99,99/199,99/249,99 ; essai 3 j sur toutes, un par compte ; −30 % à vie aux 20 premiers, −10 % 21e–100e, jamais cumulés ; le SERVEUR décide (`mode=permis`) — `2026-12-22-gratuits-legers.md`. |
 | **Messages, comptes** | 12 nov. (Julien) : comptes SÉPARÉS — compte de l'onglet d'abord, puis chaque autre compte ; du plus récent au plus ancien DANS chaque groupe. Ne pas mélanger. |
 | **403 de Vinted** | 12 nov. : l'extension garde la pause sur TOUT 403. |
 | **Alerte « compte modéré »** | ⚠️ 17 déc. (Julien : « Arrête la modération ça me soule ») : alerte "compte modéré" RETIRÉE (ni ligne, ni notification, ni arrêt ; `ALERTE_MODERATION=false`, `audit-sans-moderation`) ; is_hidden reste un état discret ; captcha/403/429/prudence inchangés. |
@@ -466,6 +466,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **22 déc. · TVA client** : adresse obligatoire, particulier GB remboursé ; Autoliquidation si `tvaIntracom` + VIES, sinon 293 B · `2026-12-22-tva-clients.md` · geste : aucun.
+- **22 déc. · Grille 10 / 20 / 25 €, gratuits légers** · `2026-12-22-gratuits-legers.md` · geste : la 068, Stripe (`docs/lancement/stripe-pas-a-pas.md`).
 - **22 déc. · Audit légal** · `2026-12-22-audit-legal.md` · geste : médiateur, CGV dans Stripe
 - **22 déc. · Médiateur non bloquant (Julien)** : « en cours de désignation » · `editeur.js` · geste : le désigner.
 - **22 déc. · Arrivées en mouvement, refaites SUR `src/vu/` (#2342/#2384 écartées : second registre)** : la ligne que `MarqueNouveau` allume glisse à sa place (translate + opacité, 15 ms/rangée, 12 au plus, une fois par ouverture ; mouvement réduit = fondu de la marque) · `2026-12-22-arrivees-vu.md` · audit et banc `arrivees-vu` · geste : aucun.

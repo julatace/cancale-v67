@@ -93,6 +93,7 @@ import { passageInscrits } from './_lib/inscrits-mails.js';
 import { semaineVendeur, calculerSemaine, ID_CHOIX as ID_CHOIX_SEMAINE_MAIL, ID_ENVOIS as ID_ENVOIS_SEMAINE_MAIL } from './_lib/bilan-semaine-mail.js';   // (16 nov.) abonnement sans surprise : 3 jours avant chaque prélèvement
 import { passageClientsPartis } from './_lib/clients-partis.js';
 import { passageSuppressionsPrevues } from './_lib/suppression-differee.js';   // (13 nov., lot 51) « Supprimer mon compte » : 30 jours de grâce
+import { passageEffacementGratuits } from './_lib/effacement-gratuits.js';   // (22 déc.) Gratuits inactifs 3 mois : ÉCRIT, ÉTEINT (réglage `effacement_gratuits`)
 // (8 nov.) Le bilan du mois par e-mail, pour qui l'a ACTIVÉ (api/_lib/bilan-mois.js).
 import { bilanMoisVendeur, partBilan, prendrePartBilan, rendrePartBilan, ID_CHOIX as ID_CHOIX_BILAN_MOIS, ID_ENVOIS as ID_ENVOIS_BILAN_MOIS, MAIN_RESUME as MAIN_RESUME_MOIS } from './_lib/bilan-mois.js';
 // (15 nov., lot argent-plus) Le bilan de fin de mois en NOTIFICATION, et les seuils de l'année (80 % puis 100 %).
@@ -2593,6 +2594,10 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // relues une à une (une annulation gagne), la même fonction d'effacement, bornées par passage.
     let suppressionsPrevues = null;
     if (globales && !soir && !reveil) { try { suppressionsPrevues = await passageSuppressionsPrevues({ maintenant: debutCron }); } catch (e) { suppressionsPrevues = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    // (22 déc., « gratuits légers ») Les Gratuits sans utilisation depuis 3 mois : ÉTEINT tant que Julien n'a pas posé
+    // `vrm_reglages.effacement_gratuits` ('simulation' : compte seulement ; '1' : réel). Éteint ⇒ une seule lecture.
+    let effacementGratuits = null;
+    if (globales && !soir && !reveil) { try { effacementGratuits = await passageEffacementGratuits({ maintenant: debutCron }); } catch (e) { effacementGratuits = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     let clientsPartis = null;
     if (globales && !soir && !reveil) { try { clientsPartis = await passageClientsPartis({ maintenant: debutCron, jusqua: Date.now() + CLIENTS_PARTIS_MS }); } catch (e) { clientsPartis = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (11 nov., lot agent2-veille) Le contrôle de nuit de l'INSTALLATION (lecture seule) : e-mails en
@@ -2643,7 +2648,7 @@ async function passageDuCron(req, res, moment, bailEtat) {
     if (partPrise.part > 0 && compteurBilan.reste > 0) { try { await rendrePartDuPassage(partPrise, compteurBilan.reste); } catch (_) {} }
     res.status(echecs ? 500 : 200).json({ ok: !echecs, ...(bailEtat === 'pas-su' ? { bail: 'pas-su' } : {}), ...(soir ? { moment: 'soir', ...(horaire ? { passage: 'heure' } : {}) } : reveil ? { moment: 'reveil' } : {}), vendeurs: owners.length, echecs,
       lot: { traites: lot.traites, dejaFaits: lot.dejaFaits, restants: lot.restants, prioritaires: lot.prioritaires, budgetAtteint: lot.budgetAtteint, reportes: lot.reportes, curseur: lot.curseur },
-      bilans, ...(sondes ? { sondes } : {}), ...(sondeCaptures ? { sondeCaptures: { fait: !!sondeCaptures.fait, problemes: sondeCaptures.problemes || 0, envoye: !!sondeCaptures.envoye, ...(sondeCaptures.raison ? { raison: sondeCaptures.raison } : {}) } } : {}), ...(sauvegarde ? { sauvegarde } : {}), ...(relances ? { relances } : {}), ...(rappelsPrelevement ? { rappelsPrelevement } : {}), ...(parrainsDisponibles ? { parrainsDisponibles } : {}), ...(cycleMails ? { cycleMails } : {}), ...(inscritsMails ? { inscritsMails } : {}), ...(veille ? { veille } : {}), ...(alertesPlantages ? { alertesPlantages } : {}), ...(purgeErreurs ? { purgeErreurs } : {}), ...(pilotage ? { pilotage } : {}), ...(purgeHtml ? { purgeHtml } : {}), ...(lenteurs ? { lenteurs } : {}), ...(purgeMesures ? { purgeMesures } : {}), ...(clientsPartis ? { clientsPartis } : {}), ...(suppressionsPrevues ? { suppressionsPrevues } : {}), ...(controleInst ? { controleInstallation: controleInst } : {}) });
+      bilans, ...(sondes ? { sondes } : {}), ...(sondeCaptures ? { sondeCaptures: { fait: !!sondeCaptures.fait, problemes: sondeCaptures.problemes || 0, envoye: !!sondeCaptures.envoye, ...(sondeCaptures.raison ? { raison: sondeCaptures.raison } : {}) } } : {}), ...(sauvegarde ? { sauvegarde } : {}), ...(relances ? { relances } : {}), ...(rappelsPrelevement ? { rappelsPrelevement } : {}), ...(parrainsDisponibles ? { parrainsDisponibles } : {}), ...(cycleMails ? { cycleMails } : {}), ...(inscritsMails ? { inscritsMails } : {}), ...(veille ? { veille } : {}), ...(alertesPlantages ? { alertesPlantages } : {}), ...(purgeErreurs ? { purgeErreurs } : {}), ...(pilotage ? { pilotage } : {}), ...(purgeHtml ? { purgeHtml } : {}), ...(lenteurs ? { lenteurs } : {}), ...(purgeMesures ? { purgeMesures } : {}), ...(clientsPartis ? { clientsPartis } : {}), ...(suppressionsPrevues ? { suppressionsPrevues } : {}), ...(effacementGratuits ? { effacementGratuits } : {}), ...(controleInst ? { controleInstallation: controleInst } : {}) });
   } catch (e) {
     // Une tâche planifiée qui répond 200 sur une panne n'apparaît nulle part :
     // le tableau de bord la compte réussie, et les rappels d'expédition

@@ -8642,7 +8642,7 @@ function vrmVerifVisible(sel) {
   //  Leboncoin, Vestiaire, eBay hors de SON offre (ou offre pas lue) : la page entière est UNE ligne calme et le bouton.
   // </offre-panneau-dessin>
   const OFFRE_TARIFS = 'https://vrm.center/tarifs';
-  const NOM_OFFRE = { gratuit: 'of_gratuit', extension: 'of_extension', pro: 'of_pro', solo: 'of_pro' };
+  const NOM_OFFRE = { gratuit: 'of_gratuit', extension: 'of_extension', pro: 'of_pro', solo: 'of_pro', illimite: 'of_pro' };   // (22 déc.) 25 € : nom de la plus haute offre en attendant sa clé
   const ICO_VERROU = '<svg class="of6-i" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
   function offreE() { return etat && etat.offre && typeof etat.offre === 'object' ? etat.offre : null; }
   function offreLue() { const o = offreE(); return o && o.etat === 'lu' && NOM_OFFRE[o.plan] ? o : null; }
@@ -8656,7 +8656,8 @@ function vrmVerifVisible(sel) {
   //    `audit-ext-offres-vtools`). UNE par écran (`upsell6Vu`), jamais deux : la carte (quota épuisé, site hors offre) ou la
   //    rangée verrouillée (Kops, N°, l'offre au-dessus) dont le chevron ouvre la même carte dans une feuille.
   //    Les prix : COPIE de api/_lib/plan-offres.js (PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES), vérifiée par le banc.
-  const PRIX_OFFRES6 = { extension: 10, pro: 20 };
+  const PRIX_OFFRES6 = { extension: 999, pro: 1999 };   // (22 déc., 19 h 45) en CENTIMES : 9,99 € et 19,99 €
+  const montantOffre6 = (c) => { const t = (Number(c) / 100).toFixed(2); return LANGUE_P() === 'en' ? t : t.replace('.', ','); };
   const UPSELL6 = {
     republication: { cible: 'extension', ic: 'repub', b: ['up_b_repub', 'up_b_fav', 'up_b_comptes5'] },
     favori: { cible: 'extension', ic: 'coeur', b: ['up_b_fav', 'up_b_repub', 'up_b_comptes5'] },
@@ -8687,7 +8688,7 @@ function vrmVerifVisible(sel) {
     if (!opts.feuille) { if (upsell6Vu) return ''; upsell6Vu = true; }
     const nom = TU(NOM_OFFRE[u.cible]);
     return `<section class="vt6" data-offres-vtools data-upsell="${raison}" data-upsell-cible="${u.cible}"${opts.attrs || ''}>
-      <div class="vt6-h">${icoUp6(u.ic)}<div class="vt6-t">${opts.titre ? `<p class="vt6-r">${esc(opts.titre)}</p>` : ''}<p class="vt6-n"><b>${esc(nom)}</b><span>${esc(TU('up_mois', { p: PRIX_OFFRES6[u.cible] }))}</span></p></div>${opts.fermer ? `<button type="button" class="vt6-x" data-upsell-fermer aria-label="${esc(TU('up_fermer'))}">×</button>` : ''}</div>
+      <div class="vt6-h">${icoUp6(u.ic)}<div class="vt6-t">${opts.titre ? `<p class="vt6-r">${esc(opts.titre)}</p>` : ''}<p class="vt6-n"><b>${esc(nom)}</b><span>${esc(TU('up_mois', { p: montantOffre6(PRIX_OFFRES6[u.cible]) }))}</span></p></div>${opts.fermer ? `<button type="button" class="vt6-x" data-upsell-fermer aria-label="${esc(TU('up_fermer'))}">×</button>` : ''}</div>
       <ul class="vt6-b">${u.b.map((k) => `<li>${COCHE6}<span>${esc(TU(k))}</span></li>`).join('')}</ul>
       <a class="vt6-cta" data-vf-plein href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-offre-passer="${u.cible}">${esc(TU(u.cible === 'pro' ? 'of_passer_pro' : 'of_passer_ext'))}</a>
       <p class="vt6-p">${opts.petit ? `<span data-upsell-petit>${esc(opts.petit)}</span><span aria-hidden="true"> · </span>` : ''}<a href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-upsell-voir>${esc(TU('up_voir'))}</a></p></section>`;
@@ -8727,7 +8728,7 @@ function vrmVerifVisible(sel) {
   // Une fonction de Tout VRM : UNE rangée, ce qu'elle donne, un lien. Seulement si l'offre est LUE et ne l'a pas.
   function verrouOffreHtml(quoi) {
     const o = offreLue();
-    if (!o || o.plan === 'pro' || !o.droits || o.droits[quoi] === true) return '';
+    if (!o || o.plan === 'pro' || o.plan === 'illimite' || !o.droits || o.droits[quoi] === true) return '';
     return upsellRangeeHtml(quoi, quoi);
   }
   // L'Accueil : SON offre, ce qui reste (Gratuit), les comptes (Gratuit, Extension), ce que Tout VRM ajoute. `libre` : rien.
@@ -8752,7 +8753,7 @@ function vrmVerifVisible(sel) {
       <div class="of6-h"><b data-offre-nom>${esc(TU(NOM_OFFRE[o.plan]))}</b><span class="of6-badge">${esc(TU('of_titre'))}</span></div>
       ${o.ancien ? `<p class="of6-dit">${esc(TU('of_pas_relu'))}</p>` : ''}
       ${o.quotas || comptes ? `<div class="of6-ms">${o.quotas ? OFFRE_ACTIONS6.map(quota).join('') : ''}${comptes}</div>` : ''}
-      </section>${o.plan === 'pro' ? '' : (() => {
+      </section>${(o.plan === 'pro' || o.plan === 'illimite') ? '' : (() => {
         // UNE proposition : un quota épuisé ⇒ SA carte (le jour où ça repart) ; sinon la rangée vers l'offre au-dessus.
         const z = o.quotas ? OFFRE_ACTIONS6.find((a) => o.quotas[a] && o.quotas[a].reste === 0) : null;
         if (z) return upsellCarteHtml(z, { titre: TU('of_0_' + z) });   // le jour où ça repart est déjà sous SA jauge

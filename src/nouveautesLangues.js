@@ -204,6 +204,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Le nuove righe arrivano con dolcezza', 'Acquisti, Annunci, Vendite: ciò che arriva scivola al suo posto.'],
     de: ['Neue Zeilen kommen sanft an', 'Käufe, Anzeigen, Verkäufe: Neues gleitet an seinen Platz.'],
   },
+  'offres-10-20-25': {
+    en: ['New plans: €9.99, €19.99 or €24.99', 'At €9.99, all of VRM without AI. 3-day trial.'],
+    es: ['Nuevas ofertas: 9,99, 19,99 o 24,99 €', 'Por 9,99 €, todo VRM sin IA. Prueba de 3 días.'],
+    it: ['Nuove offerte: 9,99, 19,99 o 24,99 €', 'A 9,99 €, tutto VRM senza IA. Prova di 3 giorni.'],
+    de: ['Neue Angebote: 9,99, 19,99 oder 24,99 €', 'Für 9,99 €: ganz VRM ohne KI. 3 Tage Test.'],
+  },
   'achats-sans-confirmer-vieux': {
     en: ['Purchases: no more old “to confirm”', 'Received long ago: probably completed.'],
     es: ['Compras: no más «por confirmar» antiguos', 'Recibidas hace tiempo: probablemente finalizadas.'],

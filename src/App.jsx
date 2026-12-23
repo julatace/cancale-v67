@@ -1455,6 +1455,7 @@ import { apercuDeLEcran, netParDate, NAV_ZONES } from "./abonnement/offresApp.js
 // (9 nov.) Solo / Pro : la règle des ventes par offre (api/_lib/plan-regle.js) et son état (src/abonnement/planVentes.js).
 import { CLE_ROLES_COMPTES, comptesPersonnels, comptesHorsTotaux, comptesHorsTotauxLus, CLES_HORS_TOTAUX } from './rolesComptes.js';   // (20 nov., lot bleam-suite) le rôle des comptes
 import { venteHorsPlanUid, demarrerPlan, signaturePlan, suivrePlan, reglePlanCourante } from "./abonnement/planVentes.js";
+import { brancherLectureOuverture } from "./abonnement/lecturePonctuelle.js";
 import { attributionPermise } from "./abonnement/numerosOffre.js";   // (21 déc. soir) numéros VRM : Tout VRM seul
 // (21 déc. nuit) LA proposition d'offre de l'app. (22 déc., train ext 11) chargée À LA DEMANDE : elle ne sert qu'à l'aperçu flouté
 // (sans abonnement) et tirait sa feuille (choixForfait.css) dans l'ouverture de CHAQUE écran (banc budget-vitesse : Achats + 16 Ko).
@@ -32075,7 +32076,7 @@ async function ouvrirStripe(mode, extra) {
 // des CGV (le serveur ne le relaie alors pas, api/compte.js `prixConforme`).
 // audit-lancement.cjs exige que ce soit la même valeur que les CGV et que le
 // serveur (`PRIX_CGV`) : 12,99 € depuis le 11 octobre (décision de Julien).
-const PRIX_CGV_LISIBLE = '20,00 € / mois'; // (21 déc., offres finales : Gratuit, Extension 10 €, Tout VRM 20,00 € — le prix de référence des CGV) // espace ORDINAIRE : le serveur (api/compte.js) écrit le même texte, comparé à l'octet près (audit-abonnement)
+const PRIX_CGV_LISIBLE = '19,99 € / mois'; // (21 déc., offres finales : Gratuit, Extension 10 €, Tout VRM 20,00 € — le prix de référence des CGV) // espace ORDINAIRE : le serveur (api/compte.js) écrit le même texte, comparé à l'octet près (audit-abonnement)
 const prixLisible = (p) => p ? `${Number(p.montant).toLocaleString(localeCourante(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0€ / ${p.intervalle === 'year' ? 'an' : 'mois'}` : PRIX_CGV_LISIBLE;
 // ⟦→ ecrans/Reglages.jsx #39⟧
 
@@ -32134,6 +32135,8 @@ function PorteAbonnement({ uid, children }) {
   // coup, aucun mémo n'en garde l'ancienne version. Pas su ⇒ « libre ».
   const [sigPlan, setSigPlan] = React.useState(() => { demarrerPlan(uid); return signaturePlan(); });
   React.useEffect(() => suivrePlan(() => setSigPlan(signaturePlan())), []);
+  // (22 déc., gratuits légers) L'ouverture prévient le serveur : la fenêtre de lecture du Gratuit, sa dernière utilisation.
+  React.useEffect(() => brancherLectureOuverture(() => enTeteSession()), []);
   const [info, setInfo] = React.useState(null);
   React.useEffect(() => {
     let mort = false;

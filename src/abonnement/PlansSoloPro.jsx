@@ -58,9 +58,10 @@ function useRegle() {
 }
 
 // Envoie le choix au serveur (qui vérifie tout) ; rend { ok, message }.
-export async function choisirPlateforme(plateforme, enTete) {
+// (22 déc., grille) `confirme` : SON toucher confirmé (exigé par le serveur pour les offres à 10 € et 20 €).
+export async function choisirPlateforme(plateforme, enTete, { confirme = false } = {}) {
   try {
-    const r = await fetch('/api/compte?mode=compte-vendeur', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(enTete ? enTete() : {}) }, body: JSON.stringify({ plateforme }) });
+    const r = await fetch('/api/compte?mode=compte-vendeur', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(enTete ? enTete() : {}) }, body: JSON.stringify({ plateforme, ...(confirme ? { confirme: true } : {}) }) });
     const j = await r.json().catch(() => ({}));
     if (r.ok && j && j.ok && j.plateformeSolo) {
       const x = abonnementPublie();
@@ -72,10 +73,11 @@ export async function choisirPlateforme(plateforme, enTete) {
 }
 
 // Les quatre pastilles de plateforme : UN toucher choisit. `attendre` : un changement trop tôt ⇒ les autres éteintes.
-export function Pastilles({ valeur, onChange, attendre, desactive, logos = false }) {
+// (22 déc.) `liste` : les plateformes proposées (10 € et 20 € : celles ouvertes aux clients ; défaut : les quatre).
+export function Pastilles({ valeur, onChange, attendre, desactive, logos = false, liste = PLATEFORMES }) {
   return (
     <div className={logos ? 'vrm-plan-pf vrm-plan-pf-logos' : 'vrm-plan-pf'} role="radiogroup" aria-label={tr('plans20.plateformeAria')} data-plateformes="">
-      {PLATEFORMES.map((p) => {
+      {liste.map((p) => {
         const coche = valeur === p;
         return (
           <button type="button" role="radio" aria-checked={coche} key={p} className="vrm-plan-pf-choix" data-plateforme={p} data-coche={coche ? '' : undefined}

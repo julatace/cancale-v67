@@ -8,6 +8,7 @@
 //  Utilisé par scripts/bancs/paiement-bout-en-bout.cjs et
 //  scripts/audit-ouverture-paiements.cjs.
 // ════════════════════════════════════════════════════════════════════════════
+const PXM = require('./bancs/_prix-offres.cjs');   // (22 déc., 19 h 45) les prix de la SOURCE (9,99 / 19,99 / 24,99 €)
 const crypto = require('crypto');
 
 const SERVICE = 'sb_secret_monde';
@@ -24,8 +25,9 @@ function creerMonde({ proprio = uuid(9), parrainageOuvert = true, obligatoire = 
     stripe: {
       prix: [
         // (21 déc., décision finale) les deux offres payantes : Extension 10,00 € (prix[0]) et Tout VRM 20,00 € (prix[1]).
-        { id: 'price_ext_monde', object: 'price', active: true, lookup_key: 'vrm_extension_mensuel', unit_amount: 1000, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } },
-        { id: 'price_pro_monde', object: 'price', active: true, lookup_key: 'vrm_toutes_mensuel', unit_amount: 2000, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } },
+        { id: 'price_ext_monde', object: 'price', active: true, lookup_key: 'vrm_extension_mensuel', unit_amount: PXM.EXTENSION.centimes, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } },
+        { id: 'price_pro_monde', object: 'price', active: true, lookup_key: 'vrm_toutes_mensuel', unit_amount: PXM.PRO.centimes, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } },
+        { id: 'price_ill_monde', object: 'price', active: true, lookup_key: 'vrm_illimite_mensuel', unit_amount: PXM.ILLIMITE.centimes, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } },   // (22 déc.) 25 €
       ],
       webhooks: [{ id: 'we_monde', url: 'https://vrm.center/api/stripe-webhook', status: 'enabled', enabled_events: ['checkout.session.completed', 'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted', 'invoice.paid', 'invoice.payment_failed', 'invoice.created', 'charge.refunded', 'refund.created', 'charge.refund.updated', 'charge.dispute.created', 'credit_note.created'] }],
       clients: {}, subs: {}, sessions: {}, soldes: {}, cartes: {}, panneWebhooks: false,

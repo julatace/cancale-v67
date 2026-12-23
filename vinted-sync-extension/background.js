@@ -2041,8 +2041,16 @@ const TXN_VENTE_RE = /^harvest_[1-9]\d{0,19}_txn_([1-9]\d{0,19})$/;
 // ci-dessus) et le détail où Vinted dit que le compte est l'ACHETEUR partent aussi ; le serveur les refuse au Gratuit.
 const detailVenteGeste = (r) => { const m = TXN_VENTE_RE.exec(String((r && r.id) || '')); const t = m && r.data && r.data.payload && typeof r.data.payload === 'object' ? r.data.payload.transaction : null; return !!(t && typeof t === 'object' && (t.user_side === 'seller' || t.user_side === 'buyer') && String(t.id) === m[1]); };
 let _lignesGesteDirecteJusqua = 0;
+// (22 déc., « gratuits légers ») Le Gratuit n'est mis à jour qu'à l'OUVERTURE de l'app ou du panneau : hors de la fenêtre
+// ouverte par le serveur, ses lectures sont refusées (429 `hors-fenetre`) ; et chaque plan a un plafond d'écritures par
+// heure (429 `plafond-heure`). L'extension se TAIT alors jusqu'à l'heure dite (`Retry-After`, 10 min par défaut) au lieu
+// de renvoyer pour rien ; rien n'est perdu (la ligne reste dans sa file, ce que Vinted montre se relit).
+// La liste ci-dessous suit api/_lib/lignes-geste.js `FAMILLES_GESTE` (bordereau et achats ajoutés pour l'offre à 10 €) ;
+// c'est le SERVEUR qui décide par plan (api/_lib/gratuits-legers.js `FAMILLES_PLAN`).
+let _lignesGestePauseJusqua = 0;
 async function lignesGesteParServeur(list) {
   if (Date.now() < _lignesGesteDirecteJusqua) return false;
+  if (Date.now() < _lignesGestePauseJusqua) { noterDiag('lignes_geste_pause'); return false; }
   const lignes = list.filter((r) => r && (LIGNES_GESTE_RE.test(String(r.id || '')) || detailVenteGeste(r))).map((r) => ({ id: String(r.id), data: r.data }));
   if (!lignes.length || lignes.length !== list.length || lignes.length > 40) return false;
   const s = await authToken();
@@ -2052,6 +2060,12 @@ async function lignesGesteParServeur(list) {
       body: JSON.stringify({ lignes }), signal: signalDelai(SB_DELAI_ECRITURE_MS) });
     const j = rep ? await rep.json().catch(() => null) : null;
     if (rep && rep.status === 409) { _lignesGesteDirecteJusqua = Date.now() + 10 * 60000; noterDiag('lignes_geste_directe'); return false; }
+    if (rep && rep.status === 429) {
+      const ra = Number((rep.headers && typeof rep.headers.get === 'function' && rep.headers.get('Retry-After')) || 0);
+      _lignesGestePauseJusqua = Date.now() + (Number.isFinite(ra) && ra > 0 ? Math.min(ra, 3600) : 600) * 1000;
+      noterDiag('lignes_geste_' + (j && j.raison === 'hors-fenetre' ? 'hors_fenetre' : 'plafond'));
+      return false;
+    }
     const ok = !!(rep && rep.ok && j && j.ok === true && Array.isArray(j.acceptees) && j.acceptees.length === lignes.length);
     noterDiag(ok ? 'lignes_geste_rangees' : `lignes_geste_refus_${(rep && rep.status) || 0}`);
     return ok;
@@ -40990,7 +41004,7 @@ async function kopsDansOffre() {
   let pm = null;
   try { pm = await permisGeste('clic', 'vinted', { verifier: true }); } catch (_) { pm = null; }
   const plan = pm && typeof pm.plan === 'string' ? pm.plan : null;
-  if (plan === 'pro') return { etat: 'oui', plan };
+  if (plan === 'pro' || plan === 'illimite') return { etat: 'oui', plan };   // (22 déc.) Kops : 20 € et 25 €
   if (plan === 'gratuit' || plan === 'extension' || plan === 'solo') return { etat: 'non', plan };
   return { etat: 'pas-su', plan: null, raison: (pm && pm.raison) || 'pas-su' };
 }
@@ -46798,7 +46812,7 @@ const refusPermis = (pm) => ({ ok: false, code: pm.raison === 'quota' ? 'quota' 
 // </offre-panneau-regle>
 const OFFRE_CLE = 'vrmOffrePanneau';
 const OFFRE_TTL_MS = 2 * 60000, OFFRE_GARDE_MS = 24 * 3600000;
-const OFFRE_PLANS = ['gratuit', 'extension', 'pro', 'solo'];
+const OFFRE_PLANS = ['gratuit', 'extension', 'pro', 'solo', 'illimite'];   // (22 déc.) 25 € = `illimite`
 const OFFRE_ACTIONS = ['republication', 'favori', 'offre'];
 const OFFRE_TARIFS = 'https://vrm.center/tarifs';
 // Le premier jour de la période SUIVANTE (heure de Paris), lu de la clé de période du serveur. Illisible ⇒ null.
@@ -46820,7 +46834,7 @@ function offreDeReponse(j, at) {
   if (!plan) return j.obligatoire === false ? { etat: 'libre', plan: null, quotas: null, comptes: null, droits: null, at } : null;
   const dr = j.droits && typeof j.droits === 'object' ? j.droits : null;
   if (!dr) return null;
-  const droits = { plateformes: Array.isArray(dr.plateformes) ? dr.plateformes.map(String) : null, kops: dr.kops === true, filigrane: plan === 'pro' ? dr.filigrane !== false : dr.filigrane === true, numerosVrm: plan === 'pro' ? dr.numerosVrm !== false : dr.numerosVrm === true, achatsRelies: plan === 'pro' ? dr.achatsRelies !== false : dr.achatsRelies === true };
+  const droits = { plateformes: Array.isArray(dr.plateformes) ? dr.plateformes.map(String) : null, kops: dr.kops === true, filigrane: (plan === 'pro' || plan === 'illimite') ? dr.filigrane !== false : dr.filigrane === true, numerosVrm: (plan === 'pro' || plan === 'illimite') ? dr.numerosVrm !== false : dr.numerosVrm === true, achatsRelies: (plan === 'pro' || plan === 'illimite') ? dr.achatsRelies !== false : dr.achatsRelies === true };
   let quotas = null;
   if (plan === 'gratuit') {
     quotas = {};
@@ -70318,7 +70332,7 @@ async function tiersDansOffreLu() {
   let pm = null;
   try { pm = await permisGeste('clic', 'vinted', { verifier: true }); } catch (_) { pm = null; }
   const plan = pm && typeof pm.plan === 'string' ? pm.plan : null;
-  if (plan === 'pro') return { etat: 'oui', plan };
+  if (plan === 'pro' || plan === 'illimite') return { etat: 'oui', plan };   // (22 déc.) Kops : 20 € et 25 €
   if (plan === 'gratuit' || plan === 'extension' || plan === 'solo') return { etat: 'non', plan };
   if (pm && pm.ok === true && plan === null) return { etat: 'oui', plan: null, libre: true };
   return { etat: 'pas-su', plan: null, raison: (pm && pm.raison) || 'pas-su' };

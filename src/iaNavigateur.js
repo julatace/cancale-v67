@@ -15,9 +15,14 @@
 //  Sans modèle : chaque fonction a son moteur par règles (assistant guidé), et l'écran le dit.
 // ════════════════════════════════════════════════════════════════════════════
 
+import { iaOuverte } from './abonnement/porteIa.js';
+
 // L'API du modèle, ou null. `w` remplaçable (audits, bancs).
-export function apiModele(w = (typeof window !== 'undefined' ? window : null)) {
+// (22 déc.) LA PORTE DU PLAN d'abord : Gratuit et Extension (10 €) n'ont AUCUNE IA (`iaPermise`, plan-regle.js) — null,
+// comme un navigateur sans IA : chaque appelant retombe sur ses règles. `porte` remplaçable (audits).
+export function apiModele(w = (typeof window !== 'undefined' ? window : null), porte = iaOuverte) {
   try {
+    if (!porte()) return null;
     if (!w) return null;
     if (w.LanguageModel && typeof w.LanguageModel.create === 'function') return w.LanguageModel;
     const anc = w.ai && w.ai.languageModel;

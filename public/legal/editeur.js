@@ -20,6 +20,9 @@
   email: 'vrm.vinted35+contact@gmail.com',          // adresse de contact (aussi point de contact DSA et demandes RGPD)
   telephone: '07 49 66 55 70',      // obligatoire pour une activité commerciale (LCEN art. 6-III)
   directeur: 'David Fournier',      // directeur de la publication (souvent le représentant légal)
+  // (22 déc.) n° de TVA intracommunautaire de VRM (ex. « FR12345678901 ») : null tant qu'il n'existe pas. Sans lui, aucune
+  // facture ne porte « Autoliquidation » (elles restent en 293 B). Facultatif : il n'ouvre ni ne ferme le paiement.
+  tvaIntracom: null,
   mediateur: null,      // médiateur de la consommation : nom + site web (art. L612-1 C. conso)
 };
 // Les libellés, et les champs sans lesquels le paiement reste FERMÉ (tous :

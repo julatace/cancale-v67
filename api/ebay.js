@@ -33,8 +33,8 @@ import {creerGestionEbay,lireXmlEbay} from './_lib/ebay-gestion.js';
 import {creerApresVenteEbay,annulerCommandeRangee} from './_lib/ebay-apres-vente.js';
 import { vendeurExige, baseCloisonnee } from './_lib/session.js';
 import { accesVendeur } from './_lib/abonnement.js';
-import { accesDeRequete, planServeur } from './_lib/offres-serveur.js';   // (21 déc., offres finales) le CRM : Tout VRM seul
-import { droitsDuPlan, plateformeDansOffre } from './_lib/plan-regle.js';
+import { accesDeRequete, planServeur } from './_lib/offres-serveur.js';   // (21 déc., offres finales) le CRM ; (22 déc.) l'offre à 10 € sur eBay
+import { droitsDuPlan, plateformeDansOffre, PLAN_GRATUIT, decisionEbayPlan } from './_lib/plan-regle.js';
 import { plateformeOuverte, estProprietaireInstallation, PHRASE_BIENTOT } from './_lib/plateformes-ouvertes.js';   // (22 déc., Julien) eBay « Bientôt » pour les clients
 // (22 déc.) Les gestes eBay FERMÉS à un client tant qu'eBay est « Bientôt » : relier un compte, créer ou programmer une annonce.
 export const EBAY_FERME_CLIENT = new Set(['authurl', 'publish', 'pubverify', 'programmer', 'relancer', 'relanceverif', 'recreer', 'variantespublier', 'variantesverif', 'encherelancer', 'europepublier', 'europeverif']);
@@ -2606,7 +2606,25 @@ async function handleApp(req, res) {
   // MÊME règle que la base (`vrm_acces_pour`) et que les autres routes. « Pas
   // su » ne coupe pas (couper un vendeur qui paie sur un hoquet lui ferait
   // rater une vente) ; ses DONNÉES, elles, sont tenues par la base.
-  if ((await accesVendeur(owner)) === false) { res.status(402).json({ ok: false, reason: 'abonnement', error: "Ton abonnement VRM n'est plus actif." }); return; }
+  // (22 déc., Julien : « 10 € et 20 €, une seule plateforme au choix, Vinted ou eBay ; 25 € les deux ») La porte de plan
+  // unique (`decisionEbayPlan`, plan-regle.js) : à 10 € et 20 €, eBay doit être SA plateforme choisie (rangée côté
+  // serveur) ; à 10 €, seules les actions de `ACTIONS_EBAY_EXTENSION` (capter, remettre en vente, offre aux personnes
+  // qui suivent, leurs automatismes) passent. Gratuit : eBay fermé. Plan PAS SU ⇒ comme avant (l'accès décide).
+  {
+    const acces = await accesVendeur(owner);
+    let pe = null; try { pe = await planServeur(owner, {}); } catch (_) { pe = null; }
+    const plan = pe && pe.plan;
+    // Ce qui protège ses VENTES déjà faites (`EBAY_HORS_OFFRE` : état, commandes, envoi, argent, retirer) reste ouvert.
+    const actionPe = String((req.body && req.body.action) || '');
+    const de = plan && plan !== PLAN_GRATUIT && !EBAY_HORS_OFFRE.has(actionPe) ? decisionEbayPlan(pe.regle, actionPe) : null;
+    if (!de && acces === false) { res.status(402).json({ ok: false, reason: 'abonnement', error: "Ton abonnement VRM n'est plus actif." }); return; }
+    if (de && !de.ok) {
+      const msg = de.raison === 'plateforme' ? "Ton offre couvre une autre plateforme : pour eBay, choisis eBay comme plateforme, ou passe à l'offre Vinted et eBay (24,99 €)."
+        : "Ce geste n'est pas dans ton offre. Change d'offre dans Paramètres → Abonnement.";
+      res.status(402).json({ ok: false, reason: de.raison === 'plateforme' ? 'offre-plateforme' : 'offre', error: msg }); return;
+    }
+  }
+
   // (11 nov., lot vocabulaire-article) « paire » / « article » dans les erreurs rendues à l'app.
   poserMotsRequete(await lireReglageVendeur(MAIN_MOTS, owner), owner);
   const b = req.body || {};
@@ -2618,7 +2636,7 @@ async function handleApp(req, res) {
     const accCrm = await accesDeRequete(req);
     const pCrm = accCrm ? await planServeur(owner, { proprietaire: accCrm.proprietaire, obligatoire: accCrm.obligatoire }) : null;
     if (!pCrm || pCrm.pasSu) { res.status(503).json({ ok: false, reason: 'pas-su', error: "Je n'ai pas pu lire ton offre : rien n'a changé. Réessaie dans un instant." }); return; }
-    if (pCrm.plan && droitsDuPlan(pCrm.plan).crm !== true) { res.status(403).json({ ok: false, reason: 'offre-crm', error: 'Le CRM est dans l’offre Tout VRM (20 €). Change d’offre dans Paramètres → Abonnement.' }); return; }
+    if (pCrm.plan && droitsDuPlan(pCrm.plan).crm !== true) { res.status(403).json({ ok: false, reason: 'offre-crm', error: 'Le CRM est dans l’offre Tout VRM (19,99 €). Change d’offre dans Paramètres → Abonnement.' }); return; }
   }
   // (21 déc. soir, Julien : « oui eBay aussi à 20 € ») eBAY DANS L'OFFRE : Tout VRM seul (`plateformeDansOffre`, la même règle
   // que l'extension et l'écran). Hors offre, rien de neuf ne part (connexion, publication, prix, promotions, messages…) ;
@@ -2628,7 +2646,8 @@ async function handleApp(req, res) {
     const accPf = await accesDeRequete(req);
     const pPf = accPf ? await planServeur(owner, { proprietaire: accPf.proprietaire, obligatoire: accPf.obligatoire }) : null;
     if (!pPf || pPf.pasSu) { res.status(503).json({ ok: false, reason: 'pas-su', error: "Je n'ai pas pu lire ton offre : rien n'est parti. Réessaie dans un instant." }); return; }
-    if (!plateformeDansOffre(pPf.plan, 'ebay')) { res.status(403).json({ ok: false, reason: 'offre-plateforme', error: 'eBay est dans l’offre Tout VRM (20 €) : rien n’est parti. Change d’offre dans Paramètres → Abonnement.' }); return; }
+    // (22 déc., grille) La RÈGLE (plan + SA plateforme choisie) : 10 € et 20 € eBay, ou 25 €.
+    if (!plateformeDansOffre(pPf.plan == null ? null : pPf.regle, 'ebay')) { res.status(403).json({ ok: false, reason: 'offre-plateforme', error: 'eBay n’est pas dans ton offre : choisis eBay comme plateforme, ou passe à Vinted et eBay (25 €). Rien n’est parti.' }); return; }
   }
   // (18 déc., ebay-vendu-direct) LA VENTE eBAY VUE EN DIRECT, SERVIE À L'APP. Depuis la migration 058, la RLS cache au
   // navigateur toute ligne `ebay_tokens*` (jetons eBay) : l'app ne pouvait plus lire `ebay_tokens_vendu_direct` et recevait
