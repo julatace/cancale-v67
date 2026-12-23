@@ -16,7 +16,8 @@
 //  catalogue), le comparatif des 43 lignes en feuille, « Sans surprise », questions.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { tr, langueCourante, ajouterTextes } from '../i18n/index.js';
+import { tr, langueCourante, ajouterTextes, localeCourante } from '../i18n/index.js';
+import { LIMITES_OFFRES } from '../../api/_lib/plan-offres.js';
 import { illimiteOuvertAuxClients, PRIX_ANNUEL_CENTIMES, prixRemise, IA_EN_LIGNE } from '../../api/_lib/plan-regle.js';
 import ComparatifOffres, { OFFRE_RECOMMANDEE_CMP, PRIX_OFFRES } from './ComparatifOffres.jsx';
 import { Feuille } from './OffresDetail.jsx';
@@ -34,6 +35,18 @@ ajouterTextes({ fr, en, es, it, de });
 const PAYANTES = ['extension', 'pro'];
 // Les gains de chaque offre : [icône d'ICON_PATHS, teinte, clé]. Teintes : 'sauge' (argent gagné), 'glacier' (ce qui tourne
 // seul), 'neutre'. Chaque phrase est une ligne de la grille (api/_lib/plan-offres.js `LIMITES_OFFRES`).
+// (23 déc., décision de Julien relayée) La ligne « Sans … » d'une offre se DÉDUIT de la règle du serveur (LIMITES_OFFRES) : un mot
+// par droit à false, dans cet ordre ; plus aucun texte écrit à la main. Rien de false ⇒ pas de ligne. (L'IA a sa propre ligne.)
+export const DROITS_SANS = Object.freeze(['stock', 'numerosVrm', 'achatsRelies', 'filigrane', 'compta', 'crm']);
+export function ligneSans(offre, limites = LIMITES_OFFRES) {
+  const L = limites && limites[offre]; if (!L) return '';
+  const mots = DROITS_SANS.filter((k) => L[k] === false).map((k) => tr('o3.sans.mot.' + k));
+  if (!mots.length) return '';
+  let liste = mots.join(', ');
+  try { liste = new Intl.ListFormat(localeCourante(), { style: 'long', type: 'conjunction' }).format(mots); } catch { /* navigateur ancien : virgules */ }
+  return tr('o3.sans.liste', { liste });
+}
+
 const GAINS = {
   gratuit: [['sync', 'neutre', 1], ['heart', 'neutre', 2], ['box', 'neutre', 3]],
   extension: [['sync', 'glacier', 1], ['heart', 'glacier', 2], ['users', 'neutre', 3]],
@@ -257,7 +270,7 @@ function CarteOffre({ offre, periode, bientot, onChoisir, plein, lien = null }) 
       <SousPrix offre={offre} periode={periode}/>
       {reco ? <p className="o3-enplus">{tr('o3.enPlus', { nom: nomOffre('extension') })}</p> : null}
       <Gains offre={offre}/>
-      {offre === 'extension' ? <p className="o3-sans">{tr('o3.sans.extension')}</p> : null}
+      {ligneSans(offre) ? <p className="o3-sans" data-o3-sans={offre}>{ligneSans(offre)}</p> : null}
       <div className="o3-offre-pied">
         {bientot ? <button type="button" className="o3-btn" disabled aria-disabled="true">{tr('o3.bientot')}</button>
           : offre === 'gratuit' ? <Geste offre={offre} lien={lien} onChoisir={onChoisir} className="o3-lien">{tr('o3.resterGratuit')}</Geste>
@@ -329,7 +342,7 @@ export default function OffresV3({ variante = 'a', onChoisir = null, bientot = n
           <div className="o3-tuiles">
             {AJOUTS[offre].map(([ic, t, k]) => <div key={k} className="o3-carte o3-tuile"><Ic nom={ic} teinte={t} taille={20}/><span>{tr(k)}</span></div>)}
           </div>
-          {offre === 'extension' ? <p className="o3-sans o3-sans-b">{tr('o3.sans.extension')}</p> : null}
+          {ligneSans(offre) ? <p className="o3-sans o3-sans-b" data-o3-sans={offre}>{ligneSans(offre)}</p> : null}
           <div className="o3-pied-b">
             {offre === 'gratuit' ? <button type="button" className="o3-btn" onClick={() => onChoisir && onChoisir('gratuit')}>{tr('o3.resterGratuit')}</button>
               : <><button type="button" className="o3-btn-plein" data-o3-plein="" onClick={() => onChoisir && onChoisir(offre)}>{tr('o3.essayer')}</button>
