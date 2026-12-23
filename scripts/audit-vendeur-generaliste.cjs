@@ -50,6 +50,15 @@ const PERMIS = [
   ['src/compteProSiret.js', /^'47\.72A': \(\) => trOu\('naf\.c\.47\.72A', 'Commerce de détail de la chaussure'\),$|^'46\.42Z': \(\) => trOu\('naf\.c\.46\.42Z', 'Commerce de gros d\\'habillement et de chaussures'\),$/, 'libellés officiels NAF 47.72A et 46.42Z, montrés seulement pour SON code lu au registre', 'ligne'],
   ...['fr', 'en', 'es', 'it', 'de'].map((l) => [`src/i18n/langues/${l}/trainRestes17.js`, /^"naf\.c\.(47\.72A|46\.42Z)"/, 'libellés officiels NAF 47.72A et 46.42Z (traduits), montrés seulement pour SON code lu au registre', 'ligne']),
   ['src/ebayRecherche.jsx', /^(>Pointure<|"Pointure")$/, 'critère de recherche eBay (veille) : la donnée elle-même s’appelle pointure (2 chiffres)'],
+  // (23 déc., intégration IA) « Ajoute la semelle. » : le guide photo ne le dit QUE pour une catégorie chaussure
+  // (src/publier/guidePhoto.js `vueAttendue`) ; les autres articles reçoivent « le dos ».
+  ...['fr', 'en', 'es', 'it', 'de'].map((l) => [`src/i18n/langues/${l}/enAttente.js`, /^"na\.guide\.semelle"/, 'le guide photo, seulement pour une catégorie chaussure (guidePhoto.js `vueAttendue`)', 'ligne']),
+  // (23 déc., consignes sorties de i18n) la liste des DÉTAILS que l'IA peut reconnaître (tous types d'articles : cols, manches,
+  // coupes, et pour une chaussure lacets, semelle) : une liste de vocabulaire, jamais un exemple montré seul.
+  ['src/ia/consignesVocabulaire.js', /^'(à lacets|semelle épaisse)'$/, 'DETAILS_VUS : le vocabulaire des détails de TOUS les types d’articles (une chaussure y a les siens)'],
+  // (23 déc.) le mot-clé « pointure » seulement quand la catégorie est une chaussure (motif sur la même ligne), et le vocabulaire
+  // permis d'un mot-clé (« taille », « pointure » ne sont jamais montrés seuls).
+  ['src/publier/annonceVinted.js', /^' pointure '$|^'taille pointure'$/, 'mot-clé « pointure » d’une catégorie chaussure seulement ; vocabulaire permis des mots-clés'],
   ['src/operations/Operations.jsx', /Pointure/, 'le même critère de veille eBay (Organisation, retirée du menu)'],
   ['src/operations/metier.js', /Pointure attendue/, 'la validation du critère de veille eBay'],
   ['src/verifAnnonce.js', /Remplis la pointure/, 'jugé seulement pour Sneakers (`champsFacultatifs`)'],

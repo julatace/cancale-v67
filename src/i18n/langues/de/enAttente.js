@@ -482,7 +482,7 @@ export default {
   "na.defaut.garder": "Behalten",
   "na.defaut.retirer": "Entfernen",
   "na.defaut.incoherent": "Ein behaltener Mangel passt nicht zu „Neu“: Zustand ändern.",
-  "na.defaut.pourquoi": "VRM schlägt nur einen klaren Mangel vor (Fleck, Loch, Riss, stark abgelaufene Sohle, Verfärbung, Zieher), der auf einem bestimmten Foto zu sehen ist. Nichts kommt ohne „Behalten“ in die Beschreibung.",
+  "na.defaut.pourquoi": "VRM schlägt nur einen klaren Mangel vor (Fleck, Loch, Riss, starke Abnutzung, Verfärbung, Zieher), der auf einem bestimmten Foto zu sehen ist. Nichts kommt ohne „Behalten“ in die Beschreibung.",
   "na.prix.peu": "Nicht genug vergleichbare Verkäufe für einen Preisvorschlag",
   "na.prix.preuve": "{n} vergleichbare Verkäufe, Median {mediane} € ({min} bis {max} €)",
   "na.prix.jours": "im Schnitt in {j} Tagen verkauft",

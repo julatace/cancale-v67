@@ -18,6 +18,7 @@
 // (23 déc., intégration IA) LA porte de l'IA, la seule : `iaPermise(planIaDe(réponse du serveur))` (plan-regle.js).
 import { iaPermise, planIaDe } from '../../api/_lib/plan-regle.js';
 import { SOURCES_AUTONOMES } from './prixDepart.js';
+import { cleNum } from '../../api/_lib/numerotation.js';   // (23 déc.) deux N° se comparent par cleNum (§5 : « 007 » = « 7 », « B007 » = « B7 »)
 
 export const CLE_JOURNAL_SEUL = 'vrm_publier_seul_journal';
 export const JOURNAL_MAX = 60;
@@ -74,5 +75,5 @@ export function noterJournalSeul(journal, entree) {
   const e = { at: String(entree && entree.at || new Date().toISOString()), numero: String(entree && entree.numero || ''), geste: entree && entree.geste === 'publier' ? 'publier' : 'brouillon',
     ...(entree && entree.champ ? { champ: String(entree.champ) } : {}), compte: String(entree && entree.compte || ''),
     champs: Object.fromEntries(Object.entries((entree && entree.champs) || {}).filter(([, p]) => PROVENANCES.includes(p))) };
-  return [e, ...l.filter((x) => !(x.numero === e.numero && x.geste === e.geste))].slice(0, JOURNAL_MAX);
+  return [e, ...l.filter((x) => !(cleNum(x.numero) === cleNum(e.numero) && x.geste === e.geste))].slice(0, JOURNAL_MAX);
 }

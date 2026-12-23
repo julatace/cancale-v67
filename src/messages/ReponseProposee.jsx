@@ -11,11 +11,11 @@ import React from 'react';
 import { tr, langueCourante } from '../i18n/index.js';
 import { Bouton, Pourquoi } from '../natif/index.js';
 import { proposerReponse, iaEnLigneDe, langueDetecteeDe } from '../reponseAcheteurApp.js';
-import { envoyerGeste } from '../agir/porte.js';
+import { envoyerGeste, agirMaintenant, useFaitsAgir } from '../agir/porte.js';
 import { raEuros, raReglage } from '../reponseAcheteur.js';
 import { IAM_CLE, iamNormalise, iamApprendre } from '../iaMemoire.js';
 import { bleamDe } from '../reglagesAutoLigne.js';
-import { remplirReponse } from '../agir/Agir.jsx';
+import { remplirReponse, PasConnectee } from '../agir/Agir.jsx';
 import '../automatisations/automatismes.css';   // .n-rac-prop (l'encadré calme)
 
 export default function ReponseProposee({ conv, uid = '', messages = [], article = {}, pseudo = '', enLigne = false, plancherC = null, dejaC = [], tx = '', item = '', lot = false, load, save = null, owner = '', ia = null, entetes = null }) {
@@ -23,7 +23,10 @@ export default function ReponseProposee({ conv, uid = '', messages = [], article
   const cleFil = String(conv) + '|' + (der ? String(der.texte).slice(0, 80) + (der.deMoi ? '1' : '0') : '');
   const [res, setRes] = React.useState(undefined);
   const [cache, setCache] = React.useState(false);
-  const [offreEtape, setOffreEtape] = React.useState('');   // '' · 'confirmer' · 'envoi' · 'ok' · 'refus'
+  const [offreEtape, setOffreEtape] = React.useState('');
+  // (23 déc., audit-agir-boutons) « Envoyer avec l'offre » est ÉTEINT d'avance si la porte (`peutAgir`) dit non pour CE compte.
+  useFaitsAgir();
+  const vOffre = agirMaintenant('vinted', uid, 'offrir');   // '' · 'confirmer' · 'envoi' · 'ok' · 'refus'
   const utilise = React.useRef(null);
   React.useEffect(() => {
     let vif = true; setRes(undefined); setCache(false); setOffreEtape(''); utilise.current = null;
@@ -76,15 +79,16 @@ export default function ReponseProposee({ conv, uid = '', messages = [], article
             // (revue du 22 déc.) « Envoyer avec l'offre de X € » : l'OFFRE au montant de la RÈGLE, puis le message — par la porte
             // `peutAgir` (envoyerGeste : extension connectée à CE compte, garde du prix, plafonds) ; deux touchers ; le message ne
             // part que si l'offre est acceptée par la porte.
-            <Bouton variante="teinte" taille="compact" disabled={offreEtape === 'envoi' || offreEtape === 'ok'} attrs={{ 'data-rac-prop-offre-envoyer': offreEtape || 'pret' }}
+            <><Bouton variante="teinte" taille="compact" disabled={!vOffre.ok || offreEtape === 'envoi' || offreEtape === 'ok'} attrs={{ 'data-rac-prop-offre-envoyer': offreEtape || 'pret' }}
               onClick={async () => {
+                if (!vOffre.ok) return;
                 if (offreEtape !== 'confirmer') { setOffreEtape('confirmer'); return; }
                 setOffreEtape('envoi');
                 const r1 = await envoyerGeste({ site: 'vinted', compte: uid, geste: 'offrir', distGeste: 'contreOffre', args: { tx: String(tx), conv: String(conv), prix: a.prixC / 100, proactif: true, ...(/^\d{4,15}$/.test(String(item)) ? { itemId: String(item) } : {}) } });
                 if (!r1 || !r1.ok) { setOffreEtape('refus'); return; }
                 const r2 = await envoyerGeste({ site: 'vinted', compte: uid, geste: 'repondre', distGeste: 'repondre', args: { conv: String(conv), texte: res.texte } });
                 setOffreEtape(r2 && r2.ok ? 'ok' : 'refus');
-              }}>{tr(offreEtape === 'confirmer' ? 'rac.prop.offreConfirmer' : offreEtape === 'ok' ? 'rac.prop.offreOk' : offreEtape === 'refus' ? 'rac.prop.offreRefus' : 'rac.prop.offre', { m: raEuros(a.prixC) })}</Bouton>
+              }}>{tr(offreEtape === 'confirmer' ? 'rac.prop.offreConfirmer' : offreEtape === 'ok' ? 'rac.prop.offreOk' : offreEtape === 'refus' ? 'rac.prop.offreRefus' : 'rac.prop.offre', { m: raEuros(a.prixC) })}</Bouton>{vOffre.ok ? null : <PasConnectee verdict={vOffre}/>}</>
           ) : null}
           <Bouton variante="texte" taille="compact" onClick={refuser} attrs={{ 'data-rac-prop-non': '' }}>{tr('rac.essai.pasCa')}</Bouton>
         </span>

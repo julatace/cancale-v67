@@ -482,7 +482,7 @@ export default {
   "na.defaut.garder": "Tieni",
   "na.defaut.retirer": "Togli",
   "na.defaut.incoherent": "Un difetto tenuto non va con «Nuovo»: cambia le condizioni.",
-  "na.defaut.pourquoi": "VRM propone solo un difetto netto (macchia, buco, strappo, suola molto consumata, scolorimento, filo tirato) visto in una foto precisa. Niente entra nella descrizione senza «Tieni».",
+  "na.defaut.pourquoi": "VRM propone solo un difetto netto (macchia, buco, strappo, usura marcata, scolorimento, filo tirato) visto in una foto precisa. Niente entra nella descrizione senza «Tieni».",
   "na.prix.peu": "Non ci sono abbastanza vendite simili per proporre un prezzo",
   "na.prix.preuve": "{n} vendite simili, mediana {mediane} € (da {min} a {max} €)",
   "na.prix.jours": "vendute in {j} giorni in media",

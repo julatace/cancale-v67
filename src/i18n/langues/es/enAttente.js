@@ -482,7 +482,7 @@ export default {
   "na.defaut.garder": "Mantener",
   "na.defaut.retirer": "Quitar",
   "na.defaut.incoherent": "Un defecto mantenido no encaja con «Nuevo»: cambia el estado.",
-  "na.defaut.pourquoi": "VRM solo propone un defecto claro (mancha, agujero, desgarro, suela muy gastada, decoloración, enganchón) visto en una foto concreta. Nada entra en la descripción sin «Mantener».",
+  "na.defaut.pourquoi": "VRM solo propone un defecto claro (mancha, agujero, desgarro, desgaste marcado, decoloración, enganchón) visto en una foto concreta. Nada entra en la descripción sin «Mantener».",
   "na.prix.peu": "No hay suficientes ventas comparables para proponer un precio",
   "na.prix.preuve": "{n} ventas comparables, mediana {mediane} € (de {min} a {max} €)",
   "na.prix.jours": "vendidas en {j} días de media",
