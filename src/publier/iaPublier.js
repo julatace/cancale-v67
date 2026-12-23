@@ -16,6 +16,7 @@
 // Module PUR : l'API du modèle est passée (`api`), l'arbre, les marques et les champs aussi — scripts/audit-ia-publier.cjs l'EXÉCUTE
 // avec un faux modèle.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════
+import { consigneChoix } from '../ia/consignesModele.js';
 import { descendreArbre as descendreCommune, choisirDansListe, resumeArticle as resumeCommun, AUCUNE as AUCUNE_COMMUNE } from './categoriePropose.js';
 
 export const AUCUNE = AUCUNE_COMMUNE;
@@ -25,8 +26,7 @@ export const MARQUES_CHOIX = 12;
 const norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
 const court = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
 
-const CONSIGNE = 'Tu aides un vendeur à publier un article d’occasion sur Vinted. Tu choisis UNIQUEMENT parmi les valeurs proposées, '
-  + 'mot pour mot. Si aucune ne convient avec certitude, réponds "' + AUCUNE + '".';
+const CONSIGNE = consigneChoix(AUCUNE);
 
 // (22 déc., revue) UNE seule question contrainte (`choisirDansListe`) et UN seul résumé (`resumeArticle`) dans VRM : ceux de
 // src/publier/categoriePropose.js. Ici seulement la forme de l'article tirée de la fiche.

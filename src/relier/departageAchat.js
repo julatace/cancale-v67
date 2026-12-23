@@ -60,7 +60,7 @@ export async function iaChromePrete({ w = (typeof window !== 'undefined' ? windo
 }
 
 // La question posée à l'IA de Chrome, et la forme exigée de sa réponse.
-export const QUESTION_IA = 'Image 1 is the item to match. Image 2 is candidate A, image 3 is candidate B. Which candidate shows the SAME physical shoe pair as image 1 (same colours, same wear, same defects, same details)? Answer "A", "B", or "aucun" if you cannot tell.';
+export { QUESTION_IA } from '../ia/consignesModele.js';
 export const SCHEMA_IA = { type: 'object', properties: { meme: { type: 'string', enum: ['A', 'B', 'aucun'] } }, required: ['meme'], additionalProperties: false };
 
 // ── LA CASCADE ──────────────────────────────────────────────────────────────

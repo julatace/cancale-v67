@@ -18,6 +18,7 @@
 //  est proposée pour l'atelier « Republier » (SON plan de photos).
 //  Module PUR. Exécuté par scripts/audit-ia-cinq-idees.cjs.
 // ══════════════════════════════════════════════════════════════════════════════
+import { consigneRelance as consigneRelanceTexte } from '../ia/consignesModele.js';
 import { MARQUES_VERIFIER } from './verifierAnnonce.js';
 import { jourParis } from '../dateParis.js';
 
@@ -79,16 +80,7 @@ const LIENS = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'et', 'en', 'pour',
 // La consigne de l'IA de Chrome (le modèle tourne SUR l'appareil, rien ne part, aucune clé). La sortie est contrainte
 // (`SCHEMA_RELANCE`) puis VALIDÉE (`validerProposition`) : jamais affichée telle quelle.
 export const SCHEMA_RELANCE = Object.freeze({ type: 'object', properties: { titre: { type: 'string', maxLength: TITRE_MAX }, motsCles: { type: 'array', items: { type: 'string' }, maxItems: MOTS_CLES_MAX } }, required: ['titre', 'motsCles'] });
-export function consigneRelance(a) {
-  const x = a && typeof a === 'object' ? a : {};
-  return [
-    'Tu réécris le titre d’une annonce Vinted qui ne reçoit aucun favori, et tu proposes au plus ' + MOTS_CLES_MAX + ' mots-clés.',
-    'Règles : n’utilise QUE les mots des informations ci-dessous ; n’invente rien (aucun défaut, aucune matière, aucun état) ;',
-    'aucune autre marque que « ' + str(x.marque || 'aucune') + ' » ; ordre conseillé : marque, modèle, couleur, taille ; ' + TITRE_MAX + ' caractères au plus.',
-    'Titre actuel : ' + str(x.titre), 'Marque : ' + str(x.marque), 'Modèle : ' + str(x.modele), 'Couleur : ' + str(x.couleur), 'Taille : ' + str(x.taille),
-    'Catégorie : ' + str(x.categorie), 'Description : ' + str(x.description).slice(0, 600),
-  ].join('\n');
-}
+export const consigneRelance = (a) => consigneRelanceTexte(a, { motsClesMax: MOTS_CLES_MAX, titreMax: TITRE_MAX });
 // LA VALIDATION (IA ou règles) : rend { titre, motsCles } nettoyés, ou null (rien de sûr à proposer). Refusé :
 // un mot qui ne vient pas des faits, une autre marque, un titre identique ou vide.
 export function validerProposition(a, sortie, opts = {}) {

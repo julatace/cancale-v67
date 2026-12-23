@@ -722,4 +722,6 @@ export default {
   "aideF.ecran.garage": "Stock",
   "aideF.ecran.settings": "Réglages",
   "aideF.ecran.communaute": "Communauté",
+  "td.st.ia.titre": "L’IA de secours des e-mails",
+  "td.st.ia.detail": "Éteinte au départ. Allumée par VRM, chez Google (API Gemini, payante), seulement si les règles n’ont pas su lire un e-mail utile : le texte réduit, sans adresse ni lien. Google ne le garde pas pour apprendre.",
 };

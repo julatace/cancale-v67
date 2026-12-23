@@ -15,14 +15,7 @@ const sansAccent = (x) => String(x == null ? '' : x).normalize('NFD').replace(/[
 const mots = (x) => ' ' + sansAccent(x).replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
 
 // Les façons de DIRE un état (fr, en, es, it, de) ⇒ la valeur de Vinted. Le plus long d'abord (« neuf avec étiquette » avant « neuf »).
-const ETATS_DITS = [
-  ['neuf avec etiquette', 'Neuf avec étiquette'], ['new with tags', 'Neuf avec étiquette'], ['nuevo con etiqueta', 'Neuf avec étiquette'], ['nuovo con cartellino', 'Neuf avec étiquette'], ['neu mit etikett', 'Neuf avec étiquette'],
-  ['neuf sans etiquette', 'Neuf sans étiquette'], ['new without tags', 'Neuf sans étiquette'], ['nuevo sin etiqueta', 'Neuf sans étiquette'], ['nuovo senza cartellino', 'Neuf sans étiquette'], ['neu ohne etikett', 'Neuf sans étiquette'],
-  ['tres bon etat', 'Très bon état'], ['very good condition', 'Très bon état'], ['muy buen estado', 'Très bon état'], ['ottime condizioni', 'Très bon état'], ['sehr gut', 'Très bon état'],
-  ['bon etat', 'Bon état'], ['good condition', 'Bon état'], ['buen estado', 'Bon état'], ['buone condizioni', 'Bon état'], ['guter zustand', 'Bon état'],
-  ['satisfaisant', 'Satisfaisant'], ['satisfactory', 'Satisfaisant'], ['satisfactorio', 'Satisfaisant'], ['discrete condizioni', 'Satisfaisant'], ['zufriedenstellend', 'Satisfaisant'],
-  ['comme neuf', 'Très bon état'], ['jamais porte', 'Neuf sans étiquette'],
-];
+import { ETATS_DITS } from '../ia/consignesVocabulaire.js';
 const TAILLES_LETTRES = ['XXXS', 'XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', '3XL', '4XL'];
 
 // `listes` : { marques: [nom] } (celles du site ; sinon aucune marque n'est posée), `tailles` (facultatif).

@@ -153,11 +153,8 @@ export function schemaAnnonce(catalogue = {}, nPhotos = 0) {
 }
 // La consigne vit sur le SERVEUR (api/_lib/ia-en-ligne.js `IA_CONSIGNES.annonce`) ; ce texte n'est plus envoyé. Gardé
 // pour l'IA de Chrome (même tâche, même règle).
-export const CONSIGNE_ANNONCE = 'Tu rédiges l’annonce d’un article d’occasion à partir de ses photos et de ce qu’en dit le vendeur, en français. '
-  + 'Titre court et précis (marque, modèle, taille si sûre). Description honnête, 3 à 6 phrases, sans prix, sans délai, sans promesse d’authenticité ni d’état que tu ne vois pas. '
-  + 'Hashtags et mots-clés : 5 à 10 chacun, les mots que les acheteurs tapent vraiment (ex. « pull col rond »), JAMAIS une autre marque que celle de l’article. '
-  + 'Pour la catégorie, la marque, la taille, l’état, les couleurs et la matière : UNIQUEMENT une valeur des listes proposées, sinon une chaîne vide. '
-  + 'Retouches : pour chaque photo, une correction douce de luminosité, contraste, saturation (de -0.3 à 0.3) et la rotation qui la redresse ; jamais rien qui cache un défaut.';
+export { CONSIGNE_ANNONCE } from './ia/consignesModele.js';
+import { TEXTE_PHOTOS_SEULES } from './ia/consignesModele.js';
 
 const dansListe = (v, l) => { if (!Array.isArray(l) || !l.length) return ''; const k = norm(v); const t = l.find((x) => norm(x) === k); return t ? String(t) : ''; };
 const borne = (x) => { const n = Number(x); return Number.isFinite(n) ? Math.max(-0.3, Math.min(0.3, Math.round(n * 100) / 100)) : 0; };
@@ -228,7 +225,7 @@ export async function genererAnnonce({ article, images = [], texte = '', catalog
   // (22 déc., banc ia-qualite) Le vendeur n'a RIEN écrit (une annonce faite des seules photos) : la route serveur refuse un texte
   // vide (400 « taille », lireDemande) — mesuré par scripts/ia-qualite (a02, a12) : l'annonce ne se faisait jamais. Le texte dit
   // alors ce fait, et rien d'autre (aucune consigne).
-  const entree = [{ role: 'user', content: [{ type: 'text', value: (court(texte, 1500) || 'Le vendeur n’a rien écrit : seulement les photos.') }, ...choisies.map((b) => ({ type: 'image', value: b }))] }];
+  const entree = [{ role: 'user', content: [{ type: 'text', value: (court(texte, 1500) || TEXTE_PHOTOS_SEULES) }, ...choisies.map((b) => ({ type: 'image', value: b }))] }];
   let sortie;
   try { sortie = await s.prompt(entree, { responseConstraint: schemaAnnonce(catalogue, n) }); }
   catch (_) { return { ok: false, raison: (refus && refus.raison) || 'pas-su' }; }

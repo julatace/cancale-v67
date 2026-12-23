@@ -18,11 +18,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 import { familleDe } from './formatColis.js';
 
-export const SOURCES_VERIFIER = Object.freeze([
-  Object.freeze({ url: 'https://www.vinted.fr/catalog-rules', quoi: 'articles interdits, annonce masquée ou supprimée', lu: '2026-12-22' }),
-  Object.freeze({ url: 'https://www.vinted.fr/help/307', quoi: 'contrefaçon, marque sans rapport, « inspiré par », « semblable à »', lu: '2026-12-22' }),
-  Object.freeze({ url: 'https://www.vinted.fr/help/349', quoi: 'informations privées (téléphone, adresse, banque)', lu: '2026-12-22' }),
-]);
+export { SOURCES_VERIFIER } from '../ia/consignesSources.js';
 export const CHAMPS_OBLIGATOIRES = Object.freeze(['photos', 'titre', 'description', 'categorie', 'etat', 'prix']);
 export const PRIX_MAX_RAISONNABLE = 20000;
 export const PRIX_MIN_RAISONNABLE = 1;

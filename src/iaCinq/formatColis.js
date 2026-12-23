@@ -31,10 +31,7 @@ export const FORMATS = Object.freeze(['petit', 'moyen', 'grand']);
 export const CLE_FORMAT_COLIS = 'vrm_format_colis';
 export const MODES_FORMAT = Object.freeze({ plusPetit: 'plus_petit', moi: 'moi' });
 export const ENVOIS_PREUVE = 2;
-export const SOURCES_FORMAT = Object.freeze([
-  Object.freeze({ url: 'https://www.vinted.fr/help/51', quoi: 'format proposé à la mise en ligne ; limites = celles du transporteur', lu: '2026-12-22', comment: 'extrait du moteur de recherche' }),
-  Object.freeze({ url: 'https://www.vinted.fr/help/160', quoi: 'colis plus grand que la taille choisie : frais possibles, changement au dépôt', lu: '2026-12-22', comment: 'extrait du moteur de recherche' }),
-]);
+export { SOURCES_FORMAT } from '../ia/consignesSources.js';
 
 const plat = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’`]/g, "'");
 

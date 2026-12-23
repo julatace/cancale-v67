@@ -161,7 +161,8 @@ export function descriptionVinted(v) {
 }
 
 // ── LE CONTRÔLE : rien dans la description qui ne soit dans les champs ────────────────────────────────────────────────
-const MOTS_ETAT = ['neuf avec etiquette', 'neuf sans etiquette', 'tres bon etat', 'bon etat', 'satisfaisant', 'etat neuf', 'comme neuf', 'jamais porte', 'jamais portee', 'jamais portes', 'parfait etat', 'impeccable', 'neuf', 'neuve'];
+import { MOTS_ETAT, DETAILS_VUS, MOT_CLE_NEUF_ETIQUETTE, MOT_CLE_NEUF, } from '../ia/consignesVocabulaire.js';
+import { CONSIGNE_DESC, LANGUE_ANNONCE } from '../ia/consignesModele.js';
 const MOTS_DEFAUT = ['tache', 'taches', 'trou', 'trous', 'usure', 'use', 'usee', 'rayure', 'rayures', 'decolle', 'decollee', 'abime', 'abimee', 'dechire', 'dechiree', 'accroc', 'jauni', 'jaunie', 'boulochage', 'bouloche', 'craquele', 'fissure', 'defaut', 'defauts'];
 const PROMESSES = [/authenti/, /\b100 ?%/, /\bgaranti/, /\boriginale?s?\b/, /\bcertifi/, /sous 24|sous 48|\b24 ?h\b|\b48 ?h\b|\b24 heures|envoi rapide|envoi express|expedi\w* (le jour|aujourd)/, /sans (aucun )?defaut|aucun defaut|aucune trace/, /\bprix\b|€|\beuros?\b|negociable|\bferme\b/, /\brare\b|\bintrouvable\b|\bexclusi/, /\bfake\b|\breplica\b|\bcontrefa/];
 // Rend la liste des problèmes : [] = conforme. `ctx` : le catalogue capté (marques).
@@ -192,10 +193,6 @@ export function problemesDescription(desc, v, ctx = null) {
 }
 
 // ── L'IA DU NAVIGATEUR RÉÉCRIT, LE CONTRÔLE TRANCHE ──────────────────────────────────────────────────────────────────
-const CONSIGNE_DESC = 'Tu écris la description d’une annonce Vinted, en français naturel, courte (3 à 6 lignes), structurée. '
-  + 'Tu utilises UNIQUEMENT les informations données, sans rien ajouter : ni authenticité, ni défaut non cité, ni mesure, ni nombre, ni couleur, '
-  + 'ni matière non citée, ni délai d’envoi, ni prix, ni hashtag, ni emoji, ni majuscules criardes. '
-  + 'Puis 5 à 10 mots-clés en minuscules que les acheteurs tapent sur Vinted (ex. « pull à col rond », « maille épaisse »), faits UNIQUEMENT des informations données, sans autre marque, sans « # ».';
 export function faitsPourIA(v) {
   const x = v || {};
   return [['Type', typeDe(x.categorie)], ['Marque', x.marque], ['Modèle', modeleSansMarque(x.marque, x.modele)], ['Couleur', [x.couleur, x.couleur2].map(s).filter(Boolean).join(', ')],
@@ -208,7 +205,7 @@ export async function ecrireDescriptionIA({ api, v, ctx = null, delaiMs = 20000,
   // (22 déc.) La langue de l'ANNONCE (src/publier/langueAnnonce.js) : celle du vendeur par défaut ; dite dans la consigne (Chrome)
   // ET dans les faits (l'IA en ligne a la consigne du serveur).
   const NL = { fr: 'français', en: 'anglais', es: 'espagnol', it: 'italien', de: 'allemand' }[langue] || 'français';
-  const faits = faitsPourIA(v) + (faitsPourIA(v) && NL !== 'français' ? '\nLangue de l’annonce : ' + NL : '');
+  const faits = faitsPourIA(v) + (faitsPourIA(v) && NL !== 'français' ? '\n' + LANGUE_ANNONCE + NL : '');
   if (!api || typeof api.create !== 'function' || !faits) return null;
   let session = null;
   const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -300,9 +297,7 @@ export function fourchetteVue(fiches, { marque, modele } = {}, vendus = null, cl
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 export const MOTS_CLES_MIN = 5;
 export const MOTS_CLES_MAX = 10;
-export const DETAILS_VUS = Object.freeze(['col rond', 'col v', 'col roulé', 'col montant', 'capuche', 'zippé', 'boutonné', 'manches longues', 'manches courtes',
-  'sans manches', 'oversize', 'coupe droite', 'coupe slim', 'coupe large', 'taille haute', 'maille épaisse', 'maille fine', 'côtelé', 'matelassé', 'imprimé',
-  'rayé', 'à carreaux', 'uni', 'brodé', 'logo brodé', 'vintage', 'montante', 'basse', 'à lacets', 'à scratch', 'semelle épaisse', 'plateforme', 'à talon', 'délavé']);
+export { DETAILS_VUS };
 const SYNONYMES = Object.freeze({ baskets: ['sneakers'], basket: ['sneakers'], 'sweat à capuche': ['hoodie'], sweat: ['sweatshirt'], jean: ['denim'], doudoune: ['puffer'],
   't-shirt': ['tee-shirt'], pull: ['tricot'], gilet: ['cardigan'], blouson: ['veste'], 'veste en jean': ['veste denim'], legging: ['caleçon long'], bottines: ['boots'], 'robe longue': ['robe maxi'], 'robe courte': ['robe mini'], 'jean droit': ['jean coupe droite'], 'jean slim': ['jean skinny'] });
 const PUBLIC = [['femmes', 'femme'], ['hommes', 'homme'], ['enfants', 'enfant'], ['filles', 'fille'], ['garçons', 'garçon']];
@@ -332,7 +327,7 @@ export function motsCles({ fiche = {}, details = [], marqueSure = false, gagnant
   if (dts.includes('vintage') && type) c.push(type + ' vintage');
   if (type && pub && couleur) c.push(type + ' ' + pub + ' ' + couleur);
   for (const y of (SYNONYMES[type] || [])) if (pub) c.push(y + ' ' + pub);
-  const ne = norm(x.etat); if (type && /^neuf/.test(ne)) c.push(type + (/avec etiquette/.test(ne) ? ' neuf avec étiquette' : ' neuf'));
+  const ne = norm(x.etat); if (type && /^neuf/.test(ne)) c.push(type + (/avec etiquette/.test(ne) ? MOT_CLE_NEUF_ETIQUETTE : MOT_CLE_NEUF));
   const t = s(x.taille).toLowerCase(); if (type && t) c.push(type + (/^\d/.test(t) && /chaussure|basket|botte|bottine|mocassin|sandale/.test(norm(x.categorie)) ? ' pointure ' : ' taille ') + t);
   const vus = new Set(); let l = c.map((m) => s(m).toLowerCase()).filter((m) => m && !vus.has(m) && vus.add(m));
   const g = (Array.isArray(gagnants) ? gagnants : []).map((w) => norm(w && w.mot != null ? w.mot : w)).filter(Boolean);

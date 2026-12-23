@@ -53,9 +53,12 @@ async function charger(mutation) {
   // liste, recopiée de sa ligne (le module complet tire tr() et l'arbre des catégories, hors de ce banc).
   fs.mkdirSync(path.join(tmp, 'enAttente'), { recursive: true });
   fs.writeFileSync(path.join(tmp, 'enAttente', 'remplirFiche.js'), (/^export const MATIERES_FICHE = .*$/m.exec(fs.readFileSync(path.join(R, 'src', 'enAttente', 'remplirFiche.js'), 'utf8')) || ['export const MATIERES_FICHE = [];'])[0] + '\n');
-  // (22 déc., fusion ia-qualite) iaFiche.js lit DETAILS_VUS de src/publier/annonceVinted.js (annonce-complete) : la VRAIE liste, recopiée de sa ligne.
+  // (22 déc., fusion ia-qualite) iaFiche.js lit DETAILS_VUS de src/publier/annonceVinted.js : la VRAIE liste, recopiée de sa ligne.
+  // (23 déc.) Elle vit dans src/ia/consignesVocabulaire.js (vocabulaire, hors interface) ; liste absente ⇒ le banc s'arrête (jamais un repli vide).
   fs.mkdirSync(path.join(tmp, 'publier'), { recursive: true });
-  fs.writeFileSync(path.join(tmp, 'publier', 'annonceVinted.js'), (/^export const DETAILS_VUS = [\s\S]*?\]\);$/m.exec(fs.readFileSync(path.join(R, 'src', 'publier', 'annonceVinted.js'), 'utf8')) || ['export const DETAILS_VUS = [];'])[0] + '\n');
+  const dv = /^export const DETAILS_VUS = [\s\S]*?\]\);$/m.exec(fs.readFileSync(path.join(R, 'src', 'ia', 'consignesVocabulaire.js'), 'utf8'));
+  if (!dv) throw new Error('DETAILS_VUS introuvable dans src/ia/consignesVocabulaire.js');
+  fs.writeFileSync(path.join(tmp, 'publier', 'annonceVinted.js'), dv[0] + '\n');
   fs.writeFileSync(path.join(tmp, 'publier', 'defauts.js'), fs.readFileSync(path.join(R, 'src', 'publier', 'defauts.js'), 'utf8'));   // module pur, sans import
   // iaNavigateur.js lit etatEnLigne (pack-ia) : ici « pas su » (null), ce banc ne juge que l'IA de Chrome (faux modèle).
   fs.writeFileSync(path.join(tmp, 'iaEnLigne.js'), 'export const etatEnLigne = () => null;\n');

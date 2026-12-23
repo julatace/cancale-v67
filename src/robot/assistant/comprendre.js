@@ -20,27 +20,13 @@ export const normal = (s) => String(s == null ? '' : s).normalize('NFD').replace
 const a = (t, mots) => mots.some((m) => (' ' + t + ' ').includes(' ' + m + ' ') || (m.length >= 6 && t.includes(m)));
 
 // Les mots, par langue mêlée (fr d'abord ; en, es, it, de pour les mots les plus courants). Ordre = priorité.
-const REGLES_MOTS = [
-  ['declarer', ['declarer', 'declaration', 'chiffre d affaires', 'ca declare', 'declare', 'tax', 'impots', 'dichiarare', 'declarar', 'steuer']],
-  ['urssafapayer', ['urssaf', 'cotisation', 'cotisations', 'je dois', 'dois payer', 'a payer']],
-  ['colis-article', ['colis de', 'colis du', 'colis des', 'colis pour', 'ou en est', 'where is', 'donde esta', 'dov e', 'wo ist']],
-  ['retirer', ['retirer', 'a retirer', 'point relais', 'recuperer', 'pick up', 'pickup', 'abholen', 'ritirare', 'recoger']],
-  ['aposter', ['envoyer', 'a envoyer', 'expedier', 'a poster', 'poster', 'deposer', 'colis', 'bordereau', 'bordereaux', 'ship', 'parcel', 'envio', 'spedire', 'versenden', 'paket']],
-  ['benefice', ['benefice', 'marge', 'j ai gagne', 'combien gagne', 'combien j ai gagne', 'gagne ce mois', 'profit', 'beneficio', 'guadagno', 'gewinn']],
-  ['recu', ['recu', 'verse', 'versement', 'versements', 'vire', 'virement', 'paye moi', 'received', 'recibido', 'ricevuto', 'erhalten']],
-  ['attente', ['a venir', 'en attente', 'on me doit', 'me doivent', 'pending', 'pendiente', 'in arrivo', 'ausstehend']],
-  ['dorment', ['dorment', 'dort', 'qui dorment', 'pas vendu', 'invendu', 'invendus', 'sleeping', 'unsold', 'sin vender', 'invenduti', 'unverkauft']],
-  ['stock', ['valeur du stock', 'stock', 'inventaire', 'inventory', 'inventario', 'lager']],
-  ['enligne', ['en ligne', 'annonces', 'online', 'listings', 'anuncios', 'annunci', 'anzeigen']],
-  ['ventes', ['combien de ventes', 'nombre de ventes', 'how many sales', 'cuantas ventas', 'quante vendite', 'wie viele verkaufe']],
-  ['vendu', ['vendu', 'vendus', 'vente', 'ventes', 'chiffre', 'sold', 'sales', 'vendido', 'venduto', 'verkauft']],
-];
+import { REGLES_MOTS, MOTS_PERIODE } from '../../ia/consignesVocabulaire.js';
 const AIDE = ['comment', 'ou trouver', 'ou est le reglage', 'ca marche', 'how', 'como', 'come si', 'wie'];
 
 export function periodeDe(t) {
-  if (a(t, ['aujourd hui', 'aujourdhui', 'ce jour', 'today', 'hoy', 'oggi', 'heute'])) return 'jour';
-  if (a(t, ['semaine', 'week', 'semana', 'settimana', 'woche'])) return 'semaine';
-  if (a(t, ['annee', 'cette annee', 'an', 'year', 'ano', 'anno', 'jahr'])) return 'annee';
+  if (a(t, MOTS_PERIODE.jour)) return 'jour';
+  if (a(t, MOTS_PERIODE.semaine)) return 'semaine';
+  if (a(t, MOTS_PERIODE.annee)) return 'annee';
   return 'mois';
 }
 // « depuis 45 jours », « 2 mois » : la durée demandée, en jours (null sinon).
@@ -74,12 +60,7 @@ export function comprendreMots(question) {
 }
 
 // ── LA VOIE DE L'IA ──────────────────────────────────────────────────────────────────────────────────────────────────
-export const consigneIA = () => 'Tu ranges la question d’un vendeur dans UN outil de la liste. Tu ne réponds jamais à la question, tu ne donnes '
-  + 'aucun chiffre. Outils : vendu (montant vendu), ventes (nombre de ventes), recu (argent reçu), benefice, declarer (chiffre '
-  + 'd’affaires à déclarer), urssafapayer (cotisations URSSAF à payer), aposter (colis à envoyer), retirer (colis à retirer), '
-  + 'colis-article (le colis d’un article précis : mot = le nom de l’article), attente (argent à venir), enligne (annonces en '
-  + 'ligne), dorment (articles qui ne se vendent pas), stock (valeur du stock), aide (comment utiliser l’application), inconnu. '
-  + 'periode : jour, semaine, mois ou annee (mois si rien n’est dit).';
+export { consigneIA } from '../../ia/consignesModele.js';
 export const schemaIA = () => ({
   type: 'object',
   properties: { outil: { type: 'string', enum: [...OUTILS_IDS, 'inconnu'] }, periode: { type: 'string', enum: [...PERIODES] }, mot: { type: 'string', maxLength: 30 } },

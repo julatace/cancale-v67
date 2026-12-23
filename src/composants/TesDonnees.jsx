@@ -30,7 +30,7 @@ export default function TesDonnees({ onJournal, onExporter, onFermer, cloisonne 
       ))}
 
       <GroupeIos titre={tr('td.t.ouCEstRange')} data-td-groupe="stockage">
-        {STOCKAGE.map((x) => <RangeeIos key={x.id} titre={x.titre} detail={x.detail} data-td-stockage={x.id}/>)}
+        {STOCKAGE.map((x) => <RangeeIos key={x.id} titre={x.cle ? tr(x.cle + '.titre') : x.titre} detail={x.cle ? tr(x.cle + '.detail') : x.detail} data-td-stockage={x.id}/>)}
       </GroupeIos>
 
       <GroupeIos titre={tr('td.t.quiYAAcces')} data-td-groupe="acces">
