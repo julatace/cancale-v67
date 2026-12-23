@@ -912,14 +912,6 @@ function AuthScreen() {
               <small id="vrm-cx-pays-aide" className="vrm-cx-duo-aide" style={{color:C.muted}}>{tr('pays.inscription.aide')}</small>
             </div>
           )}
-          {mode==='up' && (voirCode ? (
-            <label className="vrm-cx-champ" data-code-createur=""><span>{tr('partenaires.codeCreateur.champ')} <span style={{fontWeight:400,color:C.muted}}>{tr('auth.champ.facultatif')}</span></span>
-              <input type="text" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={16} placeholder={tr('partenaires.codeCreateur.exemple')}
-                disabled={busy} value={codeCreateur} onChange={e=>setCodeCreateur(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16))} style={field}/>
-            </label>
-          ) : (
-            <button type="button" className="sb-lien" style={{alignSelf:'flex-start',minHeight:44}} onClick={()=>setVoirCode(true)} data-code-createur-ouvrir="">{tr('partenaires.codeCreateur.ouvrir')}</button>
-          ))}
           {mode!=='newpw' && (
             <label className="vrm-cx-champ"><span>{tr('auth.champ.email')}</span>
               <input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder={tr('auth.champ.emailPlaceholder')} required
@@ -975,6 +967,16 @@ function AuthScreen() {
             borderRadius:999,padding:'13px',minHeight:50,fontSize:15,fontWeight:600,cursor:bloque?'default':'pointer',fontFamily:'inherit'}}>
             {busy ? (fournisseurEnCours?tr('auth.bouton.ouverture'):mode==='up'?tr('auth.bouton.creation'):mode==='reset'?tr('auth.bouton.envoiLien'):mode==='newpw'?tr('auth.bouton.enregistrement'):tr('auth.bouton.connexion')) : (enAttenteEmail && mode==='reset' && resetEnvoye) ? tr('auth.renvoyerDans', { s: resteAttente }) : (enAttenteEmail && (mode==='up'||mode==='reset')) ? tr('auth.reessaieDans', { s: resteAttente }) : attendCaptcha ? (captcha.statut==='erreur' ? tr('auth.captcha.indisponible') : captcha.statut==='interactif' ? tr('auth.captcha.coche') : tr('auth.captcha.enCours')) : mode==='up' ? tr('auth.bouton.creer') : mode==='reset' ? (resetEnvoye ? tr('auth.bouton.renvoyer') : tr('auth.bouton.envoyerLien')) : mode==='newpw' ? tr('commun.enregistrer') : tr('auth.titre.in')}
           </button>);})()}
+          {/* (23 déc., train app 6) « J'ai un code créateur » SOUS le bouton (comme « mot de passe oublié ») : « Créer mon compte »
+              reste visible sans défiler à 390 × 844 et 1512 × 945 (banc parcours-inconnu D3) ; le code tapé part avec l'inscription. */}
+          {mode==='up' && (voirCode ? (
+            <label className="vrm-cx-champ" data-code-createur=""><span>{tr('partenaires.codeCreateur.champ')} <span style={{fontWeight:400,color:C.muted}}>{tr('auth.champ.facultatif')}</span></span>
+              <input type="text" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={16} placeholder={tr('partenaires.codeCreateur.exemple')}
+                disabled={busy} value={codeCreateur} onChange={e=>setCodeCreateur(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16))} style={field}/>
+            </label>
+          ) : (
+            <button type="button" className="sb-lien" style={{alignSelf:'flex-start',minHeight:44}} onClick={()=>setVoirCode(true)} data-code-createur-ouvrir="">{tr('partenaires.codeCreateur.ouvrir')}</button>
+          ))}
           {mode==='up' && confirmRequired() && (
             <p data-cx-confirmer-avant="" style={{fontSize:13,color:C.muted,margin:'10px 0 0',lineHeight:1.45,textAlign:'center'}}>
               {tr('auth.confirmer.avant')}<b style={{color:C.text}}>{tr('auth.confirmer.gras')}</b>{tr('auth.confirmer.apres')}

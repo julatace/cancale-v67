@@ -328,10 +328,9 @@ async function apresCompte(pg, etq, base, journal, tel) {
   const continuerVisible = () => pg.$eval('[data-pn-continuer]', (b) => { const r = b.getBoundingClientRect(); return r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight && getComputedStyle(b).visibility !== 'hidden'; }).catch(() => false);
   dit(await suivant('plateformes'), `${etq} 5 « Commencer » : « Tu vends où ? »`);
   await ecran(pg, etq, '05-plateformes', '[data-parcours-nouveau]');
-  dit(await suivant('offre'), `${etq} 5 « Continuer » : l'offre`);
-  await ecran(pg, etq, '05-offre', '[data-parcours-nouveau]', { attente: 900 });
-  // 6. L'extension.
-  dit(await suivant('extension'), `${etq} 6 « Continuer en Gratuit » : l'extension`);
+  // 6. L'extension. (22 déc., « Ton premier résultat » — la vidéo que Julien veut appliquer : un premier résultat avant
+  // l'offre ; l'offre vient APRÈS les comptes et le résultat, docs/passation/2026-12-22-premier-resultat.md.)
+  dit(await suivant('extension'), `${etq} 5 « Continuer » : l'extension (l'offre vient après le premier résultat)`);
   await ecran(pg, etq, '06-extension', '[data-parcours-nouveau]', { attente: 900 });
   if (!tel) {
     await pg.evaluate(() => window.__bancExt('pasconnectee'));
@@ -363,7 +362,11 @@ async function apresCompte(pg, etq, base, journal, tel) {
     await ecran(pg, etq, '08-ventes-lues', '[data-parcours-nouveau]');
   }
   // Fin du parcours : les pleins jusqu'à VRM.
-  for (let i = 0; i < 4 && await pg.locator('[data-parcours-nouveau]').count(); i++) {
+  const vues = [];
+  for (let i = 0; i < 8 && await pg.locator('[data-parcours-nouveau]').count(); i++) {
+    const e = await etape(); if (e && vues[vues.length - 1] !== e) vues.push(e);
+    if (e === 'resultat') await ecran(pg, etq, '08-resultat', '[data-parcours-nouveau]', { attente: 900 });
+    if (e === 'offre') await ecran(pg, etq, '08-offre', '[data-parcours-nouveau]', { attente: 900 });
     if ((await etape()) === 'pret' || (await etape()) === 'fin') {
       await ecran(pg, etq, '08-pret', '[data-parcours-nouveau]');
       // [D4] (Julien, 22 déc.) Les fonctions IA découvertes une fois : ordinateur + Chrome ; au téléphone la phrase et le lien.
@@ -385,6 +388,8 @@ async function apresCompte(pg, etq, base, journal, tel) {
     if (await pleinEstLien()) await pg.click('[data-pn-continuer]').catch(() => {}); else await pg.click('[data-pn-plein]').catch(() => {});
     await pg.waitForTimeout(900);
   }
+  // L'offre n'est jamais montrée avant le premier résultat (`avantOffre`) ; vue, elle vient après lui.
+  dit(!vues.includes('offre') || (vues.includes('resultat') && vues.indexOf('resultat') < vues.indexOf('offre')), `${etq} 8 le premier résultat avant l'offre`, vues.join(' → '));
   dit(!(await pg.locator('[data-parcours-nouveau]').count()), `${etq} 8 « Bien démarrer » se ferme sur VRM`);
   await ecran(pg, etq, '08-premier-vrm', null, { attente: 2500, unPlein: false });
   await pg.goto(ORIGINE + '/?tab=ventes', { waitUntil: 'domcontentloaded' });
