@@ -79,7 +79,7 @@ export default {
   "p2.mot.non": "Nicht gewählt",
   "p2.suivi.vinted.enligne": "In deinem Kleiderschrank gesehen.",
   "p2.suivi.vinted.cours": "Die Erweiterung stellt sie ein und prüft.",
-  "p2.suivi.vinted.file": "Geht raus, sobald die Erweiterung verbunden ist.",
+  "p2.suivi.vinted.file": "Gespeichert. Der Roboter bietet sie beim Start an.",
   "p2.suivi.vinted.refus": "Nichts wurde an Vinted gesendet.",
   "p2.suivi.vinted.geste": "Vinted wartet auf dich.",
   "p2.suivi.vinted.attente": "Auf Vinted noch nicht gestartet.",
@@ -117,5 +117,7 @@ export default {
   "p2.couverture": "Titelbild",
   "p2.retirerPhoto": "Foto entfernen",
   "p2.ebay12": "eBay nimmt die ersten {n}.",
-  "p2.aucunSite": "Wähle mindestens eine Seite."
+  "p2.aucunSite": "Wähle mindestens eine Seite.",
+  "p2.suivi.vinted.fileTel": "Gespeichert. Veröffentliche sie am Computer, mit der Erweiterung.",
+  "p2.suivi.vinted.fileOk": "Die Erweiterung übernimmt sie gleich."
 };

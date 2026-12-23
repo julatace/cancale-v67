@@ -18,6 +18,7 @@
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { estIOS } from '../navigateurExtension.js';
 import { Feuille, Bouton, Glyphe } from '../natif/index.js';
 import { LogoSite } from '../natif/LogoSite.jsx';
 import SourcesPhotos, { photosDeLArticle } from '../enAttente/SourcesPhotos.jsx';
@@ -357,7 +358,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
     return (
       <section className="p2-suivi" data-p2-suivi={site} data-p2-mot={mot} data-p2-code={e.code || ''} key={site}>
         <header className="p2-suivi-tete"><LogoSite site={site} taille={22} nom={NOMS[site]}/><b>{NOMS[site]}</b><span className="p2-mot" data-n-ton={mot === 'enligne' ? 'ok' : mot === 'refus' ? 'geste' : mot === 'file' ? 'attente' : 'neutre'}>{tr('p2.mot.' + mot)}</span></header>
-        <p className="p2-suivi-dit">{tr('p2.suivi.' + site + '.' + mot)}</p>
+        <p className="p2-suivi-dit">{tr('p2.suivi.' + site + '.' + mot + (site === 'vinted' && mot === 'file' ? (e.code === 'plustard' || e.code === 'accord' ? (estIOS() ? 'Tel' : '') : 'Ok') : ''))}</p>
         {motif && (mot === 'refus' || mot === 'geste') ? <p className="p2-motif" data-p2-motif={site}>{motif}</p> : null}
         <div className="p2-suivi-gestes">
           {lien ? <a className="p2-aussi" href={lien} target="_blank" rel="noopener noreferrer" data-p2-voir={site}>{tr('p2.voir')}</a> : null}

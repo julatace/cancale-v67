@@ -79,7 +79,7 @@ export default {
   "p2.mot.non": "Not selected",
   "p2.suivi.vinted.enligne": "Seen in your wardrobe.",
   "p2.suivi.vinted.cours": "The extension posts it, then checks.",
-  "p2.suivi.vinted.file": "Goes as soon as the extension connects.",
+  "p2.suivi.vinted.file": "Saved. The robot will offer it when it starts.",
   "p2.suivi.vinted.refus": "Nothing was sent to Vinted.",
   "p2.suivi.vinted.geste": "Vinted needs an action from you.",
   "p2.suivi.vinted.attente": "Not started on Vinted yet.",
@@ -117,5 +117,7 @@ export default {
   "p2.couverture": "Cover",
   "p2.retirerPhoto": "Remove photo",
   "p2.ebay12": "eBay will take the first {n}.",
-  "p2.aucunSite": "Tick at least one site."
+  "p2.aucunSite": "Tick at least one site.",
+  "p2.suivi.vinted.fileTel": "Saved. Publish it from the computer, with the extension.",
+  "p2.suivi.vinted.fileOk": "The extension picks it up shortly."
 };

@@ -288,7 +288,7 @@ async function scenarios(nav, { captures = false } = {}) {
 
 (async () => {
   const serveur = await servir();
-  const nav = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? undefined : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  const nav = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
     if (!PROUVE) {
       await construire(null);

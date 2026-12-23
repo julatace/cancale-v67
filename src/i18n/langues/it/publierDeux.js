@@ -79,7 +79,7 @@ export default {
   "p2.mot.non": "Non scelto",
   "p2.suivi.vinted.enligne": "Vista nel tuo armadio.",
   "p2.suivi.vinted.cours": "L’estensione la pubblica, poi la rilegge.",
-  "p2.suivi.vinted.file": "Parte appena l’estensione è connessa.",
+  "p2.suivi.vinted.file": "Salvata. Il robot te la proporrà all’avvio.",
   "p2.suivi.vinted.refus": "Niente è partito su Vinted.",
   "p2.suivi.vinted.geste": "Vinted attende un tuo gesto.",
   "p2.suivi.vinted.attente": "Non ancora avviato su Vinted.",
@@ -117,5 +117,7 @@ export default {
   "p2.couverture": "Copertina",
   "p2.retirerPhoto": "Rimuovi foto",
   "p2.ebay12": "eBay prenderà le prime {n}.",
-  "p2.aucunSite": "Seleziona almeno un sito."
+  "p2.aucunSite": "Seleziona almeno un sito.",
+  "p2.suivi.vinted.fileTel": "Salvata. Pubblicala dal computer, con l’estensione.",
+  "p2.suivi.vinted.fileOk": "L’estensione la prende tra un attimo."
 };
