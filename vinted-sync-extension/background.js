@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.761.0';
+const CODE_VERSION = '5.772.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -40990,7 +40990,7 @@ async function kopsDansOffre() {
   let pm = null;
   try { pm = await permisGeste('clic', 'vinted', { verifier: true }); } catch (_) { pm = null; }
   const plan = pm && typeof pm.plan === 'string' ? pm.plan : null;
-  if (plan === 'pro') return { etat: 'oui', plan };
+  if (plan === 'pro' || plan === 'illimite') return { etat: 'oui', plan };   // (22 déc.) Kops : 20 € et 25 €
   if (plan === 'gratuit' || plan === 'extension' || plan === 'solo') return { etat: 'non', plan };
   return { etat: 'pas-su', plan: null, raison: (pm && pm.raison) || 'pas-su' };
 }
@@ -46798,7 +46798,7 @@ const refusPermis = (pm) => ({ ok: false, code: pm.raison === 'quota' ? 'quota' 
 // </offre-panneau-regle>
 const OFFRE_CLE = 'vrmOffrePanneau';
 const OFFRE_TTL_MS = 2 * 60000, OFFRE_GARDE_MS = 24 * 3600000;
-const OFFRE_PLANS = ['gratuit', 'extension', 'pro', 'solo'];
+const OFFRE_PLANS = ['gratuit', 'extension', 'pro', 'solo', 'illimite'];   // (22 déc.) 25 € = `illimite`
 const OFFRE_ACTIONS = ['republication', 'favori', 'offre'];
 const OFFRE_TARIFS = 'https://vrm.center/tarifs';
 // Le premier jour de la période SUIVANTE (heure de Paris), lu de la clé de période du serveur. Illisible ⇒ null.
@@ -46820,7 +46820,7 @@ function offreDeReponse(j, at) {
   if (!plan) return j.obligatoire === false ? { etat: 'libre', plan: null, quotas: null, comptes: null, droits: null, at } : null;
   const dr = j.droits && typeof j.droits === 'object' ? j.droits : null;
   if (!dr) return null;
-  const droits = { plateformes: Array.isArray(dr.plateformes) ? dr.plateformes.map(String) : null, kops: dr.kops === true, filigrane: plan === 'pro' ? dr.filigrane !== false : dr.filigrane === true, numerosVrm: plan === 'pro' ? dr.numerosVrm !== false : dr.numerosVrm === true, achatsRelies: plan === 'pro' ? dr.achatsRelies !== false : dr.achatsRelies === true };
+  const droits = { plateformes: Array.isArray(dr.plateformes) ? dr.plateformes.map(String) : null, kops: dr.kops === true, filigrane: (plan === 'pro' || plan === 'illimite') ? dr.filigrane !== false : dr.filigrane === true, numerosVrm: (plan === 'pro' || plan === 'illimite') ? dr.numerosVrm !== false : dr.numerosVrm === true, achatsRelies: (plan === 'pro' || plan === 'illimite') ? dr.achatsRelies !== false : dr.achatsRelies === true };
   let quotas = null;
   if (plan === 'gratuit') {
     quotas = {};
@@ -70318,7 +70318,7 @@ async function tiersDansOffreLu() {
   let pm = null;
   try { pm = await permisGeste('clic', 'vinted', { verifier: true }); } catch (_) { pm = null; }
   const plan = pm && typeof pm.plan === 'string' ? pm.plan : null;
-  if (plan === 'pro') return { etat: 'oui', plan };
+  if (plan === 'pro' || plan === 'illimite') return { etat: 'oui', plan };   // (22 déc.) Kops : 20 € et 25 €
   if (plan === 'gratuit' || plan === 'extension' || plan === 'solo') return { etat: 'non', plan };
   if (pm && pm.ok === true && plan === null) return { etat: 'oui', plan: null, libre: true };
   return { etat: 'pas-su', plan: null, raison: (pm && pm.raison) || 'pas-su' };
