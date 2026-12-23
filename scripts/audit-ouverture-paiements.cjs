@@ -134,7 +134,9 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
   });
   await essaie('mentions', async () => {
     restaurer();
-    const vides = Object.entries(globalThis.VRM_EDITEUR || {}).filter(([, v]) => !v).length;
+    // 22 déc. (décision de Julien) : seuls les champs OBLIGATOIRES comptent (le médiateur, vide, se dit « en cours de désignation »).
+    const oblig = globalThis.VRM_EDITEUR_OBLIGATOIRES || Object.keys(globalThis.VRM_EDITEUR || {});
+    const vides = oblig.filter((k) => !(globalThis.VRM_EDITEUR || {})[k]).length;
     const e = etapes(await lire());
     dit(e && (vides ? e.mentions.etat === 'manque' && e.mentions.manquants.length === vides : e.mentions.etat === 'ok'), `les VRAIES mentions du dépôt : ${vides} champ(s) vide(s) nommé(s)`, e && JSON.stringify(e.mentions));
     await remplirMentions(R);
