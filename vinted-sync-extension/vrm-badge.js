@@ -1492,24 +1492,31 @@ function vrmVerifVisible(sel) {
   .vt6-voile .vt6 { margin: 0 !important; }
   /* 5.791 (bilanplus) — la carte du lundi : une tuile de carte, le temps gagné en tête, quatre nombres, le CA (la seule somme),
      le bénéfice FLOUTÉ (des points, aucun chiffre) et la phrase vers 19,99 € ; « OK » la range. */
-  .ls7 { margin: 8px 16px 4px; padding: 16px 16px 12px !important; border-radius: 16px; background: var(--n-carte); box-shadow: inset 0 0 0 1px var(--n-trait); animation: ls7-entre 420ms cubic-bezier(.32,.72,0,1); }
+  /* (23 déc.) « Ta semaine avec VRM » : l'air de l'app (Aujourd'hui) — anthracite arrondi sur noir profond, gros chiffres blancs
+     gras, libellés gris au-dessus ; la même carte dans les deux apparences (c'est le héros du lundi). */
+  .ls7 { margin: 8px 16px 4px; padding: 20px 20px 14px !important; border-radius: 24px; background: #1C1C1F !important; color: #fff; box-shadow: none !important; animation: ls7-entre 420ms cubic-bezier(.32,.72,0,1); font-family: -apple-system, "SF Pro Display", Inter, system-ui, sans-serif; }
   .ls7 .ls7-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-  .ls7 .ls7-h h3 { margin: 0 !important; }
-  .ls7 .ls7-h small { font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
-  .ls7 .ls7-temps { margin: 6px 0 12px; font: 700 22px/28px -apple-system, Inter, system-ui, sans-serif; letter-spacing: -.01em; color: var(--n-encre); }
+  .ls7 .ls7-h h3 { margin: 0 !important; font: 600 15px/20px -apple-system, "SF Pro Display", Inter, system-ui, sans-serif !important; color: #A1A1A6 !important; letter-spacing: 0 !important; }
+  .ls7 .ls7-h small { font: 400 13px/18px -apple-system, "SF Pro Display", Inter, system-ui, sans-serif; color: #8E8E93; }
+  .ls7 .ls7-temps { margin: 6px 0 2px; font: 800 52px/56px -apple-system, "SF Pro Display", Inter, system-ui, sans-serif; letter-spacing: -.035em; color: #fff; font-variant-numeric: tabular-nums; }
+  .ls7 .ls7-sous { margin: 0 0 16px; font: 400 15px/20px -apple-system, "SF Pro Display", Inter, system-ui, sans-serif; color: #A1A1A6; }
   .ls7 .ls7-g { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-  .ls7 .ls7-t { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 12px; background: var(--n-carte-2); min-width: 0; }
-  .ls7 .ls7-t b { font: 700 19px/24px -apple-system, Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--n-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ls7 .ls7-t span { font: 400 12.5px/16px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
-  .ls7 .ls7-ca { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--n-trait); font: 400 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
-  .ls7 .ls7-ca b { font: 700 17px/22px -apple-system, Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--n-encre); }
-  .ls7 .ls7-benef { border-top: 0; margin-top: 4px; padding-top: 0; }
-  .ls7 .ls7-flou { filter: blur(6px); user-select: none; }
-  .ls7 .ls7-plus { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin-top: 8px; color: var(--n-encre); font: 600 14px/19px -apple-system, Inter, system-ui, sans-serif; text-decoration: none; }
-  .ls7 .ls7-plus i { font-style: normal; font-size: 20px; color: var(--n-encre-2); }
-  .ls7 .ls7-plus:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; border-radius: 8px; }
-  .ls7 .ls7-pied { display: flex; justify-content: flex-end; margin-top: 8px; }
-  @media (max-width: 480px) { .ls7 .ls7-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .ls7 .ls7-t { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 16px; background: #2A2A2E; min-width: 0; }
+  .ls7 .ls7-t b { font: 700 24px/30px -apple-system, "SF Pro Display", Inter, system-ui, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ls7 .ls7-t span { font: 400 13px/17px -apple-system, "SF Pro Display", Inter, system-ui, sans-serif; color: #A1A1A6; }
+  .ls7 .ls7-st { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; margin-top: 18px; }
+  .ls7 .ls7-st.seul { grid-template-columns: minmax(0, 1fr); }
+  .ls7 .ls7-ca { display: flex; flex-direction: column; gap: 4px; min-width: 0; font: 400 14px/18px -apple-system, "SF Pro Display", Inter, system-ui, sans-serif; color: #A1A1A6; }
+  .ls7 .ls7-ca b { font: 800 30px/36px -apple-system, "SF Pro Display", Inter, system-ui, sans-serif; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: #fff; white-space: nowrap; }
+  .ls7 .ls7-benef b { color: #D1D1D6; }
+  .ls7 .ls7-flou { filter: blur(7px); user-select: none; }
+  .ls7 .ls7-plus { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; margin-top: 14px; padding: 0 16px; border-radius: 14px; background: #2A2A2E; color: #fff; font: 600 14px/19px -apple-system, "SF Pro Display", Inter, system-ui, sans-serif; text-decoration: none; }
+  .ls7 .ls7-plus i { font-style: normal; font-size: 22px; color: #8E8E93; }
+  .ls7 .ls7-plus:focus-visible, .ls7 [data-lundi-ok]:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .ls7 .pq7, .ls7 .pq7 summary, .ls7 .pq7 p { color: #A1A1A6 !important; }
+  .ls7 .ls7-pied { display: flex; justify-content: flex-end; margin-top: 10px; }
+  .ls7 [data-lundi-ok] { min-height: 44px; padding: 0 22px; border-radius: 999px; border: 0; background: #fff !important; color: #0B0B0D !important; font: 600 15px/20px -apple-system, "SF Pro Display", Inter, system-ui, sans-serif; cursor: pointer; }
+  @media (max-width: 480px) { .ls7 .ls7-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ls7 .ls7-temps { font-size: 46px; line-height: 50px; } .ls7 .ls7-ca b { font-size: 26px; line-height: 32px; } }
   @keyframes ls7-entre { from { opacity: 0; transform: translateY(6px); } }
   @media (prefers-reduced-motion: reduce) { .ls7 { animation: none; } }
   @media (min-width: 761px) { .vt6-voile { align-items: center; } }
@@ -9884,11 +9891,12 @@ function vrmVerifVisible(sel) {
       .concat(ca && ca.manque ? [TU('ls_manque', { n: ca.manque })] : [], ca && ca.autres ? [TU('ls_autres', { n: ca.autres })] : []);
     return `<section class="sec6 ls7" data-lundi data-lundi-de="${Number(L.de)}" aria-labelledby="ls7-t">
       <div class="ls7-h"><h3 id="ls7-t">${esc(TU('ls_titre'))}</h3><small>${esc(TU('ls_du', { de: jour(L.de), a: jour(Number(L.a) - 864e5) }))}</small></div>
-      <p class="ls7-temps" data-lundi-temps="${Number.isInteger(tp.min) ? tp.min : ''}">${tp.min == null ? esc(TU('ls_temps_passu')) : esc(TU('ls_temps', { t: tp.auMoins ? TU('ls_au_moins', { v: tTxt }) : tTxt }))}</p>
+      <p class="ls7-temps" data-lundi-temps="${Number.isInteger(tp.min) ? tp.min : ''}">${tp.min == null ? '—' : esc(tp.auMoins ? TU('ls_au_moins', { v: tTxt }) : tTxt)}</p>
+      <p class="ls7-sous">${esc(TU('ls_temps'))}</p>
       <div class="ls7-g">${tuile('republications', r, 'ls_repub')}${tuile('messages', m, 'ls_msg')}${tuile('offres', o, 'ls_offres')}${tuile('ventes', v, 'ls_ventes', !!L.auMoins)}</div>
-      <div class="ls7-ca"><span>${esc(TU('ls_ca'))}</span><b data-lundi-ca="${caC == null ? '' : caC}" data-montant-clair>${esc(caTxt)}</b></div>
-      ${bas ? `<div class="ls7-ca ls7-benef" data-lundi-benef aria-hidden="true"><span>${esc(TU('ls_benef'))}</span><b class="ls7-flou">•••,•• €</b></div>
-      <a class="ls7-plus" href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-lundi-passer="pro">${esc(prixAbo7('pro') ? TU('ls_plus', { prix: prixAbo7('pro') }) : TU('ls_plus', { prix: TU(NOM_OFFRE.pro) }))}<i aria-hidden="true">›</i></a>` : ''}
+      <div class="ls7-st${bas ? '' : ' seul'}"><div class="ls7-ca"><span>${esc(TU('ls_ca'))}</span><b data-lundi-ca="${caC == null ? '' : caC}" data-montant-clair>${esc(caTxt)}</b></div>
+      ${bas ? `<div class="ls7-ca ls7-benef" data-lundi-benef aria-hidden="true"><span>${esc(TU('ls_benef'))}</span><b class="ls7-flou">•••,•• €</b></div>` : ''}</div>
+      ${bas ? `      <a class="ls7-plus" href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-lundi-passer="pro">${esc(prixAbo7('pro') ? TU('ls_plus', { prix: prixAbo7('pro') }) : TU('ls_plus', { prix: TU(NOM_OFFRE.pro) }))}<i aria-hidden="true">›</i></a>` : ''}
       ${pq7(pq.map((x) => `<p>${esc(x)}</p>`).join(''), ' data-lundi-pq')}
       <div class="ls7-pied"><button type="button" class="vu-btn" data-lundi-ok>${esc(TU('ls_ok'))}</button></div>
     </section>`;
@@ -9943,10 +9951,10 @@ function vrmVerifVisible(sel) {
     .corps { padding: 2px 18px 16px; opacity: 0; transition: opacity 200ms ease-out; }
     .ile[data-etat="ouverte"] .corps { opacity: 1; transition-delay: 160ms; }
     .titre { margin: 0 0 10px; color: #A1A1A6; font-size: 13px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .prop { margin: 0; padding: 12px 0 0; border-top: 1px solid rgb(255 255 255 / .1); }
-    .prop b { display: block; font-size: 15px; line-height: 20px; font-weight: 650; color: #F5F5F7; }
+    .prop { margin: 0; padding: 14px 16px; border-radius: 20px; background: #1C1C1F; }
+    .prop b { display: block; font-size: 19px; line-height: 24px; font-weight: 750; letter-spacing: -.015em; color: #fff; }
     .prop p { margin: 4px 0 0; color: #A1A1A6; font-size: 13px; line-height: 18px; }
-    .flou { display: inline-block; margin-top: 8px; padding: 2px 8px; border-radius: 8px; background: rgb(255 255 255 / .08); color: #F5F5F7; font: 700 17px/24px -apple-system, Inter, system-ui, sans-serif; filter: blur(5px); user-select: none; }
+    .flou { display: inline-block; margin-top: 8px; padding: 2px 8px; border-radius: 8px; background: rgb(255 255 255 / .06); color: #fff; font: 800 28px/34px -apple-system, Inter, system-ui, sans-serif; filter: blur(5px); user-select: none; }
     .gestes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .b { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border-radius: 12px; cursor: pointer; font-size: 14px; font-weight: 600; color: #F5F5F7; background: rgb(255 255 255 / .12); text-decoration: none; }
     .b.plein { background: #F5F5F7; color: #000; flex: 1 1 100%; min-height: 44px; }
