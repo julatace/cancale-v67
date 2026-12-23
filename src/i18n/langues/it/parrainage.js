@@ -152,6 +152,8 @@ export default {
   "parrain.admin.refus.dejaVerse": "Già segnato: niente da pagare a questo invitante.",
   "parrain.admin.refus.depasse": "Più del dovuto: niente segnato.",
   "auth.parrain.code": "Codice invito",
+  "auth.parrain.codeCarte": "Codice invito {code}",
+  "auth.parrain.changer": "Cambia",
   "auth.parrain.codePlaceholder": "8 lettere o cifre",
   "auth.parrain.code.verif": "Verifica del codice…",
   "auth.parrain.code.ok": "Codice valido",

@@ -41,6 +41,7 @@ export default {
   "iao.annonce": "Annonce complète depuis tes photos",
   "iao.reponses": "Réponses automatiques aux acheteurs",
   "iao.phrase": "Ces fonctions marchent sur ordinateur, avec Chrome. Pas sur téléphone.",
+  "iao.offre": "Comprise dans l’offre Tout VRM.",
   "iao.lien": "M’envoyer le lien pour l’ordinateur",
   "iao.copie": "Lien copié : ouvre-le sur ton ordinateur"
 };

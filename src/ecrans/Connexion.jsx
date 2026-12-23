@@ -485,6 +485,12 @@ function AuthScreen() {
     return () => { stop = true; clearTimeout(t); };
   }, [codeParrain]);
   const etatCodeParrain = etatCodeSaisi(codeParrain, apercuParrain);
+  // (23 déc., parcours-inconnu D3) Le code ARRIVÉ PAR LE LIEN et reconnu se lit DANS la carte « Offert par … » (une ligne),
+  // sans champ séparé : la carte + le champ poussaient « Créer mon compte » sous l'écran (900 px à 390 × 844).
+  // « Changer » rouvre le champ ; un code TAPÉ ne se replie jamais pendant qu'on l'écrit.
+  const codeDuLien = React.useRef(codeParrain).current;
+  const [changerCode, setChangerCode] = React.useState(false);
+  const codeDansCarte = mode==='up' && !changerCode && !!codeDuLien && codeParrain === codeDuLien && etatCodeParrain === 'ok';
   const [needConfirm, setNeedConfirm] = React.useState(false);   // compte créé, email pas encore confirmé
   // (10 déc., nouveau-vendeur) Le compte vient d'être créé ICI : le titre ne dit pas « Content de te revoir » à un inconnu.
   const [vientDeCreer, setVientDeCreer] = React.useState(false);
@@ -729,6 +735,11 @@ function AuthScreen() {
 .vrm-cx-parrain-ic{display:flex;flex:none;color:${C.accentTexte||C.accent};margin-top:1px}
 .vrm-cx-parrain b{display:block;font-weight:600;overflow-wrap:anywhere}
 .vrm-cx-parrain-texte{display:block;color:${C.muted};font-size:13px}
+.vrm-cx-parrain-ligne{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px}
+.vrm-cx-parrain-ligne b{display:inline}
+.vrm-cx-parrain-code{font-size:13px;font-weight:600;letter-spacing:.08em;color:${C.muted};font-variant-numeric:tabular-nums}
+.vrm-cx-parrain-changer{margin:-12px 0 -12px auto;min-height:44px;padding:0 2px 0 8px;border:0;background:transparent;color:${C.accentTexte||C.accent};font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.vrm-cx-parrain-changer:focus-visible{outline:2px solid ${C.accent};outline-offset:2px}
 .vrm-cx-parrain-montrer{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:4px;font-size:14px;color:${C.text};cursor:pointer}
 .vrm-cx-parrain-montrer input{width:20px;height:20px;margin:0;flex:none}
 .vrm-cx-champ>span:first-child{display:block;margin-bottom:6px}
@@ -842,7 +853,9 @@ function AuthScreen() {
           {(mode==='up'||mode==='in') && apercuParrain && apercuParrain.ouvert && apercuParrain.connu && (
             <div role="note" data-parrain-offert={apercuParrain.nom||''} className="vrm-cx-parrain">
               <span className="vrm-cx-parrain-ic" aria-hidden="true"><Icon name="cadeau" size={20}/></span>
-              <span><b>{apercuParrain.nom ? tr('auth.parrain.offertPar', { nom: apercuParrain.nom }) : tr('auth.parrain.offertVendeur')}</b>
+              <span><span className="vrm-cx-parrain-ligne"><b>{apercuParrain.nom ? tr('auth.parrain.offertPar', { nom: apercuParrain.nom }) : tr('auth.parrain.offertVendeur')}</b>
+                {codeDansCarte && <><span className="vrm-cx-parrain-code" data-parrain-code={codeParrain} aria-label={tr('auth.parrain.codeCarte', { code: codeParrain })}>{codeParrain}</span>
+                  <button type="button" className="vrm-cx-parrain-changer" data-parrain-changer="" disabled={busy} onClick={()=>{ setChangerCode(true); setTimeout(()=>{ try { document.querySelector('[data-cx-code-parrain] input')?.focus(); } catch (_) {} }, 0); }}>{tr('auth.parrain.changer')}</button></>}</span>
                 <span className="vrm-cx-parrain-texte">{mode==='up' ? tr('auth.parrain.texte') : tr('auth.parrain.texteConnexion')}</span>
                 {/* (25 nov.) Le filleul CHOISIT de montrer son prénom à son parrain — décoché par défaut. */}
                 {mode==='up' && <label className="vrm-cx-parrain-montrer"><input type="checkbox" data-parrain-montrer="" defaultChecked={(() => { try { return localStorage.getItem('vrm_parrain_montrer') === '1'; } catch (_) { return false; } })()}
@@ -933,7 +946,7 @@ function AuthScreen() {
           </ul>}
 
           {/* (22 déc.) Le code de parrainage, facultatif, tapé ou prérempli par le lien. */}
-          {mode==='up' && (
+          {mode==='up' && !codeDansCarte && (
             <label className="vrm-cx-champ" data-cx-code-parrain={etatCodeParrain}><span>{tr('auth.parrain.code')} <span style={{fontWeight:400,color:C.muted}}>{tr('auth.champ.facultatif')}</span>{/* (23 déc.) le verdict du code sur la ligne du libellé (l'inscription tient sans défiler) */}{etatCodeParrain && etatCodeParrain !== 'court' && <span id="vrm-cx-code-parrain" role="status" aria-live="polite" data-cx-code-parrain-phrase={etatCodeParrain} style={{display:'inline',marginLeft:6,fontWeight:etatCodeParrain==='ok'?600:400,color:C.muted,lineHeight:1.4,overflowWrap:'anywhere'}}>{tr('auth.parrain.code.' + etatCodeParrain)}</span>}</span>
               <input type="text" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={12} inputMode="text"
                 aria-describedby={etatCodeParrain && etatCodeParrain !== 'court' ? 'vrm-cx-code-parrain' : undefined}

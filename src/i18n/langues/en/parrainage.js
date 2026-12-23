@@ -152,6 +152,8 @@ export default {
   "parrain.admin.refus.dejaVerse": "Already recorded: nothing to pay this referrer.",
   "parrain.admin.refus.depasse": "More than what is owed: nothing recorded.",
   "auth.parrain.code": "Referral code",
+  "auth.parrain.codeCarte": "Referral code {code}",
+  "auth.parrain.changer": "Change",
   "auth.parrain.codePlaceholder": "8 letters or digits",
   "auth.parrain.code.verif": "Checking the code…",
   "auth.parrain.code.ok": "Valid code",

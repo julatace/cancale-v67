@@ -494,7 +494,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
       const { ctx, pg } = await ouvrir(nav, { session: false, chemin: `/r/${CODE}`, sombre: true });
       const vu = await attendre(pg, '[data-parrain-offert]');
       const t = vu ? (await pg.innerText('[data-parrain-offert]')).replace(/\s+/g, ' ') : '';
-      dit(vu && /Offert par Julie/.test(t) && /3 jours offerts, puis −10 % sur ton premier mois/.test(t) && !/semaine/.test(t), '« Offert par Julie » : 3 jours offerts, puis −10 % sur ton premier mois', t);
+      dit(vu && /Offert par Julie/.test(t) && /3 jours offerts, puis −10 % (?:sur ton premier|le 1er) mois/.test(t) && !/semaine/.test(t), '« Offert par Julie » : 3 jours offerts, puis −10 % sur ton premier mois', t);
       await capture(pg, 'filleul-lien-390-sombre', false);
       await ctx.close();
     });
@@ -505,9 +505,15 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         const apercu = (c) => (c === CODE ? { ok: true, ouvert: true, connu: true, nom: 'Julie' } : { ok: true, ouvert: true, connu: false, nom: null });
         const { ctx, pg, erreurs } = await ouvrir(nav, { session: false, chemin: `/r/${CODE}`, sombre, apercu });
         const champ = '[data-cx-code-parrain] input';
+        // (23 déc., parcours-inconnu D3) Le code du lien, reconnu, se lit DANS la carte « Offert par » (aucun champ séparé) ;
+        // « Changer » rouvre le champ, prérempli.
+        const carte = await attendre(pg, '[data-parrain-code]', 15000);
+        const dansCarte = carte ? await pg.getAttribute('[data-parrain-code]', 'data-parrain-code') : '';
+        dit(carte && dansCarte === CODE && !(await pg.$(champ)), 'inscription : le code du lien se lit dans « Offert par », sans champ séparé', dansCarte);
+        if (carte) await pg.click('[data-parrain-changer]');
         const vu = await attendre(pg, champ, 15000);
         const pre = vu ? await pg.inputValue(champ) : '';
-        dit(vu && pre === CODE, 'inscription : le champ « Code de parrainage » prérempli par le lien', pre);
+        dit(vu && pre === CODE, 'inscription : « Changer » ouvre le champ « Code de parrainage » prérempli par le lien', pre);
         await pg.locator(champ).scrollIntoViewIfNeeded().catch(() => {});
         await pg.waitForSelector('[data-cx-code-parrain-phrase="ok"]', { timeout: 4000 }).catch(() => {});
         dit(await pg.$('[data-cx-code-parrain-phrase="ok"]'), '  le code du lien : « Code valide »');

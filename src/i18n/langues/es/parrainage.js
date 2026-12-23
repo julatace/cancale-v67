@@ -152,6 +152,8 @@ export default {
   "parrain.admin.refus.dejaVerse": "Ya anotado: nada que pagar a este padrino.",
   "parrain.admin.refus.depasse": "Más de lo debido: nada anotado.",
   "auth.parrain.code": "Código de padrino",
+  "auth.parrain.codeCarte": "Código de padrino {code}",
+  "auth.parrain.changer": "Cambiar",
   "auth.parrain.codePlaceholder": "8 letras o cifras",
   "auth.parrain.code.verif": "Comprobando el código…",
   "auth.parrain.code.ok": "Código válido",
