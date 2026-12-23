@@ -335,8 +335,12 @@ export function rjTexte(p, traduire, locale, maintenant) {
     v.art = tx(at && an ? 'art.tn' : at ? 'art.t' : an ? 'art.n' : 'art.0', { t: at, n: an });
     if (!v.art) return '';
   }
+  // 23 déc. : les compteurs du « Pourquoi ? » (`d_actions`, `d_jour` : {a}/{b}) sont des NOMBRES, pas des euros (« 3/50 »,
+  //   jamais « 0,03 €/0,50 € » — vu par le banc robot-maintenant-app) ; les montants restent ceux des faits.
+  const compteur = /^d_/.test(p.cle);
   for (const c of ['o', 'm', 'b', 'a']) {
     if (!(c in v)) continue;
+    if (compteur) { const n = rjEnt(v[c]); v[c] = n == null ? '—' : String(n); continue; }
     const n = v[c] == null || v[c] === '' ? null : rjEnt(v[c]);   // (null n'est pas 0 : « pas su » ⇒ « — »)
     if (n == null) { v[c] = '—'; continue; }
     try { v[c] = new Intl.NumberFormat(locale || 'fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(n / 100); } catch (_) { v[c] = (n / 100).toFixed(n % 100 ? 2 : 0).replace('.', ',') + ' €'; }

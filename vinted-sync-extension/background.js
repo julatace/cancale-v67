@@ -58703,8 +58703,14 @@ ${desc}`);
       v2.art = tx(at && an ? "art.tn" : at ? "art.t" : an ? "art.n" : "art.0", { t: at, n: an });
       if (!v2.art) return "";
     }
+    const compteur = /^d_/.test(p.cle);
     for (const c of ["o", "m", "b", "a"]) {
       if (!(c in v2)) continue;
+      if (compteur) {
+        const n2 = rjEnt(v2[c]);
+        v2[c] = n2 == null ? "—" : String(n2);
+        continue;
+      }
       const n = v2[c] == null || v2[c] === "" ? null : rjEnt(v2[c]);
       if (n == null) {
         v2[c] = "—";
