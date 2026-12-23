@@ -1,0 +1,25 @@
+// eBay → Gérer : les automatismes du lancement (24 déc. 2026, lot ebay-lancement) — src/ebay/gerer/GererEbay.jsx.
+export default {
+  "ebl.g.apres": "Dopo la vendita, da solo",
+  "ebl.annulation": "Accettare gli annullamenti",
+  "ebl.annulation.sous": "Solo prima della spedizione",
+  "ebl.enchere": "Asta senza offerte ⇒ prezzo fisso",
+  "ebl.enchere.sous": "Mai sotto il tuo minimo",
+  "ebl.enchere.prix": "Prezzo usato",
+  "ebl.enchere.reserve": "Prezzo di riserva",
+  "ebl.enchere.depart": "Prezzo di partenza",
+  "ebl.pourquoi": "Annullamento: accettato solo se lo chiede l’acquirente, l’ordine non è partito su eBay e VRM non conosce alcuna etichetta. Asta: un’asta finita senza offerte viene rimessa una volta a prezzo fisso, al prezzo scelto, mai sotto il tuo minimo (altrimenti acquisto + 10 %); senza minimo noto, solo il tuo prezzo di riserva. Al massimo 5 annullamenti e 3 aste all’ora; ogni azione va nel registro e ti avvisa una volta.",
+  "ebl.conf.titre": "Lasciare che VRM agisca da solo?",
+  "ebl.conf.annulation": "VRM accetterà su eBay gli annullamenti chiesti prima della spedizione: l’acquirente viene rimborsato.",
+  "ebl.conf.enchereFixe": "VRM rimetterà in vendita a prezzo fisso ogni asta finita senza offerte, mai sotto il tuo minimo.",
+  "ebl.conf.ok": "Sì, attiva",
+  "ebl.imp.titre": "Mancati pagamenti",
+  "ebl.imp.passu": "Non noto: eBay non ha restituito questa impostazione.",
+  "ebl.imp.auto": "Annullare i mancati pagamenti da solo",
+  "ebl.imp.delai": "Dopo",
+  "ebl.imp.jours": "{n} g",
+  "ebl.imp.remettre": "Rimettere in vendita l’articolo",
+  "ebl.imp.appliquer": "Applica su eBay",
+  "ebl.imp.conf": "È l’impostazione di eBay: eBay annullerà il mancato pagamento e, se lo scegli, rimetterà in vendita l’articolo.",
+  "ebl.imp.pourquoi": "L’impostazione «assistente mancati pagamenti» di eBay, letta su eBay e riletta dopo ogni modifica. eBay accetta da 4 a 30 giorni. VRM non annulla nulla da sé: lo fa eBay."
+};
