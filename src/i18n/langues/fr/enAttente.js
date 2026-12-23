@@ -565,5 +565,5 @@ export default {
   "na.detour.titre": "Détourer les photos",
   "na.detour.sous": "Sur ton fond, l'original gardé",
   "na.detour.encours": "Détourage en cours…",
-  "na.detour.rates": "{n} photo(s) gardée(s) telle(s) quelle(s)",
+  "na.detour.rates": { one: "{n} photo gardée telle quelle", other: "{n} photos gardées telles quelles" },
 };

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'article-pilote-prix': {
+    en: ['The price: VRM asks for your OK', 'Yes or Change; your input is never rewritten.'],
+    es: ['El precio: VRM te pide tu visto bueno', 'Sí o Cambiar; lo que escribes nunca se reescribe.'],
+    it: ['Il prezzo: VRM ti chiede il tuo ok', 'Sì o Cambia; ciò che scrivi non viene mai riscritto.'],
+    de: ['Der Preis: VRM fragt dich vorher', 'Ja oder Ändern; deine Eingabe wird nie überschrieben.'],
+  },
   'publier-deux-sites': {
     en: ['Publish on Vinted and eBay together', 'Two columns; each site goes on its own.'],
     es: ['Publica en Vinted y eBay a la vez', 'Dos columnas; cada sitio va por su cuenta.'],

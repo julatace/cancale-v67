@@ -41,7 +41,10 @@ if (new URLSearchParams(location.search).get('ia') === '1') {
   const etatIa = new URLSearchParams(location.search).get('etatia') || 'Très bon état';
   const sortie = JSON.stringify({ marque: { valeur: 'Nike', sur: true }, modele: { valeur: 'Dunk Low Retro', sur: true }, taille: { valeur: '42', sur: false }, etat: { valeur: etatIa, sur: false },
     couleur: { valeur: 'Gris', sur: true }, description: { valeur: 'Nike Dunk Low grise, portée quelques fois. Semelle propre.', sur: false } });
-  window.LanguageModel = { availability: async () => 'available', create: async () => ({ prompt: () => new Promise((ok) => setTimeout(() => ok(sortie), ms)), destroy() {} }) };
+  // (23 déc., article-pilote) ?iatenue=1 : la génération est une REQUÊTE TENUE (le banc tient /banc/ia-tenue jusqu'à son geste).
+  const tenue = new URLSearchParams(location.search).get('iatenue') === '1';
+  const repondre = () => (tenue ? fetch('/banc/ia-tenue', { cache: 'no-store' }).then(() => sortie, () => sortie) : new Promise((ok) => setTimeout(() => ok(sortie), ms)));
+  window.LanguageModel = { availability: async () => 'available', create: async () => ({ prompt: () => repondre(), destroy() {} }) };
 }
 const store = { vrm_fiches_neuves: FICHES0, vinted_used_numeros: ['1', '2', '5', '230'], vrm_lbc_liens: {}, vrm_vc_liens: {} };
 // (23 déc.) ?ventes=1 : 5 VENTES inventées du même modèle (Nike Dunk Low Retro), datées, reliées à SES fiches par le N°
@@ -52,6 +55,13 @@ if (new URLSearchParams(location.search).get('ventes') === '1') {
   for (const [id, numero, prix] of vendues) store.vrm_fiches_neuves = { ...store.vrm_fiches_neuves, [id]: { ...base, id, numero, titre: 'Inventée ' + numero, prix } };
   store.vrm_stats_ventes = vendues.map(([, numero, prix], i) => [null, null, null, Date.UTC(2026, 10, 10 + i), prix, null, null, 'Inventée ' + numero, numero]);
 }
+// (23 déc., article-pilote) ?seul=1 : « Publier tout seul » allumé pour le compte INVENTÉ 9100001 ; ?accords=N : SES accords d'affilée ;
+// ?valider=0 : « Valider le prix » éteint par lui.
+{ const Q = new URLSearchParams(location.search); const r = {};
+  if (Q.get('seul') === '1') r.seul = ['vinted:9100001'];
+  if (Q.get('accords')) r.accords = Number(Q.get('accords'));
+  if (Q.get('valider') === '0') r.validerPrix = false;
+  if (Object.keys(r).length) store.vrm_publier_reglages = r; }
 const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase(); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
 const deps = {
   load: (k, d) => (store[k] === undefined ? d : store[k]), save: (k, v) => { store[k] = v; window.__ecrits = [...(window.__ecrits || []), k]; },

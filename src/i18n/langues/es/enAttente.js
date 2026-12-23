@@ -565,5 +565,5 @@ export default {
   "na.detour.titre": "Recortar el fondo de las fotos",
   "na.detour.sous": "Sobre tu fondo, original guardado",
   "na.detour.encours": "Recortando…",
-  "na.detour.rates": "{n} foto(s) sin cambios",
+  "na.detour.rates": { one: "{n} foto sin cambios", other: "{n} fotos sin cambios" },
 };

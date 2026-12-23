@@ -565,5 +565,5 @@ export default {
   "na.detour.titre": "Remove photo backgrounds",
   "na.detour.sous": "On your background, original kept",
   "na.detour.encours": "Removing backgrounds…",
-  "na.detour.rates": "{n} photo(s) kept as they were",
+  "na.detour.rates": { one: "{n} photo kept as it was", other: "{n} photos kept as they were" },
 };

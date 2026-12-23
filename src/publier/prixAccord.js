@@ -6,7 +6,7 @@
 //     D'AFFILÉE sans changement, VRM propose UNE fois « Ne plus te demander ? ». Oui ⇒ `validerPrix` éteint (réversible dans
 //     Réglages) ; « Continuer à demander » ⇒ le compteur repart de zéro (pas de nouvelle proposition avant 12 nouveaux accords).
 //   · Éteint, le prix proposé est posé seul SEULEMENT s'il est SÛR (SES ventes ou SA marge, pas « à vérifier ») et jamais sous
-//     SON plancher (SON prix minimum, sinon SA règle générale — jamais l'achat) ; sans plancher connu ou dessous, la question revient. Chaque prix posé seul est noté (journal, fiche).
+//     SON plancher (SON prix minimum, sinon SA règle générale — jamais l'achat) ; dessous, la question revient. Chaque prix posé seul est noté (journal, fiche).
 //  Pur : aucune lecture, aucune écriture (la ligne est `vrm_publier_reglages`, src/publier/reglagesPublier.js).
 //  Exécuté par scripts/audit-prix-accord.cjs.
 // ════════════════════════════════════════════════════════════════════════
@@ -31,13 +31,14 @@ export function proposerNePlusDemander({ validerPrix = true, accords = 0 } = {})
 
 // Le prix proposé peut-il être posé SANS lui ? `prix` : la sortie de prixDepart ({ prix, source, aVerifier, plancher }).
 // (23 déc., décision de Julien relayée par le lot sans-achat-10) Le plancher n'est JAMAIS l'achat + 10 % : c'est SON prix minimum,
-// sinon SA règle générale (src/gardePrix.js) — passé par `plancher` (défaut : celui que prixDepart a lu). AUCUN plancher connu ⇒
-// aucun prix posé seul : la question revient (« pas su » ne vaut pas « oui »).
-export function prixPoseSeulPermis({ validerPrix = true, prix = null, plancher } = {}) {
+// sinon SA règle générale (un % du prix AFFICHÉ, src/gardePrix.js : le prix proposé lui-même la tient toujours) — passé par
+// `plancher` (SON prix minimum de cet article). Sous ce plancher ⇒ la question revient. Aucun prix minimum : seul le critère « sûr »
+// décide (ses ventes ou sa marge), jamais l'achat + 10 %.
+export function prixPoseSeulPermis({ validerPrix = true, prix = null, plancher = null } = {}) {
   if (validerPrix !== false) return false;
   if (!prix || n(prix.prix) == null || !SOURCES_AUTONOMES.includes(prix.source) || prix.aVerifier === true) return false;
-  const pl = n(plancher !== undefined ? plancher : prix.plancher);
-  if (pl == null || n(prix.prix) < pl) return false;
+  const pl = n(plancher);
+  if (pl != null && n(prix.prix) < pl) return false;
   return true;
 }
 

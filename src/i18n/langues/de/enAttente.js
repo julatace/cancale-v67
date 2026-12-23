@@ -565,5 +565,5 @@ export default {
   "na.detour.titre": "Fotos freistellen",
   "na.detour.sous": "Auf deinem Hintergrund, Original bleibt",
   "na.detour.encours": "Wird freigestellt…",
-  "na.detour.rates": "{n} Foto(s) unverändert behalten",
+  "na.detour.rates": { one: "{n} Foto unverändert behalten", other: "{n} Fotos unverändert behalten" },
 };

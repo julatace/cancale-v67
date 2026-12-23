@@ -565,5 +565,5 @@ export default {
   "na.detour.titre": "Scontorna le foto",
   "na.detour.sous": "Sul tuo sfondo, originale conservato",
   "na.detour.encours": "Scontorno in corso…",
-  "na.detour.rates": "{n} foto lasciate com'erano",
+  "na.detour.rates": { one: "{n} foto lasciata com'era", other: "{n} foto lasciate com'erano" },
 };

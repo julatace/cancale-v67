@@ -5,7 +5,7 @@
 //   A2 11 accords d'affilée ⇒ pas de proposition ; le 12e ⇒ « Ne plus te demander ? » ; un prix changé remet à zéro ;
 //      « Continuer à demander » remet à zéro (pas de nouvelle proposition avant 12 nouveaux accords) ; éteint ⇒ jamais proposé ;
 //   A3 éteint, le prix proposé est posé seul seulement s'il est SÛR (ventes ou marge, pas « à vérifier ») et au-dessus de SON
-//      plancher (prix minimum) ; sous le plancher, sans plancher connu, ou une estimation ⇒ la question est GARDÉE ;
+//      plancher (prix minimum) ; sous le plancher ou une estimation ⇒ la question est GARDÉE (jamais l'achat + 10 %) ;
 //   A4 « Publier tout seul » : rien ne part sans SON « Oui » sur CE prix (sauf « Valider le prix » éteint et A3 tenu) ;
 //   A5 le journal garde « prix posé par VRM » (geste 'prix', drapeau prixSeul).
 //  `--prouve` : chaque mutation DOIT rougir l'audit.
@@ -20,7 +20,7 @@ const MUTATIONS = {
   'seuil-11': ['src/publier/prixAccord.js', 'export const SEUIL_ACCORDS = 12;', 'export const SEUIL_ACCORDS = 11;'],
   'change-compte': ['src/publier/prixAccord.js', '  return memePrix(propose, final) ? Math.min(a + 1, 1000) : 0;', '  return Math.min(a + 1, 1000);'],
   'propose-eteint': ['src/publier/prixAccord.js', '  return validerPrix !== false && Number.isInteger(accords) && accords >= SEUIL_ACCORDS;', '  return Number.isInteger(accords) && accords >= SEUIL_ACCORDS;'],
-  'sous-plancher': ['src/publier/prixAccord.js', '  if (pl == null || n(prix.prix) < pl) return false;', '  if (pl != null && n(prix.prix) < pl) return false;'],
+  'sous-plancher': ['src/publier/prixAccord.js', '  if (pl != null && n(prix.prix) < pl) return false;', ''],
   'estimation-posee': ['src/publier/prixAccord.js', "  if (!prix || n(prix.prix) == null || !SOURCES_AUTONOMES.includes(prix.source) || prix.aVerifier === true) return false;\n  const pl", '  if (!prix || n(prix.prix) == null) return false;\n  const pl'],
   'valider-defaut-eteint': ['src/publier/reglagesPublier.js', 'validerPrix: o.validerPrix !== false,', 'validerPrix: o.validerPrix === true,'],
   'refus-garde': ['src/publier/reglagesPublier.js', "  else if (quoi === 'validerPrix') { R.validerPrix = valeur !== false; R.accords = 0; }", "  else if (quoi === 'validerPrix') { R.validerPrix = valeur !== false; }"],
@@ -70,10 +70,10 @@ async function passe(mutation) {
   // A3
   const sur = { prix: 50, source: 'ventes', aVerifier: false, plancher: null };
   const P = (x, o = {}) => PA.prixPoseSeulPermis({ validerPrix: false, prix: { ...sur, ...x }, ...o });
-  dit(P({}, { plancher: 40 }) && P({ source: 'marge' }, { plancher: 50 }) && !PA.prixPoseSeulPermis({ validerPrix: true, prix: sur, plancher: 40 }),
-    'A3 éteint par lui + prix sûr au-dessus de SON prix minimum ⇒ posé seul ; allumé ⇒ jamais');
-  dit(!P({}, { plancher: 55 }) && !P({}, { plancher: null }) && !P({}) && !P({ source: 'ia' }, { plancher: 10 }) && !P({ aVerifier: true }, { plancher: 10 }),
-    'A3 sous le plancher, sans plancher connu, une estimation ou « à vérifier » ⇒ la question est GARDÉE');
+  dit(P({}, { plancher: 40 }) && P({ source: 'marge' }, { plancher: 50 }) && P({}) && !PA.prixPoseSeulPermis({ validerPrix: true, prix: sur, plancher: 40 }),
+    'A3 éteint par lui + prix sûr, au-dessus de SON prix minimum (ou sans prix minimum) ⇒ posé seul ; allumé ⇒ jamais');
+  dit(!P({}, { plancher: 55 }) && !P({ prix: 39.99 }, { plancher: 40 }) && !P({ source: 'ia' }, { plancher: 10 }) && !P({ aVerifier: true }, { plancher: 10 }) && !P({ source: 'ia' }),
+    'A3 sous SON prix minimum, une estimation ou « à vérifier » ⇒ la question est GARDÉE');
 
   // A4
   const OK = PS.publierSeulDansOffre({ ok: true, plan: 'pro' });
