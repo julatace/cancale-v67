@@ -2048,7 +2048,7 @@ function noterLignesEcrites(owner, emp) {
   _ecritsEmpFil = run.then(() => {}, () => {});
   return run;
 }
-// 21 déc. (Gratuit et Extension 10 € : l'extension seule, VRM en aperçu) : la base n'écrit rien au nom de ces comptes.
+// 21 déc. (Gratuit et Essentiel 9,99 € : l'extension seule, VRM en aperçu) : la base n'écrit rien au nom de ces comptes.
 //    Les lignes de TRAVAIL d'un geste (le coffre d'une republication, ce que relit la file des favoris, la présence)
 //    passent par le serveur, qui décide seul lesquelles il range (`api/_lib/lignes-geste.js`, `FAMILLES_GESTE`) ; cette
 //    liste-ci n'évite que d'envoyer pour rien ce qu'il refuserait (ventes, achats…). Une réponse « écris toi-même »
@@ -2060,7 +2060,7 @@ const LIGNES_GESTE_RE = /^(coffre_[1-9]\d{0,19}_[1-9]\d{0,19}|vinted_brouillon_[
 // des ventes (ci-dessus, `orders_sold`) et le détail d'une transaction dont Vinted dit que le compte est le VENDEUR (même n°) ;
 // le même jugement que le serveur (api/_lib/lignes-geste.js `estDetailVente`). Un achat, un côté absent ⇒ rien.
 const TXN_VENTE_RE = /^harvest_[1-9]\d{0,19}_txn_([1-9]\d{0,19})$/;
-// (21 déc., décision finale) L'offre Extension (10 €) a aussi SES ACHATS dans VRM : la liste des achats (`orders_purchased`,
+// (21 déc., décision finale) L'offre Essentiel (9,99 €) a aussi SES ACHATS dans VRM : la liste des achats (`orders_purchased`,
 // ci-dessus) et le détail où Vinted dit que le compte est l'ACHETEUR partent aussi ; le serveur les refuse au Gratuit.
 const detailVenteGeste = (r) => { const m = TXN_VENTE_RE.exec(String((r && r.id) || '')); const t = m && r.data && r.data.payload && typeof r.data.payload === 'object' ? r.data.payload.transaction : null; return !!(t && typeof t === 'object' && (t.user_side === 'seller' || t.user_side === 'buyer') && String(t.id) === m[1]); };
 let _lignesGesteDirecteJusqua = 0;
@@ -2068,7 +2068,7 @@ let _lignesGesteDirecteJusqua = 0;
 // ouverte par le serveur, ses lectures sont refusées (429 `hors-fenetre`) ; et chaque plan a un plafond d'écritures par
 // heure (429 `plafond-heure`). L'extension se TAIT alors jusqu'à l'heure dite (`Retry-After`, 10 min par défaut) au lieu
 // de renvoyer pour rien ; rien n'est perdu (la ligne reste dans sa file, ce que Vinted montre se relit).
-// La liste ci-dessous suit api/_lib/lignes-geste.js `FAMILLES_GESTE` (bordereau et achats ajoutés pour l'offre à 10 €) ;
+// La liste ci-dessous suit api/_lib/lignes-geste.js `FAMILLES_GESTE` (bordereau et achats ajoutés pour l'offre à 9,99 €) ;
 // c'est le SERVEUR qui décide par plan (api/_lib/gratuits-legers.js `FAMILLES_PLAN`).
 let _lignesGestePauseJusqua = 0;
 async function lignesGesteParServeur(list) {
@@ -6816,7 +6816,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       comptesPanneau().then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
-    // 5.744 (`ongletachats`) : l'onglet Achats — les achats de TOUS ses comptes Vinted, lus dans VRM (lecture seule), et Kops à 20 €.
+    // 5.744 (`ongletachats`) : l'onglet Achats — les achats de TOUS ses comptes Vinted, lus dans VRM (lecture seule), et Kops dans Tout VRM (19,99 €).
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'carteAchats') {
       carteAchats(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
@@ -42019,14 +42019,14 @@ async function comptesPanneau() {
 //     n'est dit « aucun achat »), `pas-su` (la base n'a pas répondu : « — » et la raison), `en-cours` (le compte de l'onglet
 //     est relu dans le budget de LECTURE, `retourSurVinted`, comme Annonces) ; « Aucun achat » seulement sur une lecture LUE ;
 //   · un autre compte se lit quand il est ouvert dans un onglet (le cookie de l'onglet, `garde`) : la ligne le dit, avec le geste ;
-//   · Kops (offre à 20 € seulement, `kopsDansOffre`) : relié à un achat Vinted UNIQUEMENT par identité — n° de transaction,
+//   · Kops (Tout VRM, 19,99 €, seulement, `kopsDansOffre`) : relié à un achat Vinted UNIQUEMENT par identité — n° de transaction,
 //     id d'article, n° de suivi, code de retrait — et seulement si l'identité ne désigne qu'UN achat (§5 : jamais par titre) ;
 //     sinon montré à part, sous son compte. Offre pas lue ⇒ Kops caché, et dit.
 const ACHATS_CARTE_MAX = 25, ACHATS_COMPTES_MAX = 20, ACHATS_KOPS_MAX = 25;
 const ACHATS_OUTILS_KOPS = ['t3', 't1'];   // VIA_OUTIL : t3 kops.gg, t1 getkops.com (t2 = V-Tools, pas Kops)
 // <kops-offre> LA porte unique « Kops est-il dans SON offre ? » (Julien, 21 déc. : « Cops, c'est que dans la version à 20 € »).
 //   Une seule question au serveur (`permisGeste` en VÉRIFICATION : rien n'est décompté) ; seul le plan `pro` (« Toutes les
-//   plateformes », 20 €) ouvre Kops ; un autre plan LU le ferme ; rien de lu ⇒ « pas su » (Kops caché, et dit).
+//   plateformes », aujourd'hui Tout VRM 19,99 €) ouvre Kops ; un autre plan LU le ferme ; rien de lu ⇒ « pas su » (Kops caché, et dit).
 //   L'agent de l'offre (`claude/offres-finales-21dec`) branche ICI sa règle s'il en change : aucun autre endroit ne décide.
 async function kopsDansOffre() {
   let pm = null;
@@ -42212,7 +42212,7 @@ async function carteAchats(msg, sender) {
     }
     groupes.push(g);
   }
-  // Kops : seulement dans l'offre à 20 €, relié par identité.
+  // Kops : seulement dans Tout VRM (19,99 €), relié par identité.
   const offre = await kopsDansOffre();
   const kops = { etat: offre.etat, plan: offre.plan || null, raison: offre.raison || null, permis: null, lu: null, at: null, seuls: [] };
   const locaux = await kopsAchatsLocaux(owner);
@@ -47829,7 +47829,7 @@ async function accesBaseExt(s) {
 // Julien : « le gratuit c'est bien (quotas) ; 10 € juste l'extension ; 15 € une plateforme ; 20 € toutes » et « les portes
 // doivent être impossibles à contourner ». Avant CHAQUE geste chez un site, l'extension demande au serveur
 // (`/api/compte?mode=permis`) : il lit SON offre (abonnement rangé par Stripe, essai, Gratuit), décompte les quotas du
-// Gratuit (5 republications / mois, 10 messages aux favoris / semaine, 5 achats reliés / mois) et dit oui ou non, avec
+// Gratuit (quotas du mois : republications, messages aux favoris ; offres acceptées par jour — QUOTAS_GRATUIT, plan-regle.js) et dit oui ou non, avec
 // la raison. Un abonnement qui prend fin coupe donc le geste suivant, à l'instant. Rien n'est décidé ici.
 // `verifier` (les moteurs qui regardent seulement s'ils pourraient agir) : la même réponse, rien n'est décompté, gardée
 // 60 s. Le serveur muet : la DERNIÈRE réponse du serveur pour CETTE plateforme, si elle disait oui pour une offre payante
@@ -47838,16 +47838,16 @@ async function accesBaseExt(s) {
 const PERMIS_CLE = 'vrmPermisGeste';
 const PERMIS_VERIF_TTL_MS = 60000, PERMIS_REPLI_MS = 15 * 60000;
 const SITES_PERMIS = { vinted: 'vinted', lbc: 'leboncoin', vc: 'vestiaire', leboncoin: 'leboncoin', vestiaire: 'vestiaire', ebay: 'ebay' };
-// ⚠️ 23 déc. (nouvelle grille : 9,99 € Essentiel / 19,99 € Tout VRM / 24,99 € Vinted + eBay « Bientôt ») : le TEXTE du serveur
+// ⚠️ 23 déc. (nouvelle grille : Gratuit · Essentiel 9,99 € · Tout VRM 19,99 € · Tout VRM 2 plateformes 24,99 € « Bientôt ») : le TEXTE du serveur
 //    (`message`) est dit d'abord ; ces phrases ne sont qu'un repli et ne portent AUCUN prix (un prix codé ici finit faux).
 //    `audit-prix-extension` interdit « 10 € », « 20 € », « 25 € » écrits en dur dans vinted-sync-extension/.
 const PHRASES_PERMIS = {
   plateforme: 'Cette plateforme n’est pas dans ton offre VRM : rien n’est parti. Change d’offre dans VRM (Paramètres → Abonnement).',
-  plan: 'Pas compris dans ton offre : rien n’est parti. Les offres sont dans VRM (Paramètres → Abonnement).',
+  plan: 'Pas compris dans ton offre : rien n’est parti. C’est dans Tout VRM (VRM → Paramètres → Abonnement).',
   quota: 'Tu as utilisé tes gestes gratuits du mois : rien n’est parti. Les offres payantes les ouvrent sans limite (VRM → Paramètres → Abonnement).',
-  // (21 déc., offres finales) Les comptes Vinted de l'offre (Gratuit 1, Extension 5) et Kops (Tout VRM seul).
+  // (21 déc., offres finales) Les comptes Vinted de l'offre (Gratuit 1, Essentiel 5) et Kops (Tout VRM seul).
   comptes: 'Ce compte Vinted dépasse ceux de ton offre : rien n’est parti. Change d’offre dans VRM (Paramètres → Abonnement).',
-  kops: 'Kops n’est pas compris dans ton offre : rien n’est lu. Change d’offre dans VRM (Paramètres → Abonnement).',
+  kops: 'La lecture de Kops est dans Tout VRM : rien n’est lu. Change d’offre dans VRM (Paramètres → Abonnement).',
   filigrane: 'Avec Tout VRM : l’ancienne annonce reconnue et ton N° suivi. Change d’offre dans VRM (Paramètres → Abonnement).',
   'compte-inconnu': 'Je ne sais pas quel compte Vinted agit : rien n’est parti. Ouvre Vinted sur ce compte, puis réessaie.',
   'pas-su': 'VRM ne répond pas (réseau ou serveur), je ne sais pas si ton offre le permet : rien n’est parti. Vérifie ta connexion, puis réessaie dans une minute.',
@@ -54459,13 +54459,16 @@ function raApiIA() {
 }
 // <ia-offre> (22 déc., décision de Julien : « l'offre Extension à 10 € n'a AUCUNE IA, ni Chrome ni en ligne ; l'IA commence à
 //   Tout VRM ») LA porte de l'IA dans l'extension : le plan LU au serveur (`permisGeste` en VÉRIFICATION, rien n'est décompté).
-//   Tout VRM ou Illimité (`planTout`) ⇒ oui ; abonnement pas encore exigé / propriétaire (ok sans plan) ⇒ oui ; Gratuit,
-//   Extension, Solo ⇒ non ; rien de lu ⇒ « pas su », qui ne vaut pas oui (l'IA se tait, les règles sûres restent).
+//   Tout VRM ou Illimité (`planTout`) ⇒ oui ; l'ancien Solo ⇒ oui (5.796) ; abonnement pas encore exigé / propriétaire (ok sans plan) ⇒ oui ; Gratuit,
+//   Essentiel ⇒ non ; rien de lu ⇒ « pas su », qui ne vaut pas oui (l'IA se tait, les règles sûres restent).
 async function iaDansOffre() {
   let pm = null;
   try { pm = await permisGeste('clic', 'vinted', { verifier: true }); } catch (_) { pm = null; }
   const plan = pm && typeof pm.plan === 'string' ? pm.plan : null;
   if (planTout(plan)) return 'oui';
+  // 5.796 (23 déc., inventaire final) L'ancien abonné à 15 € (`solo`) n'est jamais bridé : l'IA de Chrome lui reste ouverte, comme
+  //   dans l'app (`iaPermise('solo')`, plan-regle.js). L'IA en ligne, elle, ne lui est pas ajoutée (le serveur, `droitsIa`).
+  if (plan === 'solo') return 'oui';
   if (pm && pm.ok === true && plan === null) return 'oui';
   if (plan) return 'non';
   return 'pas-su';
@@ -73582,7 +73585,7 @@ async function tiersInjecterOuverts() {
 // 5.700 (18 déc., Julien : « il faut accepter dans Vinted et pas dans Kops ») : sur un onglet de l'outil SANS le droit, l'icône
 // VRM porte un badge « ! » et son clic ouvre la carte « Lire Kops dans VRM ? » (tiers.html, fenêtre de l'icône de CET onglet).
 // Le droit donné ⇒ badge et fenêtre retirés (l'icône refait ce qu'elle fait partout : ouvrir VRM).
-// 5.753 (`vtoolssouk`) : + Souk ; `offre` vrai ⇒ la carte dit que lire cet outil est dans l'offre à 20 € (rien n'est lu).
+// 5.753 (`vtoolssouk`) : + Souk ; `offre` vrai ⇒ la carte dit que lire cet outil est dans Tout VRM (19,99 €) (rien n'est lu).
 const TIERS_NOMS = { kops: 'Kops', vtools: 'V-Tools', souk: 'Souk' };
 function tiersBadge(tabId, manque, outil = 'kops', offre = false) {
   if (!Number.isInteger(tabId) || !(chrome.action)) return;
@@ -73618,7 +73621,7 @@ async function tiersPermis(code) {
   return false;
 }
 // <tiers-offre> 5.753 (21 déc., `vtoolssouk` — Julien : « ça demande l'autorisation pour lire (abonnement à 20 €) ») : lire
-// V-Tools et Souk est dans l'offre « Toutes les plateformes » (20 €, plan `pro`) SEULEMENT — la même question que
+// V-Tools et Souk est dans l'offre Tout VRM (19,99 €, plan `pro`) SEULEMENT — la même question que
 // `kopsDansOffre` (permisGeste en VÉRIFICATION : rien n'est décompté). `pro` ⇒ oui ; `gratuit`, `extension`, `solo` ⇒ non ;
 // le serveur dit « permis » sans plan (abonnement pas encore exigé, ou propriétaire de l'installation : sa règle
 // `planEffectif` laisse tout) ⇒ oui ; rien de lu ⇒ « pas su » ⇒ RIEN n'est lu (jamais un oui sur un doute).
@@ -73800,7 +73803,7 @@ async function tiersVisite(tabId, url) {
   try { await chrome.storage.local.set({ [TIERS_VU]: { at: Date.now() } }); } catch (_) {}
   const outilV = tiersOutilDe(hote);
   const siteV = tiersSiteDe(outilV.code);
-  // 5.753 (`vtoolssouk`) : V-Tools et Souk sont dans l'offre à 20 € SEULEMENT. Hors offre ⇒ la carte le dit (badge « ! »,
+  // 5.753 (`vtoolssouk`) : V-Tools et Souk sont dans Tout VRM (19,99 €) SEULEMENT. Hors offre ⇒ la carte le dit (badge « ! »,
   // fenêtre de l'icône), le droit n'est même pas demandé, et rien n'est lu (scripts non enregistrés ici). « Pas su » ⇒ rien
   // n'est lu non plus, sans carte (on ne vend rien sur un doute).
   if (TIERS_OFFRE_20.includes(outilV.code)) {
@@ -73840,7 +73843,7 @@ function tiersReleveNet(msg) {
   const statut = Number.isInteger(msg.statut) && msg.statut >= 100 && msg.statut < 600 ? msg.statut : 0;
   return { hoteApi, chemin, methode, op, statut, forme };
 }
-// ══ (21 déc., offres finales) KOPS : L'OFFRE TOUT VRM (20 €) SEULE ═════════════════════════════════════════════════════
+// ══ (21 déc., offres finales) KOPS : L'OFFRE TOUT VRM (19,99 €) SEULE ═════════════════════════════════════════════════════
 // Julien (21 déc.) : « pour Kops, c'est que dans la version à 20 € ». Avant de RANGER ce que la page Kops a lu, le SERVEUR
 // dit si l'offre le permet (`permisGeste('kops')`, vérifié sans rien décompter, gardé 60 s). Refusé ⇒ rien n'est rangé, la
 // raison est rendue (« Kops est dans l'offre Tout VRM ») ; V-Tools n'est pas concerné. « Pas su » ⇒ rien n'est rangé non plus
@@ -73850,7 +73853,7 @@ async function tiersKopsPermis(outil) {
   const pm = await permisGeste('kops', 'vinted', { verifier: true });
   return pm && pm.ok ? null : { ok: false, code: pm && pm.raison === 'kops' ? 'offre-kops' : 'permis', raison: pm ? pm.raison : 'pas-su', error: (pm && pm.error) || PHRASES_PERMIS.kops };
 }
-// ══ (21 déc. soir, offres finales) LE FILIGRANE DE VRM : L'OFFRE TOUT VRM (20 €) SEULE ═══════════════════════════════════
+// ══ (21 déc. soir, offres finales) LE FILIGRANE DE VRM : L'OFFRE TOUT VRM (19,99 €) SEULE ═══════════════════════════════════
 // LA porte de l'extension, du même nom que celle de l'app (src/abonnement/filigraneOffre.js) : le SERVEUR dit si l'offre
 // permet la marque (`permisGeste('filigrane')`, vérifié sans rien décompter, gardé 60 s). Refusé ou « pas su » ⇒ l'extension
 // ne relit aucune marque (ancienne annonce reconnue, N° suivi) ; « Republier à la main » reste, sans marque.
@@ -73864,7 +73867,7 @@ async function tiersRecevoirForme(msg, sender) {
   const outil = tiersOutilDe(hote);
   if (!outil) return { ok: false, code: 'hote' };
   if (!(await tiersEnService(outil.code))) return { ok: false, code: 'eteint' };
-  // 5.753 (<tiers-offre>) : V-Tools / Souk hors de l'offre à 20 € (ou offre pas sue) ⇒ RIEN n'est gardé, rien n'est écrit.
+  // 5.753 (<tiers-offre>) : V-Tools / Souk hors de Tout VRM (19,99 €) (ou offre pas sue) ⇒ RIEN n'est gardé, rien n'est écrit.
   if (!(await tiersOuvertPourOutil(outil.code))) { noterDiag('tiers_refuse_offre_' + tiersSiteDe(outil.code)); return { ok: false, code: 'offre' }; }
   { const kp = await tiersKopsPermis(outil); if (kp) return kp; }   // (21 déc.) Kops : l'offre Tout VRM seule
   const r = tiersReleveNet(msg);
@@ -74076,7 +74079,7 @@ async function tiersRecevoirAchats(msg, sender) {
   const outil = tiersOutilDe(hote);
   if (!outil) return { ok: false, code: 'hote' };
   if (!(await tiersEnService(outil.code))) return { ok: false, code: 'eteint' };
-  // 5.753 (<tiers-offre>) : V-Tools / Souk hors de l'offre à 20 € (ou offre pas sue) ⇒ RIEN n'est gardé, rien n'est écrit.
+  // 5.753 (<tiers-offre>) : V-Tools / Souk hors de Tout VRM (19,99 €) (ou offre pas sue) ⇒ RIEN n'est gardé, rien n'est écrit.
   if (!(await tiersOuvertPourOutil(outil.code))) { noterDiag('tiers_refuse_offre_' + tiersSiteDe(outil.code)); return { ok: false, code: 'offre' }; }
   { const kp = await tiersKopsPermis(outil); if (kp) return kp; }   // (21 déc.) Kops : l'offre Tout VRM seule
   // 7 déc. (« fait une intermediaire ») : la grande et la petite (« VRM Kops ») peuvent être là toutes les deux — UNE seule
@@ -74148,7 +74151,7 @@ async function tiersRecevoirDiscussions(msg, sender) {
   const outil = tiersOutilDe(hote);
   if (!outil) return { ok: false, code: 'hote' };
   if (!(await tiersEnService(outil.code))) return { ok: false, code: 'eteint' };
-  // 5.753 (<tiers-offre>) : V-Tools / Souk hors de l'offre à 20 € (ou offre pas sue) ⇒ RIEN n'est gardé, rien n'est écrit.
+  // 5.753 (<tiers-offre>) : V-Tools / Souk hors de Tout VRM (19,99 €) (ou offre pas sue) ⇒ RIEN n'est gardé, rien n'est écrit.
   if (!(await tiersOuvertPourOutil(outil.code))) { noterDiag('tiers_refuse_offre_' + tiersSiteDe(outil.code)); return { ok: false, code: 'offre' }; }
   { const kp = await tiersKopsPermis(outil); if (kp) return kp; }   // (21 déc.) Kops : l'offre Tout VRM seule
   if (!(await tiersJeLis(outil.code))) return { ok: true, tais: true, code: 'autre-lit' };
@@ -75038,7 +75041,7 @@ async function tiersCarte(msg) {
 
 // ══ FIN DES ACHATS D'UN AUTRE OUTIL VINTED (audit-achats-outil-tiers G : la section s'arrête ici ; ce qui suit n'en est pas) ══
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-// L'EXTENSION PRATIQUE (23 déc., 5.775.0 — Julien : « tout doit être fait parfait », abonnement Extension à 10 €)
+// L'EXTENSION PRATIQUE (23 déc., 5.775.0 — Julien : « tout doit être fait parfait », abonnement Essentiel à 9,99 €)
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 // Sept gestes qui ne touchent jamais Vinted de plus (aucune requête supplémentaire, aucun garde-fou retiré) :
 //   1. COHABITATION (`copieseule`) : deux VRM dans le même navigateur (le zip ET la boutique) ⇒ UNE seule agit, et le dit.

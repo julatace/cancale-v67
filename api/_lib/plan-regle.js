@@ -355,7 +355,7 @@ export const RANG_OFFRE = Object.freeze({ gratuit: 0, extension: 1, solo: 2, pro
 // l'IA, le CRM (et Kops, `LIMITES_OFFRES`) dès 19,99 € ; plusieurs plateformes à 24,99 €.
 export const OFFRE_MINIMALE = Object.freeze({
   ia: PLAN_PRO,                    // l'IA (celle de Chrome comme une IA en ligne) — JAMAIS à 10 €
-  crm: PLAN_PRO,                   // fiches acheteurs, relances
+  crm: PLAN_PRO,                   // fiches acheteurs (23 déc., arbitrage n° 3 : relances prédéfinies et évaluation de l'acheteur = automatisations, dès 9,99 €)
   // ⚠️ (23 déc., Julien, lot essentiel-leger) « le stock ne peut plus être juste » sans tout VRM : l'ÉCRAN Stock dès 19,99 €.
   // Les numéros eux-mêmes ne changent jamais (aucune réattribution) ; le N° reste visible sur la fiche, les rangées et le
   // bordereau ; seule la vue du Stock est fermée (src/abonnement/stockOffre.js, `EcranStockFerme`).
@@ -533,6 +533,9 @@ export function decisionGeste(regle, site, sorte, { cle = null, verifier = false
     if (!plateformeDansOffre(r, p) && !(r.plan === PLAN_EXTENSION && sorte === 'bordereau')) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });
     if (r.plan === PLAN_EXTENSION) return Object.freeze({ ok: true, quota: null, raison: null });
     if (sorte === 'bordereau') return Object.freeze({ ok: true, quota: null, raison: null });
+    // (23 déc., arbitrage n° 2) Au Gratuit, les gestes FAITS À LA MAIN (son clic : répondre, accepter, contre-offrir…) sont permis,
+    // sans quota ; seules les automatisations sont fermées (republier, favoris, offres auto : leurs quotas ; le reste : 'plan').
+    if (sorte === 'clic') return Object.freeze({ ok: true, quota: null, raison: null });
     // Une offre acceptée seule : sous le quota `offre` (2 par jour) ; les autres automatismes (baisse, republication
     // automatique) et relier un achat : jamais au Gratuit.
     if (sorte === 'offre') {
