@@ -270,21 +270,28 @@ const voirSection = async (pg) => { await pg.evaluate(() => { const s = document
     if (vp.width < 600 && !sombre) await essaie(tag + ' compte-pro', async () => {
       remettre({ sansStudio: true });
       const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
+      // La lecture de « Ma facture » (que le moment attend) est TENUE jusqu'à ce que le formulaire soit ouvert : le moment
+      // arrive donc forcément pendant le formulaire, sans dépendre d'un délai (règle 5 des bancs).
+      let lacher; const tenue = new Promise((r) => { lacher = r; });
+      await pg.route(/vrm_pro_facture/, async (route) => { await tenue; return route.fallback(); });
       const feuille = () => pg.locator('[data-mpro]').filter({ visible: true }).count();
-      await ouvrirVendre(pg); await pg.click('[data-choix-paire="32"]');
-      await pg.waitForSelector('[data-publier-brouillon-id]', { timeout: 20000 });
-      await pg.waitForTimeout(8000);   // au-delà du délai du moment (5 s)
+      try {
+        await ouvrirVendre(pg); await pg.click('[data-choix-paire="32"]');
+        await pg.waitForSelector('[data-publier-brouillon-id]', { timeout: 20000 });
+      } catch (e) { await capt(pg, `compte-pro-${tag}-echec`); lacher(); throw e; }
+      lacher();
+      await pg.waitForTimeout(9000);   // la lecture rendue, puis au-delà d'une relecture (5 s)
       const surForm = await feuille();
       await capt(pg, `compte-pro-${tag}-formulaire`);
       dit(surForm === 0, tag + ' : formulaire eBay ouvert ⇒ « Compte pro détecté » ne passe PAS par-dessus', surForm);
-      // Ailleurs, sans geste en cours : le moment se montre (le banc n'est pas vide), puis « Plus tard ».
+      // Ailleurs, sans geste en cours : le moment se montre (le banc voit bien la feuille), puis « Plus tard ».
       await pg.goto(`http://localhost:${PORT}/?tab=aujourdhui`, { waitUntil: 'domcontentloaded' });
       const vu1 = await pg.waitForSelector('[data-mpro-fermer]', { state: 'visible', timeout: 20000 }).then(() => true).catch(() => false);
       dit(vu1, tag + ' : sans formulaire ouvert, le moment se montre une fois (le banc voit bien la feuille)');
       if (vu1) { await pg.click('[data-mpro-fermer]'); await pg.waitForTimeout(900); }
       dit(await feuille() === 0, tag + ' : « Plus tard » la ferme');
-      // Même parcours : formulaire eBay rouvert, on attend ⇒ rien.
-      await ouvrirVendre(pg); await pg.click('[data-choix-paire="32"]'); await pg.waitForTimeout(8000);
+      // Le parcours eBay (Annonces) après : jamais revue.
+      await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(9000);
       const n2 = await feuille();
       dit(n2 === 0, tag + ' : fermée une fois ⇒ jamais revue sur le parcours eBay', n2);
       // Rechargement : jamais revue.

@@ -57,6 +57,16 @@ Textes nouveaux : `src/i18n/langues/{fr,en,es,it,de}/ficheEbay23.js` (5 langues)
 - `ebay-photos-vrm` (vendeur propriétaire, feuille « Compte pro » fermée comme lui) : avant 14 rouges (dossiers d'autres
   articles, consignes doublées, faux titre, formulaire sous l'en-tête) ; après : voir le compte rendu de l'intendant.
   Mutations : `recents:!0` ⇒ 3 rouges ; règle de la barre collante retirée ⇒ « sous l'en-tête » rouge.
+  Après : 47 OK, 0 rouge.
+- « Compte pro détecté » (`src/vu/MomentPro.jsx`) : jamais par-dessus un formulaire de publication ou une feuille ouverte
+  (il attend, relu toutes les 5 s) ; fermé une fois ⇒ plus jamais (session, et `vrm_comptes_pro.vus` après rechargement).
+  Scénario `compte-pro` du même banc (`BANC_SEUL=compte-pro`), la lecture de « Ma facture » TENUE jusqu'au formulaire ouvert :
+  avant, la feuille passait sur le formulaire (rouge) ; après, 6 OK. Mutations : attente retirée ⇒ rouge ; « Plus tard » qui
+  ne range plus ⇒ revue sur le parcours ET après rechargement (rouges). (Le rangement d'avant tenait déjà : seul le
+  « par-dessus » était faux.)
+- Build : les avertissements « Duplicate key » retirés (`src/nouveautesLangues.js` ×4, `src/i18n/langues/*-accueil.js` ×4
+  clés × 5 langues, icône `robot` d'`App.jsx`) en gardant la valeur qui s'appliquait (la dernière) ; valeurs exportées
+  comparées avant/après : identiques ; audit-traduction 56 verts.
 
 ## 3. Audit — les 15 points les plus graves
 
