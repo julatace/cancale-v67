@@ -351,6 +351,8 @@
 :root body .n-v3-alerte-ic { display: inline-flex !important; }
 :root body .n-v3-alerte-ic svg { width: 15px !important; height: 15px !important; }
 :root body .n-v3-alerte-texte { flex: 1 !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+/* (23 déc., design-partout) L'état d'une lecture se lit EN ENTIER (« Porte-monnaie en cours de l… » était coupé à 390) : deux lignes au plus. */
+:root body .vrm-etat-lecture .n-v3-alerte-texte { white-space: normal !important; text-overflow: clip !important; display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; line-clamp: 2 !important; overflow-wrap: anywhere !important; }
 :root body .n-v3-alerte-lien { color: var(--n-v3-gris) !important; font-size: 13px !important; white-space: nowrap !important; }
 :root body [data-v3-alerte-feuille] .n-v3-alerte-lien { font-size: 18px !important; line-height: 1 !important; color: var(--n-v3-gt, var(--n-v3-gris)) !important; }
 /* La feuille d'une alerte : l'explication entière, lisible, puis le geste (le pied de la feuille). */

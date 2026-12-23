@@ -53,7 +53,8 @@ import { useOrdinateur } from '../Coque.jsx';
 import '../jetons.css';
 import '../natif.css';
 import './annonces.css';
-import '../v4-annonces.css';   // (10 déc., budget de vitesse) la feuille v4 arrive AVEC cet écran (AnnoncesV4.jsx ne l'importe plus)
+import '../v4-annonces.css';
+import '../carte-article-tel.css';   // (23 déc., design-partout) la carte d'article au téléphone, forme « rangee » ou « grille »   // (10 déc., budget de vitesse) la feuille v4 arrive AVEC cet écran (AnnoncesV4.jsx ne l'importe plus)
 import AnnoncesTableau from './AnnoncesTableau.jsx';   // (19 nov. soir) l'ordinateur : le tableau de travail
 import { Glyphe } from '../icones.jsx';
 import { groupesParCompte, articlesAffiches, lireReplis, ecrireReplis } from './annoncesComptes.js';
@@ -220,6 +221,12 @@ export function gestesParRaison(gestes) {
   return out;
 }
 
+// (23 déc., design-partout — Julien : « les annonces pas très belles sur iPhone ») La forme de la carte d'article au téléphone :
+// 'rangee' ou 'grille' (src/natif/carte-article-tel.css) ; rien de posé ⇒ la rangée v4 d'avant, inchangée. L'ordinateur ne lit pas ce choix.
+// La géométrie de la liste virtuelle suit la forme (le pas DOIT égaler la hauteur de la rangée, CSS carte-article-tel.css) :
+// « rangee » 92 px ; « grille » deux colonnes, la photo carrée + 58 px de texte, 16 px entre les cases ; sinon la rangée v4 (76).
+const geoCarteTel = (sel = false) => { const f = sel ? '' : formeCarteTel(); return f === 'grille' ? { corps: 58, colonnesTel: 2, gap: 16 } : { ligne: f === 'rangee' ? 92 : LIGNE_ANNONCE, gap: 0 }; };
+export function formeCarteTel() { try { const v = localStorage.getItem('vrm_carte_annonce'); return v === 'rangee' || v === 'grille' ? v : ''; } catch (_) { return ''; } }
 export default function VueAnnonces({ articles, comptes = null, filtre = { site: 'tous', etat: 'enligne' }, onFiltre, sites = [], recherche = '', onRecherche,
   aRegler = [], actions: actionsEcran = [], onAction: onActionEcran, onFait, onNumero = null, onPlace = null, onPrix = null, onRelier = null, onRelierAchat = null, onFiche = null, limites = [], manque = '', liaison = null,
   euros = (n) => String(n) + ' €', depuisTexte = () => '', nomSite = (s) => s, Icon = null, onPublier = null, slotTete = null, onEcranSite = null, ecransRelies = [], travail = null,
@@ -664,7 +671,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     return out.length ? out : null;
   };
   const rangeeTel = (a, cleCompte, rv = null, etatDit = null, v4 = false) => (
-    <RangeeArticle key={a.cle + '|' + cleCompte} a={a} v4={v4} forme={formeRangee} groupe etatDit={etatDit} revele={rv} rapides={rapidesDe(a)} plusAuGlisse onOuvrir={ouvrir} onGestes={(x) => setGestesDe(x.cle)} euros={euros} depuisTexte={depuisTexte}
+    <RangeeArticle sitesVendeur={sc && !A && formeCarteTel() ? (sc.sites || []).map((o) => o.cle).filter((k) => k && k !== 'tous') : null} key={a.cle + '|' + cleCompte} a={a} v4={v4} forme={formeRangee} groupe etatDit={etatDit} revele={rv} rapides={rapidesDe(a)} plusAuGlisse onOuvrir={ouvrir} onGestes={(x) => setGestesDe(x.cle)} euros={euros} depuisTexte={depuisTexte}
       nomSite={nomSite} Icon={Icon} Photo={Photo} plusVue={plusVueDe && !A ? plusVueDe(a) : null} selection={A ? { cochee: sel.has(a.cle), cochable: cochable(a), raison: A.raisonLigne && !cochable(a) ? A.raisonLigne(a) : '', onBascule: () => basculer(a) } : null}
       attrs={{ 'data-eg-article': a.cle, 'data-eg-sites': a.sites.join(','), 'data-eg-numero': a.numero || '', 'data-eg-coche': A ? (sel.has(a.cle) ? '1' : '0') : undefined, 'data-eg-compte': cleCompte }}/>
   );
@@ -840,9 +847,9 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     ? <div className="n-v4a-grille" data-eg-liste="" data-eg-groupes="1" data-ad-liste="grille" data-inv-arrivee={enArrivee ? '1' : undefined}><section className="n-ad-section" data-eg-groupe="tous" data-eg-groupe-n={String(listeVue.length)}>
         <GrilleInventaire items={listeVue} cle={(a) => a.cle} rendu={(a, i, rv) => carte(a, compteParCle.get(a.cle) || 'tous', rv, null)} corps={96} revele={enArrivee} attrs={{ 'data-ad-grille': 'tous' }}/></section></div>
     : <div className="n-v4a-liste" data-eg-liste="" data-eg-groupes="1" data-ad-liste="liste" data-inv-arrivee={enArrivee ? '1' : undefined}><section className="n-ad-section" data-eg-groupe="tous" data-eg-groupe-n={String(listeVue.length)}>
-        <GrilleInventaire items={listeVue} ligne={LIGNE_ANNONCE} gap={0} cle={(a) => a.cle} rendu={(a, i, rv) => rangeeTel(a, compteParCle.get(a.cle) || 'tous', rv, null, true)} revele={enArrivee} className="n-ar-liste" attrs={{ 'data-ad-forme': formeRangee, 'data-ad-liste-compte': 'tous' }}/></section></div>;
+        <GrilleInventaire items={listeVue} {...geoCarteTel(!!A)} cle={(a) => a.cle} rendu={(a, i, rv) => rangeeTel(a, compteParCle.get(a.cle) || 'tous', rv, null, true)} revele={enArrivee} className="n-ar-liste" attrs={{ 'data-ad-forme': formeRangee, 'data-ad-liste-compte': 'tous' }}/></section></div>;
   const pageV4 = (
-    <Page titre={tr('egalite.titre')} plein={plein} attrs={{ 'data-eg-ecran': '', 'data-ad-v4': '', 'data-eg-site': filtre.site, 'data-eg-etat': filtre.etat, 'data-eg-selection': A ? A.cle : undefined, 'data-eg-vue': 'liste', 'data-ad-vue': vueG ? 'grille' : 'liste' }}
+    <Page titre={tr('egalite.titre')} plein={plein} attrs={{ 'data-eg-ecran': '', 'data-ad-v4': '', 'data-eg-site': filtre.site, 'data-eg-etat': filtre.etat, 'data-eg-selection': A ? A.cle : undefined, 'data-eg-vue': 'liste', 'data-ad-vue': vueG ? 'grille' : 'liste', 'data-carte-tel': formeCarteTel() || undefined }}
       recherche={<div className="n-eg-recherche n-af-rech"><ChampRecherche valeur={recherche} onChange={onRecherche} placeholder={tr('v4a.chercher')} libelle={tr('egalite.chercherNom')} micro={false} attrs={{ 'data-ad-v4-champ': '' }}/>
         {/* (17 déc., annonces-filtres) « Filtrer », à côté de la recherche (il était en haut, loin du pouce) ; sa pastille dit combien de filtres sont posés. */}
         <BoutonIcone className="n-af-filtrer" libelle={nFiltres ? tr('v4a.filtrer') + ' · ' + tr('v4a.f.actifs', { n: nFiltres }) : tr('v4a.filtrer')} icone={<IcoFiltre/>} actif={nFiltres > 0} onClick={() => setV4Filtres(true)}
@@ -864,7 +871,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
               de la liste, de sa forme d'attente, ET de l'état vide d'un filtre (on doit pouvoir le retirer). */}
           {articles === undefined || (Array.isArray(articles) && ((liste.length && listeVue.length) || nFacettes)) ? <BarreActifs facettes={facettes} tri={tri} onTri={() => setMenuTri(true)} gauche={null}/> : null}
           {articles === undefined ? <div className="n-v4a-liste" data-ad-attente="" role="group" aria-busy="true" aria-label={tr('inv.chargement')}>
-              <GrilleInventaire items={undefined} attente={8} ligne={LIGNE_ANNONCE} gap={0} squelette={() => <span className="n-ar-os" aria-hidden="true"><span className="n-os n-ar-os-photo"/><span className="n-ar-os-texte"><span className="n-os"/><span className="n-os" data-court=""/></span></span>}/></div>
+              <GrilleInventaire items={undefined} attente={8} {...geoCarteTel(!!A)} squelette={() => <span className="n-ar-os" aria-hidden="true"><span className="n-os n-ar-os-photo"/><span className="n-ar-os-texte"><span className="n-os"/><span className="n-os" data-court=""/></span></span>}/></div>
             : articles === null ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')} detail={manque}/>
             : !liste.length && manque && !recherche ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')}/>
             : (!liste.length || !listeVue.length) && nFacettes ? <Vide icone={Icon ? <Icon name="tag" size={40}/> : null} phrase={tr('v4a.f.vide')} action={<Bouton variante="teinte" onClick={() => facettes.onChoix({})} attrs={{ 'data-af-vide-effacer': '' }}>{tr('v4a.f.toutEffacer')}</Bouton>} attrs={{ 'data-af-vide': '' }}/>
