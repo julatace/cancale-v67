@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'notif-gestes-auto': {
+    en: ['Notified when VRM acts alone', '€35 offer accepted: you know right away.'],
+    es: ['Avisado cuando VRM actúa solo', 'Oferta de 35 € aceptada: lo sabes al instante.'],
+    it: ['Avvisato quando VRM agisce da solo', 'Offerta di 35 € accettata: lo sai subito.'],
+    de: ['Benachrichtigt, wenn VRM allein handelt', 'Angebot über 35 € angenommen: du weißt es sofort.'],
+  },
   'notif-fin-lot': {
     en: ['A notification when each batch ends', 'Favourites: 12 messages sent, 2 not sent and why.'],
     es: ['Un aviso al terminar cada lote', 'Favoritos: 12 mensajes enviados, 2 sin enviar y por qué.'],

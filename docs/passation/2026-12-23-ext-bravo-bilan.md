@@ -89,3 +89,13 @@ Julien : « quand je fais des envois de messages aux favoris, des choses comme �
 - Pas fait ici : la fin d'une série de republications lancée DEPUIS LE PANNEAU de l'extension (atelier local, sans commande
   serveur) — le serveur ne voit pas ces lots ; il faudrait que l'extension pose un lot serveur (lot suivant).
 - Preuve : `scripts/audit-fin-series.cjs` F6 (exécute la vraie `notifierFinFavoris` et `rediger`) 18 verts, `--mutations` 10/10.
+
+## Ajout : « Ce que VRM a fait seul » (`gestesauto`, 5.791)
+
+Julien : « quand VRM du coup fait, enfin répond à une offre ou quelque chose comme ça, bah, la personne doit être également être notifiée ».
+
+- **Extension** (`background.js`, `<gestes-auto-push>`) : une entrée de journal `auto: true` de sorte `offre_acceptee`, `offre_refusee`, `contre_offre` ou `reponse` (hors essai) note le compte dans `vrmGestesAutoPush` (heure du DERNIER geste) ; une minute de calme ⇒ `POST /api/push { action: 'auto', uid }` (le compte seul) ; réveil manqué rattrapé au tour du bilan (30 min) ; la note reste tant que le serveur n'a pas répondu 200. L'entrée de journal porte maintenant la conversation (`c`) pour l'acceptation, le refus et la contre-offre auto.
+- **Serveur** (`api/_lib/gestes-auto-notif.js`, règles pures `api/_lib/gestes-auto-textes.js`, action `auto` de `api/push.js`, aucune fonction de plus) : relit `journal_vrm_{uid}_*` du vendeur de la session (jamais ce que le corps raconte), garde les gestes `auto` de moins de 24 h pas encore dits, RÉSERVE leurs clés dans `vrm_auto_dit` (comparer-et-échanger) AVANT d'envoyer, puis UNE notification : « Offre de 35 € acceptée » · titre relu dans SA conversation ; « Contre-offre à 42 € envoyée » · « offre reçue : 30 € » ; « Offre de 20 € refusée » · « sous ton seuil de refus » ; plusieurs ⇒ « 3 offres traitées » · « 2 acceptées, 1 refusée ». Prix absent ⇒ aucun chiffre. Journal ou mémo illisible ⇒ 503, rien. Toucher ⇒ la conversation (un geste), sinon les offres.
+- **Réglage** : nouvelle famille « Ce que VRM fait seul » (`automatismes`, allumée par défaut, catégorie `gesteauto`), groupe « Échanges » de Paramètres → Notifications ; aperçu et essai en 5 langues.
+- **Pas couvert** (aucune trace « fait seul » prouvée à relire aujourd'hui) : la baisse de prix par règle (`regleBaisseTick` n'écrit pas d'entrée `auto` au journal), les offres aux favoris (déjà dites par la fin de lot « Favoris ») et l'offre aux observateurs eBay (serveur). À brancher en ajoutant une entrée de journal `auto` à ces gestes, puis la sorte dans `SORTES_AUTO`.
+- **Preuves** : `node scripts/audit-gestes-auto-notif.cjs` (18 verts, exécute la vraie route et le vrai `background.js`), `--mutations` 12/12 rouges.

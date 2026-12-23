@@ -37,7 +37,8 @@ import { texteAvisBas } from '../../src/avisNegatif.js';
 import { notifAlertes } from './ebay-alertes-texte.js';
 import { rediger } from './notif-redaction.js';
 import { texteCoucou } from '../../src/communaute/coucou.js';
-import { texteNotifParrain } from './parrainage-stats.js';   // (22 déc.) les notifications au parrain, le vrai texte
+import { texteNotifParrain } from './parrainage-stats.js';
+import { redigerGestesAuto } from './gestes-auto-textes.js';   // (23 déc.) ce que VRM a fait seul, le vrai texte   // (22 déc.) les notifications au parrain, le vrai texte
 
 const court = (t, n) => { const x = String(t || ''); return x.length > n ? x.slice(0, n - 1).trimEnd() + '…' : x; };
 
@@ -201,6 +202,14 @@ export const APERCUS_NOTIF = {
     exemples: [
       { ...texteVerification(EX.compte, 'captcha'), mene: 'Ma journée (Reprendre)' },
       { ...texteVerification(EX.compte, 'deconnecte'), mene: 'Ma journée (Reprendre)' },
+    ],
+  },
+  // (23 déc., ext. 5.791) Ce que VRM a fait SEUL : le vrai texte (api/_lib/gestes-auto-textes.js), sur des gestes d'exemple.
+  automatismes: {
+    quoi: 'VRM a accepté ou refusé une offre, envoyé une contre-offre ou une réponse tout seul : ce qui a été fait, avec le prix. Regroupé.',
+    exemples: [
+      { ...(({ title, body }) => ({ title, body }))(redigerGestesAuto({ gestes: [{ s: 'offre_acceptee', p: 35, titre: EX.article }] }, 'fr')), mene: 'Messages · la conversation' },
+      { ...(({ title, body }) => ({ title, body }))(redigerGestesAuto({ gestes: [{ s: 'offre_acceptee', p: 35 }, { s: 'offre_acceptee', p: 40 }, { s: 'offre_refusee', p: 20 }] }, 'fr')), mene: 'Messages · Offres' },
     ],
   },
   // (22 déc.) Le parrainage : le vrai texte (api/_lib/parrainage-stats.js), sur des montants d'exemple.

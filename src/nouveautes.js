@@ -43,6 +43,7 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 export const NOUVEAUTES = Object.freeze([
   // (23 déc., ext. 5.791) Julien : « quand je fais des envois de messages aux favoris […] je voudrais bien une petite notif » :
   // UNE notification par lot fini (favoris, série de republications), les nombres du bilan serveur.
+  { id: 'notif-gestes-auto', date: '2026-12-23', titre: 'Notifié quand VRM agit seul', phrase: 'Offre de 35 € acceptée : tu le sais aussitôt.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'notif-fin-lot', date: '2026-12-23', titre: 'Une notification à la fin de chaque lot', phrase: 'Favoris : 12 messages envoyés, 2 non envoyés et pourquoi.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (23 déc., ext. 5.791 `bilanplus` `bravovente`) Julien : le lundi, « ta semaine avec VRM » dans le panneau (temps gagné, CA de la
   // semaine calculé dans l'extension) ; « Bravo pour ta vente » en bulle façon Dynamic Island.

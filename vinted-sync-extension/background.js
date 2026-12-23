@@ -21449,7 +21449,7 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
         if (rc && rc.ok) {
           faites += 1;
           // 5.437 : la RAISON de chaque palier au journal (écart, tour, demande, ancienneté, offre, note, arrondi).
-          await noterJournal(uid, 'contre_offre', { a: o.item, x: o.tx, p: o.prix, vers: palier.prix, auto: true, v: rc.variante, ...(Array.isArray(palier.raisons) ? { r: palier.raisons.map((x) => x.k + ':' + x.v).join(' ').slice(0, 160) } : {}) });
+          await noterJournal(uid, 'contre_offre', { a: o.item, x: o.tx, c: o.conv, p: o.prix, vers: palier.prix, auto: true, v: rc.variante, ...(Array.isArray(palier.raisons) ? { r: palier.raisons.map((x) => x.k + ':' + x.v).join(' ').slice(0, 160) } : {}) });
           logActivity(`↗️ Offre de ${o.prix.toFixed(2)} € : contre-offre à ${palier.prix} € (${palier.tours ? 'tour ' + (palier.i + 1) + '/' + palier.tours : 'palier ' + (palier.i + 1)}, plancher ${palier.plancher} €)${Array.isArray(palier.raisons) ? ' — ' + phraseRaisonsPalier(palier.raisons) : ''}`);
           continue;
         }
@@ -21518,7 +21518,7 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
       await chrome.storage.local.set({ vrmOffresFaites: st, vrmOffresPrevues: pv });   // écrit AVANT de boucler : un worker tué ne retraite pas
       if (r && r.ok) {
         faites += 1;
-        await noterJournal(uid, quoi === 'accept' ? 'offre_acceptee' : 'offre_refusee', { a: o.item, x: o.tx, p: o.prix, auto: true, v: r.variante });
+        await noterJournal(uid, quoi === 'accept' ? 'offre_acceptee' : 'offre_refusee', { a: o.item, x: o.tx, c: o.conv, p: o.prix, auto: true, v: r.variante });
         // 20 déc. (Julien : « le petit robot dise : je viens d'accepter une offre pour l'article là, parce que tu avais mis un prix
         //    plancher ») : CE qu'il a fait et POURQUOI, avec les valeurs de CETTE offre (son prix, SON plancher ou SON seuil, le titre
         //    de l'annonce, le N° de SA fiche) et ce qu'il est advenu du message ; une valeur pas sue reste absente (« — »).
@@ -29851,6 +29851,8 @@ function entreeJournal(sorte, extra, t) {
   if (num(x.a)) e.a = num(x.a);
   if (num(x.b) && num(x.b) !== e.a) e.b = num(x.b);
   if (num(x.x)) e.x = num(x.x);
+  // 5.791 (`gestesauto`) : la CONVERSATION d'un geste fait seul (son n°, une identité) — la notification ouvre CETTE conversation.
+  if (num(x.c)) e.c = num(x.c);
   if (prix(x.p) !== undefined) e.p = prix(x.p);
   if (prix(x.de) !== undefined) e.de = prix(x.de);
   if (prix(x.vers) !== undefined) e.vers = prix(x.vers);
@@ -29863,6 +29865,40 @@ function entreeJournal(sorte, extra, t) {
   return e;
 }
 let _chaineJournal = Promise.resolve();
+// <gestes-auto-push> 5.791 (`gestesauto`, Julien, 23 déc. : « quand VRM […] répond à une offre […], la personne doit être notifiée »)
+//    Le compte est noté avec l'heure du DERNIER geste ; une minute de calme après ⇒ `/api/push { action: 'auto', uid }` (le
+//    serveur relit le journal, ne dit chaque geste qu'une fois, regroupe). Un réveil manqué (worker tué) est rattrapé au tour du
+//    bilan (30 min) : la note reste tant que le serveur n'a pas répondu 200.
+const GESTES_AUTO_SORTES = ['offre_acceptee', 'offre_refusee', 'contre_offre', 'reponse'];
+const GESTES_AUTO_PUSH = 'vrmGestesAutoPush';
+const GESTES_AUTO_CALME_MS = 60000;
+let _gesteAutoMinuteur = null;
+async function gesteAutoFait(uid) {
+  try {
+    const m = (await chrome.storage.local.get(GESTES_AUTO_PUSH))[GESTES_AUTO_PUSH] || {};
+    m[String(uid)] = Date.now();
+    await chrome.storage.local.set({ [GESTES_AUTO_PUSH]: m });
+  } catch (_) {}
+  try { clearTimeout(_gesteAutoMinuteur); _gesteAutoMinuteur = setTimeout(() => { envoyerGestesAuto().catch(() => {}); }, GESTES_AUTO_CALME_MS + 2000); } catch (_) {}
+}
+async function envoyerGestesAuto(maintenant = Date.now()) {
+  let m;
+  try { m = (await chrome.storage.local.get(GESTES_AUTO_PUSH))[GESTES_AUTO_PUSH] || {}; } catch (_) { return 0; }
+  let n = 0;
+  for (const [uid, at] of Object.entries(m)) {
+    if (!/^\d{1,20}$/.test(uid)) { delete m[uid]; continue; }
+    if (maintenant - Number(at) < GESTES_AUTO_CALME_MS) continue;          // pas encore une minute de calme : le prochain réveil
+    if (maintenant - Number(at) > 24 * 3600000) { delete m[uid]; continue; } // trop vieux : le serveur ne le dirait plus
+    try {
+      const session = await authToken();
+      if (!session || !session.access_token) break;
+      const r = await fetch('https://vrm.center/api/push', { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'auto', uid }) });
+      if (r && r.status === 200) { delete m[uid]; n += 1; }
+    } catch (_) {}
+  }
+  try { const cur = (await chrome.storage.local.get(GESTES_AUTO_PUSH))[GESTES_AUTO_PUSH] || {}; for (const k of Object.keys(cur)) if (!(k in m) && Number(cur[k]) <= maintenant - GESTES_AUTO_CALME_MS) delete cur[k]; await chrome.storage.local.set({ [GESTES_AUTO_PUSH]: cur }); } catch (_) {}
+  return n;
+}
 function noterJournal(uid, sorte, extra) {
   const u = String(uid || '');
   // (5.366) Vinted (n° du compte) et Vestiaire (`vc:{compte}` ⇒ ligne `journal_vc_{compte}_{nav}`,
@@ -29880,6 +29916,9 @@ function noterJournal(uid, sorte, extra) {
       cur[u] = l.slice(-JOURNAL_MAX);
       await chrome.storage.local.set({ vrmJournal: cur });
       const moi = await idNavigateur();
+      // 5.791 (`gestesauto`) : un geste fait SEUL sur une offre ou un message ⇒ la notification « ce que VRM a fait », une minute
+      //    après le dernier (regroupés) ; le serveur relit CE journal (jamais ce qui est envoyé ici).
+      if (!vcJ && e.auto === true && GESTES_AUTO_SORTES.includes(e.s) && !(e.s === 'reponse' && /essai/.test(String(e.r || '')))) gesteAutoFait(u);
       if (moi) { try { await supabaseUpsert('app_data', [{ id: vcJ ? `journal_vc_${vcJ[1]}_${moi}` : `${JOURNAL_LIGNE}${u}_${moi}`, data: { uid: u, nav: moi, v: CODE_VERSION, at: new Date().toISOString(), e: cur[u].map((y) => entreeJournal(y.s, y, y.t)).filter(Boolean) } }], 'id'); } catch (_) {} }
       return true;
     } catch (_) { return false; }
@@ -40960,6 +40999,7 @@ async function bilanSemaineCompte(uid, maintenant = Date.now()) {
   return out;
 }
 async function bilanSemaineTick(maintenant = Date.now()) {
+  try { await envoyerGestesAuto(maintenant); } catch (_) {}   // 5.791 : un réveil de « ce que VRM a fait seul » manqué, rattrapé
   const uid = await compteConnecte('www.vinted.fr').catch(() => null);
   if (!/^\d{1,20}$/.test(String(uid || ''))) return { saute: 'compte' };
   const cache = await lireLocal(BILAN_SEMAINE);
