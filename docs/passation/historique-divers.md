@@ -4498,3 +4498,4 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 23 déc. 2026, train ext 16 : taille < 60 000 octets)
 - **23 déc. · Train ext 15 (ext. 5.771.0)** : pause sur 429 serveur, concurrents, vacances, photo-étiquette retirée (`retirerphotoetiquette`), IA de Chrome gardée par l'offre · `2026-12-22-ia-reponses.md` · geste : installer 5.771.0.
 ### Ligne d'état sortie de CLAUDE.md §9 (23 déc., ext-conseils, taille < 60 Ko)
+### Déplacé de CLAUDE.md §9 le 23 déc. (tel quel)

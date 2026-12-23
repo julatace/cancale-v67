@@ -71,6 +71,7 @@ const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Fir
 const NOMS_SYS = { mac: 'Mac', windows: 'Windows', linux: 'Linux', iphone: 'iPhone', ipad: 'iPad', android: 'Android', chromeos: 'Chromebook' };
 // (16 déc., ext. 5.670) « Maintenant » : ce que fait l'extension, en tête de Mes comptes — chargé à la demande.
 const RobotMaintenant = lazySur(() => import('../robot/RobotMaintenant.jsx'));
+const PauseTout = lazySur(() => import('../agir/PauseTout.jsx'));   // (23 déc., ext. 5.778 `pausetout`) « Tout mettre en pause » sous « Maintenant »
 const CompteVestiaireLazy = lazySur(() => import('../vestiaire/CompteVestiaire.jsx'));   // (11 déc.) chargé à l'ouverture d'un compte Vestiaire
 const NOMS_SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
 const VIEUX_MS = 48 * 3600000;
@@ -834,7 +835,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
         ...(comptesV4 && comptesVinted !== undefined ? { 'data-aj-tous': String(nComptes.tous), 'data-aj-connectes': String(nComptes.connecte), 'data-aj-attente': String(nComptes.attente), 'data-aj-averifier': String(nComptes.averifier) } : {}), 'data-adist-ordis': ordis.niveau, 'data-adist-rt': rt || 'absent' }}>
       {/* (16 déc., robot-infos) Ce que fait l'extension de l'ordinateur allumé, dit par elle (src/robot/RobotMaintenant.jsx) :
           une phrase, « Pourquoi ? » ; rien quand aucune présence ne la porte (extension < 5.670). */}
-      {ordis.niveau === 'allume' ? <Groupe attrs={{ 'data-rj-ecran': 'adistance' }}><React.Suspense fallback={null}><RobotMaintenant presences={ordis.allumes} base={`${SUPABASE_URL}/rest/v1`} entetes={sbAuth} Icon={Icon}/></React.Suspense></Groupe> : null}
+      {ordis.niveau === 'allume' ? <Groupe attrs={{ 'data-rj-ecran': 'adistance' }}><React.Suspense fallback={null}><RobotMaintenant presences={ordis.allumes} base={`${SUPABASE_URL}/rest/v1`} entetes={sbAuth} Icon={Icon}/></React.Suspense><React.Suspense fallback={null}><PauseTout presences={ordis.allumes} base={`${SUPABASE_URL}/rest/v1`} entetes={sbAuth} Icon={Icon}/></React.Suspense></Groupe> : null}
       {/* (1er déc., brancher-vrm ; 2 déc. « je ne veux plus de texte ») Une rangée par compte : logo, nom, une étiquette ;
           la phrase commune et la légende sont sous « Pourquoi ? » du groupe. */}
       {/* (2 déc., lot ajout-compte) Des onglets d'état avec leurs compteurs (chaque compte compté UNE fois), puis une rangée

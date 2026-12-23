@@ -62,6 +62,9 @@ const ADIST_GESTES = {
   // SON geste sur l'envoi aux favoris EN COURS de CE compte — « pause », « reprendre » (SA pause, la même que la fenêtre de
   // vinted.fr), « arreter » (« Tout arrêter » de la fenêtre). Rien ne part chez Vinted par cette commande : elle pilote la file.
   favorisPilote: ['vinted'],
+  // 23 déc. (`pausetout`, Julien : « Les 8 ») : « Tout mettre en pause » / « Reprendre » de l'ordinateur qui a CE compte dans son
+  // onglet — toutes les écritures de CE navigateur (files, créneaux, moteurs), les lectures continuent. Rien ne part chez Vinted.
+  pauseTout: ['vinted'],
   // 5.569 (`modifannonce`, 7 déc., Julien : « tu fais tout pareil » que Vintex) : SA modification d'UNE annonce Vinted (prix,
   // titre, description, couleurs de la liste de Vinted), confirmée, faite EN PLACE par la séquence de la page (jamais une
   // suppression, jamais une création) : `modifierAnnonceVinted` de l'extension, toutes ses gardes.
@@ -352,6 +355,11 @@ function adistCommande(d) {
     const quoi = String(a.quoi || '');
     if (!ADIST_PILOTE.includes(quoi)) return { refus: 'arguments' };
     return out({ quoi }, quoi);
+  }
+  // 23 déc. (`pausetout`) : un seul argument, `on` (true = pause, false = reprendre). Clé : CE sens sur CE compte.
+  if (geste === 'pauseTout') {
+    if (typeof a.on !== 'boolean') return { refus: 'arguments' };
+    return out({ on: a.on }, a.on ? 'pause' : 'reprise');
   }
   return out({}, 'compte');                    // relire : le compte seulement
 }

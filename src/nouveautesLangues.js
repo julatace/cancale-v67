@@ -30,6 +30,24 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['L’aiuto dell’estensione, anche offline', 'Arresti, captcha, limiti: risposta entro 24 h.'],
     de: ['Hilfe zur Erweiterung, auch offline', 'Stopps, Captcha, Limits: Antwort in 24 Std.'],
   },
+  'pause-tout': {
+    en: ['Pause everything in one tap', 'Nothing is written on any account; VRM keeps reading.'],
+    es: ['Pausar todo con un toque', 'No se escribe nada en ninguna cuenta; VRM sigue leyendo.'],
+    it: ['Metti tutto in pausa con un tocco', 'Non si scrive nulla su nessun account; VRM continua a leggere.'],
+    de: ['Alles mit einem Tipp pausieren', 'Auf keinem Konto wird geschrieben; VRM liest weiter.'],
+  },
+  'annuler-geste': {
+    en: ['Undo a price drop or a hide', 'For 10 minutes, from the extension panel.'],
+    es: ['Deshacer una bajada o una ocultación', 'Durante 10 minutos, desde el panel de la extensión.'],
+    it: ['Annulla un ribasso o un occultamento', 'Per 10 minuti, dal pannello dell’estensione.'],
+    de: ['Preissenkung oder Ausblenden rückgängig', '10 Minuten lang, im Panel der Erweiterung.'],
+  },
+  'programmer-30-jours': {
+    en: ['Scheduled relistings up to 30 days', 'Several slots per account, to move or cancel.'],
+    es: ['Republicaciones programadas hasta 30 días', 'Varios turnos por cuenta, para mover o cancelar.'],
+    it: ['Ripubblicazioni programmate fino a 30 giorni', 'Più fasce per account, da spostare o annullare.'],
+    de: ['Geplante Neueinstellungen bis 30 Tage', 'Mehrere Termine pro Konto, verschiebbar oder abbrechbar.'],
+  },
   'extension-prete': {
     en: ['The extension says if it’s ready', 'N more actions this hour, queued, next around…'],
     es: ['La extensión dice si está lista', 'N acciones más esta hora, en cola, la próxima hacia…'],

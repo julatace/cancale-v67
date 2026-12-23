@@ -361,6 +361,7 @@ import ecran_coherence from './fr/coherence.js';   // (11 déc.) la garde de coh
 import ecran_recap_pdf_entree from './fr/recapPdfEntree.js';   // (17 déc.) la rangée « Récap comptable » d’Argent
 import ecran_indicateur_extension from './fr/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
 import ecran_conseils from './fr/conseils.js';   // (23 déc., ext-conseils) meilleures heures, venir de Vintex/Bleam, aide de l'extension
+import ecran_gestes_23dec from './fr/gestes23dec.js';   // (23 déc., ext. 5.778) « Tout mettre en pause », le plafond des actions groupées
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -3050,4 +3051,5 @@ export default {
   ...ecran_indicateur_extension,
   ...ecran_conseils,
   ...ecran_concurrents,
+  ...ecran_gestes_23dec,
 };
