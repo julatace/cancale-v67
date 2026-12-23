@@ -60,7 +60,8 @@ import { creerAuthenticiteEbay } from './_lib/ebay-authenticite.js';
 // (15 nov., eBay complet 2) L'argent réel (Finances, signé), le trafic, la santé du compte, les litiges.
 import { creerTableauEbay } from './_lib/ebay-tableau.js';
 import { creerImpayesFraisEbay } from './_lib/ebay-impayes-frais.js';   // (9 déc., ebay-impayes-frais) l'acheteur qui ne paie pas · les frais par vente
-import { creerPubEbay } from './_lib/ebay-pub.js';   // (9 déc., lot ebay-instantane) la pub eBay rapporte-t-elle ?
+import { creerPubEbay } from './_lib/ebay-pub.js';
+import { fermerMontantsPub } from './_lib/ebay-surveiller.js';   // (23 déc., ebay-huit) les sommes de la pub fermées à 9,99 €   // (9 déc., lot ebay-instantane) la pub eBay rapporte-t-elle ?
 import { creerDormantesEbay } from './_lib/ebay-dormantes.js';   // (9 déc., lot ebay-dormantes-groupe)
 import { creerMarketingEbay } from './_lib/ebay-marketing.js';   // (9 déc., lot ebay-marketing) promotion gardée (éteinte, plafond), « rentable ? »
 import { planchersDit, plancherEbay, majorationDe } from '../src/ebay/automatismes.js';
@@ -2829,7 +2830,11 @@ async function handleApp(req, res) {
       marketingregler:(ctx)=>marketingEbay.regler(b,ctx),
       promorentable:(ctx)=>marketingEbay.rentable(b,ctx),
       arreterpromo:(ctx)=>apresVenteEbay.arreterPromotion(b,ctx),
-      pubrapport:(ctx)=>pubEbay.rapport(b,ctx),
+      // (23 déc., ebay-huit) LA RENTABILITÉ DES SPONSORISÉES = des sommes (`compta`, Tout VRM 19,99 €) : à 9,99 € le rapport garde
+      // campagnes, taux et nombre de ventes, sans frais ni argent reçu (`fermerMontantsPub`). Le plan est lu ICI ; pas lu ⇒ fermé.
+      pubrapport:async(ctx)=>{const r=await pubEbay.rapport(b,ctx);if(!r||!r.body||r.body.ok===false)return r;
+        let ouvert=false;try{const acc=await accesDeRequete(req);const p=acc?await planServeur(owner,{proprietaire:acc.proprietaire,obligatoire:acc.obligatoire}):null;ouvert=!!(p&&!p.pasSu&&(p.plan==null||droitsDuPlan(p.plan).compta===true));}catch(_){ouvert=false;}
+        return ouvert?r:{...r,body:fermerMontantsPub(r.body)};},
       pubarreter:(ctx)=>pubEbay.arreter(b,ctx),
       achats:(ctx)=>apresVenteEbay.achats(b,ctx),
       // (30 nov., lot ebay-complet-lecture) Ses favoris eBay (objets suivis, côté acheteur) : lecture seule.

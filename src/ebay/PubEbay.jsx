@@ -29,16 +29,17 @@ export function beneficeAnnonce(l, achat) {
 
 // Le total (PUR) : somme de ce qu'on connaît, la couverture à côté, le manque nommé (CLAUDE.md §5 « Les chiffres »).
 export function totalPub(annonces, achatDe) {
-  let ventes = 0, pub = 0, benef = 0, connues = 0;
+  let ventes = 0, pub = 0, benef = 0, connues = 0, pubFermee = false;
   const manques = { achat: 0, averifier: 0, plusieurs: 0 };
   for (const l of (annonces || [])) {
     ventes += l.ventes || 0;
+    if (l.pub == null && l.ventes) pubFermee = true;   // (23 déc., ebay-huit) somme fermée par le serveur (9,99 €) : jamais 0
     pub = Math.round((pub + (l.pub || 0)) * 100) / 100;
     if (!l.ventes) continue;
     const b = beneficeAnnonce(l, achatDe ? achatDe(l.listingId, l.sku) : null);
     if (b.v != null) { benef = Math.round((benef + b.v) * 100) / 100; connues += l.ventes; } else if (manques[b.manque] != null) manques[b.manque] += l.ventes;
   }
-  return { ventes, pub, benefice: connues ? benef : null, connues, manques };
+  return { ventes, pub: pubFermee ? null : pub, benefice: connues ? benef : null, connues, manques };
 }
 
 export default function PubEbay({ compte = 'principal', headers, confirm, achatDe = null }) {
@@ -107,6 +108,7 @@ export default function PubEbay({ compte = 'principal', headers, confirm, achatD
         {lu.sansAnnonce && lu.sansAnnonce.n
           ? <Rangee titre={tr('epub.sansannonce', { n: lu.sansAnnonce.n })} valeur={eur(lu.sansAnnonce.total)} attrs={{ 'data-pub-sansannonce': String(lu.sansAnnonce.n) }}/>
           : null}
+        {lu.montantsFermes ? <Rangee titre={tr('ebs.pub.fermes')} sousTitre={tr('ebs.pub.fermes.aide')} sousLignes={2} valeur="—" attrs={{ 'data-pub-fermes': '1' }}/> : null}
         {lu.autreDevise ? <Rangee titre={tr('epub.autredevise', { n: lu.autreDevise })} valeur="—" attrs={{ 'data-pub-autredevise': String(lu.autreDevise) }}/> : null}
       </Groupe>
 

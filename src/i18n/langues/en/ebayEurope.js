@@ -99,7 +99,7 @@ export default {
     "one": "{n} guaranteed",
     "other": "{n} guaranteed"
   },
-  "ebayAG.pourquoi": "Only eBay says whether a listing is covered: VRM reads its answer and guesses nothing. Threshold in Germany: €100 (press, 2021, not verified in eBay’s docs). France, Italy, Spain: threshold unknown.",
+  "ebayAG.pourquoi": "Only eBay says whether a listing is covered (shoes, bags, watches…): VRM reads its answer and guesses nothing. Known threshold: shoes on eBay.de, €100 (press, 2021, not verified in eBay’s docs). Any other category or site: threshold unknown.",
   "ebayAG.parcours": "eBay authentication",
   "ebayAG.etape.vendue": "Sold",
   "ebayAG.etape.envoyee": "Sent to the authenticator",

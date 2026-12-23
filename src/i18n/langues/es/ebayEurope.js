@@ -99,7 +99,7 @@ export default {
     "one": "{n} garantizada",
     "other": "{n} garantizadas"
   },
-  "ebayAG.pourquoi": "Solo eBay dice si un anuncio está cubierto: VRM lee su respuesta y no adivina nada. Umbral en Alemania: 100 € (prensa, 2021, sin verificar en la documentación de eBay). Francia, Italia, España: umbral desconocido.",
+  "ebayAG.pourquoi": "Solo eBay dice si un anuncio está cubierto (zapatos, bolsos, relojes…): VRM lee su respuesta y no adivina nada. Umbral conocido: zapatos en eBay.de, 100 € (prensa, 2021, sin verificar en la documentación de eBay). Cualquier otra categoría o sitio: umbral desconocido.",
   "ebayAG.parcours": "Autenticación de eBay",
   "ebayAG.etape.vendue": "Vendido",
   "ebayAG.etape.envoyee": "Enviado al autenticador",
