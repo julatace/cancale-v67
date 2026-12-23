@@ -223,10 +223,13 @@ async function main() {
         await aller(pg, '?tab=retraits'); await pg.waitForTimeout(3500);
         // (reprise du 22 déc. soir) Le geste « Retiré » selon le design servi : le bouton de la carte d'avant, la rangée longue, la
         // ligne d'Achats, ou le guichet ouvert par le billet (le code) — toujours SON toucher, jamais un geste simulé.
-        const SEL_RETIRE = '[data-colis-retire]:visible, [data-rp-longue-retire]:visible, [data-av-retire]:visible, [data-rp-verif-geste="retire"]:visible, [data-qr-plein-retirer]:visible, [role="dialog"] button:has-text("Retiré"), [role="dialog"] button:has-text("retiré")';
+        const SEL_RETIRE = '[data-gc-retirer]:visible, [data-colis-retire]:visible, [data-rp-longue-retire]:visible, [data-av-retire]:visible, [data-rp-verif-geste="retire"]:visible, [data-qr-plein-retirer]:visible, [role="dialog"] button:has-text("Retiré"), [role="dialog"] button:has-text("retiré")';
         const bouton = pg.locator(SEL_RETIRE).first();
         // Sans bouton sur la carte : le comptoir (design d'avant), puis le billet du code (il ouvre le code en grand, qui porte « Retiré »).
-        for (const ouvre of ['[data-rp-comptoir]:visible', '[data-rp-billet]:visible']) {
+        // (23 déc.) Au téléphone, la carte d'Achats n'a PAS de bouton « Retiré » (Julien, 19 déc. : « Retiré » est le bouton du
+        // comptoir, la rangée l'ouvre) : le banc touche la carte d'un colis COMPTÉ (`data-av-compte="1"`), comme lui, puis « Retiré »
+        // dans le comptoir (`data-gc-retirer`). Le bouton « Codes » de la tête ouvre le même comptoir.
+        for (const ouvre of ['[data-rp-comptoir]:visible', '[data-rp-billet]:visible', '[data-av-rangee][data-av-compte="1"]:visible', '[data-achats-tete-codes]:visible']) {
           if (await bouton.count().catch(() => 0)) break;
           await pg.locator(ouvre).first().click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(1500);
         }
@@ -247,10 +250,15 @@ async function main() {
         for (let i = 0; i < 80 && !parti; i++) { await pg.waitForTimeout(500); parti = await pg.evaluate(() => !document.querySelector('[data-hors-ligne-badge]')).catch(() => false); }
         await pg.waitForTimeout(6000);
         const apres = (etat.ecrits || []).slice(avant).filter((w) => /app_data/.test(w.u) && /main/.test(w.u + w.corps));
-        const avecRetrait = apres.filter((w) => /MR999000111|4321|vrm_colis_collected|vinted_pickup_done/.test(w.corps));
+        // (23 déc.) LE geste, pas la ligne entière : `main` porte toujours les clés `vrm_colis_collected` / `vinted_pickup_done`
+        // (même vides) et le code 4321 ailleurs — l'ancienne règle passait verte SANS geste fait (390, « bouton: 0 »). Ici : une
+        // écriture dont `vrm_colis_collected` (ou `vinted_pickup_done`) contient CE colis (son n° de suivi, ou SA transaction).
+        const porteRetrait = (corps) => { try { const d = JSON.parse(corps); const o = (d && d.data) || d || {};
+          return ['vrm_colis_collected', 'vinted_pickup_done'].some((k) => o[k] != null && /MR999000111|80001/.test(JSON.stringify(o[k]))); } catch (_) { return false; } };
+        const avecRetrait = fait ? apres.filter((w) => porteRetrait(w.corps)) : [];
         const cas = avecRetrait.filter((w) => /rev=eq\.|data->>rev|"rev"/.test(w.u + w.corps));
         dit(parti, `${T} le réseau revient : le badge part`, parti ? '' : JSON.stringify({ requetes: (etat.retour || []).slice(0, 12), onLine: await pg.evaluate(() => navigator.onLine).catch(() => null) }));
-        dit(avecRetrait.length >= 1 && cas.length === avecRetrait.length, `${T} H5 au retour, le geste repart par comparer-et-échanger (rev)`, JSON.stringify(apres.map((w) => w.m + ' ' + w.u.slice(0, 110))).slice(0, 400));
+        dit(avecRetrait.length >= 1 && cas.length === avecRetrait.length, `${T} H5 au retour, le geste repart par comparer-et-échanger (rev)`, JSON.stringify({ fait, avecRetrait: avecRetrait.length, cas: cas.length, ecrits: apres.map((w) => w.m + ' ' + w.u.slice(0, 90)) }).slice(0, 400));
         dit(erreurs.length === 0, `${T} aucune erreur d'app`, erreurs.join(' | '));
       } catch (e) { dit(false, `${T} le banc a pu s'exécuter`, String(e && e.message).split('\n')[0].slice(0, 200)); }
       await ctx.close();

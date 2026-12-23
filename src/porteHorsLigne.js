@@ -177,7 +177,16 @@ export function requeteAutoriseeHorsLigne(url, methode, base, origine) {
   // la donnée du vendeur : la page en a besoin pour s'afficher.
   return true;
 }
-export function creerGardeHorsLigne(fetchOrig, base, estActive, origine, memoire = null) {
+// (23 déc., hors-ligne-22dec, point 2 de la passation) LE RÉSEAU COUPÉ SANS LE MODE : entre la coupure et le moment où la porte
+// pose le mode hors ligne (ou pendant qu'elle revérifie, ou sur son écran « indisponible »), la garde était éteinte et une écriture
+// partait quand même (banc hors-ligne-ecrans à 1512 : UN PATCH de `main` juste après « Retiré »). Quand le navigateur DIT qu'il
+// n'a pas de réseau (`navigator.onLine === false` : il ne le dit qu'à coup sûr), aucune ÉCRITURE vers la base ou nos routes ne
+// part : refusée comme une coupure (TypeError), exactement ce que le réseau aurait rendu — la file d'envoi et la file des gestes
+// gardent tout, « pas su » ≠ « envoyé ». Les lectures, elles, ne changent pas ; le renouvellement du jeton et la vérification de
+// la porte passent (les mêmes que le mode).
+export const ECRITURE = (m) => !/^(GET|HEAD|OPTIONS)$/.test(String(m || 'GET').toUpperCase());
+export const reseauCoupe = () => { try { return typeof navigator !== 'undefined' && navigator.onLine === false; } catch (_) { return false; } };
+export function creerGardeHorsLigne(fetchOrig, base, estActive, origine, memoire = null, horsReseau = reseauCoupe) {
   return function (input, init) {
     const url = typeof input === 'string' ? input : (input && typeof input.url === 'string' ? input.url : (typeof URL !== 'undefined' && input instanceof URL ? input.href : ''));
     const methode = (init && init.method) || (input && typeof input === 'object' && input.method) || 'GET';
@@ -200,6 +209,9 @@ export function creerGardeHorsLigne(fetchOrig, base, estActive, origine, memoire
         }
         return Promise.reject(new TypeError(CODE_HORS_LIGNE));
       }
+    } else if (ECRITURE(methode) && typeof horsReseau === 'function' && horsReseau()
+      && !requeteAutoriseeHorsLigne(url, methode, base, typeof origine === 'function' ? origine() : origine)) {
+      return Promise.reject(new TypeError(CODE_HORS_LIGNE));
     }
     const p = fetchOrig(input, init);
     // En ligne : chaque lecture RÉUSSIE de la base est gardée (sa copie, sans attendre : la page reçoit sa réponse telle quelle).
