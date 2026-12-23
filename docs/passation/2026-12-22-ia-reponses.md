@@ -45,6 +45,16 @@ personne en face » ; « une conversation par utilisateur… qu'elle devienne de
 - **Version d'extension** : `EXT_CAPACITES.reponsesia = '5.762.0'` (réserve) ; `audit-coherence` reste rouge tant que le train n'a pas monté le manifeste.
 - Contexte côté extension : l'annonce et le fil ; commande, autres articles, habitudes d'envoi = à brancher.
 
+## 22 déc. après-midi (train ext 12) — l'IA de l'extension suit l'offre
+Décision de Julien : « l'offre Extension à 10 € n'a AUCUNE IA, ni Chrome ni en ligne ; l'IA commence à Tout VRM ».
+Dans l'extension, LA porte est `iaDansOffre()` (`<ia-offre>`, background.js) : plan lu au serveur (`permisGeste` en
+vérification), Tout VRM / Illimité (`planTout`) ou abonnement pas encore exigé ⇒ oui ; Gratuit, Extension, Solo ⇒ non ;
+rien de lu ⇒ « pas su » (l'IA se tait). `raEtatIA` rend alors « horsoffre » / « offrepassu » et `raDemanderIA` n'appelle
+jamais le modèle : réponses aux acheteurs, merci, relances retombent sur les règles sûres. Panneau : `rac_ia_offre`,
+`rac_ia_offre_passu` (5 langues). Audit : `scripts/audit-ia-offre-extension.cjs` (O1–O5, `--prouve` : 3 mutations).
+Côté app (remplissage de Publier par l'IA de Chrome, `src/publier/iaPublierLecture.js`, train ext 11) : la porte de plan
+de l'app est le lot `claude/gratuits-legers-22dec`.
+
 ## Suite du 22 déc. (soir) — reprise de l'agent arrêté
 
 - **Arbre d'origine** : aucun fichier non commité (vérifié fichier par fichier contre la branche).
@@ -67,3 +77,11 @@ personne en face » ; « une conversation par utilisateur… qu'elle devienne de
   aussi mis un favori » et la **remise fidélité** (identité exacte dans les ventes prouvées, jamais sous le plancher) : pas
   commencés.
 - Acheteurs à éviter : « annulation de son fait » et « impayé » — aucun champ prouvé lu aujourd'hui, pas branchés.
+
+## Train ext 14 (5.764.0) — la PARTIE EXTENSION seulement
+Pris de `claude/ia-reponses-22dec` (708e05dcf7), en commit ordinaire (pas une fusion, pour que la branche fusionne plus tard sans
+rien perdre) : `vinted-sync-extension/` (autonomie, acheteurs à éviter, mesures, ton, document hors écran, IA en ligne), les
+règles recopiées (`src/reponseAcheteur.js`, `src/i18n/reponsesAcheteurLangues.js`, `src/iaContexte.js`, `src/iaMemoire.js`,
+`src/i18n/iaMemoireLangues.js`, `src/reglagesAutoLigne.js`, `src/reponseAcheteurApp.js`) et leurs audits. Consignes en anglais,
+geste `au_vendeur`, `RAC_RESUME` et les formules de fin rangés dans `src/i18n/`. PAS pris : la partie app de la branche
+(annonce complète, e-mails IA, banc qualité, écrans) — un train app après celui-ci.

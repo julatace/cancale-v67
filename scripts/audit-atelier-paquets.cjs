@@ -48,6 +48,10 @@ async function charger(mutation) {
   fs.writeFileSync(path.join(tmp, 'atelier', 'reconnue.js'), lire('src/atelier/reconnue.js'));
   fs.writeFileSync(path.join(tmp, 'atelier', 'iaFiche.js'), lire('src/atelier/iaFiche.js'));
   fs.writeFileSync(path.join(tmp, 'iaNavigateur.js'), lire('src/iaNavigateur.js'));
+  // (22 déc., pack-ia) iaNavigateur.js lit l'état de l'IA en ligne (src/iaEnLigne.js, aucun import) : le vrai module, à côté.
+  fs.writeFileSync(path.join(tmp, 'iaEnLigne.js'), fs.readFileSync(path.join(R, 'src', 'iaEnLigne.js'), 'utf8'));
+  fs.mkdirSync(path.join(tmp, 'ia'), { recursive: true });   // (23 déc.) iaEnLigne.js lit ses consignes de src/ia/consignesModele.js (module pur)
+  fs.writeFileSync(path.join(tmp, 'ia', 'consignesModele.js'), fs.readFileSync(path.join(R, 'src', 'ia', 'consignesModele.js'), 'utf8'));
   fs.writeFileSync(path.join(tmp, 'depot', 'regles.js'), "export const ETATS_DEPOT = Object.freeze(['Neuf avec étiquette', 'Neuf sans étiquette', 'Très bon état', 'Bon état', 'Satisfaisant']);\n");
   // (22 déc., train ext 11 — publier-refonte) iaFiche.js lit la liste des matières de src/enAttente/remplirFiche.js : la VRAIE
   // liste, recopiée de sa ligne (le module complet tire tr() et l'arbre des catégories, hors de ce banc).
@@ -67,7 +71,7 @@ async function charger(mutation) {
   const I = await import(pathToFileURL(path.join(tmp, 'atelier', 'iaFiche.js')).href);
   const N = await import(pathToFileURL(path.join(tmp, 'atelier', 'reconnue.js')).href);
   const NAV = await import(pathToFileURL(path.join(tmp, 'iaNavigateur.js')).href);
-  // (23 déc.) un plan AVEC IA (19,99 €) : la porte du plan (« pas su » fermé) est jugée par audit-ia-offre-extension.
+  // (23 déc.) un plan AVEC IA (19,99 €) : la porte du plan (« pas su » fermé) est jugée par audit-ia-offre-app.
   NAV.poserPorteIA(() => true);
   return { P, I, N, NAV, atelier: lire('src/atelier/Atelier.jsx'), regles: fs.readFileSync(path.join(R, 'src', 'depot', 'regles.js'), 'utf8') };
 }

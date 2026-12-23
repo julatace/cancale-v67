@@ -9,6 +9,7 @@
 // Les meilleurs exemples (même situation, même langue, mots communs, les plus récents) entrent dans le prompt, QUELQUES-UNS,
 // dans une taille bornée (`IAM_PROMPT_MAX`). Conservation bornée (`IAM_JOURS`). « Effacer » vide tout en un toucher.
 // Le bloc ci-dessous est recopié tel quel dans vinted-sync-extension/background.js (node scripts/audit-ia-memoire.cjs --recopie).
+import { IAM_FERMETURES_L } from './i18n/iaMemoireLangues.js';
 // <ia-memoire-regle>
 const IAM_CLE = 'vrm_ia_memoire';
 const IAM_V = 1;
@@ -46,7 +47,8 @@ function iamNormalise(m, owner, maintenant) {
 // Le profil CHOISI (Gentil, Direct…) prime ; effaçable avec la mémoire ; jamais partagé (owner).
 const IAM_TON_MIN = 5;
 const IAM_OUVERTURES = ['bonjour', 'salut', 'hello', 'coucou', 'bonsoir', 'hey', 'hi', 'hola', 'ciao', 'buongiorno', 'hallo'];
-const IAM_FERMETURES = ['merci', 'bonne journée', 'bonne soirée', 'à bientôt', 'a bientot', 'cordialement', 'bisous', 'belle journée', 'thanks', 'thank you', 'gracias', 'grazie', 'danke'];
+// (train ext 14) les formules par langue : src/i18n/iaMemoireLangues.js (<ia-memoire-langues>, recopié lui aussi), mises à plat.
+const IAM_FERMETURES = ['fr', 'en', 'es', 'it', 'de'].flatMap((l) => IAM_FERMETURES_L[l] || []);
 const IAM_LONGUEURS = ['court', 'moyen', 'long'];
 function iamTonNormalise(t) {
   if (!t || typeof t !== 'object' || Array.isArray(t)) return null;
@@ -75,11 +77,12 @@ function iamTon(m, messages, owner, maintenant) {
 }
 function iamTonPhrase(ton) {
   const t = iamTonNormalise(ton); if (!t) return '';
-  const p = ['messages ' + (t.longueur === 'court' ? 'courts' : t.longueur === 'long' ? 'détaillés' : 'de longueur moyenne')];
-  if (t.adresse) p.push(t.adresse === 'tu' ? 'tutoie' : 'vouvoie');
-  if (t.ouvertures.length) p.push('commence souvent par « ' + t.ouvertures.join(' » ou « ') + ' »');
-  if (t.fermetures.length) p.push('finit souvent par « ' + t.fermetures.join(' » ou « ') + ' »');
-  p.push(t.emojis ? 'met des émojis' : 'sans émojis');
+  // (train ext 14) consigne du modèle en anglais, comme les autres (train ext 12) ; les formules citées restent les SIENNES.
+  const p = [(t.longueur === 'court' ? 'short' : t.longueur === 'long' ? 'detailed' : 'medium-length') + ' messages'];
+  if (t.adresse) p.push(t.adresse === 'tu' ? 'informal address' : 'formal address');
+  if (t.ouvertures.length) p.push('often starts with « ' + t.ouvertures.join(' » or « ') + ' »');
+  if (t.fermetures.length) p.push('often ends with « ' + t.fermetures.join(' » or « ') + ' »');
+  p.push(t.emojis ? 'uses emojis' : 'no emojis');
   return p.join(', ');
 }
 // APPRENDRE d'un geste : la réponse proposée et ce qu'il en a fait (envoyée telle quelle, corrigée, refusée).
@@ -118,20 +121,23 @@ function iamOublier(m, id, owner, maintenant) {
 }
 function iamEffacer(owner) { return owner ? iamVide(owner) : null; }
 // Les règles que VRM DÉDUIT de ses réponses (proposées, jamais appliquées sans SON « Oui ») : un motif écrit au moins 2 fois.
+// (train ext 12) La règle proposée est un texte d'ÉCRAN : une clé de traduction (`cle`, + `vars`), rendue par `texteDe`
+// (l'app passe tr()) — le texte rendu est ce que le vendeur confirme et ce qui entre ensuite dans le prompt.
 const IAM_MOTIFS = [
-  { re: /pas d.?[ée]change|no exchange|sin cambios|niente scambi|kein tausch/i, texte: 'Pas d’échange.' },
-  { re: /(?:envoi|exp[ée]di)\w*\s+(?:sous|en|dans les)\s+(24|48|72)\s?h/i, texte: (mm) => 'Envoi sous ' + mm[1] + ' h.' },
-  { re: /pas (?:de )?(?:remise )?en main propre|no (?:hand delivery|meet ?up)/i, texte: 'Pas de remise en main propre.' },
-  { re: /prix (?:est )?ferme|pas de n[ée]go|firm price|precio fijo|prezzo fisso|festpreis/i, texte: 'Prix ferme quand je le dis.' },
-  { re: /pas de (?:r[ée]servation|r[ée]serve)|no (?:hold|reserv)/i, texte: 'Pas de réservation.' },
+  { re: /pas d.?[ée]change|no exchange|sin cambios|niente scambi|kein tausch/i, cle: 'rac.mem.d.echange' },
+  { re: /(?:envoi|exp[ée]di)\w*\s+(?:sous|en|dans les)\s+(24|48|72)\s?h/i, cle: 'rac.mem.d.envoi', vars: (mm) => ({ h: mm[1] }) },
+  { re: /pas (?:de )?(?:remise )?en main propre|no (?:hand delivery|meet ?up)/i, cle: 'rac.mem.d.mainPropre' },
+  { re: /prix (?:est )?ferme|pas de n[ée]go|firm price|precio fijo|prezzo fisso|festpreis/i, cle: 'rac.mem.d.prixFerme' },
+  { re: /pas de (?:r[ée]servation|r[ée]serve)|no (?:hold|reserv)/i, cle: 'rac.mem.d.reservation' },
 ];
-function iamDeduire(m, owner, maintenant) {
+function iamDeduire(m, owner, maintenant, texteDe) {
+  const rendre = typeof texteDe === 'function' ? texteDe : (cle, v) => cle + (v && v.h ? ':' + v.h : '');
   const M = iamNormalise(m, owner, maintenant);
   if (!M) return [];
   const compte = new Map();
   for (const e of M.exemples) {
     if (!e.final) continue;
-    for (const mo of IAM_MOTIFS) { const mm = mo.re.exec(e.final); if (!mm) continue; const t = typeof mo.texte === 'function' ? mo.texte(mm) : mo.texte; compte.set(t, (compte.get(t) || 0) + 1); }
+    for (const mo of IAM_MOTIFS) { const mm = mo.re.exec(e.final); if (!mm) continue; const t = String(rendre(mo.cle, mo.vars ? mo.vars(mm) : undefined) || ''); if (t) compte.set(t, (compte.get(t) || 0) + 1); }
   }
   const deja = new Set(M.regles.map((r) => iamMots(r.texte).join(' ')));
   return [...compte.entries()].filter(([t, n]) => n >= 2 && !deja.has(iamMots(t).join(' '))).map(([t]) => t);
@@ -156,12 +162,12 @@ function iamPrompt(m, situation, owner, maintenant) {
   if (!M) return '';
   const out = [];
   const rg = M.regles.filter((r) => r.confirmee).map((r) => '- ' + r.texte);
-  if (rg.length) out.push('Règles du vendeur (à respecter) :\n' + rg.join('\n'));
+  if (rg.length) out.push('Seller rules (follow them):\n' + rg.join('\n'));
   const tp = iamTonPhrase(M.ton);
-  if (tp) out.push('Ton habituel du vendeur (le profil choisi prime en cas de conflit) : ' + tp + '.');
+  if (tp) out.push('Seller’s usual tone (the chosen profile wins if they conflict): ' + tp + '.');
   const ex = iamExemples(M, situation, owner, maintenant);
-  if (ex.length) out.push('Comment le vendeur répond (exemples réels, imite le ton, n’en reprends AUCUN chiffre) :\n'
-    + ex.map((e) => 'Acheteur : ' + e.question.slice(0, 140) + '\nVendeur : ' + e.final.slice(0, 200)).join('\n'));
+  if (ex.length) out.push('How the seller replies (real examples: copy the tone, reuse NO number from them):\n'
+    + ex.map((e) => 'Buyer: ' + e.question.slice(0, 140) + '\nSeller: ' + e.final.slice(0, 200)).join('\n'));
   let txt = out.join('\n');
   if (txt.length > IAM_PROMPT_MAX) txt = txt.slice(0, IAM_PROMPT_MAX - 1) + '…';
   return txt;

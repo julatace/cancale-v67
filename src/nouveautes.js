@@ -123,6 +123,13 @@ export const NOUVEAUTES = Object.freeze([
   // (22 déc., ia-en-ligne) Julien : l'IA en ligne (téléphone, tout navigateur) à 19,99 € (25 annonces, 500 réponses) et 24,99 € (23 déc. : grille du 22 déc.).
   { id: 'ia-en-ligne', date: '2026-12-22', titre: 'L’IA en ligne, aussi sur téléphone', phrase: 'Dès 19,99 € : 25 annonces par mois. À 24,99 € : sans limite.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ia-en-ligne]' },
   // (22 déc.) Julien : « pourquoi ça me met achat à confirmer alors que ça fait 3 mois que j'ai reçu les chaussures ».
+  // (22 déc., sans-recto-verso) Julien : « quand j'imprime, ça met recto verso d'office […] je veux pas de recto verso » — chaque
+  // PDF demande une seule face (aussi le panneau de l'extension), et le geste « Recto verso » est montré au 1er « Imprimer ».
+  { id: 'une-seule-face', date: '2026-12-22', titre: 'Bordereaux imprimés sur une seule face', phrase: 'Le PDF le demande ; le geste est montré une fois.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-aide-recto-revoir]' },
+  // (22 déc., ia-reponses-22dec) Julien : « l'IA du navigateur doit pouvoir répondre aux acheteurs » — essai d'abord, rien ne part.
+  // (22 déc., cloud-annonces) Julien (conversation B) : « un écran Cloud liste les annonces gardées », « Remettre en ligne marche même
+  // après une vente ». Le coffre de l'extension montré ; la remise par l'extension, l'annonce vendue jamais supprimée.
+  { id: 'cloud-annonces', date: '2026-12-22', titre: 'Cloud : tes annonces gardées, remises en vente', phrase: 'Une annonce revenue repart en un toucher.', tab: 'cloud', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (21 déc., publier-refonte) Julien : « créer une publication c'est de la merde », « pas guidé », « pas les catégories comme sur
   // Vinted », « pas fait par l'IA ». Publier en 4 étapes, la vraie catégorie Vinted, chaque site suivi en direct jusqu'à « en ligne » relue.
   // (21 déc., publier-serie) Julien, après la vidéo d'Optisell : « je vais pouvoir faire ça sur VRM ». Beaucoup de photos, un article

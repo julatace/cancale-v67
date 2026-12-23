@@ -31,11 +31,11 @@ let verts = 0, rouges = 0;
 const dit = (ok, quoi, detail) => { if (ok) verts++; else rouges++; console.log(`${ok ? '✅' : '❌'} ${quoi}${detail !== undefined && !ok ? ' — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 700) : ''}`); };
 const UID = '3150000000';
 
-// Le FAUX modèle : il lit les faits du contexte (« - titre [annonce] : … ») et le montant demandé (« … 54 € … »), et écrit.
+// Le FAUX modèle : il lit les faits du contexte (« - titre [annonce]: … », consignes en anglais depuis le train ext 12) et le montant demandé (« … 54 € … »), et écrit.
 const FAUX_MODELE = () => {
   const ecrire = (t) => {
-    const champ = (k) => ((t.split('- ' + k + ' [annonce] : ')[1] || '').split('\n')[0]).trim();
-    const faire = (t.split('Ce que tu dois faire : ')[1] || '').split('\n')[0];
+    const champ = (k) => ((t.split('- ' + k + ' [annonce]: ')[1] || '').split('\n')[0]).trim();
+    const faire = (t.split('What you must do: ')[1] || '').split('\n')[0];
     const m = /(\d+(?:,\d+)?) €/.exec(faire);
     if (m) return { texte: `Bonjour, pour ta ${champ('titre')} je peux faire un effort à ${m[1]} €, ce sera presque mon minimum.` };
     return { texte: `Bonjour, oui, la ${champ('titre')} est bien disponible.` };
@@ -111,7 +111,7 @@ async function essayer(o, message, article) {
       const a1 = await essayer(o, 'Bonjour, toujours dispo ?', 'ex');
       const a2 = await essayer(o, 'Bonjour, toujours dispo ?', 'fiche');
       await capt(o, `iar-essai-${nom}`);
-      dit(a1 && a2 && a1.source === 'ia' && a2.source === 'ia' && a1.texte !== a2.texte && /Nike Air Max 90/.test(a1.texte),
+      dit(a1 && a2 && a1.source === 'ia' && a2.source === 'ia' && a1.texte !== a2.texte && /Veste en jean/.test(a1.texte),
         `[${nom}] Q3 deux articles ⇒ deux réponses différentes, écrites par l’IA avec SON article ; rien n’est envoyé`, { a1, a2 });
       // Q4 négociation
       const a4 = await essayer(o, 'Vous faites un prix ?', 'ex');

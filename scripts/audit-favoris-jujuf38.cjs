@@ -16,7 +16,9 @@
 const path = require('path'), fs = require('fs'), os = require('os'), cp = require('child_process');
 const RACINE = process.env.JUJU_RACINE || path.join(__dirname, '..');   // JUJU_RACINE=<arbre d'avant> : rouge attendu
 const MUTATIONS = {
-  'sans-preuve-directe': ['api/_lib/favoris-cibles.js', "  if(directs.every(Boolean))return directs;", ''],
+  // (22 déc., train ext 14) la règle a été réécrite (bloc `if(directs.every(Boolean)){ … return directs; }`) : la mutation
+  //    visait l'ancienne ligne et sortait « introuvable » (code 2), jamais rouge. Même sens : la preuve directe ne suffit plus.
+  'sans-preuve-directe': ['api/_lib/favoris-cibles.js', "  if(directs.every(Boolean)){", '  if(false){'],
   'offering-pas-personne': ['api/_lib/favoris-cibles.js', "ks[0]!=='offering_id'", "ks[0]!=='offering_idx'"],
   'user-id-commun': ['api/_lib/favoris-cibles.js', "&&user!==id(n.user_id)", ''],
   'trace-exigee': ['api/_lib/favoris.js', "rows.filter(x=>x.id===ids[2]).length!==1||rows.filter(x=>x.id===ids[1]).length>1", "ids.slice(1).some(id=>rows.filter(x=>x.id===id).length!==1)"],
@@ -99,6 +101,9 @@ const { faireBase, appelant } = eval('(()=>{' + srcAuto.slice(srcAuto.indexOf('f
   f.ctx.notifierApp = async () => {};
   const resultats = [];
   for (let k = 0; k < 5; k++) {
+    // La route s'appelle sur la FAUSSE base : `faireFond` et la porte des bancs remplacent `global.fetch` ; sans cette remise, la
+    //    route joignait la vraie connexion (« connexion-injoignable », et la garde réseau rougissait).
+    global.fetch = b.fetch;
     const s = await call('suivant', { carte: true }); const t = s.body && s.body.travail;
     if (!t || typeof t.jeton !== 'string') { resultats.push({ k, sans: true, m: s.body && (s.body.vue && s.body.vue.raison) }); horloge += 2 * 60000; continue; }
     const r = await f.ctx.executerMessageFavori(UID, ACC, t, { manuel: true }).catch((x) => ({ erreur: String(x) }));

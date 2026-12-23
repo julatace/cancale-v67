@@ -61,7 +61,7 @@ exclus par `HORS_MODULES` d'`audit-traduction-restes` ; aucun plafond relevé. C
 et `src/rechercheReglages.js` (24 > 23), venu de train 6 tel quel.
 
 Preuves : `node scripts/audit-ia-offre-unique.cjs --mutations` (17/17 mutations tuées ; rouge sur l'arbre d'avant) ;
-`audit-ia-offre-extension` mis à la grille (11/11) ; `audit-gratuits-legers` (G6), `audit-publier-seul` (S2) mis à jour.
+`audit-ia-offre-app` (ex-`audit-ia-offre-extension` côté app, renommé le 23 déc. : le train ext 14 a un audit du même nom pour background.js) mis à la grille (11/11) ; `audit-gratuits-legers` (G6), `audit-publier-seul` (S2) mis à jour.
 
 ## IA en ligne fermée aux clients jusqu'au verdict « PRÊT »
 

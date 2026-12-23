@@ -1,126 +1,96 @@
 #!/usr/bin/env node
-// ════════════════════════════════════════════════════════════════════════════
-//  audit-ia-offre-extension — L'OFFRE EXTENSION (10 €) ET LE GRATUIT N'ONT AUCUNE IA (22 déc. 2026)
-//  Julien : « simulation 10 balles, il y a pas d'IA ». La porte est UNE : `apiModele` (src/iaNavigateur.js) rend null
-//  quand le plan publié par le serveur est 'gratuit' ou 'extension' ; `publierAbonnement` (src/abonnement/etatAbonnement.js)
-//  la pose ; le propriétaire de l'installation et « pas su » ne sont jamais bridés.
-//  Ce banc EXÉCUTE les vrais modules (import ESM) avec un faux `window.LanguageModel`, puis vérifie qu'aucun fichier de
-//  src/ ne lit l'API Prompt de Chrome sans passer par la porte.
-//  `--racine <dossier>` : jouer sur un autre arbre (rouge sur origin/main : la porte n'existe pas).
-//  `--mutations` : chaque garde affaiblie doit rendre le banc rouge.
-// ════════════════════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════════
+//  AUDIT — L'IA DE L'EXTENSION SUIT L'OFFRE (22 déc., décision de Julien : « l'offre Extension à 10 € n'a AUCUNE IA,
+//  ni Chrome ni en ligne ; l'IA commence à Tout VRM »). Le VRAI background.js (scripts/_fond-vm.cjs), une fausse IA de
+//  Chrome TOUJOURS disponible (`LanguageModel`), le serveur répond le plan :
+//   O1 Gratuit, Extension, Solo ⇒ `raEtatIA` = « horsoffre » et `raDemanderIA` rend null (l'IA n'est JAMAIS appelée) ;
+//   O2 Tout VRM (`pro`) et Illimité ⇒ « disponible », et la réponse de l'IA est lue ;
+//   O3 abonnement pas encore exigé (ok sans plan) ⇒ comme avant, l'IA marche ;
+//   O4 serveur muet et rien en mémoire ⇒ « offrepassu » (« pas su » ne vaut pas oui), l'IA n'est pas appelée ;
+//   O5 le panneau a un texte pour chaque état (vrm-badge.js `RAC_IA`, clés de vrm-ui.js en 5 langues).
+//  `--prouve` : chaque mutation (porte retirée, ou « pas su » pris pour oui) doit rendre l'audit ROUGE.
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
-const fs = require('fs');
-const path = require('path');
-const os = require('os');
-const { pathToFileURL } = require('url');
+const fs = require('fs'), os = require('os'), path = require('path');
+const R = path.join(__dirname, '..');
+const { faireFond } = require('./_fond-vm.cjs');
+const BG = path.join(R, 'vinted-sync-extension', 'background.js');
+const BADGE = path.join(R, 'vinted-sync-extension', 'vrm-badge.js');
+const UI = path.join(R, 'vinted-sync-extension', 'vrm-ui.js');
 
-const args = process.argv.slice(2);
-const iR = args.indexOf('--racine');
-const RACINE = iR >= 0 ? path.resolve(args[iR + 1]) : path.resolve(__dirname, '..');
-const MUTER = args.includes('--mutations');
+const MUTATIONS = {
+  'sans-porte': [BG, "  if (offre === 'non') return 'horsoffre';\n  if (offre !== 'oui') return 'offrepassu';\n", ''],
+  'pas-su-vaut-oui': [BG, "  if (offre !== 'oui') return 'offrepassu';\n", ''],
+  'extension-ouverte': [BG, "  if (planTout(plan)) return 'oui';\n  if (pm && pm.ok === true && plan === null) return 'oui';",
+    "  if (planTout(plan) || plan === 'extension') return 'oui';\n  if (pm && pm.ok === true && plan === null) return 'oui';"],
+  // (22 déc. soir) l'IA est comprise à 19,99 € (Tout VRM, `pro`) ET à 24,99 € (`illimite`) : une porte qui ne laisse passer que
+  //    « pro » doit rougir (O2).
+  'illimite-refuse': [BG, "function planTout(plan) { return plan === 'pro' || plan === 'illimite'; }", "function planTout(plan) { return plan === 'pro'; }"],
+};
 
-const MUTATIONS = [
-  // (23 déc., train app 6) UNE règle (`iaPermise`, plan-regle.js), UNE source (le plan courant de planVentes, posé par la
-  // réponse du serveur) ; « pas su » FERMÉ (« pas su ne vaut pas oui »), propriétaire `illimite`, ancien solo gardé.
-  ['porte retirée de apiModele', 'src/iaNavigateur.js', '    if (!porte()) return null;\n', ''],
-  ['extension ouverte à l’IA (règle unique)', 'api/_lib/plan-regle.js', '  ia: PLAN_PRO,', '  ia: PLAN_EXTENSION,'],
-  ['gratuit ouvert à l’IA (règle unique)', 'api/_lib/plan-regle.js', 'gratuit: 0, extension: 1,', 'gratuit: 2, extension: 1,'],
-  ['liste recopiée dans l’app', 'src/abonnement/porteIa.js', 'if (iaPermise(r && r.plan)) return true;', "if (!['gratuit'].includes(r && r.plan)) return true;"],
-  ['« pas su » ⇒ IA ouverte', 'api/_lib/plan-regle.js', "(typeof plan === 'string' && RANG_OFFRE[plan] != null && offreOuvre(plan, 'ia'))", "offreOuvre(plan, 'ia')"],
-  ['« pas su » ⇒ IA ouverte (porte)', 'src/abonnement/porteIa.js', '    if (iaPermise(r && r.plan)) return true;', '    if (!r || r.plan == null || iaPermise(r.plan)) return true;'],
-  ['plan jamais posé par la réponse du serveur', 'src/abonnement/planVentes.js', "suivreAbonnement((x) => { if (x && typeof x === 'object' && x.ok !== false) poser(regleVentes(x)); });", ''],
-  ['propriétaire bridé', 'api/_lib/plan-regle.js', 'if (x.proprietaire === true) return Object.freeze({ plan: PLAN_ILLIMITE,', 'if (x.proprietaire === true) return Object.freeze({ plan: null,'],
-  ['ancien solo bridé', 'api/_lib/plan-regle.js', 'solo: 2, pro: 2,', 'solo: 1, pro: 2,'],
-  ['porte jamais posée par l’entrée de l’app', 'src/main.jsx', "import './abonnement/porteIa.js';", '// (retiré)'],
-  ['lecture directe de LanguageModel', 'src/ReponsesRapidesApp.jsx', 'const apiIaPresente = () => { try { return !!apiModele(); } catch (_) { return false; } };', "const apiIaPresente = () => !!(typeof window !== 'undefined' && window.LanguageModel);"],
-];
-
-function copierArbre(src) {
-  const dst = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-ia-offre-'));
-  fs.mkdirSync(path.join(dst, 'src'), { recursive: true });
-  fs.cpSync(path.join(src, 'src'), path.join(dst, 'src'), { recursive: true });
-  fs.cpSync(path.join(src, 'api', '_lib'), path.join(dst, 'api', '_lib'), { recursive: true });
-  fs.copyFileSync(path.join(src, 'package.json'), path.join(dst, 'package.json'));
-  return dst;
-}
-
-const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map((l) => l.replace(/(^|[^:'"`\\])\/\/.*$/, '$1')).join('\n');
-
-function listerSources(dir, acc = []) {
-  for (const n of fs.readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, n.name);
-    if (n.isDirectory()) listerSources(p, acc);
-    else if (/\.(js|jsx|mjs)$/.test(n.name)) acc.push(p);
+async function juger(mutation) {
+  let ko = 0;
+  const dit = (c, m, d) => { if (!c) ko++; if (!mutation) console.log((c ? '✅ ' : '❌ ') + m + (c || d === undefined ? '' : ' — ' + JSON.stringify(d))); };
+  let src = BG;
+  if (mutation) {
+    const [f, a, b] = MUTATIONS[mutation]; let s = fs.readFileSync(f, 'utf8');
+    if (!s.includes(a)) throw new Error('mutation non applicable : ' + mutation);
+    src = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'audit-ia-offre-')), 'background.js'); fs.writeFileSync(src, s.replace(a, b));
   }
-  return acc;
-}
-
-async function jouer(racine) {
-  const ko = [];
-  const ok = (cond, quoi) => { if (!cond) ko.push(quoi); };
-  const fichier = (r) => path.join(racine, r);
-  if (!fs.existsSync(fichier('src/iaNavigateur.js'))) return ['src/iaNavigateur.js absent'];
-  // Le module i18n de l'app lit `localStorage` et `navigator` : un décor minimal suffit (aucun réseau).
-  globalThis.localStorage = globalThis.localStorage || { getItem: () => null, setItem() {}, removeItem() {} };
-  let ia, abo;
-  try {
-    ia = await import(pathToFileURL(fichier('src/iaNavigateur.js')).href);   // la même instance que celle de porteIa
-    abo = await import(pathToFileURL(fichier('src/abonnement/etatAbonnement.js')).href);   // la MÊME instance que planVentes
-    await import(pathToFileURL(fichier('src/abonnement/porteIa.js')).href);   // pose la porte (comme src/main.jsx)
-  } catch (e) { return ['import impossible : ' + e.message]; }
-  if (typeof ia.iaPermiseParOffre !== 'function') return ['porte de l\'offre absente (iaPermiseParOffre)'];
-  const faux = { LanguageModel: { create: async () => ({ prompt: async () => '{}', destroy() {} }), availability: async () => 'available' } };
-  const ferme = async (quoi) => {
-    ok(ia.apiModele(faux) === null, `${quoi} : apiModele doit rendre null`);
-    ok((await ia.etatModele({ w: faux })) === 'absente', `${quoi} : etatModele doit dire « absente »`);
-    ok((await ia.ouvrirSession({ w: faux })) === null, `${quoi} : aucune session`);
-    if (typeof ia.imageDisponible === 'function') ok((await ia.imageDisponible({ w: faux })) === false, `${quoi} : image indisponible`);
+  const fond = (reponse) => {
+    const appels = { n: 0 };
+    const LanguageModel = {
+      availability: async () => 'available',
+      create: async () => ({ prompt: async () => { appels.n++; return '{"texte":"Bonjour, oui il est toujours disponible."}'; }, destroy() {} }),
+    };
+    const f = faireFond({ src, globales: { LanguageModel }, vrm: async (e) => (e.mode !== 'permis' ? null : reponse) });
+    return { f, appels };
   };
-  const ouverte = async (quoi) => {
-    ok(ia.apiModele(faux) === faux.LanguageModel, `${quoi} : l'IA de Chrome doit être permise`);
-    ok((await ia.etatModele({ w: faux })) === 'disponible', `${quoi} : etatModele « disponible »`);
+  const essai = async (reponse) => {
+    const { f, appels } = fond(reponse);
+    const etat = await f.ctx.raEtatIA().catch((e) => 'err:' + e);
+    const lu = await f.ctx.raDemanderIA('system', 'texte', null).catch(() => 'err');
+    return { etat, lu, appels: appels.n };
   };
-  ok(/^import '\.\/abonnement\/porteIa\.js';/m.test(fs.readFileSync(fichier('src/main.jsx'), 'utf8')), 'src/main.jsx pose la porte de l’IA (import de porteIa.js)');
-  // 1. « Pas su » (rien de publié encore) : FERMÉE — l'écran attend, jamais une IA ouverte par défaut.
-  await ferme('« pas su » (rien de lu)');
-  // 2. Le plan publié par le serveur (la même instance de module que celle qu'importe iaNavigateur).
-  const pub = (x) => abo.publierAbonnement(x);
-  for (const plan of ['extension', 'gratuit']) { pub({ ok: true, plan, acces: true, statut: 'active' }); await ferme(`${plan} publié`); }
-  for (const plan of ['pro', 'illimite', 'solo']) { pub({ ok: true, plan, acces: true, statut: 'active' }); await ouverte(`${plan} publié`); }
-  pub({ ok: true, plan: 'extension', proprietaire: true, acces: true });
-  await ouverte('propriétaire (plan extension)');
-  pub({ ok: true, plan: 'zzz', acces: true });
-  await ferme('plan illisible');
-  // 3. Aucun fichier ne lit l'API Prompt sans la porte.
-  for (const f of listerSources(fichier('src'))) {
-    const rel = path.relative(racine, f).split(path.sep).join('/');
-    if (rel === 'src/iaNavigateur.js') continue;
-    const t = sansCommentaires(fs.readFileSync(f, 'utf8'));
-    ok(!/\bLanguageModel\b|\bai\s*(?:&&\s*\w+\.ai\s*)?\.\s*languageModel\b|\.ai\.languageModel/.test(t), `${rel} lit l'API Prompt de Chrome sans passer par apiModele`);
+  for (const plan of ['gratuit', 'extension', 'solo']) {
+    const r = await essai({ status: 200, body: { ok: true, plan, quota: null } });
+    dit(r.etat === 'horsoffre' && r.lu === null && r.appels === 0, `O1 plan ${plan} ⇒ « horsoffre », l'IA jamais appelée`, r);
+  }
+  {
+    const r = await essai({ status: 403, body: { ok: false, plan: 'extension', raison: 'plan' } });
+    dit(r.etat === 'horsoffre' && r.lu === null && r.appels === 0, 'O1 plan extension refusé (403) ⇒ « horsoffre »', r);
+  }
+  for (const plan of ['pro', 'illimite']) {
+    const r = await essai({ status: 200, body: { ok: true, plan, quota: null } });
+    dit(r.etat === 'disponible' && r.lu && typeof r.lu.texte === 'string' && r.appels === 1, `O2 plan ${plan} ⇒ « disponible », la réponse est lue`, r);
+  }
+  {
+    const r = await essai({ status: 200, body: { ok: true, plan: null, quota: null } });
+    dit(r.etat === 'disponible' && r.appels === 1, 'O3 abonnement pas encore exigé ⇒ l\'IA marche comme avant', r);
+  }
+  {
+    const r = await essai({ reseau: true });
+    dit(r.etat !== 'disponible' && r.lu === null && r.appels === 0, 'O4 serveur muet ⇒ pas « disponible », l\'IA pas appelée', r);
+  }
+  // O5 — le panneau.
+  const badge = fs.readFileSync(BADGE, 'utf8'), ui = fs.readFileSync(UI, 'utf8');
+  const m = badge.match(/const RAC_IA = \{([^}]*)\}/);
+  const cles = {}; if (m) for (const x of m[1].matchAll(/(\w+):\s*'(\w+)'/g)) cles[x[1]] = x[2];
+  for (const etat of ['horsoffre', 'offrepassu']) {
+    const k = cles[etat];
+    const ligne = k ? (ui.split('\n').find((l) => l.trim().startsWith(k + ':')) || '') : '';
+    dit(k && ['fr', 'en', 'es', 'it', 'de'].every((lg) => new RegExp('\\b' + lg + ':\\s*"[^"]+"').test(ligne)), `O5 l'état « ${etat} » a son texte en 5 langues (${k || '—'})`);
   }
   return ko;
 }
 
 (async () => {
-  const ko = await jouer(RACINE);
-  if (ko.length) { console.log('ROUGE audit-ia-offre-extension :\n  - ' + ko.join('\n  - ')); }
-  else console.log('VERT audit-ia-offre-extension : Extension (10 €) et Gratuit sans IA ; « pas su » fermé ; Solo, Pro, Illimité, propriétaire libres ; une seule porte.');
-  if (!MUTER) process.exit(ko.length ? 1 : 0);
-  if (ko.length) process.exit(1);
-  let vivantes = 0;
-  for (const [nom, rel, avant, apres] of MUTATIONS) {
-    const arbre = copierArbre(RACINE);
-    try {
-      const f = path.join(arbre, rel);
-      const t = fs.readFileSync(f, 'utf8');
-      if (!t.includes(avant)) { console.log(`  mutation « ${nom} » : texte introuvable (banc à mettre à jour)`); vivantes++; continue; }
-      fs.writeFileSync(f, t.replace(avant, apres));
-      const r = await jouer(arbre);
-      console.log(`  mutation « ${nom} » : ${r.length ? 'tuée' : 'VIVANTE'}`);
-      if (!r.length) vivantes++;
-    } finally { fs.rmSync(arbre, { recursive: true, force: true }); }
+  if (process.argv.includes('--prouve')) {
+    let ok = true;
+    for (const mu of Object.keys(MUTATIONS)) { const k = await juger(mu); console.log((k > 0 ? '✅ mutation ' : '❌ mutation SANS effet ') + mu + ' ⇒ ' + k + ' rouge(s)'); if (!k) ok = false; }
+    process.exit(ok ? 0 : 1);
   }
-  console.log(vivantes ? `ROUGE : ${vivantes} mutation(s) vivante(s)` : `VERT : ${MUTATIONS.length}/${MUTATIONS.length} mutations tuées`);
-  process.exit(vivantes ? 1 : 0);
+  const ko = await juger(null);
+  console.log(ko ? `❌ audit-ia-offre-extension : ${ko} rouge(s)` : '✅ audit-ia-offre-extension : tout est vert');
+  process.exit(ko ? 1 : 0);
 })();

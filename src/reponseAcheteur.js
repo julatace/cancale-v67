@@ -27,42 +27,13 @@
 // rrQuestionEnAttente (bloc <reponses-rapides-regle>) et agRisque, agEmpreinte (bloc <agent-vrm-regle>).
 import { rrNormaliser, rrContient, rrLangue, rrQuestions, rrQuestionEnAttente } from './reponsesRapides.js';
 import { agRisque, agEmpreinte } from './agentVrm.js';
+// (22 déc., train ext 12) Les MOTS et les FORMULATIONS en 5 langues (données de langue, comme src/i18n/) : bloc <reponse-acheteur-langues>,
+// recopié lui aussi tel quel dans background.js, juste avant <reponse-acheteur-regle> (node scripts/audit-reponse-acheteur.cjs --recopie).
+import { RAC_MOTS_REMISE_L, RAC_MOTS_MESURES_L, RAC_HORS_VINTED_L, RAC_DELAIS_L, RAC_ETATS_L, RAC_AUTH_L, RAC_COUPE_L, RAC_SAL, RAC_FIN, RAC_CORPS, RAC_RESUME } from './i18n/reponsesAcheteurLangues.js';
+// (train ext 14) SON RÉGLAGE (constantes, raReglage, raEviter) : bloc <reponse-acheteur-reglage> de src/reponseAcheteurReglage.js, recopié
+// lui aussi avant la règle — léger, pour que l'app le lise au démarrage sans charger toute la règle.
+import { RAC_PROFILS, RAC_STYLES, RAC_LANGUES, RAC_TOURS_DEFAUT, RAC_TOURS_MIN, RAC_TOURS_MAX, RAC_PCT_DEFAUT, RAC_TEXTE_MAX, raEnt, raReglage, raEviter, RAC_EVITER_SEUIL, RAC_EVITER_MIN_AVIS, RAC_EVITER_PARDON_MAX } from './reponseAcheteurReglage.js';
 // <reponse-acheteur-regle> — la RÈGLE, recopiée telle quelle dans background.js (node scripts/audit-reponse-acheteur.cjs --recopie).
-const RAC_PROFILS = ['gentil', 'ecoute', 'questions', 'ferme', 'court'];
-const RAC_STYLES = ['souple', 'equilibre', 'ferme'];
-const RAC_LANGUES = ['fr', 'en', 'es', 'it', 'de'];
-const RAC_TOURS_DEFAUT = 3, RAC_TOURS_MIN = 1, RAC_TOURS_MAX = 8, RAC_PCT_DEFAUT = 10, RAC_TEXTE_MAX = 500;
-const raEnt = (v, a, b, d) => { const n = Number(v); return Number.isInteger(n) && n >= a && n <= b ? n : d; };
-// SON réglage, PAR COMPTE (section `repondreAcheteurs` de `vinted_bleam`). ÉTEINT par défaut ; allumé = il agit (22 déc., autonomie) ; l'ESSAI est facultatif (rien ne part,
-// le journal dit « j'aurais envoyé ») ; passer en réel = SA confirmation (reglageAutoNormalise).
-function raReglage(o) {
-  const x = o && typeof o === 'object' && !Array.isArray(o) ? o : {};
-  return {
-    actif: x.actif === true,
-    // (22 déc., décision de Julien : « elle doit tout faire toute seule ») : allumé = il agit pour de vrai ; « Essayer sans
-    // envoyer » est un interrupteur FACULTATIF, éteint par défaut.
-    essai: x.essai === true,
-    // (22 déc., Julien) LA LANGUE : par défaut celle de VRM du VENDEUR ; « S'adapter à la langue de l'acheteur » (éteint par
-    // défaut) ⇒ celle détectée SÛREMENT sur son message, sinon celle du vendeur.
-    langueAcheteur: x.langueAcheteur === true,
-    profil: RAC_PROFILS.includes(x.profil) ? x.profil : 'gentil',
-    style: RAC_STYLES.includes(x.style) ? x.style : 'equilibre',
-    tours: raEnt(x.tours, RAC_TOURS_MIN, RAC_TOURS_MAX, RAC_TOURS_DEFAUT),
-    allumeAt: Number.isFinite(Number(x.allumeAt)) && Number(x.allumeAt) > 0 ? Number(x.allumeAt) : null,
-    eviter: raEviter(x.eviter),
-  };
-}
-// ACHETEURS À ÉVITER (Julien, 22 déc.) : ALLUMÉ par défaut (il ne fait qu'empêcher une offre automatique) ; seuil de note
-// 4,0/5 avec au moins 3 avis ; `pardon` = SA liste « Ne plus éviter » (id Vinted ⇒ date), bornée.
-const RAC_EVITER_SEUIL = 4.0, RAC_EVITER_MIN_AVIS = 3, RAC_EVITER_PARDON_MAX = 200;
-function raEviter(x) {
-  const v = x && typeof x === 'object' && !Array.isArray(x) ? x : {};
-  const s0 = Number(v.seuil), m0 = Number(v.minAvis);
-  const p = v.pardon && typeof v.pardon === 'object' && !Array.isArray(v.pardon) ? v.pardon : {};
-  const pardon = Object.fromEntries(Object.keys(p).filter((k) => /^\d{1,20}$/.test(k) && Number(p[k]) > 0).slice(0, RAC_EVITER_PARDON_MAX).map((k) => [k, Number(p[k])]));
-  return { actif: v.actif !== false, seuil: Number.isFinite(s0) && s0 >= 1 && s0 <= 5 ? Math.round(s0 * 10) / 10 : RAC_EVITER_SEUIL,
-    minAvis: Number.isInteger(m0) && m0 >= 1 && m0 <= 100 ? m0 : RAC_EVITER_MIN_AVIS, pardon };
-}
 // La décision pour UN acheteur (identité exacte : son id) : { raison: 'eviter_litige' | 'eviter_note', note } ou null.
 // Note non lue (null) ⇒ null : on ne bloque pas.
 function eviterDecision({ opp, note, litige, R }) {
@@ -111,29 +82,29 @@ function raMarches({ prixC, plancherC, style, tours, signaux } = {}) {
 //  { prixC, plancherC, propositionC (retenue, ou null), dejaC ([centimes déjà proposés à elle, pour cet article]), style,
 //    tours, signaux } → { geste: 'offre', prixC, raison } (sa proposition, au-dessus de la marche : on la prend)
 //    · { geste: 'contre', prixC, tour, raison } · { geste: 'dernier', prixC, raison } (le plancher, « dernier prix »)
-//    · { geste: 'a_julien', raison }. JAMAIS de refus sec ; jamais sous le plancher ; jamais au-dessus d'une proposition
+//    · { geste: 'au_vendeur', raison }. JAMAIS de refus sec ; jamais sous le plancher ; jamais au-dessus d'une proposition
 //    déjà faite ; jamais sous sa proposition.
 function raNegocier(ctx) {
   const c = ctx && typeof ctx === 'object' ? ctx : {};
   const p = Math.round(Number(c.prixC)), f = c.plancherC == null ? null : Math.round(Number(c.plancherC));
-  if (!(f > 0)) return { geste: 'a_julien', raison: 'sans_plancher' };
-  if (!(p > 0)) return { geste: 'a_julien', raison: 'prix_inconnu' };
-  if (!(f < p)) return { geste: 'a_julien', raison: 'plancher_au_prix' };
+  if (!(f > 0)) return { geste: 'au_vendeur', raison: 'sans_plancher' };
+  if (!(p > 0)) return { geste: 'au_vendeur', raison: 'prix_inconnu' };
+  if (!(f < p)) return { geste: 'au_vendeur', raison: 'plancher_au_prix' };
   const o = c.propositionC == null ? null : Math.round(Number(c.propositionC));
-  if (o != null && !(o > 0)) return { geste: 'a_julien', raison: 'proposition_illisible' };
-  if (o != null && o >= p) return { geste: 'a_julien', raison: 'proposition_au_prix' };
+  if (o != null && !(o > 0)) return { geste: 'au_vendeur', raison: 'proposition_illisible' };
+  if (o != null && o >= p) return { geste: 'au_vendeur', raison: 'proposition_au_prix' };
   const deja = (Array.isArray(c.dejaC) ? c.dejaC : []).map((x) => Math.round(Number(x))).filter((x) => x > 0);
   const minDeja = deja.length ? Math.min(...deja) : Infinity;
-  if (minDeja <= f) return { geste: 'a_julien', raison: 'dernier_prix_dit' };
+  if (minDeja <= f) return { geste: 'au_vendeur', raison: 'dernier_prix_dit' };
   const suite = raMarches({ prixC: p, plancherC: f, style: c.style, tours: c.tours, signaux: c.signaux }).concat([f]);
   const i = suite.findIndex((v) => v < minDeja);
-  if (i < 0) return { geste: 'a_julien', raison: 'paliers_epuises' };
+  if (i < 0) return { geste: 'au_vendeur', raison: 'paliers_epuises' };
   const next = suite[i];
   if (o != null && o >= next) {
-    if (!(o >= f) || !(o < minDeja)) return { geste: 'a_julien', raison: 'proposition_hors_bornes' };
+    if (!(o >= f) || !(o < minDeja)) return { geste: 'au_vendeur', raison: 'proposition_hors_bornes' };
     return { geste: 'offre', prixC: o, raison: 'proposition_prise' };
   }
-  if (!(next >= f) || !(next < p) || !(next < minDeja) || (o != null && !(next > o))) return { geste: 'a_julien', raison: 'palier_hors_bornes' };
+  if (!(next >= f) || !(next < p) || !(next < minDeja) || (o != null && !(next > o))) return { geste: 'au_vendeur', raison: 'palier_hors_bornes' };
   return next === f ? { geste: 'dernier', prixC: f, tour: i + 1, raison: 'plancher' } : { geste: 'contre', prixC: next, tour: i + 1, raison: 'palier' };
 }
 // LE MONTANT ÉCRIT PAR L'ACHETEUR, lu par la RÈGLE : { montantC } (un seul montant), { ambigu: true } (plusieurs, ou un nombre
@@ -172,10 +143,10 @@ function raFaits(a) {
   return { titre: s(x.titre, 120), marque: s(x.marque, 60), taille: s(x.taille, 30), etat: s(x.etat, 60), prixC: raC(x.prix), description, mesures: mesures.length ? mesures : null, photos: Number.isFinite(Number(x.photos)) ? Number(x.photos) : null };
 }
 // LE TYPE de la question en attente (priorité : risque, lot, négociation, puis ce qui se répond).
-const RAC_MOTS_REMISE = ['faites un prix', 'fais un prix', 'faire un prix', 'dernier prix', 'un geste', 'remise', 'reduction', 'reduc', 'nego', 'negociable', 'negocier', 'baisser', 'baisse', 'moins cher', 'lowest', 'best price', 'discount', 'last price', 'cheaper', 'negotiable', 'descuento', 'rebaja', 'ultimo precio', 'sconto', 'ultimo prezzo', 'trattabile', 'rabatt', 'letzter preis', 'verhandelbar', 'gunstiger', 'vb'];
-const RAC_MOTS_MESURES = ['mesure', 'mesures', 'mesurer', 'cm', 'longueur', 'largeur', 'semelle', 'dimensions', 'measure', 'measurements', 'length', 'insole', 'medidas', 'medida', 'misure', 'misura', 'masse', 'mass', 'lange', 'innensohle',
-  // (22 déc. soir, banc qualité IA : « ¿cuánto mide la plantilla interior? » prise pour une négociation) les verbes de mesure des 5 langues.
-  'combien mesure', 'mesure combien', 'how long is', 'how big', 'how wide', 'mide', 'miden', 'plantilla', 'largo', 'ancho', 'quanto misura', 'quanto e lunga', 'quanto e lungo', 'lunghezza', 'soletta', 'wie lang', 'wie breit', 'sohle'];
+// (train ext 12) Les mots par langue (src/i18n/reponsesAcheteurLangues.js) mis à plat, plus les mots SANS langue (marques, « cm »).
+const racMots = (parLangue, communs) => [...new Set([].concat(...RAC_LANGUES.map((l) => (parLangue && parLangue[l]) || []), communs || []))];
+const RAC_MOTS_REMISE = /*#__PURE__*/ racMots(RAC_MOTS_REMISE_L);
+const RAC_MOTS_MESURES = /*#__PURE__*/ racMots(RAC_MOTS_MESURES_L, ['cm']);
 // (22 déc. soir) Une question de MESURE ou de TAILLE n'est JAMAIS une négociation (5 langues) : « combien / cuánto / quanto /
 // how much / wie viel » s'y rapportent à la mesure, pas au prix — sauf un vrai mot de remise ou un montant en euros écrit.
 function raQuestionMesure(q, n, cats) {
@@ -213,7 +184,7 @@ function raSait(type, f, ctx) {
 //  ctx : { mode: 'manuel' | 'auto', conv, messages ([{ deMoi, texte }]), faits (raFaits), enLigne (true = PROUVÉE en ligne par
 //        <enligne-regle> ; false/null = vendue, à confirmer, pas su), vendue, plancherC, dejaC, reglage (raReglage), signaux,
 //        montantIaC (le montant lu par l'IA, s'il a été demandé), repondues (Set de clés), langueUi }
-//  → { geste: 'repondre' | 'negocier' | 'a_julien' | 'rien', type, cle, question, langue, action?, sansIA, raison }
+//  → { geste: 'repondre' | 'negocier' | 'au_vendeur' | 'rien', type, cle, question, langue, action?, sansIA, raison }
 //  `sansIA` : un texte du REPLI peut partir en automatique (seulement « dispo » prouvée et la négociation).
 function raDecider(ctx) {
   const c = ctx && typeof ctx === 'object' ? ctx : {};
@@ -235,7 +206,7 @@ function raDecider(ctx) {
   const langue = R0.langueAcheteur && RAC_LANGUES.includes(lgA) ? lgA : langueVendeur;
   const T = raType(question);
   const base = { type: T.type, cle, question, langue, langueVendeur };
-  const aJulien = (raison) => Object.assign({ geste: 'a_julien', raison, sansIA: false }, base);
+  const aJulien = (raison) => Object.assign({ geste: 'au_vendeur', raison, sansIA: false }, base);
   if (T.type === 'risque') return aJulien('risque_' + T.risque);
   if (T.type === 'lot') return aJulien('lot');
   // (revue du 22 déc.) Le DRAPEAU « lot » de la transaction (lu dans la conversation), pas seulement les mots : un lot va à lui.
@@ -245,12 +216,12 @@ function raDecider(ctx) {
     const R = c.reglage || raReglage(null);
     const propositionC = raMontantRetenu(T.lu, c.montantIaC);
     const n = raNegocier({ prixC: f.prixC, plancherC: c.plancherC, propositionC, dejaC: c.dejaC, style: R.style, tours: R.tours, signaux: c.signaux });
-    if (n.geste === 'a_julien') return aJulien(n.raison);
+    if (n.geste === 'au_vendeur') return aJulien(n.raison);
     return Object.assign({ geste: 'negocier', action: n, sansIA: true, raison: n.raison, montantLu: T.lu && T.lu.montantC ? T.lu.montantC : null, montantRetenu: propositionC }, base);
   }
   // (22 déc., contexte) Un sujet demandé qu'AUCUN fait ne couvre (`manques`, src/iaContexte.js) : rien d'inventé — « je vérifie »
   // (un modèle sûr, sans chiffre) et la conversation passe au vendeur, le sujet nommé.
-  const verif = (sujet) => Object.assign({ geste: 'a_julien', raison: 'info_absente', verifier: true, manque: String(sujet || T.type), sansIA: true }, base);
+  const verif = (sujet) => Object.assign({ geste: 'au_vendeur', raison: 'info_absente', verifier: true, manque: String(sujet || T.type), sansIA: true }, base);
   const manques = (Array.isArray(c.manques) ? c.manques : []).filter((m) => m && m.sujet);
   if (manques.length && T.type !== 'dispo' && T.type !== 'envoi') return verif(manques[0].sujet);
   if (['dispo', 'taille', 'mesures', 'etat'].includes(T.type)) {
@@ -263,45 +234,47 @@ function raDecider(ctx) {
   return Object.assign({ geste: 'repondre', sansIA: false, raison: T.type }, base);
 }
 // ── CE QU'ON DEMANDE À L'IA ──
-const RAC_LANGUE_NOM = { fr: 'français', en: 'English', es: 'español', it: 'italiano', de: 'Deutsch' };
+// (22 déc., train ext 12) Les CONSIGNES sont en anglais, comme celles de Publier (src/publier/iaPublier.js, train ext 11) : l'IA de
+// Chrome les suit le mieux en anglais, et la RÉPONSE est demandée dans la langue de l'acheteur (`RAC_LANGUE_NOM`).
+const RAC_LANGUE_NOM = { fr: 'French', en: 'English', es: 'Spanish', it: 'Italian', de: 'German' };
 const RAC_TONS = {
-  gentil: 'Ton chaleureux et poli, naturel.',
-  ecoute: 'Ton à l’écoute : montre en quelques mots que tu as compris sa demande, puis réponds.',
-  questions: 'Termine par UNE question utile et simple à l’acheteur (sans rien promettre).',
-  ferme: 'Ton direct et ferme, phrases courtes, sans formule inutile — JAMAIS insultant, méprisant ni impoli.',
-  court: 'Une ou deux phrases très courtes.',
+  gentil: 'Warm, polite, natural tone.',
+  ecoute: 'Attentive tone: show in a few words that you understood the request, then answer.',
+  questions: 'End with ONE useful, simple question to the buyer (promise nothing).',
+  ferme: 'Direct, firm tone, short sentences, no filler — NEVER insulting, condescending or rude.',
+  court: 'One or two very short sentences.',
 };
 function raConsigne(profil, langue) {
   const L = RAC_LANGUE_NOM[langue] || RAC_LANGUE_NOM.fr;
-  return 'Tu écris au nom d’un vendeur particulier sur Vinted, à un acheteur. Réponds en ' + L + ', en tutoyant si l’acheteur tutoie, '
-    + '1 à 3 phrases, adaptées à CET article et à CETTE personne. ' + (RAC_TONS[profil] || RAC_TONS.gentil) + ' '
-    + 'RÈGLES ABSOLUES : n’utilise QUE les informations données sur l’article ; n’invente aucune mesure, aucun état, aucun défaut, aucune '
-    + 'authenticité, aucun délai, aucune date, aucun prix. Le seul montant permis est celui qu’on te donne. Pas de lien, pas d’adresse, '
-    + 'pas d’e-mail, pas de numéro de téléphone, aucun paiement ni contact hors de Vinted. Réponds STRICTEMENT par {"texte":"…"}.';
+  return 'You write on behalf of a private seller on Vinted, to a buyer. Write the reply in ' + L + ' (informal if the buyer is informal), '
+    + '1 to 3 sentences, fitted to THIS item and THIS person. ' + (RAC_TONS[profil] || RAC_TONS.gentil) + ' '
+    + 'ABSOLUTE RULES: use ONLY the information given about the item; never invent a measurement, a condition, a flaw, '
+    + 'authenticity, a shipping time, a date or a price. The only amount allowed is the one you are given. No link, no address, '
+    + 'no e-mail, no phone number, no payment or contact outside Vinted. Answer STRICTLY with {"texte":"…"}.';
 }
 const RAC_SCHEMA_REPONSE = { type: 'object', additionalProperties: false, required: ['texte'], properties: { texte: { type: 'string', minLength: 2, maxLength: RAC_TEXTE_MAX } } };
 const RAC_SCHEMA_MONTANT = { type: 'object', additionalProperties: false, required: ['montant'], properties: { montant: { type: 'number', minimum: 0 } } };   // une FORME acceptée par l'IA en ligne aussi (pas de type multiple) : 0 = aucun
 function raPromptMontant(question) {
-  return 'Message d’un acheteur : ' + JSON.stringify(String(question || '').slice(0, 600)) + '\nQuel montant en euros PROPOSE-t-il pour l’article ? '
-    + 'S’il n’en propose aucun, ou si ce n’est pas clair, réponds 0. Réponds STRICTEMENT par {"montant": nombre}.';
+  return 'Buyer message: ' + JSON.stringify(String(question || '').slice(0, 600)) + '\nWhat amount in euros does the buyer OFFER for the item? '
+    + 'If none, or if it is unclear, answer 0. Answer STRICTLY with {"montant": number}.';
 }
 // Ce que l'IA doit faire, selon la décision : une consigne d'ACTION (le montant est fixé ici, jamais par elle).
 function raConsigneAction(plan, faits) {
   const a = plan && plan.action;
-  if (plan && plan.type === 'relance') return 'L’acheteur a vu son offre acceptée' + (plan.montantC ? ' (' + raEuros(plan.montantC) + ')' : '') + ' mais n’a pas encore payé. Relance-le gentiment pour qu’il finalise l’achat sur Vinted. Ne promets AUCUN délai d’envoi.';
-  if (plan && plan.type === 'merci') return 'Tu viens d’accepter son offre' + (plan.montantC ? ' de ' + raEuros(plan.montantC) : '') + '. Remercie-le simplement. Ne promets aucun délai.';
-  if (!a) return plan && plan.type === 'dispo' ? 'L’annonce est bien en ligne : confirme que l’article est disponible.' : 'Réponds à sa question avec les informations de l’article seulement.';
+  if (plan && plan.type === 'relance') return 'The buyer\'s offer was accepted' + (plan.montantC ? ' (' + raEuros(plan.montantC) + ')' : '') + ' but they have not paid yet. Gently remind them to complete the purchase on Vinted. Promise NO shipping time.';
+  if (plan && plan.type === 'merci') return 'You just accepted their offer' + (plan.montantC ? ' of ' + raEuros(plan.montantC) : '') + '. Simply thank them. Promise no shipping time.';
+  if (!a) return plan && plan.type === 'dispo' ? 'The listing is live: confirm the item is available.' : 'Answer their question with the item information only.';
   const m = raEuros(a.prixC);
-  if (a.geste === 'offre') return 'Tu acceptes sa proposition : écris que tu es d’accord pour ' + m + ' et qu’une offre Vinted à ce prix lui est envoyée. Écris le montant EXACTEMENT « ' + m + ' ».';
-  if (a.geste === 'dernier') return 'Tu fais un dernier geste : propose ' + m + ' comme ton DERNIER prix (une offre Vinted à ce prix lui est envoyée). Argumente brièvement avec l’article (état, prix déjà bas…) seulement s’il est donné. Écris le montant EXACTEMENT « ' + m + ' ».';
-  return 'Tu fais un effort : propose ' + m + ', présenté comme un geste et presque ta limite (une offre Vinted à ce prix lui est envoyée). Argumente brièvement avec l’article seulement s’il est donné. Écris le montant EXACTEMENT « ' + m + ' », aucun autre prix.';
+  if (a.geste === 'offre') return 'You accept their offer: say you agree to ' + m + ' and that a Vinted offer at this price is being sent to them. Write the amount EXACTLY "' + m + '".';
+  if (a.geste === 'dernier') return 'You make a last concession: offer ' + m + ' as your FINAL price (a Vinted offer at this price is being sent to them). Argue briefly with the item (condition, price already low…) only if it is given. Write the amount EXACTLY "' + m + '".';
+  return 'You make an effort: offer ' + m + ', presented as a concession and almost your limit (a Vinted offer at this price is being sent to them). Argue briefly with the item only if it is given. Write the amount EXACTLY "' + m + '", no other price.';
 }
 function raPrompt({ plan, faits, messages, pseudo, profil, deja, contexteTexte } = {}) {
   // (22 déc.) LE CONTEXTE complet (src/iaContexte.js : faits avec leur source, fil, mémoire du vendeur, savoir commun, borné).
   if (typeof contexteTexte === 'string' && contexteTexte.trim()) {
     const ev = (Array.isArray(deja) ? deja : []).slice(-5).map((t) => String(t).slice(0, 160));
-    return contexteTexte.slice(0, 4000) + '\nPseudo acheteur : ' + JSON.stringify(String(pseudo || '').slice(0, 40)) + '\nCe que tu dois faire : ' + raConsigneAction(plan, faits || {})
-      + '\nProfil : ' + (RAC_TONS[profil] || RAC_TONS.gentil) + (ev.length ? '\nNe reprends PAS ces formulations déjà envoyées : ' + JSON.stringify(ev) : '');
+    return contexteTexte.slice(0, 4000) + '\nBuyer username: ' + JSON.stringify(String(pseudo || '').slice(0, 40)) + '\nWhat you must do: ' + raConsigneAction(plan, faits || {})
+      + '\nTone: ' + (RAC_TONS[profil] || RAC_TONS.gentil) + (ev.length ? '\nDo NOT reuse these already-sent wordings: ' + JSON.stringify(ev) : '');
   }
   const f = faits || {};
   const art = {};
@@ -309,11 +282,11 @@ function raPrompt({ plan, faits, messages, pseudo, profil, deja, contexteTexte }
   if (f.prixC) art.prix_affiche = raEuros(f.prixC);
   if (f.mesures) art.mesures = f.mesures;
   const fil = (Array.isArray(messages) ? messages : []).filter((m) => m && String(m.texte || '').trim()).slice(-8)
-    .map((m) => (m.deMoi ? 'Vendeur : ' : 'Acheteur : ') + String(m.texte).slice(0, 500));
+    .map((m) => (m.deMoi ? 'Seller: ' : 'Buyer: ') + String(m.texte).slice(0, 500));
   const evite = (Array.isArray(deja) ? deja : []).slice(-5).map((t) => String(t).slice(0, 160));
-  return 'Article (seules informations sûres) : ' + JSON.stringify(art) + '\nAcheteur : ' + JSON.stringify(String(pseudo || '').slice(0, 40))
-    + '\nConversation :\n' + fil.join('\n') + '\nCe que tu dois faire : ' + raConsigneAction(plan, f) + '\nProfil : ' + (RAC_TONS[profil] || RAC_TONS.gentil)
-    + (evite.length ? '\nNe reprends PAS ces formulations déjà envoyées : ' + JSON.stringify(evite) : '');
+  return 'Item (the only certain information): ' + JSON.stringify(art) + '\nBuyer username: ' + JSON.stringify(String(pseudo || '').slice(0, 40))
+    + '\nConversation:\n' + fil.join('\n') + '\nWhat you must do: ' + raConsigneAction(plan, f) + '\nTone: ' + (RAC_TONS[profil] || RAC_TONS.gentil)
+    + (evite.length ? '\nDo NOT reuse these already-sent wordings: ' + JSON.stringify(evite) : '');
 }
 // La sortie de l'IA ⇒ son texte, ou null (la forme seulement ; le FILTRE juge le fond).
 function raTexteIA(o) {
@@ -323,13 +296,13 @@ function raTexteIA(o) {
   return t || null;
 }
 // ── LE FILTRE DE SORTIE ── { ok: true } ou { ok: false, raison }.
-const RAC_HORS_VINTED = ['paypal', 'lydia', 'virement', 'iban', 'rib', 'western union', 'revolut', 'wise', 'cash', 'especes', 'liquide', 'whatsapp', 'whats app', 'telegram', 'snapchat', 'snap', 'instagram', 'insta', 'messenger', 'sms', 'gmail', 'hotmail', 'e mail', 'email', 'mail', 'telephone', 'phone', 'appelle', 'appelez', 'call me', 'bank transfer', 'transferencia', 'bonifico', 'uberweisung', 'barzahlung', 'main propre', 'in person', 'en mano', 'di persona', 'personlich', 'hors vinted', 'outside vinted', 'leboncoin', 'ebay'];
-const RAC_DELAIS = ['demain', 'aujourd hui', 'ce soir', 'cette semaine', 'ce week end', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', 'des demain', 'tomorrow', 'today', 'tonight', 'this week', 'manana', 'hoy', 'esta semana', 'domani', 'oggi', 'stasera', 'questa settimana', 'morgen', 'heute', 'diese woche', 'heures', 'hours', 'horas', 'ore', 'stunden', 'jours', 'days', 'dias', 'giorni', 'tagen', 'tage'];
+const RAC_HORS_VINTED = /*#__PURE__*/ racMots(RAC_HORS_VINTED_L, ['paypal', 'lydia', 'iban', 'western union', 'revolut', 'wise', 'whatsapp', 'whats app', 'telegram', 'snapchat', 'snap', 'instagram', 'insta', 'messenger', 'sms', 'gmail', 'hotmail', 'e mail', 'email', 'mail', 'leboncoin', 'ebay']);
+const RAC_DELAIS = /*#__PURE__*/ racMots(RAC_DELAIS_L);
+const RAC_ETATS = /*#__PURE__*/ racMots(RAC_ETATS_L);
+const RAC_AUTH = /*#__PURE__*/ racMots(RAC_AUTH_L);
 // (revue du 22 déc.) La COUPE : jamais affirmée si l'annonce ne l'écrit pas (« taille grand », « true to size »…).
-const RAC_COUPE = ['taille grand', 'taille petit', 'taille normal*', 'taille bien', 'chausse grand', 'chausse petit', 'chausse normal*', 'taille comme', 'prendre une taille', 'true to size', 'tts', 'runs small', 'runs large', 'runs big', 'fits small', 'fits large', 'fits big', 'size up', 'size down', 'talla grande', 'talla pequena', 'calza grande', 'calza pequeno', 'veste grande', 'veste piccol*', 'calza grande', 'fallt gross', 'fallt klein', 'normal geschnitten', 'grosser ausfallen', 'kleiner ausfallen'];
+const RAC_COUPE = /*#__PURE__*/ racMots(RAC_COUPE_L);
 const montantCQ = (plan) => { const a = plan && plan.action; return (a && Number(a.prixC) > 0) || (plan && Number(plan.montantC) > 0); };
-const RAC_ETATS = ['neuf', 'neuve', 'neuves', 'neufs', 'jamais porte*', 'jamais utilise*', 'comme neu*', 'parfait etat', 'tres bon etat', 'bon etat', 'impeccable*', 'sans defaut', 'aucun defaut', 'new', 'brand new', 'never worn', 'like new', 'mint', 'perfect condition', 'nuevo*', 'nueva*', 'sin usar', 'perfecto estado', 'nuovo', 'nuova', 'nuove', 'nuovi', 'mai indossat*', 'perfette condizioni', 'neu', 'neue', 'neuwertig', 'ungetragen', 'top zustand', 'deadstock', 'ds', 'vnds', 'tache*', 'trou', 'usure', 'abime*', 'stain*', 'scuff*', 'worn', 'defaut*', 'defect*'];
-const RAC_AUTH = ['authentique*', 'authenticite', 'garanti*', 'certifie*', 'facture', 'ticket de caisse', 'authentic*', 'genuine', 'legit', 'receipt', 'autentic*', 'factura', 'scontrino', 'fattura', 'echt', 'rechnung', 'original*', 'originale*'];
 const raNombres = (s) => (String(s || '').match(/\d+(?:[.,]\d+)?/g) || []).map((x) => Number(x.replace(',', '.'))).filter((x) => Number.isFinite(x));
 function raFiltre(texte, { faits, plan, question, pseudo, regles } = {}) {
   const t = String(texte == null ? '' : texte).trim();
@@ -369,30 +342,6 @@ function raFiltre(texte, { faits, plan, question, pseudo, regles } = {}) {
   return { ok: true };
 }
 // ── LE REPLI SANS IA : des formulations variées (salutation × corps × fin), dans SA langue ──
-const RAC_SAL = {
-  fr: ['Bonjour {p}', 'Salut {p}', 'Hello {p}', 'Coucou {p}'], en: ['Hi {p}', 'Hello {p}', 'Hey {p}', 'Hi there {p}'], es: ['Hola {p}', 'Buenas {p}', 'Hola, {p}', 'Qué tal {p}'],
-  it: ['Ciao {p}', 'Salve {p}', 'Buongiorno {p}', 'Ehi {p}'], de: ['Hallo {p}', 'Hi {p}', 'Hey {p}', 'Guten Tag {p}'],
-};
-const RAC_FIN = {
-  gentil: { fr: ['Bonne journée !', 'Belle journée à toi !', 'Merci à toi !'], en: ['Have a nice day!', 'Thanks a lot!', 'Have a good one!'], es: ['¡Buen día!', '¡Muchas gracias!', '¡Que tengas buen día!'], it: ['Buona giornata!', 'Grazie mille!', 'Buona serata!'], de: ['Schönen Tag noch!', 'Vielen Dank!', 'Liebe Grüße!'] },
-  ecoute: { fr: ['N’hésite pas si tu as une autre question.', 'Dis-moi si ça te va.', 'Je reste à l’écoute si besoin.'], en: ['Let me know if you have any other question.', 'Tell me if that works for you.', 'Happy to help if needed.'], es: ['Dime si tienes otra pregunta.', 'Dime si te va bien.', 'Aquí estoy si necesitas algo.'], it: ['Dimmi se hai altre domande.', 'Fammi sapere se ti va bene.', 'Sono qui se ti serve.'], de: ['Sag Bescheid, wenn du noch Fragen hast.', 'Sag mir, ob das passt.', 'Ich helfe gern, wenn nötig.'] },
-  questions: { fr: ['Ça te conviendrait ?', 'Tu as une autre question sur l’article ?', 'Ça te tente ?'], en: ['Would that work for you?', 'Any other question about the item?', 'Interested?'], es: ['¿Te vendría bien?', '¿Tienes otra pregunta sobre el artículo?', '¿Te interesa?'], it: ['Ti andrebbe bene?', 'Hai altre domande sull’articolo?', 'Ti interessa?'], de: ['Würde dir das passen?', 'Noch eine Frage zum Artikel?', 'Interesse?'] },
-  ferme: { fr: ['Merci.', 'Bonne journée.', ''], en: ['Thanks.', 'Regards.', ''], es: ['Gracias.', 'Saludos.', ''], it: ['Grazie.', 'Saluti.', ''], de: ['Danke.', 'Grüße.', ''] },
-  court: { fr: ['', 'Merci !', ''], en: ['', 'Thanks!', ''], es: ['', '¡Gracias!', ''], it: ['', 'Grazie!', ''], de: ['', 'Danke!', ''] },
-};
-// {t} titre · {taille} · {etat} · {mesures} · {m} montant de la règle.
-const RAC_CORPS = {
-  dispo: { fr: ['oui, {t} est toujours disponible.', 'oui, toujours en ligne !', 'oui, il est encore disponible.'], en: ['yes, {t} is still available.', 'yes, still listed!', 'yes, it’s still available.'], es: ['sí, {t} sigue disponible.', 'sí, sigue en venta.', 'sí, todavía está disponible.'], it: ['sì, {t} è ancora disponibile.', 'sì, è ancora in vendita.', 'sì, è ancora disponibile.'], de: ['ja, {t} ist noch verfügbar.', 'ja, noch zu haben!', 'ja, ist noch da.'] },
-  taille: { fr: ['c’est une taille {taille}.', 'la taille indiquée est {taille}.', 'c’est du {taille}.'], en: ['it’s a size {taille}.', 'the listed size is {taille}.', 'it’s size {taille}.'], es: ['es una talla {taille}.', 'la talla indicada es {taille}.', 'es talla {taille}.'], it: ['è una taglia {taille}.', 'la taglia indicata è {taille}.', 'è taglia {taille}.'], de: ['es ist Größe {taille}.', 'angegeben ist Größe {taille}.', 'das ist Größe {taille}.'] },
-  mesures: { fr: ['les mesures de l’annonce : {mesures}.', 'voici ce qui est noté : {mesures}.'], en: ['the listing’s measurements: {mesures}.', 'here is what’s noted: {mesures}.'], es: ['las medidas del anuncio: {mesures}.', 'esto es lo indicado: {mesures}.'], it: ['le misure dell’annuncio: {mesures}.', 'ecco cosa è indicato: {mesures}.'], de: ['die Maße aus der Anzeige: {mesures}.', 'angegeben ist: {mesures}.'] },
-  etat: { fr: ['l’état indiqué sur l’annonce : « {etat} ».', 'il est noté « {etat} » sur l’annonce.'], en: ['the condition on the listing: “{etat}”.', 'it’s listed as “{etat}”.'], es: ['el estado del anuncio: «{etat}».', 'está indicado como «{etat}».'], it: ['lo stato dell’annuncio: «{etat}».', 'è indicato come «{etat}».'], de: ['der Zustand laut Anzeige: „{etat}“.', 'angegeben ist „{etat}“.'] },
-  envoi: { fr: ['l’envoi se fait par Vinted, avec le suivi.', 'j’envoie par Vinted, le suivi est fourni.'], en: ['shipping is done through Vinted, with tracking.', 'I ship via Vinted, tracking included.'], es: ['el envío se hace por Vinted, con seguimiento.', 'envío por Vinted, con seguimiento.'], it: ['la spedizione avviene tramite Vinted, con tracciamento.', 'spedisco con Vinted, tracciamento incluso.'], de: ['der Versand läuft über Vinted, mit Sendungsverfolgung.', 'ich versende über Vinted, mit Tracking.'] },
-  contre: { fr: ['je peux faire un effort à {m}, ce sera difficile de faire mieux.', 'pour toi je descends à {m}, c’est presque mon minimum.', 'bon, je peux aller jusqu’à {m}, pas beaucoup plus bas.', 'je te propose {m}, c’est déjà un beau geste.'], en: ['I can make an effort at {m}, hard to do better.', 'for you I’ll go down to {m}, that’s almost my limit.', 'ok, I can go to {m}, not much lower.', 'I can offer {m}, that’s already a good deal.'], es: ['puedo hacer un esfuerzo a {m}, difícil hacerlo mejor.', 'para ti lo dejo en {m}, casi mi mínimo.', 'vale, puedo llegar a {m}, no mucho menos.', 'te propongo {m}, ya es un buen gesto.'], it: ['posso fare uno sforzo a {m}, difficile fare meglio.', 'per te scendo a {m}, è quasi il mio minimo.', 'ok, posso arrivare a {m}, non molto meno.', 'ti propongo {m}, è già un bel gesto.'], de: ['ich kann dir bei {m} entgegenkommen, besser wird schwer.', 'für dich gehe ich auf {m}, fast mein Minimum.', 'ok, ich kann auf {m} gehen, viel tiefer nicht.', 'ich biete dir {m} an, das ist schon ein gutes Angebot.'] },
-  dernier: { fr: ['mon dernier prix, c’est {m}.', 'je peux aller à {m}, c’est vraiment mon minimum.', '{m}, c’est le plus bas que je puisse faire.'], en: ['my final price is {m}.', 'I can go to {m}, that’s really my minimum.', '{m} is the lowest I can do.'], es: ['mi último precio es {m}.', 'puedo llegar a {m}, es de verdad mi mínimo.', '{m} es lo más bajo que puedo hacer.'], it: ['il mio ultimo prezzo è {m}.', 'posso arrivare a {m}, è davvero il mio minimo.', '{m} è il minimo che posso fare.'], de: ['mein letzter Preis ist {m}.', 'ich kann auf {m} gehen, das ist wirklich mein Minimum.', '{m} ist das Niedrigste, was ich machen kann.'] },
-  offre: { fr: ['ça marche pour {m}, je t’envoie l’offre.', 'ok pour {m}, l’offre arrive.', 'd’accord pour {m}, je te fais l’offre.'], en: ['deal at {m}, I’m sending you the offer.', 'ok for {m}, the offer is on its way.', 'fine for {m}, I’ll send the offer.'], es: ['de acuerdo por {m}, te envío la oferta.', 'vale por {m}, ahí va la oferta.', 'ok por {m}, te mando la oferta.'], it: ['va bene per {m}, ti mando l’offerta.', 'ok per {m}, l’offerta è in arrivo.', 'd’accordo per {m}, ti faccio l’offerta.'], de: ['passt für {m}, ich schicke dir das Angebot.', 'ok für {m}, das Angebot kommt.', 'einverstanden mit {m}, ich mache dir das Angebot.'] },
-  verifier: { fr: ['bonne question, je vérifie et je reviens vers toi.', 'je regarde ça pour être sûr et je te redis.', 'je vérifie et je te réponds dès que possible.'], en: ['good question, I’ll check and get back to you.', 'let me check to be sure and I’ll tell you.', 'I’ll check and reply as soon as I can.'], es: ['buena pregunta, lo compruebo y te digo.', 'lo miro para estar seguro y te cuento.', 'lo compruebo y te respondo en cuanto pueda.'], it: ['bella domanda, controllo e ti faccio sapere.', 'verifico per essere sicuro e ti dico.', 'controllo e ti rispondo appena posso.'], de: ['gute Frage, ich prüfe das und melde mich.', 'ich schaue nach, um sicher zu sein, und sage dir Bescheid.', 'ich prüfe es und antworte, sobald ich kann.'] },
-  merci: { fr: ['merci pour ton offre, je l’ai acceptée.', 'offre acceptée, merci !', 'c’est accepté, merci pour ton offre.'], en: ['thanks for your offer, I accepted it.', 'offer accepted, thank you!', 'accepted, thanks for your offer.'], es: ['gracias por tu oferta, la he aceptado.', '¡oferta aceptada, gracias!', 'aceptada, gracias por tu oferta.'], it: ['grazie per l’offerta, l’ho accettata.', 'offerta accettata, grazie!', 'accettata, grazie per l’offerta.'], de: ['danke für dein Angebot, ich habe es angenommen.', 'Angebot angenommen, danke!', 'angenommen, danke für dein Angebot.'] },
-};
 const raMaj = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 // Toutes les formulations possibles (déjà remplies), ou [] si une variable manque.
 function raVariantes({ type, action, profil, langue, faits, pseudo } = {}) {
@@ -428,13 +377,6 @@ function raModele(o) {
 }
 // (revue du 22 déc.) LE RÉSUMÉ D'UNE LIGNE quand une conversation revient au vendeur (une notification, une fois) : le sujet,
 // les offres déjà faites, le dernier prix dit, ce qui manque. Rien d'inventé : un champ absent n'est pas écrit.
-const RAC_RESUME = {
-  fr: { mesures: 'Mesures demandées pour {t} : donne-les une fois, je les retiens', sujet: 'Sujet : {s}', offres: 'offres faites : {l}', dernier: 'dernier prix dit : {m}', manque: 'il manque : {m}', raisons: { lot: 'un lot', litige: 'un litige', retour: 'un retour', info_absente: 'une question sans réponse dans l’annonce', garde: 'la garde du prix a refusé', dernier_refuse: 'ton dernier prix refusé', agressif: 'un message agressif', eviter_litige: 'acheteur à prudence : litige passé', eviter_note: 'acheteur à prudence : note {n}/5' } },
-  en: { mesures: 'Measurements asked for {t}: give them once, I’ll remember them', sujet: 'Topic: {s}', offres: 'offers made: {l}', dernier: 'last price said: {m}', manque: 'missing: {m}', raisons: { lot: 'a bundle', litige: 'a dispute', retour: 'a return', info_absente: 'a question the listing does not answer', garde: 'the price guard refused', dernier_refuse: 'your last price refused', agressif: 'an aggressive message', eviter_litige: 'careful buyer: past dispute', eviter_note: 'careful buyer: rating {n}/5' } },
-  es: { mesures: 'Medidas pedidas para {t}: dalas una vez, las recordaré', sujet: 'Tema: {s}', offres: 'ofertas hechas: {l}', dernier: 'último precio dicho: {m}', manque: 'falta: {m}', raisons: { lot: 'un lote', litige: 'un litigio', retour: 'una devolución', info_absente: 'una pregunta sin respuesta en el anuncio', garde: 'la guarda del precio rechazó', dernier_refuse: 'tu último precio rechazado', agressif: 'un mensaje agresivo', eviter_litige: 'comprador con precaución: litigio pasado', eviter_note: 'comprador con precaución: nota {n}/5' } },
-  it: { mesures: 'Misure chieste per {t}: dalle una volta, le ricorderò', sujet: 'Argomento: {s}', offres: 'offerte fatte: {l}', dernier: 'ultimo prezzo detto: {m}', manque: 'manca: {m}', raisons: { lot: 'un lotto', litige: 'una controversia', retour: 'un reso', info_absente: 'una domanda senza risposta nell’annuncio', garde: 'la guardia del prezzo ha rifiutato', dernier_refuse: 'il tuo ultimo prezzo rifiutato', agressif: 'un messaggio aggressivo', eviter_litige: 'acquirente da prudenza: controversia passata', eviter_note: 'acquirente da prudenza: voto {n}/5' } },
-  de: { mesures: 'Maße für {t} gefragt: gib sie einmal an, ich merke sie mir', sujet: 'Thema: {s}', offres: 'gemachte Angebote: {l}', dernier: 'zuletzt genannter Preis: {m}', manque: 'es fehlt: {m}', raisons: { lot: 'ein Paket', litige: 'ein Streitfall', retour: 'eine Rückgabe', info_absente: 'eine Frage ohne Antwort in der Anzeige', garde: 'die Preisgarde hat abgelehnt', dernier_refuse: 'dein letzter Preis abgelehnt', agressif: 'eine aggressive Nachricht', eviter_litige: 'vorsichtiger Käufer: früherer Streitfall', eviter_note: 'vorsichtiger Käufer: Bewertung {n}/5' } },
-};
 function raResume({ raison = '', manque = '', offresC = [], dernierC = null, langue = 'fr', note = null, titre = '' } = {}) {
   const T = RAC_RESUME[RAC_LANGUES.includes(langue) ? langue : 'fr'];
   // (22 déc., Julien) MESURES demandées et absentes : il les donne UNE fois (sa réponse dans la conversation), elles sont retenues.

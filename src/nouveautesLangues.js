@@ -174,6 +174,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['L’IA risponde agli acquirenti', 'Risponde da sola e ti avvisa solo se si blocca.'],
     de: ['Die KI antwortet Käufern', 'Sie antwortet selbst und meldet sich nur, wenn sie hängt.'],
   },
+  'cloud-annonces': {
+    en: ['Cloud: your kept listings, relisted', 'A listing that came back goes again in one tap.'],
+    es: ['Nube: tus anuncios guardados, de nuevo a la venta', 'Un anuncio que volvió sale de nuevo con un toque.'],
+    it: ['Cloud: i tuoi annunci conservati, rimessi in vendita', 'Un annuncio tornato riparte con un tocco.'],
+    de: ['Cloud: deine gespeicherten Anzeigen, wieder im Verkauf', 'Eine zurückgekommene Anzeige geht mit einem Tipp wieder raus.'],
+  },
   'vinted-a-change': {
     en: ['Admin: has Vinted changed?', 'A Vinted change, seen here only.'],
     es: ['Administración: ¿ha cambiado Vinted?', 'Un cambio de Vinted, visto solo aquí.'],
@@ -336,6 +342,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Kops: reso da fare, sull’acquisto', 'Scadenza letta, anello ed etichetta di reso.'],
     de: ['Kops: Rücksendung fällig, beim Kauf', 'Frist gelesen, Ring und Rücksendeetikett.'],
   },
+  'une-seule-face': {
+    en: ['Labels printed on one side only', 'The PDF asks for it; the step is shown once.'],
+    es: ['Etiquetas impresas a una sola cara', 'El PDF lo pide; el gesto se muestra una vez.'],
+    it: ['Etichette stampate su un solo lato', 'Il PDF lo chiede; il gesto si mostra una volta.'],
+    de: ['Etiketten nur einseitig gedruckt', 'Das PDF verlangt es; der Schritt wird einmal gezeigt.'],
+  },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
     es: ['Tu empresa: se pide una sola vez', '«No, gracias» basta; todo sigue en Facturas.'],
@@ -450,6 +462,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Collega una vendita a un acquisto Kops', 'I tuoi acquisti Kops in «Collega un acquisto», segnati Kops.'],
     de: ['Verkauf mit Kops-Kauf verknüpfen', 'Deine Kops-Käufe in „Kauf verknüpfen“, als Kops markiert.'],
   },
+  'offres-finales': {
+    en: ['Three plans: Free, Extension, All of VRM', 'Free, €10 the extension, €20 all of VRM with Kops.'],
+    es: ['Tres planes: Gratis, Extensión, Todo VRM', 'Gratis, 10 € la extensión, 20 € todo VRM con Kops.'],
+    it: ['Tre piani: Gratis, Estensione, Tutto VRM', 'Gratis, 10 € l’estensione, 20 € tutto VRM con Kops.'],
+    de: ['Drei Tarife: Kostenlos, Erweiterung, VRM komplett', 'Kostenlos, 10 € die Erweiterung, 20 € VRM komplett mit Kops.'],
+  },
   'captes-en-surbrillance': {
     en: ['New items highlighted', 'What arrives stays highlighted until you see it.'],
     es: ['Lo nuevo resaltado', 'Lo que llega queda resaltado hasta que lo veas.'],
@@ -467,12 +485,6 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['La IA en línea, también en el móvil', 'Desde 19,99 €: 25 anuncios al mes. A 24,99 €: sin límite.'],
     it: ['L’IA online, anche sul telefono', 'Da 19,99 €: 25 annunci al mese. A 24,99 €: senza limiti.'],
     de: ['Online-KI, auch am Handy', 'Ab 19,99 €: 25 Anzeigen pro Monat. Für 24,99 €: ohne Limit.'],
-  },
-  'offres-finales': {
-    en: ['Three plans: Free, Extension, All of VRM', 'Free, €10 the extension, €20 all of VRM with Kops.'],
-    es: ['Tres planes: Gratis, Extensión, Todo VRM', 'Gratis, 10 € la extensión, 20 € todo VRM con Kops.'],
-    it: ['Tre piani: Gratis, Estensione, Tutto VRM', 'Gratis, 10 € l’estensione, 20 € tutto VRM con Kops.'],
-    de: ['Drei Tarife: Kostenlos, Erweiterung, VRM komplett', 'Kostenlos, 10 € die Erweiterung, 20 € VRM komplett mit Kops.'],
   },
   'kops-points-relais': {
     en: ['Kops: the pickup point of each purchase', 'Arrives at shows the point, the code and all of Kops.'],

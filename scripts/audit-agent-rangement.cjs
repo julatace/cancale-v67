@@ -45,7 +45,7 @@ async function juger(racine, bavard = true) {
   try { M = charger(racine); } catch (e) { dit(false, 'les modules se chargent', String(e.message || e).slice(0, 200)); return { ok, ko, rouges }; }
   const { plan: P, ent: E, ia: IA, nav: N } = M;
   // (23 déc., intégration IA) « pas su » ferme l'IA (plan-regle.js `iaPermise`) : le banc publie une offre qui la comprend (19,99 €).
-  if (N && typeof N.poserPorteIA === 'function') N.poserPorteIA(() => true);   // la porte du plan (« pas su » fermé) est jugée par audit-ia-offre-extension
+  if (N && typeof N.poserPorteIA === 'function') N.poserPorteIA(() => true);   // la porte du plan (« pas su » fermé) est jugée par audit-ia-offre-app
   const dire = (cle, v) => (cle === 'rgt.nom.meuble' ? `${v.type} ${v.n}` : cle.startsWith('etag.type.') ? cle.slice(10) : cle.startsWith('rgt.piece.') ? cle.slice(10) : cle);
   // Joue une suite de réponses ; chaque réponse est { attendu: id de question, v | texte }.
   const jouer = (ctx, reponses) => {

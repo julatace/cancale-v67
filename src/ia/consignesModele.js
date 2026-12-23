@@ -27,11 +27,12 @@ export function consigneLot(lot, euros) {
 }
 
 // src/iaEnLigne.js — l'annonce depuis les photos (IA de Chrome ; la consigne serveur vit dans api/_lib/ia-en-ligne.js).
-export const CONSIGNE_ANNONCE = 'Tu rédiges l’annonce d’un article d’occasion à partir de ses photos et de ce qu’en dit le vendeur, en français. '
-  + 'Titre court et précis (marque, modèle, taille si sûre). Description honnête, 3 à 6 phrases, sans prix, sans délai, sans promesse d’authenticité ni d’état que tu ne vois pas. '
-  + 'Hashtags et mots-clés : 5 à 10 chacun, les mots que les acheteurs tapent vraiment (ex. « pull col rond »), JAMAIS une autre marque que celle de l’article. '
-  + 'Pour la catégorie, la marque, la taille, l’état, les couleurs et la matière : UNIQUEMENT une valeur des listes proposées, sinon une chaîne vide. '
-  + 'Retouches : pour chaque photo, une correction douce de luminosité, contraste, saturation (de -0.3 à 0.3) et la rotation qui la redresse ; jamais rien qui cache un défaut.';
+// (23 déc.) le texte du train ext 12, en anglais (l'annonce, elle, est écrite en français).
+export const CONSIGNE_ANNONCE = 'You write the listing of a second-hand item for Vinted France from its photos and what the seller says about it. Write the title, description, hashtags and keywords in French. '
+  + 'Short, precise title (brand, model, size if certain). Honest description, 3 to 6 sentences, no price, no shipping time, no promise of authenticity or of a condition you cannot see. '
+  + 'Hashtags and keywords: 5 to 10 each, the words buyers really type (e.g. "pull col rond"), NEVER a brand other than the item\'s. '
+  + 'For category, brand, size, condition, colours and material: ONLY a value copied word for word from the given lists, otherwise an empty string. '
+  + 'Retouching: for each photo, a gentle correction of brightness, contrast, saturation (from -0.3 to 0.3) and the rotation that straightens it; never anything that hides a flaw.';
 export const TEXTE_PHOTOS_SEULES = 'Le vendeur n’a rien écrit : seulement les photos.';
 
 // src/publier/annonceVinted.js — la description réécrite, et la langue de l'annonce dite dans les faits.
@@ -49,7 +50,7 @@ export const consigneChoix = (AUCUNE) => 'Tu aides un vendeur à publier un arti
 export const QUESTION_IA = 'Image 1 is the item to match. Image 2 is candidate A, image 3 is candidate B. Which candidate shows the SAME physical shoe pair as image 1 (same colours, same wear, same defects, same details)? Answer "A", "B", or "aucun" if you cannot tell.';
 
 // src/reponseAcheteurApp.js — relire un montant écrit par l'acheteur.
-export const CONSIGNE_MONTANT = 'Tu lis un montant dans un message. Réponds en JSON.';
+export const CONSIGNE_MONTANT = 'You read an amount in a message. Answer in JSON.';   // (23 déc.) en anglais, comme le train ext 14
 
 // src/robot/assistant/comprendre.js — ranger la question du vendeur dans un outil.
 export const consigneIA = () => 'Tu ranges la question d’un vendeur dans UN outil de la liste. Tu ne réponds jamais à la question, tu ne donnes '

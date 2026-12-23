@@ -7,7 +7,6 @@
 //     IDENTIQUE par la règle et par l'IA (raMontantRetenu).
 //   · `plancherDe()` : prix mini posé à côté du N°, sinon achat + SON %, sinon rien (aucune négociation).
 // Rien ici n'écrit ni n'envoie : l'envoi passe par le chemin existant (porte `peutAgir`, l'extension, ses plafonds).
-import { CONSIGNE_MONTANT } from './ia/consignesModele.js';
 import { raDecider, raFaits, raReglage, raPlancher, raConsigne, raPrompt, raTexteIA, raFiltre, raModele, raPromptMontant, raMontantIA,
   RAC_SCHEMA_REPONSE, RAC_SCHEMA_MONTANT, raLireMontant } from './reponseAcheteur.js';
 import { etatModele, ouvrirSession, demanderJSON, fermerSession, choisirMoteur } from './iaNavigateur.js';
@@ -98,11 +97,11 @@ export async function proposerReponse(o) {
   let iaEtat = null;
   // Un montant écrit par l'acheteur : l'IA le relit ; retenu seulement si elle lit LE MÊME (sinon : aucun montant retenu).
   if (plan.geste === 'negocier' && plan.question && raLireMontant(plan.question).montantC) {
-    const r = await demanderIA(c.ia, CONSIGNE_MONTANT, raPromptMontant(plan.question), RAC_SCHEMA_MONTANT, plan.langue, c.iaEnLigne, c.conv);
+    const r = await demanderIA(c.ia, 'You read an amount in a message. Answer in JSON.', raPromptMontant(plan.question), RAC_SCHEMA_MONTANT, plan.langue, c.iaEnLigne, c.conv);
     iaEtat = r.etat;
     plan = raDecider(Object.assign({}, ctx, { montantIaC: raMontantIA(r.objet) }));
   }
-  if (plan.geste === 'a_julien' && plan.verifier) {
+  if (plan.geste === 'au_vendeur' && plan.verifier) {
     // Aucun fait sur ce sujet : « je vérifie » (modèle sûr), et la conversation reste à lui — le sujet nommé.
     const tv = raModele({ type: 'verifier', profil: R.profil, langue: plan.langue, faits, pseudo: c.pseudo, deja: c.deja, question: plan.question });
     return { plan, texte: tv, source: tv ? 'modele' : null, raison: 'info_absente', manque: plan.manque, iaEtat };

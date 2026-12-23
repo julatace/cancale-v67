@@ -19,7 +19,7 @@
 // `OFFRE_MINIMALE.ia`) sur le plan COURANT de l'app — `iaOuverte` (src/abonnement/porteIa.js ← planVentes ← la réponse
 // du serveur), que porteIa.js POSE ici à son chargement (ce module n'importe rien : les bancs le copient seul).
 // Gratuit et Extension (10 €) sans IA ; porte pas encore posée ou plan « pas su » ⇒ FERMÉ ; le propriétaire
-// (`illimite`) et l'ancien solo gardés (audit-ia-offre-extension). Aucune liste recopiée, aucun second « plan courant ».
+// (`illimite`) et l'ancien solo gardés (audit-ia-offre-app). Aucune liste recopiée, aucun second « plan courant ».
 let _porteIA = () => false;
 export function poserPorteIA(f) { if (typeof f === 'function') _porteIA = f; }
 export const iaPermiseParOffre = () => { try { return _porteIA() === true; } catch (_) { return false; } };
