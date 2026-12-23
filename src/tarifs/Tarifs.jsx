@@ -19,8 +19,8 @@ import React from 'react';
 import { tr, monnaie, langueCourante, ajouterTextes } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import ChoixLangue from '../i18n/ChoixLangue.jsx';
-import { PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, PRIX_ILLIMITE_MOIS, ESSAI_JOURS } from '../accueil-reglages.js';
-import { OFFRES_VENDUES, LIMITES_OFFRES, inclusDe } from '../abonnement/offresInclus.js';   // (21 déc.) les trois offres, de la source
+import { PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, PRIX_ILLIMITE_MOIS, PRIX_EXTENSION_AN, PRIX_PRO_AN, MOIS_OFFERTS_AN, ESSAI_JOURS, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, montantCourt } from '../accueil-reglages.js';
+import { OFFRES_VENDUES, LIMITES_OFFRES, inclusDe, valeurIa } from '../abonnement/offresInclus.js';   // (21 déc.) les trois offres, de la source
 import { phraseEssaiPrix } from '../offrePublique.js';
 import fr from '../i18n/langues/fr/tarifs.js';
 import en from '../i18n/langues/en/tarifs.js';
@@ -77,7 +77,9 @@ export default function Tarifs() {
   const langue = useLangue();
   const editeur = useEditeur();
   const premiers = usePlacesPremiers();
-  React.useEffect(() => { try { document.title = tr('tarifs.titrePage'); } catch (_) {} }, [langue]);
+  // (21 déc., landing-seo) Le titre dit les offres et leurs montants (de la source), comme celui que le build écrit dans tarifs.html.
+  const nomsOffres = () => ({ nomGratuit: tr('offres.nom.gratuit'), nomExt: tr('offres.nom.extension'), nomPro: tr('offres.nom.pro') });
+  React.useEffect(() => { try { document.title = tr('tarifs.titrePage', { ...nomsOffres(), ext: montantCourt(PRIX_EXTENSION_CENTIMES, langue), pro: montantCourt(PRIX_PRO_CENTIMES, langue) }); } catch (_) {} }, [langue]);
   React.useEffect(() => suivreVisites('tarifs'), []);
   // Le montant : la valeur des CGV telle quelle en français, au format de la langue ailleurs.
   const prix = (p) => (langueCourante() === 'fr' ? `${p} €` : monnaie(Number(String(p).replace(',', '.'))));
@@ -127,7 +129,7 @@ export default function Tarifs() {
         <a className="vt-marque" href="/"><img src="/vrm-logo-v5-96.png" srcSet="/vrm-logo-v5-96.png 1x, /vrm-logo-v5-192.png 2x" alt="" width="28" height="28" /><b>VRM</b></a>
         <nav className="vt-nav-droite" aria-label={tr('accueil.nav.sections')}>
           <a href="/?connexion" className="vt-lien" data-cta-nav="connexion">{tr('auth.titre.in')}</a>
-          <a href="/?inscription" className="vt-btn vt-btn-petit vt-btn-neutre" data-cta="inscription-nav">{tr('accueil.cta.essayer')}</a>
+          <a href="/?inscription" className="vt-btn vt-btn-petit vt-btn-neutre" data-cta="inscription-nav">{tr('accueil.cta.court')}</a>
         </nav>
       </header>
       <main className="vt-in">
@@ -143,6 +145,14 @@ export default function Tarifs() {
         <section className="vt-offres" data-offres-vtools="" aria-label={tr('tarifs.offres.titre')}>
           {OFFRES_VENDUES.map(offre)}
         </section>
+        {/* (21 déc., landing-seo — conseils #67, #24) Sous les cartes, sans toucher à leur style : la réassurance (vraie) et
+            l'année (MOIS_PAYES_ANNUEL × le mois, CGV « Formule annuelle »). Les mêmes clés que la page d'accueil. */}
+        <ul className="vt-rassure" data-rassure="">
+          <li data-rassure-ligne="paiement">{tr('accueil.rassure.paiement')}</li>
+          <li data-rassure-ligne="engagement">{tr('accueil.rassure.engagement')}</li>
+          <li data-rassure-ligne="resilier">{tr('accueil.risque.resiliable')}</li>
+        </ul>
+        <p className="vt-note vt-an" data-prix-an="">{tr('accueil.offres.an', { n: MOIS_OFFERTS_AN, nomExt: tr('offres.nom.extension'), ext: prix(PRIX_EXTENSION_AN), nomPro: tr('offres.nom.pro'), pro: prix(PRIX_PRO_AN) })}</p>
 
         <section className="vt-section" aria-labelledby="vt-cmp">
           <h2 id="vt-cmp" className="vt-h2">{tr('tarifs.cmp.titre')}</h2>

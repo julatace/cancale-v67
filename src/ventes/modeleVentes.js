@@ -120,7 +120,10 @@ export function rangeeEnvoyer(f = {}) {
     compteCle: str(f.compteCle),   // (5 déc.) l'IDENTITÉ du compte (« vinted:{uid} »…, src/filtrePlateforme.js `cleCompteLigne`) : le filtre Comptes
     // (1er déc., fiabilité — « des paires vendues n'ont pas de numéro ») « N° en attente » sur TOUS les sites : une vente
     // Leboncoin, Vestiaire ou eBay sans N° le dit aussi (avant, elle se taisait). Jamais un N° deviné.
-    num: str(f.num), numDouble: !!f.numDouble, numAttendu: !str(f.num),
+    // (22 déc. soir, regard revendeur — friction 3 : une vendeuse eBay seule voyait « N° à poser » sur chaque commande) Le N° n'est
+    // ATTENDU que si VRM en donne un à ce vendeur (offre avec les numéros de VRM, ou « je numérote moi-même ») : l'écran le dit par
+    // `numAttendu: false` ; sinon aucune invitation à écrire un N° (décision du 11 déc.). Absent = comme avant.
+    num: str(f.num), numDouble: !!f.numDouble, numAttendu: !str(f.num) && f.numAttendu !== false,
     // (8 déc., cases-fixes-2) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, non peinte (src/natif/ecrans/
     // rangeeVente.jsx `enAttente`) — le N° qui arrivait poussait la taille et la date limite sous le doigt.
     numPasSu: !str(f.num) && f.numPasSu === true,

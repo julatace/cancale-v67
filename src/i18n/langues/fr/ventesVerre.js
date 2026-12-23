@@ -128,6 +128,7 @@ export default {
   "vn.g.saisieSerie": "Tous les prix d’achat à compléter",
   "vn.prixAchat.titre": "Coût d’achat · {n}/{m} renseignés",
   "vn.g.masquer": "Masquer ce colis",
+  "vn.ebayEtiquettesN": "Étiquettes sur eBay · {n}",
   "vn.g.lien.etiquette-ebay": "Bordereau eBay",
   "vn.g.lien.generer-lbc": "Générer sur Leboncoin",
   "ebayLiv.port": "Port payé par l’acheteur",

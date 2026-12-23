@@ -256,6 +256,13 @@ const CLE_GESTE = /^[\w:.-]{1,120}$/;
 // LA DÉCISION, utilisable par toute route serveur (permis, file des favoris…). `acc` : { proprietaire, obligatoire } lu
 // de la base (`vrm_acces`, au nom du vendeur). Rend { ok, status, plan, raison, message, action, quota }.
 export async function decisionServeur(owner, acc, sorte, site, { cle = null, verifier = false, compte = null, maintenant = Date.now(), rangCompteDe = null, placeLueDe = null } = {}) {
+  // (22 déc., Julien : lancement VINTED SEUL) La plateforme est-elle OUVERTE à ce compte ? (api/_lib/plateformes-ouvertes.js)
+  // Le propriétaire de l'installation : les quatre ; tout autre compte, et « pas su » : Vinted seul. Fermée ⇒ rien ne part,
+  // quel que soit le geste (capter une page compris : la sorte 'plateforme' de l'extension).
+  const proprio = estProprietaireInstallation({ uid: owner, acces: acc });
+  if (plateformePO(site) && !plateformeOuverte({ proprietaire: proprio }, site)) return { ok: false, status: 403, plan: null, raison: 'bientot', message: PHRASE_BIENTOT };
+  // Le propriétaire prouvé par VRM_OWNER_UID quand la base n'a pas répondu : il garde tout (jamais enfermé dehors).
+  if ((!acc || typeof acc !== 'object') && proprio === true) acc = { proprietaire: true, obligatoire: false };
   // (21 déc.) L'accès pas lu (`acc` absent) : pas su ⇒ rien ne part (avant, il valait « libre »).
   if (!acc || typeof acc !== 'object') return { ok: false, status: 503, plan: null, raison: 'pas-su', message: PHRASES.pasSu };
   const p = await planServeur(owner, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, maintenant });
@@ -321,6 +328,9 @@ export async function routePermis(req, res, corps, deps) {
   if (porte) { const { status: st, ...corpsP } = porte; return repondre(res, st, corpsP); }
   const d = await decisionServeur(u.id, acc, sorte, site, { cle: corps && corps.cle != null ? String(corps.cle) : null, verifier: !!(corps && corps.verifier === true), compte: corps && corps.compte != null ? String(corps.compte) : null });
   const { status, ...corpsR } = d;
+  // (22 déc.) Un oui sur Leboncoin, Vestiaire ou eBay le DIT (`ouverte`) : seul un tel oui récent sert de repli à
+  // l'extension quand le serveur se tait (un oui d'avant le lancement Vinted seul ne rouvre rien).
+  if (d.ok && plateformePO(site) && plateformePO(site) !== 'vinted') corpsR.ouverte = true;
   return repondre(res, status, corpsR);
 }
 

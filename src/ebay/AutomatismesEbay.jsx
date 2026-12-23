@@ -19,10 +19,12 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { tr, monnaie, date as dateTr, heure as heureTr, nombre } from '../i18n/index.js';
 import { appelerEbay } from '../ebayRequetes.js';
 import { Groupe, Rangee, Segmente, Bouton, Feuille, Vignette, Plaque } from '../natif/index.js';
+import { ChoixPrixEbay } from './ChoixPrixEbay.jsx';   // (22 déc., ebay-plus-22dec) SON choix de prix eBay
 import { reglagesCompte, avecReglages, BAISSE_PCT, BAISSE_JOURS, OFFRE_PCT, OFFRE_HEURES, OFFRE_PERIODE_JOURS, PALIERS_PRESETS, RELANCE_PAR_JOUR,
   MAJORATION_PCT, MASSE_PCT, MASSE_MAX, majorationDe, avecMajoration, MAJORATION_CLE, ligneMasse, unAllume, VINTED_PCT } from './automatismes.js';
 import './automatismes.css';
 import MessageApresVente from './MessageApresVente.jsx';
+import SourcesEbay from './SourcesEbay.jsx';   // (22 déc. soir) les comptes sources : « Mettre ses articles sur eBay »
 import { aCompleterEbay } from './recapPublier.js';   // (11 déc., lot ebay-publier) « À compléter pour eBay · N »   // (9 déc., lot message-vente-source) le message après la vente (moteur du CRM)
 const PCT = '\u202f%';
 
@@ -41,21 +43,29 @@ function phraseJournal(e) {
   return trOu(k, v, tr('eauto.j.autre', v));
 }
 
+// Les pseudos de ses comptes Vinted (rangés par l'app), { uid: pseudo }.
+function nomsVinted(load) {
+  const o = {};
+  try { for (const a of (load ? load('vinted_accounts', []) : []) || []) if (a && a.vinted_user_id) o[String(a.vinted_user_id)] = String(a.login || a.name || ''); } catch (_) {}
+  return o;
+}
+
 export default function AutomatismesEbay({ compte = 'principal', headers, confirm, load, save, onBrouillons, onCompleter = null }) {
   const corpsCompte = compte && compte !== 'principal' ? { compte } : {};
   const [etat, setEtat] = useState(undefined);       // undefined en cours · { ko } pas su · la lecture
   const [reglages, setReglages] = useState(null);
   const [message, setMessage] = useState('');
-  const [maj, setMaj] = useState(() => majorationDe(load ? load(MAJORATION_CLE, null) : null, compte));
   const [coches, setCoches] = useState(() => new Set());
   const [op, setOp] = useState('10');
   const [prixNeuf, setPrixNeuf] = useState('');
   const [recap, setRecap] = useState(null);
   const [resultat, setResultat] = useState(null);
 
-  const lire = useCallback(async () => {
+  const [apercuUid, setApercuUid] = useState('');
+  const lire = useCallback(async (apercu) => {
     let r;
-    try { r = await appelerEbay('autolire', { ...corpsCompte, annonces: true }, headers); }
+    const ap = typeof apercu === 'string' ? apercu : '';
+    try { r = await appelerEbay('autolire', { ...corpsCompte, annonces: true, sources: true, ...(ap ? { apercu: ap } : {}) }, headers); }
     catch (e) { r = { ok: false, ko: { raison: e.reason || 'pas-su', erreur: e.message } }; }
     setEtat(r);
     if (r && r.ok) {
@@ -82,10 +92,6 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
       if (save) { save('vrm_ebay_auto_actif', unAllume(r.reglages)); if (unAllume(r.reglages)) { try { window.dispatchEvent(new Event('vrm:planchers-ebay')); } catch (_) {} } }
       setMessage('');
     } catch (e) { setReglages(avant); setMessage(e.message || tr('eauto.erreur')); }
-  };
-  const poserMajoration = (v) => {
-    const k = Number(v); setMaj(k);
-    if (save && load) save(MAJORATION_CLE, avecMajoration(load(MAJORATION_CLE, null), compte, k));
   };
 
   if (etat === undefined) return <div className="eauto" data-eauto="lecture"><Groupe titre={tr('eauto.titre')}><Rangee titre={tr('eauto.lecture')}/></Groupe></div>;
@@ -160,16 +166,22 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
           onClick={plOk ? null : () => { try { window.dispatchEvent(new Event('vrm:planchers-ebay')); } catch (_) {} setTimeout(lire, 4000); }} fin={plOk ? null : 'chevron'}/>
       </Groupe>
 
-      {/* (9 déc., E8) Chaque NOUVELLE annonce Vinted publiée aussi sur eBay : éteint par défaut, SA confirmation pour allumer. */}
-      {moteur('vinted', <>{seg('vinted', 'pct', VINTED_PCT, (v) => (v ? '+' + v + PCT : tr('eauto.vinted.meme')))}
+      {/* (22 déc. soir) LES COMPTES SOURCES : une rangée par compte Vinted, éteinte par défaut ; le stock sur SA confirmation. */}
+      <SourcesEbay compte={compte} R={R} headers={headers} confirm={confirm} dernier={etat.dernier}
+        sources={Array.isArray(etat.sourcesVinted) ? etat.sourcesVinted.map((x) => (apercuUid === x.uid || 'apercu' in x ? x : { ...x, apercu: undefined })) : (etat.sourcesVinted === null ? null : undefined)}
+        noms={nomsVinted(load)} onReglages={(r) => setReglages(reglagesCompte(r))} onRelire={(uid) => { setApercuUid(uid || ''); return lire(uid || ''); }}/>
+      {/* (9 déc., E8) Le prix et les frais de la publication automatique (le moteur s'allume par ses comptes sources). */}
+      <Groupe titre={tr('eauto.vinted.titre')} pied={tr('eauto.vinted.pied')} attrs={{ 'data-eauto-groupe': 'vinted', 'data-eauto-moteur': 'vinted', 'data-eauto-actif': R.vinted.actif ? '1' : '0' }}>
+        <div className="eauto-choix" data-eauto-reglages="vinted">{seg('vinted', 'pct', VINTED_PCT, (v) => (v ? '+' + v + PCT : tr('eauto.vinted.meme')))}
         <Segmente libelle={tr('eauto.relance.frais')} valeur={R.vinted.gratuitSeul ? 'gratuit' : 'tout'} onChange={(v) => regler('vinted', { gratuitSeul: v === 'gratuit' })}
-          options={[{ cle: 'gratuit', libelle: tr('eauto.relance.gratuit'), attrs: { 'data-eauto-choix': 'gratuit' } }, { cle: 'tout', libelle: tr('eauto.relance.tout'), attrs: { 'data-eauto-choix': 'tout' } }]}/></>)}
+          options={[{ cle: 'gratuit', libelle: tr('eauto.relance.gratuit'), attrs: { 'data-eauto-choix': 'gratuit' } }, { cle: 'tout', libelle: tr('eauto.relance.tout'), attrs: { 'data-eauto-choix': 'tout' } }]}/></div>
+      </Groupe>
       {/* (11 déc., lot ebay-publier) Ce que le moteur n'a PAS publié faute d'un geste de LUI : chacun avec sa raison ; le
           toucher ouvre « Vendre sur eBay » sur CET article (par son identifiant Vinted). Rien n'est parti à moitié. */}
       {(() => { const l = aCompleterEbay(etat.journal); return l.length ? (
         <Groupe titre={tr('epubl.completer.titre', { n: String(l.length) })} pied={tr('epubl.completer.pied')} attrs={{ 'data-eauto-groupe': 'completer', 'data-eauto-completer': String(l.length) }}>
           {l.slice(0, 20).map((x) => (
-            <Rangee key={x.vinted} titre={tr('epubl.completer.ligne', { num: x.num, raison: x.texte || trOu('eauto.raison.' + x.raison, {}, x.raison) })} lignes={2} ton="ambre"
+            <Rangee key={x.vinted} titre={tr('epubl.completer.ligne', { num: x.num, raison: x.texte || trOu('eauto.raison.' + x.raison, { p: eur(x.plancherC) }, x.raison) })} lignes={2} ton="ambre"
               fin={onCompleter ? 'chevron' : null} onClick={onCompleter ? () => onCompleter(x.vinted) : null} attrs={{ 'data-eauto-completer-ligne': x.num }}/>
           ))}
         </Groupe>) : null; })()}
@@ -183,11 +195,9 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
       {/* (9 déc., lot message-vente-source) SON message après la vente : vide et éteint par défaut, une fois par commande. */}
       <MessageApresVente headers={headers} compte={compte} confirm={confirm}/>
 
-      <Groupe titre={tr('eauto.maj.titre')} pied={tr('eauto.maj.pied')} attrs={{ 'data-eauto-groupe': 'majoration' }}>
-        <div className="eauto-choix" data-eauto-reglages="majoration">
-          <Segmente libelle={tr('eauto.maj.titre')} valeur={String(maj)} onChange={poserMajoration} options={choix(MAJORATION_PCT, (v) => (v ? '+' + v + PCT : tr('eauto.maj.aucune')))}/>
-        </div>
-      </Groupe>
+      {/* (22 déc., ebay-plus-22dec) « Prix sur eBay » : SON choix (même prix · même net · + X % · à chaque fois), UN réglage
+          par compte rangé dans `vrm_ebay_majoration` — il remplace le seul « + x % » (gardé comme 3e choix). */}
+      <div data-eauto-groupe="majoration"><ChoixPrixEbay compte={compte} load={load} save={save}/></div>
 
       {/* La modification en masse et « Vendre un similaire » : ses annonces en ligne, chacune avec son N° et son plancher. */}
       <Groupe titre={tr('eauto.masse.titre')} pied={annonces ? tr('eauto.masse.pied', { max: String(MASSE_MAX) }) : tr('eauto.masse.pasLu')} attrs={{ 'data-eauto-groupe': 'masse' }}>

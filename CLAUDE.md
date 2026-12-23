@@ -69,7 +69,8 @@ comptabilité. Il n'est **pas développeur** et pilote tout par des sessions Cla
 6. **L'extension se livre en zip qui se dézippe en UN dossier.**
 7. **Il n'est pas développeur** : une alerte qui ne dit pas quoi faire ne sert à
    rien ; un chiffre qu'on ne peut pas vérifier est invendable.
-8. **Sur eBay, c'est l'acheteur qui paie le bordereau** (11 octobre, mot pour
+8. ⚠️ **22 déc. (Julien : « elle peut acheter, mais si le vendeur a renseigné qu'il voulait l'acheter ») : achat d'étiquette PERMIS si le vendeur l'active** (éteint par défaut), route officielle eBay (Logistics), prix exact vu puis SON toucher, jamais deux fois par commande (`api/_lib/ebay-etiquette-achat.js`, `audit-ebay-etiquette-achat`) ; jamais d'agrégateur, jamais « livraison gratuite ». Le reste de ce point vaut sans le réglage.
+   **Sur eBay, c'est l'acheteur qui paie le bordereau** (11 octobre, mot pour
    mot : « pour ebay on est d'accord c'est l'acheteur qui paye le bordereau »).
    Son compte est en livraison gérée par eBay : l'acheteur paie le port à eBay,
    eBay fournit l'étiquette prépayée. VRM n'achète **jamais** une étiquette avec
@@ -481,14 +482,8 @@ vérifier par `curl https://vrm.center/api/sante`.
 - Installer l’extension **5.780.0** (23 déc., train ext 16 ; avant : `historique-divers.md`, « Installer l’extension — 5.771 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - VRM Apprentie (19 déc.) : installer `VRM-Apprentie.zip`, publier une annonce par site avec « Apprendre » (`historique-divers.md`, fin).
-- Supabase → Authentication → Emails : recoller les **12** modèles du kit VRM.center ET leurs sujets (`docs/emails/supabase/LISEZMOI.md`, 18 déc.).
-- Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le
-  script, puis poser `EMAIL_INBOUND_SECRET` sur Vercel (l'ancien script lit encore la
-  base avec l'ancienne clé : aucune facture Pro ni lien de preuve d'adresse ne part).
 - Remplir `public/legal/editeur.js` (10 champs) ET `src/contact.js` : **tant qu'ils sont
   vides, personne ne peut payer** ; faire relire CGV et formulaire de rétractation.
-- Supabase : Site URL `https://vrm.center` et Redirect URLs, SMTP personnalisé,
-  confirmation d'email obligatoire ; (pour Discord) activer le fournisseur Discord et « Allow manual linking » (lot DJ6).
 - Décider : second cron le dimanche soir ; libellés de la barre du bas à 9 px.
 
 
