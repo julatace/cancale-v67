@@ -4359,3 +4359,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **22 déc. · Concurrents** : 9 manques, suppression jusqu'à 10 · `2026-12-22-concurrents-vinted.md`.
 - **22 déc. · Précompte URSSAF eBay + Vinted Pro, comptes pro LUS, badge « Pro », comptes reliés à l'entreprise sur SON toucher** · `2026-12-22-urssaf-precompte.md` §6 · geste : décider si CA, TVA, factures suivent les comptes reliés.
 - **22 déc. · Arrivées en mouvement, refaites SUR `src/vu/` (#2342/#2384 écartées : second registre)** : la ligne que `MarqueNouveau` allume glisse à sa place (translate + opacité, 15 ms/rangée, 12 au plus, une fois par ouverture ; mouvement réduit = fondu de la marque) · `2026-12-22-arrivees-vu.md` · audit et banc `arrivees-vu` · geste : aucun.
+
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (ext-bots)
+- **23 déc. · Budget de vitesse en mesure juste (Julien : « ok ») ; plafonds = poids réel, à redescendre par l'allègement** · `budget-vitesse.json` (`releves`) · geste : aucun.

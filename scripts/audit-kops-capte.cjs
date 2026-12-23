@@ -391,7 +391,9 @@ async function jugerRequetes(ext) {
   ok(!P.appels.some((a) => a.methode !== 'GET' && P.appels.indexOf(a) >= 4), 'R · un POST rejoué');
   ok(!P.appels.some((a, i) => i >= 4 && /feed|auth|refresh/.test(a.url)), 'R · une adresse hors liste blanche rejouée');
   const st = P.ctx.__vrmTiersLecture && P.ctx.__vrmTiersLecture();
-  ok(st && st.rejouees === 3 && st.budget === 57 && st.file === 0, 'R · le budget de lecture n’est pas tenu (une requête rejouée = une de moins) : ' + JSON.stringify(st));
+  // 5.772 (`botstout`, règle du 19 déc. « lire jusqu'au bout ») : le budget ne compte que les PREMIÈRES pages ; les pages
+  // suivantes d'une liste commencée sont hors budget (audit-bots-tout-lire A : 70 pages).
+  ok(st && st.rejouees === 3 && st.budget === 60 && st.file === 0, 'R · les pages suivantes entament le budget des premières pages : ' + JSON.stringify(st));
   // Rien de l'écran : la page ne bouge pas (l'adresse reste la même, aucun clic possible : tiers-forme.js n'a pas de document).
   ok(String(P.win.location.href) === 'https://kops.gg/purchases', 'R · la page de l’outil a changé d’adresse');
   // Le fond range : achats (7, statut jamais « Très bon état »), comptes (2), conversations (4, par compte).
@@ -470,7 +472,7 @@ const MUTATIONS = [
   ['requêtes : robot pas injecté sans recharger', 'ext', 'background.js', "      await chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['tiers-relais.js', 'vrm-bilan.js', 'vrm-ui.js', 'vrm-accueil.js', 'vrm-capte.js'] });", '', false],
   ['requêtes : page suivante jamais demandée', 'ext', 'tiers-forme.js', '      suivre(url, d);   //', '      void 0;   //', true],
   ['requêtes : un 401 ne stoppe pas', 'ext', 'tiers-forme.js', "        if (!rep || !rep.ok) { lecture.arret = 'refus-' + (rep ? rep.status : 0); break; }", "        if (!rep) { lecture.arret = 'reseau'; break; }", true],
-  ['requêtes : budget pas tenu', 'ext', 'tiers-forme.js', 'lecture.budget--; lecture.rejouees++;', 'lecture.rejouees++;', true],
+  ['requêtes : les pages suivantes comptées au budget', 'ext', 'tiers-forme.js', 'if (!t.suite) { if (lecture.budget <= 0)', 'if (true) { if (lecture.budget <= 0)', true],
   ['page : état de l’article pris pour le statut', 'ext', 'tiers-forme.js', '  const estEtatArticle = ', '  const estEtatArticle = () => false; const estEtatArticle0 = ', true],
   ['page : liste des comptes pas lue', 'ext', 'tiers-forme.js', "        if (sousComptes && Array.isArray(v) && /^(?:items|data|results|list|rows|entries)$/.test(nk)) { walk(v, cles, prof + 1, true); continue; }", '', true],
   ['fond : conversations écrites sur lecture ratée', 'ext', 'background.js', "    if (!Array.isArray(lu)) {\n      noterDiag('tiers_msgs_lecture_ratee');", "    if (!Array.isArray(lu)) lu = [];\n    if (false) {\n      noterDiag('tiers_msgs_lecture_ratee');", true],

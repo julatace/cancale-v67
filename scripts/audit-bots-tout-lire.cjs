@@ -127,7 +127,7 @@ async function lireBot(F, ext, hote, chemin, adresses) {
   return { P, rep };
 }
 const dernierBilan = (F, src) => [...F.bilans].reverse().find((b) => b.source === src) || null;
-const val = (F, expr) => vm.runInContext(expr, F.ctx);
+const val = (F, expr) => { try { return vm.runInContext(expr, F.ctx); } catch (_) { return null; } };
 
 async function juger(ext, src) {
   const ko = [];
@@ -218,13 +218,13 @@ async function juger(ext, src) {
   ok(G.j.notifs.length === 1, 'F · un moteur, un réseau, une adresse IP ou un bot déjà lu « repéré » : ' + JSON.stringify(G.j.notifs.map((n) => n.titre)));
   const ailleurs = await G.envoyer({ from: 'vrm-bots', action: 'referent', hote: 'autre-bot.example', sorte: 'transaction' }, sender('https://autre-bot.example/x', 78));
   ok(ailleurs && ailleurs.ok === false, 'F · un signe venu d’ailleurs que vinted accepté : ' + JSON.stringify(ailleurs));
-  const rep = await G.ctx.botsRepondre('app.bot-inconnu.io', true);
-  ok(rep && rep.ok && G.lignes[`harvest_${OWNER}_bots_reperes`].domaines['app.bot-inconnu.io'].reponse === 'oui', 'F · SA réponse « oui » pas rangée : ' + JSON.stringify(rep));
+  const rep = typeof G.ctx.botsRepondre === 'function' ? await G.ctx.botsRepondre('app.bot-inconnu.io', true) : null;
+  ok(rep && rep.ok && G.lignes[`harvest_${OWNER}_bots_reperes`] && G.lignes[`harvest_${OWNER}_bots_reperes`].domaines['app.bot-inconnu.io'].reponse === 'oui', 'F · SA réponse « oui » pas rangée : ' + JSON.stringify(rep));
 
   // ── L : la liste unique ──────────────────────────────────────────────────────────────────────
   const bots = await imp('bots.js');
-  const outils = val(F, 'TIERS_OUTILS.map((o) => ({ code: o.code, motifs: o.motifs }))');
-  const via = val(F, 'VIA_OUTIL'), noms = val(F, 'TIERS_NOMS'), doms = val(F, 'TIERS_NOMS_DOMAINES');
+  const outils = val(F, 'TIERS_OUTILS.map((o) => ({ code: o.code, motifs: o.motifs }))') || [];
+  const via = val(F, 'VIA_OUTIL') || {}, noms = val(F, 'TIERS_NOMS') || {}, doms = val(F, 'TIERS_NOMS_DOMAINES') || [];
   const codesApp = bots.BOTS.flatMap((b) => b.codes).sort(), codesExt = outils.map((o) => o.code).sort();
   ok(JSON.stringify(codesApp) === JSON.stringify(codesExt), 'L · codes de src/bots.js ≠ TIERS_OUTILS : ' + JSON.stringify([codesApp, codesExt]));
   for (const b of bots.BOTS) {
