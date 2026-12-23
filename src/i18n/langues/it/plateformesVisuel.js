@@ -42,5 +42,6 @@ export default {
   "mc.reglages": "Impostazioni",
   "mc.reglagesDe": "Impostazioni di {site}",
   "mc.exclu": "Un account in grigio è fuori dai tuoi numeri: il suo interruttore è spento.",
-  "pv.ou.dorment": "Ferme da {n} g"
+  "pv.ou.dorment": "Ferme da {n} g",
+  "pv.pourquoiAchats": "Kops, V-Tools e Souk leggono acquisti Vinted: sono già in «Tutto». eBay non è qui: i suoi acquisti si collegano dall'articolo."
 };

@@ -42,5 +42,6 @@ export default {
   "mc.reglages": "Réglages",
   "mc.reglagesDe": "Réglages de {site}",
   "mc.exclu": "Un compte grisé est hors de tes chiffres : son interrupteur est éteint.",
-  "pv.ou.dorment": "Dorment depuis {n} j"
+  "pv.ou.dorment": "Dorment depuis {n} j",
+  "pv.pourquoiAchats": "Kops, V-Tools et Souk lisent des achats Vinted : ils sont déjà dans « Tout ». eBay n'est pas ici : ses achats se relient depuis l'article."
 };

@@ -2236,7 +2236,9 @@ import { useEntreeEcran, revelerLancement } from "./natif/useMouvement.js";   //
 import { FiltrePlateformes, useFiltrePlateforme, useFiltreCompte, filtreTableau, poserPasLus, usePasLus, poserSynchroFiltrePlateforme, useFiltreSites, useFiltreComptes, BarreSitesComptes, CachesParFiltre, texteFiltre } from "./natif/FiltrePlateformes.jsx";   // (25 nov.) le filtre par plateforme des onglets
 import { TOUTES as TOUTES_PLATEFORMES, nombresPlateformes, optionsPlateformes, choixEffectif as choixPlateformeEffectif, filtrerPlateforme, sitesPasLus, comptesDeLignes, choixCompteEffectif, filtrerCompte, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from "./filtrePlateforme.js";
 // ⟦→ ecrans/VentesToutes.jsx #5⟧   // (5 déc.) « Toutes » et « Annulées » : leurs nombres, pour le segmenté
-import { FiltreAchats, MorceauSite, useChoixAchats, poserVendeurAchats, ComptesAchatsRangee, SitesAchatsFeuille } from "./achats/FiltreAchats.jsx";
+import { poserLecteurProprietaire, poserChargeursSelecteur } from "./plateformes/SelecteurEcran.jsx";
+poserChargeursSelecteur({ animation: () => import("./plateformes/AnimationSites.jsx"), relierEbay: () => import("./mesSites/MesSites.jsx").then((m) => m.relierEbay()) });   // (22 déc.) chargés à la demande, posés par la coque
+import { FiltreAchats, MorceauSite, useChoixAchats, poserVendeurAchats, ComptesAchatsRangee } from "./achats/FiltreAchats.jsx";
 import { siteDansAchats } from "./achats/sitesAchats.js";   // (22 déc.) eBay hors d’Achats : aucun morceau eBay sous les achats
 import { FiltresTuilesAchats } from "./achats/FiltresTuilesAchats.jsx";   // (22 déc., achats-plateformes) période, montant, article relié — en tuiles   // (25 nov.) le filtre par plateforme d'Achats
 import PucesAchats from "./achats/PucesAchats.jsx";   // (8 déc., Achats v3) « ● À jour 13:52 » · « Données du … ? » sous le titre
@@ -31794,6 +31796,7 @@ function useEstProprietaire() {
   useEffect(() => { let mort = false; lireProprietaire().then((x) => { if (!mort) setV(x === true); }); return () => { mort = true; }; }, [uid]);
   return v === true;
 }
+poserLecteurProprietaire(useEstProprietaire);   // (22 déc.) le sélecteur des sites (src/plateformes/SelecteurEcran.jsx) lit « propriétaire ? » par ici
 // ── LE PROFIL DU VENDEUR (8 nov., src/profilVendeur.js) ─────────────────────
 // Affichage Simple / Complet et « Je vends : Sneakers / Autre », décidés UNE
 // fois par la coque (`AppCoeur`, qui a les comptes et les ventes) et lus par la
@@ -36819,7 +36822,7 @@ function AppCoeur() {
                       {/* (22 déc., achats-plateformes) Les filtres en TUILES (période, montant, article relié), sous Chercher · Trier. */}
                       {/* (22 déc., Julien : « seulement Kops… mets ça dans le filtre, mieux ») Les SOURCES (Vinted · Leboncoin · Vestiaire · Kops) en tête
                           des filtres, au même rang : plus en bas de la feuille. */}
-                      {vitrineAchatsCoque && !ordi ? <div data-av4-filtres-tuiles=""><SitesAchatsFeuille/><FiltresTuilesAchats/></div> : null}
+                      {vitrineAchatsCoque && !ordi ? <div data-av4-filtres-tuiles=""><FiltresTuilesAchats/></div> : null}{/* (22 déc.) les sources sont les tuiles du haut de l’écran (FiltreAchats) : plus une seconde fois dans la feuille */}
                       <Natif.Groupe>
                         {gesteA('ajouter', 'plus', tr('ahp.ajouterCourt'), () => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }, { 'data-v2-principal': 'ajouter-achat' })}
                         {gesteA('retrouver', 'scan', tr('scan.r.bouton'), () => ouvrirRetrouver(t), { 'data-scan-retrouver-bouton': t })}
@@ -36933,7 +36936,7 @@ function AppCoeur() {
             ouvrent l'écran ; la bande du mois passe JUSTE SOUS les colis (en tête de « Toutes », qui replie les colis). */}
         {/* (4 déc., chantier A2) En vitrine, la section « À retirer » reste MONTÉE (elle publie ses points à la vitrine,
             src/achats/vitrineRetraits.js) mais n'est pas montrée : la vitrine dit ses colis, une fois. « Tableau détaillé » la rend. */}
-        {t==='achats' ? <>{/* (9 déc., v4, maquette 09) au téléphone, « À jour » et la rangée Sites · Comptes vont dans le « ⋯ » d'Achats : les cases sont tout de suite sous le titre */}{designV2App && vitrineAchatsCoque && !ordi ? null : <FiltreAchats bord={designV2App && vitrineAchatsCoque && ordi}/>}{/* (20 déc., Julien : « laisse en liste tout le temps, mais pas de photo ») plus de « Photos · Liste », ni au bout de la rangée ni au-dessus du tableau d'avant */}<div hidden={vitrineAchatsCoque} data-achats-section-retirer={vitrineAchatsCoque ? 'vitrine' : 'montree'}>{rendreColisSection(t,site,effAchats)}</div></> : (t==='ventes' && (!sous || sec==='ventes')) ? rendreColisSection(t,site) : null}
+        {t==='achats' ? <>{/* (9 déc., v4, maquette 09) au téléphone, « À jour » et la rangée Sites · Comptes vont dans le « ⋯ » d'Achats : les cases sont tout de suite sous le titre */}<FiltreAchats bord={designV2App && vitrineAchatsCoque && ordi} sansComptes={designV2App && vitrineAchatsCoque && !ordi}/>{/* (22 déc.) le sélecteur en tuiles AUSSI au téléphone, en haut comme Annonces ; « Comptes » reste dans le « ⋯ » */}{/* (20 déc., Julien : « laisse en liste tout le temps, mais pas de photo ») plus de « Photos · Liste », ni au bout de la rangée ni au-dessus du tableau d'avant */}<div hidden={vitrineAchatsCoque} data-achats-section-retirer={vitrineAchatsCoque ? 'vitrine' : 'montree'}>{rendreColisSection(t,site,effAchats)}</div></> : (t==='ventes' && (!sous || sec==='ventes')) ? rendreColisSection(t,site) : null}
         {/* (20 nov., Julien : « tu dois appliquer les mêmes dispositions sur toutes les plateformes ») Ventes · eBay ouvre la MÊME
             liste que Ventes · Vinted (l'écran natif : À envoyer · En route · Terminées) ; ce qu'eBay a EN PLUS (tableau, à traiter,
             offres, argent, santé) est un groupe de rangées sous la liste, chacune ouvre sa section (rien n'est perdu, §4.11). */}

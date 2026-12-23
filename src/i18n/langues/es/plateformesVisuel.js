@@ -42,5 +42,6 @@ export default {
   "mc.reglages": "Ajustes",
   "mc.reglagesDe": "Ajustes de {site}",
   "mc.exclu": "Una cuenta en gris queda fuera de tus cifras: su interruptor está apagado.",
-  "pv.ou.dorment": "Paradas desde hace {n} d"
+  "pv.ou.dorment": "Paradas desde hace {n} d",
+  "pv.pourquoiAchats": "Kops, V-Tools y Souk leen compras de Vinted: ya están en «Todo». eBay no está aquí: sus compras se vinculan desde el artículo."
 };

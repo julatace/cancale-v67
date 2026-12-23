@@ -42,5 +42,6 @@ export default {
   "mc.reglages": "Einstellungen",
   "mc.reglagesDe": "{site}-Einstellungen",
   "mc.exclu": "Ein grau dargestelltes Konto zählt nicht zu deinen Zahlen: sein Schalter ist aus.",
-  "pv.ou.dorment": "Seit {n} T. ruhend"
+  "pv.ou.dorment": "Seit {n} T. ruhend",
+  "pv.pourquoiAchats": "Kops, V-Tools und Souk lesen Vinted-Käufe: Sie sind schon in „Alle“. eBay ist nicht hier: Seine Käufe werden vom Artikel aus verknüpft."
 };

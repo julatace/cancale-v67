@@ -9,7 +9,7 @@
 import { plateformesBientot } from '../../api/_lib/plateformes-ouvertes.js';
 
 export const SITES_PRESENCE = Object.freeze(['vinted', 'leboncoin', 'ebay', 'vestiaire']);
-const NOM = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
+const NOM = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire', kops: 'Kops', vtools: 'V-Tools', souk: 'Souk' };
 const arr = (a) => (Array.isArray(a) ? a : []);
 const fini = (v) => typeof v === 'number' && Number.isFinite(v);
 
@@ -163,16 +163,22 @@ export function totalTousSites(champ, rangees) {
 //                 api/_lib/plateformes-ouvertes.js `plateformesBientot`, importée telle quelle) : vrai logo, « Bientôt », aucun geste.
 // `sitesUtilises` null (pas su) ⇒ seulement les sites ouverts qui ont des lignes (`aDesLignes`) : rien n'est promis à tort.
 export const BIENTOT_CLIENTS = Object.freeze(plateformesBientot({ proprietaire: false }));
-export function tuilesSelecteur({ sitesUtilises = null, proprietaire = false, aDesLignes = [] } = {}) {
+// (22 déc., sélecteur partout) `exclus` : des sites que CET écran ne montre jamais (eBay hors d'Achats, décision du 19 déc.) ;
+// `outils` : des SOURCES qui ne sont pas des sites (Kops, V-Tools, Souk dans Achats) — une tuile à elles quand elles ont des lignes,
+// marquée `outil` : leurs achats sont des achats Vinted déjà comptés, elles n'entrent jamais dans « Tout » (ni sa pile, ni son nombre).
+export function tuilesSelecteur({ sitesUtilises = null, proprietaire = false, aDesLignes = [], exclus = [], outils = [] } = {}) {
   const prouves = new Set([...(Array.isArray(sitesUtilises) ? sitesUtilises : []), ...arr(aDesLignes)]);
   const fermees = new Set(plateformesBientot({ proprietaire: proprietaire === true }));
   const out = [];
+  const horsEcran = new Set(arr(exclus));
   for (const site of SITES_PRESENCE) {
+    if (horsEcran.has(site)) continue;
     if (fermees.has(site)) out.push({ site, etat: 'bientot' });
     else if (prouves.has(site)) out.push({ site, etat: 'actif' });
     else if (sitesUtilises == null) continue;
     else if (proprietaire) out.push({ site, etat: 'connecter' });
   }
+  for (const o of arr(outils)) if (!horsEcran.has(o) && prouves.has(o)) out.push({ site: o, etat: 'actif', outil: true });
   return out;
 }
 // Le résumé d'un filtre en une ligne : les morceaux NON par défaut seulement (« eBay · 2 comptes · 30 jours »).

@@ -47,7 +47,7 @@ function Tuile({ t, choisi, onChoisir, onConnecter }) {
   return <button type="button" className={'sb-touche vps-tuile' + (choisi ? ' is-actif' : '')} role="radio" aria-checked={choisi ? 'true' : 'false'} aria-pressed={choisi ? 'true' : 'false'}
     onClick={() => { if (!choisi) onChoisir(t.site); }}
     aria-label={nom + ' · ' + (t.pasLu ? tr('pv.pasLu') : n === undefined ? tr('pv.lecture') : nb(n))}
-    data-vps-site={t.site} data-vps-etat={t.pasLu ? 'pas-lu' : 'actif'} data-vps-n={Number.isFinite(n) ? String(n) : t.pasLu ? '—' : ''}
+    data-vps-site={t.site} data-vps-outil={t.outil ? '1' : undefined} data-vps-etat={t.pasLu ? 'pas-lu' : 'actif'} data-vps-n={Number.isFinite(n) ? String(n) : t.pasLu ? '—' : ''}
     data-fsc-site={t.site === 'tous' ? undefined : t.site} data-fp-site={t.site === 'tous' ? 'toutes' : t.site} data-fsc-choix={t.site === 'tous' ? 'toutes' : undefined}
     data-fsc-n={Number.isFinite(n) ? String(n) : undefined} data-fp-n={Number.isFinite(n) ? String(n) : undefined}>
     <span className="vps-tuile-logo">{t.site === 'tous' ? <Pile sites={t.sites || []}/> : <LogoSite site={t.site} taille={20} serree/>}</span>
@@ -60,8 +60,9 @@ function Tuile({ t, choisi, onChoisir, onConnecter }) {
 // `choix` : 'tous' ou la clé d'un site. `morceaux` : le résumé (src/plateformes/presence.js `morceauxFiltre`, déjà traduits :
 // [{ cle, texte }]). `onEffacer` : tout remettre au défaut. `onFiltres`/`nFiltres` : la feuille de l'écran.
 export function SelecteurPlateformes({ ecran, tuiles = [], total, choix = 'tous', onChoix, onConnecter = null, morceaux = [], onEffacer = null,
-  onFiltres = null, nFiltres = 0, pourquoi = null, repartition = null, className = '' }) {
-  const actifs = tuiles.filter((t) => t.etat === 'actif');
+  onFiltres = null, nFiltres = 0, libelleFiltres = null, pourquoi = null, repartition = null, className = '' }) {
+  // Un OUTIL (Kops dans Achats) n'est pas un site : hors de la pile de « Tout » (ses achats y sont déjà, sous Vinted).
+  const actifs = tuiles.filter((t) => t.etat === 'actif' && !t.outil);
   // Un seul site, rien d'autre à montrer : pas de sélecteur (l'app est globale, §3 « Onglets de site »).
   const seul = tuiles.length <= 1;
   const resume = morceaux.map((m) => m.texte).filter(Boolean).join(' · ');
@@ -82,9 +83,9 @@ export function SelecteurPlateformes({ ecran, tuiles = [], total, choix = 'tous'
               <span className="vps-resume-t">{resume}</span><span className="vps-resume-x" aria-hidden="true">×</span></button>
           : <span className="vps-resume-vide" data-vps-resume="0">{pqDansLigne ? pq : null}</span>}
         {onFiltres ? <button type="button" className="sb-touche vps-filtres" onClick={onFiltres} aria-haspopup="dialog" aria-pressed={nFiltres ? 'true' : 'false'}
-          aria-label={nFiltres ? tr('pv.filtres') + ' · ' + nFiltres : tr('pv.filtres')} data-vps-filtres={String(nFiltres || 0)}>
+          aria-label={nFiltres ? (libelleFiltres || tr('pv.filtres')) + ' · ' + nFiltres : (libelleFiltres || tr('pv.filtres'))} data-vps-filtres={String(nFiltres || 0)}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
-          <span>{tr('pv.filtres')}</span>{nFiltres ? <b className="vps-filtres-n" aria-hidden="true">{nombre(nFiltres)}</b> : null}
+          <span>{libelleFiltres || tr('pv.filtres')}</span>{nFiltres ? <b className="vps-filtres-n" aria-hidden="true">{nombre(nFiltres)}</b> : null}
         </button> : null}
       </div> : null}
       {repartition && pourquoi ? React.cloneElement(repartition, { pourquoi }) : repartition}

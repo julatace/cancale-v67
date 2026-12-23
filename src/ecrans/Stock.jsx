@@ -14,7 +14,8 @@ import { appliquerReglage, meubleNeuf, dupliquerMeuble as copieMeuble, meubleReg
 import { annuaireLbc, nomPlateforme } from '../plateformes.js';
 import { MarqueSite, EtatSite } from '../plateformes/MarqueSite.jsx';   // (15 nov.) les logos des sites où la paire est en ligne, sur sa case ; (15 déc.) la marque unique, l'état dit par un mot
 // (5 déc., ligne-plateforme-partout) LA RANGÉE PLATEFORMES · COMPTES de Ventes, Annonces et Messages, en haut du Stock aussi.
-import { BarreSitesComptes, useFiltreSites, useFiltreComptes } from '../natif/FiltrePlateformes.jsx';
+import { useFiltreSites, useFiltreComptes } from '../natif/FiltrePlateformes.jsx';
+import { SelecteurSites } from '../plateformes/SelecteurEcran.jsx';   // (22 déc.) le MÊME sélecteur en tuiles qu'Annonces et Ventes
 import { optionsSites, sitesEffectifs, comptesEffectifs, optionsComptesArticles, gardeSitesComptes } from '../filtrePlateforme.js';
 import '../styles-etageres.css';   // (15 nov.) formes, couleurs, piles — chargée avec l'écran, donc après le studio
 import '../natif/visuel/stock-inventaire.css';   // (24 nov., lot visuel-annonces) l'habit « inventaire » (étiquette papier, creux, tuiles) — après les styles du Stock
@@ -576,13 +577,13 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const reperesSC = (f) => { const L = ligneSC(f).annonces; return { scSites: [...new Set(L.map((x) => x.site))].join(','), scComptes: [...new Set(L.map((x) => (x.compte ? (x.compteCle || x.site + ':nom:' + x.compte) : '')).filter(Boolean))].join('|') }; };
   const filtreActif = sitesSC.length > 0 || comptesSC.length > 0;
   const barreSC = aa && aa.su ? <div className="n-fsc-colle sm-fsc" data-fsc-haut="" data-stock-fsc-sites={sitesSC.join(',') || 'tous'} data-stock-fsc-comptes={comptesSC.join(',') || 'tous'}>
-    <BarreSitesComptes ecran="stock" seulSansToutes seulSansNombre total={enLigneSC.length} sites={optionsSitesSC} choixSites={sitesSC} onSites={poserSitesSC}
+    <SelecteurSites ecran="stock" total={enLigneSC.length} sites={optionsSitesSC} choixSites={sitesSC} onSites={poserSitesSC}
       comptes={optionsComptesSC.map((c) => ({ cle: c.cle, libelle: c.libelle, site: c.site, n: c.n }))} choixComptes={comptesSC} onComptes={poserComptesSC}/>
   </div>
     // (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Avant la lecture des annonces, la MÊME rangée (Toutes · Comptes) tient
     // sa place : elle arrivait après la recherche et poussait tout l'écran de 50 px.
     : <div className="n-fsc-colle sm-fsc" data-fsc-haut="" data-stock-fsc-sites="" aria-busy="true">
-      <BarreSitesComptes ecran="stock" total={null} sites={[]} choixSites={[]} onSites={() => {}} comptes={[]} choixComptes={[]} onComptes={() => {}}/>
+      <SelecteurSites ecran="stock" total={null} sites={[]} choixSites={[]} onSites={() => {}}/>
     </div>;
   // Les articles montrés : les annonces actuelles (avec un N°), puis les paires
   // RANGÉES qui ne le sont plus (vendues, plus en ligne, gardées, pas su).

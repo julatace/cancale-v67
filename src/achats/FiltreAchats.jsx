@@ -7,8 +7,10 @@
 // (5 déc., Julien : « On ne peut sélectionner par plate-forme nulle part » ; « je veux que ça soit en haut de la page à chaque
 // fois ») La MÊME rangée que Ventes et Annonces : « Toutes », le logo de chaque site (plusieurs se cochent), « Comptes » à droite.
 import React from 'react';
-import { useFiltreSites, useFiltreComptes, BarreSitesComptes, RangeeComptes } from '../natif/FiltrePlateformes.jsx';
-import { ORDRE_CHOIX, sitesEffectifs, optionsComptes, comptesEffectifs, filtrerSites, cleCompteLigne } from '../filtrePlateforme.js';
+import { useFiltreSites, useFiltreComptes, RangeeComptes } from '../natif/FiltrePlateformes.jsx';
+import { SelecteurSites } from '../plateformes/SelecteurEcran.jsx';   // (22 déc.) le MÊME sélecteur en tuiles qu'Annonces et Ventes
+import { tr } from '../i18n/index.js';
+import { ORDRE_CHOIX, OUTILS_ACHAT, sitesEffectifs, optionsComptes, comptesEffectifs, filtrerSites, cleCompteLigne } from '../filtrePlateforme.js';
 import { useNombresAchats, usePasLusAchats, useLignesComptesAchats } from './nombresAchatsSites.js';
 import { useTuilesSites } from './tuilesAchatsSites.js';
 import { AvatarCompte } from '../natif/CompteV4.jsx';   // (21 déc.) la photo du compte (l'initiale sinon) dans « Comptes »
@@ -72,7 +74,11 @@ export function useChoixAchats() {
 // sa liste arrive après Leboncoin et Vestiaire, et sa pilule se glissait EN TÊTE sous le doigt (on touchait Vinted en visant
 // Leboncoin). La place de la rangée reste tenue (« Comptes ») ; au plus 4 s d'attente, puis les sites lus sont montrés.
 // (20 déc.) `bord` : à l'ordinateur (vitrine), la rangée part du bord de la colonne (le « Photos · Liste » qui la posait est retiré).
-export function FiltreAchats({ fin = null, bord = false } = {}) {
+// (22 déc., coordinateur) Le sélecteur en TUILES d'Annonces et Ventes (src/plateformes/SelecteurEcran.jsx `SelecteurSites`) : Kops,
+// V-Tools, Souk = des tuiles d'OUTIL hors de « Tout » (leurs achats sont des achats Vinted déjà comptés) ; eBay JAMAIS dans Achats
+// (décision du 19 déc. : ses achats se relient depuis l'article). `sansComptes` : au téléphone, « Comptes » vit dans le « ⋯ ».
+export const SITES_HORS_ACHATS = Object.freeze(['ebay']);
+export function FiltreAchats({ fin = null, bord = false, sansComptes = false } = {}) {
   const c = useChoixAchats();
   const pasLus = usePasLusAchats();
   const nombres = useNombresAchats();
@@ -81,8 +87,9 @@ export function FiltreAchats({ fin = null, bord = false } = {}) {
   React.useEffect(() => { if (vintedDit) return undefined; const t = setTimeout(() => finPatience(true), 4000); return () => clearTimeout(t); }, [vintedDit]);
   const montrer = vintedDit || patience;
   return <div className="n-fsc-colle" data-fsc-haut="" data-achats-barre="" data-achats-barre-fin={fin || bord ? '' : undefined} data-achats-sites-attente={montrer ? undefined : ''}>
-    <BarreSitesComptes ecran="achats" total={c.total} sites={montrer ? c.optSites : []} choixSites={c.sites} onSites={c.poserSites}
-      comptes={c.optComptes} choixComptes={c.comptes} onComptes={c.poserComptes}/>   {/* (8 déc. soir) « Toutes » d'abord, comme la maquette v3 et Annonces */}
+    <SelecteurSites ecran="achats" total={c.total} sites={montrer ? c.optSites : []} choixSites={c.sites} onSites={c.poserSites}
+      comptes={c.optComptes} choixComptes={c.comptes} onComptes={c.poserComptes} sansComptes={sansComptes}
+      outils={OUTILS_ACHAT} exclus={SITES_HORS_ACHATS} pourquoi={tr('pv.pourquoiAchats')}/>
     {fin}
   </div>;
 }
@@ -105,7 +112,8 @@ export function SitesAchatsFeuille() {
   const vintedDit = Number.isFinite(nombres.vinted) || pasLus.includes('vinted');
   if (!vintedDit || c.optSites.length < 2) return null;
   return <div className="n-fsc-colle" data-fsc-haut="" data-achats-barre="">
-    <BarreSitesComptes ecran="achats" total={c.total} sites={c.optSites} choixSites={c.sites} onSites={c.poserSites} comptes={c.optComptes} choixComptes={c.comptes} onComptes={c.poserComptes} sansComptes/>
+    <SelecteurSites ecran="achats" total={c.total} sites={c.optSites} choixSites={c.sites} onSites={c.poserSites} comptes={c.optComptes} choixComptes={c.comptes} onComptes={c.poserComptes} sansComptes
+      outils={OUTILS_ACHAT} exclus={SITES_HORS_ACHATS} pourquoi={tr('pv.pourquoiAchats')}/>
   </div>;
 }
 

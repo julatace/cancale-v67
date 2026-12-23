@@ -39,9 +39,17 @@ const MUTATIONS = {
   'ebay-donnees-pasrelie': ['src/mesSites/regle.js', "etat: site === 'ebay' && donnees === true ? 'arelier' : 'pasrelie'", "etat: 'pasrelie'"],
   'numero-pas-en-tete': ['src/natif/numeroEnTete.js', "return haut.length ? [...haut, ...lignes.filter((l) => !haut.includes(l))] : lignes;", "return lignes;"],
   'numero-ressemblance': ['src/natif/numeroEnTete.js', "cleNum(l.numero) === k", "String(l.numero).includes(k)"],
-  'dorment-sans-case': ['src/plateformes/SelecteurPlateformes.jsx', "        {rac.map(caseRaccourci)}\n", ""],
+  'dorment-sans-case': ['src/plateformes/SelecteurPlateformes.jsx', "<div className=\"vps-ou-cases\">{rac.map(caseRaccourci)}</div>", "<div className=\"vps-ou-cases\"></div>"],
   'jargon-relier': ['src/i18n/langues/fr/liaisonSites.js', '"liaE.aRelier": {"one": "{n} annonce sans son N°", "other": "{n} annonces sans leur N°"}', '"liaE.aRelier": {"one": "{n} annonce à relier", "other": "{n} annonces à relier"}'],
   'deux-portes': ['src/ecrans/Reglages.jsx', "if(typeof setTab==='function'){ setTab('messites'); return; } ", ""],
+  // S — le MÊME sélecteur sur Achats, Stock, Messages (22 déc.)
+  'kops-dans-tout': ['src/plateformes/SelecteurPlateformes.jsx', "t.etat === 'actif' && !t.outil);", "t.etat === 'actif');"],
+  'outil-pas-marque': ['src/plateformes/presence.js', "out.push({ site: o, etat: 'actif', outil: true });", "out.push({ site: o, etat: 'actif' });"],
+  'ebay-dans-achats': ['src/plateformes/presence.js', "    if (horsEcran.has(site)) continue;\n", ""],
+  'achats-sans-exclus': ['src/achats/FiltreAchats.jsx', "outils={OUTILS_ACHAT} exclus={SITES_HORS_ACHATS} pourquoi={tr('pv.pourquoiAchats')}/>\n    {fin}", "outils={OUTILS_ACHAT} pourquoi={tr('pv.pourquoiAchats')}/>\n    {fin}"],
+  'stock-puces': ['src/ecrans/Stock.jsx', '<SelecteurSites ecran="stock" total={enLigneSC.length}', '<BarreSitesComptes ecran="stock" total={enLigneSC.length}'],
+  'messages-puces': ['src/ecrans/FilsTous.jsx', '<SelecteurSites ecran="messages" total={fils.length} sites={optionsSites} choixSites={sitesF} onSites={poserSites}\n          comptes', '<BarreSitesComptes ecran="messages" total={fils.length} sites={optionsSites} choixSites={sitesF} onSites={poserSites}\n          comptes'],
+  'messages-comptes-melanges': ['src/ecrans/FilsTous.jsx', "const k = `${d.plateforme || ''}:${d.compte == null ? '' : d.compte}`;", "const k = `${d.plateforme || ''}`;"],
 };
 
 async function charger(mutation) {
@@ -69,6 +77,7 @@ async function charger(mutation) {
     export { RepartitionSites } from ${JSON.stringify(path.join(RACINE, 'src/plateformes/SelecteurPlateformes.jsx'))};
     export { etatSite as etatMesSites } from ${JSON.stringify(path.join(RACINE, 'src/mesSites/regle.js'))};
     export { numeroEnTete } from ${JSON.stringify(path.join(RACINE, 'src/natif/numeroEnTete.js'))};
+    export { SelecteurPlateformes } from ${JSON.stringify(path.join(RACINE, 'src/plateformes/SelecteurPlateformes.jsx'))};
   `;
   const r = await esbuild.build({ stdin: { contents: entree, resolveDir: RACINE, loader: 'js' }, bundle: true, write: false, format: 'cjs', platform: 'node',
     jsx: 'transform', jsxFactory: 'React.createElement', jsxFragment: 'React.Fragment', inject: [], plugins: [plugin], logLevel: 'silent',
@@ -83,7 +92,7 @@ async function charger(mutation) {
 let TEXTE_MUTE = null;
 const texte = (rel) => { const t = fs.readFileSync(path.join(RACINE, rel), 'utf8'); return TEXTE_MUTE && TEXTE_MUTE[0] === rel ? t.replace(TEXTE_MUTE[1], TEXTE_MUTE[2]) : t; };
 function juger(M, dire) {
-  const { P, annoncesEbay, groupesParCompte, SitesArticle, RepartitionSites, etatMesSites, numeroEnTete } = M;
+  const { P, annoncesEbay, groupesParCompte, SitesArticle, RepartitionSites, etatMesSites, numeroEnTete, SelecteurPlateformes } = M;
   const React = require(path.join(RACINE, 'node_modules', 'react'));
   const { renderToStaticMarkup } = require(path.join(RACINE, 'node_modules', 'react-dom', 'server'));
   const ann = (site, o = {}) => ({ site, id: site + (o.id || '1'), compte: o.compte || 'c1', pseudo: o.pseudo || site + '-moi', etat: o.etat || 'enligne', prix: o.prix ?? 80, favoris: o.favoris, vues: o.vues, ...o });
@@ -165,13 +174,36 @@ function juger(M, dire) {
   dire(!!m && !/relier/i.test(m[0].replace(/^"liaE\.aRelier":/, '')), 'R13 le compteur ne dit plus « à relier » (jargon) : il dit ce qui manque', m && m[0]);
   dire(/tr\('liaE\.surSites', \{ sites: sites\.map\(nomSitePresence\)/.test(texte('src/LiaisonEntree.jsx')), 'R13 le détail nomme les sites par leur nom (« sur eBay, Vestiaire »)');
   dire(/const versPlateforme=\(p\)=>\{[^\n]*setTab\('messites'\)/.test(texte('src/ecrans/Reglages.jsx')), 'R10 Paramètres : connecter un site ouvre Mes sites (une seule porte)');
+
+  // S — le MÊME sélecteur en tuiles sur Achats, Stock, Messages (22 déc., coordinateur : « ne laisse pas de chantier ouvert »)
+  const sansCom = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/[^\n]*/g, '$1');
+  for (const [f, e] of [['src/achats/FiltreAchats.jsx', 'achats'], ['src/ecrans/Stock.jsx', 'stock'], ['src/ecrans/FilsTous.jsx', 'messages']]) {
+    const t = sansCom(texte(f));
+    const n = (t.match(new RegExp('<SelecteurSites ecran="' + e + '"', 'g')) || []).length;
+    dire(n >= 1 && !/<BarreSitesComptes\b/.test(t), `S ${e} : le sélecteur en tuiles (${n}), plus aucune rangée de puces`, f);
+  }
+  const ta = P.tuilesSelecteur({ sitesUtilises: null, proprietaire: true, aDesLignes: ['vinted', 'ebay', 'kops'], exclus: ['ebay'], outils: ['kops', 'vtools'] });
+  dire(!ta.some((x) => x.site === 'ebay'), 'S eBay exclu d’Achats : aucune tuile eBay, même avec des lignes', JSON.stringify(ta));
+  const tk = ta.find((x) => x.site === 'kops');
+  dire(!!tk && tk.outil === true && !ta.some((x) => x.site === 'vtools'), 'S Kops (des lignes) = une tuile d’OUTIL ; V-Tools sans ligne : rien', JSON.stringify(ta));
+  const sel = renderToStaticMarkup(React.createElement(SelecteurPlateformes, { ecran: 'achats', tuiles: ta.map((x) => ({ ...x, n: x.site === 'kops' ? 4 : 10 })), total: 10, choix: 'tous', onChoix: () => {} }));
+  const i0 = sel.indexOf('data-vps-site="tous"'); const i1 = sel.indexOf('data-vps-site="vinted"');
+  const toutHtml = i0 >= 0 ? sel.slice(i0, i1 > i0 ? i1 : undefined) : '';
+  dire(!!toutHtml && /data-vps-pile="1"/.test(toutHtml) && !/data-site="kops"|data-marque-site="kops"/.test(toutHtml) && /data-vps-n="10"/.test(toutHtml),
+    'S « Tout » = 10 : Kops hors de sa pile et de son nombre (ses achats sont des achats Vinted)', toutHtml.slice(0, 160));
+  dire(/data-vps-site="kops"[^>]*data-vps-outil="1"/.test(sel), 'S la tuile Kops est marquée outil');
+  const fa = sansCom(texte('src/achats/FiltreAchats.jsx'));
+  dire((fa.match(/<SelecteurSites ecran="achats"/g) || []).length === (fa.match(/exclus=\{SITES_HORS_ACHATS\}/g) || []).length && /SITES_HORS_ACHATS = Object\.freeze\(\['ebay'\]\)/.test(texte('src/achats/FiltreAchats.jsx')),
+    'S Achats passe eBay en exclu (décision du 19 déc.)');
+  dire(/const k = `\$\{d\.plateforme \|\| ''\}:\$\{d\.compte == null \? '' : d\.compte\}`;/.test(texte('src/ecrans/FilsTous.jsx')) && /ordreGroupesMessages\(L,/.test(texte('src/ecrans/FilsTous.jsx')),
+    'S Messages : les fils restent rangés par COMPTE (site + compte du dernier message), l’onglet d’abord (§3)');
 }
 
 async function tourner(mutation) {
   let ko = 0;
   const lignes = [];
   const mm = mutation ? MUTATIONS[mutation] : null;
-  TEXTE_MUTE = mm && /\.(js|jsx)$/.test(mm[0]) && (mm[0].includes('/i18n/') || mm[0].endsWith('Reglages.jsx')) ? mm : null;
+  TEXTE_MUTE = mm && /\.(js|jsx)$/.test(mm[0]) && (mm[0].includes('/i18n/') || /(Reglages|Stock|FilsTous|FiltreAchats)\.jsx$/.test(mm[0])) ? mm : null;
   const M = await charger(TEXTE_MUTE ? '' : mutation);
   juger(M, (ok, m, d) => { if (!ok) ko++; lignes.push((ok ? '✅ ' : '❌ ') + m + (d !== undefined && !ok ? ' — ' + d : '')); });
   return { ko, lignes };

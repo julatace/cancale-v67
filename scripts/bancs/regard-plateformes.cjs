@@ -36,10 +36,27 @@ let rouges = 0, verts = 0;
 const dit = (ok, quoi, d) => { if (ok) verts++; else rouges++; console.log((ok ? '  ✅ ' : '  ❌ ') + quoi + (ok || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 400))); return ok; };
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function ouvrir(nav, { W, url, contexte = null }) {
-  const o = await P.ouvrir(nav, { W, sombre: false, b: base(), url, api: B.apiVolume, ls: { vrm_design_v2: '1', vrm_sites_explique: JSON.stringify({ vu: true }) }, contexte });
+// ⚠️ (23 déc.) L'ÉCRAN RÉEL : la garde réseau des bancs (_garde-reseau.cjs, script de CONTEXTE, joué avant ceux de la page) pose
+// l'échafaudage `vrm_banc_dom_ancien` au premier chargement (le DOM d'avant le 17 nov., qu'aucun vendeur ne voit). On le retire par un
+// script de PAGE (joué après), on recharge, et chaque cas EXIGE l'écran natif (`data-design="v2"`, aucun échafaudage) — sinon rouge.
+async function ouvrir(nav, { W, url, contexte = null, sombre = false, b = null }) {
+  const o = await P.ouvrir(nav, { W, sombre, b: b || base(), url, api: B.apiVolume, ls: { vrm_design_v2: '1', vrm_sites_explique: JSON.stringify({ vu: true }) }, contexte });
+  await o.pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); } catch (_) {} });
+  await o.pg.reload({ waitUntil: 'domcontentloaded' });
   await P.pret(o.pg); await o.pg.waitForTimeout(2600);
+  const reel = await o.pg.evaluate(() => ({ design: document.documentElement.getAttribute('data-design'), echafaudage: localStorage.getItem('vrm_banc_dom_ancien') }));
+  dit(reel.design === 'v2' && !reel.echafaudage, `écran RÉEL (natif) · ${W}${contexte && contexte.viewport ? ' ' + contexte.viewport.width + '×' + contexte.viewport.height : ''} · ${url}`, reel);
   return o;
+}
+// Des achats lus sur KOPS (outil t3) : la forme de `achats_tiers` (banc achats-kops-comptes), comptes et titres INVENTÉS.
+function baseKops() {
+  const b = base();
+  const iso = (d) => new Date(Date.now() + d).toISOString();
+  const AK = [{ tx: '7100000001', items: ['71000011'], titre: 'Nike Dunk Low inventée 42', compte: 'achat_lea', prixC: 6500, totalC: 7020, statutCode: 300, j: 1 },
+    { tx: '7100000002', items: ['71000012'], titre: 'Adidas Samba inventée 41', compte: 'achat_lea', prixC: 5200, totalC: 5690, statutCode: 300, j: 3 }];
+  b.rows.push({ id: `harvest_${P.UID}_achats_tiers_t3`, data: { type: 'achats_tiers', outil: 't3', v: 1, capturedAt: iso(-3600e3), n: AK.length, nComptes: 1,
+    achats: Object.fromEntries(AK.map((a) => ['tx:' + a.tx, { ...a, commandee: iso(-a.j * J), devise: 'EUR' }])), comptes: { 'id:900000101': { pseudo: 'achat_lea', id: '900000101', etat: '' } }, ecartes: {} } });
+  return b;
 }
 
 async function cas(nom, f) {
@@ -95,6 +112,46 @@ async function cas(nom, f) {
       await o.pg.screenshot({ path: path.join(SORTIE, 'r12-fiche-1512.png') }).catch(() => {});
       await o.ctx.close();
     });
+    // S — Achats, Stock, Messages : le MÊME sélecteur en tuiles (23 déc.), sur l'écran réel, 390 et 1512
+    for (const W of [390, 1512]) for (const sombre of [false, true]) {
+      await cas('S-achats-' + W, async () => {
+        const o = await ouvrir(nav, { W, sombre, b: baseKops(), url: '/?tab=achats' });
+        await o.pg.waitForSelector('[data-vps="achats"] [data-vps-site="kops"]', { timeout: 20000 }).catch(() => {});
+        const m = await o.pg.evaluate(() => {
+          const v = (e) => !!e && e.getClientRects().length > 0;
+          const sel = [...document.querySelectorAll('.vps[data-vps="achats"]')].find(v);
+          const tout = sel && sel.querySelector('[data-vps-site="tous"]');
+          const kops = sel && sel.querySelector('[data-vps-site="kops"]');
+          return { sel: !!sel, puces: [...document.querySelectorAll('.n-fsc-sec')].filter(v).length, kops: !!kops, outil: kops ? kops.getAttribute('data-vps-outil') : null,
+            ebay: !!(sel && sel.querySelector('[data-vps-site="ebay"]')), pileKops: !!(tout && tout.querySelector('[data-site="kops"], [data-marque-site="kops"]')),
+            haut: sel ? Math.round(sel.getBoundingClientRect().top) : null };
+        });
+        dit(m.sel && !m.puces, `S Achats ${W}${sombre ? ' sombre' : ''} : le sélecteur en tuiles, aucune rangée de puces`, m);
+        dit(m.kops && m.outil === '1' && !m.pileKops, `S Achats ${W} : Kops = une tuile d'outil, hors de la pile de « Tout »`, m);
+        dit(!m.ebay, `S Achats ${W} : aucune tuile eBay (eBay hors d'Achats)`, m);
+        dit(m.haut != null && m.haut < 300, `S Achats ${W} : les tuiles en haut de l'écran (${m.haut} px)`, m);
+        await o.pg.screenshot({ path: path.join(SORTIE, `s-achats-${W}-${sombre ? 'sombre' : 'clair'}.png`) }).catch(() => {});
+        if (!sombre) {
+          await o.pg.locator('[data-vps="achats"] [data-vps-site="kops"]:visible').first().click();
+          await o.pg.waitForTimeout(900);
+          const p = await o.pg.evaluate(() => { const k = [...document.querySelectorAll('[data-vps="achats"] [data-vps-site="kops"]')].find((e) => e.getClientRects().length); return k ? k.getAttribute('aria-pressed') : null; });
+          dit(p === 'true', `S Achats ${W} : un toucher sur Kops la choisit`, p);
+        }
+        await o.ctx.close();
+      });
+      for (const tab of ['stock', 'messages']) await cas(`S-${tab}-${W}`, async () => {
+        const o = await ouvrir(nav, { W, sombre, url: '/?tab=' + tab });
+        await o.pg.waitForTimeout(1500);
+        const m = await o.pg.evaluate((tab) => {
+          const v = (e) => !!e && e.getClientRects().length > 0;
+          return { sel: [...document.querySelectorAll('.vps[data-vps="' + tab + '"]')].some(v), tuiles: [...document.querySelectorAll('.vps[data-vps="' + tab + '"] .vps-tuile')].filter(v).length,
+            puces: [...document.querySelectorAll('.n-fsc-sec')].filter(v).length };
+        }, tab);
+        dit(!m.puces && (tab === 'messages' || (m.sel && m.tuiles >= 2)), `S ${tab} ${W}${sombre ? ' sombre' : ''} : le sélecteur en tuiles${tab === 'messages' ? ' (un seul site : rien à choisir)' : ''}, aucune rangée de puces`, m);
+        await o.pg.screenshot({ path: path.join(SORTIE, `s-${tab}-${W}-${sombre ? 'sombre' : 'clair'}.png`) }).catch(() => {});
+        await o.ctx.close();
+      });
+    }
     // R15 — iPad 820 × 1180 : le pied de la colonne entier
     await cas('R15', async () => {
       for (const [w, h] of [[820, 1180], [1180, 820]]) {

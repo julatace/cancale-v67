@@ -42,5 +42,6 @@ export default {
   "mc.reglages": "Settings",
   "mc.reglagesDe": "{site} settings",
   "mc.exclu": "A greyed account is left out of your figures: its switch is off.",
-  "pv.ou.dorment": "Idle for {n} d"
+  "pv.ou.dorment": "Idle for {n} d",
+  "pv.pourquoiAchats": "Kops, V-Tools and Souk read Vinted purchases: they're already in “All”. eBay isn't here: its purchases are linked from the item."
 };

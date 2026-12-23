@@ -143,7 +143,10 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').m
   const v3 = sansCommentaires(lire('src/natif/ecrans/AchatsV3.jsx'));
   dit(/<LogoSite site=\{s\}/.test(v3) && /plusieursSites=\{plusieursSites\}/.test(v3) && /<ToucheFiltresAchats/.test(v3), 'S7 le logo du site sur chaque rangée (plusieurs sites), la touche « Filtres » à l’ordinateur');
   const app = sansCommentaires(lire('src/App.jsx'));
-  dit(/data-av4-filtres-tuiles=""><SitesAchatsFeuille\/><FiltresTuilesAchats\/>/.test(app), 'S8 les tuiles dans la feuille « Filtres » au téléphone');
+  // (22 déc., sélecteur partout) Les SOURCES sont le sélecteur en tuiles du haut de l'écran, au téléphone AUSSI (plus une seconde fois dans
+  // la feuille) ; la feuille garde les tuiles de filtre (période, montant, relié).
+  dit(/data-av4-filtres-tuiles=""><FiltresTuilesAchats\/>/.test(app) && !/<SitesAchatsFeuille\/>/.test(app)
+    && /<FiltreAchats bord=\{[^}]*\} sansComptes=\{[^}]*\}\/>/.test(app) && !/\? null : <FiltreAchats/.test(app), 'S8 les tuiles de filtre dans la feuille au téléphone ; les sources en tuiles en haut, à toutes les largeurs');
   const cles = ['afa.periode', 'afa.montant', 'afa.liaison', 'afa.l.aRelier', 'afa.m.sansPrix', 'afa.ecartes.date', 'afa.site'];
   const langues = ['fr', 'en', 'es', 'it', 'de'].map((l) => lire(`src/i18n/langues/${l}/achatsPlateformes.js`));
   dit(langues.every((s) => cles.every((c) => s.includes('"' + c + '"'))), 'S9 les textes en 5 langues');

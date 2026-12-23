@@ -48,7 +48,8 @@ import { BarreOutils, LigneAFaire } from '../ui/index.js';
 // (28 nov., messages-parfaits) La photo de profil de la personne ; le filtre Site + Compte des autres onglets ; le statut de
 // l'extension, vrai et daté (src/messages/).
 import { AvatarPersonne } from '../messages/AvatarPersonne.jsx';
-import { BarreSitesComptes, useFiltreSites, useFiltreComptes } from '../natif/FiltrePlateformes.jsx';
+import { useFiltreSites, useFiltreComptes } from '../natif/FiltrePlateformes.jsx';
+import { SelecteurSites } from '../plateformes/SelecteurEcran.jsx';   // (22 déc.) le MÊME sélecteur en tuiles qu'Annonces et Ventes ; les fils restent rangés par compte (§3)
 import { ORDRE_FILTRE, sitesEffectifs } from '../filtrePlateforme.js';
 import { StatutExtensionMessages, useStatutExtension } from '../messages/StatutExtension.jsx';
 import { createPortal } from 'react-dom';
@@ -586,13 +587,13 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   return (
     <div data-fils-tous={chargement ? 'charge' : String(fils.length)} data-fils-sources={sources.map(([p, s]) => p + ':' + s).join(',')}>
       {telV4 ? null : fils.length ? <div className="n-fsc-colle vrm-ms-fsc" data-fsc-haut="" data-msg-site={sitesF.join(',') || 'tous'} data-msg-compte={comptesF.join(',') || 'tous'}>
-        <BarreSitesComptes ecran="messages" seulSansToutes total={fils.length} sites={optionsSites} choixSites={sitesF} onSites={poserSites}
+        <SelecteurSites ecran="messages" total={fils.length} sites={optionsSites} choixSites={sitesF} onSites={poserSites}
           comptes={comptesFils.map((x) => ({ cle: x.cle, libelle: x.libelle, site: x.site, n: x.n }))} choixComptes={comptesF} onComptes={poserComptes}/>
       </div>
       // (8 déc., cases-fixes-2) Pendant la lecture, la MÊME rangée (Toutes · Comptes) tient sa place : elle naissait au-dessus
       // du statut et de la recherche déjà peints et poussait tout le volet de 50 px (banc cases-fixes, froid).
       : chargement ? <div className="n-fsc-colle vrm-ms-fsc" data-fsc-haut="" data-msg-site="" aria-busy="true">
-        <BarreSitesComptes ecran="messages" total={null} sites={[]} choixSites={[]} onSites={() => {}} comptes={[]} choixComptes={[]} onComptes={() => {}}/>
+        <SelecteurSites ecran="messages" total={null} sites={[]} choixSites={[]} onSites={() => {}}/>
       </div> : null}
       {/* (17 déc., audit tablette T2) `data-fils-espace` / `data-fil-ouvert` : dans la coque d'ordinateur étroite (iPad en portrait), la
           liste OU la conversation (styles-mineral.css) — côte à côte, la conversation tombait à 136 px. */}
@@ -769,7 +770,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
           <RangeeNatif titre={tr('v4.menu')} icone={<Icon name="grid" size={20}/>} fin="chevron" onClick={() => { setFeuilleV4(false); try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }} attrs={{ 'data-msg-v4-menu': '' }}/>
         </GroupeNatif>
         {fils.length ? <div className="vrm-ms-fsc" data-msg-site={sitesF.join(',') || 'tous'} data-msg-compte={comptesF.join(',') || 'tous'} data-msg-v4-filtres="">
-          <BarreSitesComptes ecran="messages" seulSansToutes total={fils.length} sites={optionsSites} choixSites={sitesF} onSites={poserSites}
+          <SelecteurSites ecran="messages" total={fils.length} sites={optionsSites} choixSites={sitesF} onSites={poserSites}
             comptes={comptesFils.map((x) => ({ cle: x.cle, libelle: x.libelle, site: x.site, n: x.n }))} choixComptes={comptesF} onComptes={poserComptes}/>
         </div> : null}
         <StatutExtensionMessages/>
