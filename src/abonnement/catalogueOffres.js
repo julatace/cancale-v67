@@ -50,6 +50,7 @@ export const DROITS = Object.freeze({
   historique: (p) => droitsDuPlan(p).historique === true,
   captureFond: (p) => droitsDuPlan(p).captureFond === true,
   numerosVrm: (p) => droitsDuPlan(p).numerosVrm === true,
+  stock: (p) => droitsDuPlan(p).stock === true,   // (23 déc., essentiel-leger) l'écran Stock : Tout VRM
   achatsRelies: (p) => droitsDuPlan(p).achatsRelies === true,
   filigrane: (p) => droitsDuPlan(p).filigrane === true,
   bots: (p) => droitsDuPlan(p).kops === true,
@@ -92,6 +93,7 @@ export const LIGNES_OFFRES = Object.freeze([
   // ── Ventes, stock, colis (dans VRM) ──
   L('detail', 'suivi', 'historique', { droit: 'historique' }),
   L('fond', 'suivi', 'captureFond', { droit: 'captureFond' }),
+  L('stockEcran', 'suivi', 'stock', { droit: 'stock' }),
   L('numeros', 'suivi', 'numerosVrm', { droit: 'numerosVrm' }),
   L('relier', 'suivi', 'achatsRelies', { droit: 'achatsRelies' }),
   // ── Achats et bots d'achat ──

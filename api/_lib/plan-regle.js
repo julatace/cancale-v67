@@ -119,6 +119,8 @@ export const plateformeValide = (p) => PLATEFORMES.includes(String(p == null ? '
 // `PLATEFORMES_EXTENSION_CHOIX`. On ne PROPOSE que celles de `PLATEFORMES_EXTENSION` (ouvertes aux clients : Vinted
 // seul tant qu'eBay est fermé) ; aucun choix rangé ⇒ Vinted. Vinted : l'extension ; eBay : tout par le serveur (API eBay,
 // `ACTIONS_EBAY_EXTENSION`). Leboncoin et Vestiaire s'y ajouteront de la même façon. Un seul prix Stripe Extension.
+// (23 déc., Julien, lot essentiel-leger) La grille est la MÊME pour Vinted et pour eBay : 9,99 € et 19,99 € = Vinted OU eBay, au choix ;
+// 24,99 € = les deux. eBay reste « Bientôt » dans le choix tant qu'il n'est pas ouvert (`PLATEFORMES_EXTENSION` ci-dessous).
 export const PLATEFORMES_EXTENSION_CHOIX = Object.freeze(['vinted', 'ebay']);
 // (23 déc., train 6 — « personne ne paie quelque chose de fermé ») Les plateformes PROPOSÉES au choix des offres à une
 // plateforme (9,99 / 19,99) et l'offre à 24,99 (Vinted ET eBay) se DÉRIVENT de la liste « Bientôt » (api/_lib/plateformes-ouvertes.js
@@ -359,9 +361,10 @@ export const OFFRE_MINIMALE = Object.freeze({
   // bordereau ; seule la vue du Stock est fermée (src/abonnement/stockOffre.js, `EcranStockFerme`).
   stock: PLAN_PRO,
   compta: PLAN_PRO,                      // (23 déc., Julien : « à partir de 19,99 la compta ») totaux, analyses, statistiques, export, URSSAF
-  achatsRelies: PLAN_EXTENSION,
-  numerosVrm: PLAN_EXTENSION,            // N° de rangement VRM
-  filigrane: PLAN_EXTENSION,
+  // (23 déc., essentiel-leger) Relier une vente à son achat (et le bénéfice), la numérotation VRM, le filigrane : Tout VRM.
+  achatsRelies: PLAN_PRO,
+  numerosVrm: PLAN_PRO,                  // N° de rangement VRM (pool, N° donné seul, N° VRM tamponné)
+  filigrane: PLAN_PRO,
   messagerieIaEbay: PLAN_PRO,      // l'IA dans la messagerie eBay
   // (23 déc., Julien : « Kops, c'est dans l'option payante » ; « Kops, V-Tools, Souk… tous les bots ») LES BOTS D'ACHAT
   // (`BOTS_ACHAT`) : l'offre qui les ouvre. Paramétrable ICI seulement (app, serveur et extension lisent cette ligne).

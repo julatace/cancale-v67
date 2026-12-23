@@ -61,8 +61,10 @@ const ICONE_INCLUS = { 'offres.inclus.comptes': 'comptes', 'offres.inclus.republ
   'offres.inclus.unePlateforme': 'etiquette', 'offres.inclus.sansIa': 'moins', 'offres.inclus.toutVrmUne': 'etoile', 'offres.inclus.iaComprise': 'etoile', 'offres.inclus.deuxPlateformes': 'globe',
   // (23 déc., offres détaillées) plus de ligne « Kops » ni « l'extension »
   'offres.inclus.automatisations': 'repeat', 'offres.inclus.autoListe': 'coeur', 'offres.inclus.bordereaux': 'colis', 'offres.inclus.numerosRelies': 'etiquette',
-  'offres.inclus.compta': 'compta', 'offres.inclus.bots': 'sac', 'offres.inclus.crm': 'comptes', 'offres.inclus.retirerPartout': 'globe', 'offres.inclus.sansCompta': 'moins' };
-const Mini = ({ k }) => <span className={'vf-mini' + (k === 'offres.inclus.sansCrmKops' || k === 'offres.inclus.sansIa' || k === 'offres.inclus.sansCompta' ? ' vf-mini-sans' : '')} aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" {...T}>{MINI[ICONE_INCLUS[k]] || MINI.etoile}</svg></span>;
+  'offres.inclus.compta': 'compta', 'offres.inclus.bots': 'sac', 'offres.inclus.crm': 'comptes', 'offres.inclus.retirerPartout': 'globe', 'offres.inclus.sansCompta': 'moins',
+  // (23 déc., essentiel-leger) « Stock et numéros : Tout VRM », son numéro sur ses bordereaux
+  'offres.inclus.messagesColis': 'colis', 'offres.inclus.tonNumero': 'etiquette', 'offres.inclus.sansStock': 'moins', 'offres.inclus.stockNumeros': 'etiquette' };
+const Mini = ({ k }) => <span className={'vf-mini' + (k === 'offres.inclus.sansCrmKops' || k === 'offres.inclus.sansIa' || k === 'offres.inclus.sansCompta' || k === 'offres.inclus.sansStock' ? ' vf-mini-sans' : '')} aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" {...T}>{MINI[ICONE_INCLUS[k]] || MINI.etoile}</svg></span>;
 
 // L'illustration de chaque offre : abstraite, en SVG pur, ses couleurs viennent de la feuille (variables `--vf-c*`, portée
 // `[data-offres-vtools]`). Gratuit : un orbe ; Extension : deux orbes reliés ; Tout VRM : une constellation.

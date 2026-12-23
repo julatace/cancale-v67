@@ -66,6 +66,8 @@ export default {
   "od.d.fond": "Deine Konten werden im Hintergrund gelesen, nicht nur beim Öffnen.",
   "od.l.numeros": "Eine Lagernummer pro Artikel",
   "od.d.numeros": "Die Nummer wird selbst gesetzt und steht auf deinen Etiketten.",
+  "od.l.stockEcran": "Dein Lager und deine Ablage öffnen",
+  "od.d.stockEcran": "Wo jeder Artikel liegt, Fach für Fach, und was liegen bleibt.",
   "od.l.relier": "Jeden Verkauf mit seinem Einkauf verbinden",
   "od.d.relier": "Über die Identität, nie über Ähnlichkeit: immer der richtige Artikel.",
   "od.l.botsLecture": "Einkäufe aus deinen Kauf-Bots lesen",
