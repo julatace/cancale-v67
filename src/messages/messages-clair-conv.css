@@ -41,7 +41,7 @@
 /* L'OFFRE en carte : le montant en grand, le prix affiché barré, puis ses gestes sur UNE rangée (Refuser · Accepter) et la
    contre-offre dessous ; la carte ne dépasse pas 86 % du fil. */
 :root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil { align-self: flex-start !important; width: min(86%, 380px) !important; max-width: min(86%, 380px) !important; margin: 0 !important; padding: 0 !important;
-  border: 1px solid var(--n-ambre-bord, var(--n-bord)) !important; border-radius: 20px !important; background: var(--n-v3-surface, var(--n-carte)) !important; box-shadow: none !important; overflow: hidden !important; }
+  border: 1px solid color-mix(in srgb, var(--t-sable, var(--n-bord)) 38%, transparent) !important; border-radius: 20px !important; background: var(--n-v3-surface, var(--n-carte)) !important; box-shadow: none !important; overflow: hidden !important; }
 :root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil .vrm-mp-offre { padding: 14px 14px 12px !important; margin: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
 :root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil .vrm-mp-offre-qui { margin: 0 0 4px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
 :root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil .vrm-mp-offre-prix { display: flex !important; flex-wrap: wrap !important; align-items: baseline !important; gap: 4px 8px !important; margin: 0 !important; }

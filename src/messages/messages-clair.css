@@ -19,9 +19,9 @@
 /* Le compte VRM : du texte gris discret (le logo du site + le nom), plus une capsule grise — la pastille du site dit déjà le site. */
 :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-compte { height: 16px !important; padding: 0 !important; border-radius: 0 !important; background: none !important;
   font: 500 12px/16px var(--n-police, system-ui) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; gap: 4px !important; }
-/* L'offre en attente : l'étiquette AMBRE (un geste à faire), repérable d'un coup d'œil dans la liste. */
+/* L'offre en attente : l'étiquette SABLE (un geste à faire ; touches du 23 déc., jamais d'orange), repérable d'un coup d'œil dans la liste. */
 :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-offre { height: 20px !important; padding: 0 8px 0 7px !important; border: 0 !important; border-radius: 6px !important;
-  background: var(--n-ambre-fond) !important; color: var(--n-ambre) !important; font: 650 12px/20px var(--n-police, system-ui) !important; font-variant-numeric: tabular-nums !important; }
+  background: color-mix(in srgb, var(--t-sable, var(--n-ambre)) var(--t-fond, 16%), transparent) !important; color: var(--t-sable, var(--n-ambre)) !important; font: 650 12px/20px var(--n-police, system-ui) !important; font-variant-numeric: tabular-nums !important; }
 :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-offre svg { width: 12px !important; height: 12px !important; }
 /* « À répondre » : discret (gras, l'encre), plus un aplat noir à côté de l'offre. */
 :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-a-repondre { height: 20px !important; padding: 0 !important; border: 0 !important; background: none !important;
@@ -80,7 +80,7 @@
 
 /* ═══ Ordinateur (≥ 760 px) ═══ */
 @media (min-width: 760px) {
-  /* La rangée garde « pseudo · compte · heure » sur une ligne (banc messages-rangee-kops) ; un peu plus d'air, l'offre ambre. */
+  /* La rangée garde « pseudo · compte · heure » sur une ligne (banc messages-rangee-kops) ; un peu plus d'air, l’offre en sable (touches du 23 déc.). */
   :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-compte { max-width: 42% !important; }
   :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-nom { font-size: 15px !important; }
   :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-apercu { font-size: 14px !important; line-height: 19px !important; }
