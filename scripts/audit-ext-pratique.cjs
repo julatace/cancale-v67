@@ -146,6 +146,10 @@ async function controles(src) {
     f3.ctx.chrome.storage.local.get = async () => { throw new Error('stockage'); };
     const h3 = await f3.ctx.resteHeure('111');
     dit(h3 && h3.reste === null, 'H4 stockage muet ⇒ « — » (jamais un nombre inventé)');
+    // H5 : la carte du panneau sur vinted.fr reçoit ces nombres (`etatSite` ⇒ `site.heure`), pour la phrase à la place de la jauge.
+    const f5 = fond({ store: { vrmActions: { 111: [t - 60000, t - 120000] } } });
+    const es = await f5.ctx.etatSite('https://www.vinted.fr/', 7);
+    dit(es && es.site && es.site.heure && es.site.heure.reste === es.site.heure.max - 2, `H5 la carte du panneau reçoit ce qu’il reste pour l’heure (${es && es.site && JSON.stringify(es.site.heure && { r: es.site.heure.reste, m: es.site.heure.max })})`);
   });
 
   // ── D. LE DIAGNOSTIC ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -259,6 +263,7 @@ const MUTATIONS = {
   'bloqueur-nom-seul': [["else if (bloque) conseil = m.nom === 'Brave' ? 'brave'", "else if (bloque || m.nom === 'Brave') conseil = m.nom === 'Brave' ? 'brave'"], ['  if (manque.length) {\n    if (!CAP.alarms', "  if (manque.length || m.nom === 'Brave') {\n    if (!CAP.alarms"]],
   'copie-tout-expediteur': ["if (!sender || sender.id !== copieDeMoi().id || !sender.tab ||", 'if (!sender || !sender.tab ||'],
   'reglage-hors-route': ['|vrm_reglages_ext', ''],
+  'carte-sans-heure': ['    site.heure = await resteHeure(String(site.id)).catch(() => null);\n', ''],
   'captcha-vague': ['ouvre vinted.fr dans cet onglet, ouvre une annonce, réponds à la vérification qui s’affiche.', 'fais-la sur vinted.fr.'],
 };
 

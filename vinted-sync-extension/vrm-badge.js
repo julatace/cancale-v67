@@ -8529,7 +8529,14 @@ function vrmVerifVisible(sel) {
       ${geste6}
       ${accueilEtatHtml(e)}
       ${offreAccueilHtml()}
-      ${e && e.plateforme === 'vinted' ? `<section class="sec6" data-accueil-sante>${noteAccueilHtml()}${j ? `<p class="note5" data-accueil-jauge>${esc(TU(j.complet ? 'c_heure' : 'c_heure_min', { n: nbFr(j.h), max: nbFr(j.maxH) }))} · ${esc(TU('c_jour', { n: nbFr(j.j), max: j.maxJ ? nbFr(j.maxJ) : '—' }))}</p>` : ''}</section>` : ''}
+      ${e && e.plateforme === 'vinted' ? `<section class="sec6" data-accueil-sante>${noteAccueilHtml()}${(() => {
+        // 5.775 (`resteheure`, demande du 23 déc.) : À LA PLACE de la jauge, « Encore N actions cette heure · M en file, prochaine vers
+        //   HH:MM » (les nombres du fond, `site.heure`) ; « — » s'ils manquent. Un fond qui ne rend pas `heure` garde l'ancienne jauge.
+        const st = e.site || {};
+        const hr = st.id && st.heure && typeof st.heure === 'object' ? phraseReste(st.heure) : null;
+        if (hr) return `<p class="note5" data-accueil-jauge data-q4="jauge" data-q4-reste="${hr.reste}" data-q4-file="${hr.file}">${esc(hr.t)}</p>`;
+        return j ? `<p class="note5" data-accueil-jauge>${esc(TU(j.complet ? 'c_heure' : 'c_heure_min', { n: nbFr(j.h), max: nbFr(j.maxH) }))} · ${esc(TU('c_jour', { n: nbFr(j.j), max: j.maxJ ? nbFr(j.maxJ) : '—' }))}</p>` : '';
+      })()}</section>` : ''}
       ${l.retraits && l.retraits.lu && (l.retraits.lignes || []).length ? `<section class="sec6" data-accueil-retraits><h3>${esc(TU('rp_tableau'))}</h3>${retraitsTableHtml(l.retraits, 8)}</section>` : ''}
       ${capte === null || (!capte.length && !impEtat) ? '' : `<section class="sec6" data-accueil-capte-sec><h3>${esc(TU('v6_capte'))}</h3>${impEtat ? `<p class="note5 imp-etat6" role="status" data-imp-etat${impEtat.ton ? ` data-ton="${impEtat.ton}"` : ''}>${esc(impEtat.texte)}</p>` : ''}${capte === null ? `<p class="note5">—</p>` : capte.length ? capte.map((x) => { const vt = (x.s === 'ventes' || x.s === 'bordereaux') && l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.find((y) => y.tx === String(x.id || '').split(':')[0]) : null;
         // 5.410.2 : une vente captée dit son livreur, son n° de suivi, sa date limite et s'imprime d'ici.
@@ -9136,6 +9143,16 @@ function vrmVerifVisible(sel) {
   // secondaire (jauge de l'heure et du jour · lu · capté) — la même source qu'avant (le fond),
   // les mêmes marques `data-q4*` (bancs), « pas su » ⇒ « — ». Le nom de la fonction reste
   // `quatreLignes` (capacité `carte4`).
+  // 5.775 : « Encore N actions cette heure · M en file, prochaine vers HH:MM » (même phrase que la fenêtre de l'icône et l'app).
+  function phraseReste(h) {
+    const ent = (x, max) => (Number.isInteger(x) && x >= 0 && x <= max ? x : null);
+    const reste = h && typeof h === 'object' ? ent(h.reste, 1000) : null, file = h && typeof h === 'object' ? ent(h.file, 10000) : null;
+    if (h && h.jour) return { reste: '0', file: file == null ? '' : String(file), t: TU('c_jour_plein') };
+    const p = h && Number(h.prochaine) > 0 ? Number(h.prochaine) : h && reste === 0 && Number(h.libre) > 0 ? Number(h.libre) : 0;
+    const t = (reste == null ? TU('c_reste_passu') : TU('c_reste', { n: reste })) + ' · ' + (file == null ? TU('c_file_passu') : TU('c_file', { m: file }))
+      + (p && (file || reste === 0) ? ', ' + TU('c_prochaine', { h: heureFin(p) }) : '');
+    return { reste: reste == null ? '' : String(reste), file: file == null ? '' : String(file), t };
+  }
   function quatreLignes(e, r) {
     const site = e.site || {}, f = e.flux || {};
     let compte = site.nom || (site.id && e.plateforme !== 'leboncoin' ? 'n° ' + site.id : '');
@@ -9159,7 +9176,12 @@ function vrmVerifVisible(sel) {
         + `<button data-portee-b="ce" aria-pressed="${porteeTous ? 'false' : 'true'}"${porteeTous ? '' : ' data-actif'}><span>${esc(compte)}</span><small>${esc(TU('c_ce_compte'))}</small></button>`
         + `<button data-portee-b="tous" aria-pressed="${porteeTous ? 'true' : 'false'}"${porteeTous ? ' data-actif' : ''}><span>${esc(TU('c_tous'))}</span></button></div>` : '');
     const morceaux = [];
-    if (j) morceaux.push(`<span data-q4="jauge" data-q4-h="${Number(j.h) || 0}" data-q4-maxh="${Number(j.maxH) || 0}" data-q4-j="${Number(j.j) || 0}" data-q4-maxj="${Number(j.maxJ) || ''}" data-q4-complet="${j.complet ? '1' : '0'}"><b>${esc(TU(j.complet ? 'c_heure' : 'c_heure_min', { n: nbFr(j.h), max: nbFr(j.maxH) }))}</b> · ${esc(TU('c_jour', { n: nbFr(j.j), max: j.maxJ ? nbFr(j.maxJ) : '—' }))}</span>`);
+    // 5.775 (`resteheure`, demande du 23 déc.) : À LA PLACE de la jauge, « Encore N actions cette heure · M en file, prochaine vers
+    //   HH:MM » — les nombres du fond (`site.heure`, la règle du compteur en essai), « — » s'ils manquent ; toujours UNE ligne de
+    //   la carte (4 au plus). Un fond qui ne rend pas `heure` (objet absent) garde l'ancienne jauge.
+    const hr = e.plateforme === 'vinted' && site.id && site.heure && typeof site.heure === 'object' ? phraseReste(site.heure) : null;
+    if (hr) morceaux.push(`<span data-q4="jauge" data-q4-reste="${hr.reste}" data-q4-file="${hr.file}"${j ? ` data-q4-h="${Number(j.h) || 0}" data-q4-maxh="${Number(j.maxH) || 0}"` : ''}><b>${esc(hr.t)}</b></span>`);
+    else if (j) morceaux.push(`<span data-q4="jauge" data-q4-h="${Number(j.h) || 0}" data-q4-maxh="${Number(j.maxH) || 0}" data-q4-j="${Number(j.j) || 0}" data-q4-maxj="${Number(j.maxJ) || ''}" data-q4-complet="${j.complet ? '1' : '0'}"><b>${esc(TU(j.complet ? 'c_heure' : 'c_heure_min', { n: nbFr(j.h), max: nbFr(j.maxH) }))}</b> · ${esc(TU('c_jour', { n: nbFr(j.j), max: j.maxJ ? nbFr(j.maxJ) : '—' }))}</span>`);
     if (lu || morceaux.length) morceaux.push(`<span data-q4="lu" data-q4-at="${lu || ''}">${lu ? esc(TU('c_lu', { quand: depuis(lu) })) : '—'}</span>`);
     const c = e && e.capture;
     if (c && c.phrase) {
