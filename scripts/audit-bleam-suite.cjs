@@ -74,6 +74,9 @@ function monde({ ventes = [], txn = {}, main = {}, connecte = UID, store = {}, l
     [`harvest_${UID}_orders_sold`]: { capturedAt: iso(T0 - 60000), nItems: ventes.length, payload: { my_orders: ventes } },
   }, plus);
   for (const [tx, d] of Object.entries(txn)) lignes[`harvest_${UID}_txn_${tx}`] = Object.assign({ capturedAt: iso(T0 - 60000) }, d);
+  // (23 déc., 5.781 `exclumembre`) l'après-vente juge l'ACHETEUR de la conversation (liste d'exclusion) : chaque vente du banc
+  // (n° 500 à 1199, conversation « 9 » + n°) a sa conversation captée, l'acheteur n° 7000 + n° (jamais exclu ici).
+  for (let tx = 500; tx < 1200; tx++) { const k = `harvest_${UID}_conv_9${tx}`; if (!(k in lignes)) lignes[k] = { capturedAt: iso(T0 - 60000), payload: { conversation: { id: Number('9' + tx), opposite_user: { id: 7000 + tx, feedback_reputation: 1, feedback_count: 10 } } } }; }
   store.vrmCloisonne = true;
   const f = faireFond({ src: BG, lignes, store, connecte, vinted: vinted || (() => ({ status: 200, body: { code: 0 } })) });
   f.ctx.attendreEcriture = async () => ({ ok: true });

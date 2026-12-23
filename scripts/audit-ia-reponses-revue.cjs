@@ -118,8 +118,8 @@ const iaPrix = (t, o) => { if (o && o.responseConstraint && o.responseConstraint
   // la RÉSERVATION dans l'historique, au geste (contreOffreAuto, le passage des trois moteurs) : 50 € déjà faite ⇒ 50 € refusée
   m = monter(lignes(reel, { 87021: { tx: 62, msgs: [msgA('Dernier prix ?')] } }, { vrm_offres_hist_111: { v: 1, rev: 1, tx: { 62: { c: [{ c: 5000, at: T, par: 'agent' }], at: T } } } }));
   const acc = { vinted_user_id: UID };
-  const rA = await m.c.contreOffreAuto({ uid: UID, acc, o: { conv: '87021', tx: '62', item: '7001', par: 'palier' }, prix: 50, messages: [] });
-  const rB = await m.c.contreOffreAuto({ uid: UID, acc, o: { conv: '87021', tx: '62', item: '7001', par: 'palier' }, prix: 48, messages: [] });
+  const rA = await m.c.contreOffreAuto({ uid: UID, acc, o: { conv: '87021', tx: '62', item: '7001', acheteur: '9001', par: 'palier' }, prix: 50, messages: [] });
+  const rB = await m.c.contreOffreAuto({ uid: UID, acc, o: { conv: '87021', tx: '62', item: '7001', acheteur: '9001', par: 'palier' }, prix: 48, messages: [] });
   dit(rA && rA.code === 'garde-prix' && rA.rienParti && rB && rB.ok === true && m.gestes.filter((g) => g.g === 'offre').length === 1 && m.gestes[0].prix === 48, 'V1 au geste : une offre à 50 € déjà faite (agent) ⇒ le palier à 50 € est refusé par la garde ; 48 € part et est notée', JSON.stringify({ rA, rB, g: m.gestes }));
 
   m = monter(lignes(reel, {}), { ia: () => JSON.stringify({ texte: 'Bonjour lea_33, ton offre est acceptée, tu peux finaliser sur Vinted.' }) });
@@ -200,7 +200,7 @@ const iaPrix = (t, o) => { if (o && o.responseConstraint && o.responseConstraint
     dit(mm.gestes.some((g) => g.g === 'offre' && g.prix === 57), 'ÉVITER : « Ne plus éviter » pour cet acheteur ⇒ comportement normal', JSON.stringify(mm.gestes));
     // le palier des offres automatiques passe par le même point (contreOffreAuto)
     mm = monter(lignes(reel, { 87043: { tx: 73, msgs: [] } }, Object.assign(conv(86002, { opp: 999, tx: 4403 }), lit(4403))));
-    const rP = await mm.c.contreOffreAuto({ uid: UID, acc: { vinted_user_id: UID }, o: { conv: '87043', tx: '73', item: '7001', par: 'palier' }, prix: 55, messages: [] });
+    const rP = await mm.c.contreOffreAuto({ uid: UID, acc: { vinted_user_id: UID }, o: { conv: '87043', tx: '73', item: '7001', acheteur: '9001', par: 'palier' }, prix: 55, messages: [] });
     dit(rP && rP.rienParti && rP.eviter && !mm.gestes.length, 'ÉVITER : le palier des offres auto (contreOffreAuto) refuse aussi', JSON.stringify(rP));
   }
 

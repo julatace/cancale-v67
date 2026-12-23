@@ -142,7 +142,7 @@ const ecritures = (f) => f.j.vinted.filter((x) => methode(x) !== 'GET');
     }
     // L'Agent VRM : un geste dû refusé par la garde n'est ni « refusé » ni clos.
     const UID = '111';
-    const entree = (geste) => ({ id: 'o:77', at: Date.now() - 20 * 60000, sorte: 'offre', conv: '4242', tx: '8888', oid: '77', item: '5555', offre: 80, geste, raison: 'test', prix: geste === 'contre' ? 95 : null, palier: geste === 'contre' ? 0 : null, essai: false, etat: 'prevu', du: Date.now() - 1000 });
+    const entree = (geste) => ({ id: 'o:77', at: Date.now() - 20 * 60000, sorte: 'offre', conv: '4242', tx: '8888', oid: '77', ach: '9001', item: '5555', offre: 80, geste, raison: 'test', prix: geste === 'contre' ? 95 : null, palier: geste === 'contre' ? 0 : null, essai: false, etat: 'prevu', du: Date.now() - 1000 });
     for (const [geste, code] of [['accepter', 'tour'], ['refuser', 'trop-d-actions'], ['contre', 'tour']]) {
       const F = faireFond({ src: BG, lignes: {}, connecte: UID, store: { vrmAgentJournal: { [UID]: [entree(geste)] } } });
       const c = F.ctx, logs = [];

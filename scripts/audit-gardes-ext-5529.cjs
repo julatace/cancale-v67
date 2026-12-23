@@ -117,7 +117,7 @@ async function g2() {
 // ── G3 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 async function g3() {
   const ITEM = '5555';
-  const entree = (geste) => ({ id: 'o:77', at: Date.now() - 20 * 60000, sorte: 'offre', conv: '4242', tx: '8888', oid: '77', item: ITEM, offre: 80, geste, raison: 'test', prix: geste === 'contre' ? 95 : null, palier: geste === 'contre' ? 0 : null, essai: false, etat: 'prevu', du: Date.now() - 1000 });
+  const entree = (geste) => ({ id: 'o:77', at: Date.now() - 20 * 60000, sorte: 'offre', conv: '4242', tx: '8888', oid: '77', ach: '9001', item: ITEM, offre: 80, geste, raison: 'test', prix: geste === 'contre' ? 95 : null, palier: geste === 'contre' ? 0 : null, essai: false, etat: 'prevu', du: Date.now() - 1000 });
   const gardeOk = () => ({ v: 1, at: Date.now(), complet: true, items: [] });
   const cas = async ({ geste = 'accepter', reg = { garde: gardeOk() }, ind = '' }) => {
     const F = faireFond({ src: argSrc, lignes: {}, connecte: UID, store: { vrmAgentJournal: { [UID]: [entree(geste)] } } });
@@ -200,13 +200,13 @@ async function g5() {
   {
     const { F, c, places } = monde();
     c.interfaceVinted = async () => Object.assign({}, sansPage);
-    const r = await c.contreOffreAuto({ uid: UID, acc: { vinted_user_id: UID, domain: 'www.vinted.fr' }, o: { conv: '4242', tx: '8888', item: '5' }, prix: 95, messages: [] });
+    const r = await c.contreOffreAuto({ uid: UID, acc: { vinted_user_id: UID, domain: 'www.vinted.fr' }, o: { conv: '4242', tx: '8888', item: '5', acheteur: '9001' }, prix: 95, messages: [] });
     dit(r && r.ok === false && places.length === 0 && sortesOffre(F.store) === 0, 'G5d contre-offre automatique sans page ⇒ place et sorte rendues', { r: r && r.code, places: places.length, s: sortesOffre(F.store) });
   }
   {
     const { F, c, places } = monde();
     let appels = 0; c.interfaceVinted = async () => { appels++; return { ok: true }; };
-    const r = await c.contreOffreAuto({ uid: UID, acc: { vinted_user_id: UID, domain: 'www.vinted.fr' }, o: { conv: '', tx: '8888', item: '5' }, prix: 95, messages: [] });
+    const r = await c.contreOffreAuto({ uid: UID, acc: { vinted_user_id: UID, domain: 'www.vinted.fr' }, o: { conv: '', tx: '8888', item: '5', acheteur: '9001' }, prix: 95, messages: [] });
     dit(r && r.code === 'conversation' && appels === 0 && places.length === 0 && sortesOffre(F.store) === 0, 'G5e contre-offre sans conversation connue ⇒ rien parti, place et sorte rendues', { r: r && r.code, places: places.length });
   }
   {
