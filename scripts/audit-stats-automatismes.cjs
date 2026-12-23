@@ -49,7 +49,7 @@ const MUTATIONS = {
   // Une vente de l'IA reliée par l'annonce au lieu de SA transaction (une autre conversation sur la même annonce).
   ia_par_annonce: ['statsAutomatismes.js', (s) => s.replace("const v = e.tx ? venteParTx.get('Vinted:' + e.tx) : null;", 'const v = e.item ? venteApres(e.item, e.at) : null;')],
   // §4.4 : une lecture qui rapatrie `data` entier.
-  lecture_data: ['statsVendeurLecture.js', (s) => s.replace("export const SEL_IA = 'id=like.vrm_ra_%25&select=id,j:data->j';", "export const SEL_IA = 'id=like.vrm_ra_%25&select=id,data';")],
+  lecture_data: ['statsVendeurLecture.js', (s) => s.replace("&select=id,j:data->j`;", "&select=id,data`;")],
 };
 
 async function charger(mut) {

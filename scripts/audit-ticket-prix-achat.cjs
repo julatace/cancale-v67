@@ -66,6 +66,19 @@ const sansCommentaires = (t) => String(t).replace(/\/\*[\s\S]*?\*\//g, '').repla
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tk-'));
   fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
   for (const f of ['ticketPrixAchat.js', 'ticketPrixRegles.js', 'ticketLecture.js', 'iaNavigateur.js', 'depensesTicket.js']) fs.writeFileSync(path.join(dir, f), SRC[f]);
+  // (23 déc., train app 6) Les modules que ces fichiers importent (iaNavigateur ⇒ iaEnLigne ⇒ publier/…, ia/consignes…) sont
+  // copiés TELS QUELS de src/ (clôture des imports relatifs statiques) : seuls les fichiers jugés ci-dessus portent une mutation.
+  { const vus = new Set(['ticketPrixAchat.js', 'ticketPrixRegles.js', 'ticketLecture.js', 'iaNavigateur.js', 'depensesTicket.js']);
+    const file = [...vus];
+    while (file.length) {
+      const f = file.shift(); const t = vus.has(f) && SRC[f] != null ? SRC[f] : lire(f);
+      for (const m of String(t).matchAll(/(?:^|\n)\s*(?:import|export)\s[^;]*?from\s*['"](\.{1,2}\/[^'"]+)['"]/g)) {
+        const rel = path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1]));
+        if (rel.startsWith('..') || vus.has(rel)) continue;
+        vus.add(rel); const src = lire(rel); if (!src) continue;
+        fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), src); file.push(rel);
+      }
+    } }
   const T = await import('file://' + path.join(dir, 'ticketPrixAchat.js'));
   const LEC = await import('file://' + path.join(dir, 'ticketLecture.js'));
   // (23 déc., train app 6) L'IA de Chrome n'est ouverte qu'aux offres qui la portent (`iaPermise`, porte posée par src/abonnement/porteIa.js) :

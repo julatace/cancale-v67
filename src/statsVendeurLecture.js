@@ -11,6 +11,7 @@
 //   · conversations CÔTÉ VENDEUR : l'acheteur, la transaction et les messages (le temps de réponse).
 // ═══════════════════════════════════════════════════════════════════════════
 import { gestesDesJournaux, baissesDesCommandes, reponsesIA } from './statsAutomatismes.js';
+import { prefixeLike } from './motifLike.js';
 
 const DIX_MIN = 10 * 60 * 1000;
 const memo = new Map();
@@ -88,7 +89,8 @@ export function evenementsRepublication({ journal, repub, items }) {
 // Une des lectures ratée ⇒ `null` pour SA source seulement (« — » dans SA section).
 export const SEL_JOURNAL_VC = 'id=like.journal_vc_%25&select=id,e:data->e';
 export const SEL_BAISSES_REGLE = 'id=like.cmd_prix_%25&meta->>source=eq.regle&select=id,src:meta->>source,etat:meta->>etat,cle:meta->>cle,uid:meta->>uidRegle,prix:meta->>prix,avant:meta->>prixAvant,fini:meta->>finiLe,dem:meta->>demandeLe';
-export const SEL_IA = 'id=like.vrm_ra_%25&select=id,j:data->j';
+// (23 déc.) `_` est un joker de LIKE : `vrm_ra_%` attrapait aussi `vrm_rappel_essai_…` ⇒ préfixe échappé (src/motifLike.js).
+export const SEL_IA = `id=like.${prefixeLike('vrm_ra_')}&select=id,j:data->j`;
 export function lireGestesAutomatismes(o) {
   return enMemoire('jrnAuto', o.owner, async () => {
     const [v, c] = await Promise.all([lireLignesJournal(o), o.lireTout(SEL_JOURNAL_VC, { strict: true }).catch(() => null)]);
