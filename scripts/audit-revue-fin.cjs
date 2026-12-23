@@ -255,7 +255,14 @@ process.on('exit', (c) => { if (!fini) { console.log('❌ audit-revue-fin : arr�
   //    (api/_lib/detourage.js n'existe plus : le détourage se fait dans le navigateur, sans clé). Ce qui reste à tenir :
   //    elle n'existe plus, et /api/ai ne lit plus aucune session (scripts/audit-photoroom-cle.cjs l'exécute).
   await essaie('B113', async () => {
-    dit(!fs.existsSync(path.join(R, 'api', '_lib', 'detourage.js')) && !/utilisateurDe|handleDetourage/.test(sansCommentaires(lire('api/ai.js'))), 'B113 plus de route de détourage serveur (rien à mettre en panne)');
+    // (22 déc., pack-ia) La seule session lue par /api/ai est celle de l'IA EN LIGNE (Tout VRM, `mode=en-ligne`) : ses
+    //    dépendances (`depsIaEnLigne`) et son import sont retirés avant de chercher — hors d'elles, aucune session, aucun détourage.
+    const ai = sansCommentaires(lire('api/ai.js')).replace(/^import \{ utilisateurDe \} from '\.\/_lib\/session\.js';$/m, '')
+      .replace(/export const depsIaEnLigne = \(\) => \(\{[\s\S]*?\n\}\);/, '')
+      // (23 déc., intégration IA) + le banc qualité du PROPRIÉTAIRE (`mode=banc`, ia-banc-prod) : sa session sert à n'ouvrir le banc
+      // qu'au propriétaire. Retiré lui aussi avant de chercher ; un détourage ou une autre session ailleurs reste rouge.
+      .replace(/  if \(req\.query && req\.query\.mode === 'banc'\) \{[\s\S]*?return res\.status\(r\.code\)\.json\(r\.corps\);\n  \}/, '');
+    dit(!fs.existsSync(path.join(R, 'api', '_lib', 'detourage.js')) && !/utilisateurDe|handleDetourage/.test(ai) && /depsIaEnLigne\(\)/.test(ai), 'B113 plus de route de détourage serveur (rien à mettre en panne)');
   });
 
   // ── S-B137 : la sonde du cloisonnement ────────────────────────────────────
@@ -272,7 +279,8 @@ process.on('exit', (c) => { if (!fini) { console.log('❌ audit-revue-fin : arr�
   {
     // (18 déc.) B114 : le cache de détourage serveur n'existe plus (le détourage se fait dans le navigateur).
     const pa = sansCommentaires(lire('api/_lib/parrainage.js'));
-    dit(/return await patch\(ligne\.filleul, \{ credit_parrain_le/.test(pa) && /if \(!\(await patch\(owner, \{ credit_filleul_le/.test(pa), 'B135 crédit fait mais pas noté ⇒ « à réessayer » (Stripe rejoue, la marque évite un second crédit)');
+    // (22 déc.) Plus de crédit de semaine : B135 devient « vérification pas notée ⇒ à réessayer » (Stripe rejoue).
+    dit(/if \(!\(await patch\(owner, clientParrain \? \{ credit_filleul_le/.test(pa) && !/crediter\(client, `\$\{owner\}:filleul`/.test(pa), 'B135 vérification pas notée ⇒ « à réessayer » (Stripe rejoue) ; aucun crédit de semaine');
     const wi = sansCommentaires(lire('api/widget.js'));
     dit(!/fetchPaginated\([^;]*\)\.catch\(/.test(wi), 'B138 widget : plus de `.catch` mort sur une lecture qui ne lève jamais');
     const cpa = sansCommentaires(lire('api/_lib/clients-partis.js'));

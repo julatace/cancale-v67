@@ -120,3 +120,76 @@ html[data-vrm-d24] body::before { content: ""; position: fixed; inset: 0; z-inde
 .vrm-pt-recompense .vrm-pt-bloc-tete { flex-wrap: wrap; align-items: baseline; }
 .vrm-pt-recompense .vrm-pt-bloc-tete b { font-size: 17px; font-variant-numeric: tabular-nums; }
 .vrm-pt-recompense .vrm-pt-gestes { gap: 8px 16px; }
+
+/* ── (22 déc.) Le suivi détaillé (src/partenaires/Suivi.jsx), la page du créateur, la rentabilité ───────────── */
+.vrm-pp-carte .vrm-pp-h2 { margin-top: 0; }
+.vrm-pp-acces { display: flex; flex-direction: column; gap: 12px; }
+.vrm-pp-acces .vrm-pp-note { margin: 0; }
+.vrm-pp-case { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; font: 500 15px/1.4 var(--sb-police-texte, inherit); color: var(--sb-encre); cursor: pointer; }
+.vrm-pp-case input { flex: 0 0 auto; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--sb-encre); }
+.vrm-pp-case a, .vrm-pp-note a { color: inherit; text-decoration: underline; }
+.vrm-pp-acces-bouton { align-self: flex-start; min-height: 44px; }
+.vrm-pp-code { margin-top: 10px; }
+.vrm-ps { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.vrm-ps-acces { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--sb-puits); box-shadow: var(--sb-puits-ombre); font: 600 14.5px/1.4 var(--sb-police-texte, inherit); color: var(--sb-encre); }
+.vrm-ps-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.vrm-ps-argent { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 700px) { .vrm-ps-grille { grid-template-columns: repeat(6, minmax(0, 1fr)); } .vrm-ps-argent { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.vrm-ps-chiffre { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px 12px; border-radius: 14px; background: var(--sb-puits); box-shadow: var(--sb-puits-ombre); }
+.vrm-ps-chiffre b { font: 650 18px/1.15 var(--sb-police-affiche, inherit); font-feature-settings: var(--sb-chiffres); color: var(--sb-encre); overflow-wrap: anywhere; }
+.vrm-ps-chiffre span { font: 500 12px/1.25 var(--sb-police-texte, inherit); color: var(--sb-encre-2); overflow-wrap: anywhere; }
+.vrm-ps-note { margin: 0; font: 500 13.5px/1.4 var(--sb-police-texte, inherit); color: var(--sb-encre-2); }
+.vrm-ps-seuil { display: flex; flex-direction: column; gap: 8px; }
+.vrm-ps-seuil-texte { display: flex; justify-content: space-between; gap: 10px; font: 600 13.5px/1.3 var(--sb-police-texte, inherit); color: var(--sb-encre-2); }
+.vrm-ps-seuil-texte b { color: var(--sb-encre); }
+.vrm-ps-jauge { height: 10px; border-radius: 99px; background: var(--sb-puits); box-shadow: var(--sb-puits-ombre); overflow: hidden; }
+.vrm-ps-jauge span { display: block; height: 100%; border-radius: inherit; background: var(--sb-encre); transition: width 400ms ease; }
+.vrm-ps-courbe { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.vrm-ps-courbe figcaption { font: 600 13.5px/1.2 var(--sb-police-texte, inherit); color: var(--sb-encre-2); }
+.vrm-ps-barres { display: flex; align-items: flex-end; gap: 4px; min-width: 0; overflow: hidden; }
+.vrm-ps-barre { flex: 1 1 0; min-width: 0; max-width: 44px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.vrm-ps-barre-zone { position: relative; width: 100%; }
+.vrm-ps-barre-zone span { position: absolute; left: 15%; right: 15%; border-radius: 4px; background: var(--sb-encre); opacity: .85; }
+.vrm-ps-barre-zone span.neg { opacity: .35; }
+.vrm-ps-barre small { font: 500 10.5px/1 var(--sb-police-texte, inherit); color: var(--sb-encre-2); white-space: nowrap; }
+.vrm-ps-liste-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.vrm-ps-liste-tete h3 { margin: 0; font: 650 17px/1.2 var(--sb-police-affiche, inherit); color: var(--sb-encre); }
+.vrm-ps-liste-tete .sb-lien { min-height: 44px; }
+.vrm-ps-abonnes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.vrm-ps-abonne + .vrm-ps-abonne { box-shadow: inset 0 .5px 0 rgb(var(--sb-o, 20 40 60) / .14); }
+.vrm-ps-abonne summary { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tete cumul" "meta cumul"; gap: 3px 12px; align-items: center; min-height: 44px; padding: 10px 0; cursor: pointer; }
+.vrm-ps-abonne summary::-webkit-details-marker { display: none; }
+.vrm-ps-abonne-tete { grid-area: tete; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font: 600 15px/1.25 var(--sb-police-texte, inherit); color: var(--sb-encre); }
+.vrm-ps-etat { font: 600 12.5px/1.2 var(--sb-police-texte, inherit); color: var(--sb-encre-2); }
+.vrm-ps-etat.attention { color: var(--sb-ambre); }
+.vrm-ps-abonne-meta { grid-area: meta; font: 500 12.5px/1.35 var(--sb-police-texte, inherit); color: var(--sb-encre-2); overflow-wrap: anywhere; }
+.vrm-ps-abonne-cumul { grid-area: cumul; font: 650 15px/1 var(--sb-police-texte, inherit); font-feature-settings: var(--sb-chiffres); color: var(--sb-encre); white-space: nowrap; }
+.vrm-ps-commissions { list-style: none; margin: 0 0 10px; padding: 0 0 0 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: inset 2px 0 0 rgb(var(--sb-o, 20 40 60) / .14); }
+.vrm-ps-commissions li { display: flex; flex-direction: column; gap: 2px; font: 500 13px/1.35 var(--sb-police-texte, inherit); color: var(--sb-encre-2); }
+.vrm-ps-commissions li span:first-child { color: var(--sb-encre); font-weight: 600; }
+.vrm-ps-tout { align-self: flex-start; min-height: 44px; }
+.vrm-pt-types { display: flex; gap: 10px; }
+.vrm-pt-types .sb-touche { min-height: 44px; }
+.vrm-pt-types .sb-touche[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--sb-encre); }
+.vrm-pt-interne { font-style: normal; color: var(--sb-encre-2); }
+.vrm-pt-message-texte { margin: 0; padding: 12px; border-radius: 12px; background: var(--sb-puits); box-shadow: var(--sb-puits-ombre); white-space: pre-wrap; overflow-wrap: anywhere; font: 500 13.5px/1.45 var(--sb-police-texte, inherit); color: var(--sb-encre); }
+.vrm-pt-transfert { display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 500 13.5px/1.35 var(--sb-police-texte, inherit); color: var(--sb-encre); }
+.vrm-pt-transfert .sb-touche { min-height: 44px; flex: 0 0 auto; }
+.vrm-pr { display: flex; flex-direction: column; }
+.vrm-pr-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 14px 16px; }
+@media (min-width: 900px) { .vrm-pr-sources { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.vrm-pr-source { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 10px 12px; border-radius: 14px; background: var(--sb-puits); box-shadow: var(--sb-puits-ombre); font: 500 12.5px/1.35 var(--sb-police-texte, inherit); color: var(--sb-encre-2); }
+.vrm-pr-source b { font: 650 14.5px/1.2 var(--sb-police-texte, inherit); color: var(--sb-encre); }
+.vrm-pr-corps { display: flex; flex-direction: column; gap: 14px; padding: 14px 16px; }
+.vrm-pr-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.vrm-pr-ligne { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; }
+.vrm-pr-ligne + .vrm-pr-ligne { box-shadow: inset 0 .5px 0 rgb(var(--sb-o, 20 40 60) / .14); }
+.vrm-pr-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font: 600 15px/1.25 var(--sb-police-texte, inherit); color: var(--sb-encre); }
+.vrm-pr-tete b { min-width: 0; overflow-wrap: anywhere; }
+.vrm-pr-verdict { flex: 0 0 auto; font: 650 13px/1 var(--sb-police-texte, inherit); color: var(--sb-encre); }
+.vrm-pr-verdict.attention { color: var(--sb-ambre); }
+.vrm-pr-meta { font: 500 12.5px/1.35 var(--sb-police-texte, inherit); color: var(--sb-encre-2); }
+.vrm-pr-chiffres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+@media (min-width: 900px) { .vrm-pr-chiffres { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.vrm-pr-chiffres span { display: flex; flex-direction: column; gap: 2px; min-width: 0; font: 500 12px/1.25 var(--sb-police-texte, inherit); color: var(--sb-encre-2); }
+.vrm-pr-chiffres b { font: 650 14.5px/1.2 var(--sb-police-texte, inherit); font-feature-settings: var(--sb-chiffres); color: var(--sb-encre); overflow-wrap: anywhere; }

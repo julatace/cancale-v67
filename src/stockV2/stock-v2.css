@@ -242,6 +242,7 @@ html[data-design="v2"] body .vrm-app-header.v2-entete-cloche [data-titre-ecran] 
   .et-defile { overflow-x: auto; overscroll-behavior-x: contain; margin: 0 -4px; padding: 0 4px; }
   .et-planches { display: grid; gap: 12px; min-width: min-content; }
   .et-etage { display: grid; grid-template-columns: repeat(var(--et-cols, 1), minmax(64px, 1fr)); gap: 8px; padding-bottom: 8px; border-bottom: 5px solid var(--et-planche); border-radius: 0 0 3px 3px; }
+  .et-etage-loin { min-height: 84px; }   /* (22 déc., stock-rapide) un meuble pas encore dessiné : ses planches vides, à leur hauteur */
   .et-defile[data-et-large] .et-etage { grid-template-columns: repeat(var(--et-cols, 1), 76px); }
 
   /* Une place : la photo carrée, la plaque en bas à gauche, le mot du statut en haut à gauche. */

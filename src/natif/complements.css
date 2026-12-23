@@ -102,6 +102,10 @@
   [data-publier-reglages] > .n-groupe { margin-left: 0; margin-right: 0; }
   [data-publier-reglages] .n-groupe-carte :is(.n-rangee, .n-rangee-corps) { background: transparent; }
   [data-publier-reglages] .n-pourquoi { padding-bottom: 0; }
+  /* (22 déc. soir) SA marge cible : − ×1,5 + (deux ronds de 44 px). */
+  [data-publier-reglages] .pubr-marge { display: flex; align-items: center; gap: 8px; }
+  [data-publier-reglages] .pubr-marge b { min-width: 3.2em; text-align: center; font-variant-numeric: tabular-nums; }
+  [data-publier-reglages] .pubr-marge .sb-rond { min-width: 44px; min-height: 44px; }
   [data-publier-reglages] .n-champ { margin: 16px; }
 
   /* Tuiles de chiffres : 2 colonnes au téléphone, 4 dès 600 px ; chaque tuile un pavé blanc uni (ni filet ni ombre, §1 bis). */
@@ -367,4 +371,18 @@
   @media (min-width: 760px) {
     :root:root body .vrm-vieux .vrm-vieux-form { max-width: 640px !important; box-sizing: border-box; }   /* marges d'origine gardées : la colonne étire, le plafond aligne à gauche */
   }
+}
+
+/* (22 déc., bilan-vacances) La ligne « Mode vacances · Reprendre » en haut de chaque écran (src/vacances/PauseVacances.jsx). */
+.vrm-pvac-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 16px; padding: 4px 4px 4px 14px;
+  border-radius: 12px; background: var(--n-carte); border: 1px solid var(--n-bord); color: var(--n-texte); font-size: 14px; line-height: 1.3; }
+.vrm-pvac-texte { min-width: 0; font-weight: 600; }
+.vrm-pvac-ligne [data-pvac-reprendre] { flex: none; min-height: 44px; }
+/* (22 déc., Julien) Une plateforme « Bientôt » (src/natif/PlateformeBientot.jsx) : la marque, le mot, une phrase ; aucun geste. */
+@layer vrm-natif {
+  .n-plateforme-bientot { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; margin: 24px 16px; padding: 28px 20px; background: var(--n-carte); border: 1px solid var(--n-bord); border-radius: 12px; color: var(--n-encre); }
+  .n-plateforme-bientot-marque { display: inline-flex; color: var(--n-encre); }
+  .n-plateforme-bientot-mot { font-size: 13px; font-weight: 600; color: var(--n-encre-2); border: 1px solid var(--n-bord); border-radius: 999px; padding: 2px 10px; }
+  .n-plateforme-bientot h2 { margin: 4px 0 0; font-size: 17px; font-weight: 700; }
+  .n-plateforme-bientot p { margin: 0; max-width: 34em; font-size: 13px; line-height: 1.5; color: var(--n-encre-2); }
 }

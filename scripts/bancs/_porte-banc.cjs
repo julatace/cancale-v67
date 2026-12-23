@@ -54,6 +54,9 @@ const SCRIPT = `(() => {
   // neuf — ce que simulent la plupart des bancs. Elle recouvrirait l'écran qu'ils
   // jugent : on la marque vue, sauf pour un banc qui la juge (vrm_banc_bienvenue).
   try { if (ls.getItem('vrm_banc_bienvenue') !== '1' && !ls.getItem('vrm_bienvenue_vue')) Storage.prototype.setItem.call(ls, 'vrm_bienvenue_vue', JSON.stringify({ at: 'banc' })); } catch (_) {}
+  // (22 déc.) De même la carte « une seule face » (src/impression/AideRecto.jsx), au 1er « Imprimer » : vue, sauf pour un
+  // banc qui la juge (vrm_banc_aide_recto — aide-recto-une-fois.cjs). Sinon chaque banc d'impression la verrait d'abord.
+  try { if (ls.getItem('vrm_banc_aide_recto') !== '1' && !ls.getItem('vrm_aide_recto_vue')) Storage.prototype.setItem.call(ls, 'vrm_aide_recto_vue', 'banc'); } catch (_) {}
   // (2 nov.) De même la visite en bulles (src/VisiteBulles.jsx), qui suit Bienvenue
   // pour un compte neuf : vue, sauf pour un banc qui la juge (vrm_banc_visite).
   // (Le script de la porte passe AVANT ceux du banc : demo-bulles.cjs retire
@@ -130,7 +133,13 @@ function poser(pw) {
   // (18 déc., B6) Le choix de la langue est caché au lancement (src/i18n/index.js `choixLangueOuvert`) : les bancs gardent
   // les cinq langues ouvertes (`window.__vrmBancLangues`) pour juger les traductions ; `BANC_LANGUE_LANCEMENT=1` juge le verrou.
   const langues = () => process.env.BANC_LANGUE_LANCEMENT === '1' ? '' : ';window.__vrmBancLangues = true;';
-  const sansConseils = () => (process.env.BANC_CONSEILS === '1' ? '' : ';window.__vrmBancSansConseils = true;') + langues();
+  // (22 déc., plateformes « Bientôt ») Leboncoin, Vestiaire et eBay sont « Bientôt » pour un client ; le propriétaire garde les 4.
+  // Un banc qui juge ces sites joue le PROPRIÉTAIRE (`BANC_PROPRIETAIRE=1`) : la mémoire « propriétaire vu » de l'appareil
+  // (App.jsx `proprietaireMemorise`, clé `vrm_proprio_vu_<uid>`) dit « oui » tant que rien n'y est écrit — une réponse LUE du
+  // serveur (`proprietaire: false`) garde le dessus. Rien ne change dans l'app ; la vue d'un client est jugée par
+  // audit-plateformes-bientot.
+  const proprio = () => (process.env.BANC_PROPRIETAIRE !== '1' ? '' : ";(()=>{try{const g=Storage.prototype.getItem;Storage.prototype.getItem=function(k){const v=g.call(this,k);return v==null&&typeof k==='string'&&k.indexOf('vrm_proprio_vu_')===0?'1':v;};}catch(_){}})();");
+  const sansConseils = () => (process.env.BANC_CONSEILS === '1' ? '' : ';window.__vrmBancSansConseils = true;') + langues() + proprio();
   const surContexte = (ctx) => { try { ctx.addInitScript(script() + sansConseils()); tracer(ctx); } catch (_) {} return ctx; };
   // Un banc écrit sur une autre machine vise parfois /usr/bin/chromium : absent,
   // on prend le Chromium installé ici (même moteur, rien d'autre ne change).

@@ -706,6 +706,8 @@ export default {
   "aideF.autreMot": "Prova un'altra parola: « etichetta », « URSSAF », « vacanze ».",
   "aideF.plusPosees": "Le domande più frequenti",
   "aideF.centre": "Tutto il centro assistenza",
+  "aideF.vingt": "Vedi le 20 domande",
+  "aideF.vingtPublic": "Le 20 domande, pagina da condividere",
   "aideF.marchePas": "Qualcosa non funziona come previsto?",
   "aideF.signaler": "Segnala un problema",
   "aideF.ecran.journee": "La mia giornata",
@@ -720,4 +722,6 @@ export default {
   "aideF.ecran.garage": "Stock",
   "aideF.ecran.settings": "Impostazioni",
   "aideF.ecran.communaute": "Community",
+  "td.st.ia.titre": "IA di riserva per le e-mail",
+  "td.st.ia.detail": "Spenta all’inizio. Se VRM la accende: presso Google (API Gemini, a pagamento), solo se le regole non hanno saputo leggere un’e-mail utile — il testo ridotto, senza indirizzo né link. Google non lo conserva per imparare.",
 };

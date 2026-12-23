@@ -236,7 +236,11 @@ function adistCommande(d) {
       // 5.705 (`repubchoix`, 18 déc. — Julien : « publier tout de suite, brouillon puis en ligne, ou laisser en brouillon ») :
       //    « vite » = la séquence entière, mise en ligne après un court délai AU HASARD (45–75 s, jamais fixe) ; « horsligne » =
       //    coffre → brouillon → suppression, AUCUNE mise en ligne (il publie lui-même le brouillon). L'ordre ne s'inverse jamais.
-      if (mode !== 'brouillon' && mode !== 'valider' && mode !== 'vite' && mode !== 'horsligne') return { refus: 'arguments' };
+      if (mode !== 'brouillon' && mode !== 'valider' && mode !== 'vite' && mode !== 'horsligne' && mode !== 'remise') return { refus: 'arguments' };
+      // (22 déc., cloud-annonces, `remiseenvente`) « remise » = REMETTRE EN VENTE depuis le cloud une annonce vendue (revenue ou non) :
+      //    `recreerVinted` avec `dupliquer` (le chemin de « Stock auto », 5.410.4 : l'annonce vendue n'est JAMAIS supprimée), refusé
+      //    si la lecture complète du compte la montre encore en ligne (`gardeRemiseEnVente`). Ni plan de photos ni réglages avec elle.
+      if (mode === 'remise' && (a.photos != null || a.options != null)) return { refus: 'arguments' };
       // 5.740 (`repubretouches`, `repubreglages`) : SON plan des photos et SES réglages voyagent avec la commande ; jamais avec « valider ».
       if (geste === 'republier' && (a.photos != null || a.options != null)) {
         const ph = a.photos != null ? adistPlanPhotos(a.photos) : null, op = a.options != null ? adistOptionsRepub(a.options, mode) : null;

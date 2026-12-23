@@ -1,5 +1,5 @@
 // ── RÉGLAGES → MISE EN LIGNE (15 déc. 2026, lot publier-prepare-robot) ─────────────────────────────────────────────────────
-// Trois réglages simples, rangés dans les Réglages (jamais une carte ailleurs) — la règle : src/publier/reglagesPublier.js.
+// (22 déc. soir) + « Publier tout seul » par compte et SA marge cible. Trois réglages simples, rangés dans les Réglages (jamais une carte ailleurs) — la règle : src/publier/reglagesPublier.js.
 //   · « Brouillon d'abord » (éteint par défaut) ;
 //   · SES sites habituels : un interrupteur par compte connu (Vinted, Leboncoin, Vestiaire) ;
 //   · SA description type, avec ses cases {marque} {modèle} {taille} {état} {N°} (simple remplacement, aucune IA).
@@ -11,6 +11,8 @@ import { Rangee } from '../natif/Rangee.jsx';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { lireReglagesPublier, changerReglagePublier } from './reglagesPublier.js';
 import { prDescriptionType } from './pretRobot.js';
+import { publierSeulDansOffre } from './publierSeul.js';
+import { abonnementPublie } from '../abonnement/etatAbonnement.js';
 
 const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
 // Les cases dans SA langue (src/publier/pretRobot.js `PR_CASES` les lit toutes) — écrites ici, pas dans les textes
@@ -23,8 +25,9 @@ const EXEMPLES = { fr: '{marque} {modèle}, taille {taille}, {état}.', en: '{br
 const EXEMPLE = { marque: 'Nike', modele: 'Air Max 90', taille: '42', etat: 'Très bon état', numero: '12' };
 
 // `valeur` : la ligne `vrm_publier_reglages` ; `onChange(ligne)` : SON toucher, écrit par l'écran ; `comptes` : [{ site, uid, login }].
-export default function ReglagesPublier({ valeur, onChange, comptes = [] }) {
+export default function ReglagesPublier({ valeur, onChange, comptes = [], abonnement }) {
   const R = lireReglagesPublier(valeur);
+  const offreSeul = publierSeulDansOffre(abonnement !== undefined ? abonnement : (() => { try { return abonnementPublie(); } catch (_) { return null; } })());
   const [texte, setTexte] = React.useState(R.description.global);
   React.useEffect(() => { setTexte(R.description.global); }, [R.description.global]);
   const poser = (quoi, v) => onChange(changerReglagePublier(valeur, quoi, v));
@@ -35,6 +38,22 @@ export default function ReglagesPublier({ valeur, onChange, comptes = [] }) {
         <Rangee titre={tr('pubr.brouillon')} sousTitre={tr('pubr.brouillonSous')}
           interrupteur={{ actif: R.brouillon, onChange: (v) => poser('brouillon', !!v), libelle: tr('pubr.brouillon'), attrs: { 'data-pubr-brouillon': R.brouillon ? '1' : '0' } }}/>
         <Pourquoi>{tr('pubr.brouillonPq')}</Pourquoi>
+      </Groupe>
+      {/* (22 déc. soir, décision de Julien) « Publier tout seul » PAR COMPTE, éteint par défaut, à partir de 20 € (porte de plan). */}
+      <Groupe titre={tr('pubr.g.seul')} attrs={{ 'data-pubr-seul-groupe': '', 'data-pubr-seul-offre': offreSeul.ok ? 'ok' : offreSeul.raison }}>
+        {comptes.length ? comptes.map((c) => {
+          const on = offreSeul.ok && R.seul.includes(c.site + ':' + c.uid);
+          return <Rangee key={'seul:' + c.site + ':' + c.uid} titre={c.login || c.uid} sousTitre={offreSeul.ok ? (NOMS[c.site] || c.site) : tr('pubr.seulOffre')} indisponible={!offreSeul.ok}
+            interrupteur={offreSeul.ok ? { actif: on, onChange: (v) => poser('seul', { site: c.site, compte: String(c.uid), actif: !!v }), libelle: tr('pubr.seulLib', { compte: c.login || c.uid }), attrs: { 'data-pubr-seul': c.site + ':' + c.uid, 'data-pubr-seul-actif': on ? '1' : '0' } } : undefined}
+            attrs={offreSeul.ok ? undefined : { 'data-pubr-seul-ferme': c.site + ':' + c.uid }}/>;
+        }) : <Rangee titre={tr('pubr.aucunCompte')} indisponible/>}
+        <Rangee titre={tr('pubr.marge')} sousTitre={tr('pubr.margeSous', { x: String(R.marge).replace('.', ',') })} sousLignes={2}
+          fin={<span className="pubr-marge">
+            <button type="button" className="sb-rond" aria-label={tr('pubr.margeMoins')} disabled={R.marge <= 1.1} onClick={() => poser('marge', Math.max(1.1, Math.round((R.marge - 0.1) * 10) / 10))} data-pubr-marge-moins="">−</button>
+            <b data-pubr-marge={String(R.marge)}>×{String(R.marge).replace('.', ',')}</b>
+            <button type="button" className="sb-rond" aria-label={tr('pubr.margePlus')} disabled={R.marge >= 4} onClick={() => poser('marge', Math.min(4, Math.round((R.marge + 0.1) * 10) / 10))} data-pubr-marge-plus="">+</button>
+          </span>}/>
+        <Pourquoi>{tr('pubr.seulPq')}</Pourquoi>
       </Groupe>
       <Groupe titre={tr('pubr.g.sites')}>
         {comptes.length ? comptes.map((c) => {

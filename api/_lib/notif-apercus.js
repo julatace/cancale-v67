@@ -37,6 +37,7 @@ import { texteAvisBas } from '../../src/avisNegatif.js';
 import { notifAlertes } from './ebay-alertes-texte.js';
 import { rediger } from './notif-redaction.js';
 import { texteCoucou } from '../../src/communaute/coucou.js';
+import { texteNotifParrain } from './parrainage-stats.js';   // (22 déc.) les notifications au parrain, le vrai texte
 
 const court = (t, n) => { const x = String(t || ''); return x.length > n ? x.slice(0, n - 1).trimEnd() + '…' : x; };
 
@@ -200,6 +201,14 @@ export const APERCUS_NOTIF = {
     exemples: [
       { ...texteVerification(EX.compte, 'captcha'), mene: 'Ma journée (Reprendre)' },
       { ...texteVerification(EX.compte, 'deconnecte'), mene: 'Ma journée (Reprendre)' },
+    ],
+  },
+  // (22 déc.) Le parrainage : le vrai texte (api/_lib/parrainage-stats.js), sur des montants d'exemple.
+  parrainage: {
+    quoi: 'Un filleul a payé (une fois par facture), un gain devient disponible, un filleul prend une offre au-dessus. Jamais d’e-mail.',
+    exemples: [
+      { ...texteNotifParrain('paye', { centimes: 400, dueLe: '2027-01-05' }), mene: 'Parrainage · ta cagnotte' },
+      { ...texteNotifParrain('hausse', { rang: 2, plan: 'pro', deltaCentimes: 200 }), mene: 'Parrainage · tes filleuls' },
     ],
   },
   // (8 nov.) Un compte relié pour la première fois (src/compteRelie.js, le vrai texte).

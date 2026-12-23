@@ -172,4 +172,9 @@ export default {
   "adm.geste.remise-en-stock": "Wieder auf Lager",
   "adm.geste.republier": "Neu einstellen",
   "adm.geste.suivre": "Verfolgen",
+  "adm.parrains.titre": "Schulden an Werber",
+  "adm.parrains.aVerser": "zu zahlen · {n} bereit (ab {seuil})",
+  "adm.parrains.du": "{m} insgesamt geschuldet · {n} Werber",
+  "adm.parrains.voir": "Werber ansehen",
+  "adm.parrains.masquer": "Ausblenden",
 };

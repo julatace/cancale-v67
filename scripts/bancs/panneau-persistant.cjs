@@ -85,7 +85,7 @@ async function repondre(msg, url, tabId) {
   if (msg.action === 'etat') return ETAT;
   if (msg.action === 'carteListes') return LISTES;
   if (msg.action === 'capteLot') return { ok: true, lot: null };
-  if (msg.action === 'bordereauCarte') { const txs = msg.txs || []; return { ok: true, pdfs: txs.filter((t) => VEN.find((v) => v.tx === t && v.bordereau === true)).map((tx) => ({ tx, b64: PDF_B64, source: 'vinted' })), manque: txs.filter((t) => !VEN.find((v) => v.tx === t && v.bordereau === true)), passu: [] }; }
+  if ((msg.action === 'bordereauCarte' || msg.action === 'bordereauxUnPdf')) { const txs = msg.txs || []; return { ok: true, pdfs: txs.filter((t) => VEN.find((v) => v.tx === t && v.bordereau === true)).map((tx) => ({ tx, b64: PDF_B64, source: 'vinted' })), manque: txs.filter((t) => !VEN.find((v) => v.tx === t && v.bordereau === true)), passu: [] }; }
   return { ok: true };
 }
 
@@ -244,7 +244,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
         await clic(pg, `[data-imprimer="${VEN[0].tx}"]`);
         await pg.waitForTimeout(400);
         s = await lire(pg);
-        const demandes = recus.filter((m) => m.action === 'bordereauCarte');
+        const demandes = recus.filter((m) => (m.action === 'bordereauCarte' || m.action === 'bordereauxUnPdf'));
         dit(demandes.length >= 1 && JSON.stringify(demandes[demandes.length - 1].txs) === JSON.stringify([VEN[0].tx]) && s.telecharges.some((t) => t.nom === 'bordereau-200.pdf' && t.href === 'blob:'), `${T} : 8. « Imprimer le bordereau » ⇒ le PDF du fond (fichier « bordereau-200.pdf ») — onglet bloqué ⇒ téléchargé`, JSON.stringify({ d: demandes.slice(-1), t: s.telecharges }));
         dit(/téléchargé/.test(s.impEtat), `${T} : 8. dit ce qui s'est passé`, s.impEtat);
         await pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; r.querySelectorAll('[data-ven-sel]').forEach((c) => { if (c.checked) { c.checked = false; c.dispatchEvent(new Event('change')); } }); });

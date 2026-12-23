@@ -7,9 +7,10 @@
 //  Exécute la VRAIE règle (api/_lib/partenaires-regle.js) sur des factures Stripe
 //  INVENTÉES, de la vraie forme (API 2026-08-26 : `parent.subscription_details`,
 //  `status_transitions.paid_at`, `payments.data[].payment`) :
-//    R1 un paiement réel ⇒ une commission de 300 centimes, datée du paiement ;
+//    R1 un paiement réel ⇒ une commission de 20 % du payé (22 déc. ; 15,00 € ⇒ 300 centimes), datée du paiement ;
 //    R2 0 € (la facture de l'essai) ⇒ rien ;
-//    R3 Pro et Solo ⇒ 300 tous deux (le montant ne suit jamais le prix) ;
+//    R3 (22 déc., REMPLACE « le montant ne suit jamais le prix ») 16,99 ⇒ 3,39 ; 19,99 ⇒ 3,99 ; 28,98 ⇒ 5,79 ;
+//       le détail du taux (9,99 / 24,99 / annuel / remise / changement de taux) : audit-partenaires-createurs.cjs ;
 //    R4 la même facture (webhook rejoué) ⇒ une seule ;
 //    R5 un client, un mois ⇒ une seule (régularisation, deuxième facture du mois) ;
 //    R6 hors abonnement, autre devise, motif « update » / « manual » ⇒ rien ;
@@ -39,9 +40,9 @@ const remplace = (s, a, b, nom) => { const n = s.split(a).length - 1; if (n !== 
 // Chaque mutation réaffaiblit UNE règle : l'audit doit rougir.
 const MUTATIONS = {
   'zero-compte': (s) => remplace(s, "if (!Number.isInteger(paye) || paye <= 0) return { ok: false, raison: 'zero' };", "if (!Number.isInteger(paye) || paye < 0) return { ok: false, raison: 'zero' };", 'zc'),
-  'montant-du-prix': (s) => remplace(s, '    montant_centimes: recompenseDe(montant),\n', '    montant_centimes: Math.round(Number(facture.amount_paid) * 0.18),\n', 'mp'),
+  'montant-fixe': (s) => remplace(s, '    montant_centimes: montantCommission,\n', '    montant_centimes: 300,\n', 'mp'),
   // (1er déc.) la récompense : un réglage de Julien ; pas posée ⇒ fermé ; les clics jamais 0 « pas su »
-  'ferme-ouvert': (s) => remplace(s, "  if (recompenseDe(montant) == null) return { rien: 'ferme' };\n", '', 'fo'),
+  'ferme-ouvert': (s) => remplace(s, "  if (!interne && !(Number.isInteger(taux) && taux >= 1 && taux <= POURCENTAGE_MAX)) return { rien: 'ferme' };\n", '', 'fo'),
   'montant-invente': (s) => remplace(s, "  return n >= 1 && n <= RECOMPENSE_MAX ? n : null;", "  return n >= 1 && n <= RECOMPENSE_MAX ? n : 300;", 'mi'),
   'clics-zero': (s) => remplace(s, "  let clicsBloc = null;", "  let clicsBloc = { total: 0, j30: 0 };", 'cz'),
   'saisie-mal-lue': (s) => remplace(s, "  const c = Math.round(Number(t) * 100);", "  const c = Math.round(Number(t));", 'sml'),
@@ -85,7 +86,7 @@ if (args.includes('--prouve')) {
 const S = (iso) => Math.floor(Date.parse(iso) / 1000);
 let n = 0;
 const facture = (o = {}) => ({
-  id: o.id || 'in_banc' + (++n), object: 'invoice', status: 'paid', currency: 'eur', amount_paid: o.montant ?? 1699, total: o.montant ?? 1699,
+  id: o.id || 'in_banc' + (++n), object: 'invoice', status: 'paid', currency: 'eur', amount_paid: o.montant ?? 1500, total: o.montant ?? 1500,
   billing_reason: o.motif || 'subscription_cycle', customer: 'cus_banc',
   parent: o.sansAbo ? { type: 'quote_details' } : { type: 'subscription_details', subscription_details: { subscription: 'sub_banc1', metadata: {} } },
   status_transitions: { paid_at: S(o.le || '2026-10-08T09:30:00Z'), finalized_at: S(o.le || '2026-10-08T09:30:00Z') }, created: S(o.le || '2026-10-08T09:30:00Z'),
@@ -109,15 +110,15 @@ const J = 86400000;
     process.on('exit', () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {} });
   }
   const R = await import(pathToFileURL(fichier).href);
-  const decide = (f, o = {}) => R.decisionCommission({ facture: f, rattachement: o.ratt === undefined ? RATT : o.ratt, partenaire: o.part === undefined ? PART : o.part, existantes: o.ex || [], annulee: o.annulee || null, signaux: o.signaux || [], montant: o.montant === undefined ? 300 : o.montant });
+  const decide = (f, o = {}) => R.decisionCommission({ facture: f, rattachement: o.ratt === undefined ? RATT : o.ratt, partenaire: o.part === undefined ? PART : o.part, existantes: o.ex || [], annulee: o.annulee || null, signaux: o.signaux || [], pourcentage: o.pourcentage === undefined ? 20 : o.pourcentage });
 
-  console.log('── R1 · R3 : un paiement réel ⇒ 300 centimes, Solo comme Pro');
+  console.log('── R1 · R3 : un paiement réel ⇒ 20 % du payé (22 déc.), au centime inférieur');
   const solo = decide(facture({ montant: 1699 }));
-  dit(solo.creer && solo.creer.montant_centimes === 300, 'Solo (16,99 €) payé ⇒ une commission de 300 centimes', JSON.stringify(solo).slice(0, 120));
+  dit(solo.creer && solo.creer.montant_centimes === 339, '16,99 € payés ⇒ une commission de 3,39 € (20 %)', JSON.stringify(solo).slice(0, 120));
   const pro = decide(facture({ montant: 1999 }));
-  dit(pro.creer && pro.creer.montant_centimes === 300, 'Pro (19,99 €) payé ⇒ 300 centimes aussi (le montant ne suit jamais le prix)');
+  dit(pro.creer && pro.creer.montant_centimes === 399, '19,99 € payés ⇒ 3,99 € (le montant suit ce qui est payé)');
   const avecSup = decide(facture({ montant: 2898 }));
-  dit(avecSup.creer && avecSup.creer.montant_centimes === 300, 'Solo + un compte de plus (28,98 €) ⇒ 300, une seule');
+  dit(avecSup.creer && avecSup.creer.montant_centimes === 579, '28,98 € payés ⇒ 5,79 €, une seule');
   dit(solo.creer && solo.creer.paye_le === '2026-10-08T09:30:00.000Z' && solo.creer.mois === '2026-10', 'datée du paiement (`status_transitions.paid_at`), mois de Paris « 2026-10 »');
   dit(solo.creer && solo.creer.facture_centimes === 1699 && solo.creer.payment_intent && /^pi_/.test(solo.creer.payment_intent), 'la facture et son paiement sont gardés (pour un remboursement)');
   const anc = decide(facture({ ancien: true }));
@@ -149,7 +150,7 @@ const J = 86400000;
   dit(decide(facture({ le: '2026-09-20T10:00:00Z' })).rien === 'avant-rattachement', 'un paiement AVANT le rattachement ⇒ rien');
 
   console.log('── R8 : due 14 jours après le paiement');
-  const c = solo.creer;
+  const c = decide(facture({ id: "in_base300", montant: 1500 })).creer;   // 20 % de 15,00 € = 3,00 € (les prorata ci-dessous)
   dit(c.due_le === new Date(Date.parse(c.paye_le) + 14 * J).toISOString(), 'due_le = paiement + 14 jours');
   dit(R.etatCommission(c, Date.parse(c.paye_le) + 13 * J) === 'attente', 'à J+13 : en attente (pas encore due)');
   dit(R.etatCommission(c, Date.parse(c.paye_le) + 14 * J + 1) === 'due', 'à J+14 : due');
@@ -241,8 +242,8 @@ const J = 86400000;
   dit(R.recompenseDe('300') === 300 && R.recompenseDe('') === null && R.recompenseDe('0') === null && R.recompenseDe('10001') === null && R.recompenseDe('abc') === null && R.recompenseDe(null) === null, 'réglage lu : 1 à 10 000 centimes, sinon null (programme fermé)');
   dit(R.centimesSaisis('3,00') === 300 && R.centimesSaisis('3 €') === 300 && R.centimesSaisis('2.5') === 250 && R.centimesSaisis('') === '' && R.centimesSaisis('0') === null && R.centimesSaisis('trois') === null && R.centimesSaisis('101') === null, 'saisie de Julien : « 3,00 » ⇒ 300, vide ⇒ fermer, illisible ⇒ refusé');
   const sol = facture({ id: 'in_rec' });
-  dit(decide(sol, { montant: null }).rien === 'ferme' && decide(sol, { montant: '' }).rien === 'ferme', 'récompense pas posée ⇒ aucune commission (programme fermé), jamais un montant inventé');
-  dit(decide(sol, { montant: 450 }).creer.montant_centimes === 450, 'la commission prend la récompense posée (450 ⇒ 4,50 €)');
+  dit(decide(sol, { pourcentage: null }).rien === 'ferme' && decide(sol, { pourcentage: '' }).rien === 'ferme', '(22 déc.) pourcentage fermé ⇒ aucune commission, jamais un taux inventé');
+  dit(decide(sol, { pourcentage: 30 }).creer.montant_centimes === 450, 'la commission prend le taux posé (30 % de 15,00 € ⇒ 4,50 €)');
   const cc = R.chiffresPartenaire({ commissions: [], inscrits: 0, actifs: new Set(), maintenant: AU, clics: [{ jour: '2026-11-10', n: 4 }, { jour: '2026-09-01', n: 6 }] });
   dit(cc.clics && cc.clics.total === 10 && cc.clics.j30 === 4, 'clics : 10 en tout, 4 sur 30 jours', JSON.stringify(cc.clics));
   dit(R.chiffresPartenaire({ commissions: [], maintenant: AU }).clics === null, 'clics pas lus ⇒ null (« — »), jamais 0');

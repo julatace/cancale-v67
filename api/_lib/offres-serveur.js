@@ -15,13 +15,16 @@ import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { entetesVendeur } from './session.js';
 import {
-  PLAN_GRATUIT, PLAN_SOLO, PLAN_PRO, PLAN_EXTENSION, PLANS_ESSAI, QUOTAS_GRATUIT, ACTIONS_QUOTA, SORTES_GESTE,
+  PLAN_GRATUIT, PLAN_SOLO, PLAN_PRO, PLAN_EXTENSION, PLAN_ILLIMITE, PLATEFORMES_EXTENSION, illimiteOuvertAuxClients, PLANS_ESSAI, QUOTAS_GRATUIT, ACTIONS_QUOTA, SORTES_GESTE,
   planEffectif, planValide, regleVentes, decisionGeste, periodeQuota, plateformeValide, plateformeDe, essaiEnCours,
   droitsDuPlan, decisionCompte, uidValide,
 } from './plan-regle.js';
+import { plateformePO, plateformeOuverte, estProprietaireInstallation, PHRASE_BIENTOT } from './plateformes-ouvertes.js';   // (22 déc., Julien) « Bientôt »
 import { ESSAI_JOURS } from './essai-regle.js';
-import { plateformePO, plateformeOuverte, estProprietaireInstallation, PHRASE_BIENTOT } from './plateformes-ouvertes.js';
 import { etatPlaces, COMPTE_VINTED, GEL_PLACE_JOURS } from './places-offre.js';   // (21 déc., premier lancement)
+import { accesCreateurDe } from './partenaires.js';
+import { meilleureRemise } from './partenaires-suivi.js';   // (23 déc.) la remise du 1er paiement : une, la meilleure
+import { COUPON_FILLEUL } from './parrainage-regle.js';   // (22 déc.) l'accès gratuit d'un créateur partenaire
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -62,22 +65,29 @@ export async function lireEssaiSansCarte(owner) {
 // LE PLAN EFFECTIF d'un compte, tout lu côté serveur. `{ plan, regle, essai, finAncien }`.
 // `plan` : 'gratuit' · 'extension' · 'solo' · 'pro' · `null` (pas su ⇒ libre).
 export async function planServeur(owner, { proprietaire = false, obligatoire = false, planStripe, ligne: ligneLue, maintenant = Date.now() } = {}) {
-  if (proprietaire === true) return { plan: PLAN_PRO, regle: regleVentes({ proprietaire: true }), essai: null, finAncien: null };
+  if (proprietaire === true) return { plan: PLAN_ILLIMITE, regle: regleVentes({ proprietaire: true }), essai: null, finAncien: null };
   // `ligne` : la ligne `abonnements` déjà lue par l'appelant (mode=abonnement la lit avec la session) — pas relue.
-  const [ligne, essai] = await Promise.all([ligneLue && typeof ligneLue === 'object' ? ligneLue : ligneServeur(owner), lireEssaiSansCarte(owner)]);
+  const [ligne, essai, createur] = await Promise.all([ligneLue && typeof ligneLue === 'object' ? ligneLue : ligneServeur(owner), lireEssaiSansCarte(owner), accesCreateurDe(owner, maintenant).catch(() => null)]);
   // Le plan d'un abonnement vivant : celui lu chez Stripe à l'instant si l'appelant l'a (mode=abonnement), sinon celui
   // que le webhook signé a rangé dans la ligne.
   const planAbonnement = planStripe !== undefined ? planStripe : (ligne && planValide(ligne.plan) ? ligne.plan : null);
   // Ligne pas lue ⇒ `null` (pas su) ; aucune ligne ⇒ statut vide (Gratuit, sauf essai en cours).
   const statut = ligne === undefined ? undefined : (ligne ? String(ligne.statut || '') : '');
   // L'essai pas lu (063 absente) : on ne l'invente pas — un compte sans abonnement reste Gratuit.
-  const plan = planEffectif({ proprietaire, obligatoire, statut, planAbonnement, essai: essai || null, maintenant });
+  // (22 déc.) L'ACCÈS GRATUIT D'UN CRÉATEUR PARTENAIRE : tout, comme « Toutes les plateformes » (PLAN_PRO), tant que la
+  // règle du premier mois le garde ouvert (`accesCreateurDe` = `etatAcces`, la même condition que la base). Pas su ⇒
+  // rien ne change (son abonnement, s'il en a un, décide).
+  const planBase = planEffectif({ proprietaire, obligatoire, statut, planAbonnement, essai: essai || null, maintenant });
+  const plan = createur === true ? PLAN_PRO : planBase;
   // (21 déc.) « Une porte qu'on ne sait pas lire n'ouvre jamais » : abonnement obligatoire et SA ligne pas lue ⇒ `pasSu`
   // (la route `permis` refuse, 503) — jamais « libre » sur un hoquet de la base.
   const pasSu = obligatoire === true && statut === undefined;
   const pfEssai = essai && essaiEnCours(essai, maintenant) && plateformeValide(essai.plateforme) ? essai.plateforme : null;
   const cv = ligne && ligne.comptes_vendeurs && typeof ligne.comptes_vendeurs === 'object' ? ligne.comptes_vendeurs : null;
-  const regle = regleVentes({ plan, plateformeSolo: plan === PLAN_SOLO ? (statut && ['active', 'trialing', 'past_due'].includes(statut) ? (cv && cv.plateforme) : pfEssai) : null });
+  // (22 déc., grille) 10 € et 20 € portent aussi SA plateforme choisie (Vinted ou eBay), rangée par le webhook dans la
+  // ligne (abonnement) ou dans l'essai sans carte (22 déc., 17 h 53 : l'essai à 10 € aussi).
+  const vivant = statut && ['active', 'trialing', 'past_due'].includes(statut);
+  const regle = regleVentes({ plan, plateformeSolo: (plan === PLAN_SOLO || plan === PLAN_PRO || plan === PLAN_EXTENSION) ? (vivant ? (cv && cv.plateforme) : pfEssai) : null });
   return { plan, regle, essai, finAncien: plan === PLAN_GRATUIT ? finAncienDe(ligne, essai, maintenant) : null, ligne, pasSu };
 }
 
@@ -297,6 +307,15 @@ export async function accesDeRequete(req) {
     return j && typeof j === 'object' ? { proprietaire: j.proprietaire === true, obligatoire: j.obligatoire === true } : undefined;
   } catch (_) { return undefined; }
 }
+// (22 déc., Julien : Leboncoin, Vestiaire et eBay « Bientôt ») La plateforme est-elle OUVERTE à ce compte ?
+// (api/_lib/plateformes-ouvertes.js) Le propriétaire de l'installation : les quatre ; tout autre compte, et « pas su » :
+// Vinted seul. Fermée ⇒ rien ne part, quel que soit le geste ou l'offre. Une porte À PART de la règle des offres
+// (`decisionServeur` reste la règle des plans, jugée par ses audits) : la route des gestes la passe AVANT elle.
+export function porteBientot(owner, acc, site) {
+  if (!plateformePO(site)) return null;
+  if (plateformeOuverte({ proprietaire: estProprietaireInstallation({ uid: owner, acces: acc }) }, site)) return null;
+  return { ok: false, status: 403, plan: null, raison: 'bientot', message: PHRASE_BIENTOT };
+}
 export async function routePermis(req, res, corps, deps) {
   const u = await deps.utilisateurDe(req);
   if (u === undefined) return repondre(res, 503, { ok: false, raison: 'pas-su', message: PHRASES.pasSu });
@@ -305,6 +324,8 @@ export async function routePermis(req, res, corps, deps) {
   const site = String((corps && corps.site) || '');
   if (!SORTES_GESTE.includes(sorte) || !plateformeDe(site)) return repondre(res, 400, { ok: false, raison: 'demande' });
   const acc = await deps.accesDe(req);
+  const porte = porteBientot(u.id, acc, site);   // (22 déc.) « Bientôt » d'abord : jamais « paie pour l'avoir » sur une plateforme fermée
+  if (porte) { const { status: st, ...corpsP } = porte; return repondre(res, st, corpsP); }
   const d = await decisionServeur(u.id, acc, sorte, site, { cle: corps && corps.cle != null ? String(corps.cle) : null, verifier: !!(corps && corps.verifier === true), compte: corps && corps.compte != null ? String(corps.compte) : null });
   const { status, ...corpsR } = d;
   // (22 déc.) Un oui sur Leboncoin, Vestiaire ou eBay le DIT (`ouverte`) : seul un tel oui récent sert de repli à
@@ -313,9 +334,9 @@ export async function routePermis(req, res, corps, deps) {
   return repondre(res, status, corpsR);
 }
 
-// ── L'ESSAI SANS CARTE : POST /api/compte?mode=essai-sans-carte { plan: 'solo' | 'pro', plateforme? } ──────────
-// Julien (20 déc.) : 3 jours sur 15 € et 20 €, sans engagement, sans carte ; un essai par compte ; ni sur l'Extension
-// ni sur le Gratuit. « Une fois » est tenu par TROIS identités : le compte VRM (clé primaire de `essais_sans_carte`),
+// ── L'ESSAI SANS CARTE : POST /api/compte?mode=essai-sans-carte { plan: 'extension' | 'pro' | 'illimite', plateforme? } ──────────
+// Julien (20 déc.) : 3 jours sans engagement, sans carte ; un essai par compte. (22 déc., 17 h 53) TOUTES les offres
+// payantes (10, 20, 25 €), UN essai par compte toutes offres confondues ; à la fin, retour au Gratuit, rien supprimé. « Une fois » est tenu par TROIS identités : le compte VRM (clé primaire de `essais_sans_carte`),
 // l'e-mail VÉRIFIÉ et les comptes Vinted / sites déjà reliés (`essais_gratuits`, la même table que l'ancien essai par
 // carte : qui a déjà eu un essai, par l'une ou l'autre voie, n'en a pas un second).
 // `deps` : { utilisateurDe, accesDe, ligneDe, lireVintedIds(owner), essaiDejaUtilise(email, ids), enregistrerEssai(owner, email, ids, ref) }.
@@ -324,9 +345,13 @@ export async function routeEssaiSansCarte(req, res, corps, deps) {
   if (u === undefined) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'Je n’ai pas pu lire ton compte. Réessaie dans un instant.' });
   if (!u) return repondre(res, 401, { ok: false, raison: 'session' });
   const plan = String((corps && corps.plan) || '');
-  if (!PLANS_ESSAI.includes(plan)) return repondre(res, 400, { ok: false, raison: 'plan', message: 'L’essai gratuit existe pour l’offre « Tout VRM » (20 €).' });
-  const plateforme = plan === PLAN_SOLO ? String((corps && corps.plateforme) || '') : '';
-  if (plan === PLAN_SOLO && !plateformeValide(plateforme)) return repondre(res, 400, { ok: false, raison: 'plateforme', message: 'Choisis ta plateforme (Vinted, Leboncoin, eBay ou Vestiaire Collective).' });
+  if (!PLANS_ESSAI.includes(plan)) return repondre(res, 400, { ok: false, raison: 'plan', message: 'L’essai gratuit existe pour les offres à 9,99, 19,99 et 24,99 €.' });
+  // (23 déc., train 6) 24,99 (Vinted ET eBay) : pas d'essai tant qu'eBay est « Bientôt » (la même liste, plan-regle).
+  if (plan === PLAN_ILLIMITE && !illimiteOuvertAuxClients()) return repondre(res, 409, { ok: false, raison: 'bientot', message: 'L’offre à 24,99 € (Vinted et eBay) arrive avec eBay, bientôt.' });
+  // (22 déc., grille) 10 € et 20 € : UNE plateforme choisie parmi celles ouvertes aux clients (`PLATEFORMES_EXTENSION`).
+  const unePf = plan === PLAN_PRO || plan === PLAN_EXTENSION;
+  const plateforme = unePf ? String((corps && corps.plateforme) || 'vinted') : '';
+  if (unePf && !PLATEFORMES_EXTENSION.includes(plateforme)) return repondre(res, 400, { ok: false, raison: 'plateforme', message: 'Choisis ta plateforme parmi celles proposées.' });
   if (!u.emailConfirme) return repondre(res, 403, { ok: false, raison: 'email', message: 'Confirme ton adresse e-mail (le lien reçu à l’inscription) pour commencer l’essai.' });
   const S = service();
   if (!S) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'L’essai n’est pas encore ouvert. Réessaie plus tard.' });
@@ -355,7 +380,7 @@ export async function routeEssaiSansCarte(req, res, corps, deps) {
   return repondre(res, 200, { ok: true, essaiServeur: { plan, plateforme: plateforme || null, debut: debut.toISOString(), fin: fin.toISOString() } });
 }
 
-// ── L'OFFRE DE LANCEMENT (Julien, 20 déc.) : les 100 PREMIERS payants ont −10 % à vie ; les suivants −10 % sur le
+// ── L'OFFRE DE LANCEMENT (Julien, 20 déc. ; 22 déc. : −30 % aux 20 premiers) : les 100 PREMIERS payants ont −10 % à vie ; les suivants −10 % sur le
 //    premier mois. Deux coupons chez Stripe (geste de Julien, ids fixes) : `vrm_lancement_vie` (10 %, « forever ») et
 //    `vrm_bienvenue_mois` (10 %, « once »). Un coupon absent ou différent (autre pourcentage, autre durée) ⇒ rien n'est
 //    posé et l'offre n'est pas affichée : jamais une remise promise que Stripe n'appliquerait pas.
@@ -365,27 +390,84 @@ export const PLACES_LANCEMENT = 100;
 export const REMISE_LANCEMENT_POURCENT = 10;
 export const COUPON_LANCEMENT_VIE = 'vrm_lancement_vie';
 export const COUPON_BIENVENUE_MOIS = 'vrm_bienvenue_mois';
-async function couponConforme(stripeApi, id, duree) {
+// (22 déc., 17 h 55, décision de Julien) Les 20 PREMIERS payants : −30 % À VIE sur l'offre choisie (10 € → 7 €, 20 € → 14 €,
+// 25 € → 17,50 €) ; du 21e au 100e : −10 % à vie (ci-dessus). Les deux ne s'additionnent JAMAIS : un abonnement porte UN
+// coupon (`discounts: [un seul]`, qui remplace tout coupon posé avant — bienvenue, filleul, partenaire). Le rang reste celui
+// de la base (`offre_lancement`, 063, compteur sous verrou : jamais deux rangs 20) ; une personne qui résilie et revient
+// garde sa ligne, donc son rang et sa remise.
+export const PLACES_PREMIERS = 20;
+export const REMISE_PREMIERS_POURCENT = 30;
+export const COUPON_PREMIERS_VIE = 'vrm_premiers_vie';
+// Le coupon d'un rang (un seul, jamais deux) : 1 à 20 ⇒ −30 % ; 21 à 100 ⇒ −10 % ; au-delà ou illisible ⇒ aucun.
+export function couponDuRang(rang) {
+  if (!Number.isInteger(rang) || rang < 1) return null;
+  if (rang <= PLACES_PREMIERS) return Object.freeze({ id: COUPON_PREMIERS_VIE, pourcent: REMISE_PREMIERS_POURCENT });
+  if (rang <= PLACES_LANCEMENT) return Object.freeze({ id: COUPON_LANCEMENT_VIE, pourcent: REMISE_LANCEMENT_POURCENT });
+  return null;
+}
+async function couponConforme(stripeApi, id, duree, pourcent = REMISE_LANCEMENT_POURCENT) {
   try {
     const r = await stripeApi('GET', `coupons/${encodeURIComponent(id)}`);
     const c = r && r.ok ? r.data : null;
-    return !!(c && c.id === id && c.valid !== false && Number(c.percent_off) === REMISE_LANCEMENT_POURCENT && c.duration === duree);
+    return !!(c && c.id === id && c.valid !== false && Number(c.percent_off) === pourcent && c.duration === duree);
   } catch (_) { return false; }
+}
+// Les DEUX coupons « à vie » conformes, ou l'offre de lancement reste fermée (jamais une place prise sans SA remise).
+async function couponsLancementPrets(stripeApi) {
+  const [a, b] = await Promise.all([couponConforme(stripeApi, COUPON_PREMIERS_VIE, 'forever', REMISE_PREMIERS_POURCENT), couponConforme(stripeApi, COUPON_LANCEMENT_VIE, 'forever', REMISE_LANCEMENT_POURCENT)]);
+  return a && b;
 }
 // Le coupon « premier mois » à poser au paiement (tout nouvel abonné mensuel), ou `null`.
 export async function couponBienvenue(stripeApi) {
   return (await couponConforme(stripeApi, COUPON_BIENVENUE_MOIS, 'once')) ? COUPON_BIENVENUE_MOIS : null;
 }
-// Les places restantes (affichées « Plus que N places à −10 % à vie »), ou `null` (pas su / coupon absent).
+// (23 déc., piège légal n° 5 : « avant de payer, le prix qu'il paiera vraiment ») LA REMISE DU PREMIER PAIEMENT, une seule
+// règle lue par le paiement (`mode=checkout`, qui pose le coupon) ET par l'écran (`mode=abonnement`, qui dit le prix
+// réduit juste avant « S'abonner »). Un PREMIER abonnement mensuel seulement (déjà client Stripe ou à l'année ⇒ rien).
+// (22 déc., décision de Julien) « pas de cumul » : UNE remise, la MEILLEURE (`meilleureRemise`), parmi, chacun vérifié :
+// le coupon du partenaire (relu chez Stripe), la remise du filleul d'un parrain (−10 % le 1er mois), le −10 % de tout
+// abonné venu par un code partenaire, l'offre de bienvenue `vrm_bienvenue_mois` (−10 % le 1er mois, s'il existe chez Stripe).
+// `partenaire`, `filleul`, `codePartenaire` : des fonctions qui rendent l'id du coupon, '' (aucun) ou `undefined` (pas su).
+// Rend `{ pasSu: 'partenaire' | 'filleul' | 'code' }` (le paiement refuse, l'écran ne dit aucune remise), `null` (aucune)
+// ou `{ coupon, source, pourcent, premierMoisSeul }` (source : 'partenaire' · 'parrainage' · 'code' · 'lancement').
+export async function remisePremierPaiement({ clientStripe = false, annuel = false, partenaire, filleul, codePartenaire, stripeApi, meilleure = meilleureRemise } = {}) {
+  if (clientStripe || annuel) return null;
+  const lire = async (f) => (typeof f === 'function' ? f() : '');
+  const coupon = await lire(partenaire);
+  if (coupon === undefined) return { pasSu: 'partenaire' };
+  const remise = coupon ? '' : await lire(filleul);
+  if (remise === undefined) return { pasSu: 'filleul' };
+  const candidats = [];
+  if (coupon) {
+    let c = null;
+    try { c = await stripeApi('GET', `coupons/${encodeURIComponent(coupon)}`); } catch (_) { c = null; }
+    if (c && c.ok && c.data && c.data.id === coupon && c.data.valid !== false && Number(c.data.percent_off) > 0) candidats.push({ coupon, pourcent: Number(c.data.percent_off), duree: c.data.duration, mois: c.data.duration_in_months, sorte: 'partenaire' });
+  }
+  const F = { pourcent: COUPON_FILLEUL.percent_off, duree: COUPON_FILLEUL.duration, mois: COUPON_FILLEUL.duration_in_months };
+  if (remise) candidats.push({ coupon: remise, ...F, sorte: 'parrainage' });
+  const remiseCode = await lire(codePartenaire);
+  if (remiseCode === undefined) return { pasSu: 'code' };
+  if (remiseCode) candidats.push({ coupon: remiseCode, ...F, sorte: 'code' });
+  const bienvenue = await couponBienvenue(stripeApi);
+  if (bienvenue) candidats.push({ coupon: bienvenue, pourcent: REMISE_LANCEMENT_POURCENT, duree: 'once', mois: 1, sorte: 'lancement' });
+  const choisi = meilleure(candidats);
+  const g = candidats.find((x) => x.coupon === choisi);
+  if (!g) return null;
+  return { coupon: g.coupon, source: g.sorte, pourcent: g.pourcent > 0 && g.pourcent < 100 ? g.pourcent : null,
+    premierMoisSeul: g.duree === 'once' || (g.duree === 'repeating' && Number(g.mois) === 1) };
+}
+// Les places restantes, ou `null` (pas su / coupons absents) : `{ restantes, restantesPremiers }` — la première sur 100
+// (−10 %), la seconde sur 20 (−30 %), lues du même compte de la base.
 export async function placesLancement(stripeApi) {
   const S = service();
   if (!S) return null;
-  if (!(await couponConforme(stripeApi, COUPON_LANCEMENT_VIE, 'forever'))) return null;
+  if (!(await couponsLancementPrets(stripeApi))) return null;
   try {
     const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/offre_lancement?select=rang`, { headers: { ...sbCle(S), Prefer: 'count=exact', Range: '0-0' } });
     if (!r.ok) return null;
     const total = Number(String(r.headers.get('content-range') || '').split('/')[1]);
-    return Number.isFinite(total) ? Math.max(0, PLACES_LANCEMENT - total) : null;
+    if (!Number.isInteger(total) || total < 0) return null;
+    return { restantes: Math.max(0, PLACES_LANCEMENT - total), restantesPremiers: Math.max(0, PLACES_PREMIERS - total) };
   } catch (_) { return null; }
 }
 // Au premier paiement réussi : prend une place (une fois par compte) et pose le coupon « à vie » sur SON abonnement.
@@ -393,9 +475,12 @@ export async function placesLancement(stripeApi) {
 export async function remiseLancement(owner, facture, stripeApi) {
   const S = service();
   const montant = Number(facture && facture.amount_paid);
-  const subId = facture && (typeof facture.subscription === 'string' ? facture.subscription : (facture.subscription && facture.subscription.id));
+  // L'abonnement de la facture, sous les DEUX formes de l'API Stripe : `parent.subscription_details.subscription` (versions
+  // récentes) ou `subscription` (anciennes) — chaîne ou objet développé.
+  const brutSub = (facture && facture.parent && facture.parent.subscription_details && facture.parent.subscription_details.subscription) || (facture && facture.subscription);
+  const subId = typeof brutSub === 'string' ? brutSub : (brutSub && brutSub.id);
   if (!S || !UUID.test(String(owner || '')) || !(montant > 0) || !subId) return { ok: true, rang: null };
-  if (!(await couponConforme(stripeApi, COUPON_LANCEMENT_VIE, 'forever'))) return { ok: true, rang: null };
+  if (!(await couponsLancementPrets(stripeApi))) return { ok: true, rang: null };
   let rang;
   try {
     const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/rpc/vrm_lancement_place`, {
@@ -406,7 +491,9 @@ export async function remiseLancement(owner, facture, stripeApi) {
     if (!r.ok) return { ok: false };
     rang = await r.json();
   } catch (_) { return { ok: false }; }
-  if (!Number.isInteger(rang)) return { ok: true, rang: null };
-  const p = await stripeApi('POST', `subscriptions/${encodeURIComponent(subId)}`, { discounts: [{ coupon: COUPON_LANCEMENT_VIE }], metadata: { vrm_lancement_rang: String(rang) } }, `vrm-lanc-${owner}-${subId}`);
-  return p && p.ok ? { ok: true, rang } : { ok: false };
+  const coupon = couponDuRang(rang);
+  if (!coupon) return { ok: true, rang: null };
+  // UN seul coupon (il remplace tout autre) : jamais −30 % + −10 %, ni avec le premier mois, le filleul ou un code partenaire.
+  const p = await stripeApi('POST', `subscriptions/${encodeURIComponent(subId)}`, { discounts: [{ coupon: coupon.id }], metadata: { vrm_lancement_rang: String(rang), vrm_lancement_remise: String(coupon.pourcent) } }, `vrm-lanc-${owner}-${subId}-${coupon.id}`);
+  return p && p.ok ? { ok: true, rang, coupon: coupon.id } : { ok: false };
 }

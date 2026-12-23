@@ -19,7 +19,7 @@ import React from 'react';
 import { tr, monnaie, langueCourante, ajouterTextes } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import ChoixLangue from '../i18n/ChoixLangue.jsx';
-import { PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_AN, PRIX_PRO_AN, MOIS_OFFERTS_AN, ESSAI_JOURS, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, montantCourt } from '../accueil-reglages.js';
+import { PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_AN, PRIX_PRO_AN, MOIS_OFFERTS_AN, ESSAI_JOURS, PRIX_ILLIMITE_MOIS, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, montantCourt } from '../accueil-reglages.js';
 import { OFFRES_VENDUES, LIMITES_OFFRES, inclusDe } from '../abonnement/offresInclus.js';   // (21 déc.) les trois offres, de la source
 import { phraseEssaiPrix } from '../offrePublique.js';
 import fr from '../i18n/langues/fr/tarifs.js';
@@ -57,18 +57,35 @@ function useEditeur() {
   return v;
 }
 
+// (22 déc., 17 h 55, décision de Julien) « −30 % à vie pour les 20 premiers, il en reste N » : N lu par le SERVEUR
+// (`/api/compte?mode=places-lancement`, la base et les coupons Stripe). Trois états : `undefined` en cours, `null` pas su
+// (rien ne s'affiche), un entier lu. Zéro place ⇒ rien non plus.
+function usePlacesPremiers() {
+  const [n, setN] = React.useState(undefined);
+  React.useEffect(() => {
+    let vivant = true;
+    fetch('/api/compte?mode=places-lancement', { headers: { Accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { const v = j && j.lancement && j.lancement.premiers ? j.lancement.premiers.restantes : null; if (vivant) setN(Number.isInteger(v) && v >= 0 ? v : null); })
+      .catch(() => { if (vivant) setN(null); });
+    return () => { vivant = false; };
+  }, []);
+  return n;
+}
+
 export default function Tarifs() {
   const langue = useLangue();
   const editeur = useEditeur();
   // (21 déc., landing-seo) Le titre dit les offres et leurs montants (de la source), comme celui que le build écrit dans tarifs.html.
   const nomsOffres = () => ({ nomGratuit: tr('offres.nom.gratuit'), nomExt: tr('offres.nom.extension'), nomPro: tr('offres.nom.pro') });
   React.useEffect(() => { try { document.title = tr('tarifs.titrePage', { ...nomsOffres(), ext: montantCourt(PRIX_EXTENSION_CENTIMES, langue), pro: montantCourt(PRIX_PRO_CENTIMES, langue) }); } catch (_) {} }, [langue]);
+  const premiers = usePlacesPremiers();
   React.useEffect(() => suivreVisites('tarifs'), []);
   // Le montant : la valeur des CGV telle quelle en français, au format de la langue ailleurs.
   const prix = (p) => (langueCourante() === 'fr' ? `${p} €` : monnaie(Number(String(p).replace(',', '.'))));
   // (21 déc., décision finale de Julien) TROIS offres — Gratuit, Extension (10 €), Tout VRM (20 €) — et rien d'autre. Ce que
   // chacune comprend : src/abonnement/offresInclus.js (nombres d'api/_lib/plan-offres.js, mots de tr()).
-  const montantDe = (cle) => (cle === 'pro' ? PRIX_PRO_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : '0');
+  const montantDe = (cle) => (cle === 'pro' ? PRIX_PRO_MOIS : cle === 'illimite' ? PRIX_ILLIMITE_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : '0');   // (22 déc.) + 25 €
   const L = LIMITES_OFFRES;
   const oui = tr('offres.cmp.oui'), non = tr('offres.cmp.non');
   const nb = (n) => (n == null ? tr('offres.cmp.illimite') : String(n));
@@ -83,7 +100,9 @@ export default function Tarifs() {
     // (21 déc. soir) Le filigrane de VRM (ancienne annonce reconnue, N° suivi) : Tout VRM seul ; Republier à la main reste partout.
     ['filigrane', ...OFFRES_VENDUES.map((c) => (L[c].filigrane ? oui : non))],
     // (21 déc. soir, Julien) Leboncoin, Vestiaire et eBay : Tout VRM seul (`plateformes`).
-    ['plateformes', ...OFFRES_VENDUES.map((c) => (L[c].plateformes === 'toutes' ? oui : non))],
+    // (22 déc., grille 10 / 20 / 25 €) une plateforme au choix à 10 et 20 €, Vinted et eBay à 25 € ; l'IA dès 20 €.
+    ['plateformes', ...OFFRES_VENDUES.map((c) => tr(L[c].plateformes === 'toutes' ? 'offres.cmp.toutes' : L[c].plateformes === 'une' ? 'offres.cmp.unePlateforme' : 'offres.cmp.vinted'))],
+    ['ia', ...OFFRES_VENDUES.map((c) => (L[c].ia ? oui : non))],
     ['crm', ...OFFRES_VENDUES.map((c) => (L[c].crm ? oui : non))],
     ['kops', ...OFFRES_VENDUES.map((c) => (L[c].kops ? oui : non))],
   ];
@@ -97,6 +116,9 @@ export default function Tarifs() {
       <ul className="vt-inclus" data-inclus={cle}>
         {inclusDe(cle).map(([k, p]) => <li key={k} data-inclus-ligne={k}><Coche />{tr(k, p)}</li>)}
       </ul>
+      {/* (22 déc., parcours-inconnu) Un inconnu lit une offre et veut la prendre : chaque carte porte SON geste (un contour,
+          le plein reste celui du bas). Avant, aucune carte ne se touchait : il fallait remonter au « Essayer » du haut. */}
+      <a href="/?inscription" className="vt-btn vt-btn-neutre vt-offre-cta" data-offre-cta={cle} aria-label={tr('tarifs.offre.commencerNom', { nom: tr('offres.nom.' + cle) })}>{tr('tarifs.offre.commencer')}</a>
     </article>
   );
   return (
@@ -113,8 +135,9 @@ export default function Tarifs() {
         <section className="vt-hero">
           <p className="vt-surtitre">{tr('tarifs.surtitre')}</p>
           <h1 className="vt-h1">{tr('tarifs.titre')}</h1>
-          <p className="vt-chapo">{tr('tarifs.chapo', { ext: montantCourt(PRIX_EXTENSION_CENTIMES, langue), pro: montantCourt(PRIX_PRO_CENTIMES, langue) })}</p>
+          <p className="vt-chapo">{tr('tarifs.chapo', { e: prix(PRIX_EXTENSION_MOIS), p: prix(PRIX_PRO_MOIS), i: prix(PRIX_ILLIMITE_MOIS) })}</p>
           {editeur === false ? <div className="vt-ligne-etat" role="note" data-etat-paiement="ferme"><span data-paiement-ferme="">{tr('tarifs.etat.ferme')}</span></div> : null}
+          {Number.isInteger(premiers) && premiers > 0 ? <p className="vt-ligne-etat" data-places-premiers={premiers}>{tr('vitrine.lancementPremiers', { n: premiers })}</p> : null}
         </section>
 
         {/* (21 déc. soir, Julien) Les cartes d’offres à la VTools : zone sombre, Tout VRM liseré et recommandé (src/abonnement/choixForfait.css, portée `data-offres-vtools`). */}

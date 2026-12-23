@@ -31,7 +31,7 @@ export default {
   "rep.geste.reessayer": "Erneut versuchen",
   "rep.geste.verifier": "Auf Vinted prüfen ↗",
   "rep.reprendre.titre": "Dieses Neueinstellen fortsetzen?",
-  "rep.reprendre.desc": "„{titre}“: VRM prüft bei Vinted, wo es steht, und schließt es ab, ohne Erledigtes zu wiederholen. Ist das alte Angebot noch online und der Entwurf bereit, wird es zuerst gelöscht. Nie zwei Angebote online.",
+  "rep.reprendre.desc": "„{titre}“: VRM prüft bei Vinted, wo es steht, und schließt es ab, ohne Erledigtes zu wiederholen. Ist die alte Anzeige noch online und der Entwurf bereit, wird sie zuerst gelöscht. Nie zwei Anzeigen online.",
   "rep.reprendre.ok": "Fortsetzen",
   "rep.reprendre.encours": "Wird fortgesetzt…",
   "rep.resume.titre": "Bilanz",

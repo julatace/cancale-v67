@@ -102,7 +102,13 @@ import { prefixeLike } from '../src/motifLike.js';
 import { versementConstate } from './_lib/versement-email.js';   // (5 déc.) un versement se constate, le sujet d'abord
 import { verdictExpediteurSite } from './_lib/vente-email-classeur.js';   // (11 déc., lot factures-pro-11dec) l'e-mail de vente Pro AUTHENTIQUE
 import { classerEmailVente, idsVenteEmail, fusionVenteEmail, annulerVenteEmailVc, PREFIXE_VENTE_EMAIL, SITES_CLASSES, FAMILLES_VENTE, FAMILLES_FIN } from './_lib/vente-email-classeur.js';   // (10 déc.) les ventes des autres sites lues sans gabarit
-import { numeroParMarqueBorne, champsMarque, numeroDesSuites, MARQUE_EMAIL_DELAI_MS, MARQUE_EMAIL_OCTETS_MAX } from './_lib/vente-marque-email.js';   // (11 déc., report de #1666) le N° d'une vente e-mail par la marque de sa photo
+import { numeroParMarqueBorne, champsMarque, numeroDesSuites, MARQUE_EMAIL_DELAI_MS, MARQUE_EMAIL_OCTETS_MAX } from './_lib/vente-marque-email.js';
+// (22 déc., lot emails-ia) LA LECTURE DE SECOURS PAR L'IA (les règles d'abord, une proposition « lu par l'IA », jamais une
+// identité) et LA VÉRIFICATION DE COHÉRENCE (règles déterministes, dite une fois) : api/_lib/email-ia-secours.js, api/_lib/email-coherence.js.
+import { lireParIa, propositionIa, resumeIa, deciderPlafond, deciderConsigne, ID_GABARITS, ID_PLAFONDS } from './_lib/email-ia-secours.js';
+import { fournisseurGemini, cleIaEnLigne, palierIaEnLigne, modeleIaEnLigne } from './_lib/ia-en-ligne.js';
+import { lireVerdictsBanc } from './_lib/ia-ouverture.js';   // (22 déc., lot ia-banc-prod) éteinte tant que le banc n'a pas dit PRÊT
+import { incoherenceCode, incoherenceLieu, incoherenceLimiteTransporteur, incoherenceMontant, incoherenceSuiviDeuxVentes, incoherenceVenteAnnulee, incoherenceLimitePassee, phraseIncoherence, ajouterIncoherences, ID_INCOHERENCES } from './_lib/email-coherence.js';   // (11 déc., report de #1666) le N° d'une vente e-mail par la marque de sa photo
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 // ⚠️ CLÉ DE SERVICE QUAND ELLE EXISTE. Ces routes tournent sur le serveur, sans
@@ -976,8 +982,13 @@ async function garderInconnu(corpsBrut, mail, raison, famille, aVerifier = false
       }
     }
     if (brut && brut.length > plafond) brut = brut.slice(0, plafond);
+    // (22 déc., lot emails-ia) Les règles n'ont pas su : la lecture de secours par l'IA, seulement pour un e-mail qui
+    // ressemble à un e-mail utile (api/_lib/email-ia-secours.js). Sa proposition (`ia`, « lu par l'IA ») est rangée À
+    // CÔTÉ : l'e-mail reste « inconnu », « à vérifier », gardé entier ; rien n'est relié. Aucune proposition ⇒ comme avant.
+    const ia = sansAction ? null : await secoursIa(mail, {}, dateDeLEmail(corpsBrut) || new Date().toISOString());
     await supabaseUpsert([{ id: `email_inconnu_${cle}`, data: {
       type: sansAction ? 'connu-sans-action' : 'inconnu', famille: famille || '', raison,
+      ...(ia ? { ia } : {}),
       ...(pieces.length ? { pieces } : {}),
       forme: formeRecue(corpsBrut),
       subject: (mail && mail.subject) || '', from: (mail && mail.from) || '', to: (mail && mail.to) || '',
@@ -1026,6 +1037,71 @@ async function logEmail(entry) {
     const entries = [ligne, ...(cur.entries || [])].slice(0, 200);
     await supabaseUpsert([{ id: 'email_journal', data: { entries } }]);
   } catch (_) {}
+}
+
+// ── (22 déc., lot emails-ia) L'IA DE SECOURS : ses dépendances serveur (clé Vercel, abonnement lu en base, plafonds et
+//    gabarits sous le propriétaire NEUTRE par comparer-et-échanger). Sans clé : `lireParIa` rend « pas-branche » sans rien lire.
+const UUID_IA = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+async function lireJsonIa(chemin) {
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/${chemin}`, { headers: sbCle(SUPABASE_KEY) });
+    if (!r.ok) return undefined;
+    const j = await r.json();
+    return Array.isArray(j) ? j : undefined;
+  } catch (_) { return undefined; }
+}
+export const depsIaEmail = () => ({
+  // (23 déc.) la lecture de secours par l'IA est ÉTEINTE par défaut (api/_lib/email-ia-secours.js) : seul ce réglage serveur l'allume.
+  allumee: process.env.EMAIL_IA_SECOURS === 'allumee',
+  cle: cleIaEnLigne(),
+  palier: palierIaEnLigne(),
+  modele: modeleIaEnLigne(),
+  verdictsBanc: () => lireVerdictsBanc(),
+  fournisseur: (d) => fournisseurGemini(d),
+  async lireAbonnement(owner) {
+    if (!UUID_IA.test(String(owner || ''))) return undefined;
+    const a = await lireJsonIa(`abonnements?owner=eq.${encodeURIComponent(owner)}&select=plan,statut,fin_periode&limit=1`);
+    return a === undefined ? undefined : (a[0] || null);
+  },
+  async lireGabarit(cle) {
+    if (!/^[0-9a-f]{8,32}$/.test(String(cle || ''))) return undefined;
+    const l = await lireJsonIa(`app_data?owner=eq.${PROPRIETAIRE_NEUTRE}&id=eq.${ID_GABARITS}&select=g:data->gabarits->${cle}&limit=1`);
+    return l === undefined ? undefined : ((l[0] && l[0].g) || null);
+  },
+  async prendrePlafond({ owner, jour }) {
+    const r = await modifierNeutre(ID_PLAFONDS, (d) => deciderPlafond(d, { owner, jour }));
+    return r ? r.valeur : null;
+  },
+  async consigner(g, resultat) { await modifierNeutre(ID_GABARITS, (d) => deciderConsigne(d, g, resultat)); },
+});
+// La lecture de secours pour CET e-mail, chez SON vendeur (déjà décidé par l'adresse de réception). Rend la proposition
+// à ranger (`ia`) ou null ; ne lève jamais ; ne change ni le vendeur, ni la réponse, ni ce que les règles ont lu.
+async function secoursIa(mail, connus = {}, recuLe = null) {
+  const owner = proprietaireCourant();
+  if (!owner || !mail) return null;
+  const r = await lireParIa({ owner, from: mail.from || '', subject: mail.subject || '', texte: texteUtile(mail), connus, recuLe }, depsIaEmail());
+  const st = contexteVendeur.getStore();
+  if (st) st.ia = { appele: !!r.appele, raison: r.raison || '' };
+  const prop = propositionIa(r);
+  if (prop && st) st.resumeExtra = { ...(st.resumeExtra || {}), ia: resumeIa(prop) };
+  return prop;
+}
+// LES INCOHÉRENCES, chez SON vendeur : ajoutées une fois (clé), UNE notification par incohérence NOUVELLE, rien corrigé.
+async function signalerIncoherences(faits, url) {
+  const owner = proprietaireCourant();
+  const liste = (faits || []).filter(Boolean);
+  if (!owner || !liste.length) return [];
+  let nouvelles = [];
+  const ok = await modifierLigneCas({ url: SUPABASE_URL, entetes: sbCle(SUPABASE_KEY), owner, id: ID_INCOHERENCES,
+    modifier: (cur) => { const r = ajouterIncoherences(cur, liste); nouvelles = r.nouvelles; return r.data; } });
+  if (ok === null) return [];
+  for (const x of nouvelles) {
+    const ph = phraseIncoherence(x);
+    try { await pushOnce({ title: `⚠️ ${ph.titre}`, body: ph.texte, tag: `incoherence-${x.cle}`, url: url || DESTINATIONS.retrait({ suivi: x.suivi || '' }) }, 'colis'); } catch (_) {}
+  }
+  const st = contexteVendeur.getStore();
+  if (st && nouvelles.length) st.resumeExtra = { ...(st.resumeExtra || {}), inc: nouvelles.map((x) => x.sorte) };
+  return nouvelles;
 }
 
 // Retrouve le N° d'une paire par le titre de l'annonce (annonces numérotées
@@ -1608,9 +1684,11 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
   //    une ligne vide entre CHAQUE ligne et une rue sans numéro (locker d'une
   //    autre ville) : la règle vit dans api/_lib/retrait-colis.js (`lieuSousEnTete`),
   //    la même que l'app relit sur le texte gardé d'un e-mail déjà rangé (§11).
-  { const l = lieuSousEnTete(txt); if (l) lieu = l; }
+  // (22 déc.) Le RÉSEAU seul sous l'en-tête (« DPD Pickup », mesuré : deux e-mails Chronopost « arrivé en relais Pickup ») n'est pas
+  // un lieu : les autres lectures passent, et l'extrait est gardé (`lieuGenerique`, la même règle que plus bas).
+  { const l = lieuSousEnTete(txt); if (l && !lieuGenerique(l)) lieu = l; }
   // (14 déc.) « Récupère ton colis à l'adresse suivante : <NOM>, <VILLE>, <CP>. » (Vinted, « … a été livré »).
-  if (!lieu) { const l = lieuAdresseSuivante(txt); if (l) lieu = l; }
+  if (!lieu) { const l = lieuAdresseSuivante(txt); if (l && !lieuGenerique(l)) lieu = l; }
   // (11 nov., retraits fiables) Les motifs d'une ligne sont lus dans le CORPS d'abord, puis le
   // sujet : « … disponible dans votre Relais Pickup » du SUJET était pris pour le lieu (mesuré au
   // banc : DPD, UPS, Relais Colis, Shop2Shop rangés « votre Relais Pickup », « un UPS Access
@@ -1679,6 +1757,7 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
   if (lieu) {
     lieu = lieu.replace(/[*_]+/g, ' ').replace(/®|™|©/g, ' ').replace(/\s{2,}/g, ' ').replace(/^[\s,]+|[\s,]+$/g, '').trim();
     if (/^(?:juste\s*ici|ici|super\s*pratique|voir|cliquez?|retrouvez|en\s*savoir\s*plus)\b/i.test(lieu) || lieu.replace(/[^a-zà-ÿ]/gi, '').length < 4) lieu = null;
+    if (lieu && lieuGenerique(lieu)) lieu = null;   // (22 déc.) « DPD Pickup » : le réseau, pas le point
   }
   // (17 oct.) La consigne Vinted Go est une CONSIGNE (on saisit un code, pas de
   // comptoir) : « Consigne Vinted Go » ne passait pas le motif.
@@ -3482,6 +3561,9 @@ export async function traiterEmail(req, res) {
         track.suivi = null;
         if ((track.status === 'available' && !track.code) || track.status === 'retour') { track.status = 'info'; track.label = 'Info'; }
       }
+      // (22 déc., lot emails-ia) Le code tel que CET e-mail l'écrit (lu par les règles), avant que la ligne d'avant ne
+      // complète quoi que ce soit : la vérification de cohérence le compare à celui déjà rangé pour le même colis.
+      const codeDeCetEmail = track.code || null;
       const rowId = `email_track_${carrier}_${track.suivi || (txLu && !(track.sansSuivi && track.code) ? `tx${txLu}` : shortHash(track.sansSuivi && track.code ? `${subject}|${track.code}` : subject))}`;
       // Le même colis passe par plusieurs emails (transit → à retirer → livré).
       // Le QR/code/lieu n'arrivent qu'à l'étape « à retirer » : on les GARDE si un
@@ -3560,8 +3642,16 @@ export async function traiterEmail(req, res) {
         if (Array.isArray(bt) && bt.length) sensLigne = 'sortant';
       }
       if (sensLigne) track.sens = sensLigne;
+      // (22 déc., lot emails-ia) UNE ARRIVÉE que les règles n'ont pas su lire en entier (code, n°, point, date limite) :
+      // la lecture de secours par l'IA. Sa proposition est rangée À PART (`ia`), jamais dans `code`, `suivi`, `lieu` ou
+      // `limite` : elle ne relie rien (§5) et l'app la montre « lu par l'IA, à vérifier ». Les règles ont tout lu ⇒ aucun appel.
+      const iaColis = track.status === 'available' && sensLigne !== 'sortant'
+        ? await secoursIa(mail, { code: track.code || qr.qrB64 || qr.qrUrl || '', suivi: track.suivi || txLu || '', lieu: track.lieu || '', limite: track.limite || '' }, jourPourLireDates(corpsBrut, now))
+        : null;
+      const iaLigne = iaColis || (prevLigne && prevLigne.ia && !track.code ? prevLigne.ia : null);
       await supabaseUpsert([{ id: rowId, data: {
         type: 'suivi', carrier, suivi: track.suivi || '', status: track.status,
+        ...(iaLigne ? { ia: iaLigne } : {}),
         ...(txLigne ? { transaction: txLigne } : {}),
         statusLabel: track.label, subject: sujetGarde, receivedAt: now,
         ...(sensLigne ? { sens: sensLigne } : {}),
@@ -3637,6 +3727,37 @@ export async function traiterEmail(req, res) {
       // rien (famille « suivi » retirée — api/_lib/notif-textes.js).
       // (23 oct.) Un colis reparti chez l'expéditeur ne sonne JAMAIS « 📍 à retirer ».
       const arriveeIci = track.status === 'available' && !garde.conserve && sensLigne !== 'sortant';
+      // (22 déc., lot emails-ia) LA VÉRIFICATION DE COHÉRENCE (api/_lib/email-coherence.js) : ce que CET e-mail dit contre
+      // ce que VRM sait déjà de CE colis (même ligne, même n°, même transaction — jamais un titre). Une incohérence = une
+      // alerte, dite UNE fois, avec les deux valeurs, leurs sources et un geste ; rien n'est corrigé en silence (la ligne
+      // garde la règle d'avant : le plus récent pour ce n° gagne, l'ancien ne fait que combler). Une lecture ratée ⇒ rien dit.
+      if (!ecritureRatee()) {
+        const faits = [];
+        const k = track.suivi ? normaliserSuivi(track.suivi) : '';
+        faits.push(incoherenceCode({ ligne: rowId, suivi: k, avant: prevLigne && prevLigne.code, avantAt: prevLigne && prevLigne.emailAt, nouveau: codeDeCetEmail, nouveauAt: emailAt }));
+        if (arriveeIci) faits.push(incoherenceLimitePassee({ ligne: rowId, suivi: k, limite: track.limite, recuLe: emailAt || now }));
+        if (k && /^[A-Z0-9]{6,30}$/.test(k)) {
+          if (['mondialrelay', 'chronopost', 'vinted'].includes(carrier) && (track.lieu || track.limite)) {
+            const tl = await lireLignes(`id=eq.transp_${carrier}_${k}&select=${SELECT_TRANSP_META}`);
+            const t = Array.isArray(tl) && tl[0] ? ligneTranspDeMeta(tl[0]) : null;
+            const brut = Array.isArray(tl) && tl[0] ? tl[0] : null;
+            if (t && brut) {
+              const tr = { lieuNom: brut.lieuNom, lieuRue: brut.lieuRue, lieuCp: brut.lieuCp, lieuVille: brut.lieuVille, limite: brut.limite, limiteSure: brut.limiteSure, limiteAt: brut.limiteAt, etatAt: brut.etatAt };
+              faits.push(incoherenceLieu({ ligne: rowId, suivi: k, lieuEmail: track.lieu, transp: tr }));
+              faits.push(incoherenceLimiteTransporteur({ ligne: rowId, suivi: k, limiteEmail: track.limite, transp: tr }));
+            }
+          }
+          if (sensLigne === 'sortant') {
+            const bl = await lireLignes(`id=like.${prefixeLike('email_bord_')}&meta->>suivi=eq.${k}&select=id`);
+            if (Array.isArray(bl)) faits.push(incoherenceSuiviDeuxVentes({ suivi: k, transactions: bl.map((x) => String((x && x.id) || '').replace(/^email_bord_/, '')) }));
+          }
+        }
+        if (txLigne && ['transit', 'available', 'delivered'].includes(track.status)) {
+          const an = await lireLignes(`id=eq.${idAnnulation(txLigne)}&select=id,at:meta->>emailAt`);
+          if (Array.isArray(an) && an[0]) faits.push(incoherenceVenteAnnulee({ transaction: txLigne, statut: track.status, annuleeLe: an[0].at || 'oui', emailAt: emailAt || now }));
+        }
+        await signalerIncoherences(faits, sensLigne === 'sortant' ? DESTINATIONS.colis({ tx: txLigne }) : DESTINATIONS.retrait({ tx: txLigne, suivi: k }));
+      }
       // (13 nov.) Le nom de la paire : l'achat relié par identité d'abord (la jonction de l'écran).
       const artLie = arriveeIci && !sortiAilleurs ? await titreAchatDuColis(track) : '';
       const notifColis = arriveeIci
@@ -3678,7 +3799,7 @@ export async function traiterEmail(req, res) {
           await pushOnce({ ...texteRetourLivre({ article: retourLie.article }), tag: `retour-livre-${retourLie.tx}`, url: DESTINATIONS.retour({ tx: retourLie.tx }) }, 'colis');
         }
       } catch (_) {}
-      { const st = contexteVendeur.getStore(); if (st) st.resumeExtra = { code: track.code, lieu: track.lieu, limite: track.limite, sens: sensLigne }; }
+      { const st = contexteVendeur.getStore(); if (st) st.resumeExtra = { ...(st.resumeExtra || {}), code: track.code, lieu: track.lieu, limite: track.limite, sens: sensLigne }; }
       await logEmail({ type: 'suivi', subject, from: mail.from, carrier, suivi: track.suivi, statut: track.label, ...(retourLie ? { retour: retourLie.tx } : {}) });
       await repondre(res, 200, { ok: true, type: 'suivi', carrier, suivi: track.suivi, status: track.status });
       return;
@@ -3793,6 +3914,11 @@ export async function traiterEmail(req, res) {
       const montantPasLu = !montant;
       const jn = await numeroDEmail((article.match(/\bn[°º]?\s*(\d{2,6})\b/i) || [])[1] || '', article);
       const numero = jn.numero;
+      // (22 déc., lot emails-ia) Le MÊME versement (même transaction) déjà lu avec un autre montant : dit, jamais corrigé.
+      if (ident.transaction && montant) {
+        const av = await lireLignes(`id=eq.email_final_${key}&select=m:meta->>montant,r:meta->>receivedAt,t:meta->>transaction`);
+        if (Array.isArray(av) && av[0] && String(av[0].t || '') === String(ident.transaction)) await signalerIncoherences([incoherenceMontant({ transaction: ident.transaction, avant: av[0].m, avantAt: av[0].r, nouveau: montant, nouveauAt: now })], DESTINATIONS.vente({ tx: ident.transaction }));
+      }
       await supabaseUpsert([{ id: `email_final_${key}`, data: {
         type: 'finalisation', subject, article, montant, ...(montantPasLu ? { montantPasLu: true } : {}), numero, ...(jn.numeroTitre ? { numeroTitre: jn.numeroTitre } : {}),
         ...(ident.transaction ? { transaction: ident.transaction } : {}), ...(mail.messageId ? { messageId: String(mail.messageId).slice(0, 300) } : {}),

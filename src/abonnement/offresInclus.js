@@ -5,10 +5,10 @@
 //  (api/_lib/plan-offres.js `LIMITES_OFFRES`, `PRIX_*_CENTIMES`), les MOTS de tr() (clés `offres.*`, 5 langues).
 //  Pur : aucun React, aucune lecture.
 // ════════════════════════════════════════════════════════════════════════════
-import { LIMITES_OFFRES, OFFRES_VENDUES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES } from '../../api/_lib/plan-offres.js';
+import { LIMITES_OFFRES, OFFRES_VENDUES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES } from '../../api/_lib/plan-offres.js';
 
 export { OFFRES_VENDUES, LIMITES_OFFRES };
-export const PRIX_OFFRES_CENTIMES = Object.freeze({ gratuit: 0, extension: PRIX_EXTENSION_CENTIMES, pro: PRIX_PRO_CENTIMES });
+export const PRIX_OFFRES_CENTIMES = Object.freeze({ gratuit: 0, extension: PRIX_EXTENSION_CENTIMES, pro: PRIX_PRO_CENTIMES, illimite: PRIX_ILLIMITE_CENTIMES });
 
 // [clé tr, paramètres] pour chaque ligne « ce qui est compris ».
 export function inclusDe(plan) {
@@ -21,19 +21,30 @@ export function inclusDe(plan) {
     ['offres.inclus.offresJour', { n: L.offresJour }],
     ['offres.inclus.apercu', {}],
   ];
+  // (22 déc., grille 10 / 20 / 25 €) 10 € : une plateforme, l'essentiel, sans IA ; 20 € : tout VRM sur une plateforme ;
+  // 25 € : tout VRM, Vinted et eBay (puis Leboncoin et Vestiaire).
   if (plan === 'extension') return [
     ['offres.inclus.extensionTout', {}],
     ['offres.inclus.comptesJusqua', { n: L.comptesVinted }],
-    ['offres.inclus.vintedSeul', {}],
-    ['offres.inclus.essentiel', {}],
+    ['offres.inclus.unePlateforme', {}],
+    ['offres.inclus.essentiel', {}],   // (23 déc.) « Ventes, compta, numéros VRM, sans limite » — jamais « tout VRM » (le nom de l'offre à 19,99 €)
+    ['offres.inclus.sansIa', {}],
     ['offres.inclus.sansCrmKops', {}],
+  ];
+  if (plan === 'pro') return [
+    ['offres.inclus.toutVrmUne', {}],
+    ['offres.inclus.unePlateforme', {}],
+    ['offres.inclus.comptesIllimites', {}],
+    ['offres.inclus.iaComprise', {}],
+    ['offres.inclus.comptaSites', {}],
+    ['offres.inclus.kopsCrm', {}],
   ];
   return [
     ['offres.inclus.toutVrm', {}],
+    ['offres.inclus.deuxPlateformes', {}],
     ['offres.inclus.comptesIllimites', {}],
-    ['offres.inclus.toutesPlateformes', {}],
+    ['offres.inclus.iaComprise', {}],
     ['offres.inclus.comptaSites', {}],
-    ['offres.inclus.filigrane', {}],
     ['offres.inclus.kopsCrm', {}],
   ];
 }
@@ -57,7 +68,9 @@ export function lignesComparaison(t, { court = false } = {}) {
     ['bordereaux', ...OFFRES_VENDUES.map((c) => (L[c].app === 'apercu' ? non : t(pre + (L[c].numerosVrm ? 'bordereaux.pro' : 'bordereaux.extension'))))],
     ['numeros', ...OFFRES_VENDUES.map((c) => (L[c].numerosVrm && L[c].achatsRelies ? oui : non))],
     ['filigrane', ...OFFRES_VENDUES.map((c) => (L[c].filigrane ? oui : non))],
-    ['plateformes', ...OFFRES_VENDUES.map((c) => (L[c].plateformes === 'toutes' ? oui : non))],
+    // (22 déc., grille) une plateforme au choix (10 €, 20 €) ou Vinted et eBay (25 €) ; l'IA dès 20 €.
+    ['plateformes', ...OFFRES_VENDUES.map((c) => t(L[c].plateformes === 'toutes' ? 'offres.cmp.toutes' : L[c].plateformes === 'une' ? 'offres.cmp.unePlateforme' : 'offres.cmp.vinted'))],
+    ['ia', ...OFFRES_VENDUES.map((c) => (L[c].ia ? oui : non))],
     ['crm', ...OFFRES_VENDUES.map((c) => (L[c].crm ? oui : non))],
     ['kops', ...OFFRES_VENDUES.map((c) => (L[c].kops ? oui : non))],
   ];

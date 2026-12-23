@@ -203,6 +203,8 @@ async function passe(nav, FIX, { W, theme }) {
     const avant = await pg.evaluate(() => (document.querySelector('[data-cv-fond]') || { getAttribute: () => '' }).getAttribute('data-cv-fond'));
     const t0 = Date.now();
     await pg.locator('.vrm-cv-carte').first().scrollIntoViewIfNeeded().catch(() => {});
+    // (22 déc., audit légal) Le fond ne part qu'après « Afficher la carte » : le geste du vendeur, puis la mesure.
+    await pg.locator('[data-cv-afficher]').first().click().catch(() => {});
     const bulles = await pg.waitForSelector('[data-cv-bulle]', { timeout: 15000 }).then(() => true).catch(() => false);
     const ms = Date.now() - t0;
     if (process.env.BAVARD) console.log('  sonde', JSON.stringify(await pg.evaluate(() => { const c = document.querySelector('.vrm-cv-carte'); const r = c && c.getBoundingClientRect(); return { fond: (document.querySelector('[data-cv-fond]') || { getAttribute: () => '?' }).getAttribute('data-cv-fond'), msApp: (document.querySelector('[data-cv-fond]') || { getAttribute: () => '?' }).getAttribute('data-cv-ms'), top: r && r.top, h: r && r.height, ih: innerHeight, gl: !!document.createElement('canvas').getContext('webgl') }; })));

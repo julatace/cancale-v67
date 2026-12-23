@@ -70,8 +70,11 @@
   /* Le champ d'hier et la barre d'outils des listes (`BarreOutils`, Messages : `.vrm-ui-outils-champ`) n'ont, selon l'écran,
      qu'un filet presque fondu (Messages sombre : blanc à 8 %) : l'anneau neutre passe sur LEUR pilule, posé dedans (aucun
      parent ne le coupe), au bord exact. Le champ natif garde le sien (natif.css). */
-  :root:root :is(.vrm-champ-recherche:has(> .vrm-champ-recherche-saisie:focus-visible), .vrm-ui-outils-champ:has(> input:focus-visible)) { outline: 2px solid #1C1C20 !important; outline-offset: -2px !important; }
-  :root:root[data-theme="dark"] :is(.vrm-champ-recherche:has(> .vrm-champ-recherche-saisie:focus-visible), .vrm-ui-outils-champ:has(> input:focus-visible)) { outline-color: #FFFFFF !important; }
+  /* (22 déc., accessibilite-22dec) + la recherche d'Achats (`AchatsV3`, `label.av3-cherche` > input) : au clavier, aucun anneau
+     (le seul filet passait de gris à encre, 1 px) — banc accessibilite E4, design servi, 1512 clair et sombre. */
+  :root:root :is(.n-recherche > .n-recherche-champ, .vrm-champ-recherche > .vrm-champ-recherche-saisie, .vrm-ui-outils-champ > input, .av3-cherche > input):focus-visible { outline: none !important; box-shadow: none !important; }
+  :root:root :is(.vrm-champ-recherche:has(> .vrm-champ-recherche-saisie:focus-visible), .vrm-ui-outils-champ:has(> input:focus-visible), .av3-cherche:has(> input:focus-visible)) { outline: 2px solid #1C1C20 !important; outline-offset: -2px !important; }
+  :root:root[data-theme="dark"] :is(.vrm-champ-recherche:has(> .vrm-champ-recherche-saisie:focus-visible), .vrm-ui-outils-champ:has(> input:focus-visible), .av3-cherche:has(> input:focus-visible)) { outline-color: #FFFFFF !important; }
 
   /* ── 2. RIEN À L'ENCRE SOMBRE POSÉ SUR LE BLEU (1.4.3) ───────────────────────
      Achats → Meilleures sources : « 3 ventes sans achat relié » (1,57:1) et « Comment c'est
@@ -116,4 +119,24 @@
   /* (20 nov., intégration) Le titre de « Bien démarrer » reçoit le focus à chaque page pour le lecteur d'écran (tabIndex -1, rien à
      toucher) : pas d'anneau (il entourait « Bien démarrer » à l'ouverture ; la règle de demarrage.css ne passe pas un !important de couche). */
   #dm-titre:focus, #dm-titre:focus-visible { outline: none !important; box-shadow: none !important; }
+}
+
+/* ── MOUVEMENT RÉDUIT, FILET COMMUN (22 déc., lot accessibilite-22dec — WCAG 2.3.3) ───────────────────────────────────────
+   Chaque composant coupe déjà son mouvement sous `prefers-reduced-motion: reduce` (mouvements.css, ile.css…) ; ce filet tient
+   pour ceux qui l'oublieraient : toute animation et toute transition CSS durent un instant et ne tournent qu'une fois (une roue
+   reste dessinée, immobile ; `animationend` / `transitionend` arrivent toujours). Couche `vrm-mouvement` : la première nommée
+   dans index.html — son `!important` a le dernier mot, quelle que soit la spécificité (mesuré : dans `vrm-v3`, la transition
+   `!important` de la colonne de l'ordinateur, v4-ordinateur.css, passait devant `*`). Aucun changement hors de ce réglage du
+   système. Banc accessibilite partie R. */
+@layer vrm-mouvement {
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      animation-delay: 0s !important;
+      transition-duration: 0.01ms !important;
+      transition-delay: 0s !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }

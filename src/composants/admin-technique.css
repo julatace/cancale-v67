@@ -139,3 +139,78 @@
 @media (max-width: 599px) { :root:root body .n-tec-barre { grid-template-columns: minmax(0, 13fr) minmax(40px, 6fr) auto !important; gap: 10px !important; } }
 :root:root body .n-tec-cartes { grid-template-columns: minmax(0, 1fr) !important; }
 :root:root body .n-tec-carte, :root:root body .n-tec-section, :root:root body .n-tec-limites, :root:root body .n-tec-barres { min-width: 0 !important; }
+
+/* (22 déc., lot admin-stats) « Statistiques » — src/admin/Statistiques.jsx et src/admin/onglets/*. Mêmes pièces que ci-dessus
+   (n-tec-*, n-v4-*) ; en plus : les alertes (une diode à l'encre, jamais d'ambre ni d'orange), l'entonnoir, les frictions,
+   le formulaire des frais, le simulateur, les mots des retours, la liste « jamais touchés ». */
+:root:root body .n-adst .n-segmente { margin: 0 0 18px !important; }
+:root:root body .n-adst-alertes { list-style: none !important; margin: 0 0 16px !important; padding: 4px 16px !important; border-radius: 18px !important; background: var(--n-v3-surface) !important; }
+:root:root body .n-adst-alertes > li { display: flex !important; align-items: flex-start !important; gap: 10px !important; padding: 10px 0 !important; font: 400 14px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+:root:root body .n-adst-alertes > li + li { border-top: .5px solid var(--n-v3-trait) !important; }
+:root:root body .n-adst-alertes > li > i { flex: none !important; width: 8px !important; height: 8px !important; margin-top: 6px !important; border-radius: 50% !important; background: var(--n-v3-encre) !important; }
+:root:root body .n-adst-calme, :root:root body .n-adst-note, :root:root body .n-adst-vide { margin: 0 0 14px !important; font: 400 13px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .n-adst-vide { padding: 14px 18px !important; border-radius: 18px !important; background: var(--n-v3-surface) !important; }
+:root:root body .n-adst-section { min-height: 380px !important; }
+:root:root body .n-adst-section .n-tec-passu { margin: 0 0 12px !important; }
+:root:root body .n-adst-pied { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px 16px !important; margin: 22px 0 0 !important; }
+:root:root body .n-adst-pied .n-adst-note { margin: 0 !important; flex: 1 1 200px !important; }
+:root:root body .n-adst-bouton { appearance: none !important; min-height: 44px !important; min-width: 44px !important; padding: 0 16px !important; border: 1px solid var(--n-v3-trait) !important; border-radius: 999px !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; font: 600 14px/20px var(--n-police) !important; cursor: pointer !important; }
+:root:root body .n-adst-bouton:disabled { opacity: .45 !important; cursor: default !important; }
+:root:root body .n-adst-bouton:focus-visible, :root:root body .n-adst-champ:focus-visible, :root:root body .n-adst-curseur input:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+
+/* L'entonnoir : une rangée par étape (nom, barre, nombre, « 42 % passent »). */
+:root:root body .n-adst-entonnoir, :root:root body .n-adst-frictions { list-style: none !important; margin: 0 0 12px !important; padding: 14px 18px !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; display: grid !important; gap: 12px !important; }
+:root:root body .n-adst-etape { display: grid !important; grid-template-columns: minmax(0, 9fr) minmax(0, 8fr) minmax(64px, auto) !important; grid-template-rows: auto auto !important; column-gap: 12px !important; align-items: center !important; }
+:root:root body .n-adst-etape-l { font: 600 14px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+:root:root body .n-adst-etape-t { display: block !important; height: 10px !important; border-radius: 5px !important; background: var(--n-v3-barre-trace) !important; overflow: hidden !important; }
+:root:root body .n-adst-etape-t > i { display: block !important; height: 100% !important; border-radius: 5px !important; background: var(--n-v3-encre) !important; }
+:root:root body .n-adst-etape-v { text-align: right !important; font: 700 15px/20px var(--n-police) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+:root:root body .n-adst-etape-s { grid-column: 1 / -1 !important; font: 400 12px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .n-adst-frictions > li { display: grid !important; grid-template-columns: 24px minmax(0, 1fr) auto !important; gap: 10px !important; align-items: baseline !important; font: 400 14px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+:root:root body .n-adst-frictions > li > b:last-child { font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+
+/* Les frais : nom, montant, période, retirer ; la ligne « repère » dite dessous. */
+:root:root body .n-adst-couts { display: grid !important; gap: 10px !important; margin: 0 0 6px !important; }
+:root:root body .n-adst-cout { display: grid !important; grid-template-columns: minmax(0, 1fr) 96px 104px 44px !important; gap: 8px !important; align-items: center !important; }
+:root:root body .n-adst-champ { box-sizing: border-box !important; width: 100% !important; min-width: 0 !important; min-height: 44px !important; padding: 0 12px !important; border: 1px solid var(--n-v3-trait) !important; border-radius: 12px !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; font: 400 15px/20px var(--n-police) !important; }
+:root:root body .n-adst-montant { text-align: right !important; font-variant-numeric: tabular-nums !important; }
+:root:root body .n-adst-retirer { padding: 0 !important; font-size: 18px !important; }
+:root:root body .n-adst-repere { grid-column: 1 / -1 !important; margin-top: -4px !important; font: 400 12px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .n-adst-couts-actions { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; }
+@media (max-width: 520px) { :root:root body .n-adst-cout { grid-template-columns: minmax(0, 1fr) 88px 44px !important; } :root:root body .n-adst-cout > select { grid-column: 1 / 3 !important; grid-row: 2 !important; } }
+
+/* Le simulateur : le curseur (part à 20 €), puis le tableau des cinq paliers. */
+:root:root body .n-adst-curseur { display: grid !important; gap: 6px !important; margin: 0 0 12px !important; font: 600 14px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+:root:root body .n-adst-curseur input { width: 100% !important; min-height: 44px !important; accent-color: var(--n-v3-encre) !important; }
+:root:root body .n-adst-sim { display: grid !important; margin: 0 0 10px !important; padding: 8px 14px !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; }
+:root:root body .n-adst-sim > div { display: grid !important; grid-template-columns: minmax(56px, .8fr) repeat(4, minmax(0, 1fr)) !important; gap: 6px !important; padding: 9px 0 !important; font: 400 13px/18px var(--n-police) !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre) !important; }
+:root:root body .n-adst-sim > div + div { border-top: .5px solid var(--n-v3-trait) !important; }
+:root:root body .n-adst-sim > div > :not(:first-child) { text-align: right !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+:root:root body .n-adst-sim-tete { font: 600 11px/14px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+/* (22 déc.) au téléphone, un en-tête se replie entre deux MOTS (« Par / abonné »), jamais au milieu d'un mot ni en « … » */
+:root:root body .n-adst-sim > .n-adst-sim-tete > * { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: normal !important; word-break: normal !important; hyphens: none !important; align-self: end !important; }
+:root:root body .n-adst-seuil { margin: 0 0 8px !important; font: 600 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+
+/* Les mots des retours ; la liste « jamais touchés ». */
+:root:root body .n-adst-mots, :root:root body .n-adst-jamais { list-style: none !important; margin: 0 0 12px !important; padding: 4px 18px !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; }
+:root:root body .n-adst-mots > li, :root:root body .n-adst-jamais > li { padding: 10px 0 !important; font: 400 14px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; overflow-wrap: anywhere !important; }
+:root:root body .n-adst-mots > li + li, :root:root body .n-adst-jamais > li + li { border-top: .5px solid var(--n-v3-trait) !important; }
+:root:root body .n-adst-mots p { margin: 0 !important; }
+:root:root body .n-adst-mots small { font: 400 12px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+
+/* (22 déc., lot admin-stats) « Coûts et recettes » : la courbe du résultat sur 12 mois (au-dessus de l'axe = gagné, en
+   dessous = perdu, à l'encre adoucie ; un mois sans relevé = « — »), le tableau par utilisateur, le repère « gros ». */
+:root:root body .n-adst-courbe { display: grid !important; grid-template-columns: repeat(12, minmax(0, 1fr)) !important; gap: 4px !important; margin: 0 0 14px !important; padding: 12px 14px 8px !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; }
+:root:root body .n-adst-mois { display: grid !important; grid-template-rows: 56px 28px auto !important; align-items: stretch !important; text-align: center !important; }
+:root:root body .n-adst-mois-haut, :root:root body .n-adst-mois-bas { position: relative !important; display: block !important; }
+:root:root body .n-adst-mois-haut { border-bottom: 1px solid var(--n-v3-trait) !important; }
+:root:root body .n-adst-mois-haut > i { position: absolute !important; left: 15% !important; right: 15% !important; bottom: 0 !important; border-radius: 4px 4px 0 0 !important; background: var(--n-v3-encre) !important; }
+:root:root body .n-adst-mois-bas > i { position: absolute !important; left: 15% !important; right: 15% !important; top: 0 !important; border-radius: 0 0 4px 4px !important; background: var(--n-v3-gris) !important; }
+:root:root body .n-adst-mois small { font: 400 11px/14px var(--n-police) !important; color: var(--n-v3-gris) !important; padding-top: 4px !important; }
+:root:root body .n-adst-users > div { grid-template-columns: minmax(0, 1.75fr) minmax(0, .8fr) repeat(3, minmax(0, 1fr)) !important; }   /* (22 déc.) la clé « V-3fa9c2 » entière au téléphone, même avec le point « gros consommateur » */
+:root:root body .n-adst-users > div > b:first-child { display: flex !important; align-items: center !important; gap: 6px !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+:root:root body .n-adst-gros { flex: none !important; width: 8px !important; height: 8px !important; border-radius: 50% !important; background: var(--n-v3-encre) !important; }
+
+/* (22 déc., « améliore tout ») Vue d'ensemble : les cohortes ont 4 colonnes ; « mois par mois », 5 (la règle de .n-adst-sim). */
+:root:root body .n-adst-coh > div { grid-template-columns: minmax(56px, .9fr) repeat(3, minmax(0, 1fr)) !important; }
+:root:root body [data-adst-place="partenaires"]:empty { display: none !important; }

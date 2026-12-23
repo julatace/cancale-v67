@@ -37,6 +37,7 @@
 import { etatNavigateur, cmpVersion } from '../extension/peutFaire.js';
 import { ADIST_GESTES, ADIST_ALLUME_MS } from '../aDistance.js';
 import { crGesteAppInterdit } from '../compteRestreint.js';
+import { etatSecours, secoursCoupeGestes } from '../secours/regle.js';
 
 export const SITES_AGIR = ['vinted', 'leboncoin', 'vestiaire', 'ebay'];
 export const ARRET_RECENT_MS = 30 * 60000;
@@ -72,6 +73,11 @@ export const GESTES_AGIR = Object.freeze({
     //    la commande `republier` avec le mode « vite » (mise en ligne après 45–75 s au hasard) ou « horsligne » (coffre →
     //    brouillon → suppression, rien en ligne) ; une extension plus ancienne ignorerait le mode : jamais promis avant la 5.705.
     republierChoix: { cap: 'repubchoix', dist: 'republier', distCap: 'repubchoix' },
+    // (22 déc., cloud-annonces, ext. `remiseenvente` — Julien : « Remettre en ligne marche même après une vente ») : la commande
+    //    `republier` mode « remise » ⇒ `recreerVinted` + `dupliquer` (l'annonce vendue n'est jamais supprimée), refusée par l'extension
+    //    si la lecture complète du compte la montre encore en ligne. Une extension sans elle refuserait le mode : jamais promis
+    //    (`capExigee` : pas de version servie en repli tant que `EXT_CAPACITES` ne la porte pas).
+    remettreEnVente: { cap: 'remiseenvente', dist: 'republier', distCap: 'remiseenvente', capExigee: true },
     // 5.740 (`repubretouches`, 20 déc. — Julien : « retoucher moi-même ») : la commande `republier` avec SON plan des photos (vues,
     //    gardées, ordre, retouches) ; une extension plus ancienne l'ignorerait et enverrait les photos d'origine : jamais promis.
     republierPhotos: { cap: 'repubretouches', dist: 'republier', distCap: 'repubretouches' },
@@ -216,6 +222,10 @@ export function peutAgir(f, { site, compte, geste, par = '' } = {}) {
   if (!joker && !compteValide(s, compte)) return non('compte', base, 'ouvrir-comptes');
   const id = joker ? '*' : idCompte(s, compte);
   if (F.toutArrete && F.toutArrete.on === true) return non('tout-arrete', base, 'reprendre');
+  // (22 déc., mode secours — src/secours/regle.js) Vinted a changé une page OÙ l'extension agit (elle a refusé un geste faute de
+  // trouver ce qu'elle attendait, il y a moins de 30 min) : AUCUN geste Vinted ne part, sur aucun compte — lecture claire. Ça
+  // reprend seul quand l'arrêt vieillit ; rien n'est contourné.
+  if (s === 'vinted' && secoursCoupeGestes(etatSecours({ rows: F.appareils, maintenant }))) return non('page-vinted', base, null);
   // (5 déc., ext. 5.553) Vinted a RESTREINT, suspendu ou bloqué CE compte (`panel_comptes_etat`, src/compteRestreint.js) :
   // ce que Vinted interdit (vendre, publier, modifier…) est éteint, avec la raison et la date ; répondre reste permis.
   // `F.restrictions` : { [uid]: { sorte, jusqua, date } } — absent ou pas su ⇒ rien n'est refusé sur un doute.
@@ -230,7 +240,9 @@ export function peutAgir(f, { site, compte, geste, par = '' } = {}) {
   }
 
   const caps = F.capacites || {};
-  const exige = caps[g.cap] || F.attendue || '9999.0.0';
+  // (22 déc., cloud-annonces) `capExigee` : une capacité que la table ne connaît pas encore (le train de l'extension lui donne sa
+  //    version) ne retombe PAS sur la version servie — le geste reste éteint (« Mets l'extension à jour »), jamais promis.
+  const exige = caps[g.cap] || (g.capExigee ? '9999.0.0' : F.attendue) || '9999.0.0';
   // Le geste par la file : `adistance`, et la version où CE geste est entré dans la file (`distCap`, 5.450).
   const exigeDist = [caps.adistance || '9999.0.0', g.distCap ? (caps[g.distCap] || '9999.0.0') : '0.0.0'].sort(cmpVersion).pop();
   const presences = F.presences;

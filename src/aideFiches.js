@@ -20,6 +20,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { motsArticle } from './profilVendeur.js';
 import { modeEquipeOuvert } from './modeEquipe.js';
+import { TEXTES_SUPPORT } from './i18n/aideSupport.js';   // (22 déc.) le texte français des 3 questions du support, à côté de leurs traductions
 
 // Les écrans qui ont leur « ? » (clés de src/aideEcrans.js).
 export const ECRANS_AIDE = ['journee', 'annonces', 'ventes', 'colis', 'messages', 'achats', 'emails', 'compta', 'dashboard', 'garage', 'settings', 'communaute'];
@@ -49,8 +50,8 @@ export const FICHES_AIDE = [
 
   // Annonces
   { id: 'annonces-numero', ecran: 'annonces', q: 'Noter le N° de {ce} là où il est rangé', etapes: ['Ouvre Annonces.', 'Chaque annonce porte son N° de rangement.', 'Note-le à son emplacement : il ne change jamais.'], aller: { lien: '?tab=annonces' }, mots: ['numero', 'numeroter', 'carton', 'etiquette', 'rangement', 'n°'] },
-  { id: 'annonces-prix-achat', ecran: 'annonces', q: 'Saisir le prix d’achat de {ce}', etapes: ['Ouvre l’annonce dans Annonces.', 'Tape le prix payé sur sa carte.', 'Le bénéfice se complète.'], aller: { lien: '?tab=annonces' }, mots: ['prix', 'achat', 'cout', 'paye', 'saisir', 'benefice'] },
-  { id: 'annonces-republier', ecran: 'annonces', niveau: 'complet', q: 'Republier des annonces', etapes: ['Annonces → Actions → Republier.', 'Choisis les annonces, l’ordre et l’espacement.', 'Lance : onglet Vinted ouvert.'], aller: { lien: '?tab=annonces&vue=republier' }, mots: ['republier', 'remonter', 'relancer', 'repost', 'remettre'] },
+  { id: 'annonces-prix-achat', support: 16, ecran: 'annonces', q: 'Saisir le prix d’achat de {ce}', etapes: ['Ouvre l’annonce dans Annonces.', 'Tape le prix payé sur sa carte.', 'Le bénéfice se complète.'], aller: { lien: '?tab=annonces' }, mots: ['prix', 'achat', 'cout', 'paye', 'saisir', 'benefice'] },
+  { id: 'annonces-republier', support: 12, ecran: 'annonces', niveau: 'complet', q: 'Republier des annonces', etapes: ['Annonces → Actions → Republier.', 'Choisis les annonces, l’ordre et l’espacement.', 'Lance : onglet Vinted ouvert.'], aller: { lien: '?tab=annonces&vue=republier' }, mots: ['republier', 'remonter', 'relancer', 'repost', 'remettre'] },
   { id: 'annonces-baisser', ecran: 'annonces', niveau: 'complet', q: 'Baisser le prix de plusieurs annonces', etapes: ['Annonces : coche les annonces.', 'Touche « Baisser le prix… ».', 'Vérifie l’aperçu, puis applique.'], aller: { lien: '?tab=annonces' }, mots: ['baisser', 'prix', 'reduire', 'promo', 'solde', 'diminuer'] },
   { id: 'annonces-leboncoin', ecran: 'annonces', niveau: 'complet', q: 'Publier sur Leboncoin', etapes: ['« M’y emmener » ouvre Annonces · Leboncoin.', 'Touche « Publier ».', 'Coche les annonces à publier.'], aller: { lien: '?tab=plat_leboncoin&section=annonces' }, mots: ['leboncoin', 'lbc', 'publier', 'mettre', 'ligne'] },
   { id: 'annonces-ebay', ecran: 'annonces', niveau: 'complet', q: 'Préparer une annonce sur eBay', etapes: ['« M’y emmener » ouvre Annonces · eBay.', 'Choisis l’annonce, vérifie le prix.', 'Touche « Préparer sur eBay ».'], aller: { lien: '?tab=plat_ebay&section=annonces' }, mots: ['ebay', 'publier', 'preparer', 'mettre', 'ligne'] },
@@ -70,16 +71,16 @@ export const FICHES_AIDE = [
   { id: 'colis-bordereau', faq: 5, ecran: 'colis', q: 'Imprimer un bordereau', etapes: ['Ouvre Ventes → À envoyer.', 'Touche le colis prêt, puis « Imprimer ».', 'Le N° est tamponné sur le bordereau.'], aller: { lien: '?tab=cat_bord' }, mots: ['imprimer', 'bordereau', 'etiquette', 'impression', 'expedition', 'envoi'] },
   { id: 'colis-tout-imprimer', ecran: 'colis', q: 'Imprimer tous les bordereaux du jour', etapes: ['Ventes → À envoyer : « Tout imprimer ».', 'Choisis les colis, puis imprime.'], aller: { lien: '?tab=cat_bord&print=bord' }, mots: ['tout', 'imprimer', 'bordereaux', 'lot', 'jour', 'plusieurs'] },
   { id: 'colis-deposer', ecran: 'colis', q: 'Déposer mes colis au point relais', etapes: ['Au relais, ouvre Ventes.', 'Touche « Je dépose ».', 'Scanne chaque bordereau.'], aller: { lien: '?tab=cat_bord' }, mots: ['deposer', 'depot', 'relais', 'poster', 'scanner', 'envoyer'] },
-  { id: 'colis-retirer', ecran: 'colis', q: 'Retirer un colis au point relais', etapes: ['Ouvre Achats → À retirer.', 'Montre le code ou son QR.', 'Il reste lisible sans réseau.'], aller: { lien: '?tab=retraits' }, mots: ['retirer', 'retrait', 'code', 'qr', 'recuperer', 'relais'] },
+  { id: 'colis-retirer', support: 14, ecran: 'colis', q: 'Retirer un colis au point relais', etapes: ['Ouvre Achats → À retirer.', 'Montre le code ou son QR.', 'Il reste lisible sans réseau.'], aller: { lien: '?tab=retraits' }, mots: ['retirer', 'retrait', 'code', 'qr', 'recuperer', 'relais'] },
   { id: 'colis-emballer', ecran: 'colis', q: 'Emballer {le} du bon colis', etapes: ['Lis le N° tamponné sur le bordereau.', 'Prends {le} de ce N°.'], aller: { lien: '?tab=cat_bord' }, mots: ['emballer', 'emballage', 'carton', 'colis', 'preparer'] },
   { id: 'colis-verifier', ecran: 'colis', q: 'Comprendre un colis « à vérifier »', etapes: ['VRM n’a pas de preuve claire de son état.', 'Il le montre avec son code, jamais caché.'], aller: { lien: '?tab=cat_bord' }, mots: ['verifier', 'perdu', 'bloque', 'doute', 'probleme'] },
 
   // Messages
   { id: 'messages-repondre', ecran: 'messages', q: 'Répondre à un acheteur', etapes: ['Ouvre Messages.', 'Touche la conversation.', 'Écris, puis envoie : il part de ton navigateur.'], aller: { lien: '?tab=messages' }, mots: ['repondre', 'message', 'acheteur', 'ecrire', 'conversation', 'chat'] },
-  { id: 'messages-offre', ecran: 'messages', q: 'Répondre à une offre', etapes: ['Ouvre la conversation de l’offre.', 'Accepte, refuse ou propose un prix.'], aller: { lien: '?tab=messages' }, mots: ['offre', 'accepter', 'refuser', 'contre', 'negocier', 'prix'] },
+  { id: 'messages-offre', support: 11, ecran: 'messages', q: 'Répondre à une offre', etapes: ['Ouvre la conversation de l’offre.', 'Accepte, refuse ou propose un prix.'], aller: { lien: '?tab=messages' }, mots: ['offre', 'accepter', 'refuser', 'contre', 'negocier', 'prix'] },
   { id: 'messages-rapides', ecran: 'messages', q: 'Préparer des réponses rapides', etapes: ['Ouvre une conversation.', 'Touche le crayon au bout des réponses rapides.', 'Un toucher en met une dans la réponse.'], aller: { lien: '?tab=messages' }, mots: ['rapide', 'modele', 'reponse', 'type', 'automatique', 'texte'] },
   { id: 'messages-offres-auto', ecran: 'messages', niveau: 'complet', q: 'Accepter les offres automatiquement', etapes: ['Ouvre Automatismes : il s’ouvre sur Vinted.', 'Pose ton prix mini à côté du N°.', 'Allume : c’est éteint au départ.'], aller: { lien: '?tab=messages' }, mots: ['automatique', 'auto', 'accepter', 'offre', 'mini', 'seuil'] },
-  { id: 'messages-favoris', ecran: 'messages', niveau: 'complet', q: 'Faire une offre à ceux qui ont mis en favori', etapes: ['Ouvre Messages aux favoris : il s’ouvre sur Vinted.', 'Choisis les annonces et le prix.', 'Lance : onglet Vinted ouvert.'], aller: { lien: '?tab=messages&vue=favoris' }, mots: ['favori', 'favoris', 'like', 'coeur', 'offre', 'relancer'] },
+  { id: 'messages-favoris', support: 13, ecran: 'messages', niveau: 'complet', q: 'Faire une offre à ceux qui ont mis en favori', etapes: ['Ouvre Messages aux favoris : il s’ouvre sur Vinted.', 'Choisis les annonces et le prix.', 'Lance : onglet Vinted ouvert.'], aller: { lien: '?tab=messages&vue=favoris' }, mots: ['favori', 'favoris', 'like', 'coeur', 'offre', 'relancer'] },
 
   // Achats
   { id: 'achats-ajouter', ecran: 'achats', q: 'Ajouter un achat de brocante ou de magasin', etapes: ['Achats → « + Ajouter ».', 'Photo, prix payé, lieu.', 'Touche « Ajouter l’achat ».'], aller: { lien: '?tab=achats&achat=1' }, mots: ['ajouter', 'achat', 'brocante', 'magasin', 'nouveau', 'saisir'] },
@@ -98,7 +99,7 @@ export const FICHES_AIDE = [
   { id: 'stock-rouge', ecran: 'garage', q: 'Comprendre un N° en rouge', etapes: ['Deux {noms} présent{es} sous le même N°.', 'Vérifie les deux à leur place.'], aller: { lien: '?tab=garage' }, mots: ['rouge', 'doublon', 'deux', 'meme', 'numero'] },
 
   // Argent
-  { id: 'argent-urssaf', ecran: 'compta', q: 'Savoir combien déclarer à l’URSSAF', etapes: ['Argent → Déclarer.', 'Le montant du mois, daté à l’argent reçu.'], aller: { lien: '?tab=argent_declarer' }, mots: ['urssaf', 'declarer', 'declaration', 'impot', 'chiffre', 'affaires'] },
+  { id: 'argent-urssaf', support: 17, ecran: 'compta', q: 'Savoir combien déclarer à l’URSSAF', etapes: ['Argent → Déclarer.', 'Le montant du mois, daté à l’argent reçu.'], aller: { lien: '?tab=argent_declarer' }, mots: ['urssaf', 'declarer', 'declaration', 'impot', 'chiffre', 'affaires'] },
   { id: 'argent-declare', ecran: 'compta', q: 'Noter que j’ai déclaré un mois', etapes: ['Argent → Déclarer.', 'Touche « J’ai déclaré ce mois ».'], aller: { lien: '?tab=argent_declarer' }, mots: ['declare', 'fait', 'mois', 'marquer', 'urssaf'] },
   { id: 'argent-regime', ecran: 'compta', q: 'Choisir mon statut fiscal', etapes: ['Paramètres → Argent et compta → Statut.', 'Choisis ton régime : VRM ne le devine pas.'], aller: { lien: '?tab=settings&reglage=regime' }, mots: ['statut', 'regime', 'micro', 'entreprise', 'taux', 'fiscal'] },
   { id: 'argent-export', ecran: 'compta', niveau: 'complet', q: 'Exporter pour mon comptable', etapes: ['Ouvre Argent.', 'Touche « Exporter ».', 'Choisis la période : tableur et PDF.'], aller: { lien: '?tab=argent' }, mots: ['exporter', 'export', 'comptable', 'tableur', 'excel', 'pdf', 'csv'] },
@@ -111,7 +112,7 @@ export const FICHES_AIDE = [
   // Paramètres
   { id: 'reglages-extension', faq: 2, ecran: 'settings', q: 'Installer l’extension', etapes: ['Paramètres → Aide → Tout va bien ? → Vérifier mon installation.', 'Touche « Ajouter l’extension ».', 'Ouvre Vinted dans ce navigateur.'], aller: { lien: '?tab=settings&reglage=verifier' }, mots: ['extension', 'installer', 'chrome', 'module', 'plugin', 'navigateur'] },
   { id: 'reglages-email', faq: 4, ecran: 'emails', q: 'Relier ma boîte e-mail', etapes: ['Ouvre E-mails.', 'Prends ton adresse VRM.', 'Fais suivre les e-mails de tes plateformes.'], aller: { lien: '?tab=emails' }, mots: ['email', 'mail', 'gmail', 'icloud', 'outlook', 'boite', 'relier', 'transfert'] },
-  { id: 'reglages-compte-lu', ecran: 'settings', q: 'Savoir si un compte est bien lu', etapes: ['Paramètres → Aide → Tout va bien ?', 'Chaque compte dit sa dernière lecture.'], aller: { lien: '?tab=settings&reglage=toutvabien' }, mots: ['compte', 'lu', 'jour', 'marche', 'probleme', 'verifier', 'tout', 'va', 'bien'] },
+  { id: 'reglages-compte-lu', support: 15, ecran: 'settings', q: 'Savoir si un compte est bien lu', etapes: ['Paramètres → Aide → Tout va bien ?', 'Chaque compte dit sa dernière lecture.'], aller: { lien: '?tab=settings&reglage=toutvabien' }, mots: ['compte', 'lu', 'jour', 'marche', 'probleme', 'verifier', 'tout', 'va', 'bien'] },
   { id: 'reglages-vacances', ecran: 'settings', q: 'Mettre mes comptes en vacances', etapes: ['Paramètres → Automatismes → Prudence → Mode vacances.', 'Un compte par toucher, celui de l’onglet Vinted.'], aller: { lien: '?tab=settings&reglage=vacances' }, mots: ['vacances', 'pause', 'absent', 'conge', 'fermer'] },
   { id: 'reglages-config', ecran: 'settings', q: 'Passer en Simple ou en Complet', etapes: ['Ouvre « Ma configuration ».', 'Choisis Simple ou Complet, et ce que tu vends.'], aller: { lien: '?tab=settings', feuille: 'vrm:configuration' }, mots: ['simple', 'complet', 'configuration', 'vends', 'quoi', 'mode', 'niveau'] },
   { id: 'reglages-apparence', ecran: 'settings', q: 'Passer en mode sombre', etapes: ['Paramètres → Apparence et langue.', 'Clair, sombre, ou comme ton téléphone.'], aller: { lien: '?tab=settings&reglage=apparence' }, mots: ['sombre', 'nuit', 'noir', 'clair', 'theme', 'apparence', 'dark'] },
@@ -137,12 +138,18 @@ export const FICHES_AIDE = [
   // (12 nov., ouverture aux clients) LES 10 QUESTIONS LES PLUS PROBABLES d'un nouveau
   // client (`faq: rang`) : 4 fiches ci-dessus + celles-ci. Affichées dans chaque « ? »
   // (« Les questions les plus posées », `faqAide`), et trouvées par la recherche.
-  { id: 'faq-prix', faq: 1, ecran: 'settings', q: 'Combien coûte VRM ?', etapes: ['Gratuit, Extension 10,00 €, Tout VRM 20,00 € par mois. Trois jours offerts.'], aller: { lien: '?tab=settings&reglage=abonnement' }, mots: ['prix', 'cout', 'tarif', 'payer', 'abonnement', 'tout vrm', 'pro', 'extension', 'kops', 'plateforme', 'essai', 'gratuit'] },
+  { id: 'faq-prix', faq: 1, ecran: 'settings', q: 'Combien coûte VRM ?', etapes: ['Gratuit pour commencer, puis Essentiel à 9,99 € par mois.', 'Toutes les plateformes ensemble : bientôt.', 'Tout VRM, 19,99 € par mois. Trois jours offerts.'], aller: { lien: '?tab=settings&reglage=abonnement' }, mots: ['prix', 'cout', 'tarif', 'payer', 'abonnement', 'tout vrm', 'pro', 'extension', 'kops', 'plateforme', 'essai', 'gratuit'] },
   { id: 'faq-vinted', faq: 3, ecran: 'settings', q: 'Relier mon compte Vinted', etapes: ['Installe l’extension VRM dans ton navigateur.', 'Ouvre vinted.fr, connecté à ton compte.', 'L’extension le relie toute seule.'], aller: { lien: '?tab=vintedaccounts' }, mots: ['relier', 'lier', 'compte', 'vinted', 'connecter', 'ajouter'] },
   { id: 'faq-factures', faq: 6, ecran: 'settings', q: 'Trouver les factures de mon abonnement', etapes: ['Paramètres → Compte et abonnement → Abonnement.', 'Tes factures sont en bas, en PDF.'], aller: { lien: '?tab=settings&reglage=abonnement' }, mots: ['facture', 'abonnement', 'recu', 'pdf', 'paiement', 'stripe'] },
   { id: 'faq-donnees', faq: 8, ecran: 'settings', q: 'Télécharger toutes mes données', etapes: ['Paramètres → Sécurité des données → Exporter mes données.', 'Touche « Exporter mes données ».', 'Un fichier zip arrive, même sans abonnement.'], aller: { lien: '?tab=settings' }, mots: ['donnees', 'exporter', 'telecharger', 'rgpd', 'fichier', 'zip', 'portabilite'] },
   { id: 'faq-supprimer', faq: 9, ecran: 'settings', q: 'Supprimer mon compte', etapes: ['Paramètres → Compte et abonnement, tout en bas.', 'Tape SUPPRIMER, puis ton mot de passe.', '30 jours pour annuler, puis tout est effacé sauf tes factures.'], aller: { lien: '?tab=settings' }, mots: ['supprimer', 'effacer', 'compte', 'fermer', 'rgpd', 'quitter'] },
   { id: 'faq-probleme', faq: 10, ecran: 'settings', q: 'J’ai un problème : prévenir VRM', etapes: ['Paramètres → Aide → Obtenir de l’aide → Signaler un problème.', 'Écris ce qui ne va pas.', 'Coche « Réponds-moi par e-mail » pour une réponse.'], aller: { lien: '?tab=settings' }, mots: ['probleme', 'bug', 'contact', 'aide', 'support', 'signaler', 'joindre', 'email'] },
+  // (22 déc., lancement-secours) LES 20 QUESTIONS DU SUPPORT : les 10 ci-dessus (`faq`) + 10 (`support: 11…20`), sept fiches
+  // existantes et les trois ci-dessous. Dans chaque « ? » sous « Voir les 20 questions » (`questionsSupport`), et en public sur
+  // vrm.center/aide/questions (scripts/aide-contenu.cjs, article `questions` — scripts/audit-questions-support.cjs les compare).
+  { id: 'faq-risque', support: 18, ecran: 'settings', ...TEXTES_SUPPORT['faq-risque'], aller: { lien: '?tab=settings&reglage=verifier' }, mots: ['risque', 'bloque', 'banni', 'ban', 'suspendu', 'compte', 'vinted', 'securite', 'dangereux', 'detecte'] },
+  { id: 'faq-secours', support: 19, ecran: 'settings', ...TEXTES_SUPPORT['faq-secours'], aller: { lien: '?tab=settings&reglage=verifier' }, mots: ['arrete', 'bloque', 'captcha', 'verification', 'secours', 'pause', 'marche', 'plus', 'extension', 'session'] },
+  { id: 'faq-iphone', support: 20, ecran: 'settings', ...TEXTES_SUPPORT['faq-iphone'], aller: { lien: '?tab=settings&reglage=verifier' }, mots: ['iphone', 'ipad', 'telephone', 'mobile', 'safari', 'orion', 'application', 'app', 'ecran', 'accueil'] },
 ];
 
 // ── LES MOTS DU VENDEUR ──────────────────────────────────────────────────────
@@ -180,6 +187,8 @@ export function fichesPour({ vend = null, mode = 'complet' } = {}) {
 }
 // (12 nov.) Les questions les plus posées, dans l'ordre de leur rang (`faq`).
 export const faqAide = (fiches) => (fiches || []).filter((f) => Number.isInteger(f.faq)).sort((a, b) => a.faq - b.faq);
+// (22 déc., lancement-secours) Les 20 questions du support : les 10 plus posées, puis les 10 suivantes (`support`), dans l'ordre.
+export const questionsSupport = (fiches) => faqAide(fiches).concat((fiches || []).filter((f) => Number.isInteger(f.support)).sort((a, b) => a.support - b.support));
 // Les 3 à 5 fiches d'un écran (en Simple, les avancées se taisent).
 export const fichesEcran = (fiches, ecran, max = 5) => (fiches || []).filter((f) => f.ecran === ecran && !f.cachee).slice(0, max);
 

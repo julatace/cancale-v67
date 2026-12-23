@@ -77,7 +77,8 @@ export function etatLigne({ item, registre, masquees, ebay, marques, reglage, eb
     return { etat: 'note' };
   }
   // (18 déc.) Une vente vue par E-MAIL seulement (api/_lib/vendu-retirer.js) : « pas sûr » aussi, avec SA raison (confirmer sur le site).
-  if (pasSur) return { etat: 'pasSur', raison: it.raison === 'email' ? 'email' : 'pasSur' };
+  // (22 déc.) Le même N° qu'une vente sur un AUTRE compte Vinted, sans preuve d'identité (src/retirerPartout.js `pasSursComptesVinted`).
+  if (pasSur) return { etat: 'pasSur', raison: it.raison === 'email' ? 'email' : it.raison === 'vinted-compte' ? 'vintedCompte' : 'pasSur' };
   // 3. ENVOYÉ SANS CONSTAT, REFUSÉ, PAS APPRIS.
   if (site === 'vinted') {
     const q = masquees && typeof masquees === 'object' ? masquees[id] : null;

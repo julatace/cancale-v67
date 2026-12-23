@@ -111,7 +111,7 @@ export default {
   "ecx.arg.attente": "In attesa su eBay",
   "ecx.arg.autoriser": "Autorizza i pagamenti",
   "ecx.arg.autoriserSous": "Per leggere il tuo saldo eBay",
-  "ecx.arg.recu": "Incassato dalle vendite",
+  "ecx.arg.recu": "Ricevuto dalle vendite",
   "ecx.arg.recuSur": "Almeno · {n} su {total} pagate",
   "ecx.arg.recuSous": "Dopo le commissioni eBay",
   "ecx.arg.versements": "I miei bonifici eBay",

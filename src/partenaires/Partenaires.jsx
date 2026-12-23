@@ -1,6 +1,8 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  RÉGLAGES → ABONNEMENT → PARTENAIRES (15 nov.) — JULIEN SEUL
-//  Le programme partenaire : 3 € par mois et par client payant, à vie, Solo ou Pro.
+//  RÉGLAGES → ABONNEMENT → PARTENAIRES (15 nov. ; 22 déc. : créateurs) — JULIEN SEUL
+//  (22 déc.) Le programme partenaire : un POURCENTAGE de ce que l'abonné paie (20 %, décision de Julien), à vie ;
+//  un créateur se crée en un geste (accès VRM offert, règle du premier mois), un code INTERNE suit les abonnés sans
+//  commission ; versement automatique à partir du seuil (Stripe Connect, interrupteur éteint par défaut).
 //  Ici : créer un partenaire (nom, code, contact facultatif), le mettre en pause,
 //  l'avantage de ses filleuls (coupon Stripe, éteint par défaut), son lien privé
 //  (rendu UNE fois), ses chiffres mois par mois, « Versé » sur SON clic, l'export
@@ -12,13 +14,15 @@ import React from 'react';
 import { tr, monnaie, date as dateLoc } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { GroupeIos } from '../composants/Ios.jsx';
+import Suivi, { phraseAcces } from './Suivi.jsx';
+import Rentabilite from './Rentabilite.jsx';
 import './partenaires.css';
 
 const eur = (c) => (Number.isFinite(c) ? monnaie(c / 100, 'EUR') : '—');
 export const libelleMois = (m) => (/^\d{4}-\d{2}$/.test(String(m || '')) ? dateLoc(new Date(m + '-15T12:00:00Z'), { month: 'long', year: 'numeric' }) : '—');
 const jourCourt = (iso) => (iso ? dateLoc(iso, { day: 'numeric', month: 'short' }) : '—');
 const aujourdHui = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const ERREURS = { nom: 'partenaires.erreur.nom', code: 'partenaires.erreur.code', 'code-pris': 'partenaires.erreur.codePris', contact: 'partenaires.erreur.contact', 'non-installe': 'partenaires.erreur.nonInstalle',
+const ERREURS = { 'sans-069': 'partenaires.erreur.sans069', pourcentage: 'partenaires.taux.erreur', valeur: 'partenaires.reglages.erreur', interne: 'partenaires.erreur.interne', nom: 'partenaires.erreur.nom', code: 'partenaires.erreur.code', 'code-pris': 'partenaires.erreur.codePris', contact: 'partenaires.erreur.contact', 'non-installe': 'partenaires.erreur.nonInstalle',
   'coupon-inconnu': 'partenaires.avantage.inconnu', coupon: 'partenaires.avantage.inconnu', stripe: 'partenaires.avantage.stripe', mois: 'partenaires.verse.erreur', date: 'partenaires.verse.erreur', montant: 'partenaires.verse.erreur' };
 const erreurDe = (j) => tr(ERREURS[j && j.raison] || 'partenaires.erreur.ecriture');
 
@@ -36,7 +40,7 @@ function Copier({ texte, toast, data }) {
 }
 
 function Nouveau({ appel, onFait, onAnnuler }) {
-  const [v, setV] = React.useState({ nom: '', code: '', contact: '' });
+  const [v, setV] = React.useState({ nom: '', code: '', contact: '', type: 'createur' });
   const [msg, setMsg] = React.useState('');
   const [occupe, setOccupe] = React.useState(false);
   const code = String(v.code || '').trim().toUpperCase();
@@ -44,18 +48,24 @@ function Nouveau({ appel, onFait, onAnnuler }) {
     e.preventDefault();
     if (occupe) return;
     setOccupe(true); setMsg('');
-    const j = await appel({ action: 'creer', nom: v.nom, code: v.code, contact: v.contact });
+    const j = await appel({ action: 'creer', nom: v.nom, code: v.code, contact: v.contact, type: v.type });
     setOccupe(false);
     if (j && j.ok) onFait(j); else setMsg(erreurDe(j));
   };
   return (
     <form className="vrm-pt-form" onSubmit={envoyer} data-partenaire-form="">
+      <div className="vrm-pt-types" role="radiogroup" aria-label={tr('partenaires.type.titre')}>
+        {['createur', 'interne'].map((t) => (
+          <button key={t} type="button" role="radio" aria-checked={v.type === t} className="sb-touche" onClick={() => setV({ ...v, type: t })} data-type-choix={t}>{tr('partenaires.type.' + t)}</button>
+        ))}
+      </div>
+      <small className="vrm-pt-aide">{tr(v.type === 'interne' ? 'partenaires.type.interneAide' : 'partenaires.type.createurAide')}</small>
       <label className="vrm-pt-champ"><span>{tr('partenaires.champ.nom')}</span>
         <input className="sb-champ" value={v.nom} maxLength={40} onChange={(e) => setV({ ...v, nom: e.target.value })} autoComplete="off" data-champ="nom"/>
         <small>{tr('partenaires.champ.nomAide')}</small></label>
       <label className="vrm-pt-champ"><span>{tr('partenaires.champ.code')}</span>
         <input className="sb-champ vrm-pt-code" value={v.code} maxLength={16} onChange={(e) => setV({ ...v, code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })} autoCapitalize="characters" autoComplete="off" data-champ="code"/>
-        <small>{tr('partenaires.champ.codeAide', { lien: 'vrm.center/p/' + (code || '…') })}</small></label>
+        <small>{tr('partenaires.champ.codeAuto', { lien: 'vrm.center/p/' + (code || '…') })}</small></label>
       <label className="vrm-pt-champ"><span>{tr('partenaires.champ.contact')}</span>
         <input className="sb-champ" value={v.contact} maxLength={120} onChange={(e) => setV({ ...v, contact: e.target.value })} autoComplete="off" data-champ="contact"/>
         <small>{tr('partenaires.champ.contactAide')}</small></label>
@@ -126,45 +136,89 @@ function Avantage({ p, appel, onFait, toast }) {
   );
 }
 
-// (1er déc., lot partenaires-2) LA RÉCOMPENSE : un réglage de Julien, jamais une valeur inventée. Vide ⇒ programme
-// FERMÉ (personne ne se rattache, aucune commission, aucun clic compté). Le montant posé vaut pour les paiements à venir.
-function Recompense({ L, appel, recharger, toast }) {
-  const ferme = L.commissionCentimes == null;
-  const [ouvert, setOuvert] = React.useState(ferme);
-  const [v, setV] = React.useState(ferme ? '' : (L.commissionCentimes / 100).toFixed(2).replace('.', ','));
+// (22 déc.) LE POURCENTAGE : un réglage de Julien (20 %, sa décision écrite), 1 à 50. Vide ⇒ programme des créateurs
+// FERMÉ (les codes internes suivent toujours). Vaut pour les paiements à venir : une commission garde SON taux.
+function Pourcentage({ L, appel, recharger, toast }) {
+  const ferme = L.tauxPourcent == null;
+  const [ouvert, setOuvert] = React.useState(false);
+  const [v, setV] = React.useState(ferme ? String(L.tauxDecide || 20) : String(L.tauxPourcent));
   const [msg, setMsg] = React.useState('');
   const [occupe, setOccupe] = React.useState(false);
-  const poser = async (montant) => {
+  const poser = async (pourcentage) => {
     if (occupe) return;
     setOccupe(true); setMsg('');
-    const j = await appel({ action: 'recompense', montant });
+    const j = await appel({ action: 'pourcentage', pourcentage });
     setOccupe(false);
-    if (j && j.ok) { setOuvert(montant === ''); toast(montant === '' ? tr('partenaires.recompense.fermeOk') : tr('partenaires.recompense.ok', { m: eur(j.commissionCentimes) })); recharger(); }
-    else setMsg(tr(j && j.raison === 'montant' ? 'partenaires.recompense.erreur' : 'partenaires.erreur.ecriture'));
+    if (j && j.ok) { setOuvert(false); toast(pourcentage === '' ? tr('partenaires.taux.fermeOk') : tr('partenaires.taux.ok', { t: j.tauxPourcent })); recharger(); }
+    else setMsg(erreurDe(j));
   };
   return (
-    <div className="vrm-pt-bloc vrm-pt-recompense" data-recompense={ferme ? 'fermee' : String(L.commissionCentimes)}>
-      <div className="vrm-pt-bloc-tete"><span>{tr('partenaires.recompense.titre')}</span><b data-recompense-valeur="">{ferme ? tr('partenaires.recompense.ferme') : tr('partenaires.recompense.valeur', { m: eur(L.commissionCentimes) })}</b></div>
-      {ouvert ? (
+    <div className="vrm-pt-bloc vrm-pt-recompense" data-taux-bloc={ferme ? 'ferme' : String(L.tauxPourcent)}>
+      <div className="vrm-pt-bloc-tete"><span>{tr('partenaires.taux.titre')}</span><b data-taux-valeur="">{ferme ? tr('partenaires.recompense.ferme') : `${L.tauxPourcent} %`}</b></div>
+      {ouvert || ferme ? (
         <form className="vrm-pt-gestes" onSubmit={(e) => { e.preventDefault(); poser(v.trim()); }}>
           <label className="vrm-pt-champ vrm-pt-recompense-champ">
-            <input className="sb-champ" aria-label={tr('partenaires.recompense.titre')} inputMode="decimal" value={v} maxLength={8} placeholder={tr('partenaires.recompense.exemple')} onChange={(e) => setV(e.target.value.replace(/[^0-9,.\s€]/g, ''))} autoComplete="off" data-champ="recompense"/></label>
-          <button type="submit" className="sb-touche" disabled={occupe || !v.trim()} aria-busy={occupe || undefined} data-recompense-poser="">{tr('partenaires.recompense.poser')}</button>
+            <input className="sb-champ" aria-label={tr('partenaires.taux.titre')} inputMode="numeric" value={v} maxLength={2} onChange={(e) => setV(e.target.value.replace(/[^0-9]/g, ''))} autoComplete="off" data-champ="taux"/></label>
+          <button type="submit" className="sb-touche" disabled={occupe || !v.trim()} aria-busy={occupe || undefined} data-taux-poser="">{tr('partenaires.taux.poser')}</button>
           {!ferme ? <button type="button" className="sb-lien" onClick={() => setOuvert(false)}>{tr('partenaires.annuler')}</button> : null}
         </form>
       ) : (
         <div className="vrm-pt-gestes">
-          <button type="button" className="sb-touche" onClick={() => setOuvert(true)} data-recompense-changer="">{tr('partenaires.recompense.changer')}</button>
-          <button type="button" className="sb-lien" disabled={occupe} onClick={() => poser('')} data-recompense-fermer="">{tr('partenaires.recompense.fermer')}</button>
+          <button type="button" className="sb-touche" onClick={() => setOuvert(true)} data-taux-changer="">{tr('partenaires.taux.changer')}</button>
+          <button type="button" className="sb-lien" disabled={occupe} onClick={() => poser('')} data-taux-fermer="">{tr('partenaires.recompense.fermer')}</button>
         </div>
       )}
-      <small className="vrm-pt-aide">{tr(ferme ? 'partenaires.recompense.aideFerme' : 'partenaires.recompense.aide')}</small>
-      {msg ? <p className="vrm-pt-refus" role="alert" data-recompense-refus="">{msg}</p> : null}
+      <small className="vrm-pt-aide">{tr('partenaires.taux.aide', { t: L.tauxDecide || 20 })}</small>
+      {msg ? <p className="vrm-pt-refus" role="alert" data-taux-refus="">{msg}</p> : null}
     </div>
   );
 }
 
-function Fiche({ p, au, appel, recharger, toast, telecharger, lienNeuf, setLienNeuf }) {
+// (22 déc.) Les réglages des créateurs : le délai du premier mois, le seuil du versement, l'interrupteur.
+function Reglages({ L, appel, recharger, toast }) {
+  const [mois, setMois] = React.useState(String(L.accesMois || 1));
+  const [seuil, setSeuil] = React.useState(String(Math.round((L.seuilCentimes || 5000) / 100)));
+  const [msg, setMsg] = React.useState('');
+  const poser = async (cle, valeur) => {
+    setMsg('');
+    const j = await appel({ action: 'reglage', cle, valeur });
+    if (j && j.ok) { toast(tr('partenaires.reglages.ok')); recharger(); } else setMsg(erreurDe(j));
+  };
+  const basculer = async () => {
+    if (!L.versementAuto && !window.confirm(tr('partenaires.reglages.autoConfirmer', { m: eur(L.seuilCentimes) }))) return;
+    poser('versement_auto', L.versementAuto ? '0' : '1');
+  };
+  return (
+    <div className="vrm-pt-bloc" data-reglages-createurs="">
+      <div className="vrm-pt-deux">
+        <label className="vrm-pt-champ"><span>{tr('partenaires.reglages.mois')}</span>
+          <input className="sb-champ" inputMode="numeric" maxLength={2} value={mois} onChange={(e) => setMois(e.target.value.replace(/[^0-9]/g, ''))} onBlur={() => mois && mois !== String(L.accesMois) && poser('acces_mois', mois)} data-champ="acces-mois"/></label>
+        <label className="vrm-pt-champ"><span>{tr('partenaires.reglages.seuil')}</span>
+          <input className="sb-champ" inputMode="numeric" maxLength={5} value={seuil} onChange={(e) => setSeuil(e.target.value.replace(/[^0-9]/g, ''))} onBlur={() => seuil && Number(seuil) * 100 !== L.seuilCentimes && poser('seuil', String(Number(seuil) * 100))} data-champ="seuil"/></label>
+      </div>
+      <div className="vrm-pt-bloc-tete"><span>{tr('partenaires.reglages.auto')}</span><b data-versement-auto={L.versementAuto ? '1' : '0'}>{L.versementAuto ? tr('partenaires.reglages.allume') : tr('partenaires.reglages.eteint')}</b></div>
+      <div className="vrm-pt-gestes"><button type="button" className="sb-touche" aria-pressed={!!L.versementAuto} onClick={basculer} data-versement-basculer="">{L.versementAuto ? tr('partenaires.reglages.eteindre') : tr('partenaires.reglages.allumer')}</button></div>
+      <small className="vrm-pt-aide">{tr(L.stripe ? 'partenaires.reglages.autoAide' : 'partenaires.reglages.sansStripe')}</small>
+      {msg ? <p className="vrm-pt-refus" role="alert">{msg}</p> : null}
+    </div>
+  );
+}
+
+// (22 déc.) Le message prêt à copier dans un message privé, juste après la création.
+function MessageCree({ cree, toast }) {
+  if (!cree) return null;
+  const texte = tr(cree.type === 'interne' ? 'partenaires.message.interne' : 'partenaires.message.createur', { lien: cree.lien, code: cree.code, prive: cree.lienPrive });
+  return (
+    <div className="vrm-pt-bloc vrm-pt-message" data-message-cree={cree.code}>
+      <div className="vrm-pt-bloc-tete"><span>{tr('partenaires.message.titre')}</span></div>
+      <pre className="vrm-pt-message-texte" data-message-texte="">{texte}</pre>
+      <div className="vrm-pt-gestes"><Copier texte={texte} toast={toast} data={{ 'data-copier-message': '' }}/></div>
+      <small className="vrm-pt-aide">{tr('partenaires.lienPrive.aide')}</small>
+    </div>
+  );
+}
+
+function Fiche({ p, au, appel, recharger, toast, telecharger, lienNeuf, setLienNeuf, tauxPourcent }) {
   const c = p.chiffres || {};
   const tot = c.totaux || {};
   const [verse, setVerse] = React.useState('');
@@ -184,6 +238,35 @@ function Fiche({ p, au, appel, recharger, toast, telecharger, lienNeuf, setLienN
         <div className="vrm-pt-bloc-tete"><span>{tr('partenaires.sonLien')}</span></div>
         <div className="vrm-pt-lien"><code data-lien-partenaire="">{p.lien}</code><Copier texte={p.lien} toast={toast}/></div>
       </div>
+
+      {p.type !== 'interne' && p.suivi ? (
+        <div className="vrm-pt-bloc" data-acces-admin={p.suivi.tete.acces ? p.suivi.tete.acces.etat : ''}>
+          <div className="vrm-pt-bloc-tete"><span>{tr('partenaires.acces.titre')}</span><b>{p.accesOuvertParLui ? tr('partenaires.acces.pris') : tr('partenaires.acces.pasPris')}</b></div>
+          <small className="vrm-pt-aide">{phraseAcces(p.suivi.tete.acces) || tr('partenaires.acces.aucun')}</small>
+          {p.suivi.tete.acces && p.suivi.tete.acces.etat !== 'aucun' ? (
+            <div className="vrm-pt-gestes">
+              {['ferme', 'a-fermer'].includes(p.suivi.tete.acces.etat)
+                ? <button type="button" className="sb-touche" data-acces-rouvrir="" onClick={async () => { const j = await action({ action: 'acces', ouvrir: true }); if (j && j.ok) { toast(tr('partenaires.acces.rouvertOk')); recharger(); } else toast(erreurDe(j)); }}>{tr('partenaires.acces.rouvrir')}</button>
+                : <button type="button" className="sb-lien" data-acces-fermer="" onClick={async () => { if (!window.confirm(tr('partenaires.acces.fermerConfirmer'))) return; const j = await action({ action: 'acces', ouvrir: false }); if (j && j.ok) recharger(); else toast(erreurDe(j)); }}>{tr('partenaires.acces.fermer')}</button>}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {p.type !== 'interne' ? (
+        <div className="vrm-pt-bloc" data-connect={p.connect || ''}>
+          <div className="vrm-pt-bloc-tete"><span>{tr('partenaires.page.versement.titre')}</span><b>{p.connect === 'pret' ? tr('partenaires.connect.pret') : p.connect === 'a-finir' ? tr('partenaires.connect.aFinir') : tr('partenaires.connect.aucun')}</b></div>
+          {p.transferts === null ? <small className="vrm-pt-aide">{tr('partenaires.transferts.pasLus')}</small> : (p.transferts || []).filter((t) => ['refuse', 'a-verifier', 'prepare'].includes(t.etat)).map((t) => (
+            <div key={t.cle} className="vrm-pt-transfert" data-transfert={t.etat}>
+              <span><b>{eur(t.centimes)}</b> · {tr('partenaires.transferts.' + (t.etat === 'refuse' ? 'refuse' : 'aVerifier'))}{t.erreur ? ` (${t.erreur})` : ''}</span>
+              <button type="button" className="sb-touche" data-transfert-regler={t.cle} onClick={async () => { const j = await appel({ action: 'transfert', cle: t.cle }); if (j && j.ok) { toast(tr(j.etat === 'envoye' ? 'partenaires.transferts.retrouve' : 'partenaires.transferts.abandonne')); recharger(); } else toast(erreurDe(j)); }}>{tr('partenaires.transferts.regler')}</button>
+            </div>
+          ))}
+          {(p.transferts || []).filter((t) => t.etat === 'envoye').length ? <small className="vrm-pt-aide" data-transferts-envoyes="">{tr('partenaires.transferts.envoyes', { n: p.transferts.filter((t) => t.etat === 'envoye').length, m: eur(p.transferts.filter((t) => t.etat === 'envoye').reduce((x, t) => x + t.centimes, 0)) })}</small> : null}
+        </div>
+      ) : null}
+
+      {p.suivi ? <div className="vrm-pt-bloc"><Suivi suivi={p.suivi} tauxPourcent={p.type === 'interne' ? null : tauxPourcent} montrerAcces={false} onCsv={() => telecharger(p, 'abonnes')}/></div> : null}
 
       <div className="vrm-pt-bloc" data-lien-prive={neuf ? 'montre' : p.lienPrivePose ? 'pose' : 'aucun'}>
         <div className="vrm-pt-bloc-tete"><span>{tr('partenaires.lienPrive.titre')}</span></div>
@@ -242,6 +325,7 @@ export default function Partenaires({ enTete, toast = () => {} }) {
   const [ouvert, setOuvert] = React.useState('');
   const [nouveau, setNouveau] = React.useState(false);
   const [lienNeuf, setLienNeuf] = React.useState(null);
+  const [cree, setCree] = React.useState(null);
   const lire = React.useCallback(async () => {
     try {
       const r = await fetch('/api/compte?mode=partenaires', { headers: enTete(), cache: 'no-store' });
@@ -256,13 +340,13 @@ export default function Partenaires({ enTete, toast = () => {} }) {
       return await r.json().catch(() => ({ ok: false }));
     } catch (_) { return { ok: false }; }
   }, [enTete]);
-  const telecharger = async (p) => {
+  const telecharger = async (p, sorte = '') => {
     try {
-      const r = await fetch(`/api/compte?mode=partenaires&csv=${encodeURIComponent(p.id)}`, { headers: enTete(), cache: 'no-store' });
+      const r = await fetch(`/api/compte?mode=partenaires&csv=${encodeURIComponent(p.id)}${sorte ? '&sorte=' + sorte : ''}`, { headers: enTete(), cache: 'no-store' });
       if (!r.ok) { toast(tr('partenaires.erreur.ecriture')); return; }
       const b = await r.blob();
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(b); a.download = `partenaire-${p.code}.csv`;
+      a.href = URL.createObjectURL(b); a.download = `partenaire-${p.code}${sorte ? '-' + sorte : ''}.csv`;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     } catch (_) { toast(tr('partenaires.erreur.ecriture')); }
@@ -272,29 +356,33 @@ export default function Partenaires({ enTete, toast = () => {} }) {
   if (L === null) return <GroupeIos titre={titre} data-partenaires="pas-su"><div className="vrm-pt-vide"><b>{tr('partenaires.pasLu')}</b><span>{tr('partenaires.pasLuDetail')}</span></div></GroupeIos>;
   if (!L.installe) return <GroupeIos titre={titre} data-partenaires="pas-installe"><div className="vrm-pt-vide"><b>{tr('partenaires.pasInstalle')}</b><span>{tr('partenaires.pasInstalleDetail')}</span></div></GroupeIos>;
   const liste = Array.isArray(L.partenaires) ? L.partenaires : [];
-  const pied = L.commissionCentimes == null ? tr('partenaires.piedFerme') : tr('partenaires.pied', { m: eur(L.commissionCentimes), j: L.delaiJours });
+  const pied = L.tauxPourcent == null ? tr('partenaires.piedFerme') : tr('partenaires.piedTaux', { t: L.tauxPourcent, j: L.delaiJours });
   return (
     <div className="vrm-pt" data-partenaires="lu" data-partenaires-n={liste.length}>
       <GroupeIos titre={titre} pied={pied}>
-        <Recompense L={L} appel={appel} recharger={lire} toast={toast}/>
+        <Pourcentage L={L} appel={appel} recharger={lire} toast={toast}/>
+        <Reglages L={L} appel={appel} recharger={lire} toast={toast}/>
+        {L.v069 === false ? <div className="vrm-pt-vide" data-sans-069=""><b>{tr('partenaires.sans069')}</b><span>{tr('partenaires.sans069Detail')}</span></div> : null}
         {!liste.length && !nouveau ? <div className="vrm-pt-vide"><b>{tr('partenaires.aucun')}</b></div> : null}
         {liste.map((p) => (
           <div key={p.id} className="vrm-pt-item" data-partenaire={p.code} data-pause={p.pause ? '1' : '0'}>
             <button type="button" className="sb-rangee vrm-pt-rangee" aria-expanded={ouvert === p.id} onClick={() => setOuvert(ouvert === p.id ? '' : p.id)} data-partenaire-ouvrir={p.code}>
               <span className="vrm-pt-rangee-texte">
-                <span className="sb-rangee-titre">{p.nom} · {p.code}{p.pause ? <em className="vrm-pt-pause"> · {tr('partenaires.enPause')}</em> : null}</span>
+                <span className="sb-rangee-titre">{p.nom} · {p.code}{p.type === 'interne' ? <em className="vrm-pt-interne"> · {tr('partenaires.type.interne')}</em> : null}{p.pause ? <em className="vrm-pt-pause"> · {tr('partenaires.enPause')}</em> : null}</span>
                 <span className="sb-rangee-meta vrm-pt-resume" data-resume="">{ligneResume(p.chiffres, L.au)}</span>
               </span>
               <svg className="vrm-pt-chevron" width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m1.5 1.5 5 5-5 5"/></svg>
             </button>
-            {ouvert === p.id ? <Fiche p={p} au={L.au} appel={appel} recharger={lire} toast={toast} telecharger={telecharger} lienNeuf={lienNeuf} setLienNeuf={setLienNeuf}/> : null}
+            {ouvert === p.id ? <Fiche p={p} au={L.au} appel={appel} recharger={lire} toast={toast} telecharger={telecharger} lienNeuf={lienNeuf} setLienNeuf={setLienNeuf} tauxPourcent={L.tauxPourcent}/> : null}
           </div>
         ))}
         {nouveau ? <Nouveau appel={appel} onAnnuler={() => setNouveau(false)}
-          onFait={async (j) => { setNouveau(false); toast(tr('partenaires.cree')); setLienNeuf({ id: j.id, url: j.lienPrive }); setOuvert(j.id); await lire(); }}/> : (
+          onFait={async (j) => { setNouveau(false); toast(tr('partenaires.cree')); setCree(j); setLienNeuf({ id: j.id, url: j.lienPrive }); setOuvert(j.id); await lire(); }}/> : (
           <div className="vrm-pt-gestes vrm-pt-ajout"><button type="button" className="sb-touche" onClick={() => setNouveau(true)} data-partenaire-nouveau="">{tr('partenaires.nouveau')}</button></div>
         )}
+        <MessageCree cree={cree} toast={toast}/>
       </GroupeIos>
+      <Rentabilite L={L}/>
     </div>
   );
 }

@@ -20,6 +20,7 @@ export default {
   "tec.o.services": "Dienste",
   "tec.o.comptes": "Konten",
   "tec.o.produit": "Produkt",
+  "tec.raison.forme": "Unvollständige Serverantwort",
   "tec.raison.migration-069": "Migration 069 anzuwenden",
   "tec.raison.pat-absent": "Supabase-Token fehlt",
   "tec.raison.pat-refus": "Supabase-Token abgelehnt",

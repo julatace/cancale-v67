@@ -8,6 +8,8 @@
 //     vide (src/publier/pretRobot.js `prPoserDescriptionType`) ; une description déjà écrite n'est jamais écrasée ;
 //   · `sites` : SES sites et comptes habituels ({ vinted: ['123'], leboncoin: ['lbc-id'] … }) : chaque article neuf est
 //     préparé pour eux par défaut (il décoche) — un compte restreint, suspendu ou absent n'est JAMAIS coché d'office ;
+//   · `seul` (22 déc. soir) : « Publier tout seul », PAR COMPTE, éteint par défaut (src/publier/publierSeul.js) ; `marge` : SA marge
+//     cible (le prix proposé = achat × marge quand SES ventes ne suffisent pas ; 1,5 par défaut) ;
 //   · `brouillon` : « Brouillon d'abord » (éteint par défaut) : sur Vinted, l'article part en brouillon ; « Mettre en ligne »
 //     est SON toucher (VRM ou le robot), « en ligne » seulement VU.
 // La notification « N° 12 en ligne » est dans Réglages → Notifications (`push_prefs.enligne`, allumée par défaut).
@@ -31,7 +33,11 @@ export function lireReglagesPublier(v) {
     const propres = [...new Set(l.map((x) => s(x).trim()).filter((x) => /^[\w.@-]{1,64}$/.test(x)))].slice(0, 20);
     if (propres.length) sites[site] = propres;
   }
-  return { v: 1, brouillon: o.brouillon === true, description: { global: typeof d.global === 'string' ? d.global.slice(0, 5000) : '', comptes }, sites };
+  // (22 déc. soir) « Publier tout seul » PAR COMPTE (éteint par défaut : liste vide) et SA marge cible (prix = achat × marge, 1,5).
+  const seul = [...new Set((Array.isArray(o.seul) ? o.seul : []).map((x) => s(x).trim()).filter((x) => /^(vinted|leboncoin|vestiaire|ebay):[\w.@-]{1,64}$/.test(x)))].slice(0, 20);
+  const mg = Number(o.marge);
+  const marge = Number.isFinite(mg) && mg >= 1.1 && mg <= 4 ? Math.round(mg * 100) / 100 : 1.5;
+  return { v: 1, brouillon: o.brouillon === true, description: { global: typeof d.global === 'string' ? d.global.slice(0, 5000) : '', comptes }, sites, seul, marge };
 }
 
 // SA description type pour un article de ce site et de ce compte : celle du compte, sinon la globale, sinon ''.
@@ -62,6 +68,13 @@ export function changerReglagePublier(v, quoi, valeur) {
   const R = lireReglagesPublier(v);
   if (quoi === 'brouillon') R.brouillon = valeur === true;
   else if (quoi === 'description') R.description.global = s(valeur).slice(0, 5000);
+  else if (quoi === 'seul') {
+    const { site, compte, actif } = valeur || {};
+    if (!SITES_PUBLIER.includes(site) || !/^[\w.@-]{1,64}$/.test(s(compte))) return R;
+    const l = new Set(R.seul); const k = site + ':' + s(compte);
+    if (actif === true) l.add(k); else l.delete(k);
+    R.seul = [...l];
+  } else if (quoi === 'marge') R.marge = Number(valeur);
   else if (quoi === 'site') {
     const { site, compte, coche } = valeur || {};
     if (!SITES_PUBLIER.includes(site) || !/^[\w.@-]{1,64}$/.test(s(compte))) return R;

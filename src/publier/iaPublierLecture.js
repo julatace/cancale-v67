@@ -2,12 +2,14 @@
 // schéma de LA catégorie, puis src/publier/iaPublier.js (pur, exécuté par scripts/audit-ia-publier.cjs). Aucune IA serveur, aucune clé.
 // Rend null quand le modèle n'est pas là (l'écran dit alors le geste une fois et les règles remplissent).
 import { iaToutRemplir } from './iaPublier.js';
-import { apiModele } from '../iaNavigateur.js';
+import { moteurIA } from './moteurIA.js';
 import { lireArbreSite } from './arbresLecture.js';
 import { lireMarquesVinted, lireChampsVinted, lireCouleursVinted } from './catalogueVintedLecture.js';
 
-export async function iaToutRemplirIci({ images = [], image = false, fiche = null, saisi = {}, delaiMs = 45000, surEtape = null, M = null } = {}) {
-  const api = apiModele();
+// `api` : celui du moteur (src/publier/moteurIA.js, la porte unique) ; absent ⇒ la porte est demandée ici.
+export async function iaToutRemplirIci({ images = [], image = false, fiche = null, saisi = {}, delaiMs = 45000, surEtape = null, M = null, api: donnee = null, article } = {}) {
+  let api = donnee;
+  if (!api) { const m = await moteurIA({ numero: article || null }); api = m.api; if (!m.image) image = false; }
   if (!api) return null;
   const [A, mq, cl] = await Promise.all([
     lireArbreSite('vinted', M).catch(() => null), lireMarquesVinted(M).catch(() => null), lireCouleursVinted(M).catch(() => null)]);

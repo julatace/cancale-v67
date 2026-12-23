@@ -125,6 +125,8 @@ export default {
   "vn.numAPoser": "No. to set",   // (7 déc.) une vente à envoyer sans N° : le geste
   "vn.numAPoserPourquoi": "Vinted hasn’t given this sale’s listing yet: VRM doesn’t know which item is leaving. Set its No. (the one on its box) before shipping — pick the label’s sale, or type the No. Never guessed from the title.",
   "vn.g.fiche": "The item’s details",
+  "vn.g.saisieSerie": "All purchase prices to fill in",
+  "vn.prixAchat.titre": "Purchase cost · {n}/{m} filled in",
   "vn.g.masquer": "Hide this parcel",
   "vn.ebayEtiquettesN": "Labels on eBay · {n}",
   "vn.g.lien.etiquette-ebay": "eBay label",

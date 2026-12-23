@@ -243,7 +243,7 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
           )}
         </>
       )}
-      <input ref={entree} type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={choisir} style={{ display: 'none' }} data-imps-fichier=""/>
+      <input ref={entree} type="file" accept=".csv,.xlsx,.json,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={choisir} style={{ display: 'none' }} data-imps-fichier=""/>
       <div className="vrm-imps-pied">
         {fichier && lignes && !manque.length
           ? <Bouton variante="primaire" plein disabled={!res.ok || ecriture} onClick={importer} data-imps-importer={res.ok}>{ecriture ? tr('pp17.imp.ecriture') : res.ok ? tr('pp17.imp.importer', { n: res.ok }) : tr('pp17.imp.rienAImporter')}</Bouton>

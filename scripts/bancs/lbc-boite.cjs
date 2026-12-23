@@ -9,6 +9,7 @@
 //   · boîte illisible ⇒ le fil rangé seul, tel quel ; « Tous » montre aussi la boîte ;
 //   · aucun nom d'interlocuteur, aucun débordement, aucune erreur.
 // Données INVENTÉES (dépôt public).
+process.env.BANC_PROPRIETAIRE = process.env.BANC_PROPRIETAIRE || '1';   // (22 déc.) Leboncoin, Vestiaire, eBay « Bientôt » pour un client : ce banc juge ces sites, il joue le propriétaire (_porte-banc.cjs)
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http'), path = require('path');

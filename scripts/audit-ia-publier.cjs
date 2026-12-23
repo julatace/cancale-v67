@@ -24,9 +24,9 @@ const MUTATIONS = {
   'coupe-tue': ['src/publier/arbres.js', "{ site, racines, n: compter(racines), ...(coupe ? { coupe: true } : {}) }", '{ site, racines, n: compter(racines) }'],
   'requis-ignore': ['src/publier/catalogueVinted.js', '    if (!c.requis) continue;\n    const a = ids.attributs', '    continue;\n    const a = ids.attributs'],
   'jamais-vide': ['src/publier/arbresLecture.js', "if (!l) return null; if (!l[0] || !l[0].c) return { jamais: true };\n    return { brut: l[0].c, at: String(l[0].at || '') };\n  }\n  if (site === 'leboncoin')", "if (!l) return null; if (!l[0] || !l[0].c) return { brut: '{\"catalogs\":[]}', at: '' };\n    return { brut: l[0].c, at: String(l[0].at || '') };\n  }\n  if (site === 'leboncoin')"],
-  'hors-liste-accepte': ['src/publier/iaPublier.js', 'if (i >= 0 && !out.includes(i)) out.push(i);', 'out.push(i >= 0 ? i : 0);'],
-  'sans-contrainte': ['src/publier/iaPublier.js', "sortie = await session.prompt(entree, { responseConstraint: schema, ...(signal ? { signal } : {}) });", 'sortie = await session.prompt(entree, { ...(signal ? { signal } : {}) });'],
-  'branche-rendue': ['src/publier/iaPublier.js', 'if (!nd.e) return { id: String(nd.id), ids, noms };', 'if (!nd.e || prof >= 2) return { id: String(nd.id), ids, noms };'],
+  'hors-liste-accepte': ['src/publier/categoriePropose.js', 'if (i >= 0 && !out.includes(i)) out.push(i);', 'out.push(i >= 0 ? i : 0);'],
+  'sans-contrainte': ['src/publier/categoriePropose.js', 'const opts = { responseConstraint: schema, ...(signal ? { signal } : {}) };', 'const opts = { ...(signal ? { signal } : {}) };'],
+  'branche-rendue': ['src/publier/categoriePropose.js', 'if (!nd.e) return detail ? { id: String(nd.id), ids, noms } : nd.id;', 'if (!nd.e || prof >= 2) return detail ? { id: String(nd.id), ids, noms } : nd.id;'],
   'saisi-reecrit': ['src/publier/iaPublier.js', 'if (cle && court(s[cle], 80)) continue;', ''],
   'fusion-reecrit': ['src/publier/iaPublier.js', "for (const k of ['taille', 'etat', 'couleur', 'matiere']) if (a[k] && libre(k))", "for (const k of ['taille', 'etat', 'couleur', 'matiere']) if (a[k])"],
   'marque-libre': ['src/publier/iaPublier.js', "  if (!cand.length) return null;\n", "  if (!cand.length) return { id: 0, t: lu };\n"],
@@ -200,7 +200,8 @@ async function lancer(B) {
   const fu5 = iaPublier.fusionnerIA({ couleur: { valeur: 'Noir', sur: false, par: 'regles' } }, null, {});
   dit(t5.raison === 'absente' && fu5.props.couleur.par === 'regles', 'D sans IA ⇒ « absente », les règles restent');
   const frA = fs.readFileSync(path.join(SRC, 'i18n', 'langues', 'fr', 'enAttente.js'), 'utf8');
-  dit(/"na\.ia\.absente": "Active l’IA de Chrome/.test(frA), 'D le message sans IA porte le geste (« Active l’IA de Chrome… »)');
+  // (22 déc., décision de Julien) Sans IA : UNE phrase, « L’IA marche sur Chrome pour ordinateur. » (jamais selon le nom du navigateur).
+  dit(/"na\.ia\.absente": "L’IA marche sur Chrome pour ordinateur\."/.test(frA), 'D le message sans IA : « L’IA marche sur Chrome pour ordinateur. »');
   // Temps borné : un modèle qui ne répond jamais ⇒ rendu dans le délai, rien d'inventé.
   const f6 = faux(bon, { lent: true }); const t0 = Date.now();
   const t6 = await Promise.race([iaPublier.iaToutRemplir({ api: f6.api, fiche, arbre: A, marques, champsDe, delaiMs: 300 }), new Promise((ok) => setTimeout(() => ok('bloque'), 3000))]);

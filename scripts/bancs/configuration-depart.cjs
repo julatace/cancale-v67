@@ -3,7 +3,7 @@
 //  et Comptabilité adaptée au statut. Base INVENTÉE (aucune fixture, aucune donnée
 //  réelle), servie par _minipgrest ; /api/compte?mode=abonnement dit « pas le
 //  propriétaire » (vendeur neuf) ou « propriétaire » (installé).
-//  C1  vendeur NEUF : la configuration s'ouvre seule, en PLEIN ÉCRAN (elle couvre la
+//  C1  vendeur NEUF : rien ne s'ouvre seul (22 déc.) ; Aujourd'hui la propose en une rangée, un toucher l'ouvre en PLEIN ÉCRAN (elle couvre la
 //      fenêtre), titre centré, barre de progression, cartes ≥ 44 px, pas de « Retour »
 //      à la 1re étape ; chaque étape écrit SA clé dans `main` (je vends, plateformes,
 //      statut micro achat-revente, rythme + versement libératoire + ACRE ⇒ taux 13,4 %,
@@ -143,14 +143,29 @@ async function continuer(pg) {
 
 const MAIN = (extra) => ({ id: 'main', owner: UID, data: { vrm_bienvenue_vue: { at: iso(0) }, vrm_visite_vue: { at: iso(0) }, ...extra } });
 
+
+// (22 déc., premier résultat) Ses chiffres d'abord : « Ma configuration » ne s'ouvre plus seule. Elle se propose dans
+// Aujourd'hui (une rangée, un toucher) : on vérifie qu'elle ne s'ouvre PAS seule, puis on la touche.
+async function ouvrirParLaRangee(o, T, W, theme) {
+  await o.pg.waitForSelector('[data-reprendre-configuration] [data-configuration-ouvrir]', { timeout: 20000 }).catch(() => {});
+  await o.pg.waitForTimeout(2500);
+  dit(!(await o.pg.$('[data-configuration]')), `${T} premier lancement : rien ne s'ouvre seul (ses chiffres d'abord)`);
+  const r = await o.pg.$('[data-reprendre-configuration] [data-configuration-ouvrir]');
+  dit(!!r, `${T} Aujourd'hui la propose en une rangée`);
+  const plein = r ? await r.evaluate((e) => !!e.closest('[data-n-variante="plein"]') || e.getAttribute('data-n-variante') === 'plein') : true;
+  dit(!plein, `${T} la proposition n'est pas un bouton plein (discrète)`);
+  await capture(o.pg, `cfg-${W}-${theme}-0-proposee`);
+  if (r) { await r.click(); await o.pg.waitForSelector('[data-configuration]', { timeout: 8000 }).catch(() => {}); }
+}
+
 // ── C1 : vendeur neuf, de bout en bout ───────────────────────────────────────
 async function neuf(nav, W, theme) {
   const sombre = theme === 'sombre', T = `[C1 neuf ${W}px ${theme}]`;
   const base = { lignes: [MAIN({}), { id: 'push_prefs', owner: UID, data: { calme: { actif: true, debut: '22:00', fin: '08:00', sauf: [] } } }], comptes: [] };
   const o = await ouvrir(nav, { W, sombre, base, proprio: false });
-  await o.pg.waitForSelector('[data-configuration]', { timeout: 15000 }).catch(() => {});
+  await ouvrirParLaRangee(o, T, W, theme);
   let e = await etat(o.pg);
-  dit(!!e && e.etape === 'vends', `${T} la configuration s'ouvre seule au premier lancement`, JSON.stringify(e));
+  dit(!!e && e.etape === 'vends', `${T} un toucher ouvre la configuration`, JSON.stringify(e));
   if (!e) { dit(!o.journal.erreurs.length, `${T} aucune erreur JS`, o.journal.erreurs.join(' ¦ ')); await o.ctx.close(); return; }
   dit(e.plein, `${T} plein écran : elle couvre toute la fenêtre`);
   dit(e.centre, `${T} le titre est au milieu`);
@@ -226,7 +241,7 @@ async function plusTard(nav, W, theme) {
   const sombre = theme === 'sombre', T = `[C2 plus tard ${W}px ${theme}]`;
   const base = { lignes: [MAIN({})], comptes: [] };
   const o = await ouvrir(nav, { W, sombre, base, proprio: false });
-  await o.pg.waitForSelector('[data-configuration]', { timeout: 15000 }).catch(() => {});
+  await ouvrirParLaRangee(o, T, W, theme);
   if (!(await etat(o.pg))) { dit(false, `${T} la configuration s'ouvre`); await o.ctx.close(); return; }
   await choisir(o.pg, 'vends:sneakers');
   await continuer(o.pg);

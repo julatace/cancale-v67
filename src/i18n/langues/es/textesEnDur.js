@@ -706,6 +706,8 @@ export default {
   "aideF.autreMot": "Prueba otra palabra: « etiqueta », « URSSAF », « vacaciones ».",
   "aideF.plusPosees": "Las preguntas más hechas",
   "aideF.centre": "Todo el centro de ayuda",
+  "aideF.vingt": "Ver las 20 preguntas",
+  "aideF.vingtPublic": "Las 20 preguntas, página para compartir",
   "aideF.marchePas": "¿Algo no funciona como debería?",
   "aideF.signaler": "Informar de un problema",
   "aideF.ecran.journee": "Mi día",
@@ -720,4 +722,6 @@ export default {
   "aideF.ecran.garage": "Stock",
   "aideF.ecran.settings": "Ajustes",
   "aideF.ecran.communaute": "Comunidad",
+  "td.st.ia.titre": "IA de respaldo para los e-mails",
+  "td.st.ia.detail": "Apagada por defecto. Si VRM la enciende: en Google (API Gemini, de pago), solo si las reglas no pudieron leer un e-mail útil — el texto reducido, sin dirección ni enlace. Google no lo guarda para aprender.",
 };

@@ -143,18 +143,27 @@ export function avecRegle(regles, uid, maj, maintenant = Date.now()) {
 }
 // La liste à publier : les annonces VINTED dont la paire est VENDUE sur un AUTRE site (preuve de
 // vente engagée, par identité : `articlesVendusAilleurs`), jamais une « remise en vente » à
-// confirmer, jamais une vente sur un autre compte Vinted (ce n'est pas « ailleurs »).
+// confirmer.
+// ⚠️ (22 déc., décision de Julien : « vendu sur un compte Vinted ⇒ retiré de ses autres comptes Vinted ») Une vente PROUVÉE
+// sur un AUTRE compte Vinted entre aussi — seulement par IDENTITÉ : `articlesVendusAilleurs` ne relie deux annonces Vinted
+// que par `memes` (photo exacte de la fiche, `recreeDe`, fusion faite sur SON clic : src/deuxComptes.js `memesPairesFiches`),
+// jamais par le N° seul, le titre ou la ressemblance (§5). Même réglage que « retirer partout » (`vrm_retirer_partout_reglage`,
+// clé `vintedComptes`), ALLUMÉ par défaut : seul SON `false` exact l'éteint (`autresComptesVinted`). L'extension masque (son
+// moteur `masquerAilleursTick`, inchangé : compte de l'onglet, plafonds, geste appris), démasque si la vente est annulée
+// (l'annonce sort d'une liste COMPLÈTE), ne supprime jamais.
 // `complet` : toutes les plateformes relues (sinon VRM ne DÉMASQUE rien : « pas su »).
 // `data` : la sortie de `chargerRetraitsMulti` ; `calcul` : `articlesVendusAilleurs(data)`.
-export function listeMasquerAilleurs(data, calcul, maintenant = Date.now()) {
+export const autresComptesVinted = (reglage) => !(reglage && typeof reglage === 'object' && reglage.vintedComptes === false);
+export function listeMasquerAilleurs(data, calcul, maintenant = Date.now(), { vintedComptes = true } = {}) {
   const items = [], vus = new Set();
   for (const l of (calcul && calcul.lignes) || []) {
     if (!l || l.plateforme !== 'Vinted' || l.id == null || l.aConfirmer) continue;
     if (!/^\d{1,20}$/.test(String(l.compte || ''))) continue;
-    const ailleurs = (l.ventes || []).filter((v) => v && v.engagee === true && v.plateforme && v.plateforme !== 'Vinted');
+    const ailleurs = (l.ventes || []).filter((v) => v && v.engagee === true && v.plateforme && (v.plateforme !== 'Vinted' || (vintedComptes === true && String(v.id) !== String(l.id))));
     if (!ailleurs.length || vus.has(String(l.id))) continue;
     vus.add(String(l.id));
-    items.push({ id: String(l.id), uid: String(l.compte), num: String(l.numero || '').slice(0, 12), site: String(ailleurs[0].plateforme).slice(0, 20) });
+    const autreSite = ailleurs.find((v) => v.plateforme !== 'Vinted');
+    items.push({ id: String(l.id), uid: String(l.compte), num: String(l.numero || '').slice(0, 12), site: String((autreSite || ailleurs[0]).plateforme).slice(0, 20), ...(autreSite ? {} : { compteVinted: true }) });
   }
   const manques = Array.isArray(data && data.manques) ? data.manques.map(String) : ['rien lu'];
   return { v: MASQ_V, at: maintenant, items: items.sort((a, b) => a.id.localeCompare(b.id)), complet: !!data && manques.length === 0 };

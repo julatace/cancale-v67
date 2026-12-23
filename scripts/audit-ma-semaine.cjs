@@ -123,6 +123,26 @@ const ecrire = (texte, dossier, nom, remplace = {}) => {
     dit(b.vendu.n === S.chiffres.ventes.valeur && b.vendu.eur === S.chiffres.vendu.valeur && b.vendu.etat === 'su', 'les nombres de la notification du dimanche soir : ventes et vendu identiques', `notif ${b.vendu.n} · ${b.vendu.eur} € — écran ${S.chiffres.ventes.valeur} · ${S.chiffres.vendu.valeur} €`);
     dit(b.dorment.etat === 'su' && S.dorment.etat === 'su' && b.dorment.n === S.dorment.n && b.dorment.auMoins === S.dorment.auMoins, 'qui dorment : le nombre du bilan (`dormentDe`)', JSON.stringify(S.dorment));
 
+    // (22 déc., robot-ia) LE BILAN DU LUNDI du robot (src/robot/conseils/jour.js `carteLundi`) : le lundi 9 nov. à 10 h, la
+    // semaine PASSÉE (2 → 8 nov.) — ses ventes, son vendu, « qui dorment » et l'action = ceux de l'e-mail du rattrapage du
+    // lundi (calculerBilan sur `semainePassee`, puis `gestesDuBilan`).
+    {
+      const LUN = T(10, 9, 10, 0);
+      const SP = B.semainePassee(LUN);
+      const bL = B.calculerBilan({ comptes: [{ uid: '11', login: 'vendeuse_banc' }], commandes: { 11: { orders, cap: iso(LUN - 600000) } }, masquesTx: new Set(), masquesComptes: new Set(), panneau: {}, lbc: [], ebay: [], versements: {}, dorment, debut: SP.debut, fin: SP.fin, seuilCapture: SP.seuilCapture, maintenant: LUN });
+      const ML = M.maSemaine({ ...E, maintenant: LUN, lundi: B.plusJours(B.semaineCourante(LUN).lundi, -7) });
+      const JR = await import(ecrire(fs.readFileSync(path.join(R, 'src/robot/conseils/jour.js'), 'utf8'), 'src/robot/conseils', 'jour'));
+      const C = JR.carteLundi({ M: ML, colis: null, memoire: {}, maintenant: LUN });
+      dit(!!C && ML.lundi === SP.lundi, 'le lundi : la carte du robot porte sur la semaine de l’e-mail', `${ML.lundi} / ${SP.lundi}`);
+      dit(!!C && C.ventes.valeur === bL.vendu.n && C.vendu.valeur === bL.vendu.eur, 'bilan du lundi : ventes et vendu = l’e-mail', C ? `robot ${C.ventes.valeur} · ${C.vendu.valeur} — e-mail ${bL.vendu.n} · ${bL.vendu.eur}` : 'pas de carte');
+      dit(!!C && C.dorment.n === bL.dorment.n && C.dorment.etat === bL.dorment.etat, 'bilan du lundi : qui dorment = l’e-mail', C ? JSON.stringify(C.dorment) : '');
+      const gE = B.gestesDuBilan({ ...bL, colis: null });
+      dit(!!C && ((C.action && gE[0] && C.action.id === gE[0].id && C.action.n === gE[0].n) || (!C.action && !gE[0])), 'bilan du lundi : l’action conseillée = la première de l’e-mail', C ? JSON.stringify(C.action) + ' / ' + JSON.stringify(gE[0] || null) : '');
+      dit(JR.carteLundi({ M: ML, colis: null, memoire: {}, maintenant: T(10, 10, 10) }) === null, 'un mardi : pas de carte du lundi');
+      dit(JR.carteLundi({ M: ML, colis: null, memoire: JR.lireCarteLundi({}, LUN), maintenant: LUN + 3600e3 }) === null, 'lue : elle disparaît');
+      dit(JR.carteLundi({ M: ML, colis: null, memoire: JR.reglerLundi({}, false), maintenant: LUN }) === null, 'coupée dans Paramètres : rien');
+    }
+
     // La semaine d'avant AU MÊME MOMENT : lundi 26 oct. → dimanche 1er nov. 19 h.
     dit(S.avant.ventes.valeur === 2 && S.avant.vendu.valeur === 70, 'semaine d’avant AU MÊME MOMENT (dimanche 19 h) : 2 ventes, 70 € — ses ventes de 20 h et 23 h 30 hors', `${S.avant.ventes.valeur} / ${S.avant.vendu.valeur}`);
     dit(S.ecarts.ventes && S.ecarts.ventes.delta === 1 && S.ecarts.ventes.sens === 'hausse' && S.ecarts.vendu && S.ecarts.vendu.delta === 65, 'écarts : +1 vente, +65 € (flèche vers le haut)', JSON.stringify(S.ecarts.vendu));
@@ -176,8 +196,10 @@ const ecrire = (texte, dossier, nom, remplace = {}) => {
   dit(/if\(t==='semaine'\)\{ const l=p\.get\('lundi'\)/.test(A0), 'le lien lit le lundi demandé');
   dit(/onSemaine=\{onNav \? \(\) => onNav\('semaine'\)/.test(A0) && /data-ouvre-ma-semaine/.test(A0), 'Ma journée mène à « Ma semaine »');
   dit(/onGo\('semaine'\)/.test(sansCommentaires(lire('src/ecrans/Stats.jsx'))), 'Statistiques mène à « Ma semaine »');
-  const ecran = extraire(A0, 'EcranMaSemaine');
-  dit(/maSemaine\(\{/.test(ecran) && /REGLES_SEMAINE/.test(ecran) && /const REGLES_SEMAINE = \{ bilanLignes, beneficeDesJours, chiffreBrut \};/.test(A0), 'l’écran passe les règles propriétaires (vendu, bénéfice brut)');
+  // (22 déc., robot-ia) Les sources et la règle vivent dans le hook `useSemaine` (partagé avec la carte du lundi du robot),
+  // que l'écran appelle.
+  const ecran = extraire(A0, 'useSemaine') + (/useSemaine\(\{/.test(extraire(A0, 'EcranMaSemaine')) ? '' : 'ÉCRAN SANS useSemaine');
+  dit(/maSemaine\(\{/.test(ecran) && /REGLES_SEMAINE/.test(ecran) && !/ÉCRAN SANS/.test(ecran) && /const REGLES_SEMAINE = \{ bilanLignes, beneficeDesJours, chiffreBrut \};/.test(A0), 'l’écran passe les règles propriétaires (vendu, bénéfice brut)');
   const UI = sansCommentaires(lire('src/MaSemaine.jsx'));
   dit(UI && !/\.reduce\(|bilanLignes|beneficeDesJours|ventesFaites/.test(UI), 'le composant ne calcule aucun chiffre');
   const CSS = lire('src/styles-ma-semaine.css');

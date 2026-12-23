@@ -11,6 +11,8 @@ export default {
   "rsf.delier": "Unlink",
   "rsf.suggestions": "Suggestions",
   "rsf.egalite": "Tied: check the photo.",
+  "rsf.dep.image": "Closest photo",
+  "rsf.dep.iaChrome": "Closest photo (Chrome AI)",
   "rsf.pasCelui": "Not this one",
   "rsf.tousAchats": "All my purchases",
   "rsf.tousArticles": "All my items",

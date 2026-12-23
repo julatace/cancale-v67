@@ -11,6 +11,10 @@
     },
     "api/ebay.js": {
       "maxDuration": 60
+    },
+    "api/ai.js": {
+      "maxDuration": 120,
+      "includeFiles": "scripts/ia-qualite/{cas-*.json,photos/*.jpg}"
     }
   },
   "git": {

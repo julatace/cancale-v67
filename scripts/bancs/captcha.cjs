@@ -165,7 +165,7 @@ async function scenarios(nav, taille) {
   console.log('── A. Clé de site vide : aucun widget, connexion et inscription comme avant');
   {
     const st = nouvelEtat({ captchaExige: false }), ctx = await ctxDe(nav, taille); await brancher(ctx, st);
-    const pg = await ctx.newPage();
+    const pg = await ctx.newPage(); await require('./_case-majeur.cjs').cocherMajeur(pg);
     await pg.goto(`http://localhost:${PORT}/?inscription`, { waitUntil: 'domcontentloaded' });
     await attendre(pg, 'input[type=password]');
     await pg.waitForTimeout(800);
@@ -195,7 +195,7 @@ async function scenarios(nav, taille) {
   console.log('── B. Clé posée : widget présent, jeton neuf sur chaque appel protégé');
   {
     const st = nouvelEtat({ captchaExige: true }), ctx = await ctxDe(nav, taille); await brancher(ctx, st);
-    const pg = await ctx.newPage();
+    const pg = await ctx.newPage(); await require('./_case-majeur.cjs').cocherMajeur(pg);
     await pg.clock.install();   // (16 déc.) l'étape du code attend 60 s entre deux e-mails : le temps s'avance, jamais attendu
     // Inscription
     await pg.goto(`http://localhost:${PORT}/?inscription`, { waitUntil: 'domcontentloaded' });
@@ -252,7 +252,7 @@ async function scenarios(nav, taille) {
   console.log('── C. Défi à cocher : bouton grisé qui le dit, aucun appel avant');
   {
     const st = nouvelEtat({ captchaExige: true, mode: 'interactif' }), ctx = await ctxDe(nav, taille); await brancher(ctx, st);
-    const pg = await ctx.newPage();
+    const pg = await ctx.newPage(); await require('./_case-majeur.cjs').cocherMajeur(pg);
     await pg.goto(`http://localhost:${PORT}/?connexion`, { waitUntil: 'domcontentloaded' });
     await attendre(pg, 'input[type=password]');
     await attendre(pg, '[data-faux-turnstile]', 6000);
@@ -275,7 +275,7 @@ async function scenarios(nav, taille) {
   console.log('── D. Cloudflare injoignable : message clair, puis « Réessayer »');
   {
     const st = nouvelEtat({ captchaExige: true, bloque: true }), ctx = await ctxDe(nav, taille); await brancher(ctx, st);
-    const pg = await ctx.newPage();
+    const pg = await ctx.newPage(); await require('./_case-majeur.cjs').cocherMajeur(pg);
     await pg.goto(`http://localhost:${PORT}/?connexion`, { waitUntil: 'domcontentloaded' });
     await attendre(pg, 'input[type=password]');
     const err = await attendre(pg, '[data-captcha-erreur]', 15000);

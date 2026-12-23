@@ -162,7 +162,7 @@ const fin = () => { for (const f of tmp) { try { fs.unlinkSync(f); } catch (_) {
   const ae = (lire('src/ecrans/AnnoncesEgalite.jsx') || '').replace(/\/\/[^\n]*/g, '');
   dit(/publierEnLigne\(pubEnLigne\(\{ compte: comptesBruts/.test(ae), 'A4 l’écran Annonces publie SES nombres (`comptesBruts`, sans filtre de marque, site ni compte)');
   const app = (lire('src/App.jsx') || '').replace(/\/\/[^\n]*/g, '');
-  dit(/useSitesBarre\(\{ vinted: !accountsLoaded \? undefined : baseKO \? null : vintedAccounts, lus: sitesLus, ebay: comptesEbay \}\)/.test(app) && /poserContexteOnglets\(\{ sites \}\)/.test(app),
+  dit(/useSitesBarre\(\{ vinted: !accountsLoaded \? undefined : baseKO \? null : vintedAccounts, lus: (?:sitesLus|lusOuverts), ebay: (?:comptesEbay|ouvertesPf\.includes\('ebay'\) \|\| !Array\.isArray\(comptesEbay\) \? comptesEbay : \[\]) \}\)/.test(app) && /poserContexteOnglets\(\{ sites \}\)/.test(app),
     'A5 l’app pose les sites PROUVÉS (comptes Vinted lus, sonde des données, registre eBay) dans la règle de la barre');
   fin();
 })();

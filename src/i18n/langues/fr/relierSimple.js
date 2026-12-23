@@ -11,6 +11,8 @@ export default {
   "rsf.delier": "Délier",
   "rsf.suggestions": "Suggestions",
   "rsf.egalite": "À égalité : regarde la photo.",
+  "rsf.dep.image": "Photo la plus proche",
+  "rsf.dep.iaChrome": "Photo la plus proche (IA de Chrome)",
   "rsf.pasCelui": "Pas celui-ci",
   "rsf.tousAchats": "Tous mes achats",
   "rsf.tousArticles": "Tous mes articles",

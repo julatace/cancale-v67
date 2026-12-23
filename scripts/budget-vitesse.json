@@ -9,7 +9,7 @@
     "octets": 3418418,
     "doublons": 27,
     "entieres": 0,
-    "js": 2500,
+    "js": 2600,
     "doublonsParAdresse": {
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
      "app_data?id=eq.lbc_listings&select=l:data->lectures|": 2,
@@ -76,7 +76,7 @@
     "octets": 3502820,
     "doublons": 28,
     "entieres": 0,
-    "js": 2580,
+    "js": 2690,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 3,
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
@@ -155,7 +155,7 @@
     "octets": 3628805,
     "doublons": 28,
     "entieres": 0,
-    "js": 2570,
+    "js": 2680,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 3,
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
@@ -236,7 +236,7 @@
     "octets": 3494423,
     "doublons": 33,
     "entieres": 0,
-    "js": 2590,
+    "js": 2690,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 3,
      "app_data?id=eq.ebay_listings&select=items:data->items,capturedAt:data->>capturedAt|": 2,
@@ -320,7 +320,7 @@
     "octets": 3275934,
     "doublons": 17,
     "entieres": 0,
-    "js": 2050,
+    "js": 2130,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 3,
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
@@ -389,7 +389,7 @@
     "octets": 4094603,
     "doublons": 24,
     "entieres": 0,
-    "js": 2430,
+    "js": 2550,
     "doublonsParAdresse": {
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
      "app_data?id=eq.lbc_listings&select=items:data->items,lectures:data->lectures|": 2,
@@ -458,7 +458,7 @@
     "octets": 4042054,
     "doublons": 11,
     "entieres": 0,
-    "js": 2190,
+    "js": 2300,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
@@ -780,6 +780,19 @@
     "compta"
    ],
    "raison": "Décision de Julien du 23 déc. (dans le chat, mot pour mot : « Pour le 1 ok ») : le banc passe en MESURE JUSTE par défaut (VITESSE_HONNETE=1 : le service worker est retenu pendant la 1re ouverture, tout ce que la page télécharge est compté ; un contrôle « mesure juste » est rouge si un morceau repasse par lui). L'ancienne mesure dépendait d'une course (clients.claim contre la demande de Comptabilite) : 1 615 ou 2 150 Ko pour Ma journée sur le même build. Plafonds « appareil neuf » fixés au POIDS RÉEL, sans marge de confort : le plus haut de 3 mesures locales (build de main dfefe47 + correctif ?tab=garage/emails b5cbcaba4e ; les 3 identiques), arrondi à la dizaine supérieure — Ma journée 2493 ⇒ 2500, Ventes 2573 ⇒ 2580, Annonces 2568 ⇒ 2570, Achats 2584 ⇒ 2590, Messages 2429 ⇒ 2430, Argent 2189 ⇒ 2190 Ko. Stock (2 027) et E-mails (1 939) gardent leur plafond de main (2 050). À redescendre par l'allègement (Comptabilite : ~30 morceaux l'importent)."
+  },
+  {
+   "date": "2026-12-23",
+   "ecrans": [
+    "journee",
+    "ventes",
+    "annonces",
+    "achats",
+    "garage",
+    "messages",
+    "compta"
+   ],
+   "raison": "Train app 6 (#2415), décision de Julien du 23 déc. (« Pour le 1 ok » : limite au poids actuel, tout part ce soir, puis allègement). Mesure juste (VITESSE_HONNETE=1), sans marge : le plus haut de 3 mesures locales du build du train (3 identiques), arrondi à la dizaine supérieure, APRÈS la correction de la lecture en double (le signal d'ouverture des gratuits légers vidait les lectures en vol : transactions relues ×2 sur 8 écrans ; corrigé, non compté ici) et la fusion de compta-allegee — Ma journée 2596 ⇒ 2600 (+80 sur le train 5), Ventes 2684 ⇒ 2690 (+80 sur le train 5), Annonces 2671 ⇒ 2680 (+80 sur le train 5), Achats 2688 ⇒ 2690 (+80 sur le train 5), Stock 2125 ⇒ 2130 (+80 sur le train 5), Messages 2542 ⇒ 2550 (+90 sur le train 5), Argent 2296 ⇒ 2300 (+80 sur le train 5) Ko. Ce qui les ajoute, en plus du train 5 : ~+50 Ko pour gratuits-légers (offres 10/20/25 €, porte IA, signal d'ouverture), partenaires-créateurs (bandeau du code), parcours-inconnu et son correctif (prix avant paiement, RecapPaiement), premier-résultat, premier-lancement, guides-première-fois, achats-ia, achats-plateformes, stats-automatismes, ticket-achat et saisie-série-prix, filigrane-reconnu, ia-trois/cinq-idées, corrections-audit ; ~+30 Ko pour l'intégration IA (ia-integration 1154978e6e : IA en ligne derrière le verdict PRÊT et le palier payant, consignes, CGV v5). Stock passe aussi (2 125 > 2 050) : compta-allegee n'apporte qu'un audit, le correctif d'onglet y était déjà ; E-mails (2 036) reste sous 2 050. À redescendre par l'allègement."
   }
  ]
 }

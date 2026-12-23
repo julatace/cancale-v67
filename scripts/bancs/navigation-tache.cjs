@@ -58,6 +58,7 @@
 // `BANC_PORT` (défaut 8940), `CAPTURES=<dossier>` pour garder les captures,
 // `BANC_TAILLE=390|1512` pour une seule taille.
 'use strict';
+process.env.BANC_PROPRIETAIRE = process.env.BANC_PROPRIETAIRE || '1';   // (22 déc.) Leboncoin, Vestiaire, eBay « Bientôt » pour un client : ce banc juge ces sites, il joue le propriétaire (_porte-banc.cjs)
 require('./_porte-banc.cjs');
 const path = require('path');
 let chromium;
@@ -488,7 +489,8 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         // anciens onglets En route · Arrivés · Tous (`data-achats-onglet`) : ils ne doivent plus être montés à côté.
         dit(await pg.evaluate(() => !!document.querySelector('[data-achats-tableau]')) && ['toutes', 'livraison', 'retirer', 'terminees', 'annulees'].every((x) => a.onglets.includes(x)) && a.onglets[0] === 'toutes' && a.anciens === 0,
           `K. la liste d’Achats${tel ? '' : ' (ordinateur)'} : le tableau de travail, onglets Toutes · … · En livraison · À retirer · Terminées · Annulées, sans les anciens onglets`, a.onglets.join('|') + ' · anciens ' + a.anciens);
-        dit(['vinted', 'leboncoin', 'ebay', 'vestiaire'].every((x) => a.morceaux.includes(x)), 'L. Achats : les achats de chaque site (Vinted · Leboncoin · eBay · Vestiaire) ont leur place', JSON.stringify(a.morceaux));
+        // (23 déc.) eBay est HORS d'Achats (décision du 19 déc., src/achats/sitesAchats.js ; e7b411131e) : ses achats sont dans l'onglet eBay.
+        dit(['vinted', 'leboncoin', 'vestiaire'].every((x) => a.morceaux.includes(x)) && !a.morceaux.includes('ebay'), 'L. Achats : les achats de chaque site d’Achats (Vinted · Leboncoin · Vestiaire) ont leur place, eBay jamais (son onglet)', JSON.stringify(a.morceaux));
         dit(a.lbc > 0, 'L. Achats · Leboncoin rend les achats de ce site', JSON.stringify(a));
         dit(errs.length === 0, `${qui} : aucune erreur`, errs.join(' | '));
         await ctx.close();

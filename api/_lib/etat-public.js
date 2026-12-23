@@ -66,6 +66,42 @@ export function etatEmails({ secret, lignes, maintenant = Date.now(), dernierRan
   return 'ok';
 }
 
+// ── (22 déc.) LA RÈGLE UNIQUE DE LA RÉCEPTION DES E-MAILS ─────────────────────────────────────────────────────────────
+// Avant, `/api/sante` disait deux choses : `etat.emails` (ce module : le collecteur seul, relu toutes les 30 s) et
+// `statut.composants.emails` (api/_lib/statut-sondes.js : la clé, le collecteur ET le silence, rangés par la dernière
+// sonde, jusqu'à 15 min plus tôt). Relevé en production le 22 déc. : le collecteur échouait depuis plus de 15 min
+// (« panne », juste) pendant que la sonde d'avant disait encore « reçu récemment » (« ok », périmé) — la page publique et
+// le bandeau de l'app ne disaient pas la même chose. Désormais UNE règle, ici, que les deux appliquent :
+//   1. sans la clé de réception ⇒ dégradé (`cle-absente`) — la route refuse tout e-mail ;
+//   2. le collecteur en panne (`etatEmails`) ⇒ dégradé (`collecteur-arrete`) ;
+//   3. sinon, le verdict du SILENCE (dernier e-mail rangé contre son historique, statut-sondes `jugerSilence`) ;
+//   4. silence pas fourni (la route, sans sonde valable) : le collecteur qui vient de passer SANS échec (ou `reessai`) ⇒ ok (`repond` :
+//      les e-mails qu'il apporte sont acceptés) ; collecteur pas su ⇒ pas su (`pas-sonde`).
+// Rend un verdict de statut-sondes ({ etat: 'ok'|'degrade'|'pas_su', raison, … }) ; `emailsPublic` le dit en mots de
+// la page publique ('ok' · 'panne' · 'inconnu'). Tenu par scripts/audit-emails-regle-unique.cjs.
+export const RAISONS_SILENCE = Object.freeze(['recent', 'silence', 'historique-court', 'dependance', 'jamais-vu']);
+const ETATS_VERDICT = ['ok', 'degrade', 'pas_su'];
+export function regleEmails({ secret, collecteur, silence = null }) {
+  if (!secret) return { etat: 'degrade', raison: 'cle-absente' };
+  if (collecteur === 'panne') return { etat: 'degrade', raison: 'collecteur-arrete' };
+  // (22 déc., PR #2399) `reessai` : UN message refusé à chaque passage, les autres rangés — le silence juge, signalé à côté.
+  const plus = collecteur === 'reessai' ? { reessai: true } : {};
+  if (silence && typeof silence === 'object' && RAISONS_SILENCE.includes(silence.raison) && ETATS_VERDICT.includes(silence.etat)) return { ...silence, ...plus };
+  if (silence == null && (collecteur === 'ok' || collecteur === 'reessai')) return { etat: 'ok', raison: 'repond', ...plus };
+  return { etat: 'pas_su', raison: 'pas-sonde' };
+}
+export const emailsPublic = (v) => (v && v.etat === 'ok' ? 'ok' : v && v.etat === 'degrade' ? 'panne' : 'inconnu');
+// Ce que `/api/sante` dit des e-mails : la règle appliquée au collecteur relu À L'INSTANT et au silence de la dernière
+// sonde (s'il est encore valable). `diverge` : la sonde rangée ne dit plus ce que dit la règle maintenant (elle est
+// d'avant un changement du collecteur) — la route relance alors les sondes, et en attendant répond la règle à jour.
+export function emailsUniques({ secret, collecteur, composant = null, statutFrais = false }) {
+  const c = composant && typeof composant === 'object' ? composant : null;
+  const silence = statutFrais && c && RAISONS_SILENCE.includes(c.raison) ? c : null;
+  const verdict = regleEmails({ secret, collecteur, silence });
+  const diverge = !!(statutFrais && c && (c.etat !== verdict.etat || c.raison !== verdict.raison));
+  return { verdict, public: emailsPublic(verdict), diverge };
+}
+
 // L'état complet, sondé. `env` et `fetcher` sont injectés (audit).
 export async function sonderEtat({ env = process.env, fetcher = fetchAvecDelai, pushPret = false, anon: anonDefaut = '', maintenant = Date.now() } = {}) {
   const url = env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -82,23 +118,29 @@ export async function sonderEtat({ env = process.env, fetcher = fetchAvecDelai, 
     base = r.ok && Array.isArray(j) ? 'ok' : 'panne';
     if (service && Array.isArray(j)) lignes = j;
   } catch (_) { base = 'panne'; }
-  let emails = base === 'ok' ? etatEmails({ secret: !!env.EMAIL_INBOUND_SECRET, lignes: service ? lignes : null, maintenant }) : (env.EMAIL_INBOUND_SECRET ? 'inconnu' : 'panne');
+  // Le collecteur relu à l'instant ; les e-mails par LA règle (sans le silence, que seule la sonde connaît : la route
+  // `/api/sante` le joint, `emailsUniques`). `collecteur` sert la route, jamais rendu.
+  let collecteur = base === 'ok' ? etatEmails({ secret: !!env.EMAIL_INBOUND_SECRET, lignes: service ? lignes : null, maintenant }) : 'inconnu';
   // (22 déc.) Les passages finissent « erreur » : un e-mail rangé depuis le dernier succès dit « un message
-  // à réessayer », pas « panne » (même règle que /statut). Une requête de plus, SEULEMENT dans ce cas
+  // à réessayer » (`reessai`), pas « panne » (même règle que /statut). Une requête de plus, SEULEMENT dans ce cas
   // (un scalaire projeté, une ligne) ; pas lue ⇒ la règle d'avant (« panne »).
-  if (emails === 'panne' && service && Array.isArray(lignes) && lignes.length) {
+  if (collecteur === 'panne' && service && Array.isArray(lignes) && lignes.length) {
     try {
       const depuis = new Date(maintenant - 30 * 864e5).toISOString();
       const r = await fetcher(`${url}/rest/v1/app_data?id=like.email_reception_*&meta->>etat=in.(integre,a-verifier)&meta->>at=gte.${encodeURIComponent(depuis)}&select=at:meta->>at&order=meta->>at.desc&limit=1`, { headers: sbCle(service), signal: AbortSignal.timeout(SONDE_MS) });
       const j = r.ok ? await r.json().catch(() => null) : null;
       const t = Array.isArray(j) && j[0] ? ms(j[0].at) : null;
-      if (t && etatEmails({ secret: !!env.EMAIL_INBOUND_SECRET, lignes, maintenant, dernierRange: t }) === 'reessai') emails = 'ok';
+      if (t && etatEmails({ secret: !!env.EMAIL_INBOUND_SECRET, lignes, maintenant, dernierRange: t }) === 'reessai') collecteur = 'reessai';
     } catch (_) { /* pas lu : la règle d'avant */ }
   }
+  const emails = emailsPublic(regleEmails({ secret: !!env.EMAIL_INBOUND_SECRET, collecteur }));
   // Les notifications : la clé privée (VAPID) posée ET lisible, et la clé de
   // service (sans elle, la liste des appareils ne se lit pas : rien ne part).
   const notifications = pushPret && service ? 'ok' : 'panne';
-  return { base, emails, notifications, verifieA: new Date(maintenant).toISOString() };
+  const etat = { base, emails, notifications, verifieA: new Date(maintenant).toISOString() };
+  // Le collecteur, pour la route seulement : hors de la réponse (non énumérable, ni JSON ni copie).
+  Object.defineProperty(etat, 'collecteur', { value: collecteur, enumerable: false });
+  return etat;
 }
 
 // La mémoire de 30 s (par instance). `oublierEtat` : pour l'audit.

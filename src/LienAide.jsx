@@ -16,6 +16,7 @@
 //     grand + son QR s'il est un VRAI QR hébergé (aucun QR fabriqué : Comptabilite.jsx, « ne pas le réintroduire »).
 //     AUCUN geste d'envoi (« Emballé », « Déposé ») : retirés (CLAUDE.md §3), le dépôt est constaté par le suivi.
 import React from 'react';
+import { posePrefsImpression } from './impression/uneFace.js';
 import { tr, localeCourante } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import { projectionLienAide } from './lienAideProjection.js';
@@ -188,7 +189,7 @@ export function ContenuAide({ p, exp = 0, jeton = '', apercu = false, Photo = nu
     const w = window.open('', '_blank');
     let lus = 0, manque = 0;
     try {
-      const { PDFDocument } = await import('pdf-lib');
+      const PL = await import('pdf-lib'), { PDFDocument } = PL;
       const out = await PDFDocument.create();
       for (const e of avecBord) {
         try {
@@ -200,6 +201,7 @@ export function ContenuAide({ p, exp = 0, jeton = '', apercu = false, Photo = nu
         } catch (_) { manque++; }
       }
       if (!lus) throw new Error(tr('confort.aide.v.imprimeRien'));
+      posePrefsImpression(PL, out);   // (22 déc.) une seule face, comme tout bordereau (src/impression/uneFace.js)
       const u = URL.createObjectURL(new Blob([await out.save()], { type: 'application/pdf' }));
       if (w) w.location.href = u; else window.location.href = u;
     } catch (err) { try { if (w && !lus) w.close(); } catch (_) {} throw err; }

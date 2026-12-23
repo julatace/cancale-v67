@@ -144,7 +144,7 @@ function CaseEbay({ c, onClick }) {
   const info = c.info || (etat === 'passu' ? tr('ebe.g.passu') : '');
   const lu = etat === 'lecture' ? tr('esc.lecture') : etat === 'passu' ? tr('esc.passu') : texte;
   return (
-    <button type="button" role="listitem" className="vrm-esc-case vrm-ebe-case" onClick={onClick} aria-label={[libelle, lu, unite, info].filter(Boolean).join(', ')}
+    <button type="button" className="vrm-esc-case vrm-ebe-case" onClick={onClick} aria-label={[libelle, lu, unite, info].filter(Boolean).join(', ')}
       data-ebe-partie-choix={c.partie ? c.partie[0] : undefined} data-ebe-case={c.cle} data-esc-etat={etat} data-esc-n={etat === 'lu' ? String(c.n) : ''}
       data-esc-action={c.action ? '' : undefined} data-ebe-auto-etat={c.etat || undefined} {...(c.attrs || {})}>
       <span className="vrm-esc-ic" aria-hidden="true"><IconeV3 nom={c.icone} taille={16}/></span>
@@ -364,7 +364,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
         {neuf && onPublier ? <div className="vrm-ebe-publier vrm-ebe-publier-neuf" data-ebe-publier-plein=""><Bouton variante="plein" onClick={onPublier} attrs={{ 'data-ebe-publier': '' }}><span className="vrm-ebe-publier-plus" aria-hidden="true">+</span>{tr('eba.entree')}</Bouton></div> : null}
         {/* Un vendeur neuf : la phrase EST le départ (« Pour bien réussir » redirait « aucune annonce »). */}
         {neuf ? null : r.reussir}
-        {neuf ? null : <div ref={refParties} className="vrm-esc-grille vrm-ebe-grille" data-ebe-parties="accueil" data-ebe-accueil="" role="list" aria-label={tr('ebe.accueil.libelle')}>
+        {neuf ? null : <div ref={refParties} className="vrm-esc-grille vrm-ebe-grille" data-ebe-parties="accueil" data-ebe-accueil="" role="group" aria-label={tr('ebe.accueil.libelle')}>
           {cases.map((c) => <CaseEbay key={c.cle} c={c} onClick={() => (c.rubrique ? ouvrir(c.rubrique) : montrerPartie(c.partie[0], c.partie[1]))}/>)}
         </div>}
         {ventes.length ? (

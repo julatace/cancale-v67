@@ -706,6 +706,8 @@ export default {
   "aideF.autreMot": "Essaie un autre mot : « bordereau », « URSSAF », « vacances ».",
   "aideF.plusPosees": "Les questions les plus posées",
   "aideF.centre": "Tout le centre d’aide",
+  "aideF.vingt": "Voir les 20 questions",
+  "aideF.vingtPublic": "Les 20 questions, page à partager",
   "aideF.marchePas": "Quelque chose ne marche pas comme prévu ?",
   "aideF.signaler": "Signaler un problème",
   "aideF.ecran.journee": "Ma journée",
@@ -720,4 +722,6 @@ export default {
   "aideF.ecran.garage": "Stock",
   "aideF.ecran.settings": "Réglages",
   "aideF.ecran.communaute": "Communauté",
+  "td.st.ia.titre": "L’IA de secours des e-mails",
+  "td.st.ia.detail": "Éteinte au départ. Allumée par VRM, chez Google (API Gemini, payante), seulement si les règles n’ont pas su lire un e-mail utile : le texte réduit, sans adresse ni lien. Google ne le garde pas pour apprendre.",
 };

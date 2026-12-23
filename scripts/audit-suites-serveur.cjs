@@ -30,7 +30,7 @@ require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calm
 // 700 €), DEUX comptes Vestiaire (v1 80 € · v2 800 €), et les deux comptes Vinted :
 //   S2 Solo Leboncoin (L1 et L2, tous ses comptes)                   ⇒ 2 ventes · 660 €
 //   E2 Solo eBay (principal et clé, tous ses comptes)                ⇒ 2 ventes · 770 €
-//   P2 Pro                                                           ⇒ 8 ventes · 2 850 €
+//   P2 Toutes les plateformes (illimite, 23 déc.)                    ⇒ 8 ventes · 2 850 €
 //   A2 Solo d'avant les CGV du 19 déc. (le webhook range `plan` null) ⇒ 8 ventes · 2 850 €
 //   X2 `abonnements` illisible (pas su)                              ⇒ 8 ventes · 2 850 €
 //   N2 Solo, base SANS la 030 (`comptes_vendeurs` inconnue) ⇒ pas su : 8 ventes · 2 850 €
@@ -125,7 +125,8 @@ const ABOS = {
   [O]: { statut: 'active', plan: 'solo', compte_vendeur: null, comptes_vendeurs: PF('leboncoin') },
   [S2]: { statut: 'active', plan: 'solo', compte_vendeur: null, comptes_vendeurs: PF('leboncoin') },
   [E2]: { statut: 'active', plan: 'solo', compte_vendeur: null, comptes_vendeurs: PF('ebay') },
-  [P2]: { statut: 'active', plan: 'pro', compte_vendeur: null, comptes_vendeurs: {} },
+  // (23 déc., train app 6) Les offres du 23 déc. : « pro » (19,99 €) = UNE plateforme, « illimite » (24,99 €) = toutes ; le vendeur « tout » est donc illimite.
+  [P2]: { statut: 'active', plan: 'illimite', compte_vendeur: null, comptes_vendeurs: {} },
   [A2]: { statut: 'active', plan: null, compte_vendeur: null, comptes_vendeurs: PF('leboncoin') },
   [N2]: { statut: 'active', plan: 'solo', compte_vendeur: null, comptes_vendeurs: PF('leboncoin') },   // la 030 n'est pas passée : colonne inconnue
 };   // X : la lecture d'`abonnements` répond 400 (colonne `plan` inconnue : 028 pas passée)
@@ -377,7 +378,7 @@ async function regleApp() {
     try { const r = res(); await cron({ method: 'GET', headers: { authorization: 'Bearer cle-banc-cron' }, query: {} }, r); }
     finally { Date.now = vraiNow; }
     // Reçu (au versement) : Vinted et Leboncoin (date de vente) et eBay ; Vestiaire sans date de versement n'y est pas.
-    const ATT = { S2: [2, 660, 'Solo Leboncoin : ses deux comptes', 660], E2: [2, 770, 'Solo eBay : ses deux comptes', 770], P2: [8, 2850, 'Pro', 1970],
+    const ATT = { S2: [2, 660, 'Solo Leboncoin : ses deux comptes', 660], E2: [2, 770, 'Solo eBay : ses deux comptes', 770], P2: [8, 2850, 'Toutes les plateformes', 1970],
       A2: [8, 2850, 'Solo d’avant les CGV du 19 déc. (plan « pas su »)', 1970], X2: [8, 2850, 'offre illisible (pas su)', 1970], N2: [8, 2850, 'Solo, base sans la 030 : pas su, rien bridé', 1970] };
     for (const [L, [n, eur, nom, recu]] of Object.entries(ATT)) {
       const b = pushes.filter((p) => /^bilan-(?!mois-)/.test(p.tag || '') && p.endpoint.endsWith('/' + L + '1'));

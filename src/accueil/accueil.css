@@ -176,7 +176,7 @@
 .av-avis-carte figcaption{margin-top:14px;font-size:14px;color:var(--gris)}
 
 /* Les offres. */
-.av-offres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:48px;max-width:none}
+.av-offres{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:48px;max-width:none}
 .av-offre{border-radius:12px;background:var(--carte);padding:28px;border:1px solid transparent;transition:transform 240ms var(--courbe),box-shadow 240ms ease}
 @media (hover:hover) and (pointer:fine){.av-offre:hover{transform:translateY(-2px);box-shadow:var(--ombre-douce)}}
 .av-offre-pro{background:var(--fond);border-color:var(--bord)}
@@ -334,6 +334,9 @@
       l'estimation repliée sous les offres, la zone des simulations. */
 .av-marques{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-top:22px;padding-top:18px;border-top:1px solid var(--filet)}
 .av-marques-label{font-size:13px;font-weight:600;color:var(--gris)}
+/* (22 déc., Julien) « Bientôt » : Leboncoin, eBay et Vestiaire Collective derrière le mot, en pastille ; un groupe à part. */
+.av-marques-bientot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.av-marques-bientot-mot{font-size:12px;font-weight:600;color:var(--gris);border:1px solid var(--bord-controle);border-radius:999px;padding:1px 9px;line-height:18px}
 .av-marque-site{display:inline-flex;align-items:center;gap:6px;height:24px;font-size:15px;font-weight:700;letter-spacing:-.01em;color:var(--texte)}
 .av-marque-site img{display:block;height:22px;width:auto}
 @media (prefers-reduced-motion:no-preference){
@@ -578,7 +581,7 @@
 @media (max-width:759px){.av .av-scene .av-tel-haut{border-radius:38px}.av .av-scene .av-tel-haut .av-ecran{border-radius:31px}}
 
 /* (21 déc., décision finale) Trois offres : la ligne du haut passe à la ligne entre elles ; à l'ordinateur moyen, une colonne de moins. */
-@media (max-width:1023px) and (min-width:760px){.av-offres{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.av-offre{padding:22px}}
+@media (max-width:1023px) and (min-width:760px){.av-offres{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.av-offre{padding:22px}}
 .av-prix-puis span{display:block}
 .av-inclus li{align-items:flex-start;line-height:1.4}
 .av-inclus .av-coche{flex:none;margin-top:3px}

@@ -165,7 +165,7 @@ async function regleEcran(fichier) {
   dit(/if \(ef\.pasSu\) return tr\('ac\.f\.effet\.pasSu'\)/.test(G) && /"ac\.f\.effet\.pasSu": "— /.test(lire('src/i18n/langues/fr/automatismesClairs.js')), 'S3 la feuille dit « — » et la raison (texte traduit)');
 
   const C = sansCommentaires(lire('src/ecrans/Comptabilite.jsx'));
-  const bloc = (/listeRetirerPartout\(data\); \}[\s\S]{0,3000}?publierSiNeuf\(MASQUER_CLE, l\)/.exec(C) || [''])[0];
+  const bloc = (/listeRetirerPartout\(data(?:, Date\.now\(\), \{ vintedComptes \})?\); \}[\s\S]{0,3000}?publierSiNeuf\(MASQUER_CLE, l\)/.exec(C) || [''])[0];
   dit(/lireVenduDirect\(\(corps\) => fetch\('\/api\/ebay'[^;]*vrmEcritLignes: \['ebay_tokens_vendu_direct'\]/.test(bloc), 'S4 la demande déclare la seule ligne en jeu (`vrmEcritLignes`) : les lectures partagées ne sont pas vidées');
   dit(/lireVenduDirect\(\(corps\) => fetch\('\/api\/ebay'/.test(bloc) && /appliquerVenduDirect\(l, rp, lecture, dataRp\.commandesEbay\)/.test(bloc) && bloc.indexOf('appliquerVenduDirect') < bloc.indexOf('publierSiNeuf'), 'S4 Comptabilite demande au serveur et joint AVANT de publier');
 

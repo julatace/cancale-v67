@@ -27,7 +27,7 @@ export const RAISONS_OFFRE = Object.freeze({
   numeros: { cible: 'pro', icone: 'numero' },
   compta: { cible: 'pro', icone: 'compta' },
   kops: { cible: 'pro', icone: 'kops' },
-  sites: { cible: 'pro', icone: 'sites' },
+  sites: { cible: 'illimite', icone: 'sites' },   // (22 déc., grille) plusieurs plateformes = l'offre Vinted et eBay
   apercu: { cible: 'pro', icone: 'apercu' },
 });
 export const AVANTAGES = Object.freeze({

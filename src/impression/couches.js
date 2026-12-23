@@ -9,3 +9,6 @@
 // confirmations 20000 (Z_CONFIRMATION, App.jsx).
 export const Z_BORD_PRET = 9200;
 export const Z_APERCU_IMPRESSION = 9300;
+// (22 déc.) La carte « une seule face » s'ouvre PAR-DESSUS la visionneuse (9500) au premier « Imprimer », sous
+// « Mon compte » (10000) et les confirmations (20000).
+export const Z_AIDE_RECTO = 9700;

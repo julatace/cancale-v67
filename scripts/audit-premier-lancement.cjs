@@ -3,7 +3,7 @@
 // AUDIT « PREMIER LANCEMENT » (21 déc. 2026) — Bien démarrer en 4 étapes, et libérer la place d'un compte Vinted
 // ═══════════════════════════════════════════════════════════════════════════
 // Il EXÉCUTE les règles pures et lit le branchement :
-//   P  le parcours : « Étape N sur 4 » = compte · offre · extension · comptes (eBay seul : 3) ; l'étiquetage n'est plus
+//   P  le parcours : « Étape N sur 4 » = compte · extension · comptes · offre (22 déc. : l'offre après le premier résultat ; eBay seul : 3) ; l'étiquetage n'est plus
 //      compté ; l'offre se juge sur le SERVEUR (pas su ⇒ jamais « fait », même avec un choix rangé ; une offre payante
 //      choisie mais pas vue ⇒ « attente ») ; SON choix est rangé dans la position (reprise) ; ses données arrivent en
 //      direct, un compteur pas lu reste « — » (jamais 0) ;
@@ -31,7 +31,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
 const MUTATIONS = [
   ['offre « pas su » avec un choix ⇒ fait', 'src/parcoursNouveau/regle.js', "if (!abo || typeof abo !== 'object') return { etat: 'passu', actuelle: null, voulue: choix || null };", "if (!abo || typeof abo !== 'object') return { etat: choix ? 'fait' : 'passu', actuelle: null, voulue: choix || null };"],
   ['offre payante choisie ⇒ fait sans paiement vu', 'src/parcoursNouveau/regle.js', "if (choix === 'extension' || choix === 'pro') return { etat: 'attente', actuelle, voulue: choix };", "if (choix === 'extension' || choix === 'pro') return { etat: 'fait', actuelle, voulue: choix };"],
-  ['l’offre n’est plus une étape', 'src/parcoursNouveau/regle.js', "export const ETAPES_A_FAIRE = Object.freeze(['plateformes', 'offre', 'extension', 'comptes']);", "export const ETAPES_A_FAIRE = Object.freeze(['plateformes', 'extension', 'comptes', 'etiquetage']);"],
+  ['l’offre n’est plus une étape', 'src/parcoursNouveau/regle.js', "export const ETAPES_A_FAIRE = Object.freeze(['plateformes', 'extension', 'comptes', 'offre']);", "export const ETAPES_A_FAIRE = Object.freeze(['plateformes', 'extension', 'comptes', 'etiquetage']);"],
   ['le choix d’offre n’est pas rangé', 'src/parcoursNouveau/regle.js', "offre: OFFRES_PARCOURS.includes(v.offre) ? v.offre : null };", "offre: null };"],
   ['un compteur pas lu vaut 0', 'src/parcoursNouveau/regle.js', "const nombreOuNul = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);", "const nombreOuNul = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);"],
   ['places : lecture ratée ⇒ aucune place (au lieu de pas su)', 'api/_lib/places-offre.js', "if (!Array.isArray(places) || !Array.isArray(liberations)) return null;", "if (!Array.isArray(places) || !Array.isArray(liberations)) return { plafond, places: [], gelees: [], utilises: 0 };"],
@@ -73,8 +73,9 @@ const charger = async (f) => { try { return await import(pathToFileURL(path.join
   const R = await charger('src/parcoursNouveau/regle.js');
   dit(!R.__erreur, 'la règle se charge', R.__erreur);
   const A = R.ETAPES_A_FAIRE || [];
-  dit(A.join() === 'plateformes,offre,extension,comptes', 'quatre étapes : compte, offre, extension, comptes', A.join());
-  dit(typeof R.etapesPourSites === 'function' && R.etapesPourSites(['ebay']).join() === 'plateformes,offre,comptes', 'eBay seul : 3 étapes (aucune extension)', R.etapesPourSites ? R.etapesPourSites(['ebay']).join() : '');
+  // (22 déc., premier résultat) L'offre passe en dernier, après le premier résultat (scripts/audit-premier-resultat.cjs).
+  dit(A.join() === 'plateformes,extension,comptes,offre', 'quatre étapes : compte, extension, comptes, offre', A.join());
+  dit(typeof R.etapesPourSites === 'function' && R.etapesPourSites(['ebay']).join() === 'plateformes,comptes,offre', 'eBay seul : 3 étapes (aucune extension)', R.etapesPourSites ? R.etapesPourSites(['ebay']).join() : '');
   dit(Array.isArray(R.ETAPES_NOUVEAU) && R.ETAPES_NOUVEAU.includes('offre') && R.ETAPES_NOUVEAU.includes('etiquetage'), 'l’étiquetage reste une page (rangée de « Tout est prêt »), l’offre en est une');
   const eo = typeof R.etatOffre === 'function' ? R.etatOffre : () => ({});
   dit(eo(undefined, 'gratuit').etat === 'encours', 'offre : en cours tant que le serveur n’a pas répondu');

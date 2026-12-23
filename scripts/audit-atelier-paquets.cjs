@@ -13,8 +13,11 @@
 //      `enregistrerDossier` (SON « Enregistrer » du studio, 11 déc. — remplace « Continuer ») ; le tri ne réserve rien ;
 //      (11 déc., studio-photo) le viseur de VRM (getUserMedia) vit dans src/atelier/Studio.jsx SEULEMENT, s'arrête dès que
 //      l'app est cachée ; l'appareil natif (input capture) reste toujours offert ;
-//   P9 l'IA : jamais proposée sur iPhone / iPad / Android même si l'API existe ; l'entrée image DEMANDÉE à l'API (pas su ⇒ non) ;
-//      une taille hors pointure ou un état hors liste ⇒ vide et « pas sûr » ; une valeur vide n'est jamais « sûre » ;
+//   P9 (refait le 22 déc. soir, décision du 22 déc.) l'IA de CHROME : jamais sur iPhone / iPad / Android même si l'API existe ;
+//      l'IA EN LIGNE (serveur) : ni le navigateur ni l'appareil ne la ferment — c'est le SERVEUR qui décide, par le plan
+//      (Tout VRM 20 € et Illimité 25 € payés : des crédits ; Gratuit et Extension 10 € : zéro), téléphone compris ; la source
+//      n'est jamais affichée ; l'entrée image DEMANDÉE à l'API (pas su ⇒ non) ; une taille qui n'est pas une forme LUE
+//      (pointure 15–55, S/M/L/XL, W32/L34) ou un état hors liste ⇒ vide et « pas sûr » ; une valeur vide n'est jamais « sûre » ;
 //   P10 « Annonce reconnue » : une fois par annonce, seulement par la marque.
 //  `--prouve` : mutations ⇒ l'audit DOIT rougir.
 // ═══════════════════════════════════════════════════════════
@@ -30,7 +33,9 @@ const MUTATIONS = {
   'heure-ignoree': ['src/atelier/paquets.js', 'export const ECART_MIN_MS = 45e3;', 'export const ECART_MIN_MS = 45e9;'],
   'fond-garde': ['src/atelier/paquets.js', 'if (!nb || bord[c] / nb <= PART_FOND)', 'if (true)'],
   'ia-iphone': ['src/atelier/iaFiche.js', "if (/iPhone|iPad|iPod|Android|Mobile/i.test(ua)) return true;", ''],
-  'ia-taille': ['src/atelier/iaFiche.js', "v = Number.isFinite(n) && n >= 15 && n <= 55 ? String(t[0]).replace('.', ',') : '';", "v = v;"],
+  'ia-taille': ['src/atelier/iaFiche.js', "  return Number.isFinite(n) && n >= 15 && n <= 55 ? String(t[1]).replace('.', ',') : '';", "  return v;"],
+  'chrome-telephone': ['src/iaNavigateur.js', "  if (!chromePermisIci(n)) return 'absente';", ''],
+  'ia-taille-lettres': ['src/atelier/iaFiche.js', "  if (TAILLES_LETTRES.includes(lettre)) return lettre;", ""],
   'dit-deux-fois': ['src/atelier/reconnue.js', 'const neuves = l.filter((x) => !deja.has(String(x.cible)));', 'const neuves = l;'],
   'cree-au-tri': ['src/atelier/Atelier.jsx', "      if (pq.length <= 1) { setPaquets([]); setEtape('photos'); }", "      M.creerArticleEnAttente({ photos: [] });\n      if (pq.length <= 1) { setPaquets([]); setEtape('photos'); }"],
 };
@@ -42,17 +47,33 @@ async function charger(mutation) {
   fs.writeFileSync(path.join(tmp, 'atelier', 'paquets.js'), lire('src/atelier/paquets.js'));
   fs.writeFileSync(path.join(tmp, 'atelier', 'reconnue.js'), lire('src/atelier/reconnue.js'));
   fs.writeFileSync(path.join(tmp, 'atelier', 'iaFiche.js'), lire('src/atelier/iaFiche.js'));
-  fs.writeFileSync(path.join(tmp, 'iaNavigateur.js'), fs.readFileSync(path.join(R, 'src', 'iaNavigateur.js'), 'utf8'));
+  fs.writeFileSync(path.join(tmp, 'iaNavigateur.js'), lire('src/iaNavigateur.js'));
+  // (22 déc., pack-ia) iaNavigateur.js lit l'état de l'IA en ligne (src/iaEnLigne.js, aucun import) : le vrai module, à côté.
+  fs.writeFileSync(path.join(tmp, 'iaEnLigne.js'), fs.readFileSync(path.join(R, 'src', 'iaEnLigne.js'), 'utf8'));
+  fs.mkdirSync(path.join(tmp, 'ia'), { recursive: true });   // (23 déc.) iaEnLigne.js lit ses consignes de src/ia/consignesModele.js (module pur)
+  fs.writeFileSync(path.join(tmp, 'ia', 'consignesModele.js'), fs.readFileSync(path.join(R, 'src', 'ia', 'consignesModele.js'), 'utf8'));
   fs.writeFileSync(path.join(tmp, 'depot', 'regles.js'), "export const ETATS_DEPOT = Object.freeze(['Neuf avec étiquette', 'Neuf sans étiquette', 'Très bon état', 'Bon état', 'Satisfaisant']);\n");
   // (22 déc., train ext 11 — publier-refonte) iaFiche.js lit la liste des matières de src/enAttente/remplirFiche.js : la VRAIE
   // liste, recopiée de sa ligne (le module complet tire tr() et l'arbre des catégories, hors de ce banc).
   fs.mkdirSync(path.join(tmp, 'enAttente'), { recursive: true });
   fs.writeFileSync(path.join(tmp, 'enAttente', 'remplirFiche.js'), (/^export const MATIERES_FICHE = .*$/m.exec(fs.readFileSync(path.join(R, 'src', 'enAttente', 'remplirFiche.js'), 'utf8')) || ['export const MATIERES_FICHE = [];'])[0] + '\n');
+  // (22 déc., fusion ia-qualite) iaFiche.js lit DETAILS_VUS de src/publier/annonceVinted.js : la VRAIE liste, recopiée de sa ligne.
+  // (23 déc.) Elle vit dans src/ia/consignesVocabulaire.js (vocabulaire, hors interface) ; liste absente ⇒ le banc s'arrête (jamais un repli vide).
+  fs.mkdirSync(path.join(tmp, 'publier'), { recursive: true });
+  const dv = /^export const DETAILS_VUS = [\s\S]*?\]\);$/m.exec(fs.readFileSync(path.join(R, 'src', 'ia', 'consignesVocabulaire.js'), 'utf8'));
+  if (!dv) throw new Error('DETAILS_VUS introuvable dans src/ia/consignesVocabulaire.js');
+  fs.writeFileSync(path.join(tmp, 'publier', 'annonceVinted.js'), dv[0] + '\n');
+  fs.writeFileSync(path.join(tmp, 'publier', 'defauts.js'), fs.readFileSync(path.join(R, 'src', 'publier', 'defauts.js'), 'utf8'));   // module pur, sans import
+  // iaNavigateur.js lit etatEnLigne (pack-ia) : ici « pas su » (null), ce banc ne juge que l'IA de Chrome (faux modèle).
+  fs.writeFileSync(path.join(tmp, 'iaEnLigne.js'), 'export const etatEnLigne = () => null;\n');
   fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
   const P = await import(pathToFileURL(path.join(tmp, 'atelier', 'paquets.js')).href);
   const I = await import(pathToFileURL(path.join(tmp, 'atelier', 'iaFiche.js')).href);
   const N = await import(pathToFileURL(path.join(tmp, 'atelier', 'reconnue.js')).href);
-  return { P, I, N, atelier: lire('src/atelier/Atelier.jsx'), regles: fs.readFileSync(path.join(R, 'src', 'depot', 'regles.js'), 'utf8') };
+  const NAV = await import(pathToFileURL(path.join(tmp, 'iaNavigateur.js')).href);
+  // (23 déc.) un plan AVEC IA (19,99 €) : la porte du plan (« pas su » fermé) est jugée par audit-ia-offre-app.
+  NAV.poserPorteIA(() => true);
+  return { P, I, N, NAV, atelier: lire('src/atelier/Atelier.jsx'), regles: fs.readFileSync(path.join(R, 'src', 'depot', 'regles.js'), 'utf8') };
 }
 
 function jpegExif(dateTexte) {
@@ -75,7 +96,7 @@ function jpegExif(dateTexte) {
 }
 
 async function passe(mutation) {
-  const { P, I, N, atelier } = await charger(mutation);
+  const { P, I, N, NAV, atelier } = await charger(mutation);
   let rouges = 0;
   const dit = (ok, quoi, d) => { if (!ok) rouges++; if (!PROUVE) console.log((ok ? '  ✅ ' : '  ❌ ') + quoi + (!ok && d !== undefined ? '\n       ' + JSON.stringify(d).slice(0, 500) : '')); };
   const trier = (opts, sansHeure = false) => {
@@ -166,10 +187,35 @@ async function passe(mutation) {
     const img2 = await I.lectureImage({ w: { LanguageModel: { create: async () => ({}), availability: async () => 'available' } } });
     const img3 = await I.lectureImage({ w: { LanguageModel: { create: async () => ({}), availability: async () => { throw new Error('x'); } } } });
     dit(img1 === false && img2 === true && img3 === false, 'P9 l’entrée image est DEMANDÉE à l’API : indisponible ⇒ non, disponible ⇒ oui, pas su ⇒ non', { img1, img2, img3 });
-    const v = I.validerFiche({ marque: { valeur: 'Nike', sur: true }, modele: { valeur: '', sur: true }, taille: { valeur: 'XL', sur: true }, etat: { valeur: 'Comme neuf', sur: true }, couleur: { valeur: 'Blanc', sur: false }, description: { valeur: 'Belle paire.', sur: true } });
+    const v = I.validerFiche({ marque: { valeur: 'Nike', sur: true }, modele: { valeur: '', sur: true }, taille: { valeur: '42 ou 43', sur: true }, etat: { valeur: 'Comme neuf', sur: true }, couleur: { valeur: 'Blanc', sur: false }, description: { valeur: 'Belle paire.', sur: true } });
     const v2 = I.validerFiche({ taille: { valeur: '42,5', sur: true }, etat: { valeur: 'très bon état', sur: true } });
     dit(v.marque.sur && v.modele.valeur === '' && !v.modele.sur && v.taille.valeur === '' && !v.taille.sur && v.etat.valeur === '' && !v.etat.sur && !v.couleur.sur && v2.taille.valeur === '42,5' && v2.taille.sur && v2.etat.valeur === 'Très bon état',
-      'P9 sortie validée : taille hors pointure / état hors liste ⇒ vide « pas sûr » ; vide jamais « sûr » ; 42,5 et l’état reconnu gardés', { v, v2 });
+      'P9 sortie validée : taille devinée (« 42 ou 43 ») / état hors liste ⇒ vide « pas sûr » ; vide jamais « sûr » ; 42,5 et l’état reconnu gardés', { v, v2 });
+    // (22 déc. soir, banc qualité IA) les tailles de vêtement LUES sont gardées ; une approximation ou un mot, jamais.
+    const tl = (x, sur = true) => I.validerFiche({ taille: { valeur: x, sur } }).taille;
+    const gardees = { S: tl('S'), M: tl('m'), XL: tl('XL'), jean: tl('W32/L34'), jean2: tl('W32 L34'), p: tl('EU 43') };
+    const refusees = [tl('grande'), tl('environ 42'), tl('42-43'), tl('L ?'), tl('W60/L34'), tl('70')];
+    dit(gardees.S.valeur === 'S' && gardees.S.sur && gardees.M.valeur === 'M' && gardees.XL.valeur === 'XL' && gardees.jean.valeur === 'W32/L34' && gardees.jean2.valeur === 'W32/L34' && gardees.p.valeur === '43'
+      && refusees.every((r) => r.valeur === '' && !r.sur) && tl('XL', false).sur === false,
+      'P9 tailles lues gardées (S, M, XL, W32/L34, EU 43) ; devinées refusées (« grande », « environ 42 », « 42-43 », « L ? ») ; « pas sûr » du modèle reste « pas sûr »', { gardees, refusees });
+    // La porte unique des moteurs : sur iPhone, l'IA de Chrome est « absente » même si l'API est prête ; l'IA en ligne (crédit) passe.
+    const wPret = { LanguageModel: { create: async () => ({}), availability: async () => 'available' } };
+    const credit = async () => ({ ok: true, actif: true, branche: true, plan: 'pro', annonces: { utilise: 3, total: 25 }, reponses: { utilise: 3, total: 100 } });
+    const mIph = await NAV.etatMoteurs({ w: wPret, n: iphone, lireEnLigne: credit });
+    const mOrdi = await NAV.etatMoteurs({ w: wPret, n: ordi, lireEnLigne: credit });
+    const mIphSans = await NAV.etatMoteurs({ w: wPret, n: iphone, lireEnLigne: async () => null });
+    dit(mIph.chrome !== 'pret' && mIph.moteur === 'en-ligne' && mOrdi.moteur === 'chrome' && mIphSans.moteur === 'regles',
+      'P9 porte des moteurs : iPhone ⇒ jamais l’IA de Chrome (même prête), l’IA en ligne si le plan l’ouvre, sinon les règles ; ordinateur ⇒ Chrome d’abord', { mIph, mOrdi, mIphSans });
+    // L'IA EN LIGNE : aucune porte d'appareil côté navigateur ; la porte est le PLAN, sur le serveur.
+    const enLigneSrc = fs.readFileSync(path.join(R, 'src', 'iaEnLigne.js'), 'utf8').replace(/\/\/[^\n]*/g, '');
+    const annonceEL = fs.existsSync(path.join(R, 'src', 'publier', 'annonceEnLigne.js')) ? fs.readFileSync(path.join(R, 'src', 'publier', 'annonceEnLigne.js'), 'utf8').replace(/\/\/[^\n]*/g, '') : '';
+    const sansPorteAppareil = !/userAgent|maxTouchPoints|iPhone|Android|matchMedia|estTelephone|mobile/i.test(enLigneSrc + annonceEL);
+    const PR = await import(pathToFileURL(path.join(R, 'api', '_lib', 'plan-regle.js')).href);
+    const fin = new Date(Date.now() + 864e5).toISOString();
+    const dr = (plan) => PR.droitsIa({ abonnement: { plan, statut: 'active', fin_periode: fin } });
+    const plans = { gratuit: dr('gratuit'), extension: dr('extension'), pro: dr('pro'), illimite: dr('illimite') };
+    dit(sansPorteAppareil && plans.pro.annonces > 0 && plans.illimite.annonces > 0 && plans.extension.annonces === 0 && plans.extension.reponses === 0 && plans.gratuit.annonces === 0,
+      'P9 IA en ligne : aucune porte d’appareil dans le navigateur (téléphone compris) ; le serveur l’ouvre à 20 € et 25 €, jamais à 10 € ni au gratuit', { sansPorteAppareil, plans });
   }
   {
     const st = { m: {}, getItem(k) { return this.m[k] || null; }, setItem(k, v) { this.m[k] = v; } };

@@ -135,7 +135,7 @@ async function inscrire(pg, cliche) {
 async function scenario(nav, { largeur, langue, sombre }) {
   const tel = largeur < 600;
   const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: largeur, height: 950 } }), colorScheme: sombre ? 'dark' : 'light' });
-  const pg = await ctx.newPage();
+  const pg = await ctx.newPage(); await require('./_case-majeur.cjs').cocherMajeur(pg);
   const erreurs = [];
   pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 160)));
   await pg.addInitScript(({ lg, sombre }) => { try { localStorage.setItem('vrm_langue', lg); localStorage.setItem('vinted_dark', JSON.stringify(!!sombre)); localStorage.setItem('vrm_apparence', sombre ? 'sombre' : 'clair'); } catch (_) {} }, { lg: langue, sombre });
@@ -246,7 +246,7 @@ async function scenario(nav, { largeur, langue, sombre }) {
 async function verrou(nav, { largeur, sombre }) {
   const tel = largeur < 600;
   const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: largeur, height: 950 } }), colorScheme: sombre ? 'dark' : 'light' });
-  const pg = await ctx.newPage();
+  const pg = await ctx.newPage(); await require('./_case-majeur.cjs').cocherMajeur(pg);
   await pg.addInitScript((s) => { try { localStorage.setItem('vrm_langue', 'fr'); localStorage.setItem('vinted_dark', JSON.stringify(!!s)); localStorage.setItem('vrm_apparence', s ? 'sombre' : 'clair'); } catch (_) {} }, sombre);
   const etat = { verify: [], resend: 0, verdict: 'faux', tenir: null };
   await brancher(pg, etat);
@@ -269,7 +269,7 @@ async function verrou(nav, { largeur, sombre }) {
 // B (suite) : le décompte suit le temps, se termine, « Renvoyer le code » part (horloge de la page avancée).
 async function decompte(nav, { langue }) {
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: 'dark' });
-  const pg = await ctx.newPage();
+  const pg = await ctx.newPage(); await require('./_case-majeur.cjs').cocherMajeur(pg);
   await pg.addInitScript((lg) => { try { localStorage.setItem('vrm_langue', lg); } catch (_) {} }, langue);
   const etat = { verify: [], resend: 0, verdict: 'faux', tenir: null };
   await brancher(pg, etat);

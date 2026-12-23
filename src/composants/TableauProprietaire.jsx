@@ -15,6 +15,8 @@ import { lazySur } from '../chargementSur.js';
 import { useLangue } from '../i18n/react.js';
 import { AdminComptes } from './AdminComptes.jsx';
 import { BlocVinted } from '../admin/BlocVinted.jsx';   // (22 déc.) « Vinted a changé ? » : en tête, propriétaire seul (la route refuse tout autre compte)
+import { BlocEmailsIa } from '../admin/BlocEmailsIa.jsx';
+import { BlocBancIa } from '../admin/BlocBancIa.jsx';   // (22 déc., lot ia-banc-prod) « Tester l’IA » : le banc qualité côté serveur, propriétaire seul   // (22 déc., lot emails-ia) « E-mails à mieux lire » : les gabarits de l'IA de secours
 // (7 déc., Administration lot 3) « Tout ce qui se passe » : chargé À LA DEMANDE (son propre morceau, rien au démarrage).
 const AdminActivite = lazySur(() => import('./AdminActivite.jsx'));
 // (1er déc., lot tableau-entreprise) Tout texte par tr() (cinq langues, src/i18n/langues/*/tableauEntreprise.js) ;
@@ -121,7 +123,7 @@ export function Courbe({ cle, titre, points, format = nombre, vide }) {
 
 const mo = (o) => `${(o / 1048576).toLocaleString(localeCourante(), { maximumFractionDigits: o < 10485760 ? 1 : 0 })} Mo`;
 
-export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'function' ? fetch : null), PanneEl = null, ouvrirReglage = null }) {
+export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'function' ? fetch : null), PanneEl = null, sansTete = false, ouvrirReglage = null }) {
   useLangue();
   const [d, setD] = React.useState(undefined);
   const [raison, setRaison] = React.useState('');
@@ -137,16 +139,24 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { lire(); }, [lire]);
 
+  // (22 déc., admin-visible) `sansTete` : dans l'écran Administration, le grand titre le dit déjà (rien deux fois, §7) ;
+  // le bloc « Vinted » et les liens restent.
   // (22 déc.) La tête porte aussi les liens vers Pilotage / Technique et le bloc « Vinted » : montés dès la lecture (le même
   // fragment dans les trois états ⇒ le bloc garde sa lecture quand le tableau arrive).
   const tete = (
     <>
-      <header style={{ marginBottom: 4 }}>
-        <h2 style={{ fontSize: 20, fontWeight: 700, margin: '4px 0', color: 'var(--vrm-ink)' }}>{tr('tp.titre')}</h2>
-        <p style={S.muet}>{tr('tp.sous')}</p>
-      </header>
+      {sansTete ? null : (
+        <header style={{ marginBottom: 4 }}>
+          <h2 style={{ fontSize: 20, fontWeight: 700, margin: '4px 0', color: 'var(--vrm-ink)' }}>{tr('tp.titre')}</h2>
+          <p style={S.muet}>{tr('tp.sous')}</p>
+        </header>
+      )}
       {/* (22 déc.) « Vinted a changé ? » EN TÊTE : « Tout est normal » ou les changements en cours (api/_lib/admin-vinted.js). */}
       <BlocVinted entetes={entetes} fetcher={fetcher}/>
+      {/* (22 déc., lot emails-ia) « E-mails à mieux lire » : ce que les règles n'ont pas su lire, le plus fréquent d'abord. */}
+      <BlocEmailsIa entetes={entetes} fetcher={fetcher}/>
+      {/* (22 déc., lot ia-banc-prod) « Tester l’IA » : verdict PRÊT / PAS PRÊT par modèle ; l’IA en ligne s’ouvre aux clients après un PRÊT. */}
+      <BlocBancIa entetes={entetes} fetcher={fetcher}/>
       {/* (22 déc.) Pilotage et Technique et statistiques, joignables d'ici (deux rubriques voisines de Paramètres). */}
       {ouvrirReglage ? (
         <nav aria-label={tr('vig.aller')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }} data-adm-aller="">

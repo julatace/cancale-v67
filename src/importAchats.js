@@ -30,6 +30,7 @@
 import { refAchat } from './achatsDoubles.js';
 import { motsVendeur } from './profilVendeur.js';
 import { prixAchatSaisi } from './prixAuNumerotage.js';
+import { tr } from './i18n/index.js';   // (22 déc.) l'erreur du .json dans SA langue (clé aic.erreur.json)
 
 export const TAILLE_MAX = 5 * 1024 * 1024;   // 5 Mo
 export const LIGNES_MAX = 2000;
@@ -113,6 +114,38 @@ export function lireCsv(texte) {
   }
   if (cel !== '' || row.length) { row.push(cel); rows.push(row); }
   return rows.map((r) => r.map((c) => c.trim())).filter((r) => r.some((c) => c !== ''));
+}
+
+// ── .json (22 déc., lot bilan-vacances : « un fichier CSV/JSON exporté d'un autre outil ») ────────────────────────────
+// Un tableau d'objets (ou un objet qui en porte un : `items`, `annonces`, `listings`, `data`… le premier tableau
+// d'objets trouvé). Les mêmes LIGNES qu'un tableur : la 1re = les en-têtes (les clés, dans l'ordre où elles paraissent ;
+// un objet imbriqué une fois s'écrit « parent.clé », ex. « price.amount »), puis une ligne par objet. Rien n'est deviné :
+// une valeur absente = cellule vide ; un tableau de valeurs = « a, b » ; un objet plus profond est ignoré.
+// Rend les lignes, ou null (pas un tableau d'objets lisible).
+const PREFERES_JSON = ['items', 'annonces', 'listings', 'articles', 'stock', 'products', 'produits', 'data', 'rows', 'lignes', 'results'];
+const cellule = (v) => (v == null ? '' : typeof v === 'object' ? (Array.isArray(v) && v.every((x) => x == null || typeof x !== 'object') ? v.filter((x) => x != null).join(', ') : null) : String(v));
+export function lireJson(texte) {
+  let d; try { d = JSON.parse(String(texte == null ? '' : texte).replace(/^\uFEFF/, '')); } catch (_) { return null; }
+  const objets = (a) => Array.isArray(a) && a.length > 0 && a.every((x) => x && typeof x === 'object' && !Array.isArray(x));
+  let L = objets(d) ? d : null;
+  if (!L && d && typeof d === 'object' && !Array.isArray(d)) {
+    for (const k of PREFERES_JSON) if (objets(d[k])) { L = d[k]; break; }
+    if (!L) for (const v of Object.values(d)) if (objets(v)) { L = v; break; }
+  }
+  if (!L) return null;
+  L = L.slice(0, LIGNES_MAX);
+  const cles = [], vu = new Set(), plats = [];
+  for (const o of L) {
+    const p = {};
+    for (const [k, v] of Object.entries(o)) {
+      if (v && typeof v === 'object' && !Array.isArray(v)) { for (const [k2, v2] of Object.entries(v)) { const c = cellule(v2); if (c != null) p[k + '.' + k2] = c; } }
+      else { const c = cellule(v); if (c != null) p[k] = c; }
+    }
+    for (const k of Object.keys(p)) if (!vu.has(k)) { vu.add(k); cles.push(k); }
+    plats.push(p);
+  }
+  if (!cles.length) return null;
+  return [cles, ...plats.map((p) => cles.map((k) => (p[k] == null ? '' : String(p[k]).trim())))].filter((r, i) => i === 0 || r.some((c) => c !== ''));
 }
 
 // ── .xlsx (un zip de XML) ─────────────────────────────────────────────────────
@@ -206,7 +239,13 @@ export async function lireFichierAchats({ nom = '', octets }) {
     try { const rows = await lireXlsx(b); if (rows) return { rows }; } catch (_) {}
     return { erreur: 'Classeur illisible : enregistre-le en .csv.' };
   }
-  return { rows: lireCsv(decoderTexte(b)) };
+  const texte = decoderTexte(b);
+  // (22 déc.) Un .json (ou un texte qui commence par « [ » / « { ») : les mêmes lignes qu'un tableur.
+  if (/\.json$/i.test(nom) || /^\uFEFF?\s*[[{]/.test(texte)) {
+    const rows = lireJson(texte);
+    return rows ? { rows } : { erreur: tr('aic.erreur.json') };
+  }
+  return { rows: lireCsv(texte) };
 }
 
 // ── Les valeurs ───────────────────────────────────────────────────────────────

@@ -5,6 +5,6 @@ export default {
   "vak.prix.incertain": "Betrag in Kops unsicher",
   "vak.prix.absent": "Betrag in Kops nicht gelesen",
   "vak.prix.lot": "Paket: Preis eingeben",
-  "vak.cache.offre": "Kops-Käufe ausgeblendet ({n}): 20-€-Tarif",
+  "vak.cache.offre": "Kops-Käufe ausgeblendet ({n}): Tarif Ganz VRM",
   "vak.cache.pasSu": "Kops-Käufe ausgeblendet ({n}): Tarif nicht gelesen",
 };
