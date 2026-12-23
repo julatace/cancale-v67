@@ -152,6 +152,12 @@ async function cas(nom, f) {
       for (const tab of ['stock', 'messages']) await cas(`S-${tab}-${W}`, async () => {
         const o = await ouvrir(nav, { W, sombre, url: '/?tab=' + (tab === 'stock' ? 'garage' : tab) });
         await o.pg.waitForTimeout(1500);
+        // Au téléphone, le Stock est VISUEL (meubles) ; la liste filtrable — et son sélecteur — est « ⋯ → Tout le stock » (comme ordi-sobre F).
+        if (tab === 'stock' && W < 600) {
+          await o.pg.mouse.click(349, 42);
+          const r = await o.pg.waitForSelector('[data-v4st-vers-liste]', { timeout: 8000 }).catch(() => null);
+          if (r) { await r.click(); await o.pg.waitForTimeout(1800); }
+        }
         const m = await o.pg.evaluate((tab) => {
           const v = (e) => !!e && e.getClientRects().length > 0;
           return { sel: [...document.querySelectorAll('.vps[data-vps="' + tab + '"]')].some(v), tuiles: [...document.querySelectorAll('.vps[data-vps="' + tab + '"] .vps-tuile')].filter(v).length,
