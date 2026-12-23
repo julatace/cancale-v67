@@ -43,6 +43,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 export const NOUVEAUTES = Object.freeze([
   // (23 déc., 14 h 27) Julien : « c'est à partir de 19,99 la compta » ; « tu peux voir tes achats et tes ventes, mais pas la somme », « ni les analyses ».
   { id: 'offres-compta-1999', date: '2026-12-23', titre: 'Les offres, dites plus clairement', phrase: 'Totaux, analyses et compta dès 19,99 €.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (23 déc., Julien : « Oui, 1 à 3 mois » ; « Oui » au prix gelé) La pause, proposée en résiliant ; le prix gelé dit et tenu.
+  { id: 'pause-abonnement', date: '2026-12-23', titre: 'Une pause d’abonnement, de 1 à 3 mois', phrase: 'En résiliant : rien prélevé, reprise au même prix.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., achats-retraits-cartes) Julien, capture iPhone : « je sais toujours pas où aller », « QR » en gros, « Date limite pas sue ».
   { id: 'retraits-ou-aller', date: '2026-12-23', titre: 'À retirer : où aller, le QR', phrase: 'Itinéraire, suivi, « Afficher le QR », date estimée.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-lieu]' },
   // (23 déc., ext-gestes, ext. 5.778) Julien : « Les 8 » — tout mettre en pause en un toucher, annuler un geste 10 min, programmer

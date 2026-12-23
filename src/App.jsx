@@ -20487,6 +20487,17 @@ function ApercuSansAbonnement({ tab, setTab }) {
     <ProposerOffre key={signe} raison="apercu" cible="pro" className="po-flottante" devant compact={!!ap.zoneNette} titre={tr('offres20.apercu.extension.titre')} phrase={tr('offres20.apercu.extension.phrase')}
       attrs={{ ...attrsCarte, 'data-apercu-raison': 'extension' }}
       action={{ libelle: tr('offres20.apercu.voir'), onClick: () => { poserOffreDemandee('pro'); voirAbonnement(setTab); }, attrs: { 'data-apercu-reprendre': '' } }}/></React.Suspense>, document.body);
+  // (23 déc., Julien : « Oui, 1 à 3 mois ») EN PAUSE : la carte dit la date de reprise ; le bouton ouvre l'écran Abonnement
+  // (« Reprendre maintenant » y est confirmé, avec le montant). Les lignes d'avant la pause restent nettes (`finAncien`).
+  if (e.etat === 'pause') {
+    let quand = '—';
+    try { if (e.pause) quand = new Date(e.pause.prelevement).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }); } catch (_) {}
+    return createPortal(<React.Suspense fallback={null}>
+      <ProposerOffre key={signe} raison="apercu" cible="pro" className="po-flottante" devant sansOffre
+        titre={tr('abopause.apercu.titre', { date: quand })} titreAttrs={{ id: 'vrm-apercu-titre', 'data-apercu-pause': '' }}
+        phrase={tr('abopause.apercu.phrase')} attrs={{ ...attrsCarte, 'data-apercu-raison': 'pause' }}
+        action={{ libelle: tr('abopause.apercu.voir'), onClick: () => voirAbonnement(setTab), attrs: { 'data-apercu-reprendre': '' } }}/></React.Suspense>, document.body);
+  }
   const reprendre = async () => {
     if (e.impaye) { setOccupe(true); const m = await ouvrirStripe('portail'); if (m) { toast(m); setOccupe(false); } return; }
     poserOffreDemandee('pro'); voirAbonnement(setTab);

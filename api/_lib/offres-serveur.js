@@ -95,7 +95,11 @@ export async function planServeur(owner, { proprietaire = false, obligatoire = f
 // ou de son essai sans carte terminé — la plus tardive. Jamais abonné ⇒ `null` (la règle d'aperçu ordinaire).
 export function finAncienDe(ligne, essai, maintenant = Date.now()) {
   const dates = [];
-  if (ligne && ligne.statut && !['active', 'trialing', 'past_due'].includes(String(ligne.statut)) && Number.isFinite(Date.parse(ligne.fin_periode || ''))) dates.push(Date.parse(ligne.fin_periode));
+  // (23 déc., pause) En pause : la coupure est le DÉBUT de la pause (la fin du mois payé, `comptes_vendeurs.pause.debut`) —
+  // pendant la pause, `fin_periode` avance avec les renouvellements annulés et dirait une date trop tardive.
+  const pz = ligne && ligne.statut === 'en_pause' && ligne.comptes_vendeurs && ligne.comptes_vendeurs.pause ? Date.parse(ligne.comptes_vendeurs.pause.debut || '') : NaN;
+  if (Number.isFinite(pz)) dates.push(pz);
+  else if (ligne && ligne.statut && !['active', 'trialing', 'past_due'].includes(String(ligne.statut)) && Number.isFinite(Date.parse(ligne.fin_periode || ''))) dates.push(Date.parse(ligne.fin_periode));
   if (essai && Number.isFinite(Date.parse(essai.fin || '')) && Date.parse(essai.fin) <= maintenant) dates.push(Date.parse(essai.fin));
   if (!dates.length) return null;
   return new Date(Math.min(Math.max(...dates), maintenant)).toISOString();
@@ -348,7 +352,8 @@ export async function routeEssaiSansCarte(req, res, corps, deps) {
   const [acc, ligne] = await Promise.all([deps.accesDe(req), deps.ligneDe(req)]);
   if (acc === undefined || ligne === undefined) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'Je n’ai pas pu lire ton abonnement. Réessaie dans un instant.' });
   if (acc && acc.proprietaire) return repondre(res, 409, { ok: false, raison: 'proprietaire', message: 'Ton compte a déjà tout : rien à essayer.' });
-  if (ligne && ['active', 'trialing', 'past_due'].includes(String(ligne.statut || ''))) return repondre(res, 409, { ok: false, raison: 'deja', message: 'Tu es déjà abonné.' });
+  // (23 déc.) `en_pause` : toujours abonné (une pause de son abonnement), pas d'essai gratuit pour la combler.
+  if (ligne && ['active', 'trialing', 'past_due', 'en_pause'].includes(String(ligne.statut || ''))) return repondre(res, 409, { ok: false, raison: 'deja', message: 'Tu es déjà abonné.' });
   const deja = await lireEssaiSansCarte(u.id);
   if (deja === undefined) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'L’essai n’est pas encore ouvert. Réessaie plus tard.' });
   if (deja) return repondre(res, 409, { ok: false, raison: 'essai-utilise', message: 'Tu as déjà eu ton essai gratuit.' });

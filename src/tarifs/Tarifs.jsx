@@ -135,6 +135,8 @@ export default function Tarifs() {
           <p className="vt-surtitre">{tr('tarifs.surtitre')}</p>
           <h1 className="vt-h1">{tr('tarifs.titre')}</h1>
           <p className="vt-chapo">{tr('tarifs.chapo', { e: prix(PRIX_EXTENSION_MOIS), p: prix(PRIX_PRO_MOIS), i: prix(PRIX_ILLIMITE_MOIS) })}</p>
+          {/* (23 déc., Julien : « Oui ») Le prix gelé : vrai techniquement (l'abonnement garde SON prix Stripe ; CGV §2). */}
+          <p className="vt-ligne-etat" data-prix-gele="">{tr('tarifs.prixGele')}</p>
           {editeur === false ? <div className="vt-ligne-etat" role="note" data-etat-paiement="ferme"><span data-paiement-ferme="">{tr('tarifs.etat.ferme')}</span></div> : null}
           {Number.isInteger(premiers) && premiers > 0 ? <p className="vt-ligne-etat" data-places-premiers={premiers}>{tr('vitrine.lancementPremiers', { n: premiers })}</p> : null}
         </section>
@@ -167,8 +169,8 @@ export default function Tarifs() {
 
         <section className="vt-section" aria-labelledby="vt-apres">
           <h2 id="vt-apres" className="vt-h2">{tr('tarifs.apres.titre')}</h2>
-          <div className="vt-cartes">
-            {['resilier', 'rien', 'retract'].map((k) => (
+          <div className="vt-cartes vt-cartes-4">
+            {['resilier', 'pause', 'rien', 'retract'].map((k) => (
               <article key={k} className="vt-carte" data-apres={k}><b>{tr(`tarifs.apres.${k}.titre`)}</b><p>{tr(`tarifs.apres.${k}.texte`)}</p></article>
             ))}
           </div>

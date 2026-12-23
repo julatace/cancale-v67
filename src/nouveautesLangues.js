@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'pause-abonnement': {
+    en: ['Pause your subscription for 1 to 3 months', 'When cancelling: nothing charged, same price on resume.'],
+    es: ['Pausa de suscripción de 1 a 3 meses', 'Al cancelar: sin cobros, mismo precio al volver.'],
+    it: ['Pausa dell’abbonamento da 1 a 3 mesi', 'Disdicendo: nessun addebito, stesso prezzo alla ripresa.'],
+    de: ['Abo-Pause von 1 bis 3 Monaten', 'Beim Kündigen: keine Abbuchung, gleicher Preis danach.'],
+  },
   'publication-relue': {
     en: ['Publish: checked before, read back after', 'What’s missing is named; a gap is shown.'],
     es: ['Publicar: revisado antes, releído después', 'Lo que falta se nombra; una diferencia se dice.'],

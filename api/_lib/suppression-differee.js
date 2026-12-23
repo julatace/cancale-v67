@@ -103,7 +103,9 @@ export const retirerPrevue = ({ url, service, owner }) =>
 // `ligne` : SA ligne `abonnements` (lue avant). Rend { ok:true, etape } ou
 // { ok:false, code, erreur } — une erreur ne laisse rien d'effacé.
 export async function arreterAbonnement({ ligne, owner, stripe = stripeApiReel, pret = stripePret }) {
-  if (!(ligne && ligne.abonnement_stripe && ligne.client_stripe && actif(ligne.statut))) return { ok: true, etape: 'aucun' };
+  // (23 déc.) Une ligne EN PAUSE (`en_pause`, Stripe : `active`) aussi : sans quoi l'abonnement reprendrait — et prélèverait —
+  // après l'effacement du compte.
+  if (!(ligne && ligne.abonnement_stripe && ligne.client_stripe && (actif(ligne.statut) || ligne.statut === 'en_pause'))) return { ok: true, etape: 'aucun' };
   if (!pret()) return { ok: false, code: 503, erreur: 'stripe' };
   const id = encodeURIComponent(ligne.abonnement_stripe);
   const lu = await stripe('GET', `subscriptions/${id}`);
