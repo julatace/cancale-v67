@@ -27,10 +27,16 @@ const PilotageUsage = lazySur(() => import('../composants/PilotageUsage.jsx'));
 const AdminTechnique = lazySur(() => import('../composants/AdminTechnique.jsx'));
 const OuvrirPaiements = lazySur(() => import('../composants/OuvrirPaiements.jsx').then((m) => ({ default: m.OuvrirPaiements })));
 const Statistiques = lazySur(() => import('./Statistiques.jsx'));
+const DemandesAideRecues = lazySur(() => import('../composants/EcrireSupport.jsx').then((m) => ({ default: m.DemandesAideRecues })));
 
-export const ONGLETS_ADMIN = Object.freeze(['pilotage', 'stats', 'usage', 'technique', 'paiements']);
+// (23 déc., lancement) + « Demandes » : les demandes « Écrire à VRM » (texte masqué, diagnostic, capture sur SON accord).
+export const ONGLETS_ADMIN = Object.freeze(['pilotage', 'demandes', 'stats', 'usage', 'technique', 'paiements']);
 const CLE_ONGLET = 'vrm_admin_onglet';   // une commodité de CET appareil (l'onglet rouvert), jamais une donnée
-const ongletMemorise = () => { try { const v = localStorage.getItem(CLE_ONGLET); return ONGLETS_ADMIN.includes(v) ? v : 'pilotage'; } catch (_) { return 'pilotage'; } };
+// L'onglet demandé par le lien (l'e-mail d'une demande : `?onglet=demandes`), sinon celui rouvert sur CET appareil.
+const ongletMemorise = () => {
+  try { const u = new URLSearchParams(window.location.search).get('onglet'); if (ONGLETS_ADMIN.includes(u)) return u; } catch (_) {}
+  try { const v = localStorage.getItem(CLE_ONGLET); return ONGLETS_ADMIN.includes(v) ? v : 'pilotage'; } catch (_) { return 'pilotage'; }
+};
 
 function autresOutils() {
   DEMANDE_REGLAGE_SOUS.id = 'aide-admin';
@@ -56,6 +62,7 @@ export default function EcranAdministration() {
         <div className="vrm-admin-panneau" data-admin-panneau={onglet} style={{ margin: '12px 16px 0' }}>
           <React.Suspense fallback={<Vide phrase={tr('adm.verif')}/>}>
             {onglet === 'pilotage' ? <TableauProprietaire entetes={enTeteSession} PanneEl={EtatPanne} sansTete/> : null}
+            {onglet === 'demandes' ? <DemandesAideRecues entetes={enTeteSession} PanneEl={EtatPanne}/> : null}
             {onglet === 'usage' ? <><VueEnsemble entetes={enTeteSession}/><PilotageUsage entetes={enTeteSession}/></> : null}
             {onglet === 'stats' ? <Statistiques entetes={enTeteSession}/> : null}
             {onglet === 'technique' ? <AdminTechnique entetes={enTeteSession} proprio/> : null}

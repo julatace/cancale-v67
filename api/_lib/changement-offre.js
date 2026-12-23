@@ -173,9 +173,15 @@ export async function appliquerChangement({ sub, actuel, cible, intervalleCible,
       items: [{ id: actuel.articleId, price: cible.prixId, quantity: 1 }],
       proration_behavior: 'always_invoice',
       payment_behavior: 'pending_if_incomplete',
+      expand: ['latest_invoice'],
     }, `${cle}-monte`);
     if (!r || !r.ok || !r.data) return { ok: false, erreur: 'stripe', status: r && r.status, data: r && r.data };
-    if (r.data.pending_update) return { ok: true, effet: 'en-attente' };
+    // Paiement à confirmer (3-D Secure) : la page de la facture chez Stripe, où il le confirme (rien d'ouvert d'ici là).
+    if (r.data.pending_update) {
+      const f = r.data.latest_invoice;
+      const lien = f && typeof f === 'object' && typeof f.hosted_invoice_url === 'string' && /^https:\/\/invoice\.stripe\.com\//.test(f.hosted_invoice_url) ? f.hosted_invoice_url : null;
+      return { ok: true, effet: 'en-attente', lienPaiement: lien };
+    }
     // Les CGV acceptées et le plan visé : une 2e écriture (Stripe refuse `metadata` avec `pending_if_incomplete`).
     const m = await stripeApi('POST', `subscriptions/${encodeURIComponent(sub.id)}`, { metadata: meta }, `${cle}-meta`);
     return { ok: true, effet: 'immediat', sub: m && m.ok && m.data && m.data.id ? m.data : { ...r.data, metadata: { ...(r.data.metadata || {}), ...meta } } };

@@ -5486,13 +5486,20 @@ GardeEcran.Signaler = SignalerProbleme;
 // l'extension, écran, navigateur (l'heure, le serveur la pose). Rien du vendeur.
 const contexteSupport = (ecran) => {
   const nav = motsNavigateur();
-  return { version: BUILD_ID, extension: vmrExtVersion() || null, ecran: ecran || ECRANS_VUS.courant || '', navigateur: nav.connu ? nav.nom : 'inconnu' };
+  // (23 déc., lancement) + l'état de l'extension, la langue, l'offre (src/demandeAide.js `CHAMPS_DIAG`) — rien de sensible.
+  const v = vmrExtVersion();
+  const extEtat = !vmrExtPresent() ? 'absente' : (!v || cmpVersion(v, EXT_ATTENDUE) < 0) ? 'en-retard' : 'a-jour';
+  const abo = abonnementPublie();
+  const plan = abo && typeof abo === 'object' ? (abo.proprietaire ? 'proprietaire' : String(abo.plan || '')) : '';
+  return { version: BUILD_ID, extension: v || null, ecran: ecran || ECRANS_VUS.courant || '', navigateur: nav.connu ? nav.nom : 'inconnu', extEtat, langue: langueCourante(), plan };
 };
+// (23 déc., lancement) La capture de l'écran (src/captureEcran.js, chargée à la demande), le texte masqué comme l'envoi.
+const capturerPourAide = () => import('./captureEcran.js').then((m) => m.capturerEcran({ masque: masquerPourEnvoi })).catch(() => null);
 function EcrireSupport({ ecran, ...props }) {
-  return <EcrireSupportBase Feuille={SheetShell} Bouton={Bouton} entetes={enTeteSession} masque={masquerPourEnvoi} depuis="garde" contexte={() => contexteSupport(ecran)} {...props}/>;
+  return <EcrireSupportBase Feuille={SheetShell} Bouton={Bouton} entetes={enTeteSession} masque={masquerPourEnvoi} depuis="garde" contexte={() => contexteSupport(ecran)} capturer={capturerPourAide} {...props}/>;
 }
 function EcrireSupportFeuille({ ecran, ...props }) {
-  return <EcrireSupportFeuilleBase Feuille={SheetShell} Bouton={Bouton} entetes={enTeteSession} masque={masquerPourEnvoi} contexte={() => contexteSupport(ecran)} {...props}/>;
+  return <EcrireSupportFeuilleBase Feuille={SheetShell} Bouton={Bouton} entetes={enTeteSession} masque={masquerPourEnvoi} contexte={() => contexteSupport(ecran)} capturer={capturerPourAide} {...props}/>;
 }
 GardeEcran.Support = EcrireSupport;
 // (1er déc., lot aide-question — Julien : « il ne doit pas y avoir de frictions ») « UNE QUESTION ? » : la feuille (chargée à la
@@ -32000,6 +32007,7 @@ const DEPS_FACTURE = { lireReglage, lireReglageMontage, ecrireReglage, lireTout,
 // réponse LUE (jamais un « pas su ») sert 10 s, pour la MÊME session seulement. `{ frais: true }` relit toujours (retour
 // de Stripe : l'attente du webhook relit toutes les 2 s).
 const ABO_PARTAGE = { cle: null, p: null, v: null, at: 0 };
+const MARGE_WEBHOOK_MS = 90000;   // (23 déc., lancement) une descente prévue est relue 90 s après sa date (le webhook de Stripe)
 // (21 déc.) LES AUTOMATISMES DU GRATUIT ET DE L'EXTENSION (src/abonnement/automatismesServeur.js) : l'offre est lue du serveur
 // (`lireAbonnement`), seule une clé de la liste fermée part, un refus est dit sous le bouton nuage.
 save.serveur = (owner, k, avant, v) => {
@@ -32365,6 +32373,22 @@ function PorteAbonnement({ uid, children }) {
     const relire = () => { lireAbonnement({ frais: true }).then((x) => { if (x) { publierAbonnement(x); setInfo(x); } }).catch(() => {}); };
     window.addEventListener('vrm-abonnement-relire', relire);
     return () => window.removeEventListener('vrm-abonnement-relire', relire);
+  }, [uid]);
+  // (23 déc., lancement — Julien : « si je redescends, je perds ce que j'avais ») Les droits changent SANS reconnexion : au retour
+  // sur l'onglet (portail Stripe, paiement confirmé ailleurs) l'abonnement est relu ; une descente prévue est relue à SA date
+  // (+ le temps du webhook), et le serveur dit alors le nouveau plan. Le serveur reste la vérité : rien n'est déduit ici.
+  React.useEffect(() => {
+    let dernier = Date.now(), t = null;
+    const relire = () => { dernier = Date.now(); try { window.dispatchEvent(new Event('vrm-abonnement-relire')); } catch (_) {} };
+    const vis = () => { if (document.visibilityState === 'visible' && Date.now() - dernier > 30000) relire(); };
+    const off = suivreAbonnement((x) => {
+      clearTimeout(t); t = null;
+      const le = x && x.prochainChangementOffre ? Date.parse(x.prochainChangementOffre.le) : NaN;
+      const dans = le - Date.now() + MARGE_WEBHOOK_MS;
+      if (Number.isFinite(dans) && dans > 0 && dans < 2147483647) t = setTimeout(relire, dans);
+    });
+    document.addEventListener('visibilitychange', vis);
+    return () => { clearTimeout(t); try { off(); } catch (_) {} document.removeEventListener('visibilitychange', vis); };
   }, [uid]);
   // L'invitation ne s'ouvre plus d'elle-même (21 oct. : « je ne comprends rien ») :
   // la double vérification se propose dans Réglages → Mon compte, sur son geste.

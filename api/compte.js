@@ -117,7 +117,7 @@ import { contactEmail } from '../src/contact.js';
 import { envoyerSignalement, listerSignalements, marquerTraite, repondreSignalement, suiviSignalements, notifReponse, changerEtatSignalement, notifCorrige, proprietaireInstallation as proprioAlertes } from './_lib/signalement.js';
 import { routeParcoursComptes } from './_lib/parcours-comptes.js';   // (15 nov.) Réglages → Nouveaux comptes : où les inscrits s'arrêtent (anonyme)
 // (13 nov., lot 55) « Écrire au support » : la question, cinq faits techniques, rangée chez LUI (api/_lib/demande-aide.js).
-import { envoyerDemandeAide, listerDemandesAide, marquerDemandeTraitee, configAide } from './_lib/demande-aide.js';
+import { envoyerDemandeAide, listerDemandesAide, marquerDemandeTraitee, configAide, lireCaptureAide, mailerSmtp } from './_lib/demande-aide.js';
 import { normaliserAvis, aDemander, debutPaye, lireAvis, ecrireAvis, lirePublies, ecrirePublies, tousLesAvis, avisPublics } from './_lib/avis-clients.js';   // (1er déc., lot avis-clients)
 import { recevoirRapportExt, listerRapportsExt } from './_lib/rapport-extension.js';   // (12 nov., ext. 5.371) « Envoyer un rapport »
 import { routeAlertes } from './_lib/alertes-production.js';
@@ -1598,7 +1598,7 @@ async function changerPlan(req, res) {
   if (ch.effet === 'inchange') return repondre(res, 200, { ok: true, inchange: true, plan: cible, effet: 'inchange' });
   if (ch.effet === 'annule-prevu') return repondre(res, 200, { ok: true, plan: lu.plan, effet: 'annule-prevu' });
   if (ch.effet === 'fin-periode') return repondre(res, 200, { ok: true, plan: lu.plan, effet: 'fin-periode', prochainChangement: { plan: cible, le: ch.le } });
-  if (ch.effet === 'en-attente') return repondre(res, 202, { ok: true, plan: lu.plan, effet: 'en-attente', message: "Ton paiement doit être confirmé : ta nouvelle offre s'ouvre dès qu'il est passé. Ouvre « Gérer chez Stripe »." });
+  if (ch.effet === 'en-attente') return repondre(res, 202, { ok: true, plan: lu.plan, effet: 'en-attente', lienPaiement: ch.lienPaiement || null, message: "Ton paiement doit être confirmé : ta nouvelle offre s'ouvre dès qu'il est passé." });
   const relu = planDeLAbonnement(ch.sub, optsPlan());
   return repondre(res, 200, { ok: true, plan: relu.plan || cible, effet: 'immediat' });
 }
@@ -2782,11 +2782,12 @@ async function demandeAide(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   // (1er déc., lot aide-question) `vue=config` : le lien de la communauté Discord et « le relais existe » (oui/non).
   if (req.method === 'GET' && req.query && req.query.vue === 'config') return repondre(res, 200, configAide());
+  if (req.method === 'GET' && req.query && req.query.capture) { const r = await lireCaptureAide({ utilisateur, cle: String(req.query.capture) }); return repondre(res, r.code, r.corps); }
   if (req.method === 'GET') { const r = await listerDemandesAide({ utilisateur }); return repondre(res, r.code, r.corps); }
   const corps = await lireCorpsJson(req);
   if (!corps || typeof corps !== 'object') return repondre(res, 400, { ok: false, raison: 'corps' });
   if (corps.action === 'traitee') { const r = await marquerDemandeTraitee({ utilisateur, corps }); return repondre(res, r.code, r.corps); }
-  const r = await envoyerDemandeAide({ utilisateur, corps, pousser: (notif, proprio) => contexteVendeur.run({ owner: proprio }, () => sendPushToAll(notif)) });
+  const r = await envoyerDemandeAide({ utilisateur, corps, mailer: mailerSmtp(), pousser: (notif, proprio) => contexteVendeur.run({ owner: proprio }, () => sendPushToAll(notif)) });
   return repondre(res, r.code, r.corps);
 }
 

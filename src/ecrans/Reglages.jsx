@@ -115,7 +115,7 @@ import { RecapPaiement } from '../abonnement/RecapPaiement.jsx';   // (23 déc.)
 import { OffresSoloPro, phraseEssai, joursEssai } from '../abonnement/OffresVitrine.jsx';
 import { illimiteOuvertAuxClients } from '../../api/_lib/plan-regle.js';
 import { sensChangement } from '../../api/_lib/changement-offre.js';   // (23 déc., lancement) monter tout de suite, descendre en fin de période
-const RAISONS_PAUSE = ['annuel', 'six-mois', 'resilie', 'deja', 'statut'];   // (23 déc.) 24,99 « Bientôt » tant qu'eBay l'est
+const RAISONS_PAUSE = ['annuel', 'six-mois', 'resilie', 'deja', 'statut'];   // (23 déc., lancement) raisons d'une pause refusée (api/_lib/changement-offre.js pausePermise)
 import { ChoixForfait } from '../abonnement/ChoixForfait.jsx';   // (21 déc. soir) « Choisis ton offre »   // (21 déc.) les offres à l'écran, hors du démarrage
 import { lignesQuotas, ligneComptes, offreSuivante } from '../abonnement/offresApp.js';   // (20 déc.) « 3/5 ce mois-ci » du Gratuit ; (21 déc.) comptes Vinted, offre suivante
 import { ProposerOffre } from '../abonnement/ProposerOffre.jsx';   // (21 déc. nuit) LA proposition d'offre de l'app
@@ -4640,7 +4640,7 @@ function MonAbonnement() {
         const x = await lireAbonnement({ frais: true });
         if (x) { setE(x); publierAbonnement(x); }
         if (j.effet === 'fin-periode') toast(j.prochainChangement && j.prochainChangement.le ? tr('lc.abo.prevu', { nom, date: dateLisible(j.prochainChangement.le) }) : tr('lc.abo.prevuSans', { nom }));
-        else if (j.effet === 'en-attente') setMsg(tr('lc.abo.enAttente'));
+        else if (j.effet === 'en-attente') { setMsg(tr('lc.abo.enAttente')); if (typeof j.lienPaiement === 'string' && /^https:\/\/invoice\.stripe\.com\//.test(j.lienPaiement)) { try { window.location.assign(j.lienPaiement); } catch (_) {} } }
         else toast(tr('offres.change', { nom }));
       } else {
         setMsg((j && j.message) || "Ton offre n'a pas changé. Réessaie dans un instant.");

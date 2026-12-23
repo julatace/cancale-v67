@@ -373,6 +373,7 @@ import ecran_retraits23 from './de/retraits23.js';   // (23 déc.) cartes à ret
 import ecran_indicateur_extension from './de/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
 import ecran_retraits22 from './de/retraits22.js';
 import ecran_ia_cinq from './de/iaCinq.js';   // (22 déc., ia-cinq-idees) format de colis, relancer, vérifier, publié deux fois, lot
+import ecran_lancement23 from './de/lancement23.js';   // (23 déc., lancement)
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -3097,4 +3098,5 @@ export default {
   ...ecran_ia_cinq,
   ...ecran_retrait_lieu_exact,
   ...ecran_retraits23,
+  ...ecran_lancement23,
 };
