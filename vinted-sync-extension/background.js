@@ -74430,6 +74430,10 @@ async function vacancesParRequete(acc, recette, voulu) {
   const pid = await profilIdRange(uid);
   const chemin = String(recette.chemin).replace('/users/{moi}', pid ? `/users/${pid}` : '/users/{moi}');
   if (/\{moi\}/.test(chemin)) return { rienParti: true, sansPage: 'identite', raison: 'Ton numéro de profil Vinted n’est pas encore lu : rien n’est parti.' };
+  // L'état LU d'abord, depuis la page (son profil) : déjà dans l'état voulu ⇒ rien n'est écrit.
+  { const p0 = await vintedPage(acc, 'GET', '/api/v2/users/current', null, { timeoutMs: 12000 }).catch(() => null);
+    const avant = p0 && p0.ok ? vacancesDuProfil(p0.json) : null;
+    if (avant === voulu) return { deja: true }; }
   const corps = corpsVacancesPour(recette, voulu);
   let o = null; try { o = corps ? JSON.parse(corps) : null; } catch (_) { o = null; }
   if (!o) return { rienParti: true, sansPage: 'ecriture', raison: 'La recette apprise ne se rejoue pas : rien n’est parti.' };
@@ -74614,7 +74618,9 @@ async function premiersPasCarte(msg, sender) {
   const etapes = await premiersPasEtapes(sender);
   const tout = etapes.every((e) => e.fait);
   const ouvert = Number(s.aOuvrir) > 0 && !(Number(s.passe) > 0) && !(Number(s.fini) > 0);
-  if (ouvert && tout) await premiersPasPoser({ fini: Date.now() });
+  if (ouvert && tout && quoi !== 'rejouer') await premiersPasPoser({ fini: Date.now() });   // rejoué : il voit d'abord ses étapes cochées
   return { ok: true, ouvrir: ouvert, fini: ouvert && tout, etapes };
 }
-try { chrome.runtime.onInstalled.addListener((d) => { if (d && d.reason === 'install') sansRejet(premiersPasPoser({ aOuvrir: Date.now(), passe: null, fini: null }), 'premiers_pas'); }); } catch (_) {}
+// La première installation SEULEMENT (une mise à jour ne rouvre jamais le parcours).
+function premiersPasInstalle(d) { if (d && d.reason === 'install') return premiersPasPoser({ aOuvrir: Date.now(), passe: null, fini: null }); return Promise.resolve(null); }
+try { chrome.runtime.onInstalled.addListener((d) => { sansRejet(premiersPasInstalle(d), 'premiers_pas'); }); } catch (_) {}

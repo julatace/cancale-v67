@@ -66,11 +66,14 @@ const ADIST_GESTES = {
   // titre, description, couleurs de la liste de Vinted), confirmée, faite EN PLACE par la séquence de la page (jamais une
   // suppression, jamais une création) : `modifierAnnonceVinted` de l'extension, toutes ses gardes.
   modifier: ['vinted'],
+  // 5.783 (`lotgroupe`, 23 déc., Julien : « vas-y fais tout ») : SON « Envoyer le lot » depuis Favoris dans VRM — le chemin du
+  // panneau (`envoyerLotFavoriSuivi` : tout recalculé, liste et prix vus comparés, garde du prix, exclusions, rythme), confirmé.
+  lot: ['vinted'],
 };
 // Les gestes qui engagent l'argent ou ne se défont pas (§2.10 : la SEULE confirmation) :
 // accepter vend la paire ; republier supprime l'ancienne annonce.
 const ADIST_PILOTE = ['pause', 'reprendre', 'arreter'];   // 5.560 : les gestes de `favorisPilote`
-const ADIST_CONFIRMER = ['accepter', 'republier', 'favoris', 'supprimer', 'modifier'];   // 5.450 : écrire à des personnes ; supprimer (sans retour) ; 5.569 : modifier une annonce
+const ADIST_CONFIRMER = ['accepter', 'republier', 'favoris', 'supprimer', 'modifier', 'lot'];   // 5.783 : le lot écrit à une personne   // 5.450 : écrire à des personnes ; supprimer (sans retour) ; 5.569 : modifier une annonce
 // Les raisons où RIEN n'est parti et où le geste redeviendra possible tout seul (le bon compte
 // ouvert, une place dans l'heure, la fin d'une pause, la vérification faite) : il ATTEND.
 const ADIST_ATTENDRE = ['absent', 'autre-compte', 'deux-comptes', 'onglet', 'pause', 'verification', 'plafond', 'plafond-jour', 'quota-jour',
@@ -334,6 +337,14 @@ function adistCommande(d) {
   }
   // 5.560 (`favorispilote`) : un seul argument, le geste sur la file (aucun id, aucun texte). Clé : CE geste sur CE compte (deux
   //    touchers « Pause » = une commande tant que la première attend).
+  // 5.783 (`lotgroupe`) : la personne (son n° de membre, jamais un pseudo), les articles VUS (2 à 10 identifiants) et le prix VU
+  //    (centimes) — l'extension recalcule tout et refuse s'ils ont changé. Clé : CE lot pour CETTE personne.
+  if (geste === 'lot') {
+    const receiver = String(a.receiver == null ? '' : a.receiver), c = adistCents(a.prix);
+    const items = Array.isArray(a.items) ? [...new Set(a.items.map(String))] : [];
+    if (!/^[1-9]\d{0,19}$/.test(receiver) || !Number.isInteger(c) || c < 100 || c >= 10000000 || items.length < 2 || items.length > 10 || items.some((x) => !/^\d{4,15}$/.test(x))) return { refus: 'arguments' };
+    return out({ receiver, prix: c / 100, items: items.sort() }, receiver + ':' + items.sort().join('.'));
+  }
   if (geste === 'favorisPilote') {
     const quoi = String(a.quoi || '');
     if (!ADIST_PILOTE.includes(quoi)) return { refus: 'arguments' };

@@ -840,6 +840,20 @@ function vrmVerifVisible(sel) {
   .rr5-p p { margin: 2px 0 6px; font-size: 14px; line-height: 19px; color: var(--n-encre, #111114); white-space: pre-wrap; }
   .rr5-c { display: block; font-size: 12px; color: var(--n-encre-2, #6E6E73); }
   .lot5 { margin: 0 16px 12px; }
+  /* 5.783 (ext-accueil) : premiers pas, réponses de chaque article */
+  .pp7-t { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pp7-l0 { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 2px; }
+  .pp7-e { display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid var(--n-trait, rgb(60 60 67/.18)); }
+  .pp7-e:first-child { border-top: 0; }
+  .pp7-c { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--n-trait-fort, var(--n-encre-2, #6E6E73)); display: grid; place-content: center; font: 700 13px/1 -apple-system, Inter, system-ui, sans-serif; color: var(--n-carte, #fff); }
+  .pp7-e[data-pp-fait="oui"] .pp7-c { background: var(--n-accent, #3D4B5B); border-color: var(--n-accent, #3D4B5B); }
+  .pp7-l { flex: 1; min-width: 0; font: 500 14px/19px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre, #111114); }
+  .pp7-e[data-pp-fait="oui"] .pp7-l { color: var(--n-encre-2, #6E6E73); }
+  .pp7-e .outils { display: flex; gap: 6px; align-items: center; }
+  .rart7-f { display: grid; gap: 6px; padding-top: 6px; }
+  .rart7-f label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--n-encre-2, #6E6E73); }
+  .rart7-f select, .rart7-f textarea { font: 400 14px/19px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre, #111114); background: var(--n-carte, #fff); border: 1px solid var(--n-trait, rgb(60 60 67/.18)); border-radius: 8px; padding: 6px 8px; min-height: 36px; }
+  .rart7-p[data-rart-prio="oui"] p { font-weight: 600; }
   .carte .lot5 .rang .me, .carte [data-rel] .rang .me, .carte [data-ag-decisions] .rang .me { white-space: normal; overflow: visible; text-overflow: clip; }
   .lot5-t { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0; }
   .lot5 [data-ambre], .rangs [data-ambre], .note5[data-ambre] { color: var(--n-ambre, #8A4B00); }
@@ -6923,6 +6937,7 @@ function vrmVerifVisible(sel) {
       // pause, compte de l'onglet ; `repondreCarte` dans le fond). Le fil complet reste sur Vinted (« Ouvrir »).
       // 5.421 : SES réponses rapides, reconnues dans la question de l'acheteur (mots-clés, sans IA), remplies par identité.
       + (vc ? '' : offreAcheteurHtml(x))   // 5.474 (`offreacheteur`) : « Faire une offre » (Vinted, aucune offre reçue en attente)
+      + (vc ? '' : rartHtml(x))   // 5.783 (`reponsesarticle`) : SES réponses de CET article
       + rrHtml(x)
       + `<div class="rep5"><textarea data-rep-texte="${esc(x.conv)}" rows="3" maxlength="1000" placeholder="${esc(TU('m_ecrire'))}" aria-label="${esc(TU('m_ecrire'))}">${esc(brouillons.get(x.conv) || '')}</textarea>` + tradRepHtml(x.conv)
       + `${repConv[x.conv] ? `<div class="${repConv[x.conv].ok ? 'val' : 'err'}" role="status" data-rep-etat="${repConv[x.conv].ok ? 'ok' : 'refus'}">${esc(repConv[x.conv].texte)}</div>${repConv[x.conv].url ? `<a class="vu-btn vu-sec" href="${esc(repConv[x.conv].url)}" target="_top" data-vc-ouvrir="${esc(x.conv)}">${esc(TU('vc_ouvrir_conv'))}</a>` : ''}` : ''}`
@@ -7364,8 +7379,11 @@ function vrmVerifVisible(sel) {
     if (!lotsData) lotsCharger();
     if (!lotsData || lotsData.charge) return `<section class="lot5" data-lots="charge" role="status"><small>${esc(TU('lot_lecture'))}</small></section>`;
     if (!lotsData.data) return `<section class="lot5" data-lots="pas-su"><small>${esc(lotsData.raison)}</small></section>`;
-    const d = lotsData.data, l = d.lots || [];
-    if (!l.length) return `<section class="lot5" data-lots="0"><small>${esc(TU('lot_aucun'))}</small></section>`;
+    // 5.783 (`lotgroupe`) : un lot sans plancher sûr n'est PAS proposé (compté, avec le geste) ; un membre exclu n'y est jamais.
+    const d = lotsData.data, l = (d.lots || []).filter((g) => g.deja || (g.offre && g.offre.ok));
+    const sansP = (d.lots || []).length - l.length;
+    const manque = (sansP ? `<p class="note5" data-lots-sans-plancher="${sansP}">${esc(TU('lot_sans_plancher_n', { n: sansP }))}</p>` : '') + (d.nExclus ? `<p class="note5" data-lots-exclus="${d.nExclus}">${esc(TU('lot_exclus_n', { n: d.nExclus }))}</p>` : '');
+    if (!l.length) return `<section class="lot5" data-lots="0"><small>${esc(TU('lot_aucun'))}</small>${manque}</section>`;
     const tx = bmVal('lotFavoris').taux || d.taux || 10;
     // 12 déc. (Julien, capture : « affichage de merde sur Vinted ») : la phrase longue passe sous « Pourquoi ? » ; la vignette est
     //    l'image elle-même (`img.vig`, 48 px) — une image dans une boîte de 48 px sans taille débordait sous le texte en grand.
@@ -7377,7 +7395,7 @@ function vrmVerifVisible(sel) {
         const conf = lotConfirme === g.receiver ? `<div class="conf5" role="alertdialog" data-lot-confirme="${esc(g.receiver)}"><p>${esc(TU('lot_confirme_q', { pseudo: g.pseudo || '—', n: g.items.length, prix: eur5(o.prix) }))}</p><div class="outils"><button type="button" class="vu-btn vu-plein" data-lot-oui="${esc(g.receiver)}" data-lot-items="${esc(ids)}" data-lot-prix="${o.prix || ''}"${lotEnVol ? ' disabled' : ''}>${esc(TU(lotEnVol ? 'm_envoi' : 'lot_oui'))}</button><button type="button" class="vu-btn" data-lot-non>${esc(TU('ra_annuler'))}</button></div></div>` : '';
         return `<li data-lot="${esc(g.receiver)}" data-lot-n="${g.items.length}" data-lot-prix="${o.ok ? o.prix : ''}"><div class="rang">${g.items[0] && g.items[0].photo ? `<img class="vig" src="${esc(g.items[0].photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="vig" aria-hidden="true"></span>'}<span class="mil"><span class="ti">${esc(TU('lot_ligne', { n: g.items.length, pseudo: g.pseudo || '—' }))}</span><span class="me"${o.remontee ? ' data-ambre' : ''}>${esc(sous)}</span><span class="me">${esc(g.items.map((x) => x.titre || x.itemId).join(' · ').slice(0, 140))}</span></span>`
           + (g.deja ? `<span class="et5" data-etat="on">${esc(TU('lot_deja'))}</span>` : o.ok ? `<button type="button" class="vu-btn un6" data-lot-envoyer="${esc(g.receiver)}">${esc(TU('lot_envoyer'))}</button>` : '') + `</div>${conf}</li>`;
-      }).join('') + `</ul>${lotEtat ? `<div class="${lotEtat.ok ? 'val' : 'err'}" role="status" data-lot-etat="${lotEtat.ok ? 'ok' : 'ko'}">${esc(lotEtat.texte)}</div>` : ''}</section>`;
+      }).join('') + `</ul>${lotEtat ? `<div class="${lotEtat.ok ? 'val' : 'err'}" role="status" data-lot-etat="${lotEtat.ok ? 'ok' : 'ko'}">${esc(lotEtat.texte)}</div>` : ''}${manque}</section>`;
   }
   // ── À RELANCER (offres refusées ou expirées) ──
   let relData = null, relConfirme = '', relEtat = null, relEnVol = false;
@@ -7866,6 +7884,137 @@ function vrmVerifVisible(sel) {
         rendre();
       });
     } catch (_) { vacEnVol = false; vacMsg = { code: 'ko', ton: 'ambre', texte: TU('ra_ko') }; rendre(); }
+  }
+  // ══ 5.783 (ext-accueil, 23 déc. — Julien : « vas-y fais tout ») ════════════════════════════════════════════════════
+  //  · PREMIERS PAS : quatre étapes, chacune cochée par le FOND sur un état réel (`premiersPas`) ; « Passer » ferme pour de bon.
+  //  · RÉPONSES DE CHAQUE ARTICLE : dans la conversation, SES réponses de CET article (identité lue par le fond), « Envoyer » en
+  //    un toucher (le même chemin que sa réponse : `repondreCarte`), « Noter une réponse » ; jamais d'id d'article venu d'ici.
+  //  · VACANCES EN UN CLIC : Vinted en vacances + VRM en pause, ce compte ou tous (`vacancesVrm`), le retour en un toucher.
+  let ppEtat, ppEnVol = false, ppLuA = 0;
+  function ppCharger(quoi) {
+    if (ppEnVol) return; ppEnVol = true; ppLuA = Date.now();
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'premiersPas', quoi: quoi || 'lire' }, (r) => { void chrome.runtime.lastError; ppEnVol = false; ppEtat = r && r.ok ? r : null; rendre(); }); } catch (_) { ppEnVol = false; ppEtat = null; }
+  }
+  function premiersPasHtml() {
+    if (ppEtat === undefined || (Date.now() - ppLuA > 15000 && ppEtat && ppEtat.ouvrir)) ppCharger('lire');
+    const p = ppEtat;
+    if (!p || !p.ouvrir) return '';
+    const E = (id) => (p.etapes || []).find((x) => x.id === id) || {};
+    const tous = (p.etapes || []).every((x) => x.fait);
+    const rang = (id, geste) => { const x = E(id); return `<li class="pp7-e" data-pp-etape="${id}" data-pp-fait="${x.fait ? 'oui' : 'non'}"><span class="pp7-c" aria-hidden="true">${x.fait ? '✓' : ''}</span><span class="pp7-l">${esc(TU('pp_e_' + id))}</span>${x.fait ? `<span class="et5" data-etat="on">${esc(TU(id === 'repub' && x.comment === 'essai' ? 'pp_essai' : 'pp_fait'))}</span>` : (x.passu ? `<small>${esc(TU('pp_pas_su'))}</small>` : geste)}</li>`; };
+    const cadOk = !!(listes && listes.compte && listes.compte.id && listes.automatisations && listes.automatisations.cadence);
+    return `<section class="sec6 pp7" data-premiers-pas="${tous ? 'pret' : 'ouvert'}" aria-label="${esc(TU('pp_titre'))}"><div class="pp7-t"><h3>${esc(TU('pp_titre'))}</h3><button type="button" class="vu-lien" data-pp-passer>${esc(TU('pp_passer'))}</button></div>`
+      + (tous ? `<p class="val" role="status" data-pp-pret>${esc(TU('pp_pret'))}</p>` : `<p class="note5">${esc(TU('pp_sous'))}</p>`)
+      + `<ol class="pp7-l0">`
+      + rang('vrm', `<button type="button" class="vu-btn un6" data-pp-connecter>${esc(TU('pp_connecter'))}</button>`)
+      + rang('vinted', `<a class="vu-btn un6" href="https://www.vinted.fr/" target="_top" data-pp-vinted>${esc(TU('pp_ouvrir_vinted'))}</a>`)
+      + rang('repub', `<button type="button" class="vu-btn un6" data-onglet-b="annonces" data-pp-essayer>${esc(TU('pp_essayer'))}</button>`)
+      + rang('rythme', `<span class="outils"><button type="button" class="vu-btn un6" data-pp-garder${cadOk ? '' : ' disabled'}>${esc(TU('pp_garder'))}</button><button type="button" class="vu-lien" data-pp-regler>${esc(TU('pp_regler'))}</button></span>`)
+      + `</ol>${pq7(`<p>${esc(TU('pp_pourquoi'))}</p>`, ' data-pp-pq')}</section>`;
+  }
+  // Le rythme CONSEILLÉ gardé tel quel : les valeurs que le fond rend (défauts inchangés), rangées pour CE compte.
+  function ppGarderRythme() {
+    const c = (listes && listes.automatisations && listes.automatisations.cadence) || null;
+    if (!c || !listes.compte || !listes.compte.id) return;
+    const valeur = { uid: listes.compte.id, favorisHeure: c.favorisHeure, actionsHeure: c.actionsHeure, pauseMin: c.pauseMin, pauseMax: c.pauseMax, ...(c.parJour ? { parJour: c.parJour } : {}) };
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reglageAuto', cle: 'vinted_cadence', valeur, confirme: false }, () => { void chrome.runtime.lastError; ppCharger('lire'); }); } catch (_) {}
+  }
+  // ── Réponses de chaque article ──
+  const RART_SUJETS6 = ['taille', 'mesures', 'boite', 'defauts', 'etat', 'envoi', 'autre'];
+  const rartForm = {};   // conv → { ouvert, sujet, texte, enVol, msg }
+  function rartHtml(x) {
+    const conv = String(x.conv || '');
+    const s = rrParConv[conv];
+    if (!conv || !s || !s.data || s.data.fil !== 'lu') return '';
+    const n = s.data.notees;
+    if (n === undefined) return '';
+    const f = rartForm[conv] || {};
+    const env = rrEnvoi[conv];
+    const liste = n === null ? `<small data-rart="pas-su">${esc(TU('rart_pas_su'))}</small>` : !n.length ? `<small data-rart="0">${esc(TU('rart_aucune'))}</small>`
+      : n.map((p) => `<div class="rr5-p rart7-p" data-rart-note="${esc(p.id)}" data-rart-sujet="${esc(p.sujet)}" data-rart-prio="${p.prio ? 'oui' : 'non'}"><span class="rr5-c">${esc(TU('rart_s_' + p.sujet))}${p.prio ? ` · <b>${esc(TU('rart_demande'))}</b>` : ''}</span><p>${esc(p.texte)}</p><div class="ge5"><button type="button" class="vu-btn vu-sec" data-rart-envoyer="${esc(p.id)}" data-rart-conv="${esc(conv)}"${env && env.enVol ? ' disabled' : ''}>${esc(TU('rr_envoyer'))}</button><button type="button" class="vu-lien" data-rart-retirer="${esc(p.id)}" data-rart-conv="${esc(conv)}"${f.enVol ? ' disabled' : ''}>${esc(TU('rart_retirer'))}</button></div></div>`).join('');
+    const form = f.ouvert ? `<div class="rart7-f" data-rart-form="${esc(conv)}"><label><span>${esc(TU('rart_sujet'))}</span><select data-rart-sujet-choix="${esc(conv)}">${RART_SUJETS6.map((k) => `<option value="${k}"${(f.sujet || 'taille') === k ? ' selected' : ''}>${esc(TU('rart_s_' + k))}</option>`).join('')}</select></label><textarea data-rart-texte="${esc(conv)}" rows="2" maxlength="600" aria-label="${esc(TU('rart_texte'))}" placeholder="${esc(TU('rart_texte'))}">${esc(f.texte || '')}</textarea><div class="ge5"><button type="button" class="vu-btn vu-sec" data-rart-ranger="${esc(conv)}"${f.enVol || !(f.texte || '').trim() ? ' disabled' : ''}>${esc(TU('rart_ranger'))}</button><button type="button" class="vu-lien" data-rart-fermer="${esc(conv)}">${esc(TU('ra_annuler'))}</button></div></div>`
+      : `<button type="button" class="vu-lien" data-rart-ouvrir="${esc(conv)}">+ ${esc(TU('rart_noter'))}</button>`;
+    return `<div class="rr5 rart7" data-rart-bloc="${n === null ? 'pas-su' : n.length}" role="group" aria-label="${esc(TU('rart_titre'))}"><div class="rr5-t"><b>${esc(TU('rart_titre'))}</b></div>${liste}${n === null ? '' : form}${f.msg ? `<div class="${f.msg.ok ? 'val' : 'err'}" role="status" data-rart-etat="${f.msg.ok ? 'ok' : 'refus'}">${esc(f.msg.texte)}</div>` : ''}${pq7(`<p>${esc(TU('rart_pourquoi'))}</p>`, ' data-rart-pq')}</div>`;
+  }
+  function rartEnvoyer(conv, id) {
+    const s = rrParConv[conv], n = s && s.data && Array.isArray(s.data.notees) ? s.data.notees : [];
+    const p = n.find((x) => x.id === id);
+    if (!p || (rrEnvoi[conv] && rrEnvoi[conv].enVol)) return;
+    rrEnvoi[conv] = { enVol: true, i: -1 }; rendre();
+    try {
+      chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'repondreCarte', conv, texte: p.texte, confirme: true }, (r) => {
+        void chrome.runtime.lastError;
+        rrEnvoi[conv] = { fin: r && r.ok ? { ok: true, texte: TU('m_parti') } : { ok: false, texte: (r && r.raison) || TU('m_pas_parti') } };
+        if (r && r.ok) delete rrParConv[conv];
+        rendre();
+      });
+    } catch (_) { rrEnvoi[conv] = { fin: { ok: false, texte: TU('m_pas_parti') } }; rendre(); }
+  }
+  function rartEcrire(conv, msg) {
+    const f = rartForm[conv] = Object.assign(rartForm[conv] || {}, { enVol: true, msg: null }); rendre();
+    try {
+      chrome.runtime.sendMessage(Object.assign({ from: 'vrm-badge', action: 'reponsesArticle', conv }, msg), (r) => {
+        void chrome.runtime.lastError; f.enVol = false;
+        if (r && Array.isArray(r.notes) && rrParConv[conv] && rrParConv[conv].data) rrParConv[conv].data.notees = r.notes.map((x) => ({ id: x.id, sujet: x.sujet, texte: x.texte, prio: false }));
+        if (r && r.ok) { if (msg.quoi === 'poser') { f.ouvert = false; f.texte = ''; } f.msg = null; delete rrParConv[conv]; }
+        else f.msg = { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+        rendre();
+      });
+    } catch (_) { f.enVol = false; f.msg = { ok: false, texte: TU('ra_ko') }; rendre(); }
+  }
+  // ── Vacances en un clic ──
+  let vvEtat, vvConfirme = '', vvEnVol = false, vvMsg = null;
+  function vvCharger() {
+    vvEtat = null;
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'vacancesVrm', quoi: 'lire' }, (r) => { void chrome.runtime.lastError; vvEtat = r && r.ok ? r : { ok: false }; if (ongletListe === 'parametres') rendre(); }); } catch (_) { vvEtat = { ok: false }; }
+  }
+  function vvRetourTexte(repris, comptes) {
+    const noms = Object.fromEntries((comptes || []).map((c) => [c.uid, c.nom]));
+    const l = Object.entries(repris || {}).map(([u, x]) => { const n = Object.values((x && x.sautes) || {}).reduce((a, y) => a + (Number(y && y.n) || 0), 0); return n ? `${noms[u] || u} (${n})` : ''; }).filter(Boolean);
+    return l.length ? TU('vv_retour', { liste: l.join(', ') }) : TU('vv_retour_rien');
+  }
+  function vacancesVrmHtml(e) {
+    if (!e || e.plateforme !== 'vinted') return '';
+    if (vvEtat === undefined) vvCharger();
+    if (vvEtat == null) return `<section class="grp5" data-vv="charge"><h3>${esc(TU('vv_titre'))}</h3><p class="note5" role="status">…</p></section>`;
+    if (!vvEtat.ok) return `<section class="grp5" data-vv="pas-su"><h3>${esc(TU('vv_titre'))}</h3><p class="note5">${esc(TU('vv_pas_su'))}</p></section>`;
+    const cs = vvEtat.comptes || [], enPause = cs.filter((c) => c.pause), ici = cs.find((c) => c.ici);
+    const ET = { fait: 'vv_e_fait', deja: 'vv_e_deja', 'en-file': 'vv_e_file', echec: 'vv_e_echec', verifier: 'vv_e_verifier' };
+    const lignes = cs.filter((c) => c.pause || c.etat).map((c) => `<div class="rg6" data-vv-compte="${esc(c.uid)}" data-vv-etat="${esc(c.pause ? (c.etat || 'en-file') : (c.etat || 'actif'))}" data-vv-pause="${c.pause ? 'oui' : 'non'}"><span><b>${esc(c.nom)}</b></span><span class="v6">${esc(TU(c.pause ? (ET[c.etat] || 'vv_e_file') : c.etat === 'verifier' ? 'vv_e_verifier' : c.etat === 'en-file' ? 'vv_e_file' : 'vv_e_actif'))}</span></div>`).join('');
+    const conf = vvConfirme ? `<div class="conf5" role="alertdialog" data-vv-confirme="${esc(vvConfirme)}"><span>${esc(TU(vvConfirme === 'tous' ? 'vv_q_tous' : 'vv_q_compte'))}</span><div class="outils"><button type="button" class="vu-btn vu-plein" data-vv-oui${vvEnVol ? ' disabled' : ''}>${esc(TU('vv_oui'))}</button><button type="button" class="vu-btn" data-vv-non>${esc(TU('ra_annuler'))}</button></div></div>` : '';
+    const boutons = vvConfirme ? '' : enPause.length
+      ? `<div class="outils"><button type="button" class="vu-btn vu-plein" data-vv-rentrer${vvEnVol ? ' disabled' : ''}>${esc(TU('vv_rentrer'))}</button></div>`
+      : `<div class="outils"><button type="button" class="vu-btn" data-vv-partir="compte"${vvEnVol || !ici ? ' disabled' : ''}>${esc(TU('vv_partir'))}</button>${cs.length > 1 ? `<button type="button" class="vu-btn" data-vv-partir="tous"${vvEnVol ? ' disabled' : ''}>${esc(TU('vv_partir_tous'))}</button>` : ''}</div>`;
+    return `<section class="grp5" data-vv="${enPause.length ? 'pause' : 'actif'}" data-vv-n="${enPause.length}"><h3>${esc(TU('vv_titre'))}</h3><p class="note5">${esc(TU('vv_sous'))}</p>${lignes}${conf}${vvMsg ? `<p class="note5" role="status" data-vv-msg="${esc(vvMsg.code)}"${vvMsg.ton ? ` data-ton="${vvMsg.ton}"` : ''}>${esc(vvMsg.texte)}</p>` : ''}${boutons}${pq7(`<p>${esc(TU('vv_pourquoi'))}</p>`, ' data-vv-pq')}</section>`;
+  }
+  function vvEnvoyer(quoi, portee) {
+    if (vvEnVol) return; vvEnVol = true; vvMsg = null; rendre();
+    try {
+      chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'vacancesVrm', quoi, portee, confirme: true }, (r) => {
+        void chrome.runtime.lastError; vvEnVol = false; vvConfirme = '';
+        if (r && r.ok) { vvEtat = r; vacEtat = undefined; vvMsg = quoi === 'rentrer' ? { code: 'retour', ton: '', texte: vvRetourTexte(r.repris, r.comptes) } : null; }
+        else vvMsg = { code: (r && r.code) || 'ko', ton: 'ambre', texte: (r && r.raison) || TU('ra_ko') };
+        rendre();
+      });
+    } catch (_) { vvEnVol = false; vvMsg = { code: 'ko', ton: 'ambre', texte: TU('ra_ko') }; rendre(); }
+  }
+  function brancher5783(racine) {
+    { const b = racine.querySelector('[data-pp-passer]'); if (b) b.addEventListener('click', () => { ppEtat = Object.assign({}, ppEtat || {}, { ouvrir: false }); ppCharger('passer'); rendre(); }); }
+    { const b = racine.querySelector('[data-pp-connecter]'); if (b) b.addEventListener('click', () => { formulaireDemande = true; doigt = true; rendre(); }); }
+    { const b = racine.querySelector('[data-pp-garder]'); if (b) b.addEventListener('click', () => { b.disabled = true; ppGarderRythme(); }); }
+    { const b = racine.querySelector('[data-pp-regler]'); if (b) b.addEventListener('click', () => { ongletListe = 'parametres'; parSous = 'cadence'; ranger({ vrmCarteOnglet: ongletListe }); rendre(); }); }
+    { const b = racine.querySelector('[data-pp-rejouer]'); if (b) b.addEventListener('click', () => { ongletListe = 'accueil'; parSous = ''; ranger({ vrmCarteOnglet: ongletListe }); ppCharger('rejouer'); }); }
+    racine.querySelectorAll('[data-rart-envoyer]').forEach((b) => b.addEventListener('click', () => rartEnvoyer(b.getAttribute('data-rart-conv'), b.getAttribute('data-rart-envoyer'))));
+    racine.querySelectorAll('[data-rart-retirer]').forEach((b) => b.addEventListener('click', () => rartEcrire(b.getAttribute('data-rart-conv'), { quoi: 'retirer', id: b.getAttribute('data-rart-retirer') })));
+    racine.querySelectorAll('[data-rart-ouvrir]').forEach((b) => b.addEventListener('click', () => { const c = b.getAttribute('data-rart-ouvrir'); rartForm[c] = Object.assign(rartForm[c] || {}, { ouvert: true, msg: null }); rendre(); }));
+    racine.querySelectorAll('[data-rart-fermer]').forEach((b) => b.addEventListener('click', () => { const c = b.getAttribute('data-rart-fermer'); rartForm[c] = Object.assign(rartForm[c] || {}, { ouvert: false }); rendre(); }));
+    racine.querySelectorAll('[data-rart-sujet-choix]').forEach((s) => s.addEventListener('change', () => { const c = s.getAttribute('data-rart-sujet-choix'); rartForm[c] = Object.assign(rartForm[c] || {}, { sujet: s.value }); }));
+    racine.querySelectorAll('[data-rart-texte]').forEach((t) => t.addEventListener('input', () => { const c = t.getAttribute('data-rart-texte'); rartForm[c] = Object.assign(rartForm[c] || {}, { texte: t.value }); const r = racine.querySelector(`[data-rart-ranger="${c}"]`); if (r) r.disabled = !t.value.trim(); }));
+    racine.querySelectorAll('[data-rart-ranger]').forEach((b) => b.addEventListener('click', () => { const c = b.getAttribute('data-rart-ranger'), f = rartForm[c] || {}; if ((f.texte || '').trim()) rartEcrire(c, { quoi: 'poser', sujet: f.sujet || 'taille', texte: f.texte.trim() }); }));
+    racine.querySelectorAll('[data-vv-partir]').forEach((b) => b.addEventListener('click', () => { vvConfirme = b.getAttribute('data-vv-partir'); vvMsg = null; rendre(); }));
+    { const b = racine.querySelector('[data-vv-oui]'); if (b) b.addEventListener('click', () => vvEnvoyer('partir', vvConfirme)); }
+    { const b = racine.querySelector('[data-vv-non]'); if (b) b.addEventListener('click', () => { vvConfirme = ''; rendre(); }); }
+    { const b = racine.querySelector('[data-vv-rentrer]'); if (b) b.addEventListener('click', () => vvEnvoyer('rentrer', 'tous')); }
   }
   let cadBrouillon = null, cadConfirme = false, cadEtat = null, cadEnVol = false;
   // 5.432 (`gardeprix`) : SON seuil de la garde du prix (Paramètres) et les dernières écritures qu'elle a bloquées.
@@ -8587,6 +8736,7 @@ function vrmVerifVisible(sel) {
     const prets6 = l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter(imprimable) : [];
     const geste6 = prets6.length ? `<section class="sec6 acc6-geste" data-accueil-geste="imprimer"><button type="button" class="vu-btn vu-plein" data-imprimer-n="${esc(prets6.slice(0, 10).map((x) => x.tx).join(','))}"${impEnVol ? ' aria-busy="true"' : ''}>${esc(TU(prets6.length === 1 ? 'imp_un' : 'v9_imp', { n: Math.min(10, prets6.length) }))}</button></section>` : '';
     return `<div class="acc6" data-accueil-page>${restrictionsAccueilHtml()}${aussiIciHtml6()}${miniIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}
+      ${premiersPasHtml()}
       ${geste6}
       ${accueilEtatHtml(e)}
       ${offreAccueilHtml()}
@@ -9118,6 +9268,7 @@ function vrmVerifVisible(sel) {
     const raOuiF = racine.querySelector('[data-ra-confirme="favoris-auto"] [data-ra-oui]'); if (raOuiF) raOuiF.addEventListener('click', (ev) => { ev.stopImmediatePropagation(); const c = raConfirme; raConfirme = null; if (c) rfEnvoyer('favorisAuto', Object.assign({}, c.valeur, { confirme: true })); }, true);
     brancherBleam(racine);   // 5.410.4
     brancher5421(racine);
+    brancher5783(racine);
     brancherRac(racine);   // 22 déc. : répondre aux acheteurs (annuler une réponse prévue)   // 5.421 : réponses rapides, lots, relances, agent
     brancherFile6(racine);   // 5.433 : la file d'actions, la pause, ce que VRM a appris
     brancherRetirer(racine);   // 5.426
@@ -9696,8 +9847,8 @@ function vrmVerifVisible(sel) {
       <section class="grp5"><h3>${esc(TU('r_vrm'))}</h3>${lienVrm('?tab=settings&section=notifications', 'r_notifs')}${lienVrm('?tab=settings', 'r_langue')}</section></div>`;
     const parDetails6 = detailsHtml.replace('<div class="outils">' + outils + '</div>', '<div class="outils">' + [v && v.connecte && !changerCompte ? '<button class="lien" data-changer-vrm>Changer de compte VRM</button>' : '', v && v.connecte ? '<button class="lien" data-rapport>Envoyer un rapport</button>' : ''].join('') + '</div>');
     const parametres5 = grand5 ? parametresHtml6(e, [
-      ['compte', [parSec6('vacances', vacancesHtml(e)), parSec6('cadence', cadenceHtml()), parSec6('exclus', e && e.plateforme === 'vinted' ? membresExclusHtml6() : '', TU('ex_titre')), parSec6('precieux', `${precieuxHtml()}`), parSec6('gardeprix', gardePrixHtml())]],
-      ['extension', [parSec6('methode', commeBleamHtml()), parSec6('appris', apprisHtml()), parSec6('sauvegarde', sauvegardeHtml()), parSec6('serveur', serveurHtml()), parSec6('tiers', tiersHtml()), parSec6('affichage', parAffichage6, TU('par6_affichage')), parSec6('details', parDetails6, TU('c_details'))]],
+      ['compte', [parSec6('vacances', vacancesVrmHtml(e) + vacancesHtml(e), TU('va_titre')), parSec6('cadence', cadenceHtml()), parSec6('exclus', e && e.plateforme === 'vinted' ? membresExclusHtml6() : '', TU('ex_titre')), parSec6('precieux', `${precieuxHtml()}`), parSec6('gardeprix', gardePrixHtml())]],
+      ['extension', [parSec6('methode', commeBleamHtml()), parSec6('appris', apprisHtml()), parSec6('sauvegarde', sauvegardeHtml()), parSec6('serveur', serveurHtml()), parSec6('tiers', tiersHtml()), parSec6('affichage', parAffichage6, TU('par6_affichage')), parSec6('details', parDetails6, TU('c_details')), parSec6('premierspas', `<section class="grp5"><h3>${esc(TU('pp_titre'))}</h3><div class="outils"><button type="button" class="vu-btn" data-pp-rejouer>${esc(TU('pp_revoir'))}</button></div></section>`)]],
     ], connecte && e.toutArrete ? '<div class="outils"><button class="lien" data-tout-reprendre>Reprendre les gestes automatiques</button></div>' : '') : '';
     if (grand5) carte.setAttribute('data-grand', ''); else carte.removeAttribute('data-grand');
     const principal = connecte && e.plateforme === 'vinted' ? favorisFileHtml(e) : '';
