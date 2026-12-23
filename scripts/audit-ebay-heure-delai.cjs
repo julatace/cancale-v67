@@ -15,7 +15,7 @@
 //      À envoyer et le tableau eBay SANS seconde lecture de la date.
 // Tout est INVENTÉ ici (commandes, réponses d'eBay) ; aucun réseau, aucune base réelle.
 // Mutations (copie de l'arbre mutée, l'audit relancé DEPUIS elle, doit être ROUGE) :
-//   seuil · egalite · utc · estime · route · defaut · double
+//   estime · route · double   (seuil, egalite, utc, defaut : retirées avec la « meilleure heure », 23 déc.)
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os');
@@ -37,47 +37,10 @@ const cmd = (id, quand, o = {}) => ({ orderId: id, creationDate: quand, orderPay
 // n ventes à l'heure de Paris `h` (hiver : UTC+1), réparties sur des jours de décembre 2026.
 const ventesA = (pre, h, n, jour0 = 1) => Array.from({ length: n }, (_, i) => cmd(`${pre}-${i}`, new Date(Date.UTC(2026, 11, jour0 + i, h - 1, 15)).toISOString()));
 
-// ── H. LES HEURES DE VENTE ─────────────────────────────────────────────────
-async function sectionH() {
-  const m = await imp('src/ebay/meilleureHeure.js');
-  dit(m.heuresDeVente(null) === null && m.heuresDeVente(undefined) === null, 'H1 commandes illisibles ⇒ null (« pas su »), jamais une analyse vide');
-  // 19 ventes, toutes à 20 h : pas assez ⇒ rien proposé.
-  const a19 = m.heuresDeVente(ventesA('a', 20, 19));
-  dit(a19 && a19.n === 19 && a19.assez === false && a19.meilleureHeure === null && m.prochaineMeilleureHeure(a19, Date.parse('2026-12-09T10:00:00Z')) === null,
-    'H2 19 ventes (moins de 20) : dit « pas assez », aucune heure proposée', JSON.stringify(a19 && { n: a19.n, assez: a19.assez, mh: a19.meilleureHeure }));
-  // 12 ventes à 20 h (Paris) + 8 à 9 h = 20 : 20 h est seule en tête.
-  const L = [...ventesA('b', 20, 12), ...ventesA('c', 9, 8, 13)];
-  const a = m.heuresDeVente(L);
-  dit(a && a.n === 20 && a.assez && a.meilleureHeure && a.meilleureHeure.heure === 20 && a.meilleureHeure.n === 12 && a.parHeure[20] === 12 && a.parHeure[9] === 8 && a.parHeure[19] === 0,
-    'H3 20 ventes : comptées à l\'HEURE DE PARIS (19:15 UTC en décembre = 20 h), 20 h seule en tête avec son nombre', JSON.stringify(a && { mh: a.meilleureHeure, h19: a.parHeure[19], h20: a.parHeure[20] }));
-  // Heure d'été : 18:30 UTC le 15 juillet = 20 h 30 à Paris.
-  const ete = m.heureJourParis(Date.parse('2026-07-15T18:30:00Z'));
-  dit(ete && ete.heure === 20 && ete.jour === 3, 'H4 heure d\'été : 18:30 UTC le 15 juillet = 20 h, un mercredi, à Paris', JSON.stringify(ete));
-  // Une commande relue deux fois compte une fois ; annulée et jamais payée n'entrent pas.
-  const b = m.heuresDeVente([...L, { ...L[0] }, cmd('x1', L[0].creationDate, { cancelStatus: { cancelState: 'CANCELED' } }), cmd('x2', L[0].creationDate, { orderPaymentStatus: 'PENDING' }), cmd('x3', 'pas une date')]);
-  dit(b && b.n === 20 && b.sansDate === 1, 'H5 par n° de commande (doublon compté une fois) ; annulée, impayée et date illisible écartées (la dernière dite à part)', JSON.stringify(b && { n: b.n, sansDate: b.sansDate }));
-  // Égalité en tête : aucune « meilleure » (jamais un départage inventé).
-  const eg = m.heuresDeVente([...ventesA('d', 20, 10), ...ventesA('e', 9, 10, 13)]);
-  dit(eg && eg.assez && eg.meilleureHeure === null && m.prochaineMeilleureHeure(eg, Date.parse('2026-12-09T10:00:00Z')) === null && eg.heures.length === 2,
-    'H6 deux heures à égalité (10 et 10) : aucune meilleure heure, rien proposé, les deux faits restent', JSON.stringify(eg && { mh: eg.meilleureHeure, heures: eg.heures }));
-  // Le prochain instant : meilleur jour seul en tête.
-  // 12 ventes le mardi à 20 h, 8 un autre jour à 9 h (mardi 1er, 8, 15, 22, 29 déc. 2026).
-  const mardis = [1, 8, 15, 22, 29].flatMap((d, k) => [0, 1, 2].map((i) => cmd(`m${d}-${i}`, new Date(Date.UTC(2026, 11, d, 19, 5 + i)).toISOString()))).slice(0, 12);
-  const autres = Array.from({ length: 8 }, (_, i) => cmd('z' + i, new Date(Date.UTC(2026, 11, 3 + (i % 2), 8, i)).toISOString()));   // jeudi 3, vendredi 4
-  const am = m.heuresDeVente([...mardis, ...autres]);
-  const maint = Date.parse('2026-12-09T10:00:00Z');   // mercredi 9 déc., 11 h à Paris
-  const p = m.prochaineMeilleureHeure(am, maint);
-  dit(am && am.meilleurJour && am.meilleurJour.jour === 2 && p && p.iso === '2026-12-15T19:00:00.000Z',
-    'H7 meilleur jour mardi, meilleure heure 20 h ⇒ le prochain mardi 15 déc. à 20 h de Paris (19:00 UTC)', JSON.stringify({ jour: am && am.meilleurJour, p }));
-  // Moins de 20 min avant l'heure : le créneau suivant.
-  const p2 = m.prochaineMeilleureHeure(a, Date.parse('2026-12-09T18:45:00Z'));   // 19 h 45 à Paris, meilleure heure 20 h, pas de meilleur jour seul
-  dit(p2 && p2.iso === '2026-12-10T19:00:00.000Z', 'H8 à 19 h 45 pour 20 h : moins de 20 min ⇒ le lendemain à 20 h (jamais programmé à moins de 20 min)', JSON.stringify(p2));
-  const p3 = m.prochaineMeilleureHeure(a, Date.parse('2026-12-09T18:30:00Z'));
-  dit(p3 && p3.iso === '2026-12-09T19:00:00.000Z' && p3.ms - Date.parse('2026-12-09T18:30:00Z') >= 20 * 60000, 'H9 à 19 h 30 pour 20 h : ce soir même (30 min ≥ 20)', JSON.stringify(p3));
-  // Par compte : les commandes d'un autre compte eBay n'entrent pas.
-  const c = m.commandesDuCompte([{ orderId: 1, _compte: 'principal' }, { orderId: 2, _compte: 'b' }, { orderId: 3 }], 'principal');
-  dit(Array.isArray(c) && c.length === 2 && m.commandesDuCompte(null, 'principal') === null, 'H10 les heures d\'UN compte eBay (celui où l\'annonce part) ; illisible ⇒ null');
-}
+// ── H. RETIRÉE (23 déc., ebay-innov) — Julien : « aucune suggestion où / quand ça se vend ». Les heures de vente comptées et
+// « Programmer à la meilleure heure » sont retirées (src/ebay/meilleureHeure.js supprimé) ; leur absence est gardée par
+// scripts/audit-sans-meilleure-heure-ebay.cjs. La route `publish` avec `scheduleTime` (section P) reste : la programmation
+// choisie par LUI (date et heure qu'il pose) s'en sert.
 
 // ── D. LE DÉLAI D'ENVOI ────────────────────────────────────────────────────
 async function sectionD() {
@@ -104,7 +67,7 @@ async function sectionD() {
   const relit = fichiers.filter((f) => /shipByDate/.test(sansCommentaires(lire(f))));
   dit(!relit.length, 'D7 aucun écran ne relit `shipByDate` lui-même (la date vient de `colisEbay`)', relit.join(','));
   const esp = sansCommentaires(lire('src/ebay/EspaceEbay.jsx'));
-  dit(/delaiEnvoiEbay\(x\.limite/.test(esp) && /<DelaiEnvoiEbay colis=\{colis\}/.test(esp) && !/colis[^;\n]*\.sort\(/.test(esp.slice(esp.indexOf('function DelaiEnvoiEbay'), esp.indexOf('function HeuresVenteEbay'))),
+  dit(/delaiEnvoiEbay\(x\.limite/.test(esp) && /<DelaiEnvoiEbay colis=\{colis\}/.test(esp) && !/colis[^;\n]*\.sort\(/.test(esp.slice(esp.indexOf('function DelaiEnvoiEbay'), esp.indexOf('export function ArgentEbay'))),
     'D8 tableau eBay : le délai de chaque commande à poster, dans l\'ordre de la règle (aucun second tri)');
   const app = sansCommentaires(lire('src/App.jsx'));
   dit(/colis=\{colis\?colis\.aPoster:null\}/.test(app) && /commandes=\{cmd\}/.test(app), 'D9 l\'app passe au tableau les colis de `colisEbay` et les commandes du compte');
@@ -115,7 +78,7 @@ async function sectionD() {
   const mv = sansCommentaires(lire('src/ventes/modeleVentes.js'));
   dit(/delai: f\.delai && typeof f\.delai\.texte === 'string'/.test(mv), 'D12 la rangée « À envoyer » garde le délai fourni par l\'écran (aucun calcul dans le modèle)');
   // Aucune carte de reproche : pas d'ambre / d'avertissement attaché au délai.
-  const bloc = esp.slice(esp.indexOf('function DelaiEnvoiEbay'), esp.indexOf('function HeuresVenteEbay'));
+  const bloc = esp.slice(esp.indexOf('function DelaiEnvoiEbay'), esp.indexOf('export function ArgentEbay'));
   dit(bloc && !/geste|warn|ambre|retard/i.test(bloc.replace(/gris=/g, '')), 'D13 le délai se dit en gris, sans ton de reproche (ni « retard », ni ambre)');
 }
 
@@ -186,12 +149,7 @@ async function sectionP() {
 // ── C. L'ÉCRAN DE PUBLICATION : SON CHOIX, DÉCOCHÉ PAR DÉFAUT ───────────────
 async function sectionC() {
   const eb = sansCommentaires(lire('src/ecrans/Ebay.jsx'));
-  dit(/const \[heureAuto, setHeureAuto\] = React\.useState\(false\)/.test(eb), 'C1 « Programmer à la meilleure heure » est décoché par défaut');
-  dit(!/save\(['"][^'"]*heure/i.test(eb) && /setHeureAuto\(false\); \};/.test(eb), 'C2 le choix n\'est pas retenu d\'une annonce à l\'autre (remis à zéro, jamais rangé)');
-  dit(/if \(heureAuto && prochaineHeure\)/.test(eb) && /\.\.\.\(prog \|\| \{\}\)/.test(eb) && /action: 'publish'/.test(eb), 'C3 l\'heure ne part que case cochée, par la route `publish`');
-  dit(/action: 'pubverify', item: b\.item, scheduleTime: prochaineHeure\.iso/.test(eb) && /askConfirm\(\{ title: tr\('ebh\.conf\.titre'/.test(eb), 'C4 l\'heure vérifiée à blanc chez eBay, puis SA confirmation qui dit l\'heure et les frais');
-  // (11 déc., ebay-publier) Le formulaire dit ce qui manque (« Heure idéale après N ventes eBay de plus », `ebh.peuForm`).
-  dit(/analyseHeures\.assez && prochaineHeure \?/.test(eb) && /tr\('ebh\.peu(?:Form)?'/.test(eb), 'C5 moins de 20 ventes ou aucune heure en tête : la raison, aucune case');
+  void eb;   // (23 déc.) C1–C5 portaient sur la case « meilleure heure », retirée
   // Tout texte visible par tr() ; aucun mot « paire » / « pointure » dans les textes du lot.
   const fr = lire('src/i18n/langues/fr/ebayHeureDelai.js');
   dit(fr.length > 0 && !/paire|pointure|sneaker|basket/i.test(fr.replace(/^\/\/.*$/gm, '')), 'C6 textes du lot sans « paire », « pointure » ni exemple de chaussure');
@@ -212,17 +170,13 @@ function copieArbre() {
 }
 const remplace = (d, rel, a, b) => { const f = path.join(d, rel); const s = fs.readFileSync(f, 'utf8'); if (!s.includes(a)) throw new Error('mutation sans prise : ' + rel); fs.writeFileSync(f, s.replace(a, b)); };
 const MUTATIONS = {
-  seuil: (d) => remplace(d, 'src/ebay/meilleureHeure.js', 'export const VENTES_MIN = 20;', 'export const VENTES_MIN = 10;'),
-  egalite: (d) => remplace(d, 'src/ebay/meilleureHeure.js', 'return idx < 0 || egal ? null : { i: idx, n: max };', 'return idx < 0 ? null : { i: idx, n: max };'),
-  utc: (d) => remplace(d, 'src/ebay/meilleureHeure.js', "const PARIS = 'Europe/Paris';", "const PARIS = 'UTC';"),
   estime: (d) => remplace(d, 'api/_lib/ebay-a-expedier.js', 'return ts.length ? Math.min(...ts) : null;', 'return ts.length ? Math.min(...ts) : (Date.parse((o && o.creationDate) || "") + 3 * 86400000 || null);'),
   route: (d) => remplace(d, 'api/ebay.js', 'uuid: uuidPub, scheduleTime: quandPub };', "uuid: uuidPub, scheduleTime: '' };"),
-  defaut: (d) => remplace(d, 'src/ecrans/Ebay.jsx', 'const [heureAuto, setHeureAuto] = React.useState(false);', 'const [heureAuto, setHeureAuto] = React.useState(true);'),
   double: (d) => remplace(d, 'src/ebay/EspaceEbay.jsx', '{colis.map((x, i) => {', '{[...colis].sort((a, b) => String(a.titre).localeCompare(String(b.titre))).map((x, i) => {'),
 };
 
 (async () => {
-  for (const [nom, f] of [['H', sectionH], ['D', sectionD], ['P', sectionP], ['C', sectionC]]) await essaie('section ' + nom, f);
+  for (const [nom, f] of [['D', sectionD], ['P', sectionP], ['C', sectionC]]) await essaie('section ' + nom, f);
   if (!process.env.RACINE && !process.argv.includes('--sans-mutations')) {
     for (const nom of Object.keys(MUTATIONS)) {
       const d = copieArbre();

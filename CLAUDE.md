@@ -461,6 +461,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **23 déc. · eBay : N° VRM + filigrane dès 19,99 € (CGV v9) ; N° d'une annonce eBay gardé / repris par le filigrane / neuf + SKU, liaison qui propose le N° de l'achat relié ; ventes eBay par pays (constat) ; programmer depuis Nouvel article (eBay si gratuit, sinon VRM)** · `2026-12-23-ebay-complet.md` · geste : aucun.
+- **23 déc. · eBay : prix par pays + .co.uk en £ saisies ; note de qualité, titre (19,99) ; envoi hors UE expliqué** · `2026-12-23-ebay-innov.md` · geste : aucun.
 - **23 déc. · « Publier sur 2 sites » : Vinted + eBay, deux colonnes (onglets au téléphone), chaque site indépendant (Vinted en file si l'extension n'est pas là, eBay par son API, livraison eBay jamais gratuite)** · `2026-12-23-publier-deux-sites.md` · banc `publier-deux-sites` · geste : aucun.
 - **23 déc. · Vinted + eBay : fiche eBay à un seul état, formulaire eBay aux trois sources communes ; 3 architectures À VALIDER (A recommandée)** · `2026-12-23-vinted-ebay-archi.md` · geste : choisir A, B ou C.
 

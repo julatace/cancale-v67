@@ -119,9 +119,12 @@ import { ChoixLotEbay, ResumeLotEbay, PlancherLotEbay, DetailsArticleEbay } from
 import { ChoixPrixEbay, LignePrixChoix } from '../ebay/ChoixPrixEbay.jsx';   // (22 déc., ebay-plus-22dec) SON choix de prix eBay (même prix, même net, + X %, à chaque fois)
 import { choixPrixEbay, prixSelonChoix, modeleFraisEbay, avecFraisPublies } from '../ebay/prixMemeNet.js';
 import { commandeEbayEngagee as commandeEbayEngageeRegle } from '../../api/_lib/ventes-regle.js';   // (19 nov.) le lien posé à la publication, par identité
-import { heuresDeVente, prochaineMeilleureHeure, commandesDuCompte } from '../ebay/meilleureHeure.js';   // (9 déc., lot ebay-heure-delai) la mise en ligne à la bonne heure
+import { commandesDuCompte } from '../ebay/commandesCompte.js';   // (23 déc.) « la meilleure heure » retirée (Julien : aucune suggestion où / quand ça se vend)
 import { motsInsecables } from '../motsInsecables.jsx';
 import { MarqueNouveau } from '../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : une commande eBay captée pas encore vue
+import { aspectsDepuisFiche } from '../ebay/vintedVersEbay.js';   // (23 déc., ebay-innov) remplir depuis la fiche, en un toucher
+import { QualiteFormulaire } from '../ebay/QualiteAnnonce.jsx';   // (23 déc., ebay-innov) la qualité de l'annonce avant de publier
+import { iaHorsOffre } from '../abonnement/IaHorsOffre.jsx';   // (23 déc., ebay-innov) les aides à la publication dès 19,99 €
 import { AFaireSite } from '../plateformes/AFaireSite.jsx';   // (14 nov., refonte visible) « À faire · N › »
 import { BarreOutils, Filtres } from '../ui/index.js';   // (14 nov., passe 2) « Gel-1130 » ne se coupe pas au trait d'union
 const FactureEbayParesseuse = lazySur(() => import('../FactureAutres.jsx').then((m) => ({ default: m.FactureAutreVente })));
@@ -1029,13 +1032,8 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   const plusieursPub = Array.isArray(comptesPub) && comptesPub.length >= 2;
   const comptePub = (compteChoisi && comptesPub.some((c) => c.ref === compteChoisi)) ? compteChoisi : compteDefaut;
   const nomComptePub = nomCompteEbay(comptesPub.find((c) => c.ref === comptePub) || { principal: true });
-  // ── (9 déc., lot ebay-heure-delai) « PROGRAMMER À LA MEILLEURE HEURE » — SON choix, ÉTEINT par défaut (jamais retenu
-  // d'une annonce à l'autre). Les heures sont celles de SES ventes eBay sur CE compte (src/ebay/meilleureHeure.js) : moins
-  // de 20 ventes, ou aucune heure seule en tête ⇒ rien n'est proposé. Coché : la publication part par la MÊME route
-  // (`publish`) avec `scheduleTime` — eBay la met en ligne lui-même à cette heure, frais revérifiés avant.
-  const [heureAuto, setHeureAuto] = React.useState(false);
-  const analyseHeures = React.useMemo(() => heuresDeVente(commandesDuCompte(commandes, comptePub)), [commandes, comptePub]);
-  const prochaineHeure = analyseHeures && analyseHeures.assez ? prochaineMeilleureHeure(analyseHeures, Date.now()) : null;
+  // (23 déc., ebay-innov) « Programmer à la meilleure heure » RETIRÉ — Julien : aucune suggestion où / quand ça se vend
+  // (`audit-sans-meilleure-heure-ebay`). La programmation choisie par LUI reste ailleurs (programmationEbay).
   const quandTr = (ms) => dateTr(ms, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
   // ── LE BROUILLON EN COURS (5 octobre) ──
   const [brouillonId, setBrouillonId] = React.useState(null);     // null = nouvelle annonce
@@ -1649,22 +1647,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
       });
       if (!ok) return;
     }
-    // (9 déc., lot ebay-heure-delai) PROGRAMMÉE À LA MEILLEURE HEURE (case cochée par lui) : N° exigé, l'heure vérifiée à
-    // blanc chez eBay (frais de CETTE heure), puis SA confirmation qui dit l'heure et les frais. Rien ne part sans elle.
-    let prog = null;
-    if (heureAuto && prochaineHeure) {
-      if (!b.item.numero) { setRes({ err: tr('ebh.sansNumero') }); return; }
-      setVerif(true);
-      const v = await appelEbay({ action: 'pubverify', item: b.item, scheduleTime: prochaineHeure.iso, ...corpsCompteEbay(comptePub) });
-      setVerif(false);
-      if (!(v.j && v.j.ok)) { setCheck({ err: tr('ebh.refus', { raison: (v.j && v.j.error) || '' }), ebay: erreurEbay(v.j) }); return; }
-      const fr = v.j.frais && typeof v.j.frais.total === 'number' ? v.j.frais.total : (typeof v.j.fees === 'number' ? v.j.fees : null);
-      if (fr == null) { setCheck({ err: tr('ebh.fraisPasSu') }); return; }
-      const quandT = quandTr(prochaineHeure.ms);
-      const ok = await askConfirm({ title: tr('ebh.conf.titre', { quand: quandT }), desc: [tr('ebh.conf.seul'), tr('ebh.conf.frais', { montant: eurEbay(fr) })].join('\n\n'), ok: tr('ebh.conf.ok'), cancel: tr('ebh.conf.annuler') });
-      if (!ok) return;
-      prog = { scheduleTime: prochaineHeure.iso, uuid: uuidEnvoiEbay(), fraisVus: fr };
-    }
+    const prog = null;   // (23 déc.) plus de « meilleure heure » : la mise en ligne part tout de suite
     setBusy(true); setRes(null); setCheck(null);
     // (11 nov., lot suivi-travail) La feuille « VRM travaille » : envoi, puis la réponse d'eBay telle quelle.
     const t = suivi.demarrer({ sorte: 'publier-ebay', titre: 'Publier sur eBay', etapes: [['envoi', 'Envoi de l’annonce à eBay'], ['accepte', 'Mise en vente acceptée par eBay ✓']],
@@ -2087,6 +2070,16 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
               <textarea ref={refDescEb} value={desc} onChange={e => setDesc(e.target.value)} rows={4} placeholder={tr('td.etatParticularitesAuthenticiteTitre')} style={{ ...inp, resize: 'vertical', lineHeight: 1.5 }} />
             </BlocEbay>
 
+            {/* (23 déc., ebay-innov chantiers 9-10) LA QUALITÉ DE L'ANNONCE : note sur 100, ce qui manque nommé, correction en un
+                toucher (titre fait pour la recherche, caractéristiques depuis la fiche). Ouverte dès 19,99 € ; en dessous, éteinte. */}
+            <QualiteFormulaire titre={titre} attributs={cat.attributs} valeurs={asp} photos={urls.length} description={desc}
+              fiche={{ marque: (pairSel && pairSel.marque) || '', taille: (pairSel && pairSel.taille) || '', couleur: (pairSel && pairSel.couleur) || '' }}
+              etat={(cat.conditions && (cat.conditions.find((c) => c.id === cond) || {}).label) || ''} horsOffre={iaHorsOffre()}
+              surTitre={(t) => { setTitre(t.slice(0, 80)); setCheck(null); }}
+              surAspects={() => { const r = aspectsDepuisFiche(cat.attributs, { marque: (pairSel && pairSel.marque) || '', taille: (pairSel && pairSel.tailleVinted) || '', couleur: (pairSel && pairSel.couleur) || '', genre: (pairSel && pairSel.genre) || '' });
+                setAsp((v) => { const n = { ...v }; for (const [k, x] of Object.entries(r.aspects)) if (!String(n[k] || '').trim()) n[k] = x; return n; }); setCheck(null); allerAuBloc('aspects'); }}
+              surAller={(b) => { if (b === 'description') { try { refDescEb.current && refDescEb.current.focus(); } catch (_) {} } else allerAuBloc(b); }}/>
+
             {/* Vérif à blanc : eBay contrôle tout et donne les frais, sans rien créer. */}
             {/* Les frais LUS PAR NOM (5 octobre) : le total est `ListingFee`,
                 jamais la somme de tous les frais (elle doublait). Absent ⇒ « — ». */}
@@ -2096,17 +2089,6 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
               ? <div data-ebay-erreur={check.ebay.cle} style={{ fontSize: 13, color: C.text, background: `${C.warn}12`, border: `1px solid ${C.warn}`, borderRadius: 12, padding: '10px 12px', lineHeight: 1.5 }}><b>{check.ebay.phrase}</b><br/>{check.ebay.geste}{check.ebay.brut ? <Pourquoi>{tr('ebay.err.ebayDit', { message: check.ebay.brut })}</Pourquoi> : null}</div>
               : <div style={{ fontSize: 13, color: C.warn, background: `${C.warn}12`, border: `1px solid ${C.warn}`, borderRadius: 12, padding: '10px 12px', lineHeight: 1.5 }}>⚠️ eBay signale : {check.err}<br /><span style={{ color: C.muted }}>Rien n'a été publié — corrige et revérifie.</span></div>)}
 
-            {/* (9 déc., lot ebay-heure-delai) « Programmer à la meilleure heure » : SON choix, décoché par défaut. Moins de
-                20 ventes eBay, ou aucune heure seule en tête : la raison, aucune case. */}
-            {analyseHeures ? (analyseHeures.assez && prochaineHeure ? (
-              <label data-ebh-programmer={heureAuto ? '1' : '0'} data-ebh-quand={prochaineHeure.iso} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, boxSizing: 'border-box', border: `1px solid ${C.border}`, borderRadius: 12, background: C.card, padding: '10px 12px', cursor: 'pointer' }}>
-                <input type="checkbox" checked={heureAuto} onChange={(e) => { setHeureAuto(e.target.checked); setCheck(null); }} style={{ width: 22, height: 22, accentColor: C.accent, flexShrink: 0, margin: 0 }}/>
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text }}>{tr('ebh.programmer')}</span>
-                  <span style={{ display: 'block', fontSize: 12, color: C.muted, marginTop: 2, lineHeight: 1.4 }}>{tr('ebh.programmer.quand', { quand: quandTr(prochaineHeure.ms), ventes: tr('ebh.nVentes', { n: analyseHeures.meilleureHeure.n }), h: analyseHeures.meilleureHeure.heure })}</span>
-                </span>
-              </label>)
-              : <div data-ebh-rien={analyseHeures.assez ? 'aucune' : 'peu'} data-ebh-n={analyseHeures.n} style={{ fontSize: 12, color: C.muted, lineHeight: 1.45 }}>{analyseHeures.assez ? tr('ebh.aucune') : tr('ebh.peuForm', { n: Math.max(1, analyseHeures.min - analyseHeures.n) })}</div>) : null}
             {/* (9 déc., ebay-accompagnement) AVANT de publier ou de modifier un brouillon : l'annonce comme l'acheteur la verra, faite
                 de l'item EXACT que « Publier » enverrait (`buildItem`), jamais du formulaire. Rien ne part d'ici. */}
             <BoutonNatif variante="texte" onClick={() => { const b = buildItem(); setApercuAch(b.err ? { err: b.err } : { item: b.item }); }} attrs={{ 'data-ebay-apercu-acheteur': '' }}>{tr('ebay.apercu.ouvrir')}</BoutonNatif>

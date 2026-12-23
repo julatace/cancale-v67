@@ -20,7 +20,7 @@ const RACINE = process.env.VRM_RACINE ? path.resolve(process.env.VRM_RACINE) : p
 const MUTATION = process.argv.includes('--mutation');
 const lire = (f, R = RACINE) => { try { return fs.readFileSync(path.join(R, f), 'utf8'); } catch (_) { return ''; } };
 
-const FICHIERS = ['src/ebay/stats/regles.js', 'src/statsVentes.js', 'src/ebay/meilleureHeure.js', 'src/dateParis.js', 'api/_lib/ebay-stats.js', 'api/_lib/fetch-delai.js'];
+const FICHIERS = ['src/ebay/stats/regles.js', 'src/statsVentes.js', 'src/ebay/commandesCompte.js', 'src/dateParis.js', 'api/_lib/ebay-stats.js', 'api/_lib/fetch-delai.js'];
 function copie(mut) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ebst-'));
   fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
