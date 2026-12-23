@@ -41,6 +41,10 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  { id: 'messages-photo-partout', date: '2026-12-23', titre: 'Envoyer une photo, Messages partout', phrase: 'Le « + » du champ ; Messages en haut de chaque écran.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (23 déc., achats-retraits-cartes) Julien, capture iPhone : « je sais toujours pas où aller », « QR » en gros, « Date limite pas sue ».
+  { id: 'design-partout-23dec', date: '2026-12-23', titre: 'Écrans plus nets : rien de coupé', phrase: 'Argent, Ventes, Statistiques, Aujourd’hui : alignés et lisibles.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'retraits-ou-aller', date: '2026-12-23', titre: 'À retirer : où aller, le QR', phrase: 'Itinéraire, suivi, « Afficher le QR », date estimée.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-lieu]' },
   // (22 déc. soir, ebay-fini) Julien : « tous les articles de ce compte-là, tu les mets sur eBay, et pas les autres ».
   // (22 déc. soir, ebay-fini) L'écran des étiquettes eBay : réglage éteint, adresse de départ, colis, « Acheter et imprimer ».
   { id: 'ebay-etiquettes', date: '2026-12-22', titre: 'eBay : tes étiquettes depuis VRM', phrase: 'À allumer toi-même, payées sur ton compte eBay.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
@@ -55,9 +59,6 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'marge-site-detail', date: '2026-12-22', titre: 'Chaque site : reçu, achat, frais', phrase: 'Le détail sous la marge par plateforme.', tab: 'stats', pour: 'tous', mode: 'complet', sites: ['tous'], cible: '[data-mp-detail]' },
   // (22 déc., ebay-niveau) La même vente eBay disait 150 € dans « À envoyer » et 130,50 € dans « Toutes » : un seul montant, le reçu.
   { id: 'ebay-montant-unique', date: '2026-12-22', titre: 'eBay : un seul montant par vente', phrase: 'Ce que tu reçois, sur chaque onglet de Ventes.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['ebay'] },
-  // (23 déc., achats-retraits-cartes) Julien, capture iPhone : « je sais toujours pas où aller », « QR » en gros, « Date limite pas sue ».
-  { id: 'design-partout-23dec', date: '2026-12-23', titre: 'Écrans plus nets : rien de coupé', phrase: 'Argent, Ventes, Statistiques, Aujourd’hui : alignés et lisibles.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  { id: 'retraits-ou-aller', date: '2026-12-23', titre: 'À retirer : où aller, le QR', phrase: 'Itinéraire, suivi, « Afficher le QR », date estimée.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-lieu]' },
   // (22 déc., saisie-serie-prix) CLAUDE.md §5 : le chiffre faux redevient la porte — « Coût d'achat · N/M » ouvre la saisie en série.
   { id: 'saisie-serie-prix-ventes', date: '2026-12-22', titre: 'Coût d’achat : tout compléter d’un toucher', phrase: 'Depuis Ventes, la fiche, Argent ou Paramètres.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (22 déc., ticket-achat) Julien (idée validée) : « photo d'un ticket de caisse ⇒ prix d'achat ». Lu sur l'appareil ; chaque
@@ -233,8 +234,6 @@ export const NOUVEAUTES = Object.freeze([
   // (21 déc., porte-entete-argent) Julien : « répartition par marque en camembert », « la carte plus haut, un camembert par pays »,
   // « les statistiques d'achat dans Argent » (src/RepartitionsArgent.jsx).
   { id: 'argent-marques-pays', date: '2026-12-21', titre: 'Argent : par marque et par pays', phrase: 'Touche une part pour voir ses ventes.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'], cible: '[data-rep-marques]' },
-  // (21 déc., offres-finales) Julien : « l'offre gratuite… 10 € l'extension avec absolument tout… 20 € absolument tout ».
-  { id: 'offres-finales', date: '2026-12-21', titre: 'Trois offres : Gratuit, Extension, Tout VRM', phrase: 'Gratuit, 10 € l’extension, 20 € tout VRM avec Kops.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },
   // (21 déc., kops-tout) Julien : « on capte également les points relais, enfin, on capte absolument tout de Kops ».
   // (21 déc., messages-favoris-21dec) Julien : favoris dans Messages — nouveaux à cocher, envoyés, « la prochaine fois » sauf s'ils écrivent.
   { id: 'messages-favoris', date: '2026-12-21', titre: 'Favoris dans Messages, à cocher', phrase: 'Envoie ou programme, sauf s’ils t’écrivent avant.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-msg-seg="favoris"]' },

@@ -309,7 +309,10 @@ function FilEbay({ x, onFerme, onEnvoye }) {
 }
 
 // L'initiale d'un compte (sans le « @ » ni la ponctuation de tête).
-export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, rendreVinted, lireVinted, compteOnglet = '', pairesLues = true, onFavoris = null }) {
+// (23 déc., nouvelle navigation — un espace par site, Julien) `site` : un site IMPOSÉ ('vinted', 'ebay'…) — la liste ne montre que
+// ses conversations et la puce des sites disparaît (le filtre des comptes reste) ; absent : tous les sites, filtres visibles.
+// L'écran ne suppose jamais d'où il est ouvert (rond de la tête, onglet d'un espace, barre principale).
+export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, rendreVinted, lireVinted, compteOnglet = '', pairesLues = true, onFavoris = null, site = '' }) {
   React.useEffect(() => { chargerCssConversationV4(); }, []);   // (10 déc.) la feuille d'une conversation, demandée d'avance
   const autres = useAutresSites();
   const [ebayTous, relireEbay] = useEbayTous();
@@ -374,7 +377,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   const poserSites = React.useCallback((l) => { leverSiteMessages(); setSiteLien(''); poserSitesRetenu(l); }, [poserSitesRetenu]);
   const [choixComptes, poserComptes] = useFiltreComptes('messages', (AUTH.user && AUTH.user.id) || '');
   const optionsSites = React.useMemo(() => { const n = {}; for (const f of fils) for (const p of f.plateformes) n[p] = (n[p] || 0) + 1; return ORDRE_FILTRE.filter((s) => n[s] > 0).map((s) => ({ cle: s, n: n[s] })); }, [fils]);
-  const sitesF = sitesMontresMessages(siteLien, sitesEffectifs(choixSites.join(','), optionsSites));
+  const sitesF = site ? [site] : sitesMontresMessages(siteLien, sitesEffectifs(choixSites.join(','), optionsSites));
   const offreDe = (f) => { const o = f.convs.filter((c) => c.offre).map((c) => c.offre); return o.length ? o[o.length - 1] : null; };
   // (28 nov.) Les nombres des vues suivent le filtre Site + Compte (un total partiel ne se présente pas comme complet, §5).
   const nOffresDe = (l) => l.filter((f) => offreDe(f)).length;
@@ -609,7 +612,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   return (
     <div data-fils-tous={chargement ? 'charge' : String(fils.length)} data-fils-sources={sources.map(([p, s]) => p + ':' + s).join(',')}>
       {telV4 ? null : fils.length ? <div className="n-fsc-colle vrm-ms-fsc" data-fsc-haut="" data-msg-site={sitesF.join(',') || 'tous'} data-msg-compte={comptesF.join(',') || 'tous'}>
-        <BarreSitesComptes ecran="messages" seulSansToutes total={fils.length} sites={optionsSites} choixSites={sitesF} onSites={poserSites}
+        <BarreSitesComptes ecran="messages" seulSansToutes total={fils.length} sites={site ? [] : optionsSites} choixSites={sitesF} onSites={poserSites}
           comptes={comptesFils.map((x) => ({ cle: x.cle, libelle: x.libelle, site: x.site, n: x.n }))} choixComptes={comptesF} onComptes={poserComptes}/>
       </div>
       // (8 déc., cases-fixes-2) Pendant la lecture, la MÊME rangée (Toutes · Comptes) tient sa place : elle naissait au-dessus
@@ -792,7 +795,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
           <RangeeNatif titre={tr('v4.menu')} icone={<Icon name="grid" size={20}/>} fin="chevron" onClick={() => { setFeuilleV4(false); try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }} attrs={{ 'data-msg-v4-menu': '' }}/>
         </GroupeNatif>
         {fils.length ? <div className="vrm-ms-fsc" data-msg-site={sitesF.join(',') || 'tous'} data-msg-compte={comptesF.join(',') || 'tous'} data-msg-v4-filtres="">
-          <BarreSitesComptes ecran="messages" seulSansToutes total={fils.length} sites={optionsSites} choixSites={sitesF} onSites={poserSites}
+          <BarreSitesComptes ecran="messages" seulSansToutes total={fils.length} sites={site ? [] : optionsSites} choixSites={sitesF} onSites={poserSites}
             comptes={comptesFils.map((x) => ({ cle: x.cle, libelle: x.libelle, site: x.site, n: x.n }))} choixComptes={comptesF} onComptes={poserComptes}/>
         </div> : null}
         <StatutExtensionMessages/>

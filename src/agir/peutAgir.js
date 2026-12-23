@@ -48,6 +48,9 @@ export const NOMS_SITES_AGIR = { vinted: 'Vinted', leboncoin: 'Leboncoin', vesti
 export const GESTES_AGIR = Object.freeze({
   vinted: Object.freeze({
     repondre: { cap: 'messagerie', dist: 'repondre' },
+    // (23 déc., ext. 5.784 `photomessage`) SES photos dans une conversation (la commande `photo`, les requêtes de la page) ; une
+    //    extension plus ancienne refuserait la commande : jamais promis (`capExigee` : « Mets l'extension à jour »).
+    photo: { cap: 'photomessage', dist: 'photo', distCap: 'photomessage', capExigee: true },
     offre: { cap: 'messagerie', dist: 'accepter' },        // refuser · contre-offre (même capacité, même voie)
     // 5.463 (`accepteroffre`, 29 nov.) : ACCEPTER depuis les messages — l'extension ouvre la conversation, touche « Accepter » de
     //    Vinted, le VOIT accepté, et passe la garde du prix à la main ; une extension plus ancienne ne le promet pas.

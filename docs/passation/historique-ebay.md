@@ -2055,3 +2055,7 @@ sur « En route ». Maintenant : la rangée = le reçu partout (frais pas lus �
 propriétaire prouvé par `VRM_OWNER_UID` garde eBay quand `vrm_acces` ne répond pas (`api/ebay.js`, même règle que
 `decisionServeur`). Audits eBay recalés sur la vraie forme de `vrm_acces` (un objet). Preuves : `audit-ebay-parite`
 W10-W11 (13/13 mutations rouges), banc `ebay-parite` V3. Geste de Julien : aucun.
+
+
+### Train eBay, ligne d'état (déplacée de CLAUDE.md §9 le 23 déc., telle quelle)
+- **22 déc. soir · Train eBay** (`claude/train-ebay-22dec`) : eBay fini + Statistiques ; eBay « Bientôt » pour les clients · `2026-12-22-ebay-fini.md` · geste : le test réel (`docs/lancement/ebay-test-reel.md`).

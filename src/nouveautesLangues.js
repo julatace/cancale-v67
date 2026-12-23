@@ -48,6 +48,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['eBay: un solo importo per vendita', 'Quello che ricevi, in ogni scheda Vendite.'],
     de: ['eBay: ein Betrag pro Verkauf', 'Was du erhältst, auf jedem Verkäufe-Tab.'],
   },
+  'messages-photo-partout': {
+    en: ['Send a photo, Messages everywhere', 'The “+” by the field; Messages at the top of every screen.'],
+    es: ['Enviar una foto, Mensajes en todas partes', 'El «+» del campo; Mensajes arriba en cada pantalla.'],
+    it: ['Invia una foto, Messaggi ovunque', 'Il «+» del campo; Messaggi in alto in ogni schermata.'],
+    de: ['Foto senden, Nachrichten überall', 'Das „+“ am Feld; Nachrichten oben auf jedem Bildschirm.'],
+  },
   'saisie-serie-prix-ventes': {
     en: ['Purchase cost: fill everything in one tap', 'From Sales, the item card, Money or Settings.'],
     es: ['Coste de compra: completar todo de un toque', 'Desde Ventas, la ficha, Dinero o Ajustes.'],
