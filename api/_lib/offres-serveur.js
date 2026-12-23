@@ -22,6 +22,7 @@ import {
 import { plateformePO, plateformeOuverte, estProprietaireInstallation, PHRASE_BIENTOT } from './plateformes-ouvertes.js';   // (22 déc., Julien) « Bientôt »
 import { ESSAI_JOURS } from './essai-regle.js';
 import { etatPlaces, COMPTE_VINTED, GEL_PLACE_JOURS } from './places-offre.js';   // (21 déc., premier lancement)
+import { createHash } from 'crypto';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -233,7 +234,48 @@ const PHRASES = {
   kops: 'Kops est dans l’offre Tout VRM (20 €) : rien n’est lu. Change d’offre dans VRM (Paramètres → Abonnement).',
   filigrane: 'Avec Tout VRM : l’ancienne annonce reconnue et ton N° suivi. Change d’offre dans VRM (Paramètres → Abonnement).',
   compteInconnu: 'L’extension n’a pas dit quel compte Vinted agit : rien n’est parti. Mets l’extension à jour.',
+  // (23 déc., Julien : « un compte Vinted connecté sur VRM ne peut pas être utilisé par un autre compte VRM »)
+  compteAutre: 'Ce compte Vinted est déjà relié à un autre compte VRM : rien n’est parti. Écris au support si c’est le tien.',
 };
+
+// ── UN COMPTE VINTED = UN COMPTE VRM, AUSSI À LA PORTE DES GESTES (23 déc. 2026, lot accueil-parcours) ─────────────
+// Julien : « quelqu'un ne peut pas créer plein de comptes VRM à la suite pour utiliser tous les abonnements gratuits ».
+// La liaison le tenait déjà (api/vinted-connect.js, index unique global de `vinted_accounts`) ; la porte des gestes, non :
+//   1. un geste pour un compte Vinted RELIÉ À UN AUTRE compte VRM est refusé (`compte-autre`), quelle que soit l'offre ;
+//   2. les quotas du Gratuit se comptent AUSSI sur le compte Vinted (un propriétaire de compteur dérivé de son identifiant,
+//      `ownerCompteVinted`) : délier puis relier ailleurs ne remet pas le mois à zéro ;
+//   3. un essai sans carte en cours ne vaut pas pour un compte Vinted dont l'essai a DÉJÀ été pris par un autre compte VRM
+//      (`essais_gratuits`, clé `vinted:…`) : ses gestes suivent la règle hors essai (le Gratuit, ses quotas).
+// « Pas su » : refusé quand l'abonnement est obligatoire ; avant l'ouverture des paiements, rien ne change (comme les places).
+// scripts/audit-compte-vinted-unique.cjs l'exécute, rouge sur le code d'avant, et le mute.
+export function ownerCompteVinted(compte) {
+  const h = createHash('sha256').update('vrm-quota:vinted:' + String(compte)).digest('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+// Le compte VRM qui a relié ce compte Vinted : son uuid, `null` (personne) ou `undefined` (pas su).
+export async function proprietaireVinted(compte) {
+  const S = service();
+  if (!S || !uidValide(compte)) return undefined;
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/vinted_accounts?vinted_user_id=eq.${encodeURIComponent(String(compte))}&select=owner&limit=1`, { headers: sbCle(S) });
+    if (!r.ok) return undefined;
+    const j = await r.json();
+    if (!Array.isArray(j)) return undefined;
+    return j[0] && j[0].owner ? String(j[0].owner) : null;
+  } catch (_) { return undefined; }
+}
+// L'essai de ce compte Vinted a-t-il déjà été pris par UN AUTRE compte VRM ? true · false · `undefined` (pas su).
+export async function essaiVintedAilleurs(compte, owner) {
+  const S = service();
+  if (!S || !uidValide(compte)) return undefined;
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/essais_gratuits?cle=eq.${encodeURIComponent('vinted:' + String(compte))}&select=owner&limit=1`, { headers: sbCle(S) });
+    if (!r.ok) return undefined;
+    const j = await r.json();
+    if (!Array.isArray(j)) return undefined;
+    return !!(j[0] && String(j[0].owner || '') !== String(owner));
+  } catch (_) { return undefined; }
+}
 
 // ── LA PORTE DES GESTES : POST /api/compte?mode=permis { sorte, site, cle?, verifier? } ─────────────────────────
 // L'extension la demande AVANT chaque geste chez un site (republier, message à un favori, relier un achat, offre,
@@ -250,11 +292,29 @@ export async function decisionServeur(owner, acc, sorte, site, { cle = null, ver
   if (!acc || typeof acc !== 'object') return { ok: false, status: 503, plan: null, raison: 'pas-su', message: PHRASES.pasSu };
   const p = await planServeur(owner, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, maintenant });
   if (p.pasSu) return { ok: false, status: 503, plan: null, raison: 'pas-su', message: PHRASES.pasSu };
-  const d = decisionGeste(p.regle, site, sorte, { cle, verifier });
-  if (!d.ok) return { ok: false, status: 403, plan: p.plan, raison: d.raison, message: PHRASES[d.raison] };
+  // (23 déc.) Un compte Vinted, un compte VRM : le geste d'un compte relié ailleurs ne part pas ; un essai déjà pris par ce
+  // compte Vinted ailleurs ne s'applique pas à lui (la règle hors essai) — voir `ownerCompteVinted` plus haut.
+  const vintedDit = plateformeDe(site) === 'vinted' && uidValide(compte) && !acc.proprietaire;
+  let regle = p.regle, planGeste = p.plan;
+  if (vintedDit) {
+    const chez = await proprietaireVinted(compte);
+    // Un bordereau (obligation d'envoi, l'acheteur a payé) ne s'arrête jamais sur un « pas su ».
+    if (chez === undefined && acc.obligatoire === true && sorte !== 'bordereau') return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };
+    if (chez && chez !== String(owner)) return { ok: false, status: 403, plan: p.plan, raison: 'compte-autre', message: PHRASES.compteAutre };
+    if (p.essai && essaiEnCours(p.essai, maintenant)) {
+      const horsEssai = planEffectif({ proprietaire: false, obligatoire: !!acc.obligatoire, statut: p.ligne === undefined ? undefined : (p.ligne ? String(p.ligne.statut || '') : ''), planAbonnement: p.ligne && planValide(p.ligne.plan) ? p.ligne.plan : null, essai: null, maintenant });
+      if (horsEssai !== p.plan) {
+        const ailleurs = await essaiVintedAilleurs(compte, owner);
+        if (ailleurs === undefined && acc.obligatoire === true && sorte !== 'bordereau') return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };
+        if (ailleurs === true) { planGeste = horsEssai; regle = regleVentes({ plan: horsEssai }); }
+      }
+    }
+  }
+  const d = decisionGeste(regle, site, sorte, { cle, verifier });
+  if (!d.ok) return { ok: false, status: 403, plan: planGeste, raison: d.raison, message: PHRASES[d.raison] };
   // (21 déc.) LE COMPTE VINTED du geste : dans les places de l'offre (Gratuit 1, Extension 5). Une offre qui limite et un
   // compte pas dit (extension d'avant) ou pas lu ⇒ refusé ; au-delà ⇒ refusé, avec la phrase et le bouton d'offre.
-  const max = droitsDuPlan(p.plan).comptesVinted;
+  const max = droitsDuPlan(planGeste).comptesVinted;
   // (22 déc., QA D4) Un BORDEREAU n'est jamais refusé pour un compte : c'est une obligation d'envoi (l'acheteur a payé).
   // (22 déc., QA D3) Une VÉRIFICATION lit la place sans la prendre ; seul le vrai geste en prend une.
   // (22 déc., avant la 063/064) Tant que l'abonnement n'est PAS obligatoire (la production aujourd'hui), aucune porte de
@@ -262,19 +322,30 @@ export async function decisionServeur(owner, acc, sorte, site, { cle = null, ver
   // Obligatoire : une place pas lue reste « pas su » ⇒ refusé.
   if (acc.obligatoire === true && p.plan && max != null && plateformeDe(site) === 'vinted' && sorte !== 'bordereau') {
     if (!uidValide(compte)) return { ok: false, status: 403, plan: p.plan, raison: 'compte-inconnu', message: PHRASES.compteInconnu };
-    const dc = verifier ? decisionPlaceLue(p.plan, await (placeLueDe || placeLue)(owner, 'vinted', compte, max, { maintenant }))
-      : decisionCompte(p.plan, await (rangCompteDe || rangCompte)(owner, 'vinted', compte, max));
+    const dc = verifier ? decisionPlaceLue(planGeste, await (placeLueDe || placeLue)(owner, 'vinted', compte, max, { maintenant }))
+      : decisionCompte(planGeste, await (rangCompteDe || rangCompte)(owner, 'vinted', compte, max));
     if (dc === 'pas-su') return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };
     if (dc !== 'ok') return { ok: false, status: 403, plan: p.plan, raison: 'comptes', comptes: { plafond: max }, message: PHRASES.comptes(max) };
   }
   if (!d.quota) return { ok: true, status: 200, plan: p.plan, quota: null };
   const q = QUOTAS_GRATUIT[d.quota];
+  // (23 déc.) Le compteur du compte Vinted (s'il est dit) en plus de celui du compte VRM : le plus haut des deux compte.
+  const ownerV = vintedDit ? ownerCompteVinted(compte) : null;
   if (verifier) {
-    const qs = await quotasDe(owner, p.plan, maintenant);
-    const lu = qs && qs[d.quota] ? qs[d.quota].utilise : null;
+    const qs = await quotasDe(owner, planGeste, maintenant);
+    const qv = ownerV ? await quotasDe(ownerV, planGeste, maintenant) : null;
+    const luO = qs && qs[d.quota] ? qs[d.quota].utilise : null;
+    const luV = ownerV ? (qv && qv[d.quota] ? qv[d.quota].utilise : null) : 0;
+    const lu = luO === null || luV === null ? null : Math.max(luO, luV);
     if (lu === null) return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };
     if (lu >= q.plafond) return { ok: false, status: 429, plan: p.plan, raison: 'quota', action: d.quota, quota: { utilise: lu, plafond: q.plafond, periode: q.periode }, message: PHRASES.quota(d.quota) };
     return { ok: true, status: 200, plan: p.plan, action: d.quota, verifie: true, quota: { utilise: lu, plafond: q.plafond, periode: q.periode } };
+  }
+  const cleOk = cle && CLE_GESTE.test(String(cle)) ? String(cle) : null;
+  if (ownerV) {
+    const nv = await prendreQuota(ownerV, d.quota, maintenant, cleOk);
+    if (nv === null) return { ok: false, status: 503, plan: planGeste, raison: 'pas-su', message: PHRASES.pasSu };
+    if (nv < 0) return { ok: false, status: 429, plan: planGeste, raison: 'quota', action: d.quota, quota: { utilise: q.plafond, plafond: q.plafond, periode: q.periode }, message: PHRASES.quota(d.quota) };
   }
   const n = await prendreQuota(owner, d.quota, maintenant, cle && CLE_GESTE.test(String(cle)) ? String(cle) : null);
   if (n === null) return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };
