@@ -14,6 +14,7 @@
 //   I5  une annonce vendue PENDANT l'import (le total bouge) ⇒ `complet:false`, jamais présenté entier ;
 //   I6  le détail déjà lu d'une annonce (`detail`) est gardé ;
 //   I7  la synchro (5 pages, 1 000 annonces, `complet:false`) n'écrase plus la liste complète : 1 200 restent, les lues sont à jour ;
+//   I9  une annonce revue sur deux pages (une autre ajoutée pendant l'import) n'est rangée qu'une fois ;
 //   I8  la base refuse la liste finale ⇒ l'import n'est pas « fini » (cause « base »).
 const path = require('path'), fs = require('fs'), os = require('os');
 const { execFileSync } = require('child_process');
@@ -85,6 +86,7 @@ global.fetch = async (url, opts = {}) => {
       const parPage = Number((/<ActiveList>[\s\S]*?<EntriesPerPage>(\d+)<\/EntriesPerPage>/.exec(corps) || [])[1] || 200);
       if (actif && PANNE.page === num) { PANNE.page = null; return new Response('<html>busy</html>', { status: 503 }); }
       if (actif && PANNE.vendreApres === num) { ANNONCES.splice(0, 1); PANNE.vendreApres = null; }
+      if (actif && PANNE.ajouterAvant === num) { ANNONCES.unshift(annonce(9999)); PANNE.ajouterAvant = null; }
       return xml(`<GetMyeBaySellingResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack>${actif ? pageActive(num, parPage) : ''}</GetMyeBaySellingResponse>`);
     }
     return xml(`<${nom}Response xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack></${nom}Response>`);
@@ -151,6 +153,13 @@ async function verifier(racine) {
     await jusquauBout();
     const L = ROWS.ebay_listings;
     dit(L && L.complet === false && ROWS.import_ebay_annonces.complet === false, 'I5. une annonce vendue pendant l’import ⇒ la liste n’est PAS dite complète', JSON.stringify({ complet: L && L.complet, n: L && L.items.length }));
+  });
+
+  await essai('I9', async () => {
+    remettre(); servir(1400); PANNE.ajouterAvant = 7;   // une annonce AJOUTÉE avant la page 7 : la dernière de la page 6 revient en page 7
+    await jusquauBout();
+    const L = ROWS.ebay_listings, ids = new Set((L && L.items || []).map((x) => x.itemId));
+    dit(L && ids.size === L.items.length && L.complet === false, 'I9. une annonce revue sur deux pages n’est rangée qu’une fois (par identifiant), et la liste n’est pas dite complète', JSON.stringify({ n: L && L.items.length, distincts: ids.size, complet: L && L.complet }));
   });
 
   await essai('I6', async () => {
