@@ -21,5 +21,6 @@ export default {
   "excl.erreur": "Nicht gespeichert: versuche es erneut.",
   "excl.membre": "Mitglied Nr. {id}",
   "excl.pq": "Von dir gewählt, umkehrbar. Erkannt an der Vinted-Mitgliedsnummer, nie am Benutzernamen.",
+  "excl.reglages.desc": "Sie erhalten nichts Automatisches mehr.",
   "excl.dejaExclu": "Bereits ausgeschlossen"
 };

@@ -21,5 +21,6 @@ export default {
   "excl.erreur": "Not saved: try again.",
   "excl.membre": "Member no. {id}",
   "excl.pq": "Your choice, reversible. Recognised by their Vinted member number, never by their username.",
+  "excl.reglages.desc": "They no longer get anything automatic.",
   "excl.dejaExclu": "Already excluded"
 };

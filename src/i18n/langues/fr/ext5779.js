@@ -21,5 +21,6 @@ export default {
   "excl.erreur": "Pas enregistré : réessaie.",
   "excl.membre": "Membre n° {id}",
   "excl.pq": "Choisi par toi, réversible. Reconnu par son numéro de membre Vinted, jamais par son pseudo.",
+  "excl.reglages.desc": "Ils ne reçoivent plus rien d’automatique.",
   "excl.dejaExclu": "Déjà exclu"
 };
