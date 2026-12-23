@@ -19351,6 +19351,9 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
         onChoisir: () => { if (groupeBarre(tab, BAR_GROUPE) === t.id && ONGLETS_RETOUCHE.has(t.id)) { retoucherOnglet(t.id); return; } revenirSurOnglet(); ouvrirEntree(t, setTab); }, attrs: { 'data-nav-entree': t.id, 'data-n-plus-entree': t.id } }; };
     const tete = [...idsNiv, ...(idsNiv.includes('messages') ? [] : ['messages'])].map(entreeTete).filter(Boolean);
     if (groupes.length && !groupes[0].titre) groupes[0] = { ...groupes[0], entrees: tete }; else groupes.unshift({ titre: '', entrees: tete });
+    // Rien en double : un écran de la tête (Stock, Argent, Messages) ne se répète pas dans « Gestion » ni ailleurs.
+    const dansTete = new Set(tete.map((e) => e.cle));
+    for (let i = groupes.length - 1; i >= 1; i--) { groupes[i] = { ...groupes[i], entrees: groupes[i].entrees.filter((e) => !dansTete.has(e.cle)) }; if (!groupes[i].entrees.length && !groupes[i].rangee) groupes.splice(i, 1); }
     for (let i = groupes.length - 1; i >= 0; i--) { if (!groupes[i].rangee) continue; groupes[i] = { ...groupes[i], entrees: groupes[i].entrees.filter((e) => !(e.attrs && idsNiv.includes(e.attrs['data-groupe-sites']))) }; if (!groupes[i].entrees.length) groupes.splice(i, 1); }
   }
   const groupesEsp = espSite ? (() => {
