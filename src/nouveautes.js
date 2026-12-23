@@ -85,6 +85,20 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ext-solide', date: '2026-12-23', titre: 'Extension : chaque raté expliqué', phrase: 'Ce qui est parti, le geste ; Vinted change, elle s’arrête.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (23 déc., ext-pays-repub) Julien : « 30 par défaut » (republications par jour et par compte).
   { id: 'republier-30-jour', date: '2026-12-23', titre: '30 republications par jour, jusqu’à 50', phrase: 'Réglable dans les Paramètres de l’extension.', tab: 'republier', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (22 déc. soir, ebay-fini) Julien : « tous les articles de ce compte-là, tu les mets sur eBay, et pas les autres ».
+  // (22 déc. soir, ebay-fini) L'écran des étiquettes eBay : réglage éteint, adresse de départ, colis, « Acheter et imprimer ».
+  { id: 'ebay-etiquettes', date: '2026-12-22', titre: 'eBay : tes étiquettes depuis VRM', phrase: 'À allumer toi-même, payées sur ton compte eBay.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'ebay-comptes-sources', date: '2026-12-22', titre: 'Choisis les comptes qui vont sur eBay', phrase: 'Un interrupteur par compte Vinted, tout éteint au départ.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (22 déc., ebay-stats) Julien : « des statistiques de ouf sur eBay », « pareil, mais en mieux ». src/ebay/stats/StatsEbay.jsx
+  { id: 'ebay-stats', date: '2026-12-22', titre: 'eBay : toutes tes statistiques', phrase: 'Trafic, ventes, vrai bénéfice, pub, Vinted comparé.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (22 déc., ebay-plus-22dec) Julien : « c'est un choix du vendeur » — même prix, même net, + X %, ou à chaque fois.
+  { id: 'ebay-prix-choix', date: '2026-12-22', titre: 'eBay : choisis ton prix', phrase: 'Même prix, même net que Vinted, ou + X %.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (22 déc., ebay-plus-22dec) Retours eBay : la date limite dite, l'étiquette de retour donnée depuis VRM.
+  { id: 'ebay-retour-etiquette', date: '2026-12-22', titre: 'Retours eBay : étiquette et délai', phrase: 'Donne ton étiquette de retour sans quitter VRM.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (22 déc., ebay-plus-22dec) Marge par plateforme : reçu, achat connu et frais par site.
+  { id: 'marge-site-detail', date: '2026-12-22', titre: 'Chaque site : reçu, achat, frais', phrase: 'Le détail sous la marge par plateforme.', tab: 'stats', pour: 'tous', mode: 'complet', sites: ['tous'], cible: '[data-mp-detail]' },
+  // (22 déc., ebay-niveau) La même vente eBay disait 150 € dans « À envoyer » et 130,50 € dans « Toutes » : un seul montant, le reçu.
+  { id: 'ebay-montant-unique', date: '2026-12-22', titre: 'eBay : un seul montant par vente', phrase: 'Ce que tu reçois, sur chaque onglet de Ventes.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (22 déc.) Julien : « sur eBay, les prélèvements à la source à partir de janvier, pour l'URSSAF ; pour les comptes pro ».
   { id: 'urssaf-precompte-ebay', date: '2026-12-22', titre: 'URSSAF : déjà payé par tes plateformes', phrase: 'Comptes pro eBay et Vinted : déjà payé, reste à déclarer.', tab: 'argent_declarer', pour: 'pro', mode: 'tous', sites: ['ebay', 'vinted'] },
   // (22 déc.) Le badge « Pro » sur l'avatar et les comptes pro reliés à son entreprise (src/vu/MomentPro.jsx).
@@ -152,6 +166,9 @@ export const NOUVEAUTES = Object.freeze([
   // (22 déc.) Julien : « pourquoi ça me met achat à confirmer alors que ça fait 3 mois que j'ai reçu les chaussures ».
   { id: 'arrivees-en-mouvement', date: '2026-12-22', titre: 'Les nouvelles lignes arrivent en douceur', phrase: 'Achats, Annonces, Ventes : ce qui arrive glisse à sa place.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-vrm-nouveau]' },
   { id: 'achats-sans-confirmer-vieux', date: '2026-12-22', titre: 'Achats : plus de vieux « à confirmer »', phrase: 'Reçus il y a longtemps : sûrement finalisés.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av4-groupe="probables"]' },
+  // (21 déc., offres-finales) Julien : « l'offre gratuite… 10 € l'extension avec absolument tout… 20 € absolument tout ».
+  { id: 'offres-mieux', date: '2026-12-21', titre: 'Les offres, plus claires et vivantes', phrase: 'Comparer, questions, et une seule proposition par écran.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },
+  { id: 'offres-finales', date: '2026-12-21', titre: 'Trois offres : Gratuit, Extension, Tout VRM', phrase: 'Gratuit, 10 € l’extension, 20 € tout VRM avec Kops.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },
   // (21 déc., premier lancement) Un nouveau n'est jamais perdu : compte, offre, extension, Vinted en direct ; et libérer une place.
   { id: 'places-liberer', date: '2026-12-21', titre: 'Libère la place d’un compte Vinted', phrase: 'Change de compte : la place resservira 7 jours plus tard.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-places]' },
   // (21 déc., automatismes-perso-21dec) Julien : « une règle que la personne peut mettre dans VRM… beaucoup plus personnalisable ».
@@ -168,7 +185,6 @@ export const NOUVEAUTES = Object.freeze([
   // l'analyse des photos remplit la fiche (champs « à vérifier » soulignés), le prix d'achat vient de l'achat relié.
   { id: 'nouvel-article-pas-a-pas', date: '2026-12-21', titre: 'Nouvel article : guidé pas à pas', phrase: 'Tes photos remplissent la fiche, tu vérifies, tu publies.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-na-entree]' },
   // (21 déc., offres-finales) Julien : « l'offre gratuite… 10 € l'extension avec absolument tout… 20 € absolument tout ».
-  { id: 'offres-mieux', date: '2026-12-21', titre: 'Les offres, plus claires et vivantes', phrase: 'Comparer, questions, et une seule proposition par écran.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },
   // (21 déc., achats-design) Julien : « tu peux faire beaucoup mieux », l'anneau « comme dans Kops ».
   { id: 'achats-cartes-retrait', date: '2026-12-21', titre: 'Retraits : grande photo, code, anneau', phrase: 'Le temps restant dans l’anneau, à côté du code.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-talon]' },
   // (21 déc., kops-retours) captures de Kops : « Retourne la commande avant le 28 déc. », Mondial Relay, « Télécharger ».
@@ -200,7 +216,6 @@ export const NOUVEAUTES = Object.freeze([
   // (21 déc., vente-achat-kops) Julien : « relier une vente à un achat Kops » — docs/passation/2026-12-21-vente-achat-kops.md
   { id: 'vente-achat-kops', date: '2026-12-21', titre: 'Relier une vente à un achat Kops', phrase: 'Tes achats Kops dans « Relier un achat », marqués Kops.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-fr-kops]' },
   // (21 déc., offres-finales) Julien : « l'offre gratuite… 10 € l'extension avec absolument tout… 20 € absolument tout ».
-  { id: 'offres-finales', date: '2026-12-21', titre: 'Trois offres : Gratuit, Extension, Tout VRM', phrase: 'Gratuit, 10 € l’extension, 20 € tout VRM avec Kops.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },
   // (21 déc., porte-entete-argent) Julien : « répartition par marque en camembert », « la carte plus haut, un camembert par pays »,
   // « les statistiques d'achat dans Argent » (src/RepartitionsArgent.jsx).
   { id: 'argent-marques-pays', date: '2026-12-21', titre: 'Argent : par marque et par pays', phrase: 'Touche une part pour voir ses ventes.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'], cible: '[data-rep-marques]' },

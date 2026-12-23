@@ -75,21 +75,25 @@ const BG = sansCommentaires(fs.readFileSync(SRC, 'utf8'));
   // 5.583 (sa demande du 8 déc. : « comme Vintex », XHR depuis la page) : un XMLHttpRequest seulement DANS la porte à liste blanche
   //   `vintedPageFavori` (ses 3 écritures) ; ailleurs, aucun.
   const zf = BG.search(/async function vintedPageFavori\s*\(/), zfFin = zf < 0 ? -1 : BG.indexOf('\n}\n', zf);
-  let xhr = 0; { const rx = /new\s+XMLHttpRequest\s*\(/g; let mx; while ((mx = rx.exec(BG))) if (!(mx.index > zf && mx.index < zfFin)) xhr++; }
+  // (23 déc., 5.784 `photomessage`) la 3e porte à liste blanche (ECRITURES_PHOTO_MSG : téléverser la photo d'un MESSAGE, puis la
+  //   réponse) part elle aussi en XMLHttpRequest DEPUIS LA PAGE — admise seulement si sa liste blanche est vérifiée en tête.
+  const zp = BG.search(/async function vintedPagePhotoMsg\s*\(/), zpFin = zp < 0 ? -1 : BG.indexOf('\n}\n', zp);
+  const zpGardee = zp >= 0 && /^async function vintedPagePhotoMsg\([^)]*\) \{\n\s*const photo = [^;]*;\n\s*if \(!ecriturePhotoMsgPermise\(/.test(BG.slice(zp, zp + 400));
+  let xhr = 0; { const rx = /new\s+XMLHttpRequest\s*\(/g; let mx; while ((mx = rx.exec(BG))) if (!(mx.index > zf && mx.index < zfFin) && !(zpGardee && mx.index > zp && mx.index < zpFin)) xhr++; }
   dit(!faux.length && !xhr && !/\bvintedPagePhoto\s*\(/.test(BG), 'T2 — aucun fetch du fond vers Vinted avec une méthode ≠ GET, aucun XMLHttpRequest fabriqué, plus de téléversement de photo par requête', JSON.stringify({ faux, xhr })); }
 // ── T2b (5.549 `favorisvintex`, 5.571 `repubrequetes` — Julien : « fais comme Vintex », 5 et 7 déc.) : les SEULES écritures
 //    fabriquées sont les requêtes de la PAGE (`fetch(adr, { method: 'POST', credentials: 'include'` dans l'onglet vinted.fr),
 //    et elles n'existent que dans les deux portes à liste blanche : `vintedPageFavori` (ECRITURES_FAVORI) et `vintedPageRepub`
 //    (ECRITURES_REPUB), chacune refusant d'abord toute adresse hors de sa liste.
-{ const re = /\bfetch\s*\(\s*adr\s*,\s*\{\s*method\s*:\s*'POST'|\.open\s*\(\s*'POST'\s*,\s*adr\b/g; /* 5.583 : l'écriture des favoris part en XMLHttpRequest */ let m; const hors = [];
-  const portes = [['vintedPageFavori', 'ecritureFavoriPermise'], ['vintedPageRepub', 'ecritureRepubPermise']];
+{ /* (23 déc., 5.786) la suppression d'un BROUILLON part en DELETE par la même porte (ECRITURE_SUPPR_BROUILLON, `methodeRepub`) */ const re = /\bfetch\s*\(\s*adr\s*,\s*\{\s*method\s*:\s*(?:meth === 'DELETE' \? 'DELETE' : )?'POST'|\.open\s*\(\s*'POST'\s*,\s*adr\b/g; /* 5.583 : l'écriture des favoris part en XMLHttpRequest */ let m; const hors = [];
+  const portes = [['vintedPageFavori', 'ecritureFavoriPermise'], ['vintedPageRepub', 'ecritureRepubPermise'], ['vintedPagePhotoMsg', 'ecriturePhotoMsgPermise']];   // (23 déc., 5.784) + la photo d'un message
   const debut = (nom) => BG.search(new RegExp('async function ' + nom + '\\s*\\('));
   const zones = portes.map(([nom, garde]) => { const k = debut(nom); if (k < 0) return null;
     const o = BG.indexOf('{', BG.indexOf(')', k)); let p = 0, e = o; for (let i = o; i < BG.length; i++) { if (BG[i] === '{') p++; else if (BG[i] === '}') { p--; if (!p) { e = i; break; } } }
     const tete = BG.slice(o, o + 300); return { nom, a: o, b: e, garde: new RegExp('if\\s*\\(\\s*!\\s*' + garde + '\\s*\\(').test(tete) }; });
   while ((m = re.exec(BG))) { if (!zones.some((z) => z && m.index > z.a && m.index < z.b)) hors.push('l.' + ligneDe(BG, m.index)); }
   const n = (BG.match(re) || []).length;
-  dit(!hors.length && zones.every((z) => z && z.garde) && n === 2, "T2b — les écritures par la page n'existent que dans vintedPageFavori et vintedPageRepub, chacune gardée d'abord par sa liste blanche", JSON.stringify({ hors, n, zones: zones.map((z) => z && [z.nom, z.garde]) })); }
+  dit(!hors.length && zones.every((z) => z && z.garde) && n === 3, "T2b — les écritures par la page n'existent que dans vintedPageFavori, vintedPageRepub et vintedPagePhotoMsg, chacune gardée d'abord par sa liste blanche", JSON.stringify({ hors, n, zones: zones.map((z) => z && [z.nom, z.garde]) })); }
 // ── T3
 { const F = sansCommentaires(fs.readFileSync(path.join(EXT, 'vrm-formulaire.js'), 'utf8'));
   // Le seul `fetch` / `open` / `send` permis : l'ÉCOUTE (le relais de la page, `f0.apply` / `o0.apply` / `s0.apply`).

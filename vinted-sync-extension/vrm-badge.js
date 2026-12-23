@@ -1793,6 +1793,10 @@ function vrmVerifVisible(sel) {
   .offre6 .conf5 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
   /* 5.779 (exclumembre) : « Exclure » discret (un lien), ses deux choix sous la ligne. */
   .ex6-b { margin-left: 8px; min-height: 44px; }
+  /* (23 déc.) « Exclure » dans la cellule de l'acheteur d'un favori : la cible garde ses 44 px, sans grandir la rangée (marges négatives). */
+  .fav6 .cel6[data-col="acheteur"] { overflow: visible; }
+  .fav6 .cel6[data-col="acheteur"] .ps6 { display: inline-block; max-width: calc(100% - 96px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+  .fav6 .cel6[data-col="acheteur"] .ex6-b { vertical-align: middle; margin: -12px 0 -12px 8px; }
   .ex6 .vu-lien { min-height: 44px; }
   .fav6 li > [data-ex6-etat], .offre6 [data-ex6-etat] { margin: 4px 12px 8px; }
   .offre6 .ex6, .fav6 li > .ex6 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 12px 8px; }
@@ -3897,7 +3901,9 @@ function vrmVerifVisible(sel) {
       const sous = !o ? '' : o.sans ? `<small class="of6" data-fav-offre6="sans">${esc(TU(o.sans))}</small>` : `<small class="of6" data-fav-offre6="${o.remontee ? 'remontee' : 'oui'}" data-offre="${o.v}"${pc != null ? ` data-pct="${pc}"` : ''}>${pc != null && pc > 0 ? `<span class="pc6">−${pc} %</span> ` : ''}<span class="ov6">${esc(TU('f6_offre', { p: eurosFav(o.v) }))}</span>${o.remontee ? ` <span class="mi6" title="${esc(TU('f6_offre_remontee', { p: eurosFav(o.v) }))}">${esc(TU('f6_au_mini'))}</span>` : ''}</small>`;
       return `<b>${esc(eurosFav(x.prix) || '—')}</b>${sous}`;
     }
-    if (c === 'acheteur') return esc(x.pseudo || TU('fl_acheteur'));
+    // (23 déc., train ext 17) « Exclure » (5.781, `exclumembre`) se pose à côté de l'ACHETEUR qu'il vise, pas dans la colonne
+    // d'action de la rangée : UNE action par rangée (panneau simple, 12 déc.).
+    if (c === 'acheteur') return '<span class="ps6">' + esc(x.pseudo || TU('fl_acheteur')) + '</span>' + exclureBouton6('favori', x.id, x.pseudo || TU('fl_acheteur'));
     if (c === 'date') return x.date ? `<span title="${esc(dateCourte5(Date.parse(x.date)))}">${esc(dateCourte5(Date.parse(x.date)).replace(/^(\d\d\/\d\d)\/\d{4}/, '$1 ·'))}</span>` : '<span class="gris6">—</span>';
     // 5.453.2 (Julien, 26 nov. : file bloquée sur « Vérifie les envois incertains », sans geste) : un envoi À VÉRIFIER se tranche
     //    sur SA ligne — il regarde la conversation sur Vinted, puis « C'est parti » ou « Pas parti ». Jamais renvoyé seul.
@@ -4180,7 +4186,7 @@ function vrmVerifVisible(sel) {
           : CONTACTE6.has(et.k) ? `<label class="case5 fait6" title="${esc(et.t)}"><input type="checkbox" data-fav-fait6="${esc(x.id)}" data-etat="${esc(et.k)}" checked disabled tabindex="-1" aria-label="${esc(et.t + ' · ' + qui)}"></label>`
           : '<span class="case5" aria-hidden="true"></span>')
         + `<span class="art6">${vignette(x.photo)}<span class="ti">${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre || TU('fl_article'))}</span></span>`
-        + `<span class="cels6">${COLS_F6.map((c) => `<span class="cel6" data-col="${c}"><i class="lc5">${esc(TU('f6_c_' + c))}</i>${celluleF6(x, c, a, st, et)}</span>`).join('')}</span><span class="act6">${actionF6(x, et)}${exclureBouton6('favori', x.id, qui)}</span></div>${exclureChoixHtml6('favori', x.id, qui)}${exclu6EtatHtml('favori', x.id)}</li>`;
+        + `<span class="cels6">${COLS_F6.map((c) => `<span class="cel6" data-col="${c}"><i class="lc5">${esc(TU('f6_c_' + c))}</i>${celluleF6(x, c, a, st, et)}</span>`).join('')}</span><span class="act6">${actionF6(x, et)}</span></div>${exclureChoixHtml6('favori', x.id, qui)}${exclu6EtatHtml('favori', x.id)}</li>`;
     };
     const table = vus.length ? `<div class="table6 fav6-table" data-favoris6="${vus.length}" data-tri="${favTri.col}:${favTri.sens}">${enTete}<ul class="rangs" data-fav-liste="${vus.length}" data-fav-montres="${montres.length}">${montres.map(ligne).join('')}${suite > 0 ? `<li class="fl-suite"><button class="vu-lien" data-fav-suite="${suite}">${esc(TU('fl_voir', { n: suite }))}</button></li>` : ''}</ul></div>`
       : `<div class="val gris vide6" data-fav6-vide>${esc(TU('f6_vide'))}</div>`;

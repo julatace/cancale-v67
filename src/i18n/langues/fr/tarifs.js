@@ -1,10 +1,10 @@
 // fr · la page publique des tarifs (14 nov., /tarifs)
 // La source : fr/tarifs.js. Mêmes clés, mêmes {variables} (audit-traduction).
 export default {
-  "tarifs.titrePage": "Tarifs · VRM",
+  "tarifs.titrePage": "Tarifs VRM : {nomGratuit}, {nomExt} {ext}, {nomPro} {pro}/mois",
   "tarifs.surtitre": "Tarifs",
   "tarifs.titre": "Trois offres. Aucune surprise.",
-  "tarifs.chapo": "Commence gratuitement. L’extension seule à 10 €, tout VRM à 20 €.",
+  "tarifs.chapo": "Commence gratuitement. L’extension seule à {ext}, tout VRM à {pro}.",
   "tarifs.etat.ferme": "Le paiement n’est pas encore ouvert.",
   "tarifs.pro.pourQui": "Pour vendre sur plusieurs plateformes.",
   "tarifs.solo.pourQui": "Pour vendre sur une seule plateforme, avec tous tes comptes.",
@@ -44,4 +44,6 @@ export default {
   "tarifs.apres.retract.texte": "Si tu es consommateur, tu es remboursé dans les 14 jours, par le même moyen de paiement.",
   "tarifs.stripe": "Paiement par Stripe : VRM n’a jamais accès à ton numéro de carte.",
   "tarifs.accueil": "Accueil",
+  // (21 déc., landing-seo) Le titre et la description de /tarifs (les montants viennent de la source).
+  "tarifs.meta": "Les offres de VRM : {nomGratuit} (0 €), {nomExt} à {ext} par mois et {nomPro} à {pro} par mois, ou à l’année. Essai gratuit, sans engagement au mois.",
 };

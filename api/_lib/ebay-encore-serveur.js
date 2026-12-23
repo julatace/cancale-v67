@@ -36,6 +36,7 @@ import { numDeSku } from './double-vente.js';
 import { numeroExterne, cleNum } from './numerotation.js';
 import { marcheDuCompte } from './ebay-marches.js';
 import { clientEbay } from './ebay-automatismes.js';
+import { avecAppelsEbay } from './ebay-appels.js';   // (22 déc., ebay-poli) chaque vendeur, SON compteur d'appels eBay
 import { vendeursAvecEbay } from './ebay-veille.js';
 import { ordreDuJour, creneauPassage } from './cron-lots.js';
 import { texteEbayEncore } from './notif-apercus.js';
@@ -224,7 +225,7 @@ export async function passageEncoreEbay({ lire, parallele = 4, budgetMs = 60000,
     const res = await Promise.all(lot.map(async (o) => {
       try {
         if ((await acces(o)) === false) return null;
-        return await controleVendeur(o, { ...deps, maintenant, appel, horloge, finA: Math.min(debut + budgetMs, horloge() + TEMPS_VENDEUR_MS) });
+        return await avecAppelsEbay(o, () => controleVendeur(o, { ...deps, maintenant, appel, horloge, finA: Math.min(debut + budgetMs, horloge() + TEMPS_VENDEUR_MS) }));
       } catch (_) { return { raison: 'erreur' }; }
     }));
     for (const r of res) {

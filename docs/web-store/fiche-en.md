@@ -1,6 +1,6 @@
 # Chrome Web Store listing — texts to paste (English)
 
-> 15 Dec 2026 · extension **5.655.0** · package `public/VRM-extension-webstore.zip`.
+> 15 Dec 2026 (22 Dec: Vinted-only launch — Leboncoin, Vestiaire, eBay « coming soon ») · extension **5.655.0** · package `public/VRM-extension-webstore.zip`.
 > French texts and the step-by-step guide: `fiche-fr.md`, `LISEZMOI.md`.
 > (23 Dec) The package ships `_locales` (fr, en, es, it, de): the Store offers one listing per language. In the console,
 > « Store listing » → language menu → add English, then paste this file.
@@ -22,10 +22,10 @@ Connect your Vinted, Leboncoin and Vestiaire accounts to VRM: listings, sales, p
 <!-- description -->
 VRM is the management tool for second-hand resellers (https://vrm.center). This extension connects the VRM app to your own Vinted, Leboncoin and Vestiaire Collective accounts, from your browser: nothing left to copy by hand.
 
-Who it is for: second-hand sellers who run one or more accounts on these sites and want their sales, parcels and figures in one place.
+Who it is for: second-hand sellers who run one or more Vinted accounts and want their sales, parcels and figures in one place.
 
 What it does for you
-• It files in your VRM space what these sites already show about your own activity when you open them: listings, sales, purchases, messages, offers, balances, shipping labels.
+• It files in your VRM space what Vinted already shows about your own activity when you open them: listings, sales, purchases, messages, offers, balances, shipping labels.
 • It fetches the shipping labels of your sales, ready to print with the item's storage number.
 • It reads the pickup codes of your parcels and their carrier status.
 • On your click in VRM: fill in or publish a listing on Leboncoin or Vestiaire Collective, repost or edit a Vinted listing, lower or restore a price, hide or show a listing, set holiday mode, reply to a message, accept, decline or make an offer, generate a shipping label.

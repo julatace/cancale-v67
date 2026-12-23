@@ -42,7 +42,7 @@ import { relanceProposable, numeroSorti } from '../ebayRelance.js';
 import { FeuilleOffresEbay, FeuilleRelanceEbay, lignesOffres } from '../ebay/SeriesEbay.jsx';   // (23 nov.) eBay en série, sur SON clic
 import { useFeuilleReprise, useReprendreFeuille } from '../reprise/useReprise.js';   // (15 déc., repub-sites) « Remettre en vente » revient après un rechargement
 import { FeuilleVariantesEbay, FeuilleStockEbay, lignesStock } from '../ebay/VariationsEbay.jsx';   // (9 déc.) une annonce, plusieurs variantes · le stock relu
-import { majorationDe, prixMajore, MAJORATION_CLE, planchersAPublier } from '../ebay/automatismes.js';   // (28 nov., lot ebay-automatismes) « +x % sur eBay »
+import { MAJORATION_CLE, planchersAPublier } from '../ebay/automatismes.js';   // (28 nov., lot ebay-automatismes) « +x % sur eBay »
 // (9 déc., lot ebay-import-reussite) « Importer mes annonces Vinted » : brouillons seulement, publiés sur SON toucher.
 import { annoncesAImporter, planchersParNum, gardePublication, publierLot, IMPORT_MAX_LOT } from '../ebay/importVinted.js';
 import { EntreeImportVinted, FeuilleImportVinted } from '../ebay/ImportVinted.jsx';
@@ -107,7 +107,10 @@ import { requeteDeLaVoix } from '../rechercheVocale.js';
 import { lienApresPublication } from '../ebay/lienPublication.js';
 // (9 déc., lot ebay-lot-boite-defauts) Vendre un lot · boîte et accessoires · défauts (règles pures + morceaux du formulaire).
 import { CLE_DETAILS_EBAY, detailsDe, avecDetails, skuLot, numerosDeSkuLot, photosDuLot, aspectsAccessoires, aspectsAvecAccessoires, composerDescription } from '../ebay/lotDetails.js';
-import { ChoixLotEbay, ResumeLotEbay, PlancherLotEbay, DetailsArticleEbay } from '../ebay/LotDetailsEbay.jsx';   // (19 nov.) le lien posé à la publication, par identité
+import { ChoixLotEbay, ResumeLotEbay, PlancherLotEbay, DetailsArticleEbay } from '../ebay/LotDetailsEbay.jsx';
+import { ChoixPrixEbay, LignePrixChoix } from '../ebay/ChoixPrixEbay.jsx';   // (22 déc., ebay-plus-22dec) SON choix de prix eBay (même prix, même net, + X %, à chaque fois)
+import { choixPrixEbay, prixSelonChoix, modeleFraisEbay, avecFraisPublies } from '../ebay/prixMemeNet.js';
+import { commandeEbayEngagee as commandeEbayEngageeRegle } from '../../api/_lib/ventes-regle.js';   // (19 nov.) le lien posé à la publication, par identité
 import { heuresDeVente, prochaineMeilleureHeure, commandesDuCompte } from '../ebay/meilleureHeure.js';   // (9 déc., lot ebay-heure-delai) la mise en ligne à la bonne heure
 import { motsInsecables } from '../motsInsecables.jsx';
 import { MarqueNouveau } from '../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : une commande eBay captée pas encore vue
@@ -918,7 +921,7 @@ function PhotosEbayEditeur({ urls, envois, places, message, onUrls, onAjouter, o
     </div>
   );
 }
-function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = null, onBrouillon, ventes = null, enLigne, vendusVinted, comptesPub = [], compteDefaut = 'principal', onCompte, commandes }) {
+function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = null, onBrouillon, ventes = null, enLigne, vendusVinted, comptesPub = [], compteDefaut = 'principal', onCompte, commandes, planchers = null }) {
   const C = EBAY_SKIN;   // peau eBay : tout ce formulaire est au look de l'appli eBay (§ ci-dessus)
   const [ouvert, setOuvert] = React.useState(false);
   // ── SUR QUEL COMPTE eBAY (9 octobre) ── pré-choisi sur le compte affiché (un
@@ -1037,6 +1040,15 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   const vOffre = (offreA.trim() || offreR.trim()) ? valideRegleOffre({ accepte: offreAN, refuse: offreRN, prix: prixOffre }) : null;
   const offreTropBas = !!(vOffre && vOffre.ok && vOffre.accepte != null && seuilTropBas(vOffre.accepte, prixOffre));
   const pairSel = paires.find(p => p.id === pairId) || null;
+  // (22 déc., ebay-plus-22dec) SON CHOIX DE PRIX eBAY (src/ebay/prixMemeNet.js) : la part des frais LUE sur les commandes
+  // de CE compte (donc de SON marché), publiée pour la publication automatique ; le plancher de SA fiche (planchers publiés).
+  const modeleFrais = React.useMemo(() => modeleFraisEbay({ commandes: commandesDuCompte(commandes, comptePub), marketplace: marcheEbayDeRef(comptePub).marketplace, R: { commandeEbayEngagee: commandeEbayEngageeRegle }, statut: typeComptePub, categorieId: cat && cat.categoryId ? String(cat.categoryId) : '' }), [commandes, comptePub, typeComptePub, cat]);
+  React.useEffect(() => { if (modeleFrais.etat !== 'lu') return; try { const avant = load(MAJORATION_CLE, null); const apres = avecFraisPublies(avant, comptePub, modeleFrais); if (apres !== avant) save(MAJORATION_CLE, apres); } catch (_) {} }, [modeleFrais, comptePub]);
+  const [choixPrix, setChoixPrix] = React.useState(() => choixPrixEbay(load(MAJORATION_CLE, null), comptePub));
+  React.useEffect(() => { setChoixPrix(choixPrixEbay(load(MAJORATION_CLE, null), comptePub)); }, [comptePub]);
+  const plancherDuNum = (num) => { const k = num != null ? cleNum(num) : ''; const p = k && planchers && typeof planchers.get === 'function' ? planchers.get(k) : null; return p && Number.isInteger(p.c) ? p : null; };
+  const prixChoisi = (p, ch) => prixSelonChoix({ choix: ch, prixVinted: p && p.prix, modele: modeleFrais, plancher: plancherDuNum(p && p.num), mini: p && p.min });
+  const appliquerChoix = (ch) => { setChoixPrix(ch); if (!pairSel) return; const r = prixChoisi(pairSel, ch); setBaseMajoree({ r }); if (r.etat === 'ok') setPrix(String(r.prixC / 100).replace('.', ',')); else if (r.etat === 'choisir') setPrix(''); setCheck(null); setOffreBasOk(false); };
   // (9 déc.) VENDRE UN LOT : `lotChoix` = les articles touchés (identifiants, dans SON ordre) ; `lotPret` = le lot
   // préparé (titre, photos remplis). Le registre des cases et des défauts, par N° (`vrm_ebay_details`, synchronisé).
   const [lotChoix, setLotChoix] = React.useState(null);     // null = un article seul · [] = il choisit un lot
@@ -1137,8 +1149,9 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     setDesc(p.desc || descriptionDeFaits(p));              // sa description Vinted ; à défaut, ses FAITS captés (jamais inventés)
     // (28 nov., lot ebay-automatismes) Le prix ajusté pour eBay (« +x % », SON réglage par compte, eBay › Automatismes) :
     // proposé dans le champ, la base dite dessous ; c'est le prix du champ qui part (le prix vu), il le change à volonté.
-    if (p.prix != null && !String(prix).trim()) { const k = majorationDe(load(MAJORATION_CLE, null), comptePub); const pm = k ? prixMajore(p.prix, k) : null;
-      setPrix(String(pm != null ? pm : p.prix).replace('.', ',')); setBaseMajoree(pm != null ? { prix: Number(String(p.prix).replace(',', '.')), pct: k, propose: pm } : null); }
+    // (22 déc., ebay-plus-22dec) Le prix selon SON choix (même prix · même net · + X % · à chaque fois), jamais sous le plancher.
+    if (!String(prix).trim()) { const ch = choixPrixEbay(load(MAJORATION_CLE, null), comptePub); setChoixPrix(ch); const r = prixChoisi(p, ch);
+      setBaseMajoree({ r }); if (r.etat === 'ok') setPrix(String(r.prixC / 100).replace('.', ',')); }
     { const ce = etatEbayDeVinted(p.etat, null); if (ce) setCond(ce); }   // l'état Vinted de la paire (vérifié contre la liste d'eBay à l'analyse)
     setCat(null); setCheck(null);
     setAutoAnalyse((n) => n + 1);   // la catégorie et ses caractéristiques (marque, pointure, état) se cherchent tout de suite
@@ -1910,10 +1923,12 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
                 eBay), pas juste un montant. Le jeton part à eBay ; « Vérifier »
                 confirme qu'il est accepté avant toute publication. */}
             <BlocEbay n="4" ancre="prix" titre={tr('epubl.prix.titre')}>
+              {/* (22 déc.) La question de la PREMIÈRE publication : SON choix de prix, demandé une fois (réglable ensuite dans eBay › Automatismes). */}
+              {pairSel && !enLot && !choixPrix.pose ? <ChoixPrixEbay compte={comptePub} load={load} save={save} premiere onChoisi={appliquerChoix}/> : null}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(148px,1fr))', gap: 10 }}>
                 <div><label style={lab} data-ebay-prix-devise={symboleEbayDeRef(comptePub)}>Prix ({symboleEbayDeRef(comptePub)})</label><input value={prix} onChange={e => { setPrix(e.target.value); setCheck(null); setOffreBasOk(false); }} inputMode="decimal" placeholder={tr('td.ex74')} style={inp} />
                   {enLot ? <PlancherLotEbay C={C} articles={lotArts} prixC={(() => { const n = montantSaisi(prix); return n > 0 ? Math.round(n * 100) : null; })()} /> : null}
-                  {baseMajoree && String(prix).replace(',', '.') === String(baseMajoree.propose) ? <div data-ebay-prix-majore={baseMajoree.pct} style={{ fontSize: 12, color: C.muted, marginTop: 4 }}>{tr('eauto.maj.publier', { base: montant(baseMajoree.prix), pct: String(baseMajoree.pct) })}</div> : null}</div>
+                  {!enLot && baseMajoree && baseMajoree.r ? <LignePrixChoix C={C} r={baseMajoree.r} prix={prix} onUtiliser={(c) => { setPrix(String(c / 100).replace('.', ',')); setCheck(null); setOffreBasOk(false); }}/> : null}</div>
                 <div><label style={lab}>Quantité</label><input value={qty} onChange={e => setQty(e.target.value)} inputMode="numeric" style={inp} /></div>
               </div>
               {/* (9 octobre) LA RÈGLE D'OFFRE, facultative : c'est eBay qui
@@ -2268,7 +2283,7 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
       {/* (10 déc. soir, connexion minimaliste) Le bilan des lectures seulement quand un compte est relié : pas relié, rien à lire. */}
       {connected === true ? <BilanSynchronisation owner={AUTH.user?.id||''} sources={['annonces','commandes'].map(type=>({id:'ebay-'+type,libelle:type==='annonces'?'Annonces eBay':'Commandes eBay',comptes:(data?.lectures||[]).map(l=>({uid:l.compte.ref,nom:nomCompteEbay(l.compte)})),items:data?(type==='annonces'?data.listings:data.orders).map(x=>({id:type==='annonces'?x.itemId:x.orderId,compte:x._compte||'principal',titre:x.title||x.lineItems?.[0]?.title,valeurs:type==='annonces'?[x.title,x.price,x.quantity,x.listingStatus]:[x.orderPaymentStatus,x.orderFulfillmentStatus,x.cancelStatus]})):null,charge:syncing,echecs:(data?.lectures||[]).filter(l=>!l[type]||syncResult[l.compte.ref]?.etat==='erreur'||syncResult[l.compte.ref]?.manque?.includes(type)).map(l=>l.compte.ref),partiel:(data?.lectures||[]).some(l=>l[type]?.complet!==true),revision:(data?.lectures||[]).map(l=>[l.compte.ref,l[type]?.capturedAt])}))}/> : null}
       {retour && <p className="ecx-retour" role="status" data-ebay-cx-retour="">{retour}</p>}
-      {retourCx && <RetourEbay retour={retourCx} comptes={comptesStatut} guideAOuvrir={departOuvrirSeul(depart, retourCx.statut === 'connecte' ? 'connecte' : '')}
+      {retourCx && <RetourEbay retour={retourCx} comptes={comptesStatut} listings={data ? data.listings : null} guideAOuvrir={departOuvrirSeul(depart, retourCx.statut === 'connecte' ? 'connecte' : '')}
         onReessayer={() => { setRetourCx(null); connecter(retourCx.nouveau === true); }}
         onFermer={() => { if (departOuvrirSeul(depart, retourCx.statut === 'connecte' ? 'connecte' : '')) poserDepart(departOuvert(depart, Date.now())); setRetourCx(null); }}
         onCommencer={() => { setRetourCx(null); ouvrirGuide(); }}/>}
@@ -5125,14 +5140,18 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   const analyseImport = React.useMemo(() => {
     const ebayLu = (items === undefined || programmees === undefined) ? undefined
       : (Array.isArray(items) && !(illisiblesAnnonces && illisiblesAnnonces.length) && (programmees === 'jamais' || (programmees && typeof programmees === 'object')));
-    const maj = majorationDe(load(MAJORATION_CLE, null), compteDefautPub);
+    // (22 déc., ebay-plus-22dec) Le prix du brouillon suit SON choix de prix eBay (même prix · même net · + X %) ; « à chaque
+    // fois » ou frais pas lus ⇒ le prix Vinted (un brouillon se relit et se change avant « Publier ») ; plancher : `prixImport`.
+    const choixImp = choixPrixEbay(load(MAJORATION_CLE, null), compteDefautPub);
+    const modeleImp = modeleFraisEbay({ commandes: commandesDuCompte(commandes, compteDefautPub), marketplace: marcheEbayDeRef(compteDefautPub).marketplace, R: { commandeEbayEngagee: commandeEbayEngageeRegle }, statut: ((comptesPub || []).find((c) => c.ref === compteDefautPub) || {}).type || '' });
+    const majorer = (px) => { const r = prixSelonChoix({ choix: choixImp, prixVinted: px, modele: modeleImp, relever: false }); return r.etat === 'ok' ? r.brutC / 100 : px; };
     return annoncesAImporter({
       paires: pairesPretes ? paires : undefined, enLigne, doubles: doublesVinted, ventes: ventesConnues, dejaSurEbay, ebayLu,
       brouillons: brouillons === undefined ? undefined : (brouillons && typeof brouillons === 'object' ? brouillons : null),
       jumelles: jumellesParPhoto(paires, (k) => !!(dejaSurEbay.has(k) && !(dejaSurEbay.get(k) || {}).via)),
-      planchers: planchersImport, majorer: (px) => prixMajore(px, maj), cle: cleNum,
+      planchers: planchersImport, majorer, cle: cleNum,
     });
-  }, [paires, enLigne, doublesVinted, ventesConnues, dejaSurEbay, items, programmees, illisiblesAnnonces, brouillons, planchersImport, compteDefautPub, pairesPretes]);
+  }, [paires, enLigne, doublesVinted, ventesConnues, dejaSurEbay, items, programmees, illisiblesAnnonces, brouillons, planchersImport, compteDefautPub, pairesPretes, commandes]);
   // UN brouillon par annonce cochée (le chemin de « Publier partout » : identité, N°, catégorie retenue ou à compléter).
   // RIEN n'est publié ici : la mise en vente reste « Publier » dans les brouillons, sur SON toucher.
   const creerBrouillonImport = async (el) => {
@@ -5149,7 +5168,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   const publier = (connected === true || ouvrirBrouillon)
     ? <EbayPublier paires={paires} onPublie={resync} dejaSurEbay={dejaSurEbay} brouillon={ouvrirBrouillon} onBrouillon={(b) => setBrouillons(b)}
         enLigne={enLigne} vendusVinted={vendusVinted} ventes={ventesConnues}
-        comptesPub={comptesPub} compteDefaut={compteDefautPub} onCompte={choisirComptePub} commandes={commandes} />
+        comptesPub={comptesPub} compteDefaut={compteDefautPub} onCompte={choisirComptePub} commandes={commandes} planchers={planchersImport} />
     : connected === false
       ? <div style={{ fontSize: 13, color: E.muted, lineHeight: 1.5, border: `1px solid ${E.border}`, background: E.card, borderRadius: 12, padding: '12px 14px', marginBottom: 14 }}>Relie d'abord ton compte eBay (onglet <b style={{ color: E.text }}>« Compte eBay »</b>).</div>
       : null; // en cours / pas su : on ne dit rien plutôt qu'une fausse invite

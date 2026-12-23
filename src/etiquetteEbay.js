@@ -12,10 +12,13 @@
 //  Le PDF n'est jamais lu à la liste (§4.4) : on projette `meta->>_pdf`, l'octet ne part qu'à l'impression.
 // ════════════════════════════════════════════════════════════════════════════
 import { PREFIXE_ETIQUETTE_EBAY, PREFIXE_ETIQUETTE_EBAY_EXT, ORDRE_EBAY } from '../api/_lib/ebay-livraison.js';
+// (22 déc., ebay-poli) La TROISIÈME source : l'étiquette ACHETÉE chez eBay sur SON toucher (réglage allumé, api/_lib/ebay-etiquette-achat.js),
+// rangée `ebay_achat_label_{n°}` dans la même forme que l'e-mail (pdfB64) — elle s'imprime avec les autres bordereaux.
+export const PREFIXE_ETIQUETTE_EBAY_ACHAT = 'ebay_achat_label_';
 import { tr } from './i18n/index.js';
 
 // La lecture des deux sources, projetée (aucun PDF).
-export const REQUETE_ETIQUETTES_EBAY = `or=(id.like.${PREFIXE_ETIQUETTE_EBAY}*,id.like.${PREFIXE_ETIQUETTE_EBAY_EXT}*)&select=id,pdf:meta->>_pdf,suivi:meta->>suiviPdf,transporteur:meta->>transporteurPdf`;
+export const REQUETE_ETIQUETTES_EBAY = `or=(id.like.${PREFIXE_ETIQUETTE_EBAY}*,id.like.${PREFIXE_ETIQUETTE_EBAY_EXT}*,id.like.${PREFIXE_ETIQUETTE_EBAY_ACHAT}*)&select=id,pdf:meta->>_pdf,suivi:meta->>suiviPdf,transporteur:meta->>transporteurPdf`;
 
 const porteUnPdf = (v) => v === true || (typeof v === 'string' && v !== '' && v !== 'false');
 
@@ -29,6 +32,7 @@ export function etiquettesEbayDesLignes(lignes) {
     const id = String((x && x.id) || '');
     let source = null, k = '';
     if (id.startsWith(PREFIXE_ETIQUETTE_EBAY)) { source = 'email'; k = id.slice(PREFIXE_ETIQUETTE_EBAY.length); }
+    else if (id.startsWith(PREFIXE_ETIQUETTE_EBAY_ACHAT)) { source = 'achat'; k = id.slice(PREFIXE_ETIQUETTE_EBAY_ACHAT.length); if (!ORDRE_EBAY.test(k)) continue; }
     else if (id.startsWith(PREFIXE_ETIQUETTE_EBAY_EXT)) { source = 'extension'; k = id.slice(PREFIXE_ETIQUETTE_EBAY_EXT.length); if (!ORDRE_EBAY.test(k)) continue; }
     if (!source || !k || !porteUnPdf(x.pdf)) continue;
     if (out[k] && out[k].source === 'email') continue;

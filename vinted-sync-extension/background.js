@@ -20278,6 +20278,8 @@ try {
     chrome.permissions.onAdded.addListener(() => {
       transpTick('permission', true).catch(() => {});
       try { if (typeof tiersAccorder === 'function') tiersAccorder().catch(() => {}); } catch (_) {}
+      // (23 déc., 5.783 `ebayoptionnel`) l'autorisation eBay accordée par sa page : notée au diagnostic (rien d'autre à ranger).
+      try { if (typeof noterDiag === 'function') noterDiag('autorisation_ebay_accordee'); } catch (_) {}
     });
   }
 } catch (_) {}
@@ -28949,17 +28951,21 @@ async function depotTick(maintenant = Date.now()) {
       sansRejet(poserDepotAction(a.uid, id, 'valider', { etat: 'cours' }), 'depot_action');
       const v = await publierBrouillon({ cmd: 'publierBrouillon', uid: a.uid, draftId: String(r.draftId), confirme: true, num: x.numero });
       // « Valider » refusé : SA raison est dite sur l'écran, puis le dépôt s'arrête proprement (rien ne reste coincé).
-      await poserDepotAction(a.uid, id, 'valider', v && v.accepte === true && v.etape === 'fait' ? { etat: 'fait' } : { etat: 'refus', raison: String((v && v.raison) || '').slice(0, 200) }).catch(() => {});
+      // 23 déc. (train ext 17) : « Publiée » = Vinted a ACCEPTÉ la mise en ligne — relue en ligne (« fait »), en vérification chez
+      //    Vinted (« verification ») ou pas encore relue (« a-relire », 5.786) ; jamais « PAS publié » sur une annonce partie.
+      await poserDepotAction(a.uid, id, 'valider', v && v.accepte === true && PUBLIEE_ETAPES.has(v.etape) ? { etat: 'fait' } : { etat: 'refus', raison: String((v && v.raison) || '').slice(0, 200) }).catch(() => {});
       return v;
     });
-    if (rp && rp.accepte === true && rp.etape === 'fait') {
+    if (rp && rp.accepte === true && PUBLIEE_ETAPES.has(rp.etape)) {
       suivi('enLigne', {}); try { await _depotChaine; } catch (_) {}
       const itemIdP = String(rp.itemId || r.draftId);
       try { await noterJournal(String(a.uid), 'mise_en_ligne', { a: itemIdP }); } catch (_) {}
       // 23 déc. (ext-publication) L'ANNONCE EN LIGNE RELUE PAR SON IDENTIFIANT et comparée champ par champ à ce qui devait partir :
       //    un écart est DIT sur la tâche (jamais « publiée ✓ » sans relecture) ; pas relue ⇒ « pas encore relue », jamais « bon ».
       const rl = await relireEnLigneDepot(a.uid, itemIdP, r.attendu);
-      await fin('fait', { ...base, enLigne: true, itemId: itemIdP, relecture: rl.etat, ...(rl.ecarts && rl.ecarts.length ? { ecartsEnLigne: rl.ecarts } : {}) });
+      // En vérification chez Vinted (lu à la mise en ligne OU à la relecture) : publiée, jamais « en ligne ✓ ».
+      const enVerif = rp.etape === 'verification' || rl.etat === 'verification';
+      await fin('fait', { ...base, enLigne: !enVerif, ...(enVerif ? { verification: true } : {}), itemId: itemIdP, relecture: rl.etat, ...(rl.ecarts && rl.ecarts.length ? { ecartsEnLigne: rl.ecarts } : {}) });
       return { etat: 'fait', id };
     }
     const codeP = String((rp && rp.code) || (rp && rp.etape) || 'sans-reponse');
@@ -28979,6 +28985,8 @@ function ecartsEnLigne(attendu, item) {
   if (attendu.nPhotos && !photos) e.push('les photos (pas relues)');
   return [...new Set(e)];
 }
+// Les étapes d'une mise en ligne ACCEPTÉE par Vinted (publierBrouillon) : relue en ligne, en vérification, ou à relire.
+const PUBLIEE_ETAPES = new Set(['fait', 'verification', 'a-relire']);
 async function relireEnLigneDepot(uid, itemId, attendu) {
   try {
     if (!/^\d{4,15}$/.test(String(itemId || '')) || !attendu) return { etat: 'pas-su' };
@@ -28991,6 +28999,8 @@ async function relireEnLigneDepot(uid, itemId, attendu) {
     const it = r && r.ok && r.json && typeof r.json === 'object' ? (r.json.item || r.json.draft || null) : null;
     if (!it || typeof it !== 'object' || (it.id != null && String(it.id) !== String(itemId))) { noterDiag('depot_relecture_pas_su'); return { etat: 'pas-su' }; }
     if (it.is_draft === true) { noterDiag('depot_relecture_brouillon'); return { etat: 'brouillon' }; }
+    // 5.786 : en vérification par Vinted (<verification-regle>) ⇒ dit tel quel, jamais « en ligne ».
+    if (enVerificationLue(Object.assign({ id: itemId }, it)) === true) { noterDiag('depot_relecture_verification'); return { etat: 'verification' }; }
     const ecarts = ecartsEnLigne(attendu, it);
     if (ecarts === null) return { etat: 'pas-su' };
     noterDiag(ecarts.length ? 'depot_relecture_ecart' : 'depot_relecture_ok');
@@ -36657,6 +36667,8 @@ function faDepotIssue(fi, mode) {
     if (x.relecture === 'pas-su') return Object.assign(pub, { raison: faRaison('pas-su') });
     return pub;
   }
+  // (23 déc., 5.786) Publiée mais EN VÉRIFICATION chez Vinted : publiée, « Vinted vérifie » dit — jamais « en ligne ».
+  if (x.etape === 'fait' && x.verification === true && /^\d{4,15}$/.test(String(x.itemId || ''))) return { etat: 'publiee', verification: true, id: String(x.itemId), lien: 'https://www.vinted.fr/items/' + String(x.itemId), raison: faRaison('brouillon') };
   // (15 déc.) Brouillon demandé (`mode`), rangé et relu par son identifiant : « en brouillon » — jamais « en ligne » (pas vu).
   if (mode === 'brouillon' && x.etape === 'fait' && x.enLigne !== true && /^\d{4,15}$/.test(String(x.draftId || ''))) return { etat: 'brouillon', id: String(x.draftId), lien: 'https://www.vinted.fr/items/' + String(x.draftId) + '/edit' };
   if (x.etape === 'incertain' || x.etape === 'cours' || x.etape === 'fait') return { etat: 'pas-su', raison };
@@ -40893,7 +40905,7 @@ async function entreesBilanSemaine(uid, maintenant = Date.now()) {
   const vus = new Set();
   const envois = [];
   const pousserE = (e) => { if (!e || !Number.isFinite(Number(e.t))) return; const k = Number(e.t) + ':' + (e.i || '') + ':' + (e.a || ''); if (vus.has(k)) return; vus.add(k); envois.push({ t: Number(e.t), i: e.i || '', a: e.a || '' }); };
-  const fr = await sbGetTout(`app_data?id=like.favoris_reponses_${u}_%25&select=id,e:data->e`);
+  const fr = await sbGetTout(`app_data?id=like.${prefixeLike(`favoris_reponses_${u}_`)}&select=id,e:data->e`);
   let E = null;
   if (Array.isArray(fr)) {
     for (const r of fr) if (new RegExp(`^favoris_reponses_${u}_`).test(String(r && r.id || '')) && Array.isArray(r.e)) r.e.forEach(pousserE);
@@ -43422,7 +43434,7 @@ async function carteListes(msg, sender) {
           const sv = String(b.suivi || '').replace(/[^\w-]/g, '').slice(0, 40); if (sv && !x.suivi) x.suivi = sv;
           const lim = String(b.lim || '').trim().slice(0, 40); if (lim && !x.limite) x.limite = lim;
         }
-        const avecPdfMail = await sbGet(`app_data?id=like.${prefixeLike('email_bord_')}&meta->>transaction=in.(${txs.join(',')})&data->>pdfB64=not.is.null&select=tx:meta->>transaction,uid:data->>uid`);
+        const avecPdfMail = await sbGetTout(`app_data?id=like.${prefixeLike('email_bord_')}&meta->>transaction=in.(${txs.join(',')})&data->>pdfB64=not.is.null&select=tx:meta->>transaction,uid:data->>uid`);
         for (const b of Array.isArray(avecPdfMail) ? avecPdfMail : []) { const x = b && parTxB.get(String(b.tx || '')); if (x && !(b.uid && String(b.uid) !== u)) { x._pdf = true; if (x.etat === 'a_expedier') x.bordereau = true; } }
         const parSuivi = new Map();
         for (const b of Array.isArray(bs) ? bs : []) { const sv = String((b && b.suivi) || '').replace(/[^\w-]/g, ''); if (sv && b.tx) parSuivi.set(sv, String(b.tx)); }
@@ -62756,6 +62768,45 @@ ${desc}`);
     return { t0, t1: p.conseil === "maj" ? "rel.maj" : p.conseil === "recharger" ? "rel.recharger" : "" };
   }
 
+  // src/dateParis.js
+  var _fmt = null;
+  var fmt = () => {
+    if (_fmt === null) {
+      try {
+        _fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" });
+      } catch (_) {
+        _fmt = false;
+      }
+    }
+    return _fmt;
+  };
+  var instant = (t) => {
+    if (t == null || t === "") return null;
+    const d = t instanceof Date ? t : new Date(typeof t === "number" ? t : /^\d+$/.test(String(t)) ? Number(t) : String(t));
+    return Number.isFinite(d.getTime()) ? d : null;
+  };
+  var dernierDimanche = (an, mois) => {
+    const d = new Date(Date.UTC(an, mois + 1, 0));
+    return Date.UTC(an, mois, d.getUTCDate() - d.getUTCDay(), 1);
+  };
+  var decalageParis = (ms2) => {
+    const an = new Date(ms2).getUTCFullYear();
+    return ms2 >= dernierDimanche(an, 2) && ms2 < dernierDimanche(an, 9) ? 120 : 60;
+  };
+  var jourParis = (t = Date.now()) => {
+    const d = instant(t);
+    if (!d) return "";
+    const f = fmt();
+    if (f) {
+      try {
+        const s2 = f.format(d);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s2)) return s2;
+      } catch (_) {
+      }
+    }
+    return new Date(d.getTime() + decalageParis(d.getTime()) * 6e4).toISOString().slice(0, 10);
+  };
+
   // src/photoEnDouble.js
   var arr3 = (a) => Array.isArray(a) ? a : [];
   var str11 = (v2) => v2 == null ? "" : String(v2).trim();
@@ -62905,7 +62956,7 @@ ${desc}`);
     return v2 != null && String(v2).trim() !== "" && Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
   };
   var devise = (p) => p && typeof p === "object" && /^[A-Z]{3}$/.test(String(p.currency_code || "")) ? String(p.currency_code) : prixLu(p) != null ? "EUR" : "";
-  var iso = (ms2) => Number.isFinite(ms2) ? new Date(ms2).toISOString().slice(0, 10) : "";
+  var iso = (ms2) => Number.isFinite(ms2) ? jourParis(ms2) : "";
   var texte2 = (v2, n = 5e3) => (v2 == null ? "" : String(typeof v2 === "object" ? v2.title || v2.name || "" : v2)).slice(0, n);
   var nomSur = (s2, n = 40) => String(s2 == null ? "" : s2).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, n);
   function dossierAnnonce(a) {
@@ -77796,7 +77847,7 @@ async function vintedPageVacances(acc, methode, adresse, corps, profilId) {
 }
 // La recette APPRISE pour ce sens (true : partir ; false : rouvrir), ou null (pas apprise, ou pas lue ⇒ l'interface).
 async function recetteVacancesApprise(voulu) {
-  let rows = null; try { rows = await sbGet(`app_data?id=eq.${VACANCES_RECETTE}&select=r:data->recettes->${voulu ? 'on' : 'off'}`); } catch (_) { rows = null; }
+  let rows = null; try { rows = await sbGet(`app_data?id=eq.${VACANCES_RECETTE}&select=r:data->recettes->` + (voulu ? 'on' : 'off')); } catch (_) { rows = null; }
   const r = Array.isArray(rows) && rows[0] ? rows[0].r : null;
   return r && typeof r === 'object' && typeof r.chemin === 'string' && typeof r.corps === 'string' && Array.isArray(r.cle) ? r : null;
 }
@@ -78183,5 +78234,5 @@ async function injecterEbay(tabId, url) {
 }
 try { chrome.tabs.onUpdated.addListener((tabId, info, tab) => { if (info && info.status === 'complete') sansRejet(injecterEbay(tabId, tab && tab.url), 'injecter_ebay'); }); } catch (_) {}
 // La page d'autorisation dit à l'app (par l'état) que c'est fait : rien d'autre à ranger.
-try { if (chrome.permissions && chrome.permissions.onAdded) chrome.permissions.onAdded.addListener(() => { noterDiag('autorisation_ebay_accordee'); }); } catch (_) {}
+// Le droit ACCORDÉ est noté par l'écouteur UNIQUE de `permissions.onAdded` (bloc des transporteurs, audit-transp-ext).
 // </autorisation-ebay-regle>

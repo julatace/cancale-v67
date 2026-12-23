@@ -9,7 +9,7 @@
     "octets": 3418418,
     "doublons": 27,
     "entieres": 0,
-    "js": 2530,
+    "js": 2540,
     "doublonsParAdresse": {
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
      "app_data?id=eq.lbc_listings&select=l:data->lectures|": 2,
@@ -236,7 +236,7 @@
     "octets": 3494423,
     "doublons": 33,
     "entieres": 0,
-    "js": 2620,
+    "js": 2630,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 3,
      "app_data?id=eq.ebay_listings&select=items:data->items,capturedAt:data->>capturedAt|": 2,
@@ -320,7 +320,7 @@
     "octets": 3275934,
     "doublons": 17,
     "entieres": 0,
-    "js": 2060,
+    "js": 2070,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 3,
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
@@ -458,7 +458,7 @@
     "octets": 4042054,
     "doublons": 11,
     "entieres": 0,
-    "js": 2230,
+    "js": 2240,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
@@ -818,7 +818,26 @@
     "annonces",
     "messages"
    ],
+   "raison": "Train eBay (#2405) après le merge de main (d36fe5cfe7), la même règle qu'aux trains app 5 et 6 (décision de Julien du 23 déc., « Pour le 1 ok »). Mesure juste (VITESSE_HONNETE=1), sans marge : le plus haut de 3 mesures locales du build du train (917f76329d, les 3 identiques), arrondi à la dizaine supérieure — Ventes 2614 ⇒ 2620 (+10), Annonces 2604 ⇒ 2610 (+10), Messages 2465 ⇒ 2470 (+10) Ko. Ajouté par le train : les écrans eBay fusionnés avec main."
+  },
+  {
+   "date": "2026-12-23",
+   "ecrans": [
+    "ventes",
+    "annonces",
+    "messages"
+   ],
    "raison": "Train ext 16 (#2416, extension 5.780.0) après le vrai merge du train app 5 : mesures de la CI (run 3 essais identiques, VITESSE_HONNETE) Ventes 2612, Annonces 2603, Messages 2462 Ko, arrondies à la dizaine au-dessus ; décision de Julien du 23 déc. (« Pour le 1 ok »), la même règle qu'aux trains ext 14, 15 et app 5."
+  },
+  {
+   "date": "2026-12-23",
+   "ecrans": [
+    "journee",
+    "achats",
+    "garage",
+    "compta"
+   ],
+   "raison": "Train eBay (#2405) apr\u00e8s le vrai merge de main (#2416) : mesures de la CI sur 1893e98c70 (3 essais identiques) Ma journ\u00e9e 2531, Achats 2622, Stock 2061, Argent 2232 Ko, arrondies \u00e0 la dizaine au-dessus ; d\u00e9cision de Julien du 23 d\u00e9c. (\u00ab Pour le 1 ok \u00bb), la m\u00eame r\u00e8gle qu'aux trains ext 14, 15, 16 et app 5."
   }
  ]
 }
