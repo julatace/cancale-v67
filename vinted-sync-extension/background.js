@@ -29998,7 +29998,7 @@ async function compterActionUn(uid, plafond, n = 1, essai = false) {
     let montee = null;
     if (vinted) { try { montee = plafondMontee(await debutMontee(String(uid), t), t); } catch (_) { montee = null; } }
     if (montee && montee < maxP + decal) maxP = Math.min(maxP, Math.max(1, montee - decal));
-    const tous = list.concat(autres ? autres.toutes : []).sort((a, b) => a - b);
+    const tous = list.concat(horlogeRamenee(autres ? autres.toutes : [], t)).sort((a, b) => a - b);   // 23 déc. : l'horloge d'un AUTRE ordinateur en avance, ramenée aussi
     if (tous.length + k > maxP) return { ok: false, n: tous.length, resteMs: Math.max(0, tous[Math.max(0, tous.length + k - 1 - maxP)] + 3600000 - t), ...(enPrudence ? { prudence: prJusqua } : {}), ...(montee && maxP < maxBase ? { montee } : {}) };
     // 5.370 (discrétion, point 2) : LE PLAFOND DU JOUR, tous Chrome du compte confondus.
     //    L'automatique s'arrête `RESERVE_GESTES` avant (comme l'heure). Les autres Chrome
