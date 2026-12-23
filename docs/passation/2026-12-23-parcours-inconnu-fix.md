@@ -30,17 +30,21 @@ Sur l'arbre de départ (`origin/claude/train-app-6-23dec`, c7b93609a5) : 282 ver
 - L'inconnue continue en Gratuit : Messages est en aperçu (décision du 21 déc.). L'étape 10 vérifie que toucher la
   conversation montre LA carte d'offre d'une nouvelle cliente (jamais « a pris fin »), avec un seul geste.
 - La feuille « compte relié » (src/CompteRelie.jsx) s'ouvre après « Bien démarrer » : mesurée comme un écran, puis fermée.
-- À 1512, la fausse extension (postMessage `etat` / `authEtat`) est bien vue branchée sur l'arbre actuel (« Elle répond ») :
-  le rouge « n'est pas encore branchée » relevé par le train ne s'est pas reproduit ; le pont n'a pas été changé. L'accord des
-  jetons (5.706) est un choix DANS l'extension (ce qu'elle écrit dans `vinted_accounts`) : rien ne passe par la page, le banc
-  pose directement le compte capté.
+- À 1512, « l'extension n'est pas encore branchée » (relevé par le train) était INTERMITTENT : la vraie extension, quand elle se
+  lie au compte VRM, le dit à la page (`notifierApp({ type: 'session', etat: 'liee' })`, relayé par bridge.js en
+  `{ __vmr: 'evt', evt }`) et l'app relit son état aussitôt ; la fausse ne postait que `ready`, que l'app ignore quand elle a
+  déjà un état. L'app ne l'apprenait qu'au battement suivant (20 s) contre 15 s d'attente du banc. La fausse extension émet
+  maintenant le même `evt` (forme exacte de background.js). L'accord des jetons (5.706) est un choix DANS l'extension (ce
+  qu'elle écrit dans `vinted_accounts`) : rien ne passe par la page, le banc pose directement le compte capté.
 - `parrainage-ecran.cjs` (hors CI) suit le nouveau dessin (E11 : code dans la carte, « Changer ») et la phrase courte de
   l'inscription (E9). Ses deux rouges E7 « remise visible avant S'abonner » existaient avant et ne touchent pas ce lot.
 
 ## Preuves
 
 - Avant : les 6 rouges sur l'arbre de départ (D3 900/1026, D4 « ailleurs » à 1512, étapes 8 et 10).
-- Mutations (une construction, 1512) : `codeDansCarte` forcé à faux ⇒ D3 rouge ; `iaIci` relit la porte du plan ⇒ D4
-  rouge ; la ligne `nouveau` du Gratuit retirée ⇒ étape 10 rouge.
+- Mutations, chacune construite et jouée à 1512 : `codeDansCarte` forcé à faux ⇒ D3 rouge (1026) ; `iaIci` relit la porte du
+  plan ⇒ D4 rouge (« ailleurs », phrase de l'appareil) ; la ligne `nouveau` du Gratuit retirée ⇒ étape 10 rouge (« Ton
+  abonnement a pris fin »), tout le reste vert (153/1).
+- Final : 340 verts, 0 rouge (390 et 1512, avec et sans parrain). Captures regardées en clair et en sombre à 390 et 1512.
 - Audits verts : traduction, article-pas-paire, parrainage-22dec (regex suivie), abonnement-propre, acces-payeur,
   plans-solo-pro, parrainage-carte, premier-lancement, ia-sans-cle.
