@@ -75,7 +75,8 @@ const SCHEMA = {
 const CONSIGNE = 'You fill in the sale listing of a second-hand item for Vinted France. '
   + 'For each field give the value and "sur": true only if it is written or visible beyond doubt; otherwise an empty value or "sur": false. '
   + 'Never invent a size or a brand. "etat" must be exactly one of these French labels: ' + ETATS_DEPOT.join(', ') + '. "matiere" must be exactly one of these French labels: ' + MATIERES_FICHE.join(', ') + '. '
-  + '"categorie": the Vinted path in French, from general to precise, separated by " > ". "description": 2 sentences in French, no price.'
+  + '"categorie": the Vinted path in French, from general to precise, separated by " > ". "description": 2 sentences in French, no price, never a defect, wear or mark.'
+  + ' "etat": be tolerant, "Très bon état" by default; lower only for a clear defect listed in "defautsVus"; never "Neuf avec étiquette".'
   + ' Defects: leave the field "defauts" empty. In "defautsVus", ONLY a CLEAR and IMPORTANT defect (visible stain, hole, tear, very worn sole, strong discolouration, snag), never a small mark nor the normal wear of a second-hand item; for each one: the photo (index, the first = 0) where it shows, its zone (x, y, w, h between 0 and 1), a short sentence in French ("Petite tache sur la manche gauche") and your confidence from 0 to 1. No clear defect => empty list. '
   + 'Brand: read it on the logo, the label, the lettering or the text; "sur": true only if it is readable there, otherwise "sur": false (never a brand guessed from the shape). '
   + 'Details: only those clearly VISIBLE, separated by commas, among these French labels: ' + DETAILS_VUS.join(', ') + '; otherwise empty.';

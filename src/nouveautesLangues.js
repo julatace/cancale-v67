@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'robot-remplit-article': {
+    en: ['Create a listing: the robot fills it all', 'Tap a field to stop it, then it carries on.'],
+    es: ['Crear un anuncio: el robot lo rellena todo', 'Toca un campo para pararlo; luego sigue.'],
+    it: ['Crea un annuncio: il robot compila tutto', 'Tocca un campo per fermarlo, poi riprende.'],
+    de: ['Anzeige erstellen: der Roboter füllt alles aus', 'Tippe ein Feld an, um ihn anzuhalten; dann macht er weiter.'],
+  },
   'parcours-premiers-gestes': {
     en: ['Your first actions, guided step by step', 'Each step ticks itself, plus what VRM did.'],
     es: ['Tus primeros gestos, guiados paso a paso', 'Cada gesto se marca solo, y lo que hizo VRM.'],

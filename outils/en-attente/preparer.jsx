@@ -30,10 +30,16 @@ document.documentElement.setAttribute('data-theme', P.get('theme') === 'dark' ? 
 // ?plan=pro : l'abonnement Tout VRM (20 €) SERVI au banc (le filigrane se pose) ; sans : la réponse pas lue ⇒ la ligne de l'offre.
 if (new URLSearchParams(location.search).get('plan') === 'pro') publierAbonnement({ ok: true, plan: 'pro', acces: true, statut: 'active', obligatoire: true });
 const HAB = new URLSearchParams(location.search).get('habitudes') === '1';
-const FICHES0 = HAB ? { h1: { id: 'h1', numero: '1', categorie: 'Hommes > Chaussures > Baskets', colis: 'moyen', titre: 'Inventé 1', marque: 'Nike', modele: 'Dunk Low Retro', prix: 60 }, h2: { id: 'h2', numero: '2', categorie: 'Hommes > Chaussures > Baskets', colis: 'moyen', titre: 'Inventé 2', marque: 'Nike', modele: 'Dunk Low Retro', prix: 70 } } : {};
+const FICHES0_ = HAB ? { h1: { id: 'h1', numero: '1', categorie: 'Hommes > Chaussures > Baskets', colis: 'moyen', titre: 'Inventé 1', marque: 'Nike', modele: 'Dunk Low Retro', prix: 60 }, h2: { id: 'h2', numero: '2', categorie: 'Hommes > Chaussures > Baskets', colis: 'moyen', titre: 'Inventé 2', marque: 'Nike', modele: 'Dunk Low Retro', prix: 70 } } : {};
+// (23 déc., créer-une-annonce) ?deja=1 : un article INVENTÉ pris dans le Studio (une fiche en attente, son N°), pas encore posté —
+// la source « Déjà photographiés » le propose ; SON titre et SA marque sont à lui (le robot ne les réécrit jamais).
+const FICHES0 = new URLSearchParams(location.search).get('deja') === '1'
+  ? { ...FICHES0_, d1: { id: 'd1', numero: '230', origine: 'en-attente', titre: 'Veste à moi', marque: 'Nike', creeAt: '2026-12-20T10:00:00.000Z' } } : FICHES0_;
 if (new URLSearchParams(location.search).get('ia') === '1') {
   const ms = Number(new URLSearchParams(location.search).get('iams')) || 1600;
-  const sortie = JSON.stringify({ marque: { valeur: 'Nike', sur: true }, modele: { valeur: 'Dunk Low Retro', sur: true }, taille: { valeur: '42', sur: false }, etat: { valeur: 'Très bon état', sur: false },
+  // (23 déc., nouvel-article-anime) ?etatia= : l'état que l'IA simulée LIT (la règle tolérante doit le juger).
+  const etatIa = new URLSearchParams(location.search).get('etatia') || 'Très bon état';
+  const sortie = JSON.stringify({ marque: { valeur: 'Nike', sur: true }, modele: { valeur: 'Dunk Low Retro', sur: true }, taille: { valeur: '42', sur: false }, etat: { valeur: etatIa, sur: false },
     couleur: { valeur: 'Gris', sur: true }, description: { valeur: 'Nike Dunk Low grise, portée quelques fois. Semelle propre.', sur: false } });
   window.LanguageModel = { availability: async () => 'available', create: async () => ({ prompt: () => new Promise((ok) => setTimeout(() => ok(sortie), ms)), destroy() {} }) };
 }

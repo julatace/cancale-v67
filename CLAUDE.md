@@ -464,6 +464,7 @@ sans la fonction.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
+- 23 déc. · « Créer une nouvelle annonce » (robot, 3 sources, état tolérant) · `2026-12-23-nouvel-article-anime.md` · geste : relancer « Tester l'IA ».
 
 - **23 déc. · « Voir comme » : le propriétaire voit VRM comme un client (Gratuit, 9,99, 19,99, 24,99, créateur, ancien), le serveur décide** · `2026-12-23-voir-comme.md` · geste : aucun.
 - **23 déc. · Gratuit, 9,99 € : détail net, sommes au faux gabarit, bots vers 19,99 €** · `2026-12-23-achats-sans-kops.md` · geste : aucun.

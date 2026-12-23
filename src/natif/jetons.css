@@ -130,6 +130,11 @@
     --n-duree: 250ms;
     --n-duree-lente: 300ms;
     --n-duree-appui: 80ms;
+    /* (23 déc., nouvel-article-anime) le robot qui remplit : balayage de la photo, entrée d'une ligne, décalage (partagés avec Photos en vrac). */
+    --n-anim-balayage: 900ms;
+    --n-anim-entree: 220ms;
+    --n-courbe-entree: cubic-bezier(.2, .8, .2, 1);
+    --n-anim-decalage: 30ms;
 
     /* (29 nov., finitions-29) Les quatre couleurs que natif.css écrivait en dur (banc natif-galerie S) : mêmes valeurs. */
     --n-bord-case: #C9CCD2;                          /* le contour d'une case à cocher vide */

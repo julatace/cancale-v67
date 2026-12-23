@@ -574,7 +574,12 @@ function actionsNouveau() {
   return [
     // (9 déc., atelier-vente) Photos et Galerie ouvrent L'ATELIER DE MISE EN VENTE (src/atelier/Atelier.jsx) : l'appareil photo NATIF
     // (aucun voyant de caméra allumé par VRM), la bande « comme Vinted », le tri en paquets, le marquage, « Enregistrer dans la galerie ».
-    { cle: 'photos', principal: true, libelle: tr('nv.photos'), sous: tr('nv.photosSous'), icone: <Icon name="camera" size={28}/>, onChoisir: () => ouvrirAtelierVente({ appareil: true }), attrs: { 'data-preparer-photos': '', 'data-atv-ouvrir': '' } },
+    // ⚠️ (23 déc., créer-une-annonce — Julien : « quand je fais plus, ça peut pas être plutôt Créer une annonce ? ») EN TÊTE, le plein :
+    // « Créer une nouvelle annonce » — trois sources (galerie, prise de vue du Studio, déjà photographiés), puis le robot remplit.
+    { cle: 'creer', principal: true, libelle: tr('ea.nouveau'), court: tr('nv.court.creer'), sous: tr('nv.creerSous'), icone: <Icon name="plus" size={28}/>, onChoisir: () => ouvrirPreparerPhotos(), attrs: { 'data-na-creer': 'plus' } },
+    // (23 déc., Julien : « Studio n'apparaît que quand je fais Annuler ») « Photos » ouvre le STUDIO (ce qui a été pris, par article),
+    // jamais l'appareil photo tout seul : il s'ouvre sur SON geste « Prendre des photos ».
+    { cle: 'photos', libelle: tr('nv.photos'), sous: tr('nv.photosSous'), icone: <Icon name="camera" size={24}/>, onChoisir: () => ouvrirAtelierVente({}), attrs: { 'data-preparer-photos': '', 'data-atv-ouvrir': '' } },
     { cle: 'galerie', fichiers: true, libelle: tr('nv.galerie'), court: tr('nv.court.galerie'), sous: tr('nv.galerieSous'), icone: <Icon name="image" size={24}/>, onChoisir: (l) => ouvrirAtelierVente({ fichiers: l }) },
     // (21 déc., publier-serie) « Publier en série » : il choisit beaucoup de photos, une photo = un article (src/serie/Serie.jsx).
     { cle: 'serie', fichiers: true, libelle: tr('nv.serie'), court: tr('nv.court.serie'), sous: tr('nv.serieSous'), icone: <Icon name="grid" size={24}/>, onChoisir: (l) => ouvrirSerie({ fichiers: l }), attrs: { 'data-se-entree': '' } },
@@ -19402,7 +19407,10 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
         <span className="n-ie-place" data-ie-place=""><React.Suspense fallback={<span className="n-ie-attente" aria-hidden="true" style={{ display: 'inline-block', width: 44, height: 28 }}/>}><IndicateurExtensionDiffere/></React.Suspense></span>
         {/* (1er déc., rafale-plus) « Nouveau » : la même feuille d'actions que le « + » du téléphone (Photos, Préparer, Publier, Scanner, Relier).
             (14 déc., barre-laterale) À la forme de la famille des boutons : pilule 44, disque d'encre « + », libellé 15/600 ; réduite, le disque seul. */}
-        <button type="button" className="n-laterale-plus" data-nav-plus="" data-nv-ouvrir="" aria-haspopup="dialog" aria-label={tr('nv.nouveau')} data-bulle={tr('nv.nouveau')} onClick={ouvrirNouveau}><span className="n-laterale-plus-disque" aria-hidden="true"><Icon name="plus" size={18}/></span><span className="n-laterale-plus-libelle">{tr('nv.nouveau')}</span></button></div>}
+        <button type="button" className="n-laterale-plus" data-nav-plus="" data-nv-ouvrir="" aria-haspopup="dialog" aria-label={tr('nv.nouveau')} data-bulle={tr('nv.nouveau')} onClick={ouvrirNouveau}><span className="n-laterale-plus-disque" aria-hidden="true"><Icon name="plus" size={18}/></span><span className="n-laterale-plus-libelle">{tr('nv.nouveau')}</span></button>
+        {/* (23 déc., créer-une-annonce — Julien : « je vois pas où est l'endroit pour publier ») À l'ordinateur, en tête de la colonne :
+            « Créer une nouvelle annonce », nommé, sur sa ligne (réduite : la colonne garde le « + » seul). */}
+        {!reduite ? <button type="button" className="n-laterale-creer" onClick={() => ouvrirPreparerPhotos()} data-na-creer="colonne"><Icon name="camera" size={16}/><span>{tr('ea.nouveau')}</span></button> : null}</div>}
       pied={uid ? (<div className="n-laterale-carte" data-n-carte-compte="">
         {etat}
         <button ref={carteRef} type="button" className="n-laterale-compte" data-nav-compte="" data-nav-compte-ouvre="menu" aria-haspopup="menu" aria-expanded={menu ? 'true' : 'false'} aria-controls={menu ? 'vrm-menu-compte' : undefined}
@@ -19627,7 +19635,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     {ongletV4 === 'ebay' ? <Natif.BoutonIcone libelle={tr('eba.entree')} icone={<Icon name="plus" size={18}/>} onClick={() => { try { window.dispatchEvent(new Event('vrm:ebe-publier')); } catch (_) {} }} attrs={{ 'data-v4-rond': 'plus', 'data-ebe-tete-publier': '' }}/> : null}
     {/* (21 déc., nouvel-article — Julien : « les trois petits points, j'aime pas ») « Nouvel article » EN VUE dans la tête d'Annonces
         au téléphone (un toucher), plus caché dans le « ⋯ ». La même feuille que partout (src/enAttente/preparer.js). */}
-    {ongletV4 === 'annonces' ? <Natif.BoutonIcone libelle={tr('egalite.publier')} icone={<Icon name="plus" size={18}/>} onClick={() => ouvrirPreparerPhotos()} attrs={{ 'data-v4-rond': 'nouvel', 'data-eg-publier': '', 'data-na-entree': '' }}/> : null}
+    {/* (23 déc., créer-une-annonce) Le rond sans texte est remplacé par le BOUTON nommé « Créer une nouvelle annonce » en tête de la liste (src/natif/ecrans/Annonces.jsx). */}
     {/* (17 déc., annonces-filtres) Le rond Filtres d'Annonces n'est plus ici : « Filtrer » vit à côté de la recherche de l'écran (sa pastille
         dit combien de filtres sont posés ; src/natif/ecrans/Annonces.jsx). Ici restent « ⋯ » et le Menu. */}
     {ongletV4 === 'garage' && !(titreStock && titreStock.sansLoupe) ? <Natif.BoutonIcone libelle={tr('v4.chercher')} icone={<Natif.IconeV3 nom="loupe" taille={18}/>} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:v4-chercher', { detail: { tab: 'garage' } })); } catch (_) {} }} attrs={{ 'data-v4-rond': 'chercher', 'data-v4st-loupe': '' }}/> : null}
@@ -19782,7 +19790,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
     // STUDIO (l'atelier sur son viseur, src/atelier/Studio.jsx), en deux touchers (grille → Photos). Le « + » n'est plus dans la
     // tête des onglets v4 au téléphone : cette tuile ouvrait encore la feuille « Préparer mes photos » d'avant l'atelier (9 déc.),
     // et le studio n'avait AUCUNE entrée à 390. La feuille reste joignable (Annonces → « ⋯ » → Préparer photos). Banc studio-photo.
-    const photosMenuV4 = { ...preparer, libelle: tr('v4.menu.photos'), onChoisir: () => ouvrirAtelierVente({ appareil: true }), attrs: { ...preparer.attrs, 'data-atv-ouvrir': '', 'data-menu-studio': '' } };
+    const photosMenuV4 = { ...preparer, libelle: tr('v4.menu.photos'), onChoisir: () => ouvrirAtelierVente({}),   /* (23 déc.) le Studio d'abord, l'appareil sur SON geste */ attrs: { ...preparer.attrs, 'data-atv-ouvrir': '', 'data-menu-studio': '' } };
     const v4 = [
       { titre: tr('v4.menu.outils'), cle: 'gestion', tuiles: [administration, photosMenuV4, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, favoris, tuile('emails'),
         { cle: 'automatisations-ext', libelle: tr('v4.menu.automatismes'), icone: <Icon name="eclair" size={taille}/>, onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } },

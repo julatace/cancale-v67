@@ -120,7 +120,7 @@ export default {
   "arr.numero.donner": "Dar este N°",
   "arr.numero.donnerN": "Dar estos {n} N°",
   "arr.case.ranger": "Guardar aquí",
-  "arr.sous.aNumeroter": "Artículo nuevo",
+  "arr.sous.aNumeroter": "Nuevo anuncio",
   "arr.geste.case": "N°{num} guardado en su hueco",
   "acc.arrivee.ranger.avant": "El N° entra en tu lista y se crea la ficha « Por publicar » del artículo.",
   "acc.arrivee.ranger.pas": "Aquí no se escribe ni hueco ni precio: cada uno tiene su paso.",

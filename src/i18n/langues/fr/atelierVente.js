@@ -47,7 +47,7 @@ export default {
   "atv.sesAnnonces": "Ses annonces",
   "atv.pasVue": "Pas vue",
   "atv.fiche": "La fiche",
-  "atv.nouvelArticle": "Nouvel article",
+  "atv.nouvelArticle": "Créer une nouvelle annonce",
   "atv.fiche.touche": "Touche une suggestion",
   "atv.fiche.pasEnregistree": "Pas enregistrée : réessaie",
   "atv.champ.marque": "Marque",
@@ -101,7 +101,7 @@ export default {
   "atv.deplacer": "Déplacer la photo",
   "atv.deplacerDe": "Déplacer cette photo ({a})",
   "atv.dansArticle": "Dans l’article {n}",
-  "atv.nouvelAvecElle": "Nouvel article avec elle",
+  "atv.nouvelAvecElle": "Nouvelle annonce avec elle",
   "atv.retirerPhoto": "Retirer la photo",
   "atv.creation": "Création des fiches",
   "atv.creees": {"one": "{n} fiche créée", "other": "{n} fiches créées"},
@@ -230,7 +230,7 @@ export default {
   "stu.aucunDossier": "Aucun dossier enregistré",
   "stu.autreSite": "Une annonce déjà en ligne",
   "stu.autreSiteSous": "Sur un autre site",
-  "stu.nouvel": "Nouvel article",
+  "stu.nouvel": "N° à l’enregistrement",
   "stu.videSous": "La 1re photo en couverture",
   "stu.appareil": "Appareil",
   "stu.enregistrerN": {"one": "Enregistrer {n} photo", "other": "Enregistrer {n} photos"},
@@ -486,4 +486,6 @@ export default {
   "pubr.margeMoins": "Baisser la marge",
   "pubr.margePlus": "Monter la marge",
   "pubr.seulPq": "Éteint par défaut. Allumé, VRM publie sans te demander quand tous les champs sont remplis et que le prix vient de tes ventes (5 au moins) ou de ton achat × ta marge. Sinon, il garde un brouillon et te dit le seul champ qui manque. Jamais sous ton prix mini (sinon ton achat + 10 %). L’extension publie dans ses limites habituelles.",
+  // (23 déc., créer-une-annonce)
+  "stu.importer": "Importer de la galerie",
 };

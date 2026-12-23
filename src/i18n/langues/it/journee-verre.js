@@ -120,4 +120,6 @@ export default {
   "oe.fermer": "Chiudi",
   "oe.plan": "Pianta del mobile, la casella evidenziata",
   "oe.inconnu.pasRange": "Nessuna casella è registrata per il N°{num} nello Stock (non ancora sistemato, o già tolto).",
+  // (23 déc., créer-une-annonce) le même nom que la feuille (ea.nouveau), dans le paquet de CET écran (rien de vide au 1er rendu)
+  "sj.creerAnnonce": "Crea un nuovo annuncio",
 };

@@ -132,14 +132,15 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   await page.waitForSelector('[data-ea-creer][data-ea-global="1"]', { timeout: 6000 }).catch(() => {});
   await page.waitForTimeout(450);
   const f = await page.evaluate(() => {
-    const p = document.querySelector('[data-ea-prendre]'), c = document.querySelector('[data-ea-choisir]');
+    // (23 déc., créer-une-annonce) À vide, les sources en tuiles égales : « Prendre des photos » · « Galerie » (· « Déjà photographiés »).
+    const p = document.querySelector('[data-na-source="prendre"]'), c = document.querySelector('[data-na-source="galerie"]');
     const ip = document.querySelector('input[data-ea-prise]'), ic = document.querySelector('input[data-ea-fichiers]');
     const qp = p && p.getBoundingClientRect(), qc = c && c.getBoundingClientRect();
     return { ouverte: !!document.querySelector('[data-ea-creer][data-ea-global="1"]'), deux: !!(p && c), memeNiveau: !!(qp && qc && Math.abs(qp.top - qc.top) <= 2 && Math.abs(qp.height - qc.height) <= 2),
       prise: ip ? { capture: ip.getAttribute('capture'), multiple: ip.multiple, accept: ip.accept } : null, photo: ic ? { capture: ic.getAttribute('capture'), multiple: ic.multiple } : null,
       marquer: (document.querySelector('[data-ea-marquer]') || {}).getAttribute ? document.querySelector('[data-ea-marquer]').getAttribute('data-ea-marquer') : '' };
   });
-  dit(f.ouverte && f.deux && f.memeNiveau, `${nom} F. le « + » ouvre « Préparer mes photos » : Prendre · Choisir, côte à côte`, f);
+  dit(f.ouverte && f.deux && f.memeNiveau, `${nom} F. le « + » ouvre « Créer une nouvelle annonce » : Prendre · Galerie, côte à côte, même taille`, f);
   dit(f.prise && f.prise.capture === 'environment' && f.prise.multiple && /image/.test(f.prise.accept) && f.photo && f.photo.capture === null && f.photo.multiple, `${nom} F. prise : appareil (capture) ; photothèque : plusieurs d'un coup`, f);
   // (21 déc.) « Marquer mes photos » vit à l'étape « Où le publier » : lu là, plus bas.
   // M · plusieurs prises d'affilée, puis trois d'un coup

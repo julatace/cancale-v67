@@ -57,16 +57,20 @@ const fermerFeuilles = async (pg) => { for (let i = 0; i < 3; i++) { await pg.ke
         if (tel) {
           // (21 déc., nouvel-article — Julien : « les trois petits points, j'aime pas ») N1 : « Nouvel article » EN VUE dans la tête
           // (un toucher), et PLUS dans le « ⋯ ». Le code d'avant (la création dans le « ⋯ ») rougit ici.
-          const enVue = await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-v4-rond="nouvel"][data-eg-publier]')].find((e) => e.getClientRects().length);
-            return b ? { texte: (b.getAttribute('aria-label') || b.innerText || '').replace(/\s+/g, ' ').trim(), w: Math.round(b.getBoundingClientRect().width), h: Math.round(b.getBoundingClientRect().height) } : null; });
+          // (23 déc., créer-une-annonce — Julien : « je vois pas où est l'endroit pour publier ») Un VRAI bouton, son nom ENTIER
+          // (« Créer une nouvelle annonce », jamais tronqué), dans le premier écran — plus un rond sans texte.
+          const enVue = await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-na-creer="annonces"][data-eg-publier]')].find((e) => e.getClientRects().length);
+            if (!b) return null; const q = b.getBoundingClientRect(); const t = (b.innerText || '').replace(/\s+/g, ' ').trim();
+            const coupe = [...b.querySelectorAll('*')].concat([b]).some((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflow !== 'visible');
+            return q.top >= 0 && q.bottom <= innerHeight && t.length > 10 && !coupe ? { texte: t, w: Math.round(q.width), h: Math.round(q.height) } : null; });
           await pg.locator('[data-v4-rond="menu"]').first().click({ timeout: 8000 });
           await pg.waitForTimeout(900);
           const dansPoints = await pg.evaluate(() => [...document.querySelectorAll('[data-eg-publier]')].filter((e) => e.getClientRects().length && e.closest('[role=dialog], .n-feuille, [data-n-feuille]')).length);
           await pg.screenshot({ path: path.join(CAPT, `annonces-nouvel-article-${vue}-plus.png`) });
           await fermerFeuilles(pg);
-          dit(!!enVue && dansPoints === 0, `${vue} N1 : « Nouvel article » en vue dans la tête (1 toucher), absent du « ⋯ »`, JSON.stringify({ enVue, dansPoints }));
+          dit(!!enVue && enVue.h >= 44 && dansPoints === 0, `${vue} N1 : « Créer une nouvelle annonce » en vue (bouton nommé, entier, ≥ 44 px, 1 toucher), absent du « ⋯ »`, JSON.stringify({ enVue, dansPoints }));
           entree = enVue ? enVue.texte : '';
-          await pg.locator('[data-v4-rond="nouvel"]').filter({ visible: true }).first().click({ timeout: 8000 });
+          await pg.locator('[data-na-creer="annonces"]').filter({ visible: true }).first().click({ timeout: 8000 });
         } else {
           entree = await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-eg-publier]')].find((e) => e.getClientRects().length); return b ? (b.innerText || '').replace(/\s+/g, ' ').trim() : null; });
           await pg.locator('[data-eg-publier]').filter({ visible: true }).first().click({ timeout: 8000 });
