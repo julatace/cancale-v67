@@ -202,7 +202,9 @@ async function livraisonEtRecap(b, vp, sombre, nom) {
     await vu(pg, '[data-ebay-liv-mode="politique"]').click();
     await pg.waitForSelector('[data-ebay-liv-regle]', { timeout: 10000 });
     l = await etatLiv(pg);
-    dit(l.mode === 'politique' && l.regles === 2 && l.etat === 'a-choisir' && l.bloque === 'choisir', `L2 ${nom}. « Mes règles eBay » : SES 2 règles lues, AUCUNE choisie par VRM`, JSON.stringify(l));
+    // (23 déc.) Décision de Julien du 11 déc. (src/ebay/livraisonEbay.js `choixLivraison`) : sans SON choix, SA PREMIÈRE règle est prise par
+    // défaut (dite à l'écran), jamais une règle qui offre le port. Ce contrôle exigeait encore « aucune choisie » (rouge sur main aussi).
+    dit(l.mode === 'politique' && l.regles === 2 && l.etat === 'pret' && !l.bloque, `L2 ${nom}. « Mes règles eBay » : SES 2 règles lues, SA première règle par défaut (décision du 11 déc.)`, JSON.stringify(l));
     dit(envois.some((x) => x.action === 'parametres' && x.avecCompte === true), `L3 ${nom}. les règles sont LUES chez eBay (route parametres)`);
     dit((await pg.$eval('[data-ebay-liv-regle="6100000002"]', (x) => x.getAttribute('data-ebay-liv-offert'))) === '1', `L4 ${nom}. la règle qui offre le port est marquée telle qu'eBay la décrit`);
     await vu(pg, '[data-ebay-liv-regle="6100000001"]').click();
