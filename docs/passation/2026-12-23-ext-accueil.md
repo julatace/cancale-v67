@@ -1,0 +1,45 @@
+# 23 déc. 2026 — Extension 5.783.0 « accueil, réponses, lots, vacances » (branche `claude/ext-accueil-23dec`)
+
+Quatre idées validées par Julien le 23 déc. (« vas-y fais tout »). Base : `claude/ext-mesure-23dec` (5.779, train 17).
+Numéros pris par d'autres : 5.780 (train 16), 5.781 (ext-mesure), 5.782 (ext-qualite). Rien touché de ce que fait
+ext-qualite (annonces sans j'aime, photos, doublons, export).
+
+| idée | ce qui est fait | où | contrôle |
+|---|---|---|---|
+| 8. Premiers pas guidés | À la PREMIÈRE installation (`onInstalled` raison `install` seulement ; une mise à jour ne rouvre rien), une carte en tête de l'Accueil du panneau : 4 étapes — connecté à VRM (la session), Vinted ouvert sur un compte connu de l'extension (l'onglet), une première republication (une VRAIE au journal de CE compte, ou un ESSAI : la vérification de l'atelier passée sur une annonce de ce compte), le rythme rangé (`vinted_cadence.comptes[uid]`). Chaque étape cochée par le FOND sur un état lu, jamais sur un clic « suivant ». « Garder le conseillé » range la cadence telle quelle (défauts inchangés), « Régler » ouvre Paramètres → Cadence, « Essayer » ouvre Annonces. « Passer » ferme pour de bon ; tout fait ⇒ « Tout est prêt » une fois, puis plus jamais (aucune carte récurrente) ; « Revoir les premiers pas » dans Paramètres. Aucune étape IA (l'offre à 9,99 € n'a pas d'IA). | background.js `premiersPasCarte`, `premiersPasEtapes`, `premiersPasInstalle` ; vrm-badge.js `premiersPasHtml` | audit-ext-accueil §P |
+| 1. Réponses de chaque article | Ligne dédiée `vrm_reponses_article` ({ v, rev, articles: { n° d'annonce: [{ id, sujet, texte, at }] } }, jamais `main`), règle partagée `<reponses-article-regle>` (src/reponsesArticle.js = background.js, `--recopie`). Sujets fermés : taille, mesures, boîte, défauts, état, envoi, autre ; 12 par article, 600 caractères. Panneau : dans la conversation, « Tes réponses pour cet article » (l'article lu dans le FIL, jamais un id envoyé par le panneau), celle que la question demande en tête, « Envoyer » en un toucher (le chemin de sa réponse, `repondreCarte`), « Noter une réponse », « Retirer » ; le modèle générique de la même catégorie n'est plus proposé à côté. Réponse automatique (`raTick`) : la question demande un sujet noté ⇒ SA réponse, mot pour mot (ni IA ni modèle, source `note`) ; un sujet noté + un sujet sans réponse (ou prix, dispo…) ⇒ la conversation est à lui ; ligne pas lue ⇒ aucune réponse seule ce passage. App : la fiche d'un article (« Réponses de l'article », par n° d'annonce, comparer-et-échanger `modifierLigne`). | background.js `reponsesArticleCarte`, `rartPourPropositions`, `raTick` ; src/reponsesArticle/ReponsesArticle.jsx | audit-ext-accueil §R ; bancs panneau-accueil, ext-accueil-app |
+| 2. Offre groupée | EXISTAIT (5.421 `lotfavoris`, 5.651 `favorislot`). Ajouté : un membre EXCLU n'entre dans aucun lot, liste d'exclusion pas lue ⇒ aucun lot ; envoyer à un exclu ⇒ rien ne part ; un lot sans plancher sûr n'est plus proposé sur son toucher (compté, avec le geste) ; la liste des lots proposables publiée pour l'app (`vrm_lots_{uid}`, nombres et identifiants, au plus toutes les 10 min, seulement si elle change) ; Favoris dans l'app : « Lots à proposer », « Envoyer » ⇒ SA confirmation ⇒ commande `lot` de la file (porte `peutAgir` geste `lot`, `capExigee`) ⇒ l'extension de CE compte (compte de l'onglet exigé) prend le chemin du panneau (`envoyerLotFavoriSuivi` : tout recalculé, liste et prix vus comparés, garde du prix, deux places réservées, rythme). Rien d'automatique de plus (l'invitation sans prix de l'agent, décision d'avant, inchangée). | background.js `lotsFavorisDe`, `publierLots`, `lotDepuisFile`, ADIST `lot` ; src/aDistance.js (bloc recopié) ; src/lotsGroupes/LotsGroupes.jsx | audit-ext-accueil §L ; audit-a-distance ; bancs |
+| 3. Mode vacances en un clic | Ligne `vrm_vacances_vrm` (comptes : pause, état natif voulu, état, essais, avant LU, gestes mis de côté). « Partir — ce compte » / « Tous mes comptes » (confirmé) : la pause de VRM posée TOUT DE SUITE — `gardeStricte`, `garde` et `porteDiscretion` refusent tout geste du compte (code `vacances`, sauf le geste vacances lui-même ; chaque geste mis de côté compté, une fois par quart d'heure et par sorte) — et le mode vacances NATIF appliqué quand l'onglet de CE compte est ouvert (`vacancesFileTick` dans l'alarme `vrm-relais`, un compte par passage ; ailleurs « en file », dit ; 3 essais au plus). Le natif : état LU d'abord ; recette APPRISE de son geste (5.338) ⇒ les REQUÊTES DE LA PAGE vinted.fr (liste blanche `ECRITURES_VACANCES` : PUT/POST/PATCH sur SON profil seulement, re-vérifiée DANS la page, jeton de la page, le seul booléen) ; sinon l'interrupteur de ses réglages (5.420, qui fait apprendre la recette). « Fait » seulement RELU (profil). « Je suis rentré » : pause levée partout, le natif rouvert seulement là où VRM l'avait posé (avant LU « ouvert ») — déjà en vacances avant ⇒ intouché, pas su ⇒ « à vérifier » ; ce qui a été mis de côté est dit compte par compte. La commande de l'app `vacancesVinted` prend le même chemin (elle disait « interface-pas-encore »). | background.js `vacancesVrmCarte`, `pauseVacancesVrm`, `vacancesNatif`, `vintedPageVacances`, `vacancesFileTick`, `mettreVacancesVinted` ; vrm-badge.js `vacancesVrmHtml` | audit-ext-accueil §V ; audit-mode-vacances, audit-extension-5340 (mis à la décision) |
+
+⚠️ Mesure (lecture seule, projections) : aucune ligne `vinted_vacances_recette` ni requête « holiday » captée chez Julien — le
+geste de la page n'a jamais été vu. D'où : requêtes SEULEMENT d'après la recette apprise de SON geste (ou de l'interrupteur
+touché une fois par VRM), jamais une requête devinée ; sans recette, l'interrupteur.
+
+⚠️ Décision qui en remplace une autre : 5.414 (`toutinterface`) disait « le mode vacances ne se rejoue plus par requête ».
+Le 23 déc. (idée 3, « l'ajouter à la liste blanche d'écritures comme les autres gestes de la page ») : il repart par les
+requêtes de LA PAGE comme la modification, la republication et les favoris (« comme Vintex »). audit-mode-vacances A1/A3/P1/L4/L5
+et audit-extension-5340 V1/V4/V5 sont réécrits pour cette décision (le geste fait entre au journal une fois ; « déjà » rien).
+
+Version : 5.783.0 (`CODE_VERSION`, manifeste, `EXT_ATTENDUE`, `EXT_CAPACITES` : `premierspas`, `reponsesarticle`, `lotgroupe`,
+`vacancespage` ; `audit-coherence` FONCTIONS ; `extension-version.json`, capteur et relais Leboncoin ; zips refaits par
+`node scripts/zip-extension.cjs`).
+
+Contrôles :
+- `scripts/audit-ext-accueil.cjs` — le VRAI background.js (`_fond-vm.cjs`) : 56 verts ; rouge sur l'ancien code (5.779 : 18 rouges) ;
+  `--prouve` 19/19 mutations rouges (pauses retirées, relecture non exigée, liste blanche, autre profil, retour qui rouvre tout,
+  file sur un autre compte, exclus, plancher, confirmation, autre compte, note ignorée, notes pas lues, modèle générique gardé,
+  étape cochée sans état, mise à jour qui rouvre, « Passer » oublié).
+- `scripts/bancs/panneau-accueil.cjs` — le vrai panneau : 72 verts, 1512/390 clair/sombre, captures regardées.
+- `scripts/bancs/ext-accueil-app.cjs` — l'app rendue : lots (le lot forgé sous son plancher jamais montré, « Envoyer » éteint sans
+  extension, aucune commande déposée), fiche (SES réponses par n° d'annonce, écriture gardée par `rev`, ligne pas lue ⇒ « — »).
+- audit-mode-vacances, audit-extension-5340, audit-ext-5420, audit-exclusion-membre, audit-a-distance, audit-reponses-rapides,
+  audit-coherence, audit-traduction, audit-quoi-de-neuf, audit-extension-zip : verts. audit-favoris-auto-lots : 2 rouges
+  DÉJÀ sur la base 5.779 (texte `arret_captcha` app ≠ extension), pas touché ici.
+
+Limites dites :
+- Les premiers pas vivent dans CE navigateur (`chrome.storage.local`) : une autre installation les rouvre une fois.
+- Le mode vacances natif d'un compte dont l'onglet ne s'ouvre jamais reste « en file » (dit) ; la pause de VRM, elle, est
+  posée tout de suite partout où la ligne est lue (et gardée en local si la base ne répond pas).
+- Les réponses notées ne servent que Vinted (l'identité est le n° d'annonce Vinted).
+
+Gestes de Julien : installer l'extension 5.783.0 quand elle sera servie ; rien d'autre.

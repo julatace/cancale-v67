@@ -465,9 +465,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **23 déc. · Ext. 5.783 : premiers pas guidés (états lus, « Passer »), réponses de chaque article (`vrm_reponses_article`, la réponse auto les suit mot pour mot), lots aux favoris (exclus et planchers, envoi par la file), vacances en un clic (natif par la page relu + pause VRM)** · `2026-12-23-ext-accueil.md` · geste : installer la 5.783.
 - **23 déc. · Ext. 5.779 « mesurer et protéger » : bilan de la semaine (identité seule, 14 j), exclure un membre (tous / ce compte) respecté par toutes les files, alerte téléphone à l'arrêt (frein long, page changée, Tout arrêter), classement des messages à 30 envois** · `2026-12-23-ext-mesure.md` · geste : installer la 5.779 quand servie.
-- **23 déc. · Budget de vitesse en mesure juste (Julien : « ok ») ; plafonds = poids réel, à redescendre par l'allègement** · `budget-vitesse.json` (`releves`) · geste : aucun.
-- **22 déc. · Médiateur non bloquant (Julien)** : « en cours de désignation » · `editeur.js` · geste : le désigner.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

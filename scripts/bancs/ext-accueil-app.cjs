@@ -22,7 +22,7 @@ let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 600) : '')); } return c; };
 
 function baseAvec({ notes = true } = {}) {
-  const b = P.base({ comptes: 1 });
+  const b = P.base({ comptes: 1, formeReelle: true });
   const uid = String(b.accounts[0].vinted_user_id);
   const at = new Date(Date.now() - 600000).toISOString();
   b.rows.push({ id: 'vrm_lots_' + uid, data: { v: 1, uid, at, ver: '5.783.0', sansPlancher: 1, exclus: 0, lots: [
