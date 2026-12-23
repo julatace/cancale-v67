@@ -20470,12 +20470,16 @@ function ApercuSansAbonnement({ tab, setTab }) {
     <ProposerOffre key={signe} raison="apercu" cible="pro" className="po-flottante" devant compact={!!ap.zoneNette} titre={tr('offres20.apercu.extension.titre')} phrase={tr('offres20.apercu.extension.phrase')}
       attrs={{ ...attrsCarte, 'data-apercu-raison': 'extension' }}
       action={{ libelle: tr('offres20.apercu.voir'), onClick: () => { poserOffreDemandee('pro'); voirAbonnement(setTab); }, attrs: { 'data-apercu-reprendre': '' } }}/></React.Suspense>, document.body);
+  // (23 déc., offre-999-parcours) « Reprendre » vise SON offre : celle d'un impayé (toujours la sienne), celle qu'un ancien
+  // abonné avait (`planAncien`, rangé par le serveur) ; une nouvelle cliente ou « pas su » ⇒ Tout VRM, comme avant.
+  const planSien = x && typeof x === 'object' ? (e.impaye ? x.plan : x.planAncien) : null;
+  const cibleReprise = planSien === 'extension' || planSien === 'pro' ? planSien : 'pro';
   const reprendre = async () => {
     if (e.impaye) { setOccupe(true); const m = await ouvrirStripe('portail'); if (m) { toast(m); setOccupe(false); } return; }
-    poserOffreDemandee('pro'); voirAbonnement(setTab);
+    poserOffreDemandee(cibleReprise); voirAbonnement(setTab);
   };
   return createPortal(<React.Suspense fallback={null}>
-    <ProposerOffre key={signe} raison="apercu" cible="pro" className="po-flottante" devant
+    <ProposerOffre key={signe} raison="apercu" cible={e.nouveau ? 'pro' : cibleReprise} className="po-flottante" devant
       titre={e.nouveau ? 'Bienvenue sur VRM' : e.impaye ? "Ton prélèvement n'est pas passé" : 'Ton abonnement a pris fin'}
       titreAttrs={{ id: 'vrm-apercu-titre', 'data-apercu-nouveau': e.nouveau ? '' : undefined }}
       phrase={e.nouveau ? 'Abonne-toi pour tout voir et agir.' : `Tes données sont là, rien n'est supprimé. ${e.impaye ? 'Mets ta carte à jour' : "Reprends l'abonnement"} pour tout retrouver.`}

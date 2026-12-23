@@ -477,7 +477,7 @@ export default {
   "fs.propose.parIa": "Von VRM vorgeschlagen, aus Titel, Beschreibung und Foto. Nichts wird ohne dein Tippen gesetzt.",
   "fs.propose.parRegles": "Vorgeschlagen aus den Wörtern von Titel und Beschreibung, in den Kategorien der Seite. Nichts wird ohne dein Tippen gesetzt.",
   "pubr.g.seul": "Selbst veröffentlichen",
-  "pubr.seulOffre": "Mit dem 20-€-Tarif",
+  "pubr.seulOffre": "Mit dem 19,99-€-Tarif",
   "pubr.seulLib": "Für {compte} selbst veröffentlichen",
   "pubr.marge": "Deine Marge",
   "pubr.margeSous": "Ohne vergleichbare Verkäufe: Einkauf × {x}",

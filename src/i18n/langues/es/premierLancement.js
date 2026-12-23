@@ -30,6 +30,8 @@ export default {
   "pl.places.geleeLe": "El {date}",
   "pl.places.passu": "No se pudieron leer las plazas",
   "pl.places.regle": "Una plaza liberada sirve a otra cuenta 7 días después.",
+  "pl.places.sans.groupe": "Cuentas sin plaza",
+  "pl.places.sans.pied": "No sale nada para ellas, salvo las etiquetas. No se borra nada.",
   "pl.places.conf.titre": "¿Liberar la plaza de {compte}?",
   "pl.places.conf.desc": "La extensión dejará de actuar para esta cuenta: ni republicación, ni mensajes a favoritos, ni ofertas. Lo que ya está en VRM se queda. Otra cuenta podrá ocupar esta plaza en 7 días.",
   "pl.places.conf.non": "Cancelar",
