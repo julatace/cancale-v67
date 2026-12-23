@@ -98,8 +98,8 @@ async function controlesRegle(R, dire) {
     '(22 déc., 19 h 45) 999 c, 1999 c, 2499 c ; annuel 9999 / 19999 / 24999 c ; −30 % de 19,99 € = 13,99 € (arrondi comme Stripe) ; plus de prix Solo ; vendues : gratuit, extension, pro, illimite', `${R.PRIX_EXTENSION_CENTIMES} · ${R.PRIX_PRO_CENTIMES} · ${R.PRIX_ILLIMITE_CENTIMES} · ${JSON.stringify(R.OFFRES_VENDUES)}`);
   const rest = ['PRIX_COMPTE_SUP_CENTIMES', 'listeComptesSup', 'compteDefaut', 'compteDefautAutre', 'META_VENDEUR'].filter((k) => k in R);
   dire(rest.length === 0, 'plus aucun supplément par compte ni « compte vendeur » dans la règle', rest.join(', '));
-  dire(R.OFFRES && /5 comptes/.test(R.OFFRES.extension.phrase) && /sans IA/i.test(R.OFFRES.extension.phrase) && /tout VRM/.test(R.OFFRES.extension.phrase) && /Kops/.test(R.OFFRES.pro.phrase) && /IA/.test(R.OFFRES.pro.phrase) && /comptes illimités/.test(R.OFFRES.pro.phrase) && /Vinted et eBay/.test(R.OFFRES.illimite.phrase) && /1 compte Vinted/.test(R.OFFRES.gratuit.phrase),
-    '(22 déc.) les phrases : Gratuit 1 compte ; 10 € 5 comptes sans IA ; 20 € comptes illimités, IA et Kops ; 25 € Vinted et eBay', R.OFFRES ? JSON.stringify(R.OFFRES) : 'OFFRES absent');
+  dire(R.OFFRES && /5 comptes/.test(R.OFFRES.extension.phrase) && /sans IA/i.test(R.OFFRES.extension.phrase) && /sans limite/.test(R.OFFRES.extension.phrase) && !/tout VRM/i.test(R.OFFRES.extension.phrase) /* (23 déc., coordinateur) « Tout VRM » est le nom de l'offre à 19,99 € */ && /Kops/.test(R.OFFRES.pro.phrase) && /IA/.test(R.OFFRES.pro.phrase) && /comptes illimités/.test(R.OFFRES.pro.phrase) && /Vinted et eBay/.test(R.OFFRES.illimite.phrase) && /1 compte Vinted/.test(R.OFFRES.gratuit.phrase),
+    '(22 déc. ; 23 déc.) les phrases : Gratuit 1 compte ; 10 € 5 comptes sans limite, sans IA, jamais « tout VRM » ; 20 € comptes illimités, IA et Kops ; 25 € Vinted et eBay', R.OFFRES ? JSON.stringify(R.OFFRES) : 'OFFRES absent');
   // ── (20 déc.) LA GRILLE 10/15/20 + GRATUIT. Julien : « le gratuit c'est bien ; 15 € une plateforme au choix ;
   //    20 € toutes les plateformes » ; l'Extension 10 € « que pour Vinted » (Vestiaire plus tard, une ligne).
   const o2 = { prixPro: '', cleSolo: 'vrm_solo_mensuel' };
@@ -149,25 +149,27 @@ async function controlesRegle(R, dire) {
 
 // ── Les mutations (--prouve) : chacune affaiblit la règle ; il faut du rouge ──
 const MUTATIONS = [
+  // (23 déc., train app 6) 4 mutations ré-ancrées sur la règle actuelle (propriétaire = illimite, une plateforme, favoris au mois,
+  // essai sur les 3 offres) : leur texte visé n'existait plus.
   ['Solo : sa propre plateforme bridée', (s) => s.replace('  if (regle.plateforme === plateforme) return false;\n', '')],
   ['Solo Leboncoin : Vinted gardé', (s) => s.replace("if (!regle || regle.bride !== true || !regle.plateforme || regle.plateforme === 'vinted') return false;", 'return false;')],
   ['Kops pas rangé sous Vinted', (s) => s.replace("const SOURCES_VINTED = Object.freeze(['vinted', 'kops', 'vtools', 'v-tools', 'outil']);", "const SOURCES_VINTED = Object.freeze(['vinted']);")],
   ['achats limités en Solo', (s) => s.replace('export const achatHorsPlan = () => false;', 'export const achatHorsPlan = (r) => !!r && r.bride === true;')],
   ['Solo sans plateforme ⇒ bridé', (s) => s.replace('const bride = plan === PLAN_SOLO && !!p;', 'const bride = plan === PLAN_SOLO;')],
   ['plateforme devinée (Vinted par défaut)', (s) => s.replace('const p = plateformeValide(brut) ? String(brut) : null;', "const p = plateformeValide(brut) ? String(brut) : 'vinted';")],
-  ['propriétaire bridé', (s) => s.replace('if (x.proprietaire === true) return Object.freeze({ plan: PLAN_PRO, plateforme: null, bride: false });', '')],
+  ['propriétaire bridé', (s) => s.replace('if (x.proprietaire === true) return Object.freeze({ plan: PLAN_ILLIMITE, plateforme: null, bride: false });', '')],
   ['CGV d’avant bridées', (s) => s.replace("if (plan === PLAN_SOLO && !(String(m.cgv_version || '') >= CGV_PLANS_DEPUIS)) { plan = null; raison = 'cgv-anterieures'; }", '')],
   ['pas su ⇒ Solo', (s) => s.replace('const plan = planValide(x.plan) ? x.plan : null;', 'const plan = planValide(x.plan) ? x.plan : PLAN_SOLO;')],
   ['pseudo pris pour un compte', (s) => s.replace("  return uidValide(uid);\n}", "  return uid != null && String(uid) !== '';\n}")],
   ['Pro par clé ignoré', (s) => s.replace('|| cle === CLE_PRIX_PRO || cle === CLE_PRIX_PRO_ANNUEL ||', '||')],
-  ['Extension sur toutes les plateformes', (s) => s.replace("export const PLATEFORMES_EXTENSION = Object.freeze(['vinted']);", "export const PLATEFORMES_EXTENSION = Object.freeze(['vinted', 'vestiaire']);")],
+  ['Extension sur toutes les plateformes', (s) => s.replace('  if (PLANS_UNE_PLATEFORME.includes(plan)) return p === PLATEFORMES_EXTENSION[0];', '  if (PLANS_UNE_PLATEFORME.includes(plan)) return true;')],
   ['Gratuit sans quota', (s) => s.replace("    return q ? Object.freeze({ ok: true, quota: q, raison: null }) : Object.freeze({ ok: false, quota: null, raison: 'plan' });", "    return Object.freeze({ ok: true, quota: null, raison: null });")],
-  ['quota de favoris au mois', (s) => s.replace("favori: Object.freeze({ plafond: 10, periode: 'semaine' }),", "favori: Object.freeze({ plafond: 10, periode: 'mois' }),")],
+  ['quota de favoris à la semaine', (s) => s.replace("favori: Object.freeze({ plafond: LG.favoris, periode: 'mois' }),", "favori: Object.freeze({ plafond: LG.favoris, periode: 'semaine' }),")],
   ['anciennes clés oubliées', (s) => s.replace("|| ANCIENNES_CLES_PRO.includes(cle)) return PLAN_PRO;", ") return PLAN_PRO;")],
   ['Extension d’avant bridée', (s) => s.replace("  if (plan === PLAN_EXTENSION && !(String(m.cgv_version || '') >= CGV_EXTENSION_DEPUIS)) { plan = null; raison = 'cgv-anterieures'; }\n", '')],
   ['sans abonnement ⇒ Gratuit même pas obligatoire', (s) => s.replace("  return obligatoire === true ? PLAN_GRATUIT : null;", "  return PLAN_GRATUIT;")],
   ['date inconnue montrée nette', (s) => s.replace("  if (!Number.isFinite(t) || t <= 0) return true;", "  if (!Number.isFinite(t) || t <= 0) return false;")],
-  ['essai sur l’Extension', (s) => s.replace("export const PLANS_ESSAI = Object.freeze([PLAN_SOLO, PLAN_PRO]);", "export const PLANS_ESSAI = Object.freeze([PLAN_SOLO, PLAN_PRO, PLAN_EXTENSION]);")],
+  ['essai retiré de l’Extension', (s) => s.replace('export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_PRO, PLAN_ILLIMITE]);')],
   ['30 jours oubliés', (s) => s.replace('return fin > maintenant ? new Date(fin).toISOString() : null;', 'return null;')],
 ];
 

@@ -258,6 +258,8 @@ const COUPLES = {
   'src/ecrans/Compta.jsx|fr.vestiairecollective.com': ['lien', LIEN + ' — « Ouvrir Vestiaire ↗ » : ventes pas encore datées'],
   'src/retraitsVue.js|maps.apple.com': ['lien', LIEN + ' — « Itinéraire » vers le point de retrait (carte par point, retraits-visuel, 20 nov.)'],
   'src/retraitsVue.js|www.google.com': ['lien', LIEN + ' — « Itinéraire » Google Maps vers le point de retrait (hors Apple)'],
+  'src/colis/lieuExact.js|maps.apple.com': ['lien', LIEN + ' — « Itinéraire » vers le lieu exact du point de retrait (adresse lue, ou « Commerce, Ville » sans ambiguïté ; 22-23 déc., retrait-lieu-exact)'],
+  'src/colis/lieuExact.js|www.google.com': ['lien', LIEN + ' — « Itinéraire » Google Maps vers le lieu exact du point de retrait (hors Apple)'],
   'src/destinationAchat.js|maps.apple.com': ['lien', LIEN + ' — « Arrive à » : « Itinéraire » vers le point de CET achat (19 déc., achats-destination)'],
   'src/destinationAchat.js|www.google.com': ['lien', LIEN + ' — « Arrive à » : Google Maps vers le point de CET achat (hors Apple)'],
   'src/relaisChange.js|maps.apple.com': ['lien', LIEN + ' — « Itinéraire » vers le nouveau point relais (adresse lue dans l’e-mail)'],
