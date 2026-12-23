@@ -338,6 +338,7 @@ import ecran_ebay_variations from './fr/ebayVariations.js';   // (9 déc.) eBay 
 import ecran_ebay_series from './fr/ebaySeries.js';   // (23 nov.) eBay en série   // (20 nov.) « … dans l’extension »
 import ecran_ebay_photos_sante from './fr/ebayPhotosSante.js';   // (9 déc.) eBay : ordre des photos, santé des annonces
 import ecran_ebay_europe from './fr/ebayEurope.js';   // (9 déc.) eBay : Europe, soldes, authenticité
+import ecran_ebay_surveiller from './fr/ebaySurveiller.js';   // (23 déc., ebay-huit) eBay : que faire pour ton compte
 import ecran_parrainage20 from './fr/parrainage.js';   // (25 nov.) le parrainage à 20 %
 import ecran_une_question from './fr/uneQuestion.js';   // (1er déc.) « Une question ? »
 import ecran_avis_clients from './fr/avisClients.js';   // (1er déc.) avis de vrais clients
@@ -2967,6 +2968,7 @@ export default {
   ...ecran_ebay_photos_sante,
   ...ecran_ebay_variations,
   ...ecran_ebay_europe,
+  ...ecran_ebay_surveiller,
   ...ecran_offres_photos,
   ...ecran_satisfaction,
   ...ecran_parrainage20,
