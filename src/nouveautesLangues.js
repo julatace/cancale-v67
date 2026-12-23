@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ext-semaine-bravo': {
+    en: ['Your week with VRM, every Monday', 'Time saved, sales, and a cheer for each sale.'],
+    es: ['Tu semana con VRM, cada lunes', 'Tiempo ahorrado, ventas y un bravo en cada venta.'],
+    it: ['La tua settimana con VRM, ogni lunedì', 'Tempo risparmiato, vendite e un bravo a ogni vendita.'],
+    de: ['Deine Woche mit VRM, jeden Montag', 'Gesparte Zeit, Verkäufe und ein Bravo pro Verkauf.'],
+  },
   'annonce-en-verification': {
     en: ['Under review by Vinted, shown apart', 'Neither live nor hidden: Vinted is reviewing it.'],
     es: ['En revisión por Vinted, aparte', 'Ni en línea ni oculto: Vinted lo revisa.'],

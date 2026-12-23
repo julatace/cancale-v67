@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (23 déc., ext. 5.791 `bilanplus` `bravovente`) Julien : le lundi, « ta semaine avec VRM » dans le panneau (temps gagné, CA de la
+  // semaine calculé dans l'extension) ; « Bravo pour ta vente » en bulle façon Dynamic Island.
+  { id: 'ext-semaine-bravo', date: '2026-12-23', titre: 'Ta semaine avec VRM, chaque lundi', phrase: 'Temps gagné, ventes, et un bravo à chaque vente.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (23 déc.) Julien : « mettre vérification si un article est en vérification sur Vinted […] pas la même chose que masqué ».
   { id: 'annonce-en-verification', date: '2026-12-23', titre: 'En vérification par Vinted, à part', phrase: 'Ni en ligne ni masquée : Vinted la vérifie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (23 déc., ext-mesure, ext. 5.779) Idées validées par Julien : le bilan de la semaine (identité seule), exclure un membre de tout
