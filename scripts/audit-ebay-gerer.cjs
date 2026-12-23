@@ -35,6 +35,10 @@ const MUTATIONS = {
   'passage-retour-eteint': ['api/_lib/ebay-gerer.js', '        if (r.retour.actif) {', '        if (true) {'],
   'enchere-deux-fois': ['api/_lib/ebay-gerer.js', 'neuves = aNotifierEncheres(fin, deja);', 'neuves = fin;'],
   'compta-ouverte': ['api/ebay.js', "if (ACTIONS_GERER_COMPTA.includes(action) || action === 'stats') {", 'if (false) {'],
+  'argent-sommes-ouvertes': ['api/ebay.js', "return ouvert ? r : { ...r, body: fermerSommesArgent(r.body) }; },", "return r; },"],
+  'sommes-a-zero': ['api/_lib/ebay-gerer.js', "{ n: d && Number.isFinite(d.n) ? d.n : null, total: null,", "{ n: d && Number.isFinite(d.n) ? d.n : null, total: 0,"],
+  'csv-total-ferme': ['api/_lib/ebay-impayes-frais.js', "  if (!sansTotal) rangs.push(", "  rangs.push("],
+  'ecran-sommes': ['src/ebay/EspaceEbay.jsx', "  const ferme = !!(a && a.sommesFermees);", "  const ferme = false;"],
   'erreur-488': ['src/ebay/erreursClaires.js', "  '488': ['doublonUuid', null],", "  '4880': ['doublonUuid', null],"],
 };
 
@@ -188,6 +192,23 @@ async function juger(racine) {
   b = await A.passageGererEbay(dP);
   dit(decisions.length === 0 && recherches === 0, 'P4 règle de retour éteinte ⇒ aucun retour lu ni accepté', { decisions, recherches });
 
+  // ── S : les sommes de l'argent eBay, fermées à 9,99 € (grille de Julien : le détail oui, les sommes à 19,99 €) ──
+  const corpsArgent = { ok: true, solde: { dispo: { v: 10, c: 'EUR' } }, versements: [{ id: 'p1', date: '2026-12-20', montant: 50 }], commandes: { '12-34567-89012': { net: 40, frais: 5, devise: 'EUR', sur: true } }, horsVente: { EUR: { total: 6.4, n: 3, types: { AD_FEE: 4.5, INSERTION_FEE: 1.9 } } } };
+  const fa = A.fermerSommesArgent ? A.fermerSommesArgent(corpsArgent) : null;
+  dit(fa && fa.sommesFermees === true && fa.horsVente.EUR.total === null && fa.horsVente.EUR.types.AD_FEE === null && fa.horsVente.EUR.n === 3, 'S1 9,99 € : les totaux des frais hors vente sont fermés (null, jamais 0)', fa && fa.horsVente);
+  dit(fa && fa.commandes['12-34567-89012'].frais === 5 && fa.versements.length === 1, 'S2 le détail par commande et chaque virement restent', fa && fa.commandes);
+  dit(A.fermerSommesArgent && A.fermerSommesArgent({ ok: false, reason: 'scope' }).sommesFermees === undefined, 'S3 une panne passe telle quelle');
+  const apiS = L('api/ebay.js') || '';
+  dit(/argent: async \(ctx\) => \{ const r = await tableauEbay\.argent\(b, ctx\);[\s\S]{0,600}droitsDuPlan\(p\.plan\)\.compta === true[\s\S]{0,120}return ouvert \? r : \{ \.\.\.r, body: fermerSommesArgent\(r\.body\) \}/.test(apiS), 'S4 la route `argent` ferme les sommes selon le plan lu par le SERVEUR (pas lu ⇒ fermé)');
+  const IF = await imp('api/_lib/ebay-impayes-frais.js');
+  if (IF && IF.csvFrais) {
+    const bil = { comptees: [{ date: Date.parse('2026-12-10T10:00:00Z'), orderId: '12-34567-89012', paye: 50, fvf: 5, fixe: 0.3, pub: 0, autres: 0, recu: 44.7, devise: 'EUR' }], aPart: [], totaux: { paye: 50, fvf: 5, fixe: 0.3, pub: 0, autres: 0, recu: 44.7 }, n: 1, sur: 1 };
+    const c1 = IF.csvFrais(bil, { entetes: ['a'], total: 'TOTAL', sansTotal: true }), c2 = IF.csvFrais(bil, { entetes: ['a'], total: 'TOTAL' });
+    dit(!/TOTAL/.test(c1) && /TOTAL/.test(c2) && /12-34567-89012/.test(c1), 'S5 CSV des frais à 9,99 € : chaque vente, sans la ligne de total');
+  } else dit(false, 'S5 csvFrais introuvable');
+  const espS = L('src/ebay/EspaceEbay.jsx') || '', ifS = L('src/ebay/ImpayesFraisEbay.jsx') || '';
+  dit(/const ferme = !!\(a && a\.sommesFermees\);/.test(espS) && (espS.match(/data-ebg-sommes-fermees/g) || []).length >= 2 && /sansTotal: !sommes/.test(ifS) && /etat === 'lu' && sommes \?/.test(ifS), 'S6 l’écran dit « Sommes dans Tout VRM » (argent, frais du mois)');
+
   // ── B : le branchement ──
   const api = L('api/ebay.js') || '', app = L('src/App.jsx') || '', esp = L('src/ebay/espace.js') || '', ship = L('api/ship-reminders.js') || '';
   dit(/\.\.\.Object\.fromEntries\(Object\.entries\(gererEbay\.actions\)/.test(api) && /\.\.\.COMMERCIALES_GERER/.test(api), 'B1 les actions `gerer*` sont dans /api/ebay et leurs écritures journalisées (`commerciales`)');
@@ -205,7 +226,9 @@ async function juger(racine) {
 async function main() {
   if (process.argv.includes('--mutations')) {
     let rouges = 0;
-    for (const [nom, [fichier, avant, apres]] of Object.entries(MUTATIONS)) {
+    const choix = process.env.MUT ? process.env.MUT.split(',') : null;   // MUT=a,b : seulement ces mutations
+    const liste = Object.entries(MUTATIONS).filter(([k]) => !choix || choix.includes(k));
+    for (const [nom, [fichier, avant, apres]] of liste) {
       const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ebg-mut-'));
       fs.cpSync(path.join(R, 'api'), path.join(d, 'api'), { recursive: true });
       fs.mkdirSync(path.join(d, 'src', 'i18n', 'langues'), { recursive: true });
@@ -225,7 +248,7 @@ async function main() {
       if (rouge) rouges++;
       fs.rmSync(d, { recursive: true, force: true });
     }
-    const n = Object.keys(MUTATIONS).length;
+    const n = liste.length;
     console.log(rouges === n ? `\n✅ ${n}/${n} mutations attrapées` : `\n❌ ${rouges}/${n} mutations attrapées`);
     process.exit(rouges === n ? 0 : 1);
   }

@@ -42,6 +42,19 @@ export const ACTIONS_GERER_COMPTA = Object.freeze(['gerercourbe', 'gerertempsrep
 // Créent une annonce : le marché du compte doit être connu (la garde `creeAnnonce` de la route).
 export const CREENT_ANNONCE_GERER = Object.freeze(['gererremettre']);
 
+// ── (23 déc., grille de Julien) LES SOMMES DE L'ARGENT eBAY FERMÉES À 9,99 € ─────────────────────────────────────────────
+// 9,99 € = les ventes EN DÉTAIL (chaque commande : son net, ses frais, son versement), SANS sommes ; les totaux (frais hors vente
+// par type et par devise) sont des sommes ⇒ Tout VRM (19,99 €). Fermé ⇒ null (« fermé »), jamais 0 ; `sommesFermees: true` dit à
+// l'écran d'écrire « Sommes dans Tout VRM ». Le solde et chaque virement (des montants d'eBay, pas des sommes de VRM) restent.
+// La ligne rangée pour l'app (`ebay_versements`) n'est pas touchée : ce sont des données, pas un affichage.
+export function fermerSommesArgent(body) {
+  if (!body || typeof body !== 'object' || body.ok === false) return body;
+  const hv = body.horsVente && typeof body.horsVente === 'object'
+    ? Object.fromEntries(Object.entries(body.horsVente).map(([dev, d]) => [dev, { n: d && Number.isFinite(d.n) ? d.n : null, total: null, types: Object.fromEntries(Object.keys((d && d.types) || {}).map((k) => [k, null])) }]))
+    : body.horsVente;
+  return { ...body, horsVente: hv, sommesFermees: true };
+}
+
 export const LIGNE_GERER = 'ebay_gerer';            // SES réglages (par vendeur, par compte) + `actif` (le passage le lit)
 export const PREFIXE_COPIE = 'ebay_copie_';          // une ligne par annonce copiée (`ebay_copie_{itemId}`), jamais un gros tableau
 export const REGLAGES_DEFAUT = Object.freeze({ suivi: true, encheres: true, retour: Object.freeze({ actif: false, motifs: Object.freeze([]), montantMaxC: null }) });

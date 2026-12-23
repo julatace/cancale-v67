@@ -51,7 +51,7 @@ import { lireItemRelance, jugerRelance, xmlRelance, ID_ANNONCE_EBAY } from './_l
 import { jugerOffre, offreEnCours, offresEnCours, noterOffre } from './_lib/ebay-offre.js';   // (23 nov.) le prix vu, une offre par annonce
 import { televerserPhotoEbay } from './_lib/ebay-photo.js';
 import { creerRemisesEbay } from './_lib/ebay-remises.js';
-import { creerGererEbay, CHEMIN_ETIQUETTES, COMMERCIALES_GERER, ACTIONS_GERER_COMPTA, CREENT_ANNONCE_GERER } from './_lib/ebay-gerer.js';   // (23 déc., lot ebay-gestion) les actions `gerer*`
+import { creerGererEbay, fermerSommesArgent, CHEMIN_ETIQUETTES, COMMERCIALES_GERER, ACTIONS_GERER_COMPTA, CREENT_ANNONCE_GERER } from './_lib/ebay-gerer.js';   // (23 déc., lot ebay-gestion) les actions `gerer*`
 import { creerAutomatismesEbay, clientEbay, lectureVendeur, numDeAnnonce, refDe as refCompteAuto } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
 import { creerVacancesEbay } from './_lib/ebay-vacances.js';   // (9 déc., lot mode-vacances) le délai d'envoi allongé pendant l'absence, puis remis
 import { creerReglagesVente } from './_lib/ebay-reglages-vente.js';   // (9 déc., lot ebay-reglages-vente) retours, exigences acheteurs, enchères, international
@@ -2908,7 +2908,11 @@ async function handleApp(req, res) {
       expeditioncreer: (ctx) => expeditionEbay.creer(b, ctx),
       fraisventes: (ctx) => impayesFraisEbay.fraisVentes(b, ctx),
       // (15 nov., eBay complet 2) LECTURE SEULE — api/_lib/ebay-tableau.js.
-      argent: (ctx) => tableauEbay.argent(b, ctx),
+      // (23 déc., lot ebay-gestion — grille de Julien) À 9,99 € : chaque commande en détail, SANS les sommes (frais hors vente
+      // totalisés) — `fermerSommesArgent`. Le plan est lu ICI (jamais du navigateur) ; pas lu ⇒ fermé ; abonné d'avant (plan null) ⇒ ouvert.
+      argent: async (ctx) => { const r = await tableauEbay.argent(b, ctx); if (!r || !r.body || r.body.ok === false) return r;
+        let ouvert = false; try { const acc = await accesDeRequete(req); const p = acc ? await planServeur(owner, { proprietaire: acc.proprietaire, obligatoire: acc.obligatoire }) : null; ouvert = !!(p && !p.pasSu && (p.plan == null || droitsDuPlan(p.plan).compta === true)); } catch (_) { ouvert = false; }
+        return ouvert ? r : { ...r, body: fermerSommesArgent(r.body) }; },
       // (9 déc., lot ebay-paiements-fideles) L'argent EN ATTENTE : retenu (raison, libération lue), prochain versement, derniers — lecture seule.
       paiements: (ctx) => tableauEbay.paiements(b, ctx),
       trafic: (ctx) => tableauEbay.trafic(b, ctx),

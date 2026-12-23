@@ -161,5 +161,6 @@ export default {
   "ebg.q.proposer": "Offer a price",
   "ebg.q.prix": "Your price (the message must state it)",
   "ebg.q.conf": "Private reply with this price, never below your minimum.",
+  "ebg.sommesFermees": "Totals in Tout VRM",
   "ebe.r.gerer": "Manage"
 };
