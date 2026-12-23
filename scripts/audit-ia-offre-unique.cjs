@@ -104,7 +104,8 @@ async function jouer(racine) {
   ok(d('pro').annonces > 0 && d('pro').reponses > 0, 'IA en ligne : 19,99 € payé ⇒ crédits');
   ok(d('illimite').annonces > 0, 'IA en ligne : 24,99 € payé ⇒ crédits');
   ok(d('solo').annonces === 0 && d('solo').reponses === 0, 'IA en ligne : ancien solo payé ⇒ 0 (il garde l’IA du navigateur, pas un service qui coûte)');
-  ok(d('extension').annonces === 0 && d('extension').reponses === 0, 'IA en ligne : 9,99 € ⇒ 0');
+  // (23 déc., Julien) 9,99 € PAYÉ : 10 annonces offertes, 0 réponse ; jamais pendant l'essai (aucun abonnement payé) ni résilié.
+  ok(d('extension').annonces === 10 && d('extension').reponses === 0 && d('extension').offertes === true && d('extension', 'trialing').annonces === 0 && d('extension', 'active', passe).annonces === 0, 'IA en ligne : 9,99 € payé ⇒ 10 annonces offertes, 0 réponse ; essai ou fini ⇒ 0');
   ok(d('gratuit').annonces === 0, 'IA en ligne : gratuit ⇒ 0');
   ok(d('pro', 'trialing').annonces === 0, 'IA en ligne : essai (trialing) ⇒ 0 (rien payé)');
   ok(d('pro', 'past_due').annonces === 0, 'IA en ligne : impayé ⇒ 0');

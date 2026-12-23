@@ -84,10 +84,10 @@ export const LIMITES_OFFRES = Object.freeze({
 // (23 déc., lot essentiel-leger) Les phrases réécrites : « Vinted ou eBay, au choix » pour 9,99 et 19,99 ; 24,99 = les deux.
 export const OFFRES = Object.freeze({
   gratuit: Object.freeze({ nom: 'Gratuit', phrase: '1 compte Vinted, 5 republications et 10 messages aux favoris par mois. Tes annonces actuelles, lues quand tu ouvres VRM.' }),
-  extension: Object.freeze({ nom: 'Essentiel', phrase: 'Vinted ou eBay, au choix (eBay bientôt), jusqu’à 5 comptes : tes ventes, tes achats, tes messages, tes favoris et les messages aux favoris, tes colis, bordereaux et codes de retrait, toutes les automatisations sans limite, 10 annonces rédigées par l’IA offertes par mois. Ton numéro à toi sur tes bordereaux. Stock, numérotation VRM, achats reliés, compta, statistiques, CRM et le reste de l’IA : avec Tout VRM.' }),
+  extension: Object.freeze({ nom: 'Essentiel', phrase: 'Vinted ou eBay au choix (eBay bientôt), jusqu’à 5 comptes : tes ventes, tes achats, tes messages, tes favoris et les messages aux favoris, tes colis, bordereaux et codes de retrait, toutes les automatisations sans limite, 10 annonces rédigées par l’IA offertes par mois. Ton numéro à toi sur tes bordereaux. Stock, numérotation VRM, achats reliés, compta, statistiques, CRM et le reste de l’IA : à 19,99 €.' }),
   solo: Object.freeze({ nom: 'Une plateforme', phrase: 'Une plateforme, tous tes comptes : tout VRM, sans limite, compta comprise.' }),
-  pro: Object.freeze({ nom: 'Tout VRM', phrase: 'Vinted ou eBay, au choix (eBay bientôt), comptes illimités : tout VRM — stock et numérotation VRM, achats reliés et bénéfice, compta, statistiques, CRM et IA.' }),
-  illimite: Object.freeze({ nom: 'Tout VRM 2 plateformes', phrase: 'Vinted et eBay ensemble (bientôt) : tout VRM, IA comprise, comptes illimités.' }),
+  pro: Object.freeze({ nom: 'Tout VRM', phrase: 'Vinted ou eBay au choix (eBay bientôt), comptes illimités : tout VRM — stock et numérotation VRM, achats reliés et bénéfice, compta, statistiques, CRM, lecture des bots d’achat et IA.' }),
+  illimite: Object.freeze({ nom: 'Tout VRM 2 plateformes', phrase: 'Vinted et eBay ensemble, bientôt (puis Leboncoin et Vestiaire) : tout VRM, IA comprise, comptes illimités.' }),
 });
 
 // ════════════════════════════════════════════════════════════════════════════

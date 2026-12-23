@@ -30,8 +30,8 @@ export function EcranStockFerme({ ecran = 'garage' }) {
   const nom = tr(cleNomOffre(OFFRE_CIBLE_STOCK));
   return (
     <section className="vrm-stock-ferme n-page" data-stock-ferme={ecran} style={{ padding: '24px 16px', maxWidth: 760, margin: '0 auto' }}>
-      <h1 style={{ fontSize: 28, margin: '0 0 6px' }}>{tr('stockFerme.titre')}</h1>
-      <p style={{ margin: '0 0 18px', opacity: 0.85 }}>{tr('stockFerme.phrase', { nom })}</p>
+      <h1 style={{ fontSize: 24, lineHeight: 1.2, margin: "0 0 6px", color: "var(--n-texte, inherit)" }}>{tr('stockFerme.titre')}</h1>
+      <p style={{ margin: '0 0 18px', color: 'var(--n-texte-2, inherit)' }}>{tr('stockFerme.phrase', { nom })}</p>
       <div aria-hidden="true" inert="" data-stock-gabarit="" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(64px, 1fr))', gap: 8, marginBottom: 20, filter: 'blur(5px)', opacity: 0.6, userSelect: 'none', WebkitUserSelect: 'none', pointerEvents: 'none' }}>
         {Array.from({ length: CASES }, (_, i) => (
           <div key={i} style={{ height: 52, borderRadius: 10, background: 'var(--n-carte, rgba(127,127,127,.14))', border: '1px solid rgba(127,127,127,.18)' }}/>

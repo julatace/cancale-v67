@@ -436,10 +436,11 @@ const req = ({ mode, jwt, corps }) => {
       '(17 h 53) l’offre à 9,99 € A son essai de 3 jours sans carte, sur SA plateforme (Vinted ; plateforme hors liste refusée)', JSON.stringify([r7e.code, r7.code, base.essais[T], pT.code, pTe.code, pTia.code]));
     // UN essai par compte, TOUTES offres confondues : après 10 €, ni 20 € ni 25 € ; e-mail ou compte Vinted déjà marqués : refusé.
     const r7b = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'pro' }), r7c = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'illimite' });
-    dit(r7b.code === 409 && r7c.code === 409 && r7b.corps.raison === 'essai-utilise' && base.essais[T].plan === 'extension', 'un second essai (autre offre, même compte) : refusé, le premier reste', `${r7b.code} · ${r7c.code}`);
+    // (23 déc., essentiel-leger) 24,99 € n'a PAS d'essai (`PLANS_ESSAI`) : refusé d'office (400), avant même le compte.
+    dit(r7b.code === 409 && r7c.code === 400 && r7b.corps.raison === 'essai-utilise' && base.essais[T].plan === 'extension', 'un second essai (19,99 €, même compte) : refusé, le premier reste ; 24,99 € : jamais d’essai (400)', `${r7b.code} · ${r7c.code}`);
     base.consommes.add('email:deja@exemple.test');
-    const r7d = await appel('essai-sans-carte', 'aa.bb.E3', { plan: 'illimite' });
-    dit(r7d.code === 409 && !base.essais[E3], 'un second essai à 25 € par un autre compte VRM au même e-mail : refusé', `${r7d.code}`);
+    const r7d = await appel('essai-sans-carte', 'aa.bb.E3', { plan: 'pro' });
+    dit(r7d.code === 409 && !base.essais[E3], 'un second essai à 19,99 € par un autre compte VRM au même e-mail : refusé', `${r7d.code}`);
     delete base.essais[T];
     base.abonnements[T] = { statut: 'active', fin_periode: null, plan: 'pro' };
     const r9 = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'pro' });

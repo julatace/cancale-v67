@@ -87,7 +87,8 @@ async function audit() {
   const w = { LanguageModel: { create: () => ({}) } };
   dit(IA.apiModele(w, () => false) === null && IA.apiModele(w, () => true) === w.LanguageModel, 'G6 l’IA de Chrome : la porte du plan fermée ⇒ aucune session (même si le navigateur en a une)');
   const dE = P.droitsDuPlan('extension');
-  dit(dE.compta === true && dE.totaux === true && dE.numerosVrm === true && dE.achatsRelies === true && dE.app === 'complete' && dE.ia === false && dE.crm === false && dE.kops === false, 'G6 9,99 € : compta, totaux, N° VRM, achats reliés ; ni IA ni CRM ni Kops', dE);
+  // (23 déc., essentiel-leger, Julien) 9,99 € = Essentiel : ni compta, ni stock, ni N° VRM, ni achats reliés, ni IA (hors les 10 offertes), ni CRM, ni Kops.
+  dit(dE.compta === false && dE.stock === false && dE.numerosVrm === false && dE.achatsRelies === false && dE.app === 'complete' && dE.ia === false && dE.crm === false && dE.kops === false && dE.automatismes === true, 'G6 9,99 € (Essentiel) : automatisations ; ni compta, stock, N° VRM, achats reliés, IA, CRM ni Kops', dE);
   const ext = { ok: true, obligatoire: true, proprietaire: false, acces: true, lecture: true, plan: 'extension', statut: 'active' };
   const sql68 = lire('supabase/migrations/068-gratuits-legers.sql') || '';
   const acc68 = (sql68.split('create or replace function public.vrm_acces_pour(u uuid)')[1] || '').split('$$;')[0];
@@ -118,8 +119,8 @@ async function audit() {
   const stNon = (r) => P.decisionEbayPlan(r, 'stats').ok === false && P.decisionGeste(r, 'ebay', 'clic', { verifier: true }).ok === false;
   dit(stOk(rv('extension', 'ebay')) && stOk(rv('pro', 'ebay')) && stOk({ plan: 'illimite' }) && stNon(rv('extension', 'vinted')) && stNon(rv('pro', 'vinted')) && stNon({ plan: 'gratuit' }),
     'G8 statistiques eBay : 9,99 € et 19,99 € avec eBay choisi, 24,99 € ; refusées au Gratuit et sans eBay');
-  dit(P.offreOuvre('pro', 'crm') && P.offreOuvre('extension', 'stock') && P.offreOuvre('extension', 'compta') && P.offreOuvre('extension', 'numerosVrm') && !P.offreOuvre('extension', 'crm') && !P.offreOuvre('extension', 'ia') && !P.offreOuvre('pro', 'plusieursPlateformes') && P.offreOuvre('illimite', 'plusieursPlateformes'),
-    'G8 la table fonction → offre : stock, compta, N° dès 9,99 € ; IA et CRM dès 19,99 € ; plusieurs plateformes à 24,99 €');
+  dit(P.offreOuvre('pro', 'crm') && !P.offreOuvre('extension', 'stock') && P.offreOuvre('pro', 'stock') && !P.offreOuvre('extension', 'compta') && !P.offreOuvre('extension', 'numerosVrm') && P.offreOuvre('pro', 'numerosVrm') && !P.offreOuvre('extension', 'crm') && !P.offreOuvre('extension', 'ia') && !P.offreOuvre('pro', 'plusieursPlateformes') && P.offreOuvre('illimite', 'plusieursPlateformes'),
+    'G8 la table fonction → offre (23 déc.) : stock, compta, N°, IA et CRM dès 19,99 € ; plusieurs plateformes à 24,99 €');
 }
 
 // ── --prouve : rouge sur origin/main et sur chaque mutation ──

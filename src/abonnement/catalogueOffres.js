@@ -21,7 +21,7 @@
 //  ⚠️ Aucune ligne ne s'appelle « Kops » ni « Extension » (audit-offres-detail) : on dit ce que ça FAIT.
 //  Pur : aucun React, aucune lecture.
 // ════════════════════════════════════════════════════════════════════════════
-import { droitsDuPlan, offreOuvre, iaPermise, iaOfferte, LIMITES_OFFRES, OFFRES_VENDUES, IA_EN_LIGNE } from '../../api/_lib/plan-regle.js';
+import { droitsDuPlan, offreOuvre, iaPermise, iaOfferte, iaEnLigneDuPlan, LIMITES_OFFRES, OFFRES_VENDUES } from '../../api/_lib/plan-regle.js';
 
 export { OFFRES_VENDUES };
 
@@ -58,7 +58,8 @@ export const DROITS = Object.freeze({
   statistiques: (p) => droitsDuPlan(p).statistiques === true,
   export: (p) => droitsDuPlan(p).export === true,
   ia: (p) => iaPermise(p),
-  iaEnLigne: (p) => ((iaPermise(p) || iaOfferte(p)) && IA_EN_LIGNE[p] ? Object.freeze({ annonces: IA_EN_LIGNE[p].annonces, reponses: IA_EN_LIGNE[p].reponses }) : false),
+  iaOffertes: (p) => iaOfferte(p),   // (23 déc., Julien) les 10 annonces IA offertes de l'Essentiel
+  iaEnLigne: (p) => { const d = iaEnLigneDuPlan(p); return d ? Object.freeze({ annonces: d.annonces, reponses: d.reponses }) : false; },
   crm: (p) => droitsDuPlan(p).crm === true,
   plusieurs: (p) => offreOuvre(p, 'plusieursPlateformes'),
 });
@@ -112,7 +113,7 @@ export const LIGNES_OFFRES = Object.freeze([
   L('iaAnnonce', 'ia', 'ia', { offre: 'ia' }),
   L('iaReponse', 'ia', 'ia', { offre: 'ia' }),
   L('iaChrome', 'ia', 'ia', { offre: 'ia' }),
-  L('iaEnLigne', 'ia', 'iaEnLigne', { offre: 'ia' }),
+  L('iaEnLigne', 'ia', 'iaEnLigne', { iaEnLigne: true }),   // (23 déc.) la porte de l'IA en ligne (`iaEnLigneDuPlan` : iaPermise ou iaOfferte)
   // ── Clients (CRM) ──
   L('fiche', 'crm', 'crm', { offre: 'crm' }),
   // (23 déc., arbitrage) « tes favoris vus comme des clients » retiré : pas codé, on ne promet que ce qui existe.

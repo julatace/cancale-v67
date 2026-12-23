@@ -239,7 +239,8 @@ async function juger(racine, bavard = true) {
           'R1 sans session ⇒ 401 ; session pas sue ⇒ 503 ; sans clé ⇒ « pas branché » (l’état le dit) — 0 appel', `${a.code} ${b.code} ${c.code} ${JSON.stringify(e.corps)} appels+${appels.length - n0}`); }
 
       // R2
-      { const cas = [['Gratuit (aucun abonnement)', null], ['Extension', actif('extension')], ['essai Stripe', { plan: 'pro', statut: 'trialing', fin_periode: FIN }],
+      // (23 déc., essentiel-leger) 9,99 € PAYÉ a ses 10 annonces offertes (R2b) ; en essai Stripe, rien.
+      { const cas = [['Gratuit (aucun abonnement)', null], ['Essentiel en essai', { plan: 'extension', statut: 'trialing', fin_periode: FIN }], ['essai Stripe', { plan: 'pro', statut: 'trialing', fin_periode: FIN }],
         ['abonnement échu', { plan: 'pro', statut: 'active', fin_periode: '2026-12-01T00:00:00Z' }], ['impayé', { plan: 'illimite', statut: 'past_due', fin_periode: FIN }],
         ['ancien Solo', actif('solo')]];   // (23 déc.) il garde l'IA du navigateur, pas l'IA en ligne (un service qui coûte)
         let i = 10;
@@ -257,6 +258,34 @@ async function juger(racine, bavard = true) {
         const src = fs.readFileSync(path.join(racine, 'api', 'ai.js'), 'utf8');
         dit(/abonnements\?owner=eq\.[^`]*select=plan,statut,fin_periode/.test(src) && !/essais_sans_carte|essaiEnCours|planEffectif/.test(src),
           'R2 essai sans carte : la route ne lit QUE la ligne `abonnements` (plan, statut, fin) — jamais l’essai ni le plan effectif', ''); }
+
+      // R2b (23 déc., Julien) Essentiel 9,99 € PAYÉ : 10 annonces IA offertes par mois, la 11e refusée (« quota ») ; AUCUNE
+      //     réponse IA (403 « reponses-hors-offre », 0 appel, rien compté) ; le même article ne recompte pas (brouillon : 5
+      //     générations par crédit au plus ; article vérifié : la règle commune).
+      { const o = uid(25); abos.set(o, actif('extension'));
+        const n0 = appels.length; let passes = 0, dernier = null;
+        for (let i = 1; i <= 10; i++) { const r = vu(await B.annonce(o, 'brouillon:essentiel' + String(i).padStart(4, '0'))); B.avance(); if (r.code === 200 && r.corps.ok) passes++; dernier = r; }
+        const r11 = vu(await B.annonce(o, 'brouillon:essentiel0011')); B.avance();
+        dit(passes === 10 && dernier.corps.utilise === 10 && dernier.corps.total === 10 && r11.code === 403 && r11.corps.raison === 'quota' && appels.length - n0 === 10,
+          'R2b Essentiel : 10 annonces offertes passent (10/10 dit), la 11e est refusée (« quota »), 10 appels exactement', `passes=${passes} r11=${r11.code} ${JSON.stringify(r11.corps)} appels=${appels.length - n0}`);
+        const n1 = appels.length;
+        const s = vu(await B.reponse(o)); B.avance();
+        const c = await base.compteurs(o, B.periode());
+        dit(s.code === 403 && s.corps.raison === 'reponses-hors-offre' && appels.length === n1 && c.reponse === 0,
+          'R2b Essentiel : une réponse IA est refusée (« reponses-hors-offre »), 0 appel, rien compté', `${s.code} ${JSON.stringify(s.corps)} ${JSON.stringify(c)}`);
+        const e = vu(await B.appeler(o, { action: 'etat' }));
+        dit(e.corps.actif === true && e.corps.offertes === true && e.corps.annonces.total === 10 && e.corps.reponses.total === 0,
+          'R2b l’état de l’Essentiel : « offertes », 10 annonces, 0 réponse', JSON.stringify(e.corps)); }
+      { const o = uid(26); abos.set(o, actif('extension'));
+        const pe = B.periode(); const cpt = async () => (await base.compteurs(o, pe)).annonce;
+        const v = [];
+        for (let i = 0; i < 6; i++) { const r = vu(await B.annonce(o, 'brouillon:meme-article-1', B.gen())); B.avance(); v.push([r.code, await cpt()]); }
+        dit(JSON.stringify(v) === JSON.stringify([[200, 1], [200, 1], [200, 1], [200, 1], [200, 1], [200, 2]]),
+          'R2b Essentiel : relancer le même brouillon ne recompte pas (5 générations = 1 annonce), la 6e en reprend une', JSON.stringify(v));
+        B.connus.add(`${o}|num:300`);
+        const w = [];
+        for (let i = 0; i < 6; i++) { const r = vu(await B.annonce(o, 'num:300', B.gen())); B.avance(); w.push(r.code === 200 ? 1 : 0); }
+        dit(w.every(Boolean) && (await cpt()) === 3, 'R2b Essentiel : un article vérifié (N°) relancé 6 fois = 1 annonce de plus', `${JSON.stringify(w)} ${await cpt()}`); }
 
       // R3 Tout VRM
       { const o = uid(30); abos.set(o, actif('pro'));

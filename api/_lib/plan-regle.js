@@ -676,6 +676,12 @@ export function abonnementPaye(statut, finPeriode, maintenant = Date.now()) {
 // (23 déc., lot essentiel-leger) Les annonces IA OFFERTES à 9,99 € : une ligne `offertes` dans `IA_EN_LIGNE` (annonces seules).
 export const iaOfferte = (plan) => typeof plan === 'string' && plan !== PLAN_PROPRIETAIRE && !iaPermise(plan)
   && Object.prototype.hasOwnProperty.call(IA_EN_LIGNE, plan) && IA_EN_LIGNE[plan].offertes === true;
+// (23 déc., essentiel-leger) Ce que le catalogue AFFICHE de l'IA en ligne d'une offre : la même porte que `droitsIa`
+// (iaPermise ou iaOfferte), sans l'abonnement (une offre, pas un client). `null` ⇒ aucune IA en ligne dans cette offre.
+export function iaEnLigneDuPlan(plan) {
+  const D = (iaPermise(plan) || iaOfferte(plan)) && Object.prototype.hasOwnProperty.call(IA_EN_LIGNE, plan) ? IA_EN_LIGNE[plan] : null;
+  return D ? Object.freeze({ annonces: D.annonces, reponses: D.reponses, offertes: D.offertes === true }) : null;
+}
 export function droitsIa({ abonnement = null, maintenant = Date.now(), proprietaire = false } = {}) {
   const lu = abonnement && typeof abonnement.plan === 'string' && abonnement.plan ? abonnement.plan : null;
   const plan = proprietaire === true ? PLAN_PROPRIETAIRE : (lu && abonnementPaye(abonnement.statut, abonnement.fin_periode, maintenant) ? lu : null);
