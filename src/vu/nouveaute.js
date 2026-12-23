@@ -198,7 +198,7 @@ export function journalVersGenres(entrees) {
     // Une offre et un message d'une MÊME conversation = la même ligne (une conversation : 1 « nouveau », jamais 2).
     const ident = e.s === 'codes' ? id.split(':')[0] : (e.s === 'messages' || e.s === 'offres') ? id.split(/[@:]/)[0] : id;
     const k = g + '|' + e.p + '|' + e.c + '|' + ident;
-    const a = m.get(k); if (!a || t > a.t) m.set(k, { genre: g, id: k, ident, t });
+    const a = m.get(k); if (!a || t > a.t) m.set(k, { genre: g, id: k, ident, c: String(e.c == null ? '' : e.c), t });
   }
   return [...m.values()];
 }
@@ -226,7 +226,8 @@ export function compteGenre(brut, genre, liste, journal, soeurs = []) {
     for (const [g, l] of soeurs) indexer(g, l);
     for (const e of journal) {
       if (e.genre !== genre || !(e.t > plancher)) continue;
-      const lignes = e.ident && String(e.ident).length >= 4 ? index.get(String(e.ident)) : null;
+      // Jamais le n° du COMPTE (commun à toutes ses lignes) : seule l'identité de l'élément relie.
+      const lignes = e.ident && String(e.ident).length >= 4 && String(e.ident) !== String(e.c) ? index.get(String(e.ident)) : null;
       if (lignes && lignes.length) {
         if (lignes.some((x) => x.neuf || comptes.has(x.cle))) continue;   // déjà comptée (ici ou dans une sœur)
         comptes.add(lignes[0].cle); for (const x of lignes) x.neuf = true; n++;

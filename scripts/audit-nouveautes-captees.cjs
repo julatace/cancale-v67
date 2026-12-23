@@ -136,6 +136,9 @@ async function verifier(cheminModule, { silencieux = false } = {}) {
     const Ro = { v: 1, depuis: { messages: H, offres: H }, vus: {} };
     const tot = M.comptesGenres(Ro, { offres: { at: H + 5 * min, items: [['v:1:55556666:o1', H + 2 * min]] } }, Jo);
     ok((tot.offres || 0) + (tot.messages || 0) === 1, 'H18 une offre listée dans « offres » et rangée par le journal en « messages » compte UNE fois dans Messages (' + JSON.stringify(tot) + ')');
+    const L3 = M.listeACacher(R0, 'messages', [{ id: 'v:3150000000:40000001', t: H + min }, { id: 'v:3150000000:40000002', t: H + min }], H + 5 * min);
+    const J3 = M.journalVersGenres([{ p: 'vinted', c: '3150000000', s: 'messages', id: '3150000000@1', t: H + 30 * min }]);
+    ok(M.compteGenre(R0, 'messages', L3, J3) === 3, 'H19 deux conversations listées + une entrée de journal dont l’identité vaut le n° du COMPTE ⇒ 3 (jamais fondue)');
     const NJ = fs.readFileSync(path.join(RACINE, 'src/vu/Nouveaute.jsx'), 'utf8').replace(/\/\/.*$/gm, '');
     ok(!/localStorage\.(get|set)Item\(\s*['"]vrm_captes_n['"]/.test(NJ) && /comptesGenres\(/.test(NJ), 'H14 le menu ne lit plus un nombre gardé par l’appareil (vrm_captes_n) : il recalcule sur le registre');
   }
@@ -162,7 +165,8 @@ const MUTATIONS = [
   ['journal sans le dernier regard', 'aListe ? Number(liste.at) || 0 : 0, dernierVu(r, genre));', 'aListe ? Number(liste.at) || 0 : 0);'],
   ['alias « paires » retiré', 'const cible = ALIAS_ECRAN[ecran] || ecran;', 'const cible = ecran;'],
   ['messages comptés un par un', "const k = g + '|' + e.p + '|' + e.c + '|' + ident;", "const k = g + '|' + e.p + '|' + e.c + '|' + id;"],
-  ['sans dédoublonnage liste / journal', "const lignes = e.ident && String(e.ident).length >= 4 ? index.get(String(e.ident)) : null;", "const lignes = null;"],
+  ['sans dédoublonnage liste / journal', "String(e.ident) !== String(e.c) ? index.get(String(e.ident)) : null;", "false ? index.get(String(e.ident)) : null;"],
+  ['le n° du compte relie', "String(e.ident).length >= 4 && String(e.ident) !== String(e.c) ?", "String(e.ident).length >= 4 ?"],
   ['sœurs ignorées', "for (const [g, l] of soeurs) indexer(g, l);", ""],
 ];
 
