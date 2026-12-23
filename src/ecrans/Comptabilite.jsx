@@ -333,7 +333,8 @@ import { annulationsParCompte } from '../annulationsCompte.js';
 import { etatAncienne } from "../republierGuide.js";   // (15 nov.) « Republier à la main » guidé : l'ancienne encore en ligne ?
 // ⟦→ ecrans/Republier.jsx #1⟧
 // (6 nov., vague 2) Remettre en vente une vente annulée avant l'envoi ; relier l'achat des annonces numérotées.
-import { ventesParAnnonce as ventesParAnnonceCloud } from '../cloud/cloud.js';   // (22 déc., cloud-annonces) ventes et revenues par IDENTITÉ
+// (22 déc., cloud-annonces) ventes et revenues par IDENTITÉ : calculées DANS la feuille (src/cloud/FeuilleCloud.jsx, `ventesParAnnonce`) —
+// (23 déc., budget de vitesse) src/cloud/cloud.js n'entre plus au démarrage d'Annonces, de Messages ni d'Argent.
 import { annuleesChezToi, paireARemettre, fichesAnciennesAnnulees, ligneJournee as ligneAnnuleesJournee, etatRemise, VERDICT_MOTEUR as VERDICT_REMISE } from "../annuleesChezToi.js";
 import { serieSursDabord } from '../relier/serieSurs.js';   // (18 déc., n°8) la série des achats : les sûrs d'abord
 import { fileSansAchat, sansAchatRelie, aRelierJournee, meilleureSuggestion, texteSuggestion, cibleAnnonce } from "../achatsARelier.js";
@@ -36176,12 +36177,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       {only==='annonces' && cloudOuvert && (()=>{
         const lu = Array.isArray(listings.items) && !listings.loading && !listings.incomplet && !listings.error;
         const revenus = new Set(((retoursSuivis && Array.isArray(retoursSuivis.remises)) ? retoursSuivis.remises : []).filter((l)=>l && l.plateforme==='vinted' && l.itemId).map((l)=>String(l.itemId)));
-        const ventesC = Array.isArray(sales.items) ? ventesParAnnonceCloud(sales.items, { identite: identiteAnnonce,
+        const regleVentesC = { identite: identiteAnnonce,
           vendue: (o) => String(o.status || '').trim() !== '' && classifyOrderStatus(o.status) !== 'cancelled' && String(o.transaction_user_status || '') !== 'failed',
-          revenue: (o) => o.transaction_id != null && txnAnnuleeAvantEnvoi(o.transaction_id) === true, revenus }) : new Map();
+          revenue: (o) => o.transaction_id != null && txnAnnuleeAvantEnvoi(o.transaction_id) === true, revenus };
         return <Suspense fallback={null}><FeuilleCloudParesseuse ouverte onFermer={()=>setCloudOuvert(false)} lireTout={lireTout} askConfirm={askConfirm} euros={fmt}
           nomCompte={(uid)=>{ const a=(accounts||[]).find(x=>String(x.vinted_user_id)===String(uid)); return a ? accNameOf(a) : ''; }}
-          presentes={lu && Array.isArray(sales.items) ? presentesAnnonceIds : null} ventes={ventesC} numeroDe={(id)=>((numeros[id]||{}).numero||'')}
+          presentes={lu && Array.isArray(sales.items) ? presentesAnnonceIds : null} ventesLues={Array.isArray(sales.items) ? sales.items : null} regleVentes={regleVentesC} numeroDe={(id)=>((numeros[id]||{}).numero||'')}
           ecarte={(uid)=>!!acctOff(uid)}
           onMain={(l)=>{ setCloudOuvert(false); const p = paireARemettre({ item:String(l.id), uid:String(l.compte), num:String(l.num||''), titre:l.titre||'', prix:l.prix, photo:l.photo||'', domain:'www.vinted.fr', tx:'', archive: !!l.num && !numeroReprenable(l.num), sansNum: !l.num }, { reprenable: numeroReprenable }); if (p) setRepubMainOuvert(p); }}/></Suspense>;
       })()}

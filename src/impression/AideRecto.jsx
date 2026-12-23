@@ -10,6 +10,7 @@ import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { ecouterAideRecto, fermerAideRecto, suiteAideRecto } from './aideRecto.js';
 import { Z_AIDE_RECTO } from './couches.js';
+import './aideRecto.css';   // (23 déc., budget de vitesse) ses styles viennent avec elle
 
 const surIPhone = () => { try { return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); } catch (_) { return false; } };
 

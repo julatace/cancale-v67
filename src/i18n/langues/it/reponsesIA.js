@@ -99,4 +99,17 @@ export default {
   "rac.prop.rien": "Nessuna risposta sicura: tocca a te.",
   "rac.prop.pq": "La modifichi prima di inviare; ciò che invii insegna all’IA. Un prezzo passa da un’offerta, mai sotto il tuo minimo.",
   "rac.prop.aucune": "Nessun messaggio in attesa di risposta.",
+  // (23 déc., budget de vitesse) l'IA en ligne : des textes de l'app (Réglages, Administration), sortis du dictionnaire public
+  "iaEnLigne.illimite": "IA online: illimitata",
+  "iaEnLigne.compteur": "IA online: {n}/{total} questo mese",
+  "iaEnLigne.titre": "IA online",
+  "iaEnLigne.annonces": "Annunci",
+  "iaEnLigne.reponses": "Risposte",
+  "iaEnLigne.chrome": "L’IA di Chrome resta gratuita e senza limiti",
+  "iaEnLigne.pasBranche": "Non ancora collegata",
+  "iaEnLigne.horsOffre": "Inclusa in Tutto VRM e Illimitato",
+  "iaEnLigne.admin.titre": "IA online · spesa del mese",
+  "iaEnLigne.admin.depense": "{d} su {p}",
+  "iaEnLigne.admin.arrete": "Tetto raggiunto: l’IA online è ferma",
+  "iaEnLigne.admin.inhabituel": {"one": "{n} account con uso insolito", "other": "{n} account con uso insolito"},
 };

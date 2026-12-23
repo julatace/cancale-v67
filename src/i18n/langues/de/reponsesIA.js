@@ -99,4 +99,17 @@ export default {
   "rac.prop.rien": "Keine sichere Antwort: du bist dran.",
   "rac.prop.pq": "Du bearbeitest sie vor dem Senden; was du sendest, lehrt die KI. Ein Preis läuft über ein Angebot, nie unter deiner Untergrenze.",
   "rac.prop.aucune": "Keine Nachricht wartet auf Antwort.",
+  // (23 déc., budget de vitesse) l'IA en ligne : des textes de l'app (Réglages, Administration), sortis du dictionnaire public
+  "iaEnLigne.illimite": "Online-KI: unbegrenzt",
+  "iaEnLigne.compteur": "Online-KI: {n}/{total} diesen Monat",
+  "iaEnLigne.titre": "Online-KI",
+  "iaEnLigne.annonces": "Anzeigen",
+  "iaEnLigne.reponses": "Antworten",
+  "iaEnLigne.chrome": "Die KI von Chrome bleibt kostenlos und unbegrenzt",
+  "iaEnLigne.pasBranche": "Noch nicht verbunden",
+  "iaEnLigne.horsOffre": "In VRM komplett und Unbegrenzt enthalten",
+  "iaEnLigne.admin.titre": "Online-KI · Ausgaben diesen Monat",
+  "iaEnLigne.admin.depense": "{d} von {p}",
+  "iaEnLigne.admin.arrete": "Obergrenze erreicht: Online-KI gestoppt",
+  "iaEnLigne.admin.inhabituel": {"one": "{n} Konto mit ungewöhnlicher Nutzung", "other": "{n} Konten mit ungewöhnlicher Nutzung"},
 };
