@@ -72,7 +72,8 @@ import { FeuilleFiltres, FeuilleCompte, FeuillePlus, FeuilleV4, GroupeV4, RangV4
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) la maquette v4 au téléphone (02, 03, 04, 24)
 import { Lab, BoutonBlanc } from '../v4.jsx';
 import { trierParPrix, trierParCompte, trierParPlateforme, nombreChoix, SECTIONS as SECTIONS_F, NON as NON_F } from '../../articles/facettes.js';   // (17 déc., annonces-filtres)
-import { lireEspacePage } from '../../navigation/espaces.js';
+import { lireEspacePage, sitesNiveau1 } from '../../navigation/espaces.js';
+import { contexteOnglets } from '../../ongletsChoix.js';
 import { filtrerRelie, comptesRelie } from '../../navigation/relie.js';
 import { useNouveautes } from '../../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau »
 // (17 déc., annonces-filtres) La feuille « Filtrer » (Plateforme · Compte · Marque · Taille · Couleur) arrive à la demande : jamais dans
@@ -259,7 +260,8 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   // (23 déc., navigation « comme Boursorama ») Dans l'espace d'un site, avec un autre site prouvé : « Seulement sur <site> » / « Sur les
   // deux » (src/navigation/relie.js). Hors espace, ou un seul site : rien ne change.
   const espRelie = lireEspacePage().espace;
-  const autresRelie = sc ? (sc.sites || []).map((o) => o.cle).filter((k) => k && k !== 'tous' && (!espRelie || k !== espRelie.site)) : [];
+  // les AUTRES sites PROUVÉS du vendeur (la même source que la barre du niveau 1), jamais ceux d'un filtre d'écran
+  const autresRelie = sitesNiveau1(contexteOnglets().sites).filter((k) => !espRelie || k !== espRelie.site);
   const relieActif = !!(espRelie && espRelie.site && autresRelie.length);
   const [relieChoix, setRelieChoix] = React.useState('');
   const liste0 = Array.isArray(articles) ? articles : [];
