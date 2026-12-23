@@ -9211,9 +9211,14 @@ function vrmVerifVisible(sel) {
   function bienfaits8(id, lim) {
     const L = lim || {}, n = Number.isInteger(L.comptesVinted) ? L.comptesVinted : null;
     const comptes = n === 1 ? TU('of8_b_un_compte') : n ? TU('of8_b_comptes', { n }) : TU('of8_b_tous_comptes');
+    // (23 déc., Julien : « tu peux pas mettre Kops dans les propositions. "Extension", ça veut rien dire… détaille beaucoup
+    // plus ») Chaque ligne dit ce que VRM FAIT, et ne s'affiche que si la grille LUE DU SERVEUR (`lim`, LIMITES_OFFRES) le
+    // donne : automatismes sans quota, compta, bots d'achat, IA. Le comparatif complet est dans l'app (/tarifs).
+    const auto = L.republications === null && L.favoris === null;
+    const plus = [L.compta === true ? TU('of8_b_app') : null, L.kops === true ? TU('of8_b_bots') : null, L.ia === true && id !== 'illimite' ? TU('of8_b_ia_pro') : null].filter(Boolean);
     if (id === 'gratuit') return [comptes, Number.isInteger(L.republications) && Number.isInteger(L.favoris) ? TU('of8_b_quota', { r: L.republications, f: L.favoris }) : TU('of8_b_quota_court')];
-    if (id === 'extension') return [comptes, TU('of8_b_sans_limite'), TU('of8_b_vinted')];
-    if (id === 'pro') return [comptes, TU('of8_b_app'), TU('of8_b_bientot')];
+    if (id === 'extension') return [comptes, auto ? TU('of8_b_auto_tout') : TU('of8_b_sans_limite'), TU('of8_b_auto_liste'), TU('of8_b_vinted')].concat(plus);
+    if (id === 'pro') return [comptes].concat(auto ? [TU('of8_b_auto_tout')] : [], plus, [TU('of8_b_bientot')]);
     return [TU('of8_b_tout'), TU('of8_b_ia')];
   }
   const ORDRE8 = ['gratuit', 'extension', 'pro', 'illimite'];
