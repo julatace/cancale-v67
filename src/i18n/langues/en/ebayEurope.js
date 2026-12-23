@@ -1,7 +1,7 @@
 // en · eBay : vendre en Europe, soldes, authenticité garantie (9 déc., src/ebay/VendreEurope.jsx, SoldesEbay.jsx, AuthenticiteEbay.jsx).
 export default {
   "ebayEurope.titre": "Sell in Europe",
-  "ebayEurope.sous": "eBay.de, .it, .es · same price in euros",
+  "ebayEurope.sous": "eBay.de, .it, .es, .co.uk · your price per country",
   "ebayEurope.aucune": "No euro listing with a number.",
   "ebayEurope.passu": "Listings not read.",
   "ebayEurope.lecture": "Reading from eBay…",
@@ -31,7 +31,7 @@ export default {
   "ebayEurope.fraisPasSu": "eBay did not state the insertion fee",
   "ebayEurope.publier": "Publish",
   "ebayEurope.conf.titre": "Publish on {site} at {prix}?",
-  "ebayEurope.conf.desc": "Same price as in France, in euros. The buyer pays shipping (eBay-managed delivery). A sale on one site ends the others.",
+  "ebayEurope.conf.desc": "Your price for this country. The buyer pays postage (eBay-managed shipping). A sale on one site ends the others.",
   "ebayEurope.conf.ok": "Publish",
   "ebayEurope.annuler": "Cancel",
   "ebayEurope.publiee": "Live on {site}.",
@@ -41,7 +41,7 @@ export default {
   "ebayEurope.err.aspects": "eBay needs an item specific: fill it in.",
   "ebayEurope.err.titre-long": "Title too long (80 characters max).",
   "ebayEurope.err.autre": "eBay refused: nothing is live.",
-  "ebayEurope.pourquoi": "One copy per site, same SKU VRM-{n°}. Your browser translates the title and description, with no AI or key. A proven sale on one site ends the other copies. No pounds or dollars: nothing is converted.",
+  "ebayEurope.pourquoi": "One copy per site, same SKU VRM-{n°}. Title and description are translated by your browser, with no key. A proven sale on one site ends the other copies. eBay.co.uk: your price in pounds, never converted; no dollars.",
   "ebaySoldes.titre": "eBay sale",
   "ebaySoldes.sous": "Strikethrough price, never below your floor",
   "ebaySoldes.remise": "Discount",

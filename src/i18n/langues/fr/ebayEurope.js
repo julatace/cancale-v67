@@ -1,7 +1,7 @@
 // fr · eBay : vendre en Europe, soldes, authenticité garantie (9 déc., src/ebay/VendreEurope.jsx, SoldesEbay.jsx, AuthenticiteEbay.jsx).
 export default {
   "ebayEurope.titre": "Vendre en Europe",
-  "ebayEurope.sous": "eBay.de, .it, .es · même prix en euros",
+  "ebayEurope.sous": "eBay.de, .it, .es, .co.uk · ton prix par pays",
   "ebayEurope.aucune": "Aucune annonce en euros avec un N°.",
   "ebayEurope.passu": "Annonces pas lues.",
   "ebayEurope.lecture": "Lecture chez eBay…",
@@ -31,7 +31,7 @@ export default {
   "ebayEurope.fraisPasSu": "Frais d’insertion pas dits par eBay",
   "ebayEurope.publier": "Publier",
   "ebayEurope.conf.titre": "Publier sur {site} à {prix} ?",
-  "ebayEurope.conf.desc": "Même prix qu’en France, en euros. Le port est payé par l’acheteur (livraison gérée par eBay). Une vente sur un site retire les autres.",
+  "ebayEurope.conf.desc": "Ton prix pour ce pays. Le port est payé par l’acheteur (livraison gérée par eBay). Une vente sur un site retire les autres.",
   "ebayEurope.conf.ok": "Publier",
   "ebayEurope.annuler": "Annuler",
   "ebayEurope.publiee": "En ligne sur {site}.",
@@ -41,7 +41,7 @@ export default {
   "ebayEurope.err.aspects": "eBay demande une caractéristique : complète-la.",
   "ebayEurope.err.titre-long": "Titre trop long (80 caractères au plus).",
   "ebayEurope.err.autre": "eBay a refusé : rien n’est en ligne.",
-  "ebayEurope.pourquoi": "Une copie par site, même SKU VRM-{n°}. Le titre et la description sont traduits par ton navigateur, sans IA ni clé. Une vente prouvée sur un site retire les autres copies. Pas de livre sterling ni de dollar : rien n’est converti.",
+  "ebayEurope.pourquoi": "Une copie par site, même SKU VRM-{n°}. Le titre et la description sont traduits par ton navigateur, sans clé. Une vente prouvée sur un site retire les autres copies. eBay.co.uk : ton prix en livres, jamais converti ; pas de dollar.",
   "ebaySoldes.titre": "Soldes eBay",
   "ebaySoldes.sous": "Prix barré, jamais sous ton plancher",
   "ebaySoldes.remise": "Remise",

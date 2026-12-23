@@ -1,7 +1,7 @@
 // es · eBay : vendre en Europe, soldes, authenticité garantie (9 déc., src/ebay/VendreEurope.jsx, SoldesEbay.jsx, AuthenticiteEbay.jsx).
 export default {
   "ebayEurope.titre": "Vender en Europa",
-  "ebayEurope.sous": "eBay.de, .it, .es · mismo precio en euros",
+  "ebayEurope.sous": "eBay.de, .it, .es, .co.uk · tu precio por país",
   "ebayEurope.aucune": "Ningún anuncio en euros con número.",
   "ebayEurope.passu": "Anuncios no leídos.",
   "ebayEurope.lecture": "Leyendo en eBay…",
@@ -31,7 +31,7 @@ export default {
   "ebayEurope.fraisPasSu": "eBay no indicó la tarifa de inserción",
   "ebayEurope.publier": "Publicar",
   "ebayEurope.conf.titre": "¿Publicar en {site} a {prix}?",
-  "ebayEurope.conf.desc": "Mismo precio que en Francia, en euros. El comprador paga el envío (entrega gestionada por eBay). Una venta en un sitio retira los demás.",
+  "ebayEurope.conf.desc": "Tu precio para este país. El comprador paga el envío (envío gestionado por eBay). Una venta en un sitio retira los demás.",
   "ebayEurope.conf.ok": "Publicar",
   "ebayEurope.annuler": "Cancelar",
   "ebayEurope.publiee": "Publicado en {site}.",
@@ -41,7 +41,7 @@ export default {
   "ebayEurope.err.aspects": "eBay pide una característica: complétala.",
   "ebayEurope.err.titre-long": "Título demasiado largo (80 caracteres máx.).",
   "ebayEurope.err.autre": "eBay lo rechazó: nada está publicado.",
-  "ebayEurope.pourquoi": "Una copia por sitio, mismo SKU VRM-{n°}. Tu navegador traduce título y descripción, sin IA ni clave. Una venta probada en un sitio retira las demás copias. Ni libras ni dólares: nada se convierte.",
+  "ebayEurope.pourquoi": "Una copia por sitio, mismo SKU VRM-{n°}. Tu navegador traduce el título y la descripción, sin clave. Una venta comprobada en un sitio retira las demás copias. eBay.co.uk: tu precio en libras, nunca convertido; sin dólares.",
   "ebaySoldes.titre": "Rebajas eBay",
   "ebaySoldes.sous": "Precio tachado, nunca bajo tu mínimo",
   "ebaySoldes.remise": "Descuento",

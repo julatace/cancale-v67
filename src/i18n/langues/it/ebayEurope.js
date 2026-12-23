@@ -1,7 +1,7 @@
 // it · eBay : vendre en Europe, soldes, authenticité garantie (9 déc., src/ebay/VendreEurope.jsx, SoldesEbay.jsx, AuthenticiteEbay.jsx).
 export default {
   "ebayEurope.titre": "Vendere in Europa",
-  "ebayEurope.sous": "eBay.de, .it, .es · stesso prezzo in euro",
+  "ebayEurope.sous": "eBay.de, .it, .es, .co.uk · il tuo prezzo per paese",
   "ebayEurope.aucune": "Nessun annuncio in euro con un numero.",
   "ebayEurope.passu": "Annunci non letti.",
   "ebayEurope.lecture": "Lettura da eBay…",
@@ -31,7 +31,7 @@ export default {
   "ebayEurope.fraisPasSu": "eBay non ha indicato la tariffa",
   "ebayEurope.publier": "Pubblica",
   "ebayEurope.conf.titre": "Pubblicare su {site} a {prix}?",
-  "ebayEurope.conf.desc": "Stesso prezzo della Francia, in euro. La spedizione la paga l’acquirente (consegna gestita da eBay). Una vendita su un sito ritira gli altri.",
+  "ebayEurope.conf.desc": "Il tuo prezzo per questo paese. La spedizione la paga l’acquirente (spedizione gestita da eBay). Una vendita su un sito ritira gli altri.",
   "ebayEurope.conf.ok": "Pubblica",
   "ebayEurope.annuler": "Annulla",
   "ebayEurope.publiee": "Online su {site}.",
@@ -41,7 +41,7 @@ export default {
   "ebayEurope.err.aspects": "eBay richiede una caratteristica: completala.",
   "ebayEurope.err.titre-long": "Titolo troppo lungo (max 80 caratteri).",
   "ebayEurope.err.autre": "eBay ha rifiutato: niente è online.",
-  "ebayEurope.pourquoi": "Una copia per sito, stesso SKU VRM-{n°}. Il browser traduce titolo e descrizione, senza IA né chiave. Una vendita provata su un sito ritira le altre copie. Niente sterline né dollari: nulla viene convertito.",
+  "ebayEurope.pourquoi": "Una copia per sito, stesso SKU VRM-{n°}. Titolo e descrizione tradotti dal browser, senza chiave. Una vendita provata su un sito ritira le altre copie. eBay.co.uk: il tuo prezzo in sterline, mai convertito; niente dollari.",
   "ebaySoldes.titre": "Saldi eBay",
   "ebaySoldes.sous": "Prezzo barrato, mai sotto il tuo minimo",
   "ebaySoldes.remise": "Sconto",

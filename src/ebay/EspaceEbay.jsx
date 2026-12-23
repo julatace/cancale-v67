@@ -32,7 +32,6 @@ import { groupeTableauVisible } from './accompagnement.js';   // (9 déc., lot e
 import { Pourquoi } from '../natif/Actions.jsx';
 import { conseilsSante } from '../../api/_lib/ebay-surveiller.js';   // (23 déc., ebay-huit) que faire si la santé baisse
 import { delaiEnvoiEbay, texteDelaiEbay, limiteEnvoiEbay } from '../../api/_lib/ebay-a-expedier.js';
-import { heuresDeVente } from './meilleureHeure.js';
 import { DuoCases } from '../natif/v4.jsx';   // (9 déc., espace-ebay v4) les 4 cases de l'onglet eBay
 import './espace-ebay.css';
 import { FraisEbay } from './ImpayesFraisEbay.jsx';   // (9 déc., ebay-impayes-frais) le détail des frais par vente, mois au choix, CSV
@@ -246,7 +245,6 @@ export function TableauEbay({ compte, headers, aExpedier = null, colis = null, c
           {ev ? <Rangee nom={tr('ebt.sante.evaluations')} detail={ev.an && ev.an.negatives != null ? tr('ebt.sante.negatives', { n: ev.an.negatives }) : ''} valeur={ev.pourcent != null ? nombre(ev.pourcent, { maximumFractionDigits: 1 }) + ' %' : ev.score != null ? nombre(ev.score) : '—'} gris onClick={aller('sante')} attrs={{ 'data-ebt-evaluations': ev.score ?? 'pas-su' }}/> : null}
         </>}
       </Groupe>}
-      <HeuresVenteEbay commandes={commandes}/>
       {espace ? null : <Groupe titre={tr('ebt.gestes.titre')} attrs={{ 'data-ebt-groupe': 'gestes' }} pied={tr('ebt.gestes.pied')}>
         <Rangee nom={tr('ebt.gestes.offres')} detail={tr('ebt.gestes.offres.aide')} valeur={pret && t.offres && !t.offres.ko && t.offres.n ? nombre(t.offres.n) : ''} geste={!!(pret && t.offres && t.offres.n)} onClick={aller('offres')} attrs={{ 'data-ebt-geste': 'offres' }}/>
         <Rangee nom={tr('ebt.gestes.soldes')} detail={tr('ebt.gestes.soldes.aide')} onClick={aller('promo')} attrs={{ 'data-ebt-geste': 'soldes' }}/>
@@ -286,29 +284,7 @@ export function DelaiEnvoiEbay({ colis, onOuvrir, maintenant = Date.now() }) {
   );
 }
 
-// ══ TES HEURES DE VENTE eBAY (9 déc., lot ebay-heure-delai) ═══════════════════
-// Des FAITS : ses commandes eBay comptées par heure et par jour, à l'heure de Paris (src/ebay/meilleureHeure.js).
-// Moins de 20 ventes : on le dit, rien n'est proposé. Deux heures à égalité : « aucune ne se détache ».
-const nomJour = (j) => dateTr(Date.UTC(2026, 0, 4 + j, 12), { weekday: 'long', timeZone: 'UTC' });
-export function HeuresVenteEbay({ commandes }) {
-  const a = heuresDeVente(commandes);
-  if (!a) return null;
-  if (!a.assez) return (
-    <Groupe titre={tr('ebh.titre')} attrs={{ 'data-ebt-groupe': 'heures', 'data-ebh-n': a.n, 'data-ebh-assez': '0' }}>
-      <div className="ebt-vide" data-ebh-peu={a.n}>{tr('ebh.peu', { n: a.n, min: a.min })}</div>
-    </Groupe>
-  );
-  const ventes = (n) => tr('ebh.nVentes', { n });
-  return (
-    <Groupe titre={tr('ebh.titre')} pied={tr('ebh.pied', { n: a.n })} attrs={{ 'data-ebt-groupe': 'heures', 'data-ebh-n': a.n, 'data-ebh-assez': '1', 'data-ebh-heure': a.meilleureHeure ? a.meilleureHeure.heure : 'aucune', 'data-ebh-jour': a.meilleurJour ? a.meilleurJour.jour : 'aucun' }}>
-      {a.meilleureHeure ? <Rangee nom={tr('ebh.meilleureHeure')} detail={ventes(a.meilleureHeure.n)} valeur={tr('ebh.creneau', { de: a.meilleureHeure.heure, a: (a.meilleureHeure.heure + 1) % 24 })} attrs={{ 'data-ebh-meilleure': a.meilleureHeure.heure }}/>
-        : <div className="ebt-vide" data-ebh-aucune="">{tr('ebh.aucune')}</div>}
-      {a.meilleurJour ? <Rangee nom={tr('ebh.meilleurJour')} detail={ventes(a.meilleurJour.n)} valeur={nomJour(a.meilleurJour.jour)} attrs={{ 'data-ebh-meilleur-jour': a.meilleurJour.jour }}/> : null}
-      {a.heures.filter((h) => !a.meilleureHeure || h.heure !== a.meilleureHeure.heure).map((h) => <Rangee key={'h' + h.heure} nom={tr('ebh.creneau', { de: h.heure, a: (h.heure + 1) % 24 })} valeur={ventes(h.n)} gris attrs={{ 'data-ebh-creneau': h.heure, 'data-n': h.n }}/>)}
-      {a.jours.filter((j) => !a.meilleurJour || j.jour !== a.meilleurJour.jour).map((j) => <Rangee key={'j' + j.jour} nom={nomJour(j.jour)} valeur={ventes(j.n)} gris attrs={{ 'data-ebh-jour-rang': j.jour, 'data-n': j.n }}/>)}
-    </Groupe>
-  );
-}
+// (23 déc., ebay-innov) « Tes heures de vente eBay » RETIRÉ — Julien : aucune suggestion où / quand ça se vend.
 
 // ══ L'ARGENT ═════════════════════════════════════════════════════════════════
 // `commandes` : les commandes eBay rangées de CE compte (titre et N° par n° de commande).

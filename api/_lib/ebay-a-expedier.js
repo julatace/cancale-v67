@@ -24,6 +24,8 @@
 // le garde ; sans date limite, il est à poster sans date.
 // ─────────────────────────────────────────────────────────────────────────────
 import { etatCommandeEbay } from './ebay-etat-commande.js';
+// (23 déc., ebay-innov chantier 12) l'envoi hors Union européenne expliqué : étapes, papiers, sources (règle pure).
+import { envoiHorsUE } from '../../src/ebay/horsUE.js';
 
 const JOUR = 86400000;
 const PARIS = 'Europe/Paris';
@@ -134,6 +136,7 @@ export function colisEbay(orders, maintenant = Date.now()) {
       limite, jours: joursAvant(limite, maintenant),
       authentification: li.some((l) => !!(l && l.program && l.program.authenticityVerification)),
       destination: destinationEbay(o),
+      envoi: envoiHorsUE(destinationEbay(o), o),
       ordre: o,                                       // la commande rangée (l'app y lit le N° par le SKU)
     };
     const cancel = String((o.cancelStatus && o.cancelStatus.cancelState) || '').toUpperCase();

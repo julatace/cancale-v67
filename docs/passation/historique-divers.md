@@ -4566,3 +4566,4 @@ saisie vocale · traduction des messages · mode équipe — les fonctions payan
 - **23 déc. · eBay utilisable : « Bien démarrer » en 3 étapes, import de TOUTES les annonces (> 1 000, repris), « eBay à jour » + Actualiser, « Annuler » 10 s** · `2026-12-23-ebay-bases.md` · geste : aucun.
 - **23 déc. · eBay : N° VRM + filigrane dès 19,99 € (CGV v9) ; N° d'une annonce eBay gardé / repris par le filigrane / neuf + SKU, liaison qui propose le N° de l'achat relié ; ventes eBay par pays (constat) ; programmer depuis Nouvel article (eBay si gratuit, sinon VRM)** · `2026-12-23-ebay-complet.md` · geste : aucun.
 - **23 déc. · eBay rempli par l'IA** · `2026-12-23-ebay-publier-ia.md`.
+- **23 déc. · eBay : prix par pays + .co.uk en £ saisies ; note de qualité, titre (19,99) ; envoi hors UE expliqué** · `2026-12-23-ebay-innov.md` · geste : aucun.

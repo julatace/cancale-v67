@@ -1,0 +1,35 @@
+/* src/ebay/innov.css — les chantiers eBay du 23 déc. (lot ebay-innov) : qualité d'annonce, prix par pays, hors UE,
+   plusieurs tailles. Jetons VRM natif seulement (--n-*), aucune couleur en dur, aucun bleu vif. */
+.ebi-q-tete { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 4px 12px; padding: 14px 16px 12px; }
+.ebi-q-note { font-size: 34px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--n-encre); line-height: 1; }
+.ebi-q-note small { font-size: 14px; font-weight: 600; color: var(--n-encre-3); margin-left: 2px; letter-spacing: 0; }
+.ebi-q-sous { font-size: 13px; color: var(--n-encre-2); line-height: 1.35; min-width: 0; }
+.ebi-q-couv { color: var(--n-encre-3); }
+.ebi-q-barre { grid-column: 1 / -1; display: block; height: 6px; border-radius: 3px; background: var(--n-bord); overflow: hidden; }
+.ebi-q-barre > i { display: block; height: 100%; border-radius: 3px; background: var(--n-encre); transition: width var(--n-duree, 240ms) var(--n-courbe, ease); }
+@media (prefers-reduced-motion: reduce) { .ebi-q-barre > i { transition: none; } }
+.ebi-q-hors { padding: 12px 16px; }
+
+.ebt-europe-prix { border: 0; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; min-width: 0; }
+.ebt-europe-prix > legend { font-size: 15px; font-weight: 700; color: var(--n-encre); padding: 0; margin-bottom: 8px; }
+.ebt-europe-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ebt-europe-mode { min-height: 44px; border: 1px solid var(--n-bord-controle, var(--n-bord)); border-radius: 8px; background: var(--n-carte); color: var(--n-encre);
+  font: inherit; font-size: 13px; font-weight: 600; padding: 6px 4px; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+.ebt-europe-mode[aria-checked="true"] { background: var(--n-encre); color: var(--n-inverse); border-color: var(--n-encre); }
+.ebt-europe-mode:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+.ebt-europe-prix-final { margin: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.ebt-europe-prix-final > b { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--n-encre); }
+.ebt-europe-prix-final > span { font-size: 13px; color: var(--n-encre-2); }
+
+.ebi-hue { display: grid; gap: 12px; padding: 4px 0 8px; }
+.ebi-hue-etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.ebi-hue-etapes > li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--n-bord); }
+.ebi-hue-etapes > li:last-child { border-bottom: 0; }
+.ebi-hue-n { width: 28px; height: 28px; border-radius: 14px; background: var(--n-carte-2, var(--n-fond)); color: var(--n-encre); font-size: 13px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.ebi-hue-etapes b { display: block; font-size: 14px; font-weight: 600; color: var(--n-encre); }
+.ebi-hue-etapes span { display: block; font-size: 13px; line-height: 1.4; color: var(--n-encre-2); margin-top: 2px; }
+.ebi-hue-sources { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; }
+.ebi-hue-sources a { color: var(--n-encre); text-decoration: underline; text-underline-offset: 2px; display: inline-block; min-height: 44px; line-height: 44px; overflow-wrap: anywhere; }
+.ebi-hue-verifie { font-size: 12px; color: var(--n-encre-3); margin: 0; }
+.ebi-hue-lien { border: 0; background: transparent; padding: 0; min-height: 44px; font: inherit; font-size: 12px; font-weight: 600; color: var(--n-encre); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }

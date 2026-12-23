@@ -96,6 +96,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il prezzo: VRM ti chiede il tuo ok', 'Sì o Cambia; ciò che scrivi non viene mai riscritto.'],
     de: ['Der Preis: VRM fragt dich vorher', 'Ja oder Ändern; deine Eingabe wird nie überschrieben.'],
   },
+  'ebay-europe-pays': {
+    en: ['eBay Europe: one price per country', 'Your rule per country; eBay.co.uk in pounds.'],
+    es: ['eBay Europa: un precio por país', 'Tu regla por país; eBay.co.uk en libras.'],
+    it: ['eBay Europa: un prezzo per paese', 'La tua regola per paese; eBay.co.uk in sterline.'],
+    de: ['eBay Europa: ein Preis pro Land', 'Deine Regel pro Land; eBay.co.uk in Pfund.'],
+  },
+  'ebay-hors-ue': {
+    en: ['Shipping outside the EU explained', 'The paperwork, step by step, on the sale.'],
+    es: ['Envío fuera de la UE explicado', 'Los papeles, paso a paso, en la venta.'],
+    it: ['Spedizione fuori UE spiegata', 'I documenti, passo per passo, sulla vendita.'],
+    de: ['Versand außerhalb der EU erklärt', 'Die Papiere, Schritt für Schritt, beim Verkauf.'],
+  },
   'publier-deux-sites': {
     en: ['Publish on Vinted and eBay together', 'Two columns; each site goes on its own.'],
     es: ['Publica en Vinted y eBay a la vez', 'Dos columnas; cada sitio va por su cuenta.'],
