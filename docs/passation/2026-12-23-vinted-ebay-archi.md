@@ -189,3 +189,12 @@ ventes, […] remplacé par les onglets » ; « pour revenir […] une petite fl
 4. Modifier la barre (nuage) ; « Publier aussi sur… » + animation ; cartes d'annonce iPhone de l'agent design
    `aa145dcfecdb11bf6` (ne pas les redessiner).
 5. Un banc par ligne du tableau ci-dessus, rouge sur `main`, vert après.
+
+### Interfaces des agents voisins (pour la session qui construira l'option D)
+- Double publication (agent `a2e8ed0dc9df243a9`, `claude/publier-deux-sites-23dec`, 09f85f26e1) :
+  `ouvrirPublication({ article, sites, depuis, sourceRect })` (src/publier/ouvrirPublication.js) ; à la fin
+  `vrm:publication-lancee` { ficheId, numero, sites: { vinted, ebay } ('maintenant'|'file'|'bloque'|'verrou'|'ferme'|'deja'|'porte'|'non'),
+  depuis, sourceRect } — l'animation part de `sourceRect`, sans lui un fondu.
+- Carte d'article au téléphone (agent `aa145dcfecdb11bf6`, `claude/design-partout-23dec`) : `RangeeArticle` (v4) +
+  `sitesVendeur`, `data-carte-tel` sur la page, pastilles `data-site-pastille="{site}:plein|creux|encours"` ; « en cours »
+  à alimenter par `a.sitesEnCours = ['ebay']`.
