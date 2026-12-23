@@ -141,7 +141,7 @@ async function parcours(b, vp, sombre, nom) {
   const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
   await essaie(nom + ' eBay', async () => {
     await aller(pg, 'tab=ebay');
-    await pg.waitForSelector('[data-espace-ebay="jour"]', { timeout: 30000 });
+    await pg.waitForSelector('[data-espace-ebay="jour"]', { timeout: 30000 }).catch(async (e) => { try { fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, `international-ebay-${nom}-echec.png`) }); } catch (_) {} throw e; });
     if (await pg.locator('[data-ebe-partie-choix="chiffres"]').count()) await pg.locator('[data-ebe-partie-choix="chiffres"]').first().click();
     await pg.locator('[data-ebe-chiffres-choix="commandes"]').first().click({ timeout: 15000 });
     await pg.waitForSelector('[data-ebe-recu-ligne]', { timeout: 25000 });

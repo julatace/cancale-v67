@@ -318,6 +318,8 @@ export function HeuresVenteEbay({ commandes }) {
 // illisibles ⇒ la commande est ÉCARTÉE et dite (« à part », avec la raison), le total dit « au moins ».
 // La raison d'une commande écartée (le texte de `montantRecuEbay`) ⇒ sa phrase traduite.
 const raisonRecu = (r) => { const t = String(r || ''); const d = /^devise\s+(.+)$/.exec(t); return d ? tr('ebe.raison.devise', { devise: d[1] }) : t === 'rembourse' ? tr('ebt.argent.rembourse') : t === 'frais eBay inconnus' ? tr('ebe.raison.frais') : t === 'montant reçu inconnu' ? tr('ebe.raison.montant') : tr('ebe.raison.autre'); };
+// (23 déc., international-ebay) « £ », « $ » : en français, Intl écrit « £GB » / « $US » sans symbole court.
+const COURT = { currencyDisplay: 'narrowSymbol' };
 export function ArgentEbay({ compte, headers, commandes = null, numDe, onReconnecter, maintenant = Date.now(), recu = null, owner = '', devise = 'EUR' }) {
   // (23 déc., international-ebay) LA DEVISE DU COMPTE (son marché eBay : eBay.co.uk = GBP, eBay.com = USD), gardée telle
   // quelle : un compte en livres voit des livres. Une commande dans une AUTRE devise que celle du compte reste « à part ».
@@ -350,9 +352,9 @@ export function ArgentEbay({ compte, headers, commandes = null, numDe, onReconne
   const benefices = rc && owner ? lireSources(owner) : null;
   const detailVente = (x) => {
     const v = argentVenteEbay(x, benefices);
-    return [v.prix != null ? tr('eav.arg.prix', { m: monnaie(v.prix, dev) }) : '', v.frais != null ? tr('eav.arg.frais', { m: monnaie(v.frais, dev) }) : tr('eav.arg.fraisInconnus'),
-      v.benefice != null ? tr(v.partiel ? 'eav.arg.benefAuPlus' : 'eav.arg.benef', { m: monnaie(v.benefice, dev) }) : tr(v.beneficeRaison === 'achat' ? 'eav.arg.benefAchat' : 'eav.arg.benefPasSu'),
-      x.versement ? tr('ebt.argent.verseeLe', { date: dateCourte(x.versement) }) : x.statut === 'INITIATED' ? tr('ebt.argent.enRouteCourt') : tr('ebt.argent.pasVersee'), x.pub ? tr('ebt.argent.pub', { m: monnaie(x.pub, dev) }) : ''].filter(Boolean).join(' · ');
+    return [v.prix != null ? tr('eav.arg.prix', { m: monnaie(v.prix, dev, COURT) }) : '', v.frais != null ? tr('eav.arg.frais', { m: monnaie(v.frais, dev, COURT) }) : tr('eav.arg.fraisInconnus'),
+      v.benefice != null ? tr(v.partiel ? 'eav.arg.benefAuPlus' : 'eav.arg.benef', { m: monnaie(v.benefice, dev, COURT) }) : tr(v.beneficeRaison === 'achat' ? 'eav.arg.benefAchat' : 'eav.arg.benefPasSu'),
+      x.versement ? tr('ebt.argent.verseeLe', { date: dateCourte(x.versement) }) : x.statut === 'INITIATED' ? tr('ebt.argent.enRouteCourt') : tr('ebt.argent.pasVersee'), x.pub ? tr('ebt.argent.pub', { m: monnaie(x.pub, dev, COURT) }) : ''].filter(Boolean).join(' · ');
   };
   const attrsVente = (x) => { const v = argentVenteEbay(x, benefices); return { 'data-ebe-recu-ligne': x.id, 'data-eur': x.eur, 'data-eav-prix': v.prix != null ? String(v.prix) : '—', 'data-eav-frais': v.frais != null ? String(v.frais) : '—', 'data-eav-benef': v.benefice != null ? String(v.benefice) : '—', 'data-eav-benef-raison': v.beneficeRaison }; };
   return (
@@ -361,7 +363,7 @@ export function ArgentEbay({ compte, headers, commandes = null, numDe, onReconne
         <BandeChiffres data-ebt-bande="" items={[
           { cle: 'dispo', n: solde && solde.dispo ? euros(solde.dispo) : null, l: tr('ebt.argent.dispo'), garderVide: true, attrs: { 'data-ebt-chiffre': 'dispo' } },
           { cle: 'encours', n: solde && solde.enCours ? euros(solde.enCours) : null, l: tr('ebt.argent.enCours'), attrs: { 'data-ebt-chiffre': 'encours' } },
-          { cle: 'verse', n: vm ? monnaie(vm.eur, dev) : null, l: tr('ebt.bande.verse', { mois }), garderVide: true, attrs: { 'data-ebt-chiffre': 'verse', 'data-n': vm ? vm.eur : 'pas-su' } },
+          { cle: 'verse', n: vm ? monnaie(vm.eur, dev, COURT) : null, l: tr('ebt.bande.verse', { mois }), garderVide: true, attrs: { 'data-ebt-chiffre': 'verse', 'data-n': vm ? vm.eur : 'pas-su' } },
         ]}/>
       </div>
       {/* (9 déc., lot ebay-paiements-fideles) « Paiements en attente » remplace ici le calendrier (en route, au prochain,
@@ -373,8 +375,8 @@ export function ArgentEbay({ compte, headers, commandes = null, numDe, onReconne
           : <div className="ebt-vide">{tr('ebt.argent.aucunVersement')}</div>}
       </Groupe> : null}
       {rc ? <Groupe titre={tr('ebe.recu.titre')} n={rc.lignes.length} large attrs={{ 'data-ebe-recu': rc.lignes.length, 'data-ebe-recu-total': rc.total, 'data-ebe-recu-partiel': rc.partiel ? '1' : '0' }}
-        pied={tr(rc.partiel ? 'ebe.recu.piedPartiel' : 'ebe.recu.pied', { net: monnaie(rc.total, dev), frais: rc.lignes.some((x) => x.frais == null) ? '—' : monnaie(rc.frais, dev), n: rc.ecartees.length })}>
-        {rcVus.length ? rcVus.map((x) => <Rangee key={x.id} nom={titreDe(x.o, x.id)} detail={detailVente(x)} valeur={monnaie(x.eur, dev)} attrs={attrsVente(x)}/>)
+        pied={tr(rc.partiel ? 'ebe.recu.piedPartiel' : 'ebe.recu.pied', { net: monnaie(rc.total, dev, COURT), frais: rc.lignes.some((x) => x.frais == null) ? '—' : monnaie(rc.frais, dev, COURT), n: rc.ecartees.length })}>
+        {rcVus.length ? rcVus.map((x) => <Rangee key={x.id} nom={titreDe(x.o, x.id)} detail={detailVente(x)} valeur={monnaie(x.eur, dev, COURT)} attrs={attrsVente(x)}/>)
           : <div className="ebt-vide">{tr('ebt.argent.aucuneVente')}</div>}
         {!tout && rc.lignes.length > 30 ? <div className="ebt-plus"><button type="button" className="ebt-lien" onClick={() => setTout(true)}>{tr('ebt.toutAfficher', { n: rc.lignes.length })}</button></div> : null}
       </Groupe> : null}
@@ -382,17 +384,17 @@ export function ArgentEbay({ compte, headers, commandes = null, numDe, onReconne
         {rc.ecartees.slice(0, 30).map((x) => <Rangee key={x.id} nom={titreDe(x.o, x.id)} detail={raisonRecu(x.raison)} valeur="—" gris attrs={{ 'data-ebe-ecartee': x.id }}/>)}
       </Groupe> : null}
       {!rc && cmd ? <Groupe titre={tr('ebt.argent.parCommande')} n={eur.length} large attrs={{ 'data-ebt-par-commande': eur.length }}
-        pied={<>{tr('ebt.argent.parCommande.pied', { net: monnaie(netTotal, dev), frais: fraisTotal == null ? '—' : monnaie(fraisTotal, dev) })}{a.complet === false ? ' ' + tr('ebt.argent.incomplet') : ''}</>}>
+        pied={<>{tr('ebt.argent.parCommande.pied', { net: monnaie(netTotal, dev, COURT), frais: fraisTotal == null ? '—' : monnaie(fraisTotal, dev, COURT) })}{a.complet === false ? ' ' + tr('ebt.argent.incomplet') : ''}</>}>
         {visibles.length ? visibles.map(([id, c]) => {
           const o = commandeDe(commandes, id);
           const titre = (o && Array.isArray(o.lineItems) && o.lineItems[0] && o.lineItems[0].title) || tr('ebt.argent.commande', { id });
           const num = o && numDe ? numDe(o) : '';
-          return <Rangee key={id} nom={(num ? 'N°' + num + ' · ' : '') + titre} detail={[(Number.isFinite(c.frais) ? tr('ebt.argent.frais', { frais: monnaie(c.frais, dev) }) : tr('eav.arg.fraisInconnus')), c.versement ? tr('ebt.argent.verseeLe', { date: dateCourte(c.versement) }) : c.statut === 'INITIATED' ? tr('ebt.argent.enRouteCourt') : tr('ebt.argent.pasVersee'), c.autresFrais ? tr('ebt.argent.pub', { m: monnaie(c.autresFrais, dev) }) : ''].filter(Boolean).join(' · ')} valeur={monnaie(c.net, dev)} attrs={{ 'data-ebt-commande': id, 'data-versee': c.versement ? c.versement.slice(0, 10) : '' }}/>;
+          return <Rangee key={id} nom={(num ? 'N°' + num + ' · ' : '') + titre} detail={[(Number.isFinite(c.frais) ? tr('ebt.argent.frais', { frais: monnaie(c.frais, dev, COURT) }) : tr('eav.arg.fraisInconnus')), c.versement ? tr('ebt.argent.verseeLe', { date: dateCourte(c.versement) }) : c.statut === 'INITIATED' ? tr('ebt.argent.enRouteCourt') : tr('ebt.argent.pasVersee'), c.autresFrais ? tr('ebt.argent.pub', { m: monnaie(c.autresFrais, dev, COURT) }) : ''].filter(Boolean).join(' · ')} valeur={monnaie(c.net, dev, COURT)} attrs={{ 'data-ebt-commande': id, 'data-versee': c.versement ? c.versement.slice(0, 10) : '' }}/>;
         }) : <div className="ebt-vide">{tr('ebt.argent.aucuneVente')}</div>}
         {!tout && eur.length > 30 ? <div className="ebt-plus"><button type="button" className="ebt-lien" onClick={() => setTout(true)}>{tr('ebt.toutAfficher', { n: eur.length })}</button></div> : null}
       </Groupe> : null}
       {hors || horsAutres.length ? <Groupe titre={tr('ebt.argent.horsVente')} attrs={{ 'data-ebt-hors-vente': hors ? hors.total : 0 }} pied={tr('ebt.argent.horsVente.pied')}>
-        {hors ? Object.entries(hors.types).map(([k, v]) => <Rangee key={k} nom={tr('ebt.frais.' + (['AD_FEE', 'FINAL_VALUE_FEE', 'INSERTION_FEE', 'BELOW_STANDARD_FEE', 'INTERNATIONAL_FEE'].includes(k) ? k : 'AUTRE'))} valeur={monnaie(v, dev)}/>) : null}
+        {hors ? Object.entries(hors.types).map(([k, v]) => <Rangee key={k} nom={tr('ebt.frais.' + (['AD_FEE', 'FINAL_VALUE_FEE', 'INSERTION_FEE', 'BELOW_STANDARD_FEE', 'INTERNATIONAL_FEE'].includes(k) ? k : 'AUTRE'))} valeur={monnaie(v, dev, COURT)}/>) : null}
         {horsAutres.map(([c, d]) => <Rangee key={c} nom={tr('ebt.argent.autreDevise', { devise: c })} detail={tr('ebt.argent.autreDevise.aide')} valeur={monnaie(d.total, c)} gris/>)}
       </Groupe> : null}
       {!rc && apart.length ? <Groupe titre={tr('ebt.argent.apart')} n={apart.length} attrs={{ 'data-ebt-apart': apart.length }} pied={tr('ebt.argent.apart.pied')}>
@@ -533,7 +535,7 @@ export function PaiementsEbay({ compte, headers, onReconnecter }) {
   const cv = p.couverture;
   const koR = p.ko && p.ko.retenues, koV = p.ko && p.ko.versements;
   const piedRetenu = !cv ? tr('ebp.couverture.passu') : cv.entiere ? tr('ebp.couverture.entiere')
-    : cv.total != null && cv.complet && !cv.sansMontant ? tr('ebp.couverture.partielle', { somme: monnaie(cv.somme, dev), total: monnaie(cv.total, dev) }) : tr('ebp.couverture.enPartie');
+    : cv.total != null && cv.complet && !cv.sansMontant ? tr('ebp.couverture.partielle', { somme: monnaie(cv.somme, dev, COURT), total: monnaie(cv.total, dev, COURT) }) : tr('ebp.couverture.enPartie');
   const jourLong = (iso) => dateTr(iso, { weekday: 'long', day: 'numeric', month: 'long' });
   return (<>
     <Groupe titre={tr('ebp.titre')} attrs={{ 'data-ebp': 'lu', 'data-ebp-devise': p.devise || '' }} pied={piedRetenu}>

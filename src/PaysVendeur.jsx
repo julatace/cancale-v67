@@ -80,6 +80,8 @@ export function DeclarerPays({ pays, className = 'vrm-compta-carte', ligne, hors
 // (src/fiscalitePays.js), `totauxParDevise` (src/ebay/argentDevise.js). Trois états partout : `undefined` en lecture
 // (rien), `null` pas su (« — »), valeur lue. Un total ne mélange jamais deux devises.
 const ETATS_JAUGE = { atteint: 'fisc.etat.atteint', auMoins: 'fisc.etat.auMoins', passu: 'fisc.etat.passu', devise: 'fisc.etat.devise', sous: 'fisc.etat.sous' };
+// (23 déc.) « £ », « $ » (symbole court) : en français, Intl écrit « £GB » et « $US ».
+const argentPays = (x, dev = 'EUR', o) => monnaie(x, dev, { currencyDisplay: 'narrowSymbol', ...o });
 export function ChiffresPays({ pays, ligne, horsEuro, now }) {
   const t = now || Date.now();
   const annee = new Date(t).getUTCFullYear();
@@ -102,13 +104,13 @@ export function ChiffresPays({ pays, ligne, horsEuro, now }) {
       <span>{libelle}</span><b style={{ whiteSpace: 'nowrap' }}>{valeur}</b>
     </div>
   );
-  const seuilTexte = (j) => (j.seuil != null ? monnaie(j.seuil, j.devise, { maximumFractionDigits: 0 }) : '');
+  const seuilTexte = (j) => (j.seuil != null ? argentPays(j.seuil, j.devise, { maximumFractionDigits: 0 }) : '');
   return (
     <div data-pays-chiffres={pays} style={{ margin: '4px 0 8px' }}>
-      <div style={{ fontSize: 13, fontWeight: 600, opacity: 0.8, margin: '2px 0 2px' }}>{tr('fisc.titre', { annee })}</div>
-      {ligneChiffre('eur', tr('fisc.recuEur'), ligne === undefined ? '…' : !eurAnnee ? '—' : (eurAnnee.partiel ? tr('fisc.auMoins', { m: monnaie(eurAnnee.ca) }) : monnaie(eurAnnee.ca)),
+      <div style={{ fontSize: 13, fontWeight: 600, opacity: 0.8, margin: '2px 0 2px' }}>{tr('fisc.titre', { annee: String(annee) })}</div>
+      {ligneChiffre('eur', tr('fisc.recuEur'), ligne === undefined ? '…' : !eurAnnee ? '—' : (eurAnnee.partiel ? tr('fisc.auMoins', { m: argentPays(eurAnnee.ca) }) : argentPays(eurAnnee.ca)),
         { 'data-fisc-recu': 'EUR', 'data-n': eurAnnee ? eurAnnee.ca : 'pas-su', 'data-partiel': eurAnnee && eurAnnee.partiel ? '1' : '0' })}
-      {Object.entries(parDevise).map(([dev, x]) => ligneChiffre(dev, tr('fisc.recuDevise', { devise: dev }), manques[dev] ? tr('fisc.auMoins', { m: monnaie(x.montant, dev) }) : monnaie(x.montant, dev),
+      {Object.entries(parDevise).map(([dev, x]) => ligneChiffre(dev, tr('fisc.recuDevise', { devise: dev }), manques[dev] ? tr('fisc.auMoins', { m: argentPays(x.montant, dev) }) : argentPays(x.montant, dev),
         { 'data-fisc-recu': dev, 'data-n': x.montant, 'data-partiel': manques[dev] ? '1' : '0' }))}
       {Object.entries(manques).filter(([dev]) => !parDevise[dev]).map(([dev, n]) => ligneChiffre('m' + dev, tr('fisc.recuDevise', { devise: dev }), '—', { 'data-fisc-recu': dev, 'data-n': 'pas-su', 'data-manque': n }))}
       {jauges.length ? <div data-fisc-jauges={jauges.length} style={{ marginTop: 8 }}>
@@ -116,7 +118,7 @@ export function ChiffresPays({ pays, ligne, horsEuro, now }) {
           <div key={j.id} data-fisc-jauge={j.id} data-etat={j.etat} data-valeur={j.valeur == null ? 'pas-su' : j.valeur} style={{ padding: '6px 0', fontSize: 14 }}>
             <div>{tr(j.cle, { seuil: seuilTexte(j), periode: j.periode && j.periode.anneeFiscale ? j.periode.anneeFiscale : '' })}</div>
             {j.etat !== 'info' ? <small style={{ display: 'block', opacity: 0.8 }}>
-              <b>{tr(ETATS_JAUGE[j.etat] || 'fisc.etat.passu', { m: j.valeur == null ? '—' : monnaie(j.valeur, j.deviseVentes || j.devise), seuil: seuilTexte(j), n: j.n == null ? '—' : j.n })}</b>
+              <b>{tr(ETATS_JAUGE[j.etat] || 'fisc.etat.passu', { m: j.valeur == null ? '—' : argentPays(j.valeur, j.deviseVentes || j.devise), seuil: seuilTexte(j), n: j.n == null ? '—' : j.n })}</b>
             </small> : null}
             <small style={{ display: 'block' }}><a href={j.source.url} target="_blank" rel="noopener noreferrer" style={lien}>{j.source.nom}</a></small>
           </div>
@@ -130,7 +132,7 @@ export function ChiffresPays({ pays, ligne, horsEuro, now }) {
       {dac7 && dac7.plateformes.length ? <div data-fisc-dac7={dac7.plateformes.length} style={{ marginTop: 8 }}>
         <div style={{ fontSize: 13, fontWeight: 600, opacity: 0.8 }}>{tr('fisc.dac7.titre')}</div>
         {dac7.plateformes.map((p) => ligneChiffre(p.plateforme, p.plateforme,
-          p.etat === 'passu' ? '—' : p.verdict === 'atteint' ? tr('fisc.dac7.atteint') : tr(p.verdict === 'sous' ? 'fisc.dac7.sous' : 'fisc.dac7.auMoins', { n: p.n, m: monnaie(p.centimes / 100) }),
+          p.etat === 'passu' ? '—' : p.verdict === 'atteint' ? tr('fisc.dac7.atteint') : tr(p.verdict === 'sous' ? 'fisc.dac7.sous' : 'fisc.dac7.auMoins', { n: p.n, m: argentPays(p.centimes / 100) }),
           { 'data-fisc-dac7-plateforme': p.plateforme, 'data-verdict': p.verdict || 'aumoins' }))}
       </div> : null}
       {f && f.declarer ? <div style={{ marginTop: 8, fontSize: 14 }} data-fisc-declarer="">{tr('fisc.ouDeclarer')} <a href={f.declarer.url} target="_blank" rel="noopener noreferrer" style={lien}>{f.declarer.nom}</a></div> : null}

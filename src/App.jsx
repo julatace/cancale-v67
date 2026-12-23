@@ -2288,12 +2288,12 @@ import { numDataGardable, numDataFrais } from "./histoireGardee.js";   // (17 no
 import { fonduEntree } from "./passageOnglet.js";
 import { echelleTexte, marquerGrandTexte } from "./grandTexte.js";
 import { echelleTotale, lireTailleTexte } from "./tailleTexte.js";   // (15 nov.) Paramètres → Taille du texte
-import { langueNavigateur, poserLangueUneFois, alignerLangueCompte } from "./langueCompte.js";
+import { langueNavigateur, poserLangueUneFois, alignerLangueCompte, langueDesMails } from "./langueCompte.js";
 // ⟦→ ecrans/Connexion.jsx #1⟧
 import { BandeauSecours } from "./secours/BandeauSecours.jsx";   // (22 déc.) le mode secours : Vinted bloque ou casse l'extension ⇒ lecture claire, une phrase
 import { PastilleEtat } from "./natif/PastilleEtat.jsx";   // (10 déc., pop-ups v4) les états de la coque en pastille flottante
 import { RecapPaiement } from './abonnement/RecapPaiement.jsx';   // (23 déc.) le prix payé, dit avant « S'abonner » (porte comprise)
-import { tr, trOu, listeDansLaLangue, heure as heureLangue, dateRelative as dateRelativeLangue, date as dateLangueCR, aCle as aCleTr, LANGUES, NOMS_LANGUES, choisirLangue, langueCourante, localeCourante, monnaie as monnaieI18n, ajouterSourceApp, abonnerLangue, poserVarianteArticle } from "./i18n/index.js";
+import { tr, trOu, listeDansLaLangue, heure as heureLangue, dateRelative as dateRelativeLangue, date as dateLangueCR, aCle as aCleTr, LANGUES, NOMS_LANGUES, choisirLangue, langueCourante, localeCourante, monnaie as monnaieI18n, ajouterSourceApp, abonnerLangue, poserVarianteArticle, langueChoisie, choixLangueOuvert } from "./i18n/index.js";
 // ⟦→ ecrans/Comptabilite.jsx #113⟧
 // La partie « app » du dictionnaire français arrive AVEC l'app (le fichier d'entrée reste léger).
 import { reponseTraduiteEbay } from "./ebay/erreurServeur.js";   // (12 déc., lot ebay)
@@ -4186,7 +4186,7 @@ const authBoot = async () => {
   // prochain chargement ; jamais par-dessus une langue déjà rangée.
   // (15 nov.) Puis la langue de l'app (cinq langues) rangée sur le compte — celle des
   // notifications push (api/_lib/push.js) ; et de nouveau à chaque changement de langue.
-  const alignerLangue = () => { if (RECOVERY_PENDING) return; const s3 = AUTH.session; alignerLangueCompte({ url: SUPABASE_URL, cle: SUPABASE_KEY, jeton: s3 && s3.access_token, uid: s3 && s3.user && s3.user.id, langue: langueCourante() }).catch(() => {}); };
+  const alignerLangue = () => { if (RECOVERY_PENDING) return; const s3 = AUTH.session; const lm = langueDesMails({ ouvert: choixLangueOuvert(), choisie: langueChoisie(), affichee: langueCourante() }); if (!lm.aligner) return; /* (23 déc.) choix fermé : la langue du navigateur rangée à l'inscription reste */ alignerLangueCompte({ url: SUPABASE_URL, cle: SUPABASE_KEY, jeton: s3 && s3.access_token, uid: s3 && s3.user && s3.user.id, langue: lm.langue }).catch(() => {}); };
   setTimeout(() => { if (RECOVERY_PENDING) return; const s2 = AUTH.session; poserLangueUneFois({ url: SUPABASE_URL, cle: SUPABASE_KEY, jeton: s2 && s2.access_token, uid: s2 && s2.user && s2.user.id, stockage: (() => { try { return localStorage; } catch (_) { return null; } })() }).catch(() => {}).then(alignerLangue); }, 8000);
   if (!_langueAbonnee) { _langueAbonnee = true; try { abonnerLangue(() => setTimeout(alignerLangue, 500)); } catch (_) {} }
 };

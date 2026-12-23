@@ -19,6 +19,7 @@ import { fetchAvecDelai } from './fetch-delai.js';
 import { chiffresPartenaire, moisParis, typePartenaire } from './partenaires-regle.js';
 import { decisionPassageAcces, decisionVersementAuto, issueTransfert, connectPret, PHRASES_PREVENIR } from './partenaires-suivi.js';
 import { lireReglages, partenaireDuJeton, ORIGINE } from './partenaires.js';
+import { tm, langueMail, dateMail } from './mail-textes.js';
 
 const SUPABASE_URL = () => process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -172,12 +173,22 @@ async function noterVerse({ sorte, idBenef, mois, centimes, cle, maintenant }) {
   return (await ecrire('POST', 'parrainage_versements', [{ parrain: idBenef, montant_centimes: centimes, verse_le: le, cree: at }])).ok;
 }
 
+// (23 déc., international-ebay) Le préavis dans la langue du COMPTE qui le reçoit (inconnue ⇒ français, `langueMail`).
+// Sans `quoi` connu, le texte reçu part tel quel. Pur : le banc l'exécute dans les cinq langues.
+export function mailPartenaire({ sujet, texte, quoi, langue }) {
+  if (!quoi || !['j7', 'j0'].includes(quoi.cle)) return { sujet, texte };
+  const L = langueMail(langue), ms = quoi.echeance ? Date.parse(quoi.echeance) : NaN;
+  return { sujet: tm(L, `part.${quoi.cle}.s`), texte: tm(L, `part.${quoi.cle}.p`, { date: Number.isFinite(ms) ? dateMail(ms, L) : '' }), langue: L };
+}
+
 // ── LE PRÉAVIS (une phrase sobre, par e-mail à l'adresse de SON compte VRM) ──
 async function prevenirCreateur(p, sorte, envoyerMail) {
   if (!envoyerMail || !p.acces_compte) return false;
   const date = p.acces_echeance ? new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long' }).format(new Date(p.acces_echeance)) : '';
   const texte = PHRASES_PREVENIR[sorte].replace('{date}', date);
-  try { return !!(await envoyerMail(p.acces_compte, sorte === 'j7' ? 'Ton accès VRM partenaire' : 'Ton accès VRM partenaire est fermé', texte)); } catch (_) { return false; }
+  // (23 déc., international-ebay) Le 4e argument dit QUEL préavis : l'envoi le réécrit dans la langue du compte (`part.*`, api/_lib/mail-textes.js) ;
+  // le français ci-dessus n'est plus qu'un repli.
+  try { return !!(await envoyerMail(p.acces_compte, sorte === 'j7' ? 'Ton accès VRM partenaire' : 'Ton accès VRM partenaire est fermé', texte, { cle: sorte, echeance: p.acces_echeance || null })); } catch (_) { return false; }
 }
 
 // ── LE PASSAGE DU MATIN ──────────────────────────────────────────────────────

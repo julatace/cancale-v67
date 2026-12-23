@@ -139,6 +139,43 @@ langues offertes, sinon le français) **et se change dans Paramètres → Langue
 CGV, CGU : en français (`public/legal/*.html`, `lang="fr"`) ; hors du français, l'accueil et la connexion disent, traduit,
 « Documents légaux en français : la version française fait foi » (`legal.francaisFaitFoi`).
 
+## 5 bis. Chaque e-mail dans la langue de celui qui le reçoit
+
+Julien (23 déc.) : « tous les mails doivent être envoyés dans la langue de l'utilisateur ».
+
+**Ce qui existait déjà** (mesuré) : les mots de tous les e-mails serveur sont dans `api/_lib/mail-textes.js` en cinq langues
+(348 clés), chaque e-mail lit la langue du compte (`user_metadata.langue`, via `adresseDuCompte` / `session.js`) ; les 12 modèles
+Supabase ET leurs sujets ont une branche par langue (`{{ if eq $l "en" }}…`, fabriqués par `scripts/modeles-email.cjs`).
+
+**Le défaut trouvé** : la langue rangée sur le compte était la langue AFFICHÉE. Le choix étant caché (tout en français depuis le
+18 déc.), l'inscription rangeait `fr` et l'app réécrivait `fr` à chaque démarrage : **un Italien recevait tout en français**.
+Corrigé : `langueDesMails` (src/langueCompte.js) — choix ouvert ⇒ la langue choisie ; choix fermé ⇒ celle du navigateur, rangée
+à l'inscription ; l'app ne réécrit la langue du compte que sur un choix ; inconnue ⇒ français. (Un compte déjà créé garde sa
+langue rangée : rien n'est réécrit en base.)
+**Le seul e-mail resté en français** : le préavis aux créateurs partenaires (22 déc.) — traduit (`part.*`, `mailPartenaire`).
+
+| e-mail | module | langue |
+|---|---|---|
+| 12 modèles de compte (confirmation, code, mot de passe, alertes de sécurité) | Supabase, `docs/emails/supabase/` | compte (`.Data.langue`) |
+| essai, bienvenue, relances d'essai, cycle d'abonnement, inscrits sans abonnement | `relances-essai`, `cycle-mails`, `mail-essai` | compte |
+| rappel de prélèvement (Stripe) | `rappel-prelevement` | compte |
+| preuve d'adresse, désinscription, suppression, effacement, clients partis | `compte.js`, `preuve-adresse`, `suppression-*`, `effacement-gratuits`, `clients-partis` | compte |
+| nouvelle connexion | `appareil-nouveau` | compte |
+| bilan de la semaine / du mois | `bilan-semaine-mail`, `bilan-mois` | compte |
+| préavis partenaire | `partenaires-connect` → `ship-reminders` | compte (**corrigé**) |
+| **facture Pro à l'acheteur** | `facture-pro` | **destination de la vente** (pays, Vinted du pays) ; le vendeur en repli |
+| alertes d'exploitation (sonde des captures) | `sonde-captures` | Julien (français) |
+| relances aux acheteurs | ce sont des messages Vinted / eBay, pas des e-mails | la langue de la conversation (inchangé) |
+
+Supabase : **rien à recoller** pour la langue — les modèles du 18 déc. (`docs/emails/supabase/LISEZMOI.md`) portent déjà les
+cinq langues et leurs sujets ; s'ils ne sont pas encore collés, c'est le geste déjà listé dans CLAUDE.md (« recoller les 12
+modèles ET leurs sujets »). Méthode retenue : un modèle unique avec un bloc par langue selon `user_metadata.langue`
+(`.Data.langue`), pas de SMTP à nous pour ces e-mails-là. Une nouvelle langue (nl, pt…) = une branche de plus dans
+`scripts/modeles-email.cjs` + ses clés dans `mail-textes.js`, puis recoller.
+
+Contrôle : `scripts/audit-mails-langue.cjs` (L1 règle, L2 inscription et alignement, L3 inventaire des 14 expéditeurs, L4 348
+clés × 5 langues, L5 préavis exécuté dans les 5 langues, L6 12 modèles et sujets, L7 facture à l'acheteur) — `--prouve` 6/6.
+
 ## 6. Ce qui reste impossible, et pourquoi
 - **Totaux multi-devises dans Ventes / Aujourd'hui / bilan** : il faudrait changer `ventesFaites` et son miroir serveur (la règle
   française) ; fait à part, dans Argent → Déclarer et l'onglet eBay seulement.
