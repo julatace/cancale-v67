@@ -2490,6 +2490,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Preferiti: meno rifiuti da Vinted', 'Estensione 5.557.0: nient’altro su Vinted durante l’invio.'],
     de: ['Favoriten: weniger Ablehnungen von Vinted', 'Erweiterung 5.557.0: sonst nichts auf Vinted beim Senden.'],
   },
+  'ebay-surveiller': {
+    en: ['eBay: what to do for your account', 'Each eBay metric, its status and the action.'],
+    es: ['eBay: qué hacer por tu cuenta', 'Cada medida de eBay, su estado y el gesto.'],
+    it: ['eBay: cosa fare per il tuo account', 'Ogni misura eBay, il suo stato e il gesto.'],
+    de: ['eBay: was für dein Konto zu tun ist', 'Jede eBay-Kennzahl, ihr Stand und der Schritt.'],
+  },
+  'ebay-delai-envoi': {
+    en: ['eBay: warned before the shipping deadline', 'A notification at 24 h, then at 4 h.'],
+    es: ['eBay: aviso antes de la fecha de envío', 'Una notificación a las 24 h y a las 4 h.'],
+    it: ['eBay: avviso prima della scadenza di spedizione', 'Una notifica a 24 h, poi a 4 h.'],
+    de: ['eBay: Hinweis vor der Versandfrist', 'Eine Mitteilung bei 24 h, dann bei 4 h.'],
+  },
   'ebay-parite': {
     en: ['eBay in Listings, like Vinted', 'Live, removed and sold; Sales says “To send”.'],
     es: ['eBay en Anuncios, como Vinted', 'En línea, retirados y vendidos; Ventas dice «Por enviar».'],

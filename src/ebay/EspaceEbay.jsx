@@ -30,6 +30,7 @@ import { argentVenteEbay } from './apresVente.js';   // (11 déc., lot ebay-apre
 import { lireSources } from '../sourceAchats.js';
 import { groupeTableauVisible } from './accompagnement.js';   // (9 déc., lot ebay-accompagnement) mode simple : trafic et santé en expert   // (9 déc., lot espace-ebay) le « Reçu par commande » (règle pure)
 import { Pourquoi } from '../natif/Actions.jsx';
+import { conseilsSante } from '../../api/_lib/ebay-surveiller.js';   // (23 déc., ebay-huit) que faire si la santé baisse
 import { delaiEnvoiEbay, texteDelaiEbay, limiteEnvoiEbay } from '../../api/_lib/ebay-a-expedier.js';
 import { heuresDeVente } from './meilleureHeure.js';
 import { DuoCases } from '../natif/v4.jsx';   // (9 déc., espace-ebay v4) les 4 cases de l'onglet eBay
@@ -447,6 +448,27 @@ export function TraficEbay({ compte, headers, numDe, domaine = 'www.ebay.fr', on
 
 // ══ LA SANTÉ DU COMPTE ═══════════════════════════════════════════════════════
 const POURCENT = (v) => (v == null ? '—' : nombre(v, { maximumFractionDigits: 2 }) + ' %');
+// (23 déc., ebay-huit) « QUE FAIRE » : chaque mesure d'eBay en un état (dépassé · proche · bon · pas su) et SON geste ;
+// aucun chiffre répété (ils sont dans le groupe du niveau, juste au-dessus) ; le détail sous « Pourquoi ? ».
+const EBS_GESTE = { defauts: () => tr('ebs.geste.defauts'), retard: () => tr('ebs.geste.retard'), cas: () => tr('ebs.geste.cas'), suivi: () => tr('ebs.geste.suivi'), nonConforme: () => tr('ebs.geste.nonConforme'), nonRecu: () => tr('ebs.geste.nonRecu'), baisse: () => tr('ebs.geste.baisse') };
+const EBS_ETAT = { depasse: () => tr('ebs.etat.depasse'), proche: () => tr('ebs.etat.proche'), bon: () => tr('ebs.etat.bon'), 'pas-su': () => tr('ebs.etat.pas-su') };
+const EBS_RESUME = { depasse: () => tr('ebs.resume.depasse'), proche: () => tr('ebs.resume.proche'), bon: () => tr('ebs.resume.bon'), 'pas-su': () => tr('ebs.resume.pas-su') };
+const EBS_FAMILLE = { defauts: () => tr('ebs.famille.defauts'), retard: () => tr('ebs.famille.retard'), cas: () => tr('ebs.famille.cas'), suivi: () => tr('ebs.famille.suivi'), volume: () => tr('ebs.famille.volume'), nonConforme: () => tr('ebs.famille.nonConforme'), nonRecu: () => tr('ebs.famille.nonRecu'), baisse: () => tr('ebs.famille.baisse') };
+function QueFaireSante({ sante }) {
+  const c = conseilsSante(sante);
+  if (!c) return null;
+  const aFaire = c.lignes.filter((l) => l.etat === 'depasse' || l.etat === 'proche');
+  const reste = c.lignes.filter((l) => l.etat !== 'depasse' && l.etat !== 'proche');
+  const nom = (l) => (EBS_FAMILLE[l.famille] ? EBS_FAMILLE[l.famille]() : tr('ebs.famille.autre', { nom: l.nom || l.cle }));
+  return (
+    <Groupe titre={tr('ebs.titre')} attrs={{ 'data-ebs': 'que-faire', 'data-ebs-etat': c.etat, 'data-ebs-a-faire': aFaire.length }} pied={tr('ebs.pied')}>
+      <Rangee nom={(EBS_RESUME[c.etat] || EBS_RESUME['pas-su'])()} detail={c.prevu && c.baisse ? tr('ebs.prevu', { niveau: nomNiveau(c.prevu) }) : ''} attrs={{ 'data-ebs-resume': c.etat }}/>
+      {aFaire.map((l) => <Rangee key={l.famille + l.cle} nom={nom(l)} detail={l.geste && EBS_GESTE[l.geste] ? EBS_GESTE[l.geste]() : ''} valeur={EBS_ETAT[l.etat]()} geste attrs={{ 'data-ebs-ligne': l.famille, 'data-ebs-ligne-etat': l.etat }}/>)}
+      {reste.map((l) => <Rangee key={l.famille + l.cle} nom={nom(l)} valeur={EBS_ETAT[l.etat]()} gris attrs={{ 'data-ebs-ligne': l.famille, 'data-ebs-ligne-etat': l.etat }}/>)}
+      <div style={{ padding: '4px 16px 10px' }}><Pourquoi attrs={{ 'data-ebs-pourquoi': '' }}>{tr('ebs.pourquoi')}</Pourquoi></div>
+    </Groupe>
+  );
+}
 export function SanteEbay({ compte, headers, domaine = 'www.ebay.fr', onReconnecter, confirm, photosDe, onAnnonces }) {
   const [ouverte, setOuverte] = useState(null);
   const [serie, setSerie] = useState(null);
@@ -468,6 +490,7 @@ export function SanteEbay({ compte, headers, domaine = 'www.ebay.fr', onReconnec
               detail={m.seuil != null ? tr('ebt.sante.seuil', { seuil: m.type === 'RATE' ? POURCENT(m.seuil) : nombre(m.seuil) }) : ''} valeur={m.type === 'RATE' ? POURCENT(m.valeur) : m.valeur == null ? '—' : nombre(m.valeur)} gris geste={m.niveau === 'BELOW_STANDARD'} attrs={{ 'data-ebt-metrique': m.cle }}/>)}
           </> : <Panne ko={niv && niv.ko} onReconnecter={onReconnecter} onReessayer={relire}/>}
       </Groupe>
+      {s && s.ok !== false ? <QueFaireSante sante={s}/> : null}
       {s && s.ok !== false ? <Groupe titre={tr('ebt.sante.reclamationsTitre')} attrs={{ 'data-ebt-groupe': 'reclamations' }} pied={tr('ebt.sante.reclamations.pied')}>
         {[['nonConforme', s.nonConforme], ['nonRecu', s.nonRecu]].map(([k, x]) => x && x.ko ? <Panne key={k} ko={x.ko} onReconnecter={onReconnecter}/>
           : <Rangee key={k} nom={tr('ebt.sante.' + k)} detail={x && x.lignes && x.lignes.length ? x.lignes.filter((y) => y.note === 'HIGH' || y.note === 'VERY_HIGH').map((y) => y.nom).slice(0, 3).join(', ') : ''} valeur={nomNote(x && x.note)} geste={x && (x.note === 'HIGH' || x.note === 'VERY_HIGH')} gris attrs={{ 'data-ebt-note': k + ':' + ((x && x.note) || 'aucune') }}/>)}

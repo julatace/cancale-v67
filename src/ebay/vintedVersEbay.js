@@ -27,6 +27,7 @@ import { gardePrixRegle } from '../gardePrix.js';
 import { planchersDit, plancherEbay, VINTED_PCT } from './automatismes.js';
 import { prixSelonChoix, modeleDesFraisPublies } from './prixMemeNet.js';   // (22 déc., ebay-plus-22dec) SON choix de prix eBay, UN réglage
 
+import { estTailleVetement, valeurTailleVetement } from './taillesVetements.js';
 export const VVE_PCT = VINTED_PCT;
 export const VVE_PAR_PASSAGE = 3;            // publications au plus par compte eBay et par passage
 export const VVE_PAR_JOUR = 20;              // publications au plus par compte eBay sur 24 h
@@ -97,7 +98,10 @@ export function aspectsDepuisFiche(attributs, faits = {}) {
     const nl = plat(a.nom);
     let voulu = '';
     if (/marque|brand/.test(nl)) voulu = String(faits.marque || '');
-    else if (/pointure|shoe size|^taille|^size/.test(nl) && !/\b(us|uk)\b/.test(nl)) voulu = String(faits.taille || '').replace('.', ',');
+    // (23 déc., ebay-huit) un VÊTEMENT (« Taille », « Size », « Größe »…, pas une pointure) : la lettre ou le jean tels quels,
+    // un chiffre seulement dans SON système — jamais converti (./taillesVetements.js) ; la pointure garde sa règle d'avant.
+    else if (estTailleVetement(a.nom)) voulu = valeurTailleVetement(a, faits.taille, { sysTaille: faits.sysTaille || '' }).valeur;
+    else if (/pointure|shoe size/.test(nl) && !/\b(us|uk)\b/.test(nl)) voulu = String(faits.taille || '').replace('.', ',');
     else if (/couleur|colou?r/.test(nl)) voulu = String(faits.couleur || '');
     else if (/departement|department|genre|gender/.test(nl)) {
       const liste = GENRES[plat(faits.genre)] || [];

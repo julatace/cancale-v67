@@ -99,7 +99,7 @@ export default {
     "one": "{n} geprüft",
     "other": "{n} geprüft"
   },
-  "ebayAG.pourquoi": "Nur eBay sagt, ob ein Angebot abgedeckt ist: VRM liest die Antwort und rät nichts. Schwelle in Deutschland: 100 € (Presse, 2021, nicht in eBays Doku geprüft). Frankreich, Italien, Spanien: Schwelle unbekannt.",
+  "ebayAG.pourquoi": "Nur eBay sagt, ob ein Angebot abgedeckt ist (Schuhe, Taschen, Uhren…): VRM liest die Antwort und rät nichts. Bekannte Schwelle: Schuhe auf eBay.de, 100 € (Presse, 2021, nicht in eBays Doku geprüft). Jede andere Kategorie oder Seite: Schwelle unbekannt.",
   "ebayAG.parcours": "eBay-Echtheitsprüfung",
   "ebayAG.etape.vendue": "Verkauft",
   "ebayAG.etape.envoyee": "An Prüfstelle gesendet",
