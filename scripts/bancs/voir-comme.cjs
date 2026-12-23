@@ -67,7 +67,7 @@ const formes = (c) => { const n = Number(c); if (!Number.isFinite(n) || n <= 0) 
     // V
     o = await ouvrirEcran('journee', { vue: 'extension' });
     const bande = await o.pg.evaluate(() => { const b = document.querySelector('[data-voir-comme-bande]'); if (!b) return null; const r = b.getBoundingClientRect(); return { vue: b.getAttribute('data-voir-comme-bande'), top: r.top, h: r.height, fixe: getComputedStyle(b).position, texte: b.innerText }; });
-    dit(bande && bande.vue === 'extension' && bande.fixe === 'fixed' && bande.top <= 1 && bande.h >= 30, 'V la bande fixe dit la vue', bande);
+    dit(bande && bande.vue === 'extension' && !/vc\./.test(bande.texte) && /9,99/.test(bande.texte) && bande.fixe === 'fixed' && bande.top <= 1 && bande.h >= 30, 'V la bande fixe dit la vue', bande);
     dit(entetes.includes('extension'), 'V l’en-tête part vers le serveur', entetes);
     await attendre(o.pg, () => { const e = document.querySelector('[data-carte-chiffre="vendu"]'); return !!e; }, 15000);
     const platJ = await o.pg.evaluate(pageAplatie);
