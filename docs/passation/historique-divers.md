@@ -4401,5 +4401,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Déplacé de CLAUDE.md §9 le 22 déc. (taille)
 - **22 déc. · Sécurité, les 3 failles des SaaS faits par IA** : base fermée (80 tables RLS, migrations rejouées), routes fermées (1 128 appels), « Signaler » 10/jour · `2026-12-22-securite-rls.md` · geste : appliquer la 066 (`066-droits-restants.sql`), Security Advisor.
 
-### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (fusion de saisie-serie-prix, taille)
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (saisie-serie-prix, taille)
 - **22 déc. · « Panne sur la réception » de 16 h 09 = UN e-mail sans signature Gmail rejoué chaque minute (503 « ancien script » à tort)** : quarantaine neutre « non authentifié » ; /statut dit « un e-mail à réessayer » au lieu de « panne » si d'autres sont rangés · `2026-12-22-collecteur-un-message.md` · geste : aucun.
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (ticket + saisie-serie-prix, taille)
+- **22 déc. · Médiateur non bloquant (Julien)** : « en cours de désignation » · `editeur.js` · geste : le désigner.

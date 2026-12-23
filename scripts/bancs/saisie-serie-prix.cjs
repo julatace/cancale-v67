@@ -44,7 +44,7 @@ async function porte(nav, { W, sombre, nom, url, avant = null, sels, shot }) {
   try {
     await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
     await pg.waitForTimeout(3500); await sansToasts(pg);
-    if (avant) await avant(pg, tel);
+    if (avant && (await avant(pg, tel)) === 'non-juge') { console.log(`  ⚪ ${nom} : non jugé — la base inventée ne publie pas le bénéfice (Argent n'a rien à compléter)`); return; }
     const ecritAvant = JSON.stringify(b.main[0].data.vinted_buyprice_by_num || {});
     let sel = null; await attendre(pg, (s) => { const f = (sels) => { for (const x of sels) for (const e of document.querySelectorAll(x)) { if (e.closest('.v2-cache, [hidden]')) continue; const r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0) return x; } return null; }; return !!f(s); }, 15000, sels);
     sel = await pg.evaluate(premierVisible, sels);
@@ -73,10 +73,11 @@ const versArgentCompta = async (pg, tel) => {
   await pg.waitForTimeout(1500);
 };
 const ouvrirGains = async (pg) => {
-  // Le bénéfice d'Argent est PUBLIÉ par Ventes (`vrm_benefice_jours`) : Ventes d'abord, comme l'app après une visite.
-  await pg.goto(pg.url().replace(/\?.*$/, '?tab=ventes'), { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(12000);
-  await pg.goto(pg.url().replace(/\?.*$/, '?tab=argent'), { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(5000);
-  await attendre(pg, () => !!document.querySelector('[data-compta-groupe="gains"]'), 15000);
+  // Le bénéfice d'Argent est PUBLIÉ par Ventes (`vrm_benefice_jours`, comme scripts/bancs/benefice-unique.cjs) : Ventes d'abord.
+  await pg.goto(pg.url().replace(/\?.*$/, '?tab=cat_ventes'), { waitUntil: 'domcontentloaded' });
+  const pub = await attendre(pg, () => { try { return !!JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); } catch (_) { return false; } }, 30000);
+  if (!pub) return 'non-juge';
+  await pg.goto(pg.url().replace(/\?.*$/, '?tab=compta'), { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(5000);
   await pg.evaluate(() => { for (const s of ['[data-compta-groupe="gains"]', '#compta-benefice']) { const d = document.querySelector(s); if (d && d.tagName === 'DETAILS') d.open = true; } });
   await pg.waitForTimeout(2000);
 };
