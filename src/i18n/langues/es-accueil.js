@@ -95,7 +95,8 @@ export default {
   "accueil.note.essai": "{essai} (Mac, iPhone): en prueba, lectura de Vinted aún no confirmada. {pasEncore}: todavía no.",
   "accueil.note.ordinateur": "Tu ordenador sigue siendo necesario: es el que lee Vinted. ",
   "accueil.note.telephone": "El móvil consulta; las acciones pasan por el ordenador encendido, con el navegador abierto.",
-  "accueil.offre.pro.phrase": "Absolutamente todo: cuentas ilimitadas, números VRM, contabilidad, compras vinculadas, CRM y Kops; Leboncoin, Vestiaire y eBay pronto.",
+  "accueil.offre.pro.phrase": "Absolutamente todo: cuentas ilimitadas, números VRM, contabilidad, compras vinculadas, CRM y Kops; Leboncoin, Vestiaire y eBay pronto. IA en línea: 25 anuncios y 500 respuestas al mes.",
+  "accueil.offre.illimite.phrase": "Todo VRM, en todas las plataformas, sin ningún límite — la IA en línea incluida, en el móvil y en cualquier navegador.",
   "accueil.offre.extension.phrase": "La extensión sin límites, hasta 5 cuentas de Vinted, solo Vinted. En VRM: tus paquetes y etiquetas, con tu número o el título.",
   // (12 déc., premier-contact) Gratuit pour l’instant ET un essai : l’essai vient ENSUITE (jamais deux promesses côte à côte).
   "accueil.offres.cgv": "Condiciones de venta",
@@ -268,6 +269,7 @@ export default {
   "offres.court.gratuit": {"one": " · {n} cuenta de Vinted", "other": " · {n} cuentas de Vinted"},
   "offres.court.extension": " · la extensión sin límite, {n} cuentas",
   "offres.court.pro": " · absolutamente todo, cuentas ilimitadas",
+  "offres.court.illimite": " · Tout VRM, más la IA en línea",
   "offres.inclus.comptes": {"one": "{n} cuenta de Vinted", "other": "{n} cuentas de Vinted"},
   "offres.inclus.republications": {"one": "{n} republicación al mes", "other": "{n} republicaciones al mes"},
   "offres.inclus.favoris": {"one": "{n} mensaje a favoritos al mes", "other": "{n} mensajes a favoritos al mes"},
@@ -320,4 +322,12 @@ export default {
   "pf.offre.ligne": "Leboncoin y Vestiaire: pronto, con Todo VRM",
   "pf.offre.pasSu": "Plan no leído: por ahora no se capta nada aquí.",
   "offres.recommande": "Recomendado",
+  // (22 déc.) IA en ligne et offre Illimité
+  "forfait.tag.illimite": "Todo VRM, IA en línea sin límite",
+  "forfait.gain.illimite": "Publica con la IA, incluso en el móvil",
+  "offres.nom.illimite": "Ilimitado",
+  "offres.inclus.iaIllimitee": "IA en línea sin límite, también en el móvil",
+  "offres.inclus.iaEnLigne": "IA en línea: {n} anuncios al mes",
+  "offres.cmp.ia": "IA en línea (móvil, cualquier navegador)",
+  "offres.cmp.ia.parMois": "{n} anuncios al mes",
 };

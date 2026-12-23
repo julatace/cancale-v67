@@ -25,6 +25,7 @@ import ecran_vitesse_sites from './en/vitesseSites.js';   // (15 déc., lot vite
 import ecran_reprise_rechargement from './en/repriseRechargement.js';   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_telephone_ordinateur from './en/telephoneOrdinateur.js';   // (15 déc.) l’aide « Téléphone ou ordinateur ? »
 import ecran_ordinateur_allume from './en/ordinateurAllume.js';   // (20 déc.) the “A computer that’s always on” help
+import ecran_cloud_annonces from './en/cloud.js';   // (22 déc.) « Cloud » : les annonces gardées, « Remettre en vente »
 import ecran_espace_carre from './en/espaceCarre.js';   // (17 déc., onglet-vinted-carre) l'espace d'un site en cases
 import ecran_colis_couverture from './en/colisCouverture.js';   // (21 déc., aposter-pas-su) « au moins » : un compte Vinted pas lu
 import ecran_mes_sites from './en/mesSites.js';   // (17 déc., brancher-sites) « Mes sites »
@@ -43,11 +44,13 @@ import ecran_vendre_partout_17dec from './en/vendrePartout.js';   // (17 déc.) 
 import ecran_bilan_dimanche from './en/bilanDimanche.js';   // (15 déc.) « Bilan du dimanche » : les gestes de la semaine
 import ecran_robot_favoris_15dec from './en/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
 import ecran_robot_journal from './en/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
-import ecran_automatismes_clairs from './en/automatismesClairs.js';   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
+import ecran_automatismes_clairs from './en/automatismesClairs.js';
+import reponses_ia from './en/reponsesIA.js';   // (22 déc.) répondre aux acheteurs   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
 import ecran_fete_vente from './en/feteVente.js';   // (21 déc., fête du robot)
 import ecran_sans_bordures from './en/sansBordures.js';   // (17 déc., sans-bordures-feuilles) le bloc des numéros périmés
 import ecran_une_verite from './en/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_lots_achetes from './en/lotsAchetes.js';   // (17 déc., lots-achetes) le suivi des lots achetés
+import ecran_concurrents from './en/concurrents.js';   // (22 déc., concurrents-vinted)
 import ecran_stats_achats from './en/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_decisions from './en/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_supprimer_compte from './en/supprimerCompte.js';   // (15 déc., revue-parfaite-c) « Supprimer mon compte »
@@ -281,6 +284,7 @@ import ecran_compteBloque from './en/compteBloque.js';
 import ecran_reglagesDonnees from './en/reglagesDonnees.js';   // (7 déc.) lot reglages-donnees
 import ecran_assistant_litige from './en/assistantLitige.js';   // (9 déc.) lot litige-assistant
 import ecran_popupsApp from './en/popupsApp.js';   // (7 déc.) lot fix-popups-app
+import ecran_aideRecto from './en/aideRecto.js';   // (22 déc.) une seule face
 import ecran_annonceIncident from './en/annonceIncident.js';   // (18 déc., idée 3) bandeau d'incident
 import ecran_relierSimple from './en/relierSimple.js';   // (12 déc.) lot relier-simple
 import ecran_vestiaireAnnonces from './en/vestiaireAnnonces.js';   // (15 déc., annonces-vc-parfait) Annonces Vestiaire, « Mettre en vente »
@@ -2987,6 +2991,7 @@ export default {
   ...ecran_coherence,
   ...ecran_recap_pdf_entree,
   ...ecran_popupsApp,
+  ...ecran_aideRecto,
   ...ecran_annonceIncident,
   ...ecran_relierSimple,
   ...ecran_supprimer_compte,
@@ -2995,6 +3000,7 @@ export default {
   ...ecran_une_verite,
   ...ecran_lots_achetes,
   ...ecran_automatismes_clairs,
+  ...reponses_ia,
   ...ecran_stats_achats,
   ...ecran_compta_estimation,
   ...ecran_comptes_mails,
@@ -3017,6 +3023,7 @@ export default {
   ...ecran_bilan_dimanche,
   ...ecran_reprise_rechargement,
   ...ecran_telephone_ordinateur,
+  ...ecran_cloud_annonces,
   ...ecran_ordinateur_allume,
   ...ecran_vitesse_sites,
   ...ecran_compte_pro_siret,
@@ -3040,6 +3047,7 @@ export default {
   ...ecran_sans_bordures,
   ...ecran_parametresPropres,
   ...ecran_automatismes_clairs,
+  ...reponses_ia,
   ...ecran_vueEnsemble,
   ...ecran_adminStats,
   ...ecran_plateformesBientot,
@@ -3048,4 +3056,5 @@ export default {
   ...ecran_demos,
   ...ecran_fete_vente,
   ...ecran_indicateur_extension,
+  ...ecran_concurrents,
 };

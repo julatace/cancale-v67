@@ -95,7 +95,8 @@ export default {
   "accueil.note.essai": "{essai} (Mac, iPhone): in prova, lettura di Vinted non ancora confermata. {pasEncore}: non ancora.",
   "accueil.note.ordinateur": "Il computer resta necessario: è lui che legge Vinted. ",
   "accueil.note.telephone": "Il telefono consulta; le azioni passano dal computer acceso, con il browser aperto.",
-  "accueil.offre.pro.phrase": "Assolutamente tutto: account illimitati, numeri VRM, contabilità, acquisti collegati, CRM e Kops; Leboncoin, Vestiaire ed eBay in arrivo.",
+  "accueil.offre.pro.phrase": "Assolutamente tutto: account illimitati, numeri VRM, contabilità, acquisti collegati, CRM e Kops; Leboncoin, Vestiaire ed eBay in arrivo. IA online: 25 annunci e 500 risposte al mese.",
+  "accueil.offre.illimite.phrase": "Tutto VRM, su tutte le piattaforme, senza alcun limite — l’IA online compresa, sul telefono e in qualsiasi browser.",
   "accueil.offre.extension.phrase": "L’estensione senza limiti, fino a 5 account Vinted, solo Vinted. In VRM: i tuoi pacchi ed etichette, con il tuo numero o il titolo.",
   // (12 déc., premier-contact) Gratuit pour l’instant ET un essai : l’essai vient ENSUITE (jamais deux promesses côte à côte).
   "accueil.offres.cgv": "Condizioni di vendita",
@@ -268,6 +269,7 @@ export default {
   "offres.court.gratuit": {"one": " · {n} account Vinted", "other": " · {n} account Vinted"},
   "offres.court.extension": " · l’estensione senza limiti, {n} account",
   "offres.court.pro": " · assolutamente tutto, account illimitati",
+  "offres.court.illimite": " · Tout VRM, più l’IA online",
   "offres.inclus.comptes": {"one": "{n} account Vinted", "other": "{n} account Vinted"},
   "offres.inclus.republications": {"one": "{n} ripubblicazione al mese", "other": "{n} ripubblicazioni al mese"},
   "offres.inclus.favoris": {"one": "{n} messaggio ai preferiti al mese", "other": "{n} messaggi ai preferiti al mese"},
@@ -320,4 +322,12 @@ export default {
   "pf.offre.ligne": "Leboncoin e Vestiaire: presto, con Tutto VRM",
   "pf.offre.pasSu": "Piano non letto: per ora qui non si rileva nulla.",
   "offres.recommande": "Consigliato",
+  // (22 déc.) IA en ligne et offre Illimité
+  "forfait.tag.illimite": "Tutto VRM, IA online senza limiti",
+  "forfait.gain.illimite": "Pubblica con l’IA, anche dal telefono",
+  "offres.nom.illimite": "Illimitato",
+  "offres.inclus.iaIllimitee": "IA online senza limiti, anche sul telefono",
+  "offres.inclus.iaEnLigne": "IA online: {n} annunci al mese",
+  "offres.cmp.ia": "IA online (telefono, qualsiasi browser)",
+  "offres.cmp.ia.parMois": "{n} annunci al mese",
 };

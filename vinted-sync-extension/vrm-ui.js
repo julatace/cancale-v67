@@ -948,7 +948,7 @@
     ac9_relie_toi: { fr: "relié par toi", en: "linked by you", es: "vinculado por ti", it: "collegato da te", de: "von dir verknüpft" },
     ac9_ambigu: { fr: "pas relié : plusieurs achats possibles", en: "not linked: several purchases match", es: "no vinculado: varias compras posibles", it: "non collegato: più acquisti possibili", de: "nicht verknüpft: mehrere Käufe möglich" },
     ac9_kops_pas_su: { fr: "Kops masqué : ton offre n’a pas pu être lue", en: "Kops hidden: your plan could not be read", es: "Kops oculto: no se pudo leer tu plan", it: "Kops nascosto: impossibile leggere il tuo piano", de: "Kops ausgeblendet: dein Tarif konnte nicht gelesen werden" },
-    ac9_kops_offre: { fr: "Kops est dans l’offre à 20 €", en: "Kops is in the €20 plan", es: "Kops está en el plan de 20 €", it: "Kops è nel piano da 20 €", de: "Kops ist im 20-€-Tarif" },
+    ac9_kops_offre: { fr: "Kops est dans l’offre Tout VRM", en: "Kops is in the All of VRM plan", es: "Kops está en el plan Todo VRM", it: "Kops è nel piano Tutto VRM", de: "Kops ist im Tarif Ganz VRM" },
     ac9_kops_droit: { fr: "Kops : autorise la lecture une fois", en: "Kops: allow reading once", es: "Kops: permite la lectura una vez", it: "Kops: consenti la lettura una volta", de: "Kops: Lesen einmal erlauben" },
     ac9_kops_jamais: { fr: "Kops pas encore lu : ouvre kops.gg une fois", en: "Kops not read yet: open kops.gg once", es: "Kops aún no leído: abre kops.gg una vez", it: "Kops non ancora letto: apri kops.gg una volta", de: "Kops noch nicht gelesen: öffne kops.gg einmal" },
     ac9_kops_lu: { fr: "Kops lu {quand}", en: "Kops read {quand}", es: "Kops leído {quand}", it: "Kops letto {quand}", de: "Kops gelesen {quand}" },
@@ -2006,6 +2006,29 @@
     ag_confirme_reel: { fr: "Sans essai : les gestes partiront dès maintenant ({n} j d’essai ignorés).", en: "No trial: actions will start now ({n} trial days skipped).", es: "Sin prueba: los gestos saldrán desde ahora ({n} días de prueba omitidos).", it: "Senza prova: i gesti partiranno da subito ({n} giorni di prova ignorati).", de: "Ohne Test: Aktionen starten sofort ({n} Testtage übersprungen)." },
     ag_oui: { fr: "Oui", en: "Yes", es: "Sí", it: "Sì", de: "Ja" },
     ag_non: { fr: "Non", en: "No", es: "No", it: "No", de: "Nein" },
+    rac_titre: { fr: "Répondre aux acheteurs", en: "Reply to buyers", es: "Responder a los compradores", it: "Rispondere agli acquirenti", de: "Käufern antworten" },
+    rac_pas_su: { fr: "Le journal des réponses n’a pas pu être lu.", en: "The reply log could not be read.", es: "No se pudo leer el registro de respuestas.", it: "Non è stato possibile leggere il registro delle risposte.", de: "Das Antwortprotokoll konnte nicht gelesen werden." },
+    rac_ia_ok: { fr: "Réponses écrites : prêtes.", en: "Written replies: ready.", es: "Respuestas escritas: listas.", it: "Risposte scritte: pronte.", de: "Geschriebene Antworten: bereit." },
+    rac_ia_tel: { fr: "Réponses écrites : à préparer une fois (dans VRM → Automatismes).", en: "Written replies: set up once (in VRM → Automations).", es: "Respuestas escritas: preparar una vez (en VRM → Automatismos).", it: "Risposte scritte: da preparare una volta (in VRM → Automatismi).", de: "Geschriebene Antworten: einmal einrichten (in VRM → Automatisierungen)." },
+    rac_ia_cours: { fr: "Réponses écrites : préparation en cours.", en: "Written replies: setting up.", es: "Respuestas escritas: preparando.", it: "Risposte scritte: preparazione in corso.", de: "Geschriebene Antworten: wird eingerichtet." },
+    rac_ia_offre: { fr: "Réponses écrites : avec Tout VRM. Ici : réponses sûres seulement.", en: "Written replies: with Tout VRM. Here: safe replies only.", es: "Respuestas escritas: con Tout VRM. Aquí: solo respuestas seguras.", it: "Risposte scritte: con Tout VRM. Qui: solo risposte sicure.", de: "Geschriebene Antworten: mit Tout VRM. Hier: nur sichere Antworten." },
+    rac_ia_offre_passu: { fr: "Offre pas relue : réponses sûres seulement.", en: "Plan not read: safe replies only.", es: "Plan no leído: solo respuestas seguras.", it: "Piano non letto: solo risposte sicure.", de: "Abo nicht gelesen: nur sichere Antworten." },
+    rac_ia_absente: { fr: "L’IA marche sur Chrome pour ordinateur. Sans elle : réponses sûres seulement.", en: "The AI works on desktop Chrome. Without it: safe replies only.", es: "La IA funciona en Chrome para ordenador. Sin ella: solo respuestas seguras.", it: "L’IA funziona su Chrome per computer. Senza: solo risposte sicure.", de: "Die KI läuft auf Chrome für Computer. Ohne sie: nur sichere Antworten." },
+    rac_eteint: { fr: "Éteint sur ce compte (s’allume dans VRM → Automatismes).", en: "Off on this account (turn on in VRM → Automations).", es: "Apagado en esta cuenta (se enciende en VRM → Automatismos).", it: "Spento su questo account (si accende in VRM → Automatismi).", de: "Aus für dieses Konto (in VRM → Automatisierungen einschalten)." },
+    rac_essai: { fr: "Mode essai : rien ne part, tout est noté.", en: "Trial mode: nothing is sent, everything is logged.", es: "Modo prueba: no sale nada, todo se anota.", it: "Modalità prova: non parte nulla, tutto è annotato.", de: "Testmodus: nichts wird gesendet, alles wird notiert." },
+    rac_reel: { fr: "Mode réel : les réponses partent seules.", en: "Live mode: replies go out on their own.", es: "Modo real: las respuestas salen solas.", it: "Modalità reale: le risposte partono da sole.", de: "Echtmodus: Antworten gehen selbst raus." },
+    rac_aurait: { fr: "J’aurais envoyé : « {t} »", en: "I would have sent: “{t}”", es: "Habría enviado: «{t}»", it: "Avrei inviato: «{t}»", de: "Ich hätte gesendet: „{t}“" },
+    rac_fait: { fr: "Envoyé : « {t} »", en: "Sent: “{t}”", es: "Enviado: «{t}»", it: "Inviato: «{t}»", de: "Gesendet: „{t}“" },
+    rac_prevu: { fr: "Va partir : « {t} »", en: "About to send: “{t}”", es: "Va a salir: «{t}»", it: "Sta per partire: «{t}»", de: "Wird gesendet: „{t}“" },
+    rac_offre: { fr: "(offre {m})", en: "(offer {m})", es: "(oferta {m})", it: "(offerta {m})", de: "(Angebot {m})" },
+    rac_a_toi: { fr: "À toi : rien n’est parti.", en: "Your turn: nothing was sent.", es: "Te toca: no salió nada.", it: "Tocca a te: non è partito nulla.", de: "Du bist dran: nichts gesendet." },
+    rac_annule: { fr: "Annulée : rien n’est parti.", en: "Cancelled: nothing was sent.", es: "Anulada: no salió nada.", it: "Annullata: non è partito nulla.", de: "Abgebrochen: nichts gesendet." },
+    rac_autre: { fr: "Rien n’est parti.", en: "Nothing was sent.", es: "No salió nada.", it: "Non è partito nulla.", de: "Nichts gesendet." },
+    rac_src_ia: { fr: "écrit par l’IA", en: "written by the AI", es: "escrito por la IA", it: "scritto dall’IA", de: "von der KI geschrieben" },
+    rac_src_modele: { fr: "modèle", en: "template", es: "plantilla", it: "modello", de: "Vorlage" },
+    rac_arrete: { fr: "Arrêté sur un frein de Vinted : rallume dans VRM quand c’est réglé.", en: "Stopped by a Vinted brake: turn back on in VRM when it’s solved.", es: "Detenido por un freno de Vinted: vuelve a encender en VRM cuando esté resuelto.", it: "Fermato da un freno di Vinted: riaccendi in VRM quando è risolto.", de: "Durch eine Vinted-Bremse gestoppt: in VRM wieder einschalten, wenn es gelöst ist." },
+    rac_manque: { fr: "Question à laquelle je n’ai pas la réponse : {s} — à toi", en: "Question I can’t answer: {s} — your turn", es: "Pregunta sin respuesta: {s} — te toca", it: "Domanda senza risposta: {s} — tocca a te", de: "Frage ohne Antwort: {s} — du bist dran" },
+    rac_vide: { fr: "Aucune réponse pour l’instant.", en: "No reply yet.", es: "Ninguna respuesta por ahora.", it: "Nessuna risposta per ora.", de: "Noch keine Antwort." },
     ag_tableau: { fr: "Tableau de bord", en: "Dashboard", es: "Panel", it: "Pannello", de: "Übersicht" },
     ag_lecture: { fr: "Je lis le journal de l’agent…", en: "Reading the agent’s log…", es: "Leyendo el registro del agente…", it: "Leggo il registro dell’agente…", de: "Ich lese das Protokoll des Agenten…" },
     ag_pas_su: { fr: "Le journal de l’agent n’a pas pu être lu.", en: "The agent’s log could not be read.", es: "No se pudo leer el registro del agente.", it: "Non è stato possibile leggere il registro dell’agente.", de: "Das Protokoll des Agenten konnte nicht gelesen werden." },
@@ -3111,6 +3134,7 @@
     of_gratuit: { fr: "Gratuit", en: "Free", es: "Gratis", it: "Gratis", de: "Kostenlos" },
     of_extension: { fr: "Extension", en: "Extension", es: "Extensión", it: "Estensione", de: "Erweiterung" },
     of_pro: { fr: "Tout VRM", en: "All of VRM", es: "Todo VRM", it: "Tutto VRM", de: "VRM komplett" },
+    of_illimite: { fr: "Illimité", en: "Unlimited", es: "Ilimitado", it: "Illimitato", de: "Unbegrenzt" },
     of_changer: { fr: "Changer", en: "Change", es: "Cambiar", it: "Cambia", de: "Ändern" },
     of_libre: { fr: "Pas de limite pour l’instant", en: "No limit for now", es: "Sin límite por ahora", it: "Nessun limite per ora", de: "Vorerst ohne Limit" },
     of_passer_ext: { fr: "Passer à Extension", en: "Upgrade to Extension", es: "Pasar a Extensión", it: "Passa a Estensione", de: "Zu Erweiterung wechseln" },
@@ -3721,7 +3745,7 @@
     const B = (Array.isArray(bilan) ? bilan : []).filter((b) => b && b.id && ETAPES_MODIF[b.sorte]);
     if (!B.length) return '';
     const t = Number(opts.maintenant) || Date.now();
-    const dom = /^[\w.-]*vinted\.(fr|com|it|de)$/.test(String(opts.domaine || '')) ? String(opts.domaine) : 'www.vinted.fr';
+    const dom = /^[\w.-]*vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/.test(String(opts.domaine || '')) ? String(opts.domaine) : 'www.vinted.fr';
     const nOk = B.filter((b) => b.ok === true).length, nKo = B.length - nOk;
     const lien = (id) => (/^\d{4,15}$/.test(String(id || '')) ? `https://${dom}/items/${id}` : '');
     // Une rangée par annonce : le résumé (ce qui a changé, ou l'étape où elle s'est arrêtée, en ambre) ; dépliée, le

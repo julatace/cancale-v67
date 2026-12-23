@@ -83,7 +83,7 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
           if (msg.action === 'etat') rep = copie(window.__etat || e);
           else if (msg.action === 'carteListes') rep = copie(L);
           else if (msg.action === 'capteLot') rep = { ok: true, lot: null };
-          else if (msg.action === 'bordereauCarte') rep = { ok: true, pdfs: (msg.txs || []).map((tx) => ({ tx, b64: 'JVBERi0xLjQKJcOkw7zDtsOfCjEgMCBvYmoKPDwvVHlwZS9DYXRhbG9nPj4KZW5kb2JqCnRyYWlsZXIKPDwvUm9vdCAxIDAgUj4+CiUlRU9GCg==' })), manque: [], passu: [] };
+          else if ((msg.action === 'bordereauCarte' || msg.action === 'bordereauxUnPdf')) rep = { ok: true, pdfs: (msg.txs || []).map((tx) => ({ tx, b64: 'JVBERi0xLjQKJcOkw7zDtsOfCjEgMCBvYmoKPDwvVHlwZS9DYXRhbG9nPj4KZW5kb2JqCnRyYWlsZXIKPDwvUm9vdCAxIDAgUj4+CiUlRU9GCg==' })), manque: [], passu: [] };
           else if (msg.action === 'bordereauxCommander') rep = msg.confirme === true ? { ok: true, acceptes: (msg.txs || []).map((tx) => ({ tx, etape: 'file' })), refus: [] } : { ok: false, raison: 'non' };
           else if (msg.action === 'favorisCarte' && msg.quoi === 'apercu') rep = { ok: true, uid: '111', apercu: copie(ap) };
           else if (msg.action === 'favorisCarte' && msg.quoi === 'lancer') rep = window.__refusLancer ? copie(window.__refusLancer) : msg.confirme === true ? { ok: true } : { ok: false };
@@ -186,7 +186,7 @@ const lireC = (pg) => pg.evaluate(() => {
     bas: q('[data-ven-bas]') ? { n: q('[data-ven-bas]').getAttribute('data-ven-bas'), sans: (q('[data-ven-sans-bord]') || {}).textContent || '', imp: q('[data-ven-imprimer]') ? q('[data-ven-imprimer]').getAttribute('data-imprimer-n') : null, impOff: q('[data-ven-imprimer]') ? q('[data-ven-imprimer]').disabled : null,
       cmd: q('[data-ven-commander]') ? q('[data-ven-commander]').getAttribute('data-ven-commander') : null, copier: !!q('[data-ven-copier]'), ouvrir: !!q('[data-ven-ouvrir]'), vis: vis(q('[data-ven-bas]')) } : null,
     conf: !!q('[data-ven-confirme]'), etat: (q('[data-imp-etat]') || {}).textContent || '',
-    envoyes: window.__envoyes.filter((m) => m.action === 'bordereauCarte' || m.action === 'bordereauxCommander'), copies: window.__copies || [], ouverts: window.__ouverts || [],
+    envoyes: window.__envoyes.filter((m) => (m.action === 'bordereauCarte' || m.action === 'bordereauxUnPdf') || m.action === 'bordereauxCommander'), copies: window.__copies || [], ouverts: window.__ouverts || [],
     petits: ctl.map((b) => (b.tagName === 'INPUT' && b.closest('label') ? b.closest('label') : b)).filter((b) => b.getBoundingClientRect().height < 43.5 && !b.closest('details:not([open])') && !b.closest('.cels6') && !b.closest('.th6r')).map((b) => (b.className || b.tagName) + ':' + Math.round(b.getBoundingClientRect().height) + ':' + (b.innerText || b.getAttribute('aria-label') || '').slice(0, 24)),
     debord: document.documentElement.scrollWidth > window.innerWidth, ok: !!t };
 });
@@ -236,7 +236,7 @@ const cocher = async (pg, tx) => { await pg.evaluate((k) => { const c = document
       await cap(t.pg, N('3-selection'));
       await clic(t.pg, '[data-ven-imprimer]'); await t.pg.waitForTimeout(400);
       c = await lireC(t.pg);
-      const im = c.envoyes.filter((m) => m.action === 'bordereauCarte');
+      const im = c.envoyes.filter((m) => (m.action === 'bordereauCarte' || m.action === 'bordereauxUnPdf'));
       dit(im.length === 1 && JSON.stringify(im[0].txs) === JSON.stringify([VEN[0].tx]), `${T} C5 — l’impression ne demande QUE le bordereau prêt (jamais une commande sans bordereau)`, JSON.stringify(im));
       // C6 — « Copier les n° de suivi » : ceux qu'on connaît, le manque dit
       for (const x of [VEN[1], VEN[2]]) { const on = (await lireC(t.pg)).cases.includes(x.tx); if (on) {} }

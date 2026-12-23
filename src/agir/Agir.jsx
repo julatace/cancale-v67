@@ -246,7 +246,11 @@ export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = nul
     // dépôt) ; un refus de la porte laisse le texte dans le champ.
     setEnvois((l) => [...l.slice(-4), { k: Date.now() + ':' + l.length, texte: t, issue: r }]);
     if (!r.ok) setEnCours(false);
-    else { setTexte((x) => (x.trim() === t ? '' : x)); if (onEnvoye) { try { onEnvoye(r); } catch (_) {} } }
+    else {
+      setTexte((x) => (x.trim() === t ? '' : x)); if (onEnvoye) { try { onEnvoye(r); } catch (_) {} }
+      // (22 déc., ia-reponses-22dec) ce qui est PARTI (accepté par la porte) : la réponse proposée en apprend (src/messages/ReponseProposee.jsx).
+      try { window.dispatchEvent(new CustomEvent('vrm:agir-envoye', { detail: { site, conv: String(conv), texte: t } })); } catch (_) {}
+    }
   };
   const envoyer = () => deposer(texte.trim());
   const reessayer = (e) => { setEnvois((l) => l.filter((x) => x !== e)); setTexte((x) => (x.trim() === e.texte ? '' : x)); deposer(e.texte); };

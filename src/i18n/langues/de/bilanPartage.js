@@ -36,4 +36,6 @@ export default {
   "bilanPartage.m.favoris": "Favoriten",
   "bilanPartage.m.republications": "Neueinstellungen",
   "bilanPartage.m.baisses": "Preissenkungen",
+  "bilanPartage.rappel.titre": "Dein Rückblick: {mois}",
+  "bilanPartage.rappel.sous": "Gesparte Zeit, Verkäufe, Favoriten",
 };

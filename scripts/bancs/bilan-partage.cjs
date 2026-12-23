@@ -6,6 +6,9 @@
 //   P. Mes chiffres → « Partager mon mois » : la feuille dit le nombre de ventes du mois (calculé ICI depuis le jeu), le
 //      temps gagné (jamais « 0 » ni vide), un « Pourquoi ? » par chiffre ; « Montrer les montants » décoché ⇒ plus de ligne
 //      « Vendu » ; aucun pseudo de compte dans la feuille ; un seul bouton plein ; cibles ≥ 44 px ; 390 tactile et 1512.
+//   M. (22 déc., « une fois par mois, dans l'app ») le 3 janvier : Aujourd'hui montre « Ton bilan de décembre » (44 px) ;
+//      un toucher ⇒ Statistiques → Mes chiffres → la feuille du MOIS DERNIER (ventes de décembre, calculées ICI) ; revenu sur
+//      Aujourd'hui, la rangée n'est plus là (une fois par mois).
 //   V. Mode vacances posé (réglage synchronisé `vinted_discretion`) ⇒ UNE ligne sur un écran ordinaire ; « Reprendre »
 //      (un toucher) écrit `tout.on = false` et la ligne s'en va.
 // `BANC_CAPTURE=<dossier>` : captures 390 sombre/clair et 1512 sombre de la feuille, et la ligne de pause.
@@ -102,7 +105,7 @@ async function page(b, T, jeu, opts = {}) {
   const J = JEUX[jeu];
   const ctx = await b.newContext({ viewport: T.vp, isMobile: !!T.isMobile, hasTouch: !!T.hasTouch, deviceScaleFactor: opts.dpr || 1, colorScheme: opts.sombre ? 'dark' : 'light' });
   const pg = await ctx.newPage();
-  await pg.clock.setFixedTime(J.maintenant);
+  await pg.clock.setFixedTime(opts.maintenant || J.maintenant);
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.addInitScript(({ sombre, ancien }) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_design_v2', ancien ? '0' : '1'); localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); localStorage.setItem('vrm_apparence', sombre ? 'sombre' : 'clair'); } catch (_) {} }, { sombre: !!opts.sombre, ancien: !!opts.ancien });
   let main = { ...J.main, ...(opts.main || {}) };
@@ -208,6 +211,17 @@ const capt = async (pg, nom) => { if (!CAPT) return; fs.mkdirSync(CAPT, { recurs
         dit(r && !/atelier_sneakers_paris|kicks_du_sud|vintage_runner/.test(r.texte), 'aucun pseudo de compte dans la feuille');
         dit(r && r.pleins === 1, 'un seul bouton plein (Partager l’image)', r && r.pleins);
         dit(r && r.petits.length === 0, 'cibles ≥ 44 px', r && JSON.stringify(r.petits.slice(0, 5)));
+        if (process.env.BANC_DIAG && r && r.petits.length) console.log('   [diag]', await pg.evaluate(() => {
+          const f = [...document.querySelectorAll('[data-bilan-partage]')].find((e) => e.getClientRects().length);
+          const el = [...f.querySelectorAll('button')].find((e) => e.getClientRects().length && e.getBoundingClientRect().height < 44); if (!el) return '';
+          const out = []; const cs = getComputedStyle(el); out.push(`cs min-height=${cs.minHeight} height=${cs.height} max-height=${cs.maxHeight} box=${cs.boxSizing} pad=${cs.paddingTop}/${cs.paddingBottom} disp=${cs.display}`);
+          const voir = (rules, layer) => { for (const r of rules || []) { try {
+            if (r.cssRules && !r.selectorText) { if (r.media && !matchMedia(r.media.mediaText).matches) continue; voir(r.cssRules, r.name || layer); continue; }
+            if (r.selectorText && el.matches(r.selectorText)) { const st = r.style; for (const k of ['min-height', 'height', 'max-height', 'block-size', 'min-block-size']) if (st.getPropertyValue(k)) out.push(`[${layer || '-'}] ${k}:${st.getPropertyValue(k)}${st.getPropertyPriority(k) ? '!' : ''} ← ${r.selectorText.slice(0, 160)}`); }
+          } catch (_) {} } };
+          for (const sh of document.styleSheets) { try { voir(sh.cssRules, ''); } catch (_) {} }
+          return out.join('\n   ');
+        }));
         dit(r && r.deborde <= 0, 'rien ne déborde', r && r.deborde);
         dit(r && /ventes/.test(r.phrase), 'la phrase à partager est là', r && r.phrase);
         await capt(pg, `bilan-${T.nom}-${sombre ? 'sombre' : 'clair'}`);
@@ -222,14 +236,44 @@ const capt = async (pg, nom) => { if (!CAPT) return; fs.mkdirSync(CAPT, { recurs
     }
 
     for (const T of [T390, T1512]) {
+      console.log(`\n── M. Une fois par mois, dans l'app — ${T.nom}`);
+      await essaie('M' + T.nom, async () => {
+        const { ctx, pg, errs } = await page(b, T, 'R', { sombre: true, dpr: T.nom === '390' ? 2 : 1, maintenant: new Date(2027, 0, 3, 15, 0, 0) });
+        await publier(pg);
+        await aller(pg, 'journee', '[data-bilan-rappel-ouvrir]', 2500);
+        const rg = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-bilan-rappel-ouvrir]')].filter((x) => x.getClientRects().length); const g = e[0] && e[0].closest('[data-bilan-rappel]');
+          return { n: e.length, k: g ? g.getAttribute('data-bilan-rappel') : null, h: e[0] ? e[0].getBoundingClientRect().height : 0, texte: e[0] ? e[0].innerText : '' }; });
+        dit(rg.n === 1 && rg.k === '2026-12', 'le 3 janvier : UNE rangée « mois de décembre » sur Aujourd’hui', JSON.stringify(rg));
+        dit(rg.h >= 44, 'la rangée : 44 px', rg.h);
+        if (rg.n) { await pg.locator('[data-bilan-rappel-ouvrir]').first().scrollIntoViewIfNeeded().catch(() => {}); await capt(pg, `rappel-mois-${T.nom}`); }
+        await pg.locator('[data-bilan-rappel-ouvrir]').first().click();
+        await pg.waitForFunction(() => { const f = [...document.querySelectorAll('[data-bilan-partage="precedent"]')].find((e) => e.getClientRects().length); const v = f && f.querySelector('[data-bilan-ligne="ventes"]'); return v && v.getAttribute('data-bilan-v'); }, null, { timeout: 30000 }).catch(() => {});
+        await pg.waitForTimeout(1200);
+        const r = await lireFeuille(pg);
+        const quel = await pg.evaluate(() => { const f = [...document.querySelectorAll('[data-bilan-partage]')].find((e) => e.getClientRects().length); return f ? f.getAttribute('data-bilan-partage') : null; });
+        dit(quel === 'precedent' && r && r.L.ventes === String(R_DEC.length), `un toucher ⇒ la feuille du mois dernier : ${R_DEC.length} ventes de décembre (calculé depuis le jeu)`, JSON.stringify({ quel, L: r && r.L }));
+        dit(r && r.L.temps && r.L.temps !== '—', 'le temps gagné : une durée (estimation dite)', r && r.L.temps);
+        await capt(pg, `rappel-mois-feuille-${T.nom}`);
+        await aller(pg, 'journee', null, 2500);
+        const apres = await pg.evaluate(() => { const v = [...document.querySelectorAll('[data-bilan-rappel-ouvrir]')].filter((x) => x.getClientRects().length);
+          return { n: v.length, vu: localStorage.getItem('vrm_bilan_mois_vu'), k: v[0] && v[0].closest('[data-bilan-rappel]') ? v[0].closest('[data-bilan-rappel]').getAttribute('data-bilan-rappel') : null, url: location.search, copie: !!(v[0] && v[0].closest('[data-copie-ecran]')) }; });
+        const reste = apres.n;
+        dit(reste === 0, 'revenu sur Aujourd’hui : la rangée n’est plus là (une fois par mois)', JSON.stringify(apres));
+        dit(errs.length === 0, 'aucune erreur de page', errs.join(' | ').slice(0, 300));
+        await ctx.close();
+      });
+    }
+
+    for (const T of [T390, T1512]) {
       console.log(`\n── V. Tout en pause — ${T.nom}`);
       await essaie('V' + T.nom, async () => {
         const at = R_MAINTENANT.getTime() - 3600000;
         const { ctx, pg, errs } = await page(b, T, 'R', { sombre: true, main: { vinted_discretion: { tout: { on: true, at }, vacances: { on: true, at } } } });
         await aller(pg, 'cat_ventes', '[data-pvac-ligne]', 2500);
-        const l = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-pvac-ligne]')].filter((x) => x.getClientRects().length); const b = e[0] && e[0].querySelector('[data-pvac-reprendre]'); return { n: e.length, motif: e[0] && e[0].getAttribute('data-pvac-ligne'), h: b ? b.getBoundingClientRect().height : 0, texte: e[0] ? e[0].innerText : '' }; });
+        const l = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-pvac-ligne]')].filter((x) => x.getClientRects().length); const b = e[0] && e[0].querySelector('[data-pvac-reprendre]'); const lignesTexte = (() => { if (!b) return 0; const r = document.createRange(); r.selectNodeContents(b); const ys = new Set([...r.getClientRects()].filter((x) => x.width > 1).map((x) => Math.round(x.top))); return ys.size; })(); return { n: e.length, motif: e[0] && e[0].getAttribute('data-pvac-ligne'), h: b ? b.getBoundingClientRect().height : 0, lignesTexte, texte: e[0] ? e[0].innerText : '' }; });
         dit(l.n === 1 && l.motif === 'vacances', 'UNE ligne « Mode vacances » sur Ventes', JSON.stringify(l));
         dit(l.h >= 44, '« Reprendre » : 44 px', l.h);
+        dit(l.lignesTexte === 1, '« Reprendre » tient sur une ligne', l.lignesTexte);
         await capt(pg, `pause-${T.nom}`);
         await pg.locator('[data-pvac-reprendre]').first().click();
         await pg.waitForTimeout(1500);

@@ -29,6 +29,7 @@ import { venteParOffre } from '../../statsOffres.js';
 import { lireOffresTxn, lireEnvoisFavoris, lireJournalGestes, evenementsRepublication, lireConversations } from '../../statsVendeurLecture.js';
 import { lireSaisieObjectif, objectifAEnregistrer, progressionObjectif, resteObjectif } from '../../objectifMois.js';
 import { BilanPartage } from '../BilanPartage.jsx';   // (22 déc., bilan-vacances) « Partager mon mois »
+import { demandeValide, CLE_BILAN_OUVRIR } from '../../bilanMoisPartage.js';   // (22 déc.) « une fois par mois » : la demande d'Aujourd'hui
 import '../v4-argent.css';
 
 const Z_PAGE = 18000;
@@ -188,14 +189,18 @@ function PageMesChiffres({ onFermer, lignes, releve, extras, stock, benef, objec
   const maintenant = React.useMemo(() => mFixe || Date.now(), [mFixe]);
   const ref = React.useRef(null);
   const f0 = React.useMemo(lireFiltres, []);
-  const [periode, setPeriode] = React.useState(S.PERIODES_SV.includes(f0.periode) && f0.periode !== 'perso' ? f0.periode : 'mois');
+  // (22 déc., bilan-vacances) La demande posée par la rangée mensuelle d'Aujourd'hui (src/natif/RappelBilanMois.jsx) : la période
+  // « Mois » et la feuille du MOIS DERNIER, une fois (la demande est retirée aussitôt lue).
+  const [demBilan] = React.useState(() => { try { return demandeValide(JSON.parse(localStorage.getItem(CLE_BILAN_OUVRIR) || 'null')); } catch (_) { return null; } });
+  React.useEffect(() => { if (demBilan) { try { localStorage.removeItem(CLE_BILAN_OUVRIR); } catch (_) {} } }, [demBilan]);
+  const [periode, setPeriode] = React.useState(demBilan ? 'mois' : (S.PERIODES_SV.includes(f0.periode) && f0.periode !== 'perso' ? f0.periode : 'mois'));
   const [perso, setPerso] = React.useState(null);
   const [F, setF] = React.useState(() => ({ site: f0.site || '', compte: f0.compte || '', marque: '', taille: '', prix: '', statut: 'tous' }));
   const [axe, setAxe] = React.useState(S.AXES_SV.includes(f0.axe) ? f0.axe : 'marque');
   const [liste, setListe] = React.useState(null);   // { titre, lignes, k }
   const [feuilleDates, setFeuilleDates] = React.useState(false);
   const [plus, setPlus] = React.useState(30);
-  const [partage, setPartage] = React.useState(false);   // (22 déc.) la feuille « Mon mois avec VRM »
+  const [partage, setPartage] = React.useState(!!demBilan);   // (22 déc.) la feuille « Mon mois avec VRM »
   React.useEffect(() => { try { localStorage.setItem(CLE_FILTRES, JSON.stringify({ periode, site: F.site, compte: F.compte, axe })); } catch (_) {} }, [periode, F.site, F.compte, axe]);
   React.useEffect(() => { const el = ref.current; if (el) { try { el.focus({ preventScroll: true }); } catch (_) {} } }, []);
   const clavier = (e) => { if (e.key === 'Escape' && !retourDisponible() && !liste) { e.stopPropagation(); onFermer(); } };
@@ -317,7 +322,7 @@ function PageMesChiffres({ onFermer, lignes, releve, extras, stock, benef, objec
           </button>
         ) : null}
       </header>
-      <BilanPartage ouverte={partage} onFermer={() => setPartage(false)} tous={tous} outils={outils} maintenant={mFixe}/>
+      <BilanPartage ouverte={partage} onFermer={() => setPartage(false)} tous={tous} outils={outils} maintenant={mFixe} quelInitial={demBilan ? 'precedent' : 'courant'}/>
       <div className="svd-filtres" data-svd-filtres={String(nbFiltres)}>
         {tetePeriode}
         <div className="stc stc-b svd-puces"><div className="stc-defile" role="group" aria-label={tr('svd.filtres')}>

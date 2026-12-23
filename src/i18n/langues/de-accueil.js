@@ -95,7 +95,8 @@ export default {
   "accueil.note.essai": "{essai} (Mac, iPhone): im Test, Lesen von Vinted noch nicht bestätigt. {pasEncore}: noch nicht.",
   "accueil.note.ordinateur": "Dein Computer bleibt nötig: Er liest Vinted. ",
   "accueil.note.telephone": "Das Handy zeigt an; Aktionen laufen über den eingeschalteten Computer mit offenem Browser.",
-  "accueil.offre.pro.phrase": "Absolut alles: unbegrenzte Konten, VRM-Nummern, Buchhaltung, verknüpfte Einkäufe, CRM und Kops; Leboncoin, Vestiaire und eBay bald.",
+  "accueil.offre.pro.phrase": "Absolut alles: unbegrenzte Konten, VRM-Nummern, Buchhaltung, verknüpfte Einkäufe, CRM und Kops; Leboncoin, Vestiaire und eBay bald. Online-KI: 25 Anzeigen und 500 Antworten pro Monat.",
+  "accueil.offre.illimite.phrase": "VRM komplett, auf allen Plattformen, ohne jedes Limit — Online-KI inklusive, am Handy und in jedem Browser.",
   "accueil.offre.extension.phrase": "Die Erweiterung ohne Grenzen, bis zu 5 Vinted-Konten, nur Vinted. In VRM: deine Pakete und Etiketten, mit deiner Nummer oder dem Titel.",
   // (12 déc., premier-contact) Gratuit pour l’instant ET un essai : l’essai vient ENSUITE (jamais deux promesses côte à côte).
   "accueil.offres.cgv": "AGB",
@@ -268,6 +269,7 @@ export default {
   "offres.court.gratuit": {"one": " · {n} Vinted-Konto", "other": " · {n} Vinted-Konten"},
   "offres.court.extension": " · die Erweiterung ohne Limit, {n} Konten",
   "offres.court.pro": " · absolut alles, unbegrenzte Konten",
+  "offres.court.illimite": " · Tout VRM, plus Online-KI",
   "offres.inclus.comptes": {"one": "{n} Vinted-Konto", "other": "{n} Vinted-Konten"},
   "offres.inclus.republications": {"one": "{n} Neueinstellung pro Monat", "other": "{n} Neueinstellungen pro Monat"},
   "offres.inclus.favoris": {"one": "{n} Nachricht an Favoriten pro Monat", "other": "{n} Nachrichten an Favoriten pro Monat"},
@@ -320,4 +322,12 @@ export default {
   "pf.offre.ligne": "Leboncoin und Vestiaire: bald, mit VRM komplett",
   "pf.offre.pasSu": "Tarif nicht gelesen: hier wird vorerst nichts erfasst.",
   "offres.recommande": "Empfohlen",
+  // (22 déc.) IA en ligne et offre Illimité
+  "forfait.tag.illimite": "VRM komplett, Online-KI ohne Limit",
+  "forfait.gain.illimite": "Mit KI einstellen, auch am Handy",
+  "offres.nom.illimite": "Unbegrenzt",
+  "offres.inclus.iaIllimitee": "Online-KI ohne Limit, auch am Handy",
+  "offres.inclus.iaEnLigne": "Online-KI: {n} Anzeigen pro Monat",
+  "offres.cmp.ia": "Online-KI (Handy, jeder Browser)",
+  "offres.cmp.ia.parMois": "{n} Anzeigen pro Monat",
 };

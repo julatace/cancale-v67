@@ -132,7 +132,8 @@ const ONGLET = { tab: { id: 7, url: 'https://www.vinted.fr/member/5', active: tr
 const HEURES = /^(capturedAt|updated_at|at|maj|lu_le|depuis|ts|t|horodatage|_at|vu|recuLe|ecritLe)$/;
 // Ce qui change d'une installation ou d'une version à l'autre sans rien dire de la capture : l'identité du navigateur (tirée au
 // hasard), la version qui écrit, le plafond du jour (tiré au hasard, « Discrétion »), l'heure des lectures.
-const HASARD = /^(nav|v|code|maxJour|lec)$/;
+// (22 déc., train ext 12) + `ver` : la version qui a noté un changement de la vigie (`vc[].ver`) suit la version de l'extension.
+const HASARD = /^(nav|v|ver|code|maxJour|lec)$/;
 function normaliser(v) {
   if (Array.isArray(v)) return v.map(normaliser);
   if (v && typeof v === 'object') { const o = {}; for (const k of Object.keys(v).sort()) { if (HEURES.test(k) || /At$|_at$|Ms$/.test(k) || HASARD.test(k)) continue; o[k] = normaliser(v[k]); } return o; }

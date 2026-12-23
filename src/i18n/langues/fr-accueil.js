@@ -95,7 +95,8 @@ export default {
   "accueil.note.essai": "{essai} (Mac, iPhone) : en essai, lecture de Vinted pas encore confirmée. {pasEncore} : pas encore.",
   "accueil.note.ordinateur": "Ton ordinateur reste nécessaire : c’est lui qui lit Vinted. ",
   "accueil.note.telephone": "Le téléphone consulte ; les actions passent par l’ordinateur allumé, navigateur ouvert.",
-  "accueil.offre.pro.phrase": "Absolument tout : comptes illimités, numéros VRM, compta, achats reliés, CRM et Kops ; Leboncoin, Vestiaire et eBay bientôt.",
+  "accueil.offre.pro.phrase": "Absolument tout : comptes illimités, numéros VRM, compta, achats reliés, CRM et Kops ; Leboncoin, Vestiaire et eBay bientôt. IA en ligne : 25 annonces et 500 réponses par mois.",
+  "accueil.offre.illimite.phrase": "Tout VRM, sur toutes les plateformes, sans aucune limite — l’IA en ligne comprise, sur téléphone et sur tout navigateur.",
   "accueil.offre.extension.phrase": "L’extension sans limite, jusqu’à 5 comptes Vinted, Vinted seulement. Dans VRM : tes colis et tes bordereaux, à ton numéro ou au titre.",
   // (12 déc., premier-contact) Gratuit pour l’instant ET un essai : l’essai vient ENSUITE (jamais deux promesses côte à côte).
   "accueil.offres.cgv": "conditions générales de vente",
@@ -268,6 +269,7 @@ export default {
   "offres.court.gratuit": {"one": " · {n} compte Vinted", "other": " · {n} comptes Vinted"},
   "offres.court.extension": " · l’extension sans limite, {n} comptes",
   "offres.court.pro": " · absolument tout, comptes illimités",
+  "offres.court.illimite": " · Tout VRM, plus l’IA en ligne",
   "offres.inclus.comptes": {"one": "{n} compte Vinted", "other": "{n} comptes Vinted"},
   "offres.inclus.republications": {"one": "{n} republication par mois", "other": "{n} republications par mois"},
   "offres.inclus.favoris": {"one": "{n} message aux favoris par mois", "other": "{n} messages aux favoris par mois"},
@@ -320,4 +322,12 @@ export default {
   "pf.offre.ligne": "Leboncoin et Vestiaire : bientôt, avec Tout VRM",
   "pf.offre.pasSu": "Offre pas lue : rien n’est capté ici pour l’instant.",
   "offres.recommande": "Recommandé",
+  // (22 déc.) IA en ligne et offre Illimité
+  "forfait.tag.illimite": "Tout VRM, IA en ligne sans limite",
+  "forfait.gain.illimite": "Publie avec l’IA, même sur téléphone",
+  "offres.nom.illimite": "Illimité",
+  "offres.inclus.iaIllimitee": "IA en ligne sans limite, sur téléphone aussi",
+  "offres.inclus.iaEnLigne": "IA en ligne : {n} annonces par mois",
+  "offres.cmp.ia": "IA en ligne (téléphone, tout navigateur)",
+  "offres.cmp.ia.parMois": "{n} annonces par mois",
 };

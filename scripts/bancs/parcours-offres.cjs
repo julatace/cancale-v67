@@ -321,7 +321,7 @@ const categorie = (r) => (r.code === 403 && r.corps && r.corps.raison === 'bient
       const L = PO.LIMITES_OFFRES || null;
       grille(!!L && L.gratuit && L.gratuit.comptesVinted === 1 && L.extension && L.extension.comptesVinted === 5 && L.pro && L.pro.comptesVinted == null, 'limites : Gratuit 1 compte Vinted, Extension 5, Tout VRM sans limite', L ? JSON.stringify({ g: L.gratuit && L.gratuit.comptesVinted, x: L.extension && L.extension.comptesVinted }) : 'aucune `LIMITES_OFFRES` dans plan-offres.js');
       const vendues = PO.OFFRES_VENDUES || Object.keys(PO.OFFRES || {});
-      grille(JSON.stringify(vendues) === JSON.stringify(['gratuit', 'extension', 'pro']), 'trois offres vendues : Gratuit, Extension 10 €, Tout VRM 20 € (plus d’offre à 15 €)', 'lu ' + JSON.stringify(vendues) + (PO.PRIX_SOLO_CENTIMES ? `, PRIX_SOLO_CENTIMES = ${PO.PRIX_SOLO_CENTIMES}` : ''));
+      grille(JSON.stringify(vendues) === JSON.stringify(['gratuit', 'extension', 'pro', 'illimite']) && PO.PRIX_ILLIMITE_CENTIMES === 2500, 'offres vendues : Gratuit, Extension 10 €, Tout VRM 20 €, Illimité 25 € (22 déc. ; plus d’offre à 15 €)', 'lu ' + JSON.stringify(vendues) + (PO.PRIX_SOLO_CENTIMES ? `, PRIX_SOLO_CENTIMES = ${PO.PRIX_SOLO_CENTIMES}` : ''));
       grille(PO.PRIX_EXTENSION_CENTIMES === 1000 && PO.PRIX_PRO_CENTIMES === 2000, 'prix : 10,00 € et 20,00 € par mois', JSON.stringify([PO.PRIX_EXTENSION_CENTIMES, PO.PRIX_PRO_CENTIMES]));
       grille(JSON.stringify(PR.PLANS_ESSAI) === JSON.stringify(['pro']), 'essai de 3 jours sans carte : Tout VRM seul', 'lu ' + JSON.stringify(PR.PLANS_ESSAI));
       const g = SITUATIONS.gratuit, x = SITUATIONS.extension;

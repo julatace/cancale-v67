@@ -28,6 +28,7 @@
 // par scripts/audit-import-achats.cjs.
 // ═══════════════════════════════════════════════════════════════════════════
 import { refAchat } from './achatsDoubles.js';
+import { tr } from './i18n/index.js';
 import { motsVendeur } from './profilVendeur.js';
 import { prixAchatSaisi } from './prixAuNumerotage.js';
 import { tr } from './i18n/index.js';   // (22 déc.) l'erreur du .json dans SA langue (clé aic.erreur.json)

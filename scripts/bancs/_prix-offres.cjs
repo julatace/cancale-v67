@@ -19,6 +19,7 @@ const offres = lire('api/_lib/plan-offres.js');
 const regle = lire('api/_lib/plan-regle.js');
 const EXTENSION_CENTIMES = constante(offres, 'PRIX_EXTENSION_CENTIMES', 'api/_lib/plan-offres.js');   // (21 déc.) l'offre Extension
 const PRO_CENTIMES = constante(offres, 'PRIX_PRO_CENTIMES', 'api/_lib/plan-offres.js');
+const ILLIMITE_CENTIMES = constante(offres, 'PRIX_ILLIMITE_CENTIMES', 'api/_lib/plan-offres.js');   // (22 déc.) l'offre Illimité
 const MOIS_PAYES_ANNUEL = constante(regle, 'MOIS_PAYES_ANNUEL', 'api/_lib/plan-regle.js');
 // (21 déc. soir) La durée de l'essai, lue de SA source (api/_lib/essai-regle.js) : un banc ne sert jamais un 7 inventé.
 const ESSAI_JOURS = constante(lire('api/_lib/essai-regle.js'), 'ESSAI_JOURS', 'api/_lib/essai-regle.js');
@@ -44,6 +45,8 @@ const EXTENSION = fabrique(EXTENSION_CENTIMES, 'month');
 const PRO = fabrique(PRO_CENTIMES, 'month');
 const EXTENSION_AN = fabrique(EXTENSION_CENTIMES * MOIS_PAYES_ANNUEL, 'year');
 const PRO_AN = fabrique(PRO_CENTIMES * MOIS_PAYES_ANNUEL, 'year');
+const ILLIMITE = fabrique(ILLIMITE_CENTIMES, 'month');
+const ILLIMITE_AN = fabrique(ILLIMITE_CENTIMES * MOIS_PAYES_ANNUEL, 'year');
 const MOIS_OFFERTS = 12 - MOIS_PAYES_ANNUEL;
 
 // (21 déc.) Les limites de chaque offre, lues dans le TEXTE de la source (un objet littéral simple, JSON-compatible
@@ -59,4 +62,4 @@ const LIMITES = (() => {
   return r;
 })();
 
-module.exports = { ESSAI_JOURS, EXTENSION, PRO, EXTENSION_AN, PRO_AN, LIMITES, MOIS_OFFERTS, MOIS_PAYES_ANNUEL, virgule, motif, anglais };
+module.exports = { ESSAI_JOURS, EXTENSION, PRO, EXTENSION_AN, PRO_AN, ILLIMITE, ILLIMITE_AN, LIMITES, MOIS_OFFERTS, MOIS_PAYES_ANNUEL, virgule, motif, anglais };
