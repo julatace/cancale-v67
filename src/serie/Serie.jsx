@@ -29,6 +29,9 @@ import { progDemande, tachesProgrammees } from './programme.js';
 import { cleNum } from '../ebay/skuLot.js';   // (22 déc., train ext 11) l'identité d'un N° (§5 : « 007 » = « 7 », B007 = B7)
 import '../enAttente/fiche-guidee.css';
 import './serie.css';
+// (23 déc., photos-en-vrac) « Photos en vrac » : l'analyse qui range les photos par article, sa validation, le brouillon de l'appareil.
+import Vrac from './vrac/Vrac.jsx';
+import { reprendre as reprendreBrouillon, garderEtat as garderBrouillon, garderPhoto as garderPhotoBrouillon, effacerBrouillon, lireEtat as lireBrouillon } from './vrac/brouillon.js';
 
 const rendre = () => new Promise((ok) => setTimeout(ok, 0));
 
@@ -74,6 +77,13 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   const [fileT, setFileT] = React.useState(undefined);      // undefined : en cours · null : pas su · { [cle]: tâche }
   const [occupe, setOccupe] = React.useState('');
   const [horloge, setHorloge] = React.useState(() => Date.now());
+  // (23 déc., photos-en-vrac) `vrac` : { fichiers } (un import) ou { reprise } (le brouillon) ; `brouillon` : undefined lu pas encore,
+  // null aucun, { n, phase } ; `piedVrac` : le pied que l'analyse pose ; `refVrac` : la série vient du vrac (le brouillon la suit).
+  const [vrac, setVrac] = React.useState(null);
+  const [brouillon, setBrouillon] = React.useState(undefined);
+  const [piedVrac, setPiedVrac] = React.useState(null);
+  const [choixNouvelles, setChoixNouvelles] = React.useState(null);
+  const refVrac = React.useRef(false);
   const refPhotos = React.useRef([]); refPhotos.current = photos;
   const refArts = React.useRef([]); refArts.current = articles;
   const refStop = React.useRef(false);
@@ -95,7 +105,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     const tuile = vue === 'grille' && avant === 'article' ? document.querySelector(`[data-se-art="${ici}"]`) : null;
     if (tuile) tuile.scrollIntoView({ block: 'center' }); else if (el) el.scrollTop = 0;
   }, [vue]); // eslint-disable-line react-hooks/exhaustive-deps
-  const changerPhoto = (i, patch) => setPhotos((l) => l.map((p, k) => (k === i ? { ...p, ...patch } : p)));
+  const changerPhoto = (i, patch) => { refPhotos.current = refPhotos.current.map((p, k) => (k === i ? { ...p, ...patch } : p)); setPhotos((l) => l.map((p, k) => (k === i ? { ...p, ...patch } : p))); };
   const changerArt = (i, f) => setArticles((l) => { const n = l.map((a, k) => (k === i ? (typeof f === 'function' ? f(a) : { ...a, ...f }) : a)); refArts.current = n; return n; });
 
   // SES comptes Vinted (le compte de la série : le premier, au choix).
@@ -137,20 +147,66 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       setLecture((n) => Math.max(0, n - 1));
       if (!src) { setDit(tr('se.illisible')); continue; }
       const vig = await vignette(src);
-      setPhotos((l) => [...l, { cle: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), src, vig, etat: 'attente' }]);
+      setPhotos((l) => [...l, { cle: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), src, vig, etat: 'attente', fichier: f }]);
       await rendre();
     }
   };
-  React.useEffect(() => { if (fichiers && fichiers.length) ajouter(fichiers); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // (23 déc., photos-en-vrac) Des photos choisies au « + » partent DROIT dans l'analyse (aucune photo entière lue avant) ; une série
+  // en cours sur cet appareil est proposée d'abord (un toucher : la reprendre, ou commencer avec les nouvelles).
+  React.useEffect(() => {
+    let vivant = true;
+    (async () => {
+      let e = null; try { e = await lireBrouillon(); } catch (_) { e = null; }
+      if (!vivant) return;
+      const b = e && Array.isArray(e.cles) && e.cles.length ? { n: e.cles.length, phase: e.phase } : null;
+      setBrouillon(b);
+      if (fichiers && fichiers.length) { if (b) setChoixNouvelles(fichiers); else { setVrac({ fichiers }); setVue('vrac'); } }
+    })();
+    return () => { vivant = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const commencerVrac = async (fs) => { await effacerBrouillon(); setChoixNouvelles(null); setBrouillon(null); setVrac({ fichiers: fs }); setVue('vrac'); setPiedVrac(null); };
+  const reprendreSerie = async () => {
+    const r = await reprendreBrouillon();
+    if (!r || !r.photos.length) { setBrouillon(null); setDit(tr('se.vrac.manque', { n: brouillon ? brouillon.n : 0 })); return; }
+    setChoixNouvelles(null);
+    if (r.manque) setDit(tr('se.vrac.manque', { n: r.manque }));
+    if (r.etat.phase === 'serie' && Array.isArray(r.etat.liens)) {
+      const ph = r.photos.map((p) => ({ cle: p.cle, fichier: p.fichier, vig: p.vignette ? URL.createObjectURL(p.vignette) : '', etat: 'attente' }));
+      const li = r.photos.map((p) => r.etat.liens[r.etat.cles.indexOf(p.cle)] === true); if (li.length) li[0] = false;
+      refVrac.current = true; refPhotos.current = ph; setPhotos(ph); setLiens(li);
+      lancer(articlesDepuisPhotos(ph.length, li), Array.isArray(r.etat.articles) && r.photos.length === r.etat.cles.length ? r.etat.articles : null);
+      return;
+    }
+    setVrac({ reprise: r }); setVue('vrac'); setPiedVrac(null);
+  };
+  // La validation : les groupes deviennent la série (l'ordre, la principale en tête, « même article »), puis le parcours de chaque article.
+  const depuisVrac = ({ photos: ph0, liens: li }) => {
+    const ph = ph0.map((p) => ({ cle: p.cle, fichier: p.fichier, vig: p.vig, etat: 'attente' }));
+    refVrac.current = true; refPhotos.current = ph; setPhotos(ph); setLiens(li); setVrac(null); setPiedVrac(null);
+    garderBrouillon({ phase: 'serie', cles: ph.map((p) => p.cle), liens: li, articles: null });
+    lancer(articlesDepuisPhotos(ph.length, li));
+  };
+  // Ses saisies (prix, titres, envois) suivent dans le brouillon ; tout envoyé ⇒ le brouillon s'efface.
+  React.useEffect(() => {
+    if (!refVrac.current || !articles.length) return undefined;
+    const t = setTimeout(() => {
+      if (articles.every((x) => x.envoye)) { effacerBrouillon(); return; }
+      garderBrouillon({ phase: 'serie', cles: refPhotos.current.map((p) => p.cle), liens, articles: articles.map((x) => (x.phase ? null : { champs: x.champs, marques: x.marques, edite: x.edite, envoye: !!x.envoye, numero: x.numero || '', descPar: x.descPar || '', mode: x.mode || '', marqueAC: x.marqueAC || '' })) });
+    }, 400);
+    return () => clearTimeout(t);
+  }, [articles]); // eslint-disable-line react-hooks/exhaustive-deps
   const retirer = (i) => { setPhotos((l) => l.filter((_, k) => k !== i)); setLiens((l) => { const n = l.slice(); n.splice(i, 1); if (n.length) n[0] = false; return n; }); };
   const groupes = articlesDepuisPhotos(photos.length, liens);
 
   // ── 2. LE TRAITEMENT + L'ANALYSE (une photo à la fois, la main rendue entre deux : 100 photos sans geler l'écran) ──
-  const lancer = async () => {
+  // (23 déc., photos-en-vrac) `gs` : les articles décidés (le vrac validé, ou le brouillon repris) ; `reprise` : SES saisies gardées
+  // (un article envoyé n'est ni retraité ni renvoyé ; un article déjà rempli n'est pas réanalysé).
+  const lancer = async (gs = null, reprise = null) => {
     refStop.current = false;
-    const arts = groupes.map((g, i) => ({ cle: 'a' + i, photos: g.photos, phase: 'attente', champs: {}, marques: {}, mode: '', edite: {} }));
+    const groupesL = Array.isArray(gs) ? gs : groupes;
+    const arts = groupesL.map((g, i) => ({ cle: 'a' + i, photos: g.photos, phase: 'attente', champs: {}, marques: {}, mode: '', edite: {} }));
     setArticles(arts); refArts.current = arts; setVue('grille'); setDit('');
-    const total = photos.length; let fait = 0; setProg({ fait, total });
+    const total = arts.reduce((n, x) => n + x.photos.length, 0); let fait = 0; setProg({ fait, total });
     // (22 déc., revue) LA porte unique : Chrome PRÊT, sinon l'IA en ligne de SON abonnement (téléphone compris), sinon les règles.
     const mo = await moteurAnalyse(null);
     const mode = mo.api ? 'ia' : 'regles';
@@ -163,17 +219,21 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     const plans = [];   // (22 déc.) LA SÉRIE AUTONOME : N annonces prêtes ; seules les douteuses remontent, UNE notification
     for (let ia = 0; ia < arts.length; ia++) {
       if (refStop.current) return;
+      const sv = reprise && reprise[ia] && typeof reprise[ia] === 'object' ? reprise[ia] : null;
+      if (sv && sv.envoye) { changerArt(ia, { ...sv, phase: undefined }); fait += arts[ia].photos.length; setProg({ fait, total }); continue; }
       changerArt(ia, { phase: 'traitement' });
       for (const ip of arts[ia].photos) {
         if (refStop.current) return;
         changerPhoto(ip, { etat: 'traitement' });
-        const p = refPhotos.current[ip];
-        let r = null; try { r = await traiterPhoto(p.src, reglage); } catch (_) { r = null; }
+        let p = refPhotos.current[ip];
+        if (!p.src && p.fichier) { const src = await lireFichier(p.fichier); if (src) { changerPhoto(ip, { src }); p = { ...p, src }; } }
+        let r = null; try { r = p.src ? await traiterPhoto(p.src, reglage) : null; } catch (_) { r = null; }
         if (r && r.ok) { const vigImg = await vignette(r.img); changerPhoto(ip, { etat: 'fait', img: r.img, vigImg, lumiere: r.lumiere, fond: r.fond, avert: r.avertissement || '' }); }
         else changerPhoto(ip, { etat: 'erreur' });
         fait++; setProg({ fait, total });
         await rendre();
       }
+      if (sv && sv.champs && Object.keys(sv.champs).length) { changerArt(ia, { ...sv, phase: undefined }); plans.push({ id: ia, plan: null }); await rendre(); continue; }
       changerArt(ia, { phase: 'analyse' });
       const couv = refPhotos.current[arts[ia].photos[0]];
       let an = null; try { an = await analyserArticle({ couverture: couv && couv.src, photos: arts[ia].photos.map((ip) => refPhotos.current[ip] && refPhotos.current[ip].src).filter(Boolean), mode, fiches, feuilles, M }); } catch (_) { an = null; }
@@ -270,7 +330,13 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   const nomCompte = ((comptes || []).find((x) => x.uid === compte) || {}).login || compte;
   const titreTache = (j) => { const x = articles.find((y) => y.numero && cleNum(y.numero) === cleNum(j.numero)); return ((x && x.champs && x.champs.titre) || tr('se.prog.numero', { n: j.numero })) + (x ? ' · N° ' + j.numero : ''); };
   let pied = null;
-  if (vue === 'photos') pied = <Bouton variante="plein" large indisponible={!nPhotos || lecture > 0} raison={tr(lecture ? 'se.lecture' : 'se.choisirAvant')} icone={<Glyphe nom="check" taille={18}/>} onClick={lancer} attrs={{ 'data-se-lancer': String(nArts) }}>{tr('se.preparer', { n: nArts })}</Bouton>;
+  // (23 déc., photos-en-vrac) Le geste principal est « Ranger par article » (l'analyse) ; « Une photo = un article » reste à côté.
+  const avecFichiers = nPhotos >= 2 && photos.every((p) => p.fichier);
+  if (vue === 'photos') pied = choixNouvelles ? null : <div className="se-pied-duo">
+    {nPhotos ? <Bouton variante={avecFichiers ? 'teinte' : 'plein'} large={!avecFichiers} indisponible={!nPhotos || lecture > 0} raison={tr(lecture ? 'se.lecture' : 'se.choisirAvant')} icone={<Glyphe nom="check" taille={18}/>} onClick={lancer} attrs={{ 'data-se-lancer': String(nArts) }}>{avecFichiers ? tr('se.vrac.unParUn') : tr('se.preparer', { n: nArts })}</Bouton> : null}
+    {avecFichiers || !nPhotos ? <Bouton variante="plein" large indisponible={!avecFichiers || lecture > 0} raison={tr(lecture ? 'se.lecture' : 'se.choisirAvant')} icone={<Glyphe nom="grid" taille={18}/>} onClick={() => commencerVrac(photos.map((p) => p.fichier))} attrs={{ 'data-se-vrac': String(nPhotos) }}>{tr('se.vrac.regrouper')}</Bouton> : null}
+  </div>;
+  else if (vue === 'vrac') pied = piedVrac;
   else if (vue === 'grille') pied = <>
     {dit ? <p className="se-dit" role="status" data-se-dit="">{dit}</p> : null}
     <div className="se-pied-duo">
@@ -290,7 +356,20 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={vue === 'article' && a ? tr('se.articleN', { n: ici + 1 }) : vue === 'programmer' ? tr('se.prog.titre') : vue === 'file' ? tr('se.prog.fileTitre') : tr('se.titre')} detente="pleine" pied={pied}
       attrs={{ 'data-se': '', 'data-se-vue': vue, 'data-se-calme': calme ? '1' : undefined }}>
       <span ref={refHaut} className="se-haut" aria-hidden="true"/>
-      {vue === 'photos' ? (<div className="se-corps">
+      {vue === 'vrac' && vrac ? <Vrac key={vrac.reprise ? 'reprise' : 'neuf'} fichiers={vrac.fichiers || null} reprise={vrac.reprise || null} onValider={depuisVrac} onPied={setPiedVrac}
+        juge={async () => { if (typeof M.jugeVrac === 'function') return M.jugeVrac(); const J = await import('./vrac/verifierIA.js'); return (await J.iaImagesIci()) ? J.ouvrirJuge() : null; }}/> : null}
+      {vue === 'photos' && choixNouvelles ? (<div className="se-corps" data-se-choix-brouillon="">
+        <button type="button" className="se-choisir is-petit" onClick={reprendreSerie} data-se-reprendre="">
+          <span className="se-choisir-ic" aria-hidden="true"><Glyphe nom="restore" taille={18}/></span>
+          <span className="se-choisir-txt"><b>{tr('se.vrac.reprise')}</b><small>{tr('se.vrac.repriseSous', { n: brouillon ? brouillon.n : 0 })}</small></span></button>
+        <button type="button" className="se-choisir is-petit" onClick={() => commencerVrac(choixNouvelles)} data-se-nouvelles={choixNouvelles.length}>
+          <span className="se-choisir-ic" aria-hidden="true"><Glyphe nom="image" taille={18}/></span>
+          <span className="se-choisir-txt"><b>{tr('se.vrac.nouvelles', { n: choixNouvelles.length })}</b></span></button>
+      </div>) : null}
+      {vue === 'photos' && !choixNouvelles ? (<div className="se-corps">
+        {brouillon && !nPhotos ? <button type="button" className="se-choisir is-petit" onClick={reprendreSerie} data-se-reprendre="">
+          <span className="se-choisir-ic" aria-hidden="true"><Glyphe nom="restore" taille={18}/></span>
+          <span className="se-choisir-txt"><b>{tr('se.vrac.reprise')}</b><small>{tr('se.vrac.repriseSous', { n: brouillon.n })}</small></span><Glyphe nom="chevron" taille={14}/></button> : null}
         <label className={'se-choisir' + (nPhotos ? ' is-petit' : '')} data-se-choisir="">
           <span className="se-choisir-ic" aria-hidden="true"><Glyphe nom="image" taille={nPhotos ? 18 : 28}/></span>
           <span className="se-choisir-txt"><b>{tr(nPhotos ? 'se.ajouter' : 'se.choisir')}</b>{nPhotos ? null : <small>{tr('se.choisirSous')}</small>}</span>
@@ -317,6 +396,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
               </li>);
           })}
         </ol>
+        {nPhotos ? null : <p className="se-note" data-se-astuce="">{tr('se.vrac.astuce')}</p>}
         {nPhotos ? <FondPropre reglage={reglage} onChange={setReglage}/> : null}
         {nPhotos ? <p className="se-note">{tr('se.local')}</p> : null}
       </div>) : null}
@@ -347,6 +427,10 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
             return (
               <li key={x.cle} className={'se-art is-' + e} data-se-art={i} data-se-etat={e} style={calme ? undefined : { '--i': Math.min(i, 8) }}>
                 {ouvrable ? <button type="button" className="se-art-btn" onClick={() => { setIci(i); setVue('article'); }} data-se-ouvrir={i}>{corps}</button> : <div className="se-art-btn is-fixe">{corps}</div>}
+                {/* (23 déc., photos-en-vrac) LE PRIX, saisi dans la grille (le plus vite) : SA saisie, jamais devinée. */}
+                {ouvrable ? <label className="se-art-prix"><input type="text" inputMode="decimal" autoComplete="off" value={(x.champs && x.champs.prix) || ''} placeholder="0"
+                  onChange={(ev) => { const v = ev.target.value.replace(/[^\d.,]/g, ''); changerArt(i, (o) => { const m = { ...o.marques }; delete m.prix; return { ...o, champs: { ...o.champs, prix: v }, marques: m }; }); }}
+                  aria-label={tr('se.prixGrille', { n: i + 1 })} data-se-prix-grille={i}/><span aria-hidden="true">€</span></label> : null}
               </li>);
           })}
         </ol>

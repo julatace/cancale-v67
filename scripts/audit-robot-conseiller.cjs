@@ -187,7 +187,7 @@ function tetesDeRobot(ajout = {}) {
   // (23 déc., parcours d'essai et publier-ia eBay) Deux fichiers de plus, mêmes décisions : le parcours des premiers gestes
   // (Julien : « il faut faire un parcours pour l'utilisateur dès le début… avec le robot, tu fais une animation pas mal ») et
   // « L'IA remplit l'annonce » d'eBay (le même usage que Remplissage.jsx : « une animation avec le robot qui remplit tout »).
-  const PERMIS = /^src\/(parcoursEssai\/PremiersGestes\.jsx$|ebay\/publierIa\/AidesIaEbay\.jsx$|enAttente\/FicheGuidee\.jsx$|enAttente\/fiche-guidee\.css$|enAttente\/Remplissage\.jsx$|enAttente\/remplissage\.css$|robot\/|reconnu\/|mentor\/|premiersPas\/|demos\/|colis\/ArriveeBordereau\.jsx$|natif\/Ile\.jsx$|natif\/ile\.css$|atelier\/Studio\.jsx$|atelier\/Articles\.jsx$|atelier\/atelier-vente\.css$|ecrans\/FeteVente\.jsx$)/;
+  const PERMIS = /^src\/(serie\/vrac\/Vrac\.jsx$|parcoursEssai\/PremiersGestes\.jsx$|ebay\/publierIa\/AidesIaEbay\.jsx$|enAttente\/FicheGuidee\.jsx$|enAttente\/fiche-guidee\.css$|enAttente\/Remplissage\.jsx$|enAttente\/remplissage\.css$|robot\/|reconnu\/|mentor\/|premiersPas\/|demos\/|colis\/ArriveeBordereau\.jsx$|natif\/Ile\.jsx$|natif\/ile\.css$|atelier\/Studio\.jsx$|atelier\/Articles\.jsx$|atelier\/atelier-vente\.css$|ecrans\/FeteVente\.jsx$)/;
   for (const [f, t] of Object.entries(fichiers)) { if (PERMIS.test(f) && !(f in ajout)) continue; const sans = t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1'); if (RE.test(sans)) out.push(f); }
   return out;
 }
