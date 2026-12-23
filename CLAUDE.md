@@ -69,7 +69,8 @@ comptabilité. Il n'est **pas développeur** et pilote tout par des sessions Cla
 6. **L'extension se livre en zip qui se dézippe en UN dossier.**
 7. **Il n'est pas développeur** : une alerte qui ne dit pas quoi faire ne sert à
    rien ; un chiffre qu'on ne peut pas vérifier est invendable.
-8. **Sur eBay, c'est l'acheteur qui paie le bordereau** (11 octobre, mot pour
+8. ⚠️ **22 déc. (Julien : « elle peut acheter, mais si le vendeur a renseigné qu'il voulait l'acheter ») : achat d'étiquette PERMIS si le vendeur l'active** (éteint par défaut), route officielle eBay (Logistics), prix exact vu puis SON toucher, jamais deux fois par commande (`api/_lib/ebay-etiquette-achat.js`, `audit-ebay-etiquette-achat`) ; jamais d'agrégateur, jamais « livraison gratuite ». Le reste de ce point vaut sans le réglage.
+   **Sur eBay, c'est l'acheteur qui paie le bordereau** (11 octobre, mot pour
    mot : « pour ebay on est d'accord c'est l'acheteur qui paye le bordereau »).
    Son compte est en livraison gérée par eBay : l'acheteur paie le port à eBay,
    eBay fournit l'étiquette prépayée. VRM n'achète **jamais** une étiquette avec
@@ -465,12 +466,11 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **23 déc. · Train ext 16 (ext. 5.780.0)** : publication relue en ligne champ par champ (Vinted, Leboncoin, Vestiaire ; jamais sous le prix mini sans SA confirmation), sans double action, arrêt si Vinted change, « Que s'est-il passé ? », santé, coupures signées, « Prête ✓ », pays en euros (sans si/lv/ee, non prouvés), 30 republications/jour, meilleures heures, venir de Vintex/Bleam, aide, programmer 30 j, Tout en pause, Annuler 10 min · `2026-12-23-{pannes-extension,ext-solide,ext-pratique,ext-pays-repub,ext-conseils,ext-gestes,ext-publication}.md` · geste : installer 5.780.0, accepter le nouvel accès Chrome.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.780.0** (23 déc., train ext 16, ligne ci-dessus ; 5.772 à 5.779 jamais servies ; 5.771 et avant : `historique-divers.md`, « Extension servie — 5.771 »). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
+**Extension servie : 5.780.0** (23 déc., train ext 16, `historique-divers.md`, « Train ext 16 (ext. 5.780.0) » ; 5.772 à 5.779 jamais servies ; 5.771 et avant : `historique-divers.md`, « Extension servie — 5.771 »). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien

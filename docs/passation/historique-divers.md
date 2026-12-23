@@ -4080,12 +4080,20 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **20 déc. · Communauté : « Créer un groupe » / « Entrer » seulement dans l'onglet Groupes** (la carte garde les puces du groupe affiché + « Gérer mes groupes › » et ses demandes à confirmer) · `src/communaute/Communaute.jsx`, banc `communaute` partie 020 · geste : aucun.
 - **20 déc. · « Tes notifications »** : chaque type envoyé, son aperçu, son interrupteur, « Tester » ; s'ouvre dès les notifications acceptées · `2026-12-20-notifications-reglages.md` · geste : aucun.
 
-### Lignes de §9 (déplacées telles quelles de CLAUDE.md le 21 déc. 2026, onglet Achats)
 - **20 déc. · Offres Gratuit / 10 / 15 / 20 €** (remplace 20/25 du 19 déc.) : règle `api/_lib/plan-regle.js`, permis serveur (route ; extension : PR #2365, 5.742.0 par l’intendant), migration 063, CGV 2026-12-20, lancement −10 %, seuil parrainage 50 € (sa décision) · `2026-12-20-offres-10-15-20.md` · geste : 063, 6 prix + 2 coupons Stripe.
 - **21 déc. · Trains 5 et 6 (ext. 5.733.0 puis 5.742.0)** : 21 lots (#2331 à #2365), une version par train, 5.725 à 5.741 jamais servies ; lignes de chaque lot : `historique-divers.md` (« train 5 », « train 6 ») · `2026-12-20-suite-trains.md` · geste : installer la 5.743.0.
+- **21 déc. · Train 7 (ext. 5.743.0)** : #2369 accès, règle serveur unique (063 corrigée avant application), aperçu du rendu caché · `2026-12-20-offres-10-15-20.md` · geste : appliquer la 063 puis la requête de vérification ; #2371 Kops capté en entier (`kopstout`) ; #2375 Republier Leboncoin avec SES photos ; #2333 (suite) un n° de suivi = une carte, anneau du délai comme Kops ; #2370 codes hors ligne « dans tous les cas » ; lignes : `historique-divers.md` (« train 7 »).
+
+### Ligne d'« État actuel » déplacée telle quelle de CLAUDE.md §9 (21 déc. soir, taille)
+- **21 déc. · « 1 oui » : un compte Gratuit (et Extension) GARDE l'enregistrement de ses nouvelles ventes Vinted** — refusées par la base (abonnement exigé), la liste des ventes et le détail VENDEUR passent par la route `lignes-geste` ; achats, `main` toujours refusés · `api/_lib/lignes-geste.js`, `audit-lignes-geste` G6/G7 · geste : aucun.
+
+- **21 déc. · Offres finales : Gratuit / Extension 10 € / Tout VRM 20 €** (plus de 15 €) : source `api/_lib/plan-offres.js`, comptes Vinted 1/5/illimité et Kops tenus par le serveur (migration 064), CRM eBay fermé hors Tout VRM, CGV 2026-12-21 · `2026-12-21-offres-finales.md`, `audit-offres-finales` · geste : 063 puis 064, 4 prix Stripe.
+
+<!-- déplacé tel quel de CLAUDE.md §9 le 21 déc. (landing-seo), budget de 60 Ko -->
+- **21 déc. soir · Offres : Leboncoin/Vestiaire/eBay et filigrane = Tout VRM seul, tampon à son N° ou au titre à 10 €, « Choisis ton offre » à la VTools** · `2026-12-21-offres-finales.md` · geste : décider 063/064 (rien d'appliqué).
+### Lignes de §9 (déplacées telles quelles de CLAUDE.md le 21 déc. 2026, onglet Achats)
 
 ### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 21 déc. 2026, vente-achat-kops)
-- **21 déc. · Train 7 (ext. 5.743.0)** : #2369 accès, règle serveur unique (063 corrigée avant application), aperçu du rendu caché · `2026-12-20-offres-10-15-20.md` · geste : appliquer la 063 puis la requête de vérification ; #2371 Kops capté en entier (`kopstout`) ; #2375 Republier Leboncoin avec SES photos ; #2333 (suite) un n° de suivi = une carte, anneau du délai comme Kops ; #2370 codes hors ligne « dans tous les cas » ; lignes : `historique-divers.md` (« train 7 »).
 
 ### Lignes de §9 (déplacées telles quelles de CLAUDE.md le 21 déc. 2026, ext-offres)
 - **21 déc. · Panneau : onglet « Achats » (ext. 5.744.0, `ongletachats`, train 8)** : achats de tous ses comptes comme Messages, lecture honnête, Kops à 20 € seul (`kopsDansOffre`) par identité ; bandeau « Autorise… » retiré · `2026-12-21-ext-onglet-achats.md` · geste : installer 5.744.
@@ -4260,6 +4268,13 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **22 déc. · Sécurité, les 3 failles des SaaS faits par IA** : base fermée (80 tables RLS, migrations rejouées), routes fermées (1 128 appels), « Signaler » 10/jour · `2026-12-22-securite-rls.md` · geste : appliquer la 066 (`066-droits-restants.sql`), Security Advisor.
 - **22 déc. · Parrainage (Julien)** : code TAPÉ à l'inscription (prérempli par le lien, vérifié) ; plus d'IBAN (route 410), « Retirer mes gains » dès 50 € ⇒ « Julien te contacte » ; « Payé » jamais au-delà du dû (409 `deja-verse`/`depasse`), référence `VRM P-…-n` ; tuile « Dû aux parrains » (Administration) · `historique-compta-urssaf-abonnement.md` (fin) · geste : aucun.
 
+### Lignes de §9 déplacées telles quelles le 22 déc. (lot ebay-poli)
+- **21 déc. · À retirer = seulement les colis à NUMÉRO (suivi, ou code + transaction) ; fini, retiré, retourné ou délai passé ⇒ sorti ; plus de « à vérifier » (remplace §5 « colis douteux »)** ; bordereau capté : « moment 8 » dans À envoyer · `2026-12-21-retraits.md` · geste : aucun.
+- **21 déc. · Page publique SEO/GEO (@matteocourquin) : titres 50–60, JSON-LD des 3 offres + FAQ refaits par `scripts/seo-pages-publiques.mjs`, /tarifs et /combien-je-declare avec LEUR tête, sitemap, robots, llms.txt, FAQ factuelle, réassurance (jamais « 3 clics »), mesure Clarity/PostHog préparée ÉTEINTE** · `2026-12-21-landing-seo.md` · geste : Search Console.
+- **21 déc. nuit · `ProposerOffre` = LA proposition d'offre (une par écran, sinon rangée au cadenas) ; écran des offres « encore mieux » (CSS + WAAPI, pas GSAP : CSP)** · `2026-12-21-offres-finales.md` · geste : aucun.
+- **21 déc. · Train ext 8 (ext. 5.747.0)** : #2386 onglet Achats + #2389 vente ↔ achat Kops, une version · geste : installer 5.747.0.
+- **21 déc. · Relier une vente à un achat Kops (ext. 5.747.0, `achatsliens`, train 8)** : achats Kops dans « Relier » (offre à 20 €, sinon cachés et dit), une rangée si reliés dans l'onglet Achats, prix = montant LU, saisie gardée, « Acheté via Kops » · `2026-12-21-vente-achat-kops.md` · geste : installer 5.745.
+- **21 déc. · « 1 oui » : un compte Gratuit (et Extension) GARDE l'enregistrement de ses nouvelles ventes Vinted** — refusées par la base (abonnement exigé), la liste des ventes et le détail VENDEUR passent par la route `lignes-geste` ; achats, `main` toujours refusés · `api/_lib/lignes-geste.js`, `audit-lignes-geste` G6/G7 · geste : aucun.
 ### Lignes de CLAUDE.md §9 déplacées telles quelles le 22 déc. (train ext 11, fusion de main, taille)
 - **22 déc. · Train ext 11 (ext. 5.761.0)** : Publier refait + en série, panneau des offres, offres finales (sûres sans 063/064), automatismes réglables, V-Tools/Souk, vigie Vinted, retours Kops, premier lancement, publication programmée ; aucune migration appliquée · PR #2398 · geste : installer 5.761.0.
 - **22 déc. · Train ext 11 (ext. 5.761.0)** : #2394 Publier refait + en série, #2390 panneau des offres, #2388 offres finales (sûres sans 063/064), #2395 automatismes réglables, V-Tools/Souk, vigie Vinted, republication sans choix de chemin (relecture `encoursprofonds` écartée : son audit rouge), e-mail « livré » sans effet, #2381 retours Kops + dessin, cartes « À retirer », aperçu tout flou, #2391 premier lancement, publication programmée (`publierprog`) ; aucune migration appliquée · détail : `historique-divers.md` (« train ext 11 ») · geste : installer 5.761.0.
@@ -4283,6 +4298,25 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Déplacé de CLAUDE.md §9 le 22 déc. (taille)
 - **22 déc. · Sécurité, les 3 failles des SaaS faits par IA** : base fermée (80 tables RLS, migrations rejouées), routes fermées (1 128 appels), « Signaler » 10/jour · `2026-12-22-securite-rls.md` · geste : appliquer la 066 (`066-droits-restants.sql`), Security Advisor.
 
+## Déplacé de CLAUDE.md §9 le 22 déc. (lot ebay-fini), tel quel
+- **22 déc. · eBay plus** : prix eBay = SON choix par compte (même prix · même net · + X % · à chaque fois, un réglage), étiquette de retour, bénéfice détaillé par site · `2026-12-22-ebay-plus.md` · geste : aucun.
+- **22 déc. · eBay poli (`claude/ebay-poli-22dec`)** : appels eBay comptés et plafonnés par vendeur (`ebay-appels.js`), veille sans tout relire, étiquette achetée SI le vendeur l'active (§2.8), copie marquée Vinted → eBay, IA eBay en règles sûres · `2026-12-22-ebay-poli.md` · geste : décider l'ouverture d'eBay pays par pays (verdict dans le fichier).
+### Décisions et chantiers (octobre–novembre 2026)
+Une ligne par chantier.
+
+## Déplacé de CLAUDE.md §9 le 22 déc. soir (train eBay), tel quel
+
+## Déplacé de CLAUDE.md §9 le 22 déc. soir (train eBay, lignes réunies), tel quel
+- **22 déc. · eBay fini** : frais ebay.fr officiels, doc relue (Logistics fermée), comptes sources → eBay (éteints) · `2026-12-22-ebay-fini.md` · geste : aucun.
+- **22 déc. · eBay › Statistiques : 9 vues (trafic, ventes, vrai bénéfice avec pub et retours, stock, acheteurs, service, offres, Vinted/eBay), filtres, CSV, route `stats` rangée 3 h, porte 20 €** · `2026-12-22-ebay-stats.md` · geste : aucun.
+
+## À lire en premier — 22 déc. (déplacé de CLAUDE.md §9 tel quel)
+
+## Déplacé de CLAUDE.md §9 le 23 déc. (fusion budget-stable dans le train eBay, taille), tel quel
+- **22 déc. · Médiateur non bloquant (Julien)** : « en cours de désignation » · `editeur.js` · geste : le désigner.
+
+## Extension servie — 5.761 (déplacé de CLAUDE.md §9 le 23 déc., tel quel)
+**Extension servie : 5.761.0** (22 déc., train ext 11 : 5.761 = 5.747 + publier suivi en direct (`publierfrise`), l'offre dans le panneau (`offresplan`), V-Tools et Souk (`soukcapte`, `tiersoffre`), relance d'offre acceptée (`relanceacceptee`), retours Kops (`kopsretours`), bordereau accepté pour toute offre, vigie « Vinted a changé ? », aucun choix de chemin de republication ; 5.748 à 5.760 jamais servies ; 5.747 et avant : `historique-divers.md`, « Extension servie — 5.760 »)
 ### Lignes de CLAUDE.md §9 déplacées telles quelles le 23 déc. (train app 5, budget-stable, taille)
 - **22 déc. · Son entreprise : plus redemandée** (cause : la règle « une fois » n'était en production que depuis le 22 déc. 9 h 15 UTC, avant = drapeau par navigateur ; en plus : rien avant le nuage, ancienne clé reprise, « Non merci » retenté puis gardé en attente et renvoyé) · `2026-12-16-compte-pro-siret.md` § 22 déc. · banc `entreprise-une-fois` · geste : aucun.
 ### Extension servie — 5.761 (déplacé de CLAUDE.md §9 le 22 déc., train ext 12, tel quel)
@@ -4292,7 +4326,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - Installer l’extension **5.761.0** (22 déc., train ext 11 : publier suivi en direct, l'offre dans le panneau, V-Tools et Souk avec Tout VRM, relance d'offre acceptée, retours Kops ; avant : `historique-divers.md`, « Installer l’extension — 5.743 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
 
 ### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 22 déc. 2026, train ext 12 : fusion du train ext 11, taille < 60 000 octets)
-- **22 déc. · Sécurité, les 3 failles des SaaS faits par IA** : base fermée (80 tables RLS, migrations rejouées), routes fermées (1 128 appels), « Signaler » 10/jour · `2026-12-22-securite-rls.md` · geste : appliquer la 066 (`066-droits-restants.sql`), Security Advisor.
 
 ### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 22 déc. 2026, train ext 13, taille < 60 000 octets)
 - **22 déc. · IA en ligne** : Tout VRM 25 annonces + 500 réponses/mois, **Illimité 25 €** (nouveau plan `illimite`, plafond caché 2 000/20 000) ; route `api/ai.js?mode=en-ligne`, migration 067 PAS appliquée · `2026-12-22-ia-en-ligne.md` · geste : clé Google, 067, prix Stripe (train ext 11 : `historique-divers.md`, fin).
@@ -4304,23 +4337,18 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - Installer l’extension **5.762.0** (22 déc., train ext 12 : répondre aux acheteurs (en ESSAI), « Remettre en vente » du Cloud, Illimité reconnu ; avant : `historique-divers.md`, « Installer l’extension — 5.761 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
 
 ### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 22 déc. 2026, ia-en-ligne : CLAUDE.md sous 60 Ko)
-- **22 déc. · Train ext 11 (ext. 5.761.0)** : #2394 Publier refait + en série, #2390 panneau des offres, #2388 offres finales (sûres sans 063/064), #2395 automatismes réglables, V-Tools/Souk, vigie Vinted, republication sans choix de chemin (relecture `encoursprofonds` écartée : son audit rouge), e-mail « livré » sans effet, #2381 retours Kops + dessin, cartes « À retirer », aperçu tout flou, #2391 premier lancement, publication programmée (`publierprog`) ; aucune migration appliquée · détail : `historique-divers.md` (« train ext 11 ») · geste : installer 5.761.0.
 
 
 ## Lignes de §9 déplacées le 22 déc. (annonce autonome)
 
 - **22 déc. · Annonce Vinted complète** (titre au format, description fidèle, catalogue, mots-clés vrais sans « # », marque peu sûre demandée, prix jamais posé, photos redressées/recadrées 4:5, « Publier à la main » pas à pas, « dès que l'ordinateur est connecté » sur la file existante, « passe sur Chrome » une fois, point d'entrée du pack IA) · `docs/passation/2026-12-22-annonce-complete.md` · geste : aucun (branche `claude/annonce-complete-22dec`, pas fusionnée).
-- **21 déc. · Publier en série (Tout VRM) : une photo = un article, fond propre local, « Tout publier » dans la file** · `2026-12-21-publier-refonte.md` · geste : aucun.
 - **22 déc. · Catégorie PROPOSÉE sur chaque site jusqu'à la feuille (+ marque/taille/état)** : IA du navigateur, sinon règles ; un toucher valide · `2026-12-22-ia-categories.md` · geste : aucun.
 
 ### Lignes de « État actuel » déplacées de CLAUDE.md le 22 déc. (taille < 60 Ko), telles quelles
 
 - **22 déc. · L’IA répond aux acheteurs** (Automatismes, par compte ; allumé = elle agit, l’essai est facultatif ; un plancher, celui de la garde ; contexte + « je vérifie » ; mémoire par vendeur cloisonnée) · `2026-12-22-ia-reponses.md` · geste : installer le train ext ≥ 5.762.
 - **22 déc. · Annonce autonome** (une porte IA, double lecture, défauts « Garder », dictée) ; **prix de départ proposé par la règle sur ventes comparables, jamais inventé** · `2026-12-22-annonce-complete.md` · geste : aucun.
-- **22 déc. · IA en ligne** : Tout VRM 25 annonces + 500 réponses/mois, **Illimité 25 €** (nouveau plan `illimite`, plafond caché 2 000/20 000) ; route `api/ai.js?mode=en-ligne`, migration 067 PAS appliquée · `2026-12-22-ia-en-ligne.md` · geste : clé Google, 067, prix Stripe (train ext 11 : `historique-divers.md`, fin).
 - **22 déc. · E-mails : lecture de secours par l'IA en ligne** (règles d'abord, valeur écrite telle quelle sinon rejetée, « lu par l'IA · à vérifier », jamais le vendeur ; 15/jour/vendeur, 400 en tout ; Administration « E-mails à mieux lire », `scripts/emails-gabarits.cjs`) **et cohérence par règles** (dite une fois, rien corrigé) · `2026-12-22-emails-ia.md` · geste : `IA_EN_LIGNE_CLE` (celle de l'IA en ligne).
-- **21 déc. · « Nouvel article » en 5 étapes : analyse des photos annoncée puis animée (IA de Chrome à l'ordinateur, règles sans le mot IA sur iPhone), « Rempli par VRM » / « À vérifier », tous les champs, sans prix d'achat (l'achat relié)** · `2026-12-21-nouvel-article.md` · banc `nouvel-article` · geste : aucun.
-- **21 déc. · À retirer = seulement les colis à NUMÉRO (suivi, ou code + transaction) ; fini, retiré, retourné ou délai passé ⇒ sorti ; plus de « à vérifier » (remplace §5 « colis douteux »)** ; bordereau capté : « moment 8 » dans À envoyer · `2026-12-21-retraits.md` · geste : aucun.
 
 ### Ligne de §9 (déplacé de CLAUDE.md §9 le 22 déc., train ext 14, tel quel)
 - **22 déc. · Répondre aux acheteurs (IA de Chrome, en ESSAI) et Cloud d'annonces (« Remettre en vente »)** · `2026-12-22-ia-reponses.md`, `2026-12-22-cloud-annonces.md` ; train ext 12 : consignes en anglais, mots en 5 langues `src/i18n/reponsesAcheteurLangues.js` · geste : installer la 5.762.0.
@@ -4341,7 +4369,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (budget-stable, taille)
 
 ### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 23 déc. 2026, train ext 15 : taille < 60 000 octets)
-- **22 déc. · Médiateur non bloquant (Julien)** : « en cours de désignation » · `editeur.js` · geste : le désigner.
 
 ### Extension servie — 5.764 (déplacé tel quel de CLAUDE.md le 23 déc. 2026, train ext 15)
 **Extension servie : 5.764.0** (22 déc., train ext 14 : 5.764 = 5.763 + lecture déclenchée par l'événement + réponses aux acheteurs (allumées, elles agissent ; acheteurs à éviter, mesures, ton) ; 5.763 et avant : `historique-divers.md`, « Extension servie — 5.763 »).
@@ -4382,3 +4409,11 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **22 déc. · Concurrents** : 9 manques, suppression jusqu'à 10 · `2026-12-22-concurrents-vinted.md`.
 - **22 déc. · Précompte URSSAF eBay + Vinted Pro, comptes pro LUS, badge « Pro », comptes reliés à l'entreprise sur SON toucher** · `2026-12-22-urssaf-precompte.md` §6 · geste : décider si CA, TVA, factures suivent les comptes reliés.
 - **22 déc. · Arrivées en mouvement, refaites SUR `src/vu/` (#2342/#2384 écartées : second registre)** : la ligne que `MarqueNouveau` allume glisse à sa place (translate + opacité, 15 ms/rangée, 12 au plus, une fois par ouverture ; mouvement réduit = fondu de la marque) · `2026-12-22-arrivees-vu.md` · audit et banc `arrivees-vu` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 23 déc. (fusion de main dans le train eBay, taille), tel quel
+- **23 déc. · Train ext 15 (ext. 5.771.0)** : pause sur 429 serveur, concurrents, vacances, photo-étiquette retirée (`retirerphotoetiquette`), IA de Chrome gardée par l'offre · `2026-12-22-ia-reponses.md` · geste : installer 5.771.0.
+- **23 déc. · Budget de vitesse en mesure juste (Julien : « ok ») ; plafonds = poids réel, à redescendre par l'allègement** · `budget-vitesse.json` (`releves`) · geste : aucun.
+- **22 déc. soir · Train eBay** (`claude/train-ebay-22dec`) : eBay fini + Statistiques ; eBay « Bientôt » pour les clients · `2026-12-22-ebay-fini.md` · geste : le test réel (`docs/lancement/ebay-test-reel.md`).
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 6, merge de main après le train ext 16, taille)
+- **23 déc. · Train ext 16 (ext. 5.780.0)** : publication relue en ligne champ par champ (Vinted, Leboncoin, Vestiaire ; jamais sous le prix mini sans SA confirmation), sans double action, arrêt si Vinted change, « Que s'est-il passé ? », santé, coupures signées, « Prête ✓ », pays en euros (sans si/lv/ee, non prouvés), 30 republications/jour, meilleures heures, venir de Vintex/Bleam, aide, programmer 30 j, Tout en pause, Annuler 10 min · `2026-12-23-{pannes-extension,ext-solide,ext-pratique,ext-pays-repub,ext-conseils,ext-gestes,ext-publication}.md` · geste : installer 5.780.0, accepter le nouvel accès Chrome.

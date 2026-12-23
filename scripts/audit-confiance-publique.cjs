@@ -242,7 +242,7 @@ const PREUVES = {
   const pied = (/<footer className="av-pied">[\s\S]*?<\/footer>/.exec(acc) || [''])[0];
   dit(/href="\/confiance"/.test(pied), 'L1 le pied de page de l’accueil');
   // (10 déc., nouveau-vendeur — revue du coordinateur) Trois questions seulement : le lien vit dans la réponse « risque pour mon compte ».
-  dit(/id: 'blocage', r: \(\) => \[[^\n]*href="\/confiance"/.test(acc), 'L2 la question « Vinted peut-il bloquer mon compte ? » de l’accueil mène à la page Confiance');
+  dit(/(id: 'blocage', r: \(\) => \[|  blocage: \(\) => \[)[^\n]*href="\/confiance"/.test(acc),  /* (21 déc., landing-seo) les liens de la FAQ : LIENS_FAQ */ 'L2 la question « Vinted peut-il bloquer mon compte ? » de l’accueil mène à la page Confiance');
   // (27 nov., budget-vitesse) l'écran de connexion vit dans src/ecrans/Connexion.jsx : l'app se lit RECOLLÉE (scripts/_source-app.cjs)
   const appRecollee = require('./_source-app.cjs').sourceAppCode(R);
   const docs = (/const DOCS_LEGAUX = \[[\s\S]*?\n\];/.exec(appRecollee) || [''])[0];

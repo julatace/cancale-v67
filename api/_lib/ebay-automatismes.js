@@ -34,31 +34,37 @@
 // ⚠️ NON MESURÉ : aucun appel réel à eBay d'ici — les formes viennent de la documentation d'eBay (Trading, Negotiation)
 //    et des modules déjà en place (ebay-relance, ebay-offre, ebay-gestion), servies par un faux eBay au banc.
 // ════════════════════════════════════════════════════════════════════════════
+import { choixPrixEbay } from '../../src/ebay/prixMemeNet.js';   // (22 déc., ebay-plus-22dec) SON choix de prix eBay, lu par la publication automatique
 import { lireItemRelance, jugerRelance, xmlRelance, numDeSkuRelance, centimes, ID_ANNONCE_EBAY } from './ebay-relance.js';
 import { jugerOffre, offreEnCours, noterOffre } from './ebay-offre.js';
 import { gardePrixRegle } from './garde-prix-regle.js';
 import { cleNum, numeroExterne } from './numerotation.js';
 import { ID_VENTES_SERVEUR, venduDepuis } from './ventes-serveur.js';
-import { offresEbay, lireXmlEbay } from './ebay-gestion.js';
+import { offresEbay, lireXmlEbay, messagesEbay } from './ebay-gestion.js';
+import { decisionMessageEbay, phraseContreOffre, messageOffreObservateurs } from '../../src/ebay/iaEbay.js';   // (22 déc., lot ebay-poli) l'IA eBay : règles sûres, point d'entrée du moteur commun
 import { exclusDuSite, cleAcheteur } from './ebay-crm-regle.js';   // (28 nov., lot ebay-crm) la liste d'exclusion, toutes plateformes
 import { marcheDuCompte, lienAnnonce } from './ebay-marches.js';
 import { regleBaisseDe, baisseDue } from '../../src/reglesAuto.js';
 // (22 déc., bilan-vacances) Le mode vacances / « Tout arrêter » de l'app : le passage horaire ne touche pas un vendeur en pause.
 import { pauseServeur, CLE_PAUSE } from '../../src/pauseVacances.js';
 import { palierSuivant } from '../../src/negociationPaliers.js';
-import { seuilMiniEbay, jugerSeuil, seuilsARetirer } from '../../src/ebay/automatismes.js';   // (4 déc., F1) E7 : le seuil natif = SON prix mini
+import { seuilMiniEbay, jugerSeuil, seuilsARetirer, sourcesAllumees } from '../../src/ebay/automatismes.js';   // (4 déc., F1) E7 : le seuil natif = SON prix mini
 import { reglagesCompte, avecReglages, allumes, unAllume, regleBaissePour, reglagesPaliersPour, planchersDit, plancherEbay, presente, majorationDe,
   ligneMasse, MASSE_MAX, JOURNAL_MAX, PLANCHERS_CLE, MAJORATION_CLE } from '../../src/ebay/automatismes.js';
 import { ordreDuJour, creneauPassage } from './cron-lots.js';
 import { etapeVintedVersEbay, lectureVinted } from './ebay-vinted-auto.js';
 import { lireExpeditions } from '../../src/ebay/livraisonEbay.js';   // (11 déc.) ses règles d'expédition, lues   // (9 déc., lot vinted-vers-ebay) E8
-import { vveNormal } from '../../src/ebay/vintedVersEbay.js';
+import { vveNormal, apercuStockVve, cleNumVve } from '../../src/ebay/vintedVersEbay.js';
 import { randomUUID } from 'node:crypto';
+import { fetchAvecDelai } from './fetch-delai.js';
+import { avecAppelsEbay, bilanAppels } from './ebay-appels.js';   // (22 déc., ebay-poli) le passage du cron aussi : délai ET appels comptés par vendeur (ebay-appels.js)
+import { televerserPhotoEbay } from './ebay-photo.js';   // (22 déc., lot ebay-poli) la copie marquée de la publication automatique
 
 export const ID_AUTO = 'ebay_tokens_automatismes';
 export const JOURNAL_OFFRES = 'ebay_offres_envoyees';
 export const GESTES_PASSAGE = 12;                 // tous moteurs confondus, par compte et par passage
-export const GESTES_MOTEUR = { baisse: 6, offres: 6, paliers: 8, seuil: 8, vinted: 3 };
+export const GESTES_MOTEUR = { baisse: 6, offres: 6, paliers: 8, seuil: 8, vinted: 3, ia: 6 };
+export const IA_FENETRE_MS = 2 * 864e5;           // (22 déc.) les questions des 2 derniers jours, sans réponse
 export const TEMPS_COMPTE_MS = 45000;
 const DELAI_LECTURE_MS = 10000, DELAI_ECRITURE_MS = 25000;
 const SAUTE_REDIT_MS = 24 * 3600000;              // un même « sauté » n'est redit qu'une fois par jour
@@ -79,7 +85,7 @@ const balise = (src, t) => { const m = new RegExp('<' + t + '(?:\\s[^>]*)?>([\\s
 
 // ── LES APPELS À eBAY (Trading en XML, Negotiation en JSON) ─────────────────
 // `fetcher` : fetch (le banc sert un faux eBay). `marche` : SiteID, marketplace, devise, langue du compte.
-export function clientEbay({ fetcher = (...a) => globalThis.fetch(...a), token, marche, origine = 'https://api.ebay.com' }) {
+export function clientEbay({ fetcher = (...a) => fetchAvecDelai(...a), token, marche, origine = 'https://api.ebay.com' }) {
   const classe = (xml) => { const errs = []; const re = /<Errors>([\s\S]*?)<\/Errors>/g; let m; while ((m = re.exec(xml))) errs.push({ sev: /warning/i.test(balise(m[1], 'SeverityCode')) ? 'Warning' : 'Error', cl: balise(m[1], 'ErrorClassification'), msg: balise(m[1], 'LongMessage') || balise(m[1], 'ShortMessage') }); const e = errs.filter((x) => x.sev === 'Error'); return { refus: e.length > 0 && e.every((x) => x.cl === 'RequestError'), msg: (e[0] && e[0].msg) || '' }; };
   async function trading(appel, inner, ecrit = false) {
     const body = '<?xml version="1.0" encoding="utf-8"?>' + `<${appel}Request xmlns="urn:ebay:apis:eBLBaseComponents">${inner}</${appel}Request>`;
@@ -114,7 +120,46 @@ export function clientEbay({ fetcher = (...a) => globalThis.fetch(...a), token, 
       return lireExpeditions(data);
     } catch (_) { return null; }
   }
-  return { trading, nego, politiquesExpedition };
+  // (22 déc., lot ebay-poli) La TAXONOMIE d'eBay (lecture seule) : l'arbre du marché, les catégories proposées pour une
+  // recherche, les caractéristiques d'une catégorie. Rend { ok, data } ; une erreur ⇒ { ok: false } (pas su).
+  let arbre = null;
+  async function taxo(chemin) {
+    try {
+      const r = await fetcher(`${origine}/commerce/taxonomy/v1/${chemin}`, { method: 'GET', headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'Accept-Language': marche.langue || 'fr-FR' }, signal: AbortSignal.timeout(DELAI_LECTURE_MS) });
+      const txt = await r.text().catch(() => '');
+      let data = null; try { data = txt ? JSON.parse(txt) : null; } catch (_) { data = null; }
+      return { ok: r.ok && !!data, status: r.status, data };
+    } catch (_) { return { ok: false, status: 0, data: null }; }
+  }
+  async function arbreId() {
+    if (arbre) return arbre;
+    const t = await taxo(`get_default_category_tree_id?marketplace_id=${encodeURIComponent(marche.marketplace)}`);
+    const id = t.ok && t.data && /^\d{1,6}$/.test(String(t.data.categoryTreeId || '')) ? String(t.data.categoryTreeId) : '';
+    if (id) arbre = id;
+    return id;
+  }
+  // La PREMIÈRE catégorie qu'eBay propose pour une recherche : { id, nom } | null (rien, ou pas su).
+  async function suggestion(q) {
+    const texte = String(q || '').trim().slice(0, 80);
+    const id = texte ? await arbreId() : '';
+    if (!id) return null;
+    const r = await taxo(`category_tree/${id}/get_category_suggestions?q=${encodeURIComponent(texte)}`);
+    const c = r.ok && r.data && Array.isArray(r.data.categorySuggestions) && r.data.categorySuggestions[0] && r.data.categorySuggestions[0].category;
+    return c && /^\d{1,9}$/.test(String(c.categoryId || '')) ? { id: String(c.categoryId), nom: String(c.categoryName || '') } : null;
+  }
+  // Les caractéristiques d'une catégorie (la forme brute d'eBay ; `lireAspects` la lit) : objet, ou null (pas su).
+  async function aspects(categorie) {
+    const id = await arbreId();
+    if (!id || !/^\d{1,9}$/.test(String(categorie || ''))) return null;
+    const r = await taxo(`category_tree/${id}/get_item_aspects_for_category?category_id=${encodeURIComponent(String(categorie))}`);
+    return r.ok ? r.data : null;
+  }
+  // UNE photo envoyée chez eBay (UploadSiteHostedPictures) : { ok, url } — la copie marquée (api/_lib/ebay-copie-marquee.js).
+  async function televerser(octets) {
+    const r = await televerserPhotoEbay({ image: Buffer.from(octets).toString('base64') }, { jeton: async () => ({ ok: true, token }), siteId: marche.siteId, api: origine, fetchImpl: fetcher });
+    return r && r.body && r.body.ok ? { ok: true, url: r.body.url } : { ok: false };
+  }
+  return { trading, nego, politiquesExpedition, suggestion, aspects, televerser };
 }
 
 // ── CE QU'eBAY REND ────────────────────────────────────────────────────────
@@ -202,7 +247,7 @@ export function etatNormal(d) {
   for (const [ref, c] of Object.entries(obj(x.comptes) || {})) {
     const b = obj(c) || {};
     comptes[ref] = { reglages: reglagesCompte(b.reglages), baisses: { ...(obj(b.baisses) || {}) }, offres: { ...(obj(b.offres) || {}) }, vusEligibles: { ...(obj(b.vusEligibles) || {}) },
-      paliers: { ...(obj(b.paliers) || {}) }, relances: { ...(obj(b.relances) || {}) }, seuils: { ...(obj(b.seuils) || {}) }, sautes: { ...(obj(b.sautes) || {}) }, vve: vveNormal(b.vve), dernier: obj(b.dernier) || null };
+      paliers: { ...(obj(b.paliers) || {}) }, relances: { ...(obj(b.relances) || {}) }, seuils: { ...(obj(b.seuils) || {}) }, reponses: { ...(obj(b.reponses) || {}) }, sautes: { ...(obj(b.sautes) || {}) }, vve: vveNormal(b.vve), dernier: obj(b.dernier) || null };
   }
   return { v: 1, actif: Object.values(comptes).some(aTravail), comptes, journal: (Array.isArray(x.journal) ? x.journal : []).filter((e) => obj(e)).slice(0, JOURNAL_MAX), ...(x.rev != null ? { rev: x.rev } : {}) };
 }
@@ -227,7 +272,7 @@ export function surCompte(ref, f) {
 export async function passageCompte(k) {
   const t = k.maintenant;
   const R = reglagesCompte(k.reglages);
-  const bilan = { lu: false, gestes: 0, baisse: 0, offres: 0, paliers: 0, relance: 0, seuil: 0, vinted: 0, incertains: 0, refus: 0, raison: null, scope: false };
+  const bilan = { lu: false, gestes: 0, baisse: 0, offres: 0, paliers: 0, relance: 0, seuil: 0, vinted: 0, ia: 0, incertains: 0, refus: 0, raison: null, scope: false };
   if (!aTravail({ reglages: R, seuils: k.etat && k.etat.seuils })) { bilan.raison = 'eteint'; return bilan; }
   const pd = planchersDit(k.planchers, t);
   const tropTard = () => (k.horloge ? k.horloge() : Date.now()) > k.finA;
@@ -358,7 +403,10 @@ export async function passageCompte(k) {
       if (!jg.ok) { await saute('offres', id, num, jg.body.reason || 'refus'); continue; }
       if (jg.offreCents < pl.c) { await saute('offres', id, num, 'sous-plancher'); continue; }
       if (!(await noter((c) => { c.offres[id] = { at: t, etat: 'en-cours', pct: R.offres.pct, offreC: jg.offreCents }; }))) break;
-      const r = await k.client.nego('send_offer_to_interested_buyers', { method: 'POST', corps: { allowCounterOffer: false, offerDuration: { unit: 'DAY', value: 2 }, offeredItems: [{ listingId: id, discountPercentage: String(R.offres.pct), quantity: 1 }] } });
+      // (22 déc., lot ebay-poli) Le MESSAGE de l'offre, dans le ton du vendeur (`ia` allumée seulement) : aucun montant —
+      // eBay affiche lui-même le prix remisé, celui de la RÈGLE (déjà ≥ plancher ci-dessus).
+      const msgOffre = R.ia.actif ? messageOffreObservateurs({ langue: (k.marche && k.marche.langue) || 'fr', profil: R.ia.profil, dureeHeures: 48 }) : '';
+      const r = await k.client.nego('send_offer_to_interested_buyers', { method: 'POST', corps: { allowCounterOffer: false, offerDuration: { unit: 'DAY', value: 2 }, offeredItems: [{ listingId: id, discountPercentage: String(R.offres.pct), quantity: 1 }], ...(msgOffre ? { message: msgOffre } : {}) } });
       const etat = r.ok ? 'fait' : r.coupe || r.status >= 500 ? 'incertain' : 'refuse';
       const n = r.ok && obj(r.data) && Array.isArray(r.data.offers) ? r.data.offers.length : null;
       await noter((c, j) => { c.offres[id] = { at: t, etat, pct: R.offres.pct, offreC: jg.offreCents }; j({ at: t, moteur: 'offres', itemId: id, num, avantC: jg.prixCents, apresC: jg.offreCents, plancherC: pl.c, pct: R.offres.pct, n, etat, raison: etat === 'refuse' ? 'ebay' : etat === 'incertain' ? 'sans-reponse' : '' }); });
@@ -405,10 +453,46 @@ export async function passageCompte(k) {
       const joues = [...(neg.joues || []), r.i];
       const ids = [...(neg.offres || []), o.id].slice(-12);
       if (!(await noter((c) => { c.paliers[cle] = { joues, offres: ids, at: t, etat: 'en-cours' }; }))) break;
-      const w = await contreOffrePalier(k.client, { itemId: o.itemId, offreId: o.id, devise, contreC, quantite: o.quantity });
+      // (22 déc., lot ebay-poli) La phrase du vendeur (`SellerResponse`, 250 car.) : SEUL le montant de la contre-offre, ≥ plancher.
+      const phrase = R.ia.actif ? phraseContreOffre({ contreC, plancherC: pl.c, finale: !!r.finale, langue: (k.marche && k.marche.langue) || 'fr', profil: R.ia.profil }) : '';
+      const w = await contreOffrePalier(k.client, { itemId: o.itemId, offreId: o.id, devise, contreC, quantite: o.quantity, phrase });
       const etat = w.ok ? 'fait' : w.refus ? 'refuse' : 'incertain';
       await noter((c, j) => { c.paliers[cle] = { joues, offres: ids, at: t, etat }; j({ at: t, moteur: 'paliers', itemId: o.itemId, num, avantC: offreC, apresC: contreC, plancherC: pl.c, palier: r.i + 1, finale: !!r.finale, etat, raison: etat === 'refuse' ? (w.err || 'refus') : etat === 'incertain' ? 'sans-reponse' : '' }); });
       await fin('paliers', o.itemId, num, etat);
+    }
+  }
+
+  // 4 bis. (22 déc., lot ebay-poli) L'IA — LES RÉPONSES AUX QUESTIONS DES ACHETEURS (AskSellerQuestion, sans réponse).
+  // Règles sûres (src/ebay/iaEbay.js) ou le moteur commun s'il est branché (`k.ia`) ; un litige, une conversation
+  // suspecte, une mesure, un prix, une question inconnue ⇒ AUCUNE réponse : notée « à toi » au journal, une fois.
+  if (R.ia.actif && !arret && !tropTard()) {
+    const d0 = new Date(t - IA_FENETRE_MS).toISOString(), d1 = new Date(t).toISOString();
+    const g = await k.client.trading('GetMemberMessages', `<MailMessageType>AskSellerQuestion</MailMessageType><MessageStatus>Unanswered</MessageStatus><StartCreationTime>${d0}</StartCreationTime><EndCreationTime>${d1}</EndCreationTime><Pagination><EntriesPerPage>25</EntriesPerPage><PageNumber>1</PageNumber></Pagination>`);
+    const root = g.ok ? lireXmlEbay(g.xml, 'GetMemberMessages') : null;
+    if (!root) await saute('ia', '', '', 'messages-pas-lus');
+    const msgs = root ? messagesEbay(root).filter((m) => m.id && ID_ANNONCE_EBAY.test(String(m.itemId)) && !(m.responses && m.responses.length)) : [];
+    const langue = (k.marche && k.marche.langue) || 'fr';
+    for (const m of msgs) {
+      if (!peut('ia')) break;
+      const deja = obj(k.etat.reponses[m.id]);
+      if (deja) continue;                                    // une réponse (ou un « à toi ») par message, jamais deux
+      const a = parId.get(m.itemId);
+      const num = a ? identite(a) : '';
+      const aJulien = async (raison) => noter((c, j) => { c.reponses[m.id] = { at: t, etat: 'vendeur', raison }; j({ at: t, moteur: 'ia', itemId: m.itemId, num, etat: 'vendeur', raison }); });
+      if (k.exclus === null || k.exclus === undefined) { await saute('ia', m.itemId, num, 'exclusion-pas-sue'); break; }
+      if (k.exclus.has(cleAcheteur(m.sender))) { if (!(await aJulien('exclu'))) break; continue; }
+      if (!a) { if (!(await aJulien('annonce-pas-en-ligne'))) break; continue; }
+      tente('ia');
+      const gi = await k.client.trading('GetItem', `<ItemID>${m.itemId}</ItemID><DetailLevel>ReturnAll</DetailLevel>`);
+      if (!gi.ok) { await saute('ia', m.itemId, num, 'annonce-pas-relue'); continue; }
+      const fiche = { ...ficheDeItemXml(gi.xml), enLigne: true };
+      const dec = await decisionMessageEbay({ texte: m.body, fiche, langue, profil: R.ia.profil, ia: typeof k.ia === 'function' ? k.ia : null });
+      if (dec.action !== 'repondre') { if (!(await aJulien(dec.raison))) break; continue; }
+      if (!(await noter((c) => { c.reponses[m.id] = { at: t, etat: 'en-cours' }; }))) break;
+      const w = await k.client.trading('AddMemberMessageRTQ', `<ItemID>${m.itemId}</ItemID><MemberMessage><ParentMessageID>${xmlTexte(m.id)}</ParentMessageID><Body>${xmlTexte(dec.texte)}</Body><DisplayToPublic>false</DisplayToPublic><EmailCopyToSender>true</EmailCopyToSender></MemberMessage>`, true);
+      const etat = w.ok ? 'fait' : w.refus ? 'refuse' : 'incertain';
+      await noter((c, j) => { c.reponses[m.id] = { at: t, etat, type: dec.type, par: dec.par }; j({ at: t, moteur: 'ia', itemId: m.itemId, num, etat, type: dec.type, raison: etat === 'refuse' ? (w.err || 'refus') : etat === 'incertain' ? 'sans-reponse' : '' }); });
+      await fin('ia', m.itemId, num, etat);
     }
   }
 
@@ -550,10 +634,25 @@ export async function passageCompte(k) {
 }
 // La contre-offre : Action « Counter » et RIEN d'autre (jamais Accept, jamais Decline — §3), le prix et la quantité
 // de l'offre ; aucun champ de livraison. Une fonction à part : `audit-offres-auto.cjs` §5 la lit telle quelle.
-export async function contreOffrePalier(client, { itemId, offreId, devise, contreC, quantite }) {
-  if (!ID_ANNONCE_EBAY.test(String(itemId)) || !/^\d{1,24}$/.test(String(offreId)) || !/^[A-Z]{3}$/.test(String(devise)) || !(Number.isInteger(contreC) && contreC >= 100) || !(Number.isInteger(quantite) && quantite >= 1)) return { ok: false, refus: true, err: 'invalide' };
-  return client.trading('RespondToBestOffer', `<ItemID>${itemId}</ItemID><BestOfferID>${offreId}</BestOfferID><Action>Counter</Action><CounterOfferPrice currencyID="${devise}">${montantXml(contreC)}</CounterOfferPrice><CounterOfferQuantity>${quantite}</CounterOfferQuantity>`, true);
+// (22 déc., lot ebay-poli) Les FAITS d'une annonce relue (GetItem) pour une réponse : titre, marque, pointure, couleur,
+// état, délai d'envoi — ce qu'eBay affiche, rien d'autre (un champ absent = pas su).
+export function ficheDeItemXml(xml) {
+  const x = String(xml || '');
+  const specs = {};
+  const re = /<NameValueList>([\s\S]*?)<\/NameValueList>/g; let m;
+  while ((m = re.exec(x))) { const n = balise(m[1], 'Name'); const v = balise(m[1], 'Value'); if (n && v && !(n in specs)) specs[n] = v; }
+  const pris = (...noms) => { for (const n of noms) if (specs[n]) return specs[n]; return ''; };
+  const dt = Number(balise(x, 'DispatchTimeMax'));
+  const dec = (s) => String(s || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  return { titre: dec(balise(x, 'Title')), marque: dec(pris('Marque', 'Brand')), taille: dec(pris('Pointure EU', 'Pointure', 'Taille', 'EU Shoe Size', 'UK Shoe Size')),
+    couleur: dec(pris('Couleur', 'Colour', 'Color')), etat: dec(balise(x, 'ConditionDisplayName')), delaiJours: Number.isInteger(dt) ? dt : null };
 }
+
+export async function contreOffrePalier(client, { itemId, offreId, devise, contreC, quantite, phrase = '' }) {
+  if (!ID_ANNONCE_EBAY.test(String(itemId)) || !/^\d{1,24}$/.test(String(offreId)) || !/^[A-Z]{3}$/.test(String(devise)) || !(Number.isInteger(contreC) && contreC >= 100) || !(Number.isInteger(quantite) && quantite >= 1)) return { ok: false, refus: true, err: 'invalide' };
+  return client.trading('RespondToBestOffer', `<ItemID>${itemId}</ItemID><BestOfferID>${offreId}</BestOfferID><Action>Counter</Action><CounterOfferPrice currencyID="${devise}">${montantXml(contreC)}</CounterOfferPrice><CounterOfferQuantity>${quantite}</CounterOfferQuantity>` + (phrase ? `<SellerResponse>${xmlTexte(String(phrase).slice(0, 250))}</SellerResponse>` : ''), true);
+}
+const xmlTexte = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // ── CE QUE LE PASSAGE ET LA ROUTE LISENT CHEZ LE VENDEUR ───────────────────
 // `lireReglageVendeur` rend le texte d'une clé de `main` (`->>`) : undefined = pas su.
@@ -594,7 +693,7 @@ async function passerUnCompteBrut(deps) {
   const [reglesOffre, journalOffres] = await Promise.all([lireDonnee('ebay_offres' + suffixe, owner), lireDonnee(JOURNAL_OFFRES + suffixe, owner)]);
   const client = clientEbay({ fetcher, token: at.token, marche });
   // (28 nov., lot ebay-crm) La liste d'exclusion du vendeur : `undefined` (pas su) ⇒ `null`, absente ⇒ vide.
-  const exclusLu = reglagesCompte(c.reglages).paliers.actif ? await lireDonnee('vrm_crm_exclus', owner) : null;
+  const exclusLu = (reglagesCompte(c.reglages).paliers.actif || reglagesCompte(c.reglages).ia.actif) ? await lireDonnee('vrm_crm_exclus', owner) : null;
   let courant = c;
   const noterEtat = async (f) => {
     let apres = null;
@@ -602,11 +701,16 @@ async function passerUnCompteBrut(deps) {
     if (w === true && apres) { courant = apres; k.etat = courant; }
     return w;
   };
-  const k = { ref, client, marche, reglages: c.reglages, planchers: lv.planchers, maj: majorationDe(lv.majoration, ref), mk: lv.mk, reglesOffre: obj(reglesOffre) && obj(reglesOffre.items) ? reglesOffre.items : {},
+  const k = { ref, client, marche, reglages: c.reglages, planchers: lv.planchers, maj: majorationDe(lv.majoration, ref), choixPrix: choixPrixEbay(lv.majoration, ref), mk: lv.mk, reglesOffre: obj(reglesOffre) && obj(reglesOffre.items) ? reglesOffre.items : {},
     journalOffres, exclus: exclusLu === undefined ? null : exclusDuSite(exclusLu, 'ebay'), etat: courant, noterEtat, noterOffreJournal: (f) => modifierDonnee(JOURNAL_OFFRES + suffixe, owner, f), maintenant, horloge, finA: deps.finA || (horloge() + TEMPS_COMPTE_MS),
     // (4 déc.) E4 : la paire déjà sur eBay, TOUS ses comptes (sans registre lisible ⇒ pas su ⇒ aucune remise en vente).
     // (4 déc., R7 bug 3) Les ventes apprises par e-mail (api/_lib/ventes-serveur.js) : `undefined` pas su.
     lireVentesServeur: async () => { try { return await lireDonnee(ID_VENTES_SERVEUR, owner); } catch (_) { return undefined; } },
+    // (22 déc., lot ebay-poli) LE BRANCHEMENT de l'IA en ligne (branche claude/ia-reponses-22dec, `api/_lib/ia-en-ligne.js`) :
+    // `deps.ia(owner, demande)` rend un texte, ou rien. Absent (aujourd'hui) ⇒ les règles sûres de src/ebay/iaEbay.js seules.
+    ia: typeof deps.ia === 'function' ? (o) => deps.ia(owner, o) : null,
+    iaCategorie: typeof deps.iaCategorie === 'function' ? (o) => deps.iaCategorie(owner, o) : null,
+    fetcher: deps.fetcher,
     // (9 déc., E8) Les annonces Vinted de CE vendeur (dressings, fiches) et l'état du moteur sur ses AUTRES comptes eBay.
     lireVinted: reglagesCompte(c.reglages).vinted.actif && typeof deps.lireProjection === 'function' ? () => lectureVinted((ch) => deps.lireProjection(owner, ch), maintenant) : undefined,
     vvesAutres: Object.entries(etat.comptes).filter(([r]) => r !== ref).map(([, x]) => x.vve), compte, uuid: () => randomUUID().replace(/-/g, ''),
@@ -623,7 +727,7 @@ async function passerUnCompteBrut(deps) {
 // ── LE PASSAGE HORAIRE (api/ship-reminders.js?moment=ebayauto) ──────────────
 // Seules les lignes dont un moteur est allumé (`data->>actif=eq.true`). La réponse ne porte que des NOMBRES.
 export async function passageAutomatismesEbay({ lire, lireDonnee, modifierDonnee, lireReglageVendeur, accessToken, lireComptes, comptesActifs, lireProjection, acces = async () => true,
-  fetcher = (...a) => globalThis.fetch(...a), maintenant = Date.now(), budgetMs = 100000, exclus = [], horloge = () => Date.now() } = {}) {
+  fetcher = (...a) => fetchAvecDelai(...a), maintenant = Date.now(), budgetMs = 100000, exclus = [], horloge = () => Date.now() } = {}) {
   const debut = horloge();
   const rows = await lire(`app_data?id=eq.${ID_AUTO}&data->>actif=eq.true&select=owner`);
   if (!Array.isArray(rows)) return { fait: false, raison: 'pas-su' };
@@ -631,6 +735,7 @@ export async function passageAutomatismesEbay({ lire, lireDonnee, modifierDonnee
   // en dernier, coupés par le budget à chaque fois (api/_lib/cron-lots.js, `ordreDuJour`).
   const vendeurs = ordreDuJour(rows.map((r) => r && r.owner).filter((o) => typeof o === 'string' && !exclus.includes(o)), 'ebayauto|' + creneauPassage(maintenant, 3600000));
   const b = { fait: true, vendeurs: vendeurs.length, traites: 0, comptes: 0, gestes: 0, baisse: 0, offres: 0, paliers: 0, relance: 0, seuil: 0, vinted: 0, incertains: 0, refus: 0, echecs: 0, enPause: 0, budgetAtteint: false };
+  b.appels = 0; b.plafonnes = 0;
   for (const owner of vendeurs) {
     if (horloge() - debut > budgetMs) { b.budgetAtteint = true; break; }
     if ((await acces(owner)) === false) continue;
@@ -638,8 +743,15 @@ export async function passageAutomatismesEbay({ lire, lireDonnee, modifierDonnee
     // plus ce passage-ci (« pas su » ne vaut pas « en marche »). « Lancer maintenant » (SON clic) ne passe pas par là.
     let pause = null; try { pause = pauseServeur(await lireReglageVendeur(CLE_PAUSE, owner)); } catch (_) { pause = null; }
     if (pause !== false) { if (pause === true) b.enPause++; else b.echecs++; continue; }
+    // (22 déc., ebay-poli) Le passage de CE vendeur a SON compteur d'appels eBay (api/_lib/ebay-appels.js) : au-delà, ses
+    // appels ne partent plus (429 rédigé par VRM) — les autres vendeurs gardent le quota commun.
+    const fin = await avecAppelsEbay(owner, async () => { await passerVendeurAuto(owner); return bilanAppels(); });
+    if (fin) { b.appels += fin.appels; if (fin.refus) b.plafonnes++; }
+  }
+  return b;
+  async function passerVendeurAuto(owner) {
     const reg = await lireComptes(owner);
-    if (reg === undefined) { b.echecs++; continue; }
+    if (reg === undefined) { b.echecs++; return; }
     b.traites++;
     for (const compte of comptesActifs(reg)) {
       if (horloge() - debut > budgetMs) { b.budgetAtteint = true; break; }
@@ -650,7 +762,6 @@ export async function passageAutomatismesEbay({ lire, lireDonnee, modifierDonnee
       if (r.raison && !['eteint'].includes(r.raison) && !r.lu) b.echecs++;
     }
   }
-  return b;
 }
 
 // ── LA ROUTE (api/ebay.js) ─────────────────────────────────────────────────
@@ -688,7 +799,28 @@ export function creerAutomatismesEbay(d) {
           return { itemId: a.itemId, titre: a.titre, prixC: centimes(a.prix), devise: a.devise || '', num, plancherC: pl ? pl.c : null, observateurs: a.observateurs, photo: a.photo, debut: a.debut, url: lienAnnonce(d.marche(), a.itemId) }; });
       }
     }
-    return { status: 200, body: { ok: true, ...vue(e, ref), planchers: { etat: pd || 'ok', at: lv.planchers && Number(lv.planchers.at) ? Number(lv.planchers.at) : null, n: lv.planchers && obj(lv.planchers.parNum) ? Object.keys(lv.planchers.parNum).length : 0 }, majoration: maj, enEuros, annonces, raisonAnnonces } };
+    // (22 déc. soir) LES COMPTES SOURCES : la liste de ses comptes Vinted (uid, pseudo, lu) et, sur demande, l'APERÇU du stock
+    // d'un compte (« Mettre aussi les N articles déjà en ligne ? » : prêts / à compléter / déjà sur eBay). Lecture seule.
+    let sourcesVinted = null;
+    if (b.sources === true && typeof d.lireProjection === 'function') {
+      const lu = await lectureVinted((ch) => d.lireProjection(ctx.owner, ch), Date.now()).catch(() => undefined);
+      if (lu) {
+        const caches = new Set(lu.masques);
+        const parNum = new Map();
+        for (const { uid, res } of lu.comptes) { if (caches.has(String(uid)) || !res) continue; for (const it of [...(res.enLigne || []), ...(res.aConfirmer || [])]) { const n = cleNumVve(lu.fiches[String(it && it.id)] && lu.fiches[String(it.id)].numero); if (n) parNum.set(n, (parNum.get(n) || 0) + 1); } }
+        let pres = null;
+        const uidApercu = b.apercu != null ? String(b.apercu) : '';
+        if (uidApercu && typeof d.lireComptes === 'function' && typeof d.comptesActifs === 'function') {
+          const reg = await d.lireComptes(ctx.owner);
+          pres = reg === undefined ? undefined : await presenceEbay({ comptes: d.comptesActifs(reg), jetonDe: (c) => d.accessToken(ctx.owner, (c && c.suffixe) || ''), fetcher: d.fetcher, mk: lv.mk });
+        }
+        const vves = Object.values(e.comptes).map((x) => x && x.vve);
+        sourcesVinted = lu.comptes.filter((c) => !caches.has(String(c.uid))).map(({ uid, res }) => ({ uid: String(uid), enLigne: res && Array.isArray(res.enLigne) ? res.enLigne.length : null, lu: res && Number(res.lu) ? Number(res.lu) : null,
+          ...(uidApercu === String(uid) ? { apercu: pres instanceof Set ? apercuStockVve({ res, fiches: lu.fiches, presEbay: pres, vves, parNum }) : null } : {}),
+          ailleurs: Object.entries(e.comptes).filter(([r2, c2]) => r2 !== ref && c2 && reglagesCompte(c2.reglages).vinted.sources[String(uid)]).map(([r2]) => r2)[0] || null }));
+      }
+    }
+    return { status: 200, body: { ok: true, ...vue(e, ref), ...(b.sources === true ? { sourcesVinted } : {}), planchers: { etat: pd || 'ok', at: lv.planchers && Number(lv.planchers.at) ? Number(lv.planchers.at) : null, n: lv.planchers && obj(lv.planchers.parNum) ? Object.keys(lv.planchers.parNum).length : 0 }, majoration: maj, enEuros, annonces, raisonAnnonces } };
   }
 
   // RÉGLER : SON geste. Allumer un moteur exige `confirme: true` (vérifié ICI, pas seulement à l'écran).
@@ -705,7 +837,38 @@ export function creerAutomatismesEbay(d) {
     // et la photographie des annonces déjà là est refaite au prochain passage. Ce qui a déjà été tenté reste noté.
     const allumeVinted = neufs.includes('vinted');
     if (allumeVinted) apres.vinted = { ...apres.vinted, depuis: Date.now() };
-    const w = await d.modifierDonnee(ID_AUTO, ctx.owner, surCompte(ref, (c, j) => { c.reglages = apres; if (allumeVinted) c.vve = { ...vveNormal(c.vve), base: null }; j({ at: Date.now(), moteur: 'reglage', etat: 'fait', allumes: neufs, eteints: allumes(apres, avant) }); }));
+    // (22 déc. soir) LES COMPTES SOURCES. Allumer un compte = SA confirmation ; son heure est posée ICI (seules ses annonces
+    // mises en ligne après sont « nouvelles ») et il est re-photographié au prochain passage. Un compte Vinted ne publie que
+    // vers UN compte eBay : allumé ici, il est éteint sur ses autres comptes eBay (même écriture).
+    // `b.stock` (un uid) : « Mettre aussi ses articles déjà en ligne » — SA confirmation, sur un compte ALLUMÉ seulement.
+    const tN = Date.now();
+    const srcNeufs = sourcesAllumees(avant, apres);
+    if (srcNeufs.length && b.confirme !== true) return refus(400, 'confirmation', 'Confirme pour mettre les articles de ce compte sur eBay — rien n\'a changé.', { sources: srcNeufs });
+    const stockUid = b.stock != null ? String(b.stock) : '';
+    if (stockUid && (!/^\d{1,15}$/.test(stockUid) || !apres.vinted.sources[stockUid])) return refus(400, 'stock', 'Allume d\'abord ce compte — rien n\'a changé.');
+    if (stockUid && b.confirme !== true) return refus(400, 'confirmation', 'Confirme pour mettre aussi les articles déjà en ligne — rien n\'a été envoyé.');
+    const sd = { ...apres.vinted.sourcesDepuis }; for (const u of srcNeufs) sd[u] = tN;
+    const st = { ...apres.vinted.stock }; for (const u of Object.keys(st)) if (!apres.vinted.sources[u]) delete st[u];
+    if (stockUid) st[stockUid] = tN;
+    apres.vinted = { ...apres.vinted, sourcesDepuis: sd, stock: st };
+    if (Object.keys(apres.vinted.sources).length && !apres.vinted.actif) { apres.vinted.actif = true; if (!apres.vinted.depuis) apres.vinted.depuis = tN; }
+    if (!Object.keys(apres.vinted.sources).length && avant.vinted && Object.keys((avant.vinted.sources) || {}).length) apres.vinted.actif = false;
+    const w = await d.modifierDonnee(ID_AUTO, ctx.owner, (doc) => {
+      const x = surCompte(ref, (c, j) => {
+        c.reglages = apres;
+        if (allumeVinted) c.vve = { ...vveNormal(c.vve), base: null };
+        else if (srcNeufs.length) { const v = vveNormal(c.vve); if (v.base) c.vve = { ...v, base: { ...v.base, uids: v.base.uids.filter((u) => !srcNeufs.includes(u)) } }; }
+        j({ at: tN, moteur: 'reglage', etat: 'fait', allumes: neufs, eteints: allumes(apres, avant), ...(srcNeufs.length ? { sources: srcNeufs } : {}), ...(stockUid ? { stock: stockUid } : {}) });
+      })(doc);
+      if (!x || !srcNeufs.length) return x;
+      for (const [r2, c2] of Object.entries(x.comptes || {})) {
+        if (r2 === ref || !c2 || !c2.reglages) continue;
+        const r = reglagesCompte(c2.reglages), so = { ...r.vinted.sources };
+        let ch = false; for (const u of srcNeufs) if (so[u]) { delete so[u]; ch = true; }
+        if (ch) x.comptes[r2] = { ...c2, reglages: { ...r, vinted: { ...r.vinted, sources: so, actif: Object.keys(so).length ? r.vinted.actif : false } } };
+      }
+      return x;
+    });
     if (w !== true) return refus(503, 'note', 'Je n\'ai pas pu ranger ce réglage — rien n\'a changé. Réessaie dans un moment.');
     return { status: 200, body: { ok: true, reglages: apres, allumes: neufs } };
   }

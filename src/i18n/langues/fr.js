@@ -206,6 +206,7 @@ import ecran_ebaytableau from './fr/ebaytableau.js';   // (15 nov., eBay complet
 import ecran_chiffres_ebay from './fr/chiffresEbay.js';   // (9 déc., lot ebay-chiffres) eBay → Chiffres
 import ecran_ebayParite from './fr/ebayParite.js';   // (1er déc., ebay-parite) eBay comme Vinted
 import ecran_ebayAnalyse from './fr/ebayAnalyse.js';   // (9 déc., ebay-analyse) entonnoir, niveau vendeur, caractéristiques
+import ecran_ebaystats from './fr/ebaystats.js';   // (22 déc., ebay-stats) eBay › Statistiques
 import ecran_ebaylecture from './fr/ebayLecture.js';   // (30 nov., lot ebay-complet-lecture) connexion eBay, favoris eBay
 import ecran_offres_auto_sites from './fr/offresAutoSites.js';   // (4 déc., chantier F1) Offres acceptées seules
 import ecran_messageVenteSource from './fr/messageVenteSource.js';   // (9 déc., lot message-vente-source)
@@ -366,6 +367,8 @@ import ecran_rendus_sites from './fr/rendusSites.js';   // (15 déc.) la marque 
 import ecran_coherence from './fr/coherence.js';   // (11 déc.) la garde de cohérence des données
 import ecran_recap_pdf_entree from './fr/recapPdfEntree.js';   // (17 déc.) la rangée « Récap comptable » d’Argent
 import ecran_indicateur_extension from './fr/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
+import ecran_ebay_plus_22 from './fr/ebayPlus22.js';
+import ecran_ebay_fini_22 from './fr/ebayFini22.js';   // (22 déc., ebay-fini)   // (22 déc., ebay-plus-22dec)
 import ecran_conseils from './fr/conseils.js';   // (23 déc., ext-conseils) meilleures heures, venir de Vintex/Bleam, aide de l'extension
 import ecran_gestes_23dec from './fr/gestes23dec.js';   // (23 déc., ext. 5.778) « Tout mettre en pause », le plafond des actions groupées
 import ecran_retraits22 from './fr/retraits22.js';
@@ -2831,6 +2834,7 @@ export default {
   ...ecran_chiffres_ebay,
   ...ecran_ebayParite,
   ...ecran_ebayAnalyse,
+  ...ecran_ebaystats,
   ...ecran_ebayPublication,
   ...ecran_ebaylecture,
   ...ecran_ebayauto,
@@ -3065,6 +3069,8 @@ export default {
   ...ecran_demos,
   ...ecran_fete_vente,
   ...ecran_indicateur_extension,
+  ...ecran_ebay_plus_22,
+  ...ecran_ebay_fini_22,
   ...ecran_conseils,
   ...ecran_concurrents,
   ...ecran_gestes_23dec,

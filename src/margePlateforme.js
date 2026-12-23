@@ -61,7 +61,10 @@ export function margeParPlateforme({ vendu, manque = [], nonComptees = [], relev
   const dans = (t) => dansBornes(Number(t), de, a);
   const plateformes = PLATEFORMES_MARGE.map((plat) => {
     const P = { plat, etat: 'lu', raison: '', n: null, vendu: null, venduPartiel: false, nNonComptees: 0,
-      benef: releve == null ? 'releve' : 'lu', nFin: 0, nConnu: 0, nSansAchat: 0, nSansPrix: 0, nSansFrais: 0, mediane: null, total: null };
+      benef: releve == null ? 'releve' : 'lu', nFin: 0, nConnu: 0, nSansAchat: 0, nSansPrix: 0, nSansFrais: 0, mediane: null, total: null,
+      // (22 déc., ebay-plus-22dec) LE DÉTAIL PAR SITE (Julien : « vendu, reçu, coût d'achat connu, frais, bénéfice ») — les MÊMES
+      // lignes finalisées du relevé, chaque terme sommé sur ce qui est LU, sa couverture à côté (null = rien de lu ⇒ « — »).
+      recu: null, nRecu: 0, achat: null, nAchat: 0, frais: null, nFrais: 0 };
     if (vendu === undefined) { P.etat = 'encours'; return P; }
     if (vendu === null) { P.etat = 'passu'; P.raison = 'ventes pas lues'; return P; }
     if (AUTRES.has(plat) && man.includes(plat)) { P.etat = 'passu'; P.raison = `ventes ${plat} pas lues`; return P; }
@@ -85,6 +88,11 @@ export function margeParPlateforme({ vendu, manque = [], nonComptees = [], relev
     for (const l of releve) {
       if (!l || l.plateforme !== plat || !dans(l.ts)) continue;
       P.nFin += 1;
+      // Reçu : `eur` du relevé (Vinted, Leboncoin le prix ; eBay l'argent reçu `montantRecuEbay` ; Vestiaire le versé) ;
+      // achat : le prix d'achat relié par identité ; frais : les frais notés ou lus (`null` = pas sus, jamais 0).
+      const ve = cts(l.eur); if (ve != null) { P.recu = (P.recu || 0) + ve; P.nRecu += 1; }
+      const ac = cts(l.achat); if (ac != null) { P.achat = (P.achat || 0) + ac; P.nAchat += 1; }
+      if (l.frais !== null) { const fr = cts(l.frais) ?? 0; P.frais = (P.frais || 0) + fr; P.nFrais += 1; }
       const b = beneficeLigneReleve(l);
       if (b.c == null) { if (b.pourquoi === 'achat') P.nSansAchat += 1; else if (b.pourquoi === 'prix') P.nSansPrix += 1; else P.nSansFrais += 1; continue; }
       connus.push(b.c);

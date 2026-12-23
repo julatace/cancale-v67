@@ -126,6 +126,7 @@ export default {
   "vn.numAPoserPourquoi": "Vinted aún no ha dado el anuncio de esta venta: VRM no sabe qué artículo sale. Pon su N.º (el de su caja) antes de enviar: elige la venta de la etiqueta o escribe el N.º. Nunca se adivina por el título.",
   "vn.g.fiche": "La ficha del artículo",
   "vn.g.masquer": "Ocultar este paquete",
+  "vn.ebayEtiquettesN": "Etiquetas en eBay · {n}",
   "vn.g.lien.etiquette-ebay": "Etiqueta de eBay",
   "vn.g.lien.generer-lbc": "Generar en Leboncoin",
   "ebayLiv.port": "Envío pagado por el comprador",

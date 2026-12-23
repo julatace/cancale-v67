@@ -1,5 +1,18 @@
-# VRM — app derrière connexion. L'accueil et les pages légales sont publiques.
+# VRM — l'app est derrière connexion. L'accueil, les tarifs, l'aide, les nouveautés et les pages légales sont publics.
+# (21 déc., landing-seo) Les liens PERSONNELS (factures, comptable, aidant, partenaire, catalogue, agenda) et les routes
+# serveur ne s'indexent jamais. Les robots des IA (GPTBot, ClaudeBot, PerplexityBot, Google-Extended…) sont admis comme
+# les autres sur les pages publiques : être cité par une IA est voulu (conseil GEO #125). Résumé pour elles : /llms.txt.
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /f/
+Disallow: /c/
+Disallow: /a/
+Disallow: /p/
+Disallow: /pa/
+Disallow: /r/
+Disallow: /catalogue/
+Disallow: /agenda/
+Disallow: /apercu-nouveau
 
 Sitemap: https://vrm.center/sitemap.xml

@@ -27,6 +27,7 @@ export default {
   "eba.aide.auto": "Tutto resta spento finché non lo accendi.",
   "eba.aide.messages": "I tuoi messaggi eBay; rispondi da qui.",
   "eba.aide.sante": "Il tuo livello venditore e cosa correggere.",
+  "eba.aide.stats": "I tuoi numeri eBay su 30 giorni, a colpo d'occhio.",
   "eba.aide.trafic": "Chi vede i tuoi annunci, in 30 giorni.",
   "eba.aide.promo": "Saldi e promozioni, con un tuo tocco.",
   "eba.aide.analyse": "Cosa frena le tue vendite, annuncio per annuncio.",
