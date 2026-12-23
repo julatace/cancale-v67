@@ -44,4 +44,6 @@ export default {
   "esp.o.journee": "Mi día",
   "esp.o.stock": "Stock",
   "esp.o.argent": "Dinero",
+  "esp.o.favoris.court": "Favoritos",
+  "esp.o.retours.court": "Devoluciones",
 };

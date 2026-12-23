@@ -57,3 +57,14 @@
   [data-esp-lat] { flex: 1 1 auto; min-width: 0; }
   [data-n-reduite="1"] .vrm-esp-lat-retour > span:last-child { display: none; }
 }
+@layer vrm-natif {
+  .vrm-mb-gestes { display: inline-flex; gap: 4px; }
+  .vrm-mb-bouton { width: 44px; height: 44px; border: 1px solid var(--n-bord-controle); border-radius: 22px; background: transparent; color: var(--n-encre);
+    font: 600 18px/1 var(--n-police); cursor: pointer; }
+  .vrm-mb-bouton:disabled { opacity: .35; cursor: default; }
+}
+@layer vrm-natif {
+  /* (23 déc., retour du coordinateur) « ‹ • Vinted » et le « + » ne se touchent jamais : 12 px entre eux, le « + » en disque seul. */
+  .vrm-esp-lat-tete { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; }
+  .vrm-esp-lat-tete .vrm-esp-lat-plus { flex: 0 0 auto; width: 44px; min-width: 44px; padding: 0; justify-content: center; }
+}

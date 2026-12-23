@@ -90,3 +90,32 @@ export function useGlisserBord(actif, onRetour) {
     return () => { window.removeEventListener('touchstart', debut); window.removeEventListener('touchmove', bouge); window.removeEventListener('touchend', fin); window.removeEventListener('touchcancel', fin); poser(0); };
   }, [actif]);
 }
+
+// « Modifier la barre » (une barre : le niveau 1 ou un espace ; CET appareil : téléphone et ordinateur séparés). 3 à 5 onglets : monter,
+// descendre, retirer, ajouter ; « Rétablir » rend la barre par défaut. Chaque geste est posé tout de suite (le nuage du compte suit).
+// Un onglet retiré reste joignable : le « Plus » de l'espace, le Menu, la recherche, les liens.
+export function FeuilleModifierBarre({ ouverte, onFermer, titre, appareil, ids, catalogue, libelle, icone, onPoser, onRetablir, perso, min = 3, max = 5 }) {
+  const hors = catalogue.filter((id) => !ids.includes(id));
+  const bouger = (i, d) => { const l = ids.slice(); const j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; onPoser(l); };
+  const retirer = (id) => { if (ids.length <= min) return; onPoser(ids.filter((x) => x !== id)); };
+  const ajouter = (id) => { if (ids.length >= max) return; onPoser([...ids, id]); };
+  const petit = (lib, nom, on, actif = true) => (
+    <button type="button" className="vrm-mb-bouton" aria-label={lib} title={lib} disabled={!actif} onClick={on}>{nom}</button>);
+  return (
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre={titre || tr('esp.mod.titre')} attrs={{ 'data-esp-modifier-feuille': '' }}>
+      <Groupe titre={tr('esp.mod.dans')} pied={tr(appareil === 'ordi' ? 'esp.mod.appareil.ordi' : 'esp.mod.appareil.tel') + ' · ' + tr('esp.mod.min') + ' · ' + tr('esp.mod.max')}>
+        {ids.map((id, i) => (
+          <Rangee key={id} titre={libelle(id)} icone={icone(id)} attrs={{ 'data-mb-dans': id }} fin={<span className="vrm-mb-gestes">
+            {petit(tr('esp.mod.monter', { nom: libelle(id) }), '↑', () => bouger(i, -1), i > 0)}
+            {petit(tr('esp.mod.descendre', { nom: libelle(id) }), '↓', () => bouger(i, 1), i < ids.length - 1)}
+            {petit(tr('esp.mod.retirer', { nom: libelle(id) }), '−', () => retirer(id), ids.length > min)}
+          </span>}/>
+        ))}
+      </Groupe>
+      {hors.length ? <Groupe titre={tr('esp.mod.hors')}>
+        {hors.map((id) => <Rangee key={id} titre={libelle(id)} icone={icone(id)} attrs={{ 'data-mb-hors': id }} fin={<span className="vrm-mb-gestes">{petit(tr('esp.mod.ajouter', { nom: libelle(id) }), '+', () => ajouter(id), ids.length < max)}</span>}/>)}
+      </Groupe> : null}
+      {perso ? <Groupe><Rangee titre={tr('esp.mod.retablir')} onClick={onRetablir} attrs={{ 'data-mb-retablir': '' }}/></Groupe> : null}
+    </Feuille>
+  );
+}

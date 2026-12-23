@@ -48,6 +48,8 @@ export function barreN1Defaut(sites) {
 // l'écran commun filtré sur le site, par le chemin d'aujourd'hui (`setTab` + section : src/navigationTache.js `redirigerOnglet`).
 //   cible.tab      ce que reçoit `setTab` (ou `allerSection(tab, section)` quand `section` est posée)
 //   cible.section  la section demandée (« annonces », « offres »…)
+// `court` : le libellé de la barre du bas quand le nom entier ne tient pas à 375 px (« Favoris », « Retours ») ; le nom entier reste
+// dans la colonne, le « Plus » et le nom accessible.
 const O = (id, cle, icone, tab, section) => Object.freeze({ id, cle, icone, cible: Object.freeze(section ? { tab, section } : { tab }) });
 export const ONGLETS_ESPACE = Object.freeze({
   // Julien : « Vinted : Annonces · Ventes · Achats · Messages · Favoris et offres (Comptes dans Plus) ».
@@ -56,7 +58,7 @@ export const ONGLETS_ESPACE = Object.freeze({
     O('ventes', 'esp.o.ventes', 'check', 'plat_vinted', 'ventes'),
     O('achats', 'esp.o.achats', 'cart', 'plat_vinted', 'achats'),
     O('messages', 'esp.o.messages', 'chat', 'plat_vinted', 'messages'),
-    O('favoris', 'esp.o.favoris', 'heart', 'favoris'),
+    Object.freeze({ ...O('favoris', 'esp.o.favoris', 'heart', 'favoris'), court: 'esp.o.favoris.court' }),
   ]),
   // Julien : « eBay : Annonces · Commandes · Messages · Offres · Retours et litiges (Performances dans Plus) ».
   ebay: Object.freeze([
@@ -64,7 +66,7 @@ export const ONGLETS_ESPACE = Object.freeze({
     O('commandes', 'esp.o.commandes', 'box', 'plat_ebay', 'ventes'),
     O('messages', 'esp.o.messages', 'chat', 'plat_ebay', 'messages'),
     O('offres', 'esp.o.offres', 'sync', 'plat_ebay', 'offres'),
-    O('retours', 'esp.o.retours', 'undo', 'plat_ebay', 'agent'),
+    Object.freeze({ ...O('retours', 'esp.o.retours', 'undo', 'plat_ebay', 'agent'), court: 'esp.o.retours.court' }),
   ]),
   // Recommandation n° 4 : Leboncoin et Vestiaire, une fois ouverts, ont chacun leur espace, mêmes règles.
   leboncoin: Object.freeze([
@@ -247,3 +249,20 @@ export function noterDernierOnglet(stock, site, onglet) {
 }
 // L'onglet où entrer dans un espace : le dernier ouvert s'il est dans SA barre, sinon le premier de sa barre.
 export const ongletEntree = (site, ids, dernier) => (dernier && ids.includes(dernier) ? dernier : (ids[0] || barreEspaceDefaut(site)[0] || ''));
+
+// Les sections d'un écran commun rangées sous UN onglet de l'espace (la 2e rangée, qui ne répète jamais la barre) : eBay · Commandes ⇒
+// Commandes, Tableau, Clients, Argent, Chiffres ; Offres, Retours, Performances ⇒ aucune rangée (moins de deux). `sous` : la liste
+// [[id, libellé, …]] de l'écran (src/navigationTache.js) ; un site sans table rend la liste telle quelle.
+export function sectionsSousOnglet(site, onglet, sous) {
+  if (!Array.isArray(sous)) return null;
+  if (site !== 'ebay') return sous;
+  const l = sous.filter(([id]) => (ONGLET_VENTES_EBAY[id] || 'commandes') === onglet);
+  return l.length >= 2 ? l : null;
+}
+
+// Le grand titre dans un espace : le nom de l'onglet choisi (« Offres », « Commandes »), jamais celui de l'écran commun (« Ventes »).
+export function titreOngletEspace(esp) {
+  if (!esp || !esp.site || !esp.onglet) return '';
+  const o = ongletEspace(esp.site, esp.onglet);
+  return o && o.cible && o.cible.tab !== 'settings' ? o.cle : '';
+}

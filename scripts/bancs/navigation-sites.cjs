@@ -19,6 +19,9 @@ require('./_porte-banc.cjs');
 //  `SHOTS=dossier` garde les captures ; `PROFILS=vinted-ebay` en choisit.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+// Le dessin ACTUEL, celui que voient les vendeurs (jamais le DOM d'avant le 17 nov. que la porte des bancs pose par défaut,
+// `vrm_banc_dom_ancien`, scripts/bancs/_garde-reseau.cjs) : la coque se juge sur l'app servie.
+process.env.BANC_DESIGN_V2 = 'defaut';
 const path = require('path'), fs = require('fs');
 const P = require('./design-passe.cjs');
 const { ouvrir, base, srv, PORT, chromium } = P;
