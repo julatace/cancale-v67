@@ -43,10 +43,13 @@ const RA_MEMOIRE_MAX = 200000;
 // (21 nov., ext. 5.419 — Julien : « les trois minutes d'attente à chaque fois, ce n'est pas obligé, c'est beaucoup trop ») :
 // la pause PAR DÉFAUT entre deux messages aux favoris passe de 40–90 s à 20–60 s, toujours tirée au hasard, jamais deux
 // fois la même ; les autres défauts ne bougent pas.
-const RA_CADENCE_DEFAUT = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60 };
+// (23 déc. — Julien : « 30 par défaut ») `repubJour` : les REPUBLICATIONS par jour et par compte, 30 par défaut (50 avant) ;
+// il peut monter jusqu'à 50 lui-même (au-dessus de 30 ⇒ SA confirmation, une fois par hausse) ; un nombre qu'il a déjà posé
+// n'est jamais changé (absent de la demande ⇒ gardé tel quel).
+const RA_CADENCE_DEFAUT = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60, repubJour: 30 };
 // (22 nov., ext. 5.437 — Julien : « Vinted bloque au-delà de 15 messages aux favoris par heure ») : le maximum réglable
 // des favoris passe de 60 à 15 (la limite de Vinted) ; le défaut reste 15, les actions/h (50, max 100) ne bougent pas.
-const RA_CADENCE_BORNES = { favorisHeure: [1, 15], actionsHeure: [10, 100], parJour: [20, 1000], pauseMin: [20, 240], pauseMax: [20, 240] };
+const RA_CADENCE_BORNES = { favorisHeure: [1, 15], actionsHeure: [10, 100], parJour: [20, 1000], pauseMin: [20, 240], pauseMax: [20, 240], repubJour: [1, 50] };
 // La cadence d'UN compte, toujours complète (défauts pour ce qui n'est pas posé ou pas lisible).
 function cadenceDe(regle, uid) {
   const c = regle && typeof regle === 'object' && regle.comptes && typeof regle.comptes === 'object' ? regle.comptes[String(uid)] : null;
@@ -343,9 +346,15 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     }
     const pm = c.pauseMin != null ? c.pauseMin : RA_CADENCE_DEFAUT.pauseMin, px = c.pauseMax != null ? c.pauseMax : RA_CADENCE_DEFAUT.pauseMax;
     if (!(px > pm)) return { ok: false, code: 'bornes', raison: 'La pause doit rester une plage (au hasard) : le maximum au-dessus du minimum.' };
-    const plusVite = (c.favorisHeure || 0) > RA_CADENCE_DEFAUT.favorisHeure || (c.actionsHeure || 0) > RA_CADENCE_DEFAUT.actionsHeure || pm < RA_CADENCE_DEFAUT.pauseMin || (c.parJour != null && c.parJour > 200);
-    if (plusVite && confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’a changé : confirme la cadence plus rapide.' };
     const comptes = actuelle && typeof actuelle === 'object' && actuelle.comptes && typeof actuelle.comptes === 'object' ? Object.assign({}, actuelle.comptes) : {};
+    // (23 déc.) Les republications du jour : SON nombre déjà posé est gardé si la demande ne le porte pas ; monter au-dessus de
+    // 30 (et au-dessus de ce qu'il avait déjà posé) exige SA confirmation.
+    const avantC = comptes[uid] && typeof comptes[uid] === 'object' ? comptes[uid] : {};
+    const repAvant = Number.isInteger(Number(avantC.repubJour)) && Number(avantC.repubJour) >= RA_CADENCE_BORNES.repubJour[0] && Number(avantC.repubJour) <= RA_CADENCE_BORNES.repubJour[1] ? Number(avantC.repubJour) : null;
+    if (c.repubJour == null && repAvant != null) c.repubJour = repAvant;
+    const repubPlus = c.repubJour != null && c.repubJour > RA_CADENCE_DEFAUT.repubJour && c.repubJour > (repAvant != null ? repAvant : RA_CADENCE_DEFAUT.repubJour);
+    const plusVite = (c.favorisHeure || 0) > RA_CADENCE_DEFAUT.favorisHeure || (c.actionsHeure || 0) > RA_CADENCE_DEFAUT.actionsHeure || pm < RA_CADENCE_DEFAUT.pauseMin || (c.parJour != null && c.parJour > 200) || repubPlus;
+    if (plusVite && confirme !== true) return { ok: false, code: 'confirmation', raison: repubPlus ? 'Rien n’a changé : confirme plus de 30 republications par jour.' : 'Rien n’a changé : confirme la cadence plus rapide.', ...(repubPlus ? { repub: true } : {}) };
     comptes[uid] = Object.assign(c, { at: Number(maintenant) || 0 });
     return { ok: true, valeur: { v: 1, comptes } };
   }

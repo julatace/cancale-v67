@@ -862,6 +862,10 @@
     cd_pause_min: { fr: "Pause entre deux messages : au moins", en: "Pause between two messages: at least", es: "Pausa entre dos mensajes: como mínimo", it: "Pausa tra due messaggi: almeno", de: "Pause zwischen zwei Nachrichten: mindestens" },
     cd_pause_max: { fr: "Pause entre deux messages : au plus", en: "Pause between two messages: at most", es: "Pausa entre dos mensajes: como máximo", it: "Pausa tra due messaggi: al massimo", de: "Pause zwischen zwei Nachrichten: höchstens" },
     cd_par_heure: { fr: "{n} / h", en: "{n} / h", es: "{n} / h", it: "{n} / h", de: "{n} / Std." },
+    cd_repub_jour: { fr: "Republications par jour", en: "Relists per day", es: "Republicaciones al día", it: "Ripubblicazioni al giorno", de: "Neueinstellungen pro Tag" },
+    cd_repub_defaut: { fr: "30 par défaut, 50 au plus.", en: "30 by default, 50 at most.", es: "30 por defecto, 50 como máximo.", it: "30 di default, 50 al massimo.", de: "Standard 30, höchstens 50." },
+    cd_repub_avert: { fr: "Au-delà de 30, Vinted peut te repérer.", en: "Above 30, Vinted may flag you.", es: "Por encima de 30, Vinted puede detectarte.", it: "Oltre 30, Vinted può segnalarti.", de: "Über 30 kann Vinted dich bemerken." },
+    cd_repub_q: { fr: "Plus de 30 republications par jour sur ce compte ?", en: "More than 30 relists per day on this account?", es: "¿Más de 30 republicaciones al día en esta cuenta?", it: "Più di 30 ripubblicazioni al giorno su questo account?", de: "Mehr als 30 Neueinstellungen pro Tag auf diesem Konto?" },
     cd_par_jour: { fr: "{n} / jour", en: "{n} / day", es: "{n} / día", it: "{n} / giorno", de: "{n} / Tag" },
     cd_secondes: { fr: "{n} s", en: "{n} s", es: "{n} s", it: "{n} s", de: "{n} s" },
     cd_risque: { fr: "Plus vite = plus de risque que Vinted restreigne le compte.", en: "Faster = more risk that Vinted restricts the account.", es: "Más rápido = más riesgo de que Vinted restrinja la cuenta.", it: "Più veloce = più rischio che Vinted limiti l’account.", de: "Schneller = mehr Risiko, dass Vinted das Konto einschränkt." },
@@ -3745,7 +3749,7 @@
     const B = (Array.isArray(bilan) ? bilan : []).filter((b) => b && b.id && ETAPES_MODIF[b.sorte]);
     if (!B.length) return '';
     const t = Number(opts.maintenant) || Date.now();
-    const dom = /^[\w.-]*vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/.test(String(opts.domaine || '')) ? String(opts.domaine) : 'www.vinted.fr';
+    const dom = /^[\w.-]*vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr|si|lv|ee)$/.test(String(opts.domaine || '')) ? String(opts.domaine) : 'www.vinted.fr';
     const nOk = B.filter((b) => b.ok === true).length, nKo = B.length - nOk;
     const lien = (id) => (/^\d{4,15}$/.test(String(id || '')) ? `https://${dom}/items/${id}` : '');
     // Une rangée par annonce : le résumé (ce qui a changé, ou l'étape où elle s'est arrêtée, en ambre) ; dépliée, le

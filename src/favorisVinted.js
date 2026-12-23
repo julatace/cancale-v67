@@ -22,9 +22,9 @@ export function lienFavoriVinted(v,domain='www.vinted.fr') {
   if (typeof v !== 'string' || v.length>2000) return null;
   try {
     // Domaine illisible : aucune base, une adresse relative est alors refusée.
-    const origine=typeof domain==='string'&&/^(?:www\.)?vinted\.(?:fr|com|it|de)$/i.test(domain)?`https://${domain}`:null;
+    const origine=typeof domain==='string'&&/^(?:www\.)?vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr|si|lv|ee)$/i.test(domain)?`https://${domain}`:null;
     const u=origine?new URL(v,origine):new URL(v);
-    if(u.protocol!=='https:'||u.username||u.password||!/^(?:www\.)?vinted\.(?:fr|com|it|de)$/i.test(u.hostname))return null;
+    if(u.protocol!=='https:'||u.username||u.password||!/^(?:www\.)?vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr|si|lv|ee)$/i.test(u.hostname))return null;
     if(!/^\/(?:inbox|member|items|conversations)(?:\/|$)/i.test(u.pathname))return null;
     return u.href;
   }catch{return null;}

@@ -35,6 +35,9 @@
     "https://*.vinted.lt/*",
     "https://*.vinted.gr/*",
     "https://*.vinted.hr/*",
+    "https://*.vinted.si/*",
+    "https://*.vinted.lv/*",
+    "https://*.vinted.ee/*",
     "https://*.vinted.net/*",
     "https://*.amazonaws.com/*",
     "https://*.leboncoin.fr/*",
@@ -80,7 +83,10 @@
         "https://*.vinted.sk/*",
         "https://*.vinted.lt/*",
         "https://*.vinted.gr/*",
-        "https://*.vinted.hr/*"
+        "https://*.vinted.hr/*",
+        "https://*.vinted.si/*",
+        "https://*.vinted.lv/*",
+        "https://*.vinted.ee/*"
       ],
       "js": [
         "content.js"
@@ -105,7 +111,10 @@
         "https://*.vinted.sk/*",
         "https://*.vinted.lt/*",
         "https://*.vinted.gr/*",
-        "https://*.vinted.hr/*"
+        "https://*.vinted.hr/*",
+        "https://*.vinted.si/*",
+        "https://*.vinted.lv/*",
+        "https://*.vinted.ee/*"
       ],
       "js": [
         "inject.js"
@@ -131,7 +140,10 @@
         "https://*.vinted.sk/*",
         "https://*.vinted.lt/*",
         "https://*.vinted.gr/*",
-        "https://*.vinted.hr/*"
+        "https://*.vinted.hr/*",
+        "https://*.vinted.si/*",
+        "https://*.vinted.lv/*",
+        "https://*.vinted.ee/*"
       ],
       "js": [
         "vrm-ui.js",
@@ -158,7 +170,10 @@
         "https://*.vinted.sk/*",
         "https://*.vinted.lt/*",
         "https://*.vinted.gr/*",
-        "https://*.vinted.hr/*"
+        "https://*.vinted.hr/*",
+        "https://*.vinted.si/*",
+        "https://*.vinted.lv/*",
+        "https://*.vinted.ee/*"
       ],
       "js": [
         "vrm-ui.js",
@@ -323,6 +338,9 @@
         "https://*.vinted.lt/*",
         "https://*.vinted.gr/*",
         "https://*.vinted.hr/*",
+        "https://*.vinted.si/*",
+        "https://*.vinted.lv/*",
+        "https://*.vinted.ee/*",
         "https://*.leboncoin.fr/*",
         "https://*.ebay.fr/*",
         "https://*.ebay.com/*",

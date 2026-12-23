@@ -5488,7 +5488,7 @@ function vrmVerifVisible(sel) {
       try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reprendreModif', id: b.getAttribute('data-modif-reprendre'), confirme: true }, (r) => { void chrome.runtime.lastError; if (!(r && r.ok)) modifReprise = (r && r.raison) || TU('ra_ko'); chargerListes(true); lireModif6(); rendre(); }); } catch (_) { b.disabled = false; }
     }));
   }
-  const domaineVinted6 = () => (/(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/.test(location.hostname) ? location.hostname : 'www.vinted.fr');
+  const domaineVinted6 = () => (/(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr|si|lv|ee)$/.test(location.hostname) ? location.hostname : 'www.vinted.fr');
   // 5.464 : l'étape EN COURS d'une paire = la première pas encore prouvée (coffre → brouillon → suppression → mise en ligne).
   function etapeEnCours6(preuves) { const p = preuves || {}; return ['coffre', 'brouillon', 'supprimee', 'enligne'].find((k) => !(Number(p[k]) > 0)) || 'enligne'; }
   // 5.464 (`repubsansrisque`) : les republications PAS FINIES de ce compte, hors de l'atelier (un autre Chrome, l'app, une série
@@ -6888,7 +6888,7 @@ function vrmVerifVisible(sel) {
   const avatar6 = (x) => (x.avatar ? `<img class="av6" src="${esc(x.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="av6" aria-hidden="true">${esc(String(x.qui || '?').trim().charAt(0).toUpperCase() || '?')}</span>`);
   // 5.583 : la conversation que l'onglet vinted.fr MONTRE (`/inbox/{uuid}`, n'importe laquelle) : écrire ici, sur SON toucher ;
   //    l'envoi suit la chaîne de Vintex (`repondreMessagerie`) et n'est dit « envoyé » que relu dans la conversation.
-  function uuidOuvert() { try { const m = /^\/inbox\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i.exec(String(location.pathname || '')); return m && /(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i.test(String(location.hostname || '')) ? m[1].toLowerCase() : ''; } catch (_) { return ''; } }
+  function uuidOuvert() { try { const m = /^\/inbox\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i.exec(String(location.pathname || '')); return m && /(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr|si|lv|ee)$/i.test(String(location.hostname || '')) ? m[1].toLowerCase() : ''; } catch (_) { return ''; } }
   function convOuverteHtml() {
     const u = LISTES || !listes || listes.plateforme !== 'vinted' ? '' : uuidOuvert();
     if (!u) return '';
@@ -8100,15 +8100,18 @@ function vrmVerifVisible(sel) {
     if (!c0) return `<section class="grp5" data-cadence="pas-su"><h3>${esc(TU('cd_titre'))}</h3><p class="note5">—</p></section>`;
     const c = Object.assign({}, c0, cadBrouillon || {});
     const jour = c.parJour || 200;
-    const LIB = { favorisHeure: TU('cd_fav_h'), actionsHeure: TU('cd_act_h'), parJour: TU('cd_jour'), pauseMin: TU('cd_pause_min'), pauseMax: TU('cd_pause_max') };
+    const LIB = { favorisHeure: TU('cd_fav_h'), actionsHeure: TU('cd_act_h'), parJour: TU('cd_jour'), pauseMin: TU('cd_pause_min'), pauseMax: TU('cd_pause_max'), repubJour: TU('cd_repub_jour') };
+    // (23 déc. — Julien : « 30 par défaut ») les republications du jour : 30 par défaut, jusqu'à 50 (au-dessus de 30 ⇒ SA confirmation).
+    const rj = Math.max(1, Math.min(50, Number(c.repubJour) || 30));
     const curseur = (k, min, max, pas, val, txt) => `<label class="champ6 cd6"><b>${esc(LIB[k])}</b><span class="cd6-l"><input type="range" min="${min}" max="${max}" step="${pas}" value="${val}" data-cad="${k}" aria-label="${esc(LIB[k])}"><output data-cad-v="${k}">${esc(txt)}</output></span></label>`;
     return `<section class="grp5" data-cadence="${esc(listes.compte.id)}"><h3>${esc(TU('cd_titre'))}</h3>
       ${curseur('favorisHeure', 1, 15, 1, Math.min(15, c.favorisHeure), TU('cd_par_heure', { n: Math.min(15, c.favorisHeure) }))}<p class="note5" data-cad-fav-limite>${esc(TU('cd_fav_limite'))}</p>
       ${curseur('actionsHeure', 10, 100, 1, c.actionsHeure, TU('cd_par_heure', { n: c.actionsHeure }))}
       ${curseur('parJour', 20, 1000, 10, jour, TU('cd_par_jour', { n: jour }))}
+      ${curseur('repubJour', 1, 50, 1, rj, TU('cd_par_jour', { n: rj }))}<p class="note5" data-cad-repub="${rj > 30 ? 'au-dessus' : 'defaut'}">${esc(TU(rj > 30 ? 'cd_repub_avert' : 'cd_repub_defaut'))}</p>
       <div class="champ6 cd6" data-cad-pause-hasard><b data-cad-pause>${esc(TU('cd_pause_hasard', { a: c.pauseMin, b: c.pauseMax }))}</b><span class="cd7-l"><label><small>${esc(TU('hz_tot'))}</small><input type="range" min="20" max="240" step="5" value="${c.pauseMin}" data-cad="pauseMin" aria-label="${esc(TU('cd_pause_min'))}"></label><label><small>${esc(TU('hz_tard'))}</small><input type="range" min="20" max="240" step="5" value="${c.pauseMax}" data-cad="pauseMax" aria-label="${esc(TU('cd_pause_max'))}"></label></span></div>
       <p class="note5" data-cad-risque>${esc(TU('cd_risque_c'))}</p>${pq7(`<p>${esc(TU('cd_risque'))}</p>`)}
-      ${cadConfirme ? `<div class="conf5" role="alertdialog" data-cad-confirme><p>${esc(TU('cd_confirme_q'))}</p><div class="outils"><button type="button" class="vu-btn vu-plein" data-cad-oui>${esc(TU('cd_oui'))}</button><button type="button" class="vu-btn" data-cad-non>${esc(TU('ra_annuler'))}</button></div></div>` : ''}
+      ${cadConfirme ? `<div class="conf5" role="alertdialog" data-cad-confirme><p>${esc(TU(cadConfirme === 'repub' ? 'cd_repub_q' : 'cd_confirme_q'))}</p>${cadConfirme === 'repub' ? `<p class="note5" data-cad-repub-avert>${esc(TU('cd_repub_avert'))}</p>` : ''}<div class="outils"><button type="button" class="vu-btn vu-plein" data-cad-oui>${esc(TU('cd_oui'))}</button><button type="button" class="vu-btn" data-cad-non>${esc(TU('ra_annuler'))}</button></div></div>` : ''}
       ${cadEtat ? `<p class="note5" role="status" data-cad-etat="${cadEtat.ok ? 'ok' : 'ko'}">${esc(cadEtat.texte)}</p>` : ''}
       ${cadConfirme ? '' : `<div class="outils"><button type="button" class="vu-lien" data-cad-defaut>${esc(TU('cd_defaut'))}</button><button type="button" class="vu-btn vu-plein" data-cad-enregistrer${cadEnVol || !cadBrouillon ? ' disabled' : ''}>${esc(TU('ra_enregistrer'))}</button></div>`}
     </section>`;
@@ -8946,19 +8949,19 @@ function vrmVerifVisible(sel) {
       if (k === 'pauseMin' && (cadBrouillon.pauseMax || (listes.automatisations.cadence || {}).pauseMax) <= v) cadBrouillon.pauseMax = Math.min(240, v + 5);
       if (k === 'pauseMax' && (cadBrouillon.pauseMin || (listes.automatisations.cadence || {}).pauseMin) >= v) cadBrouillon.pauseMin = Math.max(20, v - 5);
       cadConfirme = false; cadEtat = null;
-      const o = racine.querySelector(`[data-cad-v="${k}"]`); if (o) o.textContent = TU(k === 'parJour' ? 'cd_par_jour' : /pause/.test(k) ? 'cd_secondes' : 'cd_par_heure', { n: v });
+      const o = racine.querySelector(`[data-cad-v="${k}"]`); if (o) o.textContent = TU(k === 'parJour' || k === 'repubJour' ? 'cd_par_jour' : /pause/.test(k) ? 'cd_secondes' : 'cd_par_heure', { n: v });
       if (/pause/.test(k)) { const c0 = (listes.automatisations && listes.automatisations.cadence) || {}; const ph = racine.querySelector('[data-cad-pause]'); if (ph) ph.textContent = TU('cd_pause_hasard', { a: cadBrouillon.pauseMin || c0.pauseMin, b: cadBrouillon.pauseMax || c0.pauseMax }); }
       const e = racine.querySelector('[data-cad-enregistrer]'); if (e) e.disabled = false;
     }));
     racine.querySelectorAll('[data-cad]').forEach((c) => c.addEventListener('change', () => rendre()));
     const cadEnvoyer = (confirme) => {
       const c = Object.assign({}, (listes.automatisations && listes.automatisations.cadence) || {}, cadBrouillon || {});
-      const valeur = { uid: listes.compte.id, favorisHeure: c.favorisHeure, actionsHeure: c.actionsHeure, pauseMin: c.pauseMin, pauseMax: c.pauseMax, ...(cadBrouillon && cadBrouillon.parJour != null ? { parJour: cadBrouillon.parJour } : c.parJour ? { parJour: c.parJour } : {}) };
+      const valeur = { uid: listes.compte.id, favorisHeure: c.favorisHeure, actionsHeure: c.actionsHeure, pauseMin: c.pauseMin, pauseMax: c.pauseMax, ...(Number.isInteger(Number(c.repubJour)) && Number(c.repubJour) >= 1 ? { repubJour: Number(c.repubJour) } : {}), ...(cadBrouillon && cadBrouillon.parJour != null ? { parJour: cadBrouillon.parJour } : c.parJour ? { parJour: c.parJour } : {}) };
       cadEnVol = true; rendre();
       try {
         chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reglageAuto', cle: 'vinted_cadence', valeur, confirme: confirme === true }, (r) => {
           void chrome.runtime.lastError; cadEnVol = false;
-          if (r && r.code === 'confirmation') { cadConfirme = true; cadEtat = null; }
+          if (r && r.code === 'confirmation') { cadConfirme = r.repub === true ? 'repub' : true; cadEtat = null; }
           else { cadConfirme = false; cadEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : ((r && r.raison) || TU('ra_ko')) }; if (r && r.ok) { cadBrouillon = null; chargerListes(true); } }
           rendre();
         });
@@ -8984,7 +8987,7 @@ function vrmVerifVisible(sel) {
     { const vn = racine.querySelector('[data-vac-non]'); if (vn) vn.addEventListener('click', () => { vacConfirme = null; rendre(); }); }
     const cadO = racine.querySelector('[data-cad-oui]'); if (cadO) cadO.addEventListener('click', () => cadEnvoyer(true));
     const cadN = racine.querySelector('[data-cad-non]'); if (cadN) cadN.addEventListener('click', () => { cadConfirme = false; rendre(); });
-    const cadD = racine.querySelector('[data-cad-defaut]'); if (cadD) cadD.addEventListener('click', () => { cadBrouillon = { favorisHeure: 15, actionsHeure: 50, pauseMin: 20, pauseMax: 60 }; cadConfirme = false; cadEtat = null; rendre(); });
+    const cadD = racine.querySelector('[data-cad-defaut]'); if (cadD) cadD.addEventListener('click', () => { cadBrouillon = { favorisHeure: 15, actionsHeure: 50, pauseMin: 20, pauseMax: 60, repubJour: 30 }; cadConfirme = false; cadEtat = null; rendre(); });
     // 5.410 : régler une automatisation ici. Rien ne part sans SON toucher ; allumer passe par « Oui, allumer ».
     const raValeur = (auto, actif) => {
       const au = (listes && listes.automatisations) || {}, b0 = raBrouillon[auto] || {};

@@ -39,7 +39,7 @@
       // Seulement une page https d'un site de la carte (le service worker l'a déjà
       // vérifiée ; on revérifie ici), `replace` : « Retour » ne ramène pas ici.
       const retour = r && typeof r.retour === 'string' ? r.retour : '';
-      if (retour && /^https:\/\/(?:[a-z0-9-]+\.)*(?:vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)|leboncoin\.fr|ebay\.fr|vestiairecollective\.com)\//i.test(retour)) {
+      if (retour && /^https:\/\/(?:[a-z0-9-]+\.)*(?:vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr|si|lv|ee)|leboncoin\.fr|ebay\.fr|vestiairecollective\.com)\//i.test(retour)) {
         dire(r.ok ? `C’est fait${r.email ? ' : connecté à VRM avec ' + r.email : ''}. Retour sur ta page…` : (r.message || 'Retour sur ta page…'));
         try { location.replace(retour); } catch (_) {}
         return;

@@ -187,7 +187,7 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
             avec[0]['js'] = [*pre, *avant, *apres]
     # 5.771 (23 déc., train ext 15, concurrents-vinted `payseuro`) : les 12 autres pays Vinted EN EUROS, approuvés NOMMÉMENT,
     # juste après vinted.de partout où vinted.de est servi (permissions et blocs de scripts), dans la base commune comme ici.
-    VINTED_EURO = [f'https://*.vinted.{d}/*' for d in ('be', 'nl', 'es', 'pt', 'at', 'lu', 'ie', 'fi', 'sk', 'lt', 'gr', 'hr')]
+    VINTED_EURO = [f'https://*.vinted.{d}/*' for d in ('be', 'nl', 'es', 'pt', 'at', 'lu', 'ie', 'fi', 'sk', 'lt', 'gr', 'hr', 'si', 'lv', 'ee')]
     assert all(h in commun.get('host_permissions', []) for h in VINTED_EURO), 'Les pays Vinted en euros ne sont pas dans la base commune'
     def _avec_euro(l):
         out = []
