@@ -155,7 +155,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
 (async () => {
   try { await construire(); } catch (e) { dit(false, 'la page du banc se construit (outils/robot-ia/banc.jsx)', String(e.message || e).slice(0, 600)); console.log(`${verts} vert(s), ${rouges} rouge(s)`); process.exit(1); }
   const serveur = await servir();
-  const nav = await chromium.launch({ args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  const nav = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
     for (const theme of ['light', 'dark']) {
       await passe(nav, { largeur: 390, hauteur: 844, tactile: true, theme });

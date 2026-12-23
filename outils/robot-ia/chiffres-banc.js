@@ -3,3 +3,6 @@
 export const valeurChiffre = (id) => (window.__chiffres || {})[id] ?? null;
 export const sansCompteSur = (v) => v;
 export const raisonCourte = () => 'pas encore lu';
+// (23 déc., intégration IA) src/fiabilite/verdict.js (lu par le robot) importe ces invariants : rien d'inventé, aucun écart.
+export const invariantsColisEnvoyer = () => [];
+export const invariantsColisRetirer = () => [];

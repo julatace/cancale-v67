@@ -46,8 +46,9 @@ export async function moteurIA({ sorte = 'annonce', numero = null, annonce = nul
 // La phrase de Julien (« L'IA marche sur Chrome pour ordinateur. ») : JAMAIS pour un abonné (il a l'IA en ligne partout) ;
 // pour les autres sans IA ici, dite UNE fois clairement ('dire'), puis seulement sous « Pourquoi ? » ('pourquoi').
 // `memo` : la mémoire synchronisée `vrm_suggestion_chrome` (champ `phraseDite`).
-export function phraseSansIA({ moteur, abonne, memo: m } = {}) {
-  if (abonne || moteur === 'chrome' || moteur === 'en-ligne' || moteur === 'telecharger') return null;
+// (23 déc., intégration) Sur téléphone, JAMAIS le mot « IA » (décision du 21 déc., banc nouvel-article) : rien à dire.
+export function phraseSansIA({ moteur, abonne, memo: m, mobile = false } = {}) {
+  if (mobile || abonne || moteur === 'chrome' || moteur === 'en-ligne' || moteur === 'telecharger') return null;
   return m && m.phraseDite ? 'pourquoi' : 'dire';
 }
 export function noterPhraseDite(m, maintenant = Date.now()) { return { ...(m && typeof m === 'object' ? m : {}), phraseDite: maintenant }; }

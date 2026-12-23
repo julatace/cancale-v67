@@ -588,7 +588,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     if (mo.api) mode = 'ia';
     // Sans IA ici et sans abonnement : « L'IA marche sur Chrome pour ordinateur. » dite UNE fois, clairement (puis sous « Pourquoi ? »).
     try { const MI = await import('../publier/moteurIA.js'); const memo = M.load(CLE_SUGGESTION_CHROME, null);
-      if (MI.phraseSansIA({ moteur: mo.moteur, abonne: mo.abonne, memo }) === 'dire') { dit = tr('na.ia.absente'); M.save(CLE_SUGGESTION_CHROME, MI.noterPhraseDite(memo)); } } catch (_) {}
+      if (MI.phraseSansIA({ moteur: mo.moteur, abonne: mo.abonne, memo, mobile: await import('../atelier/iaFiche.js').then((F) => F.appareilMobile()).catch(() => true) }) === 'dire') { dit = tr('na.ia.absente'); M.save(CLE_SUGGESTION_CHROME, MI.noterPhraseDite(memo)); } } catch (_) {}
     if (id !== refAn.current) return;
     setAn({ ...AN0, etat: 'encours', mode, dit, moteur: mo.moteur }); refCompleter.current = null; setCompl(null); refEstime.current = null; refSeul.current = null; setSeul(null); setSeulGo(false);
     const t0 = Date.now();
@@ -661,16 +661,20 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     if (id !== refAn.current) return;
     setAn((o) => ({ ...o, trouves }));
     const poses = [];
+    const vuePrevue = plan ? vueApresAnalyse({ plan, premiereFois: premiereFoisAcc(M.load(CLE_ACCOMPAGNEMENT, null)) }) : 'pas-a-pas';
     for (let k = 0; k < trouves.length; k++) {
       if (!calme) await new Promise((ok) => setTimeout(ok, 170));
       if (id !== refAn.current) return;
       const x = trouves[k];
       if (String(refV.current[x.cle] || '').trim()) { setAn((o) => ({ ...o, montres: k + 1 })); continue; }   // il l'a écrit entre-temps
-      if (plan && plan.doutes.includes(x.cle)) { setAn((o) => ({ ...o, montres: k + 1 })); continue; }   // (22 déc.) un doute n'est JAMAIS posé : la question le demande
+      // (22 déc.) un doute n'est JAMAIS posé : la question le demande — (23 déc., intégration) seulement quand la vue POSE la
+      // question (« Prêt à publier ») ; au pas à pas (1re fois), aucune question n'est montrée : le doute se pose « À vérifier »
+      // (règle du 21 déc., banc nouvel-article), jamais « sûr ».
+      if (plan && plan.doutes.includes(x.cle) && vuePrevue !== 'pas-a-pas') { setAn((o) => ({ ...o, montres: k + 1 })); continue; }
       const extra = x.cle === 'categorie' && props.categorie.catalogId ? { catalogId: props.categorie.catalogId } : {};
       refV.current = { ...refV.current, [x.cle]: x.valeur, ...extra };
       setV((o) => (String(o[x.cle] || '').trim() ? o : { ...o, [x.cle]: x.valeur, ...extra }));
-      setMarques((o) => ({ ...o, [x.cle]: x.sur || (plan && plan.champs[x.cle] && plan.champs[x.cle].sur) ? 'sur' : 'verifier' }));
+      setMarques((o) => ({ ...o, [x.cle]: !(plan && plan.doutes.includes(x.cle)) && (x.sur || (plan && plan.champs[x.cle] && plan.champs[x.cle].sur)) ? 'sur' : 'verifier' }));
       poses.push(x);
       setAn((o) => ({ ...o, montres: k + 1 }));
     }

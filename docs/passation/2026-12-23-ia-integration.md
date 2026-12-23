@@ -88,3 +88,21 @@ l'intégration). Version NON montée. Le train extension doit :
 
 - Migration 067 : proposée, pas appliquée. Clé `IA_EN_LIGNE_CLE` : rien n'appelle tant que le banc n'a pas dit PRÊT.
 - CGV : paragraphe IA en ligne à écrire avec Julien avant l'ouverture.
+
+## Bancs (23 déc., BANC_DESIGN_V2=defaut, 390 et 1512, clair et sombre)
+
+Verts : annonce-autonome (44), ia-banc-admin, ia-cinq-idees (72), ia-trois-idees, ia-reponses, annonces-nouvel-article, robot-ia.
+- annonce-autonome : clés brutes `atvp.champ.*` et valeurs en serif presque noires sur le sombre = défaut du HARNAIS
+  (outils/en-attente/autonome.jsx ne chargeait pas `atelierVente` et ne posait ni la police du `body` ni la couleur de la
+  coque, que l'app pose : index.html, `color: C.text` de CoqueRacine). Le banc juge maintenant TOUTE clé brute, la police et
+  le contraste (≥ 4,5) : rouge sur le harnais d'avant (1befb71093), vert après. Défaut d'APP vu sur la même capture et
+  corrigé : la carte « Compléter avec l'IA » n'avait pas de marge (`.na-completer`, fiche-guidee.css).
+- robot-ia : le banc ne se construisait plus (imports de categoriesLecture.js et verdict.js absents des bouchons) et
+  lançait un Chromium absent ; corrigé.
+- nouvel-article : l'intégration disait « L'IA marche sur Chrome pour ordinateur » sur iPhone (règle du 21 déc. : jamais
+  « IA » sur téléphone) ⇒ `phraseSansIA({ mobile })` se tait ; et un doute n'était plus posé au pas à pas (catégorie vide,
+  tailles absentes) ⇒ posé « À vérifier » quand aucune question n'est montrée. Restent 11 rouges (train 6 : 9) : les
+  contrôles « prix » du banc se contredisent (annonce-complete : aucun prix proposé ; publier-refonte : prix proposé
+  d'après SES articles) et le mode IA simulé à 1512 — à trancher par le propriétaire du banc.
+- ia.cjs : « ⋯ Outils » ne montre aucun outil (2 contrôles) ; pas comparé au train 6 (il faut un `dist` de train 6).
+
