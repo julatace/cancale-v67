@@ -319,6 +319,10 @@ async function apresCompte(pg, etq, base, journal, tel) {
   await ecran(pg, etq, '05-sommaire', '[data-parcours-nouveau]');
   const etape = () => pg.getAttribute('[data-parcours-nouveau]', 'data-pn-etape').catch(() => null);
   const suivant = async (vers, ms = 8000) => { await pg.click('[data-pn-plein]'); return attendre(pg, async () => (await etape()) === vers, ms); };
+  // (23 déc.) Un plein qui est un LIEN (« Installer Orion » au téléphone, « Ajouter l'extension ») mène hors de VRM : l'inconnue
+  // avance alors par « Passer cette étape » / « Plus tard » (`data-pn-continuer`), qui doit SE VOIR (≥ 44 px, dans l'écran).
+  const pleinEstLien = () => pg.$eval('[data-pn-plein]', (b) => b.tagName === 'A').catch(() => false);
+  const continuerVisible = () => pg.$eval('[data-pn-continuer]', (b) => { const r = b.getBoundingClientRect(); return r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight && getComputedStyle(b).visibility !== 'hidden'; }).catch(() => false);
   dit(await suivant('plateformes'), `${etq} 5 « Commencer » : « Tu vends où ? »`);
   await ecran(pg, etq, '05-plateformes', '[data-parcours-nouveau]');
   dit(await suivant('offre'), `${etq} 5 « Continuer » : l'offre`);
@@ -335,8 +339,14 @@ async function apresCompte(pg, etq, base, journal, tel) {
     await ecran(pg, etq, '06-extension-branchee', '[data-parcours-nouveau]');
   }
   // 7. Relier Vinted.
-  const versComptes = await suivant('comptes', 10000);
-  dit(versComptes || tel, `${etq} 7 l'étape des comptes`);
+  let versComptes;
+  if (await pleinEstLien()) {
+    // Au téléphone l'extension s'installe ailleurs (Orion, l'ordinateur) : « Passer cette étape » se voit et fait avancer.
+    dit(await continuerVisible(), `${etq} 6 le plein est un lien (${tel ? 'Orion' : 'l’extension'}) : « Passer cette étape » se voit sans défiler`);
+    await pg.click('[data-pn-continuer]');
+    versComptes = await attendre(pg, async () => (await etape()) !== 'extension', 10000);
+  } else versComptes = await suivant('comptes', 10000);
+  dit(versComptes, `${etq} 7 après l'extension, le parcours avance (${await etape()})`);
   if (await etape() === 'comptes') {
     await ecran(pg, etq, '07-vinted-attente', '[data-parcours-nouveau]', { attente: 900 });
     // Un compte Vinted capté par l'extension (vinted_accounts), puis ses ventes lues.
@@ -355,9 +365,12 @@ async function apresCompte(pg, etq, base, journal, tel) {
       await ecran(pg, etq, '08-pret', '[data-parcours-nouveau]');
       // [D4] (Julien, 22 déc.) Les fonctions IA découvertes une fois : ordinateur + Chrome ; au téléphone la phrase et le lien.
       const ia = await pg.evaluate(() => { const g = document.querySelector('[data-ia-ordi]'); return g ? { ici: g.getAttribute('data-ia-ordi'), fonctions: g.querySelectorAll('[data-ia-fonction]').length,
-        phrase: !!document.querySelector('[data-ia-ordi-phrase]'), lien: !!document.querySelector('[data-ia-ordi-lien]'), detourage: /d[ée]tour|retouch/i.test(g.closest('section, div').innerText) } : null; });
+        phrase: !!document.querySelector('[data-ia-ordi-phrase]'), offre: !!document.querySelector('[data-ia-ordi-offre]'), lien: !!document.querySelector('[data-ia-ordi-lien]'), detourage: /d[ée]tour|retouch/i.test(g.closest('section, div').innerText) } : null; });
       dit(ia && ia.fonctions === 2, `${etq} 8 [D4] les deux fonctions IA se découvrent sur « Tout est prêt »`, JSON.stringify(ia));
       dit(ia && (tel ? ia.phrase && ia.lien && ia.ici === 'ailleurs' : !ia.phrase && !ia.lien && ia.ici === 'ici'), `${etq} 8 [D4] ${tel ? 'téléphone : « ordinateur, avec Chrome » + le lien pour l’ordinateur' : 'Chrome avec l’IA : aucune phrase'}`, JSON.stringify(ia));
+      // (23 déc.) En Gratuit (le parcours continue en Gratuit), l'IA n'est pas dans l'offre : dit par la phrase du PLAN, jamais par
+      // celle de l'appareil (le Chrome de l'ordinateur sait). Au téléphone, la phrase de l'appareil seule.
+      dit(ia && (tel ? !ia.offre : ia.offre), `${etq} 8 [D4] ${tel ? 'téléphone : pas de seconde phrase' : 'Gratuit sur Chrome : « Comprise dans l’offre Tout VRM »'}`, JSON.stringify(ia));
       dit(ia && !ia.detourage, `${etq} 8 [D4] le détourage n'est pas rangé avec l'IA (il marche partout)`, JSON.stringify(ia));
       if (tel && ia && ia.lien) {
         await pg.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
@@ -366,7 +379,8 @@ async function apresCompte(pg, etq, base, journal, tel) {
         dit(copie, `${etq} 8 [D4] « M'envoyer le lien » copie l'adresse (aucun e-mail)`);
       }
     }
-    await pg.click('[data-pn-plein]').catch(() => {}); await pg.waitForTimeout(900);
+    if (await pleinEstLien()) await pg.click('[data-pn-continuer]').catch(() => {}); else await pg.click('[data-pn-plein]').catch(() => {});
+    await pg.waitForTimeout(900);
   }
   dit(!(await pg.locator('[data-parcours-nouveau]').count()), `${etq} 8 « Bien démarrer » se ferme sur VRM`);
   await ecran(pg, etq, '08-premier-vrm', null, { attente: 2500, unPlein: false });
@@ -390,9 +404,20 @@ async function apresCompte(pg, etq, base, journal, tel) {
   await pg.goto(ORIGINE + '/?tab=messages', { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(3500);
   await ecran(pg, etq, '10-messages', null, { unPlein: false });
-  const conv = pg.locator(`[data-conv-id="${CONV}"], [data-conversation="${CONV}"]`).first();
-  if (await conv.count()) { await conv.click(); await pg.waitForTimeout(2500); await ecran(pg, etq, '10-offre', null); }
-  else dit(false, `${etq} 10 la conversation de l'offre se trouve dans Messages`);
+  // (23 déc.) La rangée d'une conversation porte `data-conv` (Messages, src/ecrans/Comptabilite.jsx) — l'ancien sélecteur
+  // (`data-conv-id`) ne désignait rien. L'inconnue a continué en GRATUIT : Messages est en APERÇU (src/abonnement/offresApp.js,
+  // décision du 21 déc.) ; toucher la conversation montre LA carte d'offre, avec les mots d'un début (jamais « a pris fin »).
+  const conv = pg.locator(`[data-conv="${CONV}"]`).first();
+  const aConv = await attendre(pg, async () => (await conv.count()) > 0, 10000);
+  dit(aConv, `${etq} 10 la conversation de l'offre se trouve dans Messages`);
+  if (aConv) {
+    await conv.click({ force: true }).catch(() => {}); await pg.waitForTimeout(1500);
+    const carte = await pg.evaluate(() => { const c = document.querySelector('[data-carte-apercu]'); return c ? { nouveau: !!c.querySelector('[data-apercu-nouveau]'), texte: (c.innerText || '').replace(/\s+/g, ' ').slice(0, 160) } : null; });
+    dit(carte && carte.nouveau && !/pris fin|reprends|reprendre/i.test(carte.texte), `${etq} 10 en Gratuit, la conversation ouvre la carte d'offre d'une NOUVELLE cliente (jamais « abonnement a pris fin »)`, JSON.stringify(carte));
+    await ecran(pg, etq, '10-offre', null, { unPlein: false });
+    const pleinsCarte = await pg.$$eval('[data-carte-apercu] [data-apercu-reprendre]', (l) => l.length).catch(() => 0);
+    dit(pleinsCarte === 1, `${etq} 10 la carte d'offre porte UN geste`, pleinsCarte);
+  }
   dit(!journal.erreurs.length, `${etq} 5-10 aucune erreur JavaScript`, journal.erreurs.slice(0, 2).join(' | '));
 }
 

@@ -505,9 +505,15 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         const apercu = (c) => (c === CODE ? { ok: true, ouvert: true, connu: true, nom: 'Julie' } : { ok: true, ouvert: true, connu: false, nom: null });
         const { ctx, pg, erreurs } = await ouvrir(nav, { session: false, chemin: `/r/${CODE}`, sombre, apercu });
         const champ = '[data-cx-code-parrain] input';
+        // (23 déc., parcours-inconnu D3) Le code du lien, reconnu, se lit DANS la carte « Offert par » (aucun champ séparé) ;
+        // « Changer » rouvre le champ, prérempli.
+        const carte = await attendre(pg, '[data-parrain-code]', 15000);
+        const dansCarte = carte ? await pg.getAttribute('[data-parrain-code]', 'data-parrain-code') : '';
+        dit(carte && dansCarte === CODE && !(await pg.$(champ)), 'inscription : le code du lien se lit dans « Offert par », sans champ séparé', dansCarte);
+        if (carte) await pg.click('[data-parrain-changer]');
         const vu = await attendre(pg, champ, 15000);
         const pre = vu ? await pg.inputValue(champ) : '';
-        dit(vu && pre === CODE, 'inscription : le champ « Code de parrainage » prérempli par le lien', pre);
+        dit(vu && pre === CODE, 'inscription : « Changer » ouvre le champ « Code de parrainage » prérempli par le lien', pre);
         await pg.locator(champ).scrollIntoViewIfNeeded().catch(() => {});
         await pg.waitForSelector('[data-cx-code-parrain-phrase="ok"]', { timeout: 4000 }).catch(() => {});
         dit(await pg.$('[data-cx-code-parrain-phrase="ok"]'), '  le code du lien : « Code valide »');

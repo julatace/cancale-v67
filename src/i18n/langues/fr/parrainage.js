@@ -152,6 +152,8 @@ export default {
   "parrain.admin.refus.dejaVerse": "Déjà noté : rien à payer à ce parrain.",
   "parrain.admin.refus.depasse": "Plus que le dû : rien noté.",
   "auth.parrain.code": "Code de parrainage",
+  "auth.parrain.codeCarte": "Code de parrainage {code}",
+  "auth.parrain.changer": "Changer",
   "auth.parrain.codePlaceholder": "8 lettres ou chiffres",
   "auth.parrain.code.verif": "Vérification du code…",
   "auth.parrain.code.ok": "Code valide",
