@@ -111,6 +111,8 @@ async function telephone(nav, b, sombre, erreursTout) {
   await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500);
   await pg.locator('[data-esp-modifier-feuille] .n-feuille-terminer, [data-esp-modifier-feuille] [data-n-feuille-fermer], [data-esp-modifier-feuille] [aria-label]').first().isVisible().then(async (v) => { if (v) await pg.locator('[data-esp-modifier-feuille] [data-n-feuille-fermer], [data-esp-modifier-feuille] .n-feuille-fermer').first().tap({ timeout: 3000 }).catch(() => {}); }).catch(() => {});
   await pg.waitForTimeout(600);
+  // le Menu (plein écran, sans barre au dessin actuel) se referme par SA croix : on revient à l'écran d'avant, la barre en bas.
+  if (await pg.locator('[data-n-menu-fermer]').first().isVisible().catch(() => false)) { await pg.click('[data-n-menu-fermer]').catch(() => {}); await pg.waitForTimeout(900); }
   // K4
   const k4 = await barre(pg);
   dit(k4 && k4.ordre.join(',') === VOULU.join(','), `K4 ${t} : la barre = ${VOULU.join(' · ')}`, k4 && k4.ordre);

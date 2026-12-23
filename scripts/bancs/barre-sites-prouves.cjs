@@ -105,7 +105,9 @@ async function un(nav, b0, p, W, erreursTout) {
   if (p.vinted) {
     await aller(pg, 'espace_vinted'); await pg.waitForTimeout(1500);
     const e = await pg.evaluate(() => { const vis = (x) => !!x && x.getClientRects().length > 0; const bar = document.querySelector('[data-n-onglets]');
-      return { espace: bar ? bar.getAttribute('data-barre-espace') || '' : '', ecran: (document.querySelector('.vrm-main') || { getAttribute: () => '' }).getAttribute('data-ecran'),
+      const rail = document.querySelector('[data-rail-natif]');
+      // au téléphone la barre du bas dit l'espace ; à l'ordinateur (pas de barre du bas), la colonne (`data-lat-espace`)
+      return { espace: bar && vis(bar) ? bar.getAttribute('data-barre-espace') || '' : rail ? rail.getAttribute('data-lat-espace') || '' : '', ecran: (document.querySelector('.vrm-main') || { getAttribute: () => '' }).getAttribute('data-ecran'),
         recopie: [...document.querySelectorAll('[data-esc-v]')].some(vis),
         petites: bar ? [...bar.querySelectorAll('.n-onglet')].filter(vis).filter((x) => x.getBoundingClientRect().height < 44).length : 0 }; });
     dit(e.espace === 'vinted' && ['annonces', 'ventes', 'achats', 'messages'].includes(e.ecran) && !e.recopie, `S4 ${t} l’écran Vinted d’avant ouvre l’espace Vinted sur un écran commun (aucune liste recopiée)`, e);
