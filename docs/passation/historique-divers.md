@@ -4561,3 +4561,4 @@ saisie vocale · traduction des messages · mode équipe — les fonctions payan
 ### Déplacé de CLAUDE.md §9 (23 déc., taille ≤ 60 000 octets)
 - **23 déc. · Lancement** : changer d'offre (montée au paiement, descente en fin de période), Écrire à VRM + capture, mails J0/J2/J7, Installer 1×/compte, /statut sites · `2026-12-23-lancement.md` · geste : CGV v8, SMTP.
 - **23 déc. · « Publier sur 2 sites » : Vinted + eBay, deux colonnes (onglets au téléphone), chaque site indépendant (Vinted en file si l'extension n'est pas là, eBay par son API, livraison eBay jamais gratuite)** · `2026-12-23-publier-deux-sites.md` · banc `publier-deux-sites` · geste : aucun.
+- **23 déc. · Messages : « + photo » Vinted (ext. 5.784), rond Messages sur les 5 écrans, suggestions justes** · `2026-12-23-messages-complet.md` · geste : extension 5.784.

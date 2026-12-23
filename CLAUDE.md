@@ -461,8 +461,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **23 déc. · eBay comme Vinted (suite)** : bordereaux à la suite, offres au hasard 15/h, frais lus avant de recréer, retour remis en vente sous son N° ; absence eBay : API morte depuis 2022 ⇒ Seller Hub · `2026-12-23-ebay-parite.md` · geste : aucun.
 - **23 déc. · Vinted + eBay : fiche eBay à un seul état, formulaire eBay aux trois sources communes ; 3 architectures À VALIDER (A recommandée)** · `2026-12-23-vinted-ebay-archi.md` · geste : choisir A, B ou C.
-- **23 déc. · Messages : « + photo » Vinted (ext. 5.784), rond Messages sur les 5 écrans, suggestions justes** · `2026-12-23-messages-complet.md` · geste : extension 5.784.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

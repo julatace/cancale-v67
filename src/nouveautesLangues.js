@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ebay-retour-revendre': {
+    en: ['An eBay return back on sale', 'Received and checked: it goes back under its number.'],
+    es: ['Una devolución de eBay otra vez a la venta', 'Recibido y comprobado: vuelve con su número.'],
+    it: ['Un reso eBay di nuovo in vendita', 'Ricevuto e controllato: riparte con il suo numero.'],
+    de: ['Eine eBay-Rücksendung wieder im Verkauf', 'Erhalten und geprüft: wieder unter seiner Nummer.'],
+  },
+  'ebay-bordereaux-suite': {
+    en: ['eBay labels opened one after another', 'One per tap, or all on eBay.'],
+    es: ['Etiquetas de eBay abiertas una tras otra', 'Una por toque, o todas en eBay.'],
+    it: ['Etichette eBay aperte una dopo l’altra', 'Una per tocco, o tutte su eBay.'],
+    de: ['eBay-Etiketten nacheinander geöffnet', 'Eins pro Tippen, oder alle bei eBay.'],
+  },
   'publier-deux-sites': {
     en: ['Publish on Vinted and eBay together', 'Two columns; each site goes on its own.'],
     es: ['Publica en Vinted y eBay a la vez', 'Dos columnas; cada sitio va por su cuenta.'],

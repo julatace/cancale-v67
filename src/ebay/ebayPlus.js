@@ -18,6 +18,8 @@ export function etatVentes(l) {
 export function etatAbsence(l) {
   if (l === undefined) return 'lecture';
   if (!l || l.erreur) return l && (l.reason === 'scope' || l.reason === 'jeton') ? 'scope' : 'panne';
+  // (23 déc., ebay-parite) eBay n'a plus d'appel pour l'absence (retiré le 30 sept. 2022) : Seller Hub, et VRM en vacances.
+  if (l.api === false) return 'seller-hub';
   if (l.boutique === false) return 'sans-boutique';
   if (l.boutique === true && typeof l.actif === 'boolean') return l.actif ? 'actif' : 'eteint';
   return 'panne';

@@ -54,7 +54,7 @@ export function offreDe(ligne, remise) {
 }
 
 // Les refus qui valent pour TOUTES les lignes suivantes (compte déconnecté, accès, abonnement) : on s'arrête là.
-const ARRET = new Set(['scope', 'not-connected', 'abonnement', 'session', 'journal-pas-su']);
+const ARRET = new Set(['scope', 'not-connected', 'abonnement', 'session', 'journal-pas-su', 'plafond-heure']);
 export const arreteLaSerie = (r) => !!r && (r.code === 401 || r.code === 402 || ARRET.has(String((r.j && r.j.reason) || '')));
 // Un résultat de la route ⇒ l'état d'une ligne : 'fait' · 'incertain' · 'refuse' (avec la phrase du serveur).
 export function issueDe(r) {
@@ -63,14 +63,40 @@ export function issueDe(r) {
   return { etat: 'refuse', texte: (r.j && r.j.error) || '', raison: String((r.j && r.j.reason) || '') };
 }
 
+// (23 déc., lot ebay-parite — Julien : « messages aux observateurs, rythme au hasard comme les favoris Vinted »)
+// LE RYTHME : entre deux envois d'une série, une pause tirée AU HASARD dans [20 s, 60 s] (la plage par défaut des
+// messages aux favoris Vinted, `RYTHMES_FAVORIS` / `delaiRythme` de api/_lib/favoris-file.js), à la seconde, et
+// JAMAIS deux fois de suite la même valeur. Aucune pause avant le premier envoi ni après le dernier.
+export const PAUSE_SERIE_MS = Object.freeze([20000, 60000]);
+export function tirerPause(precedente, hasard = Math.random, plage = PAUSE_SERIE_MS) {
+  const [a, b] = plage;
+  const pas = Math.round((b - a) / 1000) + 1;
+  let k = Math.min(pas - 1, Math.max(0, Math.floor(Number(hasard()) * pas)));
+  if (a + k * 1000 === Number(precedente)) k = (k + 1 + Math.floor(Number(hasard()) * (pas - 1))) % pas;
+  return a + k * 1000;
+}
+const dormir = (ms) => new Promise((res) => setTimeout(res, ms));
+
 // Enchaîne `faire(ligne)` (une promesse qui rend `{ code, j }`) UNE ligne après l'autre, jamais deux à la fois.
 // `surLigne(cle, issue)` est appelé après chacune ; `arret()` vrai ⇒ on s'arrête avant la suivante (« Tout arrêter »).
-// Un refus d'arrêt (compte, abonnement) ⇒ les lignes restantes sont « pas envoyées », sans rien appeler.
-export async function enSerie(lignes, faire, { surLigne = () => {}, arret = () => false } = {}) {
+// Un refus d'arrêt (compte, abonnement, plafond de l'heure) ⇒ les lignes restantes sont « pas envoyées », sans rien appeler.
+// `rythme` (facultatif) : `{ hasard, attendre, surPause(ms, prochaineCle) }` ⇒ une pause `tirerPause` entre deux envois ;
+// « Tout arrêter » pendant la pause coupe avant l'envoi suivant (l'attente se découpe en tranches d'une seconde).
+export async function enSerie(lignes, faire, { surLigne = () => {}, arret = () => false, rythme = null } = {}) {
   const issues = {};
   let stop = '';
+  let precedente = null, premier = true;
   for (const l of Array.isArray(lignes) ? lignes : []) {
+    if (!stop && !arret() && rythme && !premier) {
+      const ms = tirerPause(precedente, rythme.hasard || Math.random);
+      precedente = ms;
+      if (rythme.surPause) rythme.surPause(ms, l.cle);
+      const attendre = rythme.attendre || dormir;
+      for (let reste = ms; reste > 0 && !arret(); reste -= 1000) await attendre(Math.min(1000, reste));
+      if (rythme.surPause) rythme.surPause(0, l.cle);
+    }
     if (stop || arret()) { issues[l.cle] = { etat: 'pas-envoye', texte: stop }; surLigne(l.cle, issues[l.cle]); continue; }
+    premier = false;
     let r;
     try { r = await faire(l); } catch (_) { r = { code: 0, j: null }; }
     issues[l.cle] = issueDe(r);

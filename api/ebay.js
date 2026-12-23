@@ -39,7 +39,7 @@ import { accesDeRequete, planServeur } from './_lib/offres-serveur.js';   // (21
 import { droitsDuPlan, plateformeDansOffre, deuxPlateformesDansOffre, PLAN_GRATUIT, decisionEbayPlan } from './_lib/plan-regle.js';
 import { plateformeOuverte, estProprietaireInstallation, PHRASE_BIENTOT } from './_lib/plateformes-ouvertes.js';   // (22 déc., Julien) eBay « Bientôt » pour les clients
 // (22 déc.) Les gestes eBay FERMÉS à un client tant qu'eBay est « Bientôt » : relier un compte, créer ou programmer une annonce.
-export const EBAY_FERME_CLIENT = new Set(['authurl', 'publish', 'pubverify', 'programmer', 'relancer', 'relanceverif', 'recreer', 'variantespublier', 'variantesverif', 'encherelancer', 'europepublier', 'europeverif']);
+export const EBAY_FERME_CLIENT = new Set(['authurl', 'publish', 'pubverify', 'programmer', 'relancer', 'relanceverif', 'recreer', 'recreerfrais', 'retourrevendre', 'retourrevendreverif', 'variantespublier', 'variantesverif', 'encherelancer', 'europepublier', 'europeverif']);
 import { MAIN_MOTS, poserMotsRequete, motsCourants as MV } from './_lib/mots-vendeur.js';
 import { creerRechercheEbay } from './_lib/ebay-recherche.js';
 import { creerRouteAlertes, lectureProjetee } from './_lib/ebay-alertes.js';
@@ -48,7 +48,7 @@ import { traiterSuppressionEbay } from './_lib/ebay-suppression.js';
 import { handleDirect, abonnementDirect } from './_lib/ebay-direct-route.js';   // (4 déc., lot ebay-temps-reel) les notifications d'eBay en direct
 import { LIGNE_VENDU_DIRECT } from './_lib/ebay-vente-direct.js';   // (18 déc.) la ligne servie à l'app (RLS 058 : le navigateur ne la voit plus)
 import { lireItemRelance, jugerRelance, xmlRelance, ID_ANNONCE_EBAY } from './_lib/ebay-relance.js';
-import { jugerOffre, offreEnCours, offresEnCours, noterOffre } from './_lib/ebay-offre.js';   // (23 nov.) le prix vu, une offre par annonce
+import { jugerOffre, offreEnCours, offresEnCours, noterOffre, offresDerniereHeure, OFFRES_PAR_HEURE } from './_lib/ebay-offre.js';   // (23 nov.) le prix vu, une offre par annonce
 import { televerserPhotoEbay } from './_lib/ebay-photo.js';
 import { creerRemisesEbay } from './_lib/ebay-remises.js';
 import { creerAutomatismesEbay, clientEbay, lectureVendeur, numDeAnnonce, refDe as refCompteAuto } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
@@ -69,6 +69,7 @@ import { creerGestesEbay } from './_lib/ebay-gestes.js';   // (15 nov., 2e tour)
 import { creerAnalyseEbay } from './_lib/ebay-analyse.js';   // (9 déc., lot ebay-analyse) entonnoir, niveau vendeur, caractéristiques de la catégorie
 import { creerStatsEbay } from './_lib/ebay-stats.js';   // (22 déc., lot ebay-stats) trafic par jour/annonce, offres — src/ebay/stats/
 import { creerControleRetourEbay } from './_lib/ebay-retour-controle.js';
+import { creerRetourRevente } from './_lib/ebay-retour-revente.js';   // (23 déc., ebay-parite) l'article revenu d'un retour, remis en vente
 import { creerEtiquetteRetourEbay } from './_lib/ebay-retour-etiquette.js';   // (22 déc., ebay-plus-22dec) SON étiquette de retour (transporteur + suivi saisis), jamais achetée   // (9 déc., lot ebay-retour-video) le retour contrôlé à l'arrivée, la retenue SAISIE
 import { creerVideoEbay } from './_lib/ebay-video.js';   // (9 déc., lot ebay-retour-video) sa vidéo dans l'annonce (API Media)
 import { cleSignature } from './_lib/ebay-signature.js';
@@ -1674,6 +1675,9 @@ async function handleOffre(b, ctx) {
   const ligneJ = ligneDe(JOURNAL_OFFRES, ctx);
   const jo = await lireDonnee(ligneJ, ctx.owner);
   if (jo === undefined) return { status: 503, body: { ok: false, reason: 'journal-pas-su', error: 'Je n\'ai pas pu relire les offres déjà envoyées — rien n\'a été envoyé.' } };
+  // (23 déc., ebay-parite) LE PLAFOND DE L'HEURE (15 offres / 60 min par compte, comme les favoris Vinted) : atteint ⇒ rien ne part.
+  const ph = offresDerniereHeure(jo);
+  if (ph.n >= OFFRES_PAR_HEURE) return { status: 429, body: { ok: false, reason: 'plafond-heure', libreA: ph.libreA, error: `${OFFRES_PAR_HEURE} offres envoyées dans l'heure sur ce compte : la suivante pourra partir à ${new Date(ph.libreA).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' })} — rien n'a été envoyé.` } };
   const deja = offreEnCours(jo, listingId);
   if (deja) return { status: 409, body: { ok: false, reason: 'deja-envoyee', error: `Une offre est déjà partie sur cette annonce le ${new Date(deja.at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} : elle court jusqu'au ${new Date(deja.jusqua).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} — rien n'a été envoyé.`, enCours: deja } };
   // On REVÉRIFIE chez eBay, au moment d'envoyer : l'écran a pu être ouvert il y
@@ -2498,6 +2502,11 @@ const tableauEbay=creerTableauEbay({fetcher:fetchEbay,accessToken:jetonDe,tradin
 // produit du catalogue, photos en écriture, confirmées, relues avant et après, journalisées).
 // (9 déc., lot ebay-retour-video) Le retour contrôlé (lecture + remboursement avec SA retenue) et la vidéo d'une annonce.
 const controleRetourEbay=creerControleRetourEbay({fetcher:fetchEbay,accessToken:jetonDe,tradingCall,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature()});
+// (23 déc., ebay-parite, chantier 13) L'article revenu d'un retour, remis en vente sous SON N° d'origine (RelistFixedPriceItem,
+// l'identifiant seul), sur SON toucher et SA vérification ; les mêmes gardes que « Remettre en vente » (identité 013, prix vu, déjà en vente).
+const retourRevente=creerRetourRevente({accessToken:jetonDe,tradingCall,apiOrigin:EBAY_API,lireDonnee,modifierDonnee,ligneDe,numerotation:numerotationVendeur,
+  json:(url,token)=>ebayJson(url,token,{Authorization:'IAF '+token,'X-EBAY-C-MARKETPLACE-ID':marcheCourant().marketplace}),   // Post-Order v2 : « IAF {jeton} », comme ebay-retour-controle.js
+  deja:(ctx,token,sku,verbe,mk)=>dejaChezEbay(ctx,token,sku,verbe,mk),devise:()=>marcheCourant().devise,lien:(id)=>lienAnnonce(marcheCourant(),id)});
 const videoEbay=creerVideoEbay({fetcher:fetchEbay,accessToken:jetonDe,tradingCall,marketplace:()=>marcheCourant().marketplace});
 const gestesEbay=creerGestesEbay({fetcher:fetchEbay,accessToken:jetonDe,tradingCall,lireXml:lireXmlEbay,jetonApplication,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace});
 // (9 déc., lot ebay-analyse) « Pourquoi ça ne vend pas », « Ton niveau vendeur », « Annonce plus visible » : lectures,
@@ -2816,6 +2825,8 @@ async function handleApp(req, res) {
       rembourserretour:(ctx)=>apresVenteEbay.rembourserRetour(b,ctx),
       retourcontrole:(ctx)=>controleRetourEbay.retourControle(b,ctx),
       rembourserpartiel:(ctx)=>controleRetourEbay.rembourserPartiel(b,ctx),
+      retourrevendreverif:(ctx)=>retourRevente.verifier(b,ctx),
+      retourrevendre:(ctx)=>retourRevente.revendre(b,ctx),
       videocreer:(ctx)=>videoEbay.creer(b,ctx),
       videomorceau:(ctx)=>videoEbay.morceau(b,ctx),
       videostatut:(ctx)=>videoEbay.statut(b,ctx),
@@ -2955,6 +2966,7 @@ async function handleApp(req, res) {
       // annonce (fin + remise en vente, SON toucher confirmé), et « Modifier plusieurs » UNE annonce à la fois (aperçu, puis SON toucher).
       dormantes: (ctx) => dormantesEbay.dormantes(b, ctx),
       recreer: (ctx) => dormantesEbay.recreer(b, ctx),
+      recreerfrais: (ctx) => dormantesEbay.recreerFrais(b, ctx),   // (23 déc., ebay-parite) les frais d'une recréation, à blanc
       groupelire: (ctx) => dormantesEbay.groupelire(b, ctx),
       groupe: (ctx) => dormantesEbay.groupe(b, ctx),
       // (4 déc., lot ebay-temps-reel) Réglages → eBay → « En direct » : l'état, et SON clic (activer / couper).
@@ -2998,7 +3010,7 @@ async function handleApp(req, res) {
         :'Je n\'ai pas pu relire sur quel site eBay ton compte est inscrit — rien n\'a été envoyé. Réessaie dans un moment.'});
       return;
     }
-    const commerciales=new Set(['etiquetteretour','etiqacheter','etiqannuler','facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher','europepublier','reclamationsuivi','reclamationrembourser','retourrecu','annulervendeur','expeditionmodifier','expeditioncreer']);
+    const commerciales=new Set(['etiquetteretour','etiqacheter','etiqannuler','facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher','europepublier','reclamationsuivi','reclamationrembourser','retourrecu','retourrevendre','annulervendeur','expeditionmodifier','expeditioncreer']);
     // (2 nov., audit « plateformes » P12) Publier et changer un prix ENGAGENT
     // (une annonce mise en vente, un prix qui vend) : comme `programmer`,
     // `retirer`, `regleoffre` et `modifierannonce`, le serveur exige la
