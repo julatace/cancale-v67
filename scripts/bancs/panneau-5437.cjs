@@ -6,6 +6,7 @@
 //      confirmation, `prixMiniCarte · poser` (58) part AVANT `publierAussiLancer` ; « Passer » ⇒ rien n'est rangé ;
 //   B. Paramètres : « Description : Coller / Taper » (Coller par défaut, un toucher écrit), l'ordre variable dit,
 //      « Garde l'ordinateur éveillé… » coché par défaut ; Cadence : favoris 15 au plus, « 15 par heure : la limite » ;
+//   D. (23 déc.) Cadence : « Republications par jour » 30 par défaut, 50 au plus, au-dessus de 30 ⇒ avertissement + confirmation ;
 //   C. Annonces : la série de republication EN PAUSE (« Vinted vérifie … »), puis après 24 h « Reprendre la série ».
 //  Mesuré : cibles ≥ 44 px, aucun débordement, aucune erreur de page. Captures (BANC_CAPTURES) à REGARDER.
 //  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` : rouge attendu.
@@ -28,7 +29,7 @@ const img = (c) => `https://images1.vinted.net/banc/${c}.jpg`;
 const ANN = Array.from({ length: 3 }, (_, i) => ({ id: String(7000000 + i), titre: ['Nike Air Max 90 blanches taille 42', 'Adidas Samba OG noires 40', 'New Balance 550 crème 41'][i], prix: 75 + i * 5, photo: img('a' + i), photos: [img('a' + i)], num: String(120 + i), jours: 3 + i, favoris: i, depuis: T0 - i * J, taille: String(40 + i), marque: 'Nike', etat: 'Très bon état', vues: 30 + i, description: '', mini: null, achat: i === 0 ? 49.99 : null, statut: 'en_vente' }));
 const listes = (atelier) => ({ ok: true, plateforme: 'vinted', compte: { id: '111', nom: 'shop_sophie' }, offres: [],
   annonces: { lu: T0 - 20 * MIN, aConfirmer: false, total: ANN.length, liste: ANN, toutes: ANN, nTous: ANN.length, statuts: { en_vente: 3, brouillon: 0, masque: 0, reserve: 0, vendu: 0, a_confirmer: 0 } },
-  automatisations: { cadence: { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60 } }, notifications: { vu: T0, liste: [] }, ventes: { lu: T0 - 10 * MIN, total: 0, liste: [] }, messages: { lu: T0 - 5 * MIN, liste: [] }, autres: null, atelier: atelier || null });
+  automatisations: { cadence: { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60, repubJour: 30 } }, notifications: { vu: T0, liste: [] }, ventes: { lu: T0 - 10 * MIN, total: 0, liste: [] }, messages: { lu: T0 - 5 * MIN, liste: [] }, autres: null, atelier: atelier || null });
 const ETAT = { ok: true, plateforme: 'vinted', capte: true, version: '5.437.0', code: '5.437.0', vrm: { ok: true, connecte: true, email: 'sophie@exemple.fr', cloisonne: true },
   site: { id: '111', nom: 'shop_sophie', choix: 'oui', jauge: { h: 12, maxH: 50, j: 40, maxJ: 200, complet: true }, favoris: null }, secu: { niveau: 'ok', texte: '' }, toutArrete: false, flux: { okAt: T0 - 3 * MIN }, liens: [], capteCoupe: false };
 const ligne = (champ, v, s) => ({ champ, etat: 'ok', vinted: v, site: s });
@@ -70,6 +71,7 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
           else if (msg.action === 'publierAussiLancer') rep = { accepte: true, jobId: 'j1' };
           else if (msg.action === 'publierAussiEtat') rep = { ok: true, job: { etat: 'en-cours', articles: [] } };
           else if (msg.action === 'prixMiniCarte') rep = msg.quoi === 'proposer' ? copie(pr) : { ok: true, poses: (msg.articles || []).length, relu: true };
+          else if (msg.action === 'reglageAuto' && msg.cle === 'vinted_cadence') rep = (msg.valeur && msg.valeur.repubJour > 30 && msg.confirme !== true) ? { ok: false, code: 'confirmation', repub: true, raison: 'Rien n’a changé : confirme plus de 30 republications par jour.' } : { ok: true };   // la règle du fond (reglageAutoNormalise)
           else if (msg.action === 'commeBleamLire') rep = copie(cbR);
           else if (msg.action === 'commeBleamPoser') { cbR = copie(cbR); Object.assign(cbR.reglages, msg.valeur || {}); rep = { ok: true, reglages: copie(cbR.reglages) }; }
           setTimeout(() => f && f(rep), 0);
@@ -152,14 +154,31 @@ const envoyes = (pg) => pg.evaluate(() => window.__envoyes.map((m) => ({ action:
         await t.pg.waitForTimeout(500);
         // 5.756 (22 déc., décision de Julien : aucun choix de chemin) : ni « Par la page / Formulaire » ni « Coller / Taper » (le
         //   réglage du seul formulaire) ; « Garde l’ordinateur éveillé » reste, coché par défaut.
+        // (23 déc.) Les Paramètres sont un menu (5.6xx) : chaque réglage s'ouvre par sa rangée (`data-par-sous-b`).
+        await clic(t.pg, '[data-par-sous-b="methode"]');
         const choix = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { repub: !!r.querySelector('[data-cb-repub], [data-cb-repub-choix]'), desc: !!r.querySelector('[data-cb-description], [data-cb-desc]'), ordre: !!r.querySelector('[data-cb-ordre]') }; });
         const ev = await t.pg.evaluate(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-cb-eveil]'); return c ? c.checked : null; });
         dit(!choix.repub && !choix.desc && !choix.ordre, `${T} · B : aucun choix de chemin (republication, description du formulaire) dans les Paramètres`, JSON.stringify(choix));
         dit(ev === true, `${T} · B : « Garde l’ordinateur éveillé… » coché par défaut`, JSON.stringify({ ev }));
         await defiler(t.pg, '[data-cb-eveil]'); await cap(t.pg, `${T}-parametres-republication`);
+        await clic(t.pg, '[data-par-retour]'); await clic(t.pg, '[data-par-sous-b="cadence"]');
         const fav = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const c = r.querySelector('[data-cad="favorisHeure"]'); const n = r.querySelector('[data-cad-fav-limite]'); return { max: c ? c.max : null, note: n ? n.innerText : '' }; });
         dit(fav.max === '15' && /15 par heure : la limite de Vinted/.test(fav.note), `${T} · B : Cadence — favoris 15 par heure au plus, « la limite de Vinted »`, JSON.stringify(fav));
         await defiler(t.pg, '[data-cad-fav-limite]'); await cap(t.pg, `${T}-parametres-cadence`);
+        // D. (23 déc. — Julien : « 30 par défaut ») les republications du jour : 30 par défaut, 50 au plus, au-dessus de 30 ⇒ SA confirmation.
+        const rj = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const c = r.querySelector('[data-cad="repubJour"]'); const n = r.querySelector('[data-cad-repub]'); return { max: c ? c.max : null, v: c ? c.value : null, note: n ? n.innerText : '', etat: n ? n.getAttribute('data-cad-repub') : null }; });
+        dit(rj.max === '50' && rj.v === '30' && rj.etat === 'defaut' && /30 par défaut, 50 au plus/.test(rj.note), `${T} · D : Cadence — republications 30 par jour par défaut, 50 au plus`, JSON.stringify(rj));
+        await t.pg.evaluate(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-cad="repubJour"]'); c.value = '50'; c.dispatchEvent(new Event('input', { bubbles: true })); c.dispatchEvent(new Event('change', { bubbles: true })); });
+        await t.pg.waitForTimeout(400);
+        const av = await t.pg.evaluate(() => { const n = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-cad-repub]'); return n ? [n.getAttribute('data-cad-repub'), n.innerText] : null; });
+        dit(av && av[0] === 'au-dessus' && /Au-delà de 30, Vinted peut te repérer/.test(av[1]), `${T} · D : à 50, l’avertissement court`, JSON.stringify(av));
+        await clic(t.pg, '[data-cad-enregistrer]');
+        const q = await mesure(t.pg, '[data-cad-confirme]');
+        dit(q.la && /Plus de 30 republications par jour sur ce compte/.test(q.texte), `${T} · D : « Enregistrer » ⇒ la confirmation « Plus de 30 republications par jour… »`, q.texte);
+        await defiler(t.pg, '[data-cad-confirme]'); await cap(t.pg, `${T}-parametres-repub-50`);
+        await clic(t.pg, '[data-cad-oui]');
+        const eD = (await t.pg.evaluate(() => window.__envoyes.filter((m) => m.action === 'reglageAuto' && m.cle === 'vinted_cadence')));
+        dit(eD.length === 2 && eD[0].confirme === false && eD[1].confirme === true && eD[1].valeur.repubJour === 50 && eD[1].valeur.actionsHeure === 50, `${T} · D : 50 part seulement avec SA confirmation, les autres réglages gardés`, JSON.stringify(eD.map((m) => [m.confirme, m.valeur && m.valeur.repubJour])));
         dit(!t.erreurs.length, `${T} · B : aucune erreur de page`, t.erreurs.join(' | '));
         await t.ctx.close();
       });

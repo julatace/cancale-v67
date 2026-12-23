@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'republier-30-jour': {
+    en: ['30 relists per day, up to 50', 'Set it in the extension’s Settings.'],
+    es: ['30 republicaciones al día, hasta 50', 'Se ajusta en Ajustes de la extensión.'],
+    it: ['30 ripubblicazioni al giorno, fino a 50', 'Si regola nelle Impostazioni dell’estensione.'],
+    de: ['30 Neueinstellungen pro Tag, bis 50', 'In den Einstellungen der Erweiterung.'],
+  },
   'comparer-periode': {
     en: ['Compared with the previous period', 'Sold and profit: the gap with last month or year.'],
     es: ['Comparado con el periodo anterior', 'Vendido y beneficio: la diferencia con el mes o año anterior.'],

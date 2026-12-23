@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.775.0';
+const CODE_VERSION = '5.776.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -59,10 +59,26 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 //    Espagne, Portugal, Autriche, Luxembourg, Irlande, Finlande, Slovaquie, Lituanie, Grèce, Croatie). Les pays dans une autre
 //    monnaie (Pologne, Tchéquie, Royaume-Uni, Hongrie, Roumanie, Suède, Danemark) ne sont PAS lus : l'app écarte et dit toute
 //    somme qui n'est pas en euros, jamais convertie (`montantCommande`). La garde reste le compte de l'ONGLET ouvert (`compteConnecte`).
+// ⚠️ 23 déc. (Julien : « Oui, pays en euros ») : Slovénie, Lettonie, Estonie RETIRÉES (train ext 16, « on n'invente rien ») :
+//    ni site joint ni source officielle de Vinted pour vinted.si/.lv/.ee ; à rajouter ici seulement une fois prouvées. CETTE
+//    liste est la SEULE : `node scripts/pays-vinted.cjs` la recopie dans chaque filtre d'adresse de l'extension, le manifeste,
+//    la base Orion et l'app (`--verifie` dans audit-pays-euro). Les pays dans une autre monnaie : `VINTED_PAYS_HORS_EURO`, lus
+//    seulement pour DIRE « pas pris en charge » (`paysVintedDe`), jamais pour lire ni agir.
 const VINTED_PAYS_EURO = ['be', 'nl', 'es', 'pt', 'at', 'lu', 'ie', 'fi', 'sk', 'lt', 'gr', 'hr'];
+const VINTED_PAYS_HORS_EURO = Object.freeze({ pl: 'PLN', cz: 'CZK', 'co.uk': 'GBP', hu: 'HUF', ro: 'RON', se: 'SEK', dk: 'DKK' });
 const VINTED_DOMAINS = ['www.vinted.fr', 'www.vinted.com', 'www.vinted.it', 'www.vinted.de', ...VINTED_PAYS_EURO.map((p) => `www.vinted.${p}`)];
 // Les onglets Vinted à chercher (`chrome.tabs.query`) : tous les sous-domaines de ces pays.
 const ONGLETS_VINTED = ['fr', 'com', 'it', 'de', ...VINTED_PAYS_EURO].map((p) => `https://*.vinted.${p}/*`);
+// Le pays Vinted d'une adresse : { pays, pris: true } (lu), { pays, pris: false, monnaie } (autre monnaie : rien n'y est lu,
+//    le panneau le DIT), ou null (pas Vinted). Un sous-domaine compte (www., api.) ; l'hôte doit FINIR par vinted.<pays>.
+function paysVintedDe(url) {
+  let h = ''; try { const u = new URL(String(url || '')); if (u.protocol !== 'https:') return null; h = u.hostname.toLowerCase(); } catch (_) { return null; }
+  const m = /(?:^|\.)vinted\.([a-z]{2,3}(?:\.[a-z]{2})?)$/.exec(h); if (!m) return null;
+  const p = m[1];
+  if (['fr', 'com', 'it', 'de', ...VINTED_PAYS_EURO].includes(p)) return { pays: p, pris: true };
+  if (Object.prototype.hasOwnProperty.call(VINTED_PAYS_HORS_EURO, p)) return { pays: p, pris: false, monnaie: VINTED_PAYS_HORS_EURO[p] };
+  return { pays: p, pris: false, monnaie: null };
+}
 
 // ══ 5.691 (17 déc., `etatunique`) — LE PAQUET INSTALLÉ : MESURÉ PAR LE PAQUET, JAMAIS PAR `typeof browser` ══════════════
 // Julien (17 déc., Chrome sur ordinateur) : « ça me met nouvelle version disponible et quand je télécharge, ça me met le
@@ -1143,7 +1159,7 @@ async function revenirApresLiaison(retour) {
 //  d'où il est parti (ou un onglet Vinted au repos, 5.455.2) passe devant sur ce lien ; sinon, un nouvel onglet.
 //  Jamais sur un échec, jamais à la simple réouverture de la fenêtre déjà connectée (un bouton « Ouvrir le panneau » y est).
 const PANNEAU_ACCUEIL = '/?vrm=panneau';
-const HOTE_PANNEAU = /^www\.vinted\.(fr|com|it|de|es|be|nl|lu|at|pt|pl|cz|lt|co\.uk)$/i;
+const HOTE_PANNEAU = /^www\.vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i;
 function originePanneau(u) { try { const x = new URL(String(u || '')); return x.protocol === 'https:' && HOTE_PANNEAU.test(x.hostname) ? x.origin : ''; } catch (_) { return ''; } }
 // 5.455.2 (banc e2e, 27 nov.) — JAMAIS UN ONGLET QU'IL EST EN TRAIN DE CHARGER OU D'UTILISER. Avant, sans onglet de départ,
 //  `ouvrirPanneauAccueil` prenait N'IMPORTE QUEL onglet vinted.fr ouvert (l'actif d'abord) et le menait au panneau : une page
@@ -1158,7 +1174,7 @@ const ongletAuRepos = (x) => !!x && !ongletEnCharge(x) && !x.active && !!origine
 //  (Vinted, Leboncoin, Vestiaire) qu'il regarde, SANS recharger la page (vrm-badge.js l'ouvre : `panneauConnexion`) ;
 //  la page n'a pas encore le script (ouverte avant l'installation) ⇒ le lien du panneau dans CET onglet ; ailleurs, un
 //  onglet vinted.fr neuf sur le panneau. Jamais vrm.center. Un onglet qui charge n'est jamais touché (5.455.2).
-const HOTE_SITE_PANNEAU = /^(?:[a-z0-9-]+\.)*(?:vinted\.(?:fr|com|it|de|es|be|nl|lu|at|pt|pl|cz|lt|co\.uk)|leboncoin\.fr|vestiairecollective\.com)$/i;
+const HOTE_SITE_PANNEAU = /^(?:[a-z0-9-]+\.)*(?:vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)|leboncoin\.fr|vestiairecollective\.com)$/i;
 function origineSitePanneau(u) { try { const x = new URL(String(u || '')); return x.protocol === 'https:' && HOTE_SITE_PANNEAU.test(x.hostname) ? x.origin : ''; } catch (_) { return ''; } }
 async function ouvrirPanneauConnexion(tab) {
   const o = tab && Number.isInteger(tab.id) && tab.id >= 0 ? origineSitePanneau(tab.url) : '';
@@ -4264,7 +4280,7 @@ const CONFIG_CHAMPS_COMMANDE = Object.freeze(['transaction_id', 'status', 'title
 const CONFIG_SEGMENT = /^(?:[a-z0-9][a-z0-9_-]{0,39}|\{n\}|v\{n\})$/;
 // Un mot d'ÉCRITURE dans un chemin ⇒ configuration refusée (une configuration ne désigne que des LECTURES).
 const CONFIG_MOT_ECRITURE = /^(?:delete|destroy|remove|send|reply|replies|accept|decline|reject|offer|offers|counter|mark_as\w*|bump|bumps|push_ups?|update|edit|create|new|cancel|complete|confirm|pay|payment|payments|checkout|refund|ship|shipment|label|labels|purchase|buy|like|likes|favourite|favourites|follow|block|report|upload|photos?|hide|unhide|messages|draft|drafts|publish|completion|auth|oauth|token|session|login|logout)$/;
-const CONFIG_HOTE = /^(?:www|api)\.vinted\.(?:fr|be|es|it|de|nl|pl|pt|lt|cz|sk|at|lu|co\.uk|com|se|fi|dk|ro|hu|hr|gr|ie)$/;
+const CONFIG_HOTE = /^(?:www|api)\.vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/;
 const CONFIG_NOM_CHAMP = /^[a-z_][a-zA-Z0-9_]{0,39}$/;
 const CONFIG_INTERDIT = /^(?:__proto__|prototype|constructor)$/;
 const CONFIG_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -5083,7 +5099,7 @@ function vigiePage(sourceUrl, httpStatus, corps) {
   try {
     if (!sourceUrl) return null;
     const f = formeRequete('GET', sourceUrl);
-    if (!f || !['www', 'api'].includes(f.h) || !/(^|\.)vinted\.(?:fr|com|it|de|es|be|nl|lu|at|pt|pl|cz|lt|co\.uk)$/i.test(new URL(String(sourceUrl), 'https://www.vinted.fr/').hostname)) return null;
+    if (!f || !['www', 'api'].includes(f.h) || !/(^|\.)vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i.test(new URL(String(sourceUrl), 'https://www.vinted.fr/').hostname)) return null;
     const st = Number(httpStatus) || 200;   // une capture sans statut est une réponse que la page a lue : 200
     if (corps && corps !== VIGIE_PAS_JSON && estErreurVinted(corps)) return VIGIE_STATUTS.includes(st) ? vigieObserver(f.c, st, null) : null;
     return vigieObserver(f.c, st, corps);
@@ -6472,6 +6488,17 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     }
     if (msg && msg.from === 'cancale-popup' && msg.action === 'ouvrirPanneauAccueil') {
       (async () => { const s = await loadSession(); if (!s || s.mort || !s.refresh_token) return { ok: false, code: 'pas-connecte' }; return ouvrirPanneauAccueil(Number.isInteger(msg.tab) ? msg.tab : null); })().then(sendResponse, () => sendResponse({ ok: false }));
+      return true;
+    }
+    // 23 déc. (« pays en euros ») : le pays Vinted de l'onglet sous l'icône — un pays dans une autre monnaie est DIT
+    //    « pas pris en charge » par la fenêtre ; rien n'y est lu (le manifeste ne l'ouvre pas, chaque filtre le refuse).
+    if (msg && msg.from === 'cancale-popup' && msg.action === 'paysOnglet') {
+      (async () => {
+        let url = typeof msg.url === 'string' ? msg.url.slice(0, 2000) : '';
+        if (!url) { try { const t = await chrome.tabs.query({ active: true, lastFocusedWindow: true }); url = (t && t[0] && t[0].url) || ''; } catch (_) { url = ''; } }
+        const p = paysVintedDe(url);
+        return p ? Object.assign({ ok: true }, p) : { ok: true, pays: null };
+      })().then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
     // 5.415 : la fenêtre de l'extension ne lit plus que l'état de la connexion (une source).
@@ -15602,14 +15629,14 @@ const ENLIGNE_ECHEC_RECENT_MS = 48 * 3600 * 1000;
 //    injectée vérifie elle-même `location.hostname` AVANT tout `fetch` et rend
 //    son origine ; une réponse qui ne vient pas de Vinted vaut « rien lu »
 //    (statut 0) — jamais une pause Vinted.
-const VINTED_HOTE = /(^|\.)vinted\.(fr|com|it|de|es|be|nl|lu|at|pt|pl|cz|lt|co\.uk)$/i;
+const VINTED_HOTE = /(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i;
 const ongletEstVinted = (t) => { try { return !!(t && t.id != null && !t.discarded && VINTED_HOTE.test(new URL(String(t.url || '')).hostname)); } catch (_) { return false; } };
 async function ongletVinted(prefere) {
   if (prefere != null) {
     try { const t = await chrome.tabs.get(prefere); if (ongletEstVinted(t) && t.status === 'complete') return t; } catch (_) {}
   }
   try {
-    const tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*', 'https://*.vinted.com/*'] });
+    const tabs = await chrome.tabs.query({ url: ONGLETS_VINTED });
     return (tabs || []).find((t) => ongletEstVinted(t) && t.status === 'complete') || null;
   } catch (_) { return null; }
 }
@@ -15725,7 +15752,7 @@ async function lecteurPublic(domain) {
             // Hors de Vinted, AUCUNE requête : un fetch relatif partirait chez l'autre site.
             const hote = String((L && L.hostname) || '');
             const origine = String((L && L.origin) || '');
-            if (!/(^|\.)vinted\.(fr|com|it|de|es|be|nl|lu|at|pt|pl|cz|lt|co\.uk)$/i.test(hote)) return { status: 0, ok: false, json: null, horsVinted: true, origine };
+            if (!/(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i.test(hote)) return { status: 0, ok: false, json: null, horsVinted: true, origine };
             try {
               const h = { accept: 'application/json' };
               if (csrfTok) h['x-csrf-token'] = csrfTok;
@@ -18322,7 +18349,7 @@ async function dressingParLaPage(tabId, domain, csrf, knownPid, activeUid0) {
 }
 async function pageActiveFetch() {
   let tabs = [];
-  try { tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*', 'https://*.vinted.com/*'] }); } catch (_) { return false; }
+  try { tabs = await chrome.tabs.query({ url: ONGLETS_VINTED }); } catch (_) { return false; }
   const tab = tabs.find((t) => t && t.id != null && !t.discarded && t.status === 'complete') || tabs.find((t) => t && t.id != null && !t.discarded);
   if (!tab) return false; // aucun onglet Vinted exploitable
   const domain = (() => { try { return new URL(tab.url).host; } catch (_) { return 'www.vinted.fr'; } })();
@@ -19187,7 +19214,7 @@ try {
 const RETOUR_VINTED_STORE = 'vrmRetourVinted';           // { at, uid }
 const CAPTURE_COMPLETE_STORE = 'vrmCaptureComplete';     // { [uid]: ms }
 const RETOUR_VINTED_MS = 3 * 60000;
-const RE_ONGLET_VINTED = /^https:\/\/([a-z0-9-]+\.)*vinted\.(fr|com|it|de|es|be|nl|pl|pt|lu|at|cz|sk|lt|co\.uk|ie|se|dk|fi|gr|hr|hu|ro)\//i;
+const RE_ONGLET_VINTED = /^https:\/\/([a-z0-9-]+\.)*vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)\//i;
 async function noterCaptureComplete(uid) {
   try {
     const m = (await chrome.storage.local.get(CAPTURE_COMPLETE_STORE))[CAPTURE_COMPLETE_STORE] || {};
@@ -19516,7 +19543,7 @@ async function santeAlarmes() {
   return l2 ? manque(l2).length > 0 : null;
 }
 async function santeVinted() {
-  let tabs = []; try { tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*', 'https://*.vinted.com/*', 'https://*.vinted.it/*', 'https://*.vinted.de/*'] }); } catch (_) { return null; }
+  let tabs = []; try { tabs = await chrome.tabs.query({ url: ONGLETS_VINTED }); } catch (_) { return null; }
   if (!(tabs || []).some((t) => t && t.id != null)) return null;   // aucun onglet : rien à regarder
   const uid = await compteConnecte();
   if (!/^\d{1,20}$/.test(String(uid || ''))) return null;
@@ -23378,7 +23405,7 @@ async function vintedPageModif(acc, methode, adresse, corps, options = {}) {
       const res = await executerMain(pg.tabId, async (m, adr, json, csrfFond, delai) => {
         const L = (typeof location !== 'undefined') ? location : null;
         const hote = String((L && L.hostname) || ''), origine = String((L && L.origin) || '');
-        if (!/(^|\.)vinted\.(fr|com|it|de|es|be|nl|lu|at|pt|pl|cz|lt|co\.uk)$/i.test(hote)) return { status: 0, ok: false, json: null, horsVinted: true, origine };
+        if (!/(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i.test(hote)) return { status: 0, ok: false, json: null, horsVinted: true, origine };
         // La liste blanche, relue DANS la page (défense en profondeur) : deux écritures, rien d'autre.
         const permis = (m === 'POST' && /^\/api\/v2\/item_upload\/attributes$/.test(adr)) || (m === 'PUT' && /^\/api\/v2\/item_upload\/items\/[1-9]\d{3,14}$/.test(adr));
         if (!permis) return { status: 0, ok: false, json: null, refuseePage: true, origine };
@@ -24274,7 +24301,7 @@ async function vintedPage(acc, method, endpoint, body, options = {}) {
       const res = await executerMain(pg.tabId, async (m, chemin, corps, csrfFond, delai) => {
         const L = (typeof location !== 'undefined') ? location : null;
         const hote = String((L && L.hostname) || ''), origine = String((L && L.origin) || '');
-        if (!/(^|\.)vinted\.(fr|com|it|de|es|be|nl|lu|at|pt|pl|cz|lt|co\.uk)$/i.test(hote)) return { status: 0, ok: false, json: null, horsVinted: true, origine };
+        if (!/(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i.test(hote)) return { status: 0, ok: false, json: null, horsVinted: true, origine };
         let csrf = '';
         try { const mt = typeof document !== 'undefined' && document.querySelector('meta[name="csrf-token"]'); csrf = (mt && mt.getAttribute('content')) || ''; } catch (_) {}
         if (!csrf) csrf = csrfFond || '';
@@ -24772,7 +24799,17 @@ function raisonSansPage(r) {
 }
 // (29 oct.) Quelques paires par jour et par compte, au début (sa décision avec
 // le modèle de Vintex). Fenêtre glissante de 24 h dans `chrome.storage.local`.
-const REPUB_PAR_JOUR = 50;   // 5.280 : il a republié 50 paires par jour avec Vintex sans aucune restriction (29 oct.)
+// ⚠️ 23 déc. (Julien : « 30 par défaut ») : 30 republications par jour et par compte PAR DÉFAUT (50 avant, 29 oct.) ; il peut
+//    monter jusqu'à 50 lui-même dans SA cadence (`vinted_cadence.comptes[uid].repubJour`, confirmation au-dessus de 30).
+//    REPUB_PAR_JOUR_MAX borne une liste reçue (jamais plus de 50 d'un coup) ; le plafond du compte est `plafondRepubJour`.
+const REPUB_PAR_JOUR = 30;
+const REPUB_PAR_JOUR_MAX = 50;
+// Le plafond du jour de CE compte : SA cadence (bornée 1–50), sinon 30. Cadence pas lue ⇒ 30 (jamais plus haut que le défaut).
+async function plafondRepubJour(uid) {
+  let c = null; try { c = await cadenceCompte(uid); } catch (_) { c = null; }
+  const v = Number(c && c.repubJour);
+  return Number.isInteger(v) && v >= 1 && v <= REPUB_PAR_JOUR_MAX ? v : REPUB_PAR_JOUR;
+}
 async function repubAujourdhui(uid) {
   try { const m = (await chrome.storage.local.get('vrmRepubJour')).vrmRepubJour || {}; const t = Date.now(); return (Array.isArray(m[uid]) ? m[uid] : []).filter((x) => typeof x === 'number' && t - x < 86400000); } catch (_) { return []; }
 }
@@ -24799,9 +24836,10 @@ async function gardeJourRepub(uid) {
   const base = await republieesEnBase(uid);
   if (base === null) return { code: QUOTA_BASE_PAS_LU, raison: "la base VRM n'a pas répondu : je ne peux pas compter les republications du jour sur ce compte (tous tes Chrome) — rien n'a été touché, réessaie dans un moment." };
   const l = base.length > loc.length ? base : loc;
-  if (l.length < REPUB_PAR_JOUR) return null;
+  const plafond = await plafondRepubJour(uid);
+  if (l.length < plafond) return null;
   const h = Math.max(1, Math.ceil((Math.min(...l) + 86400000 - Date.now()) / 3600000));
-  return { code: 'quota-jour', raison: `${REPUB_PAR_JOUR} ${motsExt().noms} republié${motsExt().e}s sur ce compte ces dernières 24 h — c'est la limite de VRM pour ne pas te faire repérer. La prochaine dans environ ${h} h. Rien n'a été touché.` };
+  return { code: 'quota-jour', plafond, raison: `${plafond} ${motsExt().noms} republié${motsExt().e}s sur ce compte ces dernières 24 h — c'est la limite de VRM pour ne pas te faire repérer. La prochaine dans environ ${h} h. Rien n'a été touché.` };
 }
 function idPhotoReponse(j) {
   const n = (v) => (typeof v === 'number' && isFinite(v) && v > 0) ? v : ((typeof v === 'string' && /^\d{1,15}$/.test(v)) ? Number(v) : null);
@@ -27243,7 +27281,7 @@ async function vintedPageRepub(acc, adresse, corps, options = {}) {
       const res = await executerMain(ot.tabId, async (adr, json, csrfFond, delai) => {
         const L = (typeof location !== 'undefined') ? location : null;
         const hote = String((L && L.hostname) || ''), origine = String((L && L.origin) || '');
-        if (!/(^|\.)vinted\.(fr|com|it|de|es|be|nl|lu|at|pt|pl|cz|lt|co\.uk)$/i.test(hote)) return { status: 0, ok: false, json: null, horsVinted: true, origine };
+        if (!/(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i.test(hote)) return { status: 0, ok: false, json: null, horsVinted: true, origine };
         const RE_J = /^[A-Za-z0-9_\-+/=.:]{16,300}$/;
         let csrf = '', source = '';
         try { const mt = typeof document !== 'undefined' && document.querySelector('meta[name="csrf-token"]'); const v = (mt && mt.getAttribute('content')) || ''; if (RE_J.test(v)) { csrf = v; source = 'meta'; } } catch (_) {}
@@ -34851,7 +34889,7 @@ async function changerPrixCarte(msg, sender) {
 //    réglage photo pour toutes (appliqué par le fond, `photoReglee`), la lettre ; « Lancer » range une FILE dans
 //    `chrome.storage.local` (un worker tué ne la perd pas, §4.9) que `atelierRepubTick` déroule une paire à la fois
 //    par `executerCommande` (`recreerVinted` : coffre → brouillon → suppression → mise en ligne, étapes datées,
-//    gardes, 50/jour). Un arrêt (captcha, frein, plafond, Tout arrêter) arrête la file, dit ; « Reprendre » une paire
+//    gardes, 30/jour par défaut, jusqu’à 50 confirmé). Un arrêt (captcha, frein, plafond, Tout arrêter) arrête la file, dit ; « Reprendre » une paire
 //    interrompue = `reprendreRepub` (relit chez Vinted, jamais deux en ligne).
 const ATELIER_CLE = 'vrmAtelierRepub';
 const ATELIER_ESPACE_MIN = [1, 120];       // minutes
@@ -34874,8 +34912,8 @@ async function atelierVerifier(msg, sender) {
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet vinted.fr.' };
   const uid = await compteConnecte('www.vinted.fr');
   if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte', raison: 'Le compte de l’onglet n’est pas lu.' };
-  const ids = [...new Set((Array.isArray(msg.ids) ? msg.ids : []).map(String).filter((x) => /^\d{4,15}$/.test(x)))].slice(0, REPUB_PAR_JOUR);
-  const tous = [...new Set((Array.isArray(msg.tous) ? msg.tous : ids).map(String).filter((x) => /^\d{4,15}$/.test(x)))].slice(0, REPUB_PAR_JOUR);
+  const ids = [...new Set((Array.isArray(msg.ids) ? msg.ids : []).map(String).filter((x) => /^\d{4,15}$/.test(x)))].slice(0, REPUB_PAR_JOUR_MAX);
+  const tous = [...new Set((Array.isArray(msg.tous) ? msg.tous : ids).map(String).filter((x) => /^\d{4,15}$/.test(x)))].slice(0, REPUB_PAR_JOUR_MAX);
   if (!ids.length) return { ok: false, code: 'vide', raison: 'Rien à vérifier.' };
   const prec = await atelierVerifLue();
   const verif = prec && prec.uid === String(uid) ? Object.assign({}, prec.paires) : {};
@@ -34936,7 +34974,7 @@ async function atelierLancer(msg, sender) {
 //    photo, la lettre) — la MÊME fonction pour « Lancer maintenant » et « Programmer à … » : une programmation
 //    garde EXACTEMENT ce que « Lancer » aurait lancé à cet instant.
 async function atelierPreparer(msg, uid) {
-  let ids = [...new Set((Array.isArray(msg.ids) ? msg.ids : []).map(String).filter((x) => /^\d{4,15}$/.test(x)))].slice(0, REPUB_PAR_JOUR);
+  let ids = [...new Set((Array.isArray(msg.ids) ? msg.ids : []).map(String).filter((x) => /^\d{4,15}$/.test(x)))].slice(0, REPUB_PAR_JOUR_MAX);
   if (!ids.length) return { ok: false, code: 'vide', raison: 'Aucune annonce choisie.' };
   // 5.746 (`offresplan`) : plus de republications choisies qu'il n'en reste à l'offre Gratuit ⇒ rien ne part (pas une moitié).
   { const rq = await refusSerieOffre('republication', ids.length); if (rq) return rq; }
@@ -37416,7 +37454,7 @@ async function piloteFavorisTick(maintenant = Date.now()) {
 // prendreDepart, marquerPasPartie, marquerFinie, pairesAuDepart, apercuRepub — src/repubProgramme.js et
 // src/republierReglages.js) : à l'heure qu'IL a écrite (fenêtre de 10 min, jamais rattrapée), sur le navigateur dont
 // l'ONGLET vinted.fr est sur le compte de la programmation, chaque condition est vérifiée (onglet, compte, frein de
-// Vinted, place dans les actions de l'heure, place dans les 50 republications du jour, aucun autre travail) ; une
+// Vinted, place dans les actions de l'heure, place dans les republications du jour (30 par défaut, SA cadence jusqu’à 50), aucun autre travail) ; une
 // seule manque — ou n'est pas sue — ⇒ RIEN ne part, « pas partie » avec la raison. Sinon le départ est PRIS
 // (comparer-et-échanger sur `vrm_repub_programme`) et les paires partent une par une, dans SON ordre, par le même
 // chemin que son clic (`executerCommande` : coffre → brouillon → suppression → mise en ligne, gardes comprises),
@@ -37450,7 +37488,8 @@ async function veilleRepubTick(maintenant = Date.now()) {
       const jauge = c3 == null || c3.code === 'stockage' ? null : c3.ok ? { n: 0, pourApp: GARDES_APP.GESTES_PAR_REPUB } : { n: Number(c3.n) || 0, pourApp: Number(c3.n) || 0 };
       const jour = GARDES_APP.ACTIONS_QUOTA.includes(p.action) ? await republieesEnBase(p.uid).then((l) => (Array.isArray(l) ? l.length : null)).catch(() => null) : 0;
       let occupe = false; try { occupe = !!(await lireEtatFavorisCarte() || {}).actif || (c3 && (c3.code === 'verification' || c3.code === 'tout-arrete')); } catch (_) { occupe = true; }
-      const manques = GARDES_APP.conditionsDepart({ prog: p, ext, jauge, jour, occupe, maintenant }).manques.slice();
+      const plafondJour = await plafondRepubJour(p.uid);   // (23 déc.) SA cadence : 30 par défaut, jusqu'à 50
+      const manques = GARDES_APP.conditionsDepart({ prog: p, ext, jauge, jour, occupe, maintenant, plafondJour }).manques.slice();
       if (manques.length) { await modifierLigneCas(GARDES_APP.LIGNE_PROGRAMME, (x) => sansRefusRepub(GARDES_APP.marquerPasPartie(x, p.uid, p.id, manques, Date.now()))); noterDiag('repub_prog_pas_partie'); faits.push({ id: p.id, etat: 'pas-partie', manques }); continue; }
       const moi = await idNavigateur();
       const pris = await modifierLigneCas(GARDES_APP.LIGNE_PROGRAMME, (x) => sansRefusRepub(GARDES_APP.prendreDepart(x, p.uid, p.id, moi, Date.now())));
@@ -43340,7 +43379,7 @@ async function etatIciPourApp(uid) {
   const u = String(uid || '');
   const t = Date.now();
   let tabs = [];
-  try { tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*', 'https://*.vinted.be/*', 'https://*.vinted.com/*', 'https://*.vinted.it/*', 'https://*.vinted.es/*', 'https://*.vinted.de/*', 'https://*.vinted.nl/*', 'https://*.vinted.pt/*', 'https://*.vinted.co.uk/*', 'https://*.leboncoin.fr/*', 'https://leboncoin.fr/*', 'https://*.vestiairecollective.com/*', 'https://vestiairecollective.com/*'] }); } catch (_) { tabs = null; }
+  try { tabs = await chrome.tabs.query({ url: [...ONGLETS_VINTED, 'https://*.leboncoin.fr/*', 'https://leboncoin.fr/*', 'https://*.vestiairecollective.com/*', 'https://vestiairecollective.com/*'] }); } catch (_) { tabs = null; }
   let onglets = null; const hotesVinted = new Set();
   if (Array.isArray(tabs)) {
     onglets = { vinted: 0, leboncoin: 0, vestiaire: 0 };
@@ -45879,7 +45918,7 @@ async function serveurTravailIci(onglet, maintenant = Date.now()) {
   return '';
 }
 async function serveurOnglet() {
-  let tabs = []; try { tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*', 'https://vinted.fr/*'] }); } catch (_) { tabs = []; }
+  let tabs = []; try { tabs = await chrome.tabs.query({ url: ONGLETS_VINTED }); } catch (_) { tabs = []; }
   const etat = (await serveurLire(SRV_ETAT)) || {};
   // 14 déc. : l'onglet de travail (épinglé lui aussi) n'est pris pour la veille que s'il n'y a pas d'autre onglet épinglé.
   let travail = null; try { const m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; travail = m && m.tabId != null ? m.tabId : null; } catch (_) { travail = null; }
@@ -47249,13 +47288,16 @@ async function accesBaseExt(s) {
 const PERMIS_CLE = 'vrmPermisGeste';
 const PERMIS_VERIF_TTL_MS = 60000, PERMIS_REPLI_MS = 15 * 60000;
 const SITES_PERMIS = { vinted: 'vinted', lbc: 'leboncoin', vc: 'vestiaire', leboncoin: 'leboncoin', vestiaire: 'vestiaire', ebay: 'ebay' };
+// ⚠️ 23 déc. (nouvelle grille : 9,99 € Essentiel / 19,99 € Tout VRM / 24,99 € Vinted + eBay « Bientôt ») : le TEXTE du serveur
+//    (`message`) est dit d'abord ; ces phrases ne sont qu'un repli et ne portent AUCUN prix (un prix codé ici finit faux).
+//    `audit-prix-extension` interdit « 10 € », « 20 € », « 25 € » écrits en dur dans vinted-sync-extension/.
 const PHRASES_PERMIS = {
   plateforme: 'Cette plateforme n’est pas dans ton offre VRM : rien n’est parti. Change d’offre dans VRM (Paramètres → Abonnement).',
-  plan: 'Ce geste fait partie des offres payantes de VRM : rien n’est parti. L’offre Extension (10 €) l’ouvre sans limite.',
-  quota: 'Tu as utilisé tes gestes gratuits du mois : rien n’est parti. L’offre Extension (10 €) les ouvre sans limite.',
+  plan: 'Pas compris dans ton offre : rien n’est parti. Les offres sont dans VRM (Paramètres → Abonnement).',
+  quota: 'Tu as utilisé tes gestes gratuits du mois : rien n’est parti. Les offres payantes les ouvrent sans limite (VRM → Paramètres → Abonnement).',
   // (21 déc., offres finales) Les comptes Vinted de l'offre (Gratuit 1, Extension 5) et Kops (Tout VRM seul).
-  comptes: 'Ce compte Vinted dépasse ceux de ton offre : rien n’est parti. Extension (10 €) : 5 comptes ; Tout VRM (20 €) : sans limite.',
-  kops: 'Kops est dans l’offre Tout VRM (20 €) : rien n’est lu. Change d’offre dans VRM (Paramètres → Abonnement).',
+  comptes: 'Ce compte Vinted dépasse ceux de ton offre : rien n’est parti. Change d’offre dans VRM (Paramètres → Abonnement).',
+  kops: 'Kops n’est pas compris dans ton offre : rien n’est lu. Change d’offre dans VRM (Paramètres → Abonnement).',
   filigrane: 'Avec Tout VRM : l’ancienne annonce reconnue et ton N° suivi. Change d’offre dans VRM (Paramètres → Abonnement).',
   'compte-inconnu': 'Je ne sais pas quel compte Vinted agit : rien n’est parti. Ouvre Vinted sur ce compte, puis réessaie.',
   'pas-su': 'VRM ne répond pas (réseau ou serveur), je ne sais pas si ton offre le permet : rien n’est parti. Vérifie ta connexion, puis réessaie dans une minute.',
@@ -47406,7 +47448,7 @@ async function refusSerieOffre(action, n) {
   if (q.reste === null) return { ok: false, code: 'quota-pas-su', quota: q, raison: `Je n’ai pas pu lire ce qui te reste ce mois-ci : rien n’est parti. Réessaie dans un moment.` };
   if (q.reste >= n) return null;
   return { ok: false, code: 'quota', quota: q, tarifs: OFFRE_TARIFS,
-    raison: q.reste === 0 ? `Plus de ${nom(2)} dans l’offre Gratuit : rien n’est parti.${quand} L’offre Extension (10 €) les ouvre sans limite.`
+    raison: q.reste === 0 ? `Plus de ${nom(2)} dans l’offre Gratuit : rien n’est parti.${quand} Les offres payantes les ouvrent sans limite (VRM → Paramètres → Abonnement).`
       : `Il te reste ${q.reste} ${nom(q.reste)} : tu en as choisi ${n}, rien n’est parti. Choisis-en ${q.reste} au plus.${quand}` };
 }
 async function garde(uid, acc, opts = {}) {
@@ -49165,7 +49207,7 @@ async function capterDatesVersementUn(uid, opts) {
 // (noté il y a moins d'une heure ; « pas su » ⇒ on regarde).
 async function tickVersements() {
   try {
-    const tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*'] });
+    const tabs = await chrome.tabs.query({ url: ONGLETS_VINTED });
     if (!tabs || !tabs.length) return 0;
     const uid = await activeUidForDomain(await domaineVintedOuvert());
     if (!uid) return 0;
@@ -49378,7 +49420,7 @@ async function commandesBoiteUn() {
     let abs = {};
     try { abs = (await chrome.storage.local.get(CMD_ABSENTE_STORE))[CMD_ABSENTE_STORE] || {}; } catch (_) { return 0; }
     if (!abs.sold && !abs.purchased) return 0;                             // l'ancienne liste répond : rien à faire ici
-    const tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*'] });
+    const tabs = await chrome.tabs.query({ url: ONGLETS_VINTED });
     if (!tabs || !tabs.length) return 0;
     const domain = await domaineVintedOuvert();
     const uid = await activeUidForDomain(domain);
@@ -49590,7 +49632,7 @@ async function declencheursTickUn() {
   let m;
   try { m = (await chrome.storage.local.get(DECLENCHEURS))[DECLENCHEURS] || {}; } catch (_) { return { saute: 'stockage' }; }
   if (!Object.keys(m).length) return { saute: 'rien' };
-  const tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*'] }).catch(() => null);
+  const tabs = await chrome.tabs.query({ url: ONGLETS_VINTED }).catch(() => null);
   if (!tabs || !tabs.length) return { saute: 'onglet' };
   const domain = await domaineVintedOuvert();
   const uid = await activeUidForDomain(domain);
@@ -49653,7 +49695,7 @@ async function moissonParAlarme() {
 // sous `gardeLecture` (compte de l'onglet, budget de LECTURE, pause, prudence).
 async function tickBordereaux() {
   try {
-    const tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*'] });
+    const tabs = await chrome.tabs.query({ url: ONGLETS_VINTED });
     if (!tabs || !tabs.length) return 0;
     const uid = await activeUidForDomain(await domaineVintedOuvert());
     if (!uid) return 0;
@@ -50142,7 +50184,7 @@ function planifierImport() {
 // compte capté — et seulement s'il reste quelque chose à lire.
 async function tickImport() {
   try {
-    const tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*'] });
+    const tabs = await chrome.tabs.query({ url: ONGLETS_VINTED });
     if (!tabs || !tabs.length) return 0;
     const uid = await activeUidForDomain(await domaineVintedOuvert());
     if (!uid) return 0;
@@ -54255,10 +54297,13 @@ const RA_MEMOIRE_MAX = 200000;
 // (21 nov., ext. 5.419 — Julien : « les trois minutes d'attente à chaque fois, ce n'est pas obligé, c'est beaucoup trop ») :
 // la pause PAR DÉFAUT entre deux messages aux favoris passe de 40–90 s à 20–60 s, toujours tirée au hasard, jamais deux
 // fois la même ; les autres défauts ne bougent pas.
-const RA_CADENCE_DEFAUT = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60 };
+// (23 déc. — Julien : « 30 par défaut ») `repubJour` : les REPUBLICATIONS par jour et par compte, 30 par défaut (50 avant) ;
+// il peut monter jusqu'à 50 lui-même (au-dessus de 30 ⇒ SA confirmation, une fois par hausse) ; un nombre qu'il a déjà posé
+// n'est jamais changé (absent de la demande ⇒ gardé tel quel).
+const RA_CADENCE_DEFAUT = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60, repubJour: 30 };
 // (22 nov., ext. 5.437 — Julien : « Vinted bloque au-delà de 15 messages aux favoris par heure ») : le maximum réglable
 // des favoris passe de 60 à 15 (la limite de Vinted) ; le défaut reste 15, les actions/h (50, max 100) ne bougent pas.
-const RA_CADENCE_BORNES = { favorisHeure: [1, 15], actionsHeure: [10, 100], parJour: [20, 1000], pauseMin: [20, 240], pauseMax: [20, 240] };
+const RA_CADENCE_BORNES = { favorisHeure: [1, 15], actionsHeure: [10, 100], parJour: [20, 1000], pauseMin: [20, 240], pauseMax: [20, 240], repubJour: [1, 50] };
 // La cadence d'UN compte, toujours complète (défauts pour ce qui n'est pas posé ou pas lisible).
 function cadenceDe(regle, uid) {
   const c = regle && typeof regle === 'object' && regle.comptes && typeof regle.comptes === 'object' ? regle.comptes[String(uid)] : null;
@@ -54555,9 +54600,15 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     }
     const pm = c.pauseMin != null ? c.pauseMin : RA_CADENCE_DEFAUT.pauseMin, px = c.pauseMax != null ? c.pauseMax : RA_CADENCE_DEFAUT.pauseMax;
     if (!(px > pm)) return { ok: false, code: 'bornes', raison: 'La pause doit rester une plage (au hasard) : le maximum au-dessus du minimum.' };
-    const plusVite = (c.favorisHeure || 0) > RA_CADENCE_DEFAUT.favorisHeure || (c.actionsHeure || 0) > RA_CADENCE_DEFAUT.actionsHeure || pm < RA_CADENCE_DEFAUT.pauseMin || (c.parJour != null && c.parJour > 200);
-    if (plusVite && confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’a changé : confirme la cadence plus rapide.' };
     const comptes = actuelle && typeof actuelle === 'object' && actuelle.comptes && typeof actuelle.comptes === 'object' ? Object.assign({}, actuelle.comptes) : {};
+    // (23 déc.) Les republications du jour : SON nombre déjà posé est gardé si la demande ne le porte pas ; monter au-dessus de
+    // 30 (et au-dessus de ce qu'il avait déjà posé) exige SA confirmation.
+    const avantC = comptes[uid] && typeof comptes[uid] === 'object' ? comptes[uid] : {};
+    const repAvant = Number.isInteger(Number(avantC.repubJour)) && Number(avantC.repubJour) >= RA_CADENCE_BORNES.repubJour[0] && Number(avantC.repubJour) <= RA_CADENCE_BORNES.repubJour[1] ? Number(avantC.repubJour) : null;
+    if (c.repubJour == null && repAvant != null) c.repubJour = repAvant;
+    const repubPlus = c.repubJour != null && c.repubJour > RA_CADENCE_DEFAUT.repubJour && c.repubJour > (repAvant != null ? repAvant : RA_CADENCE_DEFAUT.repubJour);
+    const plusVite = (c.favorisHeure || 0) > RA_CADENCE_DEFAUT.favorisHeure || (c.actionsHeure || 0) > RA_CADENCE_DEFAUT.actionsHeure || pm < RA_CADENCE_DEFAUT.pauseMin || (c.parJour != null && c.parJour > 200) || repubPlus;
+    if (plusVite && confirme !== true) return { ok: false, code: 'confirmation', raison: repubPlus ? 'Rien n’a changé : confirme plus de 30 republications par jour.' : 'Rien n’a changé : confirme la cadence plus rapide.', ...(repubPlus ? { repub: true } : {}) };
     comptes[uid] = Object.assign(c, { at: Number(maintenant) || 0 });
     return { ok: true, valeur: { v: 1, comptes } };
   }
@@ -55365,7 +55416,7 @@ var __gardesApp = (() => {
   var AVANCE_MIN_MS = 2 * 6e4;
   var AVANCE_MAX_MS = 7 * 864e5;
   var MAX_PAIRES = 50;
-  var REPUB_PAR_JOUR = 50;
+  var REPUB_PAR_JOUR = 30;
   var GESTES_PAR_REPUB = 3;
   var ACTIONS_PROGRAMMABLES = ["recreer", "versBrouillon", "modifier", "enLigne"];
   var ACTIONS_QUOTA = ["recreer", "versBrouillon"];
@@ -55430,7 +55481,8 @@ var __gardesApp = (() => {
     if (e.uidOnglet === void 0 || e.uidOnglet === null || e.uidOnglet === "") return e.present ? "autre-compte" : "non";
     return String(e.uidOnglet) === String(prog.uid) ? "oui" : "autre-compte";
   }
-  function conditionsDepart({ prog, ext, jauge, jour, occupe = false, maintenant = Date.now() }) {
+  function conditionsDepart({ prog, ext, jauge, jour, occupe = false, maintenant = Date.now(), plafondJour = null }) {
+    const pj = Number.isInteger(Number(plafondJour)) && Number(plafondJour) >= 1 && Number(plafondJour) <= MAX_PAIRES ? Number(plafondJour) : REPUB_PAR_JOUR;
     const m = [];
     const e = ext || {};
     if (!e.present) m.push({ cle: "extension" });
@@ -55450,7 +55502,7 @@ var __gardesApp = (() => {
     else if (Number(jauge.pourApp) - Number(jauge.n) < GESTES_PAR_REPUB) m.push({ cle: "plafond", detail: `${Number(jauge.n)}` });
     if (ACTIONS_QUOTA.includes(prog.action)) {
       if (jour == null || !Number.isFinite(Number(jour))) m.push({ cle: "jour-passu" });
-      else if (Number(jour) + prog.ids.length > REPUB_PAR_JOUR) m.push({ cle: "jour", detail: `${Math.max(0, REPUB_PAR_JOUR - Number(jour))}` });
+      else if (Number(jour) + prog.ids.length > pj) m.push({ cle: "jour", detail: `${Math.max(0, pj - Number(jour))}` });
     }
     if (occupe) m.push({ cle: "occupe" });
     return { ok: m.length === 0, manques: m };
@@ -74373,7 +74425,7 @@ async function copieEnRetrait() {
 }
 // content.js de CETTE copie a vu l'annonce d'une AUTRE copie sur la page (vinted.fr) : notée 15 min.
 async function noterCopieVue(d, sender) {
-  if (!sender || sender.id !== copieDeMoi().id || !sender.tab || !/^https:\/\/([a-z0-9-]+\.)*vinted\.(fr|com|it|de)\//i.test(String(sender.tab.url || ''))) return { ok: false };
+  if (!sender || sender.id !== copieDeMoi().id || !sender.tab || !/^https:\/\/([a-z0-9-]+\.)*vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)\//i.test(String(sender.tab.url || ''))) return { ok: false };
   const id = String((d && d.id) || '');
   if (!COPIE_ID_RE.test(id) || id === copieDeMoi().id) return { ok: false };
   const c = { origine: d.origine === 'boutique' ? 'boutique' : 'main', version: VERSION_RE.test(String(d.version || '')) ? String(d.version) : '0.0.0', at: Date.now() };
@@ -74616,7 +74668,7 @@ async function navigateurCompat() {
   const vintedRep = flux && Number(flux.okAt) > 0 ? 'ok' : 'passu';
   // Les EFFETS d'un bloqueur (boucliers de Brave, bloqueur de pub), mesurés sur les onglets vinted.fr ouverts.
   let onglets = null, vus = {};
-  try { onglets = await chrome.tabs.query({ url: ['https://*.vinted.fr/*', 'https://*.vinted.com/*', 'https://*.vinted.it/*', 'https://*.vinted.de/*'] }); } catch (_) { onglets = null; }
+  try { onglets = await chrome.tabs.query({ url: ONGLETS_VINTED }); } catch (_) { onglets = null; }
   try { vus = (await chrome.storage.local.get(CONTENU_VU))[CONTENU_VU] || {}; } catch (_) { vus = {}; }
   const bloque = onglets ? effetsBloqueur(onglets, vus, flux, Date.now(), VIE_DU_FOND) : null;
   const items = [
@@ -74648,7 +74700,7 @@ async function preteEtat() {
   const points = [];
   const e = await avecDelai(etatConnexion(), 4000, null).catch(() => null);
   points.push({ k: 'vrm', e: !e ? 'passu' : e.etat === 'connecte' ? 'ok' : (e.etat === 'renouvellement' || e.etat === 'pause') ? 'passu' : 'geste' });
-  let tabs = null; try { tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*', 'https://*.vinted.com/*', 'https://*.vinted.it/*', 'https://*.vinted.de/*'] }); } catch (_) { tabs = null; }
+  let tabs = null; try { tabs = await chrome.tabs.query({ url: ONGLETS_VINTED }); } catch (_) { tabs = null; }
   points.push({ k: 'onglet', e: tabs === null ? 'passu' : tabs.length ? 'ok' : 'geste' });
   if (tabs && tabs.length) {
     let dom = 'www.vinted.fr'; try { dom = new URL(tabs[0].url).hostname; } catch (_) {}
