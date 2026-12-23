@@ -53482,6 +53482,9 @@ async function raEtatIA(langue = 'fr', { offre: lireOffre = true } = {}) {
 }
 const raLireJson = (t) => { const x = String(t == null ? '' : t), a = x.indexOf('{'), b = x.lastIndexOf('}'); if (a < 0 || b <= a) return null; try { const o = JSON.parse(x.slice(a, b + 1)); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch (_) { return null; } };
 async function raTourChrome(systeme, texte, schema, langue) {
+  // (23 déc., train ext 15) la porte de l'offre AUSSI ici (<ia-offre>, le plan posé par le serveur, comme `iaPermise` de l'app) :
+  //    un appel direct ne fait jamais parler l'IA de Chrome hors de Tout VRM / Illimité, ni quand on ne sait pas.
+  if ((await iaDansOffre().catch(() => 'pas-su')) !== 'oui') return null;
   const api = raApiIA();
   if (!api) { const r = await raHorsEcran({ quoi: 'demande', systeme, texte, schema, options: raOptionsLangue(langue) }); return r && r.ok ? raLireJson(r.sortie) : null; }
   let s = null;
