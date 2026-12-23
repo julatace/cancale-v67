@@ -120,6 +120,9 @@ import { commandeEbayEngagee as commandeEbayEngageeRegle } from '../../api/_lib/
 import { heuresDeVente, prochaineMeilleureHeure, commandesDuCompte } from '../ebay/meilleureHeure.js';   // (9 déc., lot ebay-heure-delai) la mise en ligne à la bonne heure
 import { motsInsecables } from '../motsInsecables.jsx';
 import { MarqueNouveau } from '../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : une commande eBay captée pas encore vue
+import { aspectsDepuisFiche } from '../ebay/vintedVersEbay.js';   // (23 déc., ebay-innov) remplir depuis la fiche, en un toucher
+import { QualiteFormulaire } from '../ebay/QualiteAnnonce.jsx';   // (23 déc., ebay-innov) la qualité de l'annonce avant de publier
+import { iaHorsOffre } from '../abonnement/IaHorsOffre.jsx';   // (23 déc., ebay-innov) les aides à la publication dès 19,99 €
 import { AFaireSite } from '../plateformes/AFaireSite.jsx';   // (14 nov., refonte visible) « À faire · N › »
 import { BarreOutils, Filtres } from '../ui/index.js';   // (14 nov., passe 2) « Gel-1130 » ne se coupe pas au trait d'union
 const FactureEbayParesseuse = lazySur(() => import('../FactureAutres.jsx').then((m) => ({ default: m.FactureAutreVente })));
@@ -1994,6 +1997,16 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
               <ChipsModeles site="ebay" valeur={desc} surChange={setDesc} champ={refDescEb} vars={{ titre, prix: Number(String(prix).replace(',', '.')), numero: (pairSel && pairSel.num) || numeroBrouillon, taille: pairSel && pairSel.tailleVinted, marque: (pairSel && pairSel.marque) || (asp && (asp.Marque || asp.Brand)) }}/>
               <textarea ref={refDescEb} value={desc} onChange={e => setDesc(e.target.value)} rows={4} placeholder={tr('td.etatParticularitesAuthenticiteTitre')} style={{ ...inp, resize: 'vertical', lineHeight: 1.5 }} />
             </BlocEbay>
+
+            {/* (23 déc., ebay-innov chantiers 9-10) LA QUALITÉ DE L'ANNONCE : note sur 100, ce qui manque nommé, correction en un
+                toucher (titre fait pour la recherche, caractéristiques depuis la fiche). Ouverte dès 19,99 € ; en dessous, éteinte. */}
+            <QualiteFormulaire titre={titre} attributs={cat.attributs} valeurs={asp} photos={urls.length} description={desc}
+              fiche={{ marque: (pairSel && pairSel.marque) || '', taille: (pairSel && pairSel.taille) || '', couleur: (pairSel && pairSel.couleur) || '' }}
+              etat={(cat.conditions && (cat.conditions.find((c) => c.id === cond) || {}).label) || ''} horsOffre={iaHorsOffre()}
+              surTitre={(t) => { setTitre(t.slice(0, 80)); setCheck(null); }}
+              surAspects={() => { const r = aspectsDepuisFiche(cat.attributs, { marque: (pairSel && pairSel.marque) || '', taille: (pairSel && pairSel.tailleVinted) || '', couleur: (pairSel && pairSel.couleur) || '', genre: (pairSel && pairSel.genre) || '' });
+                setAsp((v) => { const n = { ...v }; for (const [k, x] of Object.entries(r.aspects)) if (!String(n[k] || '').trim()) n[k] = x; return n; }); setCheck(null); allerAuBloc('aspects'); }}
+              surAller={(b) => { if (b === 'description') { try { refDescEb.current && refDescEb.current.focus(); } catch (_) {} } else allerAuBloc(b); }}/>
 
             {/* Vérif à blanc : eBay contrôle tout et donne les frais, sans rien créer. */}
             {/* Les frais LUS PAR NOM (5 octobre) : le total est `ListingFee`,

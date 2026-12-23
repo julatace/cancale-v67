@@ -15,13 +15,21 @@ import { Groupe, Rangee, Bouton, Feuille, Pourquoi, Vignette, Plaque } from '../
 import { tr, monnaie } from '../i18n/index.js';
 import { TITRE_MAX } from './europe.js';
 import { traductionPresente } from '../TraduireLocal.jsx';
+// (23 déc., ebay-innov chantier 7) LE PRIX ET LE PORT PAR PAYS : SA règle (euros) ou SON prix en livres (eBay.co.uk), SA
+// politique d'expédition — la même règle que le serveur (src/ebay/europePrix.js), qui la refait avant d'envoyer.
+import { prixSurSite, reglePays, centimesSaisis, POURCENT_MIN, POURCENT_MAX } from './europePrix.js';
+import { textesInnov } from './innovTextes.js';
 import './espace-ebay.css';
+import './innov.css';
 
-const eur = (c) => (Number.isInteger(c) ? monnaie(c / 100, 'EUR') : '—');
+textesInnov();
+
+const eur = (c, devise = 'EUR') => (Number.isInteger(c) ? monnaie(c / 100, devise) : '—');
 const numDeSku = (sku) => { const m = /^VRM-([A-Za-z]?\d{1,6})$/i.exec(String(sku || '').trim()); return m ? m[1].toUpperCase() : ''; };
 const prixC = (p) => { const n = Number(String(p == null ? '' : p).replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
-const NOMS_SITES = { DE: 'eBay.de', IT: 'eBay.it', ES: 'eBay.es' };
-const GESTES_REFUS = new Set(['prix-change', 'deja', 'compte-pas-eligible', 'aspects', 'titre-long']);
+const NOMS_SITES = { DE: 'eBay.de', IT: 'eBay.it', ES: 'eBay.es', GB: 'eBay.co.uk' };
+const GESTES_REFUS = new Set(['prix-change', 'deja', 'compte-pas-eligible', 'aspects', 'titre-long', 'prix-livres', 'choix-port-offert', 'choix-absent']);
+const MODES = ['meme', 'pourcent', 'montant'];
 
 // Traduire sur l'appareil (pure, le traducteur passé en argument pour les bancs). Rend le texte traduit, ou null
 // (pas de traducteur, langue indisponible, échec) — jamais un texte à moitié traduit.
@@ -45,8 +53,21 @@ function FeuilleSite({ source, site, onFermer, appel, corpsCompte, confirmer, su
   const [trad, setTrad] = React.useState(traductionPresente() ? '' : 'absent');
   const [frais, setFrais] = React.useState(undefined);       // undefined pas vérifié · null pas dit · centimes
   const [msg, setMsg] = React.useState('');
-  const corps = () => ({ site: site.site, itemId: source.itemId, titre: titre.trim(), description, aspects, prixVuC: source.prixC, ...corpsCompte() });
-  const phraseRefus = (j) => (j && GESTES_REFUS.has(j.reason) ? tr('ebayEurope.err.' + j.reason) : (j && j.error) || tr('ebayEurope.err.autre'));
+  const livres = site.devise === 'GBP';
+  const r0 = reglePays(site.site, site.regle);
+  const [mode, setMode] = React.useState(livres ? 'saisi' : r0.mode);
+  const [valeur, setValeur] = React.useState(r0.mode === 'pourcent' ? String(r0.valeur) : r0.mode === 'montant' ? String(r0.valeur / 100).replace('.', ',') : '');
+  const [saisi, setSaisi] = React.useState('');
+  const [politique, setPolitique] = React.useState(site.politique ? site.politique.id : '');
+  // SA règle, lue strictement : un écart illisible n'est jamais deviné (le prix reste celui d'origine et l'écran le dit).
+  const regle = livres ? null : mode === 'pourcent' ? { mode, valeur: Number(valeur) } : mode === 'montant' ? { mode, valeur: (() => { const neg = /^\s*-/.test(valeur); const c = centimesSaisis(String(valeur).replace(/^\s*[-+]/, '')); return c == null ? NaN : neg ? -c : c; })() } : { mode: 'meme' };
+  const regleLue = livres ? null : reglePays(site.site, regle);
+  const ecartIllisible = !livres && mode !== 'meme' && regleLue.mode === 'meme';
+  const px = prixSurSite({ site: site.site, prixSourceC: source.prixC, regle: regleLue, saisiC: livres ? centimesSaisis(saisi) : null });
+  const devise = livres ? 'GBP' : 'EUR';
+  const corps = () => ({ site: site.site, itemId: source.itemId, titre: titre.trim(), description, aspects, prixVuC: px.ok ? px.prixC : 0,
+    ...(livres ? { prixSaisiC: px.ok ? px.prixC : null } : { regle: regleLue }), politiqueId: politique, ...corpsCompte() });
+  const phraseRefus = (j) => (j && GESTES_REFUS.has(j.reason) ? tr(['prix-livres', 'choix-port-offert', 'choix-absent'].includes(j.reason) ? 'ebi.eu.err.' + j.reason : 'ebayEurope.err.' + j.reason) : (j && j.error) || tr('ebayEurope.err.autre'));
   const traduire = async () => {
     setTrad('encours');
     const r = await traduireSurAppareil([titre, description], source.langue || 'fr', site.langue);
@@ -60,7 +81,8 @@ function FeuilleSite({ source, site, onFermer, appel, corpsCompte, confirmer, su
   };
   const publier = async () => {
     setMsg('');
-    const ok = await confirmer({ title: tr('ebayEurope.conf.titre', { site: site.nom, prix: eur(source.prixC) }), desc: tr('ebayEurope.conf.desc'), ok: tr('ebayEurope.conf.ok'), cancel: tr('ebayEurope.annuler') });
+    if (!px.ok) return;
+    const ok = await confirmer({ title: tr('ebayEurope.conf.titre', { site: site.nom, prix: eur(px.prixC, devise) }), desc: tr(livres ? 'ebi.eu.conf.livres' : 'ebi.eu.conf.euros'), ok: tr('ebayEurope.conf.ok'), cancel: tr('ebayEurope.annuler') });
     if (!ok) return;
     const { j } = await appel({ action: 'europepublier', ...corps(), confirme: true });
     if (j && j.ok) { surPubliee(site.site, j); onFermer(); } else setMsg(phraseRefus(j));
@@ -69,9 +91,42 @@ function FeuilleSite({ source, site, onFermer, appel, corpsCompte, confirmer, su
   const requisVides = (site.aspects || []).filter((a) => a.requis && !String(aspects[a.nom] || '').trim());
   return (
     <Feuille ouverte onFermer={onFermer} titre={site.nom} detente="pleine" attrs={{ 'data-europe-feuille': site.site }}
-      pied={<Bouton variante="plein" large onClick={publier} indisponible={!long || long > TITRE_MAX || !description.trim() || requisVides.length > 0}
-        raison={requisVides.length ? tr('ebayEurope.err.aspects') : ''} attrs={{ 'data-europe-publier': site.site }}>{tr('ebayEurope.publier')} · {eur(source.prixC)}</Bouton>}>
+      pied={<Bouton variante="plein" large onClick={publier} indisponible={!long || long > TITRE_MAX || !description.trim() || requisVides.length > 0 || !px.ok || ecartIllisible}
+        raison={requisVides.length ? tr('ebayEurope.err.aspects') : !px.ok ? tr('ebi.eu.prix.' + (px.raison || 'a-saisir')) : ''} attrs={{ 'data-europe-publier': site.site }}>{tr('ebayEurope.publier')} · {px.ok ? eur(px.prixC, devise) : '—'}</Bouton>}>
       <div className="ebt-europe-feuille">
+        <fieldset className="ebt-europe-prix" data-europe-prix={site.site} data-europe-prix-c={px.ok ? px.prixC : ''} data-europe-devise={devise}>
+          <legend>{tr('ebi.eu.prix.titre')}</legend>
+          {livres ? (
+            <label className="ebt-europe-champ">
+              <span>{tr('ebi.eu.prix.livres')}</span>
+              <input className="ebt-europe-saisie" inputMode="decimal" value={saisi} placeholder="0,00" onChange={(e) => { setSaisi(e.target.value); setFrais(undefined); }} data-europe-livres={site.site}/>
+            </label>
+          ) : (<>
+            <div className="ebt-europe-modes" role="radiogroup" aria-label={tr('ebi.eu.prix.titre')}>
+              {MODES.map((m) => <button key={m} type="button" role="radio" aria-checked={mode === m} className="ebt-europe-mode" data-europe-mode={m}
+                onClick={() => { setMode(m); setFrais(undefined); }}>{tr('ebi.eu.mode.' + m)}</button>)}
+            </div>
+            {mode !== 'meme' ? (
+              <label className="ebt-europe-champ">
+                <span>{tr(mode === 'pourcent' ? 'ebi.eu.ecart.pourcent' : 'ebi.eu.ecart.montant', { min: POURCENT_MIN, max: POURCENT_MAX })}</span>
+                <input className="ebt-europe-saisie" inputMode="decimal" value={valeur} placeholder={mode === 'pourcent' ? '+10' : '+5'} onChange={(e) => { setValeur(e.target.value); setFrais(undefined); }} data-europe-ecart={site.site}/>
+              </label>
+            ) : null}
+          </>)}
+          <p className="ebt-europe-prix-final" role="status">
+            <b data-europe-prix-final="">{px.ok ? eur(px.prixC, devise) : '—'}</b>
+            <span>{ecartIllisible ? tr('ebi.eu.ecart.illisible') : px.ok ? (livres ? tr('ebi.eu.prix.tonPrix') : mode === 'meme' ? tr('ebi.eu.prix.meme', { prix: eur(source.prixC) }) : tr('ebi.eu.prix.regle', { prix: eur(source.prixC) })) : tr('ebi.eu.prix.' + (px.raison || 'a-saisir'))}</span>
+          </p>
+          {Array.isArray(site.politiques) && site.politiques.length > 1 ? (
+            <label className="ebt-europe-champ">
+              <span>{tr('ebi.eu.port')}</span>
+              <select className="ebt-europe-saisie" value={politique} onChange={(e) => { setPolitique(e.target.value); setFrais(undefined); }} data-europe-politique={site.site}>
+                {site.politiques.map((p) => <option key={p.id} value={p.id}>{p.nom || p.id}</option>)}
+              </select>
+            </label>
+          ) : site.politique ? <p className="ebt-europe-note">{tr('ebi.eu.portUn', { nom: site.politique.nom || site.politique.id })}</p> : null}
+          <Pourquoi>{tr(livres ? 'ebi.eu.pourquoi.livres' : 'ebi.eu.pourquoi.euros')}</Pourquoi>
+        </fieldset>
         <div className="ebt-europe-trad" data-europe-trad={trad || 'pret'}>
           {trad === 'absent' ? <p className="ebt-europe-note">{tr('ebayEurope.trad.absent')}</p>
             : <Bouton variante="teinte" onClick={traduire} chargement={trad === 'encours'} attrs={{ 'data-europe-traduire': site.site }}>{tr('ebayEurope.traduire')}</Bouton>}
@@ -98,7 +153,7 @@ function FeuilleSite({ source, site, onFermer, appel, corpsCompte, confirmer, su
         ) : null}
         <div className="ebt-europe-verif">
           <Bouton variante="teinte" onClick={verifier} attrs={{ 'data-europe-verifier': site.site }}>{tr('ebayEurope.verifier')}</Bouton>
-          {frais !== undefined ? <span data-europe-frais={frais == null ? 'passu' : frais}>{frais == null ? tr('ebayEurope.fraisPasSu') : tr('ebayEurope.frais', { frais: eur(frais) })}</span> : null}
+          {frais !== undefined ? <span data-europe-frais={frais == null ? 'passu' : frais}>{frais == null ? tr('ebayEurope.fraisPasSu') : tr('ebayEurope.frais', { frais: eur(frais, devise) })}</span> : null}
         </div>
         {msg ? <p className="ebt-europe-msg" role="alert" data-europe-msg="">{msg}</p> : null}
       </div>
@@ -119,6 +174,7 @@ export default function VendreEurope({ annonces, appel, corpsCompte = () => ({})
   }, [appel, corpsCompte]);
   React.useEffect(() => { if (choisie) lire(choisie); }, [choisie, lire]);
   // Seulement ses annonces EN EUROS portant un N° : sans identité, une vente ailleurs ne saurait pas les retirer.
+  // (23 déc.) eBay.co.uk rejoint les sites d'arrivée ; l'annonce d'ORIGINE reste en euros (rien n'est converti).
   const candidates = Array.isArray(annonces) ? annonces.filter((a) => a && a.itemId && numDeSku(a.sku) && (!a.currency || a.currency === 'EUR')).slice(0, 40) : annonces;
   const site = prep && ouvert ? prep.sites.find((s) => s.site === ouvert) : null;
   return (
@@ -149,6 +205,7 @@ export default function VendreEurope({ annonces, appel, corpsCompte = () => ({})
                 const url = fait ? fait.url : s.url;
                 return (
                   <Rangee key={s.site} titre={s.nom || NOMS_SITES[s.site] || s.site} sousTitre={fait ? tr('ebayEurope.publiee', { site: s.nom || NOMS_SITES[s.site] }) : tr('ebayEurope.etat.' + etat)} sousLignes={2}
+                    valeur={etat === 'pret' ? (Number.isInteger(s.prixC) ? eur(s.prixC, s.devise || 'EUR') : s.devise === 'GBP' ? tr('ebi.eu.aPoser') : null) : null}
                     attrs={{ 'data-europe-site': s.site, 'data-europe-etat': etat }}
                     fin={etat === 'pret' ? <Bouton variante="teinte" taille="compact" onClick={() => setOuvert(s.site)} attrs={{ 'data-europe-preparer': s.site }}>{tr('ebayEurope.preparer')}</Bouton>
                       : etat === 'deja' && url ? <a className="ebt-lien" href={url} target="_blank" rel="noreferrer">{tr('ebayEurope.voir')}</a>
