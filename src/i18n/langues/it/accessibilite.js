@@ -6,4 +6,5 @@ export default {
   "a11y.enLigneSur": "Online su {site}",
   "a11y.conversationSur": "Conversazione {site}",
   "a11y.filMessages": "Filo di messaggi",
+  "a11y.enCours": "Questa azione è in corso. Attendi il risultato prima di riprovare.",
 };

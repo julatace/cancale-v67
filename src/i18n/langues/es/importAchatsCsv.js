@@ -6,6 +6,7 @@ export default {
   "aic.glisser": "Suelta el archivo aquí",
   "aic.choisir": "Elegir un archivo",
   "aic.erreur.lourd": "Archivo demasiado grande (20 MB máx.).",
+  "aic.erreur.json": "Archivo JSON ilegible: hace falta una lista de objetos (un anuncio por objeto).",
   "aic.erreur.format": "Expórtalo en «CSV sin formato» y vuelve a intentarlo.",
   "aic.erreur.vide": "No se leyó ninguna fila.",
   "aic.erreur.illisible": "Archivo ilegible.",

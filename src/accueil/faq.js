@@ -10,7 +10,7 @@
 //   · les questions d'avant (blocage, eBay, ordinateur, arrêt) gardent leurs clés et leurs cinq traductions.
 // Pur : aucun React, aucune lecture. `t` = tr ; `prix` = le montant dans le format de la langue (« 20,00 € »).
 // ══════════════════════════════════════════════════════════════════════════
-import { PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_AN, PRIX_PRO_AN, ESSAI_JOURS } from '../accueil-reglages.js';
+import { PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, PRIX_ILLIMITE_MOIS, PRIX_EXTENSION_AN, PRIX_PRO_AN, ESSAI_JOURS } from '../accueil-reglages.js';
 import { LIMITES_OFFRES } from '../abonnement/offresInclus.js';
 
 // L'ordre de la page : ce que c'est, ce que ça coûte, ce que fait le gratuit, les sites, le risque, eBay seul,
@@ -25,7 +25,7 @@ export function reponsesFaq(id, t, prix) {
   switch (id) {
     case 'quoi': return [t('accueil.faq.quoi.r1'), t('accueil.faq.quoi.r2')];
     case 'prix': return [
-      t('accueil.faq.prix.r1', { ...noms, ext: prix(PRIX_EXTENSION_MOIS), extAn: prix(PRIX_EXTENSION_AN), pro: prix(PRIX_PRO_MOIS), proAn: prix(PRIX_PRO_AN) }),
+      t('accueil.faq.prix.r1', { ...noms, nomIll: t('offres.nom.illimite'), ext: prix(PRIX_EXTENSION_MOIS), extAn: prix(PRIX_EXTENSION_AN), pro: prix(PRIX_PRO_MOIS), proAn: prix(PRIX_PRO_AN), ill: prix(PRIX_ILLIMITE_MOIS) }),   // (23 déc., fusion de main dans le train eBay) les quatre offres vendues ; un seul site ouvert (Vinted, « Bientôt »)
       t('accueil.faq.prix.r2', { ...noms, n: Number(ESSAI_JOURS) }),
     ];
     case 'gratuit': return [

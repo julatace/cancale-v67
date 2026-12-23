@@ -169,6 +169,8 @@ const ext = (pg) => pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:
       await pg.locator('[data-vacp-message]:visible').fill('Je suis en congés, je réponds à mon retour.');
       await attendre(300);
       await photo(pg, `vacances-partout-brouillon-${nom}`);
+      { const rl = await pg.evaluate(() => { const x = [...document.querySelectorAll('[data-vacp-relancer]')].find((e) => e.getBoundingClientRect().height > 0); return x ? String(x.getAttribute('aria-checked') || x.checked || x.getAttribute('data-actif') || '') : null; });
+        dit(rl !== null && !/true|oui|1/.test(rl), 'A5 « Relancer mes favoris au retour » est proposé, éteint par défaut', String(rl)); }
       // ── B : la feuille, rien avant le « Oui »
       await pg.locator('[data-vacp-partir]:visible').click();
       const conf = await attendreQue(pg, () => { const f = document.querySelector('[data-vacp-conf="depart"]'); return f ? [...f.querySelectorAll('[data-vacp-conf-ligne]')].map((x) => x.getAttribute('data-vacp-conf-ligne')) : null; }, null, 10000);
@@ -214,6 +216,8 @@ const ext = (pg) => pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:
       dit(eb.etat['101'].delai === 2 && eb.etat['103'].delai === 3 && eb.etat['102'].delai === 30 && eb.appels.filter((a) => a.appel === 'ReviseFixedPriceItem' && /<ItemID>102</.test(a.inner)).length === 0,
         'E5 eBay : 2 j et 3 j remis, 30 j jamais touché', JSON.stringify(eb.etat));
       await photo(pg, `vacances-partout-rentre-${nom}`);
+      { await attendre(1500); const fav = commandes().slice(n0).filter((r) => r.data && (r.data.geste === 'favoris' || r.data.distGeste === 'favoris'));
+        dit(fav.length === 0, 'E6 case éteinte ⇒ aucune relance de favoris déposée', fav.length); }
       dit(!errs.length, 'Z aucune erreur de page', errs.join(' | '));
       await ctx.close();
     }

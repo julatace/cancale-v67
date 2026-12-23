@@ -1,8 +1,12 @@
 import { MQ_CONTENU_LARGE, MQ_TELEPHONE } from '../coque.js';
+import { revoirAideRecto } from '../impression/aideRecto.js';   // (22 déc.) « Revoir l'aide » recto verso
 import { useRangement, poserRangement } from '../natif/FiltrePlateformes.jsx';
 import { Interrupteur as InterrupteurVRM } from '../natif/Interrupteur.jsx';
 import { MDP_MIN, raisonMotDePasse, CLE_RAISON } from '../auth/regleMotDePasse.js';
 import { PlateformesSetting } from '../App.jsx';
+import { usePaysFiscal } from '../App.jsx';   // (22 déc., international-22dec)
+import { PaysSetting } from '../PaysVendeur.jsx';
+import { CLE_PAYS, paysLu, nomPays } from '../pays.js';
 import { useOrdinateur as useOrdiReglages, useSansSouris as useSansSourisReglages } from '../App.jsx';   // (12 déc., parametres-propres) barre du bas / clavier
 import { lazySur, versionChargee } from '../chargementSur.js';
 // (1er déc.) « Tout supprimer » un compte Vinted : la feuille et la règle chargées à la demande.
@@ -193,7 +197,7 @@ import {conflitAdresseCompte} from '../receptionEmail.js';
 // ⟦← App.jsx #8⟧
 import EspaceEmails from '../EspaceEmails.jsx';
 // ⟦← App.jsx #9⟧
-import { feuillesExport, fichiersExport, zipStocke, nomExport } from "../exportDonnees.js";
+import { feuillesExport, fichiersExport, zipStocke, nomExport, fichierSheets, FEUILLES_SHEETS } from "../exportDonnees.js";
 import { toutesMesDonnees } from "../exportRgpd.js";
 import { SauvegardeDonnees } from '../SauvegardeDonnees.jsx';
 import { lecteurPdfBordereau, lireSauvegarde, zipSauvegarde } from '../sauvegardeDonnees.js';   // (15 nov., lot argent-plus) « Télécharger toutes mes données »   // (12 nov.) RGPD : toutes ses données
@@ -208,9 +212,11 @@ const ReglagesRobot = lazySur(() => import('../robot/ReglagesRobot.jsx'));   // 
 const PilotageUsage = lazySur(() => import('../composants/PilotageUsage.jsx'));   // (18 déc.) « Pilotage » : propriétaire seul
 const VueEnsemble = lazySur(() => import('../admin/VueEnsemble.jsx'));   // (20 déc.) « Vue d'ensemble » en tête de Pilotage : propriétaire seul
 const AdminTechnique = lazySur(() => import('../composants/AdminTechnique.jsx'));   // (19 déc.) « Technique et statistiques » : propriétaire seul
+const Statistiques = lazySur(() => import('../admin/Statistiques.jsx'));   // (22 déc., lot admin-stats) « Statistiques » à onglets : propriétaire seul
 import { SimulationCompte } from "../SimulationCompte.jsx";
 import { OuvrirPaiements } from "../composants/OuvrirPaiements.jsx";   // (12 nov.) propriétaire seul
 import { GroupeIos, RangeeIos } from '../composants/Ios.jsx';
+import { IaEnLigneCompteur } from '../abonnement/IaEnLigneCompteur.jsx';   // (22 déc., lot ia-en-ligne)
 import Partenaires from '../partenaires/Partenaires.jsx';
 import { ParrainsAVerser, CarteFilleul, useFilleulParraine } from '../parrainage/EcranParrainage.jsx';   // (25 nov.) le parrainage à 20 % : son écran, la vue de Julien   // (15 nov.) le programme partenaire, Julien seul
 import { etatAbonnement, lienParrainage, lectureSeuleActive, EXPORT_FERME } from '../abonnement/etatAbonnement.js';
@@ -790,7 +796,7 @@ const ImprimanteSetting = ({ nu = false }) => {
           ? <span data-imprimante-planche="">{tr('cp.planche.phrase')} <Pourquoi label={tr('cp.planche.detail')}>{tr('cp.planche.pourquoi')}</Pourquoi></span>
           : mode === 'thermique'
           ? <>Une étiquette par page, <b style={{color:C.text}}>{nomPapier(papier)}</b>, ton N° dessus ; étiquette pas repérée ⇒ page <b style={{color:C.text}}>entière</b>. <Pourquoi label={tr('pg.vue.detail')}>Chaque étiquette sort seule, tournée à l’endroit et entière (sans la fiche destinataire ni la pub), ton N° dans un espace blanc vérifié. Quand l’app ne sait pas repérer l’étiquette sur un bordereau, la page part entière et l’écran le dit — jamais un code-barres coupé.</Pourquoi></>
-          : <>A4, <b style={{color:C.text}}>une feuille par bordereau</b>, ton N° dans un blanc du PDF. <Pourquoi label={tr('td.rectoVerso')}>Le document n’est pas réduit. Si ton imprimante sort du recto-verso, décoche-le dans sa fenêtre d’impression : le PDF le demande, le pilote peut passer outre.</Pourquoi></>}
+          : <>A4, <b style={{color:C.text}}>une feuille par bordereau</b>, ton N° dans un blanc du PDF. <Pourquoi label={tr('td.rectoVerso')}>{tr('recto.reglages')}</Pourquoi> <button type="button" className="vrm-recto-lien" data-aide-recto-revoir="" onClick={revoirAideRecto}>{tr('recto.revoir')}</button></>}
       </div>
       <ImpressionBordereaux mode={mode} reg={reg} changer={changerReg}/>
       <TamponsBordereaux mode={mode} papier={papier}/>
@@ -1723,6 +1729,35 @@ async function exporterMesDonnees() {
     else acc.fini({ nom: nomExport() });
   } catch (e) { acc.echec(e, { reessayer: () => exporterMesDonnees() }); }
 }
+// ── (22 déc., concurrents-vinted) « OUVRIR DANS GOOGLE SHEETS » ─────────────
+// Les MÊMES feuilles que « Exporter mes données » (`feuillesExport`, aucun calcul), une par fichier CSV au format que Google Sheets
+// importe sans question (virgule, point décimal : `csvSheets`). Rien ne part chez Google : le fichier est téléchargé, la feuille
+// vierge s'ouvre (sheets.new), il l'importe lui-même (Fichier → Importer).
+function ExportSheets() {
+  const [enCours, setEnCours] = useState('');
+  const telecharger = async (nom) => {
+    if (enCours) return; setEnCours(nom);
+    try {
+      const f = fichierSheets(feuillesExport(await sourcesExportDonnees()), nom);
+      if (!f) { toast(tr('sheets.rate')); return; }
+      telechargerFichier(new Blob([f.texte], { type: 'text/csv;charset=utf-8' }), f.nom, 'text/csv');
+      toast(tr('sheets.fait', { nom: f.nom }));
+    } catch (_) { toast(tr('sheets.rate')); }
+    finally { setEnCours(''); }
+  };
+  return (
+    <div data-export-sheets="">
+      <p className="vrm-np-relance" style={{ marginTop: 0 }}>{tr('sheets.mode')}</p>
+      {FEUILLES_SHEETS.map((k) => (
+        <div key={k} className="vrm-np-ligne">
+          <span className="vrm-np-lib">{tr('sheets.f.' + k)}</span>
+          <BoutonNatif variante="secondaire" indisponible={!!enCours && enCours !== k} chargement={enCours === k} onClick={() => telecharger(k)} attrs={{ 'data-export-sheets-feuille': k }}>{tr('sheets.telecharger')}</BoutonNatif>
+        </div>
+      ))}
+      <div className="vrm-np-ligne"><a className="sb-lien" href="https://sheets.new" target="_blank" rel="noopener noreferrer" data-export-sheets-ouvrir="">{tr('sheets.ouvrir')}</a></div>
+    </div>
+  );
+}
 // ⟦← App.jsx #35⟧
 
 // ── LES E-MAILS DE L'ESSAI GRATUIT (5 nov., api/_lib/relances-essai.js) ─────
@@ -2607,7 +2642,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const rangementRef = React.useRef([]);
   const categorieDeRangee = (id) => { const c = (rangementRef.current || []).find((x) => x.ids.includes(id)); return c ? c.id : null; };
   // Aller à un réglage (lien profond, conseil, cloche) : sa catégorie, puis son panneau (ou sa rangée).
-  const allerAuReglage = (brut) => { const id = rangeeDuLien(brut); const c = categorieDeRangee(id); setPousse({ cat: false, sous: false }); setCat(c); ouvrirSous(id, true); return id; };
+  const allerAuReglage = (brut) => { const id = rangeeDuLien(brut); const c = categorieDeRangee(id) || (SOUS_PAGES_V4[id] ? SOUS_PAGES_V4[id].cat : null);   /* (22 déc., admin-visible) une sous-page v4 (« Administration ») se rejoint aussi */ setPousse({ cat: false, sous: false }); setCat(c); ouvrirSous(id, true); return id; };
   // (21 déc., parametres-clairs) « Voir mes connexions » (Aujourd'hui, premier lancement : src/connexions/Connexions.jsx) :
   // la catégorie demandée AVANT d'arriver ici (lue au montage), ou dite par un événement si Paramètres est déjà ouvert.
   React.useEffect(() => { const servir = () => { const c = window.__vrmCategorieDemandee; if (!c) return; window.__vrmCategorieDemandee = null; setPousse({ cat: false, sous: false }); setSous(null); setCat(c); setCatActive(c); };
@@ -2786,6 +2821,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // Réglages de l'APP.
   const profilV = useProfilVendeur();
   const ordreSitesR = useOrdreSites();   // (17 déc.) « Ordre des sites » : automatique ou à la main
+  const paysR = usePaysFiscal();   // (22 déc., international-22dec) le pays où il déclare
   // (9 nov.) L'objectif du mois, dit à droite de sa ligne (Réglages → Affichage).
   const [objectifR] = useObjectifMois();
   const valObjectif = objectifR ? (objectifR.type !== 'ventes' ? tr(objectifR.type === 'benefice' ? 'reglages.objectif.benefice' : 'reglages.objectif.vendu', { montant: monnaie(objectifR.valeur, 'EUR', { maximumFractionDigits: 0 }) }) : tr('reglages.objectif.ventes', { n: objectifR.valeur })) : tr('commun.aucun');
@@ -2948,6 +2984,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (11 nov., lot traduction) La langue de VRM (src/i18n/) : Français · English · Español · Italiano · Deutsch.
       // (18 déc., décision de Julien — B6) Français seul au lancement : Paramètres → Langue caché (`choixLangueOuvert`).
       ...(choixLangueOuvert() ? [{ id:'langue', type:'panneau', nu:true, ic:'langue', lib:tr('reglages.langue.lib'), desc:tr('reglages.langue.desc'), val: NOMS_LANGUES[langueCourante()] || '', data:{ 'data-reglage-langue': langueCourante() }, el:<LangueSetting/> }] : []),
+      // (22 déc., international-22dec) Le pays où il déclare (src/pays.js) : toujours visible (la langue, elle, reste cachée).
+      { id:'pays', type:'panneau', nu:true, ic:'carte', lib:tr('pays.lib'), desc:tr('pays.desc'), val: nomPays(paysR, localeCourante()), data:{ 'data-reglage-pays': paysR }, el:<PaysSetting actuel={paysR} range={paysLu(load(CLE_PAYS, null))} poser={(v) => { save(CLE_PAYS, v); return true; }}/> },
       { id:'je-vends', type:'panneau', nu:true, ic:'bag', lib:tr('reglages.je-vends.lib'), desc:tr('reglages.je-vends.desc'), val: (() => { const n = nomsCategories(profilV.categories || [], lireReglageJeVends(load(CLE_JE_VENDS, null)).autre); return n.length ? (n.length > 2 ? `${n.slice(0, 2).join(', ')}…` : n.join(', ')) : (profilV.vend === 'sneakers' ? 'Sneakers' : 'Autre'); })(), data:{ 'data-reglage-vends': profilV.vend || 'autre' }, el:<JeVendsSetting/> },
       // (14 déc., Julien : « l'utilisateur choisit de trier les onglets par app ou non ») Ranger par site (la rangée des sites en haut
       // de chaque onglet, choix retenu par écran) · Tout ensemble (aucune rangée, tout montré). Aucune donnée touchée (src/filtrePlateforme.js).
@@ -2979,6 +3017,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     { id:'sauvegarde', avance:true, titre:tr('reglages.groupe.sauvegarde'), items:[
       { id:'securite', type:'panneau', ic:'shield', lib:tr('parametres.securiteDonnees.lib'), desc:tr('parametres.securiteDonnees.desc'), data:{ 'data-reglage-securite-donnees':'' }, el:<SecuriteSetting/> },
       { id:'donnees', type:'action', ic:'doc', lib:tr('reglages.donnees.lib'), desc:tr('reglages.donnees.desc'), onClick:exporterMesDonnees, data:{ 'data-exporter-donnees':'' } },
+      // (22 déc., concurrents-vinted) « Ouvrir dans Google Sheets » : un CSV par feuille, prêt à importer, à côté de l'export.
+      { id:'sheets', type:'panneau', ic:'tableur', lib:tr('sheets.lib'), desc:tr('sheets.desc'), data:{ 'data-reglage-sheets':'' }, el:<ExportSheets/> },
       // (11 nov.) Il arrive d'un tableur ou d'un autre logiciel : son stock (N°, emplacement, prix d'achat) et ses ventes passées.
       { id:'importer', type:'panneau', nu:true, ic:'copy', lib:tr('reglages.importer.lib'), desc:tr('reglages.importer.desc'), data:{ 'data-reglage-importer':'' }, el:<ImporterSetting/> },
       { id:'export', type:'action', ic:'archive', lib:tr('reglages.export.lib'), desc:tr('reglages.export.desc'), onClick:onExport, data:{ 'data-reglage-sauvegarde':'' } },
@@ -3065,6 +3105,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       proprioInst && { id:'pilotage-usage', type:'panneau', nu:true, ic:'usage', lib:tr('reglages.pilotageUsage.lib'), desc:tr('reglages.pilotageUsage.desc'), data:{ 'data-reglage-pilotage-usage':'' }, el:<React.Suspense fallback={null}><VueEnsemble entetes={enTeteSession}/><PilotageUsage entetes={enTeteSession}/></React.Suspense> },
       // (19 déc.) « Technique et statistiques » : base, services, comptes, produit, limites (src/composants/AdminTechnique.jsx) — la route refuse tout autre compte (403), rien n'est lu.
       proprioInst && { id:'admin-technique', type:'panneau', nu:true, ic:'serveur', lib:tr('reglages.technique.lib'), desc:tr('reglages.technique.desc'), data:{ 'data-reglage-technique':'' }, el:<React.Suspense fallback={null}><AdminTechnique entetes={enTeteSession} proprio={proprioInst}/></React.Suspense> },
+      // (22 déc., lot admin-stats) « Statistiques » : dix onglets (src/admin/Statistiques.jsx) — chaque route refuse tout autre compte (403).
+      proprioInst && { id:'admin-stats', type:'panneau', nu:true, ic:'courbe', lib:tr('adst.titre'), desc:tr('adst.desc'), data:{ 'data-reglage-admin-stats':'' }, el:<React.Suspense fallback={null}><Statistiques entetes={enTeteSession}/></React.Suspense> },
       // (12 nov.) « Ouvrir les paiements » : chaque prérequis LU (src/ouverturePaiements.js), propriétaire seul.
       proprioInst && { id:'paiements', type:'panneau', nu:true, ic:'cart', lib:tr('reglages.paiements.lib'), desc:tr('reglages.paiements.desc'), data:{ 'data-reglage-paiements':'' }, el:<OuvrirPaiements entetes={enTeteSession}/> },
       // (18 déc., idée 3) « Bandeau d'incident » : une phrase vue par TOUS, posée par le propriétaire seul (403 sinon).
@@ -4658,6 +4700,7 @@ function MonAbonnement() {
     return (<>
       <div data-abonnement="proprietaire" data-abonnement-etat="proprietaire">
         <Tete etat={tr('ta17.d.abo.ton')} titre={tr('td.t.compteProprietaire')} phrase={tr('ta17.d.abo.proprio')}/>
+        <IaEnLigneCompteur entetes={enTeteSession}/>
       </div>
       {etapes.length ? (
         <div className="vrm-pf-proprio" data-proprio-paiement={etapes.length}>
@@ -4748,6 +4791,7 @@ function MonAbonnement() {
       <div data-abonnement="actif" data-abonnement-etat={et.etat} data-resilie={annule ? '' : undefined} data-essai-jours={enEssai && Number.isInteger(et.jours) ? et.jours : undefined}>
         {tete}
         {groupeOffres}
+        <IaEnLigneCompteur entetes={enTeteSession}/>
         {annule && (
           <div className="vrm-abo-actions" style={{ padding: '0 0' }}>
             <Bouton variante="primaire" plein disabled={!!occupe} onClick={() => resilierOuReprendre(true)}  style={{ marginTop: 12 }}>{occupe === 'reprendre' ? 'Un instant…' : 'Reprendre mon abonnement'}</Bouton>
@@ -4854,7 +4898,7 @@ function MonAbonnement() {
   return (<>
     <div data-abonnement="sans" data-abonnement-etat="sans" className="vrm-vitrine">
       <ChoixForfait x={e} choix={vue} onChoix={setOffreChoisie} formule={formule}
-        formuleEl={<FormuleEtRemise x={e} plan={vue === 'extension' ? 'extension' : 'pro'} valeur={formule} onChange={setFormule} compact/>}
+        formuleEl={<FormuleEtRemise x={e} plan={vue === 'extension' ? 'extension' : vue === 'illimite' ? 'illimite' : 'pro'} valeur={formule} onChange={setFormule} compact/>}
         avant={<>
           {phrase && phrase.cle === 'libre' ? <p className="vf-note" data-essai-phrase="libre">{phrase.texte}</p> : null}
           {RETOUR_ABONNEMENT === 'merci' ? <p className="vf-note">Paiement reçu : ton abonnement arrive ici dans quelques secondes.</p> : null}

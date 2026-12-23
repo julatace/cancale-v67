@@ -108,5 +108,20 @@ export default {
   "reglages.usageAide.desc": "Écrans et boutons utilisés, jamais tes données",
   "reglages.usageAide.off": "Coupé : rien n’est mesuré",
   "reglages.pilotageUsage.lib": "Pilotage",
-  "reglages.pilotageUsage.desc": "Comment VRM est utilisé"
+  "reglages.pilotageUsage.desc": "Comment VRM est utilisé",
+  // (22 déc., admin-visible) l’écran « Administration » (src/admin/EcranAdministration.jsx), menu « ⋯ » du propriétaire
+  "adm.menu": "Admin",
+  "adm.titre": "Administration",
+  "adm.onglets": "Parties de l’administration",
+  "adm.o.pilotage": "Pilotage",
+  "adm.o.usage": "Usage",
+  "adm.o.technique": "Technique",
+  "adm.o.paiements": "Paiements",
+  "adm.autres": "Autres outils",
+  "adm.autres.sous": "Signalements, demandes, avis, démo",
+  "adm.verif": "Je vérifie ton accès…",
+  "adm.pasSu": "Accès pas vérifié.",
+  "adm.reessayer": "Réessayer",
+  "adm.reserve": "Réservé au propriétaire.",
+  "adm.pourquoi": "Seul le compte propriétaire de VRM voit cet écran. La base le dit à chaque ouverture : rien n’est deviné."
 };

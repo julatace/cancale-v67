@@ -4,5 +4,5 @@ export default {
   "roles.vente": "Account di vendita",
   "roles.achats": "Account di acquisti",
   "roles.perso": "Account personale",
-  "roles.persoNote": "Fuori da URSSAF e dal registro degli incassi: le sue vendite restano visibili ma non entrano in alcun totale dichiarato."
+  "roles.persoNote": "Fuori da URSSAF e dal registro delle entrate: le sue vendite restano visibili ma non entrano in alcun totale dichiarato."
 };

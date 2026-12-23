@@ -52,6 +52,10 @@ export const PLAN_GRATUIT = 'gratuit';
 export const PLAN_EXTENSION = 'extension';
 export const PLAN_SOLO = 'solo';
 export const PLAN_PRO = 'pro';
+// (22 déc.) Illimité, 25 € : Tout VRM + l'IA en ligne illimitée (plafond de sécurité caché). Droits = Tout VRM.
+export const PLAN_ILLIMITE = 'illimite';
+// Les plans qui ouvrent TOUT VRM (droits, plateformes, Kops) : Tout VRM et Illimité.
+export const planToutVrm = (p) => p === PLAN_PRO || p === PLAN_ILLIMITE;
 // Les CGV qui décrivent Solo = UNE PLATEFORME (public/legal/cgv.html, `CGV_VERSION`
 // d'api/compte.js). Un abonnement Solo accepté AVANT n'est jamais bridé : ses CGV
 // promettaient autre chose (un compte par plateforme ; tous ses comptes avant le 9 nov.).
@@ -59,6 +63,8 @@ export const CGV_PLANS_DEPUIS = '2026-12-19';
 // L'offre Extension est décrite par les CGV du 20 déc. : un abonnement Extension accepté avant (impossible en
 // principe) n'est jamais bridé.
 export const CGV_EXTENSION_DEPUIS = '2026-12-20';
+// L'offre Illimité est décrite par les CGV du 22 déc. (usage raisonnable de l'IA en ligne).
+export const CGV_ILLIMITE_DEPUIS = '2026-12-22';
 // Changer de plateforme : une fois tous les 30 jours (le premier choix est libre).
 export const JOURS_CHANGEMENT_VENDEUR = 30;
 const JOUR_MS = 86400000;
@@ -74,6 +80,9 @@ export const CLE_PRIX_SOLO = 'vrm_solo_mensuel';
 export const CLE_PRIX_PRO = 'vrm_toutes_mensuel';
 export const CLE_PRIX_SOLO_ANNUEL = 'vrm_solo_annuel';
 export const CLE_PRIX_PRO_ANNUEL = 'vrm_toutes_annuel';
+// (22 déc.) Illimité : 25,00 € / mois, 250,00 € / an (10 × le mois, à confirmer par Julien).
+export const CLE_PRIX_ILLIMITE = 'vrm_illimite_mensuel';
+export const CLE_PRIX_ILLIMITE_ANNUEL = 'vrm_illimite_annuel';
 // Les clés d'AVANT (16,99 € / 19,99 € puis 20 € / 25 €) : un abonnement souscrit sous ces prix garde son plan
 // (Solo = une plateforme, ou pas su s'il a accepté des CGV plus anciennes ; Pro = tout).
 export const ANCIENNES_CLES_SOLO = Object.freeze(['vrm_mensuel']);
@@ -83,8 +92,8 @@ export const MOIS_PAYES_ANNUEL = 10;
 
 // Les noms, phrases et montants des offres vivent dans plan-offres.js (la page
 // d'accueil les lit sans emporter la règle) ; ré-exportés ici à l'identique.
-import { OFFRES, OFFRES_VENDUES, LIMITES_OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES } from './plan-offres.js';
-export { OFFRES, OFFRES_VENDUES, LIMITES_OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES };
+import { OFFRES, OFFRES_VENDUES, LIMITES_OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES, IA_EN_LIGNE } from './plan-offres.js';
+export { OFFRES, OFFRES_VENDUES, LIMITES_OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES, IA_EN_LIGNE };
 // (21 déc.) Les offres qu'on peut PAYER (paiement, changement d'offre) et ESSAYER (3 jours sans carte) : jamais `solo`.
 export const PLANS_PAYANTS = Object.freeze(OFFRES_VENDUES.filter((p) => p !== PLAN_GRATUIT));
 
@@ -125,7 +134,7 @@ export function plateformeDansOffre(plan, site) {
   if (p === 'vinted') return true;
   if (plan === undefined) return false;
   if (plan === null || plan === PLAN_SOLO) return true;
-  const L = plan === PLAN_GRATUIT ? LIMITES_OFFRES.gratuit : plan === PLAN_EXTENSION ? LIMITES_OFFRES.extension : plan === PLAN_PRO ? LIMITES_OFFRES.pro : null;
+  const L = plan === PLAN_GRATUIT ? LIMITES_OFFRES.gratuit : plan === PLAN_EXTENSION ? LIMITES_OFFRES.extension : plan === PLAN_PRO ? LIMITES_OFFRES.pro : plan === PLAN_ILLIMITE ? LIMITES_OFFRES.illimite : null;
   return !!L && L.plateformes === 'toutes';
 }
 // (22 déc. soir) DEUX PLATEFORMES DANS L'OFFRE ? « Mettre les articles d'un compte Vinted sur eBay » demande l'offre qui
@@ -161,6 +170,7 @@ export function planDuPrix(prix, { prixPro = '', cleSolo = CLE_PRIX_SOLO } = {})
   if ((pro && (id === pro || cle === pro)) || cle === CLE_PRIX_PRO || cle === CLE_PRIX_PRO_ANNUEL || ANCIENNES_CLES_PRO.includes(cle)) return PLAN_PRO;
   if ((cleSolo && cle === cleSolo) || cle === CLE_PRIX_SOLO || cle === CLE_PRIX_SOLO_ANNUEL || ANCIENNES_CLES_SOLO.includes(cle)) return PLAN_SOLO;
   if (cle === CLE_PRIX_EXTENSION || cle === CLE_PRIX_EXTENSION_ANNUEL) return PLAN_EXTENSION;
+  if (cle === CLE_PRIX_ILLIMITE || cle === CLE_PRIX_ILLIMITE_ANNUEL) return PLAN_ILLIMITE;
   return null;
 }
 
@@ -181,6 +191,7 @@ export function planDeLAbonnement(sub, opts = {}) {
   // Solo souscrit sous des CGV qui promettaient autre chose : jamais bridé.
   if (plan === PLAN_SOLO && !(String(m.cgv_version || '') >= CGV_PLANS_DEPUIS)) { plan = null; raison = 'cgv-anterieures'; }
   if (plan === PLAN_EXTENSION && !(String(m.cgv_version || '') >= CGV_EXTENSION_DEPUIS)) { plan = null; raison = 'cgv-anterieures'; }
+  if (plan === PLAN_ILLIMITE && !(String(m.cgv_version || '') >= CGV_ILLIMITE_DEPUIS)) { plan = null; raison = 'cgv-anterieures'; }
   const brut = String(m[META_PLATEFORME] || '').trim();
   const plateforme = plateformeValide(brut) ? brut : null;
   const plateformeLe = plateforme && Number.isFinite(Date.parse(m[META_PLATEFORME + '_le'] || '')) ? String(m[META_PLATEFORME + '_le']) : null;
@@ -193,7 +204,7 @@ export function planDeLAbonnement(sub, opts = {}) {
 // QUE pour un plan SÛR qui borne les plateformes, hors propriétaire : Une plateforme avec sa plateforme CHOISIE,
 // Extension et Gratuit (Vinted, `PLATEFORMES_EXTENSION[0]`).
 const LIBRE = Object.freeze({ plan: null, plateforme: null, bride: false });
-const PLANS = Object.freeze([PLAN_GRATUIT, PLAN_EXTENSION, PLAN_SOLO, PLAN_PRO]);
+const PLANS = Object.freeze([PLAN_GRATUIT, PLAN_EXTENSION, PLAN_SOLO, PLAN_PRO, PLAN_ILLIMITE]);
 export const planValide = (p) => PLANS.includes(p);
 export function regleVentes(x) {
   if (!x || typeof x !== 'object') return LIBRE;
@@ -288,7 +299,7 @@ export const ACTIONS_QUOTA = Object.freeze(Object.keys(QUOTAS_GRATUIT));
 // Plan `null` (pas su, abonnement d'avant, paiements pas encore ouverts) ⇒ tout, comme avant. Un ancien `solo` : tout sauf
 // Kops (Kops n'est que dans Tout VRM).
 export function droitsDuPlan(plan) {
-  const L = plan === PLAN_GRATUIT ? LIMITES_OFFRES.gratuit : plan === PLAN_EXTENSION ? LIMITES_OFFRES.extension : LIMITES_OFFRES.pro;
+  const L = plan === PLAN_GRATUIT ? LIMITES_OFFRES.gratuit : plan === PLAN_EXTENSION ? LIMITES_OFFRES.extension : plan === PLAN_ILLIMITE ? LIMITES_OFFRES.illimite : LIMITES_OFFRES.pro;
   const commun = { comptesVinted: L.comptesVinted, kops: plan === PLAN_SOLO ? false : L.kops, crm: L.crm, numerosVrm: L.numerosVrm, achatsRelies: L.achatsRelies, filigrane: L.filigrane };
   if (plan === PLAN_GRATUIT) return Object.freeze({ ...commun, app: L.app, compta: false, export: false, statistiques: false, automatismes: false, offresAutoVinted: true, reglagesAutomatismes: true, quotas: QUOTAS_GRATUIT, plateformes: PLATEFORMES_GRATUIT });
   if (plan === PLAN_EXTENSION) return Object.freeze({ ...commun, app: L.app, compta: false, export: false, statistiques: false, automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null, plateformes: PLATEFORMES_EXTENSION });
@@ -404,4 +415,70 @@ export function apresCoupure(dateMs, finIso) {
   const t = Number(dateMs);
   if (!Number.isFinite(t) || t <= 0) return true;
   return t > f;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// (22 déc., lot ia-en-ligne) L'IA EN LIGNE — LA RÈGLE (droits du mois, crédits, coût réservé, plafonds)
+// ══════════════════════════════════════════════════════════════════════════════
+// Julien (22 déc., décision finale) : l'IA de Chrome reste gratuite et illimitée partout ; l'IA EN LIGNE (sur téléphone
+// et tout navigateur, plus forte) : Tout VRM 25 annonces + 500 réponses par mois, Illimité « illimitée » (plafond de
+// sécurité caché 2 000 / 20 000), les autres plans 0. Quantités : `IA_EN_LIGNE` (plan-offres.js). « On ne paiera pas tant
+// que la personne n'aura pas payé ; on paiera grâce au paiement de la personne. »
+//   · PAYÉ = la ligne `abonnements` lue en base par le SERVEUR : statut Stripe `active` ET période en cours. `trialing`
+//     (essai Stripe), `past_due` (impayé), l'essai sans carte, le propriétaire sans abonnement ⇒ 0.
+//   · LE MOIS est le mois civil, heure de Paris (`periodeIa`) : aucun report.
+//   · UNE GÉNÉRATION = une annonce produite (titre, description, hashtags, mots-clés, champs, retouches photo), qu'elle
+//     soit publiée par l'extension, à la main ou pas du tout. Les 3 premières générations d'un MÊME article dans le mois
+//     coûtent 1 crédit (`IA_GENERATIONS_PAR_CREDIT`), la 4e un autre, etc. Une réponse = 1 crédit. Une génération peut
+//     poser plusieurs questions au modèle (la catégorie cran par cran), bornées (`IA_DEMANDES_PAR_GENERATION` : 8 pour une
+//     annonce — une descente de catégorie Vinted a au plus 6 crans, plus l'annonce et un essai —, 4 pour une réponse ;
+//     revue du 22 déc. : 30 laissait 90 demandes pour 1 crédit). Le regroupement n'existe que pour un article VÉRIFIÉ par le
+//     serveur (api/_lib/ia-en-ligne.js `lireIdentite` + `articleConnu`) ; un identifiant inconnu = 1 crédit par demande.
+//   · CHANGER D'OFFRE en cours de mois : le total devient celui de la NOUVELLE offre, le compteur ne bouge pas.
+// Pur : la base (migration 067, `vrm_ia_prendre`) reçoit ces nombres en paramètres : la règle reste ICI.
+export const IA_GENERATIONS_PAR_CREDIT = 3;
+export const IA_SORTES = Object.freeze(['annonce', 'reponse']);
+export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 8, reponse: 4 });
+export const IA_DEMANDES_PAR_MINUTE = 20;
+// Le plafond GLOBAL de dépense du mois, pour TOUT VRM (Tout VRM + Illimité + tout le reste) : au-delà, plus aucun appel,
+// et l'Administration le dit. Proposé : 200 €, à confirmer par Julien.
+export const IA_PLAFOND_GLOBAL_CENTIMES = 20000;
+// Le TARIF du fournisseur, en micro-euros par million de jetons (1 $ compté 1 € : borne haute). Gemini 2.5 Flash, niveau
+// payant : 0,30 $ en entrée (texte, image), 2,50 $ en sortie — page officielle cloud.google.com/vertex-ai/generative-ai/
+// pricing, relevée le 22 déc. 2026. À REVOIR si le modèle (`IA_EN_LIGNE_MODELE`) change.
+export const IA_TARIF = Object.freeze({ entreeMicroParMillion: 300000, sortieMicroParMillion: 2500000 });
+// Les bornes d'une demande (refusée au-delà, AVANT tout appel). `contexte` et `memoire` : ceux de l'agent des réponses
+// (construireContexte, memoireVendeur), bornés et comptés dans le coût comme le reste.
+export const IA_BORNES = Object.freeze({
+  images: 6, octetsImage: 400 * 1024, caracteres: 24000, texte: 12000, contexte: 8000, memoire: 4000, schema: 12000,
+  sortieAnnonce: 2048, sortieReponse: 400, delaiMs: 25000,
+  jetonsParImage: 1290,   // borne haute (une image de 1024×1024 ; VRM envoie 768 px au plus)
+});
+
+export const periodeIa = (maintenant = Date.now()) => { const { a, m } = partsParis(maintenant); return `M${a}-${String(m).padStart(2, '0')}`; };
+export function abonnementPaye(statut, finPeriode, maintenant = Date.now()) {
+  const f = Date.parse(finPeriode || '');
+  return String(statut || '') === 'active' && Number.isFinite(f) && f > maintenant;
+}
+// LES DROITS DU MOIS, depuis la ligne `abonnements` LUE en base ({ plan, statut, fin_periode }). Rend
+// { plan, annonces, reponses, illimiteAffiche, budgetCentimes } — tout à 0 hors abonné payé de Tout VRM ou Illimité.
+export function droitsIa({ abonnement = null, maintenant = Date.now() } = {}) {
+  const plan = abonnement && Object.prototype.hasOwnProperty.call(IA_EN_LIGNE, abonnement.plan) ? abonnement.plan : null;
+  const D = plan && abonnementPaye(abonnement.statut, abonnement.fin_periode, maintenant) ? IA_EN_LIGNE[plan] : null;
+  return Object.freeze(D ? { plan, annonces: D.annonces, reponses: D.reponses, illimiteAffiche: D.illimiteAffiche, budgetCentimes: D.budgetCentimes }
+    : { plan: null, annonces: 0, reponses: 0, illimiteAffiche: false, budgetCentimes: 0 });
+}
+export function generationCoute(sorte, rang) {
+  if (sorte !== 'annonce') return true;
+  return Math.max(0, Math.floor(Number(rang) || 0)) % IA_GENERATIONS_PAR_CREDIT === 0;
+}
+export function coutReserveMicro({ images = 0, caracteres = 0, sortieMax = 0 } = {}) {
+  const ent = Math.max(0, images) * IA_BORNES.jetonsParImage + Math.max(0, caracteres);
+  return Math.ceil((ent * IA_TARIF.entreeMicroParMillion + Math.max(0, sortieMax) * IA_TARIF.sortieMicroParMillion) / 1e6);
+}
+export function coutReelMicro(usage) {
+  if (!usage || typeof usage !== 'object') return null;
+  const e = Number(usage.promptTokenCount), s = Number(usage.candidatesTokenCount || 0) + Number(usage.thoughtsTokenCount || 0);
+  if (!Number.isFinite(e) || !Number.isFinite(s) || e < 0 || s < 0) return null;
+  return Math.ceil((e * IA_TARIF.entreeMicroParMillion + s * IA_TARIF.sortieMicroParMillion) / 1e6);
 }

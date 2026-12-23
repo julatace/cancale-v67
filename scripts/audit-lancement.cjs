@@ -44,7 +44,7 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
       // (7 déc., fix-premiere-connexion) la langue des e-mails de compte = celle affichée (src/ecrans/Connexion.jsx).
       'langueInscription'];
     const appels = [];
-    const ctx = vm.createContext({ AbortController, setTimeout, clearTimeout,
+    const ctx = vm.createContext({ paysLu: () => null /* (22 déc.) aucun pays confirmé ici */, AbortController, setTimeout, clearTimeout,
       SUPABASE_URL: 'https://base.test', SUPABASE_KEY: 'cle-publique', AUTH: { session: { access_token: 'a.b.c' } },
       writeSession: () => {}, sessionFrom: (x) => x, encodeURIComponent, JSON, String, Promise,
       // src/captcha.js tel qu'il est livré (clé de site vide : rien ne change)
@@ -175,10 +175,20 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
     const soloCgv = proCgv;   // le prix de référence (`PRIX_CGV`) est celui de Tout VRM
     const ancienne = /[Oo]ffre (Une plateforme|Toutes les plateformes)\s*(?::|à)\s*\d/.test(cgv);
     const extCgv = [...cgv.matchAll(/[Oo]ffre Extension\s*(?::|à)\s*(\d+,\d{2}) € par mois/g)].map((m) => m[1]);
-    const uniques = [...new Set(soloCgv)], uniquesPro = [...new Set(proCgv)], uniquesExt = [...new Set(extCgv)];
-    dit(!ancienne && proCgv.length >= 2 && uniquesPro.length === 1 && extCgv.length >= 2 && uniquesExt.length === 1 && new Set([uniquesPro[0], uniquesExt[0]]).size === 2
-      && prixCgv.every((x) => x === uniques[0] || x === uniquesPro[0] || x === uniquesExt[0]),
-      'les CGV annoncent UN prix par offre (Extension, Tout VRM — encadré et article « Offres et prix »), aucun autre, plus d’offre « Une plateforme »', `Ext ${extCgv.join(' · ') || 'aucun'} · Tout VRM ${proCgv.join(' · ') || 'aucun'} · ancienne ${ancienne} · tous ${prixCgv.join(' · ')}`);
+    // (22 déc., ia-en-ligne) TROIS offres payantes : Extension, Tout VRM, Illimité — chacune UN prix, aucun autre.
+    const illCgv = [...cgv.matchAll(/[Oo]ffre Illimité\s*(?::|à)\s*(\d+,\d{2}) € par mois/g)].map((m) => m[1]);
+    const uniques = [...new Set(soloCgv)], uniquesPro = [...new Set(proCgv)], uniquesExt = [...new Set(extCgv)], uniquesIll = [...new Set(illCgv)];
+    dit(!ancienne && proCgv.length >= 2 && uniquesPro.length === 1 && extCgv.length >= 2 && uniquesExt.length === 1 && illCgv.length >= 2 && uniquesIll.length === 1 && new Set([uniquesPro[0], uniquesExt[0], uniquesIll[0]]).size === 3
+      && prixCgv.every((x) => x === uniques[0] || x === uniquesPro[0] || x === uniquesExt[0] || x === uniquesIll[0]),
+      'les CGV annoncent UN prix par offre (Extension, Tout VRM, Illimité — encadré et article « Offres et prix »), aucun autre, plus d’offre « Une plateforme »', `Ext ${extCgv.join(' · ') || 'aucun'} · Tout VRM ${proCgv.join(' · ') || 'aucun'} · Illimité ${illCgv.join(' · ') || 'aucun'} · ancienne ${ancienne} · tous ${prixCgv.join(' · ')}`);
+    {
+      const modI = await import('file://' + path.join(R, 'api', 'compte.js')).catch(() => ({}));
+      const vI = modI.PRIX_ILLIMITE_CGV;
+      const illC = uniquesIll.length === 1 ? Math.round(Number(uniquesIll[0].replace(',', '.')) * 100) : NaN;
+      dit(!!vI && vI.centimes === illC && vI.devise === 'eur' && vI.intervalle === 'month', 'le serveur compare Stripe au prix Illimité des CGV (PRIX_ILLIMITE_CGV)', vI ? `serveur ${vI.centimes} c · CGV ${illC} c` : 'PRIX_ILLIMITE_CGV introuvable');
+      const im = (await import('file://' + path.join(R, 'src', 'accueil-reglages.js')).catch(() => ({}))).PRIX_ILLIMITE_MOIS;
+      dit(im && im === uniquesIll[0], 'l’app et la page d’accueil disent le prix Illimité des CGV (PRIX_ILLIMITE_MOIS)', `PRIX_ILLIMITE_MOIS ${im || '?'} · CGV ${uniquesIll.join('/')}`);
+    }
     {
       const modE = await import('file://' + path.join(R, 'api', 'compte.js')).catch(() => ({}));
       const vE = modE.PRIX_EXTENSION_CGV;

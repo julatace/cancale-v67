@@ -86,6 +86,9 @@ nommément (un autre ajout reste refusé) :
     (`chrome.runtime.getURL`) ; aucun bloc de content_scripts, aucun droit — rien d'autre.
   · 5.754.0 (21–22 déc., train ext 9, offresplan) : `vrm-offre-site.js` (Leboncoin, Vestiaire, eBay hors offre : UNE ligne
     calme, aucune lecture de la page, aucune requête) À LA FIN des blocs Leboncoin, Vestiaire et eBay ; aucun droit — rien d'autre.
+  · 5.764.0 (22 déc., train ext 14, ia-reponses) : `ia-hors-ecran.html` et `ia-hors-ecran.js` (document hors écran de l'IA de
+    Chrome, ouvert par background.js SEULEMENT si `chrome.offscreen` existe ; Orion ne l'a pas : jamais ouvert) — fichiers
+    SEULEMENT, aucun bloc de content_scripts ; le droit « offscreen » est retiré du manifeste Orion s'il y était — rien d'autre.
 """
 from pathlib import Path
 import zipfile
@@ -99,7 +102,7 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
         ['vrm-regles-achat.js', 'vinted-infos.js'],
         ['lbc-ecrire.js', 'vrm-depot-aussi.js'],  # 5.418 / 5.424 (24 nov., main-rouges-24nov)
     ]
-    membres_attendus = set(ancien.namelist()) | {'oauth-retour.js'} | {n for b in AJOUTS_COMMUNS for n in b} | {'vrm-mots.js'} | {'vrm-ui.js', 'vrm-action.js'} | {'vrm-dressing.js', 'vrm-formulaire.js'} | {'pdf-lib.min.js', 'pdf-lib.LICENSE.txt', 'vrm-pdf.js'} | {'vc-ecrire.js', 'vrm-depot.js', 'vrm-appris.js', 'vrm-trouver.js'} | {'inter-vrm.woff2', 'LICENCE-Inter-OFL.txt'} | {'vc-favoris-panneau.js'} | {'vc-offre-ui.js'} | {'ebay-etiquette.js'} | {'vc-suppr-ui.js'} | {'vrm-restriction.js'} | {'tiers.html', 'tiers.js', 'tiers-forme.js', 'tiers-relais.js'} | {'tiers-parcours.js'} | {'vrm-bilan.js'} | {'vrm-accueil.js', 'vrm-capte.js'} | {'vc-infos.js'} | {'vrm-publier.js'} | {'vrm-visite.js'} | {'vrm-offre-site.js'}
+    membres_attendus = set(ancien.namelist()) | {'oauth-retour.js'} | {n for b in AJOUTS_COMMUNS for n in b} | {'vrm-mots.js'} | {'vrm-ui.js', 'vrm-action.js'} | {'vrm-dressing.js', 'vrm-formulaire.js'} | {'pdf-lib.min.js', 'pdf-lib.LICENSE.txt', 'vrm-pdf.js'} | {'vc-ecrire.js', 'vrm-depot.js', 'vrm-appris.js', 'vrm-trouver.js'} | {'inter-vrm.woff2', 'LICENCE-Inter-OFL.txt'} | {'vc-favoris-panneau.js'} | {'vc-offre-ui.js'} | {'ebay-etiquette.js'} | {'vc-suppr-ui.js'} | {'vrm-restriction.js'} | {'tiers.html', 'tiers.js', 'tiers-forme.js', 'tiers-relais.js'} | {'tiers-parcours.js'} | {'vrm-bilan.js'} | {'vrm-accueil.js', 'vrm-capte.js'} | {'vc-infos.js'} | {'vrm-publier.js'} | {'vrm-visite.js'} | {'vrm-offre-site.js'} | {'ia-hors-ecran.html', 'ia-hors-ecran.js'}
     assert membres_attendus == noms, f'Membres ajoutés ou retirés : {sorted(membres_attendus ^ noms)}'
     version = json.loads(nouveau.read('manifest.json'))['version']
     attendue = json.loads((ext/'manifest.json').read_text('utf8'))['version']
@@ -182,6 +185,20 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
             avec = [c for c in blocs if c['js'] == [*pre, *avant, *ajout, *apres]]
             assert len(avec) == 1, f'{ajout} : attendu une fois, exactement {[*pre, *avant, *ajout, *apres]} ({[c["js"] for c in blocs if ajout[0] in c["js"]]})'
             avec[0]['js'] = [*pre, *avant, *apres]
+    # 5.771 (23 déc., train ext 15, concurrents-vinted `payseuro`) : les 12 autres pays Vinted EN EUROS, approuvés NOMMÉMENT,
+    # juste après vinted.de partout où vinted.de est servi (permissions et blocs de scripts), dans la base commune comme ici.
+    VINTED_EURO = [f'https://*.vinted.{d}/*' for d in ('be', 'nl', 'es', 'pt', 'at', 'lu', 'ie', 'fi', 'sk', 'lt', 'gr', 'hr')]
+    assert all(h in commun.get('host_permissions', []) for h in VINTED_EURO), 'Les pays Vinted en euros ne sont pas dans la base commune'
+    def _avec_euro(l):
+        out = []
+        for h in l:
+            out.append(h)
+            if h == 'https://*.vinted.de/*': out.extend(VINTED_EURO)
+        return out
+    m_ancien['permissions'] = _avec_euro(m_ancien['permissions'])
+    # Le bloc propre à Orion (orion-main.js, document_start) reste sur ses hôtes d'origine : le paquet Orion ne l'étend pas.
+    for c in m_ancien['content_scripts']:
+        if 'orion-main.js' not in c['js']: c['matches'] = _avec_euro(c['matches'])
     # Hôtes que la base commune a RETIRÉS depuis la référence (jamais ajoutés).
     hotes_communs = set(commun.get('host_permissions', [])) | {h for c in commun['content_scripts'] for h in c['matches']}
     retires = {h for h in m_ancien['permissions'] if h.startswith('https://') and h not in hotes_communs}

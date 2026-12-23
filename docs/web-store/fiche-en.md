@@ -65,6 +65,7 @@ Connect the user's own reseller accounts (Vinted today; Leboncoin, eBay and Vest
 | `storage` | Keep the extension state between two service-worker wake-ups: VRM session, hourly action-cap counters, pending commands, task dates. |
 | `unlimitedStorage` | Never lose that state because the 10 MB local storage is full: a refused write would forget a safety pause or cap. Nothing is sent anywhere because of it. |
 | `alarms` | Restart periodic tasks: account reading (every 10 to 20 minutes), pending photos, VRM session renewal. |
+| `offscreen` | Open an invisible extension document to use Chrome's built-in language model (on the device) when the service worker does not expose it: drafting a reply to a buyer, if the seller turned it on and their plan includes it. No web page is loaded, nothing is sent elsewhere. |
 | `scripting` | Run, in the Vinted, Leboncoin or Vestiaire Collective tab the user already opened, the reads and actions they order, from the page itself (same origin, same cookies). Only files and functions of the package are executed. |
 | `tabs` | Find the site or VRM tab already open, open the useful page (VRM, listing form) when the user asks, and tell VRM which reseller sites are open in this browser (yes or no, without their address); tab addresses are neither kept nor sent. |
 | `downloads` | Recognise the PDF of a shipping label the user downloads from Vinted, to file it with the sale, and save the files the user asks for (PDF labels, settings backup); every other download is ignored. |
@@ -76,7 +77,7 @@ Connect the user's own reseller accounts (Vinted today; Leboncoin, eBay and Vest
 
 | site | justification |
 |---|---|
-| `https://*.vinted.fr/*`, `https://*.vinted.com/*`, `https://*.vinted.it/*`, `https://*.vinted.de/*` | The user's Vinted accounts: read their activity, carry out their actions. |
+| `https://*.vinted.fr/*`, `https://*.vinted.com/*`, `https://*.vinted.it/*`, `https://*.vinted.de/*`, `https://*.vinted.be/*`, `https://*.vinted.nl/*`, `https://*.vinted.es/*`, `https://*.vinted.pt/*`, `https://*.vinted.at/*`, `https://*.vinted.lu/*`, `https://*.vinted.ie/*`, `https://*.vinted.fi/*`, `https://*.vinted.sk/*`, `https://*.vinted.lt/*`, `https://*.vinted.gr/*`, `https://*.vinted.hr/*` | The user's Vinted accounts: read their activity, carry out their actions. |
 | `https://*.vinted.net/*` | The photos of their Vinted listings (Vinted image server), to attach them to the same listing on another site. |
 | `https://*.amazonaws.com/*` | Vinted and Vestiaire Collective serve shipping-label PDFs from Amazon S3 storage; the extension downloads them to file them with the sale. |
 | `https://*.leboncoin.fr/*` | The user's Leboncoin accounts (early access: coming soon for everyone; closed while the VRM account has no access, nothing is read then). |

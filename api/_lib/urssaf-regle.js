@@ -105,7 +105,7 @@ export const montantPeriodeUrssaf = (due, ligne, taux) => {
 
 export const moisDeclare = (reg, ym) => !!(reg && typeof reg === 'object' && reg[ym] && Array.isArray(reg[ym].ids));
 
-export const rappelUrssaf = ({ freq, now = new Date(), declare = null, ligne = null, taux = tauxUrssaf() } = {}) => {
+export const rappelUrssaf = ({ freq, now = new Date(), declare = null, ligne = null, taux = tauxUrssaf(), precompte = null } = {}) => {
   const due = nextUrssafDeadline(freq, now);
   if (!due) return null;
   if (_startOfDay(now) <= _startOfDay(due.periodEnd)) return null; // période pas finie : rien à déclarer encore
@@ -113,8 +113,14 @@ export const rappelUrssaf = ({ freq, now = new Date(), declare = null, ligne = n
   if (declare && typeof declare === 'object' && yms.length && yms.every((ym) => moisDeclare(declare, ym))) return null;
   const proche = due.daysLeft <= 7;
   if (!(now.getDate() <= 3 || proche)) return null;
-  const { ca, apayer, partiel } = montantPeriodeUrssaf(due, ligne, taux);
-  const date = due.dueDate.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+  let { ca, apayer, partiel } = montantPeriodeUrssaf(due, ligne, taux);
+  // (22 déc.) LE PRÉCOMPTE eBAY (src/urssafPrecompte.js, `precomptePour`) : le CA déjà déclaré par eBay pour un compte PRO
+  // ne se redéclare pas ⇒ le montant devient le RESTE ; en lecture ou incohérent ⇒ pas de montant (jamais un total faux).
+  const pc = typeof precompte === 'function' ? precompte(yms.filter((ym) => !moisDeclare(declare, ym))) : null;
+  const pcIci = pc && pc.concerne && ca != null ? pc : null;
+  if (pcIci && (pcIci.etat === 'encours' || pcIci.etat === 'incoherent')) { ca = null; apayer = null; partiel = false; }
+  else if (pcIci) { ca = Math.max(0, Math.round(ca * 100) - pcIci.couvertC - pcIci.aVerifierC) / 100; apayer = aPayerUrssaf(ca, taux); partiel = partiel || pcIci.aVerifierC > 0; }
+  const date = due.dueDate.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });   /* format-fr : règle recopiée côté serveur (api/_lib/urssaf-regle.js, notification) */
   const quand = due.daysLeft <= 0 ? "aujourd'hui" : due.daysLeft === 1 ? 'demain' : `dans ${due.daysLeft} jours`;
   const text = proche
     ? `Déclaration URSSAF ${due.label} à faire avant le ${date} (${quand})`
@@ -122,10 +128,11 @@ export const rappelUrssaf = ({ freq, now = new Date(), declare = null, ligne = n
   const eur = (n) => Number(n).toFixed(2).replace('.', ',') + '\u00a0€';
   const sub = apayer == null
     ? 'Le montant se calcule dans Ventes (ouvre-le une fois).'
+    : pcIci ? `${partiel ? 'Au moins ' : ''}${eur(ca)} à déclarer hors précompte des plateformes · à payer ≈ ${partiel ? 'au moins ' : ''}${eur(apayer)}`
     : `${partiel ? 'Au moins ' : ''}${eur(ca)} reçus · à payer ≈ ${partiel ? 'au moins ' : ''}${eur(apayer)}`;
   // (22 oct.) Les mois de la période qui ne sont PAS encore notés « déclaré » :
   // « C'est déclaré » (Ma journée, Comptabilité) ouvre le formulaire du rapport
   // comptable sur le premier — un seul formulaire, le sien (§11).
   const aNoter = yms.filter((ym) => !moisDeclare(declare, ym));
-  return { text, sub, label: due.label, dueIso: `${due.dueDate.getFullYear()}-${String(due.dueDate.getMonth() + 1).padStart(2, '0')}-${String(due.dueDate.getDate()).padStart(2, '0')}`, daysLeft: due.daysLeft, ca, apayer, partiel, proche, mois: yms, aNoter };
+  return { text, sub, label: due.label, dueIso: `${due.dueDate.getFullYear()}-${String(due.dueDate.getMonth() + 1).padStart(2, '0')}-${String(due.dueDate.getDate()).padStart(2, '0')}`, daysLeft: due.daysLeft, ca, apayer, partiel, proche, mois: yms, aNoter, ...(pcIci ? { precompte: { couvertC: pcIci.couvertC, aVerifierC: pcIci.aVerifierC } } : {}) };
 };

@@ -334,6 +334,9 @@
       l'estimation repliée sous les offres, la zone des simulations. */
 .av-marques{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-top:22px;padding-top:18px;border-top:1px solid var(--filet)}
 .av-marques-label{font-size:13px;font-weight:600;color:var(--gris)}
+/* (22 déc., Julien) « Bientôt » : Leboncoin, eBay et Vestiaire Collective derrière le mot, en pastille ; un groupe à part. */
+.av-marques-bientot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.av-marques-bientot-mot{font-size:12px;font-weight:600;color:var(--gris);border:1px solid var(--bord-controle);border-radius:999px;padding:1px 9px;line-height:18px}
 .av-marque-site{display:inline-flex;align-items:center;gap:6px;height:24px;font-size:15px;font-weight:700;letter-spacing:-.01em;color:var(--texte)}
 .av-marque-site img{display:block;height:22px;width:auto}
 @media (prefers-reduced-motion:no-preference){

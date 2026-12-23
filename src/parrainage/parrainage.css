@@ -84,8 +84,12 @@ p.vrm-pr-lien { cursor: auto; margin: 0; user-select: all; -webkit-user-select: 
 .vrm-pr-admin { display: flex; flex-direction: column; }
 .vrm-pr-admin-ligne { border-top: 1px solid var(--n-trait); padding-bottom: 12px; }
 .vrm-pr-admin-ligne:first-child { border-top: 0; }
-.vrm-pr-admin-iban { padding: 0 16px 10px 54px; font: var(--n-t-legende); color: var(--n-encre-2); overflow-wrap: anywhere; }
-.vrm-pr-admin-iban code { font: 600 13px/18px var(--n-police); color: var(--n-encre); letter-spacing: .02em; }
+/* (22 déc.) La référence du virement à copier (plus d'IBAN) ; un versement récent du même montant, dit. */
+.vrm-pr-admin-ref { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 0 16px 8px 54px; font: var(--n-t-legende); color: var(--n-encre-2); min-width: 0; }
+.vrm-pr-admin-ref code { font: 600 13px/18px var(--n-police); color: var(--n-encre); letter-spacing: .02em; overflow-wrap: anywhere; user-select: all; }
+.vrm-pr-admin-recent { margin: 0; padding: 0 16px 8px 54px; font: var(--n-t-legende); font-weight: 600; color: var(--n-encre); overflow-wrap: anywhere; }
+.vrm-pr-retrait { margin-top: 12px; }
+.vrm-pr-retrait > .n-bouton-bloc > .n-bouton { box-sizing: border-box; width: 100%; }
 .vrm-pr-admin-ligne > .n-bouton-bloc { box-sizing: border-box; width: auto; margin: 0 16px; }
 .vrm-pr-admin-ligne > .n-bouton-bloc > .n-bouton { box-sizing: border-box; width: 100%; }
 
@@ -119,3 +123,22 @@ p.vrm-pr-lien { cursor: auto; margin: 0; user-select: all; -webkit-user-select: 
 .vrm-pc-chiffres dd { margin: 2px 0 0; font: var(--n-t-section); color: var(--n-encre); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vrm-pc-pied { padding: 0 16px 16px; }
 .vrm-pc-pied .n-bouton { width: 100%; }
+
+/* (22 déc.) Les statistiques du parrain — src/parrainage/StatsParrain.jsx. */
+/* Le code, lisible et copié en un toucher, sous le lien. */
+.vrm-pr-code { display: flex; align-items: center; gap: 10px; min-height: 44px; flex-wrap: wrap; }
+.vrm-pr-code-lib { font: var(--n-t-second); color: var(--n-encre-2); }
+.vrm-pr-code-valeur { font: 700 19px/24px var(--n-police); letter-spacing: .12em; color: var(--n-encre); user-select: all; -webkit-user-select: all; font-variant-numeric: tabular-nums; }
+.vrm-pr-code .n-bouton { margin-left: auto; min-height: 44px; }
+
+/* La courbe de la cagnotte : une série, ligne de 2 px à l'encre, aire très légère, grille absente, axe discret. */
+.vrm-pr-courbe-svg { display: block; width: 100%; height: auto; max-height: 200px; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; overflow: visible; }
+.vrm-pr-courbe-svg:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 4px; border-radius: 8px; }
+.vrm-pr-courbe-base { stroke: var(--n-bord); stroke-width: 1; }
+.vrm-pr-courbe-ligne { fill: none; stroke: var(--n-encre); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.vrm-pr-courbe-aire { fill: var(--n-encre); opacity: .07; stroke: none; }
+.vrm-pr-courbe-repere { stroke: var(--n-encre-3); stroke-width: 1; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
+.vrm-pr-courbe-point { fill: var(--n-encre); stroke: var(--n-carte); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.vrm-pr-courbe-mois { font: 500 10px/1 var(--n-police); fill: var(--n-encre-2); }
+.vrm-pr-courbe-detail { margin: -6px 0 0; min-height: 20px; font: var(--n-t-second); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+.vrm-pr-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }

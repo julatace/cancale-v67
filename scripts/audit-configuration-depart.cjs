@@ -208,9 +208,9 @@ const dit = (bon, quoi, det) => { if (!bon) ko++; console.log(`${bon ? 'OK  ' : 
   dit(P.rappelDac7Journee(part, dac({ ...proche, verdict: null, partiel: true })) === null, 'F7 ventes incomplètes (« au moins ») ⇒ rien : « sous le seuil » n’est pas prouvé');
   dit(P.rappelDac7Journee(part, dac({ ...proche, verdict: 'atteint' })) === null && P.rappelDac7Journee(part, dac({ plateforme: 'Vinted', etat: 'passu', n: null, centimes: null })) === null, 'F7 atteint ou pas lu ⇒ rien ici');
 
-  // ── F8 : branchement ──
+  // ── F8 : branchement ── (22 déc.) `urssafConcerne` passe aussi le pays (src/pays.js).
   const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
-  dit(/const urssafConcerne = \(r = regimeFiscal\(\)\) => cotisationsUrssaf\(r\);/.test(app), 'F8 `urssafConcerne` de l’app appelle LA règle (`cotisationsUrssaf`)');
+  dit(/const urssafConcerne = \(r = regimeFiscal\(\)\) => cotisationsUrssaf\(r(?:\);|, typeof paysFiscal === 'function' \? paysFiscal\(\) : 'FR'\);)/.test(app), 'F8 `urssafConcerne` de l’app appelle LA règle (`cotisationsUrssaf`)');
   dit(/configurationAOuvrir\(\{ pret:true, baseKO, exemple:exempleActif\(\), bienvenue, proprietaire:proprio, configuration:load\(CLE_CONFIGURATION,null\), plateformes:load\(CLE_PLATEFORMES,null\) \}\)/.test(app), 'F8 l’ouverture passe les LECTURES (propriétaire lu, configuration, plateformes)');
   // (16 nov.) Le parcours des nouveaux (`pnOuvert`, 14 nov.) attend lui aussi : la visite et la feuille passent après lui.
   dit(/visite && !bienvenue && (?:!pnOuvert && )?!configOuverte/.test(app) && /silence=\{!!\(bienvenue \|\| (?:pnOuvert \|\| )?visite \|\| configOuverte( \|\| parcoursOuvert)?\)\}/.test(app), 'F8 la visite et la feuille « compte relié » attendent la configuration');

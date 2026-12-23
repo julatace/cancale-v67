@@ -19,6 +19,7 @@ import {
   planEffectif, planValide, regleVentes, decisionGeste, periodeQuota, plateformeValide, plateformeDe, essaiEnCours,
   droitsDuPlan, decisionCompte, uidValide,
 } from './plan-regle.js';
+import { plateformePO, plateformeOuverte, estProprietaireInstallation, PHRASE_BIENTOT } from './plateformes-ouvertes.js';   // (22 déc., Julien) « Bientôt »
 import { ESSAI_JOURS } from './essai-regle.js';
 import { plateformePO, plateformeOuverte, estProprietaireInstallation, PHRASE_BIENTOT } from './plateformes-ouvertes.js';
 import { etatPlaces, COMPTE_VINTED, GEL_PLACE_JOURS } from './places-offre.js';   // (21 déc., premier lancement)
@@ -297,6 +298,15 @@ export async function accesDeRequete(req) {
     return j && typeof j === 'object' ? { proprietaire: j.proprietaire === true, obligatoire: j.obligatoire === true } : undefined;
   } catch (_) { return undefined; }
 }
+// (22 déc., Julien : Leboncoin, Vestiaire et eBay « Bientôt ») La plateforme est-elle OUVERTE à ce compte ?
+// (api/_lib/plateformes-ouvertes.js) Le propriétaire de l'installation : les quatre ; tout autre compte, et « pas su » :
+// Vinted seul. Fermée ⇒ rien ne part, quel que soit le geste ou l'offre. Une porte À PART de la règle des offres
+// (`decisionServeur` reste la règle des plans, jugée par ses audits) : la route des gestes la passe AVANT elle.
+export function porteBientot(owner, acc, site) {
+  if (!plateformePO(site)) return null;
+  if (plateformeOuverte({ proprietaire: estProprietaireInstallation({ uid: owner, acces: acc }) }, site)) return null;
+  return { ok: false, status: 403, plan: null, raison: 'bientot', message: PHRASE_BIENTOT };
+}
 export async function routePermis(req, res, corps, deps) {
   const u = await deps.utilisateurDe(req);
   if (u === undefined) return repondre(res, 503, { ok: false, raison: 'pas-su', message: PHRASES.pasSu });
@@ -305,6 +315,8 @@ export async function routePermis(req, res, corps, deps) {
   const site = String((corps && corps.site) || '');
   if (!SORTES_GESTE.includes(sorte) || !plateformeDe(site)) return repondre(res, 400, { ok: false, raison: 'demande' });
   const acc = await deps.accesDe(req);
+  const porte = porteBientot(u.id, acc, site);   // (22 déc.) « Bientôt » d'abord : jamais « paie pour l'avoir » sur une plateforme fermée
+  if (porte) { const { status: st, ...corpsP } = porte; return repondre(res, st, corpsP); }
   const d = await decisionServeur(u.id, acc, sorte, site, { cle: corps && corps.cle != null ? String(corps.cle) : null, verifier: !!(corps && corps.verifier === true), compte: corps && corps.compte != null ? String(corps.compte) : null });
   const { status, ...corpsR } = d;
   // (22 déc.) Un oui sur Leboncoin, Vestiaire ou eBay le DIT (`ouverte`) : seul un tel oui récent sert de repli à

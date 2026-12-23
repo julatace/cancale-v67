@@ -53,5 +53,8 @@ export default {
   "notifFam.court.pannes": "Vinted bloque l’extension : tu le sais.",
   "notifFam.court.capteVentes": "Dès que l’extension voit la vente.",
   "notifFam.court.essouffle": "Une fois par jour au plus.",
-  "notifFam.court.baisse": "Une par annonce et par période."
+  "notifFam.court.baisse": "Une par annonce et par période.",
+  "notifFam.titre.parrainage": "Parrainage",
+  "notifFam.quoi.parrainage": "Un filleul a payé (une fois par facture), un gain devient disponible, un filleul prend une offre au-dessus. Jamais d’e-mail.",
+  "notifFam.court.parrainage": "Ton filleul a payé : ta cagnotte grossit.",
 };

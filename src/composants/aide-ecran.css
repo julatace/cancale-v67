@@ -162,3 +162,5 @@
 /* (20 déc., demos-anim) « Voir comment ça marche · 20 s » : une rangée de boutons, juste sous l'animation de l'écran. */
 .vrm-aide-demos { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 14px; }
 .vrm-aide-demos > * { width: 100%; justify-content: flex-start; }
+/* (22 déc., lancement-secours) « Voir les 20 questions » : la liste repliée se pose sous sa rangée, sans second cadre. */
+.vrm-aide-q > .vrm-aide-sous { margin: 0; border-radius: 0; box-shadow: none; background: transparent; }

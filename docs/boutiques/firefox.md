@@ -82,6 +82,7 @@ VRM est un outil indépendant, ni affilié ni approuvé par Vinted, Leboncoin, e
 > | `cookies` | Lire les cookies de session de Vinted (access_token_web, refresh_token_web, anon_id) pour savoir quel compte Vinted est connecté et n'agir qu'au nom de celui-là ; ces jetons sont rangés dans l'espace VRM de l'utilisateur pour exécuter les actions qu'il commande. |
 > | `storage` | Garder l'état de l'extension entre deux réveils du service worker : session VRM, compteurs du plafond de 50 actions par heure, commandes en attente, dates des tâches. |
 > | `unlimitedStorage` | Ne jamais perdre cet état parce que le stockage local de 10 Mo serait plein (plafonds, pauses, files d'attente) : sans ce droit, une écriture refusée ferait oublier une pause ou un plafond. Rien n'est envoyé ailleurs ; les mémos de l'extension restent bornés. |
+> | `offscreen` | Ouvrir un document invisible de l'extension pour utiliser le modèle de langue intégré au navigateur (sur l'appareil) quand le service worker ne l'expose pas ; si le navigateur ne l'a pas, rien ne s'ouvre et les réponses sûres restent. Aucune page web chargée, rien d'envoyé ailleurs. |
 > | `alarms` | Relancer les tâches périodiques : relève des comptes (toutes les 10 à 20 minutes), photos en attente (chaque minute), renouvellement de la session VRM (40 minutes). |
 > | `power` | Garder l'ordinateur éveillé (`chrome.power.requestKeepAwake('system')`, l'écran peut s'éteindre) seulement tant qu'au moins une automatisation que le vendeur a allumée est en marche (elles tournent aussi la nuit) et que son réglage « Garde l'ordinateur éveillé » est allumé ; relâché sinon. |
 > | `notifications` | Prévenir le vendeur sur son ordinateur quand Vestiaire Collective valide, refuse ou demande une correction sur UNE de ses annonces (une notification par changement d'état, lue au passage sur ses propres pages Vestiaire ; un clic ouvre VRM). Aucune publicité, aucun autre usage. |
@@ -93,7 +94,7 @@ VRM est un outil indépendant, ni affilié ni approuvé par Vinted, Leboncoin, e
 > Hôtes :
 > | hôte | justification |
 > |---|---|
-> | `https://*.vinted.fr/*`, `https://*.vinted.com/*`, `https://*.vinted.it/*`, `https://*.vinted.de/*` | Les comptes Vinted de l'utilisateur : lire son activité, exécuter ses actions. |
+> | `https://*.vinted.fr/*`, `https://*.vinted.com/*`, `https://*.vinted.it/*`, `https://*.vinted.de/*`, `https://*.vinted.be/*`, `https://*.vinted.nl/*`, `https://*.vinted.es/*`, `https://*.vinted.pt/*`, `https://*.vinted.at/*`, `https://*.vinted.lu/*`, `https://*.vinted.ie/*`, `https://*.vinted.fi/*`, `https://*.vinted.sk/*`, `https://*.vinted.lt/*`, `https://*.vinted.gr/*`, `https://*.vinted.hr/*` | Les comptes Vinted de l'utilisateur : lire son activité, exécuter ses actions. |
 > | `https://*.vinted.net/*` | Les photos de ses annonces Vinted (serveur d'images de Vinted), pour les joindre à la même annonce sur un autre site. |
 > | `https://*.amazonaws.com/*` | Les bordereaux PDF de Vinted sont servis par un stockage Amazon S3 ; l'extension les télécharge pour les ranger avec la vente. |
 > | `https://*.leboncoin.fr/*` | Les comptes Leboncoin de l'utilisateur. |

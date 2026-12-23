@@ -1,0 +1,49 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  L'IA EN LIGNE DU MOIS — Paramètres → Abonnement (22 déc. 2026, lot ia-en-ligne)
+// ════════════════════════════════════════════════════════════════════════════
+//  Tout VRM : « Annonces 12/25 », « Réponses 40/500 ». Illimité : « Illimitée », AUCUN nombre (le plafond de sécurité
+//  reste caché, décision de Julien). Pas su ⇒ « — », jamais 0. Hors offre (Gratuit, Extension, essai) : une ligne.
+//  Le propriétaire voit en plus la dépense du mois contre le plafond global, l'arrêt et les comptes en usage inhabituel
+//  (le serveur ne les envoie qu'à lui). Tout vient de la route (api/ai.js?mode=en-ligne, action « etat ») : aucune
+//  règle ici, aucune clé.
+// ════════════════════════════════════════════════════════════════════════════
+import React from 'react';
+import { GroupeIos, RangeeIos } from '../composants/Ios.jsx';
+import { tr, localeCourante } from '../i18n/index.js';
+import { etatEnLigne } from '../iaEnLigne.js';
+
+const euros = (micro) => (Number.isFinite(micro) ? (micro / 1e6).toLocaleString(localeCourante(), { style: 'currency', currency: 'EUR' }) : '—');
+const fraction = (c) => (c && Number.isFinite(c.utilise) && Number.isFinite(c.total) ? `${c.utilise}/${c.total}` : '—');
+
+export function IaEnLigneCompteur({ entetes }) {
+  const [etat, setEtat] = React.useState(undefined);
+  React.useEffect(() => {
+    let vivant = true;
+    etatEnLigne({ entetes }).then((j) => { if (vivant) setEtat(j); });
+    return () => { vivant = false; };
+  }, [entetes]);
+  if (etat === undefined) return null;
+  const adm = etat && etat.administration;
+  return (
+    <>
+      <GroupeIos titre={tr('iaEnLigne.titre')} pied={tr('iaEnLigne.chrome')} data-ia-en-ligne={etat == null ? 'pas-su' : (etat.actif ? (etat.illimite ? 'illimite' : 'compte') : 'hors-offre')}>
+        {etat == null ? <RangeeIos titre={tr('iaEnLigne.titre')} valeur="—"/> : null}
+        {etat && !etat.branche && etat.actif ? <RangeeIos titre={tr('iaEnLigne.pasBranche')}/> : null}
+        {etat && !etat.actif ? <RangeeIos titre={tr('iaEnLigne.horsOffre')}/> : null}
+        {etat && etat.actif && etat.illimite ? <RangeeIos titre={tr('iaEnLigne.illimite')} data-ia-illimite=""/> : null}
+        {etat && etat.actif && !etat.illimite ? (<>
+          <RangeeIos titre={tr('iaEnLigne.annonces')} valeur={fraction(etat.annonces)} data-ia-annonces={etat.annonces ? etat.annonces.utilise : undefined}/>
+          <RangeeIos titre={tr('iaEnLigne.reponses')} valeur={fraction(etat.reponses)} data-ia-reponses={etat.reponses ? etat.reponses.utilise : undefined}/>
+        </>) : null}
+      </GroupeIos>
+      {adm ? (
+        <GroupeIos titre={tr('iaEnLigne.admin.titre')} data-ia-admin={adm.arrete ? 'arrete' : 'ok'}>
+          <RangeeIos titre={tr('iaEnLigne.admin.depense', { d: euros(adm.depenseMicro), p: euros(adm.plafondMicro) })}/>
+          {adm.arrete ? <RangeeIos titre={tr('iaEnLigne.admin.arrete')} data-ia-arrete=""/> : null}
+          {Number.isFinite(adm.comptesUsageInhabituel) && adm.comptesUsageInhabituel > 0
+            ? <RangeeIos titre={tr('iaEnLigne.admin.inhabituel', { n: adm.comptesUsageInhabituel })} data-ia-inhabituel={adm.comptesUsageInhabituel}/> : null}
+        </GroupeIos>
+      ) : null}
+    </>
+  );
+}

@@ -9,7 +9,7 @@
 import React from 'react';
 import { MANQUES, NOM_PAS_SU, texteManque } from './annoncesACompleter.js';
 import './styles-a-completer.css';
-import { tr } from './i18n/index.js';
+import { tr, nombre } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 
 // (7 déc., revue textes/boutons) Les mots dans la langue affichée (la règle garde les siens : src/annoncesACompleter.js).
@@ -36,6 +36,8 @@ export default function AnnoncesACompleter({ res, Photo, onPrixAchat, onBrouillo
   return (
     <section className="vrm-qd vrm-ac" data-a-completer="lu" data-a-completer-n={res.n} data-a-completer-total={res.total}>
       <div className="vrm-qd-tete"><h2 className="vrm-display vrm-qd-titre">{tr('rt.ac.titre')}<span className="vrm-qd-n">{res.n}</span></h2></div>
+      {/* (22 déc., concurrents-vinted) La note moyenne de ses annonces, sur SES données seulement (src/qualiteAnnonce.js). */}
+      {res.qualite && res.qualite.moyenne != null ? <p className="vrm-ac-note-moy" data-ac-note-moyenne={String(res.qualite.moyenne)} data-ac-note-n={res.qualite.n}>{tr('qa.moyenne', { note: nombre(res.qualite.moyenne, { maximumFractionDigits: 1 }), n: res.qualite.n })}</p> : null}
       {cles.length > 1 ? (
         <div className="vrm-filtres vrm-ac-filtres" role="group" aria-label={tr('rt.ac.filtrer')}>
           <button type="button" aria-pressed={!f} data-ac-filtre="" onClick={() => setFiltre('')}>{tr('rt.ac.tout')}</button>
@@ -50,6 +52,10 @@ export default function AnnoncesACompleter({ res, Photo, onPrixAchat, onBrouillo
               {a.photo && Photo ? <Photo src={a.photo} className="vrm-qd-photo" alt=""/> : <span className="vrm-qd-photo" aria-hidden="true"/>}
               <span className="vrm-qd-centre">
                 <span className="vrm-qd-nom">{a.num ? <span className="vrm-qd-num">N°{a.num}</span> : null}{a.titre || tr('rt.sansTitre')}</span>
+                {a.qualite && a.qualite.note != null ? <span className="vrm-ac-note" data-ac-note={String(a.qualite.note)} data-ac-note-lus={a.qualite.lus}>
+                  <b>{tr('qa.note', { note: nombre(a.qualite.note, { maximumFractionDigits: 1 }) })}</b>{a.qualite.lus < 6 ? ' · ' + tr('qa.surLus', { n: a.qualite.lus }) : ''}
+                  {a.qualite.points.filter((p) => !p.ok).map((p) => <span key={p.cle} className="vrm-ac-note-point" data-ac-note-point={p.cle}>{tr('qa.p.' + p.cle)}</span>)}
+                </span> : null}
                 <span className="vrm-ac-manques">
                   {a.manques.map((m) => <span key={m.cle} className="vrm-ac-manque" data-ac-manque={m.cle}>{manqueTr(m)}</span>)}
                 </span>

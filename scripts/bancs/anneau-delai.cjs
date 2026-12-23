@@ -111,7 +111,7 @@ let LE;
         const a1 = par('310001'), a2 = par('310002'), a5 = par('310005');
         dit(A.length === 3 && a1 && a2 && a5, `${T} A1 un anneau par colis compté à la limite LUE (3) — ni l'estimée ni la dépassée`, JSON.stringify({ A: A.map((x) => [x.cle, x.part, x.texte]), rangees }));
         const est = rangees.find((r) => r.code === '310003');
-        dit(!!est && !est.anneau && /Date limite pas sue/.test(est.texte || ''), `${T} A1 l'estimée : aucun anneau, « Date limite pas sue »`, JSON.stringify(est));
+        dit(!!est && !est.anneau && (/Date limite pas sue/.test(est.texte || '') || /Jusqu[’']au —(\s|$)/.test(est.texte || '')), `${T} A1 l'estimée : aucun anneau, la date pas sue (« Jusqu’au — », 22 déc. retraits-cartes)`, JSON.stringify(est));
         // La part attendue : (maintenant − arrivée lue) / (limite lue − arrivée lue) ; la limite d'un jour seul = la fin du jour à Paris.
         const t0 = Date.now();
         const attendu = (arrJ, finMs) => (t0 - (now - arrJ * 864e5)) / (finMs - (now - arrJ * 864e5));

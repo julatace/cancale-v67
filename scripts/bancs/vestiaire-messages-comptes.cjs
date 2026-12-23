@@ -11,6 +11,7 @@
 //   E. (12 déc., vestiaire-finitions) Une bulle courte (« Bonjour ! ») tient sur UNE ligne : jamais « Bonj / our ! ».
 //   D. (12 déc., vestiaire-finitions) UNE vente, UN montant : la rangée « En cours » et la rangée « Toutes » de la vente V1 disent le
 //      même montant (ce que Vestiaire verse, `montantRecuVc`, celui que les totaux comptent) — « — » d'un côté, 180,50 € de l'autre, c'était deux chiffres pour un fait.
+process.env.BANC_PROPRIETAIRE = process.env.BANC_PROPRIETAIRE || '1';   // (22 déc.) Leboncoin, Vestiaire, eBay « Bientôt » pour un client : ce banc juge ces sites, il joue le propriétaire (_porte-banc.cjs)
 const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
