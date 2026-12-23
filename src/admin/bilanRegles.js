@@ -115,7 +115,8 @@ export function parUtilisateur({ vendeurs, baseCentimes = null, octetsTotal = nu
   L.sort((a, b) => (b.coutCentimes ?? -1) - (a.coutCentimes ?? -1) || (b.octets ?? -1) - (a.octets ?? -1));
   // Gros consommateur : coûte plus qu'il ne paie, ou pèse plus de 3 fois la médiane des tailles (au moins 5 vendeurs).
   const tailles = L.map((x) => x.octets).filter(Number.isFinite).sort((a, b) => a - b);
-  const mediane = tailles.length >= 5 ? tailles[Math.floor(tailles.length / 2)] : null;
+  const mi = tailles.length >> 1;   // (23 déc.) la vraie médiane : deux du milieu moyennées si le nombre est pair
+  const mediane = tailles.length >= 5 ? (tailles.length % 2 ? tailles[mi] : (tailles[mi - 1] + tailles[mi]) / 2) : null;
   for (const x of L) x.gros = (x.margeCentimes != null && x.margeCentimes < 0) || (mediane != null && mediane > 0 && x.octets != null && x.octets > 3 * mediane);
   return { lignes: L, gros: L.filter((x) => x.gros).length, mediane };
 }
@@ -133,7 +134,8 @@ export function courbe12(releves, ymCourant) {
   const par = new Map((Array.isArray(releves) ? releves : []).map((x) => [x.ym, x]));
   const out = [];
   for (let k = 11; k >= 0; k--) {
-    const d = new Date(Date.UTC(a, mo - 1 - k, 1)), ym = d.toISOString().slice(0, 7), x = par.get(ym);
+    // (23 déc.) le mois k mois avant, par l'arithmétique des mois (aucune date ni fuseau en jeu).
+    const t = a * 12 + (mo - 1) - k, ym = `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`, x = par.get(ym);
     out.push({ ym, resultat: x && Number.isFinite(x.resultat) ? x.resultat : null, recettes: x && Number.isFinite(x.recettes) ? x.recettes : null, couts: x && Number.isFinite(x.couts) ? x.couts : null, borne: x ? x.borne : null });
   }
   return out;

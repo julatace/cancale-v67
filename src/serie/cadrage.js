@@ -61,7 +61,8 @@ export function boiteProduit(rgba, w, h, { seuil = 42 } = {}) {
     if ((x + y) % 3) continue;
     const i = (y * w + x) * 4; rs.push(rgba[i]); gs.push(rgba[i + 1]); bs.push(rgba[i + 2]);
   }
-  const med = (a) => { a.sort((p, q) => p - q); return a[Math.floor(a.length / 2)] || 0; };
+  // (23 déc.) la vraie médiane (deux du milieu moyennés si le nombre est pair) des PIXELS du bord — pas un montant.
+  const med = (a) => { if (!a.length) return 0; a.sort((p, q) => p - q); const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
   const fr = med(rs), fg = med(gs), fb = med(bs);
   // Le bord doit être à peu près uni : sinon (fond chargé) on ne sait pas où est l'article.
   let ecart = 0, n = 0;
