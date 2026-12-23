@@ -3832,7 +3832,9 @@
   .vu-racine .point.ok { background: var(--t-sauge); }
   .vu-racine .point.geste { background: var(--t-sable); }
   /* ── LES CARTES D'AUTOMATISATION (une carte par automatisation, comme l'app) ── */
-  .carte[data-grand].carte .au8-l { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; background: transparent; }
+  .carte[data-grand].carte .au8-l { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 4px 16px 16px 12px; background: transparent; }
+  @media (max-width: 760px) { .carte[data-grand].carte .au8-l { padding: 4px 16px 24px; } }
+  .carte[data-grand].carte [data-auto-vue="liste"] .au8 .au6-i.au8-b[aria-selected="true"] { box-shadow: none; }
   .carte[data-grand].carte .au6-li.au8 { position: relative; display: block; padding: 0; border: 0; border-radius: 22px; background: var(--n-carte); }
   .carte[data-grand].carte .au8 .au6-i.au8-b { display: flex; flex-direction: column; align-items: stretch; gap: 12px; width: 100%; min-height: 0; padding: 16px 16px 12px; border: 0; border-radius: 22px; background: transparent; box-shadow: none; text-align: left; }
   .carte[data-grand].carte .au8 .au8-b .mil { display: flex; flex-direction: column; gap: 3px; padding-right: 64px; min-width: 0; }
@@ -3850,12 +3852,24 @@
   .carte[data-grand].carte .au8 .au8-r i { font-style: normal; font-size: 18px; line-height: 1; color: var(--n-encre-3); }
   .carte[data-grand].carte .au8 .au6-i.au8-b[aria-selected="true"] { background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--n-encre) 38%, transparent); }
   .carte[data-grand].carte .au8 .au6-i.au8-b:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  /* ── PARAMÈTRES : des groupes en cartes (comme Ma journée) — le titre au-dessus, des rangées sur la carte rayon 22, un filet
+     indenté entre deux rangées, une colonne lisible (760 px au plus) ; le plein de l'Accueil respire au-dessus de sa carte. ── */
+  .carte[data-grand].carte .par5[data-par-menu] { max-width: 760px; }
+  .carte[data-grand].carte .par5[data-par-menu] .grp5 { margin: 0 0 22px; }
+  .carte[data-grand].carte .par5[data-par-menu] .grp5 > h3 { margin: 0 0 8px; padding: 0 4px; }
+  .carte[data-grand].carte .par5[data-par-menu] .grp5 > .par6-r { min-height: 52px; padding: 10px 16px; border: 0; background: var(--n-carte); border-radius: 0; }
+  .carte[data-grand].carte .par5[data-par-menu] .grp5 > .par6-r + .par6-r { background-image: linear-gradient(var(--n-trait), var(--n-trait)); background-size: calc(100% - 16px) .5px; background-position: 16px 0; background-repeat: no-repeat; }
+  .carte[data-grand].carte .par5[data-par-menu] .grp5 > h3 + .par6-r, .carte[data-grand].carte .par5[data-par-menu] .grp5 > .par6-r:first-child { border-top-left-radius: 22px; border-top-right-radius: 22px; }
+  .carte[data-grand].carte .par5[data-par-menu] .grp5 > .par6-r:last-child { border-bottom-left-radius: 22px; border-bottom-right-radius: 22px; }
+  .carte[data-grand].carte .par5[data-par-menu] .grp5 > .par6-r i { color: var(--n-encre-3); }
+  .carte[data-grand].carte .impn6 { margin-bottom: 14px; }
   /* ── LE MOUVEMENT (les cinq règles de l'app) ── */
   @media (prefers-reduced-motion: no-preference) {
     .vu-btn, .carte[data-grand].carte :is(.rg5, .nav6, .par6-r, .au8-b, .sw7, .filtre5, .pu6, .fl-puce, .vu-seg button) {
       transition: transform var(--m-appui) var(--m-sortie), background-color var(--m-appui) var(--m-sortie), box-shadow var(--m-appui) var(--m-sortie), opacity var(--m-appui) var(--m-sortie); }
     .vu-btn:active:not(:disabled), .carte[data-grand].carte :is(.nav6, .filtre5, .pu6, .fl-puce, .vu-seg button):active:not(:disabled) { transform: scale(.97); }
     .carte[data-grand].carte :is(.rg5, .par6-r, .au8-b):active:not(:disabled) { transform: scale(.985); }
+    .carte[data-grand].carte .par5[data-par-menu] .grp5 > .par6-r:active { transform: none; background-color: var(--n-carte-2); }
     .carte[data-grand].carte .sw7::after { transition: transform 220ms var(--m-sortie), background-color 220ms var(--m-sortie) !important; }
     @keyframes vrm-m-nait { from { transform: translate3d(0, -4px, 0) scale(.97); } to { transform: none; } }
     @keyframes vrm-m-monte { from { transform: translate3d(0, 8px, 0); } to { transform: none; } }

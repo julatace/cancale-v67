@@ -21,7 +21,8 @@ const SEULES = (arg('seules') || '').split(',').filter(Boolean);
 const TAILLES = (arg('tailles') || '390,1512').split(',');
 const THEMES = (arg('themes') || 'sombre,clair').split(',');
 
-const PAGES = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'automatisations', 'file', 'sante', 'parametres'];
+const PAGES = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'automatisations', 'file', 'sante', 'parametres', 'auto-favoris', 'auto-offres', 'auto-apresvente'];
+// (23 déc., ext-design) Les automatisations vivent dans Paramètres (12 déc.) : `auto-<groupe>` ouvre Paramètres puis CE groupe (ses cartes).
 const ETATS = {
   'panneau-deconnecte': { store: { __sansSession: true } },
   'panneau-choix-compte': { store: { vrmChoixComptes: {} } },
@@ -59,7 +60,19 @@ async function photographier(nav, cfg, theme, nom) {
           if (!b) { const plus = r.querySelector('[data-vx-plus]'); if (plus) plus.click(); b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length); }
           if (!b) return false; b.click(); return true;
         }, nom).catch(() => false);
-        if (!ok && nom !== 'accueil') return `${nom} : onglet introuvable`;
+        if (!ok && /^auto-/.test(nom)) {
+          const g = nom.slice(5);
+          const ok2 = await t.pg.evaluate(async (g) => {
+            const r = document.getElementById('vrm-badge').shadowRoot;
+            const vis = (x) => x && x.getClientRects().length;
+            let b = Array.from(r.querySelectorAll('[data-onglet-b="parametres"]')).find(vis);
+            if (!b) { const plus = r.querySelector('[data-vx-plus]'); if (plus) plus.click(); b = Array.from(r.querySelectorAll('[data-onglet-b="parametres"]')).find(vis); }
+            if (!b) return false; b.click();
+            for (let i = 0; i < 30; i++) { const a = Array.from(r.querySelectorAll(`[data-auto-groupe="${g}"]`)).find(vis); if (a) { a.click(); return true; } await new Promise((f) => setTimeout(f, 100)); }
+            return false;
+          }, g).catch(() => false);
+          if (!ok2) return `${nom} : groupe introuvable`;
+        } else if (!ok && nom !== 'accueil') return `${nom} : onglet introuvable`;
       }
     }
     await calme(t.pg);
