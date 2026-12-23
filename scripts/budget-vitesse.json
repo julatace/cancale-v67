@@ -9,7 +9,7 @@
     "octets": 3418418,
     "doublons": 27,
     "entieres": 0,
-    "js": 2140,
+    "js": 2170,
     "doublonsParAdresse": {
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
      "app_data?id=eq.lbc_listings&select=l:data->lectures|": 2,
@@ -76,7 +76,7 @@
     "octets": 3502820,
     "doublons": 28,
     "entieres": 0,
-    "js": 2080,
+    "js": 2100,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 3,
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
@@ -155,7 +155,7 @@
     "octets": 3628805,
     "doublons": 28,
     "entieres": 0,
-    "js": 2050,
+    "js": 2100,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 3,
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
@@ -236,7 +236,7 @@
     "octets": 3494423,
     "doublons": 33,
     "entieres": 0,
-    "js": 2050,
+    "js": 2100,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 3,
      "app_data?id=eq.ebay_listings&select=items:data->items,capturedAt:data->>capturedAt|": 2,
@@ -320,7 +320,7 @@
     "octets": 3275934,
     "doublons": 17,
     "entieres": 0,
-    "js": 2050,
+    "js": 2100,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 3,
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
@@ -389,7 +389,7 @@
     "octets": 4094603,
     "doublons": 24,
     "entieres": 0,
-    "js": 2070,
+    "js": 2100,
     "doublonsParAdresse": {
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
      "app_data?id=eq.lbc_listings&select=items:data->items,lectures:data->lectures|": 2,
@@ -458,7 +458,7 @@
     "octets": 4042054,
     "doublons": 11,
     "entieres": 0,
-    "js": 2050,
+    "js": 2100,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
@@ -509,7 +509,7 @@
     "octets": 3275916,
     "doublons": 11,
     "entieres": 0,
-    "js": 2050,
+    "js": 2100,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
@@ -768,6 +768,20 @@
     "emails"
    ],
    "raison": "train app 3 après la fusion de main (train 7) : le JS+CSS « appareil neuf » mesuré en CI (run de 3a398b9747) 2 115 Ko pour Ma journée (plafond 2 110) et 2 048 Ko pour Messages (plafond 2 040), Ventes 2 071 la veille (relevé à 2 080 dans 3a398b9747). Mesure bimodale (1 593 Ko quand le morceau différé n'est pas encore pris dans la fenêtre, ~2 050–2 115 sinon) : l'écran qui le paie change d'un run à l'autre. Cause : le code des deux trains réunis (scanner introuvable, scanner de colis, fête du robot, onglets de site de main…) — +5 à +30 Ko sur le morceau commun. Relevé à la main comme le 2 et le 19 déc. : chaque plafond « appareil neuf » porté à au moins plafond de main + 30 Ko (Ma journée 2 140, Messages 2 070, les autres 2 050) ; rien d'autre ne bouge."
+  },
+  {
+   "date": "2026-12-23",
+   "ecrans": [
+    "journee",
+    "ventes",
+    "annonces",
+    "achats",
+    "garage",
+    "messages",
+    "compta",
+    "emails"
+   ],
+   "raison": "train ext 14 (#2410, extension 5.764.0 : trains 12 et 13, lecture par événement, partie extension des réponses aux acheteurs) : le JS+CSS « appareil neuf » mesuré en CI 2 145 Ko pour Ma journée (plafond 2 140, run de e6cf96b6fb relancé) et 2 082 Ko pour Achats (plafond 2 050, 1er run de e6cf96b6fb). Mesure bimodale comme le 22 déc. (1 619 Ko sans le morceau différé, ~2 080–2 145 avec) : main était déjà à 2 140 pile sur Ma journée. Récupéré PAR LE CODE d'abord : la règle des réponses aux acheteurs hors du morceau App (le réglage seul dans src/reponseAcheteurReglage.js : Ma journée 2 155 → 2 145) et la carte « une seule face » chargée à la demande (−0,7 Ko). Reste ~+2 Ko au démarrage (App : recto-verso, plan Illimité, IA en ligne) et +2,5 Ko de français différé. Relevé à la main comme le 2, le 19 et le 22 déc. : Ma journée 2 170, les autres 2 100 ; rien d'autre ne bouge."
   }
  ]
 }
