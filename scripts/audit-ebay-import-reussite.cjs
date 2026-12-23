@@ -41,7 +41,7 @@ function corps(src, debut) {
   return '';
 }
 
-const FICHIERS_MODULES = ['src/ebay/importVinted.js', 'src/ebay/premiereVente.js', 'src/ebay/recapSemaine.js', 'src/gardePrix.js'];
+const FICHIERS_MODULES = ['src/ebay/importVinted.js', 'src/ebay/premiereVente.js', 'src/ebay/recapSemaine.js', 'src/gardePrix.js', 'src/plancherPrix.js'];
 const FICHIERS_TEXTE = { ebay: 'src/ecrans/Ebay.jsx', feuille: 'src/ebay/ImportVinted.jsx', fete: 'src/ebay/PremiereVenteEbay.jsx', app: 'src/App.jsx',
   bilan: 'api/_lib/bilan-semaine.js', semaine: 'src/maSemaine.js', semaineVue: 'src/MaSemaine.jsx', agent: 'src/agentEbay.js', fr: 'src/i18n/langues/fr/ebayImport.js', journee: 'src/ecrans/Comptabilite.jsx' };
 

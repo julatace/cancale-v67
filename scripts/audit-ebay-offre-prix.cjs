@@ -200,11 +200,12 @@ const faireRes = () => { const x = { code: null, corps: null, entetes: {} }; x.s
     const r2 = await app({ action: 'offreinfo' });
     dit(r2.code === 200 && r2.j.enCours === null && Array.isArray(r2.j.eligibles), 'journal illisible ⇒ `enCours: null` (pas su), les éligibles restent', JSON.stringify(r2.j));
   });
-  // (10 déc., Julien : « pareil pour eBay ») LE PLANCHER : prix mini, sinon achat + 10 % — jamais une offre en dessous.
+  // (10 déc., Julien : « pareil pour eBay ») LE PLANCHER : prix mini, sinon SA règle générale sur le prix de référence (23 déc.) — jamais une offre en dessous.
   await essaie('P. le plancher', async () => {
-    const avec = (parNum, at = Date.now()) => { remettreBase(); remettreEbay();
+    const avec = (parNum, at = Date.now(), regle = null, refs = null) => { remettreBase(); remettreEbay();
       lignes.push({ owner: J, id: 'ebay_listings', data: { items: [{ itemId: ID, sku: 'VRM-41', price: '80.0', depuis: '2026-11-01T10:00:00.000Z' }] } });
-      modeBase.reglages = { vrm_planchers_ebay: { v: 1, at, parNum } }; };
+      if (refs) lignes.push({ owner: J, id: 'vrm_prix_ref', data: { v: 1, refs } });
+      modeBase.reglages = { vrm_planchers_ebay: { v: 1, at, parNum, ...(regle ? { regle } : {}) } }; };
     avec({ 41: [7500, null] });
     let r = await app(BASE);
     dit(r.code === 409 && r.j.reason === 'sous-plancher' && r.j.remiseMax === 6 && envois(r).length === 0, 'P1 prix mini 75 € : 10 % (72 €) ⇒ refusée, « 6 % au plus », RIEN envoyé', JSON.stringify({ c: r.code, j: r.j }));
@@ -213,10 +214,16 @@ const faireRes = () => { const x = { code: null, corps: null, entetes: {} }; x.s
     dit(r.code === 200 && envois(r).length === 1, 'P2 à 5 % (76 €) : au-dessus du plancher ⇒ envoyée', JSON.stringify({ c: r.code, j: r.j }));
     avec({ 41: [null, 5000] });
     r = await app(BASE);
-    dit(r.code === 200 && envois(r).length === 1, 'P3 sans prix mini, achat 50 € ⇒ plancher 55 € : 10 % (72 €) envoyée', JSON.stringify({ c: r.code, j: r.j }));
-    avec({ 41: [null, 7000] });
+    dit(r.code === 200 && envois(r).length === 1, 'P3 (23 déc.) sans prix mini ni règle, achat 50 € ⇒ aucun plancher (SON clic, SON %) : 10 % (72 €) envoyée', JSON.stringify({ c: r.code, j: r.j }));
+    avec({ 41: [null, 7000] }, Date.now(), { v: 1, pct: 96 });
     r = await app({ ...BASE, remise: 5 });
-    dit(r.code === 409 && r.j.reason === 'sous-plancher' && r.j.remiseMax === 0 && envois(r).length === 0, 'P4 achat 70 € ⇒ plancher 77 € : même 5 % passe dessous ⇒ refusée', JSON.stringify({ c: r.code, j: r.j }));
+    dit(r.code === 409 && r.j.reason === 'sous-plancher' && r.j.remiseMax === 0 && envois(r).length === 0, 'P4 (23 déc.) SA règle générale 96 % de 80 € ⇒ plancher 77 € : même 5 % passe dessous ⇒ refusée', JSON.stringify({ c: r.code, j: r.j }));
+    avec({ 41: [null, 7000] }, Date.now(), { v: 1, pct: 80 });
+    r = await app({ ...BASE, remise: 5 });
+    const r4b = r;
+    avec({ 41: [null, 7000] }, Date.now(), { v: 1, pct: 80 }, { ['ebay:' + ID]: 10000 });
+    r = await app({ ...BASE, remise: 5 });
+    dit(r4b.code === 200 && r.code === 409 && r.j.reason === 'sous-plancher' && envois(r).length === 0, 'P4b le PRIX DE RÉFÉRENCE (100 € vu avant une baisse, ligne synchronisée) : 80 % ⇒ 80 € ⇒ 5 % (76 €) refusée (témoin sans référence : envoyée)', JSON.stringify({ a: r4b.code, c: r.code, j: r.j }));
     avec({ 41: [7500, null] }, Date.now() - 30 * 86400000);
     r = await app({ ...BASE, remise: 5 });
     dit(r.code === 503 && r.j.reason === 'plancher-pas-su' && envois(r).length === 0, 'P5 publication des planchers périmée ⇒ « pas su », RIEN envoyé', JSON.stringify({ c: r.code, j: r.j }));

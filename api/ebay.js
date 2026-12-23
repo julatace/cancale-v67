@@ -1644,7 +1644,8 @@ function texteOffre(m) {
   return t.length > 2000 ? null : t;
 }
 // (10 déc.) Le plancher d'une annonce eBay (centimes) : undefined = pas su · null = aucun plancher posé · { c, de }.
-async function plancherOffre(listingId, ctx) {
+// (23 déc.) `prixC` : le prix eBay vu ; sans prix mini, SA règle générale sur le PRIX DE RÉFÉRENCE (`ouvrirPrixRef`).
+async function plancherOffre(listingId, ctx, prixC = null) {
   const [d, lv] = await Promise.all([lireDonnee(ligneDe('ebay_listings', ctx), ctx.owner), lectureVendeur({ owner: ctx.owner, lireReglageVendeur }).catch(() => ({}))]);
   if (d === undefined || !lv || lv.mk === undefined || lv.planchers === undefined) return undefined;
   const x = Array.isArray(d && d.items) ? d.items.find((it) => it && String(it.itemId) === String(listingId)) : null;
@@ -1654,7 +1655,10 @@ async function plancherOffre(listingId, ctx) {
   if (pd === 'perime') return undefined;
   if (pd === 'absent') return null;
   const maj = majorationDe(lv.majoration, ctx.compte && !ctx.compte.principal && ctx.compte.cle ? String(ctx.compte.cle) : 'principal');
-  return plancherEbay(lv.planchers, num, maj) || null;
+  const pr = await ouvrirPrixRef({ lireDonnee, modifierDonnee, owner: ctx.owner });
+  const ref = pr.de('ebay:' + String(listingId), Number.isInteger(prixC) && prixC > 0 ? prixC : null);
+  await pr.fermer();
+  return plancherEbay(lv.planchers, num, maj, ref) || null;
 }
 async function handleOffre(b, ctx) {
   // ⚠️ Une offre acceptée VEND la paire : sans confirmation explicite, rien ne
@@ -1688,10 +1692,10 @@ async function handleOffre(b, ctx) {
   const jg = jugerOffre(lireItemRelance(g.xml), { listingId, prixVu: b.prixVu, remise }, { devise: marcheCourant().devise });
   if (!jg.ok) return { status: jg.status, body: jg.body };
   // ⚠️ (10 déc., Julien : « pareil pour eBay » — les messages et offres aux intéressés) LE PLANCHER : l'offre ne passe JAMAIS sous
-  //    son prix mini, sinon son ta règle générale (la publication `vrm_planchers_ebay`, la même règle que la baisse par règle et le
-  //    code promo, majoration eBay comprise). Plancher pas relu (publication périmée, numérotation illisible) ⇒ rien ne part ;
-  //    aucun plancher posé pour ce N° (ni prix mini ni achat) ⇒ l'offre part au % qu'il a choisi (comme les favoris Vinted).
-  const pl = await plancherOffre(listingId, ctx);
+  //    son prix mini, sinon SA règle générale sur le prix de référence (23 déc. : plus l'achat + 10 % ; la publication
+  //    `vrm_planchers_ebay`, majoration eBay comprise). Plancher pas relu (publication périmée, numérotation illisible) ⇒ rien
+  //    ne part ; ni prix mini ni règle générale pour ce N° ⇒ l'offre part au % qu'il a choisi (SON clic, offre par offre).
+  const pl = await plancherOffre(listingId, ctx, jg.prixCents);
   if (pl === undefined) return { status: 503, body: { ok: false, reason: 'plancher-pas-su', error: 'Je n\'ai pas pu relire ton prix mini — rien n\'a été envoyé.' } };
   if (pl && jg.offreCents < pl.c) {
     const remiseMax = Math.floor((1 - pl.c / jg.prixCents) * 100);

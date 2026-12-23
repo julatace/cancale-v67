@@ -67,7 +67,7 @@ const projette = (r, sel) => {
 // Les planchers publiés par l'app : 41 prix mini 80 € ; 42 achat 50 € (⇒ 55 €) ; 43 prix mini 50 € ; 99 aucun.
 const remettreBase = () => {
   lignes = [{ owner: J, id: 'ebay_tokens', data: { refresh_token: 'rt-de-J', saved_at: 1 } },
-    { owner: J, id: 'main', data: { vrm_planchers_ebay: { v: 1, at: T0 - 3600000, parNum: { 41: [8000, null], 42: [null, 5000], 43: [5000, null] }, presents: null, presentsAt: null } } },
+    { owner: J, id: 'main', data: { vrm_planchers_ebay: { v: 1, at: T0 - 3600000, parNum: { 41: [8000, null], 42: [null, 5000], 43: [5000, null] }, regle: { v: 1, pct: 92 }, presents: null, presentsAt: null } } },   // (23 déc.) SA règle générale publiée
     { owner: J, id: 'ebay_listings', data: { items: [{ itemId: '120000000001' }, { itemId: '120000000002' }, { itemId: '120000000003' }, { itemId: '120000000004' }, { itemId: '120000000005' }] } }];
 };
 
@@ -254,8 +254,8 @@ const tousLesCorps = [];
     const a = await app({ action: 'soldesapercu', pct: 20 });
     const L = Object.fromEntries((a.j.lignes || []).map((l) => [l.itemId, l]));
     dit(a.code === 200 && L['120000000001'] && L['120000000001'].ok && L['120000000001'].apresC === 9600 && L['120000000001'].plancherC === 8000, 'N° 41 à −20 % : 120 € ⇒ 96 €, au-dessus de son prix mini 80 €', JSON.stringify(L['120000000001']));
-    dit(L['120000000002'] && !L['120000000002'].ok && L['120000000002'].raison === 'sous-plancher' && L['120000000002'].plancherC === 5500, 'N° 42 : 60 € ⇒ 48 €, sous l’achat + 10 % (55 €) ⇒ exclue et dite', JSON.stringify(L['120000000002']));
-    dit(L['120000000004'] && L['120000000004'].raison === 'sans-plancher' && L['120000000003'] && L['120000000003'].raison === 'sans-plancher', 'ni prix mini ni achat (ou sans N°) ⇒ exclue « sans plancher »', JSON.stringify([L['120000000004'], L['120000000003']]));
+    dit(L['120000000002'] && !L['120000000002'].ok && L['120000000002'].raison === 'sous-plancher' && L['120000000002'].plancherC === 5600, 'N° 42 : 60 € ⇒ 48 €, sous SA règle générale (92 % ⇒ 56 €, l’achat ignoré) ⇒ exclue et dite', JSON.stringify(L['120000000002']));
+    dit(L['120000000004'] && L['120000000004'].raison === 'sous-plancher' && L['120000000004'].plancherC === 8300 && L['120000000003'] && L['120000000003'].raison === 'sans-plancher', '(23 déc.) sans prix mini : SA règle générale protège aussi le N° 99 (92 % de 90 € ⇒ 83 €) ; sans N° ⇒ exclue « sans plancher »', JSON.stringify([L['120000000004'], L['120000000003']]));
     dit(ecritures().length === 0, 'l’aperçu n’écrit rien');
     const t = (ids, plus) => ({ action: 'poserremise', strict: true, type: 'periode', listingIds: ids, remise: 20, debut: new Date(Date.now() + 60000).toISOString(), fin: new Date(Date.now() + 7 * 864e5).toISOString(), confirme: true, ...plus });
     const r1 = await app(t(['120000000001', '120000000002', '120000000004']));
