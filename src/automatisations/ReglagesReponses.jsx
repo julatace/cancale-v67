@@ -4,7 +4,7 @@
 // l'heure ». Dans la feuille de l'automatisme, PAR COMPTE Vinted :
 //   · Essai / Réel : l'essai (par défaut) fait tout le travail et N'ENVOIE RIEN (le journal de l'extension dit « J'aurais envoyé ») ;
 //     passer en réel = SA confirmation (la règle refuse sans elle) ;
-//   · le profil (cinq), avec trois exemples ; la négociation (style, tours, plancher = achat + %) et l'exemple des marches ;
+//   · le profil (cinq), avec trois exemples ; la négociation (style, tours ; plancher = prix mini, sinon SA règle générale) et l'exemple des marches ;
 //   · « Essayer sur un message » : il colle un message, choisit un article, voit la réponse et la marche — RIEN n'est envoyé ;
 //   · l'IA de Chrome (prête, à télécharger sur SON toucher, indisponible + quoi faire), sous « Pourquoi ? ».
 // Une écriture = UNE section d'UN compte par `reglageAutoNormalise` (la même règle que le panneau). Allumer reste la feuille guidée.

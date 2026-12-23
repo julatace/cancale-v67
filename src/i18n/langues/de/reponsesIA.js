@@ -21,7 +21,7 @@ export default {
   "rac.style.equilibre": "Ausgewogen",
   "rac.style.ferme": "Fest",
   "rac.tours": "Stufen vor dem letzten Preis",
-  "rac.plancher": "Untergrenze ohne Mindestpreis: Einkauf +",
+  "rac.plancher": "Ohne Mindestpreis: deine allgemeine Regel",
   "rac.marches": "Beispiel: 60 € mit 45 € Untergrenze",
   "rac.essai.titre": "An einer Nachricht testen",
   "rac.essai.message": "Die Nachricht des Käufers",

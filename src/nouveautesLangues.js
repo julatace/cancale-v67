@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'proteger-prix': {
+    en: ['Protect your prices your way', 'A general rule, or a minimum price.'],
+    es: ['Protege tus precios a tu manera', 'Una regla general, o un precio mínimo.'],
+    it: ['Proteggi i tuoi prezzi a modo tuo', 'Una regola generale, o un prezzo minimo.'],
+    de: ['Schütze deine Preise auf deine Art', 'Eine allgemeine Regel oder ein Mindestpreis.'],
+  },
   'publier-deux-sites': {
     en: ['Publish on Vinted and eBay together', 'Two columns; each site goes on its own.'],
     es: ['Publica en Vinted y eBay a la vez', 'Dos columnas; cada sitio va por su cuenta.'],

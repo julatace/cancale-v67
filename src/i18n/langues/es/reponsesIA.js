@@ -21,7 +21,7 @@ export default {
   "rac.style.equilibre": "Equilibrado",
   "rac.style.ferme": "Firme",
   "rac.tours": "Tramos antes del último precio",
-  "rac.plancher": "Mínimo sin precio mínimo: compra +",
+  "rac.plancher": "Sin precio mínimo: tu regla general",
   "rac.marches": "Ejemplo: 60 € con mínimo de 45 €",
   "rac.essai.titre": "Probar con un mensaje",
   "rac.essai.message": "El mensaje del comprador",

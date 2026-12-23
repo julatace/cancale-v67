@@ -21,7 +21,7 @@ export default {
   "rac.style.equilibre": "Equilibrato",
   "rac.style.ferme": "Fermo",
   "rac.tours": "Scaglioni prima dell’ultimo prezzo",
-  "rac.plancher": "Minimo senza prezzo minimo: acquisto +",
+  "rac.plancher": "Senza prezzo minimo: la tua regola generale",
   "rac.marches": "Esempio: 60 € con minimo a 45 €",
   "rac.essai.titre": "Prova su un messaggio",
   "rac.essai.message": "Il messaggio dell’acquirente",

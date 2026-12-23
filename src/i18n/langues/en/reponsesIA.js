@@ -21,7 +21,7 @@ export default {
   "rac.style.equilibre": "Balanced",
   "rac.style.ferme": "Firm",
   "rac.tours": "Steps before the last price",
-  "rac.plancher": "Floor without minimum: purchase +",
+  "rac.plancher": "Floor without a minimum: your general rule",
   "rac.marches": "Example: €60 with a €45 floor",
   "rac.essai.titre": "Try on a message",
   "rac.essai.message": "The buyer’s message",

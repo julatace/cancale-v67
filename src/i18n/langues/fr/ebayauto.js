@@ -14,7 +14,7 @@ export default {
   "eauto.periode": "1 fois / {n} j",
   "eauto.parJour": "{n} / jour",
   "eauto.plancher.titre": "Le plancher",
-  "eauto.plancher.pied": "Jamais en dessous : ton prix mini, sinon ton prix d'achat + 10 % (+ le prix eBay ajusté). Sans plancher, une annonce n'est jamais touchée seule.",
+  "eauto.plancher.pied": "Jamais en dessous : ton prix mini, sinon ta règle générale (+ le prix eBay ajusté). Sans plancher, une annonce n'est jamais touchée seule.",
   "eauto.plancher.ok": {"one": "Plancher connu pour {n} numéro", "other": "Plancher connu pour {n} numéros"},
   "eauto.plancher.absent": "Plancher pas encore envoyé — touche pour l'envoyer",
   "eauto.plancher.perime": "Plancher trop ancien — touche pour le renvoyer",
