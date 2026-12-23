@@ -72,7 +72,15 @@ async function ouvrir(b, vp, sombre) {
     let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch (_) {}
     envois.push(body);
     if (body.action === 'status') return j({ ok: true, connected: true, comptes: [{ cle: '', pseudo: 'banc_ebay', principal: true, relie: true, type: 'particulier', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr', devise: 'EUR', domaine: 'www.ebay.fr', pays: 'FR' } }] });
-    if (body.action === 'autolire') return j({ ok: true, reglages, dernier: { at: Date.now() - 1800000, gestes: 1 }, journal: JOURNAL, planchers: { etat: 'ok', at: Date.now() - 2 * 3600000, n: 12 }, majoration: 0, annonces: body.annonces ? ANNONCES : null });
+    if (body.action === 'autolire') return j({ ok: true, reglages, dernier: { at: Date.now() - 1800000, gestes: 1 }, journal: JOURNAL, planchers: { etat: 'ok', at: Date.now() - 2 * 3600000, n: 12 }, majoration: 0, annonces: body.annonces ? ANNONCES : null, ...(body.sources ? { sourcesVinted: [{ uid: '111', enLigne: 12, lu: Date.now() - 600000, ailleurs: null }] } : {}) });
+    if (body.action === 'autoregler' && body.reglages && body.reglages.vinted && body.reglages.vinted.sources) {
+      // (22 déc. soir, ebay-fini) l'interrupteur est PAR COMPTE Vinted : sources { uid: true } ; allumer exige confirme.
+      const v = { ...reglages.vinted, sources: { ...(reglages.vinted.sources || {}) } };
+      const neufs = Object.entries(body.reglages.vinted.sources).filter(([u, on]) => on && !v.sources[u]);
+      if (neufs.length && body.confirme !== true) return j({ ok: false, reason: 'confirmation', error: 'confirme' }, 400);
+      for (const [u, on] of Object.entries(body.reglages.vinted.sources)) { if (on) v.sources[u] = true; else delete v.sources[u]; }
+      v.actif = Object.keys(v.sources).length > 0; reglages = { ...reglages, vinted: v }; return j({ ok: true, reglages, allumes: [] });
+    }
     if (body.action === 'autoregler') {
       const avant = reglages; const m = Object.keys(body.reglages || {})[0];
       const apres = { ...reglages, [m]: { ...reglages[m], ...body.reglages[m] } };
@@ -123,33 +131,33 @@ const petites = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-e
         const larges = [...racine.querySelectorAll('*')].filter((e) => e.scrollWidth > w - 20 && ![...e.children].some((c) => c.scrollWidth > w - 20));
         return { chaine, larges: larges.slice(0, 6).map((e) => e.tagName + '.' + String(e.className || '').slice(0, 50) + ' «' + String(e.textContent || '').slice(0, 30) + '» ' + e.scrollWidth) };
       }, vp.width)));
-      const groupe = pg.locator('[data-eauto-groupe="vinted"]');
+      const groupe = pg.locator('[data-efi-sources]');
       await groupe.scrollIntoViewIfNeeded();
       await groupe.screenshot({ path: path.join(CAPT, nom + '-reglage-eteint.png') });
       if (vp.width < 600 && !sombre) { const p = await petites(pg); dit(!p.length, nom + ' : cibles ≥ 44 px au doigt', JSON.stringify(p.slice(0, 6))); }
       const n0 = envois.filter((x) => x.action === 'autoregler').length;
-      await pg.click('[data-eauto-moteur="vinted"] input[role="switch"], [data-eauto-moteur="vinted"]', { force: true });
+      await pg.click('[data-efi-source="111"] input[role="switch"], [data-efi-source="111"] [role="switch"]', { force: true });
       await pg.waitForSelector('.vrm-confirmation', { timeout: 8000 });
       const texte = await pg.locator('.vrm-confirmation').innerText();
       await pg.screenshot({ path: path.join(CAPT, nom + '-confirmation.png') });
-      dit(/eBay/.test(texte) && /Vinted/.test(texte) && /(plancher|floor|mínimo|minimo|Untergrenze)/i.test(texte) && !/paire|pointure/i.test(texte), nom + ' : la confirmation explique (Vinted, eBay, le plancher) sans parler de « paire »', texte.slice(0, 240));
+      dit(/eBay/.test(texte) && /(plancher|floor|mínimo|minimo|Untergrenze)/i.test(texte) && !/paire|pointure/i.test(texte), nom + ' : la confirmation explique (eBay, le plancher) sans parler de « paire »', texte.slice(0, 240));
       await pg.locator('.vrm-confirmation button', { hasText: /Annuler|Cancel/ }).first().click();
       await pg.waitForTimeout(600);
       dit(envois.filter((x) => x.action === 'autoregler').length === n0 && (await vi()) === '0', nom + ' : « Annuler » ⇒ rien n’est envoyé, le réglage reste éteint', '');
-      await pg.click('[data-eauto-moteur="vinted"] input[role="switch"], [data-eauto-moteur="vinted"]', { force: true });
+      await pg.click('[data-efi-source="111"] input[role="switch"], [data-efi-source="111"] [role="switch"]', { force: true });
       await pg.waitForSelector('.vrm-confirmation', { timeout: 8000 });
-      await pg.locator('.vrm-confirmation button', { hasText: /Allumer|Turn on/ }).first().click();
+      await pg.locator('.vrm-confirmation button', { hasText: /Mettre sur eBay|Put on eBay/ }).first().click();
       await pg.waitForTimeout(1200);
       const reg = envois.filter((x) => x.action === 'autoregler');
       const der = reg[reg.length - 1] || {};
-      dit(reg.length === n0 + 1 && der.confirme === true && der.reglages && der.reglages.vinted && der.reglages.vinted.actif === true && der.reglages.vinted.depuis === undefined && (await vi()) === '1', nom + ' : « Allumer » ⇒ UNE requête avec confirme:true (l’heure d’allumage n’est pas envoyée), le réglage s’allume', JSON.stringify(der));
+      dit(reg.length === n0 + 1 && der.confirme === true && der.reglages && der.reglages.vinted && der.reglages.vinted.sources && der.reglages.vinted.sources['111'] === true && der.reglages.vinted.depuis === undefined && (await vi()) === '1', nom + ' : « Allumer » ⇒ UNE requête avec confirme:true (l’heure d’allumage n’est pas envoyée), le réglage s’allume', JSON.stringify(der));
       await pg.click('[data-eauto-reglages="vinted"] [data-eauto-choix="10"]');
       await pg.waitForTimeout(900);
       const reg2 = envois.filter((x) => x.action === 'autoregler');
       const d2 = reg2[reg2.length - 1] || {};
       const resume = await pg.locator('[data-eauto-moteur="vinted"]').innerText();
       dit(reg2.length === n0 + 2 && d2.reglages.vinted.pct === 10 && !d2.confirme && !(await pg.$('.vrm-confirmation')) && /10/.test(resume), nom + ' : « + 10 % » : une requête, sans redemander ; le résumé le dit', JSON.stringify(d2) + ' | ' + resume.replace(/\s+/g, ' ').slice(0, 120));
-      await groupe.screenshot({ path: path.join(CAPT, nom + '-reglage-allume.png') });
+      await pg.locator('[data-eauto-groupe="vinted"]').screenshot({ path: path.join(CAPT, nom + '-reglage-allume.png') });
       const jour = await pg.evaluate(() => [...document.querySelectorAll('[data-eauto-journal="vinted"]')].map((e) => [e.getAttribute('data-eauto-etat'), e.innerText.replace(/\s+/g, ' ').trim()]));
       dit(jour.length === 3 && jour[0][0] === 'fait' && /eBay/.test(jour[0][1]) && /43/.test(jour[0][1]) && jour.every(([, t]) => !/eauto\.|undefined|[{}]|^\s*pas publiée/i.test(t)), nom + ' : le journal dit la publication et ce qui a été sauté, avec la raison', JSON.stringify(jour));
       await pg.locator('[data-eauto-groupe="journal"]').screenshot({ path: path.join(CAPT, nom + '-journal.png') });

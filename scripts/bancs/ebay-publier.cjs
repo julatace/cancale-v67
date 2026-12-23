@@ -202,7 +202,9 @@ async function livraisonEtRecap(b, vp, sombre, nom) {
     await vu(pg, '[data-ebay-liv-mode="politique"]').click();
     await pg.waitForSelector('[data-ebay-liv-regle]', { timeout: 10000 });
     l = await etatLiv(pg);
-    dit(l.mode === 'politique' && l.regles === 2 && l.etat === 'a-choisir' && l.bloque === 'choisir', `L2 ${nom}. « Mes règles eBay » : SES 2 règles lues, AUCUNE choisie par VRM`, JSON.stringify(l));
+    // (23 déc.) Décision de Julien du 11 déc. (src/ebay/livraisonEbay.js `choixLivraison`) : sans SON choix, SA PREMIÈRE règle est prise par
+    // défaut (dite à l'écran), jamais une règle qui offre le port. Ce contrôle exigeait encore « aucune choisie » (rouge sur main aussi).
+    dit(l.mode === 'politique' && l.regles === 2 && l.etat === 'pret' && !l.bloque, `L2 ${nom}. « Mes règles eBay » : SES 2 règles lues, SA première règle par défaut (décision du 11 déc.)`, JSON.stringify(l));
     dit(envois.some((x) => x.action === 'parametres' && x.avecCompte === true), `L3 ${nom}. les règles sont LUES chez eBay (route parametres)`);
     dit((await pg.$eval('[data-ebay-liv-regle="6100000002"]', (x) => x.getAttribute('data-ebay-liv-offert'))) === '1', `L4 ${nom}. la règle qui offre le port est marquée telle qu'eBay la décrit`);
     await vu(pg, '[data-ebay-liv-regle="6100000001"]').click();
@@ -316,7 +318,7 @@ async function automatismes(b, vp, sombre, nom) {
     }
     const a = await pg.evaluate(() => { const m = document.querySelector('[data-eauto-moteur="vinted"]'); const g = document.querySelector('[data-eauto-groupe="completer"]');
       return { actif: m && m.getAttribute('data-eauto-actif'), lib: m ? m.innerText.replace(/\s+/g, ' ') : '', n: g ? g.querySelectorAll('[data-eauto-completer-ligne]').length : -1, t: g ? g.innerText.replace(/\s+/g, ' ') : '' }; });
-    dit(a.actif === '0' && /Publier seul sur eBay les nouveaux articles/.test(a.lib), `A1 ${nom}. « Publier seul sur eBay les nouveaux articles » ÉTEINT par défaut`, a.lib.slice(0, 120));
+    dit(a.actif === '0', `A1 ${nom}. « Vinted → eBay » ÉTEINT par défaut (22 déc. soir : un interrupteur par compte Vinted, tous éteints)`, a.lib.slice(0, 120));
     dit(a.n === 2 && /412/.test(a.t) && /415/.test(a.t) && !/409/.test(a.t) && /2/.test(a.t), `A2 ${nom}. « À compléter pour eBay · 2 » : les deux qui attendent un geste, pas celle partie`, a.t.slice(0, 200));
     await pg.$eval('[data-eauto-groupe="completer"]', (x) => x.scrollIntoView({ block: 'center' }));
     await capt(pg, `${nom}-auto`);

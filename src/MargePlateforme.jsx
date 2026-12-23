@@ -8,9 +8,10 @@
 //  conclue), le manque NOMMÉ ; un site pas lu ⇒ « — » et la raison.
 // ════════════════════════════════════════════════════════════════════════════
 import React, { useMemo } from 'react';
-import { margeParPlateforme, texteMarge, sitesMontres, sitesLusDeLignes } from './margePlateforme.js';
+import { margeParPlateforme, texteMarge, sitesMontres, sitesLusDeLignes, eurosMarge } from './margePlateforme.js';
 import './styles-marge-plateforme.css';
 import { motsVendeur } from './profilVendeur.js';
+import { tr } from './i18n/index.js';
 
 const NOM = { Vinted: 'Vinted', Leboncoin: 'Leboncoin', eBay: 'eBay', Vestiaire: 'Vestiaire Co' };
 
@@ -58,6 +59,17 @@ export default function MargePlateforme({ sansVinted = false, sansCompte = false
                 <span className="vrm-mp-sur" data-mp-raison={p.etat !== 'lu' ? (p.raison || p.etat) : undefined}>{sansCompte && p.etat === 'encours' ? 'aucun compte relié' : t.sur}</span>
               </>)}
               {t.manques && t.manques.length ? <span className="vrm-mp-manque">{t.manques.join(' · ')}</span> : null}
+              {/* (22 déc., ebay-plus-22dec) Reçu · coût d'achat connu · frais, sur les ventes finalisées, chacun avec sa couverture. */}
+              {p.etat === 'lu' && p.benef === 'lu' && p.nFin > 0 ? (
+                <span className="vrm-mp-detail" data-mp-detail="" data-mp-recu={p.recu == null ? '' : String(p.recu)} data-mp-achat={p.achat == null ? '' : String(p.achat)} data-mp-frais={p.frais == null ? '' : String(p.frais)}
+                  data-mp-n-recu={p.nRecu} data-mp-n-achat={p.nAchat} data-mp-n-frais={p.nFrais}>
+                  {[
+                    tr('bpp.recu', { m: eurosMarge(p.recu) }) + (p.recu != null && p.nRecu < p.nFin ? ' ' + tr('bpp.sur', { k: String(p.nRecu), n: String(p.nFin) }) : ''),
+                    tr('bpp.achat', { m: eurosMarge(p.achat) }) + (p.nAchat < p.nFin ? ' ' + tr('bpp.sur', { k: String(p.nAchat), n: String(p.nFin) }) : ''),
+                    tr('bpp.frais', { m: eurosMarge(p.frais) }) + (p.frais != null && p.nFrais < p.nFin ? ' ' + tr('bpp.sur', { k: String(p.nFrais), n: String(p.nFin) }) : ''),
+                  ].join(' · ')}
+                </span>
+              ) : null}
             </li>
           );
         })}

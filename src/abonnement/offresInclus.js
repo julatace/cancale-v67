@@ -57,16 +57,19 @@ export const cleNomOffre = (plan) => `offres.nom.${plan}`;
 
 // (21 déc. nuit) Le tableau « côte à côte » : [clé de ligne, valeur par offre]. Mêmes lignes que /tarifs (Tarifs.jsx garde
 // sa copie, épinglée par ses audits) ; `t` = tr.
-export function lignesComparaison(t) {
+// (21 déc., landing-seo) `court` : les mêmes valeurs en version courte (« Illimité », « 5/mois », ✓ / —) pour le
+// tableau de l'accueil sur téléphone ; la version longue reste lue par les lecteurs d'écran. Mêmes règles, mêmes lignes.
+export function lignesComparaison(t, { court = false } = {}) {
   const L = LIMITES_OFFRES;
-  const oui = t('offres.cmp.oui'), non = t('offres.cmp.non'), ill = t('offres.cmp.illimite');
-  const par = (v, cle) => (v == null ? ill : t(cle, { n: v }));
+  const pre = court ? 'offres.cmp.court.' : 'offres.cmp.';
+  const oui = t(pre + 'oui'), non = t(pre + 'non'), ill = t(pre + 'illimite');
+  const par = (v, cle) => (v == null ? ill : t(pre + cle, { n: v }));
   return [
     ['comptes', ...OFFRES_VENDUES.map((c) => (L[c].comptesVinted == null ? ill : String(L[c].comptesVinted)))],
-    ['republications', ...OFFRES_VENDUES.map((c) => par(L[c].republications, 'offres.cmp.parMois'))],
-    ['favoris', ...OFFRES_VENDUES.map((c) => par(L[c].favoris, 'offres.cmp.parMois'))],
-    ['offres', ...OFFRES_VENDUES.map((c) => par(L[c].offresJour, 'offres.cmp.parJour'))],
-    ['bordereaux', ...OFFRES_VENDUES.map((c) => (L[c].app === 'apercu' ? non : t(L[c].numerosVrm ? 'offres.cmp.bordereaux.pro' : 'offres.cmp.bordereaux.extension')))],
+    ['republications', ...OFFRES_VENDUES.map((c) => par(L[c].republications, 'parMois'))],
+    ['favoris', ...OFFRES_VENDUES.map((c) => par(L[c].favoris, 'parMois'))],
+    ['offres', ...OFFRES_VENDUES.map((c) => par(L[c].offresJour, 'parJour'))],
+    ['bordereaux', ...OFFRES_VENDUES.map((c) => (L[c].app === 'apercu' ? non : t(pre + (L[c].numerosVrm ? 'bordereaux.pro' : 'bordereaux.extension'))))],
     ['numeros', ...OFFRES_VENDUES.map((c) => (L[c].numerosVrm && L[c].achatsRelies ? oui : non))],
     ['filigrane', ...OFFRES_VENDUES.map((c) => (L[c].filigrane ? oui : non))],
     ['plateformes', ...OFFRES_VENDUES.map((c) => (L[c].plateformes === 'toutes' ? oui : non))],

@@ -126,6 +126,7 @@ export default {
   "vn.numAPoserPourquoi": "Vinted hat die Anzeige dieses Verkaufs noch nicht geliefert: VRM weiß nicht, welcher Artikel rausgeht. Setze seine Nr. (die auf dem Karton) vor dem Versand – wähle den Verkauf des Etiketts oder schreibe die Nr. Nie aus dem Titel geraten.",
   "vn.g.fiche": "Details zum Artikel",
   "vn.g.masquer": "Dieses Paket ausblenden",
+  "vn.ebayEtiquettesN": "Etiketten bei eBay · {n}",
   "vn.g.lien.etiquette-ebay": "eBay-Versandetikett",
   "vn.g.lien.generer-lbc": "Bei Leboncoin erstellen",
   "ebayLiv.port": "Vom Käufer bezahltes Porto",

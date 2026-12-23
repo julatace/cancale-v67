@@ -1143,6 +1143,8 @@ const AnalyseEbay = aLaDemande(() => import('./ebay/AnalyseEbay.jsx'));
 const SanteEbay = aLaDemande(() => import('./ebay/EspaceEbay.jsx').then((m) => ({ default: m.SanteEbay })));
 // (9 déc., lot ebay-chiffres) eBay → Chiffres : où la paire rapporte le plus, ce qui part vite, le relevé du mois.
 const ChiffresEbay = aLaDemande(() => import('./ebay/ChiffresEbay.jsx'));
+// (22 déc., lot ebay-stats) eBay › Statistiques : vue d'ensemble, trafic, ventes, argent, stock, acheteurs, service, offres, Vinted/eBay.
+const StatsEbay = aLaDemande(() => import('./ebay/stats/StatsEbay.jsx'));
 // (28 nov., lot ebay-automatismes) eBay › Automatismes : baisse, offres, paliers, remise en vente, prix ajusté, masse, similaire.
 const AutomatismesEbay = aLaDemande(() => import('./ebay/AutomatismesEbay.jsx'));
 // (9 déc., lot espace-ebay) L'ONGLET eBAY : tout eBay au même endroit (src/ecrans/EspaceEbay.jsx), à la demande. Ses rubriques
@@ -1162,6 +1164,7 @@ const DormantesGroupeEbay = aLaDemande(() => import('./ebay/DormantesGroupeEbay.
 const EnDirectEbay = aLaDemande(() => import('./ebay/EnDirectEbay.jsx'));
 const MarketingEbay = aLaDemande(() => import('./ebay/MarketingEbay.jsx'));
 import { PasLuUneFois } from './ebay/PasLuUneFois.jsx';   // (19 déc., audit design §7) eBay → Promotion : « pas lu » dit UNE fois en tête   // (9 déc., lot ebay-marketing) eBay → Promotion : réglage, « rentable ? »
+const EtiquettesEbay = aLaDemande(() => import('./ebay/EtiquettesEbay.jsx'));   // (22 déc. soir, lot ebay-fini) Paramètres → eBay → Étiquettes
 const ReglagesVenteEbay = aLaDemande(() => import('./ebay/ReglagesVenteEbay.jsx'));   // (9 déc., lot ebay-reglages-vente) Réglages → eBay → « Réglages de vente »   // (4 déc., lot ebay-temps-reel) Réglages → eBay → « eBay en direct »
 const PubEbay = aLaDemande(() => import('./ebay/PubEbay.jsx'));   // (9 déc., lot ebay-instantane) eBay → Promotion → « La pub rapporte-t-elle ? »
 // Le prix d'achat d'une annonce eBay sponsorisée : par IDENTITÉ (SKU VRM-{n°}, lien posé, N° donné par VRM — numEbayLu), puis le
@@ -17022,6 +17025,7 @@ const ICON_PATHS = {
   avisListe: <><path d="M6.00 3.80L6.82 5.87L9.04 6.01L7.33 7.43L7.88 9.59L6.00 8.40L4.12 9.59L4.67 7.43L2.96 6.01L5.18 5.87Z"/><path d="M12 7h9"/><path d="M6.00 13.80L6.82 15.87L9.04 16.01L7.33 17.43L7.88 19.59L6.00 18.40L4.12 19.59L4.67 17.43L2.96 16.01L5.18 15.87Z"/><path d="M12 17h9"/></>,
   scan: <><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7v10"/><path d="M12 7v10"/><path d="M17 7v10"/></>,
   printer: <><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></>,
+  etiquetteColis: <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6"/><path d="M7 13h10"/><path d="M15 9h2"/></>,   // (22 déc. soir) l'étiquette d'envoi eBay (Paramètres → eBay → Étiquettes)
   camera: <><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></>,
   calendar: <><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></>,
   filter: <><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></>,
@@ -34855,6 +34859,8 @@ function AppCoeur() {
   const siteBientot = (() => { const m = /^espace_(\w+)$/.exec(tab); const p = plateformePO(m ? m[1] : siteCourant); return p && !ouvertesPf.includes(p) ? p : null; })();
   // (20 nov.) « Plus › eBay » : ce qu'eBay a en propre — ses comptes et réglages, ses recherches et alertes (sorties d'Achats).
   const [ebayRecherches, setEbayRecherches] = useState(false);
+  const [ebayEtiquettes, setEbayEtiquettes] = useState(false);   // (22 déc. soir, lot ebay-fini) la page eBay › Étiquettes
+  React.useEffect(() => { const f = () => setEbayEtiquettes(true); window.addEventListener('vrm:ebay-etiquettes', f); return () => window.removeEventListener('vrm:ebay-etiquettes', f); }, []);
   const [ebayVente, setEbayVente] = useState(false);   // (9 déc., lot ebay-reglages-vente) la page eBay › Réglages de vente
   React.useEffect(() => { const f = () => setEbayVente(true); window.addEventListener('vrm:ebay-vente', f); return () => window.removeEventListener('vrm:ebay-vente', f); }, []);
   const [ebayAuto, setEbayAuto] = useState(false);   // (28 nov., lot ebay-automatismes) la page eBay › Automatismes
@@ -37392,7 +37398,7 @@ function AppCoeur() {
             if (sec === 'tableau' || sec === 'argent' || sec === 'sante' || sec === 'trafic' || sec === 'chiffres') return null;
             // (28 nov., sites soignés) Ni sous la tête d'À traiter, des Offres, de la Promotion : le montant des ventes y redisait le
             // Tableau et repoussait la page (une chose principale par écran) ; il reste sur le Tableau et dans Argent.
-            if (sec === 'agent' || sec === 'offres' || sec === 'promo' || sec === 'auto' || sec === 'clients' || sec === 'analyse') return null;
+            if (sec === 'agent' || sec === 'offres' || sec === 'promo' || sec === 'auto' || sec === 'clients' || sec === 'analyse' || sec === 'stats') return null;
             return <PlatResume dark baseKO={baseKO} note={note} cases={[[lib, ca != null ? fmt(ca) : null]]}/>;
           })()}
           {/* Le SÉLECTEUR DE COMPTE : seulement à partir de deux comptes reliés
@@ -37421,6 +37427,8 @@ function AppCoeur() {
               :<SanteEbay key={'sa-'+ref} compte={ref} headers={enTeteSession} domaine={domaine} onReconnecter={allerComptesEbay} onAnnonces={()=>allerSec('annonces')} confirm={askConfirm} photosDe={photosFicheEbay}/>;
           }}</EbayActionCompte>)}
           {/* (9 déc., lot ebay-chiffres) Tous les comptes eBay (le CA déclaré les compte tous) ; la calculette « où vendre » est celle de la fiche. */}
+          {/* (22 déc., lot ebay-stats) Tous les comptes ; le filtre de compte, de site et de catégorie est dans l'écran. */}
+          {sec==='stats'&&(baseKO?<div style={{padding:16}}><LignePanne>{tr('gp.pasSu')}</LignePanne></div>:<StatsEbay cmdTous={ebayCmdTous} comptes={comptesEbay} headers={enTeteSession} achatDe={achatPubEbay} onAller={allerSec} onReconnecter={allerComptesEbay}/>)}
           {sec==='chiffres'&&(baseKO?<div style={{padding:16}}><LignePanne>{tr('gp.pasSu')}</LignePanne></div>:<ChiffresEbay cmdTous={ebayCmdTous} releveDabord={!!opts.aller} ouVendre={opts.aller?null:<OuVendreCoque annonces={[]} comptes={vintedAccounts} ebay={ebayCommandes} vc={ventesVcCoque} sansTitre/>}/>)}
 {/* (9 déc., lot ebay-analyse) L'ANALYSE : entonnoir de 30 jours, niveau vendeur, caractéristiques. La fiche d'une annonce
               est celle de SON N° (`numEbayLu`, par identité) : UNE fiche porte ce N°, sinon rien n'est rempli (§5, jamais le titre). */}
@@ -38550,6 +38558,9 @@ function AppCoeur() {
         </Natif.PagePoussee></GardeEcran> : null}
         {ebayVente ? <GardeEcran nom="ebay-vente"><Natif.PagePoussee ouverte titre={tr('evente.titre')} onRetour={() => setEbayVente(false)} attrs={{ 'data-ebay-vente': '' }}>
           <EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{(ref) => <ReglagesVenteEbay key={'ev-' + ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load}/>}</EbayActionCompte>
+        </Natif.PagePoussee></GardeEcran> : null}
+        {ebayEtiquettes ? <GardeEcran nom="ebay-etiquettes"><Natif.PagePoussee ouverte titre={tr('efi.etq.titre')} onRetour={() => setEbayEtiquettes(false)} attrs={{ 'data-ebay-etiquettes': '' }}>
+          <EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{(ref) => <EtiquettesEbay key={'et-' + ref} compte={ref} headers={enTeteSession} confirm={askConfirm} domaine={(marcheEbayDeRef(ref) || {}).domaine || 'www.ebay.fr'}/>}</EbayActionCompte>
         </Natif.PagePoussee></GardeEcran> : null}
         {ebayRecherches ? <GardeEcran nom="ebay-recherches"><Natif.PagePoussee ouverte titre={tr('ebay.recherches.titre')} onRetour={() => setEbayRecherches(false)} attrs={{ 'data-ebay-recherches': '' }}>
           <Natif.Groupe><Natif.Rangee icone={<Icon name="gear" size={22}/>} titre={tr('ebay.recherches.compte')} fin="chevron" onClick={() => { setEbayRecherches(false); DEMANDE_REGLAGE_SOUS.id = 'ebay'; if (tab === 'settings') { try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} } else setTab('settings'); }}/></Natif.Groupe>

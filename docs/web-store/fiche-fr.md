@@ -1,6 +1,6 @@
 # Fiche Chrome Web Store — les textes à coller (français)
 
-> 15 déc. 2026 · extension **5.655.0** · paquet `public/VRM-extension-webstore.zip` (fabriqué par
+> 15 déc. 2026 (22 déc. : lancement Vinted seul — Leboncoin, Vestiaire, eBay « bientôt ») · extension **5.655.0** · paquet `public/VRM-extension-webstore.zip` (fabriqué par
 > `node scripts/paquet-web-store.cjs`, vérifié par `node scripts/audit-web-store.cjs`).
 > Pas à pas : `LISEZMOI.md` (ce dossier). Anglais : `fiche-en.md`.
 > ⚠️ Chaque autorisation et chaque site du manifeste a SA ligne ci-dessous, entre accents graves :
@@ -21,10 +21,10 @@ Relie tes comptes Vinted, Leboncoin et Vestiaire à VRM : annonces, ventes, coli
 <!-- description -->
 VRM est l'outil de gestion des revendeurs de seconde main (https://vrm.center). Cette extension relie l'app VRM à tes propres comptes Vinted, Leboncoin et Vestiaire Collective, depuis ton navigateur : tu n'as plus rien à recopier.
 
-Pour qui : les vendeurs de seconde main qui tiennent un ou plusieurs comptes sur ces sites et veulent leurs ventes, leurs colis et leurs chiffres au même endroit.
+Pour qui : les vendeurs de seconde main qui tiennent un ou plusieurs comptes Vinted et veulent leurs ventes, leurs colis et leurs chiffres au même endroit.
 
 Ce qu'elle fait pour toi
-• Elle range dans ton espace VRM ce que ces sites affichent déjà sur ta propre activité quand tu les ouvres : annonces, ventes, achats, messages, offres, soldes, bordereaux.
+• Elle range dans ton espace VRM ce que Vinted affiche déjà sur ta propre activité quand tu les ouvres : annonces, ventes, achats, messages, offres, soldes, bordereaux.
 • Elle récupère les bordereaux d'expédition de tes ventes, prêts à imprimer avec le numéro de rangement de l'article.
 • Elle relève les codes de retrait de tes colis et leur statut chez le transporteur.
 • Sur ton clic dans VRM : remplir ou publier une annonce sur Leboncoin ou Vestiaire Collective, republier ou modifier une annonce Vinted, baisser ou remettre un prix, masquer ou afficher une annonce, poser le mode vacances, répondre à un message, accepter, refuser ou faire une offre, générer un bordereau.
@@ -37,7 +37,7 @@ Ses garde-fous
 • Elle ne lit jamais le mot de passe de tes comptes de revente ni ton historique de navigation.
 • Ce qu'elle lit part uniquement dans TON compte VRM. Rien n'est vendu, rien ne sert à la publicité.
 
-Il faut un compte VRM (vrm.center). Détail de ce que l'extension lit et envoie : https://vrm.center/legal/extension.html
+Il faut un compte VRM (vrm.center). Une offre gratuite permet d'utiliser l'extension sur un compte Vinted ; les offres payantes, ce qu'elles ouvrent et leurs prix sont sur https://vrm.center/tarifs. Leboncoin, Vestiaire Collective et eBay : bientôt, ils ne sont pas encore ouverts. Détail de ce que l'extension lit et envoie : https://vrm.center/legal/extension.html
 
 VRM est un outil indépendant, ni affilié ni approuvé par Vinted, Leboncoin ou Vestiaire Collective.
 <!-- /description -->

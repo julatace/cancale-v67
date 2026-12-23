@@ -298,7 +298,10 @@ async function parcours(b, vp, sombre, nom) {
       const ronds = await pg.$$eval('button', (l) => l.filter((x) => { if (x.closest('[data-robot-ligne]')) return false; const r = x.getBoundingClientRect(); return x.getClientRects().length && r.top >= 0 && r.top < 90 && r.left > 180 && r.width <= 60; }).length).catch(() => -1);
       // (10 déc. soir, train) + le rond « grille » (le Menu) que la coque pose sur chaque onglet de la barre (décision de Julien du 10 déc.).
       const grille = !!(await pg.$('[data-v4-grille-menu]'));
-      dit(ronds >= 1 && ronds <= 3 && grille, `S4 ${nom} : trois ronds au plus dans la tête (« + », « ⋯ » et la grille du Menu)`, ronds + ' grille:' + grille);
+      // (23 déc., train eBay) Depuis le 19 déc. (« un site n'entre JAMAIS dans la barre », audit-onglets-sites), l'écran eBay du
+      // téléphone est une page poussée depuis le Menu : la tête porte « Retour vers Menu » et aucun rond de barre. Rouge sur main aussi.
+      const retour = !!(await pg.$('[data-n-retour-menu]'));
+      dit(ronds >= 0 && ronds <= 3 && (grille ? ronds >= 1 : retour), `S4 ${nom} : trois ronds au plus dans la tête (onglet : « + », « ⋯ », grille ; page du Menu : le retour)`, ronds + ' grille:' + grille + ' retour:' + retour);
     } else dit(!!(await pg.$('[data-ebe-titre-ordi] h1')), `S4 ${nom} : à l'ordinateur, le grand titre « eBay » et le compte`);
     // K1 (la courbe) est jugé dans J.
     if (vp.width < 600) {

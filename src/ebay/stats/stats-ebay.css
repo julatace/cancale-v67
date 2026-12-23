@@ -1,0 +1,74 @@
+/* eBay › Statistiques (22 déc., lot ebay-stats) — src/ebay/stats/StatsEbay.jsx.
+   Une feuille À PART (consigne du lot : chaque agent écrit dans ses fichiers) ; elle s'appuie sur les classes `ebt-*` de
+   ../espace-ebay.css (groupes, cartes, pieds, pannes) et les jetons `--n-*` (src/natif/jetons.css) : aucune couleur neuve.
+   Une teinte pour les données (l'encre secondaire), pas d'orange, pas de violet, pas de rouge. */
+.ebst { display: grid; gap: 16px; min-width: 0; padding-bottom: 24px; }
+.ebst-filtres { display: grid; gap: 8px; min-width: 0; position: sticky; top: 0; z-index: 2; padding: 4px 0 8px;
+  background: var(--n-fond, #F1F3F6); }
+.ebst-filtres .n-v3-pilules { min-width: 0; }
+
+/* Les tuiles : un gros chiffre, un libellé court, la couverture et la variation en texte. */
+.ebst-tuiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 900px) { .ebst-tuiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
+.ebst-tuile { display: grid; align-content: start; gap: 2px; min-width: 0; padding: 12px 14px; border-radius: var(--n-r-carte, 14px);
+  background: var(--n-carte, #fff); box-shadow: var(--n-ombre-carte, 0 1px 2px rgb(0 0 0 / .05)); border: 1px solid var(--n-bord, #E4E4E7); }
+.ebst-tuile-v { font-size: 24px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+  color: var(--n-encre, #16181D); overflow-wrap: anywhere; }
+.ebst-tuile-l { font-size: 13px; font-weight: 600; color: var(--n-encre-2, #52525B); }
+.ebst-tuile-s, .ebst-tuile-vari { font-size: 12px; line-height: 1.35; color: var(--n-encre-3, #71717A); font-variant-numeric: tabular-nums; }
+.ebst-tuile-vari[data-ebst-vari^="-"] { color: var(--n-encre-2, #52525B); }
+
+/* La phrase qui dit quoi faire, et son geste. */
+.ebst-conseil { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 4px; font-size: 14px; line-height: 1.35; color: var(--n-encre, #16181D); }
+.ebst-conseil-t { flex: 1 1 auto; min-width: 0; }
+.ebst-conseil-g { flex: 0 0 auto; }
+.ebst-carte { padding: 12px 14px; display: grid; gap: 12px; min-width: 0; }
+.ebst-vide { margin: 0; font-size: 14px; color: var(--n-encre-3, #71717A); }
+.ebst-attente { display: grid; gap: 1px; padding: 8px 0; }
+.ebst-offre { display: grid; gap: 4px; font-size: 14px; }
+.ebst-offre .ebt-lien { justify-self: start; padding: 0; }
+.ebst-source { padding-top: 4px; }
+
+/* Histogramme : barres fines, bout arrondi, piste invisible plus haute que la barre (survol, focus). */
+.ebst-histo { margin: 0; display: grid; gap: 6px; min-width: 0; }
+.ebst-histo-svg { width: 100%; height: 140px; display: block; overflow: visible; }
+.ebst-axe { stroke: var(--n-trait, #D4D4D8); stroke-width: .5; vector-effect: non-scaling-stroke; }
+.ebst-barre { fill: var(--n-graphe-barre, #9CA3AF); transition: fill var(--n-duree, 160ms) ease; }
+.ebst-barre.is-vue { fill: var(--n-graphe-barre-fort, #3D4B5B); }
+.ebst-cible { fill: transparent; }
+.ebst-histo-svg g:focus { outline: none; }
+.ebst-histo-svg g:focus-visible .ebst-cible { stroke: var(--n-encre, #16181D); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ebst-histo-leg { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--n-encre-3, #71717A); font-variant-numeric: tabular-nums; }
+
+/* Tableaux : la vue accessible des graphiques, et le détail par annonce (défile de côté sur téléphone). */
+.ebst-defile { overflow-x: auto; min-width: 0; }
+.ebst-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ebst-table th, .ebst-table td { padding: 8px 6px; text-align: right; border-bottom: 1px solid var(--n-bord, #E4E4E7); white-space: nowrap; }
+.ebst-table th[scope="row"], .ebst-table thead th:first-child { text-align: left; font-weight: 500; color: var(--n-encre, #16181D); }
+.ebst-table thead th { font-weight: 600; color: var(--n-encre-2, #52525B); }
+.ebst-table-annonces th[scope="row"] { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.ebst-table-sites td, .ebst-table-sites th { white-space: normal; }
+
+/* Classement : nom, valeur, barre horizontale. */
+.ebst-classement { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ebst-cl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; font-size: 14px; }
+.ebst-cl-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--n-encre, #16181D); }
+.ebst-cl-v { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--n-encre, #16181D); }
+.ebst-cl-v small { font-weight: 400; color: var(--n-encre-3, #71717A); font-size: 12px; }
+.ebst-cl-barre { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--n-gris-fond, rgb(127 127 127 / .12)); overflow: hidden; }
+.ebst-cl-barre i { display: block; height: 100%; border-radius: 3px; background: var(--n-graphe-barre-fort, #3D4B5B); }
+
+/* Heure × jour : une teinte, cinq marches (opacité), 2 px d'écart. */
+.ebst-chaleur { display: grid; gap: 2px; min-width: 0; font-size: 11px; color: var(--n-encre-3, #71717A); }
+.ebst-ch-ligne, .ebst-ch-heures { display: grid; grid-template-columns: 34px repeat(24, minmax(0, 1fr)); gap: 2px; align-items: center; }
+.ebst-ch-case { aspect-ratio: 1; border-radius: 2px; background: var(--n-graphe-barre-fort, #3D4B5B); opacity: .08; min-height: 8px; }
+.ebst-ch-case[data-m="1"] { opacity: .3; } .ebst-ch-case[data-m="2"] { opacity: .5; } .ebst-ch-case[data-m="3"] { opacity: .72; } .ebst-ch-case[data-m="4"] { opacity: 1; }
+.ebst-ch-heures span { font-variant-numeric: tabular-nums; }
+
+.ebst-criteres { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ebst-criteres li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; font-size: 14px; }
+.ebst-criteres b { font-variant-numeric: tabular-nums; }
+.ebst-criteres small { grid-column: 1 / -1; font-size: 12px; color: var(--n-encre-3, #71717A); }
+
+@media (prefers-reduced-motion: reduce) { .ebst-barre { transition: none; } }
+@media (forced-colors: active) { .ebst-barre, .ebst-cl-barre i, .ebst-ch-case { background: CanvasText; fill: CanvasText; } }

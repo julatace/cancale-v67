@@ -69,7 +69,8 @@ comptabilité. Il n'est **pas développeur** et pilote tout par des sessions Cla
 6. **L'extension se livre en zip qui se dézippe en UN dossier.**
 7. **Il n'est pas développeur** : une alerte qui ne dit pas quoi faire ne sert à
    rien ; un chiffre qu'on ne peut pas vérifier est invendable.
-8. **Sur eBay, c'est l'acheteur qui paie le bordereau** (11 octobre, mot pour
+8. ⚠️ **22 déc. (Julien : « elle peut acheter, mais si le vendeur a renseigné qu'il voulait l'acheter ») : achat d'étiquette PERMIS si le vendeur l'active** (éteint par défaut), route officielle eBay (Logistics), prix exact vu puis SON toucher, jamais deux fois par commande (`api/_lib/ebay-etiquette-achat.js`, `audit-ebay-etiquette-achat`) ; jamais d'agrégateur, jamais « livraison gratuite ». Le reste de ce point vaut sans le réglage.
+   **Sur eBay, c'est l'acheteur qui paie le bordereau** (11 octobre, mot pour
    mot : « pour ebay on est d'accord c'est l'acheteur qui paye le bordereau »).
    Son compte est en livraison gérée par eBay : l'acheteur paie le port à eBay,
    eBay fournit l'étiquette prépayée. VRM n'achète **jamais** une étiquette avec
@@ -465,7 +466,6 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **23 déc. · Train ext 17 (ext. 5.790.0)** : qualité des annonces (5.782), compte/offres/paiement DANS le panneau, eBay facultatif (5.783), photos dans une conversation + mesure (5.784, 5.781), bots lus jusqu'au bout (5.785), « en vérification » ≠ masquée (5.786), fiche Web Store en 5 langues (`_locales`) · lignes de chaque lot telles quelles dans `historique-divers.md` (« Train ext 17 ») · geste : installer 5.790.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

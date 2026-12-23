@@ -91,6 +91,16 @@ export const attenteNum = (r) => (r && r.site && r.site !== 'vinted'
 const numAPoser = (r) => <span key="num-a-poser" className="n-vr-attente n-vt-limite" data-vt-ambre="1" data-vn-num-a-poser={r.site || 'vinted'}
   {...(r.site && r.site !== 'vinted' ? { 'data-vl-sans-num': r.site } : { 'data-vl-attente-vinted': '' })}>{tr('vn.numAPoser')}</span>;
 
+// (22 déc. soir, regard revendeur — friction 3) Les ventes eBay à envoyer sans étiquette rangée (l'étiquette gérée par eBay se prend
+// chez eBay, §2.8) et le lien qui y mène : une seule ⇒ SA page d'expédition ; plusieurs ⇒ « à expédier » chez eBay (même domaine).
+export function ebaySansEtiquetteDe(rangs) {
+  const liste = (rangs || []).filter((r) => r && !r.bordExiste && r.gestes && r.gestes.lien && r.gestes.lien.sorte === 'etiquette-ebay' && r.gestes.lien.url);
+  if (!liste.length) return { liste, lien: '' };
+  if (liste.length === 1) return { liste, lien: liste[0].gestes.lien.url };
+  let h = 'www.ebay.fr'; try { h = new URL(liste[0].gestes.lien.url).host || h; } catch (_) { /* défaut */ }
+  return { liste, lien: `https://${h}/sh/ord/?filter=status:AWAITING_SHIPMENT` };
+}
+
 export function texteEcheance(e) {
   if (!e) return '';
   if (e.code !== 'date') return e.texte;
@@ -416,9 +426,11 @@ export function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
           {/* (11 déc., revue de la fiche Vestiaire) Le prix de la RANGÉE quand le détail ne le porte pas (Vestiaire : `sellerPrice` lu) ;
               ni vendu ni « pour toi » sus ⇒ UNE case « Montant pas encore lu », jamais deux « — ». Une date limite, une place,
               un acheteur pas sus ⇒ pas de case (aucun « — » seul). */}
-          {(route ? r.prix : (d.vendu || r.prix)) || (route ? (r.pourToi ? r.prix : '') : d.pourToi) ? <>
-            <Fait libelle={tr('vv.fiche.vendu')} valeur={(route ? r.prix : (d.vendu || r.prix)) || null}/>
-            <Fait libelle={tr('vv.fiche.pourToi')} valeur={(route ? (r.pourToi ? r.prix : '') : d.pourToi) || null} detail={!route && d.sansFrais ? tr('vv.fiche.sansFrais') : ''}/>
+          {/* (22 déc., ebay-niveau) « En route » : le détail du site d'abord quand il en porte un (eBay : « Vendu » = prix des articles,
+              « Pour toi » = le reçu) — avant, « Vendu » y disait le reçu et « Pour toi » « — ». Sans détail (Vinted) : rien ne change. */}
+          {(d.vendu || r.prix) || (d.pourToi || (route && r.pourToi ? r.prix : '')) ? <>
+            <Fait libelle={tr('vv.fiche.vendu')} valeur={(d.vendu || r.prix) || null}/>
+            <Fait libelle={tr('vv.fiche.pourToi')} valeur={(d.pourToi || (route && r.pourToi ? r.prix : '')) || null} detail={!route && d.sansFrais ? tr('vv.fiche.sansFrais') : ''}/>
           </> : <Fait libelle={tr('vv.fiche.vendu')} valeur={tr('v4v.montantPasLu')} attrs={{ 'data-vn-montant': 'pas-lu' }}/>}
           {!route && r.echeance ? <Fait libelle={tr('vv.col.limite')} valeur={texteEcheance(r.echeance) || null} ton={r.echeance && r.echeance.ambre ? 'ambre' : 'neutre'} detail={r.echeance && r.echeance.sorte === 'estimee' ? tr('vv.ech.estimee') : ''}/> : null}
           {/* (9 déc., lot ebay-heure-delai) eBay : le compte à rebours jusqu'à SA date limite lue ; pas lue ⇒ « — ». */}
@@ -506,7 +518,7 @@ function DetailVentePlusV4({ r, g, Icon, Generer }) {
   const etapes = route ? r.etapes.map((e) => ({ cle: e.cle, fait: e.fait, libelle: tr('vv.route.' + e.cle), valeur: '' }))
     : (d.etapes || []).map((e) => ({ cle: e.cle, fait: e.fait, libelle: tr(e.cle === 'adeposer' ? 'vv.route.depose' : 'vv.fiche.' + e.cle),
       valeur: e.cle === 'vendue' ? d.quand : e.cle === 'bordereau' ? d.bordereau : e.cle === 'adeposer' ? texteEcheance(r.echeance) : e.cle === 'versement' && d.versement === 'vinted' ? tr('vv.fiche.versementVinted') : '' }));
-  const pourToi = (route ? (r.pourToi ? r.prix : '') : d.pourToi) || '';
+  const pourToi = (d.pourToi || (route && r.pourToi ? r.prix : '')) || '';
   const place = !route ? textePlace(r.place) : '';
   const an = r.annonce || '', a = r.achat || null;
   const achatL = !a ? null : a.relie === true
@@ -1025,6 +1037,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
     // dit qu'un état. Rien à imprimer, SU (ventes ET bordereaux lus) ⇒ pas de bouton. Tant que ce n'est pas su, il garde sa place (rien
     // ne saute à l'arrivée des bordereaux) ; « Bordereaux » reste dans « ⋯ ».
     const boutonImprimerVu = P.n > 0 || P.occupe || !E.lu || E.bordsLus === false;
+    const { liste: ebaySansEtiquette, lien: lienEbaySansEtiquette } = ebaySansEtiquetteDe(liste);
     const libImprimer = !E.lu || E.bordsLus === false ? tr('v4.imprimer') : P.n > 0 ? (filtreP ? tr('fsc.imprimer', { texte: tr('vt.imprimerN', { n: P.n }), filtre: texteP }) : tr('vt.imprimerN', { n: P.n })) : P.occupe ? tr('v2v.imprimer') : tr('v4.rienImprimer');
     // (12 déc., revue des captures) Une limite LUE et passée n'est pas « avant demain » : elle a son groupe « En retard ». Seule une
     // limite lue fait un retard (`echeanceRangee` : une estimée dépassée devient 'estimee-depassee', jamais 'retard', §5).
@@ -1054,6 +1067,13 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
             <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={peutImprimer ? (fp.imprimer || g.imprimer) : null}
               attrs={{ 'data-vn-plein': E.lu ? String(P.n || 0) : undefined, 'data-colis-barre-btn': 'imprimer', 'data-imprimer-prets': E.lu ? P.nVentes : undefined, 'data-impr-lot': P.nVentes, 'data-impr-pret': P.pret ? '1' : '0', 'data-impr-retours-coches': P.nRetours,
                 'aria-busy': P.occupe ? 'true' : undefined, title: P.raison ? tr('vn.plein.' + P.raison) : undefined }}>{libImprimer}</BoutonBlanc>
+          </div> : null}
+          {/* (22 déc. soir, regard revendeur — friction 3) Une vendeuse eBay seule : « À envoyer · 2 » et aucun bouton. Une étiquette gérée
+              par eBay se prend chez eBay (aucune route ne rend son PDF, §2.8) : rien à imprimer ici ⇒ le bouton qui y MÈNE, avec le nombre
+              de ventes eBay sans étiquette rangée (une seule : SA page d'expédition ; plusieurs : « à expédier » chez eBay). */}
+          {surEnvoyer && E.lu && !boutonImprimerVu && ebaySansEtiquette.length ? <div className="n-v4-col">
+            <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={() => { try { window.open(lienEbaySansEtiquette, '_blank', 'noopener'); } catch (_) {} }}
+              attrs={{ 'data-vn-ebay-etiquettes': String(ebaySansEtiquette.length), 'data-href': lienEbaySansEtiquette }}>{tr('vn.ebayEtiquettesN', { n: ebaySansEtiquette.length })}</BoutonBlanc>
           </div> : null}
           {surEnvoyer || surRoute ? <LigneEtatVentes rangs={surEnvoyer && E.rangs.length ? rangs : null}/> : null}
           {surEnvoyer && nEmailSites ? emailSites.noeud : null}
