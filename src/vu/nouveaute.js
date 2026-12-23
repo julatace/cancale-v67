@@ -195,29 +195,52 @@ export function journalVersGenres(entrees) {
     const g = genreDuJournal(e); const t = Number(e && e.t);
     if (!g || !Number.isFinite(t) || t <= 0) continue;
     const id = String(e.id == null ? '' : e.id); if (!id) continue;
+    // Une offre et un message d'une MÊME conversation = la même ligne (une conversation : 1 « nouveau », jamais 2).
     const ident = e.s === 'codes' ? id.split(':')[0] : (e.s === 'messages' || e.s === 'offres') ? id.split(/[@:]/)[0] : id;
     const k = g + '|' + e.p + '|' + e.c + '|' + ident;
-    const a = m.get(k); if (!a || t > a.t) m.set(k, { genre: g, id: k, t });
+    const a = m.get(k); if (!a || t > a.t) m.set(k, { genre: g, id: k, ident, t });
   }
   return [...m.values()];
 }
+// Les morceaux d'une identité d'écran (« v:3150000000:8800000001 » ⇒ 3150000000, 8800000001) : une entrée du journal dont l'identité
+// est l'un d'eux désigne la MÊME ligne (jamais par ressemblance : égalité exacte d'un identifiant, 4 caractères au moins).
+const morceaux = (id) => String(id).split(/[^A-Za-z0-9_-]+/).filter((x) => x.length >= 4);
 // LE nombre d'un genre : `liste` = { at, items: [[id, t]] } (gardée par l'appareil) ou null ; `journal` = journalVersGenres(…)
-// ou null (pas lu). Registre pas lu ⇒ null. Ni liste ni journal ⇒ null (pas su).
-export function compteGenre(brut, genre, liste, journal) {
+// ou null (pas lu). `soeurs` = les listes des autres genres du MÊME écran (une offre listée dans « offres » et rangée par le journal
+// en « messages » ne compte qu'une fois). Registre pas lu ⇒ null. Ni liste ni journal ⇒ null (pas su).
+// L'UNION par identité : un élément listé ET rangé de nouveau par le journal (un nouveau message dans une conversation déjà listée)
+// compte UNE fois.
+export function compteGenre(brut, genre, liste, journal, soeurs = []) {
   const r = lireRegistre(brut); if (!r || !Number.isFinite(r.depuis[genre])) return null;
   const aListe = !!(liste && Array.isArray(liste.items));
   if (!aListe && !Array.isArray(journal)) return null;
-  let n = 0;
-  if (aListe) for (const [id, t] of liste.items) if (estNouveau(r, genre, id, t)) n++;
+  const comptes = new Set();   // identités d'écran déjà comptées
+  if (aListe) for (const [id, t] of liste.items) if (estNouveau(r, genre, id, t)) comptes.add(genre + '#' + id);
+  let n = comptes.size;
   if (Array.isArray(journal)) {
     const plancher = Math.max(Number(r.depuis[genre]) || 0, aListe ? Number(liste.at) || 0 : 0, dernierVu(r, genre));
-    for (const e of journal) if (e.genre === genre && e.t > plancher) n++;
+    // Index : morceau d'identité ⇒ lignes listées (ce genre et ses sœurs), avec « déjà nouvelle là-bas ».
+    const index = new Map();
+    const indexer = (g, l) => { if (!l || !Array.isArray(l.items)) return; for (const [id, t] of l.items) { const cle = g + '#' + id; const neuf = g === genre ? comptes.has(cle) : estNouveau(r, g, id, t); for (const x of morceaux(id)) { if (!index.has(x)) index.set(x, []); index.get(x).push({ cle, neuf }); } } };
+    indexer(genre, liste);
+    for (const [g, l] of soeurs) indexer(g, l);
+    for (const e of journal) {
+      if (e.genre !== genre || !(e.t > plancher)) continue;
+      const lignes = e.ident && String(e.ident).length >= 4 ? index.get(String(e.ident)) : null;
+      if (lignes && lignes.length) {
+        if (lignes.some((x) => x.neuf || comptes.has(x.cle))) continue;   // déjà comptée (ici ou dans une sœur)
+        comptes.add(lignes[0].cle); for (const x of lignes) x.neuf = true; n++;
+      } else n++;
+    }
   }
   return n;
 }
 export function comptesGenres(brut, listes, journal) {
   const out = {};
-  for (const g of Object.keys(ECRAN_DU_GENRE)) { const n = compteGenre(brut, g, listes ? listes[g] : null, journal); if (n != null) out[g] = n; }
+  for (const g of Object.keys(ECRAN_DU_GENRE)) {
+    const soeurs = Object.keys(ECRAN_DU_GENRE).filter((h) => h !== g && ECRAN_DU_GENRE[h] === ECRAN_DU_GENRE[g]).map((h) => [h, listes ? listes[h] : null]);
+    const n = compteGenre(brut, g, listes ? listes[g] : null, journal, soeurs); if (n != null) out[g] = n;
+  }
   return out;
 }
 export const estFort = (genre) => GENRES_FORTS.includes(genre);

@@ -125,6 +125,17 @@ async function verifier(cheminModule, { silencieux = false } = {}) {
     ok(M.compteGenre(R0, 'messages', L, J) === 3, 'H11 liste gardée + journal plus récent s’additionnent (2 + 1)');
     ok(M.compteEcran({ annonces: 4 }, 'paires') === 4, 'H12 l’onglet « Annonces » de la barre (identifiant « paires ») porte le nombre des annonces');
     ok(M.ECRAN_DU_GENRE.offres === 'messages' && M.ECRAN_DU_GENRE.favenvois === 'messages', 'H13 offres reçues et messages aux favoris envoyés comptent dans Messages');
+    // H15-H17 (revue qualité du 23 déc.) : l'UNION par identité — jamais deux fois le même élément dans le menu.
+    const Lc = M.listeACacher(R0, 'messages', [{ id: 'v:3150000000:40001234', t: H + min }], H + 5 * min);
+    const Jc = M.journalVersGenres([{ p: 'vinted', c: '3150000000', s: 'messages', id: '40001234@9', t: H + 30 * min }]);
+    ok(M.compteGenre(R0, 'messages', Lc, Jc) === 1, 'H15 conversation déjà listée (pas vue) + nouveau message au journal ⇒ 1, pas 2');
+    const Rcv = M.marquerVus(R0, 'messages', [{ id: 'v:3150000000:40001234', t: H + min }], H + 6 * min);
+    ok(M.compteGenre(Rcv, 'messages', Lc, Jc) === 1, 'H16 conversation vue puis nouveau message ⇒ elle se rallume (1)');
+    const Jo = M.journalVersGenres([{ p: 'vinted', c: '1', s: 'offres', id: '55556666:o1', t: H + 30 * min }, { p: 'vinted', c: '1', s: 'messages', id: '55556666@3', t: H + 31 * min }]);
+    ok(Jo.length === 1, 'H17 une offre ET un message d’une même conversation = 1 « nouveau »');
+    const Ro = { v: 1, depuis: { messages: H, offres: H }, vus: {} };
+    const tot = M.comptesGenres(Ro, { offres: { at: H + 5 * min, items: [['v:1:55556666:o1', H + 2 * min]] } }, Jo);
+    ok((tot.offres || 0) + (tot.messages || 0) === 1, 'H18 une offre listée dans « offres » et rangée par le journal en « messages » compte UNE fois dans Messages (' + JSON.stringify(tot) + ')');
     const NJ = fs.readFileSync(path.join(RACINE, 'src/vu/Nouveaute.jsx'), 'utf8').replace(/\/\/.*$/gm, '');
     ok(!/localStorage\.(get|set)Item\(\s*['"]vrm_captes_n['"]/.test(NJ) && /comptesGenres\(/.test(NJ), 'H14 le menu ne lit plus un nombre gardé par l’appareil (vrm_captes_n) : il recalcule sur le registre');
   }
@@ -145,12 +156,14 @@ const MUTATIONS = [
   ['élagage sans relever l’amorce', 'const depuis = Math.max(Number(r.depuis[genre]) || 0, plafond);', 'const depuis = Number(r.depuis[genre]) || 0;'],
   ['pas d’élagage', 'if (ids.length <= max) return r;', 'return r;'],
   ['avenir accepté', 'if (ms < PLANCHER_MS || ms > maintenant + AVENIR_TOLERE_MS) return null;', ''],
-  ['nombre du menu sans le registre', 'if (aListe) for (const [id, t] of liste.items) if (estNouveau(r, genre, id, t)) n++;', 'if (aListe) n += liste.items.length;'],
+  ['nombre du menu sans le registre', "if (aListe) for (const [id, t] of liste.items) if (estNouveau(r, genre, id, t)) comptes.add(genre + '#' + id);", "if (aListe) for (const [id] of liste.items) comptes.add(genre + '#' + id);"],
   ['registre pas lu ⇒ zéro au lieu de pas su', "const r = lireRegistre(brut); if (!r || !Number.isFinite(r.depuis[genre])) return null;\n  const aListe", "const r = lireRegistre(brut) || { v: 1, depuis: { [genre]: 0 }, vus: {} };\n  const aListe"],
-  ['journal sans plancher', 'for (const e of journal) if (e.genre === genre && e.t > plancher) n++;', 'for (const e of journal) if (e.genre === genre) n++;'],
+  ['journal sans plancher', 'if (e.genre !== genre || !(e.t > plancher)) continue;', 'if (e.genre !== genre) continue;'],
   ['journal sans le dernier regard', 'aListe ? Number(liste.at) || 0 : 0, dernierVu(r, genre));', 'aListe ? Number(liste.at) || 0 : 0);'],
   ['alias « paires » retiré', 'const cible = ALIAS_ECRAN[ecran] || ecran;', 'const cible = ecran;'],
   ['messages comptés un par un', "const k = g + '|' + e.p + '|' + e.c + '|' + ident;", "const k = g + '|' + e.p + '|' + e.c + '|' + id;"],
+  ['sans dédoublonnage liste / journal', "const lignes = e.ident && String(e.ident).length >= 4 ? index.get(String(e.ident)) : null;", "const lignes = null;"],
+  ['sœurs ignorées', "for (const [g, l] of soeurs) indexer(g, l);", ""],
 ];
 
 (async () => {
