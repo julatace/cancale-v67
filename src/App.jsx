@@ -18693,6 +18693,8 @@ const toast = (msg, type) => {
                     : /^(✓|✅)/.test(text.trim()) ? 'ok' : 'info');
   const propre = text.trim().replace(/^(✓|✅|⚠️?|❌)\s*/u, '') || text.trim();
   montrerIle({ cle: 'toast:' + text, t1: propre, icone: t === 'err' ? 'alert' : t === 'ok' ? 'check' : 'info', sorte: 'toast', duree: dureeIle(propre, { erreur: t === 'err' }), attrs: { 'data-tone': t } });
+  // (23 déc., lancement) Un geste RÉUSSI (« ✓ ») : le bon moment pour proposer d'installer VRM, une fois par compte (src/AppInstallable.jsx).
+  if (t === 'ok') { try { window.dispatchEvent(new Event('vrm:geste-reussi')); } catch (_) {} }
 };
 
 // ── DÉFILEMENT PARTOUT (K1, 30 septembre) ────────────────────────────────────
