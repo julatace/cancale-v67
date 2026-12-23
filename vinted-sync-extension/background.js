@@ -73703,4 +73703,4 @@ function pratiqueMessage(msg, sender, sendResponse) {
   sendResponse({ ok: false });
   return true;
 }
-try { chrome.runtime.onInstalled.addListener((d) => { setTimeout(() => { sansRejet(synchroReglagesExt('installation'), 'reglages_ext'); }, 5000); if (d && d.reason === 'install') { try { chrome.storage.local.set({ vrmPreteAMontrer: Date.now() }); } catch (_) {} } }); } catch (_) {}
+try { chrome.runtime.onInstalled.addListener((d) => { setTimeout(() => { sansRejet(synchroReglagesExt('installation'), 'reglages_ext'); }, 5000); }); } catch (_) {}
