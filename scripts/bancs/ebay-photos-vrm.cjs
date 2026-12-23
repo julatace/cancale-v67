@@ -248,7 +248,8 @@ const voirSection = async (pg) => { await pg.evaluate(() => { const s = document
         const tit = [...document.querySelectorAll('input[maxlength="80"]')].find(vis);
         const r = document.querySelector('[data-publier-brouillon-id]');
         let bas = 0; for (const e of document.querySelectorAll('body *')) { const cs = getComputedStyle(e); if (cs.position !== 'fixed' && cs.position !== 'sticky') continue; const b = e.getBoundingClientRect(); if (b.top <= 4 && b.height > 20 && b.height < 200 && b.width > 200) bas = Math.max(bas, b.bottom); }
-        return { consignes, ph: tit ? tit.getAttribute('placeholder') : null, haut: r ? Math.round(r.getBoundingClientRect().top) : null, entete: Math.round(bas) };
+        let sc = r && r.parentElement; while (sc && !(sc.scrollHeight > sc.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+        return { consignes, ph: tit ? tit.getAttribute('placeholder') : null, haut: r ? Math.round(r.getBoundingClientRect().top) : null, entete: Math.round(bas), smt: r ? getComputedStyle(r).scrollMarginTop : null, y: Math.round(window.scrollY), sc: sc ? (sc.className || sc.tagName) + ':' + Math.round(sc.scrollTop) : 'window' };
       });
       dit(Array.isArray(m.consignes) && m.consignes.length <= 1, tag + ' : sans photo, une consigne au plus dans le bloc Photos', JSON.stringify(m.consignes));
       dit(m.ph == null || /^Ex\. : /.test(m.ph), tag + ' : le titre propose un exemple marqué « Ex. : », jamais une fausse donnée', m.ph);

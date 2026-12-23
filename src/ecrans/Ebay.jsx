@@ -1716,7 +1716,11 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   // (23 déc., capture de Julien) Choisir l'article replie la liste au-dessus : le formulaire remonterait SOUS l'en-tête collant
   // (la carte de l'article à moitié cachée). On ramène son début en vue, sous l'en-tête (`scrollMarginTop`), une fois la liste repliée.
   const allerEnTeteFormulaire = () => { try { requestAnimationFrame(() => requestAnimationFrame(() => { const el = racine.current; if (!el || !el.scrollIntoView) return;
-    const reduit = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); el.scrollIntoView({ block: 'start', behavior: reduit ? 'auto' : 'smooth' }); })); } catch (_) {} };
+    const reduit = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); el.scrollIntoView({ block: 'start', behavior: reduit ? 'auto' : 'smooth' });
+    // Ce qui se charge à la demande au-dessus (liste repliée, photos) peut encore bouger la page : on vérifie une fois posé.
+    setTimeout(() => { try { const marge = parseFloat(getComputedStyle(el).scrollMarginTop) || 0; const ecart = el.getBoundingClientRect().top - marge; if (ecart >= -2) return;
+      let sc = el.parentElement; while (sc && !(sc.scrollHeight > sc.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+      if (sc) sc.scrollTop += ecart; else window.scrollBy(0, ecart); } catch (_) {} }, 700); })); } catch (_) {} };
   if (!ouvert) return (
     // (6 nov.) UNE entrée pour vendre sur eBay : elle remplace le gros bouton
     // « Vendre un article sur eBay » ET l'entrée « Publier une annonce Vinted sur
