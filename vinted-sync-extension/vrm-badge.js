@@ -9994,7 +9994,8 @@ function vrmVerifVisible(sel) {
     let minuteur = null, dedans = false;
     const corps = ile.querySelector('[data-bravo-corps]'), tete = ile.querySelector('[data-bravo-tete]');
     const armer = (ms) => { clearTimeout(minuteur); minuteur = setTimeout(() => { if (!dedans) fermer(); else armer(2500); }, ms); };
-    const ouvrir = () => { ile.style.height = (44 + corps.scrollHeight) + 'px'; ile.setAttribute('data-etat', 'ouverte'); tete.setAttribute('aria-expanded', 'true'); armer(prop ? 14000 : 6000); };
+    // La hauteur se mesure à la LARGEUR OUVERTE (le corps est posé à cette largeur ; mesuré dans la pilule, il serait trop haut).
+    const ouvrir = () => { corps.style.width = Math.min(380, innerWidth - 24) + 'px'; corps.style.boxSizing = 'border-box'; ile.style.height = (44 + corps.scrollHeight) + 'px'; ile.setAttribute('data-etat', 'ouverte'); tete.setAttribute('aria-expanded', 'true'); armer(prop ? 14000 : 6000); };
     const replier = () => { ile.style.height = ''; ile.setAttribute('data-etat', 'pilule'); tete.setAttribute('aria-expanded', 'false'); armer(4000); };
     function fermer() { clearTimeout(minuteur); ile.style.height = ''; ile.setAttribute('data-etat', 'sortie'); setTimeout(() => { try { hoteI.remove(); } catch (_) {} ile6 = null; }, reduit ? 180 : 420); }
     ile6 = { tx: String(b.tx), fermer, ile };

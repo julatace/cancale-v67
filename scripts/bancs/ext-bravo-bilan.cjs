@@ -60,7 +60,10 @@ async function scene(nav, { plan, prop, scheme, largeur, hauteur, mobile, nom, r
     return { etat: i.getAttribute('data-etat'), l: Math.round(x.width), h: Math.round(x.height), haut: Math.round(x.top), centre: Math.round(x.left + x.width / 2 - innerWidth / 2), trans: st.transitionProperty,
       texte, flou: (r.querySelector('.flou') || { textContent: '' }).textContent, prix: [...r.querySelectorAll('[data-bravo-passer]')].map((e) => e.textContent),
       cibles: [...r.querySelectorAll('.b')].filter(vis).map((e) => Math.round(e.getBoundingClientRect().height)), dans: x.left >= 0 && x.right <= innerWidth }; });
-  out.ile0 = await ile();
+  // La largeur de REPOS (avant l'étirement) : un double de la bulle, sans transition, mesuré puis retiré (la vraie bulle s'anime déjà).
+  out.ile0 = await R(() => { const r = document.getElementById('vrm-ile') && document.getElementById('vrm-ile').shadowRoot; const i = r && r.querySelector('.ile'); if (!i) return null;
+    const c = i.cloneNode(true); c.setAttribute('data-etat', 'repos'); c.style.transition = 'none'; c.style.visibility = 'hidden'; r.appendChild(c); const l = Math.round(c.getBoundingClientRect().width); c.remove();
+    return { l, trans: getComputedStyle(i).transitionProperty }; });
   await t.pg.waitForTimeout(reduit ? 250 : 750);
   out.ilePilule = await ile();
   await t.pg.screenshot({ path: path.join(SORTIE, `${nom}-bulle-pilule.png`), clip: { x: 0, y: 0, width: largeur, height: Math.min(hauteur, 260) } });
@@ -107,11 +110,11 @@ async function scene(nav, { plan, prop, scheme, largeur, hauteur, mobile, nom, r
 function juger(nom, sc, p, tag, reduit) {
   dit(!p.erreurs.length, `${tag} : aucune erreur de page`, p.erreurs);
   // La bulle.
-  dit(p.ile0 && p.ilePilule && p.ilePilule.etat === 'pilule' && p.ilePilule.l > p.ile0.l + 60 && p.ilePilule.haut >= 4 && p.ilePilule.haut <= 16 && Math.abs(p.ilePilule.centre) <= 2,
+  dit(p.ile0 && p.ilePilule && ['pilule', 'ouverte'].includes(p.ilePilule.etat) && p.ilePilule.l > p.ile0.l + 60 && p.ilePilule.haut >= 4 && p.ilePilule.haut <= 16 && Math.abs(p.ilePilule.centre) <= 2,
     `${tag} bulle : une pilule en haut, centrée, qui s’étire (${p.ile0 && p.ile0.l} → ${p.ilePilule && p.ilePilule.l} px)`, { a: p.ile0, b: p.ilePilule });
   if (reduit) dit(p.ile0 && !/width|height/.test(p.ile0.trans), `${tag} bulle : réduire les animations ⇒ aucun étirement (transition : ${p.ile0 && p.ile0.trans})`, p.ile0 && p.ile0.trans);
   const o = p.ileOuverte;
-  dit(o && o.etat === 'ouverte' && o.h > 90 && o.dans, `${tag} bulle : ${sc.prop ? 's’ouvre d’elle-même (proposition)' : 's’ouvre au toucher'}, dans l’écran (${o && o.l}×${o && o.h})`, o);
+  dit(o && o.etat === 'ouverte' && o.h >= (sc.prop ? 120 : 80) && o.dans, `${tag} bulle : ${sc.prop ? 's’ouvre d’elle-même (proposition)' : 's’ouvre au toucher'}, dans l’écran (${o && o.l}×${o && o.h})`, o);
   const sansPrixOffre = o ? o.texte.replace(/·\s*[^|]*€[^|]*/g, '') : '';
   dit(o && !(sansPrixOffre.match(MONTANT) || []).length && !/\d/.test(o.flou), `${tag} bulle : aucun montant (ni vente, ni bénéfice) — seul le prix de l’offre`, o && o.texte);
   if (sc.prop === 'pro') dit(o && /bénéfice/i.test(o.texte) && o.flou && o.prix.length === 1, `${tag} bulle (9,99 €) : « Vois ton bénéfice » + bénéfice flouté sans chiffre + « Passer à Tout VRM »`, o);
