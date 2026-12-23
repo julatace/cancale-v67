@@ -7,6 +7,7 @@ import { ajouterSourceApp } from '../../src/i18n/index.js';
 import frNatif from '../../src/i18n/langues/fr/natif.js';
 import frEA from '../../src/i18n/langues/fr/enAttente.js';
 import frClarte from '../../src/i18n/langues/fr/styleClarte.js';
+import frAtelierVente from '../../src/i18n/langues/fr/atelierVente.js';   // (23 déc.) `atvp.champ.*` de CompleterIA : l'app les charge (fr.js), le banc ne les chargeait pas ⇒ clés brutes
 import { poserIcone } from '../../src/natif/index.js';
 import { CarteDefauts, PrixPropose, PretAPublier, BoutonDictee, CompleterIA } from '../../src/publier/AnnonceAutonome.jsx';
 import { deciderDefaut, defautsProposes, incoherenceEtat } from '../../src/publier/defauts.js';
@@ -14,7 +15,11 @@ import { prixDepart } from '../../src/publier/prixDepart.js';
 import '../../src/enAttente/fiche-guidee.css';
 import '../../src/natif/jetons.css';
 
-ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frClarte);
+ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frClarte); ajouterSourceApp(frAtelierVente);
+// (23 déc.) Ce que l'app pose autour de l'écran et que le banc n'avait pas : la police du `body` (index.html) et la couleur
+// du texte de la coque (`color: C.text`, App.jsx CoqueRacine). Sans elles : serif par défaut, texte noir sur la carte sombre.
+document.body.style.fontFamily = "-apple-system,BlinkMacSystemFont,'SF Pro Text','Inter',system-ui,'Segoe UI',sans-serif";
+document.body.style.color = 'var(--n-encre)';
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
 poserIcone(Icon);
