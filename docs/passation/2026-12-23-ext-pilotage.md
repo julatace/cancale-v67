@@ -8,7 +8,7 @@ des coupures (sa passation `2026-12-23-ext-solide.md` §6) : **le serveur sert E
 
 | idée | où | en clair |
 |---|---|---|
-| 2. Interrupteur à distance par fonction | `api/_lib/pilotage-extension.js`, Administration → « Extension chez les clients » | les 11 codes que l'extension 5.774 lit (tout, republier, publier, favoris, offres, modifier, baisse, masquer, messages, evaluation, bordereau), chacun « coupé pour tous » avec une raison courte et l'heure ; « Rétablir » ; chaque geste au journal. Leboncoin et Vestiaire ne lisent pas encore la liste : pas d'interrupteur qui ne couperait rien |
+| 2. Interrupteur à distance par fonction | `api/_lib/pilotage-extension.js`, Administration → « Extension chez les clients » | les 13 codes que l'extension 5.774 lit (tout = arrêt d'urgence de toutes les plateformes, republier, publier, favoris, offres, modifier, baisse, masquer, messages, evaluation, bordereau, lbc, vestiaire), chacun « coupé pour tous » avec une raison courte et l'heure ; « Rétablir » ; chaque geste au journal |
 | 3. Nouvelle version d'abord pour le propriétaire | même route + `src/MajExtension.jsx` + `src/extension/pilotageRegle.js` | la version de l'app (EXT_ATTENDUE) n'est proposée qu'à lui ; les clients restent invités à la version « pour tous » ; elle avance sur **SON clic « Proposer à tous » (réglage par défaut)**, ou seule après 24 h sans aucune panne LUE s'il allume « Seule après 24 h sans panne » |
 | 4. Revenir à la version d'avant en un clic | `public/versions/` (zips figés), `scripts/archiver-extension.cjs`, Administration | « Revenir à la X » (confirmé) : tous (lui compris) voient « Reviens à la X » et le pas à pas, avec le zip GARDÉ de X ; « Fin du retour » |
 | 5. Rapport des pannes | `POST /api/compte?mode=rapport-extension&quoi=panne`, migration **070** (pas appliquée) | signaux anonymes, plafonnés, refusés en entier s'ils sont mal formés ; Administration : pannes des 7 jours groupées, vendeurs touchés, version |
@@ -55,7 +55,7 @@ En-tête `Authorization: Bearer <jeton de la session VRM de l'extension>`, corps
 - `n` : entier ≥ 1 (plafonné à 100 par ligne) ;
 - 1 à 20 lignes par envoi ; **aucune autre clé** (au lot comme à la ligne). Quatre chiffres d'affilée ou « @ » où que ce
   soit ⇒ **tout le lot est refusé** (400 `forme`), rien n'est rangé.
-- **L'extension 5.774 n'envoie pas encore ces signaux** (l'autre agent a choisi la vigie existante, `ext_appareil_{id}.vc`,
+- (mis à jour le 23 déc. soir) **L'extension 5.774 ENVOIE ces signaux** (`pannesTick`, passation ext-solide §6 bis). Ancienne note : (l'autre agent a choisi la vigie existante, `ext_appareil_{id}.vc`,
   lue par le bloc « Vinted a changé ? » de l'Administration) : la route est prête, la table 070 aussi ; à brancher dans
   un train suivant (par exemple sur un refus `code: 'forme'` ou une étape ratée de la file).
 - Réponses : 200 `{ ok, ranges }` · 400 `forme` · 401 session · 429 `plafond` (30 lignes par vendeur et par heure) ·

@@ -4,7 +4,7 @@
 //  `?mode=config-extension&quoi=pilotage` sont servies par la VRAIE bibliothèque (api/_lib/pilotage-extension.js :
 //  `appliquerGeste`, `normaliserEtat`, `chargePublique`, `grouperPannes`) sur un état tenu ici ;
 //  scripts/audit-ext-pilotage.cjs exécute la route elle-même (handler, porte, base).
-//  A1  propriétaire : l'Administration porte le bloc ; 11 fonctions « En marche » ; la version pour tous (5.761) et la
+//  A1  propriétaire : l'Administration porte le bloc ; 13 fonctions « En marche » ; la version pour tous (5.761) et la
 //      nouvelle « pour toi seul » ; pannes groupées (vendeurs, version) ; aucune clé brute ; rien ne déborde ; cibles ≥ 44 px ;
 //  A2  « Couper » ⇒ raison ⇒ « Couper pour tous » : la route reçoit la raison, la rangée dit « Coupée pour tous », le journal ;
 //      « Rétablir » la remet ;
@@ -157,7 +157,7 @@ async function admin(nav, W, theme) {
   dit(entre, `${T} A1 l'Administration porte « Extension chez les clients »`, o.journal.erreurs.join(' ¦ '));
   await attendre(o.pg, async () => { const b = await lireBloc(o.pg); return b && b.nouvelle; }, 6000);
   let b = await lireBloc(o.pg);
-  dit(b && b.etat === 'lu' && b.fonctions === 11 && b.marche === 11 && !b.nonSignee, `${T} A1 onze fonctions (codes de l'extension, « Tout » compris), toutes « En marche », signée`, JSON.stringify(b && { e: b.etat, f: b.fonctions, m: b.marche }));
+  dit(b && b.etat === 'lu' && b.fonctions === 13 && b.marche === 13 && !b.nonSignee, `${T} A1 treize fonctions (codes de l'extension, « Tout » et les deux sites compris), toutes « En marche », signée`, JSON.stringify(b && { e: b.etat, f: b.fonctions, m: b.marche }));
   dit(b && b.version === '5.747.0' && b.nouvelle === BUILD && o.journal.gestes.some((g) => g.quoi === 'vue' && g.build === BUILD), `${T} A1 la version de son app (${BUILD}) notée « pour toi seul », 5.747 pour tous`, JSON.stringify(b && { v: b.version, n: b.nouvelle, g: o.journal.gestes }));
   dit(b && b.pannes === 'lu' && b.pannesN === 2 && b.vendeurs[0] === 2 && !/aaaa/.test(b.texte), `${T} A1 pannes groupées (2 vendeurs touchés en tête), aucune empreinte`, JSON.stringify(b && { p: b.pannes, n: b.pannesN, v: b.vendeurs }));
   dit(b && !b.brute && !(await deborde(o.pg)) && b.petits.length === 0, `${T} A1 aucune clé brute, rien ne déborde, chaque cible ≥ 44 px`, JSON.stringify(b && { k: b.brute, p: b.petits }));
