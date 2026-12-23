@@ -253,13 +253,14 @@ async function juger(racine, bavard = true) {
       const iaRangees = conf.split('<tr>').filter((r) => /IA en ligne/.test(r)).join(' ');
       dit(!!parIa && !ILL.test(parIa.replace(/l’intelligence artificielle intégrée à ton navigateur[^.]*\./, '')) && !ILL.test(iaRangees), 'F CGV et confidentialité : l’IA en ligne jamais dite « sans limite » / « illimitée »', (parIa.match(ILL) || iaRangees.match(ILL) || [''])[0]);
       const clesIa = [];
-      for (const l of ['fr', 'en', 'es', 'it', 'de']) { let t = ''; try { t = fs.readFileSync(path.join(racine, `src/i18n/langues/${l}-accueil.js`), 'utf8'); } catch (_) {}
+      for (const l of ['fr', 'en', 'es', 'it', 'de']) { let t = ''; for (const f of [`src/i18n/langues/${l}-accueil.js`, `src/i18n/langues/${l}/reponsesIA.js`]) { try { t += fs.readFileSync(path.join(racine, f), 'utf8') + '\n'; } catch (_) {} }
         for (const m of t.matchAll(/"(iaEnLigne\.(?!chrome)[A-Za-z.]+)":\s*"([^"]*)"/g)) if (ILL.test(m[2])) clesIa.push(l + ':' + m[1]); }
       dit(clesIa.length === 0, 'F les textes de l’IA en ligne (5 langues) ne disent jamais « illimitée » : le vrai plafond par mois', clesIa.join(', '));
       { let nv = ''; try { nv = fs.readFileSync(path.join(racine, 'src/nouveautes.js'), 'utf8') + fs.readFileSync(path.join(racine, 'src/nouveautesLangues.js'), 'utf8'); } catch (_) {}
         const fautives = nv.split('\n').filter((l) => /24,99|€24\.99/.test(l) && /(annonces|listings|anuncios|annunci|Anzeigen)/.test(l) && (ILL.test(l) || /no limit|ohne Limit/i.test(l)));
         dit(fautives.length === 0, 'F « Quoi de neuf » ne dit jamais l’IA en ligne « sans limite » à 24,99 €', fautives.join(' | ').slice(0, 200)); }
-      dit(/jusqu’à \{a\} annonces et \{r\} réponses par mois/.test(fs.readFileSync(path.join(racine, 'src/i18n/langues/fr-accueil.js'), 'utf8')), 'F le texte du plafond dit « jusqu’à N annonces et N réponses par mois »', '');
+      // (23 déc.) Les clés iaEnLigne.* vivent aussi dans src/i18n/langues/<l>/reponsesIA.js : les deux fichiers sont lus.
+      dit(/"iaEnLigne\.[A-Za-z.]+":\s*"[^"]*jusqu’à \{a\} annonces et \{r\} réponses par mois/.test(['src/i18n/langues/fr-accueil.js', 'src/i18n/langues/fr/reponsesIA.js'].map((f) => { try { return fs.readFileSync(path.join(racine, f), 'utf8'); } catch (_) { return ''; } }).join('\n')), 'F le texte du plafond dit « jusqu’à N annonces et N réponses par mois »', '');
       let md = ''; try { md = fs.readFileSync(path.join(racine, 'CLAUDE.md'), 'utf8'); } catch (_) { md = ''; }
       const s29 = (md.split('\n10. ')[0].split('\n9. **Aucune fonction payante')[1] || '');
       dit(/23 déc\./.test(s29) && /on garde pour 19 et 24/.test(s29) && /PRÊT/.test(s29), 'F CLAUDE.md §2.9 porte l’exception (23 déc., pro/illimite, verdict PRÊT)', '');
