@@ -6,4 +6,5 @@ export default {
   "a11y.enLigneSur": "Listed on {site}",
   "a11y.conversationSur": "{site} conversation",
   "a11y.filMessages": "Message thread",
+  "a11y.enCours": "This action is in progress. Wait for its result before trying again.",
 };

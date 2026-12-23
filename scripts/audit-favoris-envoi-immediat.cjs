@@ -43,7 +43,7 @@ const MUTATIONS = {
   premier: ["premier ? 'premier' : 'serie', { frappe: true });   // 5.419", "'serie', { frappe: true });   // 5.419"],
   premier2: ["attendreEcriture(uid,acc,texteFinal,premier?'premier':'serie',{frappe:true})", "attendreEcriture(uid,acc,texteFinal,'serie',{frappe:true})"],
   plage: ["if (msg.rythme !== 'prudent' && cad.pauseMax > cad.pauseMin) plage =", "if (msg.rythme !== 'prudent' && cad.poses.includes('pauseMin')) plage ="],
-  defaut: ['const RA_CADENCE_DEFAUT = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60 };', 'const RA_CADENCE_DEFAUT = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 40, pauseMax: 90 };'],
+  defaut: ['const RA_CADENCE_DEFAUT = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60, repubJour: 30 };', 'const RA_CADENCE_DEFAUT = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 40, pauseMax: 90, repubJour: 30 };'],
   app: ["Object.assign({}, msg, { __manuel: false, __premier: false, __texte: null })", 'msg'],
   // (26 nov.) une pause en plus de 0,6 s au pire (cloche 6,4 → 7 s : borne 15,15 s) : rouge À CHAQUE fois par le tirage au pire.
   borne: ['cloche: [3800, 6400]', 'cloche: [3800, 7000]'],

@@ -30,7 +30,10 @@ export function annoncesVinted(comptes) {
     // « en ligne » et des totaux) ; `c.traces` = [{ it, le, par }] : ce que la lecture ne montre plus (absente, fermée sans vente,
     // sa fiche) — la dernière trace connue, datée, jamais en ligne. Un id n'est poussé qu'une fois.
     const vus = new Set();
-    const pousse = (it, etat0, trace = null) => { if (!it || it.id == null || vus.has(String(it.id))) return; vus.add(String(it.id));
+    // (23 déc.) « En vérification par Vinted » (`verifVinted`, LU par la règle <verification-regle>) : un état À PART — ni « en ligne »,
+    //    ni « masquée » (on ne la démasque pas) ; présente (l'article est chez lui). Un brouillon n'est jamais « en vérification ».
+    const pousse = (it, etat00, trace = null) => { if (!it || it.id == null || vus.has(String(it.id))) return; vus.add(String(it.id));
+      const etat0 = it.verifVinted && (etat00 === 'enligne' || etat00 === 'masquee') ? 'verification' : etat00;
       const etat = trace || (c.horsLigne && !['vendue', 'retiree'].includes(etat0)) ? 'bloque' : etat0;
       const bloque = etat === 'bloque' ? (trace || { le: Number.isFinite(c.lu) ? c.lu : null, par: 'lecture' }) : null;
       out.push({ bloque, site: 'vinted', id: String(it.id), compte: str(c.uid), pseudo: str(c.pseudo), titre: str(it.title), photo: photoDe(it.photo),

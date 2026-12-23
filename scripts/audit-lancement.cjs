@@ -44,7 +44,7 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
       // (7 déc., fix-premiere-connexion) la langue des e-mails de compte = celle affichée (src/ecrans/Connexion.jsx).
       'langueInscription'];
     const appels = [];
-    const ctx = vm.createContext({ AbortController, setTimeout, clearTimeout,
+    const ctx = vm.createContext({ paysLu: () => null /* (22 déc.) aucun pays confirmé ici */, AbortController, setTimeout, clearTimeout,
       SUPABASE_URL: 'https://base.test', SUPABASE_KEY: 'cle-publique', AUTH: { session: { access_token: 'a.b.c' } },
       writeSession: () => {}, sessionFrom: (x) => x, encodeURIComponent, JSON, String, Promise,
       // src/captcha.js tel qu'il est livré (clé de site vide : rien ne change)

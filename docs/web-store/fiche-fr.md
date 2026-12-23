@@ -10,16 +10,16 @@
 
 ## 1. Onglet « Fiche Play Store » (Store listing)
 
-**Nom** (lu dans le paquet, rien à taper) : VRM — outil du revendeur
+**Nom** (lu dans le paquet, `_locales/fr`, rien à taper) : VRM — outil du revendeur
 
-**Résumé** (lu dans le paquet — la `description` du manifeste, 124 caractères sur 132 permis) :
+**Résumé** (lu dans le paquet — `_locales/fr/messages.json`, 118 caractères sur 132 permis) :
 <!-- resume -->
-Relie tes comptes Vinted, Leboncoin, eBay et Vestiaire à VRM : annonces, ventes, colis et bordereaux, depuis ton navigateur.
+Relie tes comptes Vinted, Leboncoin et Vestiaire à VRM : annonces, ventes, colis et bordereaux, depuis ton navigateur.
 <!-- /resume -->
 
 **Description** (à coller telle quelle) :
 <!-- description -->
-VRM est l'outil de gestion des revendeurs de seconde main (https://vrm.center). Cette extension relie l'app VRM à tes propres comptes Vinted, Leboncoin, eBay et Vestiaire Collective, depuis ton navigateur : tu n'as plus rien à recopier.
+VRM est l'outil de gestion des revendeurs de seconde main (https://vrm.center). Cette extension relie l'app VRM à tes propres comptes Vinted, Leboncoin et Vestiaire Collective, depuis ton navigateur : tu n'as plus rien à recopier.
 
 Pour qui : les vendeurs de seconde main qui tiennent un ou plusieurs comptes sur ces sites et veulent leurs ventes, leurs colis et leurs chiffres au même endroit.
 
@@ -27,7 +27,7 @@ Ce qu'elle fait pour toi
 • Elle range dans ton espace VRM ce que ces sites affichent déjà sur ta propre activité quand tu les ouvres : annonces, ventes, achats, messages, offres, soldes, bordereaux.
 • Elle récupère les bordereaux d'expédition de tes ventes, prêts à imprimer avec le numéro de rangement de l'article.
 • Elle relève les codes de retrait de tes colis et leur statut chez le transporteur.
-• Sur ton clic dans VRM : remplir ou publier une annonce sur Leboncoin, eBay ou Vestiaire Collective, republier ou modifier une annonce Vinted, baisser ou remettre un prix, masquer ou afficher une annonce, poser le mode vacances, répondre à un message, accepter, refuser ou faire une offre, générer un bordereau.
+• Sur ton clic dans VRM : remplir ou publier une annonce sur Leboncoin ou Vestiaire Collective, republier ou modifier une annonce Vinted, baisser ou remettre un prix, masquer ou afficher une annonce, poser le mode vacances, répondre à un message, accepter, refuser ou faire une offre, générer un bordereau.
 • Seulement si tu les allumes dans VRM (éteintes par défaut) : accepter les offres Vinted au-dessus du prix minimum que tu as fixé, répondre aux offres par paliers sans jamais descendre sous ton plancher, baisser un prix selon TA règle après quelques jours sans vente, masquer sur Vinted une annonce dont la vente est prouvée sur un autre site, envoyer ton message aux personnes qui mettent ton annonce en favori.
 • Pendant qu'elle agit pour toi sur le site, un écran l'indique, avec « Tout arrêter ».
 
@@ -39,7 +39,7 @@ Ses garde-fous
 
 Il faut un compte VRM (vrm.center). Détail de ce que l'extension lit et envoie : https://vrm.center/legal/extension.html
 
-VRM est un outil indépendant, ni affilié ni approuvé par Vinted, Leboncoin, eBay ou Vestiaire Collective.
+VRM est un outil indépendant, ni affilié ni approuvé par Vinted, Leboncoin ou Vestiaire Collective.
 <!-- /description -->
 
 **Catégorie** : « Productivité » → **« Outils »** (*Tools*). Si elle n'est pas proposée : « Flux de travail et
@@ -65,7 +65,7 @@ planification » (*Workflow & Planning*). Jamais « Shopping » : l'extension ne
 
 ### Objectif unique
 <!-- objectif -->
-Relier les propres comptes de revente de l'utilisateur (Vinted, Leboncoin, eBay, Vestiaire Collective) à son espace VRM : ranger dans VRM son activité de vente lue sur ces sites, et exécuter sur ces comptes les actions de vente qu'il commande depuis VRM.
+Relier les propres comptes de revente de l'utilisateur (Vinted, Leboncoin, Vestiaire Collective) à son espace VRM : ranger dans VRM son activité de vente lue sur ces sites, et exécuter sur ces comptes les actions de vente qu'il commande depuis VRM.
 <!-- /objectif -->
 
 ### Justification des autorisations (une case par autorisation)
@@ -88,12 +88,12 @@ Relier les propres comptes de revente de l'utilisateur (Vinted, Leboncoin, eBay,
 
 | site | justification |
 |---|---|
-| `https://*.vinted.fr/*`, `https://*.vinted.com/*`, `https://*.vinted.it/*`, `https://*.vinted.de/*` | Les comptes Vinted de l'utilisateur : lire son activité, exécuter ses actions. |
+| `https://*.vinted.fr/*`, `https://*.vinted.com/*`, `https://*.vinted.it/*`, `https://*.vinted.de/*`, `https://*.vinted.be/*`, `https://*.vinted.nl/*`, `https://*.vinted.es/*`, `https://*.vinted.pt/*`, `https://*.vinted.at/*`, `https://*.vinted.lu/*`, `https://*.vinted.ie/*`, `https://*.vinted.fi/*`, `https://*.vinted.sk/*`, `https://*.vinted.lt/*`, `https://*.vinted.gr/*`, `https://*.vinted.hr/*`, `https://*.vinted.si/*`, `https://*.vinted.lv/*`, `https://*.vinted.ee/*` | Les comptes Vinted de l'utilisateur : lire son activité, exécuter ses actions. |
 | `https://*.vinted.net/*` | Les photos de ses annonces Vinted (serveur d'images de Vinted), pour les joindre à la même annonce sur un autre site. |
 | `https://*.amazonaws.com/*` | Les bordereaux PDF de Vinted et de Vestiaire Collective sont servis par un stockage Amazon S3 ; l'extension les télécharge pour les ranger avec la vente. |
 | `https://*.leboncoin.fr/*` | Les comptes Leboncoin de l'utilisateur. |
-| `https://*.ebay.fr/*`, `https://*.ebay.com/*` | Les comptes eBay de l'utilisateur : préparer une annonce depuis VRM, récupérer l'étiquette d'une vente. |
-| `https://i.ebayimg.com/*` | Les photos publiques de SES annonces eBay : seulement l'empreinte d'une photo (jamais l'image, sans cookie), pour reconnaître la même photo qu'une annonce Vinted. |
+| `https://*.ebay.fr/*`, `https://*.ebay.com/*` | facultatif (`optional_host_permissions`), demandé seulement quand le propriétaire l'allume (« Autoriser eBay ») — Les comptes eBay de l'utilisateur : préparer une annonce depuis VRM, récupérer l'étiquette d'une vente. |
+| `https://i.ebayimg.com/*` | facultatif (`optional_host_permissions`), demandé seulement quand le propriétaire l'allume (« Autoriser eBay ») — Les photos publiques de SES annonces eBay : seulement l'empreinte d'une photo (jamais l'image, sans cookie), pour reconnaître la même photo qu'une annonce Vinted. |
 | `https://*.vestiairecollective.com/*` | Les comptes Vestiaire Collective de l'utilisateur : lire son activité, publier ou relire l'annonce qu'il dépose depuis VRM. |
 | `https://www.mondialrelay.fr/*`, `https://www.mondialrelay.be/*`, `https://ws.chronopost.fr/*`, `https://carrier.vintedgo.com/*` | Lire le statut public des colis que l'utilisateur attend (n° de suivi), quand le serveur de VRM ne peut pas le lire ; 12 lectures par heure et par transporteur au plus. |
 | `https://www.chronopost.fr/tracking-no-cms/*`, `https://vintedgo.com/*` (scripts de contenu seulement) | Sur une page de suivi ouverte par l'utilisateur, lire seulement l'adresse de la page (le n° de suivi), jamais son contenu. |

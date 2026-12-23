@@ -242,7 +242,8 @@ const iaPrix = (t, o) => { if (o && o.responseConstraint && o.responseConstraint
     const mesures = ['¿cuánto mide la plantilla interior?', 'Combien mesure la semelle intérieure ?', 'How long is the insole?', 'Quanto misura la soletta interna?', 'Wie lang ist die Innensohle?', 'Elle fait combien de cm de long ?'];
     const tailles = ['Elle taille comment ?', 'What size is it, does it run small?', '¿Qué talla es?', 'Che taglia è?', 'Welche Größe hat sie?'];
     const negos = ['Vous pouvez faire 40 € ?', 'Le prix est négociable ?', '¿cuánto cuesta?', 'Is the price negotiable?', 'Ultimo prezzo?', 'Letzter Preis?', 'Combien mesure la semelle, et tu fais un prix ?'];
-    const mal = [...mesures.filter((q) => ty(q) !== 'mesures'), ...tailles.filter((q) => ty(q) !== 'taille'), ...negos.filter((q) => ty(q) !== 'nego')];
+    const mal = [...mesures.filter((q) => ty(q) !== 'mesures'), ...tailles.filter((q) => !['taille', 'coupe'].includes(ty(q))),   // (23 déc.) « run small » : la COUPE (jamais une négo)
+      ...negos.filter((q) => ty(q) !== 'nego')];
     dit(!mal.length, 'MESURE/TAILLE : une question de mesure ou de taille n’est JAMAIS une négociation (5 langues) ; un vrai prix le reste', mal.map((q) => q + ' ⇒ ' + ty(q)).join(' | '));
     const d = mq.c.raDecider({ mode: 'auto', conv: '1', messages: [{ deMoi: false, texte: '¿cuánto mide la plantilla interior?' }], faits: mq.c.raFaits({ prixC: 6000 }), plancherC: 4000, reglage: mq.c.raReglage({ actif: true }), langueUi: 'fr' });
     dit(d.geste !== 'negocier' && !d.action, 'MESURE : « ¿cuánto mide la plantilla interior? » ne déclenche aucune contre-offre', JSON.stringify(d));

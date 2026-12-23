@@ -24,7 +24,7 @@ const arg = (n) => (process.argv.find((a) => a.startsWith(`--${n}=`)) || '').sli
 const MUT = arg('mutation');
 const PROUVE = process.argv.includes('--prouve');
 
-const FICHIERS = ['src/modeEquipe.js', 'src/aideFiches.js', 'src/aideEcrans.js', 'src/profilVendeur.js', 'src/ecrans/Reglages.jsx', 'src/App.jsx', 'supabase/migrations/016-equipe.sql'];
+const FICHIERS = ['src/modeEquipe.js', 'src/aideFiches.js', 'src/i18n/aideSupport.js', 'src/aideEcrans.js', 'src/profilVendeur.js', 'src/ecrans/Reglages.jsx', 'src/App.jsx', 'supabase/migrations/016-equipe.sql'];
 const MUTATIONS = {
   drapeau: ['src/modeEquipe.js', (s) => s.replace('export const MODE_EQUIPE_OUVERT = false;', 'export const MODE_EQUIPE_OUVERT = true;')],
   rangee: ['src/ecrans/Reglages.jsx', (s) => s.replace(', bientot: !modeEquipeOuvert() },', ' },')],
@@ -42,7 +42,7 @@ const corps = (src, debut) => { const i = src.indexOf(debut); if (i < 0) return 
 async function juger(racine) {
   delete globalThis.__vrmBancEquipe;
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'equipe-bientot-'));
-  for (const f of ['src/modeEquipe.js', 'src/aideFiches.js', 'src/aideEcrans.js', 'src/profilVendeur.js']) {
+  for (const f of ['src/modeEquipe.js', 'src/aideFiches.js', 'src/i18n/aideSupport.js', 'src/aideEcrans.js', 'src/profilVendeur.js']) {
     fs.mkdirSync(path.dirname(path.join(tmp, f)), { recursive: true });
     fs.copyFileSync(path.join(racine, f), path.join(tmp, f));
   }

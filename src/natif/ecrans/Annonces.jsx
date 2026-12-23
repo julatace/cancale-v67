@@ -222,7 +222,7 @@ export function gestesParRaison(gestes) {
 export default function VueAnnonces({ articles, comptes = null, filtre = { site: 'tous', etat: 'enligne' }, onFiltre, sites = [], recherche = '', onRecherche,
   aRegler = [], actions: actionsEcran = [], onAction: onActionEcran, onFait, onNumero = null, onPlace = null, onPrix = null, onRelier = null, onRelierAchat = null, onFiche = null, limites = [], manque = '', liaison = null,
   euros = (n) => String(n) + ' €', depuisTexte = () => '', nomSite = (s) => s, Icon = null, onPublier = null, slotTete = null, onEcranSite = null, ecransRelies = [], travail = null,
-  filtreSite = true, Logo = null, onCompleter = null, dortDe = null, plusVueDe = null, Photo = null, formeRangee = 'a', videAction = null, sansCompte = null, priorite = null, photoDouble = null, parMail = null, ventesMailSeules = null, fp = null, barreSites = null, dorment = null, enAttente = null, aReglerV2 = null,
+  filtreSite = true, Logo = null, onCompleter = null, dortDe = null, plusVueDe = null, Photo = null, formeRangee = 'a', videAction = null, sansCompte = null, priorite = null, photoDouble = null, parMail = null, ventesMailSeules = null, fp = null, barreSites = null, dorment = null, froides = null, enAttente = null, aReglerV2 = null,
   triTel = undefined, onTriTel = null, triTableau = undefined, onTriTableau = null, sc = null, baisses = null, seuilDort = 30, facettes = null }) {   // (4 déc., lot reprise-ecrans-natif) le tri retenu de l'écran (`annonces-tri`)   // (29 nov., lot en-attente) enAttente : le dossier « En attente de publication » (src/enAttente/EnAttente.jsx)
    // (27 nov.) dorment : { entree } — « Paires qui dorment », l'entrée du plan (src/natif/ecrans/PairesDorment.jsx), posée sur le segment « Dorment »   // (22 nov., choix 27) plusVueDe(a) → jours ou null   // (22 nov., choix n° 35) photoDouble : { n, contenu } — le segment « Photo en double »   // (21 nov., prio-recherche) priorite : { n, contenu, plein } — le segment « À republier »   // (21 nov., ux-reglages) videAction : LE geste de l'état vide (« Relier un compte »)   // (21 nov., 2e passe) formeRangee : 'a' | 'b'   // (21 nov.) dortDe(a) → jours (règle « Dorment ») ou null   // Logo(site) : le logo d'un site ; onCompleter(sujet) : ouvre « Compléter »   // (20 nov.) faux ⇒ le site vient du sélecteur global de l'app : pas de menu des sites ici
   const ordinateur = useOrdinateur();
@@ -772,7 +772,10 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     pilV4('apublier', tr('v4a.brouillons')),
     pilV4('toutes', tr('v4a.toutes')),
     // L'état choisi dans Filtres qui n'est pas une des trois : SA pilule, posée seulement quand on l'a choisi.
-    ...(PILULES_V4.includes(filtre.etat) ? [] : [{ cle: filtre.etat, libelle: filtre.etat === 'photodouble' ? tr('v4a.photoDouble') : tr('egalite.etat.' + filtre.etat), attrs: { 'data-eg-segment': filtre.etat } }]),
+    ...(PILULES_V4.includes(filtre.etat) ? [] : [{ cle: filtre.etat, libelle: filtre.etat === 'photodouble' ? tr('v4a.photoDouble') : tr('egalite.etat.' + filtre.etat), attrs: (() => { const o = optionsEtat.find((x) => x.cle === filtre.etat);
+      // (23 déc., train ext 16 — banc republier-priorite) La pilule de l'état choisi portait seulement son nom : le nombre (« À republier »
+      // · 10, celui de la publication) n'allait plus au lecteur d'écran ni dans `data-eg-segment-n` depuis la v4. Repris d'`optionsEtat`.
+      return o ? { 'data-eg-segment': filtre.etat, 'data-eg-segment-n': o.attrs['data-eg-segment-n'], 'aria-label': o.attrs['aria-label'] } : { 'data-eg-segment': filtre.etat }; })() }]),
   ];
   // (19 déc., onglets-sites — audit de design §1.6) Au téléphone, UNE ligne : la puce des sites (« Tous ⌄ » ouvre leur feuille) en tête
   // des statuts ; la rangée des sites au-dessus disparaît (src/natif/FiltrePlateformes.jsx `fusion`).
@@ -852,6 +855,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
       {aReglerV2 && !A && !enPrio ? aReglerV2 : null}
       {filtre.etat === 'apublier' && enAttente && !A ? enAttente : null}
       {dorment && dorment.entree && !A && !enPrio ? dorment.entree : null}
+      {froides && !A && !enPrio && (filtre.etat === 'enligne' || filtre.etat === 'toutes') ? froides : null}
       {enPhoto ? photoDouble.contenu : enPrio ? priorite.contenu
         : <>
           {/* (12 déc., lot annonces-suite) L'en-tête du tri n'est posé qu'au-dessus d'une liste (ou de sa forme d'attente) : au-dessus
@@ -963,6 +967,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
         {aReglerV2 && !A && !enPrio ? aReglerV2 : null}
         {enAttente && !A && !enPrio ? enAttente : null}
         {dorment && dorment.entree && !A && !enPrio ? dorment.entree : null}
+        {froides && !A && !enPrio && (filtre.etat === 'enligne' || filtre.etat === 'toutes') ? froides : null}
         {enPhoto ? photoDouble.contenu : enPrio ? priorite.contenu
           : articles === undefined ? (vueG ? attenteGrille : <div data-ad-attente="" role="group" aria-busy="true" aria-label={tr('inv.chargement')}><section className="n-ad-section"><div className="n-ad-tete-compte n-inv-tete-os" aria-hidden="true"><span className="n-os"/></div>
               <GrilleInventaire items={undefined} attente={9} ligne={72} gap={0} squelette={() => <span className="n-ar-os" aria-hidden="true"><span className="n-os n-ar-os-photo"/><span className="n-ar-os-texte"><span className="n-os"/><span className="n-os" data-court=""/></span></span>}/></section></div>)

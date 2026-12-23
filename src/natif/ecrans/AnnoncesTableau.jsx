@@ -15,6 +15,7 @@ import { LogoSite } from '../LogoSite.jsx';   // (20 nov. soir) le logo du site
 import { AvatarCompte } from '../visuel/Inventaire.jsx';   // (25 nov., logo-vinted-pp) le rond du compte : sa photo de profil, sinon l'initiale
 import { PropositionLiaison } from './PropositionLiaison.jsx';   // (20 nov.) relier depuis la liste
 import { STATUTS_TABLEAU, STATUTS_EN_LIGNE, statutTableau } from '../../articles/modele.js';
+import { MarqueNouveau } from '../../vu/Nouveaute.jsx';   // (22 déc.) « Nouveau » à l'ordinateur aussi : une annonce lue pas encore vue (le registre partagé, une marque par rangée)
 import { groupesParCompte } from './annoncesComptes.js';   // (20 nov.) un intertitre par compte
 import { CarteAnnonce, seulementBloque, ebayTermineeSeule, traceDe, texteTrace, idCarteAnnonce } from './AnnoncesCartes.jsx';   // (21 nov.) la grille « Dressing », le compte bloqué
 
@@ -48,6 +49,7 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
     }
     return out.map(({ a, statut, groupe }) => ({
     cle: a.cle + '|' + groupe.cle, groupe, a, statut, titre: a.titre || tr('egalite.sansTitre'), photo: a.photo || '',
+    avantTitre: <MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>,   // (22 déc.) la même marque que la vignette du téléphone (AnnoncesCartes)
     // (21 nov.) Une annonce d'un compte bloqué dit sa dernière trace (« Lu le 21 nov. ») à la place de son état.
     sous: [a.taille ? tr('egalite.taille', { t: a.taille }) : '', a.condition, statut === 'bloque' ? texteTrace(traceDe(a)) : ''].filter(Boolean).join(' · '),
     nonCochable: seulementBloque(a) && !ebayTermineeSeule(a),   // (1er déc., ebay-parite) une terminée eBay se coche pour « Remettre en vente »

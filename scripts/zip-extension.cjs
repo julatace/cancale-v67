@@ -107,8 +107,19 @@ function manifesteSafari(m) {
 }
 // Orion iOS: legacy WebExtension import, no Chrome service worker or MAIN
 // declaration. Preserve the shared runtime; use its page relay and own API shim.
+// Le texte d'un message `_locales/fr` du paquet (le nom, le résumé) : le manifeste d'Orion l'écrit en clair.
+function messageLocale(cle, langue) {
+  const t = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'vinted-sync-extension', '_locales', langue || 'fr', 'messages.json'), 'utf8'));
+  if (!t[cle] || !t[cle].message) throw new Error('_locales/' + (langue || 'fr') + ' : message « ' + cle + ' » absent');
+  return t[cle].message;
+}
 function manifesteOrion(m){
  const f=JSON.parse(JSON.stringify(m));
+ // (23 déc., Web Store en 5 langues) Le manifeste commun dit `__MSG_nom__` / `__MSG_description__` (dossier `_locales`) ;
+ // Orion n'en reçoit NI le dossier NI la clé `default_locale` : le nom et le résumé français y sont écrits en clair, son
+ // manifeste reste celui de la référence installable (scripts/tests/orion-base-validee.py).
+ for(const k of ['name','description']){const r=/^__MSG_(\w+)__$/.exec(String(f[k]||''));if(r)f[k]=messageLocale(r[1]);}
+ delete f.default_locale;
  f.manifest_version=2;
  delete f.minimum_chrome_version; delete f.content_security_policy;   /* 5.371 : MV2 attend une chaîne ; la politique par défaut d'une MV2 suffit */
  f.background={scripts:['compat-orion.js',m.background.service_worker],persistent:false};
@@ -127,6 +138,13 @@ function manifesteOrion(m){
  f.content_scripts=(m.content_scripts||[]).filter(c=>!(c.world==='MAIN'&&(c.js||[]).includes('inject.js'))).map(c=>{
   const n={...c};delete n.world;n.js=['compat-orion.js',...(n.js||[])];return n;
  });
+ // ⚠️ (23 déc., Julien : « Orion ne veut pas installer l'extension ») LES 12 PAYS VINTED EN EUROS (5.771, `payseuro`) N'ENTRENT
+ // PAS DANS ORION : c'est le SEUL changement de son manifeste depuis la 5.764, et la seule chose qu'Orion lit à l'installation qui ait
+ // bougé ; la règle tenue depuis le 31 oct. (un refus sur une clé ajoutée) est « le manifeste Orion reste celui de la référence
+ // installable ». Chrome, Firefox, Safari les gardent (manifeste commun inchangé). Sur iPhone : vinted.fr/.com/.it/.de comme avant.
+ const PAYS_EURO_HORS_ORION=['be','nl','es','pt','at','lu','ie','fi','sk','lt','gr','hr'].map(d=>'https://*.vinted.'+d+'/*');
+ f.permissions=f.permissions.filter(p=>!PAYS_EURO_HORS_ORION.includes(p));
+ for(const c of f.content_scripts)c.matches=(c.matches||[]).filter(h=>!PAYS_EURO_HORS_ORION.includes(h));
  f.content_scripts.unshift({matches:['https://*.vinted.fr/*','https://*.vinted.com/*','https://*.vinted.it/*','https://*.vinted.de/*','https://*.leboncoin.fr/*','https://*.vestiairecollective.com/*'],js:['compat-orion.js','orion-main.js'],run_at:'document_start',all_frames:false});
  return f;
 }
@@ -196,7 +214,7 @@ function paquetWebStore(source, sortieZip) {
 // (8 nov.) Les fonctions de manifeste servent aussi `paquets-boutiques.cjs`
 // (paquets des boutiques, sans toucher public/) : on les exporte, et le zip
 // ne se fabrique que lorsque CE script est lancé.
-module.exports = { manifesteFirefox, manifesteSafari, compatDansPopup, preparerArchive, COMPAT, ID_FIREFOX, sourcesEnLigne, paquetWebStore, WEBSTORE_PUBLIC, WEBSTORE_HORS };
+module.exports = { messageLocale, manifesteFirefox, manifesteSafari, compatDansPopup, preparerArchive, COMPAT, ID_FIREFOX, sourcesEnLigne, paquetWebStore, WEBSTORE_PUBLIC, WEBSTORE_HORS };
 if (require.main === module) {
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-zip-'));
 try {
@@ -261,7 +279,7 @@ try {
     sourcesEnLigne(path.join(o,'orion-main.js'),o);
     if(!fs.readFileSync(path.join(o,'orion-main.js'),'utf8').includes('CANCALE_VC'))throw new Error('paquet Orion : le capteur Vestiaire n’est pas posé en ligne');
     const m=JSON.parse(fs.readFileSync(path.join(o,'manifest.json'),'utf8'));
-    fs.writeFileSync(path.join(o,'manifest.json'),JSON.stringify(manifesteOrion(m),null,2)+'\n');
+    fs.writeFileSync(path.join(o,'manifest.json'),JSON.stringify(manifesteOrion(m),null,2)+'\n');fs.rmSync(path.join(o,'_locales'),{recursive:true,force:true});
     const ph=path.join(o,'popup.html');fs.writeFileSync(ph,fs.readFileSync(ph,'utf8').replace(/<script\b/i,'<script src="compat-orion.js"></script>\n<script'));
     preparerArchive(o);
     fs.rmSync(orion,{force:true});execFileSync('zip',['-qrX',orion,...fs.readdirSync(o)],{cwd:o});

@@ -198,7 +198,9 @@ async function a_app() {
     const APP = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
     const un = (nom) => { const m = new RegExp(`^function ${nom}\\([^]*?^}`, 'm').exec(APP); if (!m) throw new Error(nom + ' introuvable'); return m[0]; };
     const marge = /^const SUPPR_MARGE_MS = [^\n]+/m.exec(APP);
-    const code = `${marge ? marge[0] : 'const SUPPR_MARGE_MS = 0;'}\n${un('supprimeeApres')}\n${un('masqueeSurVinted')}\n${un('masqueesDuCompte')}\nreturn { masqueeSurVinted, masqueesDuCompte };`;
+    // (23 déc.) `masqueeSurVinted` lit aussi « en vérification » (<verification-regle>, imbriqué dans <enligne-regle>).
+    const verif = (() => { const a = APP.indexOf('// <verification-regle>'), b = APP.indexOf('// </verification-regle>'); if (a < 0 || b < a) throw new Error('<verification-regle> introuvable'); return APP.slice(a, b); })();
+    const code = `${verif}\n${marge ? marge[0] : 'const SUPPR_MARGE_MS = 0;'}\n${un('supprimeeApres')}\n${un('masqueeSurVinted')}\n${un('masqueesDuCompte')}\nreturn { masqueeSurVinted, masqueesDuCompte };`;
     const R = new Function(code)();
     const l = R.masqueesDuCompte([{ id: 1000001, is_hidden: true }, { id: 1000002, is_closed: true }, { id: 1000003, is_hidden: true, is_draft: true }], {}, Date.now());
     dit(l.length === 1 && String(l[0].id) === '1000001', 'A3 une annonce `is_hidden` reste « masquée par Vinted », comptée chez lui (règle <masquees-regle>)', JSON.stringify(l));

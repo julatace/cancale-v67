@@ -49,6 +49,8 @@ const ARBRE = { catalogs: [
 ] };
 
 const MUTATIONS = {   // [fichier, [[avant, après], …]] — chaque remplacement doit s'appliquer
+  'avant-publier-absent': ['src/atelier/Publier.jsx', [["{avantPub}{recap}", "{recap}"]]],
+  'avant-publier-faux': ['src/atelier/Publier.jsx', [["nPhotos: nPhotosSu, grille:", "nPhotos: 0, grille:"]]],
   'en-ligne-sans-relecture': ['src/atelier/publier.js', [["if (t.etat === 'fait') { jusqua('enligne', 'cours'); return out; }", "if (t.etat === 'fait') { for (const p of PAS_FRISE) out[p] = 'fait'; return out; }"]]],
   'site-verrouille-publie': ['src/atelier/Publier.jsx', [['const verrou = (site, uid) => verrouOffre(plateformeDansOffre, plan, site, uid, venteHorsPlanUid);', "const verrou = (site, uid) => '';"]]],
   'compte-hors-offre': ['src/atelier/publier.js', [["if (site === 'vinted' && typeof horsPlan === 'function' && horsPlan(uid) === true) return 'compte';", '']]],
@@ -304,6 +306,10 @@ async function passe(nav, L) {
     const e4 = await etape(page);
     dit(e4 && e4.k === 'verifier' && !!(await page.$('[data-pg-recap-site="vinted"]')), `${nom} G. ⇒ « Étape 4 sur 4 · Vérifier », chaque site et son état`, e4);
     await shot('4-verifier');
+    // V. (23 déc., ext-publication, idée 6) « Avant de publier » : la fiche du banc est complète (4 photos, 65 € > prix mini 55 €)
+    //    ⇒ la liste est là, prête, aucun bloquant ni conseil ; chaque point est une donnée (data-pv-*), jamais un libellé.
+    const pv = await page.evaluate(() => { const e = document.querySelector('[data-pv-liste]'); return e ? { pret: e.getAttribute('data-pv-pret'), b: e.getAttribute('data-pv-bloquants'), c: e.getAttribute('data-pv-conseils'), points: [...e.querySelectorAll('[data-pv-point]')].map((x) => x.getAttribute('data-pv-point')) } : null; });
+    dit(pv && pv.pret === '1' && pv.b === '0' && pv.c === '0' && !pv.points.length, `${nom} V. « Avant de publier » : fiche complète ⇒ prête, rien à corriger`, pv);
     await visuels(page, nom, 'S1 vérifier');
     await page.waitForTimeout(700);
     const mv = await m6(page);

@@ -25,7 +25,7 @@ const MUTATIONS = {
   frein_ignore: { p: (s) => s.replace("else if (rp.frein && Number(rp.frein.jusqua) > maintenant) m.push(", "else if (false) m.push(") },
   jauge_pas_sue_vaut_oui: { p: (s) => s.replace("if (jauge == null || !Number.isFinite(Number(jauge.n)) || !Number.isFinite(Number(jauge.pourApp))) m.push({ cle: 'plafond-passu' });\n  else if", "if (jauge == null) {} else if") },
   autre_compte_accepte: { p: (s) => s.replace("else if (e.present && String(e.uidOnglet || '') !== String(prog.uid)) m.push({ cle: 'compte' });", '') },
-  quota_jour_ignore: { p: (s) => s.replace("else if (Number(jour) + prog.ids.length > REPUB_PAR_JOUR)", "else if (false)") },
+  quota_jour_ignore: { p: (s) => s.replace("else if (Number(jour) + prog.ids.length > pj)", "else if (false)") },
   depart_rattrape: { p: (s) => s.replace("return maintenant - prog.at <= FENETRE_DEPART_MS ? 'heure' : 'passee';", "return 'heure';") },
   depart_deux_fois: { p: (s) => s.replace("export const prendreDepart = (data, uid, id, appareil, maintenant = Date.now()) => changer(data, uid, id, ['attente'],", "export const prendreDepart = (data, uid, id, appareil, maintenant = Date.now()) => changer(data, uid, id, ['attente', 'partie'],") },
   paire_remplacee: { p: (s) => s.replace("const partent = prog.ids.filter((id) => dispo.has(id));", "const partent = prog.ids.filter((id) => dispo.has(id)).concat([...dispo].filter((id) => !prog.ids.includes(id)));") },
@@ -185,7 +185,7 @@ async function verifier(mods = {}) {
   dit(!/cmd:\s*'(recreerVinted|republierVinted|publierBrouillon)'/.test(sans(APP)) && !/noterRepubJournal\(a, r\.nouvelId/.test(sans(APP)), 'B2 (20 nov.) l’app n’envoie aucune republication et n’écrit aucun journal sur une réponse');
   dit(/pairesAuDepart\(programme, aFaireCalc\)/.test(REP) && /noterPasPartie\(programme, \[\{ cle: 'vide' \}\]\)/.test(REP), 'B3 l’atelier part avec les paires programmées seulement, et dit « pas partie » s’il n’en reste aucune');
   dit(/prendreDepart\(dd, p\.uid, p\.id, appareilId\)/.test(UI) && /pr\.appareil !== appareilId/.test(UI), 'B4 la veille n’ouvre l’atelier que si SON écriture a pris le départ');
-  dit(/conditionsDepart\(\{ prog: p, ext: extPourDepart\(\), jauge, jour, occupe \}\)/.test(UI) && /if \(!c\.ok\) \{ await noterPasPartie\(p, c\.manques\); return; \}/.test(UI), 'B5 conditions vérifiées AU DÉPART ; une manque ⇒ « pas partie » + notification, rien ne part');
+  dit(/conditionsDepart\(\{ prog: p, ext: extPourDepart\(\), jauge, jour, occupe(?:, plafondJour)? \}\)/.test(UI) && /if \(!c\.ok\) \{ await noterPasPartie\(p, c\.manques\); return; \}/.test(UI), 'B5 conditions vérifiées AU DÉPART ; une manque ⇒ « pas partie » + notification, rien ne part');
   dit(/repubdepart: '5\.368\.0'/.test(APP), 'B6 la capacité `repubdepart` est déclarée (5.368.0)');
   return res;
 }

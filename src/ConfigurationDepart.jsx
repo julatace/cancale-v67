@@ -3,6 +3,7 @@
 // les taux et le profil fiscal dans src/profilFiscal.js. Ce fichier ne fait que
 // DESSINER et transmettre : chaque « Continuer » écrit l'étape (ce qui a changé
 // seulement) par `ecrire`, qui rend true/false — un refus n'avance pas et le dit.
+import { ChoixPays, DeclarerPays } from './PaysVendeur.jsx';   // (22 déc., international-22dec)
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { PLATEFORMES } from './plateformes.js';
@@ -221,7 +222,7 @@ export default function ConfigurationDepart({ lus: lus0, lirePushPrefs, ecrire, 
 function choixRepondu(cle, c, lus) {
   if (cle === 'vends') return Array.isArray(c.vends) && c.vends.length > 0;
   if (cle === 'plateformes') return (c.plateformes || []).length > 0;
-  if (cle === 'statut') return !!c.statut;
+  if (cle === 'statut') return !!c.statut || (!!c.pays && c.pays !== 'FR');
   if (cle === 'micro') return !!(c.rythme && c.liberatoire && c.acre);
   if (cle === 'societe') return !!c.tvaSociete;
   if (cle === 'numero') return c.numero === 'vrm' || (c.numero === 'moi' && (c.numeroOu || []).length > 0);
@@ -266,12 +267,21 @@ function corpsEtape(cle, { choix: c, poser, poserEtSuivre = poser, lus, aller, c
     </>);
   }
   if (cle === 'statut') return (<>
+    {/* (22 déc., international-22dec) Le pays d'abord : hors de France, aucun statut français (src/pays.js). */}
+    <h2 className="vrm-cfg-question">{tr('pays.question')}</h2>
+    <label className="vrm-cfg-libre" data-configuration-pays={c.pays || ''}>
+      <span>{tr('pays.lib')}</span>
+      <ChoixPays valeur={c.pays || 'FR'} onChange={(p) => poser({ pays: p })}/>
+      {!c.paysRange ? <small data-pays-devine="">{tr('pays.devine')}</small> : null}
+    </label>
+    {c.pays && c.pays !== 'FR' ? <DeclarerPays pays={c.pays} className="vrm-cfg-note"/> : <>
     <Groupe label={tr('compta.statut2')}>
       {CHOIX_STATUT.map((x) => <Carte key={x.v} choisi={c.statut === x.v} onClick={() => poser({ statut: x.v })} titre={x.titre} sous={x.sous} effet={x.effet} data={{ 'data-configuration-choix': `statut:${x.v}` }} />)}
     </Groupe>
     {c.statut === 'inconnu' ? <AideNeutre /> : null}
     {entreprise && (c.statut === 'micro-vente' || c.statut === 'micro-services' || c.statut === 'societe')
       ? <SiretConfiguration entreprise={entreprise} statut={c.statut} poser={poser} /> : null}
+    </>}
   </>);
   if (cle === 'micro') {
     const activite = c.statut === 'micro-services' ? 'services' : 'vente';

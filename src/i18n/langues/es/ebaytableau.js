@@ -83,7 +83,7 @@ export default {
   "ebt.argent.pub": "promoción {m}",
   "ebt.argent.aucuneVente": "Ninguna venta en eBay en los últimos 90 días.",
   "ebt.argent.horsVente": "Otras comisiones de eBay",
-  "ebt.argent.horsVente.pied": "Cobradas aparte (promoción, opciones…) en 90 días.",
+  "ebt.argent.horsVente.pied": "Facturadas aparte (promoción, opciones…) en 90 días.",
   "ebt.argent.autreDevise": "En {devise}",
   "ebt.argent.autreDevise.aide": "Nunca se suma a los euros",
   "ebt.argent.apart": "Apartadas",

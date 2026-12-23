@@ -18,11 +18,13 @@
 //   · poserSourceVend (src/profilVendeur.js, 5.455.2) — la copie dit « article » hors Sneakers, comme l'extension ;
 //   · defautsFavorisSansOffre (src/favorisDefauts.js, 5.534) — les versions par défaut SANS offre (page de la demande) ;
 //   · la série du robot des favoris (src/robotFavoris.js, 15 déc. : rfSuivante, rfPhrases, rfLue, rfCodeArret) ;
+//   · l'extension qui tient debout (src/extSolide.js, 23 déc. : formeCoupe, coupeesLues, crListe, santeVerdict) ;
 //   · le journal du robot (src/robotJournal.js, 16 déc. : rjNoter, rjMaintenant, rjDetails, rjTexte) et ses textes (src/i18n/langues/*/robotJournal.js) ;
 //   · ce qui a changé, nommé (src/robotChangements.js, 20 déc. : rcComparer, rcPhrases, rcTexte — « 1 nouvelle vente : Nike Air Max 90, 45 € ») ;
 //   · « N° 12 reconnu » et l'ancienne encore en ligne (src/reconnu/ancienne.js, 16 déc. : dossierReconnu, aDire — 5.667) ;
 //   · les vrais choix de Vinted dans la fiche (src/publier/catalogueVinted.js, 20 déc. : schéma par catégorie, marques, ids du dépôt) ;
 //   · la retouche PAR PHOTO de Republier (src/republier/retouchePhoto.js, 20 déc., 5.740 : rendreRetouche, appliquerPlanPhotos) ;
+//   · la qualité des annonces (src/qualite/annonces.js, 23 déc., 5.782 : annoncesFroides, deuxFoisDuCompte, l'export CSV/ZIP) et des photos (src/qualitePhoto.js) ;
 //   · la fiche préparée et le robot qui demande (src/publier/pretRobot.js, 15 déc., 5.656 : prFicheEffective, prPretsPour, prConfirmer, prSerie…) ;
 // et les pose dans background.js entre `// <gardes-app>` et `// </gardes-app>` (`const GARDES_APP`).
 // `--verifie` : rouge si la copie n'est plus celle de l'app.
@@ -40,15 +42,16 @@ export { apercuRepub, photoNeutre, reechantillonnerNet } from './src/republierRe
 export { validerReglagesFavoris } from './src/reglagesFavoris.js';
 export { validerAutoFavoris } from './src/favorisAuto.js';
 export { ficheArticle, planSite, envoiPour, retenirReponses } from './src/publier/agent.js';
-export { feuilleAussi, relireFormulaire, dejaAussi, friseAussi, lienAnnonce, reponsesAgent, pointureExacte, prixAussi, PCT_AUSSI, NOM_SITE_AUSSI, SITES_AUSSI } from './src/publier/aussi.js';
+export { feuilleAussi, relireFormulaire, relireEnLigneAussi, annonceEnLigneAussi, dejaAussi, friseAussi, lienAnnonce, reponsesAgent, pointureExacte, prixAussi, PCT_AUSSI, NOM_SITE_AUSSI, SITES_AUSSI } from './src/publier/aussi.js';
 export { paireVerif, resumeVerif, lancerPermis, partiraPas, reponsesDe } from './src/repubVerif.js';
 export { phraseBilanFavoris, RAISONS_SAUT } from './src/favorisProgression.js';
-export { manquesDepot, photosDepot, payloadDepot, ordreRelu, ordrePhotos, grilleEtat, tailleOk } from './src/depot/regles.js';
+export { manquesDepot, photosDepot, payloadDepot, ordreRelu, ordrePhotos, grilleEtat, tailleOk, prixPublicationOk, plancherPublication, verifierAvantPublier } from './src/depot/regles.js';
 export { poserSourceVend } from './src/profilVendeur.js';
 export { champsGrilleVinted, poidsChamps, marquesDeReponse, fusionMarques, chercherMarques, adresseMarquesApprise, urlMarques, nFeuillesCatalogue, catalogueAGarder, reponsesDepuisIds, normVinted } from './src/publier/catalogueVinted.js';   // (20 déc.) catalogue-vinted
 export { defautsFavorisSansOffre } from './src/favorisDefauts.js';
 export { rfSuivante, rfPhrases, rfLue, rfCodeArret, rfDans, RF_ECART_MIN, RF_MAINTENANT_MS, RF_PREMIER_S, RF_CODES_ARRET } from './src/robotFavoris.js';
 export { rjNoter, rjLu, rjFait, rjPhrase, rjParle, rjRaisonRefus, rjMaintenant, rjDetails, rjTexte, rjHeure, RJ_VUS, RJ_MAX, RJ_SITES, RJ_AUTO_SORTES, RJ_POURQUOI } from './src/robotJournal.js';
+export { SOLIDE_FONCTIONS, fonctionDeSorte, FORME_DEPENDANCES, formeCoupe, coupeesLues, coupeePour, crDeFait, crListe, crPhrases, santeVerdict, santeADire, santeDue, SANTE_CODES, SITES_COUPABLES, COUPABLES, PANNE_LOT_MAX, PANNE_HEURE_MAX, PANNE_PAUSE_MS, panneCle, ligneDePanne } from './src/extSolide.js';   // (23 déc., 5.774) porte de forme, fonctions coupées, « Que s'est-il passé ? », bilan de santé
 export { rcComparer, rcPhrases, rcPhraseLue, rcTexte, rcPrix, rcTexteDonnee, RC_SORTES } from './src/robotChangements.js';   // (20 déc., robotdiff) le robot nomme chaque changement
 export { default as RJ_FR } from './src/i18n/langues/fr/robotJournal.js';
 export { default as RJ_EN } from './src/i18n/langues/en/robotJournal.js';
@@ -57,6 +60,8 @@ export { default as RJ_IT } from './src/i18n/langues/it/robotJournal.js';
 export { default as RJ_DE } from './src/i18n/langues/de/robotJournal.js';
 export { dossierReconnu, aDire as aDireReconnu } from './src/reconnu/ancienne.js';
 export { pourquoiAnnonce, clesPourquoi } from './src/reconnu/pourquoi.js';   // (16 déc.) « N° 117 · relié par … » (5.667)
+export { annoncesFroides, deuxFoisDuCompte, lignesExport, lignesFinales, bilanExport, csvExport, zipStocke, decouperParties, LISEZMOI_EXPORT, FROIDE } from './src/qualite/annonces.js';   // (23 déc., ext-qualite 5.782) ne plaisent pas, publiée deux fois, export
+export { qualiteDePixels, jugerTaille, avisPhotos, COTE_QUALITE } from './src/qualitePhoto.js';   // (23 déc., ext-qualite 5.782) photos sombres, floues, petites
 export { PR_ORDRE, prEtat, prNPhotos, prDescriptionType, prAvecDescriptionType, prPoserDescriptionType, prProchainDelai, prArreter, PR_ID, PR_CHAMPS, PR_COLIS, prValeur, prLigne, prModifier, prFicheEffective, prEffectives, prAttend, prPretsPour, prConfirmer, prSerie } from './src/publier/pretRobot.js';`;
 // (16 déc., robot-infos) Les textes du robot (`rj.*`) entrent SANS leur préfixe : le français différé de l'app
 // (scripts/_francais-differe.cjs) lit chaque mot de l'extension comme une clé lue au démarrage — avec le préfixe, les

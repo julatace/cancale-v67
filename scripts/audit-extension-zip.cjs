@@ -70,6 +70,8 @@ dit(racines.length === 1 && noms.every(n => n.includes('/')),
 
 // 4) TOUS LES FICHIERS
 const attendus = fs.readdirSync(SRC).filter(f => fs.statSync(path.join(SRC, f)).isFile());
+// (23 déc.) Le seul dossier du paquet : `_locales/<langue>/messages.json` (nom et résumé de la fiche dans chaque langue).
+for (const l of (fs.existsSync(path.join(SRC, '_locales')) ? fs.readdirSync(path.join(SRC, '_locales')) : [])) attendus.push('_locales/' + l + '/messages.json');
 const manquants = attendus.filter(f => !noms.includes(`${racines[0]}/${f}`));
 dit(manquants.length === 0, 'il contient tous les fichiers de l\'extension',
   manquants.length ? 'manque : ' + manquants.join(', ') : attendus.length + ' fichiers');
@@ -270,7 +272,7 @@ dit((APP.match(/VRM-extension\.zip/g) || []).length >= 2,
     const w = lireZip(fs.readFileSync(ZW));
     const nw = Object.keys(w).filter((n) => !n.endsWith('/'));
     const attendusW = attendus.filter((f) => f !== 'README.md');
-    dit(nw.every((n) => !n.includes('/')) && !!w['manifest.json'], 'le paquet du Web Store a manifest.json À LA RACINE (aucun dossier autour)', nw.filter((n) => n.includes('/')).slice(0, 3).join(', '));
+    dit(nw.every((n) => !n.includes('/') || /^_locales\/[a-z]{2}\/messages\.json$/.test(n)) && !!w['manifest.json'], 'le paquet du Web Store a manifest.json À LA RACINE (aucun dossier autour)', nw.filter((n) => n.includes('/') && !/^_locales\/[a-z]{2}\/messages\.json$/.test(n)).slice(0, 3).join(', '));
     const autres = attendusW.filter((f) => !w[f] || !w[f].contenu || !Buffer.from(w[f].contenu).equals(fs.readFileSync(path.join(SRC, f))));
     const enTrop = nw.filter((n) => !attendusW.includes(n));
     dit(autres.length === 0 && enTrop.length === 0, 'les deux paquets portent le même code (Web Store = source = zip servi, octet pour octet, sans README)', [...autres, ...enTrop.map((n) => n + ' (en trop)')].join(', ') + (autres.length || enTrop.length ? ' — node scripts/zip-extension.cjs' : ''));

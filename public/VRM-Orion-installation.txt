@@ -1,6 +1,6 @@
 VRM POUR ORION — IPHONE ET IPAD
 
-Version du moteur VRM : 5.783.0
+Version du moteur VRM : 5.790.0
 Paquet d’import WebExtension adapté à Orion, distinct du ZIP Chrome.
 Ni fiche de boutique ni application Safari signée par Apple.
 
@@ -27,6 +27,22 @@ INSTALLATION
    c. Dans Orion : ••• > Extensions > + > installation depuis un fichier,
       et choisir le DOSSIER « VRM-Orion » (si le sélecteur demande un
       fichier, entrer dans le dossier et choisir manifest.json).
+
+   AVANT D'INSTALLER UNE NOUVELLE VERSION : dans ••• > Extensions,
+   SUPPRIMER l'ancienne « VRM — outil du revendeur » (Orion peut refuser
+   un fichier qui porte le même identifiant qu'une extension installée).
+
+   SI ORION REFUSE ENCORE — trois essais, dans cet ordre, et noter le
+   message EXACT affiché (une capture suffit) :
+   a. https://vrm.center/VRM-Orion-diagnostic-minimal.xpi
+      (ou -minimal-dossier.zip) : une extension VIDE, sans droit sur
+      aucun site. Refusée ⇒ c'est le réglage d'Orion (extensions Firefox
+      autorisées ? mode Compatibilité ? Orion à jour ?), pas VRM.
+      Acceptée ⇒ la supprimer, puis essai b.
+   b. https://vrm.center/VRM-Orion-diagnostic-5.742.0.xpi : l'ancienne
+      version 5.742, plus légère. Acceptée alors que la version du jour
+      est refusée ⇒ c'est la taille du paquet : le dire à une session.
+   c. Envoyer à une session le message exact d'Orion pour chaque essai.
 
 4. Autoriser l’extension sur vrm.center et les plateformes utilisées.
    Le mode Compatibilité d’Orion peut désactiver les extensions : le vérifier

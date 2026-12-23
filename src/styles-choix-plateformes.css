@@ -15,3 +15,5 @@
 .vrm-choix-plateformes[data-choix-plateformes=reglages] { border: 0; padding: 0; border-radius: 0; margin-bottom: 0; }
 .vrm-cp-grille button[aria-pressed=true]:disabled { opacity: 1; color: var(--vrm-ink); border-color: var(--vrm-line); background: color-mix(in srgb,var(--vrm-accent) 4%,var(--vrm-surface)); }
 
+.vrm-cp-bientot { display: flex; align-items: center; gap: 12px; min-height: 70px; padding: 12px; color: var(--vrm-muted); background: var(--vrm-bg); border: 1px dashed var(--vrm-line); border-radius: 12px; }   /* (22 déc.) « Bientôt » : pas un bouton */
+.vrm-cp-bientot b { color: var(--vrm-ink); }

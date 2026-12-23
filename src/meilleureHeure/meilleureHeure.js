@@ -59,3 +59,96 @@ export function prochainMoment(jour, heure, maintenant = Date.now(), marge = 10 
   if (c.getTime() < maintenant + marge) c.setDate(c.getDate() + 7);
   return c.getTime();
 }
+
+// ════════════════════════════════════════════════════════════════════════════
+//  PAR COMPTE, À L'HEURE DE PARIS (23 déc., idée 2 de « Les 8 » — validée par Julien)
+// ════════════════════════════════════════════════════════════════════════════
+// « Meilleures heures pour republier, calculées sur SES ventes » : la même règle (`meilleureHeure` ci-dessus : 30 ventes
+// datées à l'heure au moins, une case de 3 h qui se détache), mais :
+//   · PAR COMPTE VINTED (`uid` de la ligne — l'atelier Republier agit au nom d'UN compte) ;
+//   · à l'HEURE DE PARIS (`Europe/Paris`, jamais l'heure de l'appareil : un ordinateur réglé ailleurs ne décale rien) ;
+//   · sur les lignes VENDU (`ventesFaites` → `liveStats.venduLignes`) : une vente PROUVÉE (la règle <preuve-vente-regle>,
+//     annulées et retours hors), datée au jour de la VENTE — jamais à celui du versement (le CA déclaré, lui, l'est).
+// Une vente sans heure lue (`heureLue: false`, ou une date seule tombée à minuit pile) n'entre dans AUCUNE case : elle est
+// comptée à part. Rien n'est deviné, aucune IA, aucune lecture de plus (les lignes sont déjà là).
+export const FUSEAU = 'Europe/Paris';
+const JOUR_MS = 86400000;
+const JOURS_EN = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+let _fmt = null;
+const fmtParis = () => (_fmt || (_fmt = new Intl.DateTimeFormat('en-GB', { timeZone: FUSEAU, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })));
+// Le jour (0 = lundi), l'heure, la minute et la seconde de `ts` à Paris ; illisible ⇒ null.
+export function partiesParis(ts) {
+  const t = Number(ts);
+  if (!Number.isFinite(t)) return null;
+  const p = {}; for (const x of fmtParis().formatToParts(new Date(t))) p[x.type] = x.value;
+  const jour = JOURS_EN[p.weekday];
+  if (jour == null) return null;
+  return { jour, heure: Number(p.hour) % 24, minute: Number(p.minute), seconde: Number(p.second), an: Number(p.year), mois: Number(p.month), date: Number(p.day) };
+}
+
+// La grille jour × heure (Paris) d'UN compte Vinted (`uid`), sur les 365 derniers jours — la forme de `quandTuVends`
+// ({ n, avecHeure, sansHeure, grille }), pour `meilleureHeure`. `lignes` pas un tableau ⇒ null (pas su, jamais 0).
+export function grilleParis(lignes, { uid = '', maintenant = Date.now() } = {}) {
+  if (!Array.isArray(lignes)) return null;
+  const de = maintenant - 365 * JOUR_MS;
+  const grille = Array.from({ length: 7 }, () => Array(24).fill(0));
+  let n = 0, sansHeure = 0;
+  for (const l of lignes) {
+    if (!l || l.plateforme !== 'Vinted') continue;                       // l'atelier Republier est celui de Vinted
+    if (uid && String(l.uid || '') !== String(uid)) continue;
+    const ts = Number(l.ts);
+    if (!Number.isFinite(ts) || ts < de || ts > maintenant + JOUR_MS) continue;
+    const p = partiesParis(ts); if (!p) continue;
+    n += 1;
+    const minuitUtc = ts % JOUR_MS === 0;                                 // « 2026-10-12 » lu sans heure
+    if (l.heureLue === false || minuitUtc || (p.heure === 0 && p.minute === 0 && p.seconde === 0 && ts % 1000 === 0)) { sansHeure += 1; continue; }
+    grille[p.jour][p.heure] += 1;
+  }
+  return { n, avecHeure: n - sansHeure, sansHeure, grille };
+}
+
+// Le résultat d'UN compte (la forme de `meilleureHeure`, plus `uid`).
+export function meilleureHeureCompte(lignes, uid, { maintenant = Date.now(), seuil = SEUIL_VENTES } = {}) {
+  if (lignes === undefined) return { etat: 'encours', uid: String(uid || '') };
+  return Object.assign(meilleureHeure(grilleParis(lignes, { uid, maintenant }), { seuil }), { uid: String(uid || '') });
+}
+
+// Tous les comptes Vinted présents dans les lignes : { [uid]: résultat } (un compte sans vente lue n'y est pas : « pas su »).
+export function meilleuresHeuresParCompte(lignes, opts = {}) {
+  if (!Array.isArray(lignes)) return lignes === undefined ? undefined : null;
+  const uids = [...new Set(lignes.filter((l) => l && l.plateforme === 'Vinted' && l.uid).map((l) => String(l.uid)))].sort();
+  const out = {};
+  for (const u of uids) out[u] = meilleureHeureCompte(lignes, u, opts);
+  return out;
+}
+
+// L'instant (ms) où il est `heure` h pile à Paris, le jour `jour` (0 = lundi), au moins `marge` après `maintenant`.
+export function prochainMomentParis(jour, heure, maintenant = Date.now(), marge = 10 * 60 * 1000) {
+  const p = partiesParis(maintenant); if (!p) return null;
+  for (let k = 0; k <= 8; k++) {
+    // Minuit UTC du jour visé (date de Paris + k), puis on corrige l'écart de Paris (1 ou 2 h selon la saison).
+    const base = Date.UTC(p.an, p.mois - 1, p.date + k, heure, 0, 0);
+    let t = base;
+    for (let i = 0; i < 2; i++) { const q = partiesParis(t); const ecart = ((q.heure - heure + 36) % 24) - 12; t -= ecart * 3600000; }
+    const q = partiesParis(t);
+    if (q.jour === jour && q.heure === heure && q.minute === 0 && t >= maintenant + marge) return t;
+  }
+  return null;
+}
+
+// CE QUE L'APP PUBLIE pour le panneau de l'extension (la ligne `vrm_heures_vente`, écrite par l'app seule) : le
+// résultat de chaque compte, sans aucune vente ni montant (des nombres de ventes et un créneau). Le panneau la LIT au
+// moment de « Programmer à … » ; il ne la calcule jamais (une règle, un propriétaire).
+export const LIGNE_HEURES = 'vrm_heures_vente';
+export function resumeHeures(parCompte, maintenant = Date.now()) {
+  if (!parCompte || typeof parCompte !== 'object') return null;
+  const comptes = {};
+  for (const [u, r] of Object.entries(parCompte)) {
+    if (!r || !['peu', 'plat', 'ok'].includes(r.etat)) continue;
+    comptes[u] = r.etat === 'ok' ? { etat: 'ok', n: r.n, sansHeure: r.sansHeure || 0, jour: r.jour, debut: r.debut, fin: r.fin, nCase: r.nCase, part: r.part }
+      : { etat: r.etat, n: r.n, sansHeure: r.sansHeure || 0 };
+  }
+  return { v: 1, at: maintenant, fuseau: FUSEAU, seuil: SEUIL_VENTES, comptes };
+}
+// La signature (sans l'heure) : l'app ne réécrit la ligne que si elle change.
+export const signatureHeures = (res) => (res ? JSON.stringify(res.comptes) : '');

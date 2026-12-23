@@ -184,6 +184,7 @@ export default {
   "fd.col.etat": "État",
   "fd.actions.court": "Actions",
   "fd.sites.masquee": "Masquée",
+  "fd.sites.verification": "En vérification par Vinted",
   "fd.sites.enPause": "En pause",
   "fd.sites.horsLigne": "Hors ligne",
   "fd.sites.pasRevue": "Pas revue récemment",

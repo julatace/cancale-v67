@@ -31,7 +31,9 @@ const RACINE = process.env.AUDIT_RACINE ? path.resolve(process.env.AUDIT_RACINE)
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '❌ ') + m + (d !== undefined && !c ? ' — ' + String(d).slice(0, 300) : '')); };
 const lire = (rel) => { try { return fs.readFileSync(path.join(RACINE, rel), 'utf8'); } catch (_) { return ''; } };
-const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
+// (23 déc., train ext 15) Les commentaires retirés par une LECTURE du code (scripts/_sans-commentaires.cjs) : l'ancien
+// remplacement par motif prenait « /* » d'une chaîne (`https://*.vinted.${p}/*`) pour un début de commentaire.
+const { sansCommentaires } = require('./_sans-commentaires.cjs');
 
 // ── --prouve : chaque mutation dans une COPIE de l'arbre doit rougir ─────────
 const MUTATIONS = [

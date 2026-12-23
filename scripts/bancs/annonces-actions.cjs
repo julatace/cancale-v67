@@ -289,6 +289,12 @@ const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], 
           // S — en ligne et MASQUÉES (« En ligne »), BROUILLONS (« À publier »), chacun sous SON compte, avec son état.
           const L = Object.fromEntries((await articles(pg)).map((a) => [a.id, a]));
           dit(L['9102'] && L['9102'].etat === 'enligne' && L['9110'] && L['9110'].etat === 'masquee' && L['9102'].compte === 'vinted:111' && L['9301'] && L['9301'].compte === 'vinted:222', `S ${T} en ligne et masquée, chacune avec son état et SON compte`, JSON.stringify(Object.values(L).map((a) => a.id + ':' + a.etat + ':' + a.compte)));
+          // (23 déc., en vérification — Julien : « pas la même chose que masqué ») 9104 (`is_processing` lu) porte SON état
+          // `verification`, jamais `masquee` ni `enligne` ; sa puce dit « Pourquoi ? » (title) ; masquée, en ligne : les leurs.
+          { const V = await pg.evaluate(() => { const x = [...document.querySelectorAll('[data-eg-article="vinted#9104"]')].find((e) => e.getClientRects().length);
+              const t = x ? [...x.querySelectorAll('[title]')].map((e) => e.getAttribute('title')).find((v) => /Vinted/.test(v || '')) || '' : ''; return { vu: !!x, titre: t }; });
+            dit(L['9104'] && L['9104'].etat === 'verification' && L['9110'].etat === 'masquee' && L['9102'].etat === 'enligne' && V.vu && /Vinted/.test(V.titre),
+              `S ${T} en vérification ≠ masquée ≠ en ligne : 9104 « verification » avec son « Pourquoi ? »`, JSON.stringify({ e9104: L['9104'] && L['9104'].etat, e9110: L['9110'] && L['9110'].etat, V })); }
           // (9 déc., décision de Julien — maquette 02) UNE liste et un filtre de compte, plus de groupes par compte. La même règle, sous
           // sa forme v4 : chaque rangée dit SON compte (jamais « tous » ni vide), et le filtre de compte ne montre que les rangées de ce compte.
           if (tel) {
@@ -310,6 +316,7 @@ const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], 
             await choisirCompte(pg, 'vinted:222');
             const B2 = Object.fromEntries((await articles(pg)).map((a) => [a.id, a]));
             await choisirCompte(pg, '');
+            dit(B['9201'] && B['9201'].etat === 'brouillon' && !B['9104'] && !B['9110'], `S ${T} « À publier » : le brouillon a SON état, ni l’annonce en vérification ni la masquée n’y sont`, JSON.stringify(Object.values(B).map((a) => a.id + ':' + a.etat)));
             dit(B['9201'] && B['9201'].compte === 'vinted:111' && B['9302'] && B['9302'].compte === 'vinted:222' && !!B2['9302'] && !B2['9201'] && Object.values(B2).every((a) => a.compte === 'vinted:222'), `S ${T} brouillons sous « À publier » : chacun dit SON compte, le filtre du second compte montre le sien, jamais celui de l’autre`, JSON.stringify({ tous: Object.values(B).map((a) => a.id + ':' + a.compte), filtre222: Object.values(B2).map((a) => a.id + ':' + a.compte) }));
             await segment(pg, tel, 'enligne');
           }
@@ -370,6 +377,16 @@ const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], 
             M = Object.fromEntries((await articles(pg)).map((a) => [a.id, a]));
             l = await lancer(pg, tel, 'enLigne');
             dit(M['9201'] && M['9201'].coche === '1' && !!l && !l.off, `A ${T} un brouillon ⇒ « Remettre en ligne » se coche et se lance`, JSON.stringify({ a: M['9201'], l }));
+            // (23 déc.) « Masquer / Démasquer » : la masquée se coche ; l'annonce EN VÉRIFICATION ne se coche pas (on ne la démasque
+            // pas : c'est Vinted qui la vérifie) — Julien : « quand c'est en vérification, on peut pas démasquer ».
+            await reouvrirAnnonces(pg);
+            await ecranMontre(pg);
+            await segment(pg, tel, 'enligne');
+            if (await modeAction(pg, 'masquer')) {
+              await cocher(pg, tel, '9104'); await cocher(pg, tel, '9110');
+              M = Object.fromEntries((await articles(pg)).map((a) => [a.id, a]));
+              dit(M['9104'] && M['9104'].grise && M['9104'].coche === '0' && M['9110'] && M['9110'].coche === '1', `A ${T} « Masquer / Démasquer » : la masquée se coche, l’annonce en vérification jamais`, JSON.stringify({ v: M['9104'], m: M['9110'] }));
+            } else dit(false, `A ${T} « Masquer / Démasquer » : le mode d’action s’ouvre`);
             // M — « Republier à la main » : deux comptes permis (une paire à la fois, chacune avec son compte).
             etat.repub = { 9102: { uid: '111', num: '42', titre: 'Salomon XT-6 blanc taille 40', domain: 'www.vinted.fr', at: new Date(Date.now() - 10 * 60000).toISOString(), photosAt: new Date(Date.now() - 9 * 60000).toISOString(), marquees: true, marqueId: 4343, idMax: 9110, supp: { voie: 'moi', at: new Date(Date.now() - 8 * 60000).toISOString() } } };
             await reouvrirAnnonces(pg);

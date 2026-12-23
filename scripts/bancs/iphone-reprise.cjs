@@ -57,6 +57,7 @@
 // `BANC_PORT` (défaut 7951), `CAPTURES=<dossier>` pour garder les captures,
 // `BANC_PARTIE=B|R|O|O2` pour une seule partie.
 'use strict';
+process.env.BANC_PROPRIETAIRE = process.env.BANC_PROPRIETAIRE || '1';   // (22 déc.) Leboncoin, Vestiaire, eBay « Bientôt » pour un client : ce banc juge ces sites, il joue le propriétaire (_porte-banc.cjs)
 require('./_porte-banc.cjs');
 const path = require('path');
 const PW = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));

@@ -12,3 +12,8 @@
   .vrm-ac-agir { font-size: 14px; }
 }
 .vrm-qd.vrm-ac .vrm-ac-agir { min-height: 44px; height: auto; }
+
+/* (22 déc., concurrents-vinted) La note d'une annonce (src/qualiteAnnonce.js) : à l'encre, une phrase par point à reprendre. */
+.vrm-ac-note-moy { margin: 0 0 8px; font-size: 14px; color: var(--n-texte, inherit); }
+.vrm-ac-note { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--n-texte, inherit); margin: 2px 0; }
+.vrm-ac-note-point { font-size: 13px; color: var(--n-gris, inherit); }

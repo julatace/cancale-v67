@@ -10,6 +10,7 @@ export default {
   "agir.raison.retard": "Extensión {version} demasiado antigua: instala la {attendue}",
   "agir.raison.depassee": "Extensión desfasada: actualízala",
   "agir.raison.captcha": "{site} pide una verificación: abre {site}",
+  "agir.raison.page-vinted": "Vinted cambió su página: no sale nada",
   "agir.raison.pause": "{site} pidió una pausa: se reanudará sola",
   "agir.raison.session": "Sesión de {site} caducada: vuelve a conectar {compte} en {site}",
   "agir.raison.lecture": "Comprobando la extensión…",

@@ -119,7 +119,8 @@ async function juger(racine) {
   const ar = sansCommentaires(lire('src/stockARanger.js'));
   const regleA1 = (t, a = ar) => /const regleAR = regleARanger\(\{ fiches:/.test(t) && /const aRanger = regleAR\.liste/.test(t)
     && /if \(f\.actuelle\) return f\.etatAnnonce === 'enligne' \? 'enligne' : null;\s*if \(f\.aPoster && !filtreActif\) return 'aposter';\s*return null;/.test(a)
-    && /peutRanger: \(k\) => aRanger\.some\(/.test(t)
+    // (22 déc., stock-rapide) la même appartenance, lue dans un Set bâti sur CETTE liste (`setARanger`), sans parcourir.
+    && (/peutRanger: \(k\) => aRanger\.some\(/.test(t) || (/peutRanger: \(k\) => \(k \? setARanger\.has\(k\) : aRanger\.some\(/.test(t) && /const setARanger = new Set\(aRanger\.map\(cleDeFiche\)\.filter\(Boolean\)\);/.test(t)))
     && /const aPosterFiches = aa && aa\.su \? fichesAPoster\(load\('vrm_fiches_neuves', \{\}\) \|\| \{\}, \{ actuelles: actuellesCles \|\| new Set\(\), vendus, cle: cleNum \}\) : \{\};/.test(t)
     && /aPoster: aPosterCles\.has\(k\)/.test(t) && (t.match(/aPoster: true/g) || []).length === 1;
   dit(regleA1(st), 'A1 · « à ranger » = en ligne et dossiers « À poster » (par `fichesAPoster` seulement) — la règle `regleARanger` ; `peutRanger` = appartenir à cette liste');

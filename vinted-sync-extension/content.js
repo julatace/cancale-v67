@@ -164,6 +164,19 @@
     });
   } catch (_) {}
 
+  // 5.785 (`botsreperes`, Julien : « tous les bots doivent être tracés et détectés ») : une page d'ARTICLE ou de
+  // TRANSACTION ouverte DEPUIS un autre domaine — seul l'HÔTE de la page d'origine sort (jamais son adresse complète),
+  // avec le n° de l'article ouvert (compté dans l'extension seulement, jamais rangé ailleurs). Le fond décide (botsReferent).
+  try {
+    const ref = String(document.referrer || '');
+    const ch = String(location.pathname || '');
+    const sorte = /\/items\/\d{4,20}/.test(ch) ? 'article' : /\/(?:transactions?|inbox|checkout)(?:\/|$)/.test(ch) ? 'transaction' : '';
+    if (ref && sorte && /^https?:\/\//i.test(ref)) {
+      const h = new URL(ref).hostname.toLowerCase();
+      if (h && !/(^|\.)vinted\.[a-z.]+$/.test(h)) chrome.runtime.sendMessage({ from: 'vrm-bots', action: 'referent', hote: h, sorte, item: sorte === 'article' ? ((ch.match(/\/items\/(\d{4,20})/) || [])[1] || '') : '' }, () => { void (chrome.runtime && chrome.runtime.lastError); });
+    }
+  } catch (_) {}
+
   // 5.294 : l'onglet Vinted redevient visible ⇒ le fond décide s'il relit
   // (`retourSurVinted` : plus de 3 min depuis la dernière lecture complète, au
   // plus une fois par 3 min, tous les garde-fous). 1,5 s d'attente : sur Orion,
@@ -240,7 +253,7 @@
     if(m?.vrm!=='favoriPage'||window.top!==window)return false;
     if(sender?.id&&sender.id!==chrome.runtime.id)return false;
     if(!/^f[a-f0-9]{32}$/.test(String(m.id||''))||!['sonder','ouvrir','cloche_sonder','cloche_ouvrir'].includes(m.action))return false;
-    try{const u=new URL(m.cible);if(u.origin!==location.origin||u.protocol!=='https:'||!/^\/items\/[1-9]\d{0,19}\/[a-z_-]{1,40}\/new\/?$/.test(u.pathname)||! /^(?:www\.)?vinted\.(fr|com|it|de)$/.test(u.hostname)||u.href.length>2000||u.username||u.password)return false;}catch{return false;}
+    try{const u=new URL(m.cible);if(u.origin!==location.origin||u.protocol!=='https:'||!/^\/items\/[1-9]\d{0,19}\/[a-z_-]{1,40}\/new\/?$/.test(u.pathname)||! /^(?:www\.)?vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/.test(u.hostname)||u.href.length>2000||u.username||u.password)return false;}catch{return false;}
     if(attentesFavoris.has(m.id)||attentesFavoris.size)return false;
     const timer=setTimeout(()=>{attentesFavoris.delete(m.id);sendResponse(null);},3000);
     attentesFavoris.set(m.id,r=>{
@@ -299,7 +312,7 @@
    releverParcours({type:'clic',balise:tags.includes(t.localName)?t.localName:'autre',role:['button','link','listitem'].includes(t.getAttribute('role'))?t.getAttribute('role'):'autre',nom:/^notifications?\b/.test(nom)?'notifications':/favori/.test(nom)?'favori':'autre',affichage:['contents','block','inline','inline-block','flex','grid','none'].includes(dis)?dis:'autre',attributs,route:url?parcoursRoute(url.href)||'autre':'autre',parametres:params,ancres:Math.min(10000,t.querySelectorAll('a[href]').length),exacts:a?Math.min(10000,[...document.querySelectorAll('a[href]')].filter(x=>x.href===a.href).length):0});
   }
   function demarrerParcoursPage(c){
-   if(window.top!==window||!/^https:\/\/(?:www\.)?vinted\.(fr|com|it|de)$/.test(location.origin)||typeof c.nonce!=='string'||!/^[a-f0-9-]{36}$/.test(c.nonce)||!Number.isFinite(c.fin)||c.fin<=Date.now()||c.fin>Date.now()+181000)return false;
+   if(window.top!==window||!/^https:\/\/(?:www\.)?vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/.test(location.origin)||typeof c.nonce!=='string'||!/^[a-f0-9-]{36}$/.test(c.nonce)||!Number.isFinite(c.fin)||c.fin<=Date.now()||c.fin>Date.now()+181000)return false;
    arreterParcoursPage();parcoursActif={nonce:c.nonce,fin:c.fin};parcoursPage=location.href;
    document.addEventListener('click',clicParcours,true);
    releverParcours({type:'page',route:parcoursRoute(location.href)||'autre'});

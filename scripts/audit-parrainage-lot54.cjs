@@ -88,10 +88,11 @@ const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
 // ── Le monde inventé ────────────────────────────────────────────────────────
 let abos, codes, parr, reglages, essais, vinted, balance, appData, harvest, pannes, emails, ecritures;
+let cartes = {};   // (22 déc.) empreintes de carte posées par un contrôle (sinon une par client)
 const reset = () => {
   abos = {}; codes = {}; parr = {}; reglages = { parrainage: '1' }; essais = []; balance = {};
   vinted = { [A]: [{ vinted_user_id: '4100', login: 'juju_sneakers' }], [N]: [{ vinted_user_id: '5500', login: 'nouvelle_v' }] };
-  appData = {}; harvest = {}; pannes = new Set(); ecritures = [];
+  appData = {}; harvest = {}; cartes = {}; pannes = new Set(); ecritures = [];
   emails = { [A]: 'jul.ien+vrm@gmail.com', [B]: 'b@exemple.test', [N]: 'n@exemple.test' };
 };
 const rep = (corps, status = 200) => new Response(typeof corps === 'string' ? corps : JSON.stringify(corps), { status, headers: { 'content-type': 'application/json' } });
@@ -134,6 +135,7 @@ global.fetch = async (url, opts = {}) => {
     if (f) l = l.filter((x) => x.filleul === eq(f));
     if (p) l = l.filter((x) => x.parrain === eq(p));
     if (/paye_le=not\.is\.null/.test(u)) l = l.filter((x) => x.paye_le);
+    if (/credit_filleul_le=not\.is\.null/.test(u)) l = l.filter((x) => x.credit_filleul_le);
     if (/credit_parrain_le=is\.null/.test(u)) l = l.filter((x) => !x.credit_parrain_le);
     return rep(l.map((x) => ({ paye_le: null, credit_filleul_le: null, credit_parrain_le: null, refus: null, inscrit: null, ...x })));
   }
@@ -175,7 +177,7 @@ global.fetch = async (url, opts = {}) => {
       const t = { id: 'cbtxn_' + balance[c].length, amount: Number(corps.get('amount')), metadata: { vrm_parrainage: corps.get('metadata[vrm_parrainage]') } };
       balance[c].push(t); return rep(t);
     }
-    if (chemin === 'payment_methods') { const c = corps.get('customer'); return rep({ object: 'list', data: [{ id: 'pm_' + c, type: 'card', card: { fingerprint: 'fp_' + c } }] }); }
+    if (chemin === 'payment_methods') { const c = corps.get('customer'); return rep({ object: 'list', data: [{ id: 'pm_' + c, type: 'card', card: { fingerprint: (cartes[c] && cartes[c][0]) || 'fp_' + c } }] }); }
     if (chemin === 'prices') return rep({ data: [{ id: 'price_banc', unit_amount: 1699, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } }] });
     return rep({ error: { message: 'inconnu' } }, 404);
   }
@@ -274,7 +276,7 @@ const evt = (type, objet, created) => JSON.stringify({ id: 'evt_' + created, typ
 
   console.log('\n── D. Le mois offert : un compte Vinted jamais vu');
   await essaie('D', async () => {
-    // D1-D2 : sans compte Vinted au paiement, rien ; relié ensuite, une semaine à chacun (25 nov.).
+    // D1-D2 : sans compte Vinted au paiement, rien ; relié ensuite, vérifié (22 déc. : plus de semaine offerte).
     reset(); delete vinted[N]; let code = (await get('aa.bb.A')).corps.code; await nommer('aa.bb.A', 'Julie');
     await rattacher('aa.bb.N', code);
     abos[N] = { statut: 'active', client_stripe: 'cus_N' }; abos[A] = { statut: 'active', client_stripe: 'cus_A' };
@@ -286,9 +288,9 @@ const evt = (type, objet, created) => JSON.stringify({ id: 'evt_' + created, typ
     dit(Array.isArray(gA.filleuls) && gA.filleuls.length === 1 && gA.filleuls[0].etat === 'paye' && gA.filleuls[0].rang === 1 && /^\d{4}-\d{2}-\d{2}$/.test(gA.filleuls[0].inscritLe), '  le parrain lit « Filleul 1 · a payé son 1er mois » (en vérification)', JSON.stringify(gA.filleuls));
     vinted[N] = [{ vinted_user_id: '5500', login: 'nouvelle_v' }];
     r = await webhook(facture('cus_N', 1699, 2));
-    dit(r.code === 200 && (balance.cus_N || []).length === 1 && (balance.cus_A || []).length === 1 && balance.cus_N[0].amount === -467, 'D2 compte Vinted neuf relié : une semaine (4,67 € = 7/30 de 20,00 €, 21 déc.) à chacun à la facture suivante', JSON.stringify({ N: balance.cus_N, A: balance.cus_A }));
+    dit(r.code === 200 && !(balance.cus_N || []).length && !(balance.cus_A || []).length && parr[N].credit_filleul_le, 'D2 compte Vinted neuf relié : VÉRIFIÉ à la facture suivante, aucun jour offert (22 déc.)', JSON.stringify({ N: balance.cus_N, A: balance.cus_A, p: parr[N] }));
     gA = (await get('aa.bb.A')).corps; gN = (await get('aa.bb.N')).corps;
-    dit(gA.filleuls[0].etat === 'offert' && gA.suivi.moisOfferts === 1 && gN.filleul.moisOffert === true, '  « mois offert crédité » chez le parrain, et chez le filleul', JSON.stringify({ f: gA.filleuls, s: gA.suivi, n: gN.filleul }));
+    dit(gA.filleuls[0].etat === 'paye' && gA.suivi.enAttente === 0 && gN.filleul.moisOffert === true, '  le parrain lit « a payé », plus rien en vérification ; le filleul est vérifié', JSON.stringify({ f: gA.filleuls, s: gA.suivi, n: gN.filleul }));
     dit(propre(gA) && propre(gN), '  aucune réponse ne porte un uuid, une adresse ou un pseudo/identifiant Vinted');
     // D3 : son compte Vinted a été lu chez un autre compte VRM.
     reset(); delete vinted[N]; code = (await get('aa.bb.A')).corps.code; await rattacher('aa.bb.N', code);
@@ -309,16 +311,16 @@ const evt = (type, objet, created) => JSON.stringify({ id: 'evt_' + created, typ
     pannes.add('harvest'); r = await webhook(facture('cus_N', 1699, 1));
     dit(r.code === 503 && !(balance.cus_N || []).length && !(balance.cus_A || []).length && !parr[N].refus, 'D5 « déjà vu » pas lu au paiement : 503 (Stripe rejoue), rien crédité ni refusé', `HTTP ${r.code}`);
     pannes.clear(); r = await webhook(facture('cus_N', 1699, 1));
-    dit(r.code === 200 && (balance.cus_N || []).length === 1 && (balance.cus_A || []).length === 1, '  au rejeu : un mois à chacun', JSON.stringify({ N: balance.cus_N, A: balance.cus_A }));
+    dit(r.code === 200 && !(balance.cus_N || []).length && !(balance.cus_A || []).length && parr[N].credit_filleul_le, '  au rejeu : vérifié, aucun crédit', JSON.stringify({ N: balance.cus_N, A: balance.cus_A }));
     // D6 : parrain jamais abonné ⇒ « ton mois t'attend » ; puis il s'abonne, mais le filleul a perdu son compte Vinted : rien.
     reset(); code = (await get('aa.bb.A')).corps.code; await rattacher('aa.bb.N', code);
     abos[N] = { statut: 'active', client_stripe: 'cus_N' };
     await webhook(facture('cus_N', 1699, 1));
     gA = (await get('aa.bb.A')).corps;
-    dit((balance.cus_N || []).length === 1 && gA.filleuls[0].etat === 'attente-toi', 'D6 parrain pas encore abonné : « ton mois offert t’attend »', JSON.stringify(gA.filleuls));
-    harvest['5500'] = [B]; abos[A] = { statut: 'trialing', client_stripe: 'cus_A' };
+    dit(!(balance.cus_N || []).length && gA.filleuls[0].etat === 'paye' && parr[N].credit_filleul_le && !parr[N].credit_parrain_le, 'D6 parrain pas encore abonné : filleul vérifié, cartes pas encore comparées, rien ne l’attend', JSON.stringify(gA.filleuls));
+    cartes.cus_N = ['fp_meme']; cartes.cus_A = ['fp_meme']; abos[A] = { statut: 'trialing', client_stripe: 'cus_A' };
     await webhook(facture('cus_A', 0, 2));
-    dit(!(balance.cus_A || []).length && parr[N].refus === 'vinted-deja-vu', '  il s’abonne, mais le compte Vinted du filleul est vu ailleurs : son mois n’est pas crédité', JSON.stringify(parr[N]));
+    dit(!(balance.cus_A || []).length && parr[N].refus === 'meme-carte', '  il s’abonne avec la carte du filleul : refusé (ses 20 % ne partent pas)', JSON.stringify(parr[N]));
     // D7 : le filleul a payé SANS compte Vinted, le parrain s'abonne ensuite : rien n'est refusé (seulement remis).
     reset(); delete vinted[N]; code = (await get('aa.bb.A')).corps.code; await rattacher('aa.bb.N', code);
     abos[N] = { statut: 'active', client_stripe: 'cus_N' };
@@ -328,7 +330,7 @@ const evt = (type, objet, created) => JSON.stringify({ id: 'evt_' + created, typ
     dit(!(balance.cus_A || []).length && !parr[N].refus, 'D7 parrain abonné pendant que le filleul n’a pas encore de compte Vinted : rien crédité, RIEN refusé', JSON.stringify(parr[N]));
     vinted[N] = [{ vinted_user_id: '5500', login: 'nouvelle_v' }];
     await webhook(facture('cus_N', 1699, 3));
-    dit((balance.cus_N || []).length === 1 && (balance.cus_A || []).length === 1, '  le filleul relie son compte Vinted : un mois à chacun à sa facture suivante', JSON.stringify({ N: balance.cus_N, A: balance.cus_A }));
+    dit(!(balance.cus_N || []).length && !(balance.cus_A || []).length && parr[N].credit_filleul_le && parr[N].credit_parrain_le, '  le filleul relie son compte Vinted : vérifié à sa facture suivante, aucun crédit', JSON.stringify({ N: balance.cus_N, A: balance.cus_A, p: parr[N] }));
   });
 
   console.log('\n── E. Cloisonnement et état sans identité');
@@ -341,7 +343,7 @@ const evt = (type, objet, created) => JSON.stringify({ id: 'evt_' + created, typ
     const now = Date.now(), an = new Date(now - 864e5).toISOString();
     const lignes = [...Array(12)].map((_, i) => ({ inscrit: '2026-0' + (1 + (i % 9)) + '-01', paye_le: an, credit_parrain_le: an })).concat([{ inscrit: '2026-11-12', paye_le: an }]);
     const e = P.etatsFilleuls(lignes, true, now);
-    dit(e[e.length - 1].etat === 'plafond' && e.filter((x) => x.etat === 'offert').length === 12, 'E3 plafond : le 13e de l’année est dit « plafond atteint », jamais « en attente »', JSON.stringify(e.slice(-2)));
+    dit(e.every((x) => x.etat === 'paye'), 'E3 (22 déc.) plus de plafond ni de « offert » : chacun « a payé »', JSON.stringify(e.slice(-2)));
     dit(P.etatsFilleuls([{ inscrit: 'x', refus: 'meme-carte', paye_le: an }], true, now)[0].etat === 'refuse' && P.etatsFilleuls([{ inscrit: 'x' }], true, now)[0].etat === 'inscrit', 'E4 refus ⇒ « Pas retenu » ; rien payé ⇒ « Inscrit »');
     dit(P.emailCanon('J.Ean+x@GoogleMail.com') === 'jean@gmail.com' && P.emailCanon('a.b+c@exemple.fr') === 'a.b@exemple.fr', 'E5 adresse canonique : Gmail sans points ni « + », les autres sans « + »');
   });
