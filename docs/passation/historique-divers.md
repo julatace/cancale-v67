@@ -4304,3 +4304,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 6, achats-plateformes, taille)
 - **22 déc. · « Ton premier résultat » avant l’offre (vidéo, sa demande) : Bien démarrer = compte · extension · comptes · offre ; 5 chiffres LUS (« — » sinon) dès la 1re lecture, jamais l’offre avant** · `2026-12-22-premier-resultat.md` · geste : aucun.
+
+### Lignes de CLAUDE.md §9 déplacées telles quelles le 23 déc. (train app 6, saisie-serie-prix + ticket, taille)
+- **22 déc. · Saisie en série des prix d'achat joignable à nouveau (régression de main : la feuille naissait dans l'écran Annonces caché)** : portée vers body, « Coût d'achat · N/M » dans Ventes, porte dans la fiche · `2026-12-22-saisie-serie-prix.md` · geste : aucun.
+- **22 déc. · « Photo du ticket » ⇒ prix d'achat PROPOSÉS** (saisie en série, Achats) : lu sur l'appareil, SON toucher pose, lot jamais divisé · `2026-12-22-ticket-prix-achat.md` · geste : aucun.

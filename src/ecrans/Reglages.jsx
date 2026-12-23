@@ -2935,7 +2935,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'masques', type:'nav', ic:'eyeOff', lib:tr('reglages.masques.lib'), desc:tr('reglages.masques.desc'), onClick:()=>setTab('masques'), data:{ 'data-reglage-masques':'' } },
       // (31 oct., soir) La porte « Compléter les prix d'achat » revient ici (retirée par la
       // refonte du 31 oct.) : même destination — Annonces · Vinted, saisie en série ouverte.
-      { id:'prixachat', type:'nav', ic:'cash', lib:tr('reglages.prixachat.lib'), desc:tr('reglages.prixachat.desc'), onClick:()=>{DEMANDE_SAISIE_PRIX.on=true;setTab('vinted_annonces');} },
+      { id:'prixachat', type:'nav', ic:'cash', lib:tr('reglages.prixachat.lib'), desc:tr('reglages.prixachat.desc'), onClick:()=>{DEMANDE_SAISIE_PRIX.ouvrir();} },
 
     ]},
     { id:'affichage', titre:tr('reglages.groupe.affichage'), items:[

@@ -16562,7 +16562,16 @@ function Badge({children,color}) {
 // son montage et l'efface. ⚠️ Un `window.dispatchEvent` ne marcherait pas ici :
 // à l'instant du clic, l'écran Annonces n'est pas encore monté, personne
 // n'écoute. Un drapeau attend.
-const DEMANDE_SAISIE_PRIX = { on: false };
+// ⚠️⚠️ (23 déc., saisie-serie-prix) Le drapeau attendait l'écran Annonces de Vinted : un vendeur SANS compte Vinted (eBay seul,
+// Leboncoin seul — §2.11) ne le montait jamais, la saisie ne s'ouvrait pas. La MÊME demande ouvre maintenant la feuille dans la
+// COQUE (`AppCoeur`, hôte `data-saisie-serie-hote`, comme « Compléter ») quel que soit le compte, sans changer d'écran.
+// `ouvrir()` (ou `on = true`, gardé pour les appelants anciens) émet `EVT_SAISIE_PRIX` ; la coque écoute dès la session.
+const EVT_SAISIE_PRIX = 'vrm:saisie-prix';
+const DEMANDE_SAISIE_PRIX = {
+  ouvrir() { try { window.dispatchEvent(new CustomEvent(EVT_SAISIE_PRIX)); } catch (_) {} },
+  get on() { return false; },
+  set on(v) { if (v) this.ouvrir(); },
+};
 // ── « C'EST DÉCLARÉ » (22 octobre) ─────────────────────────────────────────
 // Le rappel du 1er et Ma journée envoyaient sur Comptabilité, qui n'avait qu'un
 // lien vers l'URSSAF : le geste « J'ai déclaré ce mois » n'existait que dans
@@ -29639,7 +29648,7 @@ function BeneficeJournee({ onNav, place, edition = false, fusion = false }) {
     : B.depenses === 'jamais' ? 'après frais et cotisations, avant tes dépenses'
     : 'après frais, charges et cotisations';
   const allerCompta = (ev) => { if (ev) ev.preventDefault(); if (onNav) onNav('compta'); };
-  const versSaisiePrix = () => { DEMANDE_SAISIE_PRIX.on = true; if (onNav) onNav('vinted_annonces'); };
+  const versSaisiePrix = () => { DEMANDE_SAISIE_PRIX.ouvrir(); };
   // (1er nov.) UNE case de la rangée des chiffres : un libellé, le montant, au
   // plus une ligne. Le net quand il se calcule ; sinon le brut des ventes au
   // prix d'achat connu, sa couverture (« 1 sur 3 ») et la porte AMBRE vers la
@@ -29920,7 +29929,7 @@ function StatsPilotageApp({ liveStats, onNav }) {
   // Les automatisations actives : LA règle de la rangée de Paramètres (src/automatisationsEtat.js), lue, jamais devinée.
   let auto = null; try { auto = { n: automatisationsActives(load), sur: AUTOMATISATIONS_COMPTEES }; } catch (_) { auto = null; }
   return <StatsPilotageV2 valeurSel={valeurSel} live={live} outils={OUTILS_AUJOURDHUI} montant={somme} Icon={Icon} onNav={onNav} automatisations={auto}
-    onSaisirPrix={() => { DEMANDE_SAISIE_PRIX.on = true; if (onNav) onNav('vinted_annonces'); }}
+    onSaisirPrix={() => { DEMANDE_SAISIE_PRIX.ouvrir(); }}
     onAutomatisations={() => { try { ouvrirPanneau({ site: 'vinted', page: 'automatisations' }); } catch (_) { if (onNav) onNav('settings'); } }}
     onDorment={() => { demanderVue('dorment'); if (onNav) onNav('cat_annonces'); }}/>;
 }
@@ -36788,6 +36797,10 @@ function AppCoeur() {
   // (19 nov., lot completer-infos) LA PORTE de l'atelier « Compléter » : `ouvrirCompleter({ sujet, num, lot })` (src/completer/porte.js)
   // monte UNE instance à lui (`only="completer"`) — les mêmes lectures et les mêmes écritures que les écrans, où qu'on soit.
   const [completerDemande,setCompleterDemande]=useState(null);
+  // (23 déc., saisie-serie-prix) La saisie en série des prix d'achat, montée dans la coque : elle s'ouvre depuis Argent, Paramètres,
+  // le Stock… quel que soit le compte (eBay seul, Leboncoin seul, §2.11). Une demande = un montage (`n` relance une demande neuve).
+  const [saisieSerieDemande,setSaisieSerieDemande]=useState(0);
+  useEffect(()=>{ const f=()=>setSaisieSerieDemande((n)=>n+1); window.addEventListener(EVT_SAISIE_PRIX,f); return ()=>window.removeEventListener(EVT_SAISIE_PRIX,f); },[]);
   useEffect(()=>{ const f=(e)=>setCompleterDemande(e&&e.detail?e.detail:{ sujet:'tout', num:'', lot:false }); window.addEventListener(EVT_COMPLETER,f); return ()=>window.removeEventListener(EVT_COMPLETER,f); },[]);
   // (15 déc., reprise-partout) « Compléter » revient sur SON sujet (et SON article, SA série) — jamais la règle en lot, qui ne repart pas seule.
   useFeuilleEtat('completer', completerDemande ? { sujet: String(completerDemande.sujet || 'tout'), genre: completerDemande.genre || '', num: completerDemande.num || '' } : null,
@@ -36865,7 +36878,7 @@ function AppCoeur() {
   useEffect(()=>{
     const f=(e)=>{ const g=e&&e.detail; if(!g||typeof g!=='object') return;
       if(g.reglage){ DEMANDE_REGLAGE_SOUS.id=String(g.reglage); try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} setTab('settings'); return; }
-      if(g.saisiePrix) DEMANDE_SAISIE_PRIX.on=true;
+      if(g.saisiePrix) DEMANDE_SAISIE_PRIX.ouvrir();
       if(g.emails) ouvrirEmailsRelier(g.emails, g.filtre||'');
       if(allerTrancherRef.current) allerTrancherRef.current({ geste:g }); };
     window.addEventListener('vrm:sante-aller',f); return ()=>window.removeEventListener('vrm:sante-aller',f);
@@ -38187,6 +38200,8 @@ function AppCoeur() {
         <HoteFicheLigne rendre={rendreFichePaire} deps={{ fiches: load('vinted_annonce_numeros', {}) || {}, txnItem: numData ? (numData.txnItem === undefined ? null : numData.txnItem) : undefined }} onActive={setFicheLigneActive}/>
         {achatFiche && <GardeEcran nom="prixachat-fiche" feuille onFermer={()=>setAchatFiche(null)}><FeuillePrixAchat ventes={[achatFiche]} onEnregistrer={poserPrixAchatVente} onFermer={()=>setAchatFiche(null)} Feuille={SheetShellSurFiche} Bouton={Bouton}/></GardeEcran>}
         {prixFeuille && <GardeEcran nom="prixachat" feuille onFermer={()=>setPrixFeuille(null)}><PrixAchatCoque txs={prixFeuille} onPoser={poserPrixAchatVente} onFermer={()=>setPrixFeuille(null)}/></GardeEcran>}
+        {saisieSerieDemande ? <div hidden data-saisie-serie-hote=""><GardeEcran nom="saisie-serie" feuille onFermer={()=>setSaisieSerieDemande(0)}><Comptabilite key={'saisie-serie-'+saisieSerieDemande} only="saisieserie" onSaisieFermer={()=>setSaisieSerieDemande(0)}
+          accounts={vintedAccounts} liveStats={liveStatsVus} accountsReady={accountsLoaded} baseKO={baseKO} onNav={setTab} garageGrid={garageGrid}/></GardeEcran></div> : null}
         {completerDemande ? <div hidden data-completer-hote=""><GardeEcran nom="completer" feuille onFermer={()=>setCompleterDemande(null)}><Comptabilite key="completer" only="completer" completer={completerDemande} onCompleterFermer={()=>setCompleterDemande(null)}
           accounts={vintedAccounts} liveStats={liveStatsVus} accountsReady={accountsLoaded} baseKO={baseKO} onNav={setTab} garageGrid={garageGrid}/></GardeEcran></div> : null}
         <GardeEcran nom="lienvc" feuille><HoteLienVc comptes={vintedAccounts}/></GardeEcran>

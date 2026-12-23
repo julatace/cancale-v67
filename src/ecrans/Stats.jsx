@@ -84,7 +84,7 @@ function MesChiffresOuvert({ onFermer, R, liveStats, onGo, panelOff = null }) {
       let r = null;
       try { r = typeof RELIER_VENTES.de === 'function' ? RELIER_VENTES.de(a.plateforme === 'Vinted' ? a.id : { site: SITE_RELIER[a.plateforme] || '', id: a.id, num: a.numero || '', titre: a.titre || '' }) : null; } catch (_) { r = null; }
       if (r && typeof r.ouvrir === 'function') return r.ouvrir;
-      return () => { onFermer(); DEMANDE_SAISIE_PRIX.on = true; if (onGo) onGo('vinted_annonces'); };
+      return () => { onFermer(); DEMANDE_SAISIE_PRIX.ouvrir(); };
     } }), [owner, repub, ecarteAuto, onFermer, onGo]);
   return <MesChiffresPage ouverte onFermer={onFermer} lignes={R.lignes} releve={R.releve} extras={R.extras} stock={R.stock} benef={R.benef}
     objectif={objectif} vitesse={vitesse} outils={outils} onGo={onGo}/>;
@@ -723,7 +723,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
   // l'écran Annonces (le propriétaire de la modale, §11).
   // (16 oct.) Vinted → Annonces (l'écran de la plateforme), plus l'ancien
   // écran isolé « Annonces en ligne » (`cat_annonces`).
-  const versSaisiePrix = () => { DEMANDE_SAISIE_PRIX.on = true; if (onGo) onGo('vinted_annonces'); };
+  const versSaisiePrix = () => { DEMANDE_SAISIE_PRIX.ouvrir(); };
   // Les cartes qui ne peuvent rien afficher gardent leur tiret ; la RAISON et la
   // PORTE vivent ici, une fois par groupe (§7 : la même phrase répétée sur
   // chaque ligne est UNE phrase — il y en avait six sur cet écran).
