@@ -170,6 +170,8 @@ import { CarteReglerImprimante, PageTestImprimante, DEMANDE_REGLER } from '../im
 import { fabriquerBordereau } from '../impression/bordereauExemple.js';
 import TamponsBordereaux from '../parametres/TamponsBordereaux.jsx';   // (16 nov., lot tampons-parametres)
 import { reglageTamponsChoisi, ecrireReglageTampons } from '../App.jsx';
+// (23 déc., train app 6) Les plans qui ont un nom affiché (`offres.nom.*`) — une seule liste pour l'écran.
+const PLANS_NOMMES = Object.freeze(['pro', 'extension', 'gratuit', 'illimite']);
 import { avecChoix as avecChoixTampons, modeDuContenu, contenuDuMode } from '../impression/tampons.js';
 import { actionsReglages } from '../reglagesActions.js';
 // ⟦← App.jsx #3⟧
@@ -3331,7 +3333,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // `valeurCat` (rien d'inventé), le chevron ; la phrase reste pour les lecteurs d'écran. Le même geste, les mêmes data-*.
   const rangeeCatV2 = (c) => {
     const pl = c.id === 'compte' ? (reglePlanCourante() || {}).plan : null;
-    const v = c.id === 'compte' ? (['pro', 'extension', 'gratuit', 'illimite'].includes(pl) ? tr('offres.nom.' + pl) : null) : valeurV4(c);
+    const v = c.id === 'compte' ? (PLANS_NOMMES.includes(pl) ? tr('offres.nom.' + pl) : null) : valeurV4(c);
     const ambre = (c.id === 'donnees' || c.id === 'securite-donnees') && derniereSauvegarde.old;
     return (
       <RangeeTouchable key={c.id} className="v2-pm-rangee" onClick={() => ouvrirCategorie(c.id)} attrs={{ 'data-categorie-ouvrir': c.id, 'data-categorie-contient': ` ${c.ids.join(' ')} ` }}>
@@ -3349,7 +3351,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       <span className="vg-pm-av" aria-hidden="true">{AUTH.user ? <AvatarCompte key={AUTH.user.id} owner={AUTH.user.id} headers={enTeteSession} lettre={String(AUTH.user.email || '?').slice(0, 1).toUpperCase()}/> : <Icon name={c.ic} size={20}/>}</span>
       <span className="vg-pm-moi-txt"><b>{titreCat(c.id)}</b><span className="vrm-sensible">{AUTH.user ? AUTH.user.email : tr(`parametres.cat.${c.id}.desc`)}</span></span>
       {/* L'offre (Pro · Solo) : la même source que la colonne de l'ordinateur (`reglePlanCourante`) ; pas su ⇒ rien. */}
-      {(() => { const pl = (reglePlanCourante() || {}).plan; const o = ['pro', 'extension', 'gratuit', 'illimite'].includes(pl) ? tr('offres.nom.' + pl) : ''; return o ? <span className="vg-pm-moi-val" data-moi-offre={pl}>{o}</span> : null; })()}
+      {(() => { const pl = (reglePlanCourante() || {}).plan; const o = PLANS_NOMMES.includes(pl) ? tr('offres.nom.' + pl) : ''; return o ? <span className="vg-pm-moi-val" data-moi-offre={pl}>{o}</span> : null; })()}
       {chevron}
     </button>
   );
@@ -3371,7 +3373,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     const restes = liste.filter((c) => !places.has(idV2(c.id)));
     return SECTIONS_PM.map(([s, ids], i) => [s, [...liste.filter((c) => ids.includes(idV2(c.id))), ...(i === SECTIONS_PM.length - 1 ? restes : [])]]).filter(([, cs]) => cs.length);
   };
-  const offreCompte = () => { const pl = (reglePlanCourante() || {}).plan; return ['pro', 'extension', 'gratuit', 'illimite'].includes(pl) ? tr('offres.nom.' + pl) : ''; };
+  const offreCompte = () => { const pl = (reglePlanCourante() || {}).plan; return PLANS_NOMMES.includes(pl) ? tr('offres.nom.' + pl) : ''; };
   const avatarMoi = (c, taille) => (AUTH.user ? <AvatarCompte key={AUTH.user.id} owner={AUTH.user.id} headers={enTeteSession} lettre={String(AUTH.user.email || '?').slice(0, 1).toUpperCase()}/> : <Icon name={c.ic} size={taille}/>);
   // La carte du compte : l'avatar, l'adresse de connexion, « Mon compte · Solo » (l'offre : `reglePlanCourante`, pas su ⇒ rien).
   const texteMoi = (c) => { const o = offreCompte(); const prenom = String(load('vrm_prenom', '') || '').trim(); return <><span className="vrm-pm-moi-mail vrm-sensible" data-moi-adresse="">{AUTH.user ? (prenom || AUTH.user.email) : titreCat(c.id)}</span><span className="vrm-pm-moi-sous" data-moi-offre={o ? o.toLowerCase() : ''}>{AUTH.user ? [titreCat(c.id), o].filter(Boolean).join(' · ') : tr(`parametres.cat.${c.id}.desc`)}</span></>; };
