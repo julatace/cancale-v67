@@ -31,3 +31,4 @@ dist.*
 # Clés privées (ex. la clé qui signe les recettes de lecture, scripts/recettes-signer.cjs) : JAMAIS dans le dépôt public.
 *.pem
 scripts/ia-qualite/rapports/
+/.audit-fiche-ebay-*/
