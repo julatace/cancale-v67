@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'heures-par-compte': {
+    en: ['Your best times, account by account', 'Computed from your sales, in Paris time.'],
+    es: ['Tus mejores horas, cuenta por cuenta', 'Calculadas con tus ventas, en hora de París.'],
+    it: ['I tuoi orari migliori, account per account', 'Calcolati sulle tue vendite, in ora di Parigi.'],
+    de: ['Deine besten Zeiten, Konto für Konto', 'Aus deinen Verkäufen, in Pariser Zeit.'],
+  },
+  'venir-de-vintex': {
+    en: ['Coming from Vintex or Bleam in 2 minutes', 'Templates, minimum prices and pace brought over.'],
+    es: ['Venir de Vintex o Bleam en 2 minutos', 'Mensajes tipo, precios mínimos y ritmo recuperados.'],
+    it: ['Arrivare da Vintex o Bleam in 2 minuti', 'Messaggi tipo, prezzi minimi e ritmo ripresi.'],
+    de: ['In 2 Minuten von Vintex oder Bleam kommen', 'Vorlagen, Mindestpreise und Tempo übernommen.'],
+  },
+  'aide-extension': {
+    en: ['Extension help, even offline', 'Stops, captcha, caps: reply within 24 h.'],
+    es: ['La ayuda de la extensión, incluso sin conexión', 'Paradas, captcha, topes: respuesta en 24 h.'],
+    it: ['L’aiuto dell’estensione, anche offline', 'Arresti, captcha, limiti: risposta entro 24 h.'],
+    de: ['Hilfe zur Erweiterung, auch offline', 'Stopps, Captcha, Limits: Antwort in 24 Std.'],
+  },
   'extension-prete': {
     en: ['The extension says if it’s ready', 'N more actions this hour, queued, next around…'],
     es: ['La extensión dice si está lista', 'N acciones más esta hora, en cola, la próxima hacia…'],
