@@ -4408,3 +4408,14 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **22 déc. · Train ext 11 (ext. 5.761.0)** : #2394 Publier refait + en série, #2390 panneau des offres, #2388 offres finales (sûres sans 063/064), #2395 automatismes réglables, V-Tools/Souk, vigie Vinted, republication sans choix de chemin (relecture `encoursprofonds` écartée : son audit rouge), e-mail « livré » sans effet, #2381 retours Kops + dessin, cartes « À retirer », aperçu tout flou, #2391 premier lancement, publication programmée (`publierprog`) ; aucune migration appliquée · détail : `historique-divers.md` (« train ext 11 ») · geste : installer 5.761.0.
 
 - **22 déc. · Sécurité, les 3 failles des SaaS faits par IA** : base fermée (80 tables RLS, migrations rejouées), routes fermées (1 128 appels), « Signaler » 10/jour · `2026-12-22-securite-rls.md` · geste : appliquer la 066 (`066-droits-restants.sql`), Security Advisor.
+
+## Déplacé de CLAUDE.md §9 le 23 déc. (fichier au-dessus de 60 000 octets) — tel quel, le plus ancien en dernier
+
+- **22 déc. · eBay complet** : masse par lots, outils dropshipping, plafond pub obligatoire · `2026-12-22-ebay-complet.md` · geste : poser son plafond pub.
+- **22 déc. · eBay plus** : prix eBay = SON choix par compte (même prix · même net · + X % · à chaque fois, un réglage), étiquette de retour, bénéfice détaillé par site · `2026-12-22-ebay-plus.md` · geste : aucun.
+- **22 déc. · eBay poli (`claude/ebay-poli-22dec`)** : appels eBay comptés et plafonnés par vendeur (`ebay-appels.js`), veille sans tout relire, étiquette achetée SI le vendeur l'active (§2.8), copie marquée Vinted → eBay, IA eBay en règles sûres · `2026-12-22-ebay-poli.md` · geste : décider l'ouverture d'eBay pays par pays (verdict dans le fichier).
+- **22 déc. · Train ext 11 (ext. 5.761.0)** : Publier refait + en série, panneau des offres, offres finales (sûres sans 063/064), automatismes réglables, V-Tools/Souk, vigie Vinted, retours Kops, premier lancement, publication programmée ; aucune migration appliquée · PR #2398 · geste : installer 5.761.0.
+
+### Décisions et chantiers (octobre–novembre 2026)
+Une ligne par chantier.
+

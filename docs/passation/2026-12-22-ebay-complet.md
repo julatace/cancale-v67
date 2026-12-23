@@ -86,6 +86,36 @@ Contrats OpenAPI officiels (`https://developer.ebay.com/api-docs/master/<api>/op
   `/combined_shipping_rules/update_combined_payments` et `/user_preferences`). Tout VRM eBay en dépend : chantier à prévoir au S1 2027.
 - Non trouvé dans la doc lue : la limite de **250 variantes** par annonce (gardée car c'est la règle connue d'eBay ; un refus d'eBay est rendu tel quel).
 
+## Corrections du 23 déc. (coordinateur)
+1. **Pub sans plafond** : refuser une NOUVELLE sponsorisation sans plafond, oui ; mais une campagne qui tourne déjà chez eBay
+   n'est **jamais arrêtée ni modifiée** parce que le plafond manque. `api/_lib/ebay-marketing.js` : `promouvoir` passe par
+   `refusBudget` ; `changerTaux` seulement pour une HAUSSE (plus de dépense) — baisser le taux ou arrêter (`arreterpromo`,
+   `pubarreter`) passent toujours ; aucune lecture (`pubbudgetlire`) n'écrit chez eBay. `audit-ebay-marketing` C9–C11 +
+   mutation `campagnecoupee` (le budget remis sur tout changement de taux ⇒ ROUGE). Écran (5 langues) : « Pose ton plafond
+   pour sponsoriser de nouvelles annonces » ; plafond atteint ou dépense pas lue : « rien de nouveau, tes campagnes continuent ».
+2. **Offre** (grille du 22 déc. : 9,99 € = une plateforme, tout illimité, SANS IA) : aucun outil de ce lot n'utilise d'IA,
+   ils sont donc ouverts au plan `extension` (9,99 €) quand eBay est SA plateforme. La liste est dans
+   **`api/_lib/ebay-outils-plan.js`** (sans aucune dépendance) : `ACTIONS_EBAY_OUTILS` (stock, masse CSV, export, alertes
+   de niveau, pub avec plafond, frais, seconde chance, colis multiples, port/paiement groupés, boutique, catalogue, conseils),
+   `ACTIONS_EBAY_IA` (vide : une action d'IA irait là, réservée à 19,99/24,99) et `decisionOutilEbay({ payant,
+   plateformeEbay, avecIA }, action)` → `null` (pas un outil) ou `{ ok, raison: 'plan'|'plateforme'|null }`.
+   **Branchement sur `claude/gratuits-legers-22dec`** (`api/_lib/plan-regle.js`) : `import { ACTIONS_EBAY_OUTILS,
+   decisionOutilEbay } from './ebay-outils-plan.js'`, puis `ACTIONS_EBAY_EXTENSION = [...actuelles, ...ACTIONS_EBAY_OUTILS]`
+   et, dans `decisionEbayPlan`, `const d = decisionOutilEbay({ payant: r.plan !== PLAN_GRATUIT, plateformeEbay:
+   plateformeDansOffre(r, 'ebay'), avecIA: <plan à 19,99/24,99> }, action); if (d) return d;`. (Sur cette branche, au
+   22 déc. soir, `decisionEbayPlan` ouvre déjà toutes les actions eBay de SA plateforme à 9,99 : la liste reste la vérité
+   écrite et le seul endroit où ranger une future action d'IA.) `audit-ebay-complet` P1–P6 : chaque action du lot est dans
+   la liste, chaque outil listé existe dans la route, 9,99 + eBay ⇒ ouvert, eBay hors offre ⇒ « plateforme », gratuit ⇒
+   « plan », module sans import ; mutations `outilsplan` et `outilssansebay` ROUGES.
+3. **CLAUDE.md ≤ 60 000 octets** : les 4 lignes §9 du 22 déc. et la section vide « Décisions et chantiers » déplacées telles
+   quelles à la fin de `historique-divers.md` (59 945 octets).
+4. **Trading API arrêtée le 30 juin 2027** — source : https://developer.ebay.com/devzone/xml/docs/reference/ebay/AddFixedPriceItem.html
+   (« This call has been deprecated and will be decommissioned on June 30, 2027. Current users should migrate to the Listing
+   API createListing mutation. »). À prévoir au S1 2027 : publier/réviser (`AddFixedPriceItem`, `ReviseFixedPriceItem`,
+   `ReviseInventoryStatus`) → Listing API ; `SetUserPreferences`/`GetShippingDiscountProfiles` → Account API v2
+   (`/combined_shipping_rules`, `/user_preferences`) ; `AddSecondChanceItem` et le reste du Trading à reprendre un par un
+   (lire la page de chaque appel : la date et le remplaçant y sont écrits). Ligne courte dans CLAUDE.md §9.
+
 ## Preuves
 - `node scripts/audit-ebay-complet.cjs` : 52 verts, 15/15 mutations rouges (faux eBay à la forme documentée).
 - `node scripts/audit-ebay-marketing.cjs` : 41 verts (C6–C8 : plafond de dépense par la VRAIE route).
@@ -95,5 +125,5 @@ Contrats OpenAPI officiels (`https://developer.ebay.com/api-docs/master/<api>/op
 ## Reste à faire / gestes de Julien
 - Demander chez eBay l'accès au Catalog API (sinon « restreint », dit).
 - La seconde chance et la Recommendation API dépendent du site : un refus d'eBay est dit, rien n'est inventé.
-- Le plafond de dépense pub est OBLIGATOIRE avant toute sponsorisation : un vendeur qui sponsorisait avant doit le poser
-  une fois (eBay → Stock et outils → Pub).
+- Le plafond de dépense pub est OBLIGATOIRE avant toute NOUVELLE sponsorisation (ses campagnes en cours continuent) :
+  le poser une fois (eBay → Stock et outils → Pub).

@@ -34,6 +34,8 @@ const MUTATIONS = {
   formule: ['src/ebay/complet.js', "if (/^[=+\\-@\\t\\r]/.test(s)) s = \"'\" + s;", ''],
   lotecran: ['src/ebay/complet.js', 'export const LOT = 80;', 'export const LOT = 800;'],
   droitboutique: [F, 'if (r.status === 401 || r.status === 403) return succes({ boutique: null, droit: false });', 'if (r.status === 401 || r.status === 403) return succes({ boutique: false });'],
+  outilsplan: ['api/_lib/ebay-outils-plan.js', "  'secondechancelire', 'secondechanceoffrir', 'colismultiples',", "  'secondechancelire', 'colismultiples',"],
+  outilssansebay: ['api/_lib/ebay-outils-plan.js', "if (o.plateformeEbay !== true) return", "if (false) return"],
   ecartees: ['src/ebay/complet.js', "if (l.ecart) { ecartees++; continue; }", ''],
 };
 const FE = 'src/ebay/complet.js';
@@ -54,15 +56,16 @@ if (!MUT) {
   process.exit(tout ? 0 : 1);
 }
 
-let fichier = path.join(RACINE, F), fichierEcran = path.join(RACINE, FE);
+const FP = 'api/_lib/ebay-outils-plan.js';
+let fichier = path.join(RACINE, F), fichierEcran = path.join(RACINE, FE), fichierPlan = path.join(RACINE, FP);
 if (MUT !== 'aucune') {
   const m = MUTATIONS[MUT];
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ecomplet-'));
   const s = fs.readFileSync(path.join(RACINE, m[0]), 'utf8');
   if (!s.includes(m[1])) { console.log('mutation introuvable : ' + m[1]); process.exit(0); }
-  const cible = path.join(tmp, m[0] === F ? 'ebay-complet.mjs' : 'complet.mjs');
+  const cible = path.join(tmp, m[0] === F ? 'ebay-complet.mjs' : m[0] === FP ? 'outils-plan.mjs' : 'complet.mjs');
   fs.writeFileSync(cible, s.replace(m[1], m[2]));
-  if (m[0] === F) fichier = cible; else fichierEcran = cible;
+  if (m[0] === F) fichier = cible; else if (m[0] === FP) fichierPlan = cible; else fichierEcran = cible;
 }
 
 let ok = 0, ko = 0;
@@ -268,6 +271,23 @@ const XML = (appel, inner, ack = 'Success') => `<?xml version="1.0" encoding="UT
     const f = E.fraisParSorte([{ fvf: 11.65, fixe: 0.35, pub: 6, autres: 0, ecart: '' }, { fvf: 99, ecart: 'frais-inconnus' }]);
     dit(f.total === 1800 && f.ecartees === 1 && f.complet === false, 'I7 frais du mois : 18 € comptés, la ligne écartée à part ⇒ « au moins »', JSON.stringify(f));
     dit(JSON.stringify(E.moisRecents(Date.parse('2026-01-10T12:00:00Z'), 3)) === '["2026-01","2025-12","2025-11"]', 'I8 mois de Paris, l’année passée comprise', '');
+  });
+
+  await essaie('P. outils eBay et offre (9,99 € sans IA, plateforme eBay)', async () => {
+    const P = await import('file://' + fichierPlan);
+    const ctr = M.creerEbayComplet({ lirePlanchers: async () => new Map(), lireCommandes: async () => [], fraisMois: async () => null, lireRestant: async () => null });
+    const noms = Object.keys(ctr.actions({}));
+    const manquent = noms.filter((n) => !P.ACTIONS_EBAY_OUTILS.includes(n));
+    dit(noms.length >= 16 && !manquent.length, 'P1 chaque action du lot est dans la liste permise des outils (plan extension compris)', manquent.join(','));
+    const ext = { payant: true, plateformeEbay: true, avecIA: false };
+    dit(['masseappliquer', 'secondechanceoffrir', 'pubbudgetregler', 'fraisventes', 'quantiteslire', 'boutiquelire', 'cataloguechercher', 'exporter', 'niveaualerte'].every((a) => P.decisionOutilEbay(ext, a).ok === true), 'P2 9,99 € (extension) avec eBay comme plateforme ⇒ tous les outils ouverts', '');
+    dit(P.decisionOutilEbay({ payant: true, plateformeEbay: false }, 'masseappliquer').raison === 'plateforme' && P.decisionOutilEbay({ payant: false, plateformeEbay: true }, 'exporter').raison === 'plan', 'P3 eBay hors de son offre ⇒ « plateforme » ; gratuit ⇒ « plan »', '');
+    dit(P.decisionOutilEbay(ext, 'crmecrire') === null && P.ACTIONS_EBAY_IA.length === 0 && P.ACTIONS_EBAY_OUTILS.every((a) => !/^ia|redig/.test(a)), 'P4 une action hors liste ne regarde pas ce module ; aucune action d’IA parmi les outils', '');
+    const src = fs.readFileSync(fichierPlan, 'utf8').replace(/\/\/.*$/gm, '');
+    const route = fs.readFileSync(path.join(RACINE, 'api/ebay.js'), 'utf8');
+    const absentes = P.ACTIONS_EBAY_OUTILS.filter((a) => !noms.includes(a) && !new RegExp('^\\s*' + a + '\\s*:\\s*\\(', 'm').test(route));
+    dit(!absentes.length, 'P6 chaque outil listé est une vraie action de la route', absentes.join(','));
+    dit(!/^\s*import\s/m.test(src), 'P5 module sans dépendance (importable par plan-regle.js sans boucle)', '');
   });
 
   await essaie('H. route', async () => {
