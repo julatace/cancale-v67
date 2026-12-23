@@ -468,6 +468,8 @@ sans la fonction.
 ## 9. État actuel et décisions récentes
 - **22 déc. · Médiateur non bloquant (Julien)** : « en cours de désignation » · `editeur.js` · geste : le désigner.
 - **22 déc. · « Panne sur la réception » de 16 h 09 = UN e-mail sans signature Gmail rejoué chaque minute (503 « ancien script » à tort)** : quarantaine neutre « non authentifié » ; /statut dit « un e-mail à réessayer » au lieu de « panne » si d'autres sont rangés · `2026-12-22-collecteur-un-message.md` · geste : aucun.
+- **22 déc. · « À retirer » : le lieu exact** (commerce, adresse, horaires lus, source, écart e-mail/transporteur ; le transporteur plus frais gagne) **et « Itinéraire »** ⚠️ contre son refus du 19 déc. (exception I1c, à trancher) · `2026-12-22-retrait-lieu-exact.md` · geste : dire oui ou non à l'Itinéraire.
+- **22 déc. · « À retirer » : en-tête « Ville · Commerce », « Jusqu'au ven. 26 »** · `2026-12-22-retraits-cartes.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

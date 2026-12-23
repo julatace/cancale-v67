@@ -472,3 +472,13 @@ html:root:root:root:root:root:root:root:root:root body .av3-tr-tiret { color: va
   html:root:root:root:root:root:root:root:root:root body .av3-tel > .stc-b .stc-defile.av3-onglets > .stc-puce::after,
   html:root:root:root:root:root:root:root:root:root body .av3-tel > .av3-frang .stc-puce::after { content: none !important; display: none !important; }
 }
+/* (22 déc., retrait-lieu-exact) Le lieu exact d'un point : nom, adresse, horaires, source, écart, Itinéraire (src/colis/lieuExact.js). */
+:root body .av3-lieu { margin: -2px 0 10px !important; padding: 0 16px 0 41px !important; display: grid !important; gap: 2px !important; min-width: 0 !important; }
+:root body .av3-ordi .av3-lieu { padding-left: 25px !important; }
+:root body .av3-lieu p { margin: 0 !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; overflow-wrap: anywhere !important; }
+:root body .av3-lieu .av3-lieu-nom { font-weight: 600 !important; color: var(--n-texte, inherit) !important; }
+:root body .av3-lieu .av3-lieu-adresse { color: var(--n-texte, inherit) !important; }
+:root body .av3-lieu .av3-lieu-pas-lu { font-style: italic !important; }
+:root body .av3-lieu .av3-lieu-source { font-size: 12px !important; }
+:root body .av3-lieu .av3-lieu-ecart { font-size: 12.5px !important; font-weight: 600 !important; color: var(--n-texte, inherit) !important; }
+:root body .av3-lieu .av3-lieu-itineraire { justify-self: start !important; margin-top: 6px !important; min-height: 44px !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; text-decoration: none !important; }

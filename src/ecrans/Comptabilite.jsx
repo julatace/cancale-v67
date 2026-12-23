@@ -22067,7 +22067,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const ev = !t && o ? (etatColisVinted(o, maintenant, tpmC) || {}) : null;
         const arr = t ? arriveeColisEmail(t) : (ev ? ev.arr : null);
         const est = arr && Number.isFinite(arr.ms) ? limiteEstimee({ arriveeMs: arr.ms, transporteur: carrierKey(t ? t.carrier : ((ev && ev.carrier) || '')) || '' }) : null;
-        return limiteDuColis({ limite: t ? t.limite : (ev && ev.limite), limiteAt: t ? t.limiteAt : (ev && ev.limiteAt), vers: t ? t.limiteVers : (ev && ev.limiteVers), estimation: est });
+        return limiteDuColis({ limite: t ? t.limite : (ev && ev.limite), limiteAt: t ? t.limiteAt : (ev && ev.limiteAt), vers: t ? t.limiteVers : (ev && ev.limiteVers), estimation: est,
+          origine: t ? (t.limiteSource || (t.limite ? (t.limiteDuTransporteur ? 'transporteur' : 'email') : '')) : (ev && ev.limite ? 'vinted' : ''), ecart: t ? t.limiteEcart || null : null });
       } catch (_) { return limiteDuColis({}); }
     };
     const qrCarte = ({ t = null, o = null } = {}) => { try { if (t) return !!qrVivant(t); const r = o ? relaisDe(o) : null; return !!(r && r.qr); } catch (_) { return false; } };

@@ -54,6 +54,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pubblica: guidato, seguito dal vivo', 'Vere categorie Vinted, ogni passo visibile, online verificato.'],
     de: ['Veröffentlichen: geführt, live verfolgt', 'Echte Vinted-Kategorien, jeder Schritt sichtbar, online geprüft.'],
   },
+  'retrait-lieu-exact': {
+    en: ['To pick up: the exact place', 'Address, opening hours, and Directions.'],
+    es: ['Por recoger: el lugar exacto', 'Dirección, horario y Cómo llegar.'],
+    it: ['Da ritirare: il luogo esatto', 'Indirizzo, orari e Indicazioni.'],
+    de: ['Abzuholen: der genaue Ort', 'Adresse, Öffnungszeiten und Route.'],
+  },
+  'retraits-ville-commerce': {
+    en: ['To pick up: the town and the shop', 'And “Until Fri 26”, fully readable.'],
+    es: ['Por recoger: la ciudad y el comercio', 'Y «Hasta el vie. 26», legible entero.'],
+    it: ['Da ritirare: la città e il negozio', 'E «Fino a ven. 26», leggibile per intero.'],
+    de: ['Abzuholen: Stadt und Geschäft', 'Und „Bis Fr. 26“, ganz lesbar.'],
+  },
   'nouvel-article-pas-a-pas': {
     en: ['New item: guided step by step', 'Your photos fill in the listing, you check, you publish.'],
     es: ['Nuevo artículo: guiado paso a paso', 'Tus fotos rellenan la ficha, revisas y publicas.'],

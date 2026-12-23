@@ -131,6 +131,12 @@ const JOUR = 86400000, MAINTENANT = Date.parse('2026-12-19T12:00:00Z');
     const t = lireSrc(f); if (t == null) { dit(false, 'I1b ' + f + ' existe'); continue; }
     dit(!/lienItineraire\(|itineraireDestination\(|data-relais-itineraire|data-relais-change-itineraire|maps\.apple\.com|google\.com\/maps|retraits\.v\.itineraire/.test(t), 'I1b aucun itinéraire rendu dans ' + f);
   }
+  // (22 déc., retrait-lieu-exact) EXCEPTION DEMANDÉE le 22 déc. (« chaque carte de retrait montre le lieu exact, avec un bouton
+  // Itinéraire ») : UN seul chemin, l'en-tête d'un point « À retirer » d'Achats (`LieuDuPoint`), son lien bâti par src/colis/lieuExact.js
+  // (adresse LUE exigée). Partout ailleurs le refus du 19 déc. tient (I1, I1b). À retirer si Julien confirme le refus du 19 déc.
+  { const av = lireSrc('src/natif/ecrans/AchatsV3.jsx') || '', le = lireSrc('src/colis/lieuExact.js') || '';
+    dit((av.match(/data-av-itineraire/g) || []).length === 1 && /lieuExactDuPoint\(/.test(av) && /export function lienItineraireLieu\(/.test(le) && /adresseLue \?/.test(le),
+      'I1c une seule exception : « Itinéraire » sur l’en-tête d’un point à retirer (src/colis/lieuExact.js, adresse lue exigée)'); }
   const rp = lireSrc('src/natif/RetraitsPoints.jsx') || '';
   dit((rp.match(/const lien = '';/g) || []).length >= 2, 'I1 les cartes de points n’ont aucun lien de trajet');
   const su = lireSrc('src/natif/ecrans/AchatsSuivi.jsx') || '';
