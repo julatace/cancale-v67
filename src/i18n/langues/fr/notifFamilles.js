@@ -55,7 +55,7 @@ export default {
   "notifFam.court.essouffle": "Une fois par jour au plus.",
   "notifFam.court.baisse": "Une par annonce et par période.",
   "notifFam.titre.automatismes": "Ce que VRM fait seul",
-  "notifFam.quoi.automatismes": "VRM a accepté ou refusé une offre, envoyé une contre-offre ou une réponse tout seul : ce qui a été fait, avec le prix. Regroupé.",
+  "notifFam.quoi.automatismes": "VRM a accepté ou refusé une offre, envoyé une contre-offre, une réponse ou une offre aux observateurs eBay, ou baissé un prix par ta règle, tout seul : ce qui a été fait, avec le prix. Regroupé.",
   "notifFam.court.automatismes": "Offre acceptée par VRM, avec le prix.",
   "notifFam.titre.parrainage": "Parrainage",
   "notifFam.quoi.parrainage": "Un filleul a payé (une fois par facture), un gain devient disponible, un filleul prend une offre au-dessus. Jamais d’e-mail.",

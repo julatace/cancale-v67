@@ -55,7 +55,7 @@ export default {
   "notifFam.court.essouffle": "At most once a day.",
   "notifFam.court.baisse": "One per listing and per period.",
   "notifFam.titre.automatismes": "What VRM does on its own",
-  "notifFam.quoi.automatismes": "VRM accepted or declined an offer, sent a counter-offer or a reply on its own: what was done, with the price. Grouped.",
+  "notifFam.quoi.automatismes": "VRM accepted or declined an offer, sent a counter-offer, a reply or an offer to eBay watchers, or lowered a price by your rule, on its own: what was done, with the price. Grouped.",
   "notifFam.court.automatismes": "Offer accepted by VRM, with the price.",
   "notifFam.titre.parrainage": "Referrals",
   "notifFam.quoi.parrainage": "A referral paid (once per invoice), an earning becomes available, a referral moves up a plan. Never an email.",

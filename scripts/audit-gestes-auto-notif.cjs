@@ -24,29 +24,50 @@ const R = process.env.AUDIT_RACINE || path.join(__dirname, '..');
 const NM = path.join(__dirname, '..', 'node_modules');
 
 const MUTATIONS = {
-  'deja-dit': ['api/_lib/gestes-auto-textes.js', "      if (vus.has(k) || (dits && dits[k])) continue;", "      if (vus.has(k)) continue;"],
+  'deja-dit': [['api/_lib/gestes-auto-textes.js', "const k = cleGeste(u, e);\\n      if (vus.has(k) || (dits && dits[k])) continue;", "const k = cleGeste(u, e);\\n      if (vus.has(k)) continue;"], ['api/_lib/gestes-auto-notif.js', "  const gestes = neufs.filter((x) => miens.includes(x.k));\\n  if (!gestes.length) return { status: 200", "  const gestes = neufs;\\n  if (!gestes.length) return { status: 200"], ['api/_lib/gestes-auto-notif.js', "cle: `auto:${gestes.map((x) => x.k).join('|').slice(0, 300)}`,\\n    redaction: { sorte: 'gestesAuto', gestes: donnees } });\\n  return { status: 200", "cle: `auto:${Math.random()}`,\\n    redaction: { sorte: 'gestesAuto', gestes: donnees } });\\n  return { status: 200"]],
   'main-comptee': ['api/_lib/gestes-auto-textes.js', "      if (!e || e.auto !== true || !SORTES_AUTO.includes(e.s)) continue;", "      if (!e || !SORTES_AUTO.includes(e.s)) continue;"],
   'essai-dit': ['api/_lib/gestes-auto-textes.js', "      if (e.s === 'reponse' && /essai/.test(String(e.r || ''))) continue;", ''],
-  'autre-compte': ['api/_lib/gestes-auto-textes.js', "new RegExp(`^journal_vrm_${u}_[0-9a-f]{16}$`)", "new RegExp(`^journal_vrm_\\\\d+_[0-9a-f]{16}$`)"],
-  'vieux-dit': ['api/_lib/gestes-auto-textes.js', "      if (!(t > maintenant - FRAIS_MS && t <= maintenant + 60000)) continue;", ''],
-  'une-par-geste': ['api/_lib/gestes-auto-notif.js', "  const gestes = neufs.filter((x) => miens.includes(x.k));", "  const gestes = neufs.filter((x) => miens.includes(x.k)).slice(-1);"],
+  'autre-compte': ['api/_lib/gestes-auto-textes.js', "[0-9a-f]{16}$`).test(String(r.id || ''))) continue;\\n    for (const e of Array.isArray(r.e) ? r.e : []) {\\n      if (!e || e.auto !== true", "[0-9a-f]{16}$|^journal_vrm_\\\\d+_[0-9a-f]{16}$`).test(String(r.id || ''))) continue;\\n    for (const e of Array.isArray(r.e) ? r.e : []) {\\n      if (!e || e.auto !== true"],
+  'vieux-dit': ['api/_lib/gestes-auto-textes.js', "      if (!(t > maintenant - FRAIS_MS && t <= maintenant + 60000)) continue;\\n      const k = cleGeste(u, e);", "      const k = cleGeste(u, e);"],
+  'une-par-geste': ['api/_lib/gestes-auto-notif.js', "  const gestes = neufs.filter((x) => miens.includes(x.k));\\n  if (!gestes.length) return { status: 200", "  const gestes = neufs.filter((x) => miens.includes(x.k)).slice(-1);\\n  if (!gestes.length) return { status: 200"],
   'memo-illisible': ['api/_lib/gestes-auto-notif.js', "  if (lignes === null || memoRows === null) return", "  if (lignes === null) return"],
   'prix-invente': ['api/_lib/gestes-auto-textes.js', "    if (x.s === 'offre_acceptee') return { title: T.acc(p ? eur(p, l) : null)", "    if (x.s === 'offre_acceptee') return { title: T.acc(eur(p || 0, l))"],
   'contre-recue': ['api/_lib/gestes-auto-textes.js', "    if (x.s === 'contre_offre') return { title: T.contre(v ? eur(v, l) : null)", "    if (x.s === 'contre_offre') return { title: T.contre(p ? eur(p, l) : null)"],
   'famille-ignoree': ['api/_lib/notif-textes.js', "  gesteauto: 'automatismes',", ''],
-  'ext-main-notee': ['vinted-sync-extension/background.js', "if (!vcJ && e.auto === true && GESTES_AUTO_SORTES.includes(e.s)", "if (!vcJ && GESTES_AUTO_SORTES.includes(e.s)"],
+  'ext-main-notee': ['vinted-sync-extension/background.js', "if (!vcJ && ((e.auto === true && GESTES_AUTO_SORTES.includes(e.s)", "if (!vcJ && ((GESTES_AUTO_SORTES.includes(e.s)"],
+  'baisse-voulu': ['api/_lib/gestes-auto-textes.js', "    if (x.s === 'baisse_prix') { const de = prixOk(x.de); return { title: T.baisse(v ? eur(v, l) : null)", "    if (x.s === 'baisse_prix') { const de = prixOk(x.de); return { title: T.baisse(de ? eur(de, l) : null)"],
+  'serie-invente': ['api/_lib/gestes-auto-textes.js', "      if (!e || e.s !== 'repub_serie' || !Number.isInteger(e.n) || !Number.isInteger(e.m) || e.n + e.m === 0) continue;", "      if (!e || e.s !== 'repub_serie') continue;"],
+  'serie-deux-fois': [['api/_lib/gestes-auto-textes.js', "const k = cleSerie(u, e);\\n      if (vus.has(k) || (dits && dits[k])) continue;", "const k = cleSerie(u, e);\\n      if (vus.has(k)) continue;"], ['api/_lib/gestes-auto-notif.js', "  for (const x of neuves.filter((y) => miens.includes(y.k))) {", "  for (const x of neuves) {"], ['api/_lib/gestes-auto-notif.js', "cle: `atelier:${x.k}`", "cle: `atelier:${Math.random()}`"]],
+  'ebay-devise': ['api/_lib/gestes-auto-textes.js', "  const eurC = (c) => (e.devise === 'EUR' && Number.isInteger(c) && c > 0 ? c / 100 : null);", "  const eurC = (c) => (Number.isInteger(c) && c > 0 ? c / 100 : null);"],
+  'ebay-refus-dit': ['api/_lib/gestes-auto-textes.js', "    if (!e || e.etat !== 'fait' || !MOTEURS_EBAY[e.moteur]) continue;", "    if (!e || !MOTEURS_EBAY[e.moteur]) continue;"],
+  'ebay-deja-dit': ['api/_lib/gestes-auto-textes.js', "    const k = cleGesteEbay(e);\\n    if (vus.has(k) || (dits && dits[k])) continue;", "    const k = cleGesteEbay(e);\\n    if (vus.has(k)) continue;", "  const gestes = neufs.filter((x) => miens.includes(x.k));\\n  if (!gestes.length) return { envoye: false", "  const gestes = neufs;\\n  if (!gestes.length) return { envoye: false", 'api/_lib/gestes-auto-notif.js'],
+  'ebay-moteur-muet': ['api/_lib/ebay-automatismes.js', "    if (notifierGestes) { try {", "    if (false) { try {"],
+  'ext-serie-planifiee': ['vinted-sync-extension/background.js', "    if (ps.some((p) => p && (p.etape === 'cours' || p.etape === 'planifiee'))) return false;", ''],
+  'ext-serie-redite': ['vinted-sync-extension/background.js', "    if (a.finDite === sig) return false;", ''],
+  'ext-baisse-muette': ['vinted-sync-extension/background.js', "    const regle = s === 'baisse_prix' && msg.auto === true;", "    const regle = false;"],
+  'ext-baisse-main': ['vinted-sync-extension/background.js', "    const regle = s === 'baisse_prix' && msg.auto === true;", "    const regle = s === 'baisse_prix';"],
   'ext-sans-calme': ['vinted-sync-extension/background.js', "    if (maintenant - Number(at) < GESTES_AUTO_CALME_MS) continue;", ''],
 };
 if (process.argv.includes('--mutations')) {
   let rouges = 0;
-  for (const [nom, [fic, avant, apres]] of Object.entries(MUTATIONS)) {
+  for (const [nom, v] of Object.entries(MUTATIONS)) {
+    // Une mutation : [fichier, avant, apres(, avant2, apres2, fichier2)] ou une LISTE d'étapes [[fichier, avant, apres], …]
+    // (un garde-fou tenu à plusieurs couches se réaffaiblit couche par couche, sinon la mutation mesure la couche d'à côté).
+    const etapes = Array.isArray(v[0]) ? v : [[v[0], v[1], v[2]], ...(v[3] ? [[v[5] || v[0], v[3], v[4]]] : [])];
+    const nl = (x) => (x == null ? x : x.replace(/\\n/g, '\n'));
+    const [fic, avant0, apres0] = etapes[0];
+    const avant = nl(avant0), apres = nl(apres0);
     const t = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-gauto-'));
     try {
       for (const x of ['api', 'src', 'package.json', 'vinted-sync-extension', 'scripts']) fs.cpSync(path.join(R, x), path.join(t, x), { recursive: true, filter: (s) => !/node_modules|\.zip$|captures/.test(s) });
       fs.symlinkSync(NM, path.join(t, 'node_modules'), 'dir');
       const p = path.join(t, fic); const s = fs.readFileSync(p, 'utf8');
       if (!s.includes(avant)) { console.log(`❌ mutation ${nom} : ancre introuvable dans ${fic}`); continue; }
+      if (s.split(avant).length !== 2) { console.log(`❌ mutation ${nom} : ancre pas unique dans ${fic}`); continue; }
       fs.writeFileSync(p, s.replace(avant, () => apres));
+      let manque = false;
+      for (const [f2, a2, b2] of etapes.slice(1)) { const p2 = path.join(t, f2); const s2 = fs.readFileSync(p2, 'utf8'); if (s2.split(nl(a2)).length !== 2) { console.log(`❌ mutation ${nom} : ancre suivante introuvable ou pas unique (${f2})`); manque = true; break; } fs.writeFileSync(p2, s2.replace(nl(a2), () => nl(b2))); }
+      if (manque) continue;
       const r = spawnSync(process.execPath, [__filename], { env: { ...process.env, AUDIT_RACINE: t }, encoding: 'utf8', timeout: 300000 });
       const sortie = r.stdout || '';
       const fini = /\d+ vert\(s\), \d+ rouge\(s\)/.test(sortie) && !/a levé/.test(sortie);
@@ -156,9 +177,9 @@ const { fauxInbound, A } = require(path.join(__dirname, '_faux-inbound.cjs'));
   });
   await essaie('G6', async () => {
     const NR = await import('file://' + path.join(R, 'api', '_lib', 'notif-redaction.js'));
-    const cas = [[{ s: 'offre_acceptee', p: 35 }], [{ s: 'contre_offre', p: 30, vers: 42 }], [{ s: 'offre_refusee', p: 20 }], [{ s: 'offre_acceptee', p: 35 }, { s: 'offre_refusee', p: 20 }], [{ s: 'reponse', p: 25 }]];
+    const cas = [[{ s: 'offre_acceptee', p: 35 }], [{ s: 'contre_offre', p: 30, vers: 42 }], [{ s: 'offre_refusee', p: 20 }], [{ s: 'offre_acceptee', p: 35 }, { s: 'offre_refusee', p: 20 }], [{ s: 'reponse', p: 25 }], [{ s: 'baisse_prix', vers: 42, num: '12' }], [{ s: 'offre_obs', vers: 38, n: 3 }]];
     const t = ['fr', 'en', 'es', 'it', 'de'].map((l) => cas.map((g) => NR.rediger({ sorte: 'gestesAuto', gestes: g }, { langue: l }))).flat();
-    dit(t.every((x) => x && x.title && x.title.length <= 40 && !/…/.test(x.title)) && new Set(t.map((x) => x.title)).size === 25, 'G6 cinq langues × cinq cas : 25 titres distincts, ≤ 40 caractères, jamais coupés', JSON.stringify(t.map((x) => x && x.title)));
+    dit(t.every((x) => x && x.title && x.title.length <= 40 && !/…/.test(x.title)) && new Set(t.map((x) => x.title)).size === 35, 'G6 cinq langues × sept cas : 35 titres distincts, ≤ 40 caractères, jamais coupés', JSON.stringify(t.map((x) => x && x.title)));
   });
   await essaie('G7', async () => {
     const { faireFond } = require(path.join(__dirname, '_fond-vm.cjs'));
@@ -178,6 +199,71 @@ const { fauxInbound, A } = require(path.join(__dirname, '_faux-inbound.cjs'));
     const n1 = await f.ctx.envoyerGestesAuto(Date.now() + 61000);
     const m2 = ((await f.ctx.chrome.storage.local.get('vrmGestesAutoPush')).vrmGestesAutoPush) || {};
     dit(n1 === 1 && appels.length === 1 && appels[0].action === 'auto' && appels[0].uid === '111' && Object.keys(appels[0]).length === 2 && !m2['111'], 'G7 après une minute de calme : UN appel `auto` (le compte seul), la note effacée', JSON.stringify([appels, m2]));
+  });
+
+  await essaie('G8', async () => {
+    prepare(); journal([{ t: T - 90000, s: 'baisse_prix', a: '5011', de: 45, vers: 42, auto: true, r: 'num:12' }]);
+    const r = await appel({ uid: '111' });
+    const p = pushes[0] || {};
+    dit(r.code === 200 && n() === 1 && /Prix baissé à 42\s€/.test(p.title || '') && /N° 12/.test(p.body || '') && /avant : 45\s€/.test(p.body || ''), 'G8 baisse par RÈGLE faite seule : « Prix baissé à 42 € » · « N° 12 · avant : 45 € » (le prix VU)', JSON.stringify(pushes));
+    prepare(); journal([{ t: T - 90000, s: 'baisse_prix', a: '5011', vers: 42, auto: true, r: 'num:12' }, { t: T - 80000, s: 'baisse_prix', a: '5012', vers: 30, auto: true, r: 'num:14' }, { t: T - 70000, s: 'baisse_prix', a: '5013', vers: 20 }]);
+    await appel({ uid: '111' });
+    dit(n() === 1 && /^(\S+ )?2 prix baissés$/.test(pushes[0].title || '') && /N° 12, N° 14/.test(pushes[0].body || ''), 'G8 deux baisses dans la minute : « 2 prix baissés » · « N° 12, N° 14 » (une baisse à la main n’est pas comptée)', JSON.stringify(pushes));
+  });
+  await essaie('G9', async () => {
+    prepare(); journal([{ t: T - 90000, s: 'repub_serie', n: 7, m: 1, a: '5020', r: 'code:interrompue num:12' }]);
+    let r = await appel({ uid: '111' });
+    let p = pushes[0] || {};
+    dit(r.code === 200 && n() === 1 && /7 articles republiés, 1 pas fait/.test(p.title || '') && /N°12 : interrompue/.test(p.body || ''), 'G9 série de l’ATELIER du panneau finie : UNE notification de fin de lot « 7 articles republiés, 1 pas fait » · « N°12 : interrompue »', JSON.stringify([r.corps, pushes]));
+    r = await appel({ uid: '111' });
+    dit(r.code === 200 && n() === 0 && /aucun geste neuf/.test(String(r.corps && r.corps.raison)), 'G9 redemandée : la même série n’est jamais dite deux fois', JSON.stringify([r.corps, pushes]));
+    prepare(); journal([{ t: T - 90000, s: 'repub_serie', n: 8, m: 0 }, { t: T - 80000, s: 'repub_serie', m: 2 }]);
+    await appel({ uid: '111' });
+    dit(n() === 1 && /8 articles republiés/.test(pushes[0].title || '') && !/pas fait/.test(pushes[0].title || ''), 'G9 tout fait : « ✅ 8 articles republiés » ; une entrée sans nombres LUS ne dit rien', JSON.stringify(pushes));
+  });
+  await essaie('G9b', async () => {
+    const X = await import('file://' + path.join(R, 'api', '_lib', 'gestes-auto-textes.js'));
+    const L1 = [{ id: 'journal_vrm_111_0123456789abcdef', e: [{ t: T - 9e4, s: 'repub_serie', m: 2 }, { t: T - 8e4, s: 'repub_serie', n: '8', m: 0 }, { t: T - 7e4, s: 'repub_serie', n: 0, m: 0 }] }];
+    const v = X.seriesNeuves({ uid: '111', lignes: L1, dits: {}, maintenant: T });
+    dit(v.length === 0, 'G9 règle : une fin de série sans nombres LUS (absents, texte, zéro article) ne dit rien', JSON.stringify(v));
+  });
+  await essaie('G10', async () => {
+    const M = await import('file://' + path.join(R, 'api', '_lib', 'gestes-auto-notif.js'));
+    const O = await import('file://' + path.join(R, 'api', '_lib', 'owner.js'));
+    const E = await import('file://' + path.join(R, 'api', '_lib', 'ebay-automatismes.js'));
+    const J = [{ at: T - 90000, moteur: 'offres', itemId: '2001', num: '12', devise: 'EUR', avantC: 4500, apresC: 3800, n: 3, etat: 'fait', compte: 'c1' }, { at: T - 80000, moteur: 'offres', itemId: '2002', num: '13', devise: 'EUR', apresC: 3000, etat: 'refuse', compte: 'c1' }];
+    const ebay = (journal) => O.contexteVendeur.run({ owner: A }, async () => { pushes.length = 0; try { P && P.oublierPrefsVues && P.oublierPrefsVues(); } catch (_) {} global.fetch = notreFetch; return M.notifierGestesEbay(journal); });
+    prepare();
+    let r = await ebay(J);
+    let p = pushes[0] || {};
+    dit(n() === 1 && /Offre à 38\s€ envoyée/.test(p.title || '') && /3 observateurs eBay/.test(p.body || '') && /N° 12/.test(p.body || ''), 'G10 eBay : offre aux observateurs faite par le moteur ⇒ « Offre à 38 € envoyée » · « à 3 observateurs eBay · N° 12 » (un refus d’eBay n’est pas dit)', JSON.stringify([r, pushes]));
+    r = await ebay(J);
+    dit(n() === 0 && r && r.n === 0 && /aucun geste neuf/.test(r.raison || ''), 'G10 eBay : le passage suivant ne la redit pas (même registre vrm_auto_dit, relu avant)', JSON.stringify([r, pushes]));
+    prepare(); r = await ebay([{ ...J[0], devise: 'USD' }]);
+    dit(n() === 1 && !/\d/.test(pushes[0].title || ''), 'G10 eBay : une offre en dollars ⇒ aucun montant (jamais converti)', JSON.stringify(pushes));
+    // Le VRAI passage du moteur appelle la notification pour chaque vendeur traité, avec SON journal relu.
+    prepare(); const vus = [];
+    await E.passageAutomatismesEbay({ lire: async () => [{ owner: A }], lireDonnee: async () => ({ journal: J }), modifierDonnee: async () => true, lireReglageVendeur: async () => null, accessToken: async () => null,
+      lireComptes: async () => ({}), comptesActifs: () => [], lireProjection: async () => null, maintenant: T, budgetMs: 60000, notifierGestes: async (o, j) => { vus.push([o, Array.isArray(j) ? j.length : null]); } });
+    dit(vus.length === 1 && vus[0][0] === A && vus[0][1] === 2, 'G10 eBay : le passage du moteur remet SON journal à la notification, une fois par vendeur', JSON.stringify(vus));
+  });
+  await essaie('G11', async () => {
+    const { faireFond } = require(path.join(__dirname, '_fond-vm.cjs'));
+    const f = await faireFond({ src: path.join(R, 'vinted-sync-extension', 'background.js'), connecte: true });
+    const a = { uid: '111', ids: ['5001', '5002', '5003'], i: 3, etat: 'finie', lanceLe: 1000, paires: { 5001: { etape: 'fait' }, 5002: { etape: 'fait' }, 5003: { etape: 'planifiee' } } };
+    const r0 = await f.ctx.atelierDireFin(a);
+    a.paires['5003'] = { etape: 'arret', code: 'interrompue' }; a.etat = 'arretee'; a.arret = { id: '5003', code: 'interrompue' };
+    const r1 = await f.ctx.atelierDireFin(a);
+    const r2 = await f.ctx.atelierDireFin(a);
+    const st = await f.ctx.chrome.storage.local.get(['vrmJournal', 'vrmGestesAutoPush']);
+    const es = ((st.vrmJournal || {})['111'] || []).filter((e) => e.s === 'repub_serie');
+    dit(r0 === false && r1 === true && r2 === false && es.length === 1 && es[0].n === 2 && es[0].m === 1 && /code:interrompue/.test(es[0].r || '') && (st.vrmGestesAutoPush || {})['111'], 'G11 extension : la série attend sa mise en ligne programmée, puis UNE entrée « repub_serie » (2 faites, 1 pas faite, son code), jamais deux ; l’appel au serveur est noté', JSON.stringify([r0, r1, r2, es, st.vrmGestesAutoPush]));
+    // La baisse de SA RÈGLE : le vrai chemin du journal (`journalCommande`, appelé par `prixAttExecuter`) ; une baisse à la main, non.
+    await f.ctx.journalCommande({ cmd: 'baisserPrixVinted', uid: '111', id: '5031', auto: true, num: '12' }, { etape: 'fait', ancien: 45, prixVu: 42 });
+    await f.ctx.journalCommande({ cmd: 'baisserPrixVinted', uid: '111', id: '5032', num: '13' }, { etape: 'fait', ancien: 45, prixVu: 40 });
+    const jb = (((await f.ctx.chrome.storage.local.get('vrmJournal')).vrmJournal || {})['111'] || []).filter((e) => e.s === 'baisse_prix');
+    const auto = jb.filter((e) => e.auto === true);
+    dit(jb.length === 2 && auto.length === 1 && auto[0].a === '5031' && auto[0].vers === 42 && auto[0].r === 'num:12', 'G11 extension : une baisse de la RÈGLE (et elle seule) est un geste « fait seul » au journal, avec le prix RELU et son N°', JSON.stringify(jb));
   });
 
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);

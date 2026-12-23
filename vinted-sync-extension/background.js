@@ -29194,6 +29194,7 @@ async function atelierApresMiseEnLigne(job, r) {
       a.etat = 'arretee'; a.finLe = t; a.arret = { id, code, raison: a.paires[id].raison };
     }
     await chrome.storage.local.set({ [ATELIER_CLE]: a });
+    await atelierDireFin(a);
     if (a.etat === 'finie' && a.ids.every((x) => a.paires[x] && a.paires[x].etape === 'fait')) sansRejet(publierRetour(reussiteRetour('republier', { n: a.ids.length, heure: t }), { origine: 'clic', uid: a.uid, cible: id }), 'retour');
   } catch (_) {} finally { _atelierEnVol = false; }
 }
@@ -29841,7 +29842,7 @@ function publierJaugeVisite(uid) {
 const JOURNAL_LIGNE = 'journal_vrm_';
 const JOURNAL_MAX = 300, JOURNAL_JOURS = 30;
 // (11 nov., 5.340) Le mode vacances posé / retiré, seulement relu chez Vinted (`mettreVacancesVinted`, étape « fait »).
-const JOURNAL_SORTES = ['plage_favoris_elargie', 'prix_mini_pose', 'favori_auto_saute', 'repub_pause_verif', 'prix_bloque', 'favori_reponse', 'republiee', 'brouillon', 'mise_en_ligne', 'modifiee', 'baisse_prix', 'favori', 'offre_acceptee', 'offre_refusee', 'contre_offre', 'reponse', 'bordereau', 'vacances_on', 'vacances_off', 'masquee', 'demasquee', 'message_acheteur', 'evaluation', 'stock_auto', 'supprimee'];   // 5.410.4 : après-vente, stock auto, suppression sur SON toucher (dressing)   // 5.409 : masquée (vendue ailleurs) / démasquée (vente annulée), relu
+const JOURNAL_SORTES = ['repub_serie', 'plage_favoris_elargie', 'prix_mini_pose', 'favori_auto_saute', 'repub_pause_verif', 'prix_bloque', 'favori_reponse', 'republiee', 'brouillon', 'mise_en_ligne', 'modifiee', 'baisse_prix', 'favori', 'offre_acceptee', 'offre_refusee', 'contre_offre', 'reponse', 'bordereau', 'vacances_on', 'vacances_off', 'masquee', 'demasquee', 'message_acheteur', 'evaluation', 'stock_auto', 'supprimee'];   // 5.410.4 : après-vente, stock auto, suppression sur SON toucher (dressing)   // 5.409 : masquée (vendue ailleurs) / démasquée (vente annulée), relu
 function entreeJournal(sorte, extra, t) {
   if (!JOURNAL_SORTES.includes(sorte)) return null;
   const e = { t: Number(t) || Date.now(), s: sorte };
@@ -29862,6 +29863,8 @@ function entreeJournal(sorte, extra, t) {
   // 5.437 : la raison d'une contre-offre (des CODES : « ecart:15 tour:1/3 arrondi:95 », jamais un nom) ; un nombre (n).
   if (typeof x.r === 'string' && /^[a-z0-9:/., -]{1,160}$/i.test(x.r)) e.r = x.r;
   if (Number.isInteger(x.n) && x.n >= 0 && x.n <= 100000) e.n = x.n;
+  // 5.791 : un second nombre (m) — la fin d'une série de l'atelier : n faites, m pas faites.
+  if (Number.isInteger(x.m) && x.m >= 0 && x.m <= 100000) e.m = x.m;
   return e;
 }
 let _chaineJournal = Promise.resolve();
@@ -29869,7 +29872,7 @@ let _chaineJournal = Promise.resolve();
 //    Le compte est noté avec l'heure du DERNIER geste ; une minute de calme après ⇒ `/api/push { action: 'auto', uid }` (le
 //    serveur relit le journal, ne dit chaque geste qu'une fois, regroupe). Un réveil manqué (worker tué) est rattrapé au tour du
 //    bilan (30 min) : la note reste tant que le serveur n'a pas répondu 200.
-const GESTES_AUTO_SORTES = ['offre_acceptee', 'offre_refusee', 'contre_offre', 'reponse'];
+const GESTES_AUTO_SORTES = ['offre_acceptee', 'offre_refusee', 'contre_offre', 'reponse', 'baisse_prix'];
 const GESTES_AUTO_PUSH = 'vrmGestesAutoPush';
 const GESTES_AUTO_CALME_MS = 60000;
 let _gesteAutoMinuteur = null;
@@ -29918,7 +29921,7 @@ function noterJournal(uid, sorte, extra) {
       const moi = await idNavigateur();
       // 5.791 (`gestesauto`) : un geste fait SEUL sur une offre ou un message ⇒ la notification « ce que VRM a fait », une minute
       //    après le dernier (regroupés) ; le serveur relit CE journal (jamais ce qui est envoyé ici).
-      if (!vcJ && e.auto === true && GESTES_AUTO_SORTES.includes(e.s) && !(e.s === 'reponse' && /essai/.test(String(e.r || '')))) gesteAutoFait(u);
+      if (!vcJ && ((e.auto === true && GESTES_AUTO_SORTES.includes(e.s) && !(e.s === 'reponse' && /essai/.test(String(e.r || '')))) || e.s === 'repub_serie')) gesteAutoFait(u);
       if (moi) { try { await supabaseUpsert('app_data', [{ id: vcJ ? `journal_vc_${vcJ[1]}_${moi}` : `${JOURNAL_LIGNE}${u}_${moi}`, data: { uid: u, nav: moi, v: CODE_VERSION, at: new Date().toISOString(), e: cur[u].map((y) => entreeJournal(y.s, y, y.t)).filter(Boolean) } }], 'id'); } catch (_) {} }
       return true;
     } catch (_) { return false; }
@@ -29944,7 +29947,11 @@ async function journalCommande(msg, r) {
     const s = sorteCommande(msg && msg.cmd, r);
     if (!s) return;
     const id = msg.cmd === 'publierBrouillon' ? (r.itemId || undefined) : msg.cmd === 'creerVintedFiche' ? r.draftId : msg.id;
-    await noterJournal(msg.uid, s, { a: id, b: r.nouvelId, de: r.ancien, vers: s === 'baisse_prix' ? r.prixVu : r.nouveau });
+    // 5.791 (`gestesauto`) : une baisse de SA RÈGLE (`msg.auto`, posé par `prixAttExecuter` pour la source « regle » seule) est un
+    //    geste « fait seul » : la notification « Prix baissé à 42 € · N° 12 » (le prix RELU, `r.prixVu` ; pas relu ⇒ aucun chiffre).
+    const regle = s === 'baisse_prix' && msg.auto === true;
+    const numR = regle && /^[A-Za-z0-9-]{1,12}$/.test(String(msg.num || '')) ? 'num:' + String(msg.num) : '';
+    await noterJournal(msg.uid, s, { a: id, b: r.nouvelId, de: r.ancien, vers: s === 'baisse_prix' ? r.prixVu : r.nouveau, ...(regle ? { auto: true } : {}), ...(numR ? { r: numR } : {}) });
   } catch (_) {}
 }
 // (11 nov., 5.340) Le mode vacances : la sorte vient de l'état RELU (`r.vacances`), jamais de la demande.
@@ -35566,7 +35573,7 @@ async function atelierRepubTick(maintenant = Date.now()) {
     }
     { const pv = await atelierVerifAvantSuite(a, maintenant); if (pv) return pv; }   // 5.437 : une paire en vérification chez Vinted
     const id = a.ids[a.i];
-    if (!id) { a.etat = 'finie'; a.finLe = maintenant; await chrome.storage.local.set({ [ATELIER_CLE]: a }); return { etat: 'finie' }; }
+    if (!id) { a.etat = 'finie'; a.finLe = maintenant; await chrome.storage.local.set({ [ATELIER_CLE]: a }); await atelierDireFin(a); return { etat: 'finie' }; }
     // 5.464 (`repubsansrisque`) : la paire était « en cours » quand le service worker est mort (navigateur fermé, Chrome qui
     //    le tue) — `_atelierEnVol` est neuf. Elle n'est JAMAIS relancée de zéro : la série s'arrête sur elle, son étape
     //    prouvée est dite, et SON « Reprendre » la finit depuis là (rien de fait n'est refait).
@@ -35576,10 +35583,11 @@ async function atelierRepubTick(maintenant = Date.now()) {
       a.paires[id] = { etape: 'arret', at: maintenant, code: 'interrompue', derniere: ev ? ev.derniere : '', ...(ev && ev.cachee ? { cachee: true } : {}), raison: "Interrompue en route (navigateur fermé ou extension arrêtée) : « Reprendre » la finit depuis là." };
       a.etat = 'arretee'; a.finLe = maintenant; a.arret = { id, code: 'interrompue', raison: a.paires[id].raison };
       await chrome.storage.local.set({ [ATELIER_CLE]: a });
+      await atelierDireFin(a);
       return { etat: 'interrompue', id };
     }
     // 5.438 (`precieux`) : il a dit « compte précieux » PENDANT la série ⇒ la paire suivante ne part pas (celle en cours est finie).
-    if (a.ids.length > 1 && a.i > 0) { const pb = await precieuxBloque(a.uid, 'repub-serie'); if (pb) { a.etat = 'arretee'; a.finLe = maintenant; a.arret = { id, code: 'precieux', raison: pb.raison }; await chrome.storage.local.set({ [ATELIER_CLE]: a }); return { etat: 'precieux' }; } }
+    if (a.ids.length > 1 && a.i > 0) { const pb = await precieuxBloque(a.uid, 'repub-serie'); if (pb) { a.etat = 'arretee'; a.finLe = maintenant; a.arret = { id, code: 'precieux', raison: pb.raison }; await chrome.storage.local.set({ [ATELIER_CLE]: a }); await atelierDireFin(a); return { etat: 'precieux' }; } }
     let m = null; try { m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num']); } catch (_) { m = null; }
     const fiche = (m && m.vinted_annonce_numeros || {})[id] || {};
     const pl = m ? plancherBaisse(fiche, m.vinted_buyprice_by_num) : null;
@@ -35610,8 +35618,33 @@ async function atelierRepubTick(maintenant = Date.now()) {
       if (a2.etat === 'finie' && a2.ids.every((x) => a2.paires[x] && a2.paires[x].etape === 'fait')) sansRejet(publierRetour(reussiteRetour('republier', { n: a2.ids.length, heure: Date.now() }), { origine: 'clic', uid: a.uid, cible: id }), 'retour');
     }
     await chrome.storage.local.set({ [ATELIER_CLE]: a2 });
+    await atelierDireFin(a2);
     return { etat: a2.etat, id, fait };
   } finally { _atelierEnVol = false; }
+}
+// <atelier-fin-notif> 5.791 (`gestesauto`, Julien : « pareil pour les séries de republication ») LA FIN D'UNE SÉRIE de l'atelier
+//    du panneau : finie ou arrêtée, ET plus aucune paire en cours ni en mise en ligne programmée (la dernière dira) ⇒ UNE entrée
+//    `repub_serie` au journal (n = paires RELUES en ligne, m = le reste ; code + N° de la paire arrêtée), une fois par issue
+//    (`finDite`). Le serveur en fait la notification de fin de lot (api/_lib/gestes-auto-notif.js, `notifierSeries`).
+async function atelierDireFin(a) {
+  try {
+    if (!a || !['finie', 'arretee'].includes(a.etat) || !Array.isArray(a.ids) || !a.ids.length || !/^\d{1,20}$/.test(String(a.uid || ''))) return false;
+    const ps = a.ids.map((id) => (a.paires || {})[id]);
+    if (ps.some((p) => p && (p.etape === 'cours' || p.etape === 'planifiee'))) return false;
+    const faits = ps.filter((p) => p && p.etape === 'fait').length;
+    const pas = a.ids.length - faits;
+    const sig = `${Number(a.lanceLe) || 0}:${faits}:${pas}`;
+    if (a.finDite === sig) return false;
+    a.finDite = sig;
+    await chrome.storage.local.set({ [ATELIER_CLE]: a });
+    const idA = pas ? String((a.arret && a.arret.id) || a.ids.find((id) => !((a.paires || {})[id] && a.paires[id].etape === 'fait')) || '') : '';
+    let num = '';
+    if (idA) { try { const m = await lireMain(['vinted_annonce_numeros']); const n = String((((m && m.vinted_annonce_numeros) || {})[idA] || {}).numero || ''); if (/^[A-Za-z0-9-]{1,12}$/.test(n)) num = n; } catch (_) {} }
+    const code = idA ? String((a.arret && a.arret.code) || ((a.paires || {})[idA] || {}).code || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40) : '';
+    const r = [code ? 'code:' + code : '', num ? 'num:' + num : ''].filter(Boolean).join(' ');
+    await noterJournal(String(a.uid), 'repub_serie', { n: faits, m: pas, ...(idA ? { a: idA } : {}), ...(r ? { r } : {}) });
+    return true;
+  } catch (_) { return false; }
 }
 async function atelierReprendre(msg, sender) {
   const o = ongletCarte(sender);
@@ -35632,6 +35665,7 @@ async function atelierReprendre(msg, sender) {
   a2.paires[id] = { etape: fait ? 'fait' : 'arret', at: Date.now(), raison: String((r && (r.raison || r.error)) || (fait ? '' : 'sans réponse')).slice(0, 200), nouvelId: r && r.nouvelId ? String(r.nouvelId) : '', ...(fait ? {} : { code: String((r && r.code) || (r && r.etape) || 'sans-reponse').slice(0, 40), derniere: ev ? ev.derniere : '', ...(ev && ev.cachee ? { cachee: true } : {}), ...(ev && ev.etat === 'intacte' ? { intacte: true } : {}) }), ...(await preuvesDuBilan(id)) };
   if (fait && a2.etat === 'arretee' && a2.ids[a2.i] === id) { a2.i += 1; a2.etat = a2.i < a2.ids.length ? 'cours' : 'finie'; a2.prochain = Date.now() + a2.espacement.min * 60000; delete a2.arret; }
   try { await chrome.storage.local.set({ [ATELIER_CLE]: a2 }); } catch (_) {}
+  await atelierDireFin(a2);
   return { ok: fait, atelier: a2, raison: fait ? '' : a2.paires[id].raison };
 }
 // 5.464 (`repubsansrisque`) : « Reprendre » une republication PAS FINIE du panneau (« À finir »), hors de l'atelier : SON toucher,

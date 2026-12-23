@@ -55,7 +55,7 @@ export default {
   "notifFam.court.essouffle": "Höchstens einmal am Tag.",
   "notifFam.court.baisse": "Eine pro Anzeige und Zeitraum.",
   "notifFam.titre.automatismes": "Was VRM allein erledigt",
-  "notifFam.quoi.automatismes": "VRM hat ein Angebot angenommen oder abgelehnt, ein Gegenangebot oder eine Antwort allein gesendet: was getan wurde, mit Preis. Gebündelt.",
+  "notifFam.quoi.automatismes": "VRM hat allein ein Angebot angenommen oder abgelehnt, ein Gegenangebot, eine Antwort oder ein Angebot an eBay-Beobachter gesendet oder einen Preis nach deiner Regel gesenkt: was getan wurde, mit Preis. Gebündelt.",
   "notifFam.court.automatismes": "Angebot von VRM angenommen, mit Preis.",
   "notifFam.titre.parrainage": "Empfehlungen",
   "notifFam.quoi.parrainage": "Ein Geworbener hat bezahlt (einmal pro Rechnung), eine Einnahme wird verfügbar, ein Geworbener wechselt zu einem höheren Angebot. Nie eine E-Mail.",

@@ -55,7 +55,7 @@ export default {
   "notifFam.court.essouffle": "Al massimo una volta al giorno.",
   "notifFam.court.baisse": "Una per annuncio e per periodo.",
   "notifFam.titre.automatismes": "Cosa fa VRM da solo",
-  "notifFam.quoi.automatismes": "VRM ha accettato o rifiutato un’offerta, inviato una controfferta o una risposta da solo: cosa è stato fatto, con il prezzo. Raggruppato.",
+  "notifFam.quoi.automatismes": "VRM ha accettato o rifiutato un’offerta, inviato una controfferta, una risposta o un’offerta agli osservatori eBay, o abbassato un prezzo con la tua regola, da solo: cosa è stato fatto, con il prezzo. Raggruppato.",
   "notifFam.court.automatismes": "Offerta accettata da VRM, con il prezzo.",
   "notifFam.titre.parrainage": "Inviti",
   "notifFam.quoi.parrainage": "Un invitato ha pagato (una volta per fattura), un guadagno è disponibile, un invitato passa a un’offerta superiore. Mai un’e-mail.",

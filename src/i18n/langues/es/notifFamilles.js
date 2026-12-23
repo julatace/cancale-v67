@@ -55,7 +55,7 @@ export default {
   "notifFam.court.essouffle": "Como mucho una vez al día.",
   "notifFam.court.baisse": "Una por anuncio y por periodo.",
   "notifFam.titre.automatismes": "Lo que VRM hace solo",
-  "notifFam.quoi.automatismes": "VRM aceptó o rechazó una oferta, envió una contraoferta o una respuesta solo: lo que se hizo, con el precio. Agrupado.",
+  "notifFam.quoi.automatismes": "VRM aceptó o rechazó una oferta, envió una contraoferta, una respuesta o una oferta a observadores de eBay, o bajó un precio por tu regla, solo: lo que se hizo, con el precio. Agrupado.",
   "notifFam.court.automatismes": "Oferta aceptada por VRM, con el precio.",
   "notifFam.titre.parrainage": "Apadrinamiento",
   "notifFam.quoi.parrainage": "Un ahijado ha pagado (una vez por factura), una ganancia está disponible, un ahijado sube de oferta. Nunca un e-mail.",
