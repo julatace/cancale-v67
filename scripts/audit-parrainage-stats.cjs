@@ -79,10 +79,11 @@ global.fetch = async (url, o = {}) => {
   const an = pg({ statut: 'active', plan: 'pro', fin_periode: dans10 }, off('pro', 'annuel'));
   const anExt = pg({ statut: 'active', plan: 'extension', fin_periode: dans10 }, off('extension', 'annuel'));
   const essai = pg({ statut: 'trialing', plan: 'extension', fin_periode: dans10 }, off('extension', 'mensuel', 'trialing'));
-  dit(ext.centimes === 200 && pro.centimes === 400 && an.centimes === 4000 && anExt.centimes === 2000 && essai.centimes === 180, 'Extension 2 €, Toutes 4 €, annuels 20 € et 40 €, essai (1re facture à −10 %) 1,80 €', [ext.centimes, pro.centimes, anExt.centimes, an.centimes, essai.centimes]);
+  // (23 déc., train app 6) Grille ,99 : 20 % du payé, arrondi au centime INFÉRIEUR (décision confirmée) ; l'année = SON prix.
+  dit(ext.centimes === 199 && pro.centimes === 399 && an.centimes === 3999 && anExt.centimes === 1999 && essai.centimes === 179, 'Extension 1,99 €, Tout VRM 3,99 €, annuels 19,99 € et 39,99 €, essai (1re facture à −10 % : 8,99 €) 1,79 €', [ext.centimes, pro.centimes, anExt.centimes, an.centimes, essai.centimes]);
   dit([ext, pro, an, essai].every((x) => x.estimation === true && x.date === dans10.slice(0, 10)), 'chacun est une ESTIMATION, à la date de la prochaine facture');
-  const viaPaiements = S.offreDuFilleul({ statut: 'active', plan: 'pro', fin_periode: dans10 }, null, [{ facture_centimes: 20000, paye_le: iso(NOW - 20 * J) }]);
-  dit(viaPaiements.intervalle === 'annuel' && viaPaiements.partCentimes === 4000, 'sans offre notée, l’année se lit sur son dernier paiement (200 € ⇒ annuel, 40 €)', viaPaiements);
+  const viaPaiements = S.offreDuFilleul({ statut: 'active', plan: 'pro', fin_periode: dans10 }, null, [{ facture_centimes: 19999, paye_le: iso(NOW - 20 * J) }]);
+  dit(viaPaiements.intervalle === 'annuel' && viaPaiements.partCentimes === 3999, 'sans offre notée, l’année se lit sur son dernier paiement (199,99 € ⇒ annuel, 39,99 €)', viaPaiements);
   const lancement = pg({ statut: 'active', plan: 'pro', fin_periode: dans10 }, off('pro', 'mensuel'), [{ facture_centimes: 1800, paye_le: iso(NOW - 20 * J) }, { facture_centimes: 1800, paye_le: iso(NOW - 50 * J) }]);
   dit(lancement.centimes === 360, 'une remise à vie (deux paiements à 18 €) : le prochain suit ce qu’il paie VRAIMENT (3,60 €)', lancement);
   const resilie = pg({ statut: 'active', plan: 'pro', fin_periode: dans10, annule_fin_periode: true }, off('pro', 'mensuel'));
@@ -90,7 +91,7 @@ global.fetch = async (url, o = {}) => {
   const sansDate = pg({ statut: 'active', plan: 'pro', fin_periode: null }, off('pro', 'mensuel'));
   dit(resilie.centimes === null && resilie.raison === 'resilie' && arrete.centimes === null && sansDate.centimes === null && sansDate.raison === 'pas-su', 'résilié ⇒ rien (« s’arrête »), arrêté ⇒ rien, date inconnue ⇒ « — »', [resilie, arrete, sansDate]);
   const tot = S.prochainsGains([{ rang: 1, prochain: ext }, { rang: 2, prochain: pro }, { rang: 3, prochain: sansDate }, { rang: 4, prochain: resilie }]);
-  dit(tot.estimation === true && tot.auMoinsCentimes === 600 && tot.nInconnus === 1 && tot.lignes.length === 2, 'le total s’écrit « au moins » 6 € (estimation), l’inconnu compté à part, le résilié absent', tot);
+  dit(tot.estimation === true && tot.auMoinsCentimes === 598 && tot.nInconnus === 1 && tot.lignes.length === 2, 'le total s’écrit « au moins » 5,98 € (estimation), l’inconnu compté à part, le résilié absent', tot);
 
   console.log('\n── T3 la courbe de la cagnotte : cumul par mois');
   const etats = [

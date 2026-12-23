@@ -18,14 +18,16 @@
 //    un fait ») : chacun « s'il paie », le total « au moins », un inconnu « — » et compté à part (`nInconnus`).
 // ═══════════════════════════════════════════════════════════════════════════
 import { gainDeFacture, gainNet, REMISE_FILLEUL_POURCENT } from './parrainage-regle.js';
-import { PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES } from './plan-offres.js';
+import { PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES, PRIX_ANNUEL_CENTIMES } from './plan-offres.js';
 // (22 déc., fusion des offres finales du 21 déc.) `solo` n'est plus vendu ; un ANCIEN abonnement à 15,00 € garde son prix
 // (sa clé Stripe `vrm_solo_mensuel`, plan-regle.js) : le chiffre ici est celui de cette ancienne grille, jamais inventé.
 const PRIX_ANCIEN_SOLO_CENTIMES = 1500;
 
-export const PLANS_PARRAIN = ['gratuit', 'extension', 'solo', 'pro'];
-// Le prix MENSUEL de chaque offre (centimes) ; l'année = 10 × le mois (CGV du 20 déc.).
-export const PRIX_MOIS = Object.freeze({ gratuit: 0, extension: PRIX_EXTENSION_CENTIMES, solo: PRIX_ANCIEN_SOLO_CENTIMES, pro: PRIX_PRO_CENTIMES });
+export const PLANS_PARRAIN = ['gratuit', 'extension', 'solo', 'pro', 'illimite'];
+// Le prix MENSUEL de chaque offre (centimes). (23 déc., train app 6) L'année = SON prix (plan-offres.js
+// `PRIX_ANNUEL_CENTIMES` : 99,99 / 199,99 / 249,99 €), plus « 10 × le mois » (99,90 €, un prix qui n'existe pas) ;
+// l'ancien solo garde 10 × son mois (sa grille du 20 déc.). 24,99 € (`illimite`) compté comme les autres.
+export const PRIX_MOIS = Object.freeze({ gratuit: 0, extension: PRIX_EXTENSION_CENTIMES, solo: PRIX_ANCIEN_SOLO_CENTIMES, pro: PRIX_PRO_CENTIMES, illimite: PRIX_ILLIMITE_CENTIMES });
 export const MOIS_PAYES_PAR_AN = 10;
 const VIVANTS = ['active', 'past_due'];
 const JOUR = 86400000;
@@ -37,7 +39,8 @@ export function prixOffre(plan, intervalle = 'mensuel') {
   const p = planPropre(plan);
   if (!p) return null;
   const m = PRIX_MOIS[p];
-  return intervallePropre(intervalle) === 'annuel' ? m * MOIS_PAYES_PAR_AN : m;
+  if (intervallePropre(intervalle) !== 'annuel') return m;
+  return PRIX_ANNUEL_CENTIMES && PRIX_ANNUEL_CENTIMES[p] > 0 ? PRIX_ANNUEL_CENTIMES[p] : m * MOIS_PAYES_PAR_AN;
 }
 // Ce que l'offre rapporte au parrain PAR MOIS (l'année ramenée au mois : 20 % de 100 € / 12) — pour comparer deux offres.
 export const partParMois = (plan, intervalle) => {
