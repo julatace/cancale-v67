@@ -62,7 +62,13 @@ const clocheVisible = (pg) => pg.locator(CLOCHE).filter({ visible: true }).first
 // « Notifications envoyées » (`data-np-voir-centre`). Rend le chemin pris et la taille de la dernière cible touchée.
 async function ouvrirCentre(pg, { parParametres = false } = {}) {
   const c = clocheVisible(pg);
-  if (!parParametres && await c.count()) { const bb = await c.boundingBox().catch(() => null); await c.click(); return { par: 'cloche', bb }; }
+  if (!parParametres && await c.count()) {
+    const bb = await c.boundingBox().catch(() => null); await c.click();
+    // (23 déc.) au téléphone le rond qui porte le nombre est le rond grille : il ouvre le Menu, dont la rangée en tête ouvre le centre
+    const ouvert = await pg.waitForSelector('[data-centre-notifs]', { timeout: 1500 }).then(() => true, () => false);
+    if (!ouvert) { const r = pg.locator('[data-menu-ouvrir-centre]').filter({ visible: true }).first(); await r.waitFor({ state: 'visible', timeout: 4000 }).catch(() => {}); if (await r.count()) { await r.click(); return { par: 'cloche-menu', bb }; } }
+    return { par: 'cloche', bb };
+  }
   // chaque marche se montre après une feuille qui s'ouvre (le Menu charge son style à la demande) : on l'attend, jusqu'à 4 s
   const vis = async (sel, attendre = 4000) => { const l = pg.locator(sel).filter({ visible: true }).first(); if (attendre) await l.waitFor({ state: 'visible', timeout: attendre }).catch(() => {}); return (await l.count()) ? l : null; };
   let voir = await vis('[data-np-voir-centre]', 0);

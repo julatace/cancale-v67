@@ -18214,11 +18214,17 @@ function BarreHaut({ champ, poserSlot, ronds = null }) {
 // et la cloche avec son nombre (publié par la cloche de la coque, src/notifsCompte.js) — comme l'en-tête d'Aujourd'hui.
 // (30 nov., coque-ordi-boutons) `sansLoupe` : un écran qui porte SA recherche (ECRANS_AVEC_RECHERCHE — Annonces, Messages…) n'a pas
 // une seconde loupe au-dessus de son champ (un doublon, §7) ; ⌘K et « / » ouvrent toujours la recherche globale.
-function RondsBarreHaut({ onChercher, sansLoupe = false }) {
-  const hl = useHorsLigneEtat();
+// (23 déc., finitions — décision réversible) LE nombre de notifications non lues, pour tout rond qui le porte : la cloche de
+// l'ordinateur, le rond grille du téléphone et la rangée « Notifications » du Menu. Une seule source (src/notifsCompte.js, publiée par
+// la cloche de la coque) ; 0 si rien à montrer OU pas su (jamais une pastille inventée).
+function useNbNotifsNonLues() {
   const [n, setN] = React.useState(() => notifsNonLues());
   React.useEffect(() => suivreNotifsNonLues((v) => setN(v)), []);
-  const nb = Number.isFinite(n) && n > 0 ? n : 0;
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+function RondsBarreHaut({ onChercher, sansLoupe = false }) {
+  const hl = useHorsLigneEtat();
+  const nb = useNbNotifsNonLues();
   return (
     <div className="vrm-barre-haut-ronds" data-barre-haut-ronds="">
       {sansLoupe ? null : <Natif.BoutonIcone libelle={tr('menu.chercher')} icone={<Icon name="search" size={18}/>} onClick={onChercher} className="n-tb-rond" attrs={{ 'data-tete-chercher': '', 'data-recherche-zone': '' }}/>}
@@ -19247,6 +19253,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // (9 déc., v4) la rangée « Menu » des feuilles « ⋯ »
   React.useEffect(() => { const f = () => { revenirSurOnglet(); if (setTab) setTab('menu'); }; window.addEventListener('vrm:v4-menu', f); return () => window.removeEventListener('vrm:v4-menu', f); });
   const nAlertesV4 = useNombreAlertes();   // (9 déc., v4) un point sur la bulle Messages d'Aujourd'hui quand il y a quelque chose à régler
+  const nbNotifsV4 = useNbNotifsNonLues();   // (23 déc.) le nombre porté par le rond grille
   const horsLigneTete = useHorsLigneEtat();   // (9 déc., hors ligne propre) un point GRIS sur la bulle qui porte les alertes, aucun bandeau
   const uid = (AUTH.user && AUTH.user.id) || '';
   const natif = ECRANS_NATIFS.has(tab);
@@ -19388,8 +19395,11 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
       if (pris) return; revenirSurOnglet(); if (setTab) setTab('menu'); };
   const rondMenu = <Natif.BoutonIcone libelle={tr('menu.ouvrirCompte') + (horsLigneTete ? ' · ' + tr('fluide.horsLigne') : '')} icone={<Natif.IconeV3 nom="points" taille={18}/>} onClick={ouvrirPlusV4}
     attrs={{ 'data-n-coque-plus': '', 'data-n-coque-compte': '', 'data-v4-rond': 'menu', 'data-hors-ligne-point': horsLigneTete ? '' : undefined }} pastille={etat && etat.ton === 'ambre' ? <><span className="n-coin-point" aria-hidden="true"/>{pointHL}</> : pointHL}/>;
-  const rondGrille = <Natif.BoutonIcone libelle={tr('v4.menu')} icone={<Natif.IconeV3 nom="grille" taille={18}/>} onClick={() => { revenirSurOnglet(); if (setTab) setTab('menu'); }}
-    attrs={{ 'data-v4-rond': 'grille', 'data-v4-grille-menu': '' }}/>;
+  // (23 déc., finitions) Au téléphone, aucun rond ne disait les notifications non lues : le rond grille porte leur nombre (pastille
+  // sobre, rien à 0 ni quand ce n'est pas su) ; le Menu ouvre le centre d'un toucher (rangée « Notifications » en tête).
+  const rondGrille = <Natif.BoutonIcone libelle={tr('v4.menu') + (nbNotifsV4 ? ' · ' + tr('tete.notifsN', { n: nbNotifsV4 }) : '')} icone={<Natif.IconeV3 nom="grille" taille={18}/>} onClick={() => { revenirSurOnglet(); if (setTab) setTab('menu'); }}
+    pastille={nbNotifsV4 ? <span className="n-tb-rond-n" aria-hidden="true">{nbNotifsV4 > 9 ? '9+' : String(nbNotifsV4)}</span> : null}
+    attrs={{ 'data-v4-rond': 'grille', 'data-v4-grille-menu': '', 'data-tete-cloche': String(nbNotifsV4) }}/>;
   const rondScanner = sansCompteTete ? null : <Natif.BoutonIcone libelle={tr('scan.u.bouton')} icone={<Natif.IconeV3 nom="scan" taille={18}/>} onClick={() => ouvrirRetrouver('tete')} attrs={{ 'data-n-tete-scanner': '', 'data-scan-universel': 'tete', 'data-v4-rond': 'scanner' }}/>;
   // (9 déc., v4) les ronds de Messages et d'E-mails : le « ⋯ » envoie `vrm:v4-plus` (l'écran ouvre SA feuille), la loupe de Messages
   // `vrm:v4-chercher` (l'écran ouvre SA recherche). Retours n'a aucun rond (maquette 46).
@@ -19595,6 +19605,7 @@ const menuEstOngletPlus = (choix) => !!(choix && choix.barre && choix.barre.plus
 function BarreCoqueMenu({ children }) { const c = useOngletsChoix(OUTILS_ONGLETS); return menuEstOngletPlus(c) ? children : null; }
 function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = false, etats = null, sombre = false, basculerSombre = null }) {
   useProfilVendeur(); useEcransVusTick(); useEtatActionsVu();
+  const nbNotifsMenu = useNbNotifsNonLues();   // (23 déc.) la rangée « Notifications · N » en tête
   const proprioMenu = useEstProprietaire();   // (22 déc.) l'entrée « Administration », propriétaire seul
   const montants = useMontantsCaches();
   const presentation = usePresentation();
@@ -19623,6 +19634,12 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
   if (!cssPret) return null;
   return (
     <div className="n-menu n-menu-v4" data-n-menu="" data-n-feuille-plus="" data-onglets-plus={groupePlus ? '1' : '0'}>
+      {/* (23 déc., finitions — décision réversible) Le centre de notifications en tête du Menu : 2 touchers au téléphone (rond grille,
+          puis cette rangée) au lieu de 3 par Paramètres. Le nombre vient de la même source que la cloche ; rien à 0 ni pas su. */}
+      <Natif.Groupe attrs={{ 'data-n-menu-notifs': String(nbNotifsMenu) }}>
+        <Natif.Rangee titre={nbNotifsMenu ? tr('menu.notifications') + ' · ' + (nbNotifsMenu > 99 ? '99+' : String(nbNotifsMenu)) : tr('menu.notifications')} icone={<Icon name="bell2" size={22}/>} fin="chevron"
+          onClick={ouvrirCentreNotifs} attrs={{ 'data-n-plus-entree': 'notifications', 'data-menu-ouvrir-centre': '' }}/>
+      </Natif.Groupe>
       {/* (19 déc., extension-etat-visible) l'état de l'extension, atteignable de chaque onglet : un toucher ⇒ sa feuille. */}
       <div className="n-voyant-menu" data-voyant-menu="">{voyantApp('pied')}</div>
       {groupePlus ? <GrilleMenu key="plus" titre={groupePlus.titre} action={boutonModifier} tuiles={groupePlus.tuiles} attrs={{ 'data-n-menu-groupe': 'plus' }}/> : null}
