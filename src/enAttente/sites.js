@@ -77,16 +77,19 @@ export async function lireSitesArticle(M) {
 // part par LE chemin de « Publier partout » (`preparerBrouillonPartout`) : SKU `VRM-{N°}` = l'identité (§5), livraison gérée
 // par eBay (§2.8 : aucune étiquette achetée, jamais « livraison gratuite »), un BROUILLON — la mise en ligne reste celle de
 // ses brouillons eBay (frais annoncés, sa confirmation). Rend { ok, brouillonId, manque } ou { ok: false, raison (clé tr) }.
-export async function preparerEbayEnAttente(M, f, { categorie = null, aspects = null } = {}) {   // (16 déc.) `aspects` : SES caractéristiques eBay de la fiche   // (9 déc.) `categorie` : SON choix parmi celles d'eBay (atelier)
-  const prix = Number(f && f.prix);
+// (23 déc., publier-deux-sites) `titre`, `prix`, `etatEbay` : SES valeurs du côté eBay du formulaire à deux colonnes (le titre de 80
+// caractères, le prix d'eBay, l'état choisi parmi ceux d'eBay) — sans elles, celles de la fiche, comme avant.
+export async function preparerEbayEnAttente(M, f, { categorie = null, aspects = null, titre = '', prix: prixEbay = null, etatEbay = '' } = {}) {   // (16 déc.) `aspects` : SES caractéristiques eBay de la fiche   // (9 déc.) `categorie` : SON choix parmi celles d'eBay (atelier)
+  const prix = Number(prixEbay != null && prixEbay !== '' ? prixEbay : f && f.prix);
   if (!(prix > 0)) return { ok: false, raison: 'prix' };
+  const ov = { titre: str(titre), etatEbay: /^\d{4}$/.test(str(etatEbay)) ? str(etatEbay) : '' };
   if (!str(f && f.numero) || !/^\d{1,7}$/.test(str(f.numero))) return { ok: false, raison: 'numero' };
   // (29 nov., en-attente-3) Une REPRISE d'un compte bloqué : ses photos d'origine, par leurs adresses, telles quelles (aucune
   // copie retouchée) — eBay les prend par adresse, comme celles d'une annonce Vinted dans « Publier partout ».
   if (Array.isArray(f.photosOrigine) && f.photosOrigine.length) {
     const urls0 = f.photosOrigine.filter((u) => /^https:\/\//.test(str(u))).slice(0, 12);
     if (!urls0.length) return { ok: false, raison: 'aucunePhoto' };
-    return brouillon(M, f, prix, urls0, categorie, aspects);
+    return brouillon(M, f, prix, urls0, categorie, aspects, ov);
   }
   let imgs = null;
   try {
@@ -102,12 +105,13 @@ export async function preparerEbayEnAttente(M, f, { categorie = null, aspects = 
     if (!u) return { ok: false, raison: 'photoRefusee', detail: (r && r.j && r.j.error) || '' };
     urls.push(u);
   }
-  return brouillon(M, f, prix, urls, categorie, aspects);
+  return brouillon(M, f, prix, urls, categorie, aspects, ov);
 }
-async function brouillon(M, f, prix, urls, categorie = null, aspects = null) {
+async function brouillon(M, f, prix, urls, categorie = null, aspects = null, ov = {}) {
   const preparer = typeof M.preparerBrouillonEbay === 'function' ? M.preparerBrouillonEbay : (await import('../ecrans/Ebay.jsx')).preparerBrouillonPartout;
-  const p = { id: 'en-attente:' + f.id, num: str(f.numero), title: str(f.titre), marque: str(f.marque), desc: descriptionAvecReference(str(f.description), f.numero), photos: urls, cover: urls[0] };
-  let r = null; try { r = await preparer(p, { prix, titre: str(f.titre), ...(categorie ? { categorie } : {}), ...(categorie && aspects && Object.keys(aspects).length ? { aspects } : {}) }); } catch (_) { r = null; }
+  const titreE = str(ov && ov.titre) || str(f.titre);
+  const p = { id: 'en-attente:' + f.id, num: str(f.numero), title: titreE, marque: str(f.marque), desc: descriptionAvecReference(str(f.description), f.numero), photos: urls, cover: urls[0] };
+  let r = null; try { r = await preparer(p, { prix, titre: titreE, ...(ov && ov.etatEbay ? { etatEbay: ov.etatEbay } : {}), ...(categorie ? { categorie } : {}), ...(categorie && aspects && Object.keys(aspects).length ? { aspects } : {}) }); } catch (_) { r = null; }
   if (!r || !r.accepte) return { ok: false, raison: 'ebayRefus', detail: (r && r.raison) || '' };
   return { ok: true, brouillonId: r.brouillonId || '', manque: Array.isArray(r.manque) ? r.manque : [], deja: !!r.deja };
 }

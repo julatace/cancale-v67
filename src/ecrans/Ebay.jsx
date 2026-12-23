@@ -744,7 +744,7 @@ function catDepuisPubinfoEbay(j, nomForce) {
 // un brouillon de la même paire (même identifiant d'annonce) ⇒ pas de second.
 // p : la paire (`useEbayPaires`) ; { prix, titre } : ce que la feuille a réglé.
 // Rend { accepte, etape: 'brouillon', complet, manque, brouillonId, deja } ou { accepte:false, code, raison }.
-async function preparerBrouillonPartout(p, { prix, titre, categorie, aspects: aspectsChoisis = null } = {}) {
+async function preparerBrouillonPartout(p, { prix, titre, categorie, aspects: aspectsChoisis = null, etatEbay = '' } = {}) {
   const pairId = String((p && p.id) || '');
   const numero = p && p.num ? cleNum(p.num) : '';
   if (!pairId || !numero || !skuEbayDe(numero)) return { accepte: false, code: 'numero', raison: 'pas de N° lisible : aucune identité, rien n’est enregistré' };
@@ -778,7 +778,11 @@ async function preparerBrouillonPartout(p, { prix, titre, categorie, aspects: as
   if (cat && catChoisie && aspectsChoisis && typeof aspectsChoisis === 'object') {
     for (const [k, v] of Object.entries(aspectsChoisis)) { const n = String(k || '').slice(0, 65), x = String(v == null ? '' : v).trim().slice(0, 65); if (n && x) aspects[n] = x; }
   }
-  const etat = etatEbayDeVinted(p.etat, cat ? cat.conditions : null);
+  // (23 déc., publier-deux-sites) L'état choisi DANS la colonne eBay (un ConditionID d'eBay) passe devant la traduction de l'état Vinted —
+  // seulement s'il est parmi ceux que SA catégorie accepte (liste pas lue ⇒ pris tel quel, eBay le refusera à la vérification).
+  const conds = cat ? cat.conditions : null;
+  const etatChoisi = /^\d{4}$/.test(String(etatEbay || '')) && (!Array.isArray(conds) || !conds.length || conds.some((c) => String(c && c.id) === String(etatEbay))) ? String(etatEbay) : null;
+  const etat = etatChoisi || etatEbayDeVinted(p.etat, conds);
   const id = idBrouillonEbay(), at = Date.now();
   const b = { id, pairId, numero, titre: t, prix: String(px).replace('.', ','), quantite: '1', ...(etat ? { etat } : {}),
     description: (p.desc || descriptionDeFaits(p) || ''), photos: (p.photos || []).map((u) => String(u || '').trim()).filter((u) => /^https?:\/\//.test(u)),

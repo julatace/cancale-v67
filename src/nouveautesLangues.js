@@ -234,6 +234,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Cloud: i tuoi annunci conservati, rimessi in vendita', 'Un annuncio tornato riparte con un tocco.'],
     de: ['Cloud: deine gespeicherten Anzeigen, wieder im Verkauf', 'Eine zurückgekommene Anzeige geht mit einem Tipp wieder raus.'],
   },
+  'publier-deux-sites': {
+    en: ['Publish on Vinted and eBay together', 'Two columns; each site goes on its own.'],
+    es: ['Publica en Vinted y eBay a la vez', 'Dos columnas; cada sitio va por su cuenta.'],
+    it: ['Pubblica su Vinted ed eBay insieme', 'Due colonne; ogni sito parte da sé.'],
+    de: ['Auf Vinted und eBay zugleich veröffentlichen', 'Zwei Spalten; jede Seite läuft für sich.'],
+  },
   'robot-remplit-article': {
     en: ['Create a listing: the robot fills it all', 'Tap a field to stop it, then it carries on.'],
     es: ['Crear un anuncio: el robot lo rellena todo', 'Toca un campo para pararlo; luego sigue.'],
