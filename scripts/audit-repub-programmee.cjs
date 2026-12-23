@@ -5,10 +5,10 @@
 //  noté ; `executerCommande` noté — le chemin de « Lancer »). CLAUDE.md §3 : la republication n'est
 //  permise que quand C'EST LUI qui choisit les paires, l'ordre, l'espacement ET qui lance ; jamais à
 //  l'aveugle, jamais répétée.
-//   P1. sans SA confirmation, hors vinted.fr, heure passée ou à moins de 2 min, au-delà de 7 jours :
+//   P1. sans SA confirmation, hors vinted.fr, heure passée ou à moins de 2 min, au-delà de 30 jours (23 déc., `repub30j`) :
 //       rien n'est programmé, aucun réveil ;
-//   P2. programmée : SES paires dans SON ordre, SON espacement, figés ; UN réveil `when` = SON heure,
-//       jamais `periodInMinutes` ; une seule programmation à la fois par compte ;
+//   P2. programmée : SES paires dans SON ordre, SON espacement, figés ; UN réveil `when` = SON heure par créneau,
+//       jamais `periodInMinutes` ; 23 déc. : plusieurs créneaux par compte, jamais deux qui se chevauchent ;
 //   P3. avant l'heure : rien ne part ;
 //   P4. à l'heure : la file posée est EXACTEMENT celle de « Lancer » (mêmes paires, même ordre, même
 //       espacement, même réglage photo) et les commandes envoyées sont les MÊMES que
@@ -16,7 +16,7 @@
 //   P5. jamais répétée : après le départ, ni le réveil ni le filet de 30 s ne relancent, même le
 //       lendemain ; aucun réveil reposé ;
 //   P6. navigateur fermé à l'heure dite (réveil plus de 10 min après) : rien ne part, « pas partie »
-//       (`ferme`) ; « Relancer maintenant » (SON toucher) lance la MÊME sélection ;
+//       (`ferme`) ; « Réessayer » (SON toucher) lance la MÊME sélection ;
 //   P7. sans onglet vinted.fr, onglet sur un autre compte, un atelier déjà en cours : rien ne part, dit ;
 //   P8. annulée : réveil retiré, rien ne part à l'heure ;
 //   P9. un réveil perdu : le filet de 30 s (`vrm-relais`) part à l'heure, une seule fois.
@@ -30,16 +30,17 @@ const args = process.argv.slice(2);
 const iSrc = args.indexOf('--src');
 const SRC0 = iSrc >= 0 ? path.resolve(args[iSrc + 1]) : path.join(__dirname, '..', 'vinted-sync-extension', 'background.js');
 const MUTATIONS = {
-  fenetre: ["if (maintenant - Number(p.at) > ATELIER_PROG_FENETRE_MS) return atelierProgPasPartie(progs, p, 'ferme', maintenant);", ''],
-  repete: ["    p.etat = 'partie'; p.partieLe = maintenant;", "    p.partieLe = maintenant;"],
-  periode: ["chrome.alarms.create(ATELIER_PROG_ALARME + uid, { when: at })", "chrome.alarms.create(ATELIER_PROG_ALARME + uid, { when: at, periodInMinutes: 1440 })"],
+  fenetre: ["if (maintenant - Number(p.at) > ATELIER_PROG_FENETRE_MS) return atelierProgPasPartie(st, p, 'ferme', maintenant);", ''],
+  repete: ["const s = Object.assign({}, p, { etat: 'partie', partieLe: maintenant });", "const s = Object.assign({}, p, { partieLe: maintenant });"],
+  periode: ["chrome.alarms.create(ATELIER_PROG_ALARME + id, { when: at })", "chrome.alarms.create(ATELIER_PROG_ALARME + id, { when: at, periodInMinutes: 1440 })"],
   onglet: ["  if (!(tabs || []).length) return { code: 'onglet' };\n", ''],
   compte: ["  if (String(uidOnglet || '') !== uid) return { code: 'compte' };\n", ''],
   confirme: ["if (msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’est programmé sans ta confirmation.' };", ''],
-  une: ["if (cur && cur.etat === 'attente') return { ok: false, code: 'deja',", "if (false) return { ok: false, code: 'deja',"],
-  annuler: ["    delete progs[String(uid)];\n    if (!(await atelierProgsEcrire(progs))) return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE };\n    if (p.etat === 'attente') logActivity", "    if (p.etat === 'attente') logActivity"],
-  ordre: ["const a = Object.assign({ v: 1, uid: String(uid), ids: prep.ids.slice(),", "const a = Object.assign({ v: 1, uid: String(uid), ids: prep.ids.slice().reverse(),"],
-  avant: ["if (maintenant < Number(p.at)) { atelierProgAlarme(String(uid), Number(p.at)); return { etat: 'attente' }; }", ''],
+  chevauche: ["const chev = autres.find((o) => deb < Number(o.at) + dureeCreneau(o) && Number(o.at) < fin);", "const chev = null;"],
+  annuler: ["if (etaitAttente) { st.slots[s.id] = Object.assign({}, s, { etat: 'annulee', finLe: Date.now() }); atelierProgNoter(st, 'annule', s); }", "if (etaitAttente) { atelierProgNoter(st, 'annule', s); }"],
+  ordre: ["const s = Object.assign({ id: now.toString(36) + Math.floor(Math.random() * 1e6).toString(36), uid: String(uid), at, etat: 'attente', creeLe: now }, prep.prep);", "const s = Object.assign({ id: now.toString(36) + Math.floor(Math.random() * 1e6).toString(36), uid: String(uid), at, etat: 'attente', creeLe: now }, prep.prep, { ids: prep.prep.ids.slice().reverse() });"],
+  avant: ["if (maintenant < Number(p.at)) { atelierProgAlarme(p.id, Number(p.at)); return { etat: 'attente' }; }", ''],
+  trente: ["const ATELIER_PROG_AVANCE_MAX_MS = 30 * 86400000;", "const ATELIER_PROG_AVANCE_MAX_MS = 40 * 86400000;"],
 };
 if (args.includes('--prouve')) {
   let rates = 0;
@@ -71,6 +72,8 @@ function monter({ onglets } = {}) {
   return { f, reveils, retires, cmds };
 }
 const lireStore = (f, k) => JSON.parse(JSON.stringify(f.store[k] === undefined ? null : f.store[k]));
+// 23 déc. (`repub30j`) : les créneaux du compte (v2), le plus proche d'abord.
+const creneaux = (f) => { const v = lireStore(f, 'vrmAtelierProg'); return v && v.v === 2 ? Object.values(v.slots).filter((s) => s.uid === UID).sort((a, b) => a.at - b.at) : []; };
 const sansDates = (a) => { const x = JSON.parse(JSON.stringify(a || {})); for (const k of ['prochain', 'lanceLe', 'programme', 'paires']) delete x[k]; return x; };
 // Déroule l'atelier jusqu'au bout (l'espacement est sauté : `prochain` remis à 0 à chaque tour).
 async function derouler(m) {
@@ -96,25 +99,32 @@ async function derouler(m) {
     const r1 = await m.f.ctx.atelierProgrammer({ ids: IDS, espacement: ESP, at, confirme: true }, { tab: { id: 8, url: 'https://www.leboncoin.fr/' } });
     const r2 = await prog(m, Date.now() + 30e3);
     const r3 = await prog(m, Date.now() - 60e3);
-    const r4 = await prog(m, Date.now() + 8 * 864e5);
-    dit(![r0, r1, r2, r3, r4].some((r) => r && r.ok) && !m.reveils.length && !lireStore(m.f, 'vrmAtelierProg'), 'sans confirmation, hors vinted.fr, dans 30 s, passée, dans 8 jours : rien n’est programmé, aucun réveil', JSON.stringify([r0, r1, r2, r3, r4].map((r) => r && r.code)));
+    const r4 = await prog(m, Date.now() + 31 * 864e5);
+    dit(![r0, r1, r2, r3, r4].some((r) => r && r.ok) && !m.reveils.length && !creneaux(m.f).length, 'sans confirmation, hors vinted.fr, dans 30 s, passée, dans 31 jours : rien n’est programmé, aucun réveil', JSON.stringify([r0, r1, r2, r3, r4].map((r) => r && r.code)));
+    const r5 = await prog(m, Date.now() + 29 * 864e5);
+    dit(r5 && r5.ok && creneaux(m.f).length === 1, 'dans 29 jours : programmé (23 déc., `repub30j` : jusqu’à 30 jours)', JSON.stringify(r5));
   }
 
-  console.log('\nP2. Programmée : SA sélection figée, UN réveil à SON heure, une par compte');
+  console.log('\nP2. Programmée : SA sélection figée, UN réveil à SON heure, plusieurs par compte sans chevauchement');
   const AT = Math.ceil((Date.now() + 2 * 3600e3) / 60000) * 60000;
   const m = monter();
   {
     const r = await prog(m, AT);
-    const p = (lireStore(m.f, 'vrmAtelierProg') || { progs: {} }).progs[UID];
+    const p = creneaux(m.f)[0];
     dit(r && r.ok && p && p.etat === 'attente' && p.at === AT && JSON.stringify(p.ids) === JSON.stringify(IDS) && p.espacement.mode === 'aleatoire' && p.espacement.min === 4 && p.espacement.max === 8 && !('lettre' in p), 'ses paires dans SON ordre, son espacement 4–8 min : figés — une « lettre » demandée n’est plus gardée (retirée le 1er déc.)', JSON.stringify(p));
-    dit(m.reveils.length === 1 && m.reveils[0].n === 'vrm-atelier-prog:' + UID && m.reveils[0].o.when === AT && m.reveils[0].o.periodInMinutes === undefined && m.reveils[0].o.delayInMinutes === undefined, 'UN réveil `when` = son heure, sans `periodInMinutes`', JSON.stringify(m.reveils));
-    const r2 = await prog(m, AT + 3600e3);
-    dit(r2 && !r2.ok && r2.code === 'deja' && m.reveils.length === 1, 'une seconde programmation sur le même compte : refusée, dite', JSON.stringify(r2));
+    dit(m.reveils.length === 1 && m.reveils[0].n === 'vrm-atelier-prog:' + p.id && m.reveils[0].o.when === AT && m.reveils[0].o.periodInMinutes === undefined && m.reveils[0].o.delayInMinutes === undefined, 'UN réveil `when` = son heure, sans `periodInMinutes`', JSON.stringify(m.reveils));
+    const r2 = await prog(m, AT + 10 * 60000);
+    dit(r2 && !r2.ok && r2.code === 'chevauche' && m.reveils.length === 1, 'une seconde programmation PENDANT la première (3 articles, 4–8 min) : refusée, dite', JSON.stringify(r2));
+    const r3 = await prog(m, AT + 3600e3);
+    const l2 = creneaux(m.f);
+    dit(r3 && r3.ok && l2.length === 2 && m.reveils.length === 2 && m.reveils[1].o.when === AT + 3600e3, 'une seconde programmation une heure plus tard : posée, avec SON réveil', JSON.stringify([r3 && r3.code, l2.length]));
+    const ra = await m.f.ctx.atelierProgAnnuler({ id: l2[1].id }, vinted);
+    dit(ra && ra.ok && creneaux(m.f).filter((s) => s.etat === 'attente').length === 1, 'annuler celle-là (par SON identifiant) laisse la première', JSON.stringify(ra));
   }
 
   console.log('\nP3. Avant l’heure : rien ne part');
   {
-    const r = await m.f.ctx.atelierProgDepart(UID, AT - 1000);
+    const r = await m.f.ctx.atelierProgDepart(creneaux(m.f)[0].id, AT - 1000);
     dit(r && r.etat === 'attente' && !m.f.store.vrmAtelierRepub && !m.cmds.length, 'une seconde avant : aucune file, aucune commande', JSON.stringify(r));
     await m.f.ctx.atelierProgTick(AT - 1000);
     dit(!m.f.store.vrmAtelierRepub && !m.cmds.length, 'le filet de 30 s non plus');
@@ -126,7 +136,8 @@ async function derouler(m) {
     const rL = await l.f.ctx.atelierLancer({ ids: IDS.slice(), espacement: ESP, photo: PHOTO, lettre: true, confirme: true }, vinted);
     const aL = lireStore(l.f, 'vrmAtelierRepub');
     await derouler(l);
-    const r = await m.f.ctx.atelierProgDepart(UID, AT + 5000);
+    const SID = creneaux(m.f)[0].id;
+    const r = await m.f.ctx.atelierProgDepart(SID, AT + 5000);
     const aP = lireStore(m.f, 'vrmAtelierRepub');
     dit(rL && rL.ok && r && r.etat === 'partie' && aP && aP.etat === 'cours', 'la programmation part à l’heure', JSON.stringify(r));
     dit(JSON.stringify(sansDates(aP)) === JSON.stringify(sansDates(aL)), 'la file posée est celle de « Lancer » (paires, ordre, espacement, photo, lettre)', JSON.stringify([sansDates(aP), sansDates(aL)]));
@@ -134,15 +145,16 @@ async function derouler(m) {
     const net = (c) => c.map((x) => { const y = Object.assign({}, x); delete y.lettre; if (typeof y.serie === 'string') y.serie = y.serie.replace(/:\d+$/, ':…'); return y; });   // (intégration 5.429) la série porte l'heure de SON lancement (5.423) : la date diffère, la forme est la même
     dit(m.cmds.length === 3 && m.cmds.every((c) => c.cmd === 'recreerVinted' && c.confirme === true && c.uid === UID) && JSON.stringify(m.cmds.map((c) => c.id)) === JSON.stringify(IDS), 'trois `recreerVinted`, une à la fois, dans SON ordre (coffre → brouillon → suppression → mise en ligne : le chemin de « Lancer »)', JSON.stringify(m.cmds.map((c) => [c.cmd, c.id])));
     dit(JSON.stringify(net(m.cmds)) === JSON.stringify(net(l.cmds)) && m.cmds.every((c) => !('lettre' in c)) && l.cmds.every((c) => !('lettre' in c)), 'les MÊMES commandes qu’un « Lancer » (aucune lettre, dans les deux : retirée le 1er déc.)', JSON.stringify(net(m.cmds).map((x, i) => { const y = net(l.cmds)[i] || {}; return Object.keys(Object.assign({}, x, y)).filter((k) => JSON.stringify(x[k]) !== JSON.stringify(y[k])).map((k) => k + ':' + JSON.stringify(x[k]) + '≠' + JSON.stringify(y[k])); }).concat([m.cmds.length, l.cmds.length])));
-    dit(m.retires.includes('vrm-atelier-prog:' + UID), 'le réveil est retiré au départ');
+    dit(m.retires.includes('vrm-atelier-prog:' + SID), 'le réveil est retiré au départ');
   }
 
   console.log('\nP5. Jamais répétée');
   {
     const n0 = m.cmds.length, rv0 = m.reveils.length;
-    const r1 = await m.f.ctx.atelierProgDepart(UID, AT + 6000);
+    const SID = creneaux(m.f).find((s) => s.etat === 'partie').id;
+    const r1 = await m.f.ctx.atelierProgDepart(SID, AT + 6000);
     const r2 = await m.f.ctx.atelierProgTick(AT + 864e5);
-    const r3 = await m.f.ctx.atelierProgDepart(UID, AT + 864e5 + 1000);
+    const r3 = await m.f.ctx.atelierProgDepart(SID, AT + 864e5 + 1000);
     const a = lireStore(m.f, 'vrmAtelierRepub');
     dit(r1.etat === 'rien' && r3.etat === 'rien' && m.cmds.length === n0 && a.etat === 'finie' && m.reveils.length === rv0, 'le réveil qui resonne, le filet du lendemain : rien ne repart, aucun réveil reposé', JSON.stringify([r1, r2, r3, a.etat, m.cmds.length - n0, m.reveils.length - rv0]));
     const src = fs.readFileSync(SRC, 'utf8');
@@ -154,14 +166,15 @@ async function derouler(m) {
   {
     const n = monter(); const at = Date.now() + 3 * 3600e3;
     await prog(n, at);
-    const r = await n.f.ctx.atelierProgDepart(UID, at + 30 * 60000);
-    const p = lireStore(n.f, 'vrmAtelierProg').progs[UID];
+    const r = await n.f.ctx.atelierProgDepart(creneaux(n.f)[0].id, at + 30 * 60000);
+    const p = creneaux(n.f)[0];
     dit(r.etat === 'pas-partie' && p.etat === 'pas-partie' && p.code === 'ferme' && !n.f.store.vrmAtelierRepub && !n.cmds.length, 'réveillé 30 min après (navigateur fermé) : rien ne part, « pas partie » (fermé)', JSON.stringify([r, p.code]));
     const r0 = await n.f.ctx.atelierProgRelancer({}, vinted);
     dit(r0 && !r0.ok && !n.f.store.vrmAtelierRepub, '« Relancer » sans SON toucher confirmé : rien');
     const rr = await n.f.ctx.atelierProgRelancer({ confirme: true }, vinted);
     const a = lireStore(n.f, 'vrmAtelierRepub');
-    dit(rr && rr.ok && a && a.etat === 'cours' && JSON.stringify(a.ids) === JSON.stringify(IDS) && !(lireStore(n.f, 'vrmAtelierProg').progs[UID]), '« Relancer maintenant » : la MÊME sélection part, la programmation est effacée', JSON.stringify([rr && rr.code, a && a.ids]));
+    const p2 = creneaux(n.f)[0];
+    dit(rr && rr.ok && a && a.etat === 'cours' && JSON.stringify(a.ids) === JSON.stringify(IDS) && p2 && p2.etat === 'partie', '« Réessayer » : la MÊME sélection part, le créneau est « parti » (au journal)', JSON.stringify([rr && rr.code, a && a.ids, p2 && p2.etat]));
   }
 
   console.log('\nP7. Sans onglet, autre compte, atelier en cours ⇒ rien, dit');
@@ -169,15 +182,15 @@ async function derouler(m) {
     const n = monter(); const at = Date.now() + 3600e3;
     await prog(n, at);
     n.f.ctx.chrome.tabs.query = async () => [];
-    const r = await n.f.ctx.atelierProgDepart(UID, at + 1000);
+    const r = await n.f.ctx.atelierProgDepart(creneaux(n.f)[0].id, at + 1000);
     dit(r.etat === 'pas-partie' && r.code === 'onglet' && !n.f.store.vrmAtelierRepub, 'aucun onglet vinted.fr : rien ne part (« onglet »)', JSON.stringify(r));
     const n2 = monter(); await prog(n2, at);
     n2.f.ctx.activeAccountId = async () => '999';
-    const r2 = await n2.f.ctx.atelierProgDepart(UID, at + 1000);
+    const r2 = await n2.f.ctx.atelierProgDepart(creneaux(n2.f)[0].id, at + 1000);
     dit(r2.etat === 'pas-partie' && r2.code === 'compte' && !n2.f.store.vrmAtelierRepub, 'l’onglet sur un AUTRE compte : rien ne part (« compte »)', JSON.stringify(r2));
     const n3 = monter(); await prog(n3, at);
     n3.f.store.vrmAtelierRepub = { v: 1, uid: UID, ids: ['5000000009'], i: 0, etat: 'cours', espacement: { mode: 'fixe', min: 3, max: 3 }, paires: {} };
-    const r3 = await n3.f.ctx.atelierProgDepart(UID, at + 1000);
+    const r3 = await n3.f.ctx.atelierProgDepart(creneaux(n3.f)[0].id, at + 1000);
     dit(r3.etat === 'pas-partie' && r3.code === 'en-cours' && JSON.stringify(n3.f.store.vrmAtelierRepub.ids) === '["5000000009"]', 'un atelier déjà en cours : rien ne part, il n’est pas remplacé', JSON.stringify(r3));
   }
 
@@ -185,9 +198,10 @@ async function derouler(m) {
   {
     const n = monter(); const at = Date.now() + 3600e3;
     await prog(n, at);
+    const sid = creneaux(n.f)[0].id;
     const ra = await n.f.ctx.atelierProgAnnuler({}, vinted);
-    const r = await n.f.ctx.atelierProgDepart(UID, at + 1000);
-    dit(ra && ra.ok && ra.annulee === true && n.retires.includes('vrm-atelier-prog:' + UID) && r.etat === 'rien' && !n.f.store.vrmAtelierRepub && !n.cmds.length, 'annulée : réveil retiré, rien ne part à l’heure', JSON.stringify([ra, r]));
+    const r = await n.f.ctx.atelierProgDepart(sid, at + 1000);
+    dit(ra && ra.ok && ra.annulee === true && n.retires.includes('vrm-atelier-prog:' + sid) && r.etat === 'rien' && !n.f.store.vrmAtelierRepub && !n.cmds.length, 'annulée : réveil retiré, rien ne part à l’heure', JSON.stringify([ra, r]));
     const r2 = await prog(n, at + 600e3);
     dit(r2 && r2.ok, 'une nouvelle programmation est ensuite possible');
   }

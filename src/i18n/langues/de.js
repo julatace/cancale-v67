@@ -44,6 +44,7 @@ import ecran_vendre_partout_17dec from './de/vendrePartout.js';   // (17 déc.) 
 import ecran_bilan_dimanche from './de/bilanDimanche.js';   // (15 déc.) « Bilan du dimanche » : les gestes de la semaine
 import ecran_robot_favoris_15dec from './de/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
 import ecran_robot_journal from './de/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
+import ecran_ext_pratique from './de/extPratique.js';   // (23 déc., ext. 5.775) l’extension pratique
 import ecran_automatismes_clairs from './de/automatismesClairs.js';
 import reponses_ia from './de/reponsesIA.js';   // (22 déc.) répondre aux acheteurs   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
 import ecran_fete_vente from './de/feteVente.js';   // (21 déc., fête du robot)
@@ -360,6 +361,8 @@ import ecran_rendus_sites from './de/rendusSites.js';   // (15 déc.) la marque 
 import ecran_coherence from './de/coherence.js';   // (11 déc.) la garde de cohérence des données
 import ecran_recap_pdf_entree from './de/recapPdfEntree.js';   // (17 déc.) la rangée « Récap comptable » d’Argent
 import ecran_indicateur_extension from './de/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
+import ecran_conseils from './de/conseils.js';   // (23 déc., ext-conseils) meilleures heures, venir de Vintex/Bleam, aide de l'extension
+import ecran_gestes_23dec from './de/gestes23dec.js';   // (23 déc., ext. 5.778) « Tout mettre en pause », le plafond des actions groupées
 import ecran_retraits22 from './de/retraits22.js';
 export default {
   ...ecran_decisions,
@@ -3020,6 +3023,7 @@ export default {
   ...ecran_retouche_photos,
   ...ecran_robot_favoris_15dec,
   ...ecran_robot_journal,
+  ...ecran_ext_pratique,
   ...ecran_bilan_dimanche,
   ...ecran_reprise_rechargement,
   ...ecran_telephone_ordinateur,
@@ -3056,5 +3060,7 @@ export default {
   ...ecran_demos,
   ...ecran_fete_vente,
   ...ecran_indicateur_extension,
+  ...ecran_conseils,
   ...ecran_concurrents,
+  ...ecran_gestes_23dec,
 };

@@ -98,6 +98,10 @@ function extension(ok) {
     abonnementCoupeExt: async () => false, PHRASE_ABO_COUPE: '',
     // (20 déc., offres 10/15/20, 5.742) le permis du SERVEUR passe avant aussi : ici il dit oui.
     permisGeste: async () => ({ ok: true, plan: null, quota: null }), refusPermis: (pm) => ({ ok: false, error: pm.error }),
+    // (23 déc., ext-pratique 5.775 `copieseule`) une copie de l'extension en retrait n'agit pas : ici, la copie qui agit.
+    copieEnRetrait: async () => null,
+    // (23 déc., ext-solide 5.774) la porte « coupée par VRM / forme de Vinted inconnue » : ici, ouverte.
+    porteSolide: async () => null,
     compterAction: async () => { comptees += 1; return { ok: true }; } };
   vm.createContext(ctx);
   vm.runInContext(bg.slice(i, k + 3) + '\nthis.execPermis = execPermis; this.gardeStricte = gardeStricte;', ctx);

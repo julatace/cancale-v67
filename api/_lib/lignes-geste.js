@@ -50,6 +50,9 @@ export const FAMILLES_GESTE = Object.freeze([
   // (22 déc., QA D2) Le BORDEREAU capté (background.js : `harvest_{uid}_label_{tx}` et `harvest_{uid}_label_latest`) : une
   // obligation d'envoi (l'acheteur a payé, le colis doit partir). Accepté pour TOUTES les offres, sans place de compte (D4).
   { nom: 'bordereau', re: new RegExp(`^harvest_${UID}_label_(?:${UID}|latest)$`) },
+  // (23 déc., ext. 5.775 `reglagesext`) Les réglages de l'extension (dernier choix de Republier, « le robot parle », portée de la
+  // carte) : une nouvelle installation les retrouve. Aucune donnée de vente, aucun compte Vinted.
+  { nom: 'reglages-ext', re: /^vrm_reglages_ext$/ },
 ]);
 // (22 déc., QA D4) Un bordereau n'est JAMAIS refusé : ni par l'offre, ni par les places de comptes Vinted.
 export const estLigneBordereau = (id) => /^harvest_[1-9]\d{0,19}_label_(?:[1-9]\d{0,19}|latest)$/.test(String(id || ''));

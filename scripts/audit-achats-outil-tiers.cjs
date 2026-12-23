@@ -185,7 +185,9 @@ async function juger(dir) {
 
   // ── G : aucune requête du fond vers l'outil, aucun cookie ─────────────────
   ok(!j.ailleurs.some((a) => /getkops|v-tools/i.test(a.url)), 'G · le fond a appelé l’outil : ' + JSON.stringify(j.ailleurs));
-  const sectionFond = (bgSrc.split('LES ACHATS D\'UN AUTRE OUTIL VINTED : PHASE 1')[1] || '');
+  // (23 déc., train ext 16) La section s'arrête à SON marqueur de fin : des sections ajoutées après elle (l'extension pratique,
+  //    le rapport des pannes) ne sont pas les achats d'un autre outil. Sans marqueur, jusqu'à la fin du fichier, comme avant.
+  const sectionFond = (bgSrc.split('LES ACHATS D\'UN AUTRE OUTIL VINTED : PHASE 1')[1] || '').split('FIN DES ACHATS D\'UN AUTRE OUTIL VINTED')[0];
   const pageSrc = lire(dir, 'tiers-forme.js') + lire(dir, 'tiers-relais.js');
   // (5.577) la phase 2 relit puis écrit SA ligne chez VRM (Supabase) : chaque `fetch(` de la section vise SUPABASE_URL, aucun autre.
   const fetchs = [...sectionFond.matchAll(/fetch\(([^,\n]{0,80})/g)].map((m) => m[1]);

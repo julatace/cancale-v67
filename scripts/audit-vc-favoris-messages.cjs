@@ -103,6 +103,7 @@ if (process.argv.includes('--prouve')) {
     ['reapprisMuet', 'src', "      sansRejet(robotAvis('vestiaire', compte, 'cloche_reapprise'), 'robot_avis');\n", ''],
     ['illisibleMuet', 'src', "    sansRejet(robotAvis('vestiaire', compte, 'cloche_illisible'), 'robot_avis');\n", ''],
     ['illisibleGarde', 'src', "    if (recette) await oublierClocheVc();\n", ''],
+    ['envolRejoue', 'src', "      if (((lf[VCF_FAITS] || {})[cle] || {}).etat === 'envoi') { await noterFaitVcFav(cle, { etat: 'incertain', raison: 'arrêt pendant l’envoi' });", "      if (false) { await noterFaitVcFav(cle, { etat: 'incertain', raison: 'arrêt pendant l’envoi' });"],
     ['defautPasDit', 'src', "defaut: v.length === 1 && v[0] === VCF_DEFAUT.versions[0] };", "defaut: false };"],
   ];
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-vc-favoris-messages-'));
@@ -214,6 +215,7 @@ function chrome2(bus, opts = {}) {
     fetch: async (u, init) => {
       const m = String((init && init.method) || 'GET').toUpperCase(), b = init && typeof init.body === 'string' ? init.body : null;
       etat.dernierH = copie((init && init.headers) || {});
+      if (etat.messageSansAccuse && etape(m, String(u), b) === 'message') { appels.push({ e: 'message', u: String(u), m, h: copie((init && init.headers) || {}), b, cred: init && init.credentials, t: Date.now() }); return new Promise(() => {}); }   // 23 déc. : le worker meurt avant l'accusé
       const r = routeur(m, String(u), b);
       appels.push({ e: etape(m, String(u), b), u: String(u), m, h: copie((init && init.headers) || {}), b, cred: init && init.credentials, t: Date.now() });
       const texte = r.body == null ? '' : JSON.stringify(r.body);
@@ -786,6 +788,29 @@ async function principal() {
     // (les conversations `vc_messages` portent leur identifiant de conversation, comme avant ; ici : le résumé des intéressés et l'adresse)
     const base = JSON.stringify(R.fond.lignes.vc_aimes || {}), tout = JSON.stringify(R.fond.lignes);
     dit(R.fond.lignes.vc_aimes && ![P1, P5, P6].some((p) => base.includes(p)) && !tout.includes('feed/v3') && !tout.includes(AUTRE), 'V18 · la base ne reçoit ni identifiant de personne, ni adresse apprise, ni l’article du sosie', Object.keys(R.fond.lignes).filter((k) => [P1, P5, P6, 'feed/v3'].some((p) => JSON.stringify(R.fond.lignes[k]).includes(p))).map((k) => k + ':' + [P1, P5, P6, 'feed/v3'].filter((p) => JSON.stringify(R.fond.lignes[k]).includes(p))).join(' '));
+  }
+  // ── V19 (23 déc., `pannesext`, « aucune action en double, garanti ») : le worker meurt ENTRE l'envoi du message et l'accusé
+  //    de Vestiaire (la réponse ne revient jamais). Un fond NEUF, même stockage, reprend la série : la personne en vol passe
+  //    « à vérifier » (rien ne lui est renvoyé), la suivante part une fois.
+  {
+    const A = systeme(); await pret(A); await A.panneau('vcFavLire'); await A.panneau('vcFavListe');
+    A.ch.etat.messageSansAccuse = true;
+    const rA = await A.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`, `${P2}-${ART}`], confirme: true });
+    for (let i = 0; i < 800 && !A.ch.appels.some((x) => x.e === 'message'); i++) await attendre(10);
+    await attendre(50);
+    const enVol = copie(A.fond.store);
+    // La mort du worker : le fond A ne fait plus rien (ni lecture de sa file, ni écriture).
+    A.fond.ctx.lireFileVcFav = async () => null; A.fond.ctx.noterFaitVcFav = async () => true; A.fond.ctx.poserFileVcFav = async () => true;
+    const B = systeme(); await pret(B); await B.panneau('vcFavLire');
+    for (const k of Object.keys(enVol)) B.fond.store[k] = copie(enVol[k]);
+    await B.fond.ctx.reprendreVcFav();
+    const eB = await finEnvoi(B);
+    const msgs = (S, p) => S.ch.appels.filter((x) => x.e === 'message' && (/channels\/messaging\/([\w-]+)\//.exec(x.u) || [])[1] === `${p}-${ART}`).length;
+    const fa = B.fond.store.vrmVcFavFaits || {};
+    dit(rA && rA.ok === true && (enVol.vrmVcFavFaits || {})[`${P1}-${ART}`] && enVol.vrmVcFavFaits[`${P1}-${ART}`].etat === 'envoi' && msgs(A, P1) + msgs(B, P1) === 1 && fa[`${P1}-${ART}`] && fa[`${P1}-${ART}`].etat === 'incertain',
+      'V19 · worker tué entre l’envoi et l’accusé : UN seul message à cette personne ; elle passe « à vérifier », rien ne lui est renvoyé', JSON.stringify({ rA, a: msgs(A, P1), b: msgs(B, P1), fait: fa[`${P1}-${ART}`], avant: (enVol.vrmVcFavFaits || {})[`${P1}-${ART}`] }));
+    const lg = eB && eB.lignes && eB.lignes[`${P1}-${ART}`];
+    dit(msgs(A, P2) + msgs(B, P2) <= 1 && lg && lg.etat === 'incertain' && /regarde la conversation/.test(lg.raison || ''), 'V19 · c’est DIT sur sa rangée (« regarde la conversation avant de recommencer ») ; la suivante n’a reçu qu’au plus un message (la discrétion la retient ici)', JSON.stringify({ p2: msgs(B, P2), lg, fin: eB && eB.fin, raison: eB && eB.raison, l2: eB && eB.lignes && eB.lignes[`${P2}-${ART}`] }));
   }
   dit(/vcfavmessages: '5\.642\.0'/.test(app), 'V9 · l’app connaît la capacité `vcfavmessages` (5.642.0 : refus dits par étape, connexion Stream morte reprise)');
   dit(/robotlu: '5\.642\.0'/.test(app), 'V9 · l’app connaît la capacité `robotlu` (5.642.0 : le robot dit ce que chaque lecture a écrit)');
