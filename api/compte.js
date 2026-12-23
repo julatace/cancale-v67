@@ -155,7 +155,7 @@ import { annoncerGain } from './_lib/parrainage-suivi.js';   // (22 déc.) « To
 import { rattacherPartenaire, commissionFacturePayee, annulerCommissions, vuePartenaire, listeAdmin, csvAdmin, actionAdmin, couponDuFilleul, rattacheAUnPartenaire, enregistrerClic } from './_lib/partenaires.js';
 // (9 nov.) Solo et Pro : la règle (api/_lib/plan-regle.js, la même que l'app).
 // (19 déc., offres 20/25) Solo = UNE plateforme (`META_PLATEFORME`), Pro = toutes ; le compte de plus n'existe plus.
-import { planDeLAbonnement, plateformeDansOffre, prochainChangement, PLAN_PRO, PLAN_SOLO, PLAN_EXTENSION, PLAN_GRATUIT, CLE_PRIX_SOLO, CLE_PRIX_PRO, CLE_PRIX_SOLO_ANNUEL, CLE_PRIX_PRO_ANNUEL, CLE_PRIX_EXTENSION, CLE_PRIX_EXTENSION_ANNUEL, MOIS_PAYES_ANNUEL, NOMS_PLATEFORMES_SOLO, META_PLATEFORME, plateformeValide, PRIX_PRO_CENTIMES, PRIX_EXTENSION_CENTIMES, PLATEFORMES_EXTENSION, droitsDuPlan, PLANS_PAYANTS, LIMITES_OFFRES, PLANS_UNE_PLATEFORME, PLAN_ILLIMITE, CLE_PRIX_ILLIMITE, CLE_PRIX_ILLIMITE_ANNUEL, PRIX_ILLIMITE_CENTIMES, PRIX_ANNUEL_CENTIMES } from './_lib/plan-regle.js';
+import { illimiteOuvertAuxClients, planDeLAbonnement, plateformeDansOffre, prochainChangement, PLAN_PRO, PLAN_SOLO, PLAN_EXTENSION, PLAN_GRATUIT, CLE_PRIX_SOLO, CLE_PRIX_PRO, CLE_PRIX_SOLO_ANNUEL, CLE_PRIX_PRO_ANNUEL, CLE_PRIX_EXTENSION, CLE_PRIX_EXTENSION_ANNUEL, MOIS_PAYES_ANNUEL, NOMS_PLATEFORMES_SOLO, META_PLATEFORME, plateformeValide, PRIX_PRO_CENTIMES, PRIX_EXTENSION_CENTIMES, PLATEFORMES_EXTENSION, droitsDuPlan, PLANS_PAYANTS, LIMITES_OFFRES, PLANS_UNE_PLATEFORME, PLAN_ILLIMITE, CLE_PRIX_ILLIMITE, CLE_PRIX_ILLIMITE_ANNUEL, PRIX_ILLIMITE_CENTIMES, PRIX_ANNUEL_CENTIMES } from './_lib/plan-regle.js';
 // (20 déc., offres 10/15/20) Le plan effectif, les quotas du Gratuit, l'essai sans carte, l'offre de lancement : api/_lib/offres-serveur.js.
 import { routeAutomatismes } from './_lib/automatismes.js';   // (21 déc.) Gratuit et Extension : les réglages des automatismes, par le serveur
 import { routeLignesGeste } from './_lib/lignes-geste.js';   // (21 déc.) Gratuit et Extension : les lignes d'un geste, par le serveur
@@ -1145,7 +1145,7 @@ async function abonnement(req, res) {
       // Le geste qui manque (`raison`) ne part qu'au propriétaire.
       pro: { ouvert: pro.ouvert, texte: pro.ouvert ? pro.texte : null, raison: acc.proprietaire ? pro.raison : undefined, texteStripe: acc.proprietaire ? (pro.texteStripe || null) : undefined, annuel: annuelApp(anPro, pro.ouvert, acc.proprietaire) },
       // (22 déc., grille) 25 € : Vinted ET eBay.
-      illimite: { ouvert: !!ill.ouvert, texte: ill.ouvert ? ill.texte : null, raison: acc.proprietaire ? ill.raison : undefined, texteStripe: acc.proprietaire ? (ill.texteStripe || null) : undefined, annuel: annuelApp(anIll, ill.ouvert, acc.proprietaire) },
+      illimite: { bientot: !illimiteOuvertAuxClients() && !acc.proprietaire, ouvert: !!ill.ouvert && (acc.proprietaire || illimiteOuvertAuxClients()), texte: ill.ouvert ? ill.texte : null, raison: acc.proprietaire ? ill.raison : undefined, texteStripe: acc.proprietaire ? (ill.texteStripe || null) : undefined, annuel: annuelApp(anIll, ill.ouvert, acc.proprietaire) },
     },
   });
 }
@@ -1166,7 +1166,7 @@ async function abonnement(req, res) {
 // 13 novembre (lot 56) : option Solo « compte Vinted vendeur de plus » (3 € / mois, à confirmer).
 // 19 décembre (Julien : « on peut faire 20, et 25 ») : Solo 20,00 € = une plateforme, tous ses comptes ; Pro 25,00 € =
 //   toutes les plateformes ; à l'année 200,00 € / 250,00 € ; plus de compte vendeur de plus — `CGV_PLANS_DEPUIS`.
-const CGV_VERSION = '2026-12-22.3';   // (22 déc. soir, 3e version : 9,99 € = tout VRM sans IA) (22 déc., 19 h 45, 2e version du jour) prix à un centime de moins : 9,99 / 19,99 / 24,99 € ; annuel 99,99 / 199,99 / 249,99 € ; lancement 6,99 / 13,99 / 17,49 €. La chaîne reste ≥ CGV_GRILLE_DEPUIS ('2026-12-22' < '2026-12-22.2'). (22 déc.) grille 10 / 20 / 25 € : 10 € une plateforme (Vinted ou eBay) sans IA, 20 € une plateforme tout VRM, 25 € toutes ; annuel 100/200/250 €. (20 déc.) offres 10/15/20 : Gratuit sous quotas, Extension 10,00 €, Une plateforme 15,00 €, Toutes 20,00 € ; annuel 100/150/200 € ; essai de 3 jours sans carte ; offre de lancement −10 %. (19 déc.) offres 20/25 : Solo 20,00 € une plateforme, Pro 25,00 € toutes ; annuel 200,00 € / 250,00 €. (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)
+const CGV_VERSION = '2026-12-23';   // (23 déc., train 6) 24,99 souscrit seulement à l'ouverture d'eBay ; eBay « lorsqu'il est ouvert ». // (22 déc. soir, 3e version : 9,99 € = tout VRM sans IA) (22 déc., 19 h 45, 2e version du jour) prix à un centime de moins : 9,99 / 19,99 / 24,99 € ; annuel 99,99 / 199,99 / 249,99 € ; lancement 6,99 / 13,99 / 17,49 €. La chaîne reste ≥ CGV_GRILLE_DEPUIS ('2026-12-22' < '2026-12-22.2'). (22 déc.) grille 10 / 20 / 25 € : 10 € une plateforme (Vinted ou eBay) sans IA, 20 € une plateforme tout VRM, 25 € toutes ; annuel 100/200/250 €. (20 déc.) offres 10/15/20 : Gratuit sous quotas, Extension 10,00 €, Une plateforme 15,00 €, Toutes 20,00 € ; annuel 100/150/200 € ; essai de 3 jours sans carte ; offre de lancement −10 %. (19 déc.) offres 20/25 : Solo 20,00 € une plateforme, Pro 25,00 € toutes ; annuel 200,00 € / 250,00 €. (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)
 // (7 déc., accueil-parfait) La case des CGV chez Stripe, dans la langue de la page de paiement (le lien mène aux CGV de VRM).
 const CASE_CGV_STRIPE = {
   fr: (u) => `J'accepte les [conditions générales de vente de VRM](${u}).`,
@@ -1236,6 +1236,8 @@ async function checkout(req, res) {
   const veutExt = corps.plan === PLAN_EXTENSION;
   const veutPro = !veutExt && !veutIll;
   if (veutExt && !(await offreExtension()).ouvert) return repondre(res, 503, { erreur: 'extension-ferme', message: "L'offre à 9,99 € n'est pas encore ouverte : rien n'a été prélevé." });
+  // (23 déc., train 6) eBay dans « Bientôt » ⇒ 24,99 ne se paie pas (la même liste que l'ouverture d'eBay, plan-regle).
+  if (veutIll && !illimiteOuvertAuxClients()) return repondre(res, 409, { erreur: 'bientot', raison: 'bientot', message: "L'offre à 24,99 € (Vinted et eBay) arrive avec eBay, bientôt : rien n'a été prélevé." });
   if (veutIll) { const o = await offreIllimite(); if (!o.ouvert && o.raison !== 'prix-different') return repondre(res, 503, { erreur: 'illimite-ferme', message: "L'offre à 24,99 € n'est pas encore ouverte : rien n'a été prélevé." }); }
   // (22 déc., grille) 10 € et 20 € : la PLATEFORME est choisie par LUI avant de payer, parmi celles OUVERTES aux clients
   // (`PLATEFORMES_EXTENSION`), rangée dans les métadonnées de SON abonnement (jamais devinée ; absente ⇒ Vinted, la seule
@@ -1472,6 +1474,7 @@ async function changerPlan(req, res) {
     prix = await lirePrixExtension();
     if (!prix || !prixExtensionConforme(prix)) return repondre(res, 503, { erreur: 'extension-ferme', message: "L'offre Extension n'est pas encore ouverte : rien n'a changé, rien n'a été prélevé." });
   } else if (cible === PLAN_ILLIMITE) {
+    if (!illimiteOuvertAuxClients()) return repondre(res, 409, { erreur: 'bientot', raison: 'bientot', message: "L'offre à 24,99 € (Vinted et eBay) arrive avec eBay, bientôt : rien n'a été prélevé." });
     // (22 déc., grille) 25 € : Vinted et eBay.
     prix = await lirePrixIllimite();
     if (!prix || !prixIllimiteConforme(prix)) return repondre(res, 503, { erreur: 'illimite-ferme', message: "L'offre à 24,99 € n'est pas encore ouverte : rien n'a changé, rien n'a été prélevé." });

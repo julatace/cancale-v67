@@ -98,6 +98,7 @@ export const MOIS_PAYES_ANNUEL = 10;
 
 // Les noms, phrases et montants des offres vivent dans plan-offres.js (la page
 // d'accueil les lit sans emporter la règle) ; ré-exportés ici à l'identique.
+import { PLATEFORMES_POUR_TOUS } from './plateformes-ouvertes.js';   // (23 déc.) la liste « Bientôt » : UNE source pour vendre et pour ouvrir
 import { OFFRES, OFFRES_VENDUES, LIMITES_OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES, PRIX_ANNUEL_CENTIMES, prixRemise } from './plan-offres.js';
 export { OFFRES, OFFRES_VENDUES, LIMITES_OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES, PRIX_ANNUEL_CENTIMES, prixRemise };
 // (21 déc.) Les offres qu'on peut PAYER (paiement, changement d'offre) et ESSAYER (3 jours sans carte) : jamais `solo`.
@@ -112,7 +113,6 @@ export const NOMS_PLATEFORMES_SOLO = Object.freeze({ vinted: 'Vinted', leboncoin
 export const plateformeValide = (p) => PLATEFORMES.includes(String(p == null ? '' : p));
 // (20 déc.) L'offre Extension et le Gratuit : les plateformes PERMISES. Aujourd'hui Vinted seul ; Julien : « Vinted
 // ou Vestiaire Collective, quand les messages aux favoris Vestiaire marcheront » ⇒ ajouter 'vestiaire' ICI, rien d'autre.
-export const PLATEFORMES_EXTENSION = Object.freeze(['vinted']);
 // (22 déc., Julien : « l'abonnement à 10 €, qu'une seule application, au choix : Vinted ou eBay ; deux plateformes, c'est
 // 20 € ») L'offre Extension couvre UNE plateforme CHOISIE par lui, rangée CÔTÉ SERVEUR (métadonnée `META_PLATEFORME` de
 // SON abonnement Stripe, posée par la route `compte-vendeur` sur SON toucher confirmé — jamais par le navigateur), parmi
@@ -120,6 +120,13 @@ export const PLATEFORMES_EXTENSION = Object.freeze(['vinted']);
 // seul tant qu'eBay est fermé) ; aucun choix rangé ⇒ Vinted. Vinted : l'extension ; eBay : tout par le serveur (API eBay,
 // `ACTIONS_EBAY_EXTENSION`). Leboncoin et Vestiaire s'y ajouteront de la même façon. Un seul prix Stripe Extension.
 export const PLATEFORMES_EXTENSION_CHOIX = Object.freeze(['vinted', 'ebay']);
+// (23 déc., train 6 — « personne ne paie quelque chose de fermé ») Les plateformes PROPOSÉES au choix des offres à une
+// plateforme (9,99 / 19,99) et l'offre à 24,99 (Vinted ET eBay) se DÉRIVENT de la liste « Bientôt » (api/_lib/plateformes-ouvertes.js
+// `PLATEFORMES_POUR_TOUS`) : eBay fermé aux clients ⇒ eBay ne se choisit pas et 24,99 ne se paie pas ; ouvrir eBay (UNE ligne
+// là-bas) rouvre les deux d'un coup. Jamais une seconde liste ici.
+export const PLATEFORMES_EXTENSION = Object.freeze(PLATEFORMES_EXTENSION_CHOIX.filter((p) => PLATEFORMES_POUR_TOUS.includes(p)));
+export const ILLIMITE_PLATEFORMES = Object.freeze(['vinted', 'ebay']);
+export const illimiteOuvertAuxClients = () => ILLIMITE_PLATEFORMES.every((p) => PLATEFORMES_POUR_TOUS.includes(p));
 // (22 déc., nouvelle grille) Les offres À UNE PLATEFORME choisie : 10 € et 20 € — mêmes choix, même rangement serveur.
 export const PLANS_UNE_PLATEFORME = Object.freeze(['extension', 'pro']);
 export const plateformeExtension = (choix) => (PLATEFORMES_EXTENSION_CHOIX.includes(String(choix == null ? '' : choix)) ? String(choix) : PLATEFORMES_EXTENSION[0]);

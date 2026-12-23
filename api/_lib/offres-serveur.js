@@ -15,7 +15,7 @@ import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { entetesVendeur } from './session.js';
 import {
-  PLAN_GRATUIT, PLAN_SOLO, PLAN_PRO, PLAN_EXTENSION, PLAN_ILLIMITE, PLATEFORMES_EXTENSION, PLANS_ESSAI, QUOTAS_GRATUIT, ACTIONS_QUOTA, SORTES_GESTE,
+  PLAN_GRATUIT, PLAN_SOLO, PLAN_PRO, PLAN_EXTENSION, PLAN_ILLIMITE, PLATEFORMES_EXTENSION, illimiteOuvertAuxClients, PLANS_ESSAI, QUOTAS_GRATUIT, ACTIONS_QUOTA, SORTES_GESTE,
   planEffectif, planValide, regleVentes, decisionGeste, periodeQuota, plateformeValide, plateformeDe, essaiEnCours,
   droitsDuPlan, decisionCompte, uidValide,
 } from './plan-regle.js';
@@ -329,6 +329,8 @@ export async function routeEssaiSansCarte(req, res, corps, deps) {
   if (!u) return repondre(res, 401, { ok: false, raison: 'session' });
   const plan = String((corps && corps.plan) || '');
   if (!PLANS_ESSAI.includes(plan)) return repondre(res, 400, { ok: false, raison: 'plan', message: 'L’essai gratuit existe pour les offres à 9,99, 19,99 et 24,99 €.' });
+  // (23 déc., train 6) 24,99 (Vinted ET eBay) : pas d'essai tant qu'eBay est « Bientôt » (la même liste, plan-regle).
+  if (plan === PLAN_ILLIMITE && !illimiteOuvertAuxClients()) return repondre(res, 409, { ok: false, raison: 'bientot', message: 'L’offre à 24,99 € (Vinted et eBay) arrive avec eBay, bientôt.' });
   // (22 déc., grille) 10 € et 20 € : UNE plateforme choisie parmi celles ouvertes aux clients (`PLATEFORMES_EXTENSION`).
   const unePf = plan === PLAN_PRO || plan === PLAN_EXTENSION;
   const plateforme = unePf ? String((corps && corps.plateforme) || 'vinted') : '';
