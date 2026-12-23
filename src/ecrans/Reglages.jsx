@@ -3015,7 +3015,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'carte-merci', type:'panneau', nu:true, ic:'cadeau', lib:tr('confort.merci.lib'), desc:tr('confort.merci.desc'), data:{ 'data-reglage-carte-merci':'' }, el:<ReglageCarteMerci lire={()=>load(CLE_CARTE_MERCI, {})} ecrire={(v)=>save(CLE_CARTE_MERCI, v)} telecharger={telechargerFichier}/> },
       // (22 déc., ia-cinq-idees) Julien : « mets tout le temps le plus petit » — puis « sauf si la personne n'a pas envie… mais ça fait
       // énormément de questions » : UN réglage, posé une fois (synchronisé, `vrm_format_colis`), aucune question par annonce.
-      { id:'format-colis', type:'panneau', nu:true, ic:'box', lib:tr('ia5.fc.lib'), desc:tr('ia5.fc.desc'), data:{ 'data-reglage-format-colis':'' }, el:<ReglageFormatColis lire={()=>load(CLE_FORMAT_COLIS, null)} ecrire={(v)=>save(CLE_FORMAT_COLIS, v)}/> },
+      { id:'format-colis', type:'panneau', nu:true, ic:'colisTaille', lib:tr('ia5.fc.lib'), desc:tr('ia5.fc.desc'), data:{ 'data-reglage-format-colis':'' }, el:<ReglageFormatColis lire={()=>load(CLE_FORMAT_COLIS, null)} ecrire={(v)=>save(CLE_FORMAT_COLIS, v)}/> },
     ]},
     {id:'aide',titre:tr('reglages.groupe.aide'),items:[
       // (20 nov.) « Bien démarrer » : le parcours de 5 minutes (src/parcoursNouveau/Demarrage.jsx), rouvert à son sommaire.
