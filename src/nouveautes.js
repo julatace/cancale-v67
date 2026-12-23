@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (23 déc., offres détaillées) Julien : « tu peux pas mettre Kops dans les propositions… un détail énorme… un comparatif ».
+  { id: 'offres-comparatif', date: '2026-12-23', titre: 'Les offres, comparées ligne par ligne', phrase: 'Chaque automatisation, la compta, l’IA, côte à côte.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., international-ebay) Julien : « un Allemand pourra utiliser VRM avec la fiscalité allemande, un Américain pareil ? »
   { id: 'international-seuils-devises', date: '2026-12-23', titre: 'Hors de France : seuils fiscaux, livres et dollars', phrase: 'Argent → Déclarer : seuils officiels du pays ; eBay dans sa devise.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },
   // (23 déc., « À distance est inclus à 9,99 €, pas au Gratuit ») dépôt et annulation par le serveur à 9,99 €.

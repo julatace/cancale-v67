@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'offres-comparatif': {
+    en: ['The plans, compared line by line', 'Every automation, accounting, AI, side by side.'],
+    es: ['Las ofertas, comparadas línea a línea', 'Cada automatización, la contabilidad, la IA, lado a lado.'],
+    it: ['Le offerte, confrontate riga per riga', 'Ogni automazione, la contabilità, l’IA, fianco a fianco.'],
+    de: ['Die Angebote, Zeile für Zeile verglichen', 'Jede Automatisierung, Buchhaltung, KI, nebeneinander.'],
+  },
   'international-seuils-devises': {
     en: ['Outside France: tax thresholds, pounds and dollars', 'Money → Declare: official thresholds; eBay in its currency.'],
     es: ['Fuera de Francia: umbrales fiscales, libras y dólares', 'Dinero → Declarar: umbrales oficiales; eBay en su divisa.'],

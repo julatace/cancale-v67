@@ -22,6 +22,7 @@ import ChoixLangue from '../i18n/ChoixLangue.jsx';
 import { PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, PRIX_ILLIMITE_MOIS, ESSAI_JOURS } from '../accueil-reglages.js';
 import { OFFRES_VENDUES, LIMITES_OFFRES, inclusDe } from '../abonnement/offresInclus.js';   // (21 déc.) les trois offres, de la source
 import { phraseEssaiPrix } from '../offrePublique.js';
+import ComparatifOffres from '../abonnement/ComparatifOffres.jsx';   // (23 déc.) le comparatif détaillé, ligne par ligne
 import fr from '../i18n/langues/fr/tarifs.js';
 import en from '../i18n/langues/en/tarifs.js';
 import es from '../i18n/langues/es/tarifs.js';
@@ -84,27 +85,9 @@ export default function Tarifs() {
   // (21 déc., décision finale de Julien) TROIS offres — Gratuit, Extension (10 €), Tout VRM (20 €) — et rien d'autre. Ce que
   // chacune comprend : src/abonnement/offresInclus.js (nombres d'api/_lib/plan-offres.js, mots de tr()).
   const montantDe = (cle) => (cle === 'pro' ? PRIX_PRO_MOIS : cle === 'illimite' ? PRIX_ILLIMITE_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : '0');   // (22 déc.) + 25 €
-  const L = LIMITES_OFFRES;
-  const oui = tr('offres.cmp.oui'), non = tr('offres.cmp.non');
-  const nb = (n) => (n == null ? tr('offres.cmp.illimite') : String(n));
-  const lignes = [
-    ['comptes', ...OFFRES_VENDUES.map((c) => nb(L[c].comptesVinted))],
-    ['republications', ...OFFRES_VENDUES.map((c) => (L[c].republications == null ? tr('offres.cmp.illimite') : tr('offres.cmp.parMois', { n: L[c].republications })))],
-    ['favoris', ...OFFRES_VENDUES.map((c) => (L[c].favoris == null ? tr('offres.cmp.illimite') : tr('offres.cmp.parMois', { n: L[c].favoris })))],
-    ['offres', ...OFFRES_VENDUES.map((c) => (L[c].offresJour == null ? tr('offres.cmp.illimite') : tr('offres.cmp.parJour', { n: L[c].offresJour })))],
-    // (21 déc. soir, Julien) À 10 € : les bordereaux à SON numéro ou au titre ; les numéros VRM, la compta, les achats reliés : 20 €.
-    ['bordereaux', ...OFFRES_VENDUES.map((c) => (L[c].app === 'apercu' ? non : tr(L[c].numerosVrm ? 'offres.cmp.bordereaux.pro' : 'offres.cmp.bordereaux.extension')))],
-    ['numeros', ...OFFRES_VENDUES.map((c) => (L[c].numerosVrm && L[c].achatsRelies ? oui : non))],
-    ['compta', ...OFFRES_VENDUES.map((c) => (L[c].compta ? oui : non))],   // (23 déc.) totaux, analyses, compta : dès 19,99 €
-    // (21 déc. soir) Le filigrane de VRM (ancienne annonce reconnue, N° suivi) : Tout VRM seul ; Republier à la main reste partout.
-    ['filigrane', ...OFFRES_VENDUES.map((c) => (L[c].filigrane ? oui : non))],
-    // (21 déc. soir, Julien) Leboncoin, Vestiaire et eBay : Tout VRM seul (`plateformes`).
-    // (22 déc., grille 10 / 20 / 25 €) une plateforme au choix à 10 et 20 €, Vinted et eBay à 25 € ; l'IA dès 20 €.
-    ['plateformes', ...OFFRES_VENDUES.map((c) => tr(L[c].plateformes === 'toutes' ? 'offres.cmp.toutes' : L[c].plateformes === 'une' ? 'offres.cmp.unePlateforme' : 'offres.cmp.vinted'))],
-    ['ia', ...OFFRES_VENDUES.map((c) => (L[c].ia ? oui : non))],
-    ['crm', ...OFFRES_VENDUES.map((c) => (L[c].crm ? oui : non))],
-    ['kops', ...OFFRES_VENDUES.map((c) => (L[c].kops ? oui : non))],
-  ];
+  // (23 déc., Julien : « un détail énorme… un comparatif ») Le tableau est le comparatif commun (ComparatifOffres.jsx),
+  // chaque case lue dans la règle du serveur (catalogueOffres.js) ; plus aucune ligne « Kops » ni « Extension ».
+  void LIMITES_OFFRES;
   const offre = (cle) => (
     <article key={cle} className={`vt-offre vt-offre-${cle}`} data-offre={cle} data-prix-offre={montantDe(cle)}>
       {cle === 'pro' ? <span className="vf-reco" data-plus-choisi="">{tr('offres.recommande')}</span> : null}
@@ -146,14 +129,9 @@ export default function Tarifs() {
           {OFFRES_VENDUES.map(offre)}
         </section>
 
-        <section className="vt-section" aria-labelledby="vt-cmp">
+        <section className="vt-section vt-section-cmp" aria-labelledby="vt-cmp" data-comparaison="">
           <h2 id="vt-cmp" className="vt-h2">{tr('tarifs.cmp.titre')}</h2>
-          <div className="vt-tableau" role="table" data-comparaison="">
-            <div className="vt-rangee vt-rangee-tete" role="row"><span role="columnheader" />{OFFRES_VENDUES.map((c) => <span key={c} role="columnheader">{tr('offres.nom.' + c)}</span>)}</div>
-            {lignes.map(([k, ...v]) => (
-              <div key={k} className="vt-rangee" role="row" data-cmp={k}><span role="rowheader">{tr(`offres.cmp.${k}`)}</span>{v.map((x, i) => <span key={OFFRES_VENDUES[i]} role="cell" data-cmp-offre={OFFRES_VENDUES[i]}>{x}</span>)}</div>
-            ))}
-          </div>
+          <ComparatifOffres titre={false}/>
         </section>
 
         <section className="vt-section" aria-labelledby="vt-essai">

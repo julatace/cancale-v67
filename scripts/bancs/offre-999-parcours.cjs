@@ -375,8 +375,8 @@ function completerMonde(M) {
     const inclus = await import('file://' + path.join(RACINE, 'src', 'abonnement', 'offresInclus.js'));
     const L = offres.LIMITES_OFFRES.extension;
     const lignes = inclus.inclusDe('extension').map(([k]) => k);
-    dit(lignes.includes('offres.inclus.comptesJusqua') && lignes.includes('offres.inclus.sansIa') && lignes.includes('offres.inclus.sansCrmKops') && lignes.includes('offres.inclus.unePlateforme') && lignes.includes('offres.inclus.extensionTout'),
-      'T · la carte 9,99 € promet : extension sans limite, jusqu’à 5 comptes, une plateforme, sans IA, sans CRM ni Kops', lignes.join(','));
+    dit(lignes.includes('offres.inclus.comptesJusqua') && lignes.includes('offres.inclus.sansIa') && lignes.includes('offres.inclus.unePlateforme') && lignes.includes('offres.inclus.automatisations') && !lignes.includes('offres.inclus.bots') && !lignes.includes('offres.inclus.crm'),
+      'T · la carte 9,99 € promet : toutes les automatisations sans limite, jusqu’à 5 comptes, une plateforme, sans IA ; ni bots d’achat ni CRM promis (23 déc. : plus de ligne « Kops »)', lignes.join(','));
     dit(L.comptesVinted === 5 && L.republications === null && L.favoris === null && L.offresJour === null && L.ia === false && L.crm === false && L.kops === false && L.plateformes === 'une',
       '  chaque promesse a sa règle (5 comptes · sans limite · sans IA · sans CRM ni Kops · une plateforme) — jugée par R4–R6', JSON.stringify(L));
     const cmp = inclus.lignesComparaison((k, p) => k + (p && p.n != null ? ':' + p.n : ''));
@@ -520,7 +520,7 @@ function completerMonde(M) {
           const r = c && c.querySelector('[data-paiement-recap]');
           return { t: c ? c.innerText.replace(/\s+/g, ' ') : '', inclus: c ? [...c.querySelectorAll('[data-inclus-ligne]')].map((e) => e.getAttribute('data-inclus-ligne')) : [], recap: r ? { t: r.innerText.replace(/\s+/g, ' '), c: Number(r.getAttribute('data-paiement-recap-centimes')), p: r.getAttribute('data-paiement-premier-centimes') } : null, essai: !!(c && c.querySelector('[data-essai-sans-carte]')), sab: !!(c && c.querySelector('[data-sabonner]')) };
         });
-        dit(x.t.includes(PX.EXTENSION.virgule) && x.inclus.includes('offres.inclus.comptesJusqua') && x.inclus.includes('offres.inclus.sansIa') && x.inclus.includes('offres.inclus.sansCrmKops') && /5 comptes/.test(x.t) && !erreurs.length,
+        dit(x.t.includes(PX.EXTENSION.virgule) && x.inclus.includes('offres.inclus.comptesJusqua') && x.inclus.includes('offres.inclus.sansIa') && !x.inclus.includes('offres.inclus.bots') && /5 comptes/.test(x.t) && !erreurs.length,
           `A1 (${largeur}${sombre ? ' sombre' : ''}) · la carte Essentiel : ${PX.EXTENSION.virgule} €, jusqu’à 5 comptes, sans IA, sans CRM ni Kops`, JSON.stringify(x) + erreurs.join('|'));
         const prem = offres.prixRemise(PX.EXTENSION.centimes, 10);
         dit(x.recap && x.recap.c === PX.EXTENSION.centimes && Number(x.recap.p) === prem && x.recap.t.includes(PX.virgule(prem)) && x.essai && x.sab,
