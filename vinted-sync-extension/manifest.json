@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "VRM — outil du revendeur",
+  "name": "__MSG_nom__",
+  "default_locale": "fr",
   "version": "5.780.0",
-  "description": "Relie tes comptes Vinted, Leboncoin, eBay et Vestiaire à VRM : annonces, ventes, colis et bordereaux, depuis ton navigateur.",
+  "description": "__MSG_description__",
   "homepage_url": "https://vrm.center",
   "minimum_chrome_version": "111",
   "permissions": [

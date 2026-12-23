@@ -96,6 +96,7 @@ nommément (un autre ajout reste refusé) :
 from pathlib import Path
 import zipfile
 import json
+import re
 root = Path(__file__).resolve().parents[2]
 ext = root / 'vinted-sync-extension'
 adapt = root / 'scripts' / 'extension-orion'
@@ -124,6 +125,13 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
     m_ancien = json.loads(ancien.read('manifest.json')); m_nouveau = json.loads(nouveau.read('manifest.json'))
     m_ancien.pop('version'); m_nouveau.pop('version')
     commun = json.loads((ext/'manifest.json').read_text('utf8'))
+    # (23 déc., Web Store en 5 langues) nom et résumé communs par `__MSG_…__` : Orion les reçoit en clair (langue fr),
+    # sans `_locales` ni `default_locale` (scripts/zip-extension.cjs `manifesteOrion`).
+    _fr = json.loads((ext/'_locales'/'fr'/'messages.json').read_text('utf8')) if (ext/'_locales'/'fr'/'messages.json').exists() else {}
+    for _k in ('name', 'description'):
+        _r = re.match(r'^__MSG_(\w+)__$', str(commun.get(_k, '')))
+        if _r: commun[_k] = _fr[_r.group(1)]['message']
+    commun.pop('default_locale', None)
     # 5.406 : `vrm-ui.js` en tête des blocs qui le portent (avant vrm-mots.js) et `vrm-action.js`
     # à la fin du bloc des infos Vinted — dans la base commune ET dans le paquet Orion, retirés ici
     # avant les autres contrôles (qui jugent donc le reste exactement comme avant).
