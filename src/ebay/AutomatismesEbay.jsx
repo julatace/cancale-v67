@@ -181,7 +181,7 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
       {(() => { const l = aCompleterEbay(etat.journal); return l.length ? (
         <Groupe titre={tr('epubl.completer.titre', { n: String(l.length) })} pied={tr('epubl.completer.pied')} attrs={{ 'data-eauto-groupe': 'completer', 'data-eauto-completer': String(l.length) }}>
           {l.slice(0, 20).map((x) => (
-            <Rangee key={x.vinted} titre={tr('epubl.completer.ligne', { num: x.num, raison: x.texte || trOu('eauto.raison.' + x.raison, {}, x.raison) })} lignes={2} ton="ambre"
+            <Rangee key={x.vinted} titre={tr('epubl.completer.ligne', { num: x.num, raison: x.texte || trOu('eauto.raison.' + x.raison, { p: eur(x.plancherC) }, x.raison) })} lignes={2} ton="ambre"
               fin={onCompleter ? 'chevron' : null} onClick={onCompleter ? () => onCompleter(x.vinted) : null} attrs={{ 'data-eauto-completer-ligne': x.num }}/>
           ))}
         </Groupe>) : null; })()}

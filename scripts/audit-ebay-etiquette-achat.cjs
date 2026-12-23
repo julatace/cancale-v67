@@ -12,7 +12,7 @@ const path = require('path'), fs = require('fs'), os = require('os');
 const { execFileSync } = require('child_process');
 let RACINE = path.join(__dirname, '..');
 const MUT = (process.argv.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
-const MUTATIONS = ['reglage', 'confirme', 'double', 'permis', 'prix', 'num-reclame', 'sans-bouton-ebay', 'sans-bouton-ebay-bureau'];
+const MUTATIONS = ['reglage', 'confirme', 'double', 'permis', 'prix', 'num-reclame', 'sans-bouton-ebay', 'sans-bouton-ebay-bureau', 'plancher-perdu'];
 if (process.argv.includes('--prouve')) {
   let r = 0;
   for (const m of MUTATIONS) { let c = 0; try { execFileSync(process.execPath, [__filename, '--mutation=' + m], { stdio: 'ignore' }); } catch (e) { c = e.status || 1; } console.log((c === 1 ? '✅ rouge : ' : '❌ reste vert : ') + m); if (c === 1) r++; }
@@ -33,6 +33,7 @@ if (MUT) {
   if (MUT === 'num-reclame') remplace('src/ventes/modeleVentes.js', "numAttendu: !str(f.num) && f.numAttendu !== false,", "numAttendu: !str(f.num),");
   if (MUT === 'sans-bouton-ebay') remplace('src/natif/ecrans/Ventes.jsx', "{surEnvoyer && E.lu && !boutonImprimerVu && ebaySansEtiquette.length ?", "{false ?");
   if (MUT === 'sans-bouton-ebay-bureau') remplace('src/natif/ecrans/VentesBureau.jsx', "{!(P.n > 0 || P.occupe) && ebaySansEtiquette.length ?", "{false ?");
+  if (MUT === 'plancher-perdu') remplace('src/ebay/AutomatismesEbay.jsx', "trOu('eauto.raison.' + x.raison, { p: eur(x.plancherC) }, x.raison)", "trOu('eauto.raison.' + x.raison, {}, x.raison)");
   RACINE = tmp;
   process.on('exit', () => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) {} });
 }
@@ -178,6 +179,13 @@ const PDF = Buffer.from('%PDF-1.4\n% faux\n%%EOF');
   dit(/\{surEnvoyer && E\.lu && !boutonImprimerVu && ebaySansEtiquette\.length \?/.test(vtx) && /sorte === 'etiquette-ebay'/.test(vtx) && /\/sh\/ord\/\?filter=status:AWAITING_SHIPMENT/.test(vtx)
     && /!\(P\.n > 0 \|\| P\.occupe\) && ebaySansEtiquette\.length \?/.test(fs.readFileSync(path.join(RACINE, 'src', 'natif', 'ecrans', 'VentesBureau.jsx'), 'utf8')),
     'E19 À envoyer (téléphone ET ordinateur) sans PDF à imprimer, des ventes eBay sans étiquette : « Étiquettes sur eBay · N » mène chez eBay (une : SA page, plusieurs : à expédier)', '');
+
+  // E20 (23 déc., capture du banc vinted-vers-ebay : « N°44 · sous le plancher ({p}) ») le plancher suit la ligne « À compléter ».
+  const RP = await import(path.join(RACINE, 'src', 'ebay', 'recapPublier.js'));
+  const ac = RP.aCompleterEbay([{ moteur: 'vinted', vinted: '9', num: '44', etat: 'saute', raison: 'sous-plancher', plancherC: 8000, at: 1 }]);
+  const aut = fs.readFileSync(path.join(RACINE, 'src', 'ebay', 'AutomatismesEbay.jsx'), 'utf8');
+  dit(ac.length === 1 && ac[0].plancherC === 8000 && /trOu\('eauto\.raison\.' \+ x\.raison, \{ p: eur\(x\.plancherC\) \}/.test(aut),
+    'E20 « À compléter pour eBay » : la raison « sous le plancher » reçoit SON plancher (jamais « {p} »)', JSON.stringify(ac));
 
   console.log(`\n${ok} ✅ · ${ko} ❌${MUT ? ' (mutation ' + MUT + ')' : ''}`);
   process.exit(ko ? 1 : 0);
