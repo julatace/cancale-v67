@@ -26,6 +26,13 @@ saisie en série). Mesuré le 22 déc. (banc du ticket, branche `claude/ticket-a
   « Coût d'achat · N/M », la fiche d'une vente → la feuille VUE (rien posé dessus, `elementFromPoint`) ; Argent (bénéfice →
   « prix à saisir ») selon que la base du banc publie le bénéfice.
 
-## Reste
-- Un vendeur **sans compte Vinted** : l'écran Annonces d'hier n'est pas monté, la demande d'Argent et de Paramètres n'est pas
-  consommée (Ventes et la fiche ouvrent la feuille directement). À traiter si un vendeur Leboncoin/eBay seul le signale.
+## Suite du 23 déc. : la feuille montée dans la COQUE (vendeur eBay seul, Leboncoin seul — §2.11)
+- Un vendeur sans compte Vinted ne montait jamais l'écran Annonces de Vinted : la demande d'Argent, de Paramètres, du Stock
+  n'était consommée par personne. La MÊME demande (`DEMANDE_SAISIE_PRIX`, `src/App.jsx`) émet maintenant `EVT_SAISIE_PRIX`
+  (`ouvrir()`, et `on = true` pour les appelants anciens) ; la coque (`AppCoeur`) monte `<Comptabilite only="saisieserie">` dans
+  un hôte caché (`data-saisie-serie-hote`, comme « Compléter »), qui ouvre la feuille (portée vers body) à son montage et se
+  démonte quand on la ferme. Plus aucun appelant ne va sur `vinted_annonces` pour cela ; l'écran Annonces ne l'attend plus.
+- Ventes et la fiche d'une vente gardent leur ouverture sur place (`g.saisieSerie`).
+- Audit : 20 verts, 9/9 mutations (dont « hôte réservé aux comptes Vinted » et « la demande attend de nouveau Annonces ») ;
+  `audit-cout-vente` et `audit-sante-donnees` acceptent `ouvrir()`. Banc : scénario E « vendeur eBay seul » (aucun compte
+  Vinted, aucune ligne Vinted) : Paramètres → Prix d'achat ⇒ la feuille VUE et ses articles listés.
