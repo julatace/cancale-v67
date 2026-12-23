@@ -22,8 +22,6 @@ export default {
   "ap.mini.sousAchat": "Por debajo de tu precio de compra ({achat}): perderías dinero.",
   "ap.mini.confirmerTitre": "¿Mantener {prix} como precio mínimo?",
   "ap.mini.confirmerOk": "Sí, {prix}",
-  "ap.mini.indice": "Referencia: compra + 10 % = {prix}.",
-  "ap.mini.sansIndice": "Sin precio de compra conocido: sin referencia.",
   "ap.mini.pourquoi": "Es el precio más bajo que VRM acepta por ti: el motor de ofertas, la contraoferta, el Agente VRM, las ofertas a favoritos y la bajada de precio nunca bajan de él. Vacío: nada automático vende ni contraoferta.",
   "ap.offres.sansMini": "Ofertas: nada automático sin precio mínimo",
   "ap.offres.contre": "Ofertas: contraoferta automática hasta {prix}",

@@ -22931,10 +22931,31 @@ const centimesBaisse = (v) => { const n = Number(v); return Number.isFinite(n) ?
 // ══════════════════════════════════════════════════════════════════════════════
 // Changement à la main (une, un lot, « prix partout »), baisse par règle, cycle de vie, offres aux favoris,
 // contre-offres, Agent VRM, relances, lots : chacun appelle `gardePrixEcriture` AVANT d'écrire. La règle est
-// <garde-prix-regle> (src/gardePrix.js, recopiée). Prix suspect (sous le prix mini / l'achat + 10 %, plus de
+// <plancher-prix-regle> (src/plancherPrix.js, recopiée — 23 déc. : l'achat + 10 % est RETIRÉ ; prix mini, sinon SA règle générale)
+const REGLE_PRIX_CLE = 'vrm_regle_prix';
+const REGLE_PRIX_BORNES = [30, 100];          // % du prix affiché qu'il peut choisir
+// Le pourcentage de SA règle générale (entier 30 à 100), sinon null (éteinte, absente, illisible).
+function regleGeneralePct(v) {
+  const o = v && typeof v === 'object' ? v : null;
+  if (!o || o.v !== 1) return null;
+  const n = Number(o.pct);
+  return Number.isInteger(n) && n >= REGLE_PRIX_BORNES[0] && n <= REGLE_PRIX_BORNES[1] ? n : null;
+}
+// SANS PRIX MINIMUM : le plancher de SA règle générale, en centimes ({ c, de: 'regle', pct }), sinon null — et null veut
+// dire : aucun geste automatique sur le prix. `prixC` : le prix affiché de référence (centimes entiers > 0).
+function sansPrixMini({ prixC, regle } = {}) {
+  const pct = regleGeneralePct(regle);
+  if (pct == null || !Number.isInteger(prixC) || prixC <= 0) return null;
+  return { c: Math.ceil(prixC * pct / 10000) * 100, de: 'regle', pct };
+}
+// L'article est-il sans protection (ni prix minimum, ni règle générale) ? C'est le SEUL cas où VRM avertit.
+function sansProtection(miniC, regle) {
+  return !(Number.isInteger(miniC) && miniC > 0) && regleGeneralePct(regle) == null;
+}
+// </plancher-prix-regle>
+// <garde-prix-regle> (src/gardePrix.js, recopiée). Prix suspect : sous le prix mini / SA règle générale, plus de SON seuil, ×10.
 const GARDE_SEUIL_DEFAUT = 40;
 const GARDE_SEUIL_BORNES = [10, 90];
-const GARDE_MARGE_ACHAT = 110;               // sans prix mini : jamais sous l'achat + 10 %
 const GARDE_RAISONS = ['zero', 'plancher', 'chute', 'frappe', 'actuel-inconnu', 'plancher-pas-lu'];
 // Le seuil réglé (un entier de 10 à 90), sinon le défaut.
 function gardeSeuil(v) {
@@ -22947,11 +22968,11 @@ function gardeCentimes(v) {
   const n = Number(typeof v === 'object' ? v.amount : String(v).replace(',', '.'));
   return Number.isFinite(n) && n > 0 && n < 1e6 ? Math.round(n * 100) : null;
 }
-// Le plancher en centimes : le prix mini, sinon l'achat + 10 % (arrondi au centime supérieur), sinon null.
-function gardePlancher(miniC, achatC) {
+// Le plancher en centimes : le prix mini, sinon SA règle générale (`sansPrixMini` : { prixC, regle }), sinon null.
+// (23 déc.) Le second argument n'est plus un prix d'achat : un nombre y est IGNORÉ (l'achat + 10 % est retiré).
+function gardePlancher(miniC, sans) {
   if (Number.isInteger(miniC) && miniC > 0) return { c: miniC, de: 'mini' };
-  if (Number.isInteger(achatC) && achatC > 0) return { c: Math.ceil(achatC * GARDE_MARGE_ACHAT / 100), de: 'achat' };
-  return null;
+  return sans && typeof sans === 'object' ? sansPrixMini(sans) : null;
 }
 // La règle. `prixC` : le prix FINAL qui partirait ; `actuelC` : le prix actuel LU (annonce) ; `plancher` :
 // { c, de } ou null ; `mode` : 'main' (SON geste, confirmable) | 'auto' (tout le reste) ; `confirmeC` : le
@@ -22993,7 +23014,7 @@ function gardePhrase(g) {
   const q = g.actuelC != null ? `${e(g.prixC)} au lieu de ${e(g.actuelC)}` : e(g.prixC);
   const pourquoi = [];
   if (g.raisons.includes('frappe')) pourquoi.push('une faute de frappe probable (×10)');
-  if (g.raisons.includes('plancher')) pourquoi.push(`sous ton ${g.plancherDe === 'mini' ? 'prix mini' : 'achat + 10 %'} (${e(g.plancherC)})`);
+  if (g.raisons.includes('plancher')) pourquoi.push(`sous ${g.plancherDe === 'mini' ? 'ton prix mini' : 'ta règle générale'} (${e(g.plancherC)})`);
   if (g.raisons.includes('chute')) pourquoi.push(`${g.chutePct} % sous le prix actuel (seuil ${g.seuil} %)`);
   if (g.raisons.includes('actuel-inconnu')) pourquoi.push('le prix actuel n’est pas lu');
   if (g.raisons.includes('plancher-pas-lu')) pourquoi.push('ton prix mini n’a pas pu être relu');
@@ -32310,45 +32331,40 @@ async function effacerLotEnvoye(uid, recipientId, t) {
   if (!t) return;
   try { const m = (await chrome.storage.local.get(LOT_ENVOYE))[LOT_ENVOYE] || {}; const u = m[String(uid)]; if (!u || Number(u[String(recipientId)]) !== Number(t)) return; delete u[String(recipientId)]; await chrome.storage.local.set({ [LOT_ENVOYE]: m }); } catch (_) {}
 }
-// Le plancher d'une offre aux favoris (centimes) : prix mini de l'annonce, sinon achat + 10 % (`plancherBaisse`,
-// la même règle que la baisse par règle) ; lecture ratée ou rien de posé ⇒ null ⇒ PAS D'OFFRE.
-async function plancherFavori(itemId) {
+// Le plancher d'une offre aux favoris (centimes) : prix mini de l'annonce, sinon SA règle générale sur le prix de l'annonce
+// (`plancherBaisse`, la même règle que la baisse par règle ; 23 déc. : l'achat + 10 % est RETIRÉ) ; lecture ratée ou rien de
+// posé ⇒ null ⇒ PAS D'OFFRE.
+async function plancherFavori(itemId, prixAnnonce) {
   if (!/^\d{1,20}$/.test(String(itemId || ''))) return null;
-  let r; try { r = await sbGet(`app_data?id=eq.main&select=f:data->vinted_annonce_numeros->"${itemId}"`); } catch (_) { r = null; }
+  let r; try { r = await sbGet(`app_data?id=eq.main&select=f:data->vinted_annonce_numeros->"${itemId}",g:data->${REGLE_PRIX_CLE}`); } catch (_) { r = null; }
   if (!Array.isArray(r)) return null;
   const fiche0 = r[0] && r[0].f && typeof r[0].f === 'object' ? r[0].f : {};
   // 5.437 : le prix mini le plus récent (fiche ou posé à la publication), la règle `pmMiniDe`.
   const fiche = pmSuperposer({ [String(itemId)]: fiche0 }, await prixMiniPoseLu(), cleNum)[String(itemId)] || fiche0;
-  const num = fiche.numero != null ? String(fiche.numero).trim() : '';
-  let achatParNum = null;
-  if (num && centimesPoses(fiche.min) == null && !(fiche.buyPrice != null && String(fiche.buyPrice).trim() !== '')) {
-    let b; try { b = await sbGet(`app_data?id=eq.main&select=b:data->vinted_buyprice_by_num->"${encodeURIComponent(num)}"`); } catch (_) { b = null; }
-    if (!Array.isArray(b)) return null;
-    if (b[0] && b[0].b != null) achatParNum = { [num]: b[0].b };
-  }
-  return plancherBaisse(fiche, achatParNum);
+  return plancherBaisse(fiche, { prixC: centimesPoses(prixAnnonce), regle: r[0] ? r[0].g : null });
 }
 function delaiOffreBleam(cb) { const a = Math.max(OFFRE_APRES_MIN, Number(cb && cb.offreMin) || OFFRE_APRES_DEFAUT[0]), b = Math.max(a + 1, Number(cb && cb.offreMax) || OFFRE_APRES_DEFAUT[1]); return Math.round((a + Math.random() * (b - a)) * 1000); }
 let _dernierDelaiOffre = -1;
 // 5.410.8 (Julien, 21 nov. : « pas d'offre en plus, je veux que tu fasses comme Bleam ») : l'offre RÉGLÉE part toujours ;
-//    le plancher (prix mini, sinon achat + 10 %, `plancherFavori`) ne sert qu'à la REMONTER si elle tombe dessous ;
-//    sans plancher connu, l'offre part au % réglé. Pas d'offre seulement si le prix de l'annonce est illisible, ou si le
-//    plancher atteint le prix de l'annonce (une offre doit être SOUS le prix).
+//    le plancher (prix mini, sinon SA règle générale, `plancherFavori`) ne sert qu'à la REMONTER si elle tombe dessous.
+//    (23 déc., Julien) SANS plancher (ni prix mini ni règle générale) : PAS d'offre (`offre_sans_plancher`) — avant, elle
+//    partait au % réglé. Pas d'offre non plus si le prix de l'annonce est illisible, ou si le plancher atteint le prix.
 async function offreAvecPlancher(itemId, prixAnnonce, offre) {
   const d = await offreFavoriDetail(itemId, prixAnnonce, offre);
   if (d.remontee) noterDiag('favori_offre_remontee_plancher');
-  if (d.raison !== 'offre_prix_inconnu' && !d.de) noterDiag('favori_offre_sans_plancher_pct');
+  if (d.raison === 'offre_sans_plancher') noterDiag('favori_offre_sans_plancher');
   return d.prix ? { prix: d.prix } : { raison: d.raison };
 }
 // 5.419 : la MÊME règle, avec ce qu'il faut pour le dire avant l'envoi (la feuille « Confirmer l'envoi ») : le prix au
-//    taux réglé (`base`), le prix qui partira (`prix`), s'il a été REMONTÉ au plancher et lequel (`de` : 'mini' | 'achat').
+//    taux réglé (`base`), le prix qui partira (`prix`), s'il a été REMONTÉ au plancher et lequel (`de` : 'mini' | 'regle').
 async function offreFavoriDetail(itemId, prixAnnonce, offre) {
   const p0 = prixOffreFavori(prixAnnonce, offre);
   if (!p0) return { raison: 'offre_prix_inconnu' };
-  const pl = await plancherFavori(itemId);
+  const pl = await plancherFavori(itemId, prixAnnonce);
   const base = Math.round(Number(p0) * 100);
+  if (!pl || !Number.isInteger(pl.c)) return { raison: 'offre_sans_plancher', base: base / 100, de: null };
   let c = base;
-  if (pl && c < pl.c) c = pl.c;
+  if (c < pl.c) c = pl.c;
   if (c >= Math.round(Number(prixAnnonce) * 100)) return { raison: 'offre_sous_plancher', base: base / 100, de: pl ? pl.de : null };
   return { prix: (c / 100).toFixed(2), base: base / 100, remontee: c !== base, de: pl ? pl.de : null };
 }
@@ -32429,6 +32445,7 @@ async function envoiParDemande(x) {
     if (String(devise) !== 'EUR') return repRien(0, 'offre_prix_inconnu');
     op = await offreAvecPlancher(body.itemId, prixAnnonce, offre);
     if (op.raison === 'offre_sous_plancher') { noterDiag('favori_offre_sous_plancher'); return rep('ignore', 0, 'offre_sous_plancher'); }
+    if (op.raison === 'offre_sans_plancher') return rep('ignore', 0, 'offre_sans_plancher');   // (23 déc.) ni prix mini ni règle générale
     if (!op.prix) return repRien(0, 'offre_prix_inconnu');
   }
   // Le titre de l'annonce (son dressing lu) ; le pseudo n'est pas montré par la demande : une version qui l'exige ne part pas.
@@ -33152,7 +33169,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
       if(!(Number(prixAnnonce)>0)){noterDiag('favori_offre_prix_inconnu');return repRien(0,'offre_prix_inconnu');}   // TOUTES les sources ont échoué
       if(String(devise)!=='EUR'){noterDiag('favori_offre_autre_devise');return repRien(0,'offre_prix_inconnu');}   // l'argent reste en euros
       op=choixV.op||await offreAvecPlancher(body.itemId,prixAnnonce,offre);
-      if(op.raison==='offre_sous_plancher'){noterDiag('favori_offre_sous_plancher');return rep('ignore',0,'offre_sous_plancher');}
+      if(op.raison==='offre_sous_plancher'){noterDiag('favori_offre_sous_plancher');return rep('ignore',0,'offre_sous_plancher');}if(op.raison==='offre_sans_plancher')return rep('ignore',0,'offre_sans_plancher');
       if(!op.prix||!prixOffrePage(op.prix)){noterDiag('favori_offre_prix_inconnu');return repRien(0,'offre_prix_inconnu');}
       const gpV=await gardePrixEcriture({sorte:'offre',site:'vinted',uid,id:String(body.itemId||''),prixC:Math.round(Number(op.prix)*100),actuelC:Math.round(Number(prixAnnonce)*100),mode:'auto'});
       if(!gpV.ok){noterDiag('favori_offre_garde');return rep('ignore',0,'offre_garde_prix');}
@@ -33490,7 +33507,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     const op=choixP.op||(id(tx)?await offreAvecPlancher(body.itemId,prixAnnonce,offre):{raison:'offre_prix_inconnu'});
     // 5.476 : ni offre ni message partis (la conversation seule ouverte par la page) ⇒ `aucunEnvoi` : le favori RESTE envoyable.
     const repRien=(st,raison)=>{const x=rep('refuse',st,raison);x.json.aucunEnvoi=true;return x;};
-    if(op.raison==='offre_sous_plancher'){noterDiag('favori_offre_sous_plancher');return rep('ignore',0,'offre_sous_plancher');}
+    if(op.raison==='offre_sous_plancher'){noterDiag('favori_offre_sous_plancher');return rep('ignore',0,'offre_sous_plancher');}if(op.raison==='offre_sans_plancher')return rep('ignore',0,'offre_sans_plancher');
     if(!op.prix){noterDiag('favori_offre_prix_inconnu');return repRien(0,'offre_prix_inconnu');}
     if(String(devise)!=='EUR'){noterDiag('favori_offre_autre_devise');return repRien(0,'offre_prix_inconnu');}   // l'argent reste en euros
     const prix=op.prix;
@@ -46775,7 +46792,6 @@ try { chrome.runtime.onInstalled.addListener(() => { setTimeout(() => { distance
 // <regles-auto-regle> — COPIE de src/reglesAuto.js (scripts/audit-regles-auto.cjs --recopie). Ne pas modifier ici.
 const REGLE_PCT = [3, 30];                 // % d'une baisse : bornes
 const REGLE_JOURS = [3, 90];               // jours sans vente entre deux baisses : bornes
-const REGLE_MARGE_ACHAT = 110;             // sans prix mini : jamais sous l'achat + 10 %
 const MASQ_V = 1;
 const MASQ_AGE_MAX_MS = 48 * 3600000;      // une liste plus vieille ne fait plus rien (ni masquer, ni démasquer)
 const DRESSING_AGE_MAX_MS = 24 * 3600000;  // « en ligne » : la lecture du dressing de moins de 24 h fait foi
@@ -46797,17 +46813,14 @@ function centimesPoses(v) {
   const n = Number(t);
   return Number.isFinite(n) && n > 0 && n < 1e6 ? Math.round(n * 100) : null;
 }
-// Le plancher en centimes : le prix mini (`fiche.min`), sinon l'achat + 10 % (`fiche.buyPrice`,
-// sinon le prix d'achat rangé sous son N°), sinon null — et null veut dire : aucune baisse.
-function plancherBaisse(fiche, achatParNum) {
+// Le plancher en centimes : le prix mini (`fiche.min`), sinon SA règle générale (`sans` = { prixC, regle } :
+// `sansPrixMini`, src/plancherPrix.js), sinon null — et null veut dire : aucune baisse. (23 déc., Julien) L'achat + 10 %
+// est RETIRÉ : un second argument sans `regle` (l'ancienne table des achats par N°) ne donne AUCUN plancher.
+function plancherBaisse(fiche, sans) {
   const f = fiche && typeof fiche === 'object' ? fiche : {};
   const mini = centimesPoses(f.min);
   if (mini != null) return { c: mini, de: 'mini' };
-  const num = f.numero != null ? String(f.numero).trim() : '';
-  const brut = f.buyPrice != null && String(f.buyPrice).trim() !== '' ? f.buyPrice : (num && achatParNum && typeof achatParNum === 'object' ? achatParNum[num] : null);
-  const achat = centimesPoses(brut);
-  if (achat != null) return { c: Math.ceil(achat * REGLE_MARGE_ACHAT / 100), de: 'achat' };
-  return null;
+  return sans && typeof sans === 'object' && Object.prototype.hasOwnProperty.call(sans, 'regle') ? sansPrixMini(sans) : null;
 }
 // La baisse DUE pour une annonce : { vouluC } ou { non: raison }. `depuis` : la dernière date où le
 // prix a pu changer (mise en ligne, dernière baisse rangée). Le nouveau prix est arrondi à l'euro

@@ -3,19 +3,20 @@
 // règle, cycle de vie, offres aux favoris, contre-offres, Agent VRM, relances, lots, « prix partout »)
 // passe par `gardePrixRegle`. Elle dit si le prix FINAL est suspect :
 //   · zero     : 0 € ou moins (jamais permis, même confirmé) ;
-//   · plancher : sous le prix mini, sinon sous l'achat + 10 % (sans l'un ni l'autre : pas de plancher) ;
+//   · plancher : sous le prix mini, sinon sous SA règle générale (src/plancherPrix.js `sansPrixMini` ; 23 déc. : l'achat + 10 %
+//     est RETIRÉ, décision de Julien ; ni l'un ni l'autre : pas de plancher, et aucun geste automatique sur le prix) ;
 //   · chute    : plus de `seuil` % sous le prix actuel (40 % par défaut, SON réglage, 10 à 90) ;
 //   · frappe   : une faute de frappe probable — ×10 ou ÷10 du prix actuel (« 4,50 » pour « 45 ») ;
 //   · actuel-inconnu / plancher-pas-lu : un geste AUTOMATIQUE dont le prix actuel ou le plancher n'a pas pu être
-//     lu (pas su ≠ oui : rien ne part). « Aucun plancher » (ni prix mini ni achat) n'est pas « pas lu ».
+//     lu (pas su ≠ oui : rien ne part). « Aucun plancher » (ni prix mini ni règle générale) n'est pas « pas lu ».
 // À LA MAIN : un prix suspect demande SA confirmation explicite du chiffre (`confirmeC` = le prix EXACT en
 // centimes qu'il a vu en grand) ; AUTOMATIQUE : rien ne part (le fond le note au journal et le notifie).
 // Recopiée telle quelle dans vinted-sync-extension/background.js et api/_lib/garde-prix-regle.js
 // (`node scripts/audit-garde-prix.cjs --recopie`) — jamais modifiée là-bas à la main.
+import { sansPrixMini } from './plancherPrix.js';
 // <garde-prix-regle>
 const GARDE_SEUIL_DEFAUT = 40;
 const GARDE_SEUIL_BORNES = [10, 90];
-const GARDE_MARGE_ACHAT = 110;               // sans prix mini : jamais sous l'achat + 10 %
 const GARDE_RAISONS = ['zero', 'plancher', 'chute', 'frappe', 'actuel-inconnu', 'plancher-pas-lu'];
 // Le seuil réglé (un entier de 10 à 90), sinon le défaut.
 function gardeSeuil(v) {
@@ -28,11 +29,11 @@ function gardeCentimes(v) {
   const n = Number(typeof v === 'object' ? v.amount : String(v).replace(',', '.'));
   return Number.isFinite(n) && n > 0 && n < 1e6 ? Math.round(n * 100) : null;
 }
-// Le plancher en centimes : le prix mini, sinon l'achat + 10 % (arrondi au centime supérieur), sinon null.
-function gardePlancher(miniC, achatC) {
+// Le plancher en centimes : le prix mini, sinon SA règle générale (`sansPrixMini` : { prixC, regle }), sinon null.
+// (23 déc.) Le second argument n'est plus un prix d'achat : un nombre y est IGNORÉ (l'achat + 10 % est retiré).
+function gardePlancher(miniC, sans) {
   if (Number.isInteger(miniC) && miniC > 0) return { c: miniC, de: 'mini' };
-  if (Number.isInteger(achatC) && achatC > 0) return { c: Math.ceil(achatC * GARDE_MARGE_ACHAT / 100), de: 'achat' };
-  return null;
+  return sans && typeof sans === 'object' ? sansPrixMini(sans) : null;
 }
 // La règle. `prixC` : le prix FINAL qui partirait ; `actuelC` : le prix actuel LU (annonce) ; `plancher` :
 // { c, de } ou null ; `mode` : 'main' (SON geste, confirmable) | 'auto' (tout le reste) ; `confirmeC` : le
@@ -74,7 +75,7 @@ function gardePhrase(g) {
   const q = g.actuelC != null ? `${e(g.prixC)} au lieu de ${e(g.actuelC)}` : e(g.prixC);
   const pourquoi = [];
   if (g.raisons.includes('frappe')) pourquoi.push('une faute de frappe probable (×10)');
-  if (g.raisons.includes('plancher')) pourquoi.push(`sous ton ${g.plancherDe === 'mini' ? 'prix mini' : 'achat + 10 %'} (${e(g.plancherC)})`);
+  if (g.raisons.includes('plancher')) pourquoi.push(`sous ${g.plancherDe === 'mini' ? 'ton prix mini' : 'ta règle générale'} (${e(g.plancherC)})`);
   if (g.raisons.includes('chute')) pourquoi.push(`${g.chutePct} % sous le prix actuel (seuil ${g.seuil} %)`);
   if (g.raisons.includes('actuel-inconnu')) pourquoi.push('le prix actuel n’est pas lu');
   if (g.raisons.includes('plancher-pas-lu')) pourquoi.push('ton prix mini n’a pas pu être relu');

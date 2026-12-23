@@ -18,9 +18,9 @@
 //   · N = les favoris CONNUS de VRM pour cette annonce (la cloche de Vinted),
 //     un par personne (identité `article:personne`), jamais un déjà contacté
 //     (l'état d'envoi de la file, par la même identité que le serveur) ;
-//   · prix proposé = prix − x %, x choisi par lui ; jamais sous le prix d'achat
-//     + 10 % (`plancherConseil`, la règle du conseil de baisse) quand l'achat est
-//     connu ; achat inconnu ⇒ rien de proposé tant qu'il n'a pas tapé x.
+//   · prix proposé = prix − x %, x choisi par lui ; jamais sous SON prix mini, sinon
+//     SA règle générale (`plancherConseil`) ; ni l'un ni l'autre ⇒ rien de proposé tant
+//     qu'il n'a pas tapé x (23 déc., Julien : l'achat + 10 % est RETIRÉ).
 // ═══════════════════════════════════════════════════════════════════════════
 import { plancherConseil, centimes } from './conseilPrix.js';
 import { prixOffreFavori } from './favorisMessage.js';
@@ -124,17 +124,17 @@ export function favorisAContacter(rows, itemId, identiteDe = () => null) {
 
 // L'OFFRE PROPOSÉE pour une annonce.
 //   prix    : prix de l'annonce (euros)
-//   achat   : prix d'achat saisi (euros) ou null
+//   mini    : SON prix mini (euros) ou null ; regle : SA règle générale (vrm_regle_prix) ou null
 //   remise  : ce qu'il a tapé (« 15 ») ou '' / null (rien tapé)
 // → { etat:'ok', pct, apres, plancher, limitee, demande }
-//   { etat:'saisir' }       achat inconnu et rien tapé : rien n'est proposé
+//   { etat:'saisir' }       ni prix mini ni règle générale, et rien tapé : rien n'est proposé
 //   { etat:'invalide' }     x n'est pas un entier de 1 à 99
-//   { etat:'plancher', plancher }  aucune remise ne reste au-dessus de l'achat + 10 %
+//   { etat:'plancher', plancher }  aucune remise ne reste au-dessus du plancher
 //   { etat:'prix' }         prix illisible
-export function offreSansVente({ prix, achat = null, remise = '' } = {}) {
+export function offreSansVente({ prix, mini = null, regle = null, remise = '' } = {}) {
   const pC = centimes(prix);
   if (pC == null) return { etat: 'prix' };
-  const plancher = achat != null ? plancherConseil(achat) : null;
+  const plancher = plancherConseil({ mini, regle, prix: pC / 100 });
   const brut = chaine(remise);
   let demande;
   if (!brut) {
@@ -156,8 +156,8 @@ export function offreSansVente({ prix, achat = null, remise = '' } = {}) {
 }
 
 // Le garde-fou au moment d'envoyer : une annonce venue de cette liste dont l'offre
-// actuelle (après une retouche dans l'étape 2) tombe sous l'achat + 10 % ⇒ refusée.
-//   annonces : [{ itemId, offre:{ apres } }] (le récapitulatif) ; origines : Map itemId → achat
+// actuelle (après une retouche dans l'étape 2) tombe sous SON plancher ⇒ refusée.
+//   annonces : [{ itemId, offre:{ apres } }] (le récapitulatif) ; origines : Map itemId → { mini, regle, prix }
 export function sousPlancherAchat(annonces, origines) {
   const out = [];
   for (const a of Array.isArray(annonces) ? annonces : []) {

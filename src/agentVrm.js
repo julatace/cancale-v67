@@ -7,7 +7,7 @@
 // que décider ; le fond (background.js) écrit chaque décision au journal AVANT le geste, puis fait le geste par
 // l'INTERFACE de la page, dans ses plafonds. Il n'invente AUCUNE règle de prix : la négociation est celle de SES
 // tranches (`palierContreOffre`, src/negociationPaliers.js), passée en paramètre ; les réponses sont celles de SES
-// modèles (<reponses-rapides-regle>) ; le plancher est celui de <lot-relance-regle> (prix mini, sinon achat + 10 %).
+// modèles (<reponses-rapides-regle>) ; le plancher est celui de <lot-relance-regle> (prix mini, sinon SA règle générale — 23 déc. : l'achat + 10 % est RETIRÉ).
 //   · ÉTEINT par défaut ; allumer = SA confirmation ; au premier allumage, le mode ESSAI (il montre ce qu'il AURAIT
 //     fait pendant N jours, rien ne part) est proposé par défaut ;
 //   · NÉGOCIER : accepter au-dessus de SON seuil (prix mini), contre-offre au palier suivant, refuser sous SON seuil de
@@ -102,7 +102,7 @@ function agDecisionMessage(ctx) {
   return { geste: 'repondre', cat, texte: p.texte, cle };
 }
 // LA DÉCISION SUR UNE OFFRE REÇUE.
-//  ctx : { offre (euros), prix (de l'annonce), mini, refuse (SON seuil de refus), achat, nArticles, joues (paliers déjà
+//  ctx : { offre (euros), prix (de l'annonce), mini, refuse (SON seuil de refus), regle (SA règle générale, vrm_regle_prix), nArticles, joues (paliers déjà
 //        joués dans CETTE négociation), paliers (SES réglages de tranches), palier (fonction = palierContreOffre),
 //        enVente (true = prouvée en vente), gardeOk (true = aucune double vente), compteBloque, faite (déjà traitée),
 //        agent (agReglage), note (5.430 : la décision de <note-acheteur-regle> sur CET acheteur — 'ok' · 'neuf' ·
@@ -128,10 +128,11 @@ function agDecisionOffreBrute(ctx) {
   if (c.compteBloque) return { geste: 'rien', raison: 'compte_bloque' };
   const o = Number(c.offre), p = Number(c.prix);
   if (!(o > 0) || !(p > 0)) return { geste: 'a_toi', raison: 'prix_inconnu' };
-  const pl = lrPlancher(c.mini, c.achat);
+  const pl = lrPlancher(c.mini, c.regle, p);
   if (!pl) return { geste: 'a_toi', raison: 'plancher_inconnu' };
   const plancher = pl.c / 100;
-  const mini = Number(c.mini) > 0 ? Number(c.mini) : null;
+  // (23 déc.) SON seuil d'acceptation : le prix mini, sinon le plancher de SA règle générale (jamais le prix d'achat).
+  const mini = Number(c.mini) > 0 ? Number(c.mini) : (pl.de === 'regle' ? plancher : null);
   const refuse = Number(c.refuse) > 0 ? Number(c.refuse) : null;
   const accepter = () => {
     if (c.enVente !== true) return { geste: 'a_toi', raison: 'pas_prouvee_en_vente' };
@@ -144,7 +145,7 @@ function agDecisionOffreBrute(ctx) {
   // 2. Sous SON seuil de refus : refuser (son message, s'il en a écrit un, part avec ; jamais inventé).
   if (refuse != null && o < refuse) return { geste: 'refuser', raison: 'sous_le_refus' };
   // 3. Entre les deux : SES tranches (palier suivant ; « rester flexible » peut accepter, au-dessus du plancher).
-  const pal = typeof c.palier === 'function' ? c.palier({ prix: p, mini: c.mini, achat: c.achat, nArticles: c.nArticles, offre: o, joues: c.joues || [], reglages: Object.assign({}, c.paliers || {}, { actif: true }) }) : null;
+  const pal = typeof c.palier === 'function' ? c.palier({ prix: p, mini: c.mini, regle: c.regle, nArticles: c.nArticles, offre: o, joues: c.joues || [], reglages: Object.assign({}, c.paliers || {}, { actif: true }) }) : null;
   if (pal && pal.accepter) { const a = accepter(); return a.geste === 'accepter' ? Object.assign(a, { raison: 'flexible', palier: pal.i }) : a; }
   if (pal && Number(pal.prix) > 0) {
     const px = Math.round(Number(pal.prix) * 100) / 100;

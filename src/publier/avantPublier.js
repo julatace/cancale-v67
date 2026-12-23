@@ -20,10 +20,9 @@
 //   Consommateurs (tous par ce champ, vérifié par scripts/audit-publier-achat-mini.cjs) : `autoAccepterOffres`
 //   (`offreAutoReglages` → `reg.mins`), la contre-offre (`palierContreOffre` / négo intelligente, `reg.mins`), l'Agent VRM
 //   (`agDecisionOffre`, `reg.mins`), les offres aux favoris (`plancherFavori`), la baisse par règle (`plancherBaisse`) et
-//   la garde du prix (`gardePlancher`). Jamais pré-rempli, jamais deviné : l'indication « achat + 10 % = X € » n'est
-//   qu'une phrase sous « Pourquoi ? ».
+//   la garde du prix (`gardePlancher`). Jamais pré-rempli, jamais deviné (23 déc. : plus aucun repère « achat + 10 % »).
 import { gardePrixRegle } from '../gardePrix.js';
-import { pmMontant, pmProposition } from '../prixMiniPose.js';
+import { pmMontant } from '../prixMiniPose.js';
 import { plancherDe, reglagesPaliers } from '../negociationPaliers.js';
 import { suggestionsAchat, tousAchatsLibres, lotDe } from '../suggestionsAchat.js';
 
@@ -92,12 +91,8 @@ export function champsLien(fiche, lien) {
   return out;
 }
 
-// L'INDICATION sous « Pourquoi ? » : achat + 10 % (arrondi à l'euro du dessus, la règle `pmProposition`). Jamais pré-rempli.
-export function indiceMini(achatC) {
-  if (!(Number.isSafeInteger(achatC) && achatC > 0)) return null;
-  const p = pmProposition({ achat: achatC / 100 });
-  return p.de === 'achat' && p.valeur > 0 ? Math.round(p.valeur * 100) : null;
-}
+// (23 déc., Julien) L'INDICATION « achat + 10 % = X € » est RETIRÉE : plus aucun repère tiré du prix d'achat.
+export function indiceMini() { return null; }
 
 // LA VÉRIFICATION DU PRIX MINI tapé, par LA garde du prix (src/gardePrix.js, mode « main ») :
 //   vide       — rien n'est rangé (il n'a rien dit : rien d'automatique) ;

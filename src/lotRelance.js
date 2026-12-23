@@ -8,10 +8,11 @@
 //  6. un acheteur dont l'offre a été REFUSÉE ou a EXPIRÉ (lu dans les conversations) ⇒ une contre-offre N jours plus
 //     tard (3 j par défaut), au-dessus du plancher, UNE seule relance par acheteur et par article, l'article toujours
 //     en vente ; liste « À relancer », envoi sur SON clic (ou seul si « Relancer seul » est allumé, éteint par défaut).
-// LE PLANCHER (CLAUDE.md §3) : le prix mini posé à côté du N°, sinon achat + 10 % ; ni l'un ni l'autre ⇒ PAS d'offre
+// LE PLANCHER (CLAUDE.md §3) : le prix mini posé à côté du N°, sinon SA règle générale (23 déc. : l'achat + 10 % est RETIRÉ) ; ni l'un ni l'autre ⇒ PAS d'offre
 // (un blanc plutôt qu'un faux : jamais une offre sous ce qu'il a payé). Tout est en CENTIMES entiers.
 // Module PUR (aucun réseau, aucune horloge implicite) : le bloc <lot-relance-regle> est recopié TEL QUEL dans
 // vinted-sync-extension/background.js (node scripts/audit-lot-relance.cjs --recopie) ; l'audit exécute la copie livrée.
+import { sansPrixMini } from './plancherPrix.js';   // (23 déc.) dans background.js : <plancher-prix-regle>, recopié à côté
 // <lot-relance-regle> — la RÈGLE, recopiée telle quelle dans background.js (node scripts/audit-lot-relance.cjs --recopie).
 const LR_TAUX_LOT_DEFAUT = 10, LR_TAUX_LOT_MIN = 1, LR_TAUX_LOT_MAX = 50;
 // (22 nov., ext. 5.438 — Julien, choix 5 : « après 24 h sans achat, une relance ») : le délai PAR DÉFAUT passe de 3 j à 1 j
@@ -27,11 +28,11 @@ function lrCentimes(v) {
   const n = Number(String(x).replace(',', '.'));
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null;
 }
-// Le plancher d'UN article, en centimes : prix mini, sinon achat + 10 % (arrondi au centime SUPÉRIEUR) ; sinon null.
-function lrPlancher(mini, achat) {
+// Le plancher d'UN article, en centimes : prix mini, sinon SA règle générale (`regle` = vrm_regle_prix, sur le prix affiché
+// `prix`, `sansPrixMini`), sinon null. (23 déc., Julien) L'achat + 10 % est RETIRÉ.
+function lrPlancher(mini, regle, prix) {
   const m = lrCentimes(mini); if (m != null) return { c: m, de: 'mini' };
-  const a = lrCentimes(achat); if (a != null) return { c: Math.ceil(a * 110 / 100), de: 'achat' };
-  return null;
+  return regle && typeof regle === 'object' ? sansPrixMini({ prixC: lrCentimes(prix), regle }) : null;
 }
 // Ses réglages (section `lotFavoris` / `relanceOffres` de vinted_bleam, par compte).
 // (22 nov., ext. 5.438 — Julien, choix 6) `actif` = « Proposer seul » : le lot part SEUL aux personnes qui aiment ≥ 2 articles
@@ -44,7 +45,7 @@ function lrReglageLot(o) { const x = o && typeof o === 'object' ? o : {}; return
 // offres RATÉES (refusées, expirées), sauf s'il coche ce choix.
 function lrReglageRelance(o) { const x = o && typeof o === 'object' ? o : {}; return { actif: x.actif === true, jours: lrEnt(x.jours, LR_JOURS_MIN, LR_JOURS_MAX, LR_JOURS_DEFAUT), taux: lrEnt(x.taux, 0, LR_TAUX_RELANCE_MAX, LR_TAUX_RELANCE_DEFAUT),
   messages: (Array.isArray(x.messages) ? x.messages : []).map((t) => String(t == null ? '' : t).trim()).filter((t) => t && t.length <= 1000).slice(0, 5), acceptee: x.acceptee === true }; }
-// L'OFFRE LOT. `articles` : [{ itemId, prix, mini, achat }] (euros) ; `taux` en %.
+// L'OFFRE LOT. `articles` : [{ itemId, prix, mini, regle }] (euros ; `regle` = SA règle générale) ; `taux` en %.
 // Rend { ok: true, n, somme, plancher, prix, remontee, base } (centimes) ou { ok: false, raison, items? }.
 //   prix = somme × (1 − taux), arrondi à l'euro INFÉRIEUR ; sous la somme des planchers ⇒ REMONTÉ à cette somme ;
 //   une remontée qui atteint la somme des prix ⇒ pas d'offre (une offre lot doit être SOUS la somme).
@@ -61,7 +62,7 @@ function lrOffreLot(articles, taux) {
   if (t == null) return { ok: false, raison: 'taux' };
   let somme = 0, plancher = 0; const sansPrix = [], sansPlancher = [];
   for (const a of l) {
-    const p = lrCentimes(a.prix), pl = lrPlancher(a.mini, a.achat);
+    const p = lrCentimes(a.prix), pl = lrPlancher(a.mini, a.regle, a.prix);
     if (p == null) sansPrix.push(String(a.itemId)); else somme += p;
     if (!pl) sansPlancher.push(String(a.itemId)); else plancher += pl.c;
   }
@@ -73,7 +74,7 @@ function lrOffreLot(articles, taux) {
   if (prix >= somme) return { ok: false, raison: 'plancher_au_prix', somme, plancher };
   return { ok: true, n: l.length, somme, plancher, prix, base, remontee, taux: t };
 }
-// LES LOTS POSSIBLES d'une liste de favoris lus. `favoris` : [{ receiver, pseudo, itemId, prix, mini, achat, at,
+// LES LOTS POSSIBLES d'une liste de favoris lus. `favoris` : [{ receiver, pseudo, itemId, prix, mini, regle, at,
 // enVente }] — un favori dont l'article n'est pas PROUVÉ en vente (`enVente !== true`) ne compte pas.
 // Rend [{ receiver, pseudo, items: [...], at }], les personnes à ≥ 2 articles DISTINCTS, du plus grand lot au plus petit.
 function lrGroupesLot(favoris) {
@@ -84,7 +85,7 @@ function lrGroupesLot(favoris) {
     if (!/^\d{1,20}$/.test(r) || !/^\d{1,20}$/.test(it)) continue;
     const g = par.get(r) || { receiver: r, pseudo: '', items: [], vus: new Set(), at: 0 };
     if (!g.pseudo && f.pseudo) g.pseudo = String(f.pseudo).slice(0, 40);
-    if (!g.vus.has(it)) { g.vus.add(it); g.items.push({ itemId: it, prix: f.prix, mini: f.mini, achat: f.achat, titre: f.titre || '', photo: f.photo || '' }); }
+    if (!g.vus.has(it)) { g.vus.add(it); g.items.push({ itemId: it, prix: f.prix, mini: f.mini, regle: f.regle, titre: f.titre || '', photo: f.photo || '' }); }
     g.at = Math.max(g.at, Number(f.at) || 0);
     par.set(r, g);
   }
@@ -141,7 +142,7 @@ function lrOffreRatee(conv) {
 }
 // LA LISTE « À RELANCER ». `ratees` : sorties de lrOffreRatee ; `ctx` :
 //   { maintenant, jours, taux, deja (Set de « acheteur|item » déjà relancés), etatArticle (item → 'en_vente'|'vendu'|
-//     'pas_su'), prixArticle (item → euros|null), planchers (item → { mini, achat }) }
+//     'pas_su'), prixArticle (item → euros|null), planchers (item → { mini, regle }) }
 // Rend [{ conv, acheteur, pseudo, item, tx, offre, prix, plancher, prixAnnonce, etat: 'pret'|'attente'|'ecarte',
 //   raison, quand }] — une seule ligne par acheteur et par article (la plus récente).
 //   prix = max(plancher, son offre, prix × (1 − taux) arrondi à l'euro inférieur) ; ≥ prix de l'annonce ⇒ écartée.
@@ -171,7 +172,7 @@ function lrRelances(ratees, ctx) {
     if (pa == null) { ligne.raison = 'prix_inconnu'; out.push(ligne); continue; }
     ligne.prixAnnonce = pa;
     const p0 = planchers(r.item) || {};
-    const pl = lrPlancher(p0.mini, p0.achat);
+    const pl = lrPlancher(p0.mini, p0.regle, pa / 100);
     if (!pl) { ligne.raison = 'plancher_inconnu'; out.push(ligne); continue; }
     ligne.plancher = pl.c;
     // (5.438) le PALIER de SA négociation (`palier(item, offre)` : euros, la contre-offre que les paliers feraient à cette

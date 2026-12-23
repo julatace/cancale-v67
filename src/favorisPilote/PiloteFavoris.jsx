@@ -9,6 +9,7 @@
 // confirmation (`favoris` : ADIST_CONFIRMER). La porte (`peutAgir`, geste `favorisPilote`) dit non ⇒ boutons visibles,
 // éteints, UNE pastille de raison ; rien n'est déposé. Lectures : la file du serveur (GET) et l'aperçu (POST `apercu`,
 // lecture seule) — jamais `lancer`, `suivant` ni `terminer` (audit-favoris-sans-vente).
+import { regleGeneraleApp } from '../plancherPrix.js';
 import React from 'react';
 import { noterUsage } from '../usage/noter.js';
 import { tr, localeCourante } from '../i18n/index.js';
@@ -240,9 +241,9 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   const ouvrirSite = (site) => { const t = { vestiaire: 'plat_vestiaire', leboncoin: 'plat_leboncoin', ebay: 'plat_ebay' }[site]; if (t) { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=' + t })); } catch (_) {} } };
   const cadence = (() => { try { return cadenceDe(load('vinted_cadence', null), uid); } catch (_) { return null; } })();
   const fiches = nums;
-  const achatParNum = (() => { try { return load('vinted_buyprice_by_num', {}) || {}; } catch (_) { return {}; } })();
+  const regle = regleGeneraleApp();   // (23 déc.) SA règle générale : le plancher sans prix minimum (l'achat + 10 % est retiré)
   const feuilleEcrire = <FeuilleEcrire ouverte={ecrire && choisisC.length > 0} onFermer={() => setEcrire(false)} choisis={choisisC} reglages={apercu && apercu.reglages} cadence={cadence}
-    fiches={fiches} achatParNum={achatParNum} porte={p.porte} onEnvoyer={envoyerCentre} Icon={Icon}/>;
+    fiches={fiches} regle={regle} porte={p.porte} onEnvoyer={envoyerCentre} Icon={Icon}/>;
   const comptesNoeud = liste.length > 1 ? (
     <div className="vfp-comptes" role="group" aria-label={tr('fp.comptes')}>
       {liste.map((c) => (

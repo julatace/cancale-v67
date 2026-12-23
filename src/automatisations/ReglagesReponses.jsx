@@ -16,6 +16,7 @@ import { bleamDe, reglageAutoNormalise } from '../reglagesAutoLigne.js';
 import { RAC_PROFILS, RAC_STYLES, raReglage, raMarches, raModele, raFaits, raEuros } from '../reponseAcheteur.js';
 import { etatModele, ouvrirSession, fermerSession } from '../iaNavigateur.js';
 import { proposerReponse, iaEnLigneDe, plancherDe } from '../reponseAcheteurApp.js';
+import { regleGeneraleApp } from '../plancherPrix.js';
 import { iamTon, iamTonPhrase, IAM_CLE, iamNormalise, iamApprendre, iamRegle, iamConfirmer, iamOublier, iamEffacer, iamDeduire } from '../iaMemoire.js';
 
 // SA mémoire, lue et écrite par la même règle (cloisonnée : `owner` ; illisible ⇒ rien n'est écrit).
@@ -67,9 +68,8 @@ export function EssaiReponse({ load, save = null, owner = '', R, ia = null, onAp
   const essayer = async () => {
     if (!msg.trim() || vol) return;
     setVol(true); setRes(null);
-    let achats = {}; try { achats = load('vinted_buyprice_by_num', {}) || {}; } catch (_) {}
     const article = fiche ? { titre: fiche.title, taille: fiche.size || fiche.taille || '', etat: fiche.status || '', prix: prix || fiche.price || '' } : { titre: EX.titre, taille: EX.taille, etat: EX.etat, prix: prix || EX.prix };
-    const plancherC = fiche ? plancherDe(fiche, achats) : Math.round(Number(article.prix) * 75);
+    const plancherC = fiche ? plancherDe(fiche, regleGeneraleApp(), article.prix) : Math.round(Number(article.prix) * 75);
     const iaEnLigne = entetes ? await iaEnLigneDe(entetes) : null;
     const r = await proposerReponse({ iaEnLigne, mode: 'manuel', conv: 'essai', messages: [{ deMoi: false, texte: msg }], article, pseudo: '', enLigne: true, plancherC, reglage: R, langueUi: langueCourante(), ia, memoire: lireMem(load, owner), owner });
     setRes(r); setMaVersion(r.texte || ''); setAppris(''); setVol(false);

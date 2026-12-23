@@ -5,7 +5,7 @@
 //     prête (src/iaNavigateur.js, sur l'appareil, aucune clé, §2.9), PASSÉ AU FILTRE (raFiltre) ; sinon le modèle par règles.
 //     Le montant d'une offre vient TOUJOURS de la règle (raNegocier), jamais de l'IA ; un montant écrit n'est retenu que lu
 //     IDENTIQUE par la règle et par l'IA (raMontantRetenu).
-//   · `plancherDe()` : prix mini posé à côté du N°, sinon achat + SON %, sinon rien (aucune négociation).
+//   · `plancherDe()` : prix mini posé à côté du N°, sinon SA règle générale, sinon rien (aucune négociation ; 23 déc.).
 // Rien ici n'écrit ni n'envoie : l'envoi passe par le chemin existant (porte `peutAgir`, l'extension, ses plafonds).
 import { raDecider, raFaits, raReglage, raPlancher, raConsigne, raPrompt, raTexteIA, raFiltre, raModele, raPromptMontant, raMontantIA,
   RAC_SCHEMA_REPONSE, RAC_SCHEMA_MONTANT, raLireMontant } from './reponseAcheteur.js';
@@ -18,13 +18,11 @@ import { rrQuestionEnAttente } from './reponsesRapides.js';
 
 const c100 = (v) => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
 
-// Le plancher d'un article (centimes) : prix mini de SA fiche, sinon achat + 10 % (celui de la garde du prix), sinon null.
-export function plancherDe(fiche, achatParNum) {
+// Le plancher d'un article (centimes) : prix mini de SA fiche, sinon SA règle générale (`regle`, sur le prix affiché `prix` en
+// euros), sinon null. (23 déc., Julien) L'achat + 10 % est RETIRÉ.
+export function plancherDe(fiche, regle, prix) {
   const f = fiche && typeof fiche === 'object' ? fiche : {};
-  const num = f.numero != null ? String(f.numero).trim() : '';
-  const brut = f.buyPrice != null && String(f.buyPrice).trim() !== '' ? f.buyPrice : (num && achatParNum && typeof achatParNum === 'object' ? achatParNum[num] : null);
-  const achat = brut && typeof brut === 'object' ? brut.prix : brut;
-  return raPlancher(c100(f.min) != null ? c100(f.min) / 100 : null, c100(achat) != null ? c100(achat) / 100 : null);
+  return raPlancher(c100(f.min) != null ? c100(f.min) / 100 : null, regle && typeof regle === 'object' && !Array.isArray(regle) ? regle : null, prix);
 }
 
 // Une session de l'IA, seulement si elle est DÉJÀ prête (jamais un téléchargement sans SON toucher). `ia` remplaçable (bancs).
