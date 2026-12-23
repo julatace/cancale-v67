@@ -16,6 +16,7 @@ import { titreVinted, descriptionVinted, texteAPublier, motsDeLigne, motsCles, l
 import SuggestionChrome from '../publier/SuggestionChrome.jsx';
 import { CLE_SUGGESTION_CHROME, noterIA } from '../publier/suggestionChrome.js';
 import { tr } from '../i18n/index.js';
+import { iaHorsOffre, BoutonIaHorsOffre } from '../abonnement/IaHorsOffre.jsx';   // (23 déc.) l'IA hors offre : visible, éteinte, la raison
 import { articlesDepuisPhotos, basculerLien, lierAPrecedente, etatArticle, compter, lotPublication } from './serie.js';
 import { traiterPhoto, vignette, lireFichier } from './traitement.js';
 import { FondPropre, lireReglageSerie } from './FondPropre.jsx';
@@ -154,7 +155,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     const mo = await moteurAnalyse(null);
     const mode = mo.api ? 'ia' : 'regles';
     try { const MI = await import('../publier/moteurIA.js'); const memo = M.load ? M.load(CLE_SUGGESTION_CHROME, null) : null;
-      if (MI.phraseSansIA({ moteur: mo.moteur, abonne: mo.abonne, memo, mobile: await import('../atelier/iaFiche.js').then((F) => F.appareilMobile()).catch(() => true) }) === 'dire') { setDitIA(tr('na.ia.absente')); if (M.save) M.save(CLE_SUGGESTION_CHROME, MI.noterPhraseDite(memo)); } } catch (_) {}
+      if (!iaHorsOffre() && MI.phraseSansIA({ moteur: mo.moteur, abonne: mo.abonne, memo, mobile: await import('../atelier/iaFiche.js').then((F) => F.appareilMobile()).catch(() => true) }) === 'dire') { setDitIA(tr('na.ia.absente')); if (M.save) M.save(CLE_SUGGESTION_CHROME, MI.noterPhraseDite(memo)); } } catch (_) {}
     if (mode === 'ia') { try { if (M.save && M.load) M.save(CLE_SUGGESTION_CHROME, noterIA(M.load(CLE_SUGGESTION_CHROME, null))); } catch (_) {} }
     // (22 déc., annonce-complete) Sans IA : les règles remplissent ; « L’IA marche sur Chrome pour ordinateur » est sous « Pourquoi ? » de l'article.
     let fiches = []; try { fiches = Object.values((M.load && M.load('vrm_fiches_neuves', {})) || {}); } catch (_) { fiches = []; }
@@ -362,7 +363,8 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         {a.photos.length > 1 ? <div className="se-mini" data-se-couvertures="">{a.photos.slice(1).map((ip) => { const p = photos[ip]; return p ? <button key={p.cle} type="button" className="se-couv" onClick={() => enCouverture(ip)} aria-label={tr('se.couverture')} data-se-couv={ip}><img src={p.vigImg || p.vig} alt="" loading="lazy"/></button> : null; })}</div> : null}
         {photos[a.photos[0]] && photos[a.photos[0]].avert === 'detourage' ? <p className="se-note" data-se-avert="detourage">{tr('se.avertDetourage')}</p> : null}
         <p className="se-par" data-se-par={a.mode}><Glyphe nom="spark" taille={14}/><span>{tr(a.mode === 'ia' ? 'se.parIa' : 'se.parRegles')}</span></p>
-        <Pourquoi attrs={{ 'data-se-pourquoi-ia': a.mode === 'ia' ? 'ia' : 'regles' }}>{tr(a.mode === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi>
+        {a.mode !== 'ia' && iaHorsOffre() ? <BoutonIaHorsOffre ecran="serie"/>
+          : <Pourquoi attrs={{ 'data-se-pourquoi-ia': a.mode === 'ia' ? 'ia' : 'regles' }}>{tr(a.mode === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi>}
         <div className="se-titre-prop">
           <Proposition cle="titre" propose={a.edite.titre ? '' : a.champs.titre || ''} par={a.mode} valeur={a.champs.titre || ''} edite={!!a.edite.titre} onEditer={() => changerArt(ici, (o) => ({ ...o, edite: { ...o.edite, titre: true } }))} onChange={(x) => poser('titre', x)}/>
           {a.champs.titre && !a.edite.titre ? (a.marques.titre === 'verifier' ? <button type="button" className="se-accepter" onClick={accepterTitre} data-se-accepter="titre"><Glyphe nom="check" taille={16}/><span>{tr('se.accepterTitre')}</span></button>

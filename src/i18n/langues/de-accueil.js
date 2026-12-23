@@ -348,7 +348,7 @@ export default {
   "offres.cmp.toutes": "Vinted und eBay (bald)",
   "offres.cmp.vinted": "Vinted",
   "offres.cmp.ia": "KI",
-  "offres.confExtension.desc": "Eine Plattform, bis zu 5 Konten, ohne KI, CRM und Kops. Über 5 Konten hinaus handelt die Erweiterung nicht mehr für die anderen; nichts wird gelöscht. Stripe verrechnet anteilig.",
+  "offres.confExtension.desc": "Eine Plattform, bis zu 5 Konten, ohne KI, CRM und Kops. Deine 5 bereits aktiven Konten behalten ihren Platz; die anderen bleiben lesbar, nichts wird gelöscht. Stripe verrechnet anteilig.",
   "offres.inclus.essentiel": "Verkäufe, Buchhaltung, VRM-Nummern, ohne Limit",
   "offres.inclus.extensionTout": "Die Erweiterung, unbegrenzt",
   "iaEnLigne.illimite": "Online-KI: bis zu {a} Anzeigen und {r} Antworten pro Monat",

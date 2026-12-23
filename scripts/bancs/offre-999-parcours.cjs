@@ -46,6 +46,13 @@ if (process.argv.includes('--prouve')) {
     // Le prix dit avant le clic = celui que Stripe prélève.
     'remise dite mais pas posée': [['api/compte.js', '    params.discounts = [{ coupon: remise1.coupon }];', '    params.discounts = [];']],
     // L'essai : un seul par compte.
+    // Les places (CGV, décision « Ceux qui les avaient ») : le texte suit la règle.
+    'gel des places changé sans les CGV': [['api/_lib/plan-offres.js', 'export const GEL_PLACE_JOURS = 7;', 'export const GEL_PLACE_JOURS = 14;']],
+    'CGV montées sans le serveur': [['api/compte.js', "const CGV_VERSION = '2026-12-23.7';", "const CGV_VERSION = '2026-12-23.5';"]],
+    // L'IA hors offre : visible et éteinte (coordinateur, 23 déc.).
+    'IA hors offre cachée (règle)': [['src/abonnement/IaHorsOffre.jsx', '    return !iaOuverte();', '    return false;']],
+    'Réponses : bouton IA retiré': [['src/automatisations/ReglagesReponses.jsx', '<BoutonIaHorsOffre ecran="reponses">', '<BoutonIaHorsOffre ecran="autre">']],
+    'Série : « Chrome pour ordinateur » hors offre': [['src/serie/Serie.jsx', "{a.mode !== 'ia' && iaHorsOffre() ? <BoutonIaHorsOffre ecran=\"serie\"/>", "{false ? null"]],
     'second essai accepté': [['api/_lib/offres-serveur.js', "  if (deja) return repondre(res, 409, { ok: false, raison: 'essai-utilise', message: 'Tu as déjà eu ton essai gratuit.' });", ''],
       ['api/_lib/offres-serveur.js', "  if (utilise === true) return repondre(res, 409, { ok: false, raison: 'essai-utilise', message: 'Un essai gratuit a déjà été utilisé avec cette adresse ou ce compte Vinted.' });", ''],
       ['api/_lib/offres-serveur.js', "    if (r.status === 409) return repondre(res, 409, { ok: false, raison: 'essai-utilise', message: 'Tu as déjà eu ton essai gratuit.' });", '']],
@@ -215,7 +222,7 @@ function completerMonde(M) {
     const cgv = s && s.f['subscription_data[metadata][cgv_version]'];
     const src = fs.readFileSync(path.join(RACINE, 'api', 'compte.js'), 'utf8');
     const v = (/const CGV_VERSION = '([^']+)'/.exec(src) || [])[1];
-    dit(cgv === v && /^2026-12-23\.5$/.test(v || '') && /^\d{4}-/.test(s.f['subscription_data[metadata][cgv_acceptees_le]'] || ''), `  CGV v5 (${v}) acceptées et DATÉES sur l’abonnement`, JSON.stringify({ cgv, v }));
+    dit(cgv === v && /^2026-12-23\.([5-9]|\d\d)$/.test(v || '') && /^\d{4}-/.test(s.f['subscription_data[metadata][cgv_acceptees_le]'] || ''), `  CGV (${v}) acceptées et DATÉES sur l’abonnement`, JSON.stringify({ cgv, v }));
     // Le prix dit juste avant « S'abonner » (route abonnement) = la remise que le paiement pose (piège légal n° 5).
     const coupon = s && s.f['discounts[0][coupon]'];
     const dite = a.remisePremierMois || null;
@@ -393,7 +400,7 @@ function completerMonde(M) {
     for (const lg of langues) for (const k of cles) if ((await lireCle(lg, k)) == null) manque.push(lg + ':' + k);
     dit(!manque.length, `  chaque texte de ce parcours existe dans les 5 langues (${cles.length} clés)`, manque.join(' '));
     const desc = await lireCle('fr', 'offres.confExtension.desc');
-    dit(!/ni compta/.test(desc) && /5 comptes/.test(desc) && /rien n’est supprimé/.test(desc) && /sans IA/.test(desc), '  « Passer à Essentiel ? » dit juste : compta comprise, 5 comptes, rien supprimé, sans IA', desc);
+    dit(!/ni compta/.test(desc) && /5 comptes/.test(desc) && /rien n’est supprimé/.test(desc) && /sans IA/.test(desc) && /gardent leur place/.test(desc), '  « Passer à Essentiel ? » dit juste : compta comprise, 5 comptes, les actifs gardent leur place, rien supprimé, sans IA', desc);
     const titre = await lireCle('fr', 'offres.confExtension.titre'), nom = await lireCle('fr', 'offres.nom.extension');
     dit(titre && nom && titre.includes(nom), `  le titre porte le nom de l’offre (« ${nom} »)`, titre);
     const pro = await lireCle('fr', 'plans20.confPro.desc');
@@ -404,6 +411,26 @@ function completerMonde(M) {
     const art = (/<p><b>Offre à 9,99 € par mois[\s\S]*?<\/p>/.exec(cgv) || [''])[0];
     dit(/jusqu’à 5 comptes/.test(art) && /aucune intelligence artificielle/.test(art) && /ni celle du navigateur/.test(art) && /ni le CRM/.test(art) && /ni Kops/.test(art) && /sans limite de nombre/.test(art) && /comptabilité/.test(art),
       '  CGV : l’article 9,99 € promet la même chose (5 comptes, sans limite, compta, aucune IA ni celle du navigateur, ni CRM ni Kops)', art.slice(0, 200));
+    // (23 déc., coordinateur) L'INVENTAIRE des fonctions IA de l'app : chacune montre, hors offre, LE bouton éteint commun
+    // (src/abonnement/IaHorsOffre.jsx) avec son écran — jamais « absente sur cet appareil » pour une raison d'offre.
+    const INV = [['src/enAttente/FicheGuidee.jsx', 'nouvel-article'], ['src/serie/Serie.jsx', 'serie'], ['src/fichePhoto/FicheDepuisPhoto.jsx', 'fiche-photo'],
+      ['src/rangement/AssistantRangement.jsx', 'rangement'], ['src/automatisations/ReglagesReponses.jsx', 'reponses'], ['src/atelier/Atelier.jsx', 'atelier'], ['src/ReponseNavigateur.jsx', 'messages']];
+    const { sansCommentaires } = require('../_mutations-audit.cjs');
+    const manquent = INV.filter(([f, e]) => { const t = sansCommentaires(fs.readFileSync(path.join(RACINE, f), 'utf8')); return !/IaHorsOffre\.jsx/.test(t) || !(t.includes(`ecran="${e}"`) || t.includes(`data-ia-hors-offre="${e}"`)) || !/iaHorsOffre(Ici)?\(\)/.test(t); });
+    dit(!manquent.length, `T · les ${INV.length} fonctions IA de l’app ont leur bouton éteint hors offre (Nouvel article, Série, photo, rangement, réponses, atelier, Messages)`, manquent.map((x) => x.join(':')).join(' '));
+    const ho = sansCommentaires(fs.readFileSync(path.join(RACINE, 'src', 'abonnement', 'IaHorsOffre.jsx'), 'utf8'));
+    dit(/if \(!r \|\| r\.plan == null\) return false;/.test(ho) && /return !iaOuverte\(\);/.test(ho) && /OFFRE_MINIMALE\.ia/.test(ho) && /indisponible/.test(ho), '  la règle : plan LU et porte unique de l’IA fermée (pas su ⇒ rien dit) ; l’offre lue dans OFFRE_MINIMALE ; bouton `indisponible`');
+    const sc = sansCommentaires(fs.readFileSync(path.join(RACINE, 'src', 'publier', 'SuggestionChrome.jsx'), 'utf8'));
+    dit(/iaHorsOffre\(\)\) return;/.test(sc), '  « Avec Chrome, l’IA de VRM écrit tes annonces » ne se promet pas hors offre');
+    // (23 déc., décision de Julien « Ceux qui les avaient ») Les places : CE que la règle fait, écrit dans les CGV, version montée.
+    const pl = (/<p id="places">[\s\S]*?<\/p>/.exec(cgv) || [''])[0];
+    const gel = Number((/export const GEL_PLACE_JOURS = (\d+);/.exec(fs.readFileSync(path.join(RACINE, 'api', '_lib', 'plan-offres.js'), 'utf8')) || [])[1]);
+    const nPlaces = offres.LIMITES_OFFRES.extension.comptesVinted;
+    dit(pl.includes(`${nPlaces} comptes`) && /la gardent/.test(pl) && /reviens à l’offre à 9,99 €/.test(pl) && /en lecture/.test(pl) && /bordereaux/.test(pl) && pl.includes(`gelée ${gel} jours`) && /Aucun compte, aucune annonce et aucune donnée n’est supprimé/.test(pl),
+      `  CGV « places » : les comptes qui l’avaient la gardent, les autres en lecture (bordereaux), gel de ${gel} jours, rien supprimé`, pl.slice(0, 300));
+    const vSrc = (/const CGV_VERSION = '2026-12-23\.(\d+)'/.exec(fs.readFileSync(path.join(RACINE, 'api', 'compte.js'), 'utf8')) || [])[1];
+    const vHtml = (/\(version (\d+)\)<\/p>/.exec(cgv) || [])[1];
+    dit(vSrc && vSrc === vHtml && Number(vSrc) >= 7, `  CGV version ${vHtml} = celle que le serveur fait accepter (${vSrc})`, JSON.stringify({ vSrc, vHtml }));
     void fr;
   });
 
@@ -421,7 +448,7 @@ function completerMonde(M) {
     // L'état du monde à l'instant de la capture : on le rejoue (copie) pour chaque étape A, la route restant la vraie.
     async function ouvrir({ largeur = 1512, sombre = false, tab = 'settings', vue = 'abonnement' }) {
       const mobile = largeur < 600;
-      const ctx = await nav.newContext({ viewport: { width: largeur, height: mobile ? 844 : 950 }, isMobile: mobile, hasTouch: mobile, colorScheme: sombre ? 'dark' : 'light' });
+      const ctx = await nav.newContext({ viewport: { width: largeur, height: mobile ? 844 : 950 }, isMobile: mobile, hasTouch: mobile, colorScheme: sombre ? 'dark' : 'light', ...(mobile ? { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' } : {}) });
       const pg = await ctx.newPage();
       const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
       const session = { access_token: N.jeton, refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: N.id, email: N.email } };
@@ -593,7 +620,7 @@ function completerMonde(M) {
         dit(x && x.cible === 'extension' && x.carte.includes(PX.EXTENSION.virgule) && !x.carte.includes(PX.PRO.virgule), `  « Reprendre l’abonnement » rouvre SON offre (Essentiel, ${PX.EXTENSION.virgule} €), pas Tout VRM`, JSON.stringify(x && { cible: x.cible, carte: x.carte }));
         if (!largeur || largeur > 600) {
           await pg.locator('[data-apercu-reprendre]').first().click().catch(() => {});
-          await pg.waitForTimeout(1500);
+          await pg.waitForSelector('[data-offre-choisie]', { timeout: 10000 }).catch(() => {});
           const choisie = await pg.evaluate(() => [...document.querySelectorAll('[data-offre-choisie]')].map((e) => e.getAttribute('data-offre')).join(',') || null);
           dit(choisie === 'extension', '  le bouton ouvre l’Abonnement sur Essentiel', String(choisie));
           await capture(pg, `a5-reprendre-${largeur}`, false);
@@ -601,6 +628,49 @@ function completerMonde(M) {
         const w = await pg.evaluate(async (o) => { const z = await fetch(o + '/rest/v1/app_data?on_conflict=owner,id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '[]' }); return { s: z.status, j: await z.json().catch(() => null) }; }, rest.origine || 'https://lgonxzrzjcqthjtbdpzo.supabase.co');
         dit(w.s === 403 && w.j && w.j.code === 'vrm-lecture-seule' && rest.ecritures === 0, '  aucune écriture n’atteint la base', JSON.stringify(w));
         await capture(pg, `a5-apercu-${tab}-${largeur}${sombre ? '-sombre' : ''}`);
+        await ctx.close();
+      }
+    });
+    // A6 · L'IA HORS OFFRE, VISIBLE ET ÉTEINTE (coordinateur, 23 déc.) : à 9,99 €, chaque écran d'une fonction IA montre SON
+    // bouton, éteint, avec l'offre qui l'ouvre (« Avec Tout VRM, 19,99 € ») — une fois par écran, aucune carte, rien n'envoyé.
+    await essaie('A6', async () => {
+      remettre('extension', 'active'); M.base.vinted = sauve.vinted.slice();
+      const attendu = `${PX.PRO.virgule} €`;
+      const juger = async (pg, ecran, nom) => {
+        await pg.waitForSelector(`[data-ia-hors-offre="${ecran}"]`, { timeout: 12000 }).catch(() => {});
+        const x = await pg.evaluate((ecran) => {
+          const l = [...document.querySelectorAll('[data-ia-hors-offre]')];
+          const b = document.querySelector(`[data-ia-hors-offre="${ecran}"]`);
+          const r = b ? (b.closest('.n-bouton-bloc, span, div') || b.parentElement).querySelector('[data-ia-hors-offre-raison]') || document.querySelector('[data-ia-hors-offre-raison]') : null;
+          const vu = b ? b.getBoundingClientRect() : null;
+          return { n: l.length, ecran: b ? b.getAttribute('data-ia-hors-offre') : null, eteint: !!b && (b.disabled || b.getAttribute('aria-disabled') === 'true'), raison: r ? r.textContent.replace(/\s+/g, ' ').trim() : '', offre: r ? r.getAttribute('data-ia-hors-offre-raison') : null, visible: !!vu && vu.width > 0 && vu.height > 0, carte: !!document.querySelector('[data-proposer-offre]:not([data-carte-apercu])') };
+        }, ecran);
+        dit(x.ecran === ecran && x.n === 1 && x.eteint && x.visible && x.offre === 'pro' && x.raison.includes('Tout VRM') && x.raison.includes(attendu),
+          `A6 · ${nom} : le bouton de l’IA est là, éteint, « ${x.raison || '—'} » (une fois)`, JSON.stringify(x));
+        const avant = appelsIa.length;
+        await pg.locator(`[data-ia-hors-offre="${ecran}"]`).first().click({ force: true, timeout: 2000 }).catch(() => {});
+        await pg.waitForTimeout(400);
+        dit(appelsIa.length === avant, '  le toucher n’envoie rien (aucun appel à l’IA)');
+        await bloc(pg, `[data-ia-hors-offre="${ecran}"]`, `a6-${ecran}`);
+      };
+      const appelsIa = [];
+      // Les réponses aux acheteurs (Automatismes → « L’IA répond aux acheteurs »), à l'ordinateur.
+      {
+        const { ctx, pg } = await ouvrir({ largeur: 1512, tab: 'automatisations', vue: 'reglages' });
+        pg.on('request', (q) => { if (/\/api\/ai/.test(q.url())) appelsIa.push(q.url()); });
+        await pg.locator('[data-auto-cle="repondreAcheteurs"]').first().click({ timeout: 8000 }).catch(() => {});
+        await pg.waitForTimeout(1500);
+        await juger(pg, 'reponses', 'Réponses aux acheteurs (1512)');
+        await capture(pg, 'a6-reponses-1512', false);
+        await ctx.close();
+      }
+      // Au téléphone : l'IA du navigateur n'y existe pas — aucune mention (Julien, 9 déc.).
+      {
+        const { ctx, pg } = await ouvrir({ largeur: 390, tab: 'automatisations', vue: 'reglages' });
+        await pg.locator('[data-auto-cle="repondreAcheteurs"]').first().click({ timeout: 8000 }).catch(() => {});
+        await pg.waitForTimeout(1500);
+        const n = await pg.evaluate(() => document.querySelectorAll('[data-ia-hors-offre="reponses"]').length);
+        dit(n === 0, 'A6 · au téléphone (390) : aucun bouton d’IA du navigateur promis', String(n));
         await ctx.close();
       }
     });

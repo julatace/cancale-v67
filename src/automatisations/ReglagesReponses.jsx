@@ -11,6 +11,7 @@
 import React from 'react';
 import { Groupe, Rangee, Segmente, Bouton, Pourquoi } from '../natif/index.js';
 import { tr, langueCourante } from '../i18n/index.js';
+import { iaHorsOffreIci, BoutonIaHorsOffre } from '../abonnement/IaHorsOffre.jsx';   // (23 déc.) l'IA hors offre : visible, éteinte, la raison
 import { bleamDe, reglageAutoNormalise } from '../reglagesAutoLigne.js';
 import { RAC_PROFILS, RAC_STYLES, raReglage, raMarches, raModele, raFaits, raEuros } from '../reponseAcheteur.js';
 import { etatModele, ouvrirSession, fermerSession } from '../iaNavigateur.js';
@@ -38,6 +39,10 @@ export function DiagnosticIA({ api = null }) {
     setProg(null); lire();
   };
   const k = etat === undefined ? 'lecture' : etat;
+  // (23 déc., parcours 9,99 €) Fermée par l'OFFRE (pas par Chrome) : le bouton reste, éteint, avec l'offre qui l'ouvre ;
+  // seules les réponses sûres partent, comme sans IA.
+  // Le bouton éteint est en tête de l'écran (une fois) : ici, rien de plus.
+  if (etat === 'absente' && iaHorsOffreIci()) return null;
   return (
     <div className="n-rac-ia" data-rac-ia={k}>
       <p>{etat === undefined ? tr('rac.ia.lecture') : etat === 'disponible' ? tr('rac.ia.ok') : etat === 'telechargeable' ? tr('rac.ia.tel')
@@ -252,6 +257,7 @@ export default function ReglagesReponses({ load, save, uids = [], nomDe = (u) =>
       </Groupe>
       <AcheteursAEviter uid={uid} R={R} ecrire={ecrire} lire={lireAEviter}/>
       {refus ? <p className="n-auto-fait" role="status" data-rac-refus="">{refus}</p> : null}
+      {iaHorsOffreIci() ? <div className="n-rac-ia" data-rac-ia="hors-offre"><BoutonIaHorsOffre ecran="reponses">{tr('iaHo.reponses')}</BoutonIaHorsOffre></div> : null}
       <EssaiReponse load={load} save={save} owner={owner} R={R} ia={ia} entetes={entetes} onAppris={() => setRev((n) => n + 1)}/>
       <MemoireIA load={load} save={save} owner={owner} uids={uids} lireMesMessages={lireMesMessages}/>
       <Pourquoi attrs={{ 'data-rac-pourquoi': '' }}>

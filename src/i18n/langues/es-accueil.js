@@ -348,7 +348,7 @@ export default {
   "offres.cmp.toutes": "Vinted y eBay (pronto)",
   "offres.cmp.vinted": "Vinted",
   "offres.cmp.ia": "IA",
-  "offres.confExtension.desc": "Una plataforma, hasta 5 cuentas, sin IA, CRM ni Kops. Más allá de 5 cuentas, la extensión deja de actuar para las demás; no se borra nada. Stripe prorratea la diferencia.",
+  "offres.confExtension.desc": "Una plataforma, hasta 5 cuentas, sin IA, CRM ni Kops. Tus 5 cuentas ya activas conservan su plaza; las demás quedan en lectura, no se borra nada. Stripe prorratea la diferencia.",
   "offres.inclus.essentiel": "Ventas, contabilidad, números VRM, sin límite",
   "offres.inclus.extensionTout": "La extensión, sin límite",
   "iaEnLigne.illimite": "IA en línea: hasta {a} anuncios y {r} respuestas al mes",
