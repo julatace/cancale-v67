@@ -70,4 +70,14 @@ export function estProprietaireInstallation({ uid = '', acces = undefined, env =
 }
 
 // Les phrases (le texte de l'écran passe par tr() dans l'app ; celle-ci est le repli du serveur).
-export const PHRASE_BIENTOT = 'Leboncoin, Vestiaire Collective et eBay arrivent bientôt dans VRM : pour l’instant, VRM sert Vinted. Rien n’est parti.';
+// (24 déc., ebay-lancement) DÉRIVÉE de PLATEFORMES_POUR_TOUS (aucune 2e liste) : eBay ouvert ⇒ « Leboncoin et Vestiaire
+// Collective arrivent bientôt dans VRM : pour l’instant, VRM sert Vinted et eBay. »
+const NOMS_PO = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
+const enListe = (l) => (l.length <= 1 ? l.join('') : l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1]);
+export function phraseBientot() {
+  const fermees = PLATEFORMES_TOUTES_PO.filter((p) => !PLATEFORMES_POUR_TOUS.includes(p)).map((p) => NOMS_PO[p]);
+  const ouvertes = PLATEFORMES_TOUTES_PO.filter((p) => PLATEFORMES_POUR_TOUS.includes(p)).map((p) => NOMS_PO[p]);
+  if (!fermees.length) return 'Cette plateforme n’est pas ouverte à ton compte. Rien n’est parti.';
+  return `${enListe(fermees)} ${fermees.length > 1 ? 'arrivent' : 'arrive'} bientôt dans VRM : pour l’instant, VRM sert ${enListe(ouvertes)}. Rien n’est parti.`;
+}
+export const PHRASE_BIENTOT = phraseBientot();
