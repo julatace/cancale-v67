@@ -269,6 +269,7 @@ function PagePret({ etats, aFaire, onAller, onImporter, sites = [], onGeste = nu
   const h = etats.historique;
   const import12 = h && h.etat !== 'inutile';
   // (23 déc.) Les premiers gestes utiles : trois au plus, selon SES sites, ceux de l'extension seulement si elle répond.
+  const visP = sommaireVisible(aFaire, etats);   // trois étapes visibles au plus, ici aussi
   const gestes = onGeste ? premiersGestes({ sites, extensionLa: !!(etats.extension && etats.extension.etat === 'fait') }) : [];
   return (
     <>
@@ -277,8 +278,10 @@ function PagePret({ etats, aFaire, onAller, onImporter, sites = [], onGeste = nu
           {gestes.map((g) => <Rangee key={g.cle} titre={tr('dm.gestes.' + g.cle)} fin="chevron" onClick={() => onGeste(g.tab)} attrs={{ 'data-dm-geste': g.cle }}/>)}
         </Groupe>
       ) : null}
-      <Groupe titre={tr('dm.pret.groupe')} attrs={{ 'data-dm-pret': aFaire.filter((e) => !fait(etats[e])).length }}>
-        {aFaire.map((e) => (
+      <Groupe titre={tr('dm.pret.groupe')} attrs={{ 'data-dm-pret': aFaire.filter((e) => !fait(etats[e])).length }} pied={visP.apres ? tr('dm.sommaire.apres', { n: visP.apres }) : ''}>
+        {visP.faites.length ? <Rangee titre={tr('dm.sommaire.faites', { n: visP.faites.length })} sousTitre={visP.faites.map(court).join(' · ')} pastille={<Pastille ton="neutre">{tr('dm.etat.fait')}</Pastille>}
+          attrs={{ 'data-dm-faites-ligne': visP.faites.join(',') }}/> : null}
+        {visP.montrees.map((e) => (
           <Rangee key={e} titre={court(e)} pastille={<EtatEtape x={etats[e]}/>} fin={fait(etats[e]) ? null : 'chevron'}
             onClick={fait(etats[e]) ? null : () => onAller(e)} attrs={{ 'data-dm-reste': e, 'data-etat': etats[e] ? etats[e].etat : 'afaire' }}/>
         ))}

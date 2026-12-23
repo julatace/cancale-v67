@@ -353,6 +353,8 @@ async function partieDemarrage(nav, W, sombre) {
   if (pret) {
     const g = await o2.pg.getAttribute('[data-dm-gestes]', 'data-dm-gestes').catch(() => null);
     dit(g === 'expedier,annonces' || g === 'expedier,republier,favoris', `${etq} premiers gestes : trois au plus, ceux de l’extension seulement si elle répond`, g);
+    const nP = await o2.pg.evaluate(() => { const g = document.querySelector('[data-dm-pret]'); return g ? g.querySelectorAll('[data-dm-reste]').length : null; });
+    dit(nP !== null && nP <= 3, `${etq} « Tout est prêt » : trois étapes visibles au plus`, nP);
     await o2.pg.locator('[data-dm-gestes]').scrollIntoViewIfNeeded().catch(() => {});
     await shot(o2.pg, `d-${W}${sombre ? '-sombre' : ''}-3-gestes`);
     await o2.pg.click('[data-dm-geste="expedier"]').catch(() => {});
