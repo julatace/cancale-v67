@@ -8,7 +8,8 @@
 //   S  le segment « À republier » existe, il porte le nombre du jour ;
 //   L  la liste : classée (rang 1, 2, 3…), chaque ligne dit sa raison chiffrée (jours · vues · favoris), aucune paire
 //      vendue, masquée, en litige, d'un compte bloqué ou personnel ; « pas lu » dit, jamais 0 ;
-//   G  RIEN NE PART SANS SON TOUCHER : à l'arrivée et 2 s après, aucune ouverture ; les lignes du 1er compte sont cochées ;
+//   G  RIEN NE PART SANS SON TOUCHER : à l'arrivée et 2 s après, aucune ouverture ; AUCUNE ligne cochée d'avance (23 déc., « Les 8 »
+//      idée 3 : SON choix coche), le plein refuse « aucune » ; il coche les lignes du 1er compte ;
 //      « Republier N » ouvre l'atelier Republier du panneau avec CES identifiants ; cocher une ligne d'un autre compte
 //      ⇒ le plein refuse et dit pourquoi (aucune ouverture) ;
 //   R  les réglages (âge mini 60 j) changent la liste ;
@@ -126,7 +127,17 @@ async function ouvrir(nav, opts, q) {
       dit(!r0.lignes.some((l) => interdits.includes(l.id)) && r0.pied === 'vendue:1,masquee:1,reservee:0,litige:1,bloque:2,perso:2', `L ${ou} : ni vendue, ni masquée, ni en retour, ni compte bloqué ou personnel, ni trop récente — écartées comptées`, { pied: r0.pied, ids: r0.lignes.map((l) => l.id) });
       dit(r0.lignes.every((l) => /\d+ j · /.test(l.sous)) && r0.lignes.some((l) => /vues pas lues · favoris pas lus/.test(l.sous)) && r0.lignes.some((l) => /vues qui baissent/.test(l.sous)), `L ${ou} : chaque ligne dit sa raison chiffrée ; « pas lues » dit (jamais 0) ; « vues qui baissent » sur le journal`, r0.lignes.slice(0, 3).map((l) => l.sous));
       const c1 = r0.lignes.filter((l) => l.compte === r0.lignes[0].compte);
-      dit(r0.lignes.filter((l) => l.coche === '1').length === c1.length && c1.every((l) => l.coche === '1') && r0.plein && r0.plein.ok === '1' && Number(r0.plein.n) === c1.length, `G ${ou} : les ${c1.length} lignes du 1er compte cochées, « Republier ${c1.length} » prêt`, { plein: r0.plein, coches: r0.lignes.map((l) => l.coche).join('') });
+      dit(r0.lignes.every((l) => l.coche !== '1') && r0.plein && r0.plein.ok === '0' && r0.plein.refus === 'aucune' && Number(r0.plein.n) === 0, `G ${ou} : AUCUNE case cochée à l'arrivée (son choix), « Republier » refuse « aucune »`, { plein: r0.plein, coches: r0.lignes.filter((l) => l.coche === '1').map((l) => l.id) });
+      // (23 déc., idée 2) Les meilleures heures sous chaque compte : 111 dimanche 18–21 h sur 36 ventes, 444 « pas assez » (12/30), 333 aucune.
+      const mh = await pg.evaluate(() => [...document.querySelectorAll('[data-mhc]')].map((e) => ({ c: e.getAttribute('data-mhc-compte'), etat: e.getAttribute('data-mhc'), n: e.getAttribute('data-mhc-n'), jour: e.getAttribute('data-mhc-jour'), debut: e.getAttribute('data-mhc-debut'), couv: (e.querySelector('[data-mhc-couverture]') || {}).textContent || '' })));
+      const mh111 = mh.find((x) => x.c === '111'), mh444 = mh.find((x) => x.c === '444');
+      dit(mh111 && mh111.etat === 'ok' && mh111.jour === '6' && mh111.debut === '18' && mh111.n === '36' && /36/.test(mh111.couv), `H ${ou} : 111 « ventes surtout le dimanche, 18 h–21 h », sur 36 ventes`, mh111);
+      dit(mh444 && mh444.etat === 'peu' && mh444.n === '12' && /12/.test(mh444.couv) && /30/.test(mh444.couv), `H ${ou} : 444 « pas assez de ventes pour conclure » (12 sur 30 dites)`, mh444);
+      for (const l of c1) { const cs = pg.locator(`[data-prio-annonce="${l.id}"] .n-rangee-case`).first(); await cs.evaluate((e) => e.scrollIntoView({ block: 'center' })); await cs.click(); }
+      await pg.waitForTimeout(250);
+      const r1 = await pg.evaluate(MESURE);
+      dit(r1.plein && r1.plein.ok === '1' && Number(r1.plein.n) === c1.length, `G ${ou} : SES ${c1.length} cases du 1er compte cochées ⇒ « Republier ${c1.length} » prêt`, r1.plein);
+      await pg.evaluate(() => window.scrollTo(0, 0));
       await pg.waitForTimeout(2000);
       dit((await pg.evaluate(() => window.__ouvertures.length)) === 0, `G ${ou} : RIEN n'est ouvert sans son toucher (à l'arrivée et 2 s après)`);
       dit(r0.capitales === 0 && r0.listesArrondies === 0, `D ${ou} : aucune capitale, aucune carte arrondie autour de la liste`, { cap: r0.capitales, arr: r0.listesArrondies });
