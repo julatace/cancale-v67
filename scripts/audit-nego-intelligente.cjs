@@ -50,7 +50,8 @@ const mut = (args.find((a) => a.startsWith('--mutation=')) || '').slice(11);
 if (mut) {
   const paires = Array.isArray(MUTATIONS[mut][0]) ? MUTATIONS[mut] : [MUTATIONS[mut]]; let s = fs.readFileSync(BG0, 'utf8');
   for (const [a, b] of paires) { if (!s.includes(a)) { console.log('mutation introuvable : ' + mut); process.exit(2); } s = s.split(a).join(b); }
-  BG = path.join(path.dirname(BG0), `.mut-ni-${mut}-${process.pid}.js`); fs.writeFileSync(BG, s);
+  // (23 déc.) la copie mutée va dans le dossier temporaire, JAMAIS dans vinted-sync-extension/ : en CI (audits en parallèle) elle entrait dans les zips refaits par audit-web-store.
+  BG = path.join(require('os').tmpdir(), `.mut-ni-${mut}-${process.pid}.js`); fs.writeFileSync(BG, s);
   process.on('exit', () => { try { fs.unlinkSync(BG); } catch (_) {} });
 }
 let ok = 0, ko = 0;
