@@ -51,6 +51,19 @@
 .vt-bientot { font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.14); color: #F5F5F7; }
 .vt-montant { margin: 18px 0 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .vt-montant b { font-size: clamp(52px, 12vw, 68px); line-height: 1; font-weight: 700; letter-spacing: -.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* (23 déc., train app 6) « 24,99 € » débordait de sa carte à 1512 px (4 colonnes de 204 px utiles : 68 px de chiffres n'y tiennent
+   pas). Le prix se règle sur la LARGEUR DE SA CARTE (unité cqi), jamais plus grand que 68 px : il tient dans sa carte à toute
+   largeur et dans les 5 langues (banc tarifs-prix). Sans requêtes de conteneur, l'ancien clamp reste. */
+.vt-offre { min-width: 0; }
+@supports (font-size: 1cqi) {
+  .vt-offre { container-type: inline-size; }
+  .vt-montant b { font-size: clamp(36px, 27cqi, 68px); }
+}
+/* (23 déc.) Même cause à 4 colonnes : « Recommandé » (posé en haut à droite) chevauchait « Tout VRM ». Carte étroite ⇒ la
+   pastille passe AU-DESSUS du titre, dans le flux (banc tarifs-prix P5). Carte large : inchangée. */
+@container (max-width: 260px) {
+  [data-offres-vtools] .vt-offre .vf-reco { position: static; align-self: flex-start; margin: -8px 0 10px; }
+}
 .vt-montant span { font-size: 17px; color: var(--vt-gris); }
 .vt-phrase { margin: 16px 0 0; font-size: 17px; line-height: 1.42; }
 .vt-supplement { margin: 8px 0 0; font-size: 15px; color: var(--vt-gris); }
