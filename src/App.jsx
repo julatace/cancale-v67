@@ -19588,7 +19588,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     {/* ⚠️ (23 déc., Julien : « les messages apparaissent que dans Ma journée… un onglet qui reste tout le temps en haut ») LE ROND
         MESSAGES, avec sa pastille (les conversations à répondre, `nonLus` : une seule source), est dans la tête de CHACUN des 5
         écrans de la barre du bas, toujours au même endroit ; la barre du bas ne change pas (règle du 19 déc.). Banc messages-partout. */}
-    {ONGLETS_ROND_MESSAGES.has(ongletV4) ? <Natif.ActionsCoque ecran sansCompte messages={{ horsLigne: horsLigneTete, n: nMsg || (nAlertesV4 > 0 ? true : undefined), libelle: tr('nav.messages'), libellePastille: nMsg ? `${tr('nav.messages')} · ${nMsg}` : nAlertesV4 > 0 ? tr('alertesG.n', { n: nAlertesV4 }) : '', icone: <Natif.IconeV3 nom="message" taille={18}/>, onOuvrir: () => { revenirSurOnglet(); ouvrirEntree(ONGLET_MESSAGES, setTab); } }}/> : null}
+    {ONGLETS_ROND_MESSAGES.has(ongletV4) && !ongletMessagesVisible() ? <Natif.ActionsCoque ecran sansCompte messages={{ horsLigne: horsLigneTete, n: nMsg || (nAlertesV4 > 0 ? true : undefined), libelle: tr('nav.messages'), libellePastille: nMsg ? `${tr('nav.messages')} · ${nMsg}` : nAlertesV4 > 0 ? tr('alertesG.n', { n: nAlertesV4 }) : '', icone: <Natif.IconeV3 nom="message" taille={18}/>, onOuvrir: () => { revenirSurOnglet(); ouvrirEntree(ONGLET_MESSAGES, setTab); } }}/> : null}
     {ongletV4 !== 'journee' && !(ongletV4 === 'garage' && titreStock && titreStock.sansPlus) ? rondMenu : null}
     {/* (10 déc., Julien : « en haut, je n'ai plus l'onglet pour pouvoir voir tous les derniers onglets ») LE MENU, en haut à droite
         de chaque grand titre de la barre du bas : un rond « grille » qui ouvre le Menu (Stock, Messages, E-mails, Paramètres, eBay,
@@ -19648,6 +19648,9 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
 }
 // (23 déc.) Les 5 écrans de la barre du bas dont la tête porte le rond Messages (banc messages-partout).
 const ONGLETS_BARRE_MESSAGES = new Set(['journee', 'annonces', 'ventes', 'achats', 'argent']);
+// (23 déc., décision de Julien) Le rond Messages disparaît dès qu'un ONGLET Messages est visible dans la barre en cours (la nouvelle
+// navigation, un espace par site, branchera cette fonction) ; aujourd'hui aucune barre n'a d'onglet Messages : false.
+export function ongletMessagesVisible() { return false; }
 // ⚠️⚠️ (21 nov., onglets-menu) LES GROUPES DU MENU — une source pour l'écran « Menu » du téléphone ET la barre latérale de
 // l'ordinateur. Règles : rien en double entre la barre du bas, le Menu et Paramètres (Paramètres = la carte du compte ; la
 // langue, le thème, « Tout va bien ? », les comptes reliés, l'état des actions et la déconnexion sont DANS Paramètres) ;

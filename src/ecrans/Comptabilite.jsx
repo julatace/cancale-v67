@@ -903,6 +903,7 @@ import { etatRecuAchat } from '../mentor/regle.js';
 import { useAnnulationsPub, annulerVente } from '../ventes/annulationsPub.js';   // (17 déc., lot-annule) « Vente annulée sur Vinted ? »
 import { couvertureVentesVinted, avecCouverture, aposterPartiel, nomsManqueVinted } from '../colisCouverture.js';
 // (22 déc., train ext 12 — budget de vitesse) « Réponse proposée » chargée quand une conversation s'ouvre (pas au démarrage d'Annonces).
+import { suggestionsAllumees, SUGG_CLE } from '../messages/suggestionsSites.js';   // (23 déc.) les suggestions, par site
 import { plancherDe } from '../reponseAcheteurApp.js';   // (22 déc., ia-reponses-22dec) « Réponse proposée » au-dessus du champ   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
 // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement. (16 déc.) Chargé à la demande : les
 // phrases du conseiller (« Pourquoi ? » des reçus) quittent la part du démarrage (audit-francais-differe, 86 Ko).
@@ -25053,6 +25054,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   const plP = itP!=null ? plancherDe(numeros[String(itP)]||{}, buyByNum) : null;
                   const dejaP = (openConv.messages||[]).filter((m)=>m && m.kind==='offer' && m.offre && m.offre.sens==='envoyee' && Number(m.offre.montant) > 0).map((m)=>Math.round(Number(m.offre.montant)*100));
                   const filP = (openConv.messages||[]).filter((m)=>m && m.kind!=='event' && m.kind!=='offer').map((m)=>({ deMoi: !!m.mine, texte: String(m.body||'') }));
+                  // (23 déc., par site) l'agent / les suggestions éteints pour Vinted ou CE compte ⇒ rien de proposé
+                  if (!suggestionsAllumees(load(SUGG_CLE, null), 'vinted', String(openConv.acc?.vinted_user_id||''))) return null;
                   return <ReponseProposee conv={String(openConv.convId||'')} uid={String(openConv.acc?.vinted_user_id||'')} messages={filP} pseudo={openConv.header?.login||''}
                     article={{ titre: (annP && annP.title) || openConv.conversation?.transaction?.item_title || '', taille: (annP && (annP.size || annP.size_title)) || '', etat: (annP && (typeof annP.status==='string' ? annP.status : '')) || '', description: (annP && typeof annP.description==='string' ? annP.description : '') || '', prix: isFinite(pP)&&pP>0 ? pP : null, photos: annP && Array.isArray(annP.photos) ? annP.photos.length : null }}
                     enLigne={itP!=null && (listings.items||[]).some((x)=>x && String(x.id)===String(itP))} plancherC={plP} dejaC={dejaP}
@@ -25063,6 +25066,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   const pR = annR && annR.price!=null && annR.price!=='' ? Number(annR.price) : null;
                   const varsR = { pseudo: openConv.header?.login||'', article: (annR && annR.title) || openConv.conversation?.transaction?.item_title || '', taille: (annR && (annR.size || annR.size_title)) || '', prix: isFinite(pR)&&pR>0 ? pR : null, prix_mini: itR!=null ? Number(String((numeros[String(itR)]||{}).min ?? '').replace(',','.')) || null : null };
                   const filR = (openConv.messages||[]).filter((m)=>m && m.kind!=='event' && m.kind!=='offer').map((m)=>({ deMoi: !!m.mine, texte: String(m.body||'') }));
+                  if (!suggestionsAllumees(load(SUGG_CLE, null), 'vinted', String(openConv.acc?.vinted_user_id||''))) return null;
                   return <ReponsesRapidesAppP puces messages={filR} vars={varsR} partie={!!offrePartieDuFil(openConv)} reglage={load('vrm_reponses_rapides', null)} onChoisir={(t)=>remplirReponse('vinted', String(openConv.convId||''), t)}/>; })()}/>}</div>
               </div>
             ); })()}

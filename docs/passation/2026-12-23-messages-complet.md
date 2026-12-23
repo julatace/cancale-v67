@@ -51,3 +51,13 @@ de ce lot.
 ## 4. Parité avec Vintex (messagerie)
 Voir le rapport de fin de session (tableau) ; filtres plateforme/compte et zone Favoris : DÉJÀ là (`FilsTous.jsx`,
 `BarreSitesComptes`, choix gardés) ; refonte de l'écran : pas faite dans ce lot.
+
+## 5. Pour la nouvelle navigation (agent d'architecture, décisions du 23 déc.)
+- `FilsTous` (écran Messages) prend `site` : un site IMPOSÉ (`site="vinted"` / `"ebay"`) — liste filtrée, puce des sites cachée,
+  filtre des comptes gardé ; sans `site` : tous les sites et les filtres. Il ne suppose jamais qu'il est ouvert par le rond.
+- Le rond Messages de la tête passe par `ongletMessagesVisible()` (src/App.jsx, exportée) : la navigation la branche ; elle rend
+  `false` aujourd'hui (le rond s'affiche sur les 5 écrans).
+- Suggestions PAR SITE : `src/messages/suggestionsSites.js`, clé `vrm_suggestions_sites` ({sites:{vinted,ebay}, comptes:{'vinted:<id>'}}),
+  défaut = l'état d'avant (Vinted allumé, eBay éteint), le compte l'emporte ; `poserSuggestions` pour « Réglages Vinted / eBay ».
+  La Réponse proposée et les puces Vinted sont gardées par `suggestionsAllumees`. `audit-suggestions-sites.cjs` (« eBay seul » ⇒
+  rien côté Vinted ; 4 mutations rouges). Clé non encore dans SYNC_KEYS (réglage de l'appareil) : à décider avec l'écran de réglage.

@@ -174,7 +174,7 @@ const dimensions = (b64) => new Promise((ok) => { const i = new Image(); i.onloa
         dit(lu && P && P.w >= 44 && P.h >= 44, `${nom} ${ext} : le rond « + photo » est à gauche du champ, 44 px au doigt`, JSON.stringify(P));
         if (ext === 'ancienne') {
           dit(P && P.porte === 'non' && P.eteint, `${nom} : extension ${VERSION_AVANT} (sans la photo) ⇒ « + » éteint`, JSON.stringify(P));
-          await pg.click('[data-mph-plus]').catch(() => {});
+          await pg.click('[data-mph-plus]', { force: true }).catch(() => {});   // aria-disabled : Playwright n'y clique pas sans « force » ; le doigt, si
           const note = await attendreQue(pg, () => { const n = document.querySelector('[data-mph-note]'); return n ? { code: n.getAttribute('data-mph-note'), t: n.textContent.trim() } : null; }, null, 4000);
           dit(note && /extension/i.test(note.t), `${nom} : son toucher dit « Mets à jour l’extension »`, JSON.stringify(note));
           const feuille = await pg.$('[data-mph-feuille]');
@@ -182,7 +182,7 @@ const dimensions = (b64) => new Promise((ok) => { const i = new Image(); i.onloa
           await photo(pg, `photo-maj-${nom}`);
         } else {
           dit(P && P.porte === 'ok' && !P.eteint, `${nom} : extension ${VERSION_PHOTO} ⇒ « + » allumé`, JSON.stringify(P));
-          await pg.click('[data-mph-plus]').catch(() => {});
+          await pg.click('[data-mph-plus]', { force: true }).catch(() => {});   // aria-disabled : Playwright n'y clique pas sans « force » ; le doigt, si
           const F = await attendreQue(pg, () => { const f = document.querySelector('[data-mph-feuille]'); if (!f) return null;
             return { sources: [...f.querySelectorAll('[data-mph-source]')].map((x) => x.getAttribute('data-mph-source')), annonce: Number((f.querySelector('[data-mph-annonce]') || { getAttribute: () => 0 }).getAttribute('data-mph-annonce')) }; }, null, 6000);
           dit(F && F.sources.join() === 'galerie,camera' && F.annonce === 3, `${nom} : la feuille offre Photothèque, Appareil photo et les 3 photos de l’article`, JSON.stringify(F));
