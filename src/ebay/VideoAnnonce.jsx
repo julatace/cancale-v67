@@ -9,7 +9,11 @@
 //   Bloquée / échec chez eBay ⇒ dit, rien n'est rattaché. L'id de la vidéo en cours est gardé sur l'appareil
 //   (`vrm_ebay_videos`, commodité) : fermée pendant le traitement, la fiche reprend la lecture de l'état.
 // Un marché où eBay ne documente pas la vidéo (hors .com / .co.uk) : DIT avant l'envoi, c'est eBay qui tranche.
+// (23 déc., lot idees-dix) « Faire avec les photos » : la vidéo est FABRIQUÉE dans la page à partir des photos de l'annonce
+// (ou de celles qu'il choisit) par src/ebay/videoDepuisPhotos.js — aucun service tiers, aucune clé — puis suit le MÊME chemin
+// (jugée, SON « Envoyer » confirmé). Un navigateur sans .mp4 H.264 : dit, rien ne part.
 import React from 'react';
+import { fabriquerVideo, planVideo } from './videoDepuisPhotos.js';
 import { tr, nombre } from '../i18n/index.js';
 import { jugerVideo, morceaux, VIDEO_TERMINAUX, marcheVideoDocumente, VIDEO_MAX_SECONDES } from './videoEbay.js';
 
@@ -36,7 +40,8 @@ const enBase64 = (blob) => new Promise((ok, ko) => { const r = new FileReader();
 
 export function VideoAnnonceEbay({ it, Bouton, appel, confirm, corpsCompte = {}, nomCompte = '', marche = null, onFait = null }) {
   const itemId = String((it && it.itemId) || '');
-  const refFichier = React.useRef(null), vivant = React.useRef(true);
+  const refFichier = React.useRef(null), refPhotos = React.useRef(null), vivant = React.useRef(true);
+  const [fabrique, setFabrique] = React.useState(null);  // null · { avance } · { raison }
   const [choix, setChoix] = React.useState(null);        // { fichier, nom, taille, duree, verdict }
   const [etape, setEtape] = React.useState('');          // '' · lecture · envoi · traitement · rattache · fait · ko
   const [avance, setAvance] = React.useState(0);
@@ -66,10 +71,23 @@ export function VideoAnnonceEbay({ it, Bouton, appel, confirm, corpsCompte = {},
   // Une vidéo envoyée plus tôt sur cet appareil, pas encore rattachée : on reprend la lecture de son état.
   React.useEffect(() => { const g = lireGardees()[itemId]; if (g && g.videoId) attendreEtRattacher(g.videoId); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [itemId]);
 
-  const choisir = async (fichier) => {
+  // Les photos de l'annonce, dans l'ordre d'eBay (la principale d'abord), sans doublon.
+  const photosAnnonce = React.useMemo(() => [...new Set([it && it.photo, ...(((it && it.detail) || {}).photos || [])].filter((u) => typeof u === 'string' && /^https:\/\//.test(u)))], [it]);
+  const faireAvec = async (sources) => {
+    if (etape) return;
+    setMsg(''); setChoix(null); setFabrique({ avance: 0 });
+    const r = await fabriquerVideo(sources, { nom: `video-${itemId || 'article'}.mp4`, surAvance: (a) => { if (vivant.current) setFabrique({ avance: a }); } });
+    if (!vivant.current) return;
+    if (!r.ok) { setFabrique({ raison: r.raison }); return; }
+    setFabrique(null);
+    await choisir(r.fichier, r.duree);
+  };
+  const choisir = async (fichier, dureeFaite = null) => {
     if (!fichier) return;
     setMsg(''); setEtape('lecture'); setChoix(null);
-    const duree = await lireDuree(fichier);
+    // Une vidéo faite ici : sa durée est celle du plan (sous la minute par construction) si le navigateur ne la relit pas.
+    const lue = await lireDuree(fichier);
+    const duree = lue != null ? lue : (Number(dureeFaite) > 0 ? Number(dureeFaite) : null);
     const verdict = jugerVideo({ taille: fichier.size, duree, type: fichier.type, nom: fichier.name });
     setChoix({ fichier, nom: String(fichier.name || '').slice(0, 80), taille: fichier.size, duree, verdict }); setEtape('');
   };
@@ -95,7 +113,8 @@ export function VideoAnnonceEbay({ it, Bouton, appel, confirm, corpsCompte = {},
     await attendreEtRattacher(videoId);
   };
 
-  const occupe = ['lecture', 'envoi', 'traitement', 'rattache'].includes(etape);
+  const occupe = ['lecture', 'envoi', 'traitement', 'rattache'].includes(etape) || !!(fabrique && fabrique.avance != null);
+  const planAnnonce = planVideo(photosAnnonce.length);
   const v = choix && choix.verdict;
   return (
     <div className="vrm-eb-video" data-ebay-video={itemId} data-ebay-video-etape={etape || (v ? (v.ok ? 'pret' : 'refuse') : 'choisir')} data-ebay-video-documente={documente == null ? 'pas-su' : documente ? 'oui' : 'non'}>
@@ -108,6 +127,13 @@ export function VideoAnnonceEbay({ it, Bouton, appel, confirm, corpsCompte = {},
           {!v.ok && <span className="vrm-eb-video-note" data-ebay-video-raison={v.raison}>{tr(RAISON[v.raison] || 'ebayVideo.r.format')}</span>}
         </div>
       )}
+      {fabrique && fabrique.avance != null && (
+        <div className="vrm-eb-video-avance" role="status" data-ebay-video-fabrique={fabrique.avance}>
+          <progress max="100" value={fabrique.avance} aria-label={tr('ebayVideo.fab.aria')}/>
+          <span>{tr('ebayVideo.fab.encours', { pct: String(fabrique.avance) })}</span>
+        </div>
+      )}
+      {fabrique && fabrique.raison && <div className="vrm-eb-video-note" role="status" data-ebay-video-fabrique-raison={fabrique.raison}>{tr('ebayVideo.fab.r.' + (['navigateur', 'trop-peu', 'photos-illisibles'].includes(fabrique.raison) ? fabrique.raison : 'echec'))}</div>}
       {(etape === 'envoi' || etape === 'traitement' || etape === 'rattache') && (
         <div className="vrm-eb-video-avance" role="status" data-ebay-video-avance={avance}>
           <progress max="100" value={etape === 'envoi' ? avance : 100} aria-label={tr('ebayVideo.avanceAria')}/>
@@ -116,6 +142,10 @@ export function VideoAnnonceEbay({ it, Bouton, appel, confirm, corpsCompte = {},
       )}
       <div className="vrm-eb-fiche-gestes">
         <input ref={refFichier} type="file" accept=".mp4,video/mp4" hidden data-ebay-video-fichier={itemId} onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; choisir(f); }}/>
+        <input ref={refPhotos} type="file" accept="image/*" multiple hidden data-ebay-video-photos-fichiers={itemId} onChange={(e) => { const l = Array.from(e.target.files || []); e.target.value = ''; if (l.length) faireAvec(l); }}/>
+        {planAnnonce.ok && !(fabrique && fabrique.raison === 'photos-illisibles')
+          ? <Bouton variante="secondaire" taille="petit" icone="film" data-ebay-video-faire={itemId} data-ebay-video-photos={planAnnonce.photos} disabled={occupe} onClick={() => faireAvec(photosAnnonce)}>{tr('ebayVideo.fab.annonce')}</Bouton>
+          : <Bouton variante="secondaire" taille="petit" icone="film" data-ebay-video-faire-choisir={itemId} disabled={occupe} onClick={() => refPhotos.current && refPhotos.current.click()}>{tr('ebayVideo.fab.choisir')}</Bouton>}
         <Bouton variante="secondaire" taille="petit" icone="play" data-ebay-video-choisir={itemId} disabled={occupe} onClick={() => refFichier.current && refFichier.current.click()}>{tr(choix ? 'ebayVideo.autre' : 'ebayVideo.choisir')}</Bouton>
         {v && v.ok && etape !== 'fait' && <Bouton variante="secondaire" taille="petit" data-ebay-video-envoyer={itemId} disabled={occupe} occupe={occupe} onClick={envoyer}>{tr('ebayVideo.envoyer')}</Bouton>}
       </div>

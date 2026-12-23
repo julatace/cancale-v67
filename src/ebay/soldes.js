@@ -37,3 +37,30 @@ export function ligneSolde({ prixC, pct, plancher = null, plancherLu = true, dev
   if (!g.ok) return { ok: false, raison: 'a-confirmer', apresC, plancherC: plancher.c, aConfirmer: true, garde: g.raisons };
   return { ok: true, apresC, plancherC: plancher.c, raison: '' };
 }
+
+// (23 déc., lot idees-dix, « −10 % ce week-end sur tout ») « Ce week-end » : du samedi 0 h au dimanche 23 h 59, heure de
+// l'appareil ; déjà samedi ou dimanche ⇒ dans une minute jusqu'à dimanche soir. Rend { debut, fin } en ms. PUR.
+export const DUREE_WEEKEND = 'we';
+export function fenetreWeekend(maintenant = Date.now()) {
+  const d = new Date(maintenant);
+  const jour = d.getDay();                       // 0 dimanche … 6 samedi
+  const auPlusTot = maintenant + 60000;
+  let debut;
+  if (jour === 6 || jour === 0) debut = auPlusTot;
+  else { const s = new Date(d); s.setDate(d.getDate() + (6 - jour)); s.setHours(0, 0, 0, 0); debut = Math.max(s.getTime(), auPlusTot); }
+  const dim = new Date(debut); if (dim.getDay() === 6) dim.setDate(dim.getDate() + 1); dim.setHours(23, 59, 0, 0);
+  return { debut, fin: dim.getTime() };
+}
+// Les dates d'une durée choisie : un nombre de jours depuis maintenant, ou « ce week-end ».
+export function fenetreSoldes(duree, maintenant = Date.now()) {
+  if (duree === DUREE_WEEKEND) return fenetreWeekend(maintenant);
+  const n = Number(duree);
+  if (!SOLDES_JOURS.includes(n)) return null;
+  const debut = maintenant + 60000;
+  return { debut, fin: debut + n * 86400000 };
+}
+// « Tout » : toutes les annonces soldables (au plus SOLDES_MAX, la limite d'une promotion), dans l'ordre de l'aperçu.
+export function toutesSoldables(lignes) {
+  const ok = (Array.isArray(lignes) ? lignes : []).filter((l) => l && l.ok && l.itemId);
+  return { ids: ok.slice(0, SOLDES_MAX).map((l) => l.itemId), laissees: Math.max(0, ok.length - SOLDES_MAX) };
+}

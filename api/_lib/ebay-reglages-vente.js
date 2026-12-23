@@ -80,7 +80,7 @@ async function annoncesEnLigne(client, mk, marche, planchers, maj) {
     for (const a of l) {
       const num = mk === undefined ? '' : numDeAnnonce(a, mk);
       const pl = num && planchers ? plancherEbay(planchers, num, maj) : null;
-      out.push({ itemId: a.itemId, titre: a.titre, prixC: gardeCentimes(a.prix), devise: a.devise || '', num, plancherC: pl ? pl.c : null, photo: a.photo || '', url: lienAnnonce(marche, a.itemId) });
+      out.push({ itemId: a.itemId, titre: a.titre, prixC: gardeCentimes(a.prix), devise: a.devise || '', num, plancherC: pl ? pl.c : null, prixMiniC: pl && pl.de === 'mini' ? pl.c : null, photo: a.photo || '', url: lienAnnonce(marche, a.itemId) });
     }
     if (!(pages > p)) { if (!(pages >= 1) && l.length >= 200) return null; return out; }
   }
@@ -168,11 +168,18 @@ export function plancherEnchere(serveurC, appC) {
   const a = Number.isInteger(appC) && appC > 0 && appC < 1e8 ? appC : null;
   return s == null ? a : a == null ? s : Math.max(s, a);
 }
-export function jugerEnchere({ departC, reserveC, plancherC }) {
+// (23 déc., lot idees-dix, « enchères pour les articles rares ») Un DÉPART BAS (sous le plancher) n'est permis que si la
+// RÉSERVE est au moins SON prix mini (`prixMiniC`, posé par lui — jamais l'achat + 10 %) : eBay ne vend pas sous la réserve,
+// l'article ne part donc jamais sous son prix mini. Pas de prix mini ⇒ départ bas refusé et dit.
+export function jugerEnchere({ departC, reserveC, plancherC, prixMiniC = null }) {
   if (!Number.isInteger(departC) || departC < 100) return { ok: false, raison: 'depart', err: 'Prix de départ illisible (1 € au moins).' + RIEN };
   if (reserveC != null && !Number.isInteger(reserveC)) return { ok: false, raison: 'reserve', err: 'Prix de réserve illisible.' + RIEN };
   if (!Number.isInteger(plancherC)) return { ok: false, raison: 'sans-plancher', err: 'Aucun plancher (ni prix mini, ni prix d\'achat) : VRM ne met pas cette annonce aux enchères. Pose son prix mini ou son prix d\'achat.' + RIEN };
-  if (departC < plancherC) return { ok: false, raison: 'depart-sous-plancher', plancherC, err: `Prix de départ sous ton plancher (${montant(plancherC)} €).` + RIEN };
+  if (departC < plancherC) {
+    const mini = Number.isInteger(prixMiniC) && prixMiniC > 0 ? prixMiniC : null;
+    if (mini == null) return { ok: false, raison: 'depart-sous-plancher', plancherC, err: `Prix de départ sous ton plancher (${montant(plancherC)} €). Pour un départ bas, pose le prix mini de l'article : il deviendra la réserve.` + RIEN };
+    if (reserveC == null || reserveC < Math.max(plancherC, mini)) return { ok: false, raison: 'reserve-sous-mini', plancherC, err: `Départ bas : la réserve doit être au moins ton prix mini (${montant(Math.max(plancherC, mini))} €).` + RIEN };
+  }
   if (reserveC != null && reserveC < plancherC) return { ok: false, raison: 'reserve-sous-plancher', plancherC, err: `Prix de réserve sous ton plancher (${montant(plancherC)} €).` + RIEN };
   if (reserveC != null && reserveC <= departC) return { ok: false, raison: 'reserve-basse', err: 'Le prix de réserve doit dépasser le prix de départ (règle d\'eBay).' + RIEN };
   return { ok: true, plancherC };
@@ -326,7 +333,7 @@ export function creerReglagesVente(d) {
     if (!num) return { ko: refus(409, 'sans-sku', 'Cette annonce n\'a pas de N° (SKU VRM-…) : VRM ne saurait pas la retirer des autres sites si elle se vend.' + RIEN) };
     const ps = v.planchers ? plancherEbay(v.planchers, num, v.maj) : null;
     const plancherC = plancherEnchere(ps ? ps.c : null, Number.isInteger(b.plancherC) ? b.plancherC : null);
-    const je = jugerEnchere({ departC, reserveC, plancherC });
+    const je = jugerEnchere({ departC, reserveC, plancherC, prixMiniC: ps && ps.de === 'mini' ? ps.c : null });
     if (!je.ok) return { ko: refus(400, je.raison, je.err, { plancherC: je.plancherC ?? plancherC ?? null }) };
     return { id, num, departC, reserveC, plancherC, h, item: g.xml, devise: marche.devise, titre: (balise(item, 'Title') || '').slice(0, 120) };
   }
@@ -379,7 +386,7 @@ export function creerReglagesVente(d) {
     if (v.lv.planchers === undefined) return refus(503, 'pas-su', 'Je n\'ai pas pu relire ton plancher : aucune enchère ne part sans lui.' + RIEN);
     const ps = num && v.planchers ? plancherEbay(v.planchers, num, v.maj) : null;
     const pl = plancherEnchere(ps ? ps.c : null, Number.isInteger(b.plancherC) ? b.plancherC : null);
-    const je = jugerEnchere({ departC: gardeCentimes(it.price), reserveC: p.prixReserve == null || p.prixReserve === '' ? null : gardeCentimes(p.prixReserve), plancherC: pl });
+    const je = jugerEnchere({ departC: gardeCentimes(it.price), reserveC: p.prixReserve == null || p.prixReserve === '' ? null : gardeCentimes(p.prixReserve), plancherC: pl, prixMiniC: ps && ps.de === 'mini' ? ps.c : null });
     return je.ok ? null : refus(400, je.raison, je.err, { plancherC: pl });
   }
 

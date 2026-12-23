@@ -24,6 +24,42 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['eBay: inizia in 3 passi', 'Tutti i tuoi annunci importati, anche oltre 1000.'],
     de: ['eBay: in 3 Schritten starten', 'Alle Angebote importiert, auch über 1.000.'],
   },
+  'ebay-tout-en-direct': {
+    en: ['eBay: everything arrives in seconds', 'Messages, offers, returns, disputes, feedback.'],
+    es: ['eBay: todo llega en segundos', 'Mensajes, ofertas, devoluciones, disputas, valoraciones.'],
+    it: ['eBay: tutto arriva in pochi secondi', 'Messaggi, offerte, resi, contestazioni, feedback.'],
+    de: ['eBay: alles kommt in Sekunden', 'Nachrichten, Angebote, Rücknahmen, Fälle, Bewertungen.'],
+  },
+  'ebay-video-photos': {
+    en: ['An eBay video made from your photos', 'eBay listing → Video → Make from photos.'],
+    es: ['Un vídeo de eBay hecho con tus fotos', 'Anuncio eBay → Vídeo → Hacer con las fotos.'],
+    it: ['Un video eBay fatto con le tue foto', 'Annuncio eBay → Video → Crea con le foto.'],
+    de: ['Ein eBay-Video aus deinen Fotos', 'eBay-Angebot → Video → Aus den Fotos.'],
+  },
+  'ebay-questions-frequentes': {
+    en: ['FAQ in your eBay listing', 'From questions you received, on your tap.'],
+    es: ['Preguntas frecuentes en tu anuncio eBay', 'Sacadas de las preguntas recibidas, con tu toque.'],
+    it: ['Domande frequenti nell’annuncio eBay', 'Dalle domande ricevute, al tuo tocco.'],
+    de: ['Häufige Fragen im eBay-Angebot', 'Aus erhaltenen Fragen, auf deinen Tipp.'],
+  },
+  'ebay-soldes-weekend': {
+    en: ['eBay sale this weekend, on everything', 'Your minimum price is never crossed.'],
+    es: ['Rebajas eBay este fin de semana, en todo', 'Tu precio mínimo nunca se cruza.'],
+    it: ['Saldi eBay questo weekend, su tutto', 'Il tuo prezzo minimo non è mai superato.'],
+    de: ['eBay-Rabatt dieses Wochenende, auf alles', 'Dein Mindestpreis wird nie unterschritten.'],
+  },
+  'ebay-enchere-depart-bas': {
+    en: ['Low-start auction, reserve at minimum', 'Never sold below your minimum price.'],
+    es: ['Subasta con salida baja, reserva al mínimo', 'Nunca vendido por debajo de tu mínimo.'],
+    it: ['Asta a base bassa, riserva al minimo', 'Mai venduto sotto il tuo prezzo minimo.'],
+    de: ['Auktion mit niedrigem Start, Mindestpreis', 'Nie unter deinem Mindestpreis verkauft.'],
+  },
+  'ebay-vers-vinted': {
+    en: ['An eBay listing posted on Vinted', 'Same item, same N°: sold here, removed there.'],
+    es: ['Un anuncio eBay publicado en Vinted', 'Mismo artículo, mismo N°: vendido aquí, retirado allí.'],
+    it: ['Un annuncio eBay pubblicato su Vinted', 'Stesso articolo, stesso N°: venduto qui, tolto là.'],
+    de: ['Ein eBay-Angebot auf Vinted', 'Gleicher Artikel, gleiche N°: hier verkauft, dort entfernt.'],
+  },
   'publier-deux-sites': {
     en: ['Publish on Vinted and eBay together', 'Two columns; each site goes on its own.'],
     es: ['Publica en Vinted y eBay a la vez', 'Dos columnas; cada sitio va por su cuenta.'],

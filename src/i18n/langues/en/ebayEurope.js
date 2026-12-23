@@ -50,6 +50,11 @@ export default {
     "one": "{n} day",
     "other": "{n} days"
   },
+  "ebaySoldes.weekend": "This weekend",
+  "ebaySoldes.toutCocher": "Select all ({n})",
+  "ebaySoldes.toutDecocher": "Clear all ({n})",
+  "ebaySoldes.toutLimite": "{n} more: eBay allows 200 per promotion",
+  "ebaySoldes.weekendDates": "From {debut} to {fin} evening",
   "ebaySoldes.pctErr": "A whole number from 5 to 80.",
   "ebaySoldes.cocher": "Tick the listings to discount.",
   "ebaySoldes.voir": "See prices",

@@ -50,6 +50,11 @@ export default {
     "one": "{n} Tag",
     "other": "{n} Tage"
   },
+  "ebaySoldes.weekend": "Dieses Wochenende",
+  "ebaySoldes.toutCocher": "Alle auswählen ({n})",
+  "ebaySoldes.toutDecocher": "Alle abwählen ({n})",
+  "ebaySoldes.toutLimite": "{n} weitere: eBay erlaubt 200 pro Aktion",
+  "ebaySoldes.weekendDates": "Von {debut} bis {fin} abends",
   "ebaySoldes.pctErr": "Eine ganze Zahl von 5 bis 80.",
   "ebaySoldes.cocher": "Hake die Angebote an, die du reduzieren willst.",
   "ebaySoldes.voir": "Preise ansehen",

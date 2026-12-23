@@ -50,6 +50,11 @@ export default {
     "one": "{n} día",
     "other": "{n} días"
   },
+  "ebaySoldes.weekend": "Este fin de semana",
+  "ebaySoldes.toutCocher": "Marcar todo ({n})",
+  "ebaySoldes.toutDecocher": "Desmarcar todo ({n})",
+  "ebaySoldes.toutLimite": "{n} más: eBay permite 200 por promoción",
+  "ebaySoldes.weekendDates": "Del {debut} al {fin} por la noche",
   "ebaySoldes.pctErr": "Un número entero de 5 a 80.",
   "ebaySoldes.cocher": "Marca los anuncios que rebajar.",
   "ebaySoldes.voir": "Ver precios",
