@@ -51,6 +51,21 @@ Leboncoin / Vestiaire à la demande (`audit-pays-repub` P3).
   `manifeste`) : A manifeste, B sans l'accès, C avec l'accès, D un site puis retiré, E mise à jour, F Orion/Firefox/
   Safari, G Accueil. `--src <ancien background.js>` : rouge ; `--prouve` : 16 mutations, toutes rouges.
 - `audit-ext-paiement --prouve` : mutation `ebay-carte-injectee` réécrite sur le bloc du panneau Vinted seul.
+- **Banc `scripts/bancs/lbcvc-mise-a-jour.cjs` (vrai Chromium)** : la version d'avant (même code, manifeste qui déclare
+  Leboncoin et Vestiaire, version 5.786.0) est installée puis remplacée par la 5.793 dans le même dossier ⇒ accès gardés,
+  9 scripts réenregistrés seuls, une page leboncoin.fr reçoit son capteur, aucune carte ; installation neuve ⇒ aucun accès,
+  aucun script, la page ne reçoit rien. `extension-leboncoin-installee` passe désormais par cette mise à jour ;
+  `sim-extension` (L1, V1) et `extension-gestes` (L, C) jugent la capture sur le manifeste « accès donné » (verts).
+  ⚠️ Piège : une copie dont le manifeste n'a pas la version de `CODE_VERSION` se recharge (`rechargerSiCodePerime`) et
+  Chromium sans écran la désactive (`unsupportedDeveloperExtension`) — la version d'avant porte donc SA version de code.
+- Constaté dans un vrai Chromium (installation neuve) : le clic « Autoriser » de `autoriser.html` ouvre la demande de
+  Chrome (sans écran, elle n'est jamais acceptée : rien n'est accordé, rien n'est enregistré).
+- Réparés en passant (hérités de la base) : `audit-transp-ext` (un 2e écouteur `permissions.onAdded` posé par eBay en 5.783 :
+  sa trace passe dans l'écouteur unique), `audit-pays-repub` P3 (`node scripts/pays-vinted.cjs` a recopié la liste des pays
+  dans le filtre des photos en message, 5.784).
+- Rouges hérités de la base (pas de ce chantier) : `audit-preuve-vente` (`carteListes`), `orion-base-validee.py` /
+  `orion-garde-regression.py` (le bloc `ebay.js` de la référence Orion disparaît depuis eBay facultatif en 5.783 — à
+  trancher par le train : redéclarer eBay pour Orion ou accepter la nouvelle forme).
 - Fiches Web Store (5 langues) et `LISEZMOI` : Leboncoin, Vestiaire (et eBay) marqués facultatifs, demandés seulement
   sur « Autoriser ».
 
