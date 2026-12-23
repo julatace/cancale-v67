@@ -49,9 +49,33 @@ d'extension à inventer). La branche part donc de `origin/claude/vinted-ebay-arc
   - Banc `scripts/bancs/navigation-sites.cjs` (N1, E1–E6, C1, Z ; 5 profils).
   - Rouges trouvés NON dus à ce lot (identiques sur la base f8c9f46) : `audit-onglets-d` C3 (rangée abonnement) ; doublons
     `offres-finales` / `kops-retour-a-faire` dans `src/nouveautesLangues.js` (avertissement du build, venus de la branche archi).
-- Étape 3 : réglages par site faits en étape 1 ; restent pastilles + filtre « Seulement sur… » (composant `RangeeArticle`).
-- Étape 4 : « Modifier la barre » (la feuille ; le « Plus » de l'espace n'a pas encore la rangée), « Publier aussi sur… » + arc.
-- Étape 5 : un banc par ligne du tableau.
+- Retours du coordinateur (23 déc. soir), faits :
+  - libellés courts dans la barre (`court`) : « Favoris » (Favoris et offres) et « Retours » (Retours et litiges), le nom entier en
+    `aria-label` ; 5 langues ; banc E8 (aucun libellé coupé à 390) ;
+  - 1512 : « ‹ • Vinted » et le « + » espacés (`.vrm-esp-lat-tete`, 12 px) ; « Tout l'écran eBay » caché dans l'espace d'un autre site ;
+  - dans un espace, le grand titre = l'onglet (`titreOngletEspace`) ; la 2e rangée ne garde que les sections de CET onglet
+    (`sectionsSousOnglet`) ; la carte « Litiges et retours » cachée quand « Retours » est dans la barre ; la tête « Offres eBay »
+    (logo + phrase) cachée dans l'espace eBay ; banc E7 (titre, rangée, carte, tête, au plus un rond flottant) ;
+  - E6 (« Réglages Vinted » ouvrait Paramètres généraux) : `catsSite` dans l'ancien dessin aussi ; tuiles de Paramètres sans mot coupé
+    (`hyphens:auto`, plus de `anywhere`) ;
+  - les bancs jugent le DESSIN ACTUEL (`BANC_DESIGN_V2=defaut`) ; les bâtons d'Aujourd'hui : rien retiré (consigne annulée).
+  - « Extension éteinte · jamais vue ici » : vrai sur la base inventée (aucune présence d'extension servie).
+- Bancs de la règle du 19 déc. réécrits sur la nouvelle : `barre-sites-prouves` (S1–S5 ; S4 lit la colonne à l'ordinateur ; le
+  contrôle « +59 à confirmer » de l'ancienne page de site est retiré avec la page), `onglets-choix` (K1–K9, N2–N6 ; le Menu se
+  referme avant K4 ; « Tous les sites » de N4 retiré avec le filtre d'avant), `messages-partout` (l'onglet Messages d'un espace
+  remplace le rond, sa pastille = la même source `nMessagesPastille`), `natif-coque` (N1 par base, la colonne d'un espace).
+- Étape 3, faite : filtre « Relié » dans les filtres d'Annonces d'un espace (« Seulement sur <site> » / « Aussi sur <autre> »,
+  `src/navigation/relie.js`, « pas su » n'est jamais « seul ») ; la rangée Plateforme cachée dans un espace ; `audit-relie --prouve`.
+- Étape 4, faite :
+  - « Modifier la barre » (`FeuilleModifierBarre`) refaite sur `ListeOrdonnee` : aperçu, poignée à glisser, − / +, 3 à 5 (barre pleine :
+    le dernier cède), « Rétablir » ; ouverte par l'APPUI LONG sur la barre (550 ms, le toucher suivant ne change pas d'onglet), le
+    « Plus » de l'espace, le Menu « Onglets de la barre » ; l'ancienne feuille `HoteModifierOnglets` reste montée mais plus ouverte ;
+  - « Publier aussi sur <l'autre> » dans la feuille de gestes d'un article (espace Vinted ou eBay, article absent de l'autre) :
+    `vrm:publication` {ficheId, sites:[autre], depuis:'publier-aussi', sourceRect} (point d'entrée de l'agent publier-deux-sites, non
+    fusionné ici) ; l'arc (`useArcPublication`) part de la vignette vers la pastille de l'autre site à `vrm:publication-lancee` ;
+  - le « + » d'un espace prépare l'article pour CE site (`choixDansEspace`, src/atelier/publier.js ; audit-relie R6–R7) ;
+  - Menu « Sites » : un site ouvre SON espace (`ouvrirOnglet` passe par `allerEspace`).
+- Étape 5 : un banc par ligne du tableau — à faire.
 
 ## Bancs d'avant qui jugent la règle du 19 déc. (à adapter, la décision a changé)
 `barre-sites-prouves` (S1 « la barre est toujours Aujourd'hui · Annonces · Ventes · Achats · Argent »), `onglets-choix`, `onglets-v3`,
