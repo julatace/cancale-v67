@@ -179,8 +179,10 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
   const nav = await chromium.launch({ executablePath: CHROMIUM, args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
   try {
-    for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
-      for (const sombre of [false, true]) {
+    // CN_LARGEURS=1512 · CN_THEMES=sombre : rejouer une partie (par défaut : tout)
+    const LARG = (process.env.CN_LARGEURS || '390,1512').split(',').map(Number), THEMES = (process.env.CN_THEMES || 'clair,sombre').split(',').map((t) => t === 'sombre');
+    for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }].filter((v) => LARG.includes(v.width))) {
+      for (const sombre of THEMES) {
         const mobile = vp.width < 600;
         const T = `${vp.width} px · ${sombre ? 'sombre' : 'clair'}`;
         console.log(`\n── ${T}`);

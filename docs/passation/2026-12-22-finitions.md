@@ -226,5 +226,7 @@ Les bancs `_bt-commun` (dont `regard-revendeur-finitions`) servent l'écran nati
   qu'Aujourd'hui ; le banc part d'Annonces), au téléphone Menu (rond grille) → Paramètres → Notifications → « Notifications envoyées ».
   F11 était une fiction du banc (la ligne `push_prefs` servie ne gardait pas ce qui avait été écrit ; l'app pose chaque réglage sur la
   ligne RELUE) ; les réglages à 390 tombaient sur une copie cachée (clic tenu 30 s) : le banc touche ce qui se voit.
-  **Défaut réel, laissé rouge (A1 à 390)** : au téléphone, le nombre de notifications non lues n'est affiché NULLE PART (ni cloche,
-  ni Menu, ni Paramètres) et le centre est à 3 touchers. À trancher (pastille sur le rond grille ? rangée du Menu ?) — rien supprimé.
+  **23 déc., décision du coordinateur (réversible, Julien prévenu)** : au téléphone le rond grille porte le nombre de non-lues (pastille
+  sobre, rien à 0 ni pas su, `useNbNotifsNonLues`, même source que la cloche) et « Notifications · N » est en tête du Menu (2 touchers).
+  A1 vert à 390 sans toucher au contrôle ; audit R2b + 3 mutations. Banc : 164 ✅ sur un tour complet ; à 1512 sombre, la sous-page
+  de réglages s'est rechargée (« Chargement… ») en FIN de deux tours complets, vert rejoué seul deux fois (`CN_LARGEURS`, `CN_THEMES`).
