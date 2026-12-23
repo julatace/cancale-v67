@@ -28,6 +28,7 @@ import {
   MOIS_PAYES_ANNUEL, ESSAI_JOURS, ACCUEIL_MIS_A_JOUR, montantCourt,
 } from '../accueil-reglages.js';
 import { FAQ_IDS, reponsesFaq } from '../accueil/faq.js';
+import { VARIANTE_EBAY_OUVERT, ebayOuvertATous } from '../../api/_lib/plateformes-ouvertes.js';
 import { OFFRES_VENDUES, inclusDe } from '../abonnement/offresInclus.js';
 
 export const SITE = 'https://vrm.center';
@@ -35,7 +36,7 @@ const DICO = { ...fr, ...frTarifs, ...frDeclare };
 
 // Le `tr` du build : la phrase française, ses {variables}, le pluriel (`one` / `other`) comme src/i18n.
 export function t(cle, p = {}) {
-  let v = DICO[cle];
+  let v = ebayOuvertATous() && DICO[cle + VARIANTE_EBAY_OUVERT] != null ? DICO[cle + VARIANTE_EBAY_OUVERT] : DICO[cle];   // (24 déc.) la même source que l'app
   if (v == null) throw new Error(`pagesPubliques : clé absente ${cle}`);
   if (typeof v === 'object') v = (Number(p.n) === 1 || Number(p.n) === 0) && v.one ? v.one : v.other;
   return String(v).replace(/\{(\w+)\}/g, (m, k) => (p[k] == null ? m : String(p[k])));

@@ -46,6 +46,13 @@ function plateformesBientot(user) {
 
 export { PLATEFORMES_TOUTES_PO, PLATEFORMES_POUR_TOUS, plateformePO, plateformesOuvertes, plateformeOuverte, plateformesBientot };
 
+// (24 déc., lot ebay-lancement) LES TEXTES « eBay bientôt » suivent CETTE liste, et elle seule : eBay dans
+// PLATEFORMES_POUR_TOUS ⇒ chaque clé qui porte une forme `<clé>@ebayOuvert` la rend (src/i18n/index.js `t`, et le `t` des
+// pages publiques, src/seo/pagesPubliques.js). Leboncoin et Vestiaire gardent leur « bientôt » (les formes ouvertes le disent).
+// Aucune autre constante : l'interrupteur reste l'ajout de 'ebay' ci-dessus. Garde : scripts/audit-ebay-ouverture-textes.cjs.
+export const VARIANTE_EBAY_OUVERT = '@ebayOuvert';
+export const ebayOuvertATous = () => PLATEFORMES_POUR_TOUS.includes('ebay');
+
 // ── SERVEUR SEUL : QUI EST LE PROPRIÉTAIRE DE L'INSTALLATION ? ─────────────────────────────────────────────────────
 // Deux preuves, chacune suffit (aucune ne vient du navigateur) :
 //   1. `vrm_acces` lu AU NOM du vendeur (son jeton) : la base compare `auth.uid()` à `vrm_reglages.proprietaire`
