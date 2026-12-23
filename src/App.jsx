@@ -19384,7 +19384,7 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   // `NomEntrepriseCoque` dans la tête.
   return (
     <Natif.BarreLaterale groupes={groupesEsp || groupes} actif={espSite ? 'esp-' + espOnglet : actif} libelle={espSite ? tr('esp.barre', { site: tr('onglets.site.' + espSite) }) : tr('coque.navigationPrincipale')} attrs={{ 'data-rail-natif': '', 'data-lat-espace': espSite || undefined, 'data-lat-n1': espSite ? undefined : '' }} reduite={reduite} onReduire={onReduire} icone={<Icon name="volet" size={20}/>}
-      tete={<><div className="n-coque-marque" data-n-marque="">{/* (1er déc., coque-logo-nom — Julien : « le logo VRM est en carré, j'aime pas du tout ») La marque est le MOT-SYMBOLE
+      tete={espSite ? retourEsp : <><div className="n-coque-marque" data-n-marque="">{/* (1er déc., coque-logo-nom — Julien : « le logo VRM est en carré, j'aime pas du tout ») La marque est le MOT-SYMBOLE
         « VRM. » (le symbole de public/vrm-marque.svg, tracé en currentColor : l'encre du thème) : plus l'icône carrée (elle reste l'icône d'application).
         Un <svg><use>, pas une <img> (audit-photos-vinted : toute <img> passe par PhotoVinted ou sa liste fermée).
         Un fichier, pas du JS : le démarrage n'a pas grossi (budget-vitesse). Options montrées : docs/design/avant-apres/coque-marque-options.png. */}
@@ -19397,7 +19397,7 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
         <span className="n-ie-place" data-ie-place=""><React.Suspense fallback={<span className="n-ie-attente" aria-hidden="true" style={{ display: 'inline-block', width: 44, height: 28 }}/>}><IndicateurExtensionDiffere/></React.Suspense></span>
         {/* (1er déc., rafale-plus) « Nouveau » : la même feuille d'actions que le « + » du téléphone (Photos, Préparer, Publier, Scanner, Relier).
             (14 déc., barre-laterale) À la forme de la famille des boutons : pilule 44, disque d'encre « + », libellé 15/600 ; réduite, le disque seul. */}
-        <button type="button" className="n-laterale-plus" data-nav-plus="" data-nv-ouvrir="" aria-haspopup="dialog" aria-label={tr('nv.nouveau')} data-bulle={tr('nv.nouveau')} onClick={ouvrirNouveau}><span className="n-laterale-plus-disque" aria-hidden="true"><Icon name="plus" size={18}/></span><span className="n-laterale-plus-libelle">{tr('nv.nouveau')}</span></button></div>{retourEsp}</>}
+        <button type="button" className="n-laterale-plus" data-nav-plus="" data-nv-ouvrir="" aria-haspopup="dialog" aria-label={tr('nv.nouveau')} data-bulle={tr('nv.nouveau')} onClick={ouvrirNouveau}><span className="n-laterale-plus-disque" aria-hidden="true"><Icon name="plus" size={18}/></span><span className="n-laterale-plus-libelle">{tr('nv.nouveau')}</span></button></div></>}
       pied={uid ? (<div className="n-laterale-carte" data-n-carte-compte="">
         {etat}
         <button ref={carteRef} type="button" className="n-laterale-compte" data-nav-compte="" data-nav-compte-ouvre="menu" aria-haspopup="menu" aria-expanded={menu ? 'true' : 'false'} aria-controls={menu ? 'vrm-menu-compte' : undefined}

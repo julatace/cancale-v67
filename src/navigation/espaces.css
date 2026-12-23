@@ -52,3 +52,8 @@
   .vrm-n1-site-ic { position: relative; display: inline-flex; }
   .vrm-n1-site-ic > .vrm-esp-point { position: absolute; right: -3px; bottom: 0; box-shadow: 0 0 0 2px var(--n-barre, var(--n-fond)); }
 }
+@layer vrm-natif {
+  /* Dans un espace, la tête de la colonne est le retour seul (la marque revient au niveau 1). */
+  [data-esp-lat] { flex: 1 1 auto; min-width: 0; }
+  [data-n-reduite="1"] .vrm-esp-lat-retour > span:last-child { display: none; }
+}

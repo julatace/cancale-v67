@@ -3507,9 +3507,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const q = rechercheReglage.trim();
   // La recherche : dans TOUTES les catégories (avant : l'onglet « Réglages » seul) ; le nom de la
   // catégorie et celui du groupe comptent (« argent » trouve le statut, l'URSSAF, les prix d'achat).
-  const resultats = q ? filtrerReglages((designV2 ? catsV2 : categories).flatMap((c) => c.groupes.map((g) => ({ id: g.id, titre: [titreCat(c.id), g.titreCle ? tr(g.titreCle) : (g.titre || '')].filter(Boolean).join(' · '), items: g.items }))), q) : null;
+  const resultats = q ? filtrerReglages((designV2 ? catsV2 : [...categories, ...catsSite]).flatMap((c) => c.groupes.map((g) => ({ id: g.id, titre: [titreCat(c.id), g.titreCle ? tr(g.titreCle) : (g.titre || '')].filter(Boolean).join(' · '), items: g.items }))), q) : null;
   const nTrouves = resultats ? resultats.reduce((n, g) => n + g.items.length, 0) : 0;
-  const catOuverte = etroit && cat ? (designV2 ? catsV2.find((c) => c.id === idV2(cat)) : categories.find((c) => c.id === cat)) || null : null;
+  const catOuverte = etroit && cat ? (designV2 ? catsV2.find((c) => c.id === idV2(cat)) : [...categories, ...catsSite].find((c) => c.id === cat)) || null : null;
   // (22 nov., bugs-totale) La barre du haut du téléphone disait « ‹ Menu » au-dessus du « ‹ Paramètres » de la page (deux
   // retours, deux destinations). Une page de Paramètres ouverte le dit à la barre, qui porte alors SON retour (le même
   // libellé, le geste retour) ; celui de la page se tait au téléphone (styles-reglages.css).
@@ -3664,7 +3664,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
             {sommaireBureau()}
             <div className="vrm-pm-contenu">{designV2
               ? (() => { const c = catsV2.find((x) => x.id === idV2(catActive || cat || 'compte')) || catsV2[0]; return c ? <div data-v2-pm-section={c.id}>{ecranCategorie(c, { avecTitre: true })}</div> : null; })()
-              : categories.map((c) => ecranCategorie(c, { avecTitre: true }))}</div>
+              : (/^site-/.test(String(catActive || '')) ? catsSite.filter((c) => c.id === catActive) : categories).map((c) => ecranCategorie(c, { avecTitre: true }))}</div>
           </div>
         )}
       </>}
