@@ -23,6 +23,7 @@ import { plateformePO, plateformeOuverte, estProprietaireInstallation, PHRASE_BI
 import { ESSAI_JOURS } from './essai-regle.js';
 import { etatPlaces, COMPTE_VINTED, GEL_PLACE_JOURS } from './places-offre.js';   // (21 déc., premier lancement)
 import { accesCreateurDe } from './partenaires.js';
+import { VUES_VOIR_COMME, ligneSimulee, appliquerVoirComme } from './voir-comme.js';   // (23 déc.) « Voir comme »
 import { meilleureRemise } from './partenaires-suivi.js';   // (23 déc.) la remise du 1er paiement : une, la meilleure
 import { COUPON_FILLEUL } from './parrainage-regle.js';   // (22 déc.) l'accès gratuit d'un créateur partenaire
 
@@ -64,7 +65,15 @@ export async function lireEssaiSansCarte(owner) {
 
 // LE PLAN EFFECTIF d'un compte, tout lu côté serveur. `{ plan, regle, essai, finAncien }`.
 // `plan` : 'gratuit' · 'extension' · 'solo' · 'pro' · `null` (pas su ⇒ libre).
-export async function planServeur(owner, { proprietaire = false, obligatoire = false, planStripe, ligne: ligneLue, maintenant = Date.now() } = {}) {
+export async function planServeur(owner, { proprietaire = false, obligatoire = false, planStripe, ligne: ligneLue, maintenant = Date.now(), simule = null } = {}) {
+  // (23 déc., « Voir comme ») Le propriétaire regarde VRM comme un client de CE plan : le plan de la vue, rien lu en base.
+  // 10 € et 20 € : la plateforme choisie d'un client ordinaire, Vinted.
+  if (simule && VUES_VOIR_COMME[simule]) {
+    const v = VUES_VOIR_COMME[simule];
+    const ligne = ligneSimulee(simule, maintenant);
+    const plateformeSolo = (v.plan === PLAN_SOLO || v.plan === PLAN_PRO || v.plan === PLAN_EXTENSION) ? 'vinted' : null;
+    return { plan: v.plan, regle: regleVentes({ plan: v.plan, plateformeSolo }), essai: null, finAncien: v.ancien ? ligne.fin_periode : null, ligne, pasSu: false, simule };
+  }
   if (proprietaire === true) return { plan: PLAN_ILLIMITE, regle: regleVentes({ proprietaire: true }), essai: null, finAncien: null };
   // `ligne` : la ligne `abonnements` déjà lue par l'appelant (mode=abonnement la lit avec la session) — pas relue.
   const [ligne, essai, createur] = await Promise.all([ligneLue && typeof ligneLue === 'object' ? ligneLue : ligneServeur(owner), lireEssaiSansCarte(owner), accesCreateurDe(owner, maintenant).catch(() => null)]);
@@ -120,6 +129,14 @@ export async function quotasDe(owner, plan, maintenant = Date.now()) {
       out[a].utilise = l ? Math.max(0, Number(l.n) || 0) : 0;
     }
   } catch (_) { /* pas su : utilise reste null */ }
+  return out;
+}
+
+// (23 déc., « Voir comme ») Les quotas d'un client de ce plan, montrés sans lire ni toucher les vrais compteurs.
+export function quotasSimules(plan, maintenant = Date.now()) {
+  if (plan !== PLAN_GRATUIT) return null;
+  const out = {};
+  for (const a of ACTIONS_QUOTA) out[a] = { utilise: 0, plafond: QUOTAS_GRATUIT[a].plafond, periode: QUOTAS_GRATUIT[a].periode, cle: periodeQuota(a, maintenant), simule: true };
   return out;
 }
 
@@ -267,7 +284,8 @@ const CLE_GESTE = /^[\w:.-]{1,120}$/;
 export async function decisionServeur(owner, acc, sorte, site, { cle = null, verifier = false, compte = null, maintenant = Date.now(), rangCompteDe = null, placeLueDe = null } = {}) {
   // (21 déc.) L'accès pas lu (`acc` absent) : pas su ⇒ rien ne part (avant, il valait « libre »).
   if (!acc || typeof acc !== 'object') return { ok: false, status: 503, plan: null, raison: 'pas-su', message: PHRASES.pasSu };
-  const p = await planServeur(owner, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, maintenant });
+  if (acc.refusVoirComme) return { ok: false, status: 403, plan: null, raison: 'voir-comme', message: '« Voir comme » est réservé au propriétaire de VRM.' };
+  const p = await planServeur(owner, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, maintenant, simule: acc.voirComme || null });
   if (p.pasSu) return { ok: false, status: 503, plan: null, raison: 'pas-su', message: PHRASES.pasSu };
   const d = decisionGeste(p.regle, site, sorte, { cle, verifier });
   if (!d.ok) return { ok: false, status: 403, plan: p.plan, raison: d.raison, message: PHRASES[d.raison] };
@@ -279,6 +297,8 @@ export async function decisionServeur(owner, acc, sorte, site, { cle = null, ver
   // (22 déc., avant la 063/064) Tant que l'abonnement n'est PAS obligatoire (la production aujourd'hui), aucune porte de
   // comptes : exactement comme avant (la table et la fonction de la 064 peuvent manquer — jamais un geste refusé pour ça).
   // Obligatoire : une place pas lue reste « pas su » ⇒ refusé.
+  // (23 déc., « Voir comme ») La vue ne prend ni place de compte ni quota : le plan décide, rien n'est écrit.
+  if (acc.voirComme) return { ok: true, status: 200, plan: p.plan, quota: d.quota ? { utilise: 0, plafond: QUOTAS_GRATUIT[d.quota].plafond, periode: QUOTAS_GRATUIT[d.quota].periode, simule: true } : null, action: d.quota || undefined, simule: true };
   if (acc.obligatoire === true && p.plan && max != null && plateformeDe(site) === 'vinted' && sorte !== 'bordereau') {
     if (!uidValide(compte)) return { ok: false, status: 403, plan: p.plan, raison: 'compte-inconnu', message: PHRASES.compteInconnu };
     const dc = verifier ? decisionPlaceLue(p.plan, await (placeLueDe || placeLue)(owner, 'vinted', compte, max, { maintenant }))
@@ -306,7 +326,10 @@ export async function accesDeRequete(req) {
     const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/rpc/vrm_acces`, { method: 'POST', headers: { ...entetesVendeur(req), 'Content-Type': 'application/json' }, body: '{}' });
     if (!r.ok) return undefined;
     const j = await r.json();
-    return j && typeof j === 'object' ? { proprietaire: j.proprietaire === true, obligatoire: j.obligatoire === true } : undefined;
+    const acc = j && typeof j === 'object' ? { proprietaire: j.proprietaire === true, obligatoire: j.obligatoire === true } : undefined;
+    // (23 déc., « Voir comme ») propriétaire ⇒ l'accès d'un client de la vue ; tout autre compte qui la pose ⇒ refusé.
+    const v = appliquerVoirComme(req, acc);
+    return v.refus ? (acc === undefined ? undefined : { ...acc, refusVoirComme: true }) : v.acc;
   } catch (_) { return undefined; }
 }
 // (22 déc., Julien : Leboncoin, Vestiaire et eBay « Bientôt ») La plateforme est-elle OUVERTE à ce compte ?

@@ -102,8 +102,10 @@ async function ecran(nav, { W, sombre, plan, tab, reseau = null }) {
         await k.scrollIntoViewIfNeeded().catch(() => {});
         await o.pg.evaluate(() => { const r = document.querySelector('[data-bot-verrou="kops"]'); const b = r && (r.matches('button, a, [role="button"]') ? r : r.querySelector('button, a, [role="button"]') || r); if (b) b.click(); });
         const offres = await attendre(o.pg, (c) => !!document.querySelector(`[data-offre="${c}"][data-offre-choisie], [data-tuile="${c}"][data-choisie]`), 15000, OFFRE_CIBLE);
+        await o.pg.screenshot({ path: path.join(SHOTS, `offres-apres-kops-${plan}-${vue}.png`) });
+        const abo = await o.pg.evaluate(() => { const w = document.querySelector('[data-abonnement]'); return w ? w.getAttribute('data-abonnement') : null; });
         const bouton = await o.pg.evaluate(() => { const b = [...document.querySelectorAll('[data-offres-vtools] button, .vf-carte button')].filter((x) => x.getClientRects().length && !x.disabled && /\S/.test(x.textContent)); return b.length; });
-        dit(offres && bouton > 0, `B ${nom} : toucher Kops ouvre l'écran des offres sur « ${OFFRE_CIBLE} », un bouton actif pour s'abonner`, { offres, bouton, url: o.pg.url() });
+        dit(offres && bouton > 0, `B ${nom} : toucher Kops ouvre l'écran des offres sur « ${OFFRE_CIBLE} », un bouton actif pour s'abonner`, { offres, bouton, abo, url: o.pg.url() });
         await o.ctx.close();
         o = await ecran(nav, { W, sombre, plan, tab: 'journee' });
         await attendre(o.pg, () => !!document.querySelector('[data-carte-chiffre="vendu"]'), 15000);
