@@ -36,7 +36,8 @@ const sansToasts = async (pg) => { await pg.evaluate(() => { for (const t of doc
 
 async function porte(nav, { W, sombre, nom, url, avant = null, sels, shot }) {
   const b = base(); b.garderEcritures = true;
-  const { ctx, pg, erreurs, tel } = await ouvrir(nav, { W, sombre, b, url, dsf: process.env.SHOTS ? 2 : 1 });
+  let o; try { o = await ouvrir(nav, { W, sombre, b, url, dsf: process.env.SHOTS ? 2 : 1 }); } catch (e) { dit(false, `${nom} : la page s'ouvre`, String(e && e.message).split('\n')[0]); return; }
+  const { ctx, pg, erreurs, tel } = o;
   try {
     await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
     await pg.waitForTimeout(3500); await sansToasts(pg);
@@ -44,7 +45,9 @@ async function porte(nav, { W, sombre, nom, url, avant = null, sels, shot }) {
     const ecritAvant = JSON.stringify(b.main[0].data.vinted_buyprice_by_num || {});
     let sel = null; await attendre(pg, (s) => { const f = (sels) => { for (const x of sels) for (const e of document.querySelectorAll(x)) { if (e.closest('.v2-cache, [hidden]')) continue; const r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0) return x; } return null; }; return !!f(s); }, 15000, sels);
     sel = await pg.evaluate(premierVisible, sels);
-    if (!dit(!!sel, `${nom} : la porte est là`, sels.join(' | '))) { await pg.screenshot({ path: path.join(SHOTS, `${shot}-sans-porte.png`) }).catch(() => {}); return; }
+    if (!dit(!!sel, `${nom} : la porte est là`, sels.join(' | '))) { await pg.screenshot({ path: path.join(SHOTS, `${shot}-sans-porte.png`) }).catch(() => {});
+      console.log('     diag :', JSON.stringify(await pg.evaluate((ss) => ss.map((x) => [x, document.querySelectorAll(x).length]), sels).catch(() => null)), JSON.stringify(await pg.evaluate(() => ({ vn: [...document.querySelectorAll('[data-vn]')].map((e) => e.getAttribute('data-vn') + ':' + e.getAttribute('data-vn-onglet')).slice(0, 5), rangs: document.querySelectorAll('[data-vn-rang]').length, detail: document.querySelectorAll('[data-vn-detail], [data-vn-v4-plus-corps], [data-vn-gestes]').length, prixGeste: document.querySelectorAll('[data-vn-geste="prix-achat"]').length })).catch(() => null)));
+      return; }
     await toucher(pg, '[data-banc-porte]', tel).catch(() => {});
     const vue = await attendre(pg, feuilleVue, 20000);
     await pg.waitForTimeout(400);
@@ -61,26 +64,36 @@ const versToutes = async (pg, tel) => {
   const s = await pg.evaluate(() => { for (const x of ['[data-colis-onglet-choix="toutes"]', '[data-vn-toutes-ouvrir]', '[data-vn-v4-toutes]']) { const e = [...document.querySelectorAll(x)].find((y) => y.getBoundingClientRect().height > 0 && !y.closest('.v2-cache')); if (e) { e.setAttribute('data-banc-toutes', ''); return x; } } return null; });
   if (s) { await toucher(pg, '[data-banc-toutes]', tel).catch(() => {}); await pg.waitForTimeout(2500); }
 };
+const versArgentCompta = async (pg, tel) => {
+  const l = pg.getByText('Argent et compta', { exact: true }).first();
+  await l.scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => {}); if (tel) await l.tap({ timeout: 8000 }).catch(() => {}); else await l.click({ timeout: 8000 }).catch(() => {});
+  await pg.waitForTimeout(1500);
+};
+const ouvrirGains = async (pg) => {
+  await attendre(pg, () => !!document.querySelector('[data-compta-groupe="gains"]'), 15000);
+  await pg.evaluate(() => { const d = document.querySelector('[data-compta-groupe="gains"]'); if (d && d.tagName === 'DETAILS') d.open = true; });
+  await pg.waitForTimeout(2000);
+};
 const versFicheSansPrix = async (pg, tel) => {
-  await versToutes(pg, tel);
   for (let i = 0; i < 8; i++) {
     const s = await pg.evaluate((k) => { const r = [...document.querySelectorAll('[data-vn-rang]')].filter((x) => x.getBoundingClientRect().height > 0 && !x.closest('.v2-cache'))[k]; if (!r) return null; document.querySelectorAll('[data-banc-rang]').forEach((x) => x.removeAttribute('data-banc-rang')); r.setAttribute('data-banc-rang', ''); return true; }, i);
     if (!s) return;
     await toucher(pg, '[data-banc-rang]', tel).catch(() => {}); await pg.waitForTimeout(1200);
     const la = await pg.evaluate(() => [...document.querySelectorAll('[data-saisie-serie-ouvrir="fiche"]')].some((e) => e.getBoundingClientRect().height > 0));
     if (la) return;
-    if (tel) { await pg.goBack().catch(() => {}); await pg.waitForTimeout(1200); await versToutes(pg, tel); }
+    if (tel) { await pg.goBack().catch(() => {}); await pg.waitForTimeout(1200); }
   }
 };
 
 (async () => {
+  await new Promise((r) => srv.listen(P.PORT, r));
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] }).catch(() => chromium.launch({ args: ['--no-sandbox'] }));
   for (const W of LARG) for (const th of THEMES) {
     const sombre = th === 'sombre', v = `${W}-${th}`;
     console.log(`══ ${v}`);
-    await porte(nav, { W, sombre, nom: 'P. Paramètres → Prix d\'achat', url: '/?tab=settings&reglage=prixachat', sels: ['[data-reglage-id="prixachat"]'], shot: `parametres-${v}` });
-    await porte(nav, { W, sombre, nom: 'A. Argent → coût d\'achat', url: '/?tab=argent', sels: ['[data-v2-porte="prix"]', '[data-arg-prix-connus]', '[data-benef-porte]'], shot: `argent-${v}` });
-    await porte(nav, { W, sombre, nom: 'V. Ventes → Coût d\'achat · N/M', url: '/?tab=ventes', avant: versToutes, sels: ['[data-saisie-serie-ouvrir="ventes"]'], shot: `ventes-${v}` });
+    await porte(nav, { W, sombre, nom: 'P. Paramètres → Prix d\'achat', url: '/?tab=settings', avant: versArgentCompta, sels: ['[data-reglage-id="prixachat"]'], shot: `parametres-${v}` });
+    await porte(nav, { W, sombre, nom: 'A. Argent → coût d\'achat', url: '/?tab=argent', avant: ouvrirGains, sels: ['[data-v2-porte="prix"]', '[data-arg-prix-connus]', '[data-benef-porte]'], shot: `argent-${v}` });
+    await porte(nav, { W, sombre, nom: 'V. Ventes → Coût d\'achat · N/M', url: '/?tab=ventes', sels: ['[data-saisie-serie-ouvrir="ventes"]'], shot: `ventes-${v}` });
     await porte(nav, { W, sombre, nom: 'F. fiche d\'une vente sans prix', url: '/?tab=ventes', avant: versFicheSansPrix, sels: ['[data-saisie-serie-ouvrir="fiche"]'], shot: `fiche-${v}` });
   }
   await nav.close(); srv.close();

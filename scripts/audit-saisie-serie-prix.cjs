@@ -51,8 +51,8 @@ dit((CPT.match(/DEMANDE_SAISIE_\w+/g) || []).every((x) => x === 'DEMANDE_SAISIE_
 
 console.log('── C. Ventes natif : « Coût d\'achat · N/M renseignés »');
 dit(/saisieSerie: \(\) => setFillBuyOpen\(true\)/.test(CPT), 'le modèle de Ventes donne le geste `saisieSerie` (la feuille)');
-dit(/prixAchat: Array\.isArray\(sales\.items\) && !sales\.error \? bandeauPrixAchat\(/.test(CPT), 'le nombre vient de la règle `bandeauPrixAchat` (pas su ⇒ null)');
-const note = /const notePrixAchat = PA && g && g\.saisieSerie && !surEnvoyer \? [\s\S]{0,400}onClick=\{g\.saisieSerie\}[\s\S]{0,80}'data-saisie-serie-ouvrir': 'ventes'/.test(VEN);
+dit(/prixAchat: Array\.isArray\(sales\.items\) && !sales\.error \? bandeauPrixAchat\(sales\.items,/.test(CPT), 'le nombre vient de la règle `bandeauPrixAchat` (pas su ⇒ null)');
+const note = /const notePrixAchat = PA && g && g\.saisieSerie \? [\s\S]{0,400}onClick=\{g\.saisieSerie\}[\s\S]{0,80}'data-saisie-serie-ouvrir': 'ventes'/.test(VEN);
 dit(note, 'la ligne « Coût d\'achat · N/M » ouvre la saisie en série');
 const rendus = (VEN.match(/\{notePrixAchat\}/g) || []).length;
 dit(rendus >= 3, `la ligne est rendue au téléphone (2 mises en page) et à l'ordinateur (rendue ${rendus} fois)`);

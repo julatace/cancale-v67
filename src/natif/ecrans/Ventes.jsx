@@ -713,9 +713,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const surEnvoyer = m.onglet === 'envoyer', surRoute = m.onglet === 'envoyes';
   // (22 déc., saisie-serie-prix — CLAUDE.md §5 « le chiffre faux est la porte pour le corriger ») « Coût d'achat · N/M renseignés »
   // ouvre la saisie en série des prix d'achat (`g.saisieSerie`, la feuille de src/ecrans/Comptabilite.jsx). Compté par la règle
-  // d'avant (`bandeauPrixAchat`, src/ventesEcran.js) ; tout connu ou pas su ⇒ pas de ligne. Jamais sur « À envoyer ».
+  // d'avant (`bandeauPrixAchat`, src/ventesEcran.js) ; tout connu ou pas su ⇒ pas de ligne.
   const PA = m.prixAchat;
-  const notePrixAchat = PA && g && g.saisieSerie && !surEnvoyer ? <Groupe attrs={{ 'data-vn-prix-achat': `${PA.n}/${PA.m}` }}>
+  const notePrixAchat = PA && g && g.saisieSerie ? <Groupe attrs={{ 'data-vn-prix-achat': `${PA.n}/${PA.m}` }}>
     <Rangee icone={<Icon name="tag" size={22}/>} titre={tr('vn.prixAchat.titre', { n: PA.n, m: PA.m })} fin="chevron" onClick={g.saisieSerie} attrs={{ 'data-saisie-serie-ouvrir': 'ventes' }}/>
   </Groupe> : null;
   const surListe = ['toutes', 'annulees', 'terminees', 'retours'].includes(m.onglet);   // (5 déc.) la liste de VentesToutes (Toutes, Annulées) · (10 déc.) + Terminées, Retours et litiges
