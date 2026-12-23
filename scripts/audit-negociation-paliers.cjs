@@ -24,8 +24,10 @@ const MUTATIONS = {
   joues: ["joues: (jouesTout[String(o.tx)] || {}).i || [],", 'joues: [],'],
   eteint: ["if (!R.actif) return null;\n  const f = plancherPalier(", "const f = plancherPalier("],
   sousOffre: ["    if (!(l[i] > Number(offre))) return null;\n    if (l[i] < f) return null;\n    return { i, prix: l[i], plancher: f, finale: i === l.length - 1 };\n  }\n  return null;\n}\n// La garde de mots", "    return { i, prix: l[i], plancher: f, finale: i === l.length - 1 };\n  }\n  return null;\n}\n// La garde de mots"],
-  // 5.410.4 : le plancher ABSOLU (prix mini / achat + 10 %) sous une tranche ou une marge ; « flexible » jamais sous le plancher.
+  // 5.410.4 : le plancher ABSOLU (prix mini / SA règle générale — 23 déc.) sous une tranche ou une marge ; « flexible » jamais sous le plancher.
   absolu: ["  if (abs != null && f < abs) f = abs;\n  return f < p ? f : null;\n}\nfunction prixPaliersExt", "  return f < p ? f : null;\n}\nfunction prixPaliersExt"],
+  // (23 déc.) ni prix mini ni règle générale : un plancher inventé (l'achat + 10 % d'avant) doit rougir.
+  sansProtection: ["  return s ? s.c / 100 : null;\n}\nfunction plancherPalier", "  return s ? s.c / 100 : 33;\n}\nfunction plancherPalier"],
   flexible: ["if (R.flexible > 0 && Number(offre) >= f && Number(offre) < l[i]", "if (R.flexible > 0 && Number(offre) < l[i]"],
   finale: ["messages: palier.finale && reg.paliers.msgFinale.length ? reg.paliers.msgFinale : reg.paliers.msgContre.length", "messages: reg.paliers.msgContre.length"],
 };
@@ -67,7 +69,7 @@ const T0 = Date.now(), iso = (t) => new Date(t).toISOString();
       { prix: 100, mini: 85, offre: 70, joues: [0, 1], reglages: R() },
       { prix: 100, mini: 85, offre: 70, joues: [0, 1, 2], reglages: R() },
       { prix: 100, mini: 85, offre: 90, joues: [0], reglages: R() },
-      { prix: 100, mini: null, offre: 60, joues: [], reglages: R({ remiseMax: 20 }) },
+      { prix: 100, mini: null, regle: { v: 1, pct: 30 }, offre: 60, joues: [], reglages: R({ remiseMax: 20 }) },
       { prix: 100, mini: null, offre: 60, joues: [], reglages: R() },
       { prix: 100, mini: 120, offre: 60, joues: [], reglages: R() },
       { prix: 47.5, mini: 40, offre: 30, joues: [], reglages: R({ arrondi: false }) },
@@ -75,13 +77,14 @@ const T0 = Date.now(), iso = (t) => new Date(t).toISOString();
       { prix: 100, mini: 85, offre: 70, joues: [], reglages: R({ actif: false }) },
       { prix: 100, mini: 85, offre: 70, joues: [], reglages: R({ paliers: [10, 10, 33, 'x', 100] }) },
       { prix: 100, mini: 85.4, offre: 70, joues: [0, 1], reglages: R() },
-      // 5.410.4 — tranches, bonus de lot, plancher absolu (achat + 10 %), pas 0,50 €, « rester flexible ».
-      { prix: 30, mini: null, offre: 15, joues: [], reglages: R({ tranches: [{ de: 20, a: 40, baisse: 6 }] }) },
-      { prix: 30, mini: null, offre: 15, joues: [0, 1], reglages: R({ tranches: [{ de: 20, a: 40, baisse: 6 }] }) },
+      // 5.410.4 — tranches, bonus de lot, plancher absolu (23 déc. : prix mini, sinon SA règle générale ; plus l'achat + 10 %), pas 0,50 €, « rester flexible ».
+      { prix: 30, mini: null, regle: { v: 1, pct: 30 }, offre: 15, joues: [], reglages: R({ tranches: [{ de: 20, a: 40, baisse: 6 }] }) },
+      { prix: 30, mini: null, regle: { v: 1, pct: 30 }, offre: 15, joues: [0, 1], reglages: R({ tranches: [{ de: 20, a: 40, baisse: 6 }] }) },
       { prix: 30, mini: 27, offre: 15, joues: [0, 1], reglages: R({ tranches: [{ de: 20, a: 40, baisse: 6 }] }) },
-      { prix: 30, mini: null, achat: 25, offre: 15, joues: [0], reglages: R({ tranches: [{ de: 20, a: 40, baisse: 6 }] }) },
-      { prix: 30, mini: null, offre: 15, nArticles: 2, joues: [0, 1], reglages: R({ tranches: [{ de: 20, a: 40, baisse: 6 }], bonusLot: 50 }) },
-      { prix: 100, mini: null, achat: 90, offre: 50, joues: [], reglages: R({ remiseMax: 30 }) },
+      { prix: 30, mini: null, achat: 25, regle: { v: 1, pct: 92 }, offre: 15, joues: [0], reglages: R({ tranches: [{ de: 20, a: 40, baisse: 6 }] }) },
+      { prix: 30, mini: null, regle: { v: 1, pct: 30 }, offre: 15, nArticles: 2, joues: [0, 1], reglages: R({ tranches: [{ de: 20, a: 40, baisse: 6 }], bonusLot: 50 }) },
+      { prix: 100, mini: null, achat: 90, regle: { v: 1, pct: 99 }, offre: 50, joues: [], reglages: R({ remiseMax: 30 }) },
+      { prix: 100, mini: null, achat: 60, regle: { v: 1, pct: 66 }, offre: 50, joues: [], reglages: R() },
       { prix: 100, mini: null, achat: 60, offre: 50, joues: [], reglages: R() },
       { prix: 47.5, mini: 40, offre: 30, joues: [], reglages: R({ pas: 0.5 }) },
       { prix: 100, mini: 85, offre: 92, joues: [], reglages: R({ flexible: { actif: true, ecart: 2 } }) },
@@ -96,11 +99,11 @@ const T0 = Date.now(), iso = (t) => new Date(t).toISOString();
     dit(E(cas[10]) === null && E(cas[6]) === null && E(cas[7]) === null, 'éteint, sans plancher, ou un mini au-dessus du prix ⇒ rien');
     const n0 = 13;
     dit(JSON.stringify(f.ctx.prixPaliersExt(30, 24, f.ctx.reglagesPaliersExt(R())) ) === '[27,25,24]' && E(cas[n0 + 1]).prix === 24, 'tranche « de 20 € à 40 € : baisse max 6 € » : article à 30 € ⇒ 24 € au plus bas', JSON.stringify(E(cas[n0 + 1])));
-    dit(E(cas[n0 + 2]).plancher === 27 && E(cas[n0 + 3]).plancher === 27.5, 'plancher ABSOLU : jamais sous le prix mini (27) ni l’achat + 10 % (27,50) même avec une tranche', JSON.stringify([E(cas[n0 + 2]), E(cas[n0 + 3])]));
-    dit(E(cas[n0 + 4]).plancher === 21 && E(cas[n0 + 5]).plancher === 99, 'bonus de lot (+50 % ⇒ 9 € de baisse sur 2 articles) ; marge 30 % remontée à l’achat + 10 % (99)', JSON.stringify([E(cas[n0 + 4]), E(cas[n0 + 5])]));
-    dit(E(cas[n0 + 6]) && E(cas[n0 + 6]).plancher === 66, 'sans mini ni marge : le plancher est l’achat + 10 %', JSON.stringify(E(cas[n0 + 6])));
-    dit(E(cas[n0 + 7]) && E(cas[n0 + 7]).prix * 2 === Math.round(E(cas[n0 + 7]).prix * 2), 'arrondi 0,50 €', JSON.stringify(E(cas[n0 + 7])));
-    dit(E(cas[n0 + 8]) && E(cas[n0 + 8]).accepter === true && E(cas[n0 + 8]).prix === 92 && E(cas[n0 + 9]) && !E(cas[n0 + 9]).accepter && E(cas[n0 + 10]) && !E(cas[n0 + 10]).accepter && E(cas[n0 + 10]).prix === 85, '« rester flexible » : 92 pour un palier à 93 ⇒ acceptée ; 90 ⇒ contre-offre ; 84 sous le plancher 85 ⇒ jamais acceptée (contre-offre au plancher)', JSON.stringify([E(cas[n0 + 8]), E(cas[n0 + 9]), E(cas[n0 + 10])]));
+    dit(E(cas[n0 + 2]).plancher === 27 && E(cas[n0 + 3]).plancher === 28, 'plancher ABSOLU : jamais sous le prix mini (27) ni SA règle générale (92 % de 30 € ⇒ 28 €, l’achat ignoré) même avec une tranche', JSON.stringify([E(cas[n0 + 2]), E(cas[n0 + 3])]));
+    dit(E(cas[n0 + 4]).plancher === 21 && E(cas[n0 + 5]).plancher === 99, 'bonus de lot (+50 % ⇒ 9 € de baisse sur 2 articles) ; marge 30 % remontée à SA règle générale (99)', JSON.stringify([E(cas[n0 + 4]), E(cas[n0 + 5])]));
+    dit(E(cas[n0 + 6]) && E(cas[n0 + 6]).plancher === 66 && E(cas[n0 + 7]) === null, '(23 déc.) sans mini : le plancher est SA règle générale (66 %) ; le prix d’achat seul ⇒ AUCUNE contre-offre', JSON.stringify([E(cas[n0 + 6]), E(cas[n0 + 7])]));
+    dit(E(cas[n0 + 8]) && E(cas[n0 + 8]).prix * 2 === Math.round(E(cas[n0 + 8]).prix * 2), 'arrondi 0,50 €', JSON.stringify(E(cas[n0 + 8])));
+    dit(E(cas[n0 + 9]) && E(cas[n0 + 9]).accepter === true && E(cas[n0 + 9]).prix === 92 && E(cas[n0 + 10]) && !E(cas[n0 + 10]).accepter && E(cas[n0 + 11]) && !E(cas[n0 + 11]).accepter && E(cas[n0 + 11]).prix === 85, '« rester flexible » : 92 pour un palier à 93 ⇒ acceptée ; 90 ⇒ contre-offre ; 84 sous le plancher 85 ⇒ jamais acceptée (contre-offre au plancher)', JSON.stringify([E(cas[n0 + 9]), E(cas[n0 + 10]), E(cas[n0 + 11])]));
     dit(E(cas[2]) && E(cas[2]).finale === true && E(cas[0]).finale === false, 'la dernière contre-offre (= le plancher) est l’étape FINALE');
   } catch (e) { dit(false, 'règle — exception', e && e.stack); }
 

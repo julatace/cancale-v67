@@ -99,6 +99,7 @@ import { skuLot, numerosDeSkuLot, conditionDescriptionPropre } from '../src/ebay
 import { avecMarche, marcheCourant, marcheDuCompte, MARCHE_DEFAUT, lienAnnonce } from './_lib/ebay-marches.js';
 // (9 déc., ebay-variations-quantite) Une annonce, plusieurs variantes (un N° chacune) · plusieurs exemplaires d'un N°.
 import { preparerVariations, variationsXml, aspectsSansVariante, lireVariations, lireQuantite, skusDeVariantes } from './_lib/ebay-variations.js';
+import { ouvrirPrixRef } from './_lib/prix-reference.js';   // (23 déc.) le prix de référence de SA règle générale
 
 // ── LECTURE des données eBay du vendeur (centraliser dans VRM) ───────────────
 // Julien : « capte absolument tout d'eBay ». C'est une LECTURE (comme la moisson
@@ -2442,12 +2443,13 @@ async function planchersEnLigne(ctx, token) {
   const pd = planchersDit(lv.planchers);
   const maj = majorationDe(lv.majoration, refCompteAuto(ctx.compte));
   const m = new Map();
+  const pr = await ouvrirPrixRef({ lireDonnee, owner: ctx.owner });   // (23 déc.) la base de SA règle générale (ligne synchronisée)
   for (const a of l.actives) {
     const id = String(a.itemId || ''); if (!ID_EBAY.test(id)) continue;
     const num = numDeAnnonce({ sku: a.sku, itemId: id, debut: a.depuis }, lv.mk);
     const p = Number(a.price);
     m.set(id, { prixC: Number.isFinite(p) && p > 0 ? Math.round(p * 100) : null, devise: a.currency || marcheCourant().devise, num, titre: a.title || '', photo: a.photo || '',
-      plancherLu: !pd, plancher: num && !pd ? plancherEbay(lv.planchers, num, maj, Number.isFinite(p) && p > 0 ? Math.round(p * 100) : null) : null });
+      plancherLu: !pd, plancher: num && !pd ? plancherEbay(lv.planchers, num, maj, pr.de('ebay:' + id, Number.isFinite(p) && p > 0 ? Math.round(p * 100) : null)) : null });
   }
   return m;
 }
@@ -2455,10 +2457,10 @@ async function planchersEnLigne(ctx, token) {
 // la numérotation 013) et SON plancher (prix mini, sinon ta règle générale, remonté de la majoration eBay — publié par
 // l'app, `vrm_planchers_ebay`) : `plancher` undefined = pas su (publication absente ou périmée) ⇒ l'article est écarté.
 const remisesEbay=creerRemisesEbay({fetcher:fetchEbay,accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,lirePlanchers:planchersEnLigne,devise:()=>'EUR',   // le plancher est en euros : une annonce dans une autre devise est écartée, jamais convertie
-  lireAnnonces:async(ctx)=>{const [d,lv]=await Promise.all([lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner),lectureVendeur({owner:ctx.owner,lireReglageVendeur})]);if(d===undefined)return undefined;
+  lireAnnonces:async(ctx)=>{const [d,lv,pr]=await Promise.all([lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner),lectureVendeur({owner:ctx.owner,lireReglageVendeur}),ouvrirPrixRef({lireDonnee,owner:ctx.owner})]);if(d===undefined)return undefined;
     const pd=lv.planchers===undefined?'pas-su':planchersDit(lv.planchers),maj=majorationDe(lv.majoration,ctx.compte&&!ctx.compte.principal&&ctx.compte.cle?String(ctx.compte.cle):'principal');
     return Array.isArray(d?.items)?d.items.map(x=>{const itemId=String(x.itemId||'');const num=lv.mk===undefined?'':numDeAnnonce({sku:x.sku,itemId,debut:x.depuis||''},lv.mk);
-      return {itemId,prixC:centimesEbay(x.price),devise:x.currency||'',num,plancher:!num?null:pd?undefined:plancherEbay(lv.planchers,num,maj,centimesEbay(x.price))};}).filter(x=>x.itemId):[];}});
+      return {itemId,prixC:centimesEbay(x.price),devise:x.currency||'',num,plancher:!num?null:pd?undefined:plancherEbay(lv.planchers,num,maj,pr.de('ebay:'+itemId,centimesEbay(x.price)))};}).filter(x=>x.itemId):[];}});
 const europeEbay=creerEuropeEbay({accessToken:jetonDe,lireDonnee,modifierDonnee,lireReglageVendeur,fetcher:fetchEbay,apiOrigin:EBAY_API,marche:()=>marcheCourant(),listeVendeur:(t)=>listeVendeur(t)});
 const authenticiteEbay=creerAuthenticiteEbay({jetonApplication,fetcher:fetchEbay,apiOrigin:EBAY_API,marche:()=>marcheCourant(),
   lireAnnonces:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner);if(d===undefined)return undefined;return new Set((Array.isArray(d?.items)?d.items:[]).map(x=>String(x&&x.itemId||'')).filter(Boolean));}});

@@ -22,6 +22,26 @@ function sansPrixMini({ prixC, regle } = {}) {
 function sansProtection(miniC, regle) {
   return !(Number.isInteger(miniC) && miniC > 0) && regleGeneralePct(regle) == null;
 }
+// LE PRIX DE RÉFÉRENCE de SA règle générale : le PLUS HAUT prix affiché jamais vu pour CETTE annonce (clé « site:id »),
+// jamais redescendu — sinon chaque baisse faite par VRM redescendrait le plancher (80 % de 100 €, puis 80 % de 85 €…) et une
+// offre sous le plancher qu'il a posé passerait. UNE règle pour TOUS les gestes (baisse, offres, contre-offres, paliers,
+// republication, publier ailleurs, eBay) ; rangée dans une ligne SYNCHRONISÉE (`vrm_prix_ref`, { v: 1, refs }), la même
+// pour l'extension (chaque ordinateur) et le serveur (eBay). `refs` illisible ⇒ seul le prix affiché compte.
+const PRIX_REF_LIGNE = 'vrm_prix_ref';
+const PRIX_REF_MAX = 5000;
+function prixReferenceDe(refs, cle, prixC) {
+  const p = Number.isInteger(prixC) && prixC > 0 ? prixC : 0;
+  const v = refs && typeof refs === 'object' && cle ? Number(refs[String(cle)]) : 0;
+  const r = Math.max(p, Number.isInteger(v) && v > 0 ? v : 0);
+  return r > 0 ? r : null;
+}
+// Fusionner deux tables de références : le plus haut gagne, toujours (deux ordinateurs ne se contredisent jamais).
+function fusionPrixRef(a, b) {
+  const out = {};
+  for (const t of [a, b]) if (t && typeof t === 'object') for (const k in t) { const v = Number(t[k]); if (Number.isInteger(v) && v > 0 && !(out[k] >= v)) out[k] = v; }
+  const k = Object.keys(out); for (let i = 0; i < k.length - PRIX_REF_MAX; i++) delete out[k[i]];
+  return out;
+}
 // </plancher-prix-regle>
 // <garde-prix-regle>
 const GARDE_SEUIL_DEFAUT = 40;
@@ -91,4 +111,4 @@ function gardePhrase(g) {
   return `${q} : ${pourquoi.join(', ')}`;
 }
 // </garde-prix-regle>
-export { REGLE_PRIX_CLE, regleGeneralePct, sansPrixMini, sansProtection, GARDE_SEUIL_DEFAUT, gardeSeuil, gardeCentimes, gardePlancher, gardePrixRegle, gardePhrase };
+export { REGLE_PRIX_CLE, regleGeneralePct, sansPrixMini, sansProtection, PRIX_REF_LIGNE, prixReferenceDe, fusionPrixRef, GARDE_SEUIL_DEFAUT, gardeSeuil, gardeCentimes, gardePlancher, gardePrixRegle, gardePhrase };

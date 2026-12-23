@@ -34,6 +34,7 @@ import { lienAnnonce } from './ebay-marches.js';
 
 // Les choix qu'eBay accepte : la MÊME source que l'app (src/ebay/reglagesVente.js).
 import { DUREES, RETOURS, PAYEURS, APPLIQUER_PAR_APPEL } from '../../src/ebay/reglagesVente.js';
+import { ouvrirPrixRef } from './prix-reference.js';   // (23 déc.) le prix de référence de SA règle générale
 export { DUREES, RETOURS, PAYEURS, APPLIQUER_PAR_APPEL };
 export const PAGES_MAX = 10;                    // 2 000 annonces en ligne lues au plus
 export const AVANCE_MIN_MS = 15 * 60000;        // un début programmé : 15 min à 3 semaines (règle d'eBay)
@@ -70,7 +71,7 @@ export function fraisDe(xml) {
 }
 
 // ── LES ANNONCES EN LIGNE, LUES EN ENTIER (sinon `null` : un nombre partiel ne se montre jamais) ──
-async function annoncesEnLigne(client, mk, marche, planchers, maj) {
+async function annoncesEnLigne(client, mk, marche, planchers, maj, pr = null) {
   const out = [];
   for (let p = 1; p <= PAGES_MAX; p++) {
     const r = await client.trading('GetMyeBaySelling', `<ActiveList><Include>true</Include><Pagination><EntriesPerPage>200</EntriesPerPage><PageNumber>${p}</PageNumber></Pagination></ActiveList>`);
@@ -80,7 +81,7 @@ async function annoncesEnLigne(client, mk, marche, planchers, maj) {
     const pages = Number(balise(balise(r.xml, 'ActiveList'), 'TotalNumberOfPages'));
     for (const a of l) {
       const num = mk === undefined ? '' : numDeAnnonce(a, mk);
-      const pl = num && planchers ? plancherEbay(planchers, num, maj, centimesRel(a.prix)) : null;
+      const pl = num && planchers ? plancherEbay(planchers, num, maj, pr ? pr.de('ebay:' + String(a.itemId), centimesRel(a.prix)) : centimesRel(a.prix)) : null;
       out.push({ itemId: a.itemId, titre: a.titre, prixC: gardeCentimes(a.prix), devise: a.devise || '', num, plancherC: pl ? pl.c : null, photo: a.photo || '', url: lienAnnonce(marche, a.itemId) });
     }
     if (!(pages > p)) { if (!(pages >= 1) && l.length >= 200) return null; return out; }
@@ -235,7 +236,7 @@ export function creerReglagesVente(d) {
     const j = await jeton(ctx); if (!j.token) return j.ko;
     const c = client(j.token);
     const v = await vendeur(ctx);
-    const [exig, actives, pols, annonces] = await Promise.all([lireExig(c), politiquesActives(j.token), lirePolRetour(j.token), annoncesEnLigne(c, v.lv.mk, marche, v.planchers, v.maj)]);
+    const [exig, actives, pols, annonces] = await Promise.all([lireExig(c), politiquesActives(j.token), lirePolRetour(j.token), annoncesEnLigne(c, v.lv.mk, marche, v.planchers, v.maj, await ouvrirPrixRef({ lireDonnee: d.lireDonnee, owner: ctx.owner }))]);
     return { status: 200, body: { ok: true,
       international: { etat: internationalDe(marche.marketplace), site: marche.marketplace, verifieLe: INTERNATIONAL_VERIFIE_LE },
       exigences: exig ? { pays: exig.pays, impayes: exig.impayes } : null,

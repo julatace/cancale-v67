@@ -1,7 +1,7 @@
 // (23 déc. 2026, décision de Julien) L'AVERTISSEMENT d'un article SANS PROTECTION : ni prix minimum, ni règle générale.
 // C'est le SEUL cas où VRM avertit (`sansProtection`, src/plancherPrix.js) : sur la fiche de l'article, jamais en carte de
 // reproche ailleurs. « Poser » ouvre le champ du prix mini ; « Règle générale » mène au choix « Comment protéger tes prix ? »
-// (Réglages, data-reglage-id="protegerPrix") quand l'écran sait y aller, sinon le chemin est dit.
+// (Réglages, data-reglage-id="proteger-prix") quand l'écran sait y aller, sinon le chemin est dit.
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Bouton } from '../natif/index.js';
@@ -11,7 +11,7 @@ import { sansProtection, regleGeneraleApp } from '../plancherPrix.js';
 export function doitAvertir(miniC, regle = regleGeneraleApp()) { return sansProtection(Number.isInteger(miniC) ? miniC : null, regle); }
 
 // Le lien profond standard vers la rangée « Comment protéger tes prix ? » (LIENS_PROFONDS, src/parametres/categories.js).
-export function allerRegleGenerale() { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=settings&reglage=protegerPrix' })); } catch (_) {} }
+export function allerRegleGenerale() { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=settings&reglage=proteger-prix' })); } catch (_) {} }
 
 export default function AlerteSansMini({ miniC = null, regle, onPoser = null, onRegle = allerRegleGenerale }) {
   const r = regle === undefined ? regleGeneraleApp() : regle;

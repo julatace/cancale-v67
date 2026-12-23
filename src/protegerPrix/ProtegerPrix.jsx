@@ -5,7 +5,7 @@
 // d'un article gagne toujours. La règle (src/plancherPrix.js) est du code déterministe ; ce composant ne fait qu'écrire
 // `vrm_regle_prix` = { v: 1, choix: 'regle' | 'mini', pct: entier | null } (clé synchronisée de `main`).
 // Props : `load(cle, defaut)`, `save(cle, valeur)` — celles de l'app ; `onPoserMini` (facultatif) ouvre la liste des
-// articles sans prix minimum. Rangée Paramètres : data-reglage-id="protegerPrix", libellé tr('protp.titre').
+// articles sans prix minimum. Rangée Paramètres : data-reglage-id="proteger-prix", libellé tr('protp.titre').
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Groupe, Segmente, Bouton } from '../natif/index.js';
