@@ -4150,9 +4150,12 @@ const wipeLocalData = (avantCompte) => {
   // La déconnexion recharge la page 300 ms après (et une connexion peut la remplacer) : un `import()` puis une transaction
   // n'avaient pas le temps de finir (mesuré au banc cloisonnement-onglet : la prise du studio de A restait). La SUPPRESSION
   // de la base est demandée TOUT DE SUITE, sans attendre un module : le navigateur la mène à bout, même après le rechargement.
-  try { if (typeof indexedDB !== 'undefined') { indexedDB.deleteDatabase('vrm-studio'); indexedDB.deleteDatabase('vrm_couleurs_photos'); } } catch (_) {}
+  // (23 déc., chasse-bugs) Et le brouillon de « Nouvel article » (src/enAttente/brouillonNa.js) : SES photos d'origine restaient dans
+  // `vrm-na-brouillon` sur l'appareil après un changement de compte (la clé du localStorage partait, pas la base).
+  try { if (typeof indexedDB !== 'undefined') { indexedDB.deleteDatabase('vrm-studio'); indexedDB.deleteDatabase('vrm_couleurs_photos'); indexedDB.deleteDatabase('vrm-na-brouillon'); } } catch (_) {}
   try { import('./atelier/reprise.js').then((m) => m.effacerPrises()).catch(() => {}); } catch (_) {}
   try { import('./indexCouleurs.js').then((m) => m.oublierCouleurs()).catch(() => {}); } catch (_) {}
+  try { import('./enAttente/brouillonNa.js').then((m) => m.effacerBrouillon()).catch(() => {}); } catch (_) {}
 };
 // Mémorise à qui appartiennent les données présentes dans ce navigateur.
 const OWNER_MARK = 'vrm_local_owner';

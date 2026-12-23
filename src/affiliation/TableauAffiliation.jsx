@@ -11,6 +11,7 @@ import { tr, nombre, monnaie, date as dateLoc } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Groupe, Rangee, Segmente, Vide, Bouton, Pourquoi, Feuille, ChampRecherche, Champ } from '../natif/index.js';
 import './affiliation.css';
+import { moisParis, moisDecale } from '../dateParis.js';
 
 const ROUTE = '/api/compte?mode=affiliation';
 const euros = (c) => (c == null || !Number.isFinite(Number(c)) ? '—' : monnaie(Number(c) / 100, 'EUR'));
@@ -280,7 +281,7 @@ export default function TableauAffiliation({ entetes = () => ({}), fetcher = (u,
       {proprio ? (
         <Groupe titre={tr('affa.r.titre')}>
           <Rangee titre={tr('affa.r.releve')} sousTitre={tr('affa.r.releveSous')} fin="chevron" attrs={{ 'data-aff-releve': '' }}
-            onClick={() => { const d = new Date(); d.setMonth(d.getMonth() - 1); const m = d.toISOString().slice(0, 7); telecharger(fetcher, `${ROUTE}&quoi=releve&mois=${m}`, entetes, `vrm-releve-createurs-${m}.csv`); }}/>
+            onClick={() => { const m = moisDecale(moisParis(), -1);   /* (23 déc., chasse-bugs) le mois d'avant À PARIS : `setMonth(-1)` un 31 retombait sur le mois en cours */ telecharger(fetcher, `${ROUTE}&quoi=releve&mois=${m}`, entetes, `vrm-releve-createurs-${m}.csv`); }}/>
           <Rangee titre={tr('affa.r.codePerso')} sousTitre={tr('affa.r.codePersoSous')} fin="chevron"
             onClick={async () => { const { status, j } = await lireJson(fetcher, ROUTE, entetes, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'code-perso-utilisateurs', valeur: window.confirm(tr('affa.r.codePersoQ')) ? '1' : '0' }) }); setMsg(status === 200 ? tr(j.ouvert ? 'affa.r.ouvert' : 'affa.r.ferme') : tr('affa.pasSu')); }}/>
         </Groupe>
