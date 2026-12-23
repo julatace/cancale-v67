@@ -35,6 +35,12 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
 
 // ── --prouve : chaque mutation dans une COPIE de l'arbre doit rougir ─────────
 const MUTATIONS = [
+  // (23 déc.) les comptes de l'offre à 9,99 €
+  ['9,99 € dit « comptes illimités » (résumé fr)', 'src/i18n/langues/fr-accueil.js', '"offres.court.extension": " · une plateforme, sans IA, {n} comptes",', '"offres.court.extension": " · une plateforme, sans IA, comptes illimités",'],
+  ['9,99 € dit « unlimited accounts » (accueil en)', 'src/i18n/langues/en-accueil.js', '"offres.inclus.comptesJusqua": "Up to {n} Vinted accounts",', '"offres.inclus.comptesJusqua": "Unlimited Vinted accounts",'],
+  ['9,99 € : ligne « comptes illimités »', 'src/abonnement/offresInclus.js', "    ['offres.inclus.comptesJusqua', { n: L.comptesVinted }],", "    ['offres.inclus.comptesIllimites', {}],"],
+  ['CGV : 9,99 € comptes illimités', 'public/legal/cgv.html', 'pour <b>jusqu’à 5 comptes</b> sur cette plateforme', 'pour <b>des comptes illimités</b> sur cette plateforme'],
+  ['19,99 € dit illimité mais le serveur limite à 10', 'api/_lib/plan-offres.js', "  pro: Object.freeze({ comptesVinted: null,", "  pro: Object.freeze({ comptesVinted: 10,"],
   ['Extension à 15 €', 'api/_lib/plan-offres.js', 'export const PRIX_EXTENSION_CENTIMES = 1000;', 'export const PRIX_EXTENSION_CENTIMES = 1500;'],
   ['Tout VRM à 19,99 €', 'api/_lib/plan-offres.js', 'export const PRIX_PRO_CENTIMES = 2000;', 'export const PRIX_PRO_CENTIMES = 1999;'],
   ['une 4e offre vendue', 'api/_lib/plan-offres.js', "export const OFFRES_VENDUES = Object.freeze(['gratuit', 'extension', 'pro']);", "export const OFFRES_VENDUES = Object.freeze(['gratuit', 'extension', 'solo', 'pro']);"],
@@ -416,6 +422,36 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     'M1 les cartes : illustration, prix qui roule, mini-icônes, « ce que tu gagnes », l’annuel en prix par mois, comparer, rassurer, FAQ');
   dit(/if \(mouvementReduit\(\)\) return;\s*const c = piste\.current/.test(cfx) && /prefers-reduced-motion: reduce\) \{ \[data-offres-vtools\] \* \{ transition: none !important; animation: none !important/.test(cf),
     'M2 mouvement réduit : ni bascule 3D, ni animation dans la zone des offres');
+  // ── C : LES COMPTES (23 déc., décision de Julien : « oui pour la limite de 5 comptes ») ──────────────────────────
+  // L'offre à 9,99 € (`extension`) ne dit NULLE PART « comptes illimités » : « jusqu'à 5 comptes Vinted », dans l'app, /tarifs,
+  // les CGV et les 5 langues. « Illimité » (comptes) n'est permis qu'aux offres dont le serveur ne pose AUCUNE limite
+  // (`droitsDuPlan(plan).comptesVinted === null`).
+  {
+    const MOTS_ILL = '(?:illimit|unlimit|ilimitad|unbegrenzt|sans limite|sin l[ií]mite|senza limit|ohne limit)';
+    const MOTS_CPT = '(?:comptes?|accounts?|cuentas?|Konten|Konto)';
+    const compteIllimite = new RegExp(`${MOTS_ILL}[^.,;:()]{0,25}${MOTS_CPT}|${MOTS_CPT}[^.,;:()]{0,20}${MOTS_ILL}`, 'i');
+    const valeurs = (txt, cle) => { const out = []; const re = new RegExp(`"${cle.replace(/\./g, '\\.')}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`, 'g'); let m; while ((m = re.exec(txt))) out.push(m[1]); return out; };
+    let IN = {};
+    try { IN = await imp('src/abonnement/offresInclus.js'); } catch (e) { dit(false, 'C0 offresInclus se charge', e.message); }
+    const clesExt = (IN.inclusDe ? IN.inclusDe('extension').map(([k]) => k) : []).concat(['offres.court.extension', 'accueil.offre.extension.phrase', 'offres.nom.extension']);
+    const fautes = [];
+    for (const lg of ['fr', 'en', 'es', 'it', 'de']) for (const f of [`src/i18n/langues/${lg}-accueil.js`, `src/i18n/langues/${lg}.js`]) {
+      const t = lire(f);
+      for (const k of clesExt) for (const v of valeurs(t, k)) if (compteIllimite.test(v)) fautes.push(`${f} ${k} : ${v}`);
+    }
+    dit(IN.inclusDe && !IN.inclusDe('extension').some(([k]) => k === 'offres.inclus.comptesIllimites') && IN.inclusDe('extension').some(([k, pa]) => k === 'offres.inclus.comptesJusqua' && pa && pa.n === 5) && fautes.length === 0,
+      'C1 9,99 € : « jusqu’à 5 comptes Vinted », jamais « comptes illimités » (lignes de l’offre, résumé, phrase de l’accueil, 5 langues)', JSON.stringify(fautes.slice(0, 4)));
+    const libExt = (O.LIBELLES_OFFRES && O.LIBELLES_OFFRES.extension && O.LIBELLES_OFFRES.extension.phrase) || (/extension: Object\.freeze\(\{ nom: '[^']*', phrase: '([^']*)'/.exec(lire('api/_lib/plan-offres.js')) || [])[1] || '';
+    const cgv = lire('public/legal/cgv.html');
+    const parExt = (/<p><b>Offre à 9,99 € par mois[^]*?<\/p>/.exec(cgv) || [''])[0];
+    dit(!!libExt && !compteIllimite.test(libExt) && /5 comptes/.test(libExt) && !!parExt && !compteIllimite.test(parExt) && /jusqu’à 5 comptes/.test(parExt),
+      'C2 9,99 € : le libellé du serveur et le paragraphe des CGV disent « jusqu’à 5 comptes », jamais illimités', JSON.stringify([libExt.slice(0, 120), parExt.slice(0, 160)]));
+    const dr2 = (pl) => (R.droitsDuPlan ? R.droitsDuPlan(pl) : {});
+    const ditIll = (pl) => IN.inclusDe && IN.inclusDe(pl).some(([k]) => k === 'offres.inclus.comptesIllimites');
+    dit(['pro', 'illimite'].every((pl) => !ditIll(pl) || dr2(pl).comptesVinted === null) && dr2('extension').comptesVinted === 5,
+      'C3 « comptes illimités » à 19,99 € et 24,99 € seulement parce que le serveur n’y pose aucune limite (droitsDuPlan … comptesVinted === null) ; 5 à 9,99 €',
+      JSON.stringify(['extension', 'pro', 'illimite'].map((pl) => [pl, dr2(pl).comptesVinted, ditIll(pl)])));
+  }
   console.log(`${ko === 0 ? '✅' : '❌'} audit-offres-finales : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko === 0 ? 0 : 1);
 })();
