@@ -7,13 +7,13 @@
 //    · K1 Chronopost relié par SON n° (photo, titre), code à 6 ; K2 Chronopost, retrait PAR QR (image fournie), sans article ;
 //    · K3 Chronopost, aucune date écrite, arrivée lue (⇒ estimation de la garde Chronopost, « Vers le … ») ;
 //    · K6 Chronopost, QR annoncé mais image illisible (⇒ « où le trouver ») ;
-//    · K8 Vinted Go, point dont le commerce et la ville sont lus chez le transporteur, SANS rue ni code postal (⇒ « Adresse pas reçue »,
-//      « Suivi chez Vinted Go », « Itinéraire » sur « Commerce, Ville ») ;
+//    · K8 Vinted Go, point dont seul le commerce est sûr, SANS rue ni code postal (⇒ « Adresse pas reçue », « Suivi chez Vinted Go »,
+//      aucun itinéraire inventé) ;
 //    · K4 Vinted Go, rien lu du point (⇒ le geste « Suivi » seul, aucun itinéraire inventé) ;
 //    · K7 Vinted Go, SA commande reliée par la transaction mais PAS par le même n° (⇒ titre générique, « Relier » sur CET achat).
 //  Exigé (data-* et boîtes rendues, jamais un libellé) :
 //    O1 adresse pas reçue ⇒ dite + « Suivi chez » (page du transporteur, n° de CE colis) ; O2 « Itinéraire » 1 lien, target=_blank,
-//       Plans / Google Maps, sur « Commerce, Ville » seulement si sans ambiguïté ; O3 point inconnu : le suivi, aucun itinéraire ;
+//       Plans / Google Maps, sur l'adresse lue ; jamais inventé sur un nom sans ville sûre ; O3 point inconnu : le suivi, aucun itinéraire ;
 //    Q1 retrait par QR : « Afficher le QR » (avec l'image fournie), 44 px, jamais une plaque « QR » ; le toucher ouvre le comptoir
 //       qui montre le QR en grand ; Q2 QR illisible : la phrase « où le trouver », aucune image cassée ;
 //    D1 date pas écrite, arrivée lue : « Vers le … » + anneau estimé + « Pourquoi ? », jamais « Jusqu'au <date> » ;
@@ -146,9 +146,9 @@ const enteteCouvre = (pg) => pg.evaluate(async () => {
         const g8 = grp('K8'), g4 = grp('K4'), g1 = grp('K1');
         Jn.dit(vue, 'O1 K8 adresse pas reçue : dite, avec « Suivi chez » la page Vinted Go de SON n° (target=_blank, 44 px)',
           !!(g8 && g8.adressePasRecue && g8.suivi && g8.suivi.href === 'https://vintedgo.com/fr/tracking/' + kDe('K8').n && g8.suivi.cible === '_blank' && g8.suivi.h >= 43), JSON.stringify(g8));
-        Jn.dit(vue, 'O2 K8 « Itinéraire » sur « Commerce, Ville » (lus sans ambiguïté), Plans / Google Maps, target=_blank, 44 px',
-          !!(g8 && g8.itin && g8.itin.sur === 'nom-ville' && g8.itin.cible === '_blank' && g8.itin.h >= 43 && /^https:\/\/(maps\.apple\.com\/\?daddr=|www\.google\.com\/maps\/dir\/\?api=1&destination=)/.test(g8.itin.href)
-            && /Librairie Fictive du Pont, Goville$/i.test(decodeURIComponent(g8.itin.href.replace(/^.*?(daddr|destination)=/, '')))), JSON.stringify(g8 && g8.itin));
+        // K8 : le commerce est lu, la ville non (un e-mail « NOM, VILLE » sans code postal ne donne pas de ville sûre) ⇒ aucun plan inventé.
+        // (Commerce + ville lus sans ambiguïté ⇒ « Itinéraire » sur « Commerce, Ville » : règle pure, audit-retrait-lieu-exact L2b.)
+        Jn.dit(vue, 'O2 K8 commerce sans ville sûre : aucun « Itinéraire » inventé', !!(g8 && !g8.itin), JSON.stringify(g8 && g8.itin));
         Jn.dit(vue, 'O2 K1 adresse lue (code postal) : « Itinéraire » sur l’adresse, aucun « Suivi » de plus', !!(g1 && g1.itin && g1.itin.sur === 'adresse' && !g1.suivi), JSON.stringify(g1));
         Jn.dit(vue, 'O3 K4 rien lu : le geste « Suivi » seul, aucun itinéraire inventé', !!(g4 && g4.suivi && /vintedgo\.com\/fr\/tracking\//.test(g4.suivi.href) && !g4.itin), JSON.stringify(g4));
         // Q — le QR

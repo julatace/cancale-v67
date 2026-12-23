@@ -26,6 +26,11 @@ const MUTATIONS = {
   'complete-ignore': ['src/colis/lieuExact.js', "(x && x.lieuComplete === 'transporteur') || ", ''],
   'limite-email-toujours': ['api/_lib/suivi-colis.js', 'if (trFrais) { out.limite = t.limite; out.limiteDuTransporteur = true; out.limiteAt = t.limiteAt || null; }', ''],
   'ecran-sans-lieu': ['src/natif/ecrans/AchatsV3.jsx', '      <LieuDuPoint gp={gp} nomTransp={nomTransp}/>\n', ''],
+  // (23 déc., « je sais toujours pas où aller »)
+  'nom-ville-reseau': ['src/colis/lieuExact.js', "if (!e.commerce || !e.ville || e.manque) return '';", "if (!e.ville) return '';"],
+  'nom-ville-ecart': ['src/colis/lieuExact.js', "if (ecartsDuPoint(g).some((x) => x.sorte === 'lieu')) return '';", ''],
+  'ville-adresse': ['src/colis/lieuExact.js', "if (!rueAff && !cp) cpVille = '';", ''],
+  'suivi-google': ['src/colis/lieuExact.js', 'if (l && l.site) return', 'if (l) return'],
 };
 if (process.argv.includes('--prouve')) {
   let ok = 0;
@@ -78,6 +83,18 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(!/key=|api_key|AIza/.test(gg + ap), 'L2 aucune clé dans le lien');
   dit(L.lienItineraireLieu({ nom: 'Super U' }) === '' && L.lienItineraireLieu({ nom: 'Super U', ville: 'Lille' }) === '', 'L2 un nom seul (même avec la ville) ⇒ AUCUN itinéraire : jamais deviné');
   dit(/destination=50\.6%2C3\.06/.test(L.lienItineraireLieu({ nom: 'x', repere: { lat: 50.6, lon: 3.06 } })), 'L2 un repère sûr passe en premier');
+
+  console.log('§L2b (23 déc.) Adresse pas reçue : le suivi du transporteur, Itinéraire sur « Commerce, Ville » sans ambiguïté');
+  { const gNV = { p: { nom: 'LIBRAIRIE EXEMPLE', ville: 'GOVILLE' }, colis: [{ suiviColis: 'VGS0000099000208', transporteur: 'vinted', src: { t: { lieu: 'LIBRAIRIE EXEMPLE', carrier: 'vinted' } } }] };
+    const nv = L.lieuExactDuPoint(gNV), nvA = L.lieuExactDuPoint(gNV, { apple: true });
+    dit(nv.manque.includes('adresse') && !nv.cpVille && nv.itineraireSur === 'nom-ville' && decodeURIComponent(nv.itineraire).endsWith('destination=LIBRAIRIE EXEMPLE, Goville') && /^https:\/\/maps\.apple\.com\/\?daddr=/.test(nvA.itineraire),
+      'L2b commerce + ville lus, sans rue ni code postal : « Adresse pas reçue » (la ville seule n’est pas une adresse) et Itinéraire sur « Commerce, Ville »', J(nv));
+    dit(nv.suivi && nv.suivi.url === 'https://vintedgo.com/fr/tracking/VGS0000099000208', 'L2b le geste : la page de suivi DU TRANSPORTEUR, sur le n° de CE colis', J(nv.suivi));
+    dit(L.lieuExactDuPoint({ p: { nom: 'Point Chronopost', ville: 'GOVILLE' }, colis: [] }).itineraire === '', 'L2b un nom de RÉSEAU (« Point Chronopost ») + ville ⇒ aucun itinéraire');
+    dit(L.lieuExactDuPoint({ p: { nom: 'LIBRAIRIE EXEMPLE', ville: 'GOVILLE' }, colis: [{ src: { t: { lieu: 'x', lieuEcart: { email: 'A, 1 rue X', transporteur: 'B, 2 rue Y', gagne: 'transporteur' } } } }] }).itineraire === '',
+      'L2b l’e-mail et le transporteur se contredisent sur le lieu ⇒ aucun itinéraire sur le nom');
+    dit(L.suiviDuPoint({ colis: [{ suiviColis: 'ABC123456', transporteur: 'autre' }] }) === null && L.suiviDuPoint({ colis: [{ suiviColis: '05212345678901', transporteur: 'dpd' }] }) === null, 'L2b transporteur pas su, ou sans page de suivi connue (DPD) ⇒ aucun lien (jamais une recherche web présentée comme le transporteur)');
+    dit(L.lieuExactDuPoint(gEmail).suivi === null, 'L2b adresse lue ⇒ pas de geste de suivi en plus'); }
 
   console.log('§L3 le point : le plus frais gagne, l’écart est dit');
   const M = Date.parse('2026-12-22T12:00:00Z');
