@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'publier-deux-sites': {
+    en: ['Publish on Vinted and eBay together', 'Two columns; each site goes on its own.'],
+    es: ['Publica en Vinted y eBay a la vez', 'Dos columnas; cada sitio va por su cuenta.'],
+    it: ['Pubblica su Vinted ed eBay insieme', 'Due colonne; ogni sito parte da sé.'],
+    de: ['Auf Vinted und eBay zugleich veröffentlichen', 'Zwei Spalten; jede Seite läuft für sich.'],
+  },
   'changer-offre-soi-meme': {
     en: ['Change your plan yourself', 'Upgrade right away; downgrade at period end.'],
     es: ['Cambia de plan tú mismo', 'Subir al instante; bajar al final del periodo.'],

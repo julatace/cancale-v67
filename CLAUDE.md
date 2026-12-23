@@ -460,8 +460,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **23 déc. · « Publier sur 2 sites » : Vinted + eBay, deux colonnes (onglets au téléphone), chaque site indépendant (Vinted en file si l'extension n'est pas là, eBay par son API, livraison eBay jamais gratuite)** · `2026-12-23-publier-deux-sites.md` · banc `publier-deux-sites` · geste : aucun.
 - **23 déc. · Vinted + eBay : fiche eBay à un seul état, formulaire eBay aux trois sources communes ; 3 architectures À VALIDER (A recommandée)** · `2026-12-23-vinted-ebay-archi.md` · geste : choisir A, B ou C.
-- **23 déc. · Accueil + parcours de démarrage (« un seul parcours », Premiers pas + 5 premiers gestes, état au serveur `mode=parcours`, fin d'essai une fois) ; un compte Vinted = un compte VRM à la porte des gestes (quotas aussi par compte Vinted) ; l'abonné Extension peut essayer Tout VRM 3 j, retour seul à l'Extension** · `2026-12-23-accueil-parcours.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

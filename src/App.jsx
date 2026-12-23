@@ -552,6 +552,7 @@ const PreparerPhotos = lazySur(() => import("./enAttente/PreparerPhotos.jsx"));
 import { ouvrirAtelierVente, EVT_ATELIER_VENTE } from "./atelier/ouvrir.js";   // (9 déc., atelier-vente)
 import { ouvrirScannerFiligrane, EVT_SCANNER_FILIGRANE } from "./scanner/ouvrir.js";
 import { ouvrirSerie, EVT_SERIE } from "./serie/ouvrir.js";   // (21 déc., publier-serie)   // (20 déc., scanner-filigrane)
+import { EVT_PUBLICATION } from "./publier/ouvrirPublication.js";   // (23 déc., publier-deux-sites)
 import { ouvrirPreparerPhotos, EVT_PREPARER, ouvrirNouveau, EVT_NOUVEAU, ouvrirEnAttente, EVT_EN_ATTENTE, EVT_NOUVEAU_ETAT, EVT_NOUVEAU_FERMER, basculerNouveau, nouveauOuvert } from "./enAttente/preparer.js";
 import { prefixeLike } from './motifLike.js';
 import { MOTIF_RETOURS_TIERS, SELECT_RETOURS_TIERS, MOTIF_BORDRETOUR_TIERS, SELECT_BORDRETOUR_TIERS, bordsDeKops } from './kopsRetours.js';
@@ -607,6 +608,16 @@ function HoteAtelierVente() {
   useFeuilleEtat('atelier-vente', modeAtv ? { mode: modeAtv } : null, (p) => { setEtat((o) => o.ouverte && o.depart && o.depart.ficheId ? o : ({ monte: true, ouverte: true, depart: p.mode === 'publier' ? { publier: true } : p.mode === 'articles' ? { articles: true } : {}, n: o.n + 1 })); return true; });
   if (!etat.monte) return null;
   return <React.Suspense fallback={null}><AtelierVente key={etat.n} M={M} ouverte={etat.ouverte} depart={etat.depart} onFermer={() => { setEtat((o) => ({ ...o, ouverte: false })); try { window.dispatchEvent(new CustomEvent('vrm:en-attente')); } catch (_) {} }}/></React.Suspense>;
+}
+// (23 déc., publier-deux-sites) « Publier sur 2 sites » (Vinted + eBay, deux colonnes), monté à la demande par `ouvrirPublication`
+// (src/publier/ouvrirPublication.js : « Créer une nouvelle annonce », « Publier aussi sur eBay / Vinted » de la navigation).
+const PublierDeuxSites = lazySur(() => import("./publier/PublierDeuxSites.jsx"));
+function HotePublication() {
+  const [etat, setEtat] = React.useState({ monte: false, ouverte: false, depart: null, n: 0 });
+  React.useEffect(() => { const f = (e) => setEtat((o) => ({ monte: true, ouverte: true, depart: (e && e.detail) || {}, n: o.n + 1 })); window.addEventListener(EVT_PUBLICATION, f); return () => window.removeEventListener(EVT_PUBLICATION, f); }, []);
+  const M = React.useMemo(() => ({ load, save, chargerPublie, emettreClesRelues, creerArticleEnAttente, modifierArticleEnAttente, cleNum, STUDIO_BASE, SUPABASE_URL, sbAuth }), []);
+  if (!etat.monte) return null;
+  return <React.Suspense fallback={null}><PublierDeuxSites key={etat.n} M={M} ouverte={etat.ouverte} depart={etat.depart} onFermer={() => { setEtat((o) => ({ ...o, ouverte: false })); try { window.dispatchEvent(new CustomEvent('vrm:en-attente')); } catch (_) {} }}/></React.Suspense>;
 }
 // (21 déc., publier-serie) « Publier en série », monté à la demande (le « + »), au-dessus de l'écran courant.
 const PublierSerie = lazySur(() => import("./serie/Serie.jsx"));
@@ -39022,6 +39033,7 @@ function AppCoeur() {
       <HotePreparerPhotos/>
       <HoteSerie/>
       <HoteAtelierVente/>
+      <HotePublication/>
       <HoteNouveau/>
       <HoteModifierOnglets/>
       <HoteEnAttente/>

@@ -1097,7 +1097,9 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     const manque = manquesDepot(ficheVue, photos.length, 'publier', null).manque;
     // (22 déc.) « Publier à la main » : les photos ÉCRITES dans SON dossier (dans l'ordre, la couverture d'abord), relues.
     const ouvrirMain = async () => { let imgs = []; try { const { lireStudioTout } = await import('../studioPhoto.js'); const st = await lireStudioTout(M.STUDIO_BASE, M.cleNum(ff.numero || fait.numero)); imgs = st && Array.isArray(st.photos) ? st.photos.map((p) => p.img).filter(Boolean) : []; } catch (_) { imgs = []; } setMain({ photos: imgs }); };
-    const publier = async () => { try { const { ouvrirAtelierVente } = await import('../atelier/ouvrir.js'); ouvrirAtelierVente({ ficheId: ff.id, vue: 'publier' }); } catch (_) { return tr('ea.publierPasOuvert'); } if (onFermer) onFermer(); return ''; };
+    // (23 déc., publier-deux-sites — Julien : « publier à la fois en même temps sur eBay et sur Vinted ») « Publier » ouvre le formulaire à
+    // deux colonnes (src/publier/PublierDeuxSites.jsx) sur CET article : même N°, même fiche ; eBay « Bientôt » pour un client.
+    const publier = async () => { try { const { ouvrirPublication } = await import('../publier/ouvrirPublication.js'); ouvrirPublication({ article: ff, sites: ['vinted', 'ebay'], depuis: 'creer' }); } catch (_) { return tr('ea.publierPasOuvert'); } if (onFermer) onFermer(); return ''; };
     return (<>
       <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-fait': String(fait.numero), 'data-ea-global': global ? '1' : undefined }}
         pied={<div className="na-pied na-pied-deux">
