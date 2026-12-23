@@ -1,6 +1,6 @@
-# 23 déc. 2026 — « En vérification par Vinted » et les brouillons (ext. 5.772.0)
+# 23 déc. 2026 — « En vérification par Vinted » et les brouillons (ext. 5.786.0)
 
-Branche `claude/en-verification-23dec`. Extension **5.772.0** (capacités `enverification`, `brouillonsupprimer`).
+Branche `claude/en-verification-23dec`. Extension **5.786.0** (capacités `enverification`, `brouillonsupprimer`).
 
 ## Ce que Julien a dit
 
@@ -98,5 +98,5 @@ Conséquences :
 - La valeur positive de `is_processing` / `item_alert_type` n'a **jamais été observée** : la règle suit celle de l'app
   depuis le 5 nov. (toute alerte non vide = en vérification). À confirmer par une observation (Observateur) d'un dressing
   ou d'une réponse de `completion` sur une annonce réellement en vérification.
-- Les dressings rangés avant la 5.772 n'ont pas ces champs ⇒ « pas su », lus « en ligne » jusqu'à la relecture suivante.
+- Les dressings rangés avant la 5.786 n'ont pas ces champs ⇒ « pas su », lus « en ligne » jusqu'à la relecture suivante.
 - Pas de bouton « Modifier » distinct sur un brouillon (la rangée ouvre la fiche).

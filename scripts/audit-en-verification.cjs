@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  « EN VÉRIFICATION PAR VINTED » ET LES BROUILLONS (23 déc., ext. 5.772)
+//  « EN VÉRIFICATION PAR VINTED » ET LES BROUILLONS (23 déc., ext. 5.786)
 //
 //  Julien (23 déc.) : « il faut également que tu mettes vérification si un article est en vérification sur Vinted […]
 //  ce n'est pas la même chose que masqué » ; « en vérification, on ne peut pas démasquer » ; « lis bien les brouillons […]

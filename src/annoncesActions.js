@@ -17,7 +17,7 @@
 // L'état d'une annonce de son dressing. `verification` d'abord : Vinted la
 // vérifie (`is_processing`, ou une alerte posée sur l'annonce, `item_alert_type`
 // — deux champs que Vinted envoie dans le dressing, mesurés le 5 nov. sur deux
-// annonces non allégées). Depuis la 5.772 (23 déc.) l'extension GARDE ces deux
+// annonces non allégées). Depuis la 5.786 (23 déc.) l'extension GARDE ces deux
 // champs (`CHAMPS_ARTICLE`) ; la règle est `<verification-regle>`
 // (src/verificationVinted.js, la même dans App.jsx et background.js). Champs
 // absents (dressing d'avant) ⇒ « pas su », jamais « en vérification ».
