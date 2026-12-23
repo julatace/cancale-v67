@@ -129,8 +129,12 @@ const montrer = async (pg, mobile) => {
 // 5.422 : l'état d'une programmation tel que le fond le rend (`atelierProgPour`).
 const espaceL = { mode: 'aleatoire', min: 4, max: 8 };
 const soir = (() => { const d = new Date(); d.setHours(20, 0, 0, 0); if (d.getTime() < Date.now() + 5 * 60000) d.setDate(d.getDate() + 1); return d.getTime(); })();
-const PROG_ATTENTE = Object.assign({}, LISTES, { atelierProg: { id: 'p1', uid: '111', at: soir, etat: 'attente', ids: ['7004', '7001', '7007', '7002', '7005', '7008'], espacement: espaceL, lettre: false } });
-const PROG_PAS = Object.assign({}, LISTES, { atelierProg: { id: 'p2', uid: '111', at: T0 - 50 * MIN, etat: 'pas-partie', code: 'ferme', ids: ['7004', '7001'], espacement: espaceL } });
+// (23 déc., train ext 16) Depuis ext-gestes (5.778, `repub30j`), le fond rend PLUSIEURS créneaux par compte :
+//    `atelierProg = { creneaux: [...], journal: [...] }` (vrm-badge.js `atelierProgHtml`). La forme d'avant (un seul objet)
+//    ne se rend plus : le banc sert la forme d'aujourd'hui, avec les mêmes créneaux. « Relancer maintenant » s'appelle
+//    « Réessayer » (g6_prog_reessayer) ; le geste mesuré est le même (atelierProgRelancer, confirmé par SON toucher).
+const PROG_ATTENTE = Object.assign({}, LISTES, { atelierProg: { creneaux: [{ id: 'p1', uid: '111', at: soir, etat: 'attente', ids: ['7004', '7001', '7007', '7002', '7005', '7008'], espacement: espaceL, lettre: false }], journal: [] } });
+const PROG_PAS = Object.assign({}, LISTES, { atelierProg: { creneaux: [{ id: 'p2', uid: '111', at: T0 - 50 * MIN, etat: 'pas-partie', code: 'ferme', ids: ['7004', '7001'], espacement: espaceL }], journal: [] } });
 const vis6 = (pg) => pg.evaluate(() => {
   const r = document.getElementById('vrm-badge').shadowRoot;
   const vis = (el) => !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).display !== 'none');
@@ -242,7 +246,7 @@ const montrer6 = async (pg, sel) => pg.evaluate((s) => { const e = document.getE
         const t3 = await ouvrir(nav, { scheme, largeur, hauteur, mobile, orion, L: PROG_PAS });
         await montrer(t3.pg, mobile); await clic(t3.pg, '[data-onglet-b="annonces"]');
         const pp = await q6(t3.pg, '[data-atelier-prog="pas-partie"]');
-        dit(pp && /Pas partie|Did not start/.test(pp.t) && /navigateur était fermé|browser was closed/.test(pp.t) && /Relancer maintenant|Start again now/.test(pp.t) && /Effacer|Clear/.test(pp.t), `${T} : « Pas partie … » : « Le navigateur était fermé… », « Relancer maintenant », « Effacer »`, JSON.stringify(pp && pp.t));
+        dit(pp && /Pas partie|Did not start/.test(pp.t) && /navigateur était fermé|browser was closed/.test(pp.t) && /Réessayer|Try again/.test(pp.t) && /Effacer|Clear/.test(pp.t), `${T} : « Pas partie … » : « Le navigateur était fermé… », « Relancer maintenant », « Effacer »`, JSON.stringify(pp && pp.t));
         await montrer6(t3.pg, '[data-atelier-prog]');
         await cap(t3.pg, N('pas-partie'));
         const g3 = await vis6(t3.pg);
