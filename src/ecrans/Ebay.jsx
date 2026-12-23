@@ -806,7 +806,11 @@ async function preparerBrouillonPartout(p, { prix, titre, categorie, aspects: as
 // Des frais annoncés > 0 ne partent jamais sans SON accord (`fraisOk` = le montant qu'il a vu et accepté).
 // Rend { etat: 'en-ligne', itemId } · { etat: 'frais', fees } · { etat: 'manque', err } · { etat: 'refus', err }
 //      · { etat: 'incertain', err } (la route a PEUT-ÊTRE créé l'annonce : jamais renvoyé seul).
-async function publierBrouillonEbayMaintenant(brouillonId, { compte = 'principal', fraisOk = null } = {}) {
+// (23 déc., ebay-complet) `heure` (ms, facultatif) : PROGRAMMER plutôt que publier. eBay programme lui-même (15 min – 3 semaines)
+// seulement si c'est GRATUIT (frais « Schedule… » lus à 0, sinon site vérifié gratuit — src/ebay/programmationEbay.js) ⇒
+// { etat: 'programmee', itemId, ms }. Payant, pas su ou au-delà de 3 semaines ⇒ le brouillon garde `prevu` et VRM s'en charge
+// (`traiterPrevuesEbay`) ⇒ { etat: 'prevue', ms, chemin, gratuit }. Rien ne part sans N°, frais vus, UUID (inchangé).
+async function publierBrouillonEbayMaintenant(brouillonId, { compte = 'principal', fraisOk = null, heure = null } = {}) {
   const tous = await lireBrouillonsEbay();
   if (tous === null) return { etat: 'refus', err: 'lecture' };
   const d = tous[brouillonId];
@@ -814,7 +818,31 @@ async function publierBrouillonEbayMaintenant(brouillonId, { compte = 'principal
   if (d.programme && d.programme.itemId) return { etat: 'en-ligne', itemId: String(d.programme.itemId) };
   const b = itemDeBrouillon(d);
   if (b.err) return { etat: 'manque', err: b.err };
-  const v = await appelEbay({ action: 'pubverify', item: b.item, scheduleTime: '', ...corpsCompteEbay(compte) });
+  let quandIso = '';
+  if (heure != null) {
+    const PE = await import('../ebay/programmationEbay.js');
+    const c0 = PE.cheminProgrammation({ ms: heure, fraisProgrammation: null, site: '' });
+    if (c0.refus) return { etat: 'refus', err: 'heure-' + c0.refus };
+    let gratuit = null, chemin = c0.chemin;
+    if (c0.chemin !== 'plus-tard') {
+      const v0 = await appelEbay({ action: 'pubverify', item: b.item, scheduleTime: new Date(heure).toISOString(), ...corpsCompteEbay(compte) });
+      if (!(v0.j && v0.j.ok)) return { etat: 'refus', err: (v0.j && v0.j.error) || '' };
+      const fp = v0.j.frais && typeof v0.j.frais.programmation === 'number' ? v0.j.frais.programmation : null;
+      const c1 = PE.cheminProgrammation({ ms: heure, fraisProgrammation: fp, site: String(v0.j.marche || '') });
+      gratuit = c1.gratuit; chemin = c1.chemin;
+    } else {
+      const v0 = await appelEbay({ action: 'pubverify', item: b.item, scheduleTime: '', ...corpsCompteEbay(compte) });
+      if (!(v0.j && v0.j.ok)) return { etat: 'refus', err: (v0.j && v0.j.error) || '' };
+      gratuit = PE.cheminProgrammation({ ms: Date.now() + 3600e3, site: String(v0.j.marche || '') }).gratuit;
+    }
+    if (chemin !== 'ebay') {
+      const w = await modifierBrouillonsEbay((items) => { if (!items[brouillonId]) return false; items[brouillonId] = { ...items[brouillonId], etatBrouillon: 'prevu', prevu: { ms: Number(heure), gratuit, chemin, compte, at: Date.now() } }; return items; });
+      if (!w.ok) return { etat: 'refus', err: 'ecriture' };
+      return { etat: 'prevue', ms: Number(heure), chemin, gratuit };
+    }
+    quandIso = new Date(heure).toISOString();
+  }
+  const v = await appelEbay({ action: 'pubverify', item: b.item, scheduleTime: quandIso, ...corpsCompteEbay(compte) });
   if (!(v.j && v.j.ok)) return { etat: 'refus', err: (v.j && v.j.error) || '' };
   const fees = typeof v.j.fees === 'number' ? v.j.fees : null;
   if (fees == null || (fees > 0 && !(typeof fraisOk === 'number' && Math.abs(fraisOk - fees) < 0.005))) return { etat: 'frais', fees };
@@ -826,7 +854,7 @@ async function publierBrouillonEbayMaintenant(brouillonId, { compte = 'principal
     uuid = dejaRange || neuf;
   }
   const sku = d.numero ? skuEbayDe(d.numero) : '';
-  const corps = { action: 'programmer', confirme: true, uuid, fraisVus: fees, scheduleTime: '', item: b.item, ...corpsCompteEbay(compte) };
+  const corps = { action: 'programmer', confirme: true, uuid, fraisVus: fees, scheduleTime: quandIso, item: b.item, ...corpsCompteEbay(compte) };
   const incertain = (x) => x.code === 0 || !x.j || x.code === 504 || (x.j && x.j.reason === 'incertain');
   let r = await appelEbay(corps);
   const repris = incertain(r);
@@ -839,13 +867,72 @@ async function publierBrouillonEbayMaintenant(brouillonId, { compte = 'principal
   let j = r.j || {};
   if (repris && !j.ok && r.code === 409 && /^deja-/.test(String(j.reason || '')) && j.itemId) j = { ok: true, itemId: String(j.itemId), retrouvee: true };
   if (j.ok && j.itemId) {
-    await modifierBrouillonsEbay((items) => { if (items[brouillonId]) items[brouillonId] = { ...items[brouillonId], etatBrouillon: 'en-ligne', programme: { itemId: String(j.itemId), debut: j.debut || null, fin: j.fin || null, demande: null, sku, enLigneMaintenant: true, at: Date.now(), compte, pseudo: '' }, envoi: { ok: true, at: Date.now() } }; return items; });
+    const prog = !!quandIso;
+    await modifierBrouillonsEbay((items) => { if (items[brouillonId]) { const { prevu: _p, ...reste } = items[brouillonId]; items[brouillonId] = { ...reste, etatBrouillon: prog ? 'programme' : 'en-ligne', programme: { itemId: String(j.itemId), debut: j.debut || (prog ? quandIso : null), fin: j.fin || null, demande: prog ? quandIso : null, sku, enLigneMaintenant: !prog, at: Date.now(), compte, pseudo: '' }, envoi: { ok: true, at: Date.now() } }; } return items; });
     try { const li = lienApresPublication({ itemId: j.itemId, pairId: d.pairId || '', numero: d.numero || '', fiches: fichesPourEbay(), cle: cleNum }); if (li) noterLienEbay(li.itemId, li.pairId, li.numero, 'publication'); } catch (_) {}
-    return { etat: 'en-ligne', itemId: String(j.itemId) };
+    return prog ? { etat: 'programmee', itemId: String(j.itemId), ms: Date.parse(quandIso) } : { etat: 'en-ligne', itemId: String(j.itemId) };
   }
   if (repris || incertain(r)) return { etat: 'incertain', err: j.error || '' };
   await modifierBrouillonsEbay((items) => { if (items[brouillonId]) items[brouillonId] = { ...items[brouillonId], envoi: { ok: false, err: j.error || '', at: Date.now() } }; return items; });
   return { etat: 'refus', err: j.error || '' };
+}
+// (23 déc., ebay-complet) LES ANNONCES « PRÉVUES » rangées dans VRM (programmation payante, pas sue, ou au-delà de 3 semaines) :
+// relues à l'ouverture de l'onglet eBay (et toutes les 5 min tant qu'il est ouvert). Gratuit et dans la fenêtre d'eBay ⇒ envoyée
+// PROGRAMMÉE à SON heure ; l'heure est là ⇒ publiée maintenant (frais d'insertion > 0 ⇒ rien ne part : « frais » dit, SON accord).
+// Une tentative par annonce et par passage ; un refus est rangé (`prevu.err`) et n'est jamais rejoué en boucle.
+let prevuesEnCours = false;
+async function traiterPrevuesEbay() {
+  if (prevuesEnCours) return [];
+  prevuesEnCours = true;
+  const faits = [];
+  try {
+    const tous = await lireBrouillonsEbay();
+    if (!tous) return faits;
+    const PE = await import('../ebay/programmationEbay.js');
+    for (const [id, d] of Object.entries(tous)) {
+      const p = d && d.prevu;
+      if (!p || p.err || (d.programme && d.programme.itemId)) continue;
+      const g = PE.gestePrevue({ ms: p.ms, gratuit: p.gratuit });
+      if (g === 'attendre') continue;
+      const r = await publierBrouillonEbayMaintenant(id, { compte: p.compte || 'principal', ...(g === 'programmer' ? { heure: p.ms } : {}) });
+      faits.push({ id, geste: g, etat: r && r.etat });
+      if (r && (r.etat === 'refus' || r.etat === 'frais' || r.etat === 'manque' || r.etat === 'incertain')) {
+        await modifierBrouillonsEbay((items) => { if (items[id] && items[id].prevu) items[id] = { ...items[id], prevu: { ...items[id].prevu, err: r.etat + (r.err ? ' · ' + String(r.err).slice(0, 160) : ''), errAt: Date.now() } }; return items; });
+      }
+    }
+  } catch (_) {} finally { prevuesEnCours = false; }
+  return faits;
+}
+// (23 déc., ebay-complet) Les gestes de « Programmée · … » / « Prévue · … » dans le suivi de « Nouvel article » (sur SON toucher).
+//   annulerHeureEbay : prévue ⇒ la date est retirée (le brouillon reste) ; programmée chez eBay ⇒ `deprogrammer`, puis le
+//   brouillon redevient brouillon (comme « Programmées »). changerHeureEbay : prévue ⇒ nouvelle date ; programmée ⇒ `reprogrammer`.
+// ⇒ { ok:true } | { ok:false, err, incertain? } — une réponse muette d'eBay n'est jamais dite « annulée ».
+async function annulerHeureEbay(brouillonId) {
+  const tous = await lireBrouillonsEbay(); const d = tous && tous[brouillonId];
+  if (!d) return { ok: false, err: tous ? 'introuvable' : 'lecture' };
+  if (d.programme && d.programme.itemId && !d.programme.enLigneMaintenant) {
+    const { code, j } = await appelEbay({ action: 'deprogrammer', itemId: String(d.programme.itemId), confirme: true, ...corpsCompteEbay(d.programme.compte || 'principal') });
+    if (!(j && j.ok)) return { ok: false, err: (j && j.error) || '', incertain: code === 0 || !j || code === 504 || (j && j.reason === 'incertain') };
+    const w = await modifierBrouillonsEbay((items) => { if (items[brouillonId]) items[brouillonId] = { ...items[brouillonId], etatBrouillon: 'brouillon', programme: null, uuid: null, verif: null }; return items; });
+    return w.ok ? { ok: true } : { ok: false, err: 'ecriture' };
+  }
+  const w = await modifierBrouillonsEbay((items) => { if (!items[brouillonId]) return false; const { prevu: _p, ...reste } = items[brouillonId]; items[brouillonId] = { ...reste, etatBrouillon: 'brouillon' }; return items; });
+  return w.ok ? { ok: true } : { ok: false, err: 'ecriture' };
+}
+async function changerHeureEbay(brouillonId, ms) {
+  const tous = await lireBrouillonsEbay(); const d = tous && tous[brouillonId];
+  if (!d) return { ok: false, err: tous ? 'introuvable' : 'lecture' };
+  if (d.programme && d.programme.itemId && !d.programme.enLigneMaintenant) {
+    const { code, j } = await appelEbay({ action: 'reprogrammer', itemId: String(d.programme.itemId), scheduleTime: new Date(ms).toISOString(), confirme: true, ...corpsCompteEbay(d.programme.compte || 'principal') });
+    if (!(j && j.ok)) return { ok: false, err: (j && j.error) || '', incertain: code === 0 || !j || code === 504 || (j && j.reason === 'incertain') };
+    await modifierBrouillonsEbay((items) => { if (items[brouillonId] && items[brouillonId].programme) items[brouillonId] = { ...items[brouillonId], programme: { ...items[brouillonId].programme, debut: new Date(ms).toISOString(), demande: new Date(ms).toISOString() } }; return items; });
+    return { ok: true, etat: 'programmee', ms };
+  }
+  const { prevu: _p, ...reste } = d;
+  const w = await modifierBrouillonsEbay((items) => { if (!items[brouillonId]) return false; const { prevu: _q, ...r2 } = items[brouillonId]; items[brouillonId] = { ...r2, etatBrouillon: 'brouillon' }; return items; });
+  if (!w.ok) return { ok: false, err: 'ecriture' };
+  const r = await publierBrouillonEbayMaintenant(brouillonId, { compte: (d.prevu && d.prevu.compte) || 'principal', heure: ms });
+  return r && (r.etat === 'programmee' || r.etat === 'prevue') ? { ok: true, ...r } : { ok: false, err: (r && (r.err || r.etat)) || '' };
 }
 // Les catégories qu'eBay PROPOSE pour un titre (`pubinfo`) : [{ id, nom }] (la suggérée d'abord), [] rien, null pas su.
 // Une proposition : c'est SON toucher qui choisit (15 nov. : aucune catégorie devinée).
@@ -4631,6 +4718,9 @@ const DEMANDE_EBAY_BROUILLON = { id: null, at: 0 };
 // programmées) · 'terminees' (les annonces terminées sans vente, à recréer). `pilules` : la rangée de l'onglet, posée en tête.
 function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '', pilules = null }) {
   const E = EBAY_SKIN;
+  // (23 déc., ebay-complet) Les annonces « Prévues » (Nouvel article → Programmer) : relues à l'ouverture, puis toutes les 5 min.
+  React.useEffect(() => { if (baseKO || partie === 'terminees') return undefined; let vivant = true; const go = () => { if (vivant) traiterPrevuesEbay().catch(() => {}); };
+    const t0 = setTimeout(go, 4000); const t = setInterval(go, 5 * 60e3); return () => { vivant = false; clearTimeout(t0); clearInterval(t); }; }, [baseKO, partie]);
   // (9 octobre) PLUSIEURS COMPTES eBAY. `items`, `commandes`, `programmees`,
   // `journalAuto`, `eligibles` portent TOUS les comptes actifs (chaque ligne
   // marquée de son compte) : c'est sur eux que tournent l'anti double vente, le
@@ -6284,4 +6374,4 @@ function EbayRemises({ compte = 'principal' }) {
     </section>
   );
 }
-export { EbayAnnonces, EbayConnexion, EbayVentes, GuidesEbay, EbayRemises, EbayOuf, preparerBrouillonPartout, publierBrouillonEbayMaintenant, categoriesEbayPour };
+export { EbayAnnonces, EbayConnexion, EbayVentes, GuidesEbay, EbayRemises, EbayOuf, preparerBrouillonPartout, publierBrouillonEbayMaintenant, categoriesEbayPour, traiterPrevuesEbay, annulerHeureEbay, changerHeureEbay };

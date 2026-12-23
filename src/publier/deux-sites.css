@@ -102,3 +102,13 @@
   .p2-aussi:hover { text-decoration-color: currentColor; }
   .p2-cat:hover, .p2-site:hover, .p2-retour:hover { border-color: var(--n-encre-3); }
 }
+/* (23 déc., ebay-complet) eBay : « Maintenant » / « Programmer » — deux touches enfoncées au choix, la date dessous. */
+.p2-quand { display: grid; gap: 10px; margin-top: 14px; padding: 12px; border-radius: 14px; background: var(--n-gris-fond, rgba(127,127,127,.08)); }
+.p2-quand-titre { font-weight: 700; font-size: 15px; }
+.p2-quand-choix { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.p2-quand-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 12px; border: 1px solid var(--n-gris-bord, rgba(127,127,127,.3));
+  background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.p2-quand-btn[aria-pressed="true"] { background: var(--n-encre, #16181D); color: var(--n-carte, #fff); border-color: transparent; }
+.p2-quand-heure { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.p2-quand-heure input { min-height: 44px; flex: 1 1 200px; min-width: 0; border-radius: 12px; border: 1px solid var(--n-gris-bord, rgba(127,127,127,.3)); padding: 0 12px; font: inherit; color: inherit; background: var(--n-carte, transparent); }
+.p2-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -1216,7 +1216,8 @@ async function handleVerify(b, ctx) {
   const r = await tradingVerifyAddFixedPriceItem(at.token, it);
   if (r.status === 0) return { status: 503, body: { ok: false, error: r.error || 'eBay injoignable' } };
   if (!r.ok) return { status: 200, body: { ok: false, error: r.err || 'eBay refuserait cette annonce', ack: r.ack, erreurs: r.erreurs } };
-  return { status: 200, body: { ok: true, fees: r.frais.total, frais: r.frais, programme: quand || null, avertissements: r.avertissements } };
+  // (23 déc., ebay-complet) `marche` : le site du compte (EBAY_FR…), pour juger la gratuité de la programmation (src/ebay/programmationEbay.js).
+  return { status: 200, body: { ok: true, fees: r.frais.total, frais: r.frais, programme: quand || null, avertissements: r.avertissements, marche: marcheCourant().marketplace || '' } };
 }
 
 // ── UNE ANNONCE, PLUSIEURS VARIANTES (9 déc., lot ebay-variations-quantite) ──────
