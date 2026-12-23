@@ -99,10 +99,13 @@ global.fetch = async (url, o = {}) => {
   await essaie('table de l’éditeur', async () => {
     await import('file://' + path.join(RACINE, 'public', 'legal', 'editeur.js'));
     const E = globalThis.VRM_EDITEUR, O = globalThis.VRM_EDITEUR_OBLIGATOIRES, L = globalThis.VRM_EDITEUR_LIBELLES;
-    dit(!!E && Array.isArray(O) && O.length >= 10 && O.every((k) => k in E && L && typeof L[k] === 'string'),
+    dit(!!E && Array.isArray(O) && O.length >= 9 && O.every((k) => k in E && L && typeof L[k] === 'string'),
       'editeur.js se lit côté serveur : chaque champ obligatoire existe et a son libellé', Array.isArray(O) ? O.join(',') : String(O));
-    dit(['nom', 'adresse', 'siret', 'email', 'telephone', 'mediateur'].every((k) => (O || []).includes(k)),
-      '… dont qui vend, où il est, comment le joindre et le médiateur (CGV art. 1, 5 et 7)');
+    dit(['nom', 'adresse', 'siret', 'email', 'telephone'].every((k) => (O || []).includes(k)),
+      '… dont qui vend, où il est et comment le joindre (CGV art. 1 et 5)');
+    // 22 déc. (décision de Julien) : le médiateur ne ferme plus le paiement, mais vide il se dit « en cours de désignation ».
+    dit(!(O || []).includes('mediateur') && globalThis.VRM_EDITEUR_EN_ATTENTE && globalThis.VRM_EDITEUR_EN_ATTENTE.mediateur === 'en cours de désignation',
+      'médiateur hors des champs bloquants (décision du 22 déc.), dit « en cours de désignation » tant qu’il est vide');
   });
   const VRAI = { ...(globalThis.VRM_EDITEUR || {}) };
   const remplir = () => { for (const k of Object.keys(VRAI)) globalThis.VRM_EDITEUR[k] = 'valeur d’essai ' + k; };
@@ -118,13 +121,13 @@ global.fetch = async (url, o = {}) => {
     const m = String((r.corps && r.corps.message) || '');
     dit(/pas encore ouvert/.test(m) && /rien n'a été prélevé/.test(m) && !/SIRET|médiateur|raison sociale|editeur\.js/i.test(m),
       'le vendeur lit une phrase générique (comme le refus « prix ≠ CGV »), sans le détail', m);
-    dit(journaux.some((j) => /mentions/.test(j) && /SIRET/.test(j) && /médiateur/.test(j) && /editeur\.js/.test(j)), 'le détail et le geste sont dans les journaux du serveur', journaux[0] && journaux[0].slice(0, 120));
+    dit(journaux.some((j) => /mentions/.test(j) && /SIRET/.test(j) && /téléphone/.test(j) && /editeur\.js/.test(j)), 'le détail et le geste sont dans les journaux du serveur', journaux[0] && journaux[0].slice(0, 120));
   });
   await essaie('une seule vide', async () => {
-    remplir(); globalThis.VRM_EDITEUR.mediateur = '   ';
+    remplir(); globalThis.VRM_EDITEUR.telephone = '   ';
     appelsStripe.length = 0;
     const r = await appeler('checkout', 'A', { cgv: true, accesImmediat: true });
-    dit(r.code === 503 && r.corps && r.corps.erreur === 'mentions-legales' && stripeChecks() === 0, 'UNE mention vide (le médiateur, des espaces) suffit à fermer le paiement', `HTTP ${r.code}`);
+    dit(r.code === 503 && r.corps && r.corps.erreur === 'mentions-legales' && stripeChecks() === 0, 'UNE mention vide (le téléphone, des espaces) suffit à fermer le paiement', `HTTP ${r.code}`);
   });
 
   console.log('\n── 2. « Pas su » ne vaut pas « complet »');
@@ -177,7 +180,7 @@ global.fetch = async (url, o = {}) => {
     dit(v.code === 200 && v.corps && v.corps.mentionsCompletes === false && v.corps.mentionsManquantes === undefined,
       'un vendeur sait que le paiement est fermé (mentionsCompletes: false), SANS la liste', JSON.stringify({ c: v.corps && v.corps.mentionsCompletes, l: v.corps && v.corps.mentionsManquantes }));
     const l = p.corps && p.corps.mentionsManquantes;
-    dit(p.code === 200 && Array.isArray(l) && l.length === (globalThis.VRM_EDITEUR_OBLIGATOIRES || []).filter((k) => !globalThis.VRM_EDITEUR[k]).length && /* (31 oct.) l'e-mail est posé : la liste dit ce qui MANQUE */ l.includes('SIRET') && l.includes('médiateur de la consommation'),
+    dit(p.code === 200 && Array.isArray(l) && l.length === (globalThis.VRM_EDITEUR_OBLIGATOIRES || []).filter((k) => !globalThis.VRM_EDITEUR[k]).length && /* (31 oct.) l'e-mail est posé : la liste dit ce qui MANQUE */ l.includes('SIRET') && l.includes('téléphone') && !l.includes('médiateur de la consommation'),
       'le propriétaire lit la liste, en libellés', Array.isArray(l) ? l.join(', ') : String(l));
     remplir();
     const c = await appeler('abonnement', 'A');
@@ -215,10 +218,13 @@ global.fetch = async (url, o = {}) => {
     dit(luhn, 'le SIRET a 14 chiffres et sa clé est juste', siret);
     const siren = String(VRAI.rcs || '').replace(/\D/g, '');
     dit(siren.length >= 9 && siret.startsWith(siren.slice(-9)), 'le SIREN de l’immatriculation est celui du SIRET', `${siren} · ${siret}`);
-    dit(!plein(VRAI.telephone) && !plein(VRAI.mediateur), 'téléphone et médiateur restent à Julien : vides dans le dépôt (jamais inventés)');
+    // 22 déc. : Julien a donné SON téléphone (format français à 10 chiffres) ; le médiateur reste à lui (vide, jamais inventé).
+    dit(/^0[1-9](?: ?\d{2}){4}$/.test(String(VRAI.telephone || '').trim()), 'le téléphone est celui donné par Julien : un numéro français à 10 chiffres', String(VRAI.telephone));
+    dit(!plein(VRAI.mediateur), 'le médiateur reste à Julien : vide dans le dépôt (jamais inventé)');
     appelsStripe.length = 0;
     const r = await appeler('checkout', 'A', { cgv: true, accesImmediat: true });
-    dit(r.code === 503 && r.corps && r.corps.erreur === 'mentions-legales' && stripeChecks() === 0, 'avec le vrai fichier, le paiement reste FERMÉ (téléphone, médiateur) et rien ne part chez Stripe', `HTTP ${r.code}`);
+    // 22 déc. (décision de Julien) : identité + téléphone posés, médiateur « en cours de désignation » ⇒ les mentions ne ferment plus le paiement.
+    dit(!(r.corps && r.corps.erreur === 'mentions-legales'), 'avec le vrai fichier, les mentions légales ne ferment plus le paiement (décision du 22 déc.)', `HTTP ${r.code} · ${r.corps && r.corps.erreur}`);
     const dossier = path.join(RACINE, 'public', 'legal');
     const pages = fs.readdirSync(dossier).filter((f) => f.endsWith('.html'));
     const sansFichier = [], enDur = [];
