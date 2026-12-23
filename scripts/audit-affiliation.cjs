@@ -20,6 +20,8 @@ const MUTATIONS = {
   'delai-en-dur': ['api/_lib/partenaires-regle.js', 'export const DELAI_DUE_JOURS = REGLAGES_AFFILIATION.delaiDueJours;', 'export const DELAI_DUE_JOURS = 30;'],
   'createur-bloque-19-99': ['api/_lib/offres-serveur.js', '(illimiteOuvertAuxClients() ? PLAN_ILLIMITE : PLAN_PRO)', 'PLAN_PRO'],
   'mail-allemand-oublie': ['api/_lib/affiliation-mails.js', "    'aff.candOk.sujet': 'Willkommen im VRM-Creator-Programm',\n", ''],
+  'page-seuil-faux': ['public/createurs.js', 'seuilEuros: 50,', 'seuilEuros: 30,'],
+  'page-sans-allemand': ['public/createurs.js', "\n    de: {", "\n    xx: {"],
   'frais-au-createur': ['api/_lib/affiliation-reglages.js', "fraisACharge: 'vrm',", "fraisACharge: 'beneficiaire',"],
 };
 if (process.argv.includes('--prouve')) {
@@ -27,7 +29,7 @@ if (process.argv.includes('--prouve')) {
   for (const [nom, [f, a, b]] of Object.entries(MUTATIONS)) {
     const base = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-aff-'));
     try {
-      for (const d of ['api', 'public/legal', 'src/i18n', 'src/nouveautes.js', 'docs/passation']) { const s = path.join(RACINE, d); if (fs.existsSync(s)) fs.cpSync(s, path.join(base, d), { recursive: true }); }
+      for (const d of ['api', 'public/legal', 'public/createurs.js', 'public/createurs.html', 'vercel.json', 'src/i18n', 'src/nouveautes.js', 'docs/passation']) { const s = path.join(RACINE, d); if (fs.existsSync(s)) fs.cpSync(s, path.join(base, d), { recursive: true }); }
       const c = path.join(base, f), t = fs.readFileSync(c, 'utf8');
       if (t.split(a).length !== 2) { console.log(`❌ mutation « ${nom} » → ancre introuvable`); continue; }
       fs.writeFileSync(c, t.split(a).join(b));
@@ -56,5 +58,16 @@ const iban = sansComm(lire('api/_lib/affiliation-iban.js'));
 dit(/aes-256-gcm/.test(iban) && !/console\.log/.test(iban), 'IBAN : chiffré AES-256-GCM, jamais écrit au journal du serveur');
 const route = sansComm(lire('api/_lib/affiliation-route.js'));
 dit(!/iban: o\.iban/.test(route.split("if (action === 'iban-voir')")[0]), 'l’IBAN en entier n’est rendu que par « iban-voir » (Julien seul)');
+// La page publique /createurs : ses chiffres = les réglages ; 5 langues ; aucune ligne de script en ligne (CSP).
+const page = lire('public/createurs.js'), html = lire('public/createurs.html');
+const num = (cle) => { const m = reg.match(new RegExp(`\\b${cle}: (\\d+),`)); return m ? Number(m[1]) : NaN; };
+dit(new RegExp(`pourcent: ${num('pourcentCreateurDefaut')}, seuilEuros: ${num('seuilVersementCentimes') / 100}, delaiJours: ${num('delaiDueJours')}, attributionJours: ${num('attributionJours')},`).test(page), '/createurs : 20 %, 50 €, 30 jours, 60 jours = les réglages');
+dit(/palier1: \{ actifs: 50, pourcent: 25 \}, palier2: \{ actifs: 200, pourcent: 30 \}/.test(page), '/createurs : paliers = les réglages');
+for (const l of ['fr', 'en', 'es', 'it', 'de']) {
+  const bloc = (page.split(new RegExp(`\\n    ${l}: \\{`))[1] || '').split(/\n    [a-z]{2}: \{/)[0];
+  dit(/regles: \[('[^']*', ){6}'[^']*'\]/.test(bloc) && /24[,.]99/.test(bloc) && /premier|first|primer|primo|ersten/i.test(bloc), `/createurs en ${l} : 7 règles, accès gratuit 24,99 € dès le premier client`);
+}
+dit(!/<script(?![^>]*\bsrc=)[^>]*>/i.test(html) && /<script src="\/createurs\.js"/.test(html), '/createurs : aucun script en ligne (CSP), un seul script servi par VRM');
+dit(/"source": "\/createurs",\s*"destination": "\/createurs\.html"/.test(lire('vercel.json')), 'vercel.json sert /createurs');
 console.log(`\n${ko ? '❌' : '✅'} ${ok} vert(s), ${ko} rouge(s).`);
 process.exit(ko ? 1 : 0);

@@ -20,7 +20,57 @@ import { Icon, enTeteSession, useEstProprietaire, load, toast } from '../App.jsx
 import { lienParrainage } from '../abonnement/etatAbonnement.js';
 import { SqCarte, SqBarre, SqChiffre } from '../Squelette.jsx';
 import { CodeParrain, RepartitionFilleuls, TuilesCagnotte, CourbeCagnotte, ProchainsGains, EvenementsOffres, VirementsRecus, offreEtRythme, phraseParOffre } from './StatsParrain.jsx';   // (22 déc.) les statistiques du parrain
+import { ChoisirCode, MonIban } from '../affiliation/OutilsLien.jsx';   // (23 déc.) « Choisir mon code », liens par canal, IBAN chiffré
+import { lazySur } from '../chargementSur.js';
 import './parrainage.css';
+
+const TableauAffiliation = lazySur(() => import('../affiliation/TableauAffiliation.jsx'));
+// (23 déc.) « Gestion du parrainage » : le DÉLÉGUÉ de Julien (choisi par lui, liste blanche côté serveur) voit le tableau
+// de bord d'ici. Le serveur décide (`role`) ; une autre réponse ⇒ rien n'apparaît.
+function GestionDelegue() {
+  const [role, setRole] = React.useState(null);
+  const [ouvert, setOuvert] = React.useState(false);
+  React.useEffect(() => {
+    let vivant = true;
+    fetch('/api/compte?mode=affiliation&quoi=tableau&q=', { headers: enTeteSession(), cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null)).then((j) => { if (vivant && j && j.role === 'delegue') setRole('delegue'); }).catch(() => {});
+    return () => { vivant = false; };
+  }, []);
+  if (role !== 'delegue') return null;
+  return (<>
+    <Groupe attrs={{ 'data-gestion-parrainage': '' }}>
+      <Rangee icone={<Icon name="users" size={22}/>} titre={tr('affl.gestion.titre')} sousTitre={tr('affl.gestion.sous')} fin="chevron" onClick={() => setOuvert(true)}/>
+    </Groupe>
+    {ouvert ? (
+      <Feuille ouverte onFermer={() => setOuvert(false)} titre={tr('affl.gestion.titre')} detente="pleine">
+        <React.Suspense fallback={<Vide phrase={tr('affl.lecture')}/>}><TableauAffiliation entetes={enTeteSession}/></React.Suspense>
+      </Feuille>
+    ) : null}
+  </>);
+}
+
+// (23 déc.) « Choisir mon code » : ouvert aux utilisateurs par Julien (réglage), toujours pour lui. Lu à l'ouverture.
+function MesCodes({ proprio }) {
+  const [m, setM] = React.useState(undefined);
+  const lire = React.useCallback(() => {
+    fetch('/api/compte?mode=affiliation&quoi=mes-codes', { headers: enTeteSession(), cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null)).then((j) => setM(j && j.ok ? j : null)).catch(() => setM(null));
+  }, []);
+  React.useEffect(() => { lire(); }, [lire]);
+  if (!m || (!m.ouvert && !proprio)) return null;
+  const codes = Array.isArray(m.codes) ? m.codes : [];
+  const principal = codes.find((c) => c.principal && !c.canal);
+  return (
+    <section className="vrm-pr-carte" data-mes-codes={String(codes.length)}>
+      {codes.length ? (
+        <Groupe titre={tr('affl.mesLiens')}>
+          {m.liens.map((l) => <Rangee key={l.code} titre={l.code} sousTitre={l.lien} fin={null}/>)}
+        </Groupe>
+      ) : null}
+      <ChoisirCode entetes={enTeteSession} codeActuel={principal ? principal.code : ''} onFait={lire}/>
+    </section>
+  );
+}
 
 const eur = (c) => (Number.isFinite(c) ? monnaie(c / 100, 'EUR') : '—');
 const jour = (iso) => (iso ? dateLoc(String(iso).slice(0, 10) + 'T12:00:00Z', { day: 'numeric', month: 'short' }) : '');
@@ -463,8 +513,12 @@ export default function EcranParrainage({ fetcher = fetch }) {
               </Groupe>
             ) : null}
             {mode === 'virement' && c && c.virementPret ? <RetirerGains centimes={c.aVerserCentimes}/> : null}
+            {mode === 'virement' ? <MonIban entetes={enTeteSession}/> : null}
           </section>
         ) : null}
+
+        <MesCodes proprio={proprio}/>
+        <GestionDelegue/>
 
         {/* 7. Tes filleuls : une ligne par filleul (état, gagné, prochain / possible), détail au toucher. */}
         {g && Array.isArray(g.filleuls) && g.filleuls.length ? <ListeFilleuls filleuls={g.filleuls} onOuvrir={setDetailFilleul}/> : filleuls && filleuls.length ? (

@@ -111,6 +111,7 @@ export default {
   // ── (22 déc.) créateurs : suivi détaillé, accès offert, versements, rentabilité
   "partenaires.acces.titre": "Accès VRM offert",
   "partenaires.acces.ouvert": "Accès offert. Il faut un abonné payant avant le {date}.",
+  "partenaires.acces.compte": "Accès gratuit à l’offre complète : {n}/{min} client, {j} jours restants (jusqu’au {date}).",
   "partenaires.acces.confirme": "Accès offert confirmé : un abonné payant est venu par ce code.",
   "partenaires.acces.fermePremier": "Accès fermé le {date} : aucun abonné payant le premier mois.",
   "partenaires.acces.ferme": "Accès offert fermé.",

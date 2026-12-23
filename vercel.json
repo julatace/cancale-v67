@@ -102,6 +102,10 @@
       "destination": "/confiance.html"
     },
     {
+      "source": "/createurs",
+      "destination": "/createurs.html"
+    },
+    {
       "source": "/aide",
       "destination": "/aide/index.html"
     },

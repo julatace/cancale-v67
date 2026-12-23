@@ -49,7 +49,7 @@ export const CLE_VERSEMENT_AUTO = 'partenaire_versement_auto';
 export const versementAutoAllume = (v) => String(v == null ? '' : v).trim() === '1';
 export const PREVENIR_JOURS = 7;
 // La version des conditions partenaires (public/legal/partenaires.html porte la même, `audit-partenaires-createurs`).
-export const CONDITIONS_VERSION = '2026-12-22';
+export const CONDITIONS_VERSION = '2026-12-23';   // (23 déc.) affiliation : 30 jours, premier lien, paliers, virement mensuel sur IBAN, accès à l'offre complète
 
 // Ajoute `n` mois civils (UTC) ; le jour est ramené au dernier du mois si besoin (31 janv. + 1 mois = 28/29 févr.).
 export function ajouterMois(ms, n) {
@@ -90,7 +90,7 @@ export function etatAcces(p, commissions = [], maintenant = Date.now()) {
   if (qualifie) return { etat: 'confirme', echeance, joursRestants: null, prevenir: null, qualifie, raison: null };
   if (maintenant < ech) {
     const j = Math.ceil((ech - maintenant) / JOUR_MS);
-    return { etat: 'ouvert', echeance, joursRestants: j, prevenir: j <= PREVENIR_JOURS ? 'j7' : null, qualifie, raison: null };
+    return { etat: 'ouvert', echeance, joursRestants: j, prevenir: j <= PREVENIR_JOURS ? 'j7' : null, qualifie, raison: null, clients: clients.size, clientsMin: REGLAGES_AFFILIATION.createurMinClients };
   }
   return { etat: 'a-fermer', echeance, joursRestants: 0, prevenir: 'j0', qualifie, raison: 'premier-mois' };
 }

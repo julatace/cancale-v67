@@ -11,13 +11,16 @@ import React from 'react';
 import { tr, ajouterSourceApp, date as dateLoc } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import frPartenaires from './i18n/langues/fr/partenaires.js';
+import frAffiliation from './i18n/langues/fr/affiliation.js';
 import { jetonSession } from './aideInstallation.js';
 import Suivi from './partenaires/Suivi.jsx';
+import { ChoisirCode, MonIban } from './affiliation/OutilsLien.jsx';   // (23 déc.) son code, ses liens par canal, son IBAN chiffré
 import './design/studio-polices.css';
 import './design/studio.css';
 import './partenaires/partenaires.css';
 
 ajouterSourceApp(frPartenaires);
+ajouterSourceApp(frAffiliation);
 const CLE_JETON = 'vrm_pp_jeton';
 const valide = (j) => /^[A-Za-z0-9_-]{43}$/.test(String(j || ''));
 // Le jeton : dans l'adresse ; au retour de Stripe (`?espace-partenaire=retour`), celui gardé dans CE navigateur.
@@ -146,6 +149,9 @@ export default function VuePartenaire() {
       </section>
 
       <Versement R={R} j={j}/>
+
+      {R.type !== 'interne' ? <section className="vrm-pp-carte" data-outils-createur=""><ChoisirCode j={j} codeActuel={R.code} onFait={() => setN((x) => x + 1)}/></section> : null}
+      {R.type !== 'interne' ? <section className="vrm-pp-carte"><MonIban j={j}/></section> : null}
 
       <p className="vrm-pp-note">{tr('partenaires.page.conditions')} <a href="/legal/partenaires.html" target="_blank" rel="noopener">{tr('partenaires.page.acces.lien')}</a></p>
       <p className="vrm-pp-note vrm-pp-loi" data-loi-influence="">{tr('partenaires.page.loi')}</p>

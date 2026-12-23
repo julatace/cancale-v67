@@ -192,6 +192,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Cloud: i tuoi annunci conservati, rimessi in vendita', 'Un annuncio tornato riparte con un tocco.'],
     de: ['Cloud: deine gespeicherten Anzeigen, wieder im Verkauf', 'Eine zurückgekommene Anzeige geht mit einem Tipp wieder raus.'],
   },
+  'parrainage-iban-code': {
+    en: ['Referrals: your IBAN, your code', 'Transfer from €50, one link per network.'],
+    es: ['Referidos: tu IBAN, tu código', 'Transferencia desde 50 €, un enlace por red.'],
+    it: ['Referral: il tuo IBAN, il tuo codice', 'Bonifico da 50 €, un link per rete.'],
+    de: ['Empfehlungen: deine IBAN, dein Code', 'Überweisung ab 50 €, ein Link pro Netzwerk.'],
+  },
   'retraits-ou-aller': {
     en: ['To pick up: where to go, the QR', 'Directions, tracking, “Show the QR”, estimated date.'],
     es: ['Por recoger: adónde ir, el QR', 'Cómo llegar, seguimiento, «Mostrar el QR», fecha estimada.'],
