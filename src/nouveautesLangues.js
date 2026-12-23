@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'messages-photo-partout': {
+    en: ['Send a photo, Messages everywhere', 'The “+” by the field; Messages at the top of every screen.'],
+    es: ['Enviar una foto, Mensajes en todas partes', 'El «+» del campo; Mensajes arriba en cada pantalla.'],
+    it: ['Invia una foto, Messaggi ovunque', 'Il «+» del campo; Messaggi in alto in ogni schermata.'],
+    de: ['Foto senden, Nachrichten überall', 'Das „+“ am Feld; Nachrichten oben auf jedem Bildschirm.'],
+  },
   'saisie-serie-prix-ventes': {
     en: ['Purchase cost: fill everything in one tap', 'From Sales, the item card, Money or Settings.'],
     es: ['Coste de compra: completar todo de un toque', 'Desde Ventas, la ficha, Dinero o Ajustes.'],

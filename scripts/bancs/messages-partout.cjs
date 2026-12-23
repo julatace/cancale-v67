@@ -175,12 +175,16 @@ const lireRail = () => {
           dit(T.m && T.w >= 44, `${nom} ${ecran} : le rond Messages est dans la tête (44 px)`, JSON.stringify(T));
           dit(T.dehors === 0, `${nom} ${ecran} : aucun rond de la tête hors de l’écran (${T.nRonds} ronds)`, JSON.stringify(T));
           if (ecran === 'annonces' || ecran === 'journee') await photo(pg, `tete-${ecran}-${nom}`);
+          const actifAvant = await pg.evaluate(() => { const b = document.querySelector('[data-n-onglet][aria-current="page"]'); return b ? b.getAttribute('data-n-onglet') : ''; });
           await pg.click('[data-n-coque-messages]').catch(() => {});
           const ouvert = await attendreQue(pg, () => /tab=messages/.test(location.search) || document.querySelector('[data-fils-tous]') ? true : null, null, 15000);
           dit(!!ouvert, `${nom} ${ecran} : UN toucher ouvre Messages`);
-          await pg.goBack().catch(() => {});
-          const retour = await attendreQue(pg, (e) => new URLSearchParams(location.search).get('tab') === e || null, ecran, 8000);
-          dit(!!retour, `${nom} ${ecran} : le retour ramène à ${ecran}`, await pg.evaluate(() => location.search));
+          // Le rond de retour de Messages (la tête v4) : il ramène à l'écran d'avant (l'onglet allumé de la barre du bas).
+          await attendreQue(pg, () => document.querySelector('[data-v4-retour="messages"], [data-v3-retour]') ? true : null, null, 8000);
+          const vers = await pg.evaluate(() => { const b = document.querySelector('[data-v4-retour="messages"]'); return b ? b.getAttribute('data-v4-retour-vers') : ''; });
+          await pg.click('[data-v4-retour="messages"], [data-v3-retour]').catch(async () => { await pg.goBack().catch(() => {}); });
+          const retour = await attendreQue(pg, (e) => { const b = document.querySelector('[data-n-onglet][aria-current="page"]'); return b && b.getAttribute('data-n-onglet') === e && !document.querySelector('[data-v4-retour="messages"]') ? true : null; }, actifAvant, 8000);
+          dit(!!actifAvant && !!retour, `${nom} ${ecran} : le retour ramène à l’écran d’avant (${actifAvant})`, JSON.stringify({ vers, actifAvant, apres: await pg.evaluate(() => { const b = document.querySelector('[data-n-onglet][aria-current="page"]'); return b ? b.getAttribute('data-n-onglet') : ''; }) }));
         } else {
           const R = await attendreQue(pg, () => { const m = document.querySelector('[data-rail-natif] [data-nav-entree="messages"]'); return m ? true : null; }, null, 25000) && await pg.evaluate(lireRail);
           dit(R && R.i >= 0 && R.i <= 6 && R.visible, `${nom} ${ecran} : « Messages » en tête de la colonne, visible`, JSON.stringify(R));
