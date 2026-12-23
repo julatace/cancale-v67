@@ -1713,6 +1713,10 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     await publier({ dejaConfirme: true, verifie: true });
     setRecapOuvert(false);
   };
+  // (23 déc., capture de Julien) Choisir l'article replie la liste au-dessus : le formulaire remonterait SOUS l'en-tête collant
+  // (la carte de l'article à moitié cachée). On ramène son début en vue, sous l'en-tête (`scrollMarginTop`), une fois la liste repliée.
+  const allerEnTeteFormulaire = () => { try { requestAnimationFrame(() => requestAnimationFrame(() => { const el = racine.current; if (!el || !el.scrollIntoView) return;
+    const reduit = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); el.scrollIntoView({ block: 'start', behavior: reduit ? 'auto' : 'smooth' }); })); } catch (_) {} };
   if (!ouvert) return (
     // (6 nov.) UNE entrée pour vendre sur eBay : elle remplace le gros bouton
     // « Vendre un article sur eBay » ET l'entrée « Publier une annonce Vinted sur
@@ -1805,7 +1809,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
                   {nJumellesMasquees > 0 && <div data-jumelles-masquees={nJumellesMasquees} style={{ fontSize: 12, color: C.muted, padding: '0 2px', lineHeight: 1.45 }}>{nJumellesMasquees === 1 ? 'Un article à deux N° : proposé une fois.' : `${nJumellesMasquees} articles à deux N° : proposés une fois chacun.`}</div>}
                   {listePaires.slice(0, 120).map(p => { const kP = cleNum(p.num); const bloqueP = !!((ventes && ventes.vendus && typeof ventes.vendus.get === 'function' && ventes.vendus.get(kP)) || (dejaSurEbay && typeof dejaSurEbay.get === 'function' && dejaSurEbay.get(kP))); return (
                     <div key={p.id} style={{ display: 'flex', gap: 6, alignItems: 'stretch', flexShrink: 0 }}>
-                    <button type="button" data-choix-paire={p.num} onClick={() => choisirPaire(p)} style={{ display: 'flex', flex: 1, minWidth: 0, minHeight: 64, alignItems: 'center', gap: 11, textAlign: 'left', border: `1px solid ${C.border}`, borderRadius: 12, background: C.card, padding: '8px 10px', cursor: 'pointer', fontFamily: 'inherit' }}>
+                    <button type="button" data-choix-paire={p.num} onClick={() => { choisirPaire(p); allerEnTeteFormulaire(); }} style={{ display: 'flex', flex: 1, minWidth: 0, minHeight: 64, alignItems: 'center', gap: 11, textAlign: 'left', border: `1px solid ${C.border}`, borderRadius: 12, background: C.card, padding: '8px 10px', cursor: 'pointer', fontFamily: 'inherit' }}>
                       {p.cover ? <PhotoVinted src={p.cover} alt="" loading="lazy" style={{ width: 46, height: 46, borderRadius: 12, objectFit: 'cover', flexShrink: 0, background: C.bg }} /> : <span style={{ width: 46, height: 46, borderRadius: 12, background: C.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}><Icon name="image" size={20} style={{color:C.muted,opacity:.55}}/></span>}
                       <span style={{ flex: 1, minWidth: 0 }}>
                         <span className="vrm-display" style={{ display: 'block', fontSize: 15, fontWeight: 700, color: C.accentTexte }}>N°{p.num}</span>

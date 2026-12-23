@@ -66,6 +66,8 @@ async function fiche(pg) {
     for (const th of THEMES) {
       const T = `[390 ${th}]`;
       const { ctx, pg, journal } = await S.ouvrir(nav, { W: 390, sombre: th === 'sombre', base: base() });
+      // Le vendeur a choisi d'afficher Vestiaire (comme sur la capture de Julien) : la rangée Vestiaire existe.
+      await pg.addInitScript(() => { try { localStorage.setItem('vrm_plateformes_affichees', JSON.stringify(['vinted', 'ebay', 'vestiaire'])); } catch (_) {} });
       // eBay ouvert, Vestiaire fermé (« Bientôt ») pour ce compte — la réponse du serveur (`ouvertes`).
       await pg.route('**/api/compte**', (r) => (/mode=abonnement/.test(r.request().url())
         ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, ouvertes: ['vinted', 'ebay'], plan: 'illimite', statut: 'active' }) })

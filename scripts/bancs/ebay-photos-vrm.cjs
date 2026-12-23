@@ -110,6 +110,10 @@ async function ouvrir(b, vp, sombre) {
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  // (23 déc.) eBay est « Bientôt » pour un client : ce banc joue le PROPRIÉTAIRE de l'installation (eBay ouvert), réponse du serveur.
+  await pg.route('**/api/compte**', (r) => (/mode=abonnement/.test(r.request().url())
+    ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, ouvertes: ['vinted', 'ebay', 'leboncoin', 'vestiaire'], plan: 'illimite', statut: 'active', proprietaire: true }) })
+    : r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' })));
   await pg.route('**/api/ebay**', async (route) => {
     const req = route.request();
     const j = (d, st) => route.fulfill({ status: st || 200, contentType: 'application/json', body: JSON.stringify(d) });
@@ -148,7 +152,9 @@ async function ouvrir(b, vp, sombre) {
 const capt = async (pg, nom) => { try { fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, `${nom}.png`) }); } catch (_) {} };
 const ouvrirVendre = async (pg) => {
   await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
-  await pg.waitForSelector('[data-eg-ecran]', { timeout: 25000 });
+  await pg.waitForTimeout(1500);
+  for (let i = 0; i < 3; i++) { const f = pg.locator('button:has-text("Plus tard"), button[aria-label="Fermer"], button:has-text("Fermer")').filter({ visible: true }).first(); if (await f.count()) { await f.click().catch(() => {}); await pg.waitForTimeout(400); } }
+  await pg.waitForSelector('[data-eg-ecran]', { timeout: 25000 }).catch(async (e) => { await capt(pg, 'echec-eg-ecran'); throw e; });
   const tel = (pg.viewportSize() || { width: 1512 }).width < 700;
   const vu = (q) => pg.locator(q).filter({ visible: true }).first();
   // (11 déc., v4) Au téléphone, « Tout l'écran eBay » est une rangée de la feuille du « ⋯ » de la barre du haut (maquette 04) ;
@@ -159,7 +165,7 @@ const ouvrirVendre = async (pg) => {
   // (5 déc.) À l'ordinateur aussi, le site se choisit dans la rangée Plateformes · Comptes du haut (src/natif/FiltrePlateformes.jsx).
   if (!tel && !(await ecranVu())) { await vu('[data-fsc="annonces"] button[data-fp-site="ebay"]').click({ timeout: 5000 }).catch(() => {}); }
   await vu('[data-eg-ecran-site="ebay"]').click({ timeout: 15000 });
-  await pg.waitForSelector('[data-poster="ebay"]', { timeout: 25000 });
+  await pg.waitForSelector('[data-poster="ebay"]', { timeout: 25000 }).catch(async (e) => { await capt(pg, 'echec-poster'); throw e; });
   await pg.click('[data-poster="ebay"]');
   await pg.waitForSelector('[data-choix-paire="31"]', { timeout: 15000 });
 };
@@ -179,7 +185,7 @@ const voirSection = async (pg) => { await pg.evaluate(() => { const s = document
 (async () => {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log('KO  pas de dist/ : npm run build d’abord'); process.exit(1); }
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
-  for (const [vp, sombre] of [[{ width: 390, height: 844 }, false], [{ width: 390, height: 844 }, true], [{ width: 1512, height: 950 }, false]]) {
+  for (const [vp, sombre] of [[{ width: 390, height: 844 }, false], [{ width: 390, height: 844 }, true], [{ width: 1512, height: 950 }, false]].slice(0, Number(process.env.BANC_VUES) || 3)) {
     const tag = vp.width + (sombre ? '-sombre' : '-clair');
     // 1. Article CONNU avec des photos préparées : SES photos cochées seules, dans SON ordre ; ranger ; « Ajouter » ⇒ la file.
     await essaie(tag + ' connu', async () => {
