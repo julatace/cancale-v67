@@ -4316,3 +4316,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Lignes de CLAUDE.md §9 déplacées telles quelles le 23 déc. (train app 6, budget-stable, taille)
 - **22 déc. · Médiateur non bloquant (Julien)** : « en cours de désignation » · `editeur.js` · geste : le désigner.
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 6, compta allégée, taille)
+- **22 déc. · « Mes automatismes » dans Mes chiffres** (7/30/90 j, par compte : republication, messages aux favoris, offres du moteur, baisses par règle, IA en point d'entrée ; lien geste → vente par identité seulement, chaque nombre = sa liste) · `docs/passation/2026-12-22-stats-automatismes.md` · geste : aucun.
