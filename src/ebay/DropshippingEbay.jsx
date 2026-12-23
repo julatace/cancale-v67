@@ -57,10 +57,10 @@ function FeuilleFournisseur({ compte, headers, fiche, onRangee, onFermer }) {
         <Champ libelle={tr('edso.ds.f.marge')} valeur={f.margeMin == null ? '' : String(f.margeMin)} onChange={pose('margeMin')} inputMode="decimal" suffixe="%"/>
       </div>
       <Groupe titre={tr('edso.ds.f.retours')}>
-        <div className="edso-segment"><Segmente libelle={tr('edso.ds.f.paye')} valeur={f.retourPaye || ''} onChange={(v) => setF((x) => ({ ...x, retourPaye: v || null }))}
-          options={[{ valeur: 'fournisseur', libelle: tr('edso.ds.paye.fournisseur') }, { valeur: 'moi', libelle: tr('edso.ds.paye.moi') }, { valeur: 'partage', libelle: tr('edso.ds.paye.partage') }]}/></div>
-        <div className="edso-segment"><Segmente libelle={tr('edso.ds.f.rembourse')} valeur={f.retourRembourse || ''} onChange={(v) => setF((x) => ({ ...x, retourRembourse: v || null }))}
-          options={[{ valeur: 'tout', libelle: tr('edso.ds.remb.tout') }, { valeur: 'article', libelle: tr('edso.ds.remb.article') }, { valeur: 'rien', libelle: tr('edso.ds.remb.rien') }]}/></div>
+        <div className="edso-segment"><Segmente libelle={tr('edso.ds.f.paye')} valeur={f.retourPaye || null} onChange={(v) => setF((x) => ({ ...x, retourPaye: v || null }))}
+          options={[{ cle: 'fournisseur', libelle: tr('edso.ds.paye.fournisseur') }, { cle: 'moi', libelle: tr('edso.ds.paye.moi') }, { cle: 'partage', libelle: tr('edso.ds.paye.partage') }]}/></div>
+        <div className="edso-segment"><Segmente libelle={tr('edso.ds.f.rembourse')} valeur={f.retourRembourse || null} onChange={(v) => setF((x) => ({ ...x, retourRembourse: v || null }))}
+          options={[{ cle: 'tout', libelle: tr('edso.ds.remb.tout') }, { cle: 'article', libelle: tr('edso.ds.remb.article') }, { cle: 'rien', libelle: tr('edso.ds.remb.rien') }]}/></div>
       </Groupe>
       <div className="edso-actions">
         <Bouton variante="plein" indisponible={!propre} onClick={async () => {

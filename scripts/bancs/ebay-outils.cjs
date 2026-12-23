@@ -275,6 +275,13 @@ const ecritures = () => envois.filter((e) => /ecrire$|^expedier$|^stocklot$|^mes
         await capt(pg, nom + '-outils'); await capt(pg, nom + '-outils-page', true);
       });
       if (complet) {
+        await essaie('M mois', async () => {
+          await pg.locator('[data-edso-bloc="benefice"]').getByRole('radio', { name: 'Mois dernier' }).or(pg.locator('[data-edso-bloc="benefice"]').getByRole('button', { name: 'Mois dernier' })).or(pg.locator('[data-edso-bloc="benefice"]').getByRole('tab', { name: 'Mois dernier' })).first().click();
+          await pg.waitForTimeout(800);
+          const d = new Date(MAINTENANT); const prec = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
+          const mois = envois.filter((x) => x.action === 'fraisventes').map((x) => x.mois);
+          dit(mois.includes(prec), 'M1. « Mois dernier » relit les frais du mois d\'avant (' + prec + ')', mois.join(','));
+        });
         await essaie('G gpsr', async () => {
           await pg.click('[data-edso-gpsr]');
           await attendre(pg, '[data-edso-feuille="gpsr"]');

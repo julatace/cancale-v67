@@ -15,7 +15,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React, { useEffect, useMemo, useState } from 'react';
 import { tr, monnaie, nombre, date as dateTr } from '../i18n/index.js';
-import { Groupe, Rangee, Bouton, Feuille, Interrupteur, Champ, Segmente } from '../natif/index.js';
+import { Groupe, Rangee, Bouton, Feuille, Champ, Segmente } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { protegerNiveau } from './protegerNiveau.js';
 import { jugerSuivis, lireFichierSuivis, etatPourSuivi, envoyable } from './suivisLot.js';
@@ -124,7 +124,7 @@ function BlocBenefice({ compte, headers, commandes }) {
   const m0 = moisParis(), mPrec = moisParis(Date.now() - 32 * 86400000);
   return (
     <Groupe titre={tr('edso.ben.titre')} attrs={{ 'data-edso-bloc': 'benefice', 'data-n': lignes ? lignes.length : 'pas-su' }}>
-      <div className="edso-segment"><Segmente libelle={tr('edso.ben.mois')} valeur={mois} onChange={setMois} options={[{ valeur: m0, libelle: tr('edso.ben.ceMois') }, { valeur: mPrec, libelle: tr('edso.ben.moisPrec') }]}/></div>
+      <div className="edso-segment"><Segmente libelle={tr('edso.ben.mois')} valeur={mois} onChange={setMois} options={[{ cle: m0, libelle: tr('edso.ben.ceMois') }, { cle: mPrec, libelle: tr('edso.ben.moisPrec') }]}/></div>
       {frais === undefined || couts === undefined ? <LigneEnCours/> : !lignes ? <LignePasSu onReessayer={() => { relireF(); relireC(); }}/> : <>
         <Rangee titre={tr(t.partiel ? 'edso.ben.totalPartiel' : t.total === 1 ? 'edso.ben.total1' : 'edso.ben.total', { n: t.connues, total: t.total })} valeur={eur(t.benefice)} valeurForte
           attrs={{ 'data-edso-total': t.benefice == null ? '—' : String(t.benefice), 'data-connues': t.connues, 'data-sur': t.total }}/>
@@ -273,7 +273,7 @@ function BlocDropshipping({ compte, headers, onSection }) {
   return (
     <Groupe titre={tr('edso.ds.titre')} attrs={{ 'data-edso-bloc': 'dropshipping', 'data-actif': actif == null ? 'pas-su' : String(actif) }}>
       {ds === undefined ? <LigneEnCours/> : actif == null ? <LignePasSu onReessayer={relire}/> : <>
-        <Rangee titre={tr('edso.ds.section')} sousTitre={tr('edso.ds.sous')} interrupteur={<Interrupteur actif={actif} libelle={tr('edso.ds.section')} onChange={basculer} attrs={{ 'data-edso-ds-interrupteur': '' }}/>}/>
+        <Rangee titre={tr('edso.ds.section')} sousTitre={tr('edso.ds.sous')} interrupteur={{ actif, libelle: tr('edso.ds.section'), onChange: basculer, attrs: { 'data-edso-ds-interrupteur': '' } }}/>
         {actif ? <Rangee titre={tr('edso.ds.ouvrir')} fin="chevron" onClick={() => onSection && onSection('dropshipping')} attrs={{ 'data-edso-ds-ouvrir': '' }}/> : null}
       </>}
       {avert ? <AvertissementDs onFermer={() => setAvert(false)} onAccepter={async () => {

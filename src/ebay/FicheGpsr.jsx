@@ -4,7 +4,7 @@
 // Ouverte depuis les Outils eBay et depuis le récapitulatif avant publication.
 import React, { useState } from 'react';
 import { tr } from '../i18n/index.js';
-import { Groupe, Rangee, Bouton, Feuille, Interrupteur, Champ } from '../natif/index.js';
+import { Groupe, Rangee, Bouton, Feuille, Champ } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { ficheGpsr, manqueGpsr, nouvelIdGpsr } from './outilsPlus.js';
 import { ecrireEbay } from './outilsCommun.jsx';
@@ -27,7 +27,7 @@ export function FeuilleGpsr({ compte, headers, fiche, onFermer, onRangee }) {
       ))}
       <label className="edso-texte"><span className="n-champ-libelle">{tr('edso.gpsr.avertissements')}</span>
         <textarea rows={3} maxLength={500} value={f.avertissements || ''} onChange={(e) => setF((x) => ({ ...x, avertissements: e.target.value }))} data-edso-gpsr-champ="avertissements"/></label>
-      <Rangee titre={tr('edso.gpsr.aucun')} interrupteur={<Interrupteur actif={!!f.aucunAvertissement} libelle={tr('edso.gpsr.aucun')} onChange={(v) => setF((x) => ({ ...x, aucunAvertissement: !!v }))}/>}/>
+      <Rangee titre={tr('edso.gpsr.aucun')} interrupteur={{ actif: !!f.aucunAvertissement, libelle: tr('edso.gpsr.aucun'), onChange: (v) => setF((x) => ({ ...x, aucunAvertissement: !!v })), attrs: { 'data-edso-gpsr-aucun': '' } }}/>
       <Groupe titre={tr(manque.length ? 'edso.gpsr.manque' : 'edso.gpsr.complete')} attrs={{ 'data-edso-gpsr-manque': manque.join(',') || 'aucun' }}>
         {manque.map((m) => <Rangee key={m} titre={tr('edso.gpsr.m.' + m)}/>)}
       </Groupe>
