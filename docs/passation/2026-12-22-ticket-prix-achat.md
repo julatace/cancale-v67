@@ -79,3 +79,13 @@ prix ».
 - `scripts/bancs/ticket-prix-achat.cjs` : crée le dossier des captures ; si Ventes n'a plus le lien « Coût d'achat », passe par Paramètres → Prix d'achat.
 - **Banc ROUGE (20 rouges, 19 verts), pour une raison qui ne vient pas du ticket** : depuis le train app 4, Ventes (`src/natif/ecrans/Ventes.jsx`) et Annonces (`src/ecrans/AnnoncesEgalite.jsx`) sont natifs ; ni l'un ni l'autre n'ouvre plus la saisie en série des prix d'achat (`fillBuyOpen`, `src/ecrans/Comptabilite.jsx`), et Paramètres → Prix d'achat pose `DEMANDE_SAISIE_PRIX` que seul l'ancien écran Annonces consomme (`curSub === 'annonces'`). Captures : Ventes 390 sans lien, Annonces 1512 sans feuille.
 - Conséquence : « Photo du ticket », posé DANS cette feuille, n'est joignable par aucun écran tant que la saisie en série n'a pas de porte. **À brancher** (prochaine session) : une porte natif vers la saisie en série (ou « Photo du ticket » dans Achats), puis relancer le banc. Le code du ticket (lecture locale, propositions, lot jamais divisé, total qui ne colle pas) est vérifié par `audit-ticket-prix-achat` (vert, 13/13 mutations).
+
+### Banc VERT (23 déc.) — la porte est rebranchée
+- Fusion de `claude/saisie-serie-prix-22dec` (`docs/passation/2026-12-22-saisie-serie-prix.md`) : la saisie en série est portée vers
+  `document.body` et rejoignable par « Coût d'achat · N/M » (Ventes), la fiche d'une vente, Argent et Paramètres → Prix d'achat.
+- « Photo du ticket » aussi dans **Achats → ⋯** (`data-ticket-ouvrir="achats"`) ; la feuille du ticket s'ouvre au-dessus de la saisie.
+- Défaut trouvé par le banc : une ligne de LOT portait un article proposé (`data-ticket-suggere`, sans bouton) ⇒ plus aucune
+  proposition pour un lot (jamais divisé).
+- Banc : une écriture compte quand elle CHANGE un prix (`prixDe` : `vinted_buyprice_by_num`, `buyPrice`, `buyTicket`) — l'app de main
+  publie d'autres lignes dans `main` sans prix ; « aucune requête pendant la lecture » = ni photo (> 20 ko), ni IA, ni hôte tiers.
+- `ticket-prix-achat` : **101 verts, 0 rouge** (390/1512, clair/sombre, sans lecteur) ; `audit-ticket-prix-achat` 58 verts, 13/13.
