@@ -417,6 +417,7 @@ déploient pas (`vercel.json`) ; ne jamais « promouvoir » une prévisualisatio
 > chiffre ne porte une couleur que s'il y a vraiment quelque chose à rattraper ;
 > **pas d'orange** (23 nov.) : un geste à faire = gras + l'accent ardoise ; **rouge** seulement pour deux paires sous un N°.
 
+- ⚠️ 23 déc. (Julien) : touches sauge/glacier/sable, jamais un aplat (`src/natif/touches-couleur.css`) ; mouvement 200–300 ms, sortie 70 % (`mouvement-v5.css`).
 - **VRM natif** (19 nov., remplace « Verre dépoli ») : `src/natif/` (jetons `--n-*`, couche `@layer vrm-natif`, composants `Page`, `Groupe`, `Rangee`, `BarreOnglets`…), contrat `docs/design/NATIF.md`, mode d'emploi `docs/design/NATIF-composants.md` ; apparence par défaut = le gris de vrm.center (23 nov., `src/apparence.js`), « Clair » au choix. Une règle sur la racine (html, body, `.vrm-app-shell`, `.vrm-main`) ne s'écrit plus en `:has(...)` : un drapeau `data-vrm-dN` posé par `src/drapeauxRacine.js` (`node scripts/alleger-has.cjs`, banc `drapeaux-justes`).
 - **Quatre formes de bouton, aucune autre** : `.sb-btn-plein` (rond d'encre, **UN par écran** au plus),
   `.sb-touche`, `.sb-rond`, `.sb-lien` ; une rangée ou une tuile entière se touche. Aucun bouton inutile
@@ -462,6 +463,7 @@ sans la fonction.
 ## 9. État actuel et décisions récentes
 - **23 déc. · « Publier sur 2 sites » : Vinted + eBay, deux colonnes (onglets au téléphone), chaque site indépendant (Vinted en file si l'extension n'est pas là, eBay par son API, livraison eBay jamais gratuite)** · `2026-12-23-publier-deux-sites.md` · banc `publier-deux-sites` · geste : aucun.
 - **23 déc. · Vinted + eBay : fiche eBay à un seul état, formulaire eBay aux trois sources communes ; 3 architectures À VALIDER (A recommandée)** · `2026-12-23-vinted-ebay-archi.md` · geste : choisir A, B ou C.
+- **23 déc. · Messages : « + photo » Vinted (ext. 5.784), rond Messages sur les 5 écrans, suggestions justes** · `2026-12-23-messages-complet.md` · geste : extension 5.784.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

@@ -1,0 +1,76 @@
+/* ── src/natif/mouvement-v5.css — LE SYSTÈME DE MOUVEMENT (23 déc. 2026, offres-v3) ──────────────────────────────────────────
+   Les cinq règles de la vidéo que Julien a envoyée (« le temps qu'une animation doit durer depuis le bouton, sortir plus vite et
+   fermer pareil ») :
+     1. jamais linéaire — courbes de sortie (--m-sortie) et de tiroir (--m-tiroir) ;
+     2. 200 à 300 ms à l'entrée ;
+     3. l'élément part de ce qu'on a touché (transform-origin posé par src/natif/mouvement.js `origineToucher`) ;
+     4. la sortie dure environ 70 % de l'entrée ;
+     5. il se referme par le même chemin (la sortie rejoue l'entrée à l'envers : mêmes propriétés, sens inverse).
+   Seuls transform et opacity bougent (le compositeur, aucune mise en page) ; une transition (interruptible) pour ce qui va et
+   vient, une @keyframes pour ce qui naît. Le contenu est LISIBLE dès la 1re image (aucune opacité de départ : règle maison du 26 nov.) ; prefers-reduced-motion ⇒ rien ne bouge.
+   Tableau (entrée / sortie, ms) : appui 160/160 · ronds de sélection 220/160 (décalés de 18) · coche 180/120 · barre d'actions
+   260/180 · « laissé de côté » 200/140 · pastille 180/180 · feuille 300/210 ·
+   dialogue d'ordinateur 260/180 (depuis le point touché). */
+@layer vrm-v3 {
+  :root {
+    --m-sortie: cubic-bezier(.23, 1, .32, 1);
+    --m-tiroir: cubic-bezier(.32, .72, 0, 1);
+    --m-appui: 160ms; --m-entree: 220ms; --m-sortie-d: 160ms; --m-feuille: 300ms; --m-feuille-s: 210ms;
+      }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* La feuille : 300 ms au tiroir à l'entrée, 210 ms (70 %) à la sortie, par le même chemin (vers le bas). */
+    html:root:root:root:root body .n-feuille-couche .n-feuille:not(.n-v4d) { transition-property: transform !important; transition-duration: var(--m-feuille) !important; transition-timing-function: var(--m-tiroir) !important; }
+    html:root:root:root:root body .n-feuille-couche[data-n-etat="sortie"] .n-feuille:not(.n-v4d) { transition-duration: var(--m-feuille-s) !important; transition-timing-function: var(--m-sortie) !important; }
+    html:root:root:root:root body .n-feuille-couche .n-voile { transition: opacity var(--m-feuille) var(--m-sortie) !important; }
+    html:root:root:root:root body .n-feuille-couche[data-n-etat="sortie"] .n-voile { transition-duration: var(--m-feuille-s) !important; }
+
+    /* Le menu ou la feuille d'ordinateur posée près du bouton : il grandit DEPUIS le point touché (règle 3). */
+    @media (min-width: 1024px) {
+      /* Le dialogue centré (v4-dialogue.css) : il naît à 92 % depuis le point touché (repère ramené à SA boîte, centrée), 260 ms,
+         et s'y referme en 180 ms. Sans toucher récent (clavier), --m-ox/--m-oy n'existent pas : le centre. */
+      html:root:root:root:root:root body .n-feuille-couche .n-feuille.n-v4d {
+        transform-origin: calc(var(--m-ox, 50vw) - 50vw + 50%) calc(var(--m-oy, 50dvh) - 50dvh + 50%) !important;
+        transform: translate3d(-50%, -50%, 0) scale(.92) !important;
+        transition: transform 260ms var(--m-sortie), opacity 200ms var(--m-sortie) !important; }
+      html:root:root:root:root:root body .n-feuille-couche[data-n-etat="ouverte"] .n-feuille.n-v4d { transform: translate3d(-50%, -50%, 0) !important; }
+      html:root:root:root:root:root body .n-feuille-couche[data-n-etat="sortie"] .n-feuille.n-v4d { transition-duration: 180ms, 140ms !important; }
+    }
+
+    /* La carte d'article sous le doigt : enfoncée de 1,5 %, transform seulement. */
+    /* (sans !important : pendant le glissé, le style posé par la rangée — transition « none » — doit gagner) */
+    html:root:root:root:root body [data-ad-v4] .n-v4a-liste .n-ar-glisse { transition: transform var(--m-appui) var(--m-sortie); }
+    html:root:root:root:root body [data-ad-v4] .n-v4a-liste .n-ar:not([data-ad-ouvert]) .n-ar-glisse:active:not([style*="translateX"]) { transform: scale(.985); }
+
+    /* La sélection : les ronds naissent (220 ms), en vague de 18 ms de haut en bas ; la coche se pose (180 ms). */
+    @keyframes m-rond { from { transform: scale(.6); } to { transform: none; } }
+    @keyframes m-coche { from { transform: scale(.5); } to { transform: none; } }
+    html:root:root:root:root body .n-ar-coche { animation: m-rond var(--m-entree) var(--m-sortie) both; }
+    html:root:root:root:root body .n-inv-case:nth-child(2) .n-ar-coche { animation-delay: 18ms; }
+    html:root:root:root:root body .n-inv-case:nth-child(3) .n-ar-coche { animation-delay: 36ms; }
+    html:root:root:root:root body .n-inv-case:nth-child(4) .n-ar-coche { animation-delay: 54ms; }
+    html:root:root:root:root body .n-inv-case:nth-child(5) .n-ar-coche { animation-delay: 72ms; }
+    html:root:root:root:root body .n-inv-case:nth-child(6) .n-ar-coche { animation-delay: 90ms; }
+    html:root:root:root:root body .n-inv-case:nth-child(n+7) .n-ar-coche { animation-delay: 108ms; }
+    html:root:root:root:root body .n-ar-coche > svg, html:root:root:root:root body .rf-coche > svg { animation: m-coche 180ms var(--m-sortie) both; }
+
+    /* La barre d'actions de la sélection monte au tiroir (260 ms) ; ce qui est laissé de côté et le compteur arrivent en 200 ms. */
+    @keyframes m-monte { from { transform: translate3d(0, 14px, 0); } to { transform: none; } }
+    @keyframes m-glisse { from { transform: translate3d(0, 4px, 0); } to { transform: none; } }
+    html:root:root:root:root body :is(.n-v4a-sel-lancer, .rf-barre, [data-ag-barre]) { animation: m-monte 260ms var(--m-tiroir) both; }
+    html:root:root:root:root body :is(.n-v4a-sel-laisses, .rf-raison, [data-eg-raison]) { animation: m-glisse 200ms var(--m-sortie) both; }
+
+    /* Les pastilles de filtre : l'appui (transform), et le passage choisi / pas choisi en 180 ms des deux côtés. */
+    html:root:root:root:root body .n-af-pastille { transition: transform var(--m-appui) var(--m-sortie) !important; }
+    html:root:root:root:root body .n-af-pastille:active { transform: scale(.96); }
+    html:root:root:root:root body .n-af-pastille > :is(.n-af-pastille-t, .n-af-pastille-c) { transition: background-color 180ms var(--m-sortie), color 180ms var(--m-sortie) !important; }
+
+  }
+
+  /* Mouvement réduit : rien ne glisse, rien ne grandit (les nouveaux mouvements sont coupés ; la feuille garde sa règle d'avant). */
+  @media (prefers-reduced-motion: reduce) {
+    html:root:root:root:root body :is(.n-ar-coche, .n-ar-coche > svg, .rf-coche > svg, .n-v4a-sel-lancer, .rf-barre, [data-ag-barre], .n-v4a-sel-laisses, .rf-raison, [data-eg-raison]) { animation: none !important; }
+    html:root:root:root:root body .n-af-pastille:active { transform: none !important; }
+    html:root:root:root:root body [data-ad-v4] .n-v4a-liste .n-ar-glisse { transition: none; }
+  }
+}

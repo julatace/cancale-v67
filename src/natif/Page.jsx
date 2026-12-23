@@ -220,7 +220,8 @@ export function TetePage({ titre = '', grandTitre = true, gauche = null, actions
     const h = refH1.current; if (!h) return undefined;
     const ajuster = () => {
       h.removeAttribute('data-v3-serre');
-      const paliers = titreDessous ? ['1', '2', '3', '4'] : ['1', '2'];
+      // (23 déc., messages-design) Un 3ᵉ palier dans la barre : à 375 px, « Annonces » à côté de cinq ronds était encore coupé à 22 px.
+      const paliers = titreDessous ? ['1', '2', '3', '4'] : ['1', '2', '3'];
       for (const p of paliers) { if (h.scrollWidth <= h.clientWidth + 1) break; h.setAttribute('data-v3-serre', p); }
     };
     ajuster();

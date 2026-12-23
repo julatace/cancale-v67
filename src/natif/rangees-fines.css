@@ -1,0 +1,80 @@
+/* LES RANGÉES FINES ET LA SÉLECTION (23 déc., proposition) — src/natif/RangeesFines.jsx. Le gabarit de « Ma journée » : noir
+   profond, cartes anthracite r 24, blanc = accent ; la couleur seulement dans la pastille d'état et le rond d'une action. */
+.rf { --rf-fond: #0B0B0D; --rf-carte: #1A1A1D; --rf-carte-2: #242428; --rf-encre: #FFF; --rf-gris: #8E8E93; --rf-gris-3: #55555B; --rf-trait: #26262B;
+  --rf-sauge: var(--t-sauge, #9ED7B5); --rf-glacier: var(--t-glacier, #9BD1E1); --rf-sable: var(--t-sable, #DAC593); --rf-neutre: #C7C7CC;
+  position: relative; color: var(--rf-encre); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; padding-bottom: 110px; }
+.rf * { box-sizing: border-box; }
+.rf [data-teinte] { --t: var(--rf-neutre); }
+.rf [data-teinte="sauge"] { --t: var(--rf-sauge); } .rf [data-teinte="glacier"] { --t: var(--rf-glacier); } .rf [data-teinte="sable"] { --t: var(--rf-sable); }
+.rf-tete { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 8px 0; background: color-mix(in srgb, var(--rf-fond) 88%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+.rf-h1 { margin: 0 0 0 4px; font-size: 34px; line-height: 40px; font-weight: 800; letter-spacing: -.03em; }
+.rf-lien { all: unset; cursor: pointer; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 16px; border-radius: 999px; background: var(--rf-carte); font-size: 15.5px; font-weight: 600; color: var(--rf-encre); }
+.rf-ok { background: var(--rf-encre); color: #0B0B0D; }
+.rf-compte { font-size: 17px; font-weight: 700; }
+.rf-liste { list-style: none; margin: 8px 0 0; padding: 4px 0; background: var(--rf-carte); border-radius: 24px; overflow: hidden; }
+.rf-r { position: relative; }
+.rf-r + .rf-r::before { content: ""; position: absolute; top: 0; left: 72px; right: 0; height: 1px; background: var(--rf-trait); }
+[data-selection] .rf-r + .rf-r::before { left: 108px; }
+.rf-b { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 14px; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; transition: background 140ms ease-out; }
+.rf-b:active { background: var(--rf-carte-2); }
+.rf-r[data-choisi] .rf-b { background: color-mix(in srgb, var(--rf-encre) 7%, transparent); }
+.rf-b:focus-visible { outline: 2px solid var(--rf-encre); outline-offset: -2px; border-radius: 16px; }
+.rf-coche { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--rf-gris-3); color: #0B0B0D; transition: background 140ms ease-out; }
+.rf-r[data-choisi] .rf-coche { background: var(--rf-encre); box-shadow: none; }
+.rf-coche svg { stroke-width: 2.6 !important; }
+.rf-ph { flex: none; width: 44px; height: 44px; border-radius: 10px; overflow: hidden; background: var(--rf-carte-2); }
+.rf-ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rf-c { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rf-t { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.rf-num { flex: none; display: inline-flex; align-items: center; height: 19px; padding: 0 6px; border-radius: 6px; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; color: var(--rf-encre); background: var(--rf-carte-2); box-shadow: inset 0 1px 0 rgb(255 255 255 / .06); }
+.rf-titre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15.5px; line-height: 20px; font-weight: 600; }
+.rf-m { display: flex; align-items: center; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 13px; line-height: 17px; color: var(--rf-gris); }
+.rf-mi + .rf-mi::before { content: "·"; margin: 0 6px; color: var(--rf-gris-3); }
+.rf-d { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.rf-prix { font-size: 15.5px; line-height: 20px; font-weight: 700; }
+.rf-etat { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--t); }
+.rf-etat i { width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+.rf-etat:not([data-teinte]) { color: var(--rf-gris); }
+.rf-barre { position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 6; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 6px; border-radius: 26px; background: color-mix(in srgb, #1F1F23 92%, transparent); -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); box-shadow: 0 10px 30px rgb(0 0 0 / .5), inset 0 0 0 1px rgb(255 255 255 / .07); animation: rf-monte 260ms cubic-bezier(.2,.8,.2,1); }
+.rf-act { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 60px; border-radius: 20px; font-size: 11.5px; font-weight: 600; color: var(--rf-encre); -webkit-tap-highlight-color: transparent; }
+.rf-act:active { background: var(--rf-carte-2); }
+.rf-act[disabled] { color: var(--rf-gris-3); cursor: default; }
+.rf-act-ic { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 30px; color: var(--t, var(--rf-encre)); }
+.rf-act-ic:not([data-teinte]) { color: var(--rf-encre); }
+.rf-act[disabled] .rf-act-ic { color: var(--rf-gris-3); }
+@keyframes rf-monte { from { transform: translateY(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rf-barre { animation: none; } .rf * { transition: none !important; } }
+
+/* (2e passe) le titre prend toute la ligne ; le N° ouvre la ligne du dessous ; l'en-tête de sélection en mots (comme Mail) */
+.rf-num { margin-right: 8px; height: 18px; font-size: 11px; }
+.rf-num + .rf-mi::before { content: none; }
+[data-selection] .rf-tete .rf-lien:not(.rf-ok) { background: none; padding: 0 4px; white-space: nowrap; }
+.rf-compte { white-space: nowrap; }
+.rf-ok { padding: 0 18px; }
+/* (3e passe) rien ne se coupe au milieu d'un signe : la ligne du dessous garde des éléments ENTIERS ; ce qui ne tient pas passe à la ligne cachée. */
+.rf-m { flex-wrap: wrap !important; height: 18px; overflow: hidden; text-overflow: clip !important; }
+.rf-mi, .rf-num { flex: none !important; white-space: nowrap; }
+.rf-barre button span:last-child { font-size: 12px; line-height: 14px; text-align: center; }
+/* Un geste éteint dit pourquoi, en une ligne au-dessus de la barre (jamais un bouton muet). */
+.rf-barre { flex-wrap: wrap; }
+.rf-raison { flex: 1 0 100%; margin: 0 0 2px; text-align: center; font-size: 12.5px; color: var(--rf-gris, #8E8E93); }
+.rf-act:disabled { opacity: .38; }
+.rf-act { flex: 1 1 0; min-width: 0; }
+.rf-act span:last-child { white-space: normal !important; max-width: 76px; }
+.rf-raison { position: absolute; left: 8px; right: 8px; bottom: calc(100% + 8px); margin: 0 !important; padding: 8px 12px; border-radius: 14px; background: #1F1F23; box-shadow: 0 6px 20px rgb(0 0 0 / .5), inset 0 0 0 1px rgb(255 255 255 / .07); color: #C7C7CC; }
+/* (4e passe, Julien : « tu peux pas mettre le logo de Leboncoin », « encore trop hautes ») — le site en LOGO (la marque de l'app,
+   src/plateformes/MarqueSite.jsx), plusieurs côte à côte ; rangée 52 px (12 à 13 articles par écran), toujours entière au doigt. */
+.rf-sites { display: inline-flex; align-items: center; gap: 4px; color: var(--rf-neutre); }
+.rf-sites .vrm-marque-site { opacity: .9; }
+.rf-b { min-height: 52px !important; padding: 6px 14px !important; gap: 11px !important; }
+.rf-ph { width: 38px !important; height: 38px !important; border-radius: 9px !important; }
+.rf-c { gap: 2px !important; }
+.rf-titre { font-size: 15px !important; line-height: 19px !important; }
+.rf-m { font-size: 12.5px !important; line-height: 16px !important; height: 16px !important; }
+.rf-num { height: 16px !important; font-size: 10.5px !important; padding: 0 5px !important; border-radius: 5px !important; margin-right: 6px !important; }
+.rf-d { gap: 2px !important; }
+.rf-prix { font-size: 15px !important; line-height: 19px !important; }
+.rf-etat { font-size: 11.5px !important; line-height: 15px !important; }
+.rf-r + .rf-r::before { left: 64px !important; }
+[data-selection] .rf-r + .rf-r::before { left: 100px !important; }
+.rf-tete { min-height: 56px !important; padding: 4px 0 !important; }

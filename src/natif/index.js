@@ -19,6 +19,10 @@ import './v4.css';   // (9 déc., v4 validée par Julien) les jetons et pièces 
 import './ordi-sobre.css';   // (14 déc., ordi-sobre) le segmenté en rail partout, la largeur de lecture à l'ordinateur — EN DERNIER
 import './boutons-parfaits.css';   // (15 déc., « version finale ») chaque bouton : retour au toucher, aucune cible sous une autre (scripts/bancs/boutons-parfaits.cjs)
 import './revolut.css';   // (21 déc., niveau Revolut) Aujourd'hui, Ventes, Annonces : relief, rayons, chiffre qui roule — EN DERNIER
+import './touches-couleur.css';   // (23 déc., décision de Julien) les petites touches sauge · glacier · sable — jamais un aplat
+import './mouvement-v5.css';   // (23 déc.) les 5 règles du mouvement (vidéo de Julien) : 200–300 ms, sortie à 70 %, depuis le toucher
+import './listes-cartes.css';   // (23 déc.) Ventes et Achats au téléphone en petites cartes
+import './origineToucher.js';   // (23 déc.) le point touché, pour la règle 3
 
 export { poserIcone, iconePosee, Glyphe, GLYPHES } from './icones.jsx';
 export { Bouton, BoutonIcone, useGesteUnique } from './Bouton.jsx';

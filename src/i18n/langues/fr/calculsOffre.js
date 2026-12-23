@@ -4,6 +4,7 @@ export default {
   "calculs.inclusCourt": "Inclus dans {offre}",
   "calculs.ecran.phrase": "Tes ventes et tes achats restent visibles, un par un.",
   "calculs.ecran.bouton": "Voir {offre}",
+  "calculs.ecran.boutonPrix": "Voir {offre} · {prix} par mois",
   "calculs.ecran.stats": "Statistiques",
   "calculs.ecran.argent": "Argent",
   "calculs.bots.groupe": "Bots d’achat"

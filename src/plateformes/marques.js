@@ -11,8 +11,8 @@
 // CSP n'autorise que 'self' ; les tracés sont ICI, recopiés tels quels) :
 //  · Vinted et eBay : Simple Icons 16.37.0 (paquet npm `simple-icons`, icons/vinted.svg
 //    et icons/ebay.svg), licence CC0-1.0, https://github.com/simple-icons/simple-icons.
-//  · Leboncoin : Simple Icons n'a pas de Leboncoin. Marque DESSINÉE pour VRM : le carré
-//    au coin replié (le « bon coin »), deux traits. Ce n'est pas le logo officiel.
+//  · Leboncoin : Simple Icons n'a pas de Leboncoin. Mot « lbc » DESSINÉ pour VRM (23 déc.),
+//    au trait. Ce n'est pas le logo officiel.
 //  · Vestiaire Collective : absent de Simple Icons. Monogramme « VC » DESSINÉ pour VRM
 //    (un V et un C de même trait, même hauteur). Ce n'est pas le logo officiel.
 // Les marques appartiennent à leurs propriétaires ; elles ne servent qu'à reconnaître
@@ -40,12 +40,15 @@ export const MARQUES = Object.freeze({
   }),
   leboncoin: Object.freeze({
     nom: 'Leboncoin',
-    // Le carré aux coins ronds dont le coin du bas, à droite, est replié vers le centre.
-    vb: [2, 2, 20, 20],
-    echelle: 0.84,
+    // (23 déc., offres-v3 — Julien : « tu peux pas mettre le logo de leboncoin », « propose mieux ») Le mot « lbc » en minuscules
+    // grasses, au trait (un l, un b, un c ouvert à droite), dessiné pour VRM : lisible dès 14 px, monochrome comme les autres (aucune
+    // couleur de marque, pas d'orange). Le carré au coin replié d'avant ne se reconnaissait pas. Ce n'est pas le logo officiel.
+    vb: [0.9, 5.8, 20.4, 12.2],
+    echelle: 0.8,
     elements: Object.freeze([
-      { trait: 2, d: 'M12 21H7.5A4.5 4.5 0 0 1 3 16.5v-9A4.5 4.5 0 0 1 7.5 3h9A4.5 4.5 0 0 1 21 7.5V12' },
-      { trait: 2, plein: true, d: 'M12 12h9l-9 9z' },
+      { trait: 2.2, d: 'M2.1 7V16.7' },
+      { trait: 2.2, d: 'M5.6 7V16.7M5.6 13.7a3 3 0 1 0 6 0a3 3 0 1 0 -6 0' },
+      { trait: 2.2, d: 'M20.03 11.4A3 3 0 1 0 20.03 16' },
     ]),
   }),
   ebay: Object.freeze({

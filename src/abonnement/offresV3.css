@@ -1,0 +1,246 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   L'ÉCRAN OFFRES, 3e JET (23 déc. soir) — src/abonnement/OffresV3.jsx.
+   Le style de SON app : noir profond #0B0B0D, cartes anthracite #1A1A1D très arrondies (24), gros chiffres blancs très
+   gras, libellés gris #8E8E93, pilule segmentée, le BLANC est l'accent. Couleur : SEULEMENT de petites touches — un rond
+   d'icône teinté à 14 %, une pastille, un point —, jamais un aplat, jamais un fond de carte coloré.
+   Les teintes (palette « touches », désaturées, AA sur #0B0B0D et #1A1A1D) :
+     sauge   #8FCCA9  ce que tu gagnes (argent, bénéfice, fait)
+     glacier #8DC3D6  ce qui tourne seul (automatique, en route)
+     sable   #D9BF8C  l'offre de lancement, un geste à faire
+   ════════════════════════════════════════════════════════════════════════════ */
+.o3 {
+  --o3-fond: #F2F2F4; --o3-carte: #FFFFFF; --o3-carte-2: #ECECEF; --o3-pilule: #FFFFFF; --o3-piste: #E4E4E8;
+  --o3-encre: #000; --o3-texte: #1C1C1E; --o3-gris: #6B6B72; --o3-gris-3: #AEAEB4; --o3-trait: #E4E4E8;
+  --o3-plein: #000; --o3-sur-plein: #FFF; --o3-bouton: #E4E4E8; --o3-sur-bouton: #000;
+  --o3-sauge: #29734E; --o3-glacier: #1D6E82; --o3-sable: #6E6418; --o3-neutre: #3A3A3F; --o3-teinte-fond: 12%;
+  --o3-ombre: 0 1px 2px rgb(0 0 0 / .04), 0 8px 24px rgb(0 0 0 / .06);
+  /* l'alias pour le comparatif réutilisé (offresDetail.css) */
+  color: var(--o3-texte); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; text-align: left;
+}
+:root[data-theme="dark"] .o3, .o3[data-od-theme="sombre"] {
+  --o3-fond: #0B0B0D; --o3-carte: #1A1A1D; --o3-carte-2: #242428; --o3-pilule: #303035; --o3-piste: #1A1A1D;
+  --o3-encre: #FFF; --o3-texte: #F2F2F4; --o3-gris: #8E8E93; --o3-gris-3: #55555B; --o3-trait: #2A2A2F;
+  --o3-plein: #F5F5F7; --o3-sur-plein: #0B0B0D; --o3-bouton: #2C2C31; --o3-sur-bouton: #FFF;
+  --o3-sauge: #9ED7B5; --o3-glacier: #9BD1E1; --o3-sable: #DAC593; --o3-neutre: #C7C7CC; --o3-teinte-fond: 17%;
+  --o3-ombre: none;
+}
+.o3 *, .o3 *::before, .o3 *::after { box-sizing: border-box; }
+.o3 button { font: inherit; }
+.o3-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ── En-tête ── */
+.o3-tete { padding: 8px 4px 18px; }
+.o3-titre { margin: 0; font-size: 34px; line-height: 40px; font-weight: 800; letter-spacing: -.03em; color: var(--o3-encre); }
+.o3-sous { margin: 6px 0 0; font-size: 16px; line-height: 21px; color: var(--o3-gris); }
+.o3-h { margin: 36px 4px 12px; font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -.015em; color: var(--o3-encre); }
+.o3-carte { background: var(--o3-carte); border-radius: 24px; box-shadow: var(--o3-ombre); }
+
+/* ── Les teintes : un rond d'icône, une pastille, un point ── */
+[data-teinte] { --t: var(--o3-neutre); }
+[data-teinte="sauge"] { --t: var(--o3-sauge); }
+[data-teinte="glacier"] { --t: var(--o3-glacier); }
+[data-teinte="sable"] { --t: var(--o3-sable); }
+.o3-ic { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 999px; color: var(--t); background: color-mix(in srgb, var(--t) var(--o3-teinte-fond), transparent); }
+.o3-ic[data-teinte="neutre"] { background: color-mix(in srgb, var(--o3-encre) 8%, transparent); }
+.o3-ic .n-glyphe { display: inline-flex; }
+.o3-point { display: inline-block; width: 7px; height: 7px; border-radius: 999px; background: var(--t); margin-right: 8px; vertical-align: 1px; }
+
+/* ── Mensuel / Annuel : la pilule de l'app (Jour · Semaine · Mois) ── */
+.o3-periode { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 4px; border-radius: 999px; background: var(--o3-piste); margin: 0 0 16px; }
+.o3-periode button, .o3-seg button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: 999px; font-size: 16px; font-weight: 500; color: var(--o3-gris); transition: background 180ms ease-out, color 180ms ease-out; -webkit-tap-highlight-color: transparent; }
+.o3-periode button[aria-pressed="true"], .o3-seg button[aria-pressed="true"] { background: var(--o3-pilule); color: var(--o3-encre); font-weight: 700; }
+.o3-periode button:focus-visible, .o3-seg button:focus-visible { outline: 2px solid var(--o3-encre); outline-offset: -2px; }
+.o3-remise { display: inline-flex; align-items: center; min-height: 20px; padding: 0 7px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--o3-sauge); background: color-mix(in srgb, var(--o3-sauge) var(--o3-teinte-fond), transparent); }
+
+/* ── Carte d'offre ── */
+.o3-offre { display: flex; flex-direction: column; padding: 20px 20px 20px; margin: 0 0 12px; }
+.o3-offre[data-reco] { box-shadow: var(--o3-ombre), inset 0 0 0 1.5px color-mix(in srgb, var(--o3-encre) 70%, transparent); }
+.o3-offre-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; }
+.o3-offre-h b { font-size: 19px; line-height: 24px; font-weight: 700; color: var(--o3-encre); letter-spacing: -.01em; }
+.o3-etq { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: var(--o3-carte-2); color: var(--o3-gris); white-space: nowrap; }
+.o3-etq[data-fort] { background: var(--o3-encre); color: var(--o3-carte); }
+.o3-pourqui { margin: 2px 0 0; font-size: 15px; line-height: 20px; color: var(--o3-gris); }
+.o3-prix { display: flex; align-items: baseline; gap: 3px; margin-top: 14px; font-size: 40px; line-height: 44px; font-weight: 800; letter-spacing: -.035em; color: var(--o3-encre); }
+.o3-prix small { font-size: 16px; font-weight: 600; letter-spacing: 0; color: var(--o3-gris); }
+.o3-prix-g { font-size: 60px; line-height: 62px; letter-spacing: -.045em; }
+.o3-prix-g small { font-size: 20px; }
+.o3-sousprix { margin: 4px 0 0; font-size: 14px; line-height: 19px; color: var(--o3-gris); }
+.o3-fondateur { margin: 10px 0 0; font-size: 14px; line-height: 19px; font-weight: 600; color: var(--o3-texte); }
+.o3-gains { list-style: none; margin: 18px 0 0; padding: 16px 0 0; display: grid; gap: 12px; border-top: 1px solid var(--o3-trait); }
+.o3-gains li { display: flex; align-items: center; gap: 12px; font-size: 16px; line-height: 21px; color: var(--o3-texte); }
+.o3-sans { margin: 12px 0 0 44px; font-size: 14px; line-height: 19px; color: var(--o3-gris); }
+.o3-offre-pied { margin-top: 20px; }
+.o3-offre[data-bientot] { opacity: .7; }
+
+/* ── Boutons : un seul plein (blanc), les autres anthracite ── */
+.o3-btn-plein, .o3-btn, .o3-lien { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; padding: 0 20px; border-radius: 18px; font-size: 17px; font-weight: 600; text-align: center; transition: transform 90ms ease-out; -webkit-tap-highlight-color: transparent; }
+.o3-btn-plein { background: var(--o3-plein); color: var(--o3-sur-plein); }
+.o3-btn { background: var(--o3-bouton); color: var(--o3-sur-bouton); }
+.o3-btn[disabled] { cursor: default; color: var(--o3-gris); }
+.o3-lien { min-height: 44px; color: var(--o3-encre); font-weight: 600; }
+.o3-btn-plein:active, .o3-btn:not([disabled]):active { transform: scale(.98); }
+.o3-btn-plein:focus-visible, .o3-btn:focus-visible, .o3-lien:focus-visible { outline: 2px solid var(--o3-encre); outline-offset: 3px; }
+.o3-btn .n-glyphe { color: var(--o3-gris); }
+.o3-puis { margin: 10px 0 0; text-align: center; font-size: 13.5px; line-height: 18px; color: var(--o3-gris); }
+
+/* ── Ligne compacte (Gratuit, Vinted + eBay) ── */
+.o3-compacte { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 72px; padding: 14px 18px 14px 20px; margin: 0 0 12px; background: var(--o3-carte); border-radius: 24px; color: var(--o3-gris-3); }
+.o3-compacte[disabled] { cursor: default; }
+.o3-compacte-g { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.o3-compacte-g b { font-size: 17px; line-height: 22px; font-weight: 700; color: var(--o3-encre); }
+.o3-compacte-p { margin-left: 8px; font-weight: 600; color: var(--o3-gris); }
+.o3-compacte-g small { font-size: 14px; line-height: 19px; color: var(--o3-gris); }
+.o3-compacte:focus-visible { outline: 2px solid var(--o3-encre); outline-offset: 2px; }
+.o3-note { margin: 4px 4px 0; font-size: 13.5px; color: var(--o3-gris); text-align: center; }
+
+/* ── Variante B : la pilule des offres, le prix d'affiche, les tuiles ── */
+.o3-seg { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 4px; border-radius: 999px; background: var(--o3-piste); }
+.o3-seg button { font-size: 15.5px; }
+.o3-heros { padding: 26px 4px 4px; }
+.o3-heros-n { font-size: 17px; line-height: 22px; color: var(--o3-gris); }
+.o3-heros-p { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.o3-heros .o3-prix-g { font-size: 84px; line-height: 86px; margin-top: 6px; }
+.o3-heros .o3-prix-g small { font-size: 22px; }
+.o3-apercu { margin: 22px 0 0; padding: 16px; }
+.o3-h-p { margin-top: 28px; }
+.o3-tuiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.o3-tuile { display: flex; flex-direction: column; gap: 12px; min-height: 118px; padding: 16px 16px 16px; }
+.o3-tuile .o3-ic { width: 38px; height: 38px; }
+.o3-tuile span:last-child { font-size: 15.5px; line-height: 20px; font-weight: 600; color: var(--o3-encre); }
+.o3-sans-b { margin: 12px 4px 0; }
+.o3-pied-b { margin: 22px 0 16px; }
+
+/* ── Les mini-écrans de l'app ── */
+.o3-piste { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -16px; padding: 0 16px 4px; scroll-padding: 16px; }
+.o3-piste::-webkit-scrollbar { display: none; }
+.o3-gain { flex: 0 0 74%; scroll-snap-align: start; display: flex; flex-direction: column; padding: 14px 14px 18px; }
+.o3-gain-t { margin: 16px 4px 0; font-size: 17px; line-height: 22px; font-weight: 700; color: var(--o3-encre); }
+.o3-gain-s { margin: 4px 4px 0; font-size: 14.5px; line-height: 19px; color: var(--o3-gris); }
+.o3-gain-o { align-self: flex-start; margin: 14px 4px 0; font-size: 12.5px; font-weight: 600; color: var(--o3-gris); padding: 3px 9px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--o3-trait); }
+.o3-ill { position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 112px; padding: 12px; border-radius: 16px; background: var(--o3-fond); overflow: hidden; }
+.o3-apercu .o3-ill { background: transparent; padding: 0; min-height: 0; }
+.o3-ill-r { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.o3-ill-pale { opacity: .5; }
+.o3-ill-col { justify-content: space-between; }
+.o3-ill-v { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; color: var(--o3-gris); background: linear-gradient(150deg, color-mix(in srgb, var(--o3-encre) 16%, transparent), color-mix(in srgb, var(--o3-encre) 6%, transparent)); }
+.o3-ill-l { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.o3-ill-l b { font-size: 13.5px; line-height: 18px; font-weight: 600; color: var(--o3-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.o3-ill-l i { font-style: normal; font-size: 12px; line-height: 16px; color: var(--o3-gris); }
+.o3-ill-p { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--t); background: color-mix(in srgb, var(--t) var(--o3-teinte-fond), transparent); white-space: nowrap; }
+.o3-ill-h { font-size: 12px; color: var(--o3-gris); }
+.o3-ill-chiffre { display: flex; flex-direction: column; gap: 2px; }
+.o3-ill-chiffre small { font-size: 12.5px; color: var(--o3-gris); }
+.o3-ill-chiffre b { font-size: 28px; line-height: 32px; font-weight: 800; letter-spacing: -.03em; color: var(--o3-encre); }
+.o3-ill-chiffre b[data-teinte] { color: var(--t); }
+.o3-ill-barres { display: flex; align-items: flex-end; gap: 6px; height: 46px; }
+.o3-ill-barres span { flex: 1; border-radius: 5px 5px 2px 2px; background: color-mix(in srgb, var(--o3-encre) 18%, transparent); }
+.o3-ill-barres span[data-fin] { background: var(--o3-encre); }
+.o3-ill-anneau { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--o3-encre); }
+
+/* ── En un coup d'œil ── */
+.o3-coup { padding: 6px 0 4px; }
+.o3-coup-r { display: grid; grid-template-columns: minmax(0, 1fr) 58px 64px 64px; align-items: center; min-height: 48px; padding: 0 10px 0 16px; }
+.o3-coup-r + .o3-coup-r { border-top: 1px solid var(--o3-trait); }
+.o3-coup-e { min-height: 52px; }
+.o3-coup-o { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6px 0; }
+.o3-coup-o b { font-size: 12px; line-height: 15px; font-weight: 600; color: var(--o3-gris); }
+.o3-coup-o[data-reco] b { color: var(--o3-encre); }
+.o3-coup-o small { font-size: 13px; line-height: 17px; font-weight: 700; color: var(--o3-encre); }
+.o3-coup-l { font-size: 14.5px; line-height: 19px; color: var(--o3-texte); padding: 8px 8px 8px 0; }
+.o3-cc { display: flex; align-items: center; justify-content: center; min-height: 32px; font-size: 12.5px; font-weight: 600; color: var(--o3-encre); text-align: center; }
+.o3-cc-t { line-height: 15px; }
+.o3-non { color: var(--o3-gris-3); display: inline-flex; }
+.o3-oui { color: var(--o3-encre); display: inline-flex; }
+.o3-coup + .o3-btn { margin-top: 12px; }
+
+/* ── Sans surprise, questions ── */
+.o3-conf { list-style: none; margin: 0; padding: 6px 0; }
+.o3-conf li { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 16px; font-size: 16px; line-height: 21px; }
+.o3-conf li + li { border-top: 1px solid var(--o3-trait); margin-left: 62px; padding-left: 0; }
+.o3-conf li + li .o3-ic { margin-left: -46px; }
+.o3-faq { padding: 4px 0; }
+.o3-faq-i + .o3-faq-i { border-top: 1px solid var(--o3-trait); }
+.o3-faq-i button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; padding: 10px 16px; font-size: 16px; line-height: 21px; color: var(--o3-texte); }
+.o3-faq-i button:focus-visible { outline: 2px solid var(--o3-encre); outline-offset: -2px; border-radius: 20px; }
+.o3-faq-c { color: var(--o3-gris-3); display: inline-flex; transition: transform 180ms ease-out; }
+.o3-faq-i button[aria-expanded="true"] .o3-faq-c { transform: rotate(90deg); }
+.o3-faq-i p { margin: -4px 16px 14px; font-size: 15px; line-height: 21px; color: var(--o3-gris); }
+
+/* ── Téléphone / ordinateur ── */
+.o3-ordi, .o3-ordi-bloc { display: none; }
+@media (min-width: 900px) {
+  .o3 { max-width: 1240px; margin: 0 auto; }
+  .o3-tel { display: none; }
+  .o3-tete { text-align: center; padding: 24px 0 22px; }
+  .o3-titre { font-size: 44px; line-height: 50px; }
+  .o3-sous { font-size: 18px; }
+  .o3-periode { max-width: 340px; margin: 0 auto 28px; }
+  .o3-ordi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+  .o3-ordi .o3-offre { margin: 0; padding: 24px; }
+  .o3-ordi .o3-offre-pied { margin-top: auto; padding-top: 24px; }
+  .o3-ordi .o3-prix-g { font-size: 52px; line-height: 56px; }
+  .o3-ordi .o3-gains { margin-bottom: 4px; }
+  .o3-ordi-bloc { display: block; }
+  .o3-ordi-bloc .od { --od-fond: #0B0B0D; }
+  .o3-h { font-size: 26px; line-height: 32px; margin-top: 56px; }
+  .o3-piste { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; overflow: visible; margin: 0; padding: 0; }
+  .o3-piste > .o3-gain { grid-column: span 2; }
+  .o3-piste > .o3-gain:nth-child(n+4) { grid-column: span 3; }
+  .o3-gain { flex: none; }
+  .o3-bas { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+}
+@media (prefers-reduced-motion: reduce) { .o3 * { transition: none !important; } }
+
+/* (variante B) la période sous le prix, en petit ; l'offre d'abord */
+.o3-b .o3-tel .o3-seg { margin-top: 2px; }
+.o3-periode-petit .o3-periode { display: inline-grid; grid-template-columns: auto auto; margin: 14px 0 0; padding: 3px; }
+.o3-periode-petit .o3-periode button { min-height: 44px; padding: 0 14px; font-size: 14.5px; }
+.o3-periode-petit + .o3-sousprix { margin-top: 10px; }
+.o3-heros-n { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.o3-apercu .o3-ill { padding: 2px 4px; }
+.o3-ill-barres span { max-width: 26px; }
+.o3-ill-barres { justify-content: space-between; }
+@media (max-width: 899px) { .o3-ordi-seul { display: none; } }
+
+.o3-ill-calc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.o3-ill-calc span { display: flex; flex-direction: column; gap: 1px; font-size: 14px; line-height: 18px; font-weight: 600; color: var(--o3-encre); }
+.o3-ill-calc i { font-style: normal; font-size: 11.5px; font-weight: 500; color: var(--o3-gris); }
+.o3-b .o3-tuiles { margin-top: 14px; }
+.o3-b .o3-h-p { margin-top: 26px; font-size: 19px; line-height: 24px; }
+.o3-tuile { min-height: 104px; }
+.o3-heros .o3-prix-g { line-height: 80px; }
+.o3-periode-petit .o3-periode { margin-top: 6px; }
+.o3-ic svg { stroke-width: 1.8; }
+@media (min-width: 900px) {
+  .o3-ordi .o3-pourqui { min-height: 40px; }
+  .o3-ordi .o3-prix, .o3-ordi .o3-prix-g { font-size: 48px; line-height: 52px; margin-top: 10px; }
+  .o3-ordi .o3-prix small, .o3-ordi .o3-prix-g small { font-size: 17px; }
+  .o3-ordi .o3-offre-pied .o3-puis { min-height: 36px; }
+  .o3-ordi .o3-offre:not([data-reco]) .o3-offre-pied { padding-bottom: 46px; }
+}
+.o3-gain, .o3-ill, .o3-ill-r { min-width: 0; }
+@media (max-width: 899px) { .o3-gain { flex-basis: 76%; max-width: 76%; } .o3-gain-o { margin-top: auto; } .o3-gain-s { margin-bottom: 14px; } }
+@media (max-width: 899px) { .o3-gain { flex-basis: 84%; max-width: 84%; } }
+.o3-ill-l i { white-space: nowrap; }
+.o3-ill-v { width: 36px; height: 36px; }
+.o3-ill-p { padding: 0 8px; font-size: 11.5px; gap: 4px; }
+.o3-ill-l { flex: 1 1 auto; }
+.o3-ill-l b { min-width: 0; }
+
+/* ── 4e passe : la synthèse de l'étude des pages d'offres (titre = résultat, « 2 mois offerts », fondateur hors carte, frise de l'essai) ── */
+.o3 .o3-sur { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--o3-gris, #8E8E93); }
+.o3 .o3-enplus { margin: 16px 0 -4px; font-size: 13px; font-weight: 600; color: var(--o3-gris, #8E8E93); }
+.o3 .o3-fond { display: flex; align-items: center; gap: 8px; margin: 2px 4px 0; font-size: 14px; line-height: 20px; color: #AEAEB2; }
+.o3 .o3-fond .o3-point { flex: none; }
+.o3 .o3-frise { list-style: none; margin: 0; padding: 6px 16px; display: flex; flex-direction: column; position: relative; }
+.o3 .o3-frise li { display: flex; align-items: center; gap: 14px; min-height: 56px; position: relative; }
+.o3 .o3-frise li + li::after { content: ""; position: absolute; left: 17px; top: -12px; height: 18px; width: 1.5px; background: #2E2E33; }
+.o3 .o3-frise li span:last-child { display: flex; flex-direction: column; }
+.o3 .o3-frise b { font-size: 15.5px; font-weight: 600; color: #F2F2F4; }
+.o3 .o3-frise small { font-size: 14px; color: #8E8E93; }
+.o3 .o3-ordi-duo { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center; }
+@media (min-width: 900px) { .o3 .o3-ordi { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } .o3 .o3-ordi-suite { display: flex; flex-direction: column; gap: 8px; } }
+@media (min-width: 900px) { .o3 .o3-ordi-suite { margin-top: 16px; } .o3 .o3-offre[data-o3-offre="gratuit"] .o3-offre-pied { padding-bottom: 28px; } }
+.o3 .o3-fond { align-items: baseline; } .o3 .o3-fond .o3-point { transform: translateY(-2px); }
+
