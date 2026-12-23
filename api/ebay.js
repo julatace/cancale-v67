@@ -32,6 +32,7 @@ import { gardePrixRegle, gardePhrase } from './_lib/garde-prix-regle.js';
 import {creerGestionEbay,lireXmlEbay} from './_lib/ebay-gestion.js';
 import {creerApresVenteEbay,annulerCommandeRangee} from './_lib/ebay-apres-vente.js';
 import { vendeurExige, baseCloisonnee } from './_lib/session.js';
+import { corsExtension } from './_lib/cors-extension.js';   // (23 déc.) Orion : préalable des appels de l'extension
 import { accesVendeur } from './_lib/abonnement.js';
 import { accesDeRequete, planServeur } from './_lib/offres-serveur.js';   // (21 déc., offres finales) le CRM : Tout VRM seul
 import { droitsDuPlan, plateformeDansOffre } from './_lib/plan-regle.js';
@@ -2982,5 +2983,8 @@ export default async function handler(req, res) {
   if (mode === 'callback') return handleCallback(req, res);
   // (4 déc., lot ebay-temps-reel) eBay PRÉVIENT (Platform Notifications, signées) : api/_lib/ebay-direct-route.js.
   if (mode === 'direct') return handleDirect(req, res);
+  // (23 déc., train ext 17) Orion : préalable CORS des appels de l'extension (membres exclus, `crmexclure`, 5.781) — les routes
+  // appelées par eBay lui-même (deletion, callback, direct) restent au-dessus, sans CORS.
+  if (corsExtension(req, res)) return;
   return _quotaEbay.run({ quota: false }, () => handleApp(req, resAvecQuota(res)));
 }

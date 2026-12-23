@@ -48,7 +48,9 @@ function decls(APP, noms) {
 const NOMS = ['cleNum', 'NUM_OK', 'numDeSkuEbay','skuEbayDe','traductionAnnonce','numeroExterne','PANNE_NUMEROS', 'ficheAVerifier', 'normTitle', 'LIENS_EBAY', '_depuisEbay', '_fichesEbayMemo', 'fichesPourEbay', 'lienEbay', 'numEbayLu','numLigneEbay', 'CLE_COMPTE_EBAY', 'corpsCompteEbay', 'commandeEbayEngagee', 'doublesVenteEbay', 'PAS_UNE_VENTE',
   'etatsVentesFrais', 'etatRevient', 'preuvesVentesVinted', 'capListeVentes', 'lireVentesVintedProuvees', 'SEL_BORDEREAUX_CAPTES', 'lireBordereauxCaptes', 'lirePreuvesVenteVinted', 'detailRetraitAuto', 'comptesAJuger', 'preuvesParTransaction', 'preuvesParBordereau', 'ventesParCompteDe', 'venteEnCoursPreuve', 'PREUVE_PAR_VISITE', 'isOnlineListing', 'dateMiseEnLigneMs', 'lireAnnoncesVintedEnLigne',
   'retraitsEbayAutoPermis', 'passageRetraitEbayAuto', 'EBAY_DEJA_TERMINEE', '__retraitEbayAutoEnVol', '__retraitEbayAutoTentes',
-  'retirerEbayAuto', 'resultatReviseEbay', 'prixAchatDe', 'LISTE_VENTES_FRAICHE_MS', 'noterRetraitAutoIncertain'];
+  'retirerEbayAuto', 'resultatReviseEbay', 'prixAchatDe', 'LISTE_VENTES_FRAICHE_MS', 'noterRetraitAutoIncertain',
+  // (23 déc., en-verification) « en vente » exclut une annonce en vérification chez Vinted : la règle partagée <verification-regle>.
+  'texteAlerteVerif', 'alerteVerifLue', 'enVerificationLue'];
 
 // Un contexte NEUF par scénario : `retirerEbayAuto` garde en mémoire, par
 // ouverture de l'app, les annonces déjà tentées.

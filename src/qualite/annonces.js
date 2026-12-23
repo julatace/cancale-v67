@@ -29,6 +29,7 @@
 //    (séparateur « ; », BOM, pour Excel en français) et un JSON, dans un ZIP sans compression (les photos sont déjà en
 //    JPEG). Ce qui manque est COMPTÉ (`photos_manquantes`, description « pas lue ») — jamais un champ inventé.
 // ══════════════════════════════════════════════════════════════════════════════
+import { jourParis } from '../dateParis.js';
 import { photosEnDouble, numerosEnExemplaires } from '../photoEnDouble.js';
 import { clePhoto as clePhotoFichier } from '../visionneuse.js';
 
@@ -79,7 +80,8 @@ export const COLONNES_EXPORT = ['plateforme', 'compte', 'id', 'numero', 'titre',
   'lien', 'mise_en_ligne', 'lu_le', 'photos', 'photos_fichiers', 'photos_manquantes'];
 const prixLu = (p) => { const v = p && typeof p === 'object' ? p.amount : p; const n = Number(String(v == null ? '' : v).replace(',', '.')); return v != null && String(v).trim() !== '' && Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null; };
 const devise = (p) => (p && typeof p === 'object' && /^[A-Z]{3}$/.test(String(p.currency_code || '')) ? String(p.currency_code) : (prixLu(p) != null ? 'EUR' : ''));
-const iso = (ms) => (Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 10) : '');
+// Le jour à l'heure de Paris (une annonce mise en ligne à 0 h 30 n'est jamais datée la veille).
+const iso = (ms) => (Number.isFinite(ms) ? jourParis(ms) : '');
 const texte = (v, n = 5000) => (v == null ? '' : String(typeof v === 'object' ? (v.title || v.name || '') : v)).slice(0, n);
 // Un nom de fichier sûr : « 0042_Nike_Air_Max_1.jpg » (N° ou identifiant, titre court, rang de la photo).
 export const nomSur = (s, n = 40) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, n);

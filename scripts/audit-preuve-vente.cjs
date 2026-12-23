@@ -319,8 +319,11 @@ const RESERVEES = ['5.169.0', '5.171.0'];   // chantier extension (wf_4d08d5c8-e
   console.log('\n1 bis. PERSONNE D\'AUTRE NE JUGE « VENDUE » SUR LES TRANSACTIONS (§11)');
   await essaie('lecteurs', () => {
     const sansCom = (src) => src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).replace(/(^|[^:])\/\/[^\n]*/g, (m, p1) => p1 + ' '.repeat(Math.max(0, m.length - p1.length)));
+    // Sûr face aux chaînes : un commentaire de ligne (en début de ligne ou après un blanc) ; un bloc seulement s'il OUVRE la ligne.
+    const sansComSur = (src) => src.replace(/^\s*\/\*[\s\S]*?\*\//gm, (m) => m.replace(/[^\n]/g, ' ')).split('\n').map((l) => l.replace(/^\s*\/\/.*$/, '').replace(/\s\/\/ .*$/, '')).join('\n');
+    void sansCom;
     const fautes = (src, permis) => {
-      const code = sansCom(src), lignes = code.split('\n'), out = [];
+      const code = sansComSur(src), lignes = code.split('\n'), out = [];
       lignes.forEach((l, i) => {
         if (!/_txn_/.test(l) || !/(^|[^_\w])status_title/.test(l)) return;   // `ship_status_title` est l'état du COLIS, pas de la commande
         let fn = '?';
@@ -329,7 +332,11 @@ const RESERVEES = ['5.169.0', '5.171.0'];   // chantier extension (wf_4d08d5c8-e
       });
       return out;
     };
-    const fa = fautes(APP, ['lirePreuvesVenteVinted']), fe = fautes(EXT, ['lireVentesProuvees', 'capterPreuvesVente', 'bilanAutoDe']);   // 5.437 : bilanAutoDe passe la projection à `preuvesParTransaction` (la règle partagée), sans juger lui-même
+    // (23 déc.) `carteListes` (le panneau, 5.583) relit la transaction de CHAQUE vente de SA liste pour l'état le plus frais, par la
+    // règle partagée `etatVenteFrais` → `etatVenteCarte` (jugée par audit-commandes-fiables) : il ne « prouve » rien d'autre que la
+    // ligne affichée. Il était là depuis le 8 déc. mais caché à ce contrôle par un `'/*'` dans une chaîne (le retrait des
+    // commentaires avalait 4 000 lignes) : le retrait des commentaires est maintenant sûr (sansComSur) et le lecteur est NOMMÉ.
+    const fa = fautes(APP, ['lirePreuvesVenteVinted']), fe = fautes(EXT, ['lireVentesProuvees', 'capterPreuvesVente', 'bilanAutoDe', 'carteListes']);   // 5.437 : bilanAutoDe passe la projection à `preuvesParTransaction` (la règle partagée), sans juger lui-même
     dit(!fa.length, 'dans l\'app, seul `lirePreuvesVenteVinted` lit l\'état des transactions pour dire « vendue »', fa.join(' · '));
     dit(!fe.length, 'dans l\'extension, seuls `lireVentesProuvees` et `capterPreuvesVente` le lisent', fe.join(' · '));
   });

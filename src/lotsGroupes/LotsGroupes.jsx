@@ -6,16 +6,16 @@
 // recalcule tout, compare la liste et le prix VUS ici et refuse s'ils ont changé ; exclusions, rythme, plafonds, captcha.
 // Rien d'automatique. Trois états : undefined (on lit) · null (pas su : rien n'est montré comme « aucun ») · la ligne lue.
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { Groupe, Rangee, Bouton } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { AUTH, CLOISONNE, SUPABASE_URL, sbAuth, withOwner, askConfirm } from '../App.jsx';
 import { lireLigne } from '../ligneCas.js';
 import { envoyerGeste, usePeutAgir } from '../agir/porte.js';
-import { texteRaison } from '../agir/Agir.jsx';
+import { texteCourt } from '../agir/Agir.jsx';   // la ligne courte (audit-agir-boutons), jamais le paragraphe
 
 const ctxLigne = () => ({ url: SUPABASE_URL, entetes: sbAuth, avecOwner: withOwner, owner: AUTH.user && AUTH.user.id, cloisonne: CLOISONNE });
-const eur = (c) => (Number.isFinite(c) ? (c / 100).toLocaleString(undefined, { style: 'currency', currency: 'EUR' }) : '—');
+const eur = (c) => (Number.isFinite(c) ? (c / 100).toLocaleString(localeCourante(), { style: 'currency', currency: 'EUR' }) : '—');
 // Un lot montrable : la personne par son n°, 2 à 10 articles par identité, un prix calculé au-dessus du plancher.
 export function lotsMontrables(d) {
   const l = d && Array.isArray(d.lots) ? d.lots : [];
@@ -47,7 +47,7 @@ export default function LotsGroupes({ uid }) {
         return <Rangee key={g.receiver} titre={g.pseudo || '—'} sousTitre={tr('lotg.sous', { n: g.items.length, prix: eur(g.prixC), somme: eur(g.sommeC) })}
           note={g.items.map((x) => x.titre || x.itemId).join(' · ')} attrs={{ 'data-lotg-lot': g.receiver, 'data-lotg-prix': g.prixC, 'data-lotg-etat': e || '' }}
           pied={e === 'parti' ? <span data-lotg-parti="">{tr('lotg.parti')}</span>
-            : <Bouton indisponible={!porte.ok} raison={porte.ok ? '' : texteRaison(porte)} onClick={porte.ok ? () => envoyer(g) : undefined} attrs={{ 'data-lotg-envoyer': g.receiver, 'data-lotg-permis': porte.ok ? 'oui' : 'non' }}>{e === 'refus' ? tr('lotg.refus') : tr('lotg.envoyer')}</Bouton>}/>;
+            : <Bouton indisponible={!porte.ok} raison={porte.ok ? '' : texteCourt(porte)} onClick={porte.ok ? () => envoyer(g) : undefined} attrs={{ 'data-lotg-envoyer': g.receiver, 'data-lotg-permis': porte.ok ? 'oui' : 'non' }}>{e === 'refus' ? tr('lotg.refus') : tr('lotg.envoyer')}</Bouton>}/>;
       })}
     </Groupe>
     <Pourquoi attrs={{ 'data-lotg-pourquoi': '' }}>{tr('lotg.pourquoi')}</Pourquoi>

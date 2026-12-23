@@ -39,7 +39,7 @@ import { cadenceDe } from '../reglagesAutoLigne.js';
 import FavorisMessages from '../messages/FavorisMessages.jsx';
 import { programmer as programmerFavoris, trierProgramme } from '../messages/favorisMessages.js';
 // 5.783 (`lotgroupe`) : les lots à proposer (la liste de l'extension, l'envoi par la file sur SON toucher), à la demande.
-const LotsGroupes = React.lazy(() => import('../lotsGroupes/LotsGroupes.jsx'));
+const LotsGroupes = lazySur(() => import('../lotsGroupes/LotsGroupes.jsx'));   // jamais un React.lazy nu (audit-ouverture)
 const CLE_PROGRAMME = 'vrm_favoris_programme';
 // Les conversations de CE compte, au moment de l'envoi programmé : l'identifiant de l'autre personne et l'instant du dernier
 // mouvement, avec l'heure de la lecture (`capturedAt`). Ratée ⇒ null (« pas su » : rien ne part).

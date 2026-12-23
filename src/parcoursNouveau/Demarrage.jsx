@@ -12,6 +12,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { pageExtensionsIci } from '../navigateurExtension.js';   // (23 déc.) la page des extensions de CE navigateur
 import { useLangue } from '../i18n/react.js';
 import { Groupe, Rangee, Bouton, Pastille, Progression } from '../natif/index.js';
 import { MarqueSite } from '../plateformes/MarqueSite.jsx';   // (15 déc.) la marque unique
@@ -188,7 +189,7 @@ function PasAPas({ pas, nav }) {
     <Groupe titre={tr('dm.pas.groupe')} attrs={{ 'data-dm-pas': pas.join(',') }}>
       {pas.map((k, i) => <div key={k} className="dm-pas" data-dm-pas-etape={k}>
         <PasImage cle={k}/>
-        <p className="dm-pas-texte"><span className="dm-num" aria-hidden="true">{i + 1}</span>{tr('dm.pas.' + k, { nav: nav || 'Chrome' })}</p>
+        <p className="dm-pas-texte"><span className="dm-num" aria-hidden="true">{i + 1}</span>{tr('dm.pas.' + k, { nav: nav || 'Chrome', page: pageExtensionsIci() })}</p>
       </div>)}
     </Groupe>
   );
