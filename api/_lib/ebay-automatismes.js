@@ -43,6 +43,8 @@ import { offresEbay, lireXmlEbay } from './ebay-gestion.js';
 import { exclusDuSite, cleAcheteur } from './ebay-crm-regle.js';   // (28 nov., lot ebay-crm) la liste d'exclusion, toutes plateformes
 import { marcheDuCompte, lienAnnonce } from './ebay-marches.js';
 import { regleBaisseDe, baisseDue } from '../../src/reglesAuto.js';
+// (22 déc., bilan-vacances) Le mode vacances / « Tout arrêter » de l'app : le passage horaire ne touche pas un vendeur en pause.
+import { pauseServeur, CLE_PAUSE } from '../../src/pauseVacances.js';
 import { palierSuivant } from '../../src/negociationPaliers.js';
 import { seuilMiniEbay, jugerSeuil, seuilsARetirer } from '../../src/ebay/automatismes.js';   // (4 déc., F1) E7 : le seuil natif = SON prix mini
 import { reglagesCompte, avecReglages, allumes, unAllume, regleBaissePour, reglagesPaliersPour, planchersDit, plancherEbay, presente, majorationDe,
@@ -628,10 +630,14 @@ export async function passageAutomatismesEbay({ lire, lireDonnee, modifierDonnee
   // (5 déc., chantier « milliers de vendeurs ») L'ordre TOURNE à chaque passage : jamais les mêmes vendeurs
   // en dernier, coupés par le budget à chaque fois (api/_lib/cron-lots.js, `ordreDuJour`).
   const vendeurs = ordreDuJour(rows.map((r) => r && r.owner).filter((o) => typeof o === 'string' && !exclus.includes(o)), 'ebayauto|' + creneauPassage(maintenant, 3600000));
-  const b = { fait: true, vendeurs: vendeurs.length, traites: 0, comptes: 0, gestes: 0, baisse: 0, offres: 0, paliers: 0, relance: 0, seuil: 0, vinted: 0, incertains: 0, refus: 0, echecs: 0, budgetAtteint: false };
+  const b = { fait: true, vendeurs: vendeurs.length, traites: 0, comptes: 0, gestes: 0, baisse: 0, offres: 0, paliers: 0, relance: 0, seuil: 0, vinted: 0, incertains: 0, refus: 0, echecs: 0, enPause: 0, budgetAtteint: false };
   for (const owner of vendeurs) {
     if (horloge() - debut > budgetMs) { b.budgetAtteint = true; break; }
     if ((await acces(owner)) === false) continue;
+    // (22 déc., bilan-vacances) Mode vacances / « Tout arrêter » (src/pauseVacances.js) : en pause ⇒ rien ; pas su ⇒ rien non
+    // plus ce passage-ci (« pas su » ne vaut pas « en marche »). « Lancer maintenant » (SON clic) ne passe pas par là.
+    let pause = null; try { pause = pauseServeur(await lireReglageVendeur(CLE_PAUSE, owner)); } catch (_) { pause = null; }
+    if (pause !== false) { if (pause === true) b.enPause++; else b.echecs++; continue; }
     const reg = await lireComptes(owner);
     if (reg === undefined) { b.echecs++; continue; }
     b.traites++;

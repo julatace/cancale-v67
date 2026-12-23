@@ -250,6 +250,9 @@ const COUPLES = {
   'src/App.jsx|vercel.com': ['lien', LIEN],
   'src/App.jsx|www.autoentrepreneur.urssaf.fr': ['lien', LIEN],
   'src/App.jsx|fr.vestiairecollective.com': ['lien', LIEN],
+  // (23 déc., train ext 15, concurrents-vinted) « Ouvrir Google Sheets » : une feuille vierge, sur SON toucher ; rien n'y part tout seul.
+  'src/App.jsx|sheets.new': ['lien', LIEN],
+  'src/ecrans/Reglages.jsx|sheets.new': ['lien', LIEN],
   'src/App.jsx|www.chronopost.fr': ['lien', LIEN],
   'src/App.jsx|www.ebay.fr': ['lien', LIEN],
   'src/App.jsx|www.google.com': ['lien', LIEN],

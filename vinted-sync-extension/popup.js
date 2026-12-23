@@ -785,7 +785,7 @@ function lancerListes() {
 //    pages de vinted, leboncoin, ebay, vestiaire et vrm.center : la carte et la
 //    réparation ne s'affichent que posées par la PAGE PRINCIPALE (`parent === top`,
 //    un seul ancêtre) d'un de ces sites — sinon rien.
-const HOTES_CADRE = /^https:\/\/(?:vrm\.center|(?:[a-z0-9-]+\.)*(?:vinted\.(?:fr|com|it|de)|leboncoin\.fr|ebay\.(?:fr|com)|vestiairecollective\.com))$/;
+const HOTES_CADRE = /^https:\/\/(?:vrm\.center|(?:[a-z0-9-]+\.)*(?:vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)|leboncoin\.fr|ebay\.(?:fr|com)|vestiairecollective\.com))$/;
 function cadreAutorise() {
   try {
     if (window.parent === window) return true;                 // pas encadré

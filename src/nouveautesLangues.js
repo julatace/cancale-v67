@@ -6,6 +6,60 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'comparer-periode': {
+    en: ['Compared with the previous period', 'Sold and profit: the gap with last month or year.'],
+    es: ['Comparado con el periodo anterior', 'Vendido y beneficio: la diferencia con el mes o año anterior.'],
+    it: ['Confronto con il periodo precedente', 'Venduto e utile: lo scarto con il mese o l’anno prima.'],
+    de: ['Mit dem Vorzeitraum verglichen', 'Verkauft und Gewinn: der Abstand zum Vormonat oder Vorjahr.'],
+  },
+  'vues-favoris-vente': {
+    en: ['From views to sales, by model', 'What attracts without selling, and what to do.'],
+    es: ['De las vistas a la venta, por modelo', 'Lo que atrae sin vender, y qué hacer.'],
+    it: ['Dalle visite alla vendita, per modello', 'Ciò che attira senza vendere, e cosa fare.'],
+    de: ['Von Aufrufen zum Verkauf, pro Modell', 'Was anzieht, ohne zu verkaufen, und was zu tun ist.'],
+  },
+  'note-annonce': {
+    en: ['A score for each listing', 'Photos, title, description: what’s missing, in one sentence.'],
+    es: ['Una nota para cada anuncio', 'Fotos, título, descripción: lo que falta, en una frase.'],
+    it: ['Un voto per ogni annuncio', 'Foto, titolo, descrizione: cosa manca, in una frase.'],
+    de: ['Eine Note für jede Anzeige', 'Fotos, Titel, Beschreibung: was fehlt, in einem Satz.'],
+  },
+  'google-sheets': {
+    en: ['Open your data in Google Sheets', 'One file per sheet, ready to import.'],
+    es: ['Abre tus datos en Google Sheets', 'Un archivo por hoja, listo para importar.'],
+    it: ['Apri i tuoi dati in Google Sheets', 'Un file per foglio, pronto da importare.'],
+    de: ['Deine Daten in Google Sheets öffnen', 'Eine Datei pro Blatt, bereit zum Import.'],
+  },
+  'retour-remis-en-vente': {
+    en: ['A return back on sale, one tap', 'The extension reposts the saved listing; the old one stays.'],
+    es: ['Una devolución de nuevo en venta, un toque', 'La extensión republica el anuncio guardado; el antiguo queda intacto.'],
+    it: ['Un reso di nuovo in vendita, un tocco', 'L’estensione ripubblica l’annuncio salvato; il vecchio resta intatto.'],
+    de: ['Eine Rücksendung wieder im Verkauf, ein Tipp', 'Die Erweiterung stellt die gespeicherte Anzeige neu ein; die alte bleibt.'],
+  },
+  'supprimer-plusieurs': {
+    en: ['Delete up to 10 Vinted listings', 'You choose, you confirm: one by one, stops at any warning.'],
+    es: ['Eliminar hasta 10 anuncios de Vinted', 'Tú eliges, tú confirmas: uno a uno, se detiene ante cualquier aviso.'],
+    it: ['Elimina fino a 10 annunci Vinted', 'Scegli, confermi: uno alla volta, si ferma al minimo segnale.'],
+    de: ['Bis zu 10 Vinted-Anzeigen löschen', 'Du wählst, du bestätigst: einzeln, Stopp beim kleinsten Signal.'],
+  },
+  'vinted-pays-euro': {
+    en: ['Other Vinted countries in euros', 'Belgium, Spain, Netherlands… read like vinted.fr.'],
+    es: ['Otros países de Vinted en euros', 'Bélgica, España, Países Bajos… leídos como vinted.fr.'],
+    it: ['Altri paesi Vinted in euro', 'Belgio, Spagna, Paesi Bassi… letti come vinted.fr.'],
+    de: ['Weitere Vinted-Länder in Euro', 'Belgien, Spanien, Niederlande… gelesen wie vinted.fr.'],
+  },
+  'import-catalogue': {
+    en: ['Import another tool’s catalogue', 'Title, description, selling price, photos: as drafts.'],
+    es: ['Importar el catálogo de otra herramienta', 'Título, descripción, precio de venta, fotos: en borrador.'],
+    it: ['Importa il catalogo di un altro strumento', 'Titolo, descrizione, prezzo di vendita, foto: in bozza.'],
+    de: ['Katalog eines anderen Tools importieren', 'Titel, Beschreibung, Verkaufspreis, Fotos: als Entwurf.'],
+  },
+  'titre-reecrit': {
+    en: ['Rewrite the title when reposting', 'A suggestion to check, kept only if you want.'],
+    es: ['Reescribir el título al republicar', 'Una propuesta por revisar, solo si la quieres.'],
+    it: ['Riscrivi il titolo ripubblicando', 'Una proposta da verificare, tenuta solo se vuoi.'],
+    de: ['Titel beim Neuveröffentlichen umschreiben', 'Ein Vorschlag zum Prüfen, nur übernommen, wenn du willst.'],
+  },
   'ia-reponses': {
     en: ['AI replies to buyers', 'Trial first: you see everything, nothing is sent.'],
     es: ['La IA responde a los compradores', 'Primero la prueba: lo ves todo, no sale nada.'],
@@ -137,6 +191,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Etiquetas impresas a una sola cara', 'El PDF lo pide; el gesto se muestra una vez.'],
     it: ['Etichette stampate su un solo lato', 'Il PDF lo chiede; il gesto si mostra una volta.'],
     de: ['Etiketten nur einseitig gedruckt', 'Das PDF verlangt es; der Schritt wird einmal gezeigt.'],
+  },
+  'mon-mois-partage': {
+    en: ['Share your month with VRM', 'Time saved, sales, favourites: one image, no usernames.'],
+    es: ['Comparte tu mes con VRM', 'Tiempo ganado, ventas, favoritos: una imagen, sin usuarios.'],
+    it: ['Condividi il tuo mese con VRM', 'Tempo risparmiato, vendite, preferiti: un’immagine, senza nomi.'],
+    de: ['Teile deinen Monat mit VRM', 'Gesparte Zeit, Verkäufe, Favoriten: ein Bild, ohne Namen.'],
+  },
+  'tout-en-pause': {
+    en: ['Holiday: pause all of VRM', 'Away reply, then your favourites followed up on return.'],
+    es: ['Vacaciones: todo VRM en pausa', 'Respuesta de ausencia y favoritos recontactados al volver.'],
+    it: ['Vacanze: tutto VRM in pausa', 'Risposta di assenza, poi i preferiti ricontattati al rientro.'],
+    de: ['Urlaub: ganz VRM pausieren', 'Abwesenheitsantwort, dann Favoriten nach der Rückkehr.'],
   },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],

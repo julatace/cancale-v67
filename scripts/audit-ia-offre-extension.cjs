@@ -25,6 +25,8 @@ const MUTATIONS = {
     "  if (planTout(plan) || plan === 'extension') return 'oui';\n  if (pm && pm.ok === true && plan === null) return 'oui';"],
   // (22 déc. soir) l'IA est comprise à 19,99 € (Tout VRM, `pro`) ET à 24,99 € (`illimite`) : une porte qui ne laisse passer que
   //    « pro » doit rougir (O2).
+  // (23 déc., train ext 15) le tour de Chrome lui-même garde la porte : un appel direct hors offre ne parle pas (O6).
+  'tour-sans-porte': [BG, "  if ((await iaDansOffre().catch(() => 'pas-su')) !== 'oui') return null;\n  const api = raApiIA();", '  const api = raApiIA();'],
   'illimite-refuse': [BG, "function planTout(plan) { return plan === 'pro' || plan === 'illimite'; }", "function planTout(plan) { return plan === 'pro'; }"],
 };
 
@@ -71,6 +73,17 @@ async function juger(mutation) {
   {
     const r = await essai({ reseau: true });
     dit(r.etat !== 'disponible' && r.lu === null && r.appels === 0, 'O4 serveur muet ⇒ pas « disponible », l\'IA pas appelée', r);
+  }
+  // O6 — le tour de Chrome appelé DIRECTEMENT : Gratuit, Extension (9,99 €), serveur muet ⇒ null, l'IA jamais appelée.
+  for (const [nom, rep] of [['gratuit', { status: 200, body: { ok: true, plan: 'gratuit', quota: null } }], ['extension', { status: 200, body: { ok: true, plan: 'extension', quota: null } }], ['pas su', { reseau: true }]]) {
+    const { f, appels } = fond(rep);
+    const lu = await f.ctx.raTourChrome('system', 'texte', null, 'fr').catch(() => 'err');
+    dit(lu === null && appels.n === 0, `O6 tour de Chrome direct, ${nom} ⇒ rien, l'IA jamais appelée`, { lu, appels: appels.n });
+  }
+  {
+    const { f, appels } = fond({ status: 200, body: { ok: true, plan: 'pro', quota: null } });
+    const lu = await f.ctx.raTourChrome('system', 'texte', null, 'fr').catch(() => 'err');
+    dit(lu && typeof lu.texte === 'string' && appels.n === 1, 'O6 tour de Chrome direct, Tout VRM ⇒ la réponse est lue', { lu, appels: appels.n });
   }
   // O5 — le panneau.
   const badge = fs.readFileSync(BADGE, 'utf8'), ui = fs.readFileSync(UI, 'utf8');
