@@ -54,6 +54,8 @@ async function page(nav, largeur, { proprio = false, api } = {}) {
     if (/\/rpc\//.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
     const url = new URL(u), table = url.pathname.slice('/rest/v1/'.length).split('/')[0];
     if (m === 'POST' && table === 'app_data') { try { for (const row of JSON.parse(r.request().postData() || '[]')) ecritures.push(row); } catch (_) {} }
+    // La ligne « VRM installée » de SON compte : gardée entre deux ouvertures comme dans la vraie base.
+    if (table === 'app_data' && /id=eq\.vrm_installer_app/.test(u) && m === 'GET') { const d = [...ecritures].reverse().find((x) => x.id === 'vrm_installer_app'); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(d ? [{ data: d.data }] : []) }); }
     const t = table === 'app_data' ? ex.base : table === 'vinted_accounts' ? ex.comptes : { lignes: [] };
     const x = ex.servir(t, { methode: m, url: url.pathname + url.search, entetes: r.request().headers(), corps: r.request().postData(), owner: ex.uid });
     return r.fulfill({ status: x.status, headers: x.headers, body: x.status === 204 || x.body == null ? '' : (typeof x.body === 'string' ? x.body : JSON.stringify(x.body)) });
@@ -172,6 +174,8 @@ async function admin(nav, largeur) {
   await pg.waitForSelector('[data-demande-capture-image]', { timeout: 10000 }).catch(() => {});
   await pg.waitForTimeout(500); await cap('a-admin-capture');
   dit(await pg.evaluate(() => !!document.querySelector('[data-demande-capture-image]')), `${largeur} · A. « Voir la capture » montre l’image`);
+  const chevauche = await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-admin-onglet]')].map((e) => e.getBoundingClientRect()); return b.some((r, i) => i && r.left < b[i - 1].right - 1); });
+  dit(!chevauche, `${largeur} · A. les six onglets ne se chevauchent pas`);
   dit(erreurs.length === 0, `${largeur} · A. aucune erreur de page`, erreurs.join(' | ').slice(0, 200));
   await ctx.close();
 }

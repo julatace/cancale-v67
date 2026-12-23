@@ -33914,6 +33914,8 @@ function AppCoeur() {
       if(['cat_bord','cat_expedition','colis'].includes(t)&&[p.get('sub'),p.get('onglet'),section].includes('retirer')) subVoulue.current='retirer';
       if(t.startsWith('plat_')&&site&&!section) {} else if(site&&estTacheSite(t)&&siteDeTache(t,site)===site) subVoulue.current=site; else if(section&&/^[a-z]{2,12}$/.test(section)&&(t.startsWith('plat_')||t==='compta'||t==='dashboard')) subVoulue.current=section;
       if(t==='settings'&&section==='signalements') DEMANDE_SIGNALEMENTS.on=true;
+      // (23 déc., lancement) « Demandes » d'Administration depuis l'e-mail d'une demande : l'onglet survit au nettoyage de l'adresse.
+      if(t==='administration'){ const o=p.get('onglet'); if(o&&/^[a-z]{3,12}$/.test(o)) { try{ sessionStorage.setItem('vrm_admin_onglet_lien', o); }catch(_){} } }
       // (10 nov., lot BC) La notification du bilan porte le lundi de SA semaine.
       if(t==='semaine'){ const l=p.get('lundi'); DEMANDE_SEMAINE.lundi=l&&/^\d{4}-\d{2}-\d{2}$/.test(l)?l:null; try{ window.dispatchEvent(new Event('vrm:semaine')); }catch(_){} }
       // (10 nov., lot H) « Nouvel appareil » : Appareils connectés, CETTE session en évidence.

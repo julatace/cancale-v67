@@ -35,6 +35,8 @@ const CLE_ONGLET = 'vrm_admin_onglet';   // une commodité de CET appareil (l'on
 // L'onglet demandé par le lien (l'e-mail d'une demande : `?onglet=demandes`), sinon celui rouvert sur CET appareil.
 const ongletMemorise = () => {
   try { const u = new URLSearchParams(window.location.search).get('onglet'); if (ONGLETS_ADMIN.includes(u)) return u; } catch (_) {}
+  // L'adresse est nettoyée par l'app avant que l'écran (chargé à la demande) monte : l'onglet du lien y est gardé (App.jsx).
+  try { const l = sessionStorage.getItem('vrm_admin_onglet_lien'); sessionStorage.removeItem('vrm_admin_onglet_lien'); if (ONGLETS_ADMIN.includes(l)) return l; } catch (_) {}
   try { const v = localStorage.getItem(CLE_ONGLET); return ONGLETS_ADMIN.includes(v) ? v : 'pilotage'; } catch (_) { return 'pilotage'; }
 };
 
@@ -57,7 +59,8 @@ export default function EcranAdministration() {
         action={<Bouton variante="teinte" onClick={relireProprietaire} attrs={{ 'data-admin-reessayer': '' }}>{tr('adm.reessayer')}</Bouton>}/> : null}
       {proprio === false ? <Vide icone={<Icon name="key" size={28}/>} phrase={tr('adm.reserve')}/> : null}
       {proprio === true ? (<>
-        <Segmente libelle={tr('adm.onglets')} valeur={onglet} onChange={choisir}
+        {/* (23 déc., lancement) six onglets : la rangée de pilules qui défile (le segmenté capsule tient 2 à 5 choix) */}
+        <Segmente forme="pilules" libelle={tr('adm.onglets')} valeur={onglet} onChange={choisir}
           options={ONGLETS_ADMIN.map((k) => ({ cle: k, libelle: tr('adm.o.' + k), attrs: { 'data-admin-onglet': k } }))}/>
         <div className="vrm-admin-panneau" data-admin-panneau={onglet} style={{ margin: '12px 16px 0' }}>
           <React.Suspense fallback={<Vide phrase={tr('adm.verif')}/>}>
