@@ -1499,7 +1499,7 @@ import { arriveeCodePartenaire } from "./partenaires/lien.js";
 import { marquerApercu, effacerApercu, bloquerGestes } from "./abonnement/apercu.js";
 import { porteCompta } from "./abonnement/comptaOffre.js";   // (23 déc.) totaux, analyses et compta dès 19,99 €
 import { apercuDeLEcran, netParDate, NAV_ZONES } from "./abonnement/offresApp.js";   // (20 déc.) offres 10/15/20 : Extension hors pilotage, ancien abonné
-import { useCalculsOuverts, EcranCalculsFerme } from "./abonnement/ChiffreFerme.jsx";   // (23 déc., achats-sans-kops) gratuit et 9,99 € : le détail net, aucune somme
+import { useCalculsOuverts, useCalculsEtat, EcranCalculsFerme } from "./abonnement/ChiffreFerme.jsx";   // (23 déc., achats-sans-kops) gratuit et 9,99 € : le détail net, aucune somme
 // (9 nov.) Solo / Pro : la règle des ventes par offre (api/_lib/plan-regle.js) et son état (src/abonnement/planVentes.js).
 import { CLE_ROLES_COMPTES, comptesPersonnels, comptesHorsTotaux, comptesHorsTotauxLus, CLES_HORS_TOTAUX } from './rolesComptes.js';   // (20 nov., lot bleam-suite) le rôle des comptes
 import { venteHorsPlanUid, demarrerPlan, signaturePlan, suivrePlan, reglePlanCourante } from "./abonnement/planVentes.js";
@@ -33549,7 +33549,7 @@ AppCoeur.displayName = 'AppCoeur';
 // (23 déc.) Les écrans de calculs fermés hors offre (gratuit, 9,99 €) : ni montés ni lisibles.
 const ECRANS_CALCULS = new Set(['dashboard', 'semaine', 'compta', 'comptabilite']);
 function AppCoeur() {
-  const calculsCoque = useCalculsOuverts();
+  const calculsCoque = useCalculsEtat();   // (23 déc.) true · false · undefined (pas su : ni l'écran ni sa porte fermée)
   const useState = useStateEgal;
   const profilNavigation = useProfilVendeur();
   // (12 déc., premier-contact — revue) Aucun compte relié (PROUVÉ) : le scanner de la latérale ne trouverait rien, il se tait.
@@ -37817,7 +37817,7 @@ function AppCoeur() {
               :<SanteEbay key={'sa-'+ref} compte={ref} headers={enTeteSession} domaine={domaine} onReconnecter={allerComptesEbay} onAnnonces={()=>allerSec('annonces')} confirm={askConfirm} photosDe={photosFicheEbay}/>;
           }}</EbayActionCompte>)}
           {/* (22 déc., lot ebay-stats) Tous les comptes ; le filtre de compte, de site et de catégorie est dans l'écran. */}
-          {sec==='stats'&&!calculsCoque&&<EcranCalculsFerme ecran="ebay-stats"/>}
+          {sec==='stats'&&calculsCoque===false&&<EcranCalculsFerme ecran="ebay-stats"/>}
           {sec==='stats'&&calculsCoque&&(baseKO?<div style={{padding:16}}><LignePanne>{tr('gp.pasSu')}</LignePanne></div>:<StatsEbay cmdTous={ebayCmdTous} comptes={comptesEbay} headers={enTeteSession} achatDe={achatPubEbay} onAller={allerSec} onReconnecter={allerComptesEbay}/>)}
           {/* (23 déc., lot ebay-gestion) eBay → GÉRER, par compte : prix et offres, ventes et envois, messages, compte et boutique ;
               les analyses du bas restent fermées sans l'offre Tout VRM (`calculsCoque`, le serveur le refuse aussi). */}
@@ -37826,7 +37826,7 @@ function AppCoeur() {
             return <GererEbay key={'ge-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} calculs={!!calculsCoque} depsFacture={DEPS_FACTURE} domaine={(c&&c.marche&&c.marche.domaine)||'www.ebay.fr'}/>;
           }}</EbayActionCompte>)}
           {/* (9 déc., lot ebay-chiffres) Tous les comptes eBay (le CA déclaré les compte tous) ; la calculette « où vendre » est celle de la fiche. */}
-          {sec==='chiffres'&&!calculsCoque&&<EcranCalculsFerme ecran="ebay-chiffres"/>}
+          {sec==='chiffres'&&calculsCoque===false&&<EcranCalculsFerme ecran="ebay-chiffres"/>}
           {sec==='chiffres'&&calculsCoque&&(baseKO?<div style={{padding:16}}><LignePanne>{tr('gp.pasSu')}</LignePanne></div>:<ChiffresEbay cmdTous={ebayCmdTous} releveDabord={!!opts.aller} ouVendre={opts.aller?null:<OuVendreCoque annonces={[]} comptes={vintedAccounts} ebay={ebayCommandes} vc={ventesVcCoque} sansTitre/>}/>)}
 {/* (9 déc., lot ebay-analyse) L'ANALYSE : entonnoir de 30 jours, niveau vendeur, caractéristiques. La fiche d'une annonce
               est celle de SON N° (`numEbayLu`, par identité) : UNE fiche porte ce N°, sinon rien n'est rempli (§5, jamais le titre). */}
@@ -38984,7 +38984,7 @@ function AppCoeur() {
         {/* (23 déc., lot achats-sans-kops — Julien : « pas la somme et les calculs qui vont avec » ; « ni les analyses ») Gratuit et
             9,99 € : les écrans de calculs (Argent, la compta, les factures, Statistiques, Prix du marché, Ma semaine) ne sont PAS
             montés ; à leur place, des cartes au faux gabarit et l'offre qui les inclut (src/abonnement/ChiffreFerme.jsx). */}
-        {!calculsCoque&&ECRANS_CALCULS.has(tab)&&<GardeEcran nom="calculs-ferme"><EcranCalculsFerme ecran={tab} titre={tab==='semaine'?tr('ecran.semaine'):tab==='dashboard'?tr('calculs.ecran.stats'):tr('calculs.ecran.argent')}/></GardeEcran>}
+        {calculsCoque===false&&ECRANS_CALCULS.has(tab)&&<GardeEcran nom="calculs-ferme"><EcranCalculsFerme ecran={tab} titre={tab==='semaine'?tr('ecran.semaine'):tab==='dashboard'?tr('calculs.ecran.stats'):tr('calculs.ecran.argent')}/></GardeEcran>}
         {tab==='semaine'&&calculsCoque&&<PorteArgent tab={tab}><GardeEcran nom="semaine"><EcranMaSemaine liveStats={liveStatsVus} onNav={setTab} entete={<ScreenHead icon="chart" title={tr('ecran.semaine')}/>}/></GardeEcran></PorteArgent>}
         {/* (11 nov., lot DJ4) Plus d'écran « À trancher » : `?tab=trancher` ouvre Ma journée, la carte ouverte (VUES_DEPLACEES). */}
         {tab==='compta'&&calculsCoque&&platSub==='factures'&&<PorteArgent tab={tab}><GardeEcran nom="compta:factures"><Invoices  invoices={invoices} setInvoices={setInvoices} catalog={catalog} sales={sales} invoiceSettings={invoiceSettings} setInvoiceSettings={setInvoiceSettings} entreprises={entreprises} setEntreprises={setEntreprises} activeEnt={activeEnt} setActiveEnt={setActiveEnt} ouvrirAbonnement={() => { DEMANDE_REGLAGE_SOUS.id = 'abonnement'; setTab('settings'); }} argentNav={<ArgentNav seg="factures" setTab={setTab} comptes={vintedAccounts} panelOff={panelOffCoque}/>}/></GardeEcran></PorteArgent>}

@@ -20,6 +20,14 @@ export function useCalculsOuverts() {
   React.useEffect(() => suivreAbonnement(setX), []);
   return calculsDansOffreApp(x).etat === 'oui';
 }
+// (23 déc., train 7) Trois états pour la COQUE : true ouvert · false fermé (lu) · undefined pas encore su. « Pas su » ne vaut pas
+// « non » (CLAUDE.md §5) : un abonné Tout VRM voyait l'écran fermé (« Inclus dans … ») le temps de lire son abonnement.
+export function useCalculsEtat() {
+  const [x, setX] = React.useState(() => abonnementPublie());
+  React.useEffect(() => suivreAbonnement(setX), []);
+  const e = calculsDansOffreApp(x).etat;
+  return e === 'oui' ? true : e === 'non' ? false : undefined;
+}
 
 const STYLE_GABARIT = { filter: 'blur(6px)', userSelect: 'none', WebkitUserSelect: 'none', pointerEvents: 'none', opacity: 0.7, display: 'inline-block' };
 

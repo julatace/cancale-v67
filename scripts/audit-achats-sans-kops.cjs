@@ -56,7 +56,7 @@ const MUTATIONS = [
   const app = sans(fs.readFileSync(path.join(R, 'src', 'App.jsx'), 'utf8'));
   const cs = sans(fs.readFileSync(path.join(R, 'src', 'design', 'CarteStats.jsx'), 'utf8'));
   const e1 = /res\.status\(200\)\.json\(masquerCalculs\(\{/.test(w) && /\},\s*regle && regle\.plan\)\);/.test(w);
-  const e2 = /calculsFermes=\{!calculsOuverts\}/.test(app) && /\{!calculsCoque&&ECRANS_CALCULS\.has\(tab\)&&/.test(app) && /tab==='compta'&&calculsCoque&&/.test(app) && /tab==='dashboard'&&calculsCoque&&platSub!=='prix'/.test(app);
+  const e2 = /calculsFermes=\{!calculsOuverts\}/.test(app) && /\{calculsCoque===false&&ECRANS_CALCULS\.has\(tab\)&&/.test(app) && /tab==='compta'&&calculsCoque&&/.test(app) && /tab==='dashboard'&&calculsCoque&&platSub!=='prix'/.test(app);
   const e3 = /const V = calculsFermes \? \{ \.\.\.V0, g: fermerCase\(V0\.g\), c: V0\.c\.map\(fermerCase\) \} : V0;/.test(cs) && /if \(x\.ferme\) return <GabaritChiffre/.test(cs);
   for (const [c, msg] of [[e1, 'E widget : la réponse passe par masquerCalculs'], [e2, 'E app : carte des chiffres et écrans de calculs branchés sur la porte'], [e3, 'E carte : chaque case de calcul fermée AVANT le rendu (faux gabarit)']]) { console.log((c ? '  ✅ ' : '  ❌ ') + msg); if (!c) ko++; }
   // Mutations.
