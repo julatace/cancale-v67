@@ -422,7 +422,7 @@ async function verifier(racine, { muet = false, avant = null } = {}) {
   const eb = lire(racine, 'api/ebay.js');
   const iA = eb.indexOf("reason: 'abonnement'"), iP = eb.indexOf('poserMotsRequete(await lireReglageVendeur(MAIN_MOTS, owner), owner);');
   dit(iA > 0 && iP > iA && !/Numéro de paire illisible/.test(eb), 'B6 eBay : le mot du vendeur est posé APRÈS la session et l’abonnement, les erreurs le lisent');
-  let man = null; try { man = JSON.parse(lire(racine, 'vinted-sync-extension/manifest.json')); } catch (_) {}
+  let man = null; try { man = require(path.join(__dirname, '_sites-facultatifs.cjs')).manifesteComplet(path.join(racine, 'vinted-sync-extension')); } catch (_) {}   // 5.793 : déclaré + `SCRIPTS_SITES`
   const pages = ['vinted-capture.js', 'vinted-infos.js', 'lbc.js', 'vc-depot.js', 'vrm-badge.js'];
   const malPlaces = man ? pages.filter((p) => !(man.content_scripts || []).some((c) => { const js = c.js || []; return js.includes(p) && js.indexOf('vrm-mots.js') > -1 && js.indexOf('vrm-mots.js') < js.indexOf(p); })) : pages;
   dit(!malPlaces.length, 'B7 manifeste : vrm-mots.js chargé AVANT chaque page qui l’utilise', malPlaces);
@@ -448,7 +448,7 @@ const MUTATIONS = [
   ['api/_lib/mots-vendeur.js', 'le serveur dit paire à tout le monde', "  return jeVendsEffectif(jeVends, { proprietaire: proprio && o ? o === proprio : null }).vend;", "  return 'sneakers';"],
   ['api/ebay.js', 'eBay ne pose plus le mot', '  poserMotsRequete(await lireReglageVendeur(MAIN_MOTS, owner), owner);\n', ''],
   ['api/email-inbound.js', 'l’offre par e-mail dit paire', '${m.un} à ce titre a coûté', 'une paire à ce titre a coûté'],
-  ['vinted-sync-extension/manifest.json', 'vrm-mots.js retiré d’une page', '"vrm-mots.js",\n        "lbc.js"', '"lbc.js"'],
+  ['vinted-sync-extension/background.js', 'vrm-mots.js retiré d’une page', '"vrm-mots.js", "lbc.js"', '"lbc.js"'],   // (23 déc., 5.793) les scripts Leboncoin : `SCRIPTS_SITES`
   ['vinted-sync-extension/background.js', 'la copie dérive', "Ce: 'Cet article',", "Ce: 'Cet objet',"],
   ['vinted-sync-extension/background.js', 'le fond ignore le choix', "  if (c === 'sneakers' || c === 'autre') return c;\n  return proprietaire === true ? 'sneakers' : 'autre';", "  return 'sneakers';"],
   ['vinted-sync-extension/background.js', 'le fond ne range plus le mot', "  try { await chrome.storage.local.set({ vrm_vend_ext: { vend, owner, at: Date.now() } }); } catch (_) {}\n", ''],

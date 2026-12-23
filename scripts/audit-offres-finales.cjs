@@ -74,7 +74,7 @@ const MUTATIONS = [
   ['eBay ouvert à l’Extension', 'api/ebay.js', "    if (!plateformeDansOffre(pPf.plan, 'ebay')) {", '    if (false) {'],
   ['eBay : publier hors offre', 'api/ebay.js', "const EBAY_HORS_OFFRE = new Set(['status',", "const EBAY_HORS_OFFRE = new Set(['publish', 'status',"],
   ['extension : page Leboncoin captée hors offre', 'vinted-sync-extension/background.js', '    if (!site) return brut(msg, sender, sendResponse);\n', '    return brut(msg, sender, sendResponse);\n'],
-  ['extension : plus de ligne calme sur Vestiaire', 'vinted-sync-extension/manifest.json', '"vc-infos.js",\n        "vrm-offre-site.js"', '"vc-infos.js"'],
+  ['extension : plus de ligne calme sur Vestiaire', 'vinted-sync-extension/background.js', '"vc-infos.js", "vrm-offre-site.js"], "run_at"', '"vc-infos.js"], "run_at"'],   // (23 déc., 5.793) les scripts Vestiaire : `SCRIPTS_SITES`
   ['filigrane pour toutes les offres', 'src/abonnement/filigraneOffre.js', 'droitsDuPlan(plan).filigrane === true ?', 'true ?'],
   ['essai : 7 jours en dur', 'src/abonnement/OffresVitrine.jsx', ': Number(ESSAI_JOURS_PUBLIC); };', ': 7; };'],
   ['dégradé des offres sur un autre écran', 'src/tarifs/tarifs.css', '.vt *, .vt *::before, .vt *::after { box-sizing: border-box; }', '.vt *, .vt *::before, .vt *::after { box-sizing: border-box; }\n.vt-h1 { color: #22D3EE; }'],
@@ -351,7 +351,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   // offres et SON paiement (`offresCompte`) : c'est hors offre qu'on paie.
   dit(/async function plateformeDansOffre\(site\) \{[\s\S]{0,400}permisGeste\('plateforme', s, \{ verifier: true \}\)/.test(bg2) && iAR > 0 && /if \(!site\) return brut\(msg, sender, sendResponse\);\s*(?:if \(msg && msg\.from === 'vrm-badge' && msg\.action === 'etat'\) return brut\(msg, sender, sendResponse\);\s*)?(?:if \(msg && msg\.from === 'vrm-badge' && msg\.action === 'offresCompte'\) return brut\(msg, sender, sendResponse\);\s*)?plateformeDansOffre\(site\)\.then\(\(d\) => \{\s*if \(d && d\.ok\)/.test(bg2.slice(iAR, iAR + 1400)) && /code: 'offre-plateforme'/.test(bg2.slice(iAR, iAR + 1400)),
     'PF4 extension : tout message d’un onglet Leboncoin, Vestiaire ou eBay passe par plateformeDansOffre (hors offre ou pas lue ⇒ réponse calme, rien capté ni fait)');
-  let man = {}; try { man = JSON.parse(lire('vinted-sync-extension/manifest.json')); } catch (_) {}
+  let man = {}; try { man = require(path.join(__dirname, '_sites-facultatifs.cjs')).manifesteComplet(path.join(RACINE, 'vinted-sync-extension')); } catch (_) {}   // 5.793 : déclaré + `SCRIPTS_SITES`
   const avecLigne = (motif, script) => (man.content_scripts || []).some((c) => (c.matches || []).some((m) => m.includes(motif)) && (c.js || []).includes(script) && (c.js || []).includes('vrm-offre-site.js'));
   const vos = lire('vinted-sync-extension/vrm-offre-site.js');
   dit(avecLigne('leboncoin', 'lbc.js') && avecLigne('vestiairecollective', 'vc-infos.js') && !avecLigne('ebay', 'ebay.js') && /if \(\/\(\^\|\\\.\)ebay\\\.\/\.test\(location\.hostname\)\) return;/.test(vos) && /action: 'plateformeDansOffre'/.test(vos) && /data-passer-offre/.test(vos) && /CLE_DIT/.test(vos),

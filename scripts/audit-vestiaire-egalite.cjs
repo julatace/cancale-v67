@@ -235,7 +235,7 @@ const charger = async (rel, nom, transforme, remplacements = {}) => {
     dit(posts === 0, 'C13 aucune écriture en base (lecture seule)', posts + ' écriture(s)');
   });
   await essaie('C-page', () => {
-    const mf = JSON.parse(lire('vinted-sync-extension/manifest.json') || '{}');
+    let mf = {}; try { mf = require(path.join(__dirname, '_sites-facultatifs.cjs')).manifesteComplet(path.join(RACINE, 'vinted-sync-extension')); } catch (_) {}   // 5.793 : déclaré + `SCRIPTS_SITES`
     const cs = (mf.content_scripts || []).find((c) => (c.matches || []).some((m) => /vestiairecollective/.test(m)) && (c.js || []).includes('vc-infos.js'));
     dit(!!cs && (c => c.indexOf('vrm-ui.js') < c.indexOf('vc-infos.js'))(cs.js), 'C14 vc-infos.js déclaré sur vestiairecollective.com (après vrm-ui.js)');
     let s = lire('vinted-sync-extension/vc-infos.js'); if (M && M.infos) s = M.infos(s);

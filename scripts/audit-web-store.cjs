@@ -62,6 +62,8 @@ const SRC = path.join(RACINE, 'vinted-sync-extension');
     for (const d of ['vinted-sync-extension', 'scripts/extension-orion', 'scripts/extension-firefox', 'vrm-kops-copieur']) fs.cpSync(path.join(RACINE, d), path.join(arbre, d), { recursive: true });
     fs.mkdirSync(path.join(arbre, 'public'), { recursive: true });
     fs.copyFileSync(path.join(RACINE, 'scripts', 'zip-extension.cjs'), path.join(arbre, 'scripts', 'zip-extension.cjs'));
+    // (23 déc., 5.793) Orion, Firefox, Safari : le manifeste DÉCLARÉ (Leboncoin, Vestiaire) vient de `_sites-facultatifs.cjs`.
+    fs.copyFileSync(path.join(RACINE, 'scripts', '_sites-facultatifs.cjs'), path.join(arbre, 'scripts', '_sites-facultatifs.cjs'));
     const notice = path.join(RACINE, 'public', 'VRM-Orion-installation.txt');
     if (fs.existsSync(notice)) fs.copyFileSync(notice, path.join(arbre, 'public', 'VRM-Orion-installation.txt'));
     let sortie = '';

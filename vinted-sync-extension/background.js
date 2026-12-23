@@ -20265,6 +20265,7 @@ try {
       transpTick('permission', true).catch(() => {});
       try { if (typeof tiersAccorder === 'function') tiersAccorder().catch(() => {}); } catch (_) {}
       try { if (typeof sitesAccorder === 'function') sitesAccorder('ajout').catch(() => {}); } catch (_) {}   // 5.793 (`lbcvcoptionnel`) : Leboncoin, Vestiaire
+      try { if (typeof ebayAutorise === 'function') ebayAutorise().then((v) => { if (v === true) noterDiag('autorisation_ebay_accordee'); }).catch(() => {}); } catch (_) {}   // 5.783 eBay
     });
   }
 } catch (_) {}
@@ -41355,7 +41356,7 @@ const CLE_TYPE_PHOTO_MSG = 'vrmTypePhotoMessage';
 const ECRITURES_PHOTO_MSG = [
   /^\/api\/v2\/photos$/,
   /^\/api\/v2\/conversations\/[1-9]\d{0,19}\/replies$/,
-  /^https:\/\/api\.vinted\.(fr|com|it|de)\/messaging\/main\/conversations\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/replies$/,
+  /^https:\/\/api\.vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)\/messaging\/main\/conversations\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/replies$/,
 ];
 // Une écriture de l'envoi de photos : le téléversement, ou la réponse dans CETTE conversation (jamais une autre).
 function ecriturePhotoMsgPermise(adresse, conv) {
@@ -41480,7 +41481,7 @@ async function vintedPagePhotoMsg(acc, adresse, corps, options = {}) {
       const res = await executerMain(pg.tabId, async (adr, json, csrfFond, delai) => {
         const L = (typeof location !== 'undefined') ? location : null;
         const hote = String((L && L.hostname) || '');
-        if (!/(^|\.)vinted\.(fr|com|it|de)$/i.test(hote)) return { status: 0, ok: false, json: null, horsVinted: true };
+        if (!/(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i.test(hote)) return { status: 0, ok: false, json: null, horsVinted: true };
         const RE_J = /^[A-Za-z0-9_\-+/=.:]{16,300}$/;
         let csrf = '', source = '';
         try { const mt = typeof document !== 'undefined' && document.querySelector('meta[name="csrf-token"]'); const v = (mt && mt.getAttribute('content')) || ''; if (RE_J.test(v)) { csrf = v; source = 'meta'; } } catch (_) {}
@@ -77241,7 +77242,7 @@ async function injecterEbay(tabId, url) {
 }
 try { chrome.tabs.onUpdated.addListener((tabId, info, tab) => { if (info && info.status === 'complete') sansRejet(injecterEbay(tabId, tab && tab.url), 'injecter_ebay'); }); } catch (_) {}
 // La page d'autorisation dit à l'app (par l'état) que c'est fait : rien d'autre à ranger.
-try { if (chrome.permissions && chrome.permissions.onAdded) chrome.permissions.onAdded.addListener(() => { noterDiag('autorisation_ebay_accordee'); }); } catch (_) {}
+// (23 déc., 5.793) La trace « autorisation eBay accordée » : notée par l'écouteur UNIQUE de `permissions.onAdded` (bloc des transporteurs, audit-transp-ext).
 // </autorisation-ebay-regle>
 
 // ══ (23 déc., train ext 18, 5.793 `lbcvcoptionnel`) — LEBONCOIN ET VESTIAIRE, AUTORISATIONS FACULTATIVES
@@ -77268,7 +77269,7 @@ const SITES_FACULTATIFS = {
 };
 // Les blocs, au format du manifeste (JSON strict : relu tel quel par scripts/_sites-facultatifs.cjs pour Orion, Firefox,
 // Safari et les audits). Un bloc mêlé (le panneau) est découpé par site : la partie Vinted reste au manifeste.
-const SCRIPTS_SITES = /*<scripts-sites>*/[
+const SCRIPTS_SITES = [   // <scripts-sites>  (JSON strict ; marqueurs en commentaire de ligne : une fin de commentaire bloc ici fermerait celui que les audits ouvrent sur les adresses)
   { "id": "vrm-lbc-inject", "site": "leboncoin", "matches": ["https://*.leboncoin.fr/*"], "js": ["lbc-inject.js"], "run_at": "document_start", "world": "MAIN", "all_frames": true },
   { "id": "vrm-lbc-relay", "site": "leboncoin", "matches": ["https://*.leboncoin.fr/*"], "js": ["lbc-relay.js"], "run_at": "document_start", "all_frames": true },
   { "id": "vrm-lbc-ecrire", "site": "leboncoin", "matches": ["https://*.leboncoin.fr/*"], "js": ["lbc-ecrire.js", "vrm-depot-aussi.js"], "run_at": "document_idle", "all_frames": false },
@@ -77278,7 +77279,7 @@ const SCRIPTS_SITES = /*<scripts-sites>*/[
   { "id": "vrm-vc-page", "site": "vestiaire", "matches": ["https://*.vestiairecollective.com/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-action.js", "vc-depot.js", "vc-ecrire.js", "vrm-appris.js", "vc-offre-ui.js", "vc-suppr-ui.js", "vrm-depot-aussi.js", "vc-favoris-panneau.js", "vc-infos.js", "vrm-offre-site.js"], "run_at": "document_idle", "all_frames": false },
   { "id": "vrm-lbc-panneau", "site": "leboncoin", "matches": ["https://*.leboncoin.fr/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-depot.js", "vrm-publier.js", "vrm-accueil.js", "vrm-capte.js", "vrm-badge.js", "vrm-offre-site.js"], "run_at": "document_idle", "all_frames": false },
   { "id": "vrm-vc-panneau", "site": "vestiaire", "matches": ["https://*.vestiairecollective.com/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-depot.js", "vrm-publier.js", "vrm-accueil.js", "vrm-capte.js", "vrm-badge.js", "vrm-offre-site.js"], "run_at": "document_idle", "all_frames": false }
-]/*</scripts-sites>*/;
+];   // </scripts-sites>
 const SITES_CARTE_MAJ = 'vrmSitesCarteMaj';
 // Le manifeste de CE paquet déclare-t-il déjà les scripts de ces sites (Orion, Firefox, Safari) ? Alors rien à enregistrer.
 function sitesDeclares() {

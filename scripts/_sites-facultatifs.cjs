@@ -21,9 +21,9 @@ const HOTES_SITES = [
 ];
 function lireScriptsSites(bg) {
   const src = typeof bg === 'string' ? bg : fs.readFileSync(path.join(EXT, 'background.js'), 'utf8');
-  const m = /\/\*<scripts-sites>\*\/([\s\S]*?)\/\*<\/scripts-sites>\*\//.exec(src);
+  const m = /= \[ *\/\/ <scripts-sites>[^\n]*\n([\s\S]*?)\n\]; *\/\/ <\/scripts-sites>/.exec(src);
   if (!m) return null;
-  return JSON.parse(m[1]);
+  return JSON.parse('[' + m[1] + ']');
 }
 const cle = (c) => JSON.stringify([c.js, c.run_at || 'document_idle', c.world || null, !!c.all_frames]);
 // Le manifeste avec les blocs de ces sites déclarés et l'accès obligatoire, comme avant la 5.793 :
