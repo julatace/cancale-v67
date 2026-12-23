@@ -47,6 +47,11 @@ export default {
   "ebaySoldes.remise": "Descuento",
   "ebaySoldes.duree": "Duración",
   "ebaySoldes.jours": {
+  "ebaySoldes.weekend": "Este fin de semana",
+  "ebaySoldes.toutCocher": "Marcar todo ({n})",
+  "ebaySoldes.toutDecocher": "Desmarcar todo ({n})",
+  "ebaySoldes.toutLimite": "{n} más: eBay permite 200 por promoción",
+  "ebaySoldes.weekendDates": "Del {debut} al {fin} por la noche",
     "one": "{n} día",
     "other": "{n} días"
   },
