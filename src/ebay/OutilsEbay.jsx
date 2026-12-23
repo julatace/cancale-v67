@@ -126,7 +126,7 @@ function BlocBenefice({ compte, headers, commandes }) {
     <Groupe titre={tr('edso.ben.titre')} attrs={{ 'data-edso-bloc': 'benefice', 'data-n': lignes ? lignes.length : 'pas-su' }}>
       <div className="edso-segment"><Segmente libelle={tr('edso.ben.mois')} valeur={mois} onChange={setMois} options={[{ valeur: m0, libelle: tr('edso.ben.ceMois') }, { valeur: mPrec, libelle: tr('edso.ben.moisPrec') }]}/></div>
       {frais === undefined || couts === undefined ? <LigneEnCours/> : !lignes ? <LignePasSu onReessayer={() => { relireF(); relireC(); }}/> : <>
-        <Rangee titre={tr(t.partiel ? 'edso.ben.totalPartiel' : 'edso.ben.total', { n: t.connues, total: t.total })} valeur={eur(t.benefice)} valeurForte
+        <Rangee titre={tr(t.partiel ? 'edso.ben.totalPartiel' : t.total === 1 ? 'edso.ben.total1' : 'edso.ben.total', { n: t.connues, total: t.total })} valeur={eur(t.benefice)} valeurForte
           attrs={{ 'data-edso-total': t.benefice == null ? '—' : String(t.benefice), 'data-connues': t.connues, 'data-sur': t.total }}/>
         {!lignes.length ? <Rangee titre={tr('edso.ben.aucune')}/> : (tout ? lignes : lignes.slice(0, 8)).map((l) => (
           <Rangee key={l.orderId} titre={l.titre} sousTitre={l.benefice != null ? tr('edso.ben.detail', { recu: eur(l.recu), cout: eur(l.cout), port: eur(l.port) }) : tr('edso.ben.r.' + (l.raison || 'frais'))}
