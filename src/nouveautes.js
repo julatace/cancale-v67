@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., achats-plateformes) Julien : « pouvoir relier les achats de chaque plateforme […] avec les filtres et cetera, bien faits ».
+  { id: 'achats-filtres-tuiles', date: '2026-12-22', titre: 'Achats : filtres période, montant, relié', phrase: 'Un achat Leboncoin ou Vestiaire se relie d’un toucher.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-achats-filtres-ouvrir], [data-afa-ouvrir]' },
   // (22 déc., filigrane-reconnu) Julien : « elle a attribué d'office un nouveau numéro » — l'attente tient tant que l'extension ne
   // sait pas lire la marque ; une marque lue après un N° neuf ⇒ « Cette annonce est la N° X republiée », son toucher décide.
   { id: 'filigrane-lu-apres', date: '2026-12-22', titre: 'Republiée reconnue, même lue en retard', phrase: 'VRM propose de remettre son N°, tu décides.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
@@ -144,7 +146,7 @@ export const NOUVEAUTES = Object.freeze([
   // (21 déc.) Julien : « chaque nouvelle chose captée … en surbrillance, tant qu'on voit pas »
   { id: 'bordereaux-nouveaux', date: '2026-12-21', titre: 'Bordereau capté : il arrive sous tes yeux', phrase: 'De l’e-mail à « À envoyer », en surbrillance.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-arrivee-id]' },
   // (21 déc., numeros-achats, refonte d'Achats) Julien : « Kops… ça vient exactement du même endroit », « il faut quand même voir ceux qui viennent de Kops ».
-  { id: 'achats-kops-une-liste', date: '2026-12-21', titre: 'Achats : Kops dans la liste Vinted', phrase: 'Marqués « via Kops », un filtre pour eux seuls.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av-origine]' },
+  { id: 'achats-kops-une-liste', date: '2026-12-21', titre: 'Achats : Kops dans la liste Vinted', phrase: 'Marqués « via Kops », un filtre pour eux seuls.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-fsc-site="kops"]' },
   // (21 déc., numeros-achats) Julien : « les nouveaux achats captés ne sont pas en surbrillance… sinon ça sert à rien ».
   { id: 'achats-nouveaux-surbrillance', date: '2026-12-21', titre: 'Achats : les nouveaux en surbrillance', phrase: 'Marqués « Nouveau » jusqu’à ce que tu les voies.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av-nouveau="1"]' },
   // (21 déc., parametres-clairs) Julien : « dans les paramètres c'est assez brouillon, on comprend pas trop ». Dix groupes nommés
