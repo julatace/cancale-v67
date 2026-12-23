@@ -15,24 +15,22 @@
 //  Sans modèle : chaque fonction a son moteur par règles (assistant guidé), et l'écran le dit.
 // ════════════════════════════════════════════════════════════════════════════
 
-import { iaOuverte } from './abonnement/porteIa.js';
-// (22 déc., achats-ia ; unifié le 23 déc., train app 6) Le plan publié par le serveur (`publierAbonnement`) est posé ici ;
-// la règle est la SEULE de plan-regle.js (`iaPermise`, `OFFRE_MINIMALE.ia`) — aucune liste recopiée : Gratuit et
-// Extension (10 €) sans IA ; « pas su » et le propriétaire (plan null) jamais bridés (audit-ia-offre-extension).
-import { iaPermise, PLANS_SANS_IA } from '../api/_lib/plan-regle.js';
-export { PLANS_SANS_IA };
-let _planIA = null;
-export function poserPlanIA(plan) { _planIA = typeof plan === 'string' && plan ? plan : null; }
-export const iaPermiseParOffre = (plan = _planIA) => iaPermise(plan);
+// (22 déc., achats-ia ; unifié le 23 déc., train app 6) UNE règle, UNE source : `iaPermise` (plan-regle.js,
+// `OFFRE_MINIMALE.ia`) sur le plan COURANT de l'app — `iaOuverte` (src/abonnement/porteIa.js ← planVentes ← la réponse
+// du serveur), que porteIa.js POSE ici à son chargement (ce module n'importe rien : les bancs le copient seul).
+// Gratuit et Extension (10 €) sans IA ; porte pas encore posée ou plan « pas su » ⇒ FERMÉ ; le propriétaire
+// (`illimite`) et l'ancien solo gardés (audit-ia-offre-extension). Aucune liste recopiée, aucun second « plan courant ».
+let _porteIA = () => false;
+export function poserPorteIA(f) { if (typeof f === 'function') _porteIA = f; }
+export const iaPermiseParOffre = () => { try { return _porteIA() === true; } catch (_) { return false; } };
 
 // L'API du modèle, ou null. `w` remplaçable (audits, bancs).
 // (22 déc.) LA PORTE DU PLAN d'abord : Gratuit et Extension (10 €) n'ont AUCUNE IA (`iaPermise`, plan-regle.js) — null,
 // comme un navigateur sans IA : chaque appelant retombe sur ses règles. `porte` remplaçable (audits).
-export function apiModele(w = (typeof window !== 'undefined' ? window : null), porte = iaOuverte) {
+export function apiModele(w = (typeof window !== 'undefined' ? window : null), porte = iaPermiseParOffre) {
   try {
     if (!porte()) return null;
     if (!w) return null;
-    if (!iaPermiseParOffre()) return null;
     if (w.LanguageModel && typeof w.LanguageModel.create === 'function') return w.LanguageModel;
     const anc = w.ai && w.ai.languageModel;
     if (anc && typeof anc.create === 'function') return anc;

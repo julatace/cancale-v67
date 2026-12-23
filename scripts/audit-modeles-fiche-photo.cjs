@@ -17,6 +17,8 @@ const RACINE = path.join(__dirname, '..');
 
 async function charger(racine) {
   const imp = async (rel) => { try { return await import(pathToFileURL(path.join(racine, rel)).href + '?t=' + Date.now() + Math.random()); } catch (e) { return { __erreur: String(e && e.message || e).slice(0, 200) }; } };
+  // (23 déc.) un plan AVEC IA (19,99 €) : la porte du plan (« pas su » fermé) est jugée par audit-ia-offre-extension.
+  try { (await import(pathToFileURL(path.join(racine, 'src/iaNavigateur.js')).href)).poserPorteIA(() => true); } catch (_) {}
   return { S: await imp('src/modelesSite.js'), D: await imp('src/modelesDescription.js'), P: await imp('src/fichePhoto/regles.js') };
 }
 const lire = (racine, rel) => { try { return fs.readFileSync(path.join(racine, rel), 'utf8'); } catch (_) { return ''; } };

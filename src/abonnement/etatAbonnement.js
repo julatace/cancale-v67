@@ -1,5 +1,4 @@
 import { localeCourante } from '../i18n/index.js';
-import { poserPlanIA } from '../iaNavigateur.js';
 // ═══════════════════════════════════════════════════════════════════════════
 // L'ABONNEMENT, LU DU SERVEUR — UNE règle d'affichage (8 nov., « abonnement
 // propre »). Julien : « des vendeurs vont payer — fais tout ».
@@ -129,8 +128,6 @@ export function publierAbonnement(x) {
   _abo = x;
   const e = etatAbonnement(x);
   poserLectureSeule(e.lectureSeule === true);
-  // (22 déc.) L'offre Extension et le Gratuit : aucune IA (src/iaNavigateur.js `PLANS_SANS_IA`) ; le propriétaire, jamais bridé.
-  poserPlanIA(e.etat === 'proprietaire' ? null : (x && typeof x === 'object' ? x.plan : null));
   _ecoutes.forEach((f) => { try { f(x); } catch (_) {} });
 }
 export const abonnementPublie = () => _abo;

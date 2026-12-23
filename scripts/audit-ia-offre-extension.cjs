@@ -21,14 +21,18 @@ const RACINE = iR >= 0 ? path.resolve(args[iR + 1]) : path.resolve(__dirname, '.
 const MUTER = args.includes('--mutations');
 
 const MUTATIONS = [
-  ['porte retirée de apiModele', 'src/iaNavigateur.js', '    if (!iaPermiseParOffre()) return null;\n', ''],
-  // (23 déc., train app 6) La liste n'est plus recopiée : la SEULE règle est `OFFRE_MINIMALE.ia` / `RANG_OFFRE` (plan-regle.js).
+  // (23 déc., train app 6) UNE règle (`iaPermise`, plan-regle.js), UNE source (le plan courant de planVentes, posé par la
+  // réponse du serveur) ; « pas su » FERMÉ (« pas su ne vaut pas oui »), propriétaire `illimite`, ancien solo gardé.
+  ['porte retirée de apiModele', 'src/iaNavigateur.js', '    if (!porte()) return null;\n', ''],
   ['extension ouverte à l’IA (règle unique)', 'api/_lib/plan-regle.js', '  ia: PLAN_PRO,', '  ia: PLAN_EXTENSION,'],
   ['gratuit ouvert à l’IA (règle unique)', 'api/_lib/plan-regle.js', 'gratuit: 0, extension: 1,', 'gratuit: 2, extension: 1,'],
-  ['liste recopiée dans l’app', 'src/iaNavigateur.js', 'export const iaPermiseParOffre = (plan = _planIA) => iaPermise(plan);', "export const iaPermiseParOffre = (plan = _planIA) => !['gratuit'].includes(plan);"],
-  ['plan jamais posé par publierAbonnement', 'src/abonnement/etatAbonnement.js', "  poserPlanIA(e.etat === 'proprietaire' ? null : (x && typeof x === 'object' ? x.plan : null));\n", ''],
-  ['propriétaire bridé', 'src/abonnement/etatAbonnement.js', "poserPlanIA(e.etat === 'proprietaire' ? null : (x && typeof x === 'object' ? x.plan : null));", "poserPlanIA(x && typeof x === 'object' ? x.plan : null);"],
-  ['« pas su » bridé', 'src/iaNavigateur.js', 'export const iaPermiseParOffre = (plan = _planIA) => iaPermise(plan);', 'export const iaPermiseParOffre = (plan = _planIA) => plan != null && iaPermise(plan);'],
+  ['liste recopiée dans l’app', 'src/abonnement/porteIa.js', 'return iaPermise(r && r.plan);', "return !['gratuit'].includes(r && r.plan);"],
+  ['« pas su » ⇒ IA ouverte', 'api/_lib/plan-regle.js', "export const iaPermise = (plan) => plan != null && offreOuvre(plan, 'ia');", "export const iaPermise = (plan) => offreOuvre(plan, 'ia');"],
+  ['« pas su » ⇒ IA ouverte (porte)', 'src/abonnement/porteIa.js', 'return iaPermise(r && r.plan); } catch (_) { return false; }', 'return !r || r.plan == null || iaPermise(r.plan); } catch (_) { return true; }'],
+  ['plan jamais posé par la réponse du serveur', 'src/abonnement/planVentes.js', "suivreAbonnement((x) => { if (x && typeof x === 'object' && x.ok !== false) poser(regleVentes(x)); });", ''],
+  ['propriétaire bridé', 'api/_lib/plan-regle.js', 'if (x.proprietaire === true) return Object.freeze({ plan: PLAN_ILLIMITE,', 'if (x.proprietaire === true) return Object.freeze({ plan: null,'],
+  ['ancien solo bridé', 'api/_lib/plan-regle.js', 'solo: 2, pro: 2,', 'solo: 1, pro: 2,'],
+  ['porte jamais posée par l’entrée de l’app', 'src/main.jsx', "import './abonnement/porteIa.js';", '// (retiré)'],
   ['lecture directe de LanguageModel', 'src/ReponsesRapidesApp.jsx', 'const apiIaPresente = () => { try { return !!apiModele(); } catch (_) { return false; } };', "const apiIaPresente = () => !!(typeof window !== 'undefined' && window.LanguageModel);"],
 ];
 
@@ -61,37 +65,33 @@ async function jouer(racine) {
   globalThis.localStorage = globalThis.localStorage || { getItem: () => null, setItem() {}, removeItem() {} };
   let ia, abo;
   try {
-    ia = await import(pathToFileURL(fichier('src/iaNavigateur.js')).href + '?t=' + Date.now());
-    abo = await import(pathToFileURL(fichier('src/abonnement/etatAbonnement.js')).href + '?t=' + Date.now());
+    ia = await import(pathToFileURL(fichier('src/iaNavigateur.js')).href);   // la même instance que celle de porteIa
+    abo = await import(pathToFileURL(fichier('src/abonnement/etatAbonnement.js')).href);   // la MÊME instance que planVentes
+    await import(pathToFileURL(fichier('src/abonnement/porteIa.js')).href);   // pose la porte (comme src/main.jsx)
   } catch (e) { return ['import impossible : ' + e.message]; }
-  if (typeof ia.poserPlanIA !== 'function' || typeof ia.iaPermiseParOffre !== 'function') return ['porte de l\'offre absente (poserPlanIA / iaPermiseParOffre)'];
+  if (typeof ia.iaPermiseParOffre !== 'function') return ['porte de l\'offre absente (iaPermiseParOffre)'];
   const faux = { LanguageModel: { create: async () => ({ prompt: async () => '{}', destroy() {} }), availability: async () => 'available' } };
-  // 1. La porte, directement.
-  for (const plan of ['extension', 'gratuit']) {
-    ia.poserPlanIA(plan);
-    ok(ia.apiModele(faux) === null, `${plan} : apiModele doit rendre null`);
-    ok((await ia.etatModele({ w: faux })) === 'absente', `${plan} : etatModele doit dire « absente »`);
-    ok((await ia.ouvrirSession({ w: faux })) === null, `${plan} : aucune session`);
-    if (typeof ia.imageDisponible === 'function') ok((await ia.imageDisponible({ w: faux })) === false, `${plan} : image indisponible`);
-  }
-  for (const plan of ['solo', 'pro', null, '']) {
-    ia.poserPlanIA(plan);
-    ok(ia.apiModele(faux) === faux.LanguageModel, `${JSON.stringify(plan)} : l'IA de Chrome doit rester permise`);
-    ok((await ia.etatModele({ w: faux })) === 'disponible', `${JSON.stringify(plan)} : etatModele « disponible »`);
-  }
-  // 2. Le plan publié par le serveur pose la porte (la même instance de module : celle qu'importe etatAbonnement).
-  const iaAbo = await import(pathToFileURL(fichier('src/iaNavigateur.js')).href);
+  const ferme = async (quoi) => {
+    ok(ia.apiModele(faux) === null, `${quoi} : apiModele doit rendre null`);
+    ok((await ia.etatModele({ w: faux })) === 'absente', `${quoi} : etatModele doit dire « absente »`);
+    ok((await ia.ouvrirSession({ w: faux })) === null, `${quoi} : aucune session`);
+    if (typeof ia.imageDisponible === 'function') ok((await ia.imageDisponible({ w: faux })) === false, `${quoi} : image indisponible`);
+  };
+  const ouverte = async (quoi) => {
+    ok(ia.apiModele(faux) === faux.LanguageModel, `${quoi} : l'IA de Chrome doit être permise`);
+    ok((await ia.etatModele({ w: faux })) === 'disponible', `${quoi} : etatModele « disponible »`);
+  };
+  ok(/^import '\.\/abonnement\/porteIa\.js';/m.test(fs.readFileSync(fichier('src/main.jsx'), 'utf8')), 'src/main.jsx pose la porte de l’IA (import de porteIa.js)');
+  // 1. « Pas su » (rien de publié encore) : FERMÉE — l'écran attend, jamais une IA ouverte par défaut.
+  await ferme('« pas su » (rien de lu)');
+  // 2. Le plan publié par le serveur (la même instance de module que celle qu'importe iaNavigateur).
   const pub = (x) => abo.publierAbonnement(x);
-  pub({ plan: 'extension', acces: true, statut: 'active' });
-  ok(iaAbo.apiModele(faux) === null, 'abonnement Extension publié : aucune IA');
-  pub({ plan: 'gratuit', acces: true });
-  ok(iaAbo.apiModele(faux) === null, 'Gratuit publié : aucune IA');
-  pub({ plan: 'pro', acces: true, statut: 'active' });
-  ok(iaAbo.apiModele(faux) === faux.LanguageModel, 'Pro publié : IA permise');
-  pub({ plan: 'extension', proprietaire: true, acces: true });
-  ok(iaAbo.apiModele(faux) === faux.LanguageModel, 'propriétaire : jamais bridé');
-  pub(null);
-  ok(iaAbo.apiModele(faux) === faux.LanguageModel, 'réponse illisible : « pas su » ne bride pas');
+  for (const plan of ['extension', 'gratuit']) { pub({ ok: true, plan, acces: true, statut: 'active' }); await ferme(`${plan} publié`); }
+  for (const plan of ['pro', 'illimite', 'solo']) { pub({ ok: true, plan, acces: true, statut: 'active' }); await ouverte(`${plan} publié`); }
+  pub({ ok: true, plan: 'extension', proprietaire: true, acces: true });
+  await ouverte('propriétaire (plan extension)');
+  pub({ ok: true, plan: 'zzz', acces: true });
+  await ferme('plan illisible');
   // 3. Aucun fichier ne lit l'API Prompt sans la porte.
   for (const f of listerSources(fichier('src'))) {
     const rel = path.relative(racine, f).split(path.sep).join('/');
@@ -105,7 +105,7 @@ async function jouer(racine) {
 (async () => {
   const ko = await jouer(RACINE);
   if (ko.length) { console.log('ROUGE audit-ia-offre-extension :\n  - ' + ko.join('\n  - ')); }
-  else console.log('VERT audit-ia-offre-extension : Extension (10 €) et Gratuit sans IA ; Solo, Pro, propriétaire, « pas su » libres ; une seule porte.');
+  else console.log('VERT audit-ia-offre-extension : Extension (10 €) et Gratuit sans IA ; « pas su » fermé ; Solo, Pro, Illimité, propriétaire libres ; une seule porte.');
   if (!MUTER) process.exit(ko.length ? 1 : 0);
   if (ko.length) process.exit(1);
   let vivantes = 0;

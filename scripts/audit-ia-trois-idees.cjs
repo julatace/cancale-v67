@@ -30,6 +30,9 @@ async function controles(racine) {
   const imp = async (rel) => import(pathToFileURL(path.join(racine, rel)).href + '?t=' + Date.now() + Math.random());
   let S, H, P, A;
   try {
+    // (23 déc.) « pas su » ferme l'IA : le banc publie un plan avec IA (19,99 €) avant de juger le modèle.
+    await import(pathToFileURL(path.join(racine, 'src/abonnement/porteIa.js')).href);
+    (await import(pathToFileURL(path.join(racine, 'src/abonnement/etatAbonnement.js')).href)).publierAbonnement({ ok: true, plan: 'pro', acces: true, statut: 'active' });
     S = await imp('src/iaConseils/signauxArnaque.js');
     H = await imp('src/iaConseils/meilleuresHeures.js');
     P = await imp('src/iaConseils/meilleurePhoto.js');
