@@ -42,7 +42,7 @@
   /* Les onglets d'un site au niveau 1 : la pastille de sa couleur sous l'icône (un repère). */
   [data-n1-site] { position: relative; }
   /* La colonne de l'ordinateur, dans un espace : « ‹ · pastille · nom ». */
-  .vrm-esp-lat-retour { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; margin: 6px 0 2px; border: 0; border-radius: 10px;
+  .vrm-esp-lat-retour { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; margin: 2px 0 0;   /* la tête de l’espace a la hauteur de celle du niveau 1 (rien ne saute, onglets-v3 V1) */ border: 0; border-radius: 10px;
     background: transparent; color: var(--n-encre); font: 700 17px/1.2 var(--n-police); text-align: left; cursor: pointer; }
   .vrm-esp-lat-retour:hover { background: var(--n-appui); }
   .vrm-esp-lat-retour .vrm-esp-lat-f { font-size: 22px; line-height: 1; color: var(--n-encre-2); }
@@ -74,4 +74,8 @@
 @layer vrm-natif {
   /* (23 déc.) La colonne du niveau 1 en attente des sites prouvés : les entrées (tête et groupes) se montrent une fois, à leur place. */
   [data-lat-attente] .n-laterale-entree, [data-lat-attente] .n-laterale-groupe { visibility: hidden !important; }
+}
+@layer vrm-natif {
+  /* (23 déc.) La zone sûre du haut est dans la tête de l'espace (au-dessus) : la barre du titre ne la reprend pas (onglets-v3 V8). */
+  :root:root:root[data-vrm-espace] body .n-barre-titre.n-v3-tete { height: 66px !important; padding-top: 17px !important; }
 }

@@ -41,6 +41,8 @@ const VIDEO = process.env.VIDEO || '';
 const DSF = Number(process.env.DSF || 1);
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 700) : '')); } return c; };
+// « ‹ » d'un espace ouvert depuis le Menu ramène au Menu (d'où on venait) : on le referme par SA croix pour revenir à la barre.
+const fermerMenu = async (pg) => { if (await pg.locator('[data-n-menu-fermer]').first().isVisible().catch(() => false)) { await pg.click('[data-n-menu-fermer]').catch(() => {}); await pg.waitForTimeout(900); } };
 const pret = async (pg) => { await pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {}); await pg.waitForTimeout(2600); };
 const SITES_IDS = ['vinted', 'ebay', 'leboncoin', 'vestiaire'];
 const DEFAUT = ['journee', 'vinted', 'ebay', 'leboncoin', 'compta'];    // base de ce banc : quatre sites prouvés, Vestiaire au Menu
@@ -132,7 +134,7 @@ async function telephone(nav, b, sombre, erreursTout) {
     await toucher(pg, `[data-groupe-sites="${site}"]`).catch(() => {}); await pg.waitForTimeout(1800);
     const r = { grp, ...(await barre(pg) || {}), ecran: await ecranVu(pg) };
     dit(grp.includes(site) && r.espace === site, `K6 ${t} : ${site} retiré de la barre, ouvert en 2 touchers (Menu → Sites → son espace)`, { grp, espace: r.espace, ecran: r.ecran });
-    await pg.click('[data-esp-retour]').catch(() => {}); await pg.waitForTimeout(1200);
+    await pg.click('[data-esp-retour]').catch(() => {}); await pg.waitForTimeout(1200); await fermerMenu(pg);
   }
   // K7
   await pg.reload(); await pret(pg);
@@ -157,12 +159,12 @@ async function sites(nav, b, erreursTout) {
   await pg.screenshot({ path: path.join(SHOTS, '390-clair-6-vinted.png') });
   await toucher(pg, '[data-n-onglet="annonces"]').catch(() => {}); await attendreEcran(pg, 'annonces'); await pg.waitForTimeout(900);
   dit((await ecranVu(pg)) === 'annonces', 'K8 390 : Vinted · Annonces ouvre Annonces', await ecranVu(pg));
-  await pg.click('[data-esp-retour]').catch(() => {}); await pg.waitForTimeout(1200);
+  await pg.click('[data-esp-retour]').catch(() => {}); await pg.waitForTimeout(1200); await fermerMenu(pg);
   await versMenu(pg); await toucher(pg, '[data-groupe-sites="vestiaire"]').catch(() => {}); await pg.waitForTimeout(1800);
   const vc = await barre(pg);
   dit(vc && vc.espace === 'vestiaire', 'K8 390 : Menu → Sites → Vestiaire ouvre SON espace', vc && { espace: vc.espace, ordre: vc.ordre, ecran: await ecranVu(pg) });
   await pg.screenshot({ path: path.join(SHOTS, '390-clair-6-vestiaire.png') });
-  await pg.click('[data-esp-retour]').catch(() => {}); await pg.waitForTimeout(1200);
+  await pg.click('[data-esp-retour]').catch(() => {}); await pg.waitForTimeout(1200); await fermerMenu(pg);
   await toucher(pg, '[data-n-onglet="ebay"]').catch(() => {}); await pg.waitForTimeout(3500);
   const e = await pg.evaluate(() => ({ ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), texte: (document.querySelector('.vrm-main').innerText || '').trim().length,
     espace: (document.querySelector('[data-n-onglets]') || { getAttribute: () => '' }).getAttribute('data-barre-espace') }));

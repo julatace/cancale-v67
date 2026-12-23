@@ -1245,6 +1245,7 @@ import { sitesUtilises, sitesAuMoins } from "./sitesUtilises.js";   // (19 déc.
 import { sitesEspaces, CLE_ONGLETS, ID_PLUS, useOngletsChoix, ongletAllume, ordreLaterale, horsBarre, ongletConnu, cibleOnglet, SITES_ONGLETS, tabsDeBarre, choixCourant, barreDe, poserContexteOnglets, ONGLETS_DEFAUT, annoncerSiteEnCours, poserSiteEnCours, suivreSiteEnCours, siteAllumePour, useSiteEnCours } from "./ongletsChoix.js";
 // ⚠️⚠️ (23 déc., navigation « comme Boursorama » — Julien : « Vas-y, c'est incroyable ») LES ESPACES DE SITE : la règle (src/navigation/espaces.js),
 // le dessin (src/navigation/EspaceUI.jsx), les lecteurs (src/navigation/hooks.js), les réglages par site (src/navigation/reglagesSites.js).
+import { ongletDeLEcran } from './navigation/espaces.js';
 import { catalogueBarre, sectionsSousOnglet, titreOngletEspace, espaceCourant, poserEspacePage, annoncerEspacePage, lireEspacePage, ongletMessagesVisible, barreDe as barreEspaceDe, ongletsEspace, ongletEspace, PLUS_ESPACE, SITES_ESPACE, sitesNiveau1, zoneDe, entreeEspace, dernierOnglet, noterDernierOnglet, ongletEntree, CLE_BARRES } from "./navigation/espaces.js";
 import { BandeauEspace, FeuillePlusEspace, PointSite, useGlisserBord, FeuilleModifierBarre, useArcPublication } from "./navigation/EspaceUI.jsx";
 import { useSitesN1, useSitesAuMoins, useBarres } from "./navigation/hooks.js";
@@ -19519,7 +19520,8 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // ⚠️ (13 déc., revue navigation n° 3, 4) Messages, E-mails ou le Stock mis dans SA barre sont une PLACE de la barre : on en change
   // par la barre, la tête n'a pas de rond « retour » — sauf pour refermer une vue poussée dedans (Favoris dans Messages, un meuble du
   // Stock : l'écran publie alors son titre, `vrm:titre-v3`, et prend `vrm:v4-retour`). Leur grand titre reste le leur.
-  const placeDeBarre = !ordi && tabsDeBarre(choixCourant(load)).includes(tab);
+  // (23 déc.) SA barre est celle de la page (`vrm_barres`, niveau 1 ou espace : `lireEspacePage().ids`) ; l'ancien choix n'est plus lu.
+  const placeDeBarre = !ordi && lireEspacePage().ids.includes(tab === 'messages' ? 'messages' : tab);
   // (13 déc., revue navigation n° 5) Le rond de retour mène D'OÙ L'ON VIENT (l'écran d'avant), plus un écran écrit en dur : Messages
   // ouvert depuis une vente ou le Menu y revient. Sans écran d'avant connu : Aujourd'hui (Retours : Ventes ; E-mails : le Menu).
   const avantV4 = precedent.current.avant && precedent.current.avant !== tab && titreEcran(precedent.current.avant) !== 'VRM' ? precedent.current.avant : '';   // un alias de passage (titre inconnu) ne compte pas
@@ -33756,6 +33758,9 @@ function AppCoeur() {
   const barresRef = React.useRef(barresEsp.brut); barresRef.current = barresEsp.brut;
   const [plusEspOuvert, setPlusEspOuvert] = useState(false);
   useArcPublication();   // l'arc de « Publier aussi sur… » (vrm:publication-lancee)
+  // (23 déc.) Dans un espace, la tête de l'espace porte la zone sûre du haut : la barre du titre ne la reprend pas (drapeau racine,
+  // jamais un `:has` — CLAUDE.md §7 ; src/navigation/espaces.css).
+  React.useEffect(() => { try { const r = document.documentElement; if (espace && espace.site && !ordi) r.setAttribute('data-vrm-espace', espace.site); else r.removeAttribute('data-vrm-espace'); } catch (_) {} }, [espace && espace.site, ordi]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [modBarre, setModBarre] = useState('');   // '' fermée · 'n1' · un site
   useEffect(() => { const f = (e) => { const b = e && e.detail && e.detail.barre; setModBarre(b === 'n1' || SITES_ESPACE.includes(b) ? b : 'n1'); }; window.addEventListener('vrm:barre-modifier', f); return () => window.removeEventListener('vrm:barre-modifier', f); }, []);
   // Entrer dans un espace (ou changer d'onglet dedans) : l'écran commun filtré sur le site, par le chemin d'aujourd'hui (`setTab` + section).
@@ -37370,7 +37375,8 @@ function AppCoeur() {
   };
   const rendreTache=(t,{ libre: libre0 = false } = {})=>{
     // (12 déc., une-verite) Un site demandé exprès (`vueSite`) : l'écran de CE site, comme « Tout l'écran Leboncoin » (`libre`).
-    const vueSiteIci = !!(vueSite && siteDeTache(t, platSub) === vueSite.site);
+    // (23 déc.) Dans l'ESPACE d'un site, la tête de l'espace dit déjà le site : pas de 2e bandeau « logo · nom · Tous les sites ».
+    const vueSiteIci = !!(vueSite && siteDeTache(t, platSub) === vueSite.site) && !(lireEspacePage().espace && lireEspacePage().espace.site);
     const libre = libre0 || vueSiteIci;
     // (20 nov. soir, plus de sélecteur de plateforme) Une tâche montre TOUJOURS tous ses sites (le défaut de `siteDeTache`) ;
     // seule une SOUS-SECTION propre à un site (eBay : Tableau, À traiter, Offres…) garde son site, et l'écran d'un site
@@ -38430,6 +38436,10 @@ function AppCoeur() {
             l'autre site, « ⋯ » ; filet de 2 px de sa couleur. À l'ordinateur, la colonne porte le retour (LateraleNative). */}
         {!ordi && espace ? <BandeauEspace key={espace.site} site={espace.site} autres={sitesNiveau1(sitesN1).filter((x) => x !== espace.site)} onRetour={retourNiveau1}
           onAutre={(x) => { revenirSurOnglet(); allerEspace(x, ''); }} onPlus={() => setPlusEspOuvert(true)} plusOuvert={plusEspOuvert} Icone={Icon}/> : null}
+        {/* (23 déc.) Premier chargement sur un appareil, sites pas encore lus, sur un écran qui appartient à un espace (Ventes, Annonces…) : la
+            place de la tête de l'espace est TENUE (invisible) — quand l'espace arrive, l'écran ne saute pas de 107 px (onglets-v3 V1). */}
+        {!ordi && !espace && !Array.isArray(sitesN1) && ongletDeLEcran(tab, platSub) ? <div aria-hidden="true" inert="" data-esp-attente="" style={{ visibility: 'hidden' }}>
+          <BandeauEspace site="vinted" autres={[]} onRetour={() => {}} onAutre={() => {}} onPlus={() => {}} plusOuvert={false} Icone={Icon}/></div> : null}
         {espace ? <FeuillePlusEspace site={espace.site} ouverte={plusEspOuvert} onFermer={() => setPlusEspOuvert(false)} Icone={Icon}
           horsBarre={ongletsEspace(espace.site).map((o) => o.id).filter((id) => !idsBarreCourante.includes(id))} plus={(PLUS_ESPACE[espace.site] || []).map((o) => o.id)}
           onOuvrir={(o) => { revenirSurOnglet(); allerEspace(espace.site, o.id); }} onModifier={() => { setPlusEspOuvert(false); setModBarre(espace.site); }} onMenu={() => { setPlusEspOuvert(false); revenirSurOnglet(); setTab('menu'); }}/> : null}
