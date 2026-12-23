@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'extension-design-automatisations': {
+    en: ['The extension in VRM’s colours', 'One card per automation, its state at a glance.'],
+    es: ['La extensión con los colores de VRM', 'Una tarjeta por automatización, su estado de un vistazo.'],
+    it: ['L’estensione con i colori di VRM', 'Una scheda per automazione, il suo stato a colpo d’occhio.'],
+    de: ['Die Erweiterung in den Farben von VRM', 'Eine Karte pro Automatisierung, ihr Status auf einen Blick.'],
+  },
   'annonce-en-verification': {
     en: ['Under review by Vinted, shown apart', 'Neither live nor hidden: Vinted is reviewing it.'],
     es: ['En revisión por Vinted, aparte', 'Ni en línea ni oculto: Vinted lo revisa.'],

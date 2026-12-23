@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (23 déc., ext-design, ext. 5.798) Julien : « améliore le design de l'extension, de beaux boutons, en accord avec VRM ».
+  { id: 'extension-design-automatisations', date: '2026-12-23', titre: 'L’extension aux couleurs de VRM', phrase: 'Une carte par automatisation, son état d’un coup d’œil.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (23 déc.) Julien : « mettre vérification si un article est en vérification sur Vinted […] pas la même chose que masqué ».
   { id: 'annonce-en-verification', date: '2026-12-23', titre: 'En vérification par Vinted, à part', phrase: 'Ni en ligne ni masquée : Vinted la vérifie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (23 déc., ext-accueil, ext. 5.783) Idées validées par Julien (« vas-y fais tout ») : premiers pas guidés, réponses de chaque
