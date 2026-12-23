@@ -73,5 +73,3 @@
 [data-vrac-calme] .vr-photo, [data-vrac-calme] .vr-groupe { animation: vr-fondu 160ms ease both; }
 [data-vrac-calme] .vr-balai { animation: none; }
 @keyframes vr-fondu { from { opacity: 0; } to { opacity: 1; } }
-/* Le pied : jamais tassé sous 44 px par la ligne de raison (« 1 à vérifier d'abord ») */
-[data-vrac-valider], [data-vrac-pause-btn] { min-height: 44px; flex-shrink: 0; }
