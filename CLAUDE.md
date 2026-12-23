@@ -465,19 +465,19 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **23 déc. · Train ext 16 (ext. 5.778.0)** : sans double action, arrêt si Vinted change, « Que s'est-il passé ? », santé, coupures signées, « Prête ✓ », pays en euros (sans si/lv/ee, non prouvés), 30 republications/jour, meilleures heures, venir de Vintex/Bleam, aide, programmer 30 j, Tout en pause, Annuler 10 min · `2026-12-23-{pannes-extension,ext-solide,ext-pratique,ext-pays-repub,ext-conseils,ext-gestes}.md` · geste : installer 5.778.0, accepter le nouvel accès Chrome.
+- **23 déc. · Train ext 16 (ext. 5.780.0)** : publication relue en ligne champ par champ (Vinted, Leboncoin, Vestiaire ; jamais sous le prix mini sans SA confirmation), sans double action, arrêt si Vinted change, « Que s'est-il passé ? », santé, coupures signées, « Prête ✓ », pays en euros (sans si/lv/ee, non prouvés), 30 republications/jour, meilleures heures, venir de Vintex/Bleam, aide, programmer 30 j, Tout en pause, Annuler 10 min · `2026-12-23-{pannes-extension,ext-solide,ext-pratique,ext-pays-repub,ext-conseils,ext-gestes,ext-publication}.md` · geste : installer 5.780.0, accepter le nouvel accès Chrome.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.771.0** (23 déc., train ext 15 : 5.771 = 5.764 + pause sur un 429 du serveur, Kops « Tout VRM », concurrents (suppression ≤ 10, retour remis en vente, pays en euros), mode vacances ; 5.765 à 5.770 jamais servies ; 5.764 et avant : `historique-divers.md`, « Extension servie — 5.764 »). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
+**Extension servie : 5.780.0** (23 déc., train ext 16, ligne ci-dessus ; 5.772 à 5.779 jamais servies ; 5.771 et avant : `historique-divers.md`, « Extension servie — 5.771 »). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
 - Appliquer la migration 066 (`066-droits-restants.sql`), puis le Security Advisor (`2026-12-22-securite-rls.md`).
 - **Chrome Web Store** (15 déc.) : compte développeur (5 $), envoyer `VRM-extension-webstore.zip` en « non répertoriée » (pas à pas `docs/web-store/LISEZMOI.md`), puis donner l'adresse de la fiche à une session.
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
-- Installer l’extension **5.771.0** (23 déc., train ext 15 ; avant : `historique-divers.md`, « Installer l’extension — 5.764 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
+- Installer l’extension **5.780.0** (23 déc., train ext 16 ; avant : `historique-divers.md`, « Installer l’extension — 5.771 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - VRM Apprentie (19 déc.) : installer `VRM-Apprentie.zip`, publier une annonce par site avec « Apprendre » (`historique-divers.md`, fin).
 - Supabase → Authentication → Emails : recoller les **12** modèles du kit VRM.center ET leurs sujets (`docs/emails/supabase/LISEZMOI.md`, 18 déc.).

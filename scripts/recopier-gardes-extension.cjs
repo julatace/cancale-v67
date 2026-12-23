@@ -41,10 +41,10 @@ export { apercuRepub, photoNeutre, reechantillonnerNet } from './src/republierRe
 export { validerReglagesFavoris } from './src/reglagesFavoris.js';
 export { validerAutoFavoris } from './src/favorisAuto.js';
 export { ficheArticle, planSite, envoiPour, retenirReponses } from './src/publier/agent.js';
-export { feuilleAussi, relireFormulaire, dejaAussi, friseAussi, lienAnnonce, reponsesAgent, pointureExacte, prixAussi, PCT_AUSSI, NOM_SITE_AUSSI, SITES_AUSSI } from './src/publier/aussi.js';
+export { feuilleAussi, relireFormulaire, relireEnLigneAussi, annonceEnLigneAussi, dejaAussi, friseAussi, lienAnnonce, reponsesAgent, pointureExacte, prixAussi, PCT_AUSSI, NOM_SITE_AUSSI, SITES_AUSSI } from './src/publier/aussi.js';
 export { paireVerif, resumeVerif, lancerPermis, partiraPas, reponsesDe } from './src/repubVerif.js';
 export { phraseBilanFavoris, RAISONS_SAUT } from './src/favorisProgression.js';
-export { manquesDepot, photosDepot, payloadDepot, ordreRelu, ordrePhotos, grilleEtat, tailleOk } from './src/depot/regles.js';
+export { manquesDepot, photosDepot, payloadDepot, ordreRelu, ordrePhotos, grilleEtat, tailleOk, prixPublicationOk, plancherPublication, verifierAvantPublier } from './src/depot/regles.js';
 export { poserSourceVend } from './src/profilVendeur.js';
 export { champsGrilleVinted, poidsChamps, marquesDeReponse, fusionMarques, chercherMarques, adresseMarquesApprise, urlMarques, nFeuillesCatalogue, catalogueAGarder, reponsesDepuisIds, normVinted } from './src/publier/catalogueVinted.js';   // (20 déc.) catalogue-vinted
 export { defautsFavorisSansOffre } from './src/favorisDefauts.js';

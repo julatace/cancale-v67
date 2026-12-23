@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'publication-relue': {
+    en: ['Publish: checked before, read back after', 'What’s missing is named; a gap is shown.'],
+    es: ['Publicar: revisado antes, releído después', 'Lo que falta se nombra; una diferencia se dice.'],
+    it: ['Pubblica: verificato prima, riletto dopo', 'Ciò che manca è indicato; una differenza è detta.'],
+    de: ['Veröffentlichen: vorher geprüft, danach gelesen', 'Was fehlt, wird genannt; Abweichungen auch.'],
+  },
   'republier-30-jour': {
     en: ['30 relists per day, up to 50', 'Set it in the extension’s Settings.'],
     es: ['30 republicaciones al día, hasta 50', 'Se ajusta en Ajustes de la extensión.'],

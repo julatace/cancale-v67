@@ -53,6 +53,9 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'aide-extension', date: '2026-12-23', titre: 'L’aide de l’extension, même hors ligne', phrase: 'Arrêts, captcha, plafonds : réponse sous 24 h.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-reglage-aide-extension]' },
   // (23 déc., ext-pratique, ext. 5.775) Julien : « tout doit être fait parfait » — la fenêtre de l'icône dit « Prête ✓ » ou le geste,
   // l'app dit ce qu'il reste pour l'heure (les nombres du compteur de l'extension).
+  // (23 déc., ext-publication) Julien : « je veux que la publication soit parfaite » — « Avant de publier » nomme ce qui manque, l'annonce
+  // en ligne est relue champ par champ (un écart est dit), jamais sous le prix minimum sans sa confirmation.
+  { id: 'publication-relue', date: '2026-12-23', titre: 'Publier : vérifié avant, relu après', phrase: 'Ce qui manque est nommé ; un écart est dit.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-pv-liste]' },
   { id: 'extension-prete', date: '2026-12-23', titre: 'L’extension dit si elle est prête', phrase: 'Encore N actions cette heure, en file, prochaine vers…', tab: 'adistance', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-extp-heure]' },
   // (23 déc., ext-solide, ext. 5.774) Julien : « elle doit s'adapter si elle rencontre des problèmes » — Vinted change ⇒ la fonction
   // s'arrête, rien ne part ; chaque raté dit ce qui est parti et le geste ; un bilan de santé par jour, muet si tout va bien.
