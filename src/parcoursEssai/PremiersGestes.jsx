@@ -13,7 +13,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Groupe, Rangee, Actions, Pourquoi } from '../natif/index.js';
 import { Icon, useEstProprietaire, useAbonnementLu } from '../App.jsx';
@@ -28,7 +28,7 @@ export const GESTES_VISIBLES = Object.freeze(['numeros', 'benefice', 'colis', 'r
 const ICONES = { numeros: 'tag', benefice: 'euro', colis: 'printer', republier: 'sync', favoris: 'heart' };
 const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
 const ECRAN = { annonces: '?tab=annonces', ventes: '?tab=ventes', journee: '?tab=journee', favoris: '?tab=favoris', premierspas: '?tab=premierspas' };
-const nombre = (n) => (n == null ? '—' : new Intl.NumberFormat(undefined).format(n));
+const nombre = (n) => (n == null ? '—' : new Intl.NumberFormat(localeCourante()).format(n));
 
 // etapesPP : les étapes de Premiers pas (pour l'extension et le premier compte lu).
 export function useParcoursEssai(etapesPP, { actif = true } = {}) {

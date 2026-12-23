@@ -63,7 +63,7 @@ export default {
   "pe.s.favoris": "Un'offerta a chi ha messo mi piace",
   "pe.s.attend": "Dopo l'estensione",
   "pe.s.passu": "Impossibile verificare — riprova più tardi",
-  "pe.debloque.numeros": "Scatole e vendite parlano lo stesso N°.",
+  "pe.debloque.numeros": "Articoli e vendite parlano lo stesso N°.",
   "pe.debloque.benefice": "Il tuo guadagno reale si calcola da solo.",
   "pe.debloque.colis": "Le spedizioni del giorno in un gesto.",
   "pe.debloque.republier": "I tuoi annunci risalgono senza rifarli.",

@@ -63,7 +63,7 @@ export default {
   "pe.s.favoris": "Une offre à qui a aimé l'article",
   "pe.s.attend": "Après l'extension",
   "pe.s.passu": "Pas pu vérifier — réessaie plus tard",
-  "pe.debloque.numeros": "Tes cartons et tes ventes parlent le même N°.",
+  "pe.debloque.numeros": "Tes articles et tes ventes parlent le même N°.",
   "pe.debloque.benefice": "Ton bénéfice réel se calcule seul.",
   "pe.debloque.colis": "Tes envois du jour tiennent en un geste.",
   "pe.debloque.republier": "Tes annonces remontent sans tout refaire.",

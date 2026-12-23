@@ -3044,7 +3044,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     ]},
     { id:'sauvegarde', avance:true, titre:tr('reglages.groupe.sauvegarde'), items:[
       // (23 déc., Julien : « un mode gratuit, 9,99, 19,99 et 24,99 … on est que sur mon compte administrateur ») « Voir comme » : propriétaire seul (le serveur refuse tout autre compte).
-      proprioInst && { id:'voir-comme', type:'panneau', nu:true, ic:'eye', lib:tr('vc.titre'), desc:tr('vc.desc'), data:{ 'data-reglage-voir-comme':'' }, el:<ChoixVoirComme ecran="reglages"/> },
+      proprioInst && { id:'voir-comme', type:'panneau', nu:true, ic:'scanEye', lib:tr('vc.titre'), desc:tr('vc.desc'), data:{ 'data-reglage-voir-comme':'' }, el:<ChoixVoirComme ecran="reglages"/> },
       { id:'securite', type:'panneau', ic:'shield', lib:tr('parametres.securiteDonnees.lib'), desc:tr('parametres.securiteDonnees.desc'), data:{ 'data-reglage-securite-donnees':'' }, el:<SecuriteSetting/> },
       { id:'donnees', type:'action', ic:'doc', lib:tr('reglages.donnees.lib'), desc:tr('reglages.donnees.desc'), onClick:exporterMesDonnees, data:{ 'data-exporter-donnees':'' } },
       // (22 déc., concurrents-vinted) « Ouvrir dans Google Sheets » : un CSV par feuille, prêt à importer, à côté de l'export.

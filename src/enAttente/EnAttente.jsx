@@ -438,7 +438,7 @@ export function ChoixOu({ M, ou, onChange, actif = true, sauf = '', titre = '', 
 export const marquerActif = (M) => { if (!filigranePermis()) return false; const r = M.load(CLE_MARQUER, null); return r && typeof r === 'object' && 'actif' in r ? !!r.actif : true; };
 // (23 déc., créer-une-annonce) La prise de vue de l'onglet Photos (le Studio, src/atelier/Studio.jsx `Viseur`) — la MÊME, jamais une
 // seconde caméra : chargée au geste seulement.
-const ViseurStudio = React.lazy(() => import('../atelier/Studio.jsx').then((m) => ({ default: m.Viseur })));
+const ViseurStudio = lazySur(() => import('../atelier/Studio.jsx').then((m) => ({ default: m.Viseur })));
 const SEUIL_VRAC = 12;   // (23 déc.) au-delà : « Photos en vrac » (plusieurs articles)
 const CHAMPS_CHOIX = ['etat', 'couleur', 'couleur2', 'matiere', 'taille', 'colis'];
 export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil = false, fichiers = null }) {

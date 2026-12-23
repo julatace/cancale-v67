@@ -10,7 +10,7 @@
 // Aucun style en ligne, aucune classe de mise en page, aucune couleur : des composants de src/natif/.
 import React from 'react';
 // (23 déc., ebay-parite, chantier 1) Les bordereaux eBay « à la suite » : la feuille, chargée au toucher.
-const BordereauxEbaySuite = React.lazy(() => import('../../ebay/BordereauxEbaySuite.jsx'));
+const BordereauxEbaySuite = lazySur(() => import('../../ebay/BordereauxEbaySuite.jsx'));
 import { MarqueNouveau, useNouveautes } from '../../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : une vente captée pas encore vue
 import ArriveeBordereau from '../../colis/ArriveeBordereau.jsx';   // (21 déc., moment 8) l'arrivée d'un bordereau capté
 import { AnneauDelai } from '../AnneauDelai.jsx';   // (17 déc.) le délai d'envoi en anneau

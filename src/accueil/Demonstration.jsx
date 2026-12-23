@@ -12,7 +12,7 @@
 //    seul ; on change de scène au toucher. Hors de l'écran ou onglet caché ⇒ rien ne tourne.
 // ⚠️ Les contrats `data-demo-*` sont lus par le banc accueil-demo : ne pas les retirer.
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { useMoinsDeMouvement } from '../accueil-media.js';
 import './demonstration.css';
 
@@ -32,7 +32,7 @@ function Compteur({ vers, moins, duree = 1400, format = (n) => String(n) }) {
   return <span className="dm-nb" data-demo-compteur={vers}>{format(n)}</span>;
 }
 
-const euros = (n) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(n) + '\u00a0€';
+const euros = (n) => new Intl.NumberFormat(localeCourante(), { maximumFractionDigits: 0 }).format(n) + '\u00a0€';
 const Coche = () => <svg viewBox="0 0 16 16" aria-hidden="true" className="dm-coche"><path d="M3.5 8.5l3 3 6-7" /></svg>;
 
 const ARTICLES = [

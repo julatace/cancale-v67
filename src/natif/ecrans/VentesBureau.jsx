@@ -2,8 +2,9 @@
 // Déplacé TEL QUEL de src/natif/ecrans/Ventes.jsx le 10 déc. 2026 (budget de vitesse : le téléphone et Aujourd'hui ne chargent plus
 // ce tableau ni TableauTravail). Les aides partagées viennent de ./Ventes.jsx (exportées), rien n'est réécrit.
 import React from 'react';
+import { lazySur } from '../../chargementSur.js';   // (23 déc.) un morceau qui rate : relancé (audit-ouverture)
 // (23 déc., ebay-parite, chantier 1) Les bordereaux eBay « à la suite » : la feuille, chargée au toucher.
-const BordereauxEbaySuite = React.lazy(() => import('../../ebay/BordereauxEbaySuite.jsx'));
+const BordereauxEbaySuite = lazySur(() => import('../../ebay/BordereauxEbaySuite.jsx'));
 import { tr } from '../../i18n/index.js';
 import { Groupe, Rangee, Plaque, Bouton, BoutonIcone } from '../index.js';
 import { rangChoisi, statutRangee } from '../../ventes/modeleVentes.js';

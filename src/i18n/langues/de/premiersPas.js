@@ -63,7 +63,7 @@ export default {
   "pe.s.favoris": "Ein Angebot an alle, die den Artikel mögen",
   "pe.s.attend": "Nach der Erweiterung",
   "pe.s.passu": "Konnte nicht prüfen — versuch es später",
-  "pe.debloque.numeros": "Kartons und Verkäufe tragen dieselbe Nummer.",
+  "pe.debloque.numeros": "Artikel und Verkäufe tragen dieselbe Nummer.",
   "pe.debloque.benefice": "Dein echter Gewinn wird automatisch berechnet.",
   "pe.debloque.colis": "Die Sendungen des Tages mit einem Tipp.",
   "pe.debloque.republier": "Deine Anzeigen steigen ohne Neuerstellung.",

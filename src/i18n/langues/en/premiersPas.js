@@ -63,7 +63,7 @@ export default {
   "pe.s.favoris": "An offer to whoever liked the item",
   "pe.s.attend": "After the extension",
   "pe.s.passu": "Couldn't check — try again later",
-  "pe.debloque.numeros": "Your boxes and sales share the same number.",
+  "pe.debloque.numeros": "Your items and sales share the same number.",
   "pe.debloque.benefice": "Your real profit is calculated for you.",
   "pe.debloque.colis": "Today's shipments take one tap.",
   "pe.debloque.republier": "Your listings climb back without redoing them.",

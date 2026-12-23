@@ -63,7 +63,7 @@ export default {
   "pe.s.favoris": "Una oferta a quien le gustó el artículo",
   "pe.s.attend": "Después de la extensión",
   "pe.s.passu": "No se pudo comprobar — inténtalo más tarde",
-  "pe.debloque.numeros": "Tus cajas y tus ventas usan el mismo N.º.",
+  "pe.debloque.numeros": "Tus artículos y tus ventas usan el mismo N.º.",
   "pe.debloque.benefice": "Tu beneficio real se calcula solo.",
   "pe.debloque.colis": "Tus envíos del día, en un gesto.",
   "pe.debloque.republier": "Tus anuncios suben sin rehacerlos.",

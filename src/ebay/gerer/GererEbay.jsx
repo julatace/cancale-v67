@@ -8,7 +8,7 @@
 // Trois états partout : undefined = en cours · null = pas su · valeur. Aucune donnée d'acheteur affichée (pseudo compris).
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr, localeCourante } from '../../i18n/index.js';
 import { appelerEbay } from '../../ebayRequetes.js';
 import { Groupe, Rangee, Feuille, Pourquoi, Actions, Glyphe } from '../../natif/index.js';
 import { EcranCalculsFerme } from '../../abonnement/ChiffreFerme.jsx';
@@ -23,7 +23,7 @@ const avecCompte = (p, compte) => ({ ...p, ...(compte && compte !== 'principal' 
 const TIRET = '—';
 export function montant(c, devise = 'EUR') {
   if (!Number.isInteger(c)) return TIRET;
-  try { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: devise || 'EUR' }).format(c / 100); } catch (_) { return (c / 100).toFixed(2); }
+  try { return new Intl.NumberFormat(localeCourante(), { style: 'currency', currency: devise || 'EUR' }).format(c / 100); } catch (_) { return (c / 100).toFixed(2); }
 }
 const centimesDe = (s) => { const m = /^\s*(\d{1,6})(?:[.,](\d{1,2}))?\s*$/.exec(String(s == null ? '' : s)); return m ? Number(m[1]) * 100 + Number((m[2] || '0').padEnd(2, '0')) : null; };
 

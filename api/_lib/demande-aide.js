@@ -31,6 +31,7 @@ import { proprietaireInstallation } from './signalement.js';
 import { modifierLigneCas } from './cas.js';
 import { normaliserDemandeAide, PREFIXE_AIDE, DEMANDES_PAR_HEURE, DEMANDES_PAR_JOUR, ID_AIDE, CHAMPS_AIDE, CHAMPS_AIDE_V1, CHAMPS_DIAG, PREFIXE_CAPTURE, estCaptureValable } from '../../src/demandeAide.js';
 import { envoyerSmtp } from './smtp.js';
+import { gabaritMail, SITE } from './mail-gabarit.js';   // (23 déc.) LE gabarit des e-mails (audit-gabarit-email G1)
 import { configurationRelances } from './relances-essai.js';
 
 export const ID_SUIVI = 'demandes_aide_suivi';
@@ -175,7 +176,13 @@ export function mailDemandeAide(d, id, a) {
     `Navigateur : ${d.navigateur} · langue : ${d.langue || '—'} · offre : ${d.plan || '—'}${d.capture === 'oui' ? ' · capture jointe dans VRM' : ''}`, '',
     'Lire et répondre : https://vrm.center/?tab=administration&onglet=demandes',
   ];
-  return { a, sujet: `Demande d’aide VRM · ${d.ecran || 'écran inconnu'}`, texte: lignes.join('\n') };
+  // (23 déc.) Au propriétaire, par LE gabarit (HTML échappé par lui) ; le texte brut reste celui d'avant, mot pour mot.
+  const { html } = gabaritMail({
+    titre: 'Une demande d’aide est arrivée', surtitre: 'Demande', langue: 'fr',
+    paras: [lignes[0], d.texte], suite: [lignes[4], lignes[5]],
+    bouton: { mot: 'Lire et répondre', url: `${SITE}/?tab=administration&onglet=demandes` },
+  });
+  return { a, sujet: `Demande d’aide VRM · ${d.ecran || 'écran inconnu'}`, texte: lignes.join('\n'), html };
 }
 // Le vrai envoi (la route le passe) : l'adresse d'envoi des relances, sinon rien (null : pas configuré).
 export function mailerSmtp(env = process.env, envoyer = envoyerSmtp) {
@@ -183,7 +190,7 @@ export function mailerSmtp(env = process.env, envoyer = envoyerSmtp) {
   if (!cfgM.pret) return null;
   return async (m) => {
     const v = await envoyer({ hote: env.RELANCES_SMTP_HOTE, port: cfgM.port, utilisateur: env.RELANCES_SMTP_UTILISATEUR, motDePasse: env.RELANCES_SMTP_MOT_DE_PASSE,
-      de: env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: m.a, sujet: m.sujet, texte: m.texte, entetes: { 'Auto-Submitted': 'auto-generated' } });
+      de: env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: m.a, sujet: m.sujet, texte: m.texte, html: m.html, entetes: { 'Auto-Submitted': 'auto-generated' } });
     return !!(v && v.issue === 'envoye');
   };
 }

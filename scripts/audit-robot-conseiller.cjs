@@ -184,7 +184,10 @@ function tetesDeRobot(ajout = {}) {
   // comme ça autour de l'écran. Et après exploser tu vois en confetti. ») Son « oui » au robot pour les VENTES : la fête d'une vente
   // prouvée (src/ecrans/FeteVente.jsx) le porte aussi — ce fichier seul ; ses styles vivent sous src/robot/ (fete.css).
   // (21 déc., moment 8 choisi par Julien) l'arrivée d'un bordereau : le robot dit UNE fois « Bordereau capté · N° … ».
-  const PERMIS = /^src\/(enAttente\/FicheGuidee\.jsx$|enAttente\/fiche-guidee\.css$|enAttente\/Remplissage\.jsx$|enAttente\/remplissage\.css$|robot\/|reconnu\/|mentor\/|premiersPas\/|demos\/|colis\/ArriveeBordereau\.jsx$|natif\/Ile\.jsx$|natif\/ile\.css$|atelier\/Studio\.jsx$|atelier\/Articles\.jsx$|atelier\/atelier-vente\.css$|ecrans\/FeteVente\.jsx$)/;
+  // (23 déc., parcours d'essai et publier-ia eBay) Deux fichiers de plus, mêmes décisions : le parcours des premiers gestes
+  // (Julien : « il faut faire un parcours pour l'utilisateur dès le début… avec le robot, tu fais une animation pas mal ») et
+  // « L'IA remplit l'annonce » d'eBay (le même usage que Remplissage.jsx : « une animation avec le robot qui remplit tout »).
+  const PERMIS = /^src\/(parcoursEssai\/PremiersGestes\.jsx$|ebay\/publierIa\/AidesIaEbay\.jsx$|enAttente\/FicheGuidee\.jsx$|enAttente\/fiche-guidee\.css$|enAttente\/Remplissage\.jsx$|enAttente\/remplissage\.css$|robot\/|reconnu\/|mentor\/|premiersPas\/|demos\/|colis\/ArriveeBordereau\.jsx$|natif\/Ile\.jsx$|natif\/ile\.css$|atelier\/Studio\.jsx$|atelier\/Articles\.jsx$|atelier\/atelier-vente\.css$|ecrans\/FeteVente\.jsx$)/;
   for (const [f, t] of Object.entries(fichiers)) { if (PERMIS.test(f) && !(f in ajout)) continue; const sans = t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1'); if (RE.test(sans)) out.push(f); }
   return out;
 }
