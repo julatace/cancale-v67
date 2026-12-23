@@ -128,7 +128,7 @@ async function paiement(nav, L) {
   if (await annuel.count()) {
     await annuel.click().catch(() => {}); await pause(700);
     const an = await o.pg.evaluate(() => { const r = document.querySelector('[data-offre-choisie] [data-paiement-recap]'); return r ? { t: r.innerText.trim(), c: Number(r.getAttribute('data-paiement-recap-centimes')), f: r.getAttribute('data-paiement-recap-formule') } : null; });
-    dit(!an || an.f !== 'annuel' || (/par an, renouvelé chaque année/.test(an.t) && an.c === PX.PRO.centimes * 10), `${L} P2 à l’année : le TOTAL de l’année, renouvelé chaque année`, JSON.stringify(an));
+    dit(!an || an.f !== 'annuel' || (/par an, renouvelé chaque année/.test(an.t) && an.c === PX.PRO_AN.centimes), `${L} P2 à l’année : le TOTAL de l’année, renouvelé chaque année`, JSON.stringify(an));
   }
   dit(!o.erreurs.length, `${L} P3 aucune erreur JavaScript`, o.erreurs.slice(0, 2).join(' | '));
   await o.ctx.close();

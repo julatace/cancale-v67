@@ -441,17 +441,38 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         await capture(pg, `filleul-ecran-390-${s}`);
         await ctx.close();
       });
-      await essaie('filleul paiement ' + s, async () => {
-        const abo = { ...ABO, statut: null, actif: false, essaiDispo: true, finPeriode: null };
-        const { ctx, pg } = await ouvrir(nav, { sombre, parrain: FILLEUL, abo, chemin: '/?tab=settings&vue=abonnement' });
-        const vu = await attendre(pg, '[data-parrainage-remise]', 15000);
-        await pg.locator('[data-parrainage-remise]').scrollIntoViewIfNeeded().catch(() => {});
-        const t = vu ? (await pg.innerText('[data-parrainage-remise]')).replace(/\s+/g, ' ') : '';
-        const avant = await pg.evaluate(() => { const a = document.querySelector('[data-parrainage-remise]'), b = document.querySelector('[data-sabonner]'); return !!(a && b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)); });
-        dit(vu && /−10 %/.test(t) && avant, `paiement (${s}) : la remise est visible AVANT « S’abonner »`, t);
-        await capture(pg, `filleul-paiement-390-${s}`, false);
-        await ctx.close();
-      });
+      // (23 déc., piège légal n° 5) Le serveur ouvre les offres (`offres`, sans elles aucun « S'abonner ») et dit la remise
+      // que le paiement posera à CE compte (`remisePremierMois`, la règle de mode=checkout) : juste avant « S'abonner »,
+      // le prix PAYÉ — 17,99 € le premier mois (−10 % du code), puis 19,99 € ; −30 % / −10 % à vie : 13,99 € / 17,99 € dès le 2e paiement.
+      const OFFRES = { extension: { ouvert: true, texte: '9,99 € / mois' }, pro: { ouvert: true, texte: '19,99 € / mois' }, illimite: { ouvert: false, bientot: true } };
+      const sansAbo = { ...ABO, statut: null, actif: false, peutGerer: false, essaiDispo: true, finPeriode: null, plan: 'gratuit', offres: OFFRES };
+      const LANC = (premiers, restantes) => ({ places: 100, restantes, pourcent: 10, premiers: { places: 20, restantes: premiers, pourcent: 30 } });
+      const CAS = [
+        ['filleul', FILLEUL, { ...sansAbo, remisePremierMois: { source: 'filleul', pourcent: 10, premierMoisSeul: true } }, 1799, null, /17,99\s€.*−10 %.*19,99\s€ par mois/],
+        ['−30 % à vie', VIDE, { ...sansAbo, remisePremierMois: { source: 'bienvenue', pourcent: 10, premierMoisSeul: true }, lancement: LANC(12, 92) }, 1799, 1399, /17,99\s€.*19,99\s€ par mois.*20 premiers.*−30 % à vie.*13,99\s€ par mois dès le 2e paiement/],
+        ['−10 % à vie', VIDE, { ...sansAbo, remisePremierMois: { source: 'bienvenue', pourcent: 10, premierMoisSeul: true }, lancement: LANC(0, 40) }, 1799, 1799, /100 premiers.*−10 % à vie.*17,99\s€ par mois dès le 2e paiement/],
+      ];
+      for (const [nom, parrain, abo, premier, vie, phrase] of CAS) {
+        await essaie(`paiement ${nom} ${s}`, async () => {
+          const { ctx, pg } = await ouvrir(nav, { sombre, parrain, abo, chemin: '/?tab=settings&vue=abonnement' });
+          const vu = await attendre(pg, '[data-offre="pro"] [data-sabonner]', 15000);
+          if (parrain === FILLEUL) {
+            await attendre(pg, '[data-parrainage-remise]', 8000);
+            const t = (await pg.locator('[data-parrainage-remise]').innerText().catch(() => '')).replace(/\s+/g, ' ');
+            dit(/−10 %/.test(t), `paiement (${s}) : la carte « −10 % » du filleul est sur l’écran de paiement`, t);
+          }
+          const r = await pg.evaluate(() => {
+            const carte = document.querySelector('[data-offre="pro"]'); const rec = carte && carte.querySelector('[data-paiement-recap]'); const b = carte && carte.querySelector('[data-sabonner]');
+            const cs = rec && getComputedStyle(rec), box = rec && rec.getBoundingClientRect();
+            return { t: rec ? rec.innerText.replace(/\s+/g, ' ') : '', avant: !!(rec && b && (rec.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)),
+              premier: rec ? Number(rec.getAttribute('data-paiement-premier-centimes')) || null : null, vie: rec ? Number(rec.getAttribute('data-paiement-vie-centimes')) || null : null,
+              visible: !!(cs && cs.visibility !== 'hidden' && cs.display !== 'none' && box.height > 0) };
+          });
+          dit(vu && r.avant && r.visible && r.premier === premier && r.vie === vie && phrase.test(r.t), `paiement ${nom} (${s}) : le prix payé est dit AVANT « S’abonner » (1er paiement ${premier / 100} €${vie ? `, à vie ${vie / 100} €` : ''})`, JSON.stringify(r));
+          if (nom === 'filleul') await capture(pg, `filleul-paiement-390-${s}`, false);
+          await ctx.close();
+        });
+      }
     }
 
     console.log('\n── E8 Julien : « Parrains à verser »');

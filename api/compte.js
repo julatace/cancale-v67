@@ -162,7 +162,7 @@ import { routeLignesGeste } from './_lib/lignes-geste.js';   // (21 déc.) Gratu
 import { placesOffreDe, libererPlace } from './_lib/offres-serveur.js';   // (21 déc., premier lancement) libérer la place d'un compte Vinted
 import { reponseLiberation } from './_lib/places-offre.js';
 import { routeLecturePonctuelle } from './_lib/lecture-ponctuelle.js';   // (22 déc.) Gratuit : mis à jour seulement à l'ouverture
-import { planServeur, routePermis, routeEssaiSansCarte, quotasDe, comptesOffreDe, remiseLancement, placesLancement, couponBienvenue, PLACES_LANCEMENT, REMISE_LANCEMENT_POURCENT, PLACES_PREMIERS, REMISE_PREMIERS_POURCENT } from './_lib/offres-serveur.js';
+import { planServeur, routePermis, routeEssaiSansCarte, quotasDe, comptesOffreDe, remiseLancement, placesLancement, couponBienvenue, remisePremierPaiement, PLACES_LANCEMENT, REMISE_LANCEMENT_POURCENT, PLACES_PREMIERS, REMISE_PREMIERS_POURCENT } from './_lib/offres-serveur.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 import { lienAppelPour } from './_lib/appel-bienvenue.js';   // (14 nov., idée 147) le lien de l'appel de bienvenue, aux comptes Pro
 import { routeQrConnexion, depotPostgrest, cleSignature } from './_lib/qr-connexion.js';   // (14 nov., lot 119) connexion par QR
@@ -1026,6 +1026,10 @@ async function abonnement(req, res) {
   const comptesVinted = maxComptes != null ? { plafond: maxComptes, utilises: places ? places.utilises : (Array.isArray(comptesPris) ? Math.min(comptesPris.length, maxComptes) : null),
     places: places ? places.places : null, gelees: places ? places.gelees : null } : null;
   const lancement = stripePret() ? await placesLancement(stripeApi) : null;
+  // (23 déc., piège légal n° 5) La remise que le paiement posera à CE compte (la même règle que `mode=checkout`) : l'écran dit
+  // le prix réduit juste avant « S'abonner ». Déjà client Stripe, propriétaire, ou pas su ⇒ `null` (aucune remise dite).
+  const remise1 = stripePret() && !acc.proprietaire && !(ligne && ligne.client_stripe)
+    ? await remisePremierPaiement({ partenaire: () => couponDuFilleul(u.id), filleul: () => remiseFilleul(u.id), stripeApi }).catch(() => undefined) : null;
   // Trois états : `true` le prix de Stripe est celui des CGV · `false` il en
   // diffère (le paiement est fermé) · `null` pas su (Stripe muet ou pas branché).
   const conforme = prix ? prixConforme(prix) : null;
@@ -1139,6 +1143,7 @@ async function abonnement(req, res) {
     limites: LIMITES_OFFRES,
     essaiServeur: ps.essai ? { plan: ps.essai.plan, plateforme: ps.essai.plateforme || null, debut: ps.essai.debut, fin: ps.essai.fin } : null,
     finAncien: ps.finAncien,
+    remisePremierMois: remise1 ? { source: remise1.source, pourcent: remise1.pourcent, premierMoisSeul: remise1.premierMoisSeul } : null,
     lancement: lancement === null ? null : { places: PLACES_LANCEMENT, restantes: lancement.restantes, pourcent: REMISE_LANCEMENT_POURCENT, premiers: { places: PLACES_PREMIERS, restantes: lancement.restantesPremiers, pourcent: REMISE_PREMIERS_POURCENT } },
     offres: {
       extension: { ouvert: !!ext.ouvert, texte: ext.ouvert ? ext.texte : null, raison: acc.proprietaire ? ext.raison : undefined, texteStripe: acc.proprietaire ? (ext.texteStripe || null) : undefined, annuel: annuelApp(anExt, ext.ouvert, acc.proprietaire) },
@@ -1335,24 +1340,15 @@ async function checkout(req, res) {
   // Julien n'a pas décidée. L'app le dit à côté du choix ; le mensuel garde sa remise. Le parrain garde ses 20 % (règle
   // inchangée : 20 % de chaque facture réellement payée).
   if (veutAnnuel) { params.metadata.vrm_formule = 'annuel'; params.subscription_data.metadata.vrm_formule = 'annuel'; }
-  if (!(ligne && ligne.client_stripe) && !veutAnnuel) {
-    const coupon = await couponDuFilleul(u.id);
-    if (coupon === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu vérifier ton abonnement. Réessaie dans un instant." });
-    if (coupon) { params.discounts = [{ coupon }]; params.metadata.partenaire_coupon = coupon; }
-    // (25 nov.) LE FILLEUL : −10 % sur son 1er mois payé (jamais cumulé avec un code partenaire).
-    else {
-      const remise = await remiseFilleul(u.id);
-      if (remise === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu vérifier ton parrainage. Réessaie dans un instant." });
-      if (remise) { params.discounts = [{ coupon: remise }]; params.metadata.parrainage_remise = remise; params.subscription_data.metadata.parrainage_remise = remise; }
-      // (20 déc., Julien : offre de lancement) Tout nouvel abonné mensuel : −10 % sur le premier mois (coupon
-      // `vrm_bienvenue_mois`, posé seulement s'il existe chez Stripe à 10 %, « once »). Les 100 premiers PAYANTS reçoivent
-      // ensuite −10 % à vie, posé au premier paiement réussi (`remiseLancement`, webhook `invoice.paid`). Jamais cumulé
-      // avec la remise du filleul (la même −10 % du premier mois) ni avec un code partenaire.
-      else {
-        const bienvenue = await couponBienvenue(stripeApi);
-        if (bienvenue) { params.discounts = [{ coupon: bienvenue }]; params.metadata.lancement_remise = bienvenue; params.subscription_data.metadata.lancement_remise = bienvenue; }
-      }
-    }
+  // (23 déc.) Le coupon du premier paiement : LA règle partagée avec l'écran (`remisePremierPaiement`, offres-serveur.js) —
+  // code partenaire, sinon filleul, sinon bienvenue ; jamais deux, jamais à l'année ni pour un client qui revient.
+  const remise1 = await remisePremierPaiement({ clientStripe: !!(ligne && ligne.client_stripe), annuel: veutAnnuel, partenaire: () => couponDuFilleul(u.id), filleul: () => remiseFilleul(u.id), stripeApi });
+  if (remise1 === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu vérifier ta remise. Réessaie dans un instant." });
+  if (remise1) {
+    params.discounts = [{ coupon: remise1.coupon }];
+    if (remise1.source === 'partenaire') params.metadata.partenaire_coupon = remise1.coupon;
+    else if (remise1.source === 'filleul') { params.metadata.parrainage_remise = remise1.coupon; params.subscription_data.metadata.parrainage_remise = remise1.coupon; }
+    else { params.metadata.lancement_remise = remise1.coupon; params.subscription_data.metadata.lancement_remise = remise1.coupon; }
   }
   // Un double clic ne crée pas deux sessions (même clé dans la même minute).
   // (11 nov., M55) Les PARAMÈTRES dans la clé (Solo ou Pro, essai) : deux clics

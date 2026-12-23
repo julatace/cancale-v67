@@ -82,6 +82,14 @@ const MUTATIONS = [
   ['app : Gratuit voit tout', 'src/abonnement/offresApp.js', "  if (e.lectureSeule || plan === 'gratuit') return", "  if (e.lectureSeule && plan !== 'gratuit') return"],
   ['app : un écran de données sans aperçu', 'src/abonnement/offresApp.js', "export const ECRANS_SANS_DONNEES = Object.freeze(['settings',", "export const ECRANS_SANS_DONNEES = Object.freeze(['journee', 'annonces', 'settings',"],
   ['ligne sans date nette (règle de la coupure)', 'api/_lib/plan-regle.js', '  if (!Number.isFinite(t) || t <= 0) return true;', '  if (!Number.isFinite(t) || t <= 0) return false;'],
+  // (23 déc., piège légal n° 5) le prix payé dit avant « S'abonner ».
+  ['remise posée à l’année', 'api/_lib/offres-serveur.js', '  if (clientStripe || annuel) return null;', '  if (clientStripe) return null;'],
+  ['bienvenue promise sans coupon', 'api/_lib/offres-serveur.js', "  return b ? decrit(b, 'bienvenue',", "  return true ? decrit(b || 'vrm_bienvenue_mois', 'bienvenue',"],
+  ['écran : 1er mois au prix plein', 'src/abonnement/recapPaiement.js', '  const p = remises.premier;', '  const p = null;'],
+  ['écran : l’année à 10 × le mois (199,90 € au lieu de 199,99 €)', 'src/abonnement/recapPaiement.js', "annuel ? { cle: 'paiement.recap.an', centimes: an }", "annuel ? { cle: 'paiement.recap.an', centimes: c * 10 }"],
+  ['écran : à vie oublié', 'src/abonnement/recapPaiement.js', '  const v = remises.vie;', '  const v = null;'],
+  ['écran : la remise du serveur pas lue', 'src/ecrans/Reglages.jsx', 'recapPaiement(offre, annuel, remisesDe(x, annuel))', 'recapPaiement(offre, annuel)'],
+  ['paiement : autre règle que l’écran', 'api/compte.js', '  if (remise1) {\n    params.discounts = [{ coupon: remise1.coupon }];', '  if (remise1 && false) {\n    params.discounts = [{ coupon: remise1.coupon }];'],
   ['app : quota pas su = 0', 'src/abonnement/offresApp.js', '    const utilise = Number.isInteger(l.utilise) ? Math.min(l.utilise, plafond) : null;', '    const utilise = Number.isInteger(l.utilise) ? Math.min(l.utilise, plafond) : 0;'],
 ];
 if (process.argv.includes('--prouve')) {
@@ -492,6 +500,52 @@ const req = ({ mode, jwt, corps }) => {
     dit(P.QUOTAS_GRATUIT.offre && P.QUOTAS_GRATUIT.offre.plafond === 2 && P.QUOTAS_GRATUIT.offre.periode === 'jour' && !P.QUOTAS_GRATUIT.achat
         && P.periodeQuota('offre', Date.parse('2026-12-21T22:30:00Z')) === 'D2026-12-21' && P.periodeQuota('offre', Date.parse('2026-12-21T23:30:00Z')) === 'D2026-12-22',
       'quota `offre` : 2 par JOUR de Paris (23 h 30 à Paris = le jour même, minuit passé = le lendemain) ; plus de quota d’achats', JSON.stringify([P.QUOTAS_GRATUIT, P.periodeQuota('offre', Date.parse('2026-12-21T23:30:00Z'))]));
+  });
+
+  // (23 déc., piège légal n° 5) « Avant de payer, le client voit le prix qu'il paiera vraiment » : UNE règle pour la remise du
+  // premier paiement (`remisePremierPaiement`), lue par le paiement ET par l'écran ; l'écran dit le prix réduit en euros.
+  console.log('\n── R1 · le prix payé, dit avant « S’abonner » : −10 % le 1er mois (code), −30 % / −10 % à vie');
+  await essaie('R1', async () => {
+    const OSr = await import('file://' + path.join(RACINE, 'api', '_lib', 'offres-serveur.js'));
+    const coupons = { vrm_bienvenue_mois: { id: 'vrm_bienvenue_mois', valid: true, percent_off: 10, duration: 'once' }, VRM_PARRAINAGE_10: { id: 'VRM_PARRAINAGE_10', percent_off: 10, duration: 'repeating', duration_in_months: 1 }, PART_15: { id: 'PART_15', percent_off: 15, duration: 'forever' } };
+    const stripeApi = async (m, chemin) => { const c = coupons[decodeURIComponent(chemin.split('/')[1] || '')]; return m === 'GET' && c ? { ok: true, data: c } : { ok: false, status: 404 }; };
+    const R = (o) => OSr.remisePremierPaiement({ stripeApi, partenaire: async () => '', filleul: async () => '', ...o });
+    const fil = await R({ filleul: async () => 'VRM_PARRAINAGE_10' });
+    const bien = await R({});
+    const part = await R({ partenaire: async () => 'PART_15', filleul: async () => 'VRM_PARRAINAGE_10' });
+    const an = await R({ annuel: true, filleul: async () => 'VRM_PARRAINAGE_10' });
+    const client = await R({ clientStripe: true });
+    const muet = await R({ filleul: async () => undefined });
+    dit(fil && fil.source === 'filleul' && fil.coupon === 'VRM_PARRAINAGE_10' && fil.pourcent === 10 && fil.premierMoisSeul === true
+        && bien && bien.source === 'bienvenue' && bien.pourcent === 10 && bien.premierMoisSeul === true
+        && part && part.source === 'partenaire' && part.pourcent === 15 && part.premierMoisSeul === false
+        && an === null && client === null && muet === undefined,
+      'la remise du 1er paiement : filleul −10 % (1 mois), sinon bienvenue −10 % ; le code partenaire d’abord ; jamais à l’année ni pour un client qui revient ; pas su ⇒ undefined', JSON.stringify({ fil, bien, part, an, client, muet }));
+    delete coupons.vrm_bienvenue_mois;
+    dit((await R({})) === null, 'coupon de bienvenue absent chez Stripe : aucune remise (jamais promise sans être posée)');
+    const compte = fs.readFileSync(path.join(RACINE, 'api', 'compte.js'), 'utf8');
+    const nAppels = (compte.match(/await remisePremierPaiement\(\{/g) || []).length;
+    dit(nAppels === 2 && /remisePremierMois: remise1 \? \{ source: remise1\.source, pourcent: remise1\.pourcent, premierMoisSeul: remise1\.premierMoisSeul \}/.test(compte) && /\n  if \(remise1\) \{\n    params\.discounts = \[\{ coupon: remise1\.coupon \}\];/.test(compte),
+      'api/compte.js : le paiement pose le coupon de CETTE règle, et mode=abonnement la rend à l’écran (une règle, deux lecteurs)', `appels=${nAppels}`);
+    const A = await import('file://' + path.join(RACINE, 'src', 'abonnement', 'recapPaiement.js'));
+    const LANC = (premiers, restantes) => ({ places: 100, restantes, pourcent: 10, premiers: { places: 20, restantes: premiers, pourcent: 30 } });
+    const x1 = { remisePremierMois: { source: 'filleul', pourcent: 10, premierMoisSeul: true } };
+    const r1 = A.recapPaiement('pro', false, A.remisesDe(x1, false));
+    const r30 = A.recapPaiement('pro', false, A.remisesDe({ ...x1, lancement: LANC(5, 85) }, false));
+    const r10 = A.recapPaiement('pro', false, A.remisesDe({ lancement: LANC(0, 30) }, false));
+    const rFin = A.recapPaiement('pro', false, A.remisesDe({ lancement: LANC(0, 0) }, false));
+    const rAn = A.recapPaiement('pro', true, A.remisesDe(x1, true));
+    const rPart = A.recapPaiement('pro', false, A.remisesDe({ remisePremierMois: { source: 'partenaire', pourcent: 15, premierMoisSeul: false } }, false));
+    const rExt = A.recapPaiement('extension', false, A.remisesDe({ ...x1, lancement: LANC(5, 85) }, false));
+    dit(r1.centimes === 1999 && r1.premier && r1.premier.centimes === 1799 && r1.premier.cle === 'paiement.recap.premier' && r1.vie === null,
+      'Tout VRM avec un code : 17,99 € le 1er mois, puis 19,99 €', JSON.stringify(r1));
+    dit(r30.vie && r30.vie.pourcent === 30 && r30.vie.centimes === 1399 && r30.vie.places === 20 && r10.vie && r10.vie.pourcent === 10 && r10.vie.centimes === 1799 && r10.vie.places === 100 && r10.premier === null && rFin.vie === null,
+      'à vie : −30 % = 13,99 € (20 premiers) tant qu’il reste une place, puis −10 % = 17,99 € (jusqu’au 100e), plus rien après', JSON.stringify([r30.vie, r10.vie, rFin.vie]));
+    dit(rAn.premier === null && rAn.centimes === 19999 && rPart.premier && rPart.premier.centimes === null && rPart.premier.cle === 'paiement.recap.premierSansChiffre' && rExt.premier.centimes === 899 && rExt.vie.centimes === 699,
+      'à l’année : aucune remise du 1er mois ; une remise de plus d’un mois : dite sans chiffre inventé ; 9,99 € : 8,99 € puis 6,99 € à vie', JSON.stringify([rAn.premier, rPart.premier, rExt.premier, rExt.vie]));
+    const regl = fs.readFileSync(path.join(RACINE, 'src', 'ecrans', 'Reglages.jsx'), 'utf8');
+    dit(/recapPaiement\(offre, annuel, remisesDe\(x, annuel\)\)/.test(regl) && (regl.match(/<RecapPaiement x=\{e\} offre=/g) || []).length === 2,
+      'l’écran : chaque récapitulatif avant « S’abonner » lit la remise du serveur');
   });
 
   console.log('\n── L\'écran : ce que la réponse du serveur ouvre (src/abonnement/offresApp.js)');

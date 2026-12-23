@@ -404,6 +404,32 @@ async function couponsLancementPrets(stripeApi) {
 export async function couponBienvenue(stripeApi) {
   return (await couponConforme(stripeApi, COUPON_BIENVENUE_MOIS, 'once')) ? COUPON_BIENVENUE_MOIS : null;
 }
+// (23 déc., piège légal n° 5 : « avant de payer, le prix qu'il paiera vraiment ») LA REMISE DU PREMIER PAIEMENT, une seule
+// règle lue par le paiement (`mode=checkout`, qui pose le coupon) ET par l'écran (`mode=abonnement`, qui dit le prix
+// réduit juste avant « S'abonner »). Un PREMIER abonnement mensuel seulement (déjà client Stripe ou à l'année ⇒ rien) ;
+// dans l'ordre : le code partenaire, sinon le filleul (−10 % le 1er mois), sinon l'offre de bienvenue (−10 % le 1er mois).
+// `partenaire` et `filleul` : des fonctions qui rendent l'id du coupon, '' (aucun) ou `undefined` (pas su).
+// Rend `undefined` (pas su : le paiement refuse, l'écran ne dit aucune remise), `null` (aucune remise) ou
+// `{ coupon, source, pourcent, premierMoisSeul }` — `pourcent`/`premierMoisSeul` relus du coupon chez Stripe (`null` si illisible).
+export async function remisePremierPaiement({ clientStripe = false, annuel = false, partenaire, filleul, stripeApi } = {}) {
+  if (clientStripe || annuel) return null;
+  const lireCoupon = async (id) => {
+    try { const r = await stripeApi('GET', `coupons/${encodeURIComponent(id)}`); return r && r.ok && r.data && r.data.id === id ? r.data : null; } catch (_) { return null; }
+  };
+  const decrit = (coupon, source, c) => {
+    const p = c ? Number(c.percent_off) : NaN;
+    const seul = c ? (c.duration === 'once' || (c.duration === 'repeating' && Number(c.duration_in_months) === 1)) : null;
+    return { coupon, source, pourcent: Number.isFinite(p) && p > 0 && p < 100 ? p : null, premierMoisSeul: seul };
+  };
+  const cp = typeof partenaire === 'function' ? await partenaire() : '';
+  if (cp === undefined) return undefined;
+  if (cp) return decrit(cp, 'partenaire', await lireCoupon(cp));
+  const cf = typeof filleul === 'function' ? await filleul() : '';
+  if (cf === undefined) return undefined;
+  if (cf) return decrit(cf, 'filleul', await lireCoupon(cf));
+  const b = await couponBienvenue(stripeApi);
+  return b ? decrit(b, 'bienvenue', { id: b, percent_off: REMISE_LANCEMENT_POURCENT, duration: 'once' }) : null;
+}
 // Les places restantes, ou `null` (pas su / coupons absents) : `{ restantes, restantesPremiers }` — la première sur 100
 // (−10 %), la seconde sur 20 (−30 %), lues du même compte de la base.
 export async function placesLancement(stripeApi) {
