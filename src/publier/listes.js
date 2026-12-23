@@ -65,4 +65,7 @@ export const VC_MARQUES_RELEVEES = Object.freeze({
 
 // (22 déc., annonce autonome) TOUTES les marques connues en UNE liste (Leboncoin + Vestiaire relevées présentes) : la dictée, la
 // lecture de l'étiquette et l'IA en ligne y cherchent une marque (jamais une marque inventée).
-export const MARQUES_CONNUES = Object.freeze([...new Set([...LBC_MARQUES_CHAUSSURES, ...(VC_MARQUES_RELEVEES.presentes || [])].map((m) => String(m || '').trim()).filter(Boolean))]);
+// (23 déc.) Bâtie par un appel `@__PURE__` : les gardes recopiées dans l'extension (recopier-gardes-extension) ne s'en servent pas,
+// elle n'y entre donc pas (aucune modification de l'extension pour une liste de l'app).
+function marquesConnues() { return Object.freeze([...new Set([...LBC_MARQUES_CHAUSSURES, ...(VC_MARQUES_RELEVEES.presentes || [])].map((m) => String(m || '').trim()).filter(Boolean))]); }
+export const MARQUES_CONNUES = /* @__PURE__ */ marquesConnues();

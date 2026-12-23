@@ -87,7 +87,7 @@ export function PrixPropose({ p, tape = false, onPrendre }) {
     </div>);
   return (
     <div className="na-carte na-prop" data-na-prix-propose={String(p.prix)} data-na-prix-source="ventes" data-na-prix-n={String(p.n)} data-na-prix-min={String(p.min)} data-na-prix-max={String(p.max)}>
-      <p className="na-prop-tete"><Glyphe nom="spark" taille={14}/><span>{tr('na.prix.propose', { prix: p.prix })}</span></p>
+      <p className="na-prop-tete"><Glyphe nom="spark" taille={14}/><span>{tr('na.prix.propose', { n: p.n })}</span></p>
       <p className="na-note">{tr('na.prix.preuve', { n: p.n, mediane: p.mediane, min: p.min, max: p.max })}</p>
       {!tape && onPrendre ? <Bouton variante="teinte" onClick={() => { onPrendre(p.prix); return ''; }} attrs={{ 'data-na-prix-prendre': String(p.prix) }}>{tr('na.prix.prendre', { prix: p.prix })}</Bouton> : null}
       <Pourquoi>

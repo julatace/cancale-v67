@@ -9,10 +9,10 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { GroupeIos, RangeeIos } from '../composants/Ios.jsx';
-import { tr } from '../i18n/index.js';
+import { tr, monnaie } from '../i18n/index.js';
 import { etatEnLigne } from '../iaEnLigne.js';
 
-const euros = (micro) => (Number.isFinite(micro) ? (micro / 1e6).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }) : '—');
+const euros = (micro) => (Number.isFinite(micro) ? monnaie(micro / 1e6) : '—');
 const fraction = (c) => (c && Number.isFinite(c.utilise) && Number.isFinite(c.total) ? `${c.utilise}/${c.total}` : '—');
 
 export function IaEnLigneCompteur({ entetes }) {

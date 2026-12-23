@@ -3,7 +3,7 @@
 // `demandesFile` de l'atelier : jamais deux pour ce N°), au nom du compte choisi ; « Publier à la main » ouvre la feuille.
 import React from 'react';
 import { Groupe, Rangee, Glyphe, Pourquoi, Actions } from '../natif/index.js';
-import { tr } from '../i18n/index.js';
+import { tr, date as dateLocale } from '../i18n/index.js';
 import { useFileAussi } from '../enAttente/fileAussiApp.js';
 import { etatAnnonceFile, idsLusDe, choixParDefaut } from './finPublication.js';
 
@@ -44,7 +44,7 @@ export default function FinPublication({ M, fiche, compte, onMain, auto = false,
       if (r && r.ok) { setAnnule(true); return tr('na.seul.annule'); } return r && r.raison === 'trop-tard' ? tr('fp.etat.en-cours') : tr('fp.fileRatee'); } catch (_) { return tr('fp.fileRatee'); }
   };
   const defaut = choixParDefaut({ extConnectee: mode === 'ok' });
-  const quand = (ms) => { try { return new Date(ms).toLocaleString(undefined, { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+  const quand = (ms) => { try { return dateLocale(new Date(ms), { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
   const libelle = e.etat === 'aucune' ? '' : tr('fp.etat.' + e.etat, { h: e.a ? quand(e.a) : '', r: e.raison || tr('fp.raisonInconnue') });
   const t = Date.parse(heure); const heureOk = Number.isFinite(t) && t > Date.now() + 60000 && t < Date.now() + 7 * 86400000;
   return (
