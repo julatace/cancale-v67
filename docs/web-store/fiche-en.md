@@ -80,8 +80,8 @@ Connect the user's own reseller accounts (Vinted, Leboncoin, Vestiaire Collectiv
 | `https://*.vinted.net/*` | The photos of their Vinted listings (Vinted image server), to attach them to the same listing on another site. |
 | `https://*.amazonaws.com/*` | Vinted and Vestiaire Collective serve shipping-label PDFs from Amazon S3 storage; the extension downloads them to file them with the sale. |
 | `https://*.leboncoin.fr/*` | The user's Leboncoin accounts. |
-| `https://*.ebay.fr/*`, `https://*.ebay.com/*` | The user's eBay accounts: prepare a listing from VRM, fetch the label of a sale. |
-| `https://i.ebayimg.com/*` | Public photos of THEIR eBay listings: only a photo fingerprint (never the image, no cookie), to recognise the same photo as a Vinted listing. |
+| `https://*.ebay.fr/*`, `https://*.ebay.com/*` | optional (`optional_host_permissions`), requested only when the owner turns it on ("Allow eBay") — The user's eBay accounts: prepare a listing from VRM, fetch the label of a sale. |
+| `https://i.ebayimg.com/*` | optional (`optional_host_permissions`), requested only when the owner turns it on ("Allow eBay") — Public photos of THEIR eBay listings: only a photo fingerprint (never the image, no cookie), to recognise the same photo as a Vinted listing. |
 | `https://*.vestiairecollective.com/*` | The user's Vestiaire Collective accounts: read their activity, publish or re-read the listing they post from VRM. |
 | `https://www.mondialrelay.fr/*`, `https://www.mondialrelay.be/*`, `https://ws.chronopost.fr/*`, `https://carrier.vintedgo.com/*` | Read the public status of parcels the user is waiting for (tracking number) when the VRM server cannot; at most 12 reads per hour per carrier. |
 | `https://www.chronopost.fr/tracking-no-cms/*`, `https://vintedgo.com/*` (content scripts only) | On a tracking page the user opened, read only the page address (the tracking number), never its content. |

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_nom__",
   "default_locale": "fr",
-  "version": "5.780.0",
+  "version": "5.790.0",
   "description": "__MSG_description__",
   "homepage_url": "https://vrm.center",
   "minimum_chrome_version": "111",

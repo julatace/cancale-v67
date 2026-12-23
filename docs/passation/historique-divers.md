@@ -4416,3 +4416,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Geste de §9 déplacé tel quel le 23 déc. (ext-qualite, taille < 60 000 octets)
 - Décider : second cron le dimanche soir ; libellés de la barre du bas à 9 px.
+
+
+### Train ext 17 — lignes de CLAUDE.md §9 déplacées telles quelles le 23 déc.
+- **23 déc. · « En vérification » ≠ masquée (`<verification-regle>`) : ni en ligne ni démasquable ; supprimer un brouillon** · `2026-12-23-en-verification.md` · geste : installer 5.786.0.
+- **23 déc. · Ext. 5.783 : compte, offres et paiement Stripe DANS le panneau (grille lue du serveur, droits relus au retour), aucun eBay chez un client, eBay = autorisation facultative (`autoriser.html`, « Autoriser eBay » dans l'app) ; premiers pas, réponses par article, lots, vacances** · `2026-12-23-ext-accueil.md` · geste : installer la 5.783.
+- **23 déc. · Ext. 5.782 qualité des annonces** · `2026-12-23-ext-qualite.md`.

@@ -82,8 +82,8 @@ Collegare gli account di rivendita dell'utente (Vinted, Leboncoin, Vestiaire Col
 | `https://*.vinted.net/*` | Le foto dei suoi annunci Vinted (server di immagini di Vinted), per allegarle allo stesso annuncio su un altro sito. |
 | `https://*.amazonaws.com/*` | Vinted e Vestiaire Collective servono i PDF delle etichette da uno storage Amazon S3; l'estensione li scarica per salvarli con la vendita. |
 | `https://*.leboncoin.fr/*` | Gli account Leboncoin dell'utente. |
-| `https://*.ebay.fr/*`, `https://*.ebay.com/*` | Gli account eBay dell'utente: preparare un annuncio da VRM, recuperare l'etichetta di una vendita. |
-| `https://i.ebayimg.com/*` | Le foto pubbliche dei SUOI annunci eBay: solo l'impronta di una foto (mai l'immagine, senza cookie), per riconoscere la stessa foto di un annuncio Vinted. |
+| `https://*.ebay.fr/*`, `https://*.ebay.com/*` | facoltativo (`optional_host_permissions`), richiesto solo quando il proprietario lo attiva (« Consenti eBay ») — Gli account eBay dell'utente: preparare un annuncio da VRM, recuperare l'etichetta di una vendita. |
+| `https://i.ebayimg.com/*` | facoltativo (`optional_host_permissions`), richiesto solo quando il proprietario lo attiva (« Consenti eBay ») — Le foto pubbliche dei SUOI annunci eBay: solo l'impronta di una foto (mai l'immagine, senza cookie), per riconoscere la stessa foto di un annuncio Vinted. |
 | `https://*.vestiairecollective.com/*` | Gli account Vestiaire Collective dell'utente: leggere la sua attività, pubblicare o rileggere l'annuncio che deposita da VRM. |
 | `https://www.mondialrelay.fr/*`, `https://www.mondialrelay.be/*`, `https://ws.chronopost.fr/*`, `https://carrier.vintedgo.com/*` | Leggere lo stato pubblico dei pacchi che l'utente aspetta (numero di tracciamento) quando il server di VRM non può; al massimo 12 letture all'ora per corriere. |
 | `https://www.chronopost.fr/tracking-no-cms/*`, `https://vintedgo.com/*` (solo script di contenuto) | Su una pagina di tracciamento aperta dall'utente, leggere solo l'indirizzo della pagina (il numero di tracciamento), mai il suo contenuto. |

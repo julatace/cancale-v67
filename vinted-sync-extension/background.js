@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.786.0';
+const CODE_VERSION = '5.790.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -23169,6 +23169,15 @@ const NOTIF_FOND = {
   ag_bloque: { fr: 'Ce compte Vinted est bloqué.', en: 'This Vinted account is blocked.', es: 'Esta cuenta de Vinted está bloqueada.', it: 'Questo account Vinted è bloccato.', de: 'Dieses Vinted-Konto ist gesperrt.' },
   ag_frein: { fr: 'Vinted a freiné ce compte.', en: 'Vinted slowed this account down.', es: 'Vinted ha frenado esta cuenta.', it: 'Vinted ha frenato questo account.', de: 'Vinted hat dieses Konto gebremst.' },
   ag_suite: { fr: 'L’agent ne fait plus rien : rallume-le dans le panneau quand c’est réglé.', en: 'The agent does nothing more: turn it back on in the panel once it is sorted.', es: 'El agente ya no hace nada: vuelve a activarlo en el panel cuando esté resuelto.', it: 'L’agente non fa più nulla: riaccendilo nel pannello quando è risolto.', de: 'Der Agent macht nichts mehr: Schalte ihn im Panel wieder ein, wenn es geklärt ist.' },
+  // (23 déc., train ext 17) le LISEZMOI de l'export des annonces (`LISEZMOI_EXPORT`, src/qualite/annonces.js), dans SA langue
+  ex_titre: { fr: 'VRM — export de mes annonces ({date})', en: 'VRM — export of my listings ({date})', es: 'VRM — exportación de mis anuncios ({date})', it: 'VRM — esportazione dei miei annunci ({date})', de: 'VRM — Export meiner Anzeigen ({date})' },
+  ex_csv: { fr: 'annonces.csv  : une ligne par annonce (Excel : séparateur « ; »).', en: 'annonces.csv  : one row per listing (Excel: separator “;”).', es: 'annonces.csv  : una fila por anuncio (Excel: separador « ; »).', it: 'annonces.csv  : una riga per annuncio (Excel: separatore « ; »).', de: 'annonces.csv  : eine Zeile pro Anzeige (Excel: Trennzeichen „;“).' },
+  ex_json: { fr: 'annonces.json : les mêmes lignes.', en: 'annonces.json : the same rows.', es: 'annonces.json : las mismas filas.', it: 'annonces.json : le stesse righe.', de: 'annonces.json : dieselben Zeilen.' },
+  ex_photos: { fr: 'photos/       : un dossier par annonce.', en: 'photos/       : one folder per listing.', es: 'photos/       : una carpeta por anuncio.', it: 'photos/       : una cartella per annuncio.', de: 'photos/       : ein Ordner pro Anzeige.' },
+  ex_bilan: { fr: '{a} annonce(s), {p} photo(s) récupérée(s).', en: '{a} listing(s), {p} photo(s) retrieved.', es: '{a} anuncio(s), {p} foto(s) recuperada(s).', it: '{a} annuncio/i, {p} foto recuperata/e.', de: '{a} Anzeige(n), {p} Foto(s) abgerufen.' },
+  ex_manque: { fr: '{n} photo(s) pas récupérée(s) : colonne « photos_manquantes ».', en: '{n} photo(s) not retrieved: column “photos_manquantes”.', es: '{n} foto(s) no recuperada(s): columna « photos_manquantes ».', it: '{n} foto non recuperata/e: colonna « photos_manquantes ».', de: '{n} Foto(s) nicht abgerufen: Spalte „photos_manquantes“.' },
+  ex_toutes: { fr: 'Toutes les photos connues sont là.', en: 'All known photos are here.', es: 'Están todas las fotos conocidas.', it: 'Ci sono tutte le foto conosciute.', de: 'Alle bekannten Fotos sind da.' },
+  ex_sansdesc: { fr: '{n} description(s) pas encore lue(s) par l’extension : colonne « description » vide.', en: '{n} description(s) not yet read by the extension: column “description” empty.', es: '{n} descripción(es) aún no leída(s) por la extensión: columna « description » vacía.', it: '{n} descrizione/i non ancora letta/e dall’estensione: colonna « description » vuota.', de: '{n} Beschreibung(en) noch nicht von der Erweiterung gelesen: Spalte „description“ leer.' },
 };
 function tFond(cle, vars, l) {
   const m = NOTIF_FOND[cle]; const lg = l || langueFond();
@@ -41356,7 +41365,7 @@ const CLE_TYPE_PHOTO_MSG = 'vrmTypePhotoMessage';
 const ECRITURES_PHOTO_MSG = [
   /^\/api\/v2\/photos$/,
   /^\/api\/v2\/conversations\/[1-9]\d{0,19}\/replies$/,
-  /^https:\/\/api\.vinted\.(fr|com|it|de)\/messaging\/main\/conversations\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/replies$/,
+  /^https:\/\/api\.vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)\/messaging\/main\/conversations\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/replies$/,
 ];
 // Une écriture de l'envoi de photos : le téléversement, ou la réponse dans CETTE conversation (jamais une autre).
 function ecriturePhotoMsgPermise(adresse, conv) {
@@ -41481,7 +41490,7 @@ async function vintedPagePhotoMsg(acc, adresse, corps, options = {}) {
       const res = await executerMain(pg.tabId, async (adr, json, csrfFond, delai) => {
         const L = (typeof location !== 'undefined') ? location : null;
         const hote = String((L && L.hostname) || '');
-        if (!/(^|\.)vinted\.(fr|com|it|de)$/i.test(hote)) return { status: 0, ok: false, json: null, horsVinted: true };
+        if (!/(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i.test(hote)) return { status: 0, ok: false, json: null, horsVinted: true };
         const RE_J = /^[A-Za-z0-9_\-+/=.:]{16,300}$/;
         let csrf = '', source = '';
         try { const mt = typeof document !== 'undefined' && document.querySelector('meta[name="csrf-token"]'); const v = (mt && mt.getAttribute('content')) || ''; if (RE_J.test(v)) { csrf = v; source = 'meta'; } } catch (_) {}
@@ -42886,7 +42895,7 @@ async function exportFinir(st) {
   const bilan = GARDES_APP.bilanExport(lignes);
   const jour = new Date().toISOString().slice(0, 10);
   const communs = [{ nom: 'annonces.csv', octets: GARDES_APP.csvExport(lignes) }, { nom: 'annonces.json', octets: JSON.stringify({ exporte: new Date().toISOString(), compte: st.uid, annonces: lignes }, null, 1) },
-    { nom: 'LISEZMOI.txt', octets: GARDES_APP.LISEZMOI_EXPORT(bilan, jour) }];
+    { nom: 'LISEZMOI.txt', octets: GARDES_APP.LISEZMOI_EXPORT(bilan, jour, (cle, vars) => (NOTIF_FOND[cle] ? tFond(cle, vars) : null)) }];
   const photos = [...faits].map((f) => ({ nom: f, octets: octetsDeB64(stock[EXPORT_PH + f]) }));
   const parties = GARDES_APP.decouperParties(photos, EXPORT_PARTIE_OCTETS);
   let k = 0;
@@ -62706,17 +62715,24 @@ ${desc}`);
   function csvExport(lignes) {
     return "\uFEFF" + [COLONNES_EXPORT.join(";"), ...arr4(lignes).map((l) => COLONNES_EXPORT.map((c) => cellule(l[c] == null ? "" : typeof l[c] === "number" ? String(l[c]).replace(".", ",") : l[c])).join(";"))].join("\r\n") + "\r\n";
   }
-  var LISEZMOI_EXPORT = (b, date) => [
-    "VRM — export de mes annonces (" + date + ")",
-    "",
-    "annonces.csv  : une ligne par annonce (Excel : séparateur « ; »).",
-    "annonces.json : les mêmes lignes.",
-    "photos/       : un dossier par annonce.",
-    "",
-    `${b.annonces} annonce(s), ${b.photos} photo(s) récupérée(s).`,
-    b.photosManquantes ? `${b.photosManquantes} photo(s) pas récupérée(s) : colonne « photos_manquantes ».` : "Toutes les photos connues sont là.",
-    b.sansDescription ? `${b.sansDescription} description(s) pas encore lue(s) par l’extension : colonne « description » vide.` : ""
-  ].filter((l, i, t) => l !== "" || i > 0 && t[i - 1] !== "").join("\r\n") + "\r\n";
+  var LISEZMOI_EXPORT = (b, date, t) => {
+    const dit2 = (cle, fr, vars) => {
+      const v2 = typeof t === "function" ? t(cle, vars) : null;
+      const s2 = typeof v2 === "string" && v2 && v2 !== cle ? v2 : fr;
+      return vars ? s2.replace(/\{(\w+)\}/g, (x, k) => k in vars ? String(vars[k]) : x) : s2;
+    };
+    return [
+      dit2("ex_titre", "VRM — export de mes annonces ({date})", { date }),
+      "",
+      dit2("ex_csv", "annonces.csv  : une ligne par annonce (Excel : séparateur « ; »)."),
+      dit2("ex_json", "annonces.json : les mêmes lignes."),
+      dit2("ex_photos", "photos/       : un dossier par annonce."),
+      "",
+      dit2("ex_bilan", "{a} annonce(s), {p} photo(s) récupérée(s).", { a: b.annonces, p: b.photos }),
+      b.photosManquantes ? dit2("ex_manque", "{n} photo(s) pas récupérée(s) : colonne « photos_manquantes ».", { n: b.photosManquantes }) : dit2("ex_toutes", "Toutes les photos connues sont là."),
+      b.sansDescription ? dit2("ex_sansdesc", "{n} description(s) pas encore lue(s) par l’extension : colonne « description » vide.", { n: b.sansDescription }) : ""
+    ].filter((l, i, x) => l !== "" || i > 0 && x[i - 1] !== "").join("\r\n") + "\r\n";
+  };
   var _crc = null;
   function crc32(o) {
     if (!_crc) {

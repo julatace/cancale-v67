@@ -124,15 +124,21 @@ const cellule = (v) => { const s = v == null ? '' : String(v); return /[";\n\r]/
 export function csvExport(lignes) {
   return '\uFEFF' + [COLONNES_EXPORT.join(';'), ...arr(lignes).map((l) => COLONNES_EXPORT.map((c) => cellule(l[c] == null ? '' : typeof l[c] === 'number' ? String(l[c]).replace('.', ',') : l[c])).join(';'))].join('\r\n') + '\r\n';
 }
-export const LISEZMOI_EXPORT = (b, date) => [
-  'VRM — export de mes annonces (' + date + ')', '',
-  'annonces.csv  : une ligne par annonce (Excel : séparateur « ; »).',
-  'annonces.json : les mêmes lignes.',
-  'photos/       : un dossier par annonce.', '',
-  `${b.annonces} annonce(s), ${b.photos} photo(s) récupérée(s).`,
-  b.photosManquantes ? `${b.photosManquantes} photo(s) pas récupérée(s) : colonne « photos_manquantes ».` : 'Toutes les photos connues sont là.',
-  b.sansDescription ? `${b.sansDescription} description(s) pas encore lue(s) par l’extension : colonne « description » vide.` : '',
-].filter((l, i, t) => l !== '' || (i > 0 && t[i - 1] !== '')).join('\r\n') + '\r\n';
+// francais-differe: repli dit
+// (23 déc., train ext 17) Le LISEZMOI dans la langue du vendeur : `t(cle, vars)` le traduit (l'extension passe `tFond`) ;
+// sans `t`, ou une clé inconnue, le français ci-dessous est le repli.
+export const LISEZMOI_EXPORT = (b, date, t) => {
+  const dit = (cle, fr, vars) => { const v = typeof t === 'function' ? t(cle, vars) : null; const s = typeof v === 'string' && v && v !== cle ? v : fr; return vars ? s.replace(/\{(\w+)\}/g, (x, k) => (k in vars ? String(vars[k]) : x)) : s; };
+  return [
+  dit('ex_titre', 'VRM — export de mes annonces ({date})', { date }), '',
+  dit('ex_csv', 'annonces.csv  : une ligne par annonce (Excel : séparateur « ; »).'),
+  dit('ex_json', 'annonces.json : les mêmes lignes.'),
+  dit('ex_photos', 'photos/       : un dossier par annonce.'), '',
+  dit('ex_bilan', '{a} annonce(s), {p} photo(s) récupérée(s).', { a: b.annonces, p: b.photos }),
+  b.photosManquantes ? dit('ex_manque', '{n} photo(s) pas récupérée(s) : colonne « photos_manquantes ».', { n: b.photosManquantes }) : dit('ex_toutes', 'Toutes les photos connues sont là.'),
+  b.sansDescription ? dit('ex_sansdesc', '{n} description(s) pas encore lue(s) par l’extension : colonne « description » vide.', { n: b.sansDescription }) : '',
+  ].filter((l, i, x) => l !== '' || (i > 0 && x[i - 1] !== '')).join('\r\n') + '\r\n';
+};
 
 // ── LE ZIP (sans compression, « stored ») : CRC-32, en-têtes locaux, répertoire central. UTF-8 (bit 11). ──
 let _crc = null;
