@@ -112,10 +112,13 @@ async function ouvrirReglages(nav, { largeur, sombre, abo, D }) {
   });
   await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(3500);
+  // (23 déc.) Machine chargée : attendre que la rangée « Abonnement » soit là avant de la toucher.
+  await pg.waitForFunction(() => document.querySelector('[data-abonnement]') || [...document.querySelectorAll('[data-categorie-contient*=" abonnement "]')].some((x) => x.getBoundingClientRect().height > 0), null, { timeout: 20000 }).catch(() => {});
   // (1er déc.) Paramètres est rangé en catégories : l'abonnement (et ses partenaires) vit dans la sienne.
   if (!(await pg.$('[data-abonnement]'))) await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-categorie-contient*=" abonnement "]')].find((x) => x.getBoundingClientRect().height > 0); if (e) e.click(); });
   await pg.waitForTimeout(600);
   // …puis la rangée « Mon abonnement » (un panneau qui s'ouvre).
+  await pg.waitForFunction(() => document.querySelector('[data-abonnement]') || [...document.querySelectorAll('[data-reglage-abonnement]')].some((x) => x.getBoundingClientRect().height > 0), null, { timeout: 15000 }).catch(() => {});
   if (!(await pg.$('[data-abonnement]'))) await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-reglage-abonnement]')].find((x) => x.getBoundingClientRect().height > 0); if (e) e.click(); });
   await pg.waitForTimeout(800);
   await pg.waitForFunction(() => { const w = document.querySelector('[data-abonnement]'); return !!w && w.getAttribute('data-abonnement') !== 'chargement'; }, null, { timeout: 15000 }).catch(() => {});
