@@ -1,6 +1,7 @@
 import './_lib/sans-bruit.js';
 import {creerLectureCommandesEbay} from './_lib/ebay-commandes-pages.js';
 import {creerHistoriqueEbay} from './_lib/ebay-historique.js';
+import {creerImportAnnoncesEbay,fusionListePartielle,IMPORT_PAR_PAGE} from './_lib/ebay-import-annonces.js';   // (23 déc., ebay-bases) toutes les annonces, au-delà de 1 000
 import {preparerAgentEbay,executerAvecJournal} from './_lib/ebay-agent.js';
 import {relireCommandesCompte,LIGNE_CONNEXION,depsAchats} from './_lib/ebay-relecture.js';
 import { avecAppelsEbay, poserVendeurAppels } from './_lib/ebay-appels.js';
@@ -2073,7 +2074,11 @@ async function handleSync(ctx) {
   let rangeRegles = null;
   let annoncesRange=false,commandesRange=false,programmeesRange=false,stockRange=false;
   if (liste.ok) {
-    annoncesRange=await storeData(ligneDe('ebay_listings', ctx), { items: lst, ack: liste.ack, status: liste.status, complet: liste.complet, capturedAt: at2 }, ctx.owner)===true;
+    // (23 déc., ebay-bases) Plus de 1 000 annonces : la liste tronquée de la synchro ne remplace plus la liste COMPLÈTE de l'import
+    // (§4.2) — elle met à jour ce qu'elle a lu (`fusionListePartielle`). Lecture de la ligne ratée ⇒ rien n'est écrit.
+    annoncesRange=liste.complet
+      ? await storeData(ligneDe('ebay_listings', ctx), { items: lst, ack: liste.ack, status: liste.status, complet: liste.complet, capturedAt: at2 }, ctx.owner)===true
+      : await modifierDonnee(ligneDe('ebay_listings', ctx), ctx.owner, (cur) => fusionListePartielle(cur, lst, { ack: liste.ack, status: liste.status, complet: false, at: at2 }))===true;
     programmeesRange=await storeData(ligneDe('ebay_programmees', ctx), { items: liste.programmees.map(resumeProgrammee), enLigne: lst.map((x) => ({ itemId: x.itemId, sku: x.sku })), complet: liste.complet, capturedAt: at2 }, ctx.owner)===true;
     // Les règles : lire-fusionner-réécrire GARDÉ (une lecture ratée de la ligne
     // n'écrit rien). Une liste COMPLÈTE dit quelles annonces n'existent plus :
@@ -2161,7 +2166,8 @@ async function handleRelire(ctx) {
         return { ...it, ...(a.detail && !it.detail ? { detail: a.detail } : {}), ...(!it.photo && a.photo ? { photo: a.photo } : {}) };
       });
       const at2 = Date.now();
-      annoncesRange = await storeData(ligneDe('ebay_listings', ctx), { items, ack: liste.ack, status: liste.status, complet: liste.complet, capturedAt: at2 }, ctx.owner) === true;
+      // (23 déc., ebay-bases) Tronquée à 1 000 : ne remplace pas la liste complète de l'import (`fusionListePartielle`).
+      annoncesRange = await storeData(ligneDe('ebay_listings', ctx), liste.complet ? { items, ack: liste.ack, status: liste.status, complet: liste.complet, capturedAt: at2 } : fusionListePartielle(avant, items, { ack: liste.ack, status: liste.status, complet: false, at: at2 }), ctx.owner) === true;
       programmeesRange = await storeData(ligneDe('ebay_programmees', ctx), { items: liste.programmees.map(resumeProgrammee), enLigne: items.map((x) => ({ itemId: x.itemId, sku: x.sku })), complet: liste.complet, capturedAt: at2 }, ctx.owner) === true;
     }
   }
@@ -2402,6 +2408,17 @@ async function handleModifierAnnonceGestion(b,ctx){
 const chargerCommandesSuivantes=creerLectureCommandesEbay({lire:lireResumeCommandes,modifier:modifierDonnee,jeton:jetonDe,json:ebayJson,apiOrigin:EBAY_API});
 // (11 nov., lot import-historique-sites) Tout l'historique des ventes eBay, fenêtre par fenêtre (api/_lib/ebay-historique.js).
 const importerHistoriqueEbay=creerHistoriqueEbay({lire:lireDonnee,modifier:modifierDonnee,jeton:jetonDe,json:ebayJson,apiOrigin:EBAY_API});
+// (23 déc., ebay-bases) UNE page d'annonces en ligne (ActiveList, 200), pour l'import complet (api/_lib/ebay-import-annonces.js).
+const totalEntreesDe=(bloc)=>{const n=Number((/<TotalNumberOfEntries>(\d+)<\/TotalNumberOfEntries>/.exec(bloc||'')||[])[1]);return Number.isInteger(n)&&n>=0?n:null;};
+async function lirePageAnnoncesEbay(token,page){
+  const r=await tradingCall(token,'GetMyeBaySelling',`<ActiveList><Include>true</Include><Pagination><EntriesPerPage>${IMPORT_PAR_PAGE}</EntriesPerPage><PageNumber>${page}</PageNumber></Pagination></ActiveList>`);
+  if(r.status===0||!r.ok)return {ok:false,cause:r.status===429?'ebay-freine':'ebay'};
+  const c=conteneur(r.xml,'ActiveList');
+  // Aucune annonce en ligne : eBay ne rend pas le conteneur.
+  if(c==null)return {ok:true,items:[],pages:0,total:0};
+  return {ok:true,items:itemsDe(c),pages:Number((/<TotalNumberOfPages>(\d+)<\/TotalNumberOfPages>/.exec(c)||[])[1])||0,total:totalEntreesDe(c)};
+}
+const importerAnnoncesEbay=creerImportAnnoncesEbay({lire:lireDonnee,modifier:modifierDonnee,jeton:jetonDe,lirePage:lirePageAnnoncesEbay});
 const gestionEbay=creerGestionEbay({fetcher:fetchEbay,accessToken:jetonDe,ebayJson,tradingCall,apiOrigin:EBAY_API});
 // (28 nov., lot ebay-automatismes) Les automatismes eBay (api/_lib/ebay-automatismes.js). La modification en masse
 // passe par les MÊMES chemins que SON clic : `handleRevise` (prix vu relu, garde du prix, règle d'offre) et la fin
@@ -2853,6 +2870,7 @@ async function handleApp(req, res) {
       relire: (ctx) => handleRelire(ctx),
       commandessuite:(ctx)=>chargerCommandesSuivantes(ctx),
       historique:(ctx)=>importerHistoriqueEbay(ctx,b),
+      importannonces:(ctx)=>importerAnnoncesEbay(ctx,b),   // (23 déc., ebay-bases) toutes ses annonces, page par page, reprise
       revise: (ctx) => handleRevise(b, ctx),
       pubinfo: (ctx) => handlePubInfo(b, ctx),
       parametres: (ctx) => handleParametres(b, ctx),
