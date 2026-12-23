@@ -48,6 +48,13 @@ const path = require('path'), fs = require('fs');
 // Sans ralentissement, le temps est celui du réseau simulé (150 ms, fixe). `VITESSE_CPU=4`
 // le remet (pour comparer).
 if (!process.env.VITESSE_CPU) process.env.VITESSE_CPU = '1';
+// (23 déc., décision de Julien, « Pour le 1 ok ») LA MESURE JUSTE PAR DÉFAUT : le service worker est retenu pendant la 1re
+// ouverture (vitesse.cjs `HONNETE`) — la page télécharge elle-même tout ce qu'elle montre, tout est compté. Avant, selon la
+// course entre `clients.claim` et la demande de Comptabilite, Ma journée mesurait 1 615 ou 2 150 Ko sur le même build (les
+// morceaux passés par le service worker arrivaient sans destination et n'étaient pas comptés) ; la vraie valeur était 2 493.
+// Plafonds « appareil neuf » posés au poids réel du 23 déc. (scripts/budget-vitesse.json, `releves`), à redescendre par
+// l'allègement. `VITESSE_HONNETE=0` remet l'ancienne mesure : le contrôle « mesure juste » ci-dessous est alors rouge.
+if (!process.env.VITESSE_HONNETE) process.env.VITESSE_HONNETE = '1';
 const V = require('./vitesse.cjs');
 
 // (11 nov., vert-11nov) hors de scripts/bancs/ : ce dossier ne porte AUCUN .json (audit-bancs, dépôt public).
@@ -164,6 +171,7 @@ const ESSAIS = Number(process.env.BUDGET_ESSAIS) || 3;
     for (const [tab, nom, attendre] of ECRANS) {
       if (seuls && !seuls.includes(tab)) continue;
       const series = { neuf: [], deuxieme: [] }, erreurs = { neuf: [], deuxieme: [] }, affiche = { neuf: false, deuxieme: false };
+      const swPremiere = [];
       let essai = 0, verdicts = [];
       for (;;) {
         for (let p = 0; p < passages; p++) {
@@ -174,6 +182,7 @@ const ESSAIS = Number(process.env.BUDGET_ESSAIS) || 3;
             // Un écran tombé ou jamais affiché lit MOINS : ses mesures ne comptent pas.
             if (rr.lu.tombe || rr.utile == null || rr.errs.length) { if (!rr.errs.length) erreurs[cle].push(rr.lu.tombe ? 'écran tombé' : 'jamais affiché (30 s)'); continue; }
             affiche[cle] = true;
+            if (cle === 'neuf') { const sw = rr.swPremiere || {}; swPremiere.push(sw); }
             series[cle].push(await silencieux(() => mesurer(`${tab} (${OUVERTURES[cle]})`, rr)));
           }
         }
@@ -197,6 +206,10 @@ const ESSAIS = Number(process.env.BUDGET_ESSAIS) || 3;
           budget.ecrans[tab][cle + '_mesure'] = Object.fromEntries(MESURES.map((q) => [q, Math.max(...ms.map((m) => m[q]))]));
         }
       }
+      // (23 déc.) LA MESURE EST JUSTE : à chaque passage, la 1re ouverture n'est pas servie par le service worker et aucun morceau
+      // n'est passé par lui sans être compté. Un retour de la mesure basse (VITESSE_HONNETE=0, ou un service worker qui prend la
+      // main pendant la 1re ouverture) est rouge, quel que soit le poids lu.
+      if (!RELEVER && swPremiere.length) { const faux = swPremiere.filter((x) => x.controle !== false || x.rechauffes !== 0); dit(!faux.length, `${nom} (appareil neuf) : mesure juste — la page charge elle-même ce qu'elle montre (ni service worker aux commandes, ni morceau passé par lui)`, faux.length ? `${faux.length}/${swPremiere.length} passage(s) : ` + faux.map((x) => `service worker ${x.controle === true ? 'aux commandes' : x.controle === false ? 'absent' : 'pas su'}, ${x.rechauffes} morceau(x) non compté(s)`).join(' ; ') : `${swPremiere.length} passage(s)`); }
       for (const v of verdicts) dit(v.ok, v.m, v.d);
     }
     if (RELEVER) {
