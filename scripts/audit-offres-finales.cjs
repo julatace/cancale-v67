@@ -340,7 +340,10 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   const appZ = lire('src/App.jsx');
   dit(/if \(zoneNette\) racine\.querySelectorAll\(zoneNette\)\.forEach\(\(z\) => \{ if \(!z\.hasAttribute\('data-apercu-garde'\)\) z\.setAttribute\('data-apercu-garde', 'zone'\)/.test(appZ), 'N5b l’aperçu garde la zone colis de l’Extension (nette et touchable)');
   const tf = sansCommentaires(lire('src/tarifs/Tarifs.jsx'));
-  dit(/\['offres', \.\.\.OFFRES_VENDUES/.test(tf) && /\['bordereaux', \.\.\.OFFRES_VENDUES/.test(tf) && /\['numeros', \.\.\.OFFRES_VENDUES/.test(tf),
+  // (23 déc., offres détaillées) Le tableau de /tarifs est le comparatif commun (ComparatifOffres.jsx) : ses lignes vivent dans
+  // src/abonnement/catalogueOffres.js, chaque case rejouée contre le serveur par audit-offres-detail.
+  const catN6 = lire('src/abonnement/catalogueOffres.js');
+  dit(/<ComparatifOffres\b/.test(tf) && ['offresAccepter', 'bordereau', 'numeros', 'relier', 'totaux'].every((id) => new RegExp("L\\('" + id + "'").test(catN6)),
     'N6 /tarifs « Côte à côte » : offres acceptées, bordereaux (ton numéro ou titre / N° VRM), numéros VRM + compta + achats reliés');
   dit((tf.match(/data-offre-essai=/g) || []).length === 1 && (tf.match(/phraseEssaiPrix\(/g) || []).length === 1 && /<h2 id="vt-essai"[^>]*data-offre-essai=/.test(tf) && !/tr\('tarifs\.essai\.titre'/.test(tf), 'N7 /tarifs dit l’essai UNE fois (dans sa section)');
   const inc2 = sansCommentaires(lire('src/abonnement/offresInclus.js'));
@@ -375,7 +378,8 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     'PF5 extension : sur Leboncoin, Vestiaire, eBay hors offre, UNE ligne calme et le bouton vers les offres ; « pas su » dit une fois');
   const tf2 = sansCommentaires(lire('src/tarifs/Tarifs.jsx'));
   const inc3 = sansCommentaires(lire('src/abonnement/offresInclus.js'));
-  dit(/\['plateformes', \.\.\.OFFRES_VENDUES\.map\(\(c\) => tr\(L\[c\]\.plateformes === 'toutes' \? 'offres\.cmp\.toutes' : L\[c\]\.plateformes === 'une' \? 'offres\.cmp\.unePlateforme' : 'offres\.cmp\.vinted'\)\)\]/.test(tf2) && /\['ia', \.\.\.OFFRES_VENDUES/.test(tf2) && /\['filigrane', \.\.\.OFFRES_VENDUES/.test(tf2) && /offres\.inclus\.unePlateforme/.test(inc3) && /offres\.inclus\.deuxPlateformes/.test(inc3) && /offres\.inclus\.sansIa/.test(inc3)
+  const catPF6 = lire('src/abonnement/catalogueOffres.js');
+  dit(/<ComparatifOffres\b/.test(tf2) && /L\('plateformes', 'comptes', 'plateformes', \{ plateformes: true \}\)/.test(catPF6) && /L\('iaAnnonce', 'ia', 'ia', \{ offre: 'ia' \}\)/.test(catPF6) && /L\('filigrane', 'annonces', 'filigrane'/.test(catPF6) && /offres\.inclus\.unePlateforme/.test(inc3) && /offres\.inclus\.deuxPlateformes/.test(inc3) && /offres\.inclus\.sansIa/.test(inc3)
     && L.gratuit.plateformes === 'vinted' && L.extension.plateformes === 'une' && L.pro.plateformes === 'une' && L.illimite.plateformes === 'toutes' && L.extension.ia === false && L.pro.ia === true,
     'PF6 (22 déc.) /tarifs et les cartes : plateformes Vinted / une au choix / une au choix / Vinted et eBay ; IA dès 20 € ; « sans IA » à 10 €');
 
@@ -430,7 +434,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     'P4 à l’écran : un site ou Kops fermé seulement quand l’offre LUE l’exclut (« pas su » ne ferme rien, le propriétaire jamais)');
   // ── M : l'écran des offres « encore mieux » (21 déc. nuit) ──────────────────────────────────────────────────────────
   const cfx = sansCommentaires(lire('src/abonnement/ChoixForfait.jsx'));
-  dit(/<Hero cle=\{cle\}\/>/.test(cfx) && /<PrixRoule texte=\{px\.texte\}/.test(cfx) && /<Mini k=\{k\}\/>/.test(cfx) && /<Dessous\/>/.test(cfx) && /forfait\.gain\./.test(cfx)
+  dit(/<Hero cle=\{cle\}\/>/.test(cfx) && /<PrixRoule texte=\{px\.texte\}/.test(cfx) && /<Mini k=\{k\}\/>/.test(cfx) && /<Dessous\b/.test(cfx) && /forfait\.gain\./.test(cfx)
     && /Math\.round\(PRIX_ANNUEL_CENTIMES\[cle\] \/ 12\)/.test(cfx),
     'M1 les cartes : illustration, prix qui roule, mini-icônes, « ce que tu gagnes », l’annuel en prix par mois, comparer, rassurer, FAQ');
   dit(/if \(mouvementReduit\(\)\) return;\s*const c = piste\.current/.test(cfx) && /prefers-reduced-motion: reduce\) \{ \[data-offres-vtools\] \* \{ transition: none !important; animation: none !important/.test(cf),

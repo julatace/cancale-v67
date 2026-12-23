@@ -9,7 +9,7 @@
 //  Une ligne se touche (44 px) : son détail (une phrase) se déplie dessous. Coche = compris ; tiret = pas dans l'offre.
 //  L'offre recommandée (19,99 €) : sa colonne sur un fond un peu plus clair et « Recommandé » dans l'en-tête — rien d'autre.
 //  24,99 € « Bientôt » tant que le serveur n'a pas ouvert eBay aux clients (`illimiteOuvertAuxClients`).
-//  Couleurs : celles de l'écran des offres, sous `[data-offres-vtools]` (zone toujours sombre, comparatifOffres.css).
+//  Couleurs : celles de l'écran des offres, sous `[data-offres-vtools]` (zone toujours sombre, choixForfait.css, fin du fichier).
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, langueCourante, ajouterTextes } from '../i18n/index.js';
@@ -21,7 +21,7 @@ import es from '../i18n/langues/es/offresDetail.js';
 import it from '../i18n/langues/it/offresDetail.js';
 import de from '../i18n/langues/de/offresDetail.js';
 import './choixForfait.css';
-import './comparatifOffres.css';
+// (23 déc.) ses règles sont dans choixForfait.css (le dégradé de l'écran des offres vit dans ce seul fichier, audit-offres-finales V2)
 
 // /tarifs ne charge pas le dictionnaire de l'app : les textes viennent avec le composant (comme tarifs.js).
 ajouterTextes({ fr, en, es, it, de });
