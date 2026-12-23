@@ -35,10 +35,33 @@ Grille : FERMÉE au Gratuit, à 9,99 € (`extension`) et à « pas su » (plan 
 abonnement d'avant laissé sans plan pour n'être jamais bridé (`planRaison` « cgv-anterieures ») ⇒ `solo` ; sinon le plan lu.
 ⚠️ Changement : « pas su » était OUVERT (train 6) ; il est FERMÉ. Tant que la réponse du serveur n'est pas lue, l'app
 n'ouvre aucune session d'IA (les règles prennent le relais).
-IA en ligne pour le propriétaire et l'ancien solo : les quantités de 19,99 € (25 annonces, 500 réponses).
+IA en ligne : le propriétaire a les quantités de 19,99 € (25 annonces, 500 réponses). ⚠️ (23 déc., coordinateur) l'ancien
+`solo` garde l'IA du NAVIGATEUR (jamais bridé) mais n'a AUCUN crédit d'IA en ligne (`droitsIa` : quantités seulement pour
+un plan présent dans `IA_EN_LIGNE`) : on ne lui ajoute pas un service qui coûte (`audit-ia-en-ligne` R2, mutation dans
+`audit-ia-offre-unique`).
 
-Preuves : `node scripts/audit-ia-offre-unique.cjs --mutations` (14/14 mutations tuées ; rouge sur l'arbre d'avant) ;
-`audit-ia-offre-extension` mis à la grille (8/8) ; `audit-gratuits-legers` (G6), `audit-publier-seul` (S2) mis à jour.
+Porte de l'app (celle du train 6, gardée) : `src/abonnement/porteIa.js` calcule `iaOuverte()` sur `reglePlanCourante()`
+(planVentes) et la pose par `poserPorteIA` dans `src/iaNavigateur.js` (`_porteIA = () => false` tant que rien n'est posé).
+Les bancs qui jouent une IA posent `poserPorteIA(() => true)` ou publient un plan `pro`.
+
+## Lecture de secours des e-mails : ÉTEINTE par défaut
+
+`lireParIa` (api/_lib/email-ia-secours.js) ne fait rien sans `deps.allumee === true` ; `api/email-inbound.js` ne
+l'allume que si `EMAIL_IA_SECOURS=allumee` sur Vercel (non posé). Même la clé présente, rien n'appelle
+(`audit-emails-ia` §A2, mutations « allumee-par-defaut » et « interrupteur-ignore »). « Tes données » le dit (`td.st.ia.*`).
+
+## Consignes du modèle hors du contrôle des textes
+
+Les consignes envoyées au MODÈLE, le vocabulaire comparé au texte des acheteurs, les messages écrits dans la langue
+de l'ACHETEUR et les sources citées vivent dans `src/ia/consignes*.js` (Modele, Vocabulaire, Messages, Sources),
+exclus par `HORS_MODULES` d'`audit-traduction-restes` ; aucun plafond relevé. Ce que le vendeur voit reste en `tr()`.
+⚠️ Restent au-dessus de leur plafond (rouge connu, à régler par le train extension) : `src/iaContexte.js`,
+`src/iaMemoire.js`, `src/reponseAcheteur.js` — blocs RECOPIÉS dans background.js (`<ia-contexte-regle>`,
+`<ia-memoire-regle>`, `<reponse-acheteur-regle>`) : les sortir demande de recopier l'extension (branche extension) ;
+et `src/rechercheReglages.js` (24 > 23), venu de train 6 tel quel.
+
+Preuves : `node scripts/audit-ia-offre-unique.cjs --mutations` (17/17 mutations tuées ; rouge sur l'arbre d'avant) ;
+`audit-ia-offre-extension` mis à la grille (11/11) ; `audit-gratuits-legers` (G6), `audit-publier-seul` (S2) mis à jour.
 
 ## IA en ligne fermée aux clients jusqu'au verdict « PRÊT »
 
@@ -54,8 +77,8 @@ Les 6 fichiers (`background.js`, `ia-hors-ecran.html`, `ia-hors-ecran.js`, `mani
 l'intégration). Version NON montée. Le train extension doit :
 
 - monter la version (5.762 à 5.770, la sienne), régénérer les zips ;
-- ajouter à `EXT_CAPACITES` (src/App.jsx) : `reponsesia: '<sa version>'` — fonction `raTick` (déjà dans
-  `audit-coherence.cjs` `FONCTIONS`) : répondre aux acheteurs (éteint par défaut, en essai par défaut), historique
+- ajouter à `EXT_CAPACITES` (src/App.jsx) : `reponsesia: '<sa version>'` — fonction `raTick` (à remettre dans
+  `audit-coherence.cjs` `FONCTIONS` ; retirés tous deux de l'intégration, portés par la branche extension) : répondre aux acheteurs (éteint par défaut, en essai par défaut), historique
   d'offres partagé, acheteurs à éviter, document hors écran de l'IA de Chrome (`offscreen`) ;
 - ⚠️ brancher la porte d'offre dans l'extension : l'IA de Chrome de l'extension (`raEtatIA`/`raTourChrome`) ne lit pas
   encore `iaPermise` ; elle doit se taire hors offre (Gratuit, 9,99 €, « pas su »), comme l'app (droit `ia` du serveur,

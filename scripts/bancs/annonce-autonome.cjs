@@ -47,13 +47,19 @@ const servir = () => new Promise((ok) => { const s = http.createServer((req, res
       const e0 = await p.evaluate(() => ({ n: document.querySelectorAll('[data-na-defaut]').length, proposes: document.querySelectorAll('[data-na-defaut-statut="propose"]').length,
         zone: !!document.querySelector('[data-na-defaut] .na-defaut-zone'), img: document.querySelectorAll('.na-defaut-vignette img').length,
         petits: [...document.querySelectorAll('button')].filter((b) => b.getClientRects().length && b.getBoundingClientRect().height < 43.5).map((b) => b.textContent.trim()).slice(0, 4),
-        debord: document.scrollingElement.scrollWidth - innerWidth, cles: (document.body.innerText.match(/\bna\.[a-z]+\.[a-zA-Z]+\b/g) || []).slice(0, 3),
+        debord: document.scrollingElement.scrollWidth - innerWidth, cles: (document.body.innerText.match(/\b[a-z][a-zA-Z0-9]*\.[a-z][a-zA-Z0-9]*\.[a-zA-Z0-9_]+\b/g) || []).slice(0, 3),   // (23 déc.) TOUTE clé brute (avant : `na.*` seulement — `atvp.champ.*` passait)
+        // (23 déc.) le texte des valeurs : la police de l'app (jamais la serif par défaut) et un contraste lisible sur la carte
+        valeur: (() => { const dd = document.querySelector('.na-pret-ligne dd'); const carte = document.querySelector('.na-pret'); if (!dd || !carte) return null;
+          const rgb = (c) => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number); const lum = (c) => { const [r, g, b] = rgb(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+          let fond = getComputedStyle(carte).backgroundColor; const a = lum(getComputedStyle(dd).color), b = lum(fond); const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+          return { police: getComputedStyle(dd).fontFamily, ratio: Math.round(ratio * 10) / 10 }; })(),
         prix: document.querySelector('[data-na-prix-propose]:not([data-na-prix-propose="peu"])') && document.querySelector('[data-na-prix-propose]').getAttribute('data-na-prix-propose'),
         peu: !!document.querySelector('[data-na-prix-propose="peu"]'), q: document.querySelector('[data-na-pret]').getAttribute('data-na-question') }));
       dit(e0.n === 2 && e0.proposes === 2, `${t} deux défauts PROPOSÉS, aucun gardé sans toucher`, e0);
       dit(e0.zone && e0.img === 2, `${t} chaque défaut a SA photo, la zone entourée`, e0);
       dit(!e0.petits.length, `${t} cibles ≥ 44 px`, e0.petits);
       dit(e0.debord <= 0 && !e0.cles.length && !err.length, `${t} aucun débord, aucune clé brute, aucune erreur`, { e0, err });
+      dit(!!e0.valeur && !/^"?(Times|serif)/i.test(e0.valeur.police) && e0.valeur.ratio >= 4.5, `${t} les valeurs : police de l’app, contraste ≥ 4,5`, e0.valeur);
       dit(e0.prix === '50' && e0.peu, `${t} prix proposé 50 € (5 ventes datées, médiane 52) ; « Pas assez de ventes » sinon`, e0);
       dit(e0.q === 'defaut', `${t} « Prêt à publier » porte LA question du défaut`, e0.q);
       await p.screenshot({ path: path.join(SHOTS, `autonome-${t}.png`), fullPage: true });
