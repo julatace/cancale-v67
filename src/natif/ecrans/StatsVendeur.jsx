@@ -707,7 +707,7 @@ function MesAutomatismes({ tous, items, txn, outils, maintenant }) {
             {I && I.absente ? <p className="svd-note" data-sva-ia-absente="">{tr('sva.ia.absente')}</p> : (
               <div className="svd-cases svd-cases-2">
                 <Case k="sva-ia-reponses" lib={tr('sva.ia.reponses')} etat={etat(I)} val={I ? nbV(I.reponses) : null} attrs={vAttr(I && I.reponses)} onClick={I ? ouvrir('ia-reponses', tr('sva.ia.reponses'), I.reponses) : null}/>
-                <Case k="sva-ia-ajulien" lib={tr('sva.ia.aToi')} etat={etat(I)} val={I ? nbV(I.aJulien) : null} attrs={vAttr(I && I.aJulien)} onClick={I ? ouvrir('ia-ajulien', tr('sva.ia.aToi'), I.aJulien) : null}/>
+                <Case k="sva-ia-avendeur" lib={tr('sva.ia.aToi')} etat={etat(I)} val={I ? nbV(I.aJulien) : null} attrs={vAttr(I && I.aJulien)} onClick={I ? ouvrir('ia-avendeur', tr('sva.ia.aToi'), I.aJulien) : null}/>
                 <Case k="sva-ia-ventes" lib={tr('sva.ia.ventes')} etat={etat(I)} val={I ? nbV(I.ventes) : null} sous={I ? tr('svd.sur', { k: I.ventes.n, n: I.convs }) : ''} attrs={vAttr(I && I.ventes)} onClick={I ? ouvrir('ia-ventes', tr('sva.ia.ventes'), I.ventes) : null}/>
                 <Case k="sva-ia-taux" lib={tr('sva.f.taux')} etat={etat(I)} val={I && I.taux != null ? pct(I.taux) : null} sous={I ? (I.taux != null ? tr('svd.sur', { k: I.ventes.n, n: I.convs }) : tr('sva.pasAssez')) : ''} attrs={{ 'data-sva-v': I && I.taux != null ? String(I.taux) : '' }} onClick={I ? ouvrir('ia-ventes', tr('sva.ia.ventes'), I.ventes) : null}/>
               </div>

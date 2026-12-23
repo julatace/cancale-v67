@@ -161,7 +161,7 @@ if (args.includes('--prouve')) {
 
   // ── A. L'ACCÈS ──
   const ech = NOW + 10 * J;
-  const pA = (o = {}) => ({ id: PID, type: 'createur', acces_echeance: iso(o.ech ?? ech), acces_ferme_le: o.ferme || null, acces_raison: o.ferme ? 'julien' : null, prevenu_j7_le: o.j7 || null, prevenu_j0_le: null });
+  const pA = (o = {}) => ({ id: PID, type: 'createur', acces_echeance: iso(o.ech ?? ech), acces_ferme_le: o.ferme || null, acces_raison: o.ferme ? 'proprietaire' : null, prevenu_j7_le: o.j7 || null, prevenu_j0_le: null });
   const com = (o = {}) => ({ facture: o.f || 'in_a' + (++nF), partenaire: PID, filleul: o.filleul || F1, mois: R.moisParis(o.le ?? NOW - 2 * J), montant_centimes: 499, facture_centimes: 2499, rembourse_centimes: o.r || 0, paye_le: iso(o.le ?? NOW - 2 * J), due_le: iso((o.le ?? NOW - 2 * J) + 14 * J), annulee_le: o.annulee ? iso(NOW - J) : null, annulee_raison: o.annulee || null, taux_pourcent: 20, intervalle: o.iv === undefined ? 'month' : o.iv, frais_centimes: o.frais === undefined ? 60 : o.frais });
   const e1 = S.etatAcces(pA(), [], NOW);
   dit(e1.etat === 'ouvert' && e1.joursRestants === 10 && e1.prevenir === null, 'A1 avant l’échéance, aucun payant ⇒ ouvert, 10 jours', JSON.stringify(e1));

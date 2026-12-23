@@ -157,7 +157,7 @@ ${regle[0]}`);
   const iso = (ms) => new Date(ms).toISOString();
   let nJ = 0;
   const partenaire = (o) => Q(SERV + `insert into public.partenaires (id, code, nom, jeton_empreinte, type, acces_compte, acces_echeance, acces_ferme_le, acces_raison)
-    values ('${o.id}', '${o.code}', '${o.code}', '${(++nJ).toString(16).padStart(64, '0')}', '${o.type || 'createur'}', ${o.compte ? `'${o.compte}'` : 'null'}, ${o.ech != null ? `'${iso(o.ech)}'` : 'null'}, ${o.ferme ? `'${iso(o.ferme)}', 'julien'` : 'null, null'});`);
+    values ('${o.id}', '${o.code}', '${o.code}', '${(++nJ).toString(16).padStart(64, '0')}', '${o.type || 'createur'}', ${o.compte ? `'${o.compte}'` : 'null'}, ${o.ech != null ? `'${iso(o.ech)}'` : 'null'}, ${o.ferme ? `'${iso(o.ferme)}', 'proprietaire'` : 'null, null'});`);
   let nF = 0;
   const commission = (o) => {
     const f = o.facture || 2000, taux = o.taux === undefined ? 20 : o.taux;

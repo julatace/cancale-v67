@@ -61,7 +61,7 @@ const IA_J = [
   { id: 'r:3', at: M.getTime() - 2 * J, etat: 'a_julien', conv: '3', tx: '1235', item: '800002' },
 ];
 // Attendu sur 30 j, tous comptes (calculé depuis le jeu ci-dessus) :
-const ATT = { 'sva-r-n': 11, 'sva-r-vendues': 7, 'sva-f-envoyes': 5, 'sva-f-offres': 2, 'sva-f-acceptees': 1, 'sva-f-ventes': 3, 'sva-o-acceptees': 1, 'sva-o-contres': 2, 'sva-o-ventes': 2, 'sva-b-faites': 2, 'sva-b-vendues': 1, 'sva-ia-reponses': 2, 'sva-ia-ajulien': 1, 'sva-ia-ventes': 1 };
+const ATT = { 'sva-r-n': 11, 'sva-r-vendues': 7, 'sva-f-envoyes': 5, 'sva-f-offres': 2, 'sva-f-acceptees': 1, 'sva-f-ventes': 3, 'sva-o-acceptees': 1, 'sva-o-contres': 2, 'sva-o-ventes': 2, 'sva-b-faites': 2, 'sva-b-vendues': 1, 'sva-ia-reponses': 2, 'sva-ia-avendeur': 1, 'sva-ia-ventes': 1 };
 const ATT_ARGENT = [6, 7, 8].reduce((s, k) => s + V(k).prix * 100, 0);
 
 function rows() {

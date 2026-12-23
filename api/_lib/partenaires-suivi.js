@@ -82,7 +82,7 @@ export function etatAcces(p, commissions = [], maintenant = Date.now()) {
   const echeance = new Date(ech).toISOString();
   const qualifie = (Array.isArray(commissions) ? commissions : []).some((c) => c && String(c.partenaire) === String(p.id)
     && commissionPayante(c) && commissionNette(c) > 0 && Date.parse(c.paye_le) < ech);
-  if (p.acces_ferme_le) return { etat: 'ferme', echeance, joursRestants: null, prevenir: null, qualifie, raison: p.acces_raison === 'julien' ? 'julien' : 'premier-mois' };
+  if (p.acces_ferme_le) return { etat: 'ferme', echeance, joursRestants: null, prevenir: null, qualifie, raison: p.acces_raison === 'proprietaire' ? 'proprietaire' : 'premier-mois' };
   if (qualifie) return { etat: 'confirme', echeance, joursRestants: null, prevenir: null, qualifie, raison: null };
   if (maintenant < ech) {
     const j = Math.ceil((ech - maintenant) / JOUR_MS);

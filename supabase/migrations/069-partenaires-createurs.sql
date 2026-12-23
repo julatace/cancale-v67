@@ -45,7 +45,7 @@ do $$ begin
     alter table public.partenaires add constraint partenaires_type_valide check (type in ('createur', 'interne'));
   end if;
   if not exists (select 1 from pg_constraint where conname = 'partenaires_acces_raison_valide') then
-    alter table public.partenaires add constraint partenaires_acces_raison_valide check (acces_raison is null or acces_raison in ('premier-mois', 'julien'));
+    alter table public.partenaires add constraint partenaires_acces_raison_valide check (acces_raison is null or acces_raison in ('premier-mois', 'proprietaire'));
   end if;
   if not exists (select 1 from pg_constraint where conname = 'partenaires_ferme_avec_raison') then
     alter table public.partenaires add constraint partenaires_ferme_avec_raison check ((acces_ferme_le is null) = (acces_raison is null));

@@ -678,7 +678,7 @@ export async function actionAdmin(corps, maintenant = Date.now()) {
     const at = new Date(maintenant).toISOString();
     const champs = corps.ouvrir === true
       ? { acces_echeance: new Date(ajouterMois(maintenant, reg.accesMois)).toISOString(), acces_ferme_le: null, acces_raison: null, pause_le: null, prevenu_j7_le: null, prevenu_j0_le: null }
-      : { acces_ferme_le: at, acces_raison: 'julien' };
+      : { acces_ferme_le: at, acces_raison: 'proprietaire' };
     const ok = await patch(champs);
     return ok ? { http: 200, corps: { ok: true, ouvert: corps.ouvrir === true, echeance: champs.acces_echeance || null } } : { http: 503, corps: { ok: false, raison: 'ecriture' } };
   }
