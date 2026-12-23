@@ -115,6 +115,7 @@ export default {
   "adist.relireEnvoye": "Refresh requested from your computer",
   "adist.deja": "This action is already waiting for your computer",
   "adist.base": "The database didn’t answer: nothing was sent. Try again.",
+  "adist.offre": "Remote is included from the €9.99 plan: nothing was sent.",
   "adist.groupe.messages": "Messages",
   "adist.messages.lu": "Inbox read {age}",
   "adist.messages.vide": "No conversation read for this account",

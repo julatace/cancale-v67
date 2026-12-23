@@ -23628,6 +23628,7 @@ poserEnvoiAgir({ deposer: async ({ geste, site, compte, args, confirme, num, ava
   if (!c) return null;
   const r = await deposerDistanceAgir(depAgir(), c).catch(() => null);
   if (r && r.deja) return { deja: r.deja };
+  if (r && r.refus) return { refus: r.refus };   // (23 déc.) Gratuit : « À distance » est dans l'offre à 9,99 € (dit par le serveur)
   if (r) { try { window.dispatchEvent(new CustomEvent('vrm:agir-envoye', { detail: { id: c.id, geste, site, compte } })); } catch (_) {} }
   return r ? { id: c.id } : null;
 }, lire: (id) => lireUneCommandeAgir(depAgir(), id) });   // (25 nov., 5.452) le suivi de l'issue réelle (src/agir/suivi.js)

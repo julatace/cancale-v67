@@ -115,6 +115,7 @@ export default {
   "adist.relireEnvoye": "Neues Lesen bei deinem Computer angefordert",
   "adist.deja": "Diese Aktion wartet bereits auf deinen Computer",
   "adist.base": "Die Datenbank hat nicht geantwortet: nichts wurde gesendet. Versuch es erneut.",
+  "adist.offre": "Aus der Ferne ist ab dem Angebot für 9,99 € enthalten: nichts wurde gesendet.",
   "adist.groupe.messages": "Nachrichten",
   "adist.messages.lu": "Posteingang gelesen {age}",
   "adist.messages.vide": "Keine Unterhaltung für dieses Konto gelesen",

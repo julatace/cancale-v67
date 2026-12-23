@@ -34,6 +34,11 @@ const MUTATIONS = [
   ['champs déposés modifiables', 'api/_lib/lignes-geste.js', "  for (const k of CHAMPS_FIGES) if (stable(actuelle[k]) !== stable(data[k])) return { ok: false, status: 400, raison: 'fige:' + k };\n", ''],
   ['passage libre', 'api/_lib/lignes-geste.js', "  if (!PASSAGES_COMMANDE[de].includes(String(data.etat || ''))) return { ok: false, status: 400, raison: 'passage' };\n", ''],
   ['ligne d’un autre vendeur', 'api/_lib/lignes-geste.js', "  if (String(actuelle.pour || '') !== String(owner) || adistCommande(actuelle).refus) return { ok: false, status: 403, raison: 'proprietaire' };\n", ''],
+  ['app : dépôt sans repli', 'src/aDistance.js', "  if (!r || r.status !== 403) return null;", "  if (!r || r.status !== 403 || true) return null;"],
+  ['app : annulation sans repli', 'src/aDistance.js', "  if (brut && brut.status === 403) {", "  if (false) {"],
+  ['app : Gratuit dit envoyé', 'src/aDistance.js', "  if (s && s.status === 403 && s.j && s.j.raison === 'offre') return { refus: 'offre', phrase: String(s.j.phrase || '') };", "  if (s && s.status === 403) return commande;"],
+  ['app : Gratuit ouvert à l’écran', 'src/abonnement/distanceOffre.js', "FAMILLES_PLAN[plan].includes(FAMILLE_DISTANCE)", "true"],
+  ['app : écran sans carte', 'src/aDistance/EcranADistance.jsx', "{distOffre.etat === 'non' ? <ProposerOffre raison=\"distance\"", "{false ? <ProposerOffre raison=\"distance\""],
   ['état : Gratuit ouvert', 'api/_lib/lignes-geste.js', "  if (!famillePermise(plan, 'commande', data)) return { ok: false, status: 403, raison: 'offre', phrase: PHRASE_OFFRE_DISTANCE };\n", ''],
 ];
 if (process.argv.includes('--prouve')) {
@@ -170,6 +175,50 @@ const AUTRE = '99999999-2222-4333-8444-555555555555';
     dit(r2.code === 409 && !r2.echanges.length, 'E4 19,99 € (écrit lui-même) : 409', JSON.stringify(r2));
     const r3 = await etat({ data: pris, lireKo: true });
     dit(r3.code === 503 && !r3.echanges.length, 'E4 lecture ratée : 503, rien d’écrit', JSON.stringify(r3));
+  }
+  // A — L'APP (src/aDistance.js) : dépôt et annulation à 9,99 €, la base refuse (403) ⇒ les VRAIES routes, servies en mémoire.
+  {
+    const lignesBase = {};   // la base : id → data (ce que les routes écrivent)
+    const fauxApp = (plan) => async (url, init = {}) => {
+      const u = String(url), meth = init.method || 'GET';
+      const rep = (status, corps) => ({ ok: status >= 200 && status < 300, status, json: async () => corps });
+      if (/\/rest\/v1\/app_data/.test(u)) {
+        if (meth === 'GET' && /meta->>cle=eq\./.test(u)) return rep(200, []);
+        if (meth === 'GET') { const m = /id=eq\.([^&]+)/.exec(u); const d = m && lignesBase[decodeURIComponent(m[1])]; return rep(200, d ? [{ data: d }] : []); }
+        return rep(403, { code: '42501' });   // RLS : 9,99 € et Gratuit n'écrivent pas eux-mêmes
+      }
+      const mode = (/mode=([a-z-]+)/.exec(u) || [])[1];
+      let code = 0, rendu = null;
+      const res = { status(c) { code = c; return this; }, json(j) { rendu = j; return this; }, setHeader() {} };
+      const deps = { utilisateurDe: async () => ({ id: MOI }), accesDe: async () => ({ obligatoire: true, proprietaire: false }), planDe: async () => ({ plan }),
+        lireFenetre: async () => undefined, compterEcritures: async () => undefined, placeLue: async () => 0,
+        ecrire: async (l, sansEcraser) => { for (const x of l) if (!(sansEcraser && lignesBase[x.id])) lignesBase[x.id] = x.data; return true; },
+        lire: async (o, id) => (lignesBase[id] ? JSON.parse(JSON.stringify(lignesBase[id])) : null),
+        echanger: async (o, id, de, data) => { if (!lignesBase[id] || lignesBase[id].etat !== de) return false; lignesBase[id] = data; return true; } };
+      const corps = JSON.parse(init.body || '{}');
+      if (mode === 'lignes-geste') await L.routeLignesGeste({ headers: {} }, res, corps, deps);
+      else if (mode === 'commande-etat') await L.routeCommandeEtat({ headers: {} }, res, corps, deps);
+      else return rep(404, {});
+      return rep(code, rendu);
+    };
+    const depApp = (plan) => ({ base: 'https://base.banc/rest/v1', route: 'https://vrm.banc/api/compte', fetch: fauxApp(plan), entetes: (x) => Object.assign({ Authorization: 'Bearer jeton-banc' }, x || {}), ligne: (l) => Object.assign({ owner: MOI }, l), conflit: 'owner,id' });
+    const CA = cmd({ alea: 'appbanc1', maintenant: Date.now() });
+    const r1 = await A.deposerCommandeDistance(depApp('extension'), CA);
+    dit(r1 && r1.id === CA.id && lignesBase[CA.id] && lignesBase[CA.id].etat === 'attente', 'A1 9,99 € : la base refuse, le dépôt passe par le serveur (commande rangée)', JSON.stringify({ r1, base: Object.keys(lignesBase) }));
+    const r2 = await A.annulerCommandeDistance(depApp('extension'), CA.id);
+    dit(r2 === true && lignesBase[CA.id] && lignesBase[CA.id].etat === 'annulee', 'A2 9,99 € : l’annulation passe par le serveur (attente → annulee, comparer-et-échanger)', JSON.stringify({ r2, d: lignesBase[CA.id] }));
+    const r3 = await A.annulerCommandeDistance(depApp('extension'), CA.id);
+    dit(r3 === false, 'A3 une commande qui n’attend plus ne s’annule pas (false, rien d’écrit)', JSON.stringify(r3));
+    const CG = cmd({ alea: 'appbanc2', maintenant: Date.now() });
+    const r4 = await A.deposerCommandeDistance(depApp('gratuit'), CG);
+    dit(r4 && r4.refus === 'offre' && /9,99/.test(r4.phrase || '') && !lignesBase[CG.id], 'A4 Gratuit : refusé, dit (la phrase de l’offre), rien d’écrit', JSON.stringify(r4));
+    const D = await import('file://' + path.join(RACINE, 'src', 'abonnement', 'distanceOffre.js'));
+    const plans = ['gratuit', 'extension', 'pro', 'solo', 'illimite'];
+    const accord = plans.every((p) => D.distanceDansPlan(p) === (L.PLANS_LIGNES_GESTE.includes(p) ? L.decisionCommandeEtat({ plan: p, owner: MOI, id: 'cmd_dist_x', de: 'zz', actuelle: null, data: {} }).raison !== 'offre' : true));
+    dit(accord && D.distanceDansPlan('gratuit') === false && D.distanceDansPlan('extension') === true, 'A5 l’app et le serveur disent la même offre (Gratuit non, 9,99 € oui)', JSON.stringify(plans.map((p) => [p, D.distanceDansPlan(p)])));
+    const E = fs.readFileSync(path.join(RACINE, 'src', 'aDistance', 'EcranADistance.jsx'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    dit(/distOffre\.etat === 'non' \? <ProposerOffre raison="distance"/.test(E) && /if \(distOffre\.etat === 'non'\) \{ setToast\([^\n]{0,120}\); return false; \}/.test(E) && /if \(r\.refus\)/.test(E),
+      'A6 l’écran : au Gratuit la carte de l’offre, aucun dépôt, le refus du serveur dit');
   }
   console.log(`\n${ko ? '❌' : '✅'} audit-commande-distance : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

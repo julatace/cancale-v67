@@ -88,6 +88,7 @@ export async function envoyerGeste({ site, compte, geste, distGeste, args, confi
   try {
     const r = await depsEnvoi.deposer({ geste: distGeste, site, compte: String(compte), args, confirme, num, avant, ...(lot ? { lot } : {}) });
     if (r && r.deja) return { ok: false, raison: 'deja', id: r.deja };
+    if (r && r.refus) return { ok: false, raison: 'offre' };   // (23 déc.) hors de l'offre (Gratuit) : rien n'est parti
     return r && r.id ? { ok: true, id: r.id, voie: v.voie } : { ok: false, raison: 'base' };
   } catch (_) { return { ok: false, raison: 'base' }; }
   finally { enVol.delete(cle); }
