@@ -79,6 +79,9 @@ const DONNEES = ['main', 'harvest_123_sales', 'harvest_123_orders', 'harvest_123
       utilisateurDe: async () => u, accesDe: async () => (acc === 'PAS_SU' ? undefined : acc), planDe: async () => (plan === 'PAS_SU' ? { plan: undefined } : { plan }),
       ecrire: ecrire || (async (l) => { ecrits.push(...l); return true; }),
       // (22 déc., QA D3) la route LIT la place (`placeLue`), jamais ne la prend : 0 = une place libre l'attend (rien n'est posé).
+      // (23 déc., train app 6) la fenêtre du Gratuit et le compteur d'écritures (migration 068, pas appliquée) : « pas su » ici,
+      // comme une base sans la 068 — la route ne joint JAMAIS la base réelle depuis l'audit (garde réseau en CI).
+      lireFenetre: async () => undefined, compterEcritures: async () => undefined,
       placeLue: async (o, pf, c, max) => { if (places === 'PAS_SU') return null; const i = places.indexOf(c); if (i >= 0) return i + 1 <= max ? i + 1 : -1; return places.length >= max ? -1 : 0; },
     });
     return { code, rendu, ecrits };
