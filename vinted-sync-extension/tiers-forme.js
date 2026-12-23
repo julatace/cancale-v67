@@ -144,7 +144,7 @@
       if (!d || typeof d !== 'object') return;
       // 5.577 (`kopscapte`) : les achats, comptes et conversations SÛRS — à chaque réponse, de N'IMPORTE QUEL hôte que la
       // PAGE de l'outil interroge elle-même (son API peut vivre ailleurs) ; jamais une valeur hors liste blanche.
-      // 5.772 (`botstout`) : la page suivante D'ABORD (l'état de la liste part avec les achats de CETTE page).
+      // 5.785 (`botstout`) : la page suivante D'ABORD (l'état de la liste part avec les achats de CETTE page).
       suivre(url, d, suite);   // 5.700 (`kopsrequetes`) : la page suivante, par la MÊME requête que la page
       capter(d, cheminCtx(url));
       const c = chemin(url);
@@ -1095,7 +1095,7 @@
   const LECTURE_NON = /(?:^|\/)(?:auth|login|logout|refresh|token|tokens|telemetry|challenge|health|ws|socket|subscription|checkout|pay|payment|buy|send|accept|decline|delete|remove|update|create|settings|feed|capabilities|attempts?|autobuy|autocop|alerts?)(?:\/|$)/i;
   const CURSEUR_MESURE = { 'kops.gg': 'cursor' };
   const BUDGET_PAGE = 60;
-  // 5.772 (23 déc., `botstout` — Julien : « tous les bots […] reconnaître absolument tout […] Et tous les comptes ») :
+  // 5.785 (23 déc., `botstout` — Julien : « tous les bots […] reconnaître absolument tout […] Et tous les comptes ») :
   // UNE LISTE SE LIT JUSQU'AU BOUT, comme le dressing du 19 déc. Le budget (60 par page chargée, +20 au rafraîchissement) ne
   // compte plus que les PREMIÈRES pages (celles que nous redemandons) ; les pages SUIVANTES d'une liste que le bot dit
   // inachevée suivent sans budget, une à la fois, 1,5 à 4 s au hasard, jusqu'à la dernière (1000 pages = garde-fou). Un refus

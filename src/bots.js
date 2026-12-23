@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// LES BOTS D'ACHAT VINTED QUE VRM LIT — la liste UNIQUE (23 déc. 2026, ext. 5.772 `botstout`)
+// LES BOTS D'ACHAT VINTED QUE VRM LIT — la liste UNIQUE (23 déc. 2026, ext. 5.785 `botstout`)
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien (23 déc.) : « Kops, V-Tools, et le dernier, et Souk, tous les bots en fait. Il faudrait que VRM, l'extension,
 // puisse reconnaître absolument tout […] Et tous les comptes. »

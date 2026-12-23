@@ -391,7 +391,7 @@ async function jugerRequetes(ext) {
   ok(!P.appels.some((a) => a.methode !== 'GET' && P.appels.indexOf(a) >= 4), 'R · un POST rejoué');
   ok(!P.appels.some((a, i) => i >= 4 && /feed|auth|refresh/.test(a.url)), 'R · une adresse hors liste blanche rejouée');
   const st = P.ctx.__vrmTiersLecture && P.ctx.__vrmTiersLecture();
-  // 5.772 (`botstout`, règle du 19 déc. « lire jusqu'au bout ») : le budget ne compte que les PREMIÈRES pages ; les pages
+  // 5.785 (`botstout`, règle du 19 déc. « lire jusqu'au bout ») : le budget ne compte que les PREMIÈRES pages ; les pages
   // suivantes d'une liste commencée sont hors budget (audit-bots-tout-lire A : 70 pages).
   ok(st && st.rejouees === 3 && st.budget === 60 && st.file === 0, 'R · les pages suivantes entament le budget des premières pages : ' + JSON.stringify(st));
   // Rien de l'écran : la page ne bouge pas (l'adresse reste la même, aucun clic possible : tiers-forme.js n'a pas de document).

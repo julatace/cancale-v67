@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.772.0';
+const CODE_VERSION = '5.785.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -6050,7 +6050,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     (msg.action === 'details' ? tiersRecevoirDetails(msg, sender) : tiersRecevoirRetourPdf(msg, sender)).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   }
-  // 5.772 (`botsreperes`) : une page d'article / de transaction Vinted ouverte depuis un autre domaine (son hôte seul).
+  // 5.785 (`botsreperes`) : une page d'article / de transaction Vinted ouverte depuis un autre domaine (son hôte seul).
   if (msg && msg.from === 'vrm-bots' && msg.action === 'referent') {
     botsReferent(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
@@ -17918,7 +17918,7 @@ const BILAN_MAX = 24;
 const BILAN_SOURCES = ['vinted', 't1', 't2', 't3', 't4'];
 const BILAN_VUES = ['achats', 'ventes', 'comptes', 'annonces'];
 const BILAN_ANOMALIES = ['ecartes', 'plus-petite', 'lecture-404', 'lecture-403', 'lecture-autre', 'forme-inconnue', 'a-verifier', 'prix-non-pose', 'ecriture-ratee', 'lecture-ratee',
-  'prix-pas-lu', 'lecture-partielle', 'compte-partiel', 'deja-ailleurs'];   // 5.772 (`botstout`)
+  'prix-pas-lu', 'lecture-partielle', 'compte-partiel', 'deja-ailleurs'];   // 5.785 (`botstout`)
 const BILAN_RAISONS = ['vente', 'pas-un-achat', 'autre-devise', 'sans-identite'];
 const RE_BILAN_COMPTE = /^[\p{L}\p{N}._ -]{0,40}$/u;
 const bilanEntier = (v) => (v === null ? null : Number.isSafeInteger(v) && v >= 0 ? Math.min(v, 99999) : undefined);
@@ -17944,7 +17944,7 @@ function bilanNet(b) {
     const cn = bilanEntier(b.comptesNouveaux); n.comptesNouveaux = cn === undefined ? null : cn;
     const cp = bilanEntier(b.complements); n.complements = cp === undefined ? null : cp;
     n.nomsNouveaux = (Array.isArray(b.nomsNouveaux) ? b.nomsNouveaux : []).map((x) => String(x || '').trim()).filter((x) => /^[\p{L}\p{N}._-]{1,40}$/u.test(x)).slice(0, 5);
-    // 5.772 (`botstout`) : la lecture a-t-elle tout couvert (true · false · null = pas su) ; les comptes lus en partie (nombres).
+    // 5.785 (`botstout`) : la lecture a-t-elle tout couvert (true · false · null = pas su) ; les comptes lus en partie (nombres).
     n.complet = b.complet === true ? true : b.complet === false ? false : null;
     n.comptesPartiels = (Array.isArray(b.comptesPartiels) ? b.comptesPartiels : []).slice(0, 10).map((x) => ({ nom: /^[\p{L}\p{N}._-]{1,40}$/u.test(String((x && x.nom) || '')) ? String(x.nom) : '', lus: bilanEntier(x && x.lus) || 0, attendus: bilanEntier(x && x.attendus) || 0 })).filter((x) => x.attendus > x.lus);
     n.parCompte = Array.isArray(b.parCompte) ? b.parCompte.slice(0, 30).map((x) => ({ nom: /^[\p{L}\p{N}._-]{1,40}$/u.test(String((x && x.nom) || '')) ? String(x.nom) : '', nouveaux: bilanEntier(x && x.nouveaux) || 0, maj: bilanEntier(x && x.maj) || 0 })).filter((x) => x.nouveaux + x.maj > 0) : null;
@@ -72230,7 +72230,7 @@ try { if (chrome.notifications && chrome.notifications.onClicked) chrome.notific
   else if (id === TIERS_NOTIF_DECO) { try { chrome.tabs.create({ url: TIERS_PARCOURS_ORIGINE + '/', active: true }); } catch (_) {} try { chrome.notifications.clear(id); } catch (_) {} }
 }); } catch (_) {}
 
-// ══ 5.772 (23 déc., `botsreperes` — Julien : « tous les bots doivent être tracés et détectés ») — REPÉRER UN BOT INCONNU ══
+// ══ 5.785 (23 déc., `botsreperes` — Julien : « tous les bots doivent être tracés et détectés ») — REPÉRER UN BOT INCONNU ══
 // Au-delà de Kops, V-Tools et Souk (src/bots.js), l'extension REPÈRE tout autre outil d'achat Vinted qu'elle croise, SANS
 // nouveau droit : elle n'a aucun accès aux pages des autres domaines (aucune lecture sans droit de site). Le signe, lu sur
 // vinted.fr seulement (content.js) : une page d'ARTICLE ou de TRANSACTION ouverte DEPUIS un autre domaine (`document.referrer`,
@@ -72592,7 +72592,7 @@ async function tiersRecevoirAchats(msg, sender) {
   // range ce qu'elle lit (le tour `kops_lecteur`), l'autre se tait (et le dit dans sa fenêtre / son panneau).
   if (!(await tiersJeLis(outil.code))) return { ok: true, tais: true, code: 'autre-lit' };
   const pq = tiersPaquet(msg);
-  // 5.772 (<bots-tout-lire>) : l'état des listes est gardé même sans achat dans ce paquet (une fin dite, un refus) ;
+  // 5.785 (<bots-tout-lire>) : l'état des listes est gardé même sans achat dans ce paquet (une fin dite, un refus) ;
   // un paquet qui ne porte QUE cet état n'écrit rien dans la base.
   if (pq.listes.length && tiersVide(pq)) {
     const p0 = _tiersAchatsFil.then(async () => {
@@ -72926,12 +72926,12 @@ function tiersPaquet(msg) {
   const ailleurs = typeof m.ailleurs === 'string' && /^[a-z0-9.-]{3,80}$/.test(m.ailleurs) ? m.ailleurs : '';
   // 5.584 (`bilanlecture`) : les identités des écartés — jamais rangées, seulement montrées « écarté » sur la page.
   const ecartesIds = (Array.isArray(m.ecartesIds) ? m.ecartesIds.slice(0, 100) : []).filter((x) => x && ['vente', 'pas-un-achat', 'autre-devise'].includes(x.raison)).map((x) => ({ v: 'ecarte', tx: /^\d{5,20}$/.test(String(x.tx || '')) ? String(x.tx) : '', items: (Array.isArray(x.items) ? x.items : []).map(String).filter((y) => /^\d{4,20}$/.test(y)).slice(0, 3), raison: x.raison })).filter((x) => x.tx || x.items.length);
-  // 5.772 (`botstout`) : l'ÉTAT des listes de la page (complète / partielle + raison / en cours) — jamais une valeur.
+  // 5.785 (`botstout`) : l'ÉTAT des listes de la page (complète / partielle + raison / en cours) — jamais une valeur.
   const listes = (Array.isArray(m.listes) ? m.listes.slice(0, 20) : []).filter((x) => x && /^\/[a-z_:\/-]{0,300}$/.test(String(x.chemin || '')) && Number.isSafeInteger(x.pages) && x.pages >= 0 && x.pages <= 100000 && TIERS_LISTE_ETATS.includes(x.etat))
     .map((x) => ({ chemin: String(x.chemin), pages: x.pages, etat: x.etat, raison: typeof x.raison === 'string' && /^[a-z0-9-]{2,20}$/.test(x.raison) ? x.raison : '' }));
   return { achats, complements, comptes, ecartes, inconnue, ailleurs, ecartesIds, listes };
 }
-// <bots-tout-lire> 5.772 (23 déc., `botstout` — Julien : « Kops, V-Tools, et le dernier, et Souk, tous les bots […] reconnaître
+// <bots-tout-lire> 5.785 (23 déc., `botstout` — Julien : « Kops, V-Tools, et le dernier, et Souk, tous les bots […] reconnaître
 // absolument tout […] Et tous les comptes ») : CE QUE LA LECTURE A COUVERT, dit au lieu d'être supposé.
 //   · l'état de chaque liste de la page (tiers-forme.js : lue jusqu'au bout, ou partielle et pourquoi), gardé ICI par outil
 //     (`vrmTiersAchats[code].listes`, 6 h, 20 au plus) — une lecture partielle n'est JAMAIS dite complète ;
@@ -72990,7 +72990,7 @@ async function tiersRangerAchats(code, q) {
   if (tout.owner !== owner) tout = { owner };          // un autre compte VRM : rien de l'ancien ne passe
   const o = tout[code] && typeof tout[code] === 'object' ? tout[code] : {};
   o.achats = o.achats || {}; o.comptes = o.comptes || {}; o.ecartes = o.ecartes || {}; o.inconnues = o.inconnues || []; o.ailleurs = o.ailleurs || [];
-  tiersFondreListes(o, q.listes);   // 5.772 (<bots-tout-lire>)
+  tiersFondreListes(o, q.listes);   // 5.785 (<bots-tout-lire>)
   const ailleurs = tiersIdsAilleurs(tout, code);
   trace.ailleurs = ailleurs;
   const id = `harvest_${owner}_achats_tiers_${code}`;
@@ -73055,7 +73055,7 @@ function tiersBilan(code, o, q, trace, rate) {
   if (q.inconnue) anomalies.push({ code: 'forme-inconnue' });
   const prix = q.achats.filter((a) => a.montantIncertain === true).length;
   if (prix) anomalies.push({ code: 'prix-non-pose', n: prix });
-  // 5.772 (<bots-tout-lire>) : prix pas lu, listes partielles, comptes lus en partie, déjà lus dans un autre bot.
+  // 5.785 (<bots-tout-lire>) : prix pas lu, listes partielles, comptes lus en partie, déjà lus dans un autre bot.
   const sansPrix = q.achats.filter((a) => a.montantIncertain !== true && !Number.isSafeInteger(a.prixC) && !Number.isSafeInteger(a.totalC)).length;
   if (sansPrix) anomalies.push({ code: 'prix-pas-lu', n: sansPrix });
   const couv = tiersCouverture(o);
@@ -73105,7 +73105,7 @@ function tiersAppliquer(o, q, trace) {
     if (diff) change = true;
     // 5.584 (<bilan-lecture>) : CETTE passe, par identité — nouveau (jamais rangé), mis à jour, ou déjà identique.
     if (trace) { const v = !avant ? 'nouveau' : tiersEmpreinte(neuf) !== tiersEmpreinte(avant) ? 'maj' : 'inchange';
-      // 5.772 (<bots-tout-lire>) : nouveau ICI mais déjà lu dans un autre bot (même identité) ⇒ pas un achat de plus dans VRM.
+      // 5.785 (<bots-tout-lire>) : nouveau ICI mais déjà lu dans un autre bot (même identité) ⇒ pas un achat de plus dans VRM.
       if (v === 'nouveau' && trace.ailleurs && tiersIds(neuf).some((x) => trace.ailleurs.has(x))) trace.dejaAilleurs = (trace.dejaAilleurs || 0) + 1;
       else if (v === 'nouveau') trace.nouveaux++; else if (v === 'maj') trace.maj++; trace.lignes.push({ v, tx: neuf.tx || '', items: neuf.items || [], photo: neuf.photo || '' });
       // 5.619 (`kopsbilan`) : PAR COMPTE d'achat (son identifiant, sinon son pseudo lu sur la rangée) — le robot dit qui.
@@ -73139,7 +73139,7 @@ function tiersAppliquer(o, q, trace) {
 async function tiersCompteRendu() {
   let tout = {}; try { tout = (await chrome.storage.local.get(TIERS_ACHATS))[TIERS_ACHATS] || {}; } catch (_) {}
   let achats = 0, comptes = 0, sans = 0;
-  // 5.772 (<bots-tout-lire>) : un achat lu dans deux bots (même identité) n'est compté qu'UNE fois.
+  // 5.785 (<bots-tout-lire>) : un achat lu dans deux bots (même identité) n'est compté qu'UNE fois.
   const vus = new Set();
   for (const [k, o] of Object.entries(tout)) { if (k === 'owner' || !o || typeof o !== 'object') continue; for (const r of Object.values(o.achats || {})) { const ids = tiersIds(r); if (!ids.some((x) => vus.has(x))) achats++; for (const x of ids) vus.add(x); } comptes += Object.keys(o.comptes || {}).length; sans = Math.max(sans, (o.ecartes && o.ecartes['sans-identite']) || 0); }
   return { achats, comptes, sansIdentite: sans };

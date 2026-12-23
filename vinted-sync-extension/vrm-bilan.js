@@ -32,7 +32,7 @@
     nouv_annonces: { fr: 'Nouvelles annonces', en: 'New listings', es: 'Anuncios nuevos', it: 'Nuovi annunci', de: 'Neue Anzeigen' },
     maj: { fr: 'Mis à jour', en: 'Updated', es: 'Actualizados', it: 'Aggiornati', de: 'Aktualisiert' },
     comptes: { fr: 'Comptes trouvés', en: 'Accounts found', es: 'Cuentas encontradas', it: 'Account trovati', de: 'Gefundene Konten' },
-    // 5.772 (`botstout`) : la lecture couvre-t-elle tout ? les comptes lus en partie ; déjà lus ailleurs ; prix pas lu.
+    // 5.785 (`botstout`) : la lecture couvre-t-elle tout ? les comptes lus en partie ; déjà lus ailleurs ; prix pas lu.
     lecture: { fr: 'Lecture', en: 'Read', es: 'Lectura', it: 'Lettura', de: 'Abfrage' },
     lecture_complete: { fr: 'jusqu’à la dernière page', en: 'to the last page', es: 'hasta la última página', it: 'fino all’ultima pagina', de: 'bis zur letzten Seite' },
     lecture_partielle: { fr: 'partielle, rien conclu', en: 'partial, nothing concluded', es: 'parcial, nada concluido', it: 'parziale, nulla concluso', de: 'teilweise, nichts gefolgert' },
@@ -71,7 +71,7 @@
   };
   const LANGUE = (() => { let l = ''; try { l = chrome.i18n.getUILanguage(); } catch (_) {} l = String(l || navigator.language || 'fr').slice(0, 2).toLowerCase(); return ['fr', 'en', 'es', 'it', 'de'].includes(l) ? l : 'fr'; })();
   const T = (k, v) => { const m = MOTS[k] || {}; let t = m[LANGUE] || m.fr || k; for (const x of Object.keys(v || {})) t = t.split('{' + x + '}').join(String(v[x])); return t; };
-  const NOMS = { vinted: 'Vinted', t1: 'Kops', t2: 'V-tools', t3: 'Kops', t4: 'Souk' };   // 5.772 : + Souk (avant : « t4 » à l'écran)
+  const NOMS = { vinted: 'Vinted', t1: 'Kops', t2: 'V-tools', t3: 'Kops', t4: 'Souk' };   // 5.785 : + Souk (avant : « t4 » à l'écran)
   const VUES = { achats: 'achats', ventes: 'ventes', comptes: 'vintedaccounts', annonces: 'annonces' };
   const RAPIDE = (() => { try { return !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return true; } })();
 
@@ -261,7 +261,7 @@
     for (const k of ['achats', 'ventes', 'annonces']) if (k in nv) ligne(T('nouv_' + k), valeur(nv[k], b), 'nouv-' + k);
     ligne(T('maj'), valeur(b.maj, b), 'maj');
     if (b.comptes != null) ligne(T('comptes'), b.comptesZero ? T('comptes_zero', { n: b.comptes, z: b.comptesZero }) : String(b.comptes), 'comptes');
-    // 5.772 (`botstout`) : « Lecture : jusqu'à la dernière page » seulement quand le bot l'a DIT ; partielle ⇒ dit ; pas su ⇒ rien.
+    // 5.785 (`botstout`) : « Lecture : jusqu'à la dernière page » seulement quand le bot l'a DIT ; partielle ⇒ dit ; pas su ⇒ rien.
     if (b.complet === true || b.complet === false) ligne(T('lecture'), T(b.complet ? 'lecture_complete' : 'lecture_partielle'), 'lecture-' + (b.complet ? 'complete' : 'partielle'));
     for (const c of (b.comptesPartiels || []).slice(0, 3)) ligne(T('comptes'), T('compte_partiel', { nom: c.nom || '—', lus: c.lus, att: c.attendus }), 'compte-partiel');
     const ne = Object.values(b.ecartes || {}).reduce((s, v) => s + v, 0);

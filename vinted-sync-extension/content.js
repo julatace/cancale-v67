@@ -164,7 +164,7 @@
     });
   } catch (_) {}
 
-  // 5.772 (`botsreperes`, Julien : « tous les bots doivent être tracés et détectés ») : une page d'ARTICLE ou de
+  // 5.785 (`botsreperes`, Julien : « tous les bots doivent être tracés et détectés ») : une page d'ARTICLE ou de
   // TRANSACTION ouverte DEPUIS un autre domaine — seul l'HÔTE de la page d'origine sort (jamais son adresse complète),
   // avec le n° de l'article ouvert (compté dans l'extension seulement, jamais rangé ailleurs). Le fond décide (botsReferent).
   try {

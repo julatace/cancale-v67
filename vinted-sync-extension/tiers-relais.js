@@ -122,7 +122,7 @@
       // 5.584 (`bilanlecture`) : les identités des écartés (chiffres et raison seuls), pour la marque « écarté » de la page.
       const ecartesIds = (Array.isArray(d.ecartesIds) ? d.ecartesIds : []).slice(0, 100).filter((x) => x && ['vente', 'pas-un-achat', 'autre-devise'].includes(x.raison) && (/^\d{5,20}$/.test(String(x.tx || '')) || (Array.isArray(x.items) && x.items.some((y) => /^\d{4,20}$/.test(String(y)))))).map((x) => ({ tx: /^\d{5,20}$/.test(String(x.tx || '')) ? String(x.tx) : '', items: (Array.isArray(x.items) ? x.items : []).map(String).filter((y) => /^\d{4,20}$/.test(y)).slice(0, 3), raison: x.raison }));
       const inconnue = typeof d.inconnue === 'string' && /^\/[a-z_:\/-]{0,300}$/.test(d.inconnue) && !/@/.test(d.inconnue) ? d.inconnue : '';
-      // 5.772 (`botstout`) : l'ÉTAT des listes lues (chemin réduit, pages, complète / partielle + raison) — jamais une valeur.
+      // 5.785 (`botstout`) : l'ÉTAT des listes lues (chemin réduit, pages, complète / partielle + raison) — jamais une valeur.
       const listes = (Array.isArray(d.listes) ? d.listes : []).slice(0, 20).filter((x) => x && /^\/[a-z_:\/-]{0,300}$/.test(String(x.chemin || '')) && Number.isSafeInteger(x.pages) && x.pages >= 0 && x.pages <= 100000 && ['en-cours', 'complete', 'partielle'].includes(x.etat))
         .map((x) => ({ chemin: String(x.chemin), pages: x.pages, etat: x.etat, ...(typeof x.raison === 'string' && /^[a-z0-9-]{2,20}$/.test(x.raison) ? { raison: x.raison } : {}) }));
       if (!achats.length && !complements.length && !comptes.length && !Object.keys(ecartes).length && !inconnue && !listes.length) return;

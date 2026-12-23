@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ═══════════════════════════════════════════════════════════════════════════
-// audit-bots-tout-lire — TOUS LES BOTS, TOUS LES COMPTES, JUSQU'AU BOUT (23 déc., ext. 5.772 `botstout` `botsreperes`)
+// audit-bots-tout-lire — TOUS LES BOTS, TOUS LES COMPTES, JUSQU'AU BOUT (23 déc., ext. 5.785 `botstout` `botsreperes`)
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien (23 déc.) : « Kops, V-Tools, et le dernier, et Souk, tous les bots en fait. Il faudrait que VRM, l'extension, puisse
 // reconnaître absolument tout, et après être capable intelligemment de scraper toutes les données… Et tous les comptes. »
