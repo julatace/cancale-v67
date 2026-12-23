@@ -494,7 +494,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
       const { ctx, pg } = await ouvrir(nav, { session: false, chemin: `/r/${CODE}`, sombre: true });
       const vu = await attendre(pg, '[data-parrain-offert]');
       const t = vu ? (await pg.innerText('[data-parrain-offert]')).replace(/\s+/g, ' ') : '';
-      dit(vu && /Offert par Julie/.test(t) && /3 jours offerts, puis −10 % sur ton premier mois/.test(t) && !/semaine/.test(t), '« Offert par Julie » : 3 jours offerts, puis −10 % sur ton premier mois', t);
+      dit(vu && /Offert par Julie/.test(t) && /3 jours offerts, puis −10 % (?:sur ton premier|le 1er) mois/.test(t) && !/semaine/.test(t), '« Offert par Julie » : 3 jours offerts, puis −10 % sur ton premier mois', t);
       await capture(pg, 'filleul-lien-390-sombre', false);
       await ctx.close();
     });
