@@ -18910,6 +18910,7 @@ function surAlarme(a) {
   // 29 oct. : une mise en ligne planifiée (republier « à la suite », comme Vintex)
   // dont l'heure est passée pendant que le service worker dormait repart ici.
   lance('miseenligne', () => miseEnLigneTick());
+  lance('modifenvol', () => direModifsEnVol());   // 23 déc. : une modification coupée pendant son envoi, dite une fois
   lance('suiviverif', () => suiviVerifTick());   // 18 déc. : une mise en ligne acceptée que Vinted vérifie, relue par son identifiant
   // 5.327 : le signe de vie de CET appareil (version, flux, comptes vus), borné à 30 min.
   lance('appareil', () => publierAppareil(false));
@@ -23222,7 +23223,10 @@ async function modifEnPlacePage(acc, id, ch, o = {}) {
   if (b.apres.prix != null && !ticketGardeValide(o.garde, 'vinted', Math.round(b.apres.prix * 100))) { noterDiag('garde_prix_absente_modif'); return rien('garde-absente', RAISON_GARDE_ABSENTE, { gardeAbsente: true }); }
   // 4. LE PUT, en place.
   await wait(90 + Math.floor(Math.random() * 160));
+  // 23 déc. (`pannesext`, « aucune action en double, garanti ») : « parti » rangé AVANT le PUT ; pas rangé ⇒ rien ne part.
+  if (!(await noterModifEnVol(id, { uid: String((acc && acc.vinted_user_id) || ''), apres: b.apres }))) return rien('stockage', RAISON_STOCKAGE);
   const rp = await vintedPageModif(acc, 'PUT', chemin, b.corps, { timeoutMs: 30000, sorte: sorteModif, num: o.num });
+  await oublierModifEnVol(id);   // la réponse est revenue (quelle qu'elle soit) : l'issue est dite par l'appelant
   if (rp.rienParti || (pasParti(rp) && !Number(rp.status))) return rien(rp.pause ? 'vinted-pause' : 'onglet-vinted', rp.raison || (rp.pause ? 'Vinted demande de ralentir' : raisonSansPage(rp)), { pause: !!rp.pause });
   if (rp.incertain || !Number(rp.status)) { noterDiag('modif_page_incertain'); return { ok: false, incertain: true, avant: b.avant, apres: b.apres }; }
   if (!rp.ok) { noterDiag('modif_page_refus_' + Number(rp.status)); return { ok: false, refus: true, status: Number(rp.status), reponse: rp, avant: b.avant, apres: b.apres }; }
@@ -23274,9 +23278,47 @@ async function modifierAnnonceVinted(msg) {
   return await avecVinted(async () => {
     { const fr = await lireFreinRepub(uid); if (fr) { await rendre(); return { accepte: false, code: 'frein-refus', jusqua: fr.jusqua, raison: phraseFreinRepub(fr) }; } }
     { const s2 = await gardeStricte(uid, acc, { lecture: true }); if (s2) { await rendre(); return { accepte: false, code: s2.code, actif: s2.actif, raison: s2.error }; } }
+    const envol = await lireModifEnVol(id);
     const m = await modifEnPlacePage(acc, id, ch, { prixAvantC: avantC, garde: gp && gp.ticket, num: String(msg.num || '').slice(0, 12) });
+    // 23 déc. (`pannesext`) : une modification COUPÉE pendant son envoi (worker tué entre le PUT et la relecture) — Vinted
+    //    montre déjà ce qu'elle voulait ⇒ « fait », rien n'est renvoyé, et c'est dit. Sinon (le PUT n'avait pas pris) : SA
+    //    demande confirmée suit son cours, une seule fois.
+    if (envol && m && m.rienParti && (m.code === 'rien' || (m.code === 'prix-change' && envol.apres && envol.apres.prix != null && m.prixVu != null && Math.round(Number(m.prixVu) * 100) === Math.round(Number(envol.apres.prix) * 100)))) {
+      await oublierModifEnVol(id); await rendre(); noterDiag('modif_envol_deja_faite');
+      return { accepte: true, etape: 'fait', deja: true, apres: envol.apres, raison: PHRASE_MODIF_DEJA };
+    }
     return await issueModifPage(uid, id, m, rendre);
   });
+}
+// 23 déc. (`pannesext`, « aucune action en double, garanti ») — LA MODIFICATION EN VOL : rangée dans chrome.storage AVANT
+//    le PUT, effacée dès que sa réponse revient. Une marque qui reste = un worker tué (veille, mise à jour, Chrome fermé)
+//    entre le PUT et l'accusé : rien ne la renvoie toute seule ; elle est DITE une fois (« regarde l'annonce sur Vinted ») et
+//    la prochaine demande relit l'annonce d'abord (déjà faite ⇒ « fait », rien renvoyé).
+const MODIF_EN_VOL = 'vrmModifEnVol', MODIF_EN_VOL_DIRE_MS = 2 * 60000, MODIF_EN_VOL_GARDE_MS = 7 * 86400000;
+const PHRASE_MODIF_DEJA = "la modification d'avant, coupée pendant son envoi, est bien sur Vinted : rien n'a été renvoyé.";
+const PHRASE_MODIF_A_VERIFIER = "Une modification d'annonce a été coupée pendant son envoi (Chrome a arrêté l'extension) : regarde l'annonce sur Vinted. Rien ne sera renvoyé sans toi.";
+async function lireModifsEnVol() { try { const v = (await chrome.storage.local.get(MODIF_EN_VOL))[MODIF_EN_VOL]; return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (_) { return null; } }
+async function lireModifEnVol(id) { const v = await lireModifsEnVol(); const x = v && v[String(id)]; return x && Date.now() - Number(x.at || 0) < MODIF_EN_VOL_GARDE_MS ? x : null; }
+async function noterModifEnVol(id, e) {
+  const v = await lireModifsEnVol(); if (v === null) return false;
+  for (const k of Object.keys(v)) if (!(Date.now() - Number((v[k] || {}).at || 0) < MODIF_EN_VOL_GARDE_MS)) delete v[k];
+  v[String(id)] = Object.assign({ at: Date.now() }, e);
+  try { await chrome.storage.local.set({ [MODIF_EN_VOL]: v }); return true; } catch (_) { return false; }
+}
+async function oublierModifEnVol(id) { const v = await lireModifsEnVol(); if (!v || !v[String(id)]) return; delete v[String(id)]; try { await chrome.storage.local.set({ [MODIF_EN_VOL]: v }); } catch (_) {} }
+// Au réveil : chaque marque restée plus de 2 min est dite UNE fois (journal + l'app), jamais rejouée.
+async function direModifsEnVol() {
+  const v = await lireModifsEnVol(); if (!v) return 0;
+  let n = 0;
+  for (const [id, x] of Object.entries(v)) {
+    if (!x || x.dit || !(Date.now() - Number(x.at || 0) > MODIF_EN_VOL_DIRE_MS)) continue;
+    x.dit = Date.now(); n++;
+    noterDiag('modif_envol_a_verifier');
+    try { logActivity(`✏️ ${PHRASE_MODIF_A_VERIFIER} (…${String(id).slice(-4)})`); } catch (_) {}
+    try { notifierApp({ type: 'maj', quoi: 'modif', id: String(id), etape: 'a-verifier', raison: PHRASE_MODIF_A_VERIFIER }); } catch (_) {}
+  }
+  if (n) { try { await chrome.storage.local.set({ [MODIF_EN_VOL]: v }); } catch (_) {} }
+  return n;
 }
 // L'issue d'une modification par requêtes, dite comme les autres chemins (fait · incertain · echec · ecart · refus).
 async function issueModifPage(uid, id, m, rendre) {
