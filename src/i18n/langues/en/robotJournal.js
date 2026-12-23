@@ -268,7 +268,7 @@ export default {
   "rj.f.messages": "Messages",
   "rj.f.evaluation": "Reviews",
   "rj.f.bordereau": "Shipping labels",
-  "rj.f.tout": "All actions",
+  "rj.f.tout": "All actions (all platforms)",
   "rj.f.lbc": "Actions on Leboncoin",
   "rj.f.vestiaire": "Actions on Vestiaire",
   "rj.cr.quoi": "Failed: {s}",

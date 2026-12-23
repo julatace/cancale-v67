@@ -26,9 +26,13 @@ export function cmpVersion(a, b) {
 // Les fonctions de l'extension qu'un interrupteur peut couper : les CODES que l'extension 5.774 lit (`rafraichirCoupees`,
 // portes Vinted `garde`/`gardeStricte` ; docs/passation/2026-12-23-ext-solide.md §6). « tout » arrête chaque geste Vinted.
 // Ne jamais en renommer un. (23 déc. soir, branche ext-solide, ext. 5.774) `lbc` et `vestiaire` : TOUS les gestes de Leboncoin /
-// de Vestiaire Collective (lus par la porte de sécurité de leurs gestes, `secuGeste`) ; « tout » reste Vinted seul (il ne coupe
-// ni Leboncoin ni Vestiaire) — la même liste que `COUPABLES` de src/extSolide.js (audit-ext-solide L5).
+// de Vestiaire Collective (lus par la porte de sécurité de leurs gestes, `secuGeste`) ; « tout » est l'ARRÊT D'URGENCE : il coupe
+// TOUTES les écritures (Vinted, Leboncoin, Vestiaire), les lectures continuent — la même liste que `COUPABLES` de
+// src/extSolide.js (audit-ext-solide L5). Son libellé : « Tout (toutes plateformes) » (`LIBELLES_FR`, à reprendre dans
+// `ep.f.*` de src/i18n/langues/*/extPilotage.js).
 export const FONCTIONS_EXT = Object.freeze(['tout', 'republier', 'publier', 'favoris', 'offres', 'modifier', 'baisse', 'masquer', 'messages', 'evaluation', 'bordereau', 'lbc', 'vestiaire']);
+// Les libellés que l'Administration montre pour les codes changés ou ajoutés le 23 déc. soir (le reste : `ep.f.<code>`).
+export const LIBELLES_FR = Object.freeze({ tout: 'Tout (toutes plateformes)', lbc: 'Leboncoin (tous les gestes)', vestiaire: 'Vestiaire (tous les gestes)' });
 // La liste signée servie à l'extension : valable 72 h au plus (au-delà, l'extension l'ignore).
 export const COUPEES_DUREE_MS = 72 * 3600 * 1000;
 export const COUPEES_NOM = 'vrm-ext-coupees';

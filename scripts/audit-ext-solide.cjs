@@ -54,7 +54,8 @@ const MUTATIONS = {
   'pannes-plafond': ['ext', '    const dejaHeure = heure.reduce((a, h) => a + (Number(h.n) || 0), 0);', '    const dejaHeure = 0;'],
   'pannes-lot-perdu': ['ext', '      await memo({ pause: 0, unParUn: true });   // le lot refusé', '      for (const x of part) refuses[x.k] = 1; await memo({ pause: 0, unParUn: true });   // le lot refusé'],
   'pannes-non-branche': ['ext', "  sansRejet(pannesTick(), 'pannes');", ''],
-  'site-tout': ['ext', '    if (SITES_COUPABLES.includes(fonction)) return coupees.f.includes(fonction);', ''],
+  // « tout » laisse passer un geste Leboncoin / Vestiaire ⇒ rouge (l'arrêt d'urgence coupe TOUTES les écritures).
+  'site-tout': ['ext', '    return coupees.f.includes("tout") || coupees.f.includes(fonction);', '    if (SITES_COUPABLES.includes(fonction)) return coupees.f.includes(fonction);\n    return coupees.f.includes("tout") || coupees.f.includes(fonction);'],
   'site-porte': ['ext', "  if (pf === 'leboncoin' || pf === 'vestiaire') { const ps = await porteSite(pf, compte); if (ps) return ps; }", ''],
   'sante-ouverture': ['ext', "  if (source === 'alarme' && Date.now() - _santeDemarre < 60000) return { saute: 'demarrage' };", ''],
   'sante-jour': ['ext', '    return !at || at > t + 6e4 || t - at >= SANTE_JOUR_MS;', '    return true;'],
@@ -469,7 +470,11 @@ const nVinted = (f) => { const j = f.j || {}; for (const k of ['vinted', 'requet
     dit((await f.ctx.porteSolide('republier', null, UID)) === null, 'L1 Vinted non plus');
     f = await monte(['tout']);
     const r3 = await f.ctx.secuGeste('leboncoin', '4242', 'autre', 'clic');
-    dit(!(r3 && r3.code === 'coupee') && (await f.ctx.porteSolide('republier', null, UID)) !== null, 'L2 « tout » coupe Vinted, jamais Leboncoin ni Vestiaire', r3);
+    const r3v = await f.ctx.secuGeste('vestiaire', '4242', 'offre', 'auto');
+    dit(r3 && r3.code === 'coupee' && r3.rienParti === true && r3v && r3v.code === 'coupee' && (await f.ctx.porteSolide('republier', null, UID)) !== null, 'L2 « tout » (arrêt d’urgence) coupe TOUTES les écritures : Vinted, Leboncoin ET Vestiaire', { r3, r3v });
+    const avantL = f.j.vinted.length;
+    await f.ctx.vintedGet(f.acc, '/api/v2/users/current').catch(() => null);
+    dit(f.j.vinted.length === avantL + 1, 'L2 les lectures, elles, continuent (une lecture Vinted part)', { avant: avantL, apres: f.j.vinted.length });
     f = await monte(['vestiaire']);
     const r4 = await f.ctx.secuGeste('vestiaire', '4242', 'offre', 'auto');
     await f.ctx.secuGeste('vestiaire', '4242', 'reponse', 'clic');

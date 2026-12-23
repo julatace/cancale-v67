@@ -8,7 +8,7 @@ L'idée 6 (robustesse) est chez un autre agent ; la réception serveur (idée 5 
 
 Règles : `src/extSolide.js` (pures, bloc `<ext-solide-regle>`), recopiées dans `background.js` par
 `node scripts/recopier-gardes-extension.cjs` (dans `GARDES_APP`). Contrôle : `node scripts/audit-ext-solide.cjs`
-(79 contrôles sur le VRAI `background.js`, `--prouve` : 29/29 mutations rouges ; rouge sur le code d'avant).
+(80 contrôles sur le VRAI `background.js`, `--prouve` : 28/28 mutations rouges ; rouge sur le code d'avant).
 
 ## 1. Idée 1 — Vinted change sa réponse ⇒ la fonction s'arrête, rien ne part
 
@@ -73,7 +73,8 @@ Règles : `src/extSolide.js` (pures, bloc `<ext-solide-regle>`), recopiées dans
   moment ; rien n’est parti. ») ; fait `coupee` `{ f, r:'distance' }` dit une fois.
 - Réponse lue SANS `coupees` ⇒ plus rien de coupé. vrm.center injoignable, réponse refusée, signature fausse, liste
   périmée ⇒ **rien ne change** (une liste déjà lue vaut jusqu'à son échéance, au plus 72 h).
-- Seules les portes Vinted (`garde`, `gardeStricte`) la lisent. Leboncoin, Vestiaire, eBay : pas encore.
+- Lue par les portes Vinted (`garde`, `gardeStricte`) et, depuis le 23 déc. soir, par `secuGeste` pour Leboncoin et
+  Vestiaire (§6 bis). eBay : pas encore.
 
 ## 5. Format pour le serveur — le signal (idée 5)
 
@@ -129,11 +130,16 @@ lot n'est jamais refusé pour lui) ; sous le seuil, rien.
 **Leboncoin et Vestiaire se coupent** (`porteSite`, capacité `coupesites`) : codes `lbc` et `vestiaire` dans la même liste
 signée `coupees.f`. Lus par la porte de sécurité des gestes de ces sites (`secuGeste`, plateformes `leboncoin` /
 `vestiaire`) : refus `{ code: 'coupee', rienParti: true, fonction: 'lbc' | 'vestiaire' }`, dit une fois au robot
-(« Actions sur Leboncoin coupé par VRM pour l’instant… »). **« tout » reste Vinted seul.** Les lectures (captures) ne
+(« Actions sur Leboncoin coupé par VRM pour l’instant… »). **« tout » est l'arrêt d'urgence : il coupe TOUTES les écritures (Vinted, Leboncoin, Vestiaire) ; libellé « Tout (toutes plateformes) ».** Les lectures (captures) ne
 passent pas par cette porte : elles continuent. `src/extension/pilotageRegle.js` (`FONCTIONS_EXT`) porte les deux codes
 sur cette branche ; `audit-ext-solide` L5 exige la même liste des deux côtés. À la fusion avec `claude/ext-pilotage-23dec`,
 garder la ligne qui contient `lbc` et `vestiaire` (le reste du fichier est identique) ; l'Administration
-(`src/admin/BlocExtension.jsx`) montre alors deux interrupteurs de plus — leur libellé y est à vérifier.
+(`src/admin/BlocExtension.jsx`) montre alors deux interrupteurs de plus. Libellés à poser dans `ep.f.*`
+(`src/i18n/langues/*/extPilotage.js`, branche pilotage) — fr : tout « Tout (toutes plateformes) », lbc « Leboncoin (tous les
+gestes) », vestiaire « Vestiaire (tous les gestes) » (`LIBELLES_FR` de `pilotageRegle.js`) ; en : « Everything (all platforms) »,
+« Leboncoin (all actions) », « Vestiaire (all actions) » ; es : « Todo (todas las plataformas) », « Leboncoin (todas las
+acciones) », « Vestiaire (todas las acciones) » ; it : « Tutto (tutte le piattaforme) », « Leboncoin (tutte le azioni) »,
+« Vestiaire (tutte le azioni) » ; de : « Alles (alle Plattformen) », « Leboncoin (alle Aktionen) », « Vestiaire (alle Aktionen) ».
 
 ## 7. Version, capacités
 
