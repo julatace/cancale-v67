@@ -195,7 +195,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     dit(/<li><b>Durée<\/b> : 60 jours après ton arrivée/.test(ck) && /<b>Si tu refuses<\/b> : rien n’est gardé/.test(ck) && /rémunéré/.test(ck), 'P7 cookies.html : finalité, 60 jours, refus');
     dit(/60 jours au plus ; si tu refuses, rien n’est gardé/.test(cf) && /Rémunérer le créateur/.test(cf), 'P8 confidentialite.html : finalité, 60 jours, refus');
     const cx = sansCommentaires(lire('src/ecrans/Connexion.jsx'));
-    dit(/data-code-createur=""/.test(cx) && /authSignUp\(email, pw, prenom, codeCreateur\)/.test(cx), 'P9 « Code créateur » à l’inscription');
+    dit(/data-code-createur=""/.test(cx) && /authSignUp\(email, pw, prenom, [^)]*codeCreateur\)/.test(cx), 'P9 « Code créateur » à l’inscription');
     const app = sansCommentaires(lire('src/App.jsx'));
     dit(/data-code-createur-paiement=""/.test(app) && /mode === 'checkout' && CODE_CREATEUR_TAPE\.v/.test(app), 'P10 « Code créateur » au paiement, présenté au serveur avant Stripe');
   }

@@ -62,6 +62,10 @@ async function serveur() {
         return rep({ data: [] });
       }
       if (chemin === 'prices/price_pro') return rep(prixS('price_pro', null, mensuelCent, 'month'));
+      // (23 déc., partenaires) Les coupons sont RELUS chez Stripe avant la session (pourcentage, durée) : le coupon du
+      // partenaire (−20 %, une fois) et la remise « venu par un code » (−10 % le premier mois) ; la MEILLEURE part, seule.
+      if (m === 'GET' && chemin === 'coupons/PART10') return rep({ id: 'PART10', percent_off: 20, duration: 'once', valid: true });
+      if (m === 'GET' && chemin === 'coupons/VRM_PARRAINAGE_10') return rep({ id: 'VRM_PARRAINAGE_10', percent_off: 10, duration: 'repeating', duration_in_months: 1, valid: true });
       if (chemin === 'subscriptions/sub_A') {
         if (m === 'POST') { const p = corps.get('items[0][price]'); const an = Object.values(annuels).find((x) => x && x.id === p); if (an) sub.items.data[0].price = an; }
         // Comme Stripe : les métadonnées envoyées se FUSIONNENT dans celles de l'abonnement (la version des CGV acceptées comprise).
@@ -147,7 +151,7 @@ async function serveur() {
     dit(r.code === 200 && s && s.corps.get('line_items[0][price]') === 'price_ea', 'A4b paiement annuel Extension : le prix annuel Extension', s ? s.corps.get('line_items[0][price]') : `HTTP ${r.code}`);
     r = await appel({ method: 'POST', mode: 'checkout', corps: { cgv: true, accesImmediat: true } });
     s = sessions().pop();
-    dit(r.code === 200 && s && s.corps.get('line_items[0][price]') === 'price_pro' && s.corps.get('discounts[0][coupon]') === 'PART10', 'A4c sans formule : le mensuel, comme avant (avec le coupon du partenaire)', s ? s.corps.toString().slice(0, 200) : `HTTP ${r.code}`);
+    dit(r.code === 200 && s && s.corps.get('line_items[0][price]') === 'price_pro' && s.corps.get('discounts[0][coupon]') === 'PART10', 'A4c sans formule : le mensuel, comme avant (avec le coupon du partenaire)', `HTTP ${r.code} ${JSON.stringify(r.corps).slice(0,200)} ` + (s ? s.corps.toString().slice(0, 200) : ""));
   });
 
   await essaie('A7 changer', async () => {
