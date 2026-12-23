@@ -70,13 +70,16 @@ const versArgentCompta = async (pg, tel) => {
   await pg.waitForTimeout(1500);
 };
 const ouvrirGains = async (pg) => {
+  // Le bénéfice d'Argent est PUBLIÉ par Ventes (`vrm_benefice_jours`) : Ventes d'abord, comme l'app après une visite.
+  await pg.goto(pg.url().replace(/\?.*$/, '?tab=ventes'), { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(7000);
+  await pg.goto(pg.url().replace(/\?.*$/, '?tab=argent'), { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(5000);
   await attendre(pg, () => !!document.querySelector('[data-compta-groupe="gains"]'), 15000);
   await pg.evaluate(() => { const d = document.querySelector('[data-compta-groupe="gains"]'); if (d && d.tagName === 'DETAILS') d.open = true; });
   await pg.waitForTimeout(2000);
 };
 const versFicheSansPrix = async (pg, tel) => {
   for (let i = 0; i < 8; i++) {
-    const s = await pg.evaluate((k) => { const r = [...document.querySelectorAll('[data-vn-rang]')].filter((x) => x.getBoundingClientRect().height > 0 && !x.closest('.v2-cache'))[k]; if (!r) return null; document.querySelectorAll('[data-banc-rang]').forEach((x) => x.removeAttribute('data-banc-rang')); r.setAttribute('data-banc-rang', ''); return true; }, i);
+    const s = await pg.evaluate((k) => { const r = [...document.querySelectorAll('[data-vn-rang]')].filter((x) => x.getBoundingClientRect().height > 0 && !x.closest('.v2-cache'))[k]; if (!r) return null; document.querySelectorAll('[data-banc-rang]').forEach((x) => x.removeAttribute('data-banc-rang')); (r.querySelector('.n-rangee-titre') || r).setAttribute('data-banc-rang', ''); return true; }, i);
     if (!s) return;
     await toucher(pg, '[data-banc-rang]', tel).catch(() => {}); await pg.waitForTimeout(1200);
     const la = await pg.evaluate(() => [...document.querySelectorAll('[data-saisie-serie-ouvrir="fiche"]')].some((e) => e.getBoundingClientRect().height > 0));

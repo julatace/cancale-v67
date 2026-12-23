@@ -60,8 +60,8 @@ dit(/tr\('vn\.prixAchat\.titre', \{ n: PA\.n, m: PA\.m \}\)/.test(VEN) && /"vn\.
 
 console.log('── D. la fiche d\'une vente sans prix');
 const fiches = (VEN.match(/'data-saisie-serie-ouvrir': 'fiche'/g) || []).length;
-dit(fiches >= 2, `« Tous les prix d'achat à compléter » dans la fiche, téléphone et ordinateur (${fiches})`);
-dit((VEN.match(/onClick=\{g\.saisieSerie\}/g) || []).length >= 3, 'chaque porte appelle la même saisie (`g.saisieSerie`)');
+dit(fiches >= 3, `« Tous les prix d'achat à compléter » dans la fiche : téléphone (v4 et sa feuille « plus », l'ancienne) et ordinateur (${fiches})`);
+dit((VEN.match(/onClick=\{g\.saisieSerie\}/g) || []).length >= 4, 'chaque porte appelle la même saisie (`g.saisieSerie`)');
 
 console.log('── E. rien n\'est deviné');
 dit(/data-fillbuy=\{i\}/.test(CPT) && !/setFillBuyOpen\(true\)[^\n]{0,80}(buyPrice|prixAchat)\s*=/.test(CPT), 'la feuille ne pose aucun prix seule : un champ par ligne, SA saisie');
