@@ -707,6 +707,8 @@ export default {
   "paiement.recap.remiseAutre": "{prix} per month before your discount (amount and duration on the next page), renewed every month until cancelled.",
   "paiement.recap.vieMois": "If you are among the first {n} to pay: −{p}% for life, i.e. {prix} per month from the 2nd payment.",
   "paiement.recap.vieAn": "If you are among the first {n} to pay: −{p}% for life, i.e. {prix} per year from the 2nd payment.",
+  "porte.offre": "{nom}, no commitment, cancel anytime.",
+  "paiement.codeApplique": "Code applied: check the new price, then tap “Subscribe” again.",
   "paiement.recap.suite": "Payment is confirmed on the next page (Stripe).",
   "auth.champ.email": "Email address",
   "auth.champ.emailPlaceholder": "you@example.com",
