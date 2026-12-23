@@ -7,10 +7,15 @@ import React from 'react';
 import { Feuille, Pourquoi } from '../natif/index.js';
 import { tr, monnaie, langueCourante } from '../i18n/index.js';
 import { SOURCES, envoiHorsUE } from './horsUE.js';
-import { textesInnov } from './innovTextes.js';
+import { ajouterTextes } from '../i18n/index.js';
+import fr from '../i18n/langues/fr/ebayInnov.js';
+import en from '../i18n/langues/en/ebayInnov.js';
+import es from '../i18n/langues/es/ebayInnov.js';
+import it from '../i18n/langues/it/ebayInnov.js';
+import de from '../i18n/langues/de/ebayInnov.js';
 import './innov.css';
 
-textesInnov();
+ajouterTextes({ fr, en, es, it, de });   // les textes du lot ebay-innov, chargés avec la page
 
 function nomPays(c) {
   let l = 'fr'; try { l = (typeof langueCourante === 'function' && langueCourante()) || 'fr'; } catch (_) {}

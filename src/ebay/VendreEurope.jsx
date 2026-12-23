@@ -19,11 +19,16 @@ import { traductionPresente } from '../TraduireLocal.jsx';
 // (23 déc., ebay-innov chantier 7) LE PRIX ET LE PORT PAR PAYS : SA règle (euros) ou SON prix en livres (eBay.co.uk), SA
 // politique d'expédition — la même règle que le serveur (src/ebay/europePrix.js), qui la refait avant d'envoyer.
 import { prixSurSite, reglePays, centimesSaisis, POURCENT_MIN, POURCENT_MAX } from './europePrix.js';
-import { textesInnov } from './innovTextes.js';
+import { ajouterTextes } from '../i18n/index.js';
+import fr from '../i18n/langues/fr/ebayInnov.js';
+import en from '../i18n/langues/en/ebayInnov.js';
+import es from '../i18n/langues/es/ebayInnov.js';
+import it from '../i18n/langues/it/ebayInnov.js';
+import de from '../i18n/langues/de/ebayInnov.js';
 import './espace-ebay.css';
 import './innov.css';
 
-textesInnov();
+ajouterTextes({ fr, en, es, it, de });   // les textes du lot ebay-innov, chargés avec la page
 
 const eur = (c, devise = 'EUR') => (Number.isInteger(c) ? monnaie(c / 100, devise) : '—');
 const numDeSku = (sku) => { const m = /^VRM-([A-Za-z]?\d{1,6})$/i.exec(String(sku || '').trim()); return m ? m[1].toUpperCase() : ''; };
