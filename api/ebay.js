@@ -39,7 +39,7 @@ import { accesDeRequete, planServeur } from './_lib/offres-serveur.js';   // (21
 import { droitsDuPlan, plateformeDansOffre, deuxPlateformesDansOffre, PLAN_GRATUIT, decisionEbayPlan } from './_lib/plan-regle.js';
 import { plateformeOuverte, estProprietaireInstallation, PHRASE_BIENTOT } from './_lib/plateformes-ouvertes.js';   // (22 déc., Julien) eBay « Bientôt » pour les clients
 // (22 déc.) Les gestes eBay FERMÉS à un client tant qu'eBay est « Bientôt » : relier un compte, créer ou programmer une annonce.
-export const EBAY_FERME_CLIENT = new Set(['authurl', 'publish', 'pubverify', 'programmer', 'relancer', 'relanceverif', 'recreer', 'variantespublier', 'variantesverif', 'encherelancer', 'europepublier', 'europeverif']);
+export const EBAY_FERME_CLIENT = new Set(['authurl', 'publish', 'pubverify', 'programmer', 'relancer', 'relanceverif', 'recreer', 'recreerfrais', 'retourrevendre', 'retourrevendreverif', 'variantespublier', 'variantesverif', 'encherelancer', 'europepublier', 'europeverif']);
 import { MAIN_MOTS, poserMotsRequete, motsCourants as MV } from './_lib/mots-vendeur.js';
 import { creerRechercheEbay } from './_lib/ebay-recherche.js';
 import { creerRouteAlertes, lectureProjetee } from './_lib/ebay-alertes.js';
@@ -2958,6 +2958,7 @@ async function handleApp(req, res) {
       // annonce (fin + remise en vente, SON toucher confirmé), et « Modifier plusieurs » UNE annonce à la fois (aperçu, puis SON toucher).
       dormantes: (ctx) => dormantesEbay.dormantes(b, ctx),
       recreer: (ctx) => dormantesEbay.recreer(b, ctx),
+      recreerfrais: (ctx) => dormantesEbay.recreerFrais(b, ctx),   // (23 déc., ebay-parite) les frais d'une recréation, à blanc
       groupelire: (ctx) => dormantesEbay.groupelire(b, ctx),
       groupe: (ctx) => dormantesEbay.groupe(b, ctx),
       // (4 déc., lot ebay-temps-reel) Réglages → eBay → « En direct » : l'état, et SON clic (activer / couper).

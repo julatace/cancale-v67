@@ -91,18 +91,29 @@ export default function DormantesGroupeEbay({ vue = 'dormantes', compte = 'princ
   // ── RECRÉER (SON toucher, confirmé), une annonce à la fois ───────────────
   const recreer = async () => {
     const obs = cochees.reduce((s, a) => s + (Number.isInteger(a.observateurs) ? a.observateurs : 0), 0);
+    // (23 déc., ebay-parite) LES FRAIS LUS AVANT : la vérification à blanc d'eBay pour chacune (rien de terminé) ; la
+    // confirmation dit la somme lue et combien eBay n'a pas dites. Une annonce part avec le plafond de frais VU ici.
+    const frais = {};
+    for (const a of cochees) {
+      try { const f = await appelerEbay('recreerfrais', { ...corpsCompte, itemId: a.itemId }, headers, { timeoutMs: 30000 }); frais[a.itemId] = Number.isInteger(f.fraisC) ? f.fraisC : null; }
+      catch (_) { frais[a.itemId] = null; }
+    }
+    const lus = cochees.filter((a) => frais[a.itemId] != null);
+    const totalC = lus.reduce((s, a) => s + frais[a.itemId], 0);
+    const pasDits = cochees.length - lus.length;
+    const fraisTxt = [lus.length ? tr('ebp23.recreer.fraisLus', { total: monnaie(totalC / 100, 'EUR') }) : '', pasDits ? tr('ebp23.recreer.fraisPasDits', { n: pasDits }) : ''].filter(Boolean).join(' · ');
     if (confirm) {
-      const ok = await confirm({ title: tr('eauto.dorm.conf.titre', { n: String(cochees.length) }), desc: tr('eauto.dorm.conf.desc', { obs: nombre(obs) }), ok: tr('eauto.dorm.conf.ok') });
+      const ok = await confirm({ title: tr('eauto.dorm.conf.titre', { n: String(cochees.length) }), desc: tr('eauto.dorm.conf.desc', { obs: nombre(obs) }) + '\n' + fraisTxt, ok: tr('eauto.dorm.conf.ok') });
       if (!ok) return '';
     }
     const res = {};
     let faites = 0;
     for (const a of cochees) {
       try {
-        const r = await appelerEbay('recreer', { ...corpsCompte, itemId: a.itemId, numero: a.num, prixVu: (a.prixC / 100).toFixed(2), confirme: true }, headers, { write: true, timeoutMs: 45000 });
+        const r = await appelerEbay('recreer', { ...corpsCompte, itemId: a.itemId, numero: a.num, prixVu: (a.prixC / 100).toFixed(2), fraisMaxC: frais[a.itemId] != null ? frais[a.itemId] : 0, confirme: true }, headers, { write: true, timeoutMs: 45000 });
         res[a.itemId] = { ok: true, texte: tr(r.verifie === false ? 'eauto.dorm.res.aVerifier' : 'eauto.dorm.res.fait') };
         faites++;
-      } catch (e) { res[a.itemId] = { ok: false, texte: e.reason === 'terminee' ? tr('eauto.dorm.res.terminee') : e.reason === 'incertain' ? tr('eauto.dorm.res.incertain') : raisonDe(e.reason || 'autre') }; }
+      } catch (e) { res[a.itemId] = { ok: false, texte: ['frais', 'frais-apres-fin', 'frais-pas-lus'].includes(e.reason) ? (e.message || tr('ebp23.recreer.frais')) : e.reason === 'terminee' ? tr('eauto.dorm.res.terminee') : e.reason === 'incertain' ? tr('eauto.dorm.res.incertain') : raisonDe(e.reason || 'autre') }; }
       setResultats((x) => ({ ...x, [a.itemId]: res[a.itemId] }));
     }
     const phrase = tr('eauto.dorm.bilan', { n: String(faites), total: String(cochees.length) });
