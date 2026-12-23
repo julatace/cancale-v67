@@ -8384,7 +8384,7 @@ function prochainNumeroDe(main, resa, maintenant) {
 }
 // Le réglage de l'app (`vrm_numero_ecrit` : { actif, depuis }) : seul `actif === true`
 // l'allume ; absent ou illisible = éteint (comme avant).
-function numeroEcritAllume(main) { const o = main && main.vrm_numero_ecrit; return !!(o && typeof o === 'object' && o.actif === true); }
+function numeroEcritAllume(main) { const o = main && main.vrm_numero_ecrit; try { retenirMotifNumero(main); } catch (_) {} return !!(o && typeof o === 'object' && o.actif === true); }
 // 5.356 : les attentes ne s'effacent plus au bout de 3 h (un N° montré reste
 // pris). Bornées aux RESA_ATTENTE_MAX plus récentes — et la plus HAUTE de chaque
 // série est toujours gardée : le suivant part après elle (`prochainNumeroDe`),
@@ -10865,12 +10865,66 @@ const distinctes = (occ) => [...new Set(occ.map((o) => o.cle))];
 // de SA description.
 const LETTRE_FIN = /\n\s*\n\s*[a-z]\s*$/i;
 
+// ── (23 déc., lot essentiel-leger) SA RÈGLE : « OÙ EST MON NUMÉRO » ────────────────────────────────────────────────
+// Julien (23 déc.) : « l'acheteur peut prédéfinir une règle : le numéro derrière le titre ; il y en a qui mettent leur SKU
+// dans le titre, d'autres dans la description ». Le vendeur pose un MOTIF (aperçu sur ses annonces AVANT de l'allumer) :
+//   · { type: 'prefixe', prefixe: 'SKU:' } : le numéro écrit juste après SON préfixe (1 à 12 caractères), où qu'il soit ;
+//   · { type: 'apresTiret' } : le numéro écrit après le DERNIER tiret (« Air Max 90 - 214 »), seul en fin de texte.
+// Même prudence que les marques : un prix, une taille, une référence de modèle ne sont jamais un numéro ; deux numéros
+// différents ⇒ « ambigu » (rien lu) ; rien trouvé ⇒ « rien ». Motif illisible ⇒ `null` (les marques N°/#/Réf, comme avant).
+function motifValide(m) {
+  if (!m || typeof m !== 'object') return null;
+  if (m.type === 'apresTiret') return { type: 'apresTiret' };
+  if (m.type === 'prefixe' && typeof m.prefixe === 'string') { const p = m.prefixe.replace(/[\u0000-\u001f]/g, '').trim(); return p.length >= 1 && p.length <= 12 ? { type: 'prefixe', prefixe: p } : null; }
+  return null;
+}
+const echapper = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const CORPS_MOTIF = /^\s{0,2}:?\s{0,2}(?:VRM[-\s]?)?([A-Za-z]{1,3})?(\d{1,6})(?![0-9A-Za-z])/i;
+function cleMotif(lettres, chiffres, suite) {
+  if (SUITE_INTERDITE.test(suite)) return '';
+  if (lettres ? chiffres.length > 4 : chiffres.length > 5) return '';
+  const cle = cleNumero((lettres || '') + chiffres);
+  return cle && cle !== '0' && NUM_OK.test(cle) ? cle : '';
+}
+function lireNumeroMotif(texte, motif) {
+  const m = motifValide(motif);
+  const t = String(texte == null ? '' : texte);
+  if (!m) return null;
+  if (!t.trim()) return { etat: 'rien', raison: 'vide' };
+  const occ = [];
+  if (m.type === 'prefixe') {
+    const re = new RegExp(echapper(m.prefixe), 'gi');
+    let x;
+    while ((x = re.exec(t))) {
+      const debut = x.index + x[0].length;
+      const c = CORPS_MOTIF.exec(t.slice(debut));
+      if (!c) continue;
+      const cle = cleMotif(c[1], c[2], t.slice(debut + c[0].length));
+      if (cle) occ.push({ cle, brut: (x[0] + t.slice(debut, debut + c[0].length)).trim() });
+    }
+  } else {
+    const corps = t.replace(/\s+$/, '');
+    const i = corps.lastIndexOf('-');
+    if (i >= 0) {
+      const fin = corps.slice(i + 1);
+      const c = /^\s{0,2}(?:VRM[-\s]?)?([A-Za-z]{1,3})?(\d{1,6})\s*$/i.exec(fin);
+      if (c) { const cle = cleMotif(c[1], c[2], ''); if (cle) occ.push({ cle, brut: fin.trim() }); }
+    }
+  }
+  if (!occ.length) return { etat: 'rien', raison: 'aucun N° selon ta règle' };
+  const cles = [...new Set(occ.map((o) => o.cle))];
+  if (cles.length > 1) return { etat: 'ambigu', cles, raison: `deux numéros écrits (${cles.join(' et ')})` };
+  return { etat: 'lu', cle: cles[0], brut: occ[0].brut.slice(0, 24) };
+}
+
 // Lit UN texte. `zone` : 'description' (la fin seulement) · 'titre' (n'importe
 // où) · 'ref' (le champ entier). Rend :
 //   { etat: 'lu', cle, brut } · { etat: 'rien', raison } · { etat: 'ambigu', cles, raison }
-function lireNumeroTexte(texte, zone = 'description') {
+// (23 déc.) `motif` (SA règle, `motifValide`) : lu À LA PLACE des marques, sur le titre et la description (pas sur `ref`).
+function lireNumeroTexte(texte, zone = 'description', motif = null) {
   const t = String(texte == null ? '' : texte);
   if (!t.trim()) return { etat: 'rien', raison: 'vide' };
+  if (zone !== 'ref' && motifValide(motif)) return lireNumeroMotif(t, motif);
   if (zone === 'ref') {
     const v = t.trim();
     // Le champ ENTIER est un numéro : nu, « VRM-… », ou marqué.
@@ -10909,11 +10963,25 @@ function compacterLecture(l) {
   return null;
 }
 // </numero-ecrit-lecture>
-return { lireNumeroTexte, compacterLecture };
+return { lireNumeroTexte, compacterLecture, motifValide };
 })();
+// 5.796 (23 déc., essentiel-leger) SA RÈGLE « où est mon numéro » (`vrm_numero_ecrit.motif`) : retenue quand le fond lit `main`
+//   (`numeroEcritAllume`), rangée dans chrome.storage.local (un worker tué la relit) ; absente ⇒ les marques N°/#/Réf, comme avant.
+let _motifNumeroEcrit = null;
+const CLE_MOTIF_NUMERO = 'vrmMotifNumeroEcrit';
+function retenirMotifNumero(main) {
+  try {
+    const o = main && main.vrm_numero_ecrit;
+    const m = o && typeof o === 'object' && o.actif === true ? VRM_NUMERO_ECRIT.motifValide(o.motif) : null;
+    if (JSON.stringify(m) === JSON.stringify(_motifNumeroEcrit)) return;
+    _motifNumeroEcrit = m;
+    chrome.storage.local.set({ [CLE_MOTIF_NUMERO]: m }).catch(() => {});
+  } catch (_) {}
+}
+try { chrome.storage.local.get(CLE_MOTIF_NUMERO).then((g) => { if (_motifNumeroEcrit == null && g) _motifNumeroEcrit = VRM_NUMERO_ECRIT.motifValide(g[CLE_MOTIF_NUMERO]); }).catch(() => {}); } catch (_) {}
 function lectureNumeroDescription(texte) {
   if (typeof texte !== 'string' || !texte.trim()) return null;
-  try { return VRM_NUMERO_ECRIT.compacterLecture(VRM_NUMERO_ECRIT.lireNumeroTexte(texte.slice(0, 20000), 'description')); } catch (_) { return null; }
+  try { return VRM_NUMERO_ECRIT.compacterLecture(VRM_NUMERO_ECRIT.lireNumeroTexte(texte.slice(0, 20000), 'description', _motifNumeroEcrit)); } catch (_) { return null; }
 }
 
 // ── AVANT DE PUBLIER SUR VINTED : L'ENCART DU FORMULAIRE (11 nov., lot verif-publication, 5.353) ──

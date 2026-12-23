@@ -106,12 +106,66 @@ const distinctes = (occ) => [...new Set(occ.map((o) => o.cle))];
 // de SA description.
 const LETTRE_FIN = /\n\s*\n\s*[a-z]\s*$/i;
 
+// ── (23 déc., lot essentiel-leger) SA RÈGLE : « OÙ EST MON NUMÉRO » ────────────────────────────────────────────────
+// Julien (23 déc.) : « l'acheteur peut prédéfinir une règle : le numéro derrière le titre ; il y en a qui mettent leur SKU
+// dans le titre, d'autres dans la description ». Le vendeur pose un MOTIF (aperçu sur ses annonces AVANT de l'allumer) :
+//   · { type: 'prefixe', prefixe: 'SKU:' } : le numéro écrit juste après SON préfixe (1 à 12 caractères), où qu'il soit ;
+//   · { type: 'apresTiret' } : le numéro écrit après le DERNIER tiret (« Air Max 90 - 214 »), seul en fin de texte.
+// Même prudence que les marques : un prix, une taille, une référence de modèle ne sont jamais un numéro ; deux numéros
+// différents ⇒ « ambigu » (rien lu) ; rien trouvé ⇒ « rien ». Motif illisible ⇒ `null` (les marques N°/#/Réf, comme avant).
+export function motifValide(m) {
+  if (!m || typeof m !== 'object') return null;
+  if (m.type === 'apresTiret') return { type: 'apresTiret' };
+  if (m.type === 'prefixe' && typeof m.prefixe === 'string') { const p = m.prefixe.replace(/[\u0000-\u001f]/g, '').trim(); return p.length >= 1 && p.length <= 12 ? { type: 'prefixe', prefixe: p } : null; }
+  return null;
+}
+const echapper = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const CORPS_MOTIF = /^\s{0,2}:?\s{0,2}(?:VRM[-\s]?)?([A-Za-z]{1,3})?(\d{1,6})(?![0-9A-Za-z])/i;
+function cleMotif(lettres, chiffres, suite) {
+  if (SUITE_INTERDITE.test(suite)) return '';
+  if (lettres ? chiffres.length > 4 : chiffres.length > 5) return '';
+  const cle = cleNumero((lettres || '') + chiffres);
+  return cle && cle !== '0' && NUM_OK.test(cle) ? cle : '';
+}
+export function lireNumeroMotif(texte, motif) {
+  const m = motifValide(motif);
+  const t = String(texte == null ? '' : texte);
+  if (!m) return null;
+  if (!t.trim()) return { etat: 'rien', raison: 'vide' };
+  const occ = [];
+  if (m.type === 'prefixe') {
+    const re = new RegExp(echapper(m.prefixe), 'gi');
+    let x;
+    while ((x = re.exec(t))) {
+      const debut = x.index + x[0].length;
+      const c = CORPS_MOTIF.exec(t.slice(debut));
+      if (!c) continue;
+      const cle = cleMotif(c[1], c[2], t.slice(debut + c[0].length));
+      if (cle) occ.push({ cle, brut: (x[0] + t.slice(debut, debut + c[0].length)).trim() });
+    }
+  } else {
+    const corps = t.replace(/\s+$/, '');
+    const i = corps.lastIndexOf('-');
+    if (i >= 0) {
+      const fin = corps.slice(i + 1);
+      const c = /^\s{0,2}(?:VRM[-\s]?)?([A-Za-z]{1,3})?(\d{1,6})\s*$/i.exec(fin);
+      if (c) { const cle = cleMotif(c[1], c[2], ''); if (cle) occ.push({ cle, brut: fin.trim() }); }
+    }
+  }
+  if (!occ.length) return { etat: 'rien', raison: 'aucun N° selon ta règle' };
+  const cles = [...new Set(occ.map((o) => o.cle))];
+  if (cles.length > 1) return { etat: 'ambigu', cles, raison: `deux numéros écrits (${cles.join(' et ')})` };
+  return { etat: 'lu', cle: cles[0], brut: occ[0].brut.slice(0, 24) };
+}
+
 // Lit UN texte. `zone` : 'description' (la fin seulement) · 'titre' (n'importe
 // où) · 'ref' (le champ entier). Rend :
 //   { etat: 'lu', cle, brut } · { etat: 'rien', raison } · { etat: 'ambigu', cles, raison }
-export function lireNumeroTexte(texte, zone = 'description') {
+// (23 déc.) `motif` (SA règle, `motifValide`) : lu À LA PLACE des marques, sur le titre et la description (pas sur `ref`).
+export function lireNumeroTexte(texte, zone = 'description', motif = null) {
   const t = String(texte == null ? '' : texte);
   if (!t.trim()) return { etat: 'rien', raison: 'vide' };
+  if (zone !== 'ref' && motifValide(motif)) return lireNumeroMotif(t, motif);
   if (zone === 'ref') {
     const v = t.trim();
     // Le champ ENTIER est un numéro : nu, « VRM-… », ou marqué.
@@ -165,10 +219,11 @@ export const lectureRecue = (x) => compacterLecture(x);
 // poser, ni pour se dire « ambigu »).
 export const OU_NUMERO = ['description', 'titre', 'ref'];
 export const NOM_OU = { description: 'À la fin de la description', titre: 'Dans le titre', ref: 'Dans le champ « référence » de la plateforme' };
+// (23 déc.) `motif` : SA règle (`motifValide`), `null` = les marques N°, #, Réf.
 export function lireReglageNumeroEcrit(brut) {
   const o = brut && typeof brut === 'object' ? brut : {};
   const ou = Array.isArray(o.ou) ? OU_NUMERO.filter((k) => o.ou.includes(k)) : [];
-  return { actif: o.actif === true, depuis: typeof o.depuis === 'string' ? o.depuis : null, ou: ou.length ? ou : OU_NUMERO.slice() };
+  return { actif: o.actif === true, depuis: typeof o.depuis === 'string' ? o.depuis : null, ou: ou.length ? ou : OU_NUMERO.slice(), motif: motifValide(o.motif) };
 }
 // Cocher / décocher une source : jamais zéro (la dernière cochée reste).
 export function basculerOu(reglage, cle) {
@@ -187,7 +242,7 @@ export function basculerOu(reglage, cle) {
 //   { etat: 'lu', cle, source: 'ref'|'description'|'titre', brut, descriptionSue }
 //   { etat: 'rien', raison, descriptionSue }
 //   { etat: 'ambigu', cles, raison, descriptionSue }
-export function lireNumeroEcrit({ ref, description, descriptionLue, descriptionCoupee = false, titre, ou } = {}) {
+export function lireNumeroEcrit({ ref, description, descriptionLue, descriptionCoupee = false, titre, ou, motif = null } = {}) {
   // (9 nov.) `ou` : les sources qu'IL a cochées (le réglage) ; absent ⇒ toutes.
   const veut = (k) => !Array.isArray(ou) || ou.includes(k);
   const sources = [];
@@ -196,8 +251,8 @@ export function lireNumeroEcrit({ ref, description, descriptionLue, descriptionC
   const lue = lectureRecue(descriptionLue);
   if (!veut('description')) descriptionSue = true;
   else if (lue) { sources.push(['description', lue]); descriptionSue = true; }
-  else if (typeof description === 'string' && !descriptionCoupee) { sources.push(['description', lireNumeroTexte(description, 'description')]); descriptionSue = true; }
-  if (veut('titre') && titre != null) sources.push(['titre', lireNumeroTexte(titre, 'titre')]);
+  else if (typeof description === 'string' && !descriptionCoupee) { sources.push(['description', lireNumeroTexte(description, 'description', motif)]); descriptionSue = true; }
+  if (veut('titre') && titre != null) sources.push(['titre', lireNumeroTexte(titre, 'titre', motif)]);
   const amb = sources.find(([, r]) => r.etat === 'ambigu');
   if (amb) return { etat: 'ambigu', cles: amb[1].cles, raison: `${NOM_SOURCE[amb[0]]} : ${amb[1].raison}`, descriptionSue };
   const lus = sources.filter(([, r]) => r.etat === 'lu');
@@ -287,9 +342,17 @@ export function apercuNumeroEcrit(lignes, { reprenable = () => true } = {}) {
 }
 
 // Les N° à POSER (annonces sans N° dont le N° écrit est lu) : { [id]: { cle, source } }.
+// (23 déc., essentiel-leger) Deux annonces PRÉSENTES du même site sous le même N° écrit : RIEN n'est posé pour elles
+// (« à vérifier », `apercu.doublons`) — le seul risque irréversible (CLAUDE.md §5) ne se pose jamais tout seul.
 export function numerosAPoser(apercu) {
   const out = {};
-  for (const l of (apercu && apercu.lignes) || []) if (l.etat === 'a-poser') out[String(l.id)] = { cle: l.lu, source: l.lecture.source };
+  const douteux = new Set();
+  for (const d of (apercu && apercu.doublons) || []) for (const id of d.ids || []) douteux.add(String(d.site || 'vinted') + ':' + String(id));
+  for (const l of (apercu && apercu.lignes) || []) {
+    if (l.etat !== 'a-poser') continue;
+    if (douteux.has(String(l.site || 'vinted') + ':' + String(l.id))) continue;
+    out[String(l.id)] = { cle: l.lu, source: l.lecture.source };
+  }
   return out;
 }
 

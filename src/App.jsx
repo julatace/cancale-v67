@@ -1494,7 +1494,7 @@ import { ECRANS_STOCK } from "./abonnement/stockOffre.js";   // (23 déc., achat
 import { CLE_ROLES_COMPTES, comptesPersonnels, comptesHorsTotaux, comptesHorsTotauxLus, CLES_HORS_TOTAUX } from './rolesComptes.js';   // (20 nov., lot bleam-suite) le rôle des comptes
 import { venteHorsPlanUid, demarrerPlan, signaturePlan, suivrePlan, reglePlanCourante } from "./abonnement/planVentes.js";
 import { brancherLectureOuverture } from "./abonnement/lecturePonctuelle.js";
-import { attributionPermise } from "./abonnement/numerosOffre.js";   // (21 déc. soir) numéros VRM : Tout VRM seul
+import { attributionPermise, noterLectureNumero } from "./abonnement/numerosOffre.js";   // (21 déc. soir) numéros VRM : Tout VRM seul
 // (21 déc. nuit) LA proposition d'offre de l'app. (22 déc., train ext 11) chargée À LA DEMANDE : elle ne sert qu'à l'aperçu flouté
 // (sans abonnement) et tirait sa feuille (choixForfait.css) dans l'ouverture de CHAQUE écran (banc budget-vitesse : Achats + 16 Ko).
 const ProposerOffre = lazySur(() => import("./abonnement/ProposerOffre.jsx").then((m) => ({ default: m.ProposerOffre })));
@@ -14071,7 +14071,7 @@ const orderPhoto = photoArticle;
 
 // (10 nov., lot AN) Les photos d'une annonce ne sont pas gardées ici (seulement leur nombre) : on les
 // range au passage pour la visionneuse (src/visionneuse.js, par fichier), sans alourdir la liste.
-const mapWardrobeItem = (it) => (enregistrerGaleries([it]), ({
+const mapWardrobeItem = (it) => (enregistrerGaleries([it]), noterLectureNumero(it && it.id, it && it.numEcrit), ({
   id: String(it.id),
   title: it.title || '',
   price: it.price?.amount ?? (typeof it.price === 'number' ? it.price : null),

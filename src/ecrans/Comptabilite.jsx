@@ -2649,7 +2649,9 @@ const ficheEcrite = (cur, it, pk, dec) => ({ ...(cur || {}), numero: dec.numero,
 // La lecture du N° écrit dans une annonce VINTED : la fin de sa description (lue sur
 // la page, `numEcritDesc`, posée par la liste d'annonces) puis son titre. Vinted ne
 // donne aucun champ de référence chez lui (comptes particuliers, mesuré) : rien d'autre.
-const lectureEcriteVinted = (it) => lireNumeroEcrit({ titre: it && it.title, descriptionLue: it && it.numEcritDesc });
+// (23 déc., essentiel-leger) + SA règle (`motif`) sur le titre, lue du réglage `vrm_numero_ecrit` (l'extension l'applique à la description).
+const motifNumeroReglage = () => { try { const o = load(CLE_NUMERO_ECRIT, null); return o && typeof o === 'object' && o.actif === true ? (o.motif || null) : null; } catch (_) { return null; } };
+const lectureEcriteVinted = (it) => lireNumeroEcrit({ titre: it && it.title, descriptionLue: it && it.numEcritDesc, motif: motifNumeroReglage() });
 // ⟦← App.jsx #171⟧
 // (5 nov.) L'étiquette du N° dans le texte d'une annonce Vinted, si un endroit
 // est choisi (Réglages → Numéros, src/etiquetteNumero.js) ; null = « nulle part ».
