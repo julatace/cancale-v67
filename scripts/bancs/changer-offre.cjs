@@ -61,14 +61,24 @@ const lire = (pg) => pg.evaluate(() => {
   const main = document.querySelector('.vrm-main') || document.body;
   const clone = main.cloneNode(true);
   clone.querySelectorAll('[data-proposer-offre]').forEach((e) => e.remove());
+  // (train 7, achats-sans-kops) La carte fermée peut être l'écran « calculs fermés » (`data-calculs-ferme`) : son bouton vise
+  // 19,99 € ; ses cases sont le FAUX GABARIT constant — retiré seulement s'il vaut EXACTEMENT une valeur du gabarit
+  // (même règle que le banc porte-compta : un vrai chiffre reste et se voit).
+  const GAB = ['1 234,56 €', '12', '34 %'];
+  let gabaritFaux = 0;
+  clone.querySelectorAll('[data-calcul-gabarit]').forEach((e) => { if (GAB.includes((e.textContent || '').trim())) e.remove(); else gabaritFaux++; });
+  const ferme = document.querySelector('[data-calculs-ferme]');
+  const btnFerme = ferme && ferme.querySelector('[data-calculs-ferme-offre]');
   const montants = (clone.textContent || '').match(/\d[\d\s  ]*[,.]\d{2}\s?€|€\s?\d+/g) || [];
-  return { porte: porte ? porte.getAttribute('data-porte-compta') : 'ouvert', carte: carte ? { raison: carte.getAttribute('data-proposer-offre'), cible: carte.getAttribute('data-proposer-cible') } : null, nMontants: montants.length, montants: montants.slice(0, 3), deborde: document.documentElement.scrollWidth - window.innerWidth };
+  const c = carte ? { raison: carte.getAttribute('data-proposer-offre'), cible: carte.getAttribute('data-proposer-cible') }
+    : (btnFerme ? { raison: 'compta', cible: btnFerme.getAttribute('data-calculs-ferme-offre'), forme: 'calculs-ferme' } : null);
+  return { porte: porte ? porte.getAttribute('data-porte-compta') : (c ? 'ferme' : 'ouvert'), carte: c, gabaritFaux, nMontants: montants.length, montants: montants.slice(0, 4) };
 });
-const aller = (pg, q) => pg.evaluate((q) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })), q);
+
 const attendreArgent = (pg, ferme) => pg.waitForFunction((ferme) => {
-  const c = !!document.querySelector('[data-porte-compta="ferme"] [data-proposer-offre]');
+  const c = !!document.querySelector('[data-porte-compta="ferme"] [data-proposer-offre], [data-calculs-ferme] [data-calculs-ferme-offre]');
   if (ferme) return c;
-  return !c && !document.querySelector('[data-porte-compta]') && /\d[\d\s  ]*[,.]\d{2}\s?€/.test((document.querySelector('.vrm-main') || document.body).innerText);
+  return !c && !document.querySelector('[data-porte-compta]') && !document.querySelector('[data-calculs-ferme]') && /\d[\d\s  ]*[,.]\d{2}\s?€/.test((document.querySelector('.vrm-main') || document.body).innerText);
 }, ferme, { timeout: 20000 }).catch(() => {});
 
 async function scenario(nav, largeur) {
@@ -125,7 +135,7 @@ async function scenario(nav, largeur) {
   await pg.goto(`http://localhost:${PORT}/?tab=compta`, { waitUntil: 'domcontentloaded' });
   await attendreArgent(pg, true); await pg.waitForTimeout(800);
   let o = await lire(pg); await cap('a-extension-argent');
-  dit(o.porte === 'ferme' && o.carte && o.carte.raison === 'compta' && o.carte.cible === 'pro' && o.nMontants === 0, nom('A. 9,99 € : Argent = la carte « dès 19,99 € », aucun montant'), JSON.stringify(o));
+  dit(o.porte === 'ferme' && o.carte && o.carte.raison === 'compta' && o.carte.cible === 'pro' && o.gabaritFaux === 0 && o.nMontants === 0, nom('A. 9,99 € : Argent = la carte « dès 19,99 € », aucun montant'), JSON.stringify(o));
   await marquer();
 
   // B. Montée : tout de suite, sans recharger.
@@ -163,7 +173,7 @@ async function scenario(nav, largeur) {
   await aller(pg, '?tab=compta');
   await attendreArgent(pg, true); await pg.waitForTimeout(800);
   o = await lire(pg); await cap('d-fin-periode-argent');
-  dit(o.porte === 'ferme' && o.carte && o.carte.cible === 'pro' && o.nMontants === 0, nom('D. après la date : la carte « dès 19,99 € », aucun montant dans la page (même caché)'), JSON.stringify(o));
+  dit(o.porte === 'ferme' && o.carte && o.carte.cible === 'pro' && o.gabaritFaux === 0 && o.nMontants === 0, nom('D. après la date : la carte « dès 19,99 € », aucun montant dans la page (même caché)'), JSON.stringify(o));
   dit(S.appels.slice(avantD).some((u) => /mode=abonnement/.test(u)) && !rechargeD, nom('D. relu par l’app seule, sans rechargement'), JSON.stringify({ appels: S.appels.slice(avantD).filter((u) => /abonnement/.test(u)), recharge: rechargeD, plan: S.plan }));
   await pg.waitForTimeout(2000);
   const argent = S.appels.slice(S.basculeA == null ? S.appels.length : S.basculeA).filter((u) => /mode=(bilan|compta|urssaf|benefice|stats|chiffres)/.test(u));
