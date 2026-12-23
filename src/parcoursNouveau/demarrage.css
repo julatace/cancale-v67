@@ -115,3 +115,21 @@ html:root:root:root:root:root:root:root:root body .dm .dm-pied .n-bouton[data-pn
      16 px au téléphone ; à l'ordinateur la colonne s'élargit pour ses trois cartes côte à côte (le plein du bas garde la sienne). */
   .dm-corps .pl-offre { padding-inline: 16px; box-sizing: border-box; }
   @media (min-width: 1024px) { .dm[data-pn-etape="offre"] .dm-corps .dm-colonne { max-width: 1120px; } }
+/* (23 déc., ext-accueil) Le pas-à-pas en images : une image schématique, une phrase. */
+@layer vrm-natif {
+  .dm-pas { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; padding: 10px 16px; }
+  .dm-pas + .dm-pas { border-top: 0.5px solid var(--n-encre-3); }
+  .dm-pi { width: 96px; height: 60px; display: block; }
+  .dm-pi-fond { fill: var(--n-carte); stroke: var(--n-encre-3); stroke-width: 1.4; }
+  .dm-pi-barre { fill: var(--n-encre-3); opacity: .18; }
+  .dm-pi-point { fill: var(--n-encre-3); opacity: .6; }
+  .dm-pi-ligne, .dm-pi-adresse { fill: var(--n-encre-3); opacity: .35; }
+  .dm-pi-plein { fill: var(--n-encre); }
+  .dm-pi-boite { fill: none; stroke: var(--n-encre-2); stroke-width: 1.6; }
+  .dm-pi-dossier { fill: var(--n-encre-3); opacity: .5; }
+  .dm-pi-zip { stroke: var(--n-encre-2); stroke-width: 2; stroke-dasharray: 3 3; }
+  .dm-pi-trait { fill: none; stroke: var(--n-encre); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .dm-pi-vise { fill: none; stroke: var(--n-encre); stroke-width: 2.2; }
+  .dm-pas-texte { margin: 0; display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.35; }
+  .dm-pas-texte .dm-num { flex: none; }
+}

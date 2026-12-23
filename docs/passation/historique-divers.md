@@ -4447,6 +4447,13 @@ Une ligne par chantier.
 - Stripe : créer les 4 prix (10/100 €, 20/200 €) et 2 coupons, archiver les anciens et les `vrm_solo_*` (`2026-12-21-offres-finales.md` ; avant : `2026-12-20-offres-10-15-20.md`, pas à pas) ; ⚠️ les migrations **063 et 064 ne s'appliquent QUE sur sa décision explicite** (ce qu'elles font et le risque : `2026-12-21-offres-finales.md` § Migrations), jamais comme un geste de routine,
   poser `STRIPE_SECRET_KEY` et `STRIPE_WEBHOOK_SECRET`, régler l'adresse des CGV ; passer en mode réel.
 ### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (budget-stable, taille)
+- **22 déc. · « Panne sur la réception » de 16 h 09 = UN e-mail sans signature Gmail rejoué chaque minute (503 « ancien script » à tort)** : quarantaine neutre « non authentifié » ; /statut dit « un e-mail à réessayer » au lieu de « panne » si d'autres sont rangés · `2026-12-22-collecteur-un-message.md` · geste : aucun.
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (ext-mesure, taille < 60 000 octets)
+- **22 déc. · Lecture déclenchée par l'événement (porte-monnaie, bordereau, code de retrait) + filet de la moisson 2–3 h (−43 % de requêtes) ; réponses aux acheteurs autonomes ; hors Tout VRM aucune IA** ; recto-verso : `historique-divers.md` · `2026-12-22-extension-verifiee.md`, `2026-12-22-ia-reponses.md` · train ext 14 (ext. 5.764.0) · geste : installer 5.764.0.
+
+- **22 déc. · Médiateur non bloquant (Julien)** : « en cours de désignation » · `editeur.js` · geste : le désigner.
+- **23 déc. · Budget de vitesse en mesure juste (Julien : « ok ») ; plafonds = poids réel, à redescendre par l'allègement** · `budget-vitesse.json` (`releves`) · geste : aucun.
 
 ### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 23 déc. 2026, train ext 15 : taille < 60 000 octets)
 
@@ -4487,6 +4494,38 @@ Une ligne par chantier.
 - **22 déc. · Précompte URSSAF eBay + Vinted Pro, comptes pro LUS, badge « Pro », comptes reliés à l'entreprise sur SON toucher** · `2026-12-22-urssaf-precompte.md` §6 · geste : décider si CA, TVA, factures suivent les comptes reliés.
 - **22 déc. · Arrivées en mouvement, refaites SUR `src/vu/` (#2342/#2384 écartées : second registre)** : la ligne que `MarqueNouveau` allume glisse à sa place (translate + opacité, 15 ms/rangée, 12 au plus, une fois par ouverture ; mouvement réduit = fondu de la marque) · `2026-12-22-arrivees-vu.md` · audit et banc `arrivees-vu` · geste : aucun.
 
+### Extension servie — 5.771 (déplacé tel quel de CLAUDE.md le 23 déc. 2026, en vérification)
+**Extension servie : 5.771.0** (23 déc., train ext 15 : 5.771 = 5.764 + pause sur un 429 du serveur, Kops « Tout VRM », concurrents (suppression ≤ 10, retour remis en vente, pays en euros), mode vacances ; 5.765 à 5.770 jamais servies ; 5.764 et avant : `historique-divers.md`, « Extension servie — 5.764 »).
+
+### Installer l’extension — 5.771 (déplacé tel quel de CLAUDE.md le 23 déc. 2026, en vérification)
+- Installer l’extension **5.771.0** (23 déc., train ext 15 ; avant : `historique-divers.md`, « Installer l’extension — 5.764 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
+
+### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 23 déc. 2026, en vérification : taille < 60 000 octets)
+- **23 déc. · Budget de vitesse en mesure juste (Julien : « ok ») ; plafonds = poids réel, à redescendre par l'allègement** · `budget-vitesse.json` (`releves`) · geste : aucun.
+- **23 déc. · Train ext 15 (ext. 5.771.0)** : pause sur 429 serveur, concurrents, vacances, photo-étiquette retirée (`retirerphotoetiquette`), IA de Chrome gardée par l'offre · `2026-12-22-ia-reponses.md` · geste : installer 5.771.0.
+
+### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 23 déc. 2026, fusion de main dans en-verification : taille < 60 000 octets)
+- **23 déc. · Train ext 16 (ext. 5.780.0)** : publication relue en ligne champ par champ (Vinted, Leboncoin, Vestiaire ; jamais sous le prix mini sans SA confirmation), sans double action, arrêt si Vinted change, « Que s'est-il passé ? », santé, coupures signées, « Prête ✓ », pays en euros (sans si/lv/ee, non prouvés), 30 republications/jour, meilleures heures, venir de Vintex/Bleam, aide, programmer 30 j, Tout en pause, Annuler 10 min · `2026-12-23-{pannes-extension,ext-solide,ext-pratique,ext-pays-repub,ext-conseils,ext-gestes,ext-publication}.md` · geste : installer 5.780.0, accepter le nouvel accès Chrome.
+
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train ext 17)
+- **23 déc. · Bots (ext. 5.785, `botstout` `botsreperes`) : listes des bots lues jusqu'au bout (lien, curseur, page, décalage), partiel dit, comptes lus en partie, un achat dans 2 bots compté 1 fois, bot inconnu repéré (domaine seul) ; liste unique `src/bots.js`** · `2026-12-23-ext-bots.md` · geste : installer 5.785.
+### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 23 déc. 2026, ext-messages-photo : taille < 60 000 octets)
+- **23 déc. · Budget de vitesse en mesure juste (Julien : « ok ») ; plafonds = poids réel, à redescendre par l'allègement** · `budget-vitesse.json` (`releves`) · geste : aucun.
+- **23 déc. · Ext. 5.779 « mesurer et protéger » : bilan de la semaine (identité seule, 14 j), exclure un membre (tous / ce compte) respecté par toutes les files, alerte téléphone à l'arrêt (frein long, page changée, Tout arrêter), classement des messages à 30 envois** · `2026-12-23-ext-mesure.md` · geste : installer la 5.779 quand servie.
+### Train ext 16 — ligne de §9 déplacée telle quelle de CLAUDE.md le 23 déc. (fusion ext-accueil, taille < 60 000 octets)
+- **23 déc. · Train ext 16 (ext. 5.780.0)** : publication relue en ligne champ par champ (Vinted, Leboncoin, Vestiaire ; jamais sous le prix mini sans SA confirmation), sans double action, arrêt si Vinted change, « Que s'est-il passé ? », santé, coupures signées, « Prête ✓ », pays en euros (sans si/lv/ee, non prouvés), 30 republications/jour, meilleures heures, venir de Vintex/Bleam, aide, programmer 30 j, Tout en pause, Annuler 10 min · `2026-12-23-{pannes-extension,ext-solide,ext-pratique,ext-pays-repub,ext-conseils,ext-gestes,ext-publication}.md` · geste : installer 5.780.0, accepter le nouvel accès Chrome.
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (ext-qualite, fusion du train 16, taille < 60 000 octets)
+- **23 déc. · Ext. 5.779 « mesurer et protéger » : bilan de la semaine (identité seule, 14 j), exclure un membre (tous / ce compte) respecté par toutes les files, alerte téléphone à l'arrêt (frein long, page changée, Tout arrêter), classement des messages à 30 envois** · `2026-12-23-ext-mesure.md` · geste : installer la 5.779 quand servie.
+
+### Geste de §9 déplacé tel quel le 23 déc. (ext-qualite, taille < 60 000 octets)
+- Décider : second cron le dimanche soir ; libellés de la barre du bas à 9 px.
+
+
+### Train ext 17 — lignes de CLAUDE.md §9 déplacées telles quelles le 23 déc.
+- **23 déc. · « En vérification » ≠ masquée (`<verification-regle>`) : ni en ligne ni démasquable ; supprimer un brouillon** · `2026-12-23-en-verification.md` · geste : installer 5.786.0.
+- **23 déc. · Ext. 5.783 : compte, offres et paiement Stripe DANS le panneau (grille lue du serveur, droits relus au retour), aucun eBay chez un client, eBay = autorisation facultative (`autoriser.html`, « Autoriser eBay » dans l'app) ; premiers pas, réponses par article, lots, vacances** · `2026-12-23-ext-accueil.md` · geste : installer la 5.783.
+- **23 déc. · Ext. 5.782 qualité des annonces** · `2026-12-23-ext-qualite.md`.
 ## Déplacé de CLAUDE.md §9 le 23 déc. (fusion de main dans le train eBay, taille), tel quel
 - **22 déc. soir · Train eBay** (`claude/train-ebay-22dec`) : eBay fini + Statistiques ; eBay « Bientôt » pour les clients · `2026-12-22-ebay-fini.md` · geste : le test réel (`docs/lancement/ebay-test-reel.md`).
 
@@ -4567,3 +4606,6 @@ saisie vocale · traduction des messages · mode équipe — les fonctions payan
 - **23 déc. · eBay : N° VRM + filigrane dès 19,99 € (CGV v9) ; N° d'une annonce eBay gardé / repris par le filigrane / neuf + SKU, liaison qui propose le N° de l'achat relié ; ventes eBay par pays (constat) ; programmer depuis Nouvel article (eBay si gratuit, sinon VRM)** · `2026-12-23-ebay-complet.md` · geste : aucun.
 - **23 déc. · eBay rempli par l'IA** · `2026-12-23-ebay-publier-ia.md`.
 - **23 déc. · eBay : prix par pays + .co.uk en £ saisies ; note de qualité, titre (19,99) ; envoi hors UE expliqué** · `2026-12-23-ebay-innov.md` · geste : aucun.
+
+### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 23 déc. 2026, fusion de main (#2405) dans le train ext 17 : taille < 60 000 octets)
+- **23 déc. · Train ext 17 (ext. 5.790.0)** : qualité des annonces (5.782), compte/offres/paiement DANS le panneau, eBay facultatif (5.783), photos dans une conversation + mesure (5.784, 5.781), bots lus jusqu'au bout (5.785), « en vérification » ≠ masquée (5.786), fiche Web Store en 5 langues (`_locales`) · lignes de chaque lot telles quelles dans `historique-divers.md` (« Train ext 17 ») · geste : installer 5.790.0.

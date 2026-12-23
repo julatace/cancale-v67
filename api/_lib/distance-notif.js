@@ -87,8 +87,11 @@ export function texteLot(lignes) {
   const [un, plusieurs] = MOTS_LOT[g] || ['geste fait', 'gestes faits'];
   const tete = `${faits.length} ${faits.length > 1 ? plusieurs : un}`;
   const queue = pas.length ? `, ${pas.length} ${pas.length > 1 ? 'pas faits' : 'pas fait'}` : '';
-  const noms = pas.slice(0, 2).map((x) => `${x.num ? 'N°' + String(x.num).slice(0, 12) : 'un article'} : ${String(x.raison || (x.etat === 'expiree' ? 'compte pas ouvert pendant 24 h' : x.etat === 'incertain' ? 'à vérifier' : 'refusé')).slice(0, 60)}`);
-  return { title: pas.length ? `${tete}${queue}` : `✅ ${tete}`, body: pas.length ? noms.join(' · ') + (pas.length > 2 ? ` · +${pas.length - 2}` : '') : 'Tout est fait, vérifié par l’extension.', faits: faits.length, pas: pas.length };
+  const raisonDe = (x) => String(x.raison || (x.etat === 'expiree' ? 'compte pas ouvert pendant 24 h' : x.etat === 'incertain' ? 'à vérifier' : 'refusé')).slice(0, 60);
+  const noms = pas.slice(0, 2).map((x) => `${x.num ? 'N°' + String(x.num).slice(0, 12) : 'un article'} : ${raisonDe(x)}`);
+  // (23 déc., ext. 5.791) Une série de REPUBLICATIONS : le même texte dans la langue du compte (sorte `finLot`, api/_lib/fin-lot-textes.js).
+  const redaction = g === 'republier' ? { sorte: 'finLot', faits: faits.length, pas: pas.length, noms: pas.slice(0, 2).map((x) => ({ num: x.num ? String(x.num).slice(0, 12) : null, raison: raisonDe(x) })) } : null;
+  return { title: pas.length ? `${tete}${queue}` : `✅ ${tete}`, body: pas.length ? noms.join(' · ') + (pas.length > 2 ? ` · +${pas.length - 2}` : '') : 'Tout est fait, vérifié par l’extension.', faits: faits.length, pas: pas.length, ...(redaction ? { redaction } : {}) };
 }
 async function notifierLot(owner, lot, { fetcher, envoyer }) {
   let rows = null;
@@ -101,6 +104,6 @@ async function notifierLot(owner, lot, { fetcher, envoyer }) {
   if (!t) return { status: 200, envoye: false, raison: 'lot en cours' };
   const prefs = await prefsDuVendeur().catch(() => null);
   const coupe = !!(prefs && prefs.finSeries && prefs.finSeries.repetitions === false);
-  const envoi = await envoyer({ cat: 'capture', title: t.title, body: t.body, tag: `vrm-dist-lot-${lot}`, cle: `dist-lot-${lot}`, url: lienNotif('adistance', { cible: 'file' }), ...(coupe && !t.pas ? { discret: true } : {}) });
+  const envoi = await envoyer({ cat: 'capture', title: t.title, body: t.body, ...(t.redaction ? { redaction: t.redaction } : {}), tag: `vrm-dist-lot-${lot}`, cle: `dist-lot-${lot}`, url: lienNotif('adistance', { cible: 'file' }), ...(coupe && !t.pas ? { discret: true } : {}) });
   return { status: 200, envoye: !!(envoi && envoi.sent), lot: true, raison: (envoi && (envoi.coupe || envoi.erreur || (envoi.calme ? 'heures calmes' : ''))) || '' };
 }

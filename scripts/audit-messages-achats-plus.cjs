@@ -172,7 +172,18 @@ const MESSAGES = [
     //    SEULEMENT si la moisson passe par elle (sinon elle compte : rouge) ; aucune requête de plus, la parité Orion = Chrome
     //    (mêmes requêtes) est jugée par audit-extension-navigateurs.
     const parSerie = (s) => /async function pageActiveFetch\(\)[^]*?const rep = await serieDansLaPage\(tab\.id, domain,/.test(s);
-    const sansGestes = (s) => { let t = ote(ote(s, 'interfaceVinted'), 'vintedPageFavori'); t = dansFile(t, 'vintedPageModif') ? ote(t, 'vintedPageModif') : t; return parSerie(t) ? ote(t, 'serieDansLaPage') : t; };
+    // (23 déc., train ext 17) trois portes nouvelles, chacune retirée du compte SEULEMENT si sa forme le prouve (sinon : rouge) :
+    //    · `vintedPageVacances` (5.783, « pause vacances ») : dans LA file des gestes (`auPassageFile`), comme `vintedPageModif` ;
+    //    · `vintedPagePhotoMsg` (5.78x, photo dans un message) : la porte à liste blanche `ECRITURES_PHOTO_MSG`, vérifiée AVANT tout envoi,
+    //      comme `vintedPageFavori` ;
+    //    · `exportUnePhoto` (5.782, export des annonces) : une PHOTO publique (sans cookie `credentials: 'omit'`, type image exigé),
+    //      jamais une adresse de l'API de Vinted.
+    const corpsDe = (s, nom) => { const i = s.indexOf('async function ' + nom + '('); if (i < 0) return ''; const k = s.indexOf('\nasync function ', i + 10); return s.slice(i, k < 0 ? s.length : k); };
+    const porteListe = (s) => { const c = corpsDe(s, 'vintedPagePhotoMsg'); const g = c.indexOf('if (!ecriturePhotoMsgPermise('), r = c.indexOf('requeteVinted('); return g > 0 && r > g; };
+    const photoPublique = (s) => { const c = corpsDe(s, 'exportUnePhoto'); return /requeteVinted\('image', async \(\) => \{\s*try \{\s*const res = await fetch\(cible\.url, \{ credentials: 'omit'/.test(c) && /\/\^image\\\//.test(c) && !/\/api\/v2/.test(c); };
+    const sansGestes = (s) => { let t = ote(ote(s, 'interfaceVinted'), 'vintedPageFavori'); t = dansFile(t, 'vintedPageModif') ? ote(t, 'vintedPageModif') : t;
+      t = dansFile(t, 'vintedPageVacances') ? ote(t, 'vintedPageVacances') : t; t = porteListe(t) ? ote(t, 'vintedPagePhotoMsg') : t; t = photoPublique(t) ? ote(t, 'exportUnePhoto') : t;
+      return parSerie(t) ? ote(t, 'serieDansLaPage') : t; };
     if (base != null) dit(compter(sansGestes(bg)) <= compter(sansGestes(base)), `111 · appels de requeteVinted dans background.js : ${compter(sansGestes(bg))} hors file des gestes (origin/main : ${compter(sansGestes(base))}) — aucun ajouté`);
     // Le chemin de l'encart, EXÉCUTÉ dans le vrai fond (`_fond-vm.cjs`) : la page d'une
     // annonce d'un AUTRE vendeur, sa liste de recherche et ses achats dans la base VRM.

@@ -2059,3 +2059,8 @@ W10-W11 (13/13 mutations rouges), banc `ebay-parite` V3. Geste de Julien : aucun
 
 ### Déplacé tel quel de CLAUDE.md §9 le 23 déc. (poids du fichier)
 - **22 déc. soir · Train eBay** (`claude/train-ebay-22dec`) : eBay fini + Statistiques ; eBay « Bientôt » pour les clients · `2026-12-22-ebay-fini.md` · geste : le test réel (`docs/lancement/ebay-test-reel.md`).
+
+
+### Déplacé tel quel de CLAUDE.md §9 le 24 déc. (taille, lot ebay-lancement)
+- **23 déc. · eBay comme Vinted (suite)** : bordereaux à la suite, offres au hasard 15/h, frais lus avant de recréer, retour remis en vente sous son N° ; absence eBay : API morte depuis 2022 ⇒ Seller Hub · `2026-12-23-ebay-parite.md` · geste : aucun.
+- **23 déc. · eBay huit chantiers : santé « Que faire » (état + geste par mesure), notification avant la date d'envoi (24 h, 4 h), sommes de la pub fermées à 9,99 côté serveur, authenticité toutes catégories, tailles de vêtements jamais converties** · `2026-12-23-ebay-huit.md` · geste : aucun.

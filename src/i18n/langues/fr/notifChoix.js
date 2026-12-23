@@ -56,6 +56,8 @@ export default {
   "notifChoix.ex.envois.c": "Il attend ton acheteur · Tabac du Centre",
   "notifChoix.ex.pannes.t": "Vinted demande une vérification",
   "notifChoix.ex.pannes.c": "mon_compte : fais-la sur vinted.fr, puis touche Reprendre dans VRM. …",
+  "notifChoix.ex.automatismes.t": "Offre de 35 € acceptée",
+  "notifChoix.ex.automatismes.c": "Veste en jean taille M",
   "notifChoix.ex.parrainage.t": "Ton filleul a payé",
   "notifChoix.ex.parrainage.c": "+4,00 € dans ta cagnotte (disponible le 5 janv.).",
 };

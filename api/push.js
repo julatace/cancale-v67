@@ -41,6 +41,8 @@
 //   POST { action:'retraits' }               → (21 nov., ext. 5.426) un retrait « vendue ⇒ retirée partout » pas fait
 //                                              depuis 30 min : la route RELIT `vrm_retraits_partout` (_lib/retraits-retard-notif.js)
 //   POST { action:'retraits', bilan:true }   → (9 déc.) le bilan d'une vente retirée partout, UNE fois (même fichier)
+//   POST { action:'auto', uid }              → (23 déc., ext. 5.791) un geste fait SEUL (offre, contre-offre, réponse) : le journal
+//                                              de CE compte relu, une notification par lot neuf (_lib/gestes-auto-notif.js)
 // ────────────────────────────────────────────────────────────────────────────
 
 import './_lib/sans-bruit.js';
@@ -58,6 +60,8 @@ import { notifierModeration } from './_lib/moderation-notif.js';
 import { notifierComptesBloques } from './_lib/compte-bloque-notif.js';
 import { notifierAvisBas } from './_lib/avis-negatif.js';
 import { notifierVerificationVinted } from './_lib/verification-vinted.js';
+import { notifierArretExtension } from './_lib/arret-extension-notif.js';   // (23 déc., ext. 5.779 `arretpush`)
+import { notifierGestesAuto } from './_lib/gestes-auto-notif.js';   // (23 déc., ext. 5.791) ce que VRM a fait seul
 import { notifierAlertesDuVendeur } from './_lib/veille-chiffres.js';
 import { notifierEssouffleesDuVendeur } from './_lib/essoufflement-notif.js';   // (28 nov.) « N annonces s'essoufflent »
 import { notifierBaissesDuVendeur } from './_lib/baisse-notif.js';   // (1er déc.) « Personne n'a vu cette annonce depuis N jours → baisser à X € ? »
@@ -186,6 +190,22 @@ async function traiter(req, res) {
     // a tout arrêté ; « 🛑 Vinted demande une vérification ». Relu ici, au nom de CE vendeur.
     if (body.action === 'verification') {
       const r = await notifierVerificationVinted(body.uid);
+      res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, ...(r.raison ? { raison: r.raison } : {}) } : { erreur: r.raison });
+      return;
+    }
+    // (23 déc., ext. 5.779 `arretpush`) L'EXTENSION S'EST ARRÊTÉE et ne repart pas sans lui : frein long de Vinted, page
+    // changée, « Tout arrêter » resté posé. Le corps ne prouve rien : ses lignes relues ici, une fois par arrêt
+    // (api/_lib/arret-extension-notif.js). La vérification et la déconnexion restent sur `verification` (jamais doublées).
+    // (23 déc., ext. 5.791, Julien : « quand VRM […] répond à une offre […], la personne doit être notifiée ») L'extension a fait
+    // un geste SEUL (offre acceptée / refusée, contre-offre, réponse) : le corps ne donne que le compte ; SON journal est relu
+    // ici, une notification par lot de gestes neufs, jamais deux fois le même (api/_lib/gestes-auto-notif.js).
+    if (body.action === 'auto') {
+      const r = await notifierGestesAuto(body);
+      res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, n: r.n || 0, ...(r.raison ? { raison: r.raison } : {}) } : { erreur: r.raison });
+      return;
+    }
+    if (body.action === 'arret') {
+      const r = await notifierArretExtension(body);
       res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, ...(r.raison ? { raison: r.raison } : {}) } : { erreur: r.raison });
       return;
     }

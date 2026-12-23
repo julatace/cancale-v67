@@ -186,7 +186,7 @@ async function c2() {
       }
       return fetchFond(url, op);
     };
-    c.authToken = async () => ({ access_token: 'x' });
+    c.authToken = async () => ({ access_token: 'x', user_id: 'owner-banc' });   // (23 déc.) la vraie forme d'une session : la liste d'exclusion (5.781) se relit sous SON identifiant
     c.pageVintedPour = async () => ({});
     c.versionsRefusees = async () => new Set(); c.favPersoCompte = async () => null; c.fpUneEnvoyable = () => true;
     c.annonceIndisponibleLue = async () => ''; c.bleamCompte = async () => ({}); c.reglagesCommeBleam = async () => ({});

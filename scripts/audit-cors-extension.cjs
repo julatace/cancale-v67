@@ -12,7 +12,7 @@ const faux = (method, origin, url) => { const h = {}; const res = { statusCode: 
   const lib = await import(path.join(R, 'api/_lib/cors-extension.js'));
   ok(lib.origineAutorisee('safari-web-extension://ABC-123') && lib.origineAutorisee('chrome-extension://abcdefghijklmnop') && lib.origineAutorisee('moz-extension://1234-abcd') && lib.origineAutorisee('webkit-extension://X1'), 'origines d’extension admises (Orion, Chrome, Firefox)');
   ok(!lib.origineAutorisee('https://evil.example') && !lib.origineAutorisee('null') && !lib.origineAutorisee('') && !lib.origineAutorisee('chrome-extension://a b') && !lib.origineAutorisee('https://x-extension.evil.com') && !lib.origineAutorisee('extension://x'), 'toute autre origine refusée');
-  for (const route of ['api/compte.js', 'api/relais.js', 'api/push.js']) {
+  for (const route of ['api/compte.js', 'api/relais.js', 'api/push.js', 'api/ebay.js']) {   // (23 déc.) + ebay (membres exclus, 5.781)
     let mod; try { mod = await import(path.join(R, route)); } catch (e) { ok(false, `${route} se charge (${e.message.slice(0, 80)})`); continue; }
     const a = faux('OPTIONS', 'safari-web-extension://ORION-1');
     await mod.default(a.req, a.res);
@@ -27,6 +27,7 @@ const faux = (method, origin, url) => { const h = {}; const res = { statusCode: 
     for (const [f, de, vers, nom] of [
       ['api/_lib/cors-extension.js', 'return RE_ORIGINE_EXTENSION.test(o) || ORIGINES_SITE.has(o);', 'return true;', 'toute origine admise'],
       ['api/compte.js', "  if (corsExtension(req, res)) return;", '', 'compte sans préalable'],
+      ['api/ebay.js', "  if (corsExtension(req, res)) return;", '', 'ebay sans préalable'],
       ['api/_lib/cors-extension.js', "res.statusCode = ok ? 204 : 403;", 'res.statusCode = 405;', 'préalable en 405'],
     ]) {
       const p = path.join(R, f), t = fs.readFileSync(p, 'utf8');

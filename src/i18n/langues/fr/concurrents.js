@@ -69,6 +69,7 @@ export default {
     "other": "Supprimer {n} annonces ?"
   },
   "sm.desc": "C’est sans retour sur Vinted. L’extension les supprime une à une et s’arrête au moindre signal du compte.",
+  "sm.brouillons": "Les brouillons choisis disparaissent de tes brouillons Vinted.",
   "sm.enTrop": "{n} de plus attendront : {max} au plus à la fois.",
   "sm.sautees": "{n} sautées : leur compte n’est pas ouvert avec l’extension.",
   "sm.ok": {

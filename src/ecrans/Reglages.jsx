@@ -36,6 +36,7 @@ const DEP_VENIR_DE = {
   },
 };
 const VacancesPartout = lazySur(() => import('../vacances/VacancesPartout.jsx'));   // (9 déc., lot mode-vacances) partout en un geste ; remplace `VacancesAgir` (24 nov.)
+const MembresExclusParesseux = lazySur(() => import('../exclusion/ExclureMembre.jsx').then((m) => ({ default: m.MembresExclus })));   // (23 déc., ext. 5.779 `exclumembre`) les membres exclus, « Réintégrer »
 import '../natif/ecrans/parametres-visuel.css';   // (24 nov., visuel-argent) médaillons des sections, interrupteurs clairs
 import { useEssentiel } from '../AttenteEcran.jsx';   // (9 déc., rien-ne-bouge)
 import { fusion3 } from '../fusionNuage.js';
@@ -2885,6 +2886,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'securite-comptes', type:'panneau', ic:'sleep', lib:tr('reglages.securite.lib'), desc:tr('reglages.securite.desc'), data:{ 'data-reglage-securite-comptes':'' }, el:<SecuriteComptes comptes={comptes||[]}/> },
       { id:'vacances', type:'panneau', ic:'sun', lib:tr('reglages.vacances.lib'), desc:tr('reglages.vacances.desc'), data:{ 'data-reglage-vacances':'' }, el:<div data-vacances-panneau="" style={{ padding: '8px 0' }}><React.Suspense fallback={null}><VacancesPartout comptes={comptes||[]}/></React.Suspense></div> },   // (9 déc., lot mode-vacances) tous les sites en un geste, le retour en un geste
       // (12 nov., ext. 5.370) La discrétion : plafond par jour, vérification demandée par Vinted, freins des 7 jours (src/Discretion.jsx).
+      // (23 déc., ext. 5.779 `exclumembre`) Les membres Vinted exclus sur SON toucher (aucun automatisme vers eux), leur portée, « Réintégrer ».
+      { id:'membresexclus', type:'panneau', ic:'minus', lib:tr('excl.titre'), desc:tr('excl.reglages.desc'), data:{ 'data-reglage-membres-exclus':'' }, el:<React.Suspense fallback={null}><MembresExclusParesseux headers={() => (AUTH.session && AUTH.session.access_token ? { Authorization: `Bearer ${AUTH.session.access_token}` } : {})} nomDe={(c) => { const a = (comptes||[]).find((x) => String(x && x.vinted_user_id) === String(c)); return (a && a.login) || c; }}/></React.Suspense> },
       { id:'discretion', type:'panneau', ic:'pin', lib:tr('reglages.discretion.lib'), desc:tr('reglages.discretion.desc'), data:{ 'data-reglage-discretion':'' }, el:<PanneauDiscretion uids={(comptes||[]).map((a) => String((a && a.vinted_user_id) || '')).filter(Boolean)} nomCompte={(u) => { const a = (comptes||[]).find((x) => String(x && x.vinted_user_id) === String(u)); return (a && (a.label || a.login)) || null; }}/> },
       // (12 nov., sécurité des comptes) Un zip par compte Vinted, fait dans le navigateur, envoyé nulle part (src/CopieAnnonces.jsx).
       { id:'copieannonces', type:'panneau', ic:'save', lib:tr('reglages.copieannonces.lib'), desc:tr('reglages.copieannonces.desc'), data:{ 'data-reglage-copieannonces':'' }, el:<CopieAnnonces comptes={comptes||[]}/> },

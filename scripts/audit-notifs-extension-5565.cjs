@@ -73,7 +73,7 @@ const notifsGarde = (f) => (f.j.notifs || []).filter((n) => /^vrm-garde-/.test(n
   console.log('N1. Le moteur des offres : une contre-offre que la garde refuse, six passages');
   await essai('N1', async () => {
     const f = fond('fr'); const c = f.ctx;
-    const o = { oid: 'o1', tx: '900001', item: ITEM, conv: '900001', prix: 40, acheteur: 'acheteur_banc', nArticles: 1 };
+    const o = { oid: 'o1', tx: '900001', item: ITEM, conv: '900001', prix: 40, acheteur: '9001', nArticles: 1 }   // (23 déc.) l'acheteur est un n° de membre (5.781 : la liste d'exclusion se juge sur lui);
     const notes = { gardes: 0, interface: 0 };
     c.offreAutoReglages = async () => ({ actif: false, paliers: { actif: true, delais: { min: 3, max: 20 }, msgFinale: [], msgContre: [], messages: [], msgAccepte: [] }, mins: { [ITEM]: 55 }, refuses: {}, achats: {},
       // (14 déc.) la contre-offre automatique passe aussi la garde « vendue ailleurs » (audit-moteur-offres-gardes A) : une garde complète et fraîche qui ne nomme pas l'annonce.

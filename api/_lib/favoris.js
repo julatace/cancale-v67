@@ -1,4 +1,5 @@
 import {createHash,randomUUID} from 'node:crypto';
+import {redigerFinFavoris,nombresFinFavoris} from './fin-lot-textes.js';
 import {vendeurExige,lireCommeVendeur} from './session.js';
 import {exclusDuSite} from './ebay-crm-regle.js';   // (28 nov., lot ebay-crm) la liste d'exclusion, toutes plateformes
 import {modifierNeutre} from './neutre-cas.js';
@@ -79,29 +80,26 @@ async function parametresDesAutresComptes(req,{owner,uid}){
   return [...vus.values()].filter(p=>parForme.get(p.forme)===1);
 }
 
+// (23 déc., ext. 5.791, Julien : « quand je fais des envois de messages aux favoris […] je voudrais bien une petite notif »)
+// UNE notification par file finie, les nombres du bilan serveur (`fin.bilan` = bilanFavoris du lot) : « Favoris : 12 messages
+// envoyés · 2 non envoyés » + la raison courte ; rien parti ni échoué ⇒ AUCUNE (null). Le texte : api/_lib/fin-lot-textes.js
+// (le même en cinq langues par la sorte `finFavoris` de api/_lib/notif-redaction.js) ; ici, le repli français.
 export function texteFinFavoris(fin){
-  const {total=0,envoyes=0,incertains=0,interrompus=0,interrompue=false}=fin||{};
-  const t=interrompue?'⏸️ Messages aux favoris : file interrompue':'✅ Messages aux favoris : file terminée';
-  // (19 déc., Julien : « savoir quand tout est fini ») « 23 messages envoyés aux favoris, 2 non envoyés ».
-  const non=Math.max(0,total-envoyes-incertains-interrompus);
-  const b=[`${envoyes} message${envoyes>1?'s':''} envoyé${envoyes>1?'s':''} aux favoris${non?`, ${non} non envoyé${non>1?'s':''}`:''}`];
-  if(incertains)b.push(`${incertains} à vérifier sur Vinted`);
-  if(interrompus)b.push(`${interrompus} interrompu${interrompus>1?'s':''}`);
-  return {title:t,body:b.join(' · ')+(interrompue?' — ouvre VRM pour voir pourquoi.':'.')};
+  return redigerFinFavoris(fin,'fr');
 }
-async function notifierFinFavoris(owner,fin){
+export async function notifierFinFavoris(owner,fin,{envoyer=sendPushToAll}={}){
   return contexteVendeur.run({owner},async()=>{
-    if(!(await pushCategorieActive('favoris')))return {envoye:false};
-    const {title,body}=texteFinFavoris(fin);
-    // (8 nov.) Une file finie sans souci (lancée par lui, tout envoyé) n'appelle aucun
-    // geste : rangée dans la cloche, elle ne sonne plus. Interrompue, ou des messages
-    // à vérifier sur Vinted : elle sonne (il y a quelque chose à faire).
-    const {interrompue=false,incertains=0,interrompus=0}=fin||{};
+    if(!(await pushCategorieActive('favoris')))return {envoye:false,raison:'coupee'};
+    const nombres=nombresFinFavoris(fin);
+    const t=texteFinFavoris(fin);
+    if(!t)return {envoye:false,raison:'rien-parti'};
     // (19 déc.) Elle SONNE par défaut (il veut savoir quand c'est fini) ; SON interrupteur (`finSeries.favoris === false`) la range
     // sans sonner quand tout est parti — jamais quand il y a quelque chose à faire.
     const prefs=await prefsDuVendeur().catch(()=>null);
+    const {interrompue,incertains,non:interrompus}=nombres;   // « non envoyés » (refusés ou sautés) : quelque chose à voir
     const discret=!interrompue&&!incertains&&!interrompus&&!!(prefs&&prefs.finSeries&&prefs.finSeries.favoris===false);
-    return sendPushToAll({cat:'favoris',title,body,url:DESTINATIONS.favorisFile(),tag:'favoris-file-'+String(fin.lot||''),...(discret?{discret:true}:{})});
+    const r=await envoyer({cat:'favoris',title:t.title,body:t.body,url:DESTINATIONS.favorisFile(),tag:'favoris-file-'+String((fin&&fin.lot)||''),cle:'favoris-fin-'+String((fin&&fin.lot)||''),redaction:{sorte:'finFavoris',nombres},...(discret?{discret:true}:{})});
+    return {envoye:!!(r&&r.sent),titre:t.title};
   });
 }
 // ── LE TOUR DU MODE AUTOMATIQUE (2 nov.) ─────────────────────────────────────
@@ -363,7 +361,7 @@ export async function routeFavoris(req,res){
       }else if(c.action==='suivant'){
         // (28 nov., lot ebay-crm, C6) SA liste d'exclusion (toutes plateformes) : un membre Vinted exclu ne reçoit plus rien.
         const ex=await lireCommeVendeur(req,`app_data?owner=eq.${owner}&id=eq.vrm_crm_exclus&select=l:data->liste`);
-        const exclus=Array.isArray(ex)?exclusDuSite({liste:ex[0]?.l||[]},'vinted'):null;
+        const exclus=Array.isArray(ex)?exclusDuSite({liste:ex[0]?.l||[]},'vinted',uid):null;   // (23 déc., ext-mesure) « sur ce compte » : CE compte de la file
         const jeton=randomUUID(),suivi=randomUUID();decision=d=>reserverFile(d,{owner,maintenant,jeton,suivi,exclus});
       }else if(c.action==='terminer'){
         if(typeof c.jeton!=='string'||!/^[0-9a-f-]{36}$/.test(c.jeton))throw new RefusFavoris('Tentative invalide.',400);

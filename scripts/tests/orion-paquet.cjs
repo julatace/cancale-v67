@@ -24,7 +24,9 @@ const lire=p=>fs.readFileSync(p,'utf8');let n=0;const ok=(v,m)=>{assert.ok(v,m);
  ok(m.content_scripts.some(c=>c.js.includes('orion-main.js')&&c.run_at==='document_start'),'deferred page loader is declared');
  const ph=lire(path.join(d,'popup.html'));ok(ph.indexOf('compat-orion.js')<ph.indexOf('popup.js'),'popup compatibility before code');
  const modifies=new Set(['manifest.json','popup.html','README.md']);
- for(const f of fs.readdirSync(path.join(racine,'vinted-sync-extension'))){if(modifies.has(f))continue;ok(fs.readFileSync(path.join(d,f)).equals(fs.readFileSync(path.join(racine,'vinted-sync-extension',f))),'shared runtime source unchanged: '+f);}
+ // (23 déc., Web Store en 5 langues) `_locales` n'entre JAMAIS dans Orion : nom et résumé y sont écrits en clair (manifesteOrion).
+ ok(!fs.existsSync(path.join(d,'_locales'))&&!('default_locale' in m)&&!/__MSG_/.test(JSON.stringify(m)),'no _locales in Orion, name and summary written plainly');
+ for(const f of fs.readdirSync(path.join(racine,'vinted-sync-extension'))){if(modifies.has(f)||f==='_locales')continue;ok(fs.readFileSync(path.join(d,f)).equals(fs.readFileSync(path.join(racine,'vinted-sync-extension',f))),'shared runtime source unchanged: '+f);}
  const source=lire(path.join(d,'compat-orion.js')),store={a:7},appels=[];let auditeur;
  const chrome={scripting:{executeScript(){throw Error('MV3 permission missing');}},runtime:{id:'orion-test',lastError:null,getURL:p=>'extension://vrm/'+p,onMessage:{addListener:f=>{auditeur=f;}}},storage:{local:{get(k,cb){appels.push('get');if(cb)cb({[k]:store[k]});},set(v,cb){Object.assign(store,v);cb?.();},remove(k,cb){delete store[k];cb?.();}}},browserAction:{setPopup(v,cb){appels.push(v.popup);cb?.();}},tabs:{query(q,cb){cb([{id:1}]);}}};
  const ctx={chrome,console,Promise,Proxy,WeakMap,Set};vm.createContext(ctx);vm.runInContext(source,ctx);

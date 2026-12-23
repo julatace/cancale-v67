@@ -26,7 +26,7 @@ const path = require('path'), http = require('http'), fs = require('fs');
 const RACINE = path.join(__dirname, '..');
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : d; };
 const LANGUE = arg('--langue', 'fr');
-if (!['fr', 'en'].includes(LANGUE)) { console.error('--langue fr|en'); process.exit(1); }
+if (!['fr', 'en', 'es', 'it', 'de'].includes(LANGUE)) { console.error('--langue fr|en|es|it|de'); process.exit(1); }
 const LANGUES = [LANGUE];
 const PREFIXE = LANGUE === 'fr' ? '' : LANGUE + '-';
 const SORTIE = path.resolve(arg('--sortie', path.join(RACINE, 'docs', 'boutiques', 'visuels')));
@@ -50,26 +50,64 @@ const TEXTES = {
   fr: {
     ecrans: [
       { tab: 'journee', titre: 'Ta journée de revendeur, en un coup d’œil.', sous: 'Ventes, colis, messages : ce que l’extension relève sur tes comptes arrive ici.' },
-      { tab: 'ventes', titre: 'Toutes tes ventes, de tous tes comptes.', sous: 'Vinted, Leboncoin, eBay, Vestiaire Collective — au même endroit.' },
+      { tab: 'ventes', titre: 'Toutes tes ventes, de tous tes comptes.', sous: 'Vinted, Leboncoin, Vestiaire Collective — au même endroit.' },
       { tab: 'garage', titre: 'Ton stock, un numéro par article.', sous: 'Chaque article a son numéro ; « Ranger » lui donne sa place.' },
       { tab: 'annonces', titre: 'Tes annonces en ligne, avec leur numéro.', sous: 'Prix d’achat, articles qui dorment, offres : rangés par compte.' },
     ],
     carteTitre: 'Sur le site,<br>une petite carte.<br>Rien de plus.',
     carteSous: 'Touche le logo VRM : la carte nomme le compte VRM où partent tes données et montre tes ventes du compte connecté. L’extension n’agit que pour ce compte-là, au plus 50 actions par heure, une requête à la fois.',
     illustration: 'Page de démonstration — données inventées',
-    tuile: 'L’outil du revendeur.<br>Vinted, Leboncoin, eBay,<br>Vestiaire Collective.',
+    tuile: 'L’outil du revendeur.<br>Vinted, Leboncoin,<br>Vestiaire Collective.',
   },
   en: {
     ecrans: [
       { tab: 'journee', titre: 'Your reseller day, at a glance.', sous: 'Sales, parcels, messages: what the extension reads on your accounts lands here.' },
-      { tab: 'ventes', titre: 'All your sales, from all your accounts.', sous: 'Vinted, Leboncoin, eBay, Vestiaire Collective — in one place.' },
+      { tab: 'ventes', titre: 'All your sales, from all your accounts.', sous: 'Vinted, Leboncoin, Vestiaire Collective — in one place.' },
       { tab: 'garage', titre: 'Your stock, one number per item.', sous: 'Every item has its number; “Store” gives it its place.' },
       { tab: 'annonces', titre: 'Your live listings, each with its number.', sous: 'Purchase price, slow movers, offers: sorted by account.' },
     ],
     carteTitre: 'On the site,<br>one small card.<br>Nothing more.',
     carteSous: 'Tap the VRM logo: the card names the VRM account your data goes to and shows the sales of the signed-in account. The extension only acts for that account, 50 actions per hour at most, one request at a time.',
     illustration: 'Demo page — invented data',
-    tuile: 'The reseller’s toolkit.<br>Vinted, Leboncoin, eBay,<br>Vestiaire Collective.',
+    tuile: 'The reseller’s toolkit.<br>Vinted, Leboncoin,<br>Vestiaire Collective.',
+  },
+  // (23 déc.) Fiches es, it, de : les légendes sont traduites ; l'app reste en FRANÇAIS dans l'image (au lancement le choix de
+  // la langue est caché, `CHOIX_LANGUE_OUVERT = false` : montrer l'app dans une autre langue tromperait), comme pour `en`.
+  es: {
+    ecrans: [
+      { tab: 'journee', titre: 'Tu día de revendedor, de un vistazo.', sous: 'Ventas, paquetes, mensajes: lo que la extensión lee en tus cuentas llega aquí.' },
+      { tab: 'ventes', titre: 'Todas tus ventas, de todas tus cuentas.', sous: 'Vinted, Leboncoin, Vestiaire Collective — en un mismo lugar.' },
+      { tab: 'garage', titre: 'Tu stock, un número por artículo.', sous: 'Cada artículo tiene su número; « Ranger » le da su sitio.' },
+      { tab: 'annonces', titre: 'Tus anuncios en línea, con su número.', sous: 'Precio de compra, artículos parados, ofertas: ordenados por cuenta.' },
+    ],
+    carteTitre: 'En el sitio,<br>una pequeña tarjeta.<br>Nada más.',
+    carteSous: 'Toca el logo de VRM: la tarjeta nombra la cuenta VRM a la que van tus datos y muestra las ventas de la cuenta conectada. La extensión solo actúa para esa cuenta, 50 acciones por hora como máximo, una petición a la vez.',
+    illustration: 'Página de demostración — datos inventados',
+    tuile: 'La herramienta del revendedor.<br>Vinted, Leboncoin,<br>Vestiaire Collective.',
+  },
+  it: {
+    ecrans: [
+      { tab: 'journee', titre: 'La tua giornata da rivenditore, a colpo d’occhio.', sous: 'Vendite, pacchi, messaggi: ciò che l’estensione legge sui tuoi account arriva qui.' },
+      { tab: 'ventes', titre: 'Tutte le tue vendite, da tutti i tuoi account.', sous: 'Vinted, Leboncoin, Vestiaire Collective — in un unico posto.' },
+      { tab: 'garage', titre: 'Il tuo magazzino, un numero per articolo.', sous: 'Ogni articolo ha il suo numero; « Ranger » gli dà il suo posto.' },
+      { tab: 'annonces', titre: 'I tuoi annunci online, con il loro numero.', sous: 'Prezzo d’acquisto, articoli fermi, offerte: ordinati per account.' },
+    ],
+    carteTitre: 'Sul sito,<br>una piccola scheda.<br>Niente di più.',
+    carteSous: 'Tocca il logo VRM: la scheda indica l’account VRM dove vanno i tuoi dati e mostra le vendite dell’account collegato. L’estensione agisce solo per quell’account, al massimo 50 azioni all’ora, una richiesta alla volta.',
+    illustration: 'Pagina dimostrativa — dati inventati',
+    tuile: 'Lo strumento del rivenditore.<br>Vinted, Leboncoin,<br>Vestiaire Collective.',
+  },
+  de: {
+    ecrans: [
+      { tab: 'journee', titre: 'Dein Tag als Wiederverkäufer, auf einen Blick.', sous: 'Verkäufe, Pakete, Nachrichten: was die Erweiterung auf deinen Konten liest, landet hier.' },
+      { tab: 'ventes', titre: 'Alle deine Verkäufe, aus allen Konten.', sous: 'Vinted, Leboncoin, Vestiaire Collective — an einem Ort.' },
+      { tab: 'garage', titre: 'Dein Lager, eine Nummer pro Artikel.', sous: 'Jeder Artikel hat seine Nummer; « Ranger » gibt ihm seinen Platz.' },
+      { tab: 'annonces', titre: 'Deine Online-Anzeigen, mit ihrer Nummer.', sous: 'Einkaufspreis, Ladenhüter, Angebote: nach Konto sortiert.' },
+    ],
+    carteTitre: 'Auf der Seite,<br>eine kleine Karte.<br>Mehr nicht.',
+    carteSous: 'Tippe auf das VRM-Logo: Die Karte nennt das VRM-Konto, an das deine Daten gehen, und zeigt die Verkäufe des angemeldeten Kontos. Die Erweiterung handelt nur für dieses Konto, höchstens 50 Aktionen pro Stunde, eine Anfrage nach der anderen.',
+    illustration: 'Demoseite — erfundene Daten',
+    tuile: 'Das Werkzeug für Wiederverkäufer.<br>Vinted, Leboncoin,<br>Vestiaire Collective.',
   },
 };
 
@@ -82,7 +120,7 @@ const servir = () => http.createServer((q, r) => {
 });
 
 async function capturesApp(nav, langue, externes) {
-  const ctx = await nav.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: langue === 'en' ? 'en-GB' : 'fr-FR', timezoneId: 'Europe/Paris', colorScheme: 'light' });
+  const ctx = await nav.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: ({ en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' })[langue] || 'fr-FR', timezoneId: 'Europe/Paris', colorScheme: 'light' });
   const pg = await ctx.newPage();
   await pg.addInitScript((l) => { try { sessionStorage.setItem('vrm_mode_exemple', '1'); localStorage.setItem('vrm_langue', l); } catch (_) {} }, langue);
   await pg.route(/^https?:\/\/(?!localhost)/i, (r) => { externes.push(r.request().url().replace(/^https?:\/\//, '').slice(0, 90)); return r.abort(); });
@@ -127,7 +165,7 @@ ${ANN.slice(0, 8).map((a, i) => `<div class="c"><div class="ph" style="backgroun
 </div></main></body></html>`;
 
 async function captureCarte(nav, langue) {
-  const ctx = await nav.newContext({ colorScheme: 'light', viewport: { width: 860, height: 740 }, deviceScaleFactor: 2, locale: langue === 'en' ? 'en-GB' : 'fr-FR' });
+  const ctx = await nav.newContext({ colorScheme: 'light', viewport: { width: 860, height: 740 }, deviceScaleFactor: 2, locale: ({ en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' })[langue] || 'fr-FR' });
   const pg = await ctx.newPage();
   const erreurs = [];
   pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 200)));

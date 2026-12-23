@@ -50,7 +50,8 @@ export function peutRecupererEtiquetteEbay({ sait, orderId, aDeja }) {
 
 // Les raisons rendues par l'extension (codes de `RAISONS_ETIQ_EBAY`), dites dans la langue de l'app.
 const CODES = ['page-muette', 'captcha', 'connexion', 'achat', 'commande', 'compte', 'introuvable', 'ambigu', 'pas-pdf', 'adresse', 'ecriture', 'annule', 'delai', 'onglet', 'en-cours', 'plafond', 'lecture', 'stockage', 'marche', 'invalide'];
-export const raisonEtiquetteEbay = (code, brute) => (CODES.includes(String(code || '')) ? tr('eb9.r.' + code) : (brute ? String(brute) : tr('eb9.echec')));
+// (23 déc.) `autorisation-ebay` : l'autorisation eBay facultative de l'extension n'est pas donnée (src/autorisationEbay.js).
+export const raisonEtiquetteEbay = (code, brute) => (String(code || '') === 'autorisation-ebay' ? tr('ebayAut.raison') : CODES.includes(String(code || '')) ? tr('eb9.r.' + code) : (brute ? String(brute) : tr('eb9.echec')));
 
 // LE GESTE (sur SON toucher). Dépendances données par l'écran : `envoyer(msg, ms)` (vmrCmd), `attendreFin(jobId, ms)`
 // (rend la dernière étape connue du travail, ou null), `relire()` (relit les étiquettes), `dire(texte)` (toast).

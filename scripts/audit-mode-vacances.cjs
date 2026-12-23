@@ -67,7 +67,10 @@ function monter({ src, connecte = UID, comptes = null, actionsAvant = 0, etat = 
     }
     return { status: 404, body: {} };
   };
-  return faireFond({ src, lignes, store, vinted, connecte, comptes, ...(onglets ? { onglets } : {}) });
+  const f = faireFond({ src, lignes, store, vinted, connecte, comptes, ...(onglets ? { onglets } : {}) });
+  // 23 déc. (5.783) : la page vinted.fr porte son jeton (les requêtes de LA PAGE, comme les autres gestes de la page).
+  f.ctx.document = { cookie: 'anon_id=a', querySelector: (q) => (q === 'meta[name="csrf-token"]' ? { getAttribute: () => 'jeton-de-la-page-0123456789abcdef' } : null), scripts: [] };
+  return f;
 }
 const puts = (j) => j.vinted.filter((v) => v.methode !== 'GET');
 const appel = async (f, extra = {}) => {
@@ -91,15 +94,21 @@ async function chargerRegle(src) {
 async function controles({ bgSrc, regleSrc }) {
   const res = [];
   const dit = (ok, m, d) => res.push({ ok: !!ok, m, d: d == null ? '' : String(d) });
-  // ── A–M : ⚠️ 5.414 (`toutinterface`, Julien, 21 nov. : « on ne fait plus les requêtes ») ──
+  // ── A–M : ⚠️⚠️ 23 déc. (5.783, `vacancespage` — Julien : « vas-y fais tout », idée 3 « mode vacances en un clic ») : le
+  //    mode vacances part par les REQUÊTES DE LA PAGE vinted.fr comme les autres gestes de la page (liste blanche
+  //    `ECRITURES_VACANCES` : SON profil, la recette APPRISE de son geste, le seul booléen), « fait » seulement RELU ; sens pas
+  //    appris ⇒ aucune requête fabriquée (l'interrupteur de ses réglages). Remplace ce qui suit (5.414) pour ce geste.
+  //    Détail et contrôles : scripts/audit-ext-accueil.cjs §V.
+  // ── (avant) 5.414 (`toutinterface`, Julien, 21 nov. : « on ne fait plus les requêtes ») ──
   //    VRM ne REJOUE plus la requête apprise du mode vacances (une écriture fabriquée). Le chemin de ce réglage dans
   //    l'interface de vinted.fr n'a pas été relevé : RIEN ne part, c'est dit avec le geste à faire, aucune place prise.
   //    L'état reste LU (profil, son geste vu par la page) — §L, §R plus bas.
   { const f = monter({ src: bgSrc }); const r = await appel(f);
-    dit(r.accepte === false && r.code === 'interface-pas-encore' && /vinted\.fr/.test(r.raison || '') && /Rien n’est parti/.test(r.raison || '') && puts(f.j).length === 0, 'A1 mettre en vacances : aucune écriture vers Vinted (plus de rejeu), le geste à faire sur vinted.fr est dit', JSON.stringify(r));
-    dit(actions(f) === 0, 'A2 … et aucune action comptée', actions(f));
+    const W = puts(f.j); let c0 = null; try { c0 = JSON.parse((W[0] || {}).corps); } catch (_) {}
+    dit(r.accepte === true && r.etape === 'fait' && W.length === 1 && W[0].chemin === `/api/v2/users/${PROFIL}/settings` && W[0].origine === 'page' && c0 && c0.user_settings && c0.user_settings.is_on_holiday === true && !Object.keys(W[0].entetes || {}).some((k) => /^authorization$/i.test(k)), 'A1 mettre en vacances (23 déc.) : UNE écriture depuis la page (SON profil, la recette apprise), relue ⇒ « fait »', JSON.stringify({ r, W: W.map((x) => x.methode + ' ' + x.chemin + ' ' + x.origine) }));
+    dit(actions(f) === 1, 'A2 … et UNE action comptée', actions(f));
     const r2 = await appel(f, { vacances: false });
-    dit(r2.accepte === false && puts(f.j).length === 0, 'A3 rouvrir : pareil, rien ne part', JSON.stringify(r2)); }
+    dit(r2.accepte === true && puts(f.j).length === 2, 'A3 rouvrir : la recette « rouvrir », une écriture, relue', JSON.stringify(r2)); }
   { const f = monter({ src: bgSrc, connecte: '999' }); const r = await appel(f);
     dit(puts(f.j).length === 0 && r.accepte === false, 'B1 onglet sur un AUTRE compte ⇒ rien au nom d’un autre', JSON.stringify(r)); }
   { const f = monter({ src: bgSrc }); const r = await appel(f, { confirme: false });
@@ -107,7 +116,7 @@ async function controles({ bgSrc, regleSrc }) {
   // ── P ──
   { const f = monter({ src: bgSrc });
     const r = await f.envoyer({ from: 'vmr-bridge', action: 'cmd', cmd: 'vacancesVinted', uid: UID, vacances: true, confirme: true });
-    dit(r && r.code === 'interface-pas-encore' && f.j.vinted.filter((v) => v.methode !== 'GET').length === 0, 'P1 la commande `vacancesVinted` de l’app est routée (origine vrm.center) — et ne fabrique aucune écriture', JSON.stringify(r)); }
+    dit(r && r.accepte === true && f.j.vinted.filter((v) => v.methode !== 'GET').length === 1, 'P1 la commande `vacancesVinted` de l’app est routée (origine vrm.center) — le même chemin (une écriture de la page, relue)', JSON.stringify(r)); }
   { const f = monter({ src: bgSrc });
     const r = await f.envoyer({ from: 'vmr-bridge', action: 'cmd', cmd: 'vacancesVinted', uid: UID, vacances: true, confirme: true }, { origin: 'https://exemple.vercel.app', url: 'https://exemple.vercel.app/' });
     dit(f.j.vinted.length === 0 && r && r.code === 'origine', 'P2 une autre origine que vrm.center ⇒ rien', JSON.stringify(r)); }
@@ -120,9 +129,9 @@ async function controles({ bgSrc, regleSrc }) {
     const e = f.lignes.vinted_vacances_etat;
     dit(e && e.comptes && e.comptes[UID] && e.comptes[UID].vacances === true && e.comptes[UID].via === 'geste', 'L3 son geste accepté est rangé comme état (via « geste »)', JSON.stringify(e));
     const r = await appel(f, { vacances: false });
-    dit(r.code === 'pas-appris' && f.j.vinted.length === 0, 'L4 l’autre sens (rouvrir) n’est PAS déduit : pas appris', r.code);
+    dit(r.accepte !== true && puts(f.j).length === 0, 'L4 l’autre sens (rouvrir) n’est PAS déduit : pas appris ⇒ aucune requête fabriquée (l’interrupteur)', JSON.stringify(r));
     const r2 = await appel(f);
-    dit(r2.code === 'interface-pas-encore' && puts(f.j).length === 0, 'L5 la recette apprise ne se REJOUE plus (5.414 : plus aucune écriture par requête) — le geste se fait sur vinted.fr', JSON.stringify(r2)); }
+    dit(r2.accepte === true && (r2.etape === 'deja' || puts(f.j).length === 1), 'L5 (23 déc.) la recette apprise se rejoue par la page (ou « déjà » si relu dans cet état)', JSON.stringify(r2)); }
   { const f = monter({ src: bgSrc, recette: null }); await geste(f, { chemin: '/api/v2/items/123456/update' });
     const rc = f.lignes.vinted_vacances_recette;
     dit(rc && !(rc.recettes && rc.recettes.on) && rc.dernier && rc.dernier.rejouable === false && /profil/.test(rc.dernier.raison), 'L6 un autre chemin (annonce) ⇒ rien de rejouable, la raison est gardée', JSON.stringify(rc)); }

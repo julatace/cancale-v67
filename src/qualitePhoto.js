@@ -115,5 +115,32 @@ export const qualiteDePixels = (rgba, w, h) => juger(mesurerGris(luminance(rgba,
 
 // Ce qui se garde avec une photo (le studio la range avec elle) : petit, sans les pixels.
 export const resumeQualite = (q) => (q && q.v === V_QUALITE ? { v: q.v, juge: q.juge, flou: !!q.flou, sombre: !!q.sombre, n: q.mesures ? q.mesures.nettete : null, l: q.mesures ? q.mesures.lum : null } : null);
+// ── (23 déc., ext-qualite, idée 5) TROP PETITE ? — la taille EN PIXELS de l'image d'origine (avant la réduction à 512).
+// Une photo de téléphone fait 1 080 px de côté ou plus ; une vignette enregistrée, une capture recadrée, une image du web
+// en font souvent moins de 600 : Vinted l'affiche floue en grand. Seuil écrit et mesuré par scripts/audit-ext-qualite.cjs
+// (images fabriquées : 1080 × 1440 et 640 × 640 ne sont PAS petites ; 480 × 640 et 300 × 300 le sont). Taille pas lue ⇒ null.
+export const TAILLE_MIN = 600;          // côté le plus COURT, en pixels, sous lequel la photo est « petite »
+export function jugerTaille(w, h, min = TAILLE_MIN) {
+  const W = Number(w), H = Number(h);
+  if (!(Number.isFinite(W) && Number.isFinite(H) && W > 0 && H > 0)) return null;
+  return { petite: Math.min(W, H) < min, w: Math.round(W), h: Math.round(H) };
+}
+// « Avant de publier » : ce qui est à revoir sur CHAQUE photo, nommé. `verdicts` : [verdict de `analyserPhoto` | null | undefined]
+// dans l'ordre des photos. Rend { aRevoir: [{ i (0 = la 1re), mots: ['sombre' | 'floue' | 'petite'], w, h }], mesurees, pasSu,
+// enCours }. Un conseil seulement : jamais bloquant. Pas su (null) ⇒ rien n'est dit sur cette photo.
+export function avisPhotos(verdicts) {
+  const aRevoir = []; let mesurees = 0, pasSu = 0, enCours = 0;
+  (Array.isArray(verdicts) ? verdicts : []).forEach((q, i) => {
+    if (q === undefined) { enCours++; return; }
+    if (!q) { pasSu++; return; }
+    mesurees++;
+    const mots = [];
+    if (q.v === V_QUALITE && q.sombre) mots.push('sombre');
+    if (q.v === V_QUALITE && q.flou) mots.push('floue');
+    if (q.taille && q.taille.petite) mots.push('petite');
+    if (mots.length) aRevoir.push({ i, mots, w: q.taille ? q.taille.w : null, h: q.taille ? q.taille.h : null });
+  });
+  return { aRevoir, mesurees, pasSu, enCours };
+}
 // Une photo signalée (102) : floue ou sombre, mesurée par CETTE version de la règle.
 export const photoDouteuse = (q) => !!(q && q.v === V_QUALITE && (q.flou || q.sombre));

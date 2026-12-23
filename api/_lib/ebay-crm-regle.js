@@ -128,24 +128,54 @@ export function cleExclusion(site, id) {
   if (s === 'vinted') return /^\d{1,20}$/.test(v) ? v : '';
   return /^[A-Za-z0-9_-]{1,64}$/.test(v) ? v.toLowerCase() : '';
 }
+// (23 déc., ext-mesure — Julien : « exclure un acheteur ») Une entrée Vinted peut porter `compte` : le n° du compte Vinted
+// du vendeur pour lequel l'exclusion vaut (SON choix « sur ce compte ») ; absent = sur TOUS ses comptes. Deux entrées du même
+// membre (une pour tous, une pour un compte) coexistent ; « réintégrer » retire celle qu'il touche.
+// <exclusion-membre-regle>
+function exclusionCompte(site, c) { const v = String(c == null ? '' : c).trim(); return site === 'vinted' && /^\d{1,20}$/.test(v) ? v : ''; }
+// La liste d'un site, PRÊTE pour UN compte (les entrées « tous » et celles de CE compte) ; `liste` illisible ⇒ null (pas su).
+function exclusPourCompte(liste, site, compte) {
+  if (!Array.isArray(liste)) return null;
+  const c = exclusionCompte(site, compte), out = new Set();
+  for (const e of liste) {
+    if (!e || e.site !== site) continue;
+    const id = String(e.id == null ? '' : e.id).trim();
+    if (!id) continue;
+    const ec = exclusionCompte(site, e.compte);
+    if (!ec || (c && ec === c)) out.add(site === 'vinted' ? id : id.toLowerCase());
+  }
+  return out;
+}
+// Ce membre Vinted est-il exclu pour CE compte ? true · false · null (liste pas lue, ou membre illisible : l'appelant S'ABSTIENT).
+function membreVintedExclu(liste, compte, membre) {
+  const m = String(membre == null ? '' : membre).trim();
+  if (!/^\d{1,20}$/.test(m)) return null;
+  const s = exclusPourCompte(liste, 'vinted', compte);
+  return s === null ? null : s.has(m);
+}
+// </exclusion-membre-regle>
 export function normaliserExclus(d) {
   const vus = new Set(), liste = [];
   for (const e of (Array.isArray(d && d.liste) ? d.liste : [])) {
     const id = cleExclusion(e && e.site, e && e.id);
-    if (!id || vus.has(e.site + ':' + id)) continue;
-    vus.add(e.site + ':' + id);
-    liste.push({ site: e.site, id, note: String((e && e.note) || '').slice(0, 120), le: Number.isSafeInteger(e && e.le) ? e.le : null });
+    const compte = exclusionCompte(e && e.site, e && e.compte);
+    const k = e && e.site + ':' + id + ':' + compte;
+    if (!id || vus.has(k)) continue;
+    vus.add(k);
+    liste.push({ site: e.site, id, ...(compte ? { compte } : {}), note: String((e && e.note) || '').slice(0, 120), le: Number.isSafeInteger(e && e.le) ? e.le : null });
   }
   return { version: 1, liste: liste.slice(0, 5000) };
 }
 // `exclus` : la ligne lue. `undefined` (pas su) ⇒ `null` : l'appelant ne fait RIEN ; `null` (ligne absente) = liste vide.
-export function estExclu(exclus, site, id) {
+// `compte` (Vinted) : l'exclusion « sur ce compte » ne vaut que pour lui ; sans compte, seules les entrées « tous » comptent.
+export function estExclu(exclus, site, id, compte = '') {
   if (exclus === undefined) return null;
   const c = cleExclusion(site, id);
   if (!c) return null;   // un identifiant illisible : on ne sait pas ⇒ l'appelant s'abstient
-  return normaliserExclus(exclus).liste.some((e) => e.site === site && e.id === c);
+  return exclusPourCompte(normaliserExclus(exclus).liste, site, compte).has(c);
 }
-export const exclusDuSite = (exclus, site) => new Set(normaliserExclus(exclus).liste.filter((e) => e.site === site).map((e) => e.id));
+export const exclusDuSite = (exclus, site, compte = '') => exclusPourCompte(normaliserExclus(exclus).liste, site, compte);
+export { exclusionCompte, exclusPourCompte, membreVintedExclu };
 
 // ── Ce qui interdit tout automatisme sur une commande ────────────────────────
 // `blocages` : { commandes:Set(orderId), annonces:Set(itemId) } — retours,

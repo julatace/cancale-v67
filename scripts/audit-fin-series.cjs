@@ -12,7 +12,8 @@
 //   F4 un geste seul (sans lot) garde SA notification ; une lecture du lot ratée ⇒ rien (503) ;
 //   F5 l'app : une série de plusieurs porte UN lot (le même sur chaque commande), un geste seul aucun ; le lot n'entre pas
 //      dans l'empreinte (l'extension accepte la commande telle qu'avant) ;
-//   F6 les favoris : « 23 messages envoyés aux favoris, 2 non envoyés ».
+//   F6 (23 déc.) les favoris : « Favoris : 12 messages envoyés · 2 non envoyés » + raison courte, UNE par lot, AUCUNE si rien
+//      n'est parti ni n'a échoué, les nombres du bilan serveur, cinq langues ; une série de republications en cinq langues.
 //   --mutations : chaque règle réaffaiblie ⇒ rouge.
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -26,7 +27,11 @@ const MUTATIONS = {
   'refus-muet': ['api/_lib/distance-notif.js', "...(coupe && !t.pas ? { discret: true } : {})", "...(coupe ? { discret: true } : {})"],
   'toujours-discret': ['api/_lib/distance-notif.js', "...(coupe && !t.pas ? { discret: true } : {})", "...({ discret: true })"],
   'lot-par-article': ['src/agir/porte.js', "avant: a.avant == null ? null : a.avant, lot });", "avant: a.avant == null ? null : a.avant, lot: lot && Math.random().toString(36).slice(2, 12) });"],
-  'favoris-sans-non': ['api/_lib/favoris.js', "aux favoris${non?`, ${non} non envoyé${non>1?'s':''}`:''}", "aux favoris"],
+  'favoris-sans-non': ['api/_lib/fin-lot-textes.js', "n.non ? `${T.non(n.non)}${n.raison ? sep + raisonCourte(n.raison, langue) : ''}` : null", "null"],
+  'favoris-rien-sonne': ['api/_lib/fin-lot-textes.js', "export const finFavorisDitQuelqueChose = (n) => !!n && ((n.envoyes || 0) > 0 || (n.echecs || 0) > 0 || (n.incertains || 0) > 0);", "export const finFavorisDitQuelqueChose = (n) => !!n;"],
+  'favoris-nombres-inventes': ['api/_lib/fin-lot-textes.js', "  const envoyes = ent(f.envoyes), interrompus = ent(f.interrompus), incertains = ent(f.incertains) || 0;", "  const envoyes = ent(f.envoyes) || 0, interrompus = ent(f.interrompus) ?? Math.max(0, (Number(f.total) || 0) - (Number(f.envoyes) || 0)), incertains = ent(f.incertains) || 0;"],
+  'favoris-par-message': ['api/_lib/favoris.js', "cle:'favoris-fin-'+String((fin&&fin.lot)||''),", "cle:'favoris-fin-'+Math.random(),"],
+  'favoris-sans-langue': ['api/_lib/favoris.js', ",redaction:{sorte:'finFavoris',nombres}", ""],
 };
 if (process.argv.includes('--mutations')) {
   let rouges = 0;
@@ -129,10 +134,37 @@ const imp = (f) => import(pathToFileURL(path.join(R, f)).href);
     await Porte.envoyerSerie('republier', 'republier', [{ site: 'vinted', compte: A, id: '9100', args: { id: '9100' }, num: '9' }]);
     dit(deposes.length === 1 && !deposes[0].lot, 'F5 un article seul : aucun lot (sa notification à lui)', JSON.stringify(deposes));
   });
+  // (23 déc., ext. 5.791, Julien : « une petite notif » à la fin d'un envoi aux favoris) LA VRAIE fonction de la route
+  // (`notifierFinFavoris`, appelée par `terminer` de api/_lib/favoris.js) sur des fins FABRIQUÉES par la vraie règle du bilan.
   await essaie('F6', async () => {
     const Fv = await imp('api/_lib/favoris.js');
-    const t = Fv.texteFinFavoris({ total: 25, envoyes: 23 });
-    dit(/23 messages envoyés aux favoris, 2 non envoyés/.test(t.body), 'F6 « 23 messages envoyés aux favoris, 2 non envoyés »', t.body);
+    const { bilanFavoris } = await imp('src/favorisProgression.js');
+    const Red = await imp('api/_lib/notif-redaction.js');
+    const job = (etat, raison) => ({ etat, ...(raison ? { raison } : {}), lot: 'lotfav01' });
+    const lot = [...Array(12)].map(() => job('envoye')).concat([job('refuse', 'texte_refuse'), job('refuse', 'texte_refuse')]);
+    const fin = (jobs, o = {}) => ({ lot: 'lotfav01', total: jobs.length, envoyes: jobs.filter((x) => x.etat === 'envoye').length, incertains: 0, interrompus: 0, interrompue: false, bilan: bilanFavoris(jobs), ...o });
+    const envoisF = [];
+    const envoyerF = async (p) => { envoisF.push(p); return { sent: p.discret ? 0 : 1 }; };
+    const finir = (f) => { try { P.oublierPrefsVues && P.oublierPrefsVues(); } catch (_) {} return Fv.notifierFinFavoris(O, f, { envoyer: envoyerF }); };
+    prefs = null;
+    await finir(fin(lot));
+    const p = envoisF[0] || {};
+    dit(envoisF.length === 1 && p.title === 'Favoris : 12 messages envoyés' && /^2 non envoyés : texte refusé par Vinted/.test(p.body || ''), 'F6 UNE notification « Favoris : 12 messages envoyés » / « 2 non envoyés : texte refusé par Vinted » (les nombres du bilan serveur)', JSON.stringify(envoisF));
+    dit(p.cat === 'favoris' && /vue=favoris/.test(decodeURIComponent(p.url || '')) && p.cle === 'favoris-fin-lotfav01' && p.redaction && p.redaction.sorte === 'finFavoris', 'F6 catégorie « favoris » (push_prefs), une clé par lot (jamais deux fois), le toucher ouvre le bilan des favoris', JSON.stringify(p));
+    const langues = ['fr', 'en', 'es', 'it', 'de'].map((l) => Red.rediger(p.redaction, { langue: l }));
+    dit(langues.every((t, k) => t && /12/.test(t.title) && /^2 /.test(t.body) && !/…/.test(t.title) && (k === 0 || !/envoyés|refusé par/.test(t.title + t.body))), 'F6 le même texte dans les 5 langues (sorte finFavoris), nombres gardés, titre jamais coupé', JSON.stringify(langues));
+    envoisF.length = 0;
+    await finir(fin([job('refuse', 'annonce_indisponible'), job('ignore')]));
+    await finir(fin([], { bilan: null, envoyes: null, interrompus: null, total: 6 }));
+    dit(envoisF.length === 0, 'F6 rien parti ni échoué (tout sauté, ou rien lu) : AUCUNE notification', JSON.stringify(envoisF));
+    envoisF.length = 0;
+    await finir(fin([...Array(3)].map(() => job('envoye'))));
+    dit(envoisF.length === 1 && envoisF[0].title === '✅ Favoris : 3 messages envoyés' && !envoisF[0].discret, 'F6 tout parti : « ✅ Favoris : 3 messages envoyés », elle sonne par défaut', JSON.stringify(envoisF));
+    envoisF.length = 0;
+    await finir(fin([], { bilan: null, envoyes: 5, interrompus: 1, total: 6 }));
+    dit(envoisF.length === 1 && /5 messages envoyés/.test(envoisF[0].title) && /^1 non envoyé/.test(envoisF[0].body), 'F6 sans bilan : les compteurs lus de la fin, rien d’inventé', JSON.stringify(envoisF));
+    const r = Red.rediger({ sorte: 'finLot', faits: 2, pas: 1, noms: [{ num: '103', raison: 'Vinted a refusé la photo' }] }, { langue: 'de' });
+    dit(r && /^2 neu eingestellt, 1 nicht erledigt$/.test(r.title) && /N°103/.test(r.body), 'F6 une série de republications dans la langue du compte (sorte finLot)', JSON.stringify(r));
   });
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
   console.log(ko ? '❌ audit-fin-series : rouge' : '✅ audit-fin-series : une série, une notification');

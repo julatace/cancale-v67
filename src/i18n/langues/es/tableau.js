@@ -80,6 +80,8 @@ export default {
   "tableau.vente.encours": "En curso",
   "tableau.etat.enligne": "En línea",
   "tableau.etat.masquee": "Oculta",
+  "tableau.etat.verification": "En revisión",
+  "egalite.verif.pourquoi": "Vinted revisa este anuncio antes de mostrarlo; aparecerá solo si se acepta.",
   "tableau.etat.pause": "En pausa",
   "tableau.etat.aconfirmer": "Sin revisar hace tiempo",
   "tableau.etat.brouillon": "Borrador",
