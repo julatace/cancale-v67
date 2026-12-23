@@ -33,6 +33,9 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import '${path.join(RACINE, 'src/natif/jetons.css').replace(/\\/g, '/')}';
 import GaleriePhotos from '${path.join(RACINE, 'src/natif/GaleriePhotos.jsx').replace(/\\/g, '/')}';
+import { ajouterTextes } from '${path.join(RACINE, 'src/i18n/index.js').replace(/\\/g, '/')}';
+import fr from '${path.join(RACINE, 'src/i18n/langues/fr.js').replace(/\\/g, '/')}';
+ajouterTextes({ fr });   // les textes de l'app (l'app les charge au démarrage ; le banc monte le composant seul)
 const q = new URLSearchParams(location.search);
 const n = Number(q.get('n') || 8), ko = q.get('ko');
 const photos = Array.from({ length: n }, (_, i) => '/photo/' + (String(i) === ko ? 'absente' : i) + '.svg');
