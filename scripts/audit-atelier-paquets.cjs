@@ -41,14 +41,7 @@ const MUTATIONS = {
 };
 
 async function charger(mutation) {
-  const lireBrut = (rel) => fs.readFileSync(path.join(R, rel), 'utf8');
-  const tmp0 = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-atv-'));
-  // (23 déc., intégration IA) l'arbre réel src/ + api/_lib : iaNavigateur lit la porte d'offre (src/abonnement/porteIa.js →
-  // api/_lib/plan-regle.js `iaPermise`).
-  const tmp = path.join(tmp0, 'src'); fs.mkdirSync(tmp, { recursive: true });
-  fs.cpSync(path.join(R, 'api', '_lib'), path.join(tmp0, 'api', '_lib'), { recursive: true });
-  fs.mkdirSync(path.join(tmp, 'abonnement'), { recursive: true });
-  fs.writeFileSync(path.join(tmp, 'abonnement', 'porteIa.js'), lireBrut('src/abonnement/porteIa.js'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-atv-'));
   const lire = (rel) => { let s = fs.readFileSync(path.join(R, rel), 'utf8'); const m = mutation && MUTATIONS[mutation]; if (m && m[0] === rel) { if (!s.includes(m[1])) throw new Error('mutation non appliquée : ' + mutation); s = s.replace(m[1], m[2]); } return s; };
   fs.mkdirSync(path.join(tmp, 'atelier'), { recursive: true }); fs.mkdirSync(path.join(tmp, 'depot'), { recursive: true });
   fs.writeFileSync(path.join(tmp, 'atelier', 'paquets.js'), lire('src/atelier/paquets.js'));
@@ -66,13 +59,13 @@ async function charger(mutation) {
   fs.writeFileSync(path.join(tmp, 'publier', 'defauts.js'), fs.readFileSync(path.join(R, 'src', 'publier', 'defauts.js'), 'utf8'));   // module pur, sans import
   // iaNavigateur.js lit etatEnLigne (pack-ia) : ici « pas su » (null), ce banc ne juge que l'IA de Chrome (faux modèle).
   fs.writeFileSync(path.join(tmp, 'iaEnLigne.js'), 'export const etatEnLigne = () => null;\n');
-  fs.writeFileSync(path.join(tmp0, 'package.json'), '{"type":"module"}');
+  fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
   const P = await import(pathToFileURL(path.join(tmp, 'atelier', 'paquets.js')).href);
   const I = await import(pathToFileURL(path.join(tmp, 'atelier', 'iaFiche.js')).href);
   const N = await import(pathToFileURL(path.join(tmp, 'atelier', 'reconnue.js')).href);
   const NAV = await import(pathToFileURL(path.join(tmp, 'iaNavigateur.js')).href);
-  // « pas su » ferme l'IA : le banc publie une offre qui la comprend (19,99 €).
-  if (typeof NAV.poserPlanIA === 'function') NAV.poserPlanIA('pro');
+  // (23 déc.) un plan AVEC IA (19,99 €) : la porte du plan (« pas su » fermé) est jugée par audit-ia-offre-extension.
+  NAV.poserPorteIA(() => true);
   return { P, I, N, NAV, atelier: lire('src/atelier/Atelier.jsx'), regles: fs.readFileSync(path.join(R, 'src', 'depot', 'regles.js'), 'utf8') };
 }
 

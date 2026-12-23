@@ -30,6 +30,9 @@ async function controles(racine) {
   const imp = async (rel) => import(pathToFileURL(path.join(racine, rel)).href + '?t=' + Date.now() + Math.random());
   let S, H, P, A;
   try {
+    // (23 déc.) « pas su » ferme l'IA : le banc publie un plan avec IA (19,99 €) avant de juger le modèle.
+    await import(pathToFileURL(path.join(racine, 'src/abonnement/porteIa.js')).href);
+    (await import(pathToFileURL(path.join(racine, 'src/abonnement/etatAbonnement.js')).href)).publierAbonnement({ ok: true, plan: 'pro', acces: true, statut: 'active' });
     S = await imp('src/iaConseils/signauxArnaque.js');
     H = await imp('src/iaConseils/meilleuresHeures.js');
     P = await imp('src/iaConseils/meilleurePhoto.js');
@@ -195,8 +198,6 @@ async function controles(racine) {
   const dir = path.join(racine, 'src/iaConseils');
   const sources = fs.readdirSync(dir).filter((f) => /\.(js|jsx)$/.test(f)).map((f) => fs.readFileSync(path.join(dir, f), 'utf8').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')).join('\n');
   ok('I1', !/\bfetch\s*\(|\/api\/ai\b|XMLHttpRequest|iaEnLigne|sendBeacon/.test(sources), 'aucun appel réseau ni route d’IA en ligne dans src/iaConseils');
-  // (23 déc., intégration IA) « pas su » ferme l'IA (plan-regle.js `iaPermise`) : le banc publie une offre qui la comprend (19,99 €).
-  { const PO = await import(pathToFileURL(path.join(racine, 'src/abonnement/porteIa.js')).href); if (typeof PO.poserPlanIA === 'function') PO.poserPlanIA('pro'); }
   let reseau = 0; const fetch0 = global.fetch; global.fetch = () => { reseau++; return Promise.reject(new Error('interdit')); };
   try {
     const sansModele = await A.avisArnaqueChrome('x1', [{ t: 'urgent', deMoi: false }], { w: {} });

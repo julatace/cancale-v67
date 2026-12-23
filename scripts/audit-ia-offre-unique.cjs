@@ -2,8 +2,8 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  audit-ia-offre-unique — UNE SEULE RÈGLE D'OFFRE POUR L'IA (23 déc. 2026, intégration des branches IA)
 //  La porte est `iaPermise` (api/_lib/plan-regle.js, lue dans `OFFRE_MINIMALE.ia`) ; tout le reste en DÉRIVE :
-//    · l'app : `iaPermiseParOffre` (src/iaNavigateur.js) et `iaOuverte` (src/abonnement/porteIa.js), plan posé par
-//      `publierAbonnement` via `planIaDe(réponse du serveur)` ;
+//    · l'app : `iaPermiseParOffre` (src/iaNavigateur.js) = la porte que pose `iaOuverte` (src/abonnement/porteIa.js) :
+//      le plan COURANT (planVentes ← réponse du serveur), et l'abonné d'avant sans plan par `planIaDe` ;
 //    · le serveur : `droitsDuPlan(plan).ia`, `droitsIa` (IA en ligne, api/_lib/ia-en-ligne.js) ;
 //    · « Publier tout seul » : `publierSeulDansOffre` (src/publier/publierSeul.js).
 //  Grille du 22 déc. : FERMÉE au Gratuit, à 9,99 € (`extension`) et à « pas su » ; OUVERTE à 19,99 € (`pro`), 24,99 €
@@ -35,9 +35,11 @@ const MUTATIONS = [
   ['Publier tout seul sur sa propre liste', 'src/publier/publierSeul.js', '  return iaPermise(plan) ? Object.freeze({ ok: true, raison: null })', "  return plan !== 'gratuit' ? Object.freeze({ ok: true, raison: null })"],
   ['porte du banc PRÊT retirée', 'api/_lib/ia-en-ligne.js', '      if (!iaOuverteDe(v, deps.modele || MODELE_DEFAUT)) return repondre(res, 503, PAS_PRETE);\n', ''],
   ['route : propriétaire oublié', 'api/_lib/ia-en-ligne.js', 'droitsIa({ abonnement: ab, maintenant, proprietaire: await proprietaireDe(deps, u.id) })', 'droitsIa({ abonnement: ab, maintenant })'],
-  ['app : « pas su » ouvert', 'src/abonnement/porteIa.js', '  try { return iaPermise(plan); } catch (_) { return false; }', '  try { return plan == null || iaPermise(plan); } catch (_) { return true; }'],
-  ['app : liste recopiée', 'src/iaNavigateur.js', 'export const iaPermiseParOffre = (plan = planIACourant()) => iaOuverte(plan);', "export const iaPermiseParOffre = (plan = planIACourant()) => !['gratuit', 'extension'].includes(plan);"],
-  ['app : plan posé sans planIaDe', 'src/abonnement/etatAbonnement.js', "poserPlanIA(planIaDe(x && typeof x === 'object' ? { ...x, proprietaire: x.proprietaire === true || e.etat === 'proprietaire' } : null));", "poserPlanIA(x && typeof x === 'object' ? x.plan : null);"],
+  ['app : « pas su » ouvert', 'src/abonnement/porteIa.js', "    if (iaPermise(r && r.plan)) return true;", "    if (!r || r.plan == null || iaPermise(r.plan)) return true;"],
+  ['app : abonné d’avant fermé', 'src/abonnement/porteIa.js', "    return !!x && typeof x === 'object' && x.ok !== false && x.plan == null && x.proprietaire !== true && iaPermise(planIaDe(x));", '    return false;'],
+  ['app : porte pas posée ⇒ ouverte', 'src/iaNavigateur.js', 'let _porteIA = () => false;', 'let _porteIA = () => true;'],
+  ['app : porte ignorée', 'src/iaNavigateur.js', 'export const iaPermiseParOffre = () => { try { return _porteIA() === true; } catch (_) { return false; } };', 'export const iaPermiseParOffre = () => true;'],
+  ['app : porte non posée par porteIa', 'src/abonnement/porteIa.js', 'poserPorteIA(iaOuverte);', ''],
 ];
 
 const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map((l) => l.replace(/(^|[^:'"`\\])\/\/.*$/, '$1')).join('\n');
@@ -114,15 +116,20 @@ async function jouer(racine) {
   ok(o({ plan: 'pro' }) && o({ plan: 'illimite' }) && o({ plan: 'solo' }) && o({ plan: null, proprietaire: true }) && o({ plan: null, planRaison: 'cgv-anterieures' }), 'Publier tout seul : ouvert là où l’IA l’est');
   ok(!o({ plan: 'extension' }) && !o({ plan: 'gratuit' }) && !o({ plan: null }) && !PS.publierSeulDansOffre(null).ok, 'Publier tout seul : fermé à 9,99 €, au gratuit, à « pas su »');
 
-  // 5. L'app : la porte posée par la réponse du serveur, fermée sans elle.
+  // 5. L'app : la porte posée par src/abonnement/porteIa.js (plan COURANT de planVentes ← réponse du serveur), fermée sans elle.
   try {
     ia = await import(pathToFileURL(f('src/iaNavigateur.js')).href);
-    abo = await import(pathToFileURL(f('src/abonnement/etatAbonnement.js')).href);
     const faux = { LanguageModel: { create: async () => ({ prompt: async () => '{}', destroy() {} }), availability: async () => 'available' } };
-    const cas = [[{ plan: 'pro', acces: true, statut: 'active' }, true], [{ plan: 'illimite', acces: true, statut: 'active' }, true],
-      [{ plan: 'extension', acces: true, statut: 'active' }, false], [{ plan: 'gratuit', acces: true }, false],
+    ok(ia.apiModele(faux) === null && ia.iaPermiseParOffre() === false, 'app : porte pas encore posée ⇒ fermée');
+    await import(pathToFileURL(f('src/abonnement/porteIa.js')).href);
+    abo = await import(pathToFileURL(f('src/abonnement/etatAbonnement.js')).href);
+    ok(ia.iaPermiseParOffre() === false, 'app : porte posée, aucune réponse du serveur ⇒ fermée (pas su)');
+    // (une réponse illisible ne change pas la dernière règle sûre de planVentes : elle n'est donc pas rejouée après un plan lu)
+    const cas = [[{ plan: null, planRaison: 'sans-abonnement', acces: true }, false], [{ plan: 'pro', acces: true, statut: 'active' }, true],
+      [{ plan: 'extension', acces: true, statut: 'active' }, false], [{ plan: 'illimite', acces: true, statut: 'active' }, true],
+      [{ plan: 'gratuit', acces: true }, false], [{ plan: 'solo', acces: true, statut: 'active' }, true],
       [{ plan: 'extension', proprietaire: true, acces: true }, true], [{ plan: null, planRaison: 'cgv-anterieures', acces: true, statut: 'active' }, true],
-      [{ plan: null, planRaison: 'sans-abonnement', acces: true }, false], [null, false]];
+      [{ plan: null, planRaison: 'stripe-muet', acces: true }, false]];
     for (const [x, attendu] of cas) {
       abo.publierAbonnement(x);
       ok((ia.apiModele(faux) === faux.LanguageModel) === attendu, `app, réponse ${JSON.stringify(x)} : IA ${attendu ? 'ouverte' : 'fermée'}`);

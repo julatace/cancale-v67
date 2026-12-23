@@ -99,6 +99,8 @@ import { bilanMoisVendeur, partBilan, prendrePartBilan, rendrePartBilan, ID_CHOI
 // (15 nov., lot argent-plus) Le bilan de fin de mois en NOTIFICATION, et les seuils de l'année (80 % puis 100 %).
 import { passeBilanMoisPush, passeSeuilsPush, ID_BILAN_PUSH, ID_SEUILS, MAIN_ARGENT } from './_lib/argent-passes.js';
 import { envoyerSmtp } from './_lib/smtp.js';
+import { passagePartenaires } from './_lib/partenaires-connect.js';   // (22 déc.) créateurs : premier mois, versements Connect
+import { listeAVerser } from './_lib/parrainage-gains.js';
 import { lireMentions } from './_lib/mentions-legales.js';
 // (5 nov.) « Compte Vinted pas relu » : la règle (api/_lib/comptes-a-relire.js).
 // (8 nov.) Un compte qui n'arrive plus ALORS QUE l'extension travaille : la règle (api/_lib/garde-capture.js).
@@ -2594,6 +2596,26 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // relues une à une (une annulation gagne), la même fonction d'effacement, bornées par passage.
     let suppressionsPrevues = null;
     if (globales && !soir && !reveil) { try { suppressionsPrevues = await passageSuppressionsPrevues({ maintenant: debutCron }); } catch (e) { suppressionsPrevues = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    // (22 déc.) LES CRÉATEURS PARTENAIRES : la règle du premier mois (préavis J-7, fermeture et pause du code à
+    // l'échéance, une phrase sobre à l'adresse de SON compte VRM) puis les versements Stripe Connect — seulement si
+    // Julien a allumé `partenaire_versement_auto` (api/_lib/partenaires-connect.js). Des nombres dans la réponse.
+    let partenairesPassage = null;
+    if (globales && !soir && !reveil) {
+      try {
+        partenairesPassage = await passagePartenaires({ maintenant: debutCron,
+          envoyerMail: async (owner, sujet, texte) => {
+            const cfg = configurationRelances(process.env);
+            if (!cfg.pret) return false;
+            const adr = await adresseDuCompte(owner);
+            if (!adr || adr.etat !== 'ok') return false;
+            const v = await envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE,
+              de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: adr.email, sujet, texte, entetes: { 'Auto-Submitted': 'auto-generated' } });
+            return !!v && (v.issue === 'envoye' || v.issue === 'incertain');
+          },
+          listeParrains: async () => { const l = await listeAVerser(debutCron); return l && l.corps && l.corps.ok && l.corps.installe ? { ok: true, parrains: (l.corps.parrains || []).map((x) => ({ parrain: x.parrain, centimes: x.centimes })) } : { ok: false }; },
+        });
+      } catch (e) { partenairesPassage = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; }
+    }
     // (22 déc., « gratuits légers ») Les Gratuits sans utilisation depuis 3 mois : ÉTEINT tant que Julien n'a pas posé
     // `vrm_reglages.effacement_gratuits` ('simulation' : compte seulement ; '1' : réel). Éteint ⇒ une seule lecture.
     let effacementGratuits = null;
@@ -2648,7 +2670,7 @@ async function passageDuCron(req, res, moment, bailEtat) {
     if (partPrise.part > 0 && compteurBilan.reste > 0) { try { await rendrePartDuPassage(partPrise, compteurBilan.reste); } catch (_) {} }
     res.status(echecs ? 500 : 200).json({ ok: !echecs, ...(bailEtat === 'pas-su' ? { bail: 'pas-su' } : {}), ...(soir ? { moment: 'soir', ...(horaire ? { passage: 'heure' } : {}) } : reveil ? { moment: 'reveil' } : {}), vendeurs: owners.length, echecs,
       lot: { traites: lot.traites, dejaFaits: lot.dejaFaits, restants: lot.restants, prioritaires: lot.prioritaires, budgetAtteint: lot.budgetAtteint, reportes: lot.reportes, curseur: lot.curseur },
-      bilans, ...(sondes ? { sondes } : {}), ...(sondeCaptures ? { sondeCaptures: { fait: !!sondeCaptures.fait, problemes: sondeCaptures.problemes || 0, envoye: !!sondeCaptures.envoye, ...(sondeCaptures.raison ? { raison: sondeCaptures.raison } : {}) } } : {}), ...(sauvegarde ? { sauvegarde } : {}), ...(relances ? { relances } : {}), ...(rappelsPrelevement ? { rappelsPrelevement } : {}), ...(parrainsDisponibles ? { parrainsDisponibles } : {}), ...(cycleMails ? { cycleMails } : {}), ...(inscritsMails ? { inscritsMails } : {}), ...(veille ? { veille } : {}), ...(alertesPlantages ? { alertesPlantages } : {}), ...(purgeErreurs ? { purgeErreurs } : {}), ...(pilotage ? { pilotage } : {}), ...(purgeHtml ? { purgeHtml } : {}), ...(lenteurs ? { lenteurs } : {}), ...(purgeMesures ? { purgeMesures } : {}), ...(clientsPartis ? { clientsPartis } : {}), ...(suppressionsPrevues ? { suppressionsPrevues } : {}), ...(effacementGratuits ? { effacementGratuits } : {}), ...(controleInst ? { controleInstallation: controleInst } : {}) });
+      bilans, ...(sondes ? { sondes } : {}), ...(sondeCaptures ? { sondeCaptures: { fait: !!sondeCaptures.fait, problemes: sondeCaptures.problemes || 0, envoye: !!sondeCaptures.envoye, ...(sondeCaptures.raison ? { raison: sondeCaptures.raison } : {}) } } : {}), ...(sauvegarde ? { sauvegarde } : {}), ...(relances ? { relances } : {}), ...(rappelsPrelevement ? { rappelsPrelevement } : {}), ...(parrainsDisponibles ? { parrainsDisponibles } : {}), ...(cycleMails ? { cycleMails } : {}), ...(inscritsMails ? { inscritsMails } : {}), ...(veille ? { veille } : {}), ...(alertesPlantages ? { alertesPlantages } : {}), ...(purgeErreurs ? { purgeErreurs } : {}), ...(pilotage ? { pilotage } : {}), ...(purgeHtml ? { purgeHtml } : {}), ...(lenteurs ? { lenteurs } : {}), ...(purgeMesures ? { purgeMesures } : {}), ...(clientsPartis ? { clientsPartis } : {}), ...(suppressionsPrevues ? { suppressionsPrevues } : {}), ...(effacementGratuits ? { effacementGratuits } : {}), ...(partenairesPassage ? { partenairesPassage } : {}), ...(controleInst ? { controleInstallation: controleInst } : {}) });
   } catch (e) {
     // Une tâche planifiée qui répond 200 sur une panne n'apparaît nulle part :
     // le tableau de bord la compte réussie, et les rappels d'expédition

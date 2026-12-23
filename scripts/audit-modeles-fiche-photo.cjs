@@ -18,7 +18,7 @@ const RACINE = path.join(__dirname, '..');
 async function charger(racine) {
   const imp = async (rel) => { try { return await import(pathToFileURL(path.join(racine, rel)).href + '?t=' + Date.now() + Math.random()); } catch (e) { return { __erreur: String(e && e.message || e).slice(0, 200) }; } };
   // (23 déc., intégration IA) « pas su » ferme l'IA (plan-regle.js `iaPermise`) : le banc publie une offre qui la comprend (19,99 €).
-  try { const PO = await import(pathToFileURL(path.join(racine, 'src/abonnement/porteIa.js')).href); if (typeof PO.poserPlanIA === 'function') PO.poserPlanIA('pro'); } catch (_) {}
+  try { (await import(pathToFileURL(path.join(racine, 'src/iaNavigateur.js')).href)).poserPorteIA(() => true); } catch (_) {}
   return { S: await imp('src/modelesSite.js'), D: await imp('src/modelesDescription.js'), P: await imp('src/fichePhoto/regles.js') };
 }
 const lire = (racine, rel) => { try { return fs.readFileSync(path.join(racine, rel), 'utf8'); } catch (_) { return ''; } };

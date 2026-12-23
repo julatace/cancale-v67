@@ -1,6 +1,4 @@
 import { localeCourante } from '../i18n/index.js';
-import { poserPlanIA } from './porteIa.js';
-import { planIaDe } from '../../api/_lib/plan-regle.js';
 // ═══════════════════════════════════════════════════════════════════════════
 // L'ABONNEMENT, LU DU SERVEUR — UNE règle d'affichage (8 nov., « abonnement
 // propre »). Julien : « des vendeurs vont payer — fais tout ».
@@ -130,9 +128,6 @@ export function publierAbonnement(x) {
   _abo = x;
   const e = etatAbonnement(x);
   poserLectureSeule(e.lectureSeule === true);
-  // (22 déc. ; 23 déc., intégration IA) Le plan de l'IA d'après la réponse du serveur (plan-regle.js `planIaDe`) : Gratuit et
-  // 9,99 € sans IA ; le propriétaire et l'abonné d'avant jamais bridés ; « pas su » ⇒ fermée.
-  poserPlanIA(planIaDe(x && typeof x === 'object' ? { ...x, proprietaire: x.proprietaire === true || e.etat === 'proprietaire' } : null));
   _ecoutes.forEach((f) => { try { f(x); } catch (_) {} });
 }
 export const abonnementPublie = () => _abo;

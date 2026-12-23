@@ -44,7 +44,9 @@ function charger(racine) {
   fs.writeFileSync(entree, `export * as rep from ${JSON.stringify(path.join(racine, 'src/reponseNavigateur.js'))};
 export * as nav from ${JSON.stringify(path.join(racine, 'src/iaNavigateur.js'))};
 export * as rr from ${JSON.stringify(path.join(racine, 'src/reponsesRapides.js'))};
-export * as sur from ${JSON.stringify(path.join(racine, 'src/messageSur.js'))};`);
+export * as sur from ${JSON.stringify(path.join(racine, 'src/messageSur.js'))};
+export * as abo from ${JSON.stringify(path.join(racine, 'src/abonnement/etatAbonnement.js'))};
+export * as porte from ${JSON.stringify(path.join(racine, 'src/abonnement/porteIa.js'))};`);
   const out = path.join(dir, 'b.cjs');
   esbuild.buildSync({ entryPoints: [entree], bundle: true, platform: 'node', format: 'cjs', outfile: out, logLevel: 'silent', nodePaths: [NM] });
   return require(out);
@@ -189,6 +191,8 @@ async function juger(racine, bavard = true) {
     try { M = charger(racine); } catch (e) { dit(false, 'D les modules se chargent', e.message); }
     if (M) {
       const { rep: P, nav: N, sur: S } = M;
+      // (23 déc.) « pas su » ferme l'IA : le banc publie un plan avec IA (19,99 €) avant de juger le modèle.
+      if (M.abo && M.abo.publierAbonnement) M.abo.publierAbonnement({ ok: true, plan: 'pro', acces: true, statut: 'active' });
       const sur = (t) => !S.risquesMessage(String(t || ''), 'vinted').length;
       const msgs = [{ deMoi: false, texte: 'Bonjour, elle taille comment ?' }];
       const faux = (sortie) => ({ LanguageModel: { availability: async () => 'available', create: async () => ({ prompt: async () => sortie, destroy() {} }) } });

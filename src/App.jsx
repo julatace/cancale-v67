@@ -2360,7 +2360,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.761.0';
+const EXT_ATTENDUE = '5.772.0';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -32193,8 +32193,18 @@ function exemplesActuels() {
 }
 function useExemplesVendeur() { useProfilVendeur(); return exemplesActuels(); }
 // Ouvre Stripe (paiement ou gestion). Rend un message à afficher si ça échoue.
+// (22 déc.) « Code créateur » tapé au paiement (la voie sans traceur, CaseCgv `avecCode`) : présenté au serveur JUSTE
+// avant Stripe ; il décide (refus dit, rien de payé). Un compte déjà rattaché ne change jamais (`deja-rattache` passe).
+const CODE_CREATEUR_TAPE = { v: '' };
 async function ouvrirStripe(mode, extra) {
   if (refusHorsLigne('paiement')) return tr('horsligne.interdit.paiement');
+  if (mode === 'checkout' && CODE_CREATEUR_TAPE.v) {
+    try {
+      const rr = await fetch('/api/compte?mode=partenaire', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: 'rattacher', code: CODE_CREATEUR_TAPE.v }) });
+      const jj = await rr.json().catch(() => ({}));
+      if (!rr.ok && !(jj && jj.raison === 'deja-rattache')) return (jj && jj.message) || tr('partenaires.codeCreateur.refus');
+    } catch (_) { return tr('cx.reseau.coupe'); }
+  }
   try {
     const r = await fetch(`/api/compte?mode=${mode}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify(mode === 'checkout' ? { ...(extra || {}), langue: langueCourante() } : (extra || {})) });   // (7 déc., accueil-parfait) Stripe dans la langue de VRM
     const j = await r.json().catch(() => ({}));
@@ -32225,8 +32235,10 @@ const prixLisible = (p) => p ? `${Number(p.montant).toLocaleString(localeCourant
 // en 14 jours, L221-28 1°) : le droit reste, au prorata — article 5 des CGV.
 // `cases` = { cgv, acces } ; « S'abonner » exige les deux (`casesCgvCochees`).
 const casesCgvCochees = (c) => !!(c && c.cgv && c.acces);
-function CaseCgv({ cases, onChange }) {
+function CaseCgv({ cases, onChange, avecCode }) {
   const c = cases || {};
+  const [code, setCode] = React.useState(CODE_CREATEUR_TAPE.v);
+  const [voirCode, setVoirCode] = React.useState(!!CODE_CREATEUR_TAPE.v);
   const pose = (k) => (ev) => onChange({ ...c, [k]: ev.target.checked });
   const ligne = { display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, color: C.text, marginTop: 10, lineHeight: 1.45, cursor: 'pointer' };
   const boite = { marginTop: 2, width: 16, height: 16, flex: '0 0 auto' };
@@ -32239,6 +32251,14 @@ function CaseCgv({ cases, onChange }) {
       <input type="checkbox" checked={!!c.acces} onChange={pose('acces')} style={boite}/>
       <span>Je demande l'accès immédiat, avant la fin des 14 jours de rétractation : si je me rétracte ensuite, seule la période déjà écoulée reste due (<a href="/legal/retractation.html" target="_blank" rel="noopener noreferrer" style={{ color: C.text }}>formulaire de rétractation</a>).</span>
     </label>
+    {avecCode ? (voirCode ? (
+      <label data-code-createur-paiement="" style={{ ...ligne, flexDirection: 'column', gap: 6, cursor: 'auto' }}>
+        <span>{tr('partenaires.codeCreateur.champ')} <span style={{ color: C.muted }}>{tr('auth.champ.facultatif')}</span></span>
+        <input type="text" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={16} placeholder={tr('partenaires.codeCreateur.exemple')} value={code}
+          onChange={(ev) => { const v = ev.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16); CODE_CREATEUR_TAPE.v = v; setCode(v); }}
+          style={{ minHeight: 44, padding: '0 12px', borderRadius: 10, border: `1px solid ${C.border}`, background: 'transparent', color: C.text, font: 'inherit', fontSize: 16 }}/>
+      </label>
+    ) : <button type="button" className="sb-lien" style={{ minHeight: 44, marginTop: 6 }} onClick={() => setVoirCode(true)} data-code-createur-paiement-ouvrir="">{tr('partenaires.codeCreateur.ouvrir')}</button>) : null}
   </>);
 }
 // ⟦→ ecrans/Reglages.jsx #40⟧
@@ -32367,7 +32387,7 @@ function AbonnementRequis({ info }) {
             que la carte de Paramètres) : jamais annoncé s'il ne peut pas être tenu. */}
         {!impaye && !paiementFerme && info && info.essaiDispo && <div data-porte-essai="" style={{ fontSize: 12, color: C.muted, marginTop: 6, lineHeight: 1.5 }}>Essai gratuit <b>une seule fois</b> — par adresse e-mail et par compte Vinted. Ta carte n'est débitée qu'après {info.essaiJours || ESSAI_JOURS_PN} jours ; tu peux résilier avant sans rien payer.</div>}
         {!paiementFerme && info && info.modeTest && <div style={{ fontSize: 12, color: C.muted, marginTop: 8 }}>Mode test : aucune vraie carte n'est débitée.</div>}
-        {!impaye && !paiementFerme && <CaseCgv cases={cases} onChange={setCases}/>}
+        {!impaye && !paiementFerme && <CaseCgv cases={cases} onChange={setCases} avecCode/>}
         {!paiementFerme && (
           <Bouton variante="primaire" plein disabled={occupe || (!impaye && !cgv)} data-sabonner="" onClick={agir}  style={{ marginTop: 18 }} title={!impaye && !cgv ? 'Coche d’abord les conditions de vente' : undefined}>
             {occupe ? 'Ouverture du paiement…' : (impaye ? 'Mettre à jour ma carte' : info && info.essaiDispo ? `Commencer l'essai gratuit de ${info.essaiJours || ESSAI_JOURS_PN} jours` : "S'abonner")}

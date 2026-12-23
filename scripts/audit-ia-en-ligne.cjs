@@ -239,8 +239,9 @@ async function juger(racine, bavard = true) {
 
       // R2
       { const cas = [['Gratuit (aucun abonnement)', null], ['Extension', actif('extension')], ['essai Stripe', { plan: 'pro', statut: 'trialing', fin_periode: FIN }],
-        ['abonnement échu', { plan: 'pro', statut: 'active', fin_periode: '2026-12-01T00:00:00Z' }], ['impayé', { plan: 'illimite', statut: 'past_due', fin_periode: FIN }],
-        ['ancien Solo', actif('solo')]];
+        ['abonnement échu', { plan: 'pro', statut: 'active', fin_periode: '2026-12-01T00:00:00Z' }], ['impayé', { plan: 'illimite', statut: 'past_due', fin_periode: FIN }]];
+        // (23 déc., intégration IA) l'ancien Solo n'est plus refusé : règle d'offre UNIQUE (`iaPermise`), abonnés d'avant jamais
+        // bridés — il a les quantités de 19,99 € (audit-ia-offre-unique, « IA en ligne : ancien solo payé ⇒ crédits »).
         let i = 10;
         for (const [nom, ab] of cas) {
           const o = uid(++i); if (ab) abos.set(o, ab);
@@ -482,6 +483,8 @@ async function juger(racine, bavard = true) {
     fs.writeFileSync(path.join(dir, 'e.js'), `export * as nav from ${JSON.stringify(path.join(racine, 'src/iaNavigateur.js'))};\nexport * as el from ${JSON.stringify(path.join(racine, 'src/iaEnLigne.js'))};`);
     esbuild.buildSync({ entryPoints: [path.join(dir, 'e.js')], bundle: true, platform: 'node', format: 'cjs', outfile: path.join(dir, 'b.cjs'), logLevel: 'silent', nodePaths: [NM] });
     const { nav, el } = require(path.join(dir, 'b.cjs'));
+    // (23 déc.) « pas su » ferme l'IA de Chrome (porte du plan, audit-ia-offre-unique) : ici un plan qui la comprend (19,99 €).
+    if (typeof nav.poserPorteIA === 'function') nav.poserPorteIA(() => true);
     fs.rmSync(dir, { recursive: true, force: true });
     const credit = { ok: true, actif: true, branche: true, illimite: false, annonces: { utilise: 3, total: 25 }, reponses: { utilise: 500, total: 500 } };
     const c = [

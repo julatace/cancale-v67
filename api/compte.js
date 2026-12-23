@@ -153,7 +153,10 @@ import { codeDe, suiviDe, parrainageOuvert, rattacher, factureFilleulPayee, aper
 // (api/_lib/parrainage-gains.js, règle api/_lib/parrainage-regle.js, migration 049).
 import { gainFacturePayee, annulerGains, reglerGains, parrainDe, vueGains, regleAffichee, poserChoix, poserIban, listeAVerser, noterVerseParrain, remiseFilleul, lireMontrer, poserMontrer, vueParrainAdmin, suivreOffreDuFilleul } from './_lib/parrainage-gains.js';
 import { annoncerGain } from './_lib/parrainage-suivi.js';   // (22 déc.) « Ton filleul a payé » : une notification par facture
-import { rattacherPartenaire, commissionFacturePayee, annulerCommissions, vuePartenaire, listeAdmin, csvAdmin, actionAdmin, couponDuFilleul, rattacheAUnPartenaire, enregistrerClic } from './_lib/partenaires.js';
+import { COUPON_FILLEUL } from './_lib/parrainage-regle.js';   // (22 déc.) la remise du filleul, candidate de `meilleureRemise`
+import { rattacherPartenaire, commissionFacturePayee, annulerCommissions, vuePartenaire, listeAdmin, csvAdmin, actionAdmin, couponDuFilleul, remiseCodePartenaire, rattacheAUnPartenaire, enregistrerClic, ouvrirAccesCreateur, csvDuJeton } from './_lib/partenaires.js';
+import { lienConnectCreateur, lienConnectParrain, etatConnectParrain, reglerTransfertSuspens } from './_lib/partenaires-connect.js';   // (22 déc.) Stripe Connect
+import { meilleureRemise } from './_lib/partenaires-suivi.js';   // (22 déc.) une remise, la meilleure, jamais deux
 // (9 nov.) Solo et Pro : la règle (api/_lib/plan-regle.js, la même que l'app).
 // (19 déc., offres 20/25) Solo = UNE plateforme (`META_PLATEFORME`), Pro = toutes ; le compte de plus n'existe plus.
 import { illimiteOuvertAuxClients, planDeLAbonnement, plateformeDansOffre, prochainChangement, PLAN_PRO, PLAN_SOLO, PLAN_EXTENSION, PLAN_GRATUIT, CLE_PRIX_SOLO, CLE_PRIX_PRO, CLE_PRIX_SOLO_ANNUEL, CLE_PRIX_PRO_ANNUEL, CLE_PRIX_EXTENSION, CLE_PRIX_EXTENSION_ANNUEL, MOIS_PAYES_ANNUEL, NOMS_PLATEFORMES_SOLO, META_PLATEFORME, plateformeValide, PRIX_PRO_CENTIMES, PRIX_EXTENSION_CENTIMES, PLATEFORMES_EXTENSION, droitsDuPlan, PLANS_PAYANTS, LIMITES_OFFRES, PLANS_UNE_PLATEFORME, PLAN_ILLIMITE, CLE_PRIX_ILLIMITE, CLE_PRIX_ILLIMITE_ANNUEL, PRIX_ILLIMITE_CENTIMES, PRIX_ANNUEL_CENTIMES } from './_lib/plan-regle.js';
@@ -1337,22 +1340,37 @@ async function checkout(req, res) {
   // inchangée : 20 % de chaque facture réellement payée).
   if (veutAnnuel) { params.metadata.vrm_formule = 'annuel'; params.subscription_data.metadata.vrm_formule = 'annuel'; }
   if (!(ligne && ligne.client_stripe) && !veutAnnuel) {
+    // (22 déc., décision de Julien) Tout abonné venu par un code (interne, créateur, parrain) a au moins −10 % le premier
+    // mois ; « pas de cumul » : UNE remise, la MEILLEURE (`meilleureRemise`), jamais deux. Candidats, chacun vérifié :
+    //   · le coupon du partenaire (s'il en a posé un, relu chez Stripe : pourcentage et durée) ;
+    //   · la remise du filleul d'un parrain (−10 % le 1er mois, 25 nov.) ;
+    //   · (20 déc., offre de lancement) `vrm_bienvenue_mois` : −10 % le premier mois pour tout nouvel abonné mensuel
+    //     (posé seulement s'il existe chez Stripe à 10 %, « once »). Les 100 premiers PAYANTS reçoivent ensuite −10 % à
+    //     vie au premier paiement réussi (`remiseLancement`, webhook `invoice.paid`).
     const coupon = await couponDuFilleul(u.id);
     if (coupon === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu vérifier ton abonnement. Réessaie dans un instant." });
-    if (coupon) { params.discounts = [{ coupon }]; params.metadata.partenaire_coupon = coupon; }
-    // (25 nov.) LE FILLEUL : −10 % sur son 1er mois payé (jamais cumulé avec un code partenaire).
-    else {
-      const remise = await remiseFilleul(u.id);
-      if (remise === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu vérifier ton parrainage. Réessaie dans un instant." });
-      if (remise) { params.discounts = [{ coupon: remise }]; params.metadata.parrainage_remise = remise; params.subscription_data.metadata.parrainage_remise = remise; }
-      // (20 déc., Julien : offre de lancement) Tout nouvel abonné mensuel : −10 % sur le premier mois (coupon
-      // `vrm_bienvenue_mois`, posé seulement s'il existe chez Stripe à 10 %, « once »). Les 100 premiers PAYANTS reçoivent
-      // ensuite −10 % à vie, posé au premier paiement réussi (`remiseLancement`, webhook `invoice.paid`). Jamais cumulé
-      // avec la remise du filleul (la même −10 % du premier mois) ni avec un code partenaire.
-      else {
-        const bienvenue = await couponBienvenue(stripeApi);
-        if (bienvenue) { params.discounts = [{ coupon: bienvenue }]; params.metadata.lancement_remise = bienvenue; params.subscription_data.metadata.lancement_remise = bienvenue; }
-      }
+    const remise = coupon ? '' : await remiseFilleul(u.id);
+    if (remise === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu vérifier ton parrainage. Réessaie dans un instant." });
+    const candidats = [];
+    if (coupon) {
+      const c = await stripeApi('GET', `coupons/${encodeURIComponent(coupon)}`);
+      if (c.ok && c.data && c.data.id === coupon && c.data.valid !== false && Number(c.data.percent_off) > 0) candidats.push({ coupon, pourcent: Number(c.data.percent_off), duree: c.data.duration, mois: c.data.duration_in_months, sorte: 'partenaire' });
+    }
+    if (remise) candidats.push({ coupon: remise, pourcent: COUPON_FILLEUL.percent_off, duree: COUPON_FILLEUL.duration, mois: COUPON_FILLEUL.duration_in_months, sorte: 'parrainage' });
+    // Venu par un code partenaire (interne ou créateur) : au moins −10 % le premier mois.
+    const remiseCode = await remiseCodePartenaire(u.id);
+    if (remiseCode === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu vérifier ton code. Réessaie dans un instant." });
+    if (remiseCode) candidats.push({ coupon: remiseCode, pourcent: COUPON_FILLEUL.percent_off, duree: COUPON_FILLEUL.duration, mois: COUPON_FILLEUL.duration_in_months, sorte: 'code' });
+    const bienvenue = await couponBienvenue(stripeApi);
+    if (bienvenue) candidats.push({ coupon: bienvenue, pourcent: REMISE_LANCEMENT_POURCENT, duree: 'once', mois: 1, sorte: 'lancement' });
+    const choisi = meilleureRemise(candidats);
+    const gagnant = candidats.find((x) => x.coupon === choisi);
+    if (gagnant) {
+      params.discounts = [{ coupon: gagnant.coupon }];
+      if (gagnant.sorte === 'partenaire') params.metadata.partenaire_coupon = gagnant.coupon;
+      else if (gagnant.sorte === 'code') { params.metadata.partenaire_remise = gagnant.coupon; params.subscription_data.metadata.partenaire_remise = gagnant.coupon; }
+      else if (gagnant.sorte === 'parrainage') { params.metadata.parrainage_remise = gagnant.coupon; params.subscription_data.metadata.parrainage_remise = gagnant.coupon; }
+      else { params.metadata.lancement_remise = gagnant.coupon; params.subscription_data.metadata.lancement_remise = gagnant.coupon; }
     }
   }
   // Un double clic ne crée pas deux sessions (même clé dans la même minute).
@@ -1559,6 +1577,8 @@ async function parrainage(req, res) {
       const r = await poserIban();
       return repondre(res, r.http, { ok: false, raison: r.raison, message: r.message });
     }
+    // (22 déc.) Le parrain en mode virement ouvre son compte de versement (Stripe Connect Express) : SA session.
+    if (corps && corps.action === 'connect') { const r = await lienConnectParrain(u.id); return repondre(res, r.http, r.corps); }
     if (!corps || corps.action !== 'rattacher') return repondre(res, 400, { ok: false, raison: 'action' });
     const [ligne, idsVinted] = await Promise.all([ligneDe(req), lireVintedIds(u.id)]);
     if (idsVinted === null) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'Parrainage pas vérifié. Réessaie dans un instant.' });   // (11 nov., M51)
@@ -1581,8 +1601,10 @@ async function parrainage(req, res) {
   if (ouvert) { try { await reglerGains(u.id); } catch (_) {} }
   const gains = await vueGains(u.id, Date.now(), { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV && PRIX_PRO_CGV.centimes, extension: PRIX_EXTENSION_CGV.centimes }, null, code);
   const montrer = filleul && filleul.parraine ? await lireMontrer(u.id) : undefined;
+  // (22 déc.) Son compte de versement automatique (Stripe Connect) : 'aucun' · 'a-finir' · 'pret' · null (pas su).
+  const connect = await etatConnectParrain(u.id).catch(() => null);
   // (11 nov.) `modeTest` : Stripe en clé de test (ou pas encore branché) — l'écran le DIT.
-  return repondre(res, 200, { ok: true, installe: true, ouvert, code, suivi, filleuls: filleuls || null, nom: nom === undefined ? undefined : nom, filleul: filleul || null, moisCentimes: PRIX_CGV.centimes, regle: regleAffichee(), gains: gains === undefined ? null : gains, montrer: montrer === undefined ? null : montrer, modeTest: !stripePret() || stripeModeTest() });
+  return repondre(res, 200, { ok: true, installe: true, ouvert, code, suivi, filleuls: filleuls || null, nom: nom === undefined ? undefined : nom, filleul: filleul || null, moisCentimes: PRIX_CGV.centimes, regle: regleAffichee(), gains: gains === undefined ? null : gains, montrer: montrer === undefined ? null : montrer, modeTest: !stripePret() || stripeModeTest(), connect });
 }
 
 // ── LE PROGRAMME PARTENAIRE (15 nov., api/_lib/partenaires.js) ──────────────
@@ -1595,19 +1617,34 @@ async function partenaire(req, res) {
   if (req.method === 'GET') {
     res.setHeader('X-Robots-Tag', 'noindex');
     res.setHeader('Referrer-Policy', 'no-referrer');
+    // (22 déc.) L'export CSV du partenaire lui-même : SES lignes, anonymes (« Abonné 3 »).
+    if (req.query && req.query.csv === '1') {
+      const c = await csvDuJeton(req.query.j);
+      if (c.http !== 200) return repondre(res, c.http, { ok: false });
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${c.nom}"`);
+      res.status(200);
+      return res.end(c.texte);
+    }
     const v = await vuePartenaire(req.query && req.query.j);
     return repondre(res, v.http, v.corps);
   }
   const corps = await lireCorpsJson(req);
   // (1er déc.) Un clic sur le lien d'un partenaire : SANS session (le visiteur n'a pas de compte), le nombre du jour seulement.
   if (corps && corps.action === 'clic' && typeof corps.code === 'string' && corps.code.length <= 40) { const c = await enregistrerClic(corps.code); return repondre(res, c.http, c.corps); }
+  // (22 déc.) Le compte de versement du créateur (Stripe Connect Express) : son lien privé suffit (le jeton).
+  if (corps && corps.action === 'connect' && typeof corps.j === 'string' && corps.j.length <= 64) { const r = await lienConnectCreateur(corps.j); return repondre(res, r.http, r.corps); }
   const u = await utilisateurDe(req);
   if (!u) return repondre(res, 401, { ok: false, raison: 'session' });
+  // (22 déc.) Le créateur ouvre SON accès gratuit : son lien privé (le jeton) ET sa session (le compte qui le reçoit),
+  // les conditions acceptées (la version rangée).
+  if (corps && corps.action === 'acces' && typeof corps.j === 'string' && corps.j.length <= 64) { const r = await ouvrirAccesCreateur(corps.j, u, typeof corps.conditions === 'string' ? corps.conditions : ''); return repondre(res, r.http, r.corps); }
   if (!corps || corps.action !== 'rattacher' || typeof corps.code !== 'string' || corps.code.length > 40) return repondre(res, 400, { ok: false, raison: 'action' });
   const [ligne, idsVinted, proprio] = await Promise.all([ligneDe(req), lireVintedIds(u.id), proprioAlertes()]);
   if (idsVinted === null) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'Pas vérifié. Réessaie dans un instant.' });
   const essaiDeja = await essaiDejaUtilise(u.email, idsVinted);
-  const r = await rattacherPartenaire(corps.code, { u, ligne, idsVinted, essaiDeja, proprio });
+  const arriveLe = typeof corps.arrive_le === 'string' && corps.arrive_le.length <= 40 ? corps.arrive_le : (corps.arrive_le == null ? undefined : 'illisible');
+  const r = await rattacherPartenaire(corps.code, { u, ligne, idsVinted, essaiDeja, proprio, arriveLe });
   return repondre(res, r.http || (r.ok ? 200 : 400), { ok: r.ok, raison: r.raison, message: r.message, code: r.code });
 }
 // `mode=partenaires` : JULIEN SEUL (le propriétaire de l'installation). GET la liste et les
@@ -1623,7 +1660,7 @@ async function partenairesAdmin(req, res) {
   if (req.method === 'GET') {
     const id = req.query && req.query.csv;
     if (id) {
-      const c = await csvAdmin(String(id));
+      const c = await csvAdmin(String(id), Date.now(), req.query && req.query.sorte === 'abonnes' ? 'abonnes' : 'compta');
       if (c.http !== 200) return repondre(res, c.http, { ok: false });
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
       res.setHeader('Content-Disposition', `attachment; filename="${c.nom}"`);
@@ -1639,6 +1676,8 @@ async function partenairesAdmin(req, res) {
   const corps = await lireCorpsJson(req);
   if (!corps || typeof corps !== 'object') return repondre(res, 400, { ok: false, raison: 'corps' });
   if (corps.action === 'verse-parrain') { const v = await noterVerseParrain(corps); return repondre(res, v.http, v.corps); }
+  // (22 déc.) Un versement automatique en suspens (refusé, sans réponse sûre) : Julien le règle d'un geste.
+  if (corps.action === 'transfert') { const v = await reglerTransfertSuspens(String(corps.cle || '')); return repondre(res, v.http, v.corps); }
   const r = await actionAdmin(corps);
   return repondre(res, r.http, r.corps);
 }
