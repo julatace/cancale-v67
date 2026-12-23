@@ -20,7 +20,7 @@ import { tr, monnaie, langueCourante, ajouterTextes } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import ChoixLangue from '../i18n/ChoixLangue.jsx';
 import { PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, PRIX_ILLIMITE_MOIS, PRIX_EXTENSION_AN, PRIX_PRO_AN, MOIS_OFFERTS_AN, ESSAI_JOURS, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, montantCourt } from '../accueil-reglages.js';
-import { OFFRES_VENDUES, LIMITES_OFFRES, inclusDe, valeurIa } from '../abonnement/offresInclus.js';   // (21 déc.) les trois offres, de la source
+import { OFFRES_VENDUES, LIMITES_OFFRES, inclusDe } from '../abonnement/offresInclus.js';   // (21 déc.) les trois offres, de la source
 import { phraseEssaiPrix } from '../offrePublique.js';
 import fr from '../i18n/langues/fr/tarifs.js';
 import en from '../i18n/langues/en/tarifs.js';
