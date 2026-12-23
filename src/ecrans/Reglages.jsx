@@ -159,6 +159,12 @@ import { etatExtensionAffichage, etatDerniereLecture } from '../etatConnexions.j
 import { filtrerReglages } from '../rechercheReglages.js';
 // (15 nov.) Paramètres rangés par ce que le vendeur veut faire : dix catégories (src/parametres/categories.js).
 import { rangerParCategorie, rangeeDuLien, VALEUR_DE_CATEGORIE, SECTIONS_PARAMETRES } from '../parametres/categories.js';
+// (23 déc., navigation « comme Boursorama ») Les réglages PAR SITE : une rangée de site sort du général et vit dans « Réglages Vinted »
+// / « Réglages eBay » (src/navigation/reglagesSites.js, scripts/audit-reglages-sites.cjs) ; les réponses suggérées, un interrupteur par site.
+import { estReglageDeSite, idsDuSite, SITES_REGLAGES, EVT_REGLAGES_SITE, demandeReglagesSite } from '../navigation/reglagesSites.js';
+import { SUGG_CLE, suggestionsAllumees, poserSuggestions } from '../messages/suggestionsSites.js';
+import { contexteOnglets } from '../ongletsChoix.js';
+import { sitesNiveau1 } from '../navigation/espaces.js';
 import { ORDRE_V4, VALEUR_V4, SOUS_PAGES_V4, APRES_PANNEAU_V4, PARENT_V4, NOMS_V4, dispositionV4, groupesSousPageV4 } from '../parametres/categoriesV4.js';   // (10 déc., budget de vitesse) hors du démarrage
 import '../natif/v4-parametres.css';
 import { Puce } from '../natif/Puce.jsx';   // (11 déc., intégration) la période du journal : une puce native   // (9 déc., maquettes v4 25–45 validées) le dessin des Paramètres au téléphone et à l'ordinateur
@@ -2546,6 +2552,11 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // La catégorie ouverte (téléphone) : null = le premier écran. Le retour de Stripe ouvre l'abonnement.
   const [cat, setCat] = React.useState(() => (RETOUR_ABONNEMENT || RETOUR_VUE === 'abonnement') ? 'compte' : RETOUR_VUE === 'compte' ? 'compte' : null);   /* (6 déc.) l'abonnement est rentré dans « Mon compte » */   // (4 déc., A4) l'abonnement a sa catégorie
   const [catActive, setCatActive] = React.useState(null);
+  // (23 déc., navigation « comme Boursorama ») Les réglages d'UN site (`site-<site>`) : ouverts par le « ⋯ » de son espace (la demande
+  // `demandeReglagesSite`, lue au montage et sur `vrm:reglages-site`) ou par sa rangée du général.
+  const [suggReglage, setSuggReglage] = React.useState(() => load(SUGG_CLE, null));
+  const [sitesReglages, setSitesReglages] = React.useState(() => contexteOnglets().sites);
+  React.useEffect(() => { const f = () => setSitesReglages(contexteOnglets().sites); window.addEventListener('vrm:onglets-contexte', f); return () => window.removeEventListener('vrm:onglets-contexte', f); }, []);
   const [surligne, setSurligne] = React.useState(null);   // (17 nov., nouveau design) la rangée trouvée par la recherche, surlignée 2,4 s
   React.useEffect(() => {
     if (!surligne) return undefined;
@@ -2627,6 +2638,13 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   React.useEffect(() => { const servir = () => { const c = window.__vrmCategorieDemandee; if (!c) return; window.__vrmCategorieDemandee = null; setPousse({ cat: false, sous: false }); setSous(null); setCat(c); setCatActive(c); };
     servir(); window.addEventListener('vrm:parametres-categorie', servir); return () => window.removeEventListener('vrm:parametres-categorie', servir); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const ouvrirCategorie = (c) => { setPousse({ cat: true, sous: false }); setSous(null); setCat(c); try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} };
+  // (23 déc.) Les réglages d'un site : au téléphone, la page de sa catégorie ; à l'ordinateur, sa catégorie dans le volet de droite.
+  const ouvrirReglagesSite = (site) => { if (!SITES_REGLAGES.includes(site)) return; if (etroit) ouvrirCategorie('site-' + site); else { setSous(null); setCatActive('site-' + site); } };
+  const ouvrirSiteRef = React.useRef(ouvrirReglagesSite); ouvrirSiteRef.current = ouvrirReglagesSite;
+  React.useEffect(() => {
+    const f = () => { const s = demandeReglagesSite(true); if (s) ouvrirSiteRef.current(s); };
+    f(); window.addEventListener(EVT_REGLAGES_SITE, f); return () => window.removeEventListener(EVT_REGLAGES_SITE, f);
+  }, []);
   const fermerCategorie = () => { const c = cat; setCat(null); setSous(null); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-categorie-ouvrir="${c}"]`); if (l) { l.scrollIntoView({ block: 'center' }); l.focus({ preventScroll: true }); } } catch (_) {} }, 0); };
   // (31 oct., soir) Un lien vers l'ancien « eBay → Compte » (`?tab=plat_ebay&section=compte`)
   // ouvre le panneau « Comptes eBay » — une fois, puis la demande est consommée.
@@ -2841,6 +2859,13 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'copieannonces', type:'panneau', ic:'save', lib:tr('reglages.copieannonces.lib'), desc:tr('reglages.copieannonces.desc'), data:{ 'data-reglage-copieannonces':'' }, el:<CopieAnnonces comptes={comptes||[]}/> },
       // (31 oct., soir) L'ancien « eBay → Compte » : connexion et comptes eBay reliés.
       ebayCompte && { id:'ebay', type:'panneau', ic:'shop', lib:tr('reglages.ebay.lib'), desc:tr('reglages.ebay.desc'), el:ebayCompte },
+      // (23 déc., navigation « comme Boursorama ») Les RÉPONSES SUGGÉRÉES, un interrupteur PAR SITE (Julien : « l'agent IA seulement sur les
+      // messages eBay et pas sur Vinted ») — la clé et le défaut d'avant (src/messages/suggestionsSites.js : Vinted allumé, eBay éteint).
+      // Rangées des réglages de leur site (src/navigation/reglagesSites.js) : jamais rendues dans le général.
+      ...['vinted', 'ebay'].map((site) => { const on = suggestionsAllumees(suggReglage, site); return { id:'suggestions-' + site, type:'switch', ic:'chat', lib:tr('esp.r.sugg.lib'), desc:tr(on ? 'esp.r.sugg.on' : 'esp.r.sugg.off'), on,
+        onClick:() => { const r = poserSuggestions(suggReglage, { site, allume: !on }); setSuggReglage(r); save(SUGG_CLE, r); }, data:{ 'data-reglage-suggestions': site, 'data-reglage-on': on ? 'on' : 'off' } }; }),
+      // Le lien du général vers les réglages de chaque site PROUVÉ (« Réglages Vinted ›, Réglages eBay › »).
+      ...sitesNiveau1(sitesReglages).map((site) => ({ id:'reglages-' + site, type:'nav', ic:'gear', lib:tr('esp.p.reglages.' + site), desc:tr('esp.r.lien.desc'), onClick:() => ouvrirReglagesSite(site), data:{ 'data-reglages-site-lien': site } })),
       // (20 nov. soir) Les rangées par plateforme ont quitté la barre de gauche : les recherches et alertes eBay s'ouvrent d'ici.
       // (28 nov., lot ebay-automatismes) eBay › Automatismes : chacun éteint par défaut, réglé par compte eBay.
       // (4 déc., A4) Les automatismes de l'extension (Vinted, Leboncoin, Vestiaire) : UNE rangée de la catégorie « Automatismes et
@@ -3201,8 +3226,17 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     else if (COURTES_6.has(it.id) && typeof it.desc === 'string') o.descCourte = true;
     return o;
   };
-  const groupes = [...GROUPES_COMPTE, ...GROUPES_REGLAGES].filter(Boolean)
+  const groupesTous = [...GROUPES_COMPTE, ...GROUPES_REGLAGES].filter(Boolean)
     .map((g) => ({ ...g, items: g.items.filter(Boolean).map(nomme6) }));
+  // ⚠️ (23 déc., navigation « comme Boursorama » — Julien : « toutes les fonctionnalités d'eBay dans eBay ») UN RÉGLAGE À UN SEUL
+  // ENDROIT : une rangée de site (src/navigation/reglagesSites.js) sort du général et n'est rendue que dans les réglages de SON site
+  // (`site-<site>`), la MÊME rangée (son id, son composant, ses clés : rien n'est réécrit). Audit : audit-reglages-sites (R4).
+  const groupes = groupesTous.map((g) => ({ ...g, items: g.items.filter((it) => !estReglageDeSite(it.id)) }));
+  const catsSite = (() => {
+    const par = new Map(); for (const g of groupesTous) for (const it of g.items) if (it && estReglageDeSite(it.id) && !par.has(it.id)) par.set(it.id, it);
+    return SITES_REGLAGES.map((site) => { const items = idsDuSite(site).map((id) => par.get(id)).filter(Boolean);
+      return { id: 'site-' + site, ic: 'gear', expert: false, site, groupes: [{ id: 'site-' + site + '-g', titreCle: null, items }], ids: items.map((it) => it.id) }; });
+  })();
   const categories = rangerParCategorie(groupes);
   rangementRef.current = categories;
   // (17 nov., nouveau design — Julien : « c'est beau mais les cases sont dispersées partout ») NEUF SECTIONS, dans l'ordre des
@@ -3223,7 +3257,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     for (const [k, c] of [...par]) par.set(k, { ...c, groupes: c.groupes.map((g) => ({ ...g, items: g.items.filter((it) => it && it.id !== 'sombre').map((it) => (NOMS_V2[it.id] ? { ...it, lib: tr(NOMS_V2[it.id][0]), desc: tr(NOMS_V2[it.id][1]), descCourte: true } : it)) })) });
     const connus = ORDRE_V2.map((id) => par.get(id)).filter(Boolean);
     const restes = categories.filter((c) => !ORDRE_V2.includes(c.id) && c.id !== 'securite-comptes' && c.id !== 'donnees');
-    return [...connus, ...restes];
+    // (23 déc.) Les réglages de chaque site : joignables (page, recherche) mais jamais dans la liste du général (`ordreV4`).
+    return [...connus, ...restes, ...catsSite];
   })();
   const idV2 = (id) => (id === 'securite-comptes' || id === 'donnees' ? 'securite-donnees' : id);
   const sectionDeRangee = (id) => { const c = catsV2.find((x) => Array.isArray(x.ids) && x.ids.includes(id)); return c ? c.id : null; };
@@ -3231,7 +3266,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const allerARangee = (id) => { const sec = sectionDeRangee(id); setRechercheReglage(''); if (etroit) ouvrirCategorie(sec); else setCatActive(sec); setSurligne(id); };
   const TITRES_V2 = { plateformes: 'v2.pm.cat.plateformes', argent: 'v2.pm.cat.argent', 'securite-donnees': 'v2.pm.cat.securite', aide: 'v2.pm.cat.aide' };
   // (9 déc., maquettes v4 validées) Les noms des catégories sont ceux des maquettes (« Plateformes », « Extension », « Données »…).
-  const titreCat = (id) => tr(`v4.pm.cat.${idV2(id)}`);
+  const titreCat = (id) => (/^site-/.test(String(id)) ? tr('esp.p.reglages.' + String(id).slice(5)) : tr(`v4.pm.cat.${idV2(id)}`));
   // ── LA v4 (9 déc., maquettes 25–45) : les MÊMES rangées, rangées comme les maquettes (src/parametres/categories.js `PAGES_V4`),
   // avec leurs noms courts (`NOMS_V4`). Deux rangées de plus, qui ouvrent un écran déjà là : « Parrainage » (Mon compte, l'ancienne
   // tuile du Menu) et « Organisation » (Ventes et colis › Stock, l'ancien lien sous le groupe, CLAUDE.md §3).
@@ -3369,6 +3404,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // Ce qui se pose en tête d'une catégorie (et seulement là) : le profil et la double vérification dans
   // « Mon compte », ce qui reste à terminer (adresses e-mail) dans « Mes plateformes ».
   const teteCategorie = (id) => {
+    // (23 déc.) Un site sans réglage propre (Leboncoin, Vestiaire : « Bientôt ») le DIT, jamais une page vide ; et les autres renvoient au général.
+    if (/^site-/.test(String(id))) { const c = catsSite.find((x) => x.id === id); return <p className="vrm-pm-site-note" data-reglages-site-note={c && c.ids.length ? 'general' : 'vide'} style={{ color: C.muted, margin: '4px 0 12px' }}>{tr(c && c.ids.length ? 'esp.r.note' : 'esp.r.vide')}</p>; }
     if (id === 'compte') return <>{AUTH.user ? profil : null}</>;   /* (21 nov., ux-reglages, CLAUDE.md §2.10) la carte « Protège ton compte » (un reproche récurrent) n’est plus montrée : la rangée « Double vérification · Désactivée › » dit l’état */
     if (id === 'plateformes') return <div className="vrm-pf-set-afaire" data-pf-set-afaire=""><ActionsReglages comptes={comptes||[]} onOuvrir={id2=>id2==='comptes'?setTab('vintedaccounts'):id2==='adresses'?(ouvrirEmailsRelier('reception'),setTab('emails')):allerAuReglage(id2)}/></div>;
     return null;
@@ -3378,7 +3415,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // ce qu'on ouvre rarement. Les mêmes catégories, les mêmes `data-categorie-ouvrir`, le même geste — rien n'est retiré.
   const SECTIONS_PM = SECTIONS_PARAMETRES;   // src/parametres/categories.js
   // (9 déc., v4) L'ordre de la maquette 25 ; une catégorie qu'elle ne nomme pas vient à la fin (jamais perdue).
-  const ordreV4 = (liste) => [...ORDRE_V4.map((id) => liste.find((c) => idV2(c.id) === id)).filter(Boolean), ...liste.filter((c) => c.id !== 'compte' && !ORDRE_V4.includes(idV2(c.id)))];
+  const ordreV4 = (liste) => [...ORDRE_V4.map((id) => liste.find((c) => idV2(c.id) === id)).filter(Boolean), ...liste.filter((c) => c.id !== 'compte' && !/^site-/.test(c.id) && !ORDRE_V4.includes(idV2(c.id)))];
   const sectionsPm = (liste) => {
     const places = new Set(['compte', ...SECTIONS_PM.flatMap(([, ids]) => ids)]);
     const restes = liste.filter((c) => !places.has(idV2(c.id)));

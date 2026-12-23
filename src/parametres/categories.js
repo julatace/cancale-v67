@@ -41,7 +41,9 @@ export const CATEGORIES = [
     { id: 'supprimer', items: ['fermer'] },
   ] },
   { id: 'plateformes', ic: 'grid', groupes: [
-    { id: 'comptes', items: ['messites', 'liens', 'mes-plateformes', 'ebay', 'ebay-compte-ebay', 'historique'] },   // (17 déc.) « Mes sites » en tête
+    // (23 déc., navigation « comme Boursorama ») + un lien par site vers SES réglages (« Réglages Vinted › ») ; les rangées de site
+    // (eBay, ses automatismes…) restent nommées ici mais ne sont rendues que dans les réglages de leur site (src/navigation/reglagesSites.js).
+    { id: 'comptes', items: ['messites', 'reglages-vinted', 'reglages-ebay', 'reglages-leboncoin', 'reglages-vestiaire', 'liens', 'mes-plateformes', 'ebay', 'ebay-compte-ebay', 'historique'] },   // (17 déc.) « Mes sites » en tête
     { id: 'lectures', titre: 'parametres.g.lectures', items: ['adresse-vrm', 'ventes-email', 'adresses', 'sms-colis', 'import'] },
   ] },
   { id: 'extension', ic: 'spark', groupes: [

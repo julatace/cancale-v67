@@ -1,0 +1,87 @@
+// ── src/navigation/EspaceUI.jsx — LA TÊTE D'UN ESPACE DE SITE (23 déc. 2026, navigation « comme Boursorama ») ──────────────────────
+// Julien : « dans Vinted et eBay, quand on clique dessus, on a annonces, achats, ventes, […] remplacé par les onglets » ; « pour
+// revenir […] une petite flèche en haut à gauche ». La règle est dans src/navigation/espaces.js ; ici, le DESSIN seulement :
+//   · BandeauEspace : « ‹ » (nommé « Retour à Ma journée »), la pastille et le nom du site, la pastille de l'AUTRE site (cible de
+//     l'animation « Publier aussi sur… », place à elle), le « ⋯ » de l'espace ; un filet de 2 px de la couleur du site (un repère,
+//     jamais un aplat) ;
+//   · FeuillePlusEspace : le « Plus » de l'espace (ses pages, ses réglages, les onglets retirés de SA barre, « Modifier la barre »,
+//     le Menu) ;
+//   · useGlisserBord : le glisser depuis le bord gauche (iPhone, app installée : aucun retour du navigateur) ramène au niveau 1.
+// Mouvement : l'entrée dans un espace est une poussée latérale courte (220 ms, transform/opacity) ; mouvement réduit ⇒ un fondu.
+import React from 'react';
+import { tr } from '../i18n/index.js';
+import { COULEUR_SITE, ongletEspace } from './espaces.js';
+import { Feuille } from '../natif/Feuille.jsx';
+import { Groupe } from '../natif/Groupe.jsx';
+import { Rangee } from '../natif/Rangee.jsx';
+
+export const nomSite = (site) => tr('onglets.site.' + site);
+
+// La pastille d'un site : pleine (repère de l'espace), 10 px.
+export function PointSite({ site, taille = 10 }) {
+  return <span className="vrm-esp-point" aria-hidden="true" data-esp-point={site} style={{ width: taille, height: taille, background: COULEUR_SITE[site] || 'currentColor' }}/>;
+}
+
+// La tête d'un espace. `autres` : les autres sites PROUVÉS (une pilule chacun, un toucher y passe). `onPlus` : le « ⋯ ».
+export function BandeauEspace({ site, autres = [], onRetour, onAutre, onPlus, plusOuvert = false, Icone, sens = '' }) {
+  return (
+    <div className="vrm-esp-bandeau" data-esp-bandeau={site} data-esp-sens={sens || undefined} style={{ '--vrm-esp-couleur': COULEUR_SITE[site] || 'currentColor' }}>
+      <div className="vrm-esp-ligne">
+        <button type="button" className="vrm-esp-retour" onClick={onRetour} aria-label={tr('esp.retour')} data-esp-retour="">
+          <svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
+        </button>
+        <h2 className="vrm-esp-nom" data-esp-nom=""><PointSite site={site}/><span>{nomSite(site)}</span></h2>
+        {autres.map((a) => (
+          <button key={a} type="button" className="vrm-esp-autre" onClick={() => onAutre && onAutre(a)} data-esp-autre-site={a} aria-label={tr('esp.allerA', { site: nomSite(a) })}>
+            <PointSite site={a} taille={8}/><span>{nomSite(a)}</span>
+          </button>
+        ))}
+        <span className="vrm-esp-ressort"/>
+        <button type="button" className="vrm-esp-plus" onClick={onPlus} aria-label={tr('esp.plus', { site: nomSite(site) })} aria-haspopup="dialog" aria-expanded={plusOuvert ? 'true' : 'false'} data-esp-plus="">
+          {Icone ? <Icone name="more" size={20}/> : '⋯'}
+        </button>
+      </div>
+      <div className="vrm-esp-filet" aria-hidden="true"/>
+    </div>
+  );
+}
+
+// Le « Plus » d'un espace. `horsBarre` : les onglets de l'espace retirés de SA barre ; `plus` : les pages de l'espace (Comptes,
+// Performances) et ses réglages. Chaque rangée ouvre sa cible ; « Modifier la barre » et « Menu » en dernier.
+export function FeuillePlusEspace({ site, ouverte, onFermer, horsBarre = [], plus = [], onOuvrir, onModifier, onMenu, Icone }) {
+  const rangee = (id) => {
+    const o = ongletEspace(site, id); if (!o) return null;
+    return <Rangee key={id} titre={tr(o.cle)} icone={Icone ? <Icone name={o.icone} size={22}/> : null} fin="chevron" onClick={() => onOuvrir(o)} attrs={{ 'data-esp-plus-entree': id }}/>;
+  };
+  return (
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre={nomSite(site)} attrs={{ 'data-esp-feuille-plus': site }}>
+      {horsBarre.length ? <Groupe>{horsBarre.map(rangee)}</Groupe> : null}
+      <Groupe>{plus.map(rangee)}</Groupe>
+      <Groupe>
+        {onModifier ? <Rangee titre={tr('esp.modifier')} icone={Icone ? <Icone name="ongletsBas" size={22}/> : null} fin="chevron" onClick={onModifier} attrs={{ 'data-esp-modifier': '' }}/> : null}
+        <Rangee titre={tr('esp.menu')} icone={Icone ? <Icone name="grid" size={22}/> : null} fin="chevron" onClick={onMenu} attrs={{ 'data-esp-menu': '' }}/>
+      </Groupe>
+    </Feuille>
+  );
+}
+
+// Le glisser depuis le bord gauche : un doigt posé à moins de 24 px du bord, tiré de plus de 72 px à l'horizontale (et moins de 48 px
+// en hauteur) ⇒ `onRetour`. Pendant le geste, l'écran suit un peu le doigt (`--vrm-esp-glisse`, transform seul, le tiers du chemin,
+// plafonné) ; relâché trop tôt, il revient. Passif : il ne bloque jamais le défilement.
+export function useGlisserBord(actif, onRetour) {
+  const ref = React.useRef(onRetour); ref.current = onRetour;
+  React.useEffect(() => {
+    if (!actif || typeof window === 'undefined') return undefined;
+    let g = null;
+    const racine = () => document.querySelector('.vrm-main');
+    const poser = (px) => { const m = racine(); if (m) m.style.setProperty('--vrm-esp-glisse', px ? px + 'px' : '0px'); };
+    const debut = (e) => { const t = e.touches && e.touches[0]; if (!t || e.touches.length > 1 || t.clientX > 24) { g = null; return; } g = { x: t.clientX, y: t.clientY, dx: 0, ok: true }; };
+    const bouge = (e) => { if (!g || !g.ok) return; const t = e.touches && e.touches[0]; if (!t) return; g.dx = t.clientX - g.x; if (Math.abs(t.clientY - g.y) > 48 || g.dx < -8) { g.ok = false; poser(0); return; } poser(Math.max(0, Math.min(96, g.dx / 3))); };
+    const fin = () => { if (!g) return; const fait = g.ok && g.dx > 72; g = null; poser(0); if (fait && ref.current) ref.current(); };
+    window.addEventListener('touchstart', debut, { passive: true });
+    window.addEventListener('touchmove', bouge, { passive: true });
+    window.addEventListener('touchend', fin, { passive: true });
+    window.addEventListener('touchcancel', fin, { passive: true });
+    return () => { window.removeEventListener('touchstart', debut); window.removeEventListener('touchmove', bouge); window.removeEventListener('touchend', fin); window.removeEventListener('touchcancel', fin); poser(0); };
+  }, [actif]);
+}
