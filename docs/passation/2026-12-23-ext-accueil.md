@@ -11,6 +11,26 @@ ext-qualite (annonces sans j'aime, photos, doublons, export).
 | 2. Offre groupée | EXISTAIT (5.421 `lotfavoris`, 5.651 `favorislot`). Ajouté : un membre EXCLU n'entre dans aucun lot, liste d'exclusion pas lue ⇒ aucun lot ; envoyer à un exclu ⇒ rien ne part ; un lot sans plancher sûr n'est plus proposé sur son toucher (compté, avec le geste) ; la liste des lots proposables publiée pour l'app (`vrm_lots_{uid}`, nombres et identifiants, au plus toutes les 10 min, seulement si elle change) ; Favoris dans l'app : « Lots à proposer », « Envoyer » ⇒ SA confirmation ⇒ commande `lot` de la file (porte `peutAgir` geste `lot`, `capExigee`) ⇒ l'extension de CE compte (compte de l'onglet exigé) prend le chemin du panneau (`envoyerLotFavoriSuivi` : tout recalculé, liste et prix vus comparés, garde du prix, deux places réservées, rythme). Rien d'automatique de plus (l'invitation sans prix de l'agent, décision d'avant, inchangée). | background.js `lotsFavorisDe`, `publierLots`, `lotDepuisFile`, ADIST `lot` ; src/aDistance.js (bloc recopié) ; src/lotsGroupes/LotsGroupes.jsx | audit-ext-accueil §L ; audit-a-distance ; bancs |
 | 3. Mode vacances en un clic | Ligne `vrm_vacances_vrm` (comptes : pause, état natif voulu, état, essais, avant LU, gestes mis de côté). « Partir — ce compte » / « Tous mes comptes » (confirmé) : la pause de VRM posée TOUT DE SUITE — `gardeStricte`, `garde` et `porteDiscretion` refusent tout geste du compte (code `vacances`, sauf le geste vacances lui-même ; chaque geste mis de côté compté, une fois par quart d'heure et par sorte) — et le mode vacances NATIF appliqué quand l'onglet de CE compte est ouvert (`vacancesFileTick` dans l'alarme `vrm-relais`, un compte par passage ; ailleurs « en file », dit ; 3 essais au plus). Le natif : état LU d'abord ; recette APPRISE de son geste (5.338) ⇒ les REQUÊTES DE LA PAGE vinted.fr (liste blanche `ECRITURES_VACANCES` : PUT/POST/PATCH sur SON profil seulement, re-vérifiée DANS la page, jeton de la page, le seul booléen) ; sinon l'interrupteur de ses réglages (5.420, qui fait apprendre la recette). « Fait » seulement RELU (profil). « Je suis rentré » : pause levée partout, le natif rouvert seulement là où VRM l'avait posé (avant LU « ouvert ») — déjà en vacances avant ⇒ intouché, pas su ⇒ « à vérifier » ; ce qui a été mis de côté est dit compte par compte. La commande de l'app `vacancesVinted` prend le même chemin (elle disait « interface-pas-encore »). | background.js `vacancesVrmCarte`, `pauseVacancesVrm`, `vacancesNatif`, `vintedPageVacances`, `vacancesFileTick`, `mettreVacancesVinted` ; vrm-badge.js `vacancesVrmHtml` | audit-ext-accueil §V ; audit-mode-vacances, audit-extension-5340 (mis à la décision) |
 
+## Ajout de Julien (relayé par le coordinateur) : le tuto prêt pour le Chrome Web Store
+
+« Vu que je vais mettre sur le Chrome Store, prépare le tuto quand même. » Le parcours « Bien démarrer » de l'app (src/parcoursNouveau/,
+21 déc. : compte · offre · extension · comptes, position dans `main.vrm_parcours_nouveau`, reprise sur tout appareil, « Plus tard »
+écarte pour de bon, comptes captés en direct, première lecture avec sa progression) existait ; ajouté :
+- **Installation** : UNE constante, `EXTENSION_STORE_URL` (src/extensionLien.js, vide ; Julien la donnera, `ficheStoreValide`) : posée ⇒
+  « Ajouter l'extension » mène à la fiche et aucun pas n'est montré ; vide ⇒ le zip ET son pas-à-pas en images (télécharger,
+  dézipper, chrome://extensions + mode développeur, « Charger l'extension non empaquetée ») ; Orion iPhone : son pas-à-pas
+  (fichier, autoriser, revenir), Safari iPhone : App Store, ouvrir vrm.center dans Orion, le fichier. Images SCHÉMATIQUES dessinées
+  (jamais une capture d'un autre logiciel donnée pour vraie). Rien ne se coche au toucher : le pont voit l'extension ⇒ le pas-à-pas
+  se tait. ⚠️ Remplace, pour cette page, la décision « pas de tutos » du 12 déc. (`regle.js` `PAS_INSTALLATION`).
+- **Trois étapes visibles au plus** (`sommaireVisible`) : les faites en une ligne, la courante et les deux suivantes, « et N autres ».
+- **Premiers gestes utiles** sur « Tout est prêt » (`premiersGestes`) : trois au plus selon SES sites ; ceux de l'extension seulement si
+  elle répond ; un toucher FINIT le parcours (jamais réimposé) puis ouvre l'écran.
+- **Panneau** : premiers pas « une seule fois » sur tout appareil — fermé ou fini aussi rangé dans SA ligne `vrm_premiers_pas_ext`
+  (jamais `main`) ; une autre installation reliée au même compte ne le réimpose pas ; « Revoir » (son choix) le rouvre ; base muette ⇒
+  rien n'est déduit. Trois étapes visibles au plus (« Déjà fait : 2 sur 4 »).
+Contrôles : audit-premier-lancement §D (+8 mutations, 24/24), audit-ext-accueil P5 (21/21), banc premier-lancement partie D
+(390 Safari iPhone ⇒ Orion, 1512 Chrome ⇒ zip ; clair/sombre), panneau-accueil.
+
 ⚠️ Mesure (lecture seule, projections) : aucune ligne `vinted_vacances_recette` ni requête « holiday » captée chez Julien — le
 geste de la page n'a jamais été vu. D'où : requêtes SEULEMENT d'après la recette apprise de SON geste (ou de l'interrupteur
 touché une fois par VRM), jamais une requête devinée ; sans recette, l'interrupteur.

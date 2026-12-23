@@ -45,6 +45,7 @@ function baseAvec({ notes = true } = {}) {
   try {
     for (const [W, sombre] of [[1512, false], [1512, true], [390, false], [390, true]]) {
       const nom = `${W}-${sombre ? 'sombre' : 'clair'}`;
+      if (process.env.BANC_VUES && !process.env.BANC_VUES.split(',').includes(nom)) continue;   // ex. BANC_VUES=390-clair,390-sombre
       console.log(`\n▶ ${nom}`);
       // ── L ──
       { const b = baseAvec();
@@ -82,7 +83,16 @@ function baseAvec({ notes = true } = {}) {
             await pg.waitForSelector(`[data-fiche-paire="${b.num}"]`, { timeout: 8000 }).catch(() => {});
           }
           // Au téléphone (fiche v4), les réponses sont rangées sous « Plus » avec les questions : une rangée à toucher.
-          if (!(await pg.$('[data-rart-fiche]'))) { await pg.waitForTimeout(1500); const reste = await pg.$('[data-fd-v4-reste]'); if (reste && !(await pg.$('[data-rart-fiche]'))) { await reste.scrollIntoViewIfNeeded().catch(() => {}); await reste.click().catch(() => {}); } }
+          // (« … » en haut ⇒ « Plus »).
+          if (!(await pg.$('[data-rart-fiche]'))) {
+            await pg.waitForTimeout(1500);
+            if (!(await pg.$('[data-rart-fiche]'))) {
+              await pg.locator('[data-fd-v4-plus]').first().click().catch(() => {});
+              await pg.waitForSelector('[data-fd-v4-reste]', { timeout: 5000 }).catch(() => {});
+              await pg.waitForTimeout(400);
+              await pg.locator('[data-fd-v4-reste]').first().click().catch(() => {});
+            }
+          }
           await pg.waitForSelector('[data-rart-fiche]', { timeout: 15000 }).catch(() => {});
           await pg.waitForFunction(() => { const g = document.querySelector('[data-rart-article]'); return g && g.getAttribute('data-rart-n') !== 'lecture'; }, null, { timeout: 10000 }).catch(() => {});
           await pg.locator('[data-rart-fiche]').first().scrollIntoViewIfNeeded().catch(() => {});

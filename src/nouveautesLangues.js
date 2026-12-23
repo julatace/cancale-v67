@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'installer-pas-a-pas': {
+    en: ['Install the extension, step by step', 'With pictures, ticked as soon as VRM sees it.'],
+    es: ['Instalar la extensión, paso a paso', 'Con imágenes, marcado en cuanto VRM la ve.'],
+    it: ['Installare l’estensione, passo passo', 'Con immagini, spuntato appena VRM la vede.'],
+    de: ['Die Erweiterung Schritt für Schritt installieren', 'Mit Bildern, abgehakt, sobald VRM sie sieht.'],
+  },
   'lots-favoris': {
     en: ['A bundle offered to whoever likes several items', 'Never below your floors; sent on your tap.'],
     es: ['Un lote para quien le gustan varios artículos', 'Nunca por debajo de tus mínimos; enviado con tu toque.'],

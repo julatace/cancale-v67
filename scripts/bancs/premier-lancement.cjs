@@ -24,7 +24,7 @@ const SHOTS = process.env.SHOTS || path.join(__dirname, 'captures', 'premier-lan
 fs.mkdirSync(SHOTS, { recursive: true });
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
-const PARTIES = liste('PARTIES', 'O,L');
+const PARTIES = liste('PARTIES', 'O,L,D');
 const THEMES = liste('THEMES', 'clair,sombre');
 const VERSION_EXT = JSON.parse(fs.readFileSync(path.join(RAC, 'vinted-sync-extension', 'manifest.json'), 'utf8')).version;
 const UA_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
@@ -307,6 +307,62 @@ async function partiePlaces(nav, W, sombre) {
   await o2.ctx.close();
 }
 
+// ════════════════════════════════════════════════════════════════════════════
+// D (23 déc., ext-accueil) — le tuto d'installation tant que la fiche du Chrome Web Store n'est pas posée (zip à l'ordinateur,
+// Orion au téléphone), coché seulement quand le pont VOIT l'extension ; trois étapes visibles au plus ; les premiers gestes.
+async function partieDemarrage(nav, W, sombre) {
+  const etq = `[D ${W}${sombre ? ' sombre' : ''}]`;
+  const tel = W < 600;
+  const base = nouvelleBase();
+  base.lignes.push({ id: 'main', data: { vrm_parcours_nouveau: { etape: 'extension', vues: ['plateformes', 'offre', 'extension'] }, vrm_plateformes_affichees: { sites: ['vinted'], at: new Date().toISOString() } } });
+  base.abo = { status: 200, corps: { ok: true, proprietaire: false, plan: 'gratuit', actif: false } };
+  const { ctx, pg, journal } = await ouvrir(nav, { W, base, sombre, ancien: false });
+  await pg.goto(ORIGINE + '/?tab=journee', { waitUntil: 'domcontentloaded' });
+  const ouvert = await pg.waitForSelector('[data-parcours-nouveau][data-pn-etape="extension"]', { timeout: 30000 }).then(() => true).catch(() => false);
+  dit(ouvert, `${etq} repris à SON étape : l'extension`);
+  if (!ouvert) { await shot(pg, `d-${W}-RATE`); await ctx.close(); return; }
+  await pg.waitForSelector('[data-dm-pas]', { timeout: 8000 }).catch(() => {});
+  const pas = await pg.getAttribute('[data-dm-pas]', 'data-dm-pas').catch(() => null);
+  dit(pas === (tel ? 'appstore,ouvrirVrm,fichier' : 'telecharger,dezipper,extensions,charger'), `${etq} fiche de la boutique pas posée ⇒ le pas-à-pas ${tel ? 'd’Orion (iPhone)' : 'du zip'}, en images`, pas);
+  dit((await pg.locator('[data-dm-pas-image]').count()) === (tel ? 3 : 4), `${etq} une image par pas`);
+  if (!tel) dit((await pg.getAttribute('[data-pn-plein]', 'data-ajouter-extension').catch(() => null)) === 'paquet', `${etq} « Ajouter l’extension » télécharge le zip`);
+  await pg.locator('[data-dm-pas]').scrollIntoViewIfNeeded().catch(() => {});
+  await juger(pg, etq, 'pas-à-pas', tel);
+  await shot(pg, `d-${W}${sombre ? '-sombre' : ''}-1-pas`);
+  // L'extension apparaît (le pont s'annonce) : le pas-à-pas se tait, l'étape est cochée par la PREUVE.
+  await pg.evaluate(() => window.__bancExt && window.__bancExt('connectee'));
+  const parti = await attendre(pg, async () => (await pg.locator('[data-dm-pas]').count()) === 0, 15000);
+  dit(parti, `${etq} extension VUE par le pont ⇒ le pas-à-pas se tait`);
+  // Le sommaire : trois étapes visibles au plus.
+  await pg.click('[data-dm-retour]').catch(() => {});
+  await pg.waitForSelector('[data-dm-sommaire]', { timeout: 8000 }).catch(() => {});
+  const vis = await pg.evaluate(() => { const g = document.querySelector('[data-dm-sommaire]'); return g ? { n: g.querySelectorAll('[data-dm-etape]').length, v: g.getAttribute('data-dm-visibles'), f: g.getAttribute('data-dm-faites') } : null; });
+  dit(vis && vis.n <= 3 && String(vis.n) === vis.v, `${etq} sommaire : trois étapes visibles au plus, les faites en une ligne`, JSON.stringify(vis));
+  await juger(pg, etq, 'sommaire', tel);
+  await shot(pg, `d-${W}${sombre ? '-sombre' : ''}-2-sommaire`);
+  // « Tout est prêt » : les premiers gestes ; un toucher FINIT le parcours puis ouvre l'écran du geste.
+  await pg.evaluate(() => window.dispatchEvent(new Event('vrm:parcours')));
+  const posAvant = main(base).vrm_parcours_nouveau || {};
+  base.lignes.find((l) => l.id === 'main').data.vrm_parcours_nouveau = { ...posAvant, etape: 'pret' };
+  await ctx.close();
+  const o2 = await ouvrir(nav, { W, base, sombre, ancien: false });
+  await o2.pg.goto(ORIGINE + '/?tab=journee', { waitUntil: 'domcontentloaded' });
+  await o2.pg.evaluate(() => {});
+  const pret = await o2.pg.waitForSelector('[data-parcours-nouveau][data-pn-etape="pret"]', { timeout: 30000 }).then(() => true).catch(() => false);
+  dit(pret, `${etq} « Tout est prêt » repris à son étape (position dans le nuage)`);
+  if (pret) {
+    const g = await o2.pg.getAttribute('[data-dm-gestes]', 'data-dm-gestes').catch(() => null);
+    dit(g === 'expedier,annonces' || g === 'expedier,republier,favoris', `${etq} premiers gestes : trois au plus, ceux de l’extension seulement si elle répond`, g);
+    await o2.pg.locator('[data-dm-gestes]').scrollIntoViewIfNeeded().catch(() => {});
+    await shot(o2.pg, `d-${W}${sombre ? '-sombre' : ''}-3-gestes`);
+    await o2.pg.click('[data-dm-geste="expedier"]').catch(() => {});
+    dit(await attendre(o2.pg, async () => (main(base).vrm_parcours_nouveau || {}).fini === true, 8000), `${etq} un premier geste FINIT le parcours (jamais réimposé)`, JSON.stringify(main(base).vrm_parcours_nouveau || {}));
+    dit(await attendre(o2.pg, async () => (await o2.pg.locator('[data-parcours-nouveau]').count()) === 0, 8000), `${etq} le parcours se ferme sur l’écran du geste`);
+  }
+  dit(!journal.erreurs.length && !o2.journal.erreurs.length, `${etq} aucune erreur`, JSON.stringify([...journal.erreurs, ...o2.journal.erreurs]).slice(0, 300));
+  await o2.ctx.close();
+}
+
 (async () => {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.error('dist absent : npm run build'); process.exit(2); }
   await new Promise((r) => srv.listen(PORT, r));
@@ -316,6 +372,7 @@ async function partiePlaces(nav, W, sombre) {
       const sombre = t === 'sombre';
       if (PARTIES.includes('O')) await partieOffre(nav, W, sombre);
       if (PARTIES.includes('L')) await partiePlaces(nav, W, sombre);
+      if (PARTIES.includes('D')) await partieDemarrage(nav, W, sombre);
     }
   } catch (e) { dit(false, 'le banc a planté', e && e.stack); }
   await nav.close(); srv.close();
