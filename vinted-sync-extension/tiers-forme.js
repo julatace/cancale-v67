@@ -1160,9 +1160,17 @@
     return ip;
   }
   // Le paramètre de l'adresse qui porte DÉJÀ cette valeur (la page l'a écrit) : un seul, sinon rien (jamais deviné).
-  function paramValant(u, n) {
+  // Un nom vu une fois sans ambiguïté pour CETTE route et CE rôle est retenu (`offset=2&limit=2` : deux « 2 », c'est
+  // `offset` déjà appris à la page d'avant).
+  const nomsAppris = new Map();
+  function paramValant(u, n, role = '') {
+    const cle = cleRoute(u) + '|' + role;
+    const appris = nomsAppris.get(cle);
+    if (appris && u.searchParams.get(appris) === String(n)) return appris;
     const l = []; for (const [k, v] of u.searchParams) if (v === String(n) && /^[A-Za-z_][\w.\[\]-]{0,29}$/.test(k)) l.push(k);
-    return l.length === 1 ? l[0] : '';
+    if (l.length !== 1) return '';
+    if (role) { nomsAppris.set(cle, l[0]); if (nomsAppris.size > 80) nomsAppris.delete(nomsAppris.keys().next().value); }
+    return l[0];
   }
   function serieDe(cle, u, suite) {
     let s = series.get(cle);
@@ -1203,11 +1211,11 @@
         }
         // (c) la page n°, sous le paramètre qui porte déjà ce numéro.
         if (!adr && ip.page !== undefined && (ip.plus === true || (ip.pages !== undefined && ip.page < ip.pages) || ip.pageSuivante === ip.page + 1)) {
-          const nom = paramValant(u, ip.page); if (nom) { const s2 = new URL(u.href); s2.searchParams.set(nom, String(ip.page + 1)); adr = s2.href; }
+          const nom = paramValant(u, ip.page, 'page'); if (nom) { const s2 = new URL(u.href); s2.searchParams.set(nom, String(ip.page + 1)); adr = s2.href; }
         }
         // (d) le décalage, sous le paramètre qui porte déjà ce décalage.
         if (!adr && ip.offset !== undefined && ip.parPage > 0 && (ip.plus === true || (ip.total !== undefined && ip.offset + ip.parPage < ip.total))) {
-          const nom = paramValant(u, ip.offset); if (nom) { const s2 = new URL(u.href); s2.searchParams.set(nom, String(ip.offset + ip.parPage)); adr = s2.href; }
+          const nom = paramValant(u, ip.offset, 'offset'); if (nom) { const s2 = new URL(u.href); s2.searchParams.set(nom, String(ip.offset + ip.parPage)); adr = s2.href; }
         }
         // Rien pour demander la suite : « il en reste » dit ⇒ la page n'a pas encore montré comment (`nom-inconnu`) ;
         // rien de clair (des champs de pagination sans sens sûr) ⇒ `pas-su` — jamais « complète ».
