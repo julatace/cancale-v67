@@ -466,6 +466,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **23 déc. · « Photos en vrac » : VRM propose les articles, l'analyse se voit, SA validation, brouillon de l'appareil** · `2026-12-23-photos-en-vrac.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

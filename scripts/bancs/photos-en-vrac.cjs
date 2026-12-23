@@ -163,7 +163,7 @@ async function parcours(browser, { nom, largeur, tactile, sombre, calme }) {
     dit(Number(cp2.split('/')[0]) - Number(cp1.split('/')[0]) <= 0, `${nom} I : en pause, plus rien n'avance (${cp1} ⇒ ${cp2})`);
     await toucher(page, tactile, '[data-vrac-pause-btn="1"]');
     // ── G. Les groupes proposés (intercalaires : exacts) ──
-    await page.waitForSelector('[data-vrac="groupes"]', { timeout: 300000 });
+    await page.waitForSelector('[data-vrac="groupes"]', { timeout: 300000, state: 'attached' });
     if (!PROUVE) console.log(`     (analyse de ${J.fichiers.length} photos : ${Math.round((Date.now() - tImport) / 100) / 10} s avec ~3 s de tenue et de pause, navigateur logiciel du banc)`);
     await page.waitForTimeout(500);
     const gs = await groupesVus(page);
@@ -196,7 +196,7 @@ async function parcours(browser, { nom, largeur, tactile, sombre, calme }) {
     await page.reload(); await page.waitForSelector('[data-se-reprendre]', { timeout: 15000 });
     dit(true, `${nom} R : rouvert ⇒ « Reprendre ma série »`);
     await toucher(page, tactile, '[data-se-reprendre]');
-    await page.waitForSelector('[data-vrac="groupes"]', { timeout: 15000 });
+    await page.waitForSelector('[data-vrac="groupes"]', { timeout: 15000, state: 'attached' });
     const grp = await groupesVus(page);
     dit(grp.length === gc.length && grp.every((g, i) => cle(g.photos) === cle(gc[i].photos)), `${nom} R : les mêmes ${gc.length} articles, ses gestes compris`);
     // ── P. Valider ⇒ la grille ; les prix dans la grille ; publier ──
@@ -250,7 +250,7 @@ async function parcours(browser, { nom, largeur, tactile, sombre, calme }) {
       // « pas sûr » à chaque fois : rien ne change, les frontières restent à vérifier
       for (let k = 0; k < 40 && (await page.evaluate(() => window.__jugeTenu)); k++) { await page.evaluate(() => window.__relacherJuge()); await page.waitForTimeout(80); }
     } else dit(false, `${nom} J : l'IA n'a été appelée sur aucune frontière douteuse`);
-    await page.waitForSelector('[data-vrac="groupes"]', { timeout: 300000 });
+    await page.waitForSelector('[data-vrac="groupes"]', { timeout: 300000, state: 'attached' });
     const gd = await groupesVus(page);
     const nD = gd.filter((g) => g.doute).length;
     dit(nD >= 1, `${nom} D : le jeu à pièges a des groupes « à vérifier » (${nD})`, gd.map((g) => g.n + (g.doute ? '?' : '')));
@@ -278,7 +278,7 @@ async function iaSure(browser) {
     await page.evaluate((a) => { window.__art = a; window.__jugeReponse = () => { const av = Number(document.querySelector('[data-vrac-ia="1"]') && [...document.querySelectorAll('[data-vrac-ia="1"]')].map((x) => Number(x.getAttribute('data-vrac-photo')))[0]); const ap = [...document.querySelectorAll('[data-vrac-ia="1"]')].map((x) => Number(x.getAttribute('data-vrac-photo'))).pop(); return { meme: a[av] === a[ap], sur: true }; }; }, art);
     await page.evaluate((l) => window.__monterFichiers(l), J.fichiers);
     for (let k = 0; k < 1500; k++) { const fin = await page.evaluate(() => !!document.querySelector('[data-vrac="groupes"]')); if (fin) break; if (await page.evaluate(() => window.__jugeTenu)) await page.evaluate(() => window.__relacherJuge()); await page.waitForTimeout(100); }
-    await page.waitForSelector('[data-vrac="groupes"]', { timeout: 300000 });
+    await page.waitForSelector('[data-vrac="groupes"]', { timeout: 300000, state: 'attached' });
     const gs = await groupesVus(page);
     const vrais = new Set(J.verite.map((l) => cle(l)));
     const exacts = gs.filter((g) => vrais.has(cle(g.photos))).length;
