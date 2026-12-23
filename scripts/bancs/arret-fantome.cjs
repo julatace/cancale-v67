@@ -93,7 +93,8 @@ async function sain(pg, ecran, sel) {
   const r = await pg.evaluate((sel) => {
     const rgb = (c) => (/rgba?\(([^)]+)\)/.exec(c) || [, ''])[1].split(',').map((x) => parseFloat(x));
     const rouge = [...document.querySelectorAll(sel)].some((root) => [root, ...root.querySelectorAll('*')].some((x) => { const cs = getComputedStyle(x); return [cs.color, cs.backgroundColor].some((c) => { const [r, g, b2, a] = rgb(c); return a !== 0 && r > 190 && g < 90 && b2 < 90; }); }));
-    const deb = [...document.querySelectorAll(sel + ' *')].some((x) => x.scrollWidth > x.clientWidth + 2 && getComputedStyle(x).overflowX === 'visible' && x.clientWidth > 0 && /vrm-ga/.test(x.className || ''));
+    // Le détail ajouté (5.794) ne déborde pas de sa carte (la page entière est jugée à part).
+    const deb = [...document.querySelectorAll(sel + ' [data-tout-detail]')].some((x) => { const c = x.closest('.vrm-gestes-auto'); if (!c) return false; const a = x.getBoundingClientRect(), b = c.getBoundingClientRect(); return a.width > 0 && (a.left < b.left - 1 || a.right > b.right + 1 || x.scrollWidth > x.clientWidth + 2); });
     return { sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, t: document.body.innerText, rouge, deb };
   }, sel);
   dit(r.sw <= r.cw + 1 && !r.deb, `${ecran} : aucun débordement`, `${r.sw} > ${r.cw}`);
@@ -128,7 +129,7 @@ const jourTa = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short'
         dit(d && d.texte.includes(jourTa) && /autre navigateur/.test(d.texte) && /muet/.test(d.texte) && /5\.743\.0/.test(d.texte) && /VRM lit toujours/.test(d.texte), `${nom} · Aujourd’hui : le jour (« ${jourTa} »), « autre navigateur », muet, 5.743.0, « VRM lit toujours »`, d && d.texte);
         dit(d && d.plusLong <= 8, `${nom} · Aujourd’hui : chaque phrase ≤ 8 mots (§7)`, d && String(d.plusLong));
         const el = await pg.$('[data-tout-arrete]'); if (el) await el.screenshot({ path: path.join(SHOTS, `aujourdhui-${suf}.png`) });
-        const fois = await pg.evaluate(() => { const x = document.querySelector('[data-tout-arrete]'); const t = x ? x.textContent : ''; const h = (t.match(/\b\d{2}:\d{2}\b/g) || []); return h.length; });
+        const fois = await pg.evaluate(() => { const d = document.querySelector('[data-tout-arrete] [data-tout-detail]'); const x = d && d.closest('[data-tout-arrete]'); const t = x ? x.textContent : ''; const h = x ? x.getAttribute('data-tout-depuis') || '' : ''; return h ? t.split(h).length - 1 : -1; });
         dit(fois === 1, `${nom} · Aujourd’hui : l’heure de l’arrêt n’est écrite qu’une fois (§7)`, String(fois));
         await sain(pg, `${nom} · Aujourd’hui`, '[data-tout-arrete]');
         if (vp.width === 390 && !sombre) {
