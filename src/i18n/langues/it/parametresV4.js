@@ -52,7 +52,7 @@ export default {
   "pmc.sous.securite-donnees": "Backup, esportazione, privacy",
   "pmc.sous.apparence": "Tema, lingua, dimensione, schermate",
   "pmc.sous.notifications": "Avvisi, promemoria, agenda",
-  "pmc.sous.argent": "Regime, URSSAF, obiettivo",
+  "pmc.sous.argent": "Regime, dichiarazione, prezzi d’acquisto",
   "pmc.sous.rangement": "Numeri, etichette, pubblicazione",
   "pmc.sous.ventes": "Stampante, biglietto di ringraziamento",
   "pmc.sous.extension": "Robot, estensione, prudenza",
@@ -133,7 +133,7 @@ export default {
   "v4.pm.v.actifs": "Attivi",
   // (23 déc., parametres-coherence) « Prix et offres »
   "v4.pm.cat.prix": "Prezzi e offerte",
-  "pmc.sous.prix": "Soglia, offerte da sole, prezzi d’acquisto",
-  "parametres.cat.prix.desc": "Soglia, offerte da sole, prezzi d’acquisto",
+  "pmc.sous.prix": "Prezzo minimo, regola generale, offerte da sole",
+  "parametres.cat.prix.desc": "Prezzo minimo, regola generale, offerte da sole",
   "pmc.l.protegerPrix": "Come proteggere i tuoi prezzi?",
 };

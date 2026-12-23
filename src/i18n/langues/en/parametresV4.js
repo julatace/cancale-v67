@@ -52,7 +52,7 @@ export default {
   "pmc.sous.securite-donnees": "Backup, export, privacy",
   "pmc.sous.apparence": "Theme, language, size, screens",
   "pmc.sous.notifications": "Alerts, reminders, calendar",
-  "pmc.sous.argent": "Tax status, URSSAF, goal",
+  "pmc.sous.argent": "Status, declaration, purchase prices",
   "pmc.sous.rangement": "Numbers, labels, listing",
   "pmc.sous.ventes": "Printer, thank-you card",
   "pmc.sous.extension": "Robot, extension, caution",
@@ -133,7 +133,7 @@ export default {
   "v4.pm.v.actifs": "On",
   // (23 déc., parametres-coherence) « Prix et offres »
   "v4.pm.cat.prix": "Prices and offers",
-  "pmc.sous.prix": "Floor, auto offers, purchase prices",
-  "parametres.cat.prix.desc": "Floor, auto offers, purchase prices",
+  "pmc.sous.prix": "Lowest price, general rule, auto offers",
+  "parametres.cat.prix.desc": "Lowest price, general rule, auto offers",
   "pmc.l.protegerPrix": "How to protect your prices?",
 };

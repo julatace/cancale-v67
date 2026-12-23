@@ -42,9 +42,9 @@ export const PAGES_V4 = {
     { titre: 'v4.pm.g.stock', items: ['numeros', 'etiquetage', 'je-vends', 'organisation-v4'] },
     { titre: 'v4.pm.g.annonces', items: ['publier-reglages', 'modeles'] },
   ],
-  // (23 déc., parametres-coherence) « Prix et offres » : le plancher en tête, puis les offres acceptées seules, puis les prix d'achat.
-  prix: [{ items: ['protegerPrix', 'offres-auto-sites', 'prixachat'] }],
-  argent: [{ items: ['regime', 'objectif-mois', 'masques'] }],
+  // (23 déc., parametres-coherence) « Prix et offres » : « Comment protéger tes prix ? » en tête, puis les offres acceptées seules.
+  prix: [{ items: ['protegerPrix', 'offres-auto-sites'] }],
+  argent: [{ items: ['regime', 'objectif-mois', 'prixachat', 'masques'] }],
   notifications: [{ items: ['push', 'alertes', 'decisions', 'centre-notifs', 'rappels', 'agenda'] }],
   apparence: [
     { items: ['langue', 'taille-texte', 'zoom'] },

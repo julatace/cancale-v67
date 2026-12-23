@@ -52,7 +52,7 @@ export default {
   "pmc.sous.securite-donnees": "Sicherung, Export, Datenschutz",
   "pmc.sous.apparence": "Thema, Sprache, Größe, Bildschirme",
   "pmc.sous.notifications": "Hinweise, Erinnerungen, Kalender",
-  "pmc.sous.argent": "Status, URSSAF, Ziel",
+  "pmc.sous.argent": "Status, Erklärung, Einkaufspreise",
   "pmc.sous.rangement": "Nummern, Etiketten, Einstellen",
   "pmc.sous.ventes": "Drucker, Dankeskarte",
   "pmc.sous.extension": "Roboter, Erweiterung, Vorsicht",
@@ -133,7 +133,7 @@ export default {
   "v4.pm.v.actifs": "An",
   // (23 déc., parametres-coherence) « Prix et offres »
   "v4.pm.cat.prix": "Preise und Angebote",
-  "pmc.sous.prix": "Untergrenze, Auto-Angebote, Einkaufspreise",
-  "parametres.cat.prix.desc": "Untergrenze, Auto-Angebote, Einkaufspreise",
+  "pmc.sous.prix": "Mindestpreis, allgemeine Regel, Auto-Angebote",
+  "parametres.cat.prix.desc": "Mindestpreis, allgemeine Regel, Auto-Angebote",
   "pmc.l.protegerPrix": "Wie schützt du deine Preise?",
 };

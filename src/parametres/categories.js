@@ -50,9 +50,10 @@ export const CATEGORIES = [
     { id: 'prudence', titre: 'parametres.g.prudence', items: ['securite-comptes', 'discretion', 'vacances', 'santecomptes'] },
   ] },
   // (23 déc., parametres-coherence — Julien : « des cohérences entre les boutons pour les paramètres ») « Prix et offres » : ce qui
-  // décide d'un PRIX (le plancher « Comment protéger tes prix ? », les offres acceptées seules, les prix d'achat), rangé ensemble.
+  // décide d'un PRIX de vente (« Comment protéger tes prix ? » : prix mini, sinon règle générale ; les offres acceptées seules), rangé
+  // ensemble. Le prix d'achat (coût, bénéfice) reste dans « Argent » : il ne protège plus aucun prix (décision du 23 déc., sans-achat-10).
   { id: 'prix', ic: 'tag', groupes: [
-    { id: 'prix', items: ['protegerPrix', 'offres-auto-sites', 'prixachat'] },
+    { id: 'prix', items: ['protegerPrix', 'offres-auto-sites'] },
   ] },
   // (21 déc., parametres-clairs — Julien : « dans les paramètres c'est assez brouillon, on comprend pas trop ») « Ventes et colis »
   // mélangeait l'imprimante, les numéros et la mise en ligne : DEUX catégories, « Colis et bordereaux » (id `ventes` gardé : liens,
@@ -66,7 +67,7 @@ export const CATEGORIES = [
     { id: 'annonces', titre: 'reglages.groupe.annonces-reglages', items: ['publier-reglages', 'modeles'] },
   ] },
   { id: 'argent', ic: 'euro', groupes: [
-    { id: 'compta', items: ['pays', 'regime', 'objectif-mois', 'masques'] },
+    { id: 'compta', items: ['pays', 'regime', 'objectif-mois', 'prixachat', 'masques'] },
   ] },
   { id: 'notifications', ic: 'bell2', groupes: [
     { id: 'notifications', items: ['choix-notifs', 'push', 'decisions', 'alertes', 'centre-notifs', 'rappels', 'agenda'] },

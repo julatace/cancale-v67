@@ -42,14 +42,25 @@ const ACTIONS = [
 // Les notions : un seul mot à l'écran (la règle « article » a son propre audit : audit-article-pas-paire).
 const NOTIONS = [
   { notion: 'le prix sous lequel rien ne part seul', mot: 'prix mini', refuses: [/^Prix minimum\b/] },
-  { notion: 'l’écran des réglages de l’app', mot: 'Paramètres', refuses: [] },
+  // « Réglages → … » reste juste pour un écran d'Apple (iPhone, Mac, iCloud, Orion) ; l'écran de VRM se nomme « Paramètres ».
+  { notion: 'l’écran des réglages de l’app', mot: 'Paramètres', refuses: [/\bRéglages ?[→›] ?(Abonnement|Mise en ligne|Notifications|Automatismes|Apparence|Mon compte|Compte|Prix|Connexions|Aide|Données)\b/] },
 ];
 // Des clés dont le français est le mot d'une action mais qui disent AUTRE chose (un état, un titre) : jamais alignées.
 const HORS_TABLE = new Set([
   'na.rb.recommencer',   // « Recommencer » un article (repartir de zéro), pas réessayer
 ]);
 
-const lireDico = async (racine, l) => (await import(pathToFileURL(path.join(racine, 'src/i18n/langues', l + '.js')).href)).default;
+// Le dictionnaire d'une langue = TOUS ses morceaux (le corps <l>.js, l'accueil, le reste, et les sections chargées par leur écran,
+// ex. offresV3.js importé par src/abonnement/OffresV3.jsx) : le corps d'abord, puis chaque fichier, sans écraser une clé déjà lue.
+async function lireDico(racine, l) {
+  const d = {};
+  for (const f of fichiersLangue(racine, l)) {
+    let m = null; try { m = (await import(pathToFileURL(f).href)).default; } catch (_) { m = null; }
+    if (!m || typeof m !== 'object') continue;
+    for (const [k, v] of Object.entries(m)) if (d[k] === undefined && (typeof v === 'string' || (v && typeof v === 'object' && typeof v.other === 'string'))) d[k] = v;
+  }
+  return d;
+}
 const texte = (v) => (typeof v === 'string' ? v : null);
 
 function fichiersLangue(racine, l) {
@@ -119,6 +130,7 @@ async function juger(racine, { corriger = false } = {}) {
       ['en', 'stock.associer', 'Associate'],
       ['fr', 'pdo.aussi', 'Publier aussi'],
       ['fr', 'ap.mini.titre', 'Prix minimum accepté'],
+      ['fr', 'o3.faq.r1', 'Oui, dans Réglages → Abonnement.'],
     ];
     let rouges = 0;
     for (const [l, k, v] of MUT) {

@@ -70,7 +70,7 @@ export default {
   "o3.conf.3": "Paiement sécurisé par Stripe",
   "o3.faq.titre": "Questions",
   "o3.faq.q1": "Puis-je arrêter quand je veux ?",
-  "o3.faq.r1": "Oui, en 3 clics dans Réglages → Abonnement. Tu gardes l’accès jusqu’à la fin de la période payée.",
+  "o3.faq.r1": "Oui, en 3 clics dans Paramètres → Abonnement. Tu gardes l’accès jusqu’à la fin de la période payée.",
   "o3.faq.q2": "Et après les 3 jours ?",
   "o3.faq.r2": "Rien n’est prélevé : on ne t’a pas demandé de carte. Tu choisis une offre, sinon tu restes en Gratuit.",
   "o3.faq.q3": "Mon compte Vinted risque-t-il quelque chose ?",
