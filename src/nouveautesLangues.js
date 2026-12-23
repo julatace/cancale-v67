@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'publication-relue': {
+    en: ['Publish: checked before, read back after', 'What’s missing is named; a gap is shown.'],
+    es: ['Publicar: revisado antes, releído después', 'Lo que falta se nombra; una diferencia se dice.'],
+    it: ['Pubblica: verificato prima, riletto dopo', 'Ciò che manca è indicato; una differenza è detta.'],
+    de: ['Veröffentlichen: vorher geprüft, danach gelesen', 'Was fehlt, wird genannt; Abweichungen auch.'],
+  },
   'extension-prete': {
     en: ['The extension says if it’s ready', 'N more actions this hour, queued, next around…'],
     es: ['La extensión dice si está lista', 'N acciones más esta hora, en cola, la próxima hacia…'],
