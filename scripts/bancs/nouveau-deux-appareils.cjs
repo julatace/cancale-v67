@@ -150,7 +150,8 @@ const attendre = async (f, ms = 12000) => { const t0 = Date.now(); for (;;) { co
       dire([...V2].every((id) => !ids.has(id)), `A2 aucune des ${V2.size} conversations vues sur le téléphone n'est surlignée sur l'ordinateur`);
       // Les jamais vues : surlignées à l'ouverture (celles que l'ordinateur voit ≥ 1 s sont ensuite notées vues par LUI, c'est la règle).
       const U = (await o.pg.evaluate(() => { try { const l = JSON.parse(localStorage.getItem('vrm_captes_listes') || 'null'); return l && l.l && l.l.messages ? l.l.messages.items.map((x) => x[0]) : []; } catch (_) { return []; } })).filter((id) => !V2.has(id));
-      dire(U.length === totalConv - V2.size && U.every((id) => ids.has(id)) && m.every((x) => x.hote === '1' || x.hote === 'vu'), `B2 les ${U.length} jamais vues sont surlignées à l'ouverture (rangée teintée) : ${m.length} marques, ${JSON.stringify(m.slice(0, 3).map((x) => x.hote))}`);
+      // (la liste est fenêtrée : une rangée pas encore montée n'a pas de marque ; le menu, lui, les a comptées — C/D ci-dessus)
+      dire(U.length === totalConv - V2.size && m.length >= 1 && m.every((x) => U.includes(x.id)) && m.every((x) => x.hote === '1' || x.hote === 'vu'), `B2 les jamais vues (${U.length}) sont surlignées à l'ouverture, et elles seules (rangée teintée) : ${m.length} marques montées, ${JSON.stringify(m.slice(0, 3).map((x) => x.hote))}`);
       if (o.erreurs.length) dire(false, `erreurs de page (ordinateur) : ${o.erreurs.slice(0, 2).join(' | ')}`);
       await o.ctx.close().catch(() => {});
     }
