@@ -78,17 +78,29 @@ Ce qu'il faut en retenir, sans arrondir :
   donne au navigateur (sinon `lastModified`, peut-être identique ⇒ le cas « sans heure »). À regarder à son premier essai.
 
 ## Preuves
-- `node scripts/audit-photos-en-vrac.cjs` : 19 verts ; `--mutations` : 12/12 rougissent (EXIF ignoré, décalage, intercalaire
+- `node scripts/audit-photos-en-vrac.cjs` : 19 verts ; `--mutations` : les 12 rougissent (EXIF ignoré, décalage, intercalaire
   trop large, heure ignorée, désordre gardé, doute de pause ignoré, séparateurs sans foi, valider un douteux, plus de 20 photos,
   principale ignorée, geste sans accord, IA pas sûre qui décide).
-- `node scripts/bancs/photos-en-vrac.cjs` (390 tactile et 1512, clair et sombre, 390 mouvement réduit) : import, lecture
-  TENUE (compteur figé, photo balayée et pas « lue », compteur = photos vraiment lues), pause, groupes exacts (intercalaires),
-  mis de côté, déplacer en 2 touchers, fusionner en 1, couper, reprise après fermeture (groupes et prix), prix dans la grille,
-  « Tout publier » (un N° chacun, la file), brouillon effacé, groupe douteux qui bloque, requête de l'IA TENUE qui bloque,
-  verdict sûr qui tranche ; cibles, débordement, couleurs, clés, un seul plein. `--prouve` : 9 mutations. Sur l'ancien code
-  (`origin/claude/train-app-6-23dec`), le banc ne se construit pas (Vrac absent) : rouge.
-- `audit-robot-conseiller` : `src/serie/vrac/Vrac.jsx` ajouté aux endroits permis du robot.
-- Quoi de neuf : `photos-en-vrac` (5 langues).
+- `node scripts/bancs/photos-en-vrac.cjs` (390 tactile clair/sombre/mouvement réduit, 1512 clair/sombre ; 70 photos inventées
+  encodées en JPEG avec leur EXIF) : import, lecture TENUE (compteur figé, photo balayée et pas « lue », compteur = photos
+  vraiment lues), pause, groupes exacts (intercalaires) et mis de côté, déplacer en 2 touchers, fusionner en 1, couper, reprise
+  après fermeture (groupes, gestes et prix), prix dans la grille puis retrouvé dans la fiche, « Tout publier » (un N° chacun,
+  la file), brouillon effacé, groupe douteux qui bloque « Valider », requête de l'IA TENUE qui bloque, verdict sûr qui tranche ;
+  cibles, débordement, couleurs, clés, un seul plein. `--prouve` : 10 mutations rougissent (doute ignoré, animation avant le
+  calcul, compteur qui compte la lecture, déplacer cassé, brouillon oublié, IA non attendue, intercalaires ignorés, prix de la
+  grille ignoré, dernière photo oubliée, pied sans « Valider »). Sur l'ancien code (`git archive` de la base de la branche),
+  le banc ne passe pas (Vrac absent).
+- Bugs trouvés par le banc et corrigés : la DERNIÈRE photo lue n'était pas regroupée (copie de référence mise à jour au rendu
+  seulement) ; le glissement (FLIP) de 70 photos à la fois étouffait le navigateur (plus de capture ni de toucher possibles) :
+  seules les photos à l'écran glissent, 40 au plus.
+- ⚠️ **Harnais du banc série réparé** (`outils/serie/banc.jsx`) : depuis la porte d'IA unifiée du train app 6
+  (`src/abonnement/porteIa.js`), le banc ne la posait plus ⇒ l'IA simulée n'était jamais appelée ⇒ aucun article « prêt ».
+  `publier-serie` était ROUGE sur la base de la branche (8 rouges à 1512 : G, P, R et deux clés `se.format*`/`se.accepterDesc`
+  non chargées par le harnais) — ce n'est pas ce chantier ; la porte est maintenant posée. Il reste rouge sur ses propres
+  scénarios « 3 relus ⇒ 3 prêts » et ses clés non chargées : à reprendre par la session de la série.
+- `audit-robot-conseiller` : `src/serie/vrac/Vrac.jsx` ajouté aux endroits permis du robot ; `audit-traduction` vert ;
+  Quoi de neuf : `photos-en-vrac` (5 langues).
+- Mesure de vitesse dans le banc (navigateur logiciel, machine partagée) : 70 photos analysées en 15 à 38 s.
 
 ## Reste à faire
 - (d) par l'IA en ligne : une sorte serveur « même article ? » (voir plus haut).
