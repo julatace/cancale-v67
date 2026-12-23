@@ -387,6 +387,7 @@ import ecran_fiche_ebay_23 from './it/ficheEbay23.js';   // (23 déc., fiche eBa
 import ecran_ebay_fini_22 from './it/ebayFini22.js';   // (22 déc., ebay-fini)   // (22 déc., ebay-plus-22dec)
 import ecran_conseils from './it/conseils.js';   // (23 déc., ext-conseils) meilleures heures, venir de Vintex/Bleam, aide de l'extension
 import ecran_gestes_23dec from './it/gestes23dec.js';   // (23 déc., ext. 5.778) « Tout mettre en pause », le plafond des actions groupées
+import ecran_proteger_prix from './it/protegerPrix.js';   // (23 déc., sans-achat-10) « Comment protéger tes prix ? »
 import ecran_retraits22 from './it/retraits22.js';
 import ecran_ia_cinq from './it/iaCinq.js';   // (22 déc., ia-cinq-idees) format de colis, relancer, vérifier, publié deux fois, lot
 import ecran_lancement23 from './it/lancement23.js';   // (23 déc., lancement)
@@ -3132,4 +3133,5 @@ export default {
   ...ecran_conseils,
   ...ecran_concurrents,
   ...ecran_gestes_23dec,
+  ...ecran_proteger_prix,
 };

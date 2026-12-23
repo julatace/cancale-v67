@@ -38,8 +38,8 @@ function sansProtection(miniC, regle) {
 
 export { REGLE_PRIX_CLE, REGLE_PRIX_BORNES, regleGeneralePct, sansPrixMini, sansProtection };
 
-// Côté app : SA règle générale telle que rangée sur cet appareil (`vrm_regle_prix`, clé synchronisée — SYNC_KEYS et la ligne
-// des réglages automatiques). Illisible ⇒ null (éteinte). `lire` remplaçable (bancs).
+// Côté app : SA règle générale telle que rangée sur cet appareil (`vrm_regle_prix`, clé synchronisée de `main` — SYNC_KEYS ;
+// l'extension la lit par `lireMain`). Illisible ⇒ null (éteinte). `lire` remplaçable (bancs).
 export function regleGeneraleApp(lire) {
   try {
     const brut = typeof lire === 'function' ? lire(REGLE_PRIX_CLE) : (typeof localStorage !== 'undefined' ? localStorage.getItem(REGLE_PRIX_CLE) : null);

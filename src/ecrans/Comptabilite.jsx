@@ -19772,7 +19772,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (23 déc., sans-achat-10) « Poser » SON prix minimum d'une annonce (la même écriture que la colonne « mini » : `min` + `minAt`).
   const saisirMiniAnnonce = async (it) => {
     const e = numeros[it.id] || {};
-    const t = await askText({ title: tr('pp.mini.titre'), desc: `${e.numero ? `N°${e.numero} · ` : ''}${it.title || ''}`, decimal: true, value: e.min != null ? String(e.min) : '', ok: VERBES.enregistrer, cancel: VERBES.annuler });
+    const t = await askText({ title: tr('protp.mini.titre'), desc: `${e.numero ? `N°${e.numero} · ` : ''}${it.title || ''}`, decimal: true, value: e.min != null ? String(e.min) : '', ok: VERBES.enregistrer, cancel: VERBES.annuler });
     if (t == null) return;
     updatePair(it, { min: montantSeuil(t), minAt: new Date().toISOString() });
   };

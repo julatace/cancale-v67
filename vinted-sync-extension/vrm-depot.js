@@ -252,7 +252,7 @@
       const cochees = fiches.filter((f) => sel.has(f.id) && prete(f));
       if (recap && cochees.length) {
         // 5.437 (`prixminipublier`) : le prix minimum de chaque fiche, demandé ici (prérempli : déjà posé pour ce N°, sinon
-        //    achat + 10 %) ; « Passer » ne range rien. Rangé à côté du N° AVANT le dépôt (le fond, `prixMiniCarte`).
+        //    ta règle générale) ; « Passer » ne range rien. Rangé à côté du N° AVANT le dépôt (le fond, `prixMiniCarte`).
         const PMU = UI && UI.PRIX_MINI;
         const pmArts = cochees.map((f) => ({ num: f.numero, item: '', titre: f.titre || '', prix: f.prix }));
         const cle = pmArts.map((a) => a.num).join(',');

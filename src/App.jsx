@@ -5127,7 +5127,7 @@ const SYNC_KEYS = [
   // (11 nov.) Paramètres → Importer (src/importStock.js) : le stock et les ventes passées
   // importés d'un autre outil, et le journal des imports (« Annuler » retire ce qu'un import a créé).
   'vrm_stock_importe','vrm_ventes_importees','vrm_imports',
-  'vrm_stock_sortis','vrm_stock_garder','vrm_stock_garde_hors_ligne','vrm_pas_en_ligne_seuil','vinted_offvinted_buys','vinted_buyprice_by_num','vinted_quick_replies','vinted_ca_keep_removed','vinted_achat_notes','vrm_lbc_colis_done',
+  'vrm_stock_sortis','vrm_stock_garder','vrm_stock_garde_hors_ligne','vrm_pas_en_ligne_seuil','vinted_offvinted_buys','vinted_buyprice_by_num','vrm_regle_prix','vinted_quick_replies','vinted_ca_keep_removed','vinted_achat_notes','vrm_lbc_colis_done',
   // Annonce Leboncoin → N° de paire, posé À LA MAIN (« Relier », écran
   // Leboncoin, C4). Une identité qu'il pose lui-même : l'extension la LIT.
   'vrm_lbc_liens',

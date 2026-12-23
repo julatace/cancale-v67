@@ -20596,7 +20596,7 @@ async function offreAutoReglages() {
   const actif = m.vinted_offres_auto === true;
   const nums = m.vinted_annonce_numeros || {};
   const mins = {}, refuses = {}, numeros = {};
-  // (23 déc., Julien) Sans prix mini, SA règle générale (`vrm_regle_prix`) ; l'achat + 10 % est RETIRÉ.
+  // (23 déc., Julien) Sans prix mini, SA règle générale (`vrm_regle_prix`) ; ta règle générale est RETIRÉ.
   const regle = regleGeneralePct(m[REGLE_PRIX_CLE]) != null ? m[REGLE_PRIX_CLE] : null;
   for (const k in nums) {
     // 20 déc. : le N° de la fiche de CETTE annonce (par son identifiant), pour que le robot dise « N° 12 » — jamais deviné.
@@ -20629,7 +20629,7 @@ async function offreAutoReglages() {
 // réserve, pause 429/403, captcha), une à la fois ; journal « contre_offre ». Éteinte par défaut.
 const PALIERS_DEFAUT_EXT = { paliers: [50, 80, 100] };
 // 5.410.4 : tranches, bonus de lot, pas d'arrondi (1 € / 0,50 €), « rester flexible », étape finale, plancher ABSOLU
-// (prix mini, sinon SA règle générale — 23 déc. : l'achat + 10 % est RETIRÉ) — copie de src/negociationPaliers.js
+// (prix mini, sinon SA règle générale — 23 déc. : ta règle générale est RETIRÉ) — copie de src/negociationPaliers.js
 // (audit-negociation-paliers : mêmes réponses).
 function reglagesPaliersExt(v) {
   const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
@@ -22957,7 +22957,7 @@ const centimesBaisse = (v) => { const n = Number(v); return Number.isFinite(n) ?
 // ══════════════════════════════════════════════════════════════════════════════
 // Changement à la main (une, un lot, « prix partout »), baisse par règle, cycle de vie, offres aux favoris,
 // contre-offres, Agent VRM, relances, lots : chacun appelle `gardePrixEcriture` AVANT d'écrire. La règle est
-// <plancher-prix-regle> (src/plancherPrix.js, recopiée — 23 déc. : l'achat + 10 % est RETIRÉ ; prix mini, sinon SA règle générale)
+// <plancher-prix-regle> (src/plancherPrix.js, recopiée — 23 déc. : ta règle générale est RETIRÉ ; prix mini, sinon SA règle générale)
 const REGLE_PRIX_CLE = 'vrm_regle_prix';
 const REGLE_PRIX_BORNES = [30, 100];          // % du prix affiché qu'il peut choisir
 // Le pourcentage de SA règle générale (entier 30 à 100), sinon null (éteinte, absente, illisible).
@@ -22995,7 +22995,7 @@ function gardeCentimes(v) {
   return Number.isFinite(n) && n > 0 && n < 1e6 ? Math.round(n * 100) : null;
 }
 // Le plancher en centimes : le prix mini, sinon SA règle générale (`sansPrixMini` : { prixC, regle }), sinon null.
-// (23 déc.) Le second argument n'est plus un prix d'achat : un nombre y est IGNORÉ (l'achat + 10 % est retiré).
+// (23 déc.) Le second argument n'est plus un prix d'achat : un nombre y est IGNORÉ (ta règle générale est retiré).
 function gardePlancher(miniC, sans) {
   if (Number.isInteger(miniC) && miniC > 0) return { c: miniC, de: 'mini' };
   return sans && typeof sans === 'object' ? sansPrixMini(sans) : null;
@@ -28878,7 +28878,7 @@ async function depotTick(maintenant = Date.now()) {
     if (ph.erreur || !ph.photos.length) { await fin('arret', { raison: (ph.erreur || 'aucune photo au studio') + ' — rien n’est parti', manque: ['photos'] }); return { etat: 'suite' }; }
     const payload = GARDES_APP.payloadDepot(x.fiche, ph.photos);
     // 23 déc. (ext-publication, « je veux que la publication soit parfaite ») LE PLANCHER À LA PUBLICATION : une fiche ne part
-    //    JAMAIS en ligne sous son prix minimum (sinon l'achat + 10 %) sans SA confirmation de CE prix dans « Publier »
+    //    JAMAIS en ligne sous son prix minimum (sinon ta règle générale) sans SA confirmation de CE prix dans « Publier »
     //    (`prixSousPlancherOk`, src/depot/regles.js `prixPublicationOk`, recopiée) — quel que soit le chemin qui l'a mise en file
     //    (Publier, Publier en série, programmée, le panneau). Jugé AVANT toute requête ; plancher pas relu ⇒ rien ne part.
     if (a.mode === 'publier') {
@@ -28888,7 +28888,7 @@ async function depotTick(maintenant = Date.now()) {
       if (!px.ok) {
         const e = (c) => (Number.isInteger(c) ? (c % 100 ? (c / 100).toFixed(2).replace('.', ',') : String(c / 100)) + ' €' : '—');
         noterDiag('depot_sous_plancher');
-        await fin('arret', { code: 'prix-mini', raison: `prix ${e(px.prixC)} sous ton ${px.de === 'mini' ? 'prix minimum' : 'achat + 10 %'} (${e(px.plancherC)}) — rien n’est parti. Relève le prix, ou confirme ce prix dans VRM (Publier).` });
+        await fin('arret', { code: 'prix-mini', raison: `prix ${e(px.prixC)} sous ton ${px.de === 'mini' ? 'prix minimum' : 'ta règle générale'} (${e(px.plancherC)}) — rien n’est parti. Relève le prix, ou confirme ce prix dans VRM (Publier).` });
         return { etat: 'suite' };
       }
     }
@@ -28978,7 +28978,7 @@ async function relireEnLigneDepot(uid, itemId, attendu) {
 // « Proposer seul » (`vinted_bleam.comptes[uid].lotFavoris.actif`, éteint par défaut, allumer = SA confirmation) : une
 // personne qui aime ≥ 2 articles EN VENTE du compte (lue par identité : le `receiver_id` du lien natif de SA notification
 // + les identifiants des articles, jamais un titre — `lotsFavorisDe`) reçoit la proposition du lot, au prix de la règle
-// (somme − SON taux, jamais sous la somme des prix mini / achat + 10 %). UNE fois par personne ET par ensemble
+// (somme − SON taux, jamais sous la somme des prix mini / ta règle générale). UNE fois par personne ET par ensemble
 // d'articles (`lrCleLot`), notée AVANT le départ ; délai AU HASARD depuis la première fois que le lot est possible ; UNE
 // par passage ; mêmes gardes que les gestes automatiques (compte de l'onglet, rythme, plafond, sécurité, frein, captcha).
 // La fonction « lot » de Vinted côté vendeur n'est PAS dans les captures (`lotAppris` ne voit que des lots faits par des
@@ -29099,7 +29099,7 @@ async function depotPublierUn(msg, sender) {
   if (x.manquePublier.length) return { ok: false, code: 'manque', manque: x.manquePublier, raison: 'Il manque ' + x.manquePublier.map((k) => NOMS_CHAMP_DEPOT[k] || k).join(', ') + ' : finis le brouillon sur Vinted (rien n’est parti).' };
   if (msg.sansPrixMini !== true) {
     // Le prix mini CONNU pour ce N° (la même lecture que la question de la 5.437 : fiche, puis ligne des réglages) ou son
-    // prix d'achat (le plancher achat + 10 %) ; ni l'un ni l'autre ⇒ la question revient.
+    // prix d'achat (le plancher ta règle générale) ; ni l'un ni l'autre ⇒ la question revient.
     const pr = await prixMiniCarte({ quoi: 'proposer', articles: [{ num: x.numero }] }, sender).catch(() => null);
     const a0 = pr && pr.ok && Array.isArray(pr.articles) ? pr.articles[0] : null;
     if (!a0) return { ok: false, code: 'lecture', raison: 'Ton prix minimum n’a pas pu être relu : rien n’est parti.' };
@@ -32386,7 +32386,7 @@ async function effacerLotEnvoye(uid, recipientId, t) {
   try { const m = (await chrome.storage.local.get(LOT_ENVOYE))[LOT_ENVOYE] || {}; const u = m[String(uid)]; if (!u || Number(u[String(recipientId)]) !== Number(t)) return; delete u[String(recipientId)]; await chrome.storage.local.set({ [LOT_ENVOYE]: m }); } catch (_) {}
 }
 // Le plancher d'une offre aux favoris (centimes) : prix mini de l'annonce, sinon SA règle générale sur le prix de l'annonce
-// (`plancherBaisse`, la même règle que la baisse par règle ; 23 déc. : l'achat + 10 % est RETIRÉ) ; lecture ratée ou rien de
+// (`plancherBaisse`, la même règle que la baisse par règle ; 23 déc. : ta règle générale est RETIRÉ) ; lecture ratée ou rien de
 // posé ⇒ null ⇒ PAS D'OFFRE.
 async function plancherFavori(itemId, prixAnnonce) {
   if (!/^\d{1,20}$/.test(String(itemId || ''))) return null;
@@ -33029,7 +33029,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   //    place du message de cet article. Jugé AVANT toute réservation d'ici (le lot réserve ses deux places lui-même).
   if(body&&body.auto===true&&body.lotAuto===true){let lt;try{lt=await lotAuLieuDuFavori(uid,acc,body);}catch(_){lt={resultat:'refuse',raison:'lot_pas_su',ecrits:0};}
     if(lt){etape(lt.resultat==='envoye'?'confirmation':'lot');ecrits=lt.ecrits;const x=rep(lt.resultat,0,lt.raison);if(lt.lot&&x&&x.json)x.json.lot=lt.lot;return x;}}
-  // 5.437 (mode AUTO) : une annonce dont le prix est déjà AU plancher ou dessous (prix mini, sinon achat + 10 %) ne reçoit
+  // 5.437 (mode AUTO) : une annonce dont le prix est déjà AU plancher ou dessous (prix mini, sinon ta règle générale) ne reçoit
   //    rien — l'offre « part toujours » ne pourrait pas être sous le prix. Jugé AVANT toute écriture (aucune conversation).
   //    5.455.5 : le prix LU MAINTENANT (`prixFavoriVivant` : article, page, dressing de moins de 10 min), jamais un dressing ancien ;
   //    pas su ⇒ rien n'est conclu ici (la transaction de la demande tranchera, plancher compris).
@@ -33531,7 +33531,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   // ⚠️ 5.410.3 (`favorisbleam`) — LA SÉQUENCE « COMME BLEAM » (mesurée le 20 nov. : conversation, message ~6 s après,
   // offre ~11 s après le message, dans la même conversation) : la conversation marquée lue, le message (« lot » quand la
   // personne a aimé au moins 2 articles de ce compte, une fois par personne), PUIS l'offre au prix de SA règle 8 à 15 s
-  // après (réglable), jamais sous le plancher (prix mini, sinon achat + 10 %) — pas de plancher connu ⇒ pas d'offre.
+  // après (réglable), jamais sous le plancher (prix mini, sinon ta règle générale) — pas de plancher connu ⇒ pas d'offre.
   // Un message qui DIT le prix de l'offre ({prix}) garde l'ordre d'avant (offre puis message) : jamais un prix annoncé
   // pour une offre pas faite (audit X2).
   // 5.417 (`favorisperso2`) — LE POINT DE RACCORD : le texte de CE favori est choisi UNE fois, par la règle pure
@@ -33556,7 +33556,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   // 5.476 : un envoi repris (l'offre déjà faite — registre) dit le prix de l'offre RÉELLEMENT faite, jamais une 2ᵉ offre.
   if(offre&&repriseMoitie){const px=Number(((await faitsFavoris(uid))[String(body.notificationId||'')]||{}).px);if(px>0)prixOffreFait=px;}
   if(offre&&!repriseMoitie){
-    // 5.410.8 : le prix de SA règle, REMONTÉ au plancher s'il tombe dessous (jamais sous le prix mini / achat + 10 %) ;
+    // 5.410.8 : le prix de SA règle, REMONTÉ au plancher s'il tombe dessous (jamais sous le prix mini / ta règle générale) ;
     //    sans plancher connu, au % réglé. Plancher au prix de l'annonce ⇒ ni offre ni message (le texte l'annonçait).
     const op=choixP.op||(id(tx)?await offreAvecPlancher(body.itemId,prixAnnonce,offre):{raison:'offre_prix_inconnu'});
     // 5.476 : ni offre ni message partis (la conversation seule ouverte par la page) ⇒ `aucunEnvoi` : le favori RESTE envoyable.
@@ -33954,7 +33954,7 @@ async function favorisCarte(msg, sender) {
     //    · `taux` = la réduction qu'il a choisie (1 à 90 %) : si elle diffère de SON réglage, le réglage du compte est
     //      réécrit d'abord (le chemin gardé `reglagesFavorisCarte` — c'est la mémoire du dernier taux, par compte), puis
     //      l'aperçu est relu chez VRM (ses réglages, ses favoris cochables) : la file part avec CE taux, toujours remonté
-    //      au plancher (prix mini, sinon achat + 10 %) à l'envoi, comme avant.
+    //      au plancher (prix mini, sinon ta règle générale) à l'envoi, comme avant.
     let texteEnvoi = null;
     if (msg.texte != null) {
       const t = String(msg.texte).trim();
@@ -33976,7 +33976,7 @@ async function favorisCarte(msg, sender) {
         textesPar[id] = t;
       }
     }
-    // 5.583 : l'offre au PRIX (un montant pour tout le lot), au lieu du % — remontée au plancher (prix mini, sinon achat + 10 %)
+    // 5.583 : l'offre au PRIX (un montant pour tout le lot), au lieu du % — remontée au plancher (prix mini, sinon ta règle générale)
     //    et toujours sous le prix de chaque annonce à l'envoi (`offreFavoriDetail`), comme le %.
     if (msg.prixOffre != null) {
       const px = Math.round(Number(msg.prixOffre) * 100) / 100;
@@ -35072,7 +35072,7 @@ async function arreterDepuisEcran(sender) {
 // Chacun passe par le chemin GARDÉ qui existait déjà ; rien n'ouvre vrm.center.
 //
 // 1. CHANGER LE PRIX (une annonce ou une sélection) : SON nouveau prix, le PRIX VU (celui qu'il a lu), le plancher
-//    (prix mini, sinon achat + 10 % — `plancherBaisse`, la règle de l'app) jamais franchi ; chaque prix devient une
+//    (prix mini, sinon ta règle générale — `plancherBaisse`, la règle de l'app) jamais franchi ; chaque prix devient une
 //    commande `cmd_prix_*` (`prixAttCommande` : confirmé, une baisse, prix vu) exécutée tout de suite par
 //    `prixAttenteTick` (compte de l'onglet, prix relu avant / après, 45/h, sécurité, discrétion).
 const PRIX_CARTE_MAX = 20;
@@ -37679,7 +37679,7 @@ async function favorisPersoCarte(msg, sender) {
   }
   // 5.419 — LA FEUILLE « CONFIRMER L'ENVOI » (lecture seule, rien chez Vinted) : pour les favoris cochés (15 au plus) et le
   //    taux qu'il choisit, l'offre de CHACUN par la règle de l'envoi (`offreFavoriDetail` : taux, arrondi, plancher prix
-  //    mini / achat + 10 % qui REMONTE l'offre) ; et le message PRÉ-REMPLI du 1er favori par la règle de l'envoi
+  //    mini / ta règle générale qui REMONTE l'offre) ; et le message PRÉ-REMPLI du 1er favori par la règle de l'envoi
   //    (`choisirMessageFavori` puis `personnaliserMessageFavori`, la chaîne de `verifier`) — ses versions, ou le texte
   //    qu'il vient de modifier pour cet envoi (`texte`, jugé ici). Rien n'est inventé : un prix ou un pseudo pas su est dit.
   if (quoi === 'envoi') {
@@ -46830,7 +46830,7 @@ try { chrome.runtime.onInstalled.addListener(() => { setTimeout(() => { distance
 //    rien ne part) et RELU après, 45/h (réserve 5), sécurité des comptes, discrétion (rythme,
 //    arrêt au 1er captcha, prudence), une au plus par passage, journal « Ce que VRM a fait ».
 //    Le PLANCHER : jamais sous le prix mini posé à côté du N° ; sans prix mini, jamais sous
-//    l'achat + 10 % ; sans prix mini ni achat connu : AUCUNE baisse. Une annonce dont VRM n'a pas
+//    ta règle générale ; sans prix mini ni achat connu : AUCUNE baisse. Une annonce dont VRM n'a pas
 //    le format appris n'est pas rangée (la baisse serait refusée). Irrégulier : une baisse par
 //    passage au plus, tirée au hasard parmi celles qui sont dues, partie 2 à 40 min plus tard,
 //    passages espacés de 25 à 55 min ; 12 par jour et par compte au plus. Prudence, arrêt,
@@ -46870,7 +46870,7 @@ function centimesPoses(v) {
   return Number.isFinite(n) && n > 0 && n < 1e6 ? Math.round(n * 100) : null;
 }
 // Le plancher en centimes : le prix mini (`fiche.min`), sinon SA règle générale (`sans` = { prixC, regle } :
-// `sansPrixMini`, src/plancherPrix.js), sinon null — et null veut dire : aucune baisse. (23 déc., Julien) L'achat + 10 %
+// `sansPrixMini`, src/plancherPrix.js), sinon null — et null veut dire : aucune baisse. (23 déc., Julien) L'ta règle générale
 // est RETIRÉ : un second argument sans `regle` (l'ancienne table des achats par N°) ne donne AUCUN plancher.
 function plancherBaisse(fiche, sans) {
   const f = fiche && typeof fiche === 'object' ? fiche : {};
@@ -47095,8 +47095,8 @@ async function regleBaisseTickUn() {
 // ══ 5.409 — LA BAISSE PAR RÈGLE ÉTENDUE À LEBONCOIN (même règle, mêmes planchers, éteinte par défaut) ══════════
 // La règle d'UN compte Leboncoin (`vinted_baisse_regle.comptes['lbc:{compte}']`, posée dans l'app) ; le compte est
 // celui de la SESSION Leboncoin de ce navigateur. Le plancher vient de la FICHE du N° que LUI a relié à l'annonce
-// (`vrm_lbc_liens`, posé à la main — jamais deviné ; deux fiches au même N° ⇒ rien) : son prix mini, sinon l'achat
-// + 10 % ; sans plancher ⇒ aucune baisse. « Depuis » = la mise en ligne lue (`publieeLe`) ou la dernière baisse rangée.
+// (`vrm_lbc_liens`, posé à la main — jamais deviné ; deux fiches au même N° ⇒ rien) : son prix mini, sinon SA règle
+// générale (sur le plus haut prix vu) ; sans plancher ⇒ aucune baisse. « Depuis » = la mise en ligne lue (`publieeLe`) ou la dernière baisse rangée.
 // Rien ne part d'ici : une commande `cmd_prix_*` (site leboncoin) est DÉPOSÉE, exécutée par `prixAttenteTick` via
 // `baisserPrixLbc` (sa recette apprise, prix relu, sécurité du compte, 45/h), comme une baisse de la règle Vinted.
 // Vestiaire : depuis la 5.410 (20 nov.), la date de mise en ligne est LUE (`listingDate`) ou, à défaut, BORNÉE par la
@@ -52303,7 +52303,7 @@ function lrCentimes(v) {
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null;
 }
 // Le plancher d'UN article, en centimes : prix mini, sinon SA règle générale (`regle` = vrm_regle_prix, sur le prix affiché
-// `prix`, `sansPrixMini`), sinon null. (23 déc., Julien) L'achat + 10 % est RETIRÉ.
+// `prix`, `sansPrixMini`), sinon null. (23 déc., Julien) L'ta règle générale est RETIRÉ.
 function lrPlancher(mini, regle, prix) {
   const m = lrCentimes(mini); if (m != null) return { c: m, de: 'mini' };
   return regle && typeof regle === 'object' ? sansPrixMini({ prixC: lrCentimes(prix), regle }) : null;
@@ -52872,7 +52872,7 @@ const raC = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? M
 function raEuros(c) { const n = Math.round(Number(c)); if (!(n > 0)) return ''; return (n % 100 ? (n / 100).toFixed(2).replace('.', ',') : String(n / 100)) + ' €'; }
 // LE PLANCHER, en centimes : UN SEUL, celui de la garde du prix (revue du 22 déc.) — SON prix mini, sinon SA règle générale
 // (`regle` = vrm_regle_prix, sur le prix affiché `prix` en euros : `sansPrixMini`), sinon null (AUCUNE négociation).
-// (23 déc., Julien) L'achat + 10 % est RETIRÉ ; aucun réglage de cette règle ne le baisse.
+// (23 déc., Julien) L'ta règle générale est RETIRÉ ; aucun réglage de cette règle ne le baisse.
 function raPlancher(mini, regle, prix) {
   const m = raC(mini); if (m) return m;
   const s = regle && typeof regle === 'object' ? sansPrixMini({ prixC: raC(prix), regle }) : null;
@@ -53638,7 +53638,7 @@ async function liensFavorisNotif(uid) {
   } catch (_) { return null; }
 }
 // LES LOTS du compte de l'onglet : l'aperçu des favoris (articles ENCORE en vente, vérifiés par VRM), la personne par
-// identité (receiver_id du lien natif), les planchers (prix mini, sinon achat + 10 %), SON taux (`lotFavoris`).
+// identité (receiver_id du lien natif), les planchers (prix mini, sinon ta règle générale), SON taux (`lotFavoris`).
 async function lotsFavorisDe(uid) {
   const f = await apercuCarteFrais(uid);
   if (!f.ok) return { ok: false, code: 'serveur', raison: f.raison };
@@ -53731,7 +53731,7 @@ async function envoyerLotFavoriSuivi(o, msg, receiver) {
 // Julien : « si une personne met plusieurs articles en favori, proposer un lot ». Un favori AUTOMATIQUE (`auto`) dont la
 // personne aime AU MOINS DEUX de ses articles EN VENTE (la règle `lotsFavorisDe` : son id Vinted lu sur le lien natif de SA
 // notification + les id des articles, jamais un titre ni un pseudo) reçoit UN message qui propose le lot, au lieu du message de
-// CET article : prix = somme − SON taux, jamais sous la somme des planchers (prix mini, sinon achat + 10 %) ; sans plancher sûr
+// CET article : prix = somme − SON taux, jamais sous la somme des planchers (prix mini, sinon ta règle générale) ; sans plancher sûr
 // ⇒ l'invitation SANS prix. Les autres favoris de la personne ne reçoivent rien de plus (le serveur : « déjà contactée ces
 // 30 jours » ; la marque `vrmLotEnvoye` : un lot par personne en 30 jours). Gardes : celles du lot (compte de l'onglet, deux
 // places réservées d'un coup, rythme, sécurité, discrétion, pause 403/429, captcha) — aucune retirée.
@@ -54939,7 +54939,7 @@ function raPaliers(v) {
 //   tranches [{ de, a, baisse }] (euros : « de 20 € à 40 € : baisse max 6 € »), bonusLot (% de baisse en plus si
 //   l'acheteur prend plusieurs articles), pas (arrondi 1 € ou 0,50 €), flexible { actif, ecart } (accepter si l'écart
 //   au palier ≤ ecart €), messages par étape (accepte / contre / finale, versions tirées au hasard, {price}),
-//   delais { min, max } (minutes, tirées au hasard). Le plancher ABSOLU reste le prix mini / l'achat + 10 %.
+//   delais { min, max } (minutes, tirées au hasard). Le plancher ABSOLU reste le prix mini / ta règle générale.
 function paliersPlus(o) {
   const out = {};
   const tr = (Array.isArray(o.tranches) ? o.tranches : []).map((x) => ({ de: Number(x && x.de), a: Number(x && x.a), baisse: Number(x && x.baisse) }))
@@ -61799,7 +61799,7 @@ async function reglageAutoCarte(msg, sender) {
 // ══ 5.437 (`prixminipublier`) — LA CARTE DU PRIX MINI : `proposer` (lecture seule) et `poser` (SON toucher) ═════════════
 // `proposer` : pour chaque article { num, item } — le prix mini déjà connu (fiche ou posé, le plus récent, par IDENTITÉ),
 //   l'achat (fiche, sinon sous SON N°), et la proposition (`pmProposition` : le prix mini connu, sinon rien — 23 déc. :
-//   plus aucune proposition « achat + 10 % »). `poser` : SES réponses (montant, ou effacer ; « Passer » n'envoie rien), écrites en UNE fois dans la ligne
+//   plus aucune proposition « ta règle générale »). `poser` : SES réponses (montant, ou effacer ; « Passer » n'envoie rien), écrites en UNE fois dans la ligne
 //   des réglages par comparer-et-échanger, puis relues. Aucune requête vers un site, aucun plafond touché ; journal du compte.
 async function prixMiniCarte(msg, sender) {
   const o = ongletCarte(sender);
@@ -65267,7 +65267,7 @@ async function reprendreOffresAimesVc() {
 //    avant CHAQUE personne : Tout arrêter, vérification, pause 429/403, onglet sur CE compte, la porte des favoris
 //    (15/h), la sécurité du compte, les 50 actions/h (réserve 5 ; message + offre réservés d'avance), puis l'ordre à la
 //    page. « Une fois » posé AVANT l'envoi. Vérification, défi, 401/403/429 ⇒ arrêt (pause, sécurité). Journal.
-//  · L'OFFRE : % réglé du prix LU, remontée au plancher (prix mini, sinon achat + 10 % : `plancherPourGarde`), plancher
+//  · L'OFFRE : % réglé du prix LU, remontée au plancher (prix mini, sinon ta règle générale : `plancherPourGarde`), plancher
 //    pas su ⇒ pas d'offre ; la page la borne par minOffer/maxOffer de Vestiaire et ne la fait pas si une négociation existe ;
 //    un texte qui annonce l'offre (`annonceOffreFavori`, la règle de Vinted) ⇒ offre AVANT, message seulement si acceptée.
 const VCF_REGLAGES = 'vrmVcFavReglages', VCF_FAITS = 'vrmVcFavFaits', VCF_FILE = 'vrmVcFavFile', VCF_PSEUDOS = 'vrmVcFavPseudos', VCF_APERCU = 'vrmVcFavApercu';
@@ -70884,7 +70884,7 @@ async function depotBordereau(uid) {
 }
 // ── CYCLE DE VIE (règle PURE) : l'étape due pour UNE annonce. `plan` = la section `cycle` ; `etat` = { item, debut,
 //    faits, origineC } (rangé par N°, il survit à une republication) ; `item` = { id, prixC, misLe } ; `plancherC` =
-//    prix mini / achat + 10 % (null ⇒ aucune baisse, §3). Rend { action: 'baisse', vouluC } | { action: 'republier' }
+//    prix mini / ta règle générale (null ⇒ aucune baisse, §3). Rend { action: 'baisse', vouluC } | { action: 'republier' }
 //    | { rien }, et l'état à garder. Jamais une hausse, jamais sous le plancher ni sous le plafond de baisse totale.
 function cycleAction({ plan, etat, item, plancherC, maintenant }) {
   const t = Number.isFinite(maintenant) ? maintenant : Date.now();
@@ -73051,7 +73051,7 @@ async function etatApresVenteLbc() { const m = await pariteLire(PARITE_APRES, {}
 // La règle (src/offresAutoSites.js, bloc recopié ci-dessous) ; ici, le moteur. Ses gardes, dans l'ordre :
 //  · SON réglage, PAR COMPTE ET PAR SITE (`vrm_offres_auto_sites`, écrit par l'app sur SON toucher) ; tout éteint par défaut ;
 //    `main` pas lu ⇒ rien (« pas su » ne vaut pas « oui ») ;
-//  · le plancher (prix mini, sinon achat + 10 %, `plancherPourGarde`, par identité) — sans plancher : ni acceptation, ni
+//  · le plancher (prix mini, sinon ta règle générale, `plancherPourGarde`, par identité) — sans plancher : ni acceptation, ni
 //    contre-offre, ni relance ; puis `gardePrixEcriture` en mode AUTO dans le geste lui-même (sous le plancher ⇒ bloqué) ;
 //  · la note de l'acheteur (<note-acheteur-regle>) là où le site en donne une (`o.note` : { etoiles, n }) ; sans note sur le
 //    site, la règle ne s'applique pas (Leboncoin et Vestiaire n'en donnent pas aujourd'hui) ;
@@ -73118,7 +73118,7 @@ function oasAvecReglage(v, cle, moteur, champs, confirme) {
 // LA DÉCISION sur UNE offre reçue (centimes). `plancherC` : entier > 0, sinon pas de plancher ; `plancherDe` : 'mini' (SON
 // prix mini) · 'regle' (SA règle générale) ; `tours` : contre-offres déjà faites par VRM dans CETTE négociation.
 // (F1, 4 déc. ; 23 déc.) ACCEPTER exige SA PROTECTION : son prix mini, sinon SA règle générale (`plancherDe` 'mini' | 'regle') ;
-// ni l'un ni l'autre ⇒ rien (l'achat + 10 % est retiré, il ne sert plus à rien). Rend { quoi: 'accepter'|'refuser'|'contrer'|null, prixC?, palier?, raison }.
+// ni l'un ni l'autre ⇒ rien (ta règle générale est retiré, il ne sert plus à rien). Rend { quoi: 'accepter'|'refuser'|'contrer'|null, prixC?, palier?, raison }.
 function oasDecision({ offreC, prixC, plancherC, plancherDe, R, tours = 0 } = {}) {
   const o = Number(offreC), p = Number(prixC);
   if (!R || !oasUnAllume(R)) return { quoi: null, raison: 'eteint' };
