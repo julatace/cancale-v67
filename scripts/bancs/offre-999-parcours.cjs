@@ -583,6 +583,7 @@ function completerMonde(M) {
       await pg.waitForSelector('[data-abonnement-etat="actif"]', { timeout: 12000 }).catch(() => {});
       await pg.locator('[data-case-cgv] input').first().check().catch(() => {}); await pg.locator('[data-case-acces-immediat] input').first().check().catch(() => {});
       const b = pg.locator('[data-offre="extension"] button, [data-tuile="extension"] ~ * button').filter({ hasText: /Passer à Essentiel/ }).first();
+      await b.waitFor({ timeout: 15000 }).catch(() => {});
       let conf = null;
       if (await b.count()) {
         await b.click(); await pg.waitForTimeout(700);
@@ -607,7 +608,8 @@ function completerMonde(M) {
       remettre('extension', 'canceled', { finDans: -2 });
       for (const [tab, largeur, sombre] of [['annonces', 1512, false], ['annonces', 390, true]]) {
         const { ctx, pg, rest, erreurs } = await ouvrir({ tab, vue: 'reglages', largeur, sombre });
-        await pg.waitForTimeout(1500);
+        await pg.waitForSelector('[data-carte-apercu] [data-apercu-reprendre]', { timeout: 15000 }).catch(() => {});
+        await pg.waitForTimeout(800);
         const x = await pg.evaluate((tab) => {
           const r = document.querySelector('[data-attente-ecran="' + tab + '"]');
           if (!r) return null;
