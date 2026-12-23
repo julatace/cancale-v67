@@ -23,15 +23,16 @@ export default function RevendreRetourEbay({ returnId, numero, appel, confirm })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [returnId, numero]);
 
-  const pret = v && !v.ko && !(v.deja && v.deja.etat === 'fait');
+  // Frais pas dits par eBay ⇒ pas de remise en vente d'ici (sans frais par défaut, règle du 15 déc.) : la ligne le dit.
+  const pret = v && !v.ko && !(v.deja && v.deja.etat === 'fait') && Number.isInteger(v.fraisC);
   const revendre = async () => {
     if (!pret || !vu) return;
-    const frais = Number.isInteger(v.fraisC) ? eur(v.fraisC, v.devise) : tr('ebp23.rev.fraisPasDits');
+    const frais = eur(v.fraisC, v.devise);
     const ok = confirm ? await confirm({ title: tr('ebp23.rev.conf.titre', { n: v.num }), desc: tr('ebp23.rev.conf.desc', { prix: monnaie(v.prix, 'EUR'), frais }), ok: tr('ebp23.rev.conf.ok') }) : false;
     if (!ok) return;
     try {
       const j = await appel('retourrevendre', { returnId, numero: v.num, prixVu: Number(v.prix).toFixed(2), recuVerifie: true, confirme: true,
-        fraisMaxC: Number.isInteger(v.fraisC) ? v.fraisC : 0, fraisInconnusOk: !Number.isInteger(v.fraisC) }, { write: true });
+        fraisMaxC: Number.isInteger(v.fraisC) ? v.fraisC : 0 }, { write: true });
       setFait({ ok: true, texte: tr(j && j.verifie === false ? 'ebp23.rev.faitARelire' : 'ebp23.rev.fait', { n: v.num }), url: (j && j.url) || '' });
     } catch (e) { setFait({ ok: false, texte: (e && e.message) || tr('ebp23.rev.echec') }); }
   };
@@ -41,7 +42,7 @@ export default function RevendreRetourEbay({ returnId, numero, appel, confirm })
     : v.deja && v.deja.etat === 'fait' ? tr('ebp23.rev.deja')
     : [monnaie(v.prix, 'EUR'), Number.isInteger(v.fraisC) ? tr('ebp23.rev.frais', { frais: eur(v.fraisC, v.devise) }) : tr('ebp23.rev.fraisPasDits')].join(' · ');
   return (
-    <Groupe titre={tr('ebp23.rev.titre')} attrs={{ 'data-ebp-revendre': v === undefined ? 'lecture' : v.ko ? 'refus' : fait ? (fait.ok ? 'fait' : 'echec') : pret ? 'pret' : 'deja', 'data-ebp-revendre-frais': v && Number.isInteger(v.fraisC) ? String(v.fraisC) : '' }}
+    <Groupe titre={tr('ebp23.rev.titre')} attrs={{ 'data-ebp-revendre': v === undefined ? 'lecture' : v.ko ? 'refus' : fait ? (fait.ok ? 'fait' : 'echec') : pret ? 'pret' : (v.deja && v.deja.etat === 'fait') ? 'deja' : 'frais-pas-dits', 'data-ebp-revendre-frais': v && Number.isInteger(v.fraisC) ? String(v.fraisC) : '' }}
       pied={<Pourquoi attrs={{ 'data-ebp-revendre-pourquoi': '' }}><p>{tr('ebp23.rev.pourquoi')}</p></Pourquoi>}>
       <Rangee titre={tr('ebp23.rev.geste', { n: (v && v.num) || numero })} sousTitre={sous} sousLignes={2} attrs={{ 'data-ebp-revendre-ligne': '' }}/>
       {pret && !fait ? (<>
