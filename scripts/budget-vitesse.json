@@ -9,7 +9,7 @@
     "octets": 3418418,
     "doublons": 27,
     "entieres": 0,
-    "js": 2500,
+    "js": 2510,
     "doublonsParAdresse": {
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
      "app_data?id=eq.lbc_listings&select=l:data->lectures|": 2,
@@ -797,6 +797,13 @@
     "achats"
    ],
    "raison": "Train ext 15 (#2413), décision de Julien du 23 déc. (« Pour le 1 ok » : limite au poids actuel, tout part ce soir, puis allègement), la même règle qu'aux trains app 5 et 6 et au train ext 14. Mesure juste (VITESSE_HONNETE=1), sans marge : le plus haut de 3 mesures locales du build du train (35be47bfc9, les 3 identiques), arrondi à la dizaine supérieure — Ventes 2581 ⇒ 2590 (+10), Achats 2592 ⇒ 2600 (+10) Ko. Ajouté par le train : comparaison du vendu à la période d'avant (concurrents-vinted), mode vacances partout, pays en euros, bilan des vacances. Les autres écrans sous leurs plafonds (Ma journée 2500, Annonces 2577, Messages 2437, Argent 2196, Stock 2033, E-mails 1945), inchangés."
+  },
+  {
+   "date": "2026-12-23",
+   "ecrans": [
+    "journee"
+   ],
+   "raison": "Train ext 16 (#2416, extension 5.780.0), décision de Julien du 23 déc. (« Pour le 1 ok »), la même règle qu'aux trains ext 14 et 15. Mesure juste (VITESSE_HONNETE=1), sans marge : le plus haut de 3 mesures locales du build du train (2503, 2503, 2503 Ko), arrondi à la dizaine supérieure — Ma journée 2500 ⇒ 2510 (+10) Ko. Ajouté par le train : la rangée « N articles à republier » rétablie sur Aujourd'hui (perdue par la v4 du 9 déc.), « Tout mettre en pause », le plafond des actions groupées. Les autres écrans sous leurs plafonds."
   }
  ]
 }
