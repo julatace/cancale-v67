@@ -51,7 +51,7 @@ async function ouvrir(nav, { etat, largeur, sombre, chemin = '/?tab=settings&vue
   const ctx = await nav.newContext({ viewport: { width: largeur, height: mobile ? 844 : 950 }, isMobile: mobile, hasTouch: mobile, colorScheme: sombre ? 'dark' : 'light' });
   const pg = await ctx.newPage();
   const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
-  await pg.addInitScript(([s, sb]) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_apparence', sb ? 'sombre' : 'clair'); localStorage.setItem('vinted_dark', sb ? '1' : '0'); localStorage.setItem('vrm_mfa_plus_tard_' + s.user.id, String(Date.now())); } catch (_) {} }, [SESSION, sombre]);
+  await pg.addInitScript(([s, sb]) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_apparence', JSON.stringify(sb ? 'sombre' : 'clair')); localStorage.setItem('vinted_dark', JSON.stringify(!!sb)); localStorage.setItem('vrm_mfa_plus_tard_' + s.user.id, String(Date.now())); } catch (_) {} }, [SESSION, sombre]);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.fulfill({ status: 200, contentType: 'text/html', body: '<html></html>' })));
   await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'jeton-de-banc', refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
   await pg.route('**/rest/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-range': '0-0/0' }, body: '[]' }));
@@ -71,6 +71,8 @@ async function ouvrir(nav, { etat, largeur, sombre, chemin = '/?tab=settings&vue
   });
   await pg.goto(`http://localhost:${PORT}${chemin}`, { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(3000);
+  const theme = await pg.evaluate(() => document.documentElement.getAttribute('data-theme'));
+  if (theme !== (sombre ? 'dark' : 'light')) erreurs.push('thème ' + theme + ' au lieu de ' + (sombre ? 'dark' : 'light'));
   return { ctx, pg, erreurs, appels };
 }
 const capture = async (pg, nom) => { const f = path.join(CAPTURES, nom + '.png'); await pg.screenshot({ path: f }); return f; };
@@ -149,7 +151,8 @@ const attendre = (pg, sel, ms = 12000) => pg.waitForSelector(sel, { timeout: ms 
         const { ctx, pg, erreurs } = await ouvrir(nav, { etat: 'pause', largeur, sombre, chemin: '/?tab=annonces' });
         const vu = await attendre(pg, '[data-apercu-raison="pause"]', 15000);
         const t = vu ? await pg.evaluate(() => document.querySelector('[data-apercu-raison="pause"]').innerText) : '';
-        dit(vu && /pause/i.test(t) && !!(await pg.$('[data-apercu-pause]')), `${cle} ailleurs en pause : l’aperçu se pose, sa carte dit « En pause jusqu’au … »`, t.replace(/\n/g, ' ').slice(0, 200));
+        const vend = vu ? await pg.evaluate(() => !!document.querySelector('[data-apercu-raison="pause"] [data-proposer-prix], [data-apercu-raison="pause"] [data-proposer-avantages]')) : true;
+        dit(vu && /pause/i.test(t) && !vend && !!(await pg.$('[data-apercu-pause]')), `${cle} ailleurs en pause : l’aperçu se pose, sa carte dit « En pause jusqu’au … », sans vendre d’offre (ni prix du catalogue ni avantages)`, t.replace(/\n/g, ' ').slice(0, 200));
         await capture(pg, `apercu-pause-${cle}`);
         dit(erreurs.length === 0, `${cle} aucune erreur de page`, erreurs.join(' | '));
         await ctx.close();

@@ -20448,7 +20448,7 @@ function ApercuSansAbonnement({ tab, setTab }) {
     let quand = '—';
     try { if (e.pause) quand = new Date(e.pause.prelevement).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }); } catch (_) {}
     return createPortal(<React.Suspense fallback={null}>
-      <ProposerOffre key={signe} raison="apercu" cible="pro" className="po-flottante" devant
+      <ProposerOffre key={signe} raison="apercu" cible="pro" className="po-flottante" devant sansOffre
         titre={tr('abopause.apercu.titre', { date: quand })} titreAttrs={{ id: 'vrm-apercu-titre', 'data-apercu-pause': '' }}
         phrase={tr('abopause.apercu.phrase')} attrs={{ ...attrsCarte, 'data-apercu-raison': 'pause' }}
         action={{ libelle: tr('abopause.apercu.voir'), onClick: () => voirAbonnement(setTab), attrs: { 'data-apercu-reprendre': '' } }}/></React.Suspense>, document.body);
