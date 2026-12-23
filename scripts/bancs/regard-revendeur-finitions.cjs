@@ -11,18 +11,43 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'regard
 fs.mkdirSync(SORTIE, { recursive: true });
 const J = B.journal('regard-revendeur-finitions');
 B.VUES.large = { W: 2560, H: 1300, t: false, s: false };
+B.VUES.karim = { ...B.VUES.tel };            // (22 déc.) un gros vendeur : 3 comptes, 600 ventes, 600 annonces
+B.VUES['karim-ordi'] = { ...B.VUES.ordi };
+B.VUES['tel-grand'] = { ...B.VUES.tel };     // texte agrandi au plus grand (Paramètres → Apparence, `vrm_taille_texte`)
+const GROS = (v) => v === 'karim' || v === 'karim-ordi';
+// Un squelette encore à l'écran (chargement) : ce que les écrans natifs posent pendant une lecture.
+const SQUELETTES = () => [...document.querySelectorAll('[aria-busy="true"], [class*="squelette"], [data-squelette]')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().height > 4).length;
+async function tempsSansSquelette(pg, max = 20000) { const t0 = Date.now(); while (Date.now() - t0 < max) { if (!(await pg.evaluate(SQUELETTES).catch(() => 1))) return Date.now() - t0; await pg.waitForTimeout(150); } return null; }
+// Texte agrandi : un titre coupé (h1 plus large que sa boîte) ou un texte qui SORT de sa carte.
+const DEBORDE = () => {
+  const out = [];
+  for (const h of document.querySelectorAll('h1, .n-tb-titre, .n-grand-titre')) if (h.getClientRects().length && h.scrollWidth > h.clientWidth + 2) out.push('titre « ' + h.textContent.trim().slice(0, 20) + ' » ' + h.scrollWidth + '>' + h.clientWidth);
+  for (const c of document.querySelectorAll('.n-carte, .n-groupe, [data-tuile], .n-v4-case, .n-rangee')) {
+    if (!c.getClientRects().length) continue; const b = c.getBoundingClientRect(); if (b.width < 40) continue;
+    const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.textContent.trim()) continue; const r = document.createRange(); r.selectNodeContents(n); for (const x of r.getClientRects()) if (x.width && (x.right > b.right + 2 || x.left < b.left - 2)) { out.push('« ' + n.textContent.trim().slice(0, 24) + ' » sort de sa case'); break; } if (out.length > 6) break; }
+    if (out.length > 6) break;
+  }
+  return out;
+};
 
 (async () => {
   const { srv, ICI } = await B.serveur(); const nav = await B.navigateur();
   try {
-    for (const vue of ['tel', 'tel-sombre', 'ordi', 'ordi-sombre', 'large']) {
-      const base = B.fabriquer(); await B.bordereauxLisibles(base);
+    for (const vue of (process.env.VUES ? process.env.VUES.split(',') : ['tel', 'tel-sombre', 'ordi', 'ordi-sombre', 'large', 'karim', 'karim-ordi', 'tel-grand'])) {
+      const base = GROS(vue) ? B.fabriquer({ comptes: 3, ventes: 600, annonces: 600 }) : B.fabriquer(); await B.bordereauxLisibles(base);
       const { pg, ctx, J: JJ } = await B.ouvrir(nav, vue, base);
+      if (vue === 'tel-grand') await pg.addInitScript(() => { try { localStorage.setItem('vrm_taille_texte', 'tresGrand'); } catch (_) {} });
+      const t0 = Date.now();
       await B.demarrer(pg, ICI, 'journee');
       await pg.waitForSelector('[data-v2-geste-jour]', { timeout: 25000 }).catch(() => {});
       await pg.waitForFunction(() => { const b = document.querySelector('[data-v2-geste-jour]'); return b && b.getAttribute('data-v2-geste-jour') !== 'lecture'; }, null, { timeout: 15000 }).catch(() => {});
       await pg.waitForTimeout(1500);
-      if (vue.startsWith('tel')) {
+      if (GROS(vue)) {   // R18 · le chargement d'Aujourd'hui puis de Ventes (600 articles) : aucun squelette au-delà de 4 s
+        const tj = await tempsSansSquelette(pg); J.dit(vue, 'R18 · Aujourd’hui sans squelette en moins de 4 s (600 articles)', tj != null && tj < 4000, tj == null ? 'squelette encore là après 20 s' : `${tj} ms après le premier geste (${Date.now() - t0} ms depuis l’ouverture)`);
+      }
+      if (vue === 'tel-grand') { const d = await pg.evaluate(DEBORDE); J.dit(vue, 'R14 · texte agrandi : Aujourd’hui sans titre coupé ni texte hors de sa case', !d.length, d.slice(0, 5).join(' ; ')); }
+      if (vue.startsWith('tel') || vue === 'karim') {
         const r = await pg.evaluate(() => {
           const b = document.querySelector('[data-v2-geste-jour]'); if (!b) return null;
           const barre = [...document.querySelectorAll('.n-barre-onglets, nav[aria-label], [data-barre-onglets]')].map((e) => e.getBoundingClientRect()).filter((x) => x.height > 0 && x.bottom >= innerHeight - 2).sort((a, c) => a.top - c.top)[0];
@@ -44,6 +69,14 @@ B.VUES.large = { W: 2560, H: 1300, t: false, s: false };
       const zero = await pg.evaluate(() => document.querySelectorAll('[data-tuile="prix"][data-n="0"]').length);
       J.dit(vue, 'R11 · aucune tuile « Prix à baisser · 0 »', zero === 0, `${zero}`);
       await pg.screenshot({ path: path.join(SORTIE, `${vue}-journee.png`) });
+      if (GROS(vue) || vue === 'tel-grand') {
+        await B.aller(pg, 'ventes', 200);
+        const tv = await tempsSansSquelette(pg);
+        if (GROS(vue)) J.dit(vue, 'R18 · Ventes (600 articles) sans squelette en moins de 4 s', tv != null && tv < 4000, tv == null ? 'squelette encore là après 20 s' : `${tv} ms`);
+        await pg.waitForTimeout(800);
+        if (vue === 'tel-grand') { const d = await pg.evaluate(DEBORDE); J.dit(vue, 'R14 · texte agrandi : Ventes sans titre coupé ni texte hors de sa case', !d.length, d.slice(0, 5).join(' ; ')); }
+        await pg.screenshot({ path: path.join(SORTIE, `${vue}-ventes.png`) });
+      }
       const err = JJ.erreurs.filter((x) => !/Service Worker registration blocked/.test(x));
       J.dit(vue, 'aucune erreur de page', !err.length, err.slice(0, 3).join(' | '));
       await ctx.close();

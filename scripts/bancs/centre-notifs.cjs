@@ -67,7 +67,7 @@ async function ouvrir(nav, vp, { sombre = false, chemin = '/?tab=journee', journ
   const pg = await ctx.newPage();
   const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
   const ecrits = [];
-  await pg.addInitScript(([s, d]) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vinted_dark', JSON.stringify(d)); localStorage.setItem('vinted_last_backup', String(Date.now())); } catch (_) {} }, [SESSION, sombre]);
+  await pg.addInitScript(([s, d]) => { try { localStorage.setItem('vrm_design_v2', '1'); /* (22 déc.) l'écran SERVI (natif), jamais le DOM d'avant */ localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vinted_dark', JSON.stringify(d)); localStorage.setItem('vinted_last_backup', String(Date.now())); } catch (_) {} }, [SESSION, sombre]);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
   await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'jeton-de-banc', refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
   await pg.route('**/rest/v1/**', (r) => {
@@ -208,6 +208,9 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
         // F — Réglages → Notifications
         await essaie(`${T} · réglages`, async () => {
           const { ctx, pg, erreurs, ecrits } = await ouvrir(nav, vp, { sombre, chemin: '/?tab=settings' });
+          // (22 déc.) Paramètres actuel : la tuile (ou la rangée) « Notifications » d'abord, puis la rangée qui ouvre ses réglages.
+          const cat = pg.locator('[data-categorie-ouvrir="notifications"]');
+          if (await cat.count()) { await cat.first().click(); await pg.waitForTimeout(700); }
           const sous = pg.locator('[data-sous-ouvrir="push"]');
           if (await sous.count()) { await sous.first().click(); await pg.waitForTimeout(800); }
           await pg.locator('[data-notif-choix-ouvrir]').first().waitFor({ state: 'attached', timeout: 6000 }).catch(() => {});   // (21 déc.) la rangée qui ouvre « Tes notifications »
