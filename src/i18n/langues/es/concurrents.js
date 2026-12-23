@@ -69,6 +69,7 @@ export default {
     "other": "¿Eliminar {n} anuncios?"
   },
   "sm.desc": "No se puede deshacer en Vinted. La extensión los elimina uno a uno y se detiene ante cualquier aviso de la cuenta.",
+  "sm.brouillons": "Los borradores elegidos desaparecen de tus borradores de Vinted.",
   "sm.enTrop": "{n} más esperarán: {max} como máximo a la vez.",
   "sm.sautees": "{n} omitidos: su cuenta no está abierta con la extensión.",
   "sm.ok": {

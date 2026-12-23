@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (23 déc.) Julien : « mettre vérification si un article est en vérification sur Vinted […] pas la même chose que masqué ».
+  { id: 'annonce-en-verification', date: '2026-12-23', titre: 'En vérification par Vinted, à part', phrase: 'Ni en ligne ni masquée : Vinted la vérifie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (22 déc.) Julien : « sur eBay, les prélèvements à la source à partir de janvier, pour l'URSSAF ; pour les comptes pro ».
   { id: 'urssaf-precompte-ebay', date: '2026-12-22', titre: 'URSSAF : déjà payé par tes plateformes', phrase: 'Comptes pro eBay et Vinted : déjà payé, reste à déclarer.', tab: 'argent_declarer', pour: 'pro', mode: 'tous', sites: ['ebay', 'vinted'] },
   // (22 déc.) Le badge « Pro » sur l'avatar et les comptes pro reliés à son entreprise (src/vu/MomentPro.jsx).

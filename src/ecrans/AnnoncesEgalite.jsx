@@ -111,7 +111,9 @@ const ACTIONS = [
   // (22 déc., concurrents-vinted) « Supprimer » plusieurs annonces Vinted : SON choix, SA confirmation « Supprimer N annonces ? »
   // (irréversible), puis une à une par l'extension (src/agir/supprimerMasse.js : arrêt au premier signal du compte, 10 au plus).
   // ÉTEINTE tant que Julien n'a pas validé (`SUPPRESSION_SERIE_OUVERTE`, src/agir/supprimerMasse.js) : absente de la liste.
-  ...(SUPPRESSION_SERIE_OUVERTE ? [{ cle: 'supprimer', libelle: 'sm.action', icone: 'trash', etats: ['enligne', 'masquee'] }] : []),
+  // (23 déc., Julien : « supprimer un brouillon ») + ses BROUILLONS Vinted : la même série, chaque brouillon part en « Supprimer le
+  //    brouillon » (`brouillon: true` : l'extension relit son dressing et ne supprime QUE si c'est un brouillon de CE compte).
+  ...(SUPPRESSION_SERIE_OUVERTE ? [{ cle: 'supprimer', libelle: 'sm.action', icone: 'trash', etats: ['enligne', 'masquee', 'brouillon'] }] : []),
   { cle: 'partout', libelle: 'egalite.action.partout', icone: 'plateformes', etats: ['enligne'], tousSites: true, courante: true },
   // (19 nov., publier-agent) « Publier sur… » : l'agent sans IA remplit chaque site depuis la fiche article neutre (src/publier/).
   { cle: 'agent', libelle: 'agent.action', icone: 'automatique', etats: ['enligne'], tousSites: true },
@@ -799,7 +801,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     // (27 nov., banc annonces-actions S — règle du 5 nov., src/annoncesActions.js `raisonPasSelectionnable`) une annonce que Vinted
     // VÉRIFIE (lu, jamais deviné) ne se coche pour aucune action Vinted, et la raison est dite sur sa rangée.
     pour: (a) => (A.sites ? a.annonces.some((x) => x.etat === 'enligne' && A.sites.includes(x.site) && !x.verif) : A.tousSites ? !!a.numero && a.annonces.some((x) => x.etat === 'enligne') : (() => { const v = vintedDe(a); return !!v && A.etats.includes(v.etat) && !v.verif; })()),
-    raisonLigne: A.tousSites ? null : (a) => { const v = vintedDe(a); return v && v.verif ? tr('egalite.action.verifVinted') : ''; },
+    raisonLigne: A.tousSites ? null : (a) => { const v = vintedDe(a); return v && v.verif ? tr('egalite.action.verifVinted') + ' — ' + tr('egalite.verif.pourquoi') : ''; },
     juger: (sel) => {
       if (!sel.length) return { ok: false, raison: tr('egalite.selection.aucune') };
       // (25 nov., e2e-extension-vert) Un geste du panneau, et l'extension d'ici ne sait pas ouvrir le panneau : fermé, dit.
@@ -869,11 +871,12 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // (22 déc., concurrents-vinted) SUPPRIMER PLUSIEURS ANNONCES VINTED : SA confirmation (irréversible), puis UNE commande à la
   // fois, la suivante seulement après l'issue de la précédente (src/agir/supprimerMasse.js) ; ce que la porte n'ouvre pas est sauté.
   const supprimerPlusieurs = async (choisis) => {
-    const brut = choisis.map((a) => { const v = vintedDe(a); return v && !v.verif ? { compte: v.compte, id: v.id, numero: a.numero || '', titre: a.titre || '' } : null; }).filter(Boolean);
+    const brut = choisis.map((a) => { const v = vintedDe(a); return v && !v.verif ? { compte: v.compte, id: v.id, numero: a.numero || '', titre: a.titre || '', brouillon: v.etat === 'brouillon' } : null; }).filter(Boolean);
+    const brouillonDe = new Set(brut.filter((x) => x.brouillon).map((x) => x.compte + ':' + x.id));
     const { cibles: toutes, enTrop } = ciblesSuppression(brut);
     const cibles = toutes.filter((c) => agirMaintenant('vinted', c.compte, 'supprimer', 'file').ok);
     if (!cibles.length) { toast(tr('sm.aucune')); return; }
-    const oui = await askConfirm({ title: tr('sm.titre', { n: cibles.length }), desc: tr('sm.desc') + (enTrop ? ' ' + tr('sm.enTrop', { n: enTrop, max: SUPPRESSION_MAX }) : '') + (toutes.length > cibles.length ? ' ' + tr('sm.sautees', { n: toutes.length - cibles.length }) : ''),
+    const oui = await askConfirm({ title: tr('sm.titre', { n: cibles.length }), desc: tr('sm.desc') + (cibles.some((c) => brouillonDe.has(c.compte + ':' + c.id)) ? ' ' + tr('sm.brouillons') : '') + (enTrop ? ' ' + tr('sm.enTrop', { n: enTrop, max: SUPPRESSION_MAX }) : '') + (toutes.length > cibles.length ? ' ' + tr('sm.sautees', { n: toutes.length - cibles.length }) : ''),
       ok: tr('sm.ok', { n: cibles.length }), cancel: tr('sm.annuler'), danger: true, irreversible: true });
     if (!oui) return;
     const attendre = (id) => new Promise((res) => {
@@ -882,7 +885,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     });
     dire(tr('sm.enCours', { n: cibles.length }));
     const b = await supprimerEnMasse({ cibles, confirme: true, attendre,
-      envoyer: (c) => envoyerGeste({ site: 'vinted', compte: c.compte, geste: 'supprimer', distGeste: 'supprimer', args: { id: c.id, numero: c.numero, titre: c.titre }, num: c.numero, confirme: true }),
+      envoyer: (c) => envoyerGeste({ site: 'vinted', compte: c.compte, geste: 'supprimer', distGeste: 'supprimer', args: { id: c.id, numero: c.numero, titre: c.titre, ...(brouillonDe.has(c.compte + ':' + c.id) ? { brouillon: true } : {}) }, num: c.numero, confirme: true }),
       surAvance: ({ i, total }) => { if (i + 1 < total) dire(tr('sm.avance', { i: i + 1, n: total })); } });
     dire(b.arret ? tr('sm.arret', { faites: b.faites, reste: b.nonEnvoyees }) : tr('sm.fini', { faites: b.faites, sautees: b.sautees }));
     try { window.dispatchEvent(new CustomEvent(EVT_RELIRE_ANNONCES)); } catch (_) {}
