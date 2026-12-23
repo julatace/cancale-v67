@@ -4408,3 +4408,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 6, achats-retraits-cartes, taille)
 - **23 déc. · Budget de vitesse en mesure juste (Julien : « ok ») ; plafonds = poids réel, à redescendre par l'allègement** · `budget-vitesse.json` (`releves`) · geste : aucun.
 - **23 déc. · « À retirer » : où aller** (adresse pas reçue + Suivi, Itinéraire), « Afficher le QR », « Vers le … », « Relier » sur une identité (titre/photo : même n° seul, 21 déc.) · `2026-12-23-achats-retraits-cartes.md` · geste : aucun.
+
+## À lire en premier (déplacé tel quel de CLAUDE.md §9 le 23 déc. 2026, pour rester sous 60 Ko)
+
+**À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin).

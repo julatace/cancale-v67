@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (23 déc., Julien : « Oui, 1 à 3 mois » ; « Oui » au prix gelé) La pause, proposée en résiliant ; le prix gelé dit et tenu.
+  { id: 'pause-abonnement', date: '2026-12-23', titre: 'Une pause d’abonnement, de 1 à 3 mois', phrase: 'En résiliant : rien prélevé, reprise au même prix.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., achats-retraits-cartes) Julien, capture iPhone : « je sais toujours pas où aller », « QR » en gros, « Date limite pas sue ».
   { id: 'retraits-ou-aller', date: '2026-12-23', titre: 'À retirer : où aller, le QR', phrase: 'Itinéraire, suivi, « Afficher le QR », date estimée.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-lieu]' },
   // (22 déc., saisie-serie-prix) CLAUDE.md §5 : le chiffre faux redevient la porte — « Coût d'achat · N/M » ouvre la saisie en série.

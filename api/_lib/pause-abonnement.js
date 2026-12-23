@@ -8,6 +8,7 @@
 //  Aucun montant n'est choisi ici : Stripe facture le prix de l'ARTICLE de son abonnement (jamais une clé de recherche).
 //  Dépendances injectées (api/compte.js) : l'audit exécute ces routes avec une fausse base et un faux Stripe.
 // ════════════════════════════════════════════════════════════════════════════
+import { fetchAvecDelai } from './fetch-delai.js';
 import { pausePossible, planPause, parametresPause, parametresReprise, pauseDe, pauseEnCours, PAUSE_MOIS, STATUT_EN_PAUSE } from './pause-regle.js';
 
 const repondre = (res, code, corps) => { res.status(code).json(corps); };
@@ -93,7 +94,7 @@ export async function routeReprendrePause(req, res, deps) {
 // arrivé entre-temps gagne. Seuls `statut`, `comptes_vendeurs` et `maj` changent ; un abonnement résilié, impayé ou fini
 // n'est jamais touché (seuls `active` et `en_pause` sont lus). Une lecture ratée n'écrit RIEN.
 export const SELECT_PAUSES = 'owner,statut,maj,comptes_vendeurs';
-export async function passagePauses({ url, service, fetcher = fetch, maintenant = Date.now() } = {}) {
+export async function passagePauses({ url, service, fetcher = fetchAvecDelai, maintenant = Date.now() } = {}) {
   if (!url || !service) return { fait: false, arret: 'cle de service absente' };
   const h = { apikey: service, Authorization: `Bearer ${service}` };
   let lignes;
