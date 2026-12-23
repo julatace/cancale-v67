@@ -18,6 +18,8 @@ import { modelesInitiaux } from '../favorisModeles.js';
 import './venir-de.css';
 
 // dep : { base, headers(), owner(), load(k, d), cleNum, lireAnnonces(compte) ⇒ [{ id, title, price }] | null, confirmer({ title, desc, ok }) ⇒ bool }
+const K_RYTHME = ['favorisHeure', 'actionsHeure', 'parJour', 'pauseMin', 'pauseMax'];
+
 export default function VenirDe({ comptes = [], dep }) {
   const liste = (Array.isArray(comptes) ? comptes : []).filter((c) => c && /^\d{1,20}$/.test(String(c.vinted_user_id || '')));
   const [uid, setUid] = React.useState(() => (liste.length === 1 ? String(liste[0].vinted_user_id) : ''));
@@ -136,7 +138,7 @@ export default function VenirDe({ comptes = [], dep }) {
                 options={[{ cle: 'garder', libelle: tr('vdi.garderMien'), attrs: { 'data-vdi-choix-rythme': 'garder' } }, { cle: 'remplacer', libelle: tr('vdi.prendre'), attrs: { 'data-vdi-choix-rythme': 'remplacer' } }]}/> : null}
               <ul className="n-vdi-liste">
                 {Object.entries(plan.rythme.ecrire || {}).map(([k, v]) => <li key={k} data-vdi-rythme-ecrit={k}>{tr('vdi.rythme.' + k, { v })}</li>)}
-                {plan.rythme.refus.map((x, i) => <li key={i} data-vdi-rythme-refus={x.raison}>{tr('vdi.rythme.refus.' + x.raison, { champ: x.champ, v: x.valeur != null ? x.valeur : '', a: x.bornes ? x.bornes[0] : '', b: x.bornes ? x.bornes[1] : '' })}</li>)}
+                {plan.rythme.refus.map((x, i) => <li key={i} data-vdi-rythme-refus={x.raison}>{tr('vdi.rythme.refus.' + x.raison, { champ: K_RYTHME.includes(x.champ) ? tr('vdi.rythme.nom.' + x.champ) : x.champ, v: x.valeur != null ? x.valeur : '', a: x.bornes ? x.bornes[0] : '', b: x.bornes ? x.bornes[1] : '' })}</li>)}
               </ul>
             </section>) : null}
           <Bouton variante="plein" indisponible={plan.rien || etat === 'ecriture'} raison={plan.rien ? tr('vdi.rienAEcrire') : ''} chargement={etat === 'ecriture'} onClick={importer} attrs={{ 'data-vdi-importer': '' }}>{tr('vdi.importer')}</Bouton>
