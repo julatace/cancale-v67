@@ -20,6 +20,8 @@ import { LogoSite } from '../SelecteurSites.jsx';
 import { actionsPour } from '../annulerCommandes.js';
 import { chercherEcrans } from '../rechercheEcransReglages.js';   // (22 déc., recherche-unique) les écrans et les réglages
 import { tr, localeCourante } from '../i18n/index.js';
+import { stockDansOffreApp } from '../abonnement/stockOffre.js';   // (23 déc., essentiel-leger) Stock fermé ⇒ la fiche, jamais l'écran Stock
+import { abonnementPublie } from '../abonnement/etatAbonnement.js';
 import { rechercheParNumero, lbcAnnulee, commandeEbayEngagee } from '../App.jsx';   // (12 déc., une-verite) les actions d'un N° VENDU
 import { C, CARRIERS, DEMANDE_EBAY_CIBLE, DEMANDE_REGLAGE_SOUS, DEMANDE_STOCK_CHERCHE, FermeAuRetour, Icon, ONGLETS_DEPLACES, PROFIL_VENDEUR, PhotoVinted, Pourquoi, _acctCache, aLaDemande, archiveNumeros, carrierKey, casesDe, cleNum, comptesRecherche, demanderVue, dimsMeuble, etapeAchat, etapeVente, graviteCases, lireStockImporte, load, meubleACases, nomCase, normalizePlan, numEbayLu, numLigneEbay, numeroLbcIdentite, orderPhoto, ouvrirAtelier, poserCible, prefixeNumeros, prixCourt, vendActuel } from '../App.jsx';
 
@@ -154,6 +156,8 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
           // (11 déc., recherche-historique) Un acheteur eBay : SA fiche (CRM, par identifiant), chargée à la demande.
           if (d.acheteurEbay) { import('../crm/api.js').then((m) => m.ouvrirFicheAcheteur(d.acheteurEbay)).catch(() => {}); return; }
           // (15 nov.) Un N° rangé sans fiche : le Stock, sur CE N° (comme « Tout sur le N° »).
+          // (23 déc., essentiel-leger) Stock fermé à son offre : la FICHE de ce N° (le N° reste visible), jamais l'écran Stock.
+          if (d.stock && stockDansOffreApp(abonnementPublie()).etat === 'non') { setFicheNum(String(d.stock)); return; }
           if (d.stock) { setGarageLocate(String(d.stock)); DEMANDE_STOCK_CHERCHE.nums=[String(d.stock)]; DEMANDE_STOCK_CHERCHE.at=Date.now(); setTab('garage'); return; }
           if (d.facture) demanderOuverture('facture', d.facture);
           if (d.email) demanderOuverture('email', d.email);
@@ -450,7 +454,7 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
             {q && blocAide}
             {q && total===0 && !aucuneIdentite && !nPhrase && !estNumQ && !actionsGs.length && !fichesGs.length && !ecransGs.length && !(mails && mails.liste === undefined) && <div data-recherche-rien="" style={{padding:'14px 12px',textAlign:'left',color:C.muted,fontSize:13,lineHeight:1.45}}>{gsData?<>Aucun résultat pour « {qBrut.trim()} ».<br/>Essaie un N° (« B125 »), un pseudo, un suivi ou deux mots.</>:'Je lis tes ventes, achats et colis…'}</div>}
             {q && estNumQ && exacteNumero && <div data-recherche-exacte-numero="" style={{padding:'8px 2px 0',fontSize:12,color:C.muted,lineHeight:1.4}}>Correspondance exacte · trouvé par son N° — pas par ressemblance.</div>}
-            {q && estNumQ && <ToutSurLeNumero q={qBrut} achatDuNum={achatDuNum} numData={numData} comptes={vintedAccounts} onNav={(tab,cible)=>{ setGsOpen(false); if(cible) poserCible(cible, redirigerOnglet(tab, null, ONGLETS_DEPLACES).tab); setTab(tab); }} onFiche={(n)=>{ ficheDeLoupe.current=String(n); setFicheNum(String(n)); setGsOpen(false); /* (12 déc., une-verite) la fiche s'ouvre SEULE : la liste ne reste plus devant, son « Retour » rouvre la loupe */ }} onChercher={(n)=>setGsQ(String(n))} onStock={(n)=>{ setGsOpen(false); setGarageLocate(String(n)); DEMANDE_STOCK_CHERCHE.nums=[String(n)]; DEMANDE_STOCK_CHERCHE.at=Date.now(); setTab('garage'); }}/>}
+            {q && estNumQ && <ToutSurLeNumero q={qBrut} achatDuNum={achatDuNum} numData={numData} comptes={vintedAccounts} onNav={(tab,cible)=>{ setGsOpen(false); if(cible) poserCible(cible, redirigerOnglet(tab, null, ONGLETS_DEPLACES).tab); setTab(tab); }} onFiche={(n)=>{ ficheDeLoupe.current=String(n); setFicheNum(String(n)); setGsOpen(false); /* (12 déc., une-verite) la fiche s'ouvre SEULE : la liste ne reste plus devant, son « Retour » rouvre la loupe */ }} onChercher={(n)=>setGsQ(String(n))} onStock={(n)=>{ setGsOpen(false); if (stockDansOffreApp(abonnementPublie()).etat === 'non') { setFicheNum(String(n)); return; } setGarageLocate(String(n)); DEMANDE_STOCK_CHERCHE.nums=[String(n)]; DEMANDE_STOCK_CHERCHE.at=Date.now(); setTab('garage'); }}/>}
             {q && estNumQ && blocActionsNum}
             {/* Les résultats, groupés par type : chaque ligne dit PAR QUOI elle a été trouvée et
                 ouvre SON objet par son identité. 50 paires au même titre = 50 lignes (« Voir les N autres »). */}

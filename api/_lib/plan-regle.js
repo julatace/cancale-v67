@@ -428,6 +428,9 @@ export const PLAN_PROPRIETAIRE = 'proprietaire';
 // (23 déc.) Les offres cibles, lues dans la table (changer d'avis = UNE ligne de `OFFRE_MINIMALE`).
 export const OFFRE_CIBLE_BOTS = OFFRE_MINIMALE.bots;
 export const OFFRE_CIBLE_CALCULS = OFFRE_MINIMALE.calculs;
+// (23 déc., essentiel-leger) L'offre qui ouvre l'écran Stock (la carte « Disponible avec Tout VRM »).
+export const OFFRE_CIBLE_STOCK = OFFRE_MINIMALE.stock;
+export const stockOuvert = (plan) => plan === PLAN_PROPRIETAIRE || offreOuvre(plan, 'stock');
 // Les offres SANS sommes ni calculs (aujourd'hui : gratuit et 9,99 €), dérivées de la table.
 export const OFFRES_SANS_CALCULS = Object.freeze(Object.keys(RANG_OFFRE).filter((p) => !offreOuvre(p, 'calculs')));
 export const calculsOuverts = (plan) => plan === PLAN_PROPRIETAIRE || offreOuvre(plan, 'calculs');
