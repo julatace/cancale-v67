@@ -116,7 +116,11 @@ async function contexte(b, vp, sombre, opts) {
     if (eq && eq[1] === 'main') return j([forme({ id: 'main', data: opts.main })]);
     return j([]);
   });
-  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  // (23 déc., train app 6) L'IA de Chrome n'est ouverte qu'aux offres qui la portent (`iaPermise`) : l'abonnement servi est
+  // l'offre à 19,99 € (sans plan, « pas su » ⇒ IA fermée). La porte elle-même est jugée par audit-ia-offre-extension.
+  await pg.route('**/api/**', (r) => (/\/api\/compte\b/.test(r.request().url()) && /[?&]mode=abonnement\b/.test(r.request().url())
+    ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, acces: true, actif: true, statut: 'active', plan: 'pro', configure: true }) })
+    : r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' })));
   return { ctx, pg, errs };
 }
 const touche = async (pg, sel, vp) => { const l = pg.locator(sel).first(); await l.scrollIntoViewIfNeeded(); if (vp.width < 600) await l.tap(); else await l.click(); };
