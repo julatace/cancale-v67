@@ -66,3 +66,9 @@ Sur l'arbre de départ (`origin/claude/train-app-6-23dec`, c7b93609a5) : 282 ver
 - Preuves : le banc E7 (6 contrôles) est rouge sur 884f1035ce (« 19,99 € par mois ») et vert après.
   audit-offres-serveur R1 + 7 mutations attrapées (`--prouve`, 39/39). six-pieges : l'année attend `PRO_AN`.
 - Non traité : la porte `AbonnementRequis` (App.jsx, accès fermé sans lecture, cas rare) dit encore le prix plein.
+
+## Suite — prix avant paiement et paiement-bout-en-bout (23 déc.)
+
+- `AbonnementRequis` (porte) lit la même règle que l'abonnement : `RecapPaiement` partagé (`src/abonnement/RecapPaiement.jsx`), alimenté par `remisePremierMois` que la route `abonnement` calcule avec `remisePremierPaiement` (`api/_lib/offres-serveur.js`, le MÊME calcul que la session de paiement). La porte paie `plan: 'pro'`. Un code partenaire tapé relit le prix avant d'aller chez Stripe.
+- `scripts/audit-prix-avant-paiement.cjs` : trouve chaque écran qui ouvre le paiement et exige le récapitulatif partagé avant le bouton, aucun prix fait à la main ; `--mutations` 9/9. Rouge sur la pointe du train d'avant (6). Il a trouvé un vrai défaut : la phrase « abonnement expiré » disait `prixLisible(e.prix)` (19,99 €) à une filleule qui payerait 17,99 €.
+- `paiement-bout-en-bout` était rouge parce que le BANC était périmé (Solo, essai chez Stripe, jours offerts, extrait net en aperçu, bouton « Résilier »), pas l'app. Il suit maintenant la grille du 22 déc. et vérifie en plus le prix payé avant « S'abonner » et le coupon posé dans la session. 41 verts ; `--prouve` 6/6 (même carte acceptée, remise dite mais pas posée, Tout VRM jamais bridé…).
