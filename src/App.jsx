@@ -2253,7 +2253,9 @@ import { useEntreeEcran, revelerLancement } from "./natif/useMouvement.js";   //
 import { FiltrePlateformes, useFiltrePlateforme, useFiltreCompte, filtreTableau, poserPasLus, usePasLus, poserSynchroFiltrePlateforme, useFiltreSites, useFiltreComptes, BarreSitesComptes, CachesParFiltre, texteFiltre } from "./natif/FiltrePlateformes.jsx";   // (25 nov.) le filtre par plateforme des onglets
 import { TOUTES as TOUTES_PLATEFORMES, nombresPlateformes, optionsPlateformes, choixEffectif as choixPlateformeEffectif, filtrerPlateforme, sitesPasLus, comptesDeLignes, choixCompteEffectif, filtrerCompte, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from "./filtrePlateforme.js";
 // ⟦→ ecrans/VentesToutes.jsx #5⟧   // (5 déc.) « Toutes » et « Annulées » : leurs nombres, pour le segmenté
-import { FiltreAchats, MorceauSite, useChoixAchats, poserVendeurAchats, ComptesAchatsRangee, SitesAchatsFeuille } from "./achats/FiltreAchats.jsx";   // (25 nov.) le filtre par plateforme d'Achats
+import { FiltreAchats, MorceauSite, useChoixAchats, poserVendeurAchats, ComptesAchatsRangee, SitesAchatsFeuille } from "./achats/FiltreAchats.jsx";
+import { siteDansAchats } from "./achats/sitesAchats.js";   // (22 déc.) eBay hors d’Achats : aucun morceau eBay sous les achats
+import { FiltresTuilesAchats } from "./achats/FiltresTuilesAchats.jsx";   // (22 déc., achats-plateformes) période, montant, article relié — en tuiles   // (25 nov.) le filtre par plateforme d'Achats
 import PucesAchats from "./achats/PucesAchats.jsx";   // (8 déc., Achats v3) « ● À jour 13:52 » · « Données du … ? » sous le titre
 // (19 nov.) « VRM natif » : la coque (docs/design/NATIF.md)
 // (19 nov., « VRM natif ») `designV2/barre.jsx` n'est plus importé au démarrage (barre native) : seul Réglages le charge encore.
@@ -2358,7 +2360,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.761.0';
+const EXT_ATTENDUE = '5.772.0';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -4875,6 +4877,8 @@ const SYNC_KEYS = [
   // (14 nov., lots 129 et 130) L'inventaire tournant (« vu », « pas trouvé » : jamais un N° changé, src/inventaireTournant.js)
   // et SA carte de remerciement (ses propres champs, src/carteMerci.js) : les mêmes sur tous ses appareils.
   'vrm_inventaire_tournant', 'vrm_carte_merci',
+  // (22 déc., ia-cinq-idees) le format de colis : « le plus petit qui convient » (défaut) ou « je choisis » — src/iaCinq/formatColis.js.
+  'vrm_format_colis',
   // (9 nov.) La configuration de départ (src/configurationDepart.js) : { etat: 'fait'|'plusTard', at,
   // statut: 'inconnu'|null } ; la TVA d'une société (src/profilFiscal.js). La méthode d'étiquetage
   // est `vrm_numero_ecrit` (actif + `ou`, src/numeroEcrit.js), déjà synchronisée.
@@ -5696,16 +5700,21 @@ function RepublieeHost() {
   const cadre = { position: 'relative', aspectRatio: '3 / 4', borderRadius: 'var(--sb-r-plateau, 16px)', overflow: 'hidden', background: 'var(--sb-porcelaine, ' + C.card2 + ')', boxShadow: 'var(--sb-ombre-pose, 0 1px 2px rgba(0,0,0,.08))' };
   const legende = { fontSize: 13, fontWeight: 600, color: 'var(--sb-encre-2, ' + C.muted + ')', marginBottom: 6 };
   const plusieurs = pr.candidats.length > 1;
+  // (22 déc., filigrane-reconnu — src/republierMain.js `marqueTardive`) Le filigrane lu APRÈS un N° neuf : « Cette annonce est la
+  // N° X republiée », « Remettre le N° X » ; SON toucher décide, rien ne change tout seul.
+  const tardive = pr.raison === 'marque-tardive';
+  const n0 = String((pr.candidats[0] || {}).numero || '');
+  const titreF = tardive ? tr('rt.marque.titre', { numero: n0 }) : tr('rt.feuille.titre');
   return createPortal(
-    <SheetShell onClose={fermer} z={Z_CONFIRMATION} className="vrm-confirmation vrm-rt-feuille" aria-label={tr('rt.feuille.titre')}>
-      <div data-rt-feuille={pr.id} data-rt-n={l.length}>
+    <SheetShell onClose={fermer} z={Z_CONFIRMATION} className="vrm-confirmation vrm-rt-feuille" aria-label={titreF}>
+      <div data-rt-feuille={pr.id} data-rt-n={l.length} data-rt-raison={pr.raison || ''}>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
-          <div style={{ fontSize: 19, fontWeight: 600, color: C.text, letterSpacing: '-0.02em', lineHeight: 1.3 }}>{tr('rt.feuille.titre')}</div>
+          <div style={{ fontSize: 19, fontWeight: 600, color: C.text, letterSpacing: '-0.02em', lineHeight: 1.3 }}>{titreF}</div>
           {l.length > 1 ? <span data-rt-rang="" style={{ fontSize: 13, color: C.muted, flexShrink: 0 }}>{tr('rt.rang', { i: k + 1, n: l.length })}</span> : null}
         </div>
         <div data-rt-bandeau="" style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 12, padding: '12px 14px', borderRadius: 'var(--sb-r-plateau, 16px)', background: 'var(--n-ambre-fond)', border: '1px solid var(--n-ambre-bord)', color: 'var(--n-ambre)' }}>
           <span aria-hidden="true" style={{ display: 'flex', flexShrink: 0, marginTop: 1 }}><Icon name="box" size={20}/></span>
-          <span style={{ fontSize: 15, lineHeight: 1.4, fontWeight: 600 }}>{tr('rt.job.detail')}</span>
+          <span style={{ fontSize: 15, lineHeight: 1.4, fontWeight: 600 }}>{tardive ? tr('rt.marque.detail', { numero: n0, actuel: String(pr.actuel || '') }) : tr('rt.job.detail')}</span>
         </div>
         {pr.candidats.map((c) => (
           <div key={c.id + ':' + c.numero} data-rt-candidat={c.numero} style={{ marginTop: 16 }}>
@@ -5727,14 +5736,14 @@ function RepublieeHost() {
             <div style={{ fontSize: 13, color: C.text, marginTop: 8, overflowWrap: 'anywhere', lineHeight: 1.4 }}>{pr.titre || c.title || ''}</div>
             {c.enLigne
               ? <div data-rt-en-ligne={c.numero} style={{ fontSize: 13, color: C.muted, marginTop: 8 }}>{tr('rt.enLigne', { numero: c.numero })}</div>
-              : <Bouton variante={plusieurs ? 'secondaire' : 'primaire'} plein icone="check" data-rt-oui={c.numero} onClick={() => repondre(c)} style={{ marginTop: 14, minHeight: 56, fontSize: 17 }}>{tr('rt.oui', { numero: c.numero })}</Bouton>}
+              : <Bouton variante={plusieurs ? 'secondaire' : 'primaire'} plein icone="check" data-rt-oui={c.numero} onClick={() => repondre(c)} style={{ marginTop: 14, minHeight: 56, fontSize: 17 }}>{tr(tardive ? 'rt.marque.oui' : 'rt.oui', { numero: c.numero })}</Bouton>}
           </div>
         ))}
         <div style={{ display: 'flex', gap: 9, marginTop: 12 }}>
           <Bouton variante="discret" onClick={fermer} style={{ flex: 1, minHeight: 44 }}>{tr('rt.plusTard')}</Bouton>
-          <button type="button" className="sb-touche" data-rt-non={pr.id} onClick={() => repondre(null)} style={{ flex: 2, minHeight: 44 }}>{tr(plusieurs ? 'rt.nonPlusieurs' : 'rt.non')}</button>
+          <button type="button" className="sb-touche" data-rt-non={pr.id} onClick={() => repondre(null)} style={{ flex: 2, minHeight: 44 }}>{tardive ? tr('rt.marque.non', { actuel: String(pr.actuel || '') }) : tr(plusieurs ? 'rt.nonPlusieurs' : 'rt.non')}</button>
         </div>
-        <div data-rt-consequence="" style={{ fontSize: 13, color: 'var(--sb-encre-2, ' + C.muted + ')', textAlign: 'center', marginTop: 12, lineHeight: 1.5 }}>{tr('rt.consequence', { numero: String((pr.candidats[0] || {}).numero || '') })}</div>
+        <div data-rt-consequence="" style={{ fontSize: 13, color: 'var(--sb-encre-2, ' + C.muted + ')', textAlign: 'center', marginTop: 12, lineHeight: 1.5 }}>{tardive ? tr('rt.marque.consequence', { numero: n0, actuel: String(pr.actuel || '') }) : tr('rt.consequence', { numero: n0 })}</div>
       </div>
     </SheetShell>, document.body
   );
@@ -9964,6 +9973,44 @@ const fetchWalletEscrow = async (uidsVivants) => {
     return { total, dispo, accounts, avecSolde, parCompte, autreDevise, plusVieuxJours: accounts ? Math.round(plusVieux) : null };
   } catch (_) { return { total: 0, dispo: 0, accounts: 0, avecSolde: new Set(), parCompte: [], plusVieuxJours: null }; }
 };
+// (22 déc., premier résultat — src/premierResultat/regle.js) CE QUE LA PREMIÈRE LECTURE A RAMENÉ, pour « Ton premier
+// résultat » de Bien démarrer : SES comptes seulement (`uids`), par les lectures et les règles de toujours (§11) —
+// la règle « en ligne » (`lireDressings` + `lireLignesEnLigne`), ses ventes projetées (`my_orders`, jamais `select=data`),
+// le porte-monnaie (`fetchWalletEscrow`). Chaque morceau : `null` = pas su (« — »), jamais `[]` ni 0 inventés.
+async function lirePremierResultat(uids) {
+  const u = [...new Set((uids || []).map(String))].filter((x) => /^\d+$/.test(x));
+  if (!u.length) return { enLigne: null, commandes: null, commandesPartiel: false, wallet: null, nComptes: 0 };
+  const sb = async (q) => { try { const r = await fetch(`${SUPABASE_URL}/rest/v1/${q}`, { headers: sbAuth() }); return r.ok ? await r.json() : null; } catch (_) { return null; } };
+  const uidDe = (id, suf) => { const m = new RegExp(`^harvest_(\\d+)_${suf}$`).exec(String(id || '')); return m ? m[1] : null; };
+  const [enLigne, ventes, wallet] = await Promise.all([
+    (async () => {
+      const d = await lireDressings(sb, { uids: u });
+      if (!Array.isArray(d)) return null;
+      const siennes = d.filter((r) => u.includes(uidDe(r && r.id, 'listings')));
+      if (!siennes.length) return null;
+      const res = await lireLignesEnLigne(siennes);
+      const items = []; let partiel = false, vu = false;
+      for (const x of u) {
+        const c = res && res.parCompte ? res.parCompte.get(x) : null;
+        if (!c) { partiel = true; continue; }
+        if (Number.isFinite(c.lu)) vu = true;
+        items.push(...(c.enLigne || []));
+        if ((c.aConfirmer || []).length) partiel = true;
+      }
+      return vu ? { items, partiel } : null;
+    })().catch(() => null),
+    // Projetée (§4.4), rebâtie par `ligneCommandes` : les statuts ramenés au français et l'annulation vue par e-mail, comme Ventes.
+    sb(`app_data?id=in.(${u.map((x) => `harvest_${x}_orders_sold`).join(',')})&select=id,cap:data->>capturedAt,payload:data->payload`).then((l) => {
+      if (!Array.isArray(l) || !l.length) return null;   // aucune ligne de ventes : pas encore lu, jamais « 0 € »
+      const vus = new Set(), out = [];
+      for (const r0 of l) { const r = ligneCommandes(r0); const x = uidDe(r && r.id, 'orders_sold'); const mo = r && r.data && r.data.payload && r.data.payload.my_orders; if (!x || !Array.isArray(mo)) continue; vus.add(x); for (const o of mo) if (o) out.push({ ...o, _acc: { vinted_user_id: x } }); }
+      return vus.size ? { liste: out, partiel: vus.size < u.length } : null;
+    }).catch(() => null),
+    fetchWalletEscrow(new Set(u)).catch(() => null),
+  ]);
+  return { enLigne, commandes: ventes ? ventes.liste : null, commandesPartiel: !!(ventes && ventes.partiel), wallet, nComptes: u.length };
+}
+export { lirePremierResultat };
 // ⟦→ ecrans/Comptabilite.jsx #145⟧
 // Factures Pro préparées par le serveur (lignes email_invoice_*) :
 // { number, status: draft|queued|sent, designation, prix, buyerName,
@@ -14685,6 +14732,19 @@ const memoriserSaisies = () => {
     }
   };
   diffCarte('vinted_annonce_numeros', CHAMPS_NUMERO_FICHE, out.fiches);
+  // (22 déc., filigrane-reconnu) UNE REPRISE PAR IDENTITÉ GAGNE SUR LA COPIE QUI PORTE L'ANCIEN N° NEUF. Mesuré sur le cas de Julien :
+  // la reprise (N° neuf → N° de l'ancienne) refusée par le nuage, « Recharger » rejouait ses traces (`recreeDe`, `numeroRendu`, `relie`)
+  // SANS son N° sur la fiche du nuage, qui portait encore le N° neuf : une fiche « reprise » bloquée sur le N° neuf (plus aucune règle
+  // ne la revoyait). Le N° de la reprise est gardé à part, et `rejouerSaisies` ne le pose QUE si le nuage porte exactement le N° neuf
+  // rendu ; sinon les traces de la reprise ne sont pas rejouées (jamais une fiche qui se contredit).
+  { const locF = load('vinted_annonce_numeros', {}) || {}, avF = (avant.vinted_annonce_numeros && typeof avant.vinted_annonce_numeros === 'object') ? avant.vinted_annonce_numeros : {};
+    for (const id in out.fiches) {
+      const e = locF[id], p = out.fiches[id];
+      const rendu = e && e.numeroRendu && typeof e.numeroRendu === 'object' ? String(e.numeroRendu.de || '') : '';
+      if (!e || !e.recreeDe || !rendu || !String(e.numero || '').trim() || cleNum(e.numero) === cleNum(rendu) || !('recreeAt' in p)) continue;
+      if (avF[id] && cleNum(avF[id].numero) === cleNum(e.numero)) continue;
+      p.__reprise = { numero: String(e.numero), numberedAt: e.numberedAt || null, de: rendu };
+    } }
   diffCarte('vinted_sale_overrides', CHAMPS_NUMERO_VENTE, out.ventes);
   // ⚠️ (relecture du 11 octobre) Les gestes se gardent en DIFFÉRENCE (ajouté,
   //    changé, retiré ICI), jamais la carte entière : rejouer toute la carte
@@ -14723,11 +14783,18 @@ const rejouerSaisies = () => {
     for (const id in (src || {})) {
       if (!cur[id]) {
         // Une fiche que la base ne connaît pas : on ne la recrée que SANS numéro.
-        const p = { ...src[id] }; delete p.numero;
+        const p = { ...src[id] }; delete p.numero; delete p.__reprise;
         if (cle === 'vinted_annonce_numeros' && Object.keys(p).length) { cur[id] = p; n++; if (p.buyPrice != null) prix++; } else nonRejoue++;
         continue;
       }
-      cur[id] = { ...cur[id], ...src[id] }; n++;
+      // (22 déc., filigrane-reconnu) La reprise par identité (`__reprise`, posé par `memoriserSaisies`) : le nuage porte exactement le N°
+      // neuf rendu ⇒ le N° de la reprise gagne ; un autre N° ⇒ les traces de la reprise ne sont pas rejouées.
+      const s2 = { ...src[id] }; const rp = s2.__reprise; delete s2.__reprise;
+      if (cle === 'vinted_annonce_numeros' && rp && typeof rp === 'object') {
+        if (cleNum(cur[id].numero) === cleNum(rp.de)) { s2.numero = String(rp.numero); if (rp.numberedAt) s2.numberedAt = rp.numberedAt; }
+        else if (cleNum(cur[id].numero) !== cleNum(rp.numero)) { delete s2.recreeDe; delete s2.recreeAt; delete s2.numeroRendu; delete s2.relie; }
+      }
+      cur[id] = { ...cur[id], ...s2 }; n++;
       if (src[id].buyPrice != null) prix++;
     }
     try { localStorage.setItem(cle, JSON.stringify(cur)); } catch (_) {}
@@ -16495,7 +16562,16 @@ function Badge({children,color}) {
 // son montage et l'efface. ⚠️ Un `window.dispatchEvent` ne marcherait pas ici :
 // à l'instant du clic, l'écran Annonces n'est pas encore monté, personne
 // n'écoute. Un drapeau attend.
-const DEMANDE_SAISIE_PRIX = { on: false };
+// ⚠️⚠️ (23 déc., saisie-serie-prix) Le drapeau attendait l'écran Annonces de Vinted : un vendeur SANS compte Vinted (eBay seul,
+// Leboncoin seul — §2.11) ne le montait jamais, la saisie ne s'ouvrait pas. La MÊME demande ouvre maintenant la feuille dans la
+// COQUE (`AppCoeur`, hôte `data-saisie-serie-hote`, comme « Compléter ») quel que soit le compte, sans changer d'écran.
+// `ouvrir()` (ou `on = true`, gardé pour les appelants anciens) émet `EVT_SAISIE_PRIX` ; la coque écoute dès la session.
+const EVT_SAISIE_PRIX = 'vrm:saisie-prix';
+const DEMANDE_SAISIE_PRIX = {
+  ouvrir() { try { window.dispatchEvent(new CustomEvent(EVT_SAISIE_PRIX)); } catch (_) {} },
+  get on() { return false; },
+  set on(v) { if (v) this.ouvrir(); },
+};
 // ── « C'EST DÉCLARÉ » (22 octobre) ─────────────────────────────────────────
 // Le rappel du 1er et Ma journée envoyaient sur Comptabilité, qui n'avait qu'un
 // lien vers l'URSSAF : le geste « J'ai déclaré ce mois » n'existait que dans
@@ -21949,13 +22025,14 @@ function ReprendreConfiguration() {
   const conf = lireConfiguration(load(CLE_CONFIGURATION, null));
   const aReprendre = conf ? conf.etat === 'plusTard' : !lirePlateformes(load(CLE_PLATEFORMES, null));
   if (!aReprendre) return null;
-  return <section className="vrm-choix-plateformes" data-reprendre-configuration={conf ? 'plustard' : 'jamais'} aria-label={tr('reglages.configuration.lib')}>
-    <h2 style={{fontSize:20,letterSpacing:-0.4,margin:'0 0 5px'}}>{conf ? 'Termine ta configuration' : 'Configure VRM'}</h2>
-    {/* (9 nov., lot AI) Une ligne courte ; la phrase entière dans sa pop-up. */}
-    <InfoPop nom="configuration" titre={conf ? 'Termine ta configuration' : 'Configure VRM'} resume="Deux minutes, et VRM s’adapte à toi"><p className="vrm-cp-note">Ce que tu vends, tes plateformes, ton statut, ton numéro : deux minutes, et VRM s’adapte à toi.</p></InfoPop>
-    <Bouton variante="primaire" data-configuration-ouvrir="" onClick={() => { try { window.dispatchEvent(new Event('vrm:configuration')); } catch (_) {} }}>{conf ? 'Reprendre' : 'Commencer'}</Bouton>
-  </section>;
+  // (22 déc., premier résultat) Ses chiffres D'ABORD : « Ma configuration » (statut, régime, numéros) ne s'ouvre plus seule
+  // en plein écran ; elle se propose ici, UNE rangée calme sous Aujourd'hui, un toucher l'ouvre. Jamais un blocage (§2.10).
+  return <Natif.Groupe attrs={{ 'data-reprendre-configuration': conf ? 'plustard' : 'jamais' }}>
+    <Natif.Rangee titre={tr(conf ? 'pres.cfg.reprendre' : 'pres.cfg.titre')} sousTitre={tr('pres.cfg.sous')} sousLignes={2} fin="chevron"
+      onClick={() => { try { window.dispatchEvent(new Event('vrm:configuration')); } catch (_) {} }} attrs={{ 'data-configuration-ouvrir': '' }}/>
+  </Natif.Groupe>;
 }
+export { ReprendreConfiguration };   // (22 déc., premier résultat) proposée en bas d'Aujourd'hui (src/ecrans/Comptabilite.jsx)
 // « Plus tard » : { [cle]: iso }, synchronisé (le même choix sur tous ses appareils).
 function usePlusTardParcours() {
   const [m, setM] = React.useState(() => load(CLE_PLUS_TARD, {}) || {});
@@ -22152,7 +22229,7 @@ function CarteParcoursApp({ comptes, plein = false, sinon = null }) {
     return <>{manque ? <CarteParcoursNouveau pos={{ ...pn, etape: manque }}/> : null}{sinon}</>;
   }
   const mode = carteParcours(etat, parcoursBrut, { masque: masque && !plein, exemple: exempleActif(), comptes });
-  if (mode === 'cachee') return <><ReprendreConfiguration/>{sinon}</>;
+  if (mode === 'cachee') return <>{sinon}<ReprendreConfiguration/></>;
   const sansCompte = Array.isArray(comptes) && comptes.length === 0;
   const c = etat.etapes.find((x) => x.cle === etat.courante) || null;
   const continuer = () => ecrireParcoursIci({ etape: etapeAMontrer(etat, parcours && parcours.etape), ouvert: true });
@@ -29571,7 +29648,7 @@ function BeneficeJournee({ onNav, place, edition = false, fusion = false }) {
     : B.depenses === 'jamais' ? 'après frais et cotisations, avant tes dépenses'
     : 'après frais, charges et cotisations';
   const allerCompta = (ev) => { if (ev) ev.preventDefault(); if (onNav) onNav('compta'); };
-  const versSaisiePrix = () => { DEMANDE_SAISIE_PRIX.on = true; if (onNav) onNav('vinted_annonces'); };
+  const versSaisiePrix = () => { DEMANDE_SAISIE_PRIX.ouvrir(); };
   // (1er nov.) UNE case de la rangée des chiffres : un libellé, le montant, au
   // plus une ligne. Le net quand il se calcule ; sinon le brut des ventes au
   // prix d'achat connu, sa couverture (« 1 sur 3 ») et la porte AMBRE vers la
@@ -29852,7 +29929,7 @@ function StatsPilotageApp({ liveStats, onNav }) {
   // Les automatisations actives : LA règle de la rangée de Paramètres (src/automatisationsEtat.js), lue, jamais devinée.
   let auto = null; try { auto = { n: automatisationsActives(load), sur: AUTOMATISATIONS_COMPTEES }; } catch (_) { auto = null; }
   return <StatsPilotageV2 valeurSel={valeurSel} live={live} outils={OUTILS_AUJOURDHUI} montant={somme} Icon={Icon} onNav={onNav} automatisations={auto}
-    onSaisirPrix={() => { DEMANDE_SAISIE_PRIX.on = true; if (onNav) onNav('vinted_annonces'); }}
+    onSaisirPrix={() => { DEMANDE_SAISIE_PRIX.ouvrir(); }}
     onAutomatisations={() => { try { ouvrirPanneau({ site: 'vinted', page: 'automatisations' }); } catch (_) { if (onNav) onNav('settings'); } }}
     onDorment={() => { demanderVue('dorment'); if (onNav) onNav('cat_annonces'); }}/>;
 }
@@ -32066,8 +32143,18 @@ function exemplesActuels() {
 }
 function useExemplesVendeur() { useProfilVendeur(); return exemplesActuels(); }
 // Ouvre Stripe (paiement ou gestion). Rend un message à afficher si ça échoue.
+// (22 déc.) « Code créateur » tapé au paiement (la voie sans traceur, CaseCgv `avecCode`) : présenté au serveur JUSTE
+// avant Stripe ; il décide (refus dit, rien de payé). Un compte déjà rattaché ne change jamais (`deja-rattache` passe).
+const CODE_CREATEUR_TAPE = { v: '' };
 async function ouvrirStripe(mode, extra) {
   if (refusHorsLigne('paiement')) return tr('horsligne.interdit.paiement');
+  if (mode === 'checkout' && CODE_CREATEUR_TAPE.v) {
+    try {
+      const rr = await fetch('/api/compte?mode=partenaire', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: 'rattacher', code: CODE_CREATEUR_TAPE.v }) });
+      const jj = await rr.json().catch(() => ({}));
+      if (!rr.ok && !(jj && jj.raison === 'deja-rattache')) return (jj && jj.message) || tr('partenaires.codeCreateur.refus');
+    } catch (_) { return tr('cx.reseau.coupe'); }
+  }
   try {
     const r = await fetch(`/api/compte?mode=${mode}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify(mode === 'checkout' ? { ...(extra || {}), langue: langueCourante() } : (extra || {})) });   // (7 déc., accueil-parfait) Stripe dans la langue de VRM
     const j = await r.json().catch(() => ({}));
@@ -32098,8 +32185,10 @@ const prixLisible = (p) => p ? `${Number(p.montant).toLocaleString(localeCourant
 // en 14 jours, L221-28 1°) : le droit reste, au prorata — article 5 des CGV.
 // `cases` = { cgv, acces } ; « S'abonner » exige les deux (`casesCgvCochees`).
 const casesCgvCochees = (c) => !!(c && c.cgv && c.acces);
-function CaseCgv({ cases, onChange }) {
+function CaseCgv({ cases, onChange, avecCode }) {
   const c = cases || {};
+  const [code, setCode] = React.useState(CODE_CREATEUR_TAPE.v);
+  const [voirCode, setVoirCode] = React.useState(!!CODE_CREATEUR_TAPE.v);
   const pose = (k) => (ev) => onChange({ ...c, [k]: ev.target.checked });
   const ligne = { display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, color: C.text, marginTop: 10, lineHeight: 1.45, cursor: 'pointer' };
   const boite = { marginTop: 2, width: 16, height: 16, flex: '0 0 auto' };
@@ -32112,6 +32201,14 @@ function CaseCgv({ cases, onChange }) {
       <input type="checkbox" checked={!!c.acces} onChange={pose('acces')} style={boite}/>
       <span>Je demande l'accès immédiat, avant la fin des 14 jours de rétractation : si je me rétracte ensuite, seule la période déjà écoulée reste due (<a href="/legal/retractation.html" target="_blank" rel="noopener noreferrer" style={{ color: C.text }}>formulaire de rétractation</a>).</span>
     </label>
+    {avecCode ? (voirCode ? (
+      <label data-code-createur-paiement="" style={{ ...ligne, flexDirection: 'column', gap: 6, cursor: 'auto' }}>
+        <span>{tr('partenaires.codeCreateur.champ')} <span style={{ color: C.muted }}>{tr('auth.champ.facultatif')}</span></span>
+        <input type="text" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={16} placeholder={tr('partenaires.codeCreateur.exemple')} value={code}
+          onChange={(ev) => { const v = ev.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16); CODE_CREATEUR_TAPE.v = v; setCode(v); }}
+          style={{ minHeight: 44, padding: '0 12px', borderRadius: 10, border: `1px solid ${C.border}`, background: 'transparent', color: C.text, font: 'inherit', fontSize: 16 }}/>
+      </label>
+    ) : <button type="button" className="sb-lien" style={{ minHeight: 44, marginTop: 6 }} onClick={() => setVoirCode(true)} data-code-createur-paiement-ouvrir="">{tr('partenaires.codeCreateur.ouvrir')}</button>) : null}
   </>);
 }
 // ⟦→ ecrans/Reglages.jsx #40⟧
@@ -32240,7 +32337,7 @@ function AbonnementRequis({ info }) {
             que la carte de Paramètres) : jamais annoncé s'il ne peut pas être tenu. */}
         {!impaye && !paiementFerme && info && info.essaiDispo && <div data-porte-essai="" style={{ fontSize: 12, color: C.muted, marginTop: 6, lineHeight: 1.5 }}>Essai gratuit <b>une seule fois</b> — par adresse e-mail et par compte Vinted. Ta carte n'est débitée qu'après {info.essaiJours || ESSAI_JOURS_PN} jours ; tu peux résilier avant sans rien payer.</div>}
         {!paiementFerme && info && info.modeTest && <div style={{ fontSize: 12, color: C.muted, marginTop: 8 }}>Mode test : aucune vraie carte n'est débitée.</div>}
-        {!impaye && !paiementFerme && <CaseCgv cases={cases} onChange={setCases}/>}
+        {!impaye && !paiementFerme && <CaseCgv cases={cases} onChange={setCases} avecCode/>}
         {!paiementFerme && (
           <Bouton variante="primaire" plein disabled={occupe || (!impaye && !cgv)} data-sabonner="" onClick={agir}  style={{ marginTop: 18 }} title={!impaye && !cgv ? 'Coche d’abord les conditions de vente' : undefined}>
             {occupe ? 'Ouverture du paiement…' : (impaye ? 'Mettre à jour ma carte' : info && info.essaiDispo ? `Commencer l'essai gratuit de ${info.essaiJours || ESSAI_JOURS_PN} jours` : "S'abonner")}
@@ -34565,7 +34662,9 @@ function AppCoeur() {
       if(!vivant) return;
       // (15 nov., parcours nouveau) Un parcours commencé, ou qui va s'ouvrir, pose déjà « Où vends-tu ? » et « qui numérote ».
       if(lireParcoursNouveau(load(CLE_PARCOURS_NOUVEAU,null)) || parcoursNouveauAOuvrir({ pret:true, exemple:exempleActif(), proprietaire:proprio, premierJour, valeur:null, bienvenueVue:!!load('vrm_bienvenue_vue',null) })) return;
-      if(configurationAOuvrir({ pret:true, baseKO, exemple:exempleActif(), bienvenue, proprietaire:proprio, configuration:load(CLE_CONFIGURATION,null), plateformes:load(CLE_PLATEFORMES,null) })) { configAuto.current=true; setConfigSeule(null); setConfigOuverte(true); }
+      // (22 déc., premier résultat) Ses chiffres d'abord : plus d'ouverture SEULE en plein écran. Elle se propose dans
+      // Aujourd'hui (`ReprendreConfiguration`, une rangée, un toucher) ; la question « Tu vends quoi ? » ne s'empile pas.
+      if(configurationAOuvrir({ pret:true, baseKO, exemple:exempleActif(), bienvenue, proprietaire:proprio, configuration:load(CLE_CONFIGURATION,null), plateformes:load(CLE_PLATEFORMES,null) })) return;
       // (11 nov., lot DJ2) Un compte déjà installé (Julien compris) : « Tu vends quoi ? », seule, une fois.
       else if(questionVendsAOuvrir({ pret:true, baseKO, exemple:exempleActif(), bienvenue, proprietaire:proprio, configuration:load(CLE_CONFIGURATION,null), plateformes:load(CLE_PLATEFORMES,null), jeVends:load(CLE_JE_VENDS,null) })) { setConfigSeule('vends'); setConfigOuverte(true); }
     }).catch(()=>{}); });
@@ -36698,6 +36797,10 @@ function AppCoeur() {
   // (19 nov., lot completer-infos) LA PORTE de l'atelier « Compléter » : `ouvrirCompleter({ sujet, num, lot })` (src/completer/porte.js)
   // monte UNE instance à lui (`only="completer"`) — les mêmes lectures et les mêmes écritures que les écrans, où qu'on soit.
   const [completerDemande,setCompleterDemande]=useState(null);
+  // (23 déc., saisie-serie-prix) La saisie en série des prix d'achat, montée dans la coque : elle s'ouvre depuis Argent, Paramètres,
+  // le Stock… quel que soit le compte (eBay seul, Leboncoin seul, §2.11). Une demande = un montage (`n` relance une demande neuve).
+  const [saisieSerieDemande,setSaisieSerieDemande]=useState(0);
+  useEffect(()=>{ const f=()=>setSaisieSerieDemande((n)=>n+1); window.addEventListener(EVT_SAISIE_PRIX,f); return ()=>window.removeEventListener(EVT_SAISIE_PRIX,f); },[]);
   useEffect(()=>{ const f=(e)=>setCompleterDemande(e&&e.detail?e.detail:{ sujet:'tout', num:'', lot:false }); window.addEventListener(EVT_COMPLETER,f); return ()=>window.removeEventListener(EVT_COMPLETER,f); },[]);
   // (15 déc., reprise-partout) « Compléter » revient sur SON sujet (et SON article, SA série) — jamais la règle en lot, qui ne repart pas seule.
   useFeuilleEtat('completer', completerDemande ? { sujet: String(completerDemande.sujet || 'tout'), genre: completerDemande.genre || '', num: completerDemande.num || '' } : null,
@@ -36775,7 +36878,7 @@ function AppCoeur() {
   useEffect(()=>{
     const f=(e)=>{ const g=e&&e.detail; if(!g||typeof g!=='object') return;
       if(g.reglage){ DEMANDE_REGLAGE_SOUS.id=String(g.reglage); try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} setTab('settings'); return; }
-      if(g.saisiePrix) DEMANDE_SAISIE_PRIX.on=true;
+      if(g.saisiePrix) DEMANDE_SAISIE_PRIX.ouvrir();
       if(g.emails) ouvrirEmailsRelier(g.emails, g.filtre||'');
       if(allerTrancherRef.current) allerTrancherRef.current({ geste:g }); };
     window.addEventListener('vrm:sante-aller',f); return ()=>window.removeEventListener('vrm:sante-aller',f);
@@ -37053,6 +37156,10 @@ function AppCoeur() {
                         {gesteA('chercher', 'search', tr('v4.chercher'), () => { try { window.dispatchEvent(new Event('vrm:av4-chercher')); } catch (_) {} }, { 'data-av4-chercher': '' })}
                         {gesteA('trier', 'filter', tr('av.trierPar'), () => { try { window.dispatchEvent(new Event('vrm:av4-trier')); } catch (_) {} }, { 'data-av4-trier': '' })}
                       </Natif.Groupe> : null}
+                      {/* (22 déc., achats-plateformes) Les filtres en TUILES (période, montant, article relié), sous Chercher · Trier. */}
+                      {/* (22 déc., Julien : « seulement Kops… mets ça dans le filtre, mieux ») Les SOURCES (Vinted · Leboncoin · Vestiaire · Kops) en tête
+                          des filtres, au même rang : plus en bas de la feuille. */}
+                      {vitrineAchatsCoque && !ordi ? <div data-av4-filtres-tuiles=""><SitesAchatsFeuille/><FiltresTuilesAchats/></div> : null}
                       <Natif.Groupe>
                         {gesteA('ajouter', 'plus', tr('ahp.ajouterCourt'), () => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }, { 'data-v2-principal': 'ajouter-achat' })}
                         {gesteA('retrouver', 'scan', tr('scan.r.bouton'), () => ouvrirRetrouver(t), { 'data-scan-retrouver-bouton': t })}
@@ -37083,7 +37190,7 @@ function AppCoeur() {
                           deux groupes). La rangée « Menu » est retirée : le ⊞ de la tête ouvre déjà le Menu (le même libellé, deux fois). */}
                       {/* (17 déc., achats-comptes) « À jour » et, s'il y en a plusieurs, les sites : SOUS les groupes. Ils arrivent avec la lecture ;
                           posés entre deux groupes, ils y creusaient un trou vide (et l'agrandissaient en arrivant). Ici, rien ne bouge au-dessus. */}
-                      {vitrineAchatsCoque && !ordi ? <div data-av4-filtre-feuille=""><SitesAchatsFeuille/><PucesAchats/></div> : null}
+                      {vitrineAchatsCoque && !ordi ? <div data-av4-filtre-feuille=""><PucesAchats/></div> : null}
                       {site==='vinted' && nCptA > 1 && !(vitrineAchatsCoque && !ordi) ? <div data-ach-compte=""><SelecteurCompte accounts={comptesChoisissables} sel={compteSel} setSel={setCompteSel} connecte={compteConnecte}/></div> : null}
                       <div className="v2-aide" data-ach-aide=""><PhraseEcran cle={t}/></div>
                     </div>
@@ -37207,7 +37314,9 @@ function AppCoeur() {
           : rendreVestiaire(t)}
         {/* (20 nov. soir, plus de sélecteur de plateforme) Achats mélange ses sites : sous les achats Vinted (et TOUS les colis à
             retirer, déjà mêlés), les achats de chaque autre site relié, chacun sous son nom et son logo. */}
-        {t==='achats' && site==='vinted' && !libre && !baseKO ? (SITES_RELIES_COQUE.v||[]).filter((x)=>x!=='vinted').map((x)=>(
+        {/* (22 déc., banc achats-revendeur) eBay est HORS d'Achats (décision du 19 déc., src/achats/sitesAchats.js) : son morceau n'y est
+            plus monté — il affichait « En route · Je n'ai pas pu lire tes achats eBay » sous les achats. Ses achats : l'onglet eBay. */}
+        {t==='achats' && site==='vinted' && !libre && !baseKO ? (SITES_RELIES_COQUE.v||[]).filter((x)=>x!=='vinted' && siteDansAchats(x)).map((x)=>(
           /* (21 nov., captures de Julien) Plus de grand intertitre à logo par site (trois logos avec rien dessous) : chaque site rend ses
              groupes seulement s'il a des achats, son nom dans le titre du groupe (src/achats/AchatsSite.jsx). */
           /* (25 nov.) Sous le filtre par plateforme d'Achats : montré sous « Toutes » et sous SON site, caché (monté) sinon. */
@@ -38091,6 +38200,8 @@ function AppCoeur() {
         <HoteFicheLigne rendre={rendreFichePaire} deps={{ fiches: load('vinted_annonce_numeros', {}) || {}, txnItem: numData ? (numData.txnItem === undefined ? null : numData.txnItem) : undefined }} onActive={setFicheLigneActive}/>
         {achatFiche && <GardeEcran nom="prixachat-fiche" feuille onFermer={()=>setAchatFiche(null)}><FeuillePrixAchat ventes={[achatFiche]} onEnregistrer={poserPrixAchatVente} onFermer={()=>setAchatFiche(null)} Feuille={SheetShellSurFiche} Bouton={Bouton}/></GardeEcran>}
         {prixFeuille && <GardeEcran nom="prixachat" feuille onFermer={()=>setPrixFeuille(null)}><PrixAchatCoque txs={prixFeuille} onPoser={poserPrixAchatVente} onFermer={()=>setPrixFeuille(null)}/></GardeEcran>}
+        {saisieSerieDemande ? <div hidden data-saisie-serie-hote=""><GardeEcran nom="saisie-serie" feuille onFermer={()=>setSaisieSerieDemande(0)}><Comptabilite key={'saisie-serie-'+saisieSerieDemande} only="saisieserie" onSaisieFermer={()=>setSaisieSerieDemande(0)}
+          accounts={vintedAccounts} liveStats={liveStatsVus} accountsReady={accountsLoaded} baseKO={baseKO} onNav={setTab} garageGrid={garageGrid}/></GardeEcran></div> : null}
         {completerDemande ? <div hidden data-completer-hote=""><GardeEcran nom="completer" feuille onFermer={()=>setCompleterDemande(null)}><Comptabilite key="completer" only="completer" completer={completerDemande} onCompleterFermer={()=>setCompleterDemande(null)}
           accounts={vintedAccounts} liveStats={liveStatsVus} accountsReady={accountsLoaded} baseKO={baseKO} onNav={setTab} garageGrid={garageGrid}/></GardeEcran></div> : null}
         <GardeEcran nom="lienvc" feuille><HoteLienVc comptes={vintedAccounts}/></GardeEcran>

@@ -13,7 +13,8 @@ import { PRIX_OFFRES_CENTIMES } from './offresInclus.js';
 // LEUR prix en euros, calculées comme Stripe (la remise arrondie au centime, retirée du prix) :
 //   `x.remisePremierMois` — ce que le paiement posera à CE compte (serveur, la règle de `mode=checkout`) : code
 //      partenaire, filleul ou bienvenue ; au mois seulement (jamais à l'année : le serveur ne la pose pas) ;
-//      pourcent illisible ou remise de plus d'un mois ⇒ `premier.centimes: null` (dite sans chiffre, le montant chez Stripe) ;
+//      pourcent illisible ou remise de plus d'un mois (code partenaire « à vie ») ⇒ `premier.centimes: null` : le prix AVANT
+//      la remise, « montant et durée sur la page suivante » — jamais « puis le prix plein » pour une remise qui dure ;
 //   `x.lancement` — l'offre « à vie » des premiers payants (−30 % aux 20 premiers, puis −10 % jusqu'au 100e), posée au
 //      premier paiement réussi, donc DÈS LE 2e PAIEMENT et seulement si une place reste ; pas su ⇒ rien n'est dit.
 export const prixRemise = prixRemiseStripe;   // la règle de plan-offres.js (arrondie comme Stripe), jamais une copie
@@ -37,7 +38,7 @@ export function recapPaiement(cle, annuel, remises = {}) {
   if (annuel && !(Number.isInteger(an) && an > 0)) return null;
   const base = annuel ? { cle: 'paiement.recap.an', centimes: an } : { cle: 'paiement.recap.mois', centimes: c };
   const p = remises.premier;
-  const premier = p ? (p.pourcent ? { cle: 'paiement.recap.premier', pourcent: p.pourcent, centimes: prixRemise(base.centimes, p.pourcent) } : { cle: 'paiement.recap.premierSansChiffre', pourcent: null, centimes: null }) : null;
+  const premier = p ? (p.pourcent ? { cle: 'paiement.recap.premier', pourcent: p.pourcent, centimes: prixRemise(base.centimes, p.pourcent) } : { cle: 'paiement.recap.remiseAutre', pourcent: null, centimes: null }) : null;
   const v = remises.vie;
   const vie = v && Number.isInteger(v.places) ? { cle: annuel ? 'paiement.recap.vieAn' : 'paiement.recap.vieMois', pourcent: v.pourcent, places: v.places, centimes: prixRemise(base.centimes, v.pourcent) } : null;
   return { ...base, premier, vie };

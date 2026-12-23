@@ -1,0 +1,28 @@
+// en · (22 déc. 2026) « Ton premier résultat » de Bien démarrer, avant l'offre — src/parcoursNouveau/Demarrage.jsx, src/premierResultat/regle.js.
+export default {
+  "pres.cfg.titre": "Set up VRM",
+  "pres.cfg.reprendre": "Finish your setup",
+  "pres.cfg.sous": "Status, tax scheme, numbers: whenever you like",
+  "pn.court.resultat": "Result",
+  "pres.titre": "Your first result",
+  "pres.phrase": "Read from your Vinted, just now.",
+  "pres.attend": "Waiting for your first read",
+  "pres.attendSous": "Keep a vinted.fr tab open: your numbers will appear here.",
+  "pres.voir": "See my first result",
+  "pres.auMoins": "at least {v}",
+  "pres.passu": "Not read yet",
+  "pres.c.enLigne": "Online",
+  "pres.c.vendu": "Sold this month",
+  "pres.c.dorment": "Idle for 30+ days",
+  "pres.c.favoris": "Favourited",
+  "pres.c.attente": "Pending money",
+  "pres.peut.groupe": "VRM can handle this for you",
+  "pres.a.republier": {"one": "{n} item is idle: VRM can relist it", "other": "{n} items are idle: VRM can relist them"},
+  "pres.a.favoris": {"one": "{n} item has favourites: VRM can message them", "other": "{n} items have favourites: VRM can message them"},
+  "pres.offres.republier": "Free: {q} a month · {nom}: all {n}",
+  "pres.offres.republierTout": "Already included in Free ({q} a month)",
+  "pres.offres.favoris": "Free: {q} messages a month · {nom}: unlimited",
+  "pres.offres.favorisTout": "Already included in Free ({q} messages a month)",
+  "pres.rien": "Nothing idle, nothing waiting",
+  "pres.rienSous": "Post a listing: VRM follows it as soon as it is online."
+};

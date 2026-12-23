@@ -147,6 +147,8 @@ import CopieAnnonces from '../CopieAnnonces.jsx';   // (12 nov., sécurité des 
 // (21 nov., ux-reglages) plus rendue : la rangée « Double vérification » dit l’état — import CarteDoubleVerif from '../CarteDoubleVerif.jsx';
 import { ReglageCodeLocal } from '../VerrouCode.jsx';   // (14 nov., lot 127) code à 4 chiffres, sur cet appareil
 import { ReglageLienAide } from '../LienAide.jsx';      // (14 nov., lot 120) lien temporaire pour l'aide
+import { ReglageFormatColis } from '../iaCinq/IaCinq.jsx';   // (22 déc., ia-cinq-idees) le format de colis : un réglage, aucune question
+import { CLE_FORMAT_COLIS } from '../iaCinq/formatColis.js';
 import { ReglageCarteMerci, CLE_CARTE_MERCI } from '../CarteMerci.jsx';   // (14 nov., lot 130) carte de remerciement   // (12 nov.) « Protège ton compte VRM »
 import { JaugesComptes } from '../JaugeActions.jsx';   // (10 nov., lot G) la jauge des 50 actions/h, compte par compte
 import { PanneauDiscretion } from '../Discretion.jsx';   // (12 nov., ext. 5.370) plafond du jour, vérification, freins des 7 jours   // (10 nov., lot G) la jauge des 50 actions/h, compte par compte
@@ -170,6 +172,8 @@ import { CarteReglerImprimante, PageTestImprimante, DEMANDE_REGLER } from '../im
 import { fabriquerBordereau } from '../impression/bordereauExemple.js';
 import TamponsBordereaux from '../parametres/TamponsBordereaux.jsx';   // (16 nov., lot tampons-parametres)
 import { reglageTamponsChoisi, ecrireReglageTampons } from '../App.jsx';
+// (23 déc., train app 6) Les plans qui ont un nom affiché (`offres.nom.*`) — une seule liste pour l'écran.
+const PLANS_NOMMES = Object.freeze(['pro', 'extension', 'gratuit', 'illimite']);
 import { avecChoix as avecChoixTampons, modeDuContenu, contenuDuMode } from '../impression/tampons.js';
 import { actionsReglages } from '../reglagesActions.js';
 // ⟦← App.jsx #3⟧
@@ -2931,7 +2935,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'masques', type:'nav', ic:'eyeOff', lib:tr('reglages.masques.lib'), desc:tr('reglages.masques.desc'), onClick:()=>setTab('masques'), data:{ 'data-reglage-masques':'' } },
       // (31 oct., soir) La porte « Compléter les prix d'achat » revient ici (retirée par la
       // refonte du 31 oct.) : même destination — Annonces · Vinted, saisie en série ouverte.
-      { id:'prixachat', type:'nav', ic:'cash', lib:tr('reglages.prixachat.lib'), desc:tr('reglages.prixachat.desc'), onClick:()=>{DEMANDE_SAISIE_PRIX.on=true;setTab('vinted_annonces');} },
+      { id:'prixachat', type:'nav', ic:'cash', lib:tr('reglages.prixachat.lib'), desc:tr('reglages.prixachat.desc'), onClick:()=>{DEMANDE_SAISIE_PRIX.ouvrir();} },
 
     ]},
     { id:'affichage', titre:tr('reglages.groupe.affichage'), items:[
@@ -3007,6 +3011,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       AUTH.user && { id:'lien-aide', type:'panneau', nu:true, ic:'users', lib:tr('confort.aide.lib'), desc:tr('confort.aide.desc'), data:{ 'data-reglage-lien-aide':'' }, el:<ReglageLienAide uid={AUTH.user.id} entetes={enTeteSession} toast={toast} Photo={PhotoVinted}/> },
       { id:'atelier', type:'action', ic:'image', lib:tr('confort.atelier.lib'), desc:tr('confort.atelier.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:atelier')); } catch (_) {} }, data:{ 'data-reglage-atelier':'' } },
       { id:'carte-merci', type:'panneau', nu:true, ic:'cadeau', lib:tr('confort.merci.lib'), desc:tr('confort.merci.desc'), data:{ 'data-reglage-carte-merci':'' }, el:<ReglageCarteMerci lire={()=>load(CLE_CARTE_MERCI, {})} ecrire={(v)=>save(CLE_CARTE_MERCI, v)} telecharger={telechargerFichier}/> },
+      // (22 déc., ia-cinq-idees) Julien : « mets tout le temps le plus petit » — puis « sauf si la personne n'a pas envie… mais ça fait
+      // énormément de questions » : UN réglage, posé une fois (synchronisé, `vrm_format_colis`), aucune question par annonce.
+      { id:'format-colis', type:'panneau', nu:true, ic:'box', lib:tr('ia5.fc.lib'), desc:tr('ia5.fc.desc'), data:{ 'data-reglage-format-colis':'' }, el:<ReglageFormatColis lire={()=>load(CLE_FORMAT_COLIS, null)} ecrire={(v)=>save(CLE_FORMAT_COLIS, v)}/> },
     ]},
     {id:'aide',titre:tr('reglages.groupe.aide'),items:[
       // (20 nov.) « Bien démarrer » : le parcours de 5 minutes (src/parcoursNouveau/Demarrage.jsx), rouvert à son sommaire.
@@ -3177,7 +3184,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // (6 déc., Paramètres 2/4 — Julien : « que tout soit beaucoup plus clair ») Les noms qui disaient mal ce qu'ils font
   // (deux « Mes comptes », « Statut », « Apparence »…) et, pour chaque réglage, UNE ligne courte (≤ 8 mots), montrée aussi
   // au téléphone (`descCourte`). Une sous-ligne qui dit un ÉTAT (une alerte, un élément) n'est jamais remplacée.
-  const COURTES_6 = new Set(['automatismes-ecran', 'version', 'mon-avis', 'premier-colis', 'mes-signalements', 'zoom']);   // (21 déc.) « taille-texte » sorti : sa ligne fait 10 mots
+  const COURTES_6 = new Set(['automatismes-ecran', 'version', 'mon-avis', 'premier-colis', 'mes-signalements', 'zoom', 'format-colis']);   // (21 déc.) « taille-texte » sorti : sa ligne fait 10 mots
   const NOMS_6 = new Set(['adistance', 'connexion-qr', 'adresses', 'automatisations-ext', 'securite-comptes', 'apparence', 'ma-journee', 'configuration', 'modeles']), PHRASES_6 = new Set(['abonnement', 'double', 'appareils', 'code-local', 'connexion-qr', 'equipe', 'lien-aide', 'liens', 'mes-plateformes', 'ebay', 'historique', 'adresse-vrm', 'adresses', 'sms-colis', 'connexionsext', 'adistance', 'automatisations-ext', 'ebay-automatismes', 'offres-auto-sites', 'ebay-recherches', 'securite-comptes', 'discretion', 'vacances', 'santecomptes', 'imprimante', 'carte-merci', 'numeros', 'etiquetage', 'je-vends', 'modeles', 'regime', 'objectif-mois', 'prixachat', 'masques', 'push', 'alertes', 'rappels', 'agenda', 'apparence', 'affichage-mode', 'ma-journee', 'atelier', 'presentation', 'stream-on', 'stream', 'widget', 'raccourcis-siri', 'raccourcis-clavier', 'export', 'revenir', 'corbeille', 'donnees', 'copieannonces', 'importer', 'tes-donnees', 'toutvabien', 'verifier', 'connexions', 'sante', 'statut', 'depannage', 'signaler', 'configuration', 'bien-demarrer', 'conseils', 'langue', 'restaurer', 'support', 'visite', 'bilan-minute', 'conseils-revoir', 'centre-aide', 'quoi-de-neuf', 'aides-accueil', 'securite']);
   const nomme6 = (it) => {
     if (!it || !it.id) return it;
@@ -3331,7 +3338,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // `valeurCat` (rien d'inventé), le chevron ; la phrase reste pour les lecteurs d'écran. Le même geste, les mêmes data-*.
   const rangeeCatV2 = (c) => {
     const pl = c.id === 'compte' ? (reglePlanCourante() || {}).plan : null;
-    const v = c.id === 'compte' ? (['pro', 'extension', 'gratuit', 'illimite'].includes(pl) ? tr('offres.nom.' + pl) : null) : valeurV4(c);
+    const v = c.id === 'compte' ? (PLANS_NOMMES.includes(pl) ? tr('offres.nom.' + pl) : null) : valeurV4(c);
     const ambre = (c.id === 'donnees' || c.id === 'securite-donnees') && derniereSauvegarde.old;
     return (
       <RangeeTouchable key={c.id} className="v2-pm-rangee" onClick={() => ouvrirCategorie(c.id)} attrs={{ 'data-categorie-ouvrir': c.id, 'data-categorie-contient': ` ${c.ids.join(' ')} ` }}>
@@ -3349,7 +3356,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       <span className="vg-pm-av" aria-hidden="true">{AUTH.user ? <AvatarCompte key={AUTH.user.id} owner={AUTH.user.id} headers={enTeteSession} lettre={String(AUTH.user.email || '?').slice(0, 1).toUpperCase()}/> : <Icon name={c.ic} size={20}/>}</span>
       <span className="vg-pm-moi-txt"><b>{titreCat(c.id)}</b><span className="vrm-sensible">{AUTH.user ? AUTH.user.email : tr(`parametres.cat.${c.id}.desc`)}</span></span>
       {/* L'offre (Pro · Solo) : la même source que la colonne de l'ordinateur (`reglePlanCourante`) ; pas su ⇒ rien. */}
-      {(() => { const pl = (reglePlanCourante() || {}).plan; const o = ['pro', 'extension', 'gratuit', 'illimite'].includes(pl) ? tr('offres.nom.' + pl) : ''; return o ? <span className="vg-pm-moi-val" data-moi-offre={pl}>{o}</span> : null; })()}
+      {(() => { const pl = (reglePlanCourante() || {}).plan; const o = PLANS_NOMMES.includes(pl) ? tr('offres.nom.' + pl) : ''; return o ? <span className="vg-pm-moi-val" data-moi-offre={pl}>{o}</span> : null; })()}
       {chevron}
     </button>
   );
@@ -3371,7 +3378,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     const restes = liste.filter((c) => !places.has(idV2(c.id)));
     return SECTIONS_PM.map(([s, ids], i) => [s, [...liste.filter((c) => ids.includes(idV2(c.id))), ...(i === SECTIONS_PM.length - 1 ? restes : [])]]).filter(([, cs]) => cs.length);
   };
-  const offreCompte = () => { const pl = (reglePlanCourante() || {}).plan; return ['pro', 'extension', 'gratuit', 'illimite'].includes(pl) ? tr('offres.nom.' + pl) : ''; };
+  const offreCompte = () => { const pl = (reglePlanCourante() || {}).plan; return PLANS_NOMMES.includes(pl) ? tr('offres.nom.' + pl) : ''; };
   const avatarMoi = (c, taille) => (AUTH.user ? <AvatarCompte key={AUTH.user.id} owner={AUTH.user.id} headers={enTeteSession} lettre={String(AUTH.user.email || '?').slice(0, 1).toUpperCase()}/> : <Icon name={c.ic} size={taille}/>);
   // La carte du compte : l'avatar, l'adresse de connexion, « Mon compte · Solo » (l'offre : `reglePlanCourante`, pas su ⇒ rien).
   const texteMoi = (c) => { const o = offreCompte(); const prenom = String(load('vrm_prenom', '') || '').trim(); return <><span className="vrm-pm-moi-mail vrm-sensible" data-moi-adresse="">{AUTH.user ? (prenom || AUTH.user.email) : titreCat(c.id)}</span><span className="vrm-pm-moi-sous" data-moi-offre={o ? o.toLowerCase() : ''}>{AUTH.user ? [titreCat(c.id), o].filter(Boolean).join(' · ') : tr(`parametres.cat.${c.id}.desc`)}</span></>; };
@@ -4830,7 +4837,7 @@ function MonAbonnement() {
               : <>
                   <FormuleEtRemise x={e} plan={offreDe(e, offreChoisie)} valeur={formule} onChange={setFormule} sansCarte compact/>
                   <OffresSoloPro x={{ ...e, plan: null }} choix={offreDe(e, offreChoisie)} onChoix={setOffreChoisie} formule={formule}/>
-                  <CaseCgv cases={cases} onChange={setCases}/>
+                  <CaseCgv cases={cases} onChange={setCases} avecCode/>
                   <RecapPaiement x={e} offre={offreDe(e, offreChoisie)} annuel={formule === 'annuel' && !!annuelDe(e, offreDe(e, offreChoisie))}/>
                   <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe || !cgv} data-sabonner="" onClick={() => agir('checkout')}  title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe ? 'Ouverture…' : (et.ancien ? "Reprendre l'abonnement" : "S'abonner")}</Bouton></div>
                 </>}
@@ -4879,7 +4886,7 @@ function MonAbonnement() {
     const essai = cle !== 'gratuit' && essaiPossible;   // (22 déc., 17 h 53) l'essai : 10, 20 et 25 €
     return (<>
       {/* (21 déc. nuit) Le bouton PLEIN tout en bas, aligné sur ceux des autres cartes : l'essai (s'il est ouvert), sinon payer. */}
-      <div className="vf-cgv"><CaseCgv cases={cases} onChange={setCases}/></div>
+      <div className="vf-cgv"><CaseCgv cases={cases} onChange={setCases} avecCode/></div>
       <RecapPaiement x={e} offre={cle} annuel={formule === 'annuel' && !!annuelDe(e, cle)}/>
       <Bouton className="vf-btn" data-vf-plein={essai ? undefined : ''} disabled={!!occupe || !cgv} data-sabonner="" onClick={() => payer(cle)} title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe === 'checkout' ? 'Ouverture…' : tr('offres20.sabonner')}</Bouton>
       {essai ? <p className="vf-petit" data-essai-fin="">{tr('offres20.essai.phrase')}</p> : null}

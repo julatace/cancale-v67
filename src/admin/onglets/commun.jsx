@@ -9,7 +9,7 @@ export const enLecture = (x) => x === undefined;
 // La phrase d'une raison. La migration 062 a SA phrase : « — · en attente de ton accord (migration 062) » (Julien).
 export function texteRaison(r) {
   const k = String(r || 'base').replace(/[^a-z0-9]+/gi, '_');
-  const connues = ['migration_062', 'migration_041', 'migration_069', 'stripe_absent', 'stripe_muet', 'consentement', 'proprietaire', 'session', 'pas_assez', 'base', 'comptes_illisibles', 'ne_grandit_pas', 'limite_inconnue', 'signes_illisibles', 'pat_absent', 'jeton_absent'];
+  const connues = ['migration_062', 'migration_041', 'migration_069', 'stripe_absent', 'stripe_muet', 'consentement', 'proprietaire', 'session', 'pas_assez', 'base', 'comptes_illisibles', 'ne_grandit_pas', 'limite_inconnue', 'signes_illisibles', 'pat_absent', 'jeton_absent', 'migration_049', 'migration_067', 'pas_mesure', 'stripe_absent_bilan', 'jeton_refus', 'vercel_muet'];
   return tr('adst.raison.' + (connues.includes(k) ? k : 'base'));
 }
 // « — » et sa raison, sur une ligne. `data-adst-passu` porte la raison (les bancs la lisent, jamais le libellé).

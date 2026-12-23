@@ -366,7 +366,7 @@ export function droitsDuPlan(plan) {
   const tout = offreOuvre(plan, 'compta');
   const unePf = PLANS_UNE_PLATEFORME.includes(plan);
   return Object.freeze({ ...commun, app: tout ? 'complete' : L.app, compta: tout, export: tout, statistiques: tout, automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null,
-    plateformes: unePf ? PLATEFORMES_EXTENSION : null, ia: offreOuvre(plan, 'ia'), historique: true, captureFond: true, totaux: tout, effacementInactif: false });
+    plateformes: unePf ? PLATEFORMES_EXTENSION : null, ia: iaPermise(plan), historique: true, captureFond: true, totaux: tout, effacementInactif: false });
 }
 // (21 déc.) LE COMPTE VINTED d'un geste est-il dans l'offre ? `rang` : sa place parmi les comptes Vinted que le serveur a
 // vus pour ce compte VRM (1 = le premier ; migration 064 `vrm_compte_offre_prendre`), `-1` = plus de place, `null` = pas su.
@@ -385,7 +385,9 @@ export function decisionCompte(plan, rang) {
 // plan `null` : oui. Sans IA, chaque fonction garde ses RÈGLES (catalogue, champs) : seule l'aide de l'IA se tait.
 // La traduction intégrée au navigateur (API Translator) n'est pas une IA qui rédige : elle reste.
 export const PLANS_SANS_IA = Object.freeze(Object.keys(RANG_OFFRE).filter((p) => !offreOuvre(p, 'ia')));
-export const iaPermise = (plan) => offreOuvre(plan, 'ia');
+// (23 déc., décision : « pas su ne vaut pas oui ») Plan pas su (null, illisible) ⇒ IA FERMÉE ; le propriétaire passe par
+// son plan (`regleVentes` / `planEffectif` le disent `illimite`) ; l'ancien solo GARDE l'IA (abonnés d'avant jamais bridés).
+export const iaPermise = (plan) => plan != null && offreOuvre(plan, 'ia');
 
 // LA PÉRIODE d'un quota, en heure de Paris : `D2026-12-21` (le jour), `M2026-12` (mois civil) ou `S2026-12-14`
 // (le lundi de la semaine).

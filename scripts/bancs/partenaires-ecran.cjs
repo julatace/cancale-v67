@@ -23,7 +23,7 @@ const PX = require('./_prix-offres.cjs');   // (20 déc.) les prix des offres, l
 const path = require('path'), http = require('http'), fs = require('fs'), os = require('os');
 const { pathToFileURL } = require('url');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
-const DIST = path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 4561;
 const CAPTURES = process.env.BANC_CAPTURES || path.join(os.tmpdir(), 'banc-partenaires-ecran');
 fs.mkdirSync(CAPTURES, { recursive: true });
@@ -64,13 +64,13 @@ async function donnees() {
   const leo = R.chiffresPartenaire({ commissions: com, versements: [avant], inscrits: 31, actifs, maintenant: NOW, clics: [{ jour: jourIl(2), n: 120 }, { jour: jourIl(60), n: 30 }] });
   const max = R.chiffresPartenaire({ commissions: [], versements: [], inscrits: 2, actifs: new Set(), maintenant: NOW });
   const au = new Date(NOW).toISOString();
-  const liste = { ok: true, installe: true, au, commissionCentimes: 300, delaiJours: 14, stripe: true, partenaires: [
+  const liste = { ok: true, installe: true, au, commissionCentimes: null, tauxPourcent: 20, tauxDecide: 20, tauxMax: 50, v069: true, accesMois: 1, seuilCentimes: 5000, versementAuto: false, delaiJours: 14, stripe: true, partenaires: [
     { id: 'aaaaaaaa-0000-4000-8000-00000000000a', nom: 'Leo', code: 'LEO', contact: 'leo@exemple.test', pause: false, pauseLe: null, coupon: null, lienPrivePose: true, cree: au, lien: 'https://vrm.center/p/LEO', chiffres: leo },
     { id: 'bbbbbbbb-0000-4000-8000-00000000000b', nom: 'Maximilien-Alexandre du Pont', code: 'MAXIMILIEN2026', contact: null, pause: true, pauseLe: au, coupon: null, lienPrivePose: true, cree: au, lien: 'https://vrm.center/p/MAXIMILIEN2026', chiffres: max },
   ] };
-  const page = { ok: true, nom: 'Leo', code: 'LEO', lien: 'https://vrm.center/p/LEO', pause: false, commissionCentimes: 300, delaiJours: 14, au, chiffres: leo };
-  const listeFermee = { ...liste, commissionCentimes: null, ferme: true };
-  const pageFermee = { ...page, commissionCentimes: null, ferme: true };
+  const page = { ok: true, nom: 'Leo', code: 'LEO', lien: 'https://vrm.center/p/LEO', pause: false, type: 'createur', tauxPourcent: 20, commissionCentimes: null, delaiJours: 14, au, chiffres: leo };
+  const listeFermee = { ...liste, tauxPourcent: null, ferme: true };
+  const pageFermee = { ...page, tauxPourcent: null, ferme: true };
   return { liste, page, leo, R, listeFermee, pageFermee };
 }
 
@@ -100,19 +100,25 @@ async function ouvrirReglages(nav, { largeur, sombre, abo, D }) {
       if (m === 'GET' && /vue=parrains/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, installe: true, totalCentimes: 0, seuilCentimes: 5000, tous: [], parrains: [] }) });
       if (m === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(D.liste) });
       let b = {}; try { b = JSON.parse(r.request().postData() || '{}'); } catch (_) {}
+      if (b.action === 'pourcentage') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b.pourcentage === '' ? { ok: true, tauxPourcent: null } : { ok: true, tauxPourcent: Number(b.pourcentage) }) });
       if (b.action === 'recompense') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b.montant === '' ? { ok: true, commissionCentimes: null, ferme: true } : { ok: true, commissionCentimes: Math.round(Number(String(b.montant).replace(',', '.')) * 100), ferme: false }) });
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
     }
     // (1er déc.) Le parrainage a grandi depuis (gains, 25 nov.) : la forme du 15 nov. faisait tomber son écran.
     if (/mode=parrainage/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, installe: true, ouvert: true, code: 'K7MQ4RZP', suivi: { inscrits: 0, payes: 0, moisOfferts: 0, enAttente: 0 }, filleuls: [], filleul: null, gains: { installe: true, mode: 'credit', iban: null, filleuls: [], potentiel: { estimation: true, moisCentimes: 0, siTousCentimes: 0, nPayants: 0, nPossibles: 0 }, chiffres: { filleulsPayants: 0, filleulsAyantPaye: 0, moisCentimes: 0, totalCentimes: 0, attenteCentimes: 0, crediteCentimes: 0, parMois: [], historique: [] } } }) });
+    // Le pilotage (Administration technique) : « pas su » (503) — une réponse vide inventée y serait lue de travers.
+    if (/mode=pilotage/.test(u)) return r.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false}' });
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
   });
   await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(3500);
+  // (23 déc.) Machine chargée : attendre que la rangée « Abonnement » soit là avant de la toucher.
+  await pg.waitForFunction(() => document.querySelector('[data-abonnement]') || [...document.querySelectorAll('[data-categorie-contient*=" abonnement "]')].some((x) => x.getBoundingClientRect().height > 0), null, { timeout: 20000 }).catch(() => {});
   // (1er déc.) Paramètres est rangé en catégories : l'abonnement (et ses partenaires) vit dans la sienne.
   if (!(await pg.$('[data-abonnement]'))) await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-categorie-contient*=" abonnement "]')].find((x) => x.getBoundingClientRect().height > 0); if (e) e.click(); });
   await pg.waitForTimeout(600);
   // …puis la rangée « Mon abonnement » (un panneau qui s'ouvre).
+  await pg.waitForFunction(() => document.querySelector('[data-abonnement]') || [...document.querySelectorAll('[data-reglage-abonnement]')].some((x) => x.getBoundingClientRect().height > 0), null, { timeout: 15000 }).catch(() => {});
   if (!(await pg.$('[data-abonnement]'))) await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-reglage-abonnement]')].find((x) => x.getBoundingClientRect().height > 0); if (e) e.click(); });
   await pg.waitForTimeout(800);
   await pg.waitForFunction(() => { const w = document.querySelector('[data-abonnement]'); return !!w && w.getAttribute('data-abonnement') !== 'chargement'; }, null, { timeout: 15000 }).catch(() => {});
@@ -179,21 +185,21 @@ const regles = (pg, racine) => pg.evaluate((sel) => {
         if (largeur < 600) dit(!R1.cibles.length, 'cibles au doigt ≥ 40 px', JSON.stringify(R1.cibles));
         await pg.click(`[data-verse-form="${mois69}"] [data-verse-confirmer]`);
         await pg.waitForTimeout(400);
-        const post = appels.filter((a) => a.m === 'POST').map((a) => JSON.parse(a.corps)).filter((x) => x.action !== 'recompense');
+        const post = appels.filter((a) => a.m === 'POST').map((a) => JSON.parse(a.corps)).filter((x) => x.action !== 'pourcentage');
         dit(post.length === 1 && post[0].action === 'verse' && post[0].mois === mois69 && post[0].centimes === 6900 && /^\d{4}-\d{2}-\d{2}$/.test(post[0].le), 'son clic envoie « verse » : mois, 6900 centimes, la date', JSON.stringify(post));
-        // (1er déc.) La récompense : montrée, changée puis fermée sur SON clic.
-        const rec0 = await pg.getAttribute('[data-recompense]', 'data-recompense');
-        dit(rec0 === '300' && /3,00/.test(await pg.innerText('[data-recompense-valeur]')), 'la récompense posée est montrée (3,00 €)', rec0);
-        await pg.click('[data-recompense-changer]');
-        await pg.fill('[data-champ="recompense"]', '4,50');
-        await pg.click('[data-recompense-poser]');
+        // (22 déc.) Le POURCENTAGE (20 %, décision de Julien) remplace la récompense fixe : montré, changé, fermé sur SON clic.
+        const rec0 = await pg.getAttribute('[data-taux-bloc]', 'data-taux-bloc');
+        dit(rec0 === '20' && /20\s?%/.test(await pg.innerText('[data-taux-valeur]')), 'le pourcentage posé est montré (20 %)', rec0);
+        await pg.click('[data-taux-changer]');
+        await pg.fill('[data-champ="taux"]', '22');
+        await pg.click('[data-taux-poser]');
         await pg.waitForTimeout(400);
-        const recs = appels.filter((a) => a.m === 'POST').map((a) => JSON.parse(a.corps)).filter((x) => x.action === 'recompense');
-        dit(recs.length === 1 && recs[0].montant === '4,50', 'son clic envoie la récompense « 4,50 »', JSON.stringify(recs));
-        await pg.click('[data-recompense-fermer]').catch(() => {});
+        const recs = appels.filter((a) => a.m === 'POST').map((a) => JSON.parse(a.corps)).filter((x) => x.action === 'pourcentage');
+        dit(recs.length === 1 && recs[0].pourcentage === '22', 'son clic envoie le pourcentage « 22 »', JSON.stringify(recs));
+        await pg.click('[data-taux-fermer]').catch(() => {});
         await pg.waitForTimeout(400);
-        const recs2 = appels.filter((a) => a.m === 'POST').map((a) => JSON.parse(a.corps)).filter((x) => x.action === 'recompense');
-        dit(recs2.length === 2 && recs2[1].montant === '', '« Fermer le programme » envoie une récompense vide', JSON.stringify(recs2));
+        const recs2 = appels.filter((a) => a.m === 'POST').map((a) => JSON.parse(a.corps)).filter((x) => x.action === 'pourcentage');
+        dit(recs2.length === 2 && recs2[1].pourcentage === '', '« Fermer le programme » envoie un pourcentage vide', JSON.stringify(recs2));
         await pg.click('[data-partenaire-nouveau]');
         await pg.waitForSelector('[data-partenaire-form]');
         await pg.screenshot({ path: path.join(CAPTURES, `reglages-nouveau-${nom}.png`), fullPage: false });
@@ -205,10 +211,10 @@ const regles = (pg, racine) => pg.evaluate((sel) => {
     for (const largeur of [390, 1512]) await essaie('fermé ' + largeur, async () => {
       const { ctx, pg, erreurs, appels } = await ouvrirReglages(nav, { largeur, sombre: false, abo: ABO_PROPRIO, D: { ...D, liste: D.listeFermee } });
       await pg.waitForSelector('[data-partenaires="lu"]', { timeout: 15000 }).catch(() => {});
-      const x = await pg.evaluate(() => ({ r: (document.querySelector('[data-recompense]') || { getAttribute: () => null }).getAttribute('data-recompense'), champ: !!document.querySelector('[data-champ="recompense"]'), txt: (document.querySelector('[data-recompense]') || {}).innerText || '' }));
-      dit(x.r === 'fermee' && x.champ && /Programme fermé/.test(x.txt), `${largeur} fermé : « Programme fermé », le champ du montant est ouvert`, JSON.stringify(x));
+      const x = await pg.evaluate(() => ({ r: (document.querySelector('[data-taux-bloc]') || { getAttribute: () => null }).getAttribute('data-taux-bloc'), champ: !!document.querySelector('[data-champ="taux"]'), txt: (document.querySelector('[data-taux-bloc]') || {}).innerText || '' }));
+      dit(x.r === 'ferme' && x.champ && /Programme fermé/.test(x.txt), `${largeur} fermé : « Programme fermé », le champ du pourcentage est ouvert`, JSON.stringify(x));
       dit(appels.filter((a) => a.m === 'POST').length === 0, `${largeur} fermé : rien n’est envoyé sans SON clic`);
-      await pg.locator('[data-recompense]').scrollIntoViewIfNeeded();
+      await pg.locator('[data-taux-bloc]').scrollIntoViewIfNeeded();
       await pg.screenshot({ path: path.join(CAPTURES, `reglages-ferme-${largeur}.png`), fullPage: false });
       const R3 = await regles(pg, '[data-partenaires]');
       dit(R3.page && !R3.deborde.length && !R3.formes.length && R3.pleins === 0 && R3.rouges === 0, `${largeur} fermé : rien ne déborde, quatre formes, aucun plein, aucun rouge`, JSON.stringify(R3));
@@ -244,11 +250,10 @@ const regles = (pg, racine) => pg.evaluate((sel) => {
         dit(theme === (sombre ? 'dark' : 'light'), 'la page suit le clair / sombre du téléphone du partenaire', theme);
         const v = await pg.evaluate(() => {
           const m = document.querySelector('[data-vue-partenaire]');
-          return { clics: (m.querySelector('[data-chiffre="clics"]') || {}).textContent, mention: (m.querySelector('[data-mention-lien]') || {}).textContent || '', txt: m.innerText, reste: m.querySelector('[data-chiffre="reste"]').getAttribute('data-centimes'), lignes: m.querySelectorAll('tbody tr').length, loi: (m.querySelector('[data-loi-influence]') || {}).textContent || '', app: !!document.querySelector('.vrm-app-shell') };
+          return { clics: (m.querySelector('[data-chiffre="clics"]') || {}).textContent, mention: (m.querySelector('[data-mention-lien]') || {}).textContent || '', txt: m.innerText, suivi: !!m.querySelector('[data-suivi-carte]'), loi: (m.querySelector('[data-loi-influence]') || {}).textContent || '', app: !!document.querySelector('.vrm-app-shell') };
         });
-        dit(/Bonjour Leo/.test(v.txt) && v.reste === String(D.leo.totaux.resteCentimes), 'ses chiffres : « Bonjour Leo », le reste à recevoir', v.reste);
-        dit(v.lignes === D.leo.mois.length, 'le tableau mois par mois', String(v.lignes));
-        dit(v.clics === '150' && /lien partenaire/.test(v.mention), 'ses 150 clics ; « écris “lien partenaire” à côté du lien »', JSON.stringify({ c: v.clics, m: v.mention }));
+        dit(/Bonjour Leo/.test(v.txt) && v.suivi, 'ses chiffres : « Bonjour Leo », la carte du suivi (22 déc. : le tableau mois par mois est remplacé par le suivi détaillé, banc partenaires-createurs-ecran)');
+        dit(/lien partenaire/.test(v.mention), '« écris “lien partenaire” à côté du lien »', v.mention);
         dit(/«\s?Publicité\s?»/.test(v.loi) && /«\s?Collaboration commerciale\s?»/.test(v.loi), 'la phrase de la loi influenceurs (« Publicité » / « Collaboration commerciale »)', v.loi);
         dit(!/@/.test(v.txt) && !/99999999-/.test(v.txt), 'aucun e-mail, aucun identifiant de client');
         dit(!v.app && !appels.includes('rest') && appels.every((u) => /mode=partenaire&j=/.test(u)), "sans l'app ni session : une seule lecture, celle de la page", JSON.stringify(appels.slice(0, 3)));

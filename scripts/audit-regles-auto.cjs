@@ -170,7 +170,10 @@ async function controles({ bg, appTexte }) {
       const calc = { lignes: [{ plateforme: 'Vinted', compte: UID, id: A1, numero: '12', ventes: [{ plateforme: 'Leboncoin', engagee: true }] }, { plateforme: 'Vinted', compte: UID, id: A2, numero: '13', ventes: [{ plateforme: 'Vinted', engagee: true }] }, { plateforme: 'Vinted', compte: UID, id: A3, numero: '14', ventes: [{ plateforme: 'eBay', engagee: false }] }, { plateforme: 'Vinted', compte: UID, id: '91020009', numero: '15', ventes: [{ plateforme: 'eBay', engagee: true }], aConfirmer: true }] };
       const l = P.listeMasquerAilleurs({ manques: [] }, calc, t);
       const l2 = P.listeMasquerAilleurs(null, null, t);
-      dit(l.items.map((x) => x.id).join() === A1 && l.complet === true && l2.complet === false && !l2.items.length, 'P9 la liste publiée : vendue (engagée) sur un AUTRE site seulement ; autre compte Vinted, vente non engagée, remise en vente à confirmer ⇒ dehors ; lecture ratée ⇒ incomplète', l);
+      // (22 déc., décision de Julien : « vendu sur un compte Vinted ⇒ retiré de ses autres comptes Vinted ») La vente sur un AUTRE compte
+      // Vinted (reliée par identité : `articlesVendusAilleurs` ne la donne que par `memes`) ENTRE ; son réglage éteint (`vintedComptes: false`) ⇒ dehors.
+      const l3 = P.listeMasquerAilleurs({ manques: [] }, calc, t, { vintedComptes: false });
+      dit(l.items.map((x) => x.id).join() === [A1, A2].sort().join() && l.items.find((x) => x.id === A2).compteVinted === true && l3.items.map((x) => x.id).join() === A1 && l.complet === true && l2.complet === false && !l2.items.length, 'P9 la liste publiée : vendue (engagée) sur un AUTRE site, ou sur un autre compte Vinted (identité, réglage allumé) ; réglage éteint, vente non engagée, remise en vente à confirmer ⇒ dehors ; lecture ratée ⇒ incomplète', l);
     }
   }
 

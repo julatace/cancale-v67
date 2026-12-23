@@ -11,6 +11,8 @@ export default {
   "rsf.delier": "Scollega",
   "rsf.suggestions": "Suggerimenti",
   "rsf.egalite": "Pari merito: guarda la foto.",
+  "rsf.dep.image": "Foto più simile",
+  "rsf.dep.iaChrome": "Foto più simile (IA di Chrome)",
   "rsf.pasCelui": "Non questo",
   "rsf.tousAchats": "Tutti i miei acquisti",
   "rsf.tousArticles": "Tutti i miei articoli",

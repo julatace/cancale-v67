@@ -84,7 +84,8 @@ async function cas({ parcours, app }) {
   // U4
   const cpa = corps(app, 'function CarteParcoursApp(');
   const reprises = (cpa.match(/<ReprendreConfiguration\s*\/>/g) || []).length;
-  const seuleCachee = /if \(mode === 'cachee'\) return <><ReprendreConfiguration\/>/.test(cpa);
+  // (22 déc., premier résultat) Elle vient APRÈS le reste (ses chiffres d'abord), toujours seulement quand la carte se tait.
+  const seuleCachee = /if \(mode === 'cachee'\) return <>\{sinon\}<ReprendreConfiguration\/>/.test(cpa);
   dit(cpa && reprises === 1 && seuleCachee, `U4 « Configure VRM » seulement quand la carte du parcours se tait (${reprises} pose(s))`);
   // U5
   const fin = /const finBienvenue=\(\)=>\{[\s\S]{0,400}?if\(premierJour&&!load\(CLE_VISITE,null\)\)\{ save\(CLE_VISITE,/.test(app);

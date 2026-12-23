@@ -311,6 +311,12 @@ export default {
   "pf.offre.ligne": "Leboncoin y Vestiaire: pronto, con Todo VRM",
   "pf.offre.pasSu": "Plan no leído: por ahora no se capta nada aquí.",
   "offres.recommande": "Recomendado",
+  // ── (22 déc.) bandeau du code partenaire
+  "partenaires.bandeau.question": "¿Guardar el código {code} para atribuirle tu suscripción?",
+  "partenaires.bandeau.detail": "Guardado 60 días en este dispositivo, nada más. Si no, escríbelo al registrarte.",
+  "partenaires.bandeau.accepter": "Aceptar",
+  "partenaires.bandeau.refuser": "Rechazar",
+  "partenaires.bandeau.savoir": "Saber más",
   "accueil.prix.extensionNom": "{prix}/mes",
   "accueil.prix.extensionLigne": " · una plataforma, sin IA",
   "accueil.prix.illimiteNom": "{prix}/mes",

@@ -37,15 +37,16 @@ export function dateDite(el) {
   return memeJour(t) ? tr('rsf.q.' + el.quand + 'Auj') : tr('rsf.q.' + el.quand, { date: jourCourt(t) });
 }
 
-function Rangee({ el, Photo, Plaque, raison = '', meilleure = false, sugg = false, children }) {
+function Rangee({ el, Photo, Plaque, raison = '', meilleure = false, sugg = false, departage = '', children }) {
   const meta = [el.site || '', dateDite(el), el.deja || ''].filter(Boolean).join(' · ');
   return (
-    <div className={["n-fr-rangee", raison ? "n-fr-a-raison" : "", sugg ? "n-fr-sugg" : ""].filter(Boolean).join(" ")} data-fr-cle={el.cle} data-fr-meilleure={meilleure ? '1' : undefined} data-fr-kops={el.kops || undefined} data-fr-prix={el.prix == null ? 'pas-su' : String(el.prix)}>
+    <div className={["n-fr-rangee", raison ? "n-fr-a-raison" : "", sugg ? "n-fr-sugg" : ""].filter(Boolean).join(" ")} data-fr-cle={el.cle} data-fr-meilleure={meilleure ? '1' : undefined} data-fr-departage={departage || undefined} data-fr-kops={el.kops || undefined} data-fr-prix={el.prix == null ? 'pas-su' : String(el.prix)}>
       <Vignette src={el.photo} Photo={Photo}/>
       <span className="n-fr-txt">
         <span className="n-fr-titre">{el.num && Plaque ? <Plaque numero={el.num}/> : null}{el.titre || '—'}</span>
         {meta ? <span className="n-fr-meta">{meta}</span> : null}
         {el.lot ? <span className="n-rf-lot" data-la-lot="">{el.lot}</span> : null}
+        {departage ? <span className="n-rf-lot" data-fr-departage-dit={departage}>{tr('rsf.dep.' + departage)}</span> : null}
       </span>
       <span className="n-fr-prix">{prixCourt(el.prix)}{el.prixRaison ? <span className="n-fr-prix-raison" data-fr-prix-raison="">{el.prixRaison}</span> : null}</span>
       <span className="n-fr-gestes">{children}</span>
@@ -78,7 +79,7 @@ function CarteDuel({ libelle, photo, titre, prix, num, meta, Photo, Plaque, cote
 // cibleLue : { titre, marque, taille, couleur, photo, avantMs, apresMs } · lecture : { marqueDe, couleursDe, modeleDe } — les articles
 // PROCHES de la cible (src/relier/prochesRelier.js) complètent les suggestions ; « Voir tout » ouvre la liste et sa recherche.
 export default function FeuilleRelier({ titre, cible, elements, certains = [], propositions = null, onRelier, onDelier = null, onEcarter = null,
-  onFermer, Photo = null, Plaque = null, serie = null, sens = 'achat', plus = null, couleurDe = (c) => c, cibleLue = null, lecture = null, note = null }) {
+  onFermer, Photo = null, Plaque = null, serie = null, sens = 'achat', plus = null, couleurDe = (c) => c, cibleLue = null, lecture = null, note = null, departageur = null }) {
   const [q, setQ] = React.useState('');
   const [toutVu, setToutVu] = React.useState(false);
   const champ = React.useRef(null);
@@ -86,7 +87,24 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
   const [nVus, setNVus] = React.useState(PAS);
   const [envoi, setEnvoi] = React.useState('');
   const charge = Array.isArray(elements);
-  const s = React.useMemo(() => sectionsRelier({ elements: charge ? elements : [], certains, propositions, ecartes, q, cible: cibleLue, lecture }), [elements, charge, certains, propositions, ecartes, q, cibleLue, lecture]);
+  const s0 = React.useMemo(() => sectionsRelier({ elements: charge ? elements : [], certains, propositions, ecartes, q, cible: cibleLue, lecture }), [elements, charge, certains, propositions, ecartes, q, cibleLue, lecture]);
+  // (22 déc., lot achats-ia) Les règles HÉSITENT (`s0.hesite`) : la photo départage — mesure d'image sur l'appareil, puis l'IA de
+  // Chrome si elle est déjà prête sur cet ordinateur (`departageur`, src/relier/departageAchat.js). Elle RE-CLASSE seulement : la
+  // tête dit « Photo la plus proche », rien n'est mis en avant comme sûr, rien n'est relié sans SON toucher.
+  const [dep, setDep] = React.useState(null);
+  const photoCible = (cible && cible.photo) || '';
+  const cleHesite = s0.hesite ? s0.suggestions.map((x) => x.el.cle).join('|') : '';
+  React.useEffect(() => {
+    setDep(null);
+    if (!cleHesite || typeof departageur !== 'function' || !photoCible) return undefined;
+    let vivant = true;
+    Promise.resolve(departageur({ hesite: true, cible: { photo: photoCible }, candidats: s0.suggestions.map((x) => ({ cle: x.el.cle, photo: x.el.photo || '' })) }))
+      .then((r) => { if (vivant && r && (r.etape === 'image' || r.etape === 'iaChrome')) setDep(r); }, () => {});
+    return () => { vivant = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cleHesite, departageur, photoCible]);
+  const s = React.useMemo(() => (dep ? sectionsRelier({ elements: charge ? elements : [], certains, propositions, ecartes, q, cible: cibleLue, lecture, departage: dep }) : s0),
+    [dep, s0, elements, charge, certains, propositions, ecartes, q, cibleLue, lecture]);
   // Des suggestions : la liste complète attend « Voir tout » (peu de choix, les meilleurs d'abord) ; aucune : elle est ouverte.
   const listeOuverte = toutVu || !s.suggestions.length;
   React.useEffect(() => { if (toutVu && champ.current) { try { champ.current.focus({ preventScroll: true }); } catch (_) {} } }, [toutVu]);
@@ -169,8 +187,8 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
             <h3 className="n-fr-groupe-tete">{tr(duel ? 'rsf.autresSugg' : 'rsf.suggestions')}</h3>
             {s.egalite ? <div className="n-fr-note" data-la-egalite="">{tr('rsf.egalite')}</div> : null}
             <div className="n-fr-liste">
-              {autresSugg.map(({ el, meilleure, raison, morceaux }) => (
-                <Rangee key={el.cle} el={el} Photo={Photo} Plaque={Plaque} raison={raison || phraseRaisons(morceaux, couleurDe)} meilleure={meilleure} sugg>
+              {autresSugg.map(({ el, meilleure, raison, morceaux, departage }) => (
+                <Rangee key={el.cle} el={el} Photo={Photo} Plaque={Plaque} raison={raison || phraseRaisons(morceaux, couleurDe)} meilleure={meilleure} sugg departage={departage}>
                   <button type="button" className="n-fr-ecarter" data-fr-ecarter={el.cle} aria-label={tr('rsf.pasCelui')} onClick={() => ecarter(el)}>
                     <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2 12 12M12 2 2 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
                   </button>

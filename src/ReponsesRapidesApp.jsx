@@ -8,11 +8,11 @@
 // réponse attend son toucher « Envoyer ».
 import React, { useMemo, Suspense } from 'react';
 import { lazySur } from './chargementSur.js';
+import { apiModele } from './iaNavigateur.js';
 import { tr, langueCourante } from './i18n/index.js';
 import { rrPropositions } from './reponsesRapides.js';
 import { risquesMessage } from './messageSur.js';
 import { Glyphe } from './natif/index.js';   // (3 déc., messages-beaux 2) chaque réponse rapide porte son icône (une rangée calme, pas une puce orpheline)
-import { apiModele } from './iaNavigateur.js';   // (22 déc.) la porte de l'IA (plan + navigateur)
 // (28 nov., ia-sans-cle) « ✦ Proposer » : l'IA du navigateur, sans clé. Chargée À LA DEMANDE, et seulement si le
 // navigateur a l'API (Safari, Firefox n'en téléchargent rien ; le démarrage ne porte pas son code).
 const ReponseNavigateur = lazySur(() => import('./ReponseNavigateur.jsx'));

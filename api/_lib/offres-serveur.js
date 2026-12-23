@@ -22,6 +22,9 @@ import {
 import { plateformePO, plateformeOuverte, estProprietaireInstallation, PHRASE_BIENTOT } from './plateformes-ouvertes.js';   // (22 déc., Julien) « Bientôt »
 import { ESSAI_JOURS } from './essai-regle.js';
 import { etatPlaces, COMPTE_VINTED, GEL_PLACE_JOURS } from './places-offre.js';   // (21 déc., premier lancement)
+import { accesCreateurDe } from './partenaires.js';
+import { meilleureRemise } from './partenaires-suivi.js';   // (23 déc.) la remise du 1er paiement : une, la meilleure
+import { COUPON_FILLEUL } from './parrainage-regle.js';   // (22 déc.) l'accès gratuit d'un créateur partenaire
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -64,14 +67,18 @@ export async function lireEssaiSansCarte(owner) {
 export async function planServeur(owner, { proprietaire = false, obligatoire = false, planStripe, ligne: ligneLue, maintenant = Date.now() } = {}) {
   if (proprietaire === true) return { plan: PLAN_ILLIMITE, regle: regleVentes({ proprietaire: true }), essai: null, finAncien: null };
   // `ligne` : la ligne `abonnements` déjà lue par l'appelant (mode=abonnement la lit avec la session) — pas relue.
-  const [ligne, essai] = await Promise.all([ligneLue && typeof ligneLue === 'object' ? ligneLue : ligneServeur(owner), lireEssaiSansCarte(owner)]);
+  const [ligne, essai, createur] = await Promise.all([ligneLue && typeof ligneLue === 'object' ? ligneLue : ligneServeur(owner), lireEssaiSansCarte(owner), accesCreateurDe(owner, maintenant).catch(() => null)]);
   // Le plan d'un abonnement vivant : celui lu chez Stripe à l'instant si l'appelant l'a (mode=abonnement), sinon celui
   // que le webhook signé a rangé dans la ligne.
   const planAbonnement = planStripe !== undefined ? planStripe : (ligne && planValide(ligne.plan) ? ligne.plan : null);
   // Ligne pas lue ⇒ `null` (pas su) ; aucune ligne ⇒ statut vide (Gratuit, sauf essai en cours).
   const statut = ligne === undefined ? undefined : (ligne ? String(ligne.statut || '') : '');
   // L'essai pas lu (063 absente) : on ne l'invente pas — un compte sans abonnement reste Gratuit.
-  const plan = planEffectif({ proprietaire, obligatoire, statut, planAbonnement, essai: essai || null, maintenant });
+  // (22 déc.) L'ACCÈS GRATUIT D'UN CRÉATEUR PARTENAIRE : tout, comme « Toutes les plateformes » (PLAN_PRO), tant que la
+  // règle du premier mois le garde ouvert (`accesCreateurDe` = `etatAcces`, la même condition que la base). Pas su ⇒
+  // rien ne change (son abonnement, s'il en a un, décide).
+  const planBase = planEffectif({ proprietaire, obligatoire, statut, planAbonnement, essai: essai || null, maintenant });
+  const plan = createur === true ? PLAN_PRO : planBase;
   // (21 déc.) « Une porte qu'on ne sait pas lire n'ouvre jamais » : abonnement obligatoire et SA ligne pas lue ⇒ `pasSu`
   // (la route `permis` refuse, 503) — jamais « libre » sur un hoquet de la base.
   const pasSu = obligatoire === true && statut === undefined;
@@ -406,29 +413,38 @@ export async function couponBienvenue(stripeApi) {
 }
 // (23 déc., piège légal n° 5 : « avant de payer, le prix qu'il paiera vraiment ») LA REMISE DU PREMIER PAIEMENT, une seule
 // règle lue par le paiement (`mode=checkout`, qui pose le coupon) ET par l'écran (`mode=abonnement`, qui dit le prix
-// réduit juste avant « S'abonner »). Un PREMIER abonnement mensuel seulement (déjà client Stripe ou à l'année ⇒ rien) ;
-// dans l'ordre : le code partenaire, sinon le filleul (−10 % le 1er mois), sinon l'offre de bienvenue (−10 % le 1er mois).
-// `partenaire` et `filleul` : des fonctions qui rendent l'id du coupon, '' (aucun) ou `undefined` (pas su).
-// Rend `undefined` (pas su : le paiement refuse, l'écran ne dit aucune remise), `null` (aucune remise) ou
-// `{ coupon, source, pourcent, premierMoisSeul }` — `pourcent`/`premierMoisSeul` relus du coupon chez Stripe (`null` si illisible).
-export async function remisePremierPaiement({ clientStripe = false, annuel = false, partenaire, filleul, stripeApi } = {}) {
+// réduit juste avant « S'abonner »). Un PREMIER abonnement mensuel seulement (déjà client Stripe ou à l'année ⇒ rien).
+// (22 déc., décision de Julien) « pas de cumul » : UNE remise, la MEILLEURE (`meilleureRemise`), parmi, chacun vérifié :
+// le coupon du partenaire (relu chez Stripe), la remise du filleul d'un parrain (−10 % le 1er mois), le −10 % de tout
+// abonné venu par un code partenaire, l'offre de bienvenue `vrm_bienvenue_mois` (−10 % le 1er mois, s'il existe chez Stripe).
+// `partenaire`, `filleul`, `codePartenaire` : des fonctions qui rendent l'id du coupon, '' (aucun) ou `undefined` (pas su).
+// Rend `{ pasSu: 'partenaire' | 'filleul' | 'code' }` (le paiement refuse, l'écran ne dit aucune remise), `null` (aucune)
+// ou `{ coupon, source, pourcent, premierMoisSeul }` (source : 'partenaire' · 'parrainage' · 'code' · 'lancement').
+export async function remisePremierPaiement({ clientStripe = false, annuel = false, partenaire, filleul, codePartenaire, stripeApi, meilleure = meilleureRemise } = {}) {
   if (clientStripe || annuel) return null;
-  const lireCoupon = async (id) => {
-    try { const r = await stripeApi('GET', `coupons/${encodeURIComponent(id)}`); return r && r.ok && r.data && r.data.id === id ? r.data : null; } catch (_) { return null; }
-  };
-  const decrit = (coupon, source, c) => {
-    const p = c ? Number(c.percent_off) : NaN;
-    const seul = c ? (c.duration === 'once' || (c.duration === 'repeating' && Number(c.duration_in_months) === 1)) : null;
-    return { coupon, source, pourcent: Number.isFinite(p) && p > 0 && p < 100 ? p : null, premierMoisSeul: seul };
-  };
-  const cp = typeof partenaire === 'function' ? await partenaire() : '';
-  if (cp === undefined) return undefined;
-  if (cp) return decrit(cp, 'partenaire', await lireCoupon(cp));
-  const cf = typeof filleul === 'function' ? await filleul() : '';
-  if (cf === undefined) return undefined;
-  if (cf) return decrit(cf, 'filleul', await lireCoupon(cf));
-  const b = await couponBienvenue(stripeApi);
-  return b ? decrit(b, 'bienvenue', { id: b, percent_off: REMISE_LANCEMENT_POURCENT, duration: 'once' }) : null;
+  const lire = async (f) => (typeof f === 'function' ? f() : '');
+  const coupon = await lire(partenaire);
+  if (coupon === undefined) return { pasSu: 'partenaire' };
+  const remise = coupon ? '' : await lire(filleul);
+  if (remise === undefined) return { pasSu: 'filleul' };
+  const candidats = [];
+  if (coupon) {
+    let c = null;
+    try { c = await stripeApi('GET', `coupons/${encodeURIComponent(coupon)}`); } catch (_) { c = null; }
+    if (c && c.ok && c.data && c.data.id === coupon && c.data.valid !== false && Number(c.data.percent_off) > 0) candidats.push({ coupon, pourcent: Number(c.data.percent_off), duree: c.data.duration, mois: c.data.duration_in_months, sorte: 'partenaire' });
+  }
+  const F = { pourcent: COUPON_FILLEUL.percent_off, duree: COUPON_FILLEUL.duration, mois: COUPON_FILLEUL.duration_in_months };
+  if (remise) candidats.push({ coupon: remise, ...F, sorte: 'parrainage' });
+  const remiseCode = await lire(codePartenaire);
+  if (remiseCode === undefined) return { pasSu: 'code' };
+  if (remiseCode) candidats.push({ coupon: remiseCode, ...F, sorte: 'code' });
+  const bienvenue = await couponBienvenue(stripeApi);
+  if (bienvenue) candidats.push({ coupon: bienvenue, pourcent: REMISE_LANCEMENT_POURCENT, duree: 'once', mois: 1, sorte: 'lancement' });
+  const choisi = meilleure(candidats);
+  const g = candidats.find((x) => x.coupon === choisi);
+  if (!g) return null;
+  return { coupon: g.coupon, source: g.sorte, pourcent: g.pourcent > 0 && g.pourcent < 100 ? g.pourcent : null,
+    premierMoisSeul: g.duree === 'once' || (g.duree === 'repeating' && Number(g.mois) === 1) };
 }
 // Les places restantes, ou `null` (pas su / coupons absents) : `{ restantes, restantesPremiers }` — la première sur 100
 // (−10 %), la seconde sur 20 (−30 %), lues du même compte de la base.

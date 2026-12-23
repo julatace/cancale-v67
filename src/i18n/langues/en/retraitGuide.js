@@ -22,6 +22,7 @@ export default {
   "rpg.etat.verifier": "Sent · being checked",
   "rpg.etat.aToi": "Your turn",
   "rpg.etat.pasSur": "Not sure it's this one",
+  "rpg.etat.vintedCompte": "Same No., photo not proven: check",
   "rpg.etat.email": "Sale seen by e-mail",
   "rpg.raison.encore": "Still seen live after your “Done”.",
   "rpg.raison.refuse": "The site refused. Remove it by hand.",

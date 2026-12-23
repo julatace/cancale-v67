@@ -53,7 +53,7 @@ export const CATEGORIES = [
   // mélangeait l'imprimante, les numéros et la mise en ligne : DEUX catégories, « Colis et bordereaux » (id `ventes` gardé : liens,
   // bancs) et « Stock et numéros » (`rangement`). Les mêmes rangées, les mêmes panneaux — rien n'est retiré.
   { id: 'ventes', ic: 'truck', groupes: [
-    { id: 'colis', titre: 'parametres.g.colis', items: ['imprimante', 'carte-merci'] },
+    { id: 'colis', titre: 'parametres.g.colis', items: ['imprimante', 'format-colis', 'carte-merci'] },
   ] },
   { id: 'rangement', ic: 'box', groupes: [
     // « Stock et rangement » : le titre d'avant, et le lien « Organisation » dessous (CLAUDE.md §3).

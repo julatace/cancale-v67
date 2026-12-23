@@ -6,6 +6,84 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'saisie-serie-prix-ventes': {
+    en: ['Purchase cost: fill everything in one tap', 'From Sales, the item card, Money or Settings.'],
+    es: ['Coste de compra: completar todo de un toque', 'Desde Ventas, la ficha, Dinero o Ajustes.'],
+    it: ['Costo d’acquisto: completa tutto con un tocco', 'Da Vendite, la scheda, Soldi o Impostazioni.'],
+    de: ['Einkaufspreis: alles mit einem Tippen ergänzen', 'Aus Verkäufe, der Karte, Geld oder Einstellungen.'],
+  },
+  'ticket-prix-achat': {
+    en: ['Purchase price from a receipt photo', 'Read on your device; you link each line.'],
+    es: ['Precio de compra desde la foto del tique', 'Leído en tu dispositivo; tú vinculas cada línea.'],
+    it: ['Prezzo d’acquisto dalla foto dello scontrino', 'Letto sul tuo dispositivo; colleghi tu ogni riga.'],
+    de: ['Einkaufspreis aus dem Foto des Kassenbons', 'Auf deinem Gerät gelesen; du verknüpfst jede Zeile.'],
+  },
+  'achats-filtres-tuiles': {
+    en: ['Purchases: period, amount, linked filters', 'A Leboncoin or Vestiaire purchase links in one tap.'],
+    es: ['Compras: filtros periodo, importe, vinculado', 'Una compra de Leboncoin o Vestiaire se vincula con un toque.'],
+    it: ['Acquisti: filtri periodo, importo, collegato', 'Un acquisto Leboncoin o Vestiaire si collega con un tocco.'],
+    de: ['Käufe: Filter Zeitraum, Betrag, verknüpft', 'Ein Leboncoin- oder Vestiaire-Kauf wird mit einem Tipp verknüpft.'],
+  },
+  'filigrane-lu-apres': {
+    en: ['Relisted item recognised, even when read late', 'VRM offers to put its number back; you decide.'],
+    es: ['Republicado reconocido, aunque se lea tarde', 'VRM propone devolverle su N°; tú decides.'],
+    it: ['Ripubblicato riconosciuto, anche letto in ritardo', 'VRM propone di rimettere il suo N°; decidi tu.'],
+    de: ['Neu eingestellt erkannt, auch spät gelesen', 'VRM schlägt vor, die Nummer zurückzusetzen; du entscheidest.'],
+  },
+  'mes-automatismes': {
+    en: ['My automations: what they bring in', 'Reposting, favourites, offers, drops: 7, 30 or 90 days.'],
+    es: ['Mis automatismos: lo que aportan', 'Republicación, favoritos, ofertas, bajadas: 7, 30 o 90 días.'],
+    it: ['I miei automatismi: cosa rendono', 'Ripubblicazione, preferiti, offerte, ribassi: 7, 30 o 90 giorni.'],
+    de: ['Meine Automatiken: was sie bringen', 'Neu einstellen, Favoriten, Angebote, Senkungen: 7, 30 oder 90 Tage.'],
+  },
+  'format-colis-petit': {
+    en: ['Parcel size: the smallest that fits', 'One setting, set once; your choice stays.'],
+    es: ['Tamaño del paquete: el más pequeño que sirve', 'Un ajuste, una sola vez; tu elección se queda.'],
+    it: ['Formato del pacco: il più piccolo adatto', 'Un’impostazione, una volta; la tua scelta resta.'],
+    de: ['Paketgröße: die kleinste, die passt', 'Eine Einstellung, einmal; deine Wahl bleibt.'],
+  },
+  'vendu-autres-comptes': {
+    en: ['Sold: hidden on your other Vinted accounts', 'Only when it is the same proven item.'],
+    es: ['Vendido: oculto en tus otras cuentas de Vinted', 'Solo si es el mismo artículo probado.'],
+    it: ['Venduto: nascosto sui tuoi altri account Vinted', 'Solo se è lo stesso articolo provato.'],
+    de: ['Verkauft: auf deinen anderen Vinted-Konten ausgeblendet', 'Nur wenn es derselbe belegte Artikel ist.'],
+  },
+  'verifier-avant-publier': {
+    en: ['Listing checked before publishing', 'Risky words, other brand, contact details: fixed in one tap.'],
+    es: ['Anuncio revisado antes de publicar', 'Palabras de riesgo, otra marca, contactos: corregidos con un toque.'],
+    it: ['Annuncio verificato prima di pubblicare', 'Parole a rischio, altra marca, contatti: corretti con un tocco.'],
+    de: ['Anzeige vor dem Veröffentlichen geprüft', 'Riskante Wörter, andere Marke, Kontakte: mit einem Tipp korrigiert.'],
+  },
+  'relancer-annonces': {
+    en: ['The robot relaunches listings without favourites', 'Clearer title and keywords, confirmed in one tap.'],
+    es: ['El robot relanza los anuncios sin favoritos', 'Título y palabras clave más claros, con un toque.'],
+    it: ['Il robot rilancia gli annunci senza preferiti', 'Titolo e parole chiave più chiari, con un tocco.'],
+    de: ['Der Roboter stößt Anzeigen ohne Favoriten an', 'Klarerer Titel und Stichwörter, mit einem Tipp.'],
+  },
+  'publie-deux-fois': {
+    en: ['Item listed twice: flagged', 'Same photo or same VRM mark, never the title.'],
+    es: ['Artículo publicado dos veces: avisado', 'Misma foto o misma marca VRM, nunca el título.'],
+    it: ['Articolo online due volte: segnalato', 'Stessa foto o stesso marchio VRM, mai il titolo.'],
+    de: ['Artikel doppelt online: gemeldet', 'Gleiches Foto oder VRM-Zeichen, nie der Titel.'],
+  },
+  'lot-favoris-robot': {
+    en: ['The robot suggests a bundle', 'Never below the sum of your minimum prices.'],
+    es: ['El robot propone un lote', 'Nunca por debajo de la suma de tus precios mínimos.'],
+    it: ['Il robot propone un lotto', 'Mai sotto la somma dei tuoi prezzi minimi.'],
+    de: ['Der Roboter schlägt ein Paket vor', 'Nie unter der Summe deiner Mindestpreise.'],
+  },
+  'ia-trois-conseils': {
+    en: ['Shady buyer, best time, best photo', 'Three tips computed on your device, you decide.'],
+    es: ['Comprador sospechoso, mejor momento, mejor foto', 'Tres consejos calculados en tu dispositivo, tú decides.'],
+    it: ['Acquirente sospetto, momento migliore, foto migliore', 'Tre consigli calcolati sul tuo dispositivo, decidi tu.'],
+    de: ['Verdächtiger Käufer, beste Zeit, bestes Foto', 'Drei Tipps auf deinem Gerät berechnet, du entscheidest.'],
+  },
+  'relier-photo-departage': {
+    en: ['Linking: the photo breaks the tie', 'Pickup date, flaws, similar photos; your tap links.'],
+    es: ['Vincular: la foto desempata las compras', 'Fecha de recogida, defectos, fotos parecidas; tu toque vincula.'],
+    it: ['Collegare: la foto decide tra gli acquisti', 'Data di ritiro, difetti, foto simili; il tuo tocco collega.'],
+    de: ['Verknüpfen: das Foto entscheidet', 'Abholdatum, Mängel, ähnliche Fotos; dein Tippen verknüpft.'],
+  },
   'guides-premiere-fois': {
     en: ['A guide, the first time', 'On the real button, only once. “Show again” in Settings.'],
     es: ['Una guía, la primera vez', 'En el botón real, una sola vez. «Volver a ver» en Ajustes.'],
@@ -107,6 +185,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['La IA de Chrome lo rellena todo', 'Categoría, marca, talla: elegidas en las listas de Vinted.'],
     it: ['L’IA di Chrome compila tutto', 'Categoria, marca, taglia: scelte negli elenchi di Vinted.'],
     de: ['Chromes KI füllt alles aus', 'Kategorie, Marke, Größe: aus den Vinted-Listen gewählt.'],
+  },
+  'partenaires-createurs': {
+    en: ['Creators: detailed tracking and profitability', 'Anonymous subscribers, 20% commission, result per creator.'],
+    es: ['Creadores: seguimiento y rentabilidad', 'Suscriptores anónimos, comisión del 20 %, resultado por creador.'],
+    it: ['Creator: monitoraggio e redditività', 'Abbonati anonimi, commissione al 20 %, risultato per creator.'],
+    de: ['Creator: Verfolgung und Rentabilität', 'Anonyme Abonnenten, 20 % Provision, Ergebnis pro Creator.'],
+  },
+  'premier-resultat': {
+    en: ['Your first result, before the plan', 'Your Vinted numbers first, the plan after.'],
+    es: ['Tu primer resultado, antes de la oferta', 'Primero tus cifras de Vinted, luego la oferta.'],
+    it: ['Il tuo primo risultato, prima dell’offerta', 'Prima i tuoi numeri Vinted, poi l’offerta.'],
+    de: ['Dein erstes Ergebnis, vor dem Angebot', 'Erst deine Vinted-Zahlen, dann das Angebot.'],
   },
   'publication-programmee': {
     en: ['Bulk listing at your chosen time', 'A day, a window, a spacing: the extension posts.'],

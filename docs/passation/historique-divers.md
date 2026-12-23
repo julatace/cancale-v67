@@ -4289,3 +4289,22 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Lignes de CLAUDE.md §9 déplacées telles quelles le 23 déc. (train app 6, guides-premiere-fois, taille)
 - **22 déc. · Grille 10 / 20 / 25 €, gratuits légers** · `2026-12-22-gratuits-legers.md` · geste : la 068, Stripe (`docs/lancement/stripe-pas-a-pas.md`).
 - **22 déc. · Audit légal** · `2026-12-22-audit-legal.md` · geste : médiateur, CGV dans Stripe
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 6, premier-resultat, taille)
+- **22 déc. · TVA client** : adresse obligatoire, particulier GB remboursé ; Autoliquidation si `tvaIntracom` + VIES, sinon 293 B · `2026-12-22-tva-clients.md` · geste : aucun.
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 6, premier-resultat, taille)
+- **22 déc. · Corrections de l'audit** : limites serveur (ligne `app_data` ≤ 20 Mo au seul `fetch` du serveur, débit par vendeur sur la photo), `/api/sante` : une seule règle des e-mails (`regleEmails`), brouillon anti-abus renuméroté **071**, racine propre · `docs/passation/2026-12-22-corrections-audit.md` · geste : aucun (071 quand il veut).
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 6, ia-cinq-idees, taille)
+- **22 déc. · Parcours d'un inconnu** : banc `parcours-inconnu` (accueil → offre) ; un bouton par offre aux tarifs, parrainage en 7 mots, « Créer mon compte » visible au téléphone, l'IA dite une fois (« ordinateur, avec Chrome ») · `2026-12-22-parcours-inconnu.md` · geste : aucun.
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 6, stats-automatismes, taille)
+- **22 déc. · Guides « la première fois »** : 9 guides, une fois, au moment du geste, le vrai bouton en lumière (`src/guides/`, mémoire `vrm_guides_vus` synchronisée), « Revoir les guides », écrans vides avec leur geste · `2026-12-22-guides-premiere-fois.md` · geste : aucun.
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 6, achats-plateformes, taille)
+- **22 déc. · « Ton premier résultat » avant l’offre (vidéo, sa demande) : Bien démarrer = compte · extension · comptes · offre ; 5 chiffres LUS (« — » sinon) dès la 1re lecture, jamais l’offre avant** · `2026-12-22-premier-resultat.md` · geste : aucun.
+
+### Lignes de CLAUDE.md §9 déplacées telles quelles le 23 déc. (train app 6, saisie-serie-prix + ticket, taille)
+- **22 déc. · Saisie en série des prix d'achat joignable à nouveau (régression de main : la feuille naissait dans l'écran Annonces caché)** : portée vers body, « Coût d'achat · N/M » dans Ventes, porte dans la fiche · `2026-12-22-saisie-serie-prix.md` · geste : aucun.
+- **22 déc. · « Photo du ticket » ⇒ prix d'achat PROPOSÉS** (saisie en série, Achats) : lu sur l'appareil, SON toucher pose, lot jamais divisé · `2026-12-22-ticket-prix-achat.md` · geste : aucun.

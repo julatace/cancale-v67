@@ -4,7 +4,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { GrandChiffre, DuoCases, Lab } from '../../natif/v4.jsx';
-import { PasSu, nb, eurosEntiers, auMoins, Barres } from './commun.jsx';
+import { PasSu, nb, euros, eurosEntiers, auMoins, Barres } from './commun.jsx';
 import { champ, raisonDe } from './sources.js';
 
 export default function OngletVentes({ src }) {
@@ -15,7 +15,7 @@ export default function OngletVentes({ src }) {
       <GrandChiffre libelle={tr('adst.v.caMois')} valeur={v === undefined ? undefined : auMoins(eurosEntiers(v.caMois), true)}
         sous={v ? tr('adst.v.sur', { n: nb(v.vendeursMois) }) : ''} attrs={{ 'data-adst-heros': v ? v.caMois : '' }}/>
       <DuoCases cases={[
-        { cle: 'moy', libelle: tr('adst.v.moyenne'), valeur: v === undefined ? undefined : v.venteMoyenne == null ? null : eurosEntiers(v.venteMoyenne), attrs: { 'data-adst-case': 'vente-moyenne' } },
+        { cle: 'moy', libelle: tr('adst.v.moyenne'), valeur: v === undefined ? undefined : v.venteMoyenne == null ? null : euros(Math.round(Number(v.venteMoyenne) * 100))   /* une moyenne garde ses centimes (59,37 €), comme le prix d'une vente */, attrs: { 'data-adst-case': 'vente-moyenne' } },
         { cle: 'n', libelle: tr('adst.v.ventesMois'), valeur: v === undefined ? undefined : auMoins(nb(v.ventesMois), true), attrs: { 'data-adst-case': 'ventes-mois' } },
         { cle: 'tout', libelle: tr('adst.v.caTout'), valeur: v === undefined ? undefined : auMoins(eurosEntiers(v.caTout), true), attrs: { 'data-adst-case': 'ca-tout' } },
         { cle: 'vend', libelle: tr('adst.v.vendeurs'), valeur: v === undefined ? undefined : nb(v.vendeursAvecVente), attrs: { 'data-adst-case': 'vendeurs' } },
