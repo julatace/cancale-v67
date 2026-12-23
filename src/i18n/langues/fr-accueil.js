@@ -338,7 +338,7 @@ export default {
   "offres.court.extension": " · une plateforme, sans IA, {n} comptes",
   "offres.court.pro": " · une plateforme, tout VRM, IA comprise",
   "offres.court.illimite": " · Vinted et eBay (bientôt), tout VRM",
-  "offres.inclus.unePlateforme": "Une plateforme au choix : Vinted (eBay bientôt)",
+  "offres.inclus.unePlateforme": "Une plateforme au choix : Vinted (eBay bientôt)",
   "offres.inclus.sansIa": "Sans IA",
   "offres.inclus.toutVrmUne": "Absolument tout VRM, sur ta plateforme",
   "offres.inclus.iaComprise": "L’IA comprise, messagerie aussi",
