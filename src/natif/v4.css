@@ -857,3 +857,12 @@ html body .n-segmente[data-n-seg-aucun] .n-segmente-curseur { display: none !imp
 @layer vrm-v3 {
   html:root:root:root body .vrm-main .n-groupe[data-alertes-ligne] > .n-groupe-carte { border-radius: 12px !important; border: 0 !important; box-shadow: none !important; outline: 0 !important; background: var(--n-v3-surface-2) !important; }
 }
+
+/* (22 déc., finitions — texte agrandi : « Imprimer 14 bordere… » coupé) Le bouton blanc d'Aujourd'hui passe à la ligne au lieu de couper :
+   son libellé n'est plus centré par un décalage absolu (fait pour UNE ligne), le bouton grandit avec lui. Dans la couche des règles
+   qu'il remplace (`vrm-v3`, !important) : hors couche, il perdait. */
+@layer vrm-v3 {
+  html[data-grand-texte]:root body .n-v4-plein { height: auto !important; min-height: 54px !important; padding-top: 10px !important; padding-bottom: 10px !important; }
+  html[data-grand-texte]:root body .n-v4-plein-centre { position: static !important; translate: none !important; max-width: 100% !important; }
+  html[data-grand-texte]:root body .n-v4-plein-txt { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; text-align: center !important; }
+}
