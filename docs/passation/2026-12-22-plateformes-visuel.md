@@ -64,3 +64,17 @@ Audit : `audit-architecture-sites` section R (8 règles, mutations `ebay-donnees
   (47 px, nom sous le trait) ; la règle de la tuile vit maintenant dans la MÊME couche (`selecteur.css`, fin).
 - Ventes au téléphone : le sélecteur n'est plus fondu dans la rangée des états (il cassait).
 - Captures : `docs/design/avant-apres/plateformes-*`.
+
+## 23 déc. · Écran réel, et le même sélecteur partout
+- **Écran réel** : les bancs (dont `rendu-sites` et la 1re version de `regard-plateformes`) tournaient sous l'échafaudage
+  `vrm_banc_dom_ancien` (posé au 1er chargement par la garde réseau, script de contexte joué avant celui de la page ; mesuré :
+  `data-design` absent, échafaudage `1`). `regard-plateformes` retire l'échafaudage par un script de PAGE, recharge, et EXIGE
+  `data-design="v2"` à chaque ouverture (sinon rouge). Les captures avant/après sont refaites dessus (`CAPTURES=1`).
+- **Frictions vérifiées sur l'écran réel de `main`** : n° 3 (pas de « Dorment » en un toucher), n° 11 (« eBay · Pas relié »)
+  et n° 15 (« Extension éteinte / jamais vue ici » coupé à 820 px) existaient ; n° 12 ne se reproduit pas sur la base du banc
+  (le N° tapé y était déjà en tête : la règle est tenue par l'audit, « 3 » avant 36 et B3).
+- **Achats, Stock, Messages** : `SelecteurSites` (src/plateformes/SelecteurEcran.jsx) remplace `BarreSitesComptes`. Achats :
+  Kops / V-Tools / Souk = tuiles d'OUTIL hors de « Tout » ; eBay exclu ; au téléphone les tuiles en haut (plus dans la feuille),
+  « Comptes » dans le « ⋯ ». Messages : fils toujours rangés par compte (§3). Fusion de `claude/achats-plateformes-22dec`.
+- Audit `audit-architecture-sites` §S (25 mutations) ; banc `regard-plateformes` §S (390/1512, clair/sombre).
+- Plus aucun écran ne rend `BarreSitesComptes` (le composant reste exporté pour les bancs d’avant).
