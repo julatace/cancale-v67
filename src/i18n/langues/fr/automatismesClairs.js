@@ -340,4 +340,10 @@ export default {
   "ac.a.repondreAcheteurs.g1": "Elle ne te dérange que si elle bloque",
   "ac.a.repondreAcheteurs.g2": "Jamais sous ton plancher",
   "ac.a.repondreAcheteurs.g3": "Litige, retour, lot : à toi",
+  // (23 déc., parametres-coherence) une carte par automatisme
+  "acc.faitJour": {"one": "Fait aujourd’hui : {nb}", "other": "Fait aujourd’hui : {nb}"},
+  "acc.ferme": "Fermé",
+  "acc.voirOffre": "Voir l’offre",
+  "acc.ouvrir": "Ouvrir",
+  "acc.regler": "Régler",
 };

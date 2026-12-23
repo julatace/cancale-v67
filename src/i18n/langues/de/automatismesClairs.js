@@ -340,4 +340,10 @@ export default {
   "ac.a.repondreAcheteurs.g1": "Meldet sich nur, wenn sie hängt",
   "ac.a.repondreAcheteurs.g2": "Nie unter deiner Untergrenze",
   "ac.a.repondreAcheteurs.g3": "Streit, Rückgabe, Bündel: bei dir",
+  // (23 déc., parametres-coherence) une carte par automatisme
+  "acc.faitJour": {"one": "Heute erledigt: {nb}", "other": "Heute erledigt: {nb}"},
+  "acc.ferme": "Gesperrt",
+  "acc.voirOffre": "Angebot ansehen",
+  "acc.ouvrir": "Öffnen",
+  "acc.regler": "Einstellen",
 };

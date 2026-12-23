@@ -340,4 +340,10 @@ export default {
   "ac.a.repondreAcheteurs.g1": "Ti avvisa solo se si blocca",
   "ac.a.repondreAcheteurs.g2": "Mai sotto il tuo minimo",
   "ac.a.repondreAcheteurs.g3": "Controversia, reso, lotto: a te",
+  // (23 déc., parametres-coherence) une carte par automatisme
+  "acc.faitJour": {"one": "Fatto oggi: {nb}", "other": "Fatto oggi: {nb}"},
+  "acc.ferme": "Chiuso",
+  "acc.voirOffre": "Vedi l’offerta",
+  "acc.ouvrir": "Apri",
+  "acc.regler": "Regola",
 };

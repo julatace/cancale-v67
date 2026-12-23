@@ -340,4 +340,10 @@ export default {
   "ac.a.repondreAcheteurs.g1": "It only bothers you when blocked",
   "ac.a.repondreAcheteurs.g2": "Never below your floor",
   "ac.a.repondreAcheteurs.g3": "Dispute, return, bundle: yours",
+  // (23 déc., parametres-coherence) une carte par automatisme
+  "acc.faitJour": {"one": "Done today: {nb}", "other": "Done today: {nb}"},
+  "acc.ferme": "Locked",
+  "acc.voirOffre": "See plan",
+  "acc.ouvrir": "Open",
+  "acc.regler": "Adjust",
 };

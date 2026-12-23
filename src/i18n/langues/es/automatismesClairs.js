@@ -340,4 +340,10 @@ export default {
   "ac.a.repondreAcheteurs.g1": "Solo te avisa si se bloquea",
   "ac.a.repondreAcheteurs.g2": "Nunca bajo tu mínimo",
   "ac.a.repondreAcheteurs.g3": "Disputa, devolución, lote: para ti",
+  // (23 déc., parametres-coherence) une carte par automatisme
+  "acc.faitJour": {"one": "Hecho hoy: {nb}", "other": "Hecho hoy: {nb}"},
+  "acc.ferme": "Cerrado",
+  "acc.voirOffre": "Ver la oferta",
+  "acc.ouvrir": "Abrir",
+  "acc.regler": "Ajustar",
 };
