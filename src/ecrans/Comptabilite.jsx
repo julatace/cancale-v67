@@ -6217,7 +6217,7 @@ function AujourdhuiAvecChiffresV2({ liveStats, onNav, ...reste }) {
     return { attente: somme('attente'), dispo: somme('dispo'), n: lus.length, m: total != null && total >= lus.length ? total : null, jours: jours.length ? Math.max(...jours) : null };
   })();
   return <AujourdhuiV2 {...reste} onNav={onNav} calculer={calculer} outils={OUTILS_AUJOURDHUI} porteMonnaie={porteMonnaie}
-    onSaisirPrix={() => { DEMANDE_SAISIE_PRIX.on = true; if (onNav) onNav('vinted_annonces'); }}
+    onSaisirPrix={() => { DEMANDE_SAISIE_PRIX.ouvrir(); }}
     onMessages={() => { if (onNav) onNav('messages'); }} onJournal={() => { if (onNav) onNav('settings'); }}
     onReglage={(id) => { DEMANDE_REGLAGE_SOUS.id = id; if (onNav) onNav('settings'); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} }, 60); }}/>;
 }
@@ -7037,7 +7037,7 @@ const cleCompteAchatV = (o) => { const id = identiteCompteVente('vinted', o || {
 // tableau », « Photo du ticket ») restent au-dessus d'elle.
 const Z_SAISIE_SERIE = 18500;
 const SheetShellSurSaisie = (props) => <SheetShell {...props} z={Z_SAISIE_SERIE + 100}/>;
-function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate, onStore, onNav, onFreeNum, liveStats, accountsReady, baseKO, premierJour: premierJourProp, compteSel = '', setCompteSel = null, compteConnecte = '', alertes = null, alertesLues = true, cycle = null, onCycle = null, panelOff = null, dansPlateforme = false, vueAchats, siteColisDemande = null, onColisLeboncoin = null, sitesPresents = null, siteLitiges = null, onSiteLitiges = null, ongletColis = null, onOngletColis = null, onOngletVu = null, retraitsOutils = false, aTrancher = null, onAllerTrancher = null, onTrancherAT = null, filTous = false, colisDans = null, completer = null, onCompleterFermer = null, sectionsAutres = null }) {
+function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate, onStore, onNav, onFreeNum, liveStats, accountsReady, baseKO, premierJour: premierJourProp, compteSel = '', setCompteSel = null, compteConnecte = '', alertes = null, alertesLues = true, cycle = null, onCycle = null, panelOff = null, dansPlateforme = false, vueAchats, siteColisDemande = null, onColisLeboncoin = null, sitesPresents = null, siteLitiges = null, onSiteLitiges = null, ongletColis = null, onOngletColis = null, onOngletVu = null, retraitsOutils = false, aTrancher = null, onAllerTrancher = null, onTrancherAT = null, filTous = false, colisDans = null, completer = null, onCompleterFermer = null, onSaisieFermer = null, sectionsAutres = null }) {
   // (20 nov., bugs-terrain) LES LECTURES ASYNCHRONES DU MOTEUR, RENDUES PAR VAGUES. Mesuré (12 comptes, processeur ×4) : ~40
   // rendus par moteur en 42 s, un par lecture qui arrive. Dans ce moteur, un `setState` appelé HORS d'un geste (réponse
   // d'une lecture, minuterie) part en transition (`useStateVague`) : React regroupe les mises à jour arrivées avant son
@@ -18710,11 +18710,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   useFeuilleEtat('saisie-prix', fillBuyOpen ? { lieu: lieuReprise } : null, () => { setFillBuyOpen(true); return true; }, { accepte: ici });
   // Venu du tableau de bord : « Bénéfice net — saisis tes prix d'achat » est un
   // bouton, il amène ICI et ouvre la saisie. Le drapeau est consommé une fois.
+  // ⚠️⚠️ (23 déc., saisie-serie-prix) La demande n'est PLUS consommée par l'écran Annonces de Vinted (un vendeur eBay seul ou
+  // Leboncoin seul ne le monte jamais) : la coque monte `<Comptabilite only="saisieserie">` (hôte `data-saisie-serie-hote`), qui
+  // ouvre la feuille à son montage et se démonte quand on la ferme. Ventes et la fiche d'une vente l'ouvrent sur place.
+  const enSaisieSerie = only === 'saisieserie';
+  const saisieSerieVue = useRef(false);
+  useEffect(() => { if (enSaisieSerie) setFillBuyOpen(true); }, [enSaisieSerie]);
   useEffect(() => {
-    // Consommé par l'écran des ANNONCES seulement : en passant par Vinted, une
-    // autre section (Ventes) peut se monter un instant avant Annonces.
-    if (DEMANDE_SAISIE_PRIX.on && curSub === 'annonces') { DEMANDE_SAISIE_PRIX.on = false; setFillBuyOpen(true); }
-  }, [curSub]);
+    if (!enSaisieSerie) return;
+    if (fillBuyOpen) saisieSerieVue.current = true;
+    else if (saisieSerieVue.current && onSaisieFermer) onSaisieFermer();
+  }, [enSaisieSerie, fillBuyOpen]);   // eslint-disable-line react-hooks/exhaustive-deps
   // ── LA LISTE DES ACHATS : CHARGÉE UNE SEULE FOIS, PARTAGÉE ────────────────
   // ⚠️ MESURÉ EN ME METTANT À SA PLACE : le sélecteur « Quel achat correspond à
   // cette paire ? » rechargeait les ~700 achats des 9 comptes À CHAQUE CLIC —
@@ -19858,6 +19864,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     : compteursCpl && Number.isInteger(compteursCpl.questions) ? compteursCpl.questions
     : (compteursCpl === null || listings.error || sales.error) ? null : undefined;
   const nCplBorne = useLectureBornee(nCplDecide);
+  useEffect(() => { if (!enSaisieSerie || !accounts.length) return; if (listings.items === null && !listings.loading) loadListings(); /* eslint-disable-next-line */ }, [enSaisieSerie, accounts.length]);   // les titres des articles Vinted, s'il y en a
   useEffect(() => { if (!enCompleter || !accounts.length) return; if (listings.items === null && !listings.loading) loadListings(); if (!fillBuyAchats.items) chargerAchats(); if (achEmails === undefined) fetchEmailAchats().then(setAchEmails); /* eslint-disable-next-line */ }, [enCompleter, accounts.length]);
   // (29 nov., idees-29) « SANS PHOTO » : les fiches « À publier » sans photo dans la fiche — leur studio relu en UNE requête projetée
   // (src/idees29/photosFiches.js) ; pas lu ⇒ aucune carte photo (« pas su » ne vaut pas « sans »).
@@ -26682,7 +26689,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               <div className="vrm-day-stock-prices"><span>{tr('journee.coutAchatRenseigne')}</span><b>{stock.renseignes?stock.cout.toLocaleString(localeCourante(),{style:'currency',currency:'EUR'}):'—'}</b></div>
               {/* (1er nov., « très répétitif ») Le total est écrit juste au-dessus : la
                   couverture ne le redit pas (« 0 sur 6 · 6 à compléter » disait 6 deux fois). */}
-              <p data-stock-renseignes={stock.renseignes}>{stock.renseignes === 0 ? tr('journee.aucune') : stock.manquants === 0 ? tr('journee.toutes') : stock.renseignes} {tr('journee.avecPrixAchat')}{stock.manquants>0 ? <> · <Bouton variante="discret" data-stock-completer="" onClick={()=>{ DEMANDE_SAISIE_PRIX.on = true; if (onNav) onNav('vinted_annonces'); }}>{stock.renseignes === 0 ? tr('journee.completer') : tr('journee.completer2', { manquants: String(stock.manquants) })} ›</Bouton></> : null}</p>
+              <p data-stock-renseignes={stock.renseignes}>{stock.renseignes === 0 ? tr('journee.aucune') : stock.manquants === 0 ? tr('journee.toutes') : stock.renseignes} {tr('journee.avecPrixAchat')}{stock.manquants>0 ? <> · <Bouton variante="discret" data-stock-completer="" onClick={()=>{ DEMANDE_SAISIE_PRIX.ouvrir(); }}>{stock.renseignes === 0 ? tr('journee.completer') : tr('journee.completer2', { manquants: String(stock.manquants) })} ›</Bouton></> : null}</p>
             </> : <p>{listings.error?tr('journee.annoncesLuesInstant'):tr('journee.lectureAnnonces')}</p>}
             {stock && listings.incomplet && <p role="status">{tr('journee.lecturePartielleComptes')}</p>}
             <div className="vrm-day-stock-links vrm-b-rangee"><Bouton variante="secondaire" icone="tag" className="vrm-b-petit" onClick={()=>onNav&&onNav('cat_annonces')}>{tr('journee.voirAnnonces')}</Bouton><Bouton variante="secondaire" icone="box" className="vrm-b-petit" onClick={()=>onNav&&onNav('garage')}>{tr('journee.ouvrirStock')}</Bouton></div>

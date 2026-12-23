@@ -7,7 +7,10 @@ require('./_porte-banc.cjs');
 //    P  Paramètres → « Prix d'achat » ;
 //    A  Argent → le chiffre du coût d'achat (« N prix à saisir », « Prix connus N/M ») ;
 //    V  Ventes → « Toutes » → « Coût d'achat · N/M renseignés » ;
-//    F  Ventes → la fiche d'une vente sans prix → « Tous les prix d'achat à compléter ».
+//    F  Ventes → la fiche d'une vente sans prix → « Tous les prix d'achat à compléter » ;
+//    E  (23 déc.) un vendeur eBay seul (aucun compte Vinted) : Paramètres → « Prix d'achat » ouvre la feuille et liste ses articles.
+//  Mutation : `audit-saisie-serie-prix --mutations` (« hôte réservé aux comptes Vinted ») ; ce banc, sur un build de main
+//  (`BANC_DIST`), est rouge en E.
 //  La feuille VUE = `[data-fillbuy-feuille] .vrm-feuille` rendue (checkVisibility), dans l'écran, ≥ 120 px de haut, hors
 //  du conteneur caché ; et rien n'est écrit dans `main` par la seule ouverture (aucun prix deviné).
 //  `BANC_DIST=…` juge un autre build (main : rouge attendu). `SHOTS=dossier` garde les captures. Un banc ne meurt pas.
@@ -37,8 +40,19 @@ const premierVisible = (sels) => { for (const s of sels) for (const e of documen
 const toucher = async (pg, sel, tel) => { const l = pg.locator(sel).first(); await l.scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => {}); if (tel) await l.tap({ timeout: 8000 }); else await l.click({ timeout: 8000 }); };
 const sansToasts = async (pg) => { await pg.evaluate(() => { for (const t of document.querySelectorAll('.vrm-toast')) t.click(); }).catch(() => {}); };
 
-async function porte(nav, { W, sombre, nom, url, avant = null, sels, shot }) {
+async function porte(nav, { W, sombre, nom, url, avant = null, sels, shot, ebaySeul = false, lignes = false }) {
   const b = base(); b.garderEcritures = true;
+  if (ebaySeul) {
+    // (23 déc.) Un vendeur SANS compte Vinted (eBay seul, §2.11) : aucun compte, aucune ligne Vinted lue ; ses articles (fiches)
+    // et ses prix restent. Sur main l'écran Annonces de Vinted n'est jamais monté : la demande n'était consommée par personne.
+    b.accounts.length = 0;
+    const m = b.main[0].data; m.vrm_plateformes_affichees = { sites: ['ebay'], at: '2026-11-01T10:00:00.000Z' };
+    // Ses articles à la forme RÉELLE d'une fiche (`numero`, `title`) : la base inventée écrit `num`, que l'app ne complète
+    // qu'à partir des annonces Vinted — qu'un vendeur eBay seul n'a pas.
+    const F = m.vinted_annonce_numeros || {}; let i = 0;
+    for (const k of Object.keys(F)) { const x = F[k] || {}; F[k] = { numero: String(x.numero || x.num || ''), numberedAt: x.numberedAt, title: x.title || `Article eBay ${++i}` }; }
+    b.rows = b.rows.filter((r) => !/^(harvest_|coffre_|email_bord_|vinted_item_details)/.test(String(r.id)));
+  }
   let o; try { o = await ouvrir(nav, { W, sombre, b, url, dsf: process.env.SHOTS ? 2 : 1 }); } catch (e) { dit(false, `${nom} : la page s'ouvre`, String(e && e.message).split('\n')[0]); return; }
   const { ctx, pg, erreurs, tel } = o;
   try {
@@ -56,6 +70,7 @@ async function porte(nav, { W, sombre, nom, url, avant = null, sels, shot }) {
     await pg.waitForTimeout(400);
     await pg.screenshot({ path: path.join(SHOTS, `${shot}.png`) }).catch(() => {});
     dit(vue, `${nom} : la saisie en série s'ouvre et se VOIT (${sel})`);
+    if (lignes) { const n = await pg.evaluate(() => document.querySelectorAll('[data-fillbuy-feuille] [data-fillbuy]').length); dit(n > 0, `${nom} : ses articles sans prix sont listés (${n})`); }
     dit(JSON.stringify(b.main[0].data.vinted_buyprice_by_num || {}) === ecritAvant, `${nom} : l'ouverture ne pose aucun prix`);
     dit(!erreurs.length, `${nom} : aucune erreur d'app`, erreurs);
   } catch (e) { dit(false, `${nom} : le contrôle a pu s'exécuter`, String(e && e.message).split('\n')[0]); }
@@ -101,6 +116,7 @@ const versFicheSansPrix = async (pg, tel) => {
     await porte(nav, { W, sombre, nom: 'P. Paramètres → Prix d\'achat', url: '/?tab=settings', avant: versArgentCompta, sels: ['[data-reglage-id="prixachat"]'], shot: `parametres-${v}` });
     await porte(nav, { W, sombre, nom: 'A. Argent → coût d\'achat', url: '/?tab=argent', avant: ouvrirGains, sels: ['[data-v2-porte="prix"]', '[data-arg-prix-connus]', '[data-benef-porte]'], shot: `argent-${v}` });
     await porte(nav, { W, sombre, nom: 'V. Ventes → Coût d\'achat · N/M', url: '/?tab=ventes', sels: ['[data-saisie-serie-ouvrir="ventes"]'], shot: `ventes-${v}` });
+    await porte(nav, { W, sombre, nom: 'E. vendeur eBay seul : Paramètres → Prix d\'achat', url: '/?tab=settings', avant: versArgentCompta, sels: ['[data-reglage-id="prixachat"]'], shot: `ebay-seul-${v}`, ebaySeul: true, lignes: true });
     await porte(nav, { W, sombre, nom: 'F. fiche d\'une vente sans prix', url: '/?tab=ventes', avant: versFicheSansPrix, sels: ['[data-saisie-serie-ouvrir="fiche"]'], shot: `fiche-${v}` });
   }
   await nav.close(); srv.close();
