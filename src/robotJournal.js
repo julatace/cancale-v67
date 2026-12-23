@@ -20,7 +20,7 @@
 //   leurs bulles : rien n'est dit deux fois).
 
 import { rcPhraseLue, rcTexte } from './robotChangements.js';
-import { SOLIDE_FONCTIONS, SANTE_CODES } from './extSolide.js';
+import { COUPABLES, SANTE_CODES } from './extSolide.js';
 // <robot-journal-regle>
 export const RJ_MAX = 60;
 export const RJ_VUS = 40;
@@ -84,7 +84,7 @@ function rjVars(k, v) {
     if (x.rp === 'non' || x.rp === 'oui') o.rp = x.rp;
   }
   if (k === 'coupee') {
-    if (x.f === 'tout' || SOLIDE_FONCTIONS.includes(x.f)) o.f = x.f; else return null;
+    if (x.f === 'tout' || COUPABLES.includes(x.f)) o.f = x.f; else return null;
     if (x.r === 'forme' || x.r === 'distance') o.r = x.r; else return null;
   }
   if (k === 'sante') { if (SANTE_CODES.includes(x.g)) o.g = x.g; else return null; }

@@ -269,6 +269,8 @@ export default {
   "rj.f.evaluation": "Évaluations",
   "rj.f.bordereau": "Bordereaux",
   "rj.f.tout": "Toutes les actions",
+  "rj.f.lbc": "Actions sur Leboncoin",
+  "rj.f.vestiaire": "Actions sur Vestiaire",
   "rj.cr.quoi": "Raté : {s}",
   "rj.cr.quoi_n": "Raté : {s} · N° {n}",
   "rj.cr.parti_non": "Rien n’est parti (vérifié)",

@@ -8,7 +8,7 @@ L'idée 6 (robustesse) est chez un autre agent ; la réception serveur (idée 5 
 
 Règles : `src/extSolide.js` (pures, bloc `<ext-solide-regle>`), recopiées dans `background.js` par
 `node scripts/recopier-gardes-extension.cjs` (dans `GARDES_APP`). Contrôle : `node scripts/audit-ext-solide.cjs`
-(48 contrôles sur le VRAI `background.js`, `--prouve` : 20/20 mutations rouges ; rouge sur le code d'avant).
+(79 contrôles sur le VRAI `background.js`, `--prouve` : 29/29 mutations rouges ; rouge sur le code d'avant).
 
 ## 1. Idée 1 — Vinted change sa réponse ⇒ la fonction s'arrête, rien ne part
 
@@ -110,6 +110,30 @@ charge = { "format": 1, "nom": "vrm-ext-coupees", "emise": <ms>, "jusqua": <ms>,
 ```
 Pas de liste ⇒ rien de coupé. Le serveur peut mettre la réponse en cache (l'extension la relit ≤ toutes les 2 h).
 Node : `crypto.sign('sha256', Buffer.from(charge), { key, dsaEncoding: 'ieee-p1363' }).toString('base64')`.
+
+## 6 bis. Compléments du 23 déc. soir (route serveur prête sur `claude/ext-pilotage-23dec`)
+
+**Les signaux de panne PARTENT vers VRM** (`pannesTick`, capacité `pannesvrm`) :
+`POST /api/compte?mode=rapport-extension&quoi=panne`, `Authorization: Bearer <session VRM>`, corps `{ pannes: [...] }` au
+format de la route (`fonction` = le point de la vigie, `version`, `type` : `champ-manquant` · `forme-changee` ·
+`statut-http` · `autre`, `champ` = le chemin technique, `n` = ce qui n'est pas encore parti). Règle partagée
+`ligneDePanne` (src/extSolide.js) : aucune autre clé ; un chemin avec 4 chiffres d'affilée ou « @ » part SANS champ (le
+lot n'est jamais refusé pour lui) ; sous le seuil, rien.
+- Source : la vigie locale (30 événements au plus : la limite de taille). `vrmPannesEnvoi` retient, par événement
+  (`p|ch|prem`), le nombre déjà parti ; un événement oublié par la vigie est oublié ici aussi.
+- Un essai par réveil `vrm-sante` (toutes les heures, rien dans la 1re minute du fond), 20 lignes par envoi, 30 par heure.
+- Réponse ratée (503 « migration-070 » ou base, 401, 429, 5xx, réseau) : rien n'est effacé, rien avant 1 h (la pause est
+  posée AVANT l'envoi). 400 sur un lot : il repart ligne par ligne ; une ligne refusée seule ne repart plus.
+- Sans session VRM : rien.
+
+**Leboncoin et Vestiaire se coupent** (`porteSite`, capacité `coupesites`) : codes `lbc` et `vestiaire` dans la même liste
+signée `coupees.f`. Lus par la porte de sécurité des gestes de ces sites (`secuGeste`, plateformes `leboncoin` /
+`vestiaire`) : refus `{ code: 'coupee', rienParti: true, fonction: 'lbc' | 'vestiaire' }`, dit une fois au robot
+(« Actions sur Leboncoin coupé par VRM pour l’instant… »). **« tout » reste Vinted seul.** Les lectures (captures) ne
+passent pas par cette porte : elles continuent. `src/extension/pilotageRegle.js` (`FONCTIONS_EXT`) porte les deux codes
+sur cette branche ; `audit-ext-solide` L5 exige la même liste des deux côtés. À la fusion avec `claude/ext-pilotage-23dec`,
+garder la ligne qui contient `lbc` et `vestiaire` (le reste du fichier est identique) ; l'Administration
+(`src/admin/BlocExtension.jsx`) montre alors deux interrupteurs de plus — leur libellé y est à vérifier.
 
 ## 7. Version, capacités
 

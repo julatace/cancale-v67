@@ -73,11 +73,17 @@ export function coupeesLues(o, maintenant) {
   if (!Number.isFinite(e) || !Number.isFinite(j) || e <= 0 || j <= e || j - e > COUPEES_MAX_MS) return null;
   if (t && (j <= t || e > t + 10 * 60000)) return null;
   if (!Array.isArray(o.f) || o.f.length > 20) return null;
-  const f = [...new Set(o.f.filter((x) => x === 'tout' || SOLIDE_FONCTIONS.includes(x)))];
+  const f = [...new Set(o.f.filter((x) => x === 'tout' || COUPABLES.includes(x)))];
   return { f, jusqua: j };
 }
+// 23 déc. soir (coordinateur, route serveur `claude/ext-pilotage-23dec`) : les gestes d'un SITE entier se coupent aussi —
+//   `lbc` (Leboncoin), `vestiaire` (Vestiaire Collective), lus par la porte de sécurité de leurs gestes (`secuGeste`).
+//   « tout » reste Vinted seul (le format du 23 déc. le disait) : il ne coupe ni Leboncoin ni Vestiaire.
+export const SITES_COUPABLES = ['lbc', 'vestiaire'];
+export const COUPABLES = [...SOLIDE_FONCTIONS, ...SITES_COUPABLES];
 export function coupeePour(coupees, fonction) {
   if (!coupees || !Array.isArray(coupees.f) || !fonction) return false;
+  if (SITES_COUPABLES.includes(fonction)) return coupees.f.includes(fonction);
   return coupees.f.includes('tout') || coupees.f.includes(fonction);
 }
 // ── 7. « QUE S'EST-IL PASSÉ ? » ─────────────────────────────────────────────────────────────────────────────────────────
@@ -158,5 +164,35 @@ export function santeDue(memo, maintenant) {
   const t = Number(maintenant) || 0;
   const at = memo && typeof memo === 'object' ? Number(memo.at) || 0 : 0;
   return !at || at > t + 60000 || t - at >= SANTE_JOUR_MS;
+}
+// ── 5. LES SIGNAUX DE PANNE ANONYMES (route `POST /api/compte?mode=rapport-extension&quoi=panne`) ─────────────────────────
+// Un événement de la vigie (forme d'une réponse de Vinted) ⇒ une ligne { fonction, version, type, champ?, n } — le CONTRAT
+//   de la route (docs/passation/2026-12-23-ext-pilotage.md) : aucune autre clé, aucun chiffre en série de 4, aucun « @ ».
+//   Un chemin douteux part SANS champ (jamais tout le lot refusé pour lui) ; une ligne illisible ne part pas.
+export const PANNE_LOT_MAX = 20;          // lignes par envoi (la route en refuse plus)
+export const PANNE_HEURE_MAX = 30;        // lignes par heure (le plafond de la route)
+export const PANNE_PAUSE_MS = 3600000;    // une réponse ratée (503 « migration-070 », 429, réseau…) : rien avant 1 h
+const PANNE_FONCTION_RE = /^[a-z][a-z0-9_-]{1,31}$/;
+const PANNE_CHAMP_RE = /^[A-Za-z_][A-Za-z0-9_.[\]-]{0,59}$/;
+const PANNE_VERSION_RE = /^\d{1,4}\.\d{1,5}\.\d{1,6}$/;
+export const panneSure = (x) => !/\d{4}|@/.test(String(x == null ? '' : x));
+export const panneCle = (x) => (x ? `${x.p}|${x.ch}|${x.prem}` : '');
+export function ligneDePanne(x, dejaEnvoye) {
+  if (!x || typeof x !== 'object') return null;
+  const ch = String(x.ch || ''), fonction = String(x.p || ''), version = String(x.ver || '');
+  if (!PANNE_FONCTION_RE.test(fonction) || !PANNE_VERSION_RE.test(version) || !panneSure(fonction) || !panneSure(version)) return null;
+  if (!(Number(x.n) >= Number(x.seuil || 1))) return null;                              // jamais arrivé au seuil : pas une panne
+  const reste = Math.floor(Number(x.n) || 0) - Math.max(0, Math.floor(Number(dejaEnvoye) || 0));
+  if (!(reste >= 1)) return null;
+  let type = '', champ = '';
+  let m;
+  if ((m = /^cle-disparue:(.+)$/.exec(ch))) { type = 'champ-manquant'; champ = m[1]; }
+  else if ((m = /^type-change:(.+?):[^:]*$/.exec(ch))) { type = 'forme-changee'; champ = m[1]; }
+  else if (/^statut:\d{3}$/.test(ch)) type = 'statut-http';
+  else if (ch === 'pas-json') type = 'autre';
+  else return null;
+  const o = { fonction, version, type, n: Math.min(100, reste) };
+  if (champ && PANNE_CHAMP_RE.test(champ) && panneSure(champ)) o.champ = champ;
+  return o;
 }
 // </ext-solide-regle>

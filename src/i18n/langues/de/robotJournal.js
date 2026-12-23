@@ -269,6 +269,8 @@ export default {
   "rj.f.evaluation": "Bewertungen",
   "rj.f.bordereau": "Versandetiketten",
   "rj.f.tout": "Alle Aktionen",
+  "rj.f.lbc": "Aktionen auf Leboncoin",
+  "rj.f.vestiaire": "Aktionen auf Vestiaire",
   "rj.cr.quoi": "Fehlgeschlagen: {s}",
   "rj.cr.quoi_n": "Fehlgeschlagen: {s} · Nr. {n}",
   "rj.cr.parti_non": "Nichts gesendet (geprüft)",

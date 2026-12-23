@@ -269,6 +269,8 @@ export default {
   "rj.f.evaluation": "Reviews",
   "rj.f.bordereau": "Shipping labels",
   "rj.f.tout": "All actions",
+  "rj.f.lbc": "Actions on Leboncoin",
+  "rj.f.vestiaire": "Actions on Vestiaire",
   "rj.cr.quoi": "Failed: {s}",
   "rj.cr.quoi_n": "Failed: {s} · No. {n}",
   "rj.cr.parti_non": "Nothing went out (checked)",

@@ -5178,6 +5178,87 @@ async function rafraichirCoupees(force) {
   return neuf;
 }
 
+// (5.774, 23 déc. soir) LA PORTE D'UN SITE : Leboncoin (`lbc`) ou Vestiaire (`vestiaire`) coupé par VRM ⇒ refus, rien ne part,
+//   dit une fois (fait `coupee`, r 'distance'). Liste pas lue, périmée ou mal signée ⇒ rien ne change (`coupeesEnVigueur`).
+async function porteSite(pf, compte) {
+  const f = pf === 'leboncoin' ? 'lbc' : pf === 'vestiaire' ? 'vestiaire' : '';
+  if (!f) return null;
+  const co = await coupeesEnVigueur();
+  if (!(co && GARDES_APP.coupeePour(co, f))) return null;
+  noterDiag('solide_coupee_' + f);
+  await direSolide('d|' + f + '|' + co.jusqua, f, 'distance', null);
+  return { ok: false, accepte: false, code: 'coupee', secu: 'coupee', rienParti: true, fonction: f, jusqua: co.jusqua, error: phraseSolide(f, 'distance'), raison: phraseSolide(f, 'distance') };
+}
+
+// (5.774, 23 déc. soir) LES SIGNAUX DE PANNE ANONYMES, envoyés à VRM (`POST /api/compte?mode=rapport-extension&quoi=panne`,
+//   route de `claude/ext-pilotage-23dec`). La SOURCE est la vigie locale (`vrmVigie`, 30 événements au plus : la limite de taille) ;
+//   `vrmPannesEnvoi` retient ce qui est déjà parti PAR événement (`envoyes[p|ch|prem]` = nombre), ce que la route a refusé seul,
+//   les envois de l'heure (30 lignes au plus) et la pause. Une réponse ratée (503 « migration-070 », 401, 429, 5xx, réseau)
+//   n'efface RIEN et ne réessaie pas avant 1 h ; un lot refusé (400) repart ligne par ligne, une ligne refusée seule ne repart
+//   plus. Un essai par réveil `vrm-sante` (toutes les heures) : jamais de boucle. Aucune donnée personnelle : fonction (le point
+//   de la vigie), version, type, chemin technique, nombre (`ligneDePanne`, règle partagée).
+const PANNES_STORE = 'vrmPannesEnvoi';
+const PANNES_URL = 'https://vrm.center/api/compte?mode=rapport-extension&quoi=panne';
+let _pannesEnCours = false;
+async function pannesTick() {
+  if (_pannesEnCours) return { saute: 'en-cours' };
+  _pannesEnCours = true;
+  try {
+    let m = null; try { m = (await chrome.storage.local.get(PANNES_STORE))[PANNES_STORE] || null; } catch (_) { return { saute: 'stockage' }; }
+    const t = Date.now();
+    m = m && typeof m === 'object' ? m : {};
+    const envoyes = m.envoyes && typeof m.envoyes === 'object' ? m.envoyes : {};
+    const refuses = m.refuses && typeof m.refuses === 'object' ? m.refuses : {};
+    const heure = (Array.isArray(m.heure) ? m.heure : []).filter((h) => h && t - Number(h.t) < 3600000 && Number(h.t) <= t + 60000);
+    if (Number(m.pause) > t && Number(m.pause) <= t + 2 * GARDES_APP.PANNE_PAUSE_MS) return { saute: 'pause' };
+    const ev = await vigieEvenements();
+    if (!ev) return { saute: 'stockage' };
+    // Le ménage : un événement que la vigie a oublié n'a plus rien à envoyer (la mémoire reste bornée par la vigie).
+    const vivantes = new Set(ev.map((x) => GARDES_APP.panneCle(x)));
+    for (const k of Object.keys(envoyes)) if (!vivantes.has(k)) delete envoyes[k];
+    for (const k of Object.keys(refuses)) if (!vivantes.has(k)) delete refuses[k];
+    const dejaHeure = heure.reduce((a, h) => a + (Number(h.n) || 0), 0);
+    const place = Math.min(GARDES_APP.PANNE_LOT_MAX, GARDES_APP.PANNE_HEURE_MAX - dejaHeure, m.unParUn ? 1 : GARDES_APP.PANNE_LOT_MAX);
+    const lot = [];
+    for (const x of ev.sort((a, b) => Number(a.dern || 0) - Number(b.dern || 0))) {
+      const k = GARDES_APP.panneCle(x);
+      if (refuses[k]) continue;
+      const l = GARDES_APP.ligneDePanne(x, envoyes[k]);
+      if (l) lot.push({ k, l, n: Math.floor(Number(x.n) || 0) });
+    }
+    const memo = (o) => chrome.storage.local.set({ [PANNES_STORE]: Object.assign({ v: 1, envoyes, refuses, heure, pause: 0, unParUn: !!m.unParUn }, o) }).then(() => true, () => false);
+    if (!lot.length) { await memo({}); return { saute: 'rien' }; }
+    if (place <= 0) return { saute: 'plafond-heure' };
+    const s = await authToken();
+    if (!(s && s.access_token)) return { saute: 'sans-session' };
+    const part = lot.slice(0, place);
+    // La pause est posée AVANT l'envoi (un fond tué en vol ne renvoie pas tout de suite) ; levée seulement par une réponse lue.
+    if (!(await memo({ pause: t + GARDES_APP.PANNE_PAUSE_MS }))) return { saute: 'stockage' };
+    let rep = null, j = null;
+    try {
+      rep = await avecDelai(fetch(PANNES_URL, { method: 'POST', headers: { Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pannes: part.map((x) => x.l) }), signal: signalDelai(12000) }), 15000, null);
+      j = rep ? await rep.json().catch(() => null) : null;
+    } catch (_) { rep = null; }
+    const st = rep ? Number(rep.status) || 0 : 0;
+    if (st === 200 && j && j.ok === true) {
+      for (const x of part) envoyes[x.k] = x.n;
+      heure.push({ t, n: part.length });
+      await memo({ unParUn: false });
+      noterDiag('pannes_envoyees');
+      return { ok: true, envoyees: part.length };
+    }
+    if (st === 400) {
+      if (part.length === 1) { refuses[part[0].k] = 1; await memo({ pause: 0, unParUn: true }); noterDiag('pannes_ligne_refusee'); return { refusee: part[0].k }; }
+      await memo({ pause: 0, unParUn: true });   // le lot refusé : la prochaine fois, ligne par ligne (aucune perdue pour une autre)
+      noterDiag('pannes_lot_refuse');
+      return { refuse: 'lot' };
+    }
+    noterDiag('pannes_pas_envoyees_' + st);   // 503 (« migration-070 », base), 401, 429, réseau : tout est gardé, rien avant 1 h
+    return { pause: st || 'reseau', disponible: !(j && j.disponible === false) };
+  } finally { _pannesEnCours = false; }
+}
+
 // ⚠️⚠️ 19 octobre (5.193) — UN REFUS DE VINTED N'EST PAS UNE CAPTURE. Mesuré chez
 //    Julien : `forme_inconnue_champ_conversation` ×246 avec
 //    `cles=[code,message,message_code]` — le corps d'une réponse d'ERREUR de
@@ -19443,6 +19524,7 @@ async function santeTick(source) {
   const s0 = await loadSession().catch(() => null);
   if (!s0) return { saute: 'sans-session' };   // jamais connecté ici : rien à vérifier (pas de carte de reproche)
   sansRejet(rafraichirCoupees(false), 'coupees');   // la liste des fonctions coupées, relue au plus toutes les 2 h
+  sansRejet(pannesTick(), 'pannes');   // (23 déc. soir) les signaux de panne anonymes : un essai par réveil, 30 lignes/h au plus
   if (source !== 'forcer' && !GARDES_APP.santeDue(memo, Date.now())) return { saute: 'pas-encore' };
   _santeEnCours = true;
   try {
@@ -29936,6 +30018,8 @@ function secuEntetes(res) {
   return ent;
 }
 async function secuGeste(pf, compte, sorte, mode, opts = {}) {
+  // (5.774, 23 déc. soir) Leboncoin, Vestiaire : coupés par VRM (liste signée, codes `lbc` / `vestiaire`) ⇒ aucun geste, rien ne part.
+  if (pf === 'leboncoin' || pf === 'vestiaire') { const ps = await porteSite(pf, compte); if (ps) return ps; }
   const cle = secuCle(pf, compte);
   if (!cle) return null;                       // compte illisible : les gardes d'avant décident (elles refusent)
   // (5.409) Vinted, compte bloqué et en pause sur SON choix : aucun geste automatique (un clic, lui, passe).
@@ -54396,10 +54480,14 @@ var __gardesApp = (() => {
   var stdin_exports = {};
   __export(stdin_exports, {
     ACTIONS_QUOTA: () => ACTIONS_QUOTA,
+    COUPABLES: () => COUPABLES,
     FORME_DEPENDANCES: () => FORME_DEPENDANCES,
     GESTES_PAR_REPUB: () => GESTES_PAR_REPUB,
     LIGNE_PROGRAMME: () => LIGNE_PROGRAMME,
     NOM_SITE_AUSSI: () => NOM_SITE_AUSSI,
+    PANNE_HEURE_MAX: () => PANNE_HEURE_MAX,
+    PANNE_LOT_MAX: () => PANNE_LOT_MAX,
+    PANNE_PAUSE_MS: () => PANNE_PAUSE_MS,
     PCT_AUSSI: () => PCT_AUSSI,
     PR_CHAMPS: () => PR_CHAMPS,
     PR_COLIS: () => PR_COLIS,
@@ -54423,6 +54511,7 @@ var __gardesApp = (() => {
     RJ_VUS: () => RJ_VUS,
     SANTE_CODES: () => SANTE_CODES,
     SITES_AUSSI: () => SITES_AUSSI,
+    SITES_COUPABLES: () => SITES_COUPABLES,
     SOLIDE_FONCTIONS: () => SOLIDE_FONCTIONS,
     aDireReconnu: () => aDire,
     adresseMarquesApprise: () => adresseMarquesApprise,
@@ -54456,6 +54545,7 @@ var __gardesApp = (() => {
     indexAttentes: () => indexAttentes,
     lancerPermis: () => lancerPermis,
     lienAnnonce: () => lienAnnonce,
+    ligneDePanne: () => ligneDePanne,
     manquesDepot: () => manquesDepot,
     marquerFinie: () => marquerFinie,
     marquerPasPartie: () => marquerPasPartie,
@@ -54466,6 +54556,7 @@ var __gardesApp = (() => {
     ordreRelu: () => ordreRelu,
     paireVerif: () => paireVerif,
     pairesAuDepart: () => pairesAuDepart,
+    panneCle: () => panneCle,
     partiraPas: () => partiraPas,
     payloadDepot: () => payloadDepot,
     photoNeutre: () => photoNeutre,
@@ -58138,11 +58229,14 @@ ${desc}`);
     if (!Number.isFinite(e) || !Number.isFinite(j) || e <= 0 || j <= e || j - e > COUPEES_MAX_MS) return null;
     if (t && (j <= t || e > t + 10 * 6e4)) return null;
     if (!Array.isArray(o.f) || o.f.length > 20) return null;
-    const f = [...new Set(o.f.filter((x) => x === "tout" || SOLIDE_FONCTIONS.includes(x)))];
+    const f = [...new Set(o.f.filter((x) => x === "tout" || COUPABLES.includes(x)))];
     return { f, jusqua: j };
   }
+  var SITES_COUPABLES = ["lbc", "vestiaire"];
+  var COUPABLES = [...SOLIDE_FONCTIONS, ...SITES_COUPABLES];
   function coupeePour(coupees, fonction) {
     if (!coupees || !Array.isArray(coupees.f) || !fonction) return false;
+    if (SITES_COUPABLES.includes(fonction)) return coupees.f.includes(fonction);
     return coupees.f.includes("tout") || coupees.f.includes(fonction);
   }
   var CR_PORTES = [
@@ -58243,6 +58337,36 @@ ${desc}`);
     const t = Number(maintenant) || 0;
     const at = memo && typeof memo === "object" ? Number(memo.at) || 0 : 0;
     return !at || at > t + 6e4 || t - at >= SANTE_JOUR_MS;
+  }
+  var PANNE_LOT_MAX = 20;
+  var PANNE_HEURE_MAX = 30;
+  var PANNE_PAUSE_MS = 36e5;
+  var PANNE_FONCTION_RE = /^[a-z][a-z0-9_-]{1,31}$/;
+  var PANNE_CHAMP_RE = /^[A-Za-z_][A-Za-z0-9_.[\]-]{0,59}$/;
+  var PANNE_VERSION_RE = /^\d{1,4}\.\d{1,5}\.\d{1,6}$/;
+  var panneSure = (x) => !/\d{4}|@/.test(String(x == null ? "" : x));
+  var panneCle = (x) => x ? `${x.p}|${x.ch}|${x.prem}` : "";
+  function ligneDePanne(x, dejaEnvoye) {
+    if (!x || typeof x !== "object") return null;
+    const ch = String(x.ch || ""), fonction = String(x.p || ""), version = String(x.ver || "");
+    if (!PANNE_FONCTION_RE.test(fonction) || !PANNE_VERSION_RE.test(version) || !panneSure(fonction) || !panneSure(version)) return null;
+    if (!(Number(x.n) >= Number(x.seuil || 1))) return null;
+    const reste = Math.floor(Number(x.n) || 0) - Math.max(0, Math.floor(Number(dejaEnvoye) || 0));
+    if (!(reste >= 1)) return null;
+    let type = "", champ = "";
+    let m;
+    if (m = /^cle-disparue:(.+)$/.exec(ch)) {
+      type = "champ-manquant";
+      champ = m[1];
+    } else if (m = /^type-change:(.+?):[^:]*$/.exec(ch)) {
+      type = "forme-changee";
+      champ = m[1];
+    } else if (/^statut:\d{3}$/.test(ch)) type = "statut-http";
+    else if (ch === "pas-json") type = "autre";
+    else return null;
+    const o = { fonction, version, type, n: Math.min(100, reste) };
+    if (champ && PANNE_CHAMP_RE.test(champ) && panneSure(champ)) o.champ = champ;
+    return o;
   }
 
   // src/robotJournal.js
@@ -58388,7 +58512,7 @@ ${desc}`);
       if (x.rp === "non" || x.rp === "oui") o.rp = x.rp;
     }
     if (k === "coupee") {
-      if (x.f === "tout" || SOLIDE_FONCTIONS.includes(x.f)) o.f = x.f;
+      if (x.f === "tout" || COUPABLES.includes(x.f)) o.f = x.f;
       else return null;
       if (x.r === "forme" || x.r === "distance") o.r = x.r;
       else return null;
@@ -59007,6 +59131,8 @@ ${desc}`);
     "f.evaluation": "Évaluations",
     "f.bordereau": "Bordereaux",
     "f.tout": "Toutes les actions",
+    "f.lbc": "Actions sur Leboncoin",
+    "f.vestiaire": "Actions sur Vestiaire",
     "cr.quoi": "Raté : {s}",
     "cr.quoi_n": "Raté : {s} · N° {n}",
     "cr.parti_non": "Rien n’est parti (vérifié)",
@@ -59300,6 +59426,8 @@ ${desc}`);
     "f.evaluation": "Reviews",
     "f.bordereau": "Shipping labels",
     "f.tout": "All actions",
+    "f.lbc": "Actions on Leboncoin",
+    "f.vestiaire": "Actions on Vestiaire",
     "cr.quoi": "Failed: {s}",
     "cr.quoi_n": "Failed: {s} · No. {n}",
     "cr.parti_non": "Nothing went out (checked)",
@@ -59593,6 +59721,8 @@ ${desc}`);
     "f.evaluation": "Valoraciones",
     "f.bordereau": "Etiquetas de envío",
     "f.tout": "Todas las acciones",
+    "f.lbc": "Acciones en Leboncoin",
+    "f.vestiaire": "Acciones en Vestiaire",
     "cr.quoi": "Fallido: {s}",
     "cr.quoi_n": "Fallido: {s} · N.º {n}",
     "cr.parti_non": "No salió nada (comprobado)",
@@ -59886,6 +60016,8 @@ ${desc}`);
     "f.evaluation": "Recensioni",
     "f.bordereau": "Etichette di spedizione",
     "f.tout": "Tutte le azioni",
+    "f.lbc": "Azioni su Leboncoin",
+    "f.vestiaire": "Azioni su Vestiaire",
     "cr.quoi": "Non riuscito: {s}",
     "cr.quoi_n": "Non riuscito: {s} · N. {n}",
     "cr.parti_non": "Non è partito nulla (verificato)",
@@ -60179,6 +60311,8 @@ ${desc}`);
     "f.evaluation": "Bewertungen",
     "f.bordereau": "Versandetiketten",
     "f.tout": "Alle Aktionen",
+    "f.lbc": "Aktionen auf Leboncoin",
+    "f.vestiaire": "Aktionen auf Vestiaire",
     "cr.quoi": "Fehlgeschlagen: {s}",
     "cr.quoi_n": "Fehlgeschlagen: {s} · Nr. {n}",
     "cr.parti_non": "Nichts gesendet (geprüft)",

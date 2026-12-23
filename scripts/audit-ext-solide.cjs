@@ -47,6 +47,15 @@ const MUTATIONS = {
   'cr-rp-perdu': ['ext', "...(rpFile(r, err) ? { rp: rpFile(r, err) } : {})", '...{}'],
   'sante-redit': ['ext', '    if (k && k !== dit2) return { dire: k, taire: false, memo: { at: t, dit: k } };', '    if (k) return { dire: k, taire: false, memo: { at: t, dit: k } };'],
   'sante-pas-su': ['ext', '  try { const l = await lienVrm(); c.vrm = l.relie === false ? true : l.relie === true ? false : null; } catch (_) { c.vrm = null; }', '  try { const l = await lienVrm(); c.vrm = l.relie !== true; } catch (_) { c.vrm = true; }'],
+  // 23 déc. soir : les signaux de panne envoyés à VRM, et les sites coupés.
+  'pannes-champ-sale': ['ext', '    if (champ && PANNE_CHAMP_RE.test(champ) && panneSure(champ)) o.champ = champ;', '    if (champ) o.champ = champ;'],
+  'pannes-efface': ['ext', "    noterDiag('pannes_pas_envoyees_' + st);", "    for (const x of part) envoyes[x.k] = x.n; await memo({}); noterDiag('pannes_pas_envoyees_' + st);"],
+  'pannes-sans-pause': ['ext', '    if (Number(m.pause) > t && Number(m.pause) <= t + 2 * GARDES_APP.PANNE_PAUSE_MS) return { saute: \'pause\' };', ''],
+  'pannes-plafond': ['ext', '    const dejaHeure = heure.reduce((a, h) => a + (Number(h.n) || 0), 0);', '    const dejaHeure = 0;'],
+  'pannes-lot-perdu': ['ext', '      await memo({ pause: 0, unParUn: true });   // le lot refusé', '      for (const x of part) refuses[x.k] = 1; await memo({ pause: 0, unParUn: true });   // le lot refusé'],
+  'pannes-non-branche': ['ext', "  sansRejet(pannesTick(), 'pannes');", ''],
+  'site-tout': ['ext', '    if (SITES_COUPABLES.includes(fonction)) return coupees.f.includes(fonction);', ''],
+  'site-porte': ['ext', "  if (pf === 'leboncoin' || pf === 'vestiaire') { const ps = await porteSite(pf, compte); if (ps) return ps; }", ''],
   'sante-ouverture': ['ext', "  if (source === 'alarme' && Date.now() - _santeDemarre < 60000) return { saute: 'demarrage' };", ''],
   'sante-jour': ['ext', '    return !at || at > t + 6e4 || t - at >= SANTE_JOUR_MS;', '    return true;'],
   'alarmes-pas-reposees': ['ext', "  for (const n of m1) { try { chrome.alarms.create(n, { periodInMinutes: PERIODES[n] }); } catch (_) {} }   // elle se répare seule", ''],
@@ -111,9 +120,9 @@ const URL_CONFIG = 'https://vrm.center/api/compte?mode=config-extension';
 const article = (i, autre = {}) => Object.assign({ id: 987654321 + i, title: 'Basket Zorglub 42', price: { amount: '73.50', currency_code: 'EUR' }, user: { login: 'pseudo_zorglub' }, is_hidden: false }, autre);
 const WARD = `/api/v2/wardrobe/${UID}/items?page=1&per_page=20`;
 
-function monter({ vinted = () => ({ status: 404, body: {} }), servir = null, onglets, store = {} } = {}) {
+function monter({ vinted = () => ({ status: 404, body: {} }), servir = null, onglets, store = {}, vrm = null } = {}) {
   const T0 = Date.now();
-  const f = faireFond({ src: SRC, connecte: UID, vinted, ...(onglets ? { onglets } : {}),
+  const f = faireFond({ src: SRC, connecte: UID, vinted, ...(onglets ? { onglets } : {}), ...(vrm ? { vrm } : {}),
     store: Object.assign({ vrmChoixComptes: { [UID]: { choix: 'oui', login: 'banc_sophie', at: T0 } } }, store) });
   vm.runInContext('(function(){ var r = Date.now; Date.now = function(){ return r() + (globalThis.__decalage || 0); }; })();', f.ctx);
   f.servies = 0;
@@ -344,6 +353,138 @@ const nVinted = (f) => { const j = f.j || {}; for (const k of ['vinted', 'requet
     const r = await f.ctx.santeTick('forcer');
     dit(posees.has('vrm-sante') && posees.has('vrm-offres'), 'H7 les réveils manquants sont REPOSÉS (elle se répare seule)', [...posees]);
     dit(r && r.code === '' && (await faitsSante(f)).length === 0, 'H7 réparé ⇒ rien n’est dit', r);
+  }
+
+  console.log('\nP1–P8. les signaux de panne anonymes envoyés à VRM (route de claude/ext-pilotage-23dec)');
+  {
+    const T = Date.now();
+    const evt = (p, ch, n, o = {}) => Object.assign({ p, c: '/x', ch, prem: T - 5000, dern: T - 1000, n, seuil: 1, ver: '5.774.0', rev: null }, o);
+    const vigie = (l) => ({ vrmVigie: { v: 1, e: Object.fromEntries(l.map((x) => [`${x.p}|${x.ch}`, x])) } });
+    let reponse = () => ({ status: 200, body: { ok: true, ranges: 1 } });
+    const envois = [];
+    const vrm = (r) => { if (r.mode !== 'rapport-extension') return null; envois.push(r); return reponse(r); };
+    const base = [evt('annonces', 'cle-disparue:items[].price', 3), evt('transaction', 'type-change:transaction.status:texte>number', 2),
+      evt('boite', 'statut:404', 1, { seuil: 3 }), evt('profil', 'cle-disparue:user.x12345', 4)];
+    const f = monter({ vrm, store: vigie(base) });
+    vm.runInContext('_santeDemarre = 0', f.ctx);
+    const r1 = await f.ctx.pannesTick();
+    const e1 = envois[0];
+    const l1 = (e1 && e1.corps && e1.corps.pannes) || [];
+    dit(envois.length === 1 && e1.methode === 'POST' && /mode=rapport-extension&quoi=panne$/.test(e1.url) && /^Bearer \S+/.test(String(e1.headers.Authorization || '')), 'P1 UN envoi POST à la route des pannes, avec le jeton de la session VRM', envois.map((x) => x.url));
+    dit(l1.length === 3 && !l1.some((x) => x.fonction === 'boite'), 'P1 trois lignes : l’événement sous son seuil ne part pas', l1);
+    const cles = new Set(); l1.forEach((x) => Object.keys(x).forEach((k) => cles.add(k)));
+    dit(e1 && Object.keys(e1.corps).join() === 'pannes' && [...cles].every((k) => ['fonction', 'version', 'type', 'champ', 'n'].includes(k)), 'P1 aucune autre clé (au lot comme à la ligne)', [...cles]);
+    const corpsTexte = JSON.stringify(e1 && e1.corps);
+    dit(!/\d{4}|@/.test(corpsTexte), 'P1 aucun chiffre en série de 4, aucun « @ » (le lot n’est jamais refusé pour ça)', corpsTexte);
+    const an = l1.find((x) => x.fonction === 'annonces'), tx = l1.find((x) => x.fonction === 'transaction'), pr = l1.find((x) => x.fonction === 'profil');
+    dit(an && an.type === 'champ-manquant' && an.champ === 'items[].price' && an.n === 3 && an.version === '5.774.0' && tx && tx.type === 'forme-changee' && tx.champ === 'transaction.status' && pr && !('champ' in pr), 'P1 type et chemin justes ; un chemin douteux part SANS champ', l1);
+    dit(r1 && r1.ok && r1.envoyees === 3, 'P1 rendu « envoyées : 3 »', r1);
+    await f.ctx.pannesTick();
+    dit(envois.length === 1, 'P2 rien de neuf ⇒ aucun envoi', envois.length);
+    { const st = f.store.vrmVigie; st.e['annonces|cle-disparue:items[].price'].n = 5; }
+    await f.ctx.pannesTick();
+    const l2 = (envois[1] && envois[1].corps.pannes) || [];
+    dit(envois.length === 2 && l2.length === 1 && l2[0].fonction === 'annonces' && l2[0].n === 2, 'P2 seulement ce qui est NOUVEAU (5 − 3 déjà partis = 2)', l2);
+  }
+  for (const [nom, rep] of [['P3 503 « migration-070 » (disponible: false)', { status: 503, body: { ok: false, raison: 'migration-070', disponible: false } }], ['P4 429 (plafond)', { status: 429, body: { ok: false, raison: 'plafond' } }], ['P5 réseau coupé', { reseau: true }], ['P5 401 (session)', { status: 401, body: {} }]]) {
+    const T = Date.now();
+    const envois = [];
+    let actuelle = rep;
+    const f = monter({ vrm: (r) => { if (r.mode !== 'rapport-extension') return null; envois.push(r); return actuelle; }, store: { vrmVigie: { v: 1, e: { 'annonces|cle-disparue:items[].price': { p: 'annonces', c: '/x', ch: 'cle-disparue:items[].price', prem: T - 9000, dern: T - 1000, n: 2, seuil: 1, ver: '5.774.0', rev: null } } } } });
+    await f.ctx.pannesTick();
+    await f.ctx.pannesTick(); await f.ctx.pannesTick();
+    dit(envois.length === 1, `${nom} : un essai, puis RIEN avant 1 h (aucune boucle)`, envois.length);
+    actuelle = { status: 200, body: { ok: true } };
+    f.decaler(61 * 60000);
+    await f.ctx.pannesTick();
+    const l = (envois[1] && envois[1].corps.pannes) || [];
+    dit(envois.length === 2 && l.length === 1 && l[0].n === 2, `${nom} : 1 h plus tard, la même ligne repart entière (rien n’a été effacé)`, l);
+  }
+  {
+    const T = Date.now();
+    const envois = []; let rep = () => ({ status: 400, body: { ok: false, raison: 'forme' } });
+    const ev = { 'annonces|cle-disparue:items[].price': { p: 'annonces', c: '/x', ch: 'cle-disparue:items[].price', prem: T - 9000, dern: T - 2000, n: 2, seuil: 1, ver: '5.774.0', rev: null },
+      'avis|cle-disparue:user_feedbacks[].rating': { p: 'avis', c: '/y', ch: 'cle-disparue:user_feedbacks[].rating', prem: T - 9000, dern: T - 1000, n: 1, seuil: 1, ver: '5.774.0', rev: null } };
+    const f = monter({ vrm: (r) => { if (r.mode !== 'rapport-extension') return null; envois.push(r); return rep(r); }, store: { vrmVigie: { v: 1, e: ev } } });
+    await f.ctx.pannesTick();
+    await f.ctx.pannesTick();
+    const e2 = envois[1] && envois[1].corps.pannes;
+    dit(envois.length === 2 && envois[0].corps.pannes.length === 2 && e2 && e2.length === 1 && e2[0].fonction === 'annonces', 'P6 un lot refusé (400) repart LIGNE PAR LIGNE', envois.map((x) => x.corps.pannes.map((y) => y.fonction)));
+    rep = () => ({ status: 200, body: { ok: true } });
+    await f.ctx.pannesTick();
+    await f.ctx.pannesTick();
+    const tous = envois.map((x) => x.corps.pannes.map((y) => y.fonction).join('+'));
+    dit(tous.join(',') === 'annonces+avis,annonces,avis', 'P6 la ligne refusée seule ne repart plus ; l’autre part', tous);
+  }
+  {
+    const T = Date.now();
+    const e = {};
+    for (let i = 0; i < 26; i++) { const ch = `cle-disparue:items[].champ_${String.fromCharCode(97 + i)}`; e[`annonces|${ch}`] = { p: 'annonces', c: '/x', ch, prem: T - 9000, dern: T - 1000 + i, n: 1, seuil: 1, ver: '5.774.0', rev: null }; }
+    const envois = [];
+    const f = monter({ vrm: (r) => { if (r.mode !== 'rapport-extension') return null; envois.push(r); return { status: 200, body: { ok: true } }; }, store: { vrmVigie: { v: 1, e } } });
+    await f.ctx.pannesTick(); await f.ctx.pannesTick(); await f.ctx.pannesTick();
+    const n = envois.map((x) => x.corps.pannes.length);
+    dit(n.join(',') === '20,6', 'P7 20 lignes par envoi au plus', n);
+    const g = monter({ vrm: (r) => { if (r.mode !== 'rapport-extension') return null; envois.push(r); return { status: 200, body: { ok: true } }; }, store: { vrmVigie: { v: 1, e }, vrmPannesEnvoi: { v: 1, envoyes: {}, refuses: {}, heure: [{ t: T - 60000, n: 25 }], pause: 0 } } });
+    const avant = envois.length;
+    await g.ctx.pannesTick();
+    const lot = envois[avant] && envois[avant].corps.pannes.length;
+    await g.ctx.pannesTick();
+    dit(lot === 5 && envois.length === avant + 1, 'P7 30 lignes par heure au plus (25 déjà parties ⇒ 5, puis plus rien dans l’heure)', { lot, n: envois.length - avant });
+    g.decaler(61 * 60000);
+    await g.ctx.pannesTick();
+    dit(envois.length === avant + 2 && envois[avant + 1].corps.pannes.length === 20, 'P7 l’heure passée, la suite part', envois.length - avant);
+  }
+  {
+    const T = Date.now(); const envois = [];
+    const f = monter({ vrm: (r) => { if (r.mode === 'rapport-extension') envois.push(r); return null; }, store: { vrmVigie: { v: 1, e: { 'annonces|cle-disparue:items[].price': { p: 'annonces', c: '/x', ch: 'cle-disparue:items[].price', prem: T - 9000, dern: T - 1000, n: 2, seuil: 1, ver: '5.774.0', rev: null } } } } });
+    f.ctx.authToken = async () => null;
+    const r = await f.ctx.pannesTick();
+    dit(envois.length === 0 && r && r.saute === 'sans-session', 'P8 sans session VRM : rien ne part', r);
+  }
+
+  {
+    const T = Date.now(); const envois = [];
+    const f = monter({ onglets: [], vrm: (r) => { if (r.mode !== 'rapport-extension') return null; envois.push(r); return { status: 200, body: { ok: true } }; }, store: { vrmVigie: { v: 1, e: { 'annonces|cle-disparue:items[].price': { p: 'annonces', c: '/x', ch: 'cle-disparue:items[].price', prem: T - 9000, dern: T - 1000, n: 2, seuil: 1, ver: '5.774.0', rev: null } } } } });
+    f.ctx.lienVrm = async () => ({ relie: true });
+    f.ctx.etatMiseAJour = async () => null;
+    const r0 = await f.ctx.santeTick('alarme');
+    await attendre(60);
+    dit(r0 && r0.saute === 'demarrage' && envois.length === 0, 'P9 au chargement du fond (1re minute) : rien ne part', r0);
+    f.decaler(61000);
+    await f.ctx.santeTick('alarme');
+    await attendre(80);
+    dit(envois.length === 1, 'P9 le réveil horaire `vrm-sante` envoie les signaux en attente', envois.length);
+  }
+  console.log('\nL1–L4. Leboncoin et Vestiaire coupés par VRM (codes lbc, vestiaire)');
+  {
+    const maintenant = Date.now();
+    const liste = (fs) => signer({ format: 1, nom: 'vrm-ext-coupees', emise: maintenant - 6e4, jusqua: maintenant + 3600e3, f: fs });
+    const monte = async (fs) => { const f = monter({ servir: () => ({ status: 200, body: { coupees: liste(fs) } }) }); await f.ctx.rafraichirCoupees(true); return f; };
+    let f = await monte(['lbc']);
+    const r1 = await f.ctx.secuGeste('leboncoin', '4242', 'autre', 'clic');
+    dit(r1 && r1.code === 'coupee' && r1.rienParti === true && r1.fonction === 'lbc' && /Leboncoin/.test(String(r1.error)), 'L1 « lbc » : un geste Leboncoin ne part pas (code « coupee »), dit en mots simples', r1);
+    const r2 = await f.ctx.secuGeste('vestiaire', '4242', 'autre', 'clic');
+    dit(!(r2 && r2.code === 'coupee'), 'L1 Vestiaire, lui, n’est pas coupé', r2);
+    dit((await f.ctx.porteSolide('republier', null, UID)) === null, 'L1 Vinted non plus');
+    f = await monte(['tout']);
+    const r3 = await f.ctx.secuGeste('leboncoin', '4242', 'autre', 'clic');
+    dit(!(r3 && r3.code === 'coupee') && (await f.ctx.porteSolide('republier', null, UID)) !== null, 'L2 « tout » coupe Vinted, jamais Leboncoin ni Vestiaire', r3);
+    f = await monte(['vestiaire']);
+    const r4 = await f.ctx.secuGeste('vestiaire', '4242', 'offre', 'auto');
+    await f.ctx.secuGeste('vestiaire', '4242', 'reponse', 'clic');
+    const j = (await journal(f)).filter((e) => e.k === 'coupee');
+    dit(r4 && r4.code === 'coupee' && r4.fonction === 'vestiaire' && j.length === 1 && j[0].v.f === 'vestiaire', 'L3 « vestiaire » : coupé, dit UNE fois au robot', { r4, j });
+    const ES = await import(pathToFileURL(REGLE_SRC).href);
+    const lu = ES.coupeesLues({ format: 1, nom: 'vrm-ext-coupees', emise: maintenant - 1, jusqua: maintenant + 1e6, f: ['lbc', 'vestiaire', 'ebay', 'tout'] }, maintenant);
+    dit(lu && lu.f.join() === 'lbc,vestiaire,tout', 'L4 la règle partagée garde lbc, vestiaire, tout ; un code inconnu est ignoré', lu);
+    // L5 : le serveur (src/extension/pilotageRegle.js, branche ext-pilotage) liste EXACTEMENT les codes que l'extension lit.
+    const PR = path.join(RACINE, 'src', 'extension', 'pilotageRegle.js');
+    if (fs.existsSync(PR)) {
+      const P = await import(pathToFileURL(PR).href);
+      const srv = [...P.FONCTIONS_EXT].sort().join(), ext = ['tout', ...ES.COUPABLES].sort().join();
+      dit(srv === ext, 'L5 le serveur et l’extension ont la MÊME liste de codes coupables', { srv, ext });
+    } else dit(true, 'L5 (src/extension/pilotageRegle.js absent ici : rien à comparer)');
   }
 
   console.log(`\n${ko ? '❌' : '✅'} ext-solide : ${ok} vert(s), ${ko} rouge(s)`);
