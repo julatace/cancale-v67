@@ -24,6 +24,7 @@ export { PLANS_SANS_IA };
 let _planIA = null;
 export function poserPlanIA(plan) { _planIA = typeof plan === 'string' && plan ? plan : null; }
 export const iaPermiseParOffre = (plan = _planIA) => iaPermise(plan);
+import { etatEnLigne } from './iaEnLigne.js';
 
 // L'API du modèle, ou null. `w` remplaçable (audits, bancs).
 // (22 déc.) LA PORTE DU PLAN d'abord : Gratuit et Extension (10 €) n'ont AUCUNE IA (`iaPermise`, plan-regle.js) — null,
@@ -121,4 +122,82 @@ export async function demanderJSONImage(session, texte, images, schema) {
   catch (_) { return { ok: false, raison: 'panne' }; }
   const o = extraireJson(sortie);
   return o ? { ok: true, objet: o } : { ok: false, raison: 'forme' };
+}
+
+// ── (22 déc., lot ia-en-ligne ; revue du 22 déc.) QUEL MOTEUR ? — L'INTERFACE PARTAGÉE (stable) ───────────────────────
+// Julien : l'IA de Chrome reste GRATUITE et illimitée ; l'IA en ligne (src/iaEnLigne.js) est un complément des offres
+// payées. L'ordre, et rien d'autre :
+//   1. l'IA de Chrome SEULEMENT si `availability()` vaut `available` (prête ICI : 'pret') — téléchargeable ou en
+//      téléchargement ne suffit pas (un téléchargement de plusieurs Go n'est pas une réponse) ;
+//   2. sinon l'IA en ligne si l'abonné a du CRÉDIT pour cette sorte (lu par `etatEnLigne`, 'credit') ;
+//   3. sinon les règles.
+//   Chrome qui échoue en cours d'appel ⇒ l'IA en ligne si elle est permise (`apiAvecRepli`).
+// États (chaînes stables) :
+//   chrome  : 'absent' | 'telechargeable' | 'telechargement' | 'pret'
+//   enLigne : 'pas-abonne' | 'credit' | 'epuise' | 'pas-branchee' | 'pas-su' (lecture ratée : jamais « crédit »)
+//   moteur  : 'chrome' | 'en-ligne' | 'regles'
+const CHROME_DE = { disponible: 'pret', telechargeable: 'telechargeable', telechargement: 'telechargement', absente: 'absent' };
+export const etatChromeCourt = (etat) => (CHROME_DE[etat] || (['pret', 'absent'].includes(etat) ? etat : 'absent'));
+// L'état de l'IA en ligne pour une sorte ('annonce' | 'categorie' | 'reponse'), à partir de la réponse
+// d'`etatEnLigne` (`null` = pas su). Illimité : 'credit' (le plafond caché, s'il est atteint, se dit à la demande).
+export function etatIaEnLigne(etat, sorte = 'annonce') {
+  if (etat == null || typeof etat !== 'object' || etat.ok !== true) return 'pas-su';
+  if (etat.actif !== true) return 'pas-abonne';
+  if (etat.branche !== true) return 'pas-branchee';
+  if (etat.illimite === true) return 'credit';
+  const c = sorte === 'reponse' ? etat.reponses : etat.annonces;
+  if (!c || !Number.isFinite(Number(c.total)) || !Number.isFinite(Number(c.utilise))) return 'pas-su';
+  return Number(c.utilise) < Number(c.total) ? 'credit' : 'epuise';
+}
+// Pur : aucun réseau. `etatChrome` : la sortie d'`etatModele` (ou sa forme courte) ; `enLigne` : la réponse
+// d'`etatEnLigne` (objet), un état court ('credit'…), ou `true` (déjà vérifié « crédit » par l'appelant).
+export function choisirMoteur({ etatChrome = 'absente', enLigne = null, sorte = 'annonce' } = {}) {
+  if (etatChromeCourt(etatChrome) === 'pret') return 'chrome';
+  const e = enLigne === true ? 'credit' : typeof enLigne === 'string' ? enLigne : etatIaEnLigne(enLigne, sorte);
+  if (e === 'credit') return 'en-ligne';
+  return 'regles';
+}
+// L'état des deux moteurs et le choix, en UNE fonction partagée (les écrans, les modules annonce / réponses).
+// `lireEnLigne` : remplaçable (audits, bancs) ; par défaut `etatEnLigne({ fetcher, entetes })` de src/iaEnLigne.js.
+export async function etatMoteurs({ sorte = 'annonce', langue = 'fr', w, entetes, fetcher, lireEnLigne } = {}) {
+  const lire = lireEnLigne || ((o) => etatEnLigne(o));
+  const [brut, enLigneBrut] = await Promise.all([
+    etatModele({ langue, w }).catch(() => 'absente'),
+    Promise.resolve().then(() => lire({ entetes, fetcher })).catch(() => null),
+  ]);
+  const chrome = etatChromeCourt(brut);
+  const enLigne = etatIaEnLigne(enLigneBrut, sorte);
+  return { chrome, enLigne, moteur: choisirMoteur({ etatChrome: chrome, enLigne, sorte }), etatEnLigne: enLigneBrut == null ? null : enLigneBrut };
+}
+// Une API « comme Chrome » qui commence par Chrome et, si Chrome échoue en cours d'appel (création ou `prompt` qui
+// rejette), passe à l'IA en ligne quand elle est PERMISE (`enLignePermise` : l'état 'credit'). La sortie passe toujours
+// par les validations de l'appelant. `apiChrome` : `apiModele(w)` ; `fabriqueEnLigne()` : rend `apiEnLigne({...})`.
+// `surRepli()` : prévenu une fois (l'écran peut dire « IA en ligne »).
+export function apiAvecRepli({ apiChrome = apiModele(), fabriqueEnLigne = null, enLignePermise = false, surRepli = null } = {}) {
+  const repliOk = enLignePermise === true && typeof fabriqueEnLigne === 'function';
+  return {
+    availability: async (o) => { try { if (apiChrome && typeof apiChrome.availability === 'function') { const a = await apiChrome.availability(o); if (a === 'available') return a; } } catch (_) {} return repliOk ? 'available' : 'unavailable'; },
+    async create(opts = {}) {
+      let sc = null;
+      try { sc = apiChrome ? await apiChrome.create(opts) : null; } catch (_) { sc = null; }
+      let se = null, passe = !sc;
+      const enLigne = async () => {
+        if (!repliOk) return null;
+        if (!se) { se = await fabriqueEnLigne().create(opts); if (surRepli) { try { surRepli(); } catch (_) {} } }
+        return se;
+      };
+      if (!sc && !repliOk) throw new Error('aucun-moteur');
+      return {
+        async prompt(entree, o = {}) {
+          if (sc && !passe) {
+            try { return await sc.prompt(entree, o); } catch (e) { if (!repliOk) throw e; passe = true; }
+          }
+          const s2 = await enLigne();
+          if (!s2) throw new Error('aucun-moteur');
+          return s2.prompt(entree, o);
+        },
+        destroy() { try { if (sc && sc.destroy) sc.destroy(); } catch (_) {} try { if (se && se.destroy) se.destroy(); } catch (_) {} },
+      };
+    },
+  };
 }

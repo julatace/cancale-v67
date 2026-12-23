@@ -37,6 +37,8 @@ import { PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES } fr
 const enVirgule = (c) => `${Math.floor(c / 100)},${String(c % 100).padStart(2, '0')}`;
 export const PRIX_EXTENSION_MOIS = enVirgule(PRIX_EXTENSION_CENTIMES);
 export const PRIX_PRO_MOIS = enVirgule(PRIX_PRO_CENTIMES);
+// (22 déc.) Illimité : 25,00 € / mois (Tout VRM + l'IA en ligne sans limite affichée).
+export const PRIX_ILLIMITE_MOIS = enVirgule(PRIX_ILLIMITE_CENTIMES);
 export const PRIX_MOIS = PRIX_PRO_MOIS;
 // (22 déc., grille 10 / 20 / 25 €) 20 € = une plateforme, tout VRM (`pro`) ; 25 € = Vinted et eBay (`illimite`).
 export const PRIX_ILLIMITE_MOIS = enVirgule(PRIX_ILLIMITE_CENTIMES);

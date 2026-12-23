@@ -77,3 +77,22 @@ export const OFFRES = Object.freeze({
   pro: Object.freeze({ nom: 'Tout VRM, une plateforme', phrase: 'Une plateforme au choix (Vinted ; eBay bientôt) : tout VRM, comptes illimités, IA, compta, achats reliés, CRM et Kops.' }),
   illimite: Object.freeze({ nom: 'Tout VRM, toutes les plateformes', phrase: 'Vinted et eBay ensemble, bientôt (puis Leboncoin et Vestiaire) : tout VRM, IA comprise, comptes illimités.' }),
 });
+
+// ════════════════════════════════════════════════════════════════════════════
+//  L'IA EN LIGNE (22 déc. 2026, lot ia-en-ligne — DÉCISION FINALE de Julien, remplace les « packs IA ») :
+//  l'IA de Chrome reste GRATUITE et illimitée partout ; l'IA EN LIGNE (une IA plus forte, sur téléphone et sur tout
+//  navigateur) n'est donnée qu'à un abonné PAYÉ (jamais pendant l'essai de 3 jours), par mois civil, sans report :
+//    · Tout VRM (`pro`, 20 €) : 25 annonces et 500 réponses par mois, compteur visible ;
+//    · Illimité (`illimite`, 25 €) : affichée ILLIMITÉE, aucun compteur ; un PLAFOND DE SÉCURITÉ CACHÉ, 2 000 annonces et
+//      20 000 réponses par mois : au-delà « Usage inhabituel, contacte-nous », aucun frais en plus, l'Administration le
+//      signale (CGV : « usage raisonnable ») ;
+//    · tout autre plan (Gratuit, Extension, ancien Solo) : 0 — l'IA de Chrome seulement.
+//  `budgetCentimes` : la dépense IA maximale d'UN compte sur un mois (au-delà, « usage inhabituel » : un usage anormal
+//  ne coûte jamais plus que ce que l'abonné paie). Calcul et sources : docs/passation/2026-12-22-ia-en-ligne.md.
+//  ⚠️ PRIX ET QUANTITÉS PROPOSÉS, À CONFIRMER PAR JULIEN pour les budgets (les quantités sont les siennes).
+// ════════════════════════════════════════════════════════════════════════════
+export const IA_EN_LIGNE = Object.freeze({
+  pro: Object.freeze({ annonces: 25, reponses: 500, illimiteAffiche: false, budgetCentimes: 150 }),
+  illimite: Object.freeze({ annonces: 2000, reponses: 20000, illimiteAffiche: true, budgetCentimes: 2000 }),
+});
+
