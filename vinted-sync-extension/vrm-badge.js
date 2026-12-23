@@ -7371,41 +7371,7 @@ function vrmVerifVisible(sel) {
       + `<div class="rg6"><span><b>${esc(TU('ag_essai'))}</b><small>${esc(TU('ag_essai_note'))}</small></span>${on ? '' : `<button type="button" class="vu-btn ra6" data-bm-choix="agent.essaiDemarrer" data-bm-v="${v.essaiDemarrer === 'non' ? 'oui' : 'non'}" aria-pressed="${v.essaiDemarrer !== 'non'}">${esc(TU(v.essaiDemarrer === 'non' ? 'ag_non' : 'ag_oui'))}</button>`}</div>`
       + bmNombre('agent', 'essaiJours', 'ag_essai_jours', 0, 14)
       + `<label class="champ6"><b>${esc(TU('ag_calme'))}</b><small>${esc(TU('ag_calme_note'))}</small><span class="cd6-l"><input type="number" min="0" max="23" data-bm-champ="agent.hcDe" value="${esc(v.hcDe != null ? v.hcDe : hc.de)}" aria-label="de"> – <input type="number" min="0" max="23" data-bm-champ="agent.hcA" value="${esc(v.hcA != null ? v.hcA : hc.a)}" aria-label="à"></span></label>`
-      + `<p class="note5">${esc(TU('ag_gardes'))}</p>`, 'ag_titre', 'ag_etat_note') + noteReglageHtml() + agentTableauHtml() + raPanneauHtml();
-  }
-  // 22 déc. (`reponsesia`) — RÉPONDRE AUX ACHETEURS : l'état de l'IA de Chrome et le journal (essai : « J'aurais envoyé : … »,
-  // fait, « à toi », annuler une réponse prévue). Réglages (allumer, essai/réel, profil, négociation) : dans VRM → Automatismes.
-  let raData = null, raMsg = '';
-  function raCharger() {
-    raData = { charge: true };
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'lire' }, (r) => { void chrome.runtime.lastError; raData = r && r.ok ? { data: r } : { raison: (r && r.raison) || TU('rac_pas_su'), ia: r && r.ia }; rendre(); }); } catch (_) { raData = { raison: TU('rac_pas_su') }; }
-  }
-  const RAC_IA = { disponible: 'rac_ia_ok', telechargeable: 'rac_ia_tel', telechargement: 'rac_ia_cours', absente: 'rac_ia_absente' };
-  function raPanneauHtml() {
-    if (!raData) raCharger();
-    if (!raData || raData.charge) return `<section class="sec6" data-rac="charge"><h3>${esc(TU('rac_titre'))}</h3><p class="note5" role="status">${esc(TU('ag_lecture'))}</p></section>`;
-    const ia = (raData.data && raData.data.ia) || raData.ia || 'absente';
-    const tete = `<h3>${esc(TU('rac_titre'))}</h3><p class="note5" data-rac-ia="${esc(ia)}">${esc(TU(RAC_IA[ia] || 'rac_ia_absente'))}</p>`;
-    if (!raData.data) return `<section class="sec6" data-rac="pas-su">${tete}<p class="note5">${esc(raData.raison)}</p></section>`;
-    const d = raData.data, R = d.reglage || {};
-    const etat = R.actif !== true ? TU('rac_eteint') : R.essai !== false ? TU('rac_essai') : TU('rac_reel');
-    const ligne = (e) => {
-      const off = e.offre && e.offre.prixC ? ' ' + TU('rac_offre', { m: eur5(e.offre.prixC) }) : '';
-      const quoi = e.etat === 'essai' ? TU('rac_aurait', { t: e.texte || '—' }) + off : e.etat === 'fait' ? TU('rac_fait', { t: e.texte || '—' }) + off
-        : e.geste === 'a_julien' || e.etat === 'a_julien' ? TU('rac_a_toi') : e.etat === 'prevu' ? TU('rac_prevu', { t: e.texte || '—' }) + off : e.etat === 'annule' ? TU('rac_annule') : TU('rac_autre');
-      const src = e.source === 'ia' ? TU('rac_src_ia') : e.source === 'modele' ? TU('rac_src_modele') : '';
-      return `<li data-rac-ligne="${esc(e.id)}" data-rac-etat="${esc(e.etat || '')}" data-rac-source="${esc(e.source || '')}"><div class="rang"><span class="mil"><span class="ti">${esc(quoi)}</span><span class="me">${esc([e.manque ? TU('rac_manque', { s: e.manque }) : '', src, e.at ? depuis(e.at) : ''].filter(Boolean).join(' · '))}</span></span>${e.etat === 'prevu' ? `<button type="button" class="vu-btn vu-sec" data-rac-annuler="${esc(e.id)}">${esc(TU('ra_annuler'))}</button>` : e.etat === 'a_julien' || e.geste === 'a_julien' ? `<a class="vu-btn vu-sec" href="${esc('https://www.vinted.fr/inbox/' + (e.conv || ''))}" target="_top">${esc(TU('ag_voir'))}</a>` : ''}</div></li>`;
-    };
-    const l = (d.decisions || []).slice(0, 20);
-    return `<section class="sec6" data-rac="ok" data-rac-actif="${R.actif === true ? '1' : '0'}" data-rac-essai="${R.essai !== false ? '1' : '0'}">${tete}<p class="note5" data-rac-mode>${esc(etat)}</p>`
-      + (d.arrete ? `<p class="note5" role="alert" data-rac-arrete>${esc(TU('rac_arrete'))}</p>` : '')
-      + (l.length ? `<ul class="rangs" data-rac-journal="${l.length}">${l.map(ligne).join('')}</ul>` : `<p class="note5" data-rac-journal="0">${esc(TU('rac_vide'))}</p>`)
-      + (raMsg ? `<p class="note5" role="status">${esc(raMsg)}</p>` : '') + '</section>';
-  }
-  function brancherRac(racine) {
-    racine.querySelectorAll('[data-rac-annuler]').forEach((b) => b.addEventListener('click', () => {
-      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'annuler', id: b.getAttribute('data-rac-annuler') }, (r) => { void chrome.runtime.lastError; raMsg = r && r.ok ? TU('rac_annule') : (r && r.raison) || TU('rac_pas_su'); raData = null; rendre(); }); } catch (_) {}
-    }));
+      + `<p class="note5">${esc(TU('ag_gardes'))}</p>`, 'ag_titre', 'ag_etat_note') + noteReglageHtml() + agentTableauHtml();
   }
   // 5.430 : SON seuil (1,5 ★ par défaut) et « compte sans évaluation » — écrits dans `vinted_bleam.comptes[uid].noteAcheteurs`.
   function noteReglageHtml() {
@@ -9044,8 +9010,7 @@ function vrmVerifVisible(sel) {
     racine.querySelectorAll('[data-ag7-geste]').forEach((b) => b.addEventListener('click', () => { if (agEnVol) return; agEnVol = true; rendre(); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'agentFavoris', quoi: b.getAttribute('data-ag7-geste') }, (x) => { void chrome.runtime.lastError; agEnVol = false; raEtat = x && x.ok ? null : { auto: 'favoris', ok: false, texte: (x && x.raison) || TU('ra_ko') }; rafraichir(); }); } catch (_) { agEnVol = false; rendre(); } }));
     const raOuiF = racine.querySelector('[data-ra-confirme="favoris-auto"] [data-ra-oui]'); if (raOuiF) raOuiF.addEventListener('click', (ev) => { ev.stopImmediatePropagation(); const c = raConfirme; raConfirme = null; if (c) rfEnvoyer('favorisAuto', Object.assign({}, c.valeur, { confirme: true })); }, true);
     brancherBleam(racine);   // 5.410.4
-    brancher5421(racine);
-    brancherRac(racine);   // 22 déc. : répondre aux acheteurs (annuler une réponse prévue)   // 5.421 : réponses rapides, lots, relances, agent
+    brancher5421(racine);   // 5.421 : réponses rapides, lots, relances, agent
     brancherFile6(racine);   // 5.433 : la file d'actions, la pause, ce que VRM a appris
     brancherRetirer(racine);   // 5.426
     brancher5430(racine);   // 5.430 : traduction sur l'appareil, note des acheteurs
