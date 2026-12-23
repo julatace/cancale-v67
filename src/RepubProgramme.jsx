@@ -14,7 +14,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, date as dateLoc, heure as heureLoc } from './i18n/index.js';
-import { AUTH, CLOISONNE, SUPABASE_URL, sbAuth, withOwner, lireTout, extSait, vintedDeChrome, __vmrEtat, onVmrExt, askConfirm, toast, pushNotif, EXT_CAPACITES, LiveStatsCarte } from './App.jsx';
+import { AUTH, CLOISONNE, SUPABASE_URL, sbAuth, withOwner, lireTout, extSait, vintedDeChrome, __vmrEtat, onVmrExt, askConfirm, toast, pushNotif, EXT_CAPACITES, LiveStatsCarte, load } from './App.jsx';
+import { cadenceDe } from './reglagesAutoLigne.js';   // (23 déc.) SON plafond de republications du jour (30 par défaut, jusqu'à 50)
 import MeilleureHeure, { useMeilleureHeure } from './meilleureHeure/MeilleureHeure.jsx';   // (14 nov., idée 158) une suggestion, jamais un départ
 import { suivi } from './suiviTravail.js';
 import { finDemarrage } from './demarrage.js';
@@ -230,7 +231,8 @@ export function ProgrammeRepubVeille() {
           const occ = suivi.lire(); const occupe = !!(occ && (occ.statut === 'cours' || occ.statut === 'pause'));
           const [rows, jour] = await Promise.all([lireLignesActions(p.uid, { frais: true }), ACTIONS_QUOTA.includes(p.action) ? lireRepubJour(p.uid) : Promise.resolve(0)]);
           const jauge = jaugeDuCompte(rows, p.uid, Date.now());
-          const c = conditionsDepart({ prog: p, ext: extPourDepart(), jauge, jour, occupe });
+          let plafondJour = null; try { plafondJour = cadenceDe(load('vinted_cadence', null), p.uid).repubJour; } catch (_) { plafondJour = null; }
+          const c = conditionsDepart({ prog: p, ext: extPourDepart(), jauge, jour, occupe, plafondJour });
           if (!c.ok) { await noterPasPartie(p, c.manques); return; }
           // Le départ est pris par UN appareil : celui dont l'écriture passe.
           const r = await modifierProgrammes((dd) => prendreDepart(dd, p.uid, p.id, appareilId), ctxLigne());

@@ -34,7 +34,8 @@ const avant = (p, ms) => Promise.race([p, attendre(ms).then(() => 'muet')]);
 
 const UID = '111';
 const TX = (i) => String(22500000000 + i);
-// Un faux Vinted : l'expédition existe après le PUT, l'URL du PDF est servie.
+// Un faux Vinted : l'expédition existe après le PUT, l'URL du PDF est servie. (23 déc., train ext 16) La transaction porte son
+// `status` numérique, comme chez Vinted : la vigie de la forme (ext-solide 5.774) coupe les bordereaux si ce champ manque.
 function vintedFaux(opts = {}) {
   const ship = {}; const j = { puts: 0, parTx: {} };
   const f = async (req) => {
@@ -43,7 +44,7 @@ function vintedFaux(opts = {}) {
     if (tx) j.parTx[tx] = (j.parTx[tx] || 0) + 1;
     if (opts.porte && tx === opts.porte.tx) await opts.porte.p;
     if ((m = /^\/api\/v2\/transactions\/(\d+)\/shipment\/order$/.exec(req.chemin)) && req.methode === 'PUT') { j.puts++; ship[m[1]] = true; return { status: 200, body: {} }; }
-    if ((m = /^\/api\/v2\/transactions\/(\d+)$/.exec(req.chemin))) return { status: 200, body: { transaction: { id: +m[1], item_id: 555, shipment: ship[m[1]] ? { id: m[1] } : null } } };
+    if ((m = /^\/api\/v2\/transactions\/(\d+)$/.exec(req.chemin))) return { status: 200, body: { transaction: { id: +m[1], status: 230, item_id: 555, shipment: ship[m[1]] ? { id: m[1] } : null } } };
     if (/\/shipments\/\d+\/label_url$/.test(req.chemin)) return { status: 200, body: { label_url: 'https://svc-shipping-labels.s3.eu-central-1.amazonaws.com/x.pdf' } };
     if (/\/conversations\/\d+\/replies$/.test(req.chemin)) return { status: 200, body: { ok: true } };
     return { status: 200, body: {} };

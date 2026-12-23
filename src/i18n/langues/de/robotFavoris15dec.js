@@ -16,7 +16,7 @@ export default {
   "robotfav.sautes": "{s} übersprungen: schon kontaktiert oder nicht mehr im Verkauf.",
   "robotfav.arret_vinted": "Gestoppt: Vinted verlangt eine Pause. Ich mache um {h} selbst weiter.",
   "robotfav.arret_vinted_0": "Gestoppt: Vinted verlangt eine Pause. Ich mache selbst weiter, sobald es antwortet.",
-  "robotfav.arret_captcha": "Gestoppt: Vinted verlangt eine Prüfung. Mach sie auf vinted.fr, ich mache selbst weiter.",
+  "robotfav.arret_captcha": "Gestoppt: Vinted verlangt eine Prüfung. Öffne vinted.fr, öffne einen Artikel, beantworte die Prüfung: Ich mache selbst weiter.",
   "robotfav.arret_tout": "Gestoppt: Du hast „Alles stoppen“ getippt. Tippe im VRM-Panel auf „Fortsetzen“.",
   "robotfav.arret_pause": "Pausiert (deine Wahl). Tippe im VRM-Panel auf „Fortsetzen“.",
   "robotfav.arret_quota": "Stundenlimit erreicht. Ich mache um {h} selbst weiter.",

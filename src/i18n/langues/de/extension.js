@@ -64,7 +64,7 @@ export default {
   "ext.pourquoi.deuxComptes": "Vinted sieht alle Tabs eines Browsers als eine Person. VRM handelt nur für das auf vinted.fr geöffnete Konto, damit Vinted nie zwei Konten gleichzeitig sieht.",
   "ext.pourquoi.toutArrete": "Du hast „Alles anhalten“ getippt. Deine eigenen Aktionen gehen weiter durch; nur automatische warten.",
   "ext.pourquoi.pause": "Wenn Vinted zu viele Anfragen bekommt, bittet es um Pause. VRM hält von selbst an, um dein Konto zu schützen, und macht dann von selbst weiter.",
-  "ext.pourquoi.verification": "Vinted hat eine Prüfung gezeigt („Ich bin kein Roboter“). VRM wartet, bis du sie erledigt hast.",
+  "ext.pourquoi.verification": "Vinted hat eine Prüfung gezeigt („Ich bin kein Roboter“). VRM hält an. So geht’s: Öffne vinted.fr in diesem Tab, öffne einen Artikel, beantworte die Prüfung, die erscheint. VRM macht selbst weiter, sobald Vinted normal antwortet.",
   "ext.pourquoi.plafond": "VRM macht nie mehr als 50 Aktionen pro Stunde auf einem Konto, alle Browser zusammen. Die letzten 5 bleiben für dich.",
   "ext.pourquoi.prudence": "Vinted hat vor Kurzem eine Anfrage abgelehnt. 24 Stunden lang handelt VRM auf diesem Konto langsamer.",
   "ext.pourquoi.compteOnglet": "VRM handelt nur im Namen des Kontos, das in diesem Browser auf vinted.fr geöffnet ist. So verwechselt es nie das Konto.",

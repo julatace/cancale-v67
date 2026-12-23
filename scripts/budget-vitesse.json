@@ -819,6 +819,15 @@
     "messages"
    ],
    "raison": "Train eBay (#2405) après le merge de main (d36fe5cfe7), la même règle qu'aux trains app 5 et 6 (décision de Julien du 23 déc., « Pour le 1 ok »). Mesure juste (VITESSE_HONNETE=1), sans marge : le plus haut de 3 mesures locales du build du train (917f76329d, les 3 identiques), arrondi à la dizaine supérieure — Ventes 2614 ⇒ 2620 (+10), Annonces 2604 ⇒ 2610 (+10), Messages 2465 ⇒ 2470 (+10) Ko. Ajouté par le train : les écrans eBay fusionnés avec main."
+  },
+  {
+   "date": "2026-12-23",
+   "ecrans": [
+    "ventes",
+    "annonces",
+    "messages"
+   ],
+   "raison": "Train ext 16 (#2416, extension 5.780.0) après le vrai merge du train app 5 : mesures de la CI (run 3 essais identiques, VITESSE_HONNETE) Ventes 2612, Annonces 2603, Messages 2462 Ko, arrondies à la dizaine au-dessus ; décision de Julien du 23 déc. (« Pour le 1 ok »), la même règle qu'aux trains ext 14, 15 et app 5."
   }
  ]
 }

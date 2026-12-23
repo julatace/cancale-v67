@@ -6,6 +6,66 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'publication-relue': {
+    en: ['Publish: checked before, read back after', 'What’s missing is named; a gap is shown.'],
+    es: ['Publicar: revisado antes, releído después', 'Lo que falta se nombra; una diferencia se dice.'],
+    it: ['Pubblica: verificato prima, riletto dopo', 'Ciò che manca è indicato; una differenza è detta.'],
+    de: ['Veröffentlichen: vorher geprüft, danach gelesen', 'Was fehlt, wird genannt; Abweichungen auch.'],
+  },
+  'republier-30-jour': {
+    en: ['30 relists per day, up to 50', 'Set it in the extension’s Settings.'],
+    es: ['30 republicaciones al día, hasta 50', 'Se ajusta en Ajustes de la extensión.'],
+    it: ['30 ripubblicazioni al giorno, fino a 50', 'Si regola nelle Impostazioni dell’estensione.'],
+    de: ['30 Neueinstellungen pro Tag, bis 50', 'In den Einstellungen der Erweiterung.'],
+  },
+  'heures-par-compte': {
+    en: ['Your best times, account by account', 'Computed from your sales, in Paris time.'],
+    es: ['Tus mejores horas, cuenta por cuenta', 'Calculadas con tus ventas, en hora de París.'],
+    it: ['I tuoi orari migliori, account per account', 'Calcolati sulle tue vendite, in ora di Parigi.'],
+    de: ['Deine besten Zeiten, Konto für Konto', 'Aus deinen Verkäufen, in Pariser Zeit.'],
+  },
+  'venir-autre-outil': {
+    en: ['Coming from another tool in 2 minutes', 'Templates, minimum prices and pace brought over.'],
+    es: ['Venir de otra herramienta en 2 minutos', 'Mensajes tipo, precios mínimos y ritmo recuperados.'],
+    it: ['Arrivare da un altro strumento in 2 minuti', 'Messaggi tipo, prezzi minimi e ritmo ripresi.'],
+    de: ['In 2 Minuten von einem anderen Tool kommen', 'Vorlagen, Mindestpreise und Tempo übernommen.'],
+  },
+  'aide-extension': {
+    en: ['Extension help, even offline', 'Stops, captcha, caps: reply within 24 h.'],
+    es: ['La ayuda de la extensión, incluso sin conexión', 'Paradas, captcha, topes: respuesta en 24 h.'],
+    it: ['L’aiuto dell’estensione, anche offline', 'Arresti, captcha, limiti: risposta entro 24 h.'],
+    de: ['Hilfe zur Erweiterung, auch offline', 'Stopps, Captcha, Limits: Antwort in 24 Std.'],
+  },
+  'pause-tout': {
+    en: ['Pause everything in one tap', 'Nothing is written on any account; VRM keeps reading.'],
+    es: ['Pausar todo con un toque', 'No se escribe nada en ninguna cuenta; VRM sigue leyendo.'],
+    it: ['Metti tutto in pausa con un tocco', 'Non si scrive nulla su nessun account; VRM continua a leggere.'],
+    de: ['Alles mit einem Tipp pausieren', 'Auf keinem Konto wird geschrieben; VRM liest weiter.'],
+  },
+  'annuler-geste': {
+    en: ['Undo a price drop or a hide', 'For 10 minutes, from the extension panel.'],
+    es: ['Deshacer una bajada o una ocultación', 'Durante 10 minutos, desde el panel de la extensión.'],
+    it: ['Annulla un ribasso o un occultamento', 'Per 10 minuti, dal pannello dell’estensione.'],
+    de: ['Preissenkung oder Ausblenden rückgängig', '10 Minuten lang, im Panel der Erweiterung.'],
+  },
+  'programmer-30-jours': {
+    en: ['Scheduled relistings up to 30 days', 'Several slots per account, to move or cancel.'],
+    es: ['Republicaciones programadas hasta 30 días', 'Varios turnos por cuenta, para mover o cancelar.'],
+    it: ['Ripubblicazioni programmate fino a 30 giorni', 'Più fasce per account, da spostare o annullare.'],
+    de: ['Geplante Neueinstellungen bis 30 Tage', 'Mehrere Termine pro Konto, verschiebbar oder abbrechbar.'],
+  },
+  'extension-prete': {
+    en: ['The extension says if it’s ready', 'N more actions this hour, queued, next around…'],
+    es: ['La extensión dice si está lista', 'N acciones más esta hora, en cola, la próxima hacia…'],
+    it: ['L’estensione dice se è pronta', 'Ancora N azioni quest’ora, in coda, prossima verso…'],
+    de: ['Die Erweiterung sagt, ob sie bereit ist', 'Noch N Aktionen diese Stunde, Warteschlange, nächste gegen…'],
+  },
+  'ext-solide': {
+    en: ['Extension: every failure explained', 'What was sent, what to do; Vinted changes, it stops.'],
+    es: ['Extensión: cada fallo explicado', 'Qué salió, qué hacer; si Vinted cambia, se detiene.'],
+    it: ['Estensione: ogni errore spiegato', 'Cosa è partito, cosa fare; Vinted cambia, si ferma.'],
+    de: ['Erweiterung: jeder Fehler erklärt', 'Was gesendet wurde, was tun; ändert sich Vinted, stoppt sie.'],
+  },
   'ebay-etiquettes': {
     en: ['eBay: your labels from VRM', 'Turn it on yourself, paid on your eBay account.'],
     es: ['eBay: tus etiquetas desde VRM', 'Actívalo tú, pagadas en tu cuenta de eBay.'],

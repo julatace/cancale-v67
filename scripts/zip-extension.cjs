@@ -127,6 +127,13 @@ function manifesteOrion(m){
  f.content_scripts=(m.content_scripts||[]).filter(c=>!(c.world==='MAIN'&&(c.js||[]).includes('inject.js'))).map(c=>{
   const n={...c};delete n.world;n.js=['compat-orion.js',...(n.js||[])];return n;
  });
+ // ⚠️ (23 déc., Julien : « Orion ne veut pas installer l'extension ») LES 12 PAYS VINTED EN EUROS (5.771, `payseuro`) N'ENTRENT
+ // PAS DANS ORION : c'est le SEUL changement de son manifeste depuis la 5.764, et la seule chose qu'Orion lit à l'installation qui ait
+ // bougé ; la règle tenue depuis le 31 oct. (un refus sur une clé ajoutée) est « le manifeste Orion reste celui de la référence
+ // installable ». Chrome, Firefox, Safari les gardent (manifeste commun inchangé). Sur iPhone : vinted.fr/.com/.it/.de comme avant.
+ const PAYS_EURO_HORS_ORION=['be','nl','es','pt','at','lu','ie','fi','sk','lt','gr','hr'].map(d=>'https://*.vinted.'+d+'/*');
+ f.permissions=f.permissions.filter(p=>!PAYS_EURO_HORS_ORION.includes(p));
+ for(const c of f.content_scripts)c.matches=(c.matches||[]).filter(h=>!PAYS_EURO_HORS_ORION.includes(h));
  f.content_scripts.unshift({matches:['https://*.vinted.fr/*','https://*.vinted.com/*','https://*.vinted.it/*','https://*.vinted.de/*','https://*.leboncoin.fr/*','https://*.vestiairecollective.com/*'],js:['compat-orion.js','orion-main.js'],run_at:'document_start',all_frames:false});
  return f;
 }

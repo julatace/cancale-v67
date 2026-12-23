@@ -317,4 +317,27 @@
   }
   // Resume only the tab explicitly selected by the user, after a full navigation.
   try{chrome.runtime.sendMessage({from:'vrm-parcours',action:'etat'},r=>{void chrome.runtime.lastError;if(r?.actif===true)demarrerParcoursPage(r);});}catch{}
+
+  // ── 5.775 (23 déc., `copieseule`) — DEUX EXTENSIONS VRM DANS LE MÊME NAVIGATEUR (le zip ET la boutique) ───────────
+  // Chaque copie s'annonce sur la page (son identifiant, son origine, sa version — rien d'autre, aucune donnée) et note
+  // celles qu'elle voit ; le fond décide laquelle agit (`copieGagne`, la même règle des deux côtés). Aucune requête.
+  // Le « moi » dit aussi au fond que le script de contenu TOURNE dans cet onglet (`navcompat` : un bloqueur qui l'empêche se voit).
+  try {
+    if (window.top === window) {
+      const COPIE = 'VRM_COPIE';
+      let moi = null, dites = 0;
+      const annoncer = () => { if (!moi || dites > 6) return; dites++; try { window.postMessage({ __tag: COPIE, id: moi.id, origine: moi.origine, version: moi.version }, location.origin); } catch (_) {} };
+      window.addEventListener('message', (ev) => {
+        try {
+          if (ev.source !== window || ev.origin !== location.origin) return;
+          const d = ev.data; if (!d || d.__tag !== COPIE || !extVivante()) return;
+          if (!/^[a-p]{32}$/.test(String(d.id || '')) || d.id === chrome.runtime.id) return;
+          chrome.runtime.sendMessage({ from: 'vrm-copie', action: 'vue', id: String(d.id), origine: d.origine === 'boutique' ? 'boutique' : 'main', version: String(d.version || '').slice(0, 20) }, () => { void chrome.runtime.lastError; });
+          if (!d.reponse && moi) { try { window.postMessage({ __tag: COPIE, id: moi.id, origine: moi.origine, version: moi.version, reponse: true }, location.origin); } catch (_) {} }
+        } catch (_) {}
+      }, false);
+      chrome.runtime.sendMessage({ from: 'vrm-copie', action: 'moi' }, (r) => { void chrome.runtime.lastError; if (r && r.ok && r.id) { moi = { id: r.id, origine: r.origine, version: r.version }; annoncer(); } });
+      minuterieVivante(annoncer, 5 * 60000);
+    }
+  } catch (_) {}
 })();

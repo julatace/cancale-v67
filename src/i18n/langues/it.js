@@ -44,6 +44,7 @@ import ecran_vendre_partout_17dec from './it/vendrePartout.js';   // (17 déc.) 
 import ecran_bilan_dimanche from './it/bilanDimanche.js';   // (15 déc.) « Bilan du dimanche » : les gestes de la semaine
 import ecran_robot_favoris_15dec from './it/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
 import ecran_robot_journal from './it/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
+import ecran_ext_pratique from './it/extPratique.js';   // (23 déc., ext. 5.775) l’extension pratique
 import ecran_automatismes_clairs from './it/automatismesClairs.js';
 import reponses_ia from './it/reponsesIA.js';   // (22 déc.) répondre aux acheteurs   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
 import ecran_fete_vente from './it/feteVente.js';   // (21 déc., fête du robot)
@@ -363,6 +364,8 @@ import ecran_recap_pdf_entree from './it/recapPdfEntree.js';   // (17 déc.) la 
 import ecran_indicateur_extension from './it/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
 import ecran_ebay_plus_22 from './it/ebayPlus22.js';
 import ecran_ebay_fini_22 from './it/ebayFini22.js';   // (22 déc., ebay-fini)   // (22 déc., ebay-plus-22dec)
+import ecran_conseils from './it/conseils.js';   // (23 déc., ext-conseils) meilleures heures, venir de Vintex/Bleam, aide de l'extension
+import ecran_gestes_23dec from './it/gestes23dec.js';   // (23 déc., ext. 5.778) « Tout mettre en pause », le plafond des actions groupées
 import ecran_retraits22 from './it/retraits22.js';
 export default {
   ...ecran_decisions,
@@ -3024,6 +3027,7 @@ export default {
   ...ecran_retouche_photos,
   ...ecran_robot_favoris_15dec,
   ...ecran_robot_journal,
+  ...ecran_ext_pratique,
   ...ecran_bilan_dimanche,
   ...ecran_reprise_rechargement,
   ...ecran_telephone_ordinateur,
@@ -3062,5 +3066,7 @@ export default {
   ...ecran_indicateur_extension,
   ...ecran_ebay_plus_22,
   ...ecran_ebay_fini_22,
+  ...ecran_conseils,
   ...ecran_concurrents,
+  ...ecran_gestes_23dec,
 };
