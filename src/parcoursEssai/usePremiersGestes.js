@@ -71,7 +71,7 @@ export function usePremiersGestes({ actif = true } = {}) {
       try { poser('numeros', compterNumeros(load('vinted_annonce_numeros', null))); } catch (_) { poser('numeros', null); }
       try { poser('benefice', compterBenefice(load('vrm_benefice_jours', null))); } catch (_) { poser('benefice', null); }
       try { poser('colis', compterBordereaux(load('vinted_bords_printed', null))); } catch (_) { poser('colis', null); }
-      lireJournal(ctxLigne()).then((l) => poser('republier', Array.isArray(l) ? l.length : null), () => poser('republier', null));
+      lireJournal(ctxLigne()).then((l) => poser('republier', l && typeof l === 'object' ? Object.keys(l).length : null), () => poser('republier', null));   // { nouvelId: entrée } ; null = pas lu
       lireTout('id=like.favoris_reponses_%25&select=id,e:data->e').then((l) => poser('favoris', compterFavoris(l)), () => poser('favoris', null));
     });
     return () => { mort = true; };
