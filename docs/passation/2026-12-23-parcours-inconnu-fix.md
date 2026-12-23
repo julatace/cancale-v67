@@ -48,3 +48,21 @@ Sur l'arbre de départ (`origin/claude/train-app-6-23dec`, c7b93609a5) : 282 ver
 - Final : 340 verts, 0 rouge (390 et 1512, avec et sans parrain). Captures regardées en clair et en sombre à 390 et 1512.
 - Audits verts : traduction, article-pas-paire, parrainage-22dec (regex suivie), abonnement-propre, acces-payeur,
   plans-solo-pro, parrainage-carte, premier-lancement, ia-sans-cle.
+
+## Suite — banc parrainage-ecran E7 : « le prix payé, dit avant S'abonner » (piège légal n° 5)
+
+**Le banc ET l'écran étaient en défaut, chacun le sien.**
+- Banc (hypothèse périmée) : il servait un abonnement sans `offres`. Depuis la vitrine à 4 offres, sans offre ouverte
+  aucun « S'abonner » n'est rendu, d'où les 2 rouges. Avec les offres servies, la carte « −10 % » était bien avant le bouton.
+- Écran (vrai défaut, mesuré avec les offres servies) : le récapitulatif juste avant « S'abonner » disait
+  « 19,99 € par mois » alors que le paiement pose −10 % le 1er mois (code de parrainage, sinon coupon de bienvenue) : 17,99 € payés.
+  Il ne disait pas non plus le −30 % / −10 % à vie. Et à l'année, il disait 199,90 € (10 × le mois) au lieu de 199,99 €.
+- Correction : une seule règle serveur `remisePremierPaiement` (api/_lib/offres-serveur.js) est lue par `mode=checkout`
+  (qui pose le coupon) et par `mode=abonnement` (`remisePremierMois`). L'écran (`recapPaiement`/`remisesDe`) dit :
+  « Premier mois : 17,99 € (−10 %), puis 19,99 € par mois… » et « Si tu es parmi les 20 premiers à payer : −30 % à vie,
+  soit 13,99 € par mois dès le 2e paiement » (le 21e au 100e : −10 %, 17,99 €). La remise « à vie » est posée au
+  1er paiement réussi, donc elle vaut dès le 2e. Un code partenaire de plus d'un mois est dit sans chiffre inventé.
+  À l'année : `PRIX_ANNUEL_CENTIMES`. Textes en 5 langues.
+- Preuves : le banc E7 (6 contrôles) est rouge sur 884f1035ce (« 19,99 € par mois ») et vert après.
+  audit-offres-serveur R1 + 7 mutations attrapées (`--prouve`, 39/39). six-pieges : l'année attend `PRO_AN`.
+- Non traité : la porte `AbonnementRequis` (App.jsx, accès fermé sans lecture, cas rare) dit encore le prix plein.
