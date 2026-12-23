@@ -54,6 +54,7 @@ import { creerRemisesEbay } from './_lib/ebay-remises.js';
 import { creerAutomatismesEbay, clientEbay, lectureVendeur, numDeAnnonce, refDe as refCompteAuto } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
 import { creerVacancesEbay } from './_lib/ebay-vacances.js';   // (9 déc., lot mode-vacances) le délai d'envoi allongé pendant l'absence, puis remis
 import { creerReglagesVente } from './_lib/ebay-reglages-vente.js';   // (9 déc., lot ebay-reglages-vente) retours, exigences acheteurs, enchères, international
+import { creerFaqEbay } from './_lib/ebay-faq.js';   // (23 déc., lot idees-dix) « Questions fréquentes » ajoutées à la description, sur SON toucher
 // (9 déc., lot ebay-europe) Vendre en Europe (eBay.de/.it/.es), l'authenticité garantie, les soldes au plancher.
 import { creerEuropeEbay } from './_lib/ebay-europe.js';
 import { creerAuthenticiteEbay } from './_lib/ebay-authenticite.js';
@@ -2428,6 +2429,7 @@ const ebayPlus=creerEbayPlus({accessToken:jetonDe,jetonApplicationScope,tradingC
     if(!Array.isArray(x.annonces))return {annonces:null,raison:x.raisonAnnonces||'pas-lu'};
     return {annonces:x.annonces,planchers:x.planchers&&x.planchers.etat,enEuros:x.enEuros};}});
 // (9 déc., lot ebay-reglages-vente) Réglages de vente : la fin de l'annonce à prix fixe passe par le MÊME chemin que SON clic.
+const faqEbay=creerFaqEbay({accessToken,fetcher:fetchEbay,marche:()=>marcheCourant(),origine:EBAY_API});
 const reglagesVente=creerReglagesVente({lireReglageVendeur,accessToken,fetcher:fetchEbay,marche:()=>marcheCourant(),origine:EBAY_API,
   terminer:async(b,ctx)=>{const r=await gestionEbay.terminerAnnonce(b,ctx);if(r.body?.ok)r.body.reglesRange=await sortirDesRegles(String(b.itemId),ctx);return r;}});
 // (17 octobre) Après la vente : retours, annulations, promotion, achats.
@@ -2980,6 +2982,8 @@ async function handleApp(req, res) {
       venteappliquer: (ctx) => reglagesVente.appliquerRetour(b, ctx),
       encherefrais: (ctx) => reglagesVente.enchereFrais(b, ctx),
       encherelancer: (ctx) => reglagesVente.enchereLancer(b, ctx),
+      faqapercu: (ctx) => faqEbay.apercu(b, ctx),
+      faqajouter: (ctx) => faqEbay.ajouter(b, ctx),
     };
     if (!Object.prototype.hasOwnProperty.call(ACTIONS, action)) { res.status(400).json({ ok: false, error: 'action inconnue' }); return; }
     const rc = await resoudreCompte(b.compte, owner);

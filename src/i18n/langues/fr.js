@@ -126,6 +126,7 @@ import ecran_modelesFiche from './fr/modelesFiche.js';
 import ecran_avant_publier from './fr/avantPublier.js';   // (28 nov.) avant de publier ; (30 nov.) « Publier aussi » en file depuis « En attente »
 import ecran_enAttente from './fr/enAttente.js';
 import ecran_ebayRetourVideo from './fr/ebayRetourVideo.js';   // (9 déc., lot ebay-retour-video)
+import ecran_ebayFaq from './fr/ebayFaq.js';   // (23 déc., lot idees-dix)
 import ecran_espaceEbay from './fr/espaceEbay.js';   // (9 déc., lot espace-ebay)
 import ecran_ebayAccompagnement from './fr/ebayAccompagnement.js';   // (9 déc., lot ebay-accompagnement)
 import ecran_ebayFicheTexte from './fr/ebayFicheTexte.js';   // (9 déc., lot ebay-fiche-texte)
@@ -2841,6 +2842,7 @@ export default {
   ...ecran_bilanPartage,
   ...ecran_pauseVacances,
   ...ecran_ebayRetourVideo,
+  ...ecran_ebayFaq,
   ...ecran_photoPreuve,
   ...ecran_espaceEbay,
   ...ecran_ebayAccompagnement,
