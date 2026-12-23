@@ -211,6 +211,31 @@ async function controles(src) {
     const re = m ? eval(m[1]) : null;
     dit(re && re.test('vrm_reglages_ext') && !re.test('main'), 'S3 l’extension envoie `vrm_reglages_ext` par cette route quand la base refuse');
   });
+  // ── U. LES PHRASES : la fenêtre de l'icône et l'app disent les nombres du fond, « — » quand ils manquent ──────────────────
+  await essai('U', async () => {
+    const racine = path.join(__dirname, '..');
+    const pop = vm.createContext({ navigator: { language: 'fr-FR' }, console });
+    vm.runInContext(fs.readFileSync(path.join(racine, 'vinted-sync-extension/pratique-popup.js'), 'utf8'), pop);
+    const P = pop.VRM_PRATIQUE;
+    const t = new Date(2026, 11, 23, 14, 5).getTime();
+    const a = P.phraseHeure({ reste: 12, file: 3, prochaine: t });
+    dit(/Encore 12 actions/.test(a) && /3 en file/.test(a) && /14:05|14 h 05|14h05/.test(a), `U1 fenêtre : « ${a} »`);
+    const b = P.phraseHeure({ reste: null, file: null });
+    dit(/Encore — actions/.test(b) && /— en file/.test(b) && !/\d/.test(b), `U2 pas su ⇒ « — » (« ${b} »)`);
+    const { heureLue, phraseHeure } = await import(path.join(racine, 'src/robot/resteHeure.js'));
+    const fr = (await import(path.join(racine, 'src/i18n/langues/fr/extPratique.js'))).default;
+    const tr = (k, v = {}) => String(fr[k] || k).replace(/\{(\w+)\}/g, (_, x) => (v[x] != null ? v[x] : ''));
+    const lu = heureLue({ 123: { r: 7, m: 50, z: 5, f: 2, p: t }, 'pseudo': { r: 1 } }, t - 1000);
+    dit(lu && lu.length === 1 && lu[0].reste === 7 && lu[0].file === 2, 'U3 app : la présence relue (compte numérique seulement)');
+    const c = phraseHeure(lu[0], tr, () => '14:05');
+    dit(c === 'Encore 7 actions cette heure · 2 en file, prochaine vers 14:05', `U4 app : « ${c} »`);
+    const d = phraseHeure(heureLue({ 123: { r: -3, f: 'x' } }, t)[0], tr, () => '');
+    dit(/Encore — actions/.test(d) && /— en file/.test(d), `U5 app : un nombre faux ⇒ « — » (« ${d} »)`);
+    for (const l of ['en', 'es', 'it', 'de']) {
+      const m = (await import(path.join(racine, `src/i18n/langues/${l}/extPratique.js`))).default;
+      dit(Object.keys(fr).every((k) => typeof m[k] === 'string' && m[k] && (fr[k].match(/\{\w+\}/g) || []).join() === (m[k].match(/\{\w+\}/g) || []).join()), `U6 ${l} : chaque texte traduit, mêmes variables`);
+    }
+  });
   return res;
 }
 

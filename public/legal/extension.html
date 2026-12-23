@@ -15,7 +15,7 @@
 <nav aria-label="Documents légaux"><a href="/legal/mentions-legales.html">Mentions légales</a><a href="/legal/cgu.html">Conditions d’utilisation</a><a href="/legal/cgv.html">Conditions de vente</a><a href="/legal/confidentialite.html">Confidentialité</a><a href="/legal/extension.html" aria-current="page">Extension</a><a href="/legal/cookies.html">Cookies et traceurs</a></nav>
 <main>
 <h1>Confidentialité de l’extension VRM</h1>
-<p class="maj">Dernière mise à jour : 21 décembre 2026</p>
+<p class="maj">Dernière mise à jour : 23 décembre 2026</p>
 
 <!-- Cette page décrit le CODE de l'extension (vinted-sync-extension/), rien de plus.
      Toute nouvelle lecture, tout nouveau site ou destinataire se déclare ICI avant
@@ -65,8 +65,8 @@
 <h2>4. Ce qu’elle envoie, et à qui</h2>
 <table>
 <tr><th>Destinataire</th><th>Ce qui part</th></tr>
-<tr><td><b>Ton espace VRM</b> (base Supabase de VRM, hébergée dans l’Union européenne)</td><td>Ce qui est lu au point 3 sur tes comptes, rangé sous ton compte VRM et séparé de celui des autres utilisateurs ; les jetons de session de tes comptes de revente, pour exécuter les actions que tu commandes ; des relevés techniques de fonctionnement (version de l’extension, étapes, codes d’erreur).</td></tr>
-<tr><td><b>Les serveurs de VRM</b> (vrm.center, hébergés par Vercel)</td><td>Ce qui passe par le serveur pour être rangé dans ton espace (ventes, achats, suivis de colis) ; une demande de notification (compte relié, nouvel avis) ; le rapport que tu envoies toi-même depuis la carte. L’extension y lit aussi, au plus toutes les 6 heures, le numéro de sa dernière version et une configuration signée (des données seulement : où la page de Vinted charge tes commandes, d’autres noms de champs, la traduction des statuts) ; aucun code n’est téléchargé. Quand une lecture échoue plusieurs fois, elle y note le code d’erreur et l’adresse lue, sans aucune de tes données.</td></tr>
+<tr><td><b>Ton espace VRM</b> (base Supabase de VRM, hébergée dans l’Union européenne)</td><td>Ce qui est lu au point 3 sur tes comptes, rangé sous ton compte VRM et séparé de celui des autres utilisateurs ; les jetons de session de tes comptes de revente, pour exécuter les actions que tu commandes ; des relevés techniques de fonctionnement (version de l’extension, étapes, codes d’erreur) ; les réglages de l’extension (rythme de republication, niveau de détail du robot), pour qu’une nouvelle installation les retrouve.</td></tr>
+<tr><td><b>Les serveurs de VRM</b> (vrm.center, hébergés par Vercel)</td><td>Ce qui passe par le serveur pour être rangé dans ton espace (ventes, achats, suivis de colis) ; une demande de notification (compte relié, nouvel avis) ; le rapport ou le diagnostic que tu envoies toi-même depuis la carte ou la fenêtre de l’icône, après en avoir vu le contenu (version, navigateur, système, réglages de rythme, types de pannes, nombres ; aucun identifiant de compte, aucun pseudo, aucun e-mail). L’extension y lit aussi, au plus toutes les 6 heures, le numéro de sa dernière version et une configuration signée (des données seulement : où la page de Vinted charge tes commandes, d’autres noms de champs, la traduction des statuts) ; aucun code n’est téléchargé. Quand une lecture échoue plusieurs fois, elle y note le code d’erreur et l’adresse lue, sans aucune de tes données.</td></tr>
 <tr><td><b>Le site concerné</b> (Vinted, Leboncoin, eBay, Vestiaire Collective)</td><td>Les actions que tu commandes, en ton nom, depuis ta propre page — comme si tu les faisais toi-même.</td></tr>
 <tr><td><b>Les transporteurs</b> (Mondial Relay, Chronopost, Vinted Go)</td><td>Le n° de suivi d’un colis que tu attends (et le code postal du point relais pour Mondial Relay). Jamais ton code de retrait, jamais ton nom.</td></tr>
 </table>

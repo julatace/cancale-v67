@@ -14,6 +14,7 @@
     p_compte: { fr: 'Compte Vinted reconnu', en: 'Vinted account recognised', es: 'Cuenta de Vinted reconocida', it: 'Account Vinted riconosciuto', de: 'Vinted-Konto erkannt' },
     p_version: { fr: 'Version à jour', en: 'Up-to-date version', es: 'Versión al día', it: 'Versione aggiornata', de: 'Aktuelle Version' },
     p_navigateur: { fr: 'Navigateur', en: 'Browser', es: 'Navegador', it: 'Browser', de: 'Browser' },
+    n_titre: { fr: 'Ce qui marche dans ce navigateur', en: 'What works in this browser', es: 'Qué funciona en este navegador', it: 'Cosa funziona in questo browser', de: 'Was in diesem Browser funktioniert' },
     p_seule: { fr: 'Une seule extension VRM', en: 'Only one VRM extension', es: 'Una sola extensión VRM', it: 'Una sola estensione VRM', de: 'Nur eine VRM-Erweiterung' },
     g_vrm: { fr: 'Touche « Se connecter avec VRM » plus haut.', en: 'Tap “Sign in with VRM” above.', es: 'Toca «Conectarse con VRM» arriba.', it: 'Tocca «Accedi con VRM» qui sopra.', de: 'Tippe oben auf „Mit VRM verbinden“.' },
     g_onglet: { fr: 'Ouvre vinted.fr dans un onglet.', en: 'Open vinted.fr in a tab.', es: 'Abre vinted.fr en una pestaña.', it: 'Apri vinted.fr in una scheda.', de: 'Öffne vinted.fr in einem Tab.' },
@@ -102,7 +103,7 @@
       const nom = p.k === 'compte' && p.e === 'ok' && p.v && p.v.nom ? `${T('p_compte')} · ${p.v.nom}` : p.k === 'navigateur' && p.v && p.v.nom ? `${T('p_navigateur')} · ${p.v.nom}${p.v.majeure ? ' ' + p.v.majeure : ''}` : T('p_' + p.k);
       const g = gestePoint(p);
       const marque = p.e === 'ok' ? '✓' : p.e === 'geste' ? '!' : '—';
-      const nav = p.k === 'navigateur' && p.v && Array.isArray(p.v.items) ? `<details class="pr-nav"><summary>${esc(T('p_navigateur'))}</summary><ul>${p.v.items.map((x) => `<li data-nav-item="${esc(x.k)}" data-nav-etat="${esc(x.e)}"><span>${esc(T('n_' + x.k))}</span><b>${esc(T('e_' + x.e))}</b></li>`).join('')}</ul></details>` : '';
+      const nav = p.k === 'navigateur' && p.v && Array.isArray(p.v.items) ? `<details class="pr-nav"><summary>${esc(T('n_titre'))}</summary><ul>${p.v.items.map((x) => `<li data-nav-item="${esc(x.k)}" data-nav-etat="${esc(x.e)}"><span>${esc(T('n_' + x.k))}</span><b>${esc(T('e_' + x.e))}</b></li>`).join('')}</ul></details>` : '';
       return `<li class="pr-p" data-point="${esc(p.k)}" data-point-etat="${esc(p.e)}"><span class="pr-m" aria-hidden="true">${marque}</span><span class="pr-x"><span>${esc(nom)}</span>${g ? `<small data-point-geste>${esc(g)}</small>` : ''}${nav}</span></li>`;
     }).join('');
     box.innerHTML = `<h2 class="pr-t" data-prete-titre>${esc(titre)}</h2><ul class="pr-l">${lignes}</ul>`;
@@ -141,9 +142,9 @@
     box.innerHTML = `<button type="button" class="contour" data-diag-apercu>${esc(T('d_bouton'))}</button><div data-diag-zone hidden><p>${esc(T('d_intro'))}</p><pre data-diag-corps tabindex="0"></pre><button type="button" class="plein" data-diag-envoyer>${esc(T('d_envoyer'))}</button></div><p data-diag-etat role="status"></p>`;
     const zone = box.querySelector('[data-diag-zone]'), corps = box.querySelector('[data-diag-corps]'), etat = box.querySelector('[data-diag-etat]');
     box.querySelector('[data-diag-apercu]').addEventListener('click', async (ev) => {
-      ev.currentTarget.disabled = true;
+      const b = ev.currentTarget; b.disabled = true;   // `currentTarget` vaut null après un `await` : gardé avant
       const r = await demander('diagApercu', null, 10000);
-      ev.currentTarget.disabled = false;
+      b.disabled = false;
       if (!r || !r.ok) { etat.textContent = T('d_ko'); return; }
       corps.textContent = JSON.stringify(r.corps, null, 2);
       zone.hidden = false; etat.textContent = '';
