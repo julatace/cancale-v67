@@ -25,9 +25,13 @@
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const PX = require('./_prix-offres.cjs');
-// (23 déc.) La commission attendue : 15 % (le taux de ce banc) du prix de l'offre, au centime INFÉRIEUR (`commissionDe`) —
-// 20,00 € donnait 300 ; 19,99 € (train 6) donne 299. Jamais un nombre écrit en dur qui suppose un prix.
-const C1 = Math.floor(PX.PRO.centimes * 15 / 100);   // (20 déc.) les prix des offres, lus de la source unique (api/_lib/plan-offres.js)
+// (23 déc.) La commission attendue. ⚠️ CE banc pose le taux à 15 % (`partenaire_pourcentage` = '15' dans `reset`), pas
+// 20 % : on teste que le taux POSÉ est suivi. Calcul exact : montant RÉELLEMENT payé (`amount_paid`), × 15 / 100, arrondi
+// au centime INFÉRIEUR (`commissionDe`). Sans remise : 19,99 € payés ⇒ 1999 × 15 / 100 = 299,85 ⇒ 299 (2,99 €).
+// (À 20 % ce serait 1999 × 20 / 100 = 399,8 ⇒ 399, 3,99 € : c'est le banc partenaires-createurs-serveur, taux 20.)
+const TAUX_BANC = 15;
+const commissionAttendue = (payeCentimes) => Math.floor(payeCentimes * TAUX_BANC / 100);
+const C1 = commissionAttendue(PX.PRO.centimes);   // (20 déc.) les prix des offres, lus de la source unique (api/_lib/plan-offres.js)
 const path = require('path'), fs = require('fs'), crypto = require('crypto'), os = require('os');
 const { spawnSync } = require('child_process');
 const { fauxPostgrest } = require('./_faux-postgrest.cjs');
@@ -183,7 +187,7 @@ let nFac = 0;
 const facture = (client, o = {}) => {
   const id = o.id || 'in_banc' + (++nFac);
   const le = o.le || LE_OCT;
-  return { id, object: 'invoice', status: 'paid', currency: 'eur', customer: client, amount_paid: o.montant ?? PX.PRO.centimes, total: o.montant ?? PX.PRO.centimes,
+  return { id, object: 'invoice', status: 'paid', currency: 'eur', customer: client, amount_paid: o.montant ?? PX.PRO.centimes, total: o.montant ?? PX.PRO.centimes, subtotal: o.catalogue ?? PX.PRO.centimes,   /* (23 déc.) `subtotal` = prix catalogue AVANT remise, comme Stripe */
     billing_reason: o.motif || 'subscription_cycle', created: S(le), status_transitions: { paid_at: S(le), finalized_at: S(le) },
     parent: { type: 'subscription_details', subscription_details: { subscription: o.sub || 'sub_' + client.slice(4), metadata: {} } },
     ...(o.sansPaiements ? {} : { payments: { object: 'list', data: [{ object: 'invoice_payment', payment: { type: 'payment_intent', payment_intent: o.pi || 'pi_' + id.slice(3) } }] } }),
@@ -274,7 +278,7 @@ const facture = (client, o = {}) => {
     dit(essai.code === 200 && commissions().length === 0, "la facture à 0 € de l'essai : rien");
     const f1 = facture('cus_cl1', { id: 'in_cl1oct' });
     const w1 = await webhook('invoice.paid', f1);
-    dit(w1.code === 200 && commissions().length === 1 && commissions()[0].montant_centimes === C1, `un paiement réel (Solo ${PX.PRO.virgule} €) : une commission de ${C1} centimes`, JSON.stringify(w1.corps));
+    dit(w1.code === 200 && commissions().length === 1 && commissions()[0].montant_centimes === C1, `un paiement réel sans remise : payé ${PX.virgule(PX.PRO.centimes)} € × ${TAUX_BANC} % = ${PX.PRO.centimes * TAUX_BANC / 100} centimes, arrondi au centime inférieur ⇒ ${C1}`, JSON.stringify(w1.corps));
     dit(commissions()[0].partenaire === LEO.id && commissions()[0].filleul === CL[0] && commissions()[0].payment_intent === 'pi_cl1oct', 'rangée chez Leo, avec le paiement (pour un remboursement)');
     await webhook('invoice.paid', f1); await webhook('invoice.paid', f1);
     dit(commissions().length === 1, 'le même webhook rejoué deux fois : toujours une seule');
@@ -490,6 +494,33 @@ const facture = (client, o = {}) => {
     const cm = db.t.partenaire_commissions.find((x) => x.facture === 'in_f602');
     dit(cm && cm.montant_centimes === Math.floor(PX.PRO.centimes * 22 / 100) && cm.taux_pourcent === 22, 'la commission prend le taux du jour (22 % de ' + PX.PRO.virgule + ' €), rangé avec elle', JSON.stringify(cm));
     dit((await appel({ method: 'POST', mode: 'partenaires', headers: session(LEO_VRM), corps: { action: 'pourcentage', pourcentage: '9' } })).code === 403, 'un autre compte que Julien ne touche pas le pourcentage (403)');
+  });
+
+  // ── P3b (23 déc.) la commission se calcule TOUJOURS sur ce qui a été réellement payé, jamais sur le prix catalogue ──
+  await essaie('P3b remises : le montant réellement payé', async () => {
+    reset();
+    await admin({ action: 'creer', nom: 'Remy', code: 'REMY' });
+    const REMY = db.t.partenaires.find((p) => p.code === 'REMY');
+    const cat = PX.PRO.centimes;
+    // Ce que Stripe facture après coupon (`amount_paid`, centimes entiers) : −30 %, −10 % sur un cycle, −10 % le 1er mois.
+    const cas = [
+      { nom: 'sans remise', paye: cat, motif: 'subscription_cycle' },
+      { nom: '−30 % (coupon du partenaire)', paye: Math.round(cat * 0.7), motif: 'subscription_cycle' },
+      { nom: '−10 % (remise de lancement)', paye: Math.round(cat * 0.9), motif: 'subscription_cycle' },
+      { nom: '−10 % le 1er mois (venu par un code)', paye: Math.round(cat * 0.9), motif: 'subscription_create' },
+    ];
+    for (const [i, c] of cas.entries()) {
+      const id = nouveauCompte(700 + i);
+      await rattacher(id, 'REMY');
+      vieillir();
+      abonne(id, 'cus_r' + i);
+      await webhook('invoice.paid', facture('cus_r' + i, { id: 'in_r' + i, montant: c.paye, motif: c.motif }));
+      const lu = commissions((x) => x.facture === 'in_r' + i)[0];
+      const attendu = commissionAttendue(c.paye);
+      dit(lu && lu.partenaire === REMY.id && lu.montant_centimes === attendu,
+        `${c.nom} : payé ${PX.virgule(c.paye)} € × ${TAUX_BANC} % = ${c.paye * TAUX_BANC / 100} ⇒ ${PX.virgule(attendu)} € (centime inférieur)`, JSON.stringify(lu || null));
+      if (c.paye !== cat) dit(lu && lu.montant_centimes !== commissionAttendue(cat), `${c.nom} : jamais calculée sur le prix catalogue (${PX.virgule(commissionAttendue(cat))} €)`);
+    }
   });
 
   await essaie('P9 sans la 043', async () => {
