@@ -118,10 +118,13 @@ async function installer(nav, largeur) {
   const { ctx, pg, erreurs, ecritures } = await page(nav, largeur);
   const cap = (n) => pg.screenshot({ path: path.join(CAPTURES, `${n}-${largeur}.png`) }).catch(() => {});
   // Le navigateur offre l'installation (Chrome, Edge, Android) : l'événement est simulé, `prompt` compté.
-  await pg.addInitScript(() => { window.__bancPrompt = 0; setTimeout(() => { const e = new Event('beforeinstallprompt'); e.prompt = () => { window.__bancPrompt++; return Promise.resolve(); }; window.dispatchEvent(e); }, 300); });
+  // Chrome l'envoie quand la page est chargée : le banc l'envoie une fois l'app montée (un délai fixe au démarrage arrivait
+  // avant l'écouteur de src/main.jsx quand le paquet grossit — train 7).
+  await pg.addInitScript(() => { window.__bancPrompt = 0; window.__bancInvite = () => { const e = new Event('beforeinstallprompt'); e.prompt = () => { window.__bancPrompt++; return Promise.resolve(); }; window.dispatchEvent(e); }; });
   const visible = () => pg.evaluate(() => !!document.querySelector('[data-aide-installation]'));
   await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });
   await pg.waitForSelector('[data-aide-ouvrir]', { timeout: 30000 });
+  await pg.evaluate(() => window.__bancInvite());
   await pg.waitForTimeout(4000);
   dit(!(await visible()), `${largeur} · P. rien au premier écran`);
   // Un « ✓ » sans toucher (succès automatique) ⇒ rien.
@@ -145,6 +148,7 @@ async function installer(nav, largeur) {
   await pg.evaluate(() => { try { localStorage.removeItem('vrm_aide_installation'); } catch (_) {} });
   await pg.reload({ waitUntil: 'domcontentloaded' });
   await pg.waitForSelector('[data-aide-ouvrir]', { timeout: 30000 });
+  await pg.evaluate(() => window.__bancInvite());
   await pg.waitForTimeout(1500);
   await pg.mouse.click(5, Math.round((largeur < 600 ? 844 : 950) / 2));
   await pg.evaluate(() => window.dispatchEvent(new Event('vrm:geste-reussi')));
